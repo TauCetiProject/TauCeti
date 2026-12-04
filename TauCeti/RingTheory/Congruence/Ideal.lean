@@ -14,8 +14,6 @@ public import Mathlib.RingTheory.Ideal.Maps
 For a two-sided ideal, `Ideal.toRingCon_iff` describes this congruence by adding ideal elements.
 In the other direction, `RingCon.zeroIdeal` uses `RingHom.ker` on the quotient map.
 The two constructions form the Galois connection `Ideal.gc_toRingCon`.
-The explicit witness relation `Ideal.bourneRingCon` agrees with `Ideal.toRingCon`
-for two-sided ideals.
 -/
 
 public section
@@ -112,10 +110,11 @@ theorem Ideal.toRingCon_of_add_eq_add (I : Ideal R) {a b i j : R}
   have hadd (x : R) {k : R} (hk : k ∈ I) : I.toRingCon (x + k) x := by
     simpa only [add_zero] using I.toRingCon.add (I.toRingCon.refl x) (I.toRingCon_of_mem hk)
   exact I.toRingCon.trans (I.toRingCon.symm (hadd a hi)) (h.symm ▸ hadd b hj)
+
 /-- The Bourne congruence of a two-sided ideal, defined by equality after adding
 possibly different elements of the ideal. See Bourne, *On the homomorphism theorem
 for semirings* (1952). -/
-def Ideal.bourneRingCon (I : Ideal R) [I.IsTwoSided] : RingCon R :=
+private def Ideal.bourneRingCon (I : Ideal R) [I.IsTwoSided] : RingCon R :=
   let r (x y : R) : Prop := ∃ i ∈ I, ∃ j ∈ I, x + i = y + j
   have hr : ∀ {x y z : R}, r x y → r y z → r x z := by
     rintro x y z ⟨i, hi, j, hj, hxy⟩ ⟨k, hk, l, hl, hyz⟩
@@ -144,14 +143,13 @@ def Ideal.bourneRingCon (I : Ideal R) [I.IsTwoSided] : RingCon R :=
       · exact ⟨y * k, I.mul_mem_left y hk, y * l, I.mul_mem_left y hl,
           by simpa only [mul_add] using congrArg (y * ·) hzw⟩ }
 
-/-- The relation of `I.bourneRingCon` is equality after adding elements of `I`.
-This is not a simp lemma because it introduces two existential witnesses. -/
-theorem Ideal.bourneRingCon_rel_iff (I : Ideal R) [I.IsTwoSided] {a b : R} :
+/-- The relation of `I.bourneRingCon` is equality after adding elements of `I`. -/
+private theorem Ideal.bourneRingCon_rel_iff (I : Ideal R) [I.IsTwoSided] {a b : R} :
     I.bourneRingCon a b ↔ ∃ i ∈ I, ∃ j ∈ I, a + i = b + j :=
   RingCon.rel_mk.trans Con.rel_mk
 
 /-- For a two-sided ideal, the explicit Bourne congruence is the generated congruence. -/
-@[simp] theorem Ideal.bourneRingCon_eq_toRingCon (I : Ideal R) [I.IsTwoSided] :
+private theorem Ideal.bourneRingCon_eq_toRingCon (I : Ideal R) [I.IsTwoSided] :
     I.bourneRingCon = I.toRingCon := by
   refine le_antisymm ?_ (I.toRingCon_le_iff.mpr ?_)
   · intro a b hab
