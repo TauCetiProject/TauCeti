@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.GroupTheory.Commutator.Basic

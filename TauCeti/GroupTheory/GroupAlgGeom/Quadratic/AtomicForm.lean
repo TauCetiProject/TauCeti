@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.StandardForm
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Form
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Data.Fin.VecNotation
 import TauCeti.Data.List.OfFn

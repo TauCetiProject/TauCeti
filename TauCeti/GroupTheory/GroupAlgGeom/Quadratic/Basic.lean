@@ -19,7 +19,7 @@ quadratic when every variable occurs in it at most twice, as `x` or as `x⁻¹`,
 quadratic when every variable occurring in it occurs exactly twice. Quadratic equations are the
 equations whose solution theory is governed by surfaces: [IFT] uses automorphisms of `G[X]` fixing
 `G` to bring strictly quadratic equations into standard forms
-(`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard`).
+(`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic`).
 
 This file defines quadratic and strictly quadratic finite systems using `GX.occurrences`, proves
 cyclic reduction relative to `G` (the first step of the reduction to standard form: a strictly
