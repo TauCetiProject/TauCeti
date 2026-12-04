@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import TauCeti.LinearAlgebra.Prod.Determinant
-import TauCeti.LinearAlgebra.Prod.Shear
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

@@ -54,7 +54,7 @@ namespace LinearMap
 
 section Symmetry
 
-variable {R X Y T : Type*} [Ring R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+variable {R X Y T : Type*} [Semiring R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
   [AddCommGroup T] [Module R T] (α : X →ₗ[R] T) (β : Y →ₗ[R] T)
 
 /-- Precomposing `(η, ξ) ↦ β η - α ξ` with the exchange of factors gives the negative of
@@ -70,7 +70,9 @@ theorem map_prodComm_ker_coprod_neg :
     (ker (α.coprod (-β))).map (LinearEquiv.prodComm R X Y : X × Y →ₗ[R] Y × X) =
       ker (β.coprod (-α)) := by
   rw [Submodule.map_equiv_eq_comap_symm, ← ker_comp, LinearEquiv.symm_prodComm,
-    coprod_neg_comp_prodComm, ker_neg]
+    coprod_neg_comp_prodComm]
+  ext
+  simp only [mem_ker, LinearMap.neg_apply, neg_eq_zero]
 
 /-- Transversality of `α` and `β`, the surjectivity of `(ξ, η) ↦ α ξ - β η`, is symmetric. -/
 theorem surjective_coprod_neg_comm (h : Function.Surjective (α.coprod (-β))) :
@@ -86,7 +88,7 @@ end Symmetry
 
 section Assoc
 
-variable {R X Y Z T S : Type*} [Ring R] [AddCommGroup X] [Module R X] [AddCommGroup Y]
+variable {R X Y Z T S : Type*} [Semiring R] [AddCommGroup X] [Module R X] [AddCommGroup Y]
   [Module R Y] [AddCommGroup Z] [Module R Z] [AddCommGroup T] [Module R T] [AddCommGroup S]
   [Module R S] (α : X →ₗ[R] T) (β : Y →ₗ[R] T) (γ : Y →ₗ[R] S) (δ : Z →ₗ[R] S)
 
@@ -203,7 +205,7 @@ end Assoc
 
 section FiberProductInclusion
 
-variable {R X Y T : Type*} [Ring R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+variable {R X Y T : Type*} [Semiring R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
   [AddCommGroup T] [Module R T] (α : X →ₗ[R] T) (β : Y →ₗ[R] T)
 
 /-- For a subspace `p` of `X`, the fibre product of `α ∘ p.subtype` and `β` lies in that of `α`

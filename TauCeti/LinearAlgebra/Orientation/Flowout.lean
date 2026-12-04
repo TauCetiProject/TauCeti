@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Prod.FiberProduct
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Prod
-import TauCeti.LinearAlgebra.Prod.Shear
 
 /-!
 # Orientations of the unstable flowout of a chain at a trajectory face
