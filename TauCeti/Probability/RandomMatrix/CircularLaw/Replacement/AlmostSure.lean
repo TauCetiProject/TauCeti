@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+public import TauCeti.Probability.Distributions.Gaussian.ComplexScalar
 public import TauCeti.Probability.RandomMatrix.Concentration.Resolvent
 
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
@@ -19,6 +20,13 @@ Concentration of the normalized resolvent trace upgrades
 from replacement in expectation to almost-sure comparison.
 `MeasureTheory.ProbabilityMeasure.ae_tendsto_of_ae_tendsto_resolventTransform`
 then transfers deterministic weak spectral limits of shifted Hermitian dilations.
+
+Every centred entry law `μ` with finite second moment has a Gaussian partner with the same
+moments through degree two: `TauCeti.Probability.complexGaussianScalar` with variance
+`E |w|²` and pseudo-variance `E w²`. These parameters are admissible because
+`‖E w²‖ ≤ E |w|²`. Thus
+`ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto_complexGaussianScalar` reduces
+the almost-sure limit for `μ` to the limit for this Gaussian, without assuming `E w² = 0`.
 
 ## References
 
@@ -116,5 +124,37 @@ theorem ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto
     simp only [htrace]
     exact hreplace ω hω ω' hω't
   simpa only [sub_add_cancel, zero_add] using hdiff'.add hRef
+
+/-- Let the entries have a common law `μ` with mean `0` and finite second moment. Almost-sure
+weak convergence of the spectral measures of shifted Hermitian dilations transfers to these
+arrays from arrays of complex Gaussian entries with the same variance `E |w|²` and the same
+pseudo-variance `E w²`. For each array of size `k + 1`, the entries are multiplied by
+`1 / √(k + 1)` before adding the shared deterministic shift. The arrays may be realized on
+different spaces. The limiting probability measure is deterministic. -/
+theorem ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto_complexGaussianScalar
+    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
+    {μ : Measure ℂ} [IsProbabilityMeasure μ]
+    {X : (k : ℕ) → Ω → (Fin (k + 1) × Fin (k + 1) → ℂ)}
+    {Y : (k : ℕ) → Ω' → (Fin (k + 1) × Fin (k + 1) → ℂ)}
+    (hX : ∀ k, HasLaw (X k) (Measure.pi (fun _ ↦ μ)) P)
+    (hY : ∀ k, HasLaw (Y k) (Measure.pi (fun _ ↦
+      complexGaussianScalar (∫ w : ℂ, ‖w‖ ^ 2 ∂μ).toNNReal (∫ w : ℂ, w ^ 2 ∂μ))) Q)
+    (hμ : Integrable (fun w : ℂ ↦ ‖w‖ ^ 2) μ) (hmean : ∫ w : ℂ, w ∂μ = 0)
+    (D : ∀ k, Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) {ρ : ProbabilityMeasure ℝ} :
+    let Z (k : ℕ) := (D k).addInvSqrtCardSmulEntries
+    let L (k : ℕ) x := (fromBlocks 0 (Z k x) (Z k x)ᴴ 0).spectralMeasure
+      (IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero)
+    (∀ᵐ ω' ∂Q, Tendsto (fun k ↦ L k (Y k ω')) atTop (𝓝 ρ)) →
+      ∀ᵐ ω ∂P, Tendsto (fun k ↦ L k (X k ω)) atTop (𝓝 ρ) := by
+  have h0 : 0 ≤ ∫ w : ℂ, ‖w‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ by positivity
+  have hσ : ‖∫ w : ℂ, w ^ 2 ∂μ‖ ≤ ((∫ w : ℂ, ‖w‖ ^ 2 ∂μ).toNNReal : ℝ) := by
+    rw [Real.coe_toNNReal _ h0]
+    calc ‖∫ w : ℂ, w ^ 2 ∂μ‖ ≤ ∫ w : ℂ, ‖w ^ 2‖ ∂μ := norm_integral_le_integral_norm _
+      _ = ∫ w : ℂ, ‖w‖ ^ 2 ∂μ := by simp_rw [norm_pow]
+  exact ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto hX hY hμ
+    (integrable_norm_sq_complexGaussianScalar _ _)
+    (by rw [hmean, integral_id_complexGaussianScalar])
+    (integral_sq_complexGaussianScalar hσ).symm
+    (by rw [integral_norm_sq_complexGaussianScalar hσ, Real.coe_toNNReal _ h0]) D
 
 end TauCeti.Probability

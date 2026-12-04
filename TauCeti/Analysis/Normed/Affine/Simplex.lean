@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Metric and topological facts about simplices
@@ -73,8 +74,8 @@ affine space is the open simplex. In dimension `0` the closed simplex is the who
 while the open simplex is empty, so the dimension is assumed positive. -/
 theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
     (hs : affineSpan ℝ (range s.points) = ⊤) : interior s.closedInterior = s.interior := by
-  let b : AffineBasis (Fin (n + 1)) ℝ P := ⟨s.points, s.independent, hs⟩
-  have hb : (⇑b : Fin (n + 1) → P) = s.points := rfl
+  let b := s.affineBasis hs
+  have hb : ⇑b = s.points := s.coe_affineBasis hs
   have : FiniteDimensional ℝ V := b.finiteDimensional
   -- Both sets are cut out by conditions on the barycentric coordinates of `b`.
   have hcoord (I : Set ℝ) : s.setInterior I = ⋂ i, b.coord i ⁻¹' I := by

@@ -76,6 +76,14 @@ lemma filteredAbutment_step (n : ℤ) (p : ℤᵒᵖ) :
   congr 1
   exact X.filteredAbutment_stepι n p
 
+/-- The filtration of the abutment in degree `n` vanishes at the step `p` once `H^n(⊥ ≤ i)`
+vanishes for `i = n - p + 1`. -/
+lemma filteredAbutment_step_eq_bot {n p : ℤ}
+    (h : IsZero ((X.H n).obj (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ((n - p + 1 : ℤ) : EInt)))))) :
+    (X.filteredAbutment n).step (op p) = ⊥ := by
+  rw [FilteredObject.step_eq_bot_iff]
+  exact X.isZero_abutmentFiltration h
+
 /-- A morphism of spectral objects acts on the abutment by its component on `H^n(⊥ ≤ ⊤)`
 and on the steps by its maps on opcycles. -/
 @[expose, implicit_reducible, simps! obj map_hom map_natTrans_app]

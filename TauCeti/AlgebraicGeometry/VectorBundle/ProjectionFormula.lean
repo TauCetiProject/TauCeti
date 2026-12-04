@@ -90,13 +90,22 @@ end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-open TauCeti.AlgebraicGeometry
+open BraidedCategory TauCeti.AlgebraicGeometry
 
 universe u
 
 noncomputable section
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- The projection formula for a finite locally free sheaf `E` tensored on the right:
+`(f_* F) ⊗ E ≅ f_* (F ⊗ f^* E)` for any morphism of schemes `f`. -/
+def pushforwardTensorPullbackIso (F : X.Modules) (E : FiniteLocallyFreeSheaf Y) :
+    (Scheme.Modules.pushforward f).obj F ⊗ E.obj ≅
+      (Scheme.Modules.pushforward f).obj (F ⊗ (Scheme.Modules.pullback f).obj E.obj) :=
+  β_ _ _ ≪≫ (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E).app F ≪≫
+    (Scheme.Modules.pushforward f).mapIso
+      (whiskerRightIso ((FiniteLocallyFreeSheaf.pullbackCompιIso f).app E) F ≪≫ β_ _ F)
 
 /-- If `f` induces isomorphisms on functions over every open of `Y`, a finite locally free sheaf
 `E` on `Y` is the direct image of its pullback: `E ≅ E ⊗ f_* 𝒪_X ≅ f_* f^* E` by the projection

@@ -29,6 +29,8 @@ A module sheaf is zero exactly when its restrictions to the members of an open c
 (`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`), and two morphisms of module sheaves
 agree when their restrictions to the members of an open cover agree
 (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top`), both by the sheaf condition.
+Global sections of the restriction to an open `U` are sections over `U`
+(`AlgebraicGeometry.Scheme.Modules.restrictAppTopIso`), naturally in the module.
 Restriction along an open immersion factors through restriction to its open image
 (`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIso`).
 Restriction to an open `U` only sees sections over opens contained in `U`: a morphism that is an
@@ -137,6 +139,38 @@ lemma restrictFunctor_map_app_restrictAppIso_hom {X Y : Scheme.{u}} (f : X ⟶ Y
     ((restrictFunctor f).map φ).app U ≫ (N.restrictAppIso f U).hom =
       (M.restrictAppIso f U).hom ≫ φ.app (f ''ᵁ U) :=
   rfl
+
+/-- The global sections of the restriction of `M` to an open `U` are the sections of `M` over `U`:
+the identification `Scheme.Modules.restrictAppIso` over `⊤`, followed by the equality
+`Scheme.Opens.ι_image_top` of `U.ι ''ᵁ ⊤` and `U`. -/
+noncomputable def restrictAppTopIso {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    Γ(M.restrict U.ι, ⊤) ≅ Γ(M, U) :=
+  M.restrictAppIso U.ι ⊤ ≪≫ M.presheaf.mapIso (eqToIso U.ι_image_top.symm).op
+
+/-- `restrictAppTopIso` is `restrictAppIso` over `⊤` followed by the restriction map of `M` along
+the equality `U = U.ι ''ᵁ ⊤`. -/
+lemma restrictAppTopIso_hom {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    (M.restrictAppTopIso U).hom =
+      (M.restrictAppIso U.ι ⊤).hom ≫ M.presheaf.map (eqToHom U.ι_image_top.symm).op :=
+  (rfl)
+
+/-- The inverse of `restrictAppTopIso` is the restriction map of `M` along the equality
+`U.ι ''ᵁ ⊤ = U` followed by the inverse of `restrictAppIso` over `⊤`. -/
+lemma restrictAppTopIso_inv {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    (M.restrictAppTopIso U).inv =
+      M.presheaf.map (eqToHom U.ι_image_top).op ≫ (M.restrictAppIso U.ι ⊤).inv :=
+  (rfl)
+
+/-- The restriction of a morphism `φ` to an open `U` acts on global sections as `φ` acts on
+sections over `U`, under the identifications `Scheme.Modules.restrictAppTopIso`. -/
+@[reassoc (attr := simp)]
+lemma restrictFunctor_map_app_restrictAppTopIso_hom {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) :
+    ((restrictFunctor U.ι).map φ).app ⊤ ≫ (N.restrictAppTopIso U).hom =
+      (M.restrictAppTopIso U).hom ≫ φ.app U := by
+  rw [restrictAppTopIso_hom, restrictAppTopIso_hom,
+    restrictFunctor_map_app_restrictAppIso_hom_assoc, Category.assoc]
+  exact congrArg _ (φ.mapPresheaf.naturality _).symm
 
 /-- Restricting along `e.inv` and then along `e.hom` is naturally isomorphic to the identity
 of `X.Modules`. -/
