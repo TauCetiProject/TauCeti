@@ -13,6 +13,7 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Order.Extension.Linear
 import Mathlib.Order.Interval.Finset.Basic
 import Mathlib.Order.PiLex
+import TauCeti.Order.Extension.Linear
 
 /-!
 # Sorting permutations by adjacent swaps
@@ -66,7 +67,6 @@ theorem exists_antitone_of_covBy_swap (f : ι → α) (P : Equiv.Perm ι → Pro
   -- `LinearExtension ι` is a type synonym for `ι`; `e` records this identification explicitly.
   let e : ι ≃ LinearExtension ι := Equiv.refl ι
   have he (i : ι) : e i = toLinearExtension i := rfl
-  have : Finite (LinearExtension ι) := Finite.of_equiv ι e
   let key (σ : Equiv.Perm ι) : Lex (LinearExtension ι → α) := toLex fun x ↦ f (σ (e.symm x))
   obtain ⟨τ, hτ_mem, τ_max⟩ :=
     Finset.exists_max_image (Finset.univ.filter P) key
