@@ -21,7 +21,9 @@ A finite group acting by `C^n` maps on a boundaryless Banach manifold admits an 
 on their entire domains. In finite-dimensional real inner product spaces the target can be
 chosen to be an invariant ball for an averaged inner product, inside any prescribed
 neighbourhood of the fixed point. `ContRepresentation.mulActionOpens` restricts the linear
-action to any invariant open subset, with its inclusion formula and smoothness theorem.
+action to any invariant open subset, with its inclusion formula and smoothness theorem. On an open
+subset, the germ kernel of a linear action at any point is the kernel of the representation
+(`ContRepresentation.map_eq_one_iff_mem_germKernel`).
 
 This upgrades topological linearization to smooth local models. No faithfulness is required:
 the linear representation has exactly the original ineffective germ kernel.
@@ -76,6 +78,31 @@ theorem contMDiffConstSMul_mulActionOpens (σ : ContRepresentation 𝕜 G E)
   apply (TauCeti.ContMDiff.subtypeVal_comp_iff B _).mp
   simpa only [Function.comp_def, val_mulActionOpens_smul] using
     (σ g).contDiff.contMDiff.comp (contMDiff_subtypeVal (I := 𝓘(𝕜, E)) (n := n))
+
+end ContRepresentation
+
+namespace ContRepresentation
+
+variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [Group G]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Let a group act on an open subset `B` of `E` through a continuous representation `σ`. Then `σ`
+sends an element to the identity exactly when the element fixes every point of `B` near a point
+`z`, that is, lies in the germ kernel at `z`. So the germ kernel of a linear action is the kernel
+of the representation, at every point. -/
+theorem map_eq_one_iff_mem_germKernel (σ : ContRepresentation 𝕜 G E)
+    {B : TopologicalSpace.Opens E} [MulAction G B] (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v)
+    {g : G} {z : B} : σ g = 1 ↔ g ∈ TauCeti.MulAction.germKernel G z := by
+  rw [TauCeti.MulAction.mem_germKernel]
+  refine ⟨fun h ↦ .of_forall fun v ↦ Subtype.ext ?_, fun h ↦ ?_⟩
+  · rw [hσ, h, one_apply_eq_self]
+  · -- `σ g` agrees with the identity near `z`, so its derivative there is the identity.
+    have hev : ⇑(σ g) =ᶠ[𝓝 (z : E)] id := by
+      rw [← B.isOpenEmbedding'.map_nhds_eq, EventuallyEq, eventually_map]
+      filter_upwards [h] with v hv
+      rw [← hσ]
+      exact congrArg Subtype.val hv
+    simpa [ContinuousLinearMap.one_def] using hev.fderiv_eq (𝕜 := 𝕜)
 
 end ContRepresentation
 
