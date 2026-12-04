@@ -268,7 +268,7 @@ the Sobolev spaces built from any finite bundle atlases `B` of `N × F` and `A` 
 def compLocalDiffeomorphL : SobolevSection B μ p k →L[ℝ] SobolevSection A μ p k :=
   have := A.compactSpace
   have hA := FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (E := E)
-    (F := F) hf.contMDiff.continuous fun x ↦ (hf x).exists_mem_nhds_injOn
+    (F := F) hf.contMDiff.continuous hf.isLocalHomeomorph.isLocallyInjective
   (changeAtlas transfersTo_of_contMDiffVectorBundle).comp
     ((FiniteBundleAtlas.compLocalMapL hA.choose hf hfs (fun i ↦ (hA.choose_spec i).1)
       (fun i ↦ (hA.choose_spec i).2) μ p k).comp

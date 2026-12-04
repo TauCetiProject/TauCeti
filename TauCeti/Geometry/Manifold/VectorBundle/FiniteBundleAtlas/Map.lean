@@ -39,6 +39,8 @@ then related by the coordinate expressions of `f` alone.
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.coord_map_chart`: readings in the image atlas.
+* `TauCeti.FiniteBundleAtlas.closure_image_subset_source_map`: the closure of each chart image of
+  an atlas lies in the domain of the coordinate expression of a diffeomorphism.
 * `TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn`: existence of
   atlases with an image atlas, on whose chart domains the map is injective.
 -/
@@ -127,6 +129,20 @@ abbrev mapDiffeomorph (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
     FiniteBundleAtlas E N F (Trivial N F) :=
   A.mapLocalDiffeomorph φ.isLocalDiffeomorph φ.surjective hφ
 
+/-- The closure of the image of chart `i` of `A` lies in the domain of the coordinate expression
+of `φ` from chart `i` of `A` to chart `i` of its image atlas. -/
+theorem closure_image_subset_source_map (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
+    (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source) (i : Fin A.n) :
+    closure (A.image i : Set E) ⊆ ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
+      ((A.mapDiffeomorph φ hφ).chart i)).source := by
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
+  have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
+  have hφx : φ x ∈ ((A.mapDiffeomorph φ hφ).chart i).source :=
+    hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
+  refine ⟨(A.chart i).map_source hxs, ?_⟩
+  simpa [(A.chart i).left_inv hxs] using hφx
+
 end LocalDiffeomorph
 
 /-- **Atlases with an image atlas under a locally injective map.** On a compact Hausdorff manifold
@@ -137,17 +153,16 @@ image of each chart domain lies in the source of the preferred chart of `N` at t
 centre. When `f` is moreover open and surjective, the images of its charts form the atlas
 `TauCeti.FiniteBundleAtlas.map`. -/
 theorem exists_closure_image_dom_subset_source_and_injOn [LocallyCompactSpace E] [CompactSpace M]
-    [T2Space M] [T2Space N] {f : M → N} (hfc : Continuous f)
-    (hfi : ∀ x, ∃ t ∈ 𝓝 x, InjOn f t) :
+    [T2Space M] [T2Space N] {f : M → N} (hfc : Continuous f) (hfi : IsLocallyInjective f) :
     ∃ A : FiniteBundleAtlas E M F (Trivial M F), ∀ i,
       closure (f '' A.dom i) ⊆ (chartAt E (f (A.center i))).source ∧
         InjOn f (closure (A.dom i)) := by
-  choose t ht hti using hfi
+  choose t hto hxt hti using hfi
   obtain ⟨A, hA⟩ := exists_closure_dom_subset (E := E) (F := F) (V := Trivial M F)
-    (fun x ↦ f ⁻¹' (chartAt E (f x)).source ∩ interior (t x))
-    (fun x ↦ ((chartAt E (f x)).open_source.preimage hfc).inter isOpen_interior)
-    (fun x ↦ ⟨mem_chart_source E (f x), mem_interior_iff_mem_nhds.2 (ht x)⟩)
-  refine ⟨A, fun i ↦ ⟨?_, (hti _).mono ((hA i).trans (inter_subset_right.trans interior_subset))⟩⟩
+    (fun x ↦ f ⁻¹' (chartAt E (f x)).source ∩ t x)
+    (fun x ↦ ((chartAt E (f x)).open_source.preimage hfc).inter (hto x))
+    (fun x ↦ ⟨mem_chart_source E (f x), hxt x⟩)
+  refine ⟨A, fun i ↦ ⟨?_, (hti _).mono ((hA i).trans inter_subset_right)⟩⟩
   rw [← image_closure_of_isCompact (A.isCompact_closure_dom i) hfc.continuousOn]
   exact image_subset_iff.2 ((hA i).trans inter_subset_left)
 

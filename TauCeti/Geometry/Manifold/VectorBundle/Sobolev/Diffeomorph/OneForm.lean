@@ -299,7 +299,7 @@ def compDiffeomorphOneFormL :
     SobolevSection B.tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k :=
   have := A.compactSpace
   have hA := FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (E := E)
-    (F := F) φ.continuous fun _ ↦ ⟨univ, univ_mem, φ.injective.injOn⟩
+    (F := F) φ.continuous φ.injective.IsLocallyInjective
   (changeAtlas transfersTo_of_contMDiffVectorBundle).comp
     ((FiniteBundleAtlas.compOneFormL hA.choose φ (fun i ↦ (hA.choose_spec i).1) μ p k).comp
       (changeAtlas transfersTo_of_contMDiffVectorBundle))
@@ -313,9 +313,9 @@ private theorem compDiffeomorphOneFormL_apply (w : SobolevSection B.tangentHom �
       changeAtlas transfersTo_of_contMDiffVectorBundle
         (FiniteBundleAtlas.compOneFormL
           (FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (F := F)
-            φ.continuous fun _ ↦ ⟨univ, univ_mem, φ.injective.injOn⟩).choose
+            φ.continuous φ.injective.IsLocallyInjective).choose
           φ (fun i ↦ ((FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (F := F)
-            φ.continuous fun _ ↦ ⟨univ, univ_mem, φ.injective.injOn⟩).choose_spec i).1)
+            φ.continuous φ.injective.IsLocallyInjective).choose_spec i).1)
           μ p k (changeAtlas transfersTo_of_contMDiffVectorBundle w)) :=
   rfl
 
