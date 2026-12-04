@@ -62,6 +62,12 @@ theorem coordZero_apply (x : ℕ → Bool) : coordZero x = x 0 :=
 theorem measurable_coordZero : Measurable coordZero :=
   measurable_pi_apply 0
 
+/-- The itinerary of the coordinate label under the one-sided shift reads the first `n`
+coordinates. -/
+theorem iteratedPartitionLabel_shift_coordZero (n : ℕ) :
+    iteratedPartitionLabel (shift Bool) coordZero n = fun x i ↦ x i.val :=
+  iteratedPartitionLabel_shift_eval_zero Bool n
+
 /-- Every word of length `n` has mass `2⁻¹ ^ n` under `n` independent fair bits. -/
 theorem pi_fairBit_real_singleton {n : ℕ} (w : Fin n → Bool) :
     (Measure.pi fun _ : Fin n ↦ fairBit).real {w} = 2⁻¹ ^ n := by
@@ -105,8 +111,7 @@ has entropy `n log 2`. -/
 theorem countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli (n : ℕ) :
     countablePartitionEntropy fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n) =
       ENNReal.ofReal (n * log 2) := by
-  have hcoord : coordZero = fun x ↦ x 0 := funext coordZero_apply
-  rw [hcoord, iteratedPartitionLabel_shift_eval_zero]
+  rw [iteratedPartitionLabel_shift_coordZero]
   exact countablePartitionEntropy_block_fairBit Fin.val_injective
 
 /-- **Check.** For the fair Bernoulli shift the coordinate label has entropy rate `log 2`. -/

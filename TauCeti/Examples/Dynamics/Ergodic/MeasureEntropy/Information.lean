@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Shift
 
 /-!
 # Checks: information quotients of itineraries
@@ -39,8 +38,7 @@ the first `n` coordinates of `x`; under the fair Bernoulli law it has mass `2⁻
 theorem fairBernoulli_iteratedPartitionLabel_preimage_singleton (n : ℕ) (x : ℕ → Bool) :
     fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n ⁻¹'
       {iteratedPartitionLabel (shift Bool) coordZero n x}) = 2⁻¹ ^ n := by
-  have hcoord : coordZero = fun x ↦ x 0 := funext coordZero_apply
-  rw [hcoord, iteratedPartitionLabel_shift_eval_zero,
+  rw [iteratedPartitionLabel_shift_coordZero,
     (measurePreserving_block_fairBit Fin.val_injective).measure_preimage
       (measurableSet_singleton _).nullMeasurableSet, Measure.pi_singleton]
   simp
