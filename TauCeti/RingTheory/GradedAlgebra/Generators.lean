@@ -12,6 +12,9 @@ public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Multiset
 public import Mathlib.RingTheory.Finiteness.Basic
 
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+
 
 /-!
 # Homogeneous words in algebra generators
@@ -208,8 +211,8 @@ variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
   rw [wordSpan_def]
-  refine Module.Finite.span_of_finite R (((List.finite_setOf_sum_map_single_one ν).image
-    fun l => (l.map e).prod).subset ?_)
+  have hfin := (Finsupp.linearIndependent_single_one ℕ I).finite_setOf_sum_map_eq ν
+  refine Module.Finite.span_of_finite R ((hfin.image fun l => (l.map e).prod).subset ?_)
   rintro _ ⟨l, hl, rfl⟩
   exact ⟨l, hl, rfl⟩
 
