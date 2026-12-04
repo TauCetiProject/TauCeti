@@ -267,7 +267,7 @@ private theorem hasDerivAt_polylog_add_neg_one_pow_mul_polylog_inv (n : ℕ) {z 
   have h2 : 1 - z⁻¹ ∈ slitPlane := by
     rw [one_sub_inv_mem_slitPlane_iff]
     rintro ⟨t, ht, rfl⟩
-    simp [mem_slitPlane_iff] at hz
+    rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
     linarith [ht.1]
   have hw : ((n + 1 : ℕ) : ℤ) - 1 = n := by omega
   have hd1 := hasDerivAt_polylog ((n + 1 : ℕ) : ℤ) h1 hz0
@@ -291,18 +291,12 @@ theorem polylog_inversion_of_neg_mem_slitPlane (n : ℕ) {z : ℂ} (hz : -z ∈ 
     have hz0 : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
     have hz1 : z ≠ 1 := by
       rintro rfl
-      simp [mem_slitPlane_iff] at hz
+      rw [← ofReal_one, ← ofReal_neg, ofReal_mem_slitPlane] at hz
       linarith
     simpa using polylog_zero_weight_add_inv hz0 hz1
   | succ n ih =>
-    have hDo : IsOpen {w : ℂ | -w ∈ slitPlane} := isOpen_slitPlane.preimage continuous_neg
-    have hDc : IsPreconnected {w : ℂ | -w ∈ slitPlane} := by
-      have hstar : StarConvex ℝ (-1 : ℂ) {w : ℂ | -w ∈ slitPlane} := fun y hy a b ha hb hab ↦ by
-        rw [Set.mem_ofPred_eq]
-        convert starConvex_one_slitPlane hy ha hb hab using 1
-        module
-      exact (hstar.isPathConnected (by simp)).isConnected.isPreconnected
-    refine hDo.eqOn_of_deriv_eq hDc
+    refine isOpen_setOf_neg_mem_slitPlane.eqOn_of_deriv_eq
+      isConnected_setOf_neg_mem_slitPlane.isPreconnected
       (fun w hw ↦ (hasDerivAt_polylog_add_neg_one_pow_mul_polylog_inv n hw).differentiableAt
         |>.differentiableWithinAt)
       (fun w hw ↦ (hasDerivAt_bernoulli_log_neg n hw).differentiableAt.differentiableWithinAt)
@@ -398,8 +392,7 @@ example : polylog 1 (1 / 2 : ℂ) + (-1 : ℂ) ^ 1 * polylog 1 (1 / 2 : ℂ)⁻�
     log_ofReal_mul (by norm_num) (by norm_num), log_neg_one, ← ofReal_log (by norm_num)]
   intro h
   field_simp at h
-  have := congrArg im h
-  simp at this
+  have him : π = -π := by simpa [add_comm] using congrArg im h
   linarith [Real.pi_pos]
 
 end Bernoulli
