@@ -43,7 +43,9 @@ In both cases the terms of the truncation are retracts of those of `K`
 Regraded as chain complexes, these results remove an exact lower or upper end of a chain complex
 up to homotopy equivalence (`ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
 `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`), keeping the other terms up to retracts. For
-complexes of modules this preserves finite generation and projectivity of the terms.
+complexes of modules this preserves finite generation and projectivity of the terms. The splitting
+of the cycles, the description of the truncated terms as retracts and the regrading argument are
+adapted from [TauCetiProject/TauCeti#44576](https://github.com/TauCetiProject/TauCeti/pull/44576).
 
 ## Main results
 

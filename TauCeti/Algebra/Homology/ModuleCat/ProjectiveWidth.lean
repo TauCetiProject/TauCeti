@@ -26,7 +26,9 @@ let `k` and `l` be integers. Then `K` is homotopy equivalent to a complex
 degrees `< k` and the dual complex `Hom(K, R)` is exact in degrees `> l`. The ring need not be
 commutative, and `k ≤ l` is not needed: for `l < k` both conditions say that `K` is contractible.
 One-sidedly, `K` is exact in degrees `< k` if and only if it is homotopy equivalent to a bounded
-complex of finitely generated projective modules which vanishes in degrees `< k`.
+complex of finitely generated projective modules which vanishes in degrees `< k`; this one-sided
+statement is adapted from
+[TauCetiProject/TauCeti#44576](https://github.com/TauCetiProject/TauCeti/pull/44576).
 
 The lower end of `K` is cut off by `ChainComplex.exists_homotopyEquiv_of_exactAt_lt`. For the
 upper end, exactness of `Hom(K, R)` in degree `j` says that every linear form on `Kⱼ` killed by the
