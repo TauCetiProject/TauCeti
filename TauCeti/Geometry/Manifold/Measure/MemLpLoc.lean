@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.MaximalAtlas
 import TauCeti.MeasureTheory.Function.MemLpLoc.ChangeOfVariables
 
 /-!
