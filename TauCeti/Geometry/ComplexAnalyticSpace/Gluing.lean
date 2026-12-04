@@ -243,7 +243,7 @@ theorem glueMorphisms_hom_left :
 @[reassoc (attr := simp)]
 theorem ofRestrict_glueMorphisms (i : ι) : X.ofRestrict (U i) ≫ glueMorphisms U hU f hf = f i :=
   ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <| by
-    rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, ofRestrict_hom_left,
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, ofRestrict_hom_left,
       glueMorphisms_hom_left]
     exact LocallyRingedSpace.ofRestrict_glueMorphisms U hU _ hf i
 
@@ -254,11 +254,11 @@ theorem hom_ext_of_ofRestrict {a b : X ⟶ Y}
     (h : ∀ i, X.ofRestrict (U i) ≫ a = X.ofRestrict (U i) ≫ b) : a = b :=
   ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <|
     LocallyRingedSpace.hom_ext_of_ofRestrict U hU fun i ↦ by
-      have hi := congrArg (fun φ : X.restrict (U i) ⟶ Y ↦ φ.hom.left) (h i)
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        Over.comp_left, Over.comp_left, ofRestrict_hom_left] at hi
       -- `(X.restrict (U i)).obj.left` is `X.obj.left.restrict _` by `restrict_obj_left`, a
       -- definitional equation, so the two morphism types agree up to unfolding only.
+      have hi := congrArg (fun φ : X.restrict (U i) ⟶ Y ↦ φ.hom.left) (h i)
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left,
+        ofRestrict_hom_left] at hi
       exact hi
 
 end ComplexAnalyticSpace
