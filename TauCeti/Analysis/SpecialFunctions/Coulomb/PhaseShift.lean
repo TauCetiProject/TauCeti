@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
@@ -32,6 +32,7 @@ and the Coulomb normalising constant by `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ
   `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`.
 * `TauCeti.coulombPhase_succ`, `TauCeti.coulombPhase_neg`: `σ_{ℓ+1}(η) = σ_ℓ(η) + arctan(η/(ℓ + 1))`
   and `σ_ℓ(−η) = −σ_ℓ(η)`.
+* `TauCeti.coulombPhase_unique`: the normalized continuous Gamma phase is unique.
 * `TauCeti.coulombC_sq`: `C_ℓ(η)² = 4^ℓ · 2πη/(e^{2πη} − 1) · ∏_{k=1}^{ℓ} (η² + k²) / ((2ℓ + 1)!)²`
   for `η ≠ 0` (DLMF 33.2.6).
 * `TauCeti.coulombC_succ`: `C_{ℓ+1}(η) = ((ℓ + 1)² + η²)^{1/2} / ((ℓ + 1)(2ℓ + 3)) · C_ℓ(η)`
@@ -120,40 +121,6 @@ theorem coulombPhase_neg (ℓ : ℕ) (η : ℝ) : coulombPhase ℓ (-η) = -coul
   simp_rw [coulombPhase_def, h, tsum_neg, neg_div, Real.arctan_neg, Finset.sum_neg_distrib]
   ring
 
-/-- The polar form of Euler's sequence at `1 + iη`: `GammaSeq (1 + iη) n` has the phase
-`η log n − ∑_{j ≤ n} arctan(η/(j + 1))` (at `n = 0` the sequence vanishes). -/
-theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
-    GammaSeq (1 + η * I) n = ‖GammaSeq (1 + η * I) n‖ * exp ((η * Real.log n -
-      ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · have h0 : (1 + η * I : ℂ) ≠ 0 := fun h => by simpa using congrArg re h
-    simp [GammaSeq, zero_cpow h0]
-  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hpow : (n : ℂ) ^ (1 + η * I) = n * exp ((η * Real.log n : ℝ) * I) := by
-    rw [cpow_add _ _ hn0, cpow_one, cpow_def_of_ne_zero hn0, ← ofReal_natCast,
-      ← ofReal_log (Nat.cast_nonneg n)]
-    push_cast
-    ring_nf
-  have hP : (∏ j ∈ Finset.range (n + 1), (‖(j : ℂ) + 1 + η * I‖ : ℂ)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun j _ =>
-      ofReal_ne_zero.2 (norm_ne_zero_iff.2 fun h => by
-        simpa [h] using re_natCast_add_one_add_mul_I_pos j η)
-  set r : ℝ := n * n ! / ∏ j ∈ Finset.range (n + 1), ‖(j : ℂ) + 1 + η * I‖ with hr
-  have hG : GammaSeq (1 + η * I) n = r * exp ((η * Real.log n -
-      ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
-    have hfac (j : ℕ) : (1 + η * I + j : ℂ) =
-        (‖(j : ℂ) + 1 + η * I‖ : ℂ) *
-          exp ((Real.arctan (η / ((j : ℝ) + 1)) : ℂ) * I) := by
-      -- Euler's product orders each factor as `1 + iη + j`; align it with `j + 1 + iη`.
-      simpa only [add_comm, add_left_comm, add_assoc] using
-        (norm_mul_exp_arctan_natCast_add_one_add_mul_I j η).symm
-    rw [GammaSeq, hpow, Finset.prod_congr rfl fun j _ => hfac j, Finset.prod_mul_distrib,
-      ← Complex.exp_sum, ofReal_sub, sub_mul, ofReal_sum, Finset.sum_mul, exp_sub, hr]
-    push_cast
-    field_simp
-  rw [hG, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real,
-    Real.norm_of_nonneg (by positivity)]
-
 /-- The phases of `GammaSeq (1 + iη) n` tend to `σ_0(η)`:
 `η log n − ∑_{j ≤ n} arctan(η/(j + 1)) → −γη + ∑_{n≥1} (η/n − arctan(η/n))`. -/
 theorem tendsto_mul_log_sub_sum_arctan (η : ℝ) :
@@ -202,11 +169,11 @@ theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp (ℓ : ℕ) (η : ℝ) :
     simp only [Nat.cast_zero, zero_add]
     exact Gamma_one_add_mul_I_eq_norm_mul_exp η
   | succ n ih =>
-    rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ, ofReal_add,
-      add_mul (coulombPhase n η : ℂ), exp_add]
+    rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ]
+    push_cast
+    rw [add_mul (coulombPhase n η : ℂ), exp_add]
     generalize Gamma ((n : ℂ) + 1 + η * I) = g at ih ⊢
     conv_lhs => rw [← norm_mul_exp_arctan_natCast_add_one_add_mul_I n η, ih]
-    push_cast
     ring
 
 /-- **The Coulomb phase shift** (DLMF 33.2.10): `σ_ℓ` is continuous, vanishes at `η = 0`, and is
@@ -217,6 +184,29 @@ theorem coulombPhase_spec (ℓ : ℕ) :
         ‖Gamma ((ℓ : ℂ) + 1 + (η : ℂ) * I)‖ * cexp ((coulombPhase ℓ η : ℂ) * I) :=
   ⟨continuous_coulombPhase ℓ, coulombPhase_zero_right ℓ,
     Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ⟩
+
+/-- A continuous phase of `Γ(ℓ + 1 + iη)` that vanishes at zero is the Coulomb phase shift. -/
+theorem coulombPhase_unique (ℓ : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ) (hzero : σ 0 = 0)
+    (hphase : ∀ η : ℝ, Gamma ((ℓ : ℂ) + 1 + η * I) =
+      ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ * exp ((σ η : ℂ) * I)) :
+    σ = coulombPhase ℓ := by
+  let d : ℝ → ℂ := fun η => ((σ η : ℂ) - coulombPhase ℓ η) * I
+  have hd : Continuous d :=
+    ((continuous_ofReal.comp hσ).sub
+      (continuous_ofReal.comp (continuous_coulombPhase ℓ))).mul continuous_const
+  have he (η : ℝ) : exp (d η) = 1 := by
+    have hn : (‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ : ℂ) ≠ 0 :=
+      ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr
+        (Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)))
+    have hp := mul_left_cancel₀ hn
+      ((hphase η).symm.trans (Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ η))
+    simp only [d, sub_mul, exp_sub, hp, div_self (exp_ne_zero _)]
+  funext η
+  have heq : d η = d 0 :=
+    eq_of_isPreconnected_of_forall_exp_eq_one (isPreconnected_range hd)
+      (by rintro _ ⟨x, rfl⟩; exact he x) ⟨η, rfl⟩ ⟨0, rfl⟩
+  have hz : d η = 0 := by simpa [d, hzero] using heq
+  exact ofReal_injective (sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_right I_ne_zero))
 
 /-! ### The Coulomb normalising constant -/
 
@@ -238,6 +228,11 @@ theorem coulombC_pos (ℓ : ℕ) (η : ℝ) : 0 < coulombC ℓ η := by
   rw [coulombC_def]
   positivity
 
+/-- The Coulomb normalising constant never vanishes. -/
+@[simp]
+theorem coulombC_ne_zero (ℓ : ℕ) (η : ℝ) : coulombC ℓ η ≠ 0 :=
+  (coulombC_pos ℓ η).ne'
+
 /-- **The closed form of `C_ℓ(η)²`** (DLMF 33.2.6): for `η ≠ 0`,
 `C_ℓ(η)² = 4^ℓ · 2πη/(e^{2πη} − 1) · ∏_{k=1}^{ℓ} (η² + k²) / ((2ℓ + 1)!)²`. -/
 theorem coulombC_sq (ℓ : ℕ) {η : ℝ} (hη : η ≠ 0) :
@@ -246,15 +241,19 @@ theorem coulombC_sq (ℓ : ℕ) {η : ℝ} (hη : η ≠ 0) :
           (∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2)) / ((2 * ℓ + 1)! : ℝ) ^ 2 := by
   have hkey : Real.exp (-(π * η) / 2) ^ 2 * (π * η / Real.sinh (π * η)) =
       2 * π * η / (Real.exp (2 * π * η) - 1) := by
-    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (-(π * η) / 2) = -(π * η) by push_cast; ring,
-      Real.sinh_eq, show 2 * π * η = π * η + π * η by ring, Real.exp_add, Real.exp_neg]
+    -- Match the squared exponential and the denominator with the hyperbolic sine formula.
+    have hhalf : (2 : ℝ) * (-(π * η) / 2) = -(π * η) := by ring
+    have hdouble : 2 * π * η = π * η + π * η := by ring
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, hhalf, Real.sinh_eq, hdouble,
+      Real.exp_add, Real.exp_neg]
     field_simp
     ring
   have h4 : ((2 : ℝ) ^ ℓ) ^ 2 = 4 ^ ℓ := by
     rw [← pow_mul, mul_comm, pow_mul]
     norm_num
-  rw [coulombC_def, div_pow, mul_pow, mul_pow, norm_Gamma_natCast_add_one_add_mul_I_sq,
-    norm_Gamma_one_add_mul_I_sq hη, h4, ← hkey]
+  rw [coulombC_def]
+  simp only [div_pow, mul_pow]
+  rw [norm_Gamma_natCast_add_one_add_mul_I_sq, norm_Gamma_one_add_mul_I_sq hη, h4, ← hkey]
   ring
 
 /-- **The ratio of successive normalising constants** (DLMF 33.4.1 with 33.13.2):
@@ -263,11 +262,15 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
     coulombC (ℓ + 1) η =
       Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) / (((ℓ : ℝ) + 1) * (2 * ℓ + 3)) * coulombC ℓ η := by
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) := by
-    rw [← norm_natCast_add_one_add_mul_I_sq, Real.sqrt_sq (norm_nonneg _)]
-  rw [coulombC_def, coulombC_def,
-    Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn,
-    show 2 * (ℓ + 1) + 1 = 2 * ℓ + 1 + 1 + 1 by ring, Nat.factorial_succ, Nat.factorial_succ]
-  push_cast
+    simpa using Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
+  -- Increasing ℓ adds two factors to the factorial in the denominator.
+  have hfac : ((2 * (ℓ + 1) + 1)! : ℝ) =
+      (2 * ℓ + 3) * (2 * ℓ + 2) * ((2 * ℓ + 1)! : ℝ) := by
+    have hindex : 2 * (ℓ + 1) + 1 = (2 * ℓ + 1) + 1 + 1 := by omega
+    rw [hindex, Nat.factorial_succ, Nat.factorial_succ]
+    push_cast
+    ring
+  rw [coulombC_def, coulombC_def, hfac, Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
   field_simp
   ring
 

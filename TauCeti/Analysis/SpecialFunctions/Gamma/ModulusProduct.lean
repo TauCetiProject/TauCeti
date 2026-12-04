@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -22,6 +23,7 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
 
 ## Main results
 
+* `TauCeti.GammaSeq_one_add_mul_I_eq_norm_mul_exp`: the polar form of Euler’s sequence at `1 + iη`.
 * `TauCeti.norm_GammaSeq_div_GammaSeq_add_mul_I_sq`: the partial products of DLMF 5.8.3 as
   `|GammaSeq x n / GammaSeq (x + iy) n|²`.
 * `TauCeti.hasProd_Gamma_norm_quotient`: for real `x ∉ {0, −1, −2, …}` and real `y`,
@@ -43,19 +45,57 @@ The proofs of DLMF 5.8.3 and 5.4.3 are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Gamma/Products.lean` and
 `DLMF/Gamma/SpecialValues.lean`. The product for `|Γ(ℓ + 1 + iy)|²` is adapted from
 `DLMF/Coulomb/Basic/Properties.lean` (`norm_Gamma_nat_add_one_add_I_mul_sq`) in the same project.
+The Euler-sequence polar form is adapted from `DLMF/Coulomb/RhoEtaEquation.lean`
+(`GammaSeq_one_add_I_mul_eq_polar`) there.
 -/
 
 public section
 
 open Filter Finset
 
-open scoped Topology Real ComplexConjugate
+open scoped Topology Real Nat ComplexConjugate
 
 noncomputable section
 
 namespace TauCeti
 
 open Complex
+
+/-- The polar form of Euler's sequence at `1 + iη`: `GammaSeq (1 + iη) n` has the phase
+`η log n − ∑_{j ≤ n} arctan(η/(j + 1))` (at `n = 0` the sequence vanishes). -/
+theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
+    GammaSeq (1 + η * I) n = ‖GammaSeq (1 + η * I) n‖ * exp ((η * Real.log n -
+      ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h0 : (1 + η * I : ℂ) ≠ 0 := fun h => by simpa using congrArg re h
+    simp [GammaSeq, zero_cpow h0]
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hpow : (n : ℂ) ^ (1 + η * I) = n * exp ((η * Real.log n : ℝ) * I) := by
+    rw [cpow_add _ _ hn0, cpow_one]
+    rw [cpow_def_of_ne_zero hn0, ← ofReal_natCast, ← ofReal_log (Nat.cast_nonneg n)]
+    push_cast
+    ring_nf
+  have hP : (∏ j ∈ Finset.range (n + 1), (‖(j : ℂ) + 1 + η * I‖ : ℂ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun j _ =>
+      ofReal_ne_zero.2 (norm_ne_zero_iff.2 fun h => by
+        simpa [h] using re_natCast_add_one_add_mul_I_pos j η)
+  set r : ℝ := n * n ! / ∏ j ∈ Finset.range (n + 1), ‖(j : ℂ) + 1 + η * I‖ with hr
+  have hG : GammaSeq (1 + η * I) n = r * exp ((η * Real.log n -
+      ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
+    have hfac (j : ℕ) : (1 + η * I + j : ℂ) =
+        (‖(j : ℂ) + 1 + η * I‖ : ℂ) *
+          exp ((Real.arctan (η / ((j : ℝ) + 1)) : ℂ) * I) := by
+      -- Euler's product orders each factor as `1 + iη + j`; align it with `j + 1 + iη`.
+      simpa only [add_comm, add_left_comm, add_assoc] using
+        (norm_mul_exp_arctan_natCast_add_one_add_mul_I j η).symm
+    rw [GammaSeq, hpow, Finset.prod_congr rfl fun j _ => hfac j]
+    rw [Finset.prod_mul_distrib, ← Complex.exp_sum]
+    simp only [ofReal_sub, sub_mul, ofReal_sum, Finset.sum_mul, exp_sub]
+    rw [hr]
+    push_cast
+    field_simp
+  rw [hG, norm_mul, norm_exp_ofReal_mul_I]
+  simp [Real.norm_of_nonneg (by positivity : 0 ≤ r)]
 
 /-- The partial products of DLMF 5.8.3 are the squared moduli of quotients of Gauss sequences:
 `|GammaSeq x n / GammaSeq (x + iy) n|² = ∏_{k ≤ n} (1 + y²/(x + k)²)` for `n > 0`. -/
@@ -178,13 +218,25 @@ theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
 theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
     ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
       ‖Gamma (1 + η * I)‖ ^ 2 * ∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2) := by
-  induction ℓ with
-  | zero => simp
-  | succ n ih =>
-    rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, mul_pow, ih,
-      Finset.prod_Icc_succ_top (by omega)]
-    rw [norm_natCast_add_one_add_mul_I_sq]
-    push_cast
-    ring
+  have hp (n : ℕ) : ‖(ascPochhammer ℂ n).eval (1 + η * I)‖ ^ 2 =
+      ∏ k ∈ Finset.Icc 1 n, (η ^ 2 + (k : ℝ) ^ 2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [ascPochhammer_succ_eval, norm_mul, mul_pow, ih,
+        Finset.prod_Icc_succ_top (by omega)]
+      congr 1
+      simpa [add_comm, add_left_comm, add_assoc] using
+        norm_natCast_add_one_add_mul_I_sq n η
+  have hz (k : ℕ) : (1 + η * I : ℂ) ≠ -(k : ℂ) := by
+    intro h
+    have : (1 : ℝ) = -(k : ℝ) := by simpa using congrArg re h
+    linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hG := (div_eq_iff (Gamma_ne_zero hz)).mp
+    (Gamma_add_nat_div_Gamma_eq (n := ℓ) (1 + η * I) hz)
+  -- Put the Gamma argument in the order used by the vertical-line API.
+  have harg : (ℓ : ℂ) + 1 + η * I = 1 + η * I + ℓ := by ring
+  rw [harg, hG, norm_mul, mul_pow, hp]
+  ring
 
 end TauCeti
