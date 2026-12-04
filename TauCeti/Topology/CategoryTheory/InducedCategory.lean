@@ -275,9 +275,13 @@ the source of the pullback followed by `f`. -/
 theorem isLocalHomeomorph_mapTotal_inducedFunctor [TopologicalSpace D] (hf : IsLocalHomeomorph f)
     (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total D → D))
     (ht : Continuous (Quiver.Total.right : Quiver.Total D → D)) :
-    IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal :=
-  .of_comp (g := Quiver.Total.left) (hf.comp (isLocalHomeomorph_source hf hs ht)) hs
-    (continuous_mapTotal_inducedFunctor f)
+    IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal := by
+  have hc := hf.comp (isLocalHomeomorph_source hf hs ht)
+  rw [show f ∘ (Quiver.Total.left : Quiver.Total (InducedCategory D f) → _) =
+      Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal from funext fun a ↦ by
+      rw [Function.comp_apply, Function.comp_apply, Prefunctor.mapTotal_left,
+        Functor.toPrefunctor_obj, inducedFunctor_obj]] at hc
+  exact .of_comp hc hs (continuous_mapTotal_inducedFunctor f)
 
 end Topology
 
