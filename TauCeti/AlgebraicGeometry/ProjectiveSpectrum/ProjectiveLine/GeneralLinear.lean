@@ -219,13 +219,16 @@ theorem generalLinearAut_eq_one_iff (g : GL (Fin 2) R) :
 
 /-- The action of `PGL₂(R) = GL₂(R) / Z` on `ℙ¹_R`. -/
 noncomputable def projGenLinAut : Matrix.ProjGenLinGroup (Fin 2) R →* Aut (projectiveLine R) :=
-  QuotientGroup.lift _ (generalLinearAut R) fun g hg ↦ (generalLinearAut_eq_one_iff R g).2 hg
+  Matrix.ProjGenLinGroup.lift (generalLinearAut R) <| MonoidHom.ext fun u ↦
+    (generalLinearAut_eq_one_iff R _).2 <| by
+      rw [Matrix.GeneralLinearGroup.center_eq_range_scalar]
+      exact ⟨u, rfl⟩
 
 /-- `projGenLinAut` is induced by the action of `GL₂(R)`. -/
 @[simp]
 theorem projGenLinAut_mk (g : GL (Fin 2) R) :
     projGenLinAut R (Matrix.ProjGenLinGroup.mk g) = generalLinearAut R g :=
-  QuotientGroup.lift_mk _ _ g
+  Matrix.ProjGenLinGroup.lift_mk _ g
 
 /-- **`PGL₂(R)` acts faithfully on `ℙ¹_R`**, over every commutative ring `R`. -/
 theorem projGenLinAut_injective : Function.Injective (projGenLinAut R) := by

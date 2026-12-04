@@ -135,7 +135,8 @@ theorem symmetricAlgebraAut_apply (e : M ≃ₗ[R] M) :
 
 /-- The automorphism attached to a linear automorphism lies over the coefficient ring: it commutes
 with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
-@[reassoc]
+-- Preserve this square before simplifying the automorphism to `Proj.map`.
+@[reassoc (attr := simp↓)]
 theorem symmetricAlgebraAut_hom_projToSpec (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso.hom ≫ projToSpec R M = projToSpec R M := by
   rw [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_hom_projToSpec]
