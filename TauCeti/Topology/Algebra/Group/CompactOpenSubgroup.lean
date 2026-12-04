@@ -34,6 +34,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 
 * `TauCeti.CompactOpenSubgroup G`: the compact open subgroups of `G`, with additive version
   `TauCeti.CompactOpenAddSubgroup G`.
+* `TauCeti.CompactOpenSubgroup.mapOpenSubgroup`: an open subgroup of a compact open subgroup, as a
+  compact open subgroup of the ambient group.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
@@ -199,6 +201,47 @@ instance : SemilatticeInf (CompactOpenSubgroup G) :=
   SetLike.coe_injective.semilatticeInf _ .rfl .rfl fun _ _ ↦ rfl
 
 end Inf
+
+/-! ### Open subgroups of a compact open subgroup -/
+
+section MapOpenSubgroup
+
+variable [IsTopologicalGroup G]
+
+/-- An open subgroup `W` of a compact open subgroup `U`, viewed in the ambient group through the
+inclusion of `U`, is a compact open subgroup: it is open since `U` is, and compact since it is
+closed in the compact group `U`. -/
+@[to_additive /-- An open additive subgroup `W` of a compact open additive subgroup `U`, viewed in
+the ambient group through the inclusion of `U`, is a compact open additive subgroup. -/]
+def mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) : CompactOpenSubgroup G where
+  toSubgroup := W.toSubgroup.map U.toSubgroup.subtype
+  -- Each topological field is stated for the carrier; restate it through the set coercion, which
+  -- `Subgroup.coe_map` computes as an image.
+  isOpen' := by
+    change IsOpen (W.toSubgroup.map U.toSubgroup.subtype : Set G)
+    rw [Subgroup.coe_map]
+    exact U.isOpen.isOpenMap_subtypeVal _ W.isOpen
+  isCompact' := by
+    change IsCompact (W.toSubgroup.map U.toSubgroup.subtype : Set G)
+    rw [Subgroup.coe_map]
+    exact W.isClosed.isCompact.image continuous_subtypeVal
+
+@[to_additive (attr := simp)]
+theorem toSubgroup_mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) :
+    (U.mapOpenSubgroup W).toSubgroup = W.toSubgroup.map U.toSubgroup.subtype :=
+  (rfl)
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) :
+    (U.mapOpenSubgroup W : Set G) = Subtype.val '' (W : Set U.toSubgroup) :=
+  Subgroup.coe_map _ _
+
+/-- The image of an open subgroup of `U` is contained in `U`. -/
+@[to_additive /-- The image of an open additive subgroup of `U` is contained in `U`. -/]
+theorem mapOpenSubgroup_le (W : OpenSubgroup U.toSubgroup) : U.mapOpenSubgroup W ≤ U :=
+  (toSubgroup_le _ _).1 (Subgroup.map_subtype_le _)
+
+end MapOpenSubgroup
 
 /-- In a compact group the whole group is the largest compact open subgroup. -/
 @[to_additive /-- In a compact additive group the whole group is the largest compact open
