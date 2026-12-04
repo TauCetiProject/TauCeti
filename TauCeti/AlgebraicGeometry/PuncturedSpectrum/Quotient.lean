@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Regular.Flat
-import TauCeti.AlgebraicGeometry.Scheme.SpecMapAppTop
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.Depth.Basic
@@ -175,7 +176,9 @@ theorem ker_appTop_pullback_fst_puncturedSpectrum_quotient [IsNoetherianRing A]
   -- kernel `I B`.
   have hj : RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom =
       (I.map (algebraMap A B)).map (Scheme.ΓSpecIso (.of B)).inv.hom := by
-    rw [Spec.ker_map_appTop, CommRingCat.hom_ofHom,
+    refine (Scheme.Hom.ker_apply _ ⟨⊤, isAffineOpen_top _⟩).symm.trans <|
+      (Scheme.Hom.ker_Spec_map_ideal_top _).trans ?_
+    rw [CommRingCat.hom_ofHom,
       Algebra.TensorProduct.ker_includeRight_of_surjective Ideal.Quotient.mk_surjective,
       Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
   -- Transport the kernel along the isomorphism `α`; there it is the kernel of `Spec.map r` on
