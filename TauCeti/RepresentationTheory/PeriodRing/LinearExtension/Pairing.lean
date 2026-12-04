@@ -108,8 +108,9 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
     | tmul b₂ v₂ =>
       have hφb : φ (φ' b₁) = b₁ := AlgHom.congr_fun hφ_comp b₁
       have hfv : f₁ (f₁' v₁) = v₁ := LinearMap.congr_fun hf₁_comp v₁
-      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
-        LinearMap.liftBaseChange_baseChangeHom_comp_tmul, map_mul, ← hf, hφb, hfv]
+      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.liftBaseChange_tmul,
+        LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
+        LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, ← hf, hφb, hfv]
 
 include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- Annihilating-polynomial transfer across a left-nondegenerate `G`-equivariant pairing `Φ` that
@@ -188,7 +189,7 @@ theorem eval₂_periodLinearExt_inv_eq_zero_of_pairing {Γ R : Type*} [Group Γ]
     (ρ₁ s) (ρ₁ s⁻¹) (ρ₂ s) (ρ₃ s) hsE
     _
     (hΦ s) (by ext b; simp)
-    (by rw [← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one, Module.End.one_eq_id])
+    (by ext v; simp [← mul_apply_eq_comp, ← map_mul])
     (fun _ hx ↦ ρ₁.tensorMap_mem_periodInvariants_of_normal H s⁻¹ hx)
     (fun _ hx ↦ ρ₂.tensorMap_mem_periodInvariants_of_normal H s hx)
     (fun _ hx ↦ ρ₃.tensorMap_mem_periodInvariants_of_normal H s hx) hβ₃

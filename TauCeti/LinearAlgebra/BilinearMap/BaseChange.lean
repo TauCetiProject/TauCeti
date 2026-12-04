@@ -159,16 +159,6 @@ variable {F B V₁ V₂ V₃ : Type*} [CommSemiring F] [CommSemiring B] [Algebra
   [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
   [AddCommMonoid V₃] [Module F V₃]
 
-/-- On pure tensors, the `B`-bilinear scalar extension of `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` sends
-`(b₁ ⊗ₜ[F] v₁, b₂ ⊗ₜ[F] v₂)` to `(b₁ * b₂) ⊗ₜ[F] Φ v₁ v₂`. -/
-@[simp]
-theorem liftBaseChange_baseChangeHom_comp_tmul (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃)
-    (b₁ b₂ : B) (v₁ : V₁) (v₂ : V₂) :
-    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (b₁ ⊗ₜ[F] v₁) (b₂ ⊗ₜ[F] v₂) =
-      (b₁ * b₂) ⊗ₜ[F] Φ v₁ v₂ := by
-  simp only [LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
-    LinearMap.smul_apply, LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul]
-
 /-- If `f₁ : Module.End F V₁` and `f₂ : Module.End F V₂` are adjoint under an `F`-bilinear map
 `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃`, then `f₁.baseChange B` and `f₂.baseChange B` are adjoint under the
 `B`-bilinear scalar extension `(LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B`. -/
@@ -181,7 +171,8 @@ theorem liftBaseChange_baseChange_adjoint (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V�
   | tmul b₁ v₁ =>
     induction v using TensorProduct.inductionOn with
     | tmul b₂ v₂ =>
-      simp only [LinearMap.baseChange_tmul, liftBaseChange_baseChangeHom_comp_tmul, hf]
+      simp only [LinearMap.baseChange_tmul, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
+        LinearMap.baseChangeHom_apply, LinearMap.smul_apply, smul_tmul', smul_eq_mul, hf]
     | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
   | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
 
@@ -202,7 +193,8 @@ theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Projective F B
     induction z using TensorProduct.inductionOn with
     | tmul a v₁ =>
       simp only [TensorProduct.comm_tmul, LinearMap.rTensor_tmul, LinearMap.flip_apply,
-        liftBaseChange_baseChangeHom_comp_tmul, mul_one]
+        LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
+        LinearMap.smul_apply, LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, mul_one]
     | add z₁ z₂ hz₁ hz₂ =>
       simp only [map_add, LinearMap.add_apply, hz₁, hz₂]
   rw [hcomm x, hx v₂, map_zero]
