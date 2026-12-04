@@ -46,6 +46,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
   `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
   and `TauCeti.BundleTest.dsupport_delta`.
+* `TauCeti.BundleTest.isCompact_dsupport_smulLeftDualCLM`: the product `ρ T` has compact support
+  when `ρ` has.
 * `TauCeti.BundleTest.exists_eventually_eq_one_smulLeftDualCLM_eq_zero`: a smooth cutoff equal to
   one near a compact set off the support of a functional kills the functional.
 
@@ -269,6 +271,14 @@ theorem exists_eventually_eq_one_smulLeftDualCLM_eq_zero (T : BundleTest I F V �
     hL.exists_contMDiff_one_nhds_tsupport_subset I (isClosed_dsupport T).isOpen_compl hLT
   refine ⟨⟨ρ, hρ⟩, hρ1, DFunLike.coe_injective <| (dsupport_eq_empty_iff _).1 ?_⟩
   exact subset_empty_iff.1 ((dsupport_smulLeftDualCLM_subset _ T).trans fun x hx ↦ hρT hx.2 hx.1)
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The product `ρ T` of a functional with a compactly supported smooth function has compact
+support. -/
+theorem isCompact_dsupport_smulLeftDualCLM (ρ : C^∞⟮I, M; ℝ⟯) (T : BundleTest I F V →L_c[ℝ] W)
+    (hρ : HasCompactSupport ρ) : IsCompact (dsupport (smulLeftDualCLM ρ T)) :=
+  hρ.of_isClosed_subset (isClosed_dsupport _)
+    ((dsupport_smulLeftDualCLM_subset ρ T).trans inter_subset_right)
 
 omit [FiniteDimensional ℝ E] [IsTopologicalAddGroup W] [ContinuousConstSMul ℝ W] in
 /-- A point mass `δ_x ℓ` is supported in `{x}`. -/
