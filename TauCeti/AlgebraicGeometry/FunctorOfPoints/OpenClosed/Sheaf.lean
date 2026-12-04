@@ -116,15 +116,10 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
     exact top_le_iff.1 (((hcomp _ _ i).1 hi).ge.trans (Ideal.map_mono (le_iSup I i)))
   · -- Finitely many elements of the `Iᵢ.map φ` generate the unit ideal of `B`.
     intro h
-    have h1 : (1 : B) ∈ ⨆ i, (I i).map φ.hom := by
-      rw [← Ideal.map_iSup, h]
-      exact Submodule.mem_top
-    rw [Submodule.iSup_eq_span] at h1
-    obtain ⟨t, ht, h1⟩ := Submodule.mem_span_finite_of_mem_span h1
+    rw [Ideal.map_iSup, Submodule.iSup_eq_span] at h
+    obtain ⟨t, ht, h1⟩ := (Ideal.span_eq_top_iff_finite _).1 h
     obtain ⟨n, g, hrange⟩ := t.finite_toSet.fin_embedding
-    refine ⟨n, g, ?_, fun k ↦ ?_⟩
-    · rw [hrange, Ideal.eq_top_iff_one]
-      exact h1
+    refine ⟨n, g, by rw [hrange, h1], fun k ↦ ?_⟩
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (ht (hrange ▸ Set.mem_range_self k))
     refine (hmem _).2 ⟨i, (hcomp _ _ i).2 ?_⟩
     rw [hloc]
