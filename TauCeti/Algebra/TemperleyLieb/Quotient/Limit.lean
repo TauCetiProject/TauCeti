@@ -99,7 +99,8 @@ theorem isFaithfulTrace_quotientTracialState (n : ℕ) :
     (htr.quotientTracialState n).IsFaithfulTrace :=
   PositiveContinuousLinearMap.isFaithfulTrace_iff.mpr fun x hx ↦ by
     have hmem : x ∈ (htr.normalizedQuotientTrace hδ.out n).nullSubmodule :=
-      (StarPositiveFunctional.mem_nullSubmodule_iff_apply_star_mul_self_eq_zero _ x).mpr hx
+      (StarPositiveFunctional.mem_nullSubmodule_iff_apply_star_mul_self_eq_zero _ x).mpr
+        (by rwa [quotientTracialState_apply] at hx)
     rwa [htr.nullSubmodule_normalizedQuotientTrace, Submodule.mem_bot] at hmem
 
 /-! ### The C⋆-inductive limit -/
