@@ -29,6 +29,8 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
+* `DoubleCoset.apply_out_mk`: a left `H`-invariant and right `K`-invariant function takes the
+  same value at `g` and at the chosen representative of the double coset `H g K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
 * `DoubleCoset.mul_mem_doubleCoset_of_mem_right`: membership in `HaK` is closed under right
@@ -117,6 +119,14 @@ theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
       (doubleCoset g H K).indicator 1 x := by
   classical
   simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
+
+/-- A function invariant under left multiplication by `H` and right multiplication by `K` takes
+the same value at `g` and at the chosen representative of the double coset `H g K`. -/
+theorem apply_out_mk {H K : Subgroup G} {X : Type*} {f : G → X}
+    (hl : ∀ h ∈ H, ∀ g, f (h * g) = f g) (hr : ∀ g, ∀ k ∈ K, f (g * k) = f g) (g : G) :
+    f (mk H K g).out = f g := by
+  obtain ⟨a, ha, b, hb, h⟩ := mk_out_eq_mul H K g
+  rw [h, hr _ b hb, hl a ha]
 
 /-- **Membership in a double coset is closed under two-sided multiplication** by the bounding
 subsemigroups. -/

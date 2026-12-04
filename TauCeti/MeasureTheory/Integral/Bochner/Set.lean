@@ -94,6 +94,8 @@ their `L¹` distance.
   with Bochner integral at most `E`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le`: the
   same with pointwise nonnegativity on an arbitrary `Ω ⊆ S`.
+* `MeasureTheory.integral_conj_mul_self`: the integral of `conj (f x) * f x` is the real integral
+  of `‖f x‖²`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
   `h` with `∫ conj (h x) * h x = 0` vanishes.
 * `MeasureTheory.norm_setIntegral_le_add_of_disjoint`: the integral over `S` is bounded by the
@@ -430,6 +432,12 @@ theorem setIntegral_le_setIntegral_add_setIntegral {X : Type*} [MeasurableSpace 
 
 end TauCeti
 
+/-- The integral of `conj (f x) * f x` is the real integral of `‖f x‖²`. -/
+theorem MeasureTheory.integral_conj_mul_self {X 𝕜 : Type*} [MeasurableSpace X] [RCLike 𝕜]
+    (f : X → 𝕜) (μ : Measure X) :
+    ∫ x, starRingEnd 𝕜 (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
+  simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
+
 /-- A continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
 measure positive on nonempty open sets. -/
 theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
@@ -442,7 +450,7 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
     fun x => ‖h x‖ ^ 2)
     (x := x) (by fun_prop) (hL.integrable_norm_pow two_ne_zero) (fun _ => by positivity)
     (by simpa using hx)
-  simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal, RCLike.ofReal_eq_zero] at h0
+  rw [integral_conj_mul_self, RCLike.ofReal_eq_zero] at h0
   exact hpos.ne' h0
 
 namespace MeasureTheory

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Integrals of real polynomials
@@ -14,9 +16,16 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 The integral of a real polynomial `p` over an interval `[a, b]` is computed termwise from its
 coefficients: `∫ x in a..b, p.eval x = ∑ᵢ pᵢ (b ^ (i + 1) - a ^ (i + 1)) / (i + 1)`.
 
+It is also computed from the values of `p` at nodes `v i`, `i ∈ s`, distinct on `s`, when
+`deg p < #s`: since `p` is its own Lagrange interpolant, its integral is
+`∑ i ∈ s, p (v i) ∫ x in a..b, ℓᵢ x`, with `ℓᵢ` the Lagrange basis polynomials. This is the
+exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
+
 ## Main results
 
 * `Polynomial.integral_eval_eq_sum`: the integral of `p.eval` in terms of the coefficients of `p`.
+* `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
+  values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
 -/
 
 public section
@@ -35,3 +44,23 @@ theorem integral_eval_eq_sum (p : ℝ[X]) (a b : ℝ) :
   exact sum_congr rfl fun i _ ↦ by rw [intervalIntegral.integral_const_mul, integral_pow]
 
 end Polynomial
+
+namespace Lagrange
+
+open Polynomial
+
+variable {ι : Type*} [DecidableEq ι] {s : Finset ι} {v : ι → ℝ}
+
+/-- Interpolatory quadrature is exact on polynomials of degree `< #s`: for nodes `v` distinct on
+`s`, the integral of such a real polynomial `p` over `[a, b]` is the sum over the nodes of
+`p (v i)` times the integral of the Lagrange basis polynomial `ℓᵢ` over `[a, b]`. -/
+theorem integral_eval_eq_sum_mul_integral_basis (hvs : Set.InjOn v s) {p : ℝ[X]}
+    (hp : p.degree < #s) (a b : ℝ) :
+    ∫ x in a..b, p.eval x = ∑ i ∈ s, p.eval (v i) * ∫ x in a..b, (Lagrange.basis s v i).eval x := by
+  conv_lhs => rw [eq_interpolate hvs hp]
+  simp_rw [interpolate_apply, eval_finsetSum, eval_mul, eval_C]
+  rw [intervalIntegral.integral_finsetSum fun i _ ↦
+    ((Polynomial.continuous _).const_mul _).intervalIntegrable _ _]
+  simp_rw [intervalIntegral.integral_const_mul]
+
+end Lagrange

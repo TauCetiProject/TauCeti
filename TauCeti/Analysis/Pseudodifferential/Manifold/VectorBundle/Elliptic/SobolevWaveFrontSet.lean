@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.MicrolocalEllipticRegularity
 
 /-!
 # Elliptic operators between bundles shift Sobolev wave front sets exactly
 
-Let `M` be a compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth complex vector bundles over
-`M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be an elliptic classical
-pseudodifferential operator of order `m` (`TauCeti.IsSectionClassicalElliptic`). Its transpose
-`T ↦ T ∘ P` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the real functionals on
-the bundle tests of `F`, for instance on distributional sections of `F`. Every such transpose loses
-at most `m` orders of microlocal Sobolev regularity
+Let `M` be a σ-compact manifold modelled on `ℝⁿ`, for instance a compact one, let `E`, `F` be smooth
+complex vector bundles over `M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be
+an elliptic classical pseudodifferential operator of order `m`
+(`TauCeti.IsSectionClassicalElliptic`). Its transpose `T ↦ T ∘ P`
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the real functionals on the bundle
+tests of `F`, for instance on distributional sections of `F`. Every such transpose loses at most `m`
+orders of microlocal Sobolev regularity
 (`TauCeti.BundleTest.IsMicrolocallySobolevAt.sectionPseudodifferentialDualCLM`). This file proves
 that an elliptic `P` loses exactly `m` orders, at every nonzero covector and for every real `s`
 (Hörmander III, §18.1; Taylor, Lecture I, §7):
@@ -33,17 +33,11 @@ No a priori regularity of `T` is assumed.
 
 ## The argument
 
-On a compact manifold `P` has a parametrix `Q : Γ(F) → Γ(E)` of order `-m`, with `P ∘ Q - 1` of
-every order `-N`
-(`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`).
-Transposing `P ∘ Q = 1 + (P ∘ Q - 1)` gives
-
-`T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
-
-If `T ∘ P` is microlocally `H^{s - m}` at `ξ`, then `(T ∘ P) ∘ Q` is microlocally `H^s` there, since
-`Q` has order `-m`. On the compact manifold `T` has a finite Sobolev order: it is `H^r` near every
-point for some `r` (`TauCeti.BundleTest.exists_forall_isLocallySobolevAt`). Choosing `N ≥ s - r`,
-the transpose `T ∘ (P ∘ Q - 1)` is microlocally `H^{r + N}`, hence `H^s`, at `ξ`.
+An elliptic operator has empty characteristic set
+(`TauCeti.sectionClassicalCharacteristicSet_eq_empty_iff`), so microlocal elliptic regularity is the
+case of microlocal Sobolev regularity off the characteristic set
+(`TauCeti.BundleTest.IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem`) in
+which no covector is excluded.
 
 ## References
 
@@ -65,7 +59,7 @@ namespace TauCeti
 variable {n : ℕ}
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
@@ -82,34 +76,23 @@ open BundleTest
 
 namespace IsSectionClassicalElliptic
 
-/-- **Microlocal elliptic regularity on the Sobolev scale between bundles.** On a compact manifold,
-let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. If the
-transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is microlocally `H^{s - m}` at a
-nonzero covector `ξ`, then `T` is microlocally `H^s` there. -/
+/-- **Microlocal elliptic regularity on the Sobolev scale between bundles.** On a σ-compact
+manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
+If the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is microlocally `H^{s - m}`
+at a nonzero covector `ξ`, then `T` is microlocally `H^s` there. -/
 theorem isMicrolocallySobolevAt_of_sectionPseudodifferentialDualCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     {s : ℝ} {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySobolevAt (s - m) (sectionPseudodifferentialDualCLM P hP T) x ξ) :
     IsMicrolocallySobolevAt s T x ξ := by
-  obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  -- `T` has a finite Sobolev order `r` on the compact manifold.
-  obtain ⟨r, hr⟩ := exists_forall_isLocallySobolevAt T isCompact_univ
-  have hR := (hQN ⌈s - r⌉₊).1
-  -- Transposing `P ∘ Q = 1 + (P ∘ Q - 1)`.
-  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
-    ← neg_one_smul ℝ (sectionPseudodifferentialDualCLM _ hR T)]
-  refine .add ?_ (IsMicrolocallySobolevAt.smul ?_ _)
-  · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
-    simpa using h.sectionPseudodifferentialDualCLM hQ hξ
-  · -- `P ∘ Q - 1` has order `-⌈s - r⌉₊`, so `T ∘ (P ∘ Q - 1)` is `H^s` at `ξ`.
-    refine (((hr x (mem_univ x)).isMicrolocallySobolevAt ξ).sectionPseudodifferentialDualCLM hR
-      hξ).mono ?_
-    have := Nat.le_ceil (s - r)
-    linarith
+  -- `P` is elliptic, so no covector is characteristic.
+  have hC := sectionClassicalCharacteristicSet_eq_empty_iff.2 hPe
+  simpa using IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hξ
+    (by simp [hC]) (by simp [hC]) h
 
 /-- **Elliptic operators between bundles shift microlocal Sobolev regularity exactly.** On a
-compact manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
+σ-compact manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
 `m`, the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is microlocally
 `H^{s - m}` at a nonzero covector exactly when `T` is microlocally `H^s` there. -/
 theorem isMicrolocallySobolevAt_sectionPseudodifferentialDualCLM_iff
@@ -121,7 +104,7 @@ theorem isMicrolocallySobolevAt_sectionPseudodifferentialDualCLM_iff
   ⟨hPe.isMicrolocallySobolevAt_of_sectionPseudodifferentialDualCLM hP hξ,
     fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
 
-/-- **Elliptic operators between bundles shift Sobolev wave front sets exactly.** On a compact
+/-- **Elliptic operators between bundles shift Sobolev wave front sets exactly.** On a σ-compact
 manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and
 a functional `T` on the bundle tests of `F`, `WF_{s - m}(T ∘ P) = WF_s(T)`. -/
 theorem sobolevWaveFrontSet_sectionPseudodifferentialDualCLM
@@ -135,7 +118,7 @@ theorem sobolevWaveFrontSet_sectionPseudodifferentialDualCLM
   exact and_congr_right fun hp ↦
     not_congr (hPe.isMicrolocallySobolevAt_sectionPseudodifferentialDualCLM_iff hP hp)
 
-/-- **Elliptic operators between bundles shift Sobolev singular supports exactly.** On a compact
+/-- **Elliptic operators between bundles shift Sobolev singular supports exactly.** On a σ-compact
 manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and
 a functional `T` on the bundle tests of `F`, the transpose `T ∘ P` is `H^{s - m}` near a point
 exactly when `T` is `H^s` there: `singsupp_{s - m}(T ∘ P) = singsupp_s(T)`. -/

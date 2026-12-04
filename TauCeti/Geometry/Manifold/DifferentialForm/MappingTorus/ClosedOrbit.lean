@@ -85,7 +85,7 @@ theorem mpullback_closedOrbit_fiberForm (hk : k ≠ 0) :
   have hsnd : Prod.snd ∘ (fun t : ℝ ↦ (t, x)) = fun _ ↦ x := rfl
   rw [← SmoothForm.coe_mpullback _ (AddCircle.contMDiff_coe (d : ℝ) ∞),
     mpullback_coe_mpullback_closedOrbit h, mpullback_uncurry_mk_fiberForm]
-  simp only [SmoothForm.coe_mpullback, ZeroMemClass.coe_zero, mpullback_zero]
+  simp only [SmoothForm.coe_mpullback, ZeroMemClass.coe_zero, map_zero]
   rw [← mpullback_comp (hline.mdifferentiable (by simp)) mdifferentiable_snd, hsnd,
     TauCeti.mpullback_const hk]
 
