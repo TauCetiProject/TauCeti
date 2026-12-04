@@ -261,10 +261,34 @@ theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=
   fun _ ha ↦ ⟨1, one_ne_zero, by simpa using ha⟩
 
+/-- A `ℤ`-linear map that maps `L` into itself maps the torsion points modulo `L` into
+themselves. -/
+theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf : L ≤ L.comap f) :
+    L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
+  ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
+
 /-- An element of `L` lies in `L.torsionPoints`. -/
 theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
     a ∈ L.torsionPoints :=
   L.le_torsionPoints ha
+
+/-- `torsionPoints` is monotone in the lattice. -/
+theorem torsionPoints_mono {L L₀ : Submodule ℤ V} (h : L ≤ L₀) :
+    L.torsionPoints ≤ L₀.torsionPoints :=
+  fun _ hx ↦ let ⟨m, hm, hmx⟩ := mem_torsionPoints_iff.mp hx
+    mem_torsionPoints_iff.mpr ⟨m, hm, h hmx⟩
+
+/-- If a nonzero `N` maps every element of `S` into `L`, then `S` consists of `L`-torsion points. -/
+theorem le_torsionPoints_of_nsmul_mem {L S : Submodule ℤ V} {N : ℕ} (hN : N ≠ 0)
+    (h : ∀ a ∈ S, N • a ∈ L) : S ≤ L.torsionPoints :=
+  fun a ha ↦ mem_torsionPoints_iff.mpr ⟨N, hN, h a ha⟩
+
+/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
+points. -/
+theorem torsionPoints_eq_of_le_of_nsmul_mem {L L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ}
+    (hN : N ≠ 0) (hN_le : ∀ x ∈ L₀, N • x ∈ L) : L.torsionPoints = L₀.torsionPoints :=
+  (torsionPoints_mono h_le).antisymm fun _ hx ↦ let ⟨m, hm, hmx⟩ := mem_torsionPoints_iff.mp hx
+    mem_torsionPoints_iff.mpr ⟨N * m, mul_ne_zero hN hm, by rw [mul_smul]; exact hN_le _ hmx⟩
 
 /-- For a finitely generated subgroup `L` of a torsion-free abelian group `V` and `n ≠ 0`, the
 `n`-torsion submodule of `V ⧸ L` is finite: the connecting homomorphism embeds it into `L ⧸ nL`. -/
