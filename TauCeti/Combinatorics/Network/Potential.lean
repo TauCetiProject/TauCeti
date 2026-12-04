@@ -96,8 +96,7 @@ theorem IsPotential.isConservative [Preorder R] [AddRightMono R] [AddLeftReflect
     (hy : IsPotential w y) : IsConservative w := isConservative_def.2 fun v c ↦
   le_of_add_le_add_left ((add_zero (y v)).trans_le (hy.le_add_walkWeight c))
 
-/-- On finitely many arrows, a conservative weight has a potential: the least weight of a path
-ending at `v`, over all starting vertices, is a potential. -/
+/-- On finitely many arrows, a conservative weight has a potential. -/
 theorem IsConservative.exists_isPotential [Finite (Σ x y, Q x y)] [LinearOrder R]
     [AddLeftMono R] [AddRightMono R] (hw : IsConservative w) : ∃ y : V → R, IsPotential w y := by
   have hmin (v : V) : ∃ m : R, (∃ (u : V) (q : ArrowWalk Q u v), q.IsPath ∧ walkWeight w q = m) ∧
