@@ -160,8 +160,7 @@ theorem contMDiff_selfDualProjCLM (o : Manifold.Orientation I M (Fin (k + k))) :
   let V : M → Type _ := fun y ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] ℝ
   have hid : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y : M ↦ V y →L[ℝ] V y) x (.id ℝ (V x))) :=
-    (contMDiff_hom_bundle_iff (F₁ := F) (F₂ := F) (E₁ := V) (E₂ := V)
-      (fun x ↦ ContinuousLinearMap.id ℝ (V x))).2 contMDiff_id
+    contMDiff_id_endomorphism
   simp_rw [selfDualProjCLM_def]
   exact (contMDiff_const (c := (2⁻¹ : ℝ))).smul_section
     (hid.add_section (contMDiff_formHodgeStarCLM o rfl))
