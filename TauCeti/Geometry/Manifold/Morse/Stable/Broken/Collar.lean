@@ -229,8 +229,8 @@ private theorem morseTrajectoryPairs_subset_range_readings
   have hw₁ : (w : c ⁻¹' Ioo (f r) (f p) → M) j₁ = y.1 := by
     rw [← hΦ, Homeomorph.apply_symm_apply]
   have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-    (mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 p.property))
-    (mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 r.property)) hpr _ w.property
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr _ w.property
   refine ⟨⟨w, mem_morseBrokenTrajectorySpace.2 ⟨hpr, hwB⟩⟩, Prod.ext hw₁ ?_⟩
   -- Its point on the level `c j₂` lies on the orbit of `y.1`, as `y.2` does.
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hwB

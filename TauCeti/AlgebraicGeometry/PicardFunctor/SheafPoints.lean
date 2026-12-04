@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
@@ -102,18 +103,13 @@ theorem exists_pullback_eq_one_of_relativePicardToFppfSheaf_eq_zero {T : (Over S
   have hc := Presheaf.equalizerSieve_mem (Scheme.fppfTopology.over S)
     (relativePicardToFppfSheaf f) (relativePicardAddPresheafMk f T a) 0 (by rwa [map_zero])
   rw [GrothendieckTopology.mem_over_iff] at hc
-  -- Some member `g : U ⟶ T` of an fppf covering family inside this sieve has a point `u` over
-  -- `t`; pass to the residue field of `u`.
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hc
-  obtain ⟨R, ⟨hsurj, -⟩, hRc⟩ := hc
-  obtain ⟨_, _, hg, u, hu⟩ := hsurj t
-  cases hg with
-  | @of U g hg =>
+  -- Some member `g : U ⟶ T` of this fppf covering sieve has a point `u` over `t`; pass to the
+  -- residue field of `u`.
+  obtain ⟨U, g, hg, u, hu⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hc t
   let ψ : Spec (.of (U.residueField u)) ⟶ T.unop.left := U.fromSpecResidueField u ≫ g
   have hψ : (Sieve.overEquiv T.unop (Presheaf.equalizerSieve
       (relativePicardAddPresheafMk f T a) 0)) ψ :=
-    Sieve.downward_closed _ (hRc U g hg) _
+    Sieve.downward_closed _ hg _
   rw [Sieve.overEquiv_iff, Presheaf.equalizerSieve_apply, map_zero,
     relativePicardAddPresheaf_map_mk, relativePicardAddPresheafMk_eq_zero_iff] at hψ
   obtain ⟨p⟩ : Nonempty (Spec (U.residueField u)) := inferInstance

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Order
+public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Disc
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
@@ -56,7 +57,11 @@ When `σ⁻¹(Z)` is compact, the zero charge obeys the laws of a positive cohom
   (`ContinuousMap.zeroCharge_eq_sum`).
 
 These are the local degree's naturality under proper maps, invariance under homotopies with
-compact fibre, and additivity over disjoint open sets. For additivity, an embedding `e : 𝔻 → 𝔻`
+compact fibre, and additivity over disjoint open sets. The zero charge is moreover the relative
+Euler degree of `f ∘ σ`: the Kronecker pairing of its zero class `(f ∘ σ)^* γ ∈ H²(𝔻, 𝔻 ∖ A; ℤ)`
+(`ContinuousMap.zeroClass`), the relative Euler class of `f ∘ σ` read as a section of the trivial
+line, with the fundamental class `[𝔻]_A` of the disc along `A = σ⁻¹(Z)`
+(`ContinuousMap.zeroCharge_eq_kronecker_zeroClass`). For additivity, an embedding `e : 𝔻 → 𝔻`
 is a homeomorphism onto its open image, and it preserves the orientation when `e`, read in `ℂ`,
 pulls the canonical orientation of `ℂ` back to its restriction to `𝔻`. The round subdisc maps
 `z ↦ c + r z` with `r > 0` do, being holomorphic
@@ -109,6 +114,8 @@ sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
 
 ## Main results
 
+* `ContinuousMap.zeroCharge_eq_kronecker_zeroClass`: the zero charge is the relative Euler degree,
+  the pairing of the zero class with the fundamental class of the disc along the zeros.
 * `ContinuousMap.zeroCharge_comp`, `ContinuousMap.zeroCharge_eq_of_homotopy`,
   `ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`: the degree, homotopy and additivity laws;
   `ContinuousMap.zeroCharge_eq_sum` is additivity over round subdiscs.
@@ -174,6 +181,21 @@ theorem zeroCharge_eq_localDegree (o : HomologicalOrientation ℂ ℂ 2) (f : C(
     zeroCharge f σ = (o.comap Complex.UnitDisc.isOpenEmbedding_coe).localDegree o
       Complex.finrank_real_complex (f.comp σ) 0 :=
   (HomologicalOrientation.localDegree_comap_self_eq _ Complex.finrank_real_complex o _ _ _).symm
+
+/-- **The zero charge is the relative Euler degree.** When the zero set `A = σ⁻¹(f⁻¹(0))` is
+compact, the zero charge of `σ` is the Kronecker pairing of the zero class of `f ∘ σ`
+(`ContinuousMap.zeroClass`), the relative Euler class in `H²(𝔻, 𝔻 ∖ A; ℤ)` of `f ∘ σ` read as a
+section of the trivial complex line, with the fundamental class `[𝔻]_A` of the disc along `A`. -/
+theorem zeroCharge_eq_kronecker_zeroClass {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) :
+    zeroCharge f σ =
+      (((TopPair.ofSubset (((f.comp σ) ⁻¹' {0})ᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+        ((f.comp σ).zeroClass fun _ hz ↦ hz)).hom
+        (((complexHomologicalOrientation ℂ).comap
+          Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
+          Complex.finrank_real_complex h)).down :=
+  ((f.comp σ).kronecker_zeroClass_fundamentalClassOn _ _ _
+    complexHomologicalOrientation_complex_zero h).symm
 
 /-- The zero charge vanishes when the zero set of `f ∘ σ` is not compact. -/
 @[simp]

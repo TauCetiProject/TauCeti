@@ -52,7 +52,8 @@ that `d₀` and the rows of the linearization form a complex, with the gauge-fix
   `d₀,c* d₀ f = -Δ f + c |ψ|² f / 4`
   (`flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor`), and under the dilation
   `z ↦ x₀ + t • z` the row at coupling `t² c` of the pulled-back fields is `t²` times the row at
-  coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`).
+  coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`). It is linear in the variation
+  (`flatCoupledDeformationGauge_smul`, `flatCoupledDeformationGauge_add`).
 * **Comparison with the plane.** At the pullback `(b_x, α_x u₀)` of a plane field `x`, the gauge
   action of a phase `φ` pulled back along the normal coordinate `z` is the normal model of the
   plane gauge direction `TauCeti.Vortex.gaugeDirection x φ`, the infinitesimal gauge action of
@@ -221,6 +222,25 @@ theorem flatCoupledDeformationGauge_smul (c t : ℝ) (b' : V → V [⋀^Fin 1]�
       simp
     rw [hfun, fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_eq_mul]
   simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum, re_inner_coe_smul]
+  ring
+
+/-- The gauge-fixing row at coupling `c` is additive in the variation `(b', ζ)`, for connection
+variations differentiable at the point. -/
+theorem flatCoupledDeformationGauge_add (c : ℝ) {b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ}
+    (ψ : V → positiveHalfSpinors o ρ) {ζ₁ ζ₂ : V → positiveHalfSpinors o ρ} {y : V}
+    (hb₁ : DifferentiableAt ℝ b₁ y) (hb₂ : DifferentiableAt ℝ b₂ y) :
+    flatCoupledDeformationGauge e c (b₁ + b₂) ψ (ζ₁ + ζ₂) y =
+      flatCoupledDeformationGauge e c b₁ ψ ζ₁ y + flatCoupledDeformationGauge e c b₂ ψ ζ₂ y := by
+  have hk (k : Fin 4) : fderiv ℝ (fun y' ↦ (b₁ + b₂) y' (fun _ ↦ e k)) y (e k) =
+      fderiv ℝ (fun y' ↦ b₁ y' (fun _ ↦ e k)) y (e k) +
+        fderiv ℝ (fun y' ↦ b₂ y' (fun _ ↦ e k)) y (e k) := by
+    rw [fderiv_continuousAlternatingMap_apply_const_apply (hb₁.add hb₂),
+      fderiv_continuousAlternatingMap_apply_const_apply hb₁,
+      fderiv_continuousAlternatingMap_apply_const_apply hb₂, fderiv_add hb₁ hb₂,
+      add_apply, add_apply]
+  rw [flatCoupledDeformationGauge_def, flatCoupledDeformationGauge_def,
+    flatCoupledDeformationGauge_def, Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_add_distrib]
+  simp only [Pi.add_apply, Submodule.coe_add, inner_add_right, Complex.add_re]
   ring
 
 /-- The gauge-fixing row at coupling `c` vanishes on the zero variation. -/

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.Canonical
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
-public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import Mathlib.Probability.HasCondDistrib
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -20,16 +20,15 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 A Gaussian vector indexed by a finite type `ι` is a random point of `ι → ℝ`. This file reads
 Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as the law
-`TauCeti.Probability.gaussianLaw μ S` with mean `μ` and covariance `S`, and introduces the
-**canonical parametrization** `N_C(b, Q) = N(Q⁻¹ b, Q⁻¹)` by a precision matrix `Q` and a linear
-term `b`, the parametrization in which Gaussian Markov random fields are naturally described: the
-density is proportional to `exp (-xᵀ Q x / 2 + bᵀ x)`, and conditioning on a block of coordinates
-keeps the canonical form, with parameters read off the blocks of `Q`.
+`TauCeti.Probability.gaussianLaw μ S` with mean `μ` and covariance `S`, and studies the
+**canonical parametrization** `TauCeti.Probability.gaussianCanonical b Q = N(Q⁻¹ b, Q⁻¹)` by a
+precision matrix `Q` and a linear term `b`, the parametrization in which Gaussian Markov random
+fields are naturally described: conditioning on a block of coordinates keeps the canonical form,
+with parameters read off the blocks of `Q`.
 
 ## Main definitions
 
-* `TauCeti.Probability.gaussianLaw μ S` — the Gaussian law `N(μ, S)` on `ι → ℝ`;
-* `TauCeti.Probability.gaussianCanonical b Q` — the law `N_C(b, Q) = N(Q⁻¹ b, Q⁻¹)`.
+* `TauCeti.Probability.gaussianLaw μ S` — the Gaussian law `N(μ, S)` on `ι → ℝ`.
 
 ## Main results
 
@@ -40,15 +39,14 @@ keeps the canonical form, with parameters read off the blocks of `Q`.
 * `TauCeti.Probability.gaussianLaw_zero_right` — `N(μ, 0)` is the point mass at `μ`;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`;
-* `TauCeti.Probability.gaussianCanonical_eq_withDensity` — the canonical density
-  `(2π)^{-n/2} (det Q)^{1/2} exp(-bᵀQ⁻¹b/2) exp(-xᵀQx/2 + bᵀx)`;
+* `TauCeti.Probability.gaussianCanonical_eq_gaussianLaw` — `N_C(b, Q)` is `N(Q⁻¹ b, Q⁻¹)`;
 * `TauCeti.Probability.condDistrib_gaussianCanonical` — for `x ~ N_C(b, Q)` on `ι ⊕ ι'`, the
   conditional law of the `ι`-block given the `ι'`-block `y` is `N_C(b_ι - Q_{ιι'} y, Q_{ιι})`.
 
 ## References
 
 * H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
-  Hall/CRC, 2005, Definition 2.2, p. 27, Theorem 2.5, p. 26, and Lemma 2.1, p. 27.
+  Hall/CRC, 2005, Theorem 2.5, p. 26, and Lemma 2.1, p. 27.
 -/
 
 public section
@@ -126,59 +124,26 @@ theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS 
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
     multivariateGaussianPDFReal_def, hinner]
 
-/-- The Gaussian law in **canonical parametrization**, `N_C(b, Q) = N(Q⁻¹ b, Q⁻¹)`, with precision
-matrix `Q` and linear term `b`. It is meant for positive definite `Q`; at a singular `Q` Mathlib's
-junk value `Q⁻¹ = 0` makes it the point mass at `0`. -/
-def gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
-  gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹
-
-/-- The defining formula of `TauCeti.Probability.gaussianCanonical`. -/
-theorem gaussianCanonical_def (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
-    gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ :=
-  (rfl)
+/-- The canonical Gaussian law `N_C(b, Q)` is the Gaussian law `N(Q⁻¹ b, Q⁻¹)`. -/
+theorem gaussianCanonical_eq_gaussianLaw (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
+    gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ := by
+  apply (MeasurableEquiv.toLp 2 (ι → ℝ)).map_measurableEquiv_injective
+  rw [MeasurableEquiv.coe_toLp, gaussianCanonical_map_toLp, map_toLp_gaussianLaw]
 
 instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical b Q) := by
-  rw [gaussianCanonical_def]
+  rw [gaussianCanonical_eq_gaussianLaw]
   infer_instance
 
 /-- Each coordinate of `N_C(b, Q)` has as mean the matching coordinate of `Q⁻¹ b`. -/
 @[simp]
 theorem integral_eval_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) (i : ι) :
     ∫ x, x i ∂gaussianCanonical b Q = (Q⁻¹ *ᵥ b) i := by
-  rw [gaussianCanonical_def, integral_eval_gaussianLaw]
+  rw [gaussianCanonical_eq_gaussianLaw, integral_eval_gaussianLaw]
 
 /-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
 theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
     gaussianLaw μ Q⁻¹ = gaussianCanonical (Q *ᵥ μ) Q := by
-  rw [gaussianCanonical_def, Matrix.nonsing_inv_mulVec_mulVec hQ]
-
-/-- **The canonical density.** For positive definite `Q`, `N_C(b, Q)` is Lebesgue measure with
-density `(2π)^{-n/2} (det Q)^{1/2} exp(-bᵀQ⁻¹b/2) exp(-xᵀQx/2 + bᵀx)`, where `n = card ι`. -/
-theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.PosDef) :
-    gaussianCanonical b Q = volume.withDensity fun x ↦ ENNReal.ofReal
-      ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * √Q.det *
-        exp (-(b ⬝ᵥ Q⁻¹ *ᵥ b) / 2) * exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)) := by
-  have hdet : IsUnit Q.det := hQ.det_pos.ne'.isUnit
-  rw [gaussianCanonical_def, gaussianLaw_eq_withDensity _ hQ.inv]
-  congr 1
-  funext x
-  congr 1
-  have hsym : Qᵀ = Q := hQ.isHermitian.eq
-  have hQm : Q *ᵥ (Q⁻¹ *ᵥ b) = b := Matrix.mulVec_nonsing_inv_mulVec hdet b
-  have hquad : (x - Q⁻¹ *ᵥ b) ⬝ᵥ Q *ᵥ (x - Q⁻¹ *ᵥ b) =
-      x ⬝ᵥ Q *ᵥ x - 2 * b ⬝ᵥ x + b ⬝ᵥ Q⁻¹ *ᵥ b := by
-    have hcross : (Q⁻¹ *ᵥ b) ⬝ᵥ Q *ᵥ x = b ⬝ᵥ x := by
-      rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hsym, hQm]
-    rw [Matrix.mulVec_sub, hQm, sub_dotProduct, dotProduct_sub,
-      dotProduct_sub, hcross, dotProduct_comm x b, dotProduct_comm (Q⁻¹ *ᵥ b) b]
-    ring
-  have hdetinv : (Q⁻¹).det ^ (-(1 : ℝ) / 2) = √Q.det := by
-    rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv', Real.inv_rpow hQ.det_pos.le,
-      ← Real.rpow_neg hQ.det_pos.le, Real.sqrt_eq_rpow]
-    norm_num
-  rw [Matrix.nonsing_inv_nonsing_inv _ hdet, hquad, hdetinv, mul_assoc _ (exp _), ← exp_add]
-  congr 2
-  ring
+  rw [gaussianCanonical_eq_gaussianLaw, Matrix.nonsing_inv_mulVec_mulVec hQ]
 
 variable {ι' : Type*} [Fintype ι'] [DecidableEq ι']
 
@@ -250,10 +215,10 @@ theorem condDistrib_gaussianCanonical (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι �
     ∀ᵐ y ∂(gaussianCanonical b Q).map (fun x ↦ x ∘ Sum.inr),
       condDistrib (fun x ↦ x ∘ Sum.inl) (fun x ↦ x ∘ Sum.inr) (gaussianCanonical b Q) y =
         gaussianCanonical (b ∘ Sum.inl - Q.toBlocks₁₂ *ᵥ y) Q.toBlocks₁₁ := by
+  simp only [gaussianCanonical_eq_gaussianLaw]
   filter_upwards [condDistrib_gaussianLaw (Q⁻¹ *ᵥ b) hQ.inv.posSemidef] with y hy
   refine hy.trans ?_
-  rw [EuclideanSpace.gaussianCondMean_inv _ hQ, Matrix.gaussianCondCov_inv hQ,
-    gaussianCanonical_def]
+  rw [EuclideanSpace.gaussianCondMean_inv _ hQ, Matrix.gaussianCondCov_inv hQ]
   congr 1
   rw [← inv_mulVec_comp_inl_sub b hQ y]
   ext i
