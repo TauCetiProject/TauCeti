@@ -123,6 +123,8 @@ import TauCeti.Data.Set.PowersetCard
   every strict initial segment `{l | o l < o k}` is empty or a closed initial segment
   `{l | o l ≤ o m}`, and any property holding on `∅` and on all closed initial segments holds on
   all strict initial segments.
+* `Finset.disjoint_of_val_add_val_subset`: if `s.val + t.val ⊆ u.val + v.val` and `u` and `v` are
+  disjoint from `X`, then `s` and `t` are disjoint from `X`.
 -/
 
 public section
