@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Smul
 public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
 # The even-to-odd part of an odd partial linear map
@@ -91,6 +92,24 @@ theorem graphSnd_graphSpaceGrading (z : D.graphSpace) :
     D.graphSnd (graphSpaceGrading hΓ z) = -Γ (D.graphSnd z) := by
   simp [graphSnd_apply, coe_graphSpaceGrading]
 
+include hΓ in
+/-- An operator anticommuting with `Γ` has `Γ`-invariant domain. -/
+theorem apply_mem_domain_of_anticommute {x : E} (hx : x ∈ D.domain) : Γ x ∈ D.domain :=
+  mem_domain_of_mem_graph (hΓ x (D ⟨x, hx⟩) (D.mem_graph ⟨x, hx⟩))
+
+/-- An operator anticommuting with `Γ` satisfies `D (Γ x) = -Γ (D x)` on its domain. -/
+theorem apply_apply_eq_neg_apply_apply (x : D.domain) :
+    D ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ = -Γ (D x) :=
+  ((image_iff _).2 (hΓ x (D x) (D.mem_graph x))).symm
+
+/-- The graph-space grading sends `(x, D x)` to `(Γ x, D (Γ x))`. -/
+@[simp]
+theorem graphSpaceGrading_toGraphSpace (x : D.domain) :
+    graphSpaceGrading hΓ (D.toGraphSpace x) =
+      D.toGraphSpace ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ :=
+  D.graphFst_injective <| by rw [graphFst_graphSpaceGrading, graphFst_toGraphSpace,
+    graphFst_toGraphSpace]
+
 /-- The graph-space grading of an involution is an involution. -/
 theorem graphSpaceGrading_involutive (hΓinv : Function.Involutive Γ) :
     Function.Involutive (graphSpaceGrading hΓ) := fun z ↦
@@ -103,16 +122,6 @@ theorem graphSnd_comp_graphSpaceGrading :
   ContinuousLinearMap.ext fun z ↦ by
     simp only [ContinuousLinearMap.comp_apply, graphSnd_graphSpaceGrading,
       _root_.neg_apply]
-
-include hΓ in
-/-- An operator anticommuting with `Γ` has `Γ`-invariant domain. -/
-theorem apply_mem_domain_of_anticommute {x : E} (hx : x ∈ D.domain) : Γ x ∈ D.domain :=
-  mem_domain_of_mem_graph (hΓ x (D ⟨x, hx⟩) (D.mem_graph ⟨x, hx⟩))
-
-/-- An operator anticommuting with `Γ` satisfies `D (Γ x) = -Γ (D x)` on its domain. -/
-theorem apply_apply_eq_neg_apply_apply (x : D.domain) :
-    D ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ = -Γ (D x) :=
-  ((image_iff _).2 (hΓ x (D x) (D.mem_graph x))).symm
 
 include hΓ in
 /-- An operator anticommuting with `Γ` has `Γ`-invariant kernel. -/
@@ -133,38 +142,28 @@ space grading, which is `dom D ∩ E⁺` with the graph norm, with values in the
 of `Γ`. -/
 def evenToOddPart :
     eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1 →L[𝕜] eigenspace (Γ : End 𝕜 E) (-1) :=
-  D.graphSnd.restrict fun z hz ↦ by
-    rw [← eigenspace_neg_one_eq]
-    exact mapsTo_genEigenspace_of_comp (D.graphSnd : D.graphSpace →ₗ[𝕜] E)
-      congr(ContinuousLinearMap.toLinearMap $((graphSnd_comp_graphSpaceGrading hΓ).symm)) 1 1 hz
+  (ContinuousLinearEquiv.ofEq _ _ (eigenspace_neg_one_eq (Γ := Γ)) : _ →L[𝕜] _) ∘L
+    D.graphSnd.restrictEigenspace (graphSnd_comp_graphSpaceGrading hΓ) 1
 
 @[simp]
 theorem coe_evenToOddPart_apply (z : eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1) :
-    (evenToOddPart hΓ z : E) = D.graphSnd z :=
-  ContinuousLinearMap.coe_restrict_apply _ z
+    (evenToOddPart hΓ z : E) = D.graphSnd z := by
+  rw [evenToOddPart, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.coe_ofEq_apply, ContinuousLinearMap.coe_restrictEigenspace_apply]
 
-/-- The even-to-odd part is the restriction `D.graphSnd.restrictEigenspace` of `D.graphSnd` to the
-`1`-eigenspaces of the graph-space grading and of `-Γ`, read in the `-1`-eigenspace of `Γ`. -/
-private theorem evenToOddPart_eq :
-    evenToOddPart hΓ = (ContinuousLinearEquiv.ofEq _ _ (eigenspace_neg_one_eq (Γ := Γ)) :
-        _ →L[𝕜] _).comp (D.graphSnd.restrictEigenspace (graphSnd_comp_graphSpaceGrading hΓ) 1) :=
-  ContinuousLinearMap.ext fun z ↦ Subtype.ext <| by
-    -- `ContinuousLinearEquiv.ofEq` does not change the underlying vector. Stated for arbitrary
-    -- submodules, this is checked without unfolding the two eigenspaces.
-    have hofEq (p q : Submodule 𝕜 E) (h : p = q) (y : p) :
-        ((ContinuousLinearEquiv.ofEq p q h y : q) : E) = y :=
-      rfl
-    rw [coe_evenToOddPart_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      hofEq, ContinuousLinearMap.coe_restrictEigenspace_apply]
+/-- A point `(x, D x)` of the graph space lies in the `1`-eigenspace of the graph-space grading
+exactly when `x` lies in the `1`-eigenspace `E⁺` of `Γ`. -/
+theorem mem_eigenspace_one_graphSpaceGrading_iff (z : D.graphSpace) :
+    z ∈ eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1 ↔
+      D.graphFst z ∈ eigenspace (Γ : End 𝕜 E) 1 := by
+  rw [mem_eigenspace_iff, mem_eigenspace_iff, one_smul, one_smul, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coe, ← graphFst_graphSpaceGrading hΓ, D.graphFst_injective.eq_iff]
 
 /-- A vector `x` of `dom D ∩ E⁺` gives a vector `(x, D x)` of the `1`-eigenspace of the
 graph-space grading. -/
 theorem toGraphSpace_mem_eigenspace_one (x : D.domain) (hx : (x : E) ∈ eigenspace (Γ : End 𝕜 E) 1) :
     D.toGraphSpace x ∈ eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1 := by
-  rw [mem_eigenspace_iff, one_smul]
-  refine D.graphFst_injective ?_
-  rw [ContinuousLinearMap.coe_coe, graphFst_graphSpaceGrading, graphFst_toGraphSpace]
-  simpa using hx
+  rwa [mem_eigenspace_one_graphSpaceGrading_iff, graphFst_toGraphSpace]
 
 /-- The first projection maps the kernel of the even-to-odd part onto the even part `ker D ∩ E⁺`
 of the kernel of `D`. -/
@@ -178,10 +177,8 @@ theorem map_ker_evenToOddPart :
   · rintro ⟨z, hz, rfl⟩
     have hz : D.graphSnd z = 0 := by
       simpa using congrArg (fun y : eigenspace (Γ : End 𝕜 E) (-1) ↦ (y : E)) hz
-    refine ⟨(D.graphSnd_apply_eq_zero_iff z).1 hz, ?_⟩
-    have h := congrArg D.graphFst (mem_eigenspace_iff.1 z.property)
-    rw [one_smul, ContinuousLinearMap.coe_coe, graphFst_graphSpaceGrading] at h
-    simpa [mem_eigenspace_iff] using h
+    exact ⟨(D.graphSnd_apply_eq_zero_iff z).1 hz,
+      (mem_eigenspace_one_graphSpaceGrading_iff hΓ z).1 z.property⟩
   · obtain ⟨y, rfl, hy⟩ := mem_ker_iff.1 hker
     refine ⟨⟨D.toGraphSpace y, toGraphSpace_mem_eigenspace_one hΓ y hx⟩, ?_, by simp⟩
     exact Subtype.ext (by simpa using hy)
@@ -205,8 +202,9 @@ theorem coe_kerEvenToOddPartEquiv_apply (z : (evenToOddPart hΓ).ker) :
 graph space is. -/
 theorem isFredholm_evenToOddPart [NeZero (2 : 𝕜)] (hΓinv : Function.Involutive Γ)
     (hF : D.graphSnd.IsFredholm) : (evenToOddPart hΓ).IsFredholm :=
-  evenToOddPart_eq hΓ ▸ (hF.restrictEigenspace_one (graphSpaceGrading_involutive hΓ hΓinv)
-    (fun x ↦ by simp [hΓinv x]) (graphSnd_comp_graphSpaceGrading hΓ)).equiv_comp _
+  (hF.restrictEigenspace_one (graphSpaceGrading_involutive hΓ hΓinv)
+    (fun x ↦ by simp [hΓinv x]) (graphSnd_comp_graphSpaceGrading hΓ)).equiv_comp
+    (ContinuousLinearEquiv.ofEq _ _ eigenspace_neg_one_eq)
 
 end Grading
 

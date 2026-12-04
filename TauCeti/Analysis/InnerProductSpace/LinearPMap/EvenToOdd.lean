@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.EvenToOdd
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
-
-import TauCeti.Analysis.Fredholm.SemiFredholm
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Fredholm
 
 /-!
 # The index of the even-to-odd part of an odd self-adjoint operator
@@ -30,15 +28,12 @@ operators it is the right-hand side of the product formula for the index.
 
 The operator `D⁺` is Fredholm when the bounded realization `D.graphSnd` of `D` on its graph space
 is. For self-adjoint `D` this holds exactly when `D` has closed range and finite-dimensional
-kernel (`IsSelfAdjoint.isFredholm_graphSnd_iff`), in particular when `D` has compact resolvent
-(`IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent`), as for a self-adjoint elliptic
-operator on a closed manifold.
+kernel (`IsSelfAdjoint.isFredholm_graphSnd_iff`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Fredholm`), in particular when `D` has compact
+resolvent, as for a self-adjoint elliptic operator on a closed manifold.
 
 ## Main declarations
 
-* `IsSelfAdjoint.isFredholm_graphSnd_iff`: a self-adjoint operator is Fredholm on its graph space
-  exactly when it has closed range and finite-dimensional kernel, and
-  `IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent`: so is one with compact resolvent.
 * `LinearPMap.cokerEvenToOddPartEquiv`: the cokernel of `D⁺` is `ker D ∩ E⁻`.
 * `LinearPMap.index_evenToOddPart`: `index D⁺ = dim (ker D ∩ E⁺) - dim (ker D ∩ E⁻)`.
 
@@ -52,38 +47,6 @@ operator on a closed manifold.
 public section
 
 open Module Module.End
-
-/-! ### Self-adjoint operators that are Fredholm on their graph space -/
-
-section Fredholm
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  {D : E →ₗ.[𝕜] E}
-
-/-- **A self-adjoint operator is Fredholm on its graph space exactly when it has closed range and
-finite-dimensional kernel**, that is, its bounded realization `D.graphSnd` is a Fredholm operator
-exactly then. -/
-theorem IsSelfAdjoint.isFredholm_graphSnd_iff (hD : IsSelfAdjoint D) :
-    D.graphSnd.IsFredholm ↔
-      FiniteDimensional 𝕜 D.ker ∧ IsClosed (LinearMap.range D.toFun : Set E) := by
-  have : CompleteSpace D.graphSpace := hD.isClosed.completeSpace_graphSpace
-  refine ⟨fun hF ↦ ⟨?_, ?_⟩, fun ⟨hker, hR⟩ ↦ ?_⟩
-  · have := hF.finite_ker
-    exact D.kerGraphSndEquiv.toLinearEquiv.finiteDimensional
-  · simpa only [← D.range_graphSnd] using hF.isClosed_range
-  · refine ContinuousLinearMap.IsFredholm.of_finite_ker_of_isClosed_range_of_finite_orthogonal _
-      D.kerGraphSndEquiv.toLinearEquiv.symm.finiteDimensional ?_ ?_
-    · rwa [D.range_graphSnd]
-    · rwa [D.range_graphSnd, hD.orthogonal_range_eq_ker]
-
-/-- **A self-adjoint operator with compact resolvent is Fredholm** as a bounded operator on its
-graph space. -/
-theorem IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →ₗ.[ℂ] H}
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) : A.graphSnd.IsFredholm :=
-  hA.isFredholm_graphSnd_iff.2 ⟨h.finiteDimensional_ker, hA.isClosed_range h⟩
-
-end Fredholm
 
 namespace LinearPMap
 
@@ -134,8 +97,9 @@ private theorem exists_eq_evenToOddPart_add (hΓinv : Function.Involutive Γ)
     refine Submodule.mem_inf.2
       ⟨D.ker.smul_mem _ (D.ker.sub_mem hk (apply_mem_ker_of_anticommute hΓ hk)), ?_⟩
     rw [mem_eigenspace_iff]
-    simp [k', hΓΓ, smul_sub]
-    abel
+    simp only [k', ContinuousLinearMap.coe_coe, ContinuousLinearMap.map_smul,
+      ContinuousLinearMap.map_sub, hΓΓ]
+    module
   refine ⟨⟨D.toGraphSpace x', toGraphSpace_mem_eigenspace_one hΓ x' hx'⟩, ⟨k', hk'⟩, ?_⟩
   rw [coe_evenToOddPart_apply, graphSnd_toGraphSpace]
   -- `D x⁺ + k⁻ = ½ ((D x + k) - Γ (D x + k)) = ½ (y - Γ y) = y`.
@@ -143,11 +107,10 @@ private theorem exists_eq_evenToOddPart_add (hΓinv : Function.Involutive Γ)
     simp only [x', LinearPMap.map_smul, LinearPMap.map_add, apply_apply_eq_neg_apply_apply hΓ,
       sub_eq_add_neg]
   have hy' : (y : E) = (2 : 𝕜)⁻¹ • ((D x + k) - Γ (D x + k)) := by
-    rw [hy, hΓy, sub_neg_eq_add, ← two_smul 𝕜 (y : E), smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
+    rw [hy, hΓy]
+    module
   rw [hy', hDx', Γ.map_add]
-  simp only [k', smul_sub, smul_add]
-  abel
+  module
 
 /-- For self-adjoint `D` with closed range, every vector of `E⁻` is congruent modulo the range of
 `D⁺` to a vector of `ker D ∩ E⁻`, since `E = range D ⊕ ker D`. -/
