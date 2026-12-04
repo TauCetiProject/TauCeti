@@ -18,6 +18,7 @@ import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
+import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # Consequences of Abel summation for partial sums
@@ -73,7 +74,6 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
 ## Main declarations
 
 * `TauCeti.sum_Icc_one_natFloor_eq_zero`: `∑_{1 ≤ k ≤ t} c k = 0` for `t < 1`.
-* `Nat.eventually_floor_eq_ceil_sub_one_nhdsLT`: `⌊y⌋₊ = ⌈x⌉₊ - 1` for `y` just left of `x`.
 * `TauCeti.tendsto_sum_Ioc_floor_nhdsLT`, `TauCeti.leftLim_sum_Ioc_floor`: the left limit of
   `y ↦ ∑_{0 < n ≤ y} f n` at `x` is the sum over `0 < n < x`.
 * `TauCeti.abs_sum_Icc_one_natFloor_le`: the trivial bound `|∑_{1 ≤ k ≤ t} c k| ≤ t` for
@@ -119,22 +119,6 @@ namespace Nat
 
 open Filter Finset
 open scoped Topology
-
-/-- Just to the left of `x`, the integer part is `⌈x⌉₊ - 1`. -/
-theorem eventually_floor_eq_ceil_sub_one_nhdsLT (x : ℝ) :
-    ∀ᶠ y in 𝓝[<] x, ⌊y⌋₊ = ⌈x⌉₊ - 1 := by
-  rcases le_or_gt x 0 with hx | hx
-  · filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [Nat.floor_of_nonpos ((Set.mem_Iio.mp hy).le.trans hx), Nat.ceil_eq_zero.mpr hx]
-  · have h1 : 1 ≤ ⌈x⌉₊ := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hx).ne'
-    have hm : ((⌈x⌉₊ - 1 : ℕ) : ℝ) < x := by
-      rw [Nat.cast_sub h1, Nat.cast_one, sub_lt_iff_lt_add]
-      exact Nat.ceil_lt_add_one hx.le
-    filter_upwards [Ioo_mem_nhdsLT hm] with y ⟨hy1, hy2⟩
-    rw [Nat.floor_eq_iff ((Nat.cast_nonneg _).trans hy1.le)]
-    refine ⟨hy1.le, ?_⟩
-    rw [Nat.cast_sub h1, Nat.cast_one, sub_add_cancel]
-    exact hy2.trans_le (Nat.le_ceil x)
 
 /-- The positive integers `n ≤ x` with `n < x` are those of `(0, ⌈x⌉₊ - 1]`. -/
 theorem filter_Ioc_floor_cast_lt (x : ℝ) :
