@@ -23,8 +23,10 @@ induced on the geodesic sphere of radius `t` has, in a basis `b` of `v^⊥`, the
 `A(t) = (⟪J_(b i)(t), J_(b j)(t)⟫)`.
 
 This file computes the logarithmic derivative of this Gram matrix and estimates it near the
-centre. By the Gauss lemma the fields `J_(b i)(t)` lie in the orthogonal complement `K` of
-`grad d`, the tangent space of the geodesic sphere, and they form a basis of it. The covariant
+centre. By the Gauss lemma
+(`TauCeti.Manifold.IsNormalDomain.inner_mgradient_dist_mfderiv_riemannianExp_eq_zero`) the fields
+`J_(b i)(t)` lie in the orthogonal complement `K` of `grad d`, the tangent space of the geodesic
+sphere, and they form a basis of it. The covariant
 derivative of `J_w` along the radial geodesic is the distance Hessian applied to `J_w`, so
 `A' = 2 [Hess d|_K]`, the matrix of the restricted Hessian in the basis `J`. Hence
 `tr (A⁻¹ A') = 2 tr_K (Hess d)`, twice the metric trace of `Hess d` on `K`: twice the mean
@@ -42,8 +44,6 @@ Gromov–Lawson surgery construction consumes.
 
 * `TauCeti.Manifold.IsNormalDomain.hasDerivAt_inner_mfderiv_riemannianExp`: the derivative of
   `⟪J_w(t), J_w'(t)⟫` is `2 Hess d (J_w(t), J_w'(t))` for `w, w' ⊥ v`.
-* `TauCeti.Manifold.IsNormalDomain.inner_mgradient_dist_mfderiv_riemannianExp_eq_zero`: the Gauss
-  lemma in gradient form, `⟪grad d, J_w(t)⟫ = 0` for `w ⊥ v`.
 * `TauCeti.Manifold.IsNormalDomain.exists_basis_orthogonal_mgradient_dist`: the Jacobi fields
   `d(exp_p)_(t v) (t b_i)` of a basis `b` of `v^⊥` form a basis of the tangent space of the
   geodesic sphere through `exp_p (t v)`.
@@ -79,27 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {p : M} {U : Set (TangentSpace I p)} {R t : ℝ}
 
 namespace IsNormalDomain
-
-/-- On a metric normal ball, the gradient of the distance from `p` vanishes nowhere off `p`. -/
-private theorem mgradient_dist_ne_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    {q : M} (hq : q ∈ Metric.ball p R) (hne : q ≠ p) :
-    mgradient I (fun x ↦ dist p x) q ≠ 0 := by
-  rw [← norm_ne_zero_iff, h.norm_mgradient_dist hU hq hne]
-  exact one_ne_zero
-
-/-- **The Gauss lemma in gradient form.** On a metric normal ball, the exponential Jacobi field
-`d(exp_p)_(t v) (t w)` of a direction `w ⊥ v` is orthogonal to the gradient of the distance from
-`p`: it is tangent to the geodesic sphere through `exp_p (t v)`. -/
-theorem inner_mgradient_dist_mfderiv_riemannianExp_eq_zero (h : IsNormalDomain I M p U)
-    (hU : Metric.ball 0 R ⊆ U) {v w : TangentSpace I p} (hv : ‖v‖ = 1)
-    (hw : ⟪v, w⟫_ℝ = 0) (ht : 0 < t) (htR : t < R) :
-    ⟪mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)),
-      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w)⟫_ℝ =
-      0 := by
-  rw [← h.curveVelocity_riemannianExp_smul_eq_mgradient_dist hU hv ht htR]
-  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
-  rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball))]
-  exact inner_mfderiv_riemannianExp_radial_angular (h.subset_expDomain (hU hball)) hw
 
 /-- **The derivative of the polar Gram matrix of a geodesic sphere.** On a metric normal ball,
 for a unit vector `v` and directions `w, w' ⊥ v`, the pairing of the exponential Jacobi fields

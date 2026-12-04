@@ -80,16 +80,6 @@ theorem isSymmetric_radialHessian (h : IsNormalDomain I M p U) (hU : Metric.ball
     ((h.hessian_dist_symm hU hq hne v w).trans
       ((h.inner_radialHessian hU hq hne w v).symm.trans (real_inner_comm _ _)))
 
-omit [IsRiemannianManifold I M] in
-/-- On a metric normal ball, the exponential image of a nonzero vector `t • v` with `‖v‖ = 1` and
-`0 < t < R` is not the centre `p`. -/
-theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < R) :
-    riemannianExp I M p (t • v) ≠ p := by
-  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
-  simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hball) h.zero_mem).2
-    (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
-
 /-- The variational equation of the distance gradient along a family of unit radial geodesics,
 using the native along-curve derivative and the native Levi–Civita connection. -/
 theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
