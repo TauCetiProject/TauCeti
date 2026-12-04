@@ -155,7 +155,7 @@ theorem matrixAction_mul_apply (z z' : Matrix n n E) (y : Φ → n → ℂ) :
 
 /-- The inverse of `z ∈ GL_n(E)` undoes its action on `Φ → n → ℂ`. -/
 @[simp]
-theorem matrixAction_inv_apply [DecidableEq n] (z : GL n E) (y : Φ → n → ℂ) :
+theorem matrixAction_inv_matrixAction [DecidableEq n] (z : GL n E) (y : Φ → n → ℂ) :
     Φ.matrixAction (z : Matrix n n E)⁻¹ (Φ.matrixAction z y) = y := by
   rw [← matrixAction_mul_apply, ← Matrix.coe_units_inv, Units.inv_mul, matrixAction_one,
     LinearMap.id_apply]

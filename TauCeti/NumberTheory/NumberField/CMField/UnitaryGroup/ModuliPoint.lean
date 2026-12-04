@@ -267,7 +267,7 @@ theorem IsLevelIso.symm (hK : K ≤ (integralGL E n).range) {z : GL n E} (h : Is
   · -- `z⁻¹ P'_i - P_i = -z⁻¹ (z P_i - P'_i)`
     have e : Φ.matrixAction ↑z⁻¹ (b.markedPoint i) - a.markedPoint i =
         -Φ.matrixAction ↑z⁻¹ (Φ.matrixAction z (a.markedPoint i) - b.markedPoint i) := by
-      rw [map_sub, Matrix.coe_units_inv, CMType.matrixAction_inv_apply, neg_sub]
+      rw [map_sub, Matrix.coe_units_inv, CMType.matrixAction_inv_matrixAction, neg_sub]
     rw [e]
     exact neg_mem (matrixAction_mem_map_frameLattice (hK hk) (h.sub_mem i))
 
