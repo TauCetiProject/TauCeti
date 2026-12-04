@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Fppf covers of an algebraically closed field
