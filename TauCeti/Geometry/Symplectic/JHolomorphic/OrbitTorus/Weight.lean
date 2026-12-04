@@ -245,6 +245,12 @@ theorem orbitTorusTwistSign_zero (P : Matrix (Fin 2) (Fin 2) R) :
   simp [orbitTorusTwistSign_def]
 
 omit [IsStrictOrderedRing R] in
+/-- The sign of an orbit torus twisted by a character nontrivial on the circle is `+`. -/
+theorem orbitTorusTwistSign_eq_one_of_apply_ne_zero (P : Matrix (Fin 2) (Fin 2) R)
+    {χ : ℤ × ℤ →+ ZMod 2} (h : χ (1, 0) ≠ 0) : orbitTorusTwistSign P χ = 1 := by
+  simp [orbitTorusTwistSign_def, h]
+
+omit [IsStrictOrderedRing R] in
 /-- The twist index of an orbit torus is `1` if `det (1 + P) < 0` and `0` otherwise: of the three
 nontrivial sign characters, only the one trivial on the circle can carry a negative sign. -/
 theorem twistIndex_orbitTorusTwistSign (P : Matrix (Fin 2) (Fin 2) R) :
