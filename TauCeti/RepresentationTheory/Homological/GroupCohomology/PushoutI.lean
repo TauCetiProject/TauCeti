@@ -24,17 +24,18 @@ the base which agree on `H`: such a family glues (`TauCeti.groupCohomology.pusho
 one-cocycle on `G` is determined by its restrictions
 (`TauCeti.groupCohomology.cocycles₁_ext_pushoutI`). The glued cocycle is the translation part of
 the affine action of `G` on `A` obtained from the universal property `Monoid.PushoutI.lift`, the
-affine actions `v ↦ g • v + f g` of the factors and of the base being compatible on `H`.
+affine actions `v ↦ g • v + f g` of the factors and of the base
+(`groupCohomology.cocycles₁.affinePerm`) being compatible on `H`.
 
 From the gluing we obtain the low-degree Mayer–Vietoris sequence of the amalgam,
 $$0 → A^G → A^H × ∏_i A^{G_i} → ∏_i A^H → H¹(G, A) → H¹(H, A) × ∏_i H¹(G_i, A),$$
-where the first map is the inclusion of invariants (`TauCeti.groupCohomology.pushoutIRes₀`), the
-second sends `(w, a)` to `(a i - w)ᵢ` (`TauCeti.groupCohomology.pushoutIDiff₀`), the connecting
+where the first map is the inclusion of invariants (`Representation.pushoutIRes₀`), the
+second sends `(w, a)` to `(a i - w)ᵢ` (`Representation.pushoutIDiff₀`), the connecting
 map sends `u` to the class of the cocycle that is `g ↦ g • u i - u i` on `G i` and vanishes on
 `H` (`TauCeti.groupCohomology.pushoutIδ`), and the last map is restriction
 (`TauCeti.groupCohomology.pushoutIRes₁`). It is exact at every displayed term
-(`TauCeti.groupCohomology.pushoutIRes₀_injective`,
-`TauCeti.groupCohomology.exact_pushoutIRes₀_pushoutIDiff₀`,
+(`Representation.pushoutIRes₀_injective`,
+`Representation.exact_pushoutIRes₀_pushoutIDiff₀`,
 `TauCeti.groupCohomology.exact_pushoutIDiff₀_pushoutIδ`,
 `TauCeti.groupCohomology.exact_pushoutIδ_pushoutIRes₁`). This is the Mayer–Vietoris sequence of
 the tree of groups with a central vertex `H` joined to a vertex `G i` for each `i`, all edge
@@ -70,30 +71,93 @@ open CategoryTheory groupCohomology Monoid Rep
 
 universe u w
 
-namespace TauCeti.groupCohomology
+/-! ### Invariants of an amalgamated product -/
 
-section Affine
+namespace Representation
 
-variable {k K V : Type*} [CommRing k] [Group K] [AddCommGroup V] [Module k V]
+variable {k : Type*} [CommRing k]
 
-/-- The affine action `v ↦ σ g v + f g` of a function satisfying the cocycle identity, as a group
-homomorphism to the permutations of `V`. -/
-private def affinePerm (σ : Representation k K V) (f : K → V) (hf1 : f 1 = 0)
-    (hf : ∀ g g', f (g * g') = σ g (f g') + f g) : K →* Equiv.Perm V where
-  toFun g :=
-    { toFun v := σ g v + f g
-      invFun v := σ g⁻¹ (v - f g)
-      left_inv v := by simp
-      right_inv v := by simp }
-  map_one' := Equiv.ext fun v ↦ by simp [hf1]
-  map_mul' g g' := Equiv.ext fun v ↦ by simp [Equiv.Perm.mul_apply, hf, add_assoc]
+/-- A difference `x - y` is invariant exactly when `x` and `y` have the same coboundary
+`g ↦ ρ g x - x`. -/
+theorem sub_mem_invariants_iff {G V : Type*} [Group G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) {x y : V} :
+    x - y ∈ ρ.invariants ↔ ∀ g, ρ g x - x = ρ g y - y := by
+  simp only [mem_invariants, map_sub, sub_eq_sub_iff_sub_eq_sub]
 
-private theorem affinePerm_apply (σ : Representation k K V) (f : K → V) (hf1 : f 1 = 0)
-    (hf : ∀ g g', f (g * g') = σ g (f g') + f g) (g : K) (v : V) :
-    affinePerm σ f hf1 hf g v = σ g v + f g :=
+variable {ι H V : Type*} {G : ι → Type*} [∀ i, Group (G i)] [Group H] {φ : ∀ i, H →* G i}
+  [AddCommGroup V] [Module k V] (ρ : Representation k (PushoutI φ) V)
+
+/-- A vector is invariant under `PushoutI φ` exactly when it is invariant under the base and under
+every factor. -/
+theorem mem_invariants_pushoutI_iff {v : V} :
+    v ∈ ρ.invariants ↔ v ∈ invariants (ρ.comp (PushoutI.base φ)) ∧
+      ∀ i, v ∈ invariants (ρ.comp (PushoutI.of (φ := φ) i)) := by
+  refine ⟨fun hv ↦ ⟨fun h ↦ hv _, fun i g ↦ hv _⟩, fun ⟨hbase, hof⟩ x ↦ ?_⟩
+  induction x using PushoutI.induction_on with
+  | of i g => exact hof i g
+  | base h => exact hbase h
+  | mul x y hx hy => rw [map_mul, mul_apply_eq_comp, hy, hx]
+
+/-- A vector invariant under a factor `G i` is invariant under the base `H`. -/
+theorem invariants_comp_of_le_invariants_comp_base (i : ι) :
+    invariants (ρ.comp (PushoutI.of (φ := φ) i)) ≤ invariants (ρ.comp (PushoutI.base φ)) :=
+  fun v hv h ↦ by simpa [← PushoutI.of_apply_eq_base φ i h] using hv (φ i h)
+
+/-- The restriction of invariants `V^G → V^H × ∏ᵢ V^(G i)` of the Mayer–Vietoris sequence of the
+amalgamated product `G = PushoutI φ`. -/
+def pushoutIRes₀ : ρ.invariants →ₗ[k] invariants (ρ.comp (PushoutI.base φ)) ×
+    ∀ i, invariants (ρ.comp (PushoutI.of (φ := φ) i)) :=
+  (Submodule.inclusion fun _ ↦ ((mem_invariants_pushoutI_iff ρ).1 · |>.1)).prod
+    (LinearMap.pi fun i ↦ Submodule.inclusion fun _ ↦ ((mem_invariants_pushoutI_iff ρ).1 · |>.2 i))
+
+/-- The difference map `(w, a) ↦ (a i - w)ᵢ`, `V^H × ∏ᵢ V^(G i) → ∏ᵢ V^H`, of the Mayer–Vietoris
+sequence of `PushoutI φ`. -/
+def pushoutIDiff₀ : invariants (ρ.comp (PushoutI.base φ)) ×
+    (∀ i, invariants (ρ.comp (PushoutI.of (φ := φ) i))) →ₗ[k]
+      ι → invariants (ρ.comp (PushoutI.base φ)) :=
+  LinearMap.pi fun i ↦ Submodule.inclusion (invariants_comp_of_le_invariants_comp_base ρ i) ∘ₗ
+    LinearMap.proj i ∘ₗ LinearMap.snd _ _ _ - LinearMap.fst _ _ _
+
+variable {ρ}
+
+@[simp]
+theorem coe_pushoutIRes₀_fst (w : ρ.invariants) : ((pushoutIRes₀ ρ w).1 : V) = w :=
   (rfl)
 
-end Affine
+@[simp]
+theorem coe_pushoutIRes₀_snd (w : ρ.invariants) (i : ι) : ((pushoutIRes₀ ρ w).2 i : V) = w :=
+  (rfl)
+
+@[simp]
+theorem coe_pushoutIDiff₀_apply (p : invariants (ρ.comp (PushoutI.base φ)) ×
+    ∀ i, invariants (ρ.comp (PushoutI.of (φ := φ) i))) (i : ι) :
+    (pushoutIDiff₀ ρ p i : V) = p.2 i - p.1 :=
+  (rfl)
+
+variable (ρ)
+
+theorem pushoutIRes₀_injective : Function.Injective (pushoutIRes₀ ρ) := fun w w' h ↦
+  Subtype.ext <| by simpa using congrArg (fun p ↦ (p.1 : V)) h
+
+/-- **Exactness at `V^H × ∏ᵢ V^(G i)`.** A pair `(w, a)` has vanishing differences `a i - w`
+exactly when it is the restriction of a `PushoutI φ`-invariant vector. -/
+theorem exact_pushoutIRes₀_pushoutIDiff₀ : Function.Exact (pushoutIRes₀ ρ) (pushoutIDiff₀ ρ) := by
+  intro p
+  constructor
+  · intro hp
+    obtain ⟨w, a⟩ := p
+    have ha (i : ι) : (a i : V) = w := by
+      simpa [sub_eq_zero] using congrArg Subtype.val (congrFun hp i)
+    refine ⟨⟨w, (mem_invariants_pushoutI_iff ρ).2
+      ⟨w.property, fun i ↦ ha i ▸ (a i).property⟩⟩, ?_⟩
+    ext i <;> simp [ha]
+  · rintro ⟨v, rfl⟩
+    ext i
+    simp
+
+end Representation
+
+namespace TauCeti.groupCohomology
 
 variable {k ι H : Type u} {G : ι → Type u} [∀ i, Group (G i)] [Group H] {φ : ∀ i, H →* G i}
 
@@ -103,30 +167,29 @@ variable [CommRing k] {A : Rep.{w} k (PushoutI φ)}
 
 /-! ### Gluing one-cocycles -/
 
-/-- The affine action of `PushoutI φ` on `A` glued from the affine actions of compatible
-one-cocycles on the factors and on the base. -/
+/-- The affine action of `PushoutI φ` on `A` glued from the affine actions
+(`groupCohomology.cocycles₁.affinePerm`) of compatible one-cocycles on the factors and on the
+base. -/
 private def pushoutIPerm (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) :
     PushoutI φ →* Equiv.Perm A :=
-  PushoutI.lift
-    (fun i ↦ affinePerm (A.ρ.comp (PushoutI.of i)) (f i) (cocycles₁_map_one _)
-      (cocycles₁_map_mul (f i)))
-    (affinePerm (A.ρ.comp (PushoutI.base φ)) c (cocycles₁_map_one _) (cocycles₁_map_mul c))
+  PushoutI.lift (fun i ↦ cocycles₁.affinePerm (f i)) (cocycles₁.affinePerm c)
     fun i ↦ MonoidHom.ext fun h ↦ Equiv.ext fun v ↦ by
-      rw [MonoidHom.comp_apply, affinePerm_apply, affinePerm_apply, hf,
-        MonoidHom.comp_apply, MonoidHom.comp_apply, PushoutI.of_apply_eq_base]
+      rw [MonoidHom.comp_apply, cocycles₁.affinePerm_apply, cocycles₁.affinePerm_apply, hf,
+        res_obj_ρ, res_obj_ρ, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        PushoutI.of_apply_eq_base]
 
 private theorem pushoutIPerm_of (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) (i : ι)
     (g : G i) (v : A) : pushoutIPerm f c hf (PushoutI.of i g : PushoutI φ) v =
       A.ρ (PushoutI.of i g : PushoutI φ) v + f i g := by
-  rw [pushoutIPerm, PushoutI.lift_of, affinePerm_apply, MonoidHom.comp_apply]
+  rw [pushoutIPerm, PushoutI.lift_of, cocycles₁.affinePerm_apply, res_obj_ρ, MonoidHom.comp_apply]
 
 private theorem pushoutIPerm_base (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) (h : H)
     (v : A) : pushoutIPerm f c hf (PushoutI.base φ h) v = A.ρ (PushoutI.base φ h) v + c h := by
-  rw [pushoutIPerm, PushoutI.lift_base, affinePerm_apply, MonoidHom.comp_apply]
-
+  rw [pushoutIPerm, PushoutI.lift_base, cocycles₁.affinePerm_apply, res_obj_ρ,
+    MonoidHom.comp_apply]
 private theorem pushoutIPerm_apply (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h)
     (x : PushoutI φ) (v : A) :
@@ -179,77 +242,9 @@ theorem cocycles₁_ext_pushoutI_nonempty [Nonempty ι] {F F' : cocycles₁ A}
     rw [← PushoutI.of_apply_eq_base φ i h]
     exact hof i _
 
-/-! ### The low-degree Mayer–Vietoris sequence -/
-
-/-- A vector is invariant under `PushoutI φ` exactly when it is invariant under the base and under
-every factor. -/
-theorem mem_invariants_pushoutI_iff {v : A} :
-    v ∈ A.ρ.invariants ↔ v ∈ Representation.invariants (A.ρ.comp (PushoutI.base φ)) ∧
-      ∀ i, v ∈ Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i)) := by
-  refine ⟨fun hv ↦ ⟨fun h ↦ hv _, fun i g ↦ hv _⟩, fun ⟨hbase, hof⟩ x ↦ ?_⟩
-  induction x using PushoutI.induction_on with
-  | of i g => exact hof i g
-  | base h => exact hbase h
-  | mul x y hx hy => rw [map_mul, mul_apply_eq_comp, hy, hx]
-
-/-- A vector invariant under a factor `G i` is invariant under the base `H`. -/
-theorem invariants_comp_of_le_invariants_comp_base (i : ι) :
-    Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i)) ≤
-      Representation.invariants (A.ρ.comp (PushoutI.base φ)) := fun v hv h ↦ by
-  simpa [← PushoutI.of_apply_eq_base φ i h] using hv (φ i h)
-
-variable (A)
-
-/-- The restriction of invariants `A^G → A^H × ∏ᵢ A^(G i)` of the Mayer–Vietoris sequence of the
-amalgamated product `G = PushoutI φ`. -/
-def pushoutIRes₀ : A.ρ.invariants →ₗ[k] Representation.invariants (A.ρ.comp (PushoutI.base φ)) ×
-    ∀ i, Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i)) :=
-  (Submodule.inclusion fun _ ↦ (mem_invariants_pushoutI_iff.1 · |>.1)).prod
-    (LinearMap.pi fun i ↦ Submodule.inclusion fun _ ↦ (mem_invariants_pushoutI_iff.1 · |>.2 i))
-
-/-- The difference map `(w, a) ↦ (a i - w)ᵢ`, `A^H × ∏ᵢ A^(G i) → ∏ᵢ A^H`, of the Mayer–Vietoris
-sequence of `PushoutI φ`. -/
-def pushoutIDiff₀ : Representation.invariants (A.ρ.comp (PushoutI.base φ)) ×
-    (∀ i, Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i))) →ₗ[k]
-      ι → Representation.invariants (A.ρ.comp (PushoutI.base φ)) :=
-  LinearMap.pi fun i ↦ Submodule.inclusion (invariants_comp_of_le_invariants_comp_base i) ∘ₗ
-    LinearMap.proj i ∘ₗ LinearMap.snd _ _ _ - LinearMap.fst _ _ _
-
-variable {A}
-
-@[simp]
-theorem coe_pushoutIRes₀_fst (w : A.ρ.invariants) : ((pushoutIRes₀ A w).1 : A) = w :=
-  (rfl)
-
-@[simp]
-theorem coe_pushoutIRes₀_snd (w : A.ρ.invariants) (i : ι) : ((pushoutIRes₀ A w).2 i : A) = w :=
-  (rfl)
-
-@[simp]
-theorem coe_pushoutIDiff₀_apply (p : Representation.invariants (A.ρ.comp (PushoutI.base φ)) ×
-    ∀ i, Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i))) (i : ι) :
-    (pushoutIDiff₀ A p i : A) = p.2 i - p.1 :=
-  (rfl)
-
-theorem pushoutIRes₀_injective : Function.Injective (pushoutIRes₀ A) := fun w w' h ↦
-  Subtype.ext <| by simpa using congrArg (fun p ↦ (p.1 : A)) h
-
-/-- **Exactness at `A^H × ∏ᵢ A^(G i)`.** A pair `(w, a)` has vanishing differences `a i - w`
-exactly when it is the restriction of a `PushoutI φ`-invariant vector. -/
-theorem exact_pushoutIRes₀_pushoutIDiff₀ : Function.Exact (pushoutIRes₀ A) (pushoutIDiff₀ A) := by
-  intro p
-  constructor
-  · intro hp
-    obtain ⟨w, a⟩ := p
-    have ha (i : ι) : (a i : A) = w := by
-      simpa [sub_eq_zero] using congrArg Subtype.val (congrFun hp i)
-    refine ⟨⟨w, mem_invariants_pushoutI_iff.2 ⟨w.property, fun i ↦ ha i ▸ (a i).property⟩⟩, ?_⟩
-    ext i <;> simp [ha]
-  · rintro ⟨v, rfl⟩
-    ext i
-    simp
-
 end Cocycles
+
+/-! ### The low-degree Mayer–Vietoris sequence -/
 
 section Cohomology
 
@@ -257,29 +252,20 @@ variable [CommRing k] {A : Rep.{u} k (PushoutI φ)}
 
 variable (A)
 
-/-- The coboundary `g ↦ g • v - v` on the factor `G i`, as a one-cocycle. -/
-private def factorCoboundary (i : ι) (v : A) : cocycles₁ (res (PushoutI.of (φ := φ) i) A) :=
-  ⟨d₀₁ (res (PushoutI.of (φ := φ) i) A) v,
-    d₀₁_apply_mem_cocycles₁ (A := res (PushoutI.of (φ := φ) i) A) v⟩
-
-private theorem factorCoboundary_apply (i : ι) (v : A) (g : G i) :
-    factorCoboundary A i v g = A.ρ (PushoutI.of i g) v - v := by
-  -- `simp` does not apply `cocycles₁.coe_mk` through the restriction `res`, so rewrite first.
-  rw [factorCoboundary, cocycles₁.coe_mk]
-  simp
-
 /-- The one-cocycle on `PushoutI φ` attached to a family `u` of `H`-invariant vectors: on the
 factor `G i` it is the coboundary `g ↦ g • u i - u i`, and it vanishes on the base. -/
 def pushoutIδCocycle :
     (ι → Representation.invariants (A.ρ.comp (PushoutI.base φ))) →ₗ[k] cocycles₁ A where
-  toFun u := pushoutILift (fun i ↦ factorCoboundary A i (u i)) 0 fun i h ↦ by
-    simpa [factorCoboundary_apply, ← PushoutI.of_apply_eq_base φ i h, sub_eq_zero] using
-      (u i).property h
+  toFun u := pushoutILift (fun i ↦ d₀₁ToCocycles₁ (res (PushoutI.of (φ := φ) i) A) (u i)) 0
+    fun i h ↦ by
+      simpa [← PushoutI.of_apply_eq_base φ i h, sub_eq_zero] using (u i).property h
+  -- `simp` does not find the coercion lemmas of `cocycles₁` through the restriction `res` on its
+  -- own, so they are instantiated at `res`.
   map_add' u u' := cocycles₁_ext_pushoutI
-    (fun i g ↦ by simp [factorCoboundary_apply]; abel)
+    (fun i g ↦ by simp [cocycles₁.coe_add (A := res (PushoutI.of i) A)])
     (fun h ↦ by simp)
   map_smul' r u := cocycles₁_ext_pushoutI
-    (fun i g ↦ by simp [factorCoboundary_apply, smul_sub])
+    (fun i g ↦ by simp [cocycles₁.coe_smul (A := res (PushoutI.of i) A), smul_sub])
     (fun h ↦ by simp)
 
 variable {A} in
@@ -287,7 +273,7 @@ variable {A} in
 theorem pushoutIδCocycle_of (u : ι → Representation.invariants (A.ρ.comp (PushoutI.base φ)))
     (i : ι) (g : G i) :
     pushoutIδCocycle A u (PushoutI.of i g) = A.ρ (PushoutI.of i g) (u i) - u i := by
-  simp [pushoutIδCocycle, factorCoboundary_apply]
+  simp [pushoutIδCocycle]
 
 variable {A} in
 @[simp]
@@ -320,31 +306,29 @@ theorem pushoutIRes₁_apply (x : H1 A) :
 
 /-- **Exactness at `∏ᵢ A^H`.** The connecting map kills a family `u` exactly when it is a family of
 differences `a i - w` of an `H`-invariant `w` and `G i`-invariant vectors `a i`. -/
-theorem exact_pushoutIDiff₀_pushoutIδ : Function.Exact (pushoutIDiff₀ A) (pushoutIδ A) := by
+theorem exact_pushoutIDiff₀_pushoutIδ :
+    Function.Exact (Representation.pushoutIDiff₀ A.ρ) (pushoutIδ A) := by
   intro u
-  rw [pushoutIδ_apply, H1π_eq_zero_iff]
+  rw [pushoutIδ_apply, H1π_eq_zero_iff, coboundaries₁, LinearMap.mem_range]
   constructor
   · rintro ⟨w, hw⟩
-    have hw' (x : PushoutI φ) : A.ρ x w - w = pushoutIδCocycle A u x := congrFun hw x
+    have hw' (x : PushoutI φ) : A.ρ x w - w = pushoutIδCocycle A u x := by
+      rw [← d₀₁_hom_apply, hw]
     have hwH : w ∈ Representation.invariants (A.ρ.comp (PushoutI.base φ)) := fun h ↦ by
       simpa [sub_eq_zero] using hw' (PushoutI.base φ h)
     have ha (i : ι) : (u i : A) - w ∈ Representation.invariants (A.ρ.comp (PushoutI.of i)) :=
-      fun g ↦ by
-        have := hw' (PushoutI.of i g)
-        simp only [pushoutIδCocycle_of] at this
-        simp only [MonoidHom.comp_apply, map_sub]
-        rw [sub_eq_sub_iff_sub_eq_sub]
-        exact this.symm
+      (Representation.sub_mem_invariants_iff _).2 fun g ↦ by
+        simpa using (hw' (PushoutI.of i g)).symm
     exact ⟨(⟨-w, neg_mem hwH⟩, fun i ↦ ⟨u i - w, ha i⟩), funext fun i ↦ Subtype.ext (by simp)⟩
   · rintro ⟨⟨w, a⟩, rfl⟩
-    have hF : pushoutIδCocycle A (pushoutIDiff₀ A (w, a)) =
-        ⟨d₀₁ A (-w), d₀₁_apply_mem_cocycles₁ _⟩ := by
+    have hF : pushoutIδCocycle A (Representation.pushoutIDiff₀ A.ρ (w, a)) =
+        d₀₁ToCocycles₁ A (-w) := by
       refine cocycles₁_ext_pushoutI (fun i g ↦ ?_) (fun h ↦ ?_)
       · have ha : A.ρ (PushoutI.of i g) (a i) = a i := (a i).property g
         simp [ha]
       · have hw : A.ρ (PushoutI.base φ h) w = w := w.property h
         simp [hw]
-    exact ⟨-w, by rw [hF, cocycles₁.coe_mk]⟩
+    exact ⟨-w, by rw [hF, coe_d₀₁ToCocycles₁]⟩
 
 /-- **Exactness at `H¹(PushoutI φ, A)`.** A class restricts to zero on the base and on every
 factor exactly when it is in the image of the connecting map. -/
@@ -358,25 +342,26 @@ theorem exact_pushoutIδ_pushoutIRes₁ : Function.Exact (pushoutIδ A) (pushout
     rintro ⟨hb, ha⟩
     obtain ⟨b, hb⟩ := (H1π_eq_zero_iff _).1 hb
     choose a ha using fun i ↦ (H1π_eq_zero_iff _).1 (ha i)
-    have hb' (h : H) : A.ρ (PushoutI.base φ h) b - b = F (PushoutI.base φ h) := congrFun hb h
-    have ha' (i : ι) (g : G i) : A.ρ (PushoutI.of i g) (a i) - a i = F (PushoutI.of i g) :=
-      congrFun (ha i) g
+    have hb' (h : H) : A.ρ (PushoutI.base φ h) b - b = F (PushoutI.base φ h) := by
+      have := congrFun hb h
+      rw [coe_mapCocycles₁] at this
+      simpa using this
+    have ha' (i : ι) (g : G i) : A.ρ (PushoutI.of i g) (a i) - a i = F (PushoutI.of i g) := by
+      have := congrFun (ha i) g
+      rw [coe_mapCocycles₁] at this
+      simpa using this
     have hu (i : ι) : a i - b ∈ Representation.invariants (A.ρ.comp (PushoutI.base φ)) :=
-      fun h ↦ by
-        have h1 := ha' i (φ i h)
-        rw [PushoutI.of_apply_eq_base, ← hb' h] at h1
-        simp only [MonoidHom.comp_apply, map_sub]
-        rw [sub_eq_sub_iff_sub_eq_sub]
-        exact h1
+      (Representation.sub_mem_invariants_iff _).2 fun h ↦ by
+        rw [MonoidHom.comp_apply, ← PushoutI.of_apply_eq_base φ i h, ha',
+          PushoutI.of_apply_eq_base, hb']
     refine ⟨fun i ↦ ⟨a i - b, hu i⟩, ?_⟩
     rw [pushoutIδ_apply, H1π_eq_iff]
-    have hF : pushoutIδCocycle A (fun i ↦ ⟨a i - b, hu i⟩) - F =
-        ⟨d₀₁ A (-b), d₀₁_apply_mem_cocycles₁ _⟩ := by
+    have hF : pushoutIδCocycle A (fun i ↦ ⟨a i - b, hu i⟩) - F = d₀₁ToCocycles₁ A (-b) := by
       refine cocycles₁_ext_pushoutI (fun i g ↦ ?_) (fun h ↦ ?_)
       · simp [← ha' i g]
         abel
       · simp [← hb' h]
-    exact ⟨-b, by rw [← cocycles₁.coe_sub, hF, cocycles₁.coe_mk]⟩
+    exact ⟨-b, by rw [← cocycles₁.coe_sub, hF, coe_d₀₁ToCocycles₁]⟩
   · rintro ⟨u, rfl⟩
     simp only [pushoutIδ_apply, H1π_comp_map_apply]
     refine ⟨(H1π_eq_zero_iff _).2 ⟨0, ?_⟩, fun i ↦ (H1π_eq_zero_iff _).2 ⟨u i, ?_⟩⟩ <;>
@@ -406,10 +391,11 @@ theorem finrank_H1_pushoutI_add [Fintype ι] [Module.Finite k A]
     · exact Subsingleton.elim (α := H1 (res (PushoutI.base φ) A)) _ _
     · exact Subsingleton.elim (α := H1 (res (PushoutI.of (φ := φ) _) A)) _ _
   have h₁ := LinearMap.finrank_range_add_finrank_ker (pushoutIδ A)
-  have h₂ := LinearMap.finrank_range_add_finrank_ker (pushoutIDiff₀ A)
+  have h₂ := LinearMap.finrank_range_add_finrank_ker (Representation.pushoutIDiff₀ A.ρ)
   rw [hδ, finrank_top, exact_pushoutIDiff₀_pushoutIδ.linearMap_ker_eq] at h₁
-  rw [exact_pushoutIRes₀_pushoutIDiff₀.linearMap_ker_eq,
-    LinearMap.finrank_range_of_inj pushoutIRes₀_injective, finrank_prod, finrank_pi_fintype] at h₂
+  rw [(Representation.exact_pushoutIRes₀_pushoutIDiff₀ A.ρ).linearMap_ker_eq,
+    LinearMap.finrank_range_of_inj (Representation.pushoutIRes₀_injective A.ρ), finrank_prod,
+    finrank_pi_fintype] at h₂
   rw [finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul] at h₁
   omega
 
