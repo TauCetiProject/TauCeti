@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Order.PiLex
 public import TauCeti.Combinatorics.Young.RowStandardTableau
-import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Row Garnir belts and termination of tableau straightening
@@ -91,40 +90,21 @@ theorem mem_rowGarnirBelt_sdiff_rowGarnirUpper {t : YoungTableau μ} {i j : ℕ}
 theorem card_rowGarnirUpper (t : YoungTableau μ) (i j : ℕ) :
     (t.rowGarnirUpper i j).card = μ.rowLen i - j := by
   classical
-  calc
-    _ = (Finset.Ico j (μ.rowLen i)).card := by
-      refine Finset.card_bij (fun k _ => colIndex t k) ?_ ?_ ?_
-      · intro k hk
-        obtain ⟨hr, hj⟩ := mem_rowGarnirUpper.mp hk
-        have hc := YoungDiagram.mem_iff_lt_rowLen.mp (rowIndex_colIndex_mem t k)
-        exact Finset.mem_Ico.mpr ⟨hj, hr ▸ hc⟩
-      · intro a ha b hb hab
-        exact rowIndex_colIndex_injective t
-          (Prod.ext ((mem_rowGarnirUpper.mp ha).1.trans (mem_rowGarnirUpper.mp hb).1.symm) hab)
-      · intro k hk
-        obtain ⟨hj, hk⟩ := Finset.mem_Ico.mp hk
-        obtain ⟨a, hr, hcol⟩ := t.exists_rowIndex_colIndex (YoungDiagram.mem_iff_lt_rowLen.mpr hk)
-        exact ⟨a, mem_rowGarnirUpper.mpr ⟨hr, hcol ▸ hj⟩, hcol⟩
-    _ = _ := Nat.card_Ico _ _
+  have hsplit := (Finset.univ.filter fun k => rowIndex t k = i).card_filter_add_card_filter_not
+    (fun k => colIndex t k < j)
+  simp only [Finset.filter_filter, and_comm, not_lt, card_filter_colIndex_lt_and_rowIndex_eq,
+    card_filter_rowIndex_eq] at hsplit
+  simp only [rowGarnirUpper, and_comm]
+  omega
 
 /-- The lower part has one label for each column up to and including `j`. -/
 @[simp]
 theorem card_rowGarnirLower (t : YoungTableau μ) {i j : ℕ} (hc : (i + 1, j) ∈ μ) :
     (t.rowGarnirLower i j).card = j + 1 := by
-  classical
-  calc
-    _ = (Finset.range (j + 1)).card := by
-      refine Finset.card_bij (fun k _ => colIndex t k) ?_ ?_ ?_
-      · intro k hk
-        exact Finset.mem_range.mpr (Nat.lt_succ_of_le (mem_rowGarnirLower.mp hk).2)
-      · intro a ha b hb hab
-        exact rowIndex_colIndex_injective t
-          (Prod.ext ((mem_rowGarnirLower.mp ha).1.trans (mem_rowGarnirLower.mp hb).1.symm) hab)
-      · intro k hk
-        have hkj : k ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-        obtain ⟨a, hr, hcol⟩ := t.exists_rowIndex_colIndex (μ.up_left_mem le_rfl hkj hc)
-        exact ⟨a, mem_rowGarnirLower.mpr ⟨hr, hcol ▸ hkj⟩, hcol⟩
-    _ = _ := Finset.card_range _
+  have hj := YoungDiagram.mem_iff_lt_rowLen.mp hc
+  simpa only [rowGarnirLower, Nat.lt_succ_iff, and_comm,
+    min_eq_right (Nat.succ_le_iff.mpr hj)] using
+    card_filter_colIndex_lt_and_rowIndex_eq t (i + 1) (j + 1)
 
 /-- A row Garnir belt contains one more label than the length of its upper row. -/
 theorem card_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ} (hc : (i + 1, j) ∈ μ) :
@@ -142,15 +122,36 @@ theorem card_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ} (hc : (i + 1, j) �
     card_rowGarnirLower t hc]
   omega
 
+private theorem rowGarnirBelt_map_perm (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k) :
+    (t.rowGarnirBelt i j).map σ.toEmbedding = t.rowGarnirBelt i j :=
+  Finset.map_perm fun a ha => by_contra fun h => ha (hfix a h)
+
+private theorem inv_mem_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k)
+    {k : Fin μ.card} (hk : k ∈ t.rowGarnirBelt i j) : σ⁻¹ k ∈ t.rowGarnirBelt i j := by
+  rw [← rowGarnirBelt_map_perm t hfix] at hk
+  exact Finset.mem_map_equiv.mp hk
+
+private theorem image_rowGarnirUpper_subset_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k) :
+    (t.rowGarnirUpper i j).image σ ⊆ t.rowGarnirBelt i j := by
+  rw [← rowGarnirBelt_map_perm t hfix, Finset.map_eq_image]
+  exact Finset.image_subset_image (t.rowGarnirUpper_subset_rowGarnirBelt i j)
+
+private theorem inv_apply_of_not_mem_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k)
+    {k : Fin μ.card} (hk : k ∉ t.rowGarnirBelt i j) : σ⁻¹ k = k :=
+  Equiv.Perm.inv_eq_iff_eq.mpr (hfix k hk).symm
+
 /-- For a permutation supported in the belt, a belt label ends up in row `i` exactly when it
 is in the image of the upper part. -/
-private theorem rowIndex_relabel_eq_iff_mem_image_upper (t : YoungTableau μ) {i j : ℕ}
+private theorem rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper (t : YoungTableau μ) {i j : ℕ}
     {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k)
     {k : Fin μ.card} (hk : k ∈ t.rowGarnirBelt i j) :
     rowIndex (relabel σ t) k = i ↔ k ∈ (t.rowGarnirUpper i j).image σ := by
-  have hmap := Finset.map_perm fun a ha => by_contra fun h => ha (hfix a h)
   have hpre : σ⁻¹ k ∈ t.rowGarnirBelt i j :=
-    Finset.mem_map_equiv.mp (hmap.symm ▸ hk)
+    inv_mem_rowGarnirBelt t hfix hk
   rw [rowIndex_relabel]
   constructor
   · intro hr
@@ -173,11 +174,7 @@ private theorem toLex_rowIndex_relabel_lt_of_image_rowGarnirUpper_ne (t : YoungT
   classical
   let A := t.rowGarnirUpper i j
   let X := t.rowGarnirBelt i j
-  have hmap := Finset.map_perm fun a ha => by_contra fun h => ha (hfix a h)
-  have himg : A.image σ ⊆ X := by
-    dsimp only [X]
-    rw [← hmap, Finset.map_eq_image]
-    exact Finset.image_subset_image (t.rowGarnirUpper_subset_rowGarnirBelt i j)
+  have himg : A.image σ ⊆ X := image_rowGarnirUpper_subset_rowGarnirBelt t hfix
   have hnon : (A.image σ \ A).Nonempty := Finset.sdiff_nonempty.mpr fun h =>
     hne (Finset.eq_of_subset_of_card_le h
       (Finset.card_image_of_injective A σ.injective).ge)
@@ -186,7 +183,7 @@ private theorem toLex_rowIndex_relabel_lt_of_image_rowGarnirUpper_ne (t : YoungT
   have hkX : k ∈ X := himg (Finset.mem_sdiff.mp hk).1
   have hkB : k ∈ X \ A := Finset.mem_sdiff.mpr ⟨hkX, (Finset.mem_sdiff.mp hk).2⟩
   have hkrow := (mem_rowGarnirLower.mp (mem_rowGarnirBelt_sdiff_rowGarnirUpper.mp hkB)).1
-  have hknew := (rowIndex_relabel_eq_iff_mem_image_upper t hfix hkX).2
+  have hknew := (rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t hfix hkX).2
     (Finset.mem_sdiff.mp hk).1
   refine ⟨k, ?_, ?_⟩
   swap
@@ -199,15 +196,15 @@ private theorem toLex_rowIndex_relabel_lt_of_image_rowGarnirUpper_ne (t : YoungT
       (mem_rowGarnirBelt_sdiff_rowGarnirUpper.mp (Finset.mem_sdiff.mpr ⟨hlX, hlA⟩))).1
     have hlnew : rowIndex (relabel σ t) l ≠ i := by
       intro h
-      have hlmem := (rowIndex_relabel_eq_iff_mem_image_upper t hfix hlX).1 h
+      have hlmem := (rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t hfix hlX).1 h
       exact (not_le_of_gt hl) ((A.image σ \ A).min'_le l
         (Finset.mem_sdiff.mpr ⟨hlmem, hlA⟩))
-    have hpre : σ⁻¹ l ∈ X := Finset.mem_map_equiv.mp (hmap.symm ▸ hlX)
+    have hpre : σ⁻¹ l ∈ X := inv_mem_rowGarnirBelt t hfix hlX
     have hrows := mem_rowGarnirBelt.mp hpre
     rw [rowIndex_relabel] at hlnew
     rw [rowIndex_relabel, hlold]
     omega
-  · have he : σ⁻¹ l = l := Equiv.Perm.inv_eq_iff_eq.mpr (hfix l hlX).symm
+  · have he : σ⁻¹ l = l := inv_apply_of_not_mem_rowGarnirBelt t hfix hlX
     simp [rowIndex_relabel, he]
 
 end YoungTableau
@@ -223,16 +220,13 @@ theorem smul_eq_self_iff_image_rowGarnirUpper_eq (t : RowStandardTableau μ) {i 
     {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.toTableau.rowGarnirBelt i j, σ k = k) :
     σ • t = t ↔ (t.toTableau.rowGarnirUpper i j).image σ = t.toTableau.rowGarnirUpper i j := by
   classical
-  have hmap := Finset.map_perm fun a ha => by_contra fun h => ha (hfix a h)
   constructor
   · intro heq
     refine Finset.eq_of_subset_of_card_le ?_
       (Finset.card_image_of_injective _ σ.injective).ge
     rintro k hk
-    have hkX : k ∈ t.toTableau.rowGarnirBelt i j := by
-      rw [← hmap, Finset.map_eq_image]
-      exact Finset.image_subset_image (t.toTableau.rowGarnirUpper_subset_rowGarnirBelt i j) hk
-    have hrow := (rowIndex_relabel_eq_iff_mem_image_upper t.toTableau hfix hkX).2 hk
+    have hkX := image_rowGarnirUpper_subset_rowGarnirBelt t.toTableau hfix hk
+    have hrow := (rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t.toTableau hfix hkX).2 hk
     have hrows : rowIndex (relabel σ t.toTableau) = rowIndex t.toTableau := by
       rw [← rowIndex_rowStandardize, ← smul_def, heq]
     rw [hrows] at hrow
@@ -246,12 +240,12 @@ theorem smul_eq_self_iff_image_rowGarnirUpper_eq (t : RowStandardTableau μ) {i 
     rw [rowIndex_smul]
     by_cases hk : k ∈ t.toTableau.rowGarnirBelt i j
     · have hpre : σ⁻¹ k ∈ t.toTableau.rowGarnirBelt i j :=
-        Finset.mem_map_equiv.mp (hmap.symm ▸ hk)
-      have hiff := rowIndex_relabel_eq_iff_mem_image_upper t.toTableau hfix hk
+        inv_mem_rowGarnirBelt t.toTableau hfix hk
+      have hiff := rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t.toTableau hfix hk
       rw [heq, mem_rowGarnirUpper, rowIndex_relabel] at hiff
       rcases mem_rowGarnirBelt.mp hk with h | h <;>
         rcases mem_rowGarnirBelt.mp hpre with h' | h' <;> simp_all
-    · have he : σ⁻¹ k = k := Equiv.Perm.inv_eq_iff_eq.mpr (hfix k hk).symm
+    · have he : σ⁻¹ k = k := inv_apply_of_not_mem_rowGarnirBelt t.toTableau hfix hk
       rw [he]
 
 /-- A column inversion in a row-standard tableau separates the two halves of its row Garnir
