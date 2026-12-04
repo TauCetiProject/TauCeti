@@ -13,10 +13,10 @@ import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
-# Reduction of group-scheme points over a valuation ring
+# Reduction of monoid-scheme points over a valuation ring
 
-Integral points of a group scheme over a local ring reduce to points over the residue field by
-restriction. Over a valuation ring, a proper group scheme has unique integral extensions of its
+Integral points of a monoid scheme over a local ring reduce to points over the residue field by
+restriction. Over a valuation ring, a proper monoid scheme has unique integral extensions of its
 fraction-field points by the valuative criterion. The inverse of restriction is multiplicative,
 so composing it with reduction of integral points gives a reduction homomorphism on fraction-field
 points.
@@ -37,20 +37,20 @@ namespace TauCeti.GroupScheme
 universe u
 
 variable {R : Type u} [CommRing R]
-  (G : Over (Spec (.of R))) [GrpObj G]
+  (G : Over (Spec (.of R))) [MonObj G]
 
 section Restriction
 
 variable (B : Type u) [CommRing B] [Algebra R B]
 
-/-- Restriction of integral points of a group scheme along the spectrum map of an `R`-algebra. -/
+/-- Restriction of integral points of a monoid scheme along the spectrum map of an `R`-algebra. -/
 noncomputable def restrictIntegralPointsHom :
     (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ G) :=
   let i : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶
       Over.mk (𝟙 (Spec (.of R))) := Over.homMk
     (Spec.map (CommRingCat.ofHom (algebraMap R B))) (by simp)
-  ((yonedaGrpObj G).map i.op).hom
+  ((yonedaMonObj G).map i.op).hom
 
 /-- Restricting an integral point precomposes with the corresponding spectrum map. -/
 @[simp]
@@ -61,13 +61,13 @@ theorem restrictIntegralPointsHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) 
   rfl
 
 /-- Restriction of integral points commutes with postcomposition. -/
-theorem restrictIntegralPointsHom_comp {H : Over (Spec (.of R))} [GrpObj H] (f : G ⟶ H)
+theorem restrictIntegralPointsHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     restrictIntegralPointsHom H B (P ≫ f) = restrictIntegralPointsHom G B P ≫ f := by
   apply Over.OverMorphism.ext
   simp only [restrictIntegralPointsHom_apply_left, Over.comp_left, Category.assoc]
 
-/-- Integral points of a separated group scheme are determined by their restriction along an
+/-- Integral points of a separated monoid scheme are determined by their restriction along an
 injective algebra map. -/
 theorem restrictIntegralPointsHom_injective [IsSeparated G.hom]
     (hRK : Function.Injective (algebraMap R B)) :
@@ -86,7 +86,7 @@ section LocalRing
 
 variable [IsLocalRing R]
 
-/-- Restriction of integral points of a group scheme to the residue field of a local ring. -/
+/-- Restriction of integral points of a monoid scheme to the residue field of a local ring. -/
 noncomputable def reductionHom :
     (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
       (Over.mk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⟶ G) :=
@@ -98,8 +98,8 @@ theorem reductionHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     (reductionHom G P).left = Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ P.left :=
   restrictIntegralPointsHom_apply_left G (IsLocalRing.ResidueField R) P
 
-/-- Restriction to the residue field commutes with morphisms of group schemes. -/
-theorem reductionHom_comp {H : Over (Spec (.of R))} [GrpObj H] (f : G ⟶ H)
+/-- Restriction to the residue field commutes with morphisms of monoid schemes. -/
+theorem reductionHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     reductionHom H (P ≫ f) = reductionHom G P ≫ f :=
   restrictIntegralPointsHom_comp G (IsLocalRing.ResidueField R) f P
@@ -112,7 +112,7 @@ variable (K : Type u) [Field K] [Algebra R K]
 
 variable [IsDomain R] [ValuationRing R] [IsFractionRing R K]
 
-/-- Every fraction-field point of a universally closed group scheme over a valuation ring
+/-- Every fraction-field point of a universally closed monoid scheme over a valuation ring
 extends to an integral point. -/
 theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
     Function.Surjective (restrictIntegralPointsHom G K) := by
@@ -125,8 +125,8 @@ theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
 
 variable [UniversallyClosed G.hom] [IsSeparated G.hom]
 
-/-- Restriction identifies the integral and fraction-field point groups of a separated,
-universally closed group scheme over a valuation ring. -/
+/-- Restriction identifies the integral and fraction-field point monoids of a separated,
+universally closed monoid scheme over a valuation ring. -/
 noncomputable def fractionRingPointsMulEquiv :
     (Over.mk (𝟙 (Spec (.of R))) ⟶ G) ≃*
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :=
@@ -134,7 +134,7 @@ noncomputable def fractionRingPointsMulEquiv :
     ⟨restrictIntegralPointsHom_injective G K (IsFractionRing.injective R K),
       restrictIntegralPointsHom_surjective G K⟩
 
-/-- The point-group isomorphism is restriction in the forward direction. -/
+/-- The point-monoid isomorphism is restriction in the forward direction. -/
 @[simp]
 theorem fractionRingPointsMulEquiv_apply
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
@@ -159,8 +159,8 @@ theorem specMap_comp_fractionRingPointsMulEquiv_symm_left
   rw [← restrictIntegralPointsHom_apply_left,
     restrictIntegralPointsHom_fractionRingPointsMulEquiv_symm]
 
-/-- Reduction of fraction-field points of a separated, universally closed group scheme over a
-valuation ring. The target is the full special fibre's point group, expressed as relative
+/-- Reduction of fraction-field points of a separated, universally closed monoid scheme over a
+valuation ring. The target is the full special fibre's point monoid, expressed as relative
 points over the residue field. -/
 noncomputable def fractionRingReductionHom :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) →*

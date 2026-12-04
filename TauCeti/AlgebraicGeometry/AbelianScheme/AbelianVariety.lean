@@ -87,10 +87,6 @@ lemma toAbelianVariety_toOver (A : AbelianScheme (Spec (.of K))) :
     A.toAbelianVariety.toOver = A.toOver :=
   (rfl)
 
-/-- The underlying group object of an abelian scheme over a field is commutative. -/
-theorem isCommMonObj_toOver (A : AbelianScheme (Spec (.of K))) : IsCommMonObj A.toOver :=
-  A.toAbelianVariety.isCommMonObj
-
 @[simp]
 lemma toAbelianVariety_ofAbelianVariety (A : AbelianVariety K) :
     (ofAbelianVariety A).toAbelianVariety = A :=

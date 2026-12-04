@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Data.Nat.Factors
 import TauCeti.AlgebraicGeometry.SpecialFiber.FinitePeriod
 import TauCeti.CategoryTheory.Monoidal.Grp.Translation
@@ -48,18 +48,12 @@ private theorem translationEnd_asHom (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
 
 private theorem translationEnd_periodic (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) (n : ℕ)
     (hx : x ^ n = 1) : translationEnd x ^ n = 1 := by
-  have hone : translationEnd (G := G) 1 = 1 := by
+  let m := (Over.forget (Spec (.of R))).mapEnd (X := G)
+  have h : End.of (leftTranslation x).hom ^ n = 1 := by
+    rw [leftTranslation_hom_pow, hx]
     apply End.ext
-    rw [translationEnd_asHom, End.one_asHom, leftTranslation_one_hom, Over.id_left]
-  have h (k : ℕ) : translationEnd x ^ k = translationEnd (x ^ k) := by
-    induction k with
-    | zero => simp [hone]
-    | succ k ih =>
-      rw [pow_succ, ih, pow_succ]
-      apply End.ext
-      rw [End.mul_asHom, translationEnd_asHom, translationEnd_asHom, translationEnd_asHom,
-        ← Over.comp_left, leftTranslation_hom_comp_leftTranslation_hom]
-  rw [h, hx, hone]
+    rw [leftTranslation_one_hom, End.one_asHom]
+  exact (map_pow m _ _).symm.trans ((congrArg m h).trans (map_one m))
 
 section LocalRing
 
@@ -79,9 +73,10 @@ private theorem specialFiberι_comp_translationEnd (x : 𝟙_ (Over (Spec (.of R
     rw [comp_leftTranslation_hom, hc, one_mul]
   exact congrArg Over.Hom.left hi
 
-/-- Over a Noetherian local ring, a point whose order divides an invertible integer and whose
-reduction is the identity is itself the identity. -/
-theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one [IsNoetherianRing R]
+/-- Over a local ring separated for its maximal-ideal-adic topology, a point whose order
+divides an invertible integer and whose reduction is the identity is itself the identity. -/
+theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
+    [IsHausdorff (IsLocalRing.maximalIdeal R) R]
     {P : Over.mk (𝟙 (Spec (.of R))) ⟶ G} {n : ℕ}
     (hn : IsUnit (n : R)) (hred : reductionHom G P = 1) (hpow : P ^ n = 1) : P = 1 := by
   let e : Spec (.of R) ⟶ G.left := (1 : Over.mk (𝟙 (Spec (.of R))) ⟶ G).left
@@ -102,7 +97,8 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one [IsNoetherianRing R]
 /-- The order of a torsion point reducing to the identity is a power of the residue characteristic
 exponent. Exponent one gives triviality of the torsion in residue characteristic zero. -/
 theorem exists_orderOf_eq_pow_of_reductionHom_eq_one (G : Over (Spec (.of R))) [GrpObj G]
-    [IsNoetherianRing R] (p : ℕ) [hκ : ExpChar (IsLocalRing.ResidueField R) p]
+    [IsHausdorff (IsLocalRing.maximalIdeal R) R] (p : ℕ)
+    [hκ : ExpChar (IsLocalRing.ResidueField R) p]
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) (hP : IsOfFinOrder P) (hred : reductionHom G P = 1) :
     ∃ m : ℕ, orderOf P = p ^ m := by
   have hpos := orderOf_ne_zero_iff.mpr hP
@@ -135,7 +131,8 @@ variable {R : Type u} [CommRing R] [IsDomain R] [ValuationRing R] (G : Over (Spe
 
 /-- A point of the generic fibre killed by an invertible integer and reducing to the identity
 is the identity. -/
-theorem eq_one_of_fractionRingReductionHom_eq_one_of_pow_eq_one [IsNoetherianRing R]
+theorem eq_one_of_fractionRingReductionHom_eq_one_of_pow_eq_one
+    [IsHausdorff (IsLocalRing.maximalIdeal R) R]
     {P : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G} {n : ℕ}
     (hn : IsUnit (n : R)) (hred : fractionRingReductionHom G K P = 1) (hpow : P ^ n = 1) :
     P = 1 := by
@@ -144,6 +141,18 @@ theorem eq_one_of_fractionRingReductionHom_eq_one_of_pow_eq_one [IsNoetherianRin
   have h := eq_one_of_reductionHom_eq_one_of_pow_eq_one hn
     ((fractionRingReductionHom_apply G K P).symm.trans hred) he
   exact e.injective (h.trans (map_one e).symm)
+
+/-- Commuting fraction-field points killed by an invertible integer agree if their reductions
+agree. -/
+theorem eq_of_fractionRingReductionHom_eq_of_pow_eq_one
+    [IsHausdorff (IsLocalRing.maximalIdeal R) R]
+    {P Q : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G} {n : ℕ}
+    (hn : IsUnit (n : R)) (hcomm : Commute P Q) (hP : P ^ n = 1) (hQ : Q ^ n = 1)
+    (hred : fractionRingReductionHom G K P = fractionRingReductionHom G K Q) : P = Q := by
+  apply div_eq_one.mp
+  apply eq_one_of_fractionRingReductionHom_eq_one_of_pow_eq_one G K hn
+  · rw [map_div, hred, div_self']
+  · rw [hcomm.div_pow, hP, hQ, div_self']
 
 end FractionRing
 

@@ -15,9 +15,9 @@ import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 
 Over a valuation ring, points of the generic fibre of an abelian scheme extend uniquely to
 integral points by properness. Restricting the extension to the special fibre defines a group
-homomorphism between the point groups of the two base-changed abelian schemes. Over a
-Noetherian valuation ring, this homomorphism is injective on the torsion killed by an
-invertible integer.
+homomorphism between the point groups of the two base-changed abelian schemes. Over a valuation
+ring separated for its maximal-ideal-adic topology, this homomorphism is injective on the
+torsion killed by an invertible integer.
 
 ## References
 
@@ -50,8 +50,10 @@ noncomputable def fractionRingReductionHom :
     (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) (Grp.mk A.toOver)
   eκ.symm.toMonoidHom.comp ((GroupScheme.fractionRingReductionHom A.toOver K).comp eK.toMonoidHom)
 
+-- Simplify before descending into the dependent point-group coercions.
 /-- Viewing fibre sections as relative points identifies abelian-scheme reduction with
 group-scheme reduction. -/
+@[simp↓]
 theorem baseChangeSectionMulEquiv_fractionRingReductionHom
     (P : 𝟙_ (Over (Spec (.of K))) ⟶
       (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver) :
@@ -63,19 +65,17 @@ theorem baseChangeSectionMulEquiv_fractionRingReductionHom
   unfold fractionRingReductionHom
   exact MulEquiv.apply_symm_apply _ _
 
-private noncomputable abbrev sectionEquiv {S T : Scheme.{u}} (B : AbelianScheme S) (f : T ⟶ S) :
-    (𝟙_ (Over T) ⟶ (B.baseChange f).toOver) ≃* (Over.mk f ⟶ B.toOver) :=
-  GroupScheme.baseChangeSectionMulEquiv f (Grp.mk B.toOver)
-
 /-- Reduction is injective on the `n`-torsion of the generic fibre when `n` is invertible in
 `R`. The point groups are those of the two base-changed abelian schemes. -/
-theorem fractionRingReductionHom_injOn_torsion [IsNoetherianRing R] {n : ℕ}
-    (hn : IsUnit (n : R)) :
+theorem fractionRingReductionHom_injOn_pow_eq_one_of_isUnit
+    [IsHausdorff (IsLocalRing.maximalIdeal R) R] {n : ℕ} (hn : IsUnit (n : R)) :
     Set.InjOn (A.fractionRingReductionHom K) {P | P ^ n = 1} := by
   let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let e := sectionEquiv A s
-  let := (A.baseChange s).isCommMonObj_toOver
+  let e := GroupScheme.baseChangeSectionMulEquiv s (Grp.mk A.toOver)
+  let : IsCommMonObj
+      (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver :=
+    (A.baseChange s).toAbelianVariety.isCommMonObj
   intro P hP Q hQ hred
   simp only [Set.mem_ofPred_eq] at hP hQ
   have hc : Commute P Q := Commute.all _ _
@@ -83,19 +83,11 @@ theorem fractionRingReductionHom_injOn_torsion [IsNoetherianRing R] {n : ℕ}
     ((congrArg e hP).trans (map_one e))
   have heQ : e Q ^ n = 1 := (map_pow e Q n).symm.trans
     ((congrArg e hQ).trans (map_one e))
-  have hpq : (e P / e Q) ^ n = 1 := by
-    rw [(hc.map e).div_pow, heP, heQ]
-    exact div_self' _
-  let red := GroupScheme.fractionRingReductionHom A.toOver K
-  have hpeq := A.baseChangeSectionMulEquiv_fractionRingReductionHom K P
-  have hqeq := A.baseChangeSectionMulEquiv_fractionRingReductionHom K Q
-  have hred' : red (e P) = red (e Q) :=
-    hpeq.symm.trans ((congrArg (sectionEquiv A r) hred).trans hqeq)
-  have hredDiv : red (e P / e Q) = 1 := by
-    rw [map_div, hred']
-    exact div_self' _
-  have h := GroupScheme.eq_one_of_fractionRingReductionHom_eq_one_of_pow_eq_one
-    A.toOver K hn hredDiv hpq
-  exact e.injective (div_eq_one.mp h)
+  apply e.injective
+  apply GroupScheme.eq_of_fractionRingReductionHom_eq_of_pow_eq_one A.toOver K hn
+    (hc.map e) heP heQ
+  have h := congrArg (GroupScheme.baseChangeSectionMulEquiv r (Grp.mk A.toOver)) hred
+  exact (A.baseChangeSectionMulEquiv_fractionRingReductionHom K P).symm.trans
+    (h.trans (A.baseChangeSectionMulEquiv_fractionRingReductionHom K Q))
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

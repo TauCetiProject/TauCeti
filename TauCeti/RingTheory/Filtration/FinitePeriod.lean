@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
-public import Mathlib.RingTheory.Ideal.Operations
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Filtration
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.End.ReduceModIdeal
@@ -19,8 +17,8 @@ import TauCeti.LinearAlgebra.End.ReduceModIdeal
 If `T ^ n = 1`, the geometric sum of `T` annihilates the image of `T - 1`. When `T` is the
 identity modulo an ideal `I`, `n - (1 + T + ⋯ + T ^ (n - 1))` raises the `I`-adic filtration.
 On the image of `T - 1` this endomorphism is multiplication by `n`, so if `n` is invertible,
-the image belongs to every step of the filtration. In particular any scalar-valued evaluation
-over a Noetherian local ring is fixed by `T` if `T` is the identity modulo the maximal ideal.
+the image belongs to every step of the filtration. Consequently a linear map to an adically
+separated module is invariant under `T`.
 
 ## References
 
@@ -68,29 +66,20 @@ theorem sub_mem_pow_smul_top_of_pow_eq_one (I : Ideal R) (T : Module.End R M) {n
       exact smul_le_smul_left (I ^ k) (Submodule.map_le_iff_le_comap.mpr fun y _ ↦ hD y)
     have hmem := hmap (Submodule.mem_map_of_mem hk)
     rw [hDy] at hmem
-    obtain ⟨u, hu⟩ := hn
-    have hcancel := Submodule.smul_mem (I ^ (k + 1) • (⊤ : Submodule R M)) (↑u⁻¹ : R) hmem
-    rwa [← mul_smul, ← hu, Units.inv_mul, one_smul] at hcancel
+    exact (Submodule.smul_mem_iff_of_isUnit _ hn).mp hmem
 
-variable [IsLocalRing R] [IsNoetherianRing R]
-
-/-- An endomorphism of invertible period that is the identity modulo the maximal ideal is
-invisible to scalar-valued linear evaluations. The module carrying the endomorphism may be
-infinitely generated. -/
-theorem comp_eq_of_pow_eq_one_of_sub_mem_maximalIdeal_smul_top
+/-- A linear map to an `I`-adically separated module is invariant under an endomorphism of
+invertible period that is the identity modulo `I`. -/
+theorem comp_eq_of_pow_eq_one_of_sub_mem_smul_top (I : Ideal R)
+    {N : Type*} [AddCommGroup N] [Module R N] [IsHausdorff I N]
     (T : Module.End R M) {n : ℕ} (hn : IsUnit (n : R)) (hper : T ^ n = 1)
-    (hmod : ∀ x, T x - x ∈ IsLocalRing.maximalIdeal R • (⊤ : Submodule R M))
-    (e : M →ₗ[R] R) : e.comp T = e := by
+    (hmod : ∀ x, T x - x ∈ I • (⊤ : Submodule R M)) (e : M →ₗ[R] N) :
+    e.comp T = e := by
   ext x
-  let I := IsLocalRing.maximalIdeal R
-  have hx : e (T x - x) ∈ ⨅ k : ℕ, I ^ k := by
-    refine Ideal.mem_iInf.mpr fun k ↦ ?_
-    have hk : T x - x ∈ I ^ k • (⊤ : Submodule R M) :=
-      sub_mem_pow_smul_top_of_pow_eq_one I T hn hper hmod x k
-    have hk' := Submodule.smul_top_le_comap_smul_top (I ^ k) e hk
-    rw [Submodule.mem_comap] at hk'
-    rwa [← Ideal.one_eq_top, Ideal.smul_eq_mul, mul_one] at hk'
-  rw [I.iInf_pow_eq_bot_of_isLocalRing (IsLocalRing.maximalIdeal.isMaximal R).ne_top] at hx
-  simpa only [comp_apply, map_sub, Submodule.mem_bot, sub_eq_zero] using hx
+  rw [IsHausdorff.eq_iff_smodEq (I := I)]
+  intro k
+  rw [SModEq.sub_mem, comp_apply, ← map_sub]
+  exact Submodule.smul_top_le_comap_smul_top (I ^ k) e
+    (sub_mem_pow_smul_top_of_pow_eq_one I T hn hper hmod x k)
 
 end Module.End

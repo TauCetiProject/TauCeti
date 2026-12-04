@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.CategoryTheory.Endomorphism
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Stalk maps at fixed points
 
 A scheme endomorphism fixing a point induces an endomorphism of the local ring there. These
-stalk maps respect identities, composition in reverse order, and powers.
+stalk maps respect identities, composition in reverse order, and powers. Over an affine base
+they preserve the induced algebra structures. Evaluation along a section over a local ring
+can then detect whether an endomorphism fixes the section.
 -/
 
 public section
@@ -60,7 +63,7 @@ theorem fixedStalkMap_comp {s t : X ⟶ X} {x : X} (hs : s x = x) (ht : t x = x)
 
 /-- An endomorphism fixing a morphism by postcomposition acts trivially after pullback
 along its stalk map. -/
-theorem stalkMap_fixedStalkMap {t : X ⟶ X} (i : Y ⟶ X) (z : Y) (hi : i ≫ t = i) :
+theorem fixedStalkMap_comp_stalkMap {t : X ⟶ X} (i : Y ⟶ X) (z : Y) (hi : i ≫ t = i) :
     fixedStalkMap t (i z) (by
       simpa only [Scheme.Hom.comp_apply] using congrArg (fun f : Y ⟶ X ↦ f z) hi) ≫
         i.stalkMap z = i.stalkMap z := by
@@ -92,5 +95,111 @@ theorem _root_.CategoryTheory.End.fixedStalkMap_pow (t : End X) (x : X)
     convert h using 1
     · simp [pow_succ, End.mul_asHom]
     · simp [pow_succ', End.mul_asHom]
+
+section AffineBase
+
+variable {R : Type u} [CommRing R]
+
+/-- The stalk endomorphism induced by a scheme endomorphism over an affine base is linear over
+the base ring and preserves multiplication. -/
+noncomputable def fixedStalkAlgHom (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (ht : t x = x)
+    (hbase : t ≫ f = f) :
+    letI : X.Over (Spec (.of R)) := ⟨f⟩
+    X.presheaf.stalk x →ₐ[R] X.presheaf.stalk x := by
+  letI : X.Over (Spec (.of R)) := ⟨f⟩
+  have h : X.fromSpecStalk x ≫ f =
+      Spec.map (CommRingCat.ofHom (algebraMap R (X.presheaf.stalk x))) :=
+    Scheme.fromSpecStalk_comp_over R X x
+  exact Spec.homEquivAlgHom ⟨Spec.map (t.fixedStalkMap x ht), by
+    rw [Spec.algebraMap, ← h, specMap_fixedStalkMap_assoc ht, hbase]⟩
+
+/-- On elements, the algebra endomorphism of the stalk agrees with the induced ring map. -/
+@[simp]
+theorem fixedStalkAlgHom_apply (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (ht : t x = x)
+    (hbase : t ≫ f = f) (y : X.presheaf.stalk x) :
+    t.fixedStalkAlgHom f x ht hbase y = t.fixedStalkMap x ht y := by
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  unfold fixedStalkAlgHom
+  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+
+/-- A power of a scheme endomorphism that is the identity induces the identity on the fixed
+stalk, viewed as a linear endomorphism over the affine base. -/
+theorem _root_.CategoryTheory.End.fixedStalkAlgHom_toLinearMap_pow_eq_one
+    (t : End X) (f : X ⟶ Spec (.of R)) (x : X) (ht : t.asHom x = x)
+    (hbase : t.asHom ≫ f = f) (n : ℕ) (hn : t ^ n = 1) :
+    letI : X.Over (Spec (.of R)) := ⟨f⟩
+    (t.asHom.fixedStalkAlgHom f x ht hbase).toLinearMap ^ n = 1 := by
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  have he : fixedStalkMap (t ^ n).asHom x (t.asHom_pow_apply_eq_of_fixed x ht n) = 𝟙 _ := by
+    apply fixedStalkMap_eq
+    rw [hn]
+    simp
+  rw [t.fixedStalkMap_pow x ht] at he
+  have hi (k : ℕ) (y : X.presheaf.stalk x) :
+      ((t.asHom.fixedStalkAlgHom f x ht hbase).toLinearMap ^ k) y =
+        (((End.of (fixedStalkMap t.asHom x ht)) ^ k).asHom) y := by
+    induction k generalizing y with
+    | zero => rfl
+    | succ k ih =>
+      rw [pow_succ, mul_apply_eq_comp, pow_succ, End.mul_asHom,
+        CommRingCat.comp_apply]
+      simpa only [AlgHom.toLinearMap_apply, fixedStalkAlgHom_apply] using
+        ih (fixedStalkMap t.asHom x ht y)
+  ext y
+  simp only [hi, he, CommRingCat.id_apply, one_apply_eq_self]
+
+variable [IsLocalRing R]
+
+/-- Evaluation along a section over a local ring as an algebra homomorphism from the stalk
+at the image of the closed point to the base ring. -/
+noncomputable def sectionStalkAlgHom (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))
+    (hp : p ≫ f = 𝟙 _) :
+    letI : X.Over (Spec (.of R)) := ⟨f⟩
+    X.presheaf.stalk (p (IsLocalRing.closedPoint R)) →ₐ[R] R := by
+  letI : X.Over (Spec (.of R)) := ⟨f⟩
+  have h : X.fromSpecStalk (p (IsLocalRing.closedPoint R)) ≫ f =
+      Spec.map (CommRingCat.ofHom
+        (algebraMap R (X.presheaf.stalk (p (IsLocalRing.closedPoint R))))) :=
+    Scheme.fromSpecStalk_comp_over R X _
+  exact Spec.homEquivAlgHom ⟨Spec.map (Scheme.stalkClosedPointTo p), by
+    rw [Spec.algebraMap, ← h, Scheme.Spec_stalkClosedPointTo_fromSpecStalk_assoc, hp,
+      Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+
+/-- The algebra homomorphism evaluating a section agrees with its ring map on stalk elements. -/
+@[simp]
+theorem sectionStalkAlgHom_apply (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))
+    (hp : p ≫ f = 𝟙 _) (y : X.presheaf.stalk (p (IsLocalRing.closedPoint R))) :
+    p.sectionStalkAlgHom f hp y = Scheme.stalkClosedPointTo p y := by
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  unfold sectionStalkAlgHom
+  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+
+/-- A section is invariant under an endomorphism over the affine base if evaluation at the
+section is invariant under the induced endomorphism of the stalk at its closed point. -/
+theorem section_comp_eq_of_stalk (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))
+    (hp : p ≫ f = 𝟙 _) (t : X ⟶ X) (hbase : t ≫ f = f)
+    (ht : t (p (IsLocalRing.closedPoint R)) = p (IsLocalRing.closedPoint R))
+    (hEval : letI : X.Over (Spec (.of R)) := ⟨f⟩
+      (p.sectionStalkAlgHom f hp).toLinearMap.comp
+        (t.fixedStalkAlgHom f _ ht hbase).toLinearMap =
+      (p.sectionStalkAlgHom f hp).toLinearMap) : p ≫ t = p := by
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  let a := Scheme.stalkClosedPointTo p
+  let x := p (IsLocalRing.closedPoint R)
+  have he : fixedStalkMap t x ht ≫ a = a := by
+    refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+    simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, sectionStalkAlgHom_apply,
+      fixedStalkAlgHom_apply, CategoryTheory.comp_apply, a, x] using DFunLike.congr_fun hEval y
+  calc
+    p ≫ t = Spec.map a ≫ X.fromSpecStalk x ≫ t :=
+      (congrArg (· ≫ t) (Scheme.Spec_stalkClosedPointTo_fromSpecStalk p).symm).trans
+        (Category.assoc _ _ _)
+    _ = Spec.map a ≫ Spec.map (fixedStalkMap t x ht) ≫ X.fromSpecStalk x := by
+      rw [specMap_fixedStalkMap ht]
+    _ = p := by
+      rw [← Category.assoc, ← Spec.map_comp, he]
+      exact Scheme.Spec_stalkClosedPointTo_fromSpecStalk p
+
+end AffineBase
 
 end AlgebraicGeometry.Scheme.Hom
