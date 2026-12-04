@@ -9,6 +9,9 @@ public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Limit
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrder.Reflection
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Integrable
+public import Mathlib.Analysis.Fourier.FourierTransform
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -32,6 +35,12 @@ and the non-linear Fourier transform `q^ = ρ(∞, ·)`:
   `q^(-conj z) = conj q^(z)` (`TauCeti.diracScatteringRhoLimit_conj_potential`,
   `TauCeti.diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero` and the companions for `b`).
 
+For a potential integrable on `[0, ∞)` with `L = ∫₀^∞ |q|`, the **first-order approximation**
+`|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)` holds on the closed half-plane
+(`TauCeti.norm_diracScatteringRhoLimit_sub_integral_le_of_integrable`), and at real `x` the linear
+term is Mathlib's Fourier transform `𝓕(q 1_{[0, ∞)})(-x / π)`
+(`TauCeti.integral_mul_exp_eq_fourier_indicator`).
+
 The transformed potentials are again square-integrable on `[0, ∞)`
 (`TauCeti.memLp_restrict_Ici_indicator_comp_sub`, `TauCeti.memLp_restrict_Ici_mul_exp`,
 `TauCeti.memLp_restrict_Ici_mul_comp_mul`).
@@ -45,7 +54,7 @@ The transformed potentials are again square-integrable on `[0, ∞)`
 public section
 
 open Complex MeasureTheory Set Filter
-open scoped Topology ComplexConjugate Interval
+open scoped Topology ComplexConjugate Interval Real
 
 namespace TauCeti
 
@@ -295,5 +304,34 @@ theorem diracScatteringBLimit_neg_conj_of_ae_im_eq_zero :
     diracScatteringALimit_neg_conj_of_ae_im_eq_zero (hq.locallyIntegrableOn one_le_two) hre]
 
 end Conjugation
+
+/-! ### First-order approximation -/
+
+/-- **First-order approximation of `q^`.** For a potential integrable on `[0, ∞)` with
+`L = ∫₀^∞ |q|` and `Im z ≥ 0`, `|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)`. -/
+theorem norm_diracScatteringRhoLimit_sub_integral_le_of_integrable
+    (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) :
+    ‖diracScatteringRhoLimit q z - ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * z))‖ ≤
+      Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
+        (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) :=
+  norm_sub_diracScattering_firstOrder_le_of_tendsto hq hz
+    (tendsto_diracScatteringRho_of_integrable hq hz)
+
+/-- **The Fourier convention.** At real `x`, the linear term `∫₀^∞ q(s) e^{2ixs} ds` of the
+first-order approximation is Mathlib's Fourier transform `𝓕(q 1_{[0, ∞)})(-x / π)`, since
+`e^{2ixs} = e^{-2πi s w}` exactly for `w = -x / π`. -/
+theorem integral_mul_exp_eq_fourier_indicator (q : ℝ → ℂ) (x : ℝ) :
+    ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * x)) =
+      FourierTransform.fourier ((Ici 0).indicator q) (-x / π) := by
+  rw [Real.fourier_real_eq_integral_exp_smul, ← integral_Ici_eq_integral_Ioi,
+    ← integral_indicator measurableSet_Ici]
+  refine integral_congr_ae (ae_of_all _ fun v ↦ ?_)
+  by_cases hv : v ∈ Ici (0 : ℝ)
+  · simp only [indicator_of_mem hv, smul_eq_mul]
+    rw [mul_comm]
+    congr 2
+    push_cast
+    field_simp
+  · simp [indicator_of_notMem hv]
 
 end TauCeti
