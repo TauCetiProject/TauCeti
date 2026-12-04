@@ -71,6 +71,7 @@ open MeasureTheory Module Set WithLp
 open scoped BesselPotentialSpace Gradient InnerProductSpace
 open BesselPotentialSpace (contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   coeFn_inclusionLp_ae_eq_complexificationOfReal
+  eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
   memLp_two_of_toZeroAtInfty_eq_complexificationOfReal)
 
 namespace TauCeti
@@ -291,13 +292,8 @@ theorem eLpNorm_eq (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc 
     norm_cast at this
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 this
   -- The `L²` norm of `g τ` is that of `u τ`.
-  have heLp (τ : ℝ) (hτ : τ ∈ Icc a b) : eLpNorm (u τ) 2 volume = ‖g τ‖ₑ := by
-    rw [Lp.eNorm_def]
-    refine eLpNorm_congr_norm_ae
-      (h.contDiff (k := 0) (by push_cast; linarith) hτ).continuous.aestronglyMeasurable
-      (Lp.aestronglyMeasurable _) ?_
-    filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ (hu τ hτ)] with x hx
-    simp [g, hx]
+  have heLp (τ : ℝ) (hτ : τ ∈ Icc a b) : eLpNorm (u τ) 2 volume = ‖g τ‖ₑ :=
+    eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (hu τ hτ)
   rw [heLp t ht, heLp a (left_mem_Icc.2 (ht.1.trans ht.2)), ← ofReal_norm, ← ofReal_norm, hnorm]
 
 end IsEulerHsSolution

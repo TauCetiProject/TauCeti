@@ -21,6 +21,8 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
   `k < s - dim E / 2`;
 * `BesselPotentialSpace.coeFn_inclusionLp_ae_eq_complexificationOfReal`: the complexification of
   `U` is almost everywhere the `L²` function of `w`;
+* `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
+  the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
   integrable.
 -/
@@ -62,15 +64,25 @@ theorem coeFn_inclusionLp_ae_eq_complexificationOfReal (hs : (finrank ℝ E : �
     (nonneg_of_finrank_lt_two_mul hs) w] with x hx
   rw [hx, hw]
 
+/-- The `L²` norm of a real field whose complexification is the continuous representative of
+`w ∈ Hˢ` is the `L²` norm of `w`. -/
+theorem eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    eLpNorm U 2 volume = ‖inclusionLp (nonneg_of_finrank_lt_two_mul hs) w‖ₑ := by
+  rw [Lp.eNorm_def]
+  refine eLpNorm_congr_norm_ae
+    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (k := 0) (by simpa using hs)
+      hw).continuous.aestronglyMeasurable (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x hx
+  rw [hx, LinearIsometry.norm_map]
+
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is square
 integrable. -/
 theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
     (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
-    MemLp U 2 volume :=
-  (Lp.memLp (inclusionLp (nonneg_of_finrank_lt_two_mul hs) w)).congr_norm
-    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (k := 0) (by simpa using hs)
-      hw).continuous.aestronglyMeasurable <|
-      (coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw).mono fun x hx ↦ by
-        rw [hx, LinearIsometry.norm_map]
+    MemLp U 2 volume := by
+  rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
+  exact eNorm_lt_top
 
 end BesselPotentialSpace
