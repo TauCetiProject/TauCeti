@@ -38,10 +38,13 @@ example a codimension-one point of a Dedekind base), localizing a marked model r
 dominant base change compares with chosen fraction fields (`TauCeti.MarkedModel.baseChangeSpec`).
 
 A marked model over `S` is proper if and only if its localizations at all points of `S` are proper
-(`TauCeti.MarkedModel.isProper_iff_forall_localize`). Over a quasi-compact base, in particular
-over any affine Dedekind base or over a field, it suffices to check properness at the closed
-points (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize`). Over a field base,
-properness of a marked model is equivalent to properness of the generic scheme over the base field
+(`TauCeti.MarkedModel.isProper_iff_forall_localize`). Whenever every point of `S` specializes to a
+closed point (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize_of_forall_specializes`) —
+for example over a quasi-compact base (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize`),
+or over an irreducible base of dimension at most one such as any Dedekind scheme
+(`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize_of_topologicalKrullDim_le_one`) — it
+suffices to check properness at the closed points. Over a field base, properness of a marked model
+is equivalent to properness of the generic scheme over the base field
 (`TauCeti.MarkedModel.isProper_iff_isProper_toK`).
 
 ## References
@@ -445,11 +448,41 @@ theorem isProper_iff_forall_localize (M : MarkedModel S C toK) :
     M.IsProper ↔ ∀ s : S, (M.localize s).IsProper :=
   Scheme.Hom.isProper_iff_forall_fromSpecStalk M.toBase
 
-/-- **Local properness criterion at closed points.** Over a quasi-compact irreducible base, a
-marked model is proper if and only if its localization at every closed point is proper. -/
+/-- **Local properness criterion at closed points.** If every point of the irreducible base `S`
+specializes to a closed point, then a marked model over `S` is proper if and only if its
+localization at every closed point is proper. -/
+theorem isProper_iff_forall_isClosed_localize_of_forall_specializes (M : MarkedModel S C toK)
+    (hclosed : ∀ x : S, ∃ s : S, x ⤳ s ∧ IsClosed ({s} : Set S)) :
+    M.IsProper ↔ ∀ s : S, IsClosed ({s} : Set S) → (M.localize s).IsProper :=
+  Scheme.Hom.isProper_iff_forall_isClosed_fromSpecStalk_of_forall_specializes M.toBase hclosed
+
+/-- **Local properness criterion at closed points over a quasi-compact base.** Over a quasi-compact
+irreducible base, a marked model is proper if and only if its localization at every closed point is
+proper. -/
 theorem isProper_iff_forall_isClosed_localize [CompactSpace S] (M : MarkedModel S C toK) :
     M.IsProper ↔ ∀ s : S, IsClosed ({s} : Set S) → (M.localize s).IsProper :=
   Scheme.Hom.isProper_iff_forall_isClosed_fromSpecStalk M.toBase
+
+/-- **Local properness criterion at closed points over a base of dimension at most one.** Over an
+irreducible base `S` with `topologicalKrullDim S ≤ 1` (for example any Dedekind scheme, not
+necessarily quasi-compact), a marked model is proper if and only if its localization at every
+closed point is proper. -/
+theorem isProper_iff_forall_isClosed_localize_of_topologicalKrullDim_le_one
+    (M : MarkedModel S C toK) (hS : topologicalKrullDim S ≤ 1) :
+    M.IsProper ↔ ∀ s : S, IsClosed ({s} : Set S) → (M.localize s).IsProper := by
+  refine M.isProper_iff_forall_isClosed_localize_of_forall_specializes fun x ↦ ?_
+  by_cases hx : x = genericPoint S
+  · by_cases hsub : ∃ y : S, y ≠ genericPoint S
+    · obtain ⟨y, hy⟩ := hsub
+      exact ⟨y, hx ▸ genericPoint_specializes y,
+        TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint hS hy⟩
+    · push Not at hsub
+      refine ⟨x, specializes_rfl, ?_⟩
+      convert isClosed_univ
+      ext y
+      simp [hx, hsub y]
+  · exact ⟨x, specializes_rfl,
+      TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint hS hx⟩
 
 /-- Over a field base, or any base whose generic point `Spec K(S) ⟶ S` is an isomorphism, a
 marked model is proper if and only if the generic scheme `C` is proper over `Spec K(S)`. -/

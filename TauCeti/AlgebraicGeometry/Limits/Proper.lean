@@ -38,9 +38,11 @@ neighbourhood of `s`
 (`AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_isProper_morphismRestrict`).
 Consequently, a morphism of finite presentation is proper if and only if its base changes to
 the local rings of `S` are proper
-(`AlgebraicGeometry.Scheme.Hom.isProper_iff_forall_fromSpecStalk`), and over a quasi-compact base
-it suffices to check the closed points
-(`AlgebraicGeometry.Scheme.Hom.isProper_iff_forall_isClosed_fromSpecStalk`).
+(`AlgebraicGeometry.Scheme.Hom.isProper_iff_forall_fromSpecStalk`), and whenever every point of
+`S` specializes to a closed point — for instance when `S` is quasi-compact — it suffices to check
+the closed points
+(`AlgebraicGeometry.Scheme.Hom.isProper_iff_forall_isClosed_fromSpecStalk_of_forall_specializes`,
+`AlgebraicGeometry.Scheme.Hom.isProper_iff_forall_isClosed_fromSpecStalk`).
 
 References: The Stacks Project, Tags 081F and 01ZA.
 -/
@@ -424,11 +426,12 @@ theorem isProper_iff_forall_fromSpecStalk {X S : Scheme.{u}} (f : X ⟶ S)
   exact IsZariskiLocalAtTarget.of_iSup_eq_top U
     (eq_top_iff.mpr fun s _ ↦ Opens.mem_iSup.mpr ⟨s, hsU s⟩) hprop
 
-/-- **Local properness criterion at closed points.** Over a quasi-compact base `S`, a morphism of
-finite presentation `f : X ⟶ S` is proper if and only if its base change to `Spec 𝒪_{S,s}` is
-proper for every closed point `s : S`. -/
-theorem isProper_iff_forall_isClosed_fromSpecStalk {X S : Scheme.{u}} [CompactSpace S]
-    (f : X ⟶ S) [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f] :
+/-- **Local properness criterion at closed points.** If every point of `S` specializes to a closed
+point, then a morphism of finite presentation `f : X ⟶ S` is proper if and only if its base change
+to `Spec 𝒪_{S,s}` is proper for every closed point `s : S`. -/
+theorem isProper_iff_forall_isClosed_fromSpecStalk_of_forall_specializes {X S : Scheme.{u}}
+    (f : X ⟶ S) [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f]
+    (hclosed : ∀ x : S, ∃ s : S, x ⤳ s ∧ IsClosed ({s} : Set S)) :
     IsProper f ↔
       ∀ s : S, IsClosed ({s} : Set S) → IsProper (pullback.snd f (S.fromSpecStalk s)) := by
   refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ ?_⟩
@@ -438,9 +441,19 @@ theorem isProper_iff_forall_isClosed_fromSpecStalk {X S : Scheme.{u}} [CompactSp
     f.exists_isAffineOpen_isProper_morphismRestrict s.val
   choose U _ hsU hprop using hU
   refine IsZariskiLocalAtTarget.of_iSup_eq_top U (eq_top_iff.mpr fun x _ ↦ ?_) hprop
-  obtain ⟨s, hsx, hs⟩ :=
-    isClosed_closure.exists_closed_singleton ⟨x, subset_closure (Set.mem_singleton x)⟩
-  exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩,
-    (specializes_iff_mem_closure.mpr hsx).mem_open (U ⟨s, hs⟩).isOpen (hsU ⟨s, hs⟩)⟩
+  obtain ⟨s, hxs, hs⟩ := hclosed x
+  exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩, hxs.mem_open (U ⟨s, hs⟩).isOpen (hsU ⟨s, hs⟩)⟩
+
+/-- **Local properness criterion at closed points over a quasi-compact base.** Over a
+quasi-compact base `S`, a morphism of finite presentation `f : X ⟶ S` is proper if and only if its
+base change to `Spec 𝒪_{S,s}` is proper for every closed point `s : S`. -/
+theorem isProper_iff_forall_isClosed_fromSpecStalk {X S : Scheme.{u}} [CompactSpace S]
+    (f : X ⟶ S) [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f] :
+    IsProper f ↔
+      ∀ s : S, IsClosed ({s} : Set S) → IsProper (pullback.snd f (S.fromSpecStalk s)) :=
+  f.isProper_iff_forall_isClosed_fromSpecStalk_of_forall_specializes fun x ↦ by
+    obtain ⟨s, hsx, hs⟩ :=
+      isClosed_closure.exists_closed_singleton ⟨x, subset_closure (Set.mem_singleton x)⟩
+    exact ⟨s, specializes_iff_mem_closure.mpr hsx, hs⟩
 
 end AlgebraicGeometry.Scheme.Hom
