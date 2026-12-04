@@ -25,7 +25,7 @@ analytic by Osgood's lemma.
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow`: analyticity of a double power series on a
   polydisc of absolute convergence.
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_div`: the criterion in quotient form, with
-  summability of the norms at nonnegative real radii.
+  summability of the norms at real radii `r₁`, `r₂`.
 * `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
 -/
 
