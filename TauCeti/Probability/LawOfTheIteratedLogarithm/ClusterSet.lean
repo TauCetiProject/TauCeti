@@ -14,13 +14,13 @@ import TauCeti.Topology.Instances.Real.ClusterPt
 /-!
 # The cluster set of normalised sums of identically distributed variables
 
-Let `X 0, X 1, …` be real random variables with a common square-integrable law, and let
-`S n = ∑ i < n, X i` be their partial sums. For a normalising sequence `a` with `n ≤ a n ^ 2`
-eventually and `a n / a (n + 1) → 1`, such as `a n = √(2 n log log n)` in the law of the iterated
-logarithm, the normalised sums `S n / a n` move by vanishing steps along almost every path on which
-they stay bounded: `X n / a (n + 1) → 0` almost surely by the first Borel–Cantelli lemma, since
-`∑ n P(X 0 ^ 2 > ε² n)` is finite when `E[X 0 ^ 2]` is. Their set of cluster points is then the
-whole interval between their lower and upper limits.
+Let `X 0, X 1, …` be real random variables with a common law with finite `p`-th moment, and let
+`S n = ∑ i < n, X i` be their partial sums. For a normalising sequence `a` with `n ≤ |a n| ^ p`
+eventually and `a n / a (n + 1) → 1`, such as `a n = √(2 n log log n)` with `p = 2` in the law of
+the iterated logarithm, the normalised sums `S n / a n` move by vanishing steps along almost every
+path on which they stay bounded: `X n / a (n + 1) → 0` almost surely by the first Borel–Cantelli
+lemma, since `∑ n P(|X 0| ^ p > ε ^ p n)` is finite when `E[|X 0| ^ p]` is. Their set of cluster
+points is then the whole interval between their lower and upper limits.
 
 In the law of the iterated logarithm for independent, identically distributed summands with mean
 `0` and variance `σ²`, the lower and upper limits of `S n / √(2 n log log n)` are `-σ` and `σ`, and
@@ -48,22 +48,29 @@ namespace TauCeti.Probability
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
   {Q : Measure Ω'} {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ}
 
-/-- For real variables with a common square-integrable law and a normalising sequence `a` with
-`n ≤ a n ^ 2` eventually, almost surely `X n / a (n + 1)` tends to `0`. -/
+/-- For real variables with a common law with finite `p`-th moment and a normalising sequence `a`
+with `n ≤ |a n| ^ p` eventually, almost surely `X n / a (n + 1)` tends to `0`. -/
 private theorem ae_tendsto_div_add_one_of_identDistrib (hX : ∀ i, IdentDistrib (X i) Y P Q)
-    (hY : MemLp Y 2 Q) {a : ℕ → ℝ} (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ a n ^ 2) :
+    {p : ℝ≥0} (hY : MemLp Y p Q) {a : ℕ → ℝ}
+    (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ |a n| ^ (p : ℝ)) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω / a (n + 1)) atTop (𝓝 0) := by
-  have ha' : ∀ᶠ n in atTop, ((n + 1 : ℕ) : ℝ) ≤ |a (n + 1)| ^ (((2 : ℝ≥0)) : ℝ) := by
-    filter_upwards [(tendsto_add_atTop_nat 1).eventually ha] with n hn
-    simpa [sq_abs] using hn
+  have ha' : ∀ᶠ n in atTop, ((n + 1 : ℕ) : ℝ) ≤ |a (n + 1)| ^ (p : ℝ) :=
+    (tendsto_add_atTop_nat 1).eventually ha
   have hs : Tendsto (fun n ↦ |a (n + 1)|) atTop atTop := by
-    refine tendsto_atTop_mono' atTop ?_
-      ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).comp (tendsto_add_atTop_nat 1))
+    rcases eq_or_ne p 0 with rfl | hp
+    · -- For `p = 0` the growth condition `n + 1 ≤ 1` fails eventually.
+      obtain ⟨n, hn⟩ := (ha'.and (eventually_ge_atTop 1)).exists
+      have := hn.1
+      norm_num at this
+      omega
+    have hp' : (0 : ℝ) < p := by positivity
+    refine tendsto_atTop_mono' atTop ?_ (((tendsto_rpow_atTop (inv_pos.2 hp')).comp
+      tendsto_natCast_atTop_atTop).comp (tendsto_add_atTop_nat 1))
     filter_upwards [ha'] with n hn
-    rw [Function.comp_apply, Function.comp_apply, ← Real.sqrt_sq (abs_nonneg (a (n + 1)))]
-    exact Real.sqrt_le_sqrt (by simpa using hn)
-  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX (p := 2)
-    (by simpa using hY) hs ha'] with ω hω
+    rw [Function.comp_apply, Function.comp_apply,
+      ← Real.rpow_rpow_inv (abs_nonneg (a (n + 1))) hp'.ne']
+    exact Real.rpow_le_rpow (by positivity) hn (by positivity)
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs ha'] with ω hω
   rw [Metric.tendsto_nhds]
   intro ε hε
   filter_upwards [hω (ε / 2) (by positivity)] with n hn
@@ -76,13 +83,13 @@ private theorem ae_tendsto_div_add_one_of_identDistrib (hX : ∀ i, IdentDistrib
   exact hXn.trans_lt (mul_lt_mul_of_pos_right (half_lt_self hε) (abs_pos.2 h0))
 
 /-- **The cluster set of normalised sums is an interval.** Let `X i` be real random variables with
-a common square-integrable law (on another space), and let `a` be a normalising sequence with
-`n ≤ a n ^ 2` eventually and `a n / a (n + 1) → 1`. Then almost surely, whenever the lower and upper
-limits of `S n / a n`, taken in `EReal`, are finite, where `S n = ∑ i < n, X i`, a real number `c`
-is a cluster point of `S n / a n` if and only if it lies between these limits. The variables need
-not be independent. -/
+a common law (on another space) with finite `p`-th moment, and let `a` be a normalising sequence
+with `n ≤ |a n| ^ p` eventually and `a n / a (n + 1) → 1`. Then almost surely, whenever the lower
+and upper limits of `S n / a n`, taken in `EReal`, are finite, where `S n = ∑ i < n, X i`, a real
+number `c` is a cluster point of `S n / a n` if and only if it lies between these limits. The
+variables need not be independent; the law of the iterated logarithm uses the case `p = 2`. -/
 theorem ae_mapClusterPt_sum_div_iff_of_identDistrib (hX : ∀ i, IdentDistrib (X i) Y P Q)
-    (hY : MemLp Y 2 Q) {a : ℕ → ℝ} (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ a n ^ 2)
+    {p : ℝ≥0} (hY : MemLp Y p Q) {a : ℕ → ℝ} (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ |a n| ^ (p : ℝ))
     (hratio : Tendsto (fun n ↦ a n / a (n + 1)) atTop (𝓝 1)) :
     ∀ᵐ ω ∂P,
       limsup (fun n ↦ (((∑ i ∈ Finset.range n, X i ω) / a n : ℝ) : EReal)) atTop ≠ ⊤ →
@@ -96,16 +103,8 @@ theorem ae_mapClusterPt_sum_div_iff_of_identDistrib (hX : ∀ i, IdentDistrib (X
   have hS : Tendsto (fun n ↦ ((∑ i ∈ Finset.range (n + 1), X i ω) -
       ∑ i ∈ Finset.range n, X i ω) / a (n + 1)) atTop (𝓝 0) := by
     simpa only [Finset.sum_range_succ, add_sub_cancel_left] using hω
-  -- Finite lower and upper limits bound the normalised sums eventually.
-  have hb : IsBoundedUnder (· ≤ ·) atTop fun n ↦ |(∑ i ∈ Finset.range n, X i ω) / a n| := by
-    obtain ⟨x, hx, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hsup)
-    obtain ⟨y, -, hy⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hinf)
-    refine isBoundedUnder_of_eventually_le (a := max |x| |y|) ?_
-    filter_upwards [eventually_lt_of_limsup_lt hx, eventually_lt_of_lt_liminf hy] with n hxn hyn
-    rw [EReal.coe_lt_coe_iff] at hxn hyn
-    exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
-      by linarith [le_abs_self x, le_max_left |x| |y|]⟩
   exact mapClusterPt_atTop_iff_of_tendsto_sub
-    (tendsto_div_add_one_sub_div (S := fun n ↦ ∑ i ∈ Finset.range n, X i ω) hS hratio hb)
+    (tendsto_div_add_one_sub_div (S := fun n ↦ ∑ i ∈ Finset.range n, X i ω) hS hratio
+      (isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot hsup hinf))
 
 end TauCeti.Probability
