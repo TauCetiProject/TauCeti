@@ -347,11 +347,17 @@ theorem exists_unitaryModel_eq_comp_pauliRotation (d : ℕ) (hd : Even d) :
     rw [hmk]
     simpa only [ContRepresentation.toMonoidHom_apply] using
       (QuotientGroup.lift_mk toSO3.ker hker g)
-  -- The quotient criterion precomposes `φ` with `mk`; `lift_mk` identifies this with
-  -- the original representation. The constructor for `ρ` similarly preserves composition.
-  have hφ : Continuous φ :=
-    (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 (continuous_unitaryModel d)
-  refine ⟨ρ, hφ.comp quotientKerToSO3.symm.continuous,
+  have hφ_mk : φ ∘ QuotientGroup.mk = unitaryModel d := funext fun g ↦ by
+    simpa only [Function.comp_apply, φ, ContRepresentation.toMonoidHom_apply] using
+      (QuotientGroup.lift_mk' toSO3.ker hker g)
+  have hφ : Continuous φ := (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 (by
+    rw [hφ_mk]
+    exact continuous_unitaryModel d)
+  have hρ_cont : Continuous ρ := by
+    -- Coercing the `ofMonoidHom` constructor definitionally gives the composite function;
+    -- only the structure and homomorphism coercions are reduced here, not the quotient lift.
+    exact hφ.comp quotientKerToSO3.symm.continuous
+  refine ⟨ρ, hρ_cont,
     (ContRepresentation.isUnitary_iff_norm_map ρ).2 fun h v ↦ ?_, fun g hg ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := toSO3_surjective h
     rw [hρ]

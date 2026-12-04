@@ -265,8 +265,8 @@ theorem exp_two_mul_magneticWeight_mul_pi (i : Fin (d + 1)) :
     rw [magneticWeight_def]
     push_cast
     ring
-  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow,
-    Complex.exp_natCast_mul, Complex.exp_pi_mul_I, one_div, ← inv_pow, inv_neg_one]
+  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_natCast_mul]
+  simp [Complex.exp_two_pi_mul_I, Complex.exp_pi_mul_I, ← inv_pow]
 
 /-- `torusExp π = -1` acts on the unitary model of spin `d / 2` as the scalar `(-1)^d`. -/
 theorem unitaryModel_torusExp_pi :
