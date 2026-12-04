@@ -86,6 +86,27 @@ noncomputable def youngPolytabloidSubmodule (q : Rˣ) (μ : YoungDiagram) :
     Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ)) :=
   Submodule.span (TypeAHeckeAlgebra R q μ.card) {youngPolytabloid q μ}
 
+/-- Defining equation for the cyclic Hecke polytabloid submodule. -/
+theorem youngPolytabloidSubmodule_def (q : Rˣ) (μ : YoungDiagram) :
+    youngPolytabloidSubmodule (R := R) q μ =
+      Submodule.span (TypeAHeckeAlgebra R q μ.card) {youngPolytabloid q μ} :=
+  (rfl)
+
+/-- The generating polytabloid belongs to its cyclic Hecke submodule. -/
+-- Apply before simp normalizes the dependent permutation-module types.
+@[simp↓]
+theorem youngPolytabloid_mem_youngPolytabloidSubmodule (q : Rˣ) (μ : YoungDiagram) :
+    youngPolytabloid (R := R) q μ ∈ youngPolytabloidSubmodule q μ :=
+  Submodule.mem_span_singleton_self _
+
+/-- A Hecke submodule contains the cyclic polytabloid submodule exactly when it contains
+the generating polytabloid. -/
+theorem youngPolytabloidSubmodule_le_iff (q : Rˣ) (μ : YoungDiagram)
+    (N : Submodule (TypeAHeckeAlgebra R q μ.card)
+      (youngPermutationModule q (shapePartition μ))) :
+    youngPolytabloidSubmodule q μ ≤ N ↔ youngPolytabloid q μ ∈ N :=
+  Submodule.span_singleton_le_iff_mem _ _
+
 /-- Membership in the cyclic polytabloid submodule means being a Hecke multiple of its generator. -/
 @[simp]
 theorem mem_youngPolytabloidSubmodule_iff (q : Rˣ) (μ : YoungDiagram)
@@ -107,7 +128,7 @@ theorem youngPolytabloidSubmodule_restrictScalars (q : Rˣ) (μ : YoungDiagram) 
     LinearMap.toSpanSingleton_apply]
 
 /-- At parameter one the Hecke column sum is the classical column antisymmetrizer. -/
-theorem groupAlgebraEquiv_colSuperstandard_antisymmetrizer (μ : YoungDiagram) :
+theorem groupAlgebraEquiv_parabolicEigenSum_colSuperstandard (μ : YoungDiagram) :
     groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm
         (parabolicEigenSum (q := (1 : Rˣ)) (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (StandardYoungTableau.colSuperstandard μ).toTableau))
@@ -117,14 +138,8 @@ theorem groupAlgebraEquiv_colSuperstandard_antisymmetrizer (μ : YoungDiagram) :
   ext w
   rw [← (permCoxeterSystem μ.card).basisTw_repr_eq_coeff_groupAlgebraEquiv inv_one.symm,
     basisTw_repr_parabolicEigenSum, columnAntisymmetrizer_coeff,
-    parabolic_levelParabolicSet_colIndex_colSuperstandard]
-  have h := congrArg (fun f : Equiv.Perm (Fin μ.card) →* ℤˣ ↦ f w)
-    (lengthPowHom_neg_one_permCoxeterSystem μ.card)
-  simp only [CoxeterSystem.lengthPowHom_apply] at h
-  have hsign : (-1 : R) ^ (permCoxeterSystem μ.card).length w =
-      ((Equiv.Perm.sign w : ℤ) : R) := by
-    simpa using congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R)) h
-  simp only [hsign]
+    parabolic_levelParabolicSet_colIndex_colSuperstandard,
+    Equiv.Perm.neg_one_pow_length_permCoxeterSystem]
 
 /-- At parameter one the integral generator becomes the ordinary polytabloid of the
 column-reading tableau, over every commutative coefficient ring. -/
@@ -135,7 +150,7 @@ theorem youngPermutationModuleEquiv_youngPolytabloid (μ : YoungDiagram) :
       polytabloid (R := R) (StandardYoungTableau.colSuperstandard μ).toTableau := by
   rw [youngPolytabloid_def, youngPermutationModuleEquiv_smul,
     youngPermutationModuleEquiv_basis μ (StandardYoungTableau.colSuperstandard μ).toRowStandard]
-  simp only [inv_one, Units.val_one, groupAlgebraEquiv_colSuperstandard_antisymmetrizer,
+  simp only [inv_one, Units.val_one, groupAlgebraEquiv_parabolicEigenSum_colSuperstandard,
     StandardYoungTableau.toRowStandard_toTableau, TauCeti.permutationModuleBasis,
     MonoidAlgebra.basis_apply, polytabloid_def]
 
@@ -178,6 +193,19 @@ theorem coe_youngPolytabloidSubmoduleEquiv_symm (μ : YoungDiagram)
         (youngPermutationModuleEquiv μ).symm v :=
   LinearEquiv.ofSubmodules_symm_apply _ _ _
 
+/-- The specialization equivalence intertwines the whole Hecke algebra action with its
+group-algebra specialization on the classical Specht module. -/
+theorem youngPolytabloidSubmoduleEquiv_smul (μ : YoungDiagram)
+    (a : TypeAHeckeAlgebra R (1 : Rˣ) μ.card)
+    (v : youngPolytabloidSubmodule (R := R) (1 : Rˣ) μ) :
+    (youngPolytabloidSubmoduleEquiv μ (a • v) :
+      (TauCeti.permutationModule (R := R) (shapePartition μ)).V) =
+        (TauCeti.permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
+          (groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm a)
+          (youngPolytabloidSubmoduleEquiv μ v) := by
+  rw [coe_youngPolytabloidSubmoduleEquiv μ, coe_youngPolytabloidSubmoduleEquiv μ,
+    Submodule.coe_smul, youngPermutationModuleEquiv_smul]
+
 /-- The specialization equivalence intertwines the symmetric-group actions on the two
 constructions of the Specht module. -/
 theorem youngPolytabloidSubmoduleEquiv_Tw_smul (μ : YoungDiagram)
@@ -188,7 +216,7 @@ theorem youngPolytabloidSubmoduleEquiv_Tw_smul (μ : YoungDiagram)
       (TauCeti.permutationModule (R := R) (shapePartition μ)).V) =
         (TauCeti.permutationModule (R := R) (shapePartition μ)).ρ w
           (youngPolytabloidSubmoduleEquiv μ v) := by
-  rw [coe_youngPolytabloidSubmoduleEquiv μ, coe_youngPolytabloidSubmoduleEquiv μ,
-    Submodule.coe_smul, youngPermutationModuleEquiv_Tw_smul]
+  rw [youngPolytabloidSubmoduleEquiv_smul, groupAlgebraEquiv_Tw,
+    Representation.asAlgebraHom_single_one]
 
 end TauCeti.TypeAHeckeAlgebra
