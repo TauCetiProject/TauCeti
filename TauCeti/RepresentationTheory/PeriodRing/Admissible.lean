@@ -210,15 +210,25 @@ theorem periodComparison_tmul (b : B) (x : ρ.periodInvariants B E) :
     ρ.periodComparison B E (b ⊗ₜ x) = b • (x : B ⊗[F] V) :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 
+variable {B E} in
+/-- If every pure tensor `1 ⊗ v` lies in the range of `periodComparison B E`, then
+`periodComparison B E` is surjective. -/
+theorem periodComparison_surjective_of_one_tmul_mem_range
+    (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range (ρ.periodComparison B E)) :
+    Function.Surjective (ρ.periodComparison B E) :=
+  fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
+    z ∈ LinearMap.range (ρ.periodComparison B E)) z
+    (fun b v ↦ by
+      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (h v))
+    (fun _ _ ha hb ↦ add_mem ha hb)
+
 /-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
 theorem periodComparison_surjective_trivial :
-    Function.Surjective ((Representation.trivial F G V).periodComparison B E) := by
-  refine fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-    z ∈ LinearMap.range ((Representation.trivial F G V).periodComparison B E)) z
-    (fun b v ↦ ?_) (fun _ _ ha hb ↦ add_mem ha hb)
-  have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
-    (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
-  exact ⟨b ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp [smul_tmul']⟩
+    Function.Surjective ((Representation.trivial F G V).periodComparison B E) :=
+  (Representation.trivial F G V).periodComparison_surjective_of_one_tmul_mem_range fun v ↦ by
+    have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
+      (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
+    exact ⟨(1 : B) ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp⟩
 
 variable {B E} in
 /-- If Fontaine's comparison map `ρ.periodComparison B E` is surjective, then any two `B`-linear

@@ -36,7 +36,7 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   `[Kᵢ; 0 choose 1] = (Kᵢ - Kᵢ⁻¹)/(qᵢ - qᵢ⁻¹) = EᵢFᵢ - FᵢEᵢ`.
 * `toralBinomial_add_one`: the shift `[K; c+1 choose t+1] = u^(t+1) [K; c choose t+1] +
   u^(t-c) K⁻¹ [K; c choose t]`.
-* `toralBinomial_neg_zero`: `[K⁻¹; 0 choose m] = (-1)^m [K; m-1 choose m]`.
+* `toralBinomial_neg`: `[K⁻¹; c choose m] = (-1)^m [K; m-1-c choose m]`.
 * `antipodeLinearEquiv_toralBinomial`, `chevalleyInvolution_toralBinomial`: both send
   `[K_y; c choose m]` to `[K_(-y); c choose m]`.
 * `counitAlgHom_toralBinomial`: the counit value
@@ -153,12 +153,12 @@ theorem toralBinomial_add_one {u : K} {t : ℕ}
   simp only [map_add, map_mul, AlgHom.apply_laurentPolynomial_C, laurentEval_T, zpow_neg_one,
     val_inv_kUnitsHom, Algebra.smul_def, mul_assoc, ← toralBinomial_def]
 
-/-- `[K_(-y); 0 choose m]_u = (-1)^m [K_y; m-1 choose m]_u`. -/
-theorem toralBinomial_neg_zero (u : K) (y : Y) (m : ℕ) :
-    toralBinomial D q u (-y) 0 m = (-1) ^ m * toralBinomial D q u y (m - 1) m := by
+/-- `[K_(-y); c choose m]_u = (-1)^m [K_y; m-1-c choose m]_u`. -/
+theorem toralBinomial_neg (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    toralBinomial D q u (-y) c m = (-1) ^ m * toralBinomial D q u y (m - 1 - c) m := by
   have hx : kUnitsHom D q (.ofAdd (-y)) = (kUnitsHom D q (.ofAdd y))⁻¹ := by
     rw [ofAdd_neg, map_inv]
-  rw [toralBinomial_def, hx, ← laurentEval_invert, invert_toralBinomialPolynomial_zero, map_mul,
+  rw [toralBinomial_def, hx, ← laurentEval_invert, invert_toralBinomialPolynomial, map_mul,
     ← toralBinomial_def]
   simp
 

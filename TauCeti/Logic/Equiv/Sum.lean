@@ -22,6 +22,12 @@ Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of 
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
 subcomplex by attaching cells.
 
+The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
+a sum and the sum of the two restricted subtypes, in both directions.
+
+`Equiv.quotSumLiftRel` splits a quotient of a sum into two quotients when the relation
+has no steps between the summands.
+
 The lemmas `Equiv.sumSigmaDistrib_apply_sigmaMap_inl` and `Equiv.sumSigmaDistrib_apply_sigmaMap_inr`
 compute Mathlib's `Equiv.sumSigmaDistrib` on the two parts of a disjoint union indexed by a sum,
 included by `Sigma.map`. They are not simp lemmas: Mathlib's simp lemma
@@ -36,6 +42,33 @@ public section
 
 namespace Equiv
 
+@[simp] theorem subtypeSum_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
+    (a : α) (ha : p (Sum.inl a)) :
+    subtypeSum (p := p) ⟨Sum.inl a, ha⟩ = Sum.inl ⟨a, ha⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_apply_inr {α β : Type*} {p : α ⊕ β → Prop}
+    (b : β) (hb : p (Sum.inr b)) :
+    subtypeSum (p := p) ⟨Sum.inr b, hb⟩ = Sum.inr ⟨b, hb⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_symm_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
+    (a : {a // p (Sum.inl a)}) :
+    (subtypeSum (p := p)).symm (Sum.inl a) = ⟨Sum.inl a.val, a.property⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_symm_apply_inr {α β : Type*} {p : α ⊕ β → Prop}
+    (b : {b // p (Sum.inr b)}) :
+    (subtypeSum (p := p)).symm (Sum.inr b) = ⟨Sum.inr b.val, b.property⟩ :=
+  (rfl)
+
+/-- Forgetting the subtype conditions after splitting a subtype of a sum recovers its value. -/
+theorem map_subtypeSum_apply {α β : Type*} {p : α ⊕ β → Prop} (x : {c // p c}) :
+    Sum.map Subtype.val Subtype.val (subtypeSum x) = x.val := by
+  rcases x with ⟨a | b, h⟩
+  · rw [subtypeSum_apply_inl, Sum.map_inl]
+  · rw [subtypeSum_apply_inr, Sum.map_inr]
+
 /-- The disjoint union of the elements other than `a` and of `β`, as the subtype of `α ⊕ β` of the
 elements other than `Sum.inl a`. -/
 def sumSubtypeNe {α β : Type*} (a : α) : ({x // x ≠ a} ⊕ β) ≃ {j : α ⊕ β // j ≠ Sum.inl a} :=
@@ -47,7 +80,7 @@ def sumSubtypeNe {α β : Type*} (a : α) : ({x // x ≠ a} ⊕ β) ≃ {j : α 
 @[simp]
 theorem coe_sumSubtypeNe_apply {α β : Type*} (a : α) (x : {x // x ≠ a} ⊕ β) :
     (sumSubtypeNe a x : α ⊕ β) = Sum.map Subtype.val id x := by
-  rcases x with x | y <;> simp [sumSubtypeNe, Equiv.subtypeSum]
+  rcases x with x | y <;> simp [sumSubtypeNe]
 
 /-- For `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` correspond to `γ`, through
 `e`. -/
@@ -82,6 +115,35 @@ summand. -/
 theorem sumSigmaDistrib_apply_sigmaMap_inr {α β : Type*} (t : α ⊕ β → Type*)
     (x : Σ i, t (.inr i)) : sumSigmaDistrib t (Sigma.map Sum.inr (fun _ ↦ id) x) = .inr x :=
   (rfl)
+
+/-- Quotienting a disjoint sum by relations confined to each summand gives the sum of
+the corresponding quotients. -/
+def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) :
+    Quot (Sum.LiftRel r s) ≃ Quot r ⊕ Quot s where
+  toFun := Quot.lift (Sum.map (Quot.mk r) (Quot.mk s)) (by
+    intro x y h
+    cases h with
+    | inl h => exact congrArg Sum.inl (Quot.sound h)
+    | inr h => exact congrArg Sum.inr (Quot.sound h))
+  invFun := Sum.elim (Quot.map Sum.inl (fun _ _ h ↦ .inl h))
+    (Quot.map Sum.inr (fun _ _ h ↦ .inr h))
+  left_inv := by rintro ⟨x | x⟩ <;> rfl
+  right_inv := by
+    rintro (x | x) <;> induction x using Quot.inductionOn <;> rfl
+
+@[simp] theorem quotSumLiftRel_mk_inl {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inl a)) = Sum.inl (Quot.mk r a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_mk_inr {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inr b)) = Sum.inr (Quot.mk s b) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inl_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    (quotSumLiftRel r s).symm (Sum.inl (Quot.mk r a)) = Quot.mk _ (Sum.inl a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inr_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    (quotSumLiftRel r s).symm (Sum.inr (Quot.mk s b)) = Quot.mk _ (Sum.inr b) := (rfl)
 
 section SumInterleave
 
