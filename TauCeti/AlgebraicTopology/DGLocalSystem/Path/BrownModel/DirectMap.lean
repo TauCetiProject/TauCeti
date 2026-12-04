@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
-import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
 -- file is built on that description, which stays hidden from consumers. The map of fibres of a
@@ -57,11 +57,23 @@ naturality of Brown's theorem in maps over `B`
 (`TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`) from maps
 over the identity of `B` to commutative squares over an arbitrary based map.
 
+The direct map with coefficients in an arbitrary DG local system `𝓕` on `(B', b')`
+(`TauCeti.RowFiniteContinuationCocycle.directMap`) goes from the twisted complex of `m_M` with
+coefficients in the pullback `φ^* 𝓕` to that of `m_N` with coefficients in `𝓕`: it identifies the
+first with the twisted complex of the image cocycle `C_*(Ωφ) ∘ m_M` with coefficients in `𝓕` and
+applies the continuation map of `ν`. It is natural in `𝓕`
+(`TauCeti.RowFiniteContinuationCocycle.coefficientCochainComplexMap_pullback_map_comp_directMap`),
+and the direct map of a square is the push-forward of coefficients along the map of fibres followed
+by the direct map with coefficients in `C_*(F'_{p'})`
+(`TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap`).
+
 ## Main definitions
 
 * `TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap`: the direct map of a commutative square
   along a continuation cocycle, on the twisted complexes with coefficients in the DG local systems
   of the two vertical maps.
+* `TauCeti.RowFiniteContinuationCocycle.directMap`: the direct map along a continuation cocycle with
+  coefficients in a DG local system on the target and its pullback on the source.
 
 ## Main results
 
@@ -92,7 +104,7 @@ namespace TauCeti
 
 open MooreReplacement
 
-universe u
+universe u uM
 
 -- Instance search does not find the graded action of the loop chains at `b` on the restriction of
 -- scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`: it fails to unify the general instance for restricted
@@ -277,6 +289,63 @@ private theorem fibrationDirectMap_eq_gradedCochainComplexHom
   gradedCochainComplex_hom_ext fun n x ↦ by
     rw [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply]
     exact ν.fibrationDirectMap_f_apply h hsq n x
+
+/-- The **direct map** `φ_*` with coefficients in a DG local system `𝓕` on `(B', b')`, along a
+continuation cocycle `ν` from the image `C_*(Ωφ) ∘ mP` of a twisting cocycle over the loop chains
+at `b` to a twisting cocycle `mQ` over the loop chains at `b'`. It is the cochain map from the
+twisted complex of `mP` with coefficients in the pullback `φ^* 𝓕` to the twisted complex of `mQ`
+with coefficients in `𝓕`: the identification of the twisted complex of a restricted module with
+that of the image cocycle, followed by the continuation map of `ν`. For the DG local system of a
+map `p'`, the direct map of a commutative square is the push-forward of coefficients along the map
+of fibres followed by this map
+(`TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap`). -/
+def directMap (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    mP.coefficientCochainComplex ((DGLocalSystem.pullback R φ hb).obj 𝓕).isDGRightModule ⟶
+      mQ.coefficientCochainComplex 𝓕.isDGRightModule :=
+  (mP.coefficientCochainComplexRestrictScalarsIso (loopChainMap R φ hb) 𝓕.isDGRightModule).hom ≫
+    ν.continuationHom 𝓕.isDGRightModule
+
+/-- The components of the direct map with coefficients in `𝓕` apply the coefficient map of `ν` to
+the coefficient vectors, read in `𝓕`. -/
+@[simp]
+theorem directMap_f_apply (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) (n : ℤ)
+    (x : (mP.coefficientCochainComplex
+      ((DGLocalSystem.pullback R φ hb).obj 𝓕).isDGRightModule).X n) :
+    (mQ.coefficientCochainComplexXEquiv _ n (((ν.directMap 𝓕).f n).hom x) : Q →₀ 𝓕) =
+      ν.coefficientMap (mapRange.linearEquiv
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R φ hb) 𝓕)
+        (mP.coefficientCochainComplexXEquiv _ n x)) :=
+  (ν.continuationHom_f_apply _ n _).trans (congrArg ν.coefficientMap
+    (mP.coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply (loopChainMap R φ hb)
+      𝓕.isDGRightModule n x))
+
+/-- **Naturality of the direct map in the coefficients**: for a morphism `g : 𝓕 ⟶ 𝓖` of DG local
+systems on `(B', b')`, the direct map commutes with the coefficient maps of `φ^* g` and of `g`. -/
+@[reassoc]
+theorem coefficientCochainComplexMap_pullback_map_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    {𝓕 𝓖 : DGLocalSystem.{uM} B' b' R} (g : 𝓕 ⟶ 𝓖) :
+    mP.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullback R φ hb).map g) ≫
+        ν.directMap 𝓖 =
+      ν.directMap 𝓕 ≫ mQ.coefficientCochainComplexMap _ _ g :=
+  (mP.coefficientCochainComplexMap_restrictScalars_comp_restrictScalarsIso_hom_assoc
+      (loopChainMap R φ hb) 𝓕.isDGRightModule 𝓖.isDGRightModule g _).trans
+    (congrArg (_ ≫ ·) (ν.coefficientCochainComplexMap_comp_continuationHom _ _ g))
+
+/-- **The direct map of a square through the direct map of its coefficients.** For a commutative
+square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism
+`C_*(F'_p) → φ^* C_*(F'_{p'})` of DG local systems induced by the square
+(`TauCeti.fibrationLocalSystemSquareMap`) and then applying the direct map with coefficients in
+`C_*(F'_{p'})` is the direct map of the square. -/
+theorem fibrationDirectMap_eq_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ) (h : C(E, E'))
+    (hsq : p'.comp h = φ.comp p) :
+    ν.fibrationDirectMap h hsq =
+      mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
+        ν.directMap (fibrationLocalSystem R p' b') :=
+  (rfl)
 
 end RowFiniteContinuationCocycle
 
