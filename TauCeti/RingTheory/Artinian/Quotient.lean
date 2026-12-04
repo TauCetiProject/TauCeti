@@ -24,6 +24,9 @@ so is `A ⧸ I ^ n` for every `n` (`Ideal.isArtinianRing_quotient_pow`); with
 
 * `Ideal.isArtinianRing_quotient_iff_of_radical_eq`: over a noetherian ring, whether the quotient
   by an ideal is Artinian depends only on the radical of the ideal.
+
+## Main instances
+
 * `Ideal.isArtinianRing_quotient_pow`: over a noetherian ring, if `A ⧸ I` is Artinian, then so is
   `A ⧸ I ^ n`.
 
@@ -49,7 +52,7 @@ theorem isArtinianRing_quotient_iff_of_radical_eq {I J : Ideal A} (h : I.radical
     radical_minimalPrimes]
 
 /-- Over a noetherian ring, if `A ⧸ I` is an Artinian ring, then so is `A ⧸ I ^ n` for every `n`. -/
-theorem isArtinianRing_quotient_pow (I : Ideal A) [IsArtinianRing (A ⧸ I)] (n : ℕ) :
+instance isArtinianRing_quotient_pow (I : Ideal A) [IsArtinianRing (A ⧸ I)] (n : ℕ) :
     IsArtinianRing (A ⧸ I ^ n) := by
   obtain rfl | hn := eq_or_ne n 0
   · rw [pow_zero, one_eq_top]

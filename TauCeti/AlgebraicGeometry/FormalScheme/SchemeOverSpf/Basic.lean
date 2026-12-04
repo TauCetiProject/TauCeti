@@ -14,7 +14,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
 Let `A` be an adic ring and `W` a scheme, regarded as a formal scheme by
 `TauCeti.FormalScheme.ofScheme`. A morphism `f : W ⟶ Spf A` has an underlying morphism of schemes
-`toSpec f : W ⟶ Spec A`, which determines it. If `W` is quasi-compact, then `f` lives over a
+`toSpec f : W ⟶ Spec A`, which determines it and is compatible with composition with morphisms of
+schemes. For the thickening `Spec (A ⧸ J) ⟶ Spf A` of an ideal of definition `J`, it is the closed
+immersion `Spec (A ⧸ J) ⟶ Spec A`. If `W` is quasi-compact, then `f` lives over a
 thickening of `Spf A`: for every ideal of definition `I` of `A`, it factors through
 `Spec (A ⧸ I ^ n) ⟶ Spf A` for some `n ≥ 1`. Indeed, on a quasi-compact scheme, continuity on affine
 opens means that the map on global functions has open kernel, which then contains a power of `I`.
@@ -86,7 +88,9 @@ theorem sectionsHom_specQuotientι_apply (hJ : IsAdic J) (a : A) :
 
 /-- Precomposing with a morphism of schemes `g` composes `sectionsHom` with `g` on global
 functions. The global functions of `ofScheme.obj W` are those of `W`, by definition of
-`AlgebraicGeometry.Scheme.toFormalScheme`, so both sides lie in `Γ(W, ⊤)`. -/
+`AlgebraicGeometry.Scheme.toFormalScheme`, so both sides lie in `Γ(W, ⊤)`. This takes priority
+over `sectionsHom_comp_apply`, so that simp reaches `g.appTop` on schemes. -/
+@[simp high]
 theorem sectionsHom_ofScheme_map_comp_apply {W' : Scheme.{u}} (g : W ⟶ W')
     (f : ofScheme.obj W' ⟶ ofSpf A) (a : A) :
     sectionsHom (ofScheme.map g ≫ f) a = g.appTop (sectionsHom f a) :=
@@ -118,17 +122,36 @@ theorem toSpec_injective : Function.Injective (toSpec (W := W) (A := A)) := fun 
   rw [h, ΓSpecIso_inv_toSpec_appTop] at h'
   exact sectionsHom_injective (congrArg CommRingCat.Hom.hom h').symm
 
+/-- Precomposing a morphism `f : W' ⟶ Spf A` with a morphism of schemes `g : W ⟶ W'` precomposes
+the underlying morphism to `Spec A` with `g`. -/
+@[simp, reassoc]
+theorem toSpec_ofScheme_map_comp {W' : Scheme.{u}} (g : W ⟶ W') (f : ofScheme.obj W' ⟶ ofSpf A) :
+    toSpec (ofScheme.map g ≫ f) = g ≫ toSpec f := by
+  refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).mp ?_)
+  rw [ΓSpecIso_inv_toSpec_appTop, Scheme.Hom.comp_appTop, ΓSpecIso_inv_toSpec_appTop_assoc]
+  ext a
+  -- The right side is the composite of `sectionsHom f` and `g.appTop`, applied to `a`.
+  exact sectionsHom_ofScheme_map_comp_apply g f a
+
+/-- The morphism of schemes underlying the thickening `Spec (A ⧸ J) ⟶ Spf A` is the closed
+immersion `Spec (A ⧸ J) ⟶ Spec A`. -/
+@[simp]
+theorem toSpec_specQuotientι (hJ : IsAdic J) :
+    toSpec (specQuotientι hJ) = Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) := by
+  refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).mp ?_)
+  rw [ΓSpecIso_inv_toSpec_appTop, ← Scheme.ΓSpecIso_inv_naturality]
+  ext a
+  -- The right side is the composite of `A → A ⧸ J` and `(Scheme.ΓSpecIso _).inv`, applied to `a`.
+  exact sectionsHom_specQuotientι_apply hJ a
+
 /-- Composing with the thickening `Spec (A ⧸ J) ⟶ Spf A` corresponds, on underlying morphisms of
-schemes, to composing with the closed immersion `Spec (A ⧸ J) ⟶ Spec A`. -/
+schemes, to composing with the closed immersion `Spec (A ⧸ J) ⟶ Spec A`. Simp proves this from
+`toSpec_ofScheme_map_comp` and `toSpec_specQuotientι`. -/
+@[reassoc]
 theorem toSpec_ofScheme_map_comp_specQuotientι (hJ : IsAdic J) (g : W ⟶ Spec (.of (A ⧸ J))) :
     toSpec (ofScheme.map g ≫ specQuotientι hJ) =
       g ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) := by
-  refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).mp ?_)
-  rw [ΓSpecIso_inv_toSpec_appTop, Scheme.Hom.comp_appTop, ← Scheme.ΓSpecIso_inv_naturality_assoc]
-  ext a
-  rw [CommRingCat.hom_ofHom, sectionsHom_ofScheme_map_comp_apply, sectionsHom_specQuotientι_apply]
-  -- Both sides are `g.appTop` of the class of `a`, the right one as a composite in `CommRingCat`.
-  rfl
+  rw [toSpec_ofScheme_map_comp, toSpec_specQuotientι]
 
 /-- A morphism `f : W ⟶ Spf A` from a scheme factors as `g` followed by the thickening
 `Spec (A ⧸ J) ⟶ Spf A` exactly when `g` followed by the closed immersion `Spec (A ⧸ J) ⟶ Spec A` is
@@ -158,18 +181,6 @@ theorem exists_ofScheme_map_comp_specQuotientι_eq_iff (hJ : IsAdic J)
       exact h
     exact ⟨(toSpec f).liftQuotient J hker, (ofScheme_map_comp_specQuotientι_eq_iff hJ _ f).mpr
       ((toSpec f).liftQuotient_comp J hker)⟩
-
-/-- A ring map from `A` to the global functions of a formal scheme is continuous on affine formal
-opens as soon as its kernel is open, so it then comes from a morphism to `Spf A`
-(`homOfContinuousOnAffines`). -/
-theorem continuousOnAffines_of_isOpen_ker {X : FormalScheme.{u}} {φ : A →+* X.presheaf.obj (op ⊤)}
-    (h : IsOpen (RingHom.ker φ : Set A)) : ContinuousOnAffines X A φ := by
-  obtain ⟨-, hadic, -⟩ := IsAdicRing.ideal_spec A
-  obtain ⟨n, hn⟩ := hadic.exists_pow_succ_le h
-  -- Elements of the ideal of definition map to nilpotent functions.
-  exact (continuousOnAffines_iff_residue hadic φ).mpr fun a ha x ↦
-    (IsNilpotent.map ⟨n + 1, by rw [← map_pow]; exact hn (Ideal.pow_mem_pow ha _)⟩
-      (X.toLocallyRingedSpace.Γevaluation x).hom).eq_zero
 
 /-- On a quasi-compact scheme `W`, a ring map `A →+* Γ(W, ⊤)` is continuous on affine opens exactly
 when its kernel is open. -/
@@ -211,7 +222,6 @@ theorem isProper_toSpec_ofScheme_map_comp_specQuotientι_iff (hJ : IsAdic J)
     IsProper (toSpec (ofScheme.map g ≫ specQuotientι hJ)) ↔ IsProper g := by
   have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J))) :=
     IsClosedImmersion.spec_of_quotient_mk (R := .of A) J
-  rw [toSpec_ofScheme_map_comp_specQuotientι]
-  exact IsProper.comp_iff
+  simp [IsProper.comp_iff]
 
 end TauCeti.FormalScheme
