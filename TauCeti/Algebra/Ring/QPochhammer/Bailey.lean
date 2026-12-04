@@ -92,23 +92,19 @@ variable (u : BaileyUnits a q)
 
 /-- Send the denominator units along a ring homomorphism. -/
 def map (f : R →+* S) : BaileyUnits (f a) (f q) where
-  base n := Units.map f.toMonoidHom (u.base n)
-  shifted n := Units.map f.toMonoidHom (u.shifted n)
-  coe_base n := by
-    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      u.coe_base, map_qPochhammer]
-  coe_shifted n := by
-    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      u.coe_shifted, map_qPochhammer, map_mul]
+  base n := Units.map (f : R →* S) (u.base n)
+  shifted n := Units.map (f : R →* S) (u.shifted n)
+  coe_base n := by simp [u.coe_base]
+  coe_shifted n := by simp [u.coe_shifted]
 
 @[simp]
 theorem map_base (f : R →+* S) (n : ℕ) :
-    (u.map f).base n = Units.map f.toMonoidHom (u.base n) :=
+    (u.map f).base n = Units.map (f : R →* S) (u.base n) :=
   (rfl)
 
 @[simp]
 theorem map_shifted (f : R →+* S) (n : ℕ) :
-    (u.map f).shifted n = Units.map f.toMonoidHom (u.shifted n) :=
+    (u.map f).shifted n = Units.map (f : R →* S) (u.shifted n) :=
   (rfl)
 
 /-- Transport along the identity preserves the denominator units. -/
@@ -166,6 +162,7 @@ theorem baileyTransform_apply_one (α : ℕ → R) :
 def baileyPair : Submodule R ((ℕ → R) × (ℕ → R)) := (baileyTransform u).graph
 
 /-- The graph gives every first sequence its unique second sequence. -/
+@[simp]
 theorem mem_baileyPair_iff {α β : ℕ → R} :
     (α, β) ∈ baileyPair u ↔ β = baileyTransform u α :=
   (Iff.rfl)
@@ -187,7 +184,7 @@ def baileyPairEquiv : baileyPair u ≃ₗ[R] (ℕ → R) where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
--- Keep the projection equation available for rewriting without hiding the equivalence from simp.
+-- Keep the forward application visible to LinearEquiv.symm_apply_apply during simp.
 theorem baileyPairEquiv_apply (x : baileyPair u) : baileyPairEquiv u x = x.val.1 :=
   (rfl)
 
@@ -199,13 +196,7 @@ theorem baileyPairEquiv_symm_apply (α : ℕ → R) :
 /-- Applying a ring homomorphism to a Bailey transform transports the denominator units. -/
 theorem map_baileyTransform (f : R →+* S) (α : ℕ → R) (n : ℕ) :
     f (baileyTransform u α n) = baileyTransform (u.map f) (f ∘ α) n := by
-  rw [baileyTransform_apply, baileyTransform_apply, map_sum]
-  apply sum_congr rfl
-  intro r _
-  rw [map_mul, Function.comp_apply, BaileyUnits.map_base, BaileyUnits.map_shifted]
-  congr 1
-  rw [← map_mul (Units.map f.toMonoidHom)]
-  simp only [Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  simp [baileyTransform_apply, mul_inv_rev]
 
 /-- A ring homomorphism sends Bailey pairs to Bailey pairs with the image denominator units. -/
 theorem map_mem_baileyPair (f : R →+* S) {α β : ℕ → R} (h : (α, β) ∈ baileyPair u) :
