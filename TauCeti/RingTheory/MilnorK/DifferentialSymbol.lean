@@ -110,12 +110,7 @@ theorem dlog_symbol (l : List Rˣ) :
   | nil => simp
   | cons a l ih => rw [symbol_cons, map_mul, dlog_ofUnit, ih, List.map_cons, List.prod_cons]
 
-/-- In characteristic `p` the inverse Cartier operator `C⁻¹`, `db ↦ [b ^ (p - 1) db]`, fixes
-logarithmic differentials, since `C⁻¹ (a⁻¹ da) = [a ^ (-p) a ^ (p - 1) da] = [a⁻¹ da]`. Hence
-`C⁻¹ (dlog x) = [dlog x]` for every `x`, and `dlog` maps `K_nᴹ(R)` into the logarithmic `n`-forms
-`ν(n)`.
-
-The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. -/
+/-- The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. -/
 theorem dlog_ofUnit_eq_zero_iff_D_eq_zero (a : Rˣ) : dlog A (ofUnit a) = 0 ↔ D A R a = 0 := by
   rw [dlog_ofUnit, ← map_smul, ExteriorAlgebra.ι_eq_zero_iff, ← Derivation.logDeriv_apply,
     Derivation.logDeriv_eq_zero_iff]

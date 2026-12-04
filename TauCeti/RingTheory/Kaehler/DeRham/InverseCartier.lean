@@ -34,8 +34,10 @@ The inverse Cartier operator fixes logarithmic differentials: `C⁻¹ (u⁻¹ du
 unit `u`, because `u ^ (-p) u ^ (p - 1) = u⁻¹`. The **logarithmic `n`-forms** `ν(n)` are the
 `n`-forms `ω` that are closed with `[ω] = C⁻¹ ω`, the kernel of `1 - C⁻¹ : Ωⁿ → Ωⁿ / dΩⁿ⁻¹`. They
 contain every product `u₁⁻¹ du₁ ∧ ⋯ ∧ uₙ⁻¹ duₙ`, the differential symbols of Milnor K-theory
-(`TauCeti.MilnorK.dlog_mem_logarithmicForms`). For a field of characteristic `p`, the theorem of
-Bloch, Kato and Gabber says that the differential symbol `K_nᴹ / p → ν(n)` is an isomorphism.
+(`TauCeti.MilnorK.dlog_mem_logarithmicForms`). For a field `S` of characteristic `p` and absolute
+differentials (`R = ℤ` or `𝔽ₚ`, or more generally a base whose image lies in `S ^ p`), the theorem
+of Bloch, Kato and Gabber says that the differential symbol `K_nᴹ(S) / p → ν(n)` is an
+isomorphism.
 
 ## Main definitions
 
@@ -85,6 +87,12 @@ theorem algebraMap_pow_mem_cycles {n : ℕ} (hn : (n : S) = 0) (s : S) :
   rw [IsDGAlgebra.mem_cycles, extDeriv_algebraMap,
     (D R S).map_pow_eq_zero_of_natCast_eq_zero hn, map_zero]
 
+/-- The class of a cycle whose underlying form vanishes is zero. -/
+private theorem quotientMk_eq_zero_of_coe_eq_zero {z : (isDGAlgebra R S).cycles}
+    (h : (z : ExteriorAlgebra S Ω[S⁄R]) = 0) :
+    Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z = 0 := by
+  rw [show z = 0 from Subtype.ext h, map_zero]
+
 end Cycles
 
 variable (p : ℕ) [hp : Fact p.Prime] (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
@@ -130,10 +138,9 @@ private theorem powSubOneClass_mul (b c : S) :
   rw [powSubOneClass, powSubOneClass, powSubOneClass, frobeniusClass_apply, frobeniusClass_apply,
     ← map_mul, ← map_mul, ← map_add]
   refine congrArg _ (Subtype.ext ?_)
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.out.ne_zero
-  simp only [Derivation.leibniz, map_add, smul_add, smul_smul, Subalgebra.coe_add,
-    Subalgebra.coe_mul, ← Algebra.smul_def, Nat.succ_sub_one, Nat.succ_eq_add_one]
-  rw [LinearMap.map_smul, LinearMap.map_smul, smul_smul, smul_smul]
+  simp only [Derivation.leibniz, map_add, LinearMap.map_smul, smul_add, smul_smul,
+    Subalgebra.coe_add, Subalgebra.coe_mul, ← Algebra.smul_def]
+  rw [← pow_sub_one_mul hp.out.ne_zero b, ← pow_sub_one_mul hp.out.ne_zero c]
   congr 2 <;> ring
 
 /-- The additive map `S →₀ S → H(Ω•)` sending `single b c` to `[c ^ p b ^ (p - 1) db]`. -/
@@ -164,8 +171,7 @@ private noncomputable def oneFormClass : Ω[S⁄R] →ₗ[ℤ] (isDGAlgebra R S)
           preOneFormClass_single, map_one, one_mul, powSubOneClass_mul, sub_self])
       (fun r ↦ by
         rw [preOneFormClass_single, map_one, one_mul, powSubOneClass]
-        convert map_zero (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal) using 2
-        exact Subtype.ext (by simp))
+        exact quotientMk_eq_zero_of_coe_eq_zero (by simp))
       (fun s v _ hv ↦ by rw [preOneFormClass_smul, hv, mul_zero])
       hv
 
@@ -207,38 +213,46 @@ private theorem oneFormClass_mul_self (ω : Ω[S⁄R]) :
     oneFormClass p R S ω * oneFormClass p R S ω = 0 := by
   obtain ⟨z, ⟨η, hη⟩, h⟩ := exists_oneFormClass_eq p R S ω
   rw [h, ← map_mul]
-  convert map_zero (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal)
-  exact Subtype.ext (by rw [Subalgebra.coe_mul, ← hη, ExteriorAlgebra.ι_sq_zero,
-    ZeroMemClass.coe_zero])
+  exact quotientMk_eq_zero_of_coe_eq_zero (by rw [Subalgebra.coe_mul, ← hη,
+    ExteriorAlgebra.ι_sq_zero])
 
 private theorem oneFormClass_mem_cohomologyGrading (ω : Ω[S⁄R]) :
     oneFormClass p R S ω ∈ (isDGAlgebra R S).cohomologyGrading 1 := by
   obtain ⟨z, ⟨η, hη⟩, h⟩ := exists_oneFormClass_eq p R S ω
   exact (isDGAlgebra R S).mem_cohomologyGrading.mpr ⟨z, hη ▸ ι_mem_grading_one η, h.symm⟩
 
+/-- The Frobenius action `s • [ω] = [s ^ p ω]` of `S` on de Rham cohomology, as an algebra
+structure. -/
+private noncomputable abbrev frobeniusAlgebra : Algebra S (isDGAlgebra R S).Cohomology :=
+  (frobeniusClass p R S).toAlgebra' (frobeniusClass_mul_comm p R S)
+
+/-- The inverse Cartier operator as an `S`-algebra homomorphism for the Frobenius action. -/
+private noncomputable def inverseCartierAlgHom :
+    letI := frobeniusAlgebra p R S
+    ExteriorAlgebra S Ω[S⁄R] →ₐ[S] (isDGAlgebra R S).Cohomology :=
+  letI := frobeniusAlgebra p R S
+  ExteriorAlgebra.lift S ⟨{ toFun := oneFormClass p R S
+                            map_add' := map_add _
+                            map_smul' := oneFormClass_smul p R S },
+    oneFormClass_mul_self p R S⟩
+
 /-- The **inverse Cartier operator** `C⁻¹ : ⋀_S Ω[S⁄R] → H(⋀_S Ω[S⁄R])` of an `R`-algebra `S` of
 prime characteristic `p`: the ring homomorphism with `C⁻¹ a = [a ^ p]` for `a ∈ S` and
 `C⁻¹ (db) = [b ^ (p - 1) db]`. -/
 noncomputable def inverseCartier :
     ExteriorAlgebra S Ω[S⁄R] →+* (isDGAlgebra R S).Cohomology :=
-  letI : Algebra S (isDGAlgebra R S).Cohomology :=
-    (frobeniusClass p R S).toAlgebra' (frobeniusClass_mul_comm p R S)
-  (ExteriorAlgebra.lift S ⟨{ toFun := oneFormClass p R S
-                             map_add' := map_add _
-                             map_smul' := oneFormClass_smul p R S },
-    oneFormClass_mul_self p R S⟩).toRingHom
+  letI := frobeniusAlgebra p R S
+  (inverseCartierAlgHom p R S).toRingHom
 
 private theorem inverseCartier_ι (ω : Ω[S⁄R]) :
     inverseCartier p R S (ExteriorAlgebra.ι S ω) = oneFormClass p R S ω :=
-  letI : Algebra S (isDGAlgebra R S).Cohomology :=
-    (frobeniusClass p R S).toAlgebra' (frobeniusClass_mul_comm p R S)
+  letI := frobeniusAlgebra p R S
   ExteriorAlgebra.lift_ι_apply _ _ _ _
 
 private theorem inverseCartier_algebraMap_eq_frobeniusClass (a : S) :
     inverseCartier p R S (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a) = frobeniusClass p R S a :=
-  letI : Algebra S (isDGAlgebra R S).Cohomology :=
-    (frobeniusClass p R S).toAlgebra' (frobeniusClass_mul_comm p R S)
-  AlgHom.commutes _ a
+  letI := frobeniusAlgebra p R S
+  (inverseCartierAlgHom p R S).commutes a
 
 /-- The inverse Cartier operator sends a function `a` to the class of `a ^ p`. -/
 @[simp]
@@ -286,9 +300,7 @@ theorem inverseCartier_units_inv_smul_ι_D (u : Sˣ) :
   refine congrArg _ (Subtype.ext ?_)
   rw [Subalgebra.coe_mul, ← Algebra.smul_def, smul_smul]
   congr 1
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.out.ne_zero
-  rw [Nat.succ_sub_one, pow_succ, mul_assoc, mul_left_comm, ← mul_pow, Units.inv_mul, one_pow,
-    mul_one]
+  simp [← mul_pow_sub_one hp.out.ne_zero, mul_assoc, ← mul_pow]
 
 /-- The **logarithmic `n`-forms** `ν(n)`: the `n`-forms `ω` that are closed and whose cohomology
 class is fixed by the inverse Cartier operator, `[ω] = C⁻¹ ω`. Equivalently, `ν(n)` is the kernel
@@ -297,18 +309,14 @@ def logarithmicForms (n : ℕ) : AddSubgroup (ExteriorAlgebra S Ω[S⁄R]) where
   carrier := {ω | ω ∈ ⋀[S]^n Ω[S⁄R] ∧ ∃ h : ω ∈ (isDGAlgebra R S).cycles,
     Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal ⟨ω, h⟩ = inverseCartier p R S ω}
   zero_mem' := ⟨zero_mem _, zero_mem _, by
-    rw [map_zero, ← map_zero (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal)]
-    exact congrArg _ (Subtype.ext (by simp))⟩
+    rw [map_zero]
+    exact quotientMk_eq_zero_of_coe_eq_zero rfl⟩
   add_mem' := by
     rintro ω₁ ω₂ ⟨h₁, hc₁, he₁⟩ ⟨h₂, hc₂, he₂⟩
-    exact ⟨add_mem h₁ h₂, add_mem hc₁ hc₂, by
-      rw [map_add, ← he₁, ← he₂, ← map_add]
-      exact congrArg _ (Subtype.ext (by simp))⟩
+    exact ⟨add_mem h₁ h₂, add_mem hc₁ hc₂, by rw [map_add, ← he₁, ← he₂, ← map_add]; rfl⟩
   neg_mem' := by
     rintro ω ⟨h, hc, he⟩
-    exact ⟨neg_mem h, neg_mem hc, by
-      rw [map_neg, ← he, ← map_neg]
-      exact congrArg _ (Subtype.ext (by simp))⟩
+    exact ⟨neg_mem h, neg_mem hc, by rw [map_neg, ← he, ← map_neg]; rfl⟩
 
 /-- Membership in the logarithmic `n`-forms: an `n`-form that is closed and whose cohomology
 class is its image under the inverse Cartier operator. -/

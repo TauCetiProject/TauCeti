@@ -561,8 +561,8 @@ theorem map_aeval_eq_aeval_pderiv (D : Derivation k R R) {x : σ → R} {i : σ}
 
 omit [DecidableEq σ] in
 /-- **The chain rule for a derivation**: for an `R`-derivation `D` out of a `k`-algebra `A` and a
-polynomial `q` in finitely many variables over a subring `k` of `R`,
-`D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
+polynomial `q` in finitely many variables with coefficients in a commutative semiring `k` over
+which `R` is an algebra, `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
 theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
     [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M] [Fintype σ]
     (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
