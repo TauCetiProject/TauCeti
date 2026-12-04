@@ -22,7 +22,9 @@ import TauCeti.LinearAlgebra.LinearMap.Range
 An endomorphism and its adjoint have the same real quadratic form
 (`ContinuousLinearMap.re_inner_star_apply_self`).
 For bounded operators between complete inner product spaces, the adjoint takes values in the
-orthogonal complement of the kernel (`ContinuousLinearMap.adjoint_apply_mem_orthogonal_ker`),
+orthogonal complement of the kernel (`ContinuousLinearMap.adjoint_apply_mem_orthogonal_ker`)
+while the operator takes values in the orthogonal complement of the kernel of its adjoint
+(`ContinuousLinearMap.apply_mem_orthogonal_ker_adjoint`),
 and the adjoint is injective exactly when the operator has dense range
 (`ContinuousLinearMap.adjoint_injective_iff_denseRange`).
 The Gram operator of an operator with finite-dimensional source is invertible exactly when the
@@ -116,6 +118,13 @@ and of the adjoint of its inverse multiply to `1`
 linear map, the orthogonal complement of its kernel has the dimension of the codomain
 (`LinearMap.finrank_orthogonal_ker_of_surjective`).
 
+The range of the adjoint consists of coefficients of functionals represented by an inner
+product against the image (`LinearMap.mem_range_adjoint_iff_exists_inner_apply_eq`).
+For a specified representing vector, its adjoint image is the coefficient of the functional
+(`LinearMap.forall_inner_apply_eq_iff_eq_adjoint_apply`).
+The adjoint is surjective exactly when the original map is injective
+(`LinearMap.surjective_adjoint_iff_injective`).
+
 Passing a finite-dimensional operator to continuous linear maps and back preserves its adjoint
 (`LinearMap.toContinuousLinearMap_star`, `ContinuousLinearMap.toLinearMap_star`) and the first
 passage preserves its normality
@@ -172,6 +181,11 @@ theorem adjoint_apply_mem_orthogonal_ker [CompleteSpace E] [CompleteSpace F]
     (u : E →L[𝕜] F) (y : F) : (u†) y ∈ u.kerᗮ := by
   rw [orthogonal_ker]
   exact Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ y)
+
+/-- A bounded operator takes values in the orthogonal complement of the kernel of its adjoint. -/
+theorem apply_mem_orthogonal_ker_adjoint [CompleteSpace E] [CompleteSpace F]
+    (u : E →L[𝕜] F) (x : E) : u x ∈ (u†).kerᗮ := by
+  simpa only [adjoint_adjoint] using (u†).adjoint_apply_mem_orthogonal_ker x
 
 /-- The adjoint of a bounded operator between Hilbert spaces is injective exactly when the
 operator has dense range: its kernel is the orthogonal complement of the range. -/
@@ -929,6 +943,28 @@ theorem adjoint_sndₗ :
 end WithLp
 
 namespace LinearMap
+
+open scoped InnerProductSpace in
+/-- Pairing a fixed vector `a` with `X β` agrees with pairing `c` with `β` for every `β`
+precisely when `c` is the adjoint image of `a`. -/
+theorem forall_inner_apply_eq_iff_eq_adjoint_apply (X : E →ₗ[𝕜] F) (a : F) (c : E) :
+    (∀ β : E, ⟪a, X β⟫_𝕜 = ⟪c, β⟫_𝕜) ↔ c = X.adjoint a := by
+  simp only [← X.adjoint_inner_left, ← ext_iff_inner_right 𝕜]
+  exact eq_comm
+
+open scoped InnerProductSpace in
+/-- A coefficient lies in the adjoint range precisely when its functional can be represented
+by an inner product against the image of the original map. -/
+theorem mem_range_adjoint_iff_exists_inner_apply_eq (X : E →ₗ[𝕜] F) (c : E) :
+    c ∈ X.adjoint.range ↔ ∃ a : F, ∀ β : E, ⟪a, X β⟫_𝕜 = ⟪c, β⟫_𝕜 := by
+  simp only [LinearMap.mem_range, X.forall_inner_apply_eq_iff_eq_adjoint_apply]
+  exact exists_congr fun _ ↦ eq_comm
+
+/-- The adjoint of a linear map is surjective precisely when the map is injective. -/
+theorem surjective_adjoint_iff_injective (X : E →ₗ[𝕜] F) :
+    Function.Surjective X.adjoint ↔ Function.Injective X := by
+  rw [← LinearMap.range_eq_top, ← X.orthogonal_ker, Submodule.orthogonal_eq_top_iff,
+    LinearMap.ker_eq_bot]
 
 omit [FiniteDimensional 𝕜 F] in
 /-- The orthogonal complement of the kernel of a surjective linear map has the dimension of the

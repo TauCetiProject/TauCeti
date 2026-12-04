@@ -40,6 +40,8 @@ and that the second action is a bijection `R → End_R(M)`
 * `TauCeti.ModuleWithInvolution.IsInvertible`: invertibility.
 * The sign twist `-J`, with the same actions and the negated involution; `-(-J) = J`.
 * `TauCeti.ModuleWithInvolution.Equiv`: `R`-linear equivalences commuting with the involutions.
+  The sign twist `TauCeti.ModuleWithInvolution.Equiv.neg` preserves identities (`Equiv.neg_refl`),
+  inverses (`Equiv.neg_symm`), and composition (`Equiv.neg_trans`).
 * `TauCeti.Antistructure.toModuleWithInvolution`: the module with involution `R(ε)` of an
   antistructure `TauCeti.Antistructure R` in the sense of Wall, also called an `ε`-involution: a
   ring isomorphism `σ` from `R` to `Rᵐᵒᵖ` and a unit `ε` with `σ (σ r) = ε r ε⁻¹` and
@@ -353,6 +355,28 @@ def Equiv.neg {K : ModuleWithInvolution R N} (e : J.Equiv K) : (-J).Equiv (-K) w
 theorem Equiv.neg_apply {J : ModuleWithInvolution R M} {K : ModuleWithInvolution R N}
     (e : J.Equiv K) (m : M) : e.neg m = e m :=
   (rfl)
+
+/-- The sign twist sends the identity equivalence on `J` to the identity on `-J`. -/
+@[simp]
+theorem Equiv.neg_refl : (Equiv.refl J).neg = Equiv.refl (-J) := by
+  ext m
+  simp only [Equiv.neg_apply, Equiv.refl_apply]
+
+/-- The sign twist of the inverse of `e` is the inverse of the sign twist of `e`. -/
+@[simp]
+theorem Equiv.neg_symm {J : ModuleWithInvolution R M} {K : ModuleWithInvolution R N}
+    (e : J.Equiv K) : e.symm.neg = e.neg.symm := by
+  ext m
+  apply e.neg.toLinearEquiv.injective
+  simp
+
+/-- The sign twist of the composite of `e` and `e'` is the composite of their sign twists. -/
+@[simp]
+theorem Equiv.neg_trans {J : ModuleWithInvolution R M} {K : ModuleWithInvolution R N}
+    {P : Type*} [AddCommGroup P] [Module R P] {L : ModuleWithInvolution R P}
+    (e : J.Equiv K) (e' : K.Equiv L) : (e.trans e').neg = e.neg.trans e'.neg := by
+  ext m
+  simp only [Equiv.neg_apply, Equiv.trans_apply]
 
 /-- Over a ring in which `2 = 0`, such as an `𝔽₂`-algebra, the sign twist of a module with
 involution is itself. -/

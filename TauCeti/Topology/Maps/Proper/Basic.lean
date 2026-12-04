@@ -26,8 +26,13 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
+* `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
+  map proper into a subset of its codomain is continuous, and pulls back the compact sets
+  contained in that subset to compact sets.
 * `Homeomorph.comp_isProperMap_iff` and `Homeomorph.comp_isProperMap_iff'`: properness is
   invariant under composition with a homeomorphism.
+* `IsProperMap.sumElim`: a map out of a disjoint union whose restrictions to both summands are
+  proper is proper.
 * `IsProperMap.of_prodMap_left` and `IsProperMap.of_prodMap_right`: the factors of a proper
   product map with nonempty sources are proper.
 * `isProperMap_prodMap_iff`: for nonempty sources, `Prod.map f g` is proper exactly when `f` and
@@ -94,6 +99,31 @@ theorem IsProperMap.sigmaCompactSpace [SigmaCompactSpace Y] (hf : IsProperMap f)
   refine ⟨⟨fun n ↦ f ⁻¹' compactCovering Y n,
     fun n ↦ hf.isCompact_preimage (isCompact_compactCovering Y n), ?_⟩⟩
   rw [← Set.preimage_iUnion, iUnion_compactCovering, Set.preimage_univ]
+
+/-- A map that is proper as a map into a subset `s` of its codomain is continuous. -/
+theorem IsProperMap.continuous_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) : Continuous f :=
+  (continuous_codRestrict_iff hs).1 hf.continuous
+
+/-- A map that is proper as a map into a subset `s` of its codomain pulls back every compact set
+contained in `s` to a compact set. -/
+theorem IsProperMap.isCompact_preimage_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) {K : Set Y} (hK : IsCompact K) (hKs : K ⊆ s) :
+    IsCompact (f ⁻¹' K) := by
+  have h := hf.isCompact_preimage (K := (↑) ⁻¹' K)
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
+  rwa [← Set.preimage_comp, show Subtype.val ∘ s.codRestrict f hs = f from
+    funext (Set.val_codRestrict_apply f s hs)] at h
+
+/-- A map out of a disjoint union is proper when its restrictions to both summands are proper:
+it is closed, and each fibre is the union of a compact fibre of each restriction. -/
+theorem IsProperMap.sumElim {g : Z → Y} (hf : IsProperMap f) (hg : IsProperMap g) :
+    IsProperMap (Sum.elim f g) := by
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
+    ⟨hf.continuous.sumElim hg.continuous, hf.isClosedMap.sumElim hg.isClosedMap, fun y ↦ ?_⟩
+  rw [Set.preimage_sumElim]
+  exact ((hf.isCompact_preimage isCompact_singleton).image continuous_inl).union
+    ((hg.isCompact_preimage isCompact_singleton).image continuous_inr)
 
 /-- If a product map `Prod.map f g` is proper and the source of `g` is nonempty, then `f` is
 proper. -/

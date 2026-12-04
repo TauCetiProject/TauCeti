@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Models with a marked generic fibre over an irreducible base
@@ -290,8 +291,7 @@ lemma forget_map {M N : MarkedModel S C toK} (f : M ⟶ N) :
 
 instance : (forget (toK := toK)).Faithful where
   map_injective {M N} _ _ h := Hom.ext (by
-    rw [← cancel_epi (eqToHom (forget_obj M)), ← cancel_mono (eqToHom (forget_obj N).symm)]
-    simpa only [Category.assoc, forget_map] using h)
+    simpa only [forget_map, eqToHom_conjugate_inj] using h)
 
 /-- An isomorphism of marked models built from an isomorphism of total spaces over the base which
 restricts to the identity of the marked generic fibre. -/
