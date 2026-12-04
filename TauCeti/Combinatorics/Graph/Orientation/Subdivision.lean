@@ -238,6 +238,29 @@ theorem subdivideVertex_ne_subdivideInterior (v : G.vertexSet) (e : G.edgeSet) (
   intro h
   simpa using congrArg Subtype.val h
 
+/-- The vertex at the node `j` of the chain of `e` is its tail for `j = 0`, its head for
+`j = k e + 1`, and the new vertex `subdivideInterior e i` for `j = i + 1` with `i < k e`. -/
+theorem coe_eq_subdivideNode_iff (x : (subdivide tail head k).vertexSet) (e : G.edgeSet)
+    (j : ℕ) :
+    (x : V ⊕ (G.edgeSet × ℕ)) = subdivideNode tail head k e j ↔
+      j = 0 ∧ x = subdivideVertex tail head k (tail e) ∨
+        j = k e + 1 ∧ x = subdivideVertex tail head k (head e) ∨
+          ∃ i : Fin (k e), j = i + 1 ∧ x = subdivideInterior tail head k e i := by
+  rcases subdivideVertex_or_subdivideInterior tail head k x with ⟨v, rfl⟩ | ⟨e', i, rfl⟩
+  · rw [coe_subdivideVertex, eq_comm, subdivideNode_eq_inl_iff]
+    simp [Subtype.ext_iff, eq_comm]
+  · rw [coe_subdivideInterior, eq_comm, subdivideNode_eq_inr_iff]
+    constructor
+    · rintro ⟨-, -, he⟩
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      exact .inr (.inr ⟨i, rfl, rfl⟩)
+    · rintro (⟨-, h⟩ | ⟨-, h⟩ | ⟨i', rfl, h⟩)
+      · exact (subdivideVertex_ne_subdivideInterior tail head k _ _ _ h.symm).elim
+      · exact (subdivideVertex_ne_subdivideInterior tail head k _ _ _ h.symm).elim
+      · obtain ⟨rfl, h⟩ := Sigma.mk.inj (subdivideInterior_injective tail head k h)
+        obtain rfl := eq_of_heq h
+        exact ⟨by omega, by omega, rfl⟩
+
 /-- The vertices of the subdivided graph are the old vertices and the new vertices of the
 chains. -/
 noncomputable def subdivideVertexEquiv :
@@ -460,6 +483,13 @@ theorem subdivideRestrict_apply [Semiring R]
     subdivideRestrict R tail head k c e = ∑ i, c (subdivideEdge tail head k e i) :=
   (rfl)
 
+/-- Restriction as a sum over the indices `0, …, k e` of the pieces of `e`. -/
+theorem subdivideRestrict_apply_eq_sum_range [Semiring R]
+    (c : (subdivide tail head k).edgeSet → R) (e : G.edgeSet) :
+    subdivideRestrict R tail head k c e = ∑ i ∈ range (k e + 1),
+      if h : i < k e + 1 then c (subdivideEdge tail head k e ⟨i, h⟩) else 0 :=
+  Finset.sum_fin_eq_sum_range _
+
 variable [CharZero K]
 
 /-- Cutting every edge into `k e + 1` equal pieces divides every jump by `k e + 1`. -/
@@ -521,23 +551,17 @@ theorem subdividePotential_subdivideInterior (f : G.vertexSet → K) (e : G.edge
 omit [CharZero K] in
 /-- The interpolated potential at the node `j` of the chain of `e`. -/
 theorem subdividePotential_eq (hsum : ∀ e, ∑ i : Fin (k e + 1), piece e i = length e)
-    (hℓ : ∀ e, length e ≠ 0) (f : G.vertexSet → K) (e : G.edgeSet) {j : ℕ} (hj : j ≤ k e + 1)
+    (hℓ : ∀ e, length e ≠ 0) (f : G.vertexSet → K) (e : G.edgeSet) {j : ℕ}
     (x : (subdivide tail head k).vertexSet) (hx : (x : V ⊕ (G.edgeSet × ℕ)) =
       subdivideNode tail head k e j) :
     subdividePotential K tail head k length piece f x =
       f (tail e) - ((∑ i ∈ range j, piece e i) / length e : ℚ) * (f (tail e) - f (head e)) := by
-  obtain ⟨x, hxmem⟩ := x
-  simp only at hx
-  unfold subdivideNode at hx
-  split_ifs at hx with h₀ h₁
-  · subst hx h₀
-    simp [subdividePotential]
-  · subst hx h₁
-    have hs : ((∑ i ∈ range (k e + 1), piece e i) / length e : ℚ) = 1 := by
-      rw [← Fin.sum_univ_eq_sum_range (piece e), hsum, div_self (hℓ e)]
-    simp [subdividePotential, hs]
-  · subst hx
-    simp [subdividePotential]
+  rcases (coe_eq_subdivideNode_iff tail head k x e j).1 hx with
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨i, rfl, rfl⟩
+  · simp
+  · rw [← Fin.sum_univ_eq_sum_range (piece e), hsum, div_self (hℓ e)]
+    simp
+  · simp
 
 /-- Extension sends the differential of `f` to the differential of its interpolation. -/
 theorem subdivideExtend_edgeDifferential
@@ -548,12 +572,10 @@ theorem subdivideExtend_edgeDifferential
         (subdivideOrientation tail head k).head
         (subdividePotential K tail head k length piece f) := by
   ext a
-  have ha := subdivide_edgeSet_snd_le tail head k a
   rw [edgeDifferential_apply,
-    subdividePotential_eq K tail head k length piece hsum hℓ f a.val.1 (j := a.val.2) (by omega)
-      _ rfl,
-    subdividePotential_eq K tail head k length piece hsum hℓ f a.val.1 (j := a.val.2 + 1)
-      (by omega) _ rfl, subdivideExtend_apply, edgeDifferential_apply, Finset.sum_range_succ]
+    subdividePotential_eq K tail head k length piece hsum hℓ f a.val.1 (j := a.val.2) _ rfl,
+    subdividePotential_eq K tail head k length piece hsum hℓ f a.val.1 (j := a.val.2 + 1) _ rfl,
+    subdivideExtend_apply, edgeDifferential_apply, Finset.sum_range_succ]
   push_cast
   ring
 
@@ -569,17 +591,15 @@ theorem subdivideRestrict_edgeDifferential [Ring R]
   let N : ℕ → R := fun j ↦
     if h : j ≤ k e + 1 then g ⟨subdivideNode tail head k e j, subdivideNode_mem tail head k e h⟩
     else 0
-  have hN (i : Fin (k e + 1)) :
-      edgeDifferential (subdivideOrientation tail head k).tail
-          (subdivideOrientation tail head k).head g (subdivideEdge tail head k e i) =
-        N i - N (i + 1) := by
-    have h₁ : (i : ℕ) ≤ k e + 1 := Nat.le_succ_of_le (Nat.lt_succ_iff.1 i.isLt)
-    have h₂ : (i : ℕ) + 1 ≤ k e + 1 := Nat.succ_le_succ (Nat.lt_succ_iff.1 i.isLt)
-    simp only [edgeDifferential_apply, N, h₁, h₂, ↓reduceDIte]
+  have hN (i : ℕ) (hi : i ∈ range (k e + 1)) :
+      (if h : i < k e + 1 then edgeDifferential (subdivideOrientation tail head k).tail
+          (subdivideOrientation tail head k).head g (subdivideEdge tail head k e ⟨i, h⟩)
+        else 0) = N i - N (i + 1) := by
+    have hi := mem_range.1 hi
+    simp only [edgeDifferential_apply, N, hi, Nat.le_of_lt hi, Nat.succ_le_of_lt hi, ↓reduceDIte]
     exact congrArg₂ (· - ·) (congrArg g (Subtype.ext (by simp)))
       (congrArg g (Subtype.ext (by simp)))
-  rw [subdivideRestrict_apply, Finset.sum_congr rfl fun i _ ↦ hN i,
-    Fin.sum_univ_eq_sum_range (fun i ↦ N i - N (i + 1)), Finset.sum_range_sub']
+  rw [subdivideRestrict_apply_eq_sum_range, Finset.sum_congr rfl hN, Finset.sum_range_sub']
   simp only [N, edgeDifferential_apply, Function.comp_apply, Nat.zero_le, le_rfl, ↓reduceDIte]
   congr 1
   exact congrArg g (Subtype.ext (by simp))
@@ -613,29 +633,26 @@ theorem mem_exactCochains_of_subdivideRestrict_eq_zero [Ring R]
     c ∈ exactCochains R (subdivideOrientation tail head k).tail
       (subdivideOrientation tail head k).head := by
   classical
-  let D : G.edgeSet → ℕ → R := fun e i ↦ if h : i ≤ k e then c ⟨(e, i), h⟩ else 0
+  let D : G.edgeSet → ℕ → R := fun e i ↦
+    if h : i < k e + 1 then c (subdivideEdge tail head k e ⟨i, h⟩) else 0
   let g : (subdivide tail head k).vertexSet → R := fun x ↦
     Sum.elim (fun _ ↦ 0) (fun p ↦ -∑ i ∈ range p.2, D p.1 i) x.val
   have hg (e : G.edgeSet) {j : ℕ} (x : (subdivide tail head k).vertexSet)
       (hx : (x : V ⊕ (G.edgeSet × ℕ)) = subdivideNode tail head k e j) :
       g x = -∑ i ∈ range j, D e i := by
-    simp only [g, hx]
-    unfold subdivideNode
-    split_ifs with h₀ h₁
-    · simp [h₀]
-    · have hD : ∑ i ∈ range (k e + 1), D e i = 0 := by
-        rw [← Fin.sum_univ_eq_sum_range (D e)]
-        refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (congrFun hc e)
-        simp only [D, Nat.lt_succ_iff.1 i.isLt, ↓reduceDIte]
-        exact congrArg c (Subtype.ext (coe_subdivideEdge tail head k e i).symm)
-      simp [h₁, hD]
-    · simp only [Sum.elim_inr]
+    rcases (coe_eq_subdivideNode_iff tail head k x e j).1 hx with
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨i, rfl, rfl⟩
+    · simp [g]
+    · rw [(subdivideRestrict_apply_eq_sum_range R tail head k c e).symm.trans (congrFun hc e)]
+      simp [g]
+    · simp [g]
   refine (mem_exactCochains_iff R _ _ c).2 ⟨g, funext fun a ↦ ?_⟩
   have ha := subdivide_edgeSet_snd_le tail head k a
   rw [edgeDifferential_apply, hg a.val.1 _ (coe_subdivideOrientation_tail tail head k a),
     hg a.val.1 _ (coe_subdivideOrientation_head tail head k a), Finset.sum_range_succ,
     neg_sub_neg, add_sub_cancel_left]
-  simp [D, ha]
+  simp only [D, Nat.lt_succ_of_le ha, ↓reduceDIte]
+  exact congrArg c (subdivideEdge_subdivideEdgeIndex tail head k a)
 
 /-- Extending the restriction of a cochain on the pieces changes it by an exact cochain. -/
 theorem subdivideExtend_subdivideRestrict_sub_mem_exactCochains
