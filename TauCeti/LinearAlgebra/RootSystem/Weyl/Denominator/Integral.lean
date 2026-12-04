@@ -128,8 +128,8 @@ private abbrev dotReindex (w : P.weylGroup) : AddMonoidAlgebra ℤ M →ₗ[ℤ]
 
 private lemma dotReindex_dotReindex (v w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
     dotReindex P b v (dotReindex P b w f) = dotReindex P b (v * w) f := by
-  simp only [twistedWeylReindex_apply, map_mul, weylReindex_mul, ← mul_assoc, rhoShift_mul,
-    weylReindex_single, single_mul_single, mul_one, smul_neg, neg_add]
+  simp only [twistedWeylReindex_apply, smul_mul', mul_smul, ← mul_assoc, rhoShift_mul,
+    comapSMul_single, single_mul_single, mul_one, smul_neg, neg_add]
 
 /-- The coefficient of `T_w(f)` at `w ⬝ x` is the coefficient of `f` at `x`. -/
 private lemma coeff_dotReindex (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) (x : M) :
@@ -145,7 +145,8 @@ private lemma rhoShift_ofIdx {i : ι} (hi : i ∈ b.support) :
 private lemma dotReindex_ofIdx {i : ι} (hi : i ∈ b.support) (f : AddMonoidAlgebra ℤ M) :
     dotReindex P b (weylGroup.ofIdx P i) f =
       single (-P.root i) 1 * mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv f := by
-  rw [twistedWeylReindex_apply, rhoShift_ofIdx P b hi, weylReindex_ofIdx]
+  rw [twistedWeylReindex_apply, rhoShift_ofIdx P b hi,
+    weylGroup_ofIdx_smul_eq_mapDomainRingEquiv]
 
 /-- The Weyl denominator is alternating for the twisted action: `T_w Δ = sgn(w) Δ`. -/
 private lemma dotReindex_weylDenominator (w : P.weylGroup) :
@@ -156,7 +157,7 @@ private lemma dotReindex_weylDenominator (w : P.weylGroup) :
       (weylSign P b w : ℤ) • single (rhoShift P b w) 1 := by
     rw [smul_single', mul_one, card_inversionsFinset, ncard_inversions_inv, weylSign_apply]
     simp
-  rw [twistedWeylReindex_apply, weylReindex_apply, mapDomain_smul_weylDenominator, hsign,
+  rw [twistedWeylReindex_apply, comapSMul_eq_mapDomain, mapDomain_smul_weylDenominator, hsign,
     smul_mul_assoc, mul_smul_comm, ← mul_assoc, hcancel, one_mul]
 
 /-- The coefficient form of alternation for the twisted action. -/
@@ -217,7 +218,8 @@ private lemma dotAlternatization_eq_sum (f : AddMonoidAlgebra ℤ M) :
 theorem dotAlternatization_apply (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b f = ∑ w : P.weylGroup, (weylSign P b w : ℤ) •
       (single (-∑ i ∈ inversionsFinset P b w⁻¹, P.root i) 1 * mapDomain (w • ·) f) := by
-  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply, weylReindex_apply]
+  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply,
+    comapSMul_eq_mapDomain]
 
 /-- The dot alternatization of a basis element `e^x` is `∑_w sgn(w) e^{w x - (ρ - w ρ)}`, the
 alternating sum over the dot orbit of `x`. -/
@@ -247,7 +249,8 @@ private lemma dotReindex_dotAlternatization (v : P.weylGroup) (f : AddMonoidAlge
 theorem dotAlternatization_mul_of_isWeylInvariant {g : AddMonoidAlgebra ℤ M}
     (hg : IsWeylInvariant P g) (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b (g * f) = g * dotAlternatization P b f := by
-  simp only [dotAlternatization_eq_sum, Finset.mul_sum, mul_smul_comm, hg.twistedWeylReindex_mul]
+  simp only [dotAlternatization_eq_sum, Finset.mul_sum, mul_smul_comm,
+    twistedWeylReindex_mul_of_smul_eq (FixedPoints.mem_subring.mp hg _)]
 
 /-- **The dot alternatization is antisymmetric for a twisted simple reflection**:
 `J(e^{-αᵢ} sᵢ(f)) = -J(f)`. -/
@@ -265,7 +268,7 @@ private lemma coeff_dotAlternatization_one {y : M} (hy : y ∈ dominantChamber P
     (dotAlternatization P b 1).coeff y = (1 : AddMonoidAlgebra ℤ M).coeff y := by
   have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
-  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply, map_one, mul_one,
+  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply, smul_one, mul_one,
     AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, AddMonoidAlgebra.coeff_smul_apply]
   rw [Fintype.sum_eq_single 1 fun w hw ↦ ?_]
   · simp [rhoShift_one, one_def]
