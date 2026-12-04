@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
 # Fourier multipliers on `L²` with operator-valued symbols
@@ -58,14 +59,12 @@ def fourierOperatorMultiplierCLM (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E
 
 variable (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E)) (f : Lp F 2 (volume : Measure E))
 
-/-- The multiplier with symbol `m` is `f ↦ 𝓕⁻ (ξ ↦ m(ξ) (𝓕 f)(ξ))`. This unfolds the definition:
-on `L²`, `𝓕` and `𝓕⁻` are by definition `fourierTransformₗᵢ` and its inverse. -/
+/-- The multiplier with symbol `m` is `f ↦ 𝓕⁻ (ξ ↦ m(ξ) (𝓕 f)(ξ))`. -/
 theorem fourierOperatorMultiplierCLM_apply :
     fourierOperatorMultiplierCLM m f = 𝓕⁻ (operatorMultiplication 2 m (𝓕 f)) := by
   simp only [fourierOperatorMultiplierCLM, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  -- the instances define `𝓕` and `𝓕⁻` on `L²` as `fourierTransformₗᵢ` and its inverse
-  rfl
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    fourierTransformₗᵢ_apply, fourierTransformₗᵢ_symm_apply]
 
 /-- On the Fourier side, the multiplier with symbol `m` is the pointwise multiplication by `m`. -/
 @[simp]
@@ -128,8 +127,8 @@ theorem isStarProjection_fourierOperatorMultiplierCLM {m : Lp (F →L[ℂ] F) �
       (operatorMultiplicationStarAlgHom ℂ F volume m) := by
     ext1 f
     rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
-      operatorMultiplicationStarAlgHom_apply, LinearIsometryEquiv.eq_symm_apply]
-    -- the Fourier transform `𝓕` on `L²` is `fourierTransformₗᵢ` by definition of the instance
+      operatorMultiplicationStarAlgHom_apply, LinearIsometryEquiv.eq_symm_apply,
+      fourierTransformₗᵢ_apply, fourierTransformₗᵢ_apply]
     exact fourier_fourierOperatorMultiplierCLM m f
   rw [h]
   exact (hm'.map _).map _
