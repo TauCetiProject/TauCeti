@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Translate
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.IntegralAffine
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 /-!
 # Changes of global action–angle coordinates
@@ -79,6 +80,7 @@ open scoped ContDiff Manifold
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
 open CotangentBundle Matrix
+open Matrix.GeneralLinearGroup (inverseTranspose)
 
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -183,21 +185,6 @@ theorem injOn_translateAngles_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻¹' 
 
 /-! ### Integral affine changes and angle gauges together -/
 
-/-- The integral matrix `(P⁻¹)ᵀ ∈ GL(ι, ℤ)` whose integral affine change of action–angle
-coordinates multiplies the actions by `P`. -/
-private abbrev inverseTranspose (P : GL ι ℤ) : GL ι ℤ :=
-  (GeneralLinearGroup.transposeMulEquiv ι P⁻¹).unop
-
-private theorem coe_inverseTranspose (P : GL ι ℤ) :
-    (inverseTranspose P : Matrix ι ι ℤ) = ((P⁻¹ : GL ι ℤ) : Matrix ι ι ℤ)ᵀ :=
-  GeneralLinearGroup.coe_unop_transposeMulEquiv ι P⁻¹
-
-private theorem coe_inv_inverseTranspose (P : GL ι ℤ) :
-    (((inverseTranspose P)⁻¹ : GL ι ℤ) : Matrix ι ι ℤ) = (P : Matrix ι ι ℤ)ᵀ := by
-  have h : inverseTranspose P = (GeneralLinearGroup.transposeMulEquiv ι P).unop⁻¹ := by
-    rw [inverseTranspose, map_inv, MulOpposite.unop_inv]
-  rw [h, inv_inv, GeneralLinearGroup.coe_unop_transposeMulEquiv]
-
 /-- With `A = (P⁻¹)ᵀ`, the integral affine change `Φ_(A, b₀)` of action–angle coordinates sends
 `κ(θ, I)` to `κ(θ P⁻¹, P I + b₀)`. -/
 private theorem integralAffineDiffeomorph_inverseTranspose_actionAngleCover (P : GL ι ℤ)
@@ -205,7 +192,8 @@ private theorem integralAffineDiffeomorph_inverseTranspose_actionAngleCover (P :
     integralAffineDiffeomorph p (inverseTranspose P) b₀ (actionAngleCover p x) =
       actionAngleCover p (x.1 ᵥ* ((P⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).map (↑),
         (P : Matrix ι ι ℤ).map (↑) *ᵥ x.2 + b₀) := by
-  rw [integralAffineDiffeomorph_actionAngleCover, coe_inverseTranspose, coe_inv_inverseTranspose]
+  rw [integralAffineDiffeomorph_actionAngleCover, ← map_inv,
+    GeneralLinearGroup.coe_inverseTranspose, GeneralLinearGroup.coe_inverseTranspose, inv_inv]
   simp only [transpose_map, transpose_transpose, mulVec_transpose]
 
 /-- The integral affine change `Φ_((P⁻¹)ᵀ, b₀)` multiplies the actions by `P` and shifts them
