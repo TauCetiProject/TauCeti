@@ -145,16 +145,14 @@ theorem snd_cauchyRiemannLinearization_prodMk_const_apply_eq_neg (hξ : Differen
       -(w.1 • K z.2 y₀ (orbitTorusVerticalOperator (fun t => K t y₀) (fun z => (ξ z).2) z) +
         w.2 • orbitTorusVerticalOperator (fun t => K t y₀) (fun z => (ξ z).2) z) := by
   obtain ⟨a, b⟩ := w
-  -- Expand the source vector in the basis `∂s, ∂t`.
-  have hw : ((a, b) : ℝ × ℝ) = a • stdComplexLineReal + b • stdComplexLineImag := by
-    ext <;> simp [stdComplexLineReal, stdComplexLineImag]
   have hjw : (-snd ℝ ℝ ℝ).prod (fst ℝ ℝ ℝ) (a, b) =
       a • stdComplexLineImag - b • stdComplexLineReal := by
     ext <;> simp [stdComplexLineReal, stdComplexLineImag]
   have hL : fderiv ℝ (fun z => (ξ z).2) z (a, b) =
       a • fderiv ℝ (fun z => (ξ z).2) z stdComplexLineReal +
         b • fderiv ℝ (fun z => (ξ z).2) z stdComplexLineImag := by
-    rw [hw, map_add, map_smul, map_smul]
+    -- Expand the source vector in the basis `∂s, ∂t`.
+    rw [stdComplexLine_eq_smul_real_add_smul_imag (a, b), map_add, map_smul, map_smul]
   rw [snd_cauchyRiemannLinearization_prodMk_const_apply hξ, hjw, hL,
     orbitTorusVerticalOperator_apply]
   simp only [map_sub, map_add, map_smul, hKsq]
