@@ -29,9 +29,8 @@ carried by the subtype `{x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}` with 
   (the transversality of `μ` to `S°`), then `Y` is the regular level of the coordinates of
   `x ↦ μ(x)|_S` on the open submanifold `U`. Its atlas is the regular-level atlas
   `TauCeti.regularLevelChartedSpace` of these coordinates on `U`, carried to `Y` along the identity
-  of points. It is the atlas `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace` of
-  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold`, which also gives the regular
-  levels `μ⁻¹(c)`. With this atlas
+  of points. It is the atlas `TauCeti.regularLevelOnChartedSpace` of a regular level on an open
+  set, which also gives the regular levels `μ⁻¹(c)`. With this atlas
   `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`, modelled on `Fin n → ℝ` for
   `n = dim M - dim S`, it is a smooth manifold
   (`TauCeti.SmoothTwoForm.IsMomentMap.isManifold_crossSection`), its inclusion is a smooth
@@ -136,8 +135,8 @@ private theorem mem_dualAnnihilator_iff_forall_finBasis {x : M} :
 
 omit [ChartedSpace H M] [IsManifold I ∞ M] in
 private theorem mem_crossSection_iff {x : M} :
-    x ∈ U ∧ μ x ∈ S.dualAnnihilator ↔ x ∈ U ∧ ∀ i, μ x (Module.finBasis ℝ S i) = 0 :=
-  and_congr_right' mem_dualAnnihilator_iff_forall_finBasis
+    x ∈ U ∧ μ x ∈ S.dualAnnihilator ↔ x ∈ U ∧ (fun i ↦ μ x (Module.finBasis ℝ S i)) = 0 :=
+  and_congr_right' (mem_dualAnnihilator_iff_forall_finBasis.trans funext_iff.symm)
 
 /-- The components of `μ` along `Module.finBasis ℝ S` have a regular point at every point of the
 cross-section as soon as `v ↦ dμ_x(v)|_S` is surjective there. -/
@@ -148,9 +147,9 @@ private theorem isRegularPoint_coords_of_mem (h : σ.IsMomentMap a μ)
   (h.isRegularPoint_components_iff_surjective_dualMap_comp S.subtype _).2 (hreg x hx.1 hx.2)
 
 omit [FiniteDimensional ℝ 𝔤] in
-private theorem finrank_sub_card_fin (hn : finrank ℝ E - finrank ℝ S = n) :
-    finrank ℝ E - Fintype.card (Fin (finrank ℝ S)) = n := by
-  rwa [Fintype.card_fin]
+private theorem finrank_sub_finrank_components (hn : finrank ℝ E - finrank ℝ S = n) :
+    finrank ℝ E - finrank ℝ (Fin (finrank ℝ S) → ℝ) = n := by
+  rwa [finrank_fin_fun]
 
 /-! ### The atlas of a cross-section -/
 
@@ -160,15 +159,16 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-- The **atlas of a cross-section** `{x ∈ U | μ(x) ∈ S°}` of a moment map, modelled on
 `Fin n → ℝ` for `n = dim M - dim S`, when `v ↦ dμ_x(v)|_S` is surjective at each of its points:
-the atlas `TauCeti.SmoothTwoForm.IsMomentMap.componentsLevelChartedSpace` of the level of the
+the atlas `TauCeti.regularLevelOnChartedSpace` of the level of the
 coordinates of `μ(x)|_S` in the basis `Module.finBasis ℝ S` on the open submanifold `U`. -/
 @[instance_reducible]
 def crossSectionChartedSpace (h : σ.IsMomentMap a μ)
     (hreg : ∀ x ∈ U, μ x ∈ S.dualAnnihilator → Surjective (S.dualRestrict ∘ₗ h.differential x))
     (hn : finrank ℝ E - finrank ℝ S = n) :
     ChartedSpace (Fin n → ℝ) {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} :=
-  h.componentsLevelChartedSpace (fun _ ↦ mem_crossSection_iff)
-    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn)
+  regularLevelOnChartedSpace (fun x _ ↦ (h.contMDiff_components _ x).of_le (by simp))
+    (fun _ ↦ mem_crossSection_iff) (h.isRegularPoint_coords_of_mem hreg)
+    (finrank_sub_finrank_components hn)
 
 variable (h : σ.IsMomentMap a μ)
   (hreg : ∀ x ∈ U, μ x ∈ S.dualAnnihilator → Surjective (S.dualRestrict ∘ₗ h.differential x))
@@ -179,8 +179,9 @@ atlas `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. -/
 theorem isManifold_crossSection :
     letI := h.crossSectionChartedSpace hreg hn
     IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} :=
-  h.isManifold_componentsLevel (fun _ ↦ mem_crossSection_iff)
-    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn)
+  isManifold_regularLevelOn (by simp) (fun x _ ↦ h.contMDiff_components _ x)
+    (fun _ ↦ mem_crossSection_iff) (h.isRegularPoint_coords_of_mem hreg)
+    (finrank_sub_finrank_components hn)
 
 /-- **A cross-section of a moment map is an embedded submanifold**: for the atlas
 `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`, the inclusion of the cross-section
@@ -189,8 +190,9 @@ theorem isSmoothEmbedding_coe_crossSection :
     letI := h.crossSectionChartedSpace hreg hn
     Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I ∞
       (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) :=
-  h.isSmoothEmbedding_coe_componentsLevel (fun _ ↦ mem_crossSection_iff)
-    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn)
+  isSmoothEmbedding_coe_regularLevelOn (by simp) (fun x _ ↦ h.contMDiff_components _ x)
+    (fun _ ↦ mem_crossSection_iff) (h.isRegularPoint_coords_of_mem hreg)
+    (finrank_sub_finrank_components hn)
 
 /-- The inclusion of a cross-section of a moment map is smooth. -/
 theorem contMDiff_coe_crossSection :
@@ -208,8 +210,9 @@ theorem range_mfderiv_coe_crossSection (z : {x : M // x ∈ U ∧ μ x ∈ S.dua
     LinearMap.range (mfderiv 𝓘(ℝ, Fin n → ℝ) I
         (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) z).toLinearMap =
       S.dualAnnihilator.comap (h.differential z) := by
-  refine (h.range_mfderiv_coe_componentsLevel (fun _ ↦ mem_crossSection_iff)
-    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_card_fin hn) z).trans <|
+  refine (range_mfderiv_coe_regularLevelOn
+    (fun x _ ↦ (h.contMDiff_components _ x).of_le (by simp)) (fun _ ↦ mem_crossSection_iff)
+    (h.isRegularPoint_coords_of_mem hreg) (finrank_sub_finrank_components hn) z).trans <|
     (h.ker_mfderiv_components_eq_ker_dualMap_comp S.subtype _ z).trans ?_
   rw [← Submodule.dualRestrict_def, LinearMap.ker_comp,
     Submodule.dualRestrict_ker_eq_dualAnnihilator]
