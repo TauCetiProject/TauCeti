@@ -39,6 +39,9 @@ Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swap
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
+
+`Equiv.sumRightComm` exchanges the last two summands of `(α ⊕ β) ⊕ γ`, the three-summand analogue
+of Mathlib's `Equiv.sumSumSumComm`.
 -/
 
 public section
@@ -221,5 +224,29 @@ variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
       .inr (.inr (.inr (.inr d))) := (rfl)
 
 end SumInterleave
+
+section SumRightComm
+
+/-- Exchange the last two summands of `(α ⊕ β) ⊕ γ`. -/
+@[expose] def sumRightComm (α β γ : Type*) : (α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β where
+  toFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  invFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  left_inv := by rintro ((a | b) | c) <;> rfl
+  right_inv := by rintro ((a | c) | b) <;> rfl
+
+variable (α β γ : Type*)
+
+@[simp] theorem sumRightComm_inl_inl (a : α) :
+    sumRightComm α β γ (.inl (.inl a)) = .inl (.inl a) := (rfl)
+
+@[simp] theorem sumRightComm_inl_inr (b : β) :
+    sumRightComm α β γ (.inl (.inr b)) = .inr b := (rfl)
+
+@[simp] theorem sumRightComm_inr (c : γ) :
+    sumRightComm α β γ (.inr c) = .inl (.inr c) := (rfl)
+
+@[simp] theorem sumRightComm_symm : (sumRightComm α β γ).symm = sumRightComm α γ β := (rfl)
+
+end SumRightComm
 
 end Equiv
