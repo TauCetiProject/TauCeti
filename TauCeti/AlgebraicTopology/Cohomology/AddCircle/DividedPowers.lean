@@ -355,7 +355,8 @@ theorem eq_evenSingularCohomologyPiDividedPowers
     γ = evenSingularCohomologyPiDividedPowers p n := by
   set e := DividedPowers.equiv (evenSingularCohomologyPiAugmentationIdeal_def p n).symm
   rw [← e.apply_symm_apply γ, eq_evenDividedPowers (e.symm γ)]
-  rfl
+  ext k u
+  rw [DividedPowers.equiv_apply, evenSingularCohomologyPiDividedPowers_dpow]
 
 /-- **The divided powers of a class of degree two are classes of degree `2 k`**: for
 `c ∈ H²(Tⁿ; ℤ)`, `γₖ(c) = cᵏ / k!` is concentrated in `H²ᵏ(Tⁿ; ℤ)`, so it is its own component
