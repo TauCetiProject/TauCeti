@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologySequence
+public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
@@ -19,7 +20,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 # The long exact sequence for Tor in the right module
 
 Tensoring a short exact sequence of right modules with a projective resolution of a left
-module gives a degreewise short exact sequence of complexes. Its homology sequence yields
+module gives a degreewise short exact sequence of complexes
+(`TauCeti.ModCat.shortExact_map_tensorChainComplex`, with the mirror statement for left modules
+`TauCeti.ModCat.shortExact_map_tensorComplex`). Its homology sequence yields
 `CategoryTheory.ShortComplex.ShortExact.torConnecting`, natural in the short exact sequence
 and the left module. The degree-zero comparison with tensor identifies the end of the sequence,
 which gives the usual kernel description of `Tor₁` when `Tor₁(S.X₂, F)` vanishes for the
@@ -56,28 +59,28 @@ def tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ) :
     ModCat.{w} Cᵒᵖ ⥤ ChainComplex AddCommGrpCat.{w} ℕ :=
   ((tensor.flip.mapHomologicalComplex _).obj K).asFunctor
 
-instance (K : ChainComplex (ModCat.{w} C) ℕ) : (tensorChainComplex K).Additive where
-  map_add {G H} f g := by
-    ext n : 1
-    rw [add_f_apply]
-    -- In degree `n` the map is that of tensoring with the fixed module `K.X n`.
-    exact (tensor.flip.obj (K.X n)).map_add (f := f) (g := g)
+instance (K : ChainComplex (ModCat.{w} C) ℕ) : (tensorChainComplex K).Additive :=
+  inferInstanceAs ((tensor.flip.mapHomologicalComplex _).obj K).asFunctor.Additive
 
 /-- Tensoring a short exact sequence of right modules with a complex of projective left
 modules gives a short exact sequence of complexes. -/
 theorem shortExact_map_tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ)
     (hK : ∀ n, Projective (K.X n)) {S : ShortComplex (ModCat.{w} Cᵒᵖ)}
-    (hS : S.ShortExact) : (S.map (tensorChainComplex K)).ShortExact := by
-  have := hS.mono_f
-  have := hS.epi_g
-  refine shortExact_of_degreewise_shortExact _ fun n ↦ ?_
-  let T := tensor.flip.obj (K.X n)
-  have := hK n
-  have hT : (S.map T).ShortExact :=
-    .mk' (hS.exact.map_of_epi_of_preservesCokernel T hS.epi_g inferInstance)
-      (T.map_mono S.f) (T.map_epi S.g)
-  -- Evaluating the termwise tensor in degree n gives the tensor with `K.X n`.
-  exact hT
+    (hS : S.ShortExact) : (S.map (tensorChainComplex K)).ShortExact :=
+  -- In degree `n` the complex functor is the tensor with the projective module `K.X n`.
+  HomologicalComplex.shortExact_map_asFunctor ((tensor.flip.mapHomologicalComplex _).obj K) hS
+    (fun n ↦ have := hK n; inferInstanceAs (tensor.flip.obj (K.X n)).PreservesMonomorphisms)
+    fun n ↦ inferInstanceAs (PreservesColimit _ (tensor.flip.obj (K.X n)))
+
+/-- Tensoring a short exact sequence of left modules with a complex of projective right modules
+gives a short exact sequence of complexes. -/
+theorem shortExact_map_tensorComplex (K : ChainComplex (ModCat.{w} Cᵒᵖ) ℕ)
+    (hK : ∀ n, Projective (K.X n)) {S : ShortComplex (ModCat.{w} C)} (hS : S.ShortExact) :
+    (S.map ((tensor.mapHomologicalComplex _).obj K).asFunctor).ShortExact :=
+  -- In degree `n` the complex functor is the tensor with the projective right module `K.X n`.
+  HomologicalComplex.shortExact_map_asFunctor ((tensor.mapHomologicalComplex _).obj K) hS
+    (fun n ↦ have := hK n; inferInstanceAs (tensor.obj (K.X n)).PreservesMonomorphisms)
+    fun n ↦ inferInstanceAs (PreservesColimit _ (tensor.obj (K.X n)))
 
 /-- A projective resolution computes Tor naturally in the right module. -/
 @[expose, simps! hom_app]

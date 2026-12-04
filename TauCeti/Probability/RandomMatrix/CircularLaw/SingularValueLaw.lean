@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
+public import TauCeti.Probability.Distributions.CircularLaw
 public import TauCeti.Probability.RandomMatrices.Ginibre.ShiftedResolventLimit
+import TauCeti.Analysis.Matrix.SpectralMeasure.HermitianDilation
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
+import TauCeti.Probability.RandomMatrix.CircularLaw.LogarithmicPotential
 import TauCeti.Probability.RandomMatrix.CircularLaw.Replacement.AlmostSure
 import Mathlib.Probability.ProductMeasure
 
@@ -33,7 +37,11 @@ limit to every entry law with the Gaussian moments through degree two: mean `0`,
 `E |w|² = 1`.
 
 The logarithmic integral of the limit is the logarithmic potential of the circular law at `z`,
-by `TauCeti.integrable_log_and_integral_log_eq_logarithmicPotential_circularLaw`.
+by `TauCeti.integrable_log_and_integral_log_eq_logarithmicPotential_circularLaw`. Taking absolute
+values in the dilation spectrum gives the singular-value measures of `Y` themselves, so their
+almost-sure weak limit has an integrable logarithm whose integral is that potential. This is the
+singular-value input of Girko's hermitization lemma
+`Matrix.ae_tendsto_eigenvalueMeasure_of_ae_ae_tendsto_singularValueMeasure`.
 
 ## Main results
 
@@ -41,6 +49,9 @@ by `TauCeti.integrable_log_and_integral_log_eq_logarithmicPotential_circularLaw`
   the almost-sure weak limit for standard proper complex Gaussian entries.
 * `exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw`: the same limit for i.i.d. entries
   whose moments through degree two are those of a standard proper complex Gaussian.
+* `exists_ae_tendsto_singularValueMeasure_of_hasLaw`: for these entries, the almost-sure weak
+  limit of the singular-value measures of `Y`, with logarithmic integral equal to the logarithmic
+  potential of the circular law at `z`.
 
 ## References
 
@@ -143,8 +154,39 @@ theorem exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw
     exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_properComplexGaussianScalar hY z
   refine ⟨ρ, hρ, ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto hX hY hμ
     integrable_norm_sq_properComplexGaussianScalar ?_ ?_ ?_ (fun k ↦ -(z • 1)) hlim⟩
-  · simpa [hmean] using (integral_pow_mul_conj_pow_properComplexGaussianScalar 1 0).symm
-  · simpa [hsq] using (integral_pow_mul_conj_pow_properComplexGaussianScalar 2 0).symm
+  · rw [hmean, integral_id_properComplexGaussianScalar]
+  · rw [hsq, integral_sq_properComplexGaussianScalar]
   · rw [habs, integral_norm_sq_properComplexGaussianScalar]
+
+/-- Let the entries of each array be independent with a common law `μ` of mean `0`,
+`E w² = 0` and `E |w|² = 1`. Scaled by `1 / √(k + 1)` and shifted by `-z • 1` as in
+`Matrix.addInvSqrtCardSmulEntries`, the singular-value measures converge weakly almost surely to
+a deterministic probability measure with integrable logarithm, whose logarithmic integral is the
+logarithmic potential of the circular law at `z`. The arrays of different sizes may be
+dependent. -/
+theorem exists_ae_tendsto_singularValueMeasure_of_hasLaw
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {μ : Measure ℂ} [IsProbabilityMeasure μ]
+    {X : (k : ℕ) → Ω → (Fin (k + 1) × Fin (k + 1) → ℂ)}
+    (hX : ∀ k, HasLaw (X k) (Measure.pi fun _ ↦ μ) P) (hmean : ∫ w, w ∂μ = 0)
+    (hsq : ∫ w, w ^ 2 ∂μ = 0) (habs : ∫ w, ‖w‖ ^ 2 ∂μ = 1) (z : ℂ) :
+    ∃ ν : ProbabilityMeasure ℝ, Integrable Real.log (ν : Measure ℝ) ∧
+      ∫ x, Real.log x ∂(ν : Measure ℝ) = circularLaw.logarithmicPotential z ∧
+      ∀ᵐ ω ∂P, Tendsto (fun k ↦ (addInvSqrtCardSmulEntries
+        (-(z • 1) : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (X k ω)).singularValueMeasure)
+        atTop (𝓝 ν) := by
+  obtain ⟨ρ, hρ, hlim⟩ := exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw hX hmean hsq
+    habs z
+  obtain ⟨hint, hlog⟩ := integrable_log_and_integral_log_eq_logarithmicPotential_circularLaw
+    (μ := (ρ : Measure ℝ)) z fun t ht ↦ by simp [hρ t ht]
+  refine ⟨ρ.map abs, by simpa using hint, by simpa using hlog, ?_⟩
+  filter_upwards [hlim] with ω hω
+  refine (((ProbabilityMeasure.continuous_map continuous_abs).tendsto ρ).comp hω).congr
+    fun k ↦ ?_
+  -- The dilation `[[0, B], [Bᴴ, 0]]` is the dilation of `Bᴴ` in the convention of
+  -- `map_abs_spectralMeasure_fromBlocks_zero_conjTranspose`.
+  have h := map_abs_spectralMeasure_fromBlocks_zero_conjTranspose
+    ((-(z • 1) : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ).addInvSqrtCardSmulEntries (X k ω))ᴴ
+  simp only [conjTranspose_conjTranspose, singularValueMeasure_conjTranspose] at h
+  exact h
 
 end TauCeti.Probability

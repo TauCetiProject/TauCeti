@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import Mathlib.Algebra.BigOperators.Field
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Partial fractions over roots of unity
