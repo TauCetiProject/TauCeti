@@ -193,7 +193,7 @@ theorem HasNormalizedHamiltonian.reparam (hF : Φ.HasNormalizedHamiltonian μ σ
   refine hasNormalizedHamiltonian_iff.2 ⟨?_, fun x t ↦ ?_⟩
   · -- Since `ρ 0 = 0`, the map `φ_{ρ 0}⁻¹` in the general formula is the identity.
     convert hF.hasHamiltonian.reparam ρ using 4
-    rw [h₀, timeSlice_zero, _root_.Diffeomorph.symm_refl, _root_.Diffeomorph.coe_refl, id_eq]
+    simp [h₀]
   · -- The speed `ρ'(t)` is constant in space. The unit vector it is evaluated on has a type
     -- mentioning the integration variable, so the constant is moved out of the integral in the
     -- hypothesis rather than in the goal.
