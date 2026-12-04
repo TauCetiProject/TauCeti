@@ -134,7 +134,7 @@ end Plane
 
 /-- A one-dimensional space carries no nondegenerate alternating form. -/
 theorem not_nondegenerate_of_isAlt_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] (hV : finrank K V = 1) {B : BilinForm K V} (hB : B.IsAlt) :
+    [Module K V] {B : BilinForm K V} (hB : B.IsAlt) (hV : finrank K V = 1) :
     ¬ B.Nondegenerate := fun hnd ↦ by
   have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hV
   simpa [hV] using hB.even_finrank hnd
