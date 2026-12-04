@@ -176,7 +176,7 @@ theorem integrable_norm_rpow_mul_max_one_sub_norm {s : ℝ}
   rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
   by_cases hx : x ∈ ball (0 : E) 1
   · rw [indicator_of_mem hx]
-    exact mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
+    exact norm_rpow_mul_max_one_sub_norm_le s x
   · rw [indicator_of_notMem hx, max_eq_right (by simpa [mem_ball_zero_iff] using hx), mul_zero]
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius

@@ -172,8 +172,11 @@ every compact subset of an open subset of a locally compact space is continuous 
   `α ≤ 1`.
 * `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
 * `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
-* `TauCeti.max_one_sub_norm_mem_Icc`: the cut-off `x ↦ max (1 - ‖x‖) 0` takes values in
-  `[0, 1]`.
+* `TauCeti.max_one_sub_norm_mem_Icc`, `TauCeti.norm_max_one_sub_norm_le_one`: the cut-off
+  `x ↦ max (1 - ‖x‖) 0` takes values in `[0, 1]`, and
+  `TauCeti.norm_rpow_mul_max_one_sub_norm_le`: it does not increase the cusp `‖x‖ ^ s`.
+* `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
+  by `1`.
 * `TauCeti.lipschitzWith_max_one_sub_norm`, `TauCeti.holderWith_max_one_sub_norm`: the cut-off
   `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz, and `α`-Hölder with constant `3` for `α ≤ 1`.
 * `TauCeti.norm_rpow_mul_max_one_sub_norm_eq_min_mul`,
@@ -1078,6 +1081,23 @@ theorem max_one_sub_norm_mem_Icc {E : Type*} [SeminormedAddCommGroup E] (x : E) 
     max (1 - ‖x‖) 0 ∈ Icc (0 : ℝ) 1 :=
   ⟨le_max_right _ _, max_le (by linarith [norm_nonneg x]) zero_le_one⟩
 
+/-- The cut-off `max (1 - ‖x‖) 0` has norm at most `1`. -/
+theorem norm_max_one_sub_norm_le_one {E : Type*} [SeminormedAddCommGroup E] (x : E) :
+    ‖max (1 - ‖x‖) 0‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
+  exact (max_one_sub_norm_mem_Icc x).2
+
+/-- The cut-off `max (1 - ‖x‖) 0` does not increase the cusp `‖x‖ ^ s`. -/
+theorem norm_rpow_mul_max_one_sub_norm_le {E : Type*} [SeminormedAddCommGroup E] (s : ℝ)
+    (x : E) : ‖x‖ ^ s * max (1 - ‖x‖) 0 ≤ ‖x‖ ^ s :=
+  mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
+
+/-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
+theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
+    |min (‖x‖ ^ a) 1| ≤ 1 := by
+  rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
+  exact min_le_right _ _
+
 /-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
@@ -1096,9 +1116,8 @@ theorem lipschitzWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] :
 /-- For `α ≤ 1`, the cut-off `x ↦ max (1 - ‖x‖) 0` is `α`-Hölder with constant `3`. -/
 theorem holderWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 3 α fun x : E ↦ max (1 - ‖x‖) 0 := by
-  have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦ by
-    rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1, NNReal.coe_one]
-    exact (max_one_sub_norm_mem_Icc x).2
+  have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦
+    (norm_max_one_sub_norm_le_one x).trans_eq NNReal.coe_one.symm
   have h := holderOnWith_univ.1
     ((lipschitzWith_max_one_sub_norm.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb hα)
   rwa [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
@@ -1117,13 +1136,9 @@ it is the product of the truncated cusp and the cut-off, both bounded by `1`. -/
 theorem holderWith_norm_rpow_mul_max_one_sub_norm {E : Type*} [NormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 4 α fun x : E ↦ ‖x‖ ^ (α : ℝ) * max (1 - ‖x‖) 0 := by
   have hk (x : E) : ‖min (‖x‖ ^ (α : ℝ)) 1‖₊ ≤ 1 := by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
-      Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
-    exact min_le_right _ _
+    simpa [← NNReal.coe_le_coe] using abs_min_norm_rpow_one_le_one (α : ℝ) x
   have hc (x : E) : ‖max (1 - ‖x‖) 0‖₊ ≤ 1 := by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
-      Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
-    exact (max_one_sub_norm_mem_Icc x).2
+    exact_mod_cast norm_max_one_sub_norm_le_one x
   have h : eHolderNorm α ((fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) * fun x ↦ max (1 - ‖x‖) 0) ≤ 4 :=
     (eHolderNorm_mul_le hk hc).trans <| by
       grw [(holderWith_max_one_sub_norm hα).eHolderNorm_le,

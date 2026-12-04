@@ -125,22 +125,20 @@ theorem exists_smulL_eq_inclusion_norm_rpow (φ : ContDiffBump (0 : E)) :
       filter_upwards [hf] with x hx
       rw [hx, one_mul, Complex.norm_real, Real.norm_of_nonneg
         (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
-      exact mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
+      exact TauCeti.norm_rpow_mul_max_one_sub_norm_le _ x
   -- The truncated cusp and the cut-off cusp, bounded Hölder functions.
-  have hm (b : ℝ) (x : E) : |min (‖x‖ ^ b) 1| ≤ 1 := by
-    rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
-    exact min_le_right _ _
   have hG := TauCeti.holderWith_min_norm_rpow_one (E := E) (α := 1 / 2) (by norm_num)
   rw [e2] at hG
-  obtain ⟨g, v, hv, hg⟩ := exists_toDistr_eq_toLpTop φ (by norm_num) e2 hG (hm _)
+  obtain ⟨g, v, hv, hg⟩ := exists_toDistr_eq_toLpTop φ (by norm_num) e2 hG
+    (TauCeti.abs_min_norm_rpow_one_le_one _)
   have hH := TauCeti.holderWith_norm_rpow_mul_max_one_sub_norm (E := E) (α := 1 / 4)
     (div_le_one_of_le₀ (by norm_num) (by norm_num))
   rw [e4] at hH
   obtain ⟨h, w, hw, hh⟩ := exists_toDistr_eq_toLpTop φ (by norm_num) e4 hH fun x ↦ by
     rw [TauCeti.norm_rpow_mul_max_one_sub_norm_eq_min_mul (by norm_num), abs_mul,
-      abs_of_nonneg (max_one_sub_norm_mem_Icc x).1]
-    exact (mul_le_mul (hm _ x) (max_one_sub_norm_mem_Icc x).2 (max_one_sub_norm_mem_Icc x).1
-      zero_le_one).trans_eq (one_mul 1)
+      ← Real.norm_eq_abs (max _ _)]
+    exact (mul_le_mul (TauCeti.abs_min_norm_rpow_one_le_one _ x)
+      (TauCeti.norm_max_one_sub_norm_le_one x) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
   refine ⟨hfm.toBesovSpace, v, w, ⟨f, hfm.toDistr_toBesovSpace, hf⟩, ⟨g, hv, hg⟩, ⟨h, hw, hh⟩,
     ext ?_⟩
   -- The product is the pointwise product `f g`, which is `h`.
