@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.OuterProduct
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.Instances.ENNReal
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -37,18 +41,20 @@ Hilbert–Schmidt norm, and `outer x y = x ⊗ y` has coordinates `x i * y j` an
   `TauCeti.norm_outer`: `‖x ⊗ y‖ = ‖x‖ ‖y‖`.
 * `TauCeti.transpose2`: the transpose of a second-level tensor, a linear isometric involution,
   with `TauCeti.transpose2_outer`: `(x ⊗ y)ᵀ = y ⊗ x`.
-* `TauCeti.IsHolderRoughPath`, `TauCeti.IsWeaklyGeometric`, `TauCeti.IsGeometric`: Hölder,
-  weakly geometric and geometric rough paths on `[0, T]`.
+* `TauCeti.IsHolderRoughPath`, `TauCeti.IsGeometric`: Hölder and geometric rough paths on
+  `[0, T]`. `TauCeti.IsWeaklyGeometric` expresses the symmetric-part identity; a weakly
+  geometric Hölder rough path satisfies it together with `TauCeti.IsHolderRoughPath`.
 * `TauCeti.roughPathDist`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`, with
-  `TauCeti.enorm_sub_le_roughPathDist` and `TauCeti.enorm_sub_le_roughPathDist₂`: it bounds the
-  distance of the increments and of the second levels.
+  `TauCeti.enorm_increment_sub_le_roughPathDist_mul` and
+  `TauCeti.enorm_secondLevel_sub_le_roughPathDist_mul`: for `0 ≤ s < t ≤ T`, the increment
+  differences are bounded by the distance times `(t - s) ^ α` and `(t - s) ^ (2 * α)`, respectively.
 * `TauCeti.canonicalLift`: the iterated integral `∫_s^t (X_r - X_s) ⊗ X'_r dr` of a `C¹` path,
   with `TauCeti.canonicalLift_chen` and `TauCeti.canonicalLift_add_transpose2`: Chen's relation
   and weak geometricity at all times.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on every `[0, T]` for every `α ≤ 1`, and
   `TauCeti.isGeometric_canonicalLift`: it is geometric.
-* `TauCeti.IsHolderRoughPath.isWeaklyGeometric_of_lt`: by Chen's relation, weak geometricity
+* `TauCeti.isWeaklyGeometric_of_chen_of_lt`: by Chen's relation, weak geometricity
   only needs to be checked on ordered times; `TauCeti.IsGeometric.isWeaklyGeometric`: geometric
   rough paths are weakly geometric.
 
@@ -67,67 +73,7 @@ open scoped ENNReal Interval
 
 namespace TauCeti
 
-/-! ### Second-level tensors -/
-
-/-- The Euclidean space `ℝ^d` in which rough paths take their values. -/
-abbrev Vec (d : ℕ) := EuclideanSpace ℝ (Fin d)
-
-/-- Second-level tensors over `ℝ^d`: the Euclidean space of `d × d` arrays, whose norm is the
-Hilbert–Schmidt norm. -/
-abbrev Ten2 (d : ℕ) := EuclideanSpace ℝ (Fin d × Fin d)
-
 variable {d : ℕ}
-
-/-- The linear map underlying `TauCeti.outer`. -/
-private def outerₗ : Vec d →ₗ[ℝ] Vec d →ₗ[ℝ] Ten2 d :=
-  LinearMap.mk₂ ℝ (fun x y ↦ WithLp.toLp 2 fun ij ↦ x ij.1 * y ij.2)
-    (fun x x' y ↦ by ext ij; simp [add_mul])
-    (fun c x y ↦ by ext ij; simp [mul_assoc])
-    (fun x y y' ↦ by ext ij; simp [mul_add])
-    (fun c x y ↦ by ext ij; simp [mul_left_comm])
-
-private theorem norm_outerₗ (x y : Vec d) : ‖outerₗ x y‖ = ‖x‖ * ‖y‖ := by
-  refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
-    EuclideanSpace.real_norm_sq_eq, Fintype.sum_prod_type, Finset.sum_mul_sum]
-  simp [outerₗ, mul_pow]
-
-/-- The tensor product `x ⊗ y` of two vectors of `ℝ^d`, with coordinates `x i * y j`, as a
-continuous bilinear map. -/
-def outer : Vec d →L[ℝ] Vec d →L[ℝ] Ten2 d :=
-  LinearMap.mkContinuous₂ outerₗ 1 fun x y ↦ by rw [norm_outerₗ, one_mul]
-
-@[simp]
-theorem outer_apply (x y : Vec d) (ij : Fin d × Fin d) : outer x y ij = x ij.1 * y ij.2 :=
-  (rfl)
-
-@[simp]
-theorem norm_outer (x y : Vec d) : ‖outer x y‖ = ‖x‖ * ‖y‖ :=
-  norm_outerₗ x y
-
-/-- The transpose of a second-level tensor, `(A i j) ↦ (A j i)`, as a linear isometric
-equivalence. -/
-def transpose2 : Ten2 d ≃ₗᵢ[ℝ] Ten2 d :=
-  LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d))
-
-@[simp]
-theorem transpose2_apply (A : Ten2 d) (ij : Fin d × Fin d) : transpose2 A ij = A ij.swap :=
-  (rfl)
-
-@[simp]
-theorem transpose2_transpose2 (A : Ten2 d) : transpose2 (transpose2 A) = A := by
-  ext ij
-  simp
-
-@[simp]
-theorem transpose2_symm : (transpose2 : Ten2 d ≃ₗᵢ[ℝ] Ten2 d).symm = transpose2 := by
-  ext A : 1
-  rw [LinearIsometryEquiv.symm_apply_eq, transpose2_transpose2]
-
-@[simp]
-theorem transpose2_outer (x y : Vec d) : transpose2 (outer x y) = outer y x := by
-  ext ij
-  simp [mul_comm]
 
 /-! ### Hölder, weakly geometric and geometric rough paths -/
 
@@ -148,44 +94,53 @@ def IsWeaklyGeometric (T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d
   ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
     XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s)
 
-namespace IsHolderRoughPath
+/-- The symmetric-part identity characterizing weak geometricity. -/
+theorem isWeaklyGeometric_iff {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} :
+    IsWeaklyGeometric T X XX ↔ ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s) :=
+  (Iff.rfl)
 
-variable {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+variable {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
 
 /-- The second level of a rough path vanishes on the diagonal. -/
-theorem apply_self (hX : IsHolderRoughPath α T X XX) {s : ℝ} (hs : s ∈ Icc 0 T) : XX s s = 0 := by
-  have h := hX.chen s hs s hs s hs
+theorem secondLevel_self_of_chen (hchen : ∀ s ∈ Icc 0 T, ∀ u ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u))
+    {s : ℝ} (hs : s ∈ Icc 0 T) : XX s s = 0 := by
+  have h := hchen s hs s hs s hs
   simpa using h
 
 /-- Chen's relation at the times `s, t, s` determines the second level on reversed times. -/
-theorem add_apply_swap (hX : IsHolderRoughPath α T X XX) {s t : ℝ} (hs : s ∈ Icc 0 T)
+theorem secondLevel_add_swap_of_chen (hchen : ∀ s ∈ Icc 0 T, ∀ u ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u)) {s t : ℝ} (hs : s ∈ Icc 0 T)
     (ht : t ∈ Icc 0 T) : XX s t + XX t s = outer (X t - X s) (X t - X s) := by
-  have h := hX.chen s hs t ht s hs
-  rw [hX.apply_self hs, ← neg_sub (X t) (X s), map_neg, ← sub_eq_add_neg, eq_comm,
-    sub_eq_zero] at h
-  exact h
+  have h := hchen s hs t ht s hs
+  have hneg : X s - X t = -(X t - X s) := (neg_sub _ _).symm
+  simp only [secondLevel_self_of_chen hchen hs, hneg, map_neg] at h
+  apply sub_eq_zero.mp
+  calc _ = XX s t + XX t s + -outer (X t - X s) (X t - X s) := by abel
+    _ = 0 := h.symm
 
 /-- Weak geometricity of a rough path only needs to be checked at ordered times: Chen's relation
 gives it on the diagonal and at reversed times. -/
-theorem isWeaklyGeometric_of_lt (hX : IsHolderRoughPath α T X XX)
+theorem isWeaklyGeometric_of_chen_of_lt (hchen : ∀ s ∈ Icc 0 T, ∀ u ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u))
     (h : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, s < t →
       XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s)) :
     IsWeaklyGeometric T X XX := by
   intro s hs t ht
   rcases lt_trichotomy s t with hst | rfl | hts
   · exact h s hs t ht hst
-  · simp [hX.apply_self hs]
+  · simp [secondLevel_self_of_chen hchen hs]
   · have hrev := h t ht s hs hts
-    have hswap := hX.add_apply_swap ht hs
+    have hswap := secondLevel_add_swap_of_chen hchen ht hs
     have hP : outer (X s - X t) (X s - X t) = outer (X t - X s) (X t - X s) := by
-      rw [← neg_sub (X t) (X s), map_neg, map_neg, neg_apply, neg_neg]
+      have hneg : X s - X t = -(X t - X s) := (neg_sub _ _).symm
+      simp only [hneg, map_neg, neg_apply, neg_neg]
     rw [hP] at hrev hswap
     rw [eq_sub_of_add_eq' hswap, map_sub transpose2, transpose2_outer]
     calc _ = outer (X t - X s) (X t - X s) + outer (X t - X s) (X t - X s) -
           (XX t s + transpose2 (XX t s)) := by abel
       _ = _ := by rw [hrev, add_sub_cancel_right]
-
-end IsHolderRoughPath
 
 /-- The inhomogeneous `α`-Hölder rough path distance on `[0, T]`, in `ℝ≥0∞`:
 `sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)`, the suprema taken over
@@ -201,6 +156,25 @@ section roughPathDist
 
 variable {α T : ℝ} {X Y : ℝ → Vec d} {XX YY : ℝ → ℝ → Ten2 d}
 
+/-- The two normalized increment suprema defining the rough path distance. -/
+theorem roughPathDist_def : roughPathDist α T X XX Y YY =
+    (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+      ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
+    ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+      ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) :=
+  (rfl)
+
+/-- Uniform bounds for the two normalized increment differences bound the rough path distance. -/
+theorem roughPathDist_le_add {A B : ℝ≥0∞}
+    (hA : ∀ s t : ℝ, 0 ≤ s → s < t → t ≤ T →
+      ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ A)
+    (hB : ∀ s t : ℝ, 0 ≤ s → s < t → t ≤ T →
+      ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) ≤ B) :
+    roughPathDist α T X XX Y YY ≤ A + B := by
+  rw [roughPathDist_def]
+  exact add_le_add (iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun h ↦ hA s t h.1 h.2.1 h.2.2)
+    (iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun h ↦ hB s t h.1 h.2.1 h.2.2)
+
 @[simp]
 theorem roughPathDist_self (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) :
     roughPathDist α T X XX X XX = 0 := by
@@ -211,31 +185,90 @@ theorem roughPathDist_comm (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
     roughPathDist α T X XX Y YY = roughPathDist α T Y YY X XX := by
   simp only [roughPathDist, eNorm_sub_rev]
 
-/-- The rough path distance bounds the distance of the increments of the paths. -/
-theorem enorm_sub_le_roughPathDist {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
+/-- The rough path distance satisfies the triangle inequality. -/
+theorem roughPathDist_triangle (α T : ℝ) (X Y Z : ℝ → Vec d)
+    (XX YY ZZ : ℝ → ℝ → Ten2 d) :
+    roughPathDist α T X XX Z ZZ ≤ roughPathDist α T X XX Y YY + roughPathDist α T Y YY Z ZZ := by
+  rw [roughPathDist_def, roughPathDist_def, roughPathDist_def, add_add_add_comm]
+  apply add_le_add
+  · refine iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun h ↦ ?_
+    have htri := edist_triangle (X t - X s) (Y t - Y s) (Z t - Z s)
+    simp only [eDist_eq_eNorm_sub] at htri
+    refine (ENNReal.div_le_div_right htri _).trans ?_
+    rw [ENNReal.add_div]
+    exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+      (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+  · refine iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun h ↦ ?_
+    have htri := edist_triangle (XX s t) (YY s t) (ZZ s t)
+    simp only [eDist_eq_eNorm_sub] at htri
+    refine (ENNReal.div_le_div_right htri _).trans ?_
+    rw [ENNReal.add_div]
+    exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+      (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+
+/-- The rough path distance between two Hölder rough paths with the same exponent is finite. -/
+theorem roughPathDist_lt_top (hX : IsHolderRoughPath α T X XX) (hY : IsHolderRoughPath α T Y YY) :
+    roughPathDist α T X XX Y YY < ⊤ := by
+  obtain ⟨A, hA⟩ := hX.holder
+  obtain ⟨B, hB⟩ := hY.holder
+  obtain ⟨C, hC⟩ := hX.holder₂
+  obtain ⟨D, hD⟩ := hY.holder₂
+  refine lt_of_le_of_lt (roughPathDist_le_add
+    (A := ENNReal.ofReal A + ENNReal.ofReal B)
+    (B := ENNReal.ofReal C + ENNReal.ofReal D) ?_ ?_) (by simp)
+  · intro s t hs hst ht
+    have hc : ENNReal.ofReal ((t - s) ^ α) ≠ 0 := by
+      simpa using Real.rpow_pos_of_pos (sub_pos.2 hst) α
+    apply (ENNReal.div_le_iff hc ENNReal.ofReal_ne_top).2
+    calc _ ≤ ‖X t - X s‖ₑ + ‖Y t - Y s‖ₑ := eNorm_sub_le
+      _ ≤ _ := by
+        rw [add_mul]
+        apply add_le_add
+        · simpa only [← ofReal_norm,
+            ← ENNReal.ofReal_mul' (Real.rpow_nonneg (sub_nonneg.2 hst.le) _),
+            abs_of_pos (sub_pos.2 hst)] using
+            ENNReal.ofReal_le_ofReal (hA s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+        · simpa only [← ofReal_norm,
+            ← ENNReal.ofReal_mul' (Real.rpow_nonneg (sub_nonneg.2 hst.le) _),
+            abs_of_pos (sub_pos.2 hst)] using
+            ENNReal.ofReal_le_ofReal (hB s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+  · intro s t hs hst ht
+    have hc : ENNReal.ofReal ((t - s) ^ (2 * α)) ≠ 0 := by
+      simpa using Real.rpow_pos_of_pos (sub_pos.2 hst) (2 * α)
+    apply (ENNReal.div_le_iff hc ENNReal.ofReal_ne_top).2
+    calc _ ≤ ‖XX s t‖ₑ + ‖YY s t‖ₑ := eNorm_sub_le
+      _ ≤ _ := by
+        rw [add_mul]
+        apply add_le_add
+        · simpa only [← ofReal_norm,
+            ← ENNReal.ofReal_mul' (Real.rpow_nonneg (sub_nonneg.2 hst.le) _),
+            abs_of_pos (sub_pos.2 hst)] using
+            ENNReal.ofReal_le_ofReal (hC s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+        · simpa only [← ofReal_norm,
+            ← ENNReal.ofReal_mul' (Real.rpow_nonneg (sub_nonneg.2 hst.le) _),
+            abs_of_pos (sub_pos.2 hst)] using
+            ENNReal.ofReal_le_ofReal (hD s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
+
+/-- On `0 ≤ s < t ≤ T`, the first-level increment difference is bounded by the rough path
+distance times `(t - s) ^ α`. -/
+theorem enorm_increment_sub_le_roughPathDist_mul {s t : ℝ}
+    (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
     ‖(X t - X s) - (Y t - Y s)‖ₑ ≤
       roughPathDist α T X XX Y YY * ENNReal.ofReal ((t - s) ^ α) := by
-  have hc : ENNReal.ofReal ((t - s) ^ α) ≠ 0 := by
-    simpa using Real.rpow_pos_of_pos (sub_pos.2 hst) α
-  calc ‖(X t - X s) - (Y t - Y s)‖ₑ
-      = ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) *
-          ENNReal.ofReal ((t - s) ^ α) := (ENNReal.div_mul_cancel hc ENNReal.ofReal_ne_top).symm
-    _ ≤ _ := by
-      gcongr
-      exact le_add_right (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+  refine (le_iSup_div_rpow_mul (γ := α) (fun s t ↦ ‖(X t - X s) - (Y t - Y s)‖ₑ) hs hst ht).trans ?_
+  rw [roughPathDist_def]
+  gcongr
+  exact le_self_add
 
-/-- The rough path distance bounds the distance of the second levels. -/
-theorem enorm_sub_le_roughPathDist₂ {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
+/-- On `0 ≤ s < t ≤ T`, the second-level difference is bounded by the rough path distance
+times `(t - s) ^ (2 * α)`. -/
+theorem enorm_secondLevel_sub_le_roughPathDist_mul {s t : ℝ}
+    (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
     ‖XX s t - YY s t‖ₑ ≤ roughPathDist α T X XX Y YY * ENNReal.ofReal ((t - s) ^ (2 * α)) := by
-  have hc : ENNReal.ofReal ((t - s) ^ (2 * α)) ≠ 0 := by
-    simpa using Real.rpow_pos_of_pos (sub_pos.2 hst) (2 * α)
-  calc ‖XX s t - YY s t‖ₑ
-      = ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) *
-          ENNReal.ofReal ((t - s) ^ (2 * α)) :=
-        (ENNReal.div_mul_cancel hc ENNReal.ofReal_ne_top).symm
-    _ ≤ _ := by
-      gcongr
-      exact le_add_left (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+  refine (le_iSup_div_rpow_mul (γ := 2 * α) (fun s t ↦ ‖XX s t - YY s t‖ₑ) hs hst ht).trans ?_
+  rw [roughPathDist_def]
+  gcongr
+  exact le_add_self
 
 end roughPathDist
 
@@ -254,6 +287,18 @@ def IsGeometric (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) :
   IsHolderRoughPath α T X XX ∧ ∃ Xn : ℕ → ℝ → Vec d, (∀ n, ContDiff ℝ 1 (Xn n)) ∧
     Tendsto (fun n ↦ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX) atTop (𝓝 0)
 
+/-- Geometricity is Hölder regularity together with approximation by canonical smooth lifts. -/
+theorem isGeometric_iff {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} :
+    IsGeometric α T X XX ↔ IsHolderRoughPath α T X XX ∧
+      ∃ Xn : ℕ → ℝ → Vec d, (∀ n, ContDiff ℝ 1 (Xn n)) ∧
+        Tendsto (fun n ↦ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX) atTop (𝓝 0) :=
+  (Iff.rfl)
+
+/-- A geometric rough path is Hölder. -/
+theorem IsGeometric.isHolderRoughPath {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsGeometric α T X XX) : IsHolderRoughPath α T X XX :=
+  (isGeometric_iff.mp h).1
+
 /-! ### The canonical lift of a `C¹` path -/
 
 section canonicalLift
@@ -262,7 +307,7 @@ variable {X : ℝ → Vec d}
 
 private theorem intervalIntegrable_outer (hX : ContDiff ℝ 1 X) (a b c : ℝ) :
     IntervalIntegrable (fun r ↦ outer (X r - X a) (deriv X r)) volume b c :=
-  (outer.continuous₂.comp ((hX.continuous.sub continuous_const).prodMk
+  ((outer (ι := Fin d) (κ := Fin d)).continuous₂.comp ((hX.continuous.sub continuous_const).prodMk
     (hX.continuous_deriv le_rfl))).intervalIntegrable b c
 
 /-- Chen's relation for the canonical lift of a `C¹` path, at all times. -/
@@ -305,7 +350,7 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
     fun_prop
   have hcomm : transpose2 (∫ r in s..t, outer (X r - X s) (deriv X r)) =
       ∫ r in s..t, transpose2 (outer (X r - X s) (deriv X r)) :=
-    (transpose2.toLinearIsometry.intervalIntegral_comp_comm _).symm
+    ((transpose2 (ι := Fin d) (κ := Fin d)).toLinearIsometry.intervalIntegral_comp_comm _).symm
   rw [canonicalLift_def, hcomm,
     ← intervalIntegral.integral_add (intervalIntegrable_outer hX s s t) (hT.intervalIntegrable s t),
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
@@ -322,17 +367,6 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα : α ≤ 1) (hX : Cont
   have hlip : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ M * |t - s| := fun s hs t ht ↦
     Convex.norm_image_sub_le_of_norm_deriv_le (fun r _ ↦ hX.differentiable one_ne_zero r) hM
       (convex_Icc 0 T) hs ht
-  -- on `[0, T]`, `|t - s| ^ m ≤ T ^ (m - γ) * |t - s| ^ γ` for `γ ≤ m`, since `|t - s| ≤ T`
-  have hpow : ∀ {m γ : ℝ}, 0 < m → γ ≤ m → ∀ s ∈ Icc (0 : ℝ) T, ∀ t ∈ Icc (0 : ℝ) T,
-      |t - s| ^ m ≤ T ^ (m - γ) * |t - s| ^ γ := by
-    intro m γ hm hγ s hs t ht
-    have hT : |t - s| ≤ T :=
-      abs_sub_le_iff.2 ⟨by linarith [hs.1, ht.2], by linarith [hs.2, ht.1]⟩
-    rcases (abs_nonneg (t - s)).eq_or_lt with h0 | hpos
-    · rw [← h0, Real.zero_rpow hm.ne']
-      exact mul_nonneg (Real.rpow_nonneg ((abs_nonneg _).trans hT) _) (Real.rpow_nonneg le_rfl _)
-    · rw [← sub_add_cancel m γ, Real.rpow_add hpos, add_sub_cancel_right]
-      gcongr
   refine ⟨⟨fun s _ u _ t _ ↦ canonicalLift_chen hX s u t, ⟨M * T ^ (1 - α), ?_⟩,
     ⟨M * M * T ^ (2 - 2 * α), ?_⟩⟩, fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
   · intro s hs t ht
@@ -340,7 +374,9 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα : α ≤ 1) (hX : Cont
     calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hlip s hs t ht
       _ ≤ M * (T ^ (1 - α) * |t - s| ^ α) := by
         gcongr
-        exact hpow one_pos hα s hs t ht
+        exact Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
+          (by simpa only [Real.dist_eq, sub_zero] using Real.dist_le_of_mem_Icc ht hs)
+          one_ne_zero hα
       _ = _ := by ring
   · intro s hs t ht
     have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM s hs)
@@ -359,7 +395,9 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα : α ≤ 1) (hX : Cont
       _ = M * M * |t - s| ^ (2 : ℝ) := by rw [Real.rpow_two]; ring
       _ ≤ M * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
         gcongr
-        exact hpow two_pos (by linarith) s hs t ht
+        exact Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
+          (by simpa only [Real.dist_eq, sub_zero] using Real.dist_le_of_mem_Icc ht hs)
+          (by norm_num) (by linarith)
       _ = _ := by ring
 
 /-- The canonical lift of a `C¹` path is a geometric `α`-Hölder rough path on `[0, T]`, for every
@@ -375,25 +413,19 @@ to the limit, since convergence in the rough path distance gives pointwise conve
 increments and of the second levels. -/
 theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
     (h : IsGeometric α T X XX) : IsWeaklyGeometric T X XX := by
-  obtain ⟨hX, Xn, hXn, hlim⟩ := h
-  refine hX.isWeaklyGeometric_of_lt fun s hs t ht hst ↦ ?_
-  -- a sequence whose distance to a limit is bounded by `dₙ * c` with `dₙ → 0` converges to it
-  have key : ∀ {E : Type} [NormedAddCommGroup E] {a : ℕ → E} {b : E} {c : ℝ≥0∞}, c ≠ ⊤ →
-      (∀ n, ‖a n - b‖ₑ ≤ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX * c) →
-      Tendsto a atTop (𝓝 b) := by
-    intro E _ a b c hc hab
-    rw [tendsto_iff_edist_tendsto_0]
-    have h0 := ENNReal.Tendsto.mul_const hlim (Or.inr hc)
-    rw [zero_mul] at h0
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ bot_le)
-      fun n ↦ (eDist_eq_eNorm_sub _ _).trans_le (hab n)
+  obtain ⟨hX, Xn, hXn, hlim⟩ := isGeometric_iff.mp h
+  refine isWeaklyGeometric_of_chen_of_lt hX.chen fun s hs t ht hst ↦ ?_
   have hinc : Tendsto (fun n ↦ Xn n t - Xn n s) atTop (𝓝 (X t - X s)) :=
-    key ENNReal.ofReal_ne_top fun n ↦ enorm_sub_le_roughPathDist hs.1 hst ht.2
+    hlim.of_edist_le_mul ENNReal.ofReal_ne_top fun n ↦ by
+      simpa only [eDist_eq_eNorm_sub] using
+        (enorm_increment_sub_le_roughPathDist_mul (XX := canonicalLift (Xn n)) hs.1 hst ht.2)
   have hlev : Tendsto (fun n ↦ canonicalLift (Xn n) s t) atTop (𝓝 (XX s t)) :=
-    key ENNReal.ofReal_ne_top fun n ↦ enorm_sub_le_roughPathDist₂ hs.1 hst ht.2
+    hlim.of_edist_le_mul ENNReal.ofReal_ne_top fun n ↦ by
+      simpa only [eDist_eq_eNorm_sub] using
+        (enorm_secondLevel_sub_le_roughPathDist_mul (X := Xn n) (Y := X) hs.1 hst ht.2)
   have hout : Tendsto (fun n ↦ outer (Xn n t - Xn n s) (Xn n t - Xn n s)) atTop
       (𝓝 (outer (X t - X s) (X t - X s))) :=
-    (outer.continuous₂.tendsto _).comp (hinc.prodMk_nhds hinc)
+    ((outer (ι := Fin d) (κ := Fin d)).continuous₂.tendsto _).comp (hinc.prodMk_nhds hinc)
   refine tendsto_nhds_unique ?_ hout
   simp_rw [← canonicalLift_add_transpose2 (hXn _)]
   exact hlev.add ((transpose2.continuous.tendsto _).comp hlev)

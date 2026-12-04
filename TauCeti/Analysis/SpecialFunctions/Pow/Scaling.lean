@@ -45,6 +45,14 @@ public section
 
 namespace Real
 
+/-- Lowering a nonzero power on a bounded nonnegative interval costs the factor
+`T ^ (m - γ)`. In particular this lowers a positive Hölder exponent. -/
+theorem rpow_le_rpow_sub_mul_rpow_of_le {h T m γ : ℝ} (hh : 0 ≤ h) (hT : h ≤ T)
+    (hm : m ≠ 0) (hγ : γ ≤ m) : h ^ m ≤ T ^ (m - γ) * h ^ γ := by
+  calc h ^ m = h ^ (m - γ) * h ^ γ := by
+        rw [← Real.rpow_add' hh (by simpa using hm), sub_add_cancel]
+    _ ≤ T ^ (m - γ) * h ^ γ := by gcongr
+
 /-- `r^{2a} c² ≤ (r / R)^{2a} M²` when `c R^a ≤ M`. -/
 theorem rpow_mul_sq_le {r R c M a : ℝ} (hr : 0 < r) (hR : 0 < R) (hc : 0 ≤ c)
     (hM : c * R ^ a ≤ M) : r ^ (2 * a) * c ^ 2 ≤ (r / R) ^ (2 * a) * M ^ 2 := by
