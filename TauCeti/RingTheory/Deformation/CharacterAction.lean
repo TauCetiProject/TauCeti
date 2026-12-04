@@ -163,6 +163,7 @@ theorem comapFrame_twist (e : T' → T) (c : FramedStrictClass ρbar T A) :
   simp only [twist_mk, comapFrame_mk, FramedLift.comapFrame_twist]
 
 /-- Forgetting the frames of a twisted deformation gives the twist of the unframed class. -/
+@[simp]
 theorem forgetFraming_twist (c : FramedStrictClass ρbar T A) :
     (twist μ hμ h c).forgetFraming = StrictClass.twist μ hμ h c.forgetFraming := by
   obtain ⟨x, rfl⟩ := mk_surjective c
