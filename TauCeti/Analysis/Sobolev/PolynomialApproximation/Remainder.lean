@@ -16,7 +16,22 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 On an open set, integrating the Taylor remainder over a set of centres visible from a fixed
 evaluation point is bounded by the Riesz potential of the highest derivative. The order of
 the potential is the order of the derivative, not the order of the Taylor polynomial.
-This is the pointwise estimate underlying the averaged Taylor polynomial error.
+This gives an estimate for the error of the averaged Taylor polynomial in positive Euclidean
+dimension `n`. For a bounded open domain `Ω` star-convex about each point in the topological
+support of a compactly supported `C^m` cutoff of integral one and absolute bound `M`, the `Lᵖ`
+error for a `C^(m+1)` representative is bounded by
+`M μ(ball 0 1) (diam Ω)^(n+m+1) / (m+1)!` times the `Lᵖ` norm of the top derivative.
+For the normalized ball bump of radius `ρ > 0`, if `Ω` is star-convex about each point of
+that ball and `diam Ω ≤ γ ρ`, the coefficient is bounded by
+`(4γ)^n (diam Ω)^(m+1) / (m+1)!`. Both estimates cover `1 ≤ p ≤ ∞`.
+
+## Main declarations
+
+* `TauCeti.eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential`: pointwise domination of the
+  averaged Taylor remainder by a Riesz potential.
+* `TauCeti.eLpNorm_sub_averagedTaylorPolynomialLp_le`: the `Lᵖ` error bound for a general cutoff.
+* `TauCeti.eLpNorm_sub_averagedTaylorPolynomialLp_ballBump_le`: the diameter estimate for the
+  normalized ball bump.
 
 ## References
 

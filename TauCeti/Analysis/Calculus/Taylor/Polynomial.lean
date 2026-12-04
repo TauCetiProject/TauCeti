@@ -22,6 +22,12 @@ and records its basic properties:
 * the **integral form of the remainder**: if `u` is `C^(m + 1)` along the segment from `y` to `x`,
   then
   `u x - T^m_y u x = (1/m!) ∫₀¹ (1 - t)^m D^(m+1) u(y + t (x - y)) (x - y, …, x - y) dt`;
+* reversing the segment parameter gives the integral remainder along the segment from `x` to
+  `y`, with weight `t^m`;
+* the norm of the remainder is bounded by the segment integral of the norm of the top derivative
+  weighted by the `m`th power of the distance from `x`, times `‖x - y‖ / m!`;
+* for a `C^m` function on an open set, the Taylor polynomial evaluated at a fixed point depends
+  continuously on its centre;
 * on `EuclideanSpace ℝ ι`, `T^m_y u` is a polynomial function of total degree at most `m`, for
   every real-valued `u : EuclideanSpace ℝ ι → ℝ` and every `y`;
 * a polynomial function of total degree at most `m` is its own Taylor polynomial of degree `m` at
@@ -35,6 +41,9 @@ integral remainder is the starting point of the Sobolev representation formula f
 
 * `TauCeti.taylorPolynomial`: the Taylor polynomial of degree `m` of `u` centred at `y`.
 * `TauCeti.sub_taylorPolynomial_eq_integral`: the integral form of the remainder.
+* `TauCeti.sub_taylorPolynomial_eq_integral_rev`: the reversed integral form of the remainder.
+* `TauCeti.eNorm_sub_taylorPolynomial_le_lintegral`: the pointwise norm bound for the remainder.
+* `TauCeti.continuousOn_taylorPolynomial_center`: continuity in the centre.
 * `TauCeti.taylorPolynomial_mem_polynomialsDegLE`: on Euclidean space the Taylor polynomial of
   degree `m` lies in `polynomialsDegLE ι m`.
 * `TauCeti.taylorPolynomial_eq_of_mem_polynomialsDegLE`: polynomial functions of degree at most `m`
