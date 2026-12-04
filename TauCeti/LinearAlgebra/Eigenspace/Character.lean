@@ -147,6 +147,12 @@ def eigenvalueHomOfMaxGenCharSpace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : 
       map_one_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h]
 
 @[simp]
+theorem coe_eigenvalueHomOfMaxGenCharSpace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
+    (h : ρ.maxGenCharSpace χ ≠ ⊥) :
+    ⇑(ρ.eigenvalueHomOfMaxGenCharSpace hρ χ h) = χ :=
+  (rfl)
+
+@[simp]
 theorem eigenvalueHomOfMaxGenCharSpace_apply (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
     (h : ρ.maxGenCharSpace χ ≠ ⊥) (a : A) :
     ρ.eigenvalueHomOfMaxGenCharSpace hρ χ h a = χ a :=
