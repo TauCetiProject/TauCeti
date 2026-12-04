@@ -103,14 +103,6 @@ section DivisorVariation
 
 variable {m : ℕ}
 
-open TauCeti.Polynomial in
-/-- The section of the normalized vortex `y_c` is `g_c exp (u_c) P_c`. -/
-private theorem sectionValue_normalizedVortex (c : Fin m → ℂ) (w : ℂ) :
-    sectionValue (normalizedVortex c) w =
-      ((polynomialGauge c w : ℂ) * (Real.exp (backgroundAmplitude (monicOfCoeff c).eval w +
-        reducedSolution (monicOfCoeff c) w) : ℂ)) * (monicOfCoeff c).eval w := by
-  rw [normalizedVortex_def, sectionValue_gaugeTransform, sectionValue_polynomialVortex, mul_assoc]
-
 /-- The normalized vortices are differentiable in the divisor coordinates at every point. -/
 theorem differentiableAt_normalizedVortex_apply (c : Fin m → ℂ) (w : ℂ) :
     DifferentiableAt ℝ (fun c' ↦ normalizedVortex c' w) c :=
@@ -125,19 +117,11 @@ coefficients `c`. -/
 theorem isDivisorVariation_fderiv_normalizedVortex (c v : Fin m → ℂ) :
     IsDivisorVariation (normalizedVortex c) (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v)
       ((Sym.coeffEquiv ℂ m).symm c : Multiset ℂ) ((degreeLTEquiv ℂ m).symm v) := by
-  have hP : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ (monicOfCoeff p.1).eval p.2 :=
-    (contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd).restrict_scalars ℝ
-  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul
-    (H := fun c' w ↦ (polynomialGauge c' w : ℂ) * (Real.exp (backgroundAmplitude
-      (monicOfCoeff c').eval w + reducedSolution (monicOfCoeff c') w) : ℂ))
-    (differentiableAt_normalizedVortex_apply c)
-    ?_ (fun w ↦ mul_ne_zero (Circle.coe_ne_zero _) (by exact_mod_cast (Real.exp_pos _).ne'))
-    sectionValue_normalizedVortex
+  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul (H := normalizedVortexFactor)
+    (differentiableAt_normalizedVortex_apply c) (contDiff_normalizedVortexFactor.of_le (by simp))
+    (normalizedVortexFactor_ne_zero c) sectionValue_normalizedVortex
     (fun w ↦ ((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).differentiableAt)
     (fun w ↦ ?_) ?_
-  · exact (contDiff_polynomialGauge.mul (ofRealCLM.contDiff.comp (Real.contDiff_exp.comp
-      ((contDiff_parametric_backgroundAmplitude (f := fun c' ↦ (monicOfCoeff c').eval) hP).add
-        contDiff_reducedSolution_monicOfCoeff)))).of_le (by simp)
   · rw [((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).fderiv,
       ContinuousLinearMap.coe_restrictScalars', ← (hasFDerivAt_eval_monicOfCoeff c w).fderiv,
       fderiv_eval_monicOfCoeff_apply]

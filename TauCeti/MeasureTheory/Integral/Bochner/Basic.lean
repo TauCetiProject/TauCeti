@@ -101,6 +101,8 @@ for set and probability integrals.
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
+* `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
+  an almost everywhere nonnegative weight `g`, as the lower integral of `‖f‖ₑ * ofReal g`.
 * `toReal_lintegral_coe_eq_integral` identifies `(∫⁻ ω, (f ω : ℝ≥0∞) ∂μ).toReal` with
   `∫ ω, (f ω : ℝ) ∂μ` for any almost-everywhere measurable `f : Ω → ℝ≥0`.
 
@@ -941,6 +943,15 @@ theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Me
   rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
   refine lintegral_congr fun x => ?_
   rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+
+/-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
+lower integral of `‖f‖ₑ * ofReal g`. -/
+theorem ofReal_integral_norm_mul_eq_lintegral_eNorm_mul {X V : Type*} [MeasurableSpace X]
+    {μ : Measure X} [SeminormedAddGroup V] {f : X → V} {g : X → ℝ}
+    (hint : Integrable (fun x ↦ ‖f x‖ * g x) μ) (hg : 0 ≤ᵐ[μ] g) :
+    ENNReal.ofReal (∫ x, ‖f x‖ * g x ∂μ) = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (g x) ∂μ := by
+  rw [ofReal_integral_eq_lintegral_ofReal hint (hg.mono fun _ ↦ mul_nonneg (norm_nonneg _))]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
 
 /-- The real value of the extended Lebesgue integral of an almost-everywhere measurable
 `ℝ≥0`-valued function equals its Bochner integral. Neither finiteness of the measure nor
