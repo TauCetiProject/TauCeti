@@ -44,11 +44,7 @@ of the strip `ℝ × ℝ`. -/
 example {ℓ : ℝ} (hℓ : 0 < ℓ) :
     IsMonotoneTwistMap ℓ univ (openStripFiberConj logPartialHomeomorph logShear) :=
   IsMonotoneTwistMap.openStripFiberConj (φ := logPartialHomeomorph)
-    (isMonotoneTwistMap_logShear hℓ) strictMonoOn_log
-    (contDiffOn_log.mono fun _ hy => ne_of_gt hy) contDiff_exp.contDiffOn
-    fun y _ => by
-      change 0 < deriv Real.exp y
-      rw [Real.deriv_exp]
-      exact exp_pos y
+    (isMonotoneTwistMap_logShear hℓ) (contDiffOn_log.mono fun _ hy => ne_of_gt hy)
+    fun y hy => (Real.deriv_log y).symm ▸ inv_pos.2 hy
 
 end TauCeti.Examples.TwistMapFiberConj

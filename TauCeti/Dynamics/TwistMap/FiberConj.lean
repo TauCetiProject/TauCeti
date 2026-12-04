@@ -10,6 +10,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
@@ -27,9 +28,9 @@ Let `φ` be an open partial homeomorphism of `ℝ` from an interval `J` onto an 
   strip `ℝ × J`, its conjugate is a positive twist lift of `ℝ × J'`: the deck translation only
   moves `x`, an increasing change of height keeps `y ↦ F₁(x, y)` increasing, and it carries the
   ends of `J` to the ends of `J'`.
-* `TauCeti.IsMonotoneTwistMap.openStripFiberConj`: if moreover `F` is a monotone twist map, `φ`
-  and `φ⁻¹` are `C¹` and `φ⁻¹` has positive derivative on `J'`, the conjugate is a monotone twist
-  map: its twist is `∂F₁/∂y · (φ⁻¹)'(y') > 0`.
+* `TauCeti.IsMonotoneTwistMap.openStripFiberConj`: if moreover `F` is a monotone twist map and `φ`
+  is `C¹` with positive derivative on `J` (so `φ` is strictly increasing and `φ⁻¹` is `C¹`), the
+  conjugate is a monotone twist map: its twist is `∂F₁/∂y · (φ⁻¹)'(y') > 0`.
 
 A decreasing change of height reverses the twist instead (Katok–Hasselblatt, *Introduction to the
 Modern Theory of Dynamical Systems*, Section 9.2, for twist maps of the annulus); for the closed
@@ -59,11 +60,12 @@ theorem openStripFiberConj_apply (p : ℝ × ℝ) :
     openStripFiberConj φ F p = ((F (p.1, φ.symm p.2)).1, φ (F (p.1, φ.symm p.2)).2) :=
   (rfl)
 
+/-- Inverting the conjugate is conjugating the inverse. -/
 @[simp]
-theorem openStripFiberConj_symm_apply (p : ℝ × ℝ) :
-    (openStripFiberConj φ F).symm p =
-      ((F.symm (p.1, φ.symm p.2)).1, φ (F.symm (p.1, φ.symm p.2)).2) :=
-  (rfl)
+theorem openStripFiberConj_symm :
+    (openStripFiberConj φ F).symm = openStripFiberConj φ F.symm := by
+  simp only [openStripFiberConj, OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
+    OpenPartialHomeomorph.symm_symm, OpenPartialHomeomorph.trans_assoc]
 
 /-- If `F` maps the strip `ℝ × φ.source` onto itself, the conjugate is defined on the strip
 `ℝ × φ.target`. -/
@@ -71,43 +73,16 @@ theorem openStripFiberConj_source (hs : F.source = univ ×ˢ φ.source)
     (ht : F.target = univ ×ˢ φ.source) :
     (openStripFiberConj φ F).source = univ ×ˢ φ.target := by
   ext ⟨x, y⟩
-  simp only [openStripFiberConj, OpenPartialHomeomorph.trans_source,
-    OpenPartialHomeomorph.symm_source, OpenPartialHomeomorph.prod_source,
-    OpenPartialHomeomorph.refl_source, mem_inter_iff, mem_preimage, mem_prod, mem_univ, true_and,
-    OpenPartialHomeomorph.prod_symm, OpenPartialHomeomorph.prod_apply,
-    OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply, id_eq, hs]
-  refine ⟨fun h => h.1, fun hy => ⟨hy, φ.map_target hy, ?_⟩⟩
-  have h := F.map_source (hs ▸ ⟨mem_univ x, φ.map_target hy⟩ : (x, φ.symm y) ∈ F.source)
-  rw [ht] at h
-  exact h.2
+  simpa [openStripFiberConj, hs] using fun hy : y ∈ φ.target =>
+    ⟨φ.map_target hy, ((hs ▸ ht ▸ F.mapsTo :) ⟨mem_univ x, φ.map_target hy⟩).2⟩
 
 /-- If `F` maps the strip `ℝ × φ.source` onto itself, the conjugate maps the strip
 `ℝ × φ.target` onto itself. -/
 theorem openStripFiberConj_target (hs : F.source = univ ×ˢ φ.source)
     (ht : F.target = univ ×ˢ φ.source) :
     (openStripFiberConj φ F).target = univ ×ˢ φ.target := by
-  ext ⟨x, y⟩
-  simp only [openStripFiberConj, OpenPartialHomeomorph.trans_target,
-    OpenPartialHomeomorph.symm_target, OpenPartialHomeomorph.prod_target,
-    OpenPartialHomeomorph.refl_target, mem_inter_iff, mem_preimage, mem_prod, mem_univ, true_and,
-    OpenPartialHomeomorph.prod_symm, OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
-    OpenPartialHomeomorph.prod_apply, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-    OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply, id_eq, ht]
-  refine ⟨fun h => h.1.1, fun hy => ⟨⟨hy, φ.map_target hy⟩, ?_⟩⟩
-  have h := F.map_target (ht ▸ ⟨mem_univ x, φ.map_target hy⟩ : (x, φ.symm y) ∈ F.target)
-  rw [hs] at h
-  exact h.2
-
-/-- The inverse of a strictly increasing open partial homeomorphism of `ℝ` is strictly
-increasing on its target. -/
-theorem _root_.StrictMonoOn.symm_openPartialHomeomorph (hφ : StrictMonoOn φ φ.source) :
-    StrictMonoOn φ.symm φ.target := by
-  intro a ha b hb hab
-  by_contra h
-  rw [not_lt] at h
-  have := hφ.monotoneOn (φ.map_target hb) (φ.map_target ha) h
-  rw [φ.right_inv ha, φ.right_inv hb] at this
-  exact (lt_irrefl _ (hab.trans_le this))
+  rw [← OpenPartialHomeomorph.symm_source, openStripFiberConj_symm]
+  exact openStripFiberConj_source ht hs
 
 namespace IsOpenStripTwistLift
 
@@ -117,11 +92,9 @@ open strip `ℝ × J`, `J = φ.source`, and `φ` is strictly increasing on `J`, 
 theorem openStripFiberConj (hF : IsOpenStripTwistLift ℓ φ.source F)
     (hφ : StrictMonoOn φ φ.source) :
     IsOpenStripTwistLift ℓ φ.target (TauCeti.openStripFiberConj φ F) := by
-  have hφs := hφ.symm_openPartialHomeomorph
-  have hmaps : ∀ x, ∀ y ∈ φ.source, (F (x, y)).2 ∈ φ.source := fun x y hy => by
-    have h := F.map_source (hF.source_eq ▸ ⟨mem_univ x, hy⟩ : (x, y) ∈ F.source)
-    rw [hF.target_eq] at h
-    exact h.2
+  have hφs := Function.strictMonoOn_of_rightInvOn_of_mapsTo hφ φ.rightInvOn φ.mapsTo_symm
+  have hmaps : ∀ x, ∀ y ∈ φ.source, (F (x, y)).2 ∈ φ.source := fun x y hy =>
+    (hF.mapsTo ⟨mem_univ x, hy⟩).2
   refine
     { period_pos := hF.period_pos
       nonempty := φ.image_source_eq_target ▸ hF.nonempty.image φ
@@ -160,25 +133,25 @@ end IsOpenStripTwistLift
 namespace IsMonotoneTwistMap
 
 /-- **An increasing `C¹` change of height keeps a monotone twist map.** If `F` is a monotone twist
-map of the open strip `ℝ × J`, `J = φ.source`, and `φ` is strictly increasing on `J`, with `φ` and
-`φ⁻¹` of class `C¹` and `(φ⁻¹)' > 0` on `φ.target`, then the conjugate of `F` by
-`(x, y) ↦ (x, φ(y))` is a monotone twist map of the open strip `ℝ × φ.target`, with twist
-`∂F₁/∂y · (φ⁻¹)'`. -/
+map of the open strip `ℝ × J`, `J = φ.source`, and `φ` is `C¹` with `φ' > 0` on `J`, then the
+conjugate of `F` by `(x, y) ↦ (x, φ(y))` is a monotone twist map of the open strip
+`ℝ × φ.target`, with twist `∂F₁/∂y · (φ⁻¹)' = ∂F₁/∂y / φ'(φ⁻¹)`. -/
 theorem openStripFiberConj (hF : IsMonotoneTwistMap ℓ φ.source F)
-    (hφ : StrictMonoOn φ φ.source) (hφd : ContDiffOn ℝ 1 φ φ.source)
-    (hφsd : ContDiffOn ℝ 1 φ.symm φ.target) (hderiv : ∀ y ∈ φ.target, 0 < deriv φ.symm y) :
+    (hφd : ContDiffOn ℝ 1 φ φ.source) (hderiv : ∀ y ∈ φ.source, 0 < deriv φ y) :
     IsMonotoneTwistMap ℓ φ.target (TauCeti.openStripFiberConj φ F) := by
-  have hT := hF.toIsOpenStripTwistLift.openStripFiberConj hφ
+  have hT := hF.toIsOpenStripTwistLift.openStripFiberConj <|
+    strictMonoOn_of_deriv_pos hF.ordConnected.convex hφd.continuousOn
+      fun y hy => hderiv y (interior_subset hy)
+  have hφy : ∀ y ∈ φ.target, HasDerivAt φ (deriv φ (φ.symm y)) (φ.symm y) := fun y hy =>
+    ((hφd.differentiableOn one_ne_zero).differentiableAt
+      (φ.open_source.mem_nhds (φ.map_target hy))).hasDerivAt
   have hin : MapsTo (fun p : ℝ × ℝ => (p.1, φ.symm p.2)) (univ ×ˢ φ.target)
       (univ ×ˢ φ.source) := fun p hp => ⟨mem_univ _, φ.map_target hp.2⟩
+  have hφs : ContDiffOn ℝ 1 φ.symm φ.target := fun y hy =>
+    (φ.contDiffAt_symm_deriv (hderiv _ (φ.map_target hy)).ne' hy (hφy y hy) ((hφd _
+      (φ.map_target hy)).contDiffAt (φ.open_source.mem_nhds (φ.map_target hy)))).contDiffWithinAt
   have hinC : ContDiffOn ℝ 1 (fun p : ℝ × ℝ => (p.1, φ.symm p.2)) (univ ×ˢ φ.target) :=
-    contDiffOn_fst.prodMk (hφsd.comp contDiffOn_snd fun p hp => hp.2)
-  have hF₁ : MapsTo F (univ ×ˢ φ.source) (univ ×ˢ φ.source) := fun p hp => by
-    have h := F.map_source (hF.source_eq ▸ hp)
-    rwa [hF.target_eq] at h
-  have hF₂ : MapsTo F.symm (univ ×ˢ φ.source) (univ ×ˢ φ.source) := fun p hp => by
-    have h := F.map_target (hF.target_eq ▸ hp)
-    rwa [hF.source_eq] at h
+    contDiffOn_fst.prodMk (hφs.comp contDiffOn_snd fun p hp => hp.2)
   have hout : ∀ {G : ℝ × ℝ → ℝ × ℝ}, ContDiffOn ℝ 1 G (univ ×ˢ φ.source) →
       MapsTo G (univ ×ˢ φ.source) (univ ×ˢ φ.source) →
       ContDiffOn ℝ 1 (fun p : ℝ × ℝ => ((G (p.1, φ.symm p.2)).1, φ (G (p.1, φ.symm p.2)).2))
@@ -187,12 +160,12 @@ theorem openStripFiberConj (hF : IsMonotoneTwistMap ℓ φ.source F)
     exact (contDiffOn_fst.comp hc (mapsTo_univ _ _)).prodMk
       (hφd.comp (contDiffOn_snd.comp hc (mapsTo_univ _ _)) fun p hp => (hGm (hin hp)).2)
   have hGc : ContDiffOn ℝ 1 (TauCeti.openStripFiberConj φ F) (univ ×ˢ φ.target) :=
-    (hout hF.contDiffOn hF₁).congr fun p _ => openStripFiberConj_apply p
+    (hout hF.contDiffOn hF.mapsTo).congr fun p _ => openStripFiberConj_apply p
   refine
     { toIsOpenStripTwistLift := hT
       contDiffOn := hGc
-      contDiffOn_symm :=
-        (hout hF.contDiffOn_symm hF₂).congr fun p _ => openStripFiberConj_symm_apply p
+      contDiffOn_symm := openStripFiberConj_symm (φ := φ) (F := F) ▸
+        (hout hF.contDiffOn_symm hF.mapsTo_symm).congr fun p _ => openStripFiberConj_apply p
       fderiv_fst_pos := fun p hp => ?_ }
   obtain ⟨x, y⟩ := p
   have hy : y ∈ φ.target := hp.2
@@ -200,8 +173,6 @@ theorem openStripFiberConj (hF : IsMonotoneTwistMap ℓ φ.source F)
   have hFd : DifferentiableAt ℝ F (x, φ.symm y) :=
     (hF.contDiffOn.differentiableOn one_ne_zero).differentiableAt
       ((isOpen_univ.prod φ.open_source).mem_nhds hq)
-  have hφsdy : DifferentiableAt ℝ φ.symm y :=
-    (hφsd.differentiableOn one_ne_zero).differentiableAt (φ.open_target.mem_nhds hy)
   have hGd : DifferentiableAt ℝ (TauCeti.openStripFiberConj φ F) (x, y) :=
     (hGc.differentiableOn one_ne_zero).differentiableAt
       ((isOpen_univ.prod φ.open_target).mem_nhds hp)
@@ -211,12 +182,12 @@ theorem openStripFiberConj (hF : IsMonotoneTwistMap ℓ φ.source F)
       (φ.symm y) :=
     (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (φ.symm y)
       (hFd.hasFDerivAt.comp_hasDerivAt (φ.symm y) (hasDerivAt_prodMk_right x (φ.symm y)))
-  have h₃ := (h₂.comp y hφsdy.hasDerivAt).congr_of_eventuallyEq
+  have h₃ := (h₂.comp y (φ.hasDerivAt_symm hy (hderiv _ (φ.map_target hy)).ne'
+    (hφy y hy))).congr_of_eventuallyEq
     (f₁ := ⇑(ContinuousLinearMap.fst ℝ ℝ ℝ) ∘ (⇑(TauCeti.openStripFiberConj φ F) ∘ Prod.mk x))
     (Eventually.of_forall fun t => by simp)
-  have heq : (fderiv ℝ (TauCeti.openStripFiberConj φ F) (x, y) (0, 1)).1 = _ := h₁.unique h₃
-  rw [heq]
-  exact mul_pos (hF.fderiv_fst_pos _ hq) (hderiv y hy)
+  rw [show (fderiv ℝ (TauCeti.openStripFiberConj φ F) (x, y) (0, 1)).1 = _ from h₁.unique h₃]
+  exact mul_pos (hF.fderiv_fst_pos _ hq) (inv_pos.2 (hderiv _ (φ.map_target hy)))
 
 end IsMonotoneTwistMap
 
