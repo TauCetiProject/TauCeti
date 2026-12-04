@@ -20,8 +20,9 @@ is the rate matrix at reversed time `s`. Its off-diagonal entries are
 If `p` is a positive solution of the forward equation `p' = p ᵥ* Q` on `[0, T]`, then
 `s ↦ p (T - s)` solves the forward equation for these reversed rates, including one-sided
 derivatives at the endpoints. No normalization of the masses is needed. Q-matrix validity
-follows from `Matrix.IsMetzler.isQMatrix_reversedRate`. Continuity of the reversed rates
-holds wherever the original rates and masses are continuous and the masses do not vanish.
+follows from `Matrix.IsMetzler.isQMatrix_reversedRate`. If the original rates and masses are
+continuous on `[0, T]` and the masses do not vanish there, the reversed rates are continuous
+on `[0, T]`.
 
 ## References
 
