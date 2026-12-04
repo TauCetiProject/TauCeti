@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Garnir
+public import TauCeti.Combinatorics.Young.Garnir.Basic
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.RowStandardTableau
 
 /-!
