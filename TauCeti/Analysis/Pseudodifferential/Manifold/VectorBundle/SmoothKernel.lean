@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.Dual
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -94,8 +95,10 @@ as the projections onto spans of finitely many smooth sections, can be written i
   (`TauCeti.sectionSmoothKernelOperator_apply`). These values form a smooth section: near a point
   the integrand is smooth in `(x, y)`, read in the trivialization of `E` at `y`, and vanishes for
   `y` off a compact set. With smooth chart densities the operator has order `-∞`
-  (`TauCeti.sectionSmoothKernelOperator_mem_sectionSmoothingPseudodifferentialOperators`). This is
-  the bundle form of `TauCeti.smoothKernelOperator`.
+  (`TauCeti.sectionSmoothKernelOperator_mem_sectionSmoothingPseudodifferentialOperators`), and
+  every operator whose values are given weakly by these integrals is equal to it
+  (`TauCeti.eq_sectionSmoothKernelOperator_of_forall_apply_eq_integral`). This is the bundle form
+  of `TauCeti.smoothKernelOperator`.
 
 ## References
 
@@ -622,12 +625,9 @@ private theorem contMDiffAt_continuousLinearMapAt_kernel_apply
     contMDiffAt_clm_apply.2 fun v ↦ (hK t t' v).contMDiffAt hO
   -- The coordinates of `s` in `t` are smooth near `y₀`.
   have hs : ContMDiffAt (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
-      (fun p : M × M ↦ t.continuousLinearMapAt ℂ p.2 (s p.2)) (x₀, y₀) := by
-    refine ContMDiffAt.comp (x₀, y₀) (g := fun y ↦ t.continuousLinearMapAt ℂ y (s y)) ?_
-      contMDiffAt_snd
-    refine ((contMDiffAt_section_iff y₀).1 (s.contMDiff y₀)).congr_of_eventuallyEq ?_
-    filter_upwards [t.open_baseSet.mem_nhds hy₀] with y hy
-    exact t.continuousLinearMapAt_apply_of_mem ℂ hy _
+      (fun p : M × M ↦ t.continuousLinearMapAt ℂ p.2 (s p.2)) (x₀, y₀) :=
+    (ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt (R := ℂ)
+      (s.contMDiff y₀)).comp (x₀, y₀) contMDiffAt_snd
   refine (hA.clm_apply hs).congr_of_eventuallyEq ?_
   filter_upwards [hO] with p hp
   simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.coe_comp,
@@ -768,6 +768,27 @@ theorem sectionSmoothKernelOperator_apply (μ : Measure M) [IsFiniteMeasureOnCom
     [NormedSpace ℂ Z] [CompleteSpace Z] (L : F x →L[ℂ] Z) :
     L (sectionSmoothKernelOperator μ K hK hKc s x) = ∫ y, L (K x y (s y)) ∂μ :=
   map_kernelIntegral hK hKc s x L
+
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- An operator whose values are given weakly by the integrals of a smooth kernel `K`, in the sense
+`φ (P s x) = ∫ φ (K(x, y) (s y)) dμ(y)` for every continuous linear functional `φ` on `F_x`, is the
+integral operator of `K`: continuous linear functionals separate the points of a fibre. -/
+theorem eq_sectionSmoothKernelOperator_of_forall_apply_eq_integral (μ : Measure M)
+    [IsFiniteMeasureOnCompacts μ] (K : ∀ x y : M, E y →L[ℂ] F x)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : ∀ s x (φ : F x →L[ℂ] ℂ), φ (P s x) = ∫ y, φ (K x y (s y)) ∂μ) :
+    P = sectionSmoothKernelOperator μ K hK hKc := by
+  ext s x
+  have := separatingDual_fiber (𝕜 := ℂ) (F := W) F x
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun φ ↦ ?_
+  rw [hP, sectionSmoothKernelOperator_apply]
 
 /-- **The integral operator of a smooth kernel between bundles has order `-∞`**, for a measure
 `μ`, finite on compact sets, with a smooth density in every chart. -/

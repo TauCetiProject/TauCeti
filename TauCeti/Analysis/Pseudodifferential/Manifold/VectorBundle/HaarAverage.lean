@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKe
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 
 /-!
 # Averaging operators of order `-∞` between bundles over a compact group
@@ -251,12 +252,9 @@ private theorem continuous_transportKernel_apply
     (contMDiffAt_transportKernel hρ hΦ hΨ hK T T' hx hy₀ (g₀ := q₀.2)).continuousAt.comp
       (f := fun q : M × G ↦ ((x, q.1), q.2)) (x := q₀)
       ((continuous_const.prodMk continuous_fst).prodMk continuous_snd).continuousAt
-  have hu : ContinuousAt (fun q : M × G ↦ T.continuousLinearMapAt ℂ q.1 (s q.1)) q₀ := by
-    refine ContinuousAt.comp (g := fun y ↦ T.continuousLinearMapAt ℂ y (s y)) ?_
-      continuous_fst.continuousAt
-    refine ((contMDiffAt_section_iff q₀.1).1 (s.contMDiff q₀.1)).continuousAt.congr ?_
-    filter_upwards [T.open_baseSet.mem_nhds hy₀] with y hy
-    exact (T.continuousLinearMapAt_apply_of_mem ℂ hy _).symm
+  have hu : ContinuousAt (fun q : M × G ↦ T.continuousLinearMapAt ℂ q.1 (s q.1)) q₀ :=
+    (ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt (R := ℂ)
+      (s.contMDiff q₀.1)).continuousAt.comp continuous_fst.continuousAt
   refine (((φ.comp (T'.symmL ℂ x)).continuous.continuousAt.comp
     (hA.clm_apply hu))).congr ?_
   filter_upwards [(T.open_baseSet.preimage continuous_fst).mem_nhds hy₀] with q hq
