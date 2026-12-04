@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Basic
 public import TauCeti.Analysis.BoundedVariation.VectorMeasure
 import Mathlib.Analysis.BoundedVariation
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.VectorMeasure.Operations
 
 /-!
@@ -79,10 +80,7 @@ theorem map_derivativeMeasure (hf : BoundedVariationOn f univ) (Ω : Opens ℝ) 
   have hparts := hf.integral_deriv_smul_eq_neg_integral_vectorMeasure
     (ψ.contDiff.of_le (by simp)) ψ.hasCompactSupport
   -- On real scalars the pairing `lsmul` of `hparts` is multiplication.
-  have hB : (lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) = ContinuousLinearMap.mul ℝ ℝ := by
-    ext
-    simp
-  simp_rw [smul_eq_mul, hB] at hparts
+  simp_rw [smul_eq_mul, lsmul_eq_mul] at hparts
   simp_rw [hcomp, VectorMeasure.integral_smul_vectorMeasure, hint, hlineDeriv, mul_assoc,
     integral_const_mul, hparts, smul_eq_mul, mul_neg]
 
