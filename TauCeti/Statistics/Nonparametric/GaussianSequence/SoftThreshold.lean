@@ -8,11 +8,11 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Sign
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -44,7 +44,7 @@ Wavelet Models*, §8.2).
   Gaussian sequence model (Johnstone, Proposition 8.8).
 
 The bound `|y - η_λ(y)| ≤ |λ|` and the integrability of the squared error follow
-`CKSD.abs_softThreshold_sub_le` and `CKSD.lintegral_softThreshold_sub_sq_le` of the user's
+`CKSD.abs_softThreshold_sub_le` and `CKSD.lintegral_softThreshold_sub_sq_le` of the
 project `lean-CKSD` (`https://github.com/bjbraams/lean-CKSD`), file
 `CKSD/Nonparametric/HighDimensional/SparseMinimax.lean`.
 -/
@@ -61,11 +61,11 @@ namespace TauCeti
 /-! ### Soft thresholding -/
 
 /-- **Soft thresholding** at level `λ`: `η_λ(y) = sign y · (|y| - λ)₊`. -/
-@[expose] def softThreshold (lam y : ℝ) : ℝ := Real.sign y * max (|y| - lam) 0
+def softThreshold (lam y : ℝ) : ℝ := Real.sign y * max (|y| - lam) 0
 
 /-- The defining formula of soft thresholding. -/
 theorem softThreshold_def (lam y : ℝ) : softThreshold lam y = Real.sign y * max (|y| - lam) 0 :=
-  rfl
+  (rfl)
 
 /-- Soft thresholding is `y - λ` at and above `λ ≥ 0`. -/
 theorem softThreshold_of_le {lam y : ℝ} (hlam : 0 ≤ lam) (h : lam ≤ y) :
@@ -95,7 +95,13 @@ theorem softThreshold_zero_left (y : ℝ) : softThreshold 0 y = y := by
   · rw [softThreshold_of_le le_rfl h, sub_zero]
   · rw [softThreshold_of_le_neg le_rfl (by simpa using h), add_zero]
 
+/-- Soft thresholding vanishes at zero for every level. -/
+@[simp]
+theorem softThreshold_zero_right (lam : ℝ) : softThreshold lam 0 = 0 := by
+  simp [softThreshold_def]
+
 /-- Soft thresholding is odd. -/
+@[simp]
 theorem softThreshold_neg (lam y : ℝ) : softThreshold lam (-y) = -softThreshold lam y := by
   rw [softThreshold_def, softThreshold_def, Real.sign_neg, abs_neg, neg_mul]
 
@@ -116,8 +122,9 @@ theorem softThreshold_mul {c : ℝ} (hc : 0 ≤ c) (lam y : ℝ) :
 
 /-- Soft thresholding is measurable. -/
 @[fun_prop]
-theorem measurable_softThreshold (lam : ℝ) : Measurable (softThreshold lam) :=
-  measurable_real_sign.mul (by fun_prop)
+theorem measurable_softThreshold (lam : ℝ) : Measurable (softThreshold lam) := by
+  unfold softThreshold
+  exact measurable_real_sign.mul (by fun_prop)
 
 /-- At a level `λ ≤ 0`, soft thresholding moves every nonzero point away from `0` by `|λ|`:
 `η_λ(y) = y - λ sign y`. -/
@@ -134,8 +141,7 @@ theorem softThreshold_of_nonpos {lam : ℝ} (hlam : lam ≤ 0) (y : ℝ) :
 theorem abs_sub_softThreshold_le (lam y : ℝ) : |y - softThreshold lam y| ≤ |lam| := by
   rcases le_total lam 0 with hlam | hlam
   · rw [softThreshold_of_nonpos hlam, sub_sub_cancel, abs_mul]
-    refine mul_le_of_le_one_right (abs_nonneg _) ?_
-    rcases Real.sign_apply_eq y with h | h | h <;> simp [h]
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sign_le_one y)
   rw [abs_of_nonneg hlam]
   rcases le_total lam y with h | h
   · rw [softThreshold_of_le hlam h, sub_sub_cancel, abs_of_nonneg hlam]
@@ -144,32 +150,54 @@ theorem abs_sub_softThreshold_le (lam y : ℝ) : |y - softThreshold lam y| ≤ |
   · rw [softThreshold_of_abs_le (abs_le.2 ⟨h', h⟩), sub_zero]
     exact abs_le.2 ⟨h', h⟩
 
+/-- The squared part removed by soft thresholding is bounded by the squared level. -/
+theorem sub_softThreshold_sq_le (lam y : ℝ) : (y - softThreshold lam y) ^ 2 ≤ lam ^ 2 := by
+  rw [← sq_abs, ← sq_abs lam]
+  exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_softThreshold_le lam y) 2
+
+/-- For a nonnegative level, the part removed by soft thresholding is clamping to `[-λ, λ]`. -/
+theorem sub_softThreshold_eq_max_min {lam : ℝ} (hlam : 0 ≤ lam) (y : ℝ) :
+    y - softThreshold lam y = max (-lam) (min lam y) := by
+  rcases le_total lam y with h | h
+  · rw [softThreshold_of_le hlam h, min_eq_left h, max_eq_right (by linarith)]
+    ring
+  rcases le_total y (-lam) with h' | h'
+  · rw [softThreshold_of_le_neg hlam h', min_eq_right h, max_eq_left h']
+    ring
+  · rw [softThreshold_of_abs_le (abs_le.2 ⟨h', h⟩), min_eq_right h, max_eq_right h', sub_zero]
+
+/-- For a nonnegative level, soft thresholding is continuous. -/
+@[fun_prop]
+theorem continuous_softThreshold {lam : ℝ} (hlam : 0 ≤ lam) : Continuous (softThreshold lam) := by
+  have h (y : ℝ) : softThreshold lam y = y - max (-lam) (min lam y) := by
+    rw [← sub_softThreshold_eq_max_min hlam]
+    ring
+  simp_rw [funext h]
+  fun_prop
+
 /-- For `λ ≥ 0`, the part `y - η_λ(y)` removed by soft thresholding is monotone in `y`. -/
 theorem monotone_sub_softThreshold {lam : ℝ} (hlam : 0 ≤ lam) :
     Monotone fun y ↦ y - softThreshold lam y := by
-  have key (y : ℝ) : y - softThreshold lam y = max (-lam) (min lam y) := by
-    rcases le_total lam y with h | h
-    · rw [softThreshold_of_le hlam h, min_eq_left h, max_eq_right (by linarith)]
-      ring
-    rcases le_total y (-lam) with h' | h'
-    · rw [softThreshold_of_le_neg hlam h', min_eq_right h, max_eq_left h']
-      ring
-    · rw [softThreshold_of_abs_le (abs_le.2 ⟨h', h⟩), min_eq_right h, max_eq_right h', sub_zero]
   intro y y' hy
-  simp only [key]
+  simp only [sub_softThreshold_eq_max_min hlam]
   exact max_le_max le_rfl (min_le_min le_rfl hy)
 
 /-! ### The risk -/
 
 /-- The one-coordinate **risk of soft thresholding**: `r(λ, θ) = E (η_λ(θ + Z) - θ)²` for a
 standard Gaussian `Z`. -/
-@[expose] def softThresholdRisk (lam θ : ℝ) : ℝ :=
+def softThresholdRisk (lam θ : ℝ) : ℝ :=
   ∫ z, (softThreshold lam (θ + z) - θ) ^ 2 ∂gaussianReal 0 1
 
 /-- The defining formula of the soft-thresholding risk. -/
 theorem softThresholdRisk_def (lam θ : ℝ) :
     softThresholdRisk lam θ = ∫ z, (softThreshold lam (θ + z) - θ) ^ 2 ∂gaussianReal 0 1 :=
-  rfl
+  (rfl)
+
+/-- The squared-error risk of soft thresholding is nonnegative. -/
+theorem softThresholdRisk_nonneg (lam θ : ℝ) : 0 ≤ softThresholdRisk lam θ := by
+  rw [softThresholdRisk_def]
+  exact integral_nonneg fun _ ↦ sq_nonneg _
 
 /-- At level `0` soft thresholding is the identity, with risk `1`. -/
 @[simp]
@@ -189,9 +217,7 @@ theorem integrable_softThreshold_add_sub_sq (lam a b μ : ℝ) (v : ℝ≥0) :
   refine ((hq.const_mul 2).add (integrable_const (2 * lam ^ 2))).mono'
     (by fun_prop : Measurable fun z ↦ (softThreshold lam (a + z) - b) ^ 2).aestronglyMeasurable
     (ae_of_all _ fun z ↦ ?_)
-  have h2 : (a + z - softThreshold lam (a + z)) ^ 2 ≤ lam ^ 2 := by
-    rw [← sq_abs, ← sq_abs lam]
-    exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_softThreshold_le lam (a + z)) 2
+  have h2 := sub_softThreshold_sq_le lam (a + z)
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   simp only [Pi.add_apply]
   nlinarith [sq_nonneg (a + z - b + (a + z - softThreshold lam (a + z)))]
@@ -202,9 +228,7 @@ theorem softThresholdRisk_le_one_add_sq {lam : ℝ} (hlam : 0 ≤ lam) (θ : ℝ
     softThresholdRisk lam θ ≤ 1 + lam ^ 2 := by
   set c : ℝ → ℝ := fun y ↦ y - softThreshold lam y
   have hpt (z : ℝ) : (softThreshold lam (θ + z) - θ) ^ 2 ≤ z ^ 2 - 2 * c θ * z + lam ^ 2 := by
-    have hc : c (θ + z) ^ 2 ≤ lam ^ 2 := by
-      rw [← sq_abs, ← sq_abs lam]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_softThreshold_le lam (θ + z)) 2
+    have hc : c (θ + z) ^ 2 ≤ lam ^ 2 := sub_softThreshold_sq_le lam (θ + z)
     have hmono : 0 ≤ z * (c (θ + z) - c θ) := by
       rcases le_total 0 z with h | h
       · exact mul_nonneg h (sub_nonneg.2 (monotone_sub_softThreshold hlam (by linarith)))
@@ -343,7 +367,7 @@ theorem softThresholdRisk_sub_sq_eq {lam : ℝ} (hlam : 0 ≤ lam) (θ : ℝ) :
         rw [integral_sub hrisk (hp1.mul_const _), integral_mul_const,
           integral_gaussianPDFReal_eq_one 0 one_ne_zero, one_mul, softThresholdRisk_def,
           integral_gaussianReal_eq_integral_smul one_ne_zero]
-        rfl
+        simp only [smul_eq_mul, p]
     _ = ∫ z, (Ioi (lam - θ)).indicator g z + (Ioi (lam + θ)).indicator g (-z) :=
         integral_congr_ae (ae_of_all _ hpt)
     _ = _ := by
@@ -401,13 +425,11 @@ theorem hasDerivAt_softThresholdRisk_sub_sq {lam : ℝ} (hlam : 0 ≤ lam) (θ :
 `Z - λ sign (θ + Z)` is at most `|Z| + |λ|` in absolute value, with equality at `θ = 0`. -/
 theorem softThresholdRisk_le_of_nonpos {lam : ℝ} (hlam : lam ≤ 0) (θ : ℝ) :
     softThresholdRisk lam θ ≤ softThresholdRisk lam 0 := by
-  have hs (y : ℝ) : |Real.sign y| ≤ 1 := by
-    rcases Real.sign_apply_eq y with h | h | h <;> simp [h]
   have hpt (z : ℝ) : (softThreshold lam (θ + z) - θ) ^ 2 ≤ (|z| - lam) ^ 2 := by
     rw [softThreshold_of_nonpos hlam, ← sq_abs (|z| - lam)]
     refine sq_le_sq' ?_ ?_ <;> rw [abs_of_nonneg (by linarith [abs_nonneg z])]
-    · nlinarith [abs_le.1 (hs (θ + z)), neg_abs_le z]
-    · nlinarith [abs_le.1 (hs (θ + z)), le_abs_self z]
+    · nlinarith [abs_le.1 (Real.abs_sign_le_one (θ + z)), neg_abs_le z]
+    · nlinarith [abs_le.1 (Real.abs_sign_le_one (θ + z)), le_abs_self z]
   have hq : Integrable (fun z : ℝ ↦ (|z| - lam) ^ 2) (gaussianReal 0 1) := by
     refine (((TauCeti.integrable_pow_gaussianReal 0 1 2).sub
       ((Probability.integrable_abs_gaussianReal 0 1).const_mul (2 * lam))).add
@@ -459,7 +481,7 @@ theorem softThresholdRisk_le {lam : ℝ} (hlam : 0 ≤ lam) (θ : ℝ) :
       softThresholdRisk lam θ ≤ softThresholdRisk lam 0 + min (θ ^ 2) (1 + lam ^ 2) := by
   have h1 := softThresholdRisk_le_add_sq lam θ
   have h2 := softThresholdRisk_le_one_add_sq hlam θ
-  have h0 : 0 ≤ softThresholdRisk lam 0 := integral_nonneg fun _ ↦ sq_nonneg _
+  have h0 := softThresholdRisk_nonneg lam 0
   refine ⟨le_min h1 h2, ?_⟩
   rcases le_total (θ ^ 2) (1 + lam ^ 2) with h | h
   · rwa [min_eq_left h]
