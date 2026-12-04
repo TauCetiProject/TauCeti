@@ -20,10 +20,10 @@ category. Its fibre at `A` is `ModuleCat A`, pullback along `φ : A ⟶ B` is ex
 `ModuleCat.extendScalarsComp : D ⊗_A M ≅ D ⊗_B (B ⊗_A M)`, which sends `1 ⊗ m` to
 `1 ⊗ (1 ⊗ m)` (`ModuleCat.extendScalarsComp_hom_app_one_tmul`).
 
-Restricting `CommRingCat.moduleCatAdjPseudofunctor` in the same way gives `moduleAdjFamily R`,
-with values in `Adj Cat`: pullback along `φ` is the adjunction between extension and restriction
-of scalars. Its left adjoints, identity and composition isomorphisms are those of
-`moduleFamily R`. This is the form used to compare descent data with coalgebras.
+Restricting `TauCeti.CommRingCat.moduleCatAdjPseudofunctor` in the same way gives `moduleAdjFamily
+R`, with values in `Adj Cat`: pullback along `φ` is the adjunction between extension and restriction
+of scalars. Its left adjoints, identity and composition isomorphisms are those of `moduleFamily R`.
+This is the form used to compare descent data with coalgebras.
 
 ## Main declarations
 
@@ -34,7 +34,7 @@ of scalars. Its left adjoints, identity and composition isomorphisms are those o
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory Opposite Bicategory ModuleCat
 
@@ -48,94 +48,94 @@ along an algebra map is extension of scalars. -/
 -- The body is exposed so that the fibres and pullback functors are definitionally `ModuleCat A`
 -- and extension of scalars, as needed to state the lemmas below.
 @[expose]
-noncomputable def moduleFamily : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ᵖ Cat :=
-  ((unopUnop (CommAlgCat.{u} R) ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).toPseudofunctor).comp
+noncomputable def moduleFamily : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ ⥤ᵖ Cat :=
+  ((unopUnop (CommAlgCat.{v} R) ⋙ forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).toPseudofunctor).comp
     CommRingCat.moduleCatExtendScalarsPseudofunctor
 
 /-- The module pseudofunctor on `(CommAlgCat R)ᵒᵖ` with values in `Adj Cat`: the restriction of
-`CommRingCat.moduleCatAdjPseudofunctor`. Pullback along an algebra map is the adjunction between
-extension and restriction of scalars. -/
+`TauCeti.CommRingCat.moduleCatAdjPseudofunctor`. Pullback along an algebra map is the adjunction
+between extension and restriction of scalars. -/
 -- The body is exposed for the same reason as that of `moduleFamily`.
 @[expose]
-noncomputable def moduleAdjFamily : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ᵖ Adj Cat :=
-  ((unopUnop (CommAlgCat.{u} R) ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).toPseudofunctor).comp
-    CommRingCat.moduleCatAdjPseudofunctor
+noncomputable def moduleAdjFamily : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ ⥤ᵖ Adj Cat :=
+  ((unopUnop (CommAlgCat.{v} R) ⋙ forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).toPseudofunctor).comp
+    TauCeti.CommRingCat.moduleCatAdjPseudofunctor
 
 variable {R}
 
 @[simp]
-lemma moduleFamily_obj (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
-    (moduleFamily R).obj S = Cat.of (ModuleCat.{u} S.as.unop.unop) :=
+lemma moduleFamily_obj (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
+    (moduleFamily R).obj S = Cat.of (ModuleCat.{v} S.as.unop.unop) :=
   rfl
 
 @[simp]
-lemma moduleFamily_map {S T : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
+lemma moduleFamily_map {S T : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
     (moduleFamily R).map f = (extendScalars f.as.unop.unop.hom.toRingHom).toCatHom :=
   rfl
 
 @[simp]
-lemma moduleFamily_mapId (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+lemma moduleFamily_mapId (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     (moduleFamily R).mapId S = Cat.Hom.isoMk (extendScalarsId S.as.unop.unop) :=
   rfl
 
 @[simp]
-lemma moduleFamily_mapComp {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T)
+lemma moduleFamily_mapComp {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T)
     (g : T ⟶ U) :
     (moduleFamily R).mapComp f g = Cat.Hom.isoMk
       (extendScalarsComp f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom) :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_obj (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
-    (moduleAdjFamily R).obj S = .mk (Cat.of (ModuleCat.{u} S.as.unop.unop)) :=
+lemma moduleAdjFamily_obj (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
+    (moduleAdjFamily R).obj S = .mk (Cat.of (ModuleCat.{v} S.as.unop.unop)) :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_map {S T : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
+lemma moduleAdjFamily_map {S T : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) :
     (moduleAdjFamily R).map f = .mk (extendRestrictScalarsAdj f.as.unop.unop.hom.toRingHom).toCat :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapId_hom_τl (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+lemma moduleAdjFamily_mapId_hom_τl (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     ((moduleAdjFamily R).mapId S).hom.τl = ((moduleFamily R).mapId S).hom :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapId_inv_τl (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+lemma moduleAdjFamily_mapId_inv_τl (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     ((moduleAdjFamily R).mapId S).inv.τl = ((moduleFamily R).mapId S).inv :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapId_hom_τr (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+lemma moduleAdjFamily_mapId_hom_τr (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     ((moduleAdjFamily R).mapId S).hom.τr = (Cat.Hom.isoMk (restrictScalarsId S.as.unop.unop)).inv :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapId_inv_τr (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+lemma moduleAdjFamily_mapId_inv_τr (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :
     ((moduleAdjFamily R).mapId S).inv.τr = (Cat.Hom.isoMk (restrictScalarsId S.as.unop.unop)).hom :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapComp_hom_τl {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ}
+lemma moduleAdjFamily_mapComp_hom_τl {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ}
     (f : S ⟶ T) (g : T ⟶ U) :
     ((moduleAdjFamily R).mapComp f g).hom.τl = ((moduleFamily R).mapComp f g).hom :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapComp_inv_τl {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ}
+lemma moduleAdjFamily_mapComp_inv_τl {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ}
     (f : S ⟶ T) (g : T ⟶ U) :
     ((moduleAdjFamily R).mapComp f g).inv.τl = ((moduleFamily R).mapComp f g).inv :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapComp_hom_τr {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ}
+lemma moduleAdjFamily_mapComp_hom_τr {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ}
     (f : S ⟶ T) (g : T ⟶ U) :
     ((moduleAdjFamily R).mapComp f g).hom.τr = (Cat.Hom.isoMk
       (restrictScalarsComp f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).inv :=
   rfl
 
 @[simp]
-lemma moduleAdjFamily_mapComp_inv_τr {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ}
+lemma moduleAdjFamily_mapComp_inv_τr {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ}
     (f : S ⟶ T) (g : T ⟶ U) :
     ((moduleAdjFamily R).mapComp f g).inv.τr = (Cat.Hom.isoMk
       (restrictScalarsComp f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).hom :=

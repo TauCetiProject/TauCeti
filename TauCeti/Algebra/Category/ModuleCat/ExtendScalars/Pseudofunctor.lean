@@ -15,15 +15,16 @@ Mathlib's `CommRingCat.moduleCatExtendScalarsPseudofunctor` sends a commutative 
 `ModuleCat R` and a ring map `f : R ⟶ S` to extension of scalars `S ⊗_R -`. Each extension of
 scalars has restriction of scalars as a right adjoint (`ModuleCat.extendRestrictScalarsAdj`), and
 the unit and composition isomorphisms of extension of scalars are by definition the conjugates of
-those of restriction of scalars. This file packages these adjunctions into a pseudofunctor
-`CommRingCat.moduleCatAdjPseudofunctor : LocallyDiscrete CommRingCat ⥤ᵖ Adj Cat`, whose left
-adjoints, identity and composition isomorphisms are those of
-`CommRingCat.moduleCatExtendScalarsPseudofunctor`. Pseudofunctors into `Adj Cat` are the input of
-the comparison between descent data and coalgebras.
+the inverses of those of restriction of scalars. This file packages these adjunctions into a
+pseudofunctor `TauCeti.CommRingCat.moduleCatAdjPseudofunctor` from `LocallyDiscrete CommRingCat` to
+`Adj Cat`, whose left adjoints, identity and composition isomorphisms are those of
+`CommRingCat.moduleCatExtendScalarsPseudofunctor`, and whose right components are the inverses of
+`ModuleCat.restrictScalarsId` and `ModuleCat.restrictScalarsComp`. Pseudofunctors into `Adj Cat` are
+the input of the comparison between descent data and coalgebras.
 
 ## Main declarations
 
-* `CommRingCat.moduleCatAdjPseudofunctor`: the pseudofunctor sending `f : R ⟶ S` to the
+* `TauCeti.CommRingCat.moduleCatAdjPseudofunctor`: the pseudofunctor sending `f : R ⟶ S` to the
   adjunction `extendScalars f ⊣ restrictScalars f`.
 -/
 
@@ -33,13 +34,14 @@ universe u
 
 open CategoryTheory ModuleCat Bicategory
 
-namespace CommRingCat
+namespace TauCeti.CommRingCat
 
 /-- The pseudofunctor from `LocallyDiscrete CommRingCat` to `Adj Cat` sending a commutative ring
 `R` to `ModuleCat R` and a ring map `f` to the adjunction between extension and restriction of
-scalars along `f`. Its identity and composition isomorphisms are `ModuleCat.extendScalarsId` and
-`ModuleCat.extendScalarsComp` on left adjoints and `ModuleCat.restrictScalarsId` and
-`ModuleCat.restrictScalarsComp` on right adjoints. -/
+scalars along `f`. The forward identity and composition isomorphisms have left components
+`ModuleCat.extendScalarsId` and `ModuleCat.extendScalarsComp`, and right components the inverses of
+`ModuleCat.restrictScalarsId` and `ModuleCat.restrictScalarsComp` (right components of
+`2`-morphisms of `Adj Cat` go in the opposite direction). -/
 @[expose, simps! obj map mapId mapComp]
 noncomputable def moduleCatAdjPseudofunctor :
     LocallyDiscrete CommRingCat.{u} ⥤ᵖ Adj Cat.{u, u + 1} :=
@@ -76,6 +78,6 @@ noncomputable def moduleCatAdjPseudofunctor :
       ext1
       simpa using extendScalars_comp_id f.hom)
 
-end CommRingCat
+end TauCeti.CommRingCat
 
 
