@@ -39,7 +39,7 @@ At `x = 0` the product `0 ^ α * 0 ^ (1 - α)` vanishes for every real `α`, sin
 positive. A real power distributes over a product `c * r` whose factor `r` is neither `0` nor `∞`,
 and `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for such `q` and `α ≠ 0`; these handle
 the integrand `p ^ α q ^ (1 - α)` of Hellinger integrals. So does the inequality
-`α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1` and finite `q`, the weighted inequality of
+`α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1`, the weighted inequality of
 arithmetic and geometric means for the weights `1 / α` and `1 - 1 / α`; for `α > 1` and finite
 `p` and `q` it is an equality exactly when `p = q`, by the strict tangent-line inequality for
 real powers.
@@ -133,7 +133,7 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow`:
   `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for `α ≠ 0` and `q ≠ 0, ∞`.
 * `ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add`:
-  `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1` and finite `q`.
+  `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1`.
 * `ENNReal.ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff`: its equality case, `p = q`, for `α > 1`
   and finite `p` and `q`.
 * `ENNReal.le_rpow_add`: `x ^ y * x ^ z ≤ x ^ (y + z)` for all real `y` and `z`.
@@ -283,14 +283,16 @@ theorem rpow_mul_rpow_one_sub_rpow_inv_mul_rpow (p : ℝ≥0∞) {q : ℝ≥0∞
     mul_inv_cancel₀ hα, rpow_one, mul_assoc, ← rpow_add _ _ hq0 hq,
     show (1 - α) * α⁻¹ + (1 - α⁻¹) = 0 by field_simp; ring, rpow_zero, mul_one]
 
-/-- For `α ≥ 1` and finite `q`, `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q`. Where `q = 0 < p` the right
-side is `∞`; elsewhere this is the weighted inequality of arithmetic and geometric means applied
-to `p ^ α q ^ (1 - α)` and `q` with weights `1 / α` and `1 - 1 / α`. -/
-theorem ofReal_mul_le_rpow_mul_rpow_one_sub_add {α : ℝ} (hα : 1 ≤ α) (p : ℝ≥0∞)
-    {q : ℝ≥0∞} (hq : q ≠ ∞) :
+/-- For `α ≥ 1`, `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q`. For `α > 1`, where `q = ∞` or
+`q = 0 < p` the right side is `∞`; elsewhere this is the weighted inequality of arithmetic and
+geometric means applied to `p ^ α q ^ (1 - α)` and `q` with weights `1 / α` and `1 - 1 / α`. -/
+theorem ofReal_mul_le_rpow_mul_rpow_one_sub_add {α : ℝ} (hα : 1 ≤ α) (p q : ℝ≥0∞) :
     ENNReal.ofReal α * p ≤ p ^ α * q ^ (1 - α) + ENNReal.ofReal (α - 1) * q := by
   rcases hα.eq_or_lt with rfl | hα
   · simp
+  by_cases hq : q = ∞
+  · rw [hq, mul_top (ofReal_pos.mpr (sub_pos.mpr hα)).ne', add_top]
+    exact le_top
   have hα0 : 0 < α := by linarith
   by_cases hq0 : q = 0
   · by_cases hp0 : p = 0

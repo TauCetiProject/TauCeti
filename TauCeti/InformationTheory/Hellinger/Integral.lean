@@ -276,9 +276,7 @@ theorem mul_le_hellingerIntegral_add_mul {P Q : Measure X} [SigmaFinite P] [Sigm
         (lintegral_const_mul_rnDeriv_self_add P Q _).symm
     _ ≤ ∫⁻ x, P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) +
           ENNReal.ofReal (α - 1) * Q.rnDeriv (P + Q) x ∂(P + Q) := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [Q.rnDeriv_lt_top (P + Q)] with x hq
-        exact ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add hα _ hq.ne
+        exact lintegral_mono fun x ↦ ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add hα _ _
     _ = hellingerIntegral α P Q + ENNReal.ofReal (α - 1) * Q univ := by
         rw [lintegral_add_const_mul_rnDeriv_add_self P Q
           (measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)), hellingerIntegral_def]
@@ -349,8 +347,8 @@ theorem hellingerIntegral_eq_one_iff {P Q : Measure X} [IsProbabilityMeasure P]
     filter_upwards [hae, P.rnDeriv_lt_top (P + Q), Q.rnDeriv_lt_top (P + Q)] with x hx hp hq
     exact (rnDeriv_rpow_mul_rpow_eq_ofReal_mul_add_iff hα0 hα1 hp.ne hq.ne).mp hx
   · have hae := ae_eq_of_ae_le_of_lintegral_le
-      ((Q.rnDeriv_lt_top (P + Q)).mono fun x hq ↦
-        ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add hα1.le (P.rnDeriv (P + Q) x) hq.ne)
+      (ae_of_all _ fun x ↦ ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add hα1.le
+        (P.rnDeriv (P + Q) x) (Q.rnDeriv (P + Q) x))
       (by rw [lintegral_const_mul_rnDeriv_self_add]
           exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top P univ))
       ((measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)).add
