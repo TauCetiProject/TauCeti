@@ -102,12 +102,8 @@ private theorem leftUnitorCLM_ofTensor (t : B ⊗[ℂ] F) :
 
 private theorem inner_leftUnitorCLM (z w : InteriorTensorProduct B φ) :
     inner A (leftUnitorCLM φ z) (leftUnitorCLM φ w) = inner A z w := by
-  have hc₁ := CStarModule.continuous_inner (A := A) (E := F)
-  have hc₂ := CStarModule.continuous_inner (A := A) (E := InteriorTensorProduct B φ)
-  refine induction_on z (isClosed_eq (hc₁.comp (((leftUnitorCLM φ).continuous.prodMk
-    continuous_const))) (hc₂.comp (continuous_id.prodMk continuous_const))) fun t => ?_
-  refine induction_on w (isClosed_eq (hc₁.comp (continuous_const.prodMk
-    (leftUnitorCLM φ).continuous)) (hc₂.comp (continuous_const.prodMk continuous_id))) fun t' => ?_
+  refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t => ?_
+  refine induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun t' => ?_
   rw [leftUnitorCLM_ofTensor, leftUnitorCLM_ofTensor, inner_ofTensor_ofTensor,
     innerForm_eq_inner_leftUnitor]
 
