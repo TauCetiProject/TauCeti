@@ -7,10 +7,10 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import Mathlib.Algebra.Polynomial.PartialFractions
+import Mathlib.Data.ZMod.Units
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.Algebra.Polynomial.PartialFractions
 
 /-!
 # The discriminant near a polynomial with a single double root
@@ -37,7 +37,7 @@ for every `h` for which the left-hand polynomial stays monic of degree `deg g + 
 ## Main results
 
 * `Polynomial.discr_X_sub_C_sq_mul_add_C_mul`: the identity over a ring with `π ^ 2 = 0`.
-* `Polynomial.discr_modEq_of_dvd_sub_X_sub_C_sq_mul`: the congruence modulo `p ^ 2` for an
+* `Polynomial.Monic.discr_modEq_of_dvd_sub_X_sub_C_sq_mul`: the congruence modulo `p ^ 2` for an
   integral polynomial congruent to `(X - r) ^ 2 * g` modulo `p`.
 * `Polynomial.sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p` and `g` with
   `p ∤ g(r)` and `p ∤ disc g`, `p ^ 2` divides `disc f` exactly when it divides `f(r)`.
@@ -45,7 +45,7 @@ for every `h` for which the left-hand polynomial stays monic of degree `deg g + 
 ## Implementation notes
 
 Over `R`, the polynomials `(X - r) ^ 2` and `g` are coprime because `g(r)` is a unit, so the
-partial fraction decomposition `Polynomial.eq_quo_mul_prod_add_sum_rem_mul_prod` writes
+partial fraction decomposition `Polynomial.exists_eq_mul_X_sub_C_pow_add_mul` writes
 `h = K (X - r) ^ 2 + ρ g` with `deg ρ < 2`. This factors `(X - r) ^ 2 g + π h` exactly as
 `((X - r) ^ 2 + π ρ) (g + π K)`, a one-step Hensel lift. The discriminant of a product of monic
 polynomials (`Polynomial.Monic.discr_mul`) then separates the quadratic factor, whose
@@ -71,28 +71,9 @@ private theorem mul_eq_mul_of_mk_eq {π : R} (hπ : π ^ 2 = 0) {x y : R}
   obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (Ideal.Quotient.eq.mp h)
   linear_combination c * hπ - π * hc
 
-/-- If `g` is monic and `g(r)` is a unit, every `h` is `K (X - r) ^ 2 + ρ g` with `deg ρ < 2`: the
-partial fraction decomposition of `h / ((X - r) ^ 2 g)`. -/
-private theorem exists_eq_mul_X_sub_C_sq_add_mul {r : R} {g : R[X]} (hg : g.Monic)
-    (hgr : IsUnit (g.eval r)) (h : R[X]) :
-    ∃ K ρ : R[X], h = K * (X - C r) ^ 2 + ρ * g ∧ ρ.degree < 2 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨0, 0, Subsingleton.elim _ _, by rw [degree_zero]; exact WithBot.bot_lt_coe 2⟩
-  have hcop := ((isCoprime_X_sub_C_iff_isUnit_eval g).mpr hgr).pow_left (m := 2)
-  obtain ⟨q, ρ, hρ, hq⟩ := eq_quo_mul_prod_add_sum_rem_mul_prod (s := Finset.univ) h
-    (g := ![(X - C r) ^ 2, g]) (by simp [Fin.forall_fin_two, ((monic_X_sub_C r).pow 2), hg])
-    (by intro i _ j _ hij; fin_cases i <;> fin_cases j <;> simp_all [hcop.symm])
-  have e₀ : (Finset.univ : Finset (Fin 2)).erase 0 = {1} := by decide
-  have e₁ : (Finset.univ : Finset (Fin 2)).erase 1 = {0} := by decide
-  refine ⟨q * g + ρ 1, ρ 0, ?_, ?_⟩
-  · simp only [Fin.prod_univ_two, Fin.sum_univ_two, e₀, e₁, Finset.prod_singleton] at hq
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hq
-    linear_combination hq
-  · have hX := (monic_X_sub_C r).pow 2
-    have hXdeg : ((X - C r) ^ 2).degree = 2 := by
-      rw [degree_eq_natDegree hX.ne_zero, (monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C]
-      rfl
-    simpa [hXdeg] using hρ 0 (Finset.mem_univ 0)
+/-- The square of a monic linear polynomial has degree `2`. -/
+private theorem natDegree_X_sub_C_sq [Nontrivial R] (r : R) : ((X - C r) ^ 2).natDegree = 2 := by
+  compute_degree!
 
 /-- The monic quadratic `(X - r) ^ 2 + π ρ` with `π ^ 2 = 0` and `deg ρ < 2` has discriminant
 `-4 π ρ(r)`. -/
@@ -121,10 +102,9 @@ theorem discr_X_sub_C_sq_mul_add_C_mul {π : R} (hπ : π ^ 2 = 0) {r : R} {g h 
       -4 * (π * h.eval r) * g.eval r ^ 3 * g.discr := by
   nontriviality R
   have hX : ((X - C r) ^ 2).Monic := (monic_X_sub_C r).pow 2
-  have hXdeg : ((X - C r) ^ 2).natDegree = 2 := by
-    rw [(monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C, mul_one]
+  have hXdeg := natDegree_X_sub_C_sq r
   -- A one-step Hensel lift: `(X - r) ^ 2 g + π h = ((X - r) ^ 2 + π ρ) (g + π K)`.
-  obtain ⟨K, ρ, hsplit, hρ⟩ := exists_eq_mul_X_sub_C_sq_add_mul hg hgr h
+  obtain ⟨K, ρ, hsplit, hρ⟩ := exists_eq_mul_X_sub_C_pow_add_mul h hg hgr 2
   replace hρ : ρ.natDegree < 2 := by
     by_cases hρ0 : ρ = 0
     · simp [hρ0]
@@ -172,7 +152,7 @@ theorem discr_X_sub_C_sq_mul_add_C_mul {π : R} (hπ : π ^ 2 = 0) {r : R} {g h 
 /-- **The discriminant modulo `p ^ 2` near a single double root.** Let `f` and `g` be monic
 integral polynomials with `deg f = deg g + 2` and `f ≡ (X - r) ^ 2 g (mod p)`, and let `g(r)` be
 prime to `p`. Then `disc f ≡ -4 · f(r) · g(r) ^ 3 · disc g (mod p ^ 2)`. -/
-theorem discr_modEq_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p : ℕ} (hf : f.Monic)
+theorem Monic.discr_modEq_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p : ℕ} (hf : f.Monic)
     (hg : g.Monic) (hdeg : f.natDegree = g.natDegree + 2)
     (hfg : C (p : ℤ) ∣ f - (X - C r) ^ 2 * g) (hgr : IsCoprime (g.eval r) p) :
     f.discr ≡ -4 * f.eval r * g.eval r ^ 3 * g.discr [ZMOD p ^ 2] := by
@@ -184,8 +164,7 @@ theorem discr_modEq_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p : ℕ}
     rw [← hh]
     refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨hdeg, hf⟩
       ⟨?_, (monic_X_sub_C r).pow 2 |>.mul hg⟩
-    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-      natDegree_X_sub_C, add_comm, mul_one]
+    rw [((monic_X_sub_C r).pow 2).natDegree_mul hg, natDegree_X_sub_C_sq, add_comm]
   -- Pass to `ZMod (p ^ 2)`, where `p` squares to zero; it is the zero ring only for `p = 1`.
   rcases eq_or_ne p 1 with rfl | hp1
   · simp [Int.modEq_one]
@@ -193,12 +172,8 @@ theorem discr_modEq_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p : ℕ}
     simpa [Nat.pow_eq_one] using hp1
   set φ := Int.castRingHom (ZMod (p ^ 2))
   have hπ : φ p ^ 2 = 0 := by simp [φ, ← Nat.cast_pow]
-  have hunit : IsUnit (φ (g.eval r)) := by
-    obtain ⟨a, b, hab⟩ := hgr.pow_right (n := 2)
-    refine IsUnit.of_mul_eq_one (φ a) ?_
-    calc φ (g.eval r) * φ a = φ (a * g.eval r + b * p ^ 2) := by
-          rw [map_add, map_mul, map_mul, map_pow, hπ, mul_zero, add_zero, mul_comm]
-      _ = 1 := by rw [hab, map_one]
+  have hunit : IsUnit (φ (g.eval r)) :=
+    (ZMod.isUnit_intCast_iff_isCoprime _ (p ^ 2)).mpr (by push_cast; exact hgr.symm.pow_left)
   have hmap : f.map φ = (X - C (φ r)) ^ 2 * g.map φ + C (φ p) * h.map φ := by simp [hfh]
   have key := discr_X_sub_C_sq_mul_add_C_mul hπ (r := φ r) (hg.map φ) (by rwa [eval_map_apply])
     (h := h.map φ) <| by
@@ -228,7 +203,7 @@ theorem sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p :
       exact this
     · exact (hpZ.coprime_iff_not_dvd.mpr hgr).pow_right
     · exact hpZ.coprime_iff_not_dvd.mpr hdg
-  have hmod := discr_modEq_of_dvd_sub_X_sub_C_sq_mul hf hg hdeg hfg
+  have hmod := hf.discr_modEq_of_dvd_sub_X_sub_C_sq_mul hg hdeg hfg
     (hpZ.coprime_iff_not_dvd.mpr hgr).symm
   rw [Int.dvd_iff_emod_eq_zero, hmod, ← Int.dvd_iff_emod_eq_zero,
     show -4 * f.eval r * g.eval r ^ 3 * g.discr = f.eval r * (-4 * g.eval r ^ 3 * g.discr) by ring]
