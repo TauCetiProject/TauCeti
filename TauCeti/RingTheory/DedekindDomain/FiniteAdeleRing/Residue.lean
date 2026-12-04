@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
-# Reduction of an integral finite idele
+# Residue maps of integral finite adeles and ideles
 
 An everywhere-integral finite idele has a unit component in each completed valuation ring.
 Reducing that component gives the homomorphism through which tame local characters are read.
+For integral finite adeles, the kernel of reduction on the coordinate at `v` is the completed
+ideal of `v`. This identifies entrywise reduction at a place with adelic congruence.
 -/
 
 public section
@@ -69,3 +73,30 @@ theorem residue_integralProj_units (v : HeightOneSpectrum R)
   exact (congrArg (IsLocalRing.residue _) (Units.coe_map (integralProj K v).toMonoidHom u)).symm
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The kernel of reduction at `v` is the completed ideal of the height-one prime `v`. -/
+@[simp] theorem ker_residue_comp_integralProj (v : HeightOneSpectrum R) :
+    RingHom.ker ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp (integralProj K v)) =
+      completedIdeal K v.asIdeal := by
+  let f := (IsLocalRing.residue (v.adicCompletionIntegers K)).comp (integralProj K v)
+  have hdiag (r : R) : algebraMap R (integralAdeles R K) r ∈ RingHom.ker f ↔ r ∈ v.asIdeal := by
+    rw [RingHom.mem_ker, RingHom.comp_apply, integralProj_algebraMap, ← RingHom.mem_ker,
+      IsLocalRing.ker_residue, ← Ideal.mem_comap, ← Ideal.under_def,
+      v.under_maximalIdeal_adicCompletionIntegers (K := K)]
+  have hle : completedIdeal K v.asIdeal ≤ RingHom.ker f := by
+    rw [completedIdeal_def, Ideal.map_le_iff_le_comap]
+    exact fun r hr ↦ (hdiag r).2 hr
+  -- Reduce the reverse inclusion to a diagonal representative modulo the completed ideal.
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal v.ne_bot x
+  have hrd : algebraMap R (integralAdeles R K) r ∈ RingHom.ker f := by
+    simpa only [sub_sub_cancel] using (RingHom.ker f).sub_mem hx (hle hr)
+  exact sub_add_cancel x _ ▸ (completedIdeal K v.asIdeal).add_mem hr
+    (algebraMap_mem_completedIdeal ((hdiag r).1 hrd))
+
+end IsDedekindDomain.FiniteAdeleRing

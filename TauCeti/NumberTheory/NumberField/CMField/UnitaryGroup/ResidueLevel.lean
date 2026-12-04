@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLev
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -52,6 +53,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   supported on the places and their conjugates. This follows from the lifting of local integral
   components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
+* `TauCeti.integralAdelicUnitaryGroup.ker_residuePi`: for a family with finite range, the kernel
+  of reduction is the principal level of the product of the distinct primes in the range.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
 * `TauCeti.inf_supportedOn_compl_le_residueLevel`: `K_H` contains the elements of `K₀` trivial at
@@ -69,7 +72,9 @@ The reduction at a family of places and the levels it cuts out follow `New.level
 `New.isOpen_levelOf`, `New.exists_reduceFamily_eq`, `New.relIndex_levelOf` and
 `New.inf_trivialOn_le_levelOf` in the file `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
-formalization here is independent of that code.
+formalization here is independent of that code. Identifying the kernel with the principal level
+supports the action by lifts in `New.Data.principalRep` in
+[`New/UpperBound/Objects/Rows.lean` at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean).
 -/
 
 public section
@@ -134,6 +139,43 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     (g : integralAdelicUnitaryGroup E ι) (i : σ) :
     residuePi E ι w g i = residueProj E ι (w i) g :=
   (rfl)
+
+open FiniteAdeleRing in
+/-- For a family with finite range, the kernel of reduction is the principal level of the product
+of the distinct primes in the range, viewed inside the integral adelic group. -/
+theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    (hw : (Set.range w).Finite) :
+    (residuePi E ι w).ker =
+      (principalUnitaryLevel E ι (∏ v ∈ hw.toFinset, v.asIdeal)).subgroupOf
+        (integralAdelicUnitaryGroup E ι) := by
+  ext g
+  let a := (((integralAdelicUnitaryGroupEquiv E ι).symm g : unitarySubgroup _) :
+    GL ι (integralAdeles (𝓞 E) E))
+  have ha : integralGL E ι a = ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) := by
+    rw [← coe_integralAdelicUnitaryGroupEquiv, MulEquiv.apply_symm_apply]
+  rw [Subgroup.mem_subgroupOf, mem_principalUnitaryLevel_iff, ← ha]
+  simp only [(integralGL_injective E ι).eq_iff, exists_eq_left]
+  rw [completedIdeal_prod_eq_iInf E (fun v _ u _ hvu ↦ v.isCoprime_of_ne u hvu)]
+  -- Reduction is trivial exactly when the entries of the difference from the identity vanish.
+  have hentry (i : σ) : residueProj E ι (w i) g = 1 ↔
+      ∀ j k, (a : Matrix ι ι (integralAdeles (𝓞 E) E)) j k - (1 : Matrix ι ι _) j k ∈
+        completedIdeal E (w i).asIdeal := by
+    let f := (residue ((w i).adicCompletionIntegers E)).comp (FiniteAdeleRing.integralProj E (w i))
+    have hlocal : integralProj E ι (w i) g =
+        GeneralLinearGroup.map (FiniteAdeleRing.integralProj E (w i)) a := by
+      apply GeneralLinearGroup.ext
+      intro j k
+      apply Subtype.ext
+      rw [coe_integralProj_apply, ← ha, integralGL_apply, GeneralLinearGroup.map_apply,
+        FiniteAdeleRing.coe_integralProj_apply]
+    rw [residueProj_apply, hlocal, ← GeneralLinearGroup.map_comp_apply]
+    change GeneralLinearGroup.map f a = 1 ↔ _
+    conv_lhs => rw [← map_one (GeneralLinearGroup.map f), GeneralLinearGroup.ext_iff]
+    simp only [← ker_residue_comp_integralProj, RingHom.mem_ker, map_sub, sub_eq_zero,
+      GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_one, f]
+  simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, residuePi_apply, hentry,
+    Submodule.mem_iInf, hw.mem_toFinset, Set.forall_mem_range]
+  exact ⟨fun h i j k ↦ h k i j, fun h k i j ↦ h i j k⟩
 
 /-! ### Surjectivity of the reduction at split places -/
 
