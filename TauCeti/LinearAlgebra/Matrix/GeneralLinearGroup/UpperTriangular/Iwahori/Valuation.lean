@@ -365,7 +365,7 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
     simpa [n, π, sub_eq_add_neg] using
-      Equiv.Perm.coe_permutationGL_mul_diagGL_inv_mul_mul_apply π⁻¹ s k i j
+      TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply π⁻¹ s k i j
   have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by

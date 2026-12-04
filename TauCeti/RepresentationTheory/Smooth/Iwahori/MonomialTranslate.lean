@@ -99,10 +99,8 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
   let h : GL m K := g₀⁻¹ * b * g₀
   have hh_entry (i j : m) : (h : Matrix m m K) i j =
       ((s (σ i))⁻¹ : Kˣ) * (b : Matrix m m K) (σ i) (σ j) * (s (σ j) : Kˣ) := by
-    have h1 : h = (TauCeti.permutationGL σ)⁻¹ * ((TauCeti.diagGL s)⁻¹ * b * TauCeti.diagGL s) *
-        TauCeti.permutationGL σ := by simp [h, g₀, mul_assoc]
-    rw [h1, TauCeti.coe_permutationGL_inv_mul_mul_permutationGL_apply,
-      TauCeti.diagGL_inv_mul_mul_apply]
+    simpa [h, g₀, TauCeti.diagGL_mul_permutationGL] using
+      TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply σ (fun i ↦ s (σ i)) b i j
   have hh_val (i j : m) : 𝒪.valuation ((h : Matrix m m K) i j) ≤ 1 ∧
       (τ i < τ j → 𝒪.valuation ((h : Matrix m m K) i j) < 1) := by
     rw [hh_entry]; rcases lt_trichotomy (σ i) (σ j) with hlt | heq | hgt
