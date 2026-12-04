@@ -249,13 +249,8 @@ def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
   functor := ofCenter (𝟭 C)
   inverse := toCenter C
   unitIso := NatIso.ofComponents
-    (fun X ↦
-      { hom := ⟨𝟙 X.1, fun U ↦ by
-          exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom X.2 U)⟩
-        inv := ⟨𝟙 X.1, fun U ↦ by
-          exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom X.2 U).symm⟩
-        hom_inv_id := by ext; exact Category.id_comp _
-        inv_hom_id := by ext; exact Category.id_comp _ })
+    (fun X ↦ Center.mkIso (Iso.refl X.1) fun U ↦ by
+      exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom X.2 U))
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents
     (fun X ↦ isoMk (Iso.refl X.obj) fun U ↦ by
@@ -291,18 +286,10 @@ noncomputable instance : (centerEquiv C).functor.Monoidal :=
 products of the centre of `𝟭 C` have the same objects and half-braidings as those of `Center C`. -/
 noncomputable instance : (toCenter C).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
-    { εIso :=
-        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (toCenter_obj_tensorUnit_β C U)⟩
-          inv := ⟨𝟙 _, fun U ↦ by
-            exact id_whiskerRight_comp_eq (toCenter_obj_tensorUnit_β C U).symm⟩
-          hom_inv_id := by ext; exact Category.id_comp _
-          inv_hom_id := by ext; exact Category.id_comp _ }
-      μIso X Y :=
-        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (toCenter_obj_tensor_β C X Y U)⟩
-          inv := ⟨𝟙 _, fun U ↦ by
-            exact id_whiskerRight_comp_eq (toCenter_obj_tensor_β C X Y U).symm⟩
-          hom_inv_id := by ext; exact Category.id_comp _
-          inv_hom_id := by ext; exact Category.id_comp _ }
+    { εIso := Center.mkIso (Iso.refl _) fun U ↦ by
+        exact id_whiskerRight_comp_eq (toCenter_obj_tensorUnit_β C U)
+      μIso X Y := Center.mkIso (Iso.refl _) fun U ↦ by
+        exact id_whiskerRight_comp_eq (toCenter_obj_tensor_β C X Y U)
       μIso_hom_natural_left _ _ := by
         ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
       μIso_hom_natural_right _ _ := by
