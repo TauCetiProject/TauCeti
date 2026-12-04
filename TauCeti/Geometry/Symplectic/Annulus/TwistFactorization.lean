@@ -21,6 +21,7 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -539,17 +540,12 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       rw [stripTwistChain_two_mul]
       exact ⟨(stripShear c).symm.differentiableAt.comp q hH, this⟩
     refine ⟨fun t ht ↦ strictMono_of_deriv_pos fun x ↦ ?_,
-      fun _ x ↦ strictAntiOn_of_deriv_neg (convex_Icc 0 1) (fun t ht ↦ ?_) fun t ht ↦ ?_,
+      fun _ x ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc fun t ht ↦
+        (hsign (x, t) ⟨mem_univ _, ht⟩).2.2,
       fun h ↦ absurd h (Nat.not_odd_iff_even.2 (even_two_mul j))⟩
-    · obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
-      rw [(hasDerivAt_fst_slice_left hd).deriv]
-      exact hpos
-    · exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_slice_right (hsign (x, t) ⟨mem_univ _, ht⟩).1)).continuousAt
-        |>.continuousWithinAt
-    · obtain ⟨hd, -, hneg⟩ := hsign (x, t) ⟨mem_univ _, interior_subset ht⟩
-      exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_slice_right hd)).deriv ▸ hneg
+    obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
+    rw [(hasDerivAt_fst_slice_left hd).deriv]
+    exact hpos
   · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
     refine ⟨fun t _ x y hxy ↦ by simpa using hxy,
       fun h ↦ absurd h (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),

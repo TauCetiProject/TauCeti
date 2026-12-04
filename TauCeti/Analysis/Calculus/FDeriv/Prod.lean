@@ -127,8 +127,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `TauCeti.hasDerivAt_fst_slice_right`, `TauCeti.hasDerivAt_snd_slice_right`: the same for the two
   components of a map into a product.
 * `TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one`: a map of the plane
-  with Jacobian determinant `1` at a point of a line `y = c` that it maps into itself has
-  `X_x Y_y = 1` there.
+  with Jacobian determinant `1` at a point of a line `y = c` that it maps into a horizontal line
+  has `X_x Y_y = 1` there.
 * `TauCeti.norm_deriv_slice_right_le`: the partial derivative in a scalar second variable has
   norm at most that of the derivative.
 * `ContDiffOn.continuousOn_deriv_slice_right`: the partial derivative in a scalar second variable
@@ -566,10 +566,11 @@ theorem hasDerivAt_snd_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpa
   (ContinuousLinearMap.snd 𝕜 G H).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_slice_right hv)
 
 /-- **Area preservation on a preserved line.** If `v = (X, Y)` is differentiable at `(x, c)`, maps
-the line `y = c` into itself and has Jacobian determinant `1` at `(x, c)`, then `X_x Y_y = 1`
-there: along the line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is `X_x Y_y`. -/
+the line `y = c` into a horizontal line `y = d` and has Jacobian determinant `1` at `(x, c)`, then
+`X_x Y_y = 1` there: along the line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is
+`X_x Y_y`. -/
 theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {v : 𝕜 × 𝕜 → 𝕜 × 𝕜}
-    {c x : 𝕜} (hd : DifferentiableAt 𝕜 v (x, c)) (hface : ∀ s, (v (s, c)).2 = c)
+    {c d x : 𝕜} (hd : DifferentiableAt 𝕜 v (x, c)) (hface : ∀ s, (v (s, c)).2 = d)
     (hdet : (fderiv 𝕜 v (x, c)).det = 1) :
     (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 = 1 := by
   have h : (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 -
@@ -578,7 +579,7 @@ theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {v : 𝕜
   -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
   have hYx := hasDerivAt_snd_slice_left hd
   rw [funext hface] at hYx
-  rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
+  rwa [← (hasDerivAt_const x d).unique hYx, zero_mul, sub_zero] at h
 
 /-- Where `u` is differentiable on a triple product `E × 𝕜 × F`, its partial derivative in the
 scalar middle variable is its derivative applied to `(0, 1, 0)`. -/
