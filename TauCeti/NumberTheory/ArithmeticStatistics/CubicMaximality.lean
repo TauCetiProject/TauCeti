@@ -13,10 +13,10 @@ import Mathlib.Data.ZMod.Basic
 
 Using the twisted action from `TauCeti.Algebra.Polynomial.Cubic.BinaryForm`, we define
 `TauCeti.Cubic.davenportHeilbronnSet`, describe membership by coefficient divisibility, and prove
-invariance under `GL₂(ℤ)`. The lemma `mem_davenportHeilbronnSet_of_not_sq_dvd_discr`
-gives a sufficient condition for membership using `Cubic.discr_smul`. For prime `p` this is the
-local sieve set `Uₚ` of Bhargava, Shankar and Tsimerman, *On the Davenport–Heilbronn theorems
-and second order terms*, §3.
+invariance under `GL₂(ℤ)`. For prime `p` this is the local sieve set `Uₚ` of Bhargava, Shankar and
+Tsimerman, *On the Davenport–Heilbronn theorems and second order terms*, §3. We also show that a
+cubic lies in the set whenever `p²` does not divide its discriminant
+(`mem_davenportHeilbronnSet_of_not_sq_dvd_discr`).
 -/
 
 public section
