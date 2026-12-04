@@ -35,11 +35,11 @@ tests (`TauCeti.pettisIntegrable_iff_forall_linftySigma`). In the adjoint form o
 condition, the support-restricted and native tests agree for every normed space `X`: the
 functionals `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` with `g` in the support-restricted space lie in the
 canonical image of `X` in its bidual exactly when those with `g` in the native `L∞(μ)` do
-(`TauCeti.range_dunfordLinftyCLM_subset_iff_forall_linftySigma`). Indeed, all scalar evaluations
-of `f` vanish almost everywhere off one set on which `μ` is σ-finite. Testing with
-indicators of sets of finite measure alone is not enough: for the counting measure on `ℕ` and
-`f n = eₙ` in `c₀`, every scalar evaluation is summable and every finite set has a weak set
-integral, but `ℕ` itself does not.
+(`TauCeti.range_dunfordLinftyCLM_subset_iff_forall_linftySigma`). Indeed, under the
+support-restricted tests, all scalar evaluations of `f` vanish almost everywhere off one set on
+which `μ` is σ-finite. Testing with indicators of sets of finite measure alone is not enough: for
+the counting measure on `ℕ` and `f n = eₙ` in `c₀`, every scalar evaluation is summable and every
+finite set has a weak set integral, but `ℕ` itself does not.
 
 The proof shows that the weak set integrals of `f` over subsets of a measurable set `A` all live on
 one σ-finite piece of `A`
