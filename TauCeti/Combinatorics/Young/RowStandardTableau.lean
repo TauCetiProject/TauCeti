@@ -115,6 +115,19 @@ theorem row_strict (t : RowStandardTableau μ) {i j₁ j₂ : ℕ} (h : j₁ < j
     t ⟨(i, j₁), μ.up_left_mem le_rfl h.le hcell⟩ < t ⟨(i, j₂), hcell⟩ :=
   t.row_strict' h hcell
 
+/-- Of two labels in the same row of a row-standard tableau, the one in the earlier column
+is the smaller (allowing equality). -/
+theorem le_of_colIndex_le (t : RowStandardTableau μ) {a b : Fin μ.card}
+    (hrow : YoungTableau.rowIndex t.toTableau a = YoungTableau.rowIndex t.toTableau b)
+    (hcol : YoungTableau.colIndex t.toTableau a ≤ YoungTableau.colIndex t.toTableau b) : a ≤ b := by
+  obtain ⟨⟨⟨i, j⟩, hc⟩, rfl⟩ := t.toTableau.surjective a
+  obtain ⟨⟨⟨i', j'⟩, hd⟩, rfl⟩ := t.toTableau.surjective b
+  simp only [YoungTableau.rowIndex_apply, YoungTableau.colIndex_apply] at hrow hcol
+  subst i'
+  rcases hcol.eq_or_lt with rfl | h
+  · exact le_rfl
+  · exact (t.row_strict h hd).le
+
 /-- Row-standard tableaux of a fixed shape form a finite type. -/
 noncomputable instance instFintype (μ : YoungDiagram) : Fintype (RowStandardTableau μ) :=
   FunLike.fintype (RowStandardTableau μ)
