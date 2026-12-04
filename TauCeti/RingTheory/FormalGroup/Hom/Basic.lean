@@ -708,14 +708,26 @@ noncomputable def ofEq (h : F = G) : FormalGroupIso F G := h ▸ refl F
 
 /-- Transport along reflexivity is the identity formal group isomorphism. -/
 @[simp]
-theorem _root_.FormalGroup.ofEq_rfl (F : FormalGroup R) :
-    ofEq (rfl : F = F) = refl F := by rfl
+theorem ofEq_rfl : ofEq (rfl : F = F) = refl F := by rfl
 
 /-- The forward series of the isomorphism induced by equality is `X`. -/
 @[simp]
 theorem ofEq_toHom_toPowerSeries (h : F = G) : (ofEq h).toHom.toPowerSeries = PowerSeries.X := by
   cases h
-  rw [FormalGroup.ofEq_rfl, refl_toHom, FormalGroupHom.id_toPowerSeries]
+  rw [ofEq_rfl, refl_toHom, FormalGroupHom.id_toPowerSeries]
+
+/-- The inverse series of the isomorphism induced by equality is `X`. -/
+@[simp]
+theorem ofEq_invHom_toPowerSeries (h : F = G) : (ofEq h).invHom.toPowerSeries = PowerSeries.X := by
+  cases h
+  rw [ofEq_rfl, refl_invHom, FormalGroupHom.id_toPowerSeries]
+
+/-- Reversing the isomorphism induced by equality reverses the equality. -/
+@[simp]
+theorem ofEq_symm (h : F = G) : (ofEq h).symm = ofEq h.symm := by
+  apply ext
+  apply FormalGroupHom.ext
+  simp only [symm_toHom, ofEq_invHom_toPowerSeries, ofEq_toHom_toPowerSeries]
 
 /-- The inverse followed by the forward map is the identity homomorphism. -/
 @[simp]
@@ -774,6 +786,13 @@ theorem symm_trans_self (f : FormalGroupIso F G) : f.symm.trans f = refl G := by
   ext
   simp
 
+/-- Composing equality-induced isomorphisms gives the isomorphism of the transitive equality. -/
+@[simp]
+theorem ofEq_trans (h : F = G) (k : G = H) : (ofEq h).trans (ofEq k) = ofEq (h.trans k) := by
+  cases h
+  cases k
+  simp only [ofEq_rfl, refl_trans]
+
 /-- Composition of formal group isomorphisms is associative. -/
 theorem trans_assoc (f : FormalGroupIso F G) (g : FormalGroupIso G H)
     (h : FormalGroupIso H K) : (f.trans g).trans h = f.trans (g.trans h) := by
@@ -781,6 +800,10 @@ theorem trans_assoc (f : FormalGroupIso F G) (g : FormalGroupIso G H)
   simp only [trans_toHom, FormalGroupHom.comp_assoc]
 
 instance (F : FormalGroup R) : (refl F).IsStrict where
+  coeff_one := by simp
+
+/-- The isomorphism induced by equality is strict because its forward series is `X`. -/
+instance instIsStrictOfEq (h : F = G) : (ofEq h).IsStrict where
   coeff_one := by simp
 
 instance (f : FormalGroupIso F G) [f.IsStrict] : f.symm.IsStrict where
