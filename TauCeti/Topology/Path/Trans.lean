@@ -9,7 +9,7 @@ public import Mathlib.Topology.Connected.PathConnected
 import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
-# Concatenation of paths on the unit interval is neither associative nor unital
+# When concatenation of paths on the unit interval is strictly associative or unital
 
 Concatenation of paths on the unit interval, `Path.trans`, runs through each factor at double
 speed. It is associative and unital only up to homotopy (`Path.Homotopic.trans_assoc`,
