@@ -123,6 +123,11 @@ compact.
 * `Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeasure`,
   `Measure.compactSpace_of_isAddLeftInvariant_of_isFiniteMeasure`: a weakly locally compact
   group with a left-invariant measure of finite mass, positive on open sets, is compact.
+* `Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant`,
+  `Measure.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant`: in a noncompact
+  weakly locally compact group, the complement of a relatively compact set, such as a bounded set
+  in a proper metric group, has infinite mass for a left-invariant measure that is positive on
+  open sets.
 -/
 
 public section
@@ -728,3 +733,26 @@ theorem MeasureTheory.Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeas
   exact measure_ne_top μ univ (measure_univ_of_isMulLeftInvariant μ)
 
 end CompactSpace
+
+section ComplCompact
+
+/-- In a noncompact weakly locally compact group, the complement of a set with compact closure,
+such as a bounded set in a proper metric group, has infinite mass for a left-invariant measure
+that is positive on open sets. -/
+@[to_additive
+/-- In a noncompact weakly locally compact additive group, the complement of a set with compact
+closure, such as a bounded set in a proper metric additive group, has infinite mass for an
+additively left-invariant measure that is positive on open sets. -/]
+theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G]
+    [NoncompactSpace G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsOpenPosMeasure]
+    [μ.IsMulLeftInvariant] {s : Set G} (hs : IsCompact (closure s)) : μ sᶜ = ∞ := by
+  -- The complements of `closure s` and of a disjoint translate of it cover the group, which has
+  -- infinite mass, and the two complements have the same measure.
+  obtain ⟨g, hg⟩ := exists_disjoint_smul_of_isCompact hs hs
+  have h := measure_union_le (μ := μ) (closure s)ᶜ (g • closure s)ᶜ
+  rw [← Set.compl_inter, hg.inter_eq, ← Set.smul_set_compl, measure_smul] at h
+  have h' : μ (closure s)ᶜ = ∞ := by simpa [measure_univ_of_isMulLeftInvariant μ] using h
+  exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
+
+end ComplCompact

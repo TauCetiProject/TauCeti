@@ -386,6 +386,13 @@ noncomputable instance continuousCohomologyFunctor_linear (n : ℕ) :
     (continuousCohomologyFunctor R G n).Linear R where
   map_smul f r := coeffMap_smul R G r f n
 
+variable {R G} in
+/-- A scalar multiple of the coefficient identity induces the same scalar on cohomology. -/
+@[simp]
+theorem coeffMap_smul_id (X : TopRep R G) (r : R) (n : ℕ) :
+    coeffMap (r • 𝟙 X) n = r • 𝟙 (continuousCohomology n X) := by
+  rw [coeffMap_smul, coeffMap_id]
+
 end Linear
 
 /-! ### The cochain functor -/
