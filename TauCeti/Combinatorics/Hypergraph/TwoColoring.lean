@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Probability.UniformOn
+import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.LovaszLocalLemma.VariableModel
 
 /-!
@@ -51,24 +51,6 @@ namespace TauCeti
 
 variable {V : Type*}
 
-/-- Under independent fair coins on `V`, the event that the coins are constant on a finite set
-`e` of vertices has probability at most `2 · 2⁻¹ ^ #e`. -/
-private lemma infinitePi_setOf_forall_eq_le (e : Finset V) :
-    Measure.infinitePi (fun _ : V => uniformOn (Set.univ : Set Bool))
-        {ω | ∃ b, ∀ v ∈ e, ω v = b} ≤ 2 * 2⁻¹ ^ #e := by
-  have hset : {ω : V → Bool | ∃ b, ∀ v ∈ e, ω v = b} =
-      ⋃ b : Bool, (e : Set V).pi fun _ => {b} := by
-    ext ω
-    simp [Set.mem_pi]
-  have hpi (b : Bool) : Measure.infinitePi (fun _ : V => uniformOn (Set.univ : Set Bool))
-      ((e : Set V).pi fun _ => {b}) = 2⁻¹ ^ #e := by
-    rw [Measure.infinitePi_pi _ fun _ _ => measurableSet_singleton b, prod_const, uniformOn_univ,
-      Measure.count_singleton]
-    simp
-  rw [hset]
-  refine (measure_iUnion_fintype_le _ _).trans ?_
-  rw [Fintype.sum_bool, hpi, hpi, two_mul]
-
 variable [DecidableEq V] {H : Finset (Finset V)} {k d : ℕ}
 
 /-- **Property B under a local condition** (Erdős–Lovász). If every edge of a finite hypergraph
@@ -104,9 +86,9 @@ theorem exists_two_coloring_of_card_nbhd_le (hk : ∀ e ∈ H, k ≤ #e)
   -- Each edge is monochromatic with probability at most `2 · 2⁻¹ ^ k`.
   have hp (e : H) : μ.real (A e) ≤ 2 * 2⁻¹ ^ k := by
     have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) (ENNReal.pow_ne_top (by simp)))
-      (infinitePi_setOf_forall_eq_le (e : Finset V))
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv,
-      ENNReal.toReal_ofNat] at hle
+      (infinitePi_uniformOn_univ_setOf_forall_eq_le (α := Bool) (e : Finset V))
+    simp only [Fintype.card_bool, Nat.cast_ofNat, ENNReal.toReal_mul, ENNReal.toReal_pow,
+      ENNReal.toReal_inv, ENNReal.toReal_ofNat] at hle
     refine (measureReal_def _ _ ▸ hle).trans ?_
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_of_le_one (by norm_num) (by norm_num) (hk e e.property)) (by norm_num)
