@@ -81,91 +81,21 @@ open MvPolynomial
 
 namespace TauCeti
 
-/-! ### Polynomials representing compatible families -/
+/-- Every finite multiset is the multiset of values of a family indexed by some `Fin d`. -/
+private theorem exists_eq_univ_val_map {S : Type*} (s : Multiset S) :
+    ∃ (d : ℕ) (f : Fin d → S), s = Finset.univ.val.map f := by
+  induction s using Quot.ind with
+  | mk l => exact ⟨l.length, l.get, by simp⟩
 
-section Family
-
-variable {C : Type*} [CommRing C] {n : ℕ} (q : ∀ d, MvPolynomial (Fin d) C)
-  (hq : ∀ d, q d ∈ symmetricHomogeneousSubmodule (Fin d) C n)
-  (hc : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) C) 0) (q (d + 1)) = q d)
-
-/-- The polynomial in the elementary symmetric functions representing a compatible family of
-symmetric polynomials of degree `n`. -/
-private noncomputable def polyOfFamily : MvPolynomial ℕ C :=
-  (SymmetricFunction.esymmAlgEquiv C).symm (DirectSum.of _ n
-    ⟨fun d => ⟨q d, hq d⟩, mem_stableSymmetricSubmodule.mpr hc⟩)
-
-/-- Evaluated at the values `f` of the variables, `polyOfFamily` of the elementary symmetric
-functions of `f` is the member of the family in `d` variables evaluated at `f`. -/
-private theorem eval₂_polyOfFamily {S : Type*} [CommRing S] (φ : C →+* S) {d : ℕ}
-    (f : Fin d → S) :
-    eval₂ φ (fun r => (Finset.univ.val.map f).esymm (r + 1)) (polyOfFamily q hq hc) =
-      eval₂ φ f (q d) := by
-  have h : aeval (fun r => esymm (Fin d) C (r + 1)) (polyOfFamily q hq hc) = q d := by
-    rw [← SymmetricFunction.specialization_esymmAlgHom, ← SymmetricFunction.esymmAlgEquiv_apply,
-      polyOfFamily, AlgEquiv.apply_symm_apply, SymmetricFunction.specialization_of,
-      stableSymmetricProj_mk]
-  rw [← h, aeval_def, ← coe_eval₂Hom φ f, eval₂_comp_left, algebraMap_eq, eval₂Hom_comp_C]
-  congr 1
-  funext r
-  rw [Function.comp_apply, esymm_eq_multiset_esymm, ← Multiset.esymm_map, Multiset.map_map]
-  simp [Function.comp_def]
-
-end Family
-
-/-- Setting the last of `d + 1` variables to zero turns the multiset of all variables into the
-multiset of the first `d` variables and a zero. -/
-private theorem map_aeval_snoc_zero_X {C : Type*} [CommRing C] {d : ℕ} :
-    (Finset.univ.val.map (X : Fin (d + 1) → MvPolynomial (Fin (d + 1)) C)).map
-        (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) C) 0)) =
-      0 ::ₘ Finset.univ.val.map X := by
-  rw [Multiset.map_map, show (aeval (Fin.snoc X 0) : _ → MvPolynomial (Fin d) C) ∘ X =
-    Fin.snoc X 0 from funext fun i => aeval_X _ i]
-  simp only [Fin.univ_val_map, List.ofFn_succ', Fin.snoc_castSucc, Fin.snoc_last,
-    List.concat_eq_append, ← Multiset.coe_add, Multiset.coe_singleton]
-  rw [Multiset.add_comm, Multiset.singleton_add]
-
-/-- A multiset of values of a permuted family of variables is the multiset of all variables. -/
-private theorem univ_val_map_rename_X {C : Type*} [CommRing C] {d : ℕ} (e : Equiv.Perm (Fin d)) :
-    (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) C)).map (rename e) =
-      Finset.univ.val.map X := by
-  have h : rename e ∘ X = (X : Fin d → MvPolynomial (Fin d) C) ∘ e :=
-    funext fun i => rename_X e i
-  rw [Multiset.map_map, h, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+/-- Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target:
+it is evaluation along `Int.castRingHom`. -/
+private theorem aeval_eq_eval₂_castRingHom {A τ : Type*} [CommRing A] [Algebra ℤ A] (f : τ → A)
+    (p : MvPolynomial τ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
+  rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
 
 /-! ### The iteration polynomial -/
 
 section Iteration
-
-/-- The value `eₙ(products of the m-element submultisets of s)` commutes with ring
-homomorphisms. -/
-private theorem map_esymm_powersetCard_prod {A B : Type*} [CommRing A] [CommRing B] (g : A →+* B)
-    (n m : ℕ) (s : Multiset A) :
-    g (((s.powersetCard m).map Multiset.prod).esymm n) =
-      (((s.map g).powersetCard m).map Multiset.prod).esymm n := by
-  rw [← Multiset.esymm_map, Multiset.powersetCard_map, Multiset.map_map, Multiset.map_map]
-  simp [map_multiset_prod]
-
-/-- Adjoining a zero does not change `eₙ(products of the m-element submultisets of s)`. -/
-private theorem esymm_powersetCard_cons_zero {A : Type*} [CommRing A] (n m : ℕ) (s : Multiset A) :
-    (((0 ::ₘ s).powersetCard m).map Multiset.prod).esymm n =
-      ((s.powersetCard m).map Multiset.prod).esymm n := by
-  cases m with
-  | zero => simp
-  | succ m =>
-    have h : ((s.powersetCard m).map (Multiset.cons 0)).map Multiset.prod =
-        Multiset.replicate (Multiset.card (s.powersetCard m)) 0 := by
-      rw [Multiset.map_map]
-      refine Multiset.eq_replicate.mpr ⟨by simp, fun b hb => ?_⟩
-      obtain ⟨v, -, rfl⟩ := Multiset.mem_map.mp hb
-      simp
-    rw [Multiset.powersetCard_cons, Multiset.map_add, h, Multiset.esymm_add,
-      Finset.sum_eq_single (n, 0)]
-    · simp
-    · rintro ⟨i, _ | j⟩ hij hne
-      · simp_all
-      · simp
-    · simp
 
 /-- The values `eₙ(products of the m-element submultisets of x₁, …, x_d)`, as a compatible family
 of symmetric polynomials of degree `n * m`. -/
@@ -177,8 +107,7 @@ private theorem iterationFamily_mem (n m d : ℕ) :
     iterationFamily n m d ∈ symmetricHomogeneousSubmodule (Fin d) ℤ (n * m) := by
   refine mem_symmetricHomogeneousSubmodule.mpr
     ⟨fun e => ?_, IsHomogeneous.multiset_esymm _ (fun x hx => ?_) n⟩
-  · rw [iterationFamily, ← AlgHom.coe_toRingHom, map_esymm_powersetCard_prod,
-      AlgHom.coe_toRingHom, univ_val_map_rename_X]
+  · rw [iterationFamily, Multiset.map_esymm_map_prod_powersetCard, map_rename_univ_val_map_X]
   · obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.mp hx
     obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
     simpa [hcard] using IsHomogeneous.multiset_prod v (k := 1) fun x hx => by
@@ -188,8 +117,19 @@ private theorem iterationFamily_mem (n m d : ℕ) :
 private theorem aeval_snoc_zero_iterationFamily (n m d : ℕ) :
     aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) ℤ) 0) (iterationFamily n m (d + 1)) =
       iterationFamily n m d := by
-  rw [iterationFamily, ← AlgHom.coe_toRingHom, map_esymm_powersetCard_prod, AlgHom.coe_toRingHom,
-    map_aeval_snoc_zero_X, esymm_powersetCard_cons_zero, iterationFamily]
+  rw [iterationFamily, Multiset.map_esymm_map_prod_powersetCard,
+    map_aeval_snoc_zero_univ_val_map_X, Multiset.esymm_map_prod_powersetCard_cons_zero,
+    iterationFamily]
+
+/-- The symmetric function `eₙ(products of the m-element submultisets of the alphabet)`, of degree
+`n * m`. -/
+private noncomputable def iterationFunction (n m : ℕ) : SymmetricFunction ℤ :=
+  DirectSum.of _ (n * m) ⟨fun d => ⟨iterationFamily n m d, iterationFamily_mem n m d⟩,
+    mem_stableSymmetricSubmodule.mpr (aeval_snoc_zero_iterationFamily n m)⟩
+
+private theorem specialization_iterationFunction (n m d : ℕ) :
+    SymmetricFunction.specialization ℤ d (iterationFunction n m) = iterationFamily n m d := by
+  rw [iterationFunction, SymmetricFunction.specialization_of, stableSymmetricProj_mk]
 
 /-- **The universal iteration polynomial** `P_{n,m}`: the integer polynomial, in the variables
 `X r` standing for `e_(r + 1)`, with
@@ -197,7 +137,7 @@ private theorem aeval_snoc_zero_iterationFamily (n m d : ℕ) :
 multiset `s` in every commutative ring (`TauCeti.aeval_lambdaIterationPoly`). In a special λ-ring
 it expresses `λⁿ (λᵐ x)` through `λ¹ x, …, λⁿᵐ x`. -/
 noncomputable def lambdaIterationPoly (n m : ℕ) : MvPolynomial ℕ ℤ :=
-  polyOfFamily (iterationFamily n m) (iterationFamily_mem n m) (aeval_snoc_zero_iterationFamily n m)
+  (SymmetricFunction.esymmAlgEquiv ℤ).symm (iterationFunction n m)
 
 /-- **The defining identity of the universal iteration polynomial**: for every finite multiset
 `s` of elements of a commutative ring,
@@ -206,10 +146,10 @@ noncomputable def lambdaIterationPoly (n m : ℕ) : MvPolynomial ℕ ℤ :=
 theorem aeval_lambdaIterationPoly {S : Type*} [CommRing S] (n m : ℕ) (s : Multiset S) :
     aeval (fun r => s.esymm (r + 1)) (lambdaIterationPoly n m) =
       ((s.powersetCard m).map Multiset.prod).esymm n := by
-  obtain ⟨l, rfl⟩ : ∃ l : List S, (l : Multiset S) = s := Quot.exists_rep s
-  rw [show (l : Multiset S) = Finset.univ.val.map l.get by simp]
-  rw [aeval_def, lambdaIterationPoly, eval₂_polyOfFamily, iterationFamily, ← coe_eval₂Hom,
-    map_esymm_powersetCard_prod, Multiset.map_map]
+  obtain ⟨d, f, rfl⟩ := exists_eq_univ_val_map s
+  rw [aeval_def, lambdaIterationPoly, SymmetricFunction.eval₂_esymmAlgEquiv_symm,
+    specialization_iterationFunction, iterationFamily, ← coe_eval₂Hom,
+    Multiset.map_esymm_map_prod_powersetCard, Multiset.map_map]
   simp [Function.comp_def]
 
 /-- **Uniqueness of the universal iteration polynomial**: a polynomial with the defining identity
@@ -225,9 +165,11 @@ theorem eq_lambdaIterationPoly {n m : ℕ} {p : MvPolynomial ℕ ℤ}
     (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) ℤ))
   -- `h` evaluates through `Ring.toIntAlgebra`, the specializations through the `MvPolynomial`
   -- algebra structure: compare both as evaluations along `Int.castRingHom`
-  simp only [SymmetricFunction.specialization_esymmAlgHom, esymm_eq_multiset_esymm, aeval_def,
-    algebraMap_int_eq] at hp hP ⊢
-  rw [RingHom.ext_int (algebraMap ℤ _) (Int.castRingHom _), hp, hP]
+  rw [aeval_eq_eval₂_castRingHom] at hp hP
+  rw [SymmetricFunction.specialization_esymmAlgHom, SymmetricFunction.specialization_esymmAlgHom,
+    aeval_eq_eval₂_castRingHom, aeval_eq_eval₂_castRingHom]
+  simp only [esymm_eq_multiset_esymm]
+  rw [hp, hP]
 
 /-- `P_{0,m} = 1`. -/
 @[simp]
@@ -235,6 +177,7 @@ theorem lambdaIterationPoly_zero_left (m : ℕ) : lambdaIterationPoly 0 m = 1 :=
   (eq_lambdaIterationPoly fun _ _ _ => by simp).symm
 
 /-- `P_{1,m} = a_m` for `m ≠ 0`: `λ¹ (λᵐ x) = λᵐ x`. -/
+@[simp]
 theorem lambdaIterationPoly_one_left {m : ℕ} (hm : m ≠ 0) :
     lambdaIterationPoly 1 m = X (m - 1) := by
   refine (eq_lambdaIterationPoly fun _ _ s => ?_).symm
@@ -242,6 +185,7 @@ theorem lambdaIterationPoly_one_left {m : ℕ} (hm : m ≠ 0) :
     Multiset.esymm]
 
 /-- `P_{n,1} = aₙ` for `n ≠ 0`: `λⁿ (λ¹ x) = λⁿ x`. -/
+@[simp]
 theorem lambdaIterationPoly_one_right {n : ℕ} (hn : n ≠ 0) :
     lambdaIterationPoly n 1 = X (n - 1) := by
   refine (eq_lambdaIterationPoly fun _ _ s => ?_).symm
@@ -275,27 +219,6 @@ end Iteration
 
 section Product
 
-/-- The value `coeff n ∏_{y ∈ t} G(y u)` commutes with ring homomorphisms. -/
-private theorem map_coeff_prod_rescale {A B : Type*} [CommRing A] [CommRing B] (g : A →+* B)
-    (n : ℕ) (G : PowerSeries A) (t : Multiset A) :
-    g (PowerSeries.coeff n (t.map fun y => PowerSeries.rescale y G).prod) =
-      PowerSeries.coeff n ((t.map g).map fun y => PowerSeries.rescale y (G.map g)).prod := by
-  rw [← PowerSeries.coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
-  simp [PowerSeries.rescale_map]
-
-/-- **The elementary symmetric functions of a product alphabet**: `eₙ(s t)` is the coefficient of
-`uⁿ` in `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`. -/
-private theorem esymm_map_mul_product {S : Type*} [CommRing S] (s t : Multiset S) (n : ℕ) :
-    ((s ×ˢ t).map fun x => x.1 * x.2).esymm n =
-      PowerSeries.coeff n
-        (t.map fun y => PowerSeries.rescale y (PowerSeries.mk fun k => s.esymm k)).prod := by
-  have h := congrArg (PowerSeries.coeff n)
-    (Multiset.mk_esymm_eq_prod_one_add_X ((s ×ˢ t).map fun x => x.1 * x.2))
-  rw [PowerSeries.coeff_mk] at h
-  rw [h, Multiset.mk_esymm_eq_prod_one_add_X, Multiset.map_map,
-    Multiset.prod_map_product_eq_prod_prod, Multiset.prod_map_prod_map]
-  simp [map_multiset_prod, PowerSeries.rescale_C, mul_comm, mul_left_comm]
-
 /-- The generating series `1 + ∑ₖ aₖ uᵏ` of the coefficients `aₖ = X (k - 1)`, which stand for the
 elementary symmetric functions `eₖ` of the first alphabet. -/
 private noncomputable def coeffSeries : PowerSeries (MvPolynomial ℕ ℤ) :=
@@ -304,8 +227,7 @@ private noncomputable def coeffSeries : PowerSeries (MvPolynomial ℕ ℤ) :=
 /-- Specializing the coefficients of `coeffSeries` to the elementary symmetric functions of `s`
 gives their generating series. -/
 private theorem map_coeffSeries {S : Type*} [CommRing S] (s : Multiset S) :
-    coeffSeries.map
-      ((aeval fun r => s.esymm (r + 1) : MvPolynomial ℕ ℤ →ₐ[ℤ] S) : MvPolynomial ℕ ℤ →+* S) =
+    coeffSeries.map (aeval (R := ℤ) fun r => s.esymm (r + 1)).toRingHom =
       PowerSeries.mk fun k => s.esymm k := by
   ext (_ | k) <;> simp [coeffSeries]
 
@@ -315,21 +237,21 @@ private noncomputable def productFamily (n d : ℕ) : MvPolynomial (Fin d) (MvPo
   PowerSeries.coeff n ((Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) _)).map
     fun y => PowerSeries.rescale y (coeffSeries.map C)).prod
 
-/-- Changing the variables by an algebra homomorphism over the coefficients does not change the
-coefficient series. -/
-private theorem map_map_C_coeffSeries {σ τ : Type*}
-    (g : MvPolynomial σ (MvPolynomial ℕ ℤ) →ₐ[MvPolynomial ℕ ℤ] MvPolynomial τ (MvPolynomial ℕ ℤ)) :
-    (coeffSeries.map C).map
-      (g : MvPolynomial σ (MvPolynomial ℕ ℤ) →+* MvPolynomial τ (MvPolynomial ℕ ℤ)) =
-      coeffSeries.map C := by
+/-- A ring homomorphism agreeing with `φ` on the constants maps the coefficient series with
+constant coefficients to the coefficient series mapped by `φ`. -/
+private theorem map_map_C_coeffSeries {σ A G : Type*} [CommRing A]
+    [FunLike G (MvPolynomial σ (MvPolynomial ℕ ℤ)) A]
+    [RingHomClass G (MvPolynomial σ (MvPolynomial ℕ ℤ)) A] {φ : MvPolynomial ℕ ℤ →+* A} (ψ : G)
+    (h : ∀ a, ψ (C a) = φ a) :
+    (coeffSeries.map C).map (ψ : MvPolynomial σ (MvPolynomial ℕ ℤ) →+* A) = coeffSeries.map φ := by
   ext k
-  simp
+  rw [PowerSeries.coeff_map, PowerSeries.coeff_map, PowerSeries.coeff_map, RingHom.coe_coe, h]
 
 private theorem productFamily_mem (n d : ℕ) :
     productFamily n d ∈ symmetricHomogeneousSubmodule (Fin d) (MvPolynomial ℕ ℤ) n := by
   refine mem_symmetricHomogeneousSubmodule.mpr ⟨fun e => ?_, ?_⟩
-  · rw [productFamily, ← AlgHom.coe_toRingHom, map_coeff_prod_rescale,
-      map_map_C_coeffSeries, AlgHom.coe_toRingHom, univ_val_map_rename_X]
+  · rw [productFamily, PowerSeries.map_coeff_multiset_prod_rescale,
+      map_map_C_coeffSeries (rename e) (rename_C e), map_rename_univ_val_map_X]
   · rw [productFamily, Multiset.map_map, ← Finset.prod_eq_multiset_prod, PowerSeries.coeff_prod]
     refine IsHomogeneous.sum _ _ _ fun l hl => ?_
     rw [← (Finset.mem_finsuppAntidiag.mp hl).1]
@@ -339,12 +261,35 @@ private theorem productFamily_mem (n d : ℕ) :
 private theorem aeval_snoc_zero_productFamily (n d : ℕ) :
     aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) (MvPolynomial ℕ ℤ)) 0)
       (productFamily n (d + 1)) = productFamily n d := by
-  rw [productFamily, ← AlgHom.coe_toRingHom, map_coeff_prod_rescale,
-    map_map_C_coeffSeries, AlgHom.coe_toRingHom, map_aeval_snoc_zero_X, Multiset.map_cons,
+  rw [productFamily, PowerSeries.map_coeff_multiset_prod_rescale,
+    map_map_C_coeffSeries (φ := C) (aeval _) (aeval_C _), map_aeval_snoc_zero_univ_val_map_X,
+    Multiset.map_cons,
     Multiset.prod_cons, PowerSeries.rescale_zero_apply,
     show PowerSeries.constantCoeff (coeffSeries.map C) = 1 by
       simp [coeffSeries, ← PowerSeries.coeff_zero_eq_constantCoeff_apply], map_one, one_mul,
     productFamily]
+
+/-- The symmetric function `coeff n ∏ᵢ ∑ₖ aₖ (xᵢ u)ᵏ` over the ring of polynomials in the
+coefficients `aₖ`, of degree `n`. -/
+private noncomputable def productFunction (n : ℕ) : SymmetricFunction (MvPolynomial ℕ ℤ) :=
+  DirectSum.of _ n ⟨fun d => ⟨productFamily n d, productFamily_mem n d⟩,
+    mem_stableSymmetricSubmodule.mpr (aeval_snoc_zero_productFamily n)⟩
+
+private theorem specialization_productFunction (n d : ℕ) :
+    SymmetricFunction.specialization (MvPolynomial ℕ ℤ) d (productFunction n) =
+      productFamily n d := by
+  rw [productFunction, SymmetricFunction.specialization_of, stableSymmetricProj_mk]
+
+/-- Evaluating at `g` after substituting the variables of the first alphabet for the coefficients
+and those of the second alphabet for the variables is evaluating along `g` on each alphabet. -/
+private theorem aeval_eval₂_rename_inl {S : Type*} [CommRing S] (g : ℕ ⊕ ℕ → S)
+    (p : MvPolynomial ℕ (MvPolynomial ℕ ℤ)) :
+    aeval g (eval₂ (rename (R := ℤ) Sum.inl).toRingHom (fun r => X (Sum.inr r)) p) =
+      eval₂ (aeval (R := ℤ) (g ∘ Sum.inl)).toRingHom (g ∘ Sum.inr) p := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp [aeval_rename]
+  | add p q hp hq => rw [eval₂_add, map_add, hp, hq, eval₂_add]
+  | mul_X p i hp => rw [eval₂_mul, eval₂_X, map_mul, hp, aeval_X, eval₂_mul, eval₂_X]; rfl
 
 /-- **The universal product polynomial** `Pₙ`: the integer polynomial, in the variables
 `X (Sum.inl r)` and `X (Sum.inr r)` standing for `e_(r + 1)` of a first and a second alphabet,
@@ -352,9 +297,8 @@ with `Pₙ(e₁(s), e₂(s), …; e₁(t), e₂(t), …) = eₙ(s t)` for all fi
 commutative ring (`TauCeti.aeval_lambdaProductPoly`). In a special λ-ring it expresses
 `λⁿ (x y)` through `λ¹ x, …, λⁿ x` and `λ¹ y, …, λⁿ y`. -/
 noncomputable def lambdaProductPoly (n : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ :=
-  eval₂ ((rename Sum.inl : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial (ℕ ⊕ ℕ) ℤ) :
-    MvPolynomial ℕ ℤ →+* MvPolynomial (ℕ ⊕ ℕ) ℤ) (fun r => X (Sum.inr r))
-    (polyOfFamily (productFamily n) (productFamily_mem n) (aeval_snoc_zero_productFamily n))
+  eval₂ (rename (R := ℤ) Sum.inl).toRingHom (fun r => X (Sum.inr r))
+    ((SymmetricFunction.esymmAlgEquiv _).symm (productFunction n))
 
 /-- **The defining identity of the universal product polynomial**: for all finite multisets `s`
 and `t` of elements of a commutative ring, `Pₙ(e₁(s), e₂(s), …; e₁(t), e₂(t), …) = eₙ(s t)`. -/
@@ -362,25 +306,13 @@ and `t` of elements of a commutative ring, `Pₙ(e₁(s), e₂(s), …; e₁(t),
 theorem aeval_lambdaProductPoly {S : Type*} [CommRing S] (n : ℕ) (s t : Multiset S) :
     aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) (lambdaProductPoly n) =
       ((s ×ˢ t).map fun x => x.1 * x.2).esymm n := by
-  obtain ⟨l, rfl⟩ : ∃ l : List S, (l : Multiset S) = t := Quot.exists_rep t
-  rw [show (l : Multiset S) = Finset.univ.val.map l.get by simp]
-  generalize l.length = d, l.get = f
-  set φ : MvPolynomial ℕ ℤ →+* S :=
-    ((aeval fun r => s.esymm (r + 1) : MvPolynomial ℕ ℤ →ₐ[ℤ] S) : MvPolynomial ℕ ℤ →+* S)
-  have key : ((aeval (R := ℤ) (Sum.elim (fun r => s.esymm (r + 1))
-      fun r => (Finset.univ.val.map f).esymm (r + 1)) : MvPolynomial (ℕ ⊕ ℕ) ℤ →ₐ[ℤ] S) :
-        MvPolynomial (ℕ ⊕ ℕ) ℤ →+* S).comp
-        (eval₂Hom ((rename Sum.inl : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial (ℕ ⊕ ℕ) ℤ) :
-    MvPolynomial ℕ ℤ →+* MvPolynomial (ℕ ⊕ ℕ) ℤ) fun r => X (Sum.inr r)) =
-      eval₂Hom φ fun r => (Finset.univ.val.map f).esymm (r + 1) := by
-    ext <;> simp [φ]
-  have hF : (coeffSeries.map C).map (eval₂Hom φ f) = coeffSeries.map φ := by
-    ext k
-    simp
-  rw [lambdaProductPoly, ← coe_eval₂Hom, ← AlgHom.coe_toRingHom, ← RingHom.comp_apply, key,
-    coe_eval₂Hom, eval₂_polyOfFamily, productFamily, ← coe_eval₂Hom, map_coeff_prod_rescale, hF,
-    esymm_map_mul_product, ← map_coeffSeries s, Multiset.map_map, Multiset.map_map]
-  simp [Function.comp_def, φ]
+  obtain ⟨d, f, rfl⟩ := exists_eq_univ_val_map t
+  rw [lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
+    SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction, productFamily,
+    ← coe_eval₂Hom, PowerSeries.map_coeff_multiset_prod_rescale,
+    map_map_C_coeffSeries (eval₂Hom _ f) (eval₂Hom_C _ f), map_coeffSeries,
+    Multiset.esymm_map_mul_product, Multiset.map_map]
+  simp [Function.comp_def]
 
 /-- **Uniqueness of the universal product polynomial**: a polynomial with the defining identity of
 `TauCeti.lambdaProductPoly` in every commutative ring is that polynomial. -/
@@ -423,9 +355,8 @@ theorem eq_lambdaProductPoly {n : ℕ} {p : MvPolynomial (ℕ ⊕ ℕ) ℤ}
       (by simp) (by simp)) ?_
   -- `h` evaluates through `Ring.toIntAlgebra`, the algebraic independence through the
   -- `MvPolynomial` algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_rename] at hp hP
-  simp only [aeval_def, algebraMap_int_eq] at hp hP ⊢
-  rw [RingHom.ext_int (algebraMap ℤ _) (Int.castRingHom _), hfam, hp, hP]
+  rw [aeval_rename, aeval_eq_eval₂_castRingHom] at hp hP
+  rw [aeval_eq_eval₂_castRingHom, aeval_eq_eval₂_castRingHom, hfam, hp, hP]
 
 /-- **The universal product polynomial is symmetric** in its two alphabets:
 `Pₙ(b; a) = Pₙ(a; b)`. -/
@@ -442,6 +373,7 @@ theorem lambdaProductPoly_zero : lambdaProductPoly 0 = 1 :=
   (eq_lambdaProductPoly fun _ _ _ _ => by simp).symm
 
 /-- `P₁ = a₁ b₁`: `λ¹ (x y) = λ¹ x λ¹ y`. -/
+@[simp]
 theorem lambdaProductPoly_one : lambdaProductPoly 1 = X (Sum.inl 0) * X (Sum.inr 0) :=
   (eq_lambdaProductPoly fun _ _ s t => by simp [Multiset.esymm_one_map_mul_product]).symm
 

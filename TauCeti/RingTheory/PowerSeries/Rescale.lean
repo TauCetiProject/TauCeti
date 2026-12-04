@@ -45,6 +45,8 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
   constant term and its linear coefficient `a` divides `c`.
 * `PowerSeries.coeff_multiset_prod_rescale_C_mul_rescale`: replacing `Q(t)` by `a Q(b t)`
   multiplies the coefficient of `tᵏ` in `∏_{x ∈ s} Q(x t)` by `a ^ |s| bᵏ`.
+* `PowerSeries.map_coeff_multiset_prod_rescale`: the coefficients of `∏_{x ∈ s} G(x t)` commute
+  with ring homomorphisms.
 * `PowerSeries.norm_coeff_rescale_mul_pow`: rescaling by an element `u` scaling all norms by
   `‖u‖`, with `‖u‖ s = r`, identifies `‖coeff n (rescale u f)‖ sⁿ` with `‖coeff n f‖ rⁿ`.
 * `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
@@ -142,6 +144,14 @@ theorem coeff_multiset_prod_rescale_C_mul_rescale {R : Type*} [CommSemiring R] (
       C (a ^ s.card) * rescale b (s.map fun x => rescale x Q).prod := by
     simp [Multiset.prod_map_mul, map_multiset_prod, Multiset.map_map, rescale_rescale, mul_comm]
   rw [h, coeff_C_mul, coeff_rescale, mul_assoc]
+
+/-- The coefficients of `∏_{x ∈ s} G(x t)` commute with ring homomorphisms. -/
+theorem map_coeff_multiset_prod_rescale {R S F : Type*} [CommSemiring R] [CommSemiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (G : R⟦X⟧) (s : Multiset R) (k : ℕ) :
+    f (coeff k (s.map fun x => rescale x G).prod) =
+      coeff k ((s.map f).map fun x => rescale x (G.map (f : R →+* S))).prod := by
+  rw [← RingHom.coe_coe f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  simp only [Function.comp_def, ← rescale_map, RingHom.coe_coe]
 
 /-- Rescaling by an element `u` by which left multiplication scales every norm by `‖u‖` (for
 instance a multiplicative unit, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms
