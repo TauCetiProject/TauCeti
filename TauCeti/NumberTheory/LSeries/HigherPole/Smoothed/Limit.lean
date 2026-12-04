@@ -12,9 +12,12 @@ import TauCeti.Analysis.Fourier.RiemannLebesgue
 /-!
 # Delange’s smoothed limit
 
-`TauCeti.delangeSmoothedLimit` uses `tendsto_intervalIntegral_exp_mul_I_smul_atTop` for the
-model-subtracted smoothing and `tendsto_integral_delangeWeight_mul_pow_mul_squaredSinc` for the
-pole model.
+For a function with a Laplace transform satisfying `PoleBoundary F a k A`, and which is
+nonnegative almost everywhere on the positive half-line, `delangeSmoothedLimit` proves that its
+`delangeWeight`-weighted squared-sinc smoothing, with exponential weight determined by `a`, is
+integrable at every center and converges to `A / k!` as the center tends to infinity, for every
+positive bandwidth. This is a smoothed Tauberian conclusion: it recovers the leading pole
+coefficient from boundary behavior of the Laplace transform, as used in Delange’s argument.
 -/
 
 public section
