@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.RegularSolution
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Polynomial
 
 /-!
@@ -90,13 +91,13 @@ theorem coulombEnergyF_neg_inv_sq_eq_laguerre {n ℓ : ℕ} (hℓ : ℓ < n) (r 
     push_cast
     field_simp
   -- The Laguerre comparison at `α = 2ℓ + 1`, where `(2ℓ + 2)_N Γ(2ℓ + 2) = (N + 2ℓ + 1)!`.
-  have hα : ∀ m : ℕ, 2 * (ℓ : ℂ) + 1 + 1 ≠ -m := fun m h => by
-    have := congrArg re h
-    simp at this
-    linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m), (Nat.cast_nonneg ℓ : (0 : ℝ) ≤ ℓ)]
+  have hα : ∀ m : ℕ, 2 * (ℓ : ℂ) + 1 + 1 ≠ -m := ne_neg_natCast_of_re_pos (by
+    simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero,
+      one_re]
+    positivity)
   have hΓ : (ascPochhammer ℂ N).eval (2 * (ℓ : ℂ) + 1 + 1) * Gamma (2 * (ℓ : ℂ) + 1 + 1) =
       ((N + 2 * ℓ + 1)! : ℂ) := by
-    rw [← Gamma_add_nat_div_Gamma_eq _ hα, div_mul_cancel₀ _ (Gamma_ne_zero hα),
+    rw [← Gamma_add_natCast_eq_ascPochhammer_eval_mul hα,
       show 2 * (ℓ : ℂ) + 1 + 1 + N = ((N + 2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
       Gamma_nat_eq_factorial]
   have hL : (((laguerre (2 * (ℓ : ℝ) + 1) N).eval (2 * r / ((N + ℓ + 1 : ℕ) : ℝ)) : ℝ) : ℂ) =
@@ -121,8 +122,10 @@ theorem coulombEnergyF_neg_inv_sq_eq_laguerre {n ℓ : ℕ} (hℓ : ℓ < n) (r 
 /-- The hydrogenic radial function (DLMF 33.14.14)
 `φ_{n,ℓ}(r) = (-1)^{ℓ+1+n} n^{-ℓ-2} ((n - ℓ - 1)!/(n + ℓ)!)^{1/2} (2r)^{ℓ+1} e^{-r/n}`
 `· L^{(2ℓ+1)}_{n-ℓ-1}(2r/n)`, with the generalized Laguerre polynomial `Polynomial.laguerre`.
-It is the radial factor of the hydrogen bound state of energy `-1/n²` and angular momentum `ℓ`
-for `ℓ < n` (`TauCeti.hydrogenRadial_eq`); the values for `n ≤ ℓ` are junk values. -/
+For `ℓ < n` it is the radial factor of the hydrogen bound state of energy `-1/n²` and angular
+momentum `ℓ`, and it is the multiple `(-1)^{ℓ+1+n} (2/n³)^{1/2} (A(-1/n², ℓ)/2)^{1/2}` of the
+regular Coulomb function `f(-1/n², ℓ; ·)` (`TauCeti.hydrogenRadial_eq`); the values for `n ≤ ℓ`
+are junk values. -/
 def hydrogenRadial (n ℓ : ℕ) (r : ℝ) : ℝ :=
   (-1) ^ (ℓ + 1 + n) / (n : ℝ) ^ (ℓ + 2) *
       Real.sqrt (((n - ℓ - 1)! : ℝ) / ((n + ℓ)! : ℝ)) * (2 * r) ^ (ℓ + 1) * Real.exp (-r / n) *
@@ -169,19 +172,23 @@ theorem coulombEnergyF_neg_one_zero (r : ℝ) : coulombEnergyF (-1) 0 r = 2 * r 
 
 /-- The ground state: `φ_{1,0}(r) = 2r e^{-r}`. -/
 theorem hydrogenRadial_one_zero (r : ℝ) : hydrogenRadial 1 0 r = 2 * r * Real.exp (-r) := by
-  simp [hydrogenRadial]
+  simp [hydrogenRadial_def]
 
 /-- The `2s` state: `φ_{2,0}(r) = -r e^{-r/2} (1 - r/2)/√2`. -/
 theorem hydrogenRadial_two_zero (r : ℝ) :
     hydrogenRadial 2 0 r = -(r * Real.exp (-r / 2) * (1 - r / 2)) / Real.sqrt 2 := by
-  simp [hydrogenRadial]
+  simp only [hydrogenRadial_def, Nat.cast_ofNat, Nat.cast_zero, mul_zero, zero_add,
+    Nat.reduceAdd, Nat.reduceSub, Nat.factorial_one, Nat.factorial_two, Nat.cast_one, laguerre_one,
+    map_add, map_one, eval_sub, eval_add, eval_one, eval_X, one_div, Real.sqrt_inv]
   field_simp
   ring
 
 /-- The `2p` state: `φ_{2,1}(r) = r² e^{-r/2}/(2√6)`. -/
 theorem hydrogenRadial_two_one (r : ℝ) :
     hydrogenRadial 2 1 r = r ^ 2 * Real.exp (-r / 2) / (2 * Real.sqrt 6) := by
-  simp [hydrogenRadial, Nat.factorial]
+  simp only [hydrogenRadial_def, Nat.cast_ofNat, Nat.cast_one, Nat.reduceAdd, Nat.reduceSub,
+    Nat.factorial_zero, show (3 : ℕ)! = 6 from rfl, laguerre_zero, eval_one, one_div,
+    Real.sqrt_inv]
   field_simp
 
 end TauCeti

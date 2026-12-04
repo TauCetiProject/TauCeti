@@ -75,7 +75,7 @@ theorem eval_laguerre_eq_regularizedHGFun {α : ℂ} (hα : ∀ m : ℕ, α + 1 
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
   -- `Γ(α + 1 + k) = Γ(α + 1) (α + 1)ₖ` and `(α + 1)ₙ = (α + 1)ₖ (α + k + 1)ₙ₋ₖ`
   have hG : Gamma (α + 1 + k) = Gamma (α + 1) * (ascPochhammer ℂ k).eval (α + 1) := by
-    rw [← Gamma_add_nat_div_Gamma_eq _ hα, mul_div_cancel₀ _ hΓ]
+    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul hα, mul_comm]
   have hP : (ascPochhammer ℂ n).eval (α + 1) =
       (ascPochhammer ℂ k).eval (α + 1) * (ascPochhammer ℂ (n - k)).eval (α + k + 1) := by
     rw [← Nat.add_sub_cancel' hkn, ← ascPochhammer_mul, eval_mul, eval_comp,
