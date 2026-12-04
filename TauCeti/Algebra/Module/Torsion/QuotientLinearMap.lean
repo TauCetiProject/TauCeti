@@ -154,6 +154,7 @@ variable {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
 
 variable {I M} in
 /-- On an `R ⧸ I`-module, `Ideal.Quotient.mk I a` acts as `a`. -/
+@[simp]
 theorem _root_.TauCeti.quotient_mk_smul_of_isScalarTower (a : R) (x : M) :
     Ideal.Quotient.mk I a • x = a • x := by
   -- The `R`-action on `R ⧸ I` is the `Submodule.Quotient` one, where `a • 1` is computed.
