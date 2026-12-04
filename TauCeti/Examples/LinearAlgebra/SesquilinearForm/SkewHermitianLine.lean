@@ -90,7 +90,6 @@ theorem isAlt_traceW : traceW.IsAlt := fun x ↦ by
 
 /-- The trace form of `w` is nondegenerate. -/
 theorem nondegenerate_traceW : traceW.Nondegenerate :=
-  w.nondegenerate_traceForm _ _ (fun b ↦ by simp [Algebra.trace_complex_apply]) fun b hb ↦
-    (traceForm_nondegenerate ℝ ℂ).2 b fun a ↦ by simpa using hb a
+  w.nondegenerate_traceForm_trace (τ := conjAe)
 
 end TauCeti.SkewHermitianLineExamples
