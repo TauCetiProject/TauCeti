@@ -17,9 +17,9 @@ Checks of the free flow `S_t(X, V) = (X + π(t V), V)` (`TauCeti.HardSphere.free
 * **Unit torus.** In the unit flat torus of dimension `2`, `S_1(π 0, e₁) = (π 0, e₁)`: the
   displacement `e₁` lies in the lattice.
 * **Euclidean plane.** `S_2(0, (1, 0)) = ((2, 0), (1, 0))`.
-* **`S_t` does not preserve the hard-core set.** In the plane with `ε = 1`, positions `(2, 0)`, `0`
-  and velocities `(−1, 0)`, `0` lie in `𝒟̄_2`, but at time `1.5` the distance is `0.5` and the
-  configuration has left `𝒟̄_2`.
+* **`S_t` does not preserve the hard-core set.** In the plane with `ε = 1`, positions `(2, 0)`,
+  `0` and velocities `(−1, 0)`, `0` lie in the closed hard-core set `hardCoreSet 1 2`, but at
+  time `1.5` the distance is `0.5` and the configuration has left it.
 * **The boost needs the position correction.** For one particle on the line with `x = v = 0` and
   `t = c = 1`, `S_1 B_1(0, 0) = (1, 1)` while `B_1 S_1(0, 0) = (0, 1)`; the corrected right side
   `A_1 B_1 S_1(0, 0) = (1, 1)` agrees.
@@ -67,8 +67,8 @@ theorem approaching_mem_hardCoreSet : approaching ∈ hardCoreSet 1 2 := by
   · simp [approaching, norm_smul_e₂]
   · exact absurd rfl hij
 
-/-- **Check: `S_t` does not preserve `𝒟̄`.** At time `1.5` the approaching pair is at distance
-`0.5 < 1`. -/
+/-- **Check: `S_t` does not preserve the closed hard-core set.** At time `1.5` the approaching
+pair is at distance `0.5 < 1`. -/
 theorem freeFlow_approaching_notMem_hardCoreSet :
     freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 (3 / 2) approaching ∉ hardCoreSet 1 2 := by
   rw [mem_hardCoreSet_iff_norm]
