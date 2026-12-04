@@ -89,6 +89,11 @@ open PowerSeries WittVector
 
 namespace TauCeti.Perfectoid
 
+/-- From `x ^ e * v = -p` with `v` a unit, `p` divides `x ^ e`. -/
+theorem Chart.natCast_dvd_pow_of_pow_mul_eq_neg {p : ℕ} {A : Type*} [CommRing A]
+    {x v : A} {e : ℕ} (hv : IsUnit v) (h : x ^ e * v = -(p : A)) : (p : A) ∣ x ^ e :=
+  hv.dvd_mul_right.mp (h ▸ dvd_neg.mpr dvd_rfl)
+
 section Chart
 
 variable (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A] [Fact ¬IsUnit (p : A)]
@@ -128,7 +133,19 @@ structure Chart (f : ℕ) where
 
 namespace Chart
 
-variable {p A} {f : ℕ} (c : Chart p A f)
+variable {p A}
+
+/-- If `p ∣ u.untilt ^ e` in `A`, then `W(A♭)` is `([u])`-adically complete. -/
+theorem isAdicComplete_span_teichmuller_of_dvd_untilt_pow {u : PreTilt A p} {e : ℕ}
+    (hdvd : (p : A) ∣ u.untilt ^ e) :
+    IsAdicComplete (Ideal.span {teichmuller p u}) (WittVector p (PreTilt A p)) := by
+  have : IsAdicComplete (Ideal.span {u}) (PreTilt A p) :=
+    PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow hdvd
+  have hcoeff : u ∣ (teichmuller p u).coeff 0 := by rw [teichmuller_coeff_zero]
+  simpa [Set.pair_eq_singleton] using
+    WittVector.isAdicComplete_span_pair_of_dvd_coeff_zero hcoeff hcoeff
+
+variable {f : ℕ} (c : Chart p A f)
 
 /-- The element `z = [ϖ♭]` of `A_inf`, the image of `X` under the map of the chart. -/
 noncomputable def z : WittVector p (PreTilt A p) :=
@@ -262,8 +279,8 @@ theorem untilt_pow_mul_fontaineTheta_unitSeries :
 
 /-- The chart equation `θ(z) ^ e θ(A(z)) = -p` shows that `p` divides `ϖ♭♯ ^ e` in `A`. -/
 theorem natCast_dvd_untilt_uniformizer_pow : (p : A) ∣ c.uniformizer.untilt ^ c.e :=
-  c.isUnit_fontaineTheta_unitSeries.dvd_mul_right.mp
-    (c.untilt_pow_mul_fontaineTheta_unitSeries ▸ dvd_neg.mpr dvd_rfl)
+  natCast_dvd_pow_of_pow_mul_eq_neg c.isUnit_fontaineTheta_unitSeries
+    c.untilt_pow_mul_fontaineTheta_unitSeries
 
 /-- Every chart makes the tilt `A♭` `ϖ♭`-adically complete, since `p ∣ ϖ♭♯ ^ e`. -/
 instance isAdicComplete_span_uniformizer :

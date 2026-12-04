@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # Adic completeness and endomorphism invariance for chart rings
@@ -63,10 +62,9 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 
 /-- The ring `A_inf = W(A♭)` is `(z)`-adically complete for every chart `c`. -/
 theorem isAdicComplete_span_z :
-    IsAdicComplete (span {c.z}) (WittVector p (PreTilt A p)) := by
-  have hcoeff : c.uniformizer ∣ c.z.coeff 0 := by rw [c.z_def, teichmuller_coeff_zero]
-  simpa [Set.pair_eq_singleton] using
-    WittVector.isAdicComplete_span_pair_of_dvd_coeff_zero hcoeff hcoeff
+    IsAdicComplete (span {c.z}) (WittVector p (PreTilt A p)) :=
+  c.z_def ▸ isAdicComplete_span_teichmuller_of_dvd_untilt_pow
+    c.natCast_dvd_untilt_uniformizer_pow
 
 /-- **Divisibility along an endomorphism fixing constants.** If `σ : A_inf →+* A_inf` fixes the
 constants `Λ` pointwise and `δ ∣ σ z - z`, then `δ ∣ σ s - s` for every `s ∈ S`. -/
