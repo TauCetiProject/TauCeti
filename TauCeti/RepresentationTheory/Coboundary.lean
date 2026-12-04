@@ -55,6 +55,11 @@ theorem coboundary_eq_zero_iff (ρ : Representation R Γ T) (x : T) :
     ρ.coboundary x = 0 ↔ ∀ g : Γ, ρ g x = x := by
   simp only [funext_iff, coboundary_apply, Pi.zero_apply, sub_eq_zero]
 
+/-- `ρ.coboundary` is injective if and only if `0` is the only `Γ`-invariant element of `T`. -/
+theorem coboundary_injective_iff (ρ : Representation R Γ T) :
+    Function.Injective ρ.coboundary ↔ ∀ x : T, (∀ g : Γ, ρ g x = x) → x = 0 := by
+  simp only [injective_iff_map_eq_zero, coboundary_eq_zero_iff]
+
 end Basic
 
 /-- The kernel of `ρ.coboundary` is the submodule of `Γ`-invariants `ρ.invariants`. -/
@@ -65,12 +70,12 @@ theorem ker_coboundary {R Γ T : Type*} [CommRing R] [Group Γ] [AddCommGroup T]
   ext x
   simp [LinearMap.mem_ker, mem_invariants]
 
-/-- For a group representation over a commutative ring, `ρ.coboundary` agrees pointwise with
-Mathlib's `groupCohomology.d₀₁ (Rep.of ρ)`. -/
-theorem coboundary_apply_eq_d₀₁_hom_apply.{u} {R Γ T : Type u} [CommRing R] [Group Γ]
-    [AddCommGroup T]
-    [Module R T] (ρ : Representation R Γ T) (x : T) (g : Γ) :
-    ρ.coboundary x g = (groupCohomology.d₀₁ (Rep.of ρ)).hom x g := by
+/-- For a group representation over a commutative ring, `ρ.coboundary` coincides with Mathlib's
+degree-0 group cohomology differential `groupCohomology.d₀₁ (Rep.of ρ)`. -/
+theorem coboundary_eq_d₀₁_hom.{u} {R Γ T : Type u} [CommRing R] [Group Γ] [AddCommGroup T]
+    [Module R T] (ρ : Representation R Γ T) :
+    ρ.coboundary = (groupCohomology.d₀₁ (Rep.of ρ)).hom := by
+  ext x g
   rw [coboundary_apply, groupCohomology.d₀₁_hom_apply, Rep.of_ρ]
 
 /-- If `Z ≤ (Γ → T)` is a finite `R`-submodule containing all coboundaries of `ρ`,

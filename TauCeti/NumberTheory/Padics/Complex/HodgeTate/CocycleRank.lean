@@ -23,6 +23,8 @@ vanishing of submodules of `Γ → T` for Hodge–Tate representations without j
 
 * `PadicComplex.coboundary_injective_of_hodgeTateJump_eq_zero`: when `hodgeTateJump j ρ γ 0 = 0`,
   `ρ.coboundary` is injective (`T^Γ = 0`).
+* `PadicComplex.coboundary_injective_of_eventually_twist`: when `Γ` acts on `T` near `1` via
+  `twist (-a)` with `a ≠ 0`, `ρ.coboundary` is injective (`T^Γ = 0`).
 * `PadicComplex.apply_eq_zero_of_eventually_twist_of_finrank_eq`: conditional vanishing for an
   arbitrary full-rank submodule `Z ≤ (Γ → T)` (`finrank R Z = finrank R T`) when `Γ` acts via
   `twist (-a)` near `1` with `a ≠ 0` (in the crystalline-cocycle application, this full-rank
@@ -68,8 +70,7 @@ theorem coboundary_injective_of_hodgeTateJump_eq_zero [Module.Free R T] [Module.
     finite_hodgeTateMaps (ρ := ρ) (γ := γ) hj 0
   have hbot : hodgeTateMaps j ρ γ 0 = ⊥ :=
     (hodgeTateJump_eq_zero_iff (j := j) (ρ := ρ) (γ := γ) 0).mp h0
-  refine (injective_iff_map_eq_zero ρ.coboundary).mpr fun x hx ↦ ?_
-  have hx_fix : ∀ g : Γ, ρ g x = x := (ρ.coboundary_eq_zero_iff x).mp hx
+  refine ρ.coboundary_injective_iff.mpr fun x hx_fix ↦ ?_
   have hb_zero : ∀ y : m, b y x = 0 := fun y ↦ by
     by_cases hky : k y = 0
     · have hmem : b y ∈ hodgeTateMaps j ρ γ 0 := hky ▸ hb y
@@ -85,8 +86,33 @@ theorem coboundary_injective_of_hodgeTateJump_eq_zero [Module.Free R T] [Module.
     exact hb_zero y
   refine e.ext_elem fun i ↦ hγ ?_
   have hcoord := hall ((e.semilinearMapEquivFun ℂ_[p] γ).symm (Pi.single i 1))
-  rw [Basis.semilinearMapEquivFun_symm_apply] at hcoord
-  simpa [Finsupp.sum_fintype, Pi.single_apply, map_zero] using hcoord
+  rw [Basis.semilinearMapEquivFun_symm_single_apply, smul_eq_mul, mul_one] at hcoord
+  rw [hcoord, map_zero, Finsupp.zero_apply, map_zero]
+
+/-- If `Set.range j ∈ 𝓝 1`, `γ : R →+* ℂ_[p]` is injective, `T` is torsion-free over `R`, and
+`Γ` acts on `T` near `1` through a scalar `a_char : Γ → R` matching `twist (-a)` near `1` with
+`a ≠ 0`, then `ρ.coboundary` is injective (equivalently, `T^Γ = 0`). -/
+theorem coboundary_injective_of_eventually_twist [Module.IsTorsionFree R T]
+    (hj : Set.range j ∈ 𝓝 1) (hγ : Injective γ)
+    (a_char : Γ → R) {a : ℤ} (ha : a ≠ 0)
+    (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a_char g) = twist (-a) (j g).toRingEquiv)
+    (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a_char g • x) :
+    Injective ρ.coboundary := by
+  have : IsDomain R := hγ.isDomain
+  refine ρ.coboundary_injective_iff.mpr fun x hfix ↦ ?_
+  by_contra hx_ne
+  have htw_g : ∀ᶠ g in comap j (𝓝 1), twist (-a) (j g).toRingEquiv = 1 :=
+    (h_char.and (h_act x)).mono fun g ⟨hg, hgx⟩ ↦ by
+      have hsub : (a_char g - 1) • x = 0 := by
+        rw [sub_smul, one_smul, ← hgx, hfix g, sub_self]
+      have ha1 : a_char g = 1 := sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hx_ne)
+      rw [← hg, ha1, map_one]
+  have htw : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
+      twist (-a) σ.toRingEquiv * σ • (1 : ℂ_[p]) = twist 0 σ.toRingEquiv * 1 := by
+    rw [← map_comap_of_mem hj, eventually_map]
+    filter_upwards [htw_g] with g h1
+    simp [h1]
+  exact one_ne_zero (eq_zero_of_eventually_twist_mul_smul_eq (neg_ne_zero.mpr ha) htw)
 
 /-- Conditional cyclotomic-twist vanishing (`a ≠ 0`): if `Γ` acts on `T` near `1` through a scalar
 `a_char : Γ → R` matching `χ ^ (-a)` near `1` (`a ≠ 0`), and `Z ≤ (Γ → T)` is a finite
@@ -104,23 +130,7 @@ theorem apply_eq_zero_of_eventually_twist_of_finrank_eq [Module.IsTorsionFree R 
     {c : Γ → T} (hc : c ∈ Z) {s : Γ} (hρs : ρ s = 1) :
     c s = 0 := by
   have : IsDomain R := hγ.isDomain
-  have hinj : Injective ρ.coboundary := by
-    refine (injective_iff_map_eq_zero ρ.coboundary).mpr fun x hx ↦ ?_
-    by_contra hx_ne
-    have hfix : ∀ g : Γ, ρ g x = x := (ρ.coboundary_eq_zero_iff x).mp hx
-    have htw_g : ∀ᶠ g in comap j (𝓝 1), twist (-a) (j g).toRingEquiv = 1 :=
-      (h_char.and (h_act x)).mono fun g ⟨hg, hgx⟩ ↦ by
-        have hsub : (a_char g - 1) • x = 0 := by
-          rw [sub_smul, one_smul, ← hgx, hfix g, sub_self]
-        have ha1 : a_char g = 1 := sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hx_ne)
-        rw [← hg, ha1, map_one]
-    have htw : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
-        twist (-a) σ.toRingEquiv * σ • (1 : ℂ_[p]) = twist 0 σ.toRingEquiv * 1 := by
-      obtain ⟨U, hU, hsub⟩ := Filter.mem_comap.mp htw_g
-      filter_upwards [Filter.inter_mem hU hj] with σ ⟨hσU, g, hg⟩
-      have h1 : twist (-a) (j g).toRingEquiv = 1 := hsub (Set.mem_preimage.mpr (hg ▸ hσU))
-      simp [← hg, h1]
-    exact one_ne_zero (eq_zero_of_eventually_twist_mul_smul_eq (neg_ne_zero.mpr ha) htw)
+  have hinj := coboundary_injective_of_eventually_twist hj hγ a_char ha h_char h_act
   obtain ⟨t, ht, x, hx⟩ := ρ.exists_coboundary_eq_smul_of_finrank_eq hinj hcob hrank hc
   have hs : t • c s = 0 := by
     have := congrFun hx s

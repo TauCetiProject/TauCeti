@@ -5,12 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.AdicCompletion.Pi
-
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Algebra.Module.Submodule.Pointwise
@@ -39,9 +34,8 @@ onto `ℤ_p[X] / p ℤ_p[X]`, and it is `p`-saturated in `ℤ_p[X]`. So the coke
   `ℤ[X]` modulo `p`.
 * `TauCeti.PadicInt.mem_range_finsupp_mapRange_intCast_of_smul_mem`: an element of `ℤ_p[X]`
   whose `p`-fold lies in `ℤ[X]` lies in `ℤ[X]`.
-* `TauCeti.PadicInt.free_and_finite_and_finrank_eq_of_rank_eq_submodule_pi`: an `R`-submodule
-  `Z ≤ (Γ → T)` (with `T` free over `ℤ_[p]`) of finite `ℤ_[p]`-rank `m` is free and finite over
-  `ℤ_[p]`, finite over `R`, and has `finrank ℤ_[p] Z = m`.
+* `TauCeti.PadicInt.free_and_finite_of_rank_lt_aleph0`: a `p`-adically Hausdorff, torsion-free
+  `ℤ_[p]`-module of finite rank is free and finitely generated over `ℤ_[p]`.
 -/
 
 public section
@@ -109,44 +103,29 @@ theorem mem_range_finsupp_mapRange_intCast_of_smul_mem {v : X →₀ ℤ_[p]}
   push_cast
   ring
 
-end PadicInt
-
-section PadicSubmodule
-
-variable {p}
-
-/-- Over `ℤ_[p]`, a submodule `Z` of `Γ → T` (for a free `ℤ_[p]`-module `T` with a
-compatible `R`-module structure) of finite `ℤ_[p]`-rank `m` is free and finitely generated over
-`ℤ_[p]`, finitely generated over `R`, and satisfies `finrank ℤ_[p] Z = m`.
+/-- A `p`-adically Hausdorff, torsion-free `ℤ_[p]`-module `M` of finite rank
+(`Module.rank ℤ_[p] M < ℵ₀`) is free and finitely generated over `ℤ_[p]`.
 
 Adapted and generalized from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/BlochKato.lean`
 (`New.Period.crysCocycles.finite_and_finrank_eq_of_rank_eq`). -/
-theorem PadicInt.free_and_finite_and_finrank_eq_of_rank_eq_submodule_pi {Γ R T : Type*}
-    [CommRing R] [Algebra ℤ_[p] R] [AddCommGroup T] [Module R T] [Module ℤ_[p] T]
-    [IsScalarTower ℤ_[p] R T] [Module.Free ℤ_[p] T] (Z : Submodule R (Γ → T)) {m : ℕ}
-    (h_rank : Module.rank ℤ_[p] Z = m) :
-    Module.Free ℤ_[p] Z ∧ Module.Finite ℤ_[p] Z ∧ Module.Finite R Z ∧
-      Module.finrank ℤ_[p] Z = m := by
+theorem free_and_finite_of_rank_lt_aleph0 {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
+    [IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) M] [Module.IsTorsionFree ℤ_[p] M]
+    (h_rank : Module.rank ℤ_[p] M < Cardinal.aleph0) :
+    Module.Free ℤ_[p] M ∧ Module.Finite ℤ_[p] M := by
   let I : Ideal ℤ_[p] := IsLocalRing.maximalIdeal ℤ_[p]
   have hI : I = Ideal.span {(0 : ℤ_[p]), (p : ℤ_[p])} := by
     rw [Ideal.span_insert_zero]
     exact _root_.PadicInt.maximalIdeal_eq_span_p
-  have := IsHausdorff.of_free I T
-  have : IsHausdorff I Z :=
-    .of_injective I (Z.restrictScalars ℤ_[p]).subtype Subtype.val_injective
   have hp_ne : (p : ℤ_[p]) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
-  have hp_reg : IsSMulRegular (QuotSMulTop (0 : ℤ_[p]) Z) (p : ℤ_[p]) := by
-    have e : QuotSMulTop (0 : ℤ_[p]) Z ≃ₗ[ℤ_[p]] Z :=
-      Module.IsTorsionBy.quotSMulTopEquiv (x := (0 : ℤ_[p])) (M := Z) (fun _ ↦ zero_smul _ _)
+  have hp_reg : IsSMulRegular (QuotSMulTop (0 : ℤ_[p]) M) (p : ℤ_[p]) := by
+    have e : QuotSMulTop (0 : ℤ_[p]) M ≃ₗ[ℤ_[p]] M :=
+      Module.IsTorsionBy.quotSMulTopEquiv (x := (0 : ℤ_[p])) (M := M) (fun _ ↦ zero_smul _ _)
     exact (e.isSMulRegular_congr _).mpr (IsSMulRegular.of_ne_zero hp_ne)
-  obtain ⟨h_free, h_fin⟩ := TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0
-    (I := I) (p := (0 : ℤ_[p])) (z := (p : ℤ_[p])) hI (Or.inl rfl) hp_reg
-    (h_rank.symm ▸ Cardinal.natCast_lt_aleph0)
-  exact ⟨h_free, h_fin, h_fin.of_restrictScalars_finite ℤ_[p] R Z,
-    Module.finrank_eq_of_rank_eq h_rank⟩
+  exact TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0
+    (I := I) (p := (0 : ℤ_[p])) (z := (p : ℤ_[p])) hI (Or.inl rfl) hp_reg h_rank
 
-end PadicSubmodule
+end PadicInt
 
 end TauCeti
