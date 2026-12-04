@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 public import TauCeti.Algebra.Homology.Ext.Realization
-public import TauCeti.CategoryTheory.Exact.Abelian
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Basic
 
 /-!
 # Comparing Yoneda extensions with derived Ext
@@ -76,6 +76,14 @@ noncomputable def toExt (ξ : E.Ext1 Z X) : Ext.{w} Z X 1 :=
 theorem toExt_mk (e : E.Extension Z X) :
     (mk e).toExt = e.isKernelCokernelPair.shortExact.extClass := by
   simp [toExt]
+
+/-- The Yoneda extension of a short exact sequence represents its derived extension class. -/
+@[simp]
+theorem toExt_mk_ofShortExact (S : ShortComplex C) (hS : S.ShortExact) :
+    (mk (Extension.ofShortExact S hS)).toExt = hS.extClass := by
+  let e : (abelian C).Extension S.X₃ S.X₁ := ⟨_, S.f, S.g, S.zero, (abelian_conflation S).mpr hS⟩
+  change (mk (Extension.ofShortExact e.shortComplex e.shortExact)).toExt = e.shortExact.extClass
+  rw [Extension.ofShortExact_shortComplex_shortExact, toExt_mk]
 
 /-- The derived extension class determines the Yoneda class. -/
 theorem toExt_injective : Function.Injective (toExt : E.Ext1 Z X → Ext.{w} Z X 1) := by
@@ -154,15 +162,14 @@ theorem toExt_surjective_of_shortExact {S : ShortComplex C}
   refine ⟨mk ⟨Y, i, p, h, (abelian_conflation _).mpr hT⟩, ?_⟩
   simpa only [toExt_mk] using hα
 
-/-- With enough projectives, every derived degree-one class is represented by a Yoneda
-extension for the canonical abelian exact structure. -/
-theorem toExt_surjective [EnoughProjectives C] (Z X : C) :
+/-- If `Z` admits a projective presentation, every derived degree-one class out of `Z`
+is represented by a Yoneda extension for the canonical abelian exact structure. -/
+theorem toExt_surjective (Z X : C) [Nonempty (CategoryTheory.ProjectivePresentation Z)] :
     Function.Surjective
       (toExt : (ExactStructure.abelian C).Ext1 Z X → Ext.{w} Z X 1) := by
-  have : Projective (ShortComplex.kernelSequence (Projective.π Z)).X₂ := by
-    simp only [ShortComplex.kernelSequence_X₂]
-    infer_instance
-  exact toExt_surjective_of_shortExact (kernelSequence_shortExact (Projective.π Z)) X
+  obtain ⟨P⟩ := ‹Nonempty (CategoryTheory.ProjectivePresentation Z)›
+  have : Projective (ShortComplex.kernelSequence P.f).X₂ := P.projective
+  exact toExt_surjective_of_shortExact (kernelSequence_shortExact P.f) X
 
 variable (R : Type*) [Ring R] [Linear R C]
 
