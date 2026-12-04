@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.SymplecticGroup
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Data.Matrix.Block
 
@@ -27,7 +27,8 @@ Over a commutative star ring there is a second automorphy factor
 
 The unitary group `U(n, n)` of the skew-hermitian form with Gram matrix
 `Matrix.J n R = [[0, -1], [1, 0]]` is `Matrix.unitaryGroupOf (Matrix.J n R)`. Its elements are
-characterized by three block identities (`Matrix.mem_unitaryGroupOf_J_iff`), from which
+characterized by three block identities (`Matrix.mem_unitaryGroupOf_J_iff`, in
+`TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit`), from which
 `J(g, z)ᴴ (A w + B) - (A z + B)ᴴ J(g, w) = w - zᴴ`. This identity is what makes `U(n, n)` act on the
 hermitian upper half space through `Matrix.blockFractionalLinear`, with the two automorphy factors
 satisfying the cocycle relation; that action is developed over `ℂ` in
@@ -44,13 +45,14 @@ satisfying the cocycle relation; that action is developed over `ℂ` in
 
 * `Matrix.blockDenom_mul_of_isUnit` and `Matrix.blockFractionalLinear_mul_of_isUnit`: the cocycle
   relation and compatibility with products, whenever `J(h, z)` is invertible.
-* `Matrix.blockConjDenom_eq_map_blockDenom`: `J'(g, z)` is the entrywise conjugate of `J(g, zᴴ)`.
-* `Matrix.star_mul_J_mul_eq_J_iff` and `Matrix.mem_unitaryGroupOf_J_iff`: the block equations of
-  `U(n, n)`.
+* `Matrix.blockConjDenom_eq_map_star_blockDenom`: `J'(g, z)` is the entrywise conjugate of
+  `J(g, zᴴ)`.
 * `Matrix.conjTranspose_blockDenom_mul_blockNum_sub`: for `g ∈ U(n, n)`,
   `J(g, z)ᴴ (A w + B) - (A z + B)ᴴ J(g, w) = w - zᴴ`.
 * `Matrix.conjTranspose_blockFractionalLinear_sub`: for `g ∈ U(n, n)` with `J(g, z)` invertible,
   `(g · z)ᴴ - g · z = J(g, z)⁻ᴴ (zᴴ - z) J(g, z)⁻¹`.
+* `Matrix.blockDenom_mem_unitaryGroup_of_blockNum_eq_mul`: if `g ∈ U(n, n)` fixes `w` and
+  `w - wᴴ` is a nonzero scalar, then `J(g, w)` is unitary.
 
 ## References
 
@@ -186,7 +188,7 @@ variable [CommRing R] [StarRing R]
 
 /-- The **conjugate automorphy factor** `J'(g, z) = conj C zᵀ + conj D` of a block matrix
 `g = [[A, B], [C, D]]` at a square matrix `z`, where `conj` is the entrywise involution. It is the
-entrywise conjugate of `J(g, zᴴ)` (`Matrix.blockConjDenom_eq_map_blockDenom`). -/
+entrywise conjugate of `J(g, zᴴ)` (`Matrix.blockConjDenom_eq_map_star_blockDenom`). -/
 def blockConjDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) : Matrix n n R :=
   g.toBlocks₂₁.map star * zᵀ + g.toBlocks₂₂.map star
 
@@ -195,24 +197,23 @@ theorem blockConjDenom_def (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R)
   (rfl)
 
 /-- The conjugate automorphy factor `J'(g, z)` is the entrywise conjugate of `J(g, zᴴ)`. -/
-theorem blockConjDenom_eq_map_blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) :
+theorem blockConjDenom_eq_map_star_blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) :
     blockConjDenom g z = (blockDenom g zᴴ).map star := by
   rw [blockConjDenom_def, blockDenom_def]
   ext i j
   simp [Matrix.mul_apply, star_sum, mul_comm]
 
 /-- The entrywise conjugate of `J'(g, z)` is `J(g, zᴴ)`. -/
-theorem map_blockConjDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) :
+theorem map_star_blockConjDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) :
     (blockConjDenom g z).map star = blockDenom g zᴴ := by
-  rw [blockConjDenom_eq_map_blockDenom, Matrix.map_map]
+  rw [blockConjDenom_eq_map_star_blockDenom, Matrix.map_map]
   simp [Function.comp_def]
 
 /-- The determinant of `J'(g, z)` is the conjugate of the determinant of `J(g, zᴴ)`. -/
 theorem det_blockConjDenom [DecidableEq n] (g : Matrix (n ⊕ n) (n ⊕ n) R) (z : Matrix n n R) :
     (blockConjDenom g z).det = star (blockDenom g zᴴ).det := by
-  rw [blockConjDenom_eq_map_blockDenom, ← det_transpose, ← det_conjTranspose]
-  -- `Mᴴ` is by definition `Mᵀ.map star`, which is `(M.map star)ᵀ`
-  rfl
+  rw [blockConjDenom_eq_map_star_blockDenom, ← conjTranspose_transpose, det_transpose,
+    det_conjTranspose]
 
 @[simp]
 theorem blockConjDenom_fromBlocks (A B C D z : Matrix n n R) :
@@ -233,54 +234,6 @@ theorem blockConjDenom_one [DecidableEq n] (z : Matrix n n R) : blockConjDenom 1
 
 variable [DecidableEq n]
 
-/-- **The block equations of `U(n, n)`.** A block matrix `M = [[A, B], [C, D]]` preserves the
-skew-hermitian form of Gram matrix `Matrix.J n R = [[0, -1], [1, 0]]`, that is
-`star M * J * M = J`, exactly when `Cᴴ A = Aᴴ C`, `Dᴴ B = Bᴴ D` and `Aᴴ D - Cᴴ B = 1`. -/
-theorem star_mul_J_mul_eq_J_iff (M : Matrix (n ⊕ n) (n ⊕ n) R) :
-    star M * J n R * M = J n R ↔
-      M.toBlocks₂₁ᴴ * M.toBlocks₁₁ = M.toBlocks₁₁ᴴ * M.toBlocks₂₁ ∧
-        M.toBlocks₂₂ᴴ * M.toBlocks₁₂ = M.toBlocks₁₂ᴴ * M.toBlocks₂₂ ∧
-        M.toBlocks₁₁ᴴ * M.toBlocks₂₂ - M.toBlocks₂₁ᴴ * M.toBlocks₁₂ = 1 := by
-  conv_lhs => rw [← fromBlocks_toBlocks M]
-  set A := M.toBlocks₁₁
-  set B := M.toBlocks₁₂
-  set C := M.toBlocks₂₁
-  set D := M.toBlocks₂₂
-  -- `Mᴴ J M = [[Cᴴ A - Aᴴ C, Cᴴ B - Aᴴ D], [Dᴴ A - Bᴴ C, Dᴴ B - Bᴴ D]]`, whose lower-left block is
-  -- minus the conjugate transpose of its upper-right block.
-  rw [star_eq_conjTranspose, J, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply,
-    fromBlocks_inj]
-  simp only [Matrix.mul_zero, Matrix.mul_one, Matrix.mul_neg, Matrix.neg_mul, zero_add, add_zero]
-  constructor
-  · rintro ⟨h₁₁, h₁₂, -, h₂₂⟩
-    refine ⟨(add_neg_eq_zero.1 h₁₁), (add_neg_eq_zero.1 h₂₂), ?_⟩
-    rw [← neg_neg (1 : Matrix n n R), ← h₁₂]
-    abel
-  · rintro ⟨h₁, h₂, h₃⟩
-    have h₄ : Dᴴ * A - Bᴴ * C = 1 := by
-      simpa [conjTranspose_sub, conjTranspose_mul] using congrArg conjTranspose h₃
-    refine ⟨by rw [h₁]; abel, ?_, ?_, by rw [h₂]; abel⟩
-    · rw [← h₃]
-      abel
-    · rw [← h₄]
-      abel
-
-/-- **The block equations of `U(n, n)`.** An invertible block matrix `g = [[A, B], [C, D]]` lies in
-the unitary group of `Matrix.J n R = [[0, -1], [1, 0]]` exactly when `Cᴴ A = Aᴴ C`, `Dᴴ B = Bᴴ D`
-and `Aᴴ D - Cᴴ B = 1`. -/
-theorem mem_unitaryGroupOf_J_iff {g : GL (n ⊕ n) R} :
-    g ∈ unitaryGroupOf (J n R) ↔
-      (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₁ᴴ * (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₁ =
-          (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₁ᴴ *
-            (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₁ ∧
-        (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₂ᴴ * (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₂ =
-          (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₂ᴴ *
-            (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₂ ∧
-        (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₁ᴴ * (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₂ -
-          (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₁ᴴ *
-            (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₂ = 1 := by
-  rw [mem_unitaryGroupOf_iff, star_mul_J_mul_eq_J_iff]
-
 variable {g : GL (n ⊕ n) R}
 
 /-- **The fundamental identity of `U(n, n)`.** For `g = [[A, B], [C, D]]` in the unitary group of
@@ -297,8 +250,7 @@ theorem conjTranspose_blockDenom_mul_blockNum_sub (hg : g ∈ unitaryGroupOf (J 
   set B := (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₂
   set C := (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₁
   set D := (g : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₂₂
-  have h₄ : Dᴴ * A - Bᴴ * C = 1 := by
-    simpa [conjTranspose_sub, conjTranspose_mul] using congrArg conjTranspose h₃
+  have h₄ : Dᴴ * A - Bᴴ * C = 1 := conjTranspose_mul_sub_conjTranspose_mul_eq_one_comm.1 h₃
   calc _ = zᴴ * (Cᴴ * A - Aᴴ * C) * w - zᴴ * (Aᴴ * D - Cᴴ * B) +
         (Dᴴ * A - Bᴴ * C) * w + (Dᴴ * B - Bᴴ * D) := by
         simp only [blockDenom_def, blockNum_def, conjTranspose_add, conjTranspose_mul]
@@ -327,6 +279,17 @@ theorem conjTranspose_blockDenom_mul_sub_mul_blockDenom (hg : g ∈ unitaryGroup
   rw [hw, conjTranspose_mul] at h
   refine Eq.trans ?_ h
   noncomm_ring
+
+/-- If `g ∈ U(n, n)` fixes `w` in the sense `A w + B = w J(g, w)`, and `w - wᴴ = c • 1` for a
+nonzero scalar `c`, then `J(g, w)` is unitary. -/
+theorem blockDenom_mem_unitaryGroup_of_blockNum_eq_mul [NoZeroDivisors R]
+    (hg : g ∈ unitaryGroupOf (J n R)) {w : Matrix n n R} {c : R}
+    (hw : blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) w =
+      w * blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) w)
+    (hc : c ≠ 0) (hwc : w - wᴴ = c • 1) :
+    blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) w ∈ unitaryGroup n R :=
+  mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul hc
+    (hwc ▸ conjTranspose_blockDenom_mul_sub_mul_blockDenom hg hw)
 
 /-- If `g ∈ U(n, n)` fixes `z` in the sense `A z + B = z J(g, z)`, with `J(g, z)` invertible, then
 it fixes `zᴴ` in the same sense. -/

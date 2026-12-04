@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 import Mathlib.Analysis.Complex.Basic
 
@@ -33,9 +34,10 @@ is the unitary analogue of the Siegel upper half space `TauCeti.SiegelUpperHalfS
 realization of `U(p, q)` is `TauCeti.IndefiniteUnitaryDomain`.
 
 The two canonical `GL_n`-valued automorphy factors are `J(g, z) = C z + D` and
-`J'(g, z) = conj C zᵀ + conj D` (`Matrix.blockConjDenom`); both satisfy the cocycle relation
-(`TauCeti.HermitianUpperHalfSpace.blockDenom_cocycle`,
-`TauCeti.HermitianUpperHalfSpace.blockConjDenom_cocycle`).
+`J'(g, z) = conj C zᵀ + conj D` (`Matrix.blockConjDenom`); both satisfy the cocycle relation, and
+are bundled as `TauCeti.AutomorphicBundles.AutomorphyFactor`s
+(`TauCeti.HermitianUpperHalfSpace.automorphyFactor`,
+`TauCeti.HermitianUpperHalfSpace.conjAutomorphyFactor`).
 
 The base point is `z₀ = i·1` (`TauCeti.HermitianUpperHalfSpace.basePoint`). Its stabilizer consists
 of the `g` with `D = A` and `C = -B`
@@ -55,6 +57,10 @@ of `U(n, n)`.
 
 * `TauCeti.HermitianUpperHalfSpace n`: the hermitian upper half space.
 * `TauCeti.HermitianUpperHalfSpace.basePoint`: the base point `i·1`.
+* `TauCeti.HermitianUpperHalfSpace.automorphyFactor` and
+  `TauCeti.HermitianUpperHalfSpace.conjAutomorphyFactor`: the automorphy factors `J` and `J'`,
+  which satisfy the cocycle relations `J(g h, z) = J(g, h · z) J(h, z)` and
+  `J'(g h, z) = J'(g, h · z) J'(h, z)`.
 * `TauCeti.HermitianUpperHalfSpace.stabilizerBasePointEquiv`: the stabilizer of the base point is
   `U(n) × U(n)`, through `k ↦ (J(k, z₀), conj J'(k, z₀))`.
 * `TauCeti.HermitianUpperHalfSpace.scalarAutomorphyFactor p q`: the scalar automorphy factor
@@ -65,9 +71,6 @@ of `U(n, n)`.
 * `TauCeti.HermitianUpperHalfSpace.mem_iff_of_unique`: in degree one, `H_1` is the upper half plane.
 * `TauCeti.HermitianUpperHalfSpace.isUnit_det_blockDenom`: `J(g, z)` is invertible on `H_n`.
 * `TauCeti.HermitianUpperHalfSpace.blockFractionalLinear_mem`: `U(n, n)` preserves `H_n`.
-* `TauCeti.HermitianUpperHalfSpace.blockDenom_cocycle` and
-  `TauCeti.HermitianUpperHalfSpace.blockConjDenom_cocycle`: the cocycle relations
-  `J(g h, z) = J(g, h · z) J(h, z)` and `J'(g h, z) = J'(g, h · z) J'(h, z)`.
 * `TauCeti.HermitianUpperHalfSpace.mem_stabilizer_basePoint_iff`: the stabilizer of `i·1`.
 * `TauCeti.HermitianUpperHalfSpace.scalarAutomorphyFactor_mul_of_mem_stabilizer`: the right
   transformation law of the scalar automorphy factor under the stabilizer.
@@ -116,14 +119,15 @@ theorem mem_iff_of_unique [Unique n] {z : Matrix n n ℂ} :
   simp only [Complex.zero_lt_real, forall_const]
   constructor <;> intro h <;> linarith
 
+/-- The conjugate transpose of `i·1` is `-(i·1)`. -/
+theorem conjTranspose_I_smul_one [DecidableEq n] : (I • (1 : Matrix n n ℂ))ᴴ = -(I • 1) := by
+  rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
+
 theorem I_smul_one_mem [DecidableEq n] : I • (1 : Matrix n n ℂ) ∈ HermitianUpperHalfSpace n := by
   have h : I • ((I • (1 : Matrix n n ℂ))ᴴ - I • 1) = (2 : ℂ) • 1 := by
-    rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, ← sub_smul,
-      smul_smul]
+    rw [conjTranspose_I_smul_one, ← neg_smul, ← sub_smul, smul_smul]
     congr 1
-    ring_nf
-    rw [Complex.I_sq]
-    ring
+    linear_combination (-2 : ℂ) * Complex.I_sq
   rw [mem_hermitianUpperHalfSpace_iff, h]
   exact PosDef.one.smul two_pos
 
@@ -200,31 +204,43 @@ noncomputable instance : MulAction (unitaryGroupOf (J n ℂ)) (HermitianUpperHal
   mul_smul g h z := Subtype.ext <| by
     simpa using blockFractionalLinear_mul_of_isUnit (isUnit_det_blockDenom h.property z.property)
 
-/-- **The cocycle relation** `J(g h, z) = J(g, h · z) J(h, z)` for the automorphy factor
-`J(g, z) = C z + D` of `U(n, n)` on the hermitian upper half space. -/
-theorem blockDenom_cocycle (g h : unitaryGroupOf (J n ℂ)) (z : HermitianUpperHalfSpace n) :
-    blockDenom (((g * h : unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z =
-      blockDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)
-          (h • z : HermitianUpperHalfSpace n) *
-        blockDenom ((h : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z := by
-  simpa using blockDenom_mul_of_isUnit (isUnit_det_blockDenom h.property z.property)
+/-- The **automorphy factor** `J(g, z) = C z + D` of `U(n, n)` on the hermitian upper half space,
+bundled with its cocycle relation `J(g h, z) = J(g, h · z) J(h, z)`. -/
+noncomputable def automorphyFactor :
+    AutomorphicBundles.AutomorphyFactor (unitaryGroupOf (J n ℂ)) (HermitianUpperHalfSpace n)
+      (Matrix n n ℂ) where
+  toFun g z := blockDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z
+  map_one' z := by simp
+  map_mul' g h z := by
+    simpa using blockDenom_mul_of_isUnit (isUnit_det_blockDenom h.property z.property)
 
-/-- **The cocycle relation** `J'(g h, z) = J'(g, h · z) J'(h, z)` for the conjugate automorphy
-factor `J'(g, z) = conj C zᵀ + conj D` of `U(n, n)` on the hermitian upper half space. -/
-theorem blockConjDenom_cocycle (g h : unitaryGroupOf (J n ℂ)) (z : HermitianUpperHalfSpace n) :
-    blockConjDenom (((g * h : unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)
-        z =
-      blockConjDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)
-          (h • z : HermitianUpperHalfSpace n) *
-        blockConjDenom ((h : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z := by
-  have hh := isUnit_det_blockDenom_conjTranspose h.property z.property
-  rw [blockConjDenom_eq_map_blockDenom, blockConjDenom_eq_map_blockDenom,
-    blockConjDenom_eq_map_blockDenom, coe_smul,
-    ← blockFractionalLinear_conjTranspose h.property
-      (isUnit_det_blockDenom h.property z.property) hh]
-  have h' := blockDenom_mul_of_isUnit (g := ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)) hh
-  rw [Subgroup.coe_mul, Units.val_mul, h']
-  simp
+@[simp]
+theorem automorphyFactor_apply (g : unitaryGroupOf (J n ℂ)) (z : HermitianUpperHalfSpace n) :
+    automorphyFactor g z = blockDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z :=
+  (rfl)
+
+/-- The **conjugate automorphy factor** `J'(g, z) = conj C zᵀ + conj D` of `U(n, n)` on the
+hermitian upper half space, bundled with its cocycle relation
+`J'(g h, z) = J'(g, h · z) J'(h, z)`. -/
+noncomputable def conjAutomorphyFactor :
+    AutomorphicBundles.AutomorphyFactor (unitaryGroupOf (J n ℂ)) (HermitianUpperHalfSpace n)
+      (Matrix n n ℂ) where
+  toFun g z := blockConjDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z
+  map_one' z := by simp
+  map_mul' g h z := by
+    have hh := isUnit_det_blockDenom_conjTranspose h.property z.property
+    rw [blockConjDenom_eq_map_star_blockDenom, blockConjDenom_eq_map_star_blockDenom,
+      blockConjDenom_eq_map_star_blockDenom, coe_smul,
+      ← blockFractionalLinear_conjTranspose h.property
+        (isUnit_det_blockDenom h.property z.property) hh,
+      Subgroup.coe_mul, Units.val_mul,
+      blockDenom_mul_of_isUnit (g := ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)) hh]
+    simp
+
+@[simp]
+theorem conjAutomorphyFactor_apply (g : unitaryGroupOf (J n ℂ)) (z : HermitianUpperHalfSpace n) :
+    conjAutomorphyFactor g z = blockConjDenom ((g : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) z :=
+  (rfl)
 
 /-! ### The stabilizer of the base point -/
 
@@ -253,8 +269,8 @@ theorem mem_stabilizer_basePoint_iff {g : unitaryGroupOf (J n ℂ)} :
   · intro h₁
     have h₂ := blockNum_conjTranspose_eq_mul g.property
       (isUnit_det_blockDenom g.property I_smul_one_mem) h₁
-    simp only [blockNum_def, blockDenom_def, conjTranspose_smul, conjTranspose_one,
-      Complex.star_def, Complex.conj_I, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+    simp only [blockNum_def, blockDenom_def, conjTranspose_I_smul_one, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_one,
       Matrix.one_mul, Matrix.mul_neg, Matrix.neg_mul, smul_add, smul_neg, smul_smul,
       Complex.I_mul_I, neg_smul, one_smul, neg_neg] at h₁ h₂
     constructor
@@ -271,13 +287,6 @@ theorem mem_stabilizer_basePoint_iff {g : unitaryGroupOf (J n ℂ)} :
       Matrix.mul_one, Matrix.one_mul, smul_add, smul_smul, Complex.I_mul_I]
     module
 
-/-- A matrix preserving the form `c • 1` for a nonzero scalar `c` is unitary. -/
-private theorem mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul {Q : Matrix n n ℂ} {c : ℂ}
-    (hc : c ≠ 0) (h : Qᴴ * (c • 1) * Q = c • 1) : Q ∈ unitaryGroup n ℂ := by
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
-  rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul] at h
-  exact smul_right_injective _ hc h
-
 variable {k : unitaryGroupOf (J n ℂ)}
 
 /-- For `k` in the stabilizer of `i·1`, the automorphy factor `J(k, i·1)` is unitary. -/
@@ -287,12 +296,9 @@ theorem blockDenom_basePoint_mem_unitaryGroup
     blockDenom ((k : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) (I • 1) ∈ unitaryGroup n ℂ := by
   have hfix := smul_eq_self_iff.1 hk
   rw [coe_basePoint] at hfix
-  have h := conjTranspose_blockDenom_mul_sub_mul_blockDenom k.property hfix
-  have hw : I • (1 : Matrix n n ℂ) - (I • 1)ᴴ = (2 * I) • 1 := by
-    rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, ← sub_smul]
-    ring_nf
-  rw [hw] at h
-  exact mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul (by simp) h
+  refine blockDenom_mem_unitaryGroup_of_blockNum_eq_mul k.property hfix (c := 2 * I) (by simp) ?_
+  rw [conjTranspose_I_smul_one]
+  module
 
 /-- For `k` in the stabilizer of `i·1`, the automorphy factor `J(k, (i·1)ᴴ)` is unitary. -/
 theorem blockDenom_conjTranspose_basePoint_mem_unitaryGroup
@@ -301,15 +307,11 @@ theorem blockDenom_conjTranspose_basePoint_mem_unitaryGroup
     blockDenom ((k : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) (I • 1)ᴴ ∈ unitaryGroup n ℂ := by
   have hfix := smul_eq_self_iff.1 hk
   rw [coe_basePoint] at hfix
-  have h := conjTranspose_blockDenom_mul_sub_mul_blockDenom k.property
+  refine blockDenom_mem_unitaryGroup_of_blockNum_eq_mul k.property
     (blockNum_conjTranspose_eq_mul k.property
-      (isUnit_det_blockDenom k.property I_smul_one_mem) hfix)
-  have hw : (I • (1 : Matrix n n ℂ))ᴴ - (I • 1)ᴴᴴ = (-2 * I) • 1 := by
-    rw [conjTranspose_conjTranspose, conjTranspose_smul, conjTranspose_one, Complex.star_def,
-      Complex.conj_I, ← sub_smul]
-    ring_nf
-  rw [hw] at h
-  exact mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul (by simp) h
+      (isUnit_det_blockDenom k.property I_smul_one_mem) hfix) (c := -2 * I) (by simp) ?_
+  rw [conjTranspose_conjTranspose, conjTranspose_I_smul_one]
+  module
 
 /-- The block matrix `[[A, B], [-B, A]]` with `A = (u₁ + u₂) / 2` and `B = i (u₁ - u₂) / 2`: the
 element of the stabilizer of `i·1` with compact coordinates `(u₁, u₂)`. -/
@@ -335,24 +337,22 @@ private theorem compactBlocks_blockDenom {M : Matrix (n ⊕ n) (n ⊕ n) ℂ}
     (hD : M.toBlocks₂₂ = M.toBlocks₁₁) (hC : M.toBlocks₂₁ = -M.toBlocks₁₂) :
     compactBlocks (blockDenom M (I • 1)) (blockDenom M (I • 1)ᴴ) = M := by
   conv_rhs => rw [← fromBlocks_toBlocks M, hD, hC]
-  simp only [compactBlocks, blockDenom_def, hD, hC, conjTranspose_smul, conjTranspose_one,
-    Complex.star_def, Complex.conj_I, Matrix.mul_smul, Matrix.mul_one]
+  simp only [compactBlocks, blockDenom_def, hD, hC, conjTranspose_I_smul_one, Matrix.mul_neg,
+    Matrix.mul_smul, Matrix.mul_one]
   congr 1 <;> match_scalars <;> grind [Complex.I_sq]
 
 private theorem blockDenom_compactBlocks (u₁ u₂ : Matrix n n ℂ) :
     blockDenom (compactBlocks u₁ u₂) (I • 1) = u₁ ∧
       blockDenom (compactBlocks u₁ u₂) (I • 1)ᴴ = u₂ := by
-  simp only [compactBlocks, blockDenom_fromBlocks, conjTranspose_smul, conjTranspose_one,
-    Complex.star_def, Complex.conj_I, Matrix.mul_smul, Matrix.mul_one]
+  simp only [compactBlocks, blockDenom_fromBlocks, conjTranspose_I_smul_one, Matrix.mul_neg,
+    Matrix.mul_smul, Matrix.mul_one]
   constructor <;> match_scalars <;> grind [Complex.I_sq]
-
-private theorem isUnit_J : IsUnit (J n ℂ) :=
-  (isUnit_iff_isUnit_det _).2 (IsUnit.of_mul_eq_one _ (J_det_mul_J_det n ℂ))
 
 /-- **The compact coordinates of the stabilizer of `i·1`.** The map
 `k ↦ (J(k, i·1), J(k, (i·1)ᴴ))` is an isomorphism from the stabilizer of the base point onto
 `U(n) × U(n)`. Its second coordinate is the entrywise conjugate of the conjugate automorphy factor
-`J'(k, i·1)` (`TauCeti.HermitianUpperHalfSpace.map_blockConjDenom_stabilizerBasePointEquiv`). -/
+`J'(k, i·1)`
+(`TauCeti.HermitianUpperHalfSpace.map_star_blockConjDenom_eq_stabilizerBasePointEquiv_snd`). -/
 noncomputable def stabilizerBasePointEquiv :
     MulAction.stabilizer (unitaryGroupOf (J n ℂ)) (basePoint : HermitianUpperHalfSpace n) ≃*
       unitaryGroup n ℂ × unitaryGroup n ℂ where
@@ -362,7 +362,8 @@ noncomputable def stabilizerBasePointEquiv :
       ⟨blockDenom (((k : unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)
         (I • 1)ᴴ, blockDenom_conjTranspose_basePoint_mem_unitaryGroup k.property⟩)
   invFun u :=
-    ⟨unitaryGroupOf.ofMatrix isUnit_J (compactBlocks u.1 u.2)
+    ⟨unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det _).2 (isUnit_det_J n ℂ))
+        (compactBlocks u.1 u.2)
         (star_compactBlocks_mul_J_mul u.1.property u.2.property), by
       rw [mem_stabilizer_basePoint_iff]
       simp [compactBlocks]⟩
@@ -412,13 +413,26 @@ theorem coe_stabilizerBasePointEquiv_snd
         (I • 1)ᴴ :=
   (rfl)
 
+/-- The element of the stabilizer of `i·1` with compact coordinates `(u₁, u₂)` is
+`[[A, B], [-B, A]]` with `A = (u₁ + u₂) / 2` and `B = i (u₁ - u₂) / 2`. -/
+@[simp]
+theorem coe_stabilizerBasePointEquiv_symm_apply (u : unitaryGroup n ℂ × unitaryGroup n ℂ) :
+    ((((stabilizerBasePointEquiv.symm u :
+        MulAction.stabilizer (unitaryGroupOf (J n ℂ)) (basePoint : HermitianUpperHalfSpace n)) :
+          unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ) =
+      fromBlocks ((2 : ℂ)⁻¹ • ((u.1 : Matrix n n ℂ) + (u.2 : Matrix n n ℂ)))
+        (((2 : ℂ)⁻¹ * I) • ((u.1 : Matrix n n ℂ) - (u.2 : Matrix n n ℂ)))
+        (-(((2 : ℂ)⁻¹ * I) • ((u.1 : Matrix n n ℂ) - (u.2 : Matrix n n ℂ))))
+        ((2 : ℂ)⁻¹ • ((u.1 : Matrix n n ℂ) + (u.2 : Matrix n n ℂ))) :=
+  unitaryGroupOf.val_ofMatrix _ _ _
+
 /-- The second compact coordinate of `k` is the entrywise conjugate of `J'(k, i·1)`. -/
-theorem map_blockConjDenom_eq_stabilizerBasePointEquiv_snd
+theorem map_star_blockConjDenom_eq_stabilizerBasePointEquiv_snd
     (k : MulAction.stabilizer (unitaryGroupOf (J n ℂ)) (basePoint : HermitianUpperHalfSpace n)) :
     (blockConjDenom (((k : unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ)
         (I • 1)).map star =
       ((stabilizerBasePointEquiv k).2 : Matrix n n ℂ) := by
-  rw [map_blockConjDenom, coe_stabilizerBasePointEquiv_snd]
+  rw [map_star_blockConjDenom, coe_stabilizerBasePointEquiv_snd]
 
 /-! ### The scalar automorphy factor -/
 
@@ -458,9 +472,10 @@ theorem scalarAutomorphyFactor_mul_of_mem_stabilizer (p q : ℤ) (g : unitaryGro
       scalarAutomorphyFactor p q g * ((stabilizerBasePointEquiv k).1 : Matrix n n ℂ).det ^ p *
         ((stabilizerBasePointEquiv k).2 : Matrix n n ℂ).det ^ (-q) := by
   have hk := MulAction.mem_stabilizer_iff.1 k.property
-  have h₁ := blockDenom_cocycle g k basePoint
-  have h₂ := blockConjDenom_cocycle g k basePoint
-  rw [hk, coe_basePoint] at h₁ h₂
+  have h₁ := automorphyFactor.map_mul g k basePoint
+  have h₂ := conjAutomorphyFactor.map_mul g k basePoint
+  rw [hk] at h₁ h₂
+  simp only [automorphyFactor_apply, conjAutomorphyFactor_apply, coe_basePoint] at h₁ h₂
   -- `det J'(k, i·1) = star (det k₂) = (det k₂)⁻¹`, since `k₂` is unitary
   have hk₂ : (blockConjDenom (((k : unitaryGroupOf (J n ℂ)) : GL (n ⊕ n) ℂ) :
       Matrix (n ⊕ n) (n ⊕ n) ℂ) (I • 1)).det =

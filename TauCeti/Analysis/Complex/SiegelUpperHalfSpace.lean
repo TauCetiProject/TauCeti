@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -23,7 +24,10 @@ The **Siegel upper half space** of genus `g` is the set
 matrices by the fractional linear formula `M · Ω = (A Ω + B) (C Ω + D)⁻¹`
 (`TauCeti.siegelAction`), defined for all integral block matrices and all complex period matrices
 through Mathlib's matrix inverse; `A Ω + B` is `TauCeti.siegelNumerator M Ω` and `C Ω + D` is the
-automorphy factor `TauCeti.siegelFactor M Ω`.
+automorphy factor `TauCeti.siegelFactor M Ω`. These are the generic block fractional linear map,
+numerator and automorphy factor (`Matrix.blockFractionalLinear`, `Matrix.blockNum`,
+`Matrix.blockDenom`) of the complex matrix `M.map (↑)`, from which the cocycle relation and the
+compatibility with products are inherited.
 
 For a symplectic `M` and `Ω ∈ H_g`, write `P = A Ω + B` and `Q = C Ω + D`. The symplectic relations
 `Aᵀ C = Cᵀ A`, `Bᵀ D = Dᵀ B`, `Aᵀ D - Cᵀ B = 1` give `Pᵀ Q = Qᵀ P` and
@@ -156,48 +160,48 @@ theorem siegelUpperHalfSpace_zero : SiegelUpperHalfSpace 0 = {0} := by
 `M = [[A, B], [C, D]]` at a complex `g × g` matrix `Ω`. -/
 def siegelNumerator (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) : Matrix (Fin g) (Fin g) ℂ :=
-  (M.map ((↑) : ℤ → ℂ)).toBlocks₁₁ * Ω + (M.map ((↑) : ℤ → ℂ)).toBlocks₁₂
+  blockNum (M.map ((↑) : ℤ → ℂ)) Ω
 
 /-- The **automorphy factor** `C Ω + D` of an integral block matrix `M = [[A, B], [C, D]]` at a
 complex `g × g` matrix `Ω`. -/
 def siegelFactor (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
     Matrix (Fin g) (Fin g) ℂ :=
-  (M.map ((↑) : ℤ → ℂ)).toBlocks₂₁ * Ω + (M.map ((↑) : ℤ → ℂ)).toBlocks₂₂
+  blockDenom (M.map ((↑) : ℤ → ℂ)) Ω
 
 /-- The **action of an integral block matrix** `M = [[A, B], [C, D]]` on complex `g × g` matrices:
 `M · Ω = (A Ω + B) (C Ω + D)⁻¹`, with Mathlib's matrix inverse (which is `0` when `C Ω + D` is
 singular). For symplectic `M` it preserves the Siegel space (`TauCeti.siegelAction_mem`). -/
 noncomputable def siegelAction (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) : Matrix (Fin g) (Fin g) ℂ :=
-  siegelNumerator M Ω * (siegelFactor M Ω)⁻¹
+  blockFractionalLinear (M.map ((↑) : ℤ → ℂ)) Ω
 
 theorem siegelNumerator_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelNumerator M Ω = (M.map ((↑) : ℤ → ℂ)).toBlocks₁₁ * Ω + (M.map ((↑) : ℤ → ℂ)).toBlocks₁₂ :=
-  (rfl)
+  blockNum_def _ _
 
 theorem siegelFactor_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelFactor M Ω = (M.map ((↑) : ℤ → ℂ)).toBlocks₂₁ * Ω + (M.map ((↑) : ℤ → ℂ)).toBlocks₂₂ :=
-  (rfl)
+  blockDenom_def _ _
 
 theorem siegelAction_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelAction M Ω = siegelNumerator M Ω * (siegelFactor M Ω)⁻¹ :=
-  (rfl)
+  blockFractionalLinear_def _ _
 
 @[simp]
 theorem siegelNumerator_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelNumerator 1 Ω = Ω := by
-  simp [siegelNumerator_def, ← fromBlocks_one, fromBlocks_map]
+  rw [siegelNumerator, Matrix.map_one _ Int.cast_zero Int.cast_one, blockNum_one]
 
 @[simp]
 theorem siegelFactor_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFactor 1 Ω = 1 := by
-  simp [siegelFactor_def, ← fromBlocks_one, fromBlocks_map]
+  rw [siegelFactor, Matrix.map_one _ Int.cast_zero Int.cast_one, blockDenom_one]
 
 /-- The identity fixes every period matrix. -/
 @[simp]
 theorem siegelAction_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelAction 1 Ω = Ω := by
-  rw [siegelAction_def, siegelNumerator_one, siegelFactor_one, inv_one, Matrix.mul_one]
+  rw [siegelAction, Matrix.map_one _ Int.cast_zero Int.cast_one, blockFractionalLinear_one]
 
 @[simp]
 theorem siegelNumerator_translation (B : Matrix (Fin g) (Fin g) ℤ)
@@ -264,6 +268,7 @@ theorem transpose_siegelNumerator_mul_siegelFactor (hM : M ∈ symplecticGroup (
     (hΩ : Ωᵀ = Ω) :
     (siegelNumerator M Ω)ᵀ * siegelFactor M Ω = (siegelFactor M Ω)ᵀ * siegelNumerator M Ω := by
   obtain ⟨h₁, h₂, h₃⟩ := symplectic_relations hM
+  rw [siegelNumerator_def, siegelFactor_def]
   exact (key_identities_aux h₁ h₂ h₃ (conjTranspose_map_intCast _) (conjTranspose_map_intCast _)
     (conjTranspose_map_intCast _) (conjTranspose_map_intCast _) hΩ).1
 
@@ -274,6 +279,7 @@ theorem conjTranspose_siegelFactor_mul_siegelNumerator_sub
     (siegelFactor M Ω)ᴴ * siegelNumerator M Ω - (siegelNumerator M Ω)ᴴ * siegelFactor M Ω =
       Ω - Ωᴴ := by
   obtain ⟨h₁, h₂, h₃⟩ := symplectic_relations hM
+  rw [siegelNumerator_def, siegelFactor_def]
   exact (key_identities_aux h₁ h₂ h₃ (conjTranspose_map_intCast _) (conjTranspose_map_intCast _)
     (conjTranspose_map_intCast _) (conjTranspose_map_intCast _) hΩ).2
 
@@ -352,39 +358,25 @@ section Mul
 
 variable {M N : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
 
-/-- Multiplying the numerator and the automorphy factor of `M` at `N · Ω` by `Q = j(N, Ω)` clears
-the inverse: they become `A_M P + B_M Q` and `C_M P + D_M Q`, where `P = A_N Ω + B_N`. -/
-private theorem siegelNumerator_siegelFactor_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
-    siegelNumerator M (siegelAction N Ω) * siegelFactor N Ω =
-        (M.map ((↑) : ℤ → ℂ)).toBlocks₁₁ * siegelNumerator N Ω +
-          (M.map ((↑) : ℤ → ℂ)).toBlocks₁₂ * siegelFactor N Ω ∧
-      siegelFactor M (siegelAction N Ω) * siegelFactor N Ω =
-        (M.map ((↑) : ℤ → ℂ)).toBlocks₂₁ * siegelNumerator N Ω +
-          (M.map ((↑) : ℤ → ℂ)).toBlocks₂₂ * siegelFactor N Ω := by
-  rw [siegelNumerator_def M, siegelFactor_def M, siegelAction_def]
-  constructor <;> rw [Matrix.add_mul, Matrix.mul_assoc, nonsing_inv_mul_cancel_right _ _ hN]
-
 /-- **The cocycle relation for the numerator**, `A_{MN} Ω + B_{MN} = (A_M (N · Ω) + B_M) j(N, Ω)`,
 whenever `j(N, Ω)` is invertible. -/
 theorem siegelNumerator_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelNumerator (M * N) Ω = siegelNumerator M (siegelAction N Ω) * siegelFactor N Ω := by
-  rw [(siegelNumerator_siegelFactor_mul_of_isUnit hN).1, siegelNumerator_def, siegelNumerator_def,
-    siegelFactor_def, map_mul_intCast, toBlocks₁₁_mul, toBlocks₁₂_mul]
-  noncomm_ring
+  rw [siegelNumerator, map_mul_intCast]
+  exact blockNum_mul_of_isUnit hN
 
 /-- **The cocycle relation** `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for the automorphy factor, whenever
 `j(N, Ω)` is invertible. -/
 theorem siegelFactor_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelFactor (M * N) Ω = siegelFactor M (siegelAction N Ω) * siegelFactor N Ω := by
-  rw [(siegelNumerator_siegelFactor_mul_of_isUnit hN).2, siegelNumerator_def, siegelFactor_def,
-    siegelFactor_def, map_mul_intCast, toBlocks₂₁_mul, toBlocks₂₂_mul]
-  noncomm_ring
+  rw [siegelFactor, map_mul_intCast]
+  exact blockDenom_mul_of_isUnit hN
 
 /-- **Compatibility with products**, whenever `j(N, Ω)` is invertible. -/
 theorem siegelAction_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelAction (M * N) Ω = siegelAction M (siegelAction N Ω) := by
-  rw [siegelAction_def (M * N), siegelNumerator_mul_of_isUnit hN, siegelFactor_mul_of_isUnit hN,
-    Matrix.mul_inv_rev, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hN, siegelAction_def M]
+  rw [siegelAction, map_mul_intCast]
+  exact blockFractionalLinear_mul_of_isUnit hN
 
 /-- **The cocycle relation for the numerator** for symplectic `N` and `Ω` in the Siegel space. -/
 theorem siegelNumerator_mul (hN : N ∈ symplecticGroup (Fin g) ℤ)
