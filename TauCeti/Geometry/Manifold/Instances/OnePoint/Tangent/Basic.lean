@@ -133,19 +133,15 @@ theorem contMDiff_onePoint_iff {n : WithTop ℕ∞} :
         ContMDiffAt 𝓘(ℝ, ℂ) I n (v ∘ invChart.symm) 0 := by
   refine ⟨fun h ↦ ⟨h.comp contMDiff_coe_real,
     h.contMDiffAt.comp 0 (contMDiff_invChart_symm_real 0)⟩, fun ⟨h, h₀⟩ x ↦ ?_⟩
-  -- The chart at `x` is smooth near `x`.
-  have hcs : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n (chartAt ℂ x) x :=
-    ((contMDiffOn_chart (n := (⊤ : WithTop ℕ∞)) (x := x)).contMDiffAt
-      ((chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x))).of_le le_top
-  -- Near `x`, `v` is its expression in the chart at `x` read in that chart.
-  have hx : ContMDiffAt 𝓘(ℝ, ℂ) I n (v ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
-    induction x using OnePoint.rec with
-    | infty => simpa using h₀
-    | coe z =>
-      simp only [chartAt_coe, affineChart_coe, funext affineChart_symm_apply]
-      exact h z
-  exact (hx.comp x hcs).congr_of_eventuallyEq
-    (((chartAt ℂ x).eventually_left_inverse (mem_chart_source ℂ x)).mono fun _ hy ↦
-      congrArg v hy.symm)
+  -- Read `v` near `x` in the chart at `x`.
+  refine contMDiffAt_iff_source.2 ?_
+  simp only [extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
+    modelWithCornersSelf_coe_symm, Set.range_id, Function.comp_id, Function.id_comp,
+    contMDiffWithinAt_univ]
+  induction x using OnePoint.rec with
+  | infty => simpa using h₀
+  | coe z =>
+    simp only [chartAt_coe, affineChart_coe, funext affineChart_symm_apply]
+    exact h z
 
 end TauCeti
