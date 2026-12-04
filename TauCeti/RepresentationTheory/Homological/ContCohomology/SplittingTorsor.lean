@@ -128,6 +128,12 @@ theorem coe_mk (s : C →+ B) (hs : ∀ c : C, S.proj (s c) = c) :
 theorem proj_apply (s : S.AddSection) (c : C) : S.proj (s c) = c :=
   s.proj_apply' c
 
+/-- The difference `s - t` of two sections takes values in the image of `incl`, by exactness. -/
+theorem sub_mem_range (s t : S.AddSection) (c : C) :
+    (s.toAddMonoidHom - t.toAddMonoidHom) c ∈ S.incl.range := by
+  rw [← S.exact.addMonoidHom_ker_eq, AddMonoidHom.mem_ker]
+  simp
+
 end AddSection
 
 /-- **Additive sections exist exactly when the sequence splits additively**, that is, when the
@@ -165,17 +171,14 @@ theorem vadd_apply (u : PointwiseHom G C A) (s : S.AddSection) (c : C) :
 noncomputable instance : VSub (PointwiseHom G C A) S.AddSection where
   vsub s t := PointwiseHom.of G <|
     (AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
-      ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range fun c => by
-        rw [← S.exact.addMonoidHom_ker_eq, AddMonoidHom.mem_ker]
-        simp)
+      ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range (s.sub_mem_range t))
 
 /-- The difference of two sections, as the preimage under `incl` of `s - t`. -/
 theorem vsub_def (s t : S.AddSection) :
     (s -ᵥ t : PointwiseHom G C A) = PointwiseHom.of G
       ((AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
-        ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range fun c => by
-          rw [← S.exact.addMonoidHom_ker_eq, AddMonoidHom.mem_ker]
-          simp)) := (rfl)
+        ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range (s.sub_mem_range t))) :=
+  (rfl)
 
 /-- The difference of two sections, viewed in `B`. -/
 @[simp]
@@ -325,8 +328,7 @@ theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
   · intro h
     obtain ⟨u, hu⟩ := mem_B1_iff.1 (H1pi_eq_zero_iff.1 h)
     refine ⟨(-u) +ᵥ Classical.arbitrary S.AddSection, funext fun g => ?_⟩
-    rw [splittingCocycle_vadd, Pi.add_apply, map_neg, Pi.neg_apply, d0_apply, hu g]
-    exact neg_add_cancel _
+    simp [splittingCocycle_vadd, hu g]
   · rintro ⟨s, hs⟩
     rw [S.splittingClass_eq s]
     refine H1pi_eq_zero_iff.2 ?_
