@@ -19,7 +19,7 @@ Kisin-type lattices. It provides three general constructions:
   with a map `ι : L → X` is `G`-equivariant, together with pullback along intertwining maps.
 * `Submodule.functionalOrbitCutout`: the `R`-submodule of elements whose orbit under a family of
   semilinear endomorphisms `ψ i : X →ₛₗ[σ i] X` is mapped into `W i` by every functional `μ ∈ Φ`.
-* `Submodule.functionalRestriction`: for a scalar tower `S → R`, the `S`-submodule of an
+* `Submodule.restrictScalarsFunctionalCutout`: for a scalar tower `S → R`, the `S`-submodule of an
   `R`-submodule `Q` consisting of elements mapped into an `S`-submodule `V` by every `μ ∈ Φ`.
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
@@ -99,38 +99,40 @@ theorem map_functionalOrbitCutout_le {X' : Type*} [AddCommMonoid X'] [Module R X
 
 end FunctionalOrbitCutout
 
-section FunctionalRestriction
+section RestrictScalarsFunctionalCutout
 
 variable {R X Y : Type*} [Semiring R] [AddCommMonoid X] [Module R X]
   [AddCommMonoid Y] [Module R Y]
 
 /-- For a scalar tower `S → R`, the `S`-submodule of `x ∈ Q` with `μ x ∈ V` for all `μ ∈ Φ`. -/
-def functionalRestriction (S : Type*) [Semiring S] [Module S X] [Module S Y] [SMul S R]
+def restrictScalarsFunctionalCutout (S : Type*) [Semiring S] [Module S X] [Module S Y] [SMul S R]
     [IsScalarTower S R X] [IsScalarTower S R Y] (Q : Submodule R X) (Φ : Set (X →ₗ[R] Y))
     (V : Submodule S Y) : Submodule S X :=
   Q.restrictScalars S ⊓ ⨅ μ ∈ Φ, V.comap (μ.restrictScalars S)
 
 @[simp]
-theorem mem_functionalRestriction {S : Type*} [Semiring S] [Module S X] [Module S Y] [SMul S R]
-    [IsScalarTower S R X] [IsScalarTower S R Y] {Q : Submodule R X} {Φ : Set (X →ₗ[R] Y)}
+theorem mem_restrictScalarsFunctionalCutout {S : Type*} [Semiring S] [Module S X] [Module S Y]
+    [SMul S R] [IsScalarTower S R X] [IsScalarTower S R Y] {Q : Submodule R X}
+    {Φ : Set (X →ₗ[R] Y)}
     {V : Submodule S Y} {x : X} :
-    x ∈ functionalRestriction S Q Φ V ↔ x ∈ Q ∧ ∀ μ ∈ Φ, μ x ∈ V := by
-  simp [functionalRestriction]
+    x ∈ restrictScalarsFunctionalCutout S Q Φ V ↔ x ∈ Q ∧ ∀ μ ∈ Φ, μ x ∈ V := by
+  simp [restrictScalarsFunctionalCutout]
 
-/-- Functoriality of `functionalRestriction` along an `R`-linear map `f : X →ₗ[R] X'`. -/
-theorem map_functionalRestriction_le {S X' : Type*} [Semiring S] [Module S X] [Module S Y]
+/-- Functoriality of `restrictScalarsFunctionalCutout` along an `R`-linear map `f : X →ₗ[R] X'`. -/
+theorem map_restrictScalarsFunctionalCutout_le {S X' : Type*} [Semiring S] [Module S X]
+    [Module S Y]
     [AddCommMonoid X'] [Module S X'] [Module R X'] [SMul S R] [IsScalarTower S R X]
     [IsScalarTower S R X'] [IsScalarTower S R Y] {Q : Submodule R X} {Q' : Submodule R X'}
     {Φ : Set (X →ₗ[R] Y)} {Φ' : Set (X' →ₗ[R] Y)} {V : Submodule S Y} {f : X →ₗ[R] X'}
     (hQ : Q.map f ≤ Q') (hΦ : ∀ μ ∈ Φ', μ.comp f ∈ Φ) :
-    (functionalRestriction S Q Φ V).map (f.restrictScalars S) ≤
-      functionalRestriction S Q' Φ' V := by
+    (restrictScalarsFunctionalCutout S Q Φ V).map (f.restrictScalars S) ≤
+      restrictScalarsFunctionalCutout S Q' Φ' V := by
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨hxQ, hxΦ⟩ := mem_functionalRestriction.mp hx
-  exact mem_functionalRestriction.mpr
+  obtain ⟨hxQ, hxΦ⟩ := mem_restrictScalarsFunctionalCutout.mp hx
+  exact mem_restrictScalarsFunctionalCutout.mpr
     ⟨hQ ⟨x, hxQ, rfl⟩, fun μ hμ ↦ hxΦ (μ.comp f) (hΦ μ hμ)⟩
 
-end FunctionalRestriction
+end RestrictScalarsFunctionalCutout
 
 end Submodule
 

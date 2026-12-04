@@ -62,6 +62,8 @@ of `A`, every `A`-linear map sends the scalar product `I • ⊤` into `I • �
   submodule `W` over a larger ring of scalars.
 * `LinearMap.map_equivMapOfInjective_comap_subtype`: the restriction of an injective map to `B`
   carries the trace of `A` in `B` onto the trace of `A.map f` in `B.map f`.
+* `Submodule.map_comap_le_comap_of_intertwine`: if `g` carries `Q` into `Q'` and
+  `g ∘ η = η' ∘ f`, then `f` maps `Q.comap η` into `Q'.comap η'`.
 -/
 
 public section
