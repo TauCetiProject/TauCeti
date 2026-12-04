@@ -192,14 +192,10 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_eigenvalueHom (f : Eigenform N
     dsimp only [generators]
     rw [heckeTCuspPrimeAlgebra_def]
     exact Algebra.adjoin_adjoin_coe_preimage
-  have hrange : (f.eigenvalueHom h₁).range ≤ integralClosure ℤ ℂ := by
-    rw [← Algebra.map_top, ← hgen, AlgHom.map_adjoin]
-    apply Algebra.adjoin_le
-    rintro _ ⟨⟨_, hx⟩, ⟨⟨p, hp⟩, rfl⟩, rfl⟩
-    apply (mem_integralClosure_iff ℤ ℂ).mpr
-    rw [f.eigenvalueHom_heckeTCuspNat h₁ hp]
-    exact f.isIntegral_qExpansion_coeff h₁ p
-  exact (mem_integralClosure_iff ℤ ℂ).mp (hrange ⟨T, rfl⟩)
+  refine (f.eigenvalueHom h₁).isIntegral_of_adjoin_eq_top hgen ?_ T
+  rintro ⟨_, hx⟩ ⟨⟨p, hp⟩, rfl⟩
+  rw [f.eigenvalueHom_heckeTCuspNat h₁ hp]
+  exact f.isIntegral_qExpansion_coeff h₁ p
 
 /-- The Fourier coefficients of a newform are algebraic integers, including at bad primes. -/
 theorem _root_.HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff (f : Newform N k)

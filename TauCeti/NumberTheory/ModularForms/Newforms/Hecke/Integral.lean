@@ -220,18 +220,13 @@ theorem isIntegral_heckeTDiamondCuspNewIntegralCharacter (f : Newform N k)
   have hgen : Algebra.adjoin ℤ ((heckeTDiamondCuspNewIntegralAlgebra N k).val ⁻¹' ops) = ⊤ := by
     rw [heckeTDiamondCuspNewIntegralAlgebra_def]
     exact Algebra.adjoin_adjoin_coe_preimage
-  have hrange : (heckeTDiamondCuspNewIntegralCharacter f).range ≤ integralClosure ℤ ℂ := by
-    rw [← Algebra.map_top, ← hgen, AlgHom.map_adjoin]
-    apply Algebra.adjoin_le
-    rintro _ ⟨⟨_, hx⟩, h, rfl⟩
-    apply (mem_integralClosure_iff ℤ ℂ).mpr
-    rcases h with ⟨⟨p, hp, hpN⟩, rfl⟩ | ⟨d, rfl⟩
-    · rw [heckeTDiamondCuspNewIntegralCharacter_apply_heckeTCuspNewEnd,
-        ← f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN]
-      exact f.isIntegral_qExpansion_coeff p
-    · rw [heckeTDiamondCuspNewIntegralCharacter_apply_diamondOpCuspNewEnd]
-      exact f.χ.isIntegral_coe_apply d
-  exact (mem_integralClosure_iff ℤ ℂ).mp (hrange ⟨T, rfl⟩)
+  refine (heckeTDiamondCuspNewIntegralCharacter f).isIntegral_of_adjoin_eq_top hgen ?_ T
+  rintro ⟨_, hx⟩ (⟨⟨p, hp, hpN⟩, rfl⟩ | ⟨d, rfl⟩)
+  · rw [heckeTDiamondCuspNewIntegralCharacter_apply_heckeTCuspNewEnd,
+      ← f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN]
+    exact f.isIntegral_qExpansion_coeff p
+  · rw [heckeTDiamondCuspNewIntegralCharacter_apply_diamondOpCuspNewEnd]
+    exact f.χ.isIntegral_coe_apply d
 
 end Newform
 
