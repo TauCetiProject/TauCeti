@@ -89,6 +89,11 @@ theorem coeff_congruencePart (m r n : ℕ) (f : R⟦X⟧) :
     coeff n (congruencePart m r f) = if n ≡ r [MOD m] then coeff n f else 0 := by
   simp [congruencePart]
 
+/-- The constant term is kept exactly in the congruence class of zero. -/
+@[simp] theorem constantCoeff_congruencePart (m r : ℕ) (f : R⟦X⟧) :
+    constantCoeff (congruencePart m r f) = if 0 ≡ r [MOD m] then constantCoeff f else 0 := by
+  simp only [← coeff_zero_eq_constantCoeff_apply, coeff_congruencePart]
+
 theorem coeff_congruencePart_of_modEq {n : ℕ} (h : n ≡ r [MOD m]) (f : R⟦X⟧) :
     coeff n (congruencePart m r f) = coeff n f := by
   simp [h]

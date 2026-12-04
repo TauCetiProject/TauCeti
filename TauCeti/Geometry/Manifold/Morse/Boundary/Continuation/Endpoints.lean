@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Basic
 
 /-!
 # The integral continuation map does not depend on the endpoints of the slab
