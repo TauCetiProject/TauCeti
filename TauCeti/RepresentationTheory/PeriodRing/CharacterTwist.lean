@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
 import TauCeti.Algebra.Polynomial.Eval.Degree
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RepresentationTheory.Character.Twist
 
 /-!
@@ -122,7 +121,9 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
       (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 := by
   have hβ_μ : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ) =
       (Algebra.lsmul F F R c).baseChange B := by
-    simpa [sub_eq_zero, Module.End.baseChangeHom_apply] using hkill_μ
+    simp only [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, AlgHom.comp_apply] at hkill_μ
+    exact hkill_μ.trans (LinearMap.baseChangeHom_apply F B R R _)
   have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
     (Algebra.lsmul F F V).toLinearMap (lsmul_characterTwist_equivariant hμ hρR hρ')
     hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
@@ -149,7 +150,8 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
   have hcoeff (a : R) :
       ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a =
         (Algebra.lsmul F F V a).baseChange B := by
-    simp [Module.End.baseChangeHom_apply]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
+    exact LinearMap.baseChangeHom_apply F B V V _
   have heval (P : R[X]) :
       P.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
           (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) =

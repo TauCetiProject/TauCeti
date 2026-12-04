@@ -379,9 +379,3 @@ theorem tensorSMul_tmul (a : A) (m : M) : tensorSMul R A M (a ⊗ₜ m) = a • 
   simp [tensorSMul]
 
 end TauCeti
-
-/-- `Module.End.baseChangeHom` sends an endomorphism `f` to its base change `f.baseChange B`. -/
-theorem Module.End.baseChangeHom_apply {R B M : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
-    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
-    Module.End.baseChangeHom R B M f = f.baseChange B :=
-  rfl
