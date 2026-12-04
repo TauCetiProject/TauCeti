@@ -46,6 +46,8 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
+* `TauCeti.nevilleTheta_eq_zero_iff`: the zero set of each Neville theta, using
+  `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
 * `TauCeti.meromorphic_jacobiGlaisherTau`: these two facts, and each `pq(·|τ)` is meromorphic.
 
@@ -248,27 +250,47 @@ theorem differentiable_nevilleTheta (p : JacobiLetter) (τ : ℂ) :
 
 /-! ### Zeros -/
 
+namespace JacobiLetter
+
 /-- The half-period `ω_p = a + bτ` with `(a, b)` returned here, such that the zeros of `θ_p` in
 the theta argument `ζ` are the points `(Λ + ω_p)π`, `Λ = ℤ + τℤ`. -/
-private noncomputable def zeroOffset : JacobiLetter → ℝ × ℝ
+noncomputable def zeroOffset : JacobiLetter → ℝ × ℝ
   | .s => (0, 0)
   | .c => (1 / 2, 0)
   | .d => (1 / 2, 1 / 2)
   | .n => (0, 1 / 2)
 
+/-- The zero offset of `θ_s` is `0`. -/
+@[simp]
+theorem zeroOffset_s : zeroOffset .s = (0, 0) := (rfl)
+
+/-- The zero offset of `θ_c` is `1/2`. -/
+@[simp]
+theorem zeroOffset_c : zeroOffset .c = (1 / 2, 0) := (rfl)
+
+/-- The zero offset of `θ_d` is `(1 + τ)/2`. -/
+@[simp]
+theorem zeroOffset_d : zeroOffset .d = (1 / 2, 1 / 2) := (rfl)
+
+/-- The zero offset of `θ_n` is `τ/2`. -/
+@[simp]
+theorem zeroOffset_n : zeroOffset .n = (0, 1 / 2) := (rfl)
+
+end JacobiLetter
+
 /-- The zeros of the Neville thetas: `θ_p(u|τ) = 0` exactly when `u/θ₃²(0|τ)` is
-`(m + a + (n + b)τ)π` with `(a, b) = zeroOffset p` and `m, n ∈ ℤ`. -/
-private theorem nevilleTheta_eq_zero_iff_zeroOffset {τ : ℂ} (hτ : 0 < τ.im) (p : JacobiLetter)
+`(m + a + (n + b)τ)π` with `(a, b) = JacobiLetter.zeroOffset p` and `m, n ∈ ℤ`. -/
+theorem nevilleTheta_eq_zero_iff {τ : ℂ} (hτ : 0 < τ.im) (p : JacobiLetter)
     (u : ℂ) : nevilleTheta p τ u = 0 ↔ ∃ m n : ℤ, u / jacobiThetaThree 0 τ ^ 2 =
-      (((m + (zeroOffset p).1 : ℝ) : ℂ) + ((n + (zeroOffset p).2 : ℝ) : ℂ) * τ) * π := by
+      (((m + p.zeroOffset.1 : ℝ) : ℂ) + ((n + p.zeroOffset.2 : ℝ) : ℂ) * τ) * π := by
   cases p
-  · simp [nevilleTheta_s, zeroOffset, jacobiThetaThree_zero_ne_zero hτ,
+  · simp [nevilleTheta_s, JacobiLetter.zeroOffset, jacobiThetaThree_zero_ne_zero hτ,
       deriv_jacobiThetaOne_zero_ne_zero hτ, jacobiThetaOne_eq_zero_iff hτ]
-  · simp [nevilleTheta_c, zeroOffset, jacobiThetaTwo_zero_ne_zero hτ,
+  · simp [nevilleTheta_c, JacobiLetter.zeroOffset, jacobiThetaTwo_zero_ne_zero hτ,
       jacobiThetaTwo_eq_zero_iff hτ]
-  · simp [nevilleTheta_d, zeroOffset, jacobiThetaThree_zero_ne_zero hτ,
+  · simp [nevilleTheta_d, JacobiLetter.zeroOffset, jacobiThetaThree_zero_ne_zero hτ,
       jacobiThetaThree_eq_zero_iff hτ]
-  · simp [nevilleTheta_n, zeroOffset, jacobiThetaFour_zero_ne_zero hτ,
+  · simp [nevilleTheta_n, JacobiLetter.zeroOffset, jacobiThetaFour_zero_ne_zero hτ,
       jacobiThetaFour_eq_zero_iff hτ]
 
 /-- **Two different Neville thetas have no common zero**: the zeros of `θ_s, θ_c, θ_d, θ_n` are
@@ -276,8 +298,8 @@ the four disjoint translates of the lattice `2Kℤ + 2iK′ℤ` by `0, K, K + iK
 theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : JacobiLetter}
     (hpq : p ≠ q) {u : ℂ} (hp : nevilleTheta p τ u = 0) : nevilleTheta q τ u ≠ 0 := by
   intro hq
-  obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff_zeroOffset hτ p u).1 hp
-  obtain ⟨m', n', hmn'⟩ := (nevilleTheta_eq_zero_iff_zeroOffset hτ q u).1 hq
+  obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff hτ p u).1 hp
+  obtain ⟨m', n', hmn'⟩ := (nevilleTheta_eq_zero_iff hτ q u).1 hq
   -- `1` and `τ` are linearly independent over `ℝ`
   have key : ∀ a b c d : ℝ, ((a : ℂ) + b * τ) * π = (c + d * τ) * π → a = c ∧ b = d := by
     intro a b c d h
@@ -294,7 +316,7 @@ theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : Jaco
     have : ((2 * (l - k) : ℤ) : ℝ) = 1 := by push_cast; linarith
     have : 2 * (l - k) = 1 := by exact_mod_cast this
     omega
-  cases p <;> cases q <;> simp only [zeroOffset, add_zero] at h1 h2 <;>
+  cases p <;> cases q <;> simp only [JacobiLetter.zeroOffset, add_zero] at h1 h2 <;>
     first
     | exact hpq rfl
     | exact half _ _ h1 | exact half _ _ h1.symm | exact half _ _ h2 | exact half _ _ h2.symm
