@@ -76,7 +76,10 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   normalises `U⁰`.
 * `TauCeti.apply_eStar_col_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup`: the
   column `e*_a` of an element of `Q_{a+1} ∩ H_a` is that of `1` on the floors at most `a`, except
-  at `e_a`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
+  at `e_a`, so that
+  `TauCeti.mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup`:
+  the image of `e*_a` vanishes on the floors below `a`, is isotropic and pairs with `e_a` to `1`;
+  `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
@@ -897,6 +900,30 @@ theorem apply_eStar_col_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSu
     exact apply_eStar_of_mem_partialUnitriangularSubgroup hQ (by omega) fun c hc h ↦ by
       simp only [Sum.inr.injEq] at h
       omega
+
+/-- The image `s e*_a` of `e*_a` under an element `s` of `Q_{a+1} ∩ H_a` vanishes on the floors
+below `a`, is isotropic, and pairs with `e_a` to `1`. -/
+theorem mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup
+    {s : unitaryGroupOf (splitGram ϱ T)} (hQ : s ∈ partialUnitriangularSubgroup ϱ T (a + 1))
+    (hH : s ∈ floorFixingSubgroup ϱ T a) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+        Pi.single (.inr (.inr a)) 1 ∈
+      {y | (∀ j, besselFloor j < a → y j = 0) ∧ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧
+        star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ y = 1} := by
+  refine ⟨fun j hj ↦ ?_, ?_, ?_⟩
+  · have hja : j ≠ .inl a := by rintro rfl; simp at hj
+    have hjs : j ≠ .inr (.inr a) := by rintro rfl; simp at hj
+    rw [mulVec_single_one, col_apply,
+      apply_eStar_col_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup hQ hH hj.le
+        hja,
+      one_apply_ne hjs]
+  · rw [(mem_unitaryGroupOf_iff_forall_dotProduct.1 s.property) _ _,
+      star_single_eStar_dotProduct_splitGram_mulVec]
+    simp
+  · rw [star_single_inl_dotProduct_splitGram_mulVec, mulVec_single_one, col_apply,
+      apply_eStar_col_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup hQ hH
+        (by simp) (by simp),
+      one_apply_eq]
 
 /-- If `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a` send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`. -/
 theorem inv_mul_mem_floorFixingSubgroup_succ {s ν : unitaryGroupOf (splitGram ϱ T)}
