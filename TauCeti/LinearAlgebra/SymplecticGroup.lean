@@ -60,6 +60,7 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
 * `Matrix.star_J` and `Matrix.J_mem_unitaryGroup`: over any star ring its adjoint is `-J`, so
   it is unitary (orthogonal over `ℝ`).
 * `Matrix.reindex_sumCongr_J`: reindexing both halves of `J` along an equivalence preserves `J`.
+* `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
 * `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
   nondegenerate.
 * `Matrix.mem_symplecticGroup_iff_forall_toBilin'_J`: a matrix is symplectic exactly when its rows
@@ -223,6 +224,12 @@ theorem J_mem_unitaryGroup [StarRing R] : J l R ∈ unitaryGroup (l ⊕ l) R := 
 theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂) :
     Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R := by
   ext (i | i) (j | j) <;> simp [Matrix.J, Matrix.one_apply, e.symm.injective.eq_iff]
+
+/-- The standard symplectic matrix on a doubled finite index represents an alternating form
+over every commutative ring. -/
+theorem isAlt_toBilin'_J : (toBilin' (J l R)).IsAlt := by
+  intro v
+  simp [toBilin'_apply', J, fromBlocks_mulVec, dotProduct, mul_comm, neg_mulVec]
 
 /-- The standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` on `R ^ (l ⊕ l)` is nondegenerate. -/
 theorem nondegenerate_toBilin'_J : (toBilin' (J l R)).Nondegenerate := by
