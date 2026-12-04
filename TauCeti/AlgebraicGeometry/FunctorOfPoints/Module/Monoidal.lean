@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Monoidal
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
 
 /-!
@@ -43,11 +44,11 @@ namespace Module
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
 
-lemma eqToHom_tensorHom_eqToHom (M N : Module F) {A : CommAlgCat.{u} R}
-    {x y : F.obj (op (op A))} (h : x = y) (h₁ : M.obj x = M.obj y) (h₂ : N.obj x = N.obj y)
-    (h₃ : M.obj x ⊗ N.obj x = M.obj y ⊗ N.obj y) :
+omit [CommRing R] in
+private lemma eqToHom_tensorHom_eqToHom {C : Type*} [Category* C] [MonoidalCategory C]
+    {X X' Y Y' : C} (h₁ : X = X') (h₂ : Y = Y') (h₃ : X ⊗ Y = X' ⊗ Y') :
     eqToHom h₁ ⊗ₘ eqToHom h₂ = eqToHom h₃ := by
-  subst h
+  subst h₁ h₂
   simp
 
 /-- The pointwise tensor product of two modules over `F`. -/
@@ -64,7 +65,7 @@ noncomputable def tensorObj (M N : Module F) : Module F where
     -- Abstract the unitor, whose statement only typechecks up to unfolding.
     generalize ModuleCat.extendScalarsId'
       (rfl : ((𝟙 A : A ⟶ A).hom : A →+* A) = RingHom.id A) = e at key ⊢
-    rw [reassoc_of% key, eqToHom_tensorHom_eqToHom M N (by simp)]
+    rw [reassoc_of% key, eqToHom_tensorHom_eqToHom (by simp) (by simp)]
   baseChange_comp {A B C} φ ψ x := by
     have key := ModuleCat.δ_extendScalarsComp'_hom_app (φ.hom : A →+* B) (ψ.hom : B →+* C)
       ((φ ≫ ψ).hom : A →+* C) rfl (M.obj x) (N.obj x)
@@ -74,7 +75,7 @@ noncomputable def tensorObj (M N : Module F) : Module F where
     -- Abstract the compositor, whose statement only typechecks up to unfolding.
     generalize ModuleCat.extendScalarsComp' (φ.hom : A →+* B) (ψ.hom : B →+* C)
       ((φ ≫ ψ).hom : A →+* C) rfl = c at key ⊢
-    rw [reassoc_of% key, δ_natural_assoc, eqToHom_tensorHom_eqToHom M N (by simp)]
+    rw [reassoc_of% key, δ_natural_assoc, eqToHom_tensorHom_eqToHom (by simp) (by simp)]
 
 variable {M M' N N' P : Module F}
 
@@ -112,6 +113,8 @@ noncomputable def leftUnitor (M : Module F) : tensorObj (structureSheaf F) M ≅
     -- The value of the structure sheaf at `x` is the monoidal unit by definition.
     change _ = δ _ (𝟙_ _) (M.obj x) ≫ (η _ ⊗ₘ (M.baseChange φ x).hom) ≫ (λ_ _).hom
     rw [tensorHom_def, Category.assoc, leftUnitor_naturality, left_unitality_hom_assoc]
+    -- What remains differs from reflexivity only in writing `(structureSheaf F).obj x` for the
+    -- unit `𝟙_ (ModuleCat A)` in implicit arguments.
     rfl
 
 /-- The right unitor of the pointwise tensor product. -/
@@ -123,6 +126,7 @@ noncomputable def rightUnitor (M : Module F) : tensorObj M (structureSheaf F) �
     -- The value of the structure sheaf at `x` is the monoidal unit by definition.
     change _ = δ _ (M.obj x) (𝟙_ _) ≫ ((M.baseChange φ x).hom ⊗ₘ η _) ≫ (ρ_ _).hom
     rw [tensorHom_def', Category.assoc, rightUnitor_naturality, right_unitality_hom_assoc]
+    -- As for `leftUnitor`, only the presentation of the unit differs.
     rfl
 
 noncomputable instance : MonoidalCategoryStruct (Module F) where
@@ -166,8 +170,26 @@ lemma rightUnitor_hom_app' (M : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op 
   rfl
 
 @[simp]
-lemma id_app' (M : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
-    Hom.app (𝟙 M) x = 𝟙 (M.obj x) :=
+lemma leftUnitor_inv_app' (M : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (λ_ M).inv.app x = (λ_ (M.obj x)).inv :=
+  rfl
+
+@[simp]
+lemma rightUnitor_inv_app' (M : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (ρ_ M).inv.app x = (ρ_ (M.obj x)).inv :=
+  rfl
+
+@[simp]
+lemma tensorUnit_obj {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (𝟙_ (Module F)).obj x = 𝟙_ (ModuleCat.{u} A) :=
+  rfl
+
+@[simp]
+lemma tensorObj_baseChange_hom' (M N : Module F) {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
+    (x : F.obj (op (op A))) :
+    ((M ⊗ N).baseChange φ x).hom =
+      δ (ModuleCat.extendScalars.{u, u, u} (φ.hom : A →+* B)) (M.obj x) (N.obj x) ≫
+        ((M.baseChange φ x).hom ⊗ₘ (N.baseChange φ x).hom) :=
   rfl
 
 noncomputable instance : MonoidalCategory (Module F) :=
@@ -182,11 +204,11 @@ noncomputable instance : MonoidalCategory (Module F) :=
     (rightUnitor_naturality := fun _ ↦ hom_ext fun _ ↦
       (congrArg (· ≫ _) (tensorHom_id _ _)).trans (rightUnitor_naturality _))
     (pentagon := fun M N P Q ↦ hom_ext fun x ↦ by
-      simp only [comp_app, tensorHom_app', associator_hom_app', id_app', id_tensorHom,
+      simp only [comp_app, tensorHom_app', associator_hom_app', id_app, id_tensorHom,
         tensorHom_id]
       exact pentagon (M.obj x) (N.obj x) (P.obj x) (Q.obj x))
     (triangle := fun M N ↦ hom_ext fun x ↦ by
-      simp only [comp_app, tensorHom_app', associator_hom_app', id_app', leftUnitor_hom_app',
+      simp only [comp_app, tensorHom_app', associator_hom_app', id_app, leftUnitor_hom_app',
         rightUnitor_hom_app']
       exact triangle (M.obj x) (N.obj x))
 
@@ -196,7 +218,7 @@ noncomputable def braiding (M N : Module F) : tensorObj M N ≅ tensorObj N M :=
   isoMk (fun x ↦ β_ (M.obj x) (N.obj x)) fun φ x ↦ by
     simp only [tensorObj_obj, tensorObj_baseChange_hom, Category.assoc,
       BraidedCategory.braiding_naturality]
-    rw [ModuleCat.δ_braiding_assoc]
+    rw [Functor.map_braiding_assoc, Functor.Monoidal.μ_δ_assoc]
 
 @[simp]
 lemma tensorObj_obj' (M N : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
@@ -223,8 +245,18 @@ noncomputable instance : SymmetricCategory (Module F) where
       tensorObj_obj', id_tensorHom, tensorHom_id] using
       BraidedCategory.hexagon_reverse (M.obj x) (N.obj x) (P.obj x)
   symmetry M N := hom_ext fun x ↦ by
-    simpa only [comp_app, braiding_hom_app, id_app', tensorObj_obj'] using
+    simpa only [comp_app, braiding_hom_app, id_app, tensorObj_obj'] using
       SymmetricCategory.symmetry (M.obj x) (N.obj x)
+
+@[simp]
+lemma braiding_hom_app' (M N : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (β_ M N).hom.app x = (β_ (M.obj x) (N.obj x)).hom :=
+  rfl
+
+@[simp]
+lemma braiding_inv_app' (M N : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (β_ M N).inv.app x = (β_ (M.obj x) (N.obj x)).inv :=
+  rfl
 
 end Module
 

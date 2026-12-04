@@ -24,7 +24,9 @@ monoidal structures; the oplax tensor comparisons, inverse to the tensor compari
 along conjugation (`CategoryTheory.Adjunction.app_tensor_comp_δ_of_conjugateEquiv`).
 
 The same holds for the variant `ModuleCat.extendScalarsComp'` along a ring morphism only
-propositionally equal to a composite, and hence for the comparison isomorphisms
+propositionally equal to a composite (in terms of the comonoidal maps `δ`:
+`ModuleCat.δ_extendScalarsComp'_hom_app`), and the unitor `ModuleCat.extendScalarsId'` commutes
+with `δ` (`ModuleCat.δ_extendScalarsId'_hom_app`), and hence for the comparison isomorphisms
 `CategoryTheory.Functor.scalarExtensionCompIso` and
 `CategoryTheory.Functor.scalarExtensionIsoOfIso` of scalar extensions of lax monoidal
 module-valued functors (`TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp`).
@@ -74,6 +76,44 @@ instance : NatTrans.IsMonoidal (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).ho
   subst h
   rw [extendScalarsComp'_rfl]
   infer_instance
+
+/-- `extendScalarsComp'` commutes with the comonoidal structure maps `δ` of extension of scalars:
+this is its monoidality, in terms of `δ`. -/
+@[reassoc]
+theorem δ_extendScalarsComp'_hom_app (M N : ModuleCat.{u} R₁) :
+    δ (extendScalars.{u, u, u} f₁₃) M N ≫
+        ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M ⊗ₘ
+          (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app N) =
+      (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app (M ⊗ N) ≫
+        (extendScalars f₂₃).map (δ (extendScalars f₁₂) M N) ≫
+          δ (extendScalars f₂₃) ((extendScalars f₁₂).obj M) ((extendScalars f₁₂).obj N) := by
+  rw [← cancel_epi (μ (extendScalars f₁₃) M N), Functor.Monoidal.μ_δ_assoc,
+    NatTrans.IsMonoidal.tensor_assoc, Functor.LaxMonoidal.comp_μ, Category.assoc,
+    ← Functor.map_comp_assoc, Functor.Monoidal.μ_δ, CategoryTheory.Functor.map_id, Category.id_comp,
+    Functor.Monoidal.μ_δ]
+  exact (Category.comp_id _).symm
+
+/-- The unitor `extendScalarsId'` commutes with the comonoidal structure maps `δ` of extension of
+scalars. -/
+@[reassoc]
+theorem δ_extendScalarsId'_hom_app {R : Type u} [CommRing R] {f : R →+* R}
+    (hf : f = RingHom.id R) (M N : ModuleCat.{u} R) :
+    δ (extendScalars.{u, u, u} f) M N ≫
+        ((extendScalarsId' hf).hom.app M ⊗ₘ (extendScalarsId' hf).hom.app N) =
+      (extendScalarsId' hf).hom.app (M ⊗ N) := by
+  subst hf
+  simp only [extendScalarsId'_rfl]
+  ext t
+  induction t using TensorProduct.inductionOn with
+  | tmul m n =>
+    -- `erw`: after `ext`, the element `1 ⊗ₜ (m ⊗ₜ n)` is typed in extension of scalars along
+    -- `RingHom.id R`, while the evaluation lemmas are stated through `f.toAlgebra`; the two agree
+    -- only up to unfolding.
+    erw [ConcreteCategory.comp_apply, extendScalars_δ_tmul, MonoidalCategory.tensorHom_tmul,
+      extendScalarsId_hom_app_one_tmul, extendScalarsId_hom_app_one_tmul,
+      extendScalarsId_hom_app_one_tmul]
+  | add t t' ht ht' =>
+    erw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
 
 end ModuleCat
 
