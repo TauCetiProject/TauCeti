@@ -113,6 +113,12 @@ instance isClosed_algebra : IsClosed (algebra φ hφ : Set
 instance completeSpace : CompleteSpace (algebra φ hφ) :=
   (isClosed_algebra φ hφ).completeSpace_coe
 
+-- Instance search does not find a topological ring structure on the reduced algebra by itself:
+-- it goes through the operator space of the GNS completion. Supply the normed-ring one.
+/-- The reduced algebra is a topological ring in its operator-norm topology. -/
+instance isTopologicalRing_algebra : IsTopologicalRing (algebra φ hφ) :=
+  NonUnitalSeminormedRing.toIsTopologicalRing (α := algebra φ hφ)
+
 /-- Membership in the reduced algebra is membership in the closure of the represented range. -/
 theorem mem_algebra_iff (T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) :
     T ∈ algebra φ hφ ↔ T ∈ closure (Set.range (representation φ hφ)) :=
@@ -218,14 +224,19 @@ theorem continuous_state : Continuous (state φ hφ) :=
   (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (vacuum φ hφ)).continuous.comp
     continuous_subtypeVal)).congr fun T => (state_apply φ hφ T).symm
 
+/-- The vacuum state of `S * T` pairs the vacuum with `S` applied to `T` applied to the
+vacuum. -/
+theorem state_mul (S T : algebra φ hφ) :
+    state φ hφ (S * T) = ⟪vacuum φ hφ, (S : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ)
+      ((T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ))⟫_ℂ :=
+  state_apply φ hφ (S * T)
+
 /-- The vacuum state of `star T * T` is the squared norm of `T` applied to the vacuum. -/
 theorem state_star_mul_self (T : algebra φ hφ) :
     state φ hφ (star T * T) =
       (‖(T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ)‖ : ℂ) ^ 2 := by
-  rw [state_apply, MulMemClass.coe_mul, StarMemClass.coe_star,
-    ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K,
-    RCLike.ofReal_eq_complex_ofReal]
+  simp [state_mul, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
+    inner_self_eq_norm_sq_to_K]
 
 /-- The reduced-product vacuum state restricts to each prescribed factor state. -/
 theorem state_factor (i : I) (a : A i) : state φ hφ (factor φ hφ i a) = φ i a := by
