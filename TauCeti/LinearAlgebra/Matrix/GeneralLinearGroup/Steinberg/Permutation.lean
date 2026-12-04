@@ -46,9 +46,6 @@ trivial. A general finite index type is reduced to `Fin n` by reindexing.
 
 ## Main results
 
-* `TauCeti.IndexedSteinbergGroup.diagonalSubgroup_le_monomialSubgroup`: `H_ι(R) ≤ W_ι(R)`.
-* `TauCeti.IndexedSteinbergGroup.monomialSubgroup_le_normalizer_diagonalSubgroup`: `W_ι(R)`
-  normalizes `H_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.mem_diagonalSubgroup_iff`: an element of `St_ι(R)` lies in
   `H_ι(R)` exactly when it lies in `W_ι(R)` and has diagonal image in `GL ι R`.
 * `TauCeti.IndexedSteinbergGroup.monomialKernel_le_diagonalSubgroup`: `C_ι(R) ≤ H_ι(R)`.
@@ -69,58 +66,6 @@ namespace TauCeti
 namespace IndexedSteinbergGroup
 
 variable {ι R : Type*} [Ring R]
-
-/-- The diagonal subgroup lies in the monomial subgroup, since `h_{ij}(u) = w_{ij}(u) w_{ij}(-1)`.
--/
-theorem diagonalSubgroup_le_monomialSubgroup : diagonalSubgroup ι R ≤ monomialSubgroup ι R :=
-  diagonalSubgroup_le_iff.2 fun _ _ hij u ↦ h_mem_monomialSubgroup hij u
-
-section FiniteIndex
-
-variable [Fintype ι]
-
-/-- Conjugation by an element of the monomial subgroup preserves the diagonal subgroup. -/
-private theorem mul_mul_inv_mem_diagonalSubgroup (hι : 3 ≤ Fintype.card ι)
-    {g k : IndexedSteinbergGroup ι R} (hg : g ∈ monomialSubgroup ι R)
-    (hk : k ∈ diagonalSubgroup ι R) : g * k * g⁻¹ ∈ diagonalSubgroup ι R := by
-  classical
-  obtain ⟨σ, v, hgσ⟩ := exists_toGL_eq_permutationGL_mul_diagGL hg
-  refine (diagonalSubgroup_le_iff (H := (diagonalSubgroup ι R).comap
-    (MulAut.conj g).toMonoidHom)).2 (fun i j hij u ↦ ?_) hk
-  rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-    mul_h_mul_inv_of_toGL_eq hι hg hgσ]
-  exact mul_mem (h_mem_diagonalSubgroup _ _) (inv_mem (h_mem_diagonalSubgroup _ _))
-
-/-- **The monomial subgroup normalizes the diagonal subgroup**, when `ι` has at least three
-elements: conjugating `h_{ij}(u)` by an element of `W_ι(R)` with image `P_σ diag(v)` gives a
-product of diagonal elements at the pair `(σ i, σ j)`. -/
-theorem monomialSubgroup_le_normalizer_diagonalSubgroup (hι : 3 ≤ Fintype.card ι) :
-    monomialSubgroup ι R ≤
-      Subgroup.normalizer (diagonalSubgroup ι R : Set (IndexedSteinbergGroup ι R)) := by
-  intro g hg
-  rw [Subgroup.mem_normalizer_iff]
-  refine fun k ↦ ⟨mul_mul_inv_mem_diagonalSubgroup hι hg, fun hk ↦ ?_⟩
-  have := mul_mul_inv_mem_diagonalSubgroup hι (inv_mem hg) hk
-  simpa [mul_assoc] using this
-
-/-- Elements of the diagonal subgroup map to diagonal matrices in `GL ι R`. -/
-theorem exists_toGL_eq_diagGL [DecidableEq ι] {g : IndexedSteinbergGroup ι R}
-    (hg : g ∈ diagonalSubgroup ι R) : ∃ v : ι → Rˣ, toGL g = diagGL v := by
-  rw [diagonalSubgroup_def] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem _ hx =>
-    obtain ⟨i, j, hij, u, rfl⟩ := hx
-    exact ⟨_, toGL_h hij u⟩
-  | one => exact ⟨1, by simp⟩
-  | mul _ _ _ _ ih₁ ih₂ =>
-    obtain ⟨v₁, h₁⟩ := ih₁
-    obtain ⟨v₂, h₂⟩ := ih₂
-    exact ⟨v₁ * v₂, by rw [map_mul, h₁, h₂, map_mul]⟩
-  | inv _ _ ih =>
-    obtain ⟨v, hv⟩ := ih
-    exact ⟨v⁻¹, by rw [map_inv, hv, map_inv]⟩
-
-end FiniteIndex
 
 /-! ### The classes of Weyl elements modulo the diagonal subgroup
 
@@ -156,12 +101,15 @@ private def cls {g : IndexedSteinbergGroup (Fin (m + 3)) R}
 
 private theorem cls_mul {g k : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) (hk : k ∈ monomialSubgroup (Fin (m + 3)) R) :
-    cls (mul_mem hg hk) = cls hg * cls hk :=
-  rfl
+    cls (mul_mem hg hk) = cls hg * cls hk := by
+  rw [cls, cls, cls, ← QuotientGroup.mk_mul]
+  exact congrArg _ (Subtype.ext (Subgroup.coe_mul _ ⟨g, mem_diagNormalizer hg⟩
+    ⟨k, mem_diagNormalizer hk⟩).symm)
 
 private theorem cls_inv {g : IndexedSteinbergGroup (Fin (m + 3)) R}
-    (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) : cls (inv_mem hg) = (cls hg)⁻¹ :=
-  rfl
+    (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) : cls (inv_mem hg) = (cls hg)⁻¹ := by
+  rw [cls, cls, ← QuotientGroup.mk_inv]
+  exact congrArg _ (Subtype.ext (Subgroup.coe_inv _ ⟨g, mem_diagNormalizer hg⟩).symm)
 
 /-- Two elements of the monomial subgroup have the same class exactly when their quotient lies in
 the diagonal subgroup. -/
@@ -216,22 +164,6 @@ private theorem weylClass_conj_weylClass {a b c d : Fin (m + 3)} (hab : a ≠ b)
       weylClass ((Equiv.swap a b).injective.ne hcd) :=
   cls_conj_weylClass _ (toGL_w hab 1) hcd
 
-/-- Two involutions `x`, `y` with `x y x⁻¹ = y x y⁻¹` satisfy the braid relation `(x y)³ = 1`. -/
-private theorem pow_three_eq_one_of_mul_mul_inv {G : Type*} [Group G] {x y : G} (hx : x * x = 1)
-    (hy : y * y = 1) (h : x * y * x⁻¹ = y * x * y⁻¹) : (x * y) ^ 3 = 1 := by
-  rw [inv_eq_of_mul_eq_one_right hx, inv_eq_of_mul_eq_one_right hy] at h
-  calc (x * y) ^ 3 = (x * y * x) * (y * x * y) := by
-        simp only [pow_succ, pow_zero, one_mul, mul_assoc]
-    _ = (y * x * y) * (y * x * y) := by rw [h]
-    _ = 1 := by
-      simp only [mul_assoc, ← mul_assoc y y, hy, one_mul, ← mul_assoc x x, hx]
-
-/-- Two involutions `x`, `y` with `x y x⁻¹ = y` satisfy `(x y)² = 1`. -/
-private theorem pow_two_eq_one_of_mul_mul_inv {G : Type*} [Group G] {x y : G} (hx : x * x = 1)
-    (hy : y * y = 1) (h : x * y * x⁻¹ = y) : (x * y) ^ 2 = 1 := by
-  rw [inv_eq_of_mul_eq_one_right hx] at h
-  rw [sq, ← mul_assoc, mul_assoc x y x, ← mul_assoc, h, hy]
-
 open BraidGroup in
 /-- The class of the Weyl element at the adjacent pair `(i, i + 1)`. -/
 private def adjacentWeylClass (i : Fin (m + 3 - 1)) : WeylQuotient R m :=
@@ -244,24 +176,35 @@ private theorem isLiftable_adjacentWeylClass :
   intro i j
   have hswap (k : Fin (m + 3 - 1)) : Equiv.swap (strand k) (strandSucc k) = transposition k :=
     (transposition_eq_swap k).symm
+  have hsq (k : Fin (m + 3 - 1)) : adjacentWeylClass (R := R) k * adjacentWeylClass k = 1 :=
+    weylClass_mul_self _
   simp only [CoxeterMatrix.A, Matrix.of_apply]
   split_ifs with hij hadj
   · subst hij
     rw [pow_one]
-    exact weylClass_mul_self _
+    exact hsq i
   · -- Adjacent indices: both conjugates are the class at the outer pair of the three letters.
-    refine pow_three_eq_one_of_mul_mul_inv (weylClass_mul_self _) (weylClass_mul_self _) ?_
-    rw [adjacentWeylClass, adjacentWeylClass, weylClass_conj_weylClass,
-      weylClass_conj_weylClass]
-    refine weylClass_congr ?_ ?_ <;>
-      simp only [hswap, Fin.ext_iff, val_transposition_apply, val_strand, val_strandSucc] <;>
-      split_ifs <;> omega
+    have hconj : adjacentWeylClass (R := R) i * adjacentWeylClass j * (adjacentWeylClass i)⁻¹ =
+        adjacentWeylClass j * adjacentWeylClass i * (adjacentWeylClass j)⁻¹ := by
+      rw [adjacentWeylClass, adjacentWeylClass, weylClass_conj_weylClass,
+        weylClass_conj_weylClass]
+      refine weylClass_congr ?_ ?_ <;>
+        simp only [hswap, Fin.ext_iff, val_transposition_apply, val_strand, val_strandSucc] <;>
+        split_ifs <;> omega
+    rw [inv_eq_of_mul_eq_one_right (hsq i), inv_eq_of_mul_eq_one_right (hsq j)] at hconj
+    refine pow_eq_one_of_prod_map_alternatingWord_eq _ (hsq i) (hsq j) 3 ?_
+    rw [prod_map_alternatingWord_three, prod_map_alternatingWord_three]
+    exact hconj.symm
   · -- Distant indices: conjugation by one class fixes the other.
-    refine pow_two_eq_one_of_mul_mul_inv (weylClass_mul_self _) (weylClass_mul_self _) ?_
-    rw [adjacentWeylClass, adjacentWeylClass, weylClass_conj_weylClass]
-    refine weylClass_congr ?_ ?_ <;>
-      simp only [hswap, Fin.ext_iff, val_transposition_apply, val_strand, val_strandSucc] <;>
-      split_ifs <;> simp only [Fin.ext_iff] at hij <;> omega
+    have hconj : adjacentWeylClass (R := R) i * adjacentWeylClass j * (adjacentWeylClass i)⁻¹ =
+        adjacentWeylClass j := by
+      rw [adjacentWeylClass, adjacentWeylClass, weylClass_conj_weylClass]
+      refine weylClass_congr ?_ ?_ <;>
+        simp only [hswap, Fin.ext_iff, val_transposition_apply, val_strand, val_strandSucc] <;>
+        split_ifs <;> simp only [Fin.ext_iff] at hij <;> omega
+    refine pow_eq_one_of_prod_map_alternatingWord_eq _ (hsq i) (hsq j) 2 ?_
+    rw [prod_map_alternatingWord_two, prod_map_alternatingWord_two]
+    exact mul_inv_eq_iff_eq_mul.1 hconj
 
 variable (R m) in
 /-- The homomorphism from the symmetric group to the classes of monomial elements, sending the
@@ -373,25 +316,14 @@ theorem mem_diagonalSubgroup_of_toGL_eq_diagGL (hι : 3 ≤ Fintype.card ι)
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hι
   -- Reindex along `ι ≃ Fin (m + 3)`, where the symmetric group is a Coxeter group.
   let e : ι ≃ Fin (m + 3) := (Fintype.equivFin ι).trans (finCongr hm)
-  have hg' : congrIndex e g ∈ monomialSubgroup (Fin (m + 3)) R := by
-    refine (monomialSubgroup_le_iff (H := (monomialSubgroup _ R).comap
-      (congrIndex e).toMonoidHom)).2 (fun i j hij u ↦ ?_) hg
-    rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
-      show congrIndex e (w hij u) = w (e.injective.ne hij) u by simp [w_def]]
-    exact w_mem_monomialSubgroup _ u
+  have hg' : congrIndex e g ∈ monomialSubgroup (Fin (m + 3)) R :=
+    (map_congrIndex_monomialSubgroup e).le ⟨g, hg, rfl⟩
   have hgv' : toGL (congrIndex e g) = diagGL (v ∘ e.symm) := by
     ext a b
-    rw [toGL_congrIndex, hgv, Equiv.coe_reindexGL, diagGL_coe, diagGL_coe, Matrix.submatrix_apply,
-      Matrix.diagonal_apply, Matrix.diagonal_apply]
-    simp [e.symm.injective.eq_iff]
+    simp [toGL_congrIndex, hgv, Matrix.diagonal_apply, e.symm.injective.eq_iff]
   have hH := mem_diagonalSubgroup_of_toGL_eq_diagGL_fin hg' hgv'
-  have : (congrIndex e).symm (congrIndex e g) = g := MulEquiv.symm_apply_apply _ g
-  rw [← this, congrIndex_symm]
-  refine (diagonalSubgroup_le_iff (H := (diagonalSubgroup ι R).comap
-    (congrIndex e.symm).toMonoidHom)).2 (fun i j hij u ↦ ?_) hH
-  rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
-    show congrIndex e.symm (h hij u) = h (e.symm.injective.ne hij) u by simp [h_def, w_def]]
-  exact h_mem_diagonalSubgroup _ u
+  rw [← (congrIndex e).symm_apply_apply g, congrIndex_symm]
+  exact (map_congrIndex_diagonalSubgroup e.symm).le ⟨_, hH, rfl⟩
 
 /-- **The diagonal subgroup is the monomial part over the diagonal matrices**: when `ι` has at
 least three elements, an element of `St_ι(R)` lies in the diagonal subgroup `H_ι(R)` exactly when
@@ -467,11 +399,10 @@ theorem mem_diagonalSubgroup_of_mem_monomialSubgroup {x : AlgebraicK2 R}
     exact x.property
   have hH := monomialKernel_le_diagonalSubgroup (by simpa using hn)
     (mem_monomialKernel_iff.2 ⟨hg, hg1⟩)
-  rw [← hgx]
-  refine (diagonalSubgroup_le_iff (H := (diagonalSubgroup ℕ R).comap (ofFin R n))).2
-    (fun i j hij u ↦ ?_) hH
-  rw [Subgroup.mem_comap, ofFin_h]
-  exact h_mem_diagonalSubgroup _ u
+  -- `ofFin R n` is reindexing along `Fin.valEmbedding`, as both agree on the generators.
+  have hof : ofFin R n = mapIndex Fin.valEmbedding := by ext i j hij a; simp
+  rw [← hgx, hof]
+  exact map_mapIndex_diagonalSubgroup_le _ ⟨g, hH, rfl⟩
 
 open scoped IsMulCommutative in
 /-- **Monomial elements of `K₂` are products of symbols**: over a ring whose units commute, an
