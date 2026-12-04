@@ -202,11 +202,11 @@ private theorem localize_apply (hα : α ≤ 1) (k : ℕ) {T : ℝ} {hT : 0 < T}
   simp [localize]
 
 /-- The localization vanishes at the initial time. -/
-private theorem spatialTrace_localize (hα : α ≤ 1) (k : ℕ) {T : ℝ} {hT : 0 < T} {s : ℝ}
+private theorem spatialTraceL_localize (hα : α ≤ 1) (k : ℕ) {T : ℝ} {hT : 0 < T} {s : ℝ}
     (hs : 0 < s) (u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT) :
-    (localize hα k s u).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 :=
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (localize hα k s u) = 0 :=
   CkHolderSpace.ext fun x ↦ by
-    rw [spatialTrace_apply, localize_apply, time_slabMk, cutoff_of_le hs hs.le, zero_mul]
+    rw [spatialTraceL_apply, localize_apply, time_slabMk, cutoff_of_le hs hs.le, zero_mul]
     simp
 
 variable [DecidableEq ι]
@@ -340,7 +340,7 @@ private theorem localizedBound_zero (hα₀ : 0 < α) (hα₁ : α < 1) (hlam : 
   have h₁ := norm_lsmul_le hα₁.le θ P
   have hθ : ‖θ‖ ≤ Cθ := hCθ hT le_rfl (by exact_mod_cast hTT₀)
   refine (hS T hT hTT₀ a b c ha hak hbk hck (localize hα₁.le 0 s u)).trans ?_
-  rw [spatialTrace_localize hα₁.le 0 hs, norm_zero, add_zero, hw, mul_assoc]
+  rw [spatialTraceL_localize hα₁.le 0 hs, norm_zero, add_zero, hw, mul_assoc]
   refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans ?_) hC_S
   calc _ ≤ 21 * (‖θ‖ * ‖P‖) + C₂ * (‖P‖ + M) :=
         add_le_add (h₁.trans_eq (by norm_num)) (h₂ T hT hTT₀ hsT a b c ha hak hbk hck u hM)
@@ -437,7 +437,7 @@ private theorem localizedBound_succ (hα₀ : 0 < α) (hα₁ : α < 1) (hlam : 
   have hθ' := hCθ' hT le_rfl (by exact_mod_cast hTT₀)
   have hM₀ : 0 ≤ M := (abs_nonneg _).trans (hM 0)
   refine (hS T hT hTT₀ a b c ha hak hbk hck (localize hα₁.le (k + 1) s u)).trans ?_
-  rw [spatialTrace_localize hα₁.le (k + 1) hs, norm_zero, add_zero, hw, mul_assoc]
+  rw [spatialTraceL_localize hα₁.le (k + 1) hs, norm_zero, add_zero, hw, mul_assoc]
   refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans ?_) hC_S
   push_cast at h₁ h₂ h₃
   rw [← hc₁] at h₁ h₂
