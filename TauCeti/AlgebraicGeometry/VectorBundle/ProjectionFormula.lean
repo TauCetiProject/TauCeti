@@ -16,13 +16,9 @@ projection formula identifies, naturally in the sheaf of modules `N` on `X`,
 
 `E ⊗ f_* N ≅ f_* (f^* E ⊗ N)`.
 
-No hypothesis on `f` is needed. Both sides are right adjoint functors of `N`: tensoring with `E` is
-right adjoint to tensoring with its dual `E^∨`, and tensoring with `f^* E` is right adjoint to
-tensoring with `f^* E^∨`, the dual of `f^* E`
-(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackDualIso`). Their left adjoints
-`T ↦ f^* (E^∨ ⊗ T)` and `T ↦ f^* E^∨ ⊗ f^* T` agree because pullback commutes with tensoring by
-the quasi-coherent sheaf `E^∨` (`CategoryTheory.Functor.Monoidal.commTensorLeft`), so the
-right adjoints agree too.
+No hypothesis on `f` is needed. Both functors are right adjoint to pulling back after tensoring
+with the dual of `E`. Pullback carries the exact pairing of `E` with its dual to an exact pairing,
+so the uniqueness isomorphism has the canonical projection morphism as its forward map.
 
 For the closed subscheme `ι : Z ⟶ X` cut out by an ideal sheaf, the case `N = 𝒪_Z` identifies
 `E ⊗ ι_* 𝒪_Z`, the restriction of `E` to `Z` seen on `X`, with the direct image of the pullback
@@ -36,7 +32,8 @@ For the closed subscheme `ι : Z ⟶ X` cut out by an ideal sheaf, the case `N =
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed
+open CategoryTheory MonoidalCategory
+open Functor.Monoidal Functor.OplaxMonoidal
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
@@ -48,28 +45,106 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 
+open Scheme.Modules
+
+/-- Pullback carries the counit for tensoring with a dual to the corresponding counit for
+the pulled-back pairing. -/
+private theorem pullback_map_tensorLeftAdjunction_counit (T : Y.Modules) :
+    let F := Scheme.Modules.pullback f
+    let D := (dual E).obj
+    letI := exactPairingObjDual E
+    letI := F.mapExactPairing E.obj D
+    δ F D (E.obj ⊗ T) ≫ F.obj D ◁ δ F E.obj T ≫
+        (tensorLeftAdjunction (F.obj E.obj) (F.obj D)).counit.app (F.obj T) =
+      F.map ((tensorLeftAdjunction E.obj D).counit.app T) := by
+  dsimp only
+  rw [tensorLeftAdjunction_counit_app, tensorLeftAdjunction_counit_app,
+    δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc, ← comp_whiskerRight_assoc,
+    CategoryTheory.Functor.mapExactPairing_evaluation, δ_μ_assoc, comp_whiskerRight_assoc,
+    δ_natural_left_assoc, left_unitality_hom, ← CategoryTheory.Functor.map_comp_assoc,
+    ← CategoryTheory.Functor.map_comp, Category.assoc]
+
+/-- Pullback after tensoring with the dual of `E` is left adjoint to tensoring with `f^* E`
+and then pushing forward, by transport of the exact pairing. -/
+private def projectionAdjunction :
+    tensorLeft (dual E).obj ⋙ Scheme.Modules.pullback f ⊣
+      tensorLeft ((Scheme.Modules.pullback f).obj E.obj) ⋙ pushforward f :=
+  let F := Scheme.Modules.pullback f
+  letI := exactPairingObjDual E
+  letI := F.mapExactPairing E.obj (dual E).obj
+  ((pullbackPushforwardAdjunction f).comp
+    (tensorLeftAdjunction (F.obj E.obj) (F.obj (dual E).obj))).ofNatIsoLeft
+      (commTensorLeft F (dual E).obj)
+
+/-- The canonical projection morphism has the counit as transpose under the two adjunctions
+used for the finite locally free projection formula. -/
+private theorem projectionAdjunction_homEquiv_symm (N : X.Modules) :
+    letI := exactPairingObjDual E
+    ((projectionAdjunction f E).homEquiv _ _).symm (f.tensorPushforwardHom E.obj N) =
+      ((tensorLeftAdjunction E.obj (dual E).obj).comp
+        (pullbackPushforwardAdjunction f)).counit.app N := by
+  let F := Scheme.Modules.pullback f
+  let G := pushforward f
+  let adj := pullbackPushforwardAdjunction f
+  let D := (dual E).obj
+  let := exactPairingObjDual E
+  let := F.mapExactPairing E.obj D
+  let t := tensorLeftAdjunction (F.obj E.obj) (F.obj D)
+  rw [projectionAdjunction, Adjunction.homEquiv_ofNatIsoLeft_symm_apply,
+    Adjunction.comp_homEquiv, Equiv.symm_trans_apply, Adjunction.comp_counit_app]
+  change δ F D (E.obj ⊗ G.obj N) ≫
+      (t.homEquiv (F.obj (E.obj ⊗ G.obj N)) N).symm
+        ((adj.homEquiv (E.obj ⊗ G.obj N) (F.obj E.obj ⊗ N)).symm
+          (f.tensorPushforwardHom E.obj N)) =
+    F.map ((tensorLeftAdjunction E.obj D).counit.app (G.obj N)) ≫ adj.counit.app N
+  rw [Scheme.Hom.homEquiv_symm_tensorPushforwardHom, Adjunction.homEquiv_counit]
+  change δ F D (E.obj ⊗ G.obj N) ≫
+      (F.obj D ◁ (δ F E.obj (G.obj N) ≫ F.obj E.obj ◁ adj.counit.app N)) ≫ t.counit.app N =
+    F.map ((tensorLeftAdjunction E.obj D).counit.app (G.obj N)) ≫ adj.counit.app N
+  have h := t.counit.naturality (adj.counit.app N)
+  change F.obj D ◁ (F.obj E.obj ◁ adj.counit.app N) ≫ t.counit.app N =
+    t.counit.app (F.obj (G.obj N)) ≫ adj.counit.app N at h
+  rw [whiskerLeft_comp, Category.assoc, h]
+  exact (reassoc_of% pullback_map_tensorLeftAdjunction_counit f E (G.obj N)) _
+
 /-- **The projection formula.** For a finite locally free sheaf `E` on `Y` and any morphism
 `f : X ⟶ Y`, tensoring a direct image with `E` is the direct image of the tensor product with
 `f^* E`: `E ⊗ f_* N ≅ f_* (f^* E ⊗ N)`, naturally in the sheaf of modules `N` on `X`. -/
 def pushforwardTensorLeftIso :
-    Scheme.Modules.pushforward f ⋙ tensorLeft E.obj ≅
-      tensorLeft ((pullback f).obj E).obj ⋙ Scheme.Modules.pushforward f :=
+    pushforward f ⋙ tensorLeft E.obj ≅
+      tensorLeft ((pullback f).obj E).obj ⋙ pushforward f :=
   letI := exactPairingObjDual E
-  letI := exactPairingObjDual ((pullback f).obj E)
-  let d : (Scheme.Modules.pullback f).obj (dual E).obj ≅ (dual ((pullback f).obj E)).obj :=
-    eqToIso (pullback_obj_obj f (dual E)).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso (pullbackDualIso f E)
-  -- Pullback commutes with tensoring by the quasi-coherent sheaf `E^∨`, whose pullback is the
-  -- dual of `f^* E`.
-  let e : tensorLeft (dual E).obj ⋙ Scheme.Modules.pullback f ≅
-      Scheme.Modules.pullback f ⋙ tensorLeft (dual ((pullback f).obj E)).obj :=
-    (Functor.Monoidal.commTensorLeft (Scheme.Modules.pullback f) (dual E).obj).symm ≪≫
-      Functor.isoWhiskerLeft (Scheme.Modules.pullback f) ((curriedTensor X.Modules).mapIso d)
-  ((tensorLeftAdjunction E.obj (dual E).obj).comp
-      (Scheme.Modules.pullbackPushforwardAdjunction f)).rightAdjointUniq
-    (((Scheme.Modules.pullbackPushforwardAdjunction f).comp
-      (tensorLeftAdjunction ((pullback f).obj E).obj
-        (dual ((pullback f).obj E)).obj)).ofNatIsoLeft e.symm)
+  let a := (tensorLeftAdjunction E.obj (dual E).obj).comp (pullbackPushforwardAdjunction f)
+  a.rightAdjointUniq (projectionAdjunction f E) ≪≫
+      eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ pushforward f) (pullback_obj_obj f E).symm)
+
+/-- The finite locally free projection isomorphism has the canonical projection morphism
+as its forward component, after identifying the underlying pullback. -/
+theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
+    (pushforwardTensorLeftIso f E).hom.app N =
+      f.tensorPushforwardHom E.obj N ≫ eqToHom (congrArg (fun M ↦ (pushforward f).obj (M ⊗ N))
+        (pullback_obj_obj f E).symm) := by
+  let := exactPairingObjDual E
+  let a := (tensorLeftAdjunction E.obj (dual E).obj).comp (pullbackPushforwardAdjunction f)
+  let b := projectionAdjunction f E
+  have h : (a.rightAdjointUniq b).hom.app N = f.tensorPushforwardHom E.obj N :=
+    (b.homEquiv _ _).symm.injective
+      ((a.homEquiv_symm_rightAdjointUniq_hom_app b N).trans
+        (projectionAdjunction_homEquiv_symm f E N).symm)
+  simp only [pushforwardTensorLeftIso, Iso.trans_hom, NatTrans.comp_app,
+    eqToIso.hom, eqToHom_app]
+  change (a.rightAdjointUniq b).hom.app N ≫ _ = _
+  rw [h]
+
+/-- The canonical projection morphism is invertible for a finite locally free first factor. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom
+    (N : X.Modules) : IsIso (f.tensorPushforwardHom E.obj N) := by
+  let e := eqToHom (congrArg (fun M ↦ (pushforward f).obj (M ⊗ N))
+    (pullback_obj_obj f E).symm)
+  have : IsIso (f.tensorPushforwardHom E.obj N ≫ e) := by
+    rw [← pushforwardTensorLeftIso_hom_app]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ e
 
 /-- The projection formula for the direct image of the structure sheaf:
 `E ⊗ f_* 𝒪_X ≅ f_* (f^* E)`. For a closed immersion `f` this identifies the restriction of `E` to
@@ -79,6 +154,21 @@ def tensorPushforwardUnitIso :
       (Scheme.Modules.pushforward f).obj ((pullback f).obj E).obj :=
   (pushforwardTensorLeftIso f E).app (𝟙_ X.Modules) ≪≫
     (Scheme.Modules.pushforward f).mapIso (ρ_ _)
+
+/-- The structure-sheaf projection isomorphism is the canonical projection morphism
+followed by the right unitor, after identifying the underlying pullback. -/
+theorem tensorPushforwardUnitIso_hom :
+    (tensorPushforwardUnitIso f E).hom =
+      f.tensorPushforwardHom E.obj (𝟙_ X.Modules) ≫
+        (pushforward f).map (ρ_ ((Scheme.Modules.pullback f).obj E.obj)).hom ≫
+          eqToHom (congrArg (pushforward f).obj (pullback_obj_obj f E).symm) := by
+  simp only [tensorPushforwardUnitIso, Iso.trans_hom, Iso.app_hom,
+    pushforwardTensorLeftIso_hom_app, CategoryTheory.Functor.mapIso_hom, Category.assoc]
+  have h := rightUnitor_naturality (eqToHom (pullback_obj_obj f E).symm)
+  rw [eqToHom_whiskerRight] at h
+  have hm := congrArg (pushforward f).map h
+  simp only [CategoryTheory.Functor.map_comp, eqToHom_map] at hm
+  exact congrArg (f.tensorPushforwardHom E.obj (𝟙_ X.Modules) ≫ ·) hm
 
 end
 

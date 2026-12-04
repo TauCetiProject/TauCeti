@@ -58,6 +58,20 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules Scheme.Modules Scheme.IdealSheafDa
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+/-- The first cohomology of a line bundle tensored with a Cartier ideal vanishes whenever
+it vanishes for the corresponding tensor product of line bundles. -/
+theorem subsingleton_cohomology_one_tensor_sheaf {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier)
+    (M : TauCeti.AlgebraicGeometry.InvertibleSheaf X)
+    (h : Subsingleton (Cohomology (M.tensorProduct hI.toInvertibleSheaf).obj 1)) :
+    Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) := by
+  have h' := (subsingleton_cohomology_congr (M.tensorProductObjIso hI.toInvertibleSheaf) 1).mp h
+  rwa [toInvertibleSheaf_obj] at h'
+
+end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
 namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
