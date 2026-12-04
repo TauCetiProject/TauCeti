@@ -141,41 +141,41 @@ theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) w) =
       Nat.card ↥{d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} := by
   rw [finrank_weightPiece]
-  exact Nat.card_congr (Finsupp.weightEquivMapDomain
+  exact Nat.card_congr (Equiv.finsuppWeightEquiv
     (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) Nat.succ w)
 
 /-- The singleton-basis Fock weight-0 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_zero [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 0) = 1 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 0),
+  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 0),
     Nat.card_eq_fintype_card]
   decide
 
 /-- The singleton-basis Fock weight-1 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_one [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 1) = 1 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 1),
+  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 1),
     Nat.card_eq_fintype_card]
   decide
 
 /-- The singleton-basis Fock weight-2 piece has rank 2. -/
 theorem finrank_weightPiece_singleton_two [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 2) = 2 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 2),
+  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 2),
     Nat.card_eq_fintype_card]
   decide
 
 /-- The singleton-basis Fock weight-3 piece has rank 3. -/
 theorem finrank_weightPiece_singleton_three [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 3) = 3 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 3),
+  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 3),
     Nat.card_eq_fintype_card]
   decide
 
 /-- The singleton-basis Fock weight-4 piece has rank 5. -/
 theorem finrank_weightPiece_singleton_four [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 4) = 5 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 4),
+  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 4),
     Nat.card_eq_fintype_card]
   decide
 

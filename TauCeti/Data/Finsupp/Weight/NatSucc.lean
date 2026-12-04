@@ -12,7 +12,7 @@ public import Mathlib.Data.Fintype.Pi
 # Bounded coordinates for successor-weight exponents
 
 The weight-n fibre for creation weights i + 1 is equivalent to bounded vectors
-with the same weighted sum. This supplies computable finite-rank consumers.
+with the same weighted sum. The maps are noncomputable; the finite coordinate type supplies finite-rank calculations.
 
 These proofs adapt Fedor K. Popov's HeisenbergGrading and HeisenbergStructure
 formalization at faedf8eb9e3fe275d3ac09e645aac694e496e965. The source VOA project
@@ -21,7 +21,7 @@ credits Fedor K. Popov and Leonardo Rastelli. No Fock carrier is used here.
 
 public section
 
-namespace Finsupp
+namespace TauCeti
 
 /-- Bounded exponent vectors whose successor-weighted sum is w. -/
 abbrev NatSuccWeightVector (w : ℕ) :=
@@ -73,7 +73,7 @@ noncomputable def captureNatSuccExponents (w : ℕ)
     (captureNatSuccExponents w d i).val = d.val i.val := (rfl)
 
 /-- Encoding the bounded coordinates recovers the original exponent vector. -/
-@[simp] theorem encode_captureNatSuccExponents (w : ℕ)
+@[simp] theorem encodeNatSuccExponents_captureNatSuccExponents (w : ℕ)
     (d : {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w}) :
     encodeNatSuccExponents w (captureNatSuccExponents w d) = d.val := by
   ext i
@@ -91,11 +91,11 @@ noncomputable def captureNatSuccExponents (w : ℕ)
 noncomputable def natSuccWeightEquiv (w : ℕ) :
     {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} ≃ NatSuccWeightVector w where
   toFun d := ⟨captureNatSuccExponents w d, by
-    rw [← weight_encodeNatSuccExponents, encode_captureNatSuccExponents]
+    rw [← weight_encodeNatSuccExponents, encodeNatSuccExponents_captureNatSuccExponents]
     exact d.property⟩
   invFun v := ⟨encodeNatSuccExponents w v.val,
     (weight_encodeNatSuccExponents w v.val).trans v.property⟩
-  left_inv d := Subtype.ext (encode_captureNatSuccExponents w d)
+  left_inv d := Subtype.ext (encodeNatSuccExponents_captureNatSuccExponents w d)
   right_inv v := by
     apply Subtype.ext
     funext i
@@ -112,4 +112,4 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
     ((natSuccWeightEquiv w).symm v).val = encodeNatSuccExponents w v.val := (rfl)
 
 
-end Finsupp
+end TauCeti

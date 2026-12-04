@@ -120,22 +120,39 @@ section ReindexWeight
 variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
 
 /-- Reindexing an exponent function pulls its weights back along the index equivalence. -/
-theorem weight_equivMapDomain (e : σ ≃ τ) (w : τ → M) (d : σ →₀ A) :
+theorem weight_equivMapDomain (d : σ →₀ A) (e : σ ≃ τ) (w : τ → M) :
     weight w (equivMapDomain e d) = weight (w ∘ e) d := by
   simp only [weight_apply, sum_equivMapDomain, Function.comp_apply]
 
+end ReindexWeight
+
+end Finsupp
+
+namespace Equiv
+
+section FinsuppWeight
+
+variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+
 /-- Reindexing is a bijection between the corresponding weight fibres. -/
-def weightEquivMapDomain (e : σ ≃ τ) (w : τ → M) (j : M) :
-    {d : σ →₀ A // weight (w ∘ e) d = j} ≃ {d : τ →₀ A // weight w d = j} :=
-  Equiv.subtypeEquiv (equivCongrLeft e) fun d ↦ by
-    simp only [equivCongrLeft_apply, weight_equivMapDomain]
+def finsuppWeightEquiv (e : σ ≃ τ) (w : τ → M) (j : M) :
+    {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j} ≃ {d : τ →₀ A // Finsupp.weight w d = j} :=
+  Equiv.subtypeEquiv (Finsupp.equivCongrLeft e) fun d ↦ by
+    simp only [Finsupp.equivCongrLeft_apply, Finsupp.weight_equivMapDomain]
 
 /-- The underlying exponent function is reindexed by the canonical Finsupp map. -/
-@[simp] theorem weightEquivMapDomain_apply (e : σ ≃ τ) (w : τ → M) (j : M)
-    (d : {d : σ →₀ A // weight (w ∘ e) d = j}) :
-    (weightEquivMapDomain e w j d).val = equivMapDomain e d.val := rfl
+@[simp] theorem finsuppWeightEquiv_apply (e : σ ≃ τ) (w : τ → M) (j : M)
+    (d : {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j}) :
+    (finsuppWeightEquiv e w j d).val = Finsupp.equivMapDomain e d.val := by
+  simp only [finsuppWeightEquiv, Equiv.subtypeEquiv, Finsupp.equivCongrLeft_apply]
 
-end ReindexWeight
+
+end FinsuppWeight
+
+end Equiv
+
+namespace Finsupp
+
 
 /-- The weight of the multiplicity function of a multiset is the sum of its entry weights. -/
 @[simp]
