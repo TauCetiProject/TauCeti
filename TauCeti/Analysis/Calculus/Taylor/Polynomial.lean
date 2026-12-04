@@ -50,7 +50,8 @@ public section
 
 noncomputable section
 
-open scoped Nat
+open scoped Nat ENNReal
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -101,6 +102,64 @@ theorem sub_taylorPolynomial_eq_integral [CompleteSpace F] {m : ℕ} {u : E → 
   rw [add_sub_cancel] at h
   rw [taylorPolynomial_apply]
   exact sub_eq_of_eq_add' h
+
+/-- If `u` is `C^m` on an open set, the Taylor polynomial evaluated at a fixed
+point depends continuously on its centre. -/
+theorem continuousOn_taylorPolynomial_center {m : ℕ} {u : E → F} {s : Set E}
+    (hs : IsOpen s) (hu : ContDiffOn ℝ m u s) (x : E) :
+    ContinuousOn (fun y ↦ taylorPolynomial m u y x) s := by
+  simp only [taylorPolynomial_apply]
+  refine continuousOn_finsetSum _ fun j hj ↦ ContinuousOn.const_smul ?_ _
+  have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  have hc := (hu.continuousOn_iteratedFDerivWithin (by exact_mod_cast hjm) hs.uniqueDiffOn).congr
+    (fun _ hy ↦ (iteratedFDerivWithin_of_isOpen j hs hy).symm)
+  exact hc.eval (continuous_pi fun _ ↦ (continuous_const.sub continuous_id)).continuousOn
+
+/-- The Taylor remainder, integrated along the segment starting at the evaluation point
+rather than at the centre, with the parameter weight `t^m`. -/
+theorem sub_taylorPolynomial_eq_integral_rev [CompleteSpace F] {m : ℕ} {u : E → F} {y x : E}
+    (hu : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ (m + 1) u (x + t • (y - x))) :
+    u x - taylorPolynomial m u y x = (m ! : ℝ)⁻¹ • ∫ t in (0 : ℝ)..1,
+      t ^ m • iteratedFDeriv ℝ (m + 1) u (x + t • (y - x)) (fun _ ↦ x - y) := by
+  have he (t : ℝ) : x + (1 - t) • (y - x) = y + t • (x - y) := by module
+  rw [sub_taylorPolynomial_eq_integral (fun t ht ↦ by
+    rw [← he]
+    exact hu (1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)]
+  simp_rw [← he]
+  simpa using congrArg ((m ! : ℝ)⁻¹ • ·)
+    (intervalIntegral.integral_comp_sub_left
+      (fun t : ℝ ↦ t ^ m • iteratedFDeriv ℝ (m + 1) u (x + t • (y - x))
+        (fun _ ↦ x - y)) (a := 0) (b := 1) 1)
+
+/-- For a function of class `C^(m+1)` along the segment from `x` to `y`, the Taylor remainder at
+`x` is bounded by the segment integral of the norm of the top derivative weighted by the
+`m`th power of the distance from `x`, times `‖x - y‖ / m!`. -/
+theorem eNorm_sub_taylorPolynomial_le_lintegral [CompleteSpace F] {m : ℕ} {u : E → F} {y x : E}
+    (hu : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ (m + 1) u (x + t • (y - x))) :
+    ‖u x - taylorPolynomial m u y x‖ₑ ≤
+      ENNReal.ofReal (m ! : ℝ)⁻¹ *
+        ((∫⁻ t in Ioc (0 : ℝ) 1, ‖iteratedFDeriv ℝ (m + 1) u (x + t • (y - x))‖ₑ *
+          ‖x - (x + t • (y - x))‖ₑ ^ m) * ‖x - y‖ₑ) := by
+  rw [sub_taylorPolynomial_eq_integral_rev hu, eNorm_smul,
+    Real.eNorm_of_nonneg (by positivity : 0 ≤ (m ! : ℝ)⁻¹),
+    intervalIntegral.integral_of_le zero_le_one]
+  gcongr
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  rw [← lintegral_mul_const' _ _ eNorm_ne_top]
+  refine setLIntegral_mono' measurableSet_Ioc fun t ht ↦ ?_
+  have hdist : ‖x - (x + t • (y - x))‖ₑ = ENNReal.ofReal t * ‖x - y‖ₑ := by
+    simp [sub_add_cancel_left, eNorm_smul, Real.eNorm_of_nonneg ht.1.le, eNorm_sub_rev y x]
+  have hnorm := ENNReal.ofReal_le_ofReal
+    ((iteratedFDeriv ℝ (m + 1) u (x + t • (y - x))).le_opNorm (fun _ ↦ x - y))
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.ofReal_mul
+    (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] at hnorm
+  rw [eNorm_smul, Real.eNorm_of_nonneg (pow_nonneg ht.1.le _), ENNReal.ofReal_pow ht.1.le,
+    hdist, mul_pow]
+  calc
+    _ ≤ ENNReal.ofReal t ^ m *
+        (‖iteratedFDeriv ℝ (m + 1) u (x + t • (y - x))‖ₑ * (‖x - y‖ₑ ^ m * ‖x - y‖ₑ)) :=
+      mul_le_mul_right (by simpa only [pow_succ] using hnorm) _
+    _ = _ := by ac_rfl
 
 end Normed
 
