@@ -46,87 +46,7 @@ open AddMonoidAlgebra RootPairing
 namespace TauCeti.NormalCrystal
 
 variable {ι X Y B : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {P : RootDatum ι X Y} {b : P.Base} (c : NormalCrystal P b B)
-
-/-! ### The dot string reflection -/
-
-/-- The **dot string reflection** of `x` along the simple root `αᵢ`: the element of the `i`-string
-of `x` whose raising length is `φᵢ(x) + 1`, obtained by reversing the string
-(`TauCeti.NormalCrystal.stringReflection`) and lowering once. It is defined when `εᵢ(x) ≠ 0`;
-otherwise it returns `x` (`TauCeti.NormalCrystal.dotStringReflection_of_ε_eq_zero`). -/
-noncomputable def dotStringReflection (i : b.support) (x : B) : B :=
-  (c.f i (c.stringReflection i x)).getD x
-
-variable {c} {i : b.support} {x : B}
-
-/-- The dot string reflection is one lowering after the string reversal. -/
-theorem f_stringReflection_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) :
-    c.f i (c.stringReflection i x) = some (c.dotStringReflection i x) := by
-  obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.mp
-    (c.f_ne_none_iff.mpr (by rwa [φ_stringReflection]))
-  rw [dotStringReflection, hy, Option.getD_some]
-
-/-- The dot string reflection fixes the elements with `εᵢ = 0`. -/
-@[simp]
-theorem dotStringReflection_of_ε_eq_zero (hx : c.ε i x = 0) : c.dotStringReflection i x = x := by
-  have hf : c.f i (c.stringReflection i x) = none := by
-    by_contra h
-    exact c.f_ne_none_iff.mp h (by rw [φ_stringReflection, hx])
-  rw [dotStringReflection, hf, Option.getD_none]
-
-/-- The dot string reflection has raising length `φᵢ(x) + 1`. -/
-theorem ε_dotStringReflection (hx : c.ε i x ≠ 0) :
-    c.ε i (c.dotStringReflection i x) = c.φ i x + 1 := by
-  rw [c.ε_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), ε_stringReflection]
-
-/-- The dot string reflection has lowering length `εᵢ(x) - 1`. -/
-theorem φ_dotStringReflection_add_one (hx : c.ε i x ≠ 0) :
-    c.φ i (c.dotStringReflection i x) + 1 = c.ε i x := by
-  rw [c.φ_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), φ_stringReflection]
-
-/-- **The dot string reflection moves the weight by the dot action** `sᵢ ⬝ μ = sᵢ μ - αᵢ`. -/
-theorem wt_dotStringReflection (hx : c.ε i x ≠ 0) :
-    c.wt (c.dotStringReflection i x) = P.reflection i (c.wt x) - P.root i := by
-  rw [c.wt_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), wt_stringReflection]
-
-/-- The dot string reflection is defined as raising from `x` when `φᵢ(x) + 1 ≤ εᵢ(x)`. -/
-theorem eIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.φ i x + 1 ≤ c.ε i x) :
-    c.eIter i (c.ε i x - (c.φ i x + 1)) x = some (c.dotStringReflection i x) := by
-  have hr := c.eIter_eq_some_stringReflection i (x := x) (by omega)
-  rw [show c.ε i x - c.φ i x = c.ε i x - (c.φ i x + 1) + 1 by omega, c.eIter_succ'] at hr
-  obtain ⟨y, hy, he⟩ := Option.bind_eq_some_iff.mp hr
-  rw [hy, ← Option.some_inj.mp ((c.e_eq_some_iff.mp he).symm.trans
-    (f_stringReflection_eq_some_dotStringReflection hx))]
-
-/-- The dot string reflection is defined as lowering from `x` when `εᵢ(x) ≤ φᵢ(x) + 1`. -/
-theorem fIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.ε i x ≤ c.φ i x + 1) :
-    c.fIter i (c.φ i x + 1 - c.ε i x) x = some (c.dotStringReflection i x) := by
-  rcases h.lt_or_eq with h | h
-  · rw [show c.φ i x + 1 - c.ε i x = c.φ i x - c.ε i x + 1 by omega, c.fIter_succ',
-      c.fIter_eq_some_stringReflection i (by omega), Option.bind_some,
-      f_stringReflection_eq_some_dotStringReflection hx]
-  · have he := c.eIter_eq_some_stringReflection i (x := x) (by omega)
-    rw [show c.ε i x - c.φ i x = 1 by omega, c.eIter_one, c.e_eq_some_iff,
-      f_stringReflection_eq_some_dotStringReflection hx] at he
-    rw [h, Nat.sub_self, c.fIter_zero, he]
-
-/-- **The dot string reflection is an involution** on the elements with `εᵢ ≠ 0`. -/
-theorem dotStringReflection_dotStringReflection (hx : c.ε i x ≠ 0) :
-    c.dotStringReflection i (c.dotStringReflection i x) = x := by
-  have hε := ε_dotStringReflection hx
-  have hφ := φ_dotStringReflection_add_one hx
-  have hy : c.ε i (c.dotStringReflection i x) ≠ 0 := by omega
-  by_cases h : c.ε i x ≤ c.φ i x + 1
-  · have he := eIter_eq_some_dotStringReflection hy (by omega)
-    rw [show c.ε i (c.dotStringReflection i x) - (c.φ i (c.dotStringReflection i x) + 1) =
-      c.φ i x + 1 - c.ε i x by omega] at he
-    exact Option.some_inj.mp
-      (he.symm.trans (c.fIter_eq_some_iff.mp (fIter_eq_some_dotStringReflection hx h)))
-  · have hf := fIter_eq_some_dotStringReflection hy (by omega)
-    rw [show c.φ i (c.dotStringReflection i x) + 1 - c.ε i (c.dotStringReflection i x) =
-      c.ε i x - (c.φ i x + 1) by omega] at hf
-    exact Option.some_inj.mp (hf.symm.trans
-      (c.fIter_eq_some_iff.mpr (eIter_eq_some_dotStringReflection hx (by omega))))
+  {P : RootDatum ι X Y} {b : P.Base} {c : NormalCrystal P b B} {i : b.support} {x : B}
 
 /-! ### Cancellation along a string index -/
 
@@ -213,7 +133,7 @@ theorem sum_dotAlternatization_single_eq_zero_of_isStringIndex (hκ : c.IsString
       rw [hy] at this
       exact (Option.some_inj.mp this).symm
     rw [hi]
-    exact dotStringReflection_dotStringReflection (hε hx)
+    exact dotStringReflection_dotStringReflection _
 
 open Finset in
 /-- **The Weyl denominator times the character of a finite normal crystal with a string index** is

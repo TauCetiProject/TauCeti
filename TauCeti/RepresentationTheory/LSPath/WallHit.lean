@@ -263,7 +263,6 @@ private theorem listWallHit_zero_cons (hs : ∀ j, -1 < F j s) :
 /-- Merging two segments on a common ray does not change the first wall hit. -/
 private theorem listWallHit_cons_cons_of_sameRay (hs : ∀ j, -1 < F j s) (hvw : SameRay 𝕜 v w) :
     listWallHit F s (v :: w :: l) = listWallHit F s ((v + w) :: l) := by
-  have hval (a : 𝕜) (u : V) (j : J) : F j (u + a • v) = F j u + a * F j v := by simp
   rcases eq_or_ne v 0 with rfl | hv0
   · rw [listWallHit_zero_cons hs, zero_add]
   rcases eq_or_ne w 0 with rfl | hw0
@@ -305,28 +304,27 @@ private theorem listWallHit_cons_cons_of_sameRay (hs : ∀ j, -1 < F j s) (hvw :
     · have hB' : ¬ ∃ j, F j (s + (v + t • v)) ≤ -1 := by simpa only [add_assoc] using hB
       rw [listWallHit_cons_of_not_exists hB, listWallHit_cons_of_not_exists hB', add_assoc]
 
+omit [IsStrictOrderedRing 𝕜] in
+/-- Segment lists with the same first wall hit from every start below all walls keep it after a
+common prefix. -/
+private theorem listWallHit_append_eq_append (hs : ∀ j, -1 < F j s) (pre : List V)
+    (h : ∀ s', (∀ j, -1 < F j s') → listWallHit F s' l₁ = listWallHit F s' l₂) :
+    listWallHit F s (pre ++ l₁) = listWallHit F s (pre ++ l₂) := by
+  rw [listWallHit_append, listWallHit_append]
+  cases hpre : listWallHit F s pre with
+  | some p => rfl
+  | none =>
+    simp only [Option.none_or]
+    exact h _ (by simpa using (listWallHit_eq_none_iff hs).mp hpre pre.length)
+
 /-- An elementary move between segment lists does not change the first wall hit. -/
 theorem listWallHit_eq_of_move (hs : ∀ j, -1 < F j s) (h : Move 𝕜 l₁ l₂) :
     listWallHit F s l₁ = listWallHit F s l₂ := by
   cases h with
   | merge pre post hvw =>
-    rw [listWallHit_append, listWallHit_append]
-    cases hpre : listWallHit F s pre with
-    | some p => rfl
-    | none =>
-      have hs' : ∀ j, -1 < F j (s + pre.sum) := by
-        simpa using (listWallHit_eq_none_iff hs).mp hpre pre.length
-      simp only [Option.none_or]
-      exact listWallHit_cons_cons_of_sameRay hs' hvw
+    exact listWallHit_append_eq_append hs pre fun _ hs' ↦ listWallHit_cons_cons_of_sameRay hs' hvw
   | erase_zero pre post =>
-    rw [listWallHit_append, listWallHit_append]
-    cases hpre : listWallHit F s pre with
-    | some p => rfl
-    | none =>
-      have hs' : ∀ j, -1 < F j (s + pre.sum) := by
-        simpa using (listWallHit_eq_none_iff hs).mp hpre pre.length
-      simp only [Option.none_or]
-      exact listWallHit_zero_cons hs'
+    exact listWallHit_append_eq_append hs pre fun _ hs' ↦ listWallHit_zero_cons hs'
 
 theorem listWallHit_normalize (hs : ∀ j, -1 < F j s) (l : List V) :
     listWallHit F s (normalize 𝕜 l) = listWallHit F s l := by
@@ -421,13 +419,20 @@ theorem wallHit_eq_none_iff {π : PLPath 𝕜 V} :
 
 variable {x : V} {i : J} {π π' : PLPath 𝕜 V}
 
+omit [Fintype J] in
+/-- A path whose heights along `f` stay at least `-1` and end at `-1` has minimal height `-1`. -/
+private theorem minHeight_eq_neg_one {f : Dual 𝕜 V} (hge : -1 ≤ π.minHeight f)
+    (he : f π.endpoint = -1) : π.minHeight f = -1 := by
+  refine le_antisymm ?_ hge
+  rw [← he]
+  exact minHeight_le_apply_endpoint π
+
 /-- **Lowering along a wall through the first wall hit keeps it**: by Kashiwara's tensor rule,
 it acts after the first wall hit. -/
 theorem wallHit_eq_of_lower_eq_some (hp : wallHit F π = some p) (hi : F i p = -1)
     (h : lower (F i) x π = some π') : wallHit F π' = some p := by
   obtain ⟨P, q, rfl, hPe, hP, hge, -⟩ := exists_mul_eq_of_wallHit_eq_some hp
-  have hmin : P.minHeight (F i) = -1 :=
-    le_antisymm (hi ▸ hPe ▸ minHeight_le_apply_endpoint P) (hge i)
+  have hmin : P.minHeight (F i) = -1 := minHeight_eq_neg_one (hge i) (by rw [hPe, hi])
   rw [lower_mul_of_le (by rw [hPe, hi, hmin]; linarith [minHeight_nonpos (f := F i) q])] at h
   obtain ⟨q', -, rfl⟩ := Option.map_eq_some_iff.mp h
   exact wallHit_mul_of_eq_some hP q'
@@ -437,8 +442,7 @@ along that wall is at most `-2`, so that raising acts after the first wall hit. 
 theorem wallHit_eq_of_raise_eq_some (hp : wallHit F π = some p) (hi : F i p = -1)
     (hmin : π.minHeight (F i) ≤ -2) (h : raise (F i) x π = some π') : wallHit F π' = some p := by
   obtain ⟨P, q, rfl, hPe, hP, hge, -⟩ := exists_mul_eq_of_wallHit_eq_some hp
-  have hPmin : P.minHeight (F i) = -1 :=
-    le_antisymm (hi ▸ hPe ▸ minHeight_le_apply_endpoint P) (hge i)
+  have hPmin : P.minHeight (F i) = -1 := minHeight_eq_neg_one (hge i) (by rw [hPe, hi])
   rw [minHeight_mul, hPmin, hPe, hi] at hmin
   have hq : q.minHeight (F i) ≤ -1 := by
     rcases min_le_iff.mp hmin with h | h <;> linarith
