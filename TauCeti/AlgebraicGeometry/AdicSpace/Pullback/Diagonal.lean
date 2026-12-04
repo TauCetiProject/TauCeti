@@ -255,18 +255,14 @@ private theorem isClosedImmersion_liftRestrict_lift_id_id_of_completeAffinoidOpe
   let : Algebra CS.Ring CX.Ring := φ.toRingHom.toAlgebra
   have hφA : φ.toRingHom = algebraMap CS.Ring CX.Ring := (RingHom.algebraMap_toAlgebra _).symm
   have : IsAdicHom (algebraMap CS.Ring CX.Ring) := hφA ▸ hφ.isAdicHom
-  have hTB : IsSheafyForEveryPresentation CX.pair.plus :=
-    hB.isSheafyRing.isSheafyForEveryPresentation CX.pair.isRingOfIntegralElements
-  have hSA : IsSheafyForEveryPresentation CS.pair.plus :=
-    (isSheafyForEveryPresentation_iff_isRingOfIntegralElements_and_isSheaf
-      CS.pairOfDefinition).mpr ⟨CS.pair.isRingOfIntegralElements, CS.isSheaf⟩
   have hTT : IsSheafyForEveryPresentation (CX.pair.completedTensor CS.Ring CX.pair).plus :=
     isSheafyForEveryPresentation_completedTensor_of_isStablySheafyRing_right CX.pair CX.pair hB
       (hφA ▸ hφ)
-  obtain ⟨eU, heU⟩ := exists_restrict_iso_ofPair CX hTB
-  obtain ⟨eW, heW⟩ := exists_restrict_iso_ofPair CS hSA
+  obtain ⟨eU, heU⟩ := exists_restrict_iso_ofPair CX
+  obtain ⟨eW, heW⟩ := exists_restrict_iso_ofPair CS
   refine isClosedImmersion_liftRestrict_lift_id_id (eU := eU) (eW := eW) hs hTT hφA ?_
-  rw [reassoc_of% heU, heW, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc hSA hTB
+  rw [reassoc_of% heU, heW, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc
+    CS.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation
     CS.pairOfDefinition CS.le_plus CX.pairOfDefinition CX.le_plus φ]
   congr 1
   ext1

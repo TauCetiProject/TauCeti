@@ -53,8 +53,8 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 ## Main results
 
-* `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space whose
-  Huber pair is sheafy for every presentation is an `ofPair` chart on its image.
+* `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
+  `ofPair` chart on its image.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -514,17 +514,18 @@ theorem comapOfPair_iff_comapOfPresentation (W : MorphismProperty AdicSpace.{u})
     MorphismProperty.cancel_left_of_respectsIso W]
 
 /-- **Complete affinoid opens as `ofPair` charts.** A complete affinoid open `Spa(B, B⁺) ⟶ X` of an
-adic space, with `(B, B⁺)` sheafy for every presentation, identifies the open subspace of `X` on its
-image with `ofPair (B, B⁺)`, compatibly with the open immersion. -/
-theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}}
-    (C : CompleteAffinoidOpen X.obj) (hC : IsSheafyForEveryPresentation C.pair.plus) :
-    ∃ e : X.restrict ⟨Set.range C.hom.base, C.hom.isOpenEmbedding.isOpen_range⟩ ≅ ofPair C.pair hC,
+adic space identifies the open subspace of `X` on its image with `ofPair (B, B⁺)`, compatibly with
+the open immersion. -/
+theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}} (C : CompleteAffinoidOpen X.obj) :
+    ∃ e : X.restrict ⟨Set.range C.hom.base, C.hom.isOpenEmbedding.isOpen_range⟩ ≅
+        ofPair C.pair C.isSheafyForEveryPresentation,
       e.inv ≫ X.ofRestrict _ =
-        (ofPairIsoOfPresentation C.pair hC C.pairOfDefinition C.le_plus).hom ≫
-          ObjectProperty.homMk C.hom := by
+        (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+          C.le_plus).hom ≫ ObjectProperty.homMk C.hom := by
   refine ⟨(ObjectProperty.isoMk PreAdicSpace.isAdic
     (IsOpenImmersion.isoRestrictOfRangeEq C.hom rfl)).symm ≪≫
-      (ofPairIsoOfPresentation C.pair hC C.pairOfDefinition C.le_plus).symm, ?_⟩
+      (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+        C.le_plus).symm, ?_⟩
   rw [Iso.trans_inv, Iso.symm_inv, Iso.symm_inv, Category.assoc]
   congr 1
   ext1
