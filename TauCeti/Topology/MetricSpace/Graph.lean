@@ -25,24 +25,19 @@ variable {X Y : Type*}
 variable [MetricSpace X] [PseudoMetricSpace Y]
 
 /-- The metric induced on the domain by the function’s graph in the `ℓ¹` product. -/
-@[instance_reducible] noncomputable def graphMetric (f : X → Y) : MetricSpace X := by
+@[instance_reducible] noncomputable def graphMetric (f : X → Y) : MetricSpace X :=
   let g := fun x ↦ toLp 1 (x, f x)
-  have hcomp := @Continuous.comp X (WithLp 1 (X × Y)) X
-    (TopologicalSpace.induced g inferInstance) inferInstance inferInstance g WithLp.fst
-    (WithLp.continuous_fst 1 X Y) (continuous_induced_dom (f := g) (t := inferInstance))
-  have h : @Continuous X X (TopologicalSpace.induced g inferInstance) inferInstance
-      (fun x ↦ x) := by
-    simpa only [g, Function.comp_def, toLp_fst] using hcomp
-  have ht : @T0Space X (TopologicalSpace.induced g inferInstance) :=
-    @t0Space_of_injective_of_continuous X X (TopologicalSpace.induced g inferInstance)
-      inferInstance (fun x ↦ x) (fun _ _ hxy ↦ hxy) h inferInstance
-  exact @_root_.MetricSpace.ofT0PseudoMetricSpace X (PseudoMetricSpace.induced g inferInstance) ht
+  { PseudoMetricSpace.induced g inferInstance with
+    eq_of_dist_eq_zero := fun {x y} hxy ↦
+      have hzero : dist (g x) (g y) = 0 := hxy
+      have hle : dist x y ≤ dist (g x) (g y) := WithLp.dist_fst_le (g x) (g y)
+      dist_eq_zero.mp (le_antisymm (hle.trans_eq hzero) dist_nonneg) }
 
 /-- The graph distance is the sum of the distances in the domain and codomain. -/
 @[simp] theorem graphMetric_dist (f : X → Y) (x y : X) :
     @dist _ (graphMetric f).toDist x y = dist x y + dist (f x) (f y) := by
   calc
-    -- The induced metric measures distance between the graph points.
+    -- `graphMetric` uses the distance field of `PseudoMetricSpace.induced`.
     _ = dist (toLp 1 (x, f x)) (toLp 1 (y, f y)) := rfl
     _ = _ := by
       simpa only [ENNReal.toReal_one, Real.rpow_one, div_one, toLp_fst, toLp_snd] using
@@ -57,11 +52,10 @@ theorem graphMetric_topology (f : X → Y) :
       TopologicalSpace.induced (toLp 1) inferInstance :=
     (WithLp.homeomorphProd 1 X Y).symm.isInducing.eq_induced
   calc
-    -- The topology of the induced metric is induced by the graph map.
+    -- The topology field of `PseudoMetricSpace.induced` pulls back along the graph map.
     _ = TopologicalSpace.induced (fun x ↦ toLp 1 (x, f x)) inferInstance := rfl
     _ = TopologicalSpace.induced (fun x ↦ (x, f x)) inferInstance := by
-      rw [hLp, induced_compose]
-      rfl
+      simp only [hLp, induced_compose, Function.comp_def]
     -- The ordinary product topology is the infimum of the two projection topologies.
     _ = TopologicalSpace.induced (fun x ↦ (x, f x))
         (TopologicalSpace.induced Prod.fst inferInstance ⊓
