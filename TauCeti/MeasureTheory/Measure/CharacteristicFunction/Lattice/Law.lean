@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 
 /-!
 # Lattice laws on the real line
@@ -60,7 +60,7 @@ theorem isLatticeLaw_def (P : Measure ℝ) :
     P.IsLatticeLaw ↔ ∃ a : ℝ, ∃ h > 0, P (range fun k : ℤ ↦ a + h * k)ᶜ = 0 :=
   Iff.rfl
 
-/-- A point mass is a lattice law, with every positive span. -/
+/-- A point mass is a lattice law. -/
 @[simp]
 theorem isLatticeLaw_dirac (b : ℝ) : (dirac b).IsLatticeLaw :=
   ⟨b, 1, one_pos, by
@@ -117,12 +117,8 @@ modulus one on every compact set of frequencies not containing `0`. -/
 theorem exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw (hP : ¬ P.IsLatticeLaw)
     {K : Set ℝ} (hK : IsCompact K) (hK₀ : (0 : ℝ) ∉ K) :
     ∃ c < 1, ∀ t ∈ K, ‖charFun P t‖ ≤ c := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, zero_lt_one, by simp⟩
-  obtain ⟨t₀, ht₀, hmax⟩ := hK.exists_isMaxOn hne
-    (by fun_prop : Continuous fun t ↦ ‖charFun P t‖).continuousOn
-  exact ⟨_, norm_charFun_lt_one_of_not_isLatticeLaw hP (ne_of_mem_of_not_mem ht₀ hK₀),
-    fun t ht ↦ hmax ht⟩
+  exact hK.exists_forall_le' (α := ℝᵒᵈ) (by fun_prop)
+    fun t ht ↦ norm_charFun_lt_one_of_not_isLatticeLaw hP (ne_of_mem_of_not_mem ht hK₀)
 
 variable (P) in
 /-- The nonlattice bound: for a nonlattice probability law on `ℝ` and `δ > 0`, the characteristic
@@ -130,11 +126,10 @@ function is bounded by some `c < 1` on `δ ≤ |t| ≤ T`. -/
 theorem exists_lt_one_norm_charFun_le_of_not_isLatticeLaw (hP : ¬ P.IsLatticeLaw) {δ : ℝ}
     (hδ : 0 < δ) (T : ℝ) :
     ∃ c < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ T → ‖charFun P t‖ ≤ c := by
-  have hK : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ T} :=
-    (isCompact_Icc (a := -T) (b := T)).of_isClosed_subset
-      ((isClosed_le continuous_const continuous_abs).inter
-        (isClosed_le continuous_abs continuous_const))
-      fun t ht ↦ abs_le.1 ht.2
+  have hK : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ T} := by
+    convert (isCompact_closedBall (0 : ℝ) T).diff (Metric.isOpen_ball (x := 0) (ε := δ)) using 1
+    ext t
+    simp [Real.norm_eq_abs, and_comm]
   obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw hP hK
     fun h ↦ by simp only [mem_ofPred_eq, abs_zero] at h; linarith [h.1]
   exact ⟨c, hc, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
