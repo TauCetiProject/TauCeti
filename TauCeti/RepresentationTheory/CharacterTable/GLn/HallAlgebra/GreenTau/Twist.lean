@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenT
 
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
@@ -114,9 +115,8 @@ theorem rankPart_greenCuspidal_thetaChar_mul (T : MulChar K ℂ) (n : ℕ) (a : 
       have hz_pow : z ^ (Nat.card k ^ m - 1) = 1 :=
         TauCeti.pow_sub_one_eq_one_of_pow_eq_self hz0 (by
           simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card] using hz_fix)
-      have ha_pow : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 := by
-        rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one _ a.ne_zero,
-          map_one]
+      have ha_pow : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
+        TauCeti.FiniteField.map_pow_card_sub_one_eq_one (algebraMap k K) a.ne_zero
       have ha_pow_m : (algebraMap k K (a : k)) ^ (Nat.card k ^ m - 1) = 1 := by
         obtain ⟨c, hc⟩ := Nat.sub_one_dvd_pow_sub_one (Nat.card k) m
         rw [hc, pow_mul, ha_pow, one_pow]

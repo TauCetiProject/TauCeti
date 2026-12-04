@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MulChar.ThetaChar
+public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Product
 
@@ -21,7 +22,7 @@ multiplicative character. For a polynomial `P ∈ k[X]` of degree `d`, let `x �
 in `K`, for instance when `K` is algebraically closed and `P` is nonconstant; otherwise `x` is
 arbitrary and the value is
 unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed character from
-`TauCeti.NumberTheory.MulChar.ThetaChar`. **Green's cuspidal function** of `P` is
+`TauCeti.NumberTheory.MulChar.ThetaChar.Basic`. **Green's cuspidal function** of `P` is
 
 `τ_P := (-1) ^ d • (C_{θ_x})|_d ∈ HallAlgebra k`,
 
@@ -237,9 +238,8 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
     rw [← pow_mul, mul_comm, pow_mul, hy1, one_pow]
   have h_conj (z : Lˣ) : T.thetaChar (Nat.card L - 1) y (φ z ^ Nat.card k ^ i) =
       T.thetaChar (Nat.card L - 1) (y ^ Nat.card k ^ i) (φ z) := by
-    have hz : φ z ^ (Nat.card L - 1) = 1 := by
-      rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one _ z.ne_zero,
-        map_one]
+    have hz : φ z ^ (Nat.card L - 1) = 1 :=
+      TauCeti.FiniteField.map_pow_card_sub_one_eq_one φ z.ne_zero
     exact (T.thetaChar_pow_apply_eq_apply_pow hn0 hy1 hz _).symm
   simp_rw [h_conj]
   exact T.expect_units_conj_thetaChar_mul_thetaChar (φ : L →* K) φ.injective hT hx1 hyi
