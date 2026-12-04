@@ -190,9 +190,7 @@ theorem coe_spanLine (w : E) (hw : w ≠ 0) :
 /-- The value of `spanLine 𝕜 w hw` is the projection `v ↦ ‖w‖⁻² ⟪w, v⟫ w`. -/
 theorem coe_spanLine_eq_inv_norm_sq_smul (w : E) (hw : w ≠ 0) :
     (spanLine 𝕜 w hw : E →L[𝕜] E) = (‖w‖ ^ 2 : 𝕜)⁻¹ • InnerProductSpace.rankOne 𝕜 w w := by
-  ext1 v
-  rw [coe_spanLine, Submodule.starProjection_singleton]
-  simp [div_eq_inv_mul, mul_smul]
+  rw [coe_spanLine, Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne]
 
 /-- For a unit vector `w`, the value of `spanLine 𝕜 w hw` is the projection `v ↦ ⟪w, v⟫ w`. -/
 theorem coe_spanLine_of_norm_eq_one {w : E} (hw : w ≠ 0) (h : ‖w‖ = 1) :
