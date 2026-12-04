@@ -25,9 +25,10 @@ derivatives, the semiclassical Sobolev norm `‖·‖_{k,1}` at scale one
 
 **Classical fields.** If `x` lies in `A_m^k` and `w - x` is of class `Cᵏ` with square-integrable
 derivatives through order `k`, then `w` lies in `A_m^k`
-(`TauCeti.Vortex.mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub`). For two continuous fields of
-`A_m^k` whose difference is of this kind, the distance of their real coordinates is bounded by the
-classical norm of the difference,
+(`TauCeti.Vortex.mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub`, in
+`TauCeti.Analysis.PDE.Vortex.FieldSpace`). For two continuous fields of `A_m^k` whose difference
+is of this kind, the distance of their real coordinates is bounded by the classical norm of the
+difference,
 
 `‖y - x‖_{(H^k_ℝ)⁴} ≤ (1 + 2 / (2π)²)^{k/2} ‖y - x‖_{k,1}`
 
@@ -66,8 +67,6 @@ extends to a field of the domain of the projection.
 
 ## Main results
 
-* `TauCeti.Vortex.mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub`: a field differing from a
-  field of `A_m^k` by a `Cᵏ` field with `L²` derivatives through order `k` lies in `A_m^k`.
 * `TauCeti.Vortex.SobolevFieldSpace.norm_realSubRef_sub_le`: the distance of real coordinates is
   bounded by the classical Sobolev norm of the difference.
 * `TauCeti.Vortex.SobolevFieldSpace.exists_coe_eq_exteriorExtension_and_norm_realSubRef_sub_le`:
@@ -95,19 +94,6 @@ open BesselPotentialSpace MeasureTheory Metric Module Real TemperedDistribution
 open scoped BesselPotentialSpace
 
 variable {f : ContDiffBump (0 : ℝ)} {m k : ℕ}
-
-/-- **Classical fields of `A_m^k`.** If `x` lies in `A_m^k` and `w - x` is of class `Cᵏ` with
-square-integrable derivatives through order `k`, then `w` lies in `A_m^k`. -/
-theorem mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub {x w : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hx : x ∈ framedFieldSpace f m k) (hw : ContDiff ℝ k (w - x))
-    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (w - x)) 2) : w ∈ framedFieldSpace f m k := by
-  have hwx : w - x ∈ sobolevFields k := mem_sobolevFields.2 fun j ↦ by
-    set L : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj j
-    exact mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv (by norm_num) (by norm_num)
-      (L.contDiff.comp hw) fun i hi ↦
-        L.memLp_iteratedFDeriv_comp_left hw (by exact_mod_cast hi) (hmem i hi)
-  rw [mem_framedFieldSpace] at hx ⊢
-  simpa using add_mem hwx hx
 
 namespace SobolevFieldSpace
 
