@@ -32,13 +32,6 @@ noncomputable def mathieuTaylorCoeff (a q z₀ w₀ w₁ : ℂ) : ℕ → ℂ :=
     (fun k ↦ coeff k (C a - C (2 * q) * taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀))
     w₀ w₁
 
-/-- Express `mathieuTaylorCoeff` using the ordinary-point recurrence with the Mathieu potential. -/
-theorem mathieuTaylorCoeff_eq_ordinaryPointCoeff (a q z₀ w₀ w₁ : ℂ) :
-    mathieuTaylorCoeff a q z₀ w₀ w₁ =
-      ordinaryPointCoeff 0
-        (fun k ↦ coeff k (C a - C (2 * q) * taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀))
-        w₀ w₁ := by rw [mathieuTaylorCoeff]
-
 /-- The constant Mathieu coefficient is the prescribed value. -/
 @[simp]
 theorem mathieuTaylorCoeff_zero (a q z₀ w₀ w₁ : ℂ) : mathieuTaylorCoeff a q z₀ w₀ w₁ 0 = w₀ :=
@@ -65,8 +58,8 @@ theorem mathieuTaylorCoeff_recurrence (a q z₀ w₀ w₁ : ℂ) (n : ℕ) :
       2 * q * coeff n (mk (mathieuTaylorCoeff a q z₀ w₀ w₁) *
         taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀) -
         a * mathieuTaylorCoeff a q z₀ w₀ w₁ n := by
-  have h := (eq_ordinaryPointCoeff_zero_iff_coeff_mul.mp
-    (mathieuTaylorCoeff_eq_ordinaryPointCoeff a q z₀ w₀ w₁)).2.2 n
+  have h := (eq_ordinaryPointCoeff_zero_iff_coeff_mul
+    (c := mathieuTaylorCoeff a q z₀ w₀ w₁).mp rfl).2.2 n
   rw [coeff_mul_mathieu_potential] at h
   linear_combination h
 
@@ -77,7 +70,6 @@ theorem mathieuTaylorCoeff_unique {a q z₀ w₀ w₁ : ℂ} {c : ℕ → ℂ}
     (hrec : ∀ n : ℕ, ((n : ℂ) + 1) * ((n : ℂ) + 2) * c (n + 2) =
       2 * q * coeff n (mk c * taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀) - a * c n) :
     c = mathieuTaylorCoeff a q z₀ w₀ w₁ := by
-  rw [mathieuTaylorCoeff_eq_ordinaryPointCoeff]
   refine eq_ordinaryPointCoeff_zero_iff_coeff_mul.mpr ⟨h₀, h₁, fun n ↦ ?_⟩
   rw [coeff_mul_mathieu_potential]
   linear_combination hrec n
