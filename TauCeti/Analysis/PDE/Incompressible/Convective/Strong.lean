@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The convective term of a field in `H²` in dimension three
@@ -180,7 +181,6 @@ theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_three (hE : finrank �
     have := hU2.eLpNorm_ne_top
     have := hV2.eLpNorm_ne_top
     finiteness
-  have hf : MemLp (fun x ↦ U x (u x)) 2 volume := memLp_iff.2 (hB.trans_lt hfin.lt_top)
   have hΔ : MemLp Δ 2 volume := memLp_finsetSum _ fun i _ ↦
     hV2.of_le_mul (g := V) (f := fun x ↦ V x (b i) (b i)) (c := ‖b i‖ * ‖b i‖)
       (((ContinuousLinearMap.apply ℝ E (b i)).continuous.comp
@@ -190,13 +190,11 @@ theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_three (hE : finrank �
   -- Cauchy–Schwarz in `L²`: `|∫ ⟪(u · ∇) u, Δu⟫| ≤ ‖(u · ∇) u‖₂ ‖Δu‖₂`.
   have hI : |∫ x, ⟪U x (u x), Δ x⟫_ℝ| ≤
       (eLpNorm (fun x ↦ U x (u x)) 2 volume).toReal * (eLpNorm Δ 2 volume).toReal := by
-    have heq : ∫ x, ⟪U x (u x), Δ x⟫_ℝ = ⟪hf.toLp _, hΔ.toLp Δ⟫_ℝ := by
-      rw [L2.inner_def]
-      refine integral_congr_ae ?_
-      filter_upwards [hf.coeFn_toLp, hΔ.coeFn_toLp] with x h₁ h₂
-      rw [h₁, h₂]
-    rw [heq, ← Lp.norm_toLp _ hf, ← Lp.norm_toLp _ hΔ]
-    exact abs_real_inner_le_norm _ _
+    have h := ENNReal.toReal_mono
+      (ENNReal.mul_ne_top (hB.trans_lt hfin.lt_top).ne hΔ.eLpNorm_ne_top)
+      (enorm_integral_inner_le (𝕜 := ℝ) (p := 2) (q := 2) (μ := volume)
+        (u := fun x ↦ U x (u x)) (v := Δ))
+    rwa [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs] at h
   -- The Hessian is controlled by the Laplacian: `‖V‖₂ ≤ ‖Δu‖₂`.
   have hw := ENNReal.toReal_mono hΔ.eLpNorm_ne_top
     (hu.eLpNorm_le_eLpNorm_sum_apply_apply hU hU2 hV2 b)

@@ -268,10 +268,7 @@ theorem HasWeakFDerivOn.eLpNorm_le_finrank_mul_eLpNorm_rpow_mul_eLpNorm_rpow [Co
       refine (L.opNorm_comp_le (V x)).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
       exact L.opNorm_le_bound zero_le_one fun A ↦ by
         simpa [L, b.orthonormal.1 i] using A.le_opNorm (b i)
-    have hLU2 : MemLp (fun x ↦ L (U x)) 2 volume :=
-      hU2.of_le_mul (g := U) (f := fun x ↦ L (U x)) (c := 1)
-        (L.continuous.comp_aestronglyMeasurable hU2.aestronglyMeasurable)
-        (ae_of_all _ fun x ↦ (hLU x).trans_eq (one_mul _).symm)
+    have hLU2 : MemLp (fun x ↦ L (U x)) 2 volume := L.comp_memLp' hU2
     have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume :=
       hV2.of_le_mul (g := V) (f := fun x ↦ L.comp (V x)) (c := 1)
         ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F L).continuous.comp_aestronglyMeasurable
