@@ -22,8 +22,8 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 # Inverse estimates on finite-dimensional spaces of analytic functions
 
 Let `V` be a finite-dimensional space of functions `E → F` analytic on the whole of a
-finite-dimensional real normed space `E`, with values in a complete real normed space `F`, such
-as the polynomials of degree at most `k` (`TauCeti.polynomialsDegLE`). On `V` a lower derivative
+finite-dimensional real normed space `E`, with values in a real normed space `F`, such as the
+polynomials of degree at most `k` (`TauCeti.polynomialsDegLE`). On `V` a lower derivative
 controls a higher one: for `m ≤ l` and `1 ≤ p, q ≤ ∞` there is a constant `C` with
 
 `‖D^l v‖_{L^q(ν, T)} ≤ C ‖D^m v‖_{L^p(μ, S)}` for every `v ∈ V`
@@ -114,14 +114,14 @@ private theorem iteratedFDerivLp_eq_zero_iff (hV : ∀ v ∈ V, AnalyticOnNhd �
 
 /-- **Inverse estimate on a finite-dimensional space of analytic functions.** Let `V` be a
 finite-dimensional space of functions from a finite-dimensional real normed space `E` to a
-complete space, analytic on the whole of `E`, and let `m ≤ l` and `1 ≤ p, q ≤ ∞`. Let `S` have
+real normed space, analytic on the whole of `E`, and let `m ≤ l` and `1 ≤ p, q ≤ ∞`. Let `S` have
 nonempty interior, with `μ` positive on open sets and finite on compact sets, and let `T` be
 bounded with `ν T < ∞`. Then there is a constant `C` such that
 `‖D^l v‖_{L^q(ν, T)} ≤ C ‖D^m v‖_{L^p(μ, S)}` for every `v ∈ V`, an inequality between extended
 `Lᵖ` seminorms (`eLpNorm`). The left-hand side is finite, while the right-hand side may be infinite
 when `S` is unbounded. -/
-theorem exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv [CompleteSpace F]
-    [FiniteDimensional ℝ V] (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) {m l : ℕ} (hml : m ≤ l)
+theorem exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv [FiniteDimensional ℝ V]
+    (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) {m l : ℕ} (hml : m ≤ l)
     {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
     [μ.IsOpenPosMeasure] {S : Set E} (hS : (interior S).Nonempty) {ν : Measure E} {T : Set E}
     (hT : Bornology.IsBounded T) (hνT : ν T ≠ ∞) :
