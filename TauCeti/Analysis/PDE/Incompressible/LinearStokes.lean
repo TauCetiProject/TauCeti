@@ -65,7 +65,9 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.SolenoidalW1p.gradientForm`: the form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫` on `H¹_σ(E)`. On the diagonal
   it is `‖∇u‖²_{L²}`, with pointwise Hilbert–Schmidt norms
   (`TauCeti.SolenoidalW1p.gradientForm_apply_self`), and against a test field `φ` it is
-  `∫ ⟪∇u, ∇φ⟫` (`TauCeti.SolenoidalW1p.gradientForm_eq_integral`).
+  `∫ ⟪∇u, ∇φ⟫` (`TauCeti.SolenoidalW1p.gradientForm_eq_integral`). Against a field `v` whose
+  weak derivative is the Leray projection of `D`, column by column, it is `∫ ⟪∇u, D⟫`
+  (`TauCeti.SolenoidalW1p.gradientForm_eq_integral_of_compLpL_eq`).
 * `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
   represents `div F`: for a `C¹` compactly supported `F` it is `v ↦ ⟪div F, v⟫`
   (`TauCeti.SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff`).
@@ -602,7 +604,7 @@ namespace SolenoidalW1p
 
 /-- If the weak derivative of `v ∈ H¹_σ(E)` is the Leray projection of `D`, column by column, then
 `∫ ⟪∇u, ∇v⟫ = ∫ ⟪∇u, D⟫` for every `u ∈ H¹_σ(E)`: the columns of `∇u` are solenoidal. -/
-private theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAddHaarMeasure]
+theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAddHaarMeasure]
     (u v : SolenoidalW1p E 2 μ) {D : Lp (E →L[ℝ] E) 2 μ}
     (hv : ∀ w, (apply ℝ E w).compLpL 2 μ (weakFDerivL E 2 μ v) =
       lerayProjection μ ((apply ℝ E w).compLpL 2 μ D)) :
