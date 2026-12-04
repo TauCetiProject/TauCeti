@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.FieldTheory.Finite.Four
-public import TauCeti.RepresentationTheory.LinearCharacter.Scalar
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.Topology.Constructions.Pi
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Finsupp.Pi
@@ -39,8 +39,9 @@ continuity. These examples show that neither can be dropped.
   with `ψ(1) = -1`. The one-dimensional representation through `ψ` agrees with the trivial one
   on `D`, but they are not equivalent, and `ψ` is not continuous.
 
-The first example uses the scalar representation `Representation.scalar` of a linear character on
-`k²`, the second the line `Representation.ofLinearCharacter`.
+The first example lets `ℤ/3` act on `k²` through a linear character, as the twist
+`Representation.charTwist` of the trivial representation, the second uses the line
+`Representation.ofLinearCharacter`.
 -/
 
 public section
@@ -63,7 +64,7 @@ abbrev cubeChar (hω : ω ^ 3 = 1) : Multiplicative (ZMod 3) →* kˣ :=
 
 /-- `χ ⊕ χ`: the representation of `ℤ/3` on `k²` in which `a` acts by `ω ^ a`. -/
 abbrev cubeRep (hω : ω ^ 3 = 1) : Representation k (Multiplicative (ZMod 3)) (Fin 2 → k) :=
-  scalar _ (cubeChar hω)
+  charTwist (cubeChar hω) (trivial k _ _)
 
 /-- `1 ⊕ 1`: the trivial representation of `ℤ/3` on `k²`. -/
 abbrev trivRep : Representation k (Multiplicative (ZMod 3)) (Fin 2 → k) :=
@@ -83,7 +84,7 @@ theorem isSemisimpleRepresentation_cubeRep_and_trivRep (hω : ω ^ 3 = 1) :
 /-- In characteristic `2`, `χ ⊕ χ` and `1 ⊕ 1` have equal characters: both vanish identically. -/
 theorem character_cubeRep_eq_trivRep (hω : ω ^ 3 = 1) (a : Multiplicative (ZMod 3)) :
     (cubeRep hω).character a = (trivRep (k := k)).character a := by
-  rw [char_scalar, char_trivial, Module.finrank_fin_fun]
+  rw [char_charTwist, char_trivial, Module.finrank_fin_fun]
   simp [CharTwo.two_eq_zero]
 
 /-- In characteristic `2`, the factorial of the common dimension `2` vanishes. -/
@@ -95,8 +96,8 @@ omit [CharP k 2] in
 on the other. -/
 theorem isEmpty_equiv_cubeRep_trivRep (hω : ω ^ 3 = 1) (hω₁ : ω ≠ 1) :
     IsEmpty ((cubeRep hω).Equiv (trivRep (k := k))) :=
-  isEmpty_equiv_scalar_trivial (cubeChar hω) (g := .ofAdd 1) fun h ↦ hω₁ <| by
-    simpa [AddChar.zmodChar_apply, ZMod.val_one] using congrArg Units.val h
+  isEmpty_equiv_charTwist_trivial (cubeChar hω) (g := .ofAdd 1) <| .of_ne_zero <|
+    sub_ne_zero.2 fun h ↦ hω₁ <| by simpa [AddChar.zmodChar_apply, ZMod.val_one] using h
 
 end TraceForm
 
@@ -166,9 +167,10 @@ example : ∃ ψ : AddChar (ℕ → ZMod 2) (ZMod 3),
   refine ⟨ψ, fun x hx ↦ ?_, ?_, not_continuous_of_eq_one_of_support_finite ψ hψ hψ1⟩
   · ext
     simp [hψ x hx]
-  · rw [← scalar_eq_ofLinearCharacter]
-    exact isEmpty_equiv_scalar_trivial _ (g := .ofAdd 1) fun h ↦
-      absurd (by simpa [hψ1] using congrArg Units.val h) (by decide : (-1 : ZMod 3) ≠ 1)
+  · rw [← charTwist_trivial]
+    exact isEmpty_equiv_charTwist_trivial _ (g := .ofAdd 1) <| .of_ne_zero <| by
+      rw [MonoidHom.coe_toHomUnits, AddChar.toMonoidHom_apply, toAdd_ofAdd, hψ1]
+      decide
 
 end Continuity
 
