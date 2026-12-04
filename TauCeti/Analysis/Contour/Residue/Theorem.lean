@@ -10,6 +10,7 @@ import TauCeti.Analysis.Contour.Cauchy.Goursat
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 import Mathlib.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Meromorphic.Basic
 
@@ -388,8 +389,7 @@ theorem circleIntegral_eq_residue {E : Type*} [NormedAddCommGroup E] [NormedSpac
   -- For an incomplete `E` both sides are `0`.
   by_cases hE : CompleteSpace E
   swap
-  · simp [residue_of_not_completeSpace hE, circleIntegral, intervalIntegral,
-      MeasureTheory.integral_of_not_completeSpace hE]
+  · rw [circleIntegral.integral_of_not_completeSpace hE, residue_of_not_completeSpace hE, smul_zero]
   have hR : 0 < R := pos_of_mem_ball hz₀
   -- Off `z₀`, `f` is holomorphic on the open set of points of the open disc or of analyticity.
   have hU : IsOpen (ball c R ∪ {z | AnalyticAt ℂ f z}) := isOpen_ball.union (isOpen_analyticAt ℂ f)

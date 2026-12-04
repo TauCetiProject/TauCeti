@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import TauCeti.Analysis.Complex.Laurent.Basic
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -157,8 +158,7 @@ theorem residue_of_not_completeSpace (hE : ¬ CompleteSpace E) (f : ℂ → E) (
     residue f z₀ = 0 := by
   have h0 : (fun r : ℝ ↦ circleLaurentCoeff f z₀ r (-1)) = fun _ ↦ 0 := by
     funext r
-    simp [circleLaurentCoeff_def, circleIntegral, intervalIntegral,
-      MeasureTheory.integral_of_not_completeSpace hE]
+    rw [circleLaurentCoeff_def, circleIntegral.integral_of_not_completeSpace hE, smul_zero]
   rw [residue]
   split_ifs
   · rw [h0]

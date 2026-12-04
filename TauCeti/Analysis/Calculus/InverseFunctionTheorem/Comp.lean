@@ -18,9 +18,9 @@ a chart that covers its domain only up to a periodicity, such as the cylindrical
 Together with the chain rule, `f ∘ φ` is then `Cⁿ` at `a` exactly when `f` is `Cⁿ` at `φ a`
 (`ContDiffAt.contDiffAt_comp_iff`).
 
-The same holds for differentiability at a point, over any complete nontrivially normed field: if `φ`
-has a strict derivative at `a` that is a continuous linear equivalence, then `f ∘ φ` is
-differentiable at `a` exactly when `f` is differentiable at `φ a`
+The same holds for differentiability at a point, over any nontrivially normed field and for a
+complete domain `E`: if `φ` has a strict derivative at `a` that is a continuous linear equivalence,
+then `f ∘ φ` is differentiable at `a` exactly when `f` is differentiable at `φ a`
 (`HasStrictFDerivAt.differentiableAt_comp_iff`).
 -/
 
