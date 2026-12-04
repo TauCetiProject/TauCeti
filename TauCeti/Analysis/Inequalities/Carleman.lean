@@ -11,10 +11,9 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Stirling
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddInvPow
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 /-!
 # Carleman's inequality
@@ -55,8 +54,9 @@ summation, the coefficient of `c k a k` is `∑_{k ≤ n < N} 1 / ((n + 1)(n + 2
 
 For the best constant, take `aₙ = 1 / (n + 1)` for `n < N` and `aₙ = 0` beyond. Then
 `∑ₙ aₙ = H_N`, the harmonic sum, and the `n`th geometric mean is `((n + 1)!) ^ (-1 / (n + 1))`.
-The monotonicity of the Stirling sequence (`Stirling.stirlingSeq'_antitone`) bounds
-`(n + 1)! ≤ 2 e (n + 1) ((n + 1) / e) ^ (n + 1)`, so for `d < e` the geometric mean is at least
+The logarithmic factorial bound (`Real.log_factorial_le`) gives
+`log (n + 1)! ≤ (n + 1) log (n + 1) - (n + 1) + log (n + 1) / 2 + 1`, so for `0 < d < e`
+the geometric mean is at least
 `d / (n + 1)` for all `n ≥ M`. The geometric means then sum to at least `d (H_N - H_M)`, which
 exceeds `c H_N` for large `N` since `H_N → ∞` (`Real.tendsto_sum_range_one_div_nat_succ_atTop`).
 The test sequence is that of `carleman_constant_le` in lean-CKMA
@@ -232,48 +232,6 @@ theorem carleman_lt {a : ℕ → ℝ≥0∞} (ha : ∑' n, a n ≠ ⊤) (ha0 : a
         ENNReal.tsum_lt_tsum (ne_top_of_le_ne_top hfin (tsum_le_tsum hle)) hle hlt
     _ = ENNReal.ofReal (Real.exp 1) * ∑' n, a n := ENNReal.tsum_mul_left
 
-/-- An upper bound for the factorial from the monotonicity of the Stirling sequence:
-`(n + 1)! ≤ 2 e (n + 1) ((n + 1) / e) ^ (n + 1)`. -/
-private theorem factorial_succ_le (n : ℕ) :
-    ((n + 1)! : ℝ) ≤ 2 * Real.exp 1 * ((n : ℝ) + 1) * (((n : ℝ) + 1) / Real.exp 1) ^ (n + 1) := by
-  have h := Stirling.stirlingSeq'_antitone (Nat.zero_le n)
-  simp only [Function.comp_apply, Nat.succ_eq_add_one, zero_add] at h
-  rw [Stirling.stirlingSeq_one, Stirling.stirlingSeq] at h
-  push_cast at h
-  have hX : 0 < (((n : ℝ) + 1) / Real.exp 1) ^ (n + 1) := by positivity
-  have hs : √(2 * ((n : ℝ) + 1)) ≤ 2 * ((n : ℝ) + 1) :=
-    Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
-  rw [div_le_div_iff₀ (by positivity) (by positivity)] at h
-  calc ((n + 1)! : ℝ) ≤ (n + 1)! * √2 :=
-        le_mul_of_one_le_right (by positivity) (Real.one_le_sqrt.2 one_le_two)
-    _ ≤ Real.exp 1 * (√(2 * ((n : ℝ) + 1)) * (((n : ℝ) + 1) / Real.exp 1) ^ (n + 1)) := h
-    _ ≤ Real.exp 1 * (2 * ((n : ℝ) + 1) * (((n : ℝ) + 1) / Real.exp 1) ^ (n + 1)) := by gcongr
-    _ = _ := by ring
-
-/-- For `0 < d < e`, eventually `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`. -/
-private theorem eventually_factorial_succ_mul_pow_le {d : ℝ} (hd : 0 < d) (hde : d < Real.exp 1) :
-    ∀ᶠ n : ℕ in Filter.atTop, ((n + 1)! : ℝ) * d ^ (n + 1) ≤ ((n : ℝ) + 1) ^ (n + 1) := by
-  have hr : 1 < Real.exp 1 / d := (one_lt_div hd).2 hde
-  have hlim :=
-    (tendsto_pow_const_div_const_pow_of_one_lt 1 hr).comp (Filter.tendsto_add_atTop_nat 1)
-  filter_upwards [hlim.eventually (gt_mem_nhds (inv_pos.2 (by positivity : 0 < 2 * Real.exp 1)))]
-    with n hn
-  simp only [Function.comp_apply, pow_one] at hn
-  push_cast at hn
-  have hpow : 0 < (Real.exp 1 / d) ^ (n + 1) := by positivity
-  rw [div_lt_iff₀ hpow, inv_mul_eq_div, lt_div_iff₀ (by positivity)] at hn
-  calc ((n + 1)! : ℝ) * d ^ (n + 1)
-      ≤ 2 * Real.exp 1 * ((n : ℝ) + 1) * (((n : ℝ) + 1) / Real.exp 1) ^ (n + 1) * d ^ (n + 1) :=
-        mul_le_mul_of_nonneg_right (factorial_succ_le n) (by positivity)
-    _ = ((n : ℝ) + 1) * 2 * Real.exp 1 / (Real.exp 1 / d) ^ (n + 1) * ((n : ℝ) + 1) ^ (n + 1) := by
-        field_simp
-        rw [← mul_pow, ← mul_pow]
-        congr 1
-        field_simp
-    _ ≤ ((n : ℝ) + 1) ^ (n + 1) := by
-        rw [div_mul_eq_mul_div, div_le_iff₀ hpow]
-        nlinarith [pow_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1) (n + 1)]
-
 /-- If `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`, then the geometric mean
 `((n + 1)!)⁻¹ ^ (1 / (n + 1))` of `1, 1 / 2, …, 1 / (n + 1)` is at least `d / (n + 1)`. -/
 private theorem mul_inv_le_inv_factorial_succ_rpow {d : ℝ} {n : ℕ}
@@ -286,9 +244,10 @@ private theorem mul_inv_le_inv_factorial_succ_rpow {d : ℝ} {n : ℕ}
     rw [← hn1, Real.pow_rpow_inv_natCast (by positivity) n.succ_ne_zero]
   rw [hroot]
   refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
-  rw [mul_pow, inv_pow, ← div_eq_mul_inv, div_le_iff₀ (by positivity), ← div_eq_inv_mul,
-    le_div_iff₀ (by positivity)]
-  simpa [mul_comm] using h
+  rw [mul_pow, inv_pow]
+  apply (mul_le_mul_iff_left₀ (by positivity : (0 : ℝ) < (n + 1)!)).mp
+  field_simp
+  nlinarith only [h]
 
 /-- **The constant `e` in Carleman's inequality is best possible.** For every `c < e` there is
 `a : ℕ → ℝ≥0∞` with `∑ₙ aₙ < ∞` and `c ∑ₙ aₙ < ∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1))`; one may take
