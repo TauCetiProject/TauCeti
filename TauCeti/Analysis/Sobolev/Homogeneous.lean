@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Sobolev
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.Analysis.InnerProductSpace.Complexification
@@ -55,6 +56,9 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
   `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`, the squared `L²` norm of the gradient.
+* `SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp` identifies the extended norm of `D f̂` with the
+  order-one homogeneous Sobolev seminorm; `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`
+  identifies its squared norm with the gradient energy.
 * `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
 * `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
@@ -282,6 +286,45 @@ theorem enorm_translateLp_sub_le (h : E) (f : Lp F 2 (volume : Measure E)) :
     _ = ‖h‖ * (2 * π * ‖ξ‖) := by ring
 
 end MeasureTheory.Lp
+
+namespace SchwartzMap
+
+open MeasureTheory TauCeti
+
+open scoped ENNReal FourierTransform LineDeriv SchwartzMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+  [CompleteSpace F]
+
+/-- The extended norm of `D f̂` equals the order-one homogeneous Sobolev seminorm of `f`. -/
+theorem eNorm_sqrtNegLaplacianFourierToLp (f : 𝓢(E, F)) :
+    ‖sqrtNegLaplacianFourierToLp f‖ₑ = Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 := by
+  rw [Lp.eNorm_def, Lp.eHomogeneousSobolevNorm_def, f.toLp_fourier_eq]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 f).coeFn_toLp 2] with ξ hξ hF
+  rw [hξ, hF, Real.rpow_one, sqrtNegLaplacianSymbol_apply]
+
+/-- For a Schwartz map, the squared `L²` norm of `D f̂` is the sum of the squared `L²` norms of
+the directional derivatives along a finite orthonormal basis. -/
+theorem norm_sqrtNegLaplacianFourierToLp_sq {ι : Type*} [Fintype ι]
+    (f : 𝓢(E, F)) (b : OrthonormalBasis ι ℝ E) :
+    ‖sqrtNegLaplacianFourierToLp f‖ ^ 2 = ∑ i, ‖(∂_{b i} f).toLp 2‖ ^ 2 := by
+  let d (i : ι) : Lp F 2 (volume : Measure E) := (∂_{b i} f).toLp 2
+  have hd (i : ι) : ∂_{b i} ((f.toLp 2 : Lp F 2 (volume : Measure E)) :
+      𝓢'(E, F)) = d i :=
+    lineDerivOp_toTemperedDistribution_eq_of_contDiff (f.smooth 1)
+      (f.coeFn_toLp 2) ((∂_{b i} f).coeFn_toLp 2)
+  have hs : Lp.eHomogeneousSobolevNorm (f.toLp 2) 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
+    apply Lp.eHomogeneousSobolevNorm_one_sq b
+    exact hd
+  rw [← f.eNorm_sqrtNegLaplacianFourierToLp] at hs
+  have hreal := congrArg ENNReal.toReal hs
+  rw [ENNReal.toReal_pow, toReal_eNorm,
+    ENNReal.toReal_sum (fun i _ ↦ ENNReal.pow_ne_top (eNorm_ne_top (x := d i)))] at hreal
+  simpa only [ENNReal.toReal_pow, toReal_eNorm] using hreal
+
+end SchwartzMap
 
 namespace TauCeti
 

@@ -108,8 +108,8 @@ theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type uZ} [Topologic
 /-- **Pairing push-forwards of the coefficients** along `h : X' → X` is the pairing along
 `f ∘ (h × 1)`. -/
 theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
-    [TopologicalSpace X'] (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z)) (h : C(X', X))
-    (u : P →₀ cubicalChainModule X' G R) :
+    [TopologicalSpace X'] {G' : Type*} (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z))
+    (h : C(X', X)) (u : P →₀ cubicalChainModule X' G' R) :
     coefficientPairing c f
         (Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap (G' := G) R h) u) =
       coefficientPairing c (f.comp (h.prodMap (ContinuousMap.id Y))) u := by
@@ -119,6 +119,20 @@ theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
   | single x σ =>
     rw [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single, coefficientPairing_single,
       coefficientPairing_single, cubicalChainPairing_cubicalChainModuleLinearMap_left]
+
+/-- **Pairing with push-forwards of the family** along `k : Y' → Y` is the pairing along
+`f ∘ (1 × k)`. -/
+theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type uY} [TopologicalSpace Y']
+    (c : P → cubicalChainModule Y' K R) (k : C(Y', Y)) (f : C(X × Y, Z))
+    (u : P →₀ cubicalChainModule X G R) :
+    coefficientPairing (cubicalChainModuleLinearMap (G' := K) R k ∘ c) f u =
+      coefficientPairing c (f.comp ((ContinuousMap.id X).prodMap k)) u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u u' hu hu' => simp only [map_add, hu, hu']
+  | single x σ =>
+    rw [coefficientPairing_single, coefficientPairing_single, Function.comp_apply,
+      cubicalChainPairing_cubicalChainModuleLinearMap_right]
 
 /-- **The pairing preserves support**: if `f : X × Y → Z` sends `X × T` into `S` and `c x` is
 supported in `T` for every generator `x` in the support of the coefficient vector `u`, then

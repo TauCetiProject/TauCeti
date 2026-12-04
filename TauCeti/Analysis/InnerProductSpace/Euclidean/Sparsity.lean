@@ -46,9 +46,12 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 * `EuclideanSpace.sum_toLp_indicator_fiber`: `x` is the sum of its truncations to the fibres of a
   map `ℓ : ι → ℕ` with values below `N`.
 * `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator`:
-  `‖x_B‖₁ ≤ √#B ‖x_B‖`.
+  `‖x_B‖₁ ≤ √#B ‖x_B‖`, and hence `‖x_B‖₁ ≤ √#B ‖x‖`
+  (`EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`).
 * `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s`, `c ≥ 0` and `s |xⱼ| ≤ c` on
   `B`, then `‖x_B‖ ≤ c / √s`.
+* `EuclideanSpace.restrictedL1Norm_pos_of_compl_le`: a nonzero `x` with
+  `‖x_{Sᶜ}‖₁ ≤ L ‖x_S‖₁` has `‖x_S‖₁ > 0`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
   outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
 * `EuclideanSpace.mem_subdifferential_restrictedL1Norm_iff`: the subdifferential
@@ -278,6 +281,16 @@ theorem restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator (x : EuclideanSpac
     restrictedL1Norm_def]
   simpa only [sq_abs] using sq_sum_le_card_mul_sum_sq (s := B) (f := fun j ↦ |x j|)
 
+/-- `‖x_B‖₁ ≤ √#B ‖x‖`: the restricted `ℓ¹` norm on `B` is at most `√#B` times the Euclidean
+norm. -/
+theorem restrictedL1Norm_le_sqrt_card_mul_norm (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+    x.restrictedL1Norm B ≤ √(#B : ℝ) * ‖x‖ := by
+  refine (x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator B).trans ?_
+  gcongr
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [norm_sq_toLp_indicator, EuclideanSpace.real_norm_sq_eq]
+  exact sum_le_sum_of_subset_of_nonneg (subset_univ B) fun j _ _ ↦ sq_nonneg _
+
 /-- If `B` has at most `s` coordinates, `c ≥ 0`, and `s |xⱼ| ≤ c` for every `j ∈ B`, then the
 truncation of `x` to `B` has norm at most `c / √s`. -/
 theorem norm_toLp_indicator_le_div_sqrt (x : EuclideanSpace ℝ ι) {B : Finset ι}
@@ -316,6 +329,18 @@ theorem restrictedL1Norm_add_restrictedL1Norm_compl [DecidableEq ι] (x : Euclid
     (S : Finset ι) : x.restrictedL1Norm S + x.restrictedL1Norm Sᶜ = x.restrictedL1Norm univ := by
   simp only [restrictedL1Norm_def]
   exact sum_add_sum_compl S _
+
+/-- A nonzero vector of a cone `‖x_{Sᶜ}‖₁ ≤ L ‖x_S‖₁` has a positive restricted `ℓ¹` norm on
+`S`. -/
+theorem restrictedL1Norm_pos_of_compl_le [DecidableEq ι] {x : EuclideanSpace ℝ ι}
+    {S : Finset ι} {L : ℝ} (hx : x ≠ 0) (h : x.restrictedL1Norm Sᶜ ≤ L * x.restrictedL1Norm S) :
+    0 < x.restrictedL1Norm S := by
+  refine (x.restrictedL1Norm_nonneg S).lt_of_ne fun h0 ↦ hx ?_
+  rw [← h0, mul_zero] at h
+  have hu := x.restrictedL1Norm_add_restrictedL1Norm_compl S
+  rw [← h0, le_antisymm h (x.restrictedL1Norm_nonneg _), add_zero] at hu
+  ext j
+  exact restrictedL1Norm_eq_zero_iff.1 hu.symm j (mem_univ j)
 
 /-- If `β` vanishes outside `S`, then perturbing it by `Δ` changes its `ℓ¹` norm by at least
 `‖Δ_{Sᶜ}‖₁ - ‖Δ_S‖₁`: `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`. -/

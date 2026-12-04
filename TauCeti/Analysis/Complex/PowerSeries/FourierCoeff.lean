@@ -23,9 +23,12 @@ For a function `f : ℂ → E` and a circle `C(c, R)` with `R ≠ 0`, write
   (`TauCeti.circleIntegral_sub_zpow_sub_one_smul`);
 * the coefficients of the Cauchy power series `cauchyPowerSeries f c R` are
   `(2π)⁻¹ • b₋ₙ` (`TauCeti.coeff_cauchyPowerSeries`);
-* for `f` holomorphic on the open disc and continuous on its closure, the integrals `bₘ`
-  with `m > 0`, that is the negative-degree Fourier coefficients, vanish by Cauchy's theorem
-  (`DiffContOnCl.intervalIntegral_circleMap_zpow_smul_eq_zero`); on the unit circle, read as a
+* for `f` continuous on the closed disc and complex differentiable off a countable set in the
+  open disc, the integrals `bₘ` with `m > 0`, that is the negative-degree Fourier coefficients,
+  vanish by Cauchy's theorem
+  (`TauCeti.intervalIntegral_circleMap_zpow_smul_eq_zero_of_differentiable_on_off_countable`,
+  and `DiffContOnCl.intervalIntegral_circleMap_zpow_smul_eq_zero` for `f` holomorphic on the open
+  disc and continuous on its closure); on the unit circle, read as a
   function on `AddCircle (2 * π)`, its negative Fourier coefficients vanish
   (`DiffContOnCl.fourierCoeff_comp_toCircle_eq_zero`);
 * on the unit circle, the angle integral of `w ^ m * F w` and the circle integral of `z ^ j * F z`
@@ -81,22 +84,36 @@ theorem coeff_cauchyPowerSeries (f : ℂ → E) (c : ℂ) {R : ℝ} (hR : R ≠ 
   congr 1
   field_simp
 
+/-- For a function continuous on a closed disc and complex differentiable off a countable set in
+the open disc, the integrals `∫ θ in 0..2π, (R e^{iθ}) ^ m • f (c + R e^{iθ})` with `m > 0`
+vanish: these are the negative-degree Fourier coefficients of the boundary values. This is
+`TauCeti.circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg`, a form of Cauchy's
+theorem, written in the angle variable. -/
+theorem intervalIntegral_circleMap_zpow_smul_eq_zero_of_differentiable_on_off_countable
+    {f : ℂ → E} {c : ℂ} {R : ℝ} {s : Set ℂ} (hR : 0 ≤ R) (hs : s.Countable)
+    (hc : ContinuousOn f (closedBall c R)) (hd : ∀ z ∈ ball c R \ s, DifferentiableAt ℂ f z)
+    {m : ℤ} (hm : 0 < m) :
+    ∫ θ in 0..2 * π, circleMap 0 R θ ^ m • f (circleMap c R θ) = 0 := by
+  rcases hR.eq_or_lt with rfl | hR
+  · simp [zero_zpow _ hm.ne']
+  have h := circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hR.le hs hc hd
+    (neg_neg_iff_pos.2 hm)
+  rw [circleLaurentCoeff_def, neg_neg, circleIntegral_sub_zpow_sub_one_smul f c hR.ne',
+    smul_smul] at h
+  exact (smul_eq_zero.mp h).resolve_left (mul_ne_zero (by simp [Real.pi_ne_zero]) I_ne_zero)
+
 end TauCeti
 
 /-- For a function holomorphic on an open disc and continuous on its closure, the integrals
 `∫ θ in 0..2π, (R e^{iθ}) ^ m • f (c + R e^{iθ})` with `m > 0` vanish, by Cauchy's theorem: these
-are the negative-degree Fourier coefficients of the boundary values. -/
+are the negative-degree Fourier coefficients of the boundary values. See
+`TauCeti.intervalIntegral_circleMap_zpow_smul_eq_zero_of_differentiable_on_off_countable` for a
+countable exceptional set. -/
 theorem DiffContOnCl.intervalIntegral_circleMap_zpow_smul_eq_zero {f : ℂ → E} {c : ℂ} {R : ℝ}
     (hf : DiffContOnCl ℂ f (ball c R)) (hR : 0 ≤ R) {m : ℤ} (hm : 0 < m) :
-    ∫ θ in 0..2 * π, circleMap 0 R θ ^ m • f (circleMap c R θ) = 0 := by
-  rcases hR.eq_or_lt with rfl | hR
-  · simp [zero_zpow _ hm.ne']
-  have h := TauCeti.circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hR.le
-    Set.countable_empty hf.continuousOn_ball (fun z hz ↦ hf.differentiableAt isOpen_ball hz.1)
-    (neg_neg_iff_pos.2 hm)
-  rw [TauCeti.circleLaurentCoeff_def, neg_neg,
-    TauCeti.circleIntegral_sub_zpow_sub_one_smul f c hR.ne', smul_smul] at h
-  exact (smul_eq_zero.mp h).resolve_left (mul_ne_zero (by simp [Real.pi_ne_zero]) I_ne_zero)
+    ∫ θ in 0..2 * π, circleMap 0 R θ ^ m • f (circleMap c R θ) = 0 :=
+  TauCeti.intervalIntegral_circleMap_zpow_smul_eq_zero_of_differentiable_on_off_countable hR
+    Set.countable_empty hf.continuousOn_ball (fun _ hz ↦ hf.differentiableAt isOpen_ball hz.1) hm
 
 local instance diffContOnClFourierCoeffTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
