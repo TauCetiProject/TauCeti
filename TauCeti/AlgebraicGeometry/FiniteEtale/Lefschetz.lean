@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.FiniteEtale.Extension
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -147,20 +149,6 @@ end Quotient
 section Complete
 
 variable {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
-
-omit [IsNoetherianRing A] in
-/-- The spectrum of a finite `A`-algebra is finite over `Spec A`, so that
-`TauCeti.FiniteEtaleScheme.ofHom` applies to it. -/
-local instance (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R] :
-    IsFinite (Spec.map (CommRingCat.ofHom (algebraMap A R))) :=
-  (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-
-omit [IsNoetherianRing A] in
-/-- The spectrum of an étale `A`-algebra is étale over `Spec A`, so that
-`TauCeti.FiniteEtaleScheme.ofHom` applies to it. -/
-local instance (R : Type u) [CommRing R] [Algebra A R] [Algebra.Etale A R] :
-    Etale (Spec.map (CommRingCat.ofHom (algebraMap A R))) :=
-  (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
 
 section Lifting
 
