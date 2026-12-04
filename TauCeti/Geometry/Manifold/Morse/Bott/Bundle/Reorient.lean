@@ -79,6 +79,8 @@ variable {ι : Type u} {R : Type*} [Ring R] {N : ι → Type v} [∀ C, AddCommG
 
 /-! ### The gauged transports -/
 
+namespace BottChainData
+
 section Transport
 
 variable (ε : ι → ℤˣ) {transport : ∀ C D, N C →ₗ[R] N D}
@@ -118,6 +120,8 @@ theorem units_smul_mem {S : ∀ C, ℤ → Submodule R (N C)}
 
 end Transport
 
+end BottChainData
+
 /-! ### The change of gauge of the coefficient complexes -/
 
 section CoefficientComplex
@@ -149,8 +153,9 @@ coefficients in the fibre chains of degree `m` for the transports `T`
 noncomputable def morseBundleCoefficientComplexReorientIso (m : ℤ) :
     morseBundleCoefficientComplex rank S transport htransport htS hcomp m ≅
       morseBundleCoefficientComplex rank S (fun C D ↦ (ε C * ε D) • transport C D)
-        (rank_eq_add_one_of_units_smul_ne_zero ε htransport) (units_smul_mem ε htS)
-        (sum_units_smul_comp_units_smul_eq_zero ε hcomp) m :=
+        (BottChainData.rank_eq_add_one_of_units_smul_ne_zero ε htransport)
+        (BottChainData.units_smul_mem ε htS)
+        (BottChainData.sum_units_smul_comp_units_smul_eq_zero ε hcomp) m :=
   Hom.isoOfComponents
     (fun l ↦
       (LinearEquiv.ofSubmodules _ _ _ (map_morseBundleChains_piCongrRight ε S l m)).toModuleIso)
@@ -184,8 +189,9 @@ sign `ε C`. -/
 @[simp]
 theorem morseBundleCoefficientComplexReorientIso_inv_f_apply (m l : ℤ)
     (x : (morseBundleCoefficientComplex rank S (fun C D ↦ (ε C * ε D) • transport C D)
-      (rank_eq_add_one_of_units_smul_ne_zero ε htransport) (units_smul_mem ε htS)
-      (sum_units_smul_comp_units_smul_eq_zero ε hcomp) m).X l) :
+      (BottChainData.rank_eq_add_one_of_units_smul_ne_zero ε htransport)
+      (BottChainData.units_smul_mem ε htS)
+      (BottChainData.sum_units_smul_comp_units_smul_eq_zero ε hcomp) m).X l) :
     (((morseBundleCoefficientComplexReorientIso ε S htransport htS hcomp m).inv.f l).hom x).val =
       fun C ↦ ε C • x.val C :=
   -- The inverse components multiply by `(ε C)⁻¹ = ε C`, by definition.
@@ -238,10 +244,7 @@ noncomputable def morseBundleReorientIso :
     (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (N C) (ε C))
     (fun k ↦ by
       rw [← reorient_morseBundle rank n boundary hboundary transport htransport hchain hcomp ε,
-        totalDegree_reorient]
-      ext x
-      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap]
-      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
+        totalDegree_reorient, map_totalDegree_piCongrRight])
     (fun x ↦ funext fun D ↦ by
       rw [← reorient_morseBundle rank n boundary hboundary transport htransport hchain hcomp ε]
       exact differential_reorient_apply _ ε x D)
