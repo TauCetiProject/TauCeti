@@ -18,8 +18,8 @@ proves that restriction is functorial, up to the unit and composition isomorphis
 and assembles the lifts into a presheaf of sets on the slice over `T`, with the sections of `G`
 acting compatibly with restriction. This is the presheaf whose torsor property under `G`
 expresses that `π` is a `G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the
-action); its sheaf property and its packaging as a torsor under the sheaf of points of `G` are
-not done here.
+action). Its sheaf property is proved in `Lift/Sheaf.lean` (`isSheaf_liftPresheaf`,
+`liftSheaf`); its packaging as a torsor under the sheaf of points of `G` is not done here.
 
 The functoriality rests on the coherence of the identifications `pointPullbackIso` with the
 unit and composition isomorphisms of `[X/G]` (`pointPullbackIso_inv_comp_mapId` and
