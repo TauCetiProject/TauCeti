@@ -20,9 +20,10 @@ For an a.e. nonnegative function `g` with `g` and `g log g` integrable, the entr
   `x U ≤ x log x - x log m - x + m exp U` for `x ≥ 0` and `m > 0`, integrated with
   `x = g` and `m = ∫ g`; the supremum is approached by `U = log ((g + s) / (∫ g + s μ(univ)))`
   as `s → 0⁺`, which comes within `s μ(univ)` of `Ent_μ(g)`.
-* **Variational formula.** Under a probability measure, `Ent_μ(g)` is the minimum over `u > 0` of
+* **Variational formula.** Under a probability measure, `Ent_μ(g)` is the infimum over `u > 0` of
   the expected Bregman divergence `∫ (g (log g - log u) - (g - u)) dμ` of `x log x`, attained at
-  `u = ∫ g`; the inequality is the nonnegativity of the Bregman divergence from `u` to `∫ g`.
+  `u = ∫ g` when `∫ g > 0`. This file proves the lower bound `Ent_μ(g) ≤ …`, the nonnegativity
+  of the Bregman divergence from `u` to `∫ g`.
 
 ## Main results
 
@@ -48,6 +49,14 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*} {mα : MeasurableSpace α}
 
+private theorem integral_mul_log_sub_mul_log_sub (μ : Measure α) {g : α → ℝ}
+    (hgi : Integrable g μ) (hgl : Integrable (fun x ↦ g x * log (g x)) μ) (c : ℝ) :
+    ∫ x, (g x * log (g x) - g x * log c - g x) ∂μ =
+      ∫ x, g x * log (g x) ∂μ - (∫ x, g x ∂μ) * log c - ∫ x, g x ∂μ := by
+  have hi : Integrable (fun x ↦ g x * log (g x) - g x * log c) μ :=
+    hgl.sub (hgi.mul_const _)
+  rw [integral_sub hi hgi, integral_sub hgl (hgi.mul_const _), integral_mul_const]
+
 /-- **Entropy dominates the dual pairing.** If `g` is a.e. nonnegative with `g` and `g log g`
 integrable, then `∫ U g dμ ≤ Ent_μ(g)` for every `U` with `∫ exp U dμ = 1` and `U g` integrable.
 No finiteness of `μ` is needed. -/
@@ -70,13 +79,13 @@ theorem integral_mul_le_entropy (μ : Measure α) {g U : α → ℝ} (hg : 0 ≤
     have h := mul_log_sub_mul_log_ge (mul_pos hm (exp_pos (U x))) hx
     rw [log_mul hm.ne' (exp_pos _).ne', log_exp] at h
     linarith
-  have i₁ : Integrable (fun x ↦ g x * log (g x) - g x * log m) μ := hgl.sub (hgi.mul_const _)
-  have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x) μ := i₁.sub hgi
+  have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x) μ :=
+    (hgl.sub (hgi.mul_const _)).sub hgi
   have hint : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x + m * exp (U x)) μ :=
     i₂.add (hUi.const_mul m)
   refine (integral_mono_ae hUg hint hpt).trans_eq ?_
-  rw [integral_add i₂ (hUi.const_mul m), integral_sub i₁ hgi, integral_sub hgl (hgi.mul_const _),
-    integral_mul_const, integral_const_mul, hU, ← hm_def, entropy_def]
+  rw [integral_add i₂ (hUi.const_mul m), integral_mul_log_sub_mul_log_sub μ hgi hgl,
+    integral_const_mul, hU, ← hm_def, entropy_def]
   ring
 
 /-- **The duality formula for entropy.** For a finite nonzero measure `μ` and an a.e. nonnegative
@@ -97,7 +106,8 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
   have hc : 0 < c := measureReal_univ_pos
   -- For `x ≥ 0` and `s > 0`: `x log x ≤ x log (x + s) ≤ x log x + s`.
   have hle (x s : ℝ) (hx : 0 ≤ x) (hs : 0 < s) : x * log (x + s) ≤ x * log x + s := by
-    nlinarith [mul_log_sub_mul_log_ge (add_pos_of_nonneg_of_pos hx hs) hx]
+    linarith [sub_le_mul_log_sub_mul_log hx (add_pos_of_nonneg_of_pos hx hs).le
+      (fun h ↦ by linarith)]
   have hge (x s : ℝ) (hx : 0 ≤ x) (hs : 0 < s) : x * log x ≤ x * log (x + s) := by
     rcases hx.eq_or_lt with rfl | hx
     · simp
@@ -150,24 +160,16 @@ theorem entropy_le_integral_mul_log_sub (μ : Measure α) [IsProbabilityMeasure 
   have hm : 0 ≤ m := integral_nonneg_of_ae hg
   have hrhs : ∫ x, (g x * (log (g x) - log u) - (g x - u)) ∂μ =
       ∫ x, g x * log (g x) ∂μ - m * log u - m + u := by
-    have i₁ : Integrable (fun x ↦ g x * log (g x) - g x * log u) μ := hgl.sub (hgi.mul_const _)
-    have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log u - g x) μ := i₁.sub hgi
+    have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log u - g x) μ :=
+      (hgl.sub (hgi.mul_const _)).sub hgi
     have hpt : (fun x ↦ g x * (log (g x) - log u) - (g x - u)) =
         fun x ↦ g x * log (g x) - g x * log u - g x + u := by
       ext x
       ring
-    rw [hpt, integral_add i₂ (integrable_const u), integral_sub i₁ hgi,
-      integral_sub hgl (hgi.mul_const _), integral_mul_const, integral_const, probReal_univ,
-      one_smul]
+    rw [hpt, integral_add i₂ (integrable_const u), integral_mul_log_sub_mul_log_sub μ hgi hgl,
+      integral_const, probReal_univ, one_smul]
   -- The Bregman divergence `m log m - m log u - m + u` from `u` to `m` is nonnegative.
-  have hbreg : m * log u - m * log m ≤ u - m := by
-    rcases hm.eq_or_lt with hm0 | hm0
-    · rw [← hm0]
-      simpa using hu.le
-    have h := log_le_sub_one_of_pos (div_pos hu hm0)
-    rw [log_div hu.ne' hm0.ne'] at h
-    have : m * (u / m - 1) = u - m := by field_simp
-    nlinarith
+  have hbreg := sub_le_mul_log_sub_mul_log hm hu.le (fun h ↦ absurd h hu.ne')
   rw [hrhs, entropy_def, ← hm_def]
   linarith
 
