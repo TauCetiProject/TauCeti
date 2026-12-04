@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Scheme
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Constant
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
 
 /-!
 # Constant finite group schemes over a base
@@ -19,7 +18,8 @@ For a finite group `G` and a scheme `S`, the constant group scheme `G_S` is, cla
 disjoint union of copies of `S` indexed by `G`, the relative spectrum of `∏_{g ∈ G} 𝒪_S`. It is
 defined here as the base change along `S ⟶ Spec ℤ` of the constant group scheme `Spec (G → ℤ)` of
 `TauCeti.ConstantGroup.groupScheme`, exactly as the diagonalizable group schemes `D_S(M)` of
-`TauCeti.GroupScheme.diagonalizable` are. A group
+`TauCeti.GroupScheme.diagonalizable` are, and it inherits the comparisons of
+`TauCeti.GroupScheme.ofSpecZBaseChangeIso` and `TauCeti.GroupScheme.ofSpecZSpecIso`. A group
 homomorphism `φ : G →* H` induces `φ_S : G_S ⟶ H_S`, covariantly.
 
 The structure morphism of `G_S` is finite and étale, hence flat and locally of finite presentation:
@@ -28,9 +28,9 @@ product of copies of `ℤ`. When `G` is commutative, so is `G_S`, and `G_S` is a
 commutative group scheme (`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.constant`); for
 instance `(ℤ/Nℤ)_S` is the constant group scheme of `Multiplicative (ZMod N)`.
 
-The formation of `G_S` commutes with base change, and for commutative `G` over an affine base
-`Spec R` it is `Spec (G → R)`, so that its fibre at a point `s` is `Spec (G → κ(s))`; these
-identifications are natural in `G`. Over `Spec R`, the comparison identifies the bundled
+The formation of `G_S` commutes with base change, and over an affine base `Spec R` it is
+`Spec (G → R)`, so that its fibre at a point `s` is `Spec (G → κ(s))`; these identifications are
+natural in `G`. Over `Spec R`, the comparison identifies the bundled
 `FiniteFlatCommGroupScheme.constant` with the finite locally free affine group scheme
 `TauCeti.ConstantGroup.finiteLocallyFreeGroupScheme R G` on which Tau Ceti's affine Cartier
 duality acts.
@@ -40,22 +40,23 @@ duality acts.
 * `TauCeti.GroupScheme.constant`: the constant group scheme `G_S` over `S`.
 * `TauCeti.GroupScheme.constantMap`: the homomorphism `G_S ⟶ H_S` induced by `G →* H`, with
   `constantMap_id` and `constantMap_comp`.
-* `TauCeti.GroupScheme.isFinite_constant`, `etale_constant`: `G_S` is finite and étale over `S`;
-  `isCommMonObj_constant`: it is commutative when `G` is.
+* `TauCeti.GroupScheme.isFinite_constant`, `etale_constant`: `G_S` is finite and étale over `S`.
+  It is commutative when `G` is, by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ` and
+  `TauCeti.ConstantGroup.isCommMonObj_groupScheme`.
 * `TauCeti.GroupScheme.constantBaseChangeIso`: the base change of `G_S` along `S' ⟶ S` is `G_{S'}`.
-* `TauCeti.GroupScheme.constantSpecIso`: for commutative `G`, `G_{Spec R}` is
-  `TauCeti.ConstantGroup.groupScheme R G`, the spectrum of `G → R`.
-* `TauCeti.GroupScheme.constantFiberIso`: for commutative `G`, the fibre of `G_S` at `s` is the
-  spectrum of `G → κ(s)`.
+* `TauCeti.GroupScheme.constantSpecIso`: `G_{Spec R}` is `TauCeti.ConstantGroup.groupScheme R G`,
+  the spectrum of `G → R`.
+* `TauCeti.GroupScheme.constantFiberIso`: the fibre of `G_S` at `s` is the spectrum of
+  `G → κ(s)`.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.constant`: `G_S` as a finite locally free
   commutative group scheme, with its base change `constantBaseChangeIso` and its comparison
   `constantSpecIso` with the affine `ConstantGroup.finiteLocallyFreeGroupScheme`.
 
 ## Implementation notes
 
-The comparison over `Spec R` passes through the coordinate base change
-`R ⊗[ℤ] (G → ℤ) ≅ (G → R)` of `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`, which
-is stated for commutative `G` because the base change of group bialgebras it is built from is.
+The comparison over `Spec R` is `TauCeti.GroupScheme.ofSpecZSpecIso` applied to the coordinate
+base change `R ⊗[ℤ] (G → ℤ) ≅ (G → R)` of
+`TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`.
 
 ## References
 
@@ -112,61 +113,24 @@ theorem constantMap_comp (φ : G →* H) (ψ : H →* K) :
   rw [constantMap_def, constantMap_def, constantMap_def, ConstantGroup.groupSchemeMap_comp,
     CategoryTheory.Functor.map_comp]
 
-/-- The constant group scheme of a finite commutative group is commutative. -/
-instance isCommMonObj_constant (G : Type u) [CommGroup G] [Finite G] :
-    IsCommMonObj (constant S G).X :=
-  -- `mapGrp` equips `F.obj X` with the group structure `Functor.obj.instGrpObj`, whose monoid
-  -- structure is the one `Functor.isCommMonObj_obj` shows commutative for a braided `F`.
-  Functor.isCommMonObj_obj (F := Over.pullback (specULiftZIsTerminal.from S))
-    (M := (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X)
-
-/-- A property of morphisms stable under base change holds for `G_S ⟶ S` as soon as it holds for
-`Spec (G → ℤ) ⟶ Spec ℤ`. -/
-private theorem constant_X_hom_of_isStableUnderBaseChange {P : MorphismProperty Scheme.{u}}
-    [P.IsStableUnderBaseChange]
-    (h : P (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X.hom) :
-    P (constant S G).X.hom :=
-  P.pullback_snd _ _ h
-
 /-- `G_S` is finite over `S`. -/
 instance isFinite_constant : IsFinite (constant S G).X.hom :=
-  constant_X_hom_of_isStableUnderBaseChange S G inferInstance
+  ofSpecZ_X_hom_of_isStableUnderBaseChange S inferInstance
 
 /-- `G_S` is étale over `S`; in particular it is flat and locally of finite presentation. -/
 instance etale_constant : Etale (constant S G).X.hom :=
-  constant_X_hom_of_isStableUnderBaseChange S G inferInstance
+  ofSpecZ_X_hom_of_isStableUnderBaseChange S inferInstance
 
 section BaseChange
 
 variable {S} {S' : Scheme.{u}} (f : S' ⟶ S)
 
 /-- The formation of `G_S` commutes with base change: pulling `G_S` back along `f : S' ⟶ S`
-gives `G_{S'}`. -/
-noncomputable def constantBaseChangeIso :
+gives `G_{S'}`. It is a reducible abbreviation of a component of `ofSpecZBaseChangeIso`, whose
+simp lemmas describe it. -/
+noncomputable abbrev constantBaseChangeIso :
     (Over.pullback f).mapGrp.obj (constant S G) ≅ constant S' G :=
-  (Over.mapGrpPullbackCompOfEq f (specULiftZIsTerminal.hom_ext _ _)).app _
-
-/-- The morphism in `Over S'` underlying `constantBaseChangeIso` is the comparison
-`Over.pullbackComp` of the pullbacks along `f ≫ (S ⟶ Spec ℤ)` and `S' ⟶ Spec ℤ`. -/
-@[simp]
-theorem constantBaseChangeIso_hom_hom_hom :
-    (constantBaseChangeIso G f).hom.hom.hom =
-      (Over.pullbackComp f (specULiftZIsTerminal.from S)).inv.app _ ≫
-        eqToHom (congrArg (fun g ↦ (Over.pullback g).obj
-          (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X)
-          (specULiftZIsTerminal.hom_ext _ _)) :=
-  Over.mapGrpPullbackCompOfEq_hom_app_hom_hom f _ _
-
-/-- The morphism in `Over S'` underlying the inverse of `constantBaseChangeIso` is the comparison
-`Over.pullbackComp` of the pullbacks along `S' ⟶ Spec ℤ` and `f ≫ (S ⟶ Spec ℤ)`. -/
-@[simp]
-theorem constantBaseChangeIso_inv_hom_hom :
-    (constantBaseChangeIso G f).inv.hom.hom =
-      eqToHom (congrArg (fun g ↦ (Over.pullback g).obj
-          (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X)
-          (specULiftZIsTerminal.hom_ext _ _)) ≫
-        (Over.pullbackComp f (specULiftZIsTerminal.from S)).hom.app _ :=
-  Over.mapGrpPullbackCompOfEq_inv_app_hom_hom f _ _
+  (ofSpecZBaseChangeIso f).app _
 
 variable {G H} in
 /-- The base-change isomorphism `constantBaseChangeIso` is natural in the group. -/
@@ -174,53 +138,25 @@ variable {G H} in
 theorem constantBaseChangeIso_hom_naturality (φ : G →* H) :
     (Over.pullback f).mapGrp.map (constantMap S φ) ≫ (constantBaseChangeIso H f).hom =
       (constantBaseChangeIso G f).hom ≫ constantMap S' φ :=
-  (Over.mapGrpPullbackCompOfEq f (specULiftZIsTerminal.hom_ext _ _)).hom.naturality _
+  (ofSpecZBaseChangeIso f).hom.naturality _
 
 end BaseChange
 
 section Spec
 
-variable (R : Type u) [CommRing R] (G H : Type u) [CommGroup G] [Finite G] [CommGroup H] [Finite H]
+variable (R : Type u) [CommRing R] (G H : Type u) [Group G] [Finite G] [Group H] [Finite H]
 
-/-- The comparison of `G_{Spec R}` with `Spec (G → R)`, for a chosen ring map `ℤ → R`. -/
-private noncomputable def constantSpecIsoOfAlgebra [Algebra (ULift.{u} ℤ) R] :
-    constant (Spec (CommRingCat.of R)) G ≅ ConstantGroup.groupScheme R G :=
-  -- Over `Spec R`, base change from `Spec ℤ` is base change along `Spec` of the ring map `ℤ → R`,
-  -- by terminality of `Spec ℤ`; then compare Hopf spectra through `R ⊗[ℤ] (G → ℤ) ≅ (G → R)`.
-  (Functor.mapGrpNatIso (eqToIso (congrArg (fun g ↦ Over.pullback g)
-      (specULiftZIsTerminal.hom_ext _ (Spec.map (CommRingCat.ofHom (algebraMap _ R))))))).app _ ≪≫
-    eqToIso (by rw [ConstantGroup.groupScheme_def]) ≪≫
-    AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso
-      (CommHopfAlgCat.of (ULift.{u} ℤ) (ConstantGroup.coordinateRing (ULift.{u} ℤ) G)) ≪≫
-    (hopfSpec (CommRingCat.of R)).mapIso
-      (ConstantGroup.baseChangeCoordinateHopfAlgebraIso (ULift.{u} ℤ) R G).symm.op ≪≫
-    eqToIso (ConstantGroup.groupScheme_def R G).symm
-
-variable {G H} in
-private theorem constantSpecIsoOfAlgebra_hom_naturality [alg : Algebra (ULift.{u} ℤ) R]
-    (φ : G →* H) :
-    constantMap (Spec (CommRingCat.of R)) φ ≫ (constantSpecIsoOfAlgebra R H).hom =
-      (constantSpecIsoOfAlgebra R G).hom ≫ ConstantGroup.groupSchemeMap R φ := by
-  rw [constantSpecIsoOfAlgebra, constantSpecIsoOfAlgebra, constantMap_def]
-  simp only [Iso.trans_hom, Iso.app_hom, Category.assoc]
-  rw [NatTrans.naturality_assoc]
-  congr 1
-  simp only [eqToIso.hom, ConstantGroup.groupSchemeMap_def, Functor.map_comp, Category.assoc,
-    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  congr 1
-  -- The remaining square is the coordinate naturality of `R ⊗[ℤ] (G → ℤ) ≅ (G → R)`.
-  have h := AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _
-    (ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality (ULift.{u} ℤ) R φ)
-  simp only [Iso.trans_hom, Category.assoc] at h
-  exact (reassoc_of% h) _
-
-/-- Over an affine base `Spec R`, the constant group scheme of a finite commutative group `G` is
-the constant group scheme `Spec (G → R)` of `TauCeti.ConstantGroup.groupScheme`. -/
+/-- Over an affine base `Spec R`, the constant group scheme of a finite group `G` is the constant
+group scheme `Spec (G → R)` of `TauCeti.ConstantGroup.groupScheme`. -/
 noncomputable def constantSpecIso :
     constant (Spec (CommRingCat.of R)) G ≅ ConstantGroup.groupScheme R G :=
   letI : Algebra (ULift.{u} ℤ) R :=
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
-  constantSpecIsoOfAlgebra R G
+  eqToIso (by rw [constant, ConstantGroup.groupScheme_def]) ≪≫
+    ofSpecZSpecIso R
+      (CommHopfAlgCat.of (ULift.{u} ℤ) (ConstantGroup.coordinateRing (ULift.{u} ℤ) G))
+      (ConstantGroup.baseChangeCoordinateHopfAlgebraIso (ULift.{u} ℤ) R G) ≪≫
+    eqToIso (ConstantGroup.groupScheme_def R G).symm
 
 variable {G H} in
 /-- The comparison `constantSpecIso` with `Spec (G → R)` is natural in the group. -/
@@ -228,14 +164,20 @@ variable {G H} in
 theorem constantSpecIso_hom_naturality (φ : G →* H) :
     constantMap (Spec (CommRingCat.of R)) φ ≫ (constantSpecIso R H).hom =
       (constantSpecIso R G).hom ≫ ConstantGroup.groupSchemeMap R φ := by
-  rw [constantSpecIso, constantSpecIso]
-  exact constantSpecIsoOfAlgebra_hom_naturality (alg := _) R φ
+  let : Algebra (ULift.{u} ℤ) R :=
+    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
+  rw [constantSpecIso, constantSpecIso, constantMap_def]
+  simp only [Iso.trans_hom, eqToIso.hom, ConstantGroup.groupSchemeMap_def, Functor.map_comp,
+    Category.assoc, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  congr 1
+  exact ofSpecZSpecIso_hom_naturality_assoc _ _ _ _ _
+    (ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality (ULift.{u} ℤ) R φ) _
 
 end Spec
 
 section Fiber
 
-variable {S} (G H : Type u) [CommGroup G] [Finite G] [CommGroup H] [Finite H]
+variable {S} (G H : Type u) [Group G] [Finite G] [Group H] [Finite H]
 
 /-- The fibre of the constant group scheme `G_S` at a point `s : S` is the constant group scheme
 `Spec (G → κ(s))` over the residue field. -/
@@ -278,6 +220,21 @@ noncomputable def constant : FiniteFlatCommGroupScheme S where
   flat := inferInstance
   locallyOfFinitePresentation := inferInstance
 
+/-- The scheme underlying `FiniteFlatCommGroupScheme.constant S G` is that of `G_S`. -/
+@[simp]
+theorem constant_carrier : (constant S G).carrier = (GroupScheme.constant S G).X.left :=
+  (rfl)
+
+/-- The structure morphism of `FiniteFlatCommGroupScheme.constant S G` is that of `G_S`. -/
+@[simp]
+theorem constant_structureMap : (constant S G).structureMap = (GroupScheme.constant S G).X.hom :=
+  (rfl)
+
+/-- The object of `Over S` underlying `FiniteFlatCommGroupScheme.constant S G` is that of `G_S`. -/
+@[simp↓]
+theorem constant_toOver : (constant S G).toOver = (GroupScheme.constant S G).X :=
+  (rfl)
+
 /-- The group object underlying `FiniteFlatCommGroupScheme.constant S G` is `G_S`. -/
 @[simp]
 theorem grpMk_constant : Grp.mk (constant S G).toOver = GroupScheme.constant S G :=
@@ -299,8 +256,7 @@ theorem constantBaseChangeIso_hom_hom {S' : Scheme.{u}} (f : S' ⟶ S) :
       eqToHom ((constant S G).grpMk_baseChange f) ≫
         (GroupScheme.constantBaseChangeIso G f).hom := by
   rw [constantBaseChangeIso, isoMk_hom, homMk_hom]
-  -- The forward map of a composite isomorphism is the composite of the forward maps.
-  rfl
+  exact Iso.trans_hom _ _
 
 variable (R : Type u) [CommRing R]
 
@@ -320,7 +276,6 @@ theorem constantSpecIso_hom_hom :
       (GroupScheme.constantSpecIso R G).hom ≫ eqToHom (by
         rw [grpMk_fromAffine_obj, ConstantGroup.finiteLocallyFreeGroupScheme_obj_obj]) := by
   rw [constantSpecIso, isoMk_hom, homMk_hom]
-  -- The forward map of a composite isomorphism is the composite of the forward maps.
-  rfl
+  exact Iso.trans_hom _ _
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
