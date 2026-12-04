@@ -27,7 +27,7 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 * `TauCeti.Perfectoid.Chart.not_frobE_dvd_natCast_prime`,
   `TauCeti.Perfectoid.Chart.not_natCast_prime_dvd_frobE`:
   non-divisibility between `c.frobE n` and `p` in `W(A♭)`.
-* `TauCeti.Perfectoid.Chart.exists_frobE_smul_eq_sub_of_dvd`,
+* `TauCeti.Perfectoid.Chart.exists_sub_smul_eq_frobE_smul_of_dvd`,
   `TauCeti.Perfectoid.Chart.exists_frobE_dvd_sub_of_dvd`:
   lifting `θ_n`-divisibility along a `c.S`-linear map modulo `c.frobE n`.
 * `TauCeti.Perfectoid.Chart.exists_eq_C_mul_of_dvd_fontaineThetaShifted`:
@@ -56,11 +56,7 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
 /-- Coercing `c.frobE n` to `W(A♭)` equals `(frobeniusEquiv p A♭ ^ n) c.E`. -/
 theorem coe_frobE_eq_frobeniusEquiv_pow (n : ℕ) :
     (c.frobE n : WittVector p (PreTilt A p)) = (frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
-  induction n with
-  | zero => simp [frobE_zero]
-  | succ n ih =>
-    rw [frobE_succ, coe_frobenius_apply, ih, pow_succ']
-    rfl
+  rw [c.coe_frobE, RingAut.coe_pow, WittVector.frobeniusEquiv_apply]
 
 /-- `c.frobE n` generates the kernel of the `n`-fold shifted Fontaine map `θ_n` in `W(A♭)`. -/
 theorem ker_fontaineThetaShifted_eq_span_frobE (n : ℕ) :
@@ -77,7 +73,6 @@ theorem frobE_dvd_iff_fontaineThetaShifted_eq_zero (n : ℕ) {a : WittVector p (
   exact c.frobeniusEquiv_pow_E_dvd_iff n
 
 /-- The `n`-fold shifted Fontaine map kills `c.frobE n`. -/
-@[simp]
 theorem fontaineThetaShifted_frobE (n : ℕ) :
     TauCeti.WittVector.fontaineThetaShifted A p n (c.frobE n) = 0 :=
   (c.frobE_dvd_iff_fontaineThetaShifted_eq_zero n).mp dvd_rfl
@@ -106,7 +101,7 @@ theorem not_natCast_prime_dvd_frobE (hϖ : c.uniformizer ^ c.e ≠ 0) (n : ℕ) 
 
 /-- Lifting `θ_n`-divisibility along a `c.S`-linear map `g : W(A♭) →ₗ[c.S] M`: if `θ` is
 surjective and `θ_n(α) ∣ θ_n(r)` in `A`, then `g r - α • x = c.frobE n • y` for some `x, y : M`. -/
-theorem exists_frobE_smul_eq_sub_of_dvd {M : Type*} [AddCommGroup M] [Module c.S M]
+theorem exists_sub_smul_eq_frobE_smul_of_dvd {M : Type*} [AddCommGroup M] [Module c.S M]
     (hθ : Function.Surjective (fontaineTheta A p)) (n : ℕ)
     (g : WittVector p (PreTilt A p) →ₗ[c.S] M) (α : c.S) (r : WittVector p (PreTilt A p))
     (h : TauCeti.WittVector.fontaineThetaShifted A p n α ∣
@@ -118,7 +113,7 @@ theorem exists_frobE_smul_eq_sub_of_dvd {M : Type*} [AddCommGroup M] [Module c.S
   have hker : TauCeti.WittVector.fontaineThetaShifted A p n (r - α • a) = 0 := by
     simp [Subring.smul_def, ha, hq]
   obtain ⟨b, hb⟩ := (c.frobE_dvd_iff_fontaineThetaShifted_eq_zero n).mpr hker
-  have hb' : r - α • a = c.frobE n • b := hb
+  have hb' : r - α • a = c.frobE n • b := by simpa [Subring.smul_def] using hb
   exact ⟨g a, g b, by simpa only [map_sub, map_smul] using congrArg g hb'⟩
 
 /-- Lifting `θ_n`-divisibility along `g : W(A♭) →ₗ[c.S] c.S`: if `θ` is surjective and
@@ -128,8 +123,8 @@ theorem exists_frobE_dvd_sub_of_dvd (hθ : Function.Surjective (fontaineTheta A 
     (h : TauCeti.WittVector.fontaineThetaShifted A p n α ∣
       TauCeti.WittVector.fontaineThetaShifted A p n r) :
     ∃ x : c.S, c.frobE n ∣ g r - α * x := by
-  obtain ⟨x, y, hxy⟩ := c.exists_frobE_smul_eq_sub_of_dvd hθ n g α r h
-  exact ⟨x, y, hxy⟩
+  obtain ⟨x, y, hxy⟩ := c.exists_sub_smul_eq_frobE_smul_of_dvd hθ n g α r h
+  exact ⟨x, y, by simpa only [smul_eq_mul] using hxy⟩
 
 /-- If `A♭` is a domain, `(p : A) ≠ 0`, `θ` is surjective, and `g : W(A♭) →ₗ[c.S] c.S` fixes
 `c.seriesMap Q` for a polynomial `Q` over `Λ` of degree `< p ^ n * c.e`, then
