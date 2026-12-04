@@ -8,13 +8,16 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Normed.Field.ProdOneSubMul
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Zeros and logarithmic derivatives of weighted Euler factors
 
 For a base `q > 1` and `‖a‖ = 1`, every zero of the factor `1 - a q^(-s)` has real part zero.
-For `q ≥ 2` and `Re s ≥ 1` its logarithmic derivative has norm at most `log q`.
+For `q ≥ 2` and `Re s ≥ 1` its logarithmic derivative has norm at most `log q`, and for a natural
+base `N ≠ 1` the reciprocal `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`;
+this applies the normed-field bound `norm_inv_one_sub_sub_one_le`.
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
@@ -23,6 +26,7 @@ and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
 public section
 
 open Complex Real
+
 namespace Complex
 
 /-- A weighted exponential Euler factor `z ↦ 1 - a * q ^ (-z)` with `q ≠ 0` is entire. -/
@@ -106,5 +110,20 @@ theorem norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le {q : ℝ} (hq : 2 ≤ q)
   have hlog0 : 0 ≤ Real.log q := Real.log_nonneg (by linarith)
   nlinarith [mul_le_mul_of_nonneg_right hterm hlog0,
     mul_le_mul_of_nonneg_left hden hlog0]
+
+/-- For a natural base `N ≠ 1` and real part at least one, the reciprocal Euler factor
+`(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`. The base `N = 0` is allowed:
+then `0 ^ (-s) = 0` and both sides vanish. -/
+theorem norm_inv_one_sub_natCast_cpow_neg_sub_one_le {N : ℕ} (hN : N ≠ 1) {s : ℂ}
+    (hs : 1 ≤ s.re) : ‖(1 - (N : ℂ) ^ (-s))⁻¹ - 1‖ ≤ 2 * (N : ℝ) ^ (-s.re) := by
+  have hnorm : ‖(N : ℂ) ^ (-s)‖ = (N : ℝ) ^ (-s.re) :=
+    norm_natCast_cpow_of_re_ne_zero N (by rw [neg_re]; linarith)
+  rw [← hnorm]
+  refine TauCeti.norm_inv_one_sub_sub_one_le ?_
+  rw [hnorm]
+  rcases eq_or_ne N 0 with rfl | hN0
+  · rw [Nat.cast_zero, Real.zero_rpow (by linarith)]
+    norm_num
+  exact Real.rpow_neg_le_half (by norm_cast; omega) hs
 
 end Complex
