@@ -50,9 +50,11 @@ hypotheses `hq` and `hpq` below), the limit is a broken trajectory from `p` to `
   (`TauCeti.quarticBreakSource_eq_or_exists_quarticBreakTarget_eq`), and ends at `q` or where
   another piece starts (`TauCeti.quarticBreakTarget_eq_or_exists_quarticBreakSource_eq`).
 
-The extended time separations obey the rules of differences (`EReal.eq_add_of_tendsto_coe_sub`,
-`EReal.eq_neg_of_tendsto_coe_sub`, `EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top`), from
-which these properties follow.
+The extended time separations form an extended separation matrix
+(`TauCeti.IsSeparationMatrix.of_tendsto_coe_sub`), so they obey the rules of differences
+(`TauCeti.IsSeparationMatrix.apply_add`, `TauCeti.IsSeparationMatrix.apply_swap`,
+`TauCeti.IsSeparationMatrix.apply_eq_top_of_ne_bot_of_eq_top`), from which these properties
+follow.
 
 The limits use the unit-rate orbit extended to `EReal` by its limits `0` at `⊥` and `1` at `⊤`
 (`TauCeti.intervalBaseOrbitEReal`), which is continuous, so that the pieces depend continuously on
@@ -352,7 +354,7 @@ theorem quarticBreakSource_ne_quarticBreakTarget_of_tendsto
     (b : {i // p i ≠ q i}) :
     quarticBreakSource p q (fun j ↦ E j b) ≠ quarticBreakTarget p q fun j ↦ E j b := fun h ↦
   ((quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff (D := fun j ↦ E j b) b).2
-    (by simp [EReal.eq_zero_of_tendsto_coe_sub_self (hE b b)])) (congr_fun h b)
+    (by simp [(IsSeparationMatrix.of_tendsto_coe_sub hE).apply_self b])) (congr_fun h b)
 
 /-- **Coordinates with a finite time separation give the same piece**, translated in time by
 their separation. -/
@@ -365,7 +367,7 @@ theorem quarticBrokenPiece_eq_of_tendsto
   by_cases h : p i = q i
   · rw [quarticBrokenPiece_apply_of_eq _ _ h, quarticBrokenPiece_apply_of_eq _ _ h]
   simp only [quarticBrokenPiece_apply_of_ne _ _ h]
-  rw [EReal.eq_add_of_tendsto_coe_sub (hE _ b) (hE b b') (hE _ b') (.inr (by simp [hx]))
+  rw [(IsSeparationMatrix.of_tendsto_coe_sub hE).apply_add _ b b' (.inr (by simp [hx]))
     (.inr (by simp [hx])), hx, EReal.coe_add, add_assoc]
 
 /-- **The pieces are ordered**: if `b'` is ahead of `b`, every coordinate that has reached `q` at
@@ -380,7 +382,7 @@ theorem quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq
   have hk : E ⟨i, h⟩ b' ≠ ⊥ := fun hk ↦
     h (by simpa [quarticBreakTarget_apply_of_ne _ h, hk] using hi)
   simp [quarticBreakSource_apply_of_ne _ h,
-    EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b') (hE b' b) (hE _ b) hk hb]
+    (IsSeparationMatrix.of_tendsto_coe_sub hE).apply_eq_top_of_ne_bot_of_eq_top hk hb]
 
 /-- **The pieces form a single chain**: two coordinates either have a finite time separation, and
 then give the same piece up to a translation of time (`TauCeti.quarticBrokenPiece_eq_of_tendsto`),
@@ -400,7 +402,7 @@ theorem quarticBrokenPiece_trichotomy
   · exact .inr (.inr fun _ ↦ quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq hE ht)
   by_cases hb : E b b' = ⊥
   · exact .inr (.inl fun _ ↦ quarticBreakSource_apply_eq_of_quarticBreakTarget_apply_eq hE
-      (EReal.eq_top_of_tendsto_coe_sub_of_eq_bot (hE b b') (hE b' b) hb))
+      ((IsSeparationMatrix.of_tendsto_coe_sub hE).apply_eq_bot_iff.1 hb))
   lift E b b' to ℝ using ⟨ht, hb⟩ with x hx
   exact .inl ⟨x, quarticBrokenPiece_eq_of_tendsto hE hx.symm⟩
 
@@ -410,6 +412,7 @@ theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
     (b : {i // p i ≠ q i}) :
     quarticBreakSource p q (fun j ↦ E j b) = p ∨
       ∃ b', quarticBreakTarget p q (fun j ↦ E j b') = quarticBreakSource p q fun j ↦ E j b := by
+  have hE' := IsSeparationMatrix.of_tendsto_coe_sub hE
   rcases Set.eq_empty_or_nonempty {k | E k b = ⊤} with hA | hA
   · refine .inl (funext fun i ↦ ?_)
     by_cases h : p i = q i
@@ -428,11 +431,9 @@ theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
   -- A coordinate is not behind `b'` exactly when it is ahead of `b`.
   by_cases hk : E ⟨i, h⟩ b' = ⊥
   · have hkb : E ⟨i, h⟩ b ≠ ⊤ := fun hkb ↦
-      (hmax _ hkb).not_gt ((IsSeparationMatrix.of_tendsto_coe_sub hE).ncard_lt_of_apply_eq_top'
-        (EReal.eq_top_of_tendsto_coe_sub_of_eq_bot (hE ⟨i, h⟩ b') (hE b' ⟨i, h⟩) hk))
+      (hmax _ hkb).not_gt (hE'.ncard_lt_of_apply_eq_top' (hE'.apply_eq_bot_iff.1 hk))
     simp [hk, hkb]
-  · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b') (hE b' b) (hE _ b) hk
-      hb']
+  · simp [hk, hE'.apply_eq_top_of_ne_bot_of_eq_top hk hb']
 
 /-- **Each piece ends at `q` or where another piece starts.** -/
 theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
@@ -440,6 +441,7 @@ theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
     (b : {i // p i ≠ q i}) :
     quarticBreakTarget p q (fun j ↦ E j b) = q ∨
       ∃ b', quarticBreakSource p q (fun j ↦ E j b') = quarticBreakTarget p q fun j ↦ E j b := by
+  have hE' := IsSeparationMatrix.of_tendsto_coe_sub hE
   rcases Set.eq_empty_or_nonempty {k | E k b = ⊥} with hB | hB
   · refine .inl (funext fun i ↦ ?_)
     by_cases h : p i = q i
@@ -451,8 +453,7 @@ theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
   -- fewest coordinates ahead of it.
   obtain ⟨b', hb', hmin⟩ := Set.exists_min_image _ (fun k ↦ {m | E m k = ⊤}.ncard)
     (Set.toFinite _) hB
-  have hbb' : E b b' = ⊤ :=
-    EReal.eq_top_of_tendsto_coe_sub_of_eq_bot (hE b' b) (hE b b') (Set.mem_ofPred.1 hb')
+  have hbb' : E b b' = ⊤ := hE'.apply_eq_bot_iff.1 (Set.mem_ofPred.1 hb')
   refine ⟨b', funext fun i ↦ ?_⟩
   by_cases h : p i = q i
   · rw [quarticBreakSource_apply_of_eq _ h, quarticBreakTarget_apply_of_eq _ h]
@@ -460,11 +461,9 @@ theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
   -- A coordinate is ahead of `b'` exactly when it is not behind `b`.
   by_cases hk : E ⟨i, h⟩ b = ⊥
   · have hkb' : E ⟨i, h⟩ b' ≠ ⊤ := fun hkb' ↦
-      (hmin _ hk).not_gt
-        ((IsSeparationMatrix.of_tendsto_coe_sub hE).ncard_lt_of_apply_eq_top' hkb')
+      (hmin _ hk).not_gt (hE'.ncard_lt_of_apply_eq_top' hkb')
     simp [hk, hkb']
-  · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b) (hE b b') (hE _ b') hk
-      hbb']
+  · simp [hk, hE'.apply_eq_top_of_ne_bot_of_eq_top hk hbb']
 
 end Chain
 
