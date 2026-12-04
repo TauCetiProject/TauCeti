@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Domain
+public import TauCeti.Logic.Equiv.Sum
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
@@ -184,11 +185,10 @@ def FingerPath.corner (p : Point) : FingerPath Point Arc n :=
   ⟨.inl p, p, {.inl p}, ∅, ∅, {p}, ∅⟩
 
 /-- The nodes of the `α`-curves after a finger move, the old intersection points, the two new
-points and the boundary nodes of the arcs, reordered with the two new points last. -/
+points and the boundary nodes of the arcs, reordered with the two new points last by
+`Equiv.sumRightComm`. -/
 def fingerMoveNodeEquiv : (Point ⊕ Fin 2) ⊕ Arc ≃ (Point ⊕ Arc) ⊕ Fin 2 :=
-  (Equiv.sumAssoc Point (Fin 2) Arc).trans
-    ((Equiv.sumCongr (Equiv.refl Point) (Equiv.sumComm (Fin 2) Arc)).trans
-      (Equiv.sumAssoc Point Arc (Fin 2)).symm)
+  Equiv.sumRightComm Point (Fin 2) Arc
 
 /-- An old node, as a node of the diagram after a finger move. -/
 def fingerMoveNode : Point ⊕ Arc → (Point ⊕ Fin 2) ⊕ Arc :=
