@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
 public import TauCeti.Topology.CWComplex.Classical.Countable
 import TauCeti.Topology.Coherent
-import TauCeti.Topology.Compactness.KOmega
 import TauCeti.Topology.Separation.Quotient
 
 /-!
@@ -121,19 +120,20 @@ theorem isClosed_setOf_mk_eq_mk (m n : ℕ) :
       exact isClosed_iInter fun i => isClosed_eq (by fun_prop) continuous_const
     | succ n ihn =>
       -- Split off the first letters, by `mk_cons_eq_mk_cons_iff`.
-      let R (a b : ℕ) : Set ((Fin a → X) × (Fin b → X)) :=
-        {p | (mk p.1 : JamesReducedProduct X x₀) = mk p.2}
-      have h : R (m + 1) (n + 1) =
-          {p | p.1 0 = x₀} ∩ (fun p => (Fin.tail p.1, p.2)) ⁻¹' R m (n + 1) ∪
-            ({p | p.2 0 = x₀} ∩ (fun p => (p.1, Fin.tail p.2)) ⁻¹' R (m + 1) n ∪
-            {p | p.1 0 = p.2 0} ∩ (fun p => (Fin.tail p.1, Fin.tail p.2)) ⁻¹' R m n) := by
+      have h : {p : (Fin (m + 1) → X) × (Fin (n + 1) → X) |
+            (mk p.1 : JamesReducedProduct X x₀) = mk p.2} =
+          {p | p.1 0 = x₀} ∩ (fun p => (Fin.tail p.1, p.2)) ⁻¹'
+              {q | (mk q.1 : JamesReducedProduct X x₀) = mk q.2} ∪
+            ({p | p.2 0 = x₀} ∩ (fun p => (p.1, Fin.tail p.2)) ⁻¹'
+                {q | (mk q.1 : JamesReducedProduct X x₀) = mk q.2} ∪
+              {p | p.1 0 = p.2 0} ∩ (fun p => (Fin.tail p.1, Fin.tail p.2)) ⁻¹'
+                {q | (mk q.1 : JamesReducedProduct X x₀) = mk q.2}) := by
         ext ⟨u, v⟩
         induction u using Fin.consCases
         induction v using Fin.consCases
-        simp only [R, mem_union, mem_inter_iff, mem_ofPred_eq, mem_preimage, Fin.tail_cons,
+        simp only [mem_union, mem_inter_iff, mem_ofPred_eq, mem_preimage, Fin.tail_cons,
           Fin.cons_zero]
         exact mk_cons_eq_mk_cons_iff
-      change IsClosed (R (m + 1) (n + 1))
       rw [h]
       exact ((isClosed_eq (by fun_prop) continuous_const).inter
         ((ihm _).preimage (by fun_prop))).union
@@ -157,7 +157,9 @@ theorem isClosed_image_mk {n : ℕ} {C : Set (Fin n → X)} (hC : IsCompact C) :
     (g.continuous.prodMap continuous_subtypeVal))
 
 /-- For a Hausdorff space `X`, the reduced words of a compact set of words form a compact subset of
-`J X`. -/
+`J X`. Hausdorffness makes the compact set `C` compactly generated, so that its reduced words depend
+continuously on its points (`TauCeti.JamesReducedProduct.continuous_mk`): the topology of `J X` is
+final for the compactly generated powers `k(Xⁿ)`, not for the powers `Xⁿ`. -/
 theorem isCompact_image_mk {n : ℕ} {C : Set (Fin n → X)} (hC : IsCompact C) :
     IsCompact (mk '' C : Set (JamesReducedProduct X x₀)) := by
   have := isCompact_iff_compactSpace.1 hC
