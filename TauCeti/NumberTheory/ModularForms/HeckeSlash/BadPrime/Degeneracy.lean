@@ -247,13 +247,15 @@ namespace HeckeRing.GL2
 
 open TauCeti TauCeti.CuspForm
 
-variable (k : ℤ) {M N q : ℕ} [NeZero q] [NeZero M] [NeZero N]
+variable (k : ℤ) {M N q : ℕ} [NeZero N]
 
 /-- **`U_q` on the image of the two degeneracy maps.** For a prime `q` with `q * M ∣ N`,
 `U_q (δ (f, g)) = δ (T_q f + q ^ (k - 1) • g, -⟨q⟩ f)`, where `U_q` acts at level `N` and `T_q`,
 `⟨q⟩` act at level `M`. When `q ∣ M` the diamond term vanishes and `T_q` is `U_q` at level `M`. -/
 theorem heckeTCuspNat_degeneracyPair (hq : q.Prime) (h : q * M ∣ N)
     (f g : CuspForm ((Gamma1 M).map (mapGL ℝ)) k) :
+    haveI : NeZero q := ⟨hq.ne_zero⟩
+    haveI : NeZero M := .of_dvd (dvd_of_mul_left_dvd h)
     heckeTCuspNat k q (degeneracyPair k h (f, g)) =
       degeneracyPair k h
         (heckeTCuspNat k q f + (q : ℂ) ^ (k - 1) • g, -diamondOpCuspNat k q f) := by
@@ -269,8 +271,12 @@ theorem heckeTCuspNat_degeneracyPair (hq : q.Prime) (h : q * M ∣ N)
 then `U_q` maps `δ (x f, y f)` to `δ (x' f, y' f)`, where `(x', y')` is the image of `(x, y)` under
 `degeneracyHeckeMatrix t (q ^ (k - 1)) e`. -/
 theorem heckeTCuspNat_degeneracyPair_smul (hq : q.Prime) (h : q * M ∣ N)
-    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ} (ht : heckeTCuspNat k q f = t • f)
+    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ}
+    (ht : haveI : NeZero q := ⟨hq.ne_zero⟩
+      haveI : NeZero M := .of_dvd (dvd_of_mul_left_dvd h)
+      heckeTCuspNat k q f = t • f)
     (he : diamondOpCuspNat k q f = e • f) (v : Fin 2 → ℂ) :
+    haveI : NeZero q := ⟨hq.ne_zero⟩
     heckeTCuspNat k q (degeneracyPair k h (v 0 • f, v 1 • f)) =
       degeneracyPair k h
         ((degeneracyHeckeMatrix t ((q : ℂ) ^ (k - 1)) e *ᵥ v) 0 • f,
@@ -283,8 +289,12 @@ theorem heckeTCuspNat_degeneracyPair_smul (hq : q.Prime) (h : q * M ∣ N)
 /-- The powers of `U_q` on the plane of an eigenform act through the powers of
 `degeneracyHeckeMatrix t (q ^ (k - 1)) e`. -/
 theorem heckeTCuspNat_pow_degeneracyPair_smul (hq : q.Prime) (h : q * M ∣ N)
-    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ} (ht : heckeTCuspNat k q f = t • f)
+    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ}
+    (ht : haveI : NeZero q := ⟨hq.ne_zero⟩
+      haveI : NeZero M := .of_dvd (dvd_of_mul_left_dvd h)
+      heckeTCuspNat k q f = t • f)
     (he : diamondOpCuspNat k q f = e • f) (n : ℕ) (v : Fin 2 → ℂ) :
+    haveI : NeZero q := ⟨hq.ne_zero⟩
     (heckeTCuspNat k q ^ n) (degeneracyPair k h (v 0 • f, v 1 • f)) =
       degeneracyPair k h
         ((degeneracyHeckeMatrix t ((q : ℂ) ^ (k - 1)) e ^ n *ᵥ v) 0 • f,
@@ -299,8 +309,12 @@ theorem heckeTCuspNat_pow_degeneracyPair_smul (hq : q.Prime) (h : q * M ∣ N)
 `U_q ^ 2 - s` maps `δ (x f, y f)` to `δ (x' f, y' f)`, where `(x', y')` is the image of `(x, y)`
 under `U ^ 2 - s • 1` for `U = degeneracyHeckeMatrix t (q ^ (k - 1)) e`. -/
 theorem heckeTCuspNat_sq_sub_smul_one_degeneracyPair_smul (hq : q.Prime) (h : q * M ∣ N)
-    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ} (ht : heckeTCuspNat k q f = t • f)
+    {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} {t e : ℂ}
+    (ht : haveI : NeZero q := ⟨hq.ne_zero⟩
+      haveI : NeZero M := .of_dvd (dvd_of_mul_left_dvd h)
+      heckeTCuspNat k q f = t • f)
     (he : diamondOpCuspNat k q f = e • f) (s : ℂ) (v : Fin 2 → ℂ) :
+    haveI : NeZero q := ⟨hq.ne_zero⟩
     (heckeTCuspNat k q ^ 2 - s • 1 : Module.End ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k))
         (degeneracyPair k h (v 0 • f, v 1 • f)) =
       degeneracyPair k h
