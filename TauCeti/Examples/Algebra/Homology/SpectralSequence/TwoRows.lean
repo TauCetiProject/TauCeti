@@ -17,8 +17,9 @@ of the Hopf fibration `S¹ → S³ → S²`. If `E` converges in degrees `0` to 
 sequence `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`
 (`CategoryTheory.SpectralSequence.Convergence.twoRows_exact`) gives `H^1 = H^2 = 0`
 (`isZero_abutment_one`, `isZero_abutment_two`), `H^0 ≅ E_2^{0,0}` (`isIso_twoRowsToAbutment_zero`)
-and `H^3 ≅ E_2^{2,1}` (`isIso_twoRowsFromAbutment_three`), so `H^0 = H^3 = ℤ` for the Hopf
-fibration.
+and `H^3 ≅ E_2^{2,1}` (`isIso_twoRowsFromAbutment_three`). Applied to the Serre spectral
+sequence of `S¹ → S³ → S²`, once that spectral sequence and its convergence are available, this
+would give `H^0 = H^3 = ℤ`.
 
 ## Main declarations
 
@@ -46,71 +47,80 @@ variable {C : Type*} [Category* C] [Abelian C]
 include hE
 
 /-- The page `2` vanishes outside the rows `0` and `1`. -/
-lemma twoRows (pq : ℤ × ℤ) (h₀ : pq.2 ≠ 0) (h₁ : pq.2 ≠ 1) : IsZero ((E.page 2 le_rfl).X pq) :=
+lemma isZero_page_two_X_of_ne_zero_of_ne_one (pq : ℤ × ℤ) (h₀ : pq.2 ≠ 0) (h₁ : pq.2 ≠ 1) :
+    IsZero ((E.page 2 le_rfl).X pq) :=
   hE pq (by rintro rfl; simp at h₀) (by rintro rfl; simp at h₁) (by rintro rfl; simp at h₀)
     (by rintro rfl; simp at h₁)
 
 include V
 
-/-- **`H^1 = 0`.** In the sequence `E_2^{-1,1} ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0}`, the
-object `E_2^{1,0}` vanishes, so `H^1 ⟶ E_2^{0,1}` is a monomorphism, and it is zero since
-`d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is a monomorphism. -/
+/-- **`H^1 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an isomorphism and `E` converges in
+degree `1`, then `H^1 = 0`. -/
 theorem isZero_abutment_one [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 1 ∈ I) :
     IsZero (H 1).X := by
-  have hS := V.twoRows_exact (twoRows hE) (n := 0) h
+  -- In `E_2^{-1,1} ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0}`, the object `E_2^{1,0}` vanishes,
+  -- so `H^1 ⟶ E_2^{0,1}` is a monomorphism, and it is zero since `d_2` is a monomorphism.
+  have hS := V.twoRows_exact (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 0) h
   have hz : IsZero ((E.page 2 le_rfl).X (0 + 1, 0)) := hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Mono (V.twoRowsFromAbutment (twoRows hE) (n := 0) h) :=
+  have : Mono (V.twoRowsFromAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 0) h) :=
     (ShortComplex.exact_iff_mono _ (hz.eq_of_src _ _)).1 (hS.exact 1)
-  have h0 : V.twoRowsFromAbutment (twoRows hE) (n := 0) h = 0 := by
+  have h0 : V.twoRowsFromAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 0) h = 0 := by
     rw [← cancel_mono ((E.page 2 le_rfl).d (0, 1) (2, 0)), zero_comp]
-    exact V.twoRowsFromAbutment_d (twoRows hE) h (2, 0)
+    exact V.twoRowsFromAbutment_d (isZero_page_two_X_of_ne_zero_of_ne_one hE) h (2, 0)
   rw [h0] at this
   exact IsZero.of_mono_zero (H (0 + 1)).X ((E.page 2 le_rfl).X (0, 1))
 
-/-- **`H^2 = 0`.** In the sequence `E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2 ⟶ E_2^{1,1} ⟶ E_2^{3,0}`, the
-object `E_2^{1,1}` vanishes, so `E_2^{2,0} ⟶ H^2` is an epimorphism, and it is zero since
-`d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an epimorphism. -/
+/-- **`H^2 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an isomorphism and `E` converges in
+degree `2`, then `H^2 = 0`. -/
 theorem isZero_abutment_two [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 2 ∈ I) :
     IsZero (H 2).X := by
+  -- In `E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2 ⟶ E_2^{1,1} ⟶ E_2^{3,0}`, the object `E_2^{1,1}` vanishes,
+  -- so `E_2^{2,0} ⟶ H^2` is an epimorphism, and it is zero since `d_2` is an epimorphism.
   have h' : 1 + 1 ∈ I := h
-  have hS := V.twoRows_exact (twoRows hE) (n := 1) h'
+  have hS := V.twoRows_exact (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 1) h'
   have hz : IsZero ((E.page 2 le_rfl).X (1, 1)) := hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Epi (V.twoRowsToAbutment (twoRows hE) (n := 1) h') :=
+  have : Epi (V.twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 1) h') :=
     (ShortComplex.exact_iff_epi _ (hz.eq_of_tgt _ _)).1 (hS.exact 1)
-  have h0 : V.twoRowsToAbutment (twoRows hE) (n := 1) h' = 0 := by
+  have h0 : V.twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 1) h' = 0 := by
     rw [← cancel_epi ((E.page 2 le_rfl).d (0, 1) (2, 0)), comp_zero]
-    exact V.d_twoRowsToAbutment (twoRows hE) h' (0, 1)
+    exact V.d_twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) h' (0, 1)
   rw [h0] at this
   exact IsZero.of_epi_zero ((E.page 2 le_rfl).X (1 + 1, 0)) (H (1 + 1)).X
 
-/-- **`H^0 ≅ E_2^{0,0}`.** In the sequence `E_2^{-2,1} ⟶ E_2^{0,0} ⟶ H^0 ⟶ E_2^{-1,1} ⟶ E_2^{1,0}`,
-the objects `E_2^{-2,1}` and `E_2^{-1,1}` vanish, so the edge map `E_2^{0,0} ⟶ H^0` is an
-isomorphism. -/
+/-- **`H^0 ≅ E_2^{0,0}`.** If `E` converges in degree `0`, then the edge map `E_2^{0,0} ⟶ H^0`
+is an isomorphism. -/
 theorem isIso_twoRowsToAbutment_zero (h : 0 ∈ I) :
-    IsIso (V.twoRowsToAbutment (twoRows hE) (n := -1) (by simpa using h)) := by
-  have hS := V.twoRows_exact (twoRows hE) (n := -1) (by simpa using h)
+    IsIso (V.twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := -1)
+      (by simpa using h)) := by
+  -- In `E_2^{-2,1} ⟶ E_2^{0,0} ⟶ H^0 ⟶ E_2^{-1,1} ⟶ E_2^{1,0}`, the objects `E_2^{-2,1}` and
+  -- `E_2^{-1,1}` vanish.
+  have hS := V.twoRows_exact (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := -1)
+    (by simpa using h)
   have hz₀ : IsZero ((E.page 2 le_rfl).X (-1 - 1, 1)) :=
     hE _ (by simp) (by simp) (by simp) (by simp)
   have hz₁ : IsZero ((E.page 2 le_rfl).X (-1, 1)) := hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Mono (V.twoRowsToAbutment (twoRows hE) (n := -1) (by simpa using h)) :=
+  have : Mono (V.twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := -1)
+      (by simpa using h)) :=
     (ShortComplex.exact_iff_mono _ (hz₀.eq_of_src _ _)).1 (hS.exact 0)
-  have : Epi (V.twoRowsToAbutment (twoRows hE) (n := -1) (by simpa using h)) :=
+  have : Epi (V.twoRowsToAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := -1)
+      (by simpa using h)) :=
     (ShortComplex.exact_iff_epi _ (hz₁.eq_of_tgt _ _)).1 (hS.exact 1)
   exact isIso_of_mono_of_epi _
 
-/-- **`H^3 ≅ E_2^{2,1}`.** In the sequence `E_2^{1,1} ⟶ E_2^{3,0} ⟶ H^3 ⟶ E_2^{2,1} ⟶ E_2^{4,0}`,
-the objects `E_2^{3,0}` and `E_2^{4,0}` vanish, so the edge map `H^3 ⟶ E_2^{2,1}` is an
-isomorphism. -/
+/-- **`H^3 ≅ E_2^{2,1}`.** If `E` converges in degree `3`, then the edge map `H^3 ⟶ E_2^{2,1}`
+is an isomorphism. -/
 theorem isIso_twoRowsFromAbutment_three (h : 3 ∈ I) :
-    IsIso (V.twoRowsFromAbutment (twoRows hE) (n := 2) h) := by
-  have hS := V.twoRows_exact (twoRows hE) (n := 2) h
+    IsIso (V.twoRowsFromAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 2) h) := by
+  -- In `E_2^{1,1} ⟶ E_2^{3,0} ⟶ H^3 ⟶ E_2^{2,1} ⟶ E_2^{4,0}`, the objects `E_2^{3,0}` and
+  -- `E_2^{4,0}` vanish.
+  have hS := V.twoRows_exact (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 2) h
   have hz₀ : IsZero ((E.page 2 le_rfl).X (2 + 1, 0)) :=
     hE _ (by simp) (by simp) (by simp) (by simp)
   have hz₁ : IsZero ((E.page 2 le_rfl).X (2 + 2, 0)) :=
     hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Mono (V.twoRowsFromAbutment (twoRows hE) (n := 2) h) :=
+  have : Mono (V.twoRowsFromAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 2) h) :=
     (ShortComplex.exact_iff_mono _ (hz₀.eq_of_src _ _)).1 (hS.exact 1)
-  have : Epi (V.twoRowsFromAbutment (twoRows hE) (n := 2) h) :=
+  have : Epi (V.twoRowsFromAbutment (isZero_page_two_X_of_ne_zero_of_ne_one hE) (n := 2) h) :=
     (ShortComplex.exact_iff_epi _ (hz₁.eq_of_tgt _ _)).1 (hS.exact 2)
   exact isIso_of_mono_of_epi _
 
