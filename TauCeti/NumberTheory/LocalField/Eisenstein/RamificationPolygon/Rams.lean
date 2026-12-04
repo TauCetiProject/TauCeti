@@ -39,8 +39,9 @@ differences `(α' - α) / α`, the rams record those valuations: for `t > 0`, ex
 * `TauCeti.newtonSlopes_ramificationPolynomial_eq_sum_rams` and
   `TauCeti.conjugateBreaks_eq_sum_rams`: the slope dictionary, for Newton slopes and for
   root-difference breaks.
-* `TauCeti.card_filter_newtonSlopes_ramificationPolynomial_le_neg`: the number of Newton slopes
-  at most `-t` is `p ^ #{k | t ≤ r_k} - 1`.
+* `TauCeti.card_filter_newtonSlopes_ramificationPolynomial_le_neg` and
+  `TauCeti.card_filter_conjugateBreaks_ge`: the number of Newton slopes at most `-t`, and of
+  root-difference breaks at least `t`, is `p ^ #{k | t ≤ r_k} - 1`.
 * `TauCeti.wildSegments_eq_card_filter_toFinset_newtonSlopes`: `wildSegments` counts the
   distinct negative Newton slopes.
 * `TauCeti.rams_eq`: the rams do not depend on the Eisenstein generator.
@@ -407,6 +408,34 @@ private theorem le_neg_unitSlope_pow_iff_lt_card (hφ : φ.IsEisensteinAt 𝓂[K
     exact Finset.mem_range.mpr (lt_of_not_ge fun hji ↦
       htj (hdown hji (Finset.mem_range.mp hiw) hti))
 
+/-- Each abscissa `1 ≤ i < n` lies in the interval `[p ^ log_p i, p ^ (log_p i + 1))`, so the unit
+slope of the ramification polygon at `i` is its unit slope at `p ^ log_p i`. -/
+private theorem unitSlope_eq_unitSlope_pow_log (hφ : φ.IsEisensteinAt 𝓂[K])
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
+    {i : ℕ} (hi0 : i ≠ 0) (hin : i < φ.natDegree) :
+    unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) i =
+      unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ Nat.log (ringChar 𝓀[K]) i) :=
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow hφ hroot hgen _
+    ⟨Nat.pow_log_le_self _ hi0, Nat.lt_pow_succ_log_self hp.one_lt i⟩
+    ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (Nat.lt_add_one _)⟩ hin
+    ((Nat.pow_log_le_self _ hi0).trans_lt hin)
+
+omit [Algebra.IsSeparable K L] in
+/-- A negative unit slope of the ramification polygon at `i < n` forces `i < p ^ w`, since the
+polygon is horizontal on `[p ^ w, n]`. -/
+private theorem lt_pow_of_unitSlope_neg (hφ : φ.IsEisensteinAt 𝓂[K])
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
+    {i : ℕ} (hin : i < φ.natDegree)
+    (hneg : unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+      (valuation L).normalizedRealAddVal) i < 0) :
+    i < ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree :=
+  lt_of_not_ge fun hge ↦
+    ((isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).unitSlope_eq hge hin ▸
+      hneg).false
+
 /-- **Counting root differences by rams.** For `t > 0`, the number of finite Newton slopes of
 the ramification polynomial that are at most `-t` is `p ^ #{k | t ≤ r_k} - 1`. Through
 `newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks`, this counts the conjugates
@@ -430,29 +459,19 @@ theorem card_filter_newtonSlopes_ramificationPolynomial_le_neg (hφ : φ.IsEisen
   have hSw : S.card ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree :=
     (Finset.card_filter_le _ _).trans_eq (Finset.card_range _)
   have ht' : (0 : ℝ) < t := by exact_mod_cast ht
-  -- Each abscissa `i` lies in the interval `[p ^ log_p i, p ^ (log_p i + 1))`.
-  have hconst {i : ℕ} (hi0 : i ≠ 0) (hin : i < φ.natDegree) :
-      unitSlope N i = unitSlope N (ringChar 𝓀[K] ^ Nat.log (ringChar 𝓀[K]) i) :=
-    unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow hφ hroot hgen _
-      ⟨Nat.pow_log_le_self _ hi0, Nat.lt_pow_succ_log_self hp.one_lt i⟩
-      ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (Nat.lt_add_one _)⟩ hin
-      ((Nat.pow_log_le_self _ hi0).trans_lt hin)
   congr 1
   ext i
   rw [Set.mem_ofPred_eq, hfe, Set.mem_Ico, Set.mem_Ico]
   refine ⟨fun ⟨⟨hi1, hin⟩, hle⟩ ↦ ⟨hi1, ?_⟩, fun ⟨hi1, hiS⟩ ↦ ?_⟩
-  · have hiw : i < ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-      lt_of_not_ge fun hge ↦ by
-        have : unitSlope N i = 0 := hface.unitSlope_eq hge hin
-        linarith [hle]
-    have := hconst (by omega) hin
+  · have hiw := lt_pow_of_unitSlope_neg hφ hroot hgen hin (by linarith [hle])
+    have := unitSlope_eq_unitSlope_pow_log hφ hroot hgen (by omega) hin
     exact (Nat.lt_pow_succ_log_self hp.one_lt i).trans_le (Nat.pow_le_pow_right hp.pos
       ((hS (Nat.log_lt_of_lt_pow (by omega) hiw)).mp (by linarith [hle])))
   · have hin : i < φ.natDegree :=
       (hiS.trans_le (Nat.pow_le_pow_right hp.pos hSw)).trans_le hface.left_le_right
     have hlog := Nat.log_lt_of_lt_pow (by omega) hiS
     have := (hS (hlog.trans_le hSw)).mpr hlog
-    have := hconst (by omega) hin
+    have := unitSlope_eq_unitSlope_pow_log hφ hroot hgen (by omega) hin
     exact ⟨⟨hi1, hin⟩, by linarith⟩
 
 /-- **Wild segments are negative-slope faces.** The number of distinct rams is the number of
@@ -464,8 +483,6 @@ theorem wildSegments_eq_card_filter_toFinset_newtonSlopes (hφ : φ.IsEisenstein
         (valuation L).normalizedRealAddVal).toFinset.filter (· < 0)).card := by
   classical
   have hfe := finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen
-  have hface := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
-  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
   have himage : (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal).toFinset.filter (· < 0)) =
       (rams (φ.map (algebraMap 𝒪[K] K)) α).toFinset.image fun r : ℚ ↦ -(r : ℝ) := by
@@ -474,8 +491,7 @@ theorem wildSegments_eq_card_filter_toFinset_newtonSlopes (hφ : φ.IsEisenstein
       List.mem_toFinset, hfe, Set.mem_Ico]
     constructor
     · rintro ⟨⟨i, ⟨hi1, hin⟩, rfl⟩, hneg⟩
-      have hiw : i < ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-        lt_of_not_ge fun hge ↦ (hface.unitSlope_eq hge hin ▸ hneg).false
+      have hiw := lt_pow_of_unitSlope_neg hφ hroot hgen hin hneg
       have hi0 : i ≠ 0 := by omega
       have hlog := Nat.log_lt_of_lt_pow hi0 hiw
       refine ⟨(rams (φ.map (algebraMap 𝒪[K] K)) α)[padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 -
@@ -483,10 +499,7 @@ theorem wildSegments_eq_card_filter_toFinset_newtonSlopes (hφ : φ.IsEisenstein
       rw [cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen, Nat.sub_sub_self
         (by omega : Nat.log (ringChar 𝓀[K]) i ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree - 1),
         neg_neg]
-      exact unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow hφ hroot hgen _
-        ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (Nat.lt_add_one _)⟩
-        ⟨Nat.pow_log_le_self _ hi0, Nat.lt_pow_succ_log_self hp.one_lt i⟩
-        ((Nat.pow_log_le_self _ hi0).trans_lt hin) hin
+      exact (unitSlope_eq_unitSlope_pow_log hφ hroot hgen hi0 hin).symm
     · rintro ⟨r, hr, rfl⟩
       obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hr
       have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
@@ -551,6 +564,21 @@ theorem conjugateBreaks_eq_sum_rams {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt �
     newtonSlopes_ramificationPolynomial_eq_sum_rams hφ hroot hgen, Multiset.map_add,
     ← Multiset.coe_mapAddMonoidHom, map_sum]
   simp [Multiset.map_replicate]
+
+/-- **Counting conjugates by rams.** When `φ` splits over `M`, for `t > 0` exactly
+`p ^ #{k | t ≤ r_k} - 1` of the breaks `v_M(σ α - α) / e(M/L) - 1` of the `K`-embeddings `σ ≠ id`
+of `L = K(α)` into `M` are at least `t`. -/
+theorem card_filter_conjugateBreaks_ge {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
+    (hsplit : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).Splits) {t : ℚ} (ht : 0 < t) :
+    letI : Module.Finite K L := finite_of_valuativeExtension K L
+    ((conjugateBreaks K L M α).filter (t ≤ ·)).card =
+      ringChar 𝓀[K] ^ (rams (φ.map (algebraMap 𝒪[K] K)) α).countP (fun r ↦ t ≤ r) - 1 := by
+  rw [← card_filter_newtonSlopes_ramificationPolynomial_le_neg hφ hroot hgen ht,
+    newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks hφ hroot hgen hsplit,
+    Multiset.filter_map, Multiset.card_map]
+  congr 1
+  exact Multiset.filter_congr fun q _ ↦ by simp
 
 end Tower
 
