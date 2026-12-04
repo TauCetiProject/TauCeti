@@ -480,7 +480,7 @@ theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (
   refine ⟨w, fun x ↦ ?_⟩
   -- `u - w` solves `L (u - w) = 0` and vanishes on `∂Ω`, so the maximum principle makes it `0`.
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le (b := b)
-    (v := u - w.extend) hΩb hΩ.interior_closure hlam ha hc le_rfl (hu.sub w.contDiffOn_extend)
+    (v := u - w.extend) (F := 0) hΩb hΩ.interior_closure hlam ha hc (hu.sub w.contDiffOn_extend)
     (fun z hz ↦ ?_) (fun y ↦ ?_) x
   · rw [mul_zero, abs_nonpos_iff, Pi.sub_apply, sub_eq_zero, extend_apply] at h
     exact h.symm

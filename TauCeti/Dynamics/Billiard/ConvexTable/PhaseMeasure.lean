@@ -8,11 +8,13 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The invariant measure of the billiard phase cylinder
@@ -24,7 +26,9 @@ on `AddCircle ℓ × ℝ`:
 
 * `TauCeti.sinAngleMeasure`: Lebesgue measure on `(0, π)` with density `sin δ`, giving `(a, b)`
   the mass `cos a - cos b` (`TauCeti.sinAngleMeasure_Ioo`) and of total mass `2`
-  (`TauCeti.sinAngleMeasure_univ`);
+  (`TauCeti.sinAngleMeasure_univ`); on `ℝ × ℝ`, `ds ⊗ sin δ dδ` is Lebesgue measure on the strip
+  `ℝ × (0, π)` with density `sin δ` (`TauCeti.volume_prod_sinAngleMeasure`,
+  `TauCeti.volume_prod_sinAngleMeasure_apply`);
 * `TauCeti.phaseMeasure ℓ`: the product of the Haar measure `volume` of `AddCircle ℓ` with
   `TauCeti.sinAngleMeasure`.
 
@@ -36,6 +40,9 @@ API:
   `AddCircle ℓ × (a, b)` has mass `ℓ (cos a - cos b)` (`TauCeti.phaseMeasure_univ_prod_Ioo`);
 * `μ_A` has total mass `2ℓ` (`TauCeti.phaseMeasure_univ`), is finite and is concentrated on `A`
   (`TauCeti.phaseMeasure_compl_univ_prod_Ioo`);
+* `μ_A` has full support on `A`: it charges every open set meeting `A`
+  (`TauCeti.phaseMeasure_pos_of_isOpen`), so its support is the closed cylinder
+  `AddCircle ℓ × [0, π]` (`TauCeti.support_phaseMeasure`);
 * its image under `(s, δ) ↦ (s, cos δ)` is `volume ⊗ Lebesgue` on `AddCircle ℓ × (−1, 1)`
   (`TauCeti.map_cos_phaseMeasure`), the measure that the billiard map in the coordinate
   `v = cos δ` preserves, because `d(cos δ) = −sin δ dδ`;
@@ -43,7 +50,10 @@ API:
   (`TauCeti.map_pi_sub_phaseMeasure`), since `sin (π − δ) = sin δ`, and under the rotations
   `(s, δ) ↦ (s + c, δ)` (`TauCeti.map_add_right_phaseMeasure`). Each of these three maps also
   comes as a `MeasurePreserving` statement (`TauCeti.measurePreserving_cos_phaseMeasure` and its
-  siblings).
+  siblings);
+* `TauCeti.phaseMeasureOn ℓ`: the phase measure read on `A` itself, with the value
+  `TauCeti.phaseMeasureOn_prod` on rectangles; the inclusion of `A` carries it to `μ_A`
+  (`TauCeti.measurePreserving_prodMap_val_phaseMeasureOn`).
 
 ## References
 
@@ -72,6 +82,23 @@ theorem sinAngleMeasure_def :
 theorem sinAngleMeasure_apply {S : Set ℝ} (hS : MeasurableSet S) :
     sinAngleMeasure S = ∫⁻ δ in S ∩ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) := by
   rw [sinAngleMeasure_def, withDensity_apply _ hS, Measure.restrict_restrict hS]
+
+/-- The measure `ds ⊗ sin δ dδ` on `ℝ × ℝ` is Lebesgue measure on the open strip `ℝ × (0, π)`
+with density `sin δ`. -/
+theorem volume_prod_sinAngleMeasure :
+    (volume : Measure ℝ).prod sinAngleMeasure =
+      (volume.restrict (univ ×ˢ Ioo 0 Real.pi)).withDensity
+        fun p : ℝ × ℝ => ENNReal.ofReal (Real.sin p.2) := by
+  rw [sinAngleMeasure_def, prod_withDensity_right (by fun_prop),
+    ← Measure.restrict_univ (μ := (volume : Measure ℝ)), Measure.prod_restrict,
+    Measure.restrict_univ, ← Measure.volume_eq_prod]
+
+/-- The measure `ds ⊗ sin δ dδ` of a measurable set `B ⊆ ℝ × ℝ` is the integral of `sin δ` over
+its part in the open strip. -/
+theorem volume_prod_sinAngleMeasure_apply {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) :
+    (volume : Measure ℝ).prod sinAngleMeasure B =
+      ∫⁻ p in B ∩ univ ×ˢ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin p.2) := by
+  rw [volume_prod_sinAngleMeasure, withDensity_apply _ hB, Measure.restrict_restrict hB]
 
 /-- Integrating against `sin δ dδ` is integrating `sin δ · f δ` over `(0, π)`. -/
 theorem lintegral_sinAngleMeasure (f : ℝ → ℝ≥0∞) :
@@ -205,6 +232,47 @@ instance instIsFiniteMeasurePhaseMeasure : IsFiniteMeasure (phaseMeasure ℓ) :=
 theorem phaseMeasure_compl_univ_prod_Ioo : phaseMeasure ℓ (univ ×ˢ Ioo 0 Real.pi)ᶜ = 0 := by
   simp [compl_prod_eq_union]
 
+/-- **The phase measure has full support on the phase cylinder.** It gives positive mass to every
+open set meeting `A = AddCircle ℓ × (0, π)`. -/
+theorem phaseMeasure_pos_of_isOpen {U : Set (AddCircle ℓ × ℝ)} (hU : IsOpen U)
+    (hA : (U ∩ univ ×ˢ Ioo 0 Real.pi).Nonempty) : 0 < phaseMeasure ℓ U := by
+  obtain ⟨⟨a, δ₀⟩, hpU, -, hδ₀⟩ := hA
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1 (hU.mem_nhds hpU)
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hW
+  -- A small interval `(δ₀, δ₀ + ε)` of angles inside `W ∩ (0, π)` has positive `sin δ dδ` mass.
+  set b := min (δ₀ + ε / 2) Real.pi
+  have hb : δ₀ < b := lt_min (by linarith) hδ₀.2
+  have hsub : Ioo δ₀ b ⊆ W := fun x hx => hball (by
+    have h₁ : x < δ₀ + ε / 2 := hx.2.trans_le (min_le_left _ _)
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+    exact ⟨by linarith [hx.1], by linarith⟩)
+  have hW' : 0 < sinAngleMeasure (Ioo δ₀ b) := by
+    rw [sinAngleMeasure_Ioo hδ₀.1.le hb.le (min_le_right _ _), ENNReal.ofReal_pos, sub_pos]
+    exact Real.cos_lt_cos_of_nonneg_of_le_pi hδ₀.1.le (min_le_right _ _) hb
+  have hV' : 0 < (volume : Measure (AddCircle ℓ)) (interior V) :=
+    isOpen_interior.measure_pos _ ⟨a, mem_interior_iff_mem_nhds.2 hV⟩
+  calc 0 < phaseMeasure ℓ (interior V ×ˢ Ioo δ₀ b) := by
+        rw [phaseMeasure_prod]
+        exact ENNReal.mul_pos hV'.ne' hW'.ne'
+    _ ≤ phaseMeasure ℓ U :=
+        measure_mono ((prod_mono interior_subset hsub).trans hVW)
+
+/-- **The support of the phase measure** is the closed cylinder `AddCircle ℓ × [0, π]`, the
+closure of the phase cylinder `A`. -/
+@[simp]
+theorem support_phaseMeasure : (phaseMeasure ℓ).support = univ ×ˢ Icc 0 Real.pi := by
+  have hcl : closure (univ ×ˢ Ioo 0 Real.pi : Set (AddCircle ℓ × ℝ)) = univ ×ˢ Icc 0 Real.pi := by
+    rw [closure_prod_eq, closure_univ, closure_Ioo Real.pi_pos.ne]
+  refine (Measure.support_subset_of_isClosed (isClosed_univ.prod isClosed_Icc) ?_).antisymm ?_
+  · refine measure_mono_null (compl_subset_compl.2 (prod_mono subset_rfl Ioo_subset_Icc_self))
+      (phaseMeasure_compl_univ_prod_Ioo ℓ)
+  · rw [← hcl]
+    refine Measure.isClosed_support.closure_subset_iff.2 fun p hp => ?_
+    rw [Measure.mem_support_iff_forall]
+    intro U hU
+    obtain ⟨V, hVU, hV, hpV⟩ := mem_nhds_iff.1 hU
+    exact (phaseMeasure_pos_of_isOpen ℓ hV ⟨p, hpV, hp⟩).trans_le (measure_mono hVU)
+
 /-- **The phase measure in the coordinate `v = cos δ`.** Its image under `(s, δ) ↦ (s, cos δ)` is
 the product of the Haar measure of `AddCircle ℓ` with Lebesgue measure on `(−1, 1)`. -/
 @[simp]
@@ -245,5 +313,33 @@ theorem map_add_right_phaseMeasure (c : AddCircle ℓ) :
 theorem measurePreserving_add_right_phaseMeasure (c : AddCircle ℓ) :
     MeasurePreserving (Prod.map (· + c) id) (phaseMeasure ℓ) (phaseMeasure ℓ) :=
   ⟨(measurable_add_const c).prodMap measurable_id, map_add_right_phaseMeasure ℓ c⟩
+
+/-! ### The phase measure on the phase cylinder -/
+
+/-- The phase measure `μ_A = ds ⊗ sin δ dδ` read on the phase cylinder
+`A = AddCircle ℓ × (0, π)`: the product of the Haar measure of `AddCircle ℓ` with the pullback of
+`TauCeti.sinAngleMeasure` to `(0, π)`. -/
+def phaseMeasureOn : Measure (AddCircle ℓ × Ioo 0 Real.pi) :=
+  (volume : Measure (AddCircle ℓ)).prod (sinAngleMeasure.comap Subtype.val)
+
+theorem phaseMeasureOn_def :
+    phaseMeasureOn ℓ = (volume : Measure (AddCircle ℓ)).prod (sinAngleMeasure.comap Subtype.val) :=
+  (rfl)
+
+/-- The phase measure on the phase cylinder of a rectangle `s × t` is `|s| · ∫_t sin δ dδ`. -/
+@[simp]
+theorem phaseMeasureOn_prod (s : Set (AddCircle ℓ)) (t : Set (Ioo 0 Real.pi)) :
+    phaseMeasureOn ℓ (s ×ˢ t) = volume s * sinAngleMeasure (Subtype.val '' t) := by
+  rw [phaseMeasureOn_def, Measure.prod_prod,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioo).comap_apply]
+
+/-- The inclusion of the phase cylinder carries `TauCeti.phaseMeasureOn ℓ` to the phase measure
+`μ_A`, which is concentrated on it. -/
+theorem measurePreserving_prodMap_val_phaseMeasureOn :
+    MeasurePreserving (Prod.map id Subtype.val) (phaseMeasureOn ℓ) (phaseMeasure ℓ) := by
+  have h := measurePreserving_prodMap_subtype_coe (volume : Measure (AddCircle ℓ))
+    sinAngleMeasure (measurableSet_Ioo (a := (0 : ℝ)) (b := Real.pi))
+  rwa [← phaseMeasure_def, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 ?_)] at h
+  exact phaseMeasure_compl_univ_prod_Ioo ℓ
 
 end TauCeti

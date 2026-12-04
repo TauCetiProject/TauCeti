@@ -165,8 +165,7 @@ theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
   have hS : Submodule.range (F.map (homOfLE (Nat.le_succ i))) ≤ S := by
     rw [bassDiagram_map_homOfLE_succ]
     exact I.range_yoneda_map_le_smul (hf i)
-  rw [← S.lift_ι _ hS, Category.assoc]
-  exact (Submodule.range_comp_le _ _).trans (I.range_smul_ι_comp_le _)
+  exact I.range_comp_le_smul hS _
 
 /-- **Nakayama's lemma for all modules and T-nilpotence.** For a left ideal `I` of a preadditive
 category `C`, the following are equivalent:

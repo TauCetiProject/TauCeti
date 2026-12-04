@@ -71,6 +71,9 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
   `TauCeti.conjAct_smul_mem_relationSet`, `TauCeti.psu_smul_mem_relationSet`,
   `TauCeti.center_mul_mem_relationSet`: membership characterizations and symmetries of
   `relationSet`.
+* `TauCeti.commutatorProduct_snoc`, `TauCeti.snoc_mem_relationSet_iff`: appending a pair
+  multiplies the commutator product by its commutator, so appending a commuting pair (such as the
+  holonomies `(C, 1)` of a one-handle) preserves the relation.
 * `TauCeti.relationSet_zero_eq_empty`, `TauCeti.isEmpty_relationSet_zero`,
   `TauCeti.instSubsingletonRelationSet`, `TauCeti.nonempty_relationSet_rank_one`: boundary cases
   in genus zero, subsingleton ranks (`r ≤ 1`), and rank one.
@@ -243,6 +246,28 @@ theorem center_mul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     (fun j => ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) ∈ relationSet r ζ g := by
   rw [mem_relationSet, commutatorProduct_center_mul]
   exact hx
+
+/-- Appending a pair `(A, B)` to a tuple multiplies its ordered commutator product on the right
+by `⁅A, B⁆`. -/
+@[simp]
+theorem commutatorProduct_snoc {r g : ℕ}
+    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ)
+    (a : Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProduct r (g + 1) (Fin.snoc x a) = commutatorProduct r g x * ⁅a.1, a.2⁆ := by
+  rw [commutatorProduct_apply, commutatorProduct_apply, List.ofFn_succ', List.prod_concat]
+  simp
+
+/-- Appending a commuting pair `(A, B)` to a tuple does not change its ordered commutator
+product, so the extended tuple lies in the twisted relation set of genus `g + 1` exactly when the
+original tuple lies in that of genus `g`. This is the case of the new holonomies `(C, 1)` of a
+one-handle. -/
+theorem snoc_mem_relationSet_iff {r : ℕ} {ζ : ℂ} {g : ℕ}
+    {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
+    {a : Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
+    (ha : Commute a.1 a.2) :
+    (Fin.snoc x a : Fin (g + 1) → _) ∈ relationSet r ζ (g + 1) ↔ x ∈ relationSet r ζ g := by
+  rw [mem_relationSet, mem_relationSet, commutatorProduct_snoc,
+    commutatorElement_eq_one_iff_commute.2 ha, mul_one]
 
 /-- **The sphere relation set.** In genus zero the product of commutators is empty, so for
 `r ≥ 1` the relation `1 = ζ • 1` has no solution unless `ζ = 1`; in particular, for a primitive
