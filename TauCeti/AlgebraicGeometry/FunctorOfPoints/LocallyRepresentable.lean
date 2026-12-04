@@ -75,14 +75,7 @@ theorem IsLocallyRepresentable.of_iso {F G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ 
     · have hiso : ∀ X, IsIso (((U i).fromPreimage e.inv).app X) := by
         intro X
         rw [isIso_iff_bijective]
-        refine ⟨fun x y h ↦ Subtype.ext ?_, fun y ↦ ⟨⟨e.hom.app X y.val, ?_⟩, Subtype.ext ?_⟩⟩
-        · -- `fromPreimage` applies `e.inv` to the underlying point.
-          have h' : e.inv.app X x.val = e.inv.app X y.val := congr_arg Subtype.val h
-          simpa using congr_arg (e.hom.app X) h'
-        · simp
-        · -- `fromPreimage` applies `e.inv` to the underlying point.
-          change e.inv.app X (e.hom.app X y.val) = y.val
-          simp
+        exact Set.restrictPreimage_bijective ((U i).obj X) (e.symm.app X).toEquiv.bijective
       have : IsIso ((U i).fromPreimage e.inv) := NatIso.isIso_of_isIso_app _
       exact isRepresentable_of_natIso _ (asIso ((U i).fromPreimage e.inv)).symm
     · rw [jointlySurjectiveZariski_iff] at hcov ⊢
