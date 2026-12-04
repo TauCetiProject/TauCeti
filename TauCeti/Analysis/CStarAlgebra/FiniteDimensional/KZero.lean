@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Pi
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.ProjectionKZero
 import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 
@@ -142,9 +143,8 @@ theorem mem_scale_iff_cstarMatrixRankEquiv_mem_Icc {x : ProjectionKZero (CStarMa
     exact ⟨Int.natCast_nonneg _, Int.ofNat_le.2 (rank_le_card_width _)⟩
   · -- Realize the coordinate by a diagonal projection of that rank.
     obtain ⟨p, hp, hrank⟩ := exists_isStarProjection_rank_eq (K := ℂ) (Int.toNat_le.2 hle)
-    have ha : IsStarProjection (CStarMatrix.ofMatrix p) := by
-      rw [CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv]
-      exact hp.map _
+    have ha : IsStarProjection (CStarMatrix.ofMatrix p) :=
+      CStarMatrix.isStarProjection_ofMatrix_iff.2 hp
     refine mem_scale_iff.2 ⟨_, ha.map (Matrix.singleNonUnitalStarRingHom _ (0 : Fin 1)),
       (cstarMatrixRankEquiv m).injective ?_⟩
     rw [cstarMatrixRankEquiv_of_mk_fin_one, Matrix.singleNonUnitalStarRingHom_apply,
@@ -178,10 +178,9 @@ theorem isStarProjection_single_piSingle_single (i : ι) (p : n i) :
     IsStarProjection (Matrix.single (0 : Fin 1) (0 : Fin 1)
       (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) :
         ∀ i, CStarMatrix (n i) (n i) ℂ)) := by
-  have he : IsStarProjection (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) := by
-    rw [CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv]
-    exact IsStarProjection.map
-      ⟨by simp [IsIdempotentElem], by simp [IsSelfAdjoint, star_eq_conjTranspose]⟩ _
+  have he : IsStarProjection (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) :=
+    CStarMatrix.isStarProjection_ofMatrix_iff.2
+      ⟨by simp [IsIdempotentElem], by simp [IsSelfAdjoint, star_eq_conjTranspose]⟩
   rw [← Matrix.singleNonUnitalStarRingHom_apply,
     ← NonUnitalStarAlgHom.single_apply (R := ℂ) (A := fun i ↦ CStarMatrix (n i) (n i) ℂ)]
   exact (he.map _).map _
@@ -297,8 +296,8 @@ theorem mem_scale_iff_cstarMatrixPiRankEquiv_mem_Icc
       (Int.toNat_le.2 (hle i) : _ ≤ Fintype.card (n i))
     have ha : IsStarProjection (fun i ↦ CStarMatrix.ofMatrix (p i) :
         ∀ i, CStarMatrix (n i) (n i) ℂ) :=
-      ⟨funext fun i ↦ ((hp i).map CStarMatrix.ofMatrixStarAlgEquiv).isIdempotentElem,
-        funext fun i ↦ ((hp i).map CStarMatrix.ofMatrixStarAlgEquiv).isSelfAdjoint⟩
+      ⟨funext fun i ↦ (CStarMatrix.isStarProjection_ofMatrix_iff.2 (hp i)).isIdempotentElem,
+        funext fun i ↦ (CStarMatrix.isStarProjection_ofMatrix_iff.2 (hp i)).isSelfAdjoint⟩
     refine mem_scale_iff.2 ⟨_, ha.map (Matrix.singleNonUnitalStarRingHom _ (0 : Fin 1)),
       (cstarMatrixPiRankEquiv n).injective (funext fun i ↦ ?_)⟩
     rw [cstarMatrixPiRankEquiv_of_mk_fin_one, Matrix.singleNonUnitalStarRingHom_apply,
