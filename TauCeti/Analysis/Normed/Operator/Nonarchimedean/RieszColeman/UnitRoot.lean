@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.FiniteSlope
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Operator.Restrict
 
 /-!
 # The operator norm bounds the slopes, and the unit-root part
@@ -36,7 +37,8 @@ slope `0`, and the finite-slope summand `M_(≤0) = ker Q_(≤0)*(u)` is the uni
 `M_(=0)`: the Riesz–Coleman summand of the slope-`0` factor of
 `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_pureSlope` is the same. In the
 theory of `p`-adic families this is the *ordinary part* of `u`. Without the norm bound the two
-summands differ: `M_(≤0)` also contains the eigenvectors of negative slope.
+summands can differ: `M_(≤0)` also contains the eigenvectors of negative slope, as for
+`diag(p^(-1), 1, p, …)`.
 
 ## Main results
 
@@ -92,8 +94,8 @@ theorem IsPrCompact.norm_leadingCoeff_le_norm_pow (hu : u.IsPrCompact) {Q : K[X]
   have hdet : ‖Q.leadingCoeff‖ = ‖w.det‖ := by
     have hcoeff := LinearMap.coeff_projectiveCharpolyRev_finrank (w : E.range →ₗ[K] E.range)
     rw [hchar, hrank] at hcoeff
-    rw [leadingCoeff, hcoeff, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-  have hw : ‖w‖ ≤ ‖u‖ := opNorm_le_bound _ (norm_nonneg u) fun x ↦ u.le_opNorm x
+    simp [leadingCoeff, hcoeff]
+  have hw : ‖w‖ ≤ ‖u‖ := u.opNorm_restrict_le _
   calc ‖Q.leadingCoeff‖ = ‖w.det‖ := hdet
     _ ≤ ‖w‖ ^ Module.finrank K E.range := w.norm_det_le_opNorm_pow
     _ ≤ ‖u‖ ^ Q.natDegree := by
@@ -111,32 +113,28 @@ the Fredholm polygon of `u` satisfies `b ^ (-σ) ≤ ‖u‖`, that is, `σ ≥ 
 theorem IsPrCompact.rpow_neg_le_norm (hu : u.IsPrCompact) {σ : ℝ}
     (hσ : u.charPowerSeries.newtonSlopeMultiplicity v σ ≠ 0) : b ^ (-σ) ≤ ‖u‖ := by
   obtain ⟨Q, S, E, hQS, hQ, -, -, -⟩ := hu.exists_isRieszColemanProjection_finiteSlope v hb hv σ
+  have hN := hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv σ
   have hv0 : ∀ x, v x = ⊤ → x = 0 := fun _ ↦ v.top_iff.mp
   have hQ0 : Q.natTrailingDegree = 0 :=
     natTrailingDegree_eq_zero_of_constantCoeff_ne_zero (by simp [hQS.coeff_zero_eq_one])
-  -- The slopes of `Q` are the slopes of `H_u` at most `σ`, and `σ` is one of them.
-  have hcount (s : ℝ) : (Q.newtonSlopes v).count s =
-      if s ≤ σ then u.charPowerSeries.newtonSlopeMultiplicity v s else 0 := by
-    rw [← Polynomial.newtonSlopeMultiplicity_coe, hQ]
-  have hle : ∀ s ∈ Q.newtonSlopes v, s ≤ σ := fun s hs ↦ by
-    by_contra hsσ
-    simpa [hcount, hsσ] using Multiset.count_ne_zero.mpr hs
   have hcard : (Q.newtonSlopes v).card = Q.natDegree := by
     rw [card_newtonSlopes _ _ hv0, hQ0, Nat.sub_zero]
-  have hσQ : σ ∈ Q.newtonSlopes v := Multiset.count_ne_zero.mp (by simpa [hcount] using hσ)
+  -- The slopes of `Q` are the slopes of `H_u` at most `σ`, and `σ` is one of them.
+  have hσQ : σ ∈ Q.newtonSlopes v := Multiset.count_ne_zero.mp
+    (by simpa [← Polynomial.newtonSlopeMultiplicity_coe, hQ] using hσ)
   have hd : Q.natDegree ≠ 0 := hcard ▸ (Multiset.card_pos_iff_exists_mem.mpr ⟨σ, hσQ⟩).ne'
   -- The valuation of the leading coefficient of `Q` is the sum of its slopes, at most `deg Q • σ`.
-  have hsum := sum_newtonSlopes Q v hv0
-  rw [trailingCoeff, hQ0, hQS.coeff_zero_eq_one, v.map_one, WithTop.untop₀_zero, sub_zero] at hsum
+  have hsum : (Q.newtonSlopes v).sum = (v Q.leadingCoeff).untop₀ := by
+    simpa [trailingCoeff, hQ0, hQS.coeff_zero_eq_one] using sum_newtonSlopes Q v hv0
   have hvlead : (v Q.leadingCoeff).untop₀ ≤ Q.natDegree * σ := by
     rw [← hsum, ← nsmul_eq_mul, ← hcard]
-    exact Multiset.sum_le_card_nsmul _ _ hle
+    exact Multiset.sum_le_card_nsmul _ _ fun s hs ↦
+      hQS.le_of_mem_newtonSlopes v hb hv hN.toIsDistinguished hs
   have hlead : (b ^ (-σ)) ^ Q.natDegree ≤ ‖Q.leadingCoeff‖ := by
     rw [hv _ (leadingCoeff_ne_zero.mpr (hQS.coe_ne_zero ∘ congrArg _)), ← Real.rpow_natCast,
       ← Real.rpow_mul (zero_lt_one.trans hb).le]
     exact Real.rpow_le_rpow_of_exponent_le hb.le (by linarith)
-  have hcop := hQS.isCoprime (hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv σ)
-    (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ)
+  have hcop := hQS.isCoprime hN (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ)
   exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg u) hd).mp <| hlead.trans <|
     hu.norm_leadingCoeff_le_norm_pow hQS.coeff_zero_eq_one hQS.isEntire hQS.eq_mul hcop
 
@@ -176,14 +174,10 @@ theorem IsPrCompact.newtonSlopes_eq_replicate_of_norm_le_one (hu : u.IsPrCompact
   refine newtonSlopes_eq_replicate_of_forall_eq (fun _ ↦ v.top_iff.mp)
     (by simp [hQS.coeff_zero_eq_one]) fun s hs ↦ ?_
   -- The slopes of `Q` are those of `H_u` at most `0`, and `H_u` has none below `0`.
-  have hcount := hQS.newtonSlopeMultiplicity_left v hb hv hN.toIsDistinguished s
-  rw [Polynomial.newtonSlopeMultiplicity_coe] at hcount
-  have hs0 : s ≤ 0 := by
-    by_contra h
-    simp only [h, ↓reduceIte, Multiset.count_eq_zero] at hcount
-    exact hcount hs
+  have hs0 : s ≤ 0 := hQS.le_of_mem_newtonSlopes v hb hv hN.toIsDistinguished hs
   refine le_antisymm hs0 (not_lt.mp fun hlt ↦ ?_)
-  simp only [hs0, ↓reduceIte] at hcount
+  have hcount := hQS.newtonSlopeMultiplicity_left v hb hv hN.toIsDistinguished s
+  simp only [Polynomial.newtonSlopeMultiplicity_coe, hs0, ↓reduceIte] at hcount
   rw [hu.newtonSlopeMultiplicity_charPowerSeries_eq_zero_of_norm_le_one v hb hv hu1 hlt,
     Multiset.count_eq_zero] at hcount
   exact hcount hs
@@ -208,21 +202,7 @@ theorem IsPrCompact.eq_of_dvd_of_norm_le_one (hu : u.IsPrCompact) (hu1 : ‖u‖
   have hdeg : g.natDegree = Q.natDegree := by
     rw [hgdeg, hQS.natDegree_eq,
       hu.finsum_newtonSlopeMultiplicity_Iic_zero_of_norm_le_one v hb hv hu1]
-  -- A factor of `Q` of the same degree is `Q` up to a nonzero scalar `a`, so `Q*(u) = a • g*(u)`.
-  obtain ⟨c, hc⟩ := hgQ
   have hQ0 : Q ≠ 0 := fun h ↦ by simpa [h] using hQS.coeff_zero_eq_one
-  have hc0 : c ≠ 0 := right_ne_zero_of_mul (hc ▸ hQ0)
-  have hcdeg : c.natDegree = 0 := by
-    rw [hc, natDegree_mul (left_ne_zero_of_mul (hc ▸ hQ0)) hc0] at hdeg
-    omega
-  have ha : c.coeff 0 ≠ 0 := fun h ↦ hc0 (by rw [eq_C_of_natDegree_eq_zero hcdeg, h, map_zero])
-  have hrev : Polynomial.aeval u Q.reverse = Units.mk0 _ ha • Polynomial.aeval u g.reverse := by
-    rw [Units.smul_def, Units.val_mk0, hc]
-    conv_lhs => rw [eq_C_of_natDegree_eq_zero hcdeg]
-    rw [reverse_mul_of_domain, reverse_C, map_mul, aeval_C, Algebra.smul_def]
-    exact (Algebra.commutes _ _).symm
-  have hE'' := hE'.toIsSpectralProjection.units_smul_spectral (Units.mk0 _ ha)
-  rw [← hrev] at hE''
-  exact hE''.unique hE.toIsSpectralProjection
+  exact hE.eq_of_dvd_of_natDegree_le hE' (leadingCoeff_ne_zero.mpr hQ0).isUnit hgQ hdeg.ge
 
 end ContinuousLinearMap

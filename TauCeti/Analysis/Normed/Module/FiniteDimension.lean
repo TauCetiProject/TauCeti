@@ -357,8 +357,8 @@ private theorem exists_norm_det_le_mul_opNorm_pow :
   obtain ⟨d, hd, hdf, -, hdinv⟩ := rescale_to_shell hc hδ hf
   have hlt : ‖d‖ ^ Module.finrank 𝕜 E * ‖f.det‖ < 1 := by
     have h := hball (x := d • f) (by rwa [dist_zero_right])
-    rwa [dist_eq_norm, hdet0, sub_zero, det, toLinearMap_smul, LinearMap.det_smul, norm_mul,
-      norm_pow] at h
+    rw [dist_eq_norm, hdet0, sub_zero] at h
+    simpa [det, LinearMap.det_smul] using h
   calc ‖f.det‖ ≤ ‖d‖⁻¹ ^ Module.finrank 𝕜 E := by
         rw [inv_pow, ← one_div, le_div_iff₀' (by positivity)]
         exact hlt.le
@@ -383,8 +383,8 @@ theorem norm_det_le_opNorm_pow (f : E →L[𝕜] E) : ‖f.det‖ ≤ ‖f‖ ^ 
   by_contra! hlt
   rcases (show 0 ≤ B by positivity).eq_or_lt with hB0 | hB0
   · have h0 := hpow 0
-    rw [← hB0, zero_add, zero_pow one_ne_zero, mul_zero, pow_one] at h0
-    exact (h0.trans_lt (hB0 ▸ hlt)).false
+    simp [← hB0] at h0
+    simp [← hB0, h0] at hlt
   -- The powers of `‖det f‖ / B > 1` are unbounded, but they are bounded by `C`.
   have hr : 1 < ‖f.det‖ / B := (one_lt_div hB0).mpr hlt
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt C hr
