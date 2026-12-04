@@ -24,7 +24,8 @@ dualizable quasicoherent sheaves.
 A finite projective module also forms an exact pairing with its algebraic dual `Module.Dual R M`
 (`ModuleCat.exactPairingDual`), transported from the internal-Hom dual. Its evaluation is
 `f ⊗ m ↦ f m`, and its coevaluation is a finite dual basis: under `M ⊗ M^∨ ≅ End M` it is the
-identity.
+identity. More generally, the coevaluation of every exact pairing `(M, Y)` is a finite dual basis
+of `M` for the functionals `m ↦ ε(y ⊗ m)` (`ModuleCat.dualTensorHom_comm_lTensor_coevaluation`).
 
 A module identified with the ring has its internal Hom into the unit, which is its dual when it
 is finite projective, identified with the ring by evaluation at the element corresponding to `1`
@@ -106,27 +107,42 @@ theorem evaluation_dual_tmul [Module.Finite R M] [Module.Projective R M]
   -- lemma does not fire through the `ModuleCat.of` carrier of the dual.
   rfl
 
+/-- The coevaluation of any exact pairing `(M, Y)` is a finite dual basis of `M`: writing it as
+`1 ↦ ∑ mᵢ ⊗ yᵢ`, every `x : M` is `∑ ε(yᵢ ⊗ x) • mᵢ`. Equivalently, after each `yᵢ` is sent to
+the functional `m ↦ ε(yᵢ ⊗ m)`, the coevaluation is the identity under the identification of
+`M ⊗ M^∨` with `End M`, `m ⊗ f ↦ (x ↦ f x • m)`. -/
+theorem dualTensorHom_comm_lTensor_coevaluation {Y : ModuleCat.{u} R} [ExactPairing M Y] :
+    dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
+      (((TensorProduct.mk R Y M).compr₂ (ε_ M Y).hom).lTensor M ((η_ M Y).hom 1))) =
+        LinearMap.id := by
+  ext x
+  have h := congrArg (fun φ ↦ (ρ_ M).hom.hom (φ.hom ((1 : R) ⊗ₜ x)))
+    (ExactPairing.evaluation_coevaluation M Y)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
+    MonoidalCategory.leftUnitor_hom_apply, one_smul,
+    MonoidalCategory.whiskerRight_apply] at h
+  refine Eq.trans ?_ h
+  generalize (η_ M Y).hom 1 = c
+  induction c using TensorProduct.inductionOn with
+  | tmul m y =>
+    -- The associator and the whiskering act on pure tensors by definition
+    -- (`ModuleCat.MonoidalCategory.associator_hom_apply` and `whiskerLeft_apply`), but those
+    -- lemmas do not fire here, so the right unitor's formula is applied up to definitional
+    -- equality.
+    exact (MonoidalCategory.rightUnitor_hom_apply m _).symm
+  | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+
 /-- The coevaluation of the algebraic dual is a finite dual basis: under the identification of
 `M ⊗ M^∨` with `End M`, `m ⊗ f ↦ (x ↦ f x • m)`, it is the identity. -/
 theorem dualTensorHom_comm_coevaluation_dual [Module.Finite R M] [Module.Projective R M] :
     dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
       ((η_ M (ModuleCat.of R (Module.Dual R M))).hom 1)) = LinearMap.id := by
-  ext x
-  have h := congrArg (fun φ ↦ (ρ_ M).hom.hom (φ.hom ((1 : R) ⊗ₜ x)))
-    (ExactPairing.evaluation_coevaluation M (ModuleCat.of R (Module.Dual R M)))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
-    MonoidalCategory.leftUnitor_hom_apply, one_smul,
-    MonoidalCategory.whiskerRight_apply] at h
-  refine Eq.trans ?_ h
-  generalize (η_ M (ModuleCat.of R (Module.Dual R M))).hom 1 = c
-  induction c using TensorProduct.inductionOn with
-  | tmul m f =>
-    -- The associator and the whiskering act on pure tensors by definition
-    -- (`ModuleCat.MonoidalCategory.associator_hom_apply`), but those lemmas do not fire here.
-    change _ = (ρ_ M).hom.hom (m ⊗ₜ (ε_ M (ModuleCat.of R (Module.Dual R M))).hom (f ⊗ₜ x))
-    rw [evaluation_dual_tmul]
-    exact (MonoidalCategory.rightUnitor_hom_apply m (f x)).symm
-  | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+  have h : (TensorProduct.mk R (ModuleCat.of R (Module.Dual R M)) M).compr₂
+      (ε_ M (ModuleCat.of R (Module.Dual R M))).hom = LinearMap.id := by
+    ext f m
+    exact evaluation_dual_tmul M f m
+  have := dualTensorHom_comm_lTensor_coevaluation M (Y := ModuleCat.of R (Module.Dual R M))
+  rwa [h, LinearMap.lTensor_id, LinearMap.id_apply] at this
 
 /-- A dualizable module is finite projective: its coevaluation gives a finite dual basis. -/
 theorem finite_projective_of_hasLeftDual [HasLeftDual M] :
