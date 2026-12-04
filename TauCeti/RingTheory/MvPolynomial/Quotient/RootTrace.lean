@@ -324,12 +324,9 @@ private theorem polystable_projectionPairing_toRootStage_mk (m : ℕ) (f g : P) 
         (PolystableBlock.toRootStage _ _ (blockEquiv rfl (π g))) =
       blockEquiv (zero_pow (NeZero.ne _))
         (projectionPairing m (toRoot m (π f)) (toRoot m (π g))) := by
-  rw [blockEquiv_mk, blockEquiv_mk, PolystableBlock.projectionPairing_toRootStage, ← map_mul,
-    PolystableBlock.projectionTrace_toRootStage_mk, projectionPairing_toRoot, ← map_mul,
-    projectionTrace_toRoot_mk, blockEquiv_mk,
-    Finset.sum_eq_single_of_mem 0 (Finset.mem_range.2 (Nat.pos_of_neZero _))
-      fun k _ hk ↦ by rw [zero_pow hk, zero_smul]]
-  rw [pow_zero, one_smul, show (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ 0) = 0 by ext; simp]
+  simp [blockEquiv_mk, ← map_mul, PolystableBlock.projectionTrace_toRootStage_mk,
+    projectionTrace_toRoot_mk, zero_pow_eq, ite_smul, Nat.pos_of_neZero,
+    show (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ 0) = 0 by ext; simp]
 
 /-! The perfectness of the root-stage pairing is the case `R = ZMod p`, `ϖ = 0`, `n = p ^ m` of the
 `LinearMap.IsPerfPair` instance for `TauCeti.PolystableBlock.projectionPairing`, transported along
@@ -366,15 +363,14 @@ private theorem projectionPairing_surjective (m : ℕ) :
       map_smul' b z := by
         obtain ⟨c, rfl⟩ := (PolystableBlock.toRootStage _ _).surjective z
         obtain ⟨c, rfl⟩ := e₀.surjective c
-        obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective c
         obtain ⟨b, rfl⟩ := e.surjective b
         obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-        simp only [e, e₀, blockEquiv_mk, PolystableBlock.smul_toRootStage,
-          PolystableBlock.rootMap_mk, ← map_mul, AddEquiv.symm_apply_apply]
         -- The root map is `expand (p ^ m)`, which is the `p ^ m`-th power on the hypersurface.
-        rw [← blockEquiv_mk rfl, RingEquiv.symm_apply_apply, map_mul, mk_expand, ← smul_toRoot,
-          LinearMap.map_smul, smul_eq_mul, map_mul, blockEquiv_mk, RingHom.id_apply,
-          ← blockEquiv_mk rfl g, RingEquiv.symm_apply_apply, smul_eq_mul] }
+        have h : PolystableBlock.rootMap _ _ (e (π a)) = e₀ (π a ^ p ^ m) := by
+          simp only [e, e₀, blockEquiv_mk, PolystableBlock.rootMap_mk, ← mk_expand]
+        simp only [PolystableBlock.smul_toRootStage, AddEquiv.symm_apply_apply, h, ← map_mul,
+          RingEquiv.symm_apply_apply, ← smul_toRoot]
+        simp [-smul_toRoot] }
   obtain ⟨x, hx⟩ := (LinearMap.IsPerfPair.bijective_left
     (PolystableBlock.projectionPairing (σ := σ) (p ^ m) (0 : ZMod p))).2 φ'
   obtain ⟨c, rfl⟩ := (PolystableBlock.toRootStage _ _).surjective x
