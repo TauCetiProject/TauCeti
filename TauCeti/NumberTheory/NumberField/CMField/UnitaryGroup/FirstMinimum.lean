@@ -77,6 +77,16 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
         (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
   (rfl)
 
+/-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
+def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
+  WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
+
+/-- A single coordinate of `V.archCoordsAt w y`. -/
+@[simp]
+theorem archCoordsAt_apply (w : InfinitePlace E) (y : ι → E) (i : ι) :
+    V.archCoordsAt w y i = V.archCoords y (i, w) :=
+  (rfl)
+
 /-- The zero vector has zero archimedean coordinates. -/
 @[simp]
 theorem archCoords_zero : V.archCoords 0 = 0 := by
@@ -165,6 +175,15 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
       (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
+
+/-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
+theorem norm_archCoordsAt_le_vectorLength (w : InfinitePlace E) (y : ι → E) :
+    ‖V.archCoordsAt w y‖ ≤ V.vectorLength y := by
+  have hsq : ‖V.archCoordsAt w y‖ ^ 2 ≤ V.vectorLength y ^ 2 := by
+    rw [vectorLength_def, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type_right]
+    exact Finset.single_le_sum (f := fun v : InfinitePlace E ↦ ∑ i : ι, ‖V.archCoords y (i, v)‖ ^ 2)
+      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
+  exact le_of_sq_le_sq hsq (V.vectorLength_nonneg y)
 
 /-- A rational lattice has only finitely many vectors of length at most a given bound. -/
 theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :

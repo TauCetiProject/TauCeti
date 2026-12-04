@@ -51,8 +51,7 @@ applied to the second argument. -/
 theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (w : InfinitePlace E) (x y : ι → E) :
     w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
-      inner ℂ (WithLp.toLp 2 fun i ↦ V.archCoords x (i, w))
-        (PiLp.sign (𝕜 := ℂ) s (WithLp.toLp 2 fun i ↦ V.archCoords y (i, w))) := by
+      inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
   let f := algebraMap E (InfiniteAdeleRing E)
   let φ : InfiniteAdeleRing E →+* ℂ :=
     (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
@@ -74,16 +73,24 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
   have hφ_apply (a : InfiniteAdeleRing E) :
       φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
     congrArg (InfinitePlace.Completion.extensionEmbedding w) (Pi.evalRingHom_apply _ w a)
-  have hφ : w.embedding (star x ⬝ᵥ V.gram *ᵥ y) = φ (f (star x ⬝ᵥ V.gram *ᵥ y)) :=
-    (RingHom.congr_fun (InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w)
-      (star x ⬝ᵥ V.gram *ᵥ y)).symm
-  rw [hφ, hpair, RingHom.map_dotProduct, dotProduct, PiLp.inner_apply]
+  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w, ← hφ_apply, hpair,
+    RingHom.map_dotProduct, dotProduct, PiLp.inner_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, mulVec_diagonal, map_mul, map_intCast]
   simp only [Pi.star_apply, hφ_apply, InfiniteAdeleRing.extensionEmbedding_star_apply,
-    RCLike.inner_apply, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul, archCoords_apply,
-    u, v, A, f]
+    RCLike.inner_apply, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul, archCoordsAt_apply,
+    archCoords_apply, u, v, A, f]
   ring
+
+/-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
+theorem norm_embedding_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (w : InfinitePlace E) (x y : ι → E) :
+    w (star x ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by
+  rw [← InfinitePlace.norm_embedding_eq, V.embedding_gram_eq_inner_sign w x y]
+  calc ‖inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y))‖
+      ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
+        norm_inner_le_norm _ _
+    _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
 
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
@@ -99,15 +106,11 @@ theorem trace_gram_eq_two_mul_inner_archCoords_sign {s : ι → ℤˣ}
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat]
   congr 1
-  have hemb : InfinitePlace.Completion.extensionEmbedding w
-      ((algebraMap E (InfiniteAdeleRing E) (star x ⬝ᵥ V.gram *ᵥ y)) w) =
-      w.embedding (star x ⬝ᵥ V.gram *ᵥ y) :=
-    RingHom.congr_fun (InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w)
-      (star x ⬝ᵥ V.gram *ᵥ y)
-  rw [hemb, V.embedding_gram_eq_inner_sign w x y, PiLp.inner_apply, Complex.re_sum]
+  rw [InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
+    V.embedding_gram_eq_inner_sign w x y, PiLp.inner_apply, Complex.re_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [t, PiLp.sign_apply, Function.comp_apply, Units.smul_def, zsmul_eq_mul,
-    real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
+    archCoordsAt_apply, real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
 
 /-- In a positive definite frame the signs are all one, so the trace is twice the ordinary
 Euclidean inner product of the archimedean coordinates. -/

@@ -27,8 +27,8 @@ algebraic integer `N · ⟨y', γ y⟩`
 (`TauCeti.FramedHermitianSpace.isIntegral_star_dotProduct_gram_mulVec`),
 whose norm product across all infinite places is at least `1`
 (`TauCeti.GlobalNumberFields.one_le_prod_infinitePlace_pow_mult`); Cauchy–Schwarz
-(`TauCeti.FramedHermitianSpace.embedding_gram_eq_inner_sign`) and the `ℓ²` operator norm
-bound each local factor.
+(`TauCeti.FramedHermitianSpace.norm_embedding_gram_le`) and the `ℓ²` operator norm bound each local
+factor.
 
 ## Main results
 
@@ -53,93 +53,50 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
 
-/-- Coordinates of a rational vector at a single infinite place `w`. -/
-private def coordsAt (V : FramedHermitianSpace E s) (w : InfinitePlace E) (y : ι → E) :
-    EuclideanSpace ℂ ι :=
-  WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
+/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`. -/
+private def archMatrixAt (w : InfinitePlace E) (g : adelicUnitaryGroup E s) : Matrix ι ι ℂ :=
+  ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
+    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
 
-/-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
-private theorem norm_coordsAt_le_vectorLength (V : FramedHermitianSpace E s)
-    (w : InfinitePlace E) (y : ι → E) :
-    ‖V.coordsAt w y‖ ≤ V.vectorLength y := by
-  have hsq : ‖V.coordsAt w y‖ ^ 2 ≤ V.vectorLength y ^ 2 := by
-    rw [vectorLength_def, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type_right]
-    exact Finset.single_le_sum (f := fun v : InfinitePlace E ↦ ∑ i : ι, ‖V.archCoords y (i, v)‖ ^ 2)
-      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
-  exact le_of_sq_le_sq hsq (V.vectorLength_nonneg y)
-
-/-- Local Cauchy–Schwarz bound for the hermitian pairing at an infinite place. -/
-private theorem norm_embedding_gram_le (V : FramedHermitianSpace E s)
-    (w : InfinitePlace E) (y' y : ι → E) :
-    w (star y' ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.coordsAt w y'‖ * ‖V.coordsAt w y‖ := by
-  rw [← InfinitePlace.norm_embedding_eq, V.embedding_gram_eq_inner_sign w y' y]
-  calc ‖inner ℂ (V.coordsAt w y') (PiLp.sign (𝕜 := ℂ) s (V.coordsAt w y))‖
-      ≤ ‖V.coordsAt w y'‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.coordsAt w y)‖ := norm_inner_le_norm _ _
-    _ = ‖V.coordsAt w y'‖ * ‖V.coordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
-
-/-- At an infinite place `w`, a rational point `γ` acts on the local coordinates of `V` by the
-`w`-component of `V.rationalEmbedding γ`. -/
-private theorem norm_coordsAt_mulVec_le (V : FramedHermitianSpace E s) (γ : unitaryGroupOf V.gram)
-    (w : InfinitePlace E) (y : ι → E) :
-    ‖V.coordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y)‖ ≤
-      ‖(((V.rationalEmbedding γ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-          Matrix ι ι (InfiniteAdeleRing E)).map
-        ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)))‖ *
-        ‖V.coordsAt w y‖ := by
-  let φ : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  let M : Matrix ι ι (InfiniteAdeleRing E) :=
-    ((V.rationalEmbedding γ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-      Matrix ι ι (InfiniteAdeleRing E))
-  have hframe : (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
-      (↑(GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E)) :
-        Matrix ι ι (InfiniteAdeleRing E)) =
-      M * (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) := by
-    simp only [M, coe_rationalEmbedding, ← Units.val_mul, mul_assoc, mul_inv_cancel, mul_one]
-  have hvec : V.coordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
-      WithLp.toLp 2 (M.map φ *ᵥ (V.coordsAt w y).ofLp) := by
+/-- At an infinite place `w`, a rational point `γ` acts on `V.archCoordsAt w` by
+`archMatrixAt w (V.rationalEmbedding γ)`. -/
+private theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
+    (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
+    ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y)‖ ≤
+      ‖archMatrixAt w (V.rationalEmbedding γ)‖ * ‖V.archCoordsAt w y‖ := by
+  have hvec : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
+      WithLp.toLp 2 (archMatrixAt w (V.rationalEmbedding γ) *ᵥ (V.archCoordsAt w y).ofLp) := by
     ext i
-    have hmap : algebraMap E (InfiniteAdeleRing E) ∘ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
-        (↑(GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E)) :
-          Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
-      funext fun j ↦ (algebraMap E (InfiniteAdeleRing E)).map_mulVec _ _ j
-    have hφ_apply (a : InfiniteAdeleRing E) :
-        φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
-      congrArg (InfinitePlace.Completion.extensionEmbedding w) (Pi.evalRingHom_apply _ w a)
-    simp only [coordsAt, archCoords_apply, ← hφ_apply]
-    rw [hmap, mulVec_mulVec, hframe, ← mulVec_mulVec, φ.map_mulVec]
-    -- `WithLp.ofLp (WithLp.toLp 2 v) = v` definitionally on the RHS.
-    exact Eq.refl _
+    simp only [archCoordsAt_apply]
+    rw [V.archCoords_apply_eq_sum_mul_archCoords_smul (V.rationalEmbedding γ), mulVec_apply_eq_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [archMatrixAt, Matrix.map_apply, RingHom.comp_apply, Pi.evalRingHom_apply,
+      V.archCoords_smul_rationalEmbedding_mulVec γ y, archCoordsAt_apply]
   rw [hvec]
-  exact Matrix.l2_opNorm_mulVec (M.map φ) (V.coordsAt w y)
+  exact Matrix.l2_opNorm_mulVec _ _
 
 /-- Place-by-place upper bound for the archimedean absolute value of `N * ⟨y', γ y⟩`. -/
 private theorem infinitePlace_mul_gram_le (V : FramedHermitianSpace E s)
     (γ : unitaryGroupOf V.gram) (y y' : ι → E) (N : ℕ) {δ : ℝ}
     (hδ : V.vectorLength y * V.vectorLength y' ≤ δ) (w : InfinitePlace E) :
     w ((N : E) * (star y' ⬝ᵥ V.gram *ᵥ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y))) ≤
-      (N : ℝ) * δ *
-        ‖(((V.rationalEmbedding γ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-            Matrix ι ι (InfiniteAdeleRing E)).map
-          ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)))‖ := by
+      (N : ℝ) * δ * ‖archMatrixAt w (V.rationalEmbedding γ)‖ := by
   set γy : ι → E := ((γ : GL ι E) : Matrix ι ι E) *ᵥ y
   set z : E := star y' ⬝ᵥ V.gram *ᵥ γy
-  let M : Matrix ι ι ℂ :=
-    ((V.rationalEmbedding γ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-      Matrix ι ι (InfiniteAdeleRing E)).map
-      ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
   have h1 : w ((N : E) * z) = (N : ℝ) * w z := by
     rw [map_mul, ← InfinitePlace.norm_embedding_eq, map_natCast, Complex.norm_natCast]
-  have h2 : ‖V.coordsAt w γy‖ ≤ ‖M‖ * ‖V.coordsAt w y‖ := V.norm_coordsAt_mulVec_le γ w y
-  have h3 : w z ≤ ‖V.coordsAt w y'‖ * ‖V.coordsAt w γy‖ := V.norm_embedding_gram_le w y' γy
+  have h2 := V.norm_archCoordsAt_mulVec_le γ w y
+  have h3 := V.norm_embedding_gram_le w y' γy
   have hlen : 0 ≤ V.vectorLength y' := V.vectorLength_nonneg y'
   calc w ((N : E) * z)
       = (N : ℝ) * w z := h1
-    _ ≤ (N : ℝ) * (‖V.coordsAt w y'‖ * ‖V.coordsAt w γy‖) := by gcongr
-    _ ≤ (N : ℝ) * (V.vectorLength y' * (‖M‖ * V.vectorLength y)) := by
-        grw [h2, V.norm_coordsAt_le_vectorLength w y', V.norm_coordsAt_le_vectorLength w y]
-    _ = (N : ℝ) * (V.vectorLength y * V.vectorLength y') * ‖M‖ := by ring
-    _ ≤ (N : ℝ) * δ * ‖M‖ := by gcongr
+    _ ≤ (N : ℝ) * (‖V.archCoordsAt w y'‖ * ‖V.archCoordsAt w γy‖) := by gcongr
+    _ ≤ (N : ℝ) * (V.vectorLength y' *
+          (‖archMatrixAt w (V.rationalEmbedding γ)‖ * V.vectorLength y)) := by
+        grw [h2, V.norm_archCoordsAt_le_vectorLength w y', V.norm_archCoordsAt_le_vectorLength w y]
+    _ = (N : ℝ) * (V.vectorLength y * V.vectorLength y') *
+          ‖archMatrixAt w (V.rationalEmbedding γ)‖ := by ring
+    _ ≤ (N : ℝ) * δ * ‖archMatrixAt w (V.rationalEmbedding γ)‖ := by gcongr
 
 /-- **Archimedean stretching for rational points pairing short lattice vectors.** For a compact
 set `Ω` in the finite adelic unitary group `G_f`, there is `c > 0` such that whenever `y, y'` lie
@@ -190,14 +147,12 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (finiteAdelicUnitaryGroup E ι
     have hnn : 0 ≤ ∏ w : InfinitePlace E, w ((N : E) * z) :=
       Finset.prod_nonneg fun w _ ↦ AbsoluteValue.nonneg w.val _
     nlinarith
-  let M (w : InfinitePlace E) : Matrix ι ι ℂ :=
-    ((t : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
-      ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
   calc 1 ≤ ∏ w : InfinitePlace E, w ((N : E) * z) := hprod_ge
-    _ ≤ ∏ w : InfinitePlace E, (N : ℝ) * δ * ‖M w‖ := by
+    _ ≤ ∏ w : InfinitePlace E, (N : ℝ) * δ * ‖archMatrixAt w t‖ := by
         gcongr with w
-        simpa only [M, ht, V', gram_smul] using V'.infinitePlace_mul_gram_le γ y y' N hδ w
-    _ = ((N : ℝ) * δ) ^ Fintype.card (InfinitePlace E) * ∏ w : InfinitePlace E, ‖M w‖ := by
+        simpa only [ht, V', gram_smul] using V'.infinitePlace_mul_gram_le γ y y' N hδ w
+    _ = ((N : ℝ) * δ) ^ Fintype.card (InfinitePlace E) *
+          ∏ w : InfinitePlace E, ‖archMatrixAt w t‖ := by
         rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
 
 end TauCeti.FramedHermitianSpace
