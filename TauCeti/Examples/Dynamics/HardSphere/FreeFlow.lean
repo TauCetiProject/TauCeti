@@ -33,66 +33,61 @@ namespace TauCeti.Examples.HardSphere
 
 open TauCeti.HardSphere _root_.HardSphere FlatPositionSpace
 
-/-- The unit vector `(1, 0)` of `ℝ²`. -/
-abbrev e₂ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-
-/-- **Check: free flow on the unit torus.** `S_1(π 0, e₁) = (π 0, e₁)` in `𝕋²`. -/
+/-- **Check: free flow on the unit torus.** `S_1(π 0, e₁) = (π 0, e₁)` in `𝕋²`, where
+`e₁ = EuclideanSpace.single 0 1 = (1, 0)`. -/
 theorem freeFlow_unitTorus :
-    freeFlow 2 (UnitFlatTorus 2) 1 1 ![(0, e₂)] = ![(0, e₂)] := by
+    freeFlow 2 (UnitFlatTorus 2) 1 1 ![(0, EuclideanSpace.single 0 1)] =
+      ![(0, EuclideanSpace.single 0 1)] := by
   funext i
   fin_cases i
   simp [LatticeTorus.cover_eq]
 
-/-- **Check: free flow in the plane.** `S_2(0, (1, 0)) = ((2, 0), (1, 0))`. -/
+/-- **Check: free flow in the plane.** `S_2(0, (1, 0)) = ((2, 0), (1, 0))`, where
+`(1, 0) = EuclideanSpace.single 0 1`. -/
 theorem freeFlow_euclidean_two :
-    freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 1 2 ![(0, e₂)] = ![((2 : ℝ) • e₂, e₂)] := by
+    freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 1 2 ![(0, EuclideanSpace.single 0 1)] =
+      ![((2 : ℝ) • EuclideanSpace.single 0 1, EuclideanSpace.single 0 1)] := by
   funext i
   fin_cases i
   simp
 
-/-- Two spheres at `(2, 0)` and `0` with velocities `(−1, 0)` and `0`. -/
-def approaching : Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
-  ![((2 : ℝ) • e₂, -e₂), (0, 0)]
-
-theorem norm_smul_e₂ (r : ℝ) : ‖r • e₂‖ = |r| := by
-  simp [norm_smul]
-
-/-- The approaching pair starts in the closed hard-core set at `ε = 1`. -/
-theorem approaching_mem_hardCoreSet : approaching ∈ hardCoreSet 1 2 := by
+/-- Two spheres at `(2, 0)` and `0` with velocities `(−1, 0)` and `0` start in the closed
+hard-core set at `ε = 1`. -/
+theorem approaching_mem_hardCoreSet :
+    (![((2 : ℝ) • EuclideanSpace.single 0 1, -EuclideanSpace.single 0 1), (0, 0)] :
+      Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ∈ hardCoreSet 1 2 := by
   rw [mem_hardCoreSet_iff_norm]
   intro i j hij
   fin_cases i <;> fin_cases j
   · exact absurd rfl hij
-  · simp [approaching, norm_smul_e₂]
-  · simp [approaching, norm_smul_e₂]
+  · simp [norm_smul]
+  · simp [norm_smul]
   · exact absurd rfl hij
 
-/-- **Check: `S_t` does not preserve the closed hard-core set.** At time `1.5` the approaching
-pair is at distance `0.5 < 1`. -/
+/-- **Check: `S_t` does not preserve the closed hard-core set.** The two spheres of
+`approaching_mem_hardCoreSet`, at `(2, 0)` and `0` with velocities `(−1, 0)` and `0`, are at
+distance `0.5 < 1` at time `1.5`. -/
 theorem freeFlow_approaching_notMem_hardCoreSet :
-    freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 (3 / 2) approaching ∉ hardCoreSet 1 2 := by
+    freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 (3 / 2)
+      ![((2 : ℝ) • EuclideanSpace.single 0 1, -EuclideanSpace.single 0 1), (0, 0)] ∉
+        hardCoreSet 1 2 := by
   rw [mem_hardCoreSet_iff_norm]
   intro h
   have h01 := h (show (0 : Fin 2) ≠ 1 by decide)
-  have hpos : (2 : ℝ) • e₂ + (3 / 2 : ℝ) • -e₂ -
-      (0 + (3 / 2 : ℝ) • (0 : EuclideanSpace ℝ (Fin 2))) = (1 / 2 : ℝ) • e₂ := by
-    module
-  simp only [freeFlow_apply, approaching, Matrix.cons_val_zero, Matrix.cons_val_one,
-    cover_euclidean] at h01
-  rw [hpos, norm_smul_e₂] at h01
+  simp [freeFlow_apply, ← neg_smul, ← add_smul, norm_smul] at h01
   norm_num at h01
 
-/-- The unit vector of the line. -/
-abbrev e₁ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-
 /-- **Check: the boost needs the position correction.** For one particle on the line at rest at
-`0`, with `t = c = 1`: `S_1 B_1 = (1, 1)`, `B_1 S_1 = (0, 1)`, and `A_1 B_1 S_1 = (1, 1)`. -/
+`0`, with `t = c = 1` and the unit vector `EuclideanSpace.single 0 1` of the line:
+`S_1 B_1 = (1, 1)`, `B_1 S_1 = (0, 1)`, and `A_1 B_1 S_1 = (1, 1)`. -/
 theorem freeFlow_boostVelocities_line :
-    freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 (boostVelocities e₁ ![(0, 0)]) = ![(e₁, e₁)] ∧
-      boostVelocities e₁ (freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 ![(0, 0)]) = ![(0, e₁)] ∧
-      translatePositions (cover ((1 : ℝ) • e₁))
-          (boostVelocities e₁ (freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 ![(0, 0)])) =
-        ![(e₁, e₁)] := by
-  refine ⟨?_, ?_, ?_⟩ <;> funext i <;> fin_cases i <;> simp
+    let e : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
+    freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 (boostVelocities e ![(0, 0)]) = ![(e, e)] ∧
+      boostVelocities e (freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 ![(0, 0)]) = ![(0, e)] ∧
+      translatePositions (cover ((1 : ℝ) • e))
+          (boostVelocities e (freeFlow 1 (EuclideanSpace ℝ (Fin 1)) 1 1 ![(0, 0)])) =
+        ![(e, e)] := by
+  intro e
+  refine ⟨?_, ?_, ?_⟩ <;> funext i <;> fin_cases i <;> simp [e]
 
 end TauCeti.Examples.HardSphere
