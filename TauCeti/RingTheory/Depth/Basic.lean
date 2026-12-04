@@ -899,8 +899,8 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 /-- Over a Noetherian local ring, localization of a finite module at a prime `p` lowers
 depth by at most the Krull dimension of `R ⧸ p`. A zero localized module has infinite
 depth, so the bound also applies when `p` is outside the support of `M`.
-See [Stacks Project, Tag 0FCC](https://stacks.math.columbia.edu/tag/0FCC). The induction uses
-the associated-prime argument formalized in [AxiomMath/Stacks](
+See [Stacks Project, Tag 0FCC](https://stacks.math.columbia.edu/tag/0FCC) and the corresponding
+[AxiomMath/Stacks formalization](
 https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/RingTheory/Depth/Localization.lean#L540-L603).
 -/
 theorem depth_le_depth_localizedModule_add_ringKrullDim_quotient (p : Ideal R) [p.IsPrime] :
