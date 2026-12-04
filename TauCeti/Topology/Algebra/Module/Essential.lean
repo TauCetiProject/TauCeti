@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.MulOpposite
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Essential submodules of continuous operator-valued linear maps
@@ -282,26 +283,51 @@ submodule. -/
 theorem essentialSubmodule_comp_of_denseRange (M : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A}
     (hf : DenseRange f) :
     (M.comp f).essentialSubmodule = M.essentialSubmodule := by
-  refine le_antisymm ((essentialSubmodule_le_iff (isClosed_essentialSubmodule M)).2
-    fun b x ↦ apply_mem_essentialSubmodule M (f b) x) ?_
-  refine (essentialSubmodule_le_iff (isClosed_essentialSubmodule _)).2 fun a x ↦ ?_
-  exact hf.induction_on a ((isClosed_essentialSubmodule _).preimage (by fun_prop))
-    fun b ↦ apply_mem_essentialSubmodule (M.comp f) b x
+  simp only [essentialSubmodule_eq_topologicalClosure_span, comp_apply]
+  have h₁ : (Set.range fun p : B × E ↦ M (f p.1) p.2) = ⋃ b, Set.range fun x ↦ M (f b) x := by
+    ext y
+    simp [Prod.exists]
+  have h₂ : (Set.range fun p : A × E ↦ M p.1 p.2) = ⋃ a, Set.range fun x ↦ M a x := by
+    ext y
+    simp [Prod.exists]
+  rw [h₁, h₂]
+  exact hf.topologicalClosure_span_iUnion_range_comp_eq (L := fun a x ↦ M a x) fun _ ↦ by fun_prop
 
 /-- Precomposing two actions with a continuous linear map with dense range preserves their two-sided
 essential submodule. -/
 theorem essentialBimoduleSubmodule_comp_of_denseRange (L R : A →L[𝕜] E →L[𝕜] E) {f : B →L[𝕜] A}
     (hf : DenseRange f) :
     essentialBimoduleSubmodule (L.comp f) (R.comp f) = essentialBimoduleSubmodule L R := by
-  refine le_antisymm ((essentialBimoduleSubmodule_le_iff
-    (isClosed_essentialBimoduleSubmodule L R)).2 fun a b x ↦
-      apply_left_apply_right_mem_essentialBimoduleSubmodule L R (f a) (f b) x) ?_
-  refine (essentialBimoduleSubmodule_le_iff
-    (isClosed_essentialBimoduleSubmodule _ _)).2 fun a b x ↦ ?_
-  refine hf.induction_on b ((isClosed_essentialBimoduleSubmodule _ _).preimage (by fun_prop))
-    fun b₀ ↦ ?_
-  exact hf.induction_on a ((isClosed_essentialBimoduleSubmodule _ _).preimage (by fun_prop))
-    fun a₀ ↦ apply_left_apply_right_mem_essentialBimoduleSubmodule (L.comp f) (R.comp f) a₀ b₀ x
+  simp only [essentialBimoduleSubmodule_eq_topologicalClosure_span, comp_apply]
+  have h₁ : (Set.range fun p : B × B × E ↦ L (f p.1) (R (f p.2.1) p.2.2)) =
+      ⋃ b₁ : B, Set.range fun p : B × E ↦ L (f b₁) (R (f p.1) p.2) := by
+    ext y
+    simp [Prod.exists]
+  have h₂ : (⋃ a : A, Set.range fun p : B × E ↦ L a (R (f p.1) p.2)) =
+      ⋃ b : B, Set.range fun p : A × E ↦ L p.1 (R (f b) p.2) := by
+    ext y
+    simp only [Set.mem_iUnion, Set.mem_range, Prod.exists]
+    exact ⟨fun ⟨a, b, x, h⟩ ↦ ⟨b, a, x, h⟩, fun ⟨b, a, x, h⟩ ↦ ⟨a, b, x, h⟩⟩
+  have h₃ : (⋃ b : A, Set.range fun p : A × E ↦ L p.1 (R b p.2)) =
+      Set.range fun p : A × A × E ↦ L p.1 (R p.2.1 p.2.2) := by
+    ext y
+    simp only [Set.mem_iUnion, Set.mem_range, Prod.exists]
+    exact ⟨fun ⟨b, a, x, h⟩ ↦ ⟨a, b, x, h⟩, fun ⟨a, b, x, h⟩ ↦ ⟨b, a, x, h⟩⟩
+  calc
+    _ = (span 𝕜 (⋃ b₁ : B, Set.range fun p : B × E ↦
+          L (f b₁) (R (f p.1) p.2))).topologicalClosure := by
+      rw [h₁]
+    _ = (span 𝕜 (⋃ a : A, Set.range fun p : B × E ↦
+          L a (R (f p.1) p.2))).topologicalClosure :=
+      hf.topologicalClosure_span_iUnion_range_comp_eq
+        (L := fun a (p : B × E) ↦ L a (R (f p.1) p.2)) fun _ ↦ by fun_prop
+    _ = (span 𝕜 (⋃ b : B, Set.range fun p : A × E ↦
+          L p.1 (R (f b) p.2))).topologicalClosure := by
+      rw [h₂]
+    _ = (span 𝕜 (⋃ b : A, Set.range fun p : A × E ↦ L p.1 (R b p.2))).topologicalClosure :=
+      hf.topologicalClosure_span_iUnion_range_comp_eq
+        (L := fun b (p : A × E) ↦ L p.1 (R b p.2)) fun _ ↦ by fun_prop
+    _ = _ := by rw [h₃]
 
 end DenseRange
 
