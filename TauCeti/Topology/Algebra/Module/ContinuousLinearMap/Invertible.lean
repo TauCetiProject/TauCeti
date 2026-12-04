@@ -90,6 +90,7 @@ namespace ContinuousLinearMap
 
 /-- The identity map is invertible: it is the coercion of the identity equivalence
 `ContinuousLinearEquiv.refl`. -/
+@[simp]
 theorem isInvertible_id {R M : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
     [Module R M] : (ContinuousLinearMap.id R M).IsInvertible := by
   rw [← ContinuousLinearEquiv.coe_refl]
