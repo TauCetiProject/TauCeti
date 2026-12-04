@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.Analysis.Normed.Operator.Restrict
 public import TauCeti.Topology.Algebra.Module.Essential
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.ApproximateUnit
 
 /-!
@@ -196,22 +197,16 @@ theorem tendsto_apply_of_mem_essentialSubmodule_of_tendsto_apply (M : A →L[�
     (hgen : ∀ a w, Tendsto (fun e ↦ M e (M a w)) l (𝓝 (M a w))) {z : E}
     (hz : z ∈ M.essentialSubmodule) :
     Tendsto (fun e ↦ M e z) l (𝓝 z) := by
-  have hd : Dense (span 𝕜 (Set.range fun p : A × E ↦
-      (⟨M p.1 p.2, apply_mem_essentialSubmodule M p.1 p.2⟩ : M.essentialSubmodule)) :
-      Set M.essentialSubmodule) := by
-    rw [Subtype.dense_iff, ← Submodule.coe_subtype, ← Submodule.map_coe, Submodule.map_span,
-      ← Set.range_comp]
-    simp [essentialSubmodule_eq_topologicalClosure_span, Function.comp_def]
-  have hbound : ∀ᶠ e in l, ‖M e ∘L M.essentialSubmodule.subtypeL‖ ≤ ‖M‖ * C :=
-    hC.mono fun e he ↦ (opNorm_comp_le (M e) M.essentialSubmodule.subtypeL).trans <|
-      (mul_le_of_le_one_right (norm_nonneg _)
-        M.essentialSubmodule.norm_subtypeL_le).trans <|
+  rw [essentialSubmodule_eq_topologicalClosure_span] at hz
+  set S := (span 𝕜 (Set.range fun p : A × E ↦ M p.1 p.2)).topologicalClosure
+  have hd := TauCeti.dense_span_in_topologicalClosure (R := 𝕜) (fun p : A × E ↦ M p.1 p.2)
+  have hbound : ∀ᶠ e in l, ‖M e ∘L S.subtypeL‖ ≤ ‖M‖ * C :=
+    hC.mono fun e he ↦ (opNorm_comp_le (M e) S.subtypeL).trans <|
+      (mul_le_of_le_one_right (norm_nonneg _) S.norm_subtypeL_le).trans <|
         (M.le_opNorm e).trans (mul_le_mul_of_nonneg_left he (norm_nonneg M))
   have htendsto : ∀ x ∈ (span 𝕜 (Set.range fun p : A × E ↦
-        (⟨M p.1 p.2, apply_mem_essentialSubmodule M p.1 p.2⟩ : M.essentialSubmodule)) :
-        Set M.essentialSubmodule),
-      Tendsto (fun e ↦ (M e ∘L M.essentialSubmodule.subtypeL) x) l
-        (𝓝 (M.essentialSubmodule.subtypeL x)) := by
+        (⟨M p.1 p.2, le_topologicalClosure _ (subset_span ⟨p, rfl⟩)⟩ : S)) : Set S),
+      Tendsto (fun e ↦ (M e ∘L S.subtypeL) x) l (𝓝 (S.subtypeL x)) := by
     intro x hx
     induction hx using Submodule.span_induction with
     | mem _ h =>
