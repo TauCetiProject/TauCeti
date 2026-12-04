@@ -914,14 +914,15 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
 /-- **The kernel along the pre-glued map of a regular broken trajectory.** Let `J` be a `C¹` family
 of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of
 `X_{H_t}` of period one. Let `u` and `v` be `C¹` maps converging to `x` in `C¹`, uniformly in `t`,
-as `s → +∞` and as `s → -∞` respectively. Suppose that the realizations `D_u` and `D_v` of the
-linearized operators of the datum `K = H_t dt`, from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for a
-finite exponent `1 ≤ q`, have bounded linear right inverses and finite-dimensional kernels, as they
-do along regular Floer trajectories between nondegenerate orbits. Then for every large gluing
-parameter `R` the kernel of the realization `D_{w_R}` along the pre-glued map `w_R` is
-finite-dimensional, and `dim ker D_{w_R} = dim ker D_u + dim ker D_v`. The operator `D_{w_R}` is
-then onto (`TauCeti.SymplecticForm.eventually_surjective_floerSobolevOperator_preglue`), so its
-kernel is the tangent space that the glued solutions near `w_R` are modelled on. -/
+as `s → +∞` and as `s → -∞` respectively, along which the coefficients of the linearized operators
+of the datum `K = H_t dt` are essentially bounded. Suppose that the realizations `D_u` and `D_v` of
+these operators, from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for a finite exponent `1 ≤ q`, have
+bounded linear right inverses and finite-dimensional kernels, as they do along regular Floer
+trajectories between nondegenerate orbits. Then for every large gluing parameter `R` the kernel of
+the realization `D_{w_R}` along the pre-glued map `w_R` is finite-dimensional, and
+`dim ker D_{w_R} = dim ker D_u + dim ker D_v`. The operator `D_{w_R}` is then onto
+(`TauCeti.SymplecticForm.eventually_surjective_floerSobolevOperator_preglue`), so its kernel is the
+tangent space that the glued solutions near `w_R` are modelled on. -/
 theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
     (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1) (hHp : Periodic H 1)
