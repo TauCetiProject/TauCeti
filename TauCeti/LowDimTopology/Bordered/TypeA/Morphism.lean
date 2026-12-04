@@ -55,7 +55,7 @@ structure for strictly unital modules.
   homomorphisms induce composites of chain maps up to homotopy.
 * `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor` and
   `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module,
-  induced maps and composite homotopies take values in `M ⊗ N'`.
+  induced maps take values in `M ⊗ N'` and composite homotopies in `M ⊗ N''`.
 * `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_act_eq_zero`,
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_isBounded` and
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_lt`: the identity morphism induces the identity
