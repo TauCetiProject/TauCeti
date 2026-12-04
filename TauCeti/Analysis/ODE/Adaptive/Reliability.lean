@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Normed.Group.Basic
 # Reliability bounds for embedded ODE indicators
 
 The `embeddedIndicator` is the difference of the higher- and lower-order trial outputs.
-With local errors measured as exact endpoint minus trial output, Mathlib's
-`sub_sub_sub_cancel_right` shows that subtracting the indicator from
-the lower-order local error gives the higher-order local error.
+With local errors measured as exact endpoint minus trial output,
+`sub_embeddedIndicator` uses Mathlib's `sub_sub_sub_cancel_right` to identify
+the lower-order local error minus the indicator with the higher-order local error.
 Using Mathlib's reverse triangle inequality,
 `abs_norm_embeddedError_sub_norm_embeddedIndicator_le_norm_highError` and
 `norm_embeddedError_bounds_of_highError_bound` bound the lower-order error norm
@@ -38,14 +38,19 @@ theorem embeddedIndicator_def {E : Type*} [Sub E] (low high : E) :
     embeddedIndicator low high = high - low := by
   rw [embeddedIndicator]
 
+/-- Subtracting the `embeddedIndicator` from the lower-order local error gives the
+higher-order local error. -/
+theorem sub_embeddedIndicator {E : Type*} [AddGroup E] (endpoint low high : E) :
+    (endpoint - low) - embeddedIndicator low high = endpoint - high := by
+  rw [embeddedIndicator_def, sub_sub_sub_cancel_right]
+
 /-- The absolute difference between the lower-order error norm and the
 `embeddedIndicator` norm is at most the higher-order error norm. -/
 theorem abs_norm_embeddedError_sub_norm_embeddedIndicator_le_norm_highError
     {E : Type*} [SeminormedAddGroup E] (endpoint low high : E) :
     |‖endpoint - low‖ - ‖embeddedIndicator low high‖| ≤ ‖endpoint - high‖ := by
-  have hcancel : (endpoint - low) - embeddedIndicator low high = endpoint - high :=
-    sub_sub_sub_cancel_right endpoint high low
-  rw [← hcancel]
+  rw [← sub_embeddedIndicator endpoint low high]
+  -- Use the neg-add form because `abs_norm_sub_norm_le` requires commutativity.
   simpa only [norm_neg, neg_neg, ← sub_eq_add_neg] using
     abs_norm_sub_norm_le_norm_neg_add (-(endpoint - low)) (-embeddedIndicator low high)
 
