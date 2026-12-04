@@ -90,6 +90,19 @@ theorem totalSMul_f_apply (c : ℂ) (n : ℤ) (x : X.totalComplex.X n) :
       c • Subtype.val (p := (· ∈ totalPiece 𝒜 n)) x :=
   realSubcomplexMap_f_apply _ _ _ n x
 
+/-- Multiplying by `c` and then by `c'` is multiplying by `c * c'`. -/
+@[reassoc (attr := simp)]
+theorem totalSMul_comp_totalSMul (c c' : ℂ) :
+    X.totalSMul c ≫ X.totalSMul c' = X.totalSMul (c * c') := by
+  ext n x
+  exact Subtype.ext (by simp [smul_smul, mul_comm c'])
+
+/-- Multiplication by `1` is the identity. -/
+@[simp]
+theorem totalSMul_one : X.totalSMul 1 = 𝟙 X.totalComplex := by
+  ext n x
+  exact Subtype.ext (by simp)
+
 /-- The projection `A ⟶ A_ℝ(p)` kills the image of `A_ℝ(p)` under multiplication by a purely
 imaginary scalar, which lies in `A_ℝ(p + 1)`. -/
 theorem twistToTotal_comp_totalSMul_comp_totalToTwist {c : ℂ} (hc : starRingEnd ℂ c = -c)
@@ -110,13 +123,8 @@ noncomputable def totalIsoBiprodTwist (p : ℤ) :
     ext n x
     exact Subtype.ext (by simpa using X.conj.twistProj_add_I_smul_twistProj_neg_I_smul p x.val)
   inv_hom_id := by
-    have h₃ : X.twistToTotal p ≫ X.totalSMul Complex.I ≫ X.totalSMul (-Complex.I) ≫
-        X.totalToTwist p = 𝟙 _ := by
-      ext n x
-      exact Subtype.ext (by
-        simp [smul_smul, X.conj.twistProj_of_mem (mem_twistPiece.1 x.property).2])
     apply biprod.hom_ext' <;> apply biprod.hom_ext <;>
-      simp [h₃, twistToTotal_comp_totalSMul_comp_totalToTwist]
+      simp [twistToTotal_comp_totalSMul_comp_totalToTwist]
 
 /-- The isomorphism `A ≅ A_ℝ(p) ⊞ A_ℝ(p)` sends `x` to `(π_p x, π_p (-i x))`. -/
 @[simp]

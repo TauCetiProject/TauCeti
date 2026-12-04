@@ -155,6 +155,27 @@ theorem realSubcomplexMap_f_apply (φ : A →ₗ[ℝ] B) (hφ : ∀ x, φ (X.d x
       φ (Subtype.val (p := (· ∈ P n)) x) :=
   (rfl)
 
+variable (X) in
+/-- The identity map induces the identity of a real subcomplex. -/
+@[simp]
+theorem realSubcomplexMap_id :
+    realSubcomplexMap (hP := hP) (hQ := hP) LinearMap.id (fun _ ↦ rfl) (fun _ _ hx ↦ hx) =
+      𝟙 (X.realSubcomplex P hP) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+/-- The maps of real subcomplexes induced by two real-linear maps compose to the map induced by
+their composite. -/
+@[reassoc (attr := simp)]
+theorem realSubcomplexMap_comp_realSubcomplexMap (φ : A →ₗ[ℝ] B) (ψ : B →ₗ[ℝ] C)
+    (hφ : ∀ x, φ (X.d x) = Y.d (φ x)) (hψ : ∀ y, ψ (Y.d y) = Z.d (ψ y))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) (hψQR : ∀ n y, y ∈ Q n → ψ y ∈ R n) :
+    realSubcomplexMap (hP := hP) (hQ := hQ) φ hφ hφPQ ≫ realSubcomplexMap (hQ := hR) ψ hψ hψQR =
+      realSubcomplexMap (ψ ∘ₗ φ) (fun x ↦ by simp only [LinearMap.comp_apply, hφ, hψ])
+        fun n x hx ↦ hψQR n _ (hφPQ n x hx) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
 /-- The map of real subcomplexes induced by a morphism of real Dolbeault complexes carrying each
 subspace `P n` into `Q n`: in each degree, the restriction of the underlying linear map. -/
 noncomputable def Hom.realSubcomplexMap (f : Hom X Y) (hf : ∀ n x, x ∈ P n → f x ∈ Q n) :
@@ -175,8 +196,8 @@ variable (X) in
 theorem Hom.realSubcomplexMap_id :
     (Hom.id X).realSubcomplexMap (hP := hP) (hQ := hP) (fun _ _ hx ↦ by rwa [Hom.id_apply]) =
       𝟙 (X.realSubcomplex P hP) := by
-  ext n x
-  exact Subtype.ext (by simp)
+  simp only [Hom.realSubcomplexMap, Hom.id_toLinearMap, LinearMap.restrictScalars_id,
+    DolbeaultComplex.realSubcomplexMap_id]
 
 /-- The maps of real subcomplexes induced by two morphisms compose to the map induced by their
 composite. -/
@@ -186,9 +207,10 @@ theorem Hom.realSubcomplexMap_comp_realSubcomplexMap (f : Hom X Y) (g : Hom Y Z)
     f.realSubcomplexMap (hP := hP) (hQ := hQ) hf ≫ g.realSubcomplexMap (hQ := hR) hg =
       (g.comp f).realSubcomplexMap fun n x hx ↦ by
         rw [Hom.comp_apply]
-        exact hg n _ (hf n x hx) := by
-  ext n x
-  exact Subtype.ext (by simp)
+        exact hg n _ (hf n x hx) :=
+  (DolbeaultComplex.realSubcomplexMap_comp_realSubcomplexMap (f.toLinearMap.restrictScalars ℝ)
+    (g.toLinearMap.restrictScalars ℝ) f.map_d g.map_d hf hg).trans <| by
+    simp only [Hom.realSubcomplexMap, Hom.comp_toLinearMap, LinearMap.restrictScalars_comp]
 
 end Hom
 
