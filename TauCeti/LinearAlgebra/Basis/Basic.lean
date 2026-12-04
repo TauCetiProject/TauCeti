@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -26,6 +27,7 @@ vectors indexed by `ι`.
 
 ## Main results
 
+* `Module.Basis.exists_apply_eq_of_ne_zero`: every nonzero vector belongs to a basis.
 * `Module.Basis.eq_smul_of_repr_support_subset_singleton`: a vector supported on one coordinate is
   that coordinate times the corresponding basis vector.
 * `Module.Basis.sum_repr_mul_repr'`: expanding a vector in a finite basis `b'` and reading a
@@ -88,6 +90,12 @@ vectors indexed by `ι`.
 public section
 
 namespace Module.Basis
+
+/-- Every nonzero vector in a vector space over a division ring is a member of some basis. -/
+theorem exists_apply_eq_of_ne_zero {K : Type*} {V : Type u} [DivisionRing K] [AddCommGroup V]
+    [Module K V] {v : V} (hv : v ≠ 0) : ∃ (ι : Type u) (b : Basis ι K V) (i : ι), b i = v := by
+  have hs : LinearIndepOn K id ({v} : Set V) := (linearIndepOn_singleton_iff K).mpr hv
+  exact ⟨_, Basis.extend hs, ⟨v, hs.subset_extend _ rfl⟩, Basis.extend_apply_self hs _⟩
 
 variable {ι K V : Type*} [Semiring K] [AddCommMonoid V] [Module K V]
 
