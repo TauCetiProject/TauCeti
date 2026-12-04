@@ -8,8 +8,11 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -71,6 +74,11 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
+* `TauCeti.exp_mul_integral_le_mgf`: Jensen's inequality `exp (t E X) ≤ E exp (t X)` under a
+  probability measure.
+* `TauCeti.tendsto_mgf_sub_one_div_nhdsGT` and `TauCeti.tendsto_cgf_div_nhdsGT`: the right
+  derivatives of the moment and cumulant generating functions at `0` are the mean, when
+  `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
 -/
 
 public section
@@ -390,6 +398,87 @@ theorem mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one (hμ : μ Set.univ 
     _ = Real.exp a := by rw [← Real.exp_add, neg_add_cancel_left]
 
 end ExpRemainder
+
+section RightDerivative
+
+open Real Filter Set
+open scoped Topology
+
+/-- **Jensen's inequality** for the moment generating function: under a probability measure,
+`exp (t E X) ≤ E exp (t X)` for an integrable `X` with `exp (t X)` integrable. -/
+theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t : ℝ}
+    (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
+    exp (t * ∫ ω, X ω ∂μ) ≤ mgf X μ t := by
+  rw [← integral_const_mul]
+  exact ConvexOn.map_integral_le convexOn_exp continuous_exp.continuousOn isClosed_univ
+    (Eventually.of_forall fun _ ↦ mem_univ _) (hX.const_mul t) hexp
+
+/-- The right derivative of the moment generating function at `0` is the mean:
+`(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`
+with `exp (t₀ X)` integrable for some `t₀ > 0`. Nothing is assumed for `t < 0`, so `0` need not
+lie in the interior of `integrableExpSet X μ`. -/
+theorem tendsto_mgf_sub_one_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
+    (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ (mgf X μ t - 1) / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- Write the difference quotient as the integral of `F t = (exp (t X) - 1) / t`.
+  set F : ℝ → Ω → ℝ := fun t ω ↦ t⁻¹ * (exp (t * X ω) - 1) with hF
+  have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - 1) / t = ∫ ω, F t ω ∂μ := by
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    rw [hF, integral_const_mul, integral_sub (hint t ht) (integrable_const 1),
+      integral_const, probReal_univ, one_smul, mgf, div_eq_inv_mul]
+  refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ |X ω| + t₀⁻¹ * |exp (t₀ * X ω) - 1|) ?_ ?_
+    (hX.abs.add ((hexp.sub (integrable_const 1)).abs.const_mul _)) ?_
+  · exact Eventually.of_forall fun t ↦
+      (((measurable_exp.comp_aemeasurable (hX.aemeasurable.const_mul t)).sub_const 1).const_mul
+        t⁻¹).aestronglyMeasurable
+  · -- For `t ∈ (0, t₀]`, `X ≤ F t ≤ F t₀` by convexity of `t ↦ exp (t X)`.
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    refine Eventually.of_forall fun ω ↦ ?_
+    have hlow : X ω ≤ F t ω := by
+      simp only [hF]
+      rw [← div_eq_inv_mul, le_div_iff₀ ht.1]
+      linarith [add_one_le_exp (t * X ω)]
+    have hup : F t ω ≤ t₀⁻¹ * (exp (t₀ * X ω) - 1) := by
+      -- Convexity of `exp` between `0` and `t₀ X ω`, with weight `t / t₀` on the latter.
+      have h := convexOn_exp.2 (mem_univ 0) (mem_univ (t₀ * X ω))
+        (sub_nonneg.2 ((div_le_one ht₀).2 ht.2)) (div_nonneg ht.1.le ht₀.le)
+        (sub_add_cancel 1 (t / t₀))
+      have heq : t / t₀ * (t₀ * X ω) = t * X ω := by field_simp
+      simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one, heq] at h
+      simp only [hF]
+      rw [inv_mul_le_iff₀ ht.1]
+      have : t * (t₀⁻¹ * (exp (t₀ * X ω) - 1)) = t / t₀ * exp (t₀ * X ω) - t / t₀ := by ring
+      linarith
+    rw [Real.norm_eq_abs, abs_le]
+    have := le_abs_self (exp (t₀ * X ω) - 1)
+    have := mul_le_mul_of_nonneg_left this (inv_nonneg.2 ht₀.le)
+    constructor <;> nlinarith [neg_abs_le (X ω), abs_nonneg (X ω),
+      mul_nonneg (inv_nonneg.2 ht₀.le) (abs_nonneg (exp (t₀ * X ω) - 1))]
+  · refine Eventually.of_forall fun ω ↦ ?_
+    have hd : HasDerivAt (fun t ↦ exp (t * X ω)) (X ω) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (X ω)).exp
+    simpa [hF] using hd.tendsto_slope_zero_right
+
+/-- The right derivative of the cumulant generating function at `0` is the mean:
+`cgf X μ t / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X` with
+`exp (t₀ X)` integrable for some `t₀ > 0`. -/
+theorem tendsto_cgf_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
+    (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ cgf X μ t / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- `t E X ≤ cgf X μ t ≤ mgf X μ t - 1`, by Jensen and `log x ≤ x - 1`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_mgf_sub_one_div_nhdsGT hX ht₀ hexp) ?_ ?_ <;>
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+  · rw [le_div_iff₀ ht.1, cgf, mul_comm, ← log_exp (t * _)]
+    exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
+  · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
+
+end RightDerivative
 
 end TauCeti
 
