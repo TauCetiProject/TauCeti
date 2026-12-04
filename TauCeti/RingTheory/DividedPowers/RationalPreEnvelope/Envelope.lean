@@ -47,8 +47,8 @@ uniquely to the envelope. Since a `p`-adically complete `p`-torsion-free ring is
   `p ≠ 0`.
 * `TauCeti.completedPDEnvelope.algebraMap_mem_factorialDvdPowIdeal`: the image of `J` in the
   envelope lies in its divided power ideal.
-* `TauCeti.completedPDEnvelope.algHom_ext`: maps out of the envelope into a `p`-adically complete,
-  `ℤ`-torsion-free algebra are determined by their composite with
+* `TauCeti.completedPDEnvelope.algHom_ext`: maps out of the envelope into a `p`-adically
+  separated, `ℤ`-torsion-free algebra are determined by their composite with
   `TauCeti.completedPDEnvelope.of`.
 * `AlgHom.liftCompletedPDEnvelope_comp_of`, `AlgHom.liftCompletedPDEnvelope_comp_ofPreEnvelope`,
   `AlgHom.liftCompletedPDEnvelope_unique`: the universal property of the envelope for
@@ -264,13 +264,27 @@ private theorem bijective_comp_ofPreEnvelope {B : Type*} [CommRing B] [Algebra S
   exact AdicCompletion.map_bijective_iff.mpr
     ⟨surjective_mkQ_comp_ofPreEnvelope, comap_ofPreEnvelope_le⟩
 
-/-- Two `S`-algebra maps from the completed divided power envelope into a `p`-adically complete,
+/-- Precomposition with `completedPDEnvelope.ofPreEnvelope` is injective on maps out of the
+envelope into a `p`-adically separated algebra. -/
+private theorem injective_comp_ofPreEnvelope {B : Type*} [CommRing B] [Algebra S B]
+    [IsHausdorff (Ideal.span {(p : B)}) B] :
+    Function.Injective fun g : completedPDEnvelope p J →ₐ[S] B =>
+      g.comp (ofPreEnvelope (p := p) (S := S)) := by
+  have := (IsHausdorff.span_natCast_iff (R := S) p).mpr ‹_›
+  refine AdicCompletion.injective_algHom_comp_of_map_surjective
+    (R := S) (I := Ideal.span {(p : S)}) (A := rationalPDPreEnvelope T J)
+    (B := completedPDEnvelope p J) (C := B) (κ := ofPreEnvelope (p := p) (S := S)) ?_
+  refine Function.Bijective.surjective ?_
+  exact AdicCompletion.map_bijective_iff.mpr
+    ⟨surjective_mkQ_comp_ofPreEnvelope, comap_ofPreEnvelope_le⟩
+
+/-- Two `S`-algebra maps from the completed divided power envelope into a `p`-adically separated,
 `ℤ`-torsion-free `S`-algebra agree as soon as they agree after `completedPDEnvelope.of`. -/
 @[ext]
 theorem algHom_ext {B : Type*} [CommRing B] [Algebra S B]
-    [IsAdicComplete (Ideal.span {(p : B)}) B] [Module.IsTorsionFree ℤ B]
+    [IsHausdorff (Ideal.span {(p : B)}) B] [Module.IsTorsionFree ℤ B]
     {g₁ g₂ : completedPDEnvelope p J →ₐ[S] B} (h : g₁.comp of = g₂.comp of) : g₁ = g₂ :=
-  bijective_comp_ofPreEnvelope.1 <| rationalPDPreEnvelope.algHom_ext <| by
+  injective_comp_ofPreEnvelope <| rationalPDPreEnvelope.algHom_ext <| by
     simpa only [AlgHom.comp_assoc, ← of_def] using h
 
 end completedPDEnvelope
