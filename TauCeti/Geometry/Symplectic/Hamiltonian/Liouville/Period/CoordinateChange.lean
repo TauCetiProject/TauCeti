@@ -55,8 +55,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFib
 
 * `isLocalDiffeomorph_translateAngles_of_actionAngle`,
   `mpullback_translateAngles_symplecticForm_of_actionAngle`,
-  `injective_translateAngles_of_actionAngle`, `injOn_translateAngles_of_actionAngle`: translating
-  the angles of action–angle coordinates by a closed gauge gives action–angle coordinates.
+  `injective_translateAngles_of_actionAngle`: translating the angles of action–angle coordinates
+  by a closed gauge gives action–angle coordinates.
 * `exists_actionAngle_translateAngles_integralAffineDiffeomorph`: every integral affine change
   together with a closed angle gauge turns global action–angle coordinates into global
   action–angle coordinates.
@@ -170,18 +170,6 @@ theorem injective_translateAngles_of_actionAngle (hΦi : Injective Φ) :
     simpa only [torusActions_translateAngles, hΦa] using congrArg (torusActions p) hxx'
   simp only [hπ] at hxx'
   exact hΦi (translateAngles_injective p _ hxx')
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace M] [IsManifold I ∞ M] [T2Space M]
-  [BoundarylessManifold I M] [I.Boundaryless] [FiniteDimensional ℝ F] [TopologicalSpace B]
-  [IsManifold J ∞ B] [T2Space B] [DecidableEq ι] in
-/-- Translating the angles of action–angle coordinates on `B × Tⁿ` keeps them injective on the
-fibres: on the fibre over `b` the translation is by the single element `G(b)`. -/
-theorem injOn_translateAngles_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (b : B) :
-    InjOn (fun x ↦ translateAngles p (G (π x)) (Φ x)) (π ⁻¹' {b}) := by
-  intro x hx x' hx' hxx'
-  simp only [mem_preimage, mem_singleton_iff] at hx hx'
-  simp only [hx, hx'] at hxx'
-  exact hΦi b (by simpa using hx) (by simpa using hx') (translateAngles_injective p _ hxx')
 
 /-! ### Integral affine changes and angle gauges together -/
 

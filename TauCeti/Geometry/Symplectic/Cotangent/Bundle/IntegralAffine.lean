@@ -196,6 +196,7 @@ theorem torusActions_integralAffineDiffeomorph (A : GL ι ℤ) (b : ι → ℝ)
 
 /-- **The integral affine change in action–angle coordinates**: it sends `κ(θ, I)` to
 `κ(A θ, A⁻ᵀ I + b)`. -/
+@[simp]
 theorem integralAffineDiffeomorph_actionAngleCover (A : GL ι ℤ) (b : ι → ℝ)
     (x : (ι → ℝ) × (ι → ℝ)) :
     integralAffineDiffeomorph p A b (actionAngleCover p x) =

@@ -144,6 +144,17 @@ theorem translateAngles_injective (s : ι → AddCircle p) :
     Injective (translateAngles (ι := ι) p s) :=
   LeftInverse.injective (g := translateAngles p (-s)) fun z ↦ by simp
 
+/-- Translating the angles of a map `Φ` by `G ∘ f` keeps it injective on each fibre of `f`: on the
+fibre over `b` the translation is by the single element `G b`. -/
+theorem injOn_translateAngles_of_injOn {X B : Type*} {f : X → B}
+    {Φ : X → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+    (G : B → ι → AddCircle p) {b : B} (hΦ : Set.InjOn Φ (f ⁻¹' {b})) :
+    Set.InjOn (fun x ↦ translateAngles p (G (f x)) (Φ x)) (f ⁻¹' {b}) := by
+  intro x hx x' hx' hxx'
+  simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx hx'
+  simp only [hx, hx'] at hxx'
+  exact hΦ (by simpa using hx) (by simpa using hx') (translateAngles_injective p _ hxx')
+
 /-! ### Smoothness -/
 
 /-- The shift `(t, (θ, I)) ↦ (θ + t, I)` of real angles, as a continuous linear map. -/
