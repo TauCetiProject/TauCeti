@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Decomposition
-public import TauCeti.Combinatorics.Network.MixedCapacity
+public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
@@ -77,27 +76,6 @@ universe u v
 
 variable {V : Type u} {Q : V → V → Type v} {s t : V}
 
-/-! ### Weak duality -/
-
-/-- **Weak duality for vertex-capacitated packings.** A family of `s`–`t` walks in which every
-vertex `v` other than `s` and `t` lies on at most `c v` members has at most `∑ v ∈ X, c v`
-members, for every set `X` of vertices avoiding `s` and `t` whose deletion leaves `t` unreachable
-from `s`. -/
-theorem card_le_sum_of_not_reachableAvoiding [DecidableEq V] {ι : Type*} [Fintype ι]
-    {P : ι → ArrowWalk Q s t} {c : V → ℕ}
-    (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) {X : Finset V} (hs : s ∉ X)
-    (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
-    Fintype.card ι ≤ ∑ v ∈ X, c v := by
-  have h (i : ι) : ∃ v ∈ (P i).vertices, v ∈ X := by
-    by_contra! h
-    exact hX (reachableAvoiding_def.2 ⟨P i, fun v hv hvX ↦ h v hv hvX⟩)
-  choose g hg hgX using h
-  rw [← card_univ, card_eq_sum_card_fiberwise fun i _ ↦ hgX i]
-  refine sum_le_sum fun v hv ↦ (card_le_card fun i hi ↦ ?_).trans
-    (hP v (ne_of_mem_of_not_mem hv hs) (ne_of_mem_of_not_mem hv ht))
-  simp only [mem_filter, mem_univ, true_and] at hi ⊢
-  exact hi ▸ hg i
-
 /-! ### Vertex-capacitated Menger -/
 
 /-- Vertex-capacitated Menger for finite arrow types. -/
@@ -108,32 +86,12 @@ private theorem exists_paths_vertexSeparator_sum_eq_of_finite [Finite V] [Decida
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧ ∑ v ∈ X, c v = k := by
   have := Fintype.ofFinite V
   have (x y : V) : Fintype (Q x y) := Fintype.ofFinite _
-  set M : ℤ := ∑ v, (c v : ℤ) + 1
-  have hM : 0 ≤ M := by positivity
-  obtain ⟨f, hf, X, F, hXF, hval⟩ := Flow.exists_respectsVertexCapacity_val_eq (Q := Q)
-    (cap := fun _ _ _ ↦ M) (c := fun v ↦ (c v : ℤ)) hst (fun _ _ _ ↦ hM) fun _ _ _ ↦ by positivity
-  -- The vertices other than `s` and `t` form a separator of weight below `M`.
-  have hsep : IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t := by
-    refine isMixedSeparator_empty_iff.2 ⟨by simp, by simp, fun h ↦ ?_⟩
-    obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-    obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
-    exact hp v hv (by simp [hvs, hvt])
-  have hlt : f.val < M := by
-    refine (hf.val_le hsep).trans_lt ?_
-    rw [sum_empty, add_zero, Int.lt_add_one_iff]
-    exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ by positivity
-  -- A mixed separator of weight below `M` contains no arrows.
-  obtain rfl : F = ∅ := by
-    by_contra hF
-    obtain ⟨a, ha⟩ := ne_empty_iff_nonempty.1 hF
-    have hMF : M ≤ ∑ _ ∈ F, M := single_le_sum (f := fun _ ↦ M) (fun _ _ ↦ hM) ha
-    have hX : 0 ≤ ∑ v ∈ X, (c v : ℤ) := by positivity
-    omega
-  obtain ⟨hs, ht, hX⟩ := isMixedSeparator_empty_iff.1 hXF
-  obtain ⟨k, P, hk, hP, -, hPv⟩ := f.exists_paths_card_eq_val_card_filter_le
+  obtain ⟨f, hf, X, hs, ht, hX, hval⟩ :=
+    exists_vertexMengerFlow_vertexSeparator (Q := Q) c hst hadj
+  obtain ⟨k, P, hk, hP, hPv⟩ := f.exists_paths_card_eq_val_vertexMenger hf
   refine ⟨k, P, X, hP, fun v hvs hvt ↦ ?_, hs, ht, hX, ?_⟩
-  · exact_mod_cast (hPv v hvs).trans (hf.le hvs hvt)
-  · rw [hval, sum_empty, add_zero] at hk
+  · exact hPv v hvs hvt
+  · rw [hval] at hk
     exact_mod_cast hk.symm
 
 /-- **Vertex-capacitated Menger's theorem for directed paths.** Let `s ≠ t` be vertices of an arrow
