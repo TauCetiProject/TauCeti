@@ -111,11 +111,7 @@ private lemma map_tensorWedge {U V : X.Opens} (j : V ⟶ U) (v : Fin n → Γ(E.
     (D[n,E.obj.obj] ⊗ D[r,G.obj.obj]).presheaf.map j.op (tensorWedge E G v w) =
       tensorWedge E G (E.obj.obj.presheaf.map j.op ∘ v) (G.obj.obj.presheaf.map j.op ∘ w) := by
   simp only [tensorWedge, map_tmulRight]
-  simp only [wedgeSection, exteriorPowerSections_restrict_mk]
-  -- The sides differ only in the codomain that `Function.comp` records for the restricted tuples:
-  -- `Γ(G, V)` here, and the definitionally equal `PresheafOfModulesOfCommRing.obj G.val (op V)` in
-  -- the statement of `exteriorPowerSections_restrict_mk`.
-  rfl
+  simp only [wedgeSection, exteriorPowerSections_restrict_mk, Function.comp_def]
 
 /-- On an affine open, the sections of `⋀ⁿ E ⊗ ⋀ʳ G` are the tensor product of the exterior powers
 of the sections. -/
@@ -224,13 +220,11 @@ private lemma equivOnFrame_restrict {U : X.Opens} {V : FrameOpens E G} (j : V.va
       M.presheaf.map j.op ∘ (f.app U ∘ v) :=
     funext fun i ↦ Hom.naturality_apply f j (v i)
   have happ : Fin.append (f.app V.val ∘ (E.obj.obj.presheaf.map j.op ∘ v))
-      (M.presheaf.map j.op ∘ z) = M.presheaf.map j.op ∘ Fin.append (f.app U ∘ v) z := by
-    rw [hf, Fin.comp_append]
+      (M.presheaf.map j.op ∘ z) =
+      (fun k ↦ M.presheaf.map j.op (Fin.append (f.app U ∘ v) z k) : Fin (n + r) → Γ(M, V.val)) := by
+    rw [hf]
+    exact (Fin.comp_append (M.presheaf.map j.op) (f.app U ∘ v) z).symm
   rw [hg, equivOnFrame_apply, happ, wedgeSection]
-  -- As in `map_tensorWedge`, the sides differ only in the codomain recorded by `Function.comp`:
-  -- `Γ(M, V)` here, and `PresheafOfModulesOfCommRing.obj M.val (op V)` in
-  -- `exteriorPowerSections_restrict_mk`.
-  rfl
 
 private lemma equivOnFrame_naturality {U V : FrameOpens E G} (j : V.val ⟶ U.val)
     (s : Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U.val)) :

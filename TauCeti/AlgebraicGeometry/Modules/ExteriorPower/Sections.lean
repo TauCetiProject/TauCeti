@@ -125,12 +125,9 @@ lemma exteriorPowerSectionsEquiv_apply [M.IsQuasicoherent] (hU : IsAffineOpen U)
 theorem exteriorPowerSections_restrict_mk (i : V ⟶ U) (n : ℕ) (m : Fin n → Γ(M, U)) :
     (presheaf (X := X) ((SheafOfModules.exteriorPower X.sheaf n).obj M)).map i.op
         (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) =
-      M.exteriorPowerSections V n (ModuleCat.exteriorPower.mk (M.presheaf.map i.op ∘ m)) := by
-  -- The restricted tuple `M.presheaf.map i.op ∘ m` is valued in the carrier
-  -- `PresheafOfModulesOfCommRing.obj M.val (op V)`, while `exteriorPowerSections_mk` takes tuples
-  -- valued in the definitionally equal `Γ(M, V)`. So `rw` and `simp` match only the left-hand
-  -- occurrence.
-  erw [M.exteriorPowerSections_mk U, M.exteriorPowerSections_mk V]
+      M.exteriorPowerSections V n
+        (ModuleCat.exteriorPower.mk (fun k ↦ M.presheaf.map i.op (m k) : Fin n → Γ(M, V))) := by
+  rw [M.exteriorPowerSections_mk U, M.exteriorPowerSections_mk V]
   exact SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf) M i.op m
 
 end AlgebraicGeometry.Scheme.Modules
