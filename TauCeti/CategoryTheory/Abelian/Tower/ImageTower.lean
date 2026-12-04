@@ -47,6 +47,14 @@ We prove:
   `lim¹_s Q^s = 0` if they are split epimorphisms
   (`CategoryTheory.Functor.isZero_towerLimOne_boardmanQ_of_isSplitEpi`).
 
+* if the transitions of `A` are monomorphisms, `i^r` maps `A^{s+r}` isomorphically onto
+  `Im^r A^s`, so the image tower at `s` is the shifted tower `r ↦ A^{s+r}`
+  (`CategoryTheory.Functor.towerShift`, `CategoryTheory.Functor.towerShiftIsoImageTower`), hence
+  `Q^s ≅ lim_r A^{s+r}` and `RQ^s ≅ lim¹_r A^{s+r}`
+  (`CategoryTheory.Functor.boardmanQObjIsoOfMono`, `CategoryTheory.Functor.boardmanRQObjIsoOfMono`),
+  and the transition `RQ^{s+1} ⟶ RQ^s` is induced by the transitions of `A`
+  (`CategoryTheory.Functor.boardmanRQ_map_succ_eq_of_mono`).
+
 In a replete category, if the transitions `Q^{s+1} ⟶ Q^s` are epimorphisms, every projection
 `lim_s Q^s ⟶ Q^s` is an epimorphism (Helle–Rognes, Lemma 3.15 (c)): this is
 `TauCeti.IsReplete.epi_π_app` for the tower `A.boardmanQ`.
@@ -332,5 +340,119 @@ theorem isZero_towerLim_boardmanRQ_of_epi
     (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) : IsZero A.boardmanRQ.towerLim :=
   (isProZero_of_isZero (Functor.isZero _ fun s ↦
     isZero_boardmanRQ_obj_of_epi hA s.unop)).isZero_towerLim
+
+section Mono
+
+variable (A)
+
+omit [Abelian C] [HasCountableProducts C] in
+/-- The tower `r ↦ A^{s+r}`: the tower `A` with its first `s` terms dropped. -/
+abbrev towerShift (s : ℕ) : ℕᵒᵖ ⥤ C :=
+  (Monotone.functor (f := (s + ·)) fun _ _ h ↦ Nat.add_le_add_left h s).op ⋙ A
+
+omit [Abelian C] [HasCountableProducts C] in
+lemma towerShift_obj (s : ℕ) (r : ℕᵒᵖ) : (A.towerShift s).obj r = A.obj (op (s + r.unop)) :=
+  rfl
+
+omit [Abelian C] [HasCountableProducts C] in
+lemma towerShift_map (s : ℕ) {r r' : ℕᵒᵖ} (f : r ⟶ r') :
+    (A.towerShift s).map f =
+      A.map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op :=
+  rfl
+
+omit [Abelian C] [HasCountableProducts C] in
+/-- The morphism of towers `(r ↦ A^{s+1+r}) ⟶ (r ↦ A^{s+r})` given by the transitions of `A`. -/
+@[expose, simps]
+def towerShiftMap (s : ℕ) : A.towerShift (s + 1) ⟶ A.towerShift s where
+  app r := A.map (homOfLE (by lia : s + r.unop ≤ s + 1 + r.unop)).op
+  naturality _ _ _ := (A.map_homOfLE_op_comp_map_homOfLE_op _ _).trans
+    (A.map_homOfLE_op_comp_map_homOfLE_op _ _).symm
+
+variable {A}
+
+omit [HasCountableProducts C] in
+/-- If the transitions of `A` are monomorphisms, `i^r : A^{s+r} ⟶ A^s` maps `A^{s+r}`
+isomorphically onto its image `Im^r A^s`. -/
+theorem isIso_factorThruImageSubobject_towerIter
+    (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s r : ℕ) :
+    IsIso (factorThruImageSubobject (A.towerIter s r)) := by
+  have := mono_map_homOfLE_op hA (Nat.le_add_right s r)
+  have : Mono (factorThruImageSubobject (A.towerIter s r)) :=
+    mono_of_mono_fac (imageSubobject_arrow_comp _)
+  exact isIso_of_mono_of_epi _
+
+omit [HasCountableProducts C] in
+/-- If the transitions of `A` are monomorphisms, the tower `r ↦ A^{s+r}` is isomorphic to the image
+tower `r ↦ Im^r A^s`, by the isomorphisms `A^{s+r} ⟶ Im^r A^s` through which `i^r` factors. -/
+@[expose]
+def towerShiftIsoImageTower (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.towerShift s ≅ A.imageTower s :=
+  NatIso.ofComponents
+    (fun r ↦ @asIso _ _ _ _ (factorThruImageSubobject (A.towerIter s r.unop))
+      (isIso_factorThruImageSubobject_towerIter hA s r.unop))
+    fun {_ r'} _ ↦ by
+      apply (cancel_mono (A.towerImage s r'.unop).arrow).1
+      -- As in `imageTowerMap`, `rw`/`simp` cannot rewrite here; the steps are composed as terms.
+      exact (Category.assoc _ _ _).trans <|
+        (congrArg (_ ≫ ·) (imageSubobject_arrow_comp _)).trans <|
+          (A.map_homOfLE_op_comp_map_homOfLE_op _ _).trans <|
+            (imageSubobject_arrow_comp _).symm.trans <|
+              (congrArg (_ ≫ ·) (Subobject.ofLE_arrow _)).symm.trans (Category.assoc _ _ _).symm
+
+omit [HasCountableProducts C] in
+/-- The components of `towerShiftIsoImageTower` are the factorisations of `i^r` through its
+image. -/
+@[simp]
+lemma towerShiftIsoImageTower_hom_app (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op))
+    (s : ℕ) (r : ℕᵒᵖ) :
+    (A.towerShiftIsoImageTower hA s).hom.app r = factorThruImageSubobject (A.towerIter s r.unop) :=
+  rfl
+
+omit [HasCountableProducts C] in
+/-- Under the isomorphisms `towerShiftIsoImageTower`, the morphism of image towers induced by `i`
+is the morphism of shifted towers given by the transitions of `A`. -/
+@[reassoc]
+lemma towerShiftMap_comp_towerShiftIsoImageTower_hom
+    (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.towerShiftMap s ≫ (A.towerShiftIsoImageTower hA s).hom =
+      (A.towerShiftIsoImageTower hA (s + 1)).hom ≫ A.imageTowerMap s := by
+  ext r
+  apply (cancel_mono (A.towerImage s r.unop).arrow).1
+  have eL : ((A.towerShiftMap s).app r ≫ factorThruImageSubobject (A.towerIter s r.unop)) ≫
+      (A.towerImage s r.unop).arrow = A.map (homOfLE (by lia : s ≤ s + 1 + r.unop)).op :=
+    (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (imageSubobject_arrow_comp _)).trans <|
+      A.map_homOfLE_op_comp_map_homOfLE_op _ _
+  have eR : (factorThruImageSubobject (A.towerIter (s + 1) r.unop) ≫ A.imageTowerMapApp s r.unop) ≫
+      (A.towerImage s r.unop).arrow = A.map (homOfLE (by lia : s ≤ s + 1 + r.unop)).op :=
+    (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (A.imageTowerMapApp_arrow s r.unop)).trans <|
+      (Category.assoc _ _ _).symm.trans <|
+        (congrArg (· ≫ _) (imageSubobject_arrow_comp _)).trans <|
+          A.map_homOfLE_op_comp_map_homOfLE_op _ _
+  exact eL.trans eR.symm
+
+/-- If the transitions of `A` are monomorphisms, then `Q^s = lim_r Im^r A^s ≅ lim_r A^{s+r}`. -/
+def boardmanQObjIsoOfMono (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.boardmanQ.obj (op s) ≅ (A.towerShift s).towerLim :=
+  towerLimMapIso (A.towerShiftIsoImageTower hA s).symm
+
+/-- If the transitions of `A` are monomorphisms, then `RQ^s = lim¹_r Im^r A^s ≅ lim¹_r A^{s+r}`. -/
+def boardmanRQObjIsoOfMono (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
+    A.boardmanRQ.obj (op s) ≅ (A.towerShift s).towerLimOne :=
+  towerLimOneMapIso (A.towerShiftIsoImageTower hA s).symm
+
+/-- If the transitions of `A` are monomorphisms, the transition `RQ^{s+1} ⟶ RQ^s` is, under the
+isomorphisms `boardmanRQObjIsoOfMono`, the morphism on `lim¹` induced by the transitions
+`A^{s+1+r} ⟶ A^{s+r}`. -/
+lemma boardmanRQ_map_succ_eq_of_mono (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op))
+    (s : ℕ) :
+    A.boardmanRQ.map (homOfLE (Nat.le_succ s)).op =
+      (boardmanRQObjIsoOfMono hA (s + 1)).hom ≫ towerLimOneMap (A.towerShiftMap s) ≫
+        (boardmanRQObjIsoOfMono hA s).inv := by
+  rw [boardmanRQ_map_succ, boardmanRQObjIsoOfMono, boardmanRQObjIsoOfMono, towerLimOneMapIso_hom,
+    towerLimOneMapIso_inv, Iso.symm_hom, Iso.symm_inv]
+  erw [← towerLimOneMap_comp (A.towerShiftMap s), ← towerLimOneMap_comp,
+    towerShiftMap_comp_towerShiftIsoImageTower_hom, Iso.inv_hom_id_assoc]
+
+end Mono
 
 end CategoryTheory.Functor

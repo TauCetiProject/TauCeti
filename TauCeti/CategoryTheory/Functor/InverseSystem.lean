@@ -16,8 +16,8 @@ is `F.map (homOfLE h).op : F.obj (op j) ⟶ F.obj (op i)`. Towers are the case `
 records two facts used to manipulate transitions without unfolding the index category: composite
 transitions compose, and the transitions out of two equal terms of a product agree, which absorbs
 index arithmetic such as `n + 1 + k = n + (k + 1)`. For towers, it also names the composite
-transitions `F^{n+k} ⟶ F^n` and records that composite transitions of a tower with epimorphic
-transitions are epimorphisms.
+transitions `F^{n+k} ⟶ F^n` and records that composite transitions of a tower with epimorphic,
+monomorphic or invertible transitions are again of that kind.
 
 ## Main declarations
 
@@ -26,8 +26,10 @@ transitions are epimorphisms.
   terms followed by a transition depends only on the index of the projection, not on how it is
   written.
 * `CategoryTheory.Functor.towerIter`: the composite transition `F^{n+k} ⟶ F^n` of a tower.
-* `CategoryTheory.Functor.epi_map_homOfLE_op`: the composite transitions of a tower with
-  epimorphic transitions are epimorphisms.
+* `CategoryTheory.Functor.epi_map_homOfLE_op`, `CategoryTheory.Functor.mono_map_homOfLE_op`,
+  `CategoryTheory.Functor.isIso_map_homOfLE_op`: the composite transitions of a tower with
+  epimorphic, monomorphic or invertible transitions are epimorphisms, monomorphisms or
+  isomorphisms.
 -/
 
 public section
@@ -66,6 +68,26 @@ lemma epi_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, Epi (F.map (homOfLE 
     rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
     have := hF k
     exact epi_comp _ _
+
+/-- The composite transitions of a tower with monomorphic transitions are monomorphisms. -/
+lemma mono_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, Mono (F.map (homOfLE (Nat.le_succ n)).op))
+    {n k : ℕ} (h : n ≤ k) : Mono (F.map (homOfLE h).op) := by
+  induction k, h using Nat.le_induction with
+  | base => simpa using (inferInstance : Mono (𝟙 (F.obj (op n))))
+  | succ k hnk ih =>
+    rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
+    have := hF k
+    exact mono_comp _ _
+
+/-- The composite transitions of a tower with invertible transitions are isomorphisms. -/
+lemma isIso_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, IsIso (F.map (homOfLE (Nat.le_succ n)).op))
+    {n k : ℕ} (h : n ≤ k) : IsIso (F.map (homOfLE h).op) := by
+  induction k, h using Nat.le_induction with
+  | base => simpa using (inferInstance : IsIso (𝟙 (F.obj (op n))))
+  | succ k hnk ih =>
+    rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
+    have := hF k
+    infer_instance
 
 /-- The composite transition `i^r : A^{s+r} ⟶ A^s` of a tower. -/
 abbrev towerIter (A : ℕᵒᵖ ⥤ C) (s r : ℕ) : A.obj (op (s + r)) ⟶ A.obj (op s) :=
