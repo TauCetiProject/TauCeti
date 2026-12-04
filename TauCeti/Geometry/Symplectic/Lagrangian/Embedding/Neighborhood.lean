@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Coisotropic.Neigh
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Graph
 public import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diagonal
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 
 /-!
@@ -298,18 +299,9 @@ theorem exists_diffeomorph_opens_cotangent_diagonal [CompactSpace M] [T2Space M]
   refine (φ.snd_zeroSectionTangentEquiv_mfderiv_apply hpull (fun y ↦ (hφ y).1)
     (fun y ↦ (hφ y).2) (mdifferentiableAt_id.prodMk mdifferentiableAt_id) _ w).trans ?_
   -- The diagonal has differential `w ↦ (w, w)`.
-  have hw := DFunLike.congr_fun (mfderiv_prodMk (I := I) (I' := I) (I'' := I) (x := x)
-    (f := id) (g := id) mdifferentiableAt_id mdifferentiableAt_id) w
-  rw [mfderiv_id] at hw
-  have hw₁ : ((Manifold.tangentSpaceProdEquiv (x, x))
-      (mfderiv I (I.prod I) (fun y : M ↦ (y, y)) x w)).1 = w := by
-    rw [Manifold.tangentSpaceProdEquiv_apply]
-    exact congrArg Prod.fst hw
-  have hw₂ : ((Manifold.tangentSpaceProdEquiv (x, x))
-      (mfderiv I (I.prod I) (fun y : M ↦ (y, y)) x w)).2 = w := by
-    rw [Manifold.tangentSpaceProdEquiv_apply]
-    exact congrArg Prod.snd hw
-  rw [SmoothBundleForm.eval₂_neg, eval₂_twistedProd, hw₁, hw₂,
+  have hw := TauCeti.SmoothEmbedding.mfderiv_diagonal (I := I) x w
+  rw [TauCeti.SmoothEmbedding.coe_diagonal] at hw
+  rw [hw, SmoothBundleForm.eval₂_neg, eval₂_twistedProd, ContinuousLinearEquiv.apply_symm_apply,
     ContinuousLinearEquiv.apply_symm_apply, SmoothBundleForm.eval₂_sub_right]
   exact neg_sub _ _
 
