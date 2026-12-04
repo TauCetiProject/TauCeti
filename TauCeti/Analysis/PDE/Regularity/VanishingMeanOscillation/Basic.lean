@@ -149,18 +149,21 @@ section Localization
 variable {Ω U : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
 
-/-- **The extension by zero of a cutoff.** For `u ∈ H¹(Ω)`, a constant `c`, and a smooth compactly
-supported `ζ` with `tsupport ζ ⊆ U ⊆ Ω`, the function `ζ (u - c)`, extended by zero, lies in
-`H¹(ℝ^{n+1})`, with weak gradient `ζ ∇u + (u - c) ∇ζ` on `U` and zero outside. -/
-theorem exists_extendByZero_cutoff (hUΩ : U ≤ Ω)
+/-- **The extension by zero of a cutoff.** For `u ∈ W^{1,q}(Ω)` with `q < ∞`, a constant `c`, and a
+smooth compactly supported `ζ` with `tsupport ζ ⊆ U ⊆ Ω`, the function `ζ (u - c)`, extended by
+zero, lies in `W^{1,q}(ℝ^{n+1})`, with value `ζ (u - c)` and weak gradient
+`ζ ∇u + (u - c) ∇ζ` on `U` and zero outside. -/
+theorem exists_extendByZero_cutoff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ⊤) (hUΩ : U ≤ Ω)
     [IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))]
-    (u : W1p volume Ω 2) {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ)
+    (u : W1p volume Ω q) {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ)
     (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ U) (c : ℝ) :
-    ∃ w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
+    ∃ w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) q,
+      (∀ᵐ x, W1p.value w x = (U : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
+        (fun y => ζ y * (W1p.value u y - c)) x) ∧
       ∀ᵐ x, W1p.gradient w x = (U : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
         (fun y => ζ y • W1p.gradient u y + (W1p.value u y - c) • ∇ ζ y) x := by
   obtain ⟨N, hN, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
-  set uU : W1p volume U 2 := W1p.restrictL hUΩ u + W1p.const (-c)
+  set uU : W1p volume U q := W1p.restrictL hUΩ u + W1p.const (-c)
   have hval : ∀ᵐ x ∂volume.restrict U, W1p.value uU x = W1p.value u x - c := by
     filter_upwards [W1p.value_add_const_ae (W1p.restrictL hUΩ u) (-c),
       W1p.value_restrictL_ae hUΩ u] with x h1 h2
@@ -168,17 +171,25 @@ theorem exists_extendByZero_cutoff (hUΩ : U ≤ Ω)
   have hgr : ∀ᵐ x ∂volume.restrict U, W1p.gradient uU x = W1p.gradient u x := by
     filter_upwards [W1p.gradient_restrictL_ae hUΩ u] with x h
     rw [W1p.gradient_add_const, h]
-  have hv := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num) hζ hN
+  have hv := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hq hζ hN
     (fun x _ => hζN x) (fun x _ => hgradN x) hζc hts uU
-  refine ⟨W1p0.extendByZeroL le_top ⟨_, hv⟩, ?_⟩
-  have h := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hζ hN (fun x _ => hζN x)
-    (fun x _ => hgradN x) uU hv
-  simp only [Opens.coe_top, Measure.restrict_univ] at h
-  filter_upwards [h, ae_imp_of_ae_restrict hval, ae_imp_of_ae_restrict hgr] with x hx h1 h2
-  rw [hx]
-  by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ (Fin (n + 1))))
-  · rw [indicator_of_mem hxU, indicator_of_mem hxU, h1 hxU, h2 hxU]
-  · rw [indicator_of_notMem hxU, indicator_of_notMem hxU]
+  refine ⟨W1p0.extendByZeroL le_top ⟨_, hv⟩, ?_, ?_⟩
+  · have h := W1p.value_extendByZeroL_contDiffSMul_ae le_top hζ hN (fun x _ => hζN x)
+      (fun x _ => hgradN x) uU hv
+    simp only [Opens.coe_top, Measure.restrict_univ] at h
+    filter_upwards [h, ae_imp_of_ae_restrict hval] with x hx h1
+    rw [hx]
+    by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ (Fin (n + 1))))
+    · rw [indicator_of_mem hxU, indicator_of_mem hxU, h1 hxU]
+    · rw [indicator_of_notMem hxU, indicator_of_notMem hxU]
+  · have h := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hζ hN (fun x _ => hζN x)
+      (fun x _ => hgradN x) uU hv
+    simp only [Opens.coe_top, Measure.restrict_univ] at h
+    filter_upwards [h, ae_imp_of_ae_restrict hval, ae_imp_of_ae_restrict hgr] with x hx h1 h2
+    rw [hx]
+    by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ (Fin (n + 1))))
+    · rw [indicator_of_mem hxU, indicator_of_mem hxU, h1 hxU, h2 hxU]
+    · rw [indicator_of_notMem hxU, indicator_of_notMem hxU]
 
 /-- Pairings with a bounded continuous field `V` that are integrable on `U`: `⟪G, V⟫` and
 `⟪V, a ∇u⟫`. -/
@@ -607,7 +618,7 @@ theorem exists_wholeSpace_cutoff
   have : IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hgζ := ContDiff.continuous_gradient hζ (by simp)
-  obtain ⟨w, hw⟩ := exists_extendByZero_cutoff hUΩ u hζ hζc hts c
+  obtain ⟨w, -, hw⟩ := exists_extendByZero_cutoff (by norm_num) hUΩ u hζ hζc hts c
   have heq := energyFormH1_extendByZero_cutoff_eq ha hbd hUΩ (hG.mono_exponent hp2) hu hζ hζc
     hts c hw
   have hmean := setIntegral_cutoff_forcing_eq_zero ha hbd hUΩ (hG.mono_exponent hp2) hu hζ hζc
@@ -748,7 +759,7 @@ is the whole space and `V` a ball; at a boundary `S` is the domain and `V` its i
 ball. -/
 theorem eLpNorm_indicator_le_of_ae_eq_indicator_cutoff {p : ℝ≥0∞}
     {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {s : ℝ} {S V : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hV : V ∩ ball x₀ s = S ∩ ball x₀ s) (u : W1p volume Ω 2)
+    (hV : V ∩ ball x₀ s = S ∩ ball x₀ s) {q : ℝ≥0∞} [Fact (1 ≤ q)] (u : W1p volume Ω q)
     {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ1 : EqOn ζ 1 (closedBall x₀ s)) (c : ℝ)
     {g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     (hw : ∀ᵐ x, g x = V.indicator
