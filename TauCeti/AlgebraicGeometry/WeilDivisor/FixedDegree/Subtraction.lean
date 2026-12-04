@@ -43,7 +43,7 @@ def subOfLe (D : EffectiveDivisorOfDegree X e) (E : EffectiveDivisorOfDegree X d
     (hED : (E : WeilDivisor X) ≤ D) : EffectiveDivisorOfDegree X (e - d) :=
   ⟨(D : WeilDivisor X) - E, sub_nonneg.mpr hED, by
     have hde : d ≤ e := EffectiveDivisorOfDegree.degree_le_of_le hED
-    rw [degree_sub, D.degree_eq, E.degree_eq]
+    rw [map_sub, D.degree_eq, E.degree_eq]
     exact (Int.ofNat_sub hde).symm⟩
 
 /-- The underlying Weil divisor of a residual fixed-degree divisor is the difference of the

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.Dual
@@ -50,7 +51,8 @@ finiteness of the ramification set for a representation with open kernel is not 
 * `TauCeti.ContinuousRep.IsUnramifiedAt.exists_apply_eq_conj`: at an unramified place, the images
   of arithmetic Frobenius lifts above it are conjugate.
 * `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: at an unramified place, all
-  arithmetic Frobenius lifts above it have the same characteristic polynomial.
+  arithmetic Frobenius lifts above it have the same characteristic polynomial, hence the same
+  trace and determinant (`IsUnramifiedAt.trace_apply_eq`, `IsUnramifiedAt.det_apply_eq`).
 * `TauCeti.ContinuousRep.ramificationSet_trivial`: the trivial representation is unramified
   everywhere.
 * `TauCeti.ContinuousRep.ramificationSet_prod`: `Ram(ρ × ρ') = Ram ρ ∪ Ram ρ'`.
@@ -310,6 +312,28 @@ theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt
     (ρ Φ').charpoly = (ρ Φ).charpoly := by
   obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
   rw [hτ, charpoly_apply_conj]
+
+/-- **The Frobenius trace at an unramified place is well defined.** If `ρ` is unramified at `v`,
+then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have the same
+trace under `ρ`. -/
+theorem IsUnramifiedAt.trace_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+    {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
+    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
+    {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
+    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
+    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) :=
+  LinearMap.trace_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
+
+/-- **The Frobenius determinant at an unramified place is well defined.** If `ρ` is unramified at
+`v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
+the same determinant under `ρ`. -/
+theorem IsUnramifiedAt.det_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+    {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
+    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
+    {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
+    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
+    LinearMap.det (ρ Φ' : M →ₗ[A] M) = LinearMap.det (ρ Φ : M →ₗ[A] M) :=
+  LinearMap.det_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
 
 end Frobenius
 

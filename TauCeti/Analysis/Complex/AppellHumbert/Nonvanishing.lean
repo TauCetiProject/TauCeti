@@ -184,7 +184,7 @@ theorem eq_exp_of_ne_zero {D : AppellHumbertData L} {f : V → ℂ} (hf : f ∈ 
     rcases le_total (D.riemannForm (I • z) z) 0 with hle | hge
     · exact apply_smul_of_riemannForm_nonpos hf z hle t
     · have hinv := apply_smul_of_riemannForm_nonpos (inv_mem_thetaSpace_neg hf hf_ne) z
-        (by rw [riemannForm_neg]; simp [hge]) t
+        (by rw [map_neg]; simp [hge]) t
       simp only [Pi.inv_apply, form_neg, _root_.neg_apply, mul_neg, neg_div, exp_neg] at hinv
       have h1 := hf_ne (t • z); have h0 := hf_ne 0
       field_simp at hinv
