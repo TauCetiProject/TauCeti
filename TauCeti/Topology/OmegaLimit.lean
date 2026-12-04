@@ -7,24 +7,17 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.OmegaLimit
-public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
-public import TauCeti.Topology.Continuum
+public import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # ω-limit sets of curves and flow orbits
 
-For a map `u : τ → X` and a filter `f` on `τ`, we use `MapClusterPt` to describe the cluster
-set `{x | MapClusterPt x f u}`. If the filter is nontrivial and has a preconnected basis, the map
-is continuous on its basis sets, and the map eventually takes values in a compact subset of a
-Hausdorff space, then the cluster set is connected. It is the intersection of the downward
-directed family of closures of the images of basis sets that map into the compact set; the
-proof applies `TauCeti.isConnected_iInter_of_directed`.
-
 For a curve `u : ℝ → X`, the ω-limit set is the cluster set along `atTop`, equivalently the nested
-intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. The general criterion applies
+intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. The criterion
+`TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis` applies
 if `u` is continuous on `Ici a` and maps that half-line into a compact set.
 
 For a flow `φ` and an initial point `x`, we use Mathlib's `omegaLimit f φ {x}` directly. It
@@ -41,8 +34,6 @@ locus, to be a single point.
 
 * `TauCeti.setOf_mapClusterPt_atTop_eq_iInter` — the ω-limit set of a curve is the intersection of
   the closures of its tails.
-* `TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis` — the cluster set is connected under the
-  preconnected basis, basiswise continuity, and eventual compact containment hypotheses above.
 * `TauCeti.isPreconnected_setOf_mapClusterPt_atTop` — the ω-limit set of such a curve, continuous
   on the half-line carrying that tail, is preconnected.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected` — such a
@@ -82,38 +73,6 @@ theorem setOf_mapClusterPt_atTop_eq_iInter (u : ℝ → X) (a : ℝ) :
   refine closure_mono ?_ (h ⟨max T a, mem_Ici.mpr (le_max_right T a)⟩)
   rintro _ ⟨t, ht, rfl⟩
   exact hT t ((le_max_left _ _).trans ht)
-
-/-- For a nontrivial filter with a preconnected basis, the cluster points of a map into a
-Hausdorff space form a connected set if the map is continuous on each basis set and
-eventually takes values in a compact set. -/
-theorem isConnected_setOf_mapClusterPt_of_hasBasis {τ ι : Type*} [TopologicalSpace τ]
-    [T2Space X] {f : Filter τ} [NeBot f] {p : ι → Prop} {s : ι → Set τ} {v : τ → X}
-    (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
-    (hv : ∀ i, p i → ContinuousOn v (s i)) (hK : IsCompact K)
-    (h : ∀ᶠ t in f, v t ∈ K) : IsConnected {y | MapClusterPt y f v} := by
-  have hb' := hb.restrict_subset h
-  let U : Set ι := {i | p i ∧ s i ⊆ {t | v t ∈ K}}
-  let D (S : Set τ) := closure (v '' S)
-  let C (i : U) := D (s i.val)
-  obtain ⟨i, hi, _⟩ := hb'.mem_iff.mp univ_mem
-  have : Nonempty U := ⟨⟨i, hi⟩⟩
-  have hmono : Monotone D := fun _ _ hij ↦ closure_mono (image_mono hij)
-  have heq : {y | MapClusterPt y f v} = ⋂ i, C i := by
-    ext y
-    simp only [mem_ofPred_eq, MapClusterPt, (hb'.map v).clusterPt_iff_forall_mem_closure,
-      mem_iInter, C, D, Subtype.forall, U]
-  have hdir : Directed (· ⊇ ·) C := by
-    intro i j
-    obtain ⟨k, hk, hsub⟩ := hb'.mem_iff.mp
-      (inter_mem (hb'.mem_of_mem i.property) (hb'.mem_of_mem j.property))
-    exact ⟨⟨k, hk⟩, hmono (hsub.trans inter_subset_left), hmono (hsub.trans inter_subset_right)⟩
-  have hcompact (i : U) : IsCompact (C i) := hK.of_isClosed_subset isClosed_closure
-    (closure_minimal (image_subset_iff.mpr i.property.2) hK.isClosed)
-  have hnonempty (i : U) : (C i).Nonempty :=
-    ((Filter.nonempty_of_mem (hb'.mem_of_mem i.property)).image _).closure
-  have hpreconnected (i : U) : IsPreconnected (C i) :=
-    ((hp i.val i.property.1).image v (hv i.val i.property.1)).closure
-  exact heq.symm ▸ isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected
 
 /-- The ω-limit set of a curve in a Hausdorff space is preconnected if the curve is continuous
 on a half-line and maps it into a compact set. -/
