@@ -32,7 +32,7 @@ polynomial supplies a supersingular Legendre curve over any algebraically closed
   supersingular exactly when the coefficient of `X ^ (p - 1)` in
   `(X (X - 1) (X - λ)) ^ ((p - 1) / 2)` vanishes.
 
-* `TauCeti.isSupersingular_legendre_iff_eval_hassePolynomial_eq_zero_of_isIntegral`:
+* `TauCeti.isSupersingular_legendre_iff_eval_legendreHassePolynomial_eq_zero_of_isIntegral`:
   the Hasse-polynomial criterion for a parameter integral over the prime field.
 * `TauCeti.exists_isSupersingular_legendre`: in odd characteristic an algebraically closed
   field has an elliptic supersingular Legendre curve.
@@ -75,7 +75,7 @@ variable {K : Type*} [Field K] {p : ℕ} [Fact p.Prime]
 /-- At a Legendre parameter integral over the prime field, supersingularity is equivalent to
 vanishing of the Legendre Hasse polynomial. This applies in particular to all elliptic Legendre
 parameters over the algebraic closure of `ZMod p`. -/
-theorem isSupersingular_legendre_iff_eval_hassePolynomial_eq_zero_of_isIntegral
+theorem isSupersingular_legendre_iff_eval_legendreHassePolynomial_eq_zero_of_isIntegral
     [Algebra (ZMod p) K] (l : K) [(legendre l).IsElliptic] (hl : IsIntegral (ZMod p) l)
     (hp : p ≠ 2) :
     (legendre l).IsSupersingular p ↔
@@ -85,15 +85,13 @@ theorem isSupersingular_legendre_iff_eval_hassePolynomial_eq_zero_of_isIntegral
   let : FiniteDimensional (ZMod p) F := IntermediateField.adjoin.finiteDimensional hl
   let : Finite F := Module.finite_of_finite (ZMod p)
   let : CharP F p := IntermediateField.charP F p
-  have ht : algebraMap F K t = l := rfl
+  have ht : algebraMap F K t = l := IntermediateField.algebraMap_apply F t
   have hmap : (legendre t).baseChange K = legendre l := by
     rw [WeierstrassCurve.baseChange, map_legendre, ht]
   let : (legendre t).IsElliptic := by
-    rw [WeierstrassCurve.isElliptic_iff, isUnit_iff_ne_zero]
-    intro h
-    have hΔ : (legendre l).Δ = 0 := by
-      rw [← hmap, WeierstrassCurve.baseChange, WeierstrassCurve.map_Δ, h, map_zero]
-    exact (legendre l).isUnit_Δ.ne_zero hΔ
+    rw [WeierstrassCurve.isElliptic_iff, ← isUnit_map_iff (algebraMap F K),
+      WeierstrassCurve.algebraMap_Δ_of_baseChange_eq hmap]
+    exact (legendre l).isUnit_Δ
   have hindex : p - 1 = 2 * ((p - 1) / 2) := by
     obtain ⟨n, hn⟩ := (Fact.out : p.Prime).even_sub_one hp
     omega
@@ -111,8 +109,7 @@ theorem isSupersingular_legendre_iff_eval_hassePolynomial_eq_zero_of_isIntegral
     map_eq_zero_iff _ (algebraMap F K).injective]
 
 /-- Over any algebraically closed field of odd prime characteristic, there is an elliptic
-supersingular Legendre curve. A Hasse-polynomial root is integral over the prime field because
-the polynomial is monic and obtained by mapping coefficients from that field. -/
+supersingular Legendre curve. -/
 theorem exists_isSupersingular_legendre [CharP K p] [IsAlgClosed K] (hp : p ≠ 2) :
     ∃ (l : K) (_ : (legendre l).IsElliptic), (legendre l).IsSupersingular p := by
   obtain ⟨l, hroot, h0, h1⟩ :=
@@ -127,7 +124,8 @@ theorem exists_isSupersingular_legendre [CharP K p] [IsAlgClosed K] (hp : p ≠ 
     refine ⟨_, monic_legendreHassePolynomial ((p - 1) / 2), ?_⟩
     rwa [eval₂_eq_eval_map, map_legendreHassePolynomial]
   exact ⟨l, inferInstance,
-    (isSupersingular_legendre_iff_eval_hassePolynomial_eq_zero_of_isIntegral l hl hp).mpr hroot⟩
+    (isSupersingular_legendre_iff_eval_legendreHassePolynomial_eq_zero_of_isIntegral l hl hp).mpr
+      hroot⟩
 
 end PrimeCharacteristic
 
