@@ -54,8 +54,8 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
 * `Set.realSupportFunction`: the real supremum of inner products in a given direction
   (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
-  nonempty compact sets (`Set.realSupportFunction_spec`), and satisfies the closed-ball estimate
-  `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`.
+  nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), and satisfies the
+  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`.
 
 ## References
 
@@ -362,7 +362,8 @@ theorem realSupportFunction_eq_sSup (K : Set E) (u : E) :
 
 /-- The real support function of a nonempty compact set attains the greatest inner product
 value in each direction. -/
-theorem realSupportFunction_spec (hK : IsCompact K) (hne : K.Nonempty) (u : E) :
+theorem _root_.IsCompact.isGreatest_realSupportFunction (hK : IsCompact K) (hne : K.Nonempty)
+    (u : E) :
     IsGreatest ((fun x ↦ ⟪x, u⟫) '' K) (realSupportFunction K u) := by
   rw [realSupportFunction_eq_sSup]
   have hcont : Continuous (fun x : E ↦ ⟪x, u⟫) := by fun_prop
