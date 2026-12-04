@@ -21,7 +21,7 @@ import TauCeti.Data.Fin.Rev
 express the required symmetry in odd weight. The standard families are `HodgeNumbers.weightOne`,
 `HodgeNumbers.newform` and `HodgeNumbers.artin`. The theorem `HodgeNumbers.even_of_odd_weight`
 states that odd weight forces even degree, using `Finset.sum_ninvolution` in `ZMod 2` and
-the absence of fixed points given by `Fin.ne_rev_of_odd`.
+the absence of fixed points given by `Fin.ne_rev_of_even`.
 
 ## References
 
@@ -84,7 +84,7 @@ def artin (d : ℕ) : HodgeNumbers 0 d where
 /-- Hodge numbers of odd weight have even degree. -/
 theorem even_of_odd_weight {w d : ℕ} (H : HodgeNumbers w d) (hw : Odd w) : Even d := by
   rw [← ZMod.natCast_eq_zero_iff_even, ← H.sum_eq, Nat.cast_sum]
-  refine Finset.sum_ninvolution Fin.rev (fun p ↦ ?_) (fun p _ ↦ (p.ne_rev_of_odd hw).symm)
+  refine Finset.sum_ninvolution Fin.rev (fun p ↦ ?_) (fun p _ ↦ (p.ne_rev_of_even hw.add_one).symm)
     (fun p ↦ Finset.mem_univ p.rev) Fin.rev_rev
   rw [← H.symm hw p]
   exact CharTwo.add_self_eq_zero _
