@@ -115,7 +115,8 @@ noncomputable def adjointLieEquiv
     map_lie' := fun {x y} => adjointActionHom_bracket A g x y }
 
 /-- The adjoint Lie automorphism acts by the existing adjoint point representation. -/
-theorem adjointLieEquiv_apply_eq_adjointActionHom
+@[simp]
+theorem adjointLieEquiv_apply
     (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     adjointLieEquiv (R := R) (H := H) A g x = (adjointActionHom A g).val x := by
@@ -123,21 +124,13 @@ theorem adjointLieEquiv_apply_eq_adjointActionHom
   change (adjointActionHom A g).val x = _
   rfl
 
-/-- The adjoint Lie automorphism acts by the existing adjoint point representation. -/
-@[simp]
-theorem adjointLieEquiv_apply
-    (A : CommAlgCat.{max u v w} R) (g : HopfAlgebra.points (H := H) A)
-    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    adjointLieEquiv (R := R) (H := H) A g x = (adjointAction A g).val x := by
-  rw [adjointAction_eq_adjointActionHom, adjointLieEquiv_apply_eq_adjointActionHom]
-
 /-- The identity point acts as the identity Lie automorphism. -/
 @[simp]
 theorem adjointLieEquiv_one
     (A : CommAlgCat.{w} R) :
     adjointLieEquiv (R := R) (H := H) A 1 = 1 := by
   ext x
-  rw [adjointLieEquiv_apply_eq_adjointActionHom, one_apply_eq_self]
+  rw [adjointLieEquiv_apply, one_apply_eq_self]
   exact congrArg
     (fun e : LinearMap.GeneralLinearGroup A
         (A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) => e.val x)
@@ -152,7 +145,7 @@ theorem adjointLieEquiv_mul
       (adjointLieEquiv (R := R) (H := H) A h).trans
         (adjointLieEquiv (R := R) (H := H) A g) := by
   ext x
-  simp only [adjointLieEquiv_apply_eq_adjointActionHom, LieEquiv.trans_apply]
+  simp only [adjointLieEquiv_apply, LieEquiv.trans_apply]
   rw [map_mul (adjointActionHom A), Units.val_mul, mul_apply_eq_comp]
 
 /-- The inverse adjoint Lie automorphism is the automorphism of the inverse point. -/

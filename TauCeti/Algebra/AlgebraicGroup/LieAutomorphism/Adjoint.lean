@@ -101,6 +101,6 @@ theorem pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{v} R)
     (toLinearMap_pointsEquiv_mapPointsFunctor_adjointCoordinateMap H b A g) x
   exact h.trans
     ((Derivation.adjointComodule_endOfPoint_eq_adjointActionHom A g x).trans
-      (Derivation.adjointLieEquiv_apply_eq_adjointActionHom A g x).symm)
+      (Derivation.adjointLieEquiv_apply A g x).symm)
 
 end TauCeti.LieAutomorphism
