@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Frobenius.Hypersurface
-public import TauCeti.RingTheory.MvPolynomial.Quotient.RootTrace
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Root.Trace
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import TauCeti.Algebra.Homology.Ext.Basic
 
@@ -46,26 +46,12 @@ local notation "A" => MonomialRootAlgebra (ZMod p) σ
 Frobenius, as an object of `ModuleCat`. -/
 noncomputable def rootModuleIso (m : ℕ) :
     rootModule (p := p) (σ := σ) m ≅
-      (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A) where
-  hom := ModuleCat.ofHom (X := rootModule (p := p) (σ := σ) m)
-    (Y := (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A))
-    { toFun := (toRoot m).symm
-      map_add' := map_add (toRoot m).symm
-      map_smul' := fun a x ↦ by
-        obtain ⟨b, rfl⟩ := (toRoot m).surjective x
-        rw [smul_toRoot, AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply, RingHom.id_apply]
-        exact ((ModuleCat.restrictScalars.smul_def (M := ModuleCat.of A A) _ a b).trans
-          (by rw [iterateFrobenius_def, smul_eq_mul])).symm }
-  inv := ModuleCat.ofHom (X := (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj
-      (ModuleCat.of A A)) (Y := rootModule (p := p) (σ := σ) m)
-    { toFun := toRoot m
-      map_add' := map_add (toRoot m)
-      map_smul' := fun a (b : A) ↦ by
-        -- The restricted action on `A` multiplies by the Frobenius power of the scalar.
-        change toRoot m (iterateFrobenius A p m a * b) = a • toRoot m b
-        rw [smul_toRoot, iterateFrobenius_def] }
-  hom_inv_id := by ext x; exact (toRoot m).apply_symm_apply x
-  inv_hom_id := by ext a; exact (toRoot m).symm_apply_apply a
+      (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A) :=
+  (LinearEquiv.toModuleIso <| AddEquiv.toLinearEquiv
+    (M := (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A))
+    (toRoot m) fun a b ↦
+      (congrArg (toRoot m) ((ModuleCat.restrictScalars.smul_def (M := ModuleCat.of A A) _ a b).trans
+        (by rw [iterateFrobenius_def, smul_eq_mul]))).trans (smul_toRoot m a b).symm).symm
 
 /-- The isomorphism `rootModuleIso` sends a root-stage element to its underlying quotient
 class. -/
