@@ -282,7 +282,7 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 theorem IsAdmissibleWord.isIndexWord {w : List Bool} (hw : IsAdmissibleWord w) : IsIndexWord w :=
   hw.imp id And.right
 
-@[simp] theorem isAdmissibleWord_singleton (b : Bool) : ¬ IsAdmissibleWord [b] := by
+@[simp] theorem not_isAdmissibleWord_singleton (b : Bool) : ¬ IsAdmissibleWord [b] := by
   cases b <;> simp [IsAdmissibleWord]
 
 /-- A nonempty admissible word begins in zero and has a nonempty index-word tail. -/
