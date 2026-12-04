@@ -41,17 +41,12 @@ variable {N E Q G : Type*} [Group N] [Group E] [Group Q] [Group G]
   (S : GroupExtension N E Q) (q : G →* Q)
 
 /-- The fibre product of `q : G →* Q` and the projection of the extension `S`, as the subgroup of
-pairs `(g, e)` of `G × E` with `q g = S.rightHom e`. -/
-def pullbackSubgroup : Subgroup (G × E) where
-  carrier := {p | q p.1 = S.rightHom p.2}
-  mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, Prod.fst_mul, Prod.snd_mul, map_mul] at ha hb ⊢
-    rw [ha, hb]
-  one_mem' := by simp
-  inv_mem' {a} ha := by
-    simp only [Set.mem_ofPred_eq, Prod.fst_inv, Prod.snd_inv, map_inv] at ha ⊢
-    rw [ha]
+pairs `(g, e)` of `G × E` with `q g = S.rightHom e`: the equalizer of `q ∘ fst` and
+`S.rightHom ∘ snd`. -/
+def pullbackSubgroup : Subgroup (G × E) :=
+  (q.comp (MonoidHom.fst G E)).eqLocus (S.rightHom.comp (MonoidHom.snd G E))
 
+@[simp]
 theorem mem_pullbackSubgroup {p : G × E} :
     p ∈ S.pullbackSubgroup q ↔ q p.1 = S.rightHom p.2 :=
   Iff.rfl
@@ -135,6 +130,11 @@ def pullbackSplittingEquiv :
 @[simp]
 theorem coe_pullbackSplittingEquiv_apply (s : (S.pullback q).Splitting) (g : G) :
     (S.pullbackSplittingEquiv q s : G →* E) g = (s g : G × E).2 :=
+  (rfl)
+
+@[simp]
+theorem coe_pullbackSplittingEquiv_symm_apply (ℓ : {ℓ : G →* E // S.rightHom.comp ℓ = q}) (g : G) :
+    ((S.pullbackSplittingEquiv q).symm ℓ g : G × E) = (g, ℓ.val g) :=
   (rfl)
 
 /-- **The pullback splits exactly when `q` lifts through `S`.** -/

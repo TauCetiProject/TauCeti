@@ -51,25 +51,21 @@ theorem existsUnique_eq_mul_of_comp_eq {i : M →* E} (hi : Function.Injective i
     {ℓ₁ ℓ₂ : G →* E} (h : π.comp ℓ₁ = π.comp ℓ₂) :
     ∃! χ : G →* M, ∀ g, ℓ₂ g = i (χ g) * ℓ₁ g := by
   have hmem (g : G) : ℓ₂ g * (ℓ₁ g)⁻¹ ∈ i.range := by
-    rw [← hker, MonoidHom.mem_ker, map_mul, map_inv, ← MonoidHom.comp_apply,
-      ← MonoidHom.comp_apply, h, mul_inv_cancel]
+    rw [← hker, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]
+    exact (DFunLike.congr_fun h g).symm
   choose χ hχ using hmem
   have hχ' (g : G) : ℓ₂ g = i (χ g) * ℓ₁ g := by rw [hχ, inv_mul_cancel_right]
   have hcomm (m : M) (e : E) : i m * e = e * i m :=
     (Subgroup.mem_center_iff.1 (hc ⟨m, rfl⟩) e).symm
-  refine ⟨{ toFun := χ, map_one' := ?_, map_mul' := ?_ }, hχ', ?_⟩
-  · apply hi
-    simpa using hχ 1
-  · intro g h
+  have hmul (g h : G) : χ (g * h) = χ g * χ h := by
     apply hi
     have := hχ' (g * h)
-    rw [map_mul ℓ₂, map_mul ℓ₁, hχ' g, hχ' h] at this
-    change i (χ (g * h)) = i (χ g * χ h)
+    rw [map_mul ℓ₂, map_mul ℓ₁, hχ' g, hχ' h, mul_assoc, ← mul_assoc (ℓ₁ g), ← hcomm] at this
+    simp only [mul_assoc] at this
     rw [map_mul i]
-    have h' : i (χ g) * ℓ₁ g * (i (χ h) * ℓ₁ h) = i (χ g) * i (χ h) * (ℓ₁ g * ℓ₁ h) := by
-      rw [mul_assoc, ← mul_assoc (ℓ₁ g), ← hcomm, mul_assoc, mul_assoc]
-    rw [h'] at this
+    rw [← mul_assoc (i (χ g))] at this
     exact (mul_right_cancel this).symm
+  refine ⟨MonoidHom.mk' χ hmul, hχ', ?_⟩
   · intro χ' hχ''
     ext g
     apply hi
@@ -83,7 +79,9 @@ open groupCohomology TauCeti TauCeti.GroupExtension
 
 attribute [local instance] trivialMulDistribMulAction
 
-variable {M E Q G : Type} [CommGroup M] [Group E] [Group Q] [Group G]
+section Lifts
+
+variable {M E Q G : Type*} [Group M] [Group E] [Group Q] [Group G]
   (S : GroupExtension M E Q) (hS : S.inl.range ≤ Subgroup.center E) (q : G →* Q)
 
 include hS
@@ -92,6 +90,24 @@ include hS
 theorem inducesAction_pullback :
     InducesAction (S.pullback q) :=
   (inducesAction_iff_smul_eq_self (S.range_pullback_inl_le_center q hS)).2 fun _ _ => rfl
+
+/-- **Two lifts differ by a unique homomorphism to the kernel.** If `ℓ₁` and `ℓ₂` both lift `q`
+through the central extension `S`, there is exactly one homomorphism `χ : G →* M` with
+`ℓ₂ g = S.inl (χ g) * ℓ₁ g` for all `g`. -/
+theorem existsUnique_monoidHom_of_lifts {ℓ₁ ℓ₂ : G →* E} (h₁ : S.rightHom.comp ℓ₁ = q)
+    (h₂ : S.rightHom.comp ℓ₂ = q) :
+    ∃! χ : G →* M, ∀ g, ℓ₂ g = S.inl (χ g) * ℓ₁ g :=
+  MonoidHom.existsUnique_eq_mul_of_comp_eq S.inl_injective hS S.range_inl_eq_ker_rightHom.symm
+    (h₁.trans h₂.symm)
+
+end Lifts
+
+section Obstruction
+
+variable {M E Q G : Type} [CommGroup M] [Group E] [Group Q] [Group G]
+  (S : GroupExtension M E Q) (hS : S.inl.range ≤ Subgroup.center E) (q : G →* Q)
+
+include hS
 
 /-- **The obstruction to lifting `q : G →* Q` through the central extension `S`**: the class in
 `H²(G, M)` (trivial action) of the pullback of `S` along `q`, read off the factor set of a
@@ -107,25 +123,15 @@ theorem liftObstruction_eq_cohomologyClass_factorSet (σ : (S.pullback q).Sectio
       (factorSet σ hσ (S.inducesAction_pullback hS q)).cohomologyClass :=
   cohomologyClass_factorSet_eq _ _ _ _ _
 
-/-- **The obstruction vanishes exactly when `q` lifts through `S`.** The class of the pullback
-vanishes exactly when the pullback splits
-(`TauCeti.FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero` read through
-`TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`), and splittings of the pullback are
-the lifts of `q` (`GroupExtension.pullbackSplittingEquiv`). -/
+/-- **The obstruction vanishes exactly when `q` lifts through `S`.** -/
 theorem liftObstruction_eq_zero_iff :
     S.liftObstruction hS q = 0 ↔ ∃ ℓ : G →* E, S.rightHom.comp ℓ = q := by
+  -- The class vanishes exactly when the pullback splits, and its splittings are the lifts of `q`.
   rw [← S.nonempty_splitting_pullback_iff q, liftObstruction,
     ← FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero]
   exact (factorSetToGroupExtensionEquiv _ (normalizeSection_one _)
     (S.inducesAction_pullback hS q)).nonempty_splitting_iff
 
-/-- **Two lifts differ by a unique homomorphism to the kernel.** If `ℓ₁` and `ℓ₂` both lift `q`
-through the central extension `S`, there is exactly one homomorphism `χ : G →* M` with
-`ℓ₂ g = S.inl (χ g) * ℓ₁ g` for all `g`. -/
-theorem existsUnique_monoidHom_of_lifts {ℓ₁ ℓ₂ : G →* E} (h₁ : S.rightHom.comp ℓ₁ = q)
-    (h₂ : S.rightHom.comp ℓ₂ = q) :
-    ∃! χ : G →* M, ∀ g, ℓ₂ g = S.inl (χ g) * ℓ₁ g :=
-  MonoidHom.existsUnique_eq_mul_of_comp_eq S.inl_injective hS S.range_inl_eq_ker_rightHom.symm
-    (h₁.trans h₂.symm)
+end Obstruction
 
 end GroupExtension
