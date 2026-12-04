@@ -360,9 +360,44 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
 
 end Polynomial
 
-section Parameter
+section Value
 
-variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
+variable {K : Type*} [Field K]
+
+/-- The value of `[T; c choose m]_u` at `T = 1` is the signed Gaussian `[c choose m]` evaluated at
+`u`, provided `[m]_u! ≠ 0`. -/
+theorem laurentEval_one_toralBinomialPolynomial_eq (u : Kˣ) (c : ℤ) {m : ℕ}
+    (hm : quantumFactorial (u : K) m ≠ 0) :
+    laurentEval (1 : Kˣ) (toralBinomialPolynomial (u : K) c m) =
+      laurentEval u (signedLaurentQuantumBinomial c m) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm₀
+  · simp
+  have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero hm₀.ne' hm
+  have hprod := congrArg (laurentEval u)
+    (signedLaurentQuantumBinomial_mul_laurentQuantumFactorial c m)
+  rw [map_mul, map_prod, laurentEval_laurentQuantumFactorial hu] at hprod
+  simp only [laurentEval_laurentQuantumInteger hu] at hprod
+  rw [laurentEval_toralBinomialPolynomial, eq_div_of_mul_eq hm hprod, quantumFactorial_def,
+    ← prod_div_distrib]
+  refine prod_congr rfl fun s _ => ?_
+  simp only [Units.val_one, inv_one, mul_one]
+  rw [quantumInteger_def, quantumInteger_def, div_div_div_cancel_right₀ hu,
+    div_eq_inv_mul, neg_sub]
+
+/-- The value of `[T; c choose m]_u` at `T = u^N` is the signed Gaussian `[N + c choose m]`
+evaluated at `u`, provided `[m]_u! ≠ 0`. -/
+theorem laurentEval_zpow_toralBinomialPolynomial_eq (u : Kˣ) (N c : ℤ) {m : ℕ}
+    (hm : quantumFactorial (u : K) m ≠ 0) :
+    laurentEval (u ^ N) (toralBinomialPolynomial (u : K) c m) =
+      laurentEval u (signedLaurentQuantumBinomial (N + c) m) := by
+  rw [← laurentEval_one_toralBinomialPolynomial_eq u _ hm, laurentEval_toralBinomialPolynomial,
+    laurentEval_toralBinomialPolynomial]
+  refine prod_congr rfl fun s _ => ?_
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_one, inv_one, mul_one, ← zpow_neg,
+    ← zpow_add₀ u.ne_zero]
+  ring_nf
+
+variable [Algebra ℤ[T;T⁻¹] K]
 
 /-- The value of `[T; c choose m]` at `T = 1` is the signed Gaussian `[c choose m]_v`, provided
 `[m]_v! ≠ 0`. -/
@@ -370,22 +405,9 @@ theorem laurentEval_one_toralBinomialPolynomial (c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     laurentEval (1 : Kˣ) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm₀
-  · simp
-  have hvv := sub_inv_ne_zero_of_quantumFactorial_ne_zero hm₀.ne' hm
-  let u : Kˣ := Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
-  have hu : (u : K) - (u : K)⁻¹ ≠ 0 := hvv
-  have hprod := congrArg (laurentEval u)
-    (signedLaurentQuantumBinomial_mul_laurentQuantumFactorial c m)
-  rw [map_mul, map_prod, laurentEval_laurentQuantumFactorial hu] at hprod
-  simp only [laurentEval_laurentQuantumInteger hu] at hprod
-  rw [laurentEval_toralBinomialPolynomial, algebraMap_eq_laurentEval_laurentParameter,
-    eq_div_of_mul_eq hm hprod, quantumFactorial_def,
-    ← prod_div_distrib]
-  refine prod_congr rfl fun s _ => ?_
-  simp only [u, Units.val_mk0, Units.val_one, inv_one, mul_one]
-  rw [quantumInteger_def, quantumInteger_def, div_div_div_cancel_right₀ hvv,
-    div_eq_inv_mul, neg_sub]
+  rw [algebraMap_eq_laurentEval_laurentParameter]
+  exact laurentEval_one_toralBinomialPolynomial_eq
+    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) c hm
 
 /-- The value of `[T; c choose m]` at `T = v^N` is the signed Gaussian `[N + c choose m]_v`,
 provided `[m]_v! ≠ 0`: on a vector of weight `v^N` for `K_y`, the toral binomial
@@ -395,15 +417,11 @@ theorem laurentEval_zpow_toralBinomialPolynomial (N c : ℤ) {m : ℕ}
     laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N)
         (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) := by
-  rw [← laurentEval_one_toralBinomialPolynomial _ hm, laurentEval_toralBinomialPolynomial,
-    laurentEval_toralBinomialPolynomial]
-  refine prod_congr rfl fun s _ => ?_
-  have hv0 := laurentParameter_ne_zero K
-  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, Units.val_one, inv_one, mul_one,
-    ← zpow_neg, ← zpow_add₀ hv0]
-  ring_nf
+  rw [algebraMap_eq_laurentEval_laurentParameter]
+  exact laurentEval_zpow_toralBinomialPolynomial_eq
+    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) N c hm
 
-end Parameter
+end Value
 
 
 end TauCeti
