@@ -46,8 +46,8 @@ through every point do have a ball, centred at the image of the point, as target
 * `TauCeti.Foliation.IsFoliationChart.snd_eq_of_mdifferentiableOn_of_tangent`: a curve tangent to
   `F` which stays in the domain of a foliation chart keeps a constant transverse coordinate, so it
   stays in one plaque (`TauCeti.Foliation.IsFoliationChart.mapsTo_plaque_of_tangent`).
-* `TauCeti.Foliation.exists_isFoliationChart_restrOpen`: a chart flattening `F` onto the horizontal
-  subspace restricts to a foliation chart about any point of its domain.
+* `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
+  onto the horizontal subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
   boundaryless model, every point lies in the domain of a foliation chart whose target is a ball.
 * `TauCeti.Foliation.isFoliationChart_ofSubmodule`: a linear equivalence carrying `S` onto the
@@ -243,7 +243,7 @@ end IsFoliationChart
 /-- A partial diffeomorphism `Φ : M → P × Q` whose differential carries the tangent space of `F`
 onto the horizontal subspace `P × {0}` throughout its source restricts, around any point `x` of its
 source, to a foliation chart of `F` whose target is a ball centred at `Φ x`. -/
-theorem exists_isFoliationChart_restrOpen (F : Foliation I n M k)
+theorem exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k)
     (Φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m)
     (hΦ : ∀ y ∈ Φ.source, (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) Φ y).toLinearMap =
       LinearMap.ker (LinearMap.snd ℝ P Q))
@@ -315,7 +315,7 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless] [Fini
     exact (Submodule.map_comp _ _ (F.distribution y)).trans
       ((congrArg _ (hflat y (hΦsrc ▸ hy))).trans hLW)
   obtain ⟨φ, r, hφ, hxφ, hr, htarget, -⟩ :=
-    exists_isFoliationChart_restrOpen F Φ hΦ (hΦsrc ▸ hxe)
+    exists_isFoliationChart_of_map_mfderiv_eq_ker_snd F Φ hΦ (hΦsrc ▸ hxe)
   exact ⟨φ, r, hφ, hxφ, hr, htarget⟩
 
 /-- **Linear foliation charts.** A linear equivalence `L : E ≃ P × Q` carrying the subspace `S`
