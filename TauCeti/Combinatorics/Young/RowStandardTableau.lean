@@ -191,6 +191,45 @@ end StandardYoungTableau
 
 namespace RowStandardTableau
 
+variable {μ : YoungDiagram}
+
+/-- A row-standard tableau is standard exactly when its adjacent column entries increase. -/
+theorem exists_standard_toRowStandard_iff (t : RowStandardTableau μ) :
+    (∃ T : StandardYoungTableau μ, T.toRowStandard = t) ↔
+      ∀ (i j : ℕ) (hc : (i + 1, j) ∈ μ),
+        t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩ < t ⟨(i + 1, j), hc⟩ := by
+  constructor
+  · rintro ⟨T, rfl⟩ i j hc
+    simpa only [StandardYoungTableau.toRowStandard_apply] using
+      T.col_strict (Nat.lt_succ_self i) hc
+  · intro hadj
+    refine ⟨⟨t.toTableau, t.row_strict', ?_⟩, ?_⟩
+    · intro i₁ i₂ j h hc
+      -- All the cells through row `i₂` exist, so adjacent comparisons give a strictly
+      -- increasing function on `Fin (i₂ + 1)`.
+      let f : Fin (i₂ + 1) → Fin μ.card := fun r =>
+        t ⟨(r, j), μ.up_left_mem (by omega) le_rfl hc⟩
+      have hf : StrictMono f := Fin.strictMono_iff_lt_succ.mpr fun r =>
+        hadj r j (μ.up_left_mem (by omega) le_rfl hc)
+      exact hf (a := ⟨i₁, by omega⟩) (b := ⟨i₂, by omega⟩) h
+    · apply rowIndex_injective
+      dsimp only
+      rw [StandardYoungTableau.toRowStandard_toTableau]
+
+/-- Every nonstandard row-standard tableau has an inversion in two adjacent rows of a column. -/
+theorem exists_adjacent_col_inversion (t : RowStandardTableau μ)
+    (h : ¬ ∃ T : StandardYoungTableau μ, T.toRowStandard = t) :
+    ∃ (i j : ℕ) (hc : (i + 1, j) ∈ μ),
+      t ⟨(i + 1, j), hc⟩ < t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩ := by
+  rw [exists_standard_toRowStandard_iff] at h
+  push Not at h
+  obtain ⟨i, j, hc, hle⟩ := h
+  refine ⟨i, j, hc, lt_of_le_of_ne hle ?_⟩
+  intro he
+  have hc' := congrArg (fun c : ↥μ.cells => c.val.1) (t.injective he)
+  simp only at hc'
+  omega
+
 /-- The row-superstandard tableau of shape `μ`, viewed as a row-standard tableau. -/
 noncomputable def rowSuperstandard (μ : YoungDiagram) : RowStandardTableau μ :=
   (StandardYoungTableau.rowSuperstandard μ).toRowStandard
