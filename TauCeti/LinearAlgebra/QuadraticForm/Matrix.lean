@@ -53,6 +53,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
 * `QuadraticForm.coefficientMatrix_baseChangeForm`: the coefficient matrix of `q_A` is that of `q`
   read in `A`.
+* `Matrix.toMatrix_polarBilin_toQuadraticForm'`: the full polar matrix of `x ↦ xᵀ M x` is
+  `M + Mᵀ`, with no assumption on `2`.
 * `QuadraticMap.map_add_inv_toMatrix'_mulVec`: completing the square,
   `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
 -/
@@ -281,3 +283,16 @@ theorem map_add_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [Dec
   ring
 
 end QuadraticMap
+
+namespace Matrix
+
+/-- The full polar matrix of the quadratic form `x ↦ xᵀ M x` of a matrix `M` is `M + Mᵀ`, with
+no assumption on `2`. -/
+theorem toMatrix_polarBilin_toQuadraticForm' {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] (M : Matrix n n R) :
+    LinearMap.BilinForm.toMatrix (Pi.basisFun R n) M.toQuadraticForm'.polarBilin = M + Mᵀ := by
+  ext i j
+  simp [toQuadraticForm', LinearMap.BilinMap.polarBilin_toQuadraticMap,
+    LinearMap.BilinForm.toMatrix_apply, toLinearMap₂'_apply']
+
+end Matrix

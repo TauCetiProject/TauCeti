@@ -64,6 +64,13 @@ orthogonal group scheme `SO(q_l)` of the split form.
 * `TauCeti.AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraIsoSplitForm` and
   `TauCeti.AntidiagonalSpecialOrthogonal.groupSchemeIsoSplitForm`: the isomorphisms of coordinate
   Hopf algebras and of group schemes.
+* `coordinateMap_comp_coordinateHopfAlgebraIsoSplitForm_hom` and
+  `mkQuotient_comp_coordinateHopfAlgebraIsoSplitForm_inv`, in the same namespace: on the
+  coordinates of `GL_l` the isomorphism is conjugation by `δ⁻¹`, and its inverse conjugation by `δ`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.groupSchemeIsoSplitForm_hom_comp_detKernelInclusion`:
+  inside `GL_l` the isomorphism of group schemes is conjugation by `δ`.
+* `pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraIsoSplitForm_hom`, in the same namespace:
+  on points, a matrix `M` of `ker(det) ⊆ O(q_l)` goes to the matrix `δ⁻¹ M δ` of `SO_l^J`.
 -/
 
 public section
@@ -170,12 +177,8 @@ theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
   have hB : (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin l))
       (formMatrix R l).toQuadraticForm'.polarBilin).map (algebraMap R R) =
         (2 : R) • formMatrix R l := by
-    ext i j
-    simp only [toQuadraticForm', LinearMap.BilinMap.polarBilin_toQuadraticMap, map_apply,
-      Algebra.algebraMap_self, RingHom.id_apply, LinearMap.BilinForm.toMatrix_apply,
-      Pi.basisFun_apply, LinearMap.add_apply, LinearMap.flip_apply, Matrix.smul_apply, smul_eq_mul,
-      toLinearMap₂'_apply', mulVec_single_one, single_one_dotProduct, col_apply]
-    rw [← transpose_apply (formMatrix R l) j i, transpose_formMatrix, two_mul]
+    rw [toMatrix_polarBilin_toQuadraticForm', transpose_formMatrix, Algebra.algebraMap_self,
+      RingHom.coe_id, map_id, two_smul]
   have h := QuadraticOrthogonal.conj_mem_pointsSubgroup_iff D hD (D⁻¹ * x * D)
   rw [show D * (D⁻¹ * x * D) * D⁻¹ = x by group, QuadraticOrthogonal.mem_pointsSubgroup_iff,
     QuadraticOrthogonal.mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul, hB] at h
@@ -250,6 +253,51 @@ theorem coordinateHopfAlgebraIsoSplitForm_def :
         (detKernelHopfIdeal_comapOfSurjective_conjCoordinateIso_splitDelta_inv R l) :=
   (rfl)
 
+/-- The isomorphism of coordinate Hopf algebras is induced by conjugation by `δ⁻¹` on the
+coordinates of `GL_l`. -/
+@[reassoc (attr := simp)]
+theorem coordinateMap_comp_coordinateHopfAlgebraIsoSplitForm_hom :
+    coordinateMap R l ≫ (coordinateHopfAlgebraIsoSplitForm R l).hom =
+      (GeneralLinear.conjCoordinateIso (splitDelta R l)⁻¹).hom ≫
+        CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
+          (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)) := by
+  rw [coordinateMap_def, coordinateHopfAlgebraIsoSplitForm,
+    CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom]
+
+/-- The inverse isomorphism of coordinate Hopf algebras is induced by conjugation by `δ` on the
+coordinates of `GL_l`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_coordinateHopfAlgebraIsoSplitForm_inv :
+    CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
+          (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)) ≫
+        (coordinateHopfAlgebraIsoSplitForm R l).inv =
+      (GeneralLinear.conjCoordinateIso (splitDelta R l)).hom ≫ coordinateMap R l := by
+  rw [Iso.comp_inv_eq, Category.assoc, coordinateMap_comp_coordinateHopfAlgebraIsoSplitForm_hom,
+    GeneralLinear.conjCoordinateIso_inv, Iso.symm_hom, Iso.hom_inv_id_assoc]
+
+/-- **On points, the inverse isomorphism `ker(det) ⊆ O(q_l) ≅ SO_l^J` is conjugation by `δ⁻¹`.**
+Precomposing with `coordinateHopfAlgebraIsoSplitForm R l` sends an `A`-valued point of
+`ker(det) ⊆ O(q_l)` with matrix `M` to the point of `SO_l^J` with matrix `δ⁻¹ M δ`. -/
+theorem pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraIsoSplitForm_hom
+    (A : Type v) [CommRing A] [Algebra R A]
+    (f : HopfAlgebra.points (R := R)
+      (H := QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))
+      (CommAlgCat.of R A)) :
+    (pointsMulEquiv R l (A := A)
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (coordinateHopfAlgebraIsoSplitForm R l).hom).app
+          (CommAlgCat.of R A) f) : GL (Fin l) A) =
+      GeneralLinearGroup.map (algebraMap R A) (splitDelta R l)⁻¹ *
+          (QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A f : GL (Fin l) A) *
+        (GeneralLinearGroup.map (algebraMap R A) (splitDelta R l)⁻¹)⁻¹ := by
+  -- The coordinate square, with `coordinateMap R l` unfolded to the quotient map it names.
+  have h := coordinateMap_comp_coordinateHopfAlgebraIsoSplitForm_hom R l
+  rw [coordinateMap_def] at h
+  rw [← QuadraticOrthogonal.detKernelPointsMulEquiv_coe]
+  refine (pointsMulEquiv_coe R l _).symm.trans ?_
+  rw [← CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _ h,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, CommHopfAlgCat.quotientPointsHom]
+  exact GeneralLinear.pointsMulEquiv_mapPointsFunctor_conjCoordinateIso _ _ _
+
 /-- **`SO_l^J ≅ ker(det) ⊆ O(q_l)`** as group schemes over every commutative ring in which `2` is
 invertible; for odd `l` the target is the special orthogonal group scheme of the split form. -/
 noncomputable def groupSchemeIsoSplitForm :
@@ -262,6 +310,23 @@ theorem groupSchemeIsoSplitForm_def :
     groupSchemeIsoSplitForm R l = (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
       (coordinateHopfAlgebraIsoSplitForm R l).op.symm :=
   (rfl)
+
+/-- **Inside `GL_l`, the isomorphism `SO_l^J ≅ ker(det) ⊆ O(q_l)` is conjugation by `δ`.**
+Followed by the inclusion of `ker(det) ⊆ O(q_l)`, it is the inclusion of `SO_l^J` followed by the
+automorphism of `GL_l` induced by `GeneralLinear.conjCoordinateIso δ`. -/
+theorem groupSchemeIsoSplitForm_hom_comp_detKernelInclusion :
+    (groupSchemeIsoSplitForm R l).hom ≫
+        QuadraticOrthogonal.detKernelInclusion R l (splitForm R l) =
+      inclusion R l ≫ eqToHom (GeneralLinear.groupScheme_def R l) ≫
+        (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+          (GeneralLinear.conjCoordinateIso (splitDelta R l)).hom.op ≫
+        eqToHom (GeneralLinear.groupScheme_def R l).symm := by
+  rw [groupSchemeIsoSplitForm_def, QuadraticOrthogonal.detKernelInclusion_def, inclusion_def,
+    GeneralLinear.hopfIdealInclusion_def, GeneralLinear.hopfIdealInclusion_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def, ← coordinateMap_def]
+  simp only [Functor.mapIso_hom, Iso.symm_hom, Iso.op_inv, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp, ← Functor.map_comp_assoc, ← op_comp,
+    mkQuotient_comp_coordinateHopfAlgebraIsoSplitForm_inv]
 
 end HopfIdeal
 
