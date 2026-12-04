@@ -99,9 +99,10 @@ at `g` to the unique covector `p'` at `φ g` with `p = p' ∘ dφ_g`
 `η₁`, and the Liouville form of `T*G'` back to a form whose pullback to `μ_N⁻¹(0)` is the
 restriction of the Liouville form of `T*G`.
 
-The hypotheses `hμ` and `hfree₁`, which build the atlas of the first stage, always hold: `hμ` by
-`TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap`, and `hfree₁` because the cotangent lift
-of left multiplication is free (`TauCeti.CotangentBundle.instIsCancelSMul`). -/
+The atlas of the first stage is built inside the statement from the moment map property
+`TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap` and from the freeness of the cotangent
+lift of left multiplication (`TauCeti.CotangentBundle.instIsCancelSMul`), so neither is a
+hypothesis. -/
 theorem exists_diffeomorph_comp_quotientMk_subtypeLevel_eq_reductionMap
     (hN : IsClosed (N : Set G)) (φ : ContMDiffMonoidMorphism I I' ∞ G G')
     (hφ : φ.toMonoidHom.ker = N) (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) :
@@ -112,11 +113,13 @@ theorem exists_diffeomorph_comp_quotientMk_subtypeLevel_eq_reductionMap
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
       (I'' := I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (M := CotangentBundle I G)
-    ∀ (hμ : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G))
-      (hfree₁ : ∀ x, (momentMap I G x).comp (N.subtype.groupLieAlgebraMap
+    haveI hμ : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G) :=
+      isEquivariantMomentMap_momentMap
+    haveI hfree₁ : ∀ x : CotangentBundle I G, (momentMap I G x).comp (N.subtype.groupLieAlgebraMap
         𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0 →
-          MulAction.stabilizer N x = ⊥)
-      (hn₁ : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra
+          MulAction.stabilizer N x = ⊥ :=
+      fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
+    ∀ (hn₁ : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra
         𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) = n₁),
       haveI : T2Space (CotangentBundle I G) := t2Space_of_properSMul_of_t1Group (G := G)
       haveI hreg₁ := (hμ.comp_subtype_ofIsClosed
@@ -162,16 +165,17 @@ theorem exists_diffeomorph_comp_quotientMk_subtypeLevel_eq_reductionMap
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (M := CotangentBundle I G)
   have := d.contMDiffSMul (I'' := I) (M := G)
-  intro hμ hfree₁ hn₁
+  have hμ := isEquivariantMomentMap_momentMap (IG := I) (G := G) (I := I) (M := G)
+  intro hn₁
   have hreg₁ := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-    isSymplectic_symplecticForm.isNondegenerate hfree₁
+    isSymplectic_symplecticForm.isNondegenerate (c := 0) fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
   let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg₁ hn₁
   let _ := hμ.subtypeLevelMulAction hN
   have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg₁ hn₁
   have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg₁ hn₁
   have := hμ.properSMul_subtypeLevelMulAction hN
   have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree₁
+  have := hμ.isCancelSMul_subtypeLevelMulAction hN fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
   let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
     ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
@@ -222,11 +226,13 @@ theorem subsingleton_and_nonempty_orbitRel_quotient_levelSubMulAction_quotient
       (I'' := I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (M := CotangentBundle I G)
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hN
     haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
-    ∀ (hμ : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G))
-      (hfree₁ : ∀ x, (momentMap I G x).comp (N.subtype.groupLieAlgebraMap
+    haveI hμ : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G) :=
+      isEquivariantMomentMap_momentMap
+    haveI hfree₁ : ∀ x : CotangentBundle I G, (momentMap I G x).comp (N.subtype.groupLieAlgebraMap
         𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0 →
-          MulAction.stabilizer N x = ⊥)
-      (hn₁ : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra
+          MulAction.stabilizer N x = ⊥ :=
+      fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
+    ∀ (hn₁ : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra
         𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) = n₁),
       haveI : T2Space (CotangentBundle I G) := t2Space_of_properSMul_of_t1Group (G := G)
       haveI hreg₁ := (hμ.comp_subtype_ofIsClosed
@@ -270,17 +276,17 @@ theorem subsingleton_and_nonempty_orbitRel_quotient_levelSubMulAction_quotient
   have := d.contMDiffSMul (I'' := I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (M := CotangentBundle I G)
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I hN
   have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
-  intro hμ hfree₁ hn₁
-  have : T2Space (CotangentBundle I G) := t2Space_of_properSMul_of_t1Group (G := G)
+  have hμ := isEquivariantMomentMap_momentMap (IG := I) (G := G) (I := I) (M := G)
+  intro hn₁
   have hreg₁ := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-    isSymplectic_symplecticForm.isNondegenerate hfree₁
+    isSymplectic_symplecticForm.isNondegenerate (c := 0) fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
   let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg₁ hn₁
   let _ := hμ.subtypeLevelMulAction hN
   have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg₁ hn₁
   have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg₁ hn₁
   have := hμ.properSMul_subtypeLevelMulAction hN
   have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree₁
+  have := hμ.isCancelSMul_subtypeLevelMulAction hN fun x _ ↦ IsCancelSMul.stabilizer_eq_bot x
   let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
     ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
