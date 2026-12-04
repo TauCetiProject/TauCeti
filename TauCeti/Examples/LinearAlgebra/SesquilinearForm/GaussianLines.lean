@@ -52,20 +52,20 @@ theorem onePlusI_ne_zero : onePlusI ≠ 0 := fun h ↦ by
 /-- Multiplication by `1 + i` is an isometry from `⟨2⟩` onto `⟨1⟩`. -/
 noncomputable def isometryEquivTwoOne :
     IsometryEquiv (lineQ 2 two_ne_zero) (lineQ 1 one_ne_zero) where
-  toLinearEquiv := LinearEquiv.smulOfUnit (Units.mk0 onePlusI onePlusI_ne_zero)
+  toLinearEquiv := LinearEquiv.smulOfNeZero E E onePlusI onePlusI_ne_zero
   map_app' x y := by
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.smulOfUnit,
-      DistribMulAction.toLinearEquiv_apply, Units.smul_def, Units.val_mk0, smul_eq_mul,
-      line_form_apply, star_mul]
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.smulOfNeZero_apply, smul_eq_mul, line_form_apply, star_mul]
     push_cast
     linear_combination (star x * y) * star_onePlusI_mul
 
 /-- `isometryEquivTwoOne` is multiplication by `1 + i`. -/
+@[simp]
 theorem isometryEquivTwoOne_apply (x : E) : isometryEquivTwoOne x = onePlusI * x := by
-  simp [isometryEquivTwoOne, ← IsometryEquiv.coe_toLinearEquiv, LinearEquiv.smulOfUnit,
-    Units.smul_def]
+  simp [isometryEquivTwoOne, ← IsometryEquiv.coe_toLinearEquiv]
 
 /-- The inverse isometry from `⟨1⟩` onto `⟨2⟩` is multiplication by `(1 + i)⁻¹`. -/
+@[simp]
 theorem isometryEquivTwoOne_symm_apply (x : E) :
     isometryEquivTwoOne.symm x = onePlusI⁻¹ * x := by
   rw [IsometryEquiv.symm_apply_eq, isometryEquivTwoOne_apply, ← mul_assoc,
