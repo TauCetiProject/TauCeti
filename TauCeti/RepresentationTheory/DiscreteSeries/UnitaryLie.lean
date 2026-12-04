@@ -595,9 +595,10 @@ abbrev smoothUnitaryFunctions (J : Matrix n n ℂ) (V : Type*) [NormedAddCommGro
 /-- If a smooth function on matrices vanishes on the group `U(J)`, then so does its right
 derivative along every complex matrix `X`. -/
 theorem smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero (hJ : Jᴴ = J)
-    (hJJ : J * J = 1) (hJu : IsUnit J) (X : Matrix n n ℂ) (f : smoothMatrixFunctions n V)
+    (hJJ : J * J = 1) (X : Matrix n n ℂ) (f : smoothMatrixFunctions n V)
     (hf : smoothMatrixFunctions.restrictUnitary (J := J) f = 0) :
     smoothMatrixFunctions.restrictUnitary (J := J) (rightDerivMatrix hJ hJJ X f) = 0 := by
+  have hJu : IsUnit J := ⟨⟨J, J, hJJ, hJJ⟩, rfl⟩
   funext g
   have h_real (Y : unitaryLie J) :
       fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ)) = 0 := by
@@ -619,24 +620,24 @@ theorem smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero (hJ : J�
 Lie homomorphism: the action that `rightDerivMatrix hJ hJJ` induces on restrictions to the
 group, well defined by
 `smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero`. -/
-noncomputable def rightDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1) (hJu : IsUnit J) :
+noncomputable def rightDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1) :
     Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (smoothUnitaryFunctions J V) :=
   (rightDerivMatrix hJ hJJ).onRange
     (smoothMatrixFunctions.restrictUnitary (n := n) (J := J) (V := V))
-    (fun X ↦ smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero hJ hJJ hJu X)
+    (fun X ↦ smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero hJ hJJ X)
 
 /-- The right derivative along `X` of the restriction to the group of a smooth function
 `F` on matrices is the restriction of `rightDerivMatrix hJ hJJ X F`, its right derivative
 on matrices. -/
-theorem rightDeriv_restrictUnitary (hJ : Jᴴ = J) (hJJ : J * J = 1) (hJu : IsUnit J)
+theorem rightDeriv_restrictUnitary (hJ : Jᴴ = J) (hJJ : J * J = 1)
     (X : Matrix n n ℂ) (F : smoothMatrixFunctions n V) :
-    rightDeriv hJ hJJ hJu X (smoothMatrixFunctions.restrictUnitary.rangeRestrict F) =
+    rightDeriv hJ hJJ X (smoothMatrixFunctions.restrictUnitary.rangeRestrict F) =
       smoothMatrixFunctions.restrictUnitary.rangeRestrict (rightDerivMatrix hJ hJJ X F) := by
   have hker : ∀ X : Matrix n n ℂ,
       (smoothMatrixFunctions.restrictUnitary (n := n) (J := J) (V := V)).ker ≤
         (smoothMatrixFunctions.restrictUnitary (n := n) (J := J) (V := V)).ker.comap
           (rightDerivMatrix hJ hJJ X) :=
-    fun X ↦ smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero hJ hJJ hJu X
+    fun X ↦ smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero hJ hJJ X
   exact LieHom.onRange_apply _ _ hker X F
 
 end TauCeti
