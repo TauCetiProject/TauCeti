@@ -77,9 +77,8 @@ theorem contactScatter_ae_eq_id (hSphere : ∀ x, μ (sphere x ε) = 0) :
 set, for a product phase measure whose position spheres of radius `ε` are null. -/
 theorem reversal_ae_eq_negVelocities (hSphere : ∀ x, μ (sphere x ε) = 0) :
     reversal d ε =ᵐ[Measure.pi fun _ : Fin N ↦ μ.prod ν] negVelocities := by
-  filter_upwards [contactScatter_ae_eq_id μ ν hSphere] with Z hZ
-  funext i
-  rw [reversal_apply, hZ, id, negVelocities_apply]
+  rw [reversal_eq_negVelocities_comp]
+  exact (contactScatter_ae_eq_id μ ν hSphere).fun_comp negVelocities
 
 variable {μ ν}
 
@@ -123,7 +122,7 @@ theorem map_reversal_restrict_hardCoreSet_eq_self [ν.IsNegInvariant]
   have hs : MeasurableSet (hardCoreSet ε N : Set (Fin N → X × EuclideanSpace ℝ (Fin d))) :=
     (isClosed_hardCoreSet ε N).measurableSet
   have hneg := ((measurePreserving_negVelocities μ fun _ ↦ ν).restrict_preimage hs)
-  rw [negVelocities_preimage_hardCoreSet] at hneg
+  rw [preimage_negVelocities_hardCoreSet] at hneg
   rw [Measure.map_congr (ae_restrict_of_ae (reversal_ae_eq_negVelocities μ ν hSphere)),
     hneg.map_eq]
 
