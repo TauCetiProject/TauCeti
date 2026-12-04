@@ -41,9 +41,6 @@ open TauCeti.GlobalNumberFields AlgebraicInfinityType
 
 namespace TauCeti.GaussianRationalsCMType
 
-theorem mem_Φ_iff {ψ : K →+* ℂ} : ψ ∈ Φ ↔ ψ = φ := by
-  rw [← SetLike.mem_coe, coe_Φ, Set.mem_singleton_iff]
-
 open Classical in
 /-- The algebraic infinity type of `ℚ(i)` with exponent `-2` at `φ : i ↦ I` and `1` at
 `star φ : i ↦ -I`. -/
@@ -72,9 +69,7 @@ theorem derivIndex_criticalTwo : criticalTwo.derivIndex Φ = fun _ ↦ 1 := by
 /-- **The Check `β = 1`** for `μ = (-2, 1)`. -/
 theorem dualIndex_criticalTwo : criticalTwo.dualIndex Φ = fun _ ↦ 1 := by
   funext σ
-  have hσ : (σ : K →+* ℂ) = star φ :=
-    (eq_or_eq_star σ).resolve_left fun h ↦ CMType.mem_star.1 σ.property (h ▸ mem_Φ_iff.2 rfl)
-  rw [dualIndex_def, hσ, criticalTwo_star_φ]
+  rw [dualIndex_def, mem_star_Φ_iff.1 σ.property, criticalTwo_star_φ]
   rfl
 
 /-- A type vanishing at `φ` is not critical for `{i ↦ I}`: criticality needs `μ(φ) ≤ -1`. -/
@@ -120,9 +115,7 @@ theorem valueIndex_idealFour : idealFour.valueIndex Φ = fun _ ↦ 4 := by
 /-- The dual index of the ideal exponent `(-4, 0)` is `β = 0`. -/
 theorem dualIndex_idealFour : idealFour.dualIndex Φ = fun _ ↦ 0 := by
   funext σ
-  have hσ : (σ : K →+* ℂ) = star φ :=
-    (eq_or_eq_star σ).resolve_left fun h ↦ CMType.mem_star.1 σ.property (h ▸ mem_Φ_iff.2 rfl)
-  rw [dualIndex_def, hσ, idealFour_star_φ]
+  rw [dualIndex_def, mem_star_Φ_iff.1 σ.property, idealFour_star_φ]
   rfl
 
 /-- **The idelic exponent `(4, 0)` is not critical**: reading the idelic exponent as the ideal

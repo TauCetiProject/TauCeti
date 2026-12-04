@@ -171,8 +171,8 @@ theorem baseChange_apply (n : AlgebraicInfinityType K) (τ : L →+* ℂ) :
   (rfl)
 
 /-- **Base change is transitive**: base change along `K → L → M` in two steps is base change
-along the composite. In particular a type pulled back from a subfield of `L` is pulled back from
-every intermediate field. -/
+along the composite. In particular, a type of `M` pulled back from `K` is the pullback of the
+type of `L` pulled back from `K`. -/
 @[simp]
 theorem baseChange_baseChange {M : Type*} [Field M] [Algebra L M] [Algebra K M]
     [IsScalarTower K L M] (n : AlgebraicInfinityType K) :

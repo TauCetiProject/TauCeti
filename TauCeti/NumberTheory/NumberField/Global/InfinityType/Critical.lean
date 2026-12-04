@@ -116,7 +116,7 @@ variable {μ : AlgebraicInfinityType K} {Φ : CMType K}
 theorem apply_neg (h : μ.IsCriticalFor Φ) {σ : K →+* ℂ} (hσ : σ ∈ Φ) : μ σ < 0 :=
   (h σ).1 hσ
 
-theorem nonneg_apply (h : μ.IsCriticalFor Φ) {σ : K →+* ℂ} (hσ : σ ∈ star Φ) : 0 ≤ μ σ :=
+theorem apply_nonneg (h : μ.IsCriticalFor Φ) {σ : K →+* ℂ} (hσ : σ ∈ star Φ) : 0 ≤ μ σ :=
   (isCriticalFor_iff.1 h).2 σ hσ
 
 /-- A critical type takes different exponents at an embedding and at its conjugate: one is
@@ -225,7 +225,7 @@ theorem apply_eq_neg_valueIndex (h : μ.IsCriticalFor Φ) (σ : Φ) :
 /-- On the complementary type a critical type is its dual index. -/
 theorem apply_eq_dualIndex (h : μ.IsCriticalFor Φ) (σ : ↥(star Φ)) :
     μ σ = μ.dualIndex Φ σ := by
-  have := h.nonneg_apply σ.property
+  have := h.apply_nonneg σ.property
   rw [dualIndex_def]
   omega
 
@@ -400,8 +400,7 @@ theorem isCritical_baseChange_iff {μ : AlgebraicInfinityType K} :
     (baseChange L μ).IsCritical ↔ μ.IsCritical := by
   refine ⟨fun h ↦ isCritical_iff.2 fun σ ↦ ?_, IsCritical.baseChange⟩
   have := isCritical_iff.1 h (ComplexEmbedding.lift L σ)
-  rwa [baseChange_apply, baseChange_apply, ← ComplexEmbedding.conjugate,
-    ComplexEmbedding.conjugate_comp, ComplexEmbedding.lift_comp_algebraMap] at this
+  simpa [baseChange_apply, ComplexEmbedding.lift_comp_algebraMap] using this
 
 end BaseChange
 
