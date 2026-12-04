@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
@@ -22,10 +23,11 @@ module, so nondegeneracy cannot be dropped.
 
 ## Main declarations
 
-* `TauCeti.InteriorTensor.leftUnitor`: `b ⊗ y ↦ φ b y` on the algebraic tensor product, with
-  `innerForm_eq_inner_leftUnitor`.
+* `TauCeti.InteriorTensor.actionLift`: `b ⊗ y ↦ φ b y` on the algebraic tensor product, with
+  `innerForm_eq_inner_actionLift`.
 * `TauCeti.InteriorTensorProduct.leftUnitor φ hφ : CStarModuleUnitary A (B ⊗_B F) F` for a
-  nondegenerate action, with `leftUnitor_ofTensor` and `leftUnitor_tmul`.
+  nondegenerate action (`NonUnitalStarAlgHom.IsNondegenerateAction`), with `leftUnitor_ofTensor`,
+  `leftUnitor_tmul` and `leftUnitor_symm_apply`.
 * `TauCeti.InteriorTensorProduct.subsingleton_zero`: for the zero action, `B ⊗_B F` is zero.
 
 ## References
@@ -47,7 +49,7 @@ variable {A B F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 namespace InteriorTensor
 
 /-- The map `b ⊗ y ↦ φ b y` from the algebraic tensor product `B ⊗[ℂ] F` to `F`. -/
-noncomputable def leftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : B ⊗[ℂ] F →ₗ[ℂ] F :=
+noncomputable def actionLift (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : B ⊗[ℂ] F →ₗ[ℂ] F :=
   TensorProduct.lift <| LinearMap.mk₂ ℂ (fun b y => φ b y)
     (fun b₁ b₂ y => by rw [map_add, add_apply])
     (fun c b y => by rw [map_smul, smul_apply])
@@ -55,22 +57,22 @@ noncomputable def leftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : B
     (fun c b y => map_smul (φ b) c y)
 
 omit [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B] in
-@[simp] theorem leftUnitor_tmul (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) :
-    leftUnitor φ (b ⊗ₜ y) = φ b y := by
-  simp [leftUnitor]
+@[simp] theorem actionLift_tmul (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) :
+    actionLift φ (b ⊗ₜ y) = φ b y := by
+  simp [actionLift]
 
 omit [StarOrderedRing A] in
 /-- The form of `B ⊗_B F` is the inner product of `F` transported along `b ⊗ y ↦ φ b y`:
 `⟨b ⊗ y, b' ⊗ y'⟩ = ⟨y, φ (b* b') y'⟩ = ⟨φ b y, φ b' y'⟩`. -/
-theorem innerForm_eq_inner_leftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (t t' : B ⊗[ℂ] F) :
-    innerForm φ t t' = inner A (leftUnitor φ t) (leftUnitor φ t') := by
+theorem innerForm_eq_inner_actionLift (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (t t' : B ⊗[ℂ] F) :
+    innerForm φ t t' = inner A (actionLift φ t) (actionLift φ t') := by
   induction t using TensorProduct.inductionOn with
   | add t₁ t₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, CStarModule.inner_add_left]
   | tmul b y =>
     induction t' using TensorProduct.inductionOn with
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, CStarModule.inner_add_right]
     | tmul b' y' =>
-      rw [innerForm_tmul_tmul, leftUnitor_tmul, leftUnitor_tmul,
+      rw [innerForm_tmul_tmul, actionLift_tmul, actionLift_tmul,
         AdjointableMap.inner_map_apply_left]
       simp [AdjointableMap.mul_def, CStarModule.unop_inner_mulOpposite]
 
@@ -83,10 +85,10 @@ namespace InteriorTensorProduct
 /-- `b ⊗ y ↦ φ b y` on the algebraic interior tensor product, an isometry. -/
 private noncomputable def preLeftUnitor (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) :
     Pre B φ →L[ℂ] F :=
-  LinearMap.mkContinuous (leftUnitor φ ∘ₗ (Pre.linearEquivTensor B φ).toLinearMap) 1
+  LinearMap.mkContinuous (actionLift φ ∘ₗ (Pre.linearEquivTensor B φ).toLinearMap) 1
     fun t => by
       rw [one_mul, PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self (A := A) t,
-        Pre.inner_def, innerForm_eq_inner_leftUnitor,
+        Pre.inner_def, innerForm_eq_inner_actionLift,
         ← CStarModule.norm_eq_sqrt_norm_inner_self (A := A)]
       simp
 
@@ -97,7 +99,7 @@ private noncomputable def leftUnitorCLM : InteriorTensorProduct B φ →L[ℂ] F
   liftCLM (preLeftUnitor φ)
 
 private theorem leftUnitorCLM_ofTensor (t : B ⊗[ℂ] F) :
-    leftUnitorCLM φ (ofTensor B φ t) = leftUnitor φ t := by
+    leftUnitorCLM φ (ofTensor B φ t) = actionLift φ t := by
   simp [leftUnitorCLM, preLeftUnitor]
 
 private theorem inner_leftUnitorCLM (z w : InteriorTensorProduct B φ) :
@@ -105,10 +107,9 @@ private theorem inner_leftUnitorCLM (z w : InteriorTensorProduct B φ) :
   refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t => ?_
   refine induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun t' => ?_
   rw [leftUnitorCLM_ofTensor, leftUnitorCLM_ofTensor, inner_ofTensor_ofTensor,
-    innerForm_eq_inner_leftUnitor]
+    innerForm_eq_inner_actionLift]
 
-private theorem leftUnitorCLM_surjective
-    (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤) :
+private theorem leftUnitorCLM_surjective (hφ : φ.IsNondegenerateAction) :
     Function.Surjective (leftUnitorCLM φ) := by
   let i : InteriorTensorProduct B φ →ₗᵢ[ℂ] F := ⟨leftUnitorCLM φ, fun z =>
     (CStarModule.norm_eq_of_inner_self_eq (A := A) (inner_leftUnitorCLM φ z z).symm).symm⟩
@@ -117,31 +118,30 @@ private theorem leftUnitorCLM_surjective
     rw [Submodule.span_le]
     rintro _ ⟨⟨b, y⟩, rfl⟩
     exact ⟨ofTensor B φ (b ⊗ₜ y), by
-      simp only [i, ContinuousLinearMap.coe_coe, leftUnitorCLM_ofTensor, leftUnitor_tmul]⟩
+      simp only [i, ContinuousLinearMap.coe_coe, leftUnitorCLM_ofTensor, actionLift_tmul]⟩
   exact i.surjective_of_denseRange <|
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 hφ).mono fun _ hy =>
+    (NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.1 hφ).mono fun _ hy =>
       LinearMap.mem_range.1 (hspan hy)
 
 /-- **The left unit unitary** `B ⊗_B F ≅ F`, `b ⊗ y ↦ φ b y`, for a nondegenerate left action
 `φ` of `B` on a Hilbert `A`-module `F`. -/
-noncomputable def leftUnitor
-    (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤) :
+noncomputable def leftUnitor (hφ : φ.IsNondegenerateAction) :
     CStarModuleUnitary A (InteriorTensorProduct B φ) F :=
   CStarModuleUnitary.ofSurjective (leftUnitorCLM φ) (leftUnitorCLM_surjective φ hφ)
     (inner_leftUnitorCLM φ)
 
-/-- On the algebraic tensor product, the left unit unitary is `InteriorTensor.leftUnitor`. -/
-@[simp] theorem leftUnitor_ofTensor
-    (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤)
-    (t : B ⊗[ℂ] F) :
-    leftUnitor φ hφ (ofTensor B φ t) = InteriorTensor.leftUnitor φ t := by
+/-- On the algebraic tensor product, the left unit unitary is `InteriorTensor.actionLift`. -/
+@[simp] theorem leftUnitor_ofTensor (hφ : φ.IsNondegenerateAction) (t : B ⊗[ℂ] F) :
+    leftUnitor φ hφ (ofTensor B φ t) = actionLift φ t := by
   rw [leftUnitor, CStarModuleUnitary.ofSurjective_apply, leftUnitorCLM_ofTensor]
 
-@[simp] theorem leftUnitor_tmul
-    (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤)
-    (b : B) (y : F) :
+@[simp] theorem leftUnitor_tmul (hφ : φ.IsNondegenerateAction) (b : B) (y : F) :
     leftUnitor φ hφ (tmul B φ b y) = φ b y := by
-  rw [← ofTensor_tmul, leftUnitor_ofTensor, InteriorTensor.leftUnitor_tmul]
+  rw [← ofTensor_tmul, leftUnitor_ofTensor, actionLift_tmul]
+
+@[simp] theorem leftUnitor_symm_apply (hφ : φ.IsNondegenerateAction) (b : B) (y : F) :
+    (leftUnitor φ hφ).symm (φ b y) = tmul B φ b y :=
+  (leftUnitor φ hφ).symm_apply_eq.2 (leftUnitor_tmul φ hφ b y).symm
 
 omit [CompleteSpace F] in
 /-- For the zero action, `B ⊗_B F` is the zero module: every inner product of elementary tensors
@@ -150,8 +150,8 @@ theorem subsingleton_zero : Subsingleton (InteriorTensorProduct B (0 : B →⋆�
     AdjointableMap A F F)) :=
   subsingleton_of_forall_eq 0 fun z =>
     induction_on z (isClosed_eq continuous_id continuous_const) fun t => by
-      rw [ofTensor_eq_zero_iff, innerForm_eq_inner_leftUnitor]
-      have : InteriorTensor.leftUnitor (0 : B →⋆ₙₐ[ℂ] AdjointableMap A F F) = 0 :=
+      rw [ofTensor_eq_zero_iff, innerForm_eq_inner_actionLift]
+      have : actionLift (0 : B →⋆ₙₐ[ℂ] AdjointableMap A F F) = 0 :=
         TensorProduct.ext' fun _ _ => by simp
       simp [this]
 
