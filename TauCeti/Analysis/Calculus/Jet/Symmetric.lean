@@ -34,6 +34,7 @@ commutes with the truncation of symmetric jets to lower order.
 
 * `TauCeti.isClosed_symmetricJets`: the symmetric `r`-jets `TauCeti.symmetricJets` form a
   closed subspace of all tuples, and `TauCeti.SymmetricJet` is the same space as a normed space.
+  Its component of order zero is the value `TauCeti.SymmetricJet.valueL`.
 * `TauCeti.iteratedFDeriv_mem_symmetricJets`: jets of `C^r` maps are symmetric.
 * `TauCeti.symmetrizeJets`: the continuous linear projection onto the symmetric jets
   (`TauCeti.symmetrizeJets_of_mem`), which fixes jets of maps
@@ -163,6 +164,18 @@ theorem ext {A B : SymmetricJet 𝕜 E F r} (h : toJets 𝕜 E F r A = toJets �
 /-- Rebuilding a symmetric jet from its tuple gives it back. -/
 @[simp]
 theorem mk_toJets (A : SymmetricJet 𝕜 E F r) : mk (toJets 𝕜 E F r A) (toJets_mem A) = A :=
+  (rfl)
+
+variable (𝕜 E F r) in
+/-- The **value** of a symmetric jet, its component of order zero, as a continuous linear map. -/
+def valueL : SymmetricJet 𝕜 E F r →L[𝕜] F :=
+  ContinuousMultilinearMap.apply 𝕜 _ F 0 ∘L
+    ContinuousLinearMap.proj (R := 𝕜) (φ := fun k : Fin (r + 1) ↦ E [×k.val]→L[𝕜] F) 0 ∘L
+    toJets 𝕜 E F r
+
+/-- The value of a symmetric jet is its component of order zero at the empty tuple. -/
+@[simp]
+theorem valueL_apply (A : SymmetricJet 𝕜 E F r) : valueL 𝕜 E F r A = toJets 𝕜 E F r A 0 0 :=
   (rfl)
 
 end SymmetricJet
