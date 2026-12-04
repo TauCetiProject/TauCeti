@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Determinant
-import TauCeti.RingTheory.OrderOfVanishing
 
 /-!
 # Colength bounds and lengths
