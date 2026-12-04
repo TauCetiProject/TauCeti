@@ -459,7 +459,7 @@ theorem bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule :
     contDiff_const (fun t v w ↦ ?_) ?_
   · simp [B, AlmostComplexStructure.ofComplexModule_apply, inner_smul_left, inner_smul_right,
       ← Complex.coe_smul]
-  · change LinearMap.det ((1 - dysonSeriesLeft (fun _ : ℝ ↦ B) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0
+  · simp only [ContinuousMap.const_apply]
     rw [h2, toLinearMap_smul, coe_id, LinearMap.det_smul, LinearMap.det_id, mul_one]
     exact pow_ne_zero _ two_ne_zero
 
