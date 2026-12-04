@@ -15,6 +15,7 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
 import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -72,6 +73,10 @@ module has a maximal proper subobject.
   finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
+* `TauCeti.ModCat.isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow`: the quotient of a
+  finitely presented module by the image of a finitely generated one is finitely presented; in
+  particular every cyclic right module `Hom(X, -) ⧸ I` with `I` finitely generated is finitely
+  presented (`TauCeti.ModCat.isFinitelyPresentedFunctor_cokernel_coyonedaSpan_arrow`).
 
 ## References
 
@@ -678,6 +683,26 @@ theorem yonedaSpan_eq {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X
 theorem coyonedaSpan_eq {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
     coyonedaSpan β = yonedaSpan (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) (fun j ↦ (β j).op) :=
   (rfl)
+
+/-- The quotient of a finitely presented module by the image of a finitely generated module is
+finitely presented. -/
+theorem isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow {U V : ModCat.{v} C}
+    (f : U ⟶ V) (hU : IsFinitelyGeneratedFunctor U.obj) (hV : IsFinitelyPresentedFunctor V.obj) :
+    IsFinitelyPresentedFunctor (cokernel (imageSubobject f).arrow).obj := by
+  obtain ⟨P, hP, p, _⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hU
+  exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (colimit.isColimit _)
+    (isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2
+      ⟨P, hP, p ≫ factorThruImageSubobject f, inferInstance⟩) hV
+
+/-- A cyclic right module `Hom(X, -) ⧸ I`, with `I` a finitely generated right ideal, is finitely
+presented. -/
+theorem isFinitelyPresentedFunctor_cokernel_coyonedaSpan_arrow {X : C} {m : ℕ} {Y : Fin m → C}
+    (β : ∀ j, X ⟶ Y j) : IsFinitelyPresentedFunctor (cokernel (coyonedaSpan β).arrow).obj := by
+  rw [coyonedaSpan_eq, yonedaSpan_eq]
+  exact isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow _
+    (isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2
+      ⟨_, isFiniteFree_biproduct_yoneda _, 𝟙 _, inferInstance⟩)
+    (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj (op X)))
 
 /-- A map from a representable factors through the span exactly when its representing morphism
 is a sum of composites through the generators. -/
