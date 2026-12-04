@@ -124,14 +124,6 @@ theorem wickPower_eq_mul_hermite (W : H → Ω → ℝ) (n : ℕ) (h : H) (ω : 
 
 end Norm
 
-/-- At `h = 0`, the Wick power of every positive order is `0`. -/
-@[simp]
-theorem wickPower_zero_right {H : Type*} [SeminormedAddGroup H] (W : H → Ω → ℝ) {n : ℕ}
-    (hn : n ≠ 0) : wickPower W n 0 = 0 := by
-  rw [wickPower_of_norm_eq_zero W n norm_zero]
-  ext
-  simp [hn]
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
 namespace IsIsonormal
