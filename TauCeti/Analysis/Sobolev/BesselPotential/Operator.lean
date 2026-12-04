@@ -42,9 +42,10 @@ derivatives is `C^n` in `H^{s+1}`
 `u = (1 - Δ)⁻¹ (u - ∑ᵢ ∂_{b i} ∂_{b i} u)`. If the `Lᵖ` function of `u ∈ H^{s+1,p}(E, F)` is
 almost everywhere a `C¹` function `f`, then that of `∂_v u` is almost everywhere the classical
 derivative `x ↦ fderiv ℝ f x v`
-(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`). For every `s`, the `Lᵖ`
-function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}` is the weak derivative along `v` of the `Lᵖ` function
-`J^s u` of `u ∈ H^{s,p}` (`BesselPotentialSpace.hasWeakLineDerivOn_toLp_inclusion`).
+(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`). For `1 < p < ∞` and
+`u ∈ H^{s+1,p}`, the `Lᵖ` function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}` is the weak derivative along
+`v` of the `Lᵖ` function `J^s u` of `u`, viewed in `H^{s,p}`
+(`BesselPotentialSpace.hasWeakLineDerivOn_toLp_inclusion`).
 
 For `s ≥ 0` an element `u` of `H^{s,p}(E)` is an `Lᵖ` function, `BesselPotentialSpace.inclusionLp`.
 The second part of the file describes the operators on these functions when `u` is real-valued:
@@ -133,7 +134,7 @@ theorem coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv (hp : 1 < p) (hp_top : p ≠
 
 /-- **Derivatives of Bessel potentials.** For `1 < p < ∞` and `u ∈ H^{s+1,p}(E, F)`, the `Lᵖ`
 function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}(E, F)` is the weak derivative along `v` of the `Lᵖ`
-function `J^s u` of `u ∈ H^{s,p}(E, F)`. -/
+function `J^s u` of `u`, viewed in `H^{s,p}(E, F)`. -/
 theorem hasWeakLineDerivOn_toLp_inclusion (hp : 1 < p) (hp_top : p ≠ ∞) (v : E)
     (u : H^{s + 1, p}(E, F)) :
     TauCeti.HasWeakLineDerivOn volume ⊤ (inclusion (r := s) (by linarith) u).toLp
