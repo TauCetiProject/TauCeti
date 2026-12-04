@@ -261,6 +261,17 @@ theorem parityFoldHomologyBasis_apply (hS : ∀ j ∉ S, IsZero (C.X j)) (r : ZM
         (Pi.single ((f r).symm t).fst (h _ ((f r).symm t).snd)) := by
   rw [parityFoldHomologyBasis, Basis.map_apply, Basis.reindex_apply, Pi.basis_apply]
 
+/-- The coordinates of a homology class in `parityFoldHomologyBasis` are the coordinates of its
+components, through `ChainComplex.parityFoldHomologyEquiv`, in the bases of the homologies of
+`C`. -/
+@[simp]
+theorem parityFoldHomologyBasis_repr (hS : ∀ j ∉ S, IsZero (C.X j)) (r : ZMod 2)
+    (x : (C.parityFold S).homology r) (t : Fin (μ r)) :
+    (parityFoldHomologyBasis h f hS r).repr x t =
+      (h _).repr (parityFoldHomologyEquiv hS r x ((f r).symm t).fst) ((f r).symm t).snd := by
+  rw [parityFoldHomologyBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    Basis.repr_reindex_apply, Pi.basis_repr]
+
 /-- The chosen cycles of `C` representing the homology bases `h j`, each concentrated in its
 degree, as cycles of the parity fold. -/
 private def foldCycle (hS : ∀ j ∉ S, IsZero (C.X j)) (r : ZMod 2) (t : Fin (μ r)) :
