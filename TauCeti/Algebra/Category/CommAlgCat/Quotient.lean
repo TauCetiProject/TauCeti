@@ -50,12 +50,25 @@ noncomputable def quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ 
     (hφ : ∀ a ∈ I, φ.hom a = 0) : of R (A ⧸ I) ⟶ B :=
   ofHom (Ideal.Quotient.liftₐ I φ.hom hφ)
 
+/-- The underlying algebra map of `quotientLift φ hφ` is `Ideal.Quotient.liftₐ`. -/
+@[simp]
+lemma hom_quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
+    (hφ : ∀ a ∈ I, φ.hom a = 0) : (quotientLift φ hφ).hom = Ideal.Quotient.liftₐ I φ.hom hφ :=
+  (rfl)
+
+/-- `quotientLift φ hφ` sends the class of `a` to `φ a`. -/
+@[simp]
+lemma quotientLift_apply {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
+    (hφ : ∀ a ∈ I, φ.hom a = 0) (a : A) :
+    (quotientLift φ hφ).hom (Ideal.Quotient.mk I a) = φ.hom a :=
+  (rfl)
+
 /-- `quotientLift φ hφ` extends `φ` along the quotient map. -/
 @[reassoc (attr := simp)]
 lemma quotientMk_comp_quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
     (hφ : ∀ a ∈ I, φ.hom a = 0) : quotientMk I ≫ quotientLift φ hφ = φ := by
   apply hom_ext
-  rw [hom_comp, hom_quotientMk, quotientLift, hom_ofHom, Ideal.Quotient.liftₐ_comp]
+  rw [hom_comp, hom_quotientMk, hom_quotientLift, Ideal.Quotient.liftₐ_comp]
 
 /-- For ideals `I ≤ J`, the quotient map by `J` is the quotient map by `I`, followed by the
 quotient map by the image of `J`, followed by the third isomorphism theorem. -/

@@ -241,7 +241,7 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
   · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) := hzx ▸ z.property
     obtain rfl : z = ⟨_, hyG⟩ := Subtype.ext hzx
     exact image_ι_mp (T := T) hI hkey
-      (fun f ↦ IsLocalization.Away.le_map_span_of_mul_mem _ fun c hc ↦
+      (fun f ↦ IsLocalization.Away.le_map_of_mul_mem _ fun c hc ↦
         Ideal.subset_span (show (f : A) * c ∈ T from ⟨f, c, hc, rfl⟩))
       φ hyG hz
   · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) :=
