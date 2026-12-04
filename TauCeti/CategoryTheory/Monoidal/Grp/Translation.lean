@@ -91,6 +91,19 @@ theorem comp_leftTranslation_hom {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
     f ≫ (leftTranslation x).hom = (toUnit Y ≫ x) * f := by
   simp [leftTranslation_hom, MonObj.comp_mul]
 
+/-- Right translation by a global point acts by multiplication by the corresponding
+constant point. -/
+@[reassoc (attr := simp↓)]
+theorem comp_mulRight_hom {Y : C} (a : Y ⟶ G) (b : 𝟙_ C ⟶ G) :
+    a ≫ (GrpObj.mulRight b).hom = a * (toUnit Y ≫ b) := by
+  simp [GrpObj.mulRight_hom, comp_lift_assoc, Hom.mul_def]
+
+/-- Left translation of a global point by another agrees with right translation of the latter
+by the former. -/
+theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
+    b ≫ (leftTranslation a).hom = a ≫ (GrpObj.mulRight b).hom := by
+  simp only [comp_leftTranslation_hom, comp_mulRight_hom, toUnit_unit, Category.id_comp]
+
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :

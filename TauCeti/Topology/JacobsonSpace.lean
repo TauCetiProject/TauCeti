@@ -24,9 +24,30 @@ closed points.
 Since the closed points of a Jacobson space are dense, the image of the closed points under a
 continuous map has the same closure as the whole image: `Continuous.closure_image_closedPoints`,
 the case of `Continuous.closure_image_of_dense` for the dense set of closed points.
+
+The closed points in each open of a Jacobson space determine inclusion and equality of opens.
 -/
 
 public section
+
+/-- An open in a Jacobson space lies in another open if all its closed points do. -/
+theorem TopologicalSpace.Opens.le_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → x ∈ U → x ∈ V) : U ≤ V := by
+  intro x hU
+  by_contra hx
+  obtain ⟨y, hy, hyc⟩ := nonempty_inter_closedPoints
+    (Z := (U : Set X) ∩ (V : Set X)ᶜ) ⟨x, hU, hx⟩
+    (U.isOpen.isLocallyClosed.inter V.isOpen.isClosed_compl.isLocallyClosed)
+  exact hy.2 (h y (mem_closedPoints_iff.mp hyc) hy.1)
+
+/-- Opens in a Jacobson space are determined by the closed points they contain. -/
+theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → (x ∈ U ↔ x ∈ V)) : U = V := by
+  exact le_antisymm
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)
 
 namespace Continuous
 

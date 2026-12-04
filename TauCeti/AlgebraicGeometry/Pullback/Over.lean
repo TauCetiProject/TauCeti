@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
@@ -34,13 +36,23 @@ morphisms of schemes.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
 * `Over.pullback_map_injective_of_isSchemeTheoreticallyDominant` uses schematic density and
   separatedness to prove injectivity on morphisms.
+* `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
+  on the underlying morphisms.
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
 
 universe u
+
+/-- The underlying morphism of left whiskering in the slice is universally closed whenever the
+underlying morphism being whiskered is universally closed. -/
+instance CategoryTheory.Over.universallyClosed_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [UniversallyClosed p.left] :
+    UniversallyClosed (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @UniversallyClosed) (Over.isPullback_whiskerLeft G p)
+    inferInstance
 
 namespace CategoryTheory.Over.Hom
 
