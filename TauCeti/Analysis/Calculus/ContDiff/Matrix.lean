@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
@@ -163,9 +163,8 @@ open Matrix
 variable (𝕜 l m o) in
 /-- Matrix multiplication on arrays of entries, as a continuous bilinear map. -/
 noncomputable def matrixMulCLM : (l → m → 𝕜) →L[𝕜] (m → o → 𝕜) →L[𝕜] (l → o → 𝕜) :=
-  LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-    ((mulLinearMap 𝕜).compl₁₂ (ofLinearEquiv 𝕜).toLinearMap
-      (ofLinearEquiv 𝕜).toLinearMap).compr₂ (ofLinearEquiv 𝕜).symm.toLinearMap)
+  (((mulLinearMap 𝕜).compl₁₂ (ofLinearEquiv 𝕜).toLinearMap (ofLinearEquiv 𝕜).toLinearMap).compr₂
+    (ofLinearEquiv 𝕜).symm.toLinearMap).toContinuousBilinearMap
 
 @[simp]
 theorem matrixMulCLM_apply (a : l → m → 𝕜) (b : m → o → 𝕜) :
