@@ -47,7 +47,7 @@ of `⋀[R]^r N`.
 
 For a map between finite free modules of the same rank, passing to its top exterior power
 preserves the zeroth Fitting ideal of its cokernel
-(`LinearMap.fittingIdeal_coker_zero_exteriorPower`).
+(`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`).
 
 ## Implementation notes
 
@@ -157,27 +157,24 @@ variable {R M N : Type*} [CommRing R]
 
 /-- Taking the top exterior power of a map between finite free modules of the same rank
 preserves the zeroth Fitting ideal of its cokernel. -/
-theorem fittingIdeal_coker_zero_exteriorPower (f : M →ₗ[R] N) {n : ℕ}
+theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
     (hM : finrank R M = n) (hN : finrank R N = n) :
     TauCeti.fittingIdeal R (⋀[R]^n N ⧸ range (exteriorPower.map n f)) 0 =
       TauCeti.fittingIdeal R (N ⧸ range f) 0 := by
   nontriviality R
-  let b := Module.finBasisOfFinrankEq R N hN
-  let e := (Module.finBasisOfFinrankEq R M hM).equiv b (Equiv.refl _)
-  let g := f.comp e.symm.toLinearMap
-  have hrange : range g = range f :=
-    range_comp_of_range_eq_top f (range_eq_top.mpr e.symm.surjective)
-  have hwedge : range (exteriorPower.map n g) = range (exteriorPower.map n f) := by
-    dsimp only [g]
+  subst hN
+  -- Precompose `f` with an isomorphism `N ≃ M` to get an endomorphism with the same ranges.
+  let e := LinearEquiv.ofFinrankEq N M hM.symm
+  have hwedge : range (exteriorPower.map (finrank R N) (f ∘ₗ e.toLinearMap)) =
+      range (exteriorPower.map (finrank R N) f) := by
     rw [exteriorPower.map_comp]
-    exact range_comp_of_range_eq_top _ (range_eq_top.mpr
-      (exteriorPower.map_surjective e.symm.surjective))
-  let w := b.exteriorPowerTopEquiv
-  let := Module.Free.of_equiv w.symm
-  have hdim : finrank R (⋀[R]^n N) = 1 := w.finrank_eq.trans (Module.finrank_self R)
-  rw [← hwedge, ← hrange, fittingIdeal_coker_zero_eq_span_det,
-    fittingIdeal_coker_zero_eq_span_det, b.map_exteriorPower_top_eq_det_smul,
-    LinearMap.det_smul, LinearMap.det_id, hdim, pow_one, mul_one]
+    exact range_comp_of_range_eq_top _
+      (range_eq_top.mpr (exteriorPower.map_surjective e.surjective))
+  have hdim : finrank R (⋀[R]^(finrank R N) N) = 1 := by
+    rw [exteriorPower.finrank_eq, Nat.choose_self]
+  rw [← hwedge, ← e.range_comp f, fittingIdeal_coker_zero_eq_span_det,
+    fittingIdeal_coker_zero_eq_span_det, LinearMap.map_exteriorPower_finrank_eq_det_smul]
+  simp [hdim]
 
 end Top
 

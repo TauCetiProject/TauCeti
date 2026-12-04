@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
-import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -59,7 +57,7 @@ local instance {M N : X.Modules} [N.IsLocallyFree] [N.IsFinitePresentation] (f :
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsFiniteType :=
   isFiniteType_cokernel (X := X) (extPower(X, n).map f)
 
-private theorem fittingIdeal_zero_cokernel_exteriorPower_of_isLocalRing
+private theorem fittingIdeal_zero_cokernel_exteriorPower_top_of_isLocalRing
     {R : CommRingCat.{u}} [IsLocalRing R] {E F : FiniteLocallyFreeSheaf (Spec R)}
     (f : E.obj ⟶ F.obj) (hE : E.rank (IsLocalRing.closedPoint R) = n)
     (hF : F.rank (IsLocalRing.closedPoint R) = n) :
@@ -82,7 +80,8 @@ private theorem fittingIdeal_zero_cokernel_exteriorPower_of_isLocalRing
   have : Module.Finite R ((ModuleCat.exteriorPower.functor R n).obj (Γ.obj F.obj)) := by
     -- The categorical exterior power is bundled from the finite exterior power module.
     exact (inferInstance : Module.Finite R (⋀[R]^n (Γ.obj F.obj)))
-  have hcoker := fittingIdeal_cokernel_congr (f := tilde.map g) (g := f) eE eF hf 0
+  have hcoker : fit₀(cokernel (tilde.map g)) = fit₀(cokernel f) :=
+    fittingIdeal_congr _ ((PreservesCokernel.iso (tilde.functor R) g).symm ≪≫ tildeCokernelIso f) 0
   have hcokerΛ := fittingIdeal_cokernel_congr
     (f := tilde.map ((ModuleCat.exteriorPower.functor R n).map g)) (g := Λ.map f)
     (W.app (Γ.obj E.obj) ≪≫ Λ.mapIso eE) (W.app (Γ.obj F.obj) ≪≫ Λ.mapIso eF) (by
@@ -93,12 +92,12 @@ private theorem fittingIdeal_zero_cokernel_exteriorPower_of_isLocalRing
         ← Λ.map_comp, hf, Λ.map_comp]) 0
   rw [← hcoker, ← hcokerΛ, fittingIdeal_cokernel_tilde, fittingIdeal_cokernel_tilde]
   congr 2
-  exact g.hom.fittingIdeal_coker_zero_exteriorPower
+  exact g.hom.fittingIdeal_coker_zero_exteriorPower_top
     ((E.finrank_moduleSpecΓ _).trans hE) ((F.finrank_moduleSpecΓ _).trans hF)
 
 /-- The top exterior power of a morphism of finite locally free sheaves of the same
 constant rank has the same zeroth cokernel Fitting ideal sheaf as the original morphism. -/
-theorem fittingIdeal_zero_cokernel_exteriorPower (f : E.obj ⟶ F.obj)
+theorem fittingIdeal_zero_cokernel_exteriorPower_top (f : E.obj ⟶ F.obj)
     (hE : ∀ x, E.rank x = n) (hF : ∀ x, F.rank x = n) :
     fit₀(cokernel ((extPower(X, n)).map f)) =
       fit₀(cokernel f) := by
@@ -145,7 +144,7 @@ theorem fittingIdeal_zero_cokernel_exteriorPower (f : E.obj ⟶ F.obj)
   -- The exterior power is computed by the generic sheaf functor on the same modules.
   erw [← fittingIdeal_cokernel_pullback p (extPower(X, n).map f) 0,
     ← fittingIdeal_cokernel_pullback p f 0]
-  have hlocal := fittingIdeal_zero_cokernel_exteriorPower_of_isLocalRing g
+  have hlocal := fittingIdeal_zero_cokernel_exteriorPower_top_of_isLocalRing g
     ((FiniteLocallyFreeSheaf.rank_pullback_apply p E _).trans (hE _))
     ((FiniteLocallyFreeSheaf.rank_pullback_apply p F _).trans (hF _))
   exact hcokerΛ.trans (hlocal.trans hcoker.symm)
