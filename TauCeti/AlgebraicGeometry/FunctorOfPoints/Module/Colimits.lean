@@ -33,7 +33,7 @@ Kernels are not pointwise, since extension of scalars is not left exact.
 
 public section
 
-universe u
+universe v w u
 
 open CategoryTheory Opposite Limits
 
@@ -172,7 +172,8 @@ namespace Module
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
 
-instance hasColimitsOfSize : HasColimitsOfSize.{u, u} (Module F) where
+instance hasColimitsOfSize [HasColimitsOfSize.{v, w} AddCommGrpCat.{u}] :
+    HasColimitsOfSize.{v, w} (Module F) where
   has_colimits_of_shape _ _ := inferInstance
 
 instance hasFiniteColimits : HasFiniteColimits (Module F) where
