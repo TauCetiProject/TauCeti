@@ -46,8 +46,6 @@ Here `A` is any `p`-adically complete ring and the value group is arbitrary.
 
 ## Main results
 
-* `PreTilt.untilt_add_sModEq`: `(x + y)♯` is congruent modulo `p ^ (n + 1)` to the `p ^ n`-th
-  power of the sum of the sharps of the `p ^ n`-th roots of `x` and `y`.
 * `Valuation.preTilt_apply`: `v.preTilt hv x = v x♯`.
 * `Valuation.preTilt_le_one`, `Valuation.preTilt_eq_of_associated`: if `v ≤ 1`, then `v♭ ≤ 1`,
   and `v♭ t = v ϖ` whenever `t♯` is associated to `ϖ`.
@@ -64,26 +62,6 @@ Here `A` is any `p`-adically complete ring and the value group is arbitrary.
 public section
 
 open Ideal
-
-namespace PreTilt
-
-variable {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A]
-
-/-- The sharp of a sum is congruent modulo `p ^ (n + 1)` to the `p ^ n`-th power of the sum of
-the sharps of the `p ^ n`-th roots of the summands: `(x + y)♯` is the `p`-adic limit of these
-powers. -/
-theorem untilt_add_sModEq (x y : PreTilt A p) (n : ℕ) :
-    (x + y).untilt ≡ (((frobeniusEquiv (PreTilt A p) p).symm^[n] x).untilt +
-      ((frobeniusEquiv (PreTilt A p) p).symm^[n] y).untilt) ^ p ^ n
-      [SMOD span {(p : A)} ^ (n + 1)] := by
-  -- `x ↦ x♯` is the Teichmüller map of `A ⧸ p`, and the right side lifts the `n`-th coordinate
-  rw [← teichmuller₀_equivPerfection]
-  refine Perfection.teichmuller₀_sModEq ?_
-  rw [coeff_equivPerfection, map_add, map_add, coeff_eq_mk_untilt_iterate,
-    coeff_eq_mk_untilt_iterate]
-
-end PreTilt
 
 namespace Valuation
 
@@ -135,7 +113,7 @@ theorem preTilt_apply (x : PreTilt A p) : v.preTilt hv x = v x.untilt :=
 
 /-- If `v ≤ 1` on `A`, then `v♭ ≤ 1` on `A♭`. -/
 theorem preTilt_le_one (hle : ∀ a : A, v a ≤ 1) (x : PreTilt A p) : v.preTilt hv x ≤ 1 :=
-  hle _
+  (preTilt_apply x).trans_le (hle _)
 
 /-- If `v ≤ 1` on `A` and `t♯` is a unit multiple of `ϖ`, then `v♭ t = v ϖ`. -/
 theorem preTilt_eq_of_associated (hle : ∀ a : A, v a ≤ 1) {t : PreTilt A p} {ϖ : A}

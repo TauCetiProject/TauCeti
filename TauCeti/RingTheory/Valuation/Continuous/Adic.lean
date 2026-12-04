@@ -68,15 +68,8 @@ are all below `v b`. -/
 theorem isContinuous_iff_of_isAdic (hI : IsAdic I) :
     v.IsContinuous ↔ ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ a ∈ I ^ n, v a < v b := by
   have : IsTopologicalRing A := hI ▸ I.nonarchimedean.toIsTopologicalRing
-  rw [isContinuous_iff_forall_ne_zero]
-  refine forall₂_congr fun b hb ↦ ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
-  · obtain ⟨n, -, hn⟩ :=
-      hI.hasBasis_nhds_zero.mem_iff.mp (h.mem_nhds (by simpa using pos_iff_ne_zero.mpr hb))
-    exact ⟨n, fun a ha ↦ hn ha⟩
-  · -- the sublevel set is an additive subgroup containing the open subgroup `I ^ n`
-    rw [← coe_ltAddSubgroupOfNeZero hb]
-    exact AddSubgroup.isOpen_mono (H₁ := (I ^ n).toAddSubgroup)
-      (fun a ha ↦ (mem_ltAddSubgroupOfNeZero hb).mpr (hn a ha)) (hI.isOpen_pow n)
+  simp only [isContinuous_iff_of_hasBasis_nhds_zero hI.hasBasis_nhds_zero, true_and,
+    Set.subset_def, SetLike.mem_coe, Set.mem_ofPred_eq]
 
 /-- **Continuity on an `x`-adic ring.** If the topology of `A` is the `x`-adic one, a valuation
 `v` is continuous if and only if for every `b` with `v b ≠ 0` there is `n` with
