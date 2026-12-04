@@ -37,6 +37,8 @@ rank-one quotients of `M`.
 
 ## Main results
 
+* `ProjectiveBundles.projectiveBundle.projectionChartIso`: the preimage of an affine open `U`
+  in `P(E)` is isomorphic to `Proj (Sym Γ(E, U))` over `Spec Γ(S, U)`.
 * `ProjectiveBundles.projectiveBundle.projection_morphismRestrict_iff`: over an affine open `U`, a
   property of morphisms holds for the restricted projection of `P(E)` exactly when it holds for
   `Proj (Sym Γ(E, U)) ⟶ Spec Γ(S, U)`.
@@ -83,38 +85,38 @@ section Chart
 
 variable {E : S.Modules} [E.IsQuasicoherent] {U : S.Opens}
 
-/-- The identification of the symmetric algebra of the sections of `E` over an affine open `U`
-with the graded ring of sections of `Sym E` over `U`, as a graded ring homomorphism. -/
-private def sectionsGradedHom (hU : IsAffineOpen U) :
-    TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-        ((Scheme.Modules.sectionsFunctor U).obj E) →+*ᵍ
-      ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.gradedSectionsGrading U where
-  toRingHom := (gradedSymmetricAlgebraSectionsEquiv ⟨E, inferInstance⟩ hU).toRingHom
-  map_mem {n x} :=
-    (gradedSymmetricAlgebraSectionsEquiv_mem_grade_iff ⟨E, inferInstance⟩ hU n x).mpr
+/-- Over an affine open `U`, the preimage of `U` in `P(E)` is canonically isomorphic to
+`Proj (Sym Γ(E, U))`. -/
+def projectionChartIso (hU : IsAffineOpen U) :
+    (projection S E ⁻¹ᵁ U).toScheme ≅
+      Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
+        ((Scheme.Modules.sectionsFunctor U).obj E)) := by
+  let F : QuasicoherentSheaf S := ⟨E, inferInstance⟩
+  have h := ((gradedSymmetricAlgebra S).obj F).obj.isPullback_relativeProjCover ⟨U, hU⟩
+  rw [← projection_def] at h
+  refine (isPullback_morphismRestrict (projection S E) U).isoIsPullback _ _ h ≪≫
+    Proj.mapIso (gradedSymmetricAlgebraSectionsGradedHom F hU)
+      (gradedSymmetricAlgebraSectionsGradedHomInv F hU) ?_ ?_
+  · intro x
+    rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
+      gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
+  · intro x
+    rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
+      gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
 
-/-- The inverse of `sectionsGradedHom`, as a graded ring homomorphism. -/
-private def sectionsGradedHomInv (hU : IsAffineOpen U) :
-    ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.gradedSectionsGrading U →+*ᵍ
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-        ((Scheme.Modules.sectionsFunctor U).obj E) where
-  toRingHom := (gradedSymmetricAlgebraSectionsEquiv ⟨E, inferInstance⟩ hU).symm.toRingHom
-  map_mem {n x} hx := by
-    refine (gradedSymmetricAlgebraSectionsEquiv_mem_grade_iff ⟨E, inferInstance⟩ hU n _).mp ?_
-    exact ((gradedSymmetricAlgebraSectionsEquiv ⟨E, inferInstance⟩ hU).apply_symm_apply x).symm ▸ hx
-
-/-- The graded form of `gradedSymmetricAlgebraSectionsEquiv` preserves the scalars in degree
-zero. -/
-private lemma sectionsGradedHom_algebraMap (hU : IsAffineOpen U) (r : Γ(S, U)) :
-    (sectionsGradedHom hU).gradedZeroRingHom (algebraMap Γ(S, U)
-        (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-          ((Scheme.Modules.sectionsFunctor U).obj E) 0) r) =
-      algebraMap Γ(S, U)
-        (((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.gradedSectionsGrading U 0) r :=
-  Subtype.ext <| by
-    rw [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
-      SetLike.GradeZero.coe_algebraMap]
-    exact (gradedSymmetricAlgebraSectionsEquiv ⟨E, inferInstance⟩ hU).commutes r
+/-- The affine chart identifies the restricted projective-bundle projection with the
+coefficient projection of `Proj (Sym Γ(E, U))`, over `Spec Γ(S, U)`. -/
+-- Apply the chart equation before simplifying the sections functor in the coefficient projection.
+@[reassoc (attr := simp↓)]
+theorem projectionChartIso_hom_comp_projToSpec (hU : IsAffineOpen U) :
+    (projectionChartIso (E := E) hU).hom ≫ TauCeti.SymmetricAlgebra.projToSpec Γ(S, U)
+      ((Scheme.Modules.sectionsFunctor U).obj E) = (projection S E ∣_ U) ≫ hU.isoSpec.hom := by
+  rw [projectionChartIso, Iso.trans_hom, Category.assoc, ← Proj.toSpecCoeff_homogeneousSubmodule,
+    Proj.mapIso_hom, Proj.map_toSpecCoeff _ _ _
+      (gradedSymmetricAlgebraSectionsGradedHom_algebraMap _ hU)]
+  apply (cancel_mono hU.isoSpec.inv).mp
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_fst _ _ _
 
 /-- **The projective bundle over an affine open.** Over an affine open `U` of `S`, a property of
 morphisms of schemes that respects isomorphisms holds for the restriction of the projection
@@ -124,19 +126,8 @@ theorem projection_morphismRestrict_iff (P : MorphismProperty Scheme.{u}) [P.Res
     (hU : IsAffineOpen U) :
     P (projection S E ∣_ U) ↔ P (TauCeti.SymmetricAlgebra.projToSpec Γ(S, U)
       ((Scheme.Modules.sectionsFunctor U).obj E)) := by
-  let A := ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj
-  let e := gradedSymmetricAlgebraSectionsEquiv ⟨E, inferInstance⟩ hU
-  -- the chart `Proj (⨁ n, Γ((Sym E)ₙ, U))` of `P(E)` over `U` is `Proj (Sym Γ(E, U))`
-  let i := Proj.mapIso (sectionsGradedHom hU) (sectionsGradedHomInv hU)
-    (fun x ↦ e.apply_symm_apply x) (fun x ↦ e.symm_apply_apply x)
-  have hi : i.hom ≫ Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-      ((Scheme.Modules.sectionsFunctor U).obj E)) = Proj.toSpecCoeff (A.gradedSectionsGrading U) :=
-    (congrArg (· ≫ _) (Proj.mapIso_hom _ _ _ _)).trans
-      (Proj.map_toSpecCoeff _ _ _ (sectionsGradedHom_algebraMap hU))
-  rw [Proj.toSpecCoeff_homogeneousSubmodule] at hi
-  have h := A.relativeProjToBase_morphismRestrict_iff P hU
-  rw [← hi] at h
-  exact h.trans (P.cancel_left_of_respectsIso i.hom _)
+  rw [← P.cancel_right_of_respectsIso (projection S E ∣_ U) hU.isoSpec.hom,
+    ← projectionChartIso_hom_comp_projToSpec hU, P.cancel_left_of_respectsIso]
 
 /-- **Projective bundles are smooth over a frame.** If the sections of `E` over an affine open `U`
 are free with a finite basis indexed by `κ`, then the projective bundle `P(E)` is smooth of
@@ -180,8 +171,7 @@ instance smoothOfRelativeDimension_projection {d : ℕ}
   rw [E.rank_apply, Nat.add_sub_cancel] at h
   exact ⟨U, hxU, h⟩
 
-/-- **The projective bundle of a finite locally free sheaf is smooth** over the base. Its relative
-dimension near a point of the base is one less than the rank of the sheaf there. -/
+/-- **The projective bundle of a finite locally free sheaf is smooth** over the base. -/
 instance smooth_projection (E : FiniteLocallyFreeSheaf S) : Smooth (projection S E.obj) := by
   have : IsZariskiLocalAtTarget @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth
   refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict (P := @Smooth) fun x ↦ ?_
@@ -190,8 +180,9 @@ instance smooth_projection (E : FiniteLocallyFreeSheaf S) : Smooth (projection S
 
 /-- **The projective bundle of a quasi-coherent module of finite type is proper** over the base. -/
 instance isProper_projection (E : S.Modules) [E.IsQuasicoherent] [E.IsFiniteType] :
-    IsProper (projection S E) :=
-  isProper_relativeProjToBase_gradedSymmetricAlgebra ⟨E, inferInstance⟩
+    IsProper (projection S E) := by
+  rw [projection_def]
+  exact isProper_relativeProjToBase_gradedSymmetricAlgebra ⟨E, inferInstance⟩
 
 /-- **The projective bundle of a finitely presented module is locally of finite presentation**
 over the base. Over an affine open `U` it is `Proj (Sym Γ(E, U))` for the finitely presented
