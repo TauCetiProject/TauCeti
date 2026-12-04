@@ -13,7 +13,8 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 
 `TauCeti.Divisor.SClassGroup` kills the classes of the places in `S` in the divisor class group.
 The quotient map `TauCeti.Divisor.SClassGroup.mk` admits descent via
-`TauCeti.Divisor.SClassGroup.lift`. For nonempty `S`,
+`TauCeti.Divisor.SClassGroup.lift`, which is unique by `TauCeti.Divisor.SClassGroup.hom_ext`.
+For nonempty `S`,
 `TauCeti.Divisor.finite_sClassGroup_of_finite_ker_degreeClass` uses finiteness of the degree
 kernel; `TauCeti.Divisor.finite_sClassGroup` obtains this from finiteness of the constant field.
 -/
@@ -42,6 +43,18 @@ noncomputable def mk (hF : IsFunctionField k F) (S : Set (Place k F)) :
     (Place.orderSystem hF).ClassGroup →+ SClassGroup hF S :=
   QuotientAddGroup.mk' _
 
+/-- The quotient coercion to `SClassGroup hF S` is application of `mk`. -/
+@[simp]
+theorem coe_eq_mk (hF : IsFunctionField k F) (S : Set (Place k F))
+    (c : (Place.orderSystem hF).ClassGroup) : (c : SClassGroup hF S) = mk hF S c :=
+  (QuotientAddGroup.mk'_apply _ c).symm
+
+/-- Homomorphisms out of `SClassGroup hF S` are determined by their composites with `mk`. -/
+@[ext]
+theorem hom_ext {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddMonoid G]
+    {f g : SClassGroup hF S →+ G} (h : f.comp (mk hF S) = g.comp (mk hF S)) : f = g :=
+  QuotientAddGroup.addMonoidHom_ext _ h
+
 /-- Every `S`-class is represented by a divisor class. -/
 theorem mk_surjective (hF : IsFunctionField k F) (S : Set (Place k F)) :
     Function.Surjective (mk hF S) :=
@@ -65,7 +78,7 @@ theorem mk_divisorClass_ofPoint_of_mem (hF : IsFunctionField k F)
 
 /-- A homomorphism on divisor classes that kills the classes of all places in `S`
 descends to `SClassGroup hF S`. -/
-noncomputable def lift {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddGroup G]
+noncomputable def lift {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddMonoid G]
     (f : (Place.orderSystem hF).ClassGroup →+ G)
     (hf : ∀ P ∈ S, f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
     SClassGroup hF S →+ G :=
@@ -73,14 +86,22 @@ noncomputable def lift {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Typ
     rintro _ ⟨P, hP, rfl⟩
     exact AddMonoidHom.mem_ker.mpr (hf P hP)))
 
+/-- Composing `lift f hf` with the quotient homomorphism recovers `f`. -/
+@[simp]
+theorem lift_comp_mk {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddMonoid G]
+    (f : (Place.orderSystem hF).ClassGroup →+ G)
+    (hf : ∀ P ∈ S, f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
+    (lift f hf).comp (mk hF S) = f :=
+  QuotientAddGroup.lift_comp_mk' _ _ _
+
 /-- The descended homomorphism agrees with `f` on the image of the quotient map. -/
 @[simp]
-theorem lift_mk {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddGroup G]
+theorem lift_mk {hF : IsFunctionField k F} {S : Set (Place k F)} {G : Type*} [AddMonoid G]
     (f : (Place.orderSystem hF).ClassGroup →+ G)
     (hf : ∀ P ∈ S, f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0)
     (c : (Place.orderSystem hF).ClassGroup) :
     lift f hf (mk hF S c) = f c :=
-  QuotientAddGroup.lift_mk' _ _ c
+  DFunLike.congr_fun (lift_comp_mk f hf) c
 
 end SClassGroup
 
@@ -90,7 +111,7 @@ theorem finite_sClassGroup_of_finite_ker_degreeClass (hF : IsFunctionField k F)
     {S : Set (Place k F)} (hS : S.Nonempty) (hker : Finite (degreeClass hF).ker) :
     Finite (SClassGroup hF S) := by
   obtain ⟨P, hP⟩ := hS
-  exact finite_of_surjective_of_map_eq_zero hF hker
+  exact finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero hF hker
     (SClassGroup.mk_surjective hF S) (SClassGroup.mk_divisorClass_ofPoint_of_mem hF hP)
 
 /-- Over a finite constant field, the `S`-class group is finite for nonempty `S`. -/

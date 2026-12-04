@@ -307,7 +307,7 @@ theorem exists_degreeClass_mem_Ico_and_classGroupHom_eq (hF : IsFunctionField k 
     {P : Place k F} (hP : ∃ r : R, algebraMap R F r ∉ P.integers)
     (x : Additive (ClassGroup R)) :
     ∃ c, degreeClass hF c ∈ Set.Ico (0 : ℤ) (P.degree : ℤ) ∧ classGroupHom R hF c = x := by
-  exact exists_degreeClass_mem_Ico_of_surjective_of_map_eq_zero hF
+  exact exists_degreeClass_mem_Ico_and_eq_of_surjective_of_map_eq_zero hF
     (classGroupHom_surjective (R := R) hF)
     (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP) x
 

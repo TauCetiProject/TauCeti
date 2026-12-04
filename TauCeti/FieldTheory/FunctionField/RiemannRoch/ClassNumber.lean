@@ -55,6 +55,8 @@ proved here to the ideal class group of an arbitrary affine model.
   `TauCeti.Divisor.classNumber_pos` recording that the class number is then positive.
 * `TauCeti.Divisor.finite_preimage_degreeClass`: whenever `Cl⁰(F)` is finite, only finitely many
   divisor classes have degree in a given finite set of integers.
+* `finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero`:
+  when `Cl⁰(F)` is finite, so is any quotient of `Cl(F)` that kills a place class.
 
 ## References
 
@@ -199,8 +201,9 @@ theorem finite_preimage_degreeClass (hF : IsFunctionField k F)
 
 /-- A surjective class-group homomorphism killing a place class has finite target when the
 kernel of the degree map is finite. -/
-theorem finite_of_surjective_of_map_eq_zero (hF : IsFunctionField k F)
-    (hker : Finite (degreeClass hF).ker) {P : Place k F} {G : Type*} [AddGroup G]
+theorem finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero
+    (hF : IsFunctionField k F)
+    (hker : Finite (degreeClass hF).ker) {P : Place k F} {G : Type*} [AddMonoid G]
     {f : (Place.orderSystem hF).ClassGroup →+ G} (hf : Function.Surjective f)
     (hP : f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
     Finite G := by
