@@ -42,10 +42,13 @@ plane, as smooth manifolds.
 vortex `y_c` (`TauCeti.Vortex.SobolevFieldSpace.vortexModuliHomeomorph_symm_coeffHomeomorph_symm`),
 the plane vortex of the monic polynomial `P_c` moved into `A_m^k` by its end-normalizing gauge, and
 its real coordinates in `A_m^k` depend smoothly on `c`
-(`TauCeti.Vortex.SobolevFieldSpace.contDiff_subRef_normalizedVortex`). Every chart of the atlas of
-the vortex moduli space is, near each vortex, the restriction of a map smooth in the real
-coordinates of the fields (`TauCeti.Vortex.SobolevFieldSpace.IsSmoothVortexModuliChart`), so in
-every chart the orbit of `y_c` is a smooth function of `c`.
+(`TauCeti.Vortex.SobolevFieldSpace.contDiff_subRef_normalizedVortex`), with derivative in a
+direction `v` the velocity `∂_v y_c` read in real coordinates
+(`TauCeti.Vortex.SobolevFieldSpace.continuousRepField_fderiv_realSubRef_normalizedVortex`). Every
+chart of the atlas of the vortex moduli space is, near each vortex, the restriction of a map smooth
+in the real coordinates of the fields
+(`TauCeti.Vortex.SobolevFieldSpace.IsSmoothVortexModuliChart`), so in every chart the orbit of
+`y_c` is a smooth function of `c`.
 
 **The divisor is smooth.** The power sums `∑_{z ∈ D} zʲ` of the zero divisor `D` of a vortex are
 moments of its section `α`: the distributional scalar equation
@@ -304,6 +307,30 @@ theorem contDiff_realSubRef_normalizedVortex (hm : 0 < m) (f : ContDiffBump (0 :
   simp_rw [realSubRef_eq_realPartCLM_subRef]
   exact contDiff_pi.2 fun j ↦ (BesselPotentialSpace.realPartCLM ℂ _).contDiff.comp
     ((contDiff_apply ℝ _ j).comp (contDiff_subRef_normalizedVortex hm f hs))
+
+/-- **The velocity of the normalized vortices in real coordinates.** For `s > 1`, the field of
+continuous representatives of the derivative, in the direction `v ∈ ℂᵐ`, of the real coordinates
+of the normalized vortex `y_c` of `A_m^s` is the velocity `w ↦ ∂_v y_c (w)`. -/
+theorem continuousRepField_fderiv_realSubRef_normalizedVortex (hm : 0 < m)
+    (f : ContDiffBump (0 : ℝ)) {s : ℝ} (hs : 1 < s) {h : 0 ≤ s} (c v : Fin m → ℂ) :
+    continuousRepField (fderiv ℝ (fun c' ↦ (normalizedVortex hm f s c').realSubRef h) c v) =
+      fun w ↦ fderiv ℝ (fun c' ↦ Vortex.normalizedVortex c' w) c v := by
+  funext w
+  -- Evaluation at `w` of the continuous representatives is a bounded linear functional.
+  set T := (BoundedContinuousFunction.evalCLM ℝ w).comp (continuousRepFieldBCF (h := h) hs)
+  have hT (u : Fin 4 → realSubmodule ℂ h) : T u = continuousRepField u w := by
+    simp [T, continuousRepFieldBCF_apply]
+  have hd := ((contDiff_realSubRef_normalizedVortex hm f h).differentiable (by simp) c).hasFDerivAt
+  have hfun : (fun c' ↦ Vortex.normalizedVortex c' w) =
+      fun c' ↦ referenceField f m w + T ((normalizedVortex hm f s c').realSubRef h) := by
+    funext c'
+    rw [hT, continuousRepField_realSubRef hs, coe_normalizedVortex, Pi.sub_apply,
+      add_sub_cancel]
+  have h₂ : HasFDerivAt
+      (fun c' ↦ referenceField f m w + T ((normalizedVortex hm f s c').realSubRef h))
+      (T.comp (fderiv ℝ (fun c' ↦ (normalizedVortex hm f s c').realSubRef h) c)) c :=
+    (T.hasFDerivAt.comp c hd).const_add _
+  rw [hfun, h₂.fderiv, ContinuousLinearMap.comp_apply, hT]
 
 /-- **The divisor of the normalized vortex.** For `k ≥ 4`, the zero divisor of the normalized
 vortex `y_c` of `A_m^k` is the point of `Sym ℂ m` with coefficients `c`. -/
