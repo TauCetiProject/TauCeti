@@ -54,6 +54,8 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   generation is equivalent to `K_A(E)` having a strictly positive element, with the two
   directions `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive` and
   `CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`.
+* `CStarModule.isCountablyGenerated_iff_of_starAlgEquiv`: the same criterion read on any
+  C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
 
 ## References
 
@@ -203,5 +205,20 @@ theorem isCountablyGenerated_iff_exists_isStrictlyPositive [CompleteSpace E] :
       ∃ k : compactOperatorIdeal A E, CStarAlgebra.IsStrictlyPositive k :=
   ⟨IsCountablyGenerated.exists_isStrictlyPositive,
     isCountablyGenerated_of_exists_isStrictlyPositive⟩
+
+/-- Countable generation through a model of `K_A(E)`: if `K_A(E)` is `⋆`-isomorphic to a
+C⋆-algebra `B`, then a complete Hilbert `A`-module `E` is countably generated if and only if `B` has
+a strictly positive element. -/
+theorem isCountablyGenerated_iff_of_starAlgEquiv [CompleteSpace E] {B : Type*}
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (e : B ≃⋆ₐ[ℂ] compactOperatorIdeal A E) :
+    IsCountablyGenerated A E ↔ ∃ b : B, CStarAlgebra.IsStrictlyPositive b := by
+  rw [isCountablyGenerated_iff_exists_isStrictlyPositive]
+  let f : compactOperatorIdeal A E →⋆ₙₐ[ℂ] B := e.symm.toNonUnitalStarAlgHom
+  have hf : DenseRange f := e.symm.surjective.denseRange
+  let g : B →⋆ₙₐ[ℂ] compactOperatorIdeal A E := e.toNonUnitalStarAlgHom
+  have hg : DenseRange g := e.surjective.denseRange
+  exact ⟨fun ⟨k, hk⟩ => ⟨f k, hk.map f hf⟩,
+    fun ⟨b, hb⟩ => ⟨g b, hb.map g hg⟩⟩
 
 end CStarModule
