@@ -50,6 +50,7 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
+* `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
 * `Representation.exists_retract_free_of_projective`: a representation whose
   `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
@@ -274,6 +275,12 @@ theorem asModuleLinearEquivOfEquiv_equivOfAsModuleLinearEquiv
 theorem nonempty_equiv_iff :
     Nonempty (ρ.Equiv σ) ↔ Nonempty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
   ⟨fun ⟨φ⟩ ↦ ⟨asModuleLinearEquivOfEquiv φ⟩, fun ⟨f⟩ ↦ ⟨equivOfAsModuleLinearEquiv f⟩⟩
+
+/-- Two representations are inequivalent exactly when the `k[G]`-modules they carry are not
+isomorphic. -/
+theorem isEmpty_equiv_iff :
+    IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
+  simp only [← not_nonempty_iff, nonempty_equiv_iff]
 
 variable (ρ) in
 /-- **A projective representation is a retract of a free representation.** If the `k[G]`-module

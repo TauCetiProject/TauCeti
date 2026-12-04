@@ -8,14 +8,10 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
-import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Semisimple.Burnside
 import TauCeti.RingTheory.Semisimple.Trace.Basic
-import TauCeti.RingTheory.SimpleModule.Basic
-import TauCeti.RingTheory.SimpleModule.Isotypic
 
 /-!
 # Independence of absolutely irreducible characters
@@ -27,27 +23,27 @@ a field `k`, in Burnside's formulation (`Representation.IsAbsolutelyIrreducible`
 or its characteristic is needed: absolute irreducibility replaces the algebraic closedness used in
 `IsSemisimpleModule.exists_forall_lsmul_eq`. Consequently the characters `tr ρ_i` are linearly
 independent over `k` (`Representation.linearIndependent_character_of_isAbsolutelyIrreducible`; over
-an algebraically closed field this gives `TauCeti.linearIndependent_character`), and two absolutely
-irreducible representations with the same character are equivalent
-(`Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`), so in particular of
-the same dimension, in any characteristic. This is the *Independence of characters* target of
-ArithmeticGaloisRepresentations §5.5.
+an algebraically closed field this gives `TauCeti.linearIndependent_character`), and an absolutely
+irreducible representation and a finite-dimensional irreducible one with the same character are
+equivalent (`Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`), so in
+particular of the same dimension, in any characteristic.
 
 The module-theoretic inputs are `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: for
 finitely many pairwise non-isomorphic simple `A`-modules on each of which `A` acts through all of
-`End_k`, `A` maps onto the product; and its consequence
-`IsSemisimpleModule.linearIndependent_trace_lsmul_of_surjective` for the trace functionals.
+`End_k`, `A` maps onto the product; its consequence
+`IsSemisimpleModule.linearIndependent_trace_lsmul_of_surjective` for the trace functionals; and
+its two-module form `IsSemisimpleModule.exists_lsmul_eq_and_lsmul_eq_zero_of_surjective`, which asks
+nothing of the second module beyond simplicity and finite dimension.
 
 ## Main results
 
-* `Representation.IsAbsolutelyIrreducible.isIrreducible`: absolutely irreducible representations
-  are irreducible.
 * `Representation.exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible`: `k[G]` maps onto
   `∏ i, End_k(V_i)` for pairwise inequivalent absolutely irreducible `ρ_i`.
 * `Representation.linearIndependent_character_of_isAbsolutelyIrreducible`: their characters are
   linearly independent over `k`.
-* `Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`: absolutely
-  irreducible representations with equal characters are equivalent.
+* `Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`: an absolutely
+  irreducible representation and a finite-dimensional irreducible one with equal characters are
+  equivalent.
 
 ## References
 
@@ -66,24 +62,6 @@ variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W]
 
 open scoped MonoidAlgebra
-
-/-- **An absolutely irreducible representation exhausts the endomorphisms**: `k[G] → End_k(V)` is
-surjective, since its range is the span of the operators `ρ g`. -/
-theorem IsAbsolutelyIrreducible.asAlgebraHom_surjective {ρ : Representation k G V}
-    (h : ρ.IsAbsolutelyIrreducible) : Function.Surjective ρ.asAlgebraHom := by
-  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
-  exact h.span_range_eq_top
-
-/-- The carrier of an absolutely irreducible representation is finite-dimensional. -/
-theorem IsAbsolutelyIrreducible.finiteDimensional {ρ : Representation k G V}
-    (h : ρ.IsAbsolutelyIrreducible) : FiniteDimensional k V :=
-  Module.finite_of_finrank_pos h.finrank_pos
-
-/-- **Absolutely irreducible representations are irreducible.** -/
-theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
-    (h : ρ.IsAbsolutelyIrreducible) : ρ.IsIrreducible :=
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos h.finrank_pos
-  isIrreducible_of_asAlgebraHom_surjective ρ h.asAlgebraHom_surjective
 
 /-- The action of `k[G]` on `ρ.asModule` exhausts its endomorphisms when `ρ` is absolutely
 irreducible. -/
@@ -106,9 +84,8 @@ theorem exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible {ι : Type*} [F
     ∃ a : k[G], ∀ i, (ρ i).asAlgebraHom a = f i := by
   have (i : ι) : (ρ i).IsIrreducible := (hρ i).isIrreducible
   have (i : ι) : FiniteDimensional k (V i) := (hρ i).finiteDimensional
-  have hT : Pairwise fun i j ↦ IsEmpty ((ρ i).asModule ≃ₗ[k[G]] (ρ j).asModule) :=
-    fun i j hij ↦ ⟨fun e ↦ (h hij).false (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
-  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective (k := k) hT
+  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective (k := k)
+    (h.mono fun _ _ ↦ TauCeti.Representation.isEmpty_equiv_iff.mp)
     (fun i ↦ (hρ i).lsmul_surjective) fun i ↦ (ρ i).asModuleEquiv.symm.conj (f i)
   refine ⟨a, fun i ↦ ?_⟩
   rw [asAlgebraHom_eq_conj_lsmul, ha i]
@@ -138,52 +115,27 @@ theorem linearIndependent_character_of_isAbsolutelyIrreducible {ι : Type*} {V :
       simp only [map_smul, smul_eq_mul, mul_left_comm (c _), ← Finset.mul_sum, hx, mul_zero]
   -- So does the corresponding relation among the trace functionals of the `(ρ i).asModule`, which
   -- are pairwise non-isomorphic simple `k[G]`-modules acted on through all `k`-linear maps.
-  have hT : Pairwise fun i j ↦ IsEmpty ((ρ i).asModule ≃ₗ[k[G]] (ρ j).asModule) :=
-    fun i j hij ↦ ⟨fun e ↦ (h hij).false (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
   refine linearIndependent_iff'.mp (IsSemisimpleModule.linearIndependent_trace_lsmul_of_surjective
-    (k := k) hT fun i ↦ (hρ i).lsmul_surjective) s c (LinearMap.ext fun x ↦ ?_)
+    (k := k) (h.mono fun _ _ ↦ TauCeti.Representation.isEmpty_equiv_iff.mp)
+    fun i ↦ (hρ i).lsmul_surjective) s c (LinearMap.ext fun x ↦ ?_)
   simpa [asAlgebraHom_eq_conj_lsmul, LinearMap.trace_conj'] using hA x
 
 /-- **Absolutely irreducible representations are determined by their characters.** Over any field,
-in any characteristic, two absolutely irreducible representations of a monoid with the same
-character are equivalent. -/
+in any characteristic, an absolutely irreducible representation of a monoid and a
+finite-dimensional irreducible one with the same character are equivalent. -/
 theorem nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible {ρ : Representation k G V}
-    {σ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) (hσ : σ.IsAbsolutelyIrreducible)
-    (h : ρ.character = σ.character) : Nonempty (ρ.Equiv σ) := by
+    {σ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) [σ.IsIrreducible]
+    [FiniteDimensional k W] (h : ρ.character = σ.character) : Nonempty (ρ.Equiv σ) := by
   by_contra hne
   have : ρ.IsIrreducible := hρ.isIrreducible
-  have : σ.IsIrreducible := hσ.isIrreducible
   have : FiniteDimensional k V := hρ.finiteDimensional
-  have : FiniteDimensional k W := hσ.finiteDimensional
-  have hT : IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
-    ⟨fun e ↦ hne (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩)⟩
-  -- An endomorphism of `V` of trace one.
-  have : Nonempty (Fin (finrank k V)) := ⟨⟨0, hρ.finrank_pos⟩⟩
-  obtain ⟨M, hM⟩ := Matrix.trace_surjective (R := k) (n := Fin (finrank k V)) 1
+  -- An element acting on `ρ` by an endomorphism of trace one and on `σ` by zero.
   let B := Module.finBasis k V
-  let E := Matrix.toLin B B M
-  have hE : LinearMap.trace k V E = 1 := by
-    rw [LinearMap.trace_eq_matrix_trace k B, LinearMap.toMatrix_toLin, hM]
-  -- An element `e * b` acting by `E` on `ρ` and by zero on `σ`.
-  have : Module.Finite (Module.End k[G] (ρ.asModule × σ.asModule)) (ρ.asModule × σ.asModule) :=
-    Module.Finite.of_restrictScalars_finite k _ _
-  obtain ⟨e, he⟩ := IsSemisimpleModule.exists_forall_smul_eq_ite (R := k[G])
-    (M := ρ.asModule × σ.asModule) ρ.asModule
-  have hl (y : ρ.asModule) : e • y = y := by
-    rw [IsSemisimpleModule.smul_eq_ite_of_injective he (LinearMap.inl _ _ _)
-      LinearMap.inl_injective, ite_eq_left ⟨LinearEquiv.refl _ _⟩]
-  have hr (y : σ.asModule) : e • y = 0 := by
-    rw [IsSemisimpleModule.smul_eq_ite_of_injective he (LinearMap.inr _ _ _)
-      LinearMap.inr_injective, ite_eq_right fun ⟨f⟩ ↦ hT.false f]
-  obtain ⟨b, hb⟩ := hρ.asAlgebraHom_surjective E
-  have hρe : ρ.asAlgebraHom (e * b) = E := LinearMap.ext fun v ↦ by
-    simp only [map_mul, mul_apply_eq_comp, asAlgebraHom_eq_conj_lsmul ρ e,
-      LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, hl, LinearEquiv.apply_symm_apply, hb]
-  have hσe : σ.asAlgebraHom (e * b) = 0 := LinearMap.ext fun w ↦ by
-    simp only [map_mul, mul_apply_eq_comp, asAlgebraHom_eq_conj_lsmul σ e,
-      LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, hr, map_zero, LinearMap.zero_apply]
-  have htr := trace_asAlgebraHom_eq_of_character_eq h (e * b)
-  rw [hρe, hσe, hE, map_zero] at htr
-  exact one_ne_zero htr
+  let i₀ : Fin (finrank k V) := ⟨0, hρ.finrank_pos⟩
+  obtain ⟨a, hρa, hσa⟩ := IsSemisimpleModule.exists_lsmul_eq_and_lsmul_eq_zero_of_surjective
+    (k := k) (TauCeti.Representation.isEmpty_equiv_iff.mp (not_nonempty_iff.mp hne))
+    hρ.lsmul_surjective (ρ.asModuleEquiv.symm.conj ((B.coord i₀).smulRight (B i₀)))
+  have htr := trace_asAlgebraHom_eq_of_character_eq h a
+  simp [asAlgebraHom_eq_conj_lsmul, hρa, hσa, B, LinearMap.trace_smulRight] at htr
 
 end Representation

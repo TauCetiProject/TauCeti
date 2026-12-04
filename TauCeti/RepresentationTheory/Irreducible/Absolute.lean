@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -16,7 +18,10 @@ import TauCeti.RepresentationTheory.Irreducible
 span criterion, avoiding extension of scalars. In finite dimension, the criterion is equivalent
 to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
-on a one-dimensional space is absolutely irreducible.
+on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
+finite-dimensional, its monoid algebra maps onto its endomorphisms
+(`Representation.IsAbsolutelyIrreducible.asAlgebraHom_surjective`), and it is irreducible
+(`Representation.IsAbsolutelyIrreducible.isIrreducible`).
 
 ## References
 
@@ -55,5 +60,24 @@ theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : Representation k G V)
   have hpos : 0 < Module.finrank k V := h.symm ▸ Nat.zero_lt_one
   have hspan : Submodule.span k (Set.range ρ) = ⊤ := span_range_eq_top_of_finrank_eq_one ρ h
   exact isAbsolutelyIrreducible_iff.mpr ⟨hpos, hspan⟩
+
+open scoped MonoidAlgebra in
+/-- **An absolutely irreducible representation exhausts the endomorphisms**: `k[G] → End_k(V)` is
+surjective, since its range is the span of the operators `ρ g`. -/
+theorem IsAbsolutelyIrreducible.asAlgebraHom_surjective {ρ : Representation k G V}
+    (h : ρ.IsAbsolutelyIrreducible) : Function.Surjective ρ.asAlgebraHom := by
+  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
+  exact h.span_range_eq_top
+
+/-- The carrier of an absolutely irreducible representation is finite-dimensional. -/
+theorem IsAbsolutelyIrreducible.finiteDimensional {ρ : Representation k G V}
+    (h : ρ.IsAbsolutelyIrreducible) : FiniteDimensional k V :=
+  Module.finite_of_finrank_pos h.finrank_pos
+
+/-- **Absolutely irreducible representations are irreducible.** -/
+theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
+    (h : ρ.IsAbsolutelyIrreducible) : ρ.IsIrreducible :=
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos h.finrank_pos
+  isIrreducible_of_asAlgebraHom_surjective ρ h.asAlgebraHom_surjective
 
 end Representation

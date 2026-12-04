@@ -27,6 +27,9 @@ factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any field, if `A` maps onto
   each `End_k(T_j)` for pairwise non-isomorphic finite-dimensional simple modules `T_j`, then it
   maps onto `∏ j, End_k(T_j)`.
+* `IsSemisimpleModule.exists_lsmul_eq_and_lsmul_eq_zero_of_surjective`: over any field, if `A`
+  maps onto `End_k(S)` for a finite-dimensional simple module `S`, then every endomorphism of `S`
+  is the action of an element killing a given non-isomorphic finite-dimensional simple module `T`.
 * `IsSemisimpleModule.exists_forall_lsmul_eq`: for a finite family of pairwise non-isomorphic
   finite-dimensional simple modules `T_j` over an algebraically closed field,
   `A → ∏ j, End_k(T_j)` is surjective.
@@ -72,6 +75,31 @@ theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (
   simpa [Finset.sum_smul, mul_smul, hδ] using LinearMap.congr_fun (hb j) x
 
 end Family
+
+/-- **Jacobson density for a simple module against another one.** Let `S` and `T` be
+non-isomorphic simple `A`-modules, finite-dimensional over `k`, such that the action map
+`A → End_k(S)` is surjective. Then every `k`-linear endomorphism of `S` is the action of an element
+of `A` that acts by zero on `T`. No surjectivity is asked of the action on `T`. -/
+theorem exists_lsmul_eq_and_lsmul_eq_zero_of_surjective {S T : Type*} [AddCommGroup S]
+    [Module k S] [Module A S] [IsScalarTower k A S] [IsSimpleModule A S] [FiniteDimensional k S]
+    [AddCommGroup T] [Module k T] [Module A T] [IsScalarTower k A T] [IsSimpleModule A T]
+    [FiniteDimensional k T] (hST : IsEmpty (S ≃ₗ[A] T))
+    (hs : Function.Surjective (Algebra.lsmul k k S : A →ₐ[k] Module.End k S))
+    (f : Module.End k S) :
+    ∃ a : A, Algebra.lsmul k k S a = f ∧ Algebra.lsmul k k T a = 0 := by
+  have : Module.Finite (Module.End A (S × T)) (S × T) :=
+    Module.Finite.of_restrictScalars_finite k _ _
+  obtain ⟨b, hb⟩ := hs f
+  -- The isotypic projection of `S × T` onto its `S`-component is the action of an element `e`.
+  obtain ⟨e, he⟩ := exists_forall_smul_eq_ite (R := A) (M := S × T) S
+  refine ⟨e * b, LinearMap.ext fun x => ?_, LinearMap.ext fun y => ?_⟩
+  · rw [← hb]
+    change (e * b) • x = b • x
+    rw [mul_smul, smul_eq_ite_of_injective he (LinearMap.inl A S T) LinearMap.inl_injective,
+      ite_eq_left ⟨LinearEquiv.refl A S⟩]
+  · change (e * b) • y = 0
+    rw [mul_smul, smul_eq_ite_of_injective he (LinearMap.inr A S T) LinearMap.inr_injective,
+      ite_eq_right fun ⟨g⟩ => hST.false g]
 
 variable [IsAlgClosed k]
 
