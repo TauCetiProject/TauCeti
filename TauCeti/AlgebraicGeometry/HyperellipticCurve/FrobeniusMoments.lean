@@ -78,8 +78,8 @@ field. -/
 theorem finite_setOf_squarefree_natDegree_eq_or (g : ℕ) :
     {f : K[X] | Squarefree f ∧ (f.natDegree = 2 * g + 2 ∨ f.natDegree = 2 * g + 1)}.Finite := by
   refine (Set.finite_range (Subtype.val : degreeLT K (2 * g + 3) → K[X])).subset fun f hf ↦ ?_
-  refine ⟨⟨f, mem_degreeLT.2 (degree_le_natDegree.trans_lt ?_)⟩, rfl⟩
-  exact_mod_cast (show f.natDegree < 2 * g + 3 by rcases hf.2 with h | h <;> omega)
+  have hlt : f.natDegree < 2 * g + 3 := by rcases hf.2 with h | h <;> omega
+  exact ⟨⟨f, mem_degreeLT.2 (degree_le_natDegree.trans_lt (by exact_mod_cast hlt))⟩, rfl⟩
 
 /-- The **squarefree binary forms of degree `2g + 2`** over a finite field `K`, read through
 their dehomogenizations `f(x) = F(x, 1)`: the squarefree polynomials of degree `2g + 2` or
@@ -105,6 +105,7 @@ theorem card_hyperellipticPolynomials {g : ℕ} (hg : 1 ≤ g) :
   have hset : {f : K[X] | Squarefree f ∧ (f.natDegree = 2 * g + 2 ∨ f.natDegree = 2 * g + 1)} =
       {f | Squarefree f ∧ f.natDegree = 2 * g + 2} ∪ {f | Squarefree f ∧ f.natDegree = 2 * g + 1} :=
     by ext f; simp [and_or_left]
+  have hpred : 2 * g + 2 - 1 = 2 * g + 1 := by omega
   have hfin := finite_setOf_squarefree_natDegree_eq_or K g
   have hdisj : Disjoint {f : K[X] | Squarefree f ∧ f.natDegree = 2 * g + 2}
       {f | Squarefree f ∧ f.natDegree = 2 * g + 1} :=
@@ -113,9 +114,9 @@ theorem card_hyperellipticPolynomials {g : ℕ} (hg : 1 ≤ g) :
     Set.ncard_union_eq hdisj (hfin.subset fun f (hf : _ ∧ _) ↦ ⟨hf.1, .inl hf.2⟩)
       (hfin.subset fun f (hf : _ ∧ _) ↦ ⟨hf.1, .inr hf.2⟩),
     ncard_setOf_squarefree_natDegree_eq, ncard_setOf_squarefree_natDegree_eq,
-    ncard_monicSquarefreePolysOfDegree K (show 2 ≤ 2 * g + 2 by omega),
-    ncard_monicSquarefreePolysOfDegree K (show 2 ≤ 2 * g + 1 by omega), ← Nat.mul_add,
-    show 2 * g + 2 - 1 = 2 * g + 1 by omega, show 2 * g + 1 - 1 = 2 * g by omega,
+    ncard_monicSquarefreePolysOfDegree K (n := 2 * g + 2) (by omega),
+    ncard_monicSquarefreePolysOfDegree K (n := 2 * g + 1) (by omega), ← Nat.mul_add, hpred,
+    Nat.add_sub_cancel,
     tsub_add_tsub_cancel (Nat.pow_le_pow_right Nat.card_pos (by omega))
       (Nat.pow_le_pow_right Nat.card_pos (by omega))]
 
@@ -146,38 +147,28 @@ theorem hyperellipticTrace_C_mul (g : ℕ) (c : K) (f : K[X]) :
   ring
 
 /-- A sum over `P_g` is a sum over the nonzero scalars `c` and the monic squarefree polynomials
-`d` of degree `2g + 2` or `2g + 1` of the terms at `c d`. -/
+`d` of degree `2g + 2` or `2g + 1` of the terms at `c d`
+(`TauCeti.Polynomial.squarefreeEquivUnitsProdMonic`). -/
 private theorem sum_hyperellipticPolynomials {M : Type*} [AddCommMonoid M] (g : ℕ)
     (φ : K[X] → M) :
     ∑ f ∈ hyperellipticPolynomials K g, φ f =
       ∑ c ∈ univ.erase 0, ∑ d ∈ (finite_monicSquarefreePolysOfDegree K (2 * g + 2)).toFinset ∪
         (finite_monicSquarefreePolysOfDegree K (2 * g + 1)).toFinset, φ (C c * d) := by
-  rw [← sum_product']
-  have hmem {d : K[X]} : d ∈ (finite_monicSquarefreePolysOfDegree K (2 * g + 2)).toFinset ∪
-      (finite_monicSquarefreePolysOfDegree K (2 * g + 1)).toFinset ↔
-        d.Monic ∧ Squarefree d ∧ (d.natDegree = 2 * g + 2 ∨ d.natDegree = 2 * g + 1) := by
-    simp only [mem_union, Set.Finite.mem_toFinset, mem_monicSquarefreePolysOfDegree_iff]
+  set D := (finite_monicSquarefreePolysOfDegree K (2 * g + 2)).toFinset ∪
+    (finite_monicSquarefreePolysOfDegree K (2 * g + 1)).toFinset
+  have hD (d : K[X]) : d ∈ D ↔
+      d.Monic ∧ Squarefree d ∧ (d.natDegree = 2 * g + 2 ∨ d.natDegree = 2 * g + 1) := by
+    simp only [D, mem_union, Set.Finite.mem_toFinset, mem_monicSquarefreePolysOfDegree_iff]
     tauto
-  refine sum_nbij' (fun f ↦ (f.leadingCoeff, C f.leadingCoeff⁻¹ * f)) (fun p ↦ C p.1 * p.2)
-    (fun f hf ↦ ?_) (fun p hp ↦ ?_) (fun f hf ↦ ?_) (fun p hp ↦ ?_) (fun f hf ↦ ?_)
-  · rw [mem_hyperellipticPolynomials] at hf
-    have hc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hf.1.ne_zero
-    rw [mem_product, mem_erase, hmem, natDegree_C_mul (inv_ne_zero hc)]
-    exact ⟨⟨hc, mem_univ _⟩, monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
-      (associated_unit_mul_right _ _ (isUnit_C.2 (inv_ne_zero hc).isUnit)).squarefree_iff.1 hf.1,
-      hf.2⟩
-  · rw [mem_product, mem_erase, hmem] at hp
-    rw [mem_hyperellipticPolynomials, natDegree_C_mul hp.1.1]
-    exact ⟨(associated_unit_mul_right _ _ (isUnit_C.2 hp.1.1.isUnit)).squarefree_iff.1 hp.2.2.1,
-      hp.2.2.2⟩
-  · have hc : f.leadingCoeff ≠ 0 :=
-      leadingCoeff_ne_zero.2 (mem_hyperellipticPolynomials.1 hf).1.ne_zero
-    simp [← mul_assoc, ← C_mul, hc]
-  · rw [mem_product, mem_erase, hmem] at hp
-    simp [← mul_assoc, ← C_mul, hp.1.1, hp.2.1.leadingCoeff]
-  · have hc : f.leadingCoeff ≠ 0 :=
-      leadingCoeff_ne_zero.2 (mem_hyperellipticPolynomials.1 hf).1.ne_zero
-    simp [← mul_assoc, ← C_mul, hc]
+  -- Pass to sums over the subtypes on both sides of `squarefreeEquivUnitsProdMonic`.
+  let _ := Fintype.subtype _ fun f ↦ mem_hyperellipticPolynomials (K := K) (g := g) (f := f)
+  let _ := Fintype.subtype D hD
+  rw [sum_subtype _ fun _ ↦ mem_hyperellipticPolynomials,
+    ← (squarefreeEquivUnitsProdMonic fun n ↦ n = 2 * g + 2 ∨ n = 2 * g + 1).symm.sum_comp,
+    Fintype.sum_prod_type, sum_subtype (p := (· ≠ 0)) (univ.erase (0 : K)) fun _ ↦ by simp,
+    ← (unitsEquivNeZero (G₀ := K)).sum_comp]
+  simp_rw [sum_subtype D hD, coe_squarefreeEquivUnitsProdMonic_symm_apply,
+    unitsEquivNeZero_apply_coe]
 
 /-- **The odd moments of the hyperelliptic Frobenius traces vanish.** Over a finite field `K` of
 odd characteristic, `∑_{f ∈ P_g} a_f ^ k = 0` for every odd `k`. -/
@@ -216,7 +207,7 @@ private theorem sum_sum_quadraticChar_eval_mul_eval (hK : ringChar K ≠ 2) (g :
       Nat.cast_sub Fintype.card_pos, Nat.cast_one]
     have hxy : x ≠ y := fun h ↦ by simp [h] at hy
     have h := sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul hK hxy (g + 1)
-    rw [show 2 * (g + 1) = 2 * g + 2 by ring] at h
+    rw [mul_add, mul_one] at h
     rw [h, sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul_add_one hK hxy]
     push_cast
     ring
@@ -231,10 +222,11 @@ private theorem sum_hyperellipticTrace_sq_monic (hK : ringChar K ≠ 2) (g : ℕ
   set M := (finite_monicSquarefreePolysOfDegree K (2 * g + 2)).toFinset
   set M' := (finite_monicSquarefreePolysOfDegree K (2 * g + 1)).toFinset
   have hM : (#M : ℤ) = (Fintype.card K : ℤ) ^ (2 * g + 2) - Fintype.card K ^ (2 * g + 1) := by
+    have hpred : 2 * g + 2 - 1 = 2 * g + 1 := by omega
     rw [← Set.ncard_eq_toFinset_card _ (finite_monicSquarefreePolysOfDegree K _),
       ncard_monicSquarefreePolysOfDegree K (by omega), Nat.card_eq_fintype_card,
       Nat.cast_sub (Nat.pow_le_pow_right Fintype.card_pos (by omega)), Nat.cast_pow,
-      Nat.cast_pow, show 2 * g + 2 - 1 = 2 * g + 1 by omega]
+      Nat.cast_pow, hpred]
   have hcomm (s : Finset K[X]) : ∑ d ∈ s, ∑ x, ∑ y,
       quadraticChar K (d.eval x) * quadraticChar K (d.eval y) =
         ∑ x, ∑ y, ∑ d ∈ s, quadraticChar K (d.eval x) * quadraticChar K (d.eval y) := by

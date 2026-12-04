@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Squarefree
+import TauCeti.Algebra.LinearRecurrence.EvenConvolution
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.RingTheory.Polynomial.Monic.Count
 
@@ -37,9 +38,10 @@ points (`n ≥ 2`) are equidistributed
 (`TauCeti.Polynomial.sum_comp_eval_monic_natDegree_eq_smul_sum`,
 `TauCeti.Polynomial.sum_comp_eval_eval_monic_natDegree_eq_smul_sum`). Since `B` is geometric with
 ratio `q` from a small index on, `A_{n+2} - q A_n` involves only two or three values of `S`, which
-gives a short recursion for `S`. In odd characteristic, in the language of generating functions,
-`∑ S_n u ^ n` is `(1 - q u²) / (1 - u²)` for the first sum and `(1 - q u²) / ((1 + u) (1 - u²))`
-for the third.
+gives a short recursion for `S` (`TauCeti.eq_add_sub_of_eq_sum`, `TauCeti.sub_mul_eq_of_eq_sum`,
+solved by `TauCeti.eq_add_mul_sub_of_add_four_eq` for the third sum). In odd characteristic, in the
+language of generating functions, `∑ S_n u ^ n` is `(1 - q u²) / (1 - u²)` for the first sum and
+`(1 - q u²) / ((1 + u) (1 - u²))` for the third.
 
 ## Main results
 
@@ -63,38 +65,6 @@ public section
 open Finset Polynomial
 
 namespace TauCeti.Polynomial
-
-/-- Inverting the weighted square times squarefree decomposition two degrees at a time. If
-`A n = ∑_{j ≤ n/2} B j * S (n - 2j)` for all `n` and `B` is geometric with ratio `q` from the index
-`m` on, then `A (n + 2) - q A n` only involves `S` in the degrees `n + 2, n, …, n + 2 - 2m`. -/
-private theorem sub_mul_eq_of_eq_sum {R : Type*} [CommRing R] {A B S : ℕ → R} {q : R} {m : ℕ}
-    (hA : ∀ n, A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j))
-    (hB : ∀ j, m ≤ j → B (j + 1) = q * B j) {n : ℕ} (hn : 2 * m ≤ n + 2) :
-    A (n + 2) - q * A n =
-      B 0 * S (n + 2) + ∑ j ∈ range m, (B (j + 1) - q * B j) * S (n - 2 * j) := by
-  rw [hA, hA, show (n + 2) / 2 + 1 = n / 2 + 1 + 1 by omega, sum_range_succ', mul_sum,
-    Nat.mul_zero, Nat.sub_zero, add_sub_right_comm, ← sum_sub_distrib, add_comm]
-  congr 1
-  refine (sum_subset (range_subset_range.2 (by omega)) fun j _ hjm ↦ ?_).symm.trans
-    (sum_congr rfl fun j _ ↦ ?_)
-  · rw [hB j (by simpa using hjm), show n + 2 - 2 * (j + 1) = n - 2 * j by omega]
-    ring
-  · rw [show n + 2 - 2 * (j + 1) = n - 2 * j by omega]
-    ring
-
-/-- The case `B = 1, q - 1, q (q - 1), q ^ 2 (q - 1), …` of `sub_mul_eq_of_eq_sum`: then
-`S (n + 2) - S n = A (n + 2) - q A n`. -/
-private theorem eq_add_sub_of_eq_sum {R : Type*} [CommRing R] {A B S : ℕ → R} {q : R}
-    (hA : ∀ n, A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j)) (hB0 : B 0 = 1)
-    (hB : ∀ n, B (n + 1) = q ^ n * (q - 1)) (n : ℕ) :
-    S (n + 2) = S n + A (n + 2) - q * A n := by
-  have h := sub_mul_eq_of_eq_sum (m := 1) hA (fun j hj ↦ by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-    rw [hB, hB]
-    ring) (n := n) (by omega)
-  rw [sum_range_one, hB0, hB] at h
-  simp only [Nat.mul_zero, Nat.sub_zero, pow_zero, one_mul] at h
-  linear_combination -h
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
@@ -145,8 +115,11 @@ private theorem sum_quadraticChar_eval_monicSquarefree_aux (hK : ringChar K ≠ 
   induction k with
   | zero => exact ⟨hS1, by rw [hrec, hS0, hA1, hA0]; ring⟩
   | succ k ih =>
-    rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 2 by ring, show 2 * (k + 1) + 2 = 2 * k + 2 + 2 by ring,
-      hrec, hrec, ih.1, ih.2, hA1, hA1, hA1, hA1]
+    -- The indices `2 (k + 1) + 1` and `2 (k + 1) + 2` are those of `hrec (2k + 1)` and
+    -- `hrec (2k + 2)`.
+    have h₁ : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by ring
+    have h₂ : 2 * (k + 1) + 2 = 2 * k + 2 + 2 := by ring
+    rw [h₁, h₂, hrec, hrec, ih.1, ih.2, hA1, hA1, hA1, hA1]
     exact ⟨by ring, by ring⟩
 
 /-- **Sum of `χ(d(x))` over squarefree polynomials of even degree.** Over a finite field `K` of odd
@@ -156,9 +129,9 @@ theorem sum_quadraticChar_eval_monicSquarefree_of_even (hK : ringChar K ≠ 2) (
     (hn : Even n) (hn0 : n ≠ 0) :
     ∑ d ∈ (finite_monicSquarefreePolysOfDegree K n).toFinset, quadraticChar K (d.eval x) =
       1 - Fintype.card K := by
-  obtain ⟨k, rfl⟩ := hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_iff_ne_zero.2 (by omega : k ≠ 0))
-  rw [show k + 1 + (k + 1) = 2 * k + 2 by ring]
+  obtain ⟨k, rfl⟩ := even_iff_two_dvd.1 hn
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (right_ne_zero_of_mul hn0)
+  rw [mul_add, mul_one]
   exact (sum_quadraticChar_eval_monicSquarefree_aux hK x k).2
 
 /-- **Sum of `χ(d(x))` over squarefree polynomials of odd degree.** Over a finite field `K` of odd
@@ -197,10 +170,11 @@ theorem sum_quadraticChar_eval_sq_monicSquarefree_add (x : K) (n : ℕ) :
   have hB0 : B 0 = 1 := by simp [← hB, toFinset_setOf_monic_natDegree_eq_zero]
   have hB1 (n : ℕ) : B (n + 1) = Fintype.card K ^ n * (Fintype.card K - 1) := by
     -- `χ(s) ^ 2` is `0` or `1`, so it is idempotent.
-    simp_rw [← hB, fun s : K ↦ show (quadraticChar K s ^ 2) ^ 2 = quadraticChar K s ^ 2 by
+    have hidem (s : K) : (quadraticChar K s ^ 2) ^ 2 = quadraticChar K s ^ 2 := by
       rcases eq_or_ne s 0 with rfl | hs
       · simp
-      · rw [quadraticChar_sq_one hs, one_pow]]
+      · rw [quadraticChar_sq_one hs, one_pow]
+    simp_rw [← hB, hidem]
     exact sum_quadraticChar_eval_sq_monic x n
   -- As for the sums of `χ(d(x))`, `S (n + 2) - S n = A (n + 2) - q A n`.
   have hrec := eq_add_sub_of_eq_sum hdec hB0 hB1
@@ -220,24 +194,6 @@ theorem sum_quadraticChar_eval_sq_monicSquarefree_add (x : K) (n : ℕ) :
     refine ⟨ih.2, ?_⟩
     rw [hrec (n + 2), hrec (n + 1), hA1, hA1, hA1, hA1]
     linear_combination ih.1
-
-/-- The solution of `S (n + 4) = 2 S (n + 2) - S n` with initial values `1, -1, 2 - q, q - 2`:
-`S (2k) = k + 1 - qk` and `S (2k + 1) = qk - (k + 1)`. -/
-private theorem eq_of_add_four_eq {S : ℕ → ℤ} {q : ℤ} (h0 : S 0 = 1) (h1 : S 1 = -1)
-    (h2 : S 2 = 2 - q) (h3 : S 3 = q - 2) (hrec : ∀ n, S (n + 4) = 2 * S (n + 2) - S n) (k : ℕ) :
-    S (2 * k) = k + 1 - q * k ∧ S (2 * k + 1) = q * k - (k + 1) := by
-  -- Induct on `k`, carrying the closed forms in degrees `2k, …, 2k + 3`.
-  suffices h : ∀ k : ℕ, (S (2 * k) = k + 1 - q * k ∧ S (2 * k + 1) = q * k - (k + 1)) ∧
-      S (2 * k + 2) = k + 2 - q * (k + 1) ∧ S (2 * k + 3) = q * (k + 1) - (k + 2) from (h k).1
-  intro k
-  induction k with
-  | zero => simp [h0, h1, h2, h3]
-  | succ k ih =>
-    refine ⟨by push_cast; exact ⟨by linear_combination ih.2.1, by linear_combination ih.2.2⟩, ?_⟩
-    rw [show 2 * (k + 1) + 2 = 2 * k + 4 by ring, show 2 * (k + 1) + 3 = 2 * k + 1 + 4 by ring,
-      hrec, hrec, show 2 * k + 1 + 2 = 2 * k + 3 by ring, ih.1.1, ih.1.2, ih.2.1, ih.2.2]
-    push_cast
-    exact ⟨by ring, by ring⟩
 
 /-- The closed forms of the sums of `χ(d(x)) χ(d(y))` over the monic squarefree polynomials of
 degrees `2k` and `2k + 1`. -/
@@ -283,22 +239,20 @@ private theorem sum_quadraticChar_eval_mul_eval_monicSquarefree_aux (hK : ringCh
   have hrec (n : ℕ) : S (n + 4) = 2 * S (n + 2) - S n := by
     have h := sub_mul_eq_of_eq_sum (q := q) (m := 2) hdec (fun j hj ↦ by
       obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-      rw [show i + 2 + 1 = i + 1 + 2 by ring, hB2, hB2]
+      rw [add_right_comm i 2 1, hB2, hB2]
       ring) (n := n + 2) (by omega)
     rw [hA2, hA2, sum_range_succ, sum_range_one, hB0, zero_add, hB1, hB2 0] at h
     simp only [Nat.mul_zero, Nat.sub_zero, Nat.mul_one, Nat.add_sub_cancel] at h
     linear_combination -h
   have hS0 : S 0 = 1 := by simp [← hS, monicSquarefreePolysOfDegree_zero, -Set.Finite.toFinset_one]
   have hS1 : S 1 = -1 := by simpa [hA1, hB0] using (hdec 1).symm
-  have hS2 : S 2 = 2 - q := by
-    have h : 0 = S 2 + (q - 2) := by
-      simpa [sum_range_succ, hB0, hB1, hS0] using (hA2 0).symm.trans (hdec 2)
-    linear_combination -h
-  have hS3 : S 3 = q - 2 := by
-    have h : 0 = S 3 + (q - 2) * -1 := by
-      simpa [sum_range_succ, hB0, hB1, hS1] using (hA2 1).symm.trans (hdec 3)
-    linear_combination -h
-  simpa only [hS] using eq_of_add_four_eq hS0 hS1 hS2 hS3 hrec k
+  have hS2 : 0 = S 2 + (q - 2) := by
+    simpa [sum_range_succ, hB0, hB1, hS0] using (hA2 0).symm.trans (hdec 2)
+  have hS3 : 0 = S 3 + (q - 2) * -1 := by
+    simpa [sum_range_succ, hB0, hB1, hS1] using (hA2 1).symm.trans (hdec 3)
+  obtain ⟨h0, h1⟩ := eq_add_mul_sub_of_add_four_eq hrec k
+  rw [hS, hS, h0, h1, hS0, hS1]
+  exact ⟨by linear_combination -(k : ℤ) * hS2, by linear_combination -(k : ℤ) * hS3⟩
 
 /-- **Correlation of `χ(d(x))` and `χ(d(y))` in even degree.** Over a finite field `K` of odd
 characteristic with `q` elements, for `x ≠ y`, the products `χ(d(x)) χ(d(y))` sum to `k + 1 - qk`

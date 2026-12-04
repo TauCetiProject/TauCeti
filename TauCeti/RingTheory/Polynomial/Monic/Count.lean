@@ -219,9 +219,11 @@ theorem sum_comp_eval_eval_monic_natDegree_eq_smul_sum {M : Type*} [AddCommMonoi
       Fintype.card R ^ (n - 2) • ∑ s, ∑ t, φ s t := by
   -- The affine polynomial taking the values `s` at `x` and `t` at `y`.
   let ℓ : R × R → R[X] := fun b ↦ C b.1 + C (↑hxy.unit⁻¹ * (b.2 - b.1)) * (X - C x)
-  have hℓ : ∀ b, (ℓ b).degree < n := fun b ↦
-    (degree_le_of_natDegree_le (show (ℓ b).natDegree ≤ 1 by dsimp only [ℓ]; compute_degree!)
-      ).trans_lt (by exact_mod_cast hn)
+  have hℓ (b : R × R) : (ℓ b).degree < n := by
+    have hb : (ℓ b).natDegree ≤ 1 := by
+      dsimp only [ℓ]
+      compute_degree!
+    exact (degree_le_of_natDegree_le hb).trans_lt (by exact_mod_cast hn)
   let f : R[X] → R × R := fun g ↦ (g.eval x, g.eval y)
   have hf : ∀ b g, f (g + ℓ b) = f g + b := by
     intro b g
@@ -232,7 +234,7 @@ theorem sum_comp_eval_eval_monic_natDegree_eq_smul_sum {M : Type*} [AddCommMonoi
   have hneg : ∀ b, ℓ (-b) = -ℓ b := by
     intro b
     simp only [ℓ, Prod.fst_neg, Prod.snd_neg, map_neg]
-    rw [show -b.2 - -b.1 = -(b.2 - b.1) by ring, mul_neg, map_neg]
+    rw [neg_sub_neg, ← neg_sub b.2 b.1, mul_neg, map_neg]
     ring
   have h := sum_comp_monic_natDegree_eq_smul_sum (by simp [sq]) hn f ℓ hℓ hf hneg
     fun b ↦ φ b.1 b.2
