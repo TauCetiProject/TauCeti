@@ -134,8 +134,9 @@ theorem isBilimitProdBicone_desc_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f
 
 variable (X Y)
 
-/-- The chosen biproduct is isomorphic to the direct sum of parameters. -/
-def biprodIsoProd : X ⊞ Y ≅ of (X.param.prod Y.param) :=
+/-- The chosen biproduct is isomorphic to the direct sum of parameters, the point
+`of (X.param.prod Y.param)` of `prodBicone X Y` (`prodBicone_pt`). -/
+def biprodIsoProd : X ⊞ Y ≅ (prodBicone X Y).pt :=
   (biprod.uniqueUpToIso X Y (isBilimitProdBicone X Y)).symm
 
 @[reassoc (attr := simp)]
@@ -153,6 +154,22 @@ theorem inl_biprodIsoProd_hom : biprod.inl ≫ (biprodIsoProd X Y).hom = (prodBi
 @[reassoc (attr := simp)]
 theorem inr_biprodIsoProd_hom : biprod.inr ≫ (biprodIsoProd X Y).hom = (prodBicone X Y).inr :=
   biprod.inr_desc _ _
+
+@[reassoc (attr := simp)]
+theorem biprodIsoProd_hom_fst : (biprodIsoProd X Y).hom ≫ (prodBicone X Y).fst = biprod.fst :=
+  biprod.hom_ext' _ _ (by simp) (by simp)
+
+@[reassoc (attr := simp)]
+theorem biprodIsoProd_hom_snd : (biprodIsoProd X Y).hom ≫ (prodBicone X Y).snd = biprod.snd :=
+  biprod.hom_ext' _ _ (by simp) (by simp)
+
+@[reassoc (attr := simp)]
+theorem inl_biprodIsoProd_inv : (prodBicone X Y).inl ≫ (biprodIsoProd X Y).inv = biprod.inl :=
+  biprod.hom_ext _ _ (by simp) (by simp)
+
+@[reassoc (attr := simp)]
+theorem inr_biprodIsoProd_inv : (prodBicone X Y).inr ≫ (biprodIsoProd X Y).inv = biprod.inr :=
+  biprod.hom_ext _ _ (by simp) (by simp)
 
 end Prod
 
@@ -215,6 +232,34 @@ theorem twistEquivalence_functor :
 theorem twistEquivalence_inverse :
     (twistEquivalence χ hχ : WeilDeligneCat.{u} E W deg q ≌ _).inverse =
       twist χ⁻¹ (by rwa [MonoidHom.ker_inv]) :=
+  rfl
+
+/-- The unit of the twist equivalence is the identity on underlying vectors. -/
+@[simp]
+theorem twistEquivalence_unitIso_hom_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    Hom.hom (X := X) (Y := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X))
+      ((twistEquivalence χ hχ).unitIso.hom.app X) x = x :=
+  rfl
+
+/-- The inverse of the unit of the twist equivalence is the identity on underlying vectors. -/
+@[simp]
+theorem twistEquivalence_unitIso_inv_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    Hom.hom (X := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X)) (Y := X)
+      ((twistEquivalence χ hχ).unitIso.inv.app X) x = x :=
+  rfl
+
+/-- The counit of the twist equivalence is the identity on underlying vectors. -/
+@[simp]
+theorem twistEquivalence_counitIso_hom_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    Hom.hom (X := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X)) (Y := X)
+      ((twistEquivalence χ hχ).counitIso.hom.app X) x = x :=
+  rfl
+
+/-- The inverse of the counit of the twist equivalence is the identity on underlying vectors. -/
+@[simp]
+theorem twistEquivalence_counitIso_inv_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    Hom.hom (X := X) (Y := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X))
+      ((twistEquivalence χ hχ).counitIso.inv.app X) x = x :=
   rfl
 
 end Twist
