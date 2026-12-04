@@ -112,4 +112,9 @@ theorem liftEquiv_comp [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (j : 
     (liftEquiv i p hK j).comp i = j := by
   simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).symm_apply_apply j
 
+@[simp]
+theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
+    liftEquiv i p hK (f.comp i) = f := by
+  simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).apply_symm_apply f
+
 end IsPRadical

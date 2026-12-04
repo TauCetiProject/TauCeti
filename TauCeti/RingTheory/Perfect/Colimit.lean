@@ -182,6 +182,21 @@ theorem of_bijective [PerfectRing A p] : Function.Bijective (of A p hA) := by
 
 /-! ### The universal property -/
 
+variable {A p hA} in
+/-- Ring maps from the colimit perfection to a semiring `M` in which `x ↦ x ^ p` is injective (for
+instance a perfect ring, or a reduced ring of characteristic `p`) agree once they agree on `A`. -/
+theorem hom_ext_of_injective_pow {M : Type*} [Semiring M]
+    (hM : Function.Injective fun x : M ↦ x ^ p) {g₁ g₂ : ColimitPerfection A p hA →+* M}
+    (h : g₁.comp (of A p hA) = g₂.comp (of A p hA)) : g₁ = g₂ := by
+  refine RingHom.ext fun z ↦ ?_
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+  have hn : Function.Injective fun y : M ↦ y ^ p ^ n := by
+    simpa only [pow_iterate] using hM.iterate n
+  refine hn ?_
+  dsimp only
+  rw [← map_pow g₁, ← map_pow g₂, mk_pow_pow]
+  exact RingHom.congr_fun h x
+
 section Lift
 
 variable {M : Type*} [CommRing M] [PerfectRing M p]
@@ -201,11 +216,12 @@ theorem lift_symm_apply (g : ColimitPerfection A p hA →+* M) :
     (lift hA).symm g = g.comp (of A p hA) :=
   IsPRadical.liftEquiv_symm_apply _ p hA g
 
-/-- Ring maps from the colimit perfection to a perfect ring agree once they agree on `A`. -/
+/-- Ring maps from the colimit perfection to a perfect ring agree once they agree on `A`; for
+other targets in which `x ↦ x ^ p` is injective, use `hom_ext_of_injective_pow`. -/
 @[ext]
 theorem hom_ext {g₁ g₂ : ColimitPerfection A p hA →+* M}
     (h : g₁.comp (of A p hA) = g₂.comp (of A p hA)) : g₁ = g₂ :=
-  (lift hA).symm.injective (by simpa only [lift_symm_apply] using h)
+  hom_ext_of_injective_pow PerfectRing.bijective_frobenius.1 h
 
 @[simp]
 theorem lift_comp_of_self (g : ColimitPerfection A p hA →+* M) : lift hA (g.comp (of A p hA)) = g :=
