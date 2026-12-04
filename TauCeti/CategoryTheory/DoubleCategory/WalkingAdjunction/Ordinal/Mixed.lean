@@ -13,10 +13,11 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.BotOrdinal
 
 Right whiskering acts on the ordinal of a cell by adding a fixed block on the
 left. When the whiskering path ends in `f`, freely adjoin a bottom vertex after
-adding the block; when it starts in `g`, first forget bottom preservation.
-Together with positive right whiskering, the three formulas here cover every
-right whiskering of a cell whose paths start at `plus`. The empty negative
-whiskering path is governed by the right unitor.
+adding the block. For a nonempty negative endopath, first forget bottom
+preservation, then add the block and adjoin a bottom vertex. Right whiskering
+by a negative-to-positive path is described by endpoint gluing in
+`TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Gluing`.
+The empty negative whiskering path is governed by the right unitor.
 
 The positive endopath parameter is arbitrary, including the empty path. Thus
 these are formulas for arbitrary cells and arbitrary alternating blocks, not
@@ -87,17 +88,6 @@ theorem botOrdinal_obj_comp_comp_f (p r : plus ⟶ plus) :
   -- tensorLeft acts by tensor product; plusOrdinal is evaluation at the empty ordinal.
   rfl
 
-/-- Appending `g` and a positive block to a mixed path forgets bottom
-preservation and adds the fixed block on the left. -/
-@[simp]
-theorem plusOrdinal_obj_comp_g_comp (p : plus ⟶ minus) (r : plus ⟶ plus) :
-    plusOrdinal.obj (p ≫ (g ≫ r)) =
-      plusOrdinal.obj r ⊗ forgetBot.obj (botOrdinal.obj p) := by
-  rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
-  erw [Cat.Hom.comp_obj, ordinalInterpretation_map_g_comp_eq]
-  -- tensorLeft acts by tensor product; botOrdinal is evaluation at the empty ordinal.
-  rfl
-
 /-- Appending a nonempty negative block to a mixed path forgets bottom
 preservation, adds its interior block on the left, and adjoins a new bottom. -/
 @[simp]
@@ -123,21 +113,6 @@ theorem botOrdinal_map_whiskerRight_comp_f {p q : plus ⟶ plus}
   exact ordinalInterpretation.map₂_whiskerRight_app_heq α (r ≫ f)
     (tensorLeft (C := AugmentedSimplexCategory) (plusOrdinal.obj r) ⋙ adjoinBot)
     (ordinalInterpretation_map_comp_f_eq r) .star
-
-/-- Right whiskering a mixed cell by a path ending at `plus` forgets bottom
-preservation and adds the remaining positive block on the left. -/
-theorem plusOrdinal_map_whiskerRight_g_comp {p q : plus ⟶ minus}
-    (α : p ⟶ q) (r : plus ⟶ plus) :
-    plusOrdinal.map (α ▷ (g ≫ r)) =
-      eqToHom (plusOrdinal_obj_comp_g_comp p r) ≫
-        (plusOrdinal.obj r ◁ forgetBot.map (botOrdinal.map α)) ≫
-          eqToHom (plusOrdinal_obj_comp_g_comp q r).symm := by
-  apply eq_of_heq
-  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  rw [plusOrdinal_map]
-  exact ordinalInterpretation.map₂_whiskerRight_app_heq α (g ≫ r)
-    (forgetBot ⋙ tensorLeft (plusOrdinal.obj r))
-    (ordinalInterpretation_map_g_comp_eq r) .star
 
 /-- Right whiskering a mixed cell by a nonempty negative endopath forgets
 bottom preservation, adds its interior block, and freely adjoins a new bottom. -/
