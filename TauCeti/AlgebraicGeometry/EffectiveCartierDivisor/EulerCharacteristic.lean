@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 
 /-!
@@ -19,8 +19,9 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 
 For an effective Cartier divisor `D = V(I)` on a projective scheme and a line bundle `L`, the
 twisted ideal sequence `0 → L ⊗ I → L → i_* (L|D) → 0` computes the Euler characteristic of
-`L|D` as the difference between those of `L` and `L ⊗ I`. Grothendieck vanishing on `D`
-allows truncation above its dimension.
+`L|D` as the difference between those of `L` and `L ⊗ I`. On a proper scheme the
+formula holds for a truncation where the cohomology of `L|D` vanishes. For a
+projective scheme, Grothendieck vanishing on `D` allows truncation above its dimension.
 
 ## References
 
@@ -43,7 +44,32 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
 open TauCeti.AlgebraicGeometry
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] {I : X.IdealSheafData}
+  {I : X.IdealSheafData}
+
+/-- On a proper scheme, the Cartier ideal sequence computes the Euler characteristic of
+the restricted line bundle whenever its cohomology vanishes at the truncation degree. -/
+theorem eulerCharBelow_sub_eulerCharBelow_mul_mk_of_subsingleton_restriction
+    [IsProper (X ↘ Spec (.of k))] (hI : I.IsEffectiveCartier)
+    {n : ℕ} {L : InvertibleSheaf X}
+    (hvan : Subsingleton (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj L).obj n)) :
+    LineBundleClass.eulerCharBelow k (LineBundleClass.mk L) (n + 1) -
+        LineBundleClass.eulerCharBelow k (LineBundleClass.mk L *
+          LineBundleClass.mk hI.toInvertibleSheaf) (n + 1) =
+      LineBundleClass.eulerCharBelow k
+        (LineBundleClass.pullback I.subschemeι (LineBundleClass.mk L)) n := by
+  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
+  let e := InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
+    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
+  have h := I.eulerCharBelow_sub_tensor_sheaf k E n
+    (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp
+      (finite_cohomology_of_isProper k (L.tensorProduct hI.toInvertibleSheaf).obj i))
+    (fun i _ ↦ finite_cohomology_of_isProper k L.obj i)
+    (by simpa only [E, InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] using hvan)
+  rw [← LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
+    LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
+    LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e (n + 1)]
+  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
+  exact h
 
 /-- **Euler characteristics along an effective Cartier divisor.** For an effective Cartier divisor
 `D = V(I)` on a projective scheme over a field and a line-bundle class `a`, the Euler
@@ -51,7 +77,8 @@ characteristics of `a` and of its twist `a(-D) = a ⊗ I` differ by the Euler ch
 restriction of `a` to `D`. The truncation degree `n` on `D` exceeds the dimension of `D`, so the
 connecting map out of `Hⁿ(D, a|_D) = 0` cut off by the truncation is zero; `D` need not be
 reduced or irreducible. -/
-theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n : ℕ}
+theorem eulerCharBelow_sub_eulerCharBelow_mul_mk [X.IsProjectiveOver k]
+    (hI : I.IsEffectiveCartier) {n : ℕ}
     (hdim : topologicalKrullDim I.subscheme < n) (a : LineBundleClass X) :
     LineBundleClass.eulerCharBelow k a (n + 1) -
         LineBundleClass.eulerCharBelow k (a * LineBundleClass.mk hI.toInvertibleSheaf) (n + 1) =
@@ -59,20 +86,8 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n 
   have : I.subscheme.IsProjectiveOver k :=
     Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  let e := InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
-    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
-  -- Grothendieck vanishing on the projective scheme `D` kills the top truncated term.
-  have hvan := Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k
-    ((InvertibleSheaf.pullback I.subschemeι).obj L).obj hdim
-  have h := I.eulerCharBelow_sub_tensor_sheaf k E n
-    (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp inferInstance)
-    (fun _ _ ↦ inferInstance)
-    (by simpa only [E, InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] using hvan)
-  rw [← LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
-    LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
-    LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e (n + 1)]
-  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
-  exact h
+  exact hI.eulerCharBelow_sub_eulerCharBelow_mul_mk_of_subsingleton_restriction k
+    (Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k
+      ((InvertibleSheaf.pullback I.subschemeι).obj L).obj hdim)
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
