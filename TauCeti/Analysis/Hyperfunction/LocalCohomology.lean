@@ -300,6 +300,14 @@ theorem coe_oneDimBoundaryEquivSupportedModuleH (U : Opens ℝ) :
     ⇑(oneDimBoundaryEquivSupportedModuleH U) = oneDimBoundaryToSupportedModuleH U :=
   (rfl)
 
+/-- The inverse of `oneDimBoundaryEquivSupportedModuleH` undoes
+`oneDimBoundaryToSupportedModuleH`, the simp normal form of its forward map. -/
+@[simp]
+theorem oneDimBoundaryEquivSupportedModuleH_symm_apply (U : Opens ℝ)
+    (q : OneDimBoundaryQuotient U) :
+    (oneDimBoundaryEquivSupportedModuleH U).symm (oneDimBoundaryToSupportedModuleH U q) = q :=
+  (oneDimBoundaryEquivSupportedModuleH U).symm_apply_apply q
+
 /-- The presheaf of one-dimensional hyperfunctions on `ℝ` is isomorphic to the presheaf
 `U ↦ H¹_ℝ(W(U), 𝒪)` of local cohomology of the holomorphic structure sheaf, with the restriction
 maps of local cohomology along the inclusions `W(V) ⊆ W(U)` for `V ⊆ U`. -/
@@ -354,5 +362,19 @@ theorem oneDimBoundaryEquivSupportedModuleHOfPreimageEq_mk {U : Opens ℝ} {W : 
     CategoryTheory.Sheaf.supportedModuleHPresheaf_map_supportedModuleHSectionsδ]
   exact congrArg _ (holomorphicStructureSheafModules.ext fun x ↦ by
     rw [map_nonRealSectionsEquiv_apply, map_holomorphicSectionsEquiv_apply])
+
+/-- The inverse of `oneDimBoundaryEquivSupportedModuleHOfPreimageEq` sends the connecting image of
+the restriction to `W ∖ ℝ` of a holomorphic function `f` on `ℂ ∖ ℝ` back to the class of `f`. -/
+@[simp]
+theorem oneDimBoundaryEquivSupportedModuleHOfPreimageEq_symm_supportedModuleHSectionsδ
+    {U : Opens ℝ} {W : Opens ℂ} (hW : ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) = U)
+    (f : holomorphicSections nonRealOpen) :
+    (oneDimBoundaryEquivSupportedModuleHOfPreimageEq hW).symm
+        ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ realAxis W
+          ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).obj.map
+            (homOfLE (inf_le_right.trans compl_realAxis.le)).op
+            (holomorphicSectionsEquiv nonRealOpen f))) =
+      Submodule.Quotient.mk f :=
+  (LinearEquiv.symm_apply_eq _).2 (oneDimBoundaryEquivSupportedModuleHOfPreimageEq_mk hW f).symm
 
 end TauCeti.Hyperfunction
