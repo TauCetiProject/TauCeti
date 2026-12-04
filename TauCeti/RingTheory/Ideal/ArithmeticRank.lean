@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.SpanRank
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Data.ENat.Lattice
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import TauCeti.RingTheory.Ideal.Height
 
 /-!
 # The arithmetic rank of an ideal
@@ -132,9 +132,7 @@ theorem arithmeticRank_span_singleton_le (x : R) : (span {x}).arithmeticRank ≤
 theorem arithmeticRank_span_singleton {x : R} (hx : ¬IsNilpotent x) :
     (span {x}).arithmeticRank = 1 := by
   refine le_antisymm (arithmeticRank_span_singleton_le x) (Order.one_le_iff_ne_zero.mpr ?_)
-  rw [Ne, arithmeticRank_eq_zero_iff, span_le, Set.singleton_subset_iff, SetLike.mem_coe,
-    mem_nilradical]
-  exact hx
+  simpa [arithmeticRank_eq_zero_iff, span_le, mem_nilradical] using hx
 
 /-- A finitely generated ideal has arithmetic rank at most its minimal number of generators. -/
 theorem arithmeticRank_le_spanFinrank (hI : I.FG) : I.arithmeticRank ≤ I.spanFinrank := by
@@ -161,8 +159,7 @@ theorem height_le_arithmeticRank [IsNoetherianRing R] (hI : I ≠ ⊤) :
   obtain ⟨s, hs, hcard⟩ := exists_card_eq_arithmeticRank (arithmeticRank_ne_top I)
   have hne : span (s : Set R) ≠ ⊤ := by
     rwa [Ne, ← radical_eq_top, hs, radical_eq_top]
-  rw [← hcard, height_eq_inf_minimalPrimes, ← radical_minimalPrimes, ← hs,
-    radical_minimalPrimes, ← height_eq_inf_minimalPrimes]
+  rw [← hcard, ← height_radical, ← hs, height_radical]
   exact height_span_le_card_of_span_ne_top hne
 
 end Ideal

@@ -18,10 +18,11 @@ import TauCeti.RingTheory.Spectrum.Prime.Basic
 
 The *connectedness dimension* `c(R)` of a commutative ring `R` measures how much of `Spec R`
 must be removed to disconnect it. It is the minimum of `dim R` and of the dimensions of the
-intersections `X₁ ∩ X₂`, where `X₁` and `X₂` are the unions of the two sides of a partition of
-the irreducible components of `Spec R` into two nonempty sets. The components are the closed sets
-`V(P)` for the minimal primes `P` of `R`, so `X₁ ∩ X₂ = V(⋂ 𝒞₁ + ⋂ 𝒞₂)`, and every dimension is
-that of a quotient ring.
+intersections `X₁ ∩ X₂`, where `X₁` and `X₂` are the closures of the unions of the two sides of a
+partition of the irreducible components of `Spec R` into two nonempty sets. The components are the
+closed sets `V(P)` for the minimal primes `P` of `R`, so `X₁ ∩ X₂ = V(⋂ 𝒞₁ + ⋂ 𝒞₂)`, and every
+dimension is that of a quotient ring. When `R` has finitely many minimal primes these unions are
+already closed.
 
 When `R` has finitely many minimal primes, for instance when `R` is Noetherian, this is
 Grothendieck's closed-disconnector description: `c(R)` is the least dimension of a closed subset
@@ -32,7 +33,8 @@ when `Spec R` is irreducible (`TauCeti.ringConnectednessDim_eq_ringKrullDim`). A
 components gives the disconnector `X₁ ∩ X₂`, and conversely the components meeting either side of
 a disconnection of `Spec R ∖ Z` give a partition with `X₁ ∩ X₂ ⊆ Z`.
 
-For a local ring, `c(R) ≥ 1` says exactly that the punctured spectrum `Spec R ∖ {𝔪}` is connected
+For a local ring with finitely many minimal primes (for instance a Noetherian local ring),
+`c(R) ≥ 1` says exactly that the punctured spectrum `Spec R ∖ {𝔪}` is connected
 (`TauCeti.one_le_ringConnectednessDim_iff`). This is the form in which the connectedness
 dimension enters the theorems of Hartshorne and Grothendieck, the latter bounding the
 connectedness dimension of `A ⧸ I` below by `c(A) - ara(I) - 1` for a complete local ring `A`,
@@ -48,8 +50,8 @@ with `ara` the arithmetic rank (`Ideal.arithmeticRank`).
 * `TauCeti.ringConnectednessDim_eq_ringKrullDim`: with at most one minimal prime, `c(R) = dim R`.
 * `TauCeti.ringConnectednessDim_le_of_not_isConnected` and `TauCeti.ringConnectednessDim_eq_iInf`:
   the closed-disconnector description.
-* `TauCeti.one_le_ringConnectednessDim_iff`: for a local ring, `1 ≤ c(R)` if and only if the
-  punctured spectrum is connected.
+* `TauCeti.one_le_ringConnectednessDim_iff`: for a local ring with finitely many minimal primes,
+  `1 ≤ c(R)` if and only if the punctured spectrum is connected.
 
 ## References
 
@@ -70,8 +72,9 @@ variable (R : Type*) [CommRing R]
 
 /-- The **connectedness dimension** of `R`: the minimum of the Krull dimension of `R` and of the
 dimensions of `R ⧸ (⋂ 𝒞 + ⋂ 𝒞ᶜ)`, over all partitions of the minimal primes of `R` into two
-nonempty sets `𝒞` and `𝒞ᶜ`. Geometrically, `V(⋂ 𝒞 + ⋂ 𝒞ᶜ)` is the intersection of the unions of
-the irreducible components of `Spec R` on the two sides. -/
+nonempty sets `𝒞` and `𝒞ᶜ`. Geometrically, `V(⋂ 𝒞 + ⋂ 𝒞ᶜ)` is the intersection of the closures
+of the unions of the irreducible components of `Spec R` on the two sides; when `R` has finitely
+many minimal primes, these unions are already closed. -/
 noncomputable def ringConnectednessDim : WithBot ℕ∞ :=
   ringKrullDim R ⊓ ⨅ (C : Set (Ideal R)) (_ : C ⊆ minimalPrimes R) (_ : C.Nonempty)
     (_ : (minimalPrimes R \ C).Nonempty), ringKrullDim (R ⧸ (sInf C ⊔ sInf (minimalPrimes R \ C)))
@@ -114,27 +117,19 @@ theorem ringConnectednessDim_eq_ringKrullDim_of_isDomain [IsDomain R] :
   exact Set.subsingleton_singleton
 
 /-- A field has connectedness dimension zero. -/
-theorem ringConnectednessDim_of_field (K : Type*) [Field K] : ringConnectednessDim K = 0 := by
+theorem ringConnectednessDim_eq_zero_of_field (K : Type*) [Field K] :
+    ringConnectednessDim K = 0 := by
   rw [ringConnectednessDim_eq_ringKrullDim_of_isDomain, ringKrullDim_eq_zero_of_field]
 
 /-! ### The closed-disconnector description -/
 
-/-- A point of `Spec R` lies on the union of finitely many components exactly when it lies on one
-of them. -/
-private theorem mem_zeroLocus_sInf_iff (hM : (minimalPrimes R).Finite) {C : Set (Ideal R)}
-    (hC : C ⊆ minimalPrimes R) (x : PrimeSpectrum R) :
-    x ∈ zeroLocus ((sInf C : Ideal R) : Set R) ↔ ∃ P ∈ C, P ≤ x.asIdeal := by
-  rw [zeroLocus_sInf_of_finite (hM.subset hC), Set.mem_iUnion₂]
-  simp only [mem_zeroLocus, SetLike.coe_subset_coe, exists_prop]
-
-/-- The generic point of a component does not lie on the union of the components of a set of
-minimal primes avoiding it. -/
-private theorem notMem_zeroLocus_sInf (hM : (minimalPrimes R).Finite) {C : Set (Ideal R)}
-    (hC : C ⊆ minimalPrimes R) {P : Ideal R} (hP : P ∈ minimalPrimes R) (hPC : P ∉ C) :
-    (⟨P, hP.1.1⟩ : PrimeSpectrum R) ∉ zeroLocus ((sInf C : Ideal R) : Set R) := by
-  rw [mem_zeroLocus_sInf_iff hM hC]
-  rintro ⟨Q, hQ, hQP⟩
-  exact hPC (le_antisymm (hP.2 (hC hQ).1 hQP) hQP ▸ hQ)
+/-- Every point of an open subset of `Spec R` is a specialization of the generic point of a
+component that lies in the same open subset. -/
+private theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R}
+    {U : Set (PrimeSpectrum R)} (hU : IsOpen U) (hz : z ∈ U) :
+    ∃ w : PrimeSpectrum R, w.asIdeal ∈ minimalPrimes R ∧ w ≤ z ∧ w ∈ U := by
+  obtain ⟨P, hP, hPz⟩ := Ideal.exists_minimalPrimes_le (J := z.asIdeal) bot_le
+  exact ⟨⟨P, hP.1.1⟩, hP, hPz, ((le_iff_specializes _ _).mp hPz).mem_open hU hz⟩
 
 /-- Every point of `Spec R` lies on the union of the components on one side of a partition of
 the minimal primes. -/
@@ -143,7 +138,8 @@ private theorem mem_zeroLocus_sInf_or (hM : (minimalPrimes R).Finite) {C : Set (
     x ∈ zeroLocus ((sInf C : Ideal R) : Set R) ∨
       x ∈ zeroLocus ((sInf (minimalPrimes R \ C) : Ideal R) : Set R) := by
   obtain ⟨P, hP, hPx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
-  rw [mem_zeroLocus_sInf_iff hM hC, mem_zeroLocus_sInf_iff hM Set.sdiff_subset]
+  rw [mem_zeroLocus_sInf_iff_of_finite (hM.subset hC),
+    mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset)]
   by_cases hPC : P ∈ C
   · exact .inl ⟨P, hPC, hPx⟩
   · exact .inr ⟨P, ⟨hP, hPC⟩, hPx⟩
@@ -170,32 +166,28 @@ theorem ringConnectednessDim_le_of_not_isConnected (hM : (minimalPrimes R).Finit
   have hW : IsOpen W := hs.inter hu
   set C := asIdeal '' {z | z.asIdeal ∈ minimalPrimes R ∧ z ∈ W}
   have hC : C ⊆ minimalPrimes R := by rintro _ ⟨z, hz, rfl⟩; exact hz.1
-  -- A point of `W` and the generic point of a component through it.
-  have generic {z : PrimeSpectrum R} {U : Set (PrimeSpectrum R)} (hU : IsOpen U) (hz : z ∈ U) :
-      ∃ w : PrimeSpectrum R, w.asIdeal ∈ minimalPrimes R ∧ w ≤ z ∧ w ∈ U := by
-    obtain ⟨P, hP, hPz⟩ := Ideal.exists_minimalPrimes_le (J := z.asIdeal) bot_le
-    exact ⟨⟨P, hP.1.1⟩, hP, hPz, ((le_iff_specializes _ _).mp hPz).mem_open hU hz⟩
   refine (ringConnectednessDim_le_ringKrullDim_quotient hC ?_ ?_).trans
     (ringKrullDim_quotient_le_of_le_radical ?_)
-  · obtain ⟨w, hw, -, hwW⟩ := generic hW ⟨hxs, hxu⟩
+  · obtain ⟨w, hw, -, hwW⟩ := exists_mem_minimalPrimes_le_of_isOpen hW ⟨hxs, hxu⟩
     exact ⟨w.asIdeal, w, ⟨hw, hwW⟩, rfl⟩
-  · obtain ⟨w, hw, -, hwW⟩ := generic (hs.inter hv) ⟨hys, hyv⟩
+  · obtain ⟨w, hw, -, hwW⟩ := exists_mem_minimalPrimes_le_of_isOpen (hs.inter hv) ⟨hys, hyv⟩
     refine ⟨w.asIdeal, hw, ?_⟩
     rintro ⟨w', ⟨-, hw'W⟩, hw'⟩
     rw [PrimeSpectrum.ext hw'] at hw'W
-    exact (huv.subset ⟨hwW.1, hw'W.2, hwW.2⟩ : w ∈ (∅ : Set _))
+    exact Set.notMem_empty w (huv.subset ⟨hwW.1, hw'W.2, hwW.2⟩)
   -- The two unions of components meet only inside `V(J)`.
   rw [← zeroLocus_subset_zeroLocus_iff, zeroLocus_sup]
   rintro z ⟨hzC, hzC'⟩
   by_contra hzs
-  obtain ⟨P, ⟨p, ⟨-, hpW⟩, rfl⟩, hpz⟩ := (mem_zeroLocus_sInf_iff hM hC z).mp hzC
-  obtain ⟨Q, ⟨hQ, hQC⟩, hQz⟩ := (mem_zeroLocus_sInf_iff hM Set.sdiff_subset z).mp hzC'
+  obtain ⟨P, ⟨p, ⟨-, hpW⟩, rfl⟩, hpz⟩ := (mem_zeroLocus_sInf_iff_of_finite (hM.subset hC) z).mp hzC
+  obtain ⟨Q, ⟨hQ, hQC⟩, hQz⟩ :=
+    (mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset) z).mp hzC'
   obtain hzu | hzv := hcover hzs
   · let q : PrimeSpectrum R := ⟨Q, hQ.1.1⟩
     have hq : q ⤳ z := (le_iff_specializes q z).mp hQz
     exact hQC ⟨q, ⟨hQ, hq.mem_open hs hzs, hq.mem_open hu hzu⟩, rfl⟩
   · have hpv : p ∈ v := ((le_iff_specializes p z).mp hpz).mem_open hv hzv
-    exact (huv.subset ⟨hpW.1, hpW.2, hpv⟩ : p ∈ (∅ : Set _))
+    exact Set.notMem_empty p (huv.subset ⟨hpW.1, hpW.2, hpv⟩)
 
 /-- **The closed-disconnector description of the connectedness dimension.** If `R` has finitely
 many minimal primes, its connectedness dimension is the least dimension of a closed subset
@@ -211,8 +203,9 @@ theorem ringConnectednessDim_eq_iInf (hM : (minimalPrimes R).Finite) :
   -- The complements of the two unions of components disconnect the complement of their
   -- intersection.
   intro hconn
-  have hPC' := notMem_zeroLocus_sInf hM Set.sdiff_subset (hC hP) fun h ↦ h.2 hP
-  have hQC := notMem_zeroLocus_sInf hM hC hQ.1 hQ.2
+  have hPC' := notMem_zeroLocus_sInf_of_finite (hM.subset Set.sdiff_subset)
+    (fun _ h ↦ h.1.1.1) (hC hP) fun h ↦ h.2 hP
+  have hQC := notMem_zeroLocus_sInf_of_finite (hM.subset hC) (fun _ h ↦ (hC h).1.1) hQ.1 hQ.2
   obtain ⟨z, -, hzu, hzv⟩ := hconn.isPreconnected
     (zeroLocus ((sInf (minimalPrimes R \ C) : Ideal R) : Set R))ᶜ
     (zeroLocus ((sInf C : Ideal R) : Set R))ᶜ (isClosed_zeroLocus _).isOpen_compl
@@ -228,11 +221,8 @@ connected, in particular nonempty. -/
 theorem one_le_ringConnectednessDim_iff [IsLocalRing R] (hM : (minimalPrimes R).Finite) :
     1 ≤ ringConnectednessDim R ↔
       IsConnected ({IsLocalRing.closedPoint R}ᶜ : Set (PrimeSpectrum R)) := by
-  have hm : zeroLocus (IsLocalRing.maximalIdeal R : Set R) = {IsLocalRing.closedPoint R} := by
-    ext x
-    rw [mem_zeroLocus, SetLike.coe_subset_coe, Set.mem_singleton_iff]
-    refine ⟨fun h ↦ PrimeSpectrum.ext ?_, fun h ↦ h ▸ le_rfl⟩
-    exact ((IsLocalRing.maximalIdeal.isMaximal R).eq_of_le x.isPrime.ne_top h).symm
+  have hm : zeroLocus (IsLocalRing.maximalIdeal R : Set R) = {IsLocalRing.closedPoint R} :=
+    zeroLocus_eq_singleton (IsLocalRing.maximalIdeal R)
   have hdim : ringKrullDim (R ⧸ IsLocalRing.maximalIdeal R) = 0 :=
     ringKrullDim_eq_zero_of_isField
       ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp inferInstance)
@@ -240,7 +230,7 @@ theorem one_le_ringConnectednessDim_iff [IsLocalRing R] (hM : (minimalPrimes R).
   refine ⟨fun h ↦ by_contra fun hc ↦ ?_, fun hc J hJ ↦ by_contra fun hlt ↦ hJ ?_⟩
   · have := h _ (hm ▸ hc)
     rw [hdim] at this
-    exact absurd this (by decide)
+    exact absurd this (by norm_num)
   -- A closed subset of dimension zero lies in the closed point, so its complement contains the
   -- punctured spectrum and lies in its closure.
   rw [not_le] at hlt
