@@ -20,16 +20,10 @@ Let `E` be a CM field, `L = Ôⁱ` the standard lattice
 (`TauCeti.finiteAdelicUnitaryGroup`). The *lattice index* of `γ` is
 `[L : L ∩ γ⁻¹L]`, expressed here as the relative index
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice`) of the preimage of `L` under
-`γ` in `L`. This is the form in which the index is carried in this library: the
-saturating-element multiplier `Δ_f` of [ShortProof] is deliberately not used; its
-squared norm there is this relative index, and the generalised index
-(`NumberField.FiniteAdeleRing.genIndex`) API of
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice` is the library's chosen
-replacement for index computations (compare
-`NumberField.FiniteAdeleRing.relIndex_comap_mulVecLin_eq_genIndex_det`).
+`γ` in `L`.
 
-The main result is §1.2 (d) of the Siegel–Weil roadmap: if `z ∈ L`, if `γ z` is a
-neighbour vector at a finite place `w`, and if `ρ ∈ G_f` maps the neighbour of
+The main result is the neighbour index-drop inequality: if `z ∈ L`, if `γ z` is
+a neighbour vector at a finite place `w`, and if `ρ ∈ G_f` maps the neighbour of
 `γ z` into `L` (`TauCeti.finiteAdelicUnitaryGroup.MapsNeighbor`), then one
 neighbour step lowers the index by at least the norm `q_w` of the place:
 `q_w · [L : L ∩ (ργ)⁻¹L] ≤ [L : L ∩ γ⁻¹L]`
@@ -68,6 +62,15 @@ def relIndexLattice (g : finiteAdelicUnitaryGroup E ι) : ℕ :=
   ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
     (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
     (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)
+
+/-- The lattice index of `g` is the relative index in `L` of the preimage of
+`L` under `g`. -/
+theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
+    relIndexLattice g =
+      ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
+        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
+  rfl
 
 /-- A vector lies in the preimage of the standard lattice under `g` exactly when
 its image under `g` is integral in every coordinate. -/
@@ -450,7 +453,7 @@ private theorem residue_eq_of_sub_mem_comap_inf {w : HeightOneSpectrum (𝓞 E)}
   rw [hsub, map_sub, hσ, hσ, sub_eq_zero] at hres
   exact hres.symm
 
-/-- **One neighbour step lowers the index (§1.2 (d)).** Let `z ∈ L`, let
+/-- **One neighbour step lowers the index.** Let `z ∈ L`, let
 `γ z` be a neighbour vector at a finite place `w`, and let `ρ ∈ G_f` map the
 neighbour of `γ z` into `L`. Then
 `q_w · [L : L ∩ (ργ)⁻¹L] ≤ [L : L ∩ γ⁻¹L]`, where `q_w` is the absolute norm
