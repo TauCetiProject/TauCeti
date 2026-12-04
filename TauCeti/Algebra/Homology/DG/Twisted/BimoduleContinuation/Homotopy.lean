@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Comp
 
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # Parametrized cocycles through a bimodule
 
@@ -450,28 +452,17 @@ private theorem parametrized_compRight {ν₀ ν₁ : BimoduleContinuationCocycl
           (∑ z, tmul R B (η.h w z) (μ.ν z y) : DGBimoduleCat.tensorObj N₁ N₂)) +
         ∑ w, (ind x - indS w).negOnePow • (op (mS.m w y) •
           (∑ z, tmul R B (η.h x z) (μ.ν z w) : DGBimoduleCat.tensorObj N₁ N₂)) := by
-  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ differential_tmul_h_ν η μ x z y]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ differential_tmul_h_ν η μ x z y,
+    BimoduleContinuationCocycle.comp_ν, BimoduleContinuationCocycle.comp_ν]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.smul_sum]
+  rw [Finset.sum_comm (f := fun z w ↦ (ind x - ind w).negOnePow • _),
+    Finset.sum_comm (f := fun z w ↦ (ind x - indS w).negOnePow • _)]
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (ind x - indQ w)` and
   -- `(-1) ^ (indQ w - ind x - 1)` are opposite.
-  have hQ : ∑ z, ∑ w, (ind x - indQ w).negOnePow •
-        (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N₁ N₂) +
-      ∑ z, ∑ w, (indQ z - ind x - 1).negOnePow •
-        (tmul R B (η.h x z) (mQ.m z w • μ.ν w y) : DGBimoduleCat.tensorObj N₁ N₂) = 0 := by
-    rw [Finset.sum_comm (f := fun z w ↦ (indQ z - ind x - 1).negOnePow • _),
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun z _ ↦ ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun w _ ↦ ?_
-    rw [Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ w) (b := indQ w - ind x - 1)
-      ⟨ind x - indQ w, by ring⟩, Units.neg_smul, neg_add_cancel]
-  have hcomm (a b c e f : DGBimoduleCat.tensorObj N₁ N₂) :
-      a + b + c + (e + f) = a + b + f + (c + e) := by
-    abel
-  rw [hcomm, hQ, add_zero, Finset.sum_comm (f := fun z w ↦ (ind x - ind w).negOnePow • _),
-    Finset.sum_comm (f := fun z w ↦ (ind x - indS w).negOnePow • _),
-    BimoduleContinuationCocycle.comp_ν, BimoduleContinuationCocycle.comp_ν]
-  simp only [← Finset.smul_sum]
+  linear_combination (norm := abel)
+    DGBimoduleCat.sum_sum_tmul_smul_add_sum_sum_tmul_smul_eq_zero (η.h x) (μ.ν · y) mQ.m
+      (fun w _ ↦ (ind x - indQ w).negOnePow) (fun z _ ↦ (indQ z - ind x - 1).negOnePow)
+      fun w _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - indQ w, by ring⟩
 
 /-- **Whiskering a parametrized cocycle on the right**: from a parametrized cocycle `η` through
 `N₁` between continuation cocycles `ν₀` and `ν₁` from `mP` to `mQ`, and a continuation cocycle `μ`
@@ -547,28 +538,17 @@ private theorem parametrized_compLeft {ν₀ ν₁ : BimoduleContinuationCocycle
         ∑ w, (ind x - indS w).negOnePow • (op (mS.m w y) •
           (∑ z, (indQ z - ind x).negOnePow •
             tmul R B (μ.ν x z) (η.h z w) : DGBimoduleCat.tensorObj N₁ N₂)) := by
-  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ differential_tmul_ν_h μ η x z y]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ differential_tmul_ν_h μ η x z y,
+    BimoduleContinuationCocycle.comp_ν, BimoduleContinuationCocycle.comp_ν]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.smul_sum]
+  rw [Finset.sum_comm (f := fun z w ↦ (ind x - ind w).negOnePow • _),
+    Finset.sum_comm (f := fun z w ↦ (ind x - indS w).negOnePow • _)]
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (indQ z - indQ w - 1)` and
   -- `(-1) ^ (indQ w - indQ z)` are opposite.
-  have hQ : ∑ z, ∑ w, (indQ z - indQ w - 1).negOnePow •
-        (tmul R B (μ.ν x w) (mQ.m w z • η.h z y) : DGBimoduleCat.tensorObj N₁ N₂) +
-      ∑ z, ∑ w, (indQ z - indQ w).negOnePow •
-        (tmul R B (μ.ν x z) (mQ.m z w • η.h w y) : DGBimoduleCat.tensorObj N₁ N₂) = 0 := by
-    rw [Finset.sum_comm (f := fun z w ↦ (indQ z - indQ w).negOnePow • _),
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun z _ ↦ ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun w _ ↦ ?_
-    rw [Int.negOnePow_eq_neg_of_odd_sub (a := indQ z - indQ w - 1) (b := indQ w - indQ z)
-      ⟨indQ z - indQ w - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
-  have hcomm (a b c e f g : DGBimoduleCat.tensorObj N₁ N₂) :
-      a + b + (c - e + f + g) = c - e + a + g + (b + f) := by
-    abel
-  rw [hcomm, hQ, add_zero, Finset.sum_comm (f := fun z w ↦ (ind x - ind w).negOnePow • _),
-    Finset.sum_comm (f := fun z w ↦ (ind x - indS w).negOnePow • _),
-    BimoduleContinuationCocycle.comp_ν, BimoduleContinuationCocycle.comp_ν]
-  simp only [← Finset.smul_sum]
+  linear_combination (norm := abel)
+    DGBimoduleCat.sum_sum_tmul_smul_add_sum_sum_tmul_smul_eq_zero (μ.ν x) (η.h · y) mQ.m
+      (fun w z ↦ (indQ z - indQ w - 1).negOnePow) (fun z w ↦ (indQ z - indQ w).negOnePow)
+      fun w z ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨indQ z - indQ w - 1, by ring⟩
 
 /-- **Whiskering a parametrized cocycle on the left**: from a continuation cocycle `μ` from `mP` to
 `mQ` through `N₁` and a parametrized cocycle `η` through `N₂` between continuation cocycles `ν₀` and
