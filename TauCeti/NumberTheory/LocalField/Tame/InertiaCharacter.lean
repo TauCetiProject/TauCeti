@@ -10,8 +10,11 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 /-!
 # Inertia in prime-to-residue-characteristic abelian quotients
 
-`inertia_card_dvd_residueField_card_sub_one_of_prime_to_residueChar` bounds the order of the
-inertia image using the tame inertia generator and Frobenius relation from `Tame.Quotient`.
+For a continuous finite abelian quotient of the absolute Galois group of a nonarchimedean
+local field, if the quotient order is prime to the residue characteristic, the inertia order
+divides the base residue-field cardinality minus one. This restricts the possible ramification
+in such quotients.
+See `inertia_card_dvd_residueField_card_sub_one_of_prime_to_residueChar`.
 -/
 
 public section
