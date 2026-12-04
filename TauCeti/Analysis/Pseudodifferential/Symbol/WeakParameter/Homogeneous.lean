@@ -191,7 +191,7 @@ theorem IsQuasiHomogeneousAbove.frequencyDeriv {a : WeakParameterSymbol n R V W 
   have ht0 : 0 < t := zero_lt_one.trans_le ht
   set g : CoordinateSpace n → V →L[ℂ] W := fun η ↦ a.coefficient (x, η) r
   have hg : HasFDerivAt g (fderiv ℝ g ξ) (t⁻¹ • t • ξ) := by
-    rw [smul_smul, inv_mul_cancel₀ ht0.ne', one_smul]
+    rw [inv_smul_smul₀ ht0.ne']
     exact (((a.contDiff_coefficient_apply hr).comp
       (contDiff_const.prodMk contDiff_id)).differentiable (by simp) ξ).hasFDerivAt
   have hdil : HasFDerivAt (fun η : CoordinateSpace n ↦ t ^ μ • g (t⁻¹ • η))
@@ -200,12 +200,12 @@ theorem IsQuasiHomogeneousAbove.frequencyDeriv {a : WeakParameterSymbol n R V W 
   have heq : (fun η ↦ a.coefficient (x, η) (((t ^ d)⁻¹ : ℝ) • r)) =ᶠ[nhds (t • ξ)]
       fun η ↦ t ^ μ • g (t⁻¹ • η) := by
     have hlt : ρ < ‖t⁻¹ • t • ξ‖ := by
-      rw [smul_smul, inv_mul_cancel₀ ht0.ne', one_smul]
+      rw [inv_smul_smul₀ ht0.ne']
       exact hρ.trans_le hξ
     filter_upwards [(isOpen_lt continuous_const
       (by fun_prop : Continuous fun η : CoordinateSpace n ↦ ‖t⁻¹ • η‖)).mem_nhds hlt] with η hη
     have h := ha x (t⁻¹ • η) (le_of_lt hη) r hr t ht htr
-    rwa [smul_smul, mul_inv_cancel₀ ht0.ne', one_smul] at h
+    rwa [smul_inv_smul₀ ht0.ne'] at h
   simp only [coefficient_frequencyDeriv, coordinateDeriv_singleton, heq.fderiv_eq, hdil.fderiv]
   simp [g, smul_smul, Real.rpow_sub_one ht0.ne', div_eq_mul_inv]
 
