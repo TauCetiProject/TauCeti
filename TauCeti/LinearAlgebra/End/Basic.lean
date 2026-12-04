@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
@@ -44,7 +45,10 @@ as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
 (`Module.End.pow_apply_of_comp_eq`). If `g A = B g` and `A` kills `v`, then `B` kills `g v`
-(`Module.End.apply_eq_zero_of_semiconjBy`).
+(`Module.End.apply_eq_zero_of_semiconjBy`). An endomorphism commuting with `f` preserves the kernel
+of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), and the restriction of `f` to
+an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+(`Module.End.restrict_pow_eq_zero_of_le_ker`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -190,6 +194,21 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
 theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {g A B : Module.End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
   rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
+
+/-- An endomorphism commuting with `f` preserves the kernel of every power of `f`. -/
+theorem apply_mem_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f g : Module.End R M} (h : Commute f g) {k : ℕ} {v : M} (hv : v ∈ LinearMap.ker (f ^ k)) :
+    g v ∈ LinearMap.ker (f ^ k) := by
+  rw [LinearMap.mem_ker] at hv ⊢
+  exact apply_eq_zero_of_semiconjBy (h.pow_left k).symm hv
+
+/-- The restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero. -/
+theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f : Module.End R M} {p : Submodule R M} (hp : ∀ v ∈ p, f v ∈ p) {k : ℕ}
+    (hk : p ≤ LinearMap.ker (f ^ k)) : f.restrict hp ^ k = 0 := by
+  ext v
+  rw [pow_restrict, LinearMap.coe_restrict_apply, LinearMap.zero_apply, Submodule.coe_zero]
+  exact hk v.property
 
 end Module.End
 

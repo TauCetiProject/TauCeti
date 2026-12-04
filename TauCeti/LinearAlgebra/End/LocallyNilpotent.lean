@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Locally nilpotent endomorphisms and families of endomorphisms
@@ -41,6 +43,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
   `f` may be truncated at any length beyond `k`.
 * `Module.End.span_range_pow_apply_eq_span_range_fin`: the orbit of a vector killed by
   `u ^ (n + 1)` spans the same submodule as its first `n + 1` vectors.
+* `Module.End.exists_pow_add_apply_eq_zero_of_commute`: the sum of two commuting locally nilpotent
+  endomorphisms is locally nilpotent.
 * `Module.End.neg_pow_apply_eq_zero_iff`: a power of `-f` kills a vector exactly when the same
   power of `f` does.
 * `Module.End.isUnit_one_add_of_forall_exists_pow_apply_eq_zero`: `1 + f` is a unit when `f` is
@@ -98,6 +102,34 @@ theorem Module.End.span_range_pow_apply_eq_span_range_fin {R M : Type*} [Semirin
     · simp [Module.End.pow_map_zero_of_le hi h0]
   · rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨(i : ℕ), rfl⟩
+
+/-- The sum of two commuting locally nilpotent endomorphisms is locally nilpotent. -/
+theorem Module.End.exists_pow_add_apply_eq_zero_of_commute {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {f g : Module.End R M} (h : Commute f g)
+    (hf : ∀ x, ∃ n, (f ^ n) x = 0) (hg : ∀ x, ∃ n, (g ^ n) x = 0) (x : M) :
+    ∃ n, ((f + g) ^ n) x = 0 := by
+  -- On the submodule `ker (f ^ k) ⊓ ker (g ^ m)` containing `x`, which `f` and `g` preserve, both
+  -- restrictions are nilpotent, hence so is their sum.
+  obtain ⟨k, hk⟩ := hf x
+  obtain ⟨m, hm⟩ := hg x
+  set V := LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m)
+  have hV {e : Module.End R M} (hfe : Commute f e) (hge : Commute g e) : ∀ v ∈ V, e v ∈ V :=
+    fun _ hv ↦ ⟨apply_mem_ker_pow_of_commute hfe hv.1, apply_mem_ker_pow_of_commute hge hv.2⟩
+  have hVf := hV (Commute.refl f) h.symm
+  have hVg := hV h (Commute.refl g)
+  have hVfg := hV ((Commute.refl f).add_right h) (h.symm.add_right (Commute.refl g))
+  have hc : Commute (f.restrict hVf) (g.restrict hVg) :=
+    LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun h.eq v)
+  have hres : f.restrict hVf + g.restrict hVg = (f + g).restrict hVfg := by
+    ext v
+    simp
+  obtain ⟨n, hn⟩ := hres ▸ hc.isNilpotent_add ⟨k, restrict_pow_eq_zero_of_le_ker hVf inf_le_left⟩
+    ⟨m, restrict_pow_eq_zero_of_le_ker hVg inf_le_right⟩
+  refine ⟨n, ?_⟩
+  have hx := congrArg Subtype.val (LinearMap.congr_fun hn ⟨x, LinearMap.mem_ker.2 hk,
+    LinearMap.mem_ker.2 hm⟩)
+  rwa [pow_restrict, LinearMap.coe_restrict_apply, LinearMap.zero_apply, Submodule.coe_zero]
+    at hx
 
 variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
 

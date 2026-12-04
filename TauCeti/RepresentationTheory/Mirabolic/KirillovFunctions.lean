@@ -353,8 +353,8 @@ private theorem kirillovAction_apply_padicIntUnitsInclusion_mul (g : AffineGroup
     (hφ : ∀ (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ), φ (padicIntUnitsInclusion p a * x) = σ a (φ x))
     (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ) :
     kirillovAction τ g φ (padicIntUnitsInclusion p a * x) = σ a (kirillovAction τ g φ x) := by
-  rw [kirillovAction_apply_apply, kirillovAction_apply_apply, h, mul_left_comm, hφ, Units.val_mul,
-    coe_padicIntUnitsInclusion_apply, mul_left_comm]
+  rw [kirillovAction_apply_apply, kirillovAction_apply_apply, h, ← hφ, Units.val_mul,
+    coe_padicIntUnitsInclusion_apply, mul_left_comm g.left.toAdd, mul_left_comm g.right]
 
 /-- The support of the translate `g φ` lies in `g.right⁻¹` times the support of `φ`. -/
 private theorem support_kirillovAction_apply_subset (g : AffineGroup ℚ_[p]) (φ : ℚ_[p]ˣ → X) :
@@ -475,24 +475,30 @@ end Representation
 
 /-! ### The coefficient action `ε(y) e^{t y}` -/
 
+namespace Algebra
+
+variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
+  [Module K X] {t : K}
+
+/-- A power of `t` killing `v` also kills `v` after multiplying `t` by a scalar `y`. -/
+theorem lsmul_smul_pow_apply_eq_zero {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
+    (lsmul K K X (y • t) ^ k) v = 0 := by
+  simp only [← map_pow, lsmul_coe]
+  rw [smul_pow, smul_def, mul_smul, hk, smul_zero]
+
+/-- Each multiple `y t`, `y ∈ F`, of a locally nilpotent `t` is locally nilpotent. -/
+theorem exists_pow_lsmul_smul_apply_eq_zero (ht : ∀ v : X, ∃ n, t ^ n • v = 0) (y : F) (v : X) :
+    ∃ n, (lsmul K K X (y • t) ^ n) v = 0 :=
+  (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
+
+end Algebra
+
 namespace AddChar
+
+open Algebra (exists_pow_lsmul_smul_apply_eq_zero lsmul_smul_pow_apply_eq_zero)
 
 variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
   [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
-
-omit [Module ℚ X] in
-/-- A power of `t` killing `v` also kills `v` after multiplying `t` by a scalar `y`. -/
-private theorem lsmul_smul_pow_apply_eq_zero {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
-    (Algebra.lsmul K K X (y • t) ^ k) v = 0 := by
-  simp only [← map_pow, Algebra.lsmul_coe]
-  rw [smul_pow, Algebra.smul_def, mul_smul, hk, smul_zero]
-
-omit [Module ℚ X] in
-include ht in
-/-- Each multiple `y t`, `y ∈ F`, of a locally nilpotent `t` is locally nilpotent. -/
-theorem exists_pow_lsmul_smul_apply_eq_zero (y : F) (v : X) :
-    ∃ n, (Algebra.lsmul K K X (y • t) ^ n) v = 0 :=
-  (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
 
 include ht in
 /-- `e^{(y + z) t} = e^{y t} e^{z t}`. -/
@@ -507,7 +513,7 @@ private theorem locallyNilpotentExp_lsmul_add_smul (y z : F) (v : X) :
     rw [add_smul, map_add]
   rw [Module.End.locallyNilpotentExp_congr _ _
     (hyz ▸ exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) hyz]
-  exact Module.End.locallyNilpotentExp_add_of_commute _ _ hc _ _ v
+  exact Module.End.locallyNilpotentExp_add_of_commute _ _ hc _ v
 
 variable (ε : AddChar F K) (t) in
 /-- **The coefficient action `y ↦ ε(y) e^{t y}`.** For an additive character `ε` of `F` with
