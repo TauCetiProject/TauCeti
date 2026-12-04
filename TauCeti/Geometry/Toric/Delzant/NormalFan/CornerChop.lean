@@ -348,11 +348,11 @@ theorem IsDelzant.eventually_normalFan_cornerChop [Finite ι] (hi : IsIntegralLa
       hs).filter_mono nhdsWithin_le_nhds] with ε (hε0 : 0 < ε) hΔ' hε
   exact ⟨hΔ', hΔ.normalFan_cornerChop hi hv hs hε0 hε hΔ'⟩
 
-/-- **The normal fan of `ℂPⁿ` blown up at a point.** For `0 < ε < a`, the normal fan of the
-standard simplex of size `a` in `ℝⁿ` chopped at its corner `0` at depth `ε`, the moment polytope of
-`ℂPⁿ` blown up at a fixed point, is the star subdivision of the normal fan of the simplex along its
-normal cone at `0`. The chopped simplex is Delzant for `n ≥ 2`
-(`TauCeti.Toric.isDelzant_simplex_cornerChop`). -/
+/-- **The normal fan of `ℂPⁿ` blown up at a point.** Let `0 < ε < a`, and chop the standard
+simplex of size `a` in `ℝⁿ` at its corner `0` at depth `ε`, giving the moment polytope of `ℂPⁿ`
+blown up at a fixed point. Whenever the chopped simplex is Delzant (for example for `n ≥ 2`,
+`TauCeti.Toric.isDelzant_simplex_cornerChop`), its normal fan is the star subdivision of the normal
+fan of the simplex along its normal cone at `0`. -/
 theorem normalFan_simplex_cornerChop {n : ℕ} [NeZero n] {a : ℝ} (hε0 : 0 < ε) (hεa : ε < a)
     (hΔ' : IsDelzant ((Int.castAddHom ℝ).compLeft (Fin n))
       (cornerChopNormal (simplexNormal (Fin n)) (Finset.univ.map .some))
