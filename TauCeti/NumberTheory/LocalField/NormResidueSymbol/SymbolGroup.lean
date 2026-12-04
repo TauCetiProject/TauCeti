@@ -129,6 +129,11 @@ theorem mem_normResidueKernel_iff {x : SymbolGroup K} :
     x ∈ normResidueKernel K ↔ normResidueHom K (Nat.card (CommGroup.torsion Kˣ)) x = 0 :=
   AddMonoidHom.mem_ker
 
+/-- The norm-residue kernel is the kernel of the full norm-residue map `K₂(K) → μ(K)`. -/
+theorem normResidueKernel_def :
+    normResidueKernel K = (normResidueHom K (Nat.card (CommGroup.torsion Kˣ))).ker :=
+  (rfl)
+
 /-- **The norm-residue sequence** `0 → U(K) → K₂(K) → μ(K) → 0` is exact at `K₂(K)`. It is exact at
 `U(K)` since the inclusion is injective, and at `μ(K)` by `normResidueHom_surjective`. -/
 theorem exact_subtype_normResidueHom :
