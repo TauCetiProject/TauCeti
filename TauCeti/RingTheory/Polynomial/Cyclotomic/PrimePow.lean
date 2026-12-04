@@ -11,7 +11,8 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
-import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.NumberTheory.Basic
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
@@ -195,27 +196,20 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
     [hp : Fact p.Prime] {t : R} {k n : ℕ} (ht : (p : R) ∣ t ^ p ^ k) (hkn : k < n) :
     (p : R) ^ 2 ∣ ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t - p := by
   have hk : (p : R) ∣ (1 + t) ^ p ^ k - 1 := by
-    obtain ⟨r, hr⟩ := (Commute.one_left t).exists_add_pow_prime_pow_eq hp.out k
-    rw [hr, one_pow, mul_one, mul_assoc, add_assoc, add_sub_cancel_left]
-    exact dvd_add ht (dvd_mul_right _ _)
-  have hk1 : (p : R) ^ 2 ∣ (1 + t) ^ p ^ (k + 1) - 1 := by
-    obtain ⟨c, hc⟩ := hk
-    have h1 : (1 + t) ^ p ^ k = 1 + p * c := eq_add_of_sub_eq' hc
-    obtain ⟨r, hr⟩ := (Commute.one_left ((p : R) * c)).exists_add_pow_prime_eq hp.out
-    rw [pow_succ p k, pow_mul, h1, hr, one_pow, (Nat.cast_commute p c).mul_pow, mul_one,
-      add_assoc, add_sub_cancel_left]
-    refine dvd_add ((pow_dvd_pow (p : R) hp.out.two_le).mul_right _) ?_
-    rw [← mul_assoc, ← sq, mul_assoc]
-    exact dvd_mul_right _ _
-  have hn : (p : R) ^ 2 ∣ (1 + t) ^ p ^ n - 1 :=
-    hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
-  have hsum : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t - p =
-      ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) := by
-    rw [← map_cyclotomic _ (algebraMap ℤ R), ← Polynomial.map_one (algebraMap ℤ R),
-      ← map_X (algebraMap ℤ R), ← Polynomial.map_add, ← Polynomial.map_comp,
-      ← eval₂_eq_eval_map, ← aeval_def, cyclotomic_prime_pow_comp_X_add_one_eq_sum]
-    simp [sum_sub_distrib, ← pow_mul, mul_comm]
-  rw [hsum]
+    simpa using
+      (hp.out.dvd_sub_pow_iff_dvd_pow_sub_pow (Commute.one_right (1 + t)) k).1 (by simpa using ht)
+  have hn : (p : R) ^ 2 ∣ (1 + t) ^ p ^ n - 1 := by
+    have hk1 : (p : R) ^ 2 ∣ (1 + t) ^ p ^ (k + 1) - 1 := by
+      simpa [pow_succ p k, pow_mul] using
+        (Commute.one_right ((1 + t) ^ p ^ k)).dvd_sub_pow_of_dvd_sub hk 1
+    exact hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
+  have heval : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t =
+      ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) := by
+    simpa [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp, map_cyclotomic] using
+      (congrArg (aeval t) (cyclotomic_prime_pow_comp_X_add_one_eq_sum (R := ℤ) p n)).trans
+        (by simp)
+  rw [heval, show ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) - (p : R) =
+      ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) by simp [sum_sub_distrib, ← pow_mul, mul_comm]]
   exact dvd_sum fun i _ ↦ hn.trans (sub_one_dvd_pow_sub_one _ i)
 
 end Polynomial
