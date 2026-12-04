@@ -217,19 +217,12 @@ noncomputable def extComparisonLinearMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ'
   map_smul' a x := by
     -- As in `map_add'`, the field goal mentions the provided `toFun` unapplied, so
     -- `change` beta-reduces it before the scalar-action computation can start.
-    have hsm : ∀ z : Ext N' (moduleCoeff Φ') n,
-        a • (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm z =
-          (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm (z.comp
-            (Ext.mk₀ (moduleScalarAction Φ' a).asHom) (add_zero n)) := by
-      intro z
-      apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
-      rw [TauCeti.Abelian.ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply,
-        AddEquiv.apply_symm_apply]
     change (TauCeti.Abelian.ExtWithAction.toExt _).symm (extComparison φ (moduleCoeffMap β) α n
         (TauCeti.Abelian.ExtWithAction.toExt _ (a • x))) =
       a • (TauCeti.Abelian.ExtWithAction.toExt _).symm
         (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x))
-    rw [hsm, TauCeti.Abelian.ExtWithAction.toExt_smul,
+    rw [TauCeti.Abelian.ExtWithAction.smul_toExt_symm,
+      TauCeti.Abelian.ExtWithAction.toExt_smul,
       extComparison_comp_mk₀ φ (whiskerLeft_moduleScalarAction_comp_moduleCoeffMap β) α _]
 
 /-- The linear comparison map is the Ext comparison map, under the identification of
@@ -242,6 +235,17 @@ lemma extComparisonLinearMap_apply {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α 
   have h : extComparisonLinearMap β α n x = (TauCeti.Abelian.ExtWithAction.toExt _).symm
       (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x)) := rfl
   rw [h, AddEquiv.apply_symm_apply]
+
+/-- The linear comparison map commutes with the identification of cohomology groups
+with Ext groups: on a class coming from an Ext group it is the Ext comparison map. -/
+@[simp]
+lemma extComparisonLinearMap_toExt_symm {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
+    (n : ℕ) (y : Ext N (moduleCoeff Φ) n) :
+    extComparisonLinearMap β α n ((TauCeti.Abelian.ExtWithAction.toExt _).symm y) =
+      (TauCeti.Abelian.ExtWithAction.toExt _).symm
+        (extComparison φ (moduleCoeffMap β) α n y) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
+  rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/

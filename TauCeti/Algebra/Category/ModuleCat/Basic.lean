@@ -131,12 +131,7 @@ lemma whiskerLeft_moduleScalarAction_comp_moduleCoeffMap {C : Type u} [Category.
     {Φ' : C' ⥤ ModuleCat.{w} S} {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') {a : S} :
     φ.whiskerLeft (moduleScalarAction Φ a).asHom ≫ moduleCoeffMap β =
       moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
-  ext A x
-  -- `change` unfolds the applications of the whiskered maps and of the forgetful functor
-  -- to the pointwise maps; no rewrite lemma reaches through the `End` wrapper here.
-  change (β.app A).hom (((moduleScalarAction Φ a).asHom.app (φ.obj A)) x) =
-    ((moduleScalarAction Φ' a).asHom.app A) ((β.app A).hom x)
-  rw [moduleScalarAction_app_apply, moduleScalarAction_app_apply]
-  exact _root_.map_smul _ _ _
+  exact CategoryTheory.NatTrans.ext
+    (funext fun A => (ModuleCat.smul_naturality (β.app A) a).symm)
 
 end CategoryTheory.Functor

@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Regular.SMul
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
+public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
@@ -20,8 +21,12 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 /-!
 # Derived completeness of functor cohomology and comparisons modulo a scalar
 
-Let `S` be a commutative ring, `Φ : C ⥤ ModuleCat S` a functor of coefficients,
-`N : C ⥤ AddCommGrpCat` and `a : S`. The cohomology groups `Extⁿ(N, Φ)` carry an `S`-module
+Let `S` be a ring, `Φ : C ⥤ ModuleCat S` a functor of coefficients,
+`N : C ⥤ AddCommGrpCat` and `a : S`. The mod-`a` sequence API (`ModShortExact` and its
+constructor) works over any ring `S`; commutativity of `S` is needed only for the scalar
+action on cohomology, in the `CategoryTheory.Functor` section below.
+
+The cohomology groups `Extⁿ(N, Φ)` carry an `S`-module
 structure (`TauCeti.Abelian.ExtWithAction (CategoryTheory.Functor.moduleScalarAction Φ) N n`),
 in which `a • x` is the push-forward of `x` along multiplication by `a` on the coefficients.
 
@@ -259,17 +264,10 @@ private lemma bijective_telescope_extWithAction_zero {f : S} {I : Ideal S} (hf :
     Equiv.piCongrRight fun _ ↦
       ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀).toEquiv
   -- The identification `E` is the composite of the two wrappers `toExt` and `addEquiv₀`;
-  -- its pointwise form is a definitional unfolding of the wrappers, recorded by `change`
-  -- and the `rfl` identification below, since no rewrite lemma crosses the wrappers.
+  -- its pointwise form is a definitional unfolding of the wrappers.
   have hE : ∀ (x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0) (j : ℕ),
-      E x j = Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j)) := by
-    intro x j
-    change ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀).toEquiv (x j) =
-      Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j))
-    rw [show ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀).toEquiv
-          (x j) =
-        ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀) (x j) from rfl,
-      AddEquiv.trans_apply]
+      E x j = Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j)) :=
+    fun _ _ ↦ rfl
   have hadd (y : Ext N (moduleCoeff Φ) 0) (θ : moduleCoeff Φ ⟶ moduleCoeff Φ) :
       Ext.addEquiv₀ (y.comp (Ext.mk₀ θ) (add_zero 0)) = Ext.addEquiv₀ y ≫ θ := by
     apply Ext.addEquiv₀.symm.injective
@@ -303,16 +301,17 @@ consumes. The two size hypotheses assume coproducts in `AddCommGrpCat.{w}` index
 objects of `C` and by the hom-sets of `C`. They do not hold for `C = TauCeti.TestRingCat.{u}`
 with coefficients in `ModuleCat.{u}`: `TestRingCat.{u}` is a `Type (u + 1)`, and
 `AddCommGrpCat.{u}` has no coproducts indexed by a `Type (u + 1)`. At that universe the
-statement is therefore not currently available; the product-over-`ℕ` argument (cohomology
-commutes with the product of the telescope coefficients) would avoid the size hypotheses,
-but neither Mathlib nor Tau Ceti has the required lemma that `Ext` commutes with products
-in the second variable. -/
+statement is therefore not currently available at that universe. -/
 theorem isDerivedComplete_extWithAction {I : Ideal S}
     [Limits.HasColimitsOfShape (Discrete C) AddCommGrpCat.{w}]
     [∀ a b : C, Limits.HasCoproductsOfShape (a ⟶ b) AddCommGrpCat.{w}]
     (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A))
     (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
+  -- Remark (not part of the result): the product-over-`ℕ` argument (cohomology commutes
+  -- with the product of the telescope coefficients) would avoid the size hypotheses, but
+  -- it needs a lemma that `Ext` commutes with products in the second variable, which is
+  -- not currently available.
   have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
       IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
     intro n
@@ -465,15 +464,13 @@ private lemma isSMulDivisible_ker_extComparisonLinearMap {φ : C' ⥤ C}
         exact hz
   -- Transport `v` back to the kernel submodule.
   refine ⟨⟨(ExtWithAction.toExt _).symm v, ?_⟩, ?_⟩
-  · rw [LinearMap.mem_ker]
-    apply (ExtWithAction.toExt _).injective
-    rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, map_zero]
-    exact hv0
+  · rw [LinearMap.mem_ker, extComparisonLinearMap_toExt_symm, hv0, map_zero]
   · apply Subtype.ext
     -- `change` unfolds the submodule's scalar action to the ambient one.
     change a • (ExtWithAction.toExt _).symm v = x.val
+    rw [ExtWithAction.smul_toExt_symm]
     apply (ExtWithAction.toExt _).injective
-    rw [ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply]
+    rw [AddEquiv.apply_symm_apply]
     exact hv
 /-- Step 3 of `IsExtComparisonBijective.of_mod`: the comparison is surjective modulo
 `a` in every degree. The reduction of a target class lifts along the mod-`a` comparison;
@@ -530,8 +527,9 @@ private lemma exists_extComparison_add_smul {φ : C' ⥤ C}
   have hDw : w.comp h_short.extClass rfl = 0 := by
     have h0 : extComparisonLinearMap β α (n + 1)
         ((ExtWithAction.toExt _).symm (w.comp h_short.extClass rfl)) = 0 := by
+      rw [extComparisonLinearMap_toExt_symm]
       apply (ExtWithAction.toExt _).injective
-      rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, sq_D, hw, map_zero]
+      rw [AddEquiv.apply_symm_apply, map_zero, sq_D, hw]
       exact zero_Q'D' n y'
     have h1 : (ExtWithAction.toExt _).symm (w.comp h_short.extClass rfl) = 0 :=
       hinj (n + 1) (by rwa [map_zero])
@@ -545,15 +543,16 @@ private lemma exists_extComparison_add_smul {φ : C' ⥤ C}
   exact ⟨x, z', by rw [hz']; exact (add_sub_cancel _ _).symm⟩
 /-- The adic step. Let `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0` be the mod-`a`
 short exact sequences, let `β : φ ⋙ Φ ⟶ Φ'` induce `γ : φ ⋙ G ⟶ G'` on the quotients, and
-suppose the comparison for `γ` along `α` is bijective. If every `Extⁿ(N, Φ)` and every
-`Extⁿ(N', Φ')` is derived `a`-complete, then the comparison for `β` is bijective. -/
+suppose the comparison for `γ` along `α` is bijective. If every `Extⁿ(N', Φ')` is derived
+`a`-complete, and every `Extⁿ(N, Φ)` is derived `a`-complete whenever the degree-`n`
+comparison kernel is `a`-divisible, then the comparison for `β` is bijective. -/
 theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat.{w}}
     {G' : C' ⥤ AddCommGrpCat.{w}} {q : moduleCoeff Φ ⟶ G} {q' : moduleCoeff Φ' ⟶ G'}
     {β : φ ⋙ Φ ⟶ Φ'} {γ : φ ⋙ G ⟶ G'} {α : N' ⟶ φ ⋙ N}
     (h_exact : ModShortExact a q) (h_exact' : ModShortExact a q')
     (h_comm : moduleCoeffMap β ≫ q' = φ.whiskerLeft q ≫ γ)
-    (h_source : ∀ n : ℕ, IsDerivedComplete (Ideal.span {a})
-      (ExtWithAction (moduleScalarAction Φ) N n))
+    (h_source : ∀ n : ℕ, IsSMulDivisible a (LinearMap.ker (extComparisonLinearMap β α n)) →
+      IsDerivedComplete (Ideal.span {a}) (ExtWithAction (moduleScalarAction Φ) N n))
     (h_target : ∀ n : ℕ, IsDerivedComplete (Ideal.span {a})
       (ExtWithAction (moduleScalarAction Φ') N' n))
     (hγ : IsExtComparisonBijective φ γ α) :
@@ -563,11 +562,16 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
   have ker_div : ∀ n : ℕ, IsSMulDivisible a
       (LinearMap.ker (extComparisonLinearMap β α n)) :=
     fun n ↦ isSMulDivisible_ker_extComparisonLinearMap h_exact h_exact' h_comm hγ n
+  -- Discharge the conditional completeness hypothesis with Step 1's unconditional
+  -- divisibility: the source groups are derived `a`-complete in every degree.
+  have h_source_full : ∀ n : ℕ, IsDerivedComplete (Ideal.span {a})
+      (ExtWithAction (moduleScalarAction Φ) N n) :=
+    fun n ↦ h_source n (ker_div n)
   -- Step 2: the comparison is injective in every degree, by completeness and divisibility.
   have inj : ∀ n : ℕ, Function.Injective (extComparisonLinearMap β α n) := by
     intro n
     rw [← LinearMap.ker_eq_bot]
-    apply IsDerivedComplete.eq_bot_of_le_pointwise_smul (h_source n)
+    apply IsDerivedComplete.eq_bot_of_le_pointwise_smul (h_source_full n)
       (Ideal.subset_span (Set.mem_singleton a))
     intro y hy
     obtain ⟨z, hz⟩ := (TauCeti.isSMulDivisible_iff a _).mp (ker_div n) ⟨y, hy⟩
@@ -585,9 +589,9 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
     intro n x₁ x₂ h
     have h2 : extComparisonLinearMap β α n ((ExtWithAction.toExt _).symm x₁) =
         extComparisonLinearMap β α n ((ExtWithAction.toExt _).symm x₂) := by
+      rw [extComparisonLinearMap_toExt_symm, extComparisonLinearMap_toExt_symm]
       apply (ExtWithAction.toExt _).injective
-      rw [extComparisonLinearMap_apply, extComparisonLinearMap_apply,
-        AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+      rw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
       exact h
     exact (ExtWithAction.toExt _).symm.injective (inj n h2)
   -- Step 4: successive approximation gives surjectivity.
@@ -598,16 +602,17 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
       have hsub : (Set.univ : Set (ExtWithAction (moduleScalarAction Φ') N' n)) ⊆
           LinearMap.range (extComparisonLinearMap β α n) := by
         apply IsDerivedComplete.subset_range_of_subset_range_add_smul
-          (h_source n) (h_target n)
+          (h_source_full n) (h_target n)
           (Ideal.subset_span (Set.mem_singleton a)) (extComparisonLinearMap β α n)
         intro Z _
         obtain ⟨x, z', hz'⟩ := surj_mod n (ExtWithAction.toExt _ Z)
         refine ⟨extComparisonLinearMap β α n ((ExtWithAction.toExt _).symm x),
           LinearMap.mem_range_self _ _, a • (ExtWithAction.toExt _).symm z',
           Set.smul_mem_smul_set (Set.mem_univ _), ?_⟩
+        rw [ExtWithAction.smul_toExt_symm]
         apply (ExtWithAction.toExt _).injective
         rw [_root_.map_add, extComparisonLinearMap_apply, AddEquiv.apply_symm_apply,
-          ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply]
+          AddEquiv.apply_symm_apply]
         exact hz'.symm
       exact hsub (Set.mem_univ _)
     obtain ⟨X, hX⟩ := hmem
