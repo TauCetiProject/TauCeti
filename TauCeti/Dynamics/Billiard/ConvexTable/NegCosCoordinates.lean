@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.MonotoneTwist
 public import TauCeti.Dynamics.TwistMap.FiberConj
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.NegCos
 
 /-!
 # The billiard lift in the coordinates `(s, y)`, `y = −cos δ`
@@ -24,8 +24,7 @@ of height (`TauCeti.IsOpenStripTwistLift.openStripFiberConj`,
 * for every table the lift is a positive twist lift of the open strip `ℝ × (−1, 1)`
   (`TauCeti.ConvexTable.isOpenStripTwistLift_billiardLiftNegCos`);
 * for `k ≥ 2` it is a monotone twist map of the open strip `ℝ × (−1, 1)`
-  (`TauCeti.ConvexTable.isMonotoneTwistMap_billiardLiftNegCos`), with twist
-  `∂s₁/∂y = (∂s₁/∂δ) / sin δ`.
+  (`TauCeti.ConvexTable.isMonotoneTwistMap_billiardLiftNegCos`).
 
 In these coordinates the lift is also exact for the primitive `y ds`
 (`TauCeti.ConvexTable.isExactForPrimitive_billiardLift_negCos`).
@@ -44,50 +43,6 @@ open Set
 
 namespace TauCeti
 
-/-- The change of height `δ ↦ −cos δ`, as an open partial homeomorphism from `(0, π)` onto
-`(−1, 1)`, with inverse `y ↦ arccos(−y)`. -/
-def negCosPartialHomeomorph : OpenPartialHomeomorph ℝ ℝ where
-  toFun δ := -Real.cos δ
-  invFun y := Real.arccos (-y)
-  source := Ioo 0 Real.pi
-  target := Ioo (-1) 1
-  map_source' δ hδ := by
-    have h : Real.cos δ ∈ Ioo (-1) 1 := Real.cosPartialHomeomorph.map_source hδ
-    exact ⟨by linarith [h.2], by linarith [h.1]⟩
-  map_target' y hy :=
-    ⟨Real.arccos_pos.2 (by linarith [hy.1]), Real.arccos_lt_pi.2 (by linarith [hy.2])⟩
-  left_inv' δ hδ := by simpa using Real.arccos_cos hδ.1.le hδ.2.le
-  right_inv' y hy := by
-    simp [Real.cos_arccos (by linarith [hy.2] : (-1 : ℝ) ≤ -y) (by linarith [hy.1])]
-  open_source := isOpen_Ioo
-  open_target := isOpen_Ioo
-  continuousOn_toFun := Real.continuous_cos.neg.continuousOn
-  continuousOn_invFun := (Real.continuous_arccos.comp continuous_neg).continuousOn
-
-@[simp]
-theorem negCosPartialHomeomorph_apply (δ : ℝ) : negCosPartialHomeomorph δ = -Real.cos δ :=
-  (rfl)
-
-@[simp]
-theorem negCosPartialHomeomorph_symm_apply (y : ℝ) :
-    negCosPartialHomeomorph.symm y = Real.arccos (-y) :=
-  (rfl)
-
-@[simp]
-theorem negCosPartialHomeomorph_source : negCosPartialHomeomorph.source = Ioo 0 Real.pi :=
-  (rfl)
-
-@[simp]
-theorem negCosPartialHomeomorph_target : negCosPartialHomeomorph.target = Ioo (-1) 1 :=
-  (rfl)
-
-/-- The change of height `δ ↦ −cos δ` has derivative `sin δ`, positive on `(0, π)`. -/
-theorem deriv_negCosPartialHomeomorph_pos {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
-    0 < deriv negCosPartialHomeomorph δ := by
-  have h : deriv (fun δ : ℝ => -Real.cos δ) δ = Real.sin δ := by simp
-  rw [show ⇑negCosPartialHomeomorph = fun δ : ℝ => -Real.cos δ from rfl, h]
-  exact Real.sin_pos_of_pos_of_lt_pi hδ.1 hδ.2
-
 namespace ConvexTable
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
@@ -102,22 +57,62 @@ def billiardLiftNegCos {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
 
 /-- In the coordinates `(s, y)` the billiard lift is `(s, y) ↦ (s₁, −cos δ₁)` with
 `(s₁, δ₁) = F(s, arccos(−y))`. -/
+@[simp]
 theorem billiardLiftNegCos_apply {n : WithTop ℕ∞} (hn : n + 1 ≤ k) (p : ℝ × ℝ) :
     T.billiardLiftNegCos hn p =
       ((T.billiardLift (p.1, Real.arccos (-p.2))).1,
         -Real.cos (T.billiardLift (p.1, Real.arccos (-p.2))).2) := by
   rw [billiardLiftNegCos, openStripFiberConj_apply,
-    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, coe_billiardLiftPartialDiffeomorph]
-  rfl
+    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, coe_billiardLiftPartialDiffeomorph,
+    negCosPartialHomeomorph_symm_apply, negCosPartialHomeomorph_apply]
+
+/-- In the coordinates `(s, y)` the inverse of the billiard lift is
+`(s₁, y₁) ↦ (s, −cos δ)` with `(s, δ) = F⁻¹(s₁, arccos(−y₁))`. -/
+@[simp]
+theorem billiardLiftNegCos_symm_apply {n : WithTop ℕ∞} (hn : n + 1 ≤ k) (p : ℝ × ℝ) :
+    (T.billiardLiftNegCos hn).symm p =
+      ((T.billiardLiftInv (p.1, Real.arccos (-p.2))).1,
+        -Real.cos (T.billiardLiftInv (p.1, Real.arccos (-p.2))).2) := by
+  have h (q : ℝ × ℝ) :
+      (T.billiardLiftPartialDiffeomorph hn).toOpenPartialHomeomorph.symm q = T.billiardLiftInv q :=
+    T.billiardLiftPartialDiffeomorph_symm_apply hn q
+  rw [billiardLiftNegCos, openStripFiberConj_symm, openStripFiberConj_apply, h,
+    negCosPartialHomeomorph_symm_apply, negCosPartialHomeomorph_apply]
+
+/-- In the coordinates `(s, y)` the billiard lift is defined on the open strip `ℝ × (−1, 1)`. -/
+@[simp]
+theorem billiardLiftNegCos_source {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
+    (T.billiardLiftNegCos hn).source = univ ×ˢ Ioo (-1) 1 := by
+  have hs := T.billiardLiftPartialDiffeomorph_source hn
+  have ht := T.billiardLiftPartialDiffeomorph_target hn
+  rw [← negCosPartialHomeomorph_source] at hs ht
+  rw [billiardLiftNegCos,
+    openStripFiberConj_source (F := (T.billiardLiftPartialDiffeomorph hn).toOpenPartialHomeomorph)
+      hs ht, negCosPartialHomeomorph_target]
+
+/-- In the coordinates `(s, y)` the billiard lift maps onto the open strip `ℝ × (−1, 1)`. -/
+@[simp]
+theorem billiardLiftNegCos_target {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
+    (T.billiardLiftNegCos hn).target = univ ×ˢ Ioo (-1) 1 := by
+  have hs := T.billiardLiftPartialDiffeomorph_source hn
+  have ht := T.billiardLiftPartialDiffeomorph_target hn
+  rw [← negCosPartialHomeomorph_source] at hs ht
+  rw [billiardLiftNegCos,
+    openStripFiberConj_target (F := (T.billiardLiftPartialDiffeomorph hn).toOpenPartialHomeomorph)
+      hs ht, negCosPartialHomeomorph_target]
 
 /-- **The billiard lift is a twist lift in the coordinates `(s, y)`.** For every convex table the
 billiard lift read in the coordinates `(s, y)`, `y = −cos δ`, is a positive twist lift with period
 `ℓ` of the open strip `ℝ × (−1, 1)`. -/
 theorem isOpenStripTwistLift_billiardLiftNegCos {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
-    IsOpenStripTwistLift ℓ (Ioo (-1) 1) (T.billiardLiftNegCos hn) :=
-  (T.isOpenStripTwistLift_billiardLiftPartialDiffeomorph hn).openStripFiberConj
-    (φ := negCosPartialHomeomorph) fun _ ha _ hb hab =>
-      neg_lt_neg (Real.cos_lt_cos_of_nonneg_of_le_pi ha.1.le hb.2.le hab)
+    IsOpenStripTwistLift ℓ (Ioo (-1) 1) (T.billiardLiftNegCos hn) := by
+  have hF := T.isOpenStripTwistLift_billiardLiftPartialDiffeomorph hn
+  rw [← negCosPartialHomeomorph_source] at hF
+  rw [billiardLiftNegCos, ← negCosPartialHomeomorph_target]
+  refine hF.openStripFiberConj fun a ha b hb hab => ?_
+  rw [negCosPartialHomeomorph_source] at ha hb
+  rw [negCosPartialHomeomorph_apply, negCosPartialHomeomorph_apply]
+  exact neg_lt_neg (Real.cos_lt_cos_of_nonneg_of_le_pi ha.1.le hb.2.le hab)
 
 /-- **The billiard map is a monotone twist map in the coordinates `(s, y)`.** For a convex table of
 class `C^k`, `k ≥ 2`, the billiard lift read in the coordinates `(s, y)`, `y = −cos δ`, is a
@@ -125,10 +120,13 @@ monotone twist map with period `ℓ` of the open strip `ℝ × (−1, 1)`: a `C�
 strip, a positive twist lift preserving both ends, with `∂s₁/∂y > 0` everywhere
 (Katok–Hasselblatt, Section 9.2). -/
 theorem isMonotoneTwistMap_billiardLiftNegCos (hk : 2 ≤ k) {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
-    IsMonotoneTwistMap ℓ (Ioo (-1) 1) (T.billiardLiftNegCos hn) :=
-  (T.isMonotoneTwistMap_billiardLiftPartialDiffeomorph hk hn).openStripFiberConj
-    (φ := negCosPartialHomeomorph) (Real.contDiff_cos.neg.contDiffOn)
-    fun _ hδ => deriv_negCosPartialHomeomorph_pos hδ
+    IsMonotoneTwistMap ℓ (Ioo (-1) 1) (T.billiardLiftNegCos hn) := by
+  have hF := T.isMonotoneTwistMap_billiardLiftPartialDiffeomorph hk hn
+  rw [← negCosPartialHomeomorph_source] at hF
+  rw [billiardLiftNegCos, ← negCosPartialHomeomorph_target]
+  refine hF.openStripFiberConj contDiff_negCosPartialHomeomorph.contDiffOn fun δ hδ => ?_
+  rw [negCosPartialHomeomorph_source] at hδ
+  exact deriv_negCosPartialHomeomorph_pos hδ
 
 end ConvexTable
 
