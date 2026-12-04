@@ -24,7 +24,7 @@ type `ι`, membership in `D_B(∏ i, V i)` is checked componentwise (using
 `TensorProduct.piRightHom_injective`), and injectivity, surjectivity, and bijectivity of
 `periodComparison` descend from `Representation.pi ρ` to each factor `ρ i` by retraction descent
 (`Representation.periodComparison_injective_of_retract` and
-`Representation.periodComparison_surjective_of_retract`).
+`Representation.periodComparison_surjective_of_surjective`).
 
 When `ι` is finite, `TensorProduct.piRightHom` restricts to
 `D_B(∏ i, V i) ≃ₗ[E] ∏ i, D_B(V i)` for any commutative semiring `E` of `G`-invariant scalars of
@@ -46,8 +46,7 @@ When `ι` is finite, `TensorProduct.piRightHom` restricts to
   `Representation.periodComparison_apply_bijective_of_pi`: descent of comparison injectivity,
   surjectivity, and bijectivity from an arbitrary product to each factor.
 * `Representation.piRightHom_periodComparison_pi_apply`,
-  `Representation.piRightHom_periodComparison_pi`,
-  `Representation.piRight_comp_periodComparison_pi`: comparison compatibility for finite `ι`.
+  `Representation.piRightHom_periodComparison_pi`: comparison compatibility for finite `ι`.
 * `Representation.periodComparison_pi_injective_iff`,
   `Representation.periodComparison_pi_surjective_iff`,
   `Representation.periodComparison_pi_bijective_iff`: finite-product criteria for
@@ -91,12 +90,10 @@ theorem piRightHom_periodAction (ρ : ∀ i, Representation F G (V i)) (g : G)
       (ρ i).periodAction B g (TensorProduct.piRightHom F B B V x i) := by
   let p : (Representation.pi ρ).IntertwiningMap (ρ i) :=
     LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (LinearMap.proj i) fun g x ↦ pi_apply ρ g x i
-  have hp (w : B ⊗[F] (∀ j, V j)) :
-      TensorProduct.piRightHom F B B V w i = p.toLinearMap.baseChange B w := by
-    induction w using TensorProduct.inductionOn with
-    | tmul b v => rfl
-    | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
-  rw [hp, hp, periodAction_baseChange p]
+  rw [TensorProduct.piRightHom_apply_eq_lTensor_proj,
+    TensorProduct.piRightHom_apply_eq_lTensor_proj,
+    ← LinearMap.baseChange_eq_lTensor]
+  exact (periodAction_baseChange p g x).symm
 
 section Invariants
 
@@ -140,18 +137,9 @@ theorem periodComparison_apply_surjective_of_pi
     (hsurj : Function.Surjective ((Representation.pi ρ).periodComparison B E)) (i : ι) :
     Function.Surjective ((ρ i).periodComparison B E) := by
   classical
-  let r : (Representation.pi ρ).IntertwiningMap (ρ i) :=
-    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (LinearMap.proj i) fun g x ↦ pi_apply ρ g x i
-  let s : (ρ i).IntertwiningMap (Representation.pi ρ) :=
-    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (LinearMap.single F V i) fun g v ↦ by
-      ext j
-      by_cases hij : j = i
-      · subst hij; simp [pi_apply]
-      · simp [pi_apply, Pi.single_eq_of_ne hij]
-  have hrs : r.comp s = IntertwiningMap.id (ρ i) := by
-    ext v
-    exact Pi.single_eq_same i v
-  exact periodComparison_surjective_of_retract B E r s hrs hsurj
+  exact periodComparison_surjective_of_surjective B E (LinearMap.proj i)
+    (fun g x ↦ pi_apply ρ g x i)
+    (Function.RightInverse.surjective (g := Pi.single i) (Pi.single_eq_same i)) hsurj
 
 /-- Bijectivity (`B`-admissibility) of `periodComparison` descends from an arbitrary product
 `Representation.pi ρ` to each factor `ρ i`. -/
@@ -220,9 +208,8 @@ theorem piRightHom_periodComparison_pi_apply
     LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (LinearMap.proj i) fun g x ↦ pi_apply ρ g x i
   have hp (w : B ⊗[F] (∀ j, V j)) :
       TensorProduct.piRightHom F B B V w i = p.toLinearMap.baseChange B w := by
-    induction w using TensorProduct.inductionOn with
-    | tmul b v => rfl
-    | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
+    rw [TensorProduct.piRightHom_apply_eq_lTensor_proj, ← LinearMap.baseChange_eq_lTensor]
+    rfl
   have hdom : (periodInvariants.map B E p).baseChange B a =
       periodComparisonPiDomainEquiv B E ρ a i := by
     induction a using TensorProduct.inductionOn with
@@ -242,25 +229,17 @@ theorem piRightHom_periodComparison_pi :
         (periodComparisonPiDomainEquiv B E ρ).toLinearMap :=
   LinearMap.ext fun a ↦ funext fun i ↦ piRightHom_periodComparison_pi_apply B E ρ a i
 
-/-- Function-level form of `piRightHom_periodComparison_pi`, expressing the product comparison map
-in terms of `TensorProduct.piRight` and `Pi.map`. -/
-theorem piRight_comp_periodComparison_pi [Fintype ι] [DecidableEq ι] :
-    (TensorProduct.piRight F B B V) ∘ ((Representation.pi ρ).periodComparison B E) =
-      (Pi.map fun i ↦ (ρ i).periodComparison B E) ∘ (periodComparisonPiDomainEquiv B E ρ) := by
-  funext a i
-  simpa only [Function.comp_apply, TensorProduct.piRight_apply, Pi.map_apply] using
-    piRightHom_periodComparison_pi_apply B E ρ a i
-
 /-- The comparison map for a finite product is injective iff each factor's comparison map is. -/
 theorem periodComparison_pi_injective_iff :
     Function.Injective ((Representation.pi ρ).periodComparison B E) ↔
       ∀ i, Function.Injective ((ρ i).periodComparison B E) := by
   refine ⟨periodComparison_apply_injective_of_pi B E ρ, fun h ↦ ?_⟩
-  let _ := Fintype.ofFinite ι; classical
-  rw [← (TensorProduct.piRight F B B V).injective.of_comp_iff,
-    piRight_comp_periodComparison_pi B E ρ,
+  have hpi_inj : Function.Injective (TensorProduct.piRightHom F B B V) :=
+    TensorProduct.piRightHom_injective B
+  rw [← hpi_inj.of_comp_iff, ← LinearMap.coe_comp, piRightHom_periodComparison_pi B E ρ,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.Injective.of_comp_iff' _ (periodComparisonPiDomainEquiv B E ρ).bijective,
-    Pi.map_injective]
+    LinearMap.coe_piMap, Pi.map_injective]
   exact h
 
 /-- The comparison map for a finite product is surjective iff each factor's comparison map is. -/
@@ -269,9 +248,14 @@ theorem periodComparison_pi_surjective_iff :
       ∀ i, Function.Surjective ((ρ i).periodComparison B E) := by
   refine ⟨periodComparison_apply_surjective_of_pi B E ρ, fun h ↦ ?_⟩
   let _ := Fintype.ofFinite ι; classical
-  rw [← Function.Surjective.of_comp_iff' (TensorProduct.piRight F B B V).bijective,
-    piRight_comp_periodComparison_pi B E ρ,
-    Function.Surjective.of_comp_iff _ (periodComparisonPiDomainEquiv B E ρ).surjective]
+  have hpi_bij : Function.Bijective (TensorProduct.piRightHom F B B V) := by
+    have hcoe : (TensorProduct.piRight F B B V : _ → _) = TensorProduct.piRightHom F B B V :=
+      funext (TensorProduct.piRight_apply F B B V)
+    exact hcoe ▸ (TensorProduct.piRight F B B V).bijective
+  rw [← Function.Surjective.of_comp_iff' hpi_bij, ← LinearMap.coe_comp,
+    piRightHom_periodComparison_pi B E ρ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.Surjective.of_comp_iff _ (periodComparisonPiDomainEquiv B E ρ).surjective,
+    LinearMap.coe_piMap]
   exact Pi.map_surjective.mpr h
 
 /-- A finite product of representations is `B`-admissible (bijective comparison map) iff each

@@ -105,15 +105,20 @@ theorem piRightHom_comp_rTensor (f : N →ₗ[R] N') :
       LinearMap.piMap (fun i ↦ f.rTensor (M i)) ∘ₗ piRightHom R R N M :=
   TensorProduct.ext' fun _ _ ↦ rfl
 
+/-- Restricting scalars of `TensorProduct.piRightHom R S N M` to `R` recovers
+`TensorProduct.piRightHom R R N M`. -/
+@[simp]
+theorem restrictScalars_piRightHom (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] :
+    (piRightHom R S N M).restrictScalars R = piRightHom R R N M :=
+  TensorProduct.ext' fun _ _ ↦ rfl
+
 /-- For an arbitrary index type `ι` and a projective `R`-module `N`, the comparison map
 `TensorProduct.piRightHom R S N M : N ⊗[R] (∀ i, M i) →ₗ[S] ∀ i, N ⊗[R] M i` is injective. -/
 theorem piRightHom_injective (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
     [IsScalarTower R S N] [Module.Projective R N] :
     Function.Injective (piRightHom R S N M) := by
-  have hS : ⇑(piRightHom R S N M) = piRightHom R R N M :=
-    congrArg DFunLike.coe (TensorProduct.ext' (M := N) (N := ∀ i, M i) fun _ _ ↦ rfl :
-      (piRightHom R S N M).restrictScalars R = piRightHom R R N M)
-  rw [hS]
+  rw [← LinearMap.coe_restrictScalars R, restrictScalars_piRightHom]
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R N›
   have hfree : Function.Injective (piRightHom R R (N →₀ R) M) := by
     classical
@@ -145,6 +150,14 @@ theorem piRightHom_lTensor_pi (S : Type*) [CommSemiring S] [Algebra R S] [Module
   induction x using TensorProduct.inductionOn with
   | tmul a b => rfl
   | add x y hx hy => simp [hx, hy, Pi.add_def]
+
+/-- Evaluating `TensorProduct.piRightHom` at coordinate `i` is `LinearMap.lTensor` of the `i`-th
+coordinate projection `LinearMap.proj i`. -/
+theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (x : N ⊗[R] (∀ i, M i)) (i : ι) :
+    piRightHom R S N M x i = (LinearMap.proj i).lTensor N x := by
+  simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
+    congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
 /-- For a finite family, a tensor over a product equals a pure tensor exactly when the
 corresponding coordinate equations hold. -/
@@ -233,10 +246,7 @@ theorem piRightHom_bijective_of_finitePresentation (S : Type*) [CommSemiring S] 
     [Module S N] [IsScalarTower R S N] [Module.FinitePresentation R N] :
     Function.Bijective (piRightHom R S N M) := by
   -- `piRightHom` is `S`-linear only for bookkeeping: as a function it is the `R`-linear one.
-  have hS : ⇑(piRightHom R S N M) = piRightHom R R N M :=
-    congrArg DFunLike.coe (TensorProduct.ext' fun _ _ ↦ rfl :
-      (piRightHom R S N M).restrictScalars R = piRightHom R R N M)
-  rw [hS]
+  rw [← LinearMap.coe_restrictScalars R, restrictScalars_piRightHom]
   obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' R N
   -- Five lemma on the presentation `R ^ m → R ^ n → N → 0`, tensored with the product (top row)
   -- and tensored with each factor before taking the product (bottom row).
