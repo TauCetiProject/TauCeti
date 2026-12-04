@@ -33,7 +33,8 @@ jets (`TauCeti.JetBundle.coordChange_truncate`), so in the preferred trivializat
 of a jet transforms by the coordinate change of `V`
 (`TauCeti.JetBundle.toJets_coordChange_zero`), since the component of order zero of a transformed
 Taylor polynomial is its value; so in the trivializations of `JᵣV` and `V` at any point, the
-projection reads `A ↦ A₀`, the component of order zero (`TauCeti.JetBundle.trivializationAt_value`).
+projection reads `A ↦ A₀`, the component of order zero `TauCeti.SymmetricJet.valueL`
+(`TauCeti.JetBundle.trivializationAt_value`).
 
 For `r = 1` the projection is the projection of the first-jet bundle
 (`TauCeti.JetBundle.value_firstJetBundleEquiv`), whose smoothness is
@@ -103,39 +104,22 @@ theorem contMDiff_totalSpace_truncate (hr : r' ≤ r) :
     ContMDiff (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r')) n
       (fun p : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r) ↦
         TotalSpace.mk' (SymmetricJet 𝕜 E F r') (E := JetBundle I F V r') p.proj
-          (truncate hr p.proj p.snd)) := by
-  intro p₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_proj _, ?_⟩
-  -- The coordinates of jets in the jet chart at the base point of `p₀`.
-  refine ((SymmetricJet.truncate 𝕜 E F hr).contMDiff.contMDiffAt.comp p₀
-    (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2).congr_of_eventuallyEq ?_
-  filter_upwards [FirstJetBundle.eventually_proj_mem_baseSet (H := H) F V p₀] with p hp
-  exact trivializationAt_truncate hr hp p.snd
+          (truncate hr p.proj p.snd)) :=
+  contMDiff_bundleMap_of_constant_coordinates (fun x ↦ truncate hr x)
+    (SymmetricJet.truncate 𝕜 E F hr) fun a _ hx ↦
+      trivializationAt_truncate hr
+        ((baseSet_trivializationAt (I := I) (V := V) (r := r) a).subset hx.1)
 
 /-! ### The projection to `V` -/
 
-/-- **The value of a jet transforms by the coordinate change of `V`.** The component of order
-zero of the coordinate change of an `r`-jet, from the chart and trivialization at `i` to the ones at
-`j`, is the coordinate change of `V` from `i` to `j` applied to its component of order zero. -/
-theorem toJets_coordChange_zero {i j y : M} (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
-    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
-    toJets 𝕜 E F r (coordChange I F V r i j y A) 0 0 =
-      (trivializationAt F V i).coordChangeL 𝕜 (trivializationAt F V j) y
-        (toJets 𝕜 E F r A 0 0) := by
-  rw [toJets_coordChange hi hj]
-  refine (linearJetCoordChange_apply_zero _ _ _ _ _ _).trans ?_
-  rw [FirstJetBundle.fiberCoordChange_extChartAt ((mem_baseSet_iff F V).1 hj).2,
-    ContinuousLinearEquiv.coe_coe]
-
 /-- In the trivialization of `V` at `x₀`, the value of an `r`-jet over a point `y` of the jet chart
-domain at `x₀` is the component of order zero of the jet in the jet chart at `x₀`. -/
+domain at `x₀` is the value `SymmetricJet.valueL`, the component of order zero, of the jet in the
+jet chart at `x₀`. -/
 theorem trivializationAt_value {x₀ y : M} (hy : y ∈ FirstJetBundle.baseSet (H := H) F V x₀)
     (j : JetBundle I F V r y) :
     (trivializationAt F V x₀ ⟨y, value y j⟩).2 =
-      toJets 𝕜 E F r (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) x₀ ⟨y, j⟩).2 0
-        0 := by
-  rw [trivializationAt_apply_snd]
+      valueL 𝕜 E F r (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) x₀ ⟨y, j⟩).2 := by
+  rw [trivializationAt_apply_snd, valueL_apply]
   refine Eq.trans ?_ (toJets_coordChange_zero (FirstJetBundle.mem_baseSet_self F V y) hy j).symm
   rw [value_apply, Trivialization.coordChangeL_apply _ _
     ⟨mem_baseSet_trivializationAt F V y, ((mem_baseSet_iff F V).1 hy).1⟩]
@@ -145,18 +129,9 @@ for every `n`. -/
 theorem contMDiff_totalSpace_value :
     ContMDiff (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, F)) n
       (fun p : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r) ↦
-        TotalSpace.mk' F p.proj (value p.proj p.snd)) := by
-  intro p₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_proj _, ?_⟩
-  -- The component of order zero of the coordinates of jets in the jet chart at the base point of
-  -- `p₀`.
-  let L : SymmetricJet 𝕜 E F r →L[𝕜] F := ContinuousMultilinearMap.apply 𝕜 _ F 0 ∘L
-    ContinuousLinearMap.proj (R := 𝕜) (φ := fun k : Fin (r + 1) ↦ E [×k.val]→L[𝕜] F) 0 ∘L
-    toJets 𝕜 E F r
-  refine (L.contMDiff.contMDiffAt.comp p₀
-    (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2).congr_of_eventuallyEq ?_
-  filter_upwards [FirstJetBundle.eventually_proj_mem_baseSet (H := H) F V p₀] with p hp
-  exact trivializationAt_value hp p.snd
+        TotalSpace.mk' F p.proj (value p.proj p.snd)) :=
+  contMDiff_bundleMap_of_constant_coordinates (fun x ↦ value x) (valueL 𝕜 E F r)
+    fun a _ hx ↦
+      trivializationAt_value ((baseSet_trivializationAt (I := I) (V := V) (r := r) a).subset hx.1)
 
 end TauCeti.JetBundle
