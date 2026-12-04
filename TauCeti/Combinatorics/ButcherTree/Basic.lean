@@ -246,13 +246,7 @@ open OrderedTree
 representative: `g (mk τ).out = g τ`. -/
 theorem apply_out_mk_of_swap {β : Type*} (g : OrderedTree → β)
     (hg : ∀ τ τ', Swap τ τ' → g τ = g τ') (τ : OrderedTree) : g (mk τ).out = g τ := by
-  obtain h := mk_eq_mk_iff.1 (mk_out (mk τ))
-  generalize (mk τ).out = σ at h ⊢
-  induction h with
-  | rel _ _ h => exact hg _ _ h
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+  simpa only [mk, Quot.lift_mk] using congrArg (Quot.lift g hg) (mk_out (mk τ))
 
 /-- The order `|t|` of a rooted tree, its number of vertices. -/
 noncomputable def order (t : ButcherTree) : ℕ := t.out.order
@@ -294,14 +288,10 @@ noncomputable def children (t : ButcherTree) : Multiset ButcherTree := t.out.chi
 private theorem mk_node_update {m : ℕ} (ch : Fin m → OrderedTree) (i : Fin m)
     {τ τ' : OrderedTree} (h : mk τ = mk τ') :
     mk (.node m (Function.update ch i τ)) = mk (.node m (Function.update ch i τ')) := by
-  obtain h' := mk_eq_mk_iff.1 h
-  clear h
-  induction h' with
-  | rel a b hab =>
+  have hg (a b : OrderedTree) (hab : Swap a b) :
+      mk (.node m (Function.update ch i a)) = mk (.node m (Function.update ch i b)) := by
     simpa using (Swap.child (Function.update ch i a) i (by simpa using hab)).mk_eq
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+  simpa only [mk, Quot.lift_mk] using congrArg (Quot.lift _ hg) h
 
 /-- Replacing every child by an equivalent ordered tree does not change the rooted tree. -/
 private theorem mk_node_congr {m : ℕ} {ch ch' : Fin m → OrderedTree}
