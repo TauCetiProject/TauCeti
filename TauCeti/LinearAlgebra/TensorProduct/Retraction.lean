@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Linear retractions of base-changed maps
@@ -126,7 +125,7 @@ end Semiring
 
 section DivisionRing
 
-variable (K : Type*) {R A M N : Type*} [CommSemiring R] [DivisionRing K] [CommRing A]
+variable (K : Type*) {R A M N : Type*} [CommSemiring R] [DivisionRing K] [CommSemiring A]
   [Algebra R K] [Algebra R A] [Module K A] [IsScalarTower R K A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
@@ -138,6 +137,8 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
     (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
       Function.Injective (f.baseChange A) := by
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
+  let : AddCommGroup (A ⊗[R] M) := Module.addCommMonoidToAddCommGroup K
+  let : AddCommGroup (A ⊗[R] N) := Module.addCommMonoidToAddCommGroup K
   let Φ : A ⊗[R] M →ₗ[K] A ⊗[R] N := TensorProduct.AlgebraTensorModule.lTensor K A f
   have hcoe : (Φ : A ⊗[R] M → A ⊗[R] N) = f.baseChange A := by
     rw [TensorProduct.AlgebraTensorModule.coe_lTensor, LinearMap.baseChange_eq_lTensor]
