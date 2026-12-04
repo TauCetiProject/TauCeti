@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NonlinearFourier
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NonlinearFourier.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Subinterval.Limit
 
 /-!
