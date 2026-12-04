@@ -37,6 +37,7 @@ noncomputable def pottsPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(
 
 open scoped Classical in
 /-- The Potts partition function as a sum of products over all vertex colourings. -/
+@[simp]
 theorem pottsPartition_def [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) :
     G.pottsPartition q v = ∑ σ : V(G) → Fin q, ∏ e : E(G),
       (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
@@ -50,6 +51,7 @@ noncomputable def fkPartition [Fintype E(G)] (Q : R) (v : E(G) → R) : R :=
     ∏ e ∈ A, v e
 
 /-- The Fortuin–Kasteleyn partition function as a sum over all spanning edge restrictions. -/
+@[simp]
 theorem fkPartition_def [Fintype E(G)] (Q : R) (v : E(G) → R) :
     G.fkPartition Q v =
       ∑ A : Finset E(G), Q ^ (G.restrict (Subtype.val '' (A : Set E(G)))).componentCount *
@@ -86,15 +88,12 @@ theorem pottsPartition_eq_fkPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v
       obtain ⟨heA, hne⟩ := not_imp.mp he
       exact Finset.prod_eq_zero (Finset.mem_coe.mp heA) (ite_eq_right hne)
   simp_rw [hprod]
-  let colorings : Fintype (Subtype P) := Fintype.ofFinite _
-  rw [← Finset.sum_filter, Finset.sum_subtype (F := colorings) _ (fun σ ↦ by simp)]
-  have hcard : Nat.card (Subtype P) =
-      q ^ (G.restrict (Subtype.val '' (A : Set E(G)))).componentCount := by
-    have : Finite V(G.restrict (Subtype.val '' (A : Set E(G)))) :=
-      by rw [vertexSet_restrict]; infer_instance
-    rw [← Nat.card_congr (G.restrictComponentColoringEquiv (A : Set E(G)) (Fin q)),
-      Nat.card_fun, Nat.card_fin, componentCount_eq_natCard_toSimpleGraph]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
-    hcard, Nat.cast_pow]
+  have : Finite V(G.restrict (Subtype.val '' (A : Set E(G)))) :=
+    by rw [vertexSet_restrict]; infer_instance
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  have hFilter : (Finset.univ.filter P).card = Nat.card (Subtype P) := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [hFilter, G.natCard_colorings_eq_pow_componentCount (A : Set E(G)) (Fin q),
+    Nat.card_fin, Nat.cast_pow]
 
 end Graph

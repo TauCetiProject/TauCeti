@@ -39,6 +39,8 @@ elementary order API, follow Peter Nelson and Jun Kwon's Mathlib proposal
   infinitely many; it is exact whenever there are finitely many components.
 * `Graph.restrictComponentColoringEquiv` identifies colourings of the components of a spanning
   edge restriction with vertex colourings that are constant on the retained edges.
+* `Graph.natCard_colorings_eq_pow_componentCount` counts these vertex colourings when the
+  spanning edge restriction has finitely many components.
 * `Graph.ConnectedComponent.mapOfLE` maps native components along a subgraph inclusion.
 
 Component membership is described by the walk-based `Graph.Reachable`, which agrees with
@@ -601,6 +603,18 @@ theorem restrictComponentColoringEquiv_apply (G : Graph α β) (A : Set E(G)) {C
     (G.restrictComponentColoringEquiv A C c).val x =
       c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
   rw [restrictComponentColoringEquiv, Equiv.coe_fn_mk]
+
+/-- If a spanning edge restriction has finitely many components, the number of vertex
+colourings that are monochromatic on its retained edges is the number of colours raised to
+the component count, with both cardinalities taken using `Nat.card`. -/
+theorem natCard_colorings_eq_pow_componentCount (G : Graph α β) (A : Set E(G)) (C : Type*)
+    [Finite (G.restrict (Subtype.val '' A)).ConnectedComponent] :
+    Nat.card {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y} =
+      Nat.card C ^ (G.restrict (Subtype.val '' A)).componentCount := by
+  have : Finite (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent :=
+    Finite.of_equiv _ (G.restrict (Subtype.val '' A)).connectedComponentEquiv
+  rw [← Nat.card_congr (G.restrictComponentColoringEquiv A C), Nat.card_fun,
+    componentCount_eq_natCard_toSimpleGraph]
 
 /-- The component count of a simple graph regarded as a multigraph is its usual number of
 connected components. -/
