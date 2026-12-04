@@ -176,7 +176,7 @@ theorem integralTopForm_orientation_of_mpullback_smul_sphereAreaForm
     refine absurd ?_ ((SmoothTwoForm.isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two h2).1 hτ
       (Φ.symm y))
     rw [zero_smul, map_zero]
-    rfl
+    exact ContinuousAlternatingMap.ext (SmoothBundleForm.val_zero_apply _)
   -- Change variables along `Φ`, which preserves the symplectic orientations.
   rw [SmoothForm.coe_mpullback,
     Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt (f := Φ)
@@ -211,9 +211,9 @@ theorem isOrientationPreservingAt_orientation_coadjointOrbitSphereDiffeomorph (h
     (y : SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) :
     Manifold.Orientation.IsOrientationPreservingAt
       ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).isSymplectic_coadjointOrbitForm
-        |>.isNondegenerate.orientation h2) o_S² (coadjointOrbitSphereDiffeomorph hr x₀) y :=
+        |>.isNondegenerate.orientation h2) o_S² (coadjointOrbitSphereDiffeomorph hr₀.ne' x₀) y :=
   SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation_sphereOrientation _ h2 _ hr₀
-    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr x₀) y
+    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr₀.ne' x₀) y
 
 /-- **The KKS orientation of a coadjoint sphere of `SO(3)` for `r < 0`.** The diffeomorphism
 `[g] ↦ g x₀` from the coadjoint orbit of `ν_(r x₀)` onto `S²` reverses orientation from the KKS
@@ -224,9 +224,9 @@ theorem isOrientationReversingAt_orientation_coadjointOrbitSphereDiffeomorph (hr
     (y : SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) :
     Manifold.Orientation.IsOrientationReversingAt
       ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).isSymplectic_coadjointOrbitForm
-        |>.isNondegenerate.orientation h2) o_S² (coadjointOrbitSphereDiffeomorph hr x₀) y :=
+        |>.isNondegenerate.orientation h2) o_S² (coadjointOrbitSphereDiffeomorph hr₀.ne x₀) y :=
   SmoothTwoForm.IsNondegenerate.isOrientationReversingAt_orientation_sphereOrientation _ h2 _ hr₀
-    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr x₀) y
+    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr₀.ne x₀) y
 
 include hr in
 /-- **The KKS area of a coadjoint sphere of `SO(3)` is `4π |r|`.** For `r ≠ 0`, the KKS form of
@@ -297,9 +297,9 @@ theorem isOrientationPreservingAt_orientation_coadjointOrbitSphereDiffeomorph (h
       ((Module.Dual.isSymplectic_coadjointOrbitForm
           ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ)).isNondegenerate
         |>.orientation h2)
-      o_S² (coadjointOrbitSphereDiffeomorph hr x₀) y :=
+      o_S² (coadjointOrbitSphereDiffeomorph hr₀.ne' x₀) y :=
   SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation_sphereOrientation _ h2 _ hr₀
-    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr x₀) y
+    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr₀.ne' x₀) y
 
 /-- **The KKS orientation of a coadjoint sphere of `SU(2)` for `r < 0`.** The diffeomorphism
 `[g] ↦ φ(g) x₀` from the coadjoint orbit of `ν_(r x₀) ∘ dφ` onto `S²` reverses orientation from
@@ -312,9 +312,9 @@ theorem isOrientationReversingAt_orientation_coadjointOrbitSphereDiffeomorph (hr
       ((Module.Dual.isSymplectic_coadjointOrbitForm
           ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ)).isNondegenerate
         |>.orientation h2)
-      o_S² (coadjointOrbitSphereDiffeomorph hr x₀) y :=
+      o_S² (coadjointOrbitSphereDiffeomorph hr₀.ne x₀) y :=
   SmoothTwoForm.IsNondegenerate.isOrientationReversingAt_orientation_sphereOrientation _ h2 _ hr₀
-    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr x₀) y
+    (mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr₀.ne x₀) y
 
 include hr in
 /-- **The KKS area of a coadjoint sphere of `SU(2)` is `4π |r|`.** For `r ≠ 0`, the KKS form of
