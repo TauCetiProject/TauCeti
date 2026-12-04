@@ -21,10 +21,7 @@ derivative is `A` at every point. The fixed point `0` is a hyperbolic set when `
 `A`-invariant complementary subspaces on which the forward and backward iterates of `A` contract at
 a uniform exponential rate
 (`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`, with the explicit
-splitting `ContinuousLinearEquiv.hyperbolicSplittingSingletonZero`). An eigenline for a nonzero
-eigenvalue `c` is invariant, and `A` multiplies norms on it by `|c|`
-(`ContinuousLinearEquiv.map_span_singleton_of_apply_eq_smul`,
-`ContinuousLinearEquiv.norm_iterate_of_mem_span_singleton`).
+splitting `ContinuousLinearEquiv.hyperbolicSplittingSingletonZero`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
 of an eigenvector under `A` and `A⁻¹` has constant norm. For every hyperbolic splitting of a set
@@ -105,30 +102,6 @@ theorem mem_unstable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set
   simp only [S.mem_unstable_iff_exists_bound_norm_mfderiv_iterate
     (by rwa [coe_toContDiffDiffeomorph_symm]),
     norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply]
-
-section Eigenline
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The line spanned by an eigenvector `v` of `A` for a nonzero eigenvalue `c` is `A`-invariant. -/
-theorem map_span_singleton_of_apply_eq_smul (A : E ≃L[ℝ] E) {c : ℝ} (hc : c ≠ 0) {v : E}
-    (hv : A v = c • v) : (ℝ ∙ v).map (A : E →ₗ[ℝ] E) = ℝ ∙ v := by
-  rw [Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, hv,
-    Submodule.span_singleton_smul_eq (IsUnit.mk0 c hc)]
-
-/-- On the line spanned by an eigenvector `v` of `A` with eigenvalue `c`, the iterate `Aⁿ`
-multiplies norms by `|c|ⁿ`. -/
-theorem norm_iterate_of_mem_span_singleton (A : E ≃L[ℝ] E) {c : ℝ} {v : E} (hv : A v = c • v)
-    (n : ℕ) {w : E} (hw : w ∈ ℝ ∙ v) : ‖(⇑A)^[n] w‖ = |c| ^ n * ‖w‖ := by
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hw
-  have h : (⇑A)^[n] (a • v) = c ^ n • a • v := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [iterate_succ_apply', ih, map_smul, map_smul, hv, smul_comm a c, pow_succ,
-        mul_smul]
-  rw [h, norm_smul, norm_pow, Real.norm_eq_abs]
-
-end Eigenline
 
 /-- **The hyperbolic splitting of a linear fixed point.** If `F` splits into complementary
 `A`-invariant subspaces `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and

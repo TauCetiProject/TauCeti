@@ -130,7 +130,6 @@ theorem map_diagCLE_axisKer (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) (i : Fin
 
 /-- The hyperbolic splitting of the fixed point `0` of `diag(2, 1/2)` on `ℝ²`: `E^s` the second
 axis, `E^u` the first, `C = 1` and `λ = 1/2`. -/
-@[expose]
 def diagTwoHalfSplitting :
     HyperbolicSplitting 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
       ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} :=
@@ -143,8 +142,23 @@ def diagTwoHalfSplitting :
       rw [diagCLE_symm, iterate_diagCLE_eq_smul _ _ one_ne_zero (mem_axisKer.1 hv)]
       simp [norm_smul]))
 
-theorem diagTwoHalfSplitting_rate : diagTwoHalfSplitting.rate = 1 / 2 :=
-  (rfl)
+@[simp]
+theorem diagTwoHalfSplitting_C : diagTwoHalfSplitting.C = 1 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_C]
+
+@[simp]
+theorem diagTwoHalfSplitting_rate : diagTwoHalfSplitting.rate = 1 / 2 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_rate]
+
+@[simp]
+theorem diagTwoHalfSplitting_stable (x : ({0} : Set (EuclideanSpace ℝ (Fin 2)))) :
+    diagTwoHalfSplitting.stable x = axisKer 0 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_stable]
+
+@[simp]
+theorem diagTwoHalfSplitting_unstable (x : ({0} : Set (EuclideanSpace ℝ (Fin 2)))) :
+    diagTwoHalfSplitting.unstable x = axisKer 1 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_unstable]
 
 /-- For `diag(2, 1/2)` on `ℝ²` the fixed point `0` is a hyperbolic set, with `E^s` the
 second axis, `E^u` the first, `C = 1` and `λ = 1/2` (`TauCeti.Examples.diagTwoHalfSplitting`). -/
