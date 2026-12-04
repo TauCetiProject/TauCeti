@@ -403,6 +403,22 @@ theorem seminormalPiEquiv_sum_seminormalPathIdempotent
   · ext a b
     simp [h]
 
+/-- The sum of the path idempotents of a fixed shape commutes with every algebra element. -/
+theorem commute_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
+    Commute (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) x := by
+  classical
+  rw [commute_iff_eq]
+  apply (seminormalPiEquiv hn).injective
+  simp only [map_mul, seminormalPiEquiv_sum_seminormalPathIdempotent]
+  funext ν
+  simp only [Pi.mul_apply]
+  by_cases h : ν = μ
+  · subst ν
+    simp only [Pi.single_eq_same, one_mul, mul_one]
+  · simp only [Pi.single_eq_of_ne h, zero_mul, mul_zero]
+
 /-- Left multiplication by an additive Jucys–Murphy element acts on a path idempotent by
 the additive content of the selected tableau at that label. -/
 @[simp]

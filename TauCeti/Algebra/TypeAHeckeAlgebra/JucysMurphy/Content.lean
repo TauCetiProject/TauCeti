@@ -189,6 +189,12 @@ theorem strictMono_additiveContent [LinearOrder R] [IsStrictOrderedRing R]
   rw [additiveContent_add_one]
   exact lt_add_of_pos_right _ (zpow_pos hQ c)
 
+/-- A positive natural content has nonzero additive content at a positive parameter. -/
+theorem additiveContent_natCast_ne_zero_of_pos [LinearOrder R] [IsStrictOrderedRing R]
+    {Q : R} (hQ : 0 < Q) {d : ℕ} (hd : 0 < d) : additiveContent Q d ≠ 0 := by
+  simpa only [additiveContent_zero] using
+    (strictMono_additiveContent hQ (Int.natCast_pos.mpr hd)).ne'
+
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]
 theorem continuousOn_additiveContent_pos (c : ℤ) :
