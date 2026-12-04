@@ -11,9 +11,12 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
+import TauCeti.InformationTheory.Hamming
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
+import TauCeti.Logic.Function.Update
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.TotalVariation
 import TauCeti.Topology.MetricSpace.NearestIndex
@@ -77,17 +80,17 @@ coordinates `j` of the masses of the events `{ω' | ω' j ≠ ω j}`. -/
 theorem integral_hammingDist_eq_sum {β : Type*} [DecidableEq β] [MeasurableSpace β]
     [MeasurableSingletonClass β] (Q : Measure (ι → β)) [IsFiniteMeasure Q] (ω : ι → β) :
     ∫ ω', (hammingDist ω' ω : ℝ) ∂Q = ∑ j, Q.real {ω' | ω' j ≠ ω j} := by
-  have hmeas (j : ι) : MeasurableSet {ω' : ι → β | ω' j ≠ ω j} :=
-    (measurableSet_singleton (ω j)).compl.preimage (measurable_pi_apply j)
   have hpt (ω' : ι → β) :
       (hammingDist ω' ω : ℝ) = ∑ j, {ω' : ι → β | ω' j ≠ ω j}.indicator (fun _ ↦ 1) ω' := by
     rw [hammingDist, Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     by_cases h : ω' j = ω j <;> simp [h]
   simp_rw [hpt]
-  rw [integral_finsetSum _ fun j _ ↦ (integrable_const (1 : ℝ)).indicator (hmeas j)]
+  rw [integral_finsetSum _ fun j _ ↦
+    (integrable_const (1 : ℝ)).indicator (measurableSet_apply_ne (β := fun _ ↦ β) j (ω j))]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [integral_indicator_const _ (hmeas j), smul_eq_mul, mul_one]
+    rw [integral_indicator_const _ (measurableSet_apply_ne (β := fun _ ↦ β) j (ω j)),
+      smul_eq_mul, mul_one]
 
 /-- **Assouad's lemma with a lower bound for the testing affinity.** If
 `b ≤ 1 - tvDist (P ω) (P ω') / 2` for all neighbouring vertices `ω`, `ω'` of the cube
@@ -101,35 +104,24 @@ theorem card_div_two_mul_le_iSup_integral_hammingDist (P : (ι → Bool) → Mea
   set e : ι → (ι → Bool) → ℝ := fun j ω ↦ (κ ∘ₘ P ω).real {ω' | ω' j ≠ ω j}
   -- flipping the `j`-th coordinate
   let flip : ι → (ι → Bool) → (ι → Bool) := fun j ω ↦ Function.update ω j (!ω j)
-  have hflip (j : ι) : Function.Involutive (flip j) := fun ω ↦ by
-    ext i
-    by_cases h : i = j
-    · subst h; simp [flip]
-    · simp [flip, Function.update_of_ne h]
-  have hdist (j : ι) (ω : ι → Bool) : hammingDist ω (flip j ω) = 1 := by
-    rw [hammingDist, Finset.card_eq_one]
-    refine ⟨j, Finset.ext fun i ↦ ?_⟩
-    by_cases h : i = j
-    · subst h; simp [flip]
-    · simp [flip, h]
   -- the two error probabilities across coordinate `j` sum to at least `b`
   have hpair (j : ι) (ω : ι → Bool) : b ≤ e j ω + e j (flip j ω) := by
     have hset : {ω' : ι → Bool | ω' j ≠ flip j ω j} = {ω' | ω' j ≠ ω j}ᶜ := by
       ext ω'
       simp only [flip, Function.update_self, mem_ofPred_eq, mem_compl_iff]
       cases ω' j <;> cases ω j <;> simp
-    have hmeas : MeasurableSet {ω' : ι → Bool | ω' j ≠ ω j} :=
-      (measurableSet_singleton (ω j)).compl.preimage (measurable_pi_apply j)
     have htv := abs_measureReal_sub_le_tvDist_div_two (μ := κ ∘ₘ P ω) (ν := κ ∘ₘ P (flip j ω))
       (by simp) {ω' | ω' j ≠ ω j}
     have hdp := Measure.tvDist_comp_le κ (P ω) (P (flip j ω))
-    simp only [e, hset, probReal_compl_eq_one_sub hmeas]
-    linarith [hb ω (flip j ω) (hdist j ω), neg_abs_le ((κ ∘ₘ P ω).real {ω' | ω' j ≠ ω j} -
+    simp only [e, hset, probReal_compl_eq_one_sub
+      (measurableSet_apply_ne (β := fun _ ↦ Bool) j (ω j))]
+    linarith [hb ω (flip j ω) (hammingDist_update_eq_one ω j (by simp)),
+      neg_abs_le ((κ ∘ₘ P ω).real {ω' | ω' j ≠ ω j} -
       (κ ∘ₘ P (flip j ω)).real {ω' | ω' j ≠ ω j})]
   -- averaging over the cube, coordinate by coordinate
   have hcoord (j : ι) : (Fintype.card (ι → Bool) : ℝ) * b / 2 ≤ ∑ ω, e j ω := by
     have hre : ∑ ω, e j (flip j ω) = ∑ ω, e j ω :=
-      Fintype.sum_equiv (hflip j).toPerm _ _ fun ω ↦ rfl
+      Fintype.sum_equiv (Bool.involutive_not.update (a := j)).toPerm _ _ fun ω ↦ rfl
     have := Finset.sum_le_sum fun ω (_ : ω ∈ Finset.univ) ↦ hpair j ω
     rw [Finset.sum_add_distrib, hre, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at this
     linarith
