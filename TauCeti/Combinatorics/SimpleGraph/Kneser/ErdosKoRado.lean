@@ -52,7 +52,7 @@ variable [DecidableEq α]
 def kneserStar (k : ℕ) (a : α) : Finset {s : Finset α | s.card = k} :=
   {s | a ∈ (s : Finset α)}
 
-@[simp]
+@[simp, grind =]
 theorem mem_kneserStar {a : α} {s : {s : Finset α | s.card = k}} :
     s ∈ kneserStar k a ↔ a ∈ (s : Finset α) := by
   rw [kneserStar, mem_filter, and_iff_right (mem_univ s)]
