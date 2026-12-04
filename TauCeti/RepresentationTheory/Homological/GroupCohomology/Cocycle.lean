@@ -53,6 +53,8 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 
 * `groupCohomology.cocycles₁_map_mul` and `groupCohomology.cocycles₁_apply_inv`: the cocycle
   identity `f (g * h) = ρ g (f h) + f g` and the inverse formula `f g⁻¹ = -ρ g⁻¹ (f g)`.
+* `groupCohomology.cocycles₁_map_inv_mul_mul`: the conjugation identity
+  `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes. Hence `Z¹(G, A)` is a finite module when `G` is finitely
@@ -206,6 +208,15 @@ variable {k G : Type u} [CommRing k] [Group G] {A : Rep.{w} k G}
 /-- The cocycle identity `f (g * h) = ρ g (f h) + f g` of a one-cocycle of a representation. -/
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
+
+/-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
+`ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
+theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
+    A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m := by
+  have h := cocycles₁_map_mul f k (k⁻¹ * m * k)
+  rw [show k * (k⁻¹ * m * k) = m * k by group, cocycles₁_map_mul] at h
+  rw [sub_add_eq_add_sub, eq_sub_iff_add_eq]
+  exact h.symm
 
 /-- The value of a one-cocycle at an inverse, `f g⁻¹ = -ρ g⁻¹ (f g)`. -/
 theorem cocycles₁_apply_inv (f : cocycles₁ A) (g : G) : f g⁻¹ = -A.ρ g⁻¹ (f g) := by

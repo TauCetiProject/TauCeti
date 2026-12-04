@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # The action of `G ⧸ N` on `H¹(N, A)`
@@ -79,12 +80,6 @@ theorem conjH1_H1π_apply (g : G) (f : cocycles₁ (res N.subtype A)) :
       (conjH1Coeff N A g) f) :=
   H1π_comp_map_apply _ _ f
 
-variable {N A} in
-theorem mapCocycles₁_conjH1Coeff_apply (g : G) (f : cocycles₁ (res N.subtype A)) (n : N) :
-    mapCocycles₁ (MulAut.conjNormal g⁻¹).toMonoidHom (conjH1Coeff N A g) f n =
-      A.ρ g (f (MulAut.conjNormal g⁻¹ n)) :=
-  (rfl)
-
 /-- Elements of `N` act trivially on `H¹(N, A)`. -/
 theorem conjH1_of_mem {g : G} (hg : g ∈ N) : conjH1 N A g = 𝟙 _ := by
   ext1
@@ -92,13 +87,11 @@ theorem conjH1_of_mem {g : G} (hg : g ∈ N) : conjH1 N A g = 𝟙 _ := by
   induction c using H1_induction_on with | h f => ?_
   rw [ModuleCat.id_apply, conjH1_H1π_apply, H1π_eq_iff]
   refine ⟨f ⟨g, hg⟩, funext fun n ↦ ?_⟩
-  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_conjH1Coeff_apply]
-  let : SMul N A := ⟨fun x a ↦ A.ρ x a⟩
-  have key := smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) ⟨g, hg⟩ n
+  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_apply, conjH1Coeff_hom_apply]
   have hconj : MulAut.conjNormal g⁻¹ n = (⟨g, hg⟩ : N)⁻¹ * n * ⟨g, hg⟩ := by
     ext; simp
-  rw [hconj]
-  exact (sub_eq_iff_eq_add.2 key).symm
+  rw [MulEquiv.coe_toMonoidHom, hconj]
+  exact (sub_eq_iff_eq_add.2 (cocycles₁_map_inv_mul_mul f ⟨g, hg⟩ n)).symm
 
 /-- The representation of `G` on `H¹(N, A)` by conjugation, for a normal subgroup `N`. -/
 def conjH1Representation : Representation k G (H1 (res N.subtype A)) where
@@ -106,16 +99,15 @@ def conjH1Representation : Representation k G (H1 (res N.subtype A)) where
   map_one' := by
     rw [conjH1_of_mem N A N.one_mem, ModuleCat.hom_id, Module.End.one_eq_id]
   map_mul' g h := by
-    refine LinearMap.ext fun c ↦ ?_
-    induction c using H1_induction_on with | h f => ?_
-    rw [mul_apply_eq_comp, conjH1_H1π_apply, conjH1_H1π_apply, conjH1_H1π_apply]
-    refine congrArg _ (cocycles₁_ext fun n ↦ ?_)
-    rw [mapCocycles₁_conjH1Coeff_apply, mapCocycles₁_conjH1Coeff_apply,
-      mapCocycles₁_conjH1Coeff_apply]
-    have hn : MulAut.conjNormal (g * h)⁻¹ n = MulAut.conjNormal h⁻¹ (MulAut.conjNormal g⁻¹ n) := by
-      ext
+    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, conjH1, conjH1, conjH1, ← map_comp]
+    refine congrArg ModuleCat.Hom.hom (map_congr (MonoidHom.ext fun n ↦ ?_) ?_ 1)
+    · ext
       simp [mul_assoc]
-    rw [hn, map_mul, mul_apply_eq_comp]
+    · ext a
+      simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+        Representation.IntertwiningMap.coe_toLinearMap]
+      rw [conjH1Coeff_hom_apply, conjH1Coeff_hom_apply, conjH1Coeff_hom_apply, map_mul,
+        mul_apply_eq_comp]
 
 @[simp]
 theorem conjH1Representation_apply (g : G) :
@@ -149,13 +141,10 @@ theorem quotientH1Representation_mk_apply_res (g : G) (x : H1 A) :
   rw [quotientH1Representation_mk, conjH1Representation_apply, H1π_comp_map_apply,
     conjH1_H1π_apply, H1π_eq_iff]
   refine ⟨F g, funext fun n ↦ ?_⟩
-  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_conjH1Coeff_apply]
-  -- The restriction `mapCocycles₁ N.subtype (𝟙 _) F` evaluates to `F` by definition; Mathlib
-  -- states no evaluation lemma for `mapCocycles₁`, so unfold it with `change`.
-  change A.ρ n (F g) - F g = A.ρ g (F (MulAut.conjNormal g⁻¹ n)) - F n
-  let : SMul G A := ⟨fun x a ↦ A.ρ x a⟩
-  have key := smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul F) g n
-  rw [MulAut.conjNormal_apply, inv_inv]
-  exact (sub_eq_iff_eq_add.2 key).symm
+  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_apply, conjH1Coeff_hom_apply, mapCocycles₁_apply,
+    mapCocycles₁_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply,
+    Representation.IntertwiningMap.id_apply, MulEquiv.coe_toMonoidHom, Subgroup.subtype_apply,
+    MulAut.conjNormal_apply, inv_inv]
+  exact (sub_eq_iff_eq_add.2 (cocycles₁_map_inv_mul_mul F g n)).symm
 
 end TauCeti.groupCohomology
