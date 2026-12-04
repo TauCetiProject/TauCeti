@@ -161,32 +161,26 @@ theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
       AlgHom.mapValue_injective Subtype.val_injective
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
-when its values on the image of the coordinate ring `A` of the model lie in `B`. -/
-theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
-    {g : WithConv (H →ₐ[K] L)} :
-    g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a : A, g (e (1 ⊗ₜ[O] a)) ∈ B := by
-  refine ⟨?_, fun hg ↦ ?_⟩
-  · rintro ⟨x, rfl⟩ a
-    simp
-  · have hmem : WithConv.toConv (restrictCoord e g) ∈
-        MonoidHom.mrange (AlgHom.mapValue (H := A) B.val) :=
-      (AlgHom.mem_mrange_mapValue_iff Subtype.val_injective).2 fun a ↦ by
-        simpa [restrictCoord_apply] using hg a
-    obtain ⟨x, hx⟩ := hmem
-    exact ⟨x, pointsMap_eq_of_mapValue_eq e B hx⟩
-
-/-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of a generating family of the coordinate ring `A` lie in `B`. -/
 theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
     {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
     g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a ∈ s, g (e (1 ⊗ₜ[O] a)) ∈ B := by
-  refine ⟨fun hg a _ ↦ (mem_mrange_pointsMap_iff e B).1 hg a, fun hg ↦ ?_⟩
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ a _
+    simp
   have hlift : restrictCoord e g ∈ Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
     rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
       (a := ((↑) : s → A)) (by simpa using hs)]
     exact fun a ↦ by simpa [restrictCoord_apply] using hg a a.property
   obtain ⟨x, hx⟩ := hlift
   exact ⟨WithConv.toConv x, pointsMap_eq_of_mapValue_eq e B (by simp [hx])⟩
+
+/-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
+when its values on the image of the coordinate ring `A` of the model lie in `B`. -/
+theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    {g : WithConv (H →ₐ[K] L)} :
+    g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a : A, g (e (1 ⊗ₜ[O] a)) ∈ B := by
+  simpa using mem_mrange_pointsMap_iff_of_adjoin_eq_top e B (Algebra.adjoin_univ O A)
 
 end ModelPoints
 

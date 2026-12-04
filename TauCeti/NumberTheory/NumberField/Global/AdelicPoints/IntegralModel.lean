@@ -105,15 +105,6 @@ theorem localPoints_def (v : HeightOneSpectrum R) (hv : v ∉ S) :
   (rfl)
 
 /-- A local point `g ∈ G(K_v)` at a place `v ∉ S` is integral for the model exactly when its values
-on the image of the coordinate algebra `𝓗` of the model lie in `𝒪_v`. -/
-theorem mem_localPoints_iff (v : HeightOneSpectrum R) (hv : v ∉ S)
-    {g : AdelicPoints.LocalPoints R K H v} :
-    g ∈ M.localPoints v hv ↔
-      ∀ a : M.coord, g (M.genericFiberEquiv (1 ⊗ₜ a)) ∈ v.adicCompletionIntegers K := by
-  rw [localPoints_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff]
-  simp only [HeightOneSpectrum.mem_adicCompletionIntegersSubalgebra]
-
-/-- A local point `g ∈ G(K_v)` at a place `v ∉ S` is integral for the model exactly when its values
 on the image of a generating family of the coordinate algebra `𝓗` lie in `𝒪_v`. -/
 theorem mem_localPoints_iff_of_adjoin_eq_top (v : HeightOneSpectrum R) (hv : v ∉ S)
     {s : Set M.coord} (hs : Algebra.adjoin (S.integer K) s = ⊤)
@@ -123,6 +114,14 @@ theorem mem_localPoints_iff_of_adjoin_eq_top (v : HeightOneSpectrum R) (hv : v �
   rw [localPoints_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
     mem_mrange_pointsMap_iff_of_adjoin_eq_top _ _ hs]
   simp only [HeightOneSpectrum.mem_adicCompletionIntegersSubalgebra]
+
+/-- A local point `g ∈ G(K_v)` at a place `v ∉ S` is integral for the model exactly when its values
+on the image of the coordinate algebra `𝓗` of the model lie in `𝒪_v`. -/
+theorem mem_localPoints_iff (v : HeightOneSpectrum R) (hv : v ∉ S)
+    {g : AdelicPoints.LocalPoints R K H v} :
+    g ∈ M.localPoints v hv ↔
+      ∀ a : M.coord, g (M.genericFiberEquiv (1 ⊗ₜ a)) ∈ v.adicCompletionIntegers K := by
+  simpa using M.mem_localPoints_iff_of_adjoin_eq_top v hv (Algebra.adjoin_univ _ _)
 
 /-- The integral points `𝓗(𝒪_v) = Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)` of a model at a place `v ∉ S` are
 isomorphic to the subgroup `SIntegerModel.localPoints` of `G(K_v)`, by the inclusion
