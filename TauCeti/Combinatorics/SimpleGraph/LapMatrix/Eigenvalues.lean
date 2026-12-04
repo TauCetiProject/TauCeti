@@ -139,7 +139,7 @@ theorem lapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
   have hrow (v w : V) : ‖G.lapMatrix ℝ v w‖ ≤ G.signlessLapMatrix ℝ v w := by
     rw [Real.norm_eq_abs, G.abs_lapMatrix_apply]
   exact (Real.le_norm_self _).trans ((spectrum.norm_le_norm_of_mem hspec).trans
-    (G.norm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
+    (G.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
 
 /-- The Laplacian spectrum is the multiset of entries in the sorted eigenvalue list. -/
 theorem lapSpectrum_eq_map_lapEigenvalues :

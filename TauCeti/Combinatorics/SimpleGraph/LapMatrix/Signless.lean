@@ -14,7 +14,9 @@ import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # The signless Laplacian of a graph
@@ -52,9 +54,11 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   symmetric.
 * `SimpleGraph.transpose_signlessLapMatrix`, `SimpleGraph.conjTranspose_signlessLapMatrix`:
   `Qᵀ = Q` and `Qᴴ = Q`, as simp lemmas.
-* `SimpleGraph.signlessLapMatrix_mulVec_one`: `Q 𝟙 = 2 d`.
+* `SimpleGraph.signlessLapMatrix_mulVec_one`, `SimpleGraph.sum_signlessLapMatrix_apply`:
+  the row sums of `Q` are twice the degrees.
+* `SimpleGraph.signlessLapMatrix_apply_nonneg`: the entries of `Q` are nonnegative.
 * `SimpleGraph.abs_lapMatrix_apply`: the entrywise absolute value of `L` is `Q`.
-* `SimpleGraph.norm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix`:
+* `SimpleGraph.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix`:
   the row sums of `Q` bound the `L∞` operator norm of any matrix it dominates in entry norm.
 * `SimpleGraph.signlessLapEigenvalues_le_two_mul_maxDegree`: the spectrum bound
   `spectrum.norm_le_norm_of_mem` bounds all eigenvalues of `Q` by twice the maximum degree.
@@ -192,6 +196,17 @@ theorem signlessLapMatrix_apply_of_ne {R : Type*} [AddMonoidWithOne R] {i j : V}
     G.signlessLapMatrix R i j = G.adjMatrix R i j := by
   simp [signlessLapMatrix, degMatrix, h]
 
+/-- Each entry of the signless Laplacian is nonnegative. -/
+theorem signlessLapMatrix_apply_nonneg {R : Type*} [AddMonoidWithOne R] [Preorder R]
+    [AddLeftMono R] [ZeroLEOneClass R] (i j : V) : 0 ≤ G.signlessLapMatrix R i j := by
+  by_cases h : i = j
+  · subst j
+    rw [signlessLapMatrix_apply_self]
+    rw [← nsmul_one]
+    exact nsmul_nonneg zero_le_one _
+  · rw [signlessLapMatrix_apply_of_ne _ h]
+    exact G.adjMatrix_apply_nonneg i j
+
 /-- The entrywise absolute value of `G.lapMatrix R` is `G.signlessLapMatrix R`. -/
 @[simp] theorem abs_lapMatrix_apply {R : Type*} [AddGroupWithOne R] [Lattice R]
     [AddLeftMono R] [ZeroLEOneClass R] (i j : V) :
@@ -200,11 +215,9 @@ theorem signlessLapMatrix_apply_of_ne {R : Type*} [AddMonoidWithOne R] {i j : V}
   · subst j
     simp [lapMatrix, degMatrix, abs_of_nonneg (Nat.cast_nonneg' (α := R) (G.degree i))]
   · have hL : G.lapMatrix R i j = -G.adjMatrix R i j := by
-      rw [lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply_ne _ h, zero_sub]
-    have hA : 0 ≤ G.adjMatrix R i j := by
-      simp only [adjMatrix_apply]
-      split <;> simp only [zero_le_one, le_rfl]
-    rw [hL, abs_neg, abs_of_nonneg hA, signlessLapMatrix_apply_of_ne _ h]
+      simp [lapMatrix, degMatrix, h]
+    rw [hL, abs_neg, abs_of_nonneg (G.adjMatrix_apply_nonneg i j),
+      signlessLapMatrix_apply_of_ne _ h]
 
 /-- The signless Laplacian is symmetric. -/
 theorem isSymm_signlessLapMatrix (R : Type*) [AddMonoidWithOne R] :
@@ -241,27 +254,23 @@ theorem signlessLapMatrix_mulVec_one {R : Type*} [NonAssocSemiring R] :
   ext i
   simp [signlessLapMatrix, add_mulVec, degMatrix_mulVec_apply, two_mul]
 
-open scoped NNReal in
+/-- The sum of the entries in row `i` of the signless Laplacian is twice the degree of `i`. -/
+@[simp] theorem sum_signlessLapMatrix_apply {R : Type*} [NonAssocSemiring R] (i : V) :
+    ∑ j, G.signlessLapMatrix R i j = 2 * (G.degree i : R) := by
+  simpa only [Matrix.mulVec_apply_eq_sum, mul_one] using
+    congrFun (G.signlessLapMatrix_mulVec_one (R := R)) i
+
 /-- A matrix whose entry norms are bounded by the signless Laplacian has
 `L∞` operator norm at most twice the maximum degree. -/
-theorem norm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix
+theorem linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix
     {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] {A : Matrix V V 𝕜}
     (hA : ∀ i j, ‖A i j‖ ≤ G.signlessLapMatrix ℝ i j) :
     ‖A‖ ≤ 2 * (G.maxDegree : ℝ) := by
-  have hrow (i : V) : (∑ j, ‖A i j‖) ≤ 2 * (G.maxDegree : ℝ) := by
-    have hsum : (∑ j, G.signlessLapMatrix ℝ i j) = 2 * (G.degree i : ℝ) := by
-      simpa only [mulVec, dotProduct, mul_one] using
-        congrFun (G.signlessLapMatrix_mulVec_one (R := ℝ)) i
-    calc
-      _ ≤ ∑ j, G.signlessLapMatrix ℝ i j := sum_le_sum fun j _ ↦ hA i j
-      _ = 2 * (G.degree i : ℝ) := hsum
-      _ ≤ 2 * (G.maxDegree : ℝ) := by gcongr; exact G.degree_le_maxDegree i
-  have hsup : (univ.sup fun i ↦ ∑ j, ‖A i j‖₊) ≤ 2 * (G.maxDegree : ℝ≥0) := by
-    refine Finset.sup_le fun i _ ↦ ?_
-    rw [← NNReal.coe_le_coe, NNReal.coe_sum]
-    simpa only [coe_nnNorm, NNReal.coe_mul, NNReal.coe_ofNat, NNReal.coe_natCast] using hrow i
-  rw [linfty_opNorm_def]
-  exact_mod_cast hsup
+  refine Matrix.linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
+  calc
+    _ ≤ ∑ j, G.signlessLapMatrix ℝ i j := sum_le_sum fun j _ ↦ hA i j
+    _ = 2 * (G.degree i : ℝ) := G.sum_signlessLapMatrix_apply i
+    _ ≤ 2 * (G.maxDegree : ℝ) := by gcongr; exact G.degree_le_maxDegree i
 
 /-- The quadratic form of the signless Laplacian: `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`. -/
 theorem dotProduct_mulVec_signlessLapMatrix_self {R : Type*} [Semiring R] (u : V → R) :
@@ -415,16 +424,16 @@ theorem signlessLapSpectrum_eq_map_signlessLapEigenvalues :
 theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
     0 ≤ G.signlessLapEigenvalues i :=
   (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
+
 /-- Each sorted eigenvalue of `G.signlessLapMatrix ℝ` is at most twice the maximum vertex degree.
 See Brouwer–Haemers, *Spectra of Graphs*, Corollary 3.9.2. -/
 theorem signlessLapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
-    (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ i ≤ 2 * (G.maxDegree : ℝ) := by
-  have hspec :
-      (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ i ∈ spectrum ℝ (G.signlessLapMatrix ℝ) :=
+    G.signlessLapEigenvalues i ≤ 2 * (G.maxDegree : ℝ) := by
+  have hspec : G.signlessLapEigenvalues i ∈ spectrum ℝ (G.signlessLapMatrix ℝ) :=
     (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_mem_spectrum_real i
   have hrow (v w : V) : ‖G.signlessLapMatrix ℝ v w‖ ≤ G.signlessLapMatrix ℝ v w := by
-    rw [← G.abs_lapMatrix_apply, Real.norm_eq_abs, abs_abs]
+    rw [Real.norm_eq_abs, abs_of_nonneg (G.signlessLapMatrix_apply_nonneg v w)]
   exact (Real.le_norm_self _).trans ((spectrum.norm_le_norm_of_mem hspec).trans
-    (G.norm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
+    (G.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
 
 end SimpleGraph
