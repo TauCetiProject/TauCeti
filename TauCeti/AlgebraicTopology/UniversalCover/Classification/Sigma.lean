@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.UniversalCover.Classification.MonodromyEquivalence
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Monodromy.Equivalence
 public import TauCeti.Topology.Covering.Sigma
 public import TauCeti.Topology.Homotopy.Sigma
 

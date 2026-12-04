@@ -50,6 +50,7 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   `Lᵖ(𝕋ᵈ)` as a function, and its Fourier coefficients.
 * `TauCeti.UnitAddTorus.norm_sum_smul_mFourierLp_add`: multiplying a trigonometric polynomial by
   a monomial `eₘ` preserves its `Lᵖ` norm.
+* `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
 -/
 
 public section
@@ -340,6 +341,20 @@ theorem norm_sum_smul_mFourierLp_add (p : ℝ≥0∞) [Fact (1 ≤ p)] (s : Fins
   rw [hx, hx', Finset.sum_map]
   simp only [addRightEmbedding_apply, add_sub_cancel_right, mFourier_add, ← mul_assoc,
     ← Finset.sum_mul, norm_mul, norm_mFourier_apply, mul_one]
+
+/-- Every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`: it has modulus `1`, and the torus
+has measure one. -/
+@[simp]
+theorem norm_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → ℤ) :
+    ‖(mFourierLp p n : Lp ℂ p (volume : Measure (UnitAddTorus d)))‖ = 1 := by
+  have h : eLpNorm (mFourierLp p n : Lp ℂ p (volume : Measure (UnitAddTorus d))) p volume =
+      eLpNorm (fun _ : UnitAddTorus d ↦ (1 : ℂ)) p volume :=
+    eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) aestronglyMeasurable_const (by
+      filter_upwards [coeFn_mFourierLp p n] with x hx
+      rw [hx, norm_mFourier_apply, norm_one])
+  have := isProbabilityMeasure_volume (d := d)
+  rw [Lp.norm_def, h, eLpNorm_const _ (zero_lt_one.trans_le Fact.out).ne' (NeZero.ne _)]
+  simp
 
 end Lp
 

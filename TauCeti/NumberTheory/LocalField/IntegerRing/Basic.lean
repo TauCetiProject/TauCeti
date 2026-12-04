@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Subring.Torsion
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
@@ -162,18 +163,48 @@ theorem ramificationIndex_eq_ramificationIdx_integralClosure
   let e := integerRingEquivIntegralClosure K L
   have : IsDiscreteValuationRing (integralClosure 𝒪[K] L) :=
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e
-  -- Supplied directly: instance search tries Mathlib's `IsLocalHom` route first and times out.
-  have := Ideal.liesOver_maximalIdeal_of_isIntegral (R := 𝒪[K])
-    (maximalIdeal (integralClosure 𝒪[K] L))
-  rw [ramificationIndex_eq_ramificationIdx,
-    ← Ideal.ramificationIdx'_eq_ramificationIdx 𝓂[K]
-      (maximalIdeal (integralClosure 𝒪[K] L)) (IsDiscreteValuationRing.not_a_field 𝒪[K]),
-    ← Ideal.ramificationIdx'_eq_ramificationIdx 𝓂[K] 𝓂[L]
-      (IsDiscreteValuationRing.not_a_field 𝒪[K])]
+  -- Supplied directly: instance search for this `IsLocalHom` times out.
+  have : IsLocalHom (algebraMap 𝒪[K] (integralClosure 𝒪[K] L)) := by
+    rw [← e.toAlgHom.comp_algebraMap]
+    infer_instance
   have hcomap : (maximalIdeal (integralClosure 𝒪[K] L)).comap e = 𝓂[L] :=
     IsLocalRing.eq_maximalIdeal
       (Ideal.comap_isMaximal_of_surjective e e.surjective)
-  simpa only [hcomap] using
-    𝓂[K].ramificationIdx'_comap_eq e (maximalIdeal (integralClosure 𝒪[K] L))
+  have hmax : 𝓂[L].map (e : 𝒪[L] →+* integralClosure 𝒪[K] L) =
+      maximalIdeal (integralClosure 𝒪[K] L) := by
+    rw [← hcomap]
+    exact Ideal.map_comap_of_surjective _ e.surjective _
+  -- Transport `𝓂[K] 𝒪[L] = 𝓂[L] ^ e` along `e`, which commutes with the structure maps.
+  have h := congrArg (Ideal.map (e : 𝒪[L] →+* integralClosure 𝒪[K] L))
+    (map_maximalIdeal_eq_maximalIdeal_pow K L)
+  rw [Ideal.map_map, Ideal.map_pow, hmax] at h
+  refine (TauCeti.IsDiscreteValuationRing.ramificationIdx_eq_of_map_maximalIdeal_eq_pow ?_).symm
+  convert h using 2
+  exact (e.toAlgHom.comp_algebraMap).symm
+
+/-- The integral closure of `𝒪[K]` in a compatible algebraic local field extension `L/K` is a
+discrete valuation ring. -/
+instance isDiscreteValuationRing_integralClosure :
+    _root_.IsDiscreteValuationRing (integralClosure 𝒪[K] L) :=
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
+    (integerRingEquivIntegralClosure K L)
+
+/-- The structure map `𝒪[K] → integralClosure 𝒪[K] L` for a compatible algebraic local field
+extension `L/K` is a local homomorphism. -/
+instance isLocalHom_algebraMap_integralClosure :
+    IsLocalHom (algebraMap 𝒪[K] (integralClosure 𝒪[K] L)) := by
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  let e := integerRingEquivIntegralClosure K L
+  rw [← e.toAlgHom.comp_algebraMap]
+  infer_instance
+
+/-- The residue field of `integralClosure 𝒪[K] L` for a compatible algebraic local field
+extension `L/K` is finite. -/
+instance finite_residueField_integralClosure :
+    Finite (ResidueField (integralClosure 𝒪[K] L)) :=
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  Finite.of_equiv (ResidueField 𝒪[L])
+    (ResidueField.mapEquiv (integerRingEquivIntegralClosure K L).toRingEquiv).toEquiv
 
 end TauCeti

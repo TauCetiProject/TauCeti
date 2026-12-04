@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
 public import TauCeti.Algebra.Homology.SpectralObject.PageHomology
+public import TauCeti.Algebra.Homology.SpectralObject.Zero
+public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 
 /-!
 # Convergence bounds of a spectral object
@@ -70,6 +72,8 @@ bounds `min m 1` and `1` in every cohomological degree `m`.
   filtration of the abutment is bounded by `a` and `b`.
 * `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isZero_abutment`: convergence bounds
   with `b ≤ a` force the abutment to vanish.
+* `CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_zero`: the zero spectral object has
+  convergence bounds `a, b` in every degree.
 * `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isIso_spectralSequencePageXToEInfty`,
   `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isIso_spectralSequencePageXToPageX`,
   `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.page_d_eq_zero`: under convergence
@@ -168,10 +172,15 @@ theorem isIso_abutmentFiltrationι (h : X.HasConvergenceBounds n a b) {j : ℤ} 
 vanish: its filtration is the whole abutment at `b` and vanishes there. -/
 theorem isZero_abutment (h : X.HasConvergenceBounds n a b) (hba : b ≤ a) :
     IsZero (X.abutment n) :=
-  have := h.isIso_abutmentFiltrationι (le_refl b)
-  (h.isZero_abutmentFiltration hba).of_iso (asIso (X.abutmentFiltrationι b n)).symm
+  X.isZero_abutment_of_isZero_abutmentFiltration hba (h.isZero_abutmentFiltration le_rfl)
+    (h.isIso_abutmentFiltrationι le_rfl)
 
 end HasConvergenceBounds
+
+/-- The zero spectral object indexed by `EInt` has convergence bounds `a, b` in every degree. -/
+lemma hasConvergenceBounds_zero (n a b : ℤ) : (zero C EInt).HasConvergenceBounds n a b :=
+  .of_isZero (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
+    (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
 
 section Convergence
 
@@ -227,6 +236,52 @@ theorem page_d_eq_zero (h : X.HasConvergenceBounds n a b) (r : ℤ) (hr : 2 ≤ 
     ((X.spectralSequence coreE₂Cohomological).page r hr).d i j = 0 := by
   have := h.isIso_spectralSequencePageXToPageX r (r + 1) hr (by lia) pq hn hra hrb
   exact X.page_d_eq_zero_of_isIso_spectralSequencePageXToPageX r hr pq n hn _ _ hij
+
+/-- The page objects and both differentials at a position stabilize after the degreewise bound. -/
+theorem stabilisesAt (h : X.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
+    (hn : n = pq.1 + pq.2) {r : ℤ} (hr : 2 ≤ r)
+    (ha : pq.2 - a + 2 ≤ r) (hb : b - pq.2 + 1 ≤ r) :
+    (X.spectralSequence coreE₂Cohomological).StabilisesAt pq r hr := by
+  rw [SpectralSequence.stabilisesAt_iff_forall_d_eq_zero _ pq r hr]
+  intro s hs pq'
+  exact ⟨h.page_d_eq_zero s (hr.trans hs) pq hn (ha.trans hs) (hb.trans hs) (.inl rfl),
+    h.page_d_eq_zero s (hr.trans hs) pq hn (ha.trans hs) (hb.trans hs) (.inr rfl)⟩
+
+/-- After stabilization, the canonical page isomorphism is the transition map of the
+spectral object. -/
+theorem pageXIsoOfStabilises_hom (h : X.HasConvergenceBounds n a b)
+    (pq : ℤ × ℤ) (hn : n = pq.1 + pq.2) {r : ℤ} (hr : 2 ≤ r)
+    (ha : pq.2 - a + 2 ≤ r) (hb : b - pq.2 + 1 ≤ r) (s : ℤ) (hrs : r ≤ s) :
+    ((X.spectralSequence coreE₂Cohomological).pageXIsoOfStabilises pq r hr
+      (h.stabilisesAt pq hn hr ha hb) s hrs).hom =
+      X.spectralSequencePageXToPageX r s hr hrs pq n hn
+        (h.isZero_H_add_one _ (by omega)) (h.isZero_H_add_one _ (by omega)) := by
+  let E := X.spectralSequence coreE₂Cohomological
+  let hstab := h.stabilisesAt pq hn hr ha hb
+  have hzero (t : ℤ) (hrt : r ≤ t) :
+      IsZero ((X.H (n + 1)).obj (mk₁ (homOfLE
+        (bot_le : (⊥ : EInt) ≤ ((pq.2 - t + 2 : ℤ) : EInt))))) :=
+    h.isZero_H_add_one _ (by omega)
+  induction s, hrs using Int.leInduction with
+  | base =>
+    rw [SpectralSequence.pageXIsoOfStabilises_self, Iso.refl_hom,
+      X.spectralSequencePageXToPageX_self]
+  | succ t hrt ih =>
+    have hstep :
+        ((E.page t (hr.trans hrt)).XIsoHomologyOfDEqZero pq
+          (hstab.dTo_eq_zero hrt) (hstab.dFrom_eq_zero hrt)).hom ≫
+          (E.iso t (t + 1) pq rfl (hr.trans hrt)).hom =
+        X.spectralSequencePageXToPageX t (t + 1) (hr.trans hrt) (by omega) pq n hn
+          (hzero t hrt) (hzero (t + 1) (by omega)) := by
+      let K := E.page t (hr.trans hrt)
+      let e := K.iCyclesIso pq _ rfl (hstab.dFrom_eq_zero hrt)
+      apply (cancel_epi e.hom).1
+      rw [HomologicalComplex.XIsoHomologyOfDEqZero_hom, ← Category.assoc,
+        ← Category.assoc, Iso.hom_inv_id, Category.id_comp]
+      exact (X.iCycles_spectralSequencePageXToPageX t (t + 1) rfl (hr.trans hrt)
+        pq n hn (hzero t hrt) (hzero (t + 1) (by omega))).symm
+    rw [E.pageXIsoOfStabilises_add_one pq r hr hstab t hrt, Iso.trans_hom, Iso.trans_hom, ih]
+    erw [hstep, X.spectralSequencePageXToPageX_comp]
 
 /-- Under convergence bounds `a, b` in degree `n`, the limit object `X.EInfty q n` vanishes for
 `q < a`: it is the graded piece `F_{q+1} H^n / F_q H^n`, and `F_{q+1} H^n` vanishes. -/

@@ -42,7 +42,9 @@ category the underlying decomposition of the identity is
 satisfying a predicate `p` is an isomorphism whenever all excluded summands are zero objects
 (`TauCeti.biproductSubtypeIsoOfIsZero`). Reindexing the family of a biproduct descent or lift along
 an equivalence preserves and reflects being an isomorphism
-(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`). A
+(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`), and so
+does changing the summands and the target along isomorphisms compatible with the family
+(`TauCeti.isIso_biproductDesc_iff_of_comp_eq`). A
 biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty`). The comparison
 isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
 (`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
@@ -550,6 +552,24 @@ theorem isIso_biproductLift_iff_of_equiv {X : C} {ψ : ∀ b, X ⟶ M b} :
 
 end Reindex
 
+section Comp
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {J : Type w} {X X' : J → C}
+  [HasBiproduct X] [HasBiproduct X'] {Y Y' : C}
+
+/-- If `a' j ≫ t = u j ≫ a j` for isomorphisms `t` and `u j`, then the biproduct descent of the
+`a' j` is an isomorphism exactly when that of the `a j` is. -/
+theorem isIso_biproductDesc_iff_of_comp_eq {a : ∀ j, X j ⟶ Y} {a' : ∀ j, X' j ⟶ Y'}
+    (u : ∀ j, X' j ⟶ X j) (t : Y' ⟶ Y) [IsIso t] [∀ j, IsIso (u j)]
+    (hau : ∀ j, a' j ≫ t = u j ≫ a j) :
+    IsIso (biproduct.desc a') ↔ IsIso (biproduct.desc a) := by
+  have : IsIso (biproduct.map u) := (biproduct.mapIso fun j ↦ asIso (u j)).isIso_hom
+  have hfac : biproduct.desc a' ≫ t = biproduct.map u ≫ biproduct.desc a :=
+    biproduct.hom_ext' _ _ fun j ↦ by simp [hau]
+  rw [← isIso_comp_right_iff _ t, hfac, isIso_comp_left_iff]
+
+end Comp
+
 end TauCeti
 
 namespace CategoryTheory.Limits
@@ -557,6 +577,36 @@ namespace CategoryTheory.Limits
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
   {D : Type u'} [Category.{w'} D] [HasZeroMorphisms D]
   {E : Type*} [Category* E] [HasZeroMorphisms E]
+
+/-- The forward map of the singleton biproduct isomorphism is its sole projection. -/
+@[simp high]
+theorem biproductUniqueIso_hom_eq_π {J : Type*} [Unique J] (A : J → C)
+    [HasBiproduct A] : (biproductUniqueIso A).hom = biproduct.π A default := by
+  apply biproduct.hom_ext'
+  intro i
+  obtain rfl : i = default := Subsingleton.elim _ _
+  simp [biproductUniqueIso_hom, limitBiconeOfUnique]
+
+/-- The inverse of the singleton biproduct isomorphism is the inclusion of its sole summand. -/
+@[simp high]
+theorem biproductUniqueIso_inv_eq_ι {J : Type*} [Unique J] (A : J → C)
+    [HasBiproduct A] : (biproductUniqueIso A).inv = biproduct.ι A default := by
+  apply (cancel_mono (biproductUniqueIso A).hom).1
+  rw [Iso.inv_hom_id, biproductUniqueIso_hom_eq_π, biproduct.ι_π_self]
+
+/-- A biproduct descent over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductDesc_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {Y : C} {φ : ∀ j, A j ⟶ Y} : IsIso (biproduct.desc φ) ↔ IsIso (φ default) := by
+  rw [← biproduct.ι_desc φ default, ← biproductUniqueIso_inv_eq_ι]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_left (biproductUniqueIso A).inv _⟩
+
+/-- A biproduct lift over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductLift_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {X : C} {ψ : ∀ j, X ⟶ A j} : IsIso (biproduct.lift ψ) ↔ IsIso (ψ default) := by
+  rw [← biproduct.lift_π ψ default, ← biproductUniqueIso_hom_eq_π]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_right _ (biproductUniqueIso A).hom⟩
 
 /-- The composite of functors preserving biproducts of shape `J` preserves them. -/
 instance (priority := 100) preservesBiproductsOfShape_comp (J : Type w) (F : C ⥤ D)

@@ -45,7 +45,9 @@ Integrally `H_{n+1}(X; ℤ) ≅ ℤ/m` for every `m`
 (`TauCeti.isZero_sphereMappingCone_singularHomology_int_top`), so for `m ≠ 0` the space `X` is the
 Moore space `M(ℤ/m, n + 1)`; for `m = 0` it has the homology of `Sⁿ⁺¹ ∨ Sⁿ⁺²`. If `m` is a unit
 in `R`, all positive-degree homology with coefficients in `R` vanishes
-(`TauCeti.isZero_sphereMappingCone_singularHomology_of_isUnit`). For instance the Moore space
+(`TauCeti.isZero_sphereMappingCone_singularHomology_of_isUnit`). For every `m` the
+positive-degree homology with coefficients in `R` is killed by `m`
+(`TauCeti.zsmul_eq_zero_sphereMappingCone_singularHomology`). For instance the Moore space
 `M(ℤ/3, 2) = S² ∪_f D³`, with `f` of degree `3`, has the mod-`2` homology of a point while its
 integral homology is not that of a point.
 
@@ -61,6 +63,8 @@ integral homology is not that of a point.
   multiplication by `m` is injective.
 * `TauCeti.isZero_sphereMappingCone_singularHomology_of_isUnit`: the space is `R`-acyclic when the
   degree is a unit of `R`.
+* `TauCeti.zsmul_eq_zero_sphereMappingCone_singularHomology`: the positive-degree homology is
+  killed by the degree `m`.
 * `TauCeti.sphereMappingConeSingularHomologyIntLinearEquiv`,
   `TauCeti.isZero_sphereMappingCone_singularHomology_int_top`: the integral homology, that of the
   Moore space `M(ℤ/m, n + 1)` for `m ≠ 0`.
@@ -252,6 +256,35 @@ theorem isZero_sphereMappingCone_singularHomology_of_isUnit (hm : IsUnit (m : R)
   · subst h2
     exact isZero_sphereMappingCone_singularHomology_top h R f b hf hm.isRegular.right
   exact isZero_sphereMappingCone_singularHomology_of_ne h R f hk h1 h2
+
+include h hf in
+/-- **The positive-degree homology of a Moore space is killed by its degree.** For
+`f : Sⁿ⁺¹ → Sⁿ⁺¹` of degree `m`, every class `z` of `Hₖ(Sⁿ⁺¹ ∪_f Dⁿ⁺²; R)`, `k ≠ 0`, satisfies
+`m • z = 0`: the only such groups that need not vanish are `H_{n+1} ≅ R / R m` and
+`H_{n+2} ≅ {r : R | r * m = 0}`. -/
+theorem zsmul_eq_zero_sphereMappingCone_singularHomology {k : ℕ} (hk : k ≠ 0)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
+      (ModuleCat.of R R)).obj (TopCat.of (sphereMappingCone f))) :
+    m • z = 0 := by
+  by_cases h1 : k = n + 1
+  · subst h1
+    let e := sphereMappingConeSingularHomologyLinearEquiv h R f b hf
+    apply e.injective
+    obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (e z)
+    rw [map_zsmul, map_zero, ← hr, ← Submodule.Quotient.mk_smul]
+    simpa [Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] using
+      ⟨r, (Int.cast_commute m r).eq.symm⟩
+  by_cases h2 : k = n + 1 + 1
+  · subst h2
+    let e := sphereMappingConeSingularHomologyTopLinearEquiv h R f b hf
+    apply e.injective
+    have hy : (e z : R) * m = 0 := by
+      simpa only [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, smul_eq_mul] using
+        (e z).property
+    ext
+    simp [zsmul_eq_mul, (Int.cast_commute m _).eq, hy]
+  exact (ModuleCat.isZero_iff_subsingleton.1
+    (isZero_sphereMappingCone_singularHomology_of_ne h R f hk h1 h2)).elim _ _
 
 end Ring
 

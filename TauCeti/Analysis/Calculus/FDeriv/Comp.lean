@@ -22,7 +22,11 @@ By the chain rule, the differential of `f ∘ φ` at `b` is the differential of 
 precomposed with that of `φ` at `b`. When the latter is invertible, one vanishes exactly when the
 other does, so criticality does not depend on the coordinates. When `φ` is `C¹`, its differential
 is locally bounded, so near a point the differential of `f ∘ φ` is at most a fixed multiple of that
-of `f`, and estimates bounding a function by its differential survive changes of coordinates.
+of `f`, and estimates bounding a function by its differential survive changes of coordinates. If
+moreover the differential of `φ` has a continuous right inverse at the point, as for a submersion,
+the differential of `f` is near the point at most a fixed multiple of that of `f ∘ φ`, so estimates
+bounding a function from above by its differential, such as Łojasiewicz's gradient inequality,
+pass from `f` to `f ∘ φ`.
 
 If a map `φ` fixes a point `x` and `f ∘ φ = ψ ∘ f` near `x`, then the chain rule applied to both
 sides shows that the derivatives intertwine as well: `f' ∘ φ' = ψ' ∘ f'`, where `f'`, `φ'` and `ψ'`
@@ -56,6 +60,9 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `f x` is injective does not change the kernel of the differential of `f` at `x`.
 * `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`: near a point where `φ` is `C¹`, the
   differential of `f ∘ φ` is at most a fixed multiple of that of `f`.
+* `TauCeti.exists_norm_fderiv_le_mul_norm_fderiv_comp`: conversely, if moreover the differential
+  of `φ` there has a continuous right inverse, the differential of `f` is at most a fixed multiple
+  of that of `f ∘ φ`.
 * `ContinuousLinearMap.fderiv_comp_right_of_rightInverse`,
   `ContinuousLinearMap.fderiv_comp_left_of_leftInverse`: the chain rule for precomposition with a
   split surjection and postcomposition with a split injection, with no differentiability
@@ -64,8 +71,13 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `ContinuousLinearMap.comp_comp_eq_of_hasFDerivAt_comp_left`: postcomposition with an embedding
   `Φ` turns the derivatives of `k` into those of `Φ ∘ k`, and every derivative of `Φ ∘ k` arises
   this way when `Φ` is a split injection.
+* `TauCeti.norm_fderiv_comp_smul`, `TauCeti.norm_fderiv_comp_smul_sub`: precomposition with
+  `w ↦ a • w` scales the norm of a Fréchet derivative, and the distance between two of them, by
+  `|a|`.
 * `TauCeti.fderiv_comp_add_smul`: `fderiv 𝕜` of `w ↦ f (c + a • w)` at `w` is `a` times
   `fderiv 𝕜 f (c + a • w)`, for every `f`.
+* `TauCeti.fderiv_comp_neg`: the derivative of the reflection `w ↦ f (-w)` at `z` is minus the
+  derivative of `f` at `-z`, for every `f`.
 * `TauCeti.fderiv_comp_smul_apply`: `fderiv 𝕜 (fun w ↦ f (c • w)) x v` equals
   `fderiv 𝕜 f (c • x) (c • v)`, for every `f` and a scalar `c` of a division semiring `𝕜'` over
   which `E` is a module, with each `w ↦ c • w` continuous and commuting with `𝕜`.
@@ -155,12 +167,57 @@ theorem exists_norm_fderiv_comp_le_mul_norm_fderiv {f : E → G} {φ : F → E} 
         rw [mul_comm]
         exact mul_le_mul_of_nonneg_right hKy (norm_nonneg _)
 
-/-- Precomposing a real-valued function with scalar multiplication scales the norm of its
-Fréchet derivative by the absolute value of the scalar. -/
-theorem norm_fderiv_comp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → ℝ} (a : ℝ) (x : E) :
+/-- **A submersive change of coordinates distorts the differential by a locally bounded factor.**
+If `g` agrees near `x` with `f ∘ φ`, where `φ` is differentiable near `x` with derivative continuous
+at `x` and having a continuous right inverse `R` there, then near `x` the differential of `f` at
+`φ y` has norm at most a fixed multiple of that of `g` at `y`. No differentiability of `f` is
+needed: where `f` is not differentiable at `φ y`, its differential there is `0`. This is the
+reverse of `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`. -/
+theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} {g : F → G} {x : F}
+    {R : E →L[𝕜] F} (hg : g =ᶠ[nhds x] f ∘ φ) (hφ : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 φ y)
+    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E) :
+    ∃ K > 0, ∀ᶠ y in nhds x, ‖fderiv 𝕜 f (φ y)‖ ≤ K * ‖fderiv 𝕜 g y‖ := by
+  refine ⟨2 * ‖R‖ + 1, by positivity, ?_⟩
+  -- Near `x`, `fderiv 𝕜 φ y` stays within `1 / (2 ‖R‖)` of `fderiv 𝕜 φ x`.
+  have hδ : ∀ᶠ y in nhds x, ‖fderiv 𝕜 φ y - fderiv 𝕜 φ x‖ * ‖R‖ ≤ 1 / 2 := by
+    have h : Filter.Tendsto (fun y ↦ ‖fderiv 𝕜 φ y - fderiv 𝕜 φ x‖ * ‖R‖) (nhds x) (nhds 0) := by
+      simpa using ((hφ'.sub (continuousAt_const (y := fderiv 𝕜 φ x))).norm.tendsto.mul_const ‖R‖)
+    exact h.eventually (ge_mem_nhds (by norm_num))
+  filter_upwards [hg.eventuallyEq_nhds, hφ, hδ] with y hgy hφy hδy
+  by_cases hfy : DifferentiableAt 𝕜 f (φ y)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hfy, norm_zero]
+    positivity
+  rw [hgy.fderiv_eq, fderiv_comp y hfy hφy]
+  -- Write `A = fderiv 𝕜 f (φ y)` and `L = fderiv 𝕜 φ y`. Then `A = (A ∘ L - A ∘ (L - L₀)) ∘ R`
+  -- with `L₀ = fderiv 𝕜 φ x`, so `‖A‖ ≤ (‖A ∘ L‖ + ‖A‖ / (2 ‖R‖)) ‖R‖`.
+  set A := fderiv 𝕜 f (φ y)
+  set L := fderiv 𝕜 φ y
+  have hA : A = (A ∘L L - A ∘L (L - fderiv 𝕜 φ x)) ∘L R := by
+    rw [ContinuousLinearMap.comp_sub, sub_sub_cancel, ContinuousLinearMap.comp_assoc, hR,
+      ContinuousLinearMap.comp_id]
+  have h₁ : ‖A‖ ≤ (‖A ∘L L‖ + ‖A‖ * ‖L - fderiv 𝕜 φ x‖) * ‖R‖ := by
+    conv_lhs => rw [hA]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans ?_) (norm_nonneg R))
+    linarith [ContinuousLinearMap.opNorm_comp_le A (L - fderiv 𝕜 φ x)]
+  nlinarith [norm_nonneg A, norm_nonneg R, norm_nonneg (A ∘L L)]
+
+/-- Precomposing a function between real normed spaces with scalar multiplication scales the
+norm of its Fréchet derivative by the absolute value of the scalar. -/
+theorem norm_fderiv_comp_smul {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} (a : ℝ) (x : E) :
     ‖fderiv ℝ (fun y ↦ f (a • y)) x‖ = |a| * ‖fderiv ℝ f (a • x)‖ := by
   rw [_root_.fderiv_comp_smul a, norm_smul, Real.norm_eq_abs]
+
+/-- Precomposing two functions between real normed spaces with the same scalar multiplication
+scales the distance between their Fréchet derivatives, at any two points, by the absolute value of
+the scalar. -/
+theorem norm_fderiv_comp_smul_sub {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (f g : E → F) (a : ℝ) (x y : E) :
+    ‖fderiv ℝ (fun z ↦ f (a • z)) x - fderiv ℝ (fun z ↦ g (a • z)) y‖ =
+      |a| * ‖fderiv ℝ f (a • x) - fderiv ℝ g (a • y)‖ := by
+  rw [_root_.fderiv_comp_smul, _root_.fderiv_comp_smul, ← smul_sub, norm_smul, Real.norm_eq_abs]
 
 /-- **The chain rule for an affine change of variables.** `fderiv 𝕜` of `w ↦ f (c + a • w)` at
 `w` is `a` times `fderiv 𝕜 f (c + a • w)`. Like `fderiv_comp_smul`, this holds for every `f`: if
@@ -168,6 +225,12 @@ theorem norm_fderiv_comp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 theorem fderiv_comp_add_smul (f : E → F) (c : E) (a : 𝕜) (w : E) :
     fderiv 𝕜 (fun w ↦ f (c + a • w)) w = a • fderiv 𝕜 f (c + a • w) := by
   rw [_root_.fderiv_comp_smul (f := fun y ↦ f (c + y)), fderiv_comp_add_left]
+
+/-- The derivative of the reflection `w ↦ f (-w)` at `z` is minus the derivative of `f` at `-z`.
+Like `fderiv_comp_smul`, this holds for every `f`. -/
+theorem fderiv_comp_neg (f : E → F) (z : E) :
+    fderiv 𝕜 (fun w ↦ f (-w)) z = -fderiv 𝕜 f (-z) := by
+  simpa only [neg_one_smul] using _root_.fderiv_comp_smul (f := f) (x := z) (-1 : 𝕜)
 
 /-- **The chain rule for precomposition with a scalar multiplication.** Let `𝕜'` be a division
 semiring and `E` a `𝕜'`-module such that multiplication `w ↦ c • w` by each fixed scalar `c : 𝕜'`

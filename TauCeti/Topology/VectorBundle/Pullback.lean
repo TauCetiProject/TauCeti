@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Fibres and linear charts of pullback bundles
@@ -24,11 +25,13 @@ so Mathlib's `FiberBundle.pullback` and `VectorBundle.pullback` apply to stateme
 fibre topology from the norm, such as those about smooth sections with fibre inner products over an
 open subset. A pulled-back
 linear trivialization also induces the original fibre equivalence at the image point
-(`Bundle.Trivialization.linearEquivAt_pullback`,
+(`Bundle.Trivialization.linearEquivAt_pullback`, `Bundle.Trivialization.linearMapAt_pullback`,
 `Bundle.Trivialization.continuousLinearEquivAt_pullback` and
 `Bundle.Trivialization.continuousLinearMapAt_pullback`), and reads coordinates back into the fibre
 as the original one does (`Bundle.Trivialization.symm_pullback`,
-`Bundle.Trivialization.pullback_symmL_apply`). Restricting a chart whose source lies in the base
+`Bundle.Trivialization.pullback_symmL_apply`). The continuous linear transition between two
+pulled-back charts is the original transition at the image point
+(`Bundle.Trivialization.coordChangeL_pullback`). Restricting a chart whose source lies in the base
 set of a trivialization to an open subset gives a chart whose source lies in the base set of the
 trivialization pulled back along the inclusion
 (`Bundle.Trivialization.subtypeRestr_source_subset_pullback_baseSet`). The pullbacks of
@@ -119,6 +122,36 @@ theorem linearEquivAt_pullback (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
   apply LinearEquiv.ext
   intro v
   exact congrArg Prod.snd (e.pullback_apply f ⟨b, v⟩)
+
+/-- The continuous linear transition between two pulled-back trivializations is the original
+transition at the image point, and both transitions equal the identity outside the overlap.
+On the overlap this bundles the pointwise transition formula from the fiber-bundle pullback
+module. -/
+@[simp]
+theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
+    (f : K) (b : B') :
+    (e.pullback f).coordChangeL 𝕜 (e'.pullback f) b = e.coordChangeL 𝕜 e' (f b) := by
+  have hmem : b ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet ↔
+      f b ∈ e.baseSet ∩ e'.baseSet := by
+    simp only [pullback_baseSet, Set.mem_inter_iff, Set.mem_preimage]
+  by_cases hb : f b ∈ e.baseSet ∩ e'.baseSet
+  · apply ContinuousLinearEquiv.toLinearEquiv_injective
+    rw [coe_coordChangeL' _ _ (hmem.mpr hb), coe_coordChangeL' _ _ hb]
+    rw [linearEquivAt_pullback, linearEquivAt_pullback]
+    -- The pullback fibre and its module structure are the ambient ones at `f b`.
+    rfl
+  · rw [coordChangeL_of_notMem _ _ _ (hb ∘ hmem.mp), coordChangeL_of_notMem _ _ _ hb]
+
+/-- A pulled-back linear chart, extended by zero off the base set, is the original one at the
+image point. -/
+@[simp]
+theorem linearMapAt_pullback (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (f : K) (b : B') :
+    (e.pullback f).linearMapAt 𝕜 b = e.linearMapAt 𝕜 (f b) := by
+  ext v
+  -- `v : (f *ᵖ E) b` is `E (f b)` only after unfolding, so the unfolding of the right side is
+  -- applied as a term at type `E (f b)`.
+  simp only [linearMapAt_apply, pullback_baseSet, Set.mem_preimage, pullback_apply]
+  exact (e.linearMapAt_apply v).symm
 
 /-- A pulled-back chart reads coordinates back into the fibre as the original chart does at the
 image point. -/

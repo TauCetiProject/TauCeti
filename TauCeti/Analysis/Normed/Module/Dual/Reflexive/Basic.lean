@@ -26,7 +26,11 @@ The converse uses `ContinuousLinearMap.surjective_of_norm_le_norm_comp`, the
 surjectivity criterion for an operator whose adjoint is bounded below. The bidual
 isometry is Mathlib's `NormedSpace.inclusionInDoubleDualLi`. Through it, every bounded bilinear
 form on `E* × E` over a reflexive space `E` is `(f, x) ↦ f (T x)` for an operator `T` of no larger
-norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`).
+norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`). Hahn–Banach
+and the same isometry give the lifting used for saddle-point problems: if the transpose of a
+bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies the inf-sup condition
+`β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
+(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`).
 
 Finally, `LinearIsometry.surjective_of_surjective_inclusionInDoubleDual` is the standard
 surjectivity criterion for representing the dual of a reflexive space: a linear isometry from a
@@ -36,6 +40,8 @@ points.
 ## References
 
 * R. E. Megginson, *An Introduction to Banach Space Theory*, §2.6.
+* A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
+  PDEs*, Springer, 2021, Lemmas C.40 and C.42 (the lifting under an inf-sup condition).
 -/
 
 public section
@@ -76,7 +82,7 @@ theorem surjective_inclusionInDoubleDual_of_finiteDimensional :
   obtain ⟨x, hx⟩ := (Module.bijective_dual_eval 𝕜 E).2 (χ.toLinearMap ∘ₗ e.toLinearMap)
   refine ⟨x, ContinuousLinearMap.ext fun f ↦ ?_⟩
   have := LinearMap.congr_fun hx (e.symm f)
-  rwa [LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply] at this
+  rwa [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at this
 
 variable (𝕜 E) in
 /-- Evaluation identifies a finite-dimensional normed space with its continuous double dual, as a
@@ -145,6 +151,39 @@ theorem exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   rw [he, dual_def, hTx]
   exact (B.le_opNorm₂ f x).trans_eq (mul_right_comm _ _ _)
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Lifting under an inf-sup condition.** Let `B : E →L[𝕜] F⋆` be a bounded bilinear form on a
+reflexive space `E` whose transpose `q ↦ B (·) q` is bounded below, `β ‖q‖ ≤ ‖B.flip q‖` with
+`0 < β`. Then every `g ∈ F⋆` is `B u` for some `u` with `β ‖u‖ ≤ ‖g‖`. Only `E` need be
+reflexive, and no completeness is assumed. -/
+theorem exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip
+    (hE : Surjective (inclusionInDoubleDual 𝕜 E)) (B : E →L[𝕜] StrongDual 𝕜 F) {β : ℝ}
+    (hβ : 0 < β) (hB : ∀ q, β * ‖q‖ ≤ ‖B.flip q‖) (g : StrongDual 𝕜 F) :
+    ∃ u, B u = g ∧ β * ‖u‖ ≤ ‖g‖ := by
+  have hinj : Injective B.flip := (injective_iff_map_eq_zero _).2 fun q hq ↦ by
+    have := hB q
+    rw [hq, norm_zero] at this
+    exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hβ)
+  let e := LinearEquiv.ofInjective (B.flip : F →ₗ[𝕜] StrongDual 𝕜 E) hinj
+  -- The functional `B.flip q ↦ g q` on the range of `B.flip`, of norm at most `‖g‖ / β`.
+  let φ₀ := g.toLinearMap ∘ₗ e.symm.toLinearMap
+  have hbound (x : LinearMap.range (B.flip : F →ₗ[𝕜] StrongDual 𝕜 E)) :
+      ‖φ₀ x‖ ≤ ‖g‖ / β * ‖x‖ := by
+    have hx : β * ‖e.symm x‖ ≤ ‖x‖ := by
+      have h := hB (e.symm x)
+      rwa [← ContinuousLinearMap.coe_coe, LinearEquiv.ofInjective_symm_apply] at h
+    calc ‖φ₀ x‖ ≤ ‖g‖ * ‖e.symm x‖ := g.le_opNorm _
+      _ ≤ ‖g‖ * (‖x‖ / β) := by gcongr; rwa [le_div_iff₀' hβ]
+      _ = ‖g‖ / β * ‖x‖ := by ring
+  let φ := φ₀.mkContinuous (‖g‖ / β) fun x ↦ hbound x
+  obtain ⟨Φ, hΦ, hΦn⟩ := exists_extension_norm_eq _ φ
+  obtain ⟨u, rfl⟩ := hE Φ
+  refine ⟨u, ContinuousLinearMap.ext fun q ↦ ?_, ?_⟩
+  · simpa [φ, φ₀, e] using hΦ (e q)
+  · rw [← le_div_iff₀' hβ, ← (inclusionInDoubleDualLi 𝕜 (E := E)).norm_map u]
+    exact hΦn.trans_le (LinearMap.mkContinuous_norm_le _ (by positivity) _)
 
 end Bilinear
 

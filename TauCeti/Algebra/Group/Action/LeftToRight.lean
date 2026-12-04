@@ -38,6 +38,8 @@ and pretransitivity.
 ## Main results
 
 * `TauCeti.LeftToRightAction.op_smul_equiv`: `op g • equiv G X x = equiv G X (g⁻¹ • x)`.
+* `TauCeti.LeftToRightAction.comp_equiv_symm_op_smul_of_forall_smul_eq`: a projection
+  invariant under the left action stays invariant under the converted right action.
 * `TauCeti.LeftToRightAction.forall_op_smul_eq_imp_eq_iff`: the converted right action is free if
   and only if the original left action is free.
 * `TauCeti.LeftToRightAction.isPretransitive_iff`: the converted right action is pretransitive if
@@ -111,6 +113,13 @@ theorem op_smul_equiv (g : G) (x : X) :
 theorem equiv_symm_op_smul (g : G) (y : LeftToRightAction G X) :
     (equiv G X).symm (op g • y) = g⁻¹ • (equiv G X).symm y :=
   (rfl)
+
+/-- If the left action preserves `π`, the converted right action preserves the fibres of the
+transported projection `π ∘ (equiv G X).symm`. -/
+theorem comp_equiv_symm_op_smul_of_forall_smul_eq {B : Type*} (π : X → B)
+    (hπ : ∀ (g : G) (x : X), π (g • x) = π x) (g : G) (y : LeftToRightAction G X) :
+    (π ∘ (equiv G X).symm) (op g • y) = (π ∘ (equiv G X).symm) y := by
+  simpa only [Function.comp_apply, equiv_symm_op_smul] using hπ g⁻¹ ((equiv G X).symm y)
 
 /-- An element `g : Gᵐᵒᵖ` acts on `equiv G X x` by `g.unop⁻¹` on the left. -/
 theorem smul_equiv (g : Gᵐᵒᵖ) (x : X) :

@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Ideal.Int
 public import Mathlib.RingTheory.RamificationInertia.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # An effective count of ideals of bounded norm
@@ -349,25 +350,12 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
 private theorem encodeIdeal_injOn :
     Set.InjOn (encodeIdeal F) {I : Ideal (𝓞 F) | I ≠ ⊥} := by
   intro I hI J hJ h_eq
-  -- The multiplicity of every nonzero prime is recovered from the encoding, so it agrees.
-  have hcount : ∀ {P : Ideal (𝓞 F)}, P.IsPrime → P ≠ ⊥ →
-      (normalizedFactors I).count P = (normalizedFactors J).count P := by
-    intro P hPp hP0
-    rw [count_eq_padicValNat F hPp hP0, count_eq_padicValNat F hPp hP0, h_eq]
-  -- Hence the factor multisets agree, hence the ideals.
-  have hms : normalizedFactors I = normalizedFactors J := by
-    refine Multiset.ext.mpr fun P => ?_
-    by_cases hmem : P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J
-    · obtain hP | hP := hmem
-      · have hPp : P.IsPrime := isPrime_of_prime (prime_of_normalized_factor P hP)
-        have hP0 : P ≠ ⊥ := ne_zero_of_mem_normalizedFactors hP
-        exact hcount hPp hP0
-      · have hPp : P.IsPrime := isPrime_of_prime (prime_of_normalized_factor P hP)
-        have hP0 : P ≠ ⊥ := ne_zero_of_mem_normalizedFactors hP
-        exact hcount hPp hP0
-    · rw [not_or] at hmem
-      rw [Multiset.count_eq_zero_of_notMem hmem.1, Multiset.count_eq_zero_of_notMem hmem.2]
-  rw [← Ideal.prod_normalizedFactors_eq_self hI, ← Ideal.prod_normalizedFactors_eq_self hJ, hms]
+  -- The multiplicity of every prime factor is recovered from the encoding, so it agrees.
+  refine Ideal.eq_of_forall_count_normalizedFactors_eq hI hJ fun P hP ↦ ?_
+  have hPp : P.IsPrime := hP.elim (fun h ↦ isPrime_of_prime (prime_of_normalized_factor P h))
+    fun h ↦ isPrime_of_prime (prime_of_normalized_factor P h)
+  have hP0 : P ≠ ⊥ := hP.elim ne_zero_of_mem_normalizedFactors ne_zero_of_mem_normalizedFactors
+  rw [count_eq_padicValNat F hPp hP0, count_eq_padicValNat F hPp hP0, h_eq]
 
 end
 

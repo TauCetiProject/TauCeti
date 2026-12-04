@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -198,11 +200,9 @@ theorem NumberField.InfinitePlace.ideleInfiniteCoord_ofFiniteIdele
 @[simp]
 theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele
     (v : HeightOneSpectrum R) (a : (FiniteAdeleRing R K)ˣ) :
-    v.ideleFiniteCoord (IdeleGroup.ofFiniteIdele R K a) =
-      Units.map (RestrictedProduct.evalMonoidHom _ v) a :=
+    v.ideleFiniteCoord (IdeleGroup.ofFiniteIdele R K a) = FiniteAdeleRing.unitsProj K v a :=
   Units.ext <| by
-    rw [coe_ideleFiniteCoord, IdeleGroup.coe_ofFiniteIdele]
-    exact (Units.coe_map (RestrictedProduct.evalMonoidHom _ v) a).symm
+    rw [coe_ideleFiniteCoord, IdeleGroup.coe_ofFiniteIdele, FiniteAdeleRing.coe_unitsProj_apply]
 
 /-- The finite coordinate of the idele built from the principal finite idele of `x ∈ Kˣ` is the
 image of `x` in the completion. -/
@@ -348,6 +348,27 @@ theorem coe_ideleNorm (x : IdeleGroup (𝓞 K) K) :
       (∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord x)) *
         ∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(v.ideleFiniteCoord x : v.adicCompletion K)‖ :=
   Real.coe_toNNReal _ (ideleNormAux_nonneg x)
+
+/-- With infinite component `1`, the idele norm equals the norm of the underlying finite adele. -/
+theorem coe_ideleNorm_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 K) K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K) K y) : ℝ≥0) : ℝ) =
+      ‖(y : FiniteAdeleRing (𝓞 K) K)‖ := by
+  rw [coe_ideleNorm, FiniteAdeleRing.norm_eq_finprod_of_unit]
+  simp only [InfinitePlace.ideleInfiniteCoord_ofFiniteIdele, Units.val_one, map_one,
+    Finset.prod_const_one, one_mul, HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele,
+    FiniteAdeleRing.coe_unitsProj_apply]
+
+/-- The finite idele norm of an everywhere-integral unit is one. -/
+@[simp]
+theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRing (𝓞 K) K)ˣ}
+    (hy : y ∈ FiniteAdeleRing.integralUnits (𝓞 K) K) :
+    ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K) K y) = 1 := by
+  apply Units.ext
+  apply NNReal.coe_injective
+  rw [coe_ideleNorm_ofFiniteIdele, FiniteAdeleRing.norm_eq_finprod_of_unit]
+  have hv (v : HeightOneSpectrum (𝓞 K)) : ‖(y : FiniteAdeleRing (𝓞 K) K) v‖ = 1 :=
+    Valued.toNormedField.norm_eq_one_iff.mpr (FiniteAdeleRing.mem_integralUnits_iff.mp hy v)
+  simp only [hv, finprod_one, Units.val_one, NNReal.coe_one]
 
 /-- For an idele whose finite part is an everywhere-integral unit, the idele norm is the mixed norm
 of its infinite part. -/

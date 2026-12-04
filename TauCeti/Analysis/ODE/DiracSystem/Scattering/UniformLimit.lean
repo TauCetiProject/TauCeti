@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
+
+/-!
+# Uniform convergence of Dirac scattering truncations
+
+For a potential integrable on the positive half-line, the transmission and reflection
+coefficients of the truncations converge uniformly in the closed upper half-plane.
+The norm error is bounded by the difference between the exponential of the full potential
+mass and the exponential of the mass up to the truncation time.
+-/
+
+public section
+
+open MeasureTheory Filter Set
+open scoped Interval Topology
+
+namespace TauCeti
+
+private theorem uniformCauchySeqOn_diracScattering {q : ℝ → ℂ}
+    (hq : IntegrableOn q (Ici 0)) :
+    UniformCauchySeqOn (fun (t : ℝ) (z : ℂ) ↦ (diracScatteringA q t z, diracScatteringB q t z))
+      atTop {z : ℂ | 0 ≤ z.im} := by
+  refine Metric.uniformCauchySeqOn_iff.mpr fun ε hε ↦ ?_
+  let C := Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖)
+  have hnorm : IntegrableOn (fun r ↦ ‖q r‖) (Ici 0) := hq.norm
+  have hmass := hnorm.mono_set Ioi_subset_Ici_self
+  have hlim := (hmass.tendsto_exp_intervalIntegral tendsto_id).const_sub C
+  have hε' : C - C < ε := by simpa only [sub_self] using hε
+  have he := hlim.eventually (eventually_lt_nhds hε')
+  obtain ⟨N, hN⟩ := eventually_atTop.mp he
+  have hordered (s t : ℝ) (hs : max N 0 ≤ s) (hst : s ≤ t) (z : ℂ) (hz : 0 ≤ z.im) :
+      dist (diracScatteringA q t z, diracScatteringB q t z)
+        (diracScatteringA q s z, diracScatteringB q s z) < ε := by
+    have hs₀ : 0 ≤ s := (le_max_right N 0).trans hs
+    have hstq := norm_diracScatteringA_sub_add_norm_diracScatteringB_sub_le
+      (hq.mono_set Icc_subset_Ici_self) hs₀ hst hz
+    rw [Prod.dist_eq]
+    simp only [dist_eq_norm]
+    refine ((max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)).trans hstq).trans_lt ?_
+    have hbound := hmass.exp_intervalIntegral_le_exp_integral_Ioi
+      (ae_of_all _ fun _ ↦ norm_nonneg _) (hs₀.trans hst)
+    exact (sub_le_sub_right hbound _).trans_lt
+      (hN s ((le_max_left N 0).trans hs))
+  refine ⟨max N 0, fun m hm n hn z hz ↦ ?_⟩
+  rcases le_total n m with hnm | hmn
+  · exact hordered n m hn hnm z hz
+  · rw [dist_comm]
+    exact hordered m n hm hmn z hz
+
+/-- For a potential integrable on the positive half-line, the finite-time scattering coefficients
+converge uniformly on the closed upper half-plane. At every nonnegative time the sum of the
+two norm errors is bounded by the difference of the exponentials of the full and truncated
+potential masses. -/
+theorem exists_tendstoUniformlyOn_diracScattering {q : ℝ → ℂ}
+    (hq : IntegrableOn q (Ici 0)) :
+    ∃ F : ℂ → ℂ × ℂ,
+      TendstoUniformlyOn (fun (t : ℝ) (z : ℂ) ↦ (diracScatteringA q t z, diracScatteringB q t z))
+        F atTop {z : ℂ | 0 ≤ z.im} ∧
+      ∀ (t : ℝ) (z : ℂ), 0 ≤ t → 0 ≤ z.im →
+        ‖diracScatteringA q t z - (F z).1‖ + ‖diracScatteringB q t z - (F z).2‖ ≤
+          Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖) - Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) := by
+  have hc := uniformCauchySeqOn_diracScattering hq
+  obtain ⟨F, hF⟩ := hc.exists_tendstoUniformlyOn
+  refine ⟨F, hF, fun t z ht hz ↦ ?_⟩
+  have hp := hF.tendsto_at hz
+  have ha := (hp.fst_nhds.sub (tendsto_const_nhds (x := diracScatteringA q t z))).norm
+  have hb := (hp.snd_nhds.sub (tendsto_const_nhds (x := diracScatteringB q t z))).norm
+  simp only [norm_sub_rev (diracScatteringA q t z), norm_sub_rev (diracScatteringB q t z)]
+  have hnorm : IntegrableOn (fun r ↦ ‖q r‖) (Ici 0) := hq.norm
+  have hmass := hnorm.mono_set Ioi_subset_Ici_self
+  apply le_of_tendsto_of_tendsto (ha.add hb)
+    ((hmass.tendsto_exp_intervalIntegral tendsto_id).sub_const _)
+  filter_upwards [eventually_ge_atTop t] with T hT
+  exact norm_diracScatteringA_sub_add_norm_diracScatteringB_sub_le
+    (hq.mono_set Icc_subset_Ici_self) ht hT hz
+
+end TauCeti

@@ -52,6 +52,8 @@ basic properties of Morse pseudo-gradients are the ones proved here.
 * `TauCeti.IsBottAdaptedPseudoGradient.eq_zero_iff`: the zeros of an adapted pseudo-gradient are
   exactly the critical points of `f`.
 * `TauCeti.IsBottAdaptedPseudoGradient.neg`: `-X` is adapted to `-f`.
+* `TauCeti.IsBottAdaptedPseudoGradient.zero`: the zero field is adapted to a constant function,
+  in the charts `TauCeti.MorseBottChart.const`.
 * `TauCeti.IsBottAdaptedPseudoGradient.strictAnti_comp`: `f` is strictly antitone along an integral
   curve that never meets a critical point.
 * `TauCeti.IsBottAdaptedPseudoGradient.mdifferentiable` and
@@ -418,6 +420,17 @@ theorem neg (hX : IsBottAdaptedPseudoGradient f X) : IsBottAdaptedPseudoGradient
   exists_morseBottChart y hy := by
     obtain ⟨φ, hφ⟩ := hX.exists_morseBottChart y (mfderiv_neg_eq_zero_iff.1 hy)
     exact ⟨φ.neg, φ.coord_mfderiv_neg hφ⟩
+
+variable (E M) in
+/-- **The zero field is adapted to a constant function** in the Morse–Bott sense: every point is a
+critical point, and the zero field is linear, with all weights `0`, in the Morse–Bott chart
+`TauCeti.MorseBottChart.const` of the constant function. -/
+theorem zero [FiniteDimensional ℝ E] (c : ℝ) :
+    IsBottAdaptedPseudoGradient (fun _ : M ↦ c) (0 : (z : M) → TangentSpace 𝓘(ℝ, E) z) where
+  contMDiff := (Bundle.contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ, E) : M → Type _)).of_le le_top
+  mvfderiv_apply_lt_zero _ hx := absurd (mfderiv_const ..) hx
+  exists_morseBottChart x _ :=
+    ⟨MorseBottChart.const E c x, fun _ _ ↦ MorseBottChart.coord_mfderiv_const_zero c x⟩
 
 end IsBottAdaptedPseudoGradient
 

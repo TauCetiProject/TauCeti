@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Integrable functions vanishing against continuous functions
@@ -47,6 +50,9 @@ measure.
 * `MeasureTheory.Integrable.integral_smul_eq_zero_of_span_closure_eq_top`: on a compact space, if
   the integrals of an integrable function against a family of continuous scalar functions with
   dense span vanish, then its integrals against all continuous scalar functions vanish.
+* `MeasureTheory.Continuous.eq_zero_of_forall_integral_smul_eq_zero`: on a compact space with an
+  open-positive finite measure, a continuous scalar function whose integral against every
+  continuous function vanishes is identically zero.
 -/
 
 public section
@@ -67,9 +73,7 @@ theorem Integrable.ae_eq_zero_of_forall_integral_smul_eq_zero (hf : Integrable f
     (h : ∀ φ : X →ᵇ ℝ, ∫ x, φ x • f x ∂μ = 0) : f =ᵐ[μ] 0 := by
   refine ae_eq_zero_of_forall_setIntegral_isClosed_eq_zero hf fun F hF ↦ ?_
   -- The real-valued versions of the continuous approximations of the indicator of `F`.
-  let φ (n : ℕ) : X →ᵇ ℝ :=
-    ⟨⟨fun x ↦ hF.apprSeq n x, NNReal.continuous_coe.comp (hF.apprSeq n).continuous⟩,
-      (hF.apprSeq n).map_bounded'⟩
+  let φ (n : ℕ) : X →ᵇ ℝ := (hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith
   have hφ (n : ℕ) (x : X) : φ n x = hF.apprSeq n x := rfl
   have hlim : Tendsto (fun n ↦ ∫ x, φ n x • f x ∂μ) atTop (𝓝 (∫ x in F, f x ∂μ)) := by
     rw [← integral_indicator hF.measurableSet]
@@ -150,21 +154,11 @@ theorem Integrable.ae_eq_zero_of_forall_integral_hasCompactSupport_smul_eq_zero
     _ ≤ ∫ x, (U \ K).indicator (fun x ↦ ‖f x‖) x ∂μ := by
         refine norm_integral_le_of_norm_le ((integrable_indicator_iff hUK).2 hf.norm.integrableOn)
           (ae_of_all _ fun x ↦ ?_)
-        rw [norm_smul]
-        by_cases hxK : x ∈ K
-        · simp [hKs hxK, hφK hxK, (U \ K).indicator_nonneg (fun _ _ ↦ norm_nonneg _)]
-        by_cases hxU : x ∈ U
-        · rw [Set.indicator_of_mem (Set.mem_sdiff_of_mem hxU hxK)]
-          refine mul_le_of_le_one_left (norm_nonneg _) ?_
-          have := hφ01 x
-          rw [Real.norm_eq_abs, abs_le]
-          by_cases hxs : x ∈ s
-          · simp only [hxs, Set.indicator_of_mem, Pi.one_apply, Set.mem_Icc] at this ⊢
-            constructor <;> linarith
-          · simp only [hxs, not_false_eq_true, Set.indicator_of_notMem, Set.mem_Icc] at this ⊢
-            constructor <;> linarith
-        · have hxs : x ∉ s := fun h ↦ hxU (hsU h)
-          simp [hxs, hxU, hφU hxU]
+        rw [norm_smul, Real.norm_eq_abs]
+        refine (mul_le_mul_of_nonneg_right
+          (TauCeti.abs_indicator_one_sub_le_indicator_sdiff hKs hsU hφK hφU hφ01 x)
+          (norm_nonneg _)).trans_eq ?_
+        by_cases hx : x ∈ U \ K <;> simp [hx]
     _ = ∫ x in U \ K, ‖f x‖ ∂μ := integral_indicator hUK
     _ ≤ 0 + ε := by
         rw [zero_add, integral_norm_eq_lintegral_eNorm hf.aestronglyMeasurable.restrict]
@@ -210,6 +204,16 @@ theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable
     ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hS) fun ψ hψ ↦ by
       rw [hLc, h ψ hψ, zero_apply]
   rw [← hLc, hL0, zero_apply]
+
+/-- On a compact space with an open-positive finite measure, a continuous scalar function whose
+integral against every continuous function vanishes is identically zero. -/
+theorem Continuous.eq_zero_of_forall_integral_smul_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [RCLike 𝕜] {g : X → 𝕜} (hg : Continuous g)
+    (h : ∀ φ : C(X, 𝕜), ∫ x, φ x • g x ∂μ = 0) : g = 0 := by
+  refine hg.eq_zero_of_integral_inner_self_eq_zero (𝕜 := 𝕜) (μ := μ) ?_
+  simpa only [RCLike.inner_apply', ← RCLike.star_def, ContinuousMap.coe_mk, smul_eq_mul] using
+    h ⟨fun x ↦ star (g x), continuous_star.comp hg⟩
 
 end DenseSpan
 

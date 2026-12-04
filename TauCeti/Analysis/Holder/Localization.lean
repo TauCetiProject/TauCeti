@@ -50,18 +50,18 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The cutoff product has a bounded derivative of every available order, with the binomial
-Leibniz bound. The source function is unrestricted outside the open set. -/
+/-- The binomial Leibniz bound for a cutoff product only uses bounds on the derivatives of the
+source function on the support of the cutoff. -/
 theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
-    (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
+    (hfb : ∀ i ≤ k, ∀ x ∈ tsupport χ, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
     (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
     ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M := by
-  by_cases hx : x ∈ s
+  by_cases hx : x ∈ tsupport χ
   · have hjorder : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj
-    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn hx hjorder
-    simp_rw [iteratedFDerivWithin_of_isOpen _ hs hx] at h
+    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn (hχs hx) hjorder
+    simp_rw [iteratedFDerivWithin_of_isOpen _ hs (hχs hx)] at h
     refine h.trans ?_
     calc
       _ ≤ ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * N * M := by
@@ -75,7 +75,7 @@ theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F}
         congr 2
         exact_mod_cast Nat.sum_range_choose j
   · have h0 : (fun y => χ y • f y) =ᶠ[𝓝 x] 0 := by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h => hx (hχs h)] with y hy
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
       simp [hy]
     rw [(h0.iteratedFDeriv (𝕜 := ℝ) j).self_of_nhds]
     have hnonneg : (0 : ℝ) ≤ 2^j * N * M := by positivity
@@ -193,7 +193,8 @@ theorem holderWith_iteratedFDeriv_cutoff_smul_of_thickening_subset {k : ℕ} {s 
     exact holderOnWith_iteratedFDeriv_smul_of_convex (hf.mono hB) hχ isOpen_ball
       (convex_ball x δ) hα (fun j hj y hy ↦ hfb j hj y (hB hy)) hχb (hfH.mono hB)
   have hbd : ∀ x, ‖iteratedFDeriv ℝ k (fun x ↦ χ x • f x) x‖ ≤ (2 : ℝ) ^ k * N * M :=
-    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl hfb
+    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl
+      (fun i hi y hy ↦ hfb i hi y (hts hy))
       (fun i hi ↦ hχb i (by omega))
   have h := HolderOnWith.of_dist_lt_of_dist_le (s := univ) (r := α) (D := 2 * 2 ^ k * N * M) hδ
     (K := (2 : ℝ≥0) ^ k * N * (H + 6 * M))
@@ -282,7 +283,8 @@ noncomputable def cutoff : CkHolderSpace k α E F :=
   ofContDiff (fun x => χ x • f x)
     (hf.contDiff_smul_of_tsupport_subset hs (hχ.of_le (by simp)).contDiffOn hχs)
     (fun j hj => ⟨(2 : ℝ)^j * N * M,
-      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
+      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+        (fun i hi y hy ↦ hfb i hi y (hχs hy))
         (fun i hi => hχb i (by omega))⟩)
     ⟨_, holderWith_iteratedFDeriv_cutoff_smul hf hχ hs hc hχs hα hfb hχb hfH⟩
 
@@ -299,8 +301,8 @@ theorem norm_iteratedFDeriv_cutoff_le {j : ℕ} (hj : j ≤ k) (x : E) :
     ‖_root_.iteratedFDeriv ℝ j (cutoff hf hχ hs hc hχs hα hfb hχb hfH) x‖ ≤
       (2 : ℝ)^j * N * M := by
   rw [coe_cutoff]
-  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
-    (fun i hi => hχb i (by omega)) x
+  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+    (fun i hi y hy ↦ hfb i hi y (hχs hy)) (fun i hi => hχb i (by omega)) x
 
 /-- The complete native supremum-plus-top-seminorm is controlled by local data. -/
 theorem norm_cutoff_le : ‖cutoff hf hχ hs hc hχs hα hfb hχb hfH‖ ≤

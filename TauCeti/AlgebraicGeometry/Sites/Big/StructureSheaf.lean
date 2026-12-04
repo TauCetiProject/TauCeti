@@ -179,6 +179,15 @@ lemma gaObjSpecEquiv_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (a : Γ(Spec
 lemma gaObjSpecEquiv_symm_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (r : R) :
     (gaObjSpecEquiv S R h).symm r = (Scheme.ΓSpecIso R).inv r := (rfl)
 
+/-- Under `gaObjSpecEquiv`, restricting `𝔾_a` along a morphism of affine `S`-schemes induced by
+a ring map `f` applies `f`. -/
+lemma gaObjSpecEquiv_map_apply {R R' : CommRingCat.{u}} {h : Spec R ⟶ S} {h' : Spec R' ⟶ S}
+    (g : Over.mk h' ⟶ Over.mk h) (f : R ⟶ R') (hg : g.left = Spec.map f)
+    (a : Γ(Spec R, ⊤)) :
+    gaObjSpecEquiv S R' h' ((Ga S).obj.map g.op a) = f (gaObjSpecEquiv S R h a) := by
+  rw [Ga_map_apply, gaObjSpecEquiv_apply, gaObjSpecEquiv_apply, hg, ← CommRingCat.comp_apply,
+    ΓSpecIso_naturality, CommRingCat.comp_apply]
+
 /-- The multiplicative group `𝔾_m : T ↦ Γ(T, O_T)ˣ` on the big fpqc site over `S`, written
 additively so that it is a sheaf of abelian groups. -/
 @[expose]
@@ -235,6 +244,12 @@ noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
 @[simp]
 lemma powHom_app_apply (n : ℕ) (T : Over S) (u : Additive Γ(T.left, ⊤)ˣ) :
     (powHom S n).hom.app (op T) u = Additive.ofMul (u.toMul ^ n) := (rfl)
+
+/-- The first power map of `𝔾_m` is the identity. -/
+@[simp]
+lemma powHom_one : powHom S 1 = 𝟙 (Gm S) := by
+  ext T u
+  exact (powHom_app_apply S 1 T.unop u).trans (congrArg Additive.ofMul (pow_one _))
 
 /-- On an affine test scheme `Spec R`, the `n`-th power map of `𝔾_m` is `u ↦ uⁿ` on `Rˣ`,
 which is multiplication by `n` in additive notation. -/

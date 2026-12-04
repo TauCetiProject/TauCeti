@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.Index
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -52,6 +52,9 @@ def castZMod (n : ℕ) : H →+ ZMod n :=
 This sends a class of coordinate `d` to `1` when `d` and `k` are coprime. -/
 def invMulCastZMod (d k : ℕ) : H →+ ZMod k :=
   (AddMonoidHom.mulLeft ((d : ZMod k)⁻¹)).comp (f.castZMod k)
+
+/-- Reduction modulo `n` is `f` followed by the cast `ℤ → ZMod n`. -/
+theorem castZMod_eq_comp (n : ℕ) : f.castZMod n = (Int.castAddHom (ZMod n)).comp f := (rfl)
 
 @[simp]
 theorem castZMod_apply (n : ℕ) (x : H) :

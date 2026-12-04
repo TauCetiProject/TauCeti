@@ -100,6 +100,13 @@ noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : S
     (i j : DoubleAlong A) : DoubleAlong A → (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ) :=
   DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
 
+/-- The doubled transition is the conjugate extension of the folded transition of `C`. -/
+theorem doubleAlongCoordChange_def (C : FiniteRankBundleCore ℂ X) (A : Set X)
+    (i j : DoubleAlong A) :
+    doubleAlongCoordChange C A i j =
+      DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j)) :=
+  (rfl)
+
 @[simp] theorem doubleAlongCoordChange_inl (C : FiniteRankBundleCore ℂ X) (i j : DoubleAlong A)
     (x : X) :
     doubleAlongCoordChange C A i j (DoubleAlong.inl A x) =
@@ -189,6 +196,30 @@ noncomputable def doubleAlong (C : FiniteRankBundleCore ℂ X) (hC : C.IsRealAlo
       coordChange_comp := fun i j k y hy v =>
         doubleAlongCoordChange_comp hC i j k y hy.1.1 hy.1.2 hy.2 v }
   indexAt_eq := fun _ => rfl
+
+/-- Any core over the double has the same restriction to the glued subset through either sheet,
+since the two sheet inclusions agree there (`DoubleAlong.inl_comp_subtypeVal`). -/
+theorem pullback_inl_subtypeVal_eq_inr {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) :
+    (D.pullback (DoubleAlong.inl A)).pullback (ContinuousMap.subtypeVal A) =
+      (D.pullback (DoubleAlong.inr A)).pullback (ContinuousMap.subtypeVal A) := by
+  rw [pullback_comp, pullback_comp, DoubleAlong.inl_comp_subtypeVal]
+
+/-- The comparison of the two seam restrictions is the identity on every fibre. -/
+@[simp] theorem fiberMap_eqToHom_pullback_inl_subtypeVal_eq_inr {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) (x : A) :
+    (eqToHom (pullback_inl_subtypeVal_eq_inr D)).fiberMap x =
+      ContinuousLinearMap.id 𝕜 (Fin D.rank → 𝕜) := by
+  ext v i
+  exact fiberMap_eqToHom_apply _ x v i
+
+/-- The inverse comparison of the two seam restrictions is the identity on every fibre. -/
+@[simp] theorem fiberMap_eqToHom_pullback_inl_subtypeVal_eq_inr_symm {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) (x : A) :
+    (eqToHom (pullback_inl_subtypeVal_eq_inr D).symm).fiberMap x =
+      ContinuousLinearMap.id 𝕜 (Fin D.rank → 𝕜) := by
+  ext v i
+  exact fiberMap_eqToHom_apply _ x v i
 
 section Double
 
@@ -454,7 +485,7 @@ theorem inChartCoordinates_doubleAlong_conjExtend (φ : C ⟶ C') (i j y : Doubl
       (doubleAlongCoordChange C A i y y)) = DoubleAlong.conjExtend A (fun x =>
         C.core.inChartCoordinates C'.core (DoubleAlong.fold A i) (DoubleAlong.fold A j) x
           (φ.fiberMap x)) y := by
-    rw [doubleAlongCoordChange, doubleAlongCoordChange, ← DoubleAlong.conjExtend_comp,
+    rw [doubleAlongCoordChange_def, doubleAlongCoordChange_def, ← DoubleAlong.conjExtend_comp,
       ← DoubleAlong.conjExtend_comp]
     exact DoubleAlong.conjExtend_congr A (inChartCoordinates_core C C' _ _ _ _).symm
   exact h
@@ -503,6 +534,15 @@ theorem fiberMap_doubleAlongMap (y : DoubleAlong A) :
       (star (toConv (φ.fiberMap x))).ofConv := by
   rw [fiberMap_doubleAlongMap, DoubleAlong.conjExtend_inr]
   exact fun hx => (ContinuousLinearMap.IntrinsicStar.isSelfAdjoint_iff_map_star _).2 (hφ x hx)
+
+/-- The double of a bundle map whose fibre maps commute with coordinatewise conjugation at every
+point is the bundle map at the folded point, on both sheets. -/
+theorem fiberMap_doubleAlongMap_of_forall_star
+    (hφ' : ∀ x v, φ.fiberMap x (star v) = star (φ.fiberMap x v)) (y : DoubleAlong A) :
+    (doubleAlongMap hC hC' φ hφ).fiberMap y = φ.fiberMap (DoubleAlong.fold A y) := by
+  rw [fiberMap_doubleAlongMap]
+  exact DoubleAlong.conjExtend_of_forall_isSelfAdjoint A
+    (fun x ↦ (ContinuousLinearMap.IntrinsicStar.isSelfAdjoint_iff_map_star _).2 (hφ' x)) y
 
 /-- Doubling preserves identities. -/
 @[simp] theorem doubleAlongMap_id (h : ∀ a ∈ A, ∀ v, (𝟙 C : C ⟶ C).fiberMap a (star v) =

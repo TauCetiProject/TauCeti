@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Data.Set.Card
+public import TauCeti.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.Star.BigOperators
 
 /-!
@@ -30,14 +31,25 @@ a *free* tuple rather than as the data of a polynomial subtype.
 * `TauCeti.Polynomial.monicOfCoeff`: the monic polynomial `X ^ n + ∑ i, c i * X ^ i` of degree `n`
   whose `n` lower coefficients are `c`.
 * `TauCeti.Polynomial.monic_monicOfCoeff`, `TauCeti.Polynomial.natDegree_monicOfCoeff`,
-  `TauCeti.Polynomial.eval_monicOfCoeff`: its monicity, its degree and its values.
+  `TauCeti.Polynomial.natDegree_eq_of_map_eq_monicOfCoeff`, `TauCeti.Polynomial.eval_monicOfCoeff`:
+  its monicity, its degree and its values.
 * `TauCeti.Polynomial.star_eval_monicOfCoeff`: over a commutative star ring, conjugating its value
   conjugates the coefficients and the argument.
+* `TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add`: it is `X ^ n` plus the polynomial of degree
+  `< n` with coefficients `c` under `Polynomial.degreeLTEquiv`.
 * `TauCeti.Polynomial.coeff_monicOfCoeff` and `TauCeti.Polynomial.monicOfCoeff_coeff`: the
   coefficients are read back off, and every monic polynomial of degree `n` arises this way, so the
   two constructions are mutually inverse.
+* `TauCeti.Polynomial.monicOfCoeff_degreeLTEquiv_monicEquivDegreeLT`: over a nontrivial semiring,
+  it inverts Mathlib's bundled correspondence `Polynomial.monicEquivDegreeLT` followed by
+  `Polynomial.degreeLTEquiv`.
 * `TauCeti.Polynomial.ncard_setOf_monic_natDegree_eq_and`: counting monic polynomials of degree
   `n` with a property is counting the coefficient tuples whose polynomial has it.
+* `TauCeti.Polynomial.monicsOfDegree`, `TauCeti.Polynomial.mem_monicsOfDegree`,
+  `TauCeti.Polynomial.card_monicsOfDegree`: the monic polynomials of degree `n` over a finite
+  semiring as a finset, with its membership and its cardinality `#R ^ n`.
+* `TauCeti.Polynomial.sum_monicsOfDegree`: over a finite nontrivial semiring, a sum over the monic
+  polynomials of degree `n` is a sum over their lower coefficients.
 * `TauCeti.Polynomial.monicOfCoeff_add_single_zero`: moving the constant coefficient by `t` adds
   the constant `t`.
 * `TauCeti.Polynomial.translateCoeff a c`: the lower coefficients of
@@ -64,6 +76,28 @@ open Polynomial
 
 namespace Polynomial
 
+section MonicsOfDegree
+
+variable (R : Type*) [Semiring R]
+
+/-- The finset of the monic polynomials of degree `d` over a finite semiring. -/
+noncomputable def monicsOfDegree [Finite R] (d : ℕ) : Finset R[X] :=
+  (finite_setOf_monic_natDegree_eq R d).toFinset
+
+variable {R} in
+@[simp]
+theorem mem_monicsOfDegree [Finite R] {d : ℕ} {g : R[X]} :
+    g ∈ monicsOfDegree R d ↔ g.Monic ∧ g.natDegree = d := by
+  simp [monicsOfDegree]
+
+/-- Over a finite nontrivial semiring `R` there are `#R ^ d` monic polynomials of degree `d`. -/
+theorem card_monicsOfDegree [Finite R] [Nontrivial R] (d : ℕ) :
+    (monicsOfDegree R d).card = Nat.card R ^ d := by
+  rw [monicsOfDegree, ← Set.ncard_eq_toFinset_card _ (finite_setOf_monic_natDegree_eq R d),
+    ncard_setOf_monic_natDegree_eq]
+
+end MonicsOfDegree
+
 section OfCoeff
 
 variable {R : Type*} [CommSemiring R] {n : ℕ}
@@ -75,6 +109,12 @@ analytic dependence on the coefficients against: `Sym.coeffEquiv_symm_apply` des
 inverse chart as its root multiset. -/
 noncomputable def monicOfCoeff (c : Fin n → R) : R[X] :=
   X ^ n + ∑ i : Fin n, monomial (i : ℕ) (c i)
+
+/-- `TauCeti.Polynomial.monicOfCoeff c` is `X ^ n` plus the polynomial of degree `< n` whose
+coefficients are `c` under Mathlib's `Polynomial.degreeLTEquiv`. -/
+theorem monicOfCoeff_eq_X_pow_add (c : Fin n → R) :
+    monicOfCoeff c = X ^ n + ((degreeLTEquiv R n).symm c : R[X]) := by
+  rw [coe_degreeLTEquiv_symm_apply, monicOfCoeff]
 
 /-- The lower part of `TauCeti.Polynomial.monicOfCoeff` has degree less than `n`, which is where its
 monicity and its degree come from. -/
@@ -94,6 +134,11 @@ theorem monic_monicOfCoeff (c : Fin n → R) : (monicOfCoeff c).Monic :=
 theorem coeff_monicOfCoeff (c : Fin n → R) (i : Fin n) : (monicOfCoeff c).coeff (i : ℕ) = c i := by
   have hne : (i : ℕ) ≠ n := i.isLt.ne
   simp [monicOfCoeff, coeff_X_pow, Finsupp.single_apply, hne, Fin.val_eq_val]
+
+/-- The monic polynomial of degree `0` is `1`. -/
+@[simp]
+theorem monicOfCoeff_fin_zero (c : Fin 0 → R) : monicOfCoeff c = 1 := by
+  simp [monicOfCoeff]
 
 /-- The coefficient of `X ^ n` in `TauCeti.Polynomial.monicOfCoeff c` is its leading coefficient
 `1`. -/
@@ -149,6 +194,15 @@ theorem natDegree_monicOfCoeff (c : Fin n → R) : (monicOfCoeff c).natDegree = 
   rw [monicOfCoeff, natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
 
 omit [Nontrivial R] in
+/-- Any polynomial mapped onto `monicOfCoeff c` with nonzero leading-coefficient image has degree
+`n`. The nonzero image already forces `R` to be nontrivial. -/
+theorem natDegree_eq_of_map_eq_monicOfCoeff {S : Type*} [Semiring S] {φ : S →+* R}
+    {f : S[X]} (hφ : φ f.leadingCoeff ≠ 0) {c : Fin n → R} (hf : f.map φ = monicOfCoeff c) :
+    f.natDegree = n := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hφ
+  rw [← (natDegree_map_eq_iff (f := φ) (p := f)).mpr (.inl hφ), hf, natDegree_monicOfCoeff]
+
+omit [Nontrivial R] in
 /-- Every monic polynomial of degree `n` is the monic polynomial attached to its own lower
 coefficients: together with `TauCeti.Polynomial.coeff_monicOfCoeff` this identifies the monic
 polynomials of degree `n` with the coefficient tuples. -/
@@ -162,6 +216,15 @@ theorem monicOfCoeff_coeff {p : R[X]} (hp : p.Monic) (hdeg : p.natDegree = n) :
   · rw [hk, coeff_monicOfCoeff_self, ← hdeg, hp.coeff_natDegree]
   · rw [coeff_eq_zero_of_natDegree_lt (by rwa [natDegree_monicOfCoeff]),
       coeff_eq_zero_of_natDegree_lt (by rwa [hdeg])]
+
+/-- Every monic polynomial `p` of degree `n` is `TauCeti.Polynomial.monicOfCoeff` of its image
+under Mathlib's bundled correspondence `Polynomial.monicEquivDegreeLT` followed by
+`Polynomial.degreeLTEquiv`. -/
+theorem monicOfCoeff_degreeLTEquiv_monicEquivDegreeLT
+    (p : {p : R[X] // p.Monic ∧ p.natDegree = n}) :
+    monicOfCoeff (degreeLTEquiv R n (monicEquivDegreeLT n p)) = p := by
+  rw [monicOfCoeff_eq_X_pow_add, LinearEquiv.symm_apply_apply, ← coe_monicEquivDegreeLT_symm_apply,
+    Equiv.symm_apply_apply]
 
 /-- Counting the monic polynomials of degree `n` with a property `P` is counting the coefficient
 tuples whose attached monic polynomial has `P`. -/
@@ -177,6 +240,20 @@ theorem ncard_setOf_monic_natDegree_eq_and (P : R[X] → Prop) :
         c.property⟩
       left_inv f := Subtype.ext (monicOfCoeff_coeff f.property.1 f.property.2.1)
       right_inv c := Subtype.ext (funext (coeff_monicOfCoeff c.val)) }
+
+/-- A sum over the monic polynomials of degree `n` over a finite nontrivial semiring is a sum over
+their lower coefficients. -/
+theorem sum_monicsOfDegree {M : Type*} [AddCommMonoid M] [Fintype R]
+    (f : R[X] → M) (n : ℕ) :
+    ∑ g ∈ monicsOfDegree R n, f g = ∑ c : Fin n → R, f (monicOfCoeff c) := by
+  classical
+  rw [← Finset.sum_image fun c _ d _ h ↦ (monicOfCoeff_inj c d).1 h]
+  congr 1
+  ext g
+  simp only [Finset.mem_image, Finset.mem_univ, true_and, mem_monicsOfDegree]
+  refine ⟨fun ⟨hg, hd⟩ ↦ ⟨_, monicOfCoeff_coeff hg hd⟩, ?_⟩
+  rintro ⟨c, rfl⟩
+  exact ⟨monic_monicOfCoeff c, natDegree_monicOfCoeff c⟩
 
 end OfCoeff
 

@@ -41,10 +41,11 @@ theorem dense_toWeakDual_iff (Y : Submodule 𝕜 (StrongDual 𝕜 X)) :
   · intro hY x hx
     have hzero : ∀ y : WeakDual 𝕜 X, y x = 0 := by
       intro y
-      exact (isClosed_eq (WeakDual.eval_continuous x) continuous_const).closure_subset_iff.2
+      exact (isClosed_eq (WeakDual.continuous_eval continuous_id x)
+        continuous_const).closure_subset_iff.2
         (by
           rintro _ ⟨z, hz, rfl⟩
-          simpa only [Set.mem_ofPred_eq, StrongDual.toWeakDual_apply] using hx z hz) (hY y)
+          simpa only [Set.mem_ofPred_eq, id, StrongDual.toWeakDual_apply] using hx z hz) (hY y)
     exact SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun y ↦ by
       simpa only [StrongDual.toWeakDual_apply] using hzero (StrongDual.toWeakDual y)
   · intro hY
@@ -52,7 +53,7 @@ theorem dense_toWeakDual_iff (Y : Submodule 𝕜 (StrongDual 𝕜 X)) :
       apply eq_bot_iff.2
       intro x hx
       exact hY x (by simpa only [mem_orthogonalBilin, topDualPairing_apply] using hx)
-    rw [← LinearEquiv.coe_coe StrongDual.toWeakDual,
+    rw [← LinearEquiv.coe_toLinearMap StrongDual.toWeakDual,
       ← Submodule.map_coe,
       Submodule.dense_iff_topologicalClosure_eq_top,
       ← Y.map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure, hker,

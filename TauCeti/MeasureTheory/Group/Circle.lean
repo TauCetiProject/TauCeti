@@ -31,9 +31,13 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
+* `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
+  Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
+* `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
+  finite measure on `Circle`.
 -/
 
 public section
@@ -128,6 +132,17 @@ theorem circleArcLength_def :
       Measure.map AddCircle.homeomorphCircle' (volume : Measure (AddCircle (2 * π))) :=
   (rfl)
 
+/-- The angular parametrization sends Lebesgue measure on any half-open interval
+`(a, a + 2 * π]` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ioc a (a + 2 * π))) circleArcLength := by
+  have hexp : AddCircle.homeomorphCircle' ∘ ((↑) : ℝ → AddCircle (2 * π)) = Circle.exp :=
+    funext AddCircle.homeomorphCircle'_apply_mk
+  have hquot := AddCircle.measurePreserving_mk (2 * π) a
+  rw [← hexp, circleArcLength_def]
+  exact (AddCircle.homeomorphCircle'.continuous.measurable.measurePreserving
+    (volume : Measure (AddCircle (2 * π)))).comp hquot
+
 /-- The arclength measure on `Circle` has total mass `2π`. -/
 @[simp]
 theorem circleArcLength_univ : circleArcLength univ = ENNReal.ofReal (2 * π) := by
@@ -153,3 +168,12 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
   simp [zpow_sub_one₀ hz, mul_comm]
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- The moment `z ↦ zⁿ` of a finite measure on the circle is integrable. -/
+theorem integrable_coe_pow (σ : Measure Circle) [IsFiniteMeasure σ] (n : ℕ) :
+    Integrable (fun z : Circle ↦ (z : ℂ) ^ n) σ :=
+  (integrable_const (1 : ℝ)).mono (by fun_prop) (ae_of_all _ fun z ↦ by simp)
+
+end MeasureTheory.Measure

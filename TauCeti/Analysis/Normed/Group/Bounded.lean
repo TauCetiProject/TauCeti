@@ -10,7 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
-# Real-valued functions at infinity in a seminormed group
+# Bounded sets and functions at infinity in a seminormed group
+
+A function into a seminormed additive group with bounded image on a set has a uniform norm bound
+there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and Hölder estimates take
+their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`).
 
 Along the filter `cobounded E` of complements of bounded sets, an eventual property is one that
 holds beyond some radius, `R ≤ ‖x‖` (`Filter.hasBasis_cobounded_norm`). This file records two
@@ -25,6 +29,15 @@ cocompact filter (`Metric.cobounded_eq_cocompact`), so both apply to limits at i
 -/
 
 public section
+
+/-- A function whose image of `s` is bounded has a uniform norm bound on `s`, with a constant in
+`ℝ≥0`. Compare Mathlib's `Bornology.IsBounded.exists_norm_le`, with a real constant. -/
+theorem Bornology.IsBounded.exists_nnreal_forall_norm_le {X E : Type*} [SeminormedAddGroup E]
+    {f : X → E} {s : Set X} (h : Bornology.IsBounded (f '' s)) :
+    ∃ M : NNReal, ∀ x ∈ s, ‖f x‖ ≤ M := by
+  obtain ⟨M, hM⟩ := h.exists_norm_le
+  exact ⟨M.toNNReal, fun x hx =>
+    (hM _ (Set.mem_image_of_mem f hx)).trans (Real.le_coe_toNNReal M)⟩
 
 namespace TauCeti
 

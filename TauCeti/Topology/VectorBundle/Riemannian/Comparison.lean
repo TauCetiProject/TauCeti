@@ -11,6 +11,7 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Uniform comparison of metrics over compact sets
@@ -29,7 +30,8 @@ over `K`. The upper bound is the operator norm bound for `g` with `g₀` install
 product, and the lower bound is the upper bound for `g₀` with `g` installed. In particular, on a
 compact base every continuous metric is uniformly equivalent to a fixed reference metric, which is
 how norms of tensor fields measured by different metrics, or by the metrics of a family at
-different times, are compared.
+different times, are compared. Taking square roots gives a uniform comparison
+`‖v‖_g ≤ C ‖v‖_{g₀}` of the installed fibre norms over `K`.
 
 Each local bound is read off in the trivializations at a point, where the family has continuous
 coordinates and the trivializations and their inverses are locally bounded in norm. This follows
@@ -50,6 +52,11 @@ point uses `IsCompact.exists_pos_forall_mul_norm_sq_le` on the finite-dimensiona
 * `Bundle.ContinuousRiemannianMetric.exists_inner_le_mul_inner`: `g ≤ Λ g₀` over a compact set.
 * `Bundle.ContinuousRiemannianMetric.exists_mul_inner_le_inner_and_inner_le_mul_inner`:
   `λ g₀ ≤ g ≤ Λ g₀` over a compact set.
+* `Bundle.ContinuousRiemannianMetric.exists_norm_le_mul_norm`: `‖v‖_g ≤ C ‖v‖_{g₀}` for the
+  installed fibre norms over a compact set.
+* `Bundle.RiemannianMetric.exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner`: the norms
+  `√(g_x(v, v))` of a continuous metric `g` and the installed fibre norms bound each other over a
+  compact set.
 -/
 
 public section
@@ -239,4 +246,47 @@ theorem exists_mul_inner_le_inner_and_inner_le_mul_inner (g g₀ : ContinuousRie
   rw [inv_mul_le_iff₀ hD]
   exact hg₀g x hx v
 
+/-- On a compact set of base points, the fiber norms from one continuous Riemannian metric
+are bounded by a uniform positive multiple of the fiber norms from another. -/
+theorem exists_norm_le_mul_norm
+    [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousConstSMul ℝ (E x)]
+    (g g₀ : ContinuousRiemannianMetric F E) {K : Set B} (hK : IsCompact K) :
+    ∃ C > 0, ∀ x ∈ K, ∀ v : E x,
+      (letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩; ‖v‖) ≤
+        C * (letI : RiemannianBundle E := ⟨g₀.toRiemannianMetric⟩; ‖v‖) := by
+  obtain ⟨A, hA, hbound⟩ := g.exists_inner_le_mul_inner g₀ hK
+  refine ⟨Real.sqrt A, Real.sqrt_pos.2 hA, fun x hx v ↦ ?_⟩
+  rw [g.toRiemannianMetric.norm_eq_sqrt_inner x v, g₀.toRiemannianMetric.norm_eq_sqrt_inner x v,
+    g.toRiemannianMetric_inner, g₀.toRiemannianMetric_inner, ← Real.sqrt_mul hA.le]
+  exact Real.sqrt_le_sqrt (hbound x hx v)
+
 end Bundle.ContinuousRiemannianMetric
+
+namespace Bundle.RiemannianMetric
+
+variable [∀ x, TopologicalSpace (E x)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousConstSMul ℝ (E x)]
+  [FiberBundle F E] [VectorBundle ℝ F E] [RiemannianBundle E] [IsContinuousRiemannianBundle F E]
+
+/-- **Uniform equivalence with the installed metric over a compact set.** Over a compact subset
+`K` of the base, the norms `|v|_g = √(g_x(v, v))` of a second continuous Riemannian metric `g` and
+the installed fibre norms `|v|` bound each other: `|v|_g ≤ A|v|` and `|v| ≤ C|v|_g` for some
+`A, C > 0`. -/
+theorem exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E)
+    {K : Set B} (hK : IsCompact K) :
+    ∃ A > 0, ∃ C > 0, ∀ x ∈ K, ∀ v : E x,
+      Real.sqrt (g.inner x v v) ≤ A * ‖v‖ ∧ ‖v‖ ≤ C * Real.sqrt (g.inner x v v) := by
+  let g₀ := RiemannianBundle.g (E := E)
+  let G := g.toContinuousRiemannianMetric hg
+  let G₀ := g₀.toContinuousRiemannianMetric (F := F) inferInstance
+  obtain ⟨A, hA, hGA⟩ := G.exists_inner_le_mul_inner G₀ hK
+  obtain ⟨C, hC, hGC⟩ := G₀.exists_inner_le_mul_inner G hK
+  refine ⟨Real.sqrt A, Real.sqrt_pos.2 hA, Real.sqrt C, Real.sqrt_pos.2 hC, fun x hx v ↦ ?_⟩
+  rw [g₀.norm_eq_sqrt_inner x v, ← Real.sqrt_mul hA.le, ← Real.sqrt_mul hC.le]
+  have hA' := hGA x hx v
+  have hC' := hGC x hx v
+  simp only [G, G₀, toContinuousRiemannianMetric_inner] at hA' hC'
+  exact ⟨Real.sqrt_le_sqrt hA', Real.sqrt_le_sqrt hC'⟩
+
+end Bundle.RiemannianMetric

@@ -14,8 +14,8 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Valuation.IdealMap
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.Ideal.Map
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!

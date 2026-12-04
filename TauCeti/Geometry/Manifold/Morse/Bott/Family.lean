@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
 public import TauCeti.Topology.ConnectedComponents
+import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
@@ -69,6 +70,10 @@ preconnected sources are pairwise disjoint and cover the critical set, each imag
 a connected component of the critical set, and the family is locally finite
 (`TauCeti.IsMorseBottFamily.of_pairwise_disjoint`). This is how a Morse–Bott family is built from
 a description of the critical set as a disjoint union of nondegenerate critical submanifolds.
+When the pieces are the orbits of a connected group, distinct orbits are disjoint and each orbit is
+connected, so it suffices that distinct indices give distinct orbits and that the orbits cover the
+critical set (`TauCeti.IsMorseBottFamily.of_forall_eq_orbit`); this is the case of the critical
+orbits of a height on a coadjoint orbit under the adjoint stabilizer of the height.
 
 Morse functions are the zero-dimensional case. On a boundaryless finite-dimensional manifold, a
 critical point is nondegenerate exactly when the piece through it is modelled on a trivial space
@@ -223,13 +228,19 @@ theorem finite_setOf_range_subset {K : Set M} (hK : IsCompact K) :
     have := h.nonempty a
     (range_nonempty (i a)).mono (subset_inter subset_rfl ha)
 
+/-- Only finitely many pieces lie inside a compact band `f⁻¹[a, b]`. So only finitely many indices
+satisfy a condition `p` which puts the piece in that band. -/
+theorem finite_subtype_of_forall_mem_Icc {a b : ℝ} (hK : IsCompact (f ⁻¹' Icc a b))
+    {p : ι → Prop} (hp : ∀ j, p j → ∀ s, f (i j s) ∈ Icc a b) : Finite {j // p j} :=
+  ((h.finite_setOf_range_subset hK).subset (t := {j | p j}) fun j hj ↦
+    range_subset_iff.2 (hp j hj)).to_subtype
+
 /-- Only finitely many pieces lie on a level `f = c` inside a compact band `f⁻¹[a, b]`, since they
 all lie in the band. So only finitely many indices satisfy a condition `p` which puts the piece on
 that level. -/
 theorem finite_subtype_of_forall_apply_eq {a b c : ℝ} (hK : IsCompact (f ⁻¹' Icc a b))
     (hc : c ∈ Icc a b) {p : ι → Prop} (hp : ∀ j, p j → ∀ s, f (i j s) = c) : Finite {j // p j} :=
-  ((h.finite_setOf_range_subset hK).subset (t := {j | p j}) fun j hj ↦
-    range_subset_iff.2 fun s ↦ by rw [mem_preimage, hp j hj s]; exact hc).to_subtype
+  h.finite_subtype_of_forall_mem_Icc hK fun j hj s ↦ hp j hj s ▸ hc
 
 /-- A piece on a level `f = c` inside a compact band `f⁻¹[a, b]` is compact, since it lies in the
 band. -/
@@ -418,6 +429,32 @@ theorem IsMorseBottFamily.of_pairwise_disjoint [I.Boundaryless] [FiniteDimension
         (finite_singleton a).subset fun b ⟨_, hyb, hyU⟩ ↦ hindex hyb hyU⟩
     · exact ⟨(criticalPoints I f)ᶜ, hcrit.isOpen_compl.mem_nhds hx,
         finite_empty.subset fun b ⟨_, hyb, hy⟩ ↦ hy (hrange b hyb)⟩
+
+/-- **Orbits of a connected group partitioning the critical set form a Morse–Bott family.** Let a
+connected group `Z` act on `M` with continuous orbit maps `k ↦ k • x`, and let `f` be smooth. Let
+each `ψ a` be the inclusion of a set `P a` that is the `Z`-orbit of a point `x a`, a `C²`
+nondegenerate critical submanifold of `f` with source modelled without boundary. If distinct
+indices give distinct orbits and the orbits cover the critical set, then the family exhibits `f` as
+a Morse–Bott function: the orbits are connected and pairwise disjoint, so
+`TauCeti.IsMorseBottFamily.of_pairwise_disjoint` applies. -/
+theorem IsMorseBottFamily.of_forall_eq_orbit [I.Boundaryless] [FiniteDimensional ℝ E]
+    [IsManifold I 2 M] [∀ a, (J a).Boundaryless] {Z : Type*} [Group Z] [TopologicalSpace Z]
+    [ConnectedSpace Z] [MulAction Z M] (hZ : ∀ x : M, Continuous fun k : Z ↦ k • x)
+    {P : ι → Set M} [∀ a, ChartedSpace (H' a) (P a)]
+    {ψ : ∀ a, SmoothEmbedding (J a) I n (P a) M} (hn : 2 ≤ n) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hψ : ∀ a, ⇑(ψ a) = Subtype.val) (hnd : ∀ a, (ψ a).IsNondegenerateCriticalSubmanifold f)
+    (x : ι → M) (hP : ∀ a, P a = MulAction.orbit Z (x a)) (hinj : Injective P)
+    (hcover : criticalPoints I f ⊆ ⋃ a, P a) : IsMorseBottFamily ψ f := by
+  have hrange (a : ι) : range (ψ a) = P a := by rw [hψ, Subtype.range_coe]
+  have (a : ι) : Nonempty (P a) := ⟨⟨x a, by rw [hP]; exact MulAction.mem_orbit_self (x a)⟩⟩
+  have (a : ι) : PreconnectedSpace (P a) := by
+    rw [← isPreconnected_iff_preconnectedSpace, hP]
+    exact (isConnected_range (hZ (x a))).isPreconnected
+  refine IsMorseBottFamily.of_pairwise_disjoint hn hf hnd (fun a b hab ↦ ?_)
+    (by rwa [iUnion_congr hrange])
+  simp only [onFun, hrange, hP]
+  exact (MulAction.orbit.eq_or_disjoint (x a) (x b)).resolve_left fun h ↦
+    hab (hinj (by rw [hP, hP, h]))
 
 /-- **Morse functions are Morse–Bott.** On a boundaryless finite-dimensional manifold, the
 critical points of a Morse function, each included as a point from a trivial model space, form a

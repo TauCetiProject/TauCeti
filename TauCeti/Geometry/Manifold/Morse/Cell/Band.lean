@@ -143,8 +143,9 @@ theorem exists_isEmpty_sublevelPair_of_isCompact_sublevel (hf : Continuous f)
     (hcompact : IsCompact {x | f x ≤ b}) :
     ∃ (a : ℝ) (hab : a ≤ b), IsEmpty (sublevelPair f hab).snd ∧
       IsCompact (f ⁻¹' Icc a b) ∧ IsRegularValue I 𝓘(ℝ) f a := by
-  obtain ⟨a, hab, ha⟩ := exists_le_forall_lt_of_isCompact_sublevel hcompact hf.continuousOn
-  exact ⟨a, hab, ⟨fun x ↦ (ha x.val).not_ge x.property⟩,
+  obtain ⟨a, hab, ha⟩ := hcompact.exists_lt_forall_lt_of_sublevel
+    (hf.lowerSemicontinuous.lowerSemicontinuousOn _)
+  exact ⟨a, hab.le, ⟨fun x ↦ (ha x.val).not_ge x.property⟩,
     hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) fun x hx ↦ hx.2,
     isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨p, _, hp⟩ ↦ (ha p).ne' hp⟩
 
@@ -194,10 +195,10 @@ theorem IsMorse.isZero_singularHomology_of_compactSpace_of_manifoldMorseIndex_le
   -- dimensional.
   have := FiniteDimensional.of_locallyCompact_manifold M I
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
   exact (hf.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hcompact ha hb
     (fun p hp ↦ hd p hp.1) R hn).of_iso (singularHomologyIsoSublevelPair hab
-      (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2) R n)
+      (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2.le) R n)
 
 end
 

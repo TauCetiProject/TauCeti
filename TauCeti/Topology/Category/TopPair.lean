@@ -201,8 +201,8 @@ lemma ofSubsetMap_comp_ofSubsetMap_eq {Y' : TopCat.{u}} {S' : Set Y'} {a' : X �
 /-- A homeomorphism `e : X ≃ₜ Y` carrying `B` onto `B'` induces an isomorphism of pairs
 `(X, B) ≅ (Y, B')`. -/
 def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset B ≅ ofSubset B' where
-  hom := ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1
-  inv := ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy)
+  hom := ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1
+  inv := ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy)
   hom_inv_id := by
     ext a : 2
     · exact Subtype.ext (e.symm_apply_apply a.val)
@@ -214,12 +214,13 @@ def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset 
 
 @[simp]
 lemma ofSubsetIso_hom (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
-    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1 := (rfl)
+    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1 := (rfl)
 
 @[simp]
 lemma ofSubsetIso_inv (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
     (ofSubsetIso e h).inv =
-      ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy) := (rfl)
+      ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy) :=
+  (rfl)
 
 /-- A homotopy between maps `X ⟶ Y` which keeps `B` inside `B'` at every time induces a homotopy
 between the induced maps of pairs `(X, B) ⟶ (Y, B')`. -/
@@ -479,6 +480,11 @@ topological pairs. -/
 abbrev sigmaι (i : ι) : P i ⟶ sigma P :=
   TopPair.ofHom (TopCat.sigmaι (fun i ↦ (P i).fst) i) (TopCat.sigmaι (fun i ↦ (P i).snd) i)
 
+/-- On the ambient spaces, the summand inclusion `TopPair.sigmaι P i` sends `x` to `⟨i, x⟩`. -/
+@[simp]
+lemma sigmaι_fst_apply (i : ι) (x : (P i).fst) :
+    Hom.fst (sigmaι P i) x = ⟨i, x⟩ := (rfl)
+
 /-- The cofan of a family of topological pairs given by their disjoint union. -/
 abbrev sigmaCofan : Cofan P :=
   Cofan.mk (sigma P) (sigmaι P)
@@ -605,7 +611,7 @@ variable (X : TopPair.{u}) {Z : Type*} [TopologicalSpace Z]
 /-- A continuous map into the ambient space of a pair that takes values in the subspace, viewed
 as a continuous map into the subspace. It is continuous because `X.map` is an embedding. -/
 noncomputable def liftSnd (g : C(Z, X.fst)) (hg : ∀ z, g z ∈ Set.range X.map) : C(Z, X.snd) :=
-  (X.isEmbedding_map.toHomeomorph.symm : C(Set.range X.map, X.snd)).comp
+  X.isEmbedding_map.toHomeomorph.symm.toContinuousMap.comp
     ⟨fun z => ⟨g z, hg z⟩, by fun_prop⟩
 
 variable {X}

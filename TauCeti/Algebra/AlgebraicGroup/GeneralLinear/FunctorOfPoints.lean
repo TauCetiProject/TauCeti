@@ -40,6 +40,7 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
   `TauCeti.GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear` identifying it with the
   transported generic matrix.
 * `TauCeti.GeneralLinear.generalLinearToPoint`: the point obtained by matrix evaluation;
+  `TauCeti.GeneralLinear.map_genericMatrix_generalLinearToPoint` recovers the matrix from it, and
   `TauCeti.GeneralLinear.generalLinearToPoint_one` identifies the identity point.
 * `TauCeti.GeneralLinear.pointsMulEquiv`: the group equivalence between convolution points and
   invertible matrices.
@@ -185,14 +186,22 @@ theorem pointToGeneralLinear_generalLinearToPoint
   intro i j
   rw [pointToGeneralLinear_apply, generalLinearToPoint_apply]
 
+/-- The generic matrix transported along the point attached to an invertible matrix is that
+matrix. -/
+@[simp]
+theorem map_genericMatrix_generalLinearToPoint (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (genericMatrix R n).map (generalLinearToPoint (R := R) n g).ofConv =
+      (g : Matrix (Fin n) (Fin n) A) := by
+  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
+    pointToGeneralLinear_generalLinearToPoint]
+
 /-- The point attached to an invertible matrix takes the generic determinant to the determinant
 of that matrix. -/
 @[simp]
 theorem generalLinearToPoint_det (g : Matrix.GeneralLinearGroup (Fin n) A) :
     (generalLinearToPoint (R := R) n g).ofConv (genericMatrix R n).det =
       (g : Matrix (Fin n) (Fin n) A).det := by
-  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_eq_coe_pointToGeneralLinear,
-    toConv_ofConv, pointToGeneralLinear_generalLinearToPoint]
+  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_generalLinearToPoint]
 
 /-- Forming a point from the invertible matrix read from a point recovers the original point. -/
 @[simp]

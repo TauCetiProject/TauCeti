@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.RingTheory.RingHom.Surjective
+import Mathlib.RingTheory.SurjectiveOnStalks
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Length
 
@@ -36,8 +39,14 @@ The proof decomposes the Artinian ring `C = B ⧸ J` as the product of its local
 `IsLocalRing.length_restrictScalars`, and identifies `C_q` with `B_m ⧸ J B_m` for the maximal
 ideal `m` of `B` under `q`.
 
+If `S` is a localization of `R`, the length over `S_q` of the scalar extension of `M`
+localized at `q` equals the length of `M_p` over `R_p`, where `p` is the contraction of `q`.
+The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocalizedModule.iso`.
+
 ## Main results
 
+* `Submonoid.length_localizedModule_under`: local lengths are unchanged
+  after localizing the base ring and module.
 * `Ideal.length_quotient_eq_finsum`: `length_A (B ⧸ J)` is the sum over the maximal ideals `q` of
   `C = B ⧸ J` of `length_{C_q} C_q · length_A κ(C_q)`.
 * `Ideal.length_localization_quotient`: `(B ⧸ J)_q` has the same length over itself as
@@ -51,6 +60,77 @@ ideal `m` of `B` under `q`.
 -/
 
 public section
+
+/-- Localizing a module at a submonoid of units preserves its length, measured over the
+localized ring. In particular this applies at the closed point of a local ring. -/
+theorem Module.length_localizedModule_of_le_isUnit {R : Type*} [CommRing R] (M : Type*)
+    [AddCommGroup M] [Module R M] {S : Submonoid R} (hS : S ≤ IsUnit.submonoid R) :
+    length (Localization S) (LocalizedModule S M) = length R M := by
+  have : IsLocalization S R := IsLocalization.of_le_isUnit hS
+  have := isLocalizedModule_id S M R
+  let e := IsLocalization.atUnits R S (S := Localization S) hS
+  have hsurj : Function.Surjective (algebraMap R (Localization S)) := fun x ↦
+    ⟨e.symm x, by simpa using (e.commutes (e.symm x)).symm⟩
+  rw [← length_eq_of_surjective hsurj]
+  exact (IsLocalizedModule.iso S (LinearMap.id : M →ₗ[R] M)).length_eq
+
+/-- Restricting scalars along a surjective algebra map preserves the length of the localization
+of a module at a prime above its contraction. -/
+theorem Module.length_localizedModule_under_of_surjective {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (M : Type*) [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+    (hs : Function.Surjective (algebraMap R S)) (q : Ideal S) [q.IsPrime] :
+    length (Localization.AtPrime (q.under R)) (LocalizedModule.AtPrime (q.under R) M) =
+      length (Localization.AtPrime q) (LocalizedModule.AtPrime q M) := by
+  let p := q.under R
+  let Rp := Localization.AtPrime p
+  let Sq := Localization.AtPrime q
+  let L := LocalizedModule.AtPrime q M
+  let f := LocalizedModule.mkLinearMap q.primeCompl M
+  let _ := Localization.AtPrime.algebraOfLiesOver p q
+  let _ : Module Rp L := Module.compHom L (algebraMap Rp Sq)
+  have : IsScalarTower Rp Sq L := .of_compHom _ _ _
+  have : IsScalarTower R Rp L := .to₁₂₄ R Rp Sq L
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid S p.primeCompl) f := by
+    rw [Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective q p hs]
+    infer_instance
+  have := IsLocalizedModule.restrictScalars p.primeCompl f
+  have hsurj : Function.Surjective (algebraMap Rp Sq) := by
+    rw [Localization.AtPrime.algebraMap_eq p q]
+    exact (RingHom.surjectiveOnStalks_of_surjective hs).localRingHom_surjective _ _ _
+  rw [← length_eq_of_surjective (M := L) hsurj]
+  exact ((IsLocalizedModule.iso p.primeCompl (f.restrictScalars R)).extendScalarsOfIsLocalization
+    p.primeCompl Rp).length_eq
+
+open TensorProduct in
+/-- If `S` is a localization of `R` and `q` is a prime of `S`, the local length of
+`S ⊗[R] M` at `q` is the local length of `M` at the contraction of `q`. -/
+theorem Submonoid.length_localizedModule_under {R S : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] (U : Submonoid R) [IsLocalization U S] (M : Type*)
+    [AddCommGroup M] [Module R M] (q : Ideal S) [q.IsPrime] :
+    Module.length (Localization.AtPrime (q.under R)) (LocalizedModule.AtPrime (q.under R) M) =
+      Module.length (Localization.AtPrime q) (LocalizedModule.AtPrime q (S ⊗[R] M)) := by
+  let p := q.under R
+  let Rp := Localization.AtPrime p
+  let Sq := Localization.AtPrime q
+  let Lq := LocalizedModule.AtPrime q (S ⊗[R] M)
+  let _ := Localization.AtPrime.algebraOfLiesOver p q
+  have : IsLocalization.AtPrime Sq p :=
+    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization U Sq q
+  let f : M →ₗ[R] Lq :=
+    (LocalizedModule.mkLinearMap q.primeCompl (S ⊗[R] M)).restrictScalars R ∘ₗ
+      TensorProduct.mk R S M 1
+  have hq : IsBaseChange Sq f := (TensorProduct.isBaseChange R M S).comp
+    (LocalizedModule.isBaseChange q.primeCompl (S ⊗[R] M))
+  have : IsLocalizedModule p.primeCompl f :=
+    (isLocalizedModule_iff_isBaseChange p.primeCompl Sq f).mpr hq
+  let _ : Module Rp Lq := Module.compHom Lq (algebraMap Rp Sq)
+  have : IsScalarTower Rp Sq Lq := IsScalarTower.of_compHom _ _ _
+  have : IsScalarTower R Rp Lq := .to₁₂₄ R Rp Sq Lq
+  have hsurj : Function.Surjective (algebraMap Rp Sq) :=
+    (IsLocalization.bijective p.primeCompl _ (IsScalarTower.algebraMap_eq R Rp Sq).symm).surjective
+  rw [← Module.length_eq_of_surjective (M := Lq) hsurj]
+  exact ((IsLocalizedModule.iso p.primeCompl f).extendScalarsOfIsLocalization
+    p.primeCompl Rp).length_eq
 
 namespace Ideal
 
@@ -79,10 +159,10 @@ theorem length_localization_quotient (J : Ideal B) (q : Ideal (B ⧸ J)) [q.IsPr
     ψ.toAlgebra
   let e : (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸ RingHom.ker ψ)
       ≃ₐ[Localization.AtPrime (q.comap (Quotient.mk J))] Localization.AtPrime q :=
-    AlgEquiv.ofRingEquiv (f := RingHom.quotientKerEquivOfSurjective hψ) (by
+    AlgEquiv.ofCommutes (e := RingHom.quotientKerEquivOfSurjective hψ) (by
       simp [RingHom.algebraMap_toAlgebra])
   rw [← Module.length_eq_of_surjective (S := Localization.AtPrime (q.comap (Quotient.mk J))) hψ,
-    ← e.toLinearEquiv.length_eq, (quotientEquivAlgOfEq _ hker).toLinearEquiv.length_eq]
+    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
 
 variable [IsLocalRing A] [Algebra.IsIntegral A B]
 

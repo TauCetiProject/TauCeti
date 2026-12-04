@@ -1,0 +1,174 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Hilbert90.AdjoinRoot
+
+/-!
+# Twisted roots for the entrywise action on `GL_n` of a finite field
+
+Let a group `G` act on a finite field `L` by ring automorphisms, and let `G` act on `GL n L`
+entrywise (`TauCeti.glMapMulAut`). Let `σ : G` act on `L` by a permutation of order `orderOf σ`
+(for instance, `G` acts faithfully). Then there is a twisted root function for `σ`
+(`MonoidHom.IsTwistedRoot`): a map `ρ` from the matrices with entries fixed by `σ` to `GL n L`,
+compatible with conjugation, such that `ρ γ * σ (ρ γ) * ⋯ * σ^(d - 1) (ρ γ) = γ`, where
+`d = orderOf σ`. Moreover `ρ γ` is a polynomial in `γ`. In `GL n L ⋊ G` the elements
+`inl (ρ γ) * inr σ` are then the roots of Shintani descent: by `MonoidHom.IsTwistedRoot`, they are
+`d`-th roots of the `inl γ`, compatible with conjugation by matrices with entries in the fixed field
+of `σ`, and every element over `σ` is conjugate by a matrix to one of them.
+
+For `L = k'` and `G = Gal(k'/k)`, the matrices fixed by `σ` form `GL_n(k₀)`, `k₀` the fixed field
+of `σ`, and `GL n L ⋊ G` is the group `GL_n(k') ⋊ Gal(k'/k)` of Shintani descent.
+
+## Implementation notes
+
+All the roots come from one unit. Let `N` be the order of `GL n L` and `R = L[X]/(X ^ N - 1)`,
+with `σ` acting on coefficients. The class `c` of `X` is a unit of `R` fixed by `σ`, and the action
+of `σ` on `R` is tame (`TauCeti.TameHilbert90.isTameAtLevel_adjoinRootMap`), so by Hilbert's
+Theorem 90 for the finite ring `R`
+(`TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_finite`) `c` is the twisted norm
+`z * σ z * ⋯ * σ^(d - 1) z` of a unit `z`. The root function sends `γ` to the image of `z` under
+evaluation at `γ`, which is defined since `γ ^ N = 1`.
+
+## Main results
+
+* `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
+  be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
+
+## References
+
+* T. Shintani, *Two remarks on irreducible characters of finite general linear groups*,
+  J. Math. Soc. Japan 28 (1976), 396–414.
+* The construction follows `New.exists_isRootChoice` and `New.exists_isRootChoice_GL` in
+  `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` and `src/Lib/LocalGL/Shintani/CosetDescent.lean`
+  of https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
+-/
+
+public section
+
+open Matrix Polynomial TauCeti.TameHilbert90
+
+namespace TauCeti
+
+variable {n L G : Type*} [Fintype n] [DecidableEq n] [Field L] [Group G] [MulSemiringAction G L]
+
+variable (n L) in
+/-- The polynomial `X ^ N - 1`, `N` the order of `GL n L`, which kills every invertible matrix. -/
+private noncomputable def cyclePoly : L[X] := X ^ Nat.card (GL n L) - 1
+
+private theorem aeval_cyclePoly (g : GL n L) :
+    aeval (g : Matrix n n L) (cyclePoly n L) = 0 := by
+  simp [cyclePoly, ← Units.val_pow_eq_pow_val, pow_card_eq_one']
+
+private theorem map_cyclePoly (f : L →+* L) : (cyclePoly n L).map f = cyclePoly n L := by
+  simp [cyclePoly]
+
+/-- Evaluation at an invertible matrix `g`, from `L[X]/(X ^ N - 1)` to `Matrix n n L`. -/
+private noncomputable def evalAt (g : GL n L) :
+    AdjoinRoot (cyclePoly n L) →ₐ[L] Matrix n n L :=
+  (AdjoinRoot.algHomEquiv _ _).symm ⟨g, aeval_cyclePoly g⟩
+
+private theorem evalAt_root (g : GL n L) :
+    evalAt g (AdjoinRoot.root (cyclePoly n L)) = g :=
+  AdjoinRoot.algHomEquiv_symm_apply_root _
+
+/-- Evaluation at `g` takes values in the polynomials in `g`. -/
+private theorem evalAt_mem_adjoin (g : GL n L) (w : AdjoinRoot (cyclePoly n L)) :
+    evalAt g w ∈ Algebra.adjoin L {(g : Matrix n n L)} := by
+  induction w using AdjoinRoot.induction_on with
+  | ih p =>
+    rw [← AdjoinRoot.aeval_eq, ← aeval_algHom_apply, evalAt_root]
+    exact aeval_mem_adjoin_singleton L _
+
+variable (n) in
+/-- The action of `σ` on the coefficients of `L[X]/(X ^ N - 1)`. -/
+private noncomputable def coeffMap (σ : G) :
+    AdjoinRoot (cyclePoly n L) →+* AdjoinRoot (cyclePoly n L) :=
+  AdjoinRoot.map (MulSemiringAction.toRingHom G L σ) _ _ (dvd_of_eq (map_cyclePoly _).symm)
+
+/-- Evaluation commutes with conjugation: `evalAt (x * g * x⁻¹) w = x * evalAt g w * x⁻¹`. -/
+private theorem evalAt_mul_mul_inv (x g : GL n L) (w : AdjoinRoot (cyclePoly n L)) :
+    evalAt (x * g * x⁻¹) w = (x : Matrix n n L) * evalAt g w * (x⁻¹ : GL n L) := by
+  have h : evalAt (x * g * x⁻¹) = (GeneralLinearGroup.innerAut x).toAlgHom.comp (evalAt g) :=
+    AdjoinRoot.algHom_ext (by
+      simp only [AlgHom.comp_apply, evalAt_root, AlgEquiv.coe_toAlgHom,
+        GeneralLinearGroup.innerAut_apply, Units.val_mul])
+  simp only [h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, GeneralLinearGroup.innerAut_apply]
+
+/-- For `γ` with entries fixed by `σ`, evaluation at `γ` intertwines the actions of `σ`. -/
+private theorem evalAt_coeffMap {σ : G} {γ : GL n L} (hγ : glMapMulAut n L G σ γ = γ)
+    (w : AdjoinRoot (cyclePoly n L)) :
+    evalAt γ (coeffMap n σ w) = (evalAt γ w).map (MulSemiringAction.toRingHom G L σ) := by
+  have h : (evalAt γ : AdjoinRoot (cyclePoly n L) →+* Matrix n n L).comp (coeffMap n σ) =
+      (MulSemiringAction.toRingHom G L σ).mapMatrix.comp (evalAt γ) := by
+    refine AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ ?_) ?_
+    · simp only [RingHom.comp_apply, RingHom.coe_coe, coeffMap, AdjoinRoot.map_of]
+      simp only [← AdjoinRoot.algebraMap_eq, AlgHom.commutes, RingHom.mapMatrix_apply,
+        Matrix.algebraMap_eq_diagonal, Matrix.diagonal_map (map_zero _),
+        MulSemiringAction.toRingHom_apply, Pi.algebraMap_def, Algebra.algebraMap_self,
+        RingHom.id_apply]
+    · ext i j
+      simp only [RingHom.comp_apply, RingHom.coe_coe, coeffMap, AdjoinRoot.map_root, evalAt_root,
+        RingHom.mapMatrix_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply]
+      rw [← coe_glMapMulAut_apply, hγ]
+  simpa using RingHom.congr_fun h w
+
+/-- **Existence of twisted roots.** Let a group `G` act on a finite field `L` by ring
+automorphisms, and let `σ : G` act on `L` by a permutation of order `orderOf σ`. Then there is a
+twisted root function `ρ` for `σ` acting entrywise on `GL n L`: a map from the matrices fixed by
+`σ` to `GL n L`, compatible with conjugation, whose twisted norm over the order of `σ` is the
+identity. Moreover `ρ γ` can be chosen in the subalgebra generated by `γ`. -/
+theorem exists_isTwistedRoot_glMapMulAut [Finite L] (σ : G)
+    (hσ : orderOf (MulAction.toPermHom G L σ) = orderOf σ) :
+    ∃ ρ : fixedSubgroup (glMapMulAut n L G σ).toMonoidHom → GL n L,
+      (glMapMulAut n L G).IsTwistedRoot σ ρ ∧
+        ∀ γ : fixedSubgroup (glMapMulAut n L G σ).toMonoidHom,
+          (ρ γ : Matrix n n L) ∈ Algebra.adjoin L {((γ : GL n L) : Matrix n n L)} := by
+  have hN : Nat.card (GL n L) ≠ 0 := Nat.card_pos.ne'
+  have hmonic : (cyclePoly n L).Monic := by
+    rw [cyclePoly, ← C_1]
+    exact monic_X_pow_sub_C 1 hN
+  have : Module.Finite L (AdjoinRoot (cyclePoly n L)) := hmonic.finite_adjoinRoot
+  have : Finite (AdjoinRoot (cyclePoly n L)) := Module.finite_of_finite L
+  -- The class `c` of `X`, a unit of `R` fixed by `σ`, is a twisted norm `z * σ z * ⋯`.
+  let c : (AdjoinRoot (cyclePoly n L))ˣ :=
+    Units.ofPowEqOne (AdjoinRoot.root (cyclePoly n L)) _ (AdjoinRoot.root_X_pow_sub_one_pow _) hN
+  have hc : (c : AdjoinRoot (cyclePoly n L)) = AdjoinRoot.root (cyclePoly n L) :=
+    Units.val_ofPowEqOne _ _ _ _
+  obtain ⟨z, -, -, hz⟩ :=
+    (isTameAtLevel_adjoinRootMap (orderOf_pos_iff.mp (hσ ▸ orderOf_pos _)) hσ
+      (map_cyclePoly _)).exists_prod_range_pow_eq_of_finite
+      (x := c) (AdjoinRoot.map_root _ _ _ _) (one_dvd _)
+  refine ⟨fun γ ↦ Units.map (evalAt (γ : GL n L)).toMonoidHom z,
+    ⟨fun {x γ δ} hxγ ↦ ?_, fun γ ↦ ?_⟩, fun γ ↦ ?_⟩
+  · ext : 1
+    simp [← hxγ, evalAt_mul_mul_inv]
+  -- Evaluation at `γ` carries the action of `σ` on `Rˣ` to its action on `GL n L`, so it carries
+  -- the twisted norm of `z`, which is `c`, to the twisted norm of `ρ γ`.
+  · have hγ : glMapMulAut n L G σ γ = γ := mem_fixedSubgroup.mp γ.property
+    let ψ := Units.map (evalAt (γ : GL n L)).toMonoidHom
+    let τ := Units.map (coeffMap n σ (L := L)).toMonoidHom
+    have hψ (u : (AdjoinRoot (cyclePoly n L))ˣ) :
+        ψ (τ u) = (glMapMulAut n L G σ).toMonoidHom (ψ u) := by
+      ext i j
+      simp [ψ, τ, evalAt_coeffMap hγ]
+    have hτ : τ.twistedNorm (orderOf σ) z = c := by
+      have h := (Units.coeHom _).map_twistedNorm (τ := τ) (τ' := (coeffMap n σ (L := L) : _ →* _))
+        (fun u ↦ by simp [τ]) (orderOf σ) z
+      rw [Units.coeHom_apply, Units.coeHom_apply, MonoidHom.twistedNorm_ringHom_eq_prod_pow] at h
+      exact Units.ext (h.trans hz)
+    rw [← MonoidHom.map_twistedNorm ψ hψ, hτ]
+    ext : 1
+    simp [ψ, hc, evalAt_root]
+  · simpa using evalAt_mem_adjoin _ _
+
+end TauCeti

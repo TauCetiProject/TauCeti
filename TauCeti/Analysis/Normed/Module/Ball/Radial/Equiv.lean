@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Radial coordinates in a seminormed space
@@ -146,8 +147,7 @@ theorem polar_apply (q : sphere (0 : V) 1 × ℝ) :
 /-- The radius in exponential polar coordinates. -/
 @[simp]
 theorem norm_polar (q : sphere (0 : V) 1 × ℝ) : ‖polar q‖ = Real.exp (q.2 - 1) := by
-  rw [polar_apply, norm_smul, norm_eq_of_mem_sphere q.1, mul_one, Real.norm_eq_abs,
-    abs_of_pos (Real.exp_pos _)]
+  rw [polar_apply, norm_smul_of_mem_sphere (Real.exp_pos _).le q.1]
 
 /-- Exponential polar coordinates avoid the origin. -/
 theorem polar_ne_zero (q : sphere (0 : V) 1 × ℝ) : polar q ≠ 0 := by

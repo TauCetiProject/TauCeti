@@ -28,6 +28,8 @@ determines the measure outright.
 
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
+* `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
+  measures of a finite family gives a bound on the real measure of its union;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
@@ -57,6 +59,14 @@ open MeasureTheory Set
 open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The real measure of a finite union is at most the number of sets times a uniform bound
+on their real measures. -/
+theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) {E : ι → Set Ω} {c : ℝ} (h : ∀ i, μ.real (E i) ≤ c) :
+    μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
+  refine (measureReal_iUnion_fintype_le E).trans ?_
+  simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
 
 /-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
 measures when each summand is finite. -/

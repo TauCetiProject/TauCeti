@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Markoff.PennerWeight
+public import TauCeti.NumberTheory.Markoff.VietaGroup
 public import Mathlib.Data.ZMod.Basic
 
 import TauCeti.Algebra.BigOperators.Finset.Involution
@@ -34,6 +35,10 @@ For `p = 2` the four points of `X*(𝔽₂)` other than the origin are joined by
 so a nonempty stable set is all of them. For `p = 3` the theorem fails: `X*(𝔽₃) = {±1}³` has
 eight points and is stable, since each move changes the sign of one coordinate.
 
+In particular, for `p ≠ 3`, every orbit of the Vieta group, or of any larger group of permutations
+of `X*(𝔽_p)` such as the Markoff group, and every connected component of the Markoff graph on
+`X*(𝔽_p)` has cardinality divisible by `p`.
+
 ## Main results
 
 * `TauCeti.natCast_card_eq_zero_of_markoffVieta_mem`: over a field with `2 ≠ 0` and `3 ≠ 0`, a
@@ -42,6 +47,12 @@ eight points and is stable, since each move changes the sign of one coordinate.
   triples with one vanishing coordinate.
 * `TauCeti.dvd_card_of_markoffVieta_mem`: **Chen's theorem**: for a prime `p ≠ 3`, a finite
   Vieta-stable subset of `X*(𝔽_p)` has cardinality divisible by `p`.
+* `TauCeti.dvd_natCard_of_markoffVietaPerm_mem`: the same for move-stable sets of points of the
+  subtype `X*(𝔽_p)`.
+* `TauCeti.dvd_natCard_orbit_of_markoffVietaGroup_le`: orbits of the Vieta group, and of every
+  group of permutations of `X*(𝔽_p)` containing it, have cardinality divisible by `p`.
+* `TauCeti.dvd_natCard_supp_markoffNonzeroGraph`: so do the connected components of the Markoff
+  graph on `X*(𝔽_p)`.
 
 ## References
 
@@ -154,6 +165,39 @@ theorem dvd_card_of_markoffVieta_mem {p : ℕ} [Fact p.Prime] (hp : p ≠ 3)
   have h3 : (3 : ZMod p) ≠ 0 := by exact_mod_cast ZMod.prime_ne_zero p 3 hp
   exact (ZMod.natCast_eq_zero_iff _ _).mp
     (natCast_card_eq_zero_of_markoffVieta_mem (K := ZMod p) h2 h3 hS hstable)
+
+/-- **Chen's divisibility theorem, for sets of points of `X*(𝔽_p)`.** For a prime `p ≠ 3`, every
+set of points of the subtype `X*(𝔽_p)` that is stable under the three Vieta moves has cardinality
+divisible by `p`. -/
+theorem dvd_natCard_of_markoffVietaPerm_mem {p : ℕ} [Fact p.Prime] (hp : p ≠ 3)
+    {T : Set (markoffSetNonzero (ZMod p))}
+    (hT : ∀ i, ∀ x ∈ T, markoffVietaPerm (ZMod p) i x ∈ T) : p ∣ Nat.card T := by
+  have hfin : (Subtype.val '' T).Finite := Set.toFinite _
+  rw [Nat.card_coe_set_eq, ← Set.ncard_image_of_injective _ Subtype.val_injective,
+    Set.ncard_eq_toFinset_card _ hfin]
+  refine dvd_card_of_markoffVieta_mem hp (fun x hx => ?_) fun i x hx => ?_
+  · obtain ⟨y, -, rfl⟩ := hfin.mem_toFinset.mp hx
+    exact y.property
+  · obtain ⟨y, hy, rfl⟩ := hfin.mem_toFinset.mp hx
+    exact hfin.mem_toFinset.mpr ⟨_, hT i y hy, coe_markoffVietaPerm_apply i y⟩
+
+/-- **Chen's divisibility theorem for orbits.** For a prime `p ≠ 3`, every orbit on `X*(𝔽_p)` of a
+group of permutations containing the Vieta group has cardinality divisible by `p`. This applies to
+the Vieta group itself and to the Markoff group `markoffGroup (ZMod p)`. -/
+theorem dvd_natCard_orbit_of_markoffVietaGroup_le {p : ℕ} [Fact p.Prime] (hp : p ≠ 3)
+    {H : Subgroup (Equiv.Perm (markoffSetNonzero (ZMod p)))}
+    (hH : markoffVietaGroup (ZMod p) ≤ H) (x : markoffSetNonzero (ZMod p)) :
+    p ∣ Nat.card (MulAction.orbit H x) :=
+  dvd_natCard_of_markoffVietaPerm_mem hp fun i _ hy =>
+    MulAction.mem_orbit_of_mem_orbit (⟨_, hH (markoffVietaPerm_mem_markoffVietaGroup i)⟩ : H) hy
+
+/-- **Chen's divisibility theorem for the Markoff graph.** For a prime `p ≠ 3`, every connected
+component of the Markoff graph on `X*(𝔽_p)` has cardinality divisible by `p`. -/
+theorem dvd_natCard_supp_markoffNonzeroGraph {p : ℕ} [Fact p.Prime] (hp : p ≠ 3)
+    (c : (markoffNonzeroGraph (ZMod p)).ConnectedComponent) : p ∣ Nat.card c.supp :=
+  dvd_natCard_of_markoffVietaPerm_mem hp fun i x hx => by
+    rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hx ⊢
+    rw [connectedComponentMk_markoffVietaPerm, hx]
 
 /-! ### Examples -/
 

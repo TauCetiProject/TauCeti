@@ -61,8 +61,6 @@ finite group, since they meet the level trivially.
 * `WeierstrassCurve.exists_finiteIndex_bijective_nsmul`: `E(F_u)` has a subgroup of finite index
   on which multiplication by `n` is bijective, for `n` prime to `u`.
 * `WeierstrassCurve.finiteIndex_range_nsmul`: `n E(F_u)` has finite index.
-* `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy`: its index is `#E(F_u)[n]` for `n`
-  prime to `u`.
 * `WeierstrassCurve.finite_primaryComponent`: the `n`-primary component of `E(F_u)` is finite.
 
 ## References
@@ -188,20 +186,6 @@ theorem finiteIndex_range_nsmul (hn : (n : A) ≠ 0) :
     (H := (nsmulAddMonoidHom (α := U) n).range.map U.subtype) ?_
   rintro _ ⟨_, ⟨Q, rfl⟩, rfl⟩
   exact ⟨Q, (AddSubgroup.coe_nsmul _ _ _).symm⟩
-
-/-- **The local Kummer index at a place prime to `n`**: for an elliptic curve over the completion
-at a height-one prime `u` with finite residue field, and an integer `n` prime to `u`,
-
-`#(E(F_u) ⧸ n E(F_u)) = #E(F_u)[n]`.
-
-Both sides are finite (`WeierstrassCurve.finiteIndex_range_nsmul`). -/
-theorem index_range_nsmul_eq_natCard_torsionBy (hn : (n : A) ∉ u.asIdeal) :
-    (nsmulAddMonoidHom (α := W.toAffine.Point) n).range.index =
-      Nat.card (Submodule.torsionBy ℤ W.toAffine.Point n) := by
-  rw [W.index_range_nsmul_eq_natCard_torsionBy_mul u
-      (ne_of_mem_of_not_mem u.asIdeal.zero_mem hn).symm,
-    ← map_natCast (algebraMap A O_u),
-    u.natCard_quotient_span_algebraMap_adicCompletionIntegers hn, mul_one]
 
 /-- **The `n`-primary component of `E(F_u)` is finite** for `n` nonzero in `A`: the points killed
 by a power of `n` meet the subgroup of `WeierstrassCurve.exists_finiteIndex_injective_nsmul`, which

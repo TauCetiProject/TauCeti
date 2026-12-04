@@ -92,7 +92,7 @@ open _root_.Algebra.FormallyUnramified in
 contained in the target's Jacobson radical. -/
 theorem ext_of_quotient_eq (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.EssFiniteType R S] [Algebra.FormallyUnramified R S]
-    {T : Type*} [CommRing T] [Algebra R T] (J : Ideal T) (hJ : J ≤ Ideal.jacobson ⊥)
+    {T : Type*} [CommRing T] [Algebra R T] (J : Ideal T) (hJ : J ≤ Ring.jacobson T)
     {f g : S →ₐ[R] T}
     (hfg : (Ideal.Quotient.mkₐ R J).comp f = (Ideal.Quotient.mkₐ R J).comp g) :
     f = g := by
@@ -101,8 +101,8 @@ theorem ext_of_quotient_eq (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
   have h1 : Ideal.Quotient.mk J (equalizerIdempotent f g) = Ideal.Quotient.mk J 1 := by
     rw [← Ideal.Quotient.mkₐ_eq_mk R, map_equalizerIdempotent, hfg, equalizerIdempotent_self,
       map_one]
-  have hu : IsUnit (equalizerIdempotent f g) := Ideal.isUnit_of_sub_one_mem_jacobson _
-    (hJ.trans_eq Ideal.jacobson_bot (Ideal.Quotient.eq.mp h1))
+  have hu : IsUnit (equalizerIdempotent f g) :=
+    Ideal.isUnit_of_sub_one_mem_jacobson _ (hJ (Ideal.Quotient.eq.mp h1))
   exact equalizerIdempotent_eq_one_iff.mp <|
     (IsIdempotentElem.iff_eq_one_of_isUnit hu).mp (isIdempotentElem_equalizerIdempotent f g)
 

@@ -103,7 +103,7 @@ omit [DiscreteTopology Γ] in
 /-- An orbit is elliptic exactly when its stabilizer order is not `1`. -/
 theorem mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one (e : orbitRel.Quotient Γ ℍ) :
     e ∈ Γ.ellipticOrbits ↔ cardStabilizerOnOrbit e ≠ 1 := by
-  induction e using Quotient.inductionOn' with
+  induction e using Quotient.inductionOn with
   | _ z =>
     rw [quotientMk_mem_ellipticOrbits_iff, mem_freeLocus, cardStabilizerOnOrbit_mk, ne_eq,
       Subgroup.card_eq_one]

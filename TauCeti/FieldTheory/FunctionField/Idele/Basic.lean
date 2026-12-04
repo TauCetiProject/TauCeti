@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
@@ -46,6 +45,8 @@ quotient of `J_F` by `U_F Fˣ` is its divisor class group.
 * `TauCeti.IdeleGroup.divisor` and `TauCeti.IdeleGroup.divisorHom`: the divisor of an idele, and
   its packaging as a group homomorphism `Additive J_F →+ Divisor k F`, the principal-divisor
   homomorphism of that order system.
+* `TauCeti.IdeleGroup.degree`: the idele degree, obtained by composing the divisor homomorphism
+  with `TauCeti.Divisor.degree`; `TauCeti.IdeleGroup.degree_apply` evaluates this composite.
 * `TauCeti.IdeleGroup.quotientUnitIdelesEquiv`: `J_F / U_F ≃* Div(F)`.
 * `TauCeti.IdeleGroup.quotientClassGroupEquiv`: `J_F / (U_F Fˣ) ≃* Cl(F)`.
 
@@ -183,7 +184,7 @@ theorem orderSystem_ord (P : Place k F) (x : IdeleGroup k F) :
 /-- **The divisor homomorphism** `J_F → Div(F)`, `x ↦ ∑_P ord_P(x_P) · P`, in its additivized
 form: the principal-divisor homomorphism of `TauCeti.IdeleGroup.orderSystem`. -/
 def divisorHom : Additive (IdeleGroup k F) →+ Divisor k F :=
-  (orderSystem k F).principalHom
+  (orderSystem k F).principalDivisor
 
 /-- **The divisor** `div x = ∑_P ord_P(x_P) · P` of an idele. -/
 def divisor (x : IdeleGroup k F) : Divisor k F :=
@@ -196,6 +197,18 @@ theorem divisorHom_ofMul (x : IdeleGroup k F) : divisorHom (Additive.ofMul x) = 
 theorem divisorHom_apply (x : Additive (IdeleGroup k F)) :
     divisorHom x = divisor x.toMul :=
   (rfl)
+
+/-- The idele degree is the degree of its divisor, with target `Multiplicative ℤ`. -/
+def degree : IdeleGroup k F →* Multiplicative ℤ :=
+  AddMonoidHom.toMultiplicativeRight (Divisor.degree.comp divisorHom)
+
+/-- Evaluating the idele degree gives the `Divisor.degree` of the associated divisor. -/
+@[simp]
+theorem degree_apply (x : IdeleGroup k F) :
+    degree x = Multiplicative.ofAdd (Divisor.degree (divisor x)) := by
+  rw [degree]
+  simp only [AddMonoidHom.coe_toMultiplicativeRight, Function.comp_apply,
+    AddMonoidHom.comp_apply, divisorHom_ofMul]
 
 /-- The coefficient of a place in the divisor of an idele is the order of its component there. -/
 @[simp]

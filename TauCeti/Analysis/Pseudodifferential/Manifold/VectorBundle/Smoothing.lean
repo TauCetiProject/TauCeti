@@ -48,6 +48,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`: an operator has order
   `-∞` exactly when it is properly supported and its entries have order `-∞`.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order
+  `-∞` exactly when it has every order `m - N`, `N ∈ ℕ`.
 * `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the chart
   compressions of an operator of order `-∞` are quantizations of smoothing symbols.
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
@@ -129,6 +131,22 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry :
     mem_smoothingPseudodifferentialOperators_iff]
   exact ⟨fun hP ↦ ⟨(hP 0).1, fun t _ ψ hψ v t' _ χ hχ ℓ m ↦ (hP m).2 t ψ hψ v t' χ hχ ℓ⟩,
     fun hP m ↦ ⟨hP.1, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ hP.2 t ψ hψ v t' χ hχ ℓ m⟩⟩
+
+/-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator between
+bundles has order `-∞` exactly when it is a classical pseudodifferential operator of order `m - N`
+for every natural number `N`. Classical orders only embed in integer steps, so this is not the
+definition: its entries have order `m - N` for every `N`, hence order `-∞`
+(`TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`). -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem (m : ℝ) :
+    P ∈ sectionSmoothingPseudodifferentialOperators ↔
+      ∀ N : ℕ, P ∈ sectionClassicalPseudodifferentialOperators (m - N) := by
+  refine ⟨fun hP N ↦
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hP,
+    fun h ↦ mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
+      ⟨(mem_sectionClassicalPseudodifferentialOperators_iff.1 (h 0)).1,
+        fun t _ ψ hψ v t' _ χ hχ ℓ ↦ (mem_smoothingPseudodifferentialOperators_iff_forall_mem m).2
+          fun N ↦ (mem_sectionClassicalPseudodifferentialOperators_iff.1 (h N)).2 t ψ hψ v t' χ hχ
+            ℓ⟩⟩
 
 /-- **Multiplication on the left.** If `P` has order `-∞` between bundles, then so does
 `s ↦ g P s` for every complex-valued smooth function `g`. -/

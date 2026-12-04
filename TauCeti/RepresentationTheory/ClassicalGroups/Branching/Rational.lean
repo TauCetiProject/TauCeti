@@ -75,7 +75,7 @@ private theorem shift_weightOfShape_mem_interlacingWeights (l : DominantWeight (
     {ν : YoungDiagram} (hν : ν ∈ YoungDiagram.interlacingShapes n l.detShiftShape) :
     (weightOfShape n ν).shift l.detShift ∈ interlacingWeights l := by
   obtain ⟨hint, -⟩ := YoungDiagram.mem_interlacingShapes.mp hν
-  refine mem_interlacingWeights.mpr (interlaces_iff.mpr fun i => ?_)
+  refine mem_interlacingWeights.mpr (interlaces_succ_iff.mpr fun i => ?_)
   have hcast := l.natCast_rowLen_detShiftShape_add_detShift i.castSucc
   have hsucc := l.natCast_rowLen_detShiftShape_add_detShift i.succ
   have h₁ := hint.rowLen_succ_le i
@@ -89,7 +89,7 @@ polynomial part of `l` and has at most `n` rows. -/
 private theorem shape_shift_mem_interlacingShapes (l : DominantWeight (n + 1))
     {m : DominantWeight n} (hm : m ∈ interlacingWeights l) :
     (m.shift (-l.detShift)).shape ∈ YoungDiagram.interlacingShapes n l.detShiftShape := by
-  have hint := interlaces_iff.mp (mem_interlacingWeights.mp hm)
+  have hint := interlaces_succ_iff.mp (mem_interlacingWeights.mp hm)
   refine YoungDiagram.mem_interlacingShapes.mpr
     ⟨YoungDiagram.interlacedBy_iff.mpr fun i => ?_, DominantWeight.colLen_zero_shape_le _⟩
   rcases lt_or_ge i n with hi | hi
@@ -114,7 +114,7 @@ private theorem weightOfShape_shape_shift_neg_detShift (l : DominantWeight (n + 
   cases n with
   | zero => exact le_rfl
   | succ n =>
-    have h := ((interlaces_iff.mp (mem_interlacingWeights.mp hm)) (Fin.last n)).2
+    have h := ((interlaces_succ_iff.mp (mem_interlacingWeights.mp hm)) (Fin.last n)).2
     have hle := l.detShift_le (Fin.last n).succ
     rw [DominantWeight.detShift_shift, DominantWeight.detShift_succ]
     omega

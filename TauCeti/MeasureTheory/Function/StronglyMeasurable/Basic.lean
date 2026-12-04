@@ -12,12 +12,14 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 # Strong measurability and finite-support approximation
 
 A continuous function from a space with the Borel `σ`-algebra to a pseudo-metrizable space is
-strongly measurable as soon as its range lies in a compact set, since the range is then separable.
-No countability assumption on the domain is needed.
+strongly measurable as soon as its range lies in a compact set, or its domain is σ-compact, since
+the range is then separable. No countability assumption on the domain is needed.
 
 Strong measurability also descends along a surjective local homeomorphism out of a Lindelöf
 space: a function on its codomain is strongly measurable exactly when its composite with the local
-homeomorphism is.
+homeomorphism is. Extending an `mΩ`-strongly measurable function by zero outside a set `T` gives
+an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mProd`-measurable for all
+`mΩ`-measurable `A`.
 
 Finite-support approximation transfers between strongly measurable functions whenever
 convergence of the constant zero sequence to the first implies convergence to the second.
@@ -26,8 +28,13 @@ convergence of the constant zero sequence to the first implies convergence to th
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
   lies in a compact set is strongly measurable.
+* `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function out of a σ-compact
+  space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
   `g` is, for a surjective local homeomorphism `f` out of a Lindelöf space.
+* `MeasureTheory.StronglyMeasurable.indicator_prod`: extending an `mΩ`-strongly measurable
+  function by zero outside a set `T` preserves strong measurability on `ι × Ω` when measurable
+  rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
 -/
@@ -48,6 +55,18 @@ theorem Continuous.stronglyMeasurable_of_range_subset_isCompact {X Z : Type*}
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
   exact (hs.isSeparable).mono (Set.range_subset_iff.2 hus)
 
+/-- A continuous function out of a σ-compact space is strongly measurable, without any
+countability assumption on the domain: its range is σ-compact, hence separable. -/
+theorem Continuous.stronglyMeasurable_of_sigmaCompactSpace {X Z : Type*}
+    [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X] [SigmaCompactSpace X]
+    [TopologicalSpace Z] [PseudoMetrizableSpace Z] {u : X → Z} (hu : Continuous u) :
+    StronglyMeasurable u := by
+  borelize Z
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hu
+  rw [← hcover]
+  exact .iUnion fun k ↦ (hK k).isSeparable
+
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is strongly measurable exactly when `g ∘ f` is. -/
 theorem IsLocalHomeomorph.stronglyMeasurable_comp_iff {α β γ : Type*} [TopologicalSpace α]
@@ -58,6 +77,25 @@ theorem IsLocalHomeomorph.stronglyMeasurable_comp_iff {α β γ : Type*} [Topolo
   borelize γ
   simp only [stronglyMeasurable_iff_measurable_separable, hf.measurable_comp_iff hsurj,
     hsurj.range_comp]
+
+/-- Extending an `mΩ`-strongly measurable function `a` by zero outside a set `T` yields an
+`mProd`-strongly measurable function on `ι × Ω`, provided every `mΩ`-measurable rectangle `T ×ˢ A`
+is `mProd`-measurable. -/
+theorem MeasureTheory.StronglyMeasurable.indicator_prod
+    {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {mProd : MeasurableSpace (ι × Ω)}
+    [TopologicalSpace E] [Zero E] {a : Ω → E} (ha : StronglyMeasurable[mΩ] a)
+    {T : Set ι} (hT : ∀ ⦃A : Set Ω⦄, MeasurableSet[mΩ] A → MeasurableSet[mProd] (T ×ˢ A)) :
+    StronglyMeasurable[mProd] (fun p : ι × Ω ↦ T.indicator (fun _ ↦ a p.2) p.1) := by
+  classical
+  let S : Set (ι × Ω) := T ×ˢ Set.univ
+  have hS : MeasurableSet[mProd] S := hT MeasurableSet.univ
+  have hproj : @Measurable S Ω inferInstance mΩ (fun p : S ↦ p.val.2) := by
+    intro A hA
+    refine ⟨T ×ˢ A, hT hA, ?_⟩
+    ext p
+    simp [S, p.property.1]
+  simpa [S, Set.indicator_apply] using
+    (ha.comp_measurable hproj).dite (stronglyMeasurable_const (b := (0 : E))) hS
 
 namespace MeasureTheory
 

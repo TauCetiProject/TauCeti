@@ -45,7 +45,8 @@ Lie-group exponential.
   in the model vector space.
 * `lieMap_id`, `lieMap_comp`: the identity and composition laws.
 * `lieMap_one`: the Lie map of the trivial homomorphism is zero.
-* `map_lieExp`: naturality with respect to the Lie-group exponential.
+* `ContMDiffMonoidMorphism.map_mulInvariantExp`, `map_lieExp`: naturality with respect to the
+  Lie-group exponential.
 * `continuous_lieMap`: the Lie map is continuous.
 * `ContMDiffMonoidMorphism.isLocalDiffeomorph_iff_lieMap_bijective` and
   `ContMDiffMonoidMorphism.isLocalDiffeomorph_of_lieMap_bijective`: the local-diffeomorphism
@@ -292,7 +293,9 @@ theorem lieMap_comp
   rw [LieHom.comp_apply]
   exact hleft.trans (hchain'.trans hright)
 
-private theorem monoidHom_mulInvariantExp
+/-- A smooth group homomorphism intertwines the exponentials `mulInvariantExp` through its
+differential at the identity: `φ (exp X) = exp (dφ X)`. -/
+theorem ContMDiffMonoidMorphism.map_mulInvariantExp
     [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (X : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -348,7 +351,7 @@ theorem map_lieExp [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   let _ : T2Space G' := I'.t2Space_of_lieGroup ∞
   dsimp only
   rw [lieExp_eq_mulInvariantExp, lieExp_eq_mulInvariantExp]
-  rw [monoidHom_mulInvariantExp (I := I) (I' := I') φ]
+  rw [φ.map_mulInvariantExp (I := I) (I' := I')]
   congr 1
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, MonoidHom.groupLieAlgebraMap_apply]

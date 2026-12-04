@@ -45,6 +45,7 @@ opposite orientation would make it negative.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
+* `TauCeti.div_formPowIntegral_const`: a constant has its original value after volume normalization.
 * `TauCeti.SmoothTwoForm.Tames.formPowIntegral_nonneg`: for a taming `κ` on a manifold of
   positive dimension, `g ≥ 0` has nonnegative integral.
 * `TauCeti.SmoothTwoForm.Tames.formPowIntegral_mono`: for a taming `κ` on a compact manifold of
@@ -86,7 +87,7 @@ theorem Tames.wedgePow_apply_pos {κ : SmoothTwoForm 𝓘(ℝ, E) X}
       IsNondegenerate.orientationAt_orientation, IsNondegenerate.orientationAt_volumeOrientation]
   have hpos := (hn.orientation_eq_orientationAt_volumeOrientation_iff hk b).1 (hb.trans ho)
   rw [wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   positivity
 
 /-- A Hermitian metric, a two-form compatible with the complex structure, has top power `κ^n`
@@ -124,6 +125,14 @@ theorem formPowIntegral_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) : formPowIntegr
 theorem formPowIntegral_const_mul (κ : SmoothTwoForm 𝓘(ℝ, E) X) (c : ℝ) (g : X → ℝ) :
     formPowIntegral κ (fun x ↦ c * g x) = c * formPowIntegral κ g :=
   integralTopForm_mul_smul _ c g _
+
+/-- On normalizing by the nonzero volume, the top-form integral of a constant is the constant. -/
+theorem div_formPowIntegral_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    (hV : formPowIntegral κ 1 ≠ 0) (c : ℝ) :
+    formPowIntegral κ (fun _ ↦ c) / formPowIntegral κ 1 = c := by
+  have hc : formPowIntegral κ (fun _ ↦ c) = c * formPowIntegral κ 1 := by
+    simpa only [Pi.one_apply, mul_one] using formPowIntegral_const_mul κ c 1
+  rw [hc, mul_div_cancel_right₀ _ hV]
 
 /-- Negation comes out of the integral: `∫_X (-g)·κ^n = -∫_X g·κ^n`. -/
 theorem formPowIntegral_neg (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ) :
@@ -182,9 +191,9 @@ theorem Tames.formPowIntegral_pos [CompactSpace X]
     ((SmoothForm.wedgePow κ (finrank ℂ E)).isSmoothForm.fun_smul_of_continuous hg)
     (isClosed_tsupport _).isCompact
     (fun x c hc ↦ ?_) ⟨x₀, b, hb, ?_⟩
-  · rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  · rw [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hg0 x) (hκ.wedgePow_apply_pos c hc).le
-  · rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  · rw [_root_.smul_apply, smul_eq_mul]
     exact mul_pos hx₀ (hκ.wedgePow_apply_pos b hb)
 
 /-- **The volume is positive**: on a nonempty compact complex manifold of positive dimension, a

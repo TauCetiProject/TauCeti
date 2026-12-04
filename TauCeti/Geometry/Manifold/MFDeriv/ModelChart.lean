@@ -35,6 +35,8 @@ open set.
 ## Main results
 
 * `TauCeti.mfderiv_eq_fderiv_comp_of_eqOn`: `df_y = dh_{e y} ∘ de_y` where `f = h ∘ e`.
+* `TauCeti.mvfderiv_apply_eq_fderiv_comp_symm`: the chain rule through a chart of the maximal
+  atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -79,6 +81,9 @@ open set.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff`: in an open partial
   homeomorphism `c` into a real Hilbert space, smooth with smooth inverse, a covector at a point of
   the source is read as zero exactly when it is zero.
+* `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv`,
+  `OpenPartialHomeomorph.toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv`: in such a `c`,
+  reading covectors at a point of the source is inverse to `v ↦ ⟪v, ·⟫ ∘ D c`.
 * `OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm`: for a map `f` read in
   open partial homeomorphisms `c`, `c'` into real Hilbert spaces, the transpose of the derivative of
   `c' ∘ f ∘ c⁻¹` pulls a covector `η` read in `c'` back to `η ∘ df` read in `c`.
@@ -125,6 +130,19 @@ theorem mfderiv_eq_fderiv_comp_of_eqOn (he : e ∈ IsManifold.maximalAtlas 𝓘(
     exact (congrArg h (e.right_inv hw)).symm.trans (hfh (e.map_target hw)).symm
   rw [mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hh]
   exact (ContinuousLinearMap.zero_comp _).symm
+
+/-- **The chain rule through a chart of the maximal atlas.** For a chart `e` of the `C^1` maximal
+atlas and `y` in its source, the derivative of `g` at `y` along a tangent vector `v` is the Fréchet
+derivative of `g ∘ e⁻¹` at `e y` along the image of `v` under the derivative of `e`. This is the
+maximal-atlas form of `TauCeti.mvfderiv_comp_chartAt_apply`. -/
+theorem mvfderiv_apply_eq_fderiv_comp_symm (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M)
+    {y : M} (hy : y ∈ e.source) (g : M → F) (v : TangentSpace 𝓘(𝕜, E) y) :
+    mvfderiv 𝓘(𝕜, E) g y v = fderiv 𝕜 (g ∘ e.symm) (e y) (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e y v) := by
+  rw [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_eq_fderiv_comp_of_eqOn he
+    (fun w hw ↦ by simp [e.left_inv hw] : EqOn g ((g ∘ e.symm) ∘ e) e.source) hy]
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `F` at `g y`
+  -- with `F`, which is the identity.
+  rfl
 
 /-- `isInvertible_mfderiv_extend` for a chart of the `C^1` maximal atlas of a manifold modelled on
 its own model space, where the extended chart is the chart itself. -/
@@ -523,12 +541,9 @@ theorem toDual_symm_mvfderiv_comp_inverse_eq_gradient {e : OpenPartialHomeomorph
     (InnerProductSpace.toDual ℝ E).symm
         ((mvfderiv 𝓘(ℝ, E) f x).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = gradient h (e x) := by
   have hD : mvfderiv 𝓘(ℝ, E) f x =
-      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) := by
-    -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `ℝ` at
-    -- `f x` with `ℝ`, which is the identity.
-    simp only [mvfderiv, mfderiv_eq_fderiv_comp_of_eqOn he
-      (fun q hq ↦ by simp [e.left_inv hq] : EqOn f ((fun y ↦ f (e.symm y)) ∘ e) e.source) hx]
-    rfl
+      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) :=
+    -- The derivative of `e` read in the model space is its `mfderiv`.
+    ContinuousLinearMap.ext (mvfderiv_apply_eq_fderiv_comp_symm he hx f)
   rw [hD, ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
     ContinuousLinearMap.comp_id, ← hh.fderiv_eq, gradient]
 
@@ -565,6 +580,38 @@ theorem toDual_symm_comp_mfderiv_symm_eq_zero_iff (c : OpenPartialHomeomorph M V
     fun h ↦ by subst h; exact ContinuousLinearMap.zero_comp _⟩
   rw [← c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v]
   exact congr($h (mfderiv IV 𝓘(ℝ, V) c x v))
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, smooth on its source with
+smooth inverse on its target, the covector `⟪v, ·⟫ ∘ D c(x)` at `x ∈ c.source` is read as `v`. -/
+theorem toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv (c : OpenPartialHomeomorph M V)
+    (hc : ContMDiffOn IV 𝓘(ℝ, V) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, V) IV ∞ c.symm c.target)
+    {x : M} (hx : x ∈ c.source) (v : V) :
+    (toDual ℝ V).symm ((toDual ℝ V v ∘L mfderiv IV 𝓘(ℝ, V) c x) ∘L
+      mfderiv 𝓘(ℝ, V) IV c.symm (c x)) = v := by
+  have hdiff : c.MDifferentiable IV 𝓘(ℝ, V) :=
+    ⟨hc.mdifferentiableOn (by simp), hcs.mdifferentiableOn (by simp)⟩
+  refine (toDual ℝ V).symm_apply_eq.2 (ContinuousLinearMap.ext fun w ↦ ?_)
+  -- `D c(x) ∘ D(c⁻¹)(c x)` is the identity, since `c⁻¹ (c x) = x`.
+  have h := congr($(hdiff.comp_symm_deriv (c.map_source hx)) w)
+  rw [c.left_inv hx] at h
+  exact congr_arg (toDual ℝ V v) h
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, smooth on its source with
+smooth inverse on its target, a covector `ξ` at `x ∈ c.source` is recovered from its reading
+`v = ξ ∘ D(c⁻¹)(c x)` in the chart as `⟪v, ·⟫ ∘ D c(x)`. -/
+theorem toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv (c : OpenPartialHomeomorph M V)
+    (hc : ContMDiffOn IV 𝓘(ℝ, V) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, V) IV ∞ c.symm c.target)
+    {x : M} (hx : x ∈ c.source) (ξ : TangentSpace IV x →L[ℝ] ℝ) :
+    toDual ℝ V ((toDual ℝ V).symm (ξ ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x))) ∘L
+      mfderiv IV 𝓘(ℝ, V) c x = ξ := by
+  have hcx : MDifferentiableAt IV 𝓘(ℝ, V) c x :=
+    (hc.mdifferentiableOn (by simp) x hx).mdifferentiableAt (c.open_source.mem_nhds hx)
+  have hcsx : MDifferentiableAt 𝓘(ℝ, V) IV c.symm (c x) :=
+    (hcs.mdifferentiableOn (by simp) _ (c.map_source hx)).mdifferentiableAt
+      (c.open_target.mem_nhds (c.map_source hx))
+  ext v
+  rw [LinearIsometryEquiv.apply_symm_apply]
+  exact congr_arg ξ (c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v)
 
 /-- **Covectors along a map, read in charts.** For a map `f : M → N`, open partial homeomorphisms
 `c` at `x` and `c'` at `f x` into real Hilbert spaces, and a covector `η` at `f x`, the transpose of

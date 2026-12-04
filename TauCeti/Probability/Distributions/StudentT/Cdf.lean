@@ -29,6 +29,8 @@ This file computes the cumulative distribution function of the Student t distrib
   `1 - regularizedIncompleteBeta (ν / 2) (1 / 2) z / 2` for `0 ≤ x`.
 * `strictMono_cdf_studentTMeasure` and `continuous_cdf_studentTMeasure` — the cdf is strictly
   increasing and continuous, so each interior cumulative level has a unique crossing.
+* `measureReal_le_of_hasLaw_studentTMeasure` — the corresponding event probability for a random
+  variable with the Student t law.
 
 ## References
 
@@ -228,6 +230,19 @@ theorem continuous_cdf_studentTMeasure (hν : 0 < ν) :
   have : NullSingletonClass (studentTMeasure ν) :=
     ⟨fun x ↦ studentTMeasure_absolutelyContinuous ν (measure_singleton x)⟩
   exact Measure.continuous_cdf_of_noAtoms _
+
+/-- A random variable with a positive-degree Student t law has the incomplete-Beta cumulative
+distribution function. -/
+theorem measureReal_le_of_hasLaw_studentTMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℝ} (hν : 0 < ν) (hX : HasLaw X (studentTMeasure ν) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x < 0 then
+        regularizedIncompleteBeta (ν / 2) (1 / 2) (ν / (ν + x ^ 2)) / 2
+      else
+        1 - regularizedIncompleteBeta (ν / 2) (1 / 2) (ν / (ν + x ^ 2)) / 2 := by
+  let _ := isProbabilityMeasure_studentTMeasure hν
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_studentTMeasure_eq hν]
 
 end Probability
 

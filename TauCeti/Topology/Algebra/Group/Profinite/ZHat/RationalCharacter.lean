@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension
 
 /-!
 # Rational characters of the profinite integers
@@ -55,25 +56,6 @@ def discreteRatCircleEquiv : DiscreteRatCircle ≃+ AddCircle (1 : ℚ) :=
     right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl }
 
-private def ratCharacterOfTorsion (n : ℕ) [NeZero n] (a : ZMod n) :
-    zHat.{u} →ₜ* Multiplicative DiscreteRatCircle :=
-  { toFun := fun g ↦ Multiplicative.ofAdd
-      (discreteRatCircleEquiv.symm (ZMod.toRatAddCircle n (Multiplicative.toAdd
-        ((lift (Multiplicative.ofAdd a) : zHat.{u} →ₜ* Multiplicative (ZMod n)) g))))
-    map_one' := by simp
-    map_mul' g h := by
-      simp only [map_mul, toAdd_mul, map_add]
-      exact ofAdd_add _ _
-    continuous_toFun := by
-      exact (continuous_of_discreteTopology (f := fun x : Multiplicative (ZMod n) ↦
-        Multiplicative.ofAdd (discreteRatCircleEquiv.symm (ZMod.toRatAddCircle n x.toAdd)))).comp
-        (lift (Multiplicative.ofAdd a)).continuous }
-
-private theorem ratCharacterOfTorsion_gen (n : ℕ) [NeZero n] (a : ZMod n) :
-    (ratCharacterOfTorsion n a) gen =
-      Multiplicative.ofAdd (discreteRatCircleEquiv.symm (ZMod.toRatAddCircle n a)) := by
-  simp [ratCharacterOfTorsion]
-
 /-- Every element of the discrete rational circle is the value at `zHat.gen` of a continuous
 character of `zHat`. -/
 theorem exists_ratCharacter_gen (a : DiscreteRatCircle) :
@@ -81,11 +63,10 @@ theorem exists_ratCharacter_gen (a : DiscreteRatCircle) :
       χ gen = Multiplicative.ofAdd a := by
   obtain ⟨n, hn, ha⟩ := AddCircle.exists_mem_torsionBy_rat (p := (1 : ℚ))
     (discreteRatCircleEquiv a)
-  let : NeZero n := ⟨Nat.ne_of_gt hn⟩
-  obtain ⟨b, hb⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero n
-    (AddSubgroup.torsionBy.nsmul_iff.mp ha)
-  refine ⟨ratCharacterOfTorsion n b, ?_⟩
-  rw [ratCharacterOfTorsion_gen, hb, discreteRatCircleEquiv.symm_apply_apply]
+  refine (exists_hom_gen_iff_isOfFinOrder _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩)
+  apply Multiplicative.toAdd.injective
+  apply discreteRatCircleEquiv.injective
+  simpa using AddSubgroup.torsionBy.nsmul_iff.mp ha
 
 /-- Evaluate a rational-circle character at the canonical generator. -/
 private def ratCharacterEvaluation :

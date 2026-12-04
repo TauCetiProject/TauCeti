@@ -44,6 +44,8 @@ estimate is the classical union bound over unordered coordinate pairs, using
 
 ## Main results
 
+* `sum_uniformOn_real_eq_of_card_filter_eq`: if every point of a finite nonempty set lies in
+  exactly `k` of finitely many events, their uniform masses sum to `k`;
 * `uniformOn_not_injective_le`, `uniformOn_not_injective_le_one_sub_descFactorial_div_pow`, and
   their `.real` companions bound the uniform-measure mass of collisions;
 * `descFactorial_div_pow_le_one` and `one_sub_descFactorial_div_pow_eq_ofReal` bound the
@@ -93,6 +95,32 @@ theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonC
       Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
       div_eq_inv_mul]
   · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
+
+open Classical in
+/-- **Double counting under a uniform law**: if every point of a finite nonempty set lies in
+exactly `k` of the sets `E i`, `i ∈ I`, the uniform masses of these sets sum to `k`. -/
+theorem sum_uniformOn_real_eq_of_card_filter_eq {Ω ι : Type*} [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {s : Set Ω} (hs : s.Finite) (hne : s.Nonempty) (I : Finset ι)
+    (E : ι → Set Ω) {k : ℕ} (hk : ∀ x ∈ s, (I.filter fun i ↦ x ∈ E i).card = k) :
+    ∑ i ∈ I, (uniformOn s).real (E i) = k := by
+  have hcard : (hs.toFinset.card : ℝ) ≠ 0 := by
+    exact_mod_cast (hs.toFinset_nonempty.2 hne).card_pos.ne'
+  have h (i : ι) : (uniformOn s).real (E i) =
+      ((hs.toFinset.filter (· ∈ E i)).card : ℝ) / hs.toFinset.card := by
+    rw [measureReal_def, uniformOn_toReal, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
+      Set.ncard_eq_toFinset_card _ hs, Set.ncard_eq_toFinset_card _ (hs.inter_of_left _)]
+    congr 3
+    ext x
+    simp
+  simp_rw [h, ← Finset.sum_div, div_eq_iff hcard]
+  -- Count the pairs `(i, x)` with `x ∈ E i` both ways.
+  have hswap : ∑ i ∈ I, ((hs.toFinset.filter (· ∈ E i)).card : ℝ) =
+      ∑ x ∈ hs.toFinset, ((I.filter fun i ↦ x ∈ E i).card : ℝ) := by
+    simp only [Finset.card_filter]
+    push_cast
+    exact Finset.sum_comm
+  rw [hswap, Finset.sum_congr rfl fun x hx ↦ by rw [hk x (hs.mem_toFinset.1 hx)]]
+  simp [mul_comm]
 
 variable {ι κ : Type*}
 

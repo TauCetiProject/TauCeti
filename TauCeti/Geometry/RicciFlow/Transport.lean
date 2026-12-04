@@ -91,7 +91,7 @@ theorem continuousOn_ricciEndomorphism_of_ricciFlow
   rw [hcoeff]
   intro t ht
   have heq : (g t).toNondegenerateMetric x = G t := by ext v w; simp [G]
-  have hinv := (g t).toNondegenerateMetric.isInvertible x
+  have hinv := (g t).toNondegenerateMetric.isStrong.isInvertible x
   rw [heq] at hinv
   have hi : ContinuousAt (ContinuousLinearMap.inverse :
       (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) →

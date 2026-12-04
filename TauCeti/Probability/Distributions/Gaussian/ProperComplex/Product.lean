@@ -8,12 +8,14 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Products of standard proper complex Gaussian laws
 
 The centered identity-covariance proper complex Gaussian is the product of its scalar
-coordinate laws.
+coordinate laws. It can also be obtained by pairing independent standard real Gaussian
+coordinates and scaling by `1 / √2`.
 Consequently complex linear maps of independent standard coordinates have covariance `L * Lᴴ`.
 This identifies independent-entry matrix models with the multivariate Gaussian model and supplies
 their unitary invariance, including empty coordinate types and singular linear images.
@@ -55,6 +57,37 @@ theorem properComplexGaussianMeasure_zero_one_eq_pi :
   rw [← ENNReal.ofReal_prod_of_nonneg (fun i (_ : i ∈ Finset.univ) ↦
     (div_nonneg (Real.exp_pos (-‖z i‖ ^ 2)).le Real.pi_pos.le))]
   simp [Finset.prod_div_distrib, ← Real.exp_sum, ← Finset.sum_neg_distrib]
+
+/-- Pairing independent standard real Gaussian coordinates and scaling each pair by
+`1 / √2` gives the centered proper complex Gaussian law with identity covariance. -/
+theorem properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal :
+    properComplexGaussianMeasure (0 : ι → ℂ) 1 =
+      (Measure.pi fun _ : ι ⊕ ι ↦ gaussianReal 0 1).map
+        (fun x i ↦ (Real.sqrt 2)⁻¹ • ((x (.inl i) : ℂ) + x (.inr i) * Complex.I)) := by
+  let σ := (Real.sqrt 2)⁻¹
+  have hcov : complexGaussianRealCovariance (1 : Matrix ι ι ℂ) =
+      σ ^ 2 • (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) := by
+    simp only [complexGaussianRealCovariance_def, Matrix.realify_one, σ, inv_pow,
+      Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+  have hstd : multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1 =
+      (Measure.pi fun _ : ι ⊕ ι ↦ gaussianReal 0 1).map (WithLp.toLp 2) := by
+    simpa using multivariateGaussian_one_eq_map_pi (0 : EuclideanSpace ℝ (ι ⊕ ι))
+  have hreal :
+      multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι))
+          (complexGaussianRealCovariance (1 : Matrix ι ι ℂ)) =
+        (multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1).map (fun z ↦ σ • z) := by
+    rw [hcov]
+    simpa only [smul_zero, add_zero, zero_add] using
+      (map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι))
+        Matrix.PosSemidef.one 0 σ).symm
+  rw [properComplexGaussianMeasure_def, map_zero, hreal, hstd]
+  rw [Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext x i
+  simp only [Function.comp_apply]
+  rw [map_smul]
+  simp only [Pi.smul_apply, complexToRealEuclidean_symm_apply, σ]
 
 omit [DecidableEq ι] in
 /-- A complex linear image of independent standard coordinates has covariance `L * Lᴴ`.

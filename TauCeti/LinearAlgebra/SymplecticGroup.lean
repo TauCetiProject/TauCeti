@@ -538,7 +538,8 @@ theorem finrank_eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ -
   have heq : Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1 =
       (Module.End.eigenspace (toLin' Ψ) 1).comap e.toLinearMap := by
     ext w
-    simp only [Module.End.mem_eigenspace_iff, toLin'_apply, one_smul, Submodule.mem_comap, e,
+    simp only [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, one_smul,
+      Submodule.mem_comap, e,
       toLinearEquiv'_apply]
     rw [symplecticShear, add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left, sub_mulVec,
       one_mulVec, sub_eq_zero]

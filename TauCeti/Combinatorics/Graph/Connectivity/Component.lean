@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Order.Minimal
+public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.OfSimpleGraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Trace
 
@@ -356,6 +356,29 @@ theorem mem_vertexSet_connectedComponentOf_self {x : α} (hx : x ∈ V(G)) :
     x ∈ V((G.connectedComponentOf x hx).val) :=
   (mem_vertexSet_connectedComponentOf_iff hx).mpr (Reachable.refl hx)
 
+/-- An isolated actual vertex induces a connected component. Any loops at the vertex remain in
+the induced component. -/
+theorem _root_.SimpleGraph.IsIsolated.isConnectedComponentOf_induce_singleton
+    {x : V(G)} (hx : G.toSimpleGraph.IsIsolated x) :
+    (G.induce {(x : α)}).IsConnectedComponentOf G := by
+  have hV : V((G.connectedComponentOf x x.property).val) = {(x : α)} := by
+    ext y
+    rw [mem_vertexSet_connectedComponentOf_iff x.property, Set.mem_singleton_iff]
+    constructor
+    · intro hxy
+      by_contra hne
+      have hne' : x ≠ (⟨y, hxy.right_mem⟩ : V(G)) := by
+        intro h
+        exact hne (congrArg Subtype.val h).symm
+      exact (SimpleGraph.not_reachable_of_neighborSet_left_eq_empty hne'
+        hx.neighborSet_eq_empty) (toSimpleGraph_reachable_iff.mpr hxy)
+    · rintro rfl
+      exact Reachable.refl x.property
+  rw [← hV]
+  simpa only [connectedComponentOf, ConnectedComponent.coe_ofSimple,
+    connectedComponentSubgraph, vertexSet_induce] using
+    (G.connectedComponentOf x x.property).property
+
 /-- Two vertices have the same connected component exactly when they are reachable from each
 other. -/
 @[simp]
@@ -371,6 +394,53 @@ theorem connectedComponentOf_eq_connectedComponentOf_iff {x y : α} (hx : x ∈ 
 theorem ConnectedComponent.eq_connectedComponentOf {C : G.ConnectedComponent} {x : α}
     (hx : x ∈ V(C.val)) : C = G.connectedComponentOf x (C.property.le.vertexSet_mono hx) :=
   eq_of_mem_of_mem hx (mem_vertexSet_connectedComponentOf_self _)
+
+/-- The component of an actual vertex is the ambient graph induced on the vertices reachable
+from it. -/
+theorem connectedComponentOf_eq_induce_reachable {x : α} (hx : x ∈ V(G)) :
+    (G.connectedComponentOf x hx).val = G.induce {y | G.Reachable x y} := by
+  have hC : V((G.connectedComponentOf x hx).val) = {y | G.Reachable x y} := by
+    ext y
+    simpa only [Set.mem_ofPred_eq] using
+      (mem_vertexSet_connectedComponentOf_iff (y := y) hx)
+  calc
+    (G.connectedComponentOf x hx).val = G.induce V((G.connectedComponentOf x hx).val) :=
+      (G.connectedComponentOf x hx).property.isInducedSubgraph.eq_induce_vertexSet
+    _ = G.induce {y | G.Reachable x y} := congrArg (fun S ↦ G.induce S) hC
+
+/-! ### Isolated vertices -/
+
+/-- The connected component of an actual vertex isolated in the underlying simple graph is the
+graph induced on that vertex. In particular, the component retains every loop at the vertex. -/
+@[simp]
+theorem connectedComponentOf_eq_induce_singleton_of_isIsolated {x : α} (hx : x ∈ V(G))
+    (hxi : G.toSimpleGraph.IsIsolated ⟨x, hx⟩) :
+    (G.connectedComponentOf x hx).val = G.induce {x} := by
+  rw [connectedComponentOf_eq_induce_reachable hx]
+  simp_rw [reachable_iff_eq_of_isIsolated hx hxi, Set.ofPred_eq_eq_singleton']
+
+/-- For an actual vertex, the induced singleton is a connected component exactly when the vertex
+is isolated in the underlying simple graph. Loops are retained by the induced subgraph and ignored
+by the isolation predicate. -/
+@[simp]
+theorem isConnectedComponentOf_induce_singleton_iff_isIsolated {x : α} (hx : x ∈ V(G)) :
+    (G.induce {x}).IsConnectedComponentOf G ↔
+      G.toSimpleGraph.IsIsolated ⟨x, hx⟩ := by
+  constructor
+  · intro hC
+    apply SimpleGraph.IsIsolated.of_neighborSet_eq_empty
+    rw [Set.eq_empty_iff_forall_notMem]
+    intro y hy
+    rw [SimpleGraph.mem_neighborSet] at hy
+    have hy' : (y : α) ∈ V(G.induce {x}) :=
+      hC.isClosedSubgraph.mem_vertexSet_of_reachable
+        (by simp only [vertexSet_induce, Set.mem_singleton_iff])
+        (toSimpleGraph_reachable_iff.mp hy.reachable)
+    exact hy.ne' (Subtype.ext
+      (by simpa only [vertexSet_induce, Set.mem_singleton_iff] using hy'))
+  · intro hxi
+    rw [← connectedComponentOf_eq_induce_singleton_of_isIsolated hx hxi]
+    exact (G.connectedComponentOf x hx).property
 
 /-- A subgraph is a connected component exactly when it is induced on a component of the
 underlying simple graph. -/
@@ -564,6 +634,24 @@ theorem ConnectedComponent.mapOfLE_eq_iff (hHG : H ≤ G) {C : H.ConnectedCompon
     obtain ⟨x, hx⟩ := C.property.nonempty
     exact ConnectedComponent.eq_of_mem_of_mem (C.mem_vertexSet_mapOfLE hHG hx) (h hx)
 
+/-- A component containing a vertex of a subgraph lies in the range of the component map along
+the subgraph inclusion. -/
+theorem ConnectedComponent.exists_mapOfLE_eq_of_mem (hHG : H ≤ G)
+    {C : G.ConnectedComponent} {x : α} (hxC : x ∈ V(C.val)) (hxH : x ∈ V(H)) :
+    ∃ D, ConnectedComponent.mapOfLE hHG D = C := by
+  refine ⟨H.connectedComponentOf x hxH, ?_⟩
+  rw [ConnectedComponent.mapOfLE_connectedComponentOf]
+  exact ConnectedComponent.eq_of_mem_of_mem
+    (mem_vertexSet_connectedComponentOf_self (hHG.vertexSet_mono hxH)) hxC
+
+/-- Mapping components along a spanning-subgraph inclusion is surjective. -/
+theorem ConnectedComponent.mapOfLE_surjective (hHG : H ≤s G) :
+    Function.Surjective (ConnectedComponent.mapOfLE hHG.le) := by
+  intro C
+  obtain ⟨x, hxC⟩ := C.property.nonempty
+  exact C.exists_mapOfLE_eq_of_mem hHG.le hxC
+    (hHG.vertexSet_eq.symm ▸ C.property.le.vertexSet_mono hxC)
+
 /-- If deleting a finite set of vertices leaves finitely many connected components, then the
 original graph also has finitely many connected components. -/
 theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
@@ -584,11 +672,8 @@ theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
     exact ConnectedComponent.eq_of_mem_of_mem
       (mem_vertexSet_connectedComponentOf_self hxG) hxC
   · have hx : x ∈ V(G.deleteVerts S) := by simp [hxG, hxS]
-    refine ⟨Sum.inr ((G.deleteVerts S).connectedComponentOf x hx), ?_⟩
-    simp only [f]
-    rw [ConnectedComponent.mapOfLE_connectedComponentOf]
-    exact ConnectedComponent.eq_of_mem_of_mem
-      (mem_vertexSet_connectedComponentOf_self hxG) hxC
+    obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem deleteVerts_le hxC hx
+    exact ⟨Sum.inr D, hD⟩
 
 /-! ### Basic examples -/
 

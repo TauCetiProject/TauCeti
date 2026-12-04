@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
 public import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Mapping cones and cokernels of differential modules
@@ -19,6 +20,19 @@ A homotopy `h` between two injective chain maps `f` and `g` gives the explicit s
 equivalence between the homologies of their cokernels
 (`LinearMap.quotientHomologyEquivOfHomotopy`). If `e c = f a`, it sends the class of `c` to the
 class of `c - h a`.
+
+When `M` and `N` carry zero differentials, the cone `(m, n) ↦ (0, f m)` of any linear map
+`f : M → N`, injective or not, has homology `ker f × N ⧸ range f`
+(`LinearMap.mappingConeZeroZeroHomologyEquiv`).
+
+A chain map `f : (M, d) → (N, e)` and its mapping cone `C` fit into an exact triangle
+`H(M) → H(N) → H(C) → H(M)`, of the maps induced by `f`, by the inclusion `n ↦ (0, n)` and by the
+projection `(m, n) ↦ m`: exactness at `H(N)` holds over every ring
+(`LinearMap.exact_homologyMap_homologyMap_inr`), and over a ring of characteristic two, where the
+projection is a chain map (`LinearMap.fst_comp_mappingCone`), so does exactness at `H(C)` and at
+`H(M)` (`LinearMap.exact_homologyMap_inr_homologyMap_fst`,
+`LinearMap.exact_homologyMap_fst_homologyMap`). Over other rings the projection anticommutes with
+the differentials.
 
 These constructions use the square-zero mapping cone `LinearMap.mappingCone`.
 They apply to differential modules without requiring a grading or a splitting of
@@ -151,10 +165,11 @@ theorem skewProd_comp_mappingCone :
   apply LinearMap.ext
   intro x
   apply Prod.ext
-  · simp only [comp_apply, LinearEquiv.coe_coe, mappingCone_apply, LinearEquiv.skewProd_apply,
+  · simp only [comp_apply, LinearEquiv.coe_toLinearMap, mappingCone_apply,
+      LinearEquiv.skewProd_apply,
       LinearEquiv.refl_apply]
   · have hx : f x.1 - g x.1 = e (h x.1) + h (d x.1) := congr($hh x.1)
-    simp only [comp_apply, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+    simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply,
       LinearEquiv.refl_apply, mappingCone_apply, map_add, map_neg]
     have hfx : f x.1 = g x.1 + e (h x.1) + h (d x.1) := by
       rw [sub_eq_iff_eq_add] at hx
@@ -224,5 +239,208 @@ theorem quotientHomologyEquivOfHomotopy_symm
   · have hx : f a - g a = e (h a) + h (d a) := congr($hh a)
     rw [apply_eq_zero_of_apply_eq he hg hgi ha.symm, map_zero, add_zero] at hx
     rw [LinearMap.neg_apply, sub_neg_eq_add, map_add, ← ha, ← hx, add_sub_cancel]
+
+section ZeroDifferential
+
+/-! ### Cones of maps between modules with zero differential -/
+
+variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  {f : M →ₗ[S] N}
+
+variable (f) in
+/-- The mapping cone `(m, n) ↦ (0, f m)` of a linear map between modules with zero differentials
+squares to zero. -/
+theorem mappingCone_zero_zero_comp_self :
+    mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f ∘ₗ mappingCone 0 0 f = 0 :=
+  mappingCone_comp_self f (zero_comp 0) (zero_comp 0) (by rw [comp_zero, zero_comp])
+
+/-- The cycles `(m, n)` of the cone of `f` between modules with zero differentials are those with
+`f m = 0`. -/
+theorem mem_ker_mappingCone_zero_zero_iff {x : M × N} :
+    x ∈ ker (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f) ↔ x.1 ∈ ker f := by
+  simp [Prod.ext_iff]
+
+/-- The boundaries of the cone of `f` between modules with zero differentials are the pairs
+`(0, f m)`. -/
+theorem mem_range_mappingCone_zero_zero_iff {x : M × N} :
+    x ∈ range (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f) ↔ x.1 = 0 ∧ x.2 ∈ range f := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    simp
+  · rintro ⟨h₁, m, h₂⟩
+    exact ⟨(m, 0), Prod.ext (by simp [h₁]) (by simp [h₂])⟩
+
+variable (f) in
+/-- A cycle `(m, n)` of the cone of `f` between modules with zero differentials, sent to `m` in the
+kernel of `f` and to the class of `n` in the cokernel of `f`. -/
+private def mappingConeZeroZeroCyclesMap :
+    ker (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f) →ₗ[S] ker f × (N ⧸ range f) :=
+  ((fst S M N ∘ₗ (ker _).subtype).codRestrict (ker f)
+    fun z ↦ mem_ker_mappingCone_zero_zero_iff.mp z.property).prod
+    ((range f).mkQ ∘ₗ snd S M N ∘ₗ (ker _).subtype)
+
+private theorem mappingConeZeroZeroCyclesMap_apply
+    (z : ker (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f)) :
+    mappingConeZeroZeroCyclesMap f z =
+      (⟨(z : M × N).1, mem_ker_mappingCone_zero_zero_iff.mp z.property⟩,
+        Submodule.Quotient.mk (z : M × N).2) :=
+  (rfl)
+
+private theorem ker_mappingConeZeroZeroCyclesMap :
+    ker (mappingConeZeroZeroCyclesMap f) =
+      (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f).boundariesInKer := by
+  ext z
+  rw [mem_boundariesInKer, mem_range_mappingCone_zero_zero_iff, mem_ker,
+    mappingConeZeroZeroCyclesMap_apply, Prod.mk_eq_zero, Submodule.mk_eq_zero,
+    Submodule.Quotient.mk_eq_zero]
+
+private theorem mappingConeZeroZeroCyclesMap_surjective :
+    Function.Surjective (mappingConeZeroZeroCyclesMap f) := by
+  rintro ⟨m, n⟩
+  obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ n
+  exact ⟨⟨(m, n), mem_ker_mappingCone_zero_zero_iff.mpr m.property⟩, by
+    simp [mappingConeZeroZeroCyclesMap_apply]⟩
+
+variable (f) in
+/-- **Homology of the cone of a map between modules with zero differentials.** The cone
+`(m, n) ↦ (0, f m)` of `f : M → N` has homology `ker f × coker f`: the class of a cycle `(m, n)`
+goes to `m` and to the class of `n`. -/
+noncomputable def mappingConeZeroZeroHomologyEquiv :
+    (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f).homology
+        (mappingCone_zero_zero_comp_self f) ≃ₗ[S]
+      ker f × (N ⧸ range f) :=
+  Submodule.quotEquivOfEq _ _ ker_mappingConeZeroZeroCyclesMap.symm ≪≫ₗ
+    (mappingConeZeroZeroCyclesMap f).quotKerEquivOfSurjective
+      mappingConeZeroZeroCyclesMap_surjective
+
+/-- The class of a cycle `(m, n)` of the cone of `f` goes to `m` and to the class of `n`. -/
+@[simp]
+theorem mappingConeZeroZeroHomologyEquiv_mk
+    (z : ker (mappingCone (0 : M →ₗ[S] M) (0 : N →ₗ[S] N) f)) :
+    mappingConeZeroZeroHomologyEquiv f (Submodule.Quotient.mk z) =
+      (⟨(z : M × N).1, mem_ker_mappingCone_zero_zero_iff.mp z.property⟩,
+        Submodule.Quotient.mk (z : M × N).2) := by
+  rw [mappingConeZeroZeroHomologyEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    quotKerEquivOfSurjective_apply_mk, mappingConeZeroZeroCyclesMap_apply]
+
+/-- The inverse of the homology of the cone of `f` sends `m` in the kernel of `f` and the class of
+`n` to the class of the cycle `(m, n)`. -/
+@[simp]
+theorem mappingConeZeroZeroHomologyEquiv_symm_mk (m : ker f) (n : N) :
+    (mappingConeZeroZeroHomologyEquiv f).symm (m, Submodule.Quotient.mk n) =
+      Submodule.Quotient.mk ⟨((m : M), n), mem_ker_mappingCone_zero_zero_iff.mpr m.property⟩ := by
+  rw [LinearEquiv.symm_apply_eq, mappingConeZeroZeroHomologyEquiv_mk]
+
+end ZeroDifferential
+
+section ExactTriangle
+
+/-! ### The exact triangle of a mapping cone -/
+
+variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N}
+
+variable (d) in
+/-- The inclusion `n ↦ (0, n)` of `N` into the mapping cone of `f` is a chain map. -/
+theorem inr_comp_eq_mappingCone_comp_inr (f : M →ₗ[S] N) :
+    inr S M N ∘ₗ e = mappingCone d e f ∘ₗ inr S M N := by
+  ext n <;> simp
+
+variable (e) in
+/-- Over a ring of characteristic two, the projection `(m, n) ↦ m` from the mapping cone of `f` to
+`M` is a chain map: the cone sends `(m, n)` to `(-d m, f m + e n)`, and `-d m = d m`. -/
+theorem fst_comp_mappingCone [CharP S 2] (f : M →ₗ[S] N) :
+    fst S M N ∘ₗ mappingCone d e f = d ∘ₗ fst S M N := by
+  refine LinearMap.ext fun x => ?_
+  rw [comp_apply, mappingCone_apply, fst_apply, comp_apply, fst_apply,
+    TauCeti.neg_eq_self_of_charTwo S]
+
+variable (f : M →ₗ[S] N) (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) (hf : f ∘ₗ d = e ∘ₗ f)
+
+/-- **Exactness of the triangle of a mapping cone at `N`.** A class of `N` dies in the homology of
+the mapping cone of `f` exactly when it is the image of a class of `M`: if `(0, n)` is the boundary
+of `(a, b)`, then `a` is a cycle and `n = f a + e b`. -/
+theorem exact_homologyMap_homologyMap_inr :
+    Function.Exact (homologyMap f hd he hf)
+      (homologyMap (inr S M N) he (mappingCone_comp_self f hd he hf)
+        (inr_comp_eq_mappingCone_comp_inr d f)) := by
+  intro c
+  obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [homologyMap_mk, Submodule.Quotient.mk_eq_zero, mem_boundariesInKer]
+  constructor
+  · rintro ⟨⟨a, b⟩, hab⟩
+    simp only [mappingCone_apply, coe_inr, Prod.mk.injEq, neg_eq_zero] at hab
+    refine ⟨Submodule.Quotient.mk ⟨a, hab.1⟩, ?_⟩
+    rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer]
+    exact ⟨-b, by simp [← hab.2]⟩
+  · rintro ⟨c, hc⟩
+    obtain ⟨⟨a, ha⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc
+    obtain ⟨b, hb⟩ := hc
+    refine ⟨(a, -b), Prod.ext (by simp [mem_ker.mp ha]) ?_⟩
+    simp only [mappingCone_apply, map_neg, coe_inr]
+    rw [hb]
+    simp
+
+/-- **Exactness of the triangle of a mapping cone at the cone**, over a ring of characteristic
+two. A class of the cone has vanishing first component in the homology of `M` exactly when it comes
+from a class of `N`: if `(m, n)` is a cycle with `m = d a`, then `(m, n)` differs from the cycle
+`(0, n + f a)` by the boundary of `(a, 0)`. -/
+theorem exact_homologyMap_inr_homologyMap_fst [CharP S 2] :
+    Function.Exact
+      (homologyMap (inr S M N) he (mappingCone_comp_self f hd he hf)
+        (inr_comp_eq_mappingCone_comp_inr d f))
+      (homologyMap (fst S M N) (mappingCone_comp_self f hd he hf) hd
+        (fst_comp_mappingCone e f)) := by
+  intro c
+  obtain ⟨⟨⟨m, n⟩, hmn⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  have hmn' := hmn
+  simp only [mem_ker, mappingCone_apply, Prod.mk_eq_zero, neg_eq_zero] at hmn'
+  rw [homologyMap_mk, Submodule.Quotient.mk_eq_zero, mem_boundariesInKer]
+  constructor
+  · rintro ⟨a, ha⟩
+    have ha' : d a = m := by simpa using ha
+    have hn : n + f a ∈ ker e := by
+      rw [mem_ker, map_add, ← comp_apply e f, ← hf, comp_apply, ha', add_comm]
+      exact hmn'.2
+    refine ⟨Submodule.Quotient.mk ⟨n + f a, hn⟩, ?_⟩
+    rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer]
+    refine ⟨(a, 0), Prod.ext ?_ ?_⟩
+    · simp [ha', TauCeti.neg_eq_self_of_charTwo S]
+    · simp
+  · rintro ⟨c, hc⟩
+    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc
+    obtain ⟨⟨a₁, a₂⟩, ha⟩ := hc
+    exact ⟨a₁, by simpa [TauCeti.neg_eq_self_of_charTwo S] using congr($ha.1)⟩
+
+/-- **Exactness of the triangle of a mapping cone at `M`**, over a ring of characteristic two. A
+class of `M` is sent to zero in the homology of `N` exactly when it is the first component of a
+class of the cone: if `m` is a cycle with `f m = e c`, then `(m, -c)` is a cycle of the cone. -/
+theorem exact_homologyMap_fst_homologyMap [CharP S 2] :
+    Function.Exact
+      (homologyMap (fst S M N) (mappingCone_comp_self f hd he hf) hd (fst_comp_mappingCone e f))
+      (homologyMap f hd he hf) := by
+  intro c
+  obtain ⟨⟨m, hm⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [homologyMap_mk, Submodule.Quotient.mk_eq_zero, mem_boundariesInKer]
+  constructor
+  · rintro ⟨c, hc⟩
+    refine ⟨Submodule.Quotient.mk ⟨(m, -c), ?_⟩, ?_⟩
+    · simp [mem_ker.mp hm, hc]
+    · rw [homologyMap_mk]
+      exact congrArg _ (Subtype.ext (fst_apply _))
+  · rintro ⟨c, hc⟩
+    obtain ⟨⟨⟨a, b⟩, hab⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc
+    obtain ⟨u, hu⟩ := hc
+    simp only [mem_ker, mappingCone_apply, Prod.mk_eq_zero, neg_eq_zero] at hab
+    have hu' : d u = a - m := by simpa using hu
+    refine ⟨-b - f u, ?_⟩
+    rw [map_sub, map_neg, ← comp_apply e f, ← hf, comp_apply, hu', map_sub,
+      eq_neg_of_add_eq_zero_left hab.2]
+    abel
+
+end ExactTriangle
 
 end LinearMap

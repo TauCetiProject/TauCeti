@@ -239,8 +239,7 @@ theorem proj_deck (p : VectorBundleOrientationCover F E ι) : (deck p).proj = p.
 
 /-- The deck involution, as a continuous map, lies over the base. -/
 theorem proj_comp_deck :
-    proj ∘ ⇑(deck (F := F) (E := E) (ι := ι) :
-      C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)) = proj :=
+    proj ∘ ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap = proj :=
   funext proj_deck
 
 /-- The deck involution, restricted to the fibre over `b`, negates the orientation. -/
@@ -248,16 +247,14 @@ theorem proj_comp_deck :
 -- involution as a `ContinuousMap`, the form `IsCoveringMap.fiberMap_monodromy` consumes, and `simp`
 -- rewrites that coercion to the `Homeomorph` one, so `simpNF` rejects the annotation.
 theorem fiberMap_deck_mk {b : B} (o : Orientation ℝ (E b) ι) :
-    Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι) :
-        C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι))
+    Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap
       proj_comp_deck b ⟨⟨b, o⟩, rfl⟩ = ⟨⟨b, -o⟩, rfl⟩ :=
   Subtype.ext (by simp [deck_apply])
 
 /-- The deck involution, read on the fibre over `b`, is the negation of orientations. -/
 theorem fiberEquiv_fiberMap_deck {b : B}
     (p : (proj : VectorBundleOrientationCover F E ι → B) ⁻¹' {b}) :
-    fiberEquiv F E ι b (Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι) :
-        C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι))
+    fiberEquiv F E ι b (Function.fiberMap ⇑(deck (F := F) (E := E) (ι := ι)).toContinuousMap
       proj_comp_deck b p) = -fiberEquiv F E ι b p := by
   obtain ⟨o, rfl⟩ := (fiberEquiv F E ι b).symm.surjective p
   rw [fiberEquiv_symm_apply, fiberMap_deck_mk, fiberEquiv_mk, fiberEquiv_mk]
@@ -868,6 +865,18 @@ namespace VectorBundleOrientationCover
 variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+  [VectorBundle ℝ F E] in
+/-- Bases of the fibres over two equal points of the base that have the same vectors in the total
+space determine the same point of the orientation double cover. -/
+theorem mk_orientation_eq_of_totalSpaceMk_eq [Fintype ι] [DecidableEq ι] {b₁ b₂ : B}
+    (h : b₁ = b₂) (B₁ : Basis ι ℝ (E b₁)) (B₂ : Basis ι ℝ (E b₂))
+    (hB : ∀ i, (⟨b₁, B₁ i⟩ : TotalSpace F E) = ⟨b₂, B₂ i⟩) :
+    (⟨b₁, B₁.orientation⟩ : VectorBundleOrientationCover F E ι) = ⟨b₂, B₂.orientation⟩ := by
+  subst h
+  rw [Basis.eq_of_apply_eq fun i ↦ TotalSpace.mk_inj.1 (hB i)]
+
 /-- A family of bases `v x` of the fibres over `g x`, whose vectors depend continuously on `x` in
 the total space, gives a continuous map to the orientation double cover: `x` goes to the
 orientation of the fibre over `g x` determined by the basis `v x`. -/
@@ -940,12 +949,8 @@ theorem isEmpty_of_continuous_basis [Fintype ι] [DecidableEq ι]
   refine isEmpty_of_continuous_of_eq_deck hι
     (VectorBundleOrientationCover.continuous_mk_basis_orientation hg v hv) (x := x) (y := y) ?_
   -- Over the common base point the two bases have the same vectors, hence the same orientation.
-  have key {b₁ b₂ : B} (h : b₁ = b₂) (B₁ : Basis ι ℝ (E b₁)) (B₂ : Basis ι ℝ (E b₂))
-      (hB : ∀ i, (⟨b₁, B₁ i⟩ : TotalSpace F E) = ⟨b₂, B₂ i⟩) :
-      (⟨b₁, B₁.orientation⟩ : VectorBundleOrientationCover F E ι) = ⟨b₂, B₂.orientation⟩ := by
-    subst h
-    rw [Basis.eq_of_apply_eq fun i ↦ TotalSpace.mk_inj.1 (hB i)]
-  rw [key hxy (v y) b hb, VectorBundleOrientationCover.deck_apply, hbo]
+  rw [VectorBundleOrientationCover.mk_orientation_eq_of_totalSpaceMk_eq hxy (v y) b hb,
+    VectorBundleOrientationCover.deck_apply, hbo]
 
 end VectorBundleOrientation
 

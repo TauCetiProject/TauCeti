@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.Beltrami.Linear
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -47,6 +49,20 @@ consequences for a pseudoholomorphic map `u` into `E × N` and its base componen
   `J_E(z, 0) 1 = i`, the projections of all `δ_a^* J`-holomorphic curves through a fixed compact set
   therefore have arbitrarily small distortion for `a` small
   (`TauCeti.eventually_norm_conjWirtingerDeriv_fst_le`).
+* **The exact and the linearized projected equation.** With `β = b - i`, the projection solves
+  `\bar∂f · conj (b + i) = β conj (∂f)` (`TauCeti.conjWirtingerDeriv_fst_mul_conj_add_I_eq`), so
+  `\bar∂f = (i / 2) β conj (∂f)` up to an error at most `‖β‖² |∂f| / 2`
+  (`TauCeti.norm_conjWirtingerDeriv_fst_sub_I_div_two_mul_le`).
+* **Quantitative distortion in the normal distance.** Write `u x = (z, W)` and `ξ = a W` for the
+  undilated normal coordinate. If `J` is `C¹` along the zero section over a compact set of base
+  points where `J_E(z, 0) 1 = i`, the projections of `δ_a^* J`-holomorphic curves satisfy
+  `|\bar∂f| ≤ C ‖ξ‖ |∂f|` for `‖ξ‖` small, uniformly in `a`
+  (`IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le`). If `J` is `C²` there, the
+  first-order term in `ξ` is explicit:
+  `\bar∂f = (i / 2) ∂_ξ J_E(z, 0)[ξ] 1 · conj (∂f) + O(‖ξ‖² |∂f|)`
+  (`IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_sub_le`). In the dilated coordinates
+  the coefficient of this first-normal term is `a` times the normal derivative of the base
+  structure along the curve, applied to `W`.
 
 The coordinate fields `J : E × N → (E × N →L[ℝ] E × N)` are those of
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling`. For curves from `ℂ` the
@@ -214,13 +230,198 @@ theorem eventually_norm_conjWirtingerDeriv_fst_le {K : Set (ℂ × N)} (hK : IsC
     have h2 := ha (u x) hxK
     rw [dist_eq_norm'] at h2
     exact h1.trans_lt h2
-  have him : 0 < (normalDilation J a (u x) (1, 0)).1.im := by
-    have h := (Complex.abs_im_le_norm ((normalDilation J a (u x) (1, 0)).1 - I)).trans_lt
-      (hb.trans_le (min_le_right _ _))
-    rw [Complex.sub_im, Complex.I_im] at h
-    linarith [neg_abs_le ((normalDilation J a (u x) (1, 0)).1.im - 1)]
+  have him := im_pos_of_norm_sub_I_lt_one (hb.trans_le (min_le_right _ _))
   exact (norm_conjWirtingerDeriv_fst_le hu hCR hsq hV him).trans
     (mul_le_mul_of_nonneg_right (hb.le.trans (min_le_left _ _)) (norm_nonneg _))
+
+/-- **The exact Beltrami equation of the projection of a pseudoholomorphic curve.** Under the
+hypotheses of `TauCeti.norm_conjWirtingerDeriv_fst_mul_norm_add_I_eq`, the base component
+`f = u.1` satisfies `\bar∂f · conj (b + i) = (b - i) · conj (∂f)` at `x`, where `b = J_E(u x) 1`. -/
+theorem conjWirtingerDeriv_fst_mul_conj_add_I_eq (hu : DifferentiableAt ℝ u x)
+    (hCR : fderiv ℝ u x I = J (u x) (fderiv ℝ u x 1)) (hsq : ∀ w, J (u x) (J (u x) w) = -w)
+    (hV : ∀ n, (J (u x) (0, n)).1 = 0) (him : 0 < (J (u x) (1, 0)).1.im) :
+    conjWirtingerDeriv (fun y ↦ (u y).1) x 1 * conj ((J (u x) (1, 0)).1 + I) =
+      ((J (u x) (1, 0)).1 - I) * conj (wirtingerDeriv (fun y ↦ (u y).1) x 1) := by
+  obtain ⟨Jb, hb, hlin⟩ := exists_isComplexLinear_fderiv_fst hu hCR hsq hV
+  have hJb := (stdComplexSymplecticForm_tames_iff_im_pos Jb).2 (hb ▸ him)
+  -- The projection solves `\bar∂f = -μ conj (∂f)` for the coefficient `μ` of the base structure,
+  -- and `μ (conj b - i) = i - b`.
+  have hf := (Beltrami.isComplexLinear_ofComplexModule_iff_conjWirtingerDeriv_eq Jb hJb _ x).1 hlin
+  have hμ := Beltrami.coefficientEquiv_mul_conj_sub_I Jb hJb
+  rw [← hb, hf, map_add, Complex.conj_I]
+  linear_combination -conj (wirtingerDeriv (fun y ↦ (u y).1) x 1) * hμ
+
+/-- **The projection solves the linearized Beltrami equation up to a quadratic error.** Under the
+hypotheses of `TauCeti.norm_conjWirtingerDeriv_fst_mul_norm_add_I_eq`, write `b = J_E(u x) 1` for
+the base structure and `β = b - i` for its deviation from the standard one. Then the base component
+`f = u.1` satisfies `\bar∂f = (i / 2) β conj (∂f)` up to an error of second order in `β`:
+`‖\bar∂f - (i / 2) β conj (∂f)‖ ≤ ‖β‖² ‖∂f‖ / 2` at `x`. -/
+theorem norm_conjWirtingerDeriv_fst_sub_I_div_two_mul_le (hu : DifferentiableAt ℝ u x)
+    (hCR : fderiv ℝ u x I = J (u x) (fderiv ℝ u x 1)) (hsq : ∀ w, J (u x) (J (u x) w) = -w)
+    (hV : ∀ n, (J (u x) (0, n)).1 = 0) (him : 0 < (J (u x) (1, 0)).1.im) :
+    ‖conjWirtingerDeriv (fun y ↦ (u y).1) x 1 -
+        I / 2 * ((J (u x) (1, 0)).1 - I) * conj (wirtingerDeriv (fun y ↦ (u y).1) x 1)‖ ≤
+      ‖(J (u x) (1, 0)).1 - I‖ ^ 2 / 2 * ‖wirtingerDeriv (fun y ↦ (u y).1) x 1‖ := by
+  set b := (J (u x) (1, 0)).1
+  set d := conjWirtingerDeriv (fun y ↦ (u y).1) x 1
+  have hexact := conjWirtingerDeriv_fst_mul_conj_add_I_eq hu hCR hsq hV him
+  rw [map_add, Complex.conj_I] at hexact
+  -- Solving the exact equation for `\bar∂f`, the difference is `-(i / 2) conj β \bar∂f`.
+  have hdiff : d - I / 2 * (b - I) * conj (wirtingerDeriv (fun y ↦ (u y).1) x 1) =
+      -(I / 2) * conj (b - I) * d := by
+    rw [map_sub, Complex.conj_I]
+    linear_combination (I / 2) * hexact + d * Complex.I_sq
+  have hI : ‖-(I / 2)‖ = 1 / 2 := by simp
+  rw [hdiff, norm_mul, norm_mul, hI, Complex.norm_conj]
+  have hd := norm_conjWirtingerDeriv_fst_le hu hCR hsq hV him
+  set c := wirtingerDeriv (fun y ↦ (u y).1) x 1
+  calc 1 / 2 * ‖b - I‖ * ‖d‖ ≤ 1 / 2 * ‖b - I‖ * (‖b - I‖ * ‖c‖) :=
+        mul_le_mul_of_nonneg_left hd (by positivity)
+    _ = ‖b - I‖ ^ 2 / 2 * ‖c‖ := by ring
+
+/-- Evaluating at the unit base vector `(1, 0)` and projecting to the base does not increase
+norms. -/
+private theorem norm_fst_apply_one_zero_le (T : ℂ × N →L[ℝ] ℂ × N) : ‖(T (1, 0)).1‖ ≤ ‖T‖ :=
+  calc ‖(T (1, 0)).1‖ ≤ ‖T (1, 0)‖ := norm_fst_le _
+    _ ≤ ‖T‖ * ‖((1, 0) : ℂ × N)‖ := T.le_opNorm _
+    _ = ‖T‖ := by rw [Prod.norm_mk, norm_one, norm_zero, max_eq_left zero_le_one, mul_one]
+
+/-- **The base structure is Lipschitz in the normal variable.** If `J` is `C¹` along the zero
+section over a compact set `K` of base points, with base structure `i` there, then `J_E(z, ξ) 1` is
+within `L ‖ξ‖` of `i` for all `z ∈ K` and all small `ξ`. -/
+private theorem exists_pos_forall_norm_fst_apply_sub_I_le {K : Set ℂ} (hK : IsCompact K)
+    (hJ : ∀ z ∈ K, ContDiffAt ℝ 1 J (z, 0)) (hJ₀ : ∀ z ∈ K, (J (z, 0) (1, 0)).1 = I) :
+    ∃ δ > 0, ∃ L, ∀ z ∈ K, ∀ ξ : N, ‖ξ‖ ≤ δ → ‖(J (z, ξ) (1, 0)).1 - I‖ ≤ L * ‖ξ‖ := by
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_pos_forall_norm_sub_le_mul (F := Function.curry J)
+    (x := fun _ ↦ 0) (fun z hz ↦ by simpa only [Function.uncurry_curry] using hJ z hz)
+    continuousOn_const
+  refine ⟨δ, hδ, L, fun z hz ξ hξ ↦ ?_⟩
+  have h := hL z hz ξ (by simpa using hξ)
+  simp only [Function.curry_apply, sub_zero] at h
+  calc ‖(J (z, ξ) (1, 0)).1 - I‖ = ‖((J (z, ξ) - J (z, 0)) (1, 0)).1‖ := by
+        rw [sub_apply, Prod.fst_sub, hJ₀ z hz]
+    _ ≤ ‖J (z, ξ) - J (z, 0)‖ := norm_fst_apply_one_zero_le _
+    _ ≤ L * ‖ξ‖ := h
+
+/-- **The base structure to first order in the normal variable.** If `J` is `C²` along the zero
+section over a compact set `K` of base points, then
+`J_E(z, ξ) 1 = J_E(z, 0) 1 + ∂_ξ J_E(z, 0)[ξ] 1 + O(‖ξ‖²)` uniformly for `z ∈ K`. -/
+private theorem exists_pos_forall_norm_fst_apply_sub_sub_fderiv_le {K : Set ℂ}
+    (hK : IsCompact K) (hJ : ∀ z ∈ K, ContDiffAt ℝ 2 J (z, 0)) :
+    ∃ δ > 0, ∃ L, ∀ z ∈ K, ∀ ξ : N, ‖ξ‖ ≤ δ →
+      ‖(J (z, ξ) (1, 0)).1 - (J (z, 0) (1, 0)).1 -
+          (fderiv ℝ (fun W ↦ J (z, W)) 0 ξ (1, 0)).1‖ ≤ L * ‖ξ‖ ^ 2 := by
+  obtain ⟨δ, hδ, L, hL⟩ := hK.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
+    (F := Function.curry J) (x := fun _ ↦ 0)
+    (fun z hz ↦ by simpa only [Function.uncurry_curry] using hJ z hz) continuousOn_const
+  refine ⟨δ, hδ, L, fun z hz ξ hξ ↦ ?_⟩
+  have h := hL z hz ξ 0 hξ (by simpa using hδ.le)
+  have hcurry : Function.curry J z = fun W ↦ J (z, W) := funext fun W ↦ Function.curry_apply J z W
+  simp only [hcurry, zero_add, sub_zero, norm_zero, max_eq_left (norm_nonneg ξ)] at h
+  calc ‖(J (z, ξ) (1, 0)).1 - (J (z, 0) (1, 0)).1 -
+          (fderiv ℝ (fun W ↦ J (z, W)) 0 ξ (1, 0)).1‖ =
+        ‖((J (z, ξ) - J (z, 0) - fderiv ℝ (fun W ↦ J (z, W)) 0 ξ) (1, 0)).1‖ := by
+        simp only [sub_apply, Prod.fst_sub]
+    _ ≤ ‖J (z, ξ) - J (z, 0) - fderiv ℝ (fun W ↦ J (z, W)) 0 ξ‖ := norm_fst_apply_one_zero_le _
+    _ ≤ L * ‖ξ‖ ^ 2 := by simpa [sq, mul_assoc] using h
+
+/-- **Quasiregularity of the projections, linearly in the normal distance.** Let `J` be `C¹` along
+the zero section over a compact set `K` of base points, with base structure `i` there:
+`J_E(z, 0) 1 = i`, the coordinate `z` being holomorphic along the curve. Then there are `δ > 0` and
+`C` such that for every `a`, every curve `u : ℂ → ℂ × N` solving the Cauchy–Riemann equation for
+the normal dilation `δ_a^* J` at `x`, where `δ_a^* J` squares to `-1` and preserves the vertical
+subspace, with `u x = (z, W)`, `z ∈ K` and undilated normal coordinate `ξ = a W` of norm at most
+`δ`, projects to a map with `|\bar∂f| ≤ C ‖ξ‖ |∂f|` at `x`. -/
+theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le {K : Set ℂ}
+    (hK : IsCompact K) (hJ : ∀ z ∈ K, ContDiffAt ℝ 1 J (z, 0))
+    (hJ₀ : ∀ z ∈ K, (J (z, 0) (1, 0)).1 = I) :
+    ∃ δ > 0, ∃ C, ∀ (a : ℝ) (u : ℂ → ℂ × N) (x : ℂ), (u x).1 ∈ K → ‖a • (u x).2‖ ≤ δ →
+      DifferentiableAt ℝ u x →
+      fderiv ℝ u x I = normalDilation J a (u x) (fderiv ℝ u x 1) →
+      (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) →
+      (∀ n, (normalDilation J a (u x) (0, n)).1 = 0) →
+      ‖conjWirtingerDeriv (fun y ↦ (u y).1) x 1‖ ≤
+        C * ‖a • (u x).2‖ * ‖wirtingerDeriv (fun y ↦ (u y).1) x 1‖ := by
+  obtain ⟨δ, hδ, L, hL⟩ := exists_pos_forall_norm_fst_apply_sub_I_le hK hJ hJ₀
+  refine ⟨min δ (1 / (2 * (|L| + 1))), by positivity, L, fun a u x hz hξ hu hCR hsq hV ↦ ?_⟩
+  -- The base structure of `δ_a^* J` at `(z, W)` is that of `J` at `(z, a W)`.
+  have hb : (normalDilation J a (u x) (1, 0)).1 = (J ((u x).1, a • (u x).2) (1, 0)).1 := by
+    simp
+  have hβ := hL _ hz _ (hξ.trans (min_le_left _ _))
+  have hLξ : L * ‖a • (u x).2‖ < 1 := by
+    have h := hξ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith [le_abs_self L, norm_nonneg (a • (u x).2)]
+  have him : 0 < (normalDilation J a (u x) (1, 0)).1.im :=
+    im_pos_of_norm_sub_I_lt_one ((hb ▸ hβ).trans_lt hLξ)
+  exact (norm_conjWirtingerDeriv_fst_le hu hCR hsq hV him).trans
+    (mul_le_mul_of_nonneg_right (hb ▸ hβ) (norm_nonneg _))
+
+/-- **The first-normal term of the projected Beltrami equation.** Let `J` be `C²` along the zero
+section over a compact set `K` of base points, with base structure `i` there. Then there are
+`δ > 0` and `C` such that for every `a`, every curve `u : ℂ → ℂ × N` solving the Cauchy–Riemann
+equation for the normal dilation `δ_a^* J` at `x`, where `δ_a^* J` squares to `-1` and preserves
+the vertical subspace, with `u x = (z, W)`, `z ∈ K` and undilated normal coordinate `ξ = a W` of
+norm at most `δ`, projects to a map `f = u.1` solving
+
+`\bar∂f = (i / 2) ∂_ξ J_E(z, 0)[ξ] 1 · conj (∂f) + O(‖ξ‖² |∂f|)`
+
+at `x`. The coefficient is linear in `ξ = a W`, so in the dilated coordinates it is `a` times the
+first normal derivative of the base structure along the curve, applied to `W`. -/
+theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_sub_le {K : Set ℂ}
+    (hK : IsCompact K) (hJ : ∀ z ∈ K, ContDiffAt ℝ 2 J (z, 0))
+    (hJ₀ : ∀ z ∈ K, (J (z, 0) (1, 0)).1 = I) :
+    ∃ δ > 0, ∃ C, ∀ (a : ℝ) (u : ℂ → ℂ × N) (x : ℂ), (u x).1 ∈ K → ‖a • (u x).2‖ ≤ δ →
+      DifferentiableAt ℝ u x →
+      fderiv ℝ u x I = normalDilation J a (u x) (fderiv ℝ u x 1) →
+      (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) →
+      (∀ n, (normalDilation J a (u x) (0, n)).1 = 0) →
+      ‖conjWirtingerDeriv (fun y ↦ (u y).1) x 1 -
+          I / 2 * (fderiv ℝ (fun W ↦ J ((u x).1, W)) 0 (a • (u x).2) (1, 0)).1 *
+            conj (wirtingerDeriv (fun y ↦ (u y).1) x 1)‖ ≤
+        C * ‖a • (u x).2‖ ^ 2 * ‖wirtingerDeriv (fun y ↦ (u y).1) x 1‖ := by
+  obtain ⟨δ₁, hδ₁, L₁, hL₁⟩ :=
+    exists_pos_forall_norm_fst_apply_sub_I_le hK (fun z hz ↦ (hJ z hz).of_le one_le_two) hJ₀
+  obtain ⟨δ₂, hδ₂, L₂, hL₂⟩ := exists_pos_forall_norm_fst_apply_sub_sub_fderiv_le hK hJ
+  set δ := min (min δ₁ δ₂) (1 / (2 * (|L₁| + 1)))
+  refine ⟨δ, by positivity, L₁ ^ 2 / 2 + |L₂| / 2, fun a u x hz hξ hu hCR hsq hV ↦ ?_⟩
+  set ξ := a • (u x).2
+  set b := (normalDilation J a (u x) (1, 0)).1
+  set c := wirtingerDeriv (fun y ↦ (u y).1) x 1
+  set β₁ := (fderiv ℝ (fun W ↦ J ((u x).1, W)) 0 ξ (1, 0)).1
+  -- The base structure of `δ_a^* J` at `(z, W)` is that of `J` at `(z, ξ)`.
+  have hb : b = (J ((u x).1, ξ) (1, 0)).1 := by simp [b, ξ]
+  have hξ₁ : ‖ξ‖ ≤ δ₁ := hξ.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hξ₂ : ‖ξ‖ ≤ δ₂ := hξ.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hβ : ‖b - I‖ ≤ L₁ * ‖ξ‖ := hb ▸ hL₁ _ hz _ hξ₁
+  have hr : ‖b - I - β₁‖ ≤ L₂ * ‖ξ‖ ^ 2 := by
+    simpa [hb, hJ₀ _ hz] using hL₂ _ hz _ hξ₂
+  have hLξ : L₁ * ‖ξ‖ < 1 := by
+    have h := hξ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith [le_abs_self L₁, norm_nonneg ξ]
+  have him : 0 < b.im := im_pos_of_norm_sub_I_lt_one (hβ.trans_lt hLξ)
+  -- Split the error into the quadratic error of the linearized equation and the second-order
+  -- Taylor remainder of the base structure.
+  have hlin := norm_conjWirtingerDeriv_fst_sub_I_div_two_mul_le hu hCR hsq hV him
+  have hsplit : conjWirtingerDeriv (fun y ↦ (u y).1) x 1 - I / 2 * β₁ * conj c =
+      (conjWirtingerDeriv (fun y ↦ (u y).1) x 1 - I / 2 * (b - I) * conj c) +
+        I / 2 * (b - I - β₁) * conj c := by ring
+  have hI : ‖I / 2‖ = 1 / 2 := by simp
+  rw [hsplit]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, norm_mul, hI, Complex.norm_conj]
+  have hβ' : ‖b - I‖ ^ 2 ≤ L₁ ^ 2 * ‖ξ‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hβ 2
+  have hr' : ‖b - I - β₁‖ ≤ |L₂| * ‖ξ‖ ^ 2 :=
+    hr.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
+  calc ‖conjWirtingerDeriv (fun y ↦ (u y).1) x 1 - I / 2 * (b - I) * conj c‖ +
+        1 / 2 * ‖b - I - β₁‖ * ‖c‖
+      ≤ L₁ ^ 2 * ‖ξ‖ ^ 2 / 2 * ‖c‖ + 1 / 2 * (|L₂| * ‖ξ‖ ^ 2) * ‖c‖ := by
+        gcongr
+        exact hlin.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+    _ = (L₁ ^ 2 / 2 + |L₂| / 2) * ‖ξ‖ ^ 2 * ‖c‖ := by ring
 
 end Plane
 

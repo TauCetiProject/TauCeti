@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 import Mathlib.NumberTheory.LSeries.Linearity
-import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
 import TauCeti.NumberTheory.LSeries.Conjugate
@@ -36,6 +35,16 @@ open scoped ArithmeticFunction Topology
 namespace TauCeti.OneSidedBound
 
 variable {d q : ℕ} [Fact d.Prime] [NeZero q]
+
+/-- The logarithmic-derivative mean is meromorphic on `ℂ`. -/
+theorem meromorphic_logDerivMean : Meromorphic (logDerivMean d q) := by
+  let : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
+  simp_rw [funext (logDerivMean_def d q)]
+  intro s
+  refine ((MeromorphicAt.fun_sum (s := Finset.univ) fun ψ _ ↦ ?_).fun_sub
+    (MeromorphicAt.const _ _)).fun_div (MeromorphicAt.const _ _)
+  exact ((quadraticTwist d ψ).analyticAt_entireLFunction s).meromorphicAt.logDeriv.fun_sub
+    (ψ.analyticAt_entireLFunction s).meromorphicAt.logDeriv
 
 /-- The compensated mean is analytic wherever all the pole-removed L-functions in it are
 nonzero. In particular, this applies on `Re s ≥ 1`. -/
@@ -86,13 +95,9 @@ private theorem LSeriesHasSum_primeWeight_with_principal_twists {s : ℂ} (hs : 
     field_simp [hq, sub_ne_zero.mpr hs₁]
     ring
   · intro n _
-    simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply, legendreTwist_apply_natCast]
-    simp_rw [← sub_mul, ← mul_one_sub, mul_right_comm _ (1 - (legendreSym d n : ℂ)),
-      ← Finset.sum_mul]
-    have hres := vonMangoldt.residueClass_apply (a := (1 : ZMod q)) isUnit_one n
-    simp only [ZMod.inv_one, map_one, one_mul, ← Finset.sum_mul] at hres
-    rw [← mul_assoc, ← hres, primeWeight_def]
-    by_cases hn : (n : ZMod q) = 1 <;> simp [vonMangoldt.residueClass, hn]
+    simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply, ← sub_mul]
+    apply (inv_mul_eq_iff_eq_mul₀ hq).2
+    simpa only [quadraticTwist_eq_legendreTwist] using (totient_mul_primeWeight_eq_sum d q n).symm
 
 /-- On `Re s > 1`, the series of the signed Legendre weight is
 `s / (φ(q) * (s - 1)) + G_q(s)`. If `d` is odd and coprime to `q`, the only principal

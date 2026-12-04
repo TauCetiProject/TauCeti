@@ -162,7 +162,7 @@ theorem mpullback_flowOf_apply_eq_self_iff (hα : α.IsContactForm)
     hX.contMDiff hα (by simp) (hf.of_le (by norm_num))
   simp_rw [forall_comm (α := ℝ) (β := M), hX.forall_mpullback_flowOf_apply_eq_self_iff hα hf]
   refine ⟨fun h x ↦ ?_, fun h x t _ ↦ h _⟩
-  have h0 := h x 0 (mem_flowDomain_zero hX1 x)
+  have h0 := h x 0 (mem_flowDomain_zero (hX1 x))
   rwa [flowOf_zero] at h0
 
 /-! ### Complete flows -/
@@ -385,13 +385,13 @@ def IsContactForm.kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
     (LinearMap.ext fun u ↦ Subtype.ext <| by
       rw [LinearMap.comp_apply, hα.coe_kerFlowLinearMap_apply, hα.coe_kerFlowLinearMap_apply,
         LinearMap.id_apply]
-      exact (mfderiv_flowOf_add_apply hv hneg hback ht u.val).trans
-        (by rw [neg_add_cancel]; exact mfderiv_flowOf_zero_apply_eq_self _ q u.val))
+      subst hq
+      exact mfderiv_flowOf_mfderiv_flowOf_neg_apply hv ht u.val)
     (LinearMap.ext fun v ↦ Subtype.ext <| by
       rw [LinearMap.comp_apply, hα.coe_kerFlowLinearMap_apply, hα.coe_kerFlowLinearMap_apply,
         LinearMap.id_apply]
-      exact (mfderiv_flowOf_add_apply hv ht hq hneg v.val).trans
-        (by rw [add_neg_cancel]; exact mfderiv_flowOf_zero_apply_eq_self _ p v.val))
+      subst hq
+      exact mfderiv_flowOf_neg_mfderiv_flowOf_apply hv ht v.val)
 
 @[simp]
 theorem IsContactForm.toLinearMap_kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
@@ -568,7 +568,8 @@ theorem IsContactForm.charpoly_mfderiv_flowOf_reebVectorField (hα : α.IsContac
   have hQ : e.conj (K.mapQ K Mo hK) = 1 := by
     refine LinearMap.ext fun ⟨u, hu⟩ ↦ ?_
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
-    simp only [e, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, comp_apply,
+    simp only [e, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      comp_apply,
       Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
       Submodule.quotientEquivOfIsCompl_apply_mk, map_smul, hfix,
       Submodule.projectionOnto_apply_of_mem_left _ hu, one_apply_eq_self]

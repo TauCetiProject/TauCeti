@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Ranges of idempotent endomorphisms
@@ -27,6 +30,11 @@ of the range of `f` is carried by `e` to a basis of the range of `e`. This is ho
 image of a graded idempotent is lifted from its reduction modulo positive degrees: there `f` is
 the degree-zero part of `e`, and `e` keeps whatever homogeneity the basis of the range of `f` has.
 
+Two idempotent endomorphisms of a finite-dimensional vector space whose ranges have the same
+dimension are conjugate (`Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`): a basis
+adapted to the decomposition of the space as range plus kernel of one is carried to such a basis
+for the other.
+
 ## Main results
 
 * `IsIdempotentElem.disjoint_range_of_mul_eq_zero`: if `P` is idempotent and `P * Q = 0`, the
@@ -38,6 +46,8 @@ the degree-zero part of `e`, and `e` keeps whatever homogeneity the basis of the
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
   `LinearMap.IsIdempotentElem.rangeRestrict_apply_self`: an idempotent corestricted to its range
   fixes its range and absorbs itself, `p.rangeRestrict (p y) = p.rangeRestrict y`.
+* `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`: idempotent endomorphisms of a
+  finite-dimensional vector space with ranges of equal dimension are conjugate.
 
 ## References
 
@@ -135,3 +145,41 @@ theorem LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent {e f : Module.End 
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← hue, mul_apply_eq_comp, hez]
 
 end Nilpotent
+
+/-! ### Conjugacy of idempotents of equal rank -/
+
+namespace Module.End
+
+open Module
+
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- Two idempotent endomorphisms of a finite-dimensional vector space with ranges of the same
+dimension are conjugate. -/
+theorem exists_linearEquiv_semiconjBy_of_isIdempotentElem {p q : End K V} (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) (h : finrank K (LinearMap.range q) = finrank K (LinearMap.range p)) :
+    ∃ e : V ≃ₗ[K] V, SemiconjBy (e : End K V) q p := by
+  have hcp := LinearMap.IsIdempotentElem.isCompl hp
+  have hcq := LinearMap.IsIdempotentElem.isCompl hq
+  have hk : finrank K (LinearMap.ker q) = finrank K (LinearMap.ker p) := by
+    have h1 := Submodule.finrank_add_eq_of_isCompl hcp
+    have h2 := Submodule.finrank_add_eq_of_isCompl hcq
+    omega
+  -- Bases adapted to `V = range q ⊕ ker q` and `V = range p ⊕ ker p`, with the same index type.
+  let bq := ((finBasisOfFinrankEq K _ rfl).prod (finBasisOfFinrankEq K _ rfl)).map
+    (Submodule.prodEquivOfIsCompl _ _ hcq)
+  let bp := ((finBasisOfFinrankEq K _ h.symm).prod (finBasisOfFinrankEq K _ hk.symm)).map
+    (Submodule.prodEquivOfIsCompl _ _ hcp)
+  let e := bq.equiv bp (Equiv.refl _)
+  have he (i) : e (bq i) = bp i := by simp [e]
+  refine ⟨e, bq.ext fun i ↦ ?_⟩
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearEquiv.coe_toLinearMap, he]
+  rcases i with i | i
+  · rw [(LinearMap.IsIdempotentElem.mem_range_iff hq).1 (by simp [bq]), he,
+      (LinearMap.IsIdempotentElem.mem_range_iff hp).1 (by simp [bp])]
+  · -- The second block of each basis spans the kernel.
+    have hbq : bq (.inr i) ∈ LinearMap.ker q := by simp [bq]
+    have hbp : bp (.inr i) ∈ LinearMap.ker p := by simp [bp]
+    rw [LinearMap.mem_ker.1 hbq, map_zero, LinearMap.mem_ker.1 hbp]
+
+end Module.End

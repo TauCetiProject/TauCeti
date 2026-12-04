@@ -52,7 +52,7 @@ under left translation again matches invariance of the content.
 The construction follows the discrete case in
 `TauCeti/Topology/ContinuousMap/Bounded/AddContent.lean`, and shares its finite sums
 `MeasureTheory.AddContent.integralSimple`; the extension is `LinearMap.extendOfNorm`. The classes
-`TauCeti.linftyIndicator μ s hs` of indicators and `MeasureTheory.SimpleFunc.toLpTop μ 𝕜` of
+`TauCeti.linftyIndicator μ ℝ s hs` of indicators and `MeasureTheory.SimpleFunc.toLpTop μ 𝕜` of
 simple functions in `L∞` come from `TauCeti/MeasureTheory/Function/Lp/Indicator.lean` and
 `TauCeti/MeasureTheory/Function/SimpleFunc/Dense.lean`.
 
@@ -74,6 +74,11 @@ simple functions in `L∞` come from `TauCeti/MeasureTheory/Function/Lp/Indicato
   functional.
 * `PositiveLinearMap.le_iff_addContentLpTopEquiv_le`: `addContentLpTopEquiv` matches the order of
   functionals on the nonnegative cone with the pointwise order of contents.
+* `PositiveLinearMap.addContentLpTopEquiv_add_apply` and
+  `PositiveLinearMap.addContentLpTopCompletionEquiv_add_apply`: both correspondences send sums of
+  functionals to pointwise sums of contents.
+* `PositiveLinearMap.addContentLpTopCompletionEquiv_apply`: the completed content of a
+  null-measurable set is the value of the functional on its indicator class.
 * `PositiveLinearMap.forall_apply_leftTranslation_eq_iff`: invariance of a functional under left
   translation is invariance of its content.
 * `MeasureTheory.exists_invariant_positiveLinearMap_lpTop_iff_exists_invariantContent`: `L∞` of
@@ -112,7 +117,7 @@ open Classical in
 Its value at a nonmeasurable set is zero. -/
 def toAddContentLpTop (m : Lp ℝ ∞ μ →ₗ[ℝ] ℝ) : AddContent ℝ {s : Set α | MeasurableSet s} :=
   isSetRing_measurableSet.addContent_of_union
-    (fun s => if hs : MeasurableSet s then m (linftyIndicator μ s hs) else 0)
+    (fun s => if hs : MeasurableSet s then m (linftyIndicator μ ℝ s hs) else 0)
     (by simp) fun {s t} hs ht hst => by
       rw [mem_ofPred_eq] at hs ht
       simp only [dite_eq_left (hs.union ht), dite_eq_left hs, dite_eq_left ht,
@@ -121,7 +126,7 @@ def toAddContentLpTop (m : Lp ℝ ∞ μ →ₗ[ℝ] ℝ) : AddContent ℝ {s : 
 /-- On a measurable set `s`, the content of `m` is its value at the indicator of `s`. -/
 @[simp 900] -- Prefer normalization at the whole space to expanding the content.
 theorem toAddContentLpTop_apply (m : Lp ℝ ∞ μ →ₗ[ℝ] ℝ) {s : Set α} (hs : MeasurableSet s) :
-    m.toAddContentLpTop s = m (linftyIndicator μ s hs) := by
+    m.toAddContentLpTop s = m (linftyIndicator μ ℝ s hs) := by
   unfold toAddContentLpTop
   exact dite_eq_left hs
 
@@ -210,7 +215,7 @@ private theorem norm_integral_apply_le (φ : Lp ℝ ∞ μ) : ‖integral μ ν 
     (norm_integralSimple_le hν₀ hνμ) φ
 
 private theorem integral_linftyIndicator {s : Set α} (hs : MeasurableSet s) :
-    integral μ ν (linftyIndicator μ s hs) = ν s := by
+    integral μ ν (linftyIndicator μ ℝ s hs) = ν s := by
   have := integral_toLpTop hν₀ hνμ
     (SimpleFunc.piecewise s hs (SimpleFunc.const α 1) (SimpleFunc.const α 0))
   rwa [AddContent.integralSimple_piecewise, one_mul, SimpleFunc.const_zero,
@@ -235,7 +240,7 @@ def ofAddContentLpTop : Lp ℝ ∞ μ →ₚ[ℝ] ℝ :=
 /-- The functional associated to a content takes the value `ν s` at the indicator of `s`. -/
 @[simp]
 theorem ofAddContentLpTop_linftyIndicator {s : Set α} (hs : MeasurableSet s) :
-    ofAddContentLpTop ν hν₀ hνμ (linftyIndicator μ s hs) = ν s :=
+    ofAddContentLpTop ν hν₀ hνμ (linftyIndicator μ ℝ s hs) = ν s :=
   integral_linftyIndicator hν₀ hνμ hs
 
 /-- The functional associated to a content takes its total mass at the constant one. -/
@@ -295,6 +300,17 @@ theorem coe_addContentLpTopEquiv_apply (M : Lp ℝ ∞ μ →ₚ[ℝ] ℝ) :
     (addContentLpTopEquiv μ M : AddContent ℝ {s : Set α | MeasurableSet s}) =
       M.toLinearMap.toAddContentLpTop :=
   (rfl)
+
+/-- The content of a sum of positive functionals on `L∞(μ)` is their pointwise content sum. -/
+@[simp↓] -- Distribute before rewriting the underlying content.
+theorem addContentLpTopEquiv_add_apply (M N : Lp ℝ ∞ μ →ₚ[ℝ] ℝ) (s : Set α) :
+    (addContentLpTopEquiv μ (M + N)).val s =
+      (addContentLpTopEquiv μ M).val s + (addContentLpTopEquiv μ N).val s := by
+  by_cases hs : MeasurableSet s
+  · simp only [coe_addContentLpTopEquiv_apply, LinearMap.toAddContentLpTop_apply _ hs,
+      coe_toLinearMap, _root_.add_apply]
+  · simp only [coe_addContentLpTopEquiv_apply,
+      LinearMap.toAddContentLpTop_of_not_measurableSet _ hs, add_zero]
 
 /-- The functional of a content under `addContentLpTopEquiv` is `ofAddContentLpTop`. -/
 @[simp]
@@ -372,6 +388,45 @@ theorem coe_addContentLpTopCompletionEquiv_apply (M : Lp ℝ ∞ μ →ₚ[ℝ] 
       M.toLinearMap.toAddContentLpTop.completion μ
         (fun _ hs h => M.toLinearMap.toAddContentLpTop_of_measure_eq_zero hs h) :=
   (rfl)
+
+/-- If `φ` represents the indicator of `s` in `L∞(μ)`, the completed content of `s` is `M φ`.
+The existence of this class implies that `s` is null-measurable. -/
+theorem addContentLpTopCompletionEquiv_apply_of_ae_eq_indicator (M : Lp ℝ ∞ μ →ₚ[ℝ] ℝ)
+    {s : Set α} {φ : Lp ℝ ∞ μ} (hφ : φ =ᵐ[μ] s.indicator (1 : α → ℝ)) :
+    (addContentLpTopCompletionEquiv μ M).val s = M φ := by
+  have hs : NullMeasurableSet s μ :=
+    (aemeasurable_indicator_const_iff (1 : ℝ)).1 ((Lp.memLp φ).aemeasurable.congr hφ)
+  have ht : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
+  have hind : (toMeasurable μ s).indicator (1 : α → ℝ) =ᵐ[μ] s.indicator (1 : α → ℝ) :=
+    (Filter.indicator_const_eventuallyEq one_ne_zero).2 hs.toMeasurable_ae_eq
+  have hclass : linftyIndicator μ ℝ (toMeasurable μ s) ht = φ :=
+    Lp.ext ((coeFn_linftyIndicator ht).trans (hind.trans hφ.symm))
+  rw [coe_addContentLpTopCompletionEquiv_apply,
+    AddContent.completion_apply_of_nullMeasurableSet _ hs, LinearMap.toAddContentLpTop_apply _ ht,
+    coe_toLinearMap, hclass]
+
+/-- On a null-measurable set, the completed content of `M` is its value on the class of the
+set's indicator function. -/
+-- Not a simp lemma: expanding to `MemLp.toLp` would obscure the simpler evaluation rules on
+-- measurable sets and on null sets.
+theorem addContentLpTopCompletionEquiv_apply (M : Lp ℝ ∞ μ →ₚ[ℝ] ℝ)
+    {s : Set α} (hs : NullMeasurableSet s μ) :
+    (addContentLpTopCompletionEquiv μ M).val s =
+      M (((memLp_top_const (1 : ℝ)).indicator hs).toLp (s.indicator (1 : α → ℝ))) := by
+  exact M.addContentLpTopCompletionEquiv_apply_of_ae_eq_indicator
+    ((memLp_top_const (1 : ℝ)).indicator hs).coeFn_toLp
+
+/-- The completed content of a sum of positive functionals on `L∞(μ)` is their pointwise
+completed content sum. -/
+@[simp↓] -- Distribute before rewriting the underlying content.
+theorem addContentLpTopCompletionEquiv_add_apply (M N : Lp ℝ ∞ μ →ₚ[ℝ] ℝ) (s : Set α) :
+    (addContentLpTopCompletionEquiv μ (M + N)).val s =
+      (addContentLpTopCompletionEquiv μ M).val s +
+        (addContentLpTopCompletionEquiv μ N).val s := by
+  by_cases hs : NullMeasurableSet s μ
+  · simp only [addContentLpTopCompletionEquiv_apply _ hs, _root_.add_apply]
+  · simp only [coe_addContentLpTopCompletionEquiv_apply,
+      AddContent.completion_of_not_nullMeasurableSet _ hs, add_zero]
 
 /-- The functional of a content under `addContentLpTopCompletionEquiv` integrates against its
 restriction to the measurable sets. -/

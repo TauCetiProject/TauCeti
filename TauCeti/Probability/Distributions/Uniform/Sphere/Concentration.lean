@@ -196,11 +196,12 @@ proxy `8 π² L² / d`: `𝔼 exp (t (f - 𝔼 f)) ≤ exp (4 π² L² t² / d)`
 theorem hasSubgaussianMGF_uniformSphereMeasure_sub_integral (hf : LipschitzWith L f) :
     HasSubgaussianMGF (fun u ↦ f u - ∫ v, f v ∂uniformSphereMeasure E)
       (8 * NNReal.pi ^ 2 * L ^ 2 / Module.finrank ℝ E) (uniformSphereMeasure E) := by
-  rcases isEmpty_or_nonempty (sphere (0 : E) 1) with hE | ⟨⟨e⟩⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
   · -- In dimension zero the sphere is empty and its uniform law vanishes.
-    rw [show uniformSphereMeasure E = 0 from Subsingleton.elim _ _]
+    rw [uniformSphereMeasure_of_subsingleton]
     exact ⟨by simp, fun _ ↦ by simpa using (exp_pos _).le⟩
-  have : Nontrivial E := ⟨⟨e, 0, ne_zero_of_mem_sphere one_ne_zero e⟩⟩
+  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
+    (NormedSpace.sphere_nonempty.mpr zero_le_one).to_subtype
   set g : sphere (0 : E) 1 → ℝ := fun u ↦ f u - ∫ v, f v ∂uniformSphereMeasure E
   have hgL : LipschitzWith L g :=
     .of_dist_le_mul fun u v ↦ by rw [dist_sub_right]; exact hf.dist_le_mul u v

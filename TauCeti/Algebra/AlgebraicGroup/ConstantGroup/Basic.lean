@@ -85,8 +85,7 @@ private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
 /-- The coordinate ring of a finite constant group is canonically the function algebra `G → R`.
 -/
 noncomputable def functionAlgEquiv : coordinateRing R G ≃ₐ[R] (G → R) :=
-  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_one R G)
-    (functionLinearEquiv_map_mul R G)
+  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_mul R G)
 
 @[simp]
 theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
@@ -207,7 +206,7 @@ theorem toPoints_injective [Nontrivial R] : Function.Injective (toPoints R G) :=
   intro g h hgh
   have hmaps := congrArg WithConv.ofConv hgh
   rw [toPoints_apply, toPoints_apply] at hmaps
-  apply Pi.evalAlgHom_injective R G
+  apply Pi.evalAlgHom_injective R G R
   ext f
   obtain ⟨x, rfl⟩ := (functionAlgEquiv R G).surjective f
   simpa only [eval_apply, Pi.evalAlgHom_apply] using DFunLike.congr_fun hmaps x

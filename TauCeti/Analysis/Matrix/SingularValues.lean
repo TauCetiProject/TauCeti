@@ -64,6 +64,15 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
+/-- A square matrix indexed by a one-element type has a single singular value, the norm of its
+entry. -/
+@[simp]
+theorem singularValues_toEuclideanLin_unique [Unique ι] (A : Matrix ι ι 𝕜) :
+    (toEuclideanLin A).singularValues = Finsupp.single 0 ‖A default default‖ := by
+  have hx : ‖EuclideanSpace.single (default : ι) (1 : 𝕜)‖ = 1 := by simp
+  rw [LinearMap.singularValues_eq_single_of_finrank_eq_one _ (by simp) hx]
+  simp [EuclideanSpace.norm_eq]
+
 /-- Left multiplication by a unitary matrix preserves every singular value. -/
 theorem singularValues_toEuclideanLin_unitary_mul
     (A : Matrix ι κ 𝕜) (U : unitaryGroup ι 𝕜) :
@@ -110,6 +119,22 @@ theorem exists_unitary_mul_diagonal_mul_unitary (A : Matrix (Fin n) (Fin n) 𝕜
     LinearMap.toMatrix_comp e.toBasis e.toBasis e.toBasis, LinearMap.toMatrix_toLin,
     mul_assoc] using
     congrArg (LinearMap.toMatrix e.toBasis e.toBasis) h
+
+/-- **The shape of the singular value decomposition, for any finite index type.** Every square
+matrix indexed by a finite type `ι` is `U * diagonal d * V` with `U` and `V` unitary. It is
+`exists_unitary_mul_diagonal_mul_unitary` transported along an enumeration of `ι`. -/
+theorem exists_unitary_mul_diagonal_mul_unitary_of_fintype (A : Matrix ι ι 𝕜) :
+    ∃ (d : ι → 𝕜) (U V : unitaryGroup ι 𝕜), A = (U : Matrix ι ι 𝕜) * diagonal d * V := by
+  let e := Fintype.equivFin ι
+  obtain ⟨d, U, V, hUV⟩ : ∃ (d : Fin (Fintype.card ι) → 𝕜)
+      (U V : unitaryGroup (Fin (Fintype.card ι)) 𝕜),
+      A.submatrix e.symm e.symm = (U : Matrix _ _ 𝕜) * diagonal d * (V : Matrix _ _ 𝕜) :=
+    ⟨_, exists_unitary_mul_diagonal_mul_unitary _⟩
+  refine ⟨d ∘ e, ⟨(U : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U.property⟩,
+    ⟨(V : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr V.property⟩, ?_⟩
+  rw [← submatrix_diagonal_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← hUV,
+    submatrix_submatrix]
+  simp
 
 /-- In a two-sided unitary factorization with a nonnegative decreasing real diagonal,
 the diagonal entries are the singular values. -/

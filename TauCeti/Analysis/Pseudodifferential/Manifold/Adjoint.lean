@@ -14,6 +14,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.FormalAdjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Formal adjoints of classical pseudodifferential operators on a manifold
@@ -711,19 +712,14 @@ theorem eq_of_forall_integral_inner_eq_of_forall_integral_inner_eq [μ.IsOpenPos
       Integrable (fun x ↦ inner ℂ (f x) (g x)) μ := fun f g ↦
     (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hw : ∫ x, ((‖w x‖ ^ 2 : ℝ) : ℂ) ∂μ = 0 := by
+  have hw : ∫ x, inner ℂ (w x) (w x) ∂μ = 0 := by
     rw [← sub_eq_zero.2 ((h₁ w v).symm.trans (h₂ w v)), ← integral_sub (hint _ _) (hint _ _)]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     dsimp only
     rw [← inner_sub_right, ← Pi.sub_apply, ← ContMDiffMap.coe_sub]
-    simp [w, inner_self_eq_norm_sq_to_K]
-  rw [integral_complex_ofReal, Complex.ofReal_eq_zero] at hw
   ext x
-  by_contra hx
-  refine (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
-    (w.contMDiff.continuous.norm.pow 2) (HasCompactSupport.of_compactSpace _)
-    (fun _ ↦ sq_nonneg _) ?_).ne' hw
-  simpa [w, sub_eq_zero] using hx
+  simpa [w, sub_eq_zero] using
+    congr_fun (w.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero hw) x
 
 /-- **Classical pseudodifferential operators on a compact manifold have formal adjoints.** Let `M`
 be a compact manifold modelled on `ℝⁿ` with `n ≠ 0`, and `μ` a finite measure on `M` with a smooth

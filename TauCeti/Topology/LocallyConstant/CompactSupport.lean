@@ -11,6 +11,8 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Submodule.Range
 
 /-!
 # Locally constant functions with compact support
@@ -43,6 +45,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
 * `LocallyConstant.compactlySupported R X M`: the `R`-module `C_c^∞(X, M)`.
 * `LocallyConstant.compactOpenIndicator K m`: in a Hausdorff space, the indicator `1_K • m` of a
   compact open set `K`, a locally constant function with compact support.
+* `LocallyConstant.compactlySupported.smulLocallyConstant F w`: the test function `x ↦ F(x) • w(x)`
+  of a scalar test function `F` and a locally constant function `w`.
 
 ## Main results
 
@@ -100,6 +104,13 @@ theorem hasCompactSupport_iff_isCompact_support {f : LocallyConstant X M} :
     HasCompactSupport f ↔ IsCompact (support f) := by
   rw [HasCompactSupport, tsupport_eq_support]
 
+/-- The projection to the first factor of the support of a compactly supported locally constant
+function on a product is compact. -/
+theorem isCompact_image_fst_support {Y : Type*} [TopologicalSpace Y]
+    {f : LocallyConstant (X × Y) M} (hf : HasCompactSupport f) :
+    IsCompact (Prod.fst '' support f) :=
+  (hasCompactSupport_iff_isCompact_support.1 hf).image continuous_fst
+
 /-- A locally constant function with compact support takes only finitely many values. -/
 theorem finite_range_of_hasCompactSupport {f : LocallyConstant X M} (hf : HasCompactSupport f) :
     (range f).Finite := by
@@ -120,6 +131,14 @@ theorem hasCompactSupport_comap_subtypeVal_of_support_subset {U : Set X}
   refine Topology.IsInducing.subtypeVal.isCompact_preimage' ?_ (by rwa [Subtype.range_coe])
   rw [← tsupport_eq_support]
   exact hf.isCompact
+
+/-- A locally constant function supported in a compact set has compact support: its support is
+clopen, so it is its own closure. -/
+theorem _root_.IsLocallyConstant.hasCompactSupport_of_support_subset {g : X → M}
+    (hg : IsLocallyConstant g) {S : Set X} (hS : IsCompact S) (hgS : support g ⊆ S) :
+    HasCompactSupport g :=
+  hS.of_isClosed_subset (isClosed_tsupport g) <| by
+    rwa [← coe_mk g hg, tsupport_eq_support, coe_mk]
 
 section Indicator
 
@@ -263,11 +282,35 @@ theorem map_mem_compactlySupported {S N : Type*} [Semiring S] [AddCommMonoid N] 
     f.map g ∈ compactlySupported S X N :=
   mem_compactlySupported.2 ((mem_compactlySupported.1 hf).comp_left hg)
 
+/-- The product `x ↦ F(x) • w(x)` of a scalar test function and a locally constant function is a
+test function. -/
+def compactlySupported.smulLocallyConstant (F : compactlySupported R X R)
+    (w : LocallyConstant X M) : compactlySupported R X M :=
+  ⟨⟨fun x => (F : LocallyConstant X R) x • w x,
+    (F : LocallyConstant X R).isLocallyConstant.comp₂ w.isLocallyConstant (· • ·)⟩,
+    mem_compactlySupported.2 ((mem_compactlySupported.1 F.property).smul_right (f' := ⇑w))⟩
+
+@[simp]
+theorem compactlySupported.smulLocallyConstant_apply (F : compactlySupported R X R)
+    (w : LocallyConstant X M) (x : X) :
+    (compactlySupported.smulLocallyConstant F w : LocallyConstant X M) x =
+      (F : LocallyConstant X R) x • w x :=
+  (rfl)
+
 /-- The indicator of a compact clopen set `K`, for instance `1_K • m` when `f = const X m`, has
 compact support. -/
 theorem indicator_mem_compactlySupported (f : LocallyConstant X M) {K : Set X} (hK : IsClopen K)
     (hKc : IsCompact K) : f.indicator hK ∈ compactlySupported R X M :=
   HasCompactSupport.intro' hKc hK.isClosed fun _ hx => indicator_of_notMem f hK hx
+
+/-- Cutting a test function off along any clopen set `K`, compact or not, gives a test
+function. -/
+theorem indicator_mem_compactlySupported_of_mem {f : LocallyConstant X M}
+    (hf : f ∈ compactlySupported R X M) {K : Set X} (hK : IsClopen K) :
+    f.indicator hK ∈ compactlySupported R X M :=
+  (mem_compactlySupported.1 hf).mono fun x hx => by
+    rw [mem_support, indicator_apply] at hx
+    exact (Set.indicator_apply_ne_zero.1 hx).2
 
 /-- The indicator `1_K • m` of a compact open set has compact support. -/
 theorem compactOpenIndicator_mem_compactlySupported [T2Space X] (K : CompactOpens X) (m : M) :

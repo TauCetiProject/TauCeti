@@ -11,7 +11,8 @@ public import Mathlib.Algebra.Algebra.Equiv
 # Simultaneous universe lifting of algebras and their automorphisms
 
 Lift both the scalar ring and an algebra, using Mathlib's `ULift.algebra'` scalar action.
-If the structure map of an algebra is surjective, so is that of its universe lift.
+If the structure map of an algebra is surjective, so is that of its universe lift. The
+structure map of any algebra over `ULift ℤ` is the integer cast.
 The automorphism group of the lifted algebra is identified with the original automorphism
 group by conjugating with the down/up equivalences. This identification allows cocycles
 indexed by algebra automorphisms to be transported to larger universes.
@@ -41,6 +42,15 @@ theorem algebraMap_surjective (h : Function.Surjective (algebraMap R A)) :
     Function.Surjective (algebraMap R (ULift.{t} A)) := fun y ↦
   (h y.down).imp fun _ hr ↦ ULift.down_injective ((ULift.down_algebraMap _).trans hr)
 
+/-- The structure map of any algebra over `ULift ℤ` is the integer cast of the underlying
+integer. -/
+@[simp]
+theorem algebraMap_int_apply {B : Type*} [Ring B] [Algebra (ULift.{t} ℤ) B] (r : ULift.{t} ℤ) :
+    algebraMap (ULift.{t} ℤ) B r = (r.down : B) := by
+  have h : (algebraMap (ULift.{t} ℤ) B).comp ULift.ringEquiv.symm.toRingHom = Int.castRingHom B :=
+    RingHom.ext_int _ _
+  exact DFunLike.congr_fun h r.down
+
 end ULift
 
 namespace AlgEquiv
@@ -67,9 +77,8 @@ theorem ulift_symm_apply (e : A ≃ₐ[R] B) (x : ULift.{t₂} B) :
 /-- Lifting both scalars and the algebra preserves its full automorphism group. -/
 def uliftAutEquiv : (A ≃ₐ[R] A) ≃* (ULift.{t} A ≃ₐ[ULift.{t} R] ULift.{t} A) where
   toFun := ulift
-  invFun e :=
-    { toRingEquiv := ULift.ringEquiv.symm.trans (e.toRingEquiv.trans ULift.ringEquiv)
-      commutes' r := congrArg ULift.down (e.commutes (ULift.up r)) }
+  invFun e := AlgEquiv.ofCommutes (ULift.ringEquiv.symm.trans (e.toRingEquiv.trans ULift.ringEquiv))
+    fun r => congrArg ULift.down (e.commutes (ULift.up r))
   left_inv e := by ext x; rfl
   right_inv e := by ext x; rfl
   map_mul' e f := by ext x; rfl

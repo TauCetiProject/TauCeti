@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Unramified.Localization
 import TauCeti.RingTheory.Unramified.Normal
 
@@ -138,9 +139,7 @@ theorem etale_of_isUnramifiedAt_height_eq_one_of_purityHolds (hA : ¬IsField A)
     obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
       𝔮.primeCompl (Localization.AtPrime 𝔮) q
       (Set.disjoint_left.mpr fun _ hx hxq ↦ hx (hq𝔮 hxq))
-    have := IsLocalization.isDomain_localization P.primeCompl_le_nonZeroDivisors
-    have := isIntegrallyClosed_of_isLocalization (Localization.AtPrime P) P.primeCompl
-      P.primeCompl_le_nonZeroDivisors
+    obtain ⟨_, _⟩ := forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ P
     exact ⟨e.toMulEquiv.isDomain _, .of_equiv e.symm⟩
   -- `B` is unramified at every prime, by induction on the height of the prime below.
   have hall (n : ℕ∞) : ∀ (q : Ideal B) [q.IsPrime], (q.under A).height = n →

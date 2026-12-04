@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint.Height.TangentModel
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 import TauCeti.Algebra.Lie.Coadjoint
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 
@@ -50,15 +52,21 @@ stabilizer `Z_G(X) = {g | Ad_g X = X}` of `X ∈ t` from the roots that vanish a
   (`stabilizer_continuousAdjointRepresentation_le_iff`). Thus the stabilizer `Z_G(X)` itself, not
   just its conjugacy class, is determined by the set of roots vanishing at `X`, the pattern of root
   hyperplanes through `X` (`stabilizer_continuousAdjointRepresentation_eq_stabilizer_iff`).
+  Since the roots not vanishing at `X` do not vanish near `X`, every `Y ∈ t` close enough to `X`
+  has `Z_G(Y) ≤ Z_G(X)` (`eventually_stabilizer_continuousAdjointRepresentation_le`).
   Conjugate stabilizers can have different patterns: in `SU(3)`, an element where only `α₁`
   vanishes and one where only `α₂` vanishes have conjugate stabilizers. So stabilizer types, the
   conjugacy classes of stabilizers, correspond to vanishing patterns only up to the Weyl group. On
-  a closed Weyl chamber these patterns are its faces; that comparison needs the Weyl group action
-  on the roots and is not made here.
+  a closed Weyl chamber these patterns are its faces; that comparison needs the Weyl group and is
+  made in `TauCeti.Geometry.Lie.Subgroup.Weyl.StabilizerType`.
 * **Regular elements.** If the roots are nonzero, `Lie Z_G(X) = t` exactly when no root vanishes
   at `X` (`toSubmodule_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_eq_iff`),
   and for a torus `T`, such as a maximal torus, of a compact connected group with `t = Lie(T)`,
   `Z_G(X) = T` exactly when `X` is regular (`stabilizer_continuousAdjointRepresentation_eq_iff`).
+  The same holds for a decomposition of the tangent Lie algebra `GroupLieAlgebra I G` over the image
+  of `Lie(T)` (`stabilizer_adjointRepresentation_eq_iff`), and then, for an `Ad`-invariant
+  separating form `B`, the coadjoint stabilizer of the covector `B X` is `T` exactly when `X` is
+  regular (`stabilizer_coadjointRepresentation_apply_eq_iff`).
 
 Connectedness of `G` is needed for the group statements: in `O(2)`, with `T = SO(2)` and no roots,
 the stabilizer of `0` is all of `O(2)`, not `T`.
@@ -76,8 +84,12 @@ starting with `IsRootPlane.` are in the namespace `TauCeti`.
   `stabilizer_continuousAdjointRepresentation_le_iff`,
   `stabilizer_continuousAdjointRepresentation_eq_stabilizer_iff`: the stabilizers of `X, Y ∈ t`
   are compared by the roots vanishing at `X` and `Y`.
-* `stabilizer_continuousAdjointRepresentation_eq_iff`: the stabilizer of `X` is the torus exactly
-  when `X` is regular.
+* `eventually_stabilizer_continuousAdjointRepresentation_le`: stabilizers of points of `t` near
+  `X` lie in `Z_G(X)`.
+* `stabilizer_continuousAdjointRepresentation_eq_iff`, `stabilizer_adjointRepresentation_eq_iff`:
+  the stabilizer of `X` is the torus exactly when `X` is regular.
+* `stabilizer_coadjointRepresentation_apply_eq_iff`: the coadjoint stabilizer of `B X` is the torus
+  exactly when `X` is regular.
 
 ## References
 
@@ -252,6 +264,30 @@ theorem stabilizer_continuousAdjointRepresentation_eq_stabilizer_iff
     hD.stabilizer_continuousAdjointRepresentation_le_iff hB hsep hV]
   exact ⟨fun h i ↦ ⟨h.1 i, h.2 i⟩, fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2⟩⟩
 
+open Filter Topology in
+/-- **Stabilizers near a point of `t` are smaller.** For a compact connected Lie group, a
+separating invariant form, and a decomposition of `𝔤` over `t` into nonzero root planes, every
+`Y ∈ t` close enough to `X ∈ t` has adjoint stabilizer `Z_G(Y) ≤ Z_G(X)`: the finitely many roots
+not vanishing at `X` do not vanish near `X`. -/
+theorem eventually_stabilizer_continuousAdjointRepresentation_le
+    (hD : IsRootPlaneDecomposition B t α V J) (hB : B.lieInvariant (LeftInvariantDerivation I G))
+    (hsep : B.SeparatingLeft) (hV : ∀ i, V i ≠ ⊥) (X : t) :
+    ∀ᶠ Y : t in 𝓝 X,
+      (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+          (Y : LeftInvariantDerivation I G) ≤
+        (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+          (X : LeftInvariantDerivation I G) := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  simp_rw [hD.stabilizer_continuousAdjointRepresentation_le_iff hB hsep hV]
+  refine eventually_all.2 fun i ↦ ?_
+  rcases eq_or_ne (α i X) 0 with hi | hi
+  · exact Eventually.of_forall fun _ _ ↦ hi
+  · -- `α_i` is continuous, so it does not vanish near `X`.
+    filter_upwards [(LinearMap.continuous_of_finiteDimensional (α i)).continuousAt.eventually_ne
+      hi] with Y hY hY0
+    exact absurd hY0 hY
+
 end Compact
 
 /-! ### Regular elements -/
@@ -300,6 +336,70 @@ theorem stabilizer_continuousAdjointRepresentation_eq_iff [CompactSpace G] [Conn
     (le_stabilizer_continuousAdjointRepresentation X.property)⟩
   exact le_of_lieSubalgebraOfSubgroup_le (isClosed_stabilizer_continuousAdjointRepresentation _)
     (isConnected_stabilizer_continuousAdjointRepresentation _).isPreconnected hTc h.le
+
+/-- **The stabilizer of a regular element of the tangent Lie algebra.** Let `T` be a torus of a
+compact connected Lie group, for instance a maximal torus, and decompose the tangent Lie algebra
+`GroupLieAlgebra I G` into the image `t` of `Lie(T)` and nonzero root planes with nonzero roots,
+for a separating invariant form. Then `X ∈ t` has adjoint stabilizer `Z_G(X) = T` exactly when no
+root vanishes at `X`. This is `stabilizer_continuousAdjointRepresentation_eq_iff`, transported
+along evaluation at the identity. -/
+theorem stabilizer_adjointRepresentation_eq_iff [CompactSpace G] [ConnectedSpace G]
+    {T : Subgroup G} (hT : IsTorus T) {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
+    {V : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (V i)}
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hD : IsRootPlaneDecomposition B t α V J) (hB : B.lieInvariant (GroupLieAlgebra I G))
+    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) (hV : ∀ i, V i ≠ ⊥) (X : t) :
+    (adjointRepresentation ℝ I G).stabilizer (X : GroupLieAlgebra I G) = T ↔ ∀ i, α i X ≠ 0 := by
+  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- Pull the decomposition back to the left-invariant derivations along `e`.
+  set B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
+    B.compl₁₂ e.toLinearMap e.toLinearMap
+  have hD' := hD.map e.symm (B' := B') fun x y ↦ by simp [B']
+  have ht' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule =
+      t.map e.symm.toLinearEquiv.toLinearMap := by
+    rw [ht, ← Submodule.map_comp]
+    convert (Submodule.map_id _).symm
+    ext D
+    simp
+  have hsep' : B'.SeparatingLeft := fun x hx ↦ e.injective <| by
+    rw [map_zero]
+    exact hsep _ fun y ↦ by simpa [B'] using hx (e.symm y)
+  set X' := e.symm.toLinearEquiv.submoduleMap t X
+  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X :=
+    LinearEquiv.submoduleMap_apply _ _ _
+  have key := hD'.stabilizer_continuousAdjointRepresentation_eq_iff hT ht' (hB.compl₁₂ e.toLieHom)
+    hsep' (fun i h ↦ hα i ?_) (fun i ↦ by simpa using hV i) X'
+  · -- The evaluation map produced by the stabilizer comparison is `e`, up to the proof that `1` is
+    -- an interior point; `show` states the cancellation with that proof left implicit.
+    rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation, hX',
+      show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm X) = X from
+        e.apply_symm_apply _] at key
+    simpa [X'] using key
+  · ext H
+    simpa using LinearMap.congr_fun h (e.symm.toLinearEquiv.submoduleMap t H)
+
+/-- **The coadjoint stabilizer of a regular covector.** Let `T` be a torus of a compact connected
+Lie group and decompose the tangent Lie algebra into the image `t` of `Lie(T)` and nonzero root
+planes with nonzero roots, for a separating `Ad`-invariant form `B`. Then for `X ∈ t` the covector
+`B X` has coadjoint stabilizer `T` exactly when no root vanishes at `X`. -/
+theorem stabilizer_coadjointRepresentation_apply_eq_iff [CompactSpace G] [ConnectedSpace G]
+    {T : Subgroup G} (hT : IsTorus T) {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
+    {V : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (V i)}
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hD : IsRootPlaneDecomposition B t α V J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) (hV : ∀ i, V i ≠ ⊥) (X : t) :
+    (coadjointRepresentation ℝ I G).stabilizer (B X) = T ↔ ∀ i, α i X ≠ 0 := by
+  rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
+  exact hD.stabilizer_adjointRepresentation_eq_iff hT ht
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hV X
 
 end IsRootPlaneDecomposition
 

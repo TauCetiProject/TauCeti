@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -25,6 +27,9 @@ already rules out nontrivial biproduct decompositions.
 A full additive functor preserves local endomorphism rings of objects it does not send to zero
 (`CategoryTheory.Functor.isLocalRing_end_obj`), and a fully faithful one both preserves and
 reflects them (`CategoryTheory.Functor.isLocalRing_end_obj_iff`).
+Having a local endomorphism ring is invariant under isomorphism, and an additive equivalence
+restricts to the full subcategories of such objects
+(`CategoryTheory.Equivalence.congrLocalEndFullSubcategory`).
 -/
 
 public section
@@ -74,8 +79,7 @@ endomorphism ring is local and the functor is surjective on its endomorphisms. -
 theorem indecomposable_obj_of_map_surjective_of_isLocalRing_end [HasBinaryBiproducts D]
     [IsLocalRing (End X)] (hX : ¬ IsZero (F.obj X))
     (hF : Function.Surjective (F.mapEnd X)) : Indecomposable (F.obj X) :=
-  have := F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX fun f ↦
-    (hF f).imp fun g hg ↦ by subst hg; ext; simp
+  have := F.isLocalRing_end_obj_of_mapEndRingHom_surjective hX (by rwa [coe_mapEndRingHom])
   TauCeti.indecomposable_of_isLocalRing_end
 
 /-- An additive functor surjective on morphisms from `Y` to `X` reflects invertibility
@@ -118,3 +122,31 @@ theorem isLocalRing_end_obj_iff [F.Full] [F.Faithful] (X : C) :
   ⟨fun _ ↦ e.symm.isLocalRing, fun _ ↦ e.isLocalRing⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+
+/-- Having a local endomorphism ring is invariant under isomorphism. -/
+instance ObjectProperty.isClosedUnderIsomorphisms_isLocalRing_end :
+    IsClosedUnderIsomorphisms (fun X : C ↦ IsLocalRing (End X)) where
+  of_iso e h :=
+    let : IsLocalRing (End _) := h
+    e.endRingEquiv.isLocalRing
+
+/-- An additive equivalence restricts to an equivalence between the full subcategories of
+objects with local endomorphism rings. -/
+def Equivalence.congrLocalEndFullSubcategory (e : C ≌ D) [e.functor.Additive] :
+    (ObjectProperty.FullSubcategory fun X : C ↦ IsLocalRing (End X)) ≌
+      (ObjectProperty.FullSubcategory fun Y : D ↦ IsLocalRing (End Y)) :=
+  e.congrFullSubcategory (Q := fun Y ↦ IsLocalRing (End Y))
+    (funext fun X ↦ propext (e.functor.isLocalRing_end_obj_iff X))
+
+/-- The restricted equivalence acts on underlying objects by the original equivalence. -/
+@[simp]
+theorem Equivalence.congrLocalEndFullSubcategory_functor_obj_obj (e : C ≌ D) [e.functor.Additive]
+    (X : ObjectProperty.FullSubcategory fun X : C ↦ IsLocalRing (End X)) :
+    (e.congrLocalEndFullSubcategory.functor.obj X).obj = e.functor.obj X.obj :=
+  (rfl)
+
+end CategoryTheory

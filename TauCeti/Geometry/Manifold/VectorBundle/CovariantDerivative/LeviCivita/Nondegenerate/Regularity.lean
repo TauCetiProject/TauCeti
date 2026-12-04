@@ -175,10 +175,10 @@ private theorem contMDiffOn_covariantDerivative_apply_of_isLeviCivitaConnection
   -- The fibrewise inverses of the metrics are jointly regular, and recover the vectors.
   have hinv := ContMDiffOn.clm_bundle_inverse (E₁ := TangentSpace I)
     (E₂ := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) (ϕ := fun q : P × M ↦ g q.1 q.2)
-    ((hg.mono hsW).of_le le_self_add) fun q _ ↦ (g q.1).isInvertible q.2
+    ((hg.mono hsW).of_le le_self_add) fun q _ ↦ (g q.1).isStrong.isInvertible q.2
   have hsharp := hinv.clm_bundle_apply hflat
   refine ((hsharp.congr fun q _ ↦ ?_).contMDiffAt (hW.mem_nhds hxW)).contMDiffWithinAt
-  simp only [((g q.1).isInvertible q.2).inverse_apply_self]
+  simp only [((g q.1).isStrong.isInvertible q.2).inverse_apply_self]
 
 /-- Levi-Civita connections of a family of nondegenerate metrics, jointly `C^(n+1)` in the
 parameter and the point, are jointly `C^n`: for a vector field `Y` which is `C^(n+1)` on the open

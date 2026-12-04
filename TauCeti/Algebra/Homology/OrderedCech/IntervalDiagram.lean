@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.OrderedCech.Cone
 public import TauCeti.Algebra.Homology.TotalComplex.Additive
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Order.Extension.Linear
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Interval diagrams and their flag totals
@@ -73,11 +74,17 @@ The two results are Pardon's Lemmas A.7.4 and A.7.3.
 * `TauCeti.IntervalDiagram.IsFlag`, `TauCeti.IntervalDiagram.flagInterval`: flags and the
   intervals they span.
 * `TauCeti.IntervalDiagram.flagComplex`, `TauCeti.IntervalDiagram.flagComplexι`: the flag complex
-  and its summand inclusions.
+  and its summand inclusions, which exhibit each of its terms as a coproduct
+  (`TauCeti.IntervalDiagram.isColimitFlagComplexCofan`); the flag complex as a functor
+  (`TauCeti.IntervalDiagram.flagComplexFunctor`).
 * `TauCeti.IntervalDiagram.total`, `TauCeti.IntervalDiagram.totalMap`: the total and the maps
   induced on it by maps of interval diagrams, together the functor
-  `TauCeti.IntervalDiagram.totalFunctor`.
+  `TauCeti.IntervalDiagram.totalFunctor`, isomorphic to the total complex of the flipped flag
+  complex (`TauCeti.IntervalDiagram.totalFunctorIsoFlip`).
 * `TauCeti.IntervalDiagram.topι`: the inclusion of `A[⊤, ⊤]` in the total.
+* `TauCeti.IntervalDiagram.totalDesc`: the chain map from the total to the point of a cocone over
+  `A`, given by the legs on the one-vertex flags and by zero on the longer flags. Pardon's global
+  trace of an implicit atlas is of this form.
 
 ## Main results
 
@@ -350,6 +357,18 @@ lemma flagComplexι_flagComplexDesc (A : IntervalDiagram S C) {p : ℕ} {Y : C}
   simp only [flagComplexι, flagComplexDesc, Category.assoc, Functor.ι_orderedCechComplexDesc]
   exact A.flagObjι_flagObjDesc _ hs
 
+/-- The summand inclusions `IntervalDiagram.flagComplexι` exhibit the degree `p` term of the flag
+complex as the coproduct of the `A[s₀, sₚ]` over the flags `s₀ < ⋯ < sₚ` with `p + 1` vertices. -/
+def isColimitFlagComplexCofan (A : IntervalDiagram S C) (p : ℕ) :
+    IsColimit (Cofan.mk (A.flagComplex.X p)
+      fun s : {s : Finset (LinearExtension S) // IsFlag s ∧ #s = p + 1} ↦
+        A.flagComplexι s.property.1 s.property.2) :=
+  Cofan.IsColimit.mk _ (fun c ↦ A.flagComplexDesc fun s hs hp ↦ c.inj ⟨s, hs, hp⟩)
+    (fun c s ↦ A.flagComplexι_flagComplexDesc _ s.property.1 s.property.2)
+    fun c m hm ↦ A.flagComplex_hom_ext fun s hs hp ↦ by
+      rw [A.flagComplexι_flagComplexDesc]
+      exact hm ⟨s, hs, hp⟩
+
 end Desc
 
 section Map
@@ -420,6 +439,17 @@ lemma flagComplexMap_zero : flagComplexMap (0 : A ⟶ B) = 0 := by
   ext
   simp
 
+variable (S C) in
+/-- **The flag complex, as a functor**: an interval diagram goes to its flag complex
+(`IntervalDiagram.flagComplex`), and a map of interval diagrams to the induced chain map
+(`IntervalDiagram.flagComplexMap`). -/
+-- The body is exposed so that its values and maps are definitionally the flag complexes and the
+-- maps of flag complexes (`flagComplexFunctor_obj`, `flagComplexFunctor_map`).
+@[expose, simps]
+def flagComplexFunctor : IntervalDiagram S C ⥤ ChainComplex C ℕ where
+  obj := flagComplex
+  map := flagComplexMap
+
 end ComplexMap
 
 section Total
@@ -481,6 +511,34 @@ instance : (totalFunctor S D).PreservesZeroMorphisms where
 /-- The total of an interval diagram whose values are all zero is zero. -/
 lemma isZero_total (h : ∀ I, IsZero (A.obj I)) : IsZero A.total :=
   (totalFunctor S D).map_isZero (Functor.isZero A h)
+
+variable (S D) in
+/-- **The flag total is the total complex of the flipped flag complex.** The flag total of an
+interval diagram is naturally isomorphic, through the signed isomorphism
+`HomologicalComplex₂.totalFlipIso`, to the total complex of the flip of its flag complex, whose
+rows are the columns of the flag complex. -/
+def totalFunctorIsoFlip :
+    totalFunctor S D ≅ flagComplexFunctor S (ChainComplex D ℕ) ⋙
+      HomologicalComplex₂.flipFunctor D (ComplexShape.down ℕ) (ComplexShape.down ℕ) ⋙
+        HomologicalComplex₂.totalFunctor D (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+          (ComplexShape.down ℕ) :=
+  (NatIso.ofComponents
+    (fun A ↦ HomologicalComplex₂.totalFlipIso A.flagComplex (ComplexShape.down ℕ))
+    fun α ↦ HomologicalComplex₂.total_map_flip_totalFlipIso_hom (flagComplexMap α) _).symm
+
+@[simp]
+lemma totalFunctorIsoFlip_hom_app (A : IntervalDiagram S (ChainComplex D ℕ)) :
+    (totalFunctorIsoFlip S D).hom.app A =
+      (HomologicalComplex₂.totalFlipIso A.flagComplex (ComplexShape.down ℕ)).inv := by
+  rw [totalFunctorIsoFlip]
+  rfl
+
+@[simp]
+lemma totalFunctorIsoFlip_inv_app (A : IntervalDiagram S (ChainComplex D ℕ)) :
+    (totalFunctorIsoFlip S D).inv.app A =
+      (HomologicalComplex₂.totalFlipIso A.flagComplex (ComplexShape.down ℕ)).hom := by
+  rw [totalFunctorIsoFlip]
+  rfl
 
 end Total
 
@@ -656,6 +714,109 @@ lemma topι_totalMap {A B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ 
   rw [← HomologicalComplex.comp_f_assoc, h, HomologicalComplex.comp_f_assoc]
 
 end Top
+
+section CoconeDesc
+
+variable {D : Type u} [Category.{v} D] [Preadditive D] [HasCoproducts.{w} D]
+  {A : IntervalDiagram S (ChainComplex D ℕ)}
+
+/-- For a cocone `c` over an interval diagram `A` of chain complexes, the chain map from column `0`
+of the flag complex, the coproduct of the values `A[s, s]` of the one-vertex flags, to the cocone
+point, given on each summand by the leg of `c`. -/
+def flagComplexDescCocone (c : Cocone A) : A.flagComplex.X 0 ⟶ c.pt :=
+  A.flagComplexDesc fun _ hs _ ↦ c.ι.app (op (flagInterval hs))
+
+/-- On the summand `A[s, s]` of a one-vertex flag `s`, the map of column `0` given by the legs of a
+cocone is the leg at `[s, s]`. -/
+@[reassoc (attr := simp)]
+lemma flagComplexι_flagComplexDescCocone (c : Cocone A)
+    {s : Finset (LinearExtension S)} (hs : IsFlag s) (hp : #s = 0 + 1) :
+    A.flagComplexι hs hp ≫ flagComplexDescCocone c = c.ι.app (op (flagInterval hs)) :=
+  A.flagComplexι_flagComplexDesc _ hs hp
+
+/-- The legs of a cocone kill the boundaries of the two-vertex flags: on the summand `A[s₀, s₁]`
+the differential is the difference of the arrows to `A[s₁, s₁]` and `A[s₀, s₀]`, which the legs
+send to the same map. -/
+@[reassoc (attr := simp)]
+lemma flagComplex_d_flagComplexDescCocone (c : Cocone A) :
+    A.flagComplex.d 1 0 ≫ flagComplexDescCocone c = 0 := by
+  refine A.flagComplex_hom_ext fun s hs hp ↦ ?_
+  simp only [A.flagComplexι_d_assoc hs hp, Preadditive.sum_comp, Preadditive.zsmul_comp,
+    Category.assoc, flagComplexι_flagComplexDescCocone, Cocone.w, comp_zero]
+  rw [sum_coe_sort s fun i ↦ (-1 : ℤ) ^ #{j ∈ s | j < i} • c.ι.app (op (flagInterval hs)),
+    sum_neg_one_pow_card_filter_lt_zsmul_eq_zero_of_card_eq_two hp]
+
+variable [HasFiniteCoproducts D]
+
+/-- **The map from the total to the point of a cocone.** A cocone `c` over an interval diagram `A`
+of chain complexes induces a chain map `Tot A ⟶ c.pt`, the augmentation of the total complex
+(`HomologicalComplex₂.totalAugmentation`) by the map of column `0` given by the legs of `c`. On the
+summand `A[s, s]` of a one-vertex flag `s` it is the leg of `c` at `[s, s]`
+(`IntervalDiagram.flagComplexι_f_ιTotal_totalDesc_f`), and it vanishes on the summands of the flags
+with at least two vertices (`IntervalDiagram.ιTotal_totalDesc_f_succ`). -/
+def totalDesc (c : Cocone A) : A.total ⟶ c.pt :=
+  HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
+    (flagComplex_d_flagComplexDescCocone c)
+
+/-- The map from the total to the point of a cocone is the augmentation of the total complex by the
+map of column `0` given by the legs of the cocone. -/
+lemma totalDesc_def (c : Cocone A) :
+    totalDesc c = HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
+      (flagComplex_d_flagComplexDescCocone c) :=
+  (rfl)
+
+/-- Composing the map from the total to the point of a cocone with a chain map `f` out of the point
+gives the map induced by the extended cocone. -/
+@[reassoc]
+lemma totalDesc_comp (c : Cocone A) {X : ChainComplex D ℕ} (f : c.pt ⟶ X) :
+    totalDesc c ≫ f = totalDesc (c.extend f) := by
+  rw [totalDesc_def, totalDesc_def, HomologicalComplex₂.totalAugmentation_comp]
+  congr 1
+  exact A.flagComplex_hom_ext fun s hs hp ↦ by simp
+
+/-- The map from the total to the point of a cocone `c` over `B`, precomposed with the map of totals
+induced by `α : A ⟶ B`, is the map induced by the cocone over `A` obtained by precomposing `c` with
+`α`. -/
+@[reassoc]
+lemma totalMap_totalDesc {B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) (c : Cocone B) :
+    totalMap α ≫ totalDesc c = totalDesc ((Cocone.precompose α).obj c) := by
+  rw [totalMap, totalDesc_def, totalDesc_def, HomologicalComplex₂.total_map_totalAugmentation]
+  congr 1
+  exact A.flagComplex_hom_ext fun s hs hp ↦ by simp
+
+/-- On the summand `A[s, s]` of a one-vertex flag `s`, the map from the total to the point of a
+cocone is the leg of the cocone. -/
+@[reassoc (attr := simp)]
+lemma flagComplexι_f_ιTotal_totalDesc_f (c : Cocone A) {s : Finset (LinearExtension S)}
+    (hs : IsFlag s) (hp : #s = 0 + 1) (q : ℕ) :
+    (A.flagComplexι hs hp).f q ≫
+        HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) ≫
+          (totalDesc c).f q =
+      (c.ι.app (op (flagInterval hs))).f q := by
+  rw [totalDesc_def, HomologicalComplex₂.ιTotal_totalAugmentation_f_zero,
+    ← HomologicalComplex.comp_f, flagComplexι_flagComplexDescCocone]
+
+/-- The map from the total to the point of a cocone vanishes on the columns `p + 1` of the flag
+complex, the summands of the flags with at least two vertices. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalDesc_f_succ (c : Cocone A) (p q n : ℕ)
+    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+      (p + 1, q) = n) :
+    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) (p + 1) q n h ≫
+        (totalDesc c).f n = 0 :=
+  HomologicalComplex₂.ιTotal_totalAugmentation_f_succ _ _ _ p q n h
+
+/-- On a poset with a greatest element, the map from the total to the point of a cocone restricts
+on the top value `A[⊤, ⊤]` to the leg of the cocone. -/
+@[reassoc (attr := simp)]
+lemma topι_totalDesc [OrderTop S] (c : Cocone A) :
+    A.topι ≫ totalDesc c = c.ι.app (op (NonemptyInterval.pure ⊤)) := by
+  ext q : 1
+  rw [HomologicalComplex.comp_f, topι_f, HomologicalComplex.comp_f]
+  simp only [Category.assoc, flagComplexι_f_ιTotal_totalDesc_f]
+  rw [← HomologicalComplex.comp_f, Cocone.w]
+
+end CoconeDesc
 
 section Abelian
 

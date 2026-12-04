@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.KummerRatio
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AlmostEverywhere
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
@@ -109,9 +110,10 @@ theorem finiteKummerRatio_eq_one_of_isElliptic_integralModel
   classical
   -- Base change is map along the algebra map, with the completion algebra quantified above.
   simp only [WeierstrassCurve.baseChange] at hI₁ hI₂ hE₁ hE₂
-  have heq := Hom.index_range_eq_card_ker_of_isElliptic_integralModel
+  have heq := Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
     (f := Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))) (by
-      rwa [Hom.degree_ofIsogeny, degree_map])
+      rw [Hom.degree_ofIsogeny, degree_map]
+      exact v.natCast_residueField_adicCompletion_eq_zero_iff.not.mpr hφ)
   have := (Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))).finite_ker_pointMapHom
     (Hom.ofIsogeny_ne_zero _)
   rw [finiteKummerRatio_def, kummerRatio_def, heq,
@@ -173,7 +175,7 @@ theorem finiteKummerRatio_equivOfRingEquiv {R' : Type*} [CommRing R'] [IsDedekin
       simp [σ, he]
     exact congr($h x)
   let c : v.adicCompletion K ≃ₐ[K] w.adicCompletion K :=
-    AlgEquiv.ofRingEquiv (f := adicCompletionCongr v w σ
+    AlgEquiv.ofCommutes (e := adicCompletionCongr v w σ
       (valuation_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v))) fun x ↦ by
       rw [adicCompletionCongr_algebraMap, hσ]
   rw [finiteKummerRatio, finiteKummerRatio, ← kummerRatio_baseChange, ← kummerRatio_baseChange]
@@ -248,7 +250,7 @@ theorem realKummerRatio_eq_kummerRatio_baseChange_completion
     φ.realKummerRatio = (φ.baseChange w.Completion).kummerRatio := by
   have hw : w.IsReal := Subsingleton.elim Rat.infinitePlace w ▸ Rat.isReal_infinitePlace
   let c : w.Completion ≃ₐ[ℚ] ℝ :=
-    AlgEquiv.ofRingEquiv (f := InfinitePlace.Completion.ringEquivRealOfIsReal hw) fun x ↦ by
+    AlgEquiv.ofCommutes (e := InfinitePlace.Completion.ringEquivRealOfIsReal hw) fun x ↦ by
       rw [eq_ratCast (algebraMap ℚ w.Completion), map_ratCast, eq_ratCast (algebraMap ℚ ℝ)]
   rw [realKummerRatio_def, ← kummerRatio_baseChange]
   exact (kummerRatio_baseChange_congr φ c).symm

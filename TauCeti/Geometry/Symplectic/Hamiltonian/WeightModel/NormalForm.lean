@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Prod
+import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
@@ -76,6 +78,8 @@ on the connected ball and is the constant `μ^ξ(p)`.
   theorem in these coordinates, on a round ball around a fixed point.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`: the weight normal form of a
   Hamiltonian action of a compact commutative Lie group at a fixed point.
+* `MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero`: for an effective action, the
+  weights of a weight chart of a subgroup separate its Lie algebra.
 
 ## References
 
@@ -125,7 +129,7 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
         b.darbouxBasisEquiv.toLinearMap := by
     refine b.ext fun ⟨k, j⟩ ↦ ?_
     rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
-      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
         (hbχ g k).1, (hbχ g k).2, map_add, map_smul, Module.Basis.darbouxBasisEquiv_apply_zero,
         Module.Basis.darbouxBasisEquiv_apply_one] <;>
       ext m <;> by_cases hm : m = k <;> simp [hm, hcos, hsin]
@@ -205,7 +209,7 @@ theorem IsSymplectic.exists_weightRotation_darbouxChart (hσ : σ.IsSymplectic)
   obtain ⟨n, χ, L, hL, hLd⟩ := hσ.isNondegenerate.exists_continuousLinearEquiv_mfderiv_smul
     (I := I) hG hp
   -- The equivariant Darboux chart at `p`, followed by these coordinates.
-  obtain ⟨c₀, hpc₀, hc₀p, hc₀G, hc₀σ, -⟩ := hσ.exists_equivariant_darbouxChart (IG := I) hG hp
+  obtain ⟨c₀, hpc₀, hc₀p, -, hc₀G, hc₀σ, -⟩ := hσ.exists_equivariant_darbouxChart (IG := I) hG hp
   let c₁ := c₀.trans (L.toPartialDiffeomorph (n := ∞))
   have hc₁ : (c₁ : M → EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) = L ∘ c₀ := by
     rw [PartialDiffeomorph.coe_trans, ContinuousLinearEquiv.toPartialDiffeomorph_toPartialEquiv]
@@ -289,28 +293,10 @@ private theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [
       rw [hα]
       exact congrArg (fun a ↦ Complex.arg (Circle.exp a)) ((α k).map_smul t ξ)
     rw [hχ, hθ, weightRotation_arg_circleExp]
-  have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` in two ways.
-  have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
   have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
-  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply,
-    show (fun s : ℝ ↦ weightRotation (s • fun k ↦ α k ξ) (f x)) =
-      f ∘ fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • x from (funext hcurve).symm] at hmodel
-  have hd := congrArg (fun T ↦ T (1 : ℝ))
-    (hcomp.mfderiv.symm.trans hmodel.hasFDerivAt.hasMFDerivAt.mfderiv)
-  beta_reduce at hd
-  rw [hx] at hd
-  have e₁ : ((mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x
-        (fundamentalVectorField I' ξ x) := by
-    simp
-  have e₂ : ContinuousLinearMap.toSpanSingleton ℝ (weightGenerator (fun k ↦ α k ξ) (f x))
-      (1 : ℝ) = weightGenerator (fun k ↦ α k ξ) (f x) := by
-    simp
-  exact e₁.symm.trans (hd.trans e₂)
+  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
+  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+    (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
 
 omit [I'.Boundaryless] [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] in
 /-- Let `f : M → ℂ^ι` be a chart at `x` pulling the standard form back to `σ`, which sends `ξ_M`
@@ -332,29 +318,11 @@ private theorem mfderiv_sub_weightMomentMap_eq_zero
   -- of the Lie algebra, of the model moment map.
   have hd := (ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).hasFDerivAt.comp (f x)
     (hasFDerivAt_weightMomentMap α (f x)).differentiableAt.hasFDerivAt
-  have hWc : (fun y ↦ weightMomentMap α (f y) ξ) =
-      (⇑(ContinuousLinearMap.apply ℝ ℝ (show E from ξ)) ∘ weightMomentMap α) ∘ f := (rfl)
-  have hWd := hWc ▸ hd.differentiableAt.comp_mdifferentiableAt hf
-  refine ⟨(hμ.mdifferentiableAt ξ x).sub hWd, ContinuousLinearMap.ext fun v ↦ ?_⟩
-  have hμv : mvfderiv I' (fun y ↦ μ y ξ) x v =
-      fderiv ℝ (weightMomentMap α) (f x) (mvfderiv I' f x v) ξ := by
-    rw [← hμ.eval₂_apply, InfinitesimalAction.fundamental_apply, hform,
-      mvfderiv_apply_eq_mfderiv_apply f x (fundamentalVectorField I' ξ x), hgen]
-    have h := stdSymplecticForm_weightInfinitesimalAction α (f x) (mvfderiv I' f x v)
-      (show E from ξ)
-    rw [weightInfinitesimalAction_apply] at h
-    exact h
-  have hWv : mvfderiv I' (fun y ↦ weightMomentMap α (f y) ξ) x v =
-      fderiv ℝ (weightMomentMap α) (f x) (mvfderiv I' f x v) ξ := by
-    rw [hWc, mvfderiv_comp_apply x hd.differentiableAt.mdifferentiableAt hf,
-      mvfderiv_eq_fderiv_apply, hd.fderiv]
-    -- The tangent spaces of a normed space are the space itself, so `mvfderiv` and `mfderiv`
-    -- of `f` agree, and the evaluation map unfolds.
-    rfl
-  have h := DFunLike.congr_fun (mvfderiv_sub (hμ.mdifferentiableAt ξ x) hWd) v
-  rw [sub_apply, hμv, hWv, sub_self] at h
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
-  exact h
+  refine hμ.mfderiv_sub_comp_eq_zero (Q := fun z ↦ weightMomentMap α z ξ) hf hform
+    (by rw [InfinitesimalAction.fundamental_apply]; exact hgen) hd.differentiableAt fun u ↦ ?_
+  have h := stdSymplecticForm_weightInfinitesimalAction α (f x) u (show E from ξ)
+  rw [weightInfinitesimalAction_apply] at h
+  exact (DFunLike.congr_fun hd.fderiv u).trans h.symm
 
 /-- **The weight normal form at a fixed point.** Let a compact commutative Lie group `G`, with Lie
 algebra `𝔤 = E`, act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without
@@ -428,21 +396,67 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
     rw [← htarget] at hB
     rw [← chart.toPartialEquiv.symm_image_target_eq_source]
     exact hB.image _ chart.contMDiffOn_invFun.continuousOn
-  have : PreconnectedSpace chart.source := isPreconnected_iff_preconnectedSpace.1 hsrc
-  have hloc : IsLocallyConstant (chart.source.domRestrict F) :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun z ↦
-      (continuous_subtypeVal.tendsto z).eventually
-        (MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
-          (fun y hy ↦ (hF hy).1.mdifferentiableWithinAt) chart.open_source
-          (fun y hy ↦ (hF hy).2) z.property)
-  have hFx := hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨p, hpchart⟩
+  have hFx : F x = F p := MDifferentiableOn.apply_eq_of_mfderiv_eq_zero
+    (fun y hy ↦ (hF hy).1.mdifferentiableWithinAt) chart.open_source hsrc (fun y hy ↦ (hF hy).2)
+    hx hpchart
   have h0 : (0 : StrongDual ℝ E) ξ = 0 := zero_apply _
-  simp only [Set.domRestrict, F, Pi.sub_apply, hchartp, weightMomentMap_zero, h0,
+  simp only [F, Pi.sub_apply, hchartp, weightMomentMap_zero, h0,
     sub_zero] at hFx
   linarith
 
 end IsMomentMap
 
 end SmoothTwoForm
+
+section Effective
+
+open scoped ContDiff
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
+  [CompactSpace G] [MulAction G M] [ContMDiffSMul I I' ∞ G M] [FaithfulSMul G M]
+
+/-- **Weights of an effective action.** Let `K` act on a preconnected manifold `M` through a
+homomorphism `φ : K →* G`, and let `chart` be a chart of `M` in which the fundamental vector fields
+of `K` are the generators of the rotations with weights `βⱼ`, as in the weight normal form
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`. If the compact commutative Lie group
+`G` acts effectively, an element of the Lie algebra of `K` killed by every weight is mapped to `0`
+by `dφ`. -/
+theorem _root_.MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero [PreconnectedSpace M]
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HK]
+    {IK : ModelWithCorners ℝ F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [MulAction K M] (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1)
+    (hsmul : ∀ (k : K) (z : M), k • z = φ k • z) {n : ℕ} {β : Fin n → StrongDual ℝ F}
+    {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+      M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞}
+    (hgen : ∀ y ∈ chart.source, ∀ ξ : GroupLieAlgebra IK K,
+      mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart y
+        (fundamentalVectorField I' ξ y) = weightInfinitesimalAction β (chart y) ξ)
+    (hne : chart.source.Nonempty) {η : F} (hη : ∀ k, β k η = 0) :
+    φ.groupLieAlgebraMap IK I η = 0 := by
+  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
+  obtain ⟨y, hy, hyfree⟩ := (Lie.dense_setOf_isotropy_eq_bot (I := I) (I' := I') (G := G)
+    (M := M)).inter_open_nonempty chart.source chart.open_source hne
+  -- The fundamental vector field of `η` vanishes on the chart, so `dφ η` lies in the isotropy
+  -- algebra of a locally free point.
+  have h1 : fundamentalVectorField (I := IK) (G := K) I' η y = 0 := by
+    refine (chart.isInvertible_mfderiv (by simp) hy).injective ?_
+    rw [hgen y hy η, map_zero]
+    exact (mem_ker_weightInfinitesimalAction_iff β _ η).2 fun i _ ↦ hη i
+  have h2 : φ.groupLieAlgebraMap IK I η ∈
+      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+    rw [InfinitesimalAction.mem_isotropy_iff _ y, InfinitesimalAction.fundamental_apply,
+      φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul η]
+    exact h1
+  rw [mem_ofPred_eq.mp hyfree] at h2
+  exact (LieSubalgebra.mem_bot _).1 h2
+
+end Effective
 
 end TauCeti

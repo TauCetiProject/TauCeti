@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplec
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The Delzant quotient of the standard simplex is `(ℂPⁿ, 2π a ω_FS)`
@@ -189,8 +190,8 @@ private theorem symm_simplexHomogeneousCoord_smul_mem_delzantLevel (ha : 0 < a)
         (simplexSupport a) := by
   have hr : 0 < √(2 * a) := Real.sqrt_pos.2 (by positivity)
   rw [mem_delzantLevel_simplex_iff, ← norm_simplexHomogeneousCoord_sq,
-    ContinuousLinearEquiv.apply_symm_apply, norm_smul, norm_eq_of_mem_sphere w, mul_one,
-    Real.norm_eq_abs, abs_of_pos hr, Real.sq_sqrt (by positivity)]
+    ContinuousLinearEquiv.apply_symm_apply, norm_smul_of_mem_sphere hr.le w,
+    Real.sq_sqrt (by positivity)]
 
 variable [NeZero n]
 

@@ -39,6 +39,8 @@ defined in `TauCeti.Combinatorics.Hypergraph.Colored.EditDiscrepancy`.
 
 ## Main results
 
+* `TauCeti.Colored3Graph.abs_relDensityOn_sub_le_one`: the relative density on any support
+  differs from any target in `[0, 1]` by at most one.
 * `TauCeti.Colored3Graph.sum_relDensityOn`: on a nonempty support the densities sum to one.
 * `TauCeti.Colored3Graph.sum_relDensityOn_split`: the split densities of a color sum to its
   density.
@@ -143,6 +145,14 @@ theorem relDensityOn_le_one (H : Colored3Graph κ V) (c : κ)
     (supp : Finset {x : Fin 3 → V // Function.Injective x}) : H.relDensityOn c supp ≤ 1 := by
   rw [relDensityOn_def]
   exact div_le_one_of_le₀ (mod_cast card_filter_le _ _) (by positivity)
+
+/-- The relative density of `H` on any set of triples differs from any real target in `[0, 1]` by
+at most one. -/
+theorem abs_relDensityOn_sub_le_one (H : Colored3Graph κ V) (c : κ)
+    (supp : Finset {x : Fin 3 → V // Function.Injective x}) {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) :
+    |(H.relDensityOn c supp : ℝ) - a| ≤ 1 :=
+  abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg c supp)
+    (mod_cast H.relDensityOn_le_one c supp) ha₀ ha₁
 
 section Subset
 

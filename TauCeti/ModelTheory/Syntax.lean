@@ -8,7 +8,7 @@ module
 public import Mathlib.ModelTheory.Syntax
 
 /-!
-# First-order terms under relabelling, substitution and language maps
+# First-order syntax under relabelling, substitution and language maps
 
 Mathlib's `FirstOrder.Language.Term.varFinsetLeft` collects the variables of a term over `α ⊕ β`
 that come from the left summand `α`. This file characterizes it through the full variable set
@@ -81,7 +81,7 @@ theorem mem_varFinsetLeft_relabel [DecidableEq α] [DecidableEq β] (f : α → 
   | func g ts ih =>
     simp only [relabel, varFinsetLeft, varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
       ih]
-    exact ⟨fun ⟨i, x, hx, h⟩ => ⟨x, ⟨i, hx⟩, h⟩, fun ⟨x, ⟨i, hx⟩, h⟩ => ⟨i, x, hx, h⟩⟩
+    grind
 
 /-- The left variables of `t.subst σ` are the left variables of `σ x` for the variables `x`
 of `t`. -/
@@ -93,7 +93,7 @@ theorem mem_varFinsetLeft_subst [DecidableEq α] [DecidableEq β] (σ : α → L
   | func g ts ih =>
     simp only [subst, varFinsetLeft, varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
       ih]
-    exact ⟨fun ⟨i, x, hx, h⟩ => ⟨x, ⟨i, hx⟩, h⟩, fun ⟨x, ⟨i, hx⟩, h⟩ => ⟨i, x, hx, h⟩⟩
+    grind
 
 /-- In a relational language, every term is a variable. -/
 theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, t = var a := by
@@ -105,11 +105,8 @@ theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, 
 variable. -/
 theorem exists_eq_var_inr_of_isRelational [L.IsRelational] [IsEmpty α] (t : L.Term (α ⊕ β)) :
     ∃ b, t = var (Sum.inr b) := by
-  cases t with
-  | var x => rcases x with a | b
-             · exact isEmptyElim a
-             · exact ⟨b, rfl⟩
-  | func f _ => exact isEmptyElim f
+  obtain ⟨a | b, rfl⟩ := t.exists_eq_var_of_isRelational
+  exacts [isEmptyElim a, ⟨b, rfl⟩]
 
 end Term
 
@@ -353,26 +350,32 @@ theorem inf_def (φ ψ : L.BoundedFormula α n) : φ ⊓ ψ = (φ.imp ψ.not).no
 /-- The disjunction `φ ⊔ ψ` is `φ.not.imp ψ`. -/
 theorem sup_def (φ ψ : L.BoundedFormula α n) : φ ⊔ ψ = φ.not.imp ψ := (rfl)
 
+/-- Constant abstraction sends `⊥` to `⊥`. -/
 @[simp]
 theorem constantsVarsEquiv_falsum :
     constantsVarsEquiv (.falsum : L[[γ]].BoundedFormula α n) = .falsum := (rfl)
 
+/-- Constant abstraction of an equation abstracts the constants of both sides. -/
 @[simp]
 theorem constantsVarsEquiv_equal (t₁ t₂ : L[[γ]].Term (α ⊕ Fin n)) :
     constantsVarsEquiv (.equal t₁ t₂ : L[[γ]].BoundedFormula α n) =
       .equal (Term.constantsVarsEquivLeft t₁) (Term.constantsVarsEquivLeft t₂) := (rfl)
 
+/-- Constant abstraction of a relation atom keeps the relation symbol, now in `L`, and abstracts
+the constants of each argument. -/
 @[simp]
 theorem constantsVarsEquiv_rel {l : ℕ} (R : L[[γ]].Relations l)
     (ts : Fin l → L[[γ]].Term (α ⊕ Fin n)) :
     constantsVarsEquiv (.rel R ts : L[[γ]].BoundedFormula α n) =
       .rel ((Equiv.sumEmpty _ _) R) (fun i => Term.constantsVarsEquivLeft (ts i)) := (rfl)
 
+/-- Constant abstraction commutes with implication. -/
 @[simp]
 theorem constantsVarsEquiv_imp (φ ψ : L[[γ]].BoundedFormula α n) :
     constantsVarsEquiv (φ.imp ψ) =
       (constantsVarsEquiv φ).imp (constantsVarsEquiv ψ) := (rfl)
 
+/-- Constant abstraction commutes with universal quantification. -/
 @[simp]
 theorem constantsVarsEquiv_all (φ : L[[γ]].BoundedFormula α (n + 1)) :
     constantsVarsEquiv φ.all = (constantsVarsEquiv φ).all := (rfl)

@@ -51,6 +51,7 @@ This file collects facts used to compare power series to a finite order `m`:
   `PowerSeries.trunc_val_zpow_mul_derivative_eq_of_trunc_eq`: the finite jets of `u ^ k` and
   `(u ^ k) * d⁄dX u` for a unit `u : R⟦X⟧ˣ` depend only on `trunc m u` and `trunc (m + 1) u`.
 * `PowerSeries.coeff_sum_C_mul_X_pow`: the coefficients of `∑ i : Fin m, C (a i) * X ^ i`.
+* `PowerSeries.coeff_sum_finset_C_mul_X_pow`: the coefficients of `∑ j ∈ s, C (c j) * X ^ j`.
 * `PowerSeries.trunc_eq_trunc_sum_C_mul_X_pow`: a series has the `m`-truncation of its finite
   expansion along its own coefficients.
 * `PowerSeries.trunc_map_sum_mul_eq`: the truncation of a combination of finite expansions, under
@@ -64,6 +65,12 @@ This file collects facts used to compare power series to a finite order `m`:
   one of degree at most `m`.
 * `PowerSeries.aeval_trunc_eq_aeval_of_pow_eq_zero`: at an element with a vanishing `n`th power,
   the truncation below `n` evaluates like any polynomial with the same coefficients below `n`.
+* `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
+  `Polynomial.aeval f Q`.
+* `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
+  through the truncation of `f` below `n`.
+* `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail
+  decomposition `f = trunc N f + X ^ N * (C g₀ + u)`.
 * `PowerSeries.exists_mul_toPowerSeries_shift`: shifting the starting index of a generating series
   preserves polynomiality after right multiplication by a fixed polynomial.
 -/
@@ -148,6 +155,15 @@ theorem coeff_sum_C_mul_X_pow {m : ℕ} (a : Fin m → R) (n : ℕ) :
     have hni : n ≠ (i : ℕ) := (i.isLt.trans_le (not_lt.mp h)).ne'
     simp [hni]
 
+/-- The coefficients of the finite expansion `∑ j ∈ s, C (c j) * X ^ j` are `c a` for `a ∈ s`,
+and vanish outside `s`. -/
+theorem coeff_sum_finset_C_mul_X_pow (s : Finset ℕ) (c : ℕ → R) (a : ℕ) :
+    coeff a (∑ j ∈ s, C (c j) * X ^ j) = if a ∈ s then c a else 0 := by
+  classical
+  rw [map_sum]
+  simp only [coeff_C_mul_X_pow]
+  exact Finset.sum_ite_eq s a c
+
 /-- A power series has the same `m`-truncation as its finite expansion `∑_{i < m} aᵢ Xⁱ` along its
 own coefficients `aᵢ`. -/
 theorem trunc_eq_trunc_sum_C_mul_X_pow (m : ℕ) (φ : R⟦X⟧) :
@@ -175,6 +191,21 @@ theorem constantCoeff_val_zpow (u : R⟦X⟧ˣ) (k : ℤ) :
 theorem eval_trunc (n : ℕ) (f : R⟦X⟧) (x : R) :
     (trunc n f).eval x = ∑ i ∈ Finset.range n, coeff i f * x ^ i := by
   simp only [Polynomial.eval, eval₂_trunc_eq_sum_range, RingHom.id_apply]
+
+/-- Coefficient formula for `f = (trunc N f : R⟦X⟧) + X ^ N * (C g₀ + u)` with `coeff 0 u = 0`. -/
+theorem coeff_eq_of_eq_trunc_add_X_pow_mul {f u : R⟦X⟧} {N : ℕ} {g₀ : R}
+    (hfg : f = (trunc N f : R⟦X⟧) + X ^ N * (C g₀ + u)) (hu₀ : coeff 0 u = 0) (n : ℕ) :
+    coeff n f = if n < N then (trunc N f).coeff n else if n = N then g₀ else coeff (n - N) u := by
+  conv_lhs => rw [hfg]
+  rw [map_add, Polynomial.coeff_coe, coeff_X_pow_mul']
+  by_cases hlt : n < N
+  · rw [ite_eq_left hlt, ite_eq_right (not_le.mpr hlt), add_zero]
+  · have hle : N ≤ n := not_lt.mp hlt
+    rw [ite_eq_right hlt, coeff_trunc, ite_eq_right hlt, zero_add, ite_eq_left hle,
+      map_add, coeff_C]
+    rcases eq_or_ne n N with rfl | hne
+    · simp [hu₀]
+    · rw [ite_eq_right hne, ite_eq_right (by omega), zero_add]
 
 end Semiring
 
@@ -366,6 +397,42 @@ theorem mk_span_X_pow_eq_sum (n : ℕ) (p : R⟦X⟧) :
   simp only [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
   intro m hm
   simp [Fin.sum_univ_eq_sum_range (fun k ↦ coeff k p • (X ^ k : R⟦X⟧)), coeff_X_pow, hm]
+
+/-- Low coefficients of `Q.eval (trunc N f)` agree with those of `Polynomial.aeval f Q` for
+`i < N`. -/
+theorem coeff_eval_trunc (Q : Polynomial (Polynomial R)) (f : R⟦X⟧) {N i : ℕ} (hi : i < N) :
+    (Q.eval (trunc N f)).coeff i = coeff i (Polynomial.aeval f Q) := by
+  have hdvd : X ^ N ∣ Polynomial.aeval f Q - ((Q.eval (trunc N f) : Polynomial R) : R⟦X⟧) := by
+    refine (X_pow_dvd_sub_trunc N f).trans ?_
+    have hsub := Polynomial.sub_dvd_eval_sub f (trunc N f : R⟦X⟧)
+      (Q.map (algebraMap (Polynomial R) R⟦X⟧))
+    have hQb : ((Q.eval (trunc N f) : Polynomial R) : R⟦X⟧) =
+        Polynomial.aeval (trunc N f : R⟦X⟧) Q := by
+      have heval :=
+        (Polynomial.eval₂_hom (algebraMap (Polynomial R) R⟦X⟧) (trunc N f) (p := Q)).symm
+      simpa [PowerSeries.algebraMap_apply', Polynomial.aeval_def] using heval
+    simpa only [Polynomial.eval_map, ← Polynomial.aeval_def, ← hQb] using hsub
+  have h0 := X_pow_dvd_iff.mp hdvd i hi
+  rw [map_sub, Polynomial.coeff_coe, sub_eq_zero] at h0
+  exact h0.symm
+
+/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
+truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
+theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
+      m * constantCoeff f ^ (m - 1) * coeff n f := by
+  set t : R⟦X⟧ := ((trunc n f : Polynomial R) : R⟦X⟧)
+  set q : R⟦X⟧ := mk fun i ↦ coeff (i + n) f
+  have hft : f - t = X ^ n * q := sub_eq_of_eq_add (eq_X_pow_mul_shift_add_trunc n f)
+  have ht0 : constantCoeff t = constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
+  -- `f ^ m - t ^ m = (∑ fⁱ t^(m - 1 - i)) (f - t)`, whose constant factor is `m f(0) ^ (m - 1)`.
+  rw [← sub_eq_iff_eq_add', ← map_sub, ← (Commute.all f t).geom_sum₂_mul, hft, mul_left_comm,
+    coeff_X_pow_mul']
+  simp only [le_refl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
+    map_sum, map_pow, ht0, geom_sum₂_self]
+  simp [q]
 
 end CommRing
 

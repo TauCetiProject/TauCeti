@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.PGroup
+import Mathlib.Algebra.Group.Submonoid.Finite
+public import TauCeti.GroupTheory.PGroup.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 

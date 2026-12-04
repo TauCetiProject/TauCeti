@@ -64,8 +64,7 @@ theorem exists_norm_toBesovSpaceCLM_le_of_eq_smul_comp {e : OpenPartialHomeomorp
     (fun Φ hΦ hΨ hΦb hΨb ↦ ?_) (fun χ ↦ ?_) he he' hθ hθc hθe
   · let T := compCLM F φ s p q Φ hΦ hΨ (fun k hk _ ↦ hΦb k hk) (fun k hk _ ↦ hΨb k hk)
     exact ⟨‖T‖, fun u ↦ by simpa [T] using T.le_opNorm (SchwartzMap.toBesovSpaceCLM F φ s p q u)⟩
-  · let T := smulLeftCLM F φ s p q (χ : E → ℂ) χ.hasTemperateGrowth
-      fun k _ ↦ ⟨_, χ.norm_iteratedFDeriv_le_seminorm ℝ k⟩
+  · let T := smulLeftCLM F φ s p q (χ : E → ℂ) fun k _ ↦ ⟨_, χ.norm_iteratedFDeriv_le_seminorm ℝ k⟩
     exact ⟨‖T‖, fun u ↦ by simpa [T] using T.le_opNorm (SchwartzMap.toBesovSpaceCLM F φ s p q u)⟩
 
 end TauCeti.BesovSpace

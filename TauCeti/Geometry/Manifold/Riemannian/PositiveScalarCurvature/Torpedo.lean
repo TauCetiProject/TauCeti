@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Radial
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The torpedo metric
@@ -484,8 +485,7 @@ theorem torpedoMetric_inner_mfderiv_exp_smul_coe_sphere (p : sphere (0 : V) 1 ×
         (mfderiv ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, V) (fun q : sphere (0 : V) 1 × ℝ ↦ exp q.2 • (q.1 : V))
           p w) =
       (rotationalMetric (n := n) V contDiff_torpedoProfile).inner p v w := by
-  have hnorm : ‖exp p.2 • (p.1 : V)‖ = exp p.2 := by
-    rw [norm_smul, norm_eq_of_mem_sphere p.1, mul_one, norm_of_nonneg (exp_pos _).le]
+  have hnorm : ‖exp p.2 • (p.1 : V)‖ = exp p.2 := norm_smul_of_mem_sphere (exp_pos _).le p.1
   rw [rotationalMetric_inner, torpedoMetric_inner, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
     ← mvfderiv_apply_eq_mfderiv_apply, inner_mvfderiv_exp_smul_coe_sphere, ← mul_assoc,

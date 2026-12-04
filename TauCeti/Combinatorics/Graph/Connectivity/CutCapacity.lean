@@ -247,7 +247,8 @@ theorem isSubmodular_edgeCutCapacity [Fintype G.edgeSet] [DecidableEq G.vertexSe
   intro e _
   simp_rw [← G.edgeEnds_crosses_iff_mem_edgeCut e]
   simp only [Finset.coe_union, Finset.coe_inter]
-  exact (G.edgeEnds e).ite_crosses_union_add_ite_crosses_inter_le (c e) (hc e) S T
+  exact (G.edgeEnds e).ite_crosses_union_add_ite_crosses_inter_le (c e)
+    (fun h ↦ add_nonneg (hc e h) (hc e h)) S T
 
 /-- The cut function of edge weights nonnegative on nonloop edges is symmetric submodular.
 Loop weights are unrestricted. -/

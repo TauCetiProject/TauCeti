@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Elementary bounds for the real exponential
@@ -27,6 +32,7 @@ is bounded on `x ≥ 0`.
 ## Main results
 
 * `TauCeti.mul_exp_one_sub_lt_one`: `x exp (1 - x) < 1` for `x ≠ 1`.
+* `TauCeti.mul_exp_neg_sq_div_two_le`: `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`.
 * `Real.one_add_le_exp_sub_sq_div_four`: `1 + v ≤ exp (v - v² / 4)` for `0 ≤ v ≤ 1 / 8`.
 * `TauCeti.eventually_mul_add_lt_exp_mul`: `A x + B < exp (a x)` eventually, for `0 < a`.
 * `TauCeti.tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero`: `(A x + B) exp (-(a x)) → 0` as
@@ -39,25 +45,42 @@ is bounded on `x ≥ 0`.
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
+* `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
+  the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
+  for `t ≥ 0`.
+* `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
+  half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.abs_mul_exp_add_mul_le`: for `0 < δ` and `|t - t₀| ≤ δ`,
+  `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
+* `TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`: the difference quotient of `κ exp` is at
+  least `c²` when `κ exp a, κ exp b ≥ c²`.
+* `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
+  functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
+* `TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
+  `2 exp (-3π/4) < 1/4`.
 * `TauCeti.fourteen_le_two_mul_exp_two_pi`: the numerical bound `14 ≤ 2 exp (2π)`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
   `s ≥ -1`.
 * `Real.abs_exp_sub_exp_le`: `|exp a - exp b| ≤ exp M * |a - b|` for `a, b ≤ M`.
+* `TauCeti.prod_range_one_add_le_exp_mul_one_add`: `∏_{j < K} (1 + a j) ≤ exp c * (1 + A)` for
+  `0 ≤ a j ≤ A` whose partial sums before each nonzero term are at most `c`.
 * `TauCeti.pow_mul_exp_neg_mul_le`: `t ^ m exp (-a t) ≤ m! / a ^ m` for `0 < a`, `0 ≤ t`.
 * `TauCeti.pow_mul_exp_neg_mul_div_factorial_le_profile`: a sharper bound for the factorial-
   normalized kernel, expressed in the rescaled coordinate `t = a u / k`.
+* `TauCeti.exp_neg_mul_mul_pow_div_factorial_le_one`: `exp (-(u t)) (u ^ k / k!) ≤ 1` for
+  `0 ≤ u ≤ 1` and `0 ≤ t`.
 * `TauCeti.one_add_pow_mul_exp_neg_mul_le`, `TauCeti.one_add_pow_mul_exp_neg_add_mul_le`:
   `(1 + t) ^ n exp (-a t) ≤ n! exp a / a ^ n` and
   `(1 + t) ^ n exp (-(a + b) t) ≤ (n! exp a / a ^ n) exp (-b t)` for `0 < a`, `-1 ≤ t`.
@@ -68,14 +91,26 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exp_neg_sub_mul_le_of_le`: `exp (-(x - σ) t) ≤ exp (-(x - σ) δ)` for `σ ≤ x` and
   `δ ≤ t`.
 * `Real.pow_le_exp_mul`: `x ^ k ≤ exp (k x)` for `0 ≤ x` and every natural `k`.
+* `Real.exp_le_pow_of_exp_one_le`: `exp y ≤ x ^ n` for `exp 1 ≤ x` and `y ≤ n`.
 * `TauCeti.exp_div_pow_le_exp_div_pow`: `exp t / d ^ k ≤ exp c / s ^ k` for `0 < s`, `0 ≤ d` and
   `k (s / d - 1) + t ≤ c`.
 * `TauCeti.one_add_mul_le_one_add_mul_exp_mul_sub_one`:
   `1 + a x ≤ (1 + a) exp (a (x - 1))` for every real `a` and `x ≥ 1`.
 * `TauCeti.inv_one_sub_le_one_add_mul_exp_sq_div_one_sub_sq`:
   `(1 - x)⁻¹ ≤ (1 + x) exp (t² / (1 - t²))` for `0 ≤ x ≤ t < 1`.
+* `TauCeti.mul_le_mul_one_add_abs_rpow_mul_exp`: product bound for two polynomial–exponential
+  profiles `C * (1 + |y|) ^ R * exp (α * |y|)` with signed rates.
 * `TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`: `exp (c u) ≤ exp (|c| A) exp (c v)`
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
+* `TauCeti.one_add_abs_add_rpow_mul_exp_le`: for `|a| ≤ m`,
+  `(1 + |a + y|) ^ q exp (c |a + y|) ≤ (1 + m) ^ |q| exp (|c| m) (1 + |y|) ^ q exp (c |y|)`.
+* `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
+  `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
+  (used as a union bound at deviation threshold `|η| * N`).
+* `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot` and
+  `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop`: a continuous function
+  bounded by an exponential near an end is bounded by a two-sided exponential `C exp (-μ |s|)` on
+  every half-line towards that end.
 -/
 
 public section
@@ -91,6 +126,15 @@ theorem mul_exp_one_sub_lt_one {x : ℝ} (hx : x ≠ 1) : x * exp (1 - x) < 1 :=
   rw [sub_add_cancel] at h
   calc x * exp (1 - x) < exp (x - 1) * exp (1 - x) := by gcongr
     _ = 1 := by rw [← exp_add, sub_add_sub_cancel, sub_self, exp_zero]
+
+/-- `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`, with equality at `s = 1`: the
+maximum of `s ↦ s exp (-(s² / 2))`. -/
+theorem mul_exp_neg_sq_div_two_le (s : ℝ) : s * exp (-(s ^ 2 / 2)) ≤ exp (-(1 / 2)) := by
+  -- `s ≤ (s² + 1) / 2 ≤ exp ((s² - 1) / 2)`.
+  have h : s ≤ exp ((s ^ 2 - 1) / 2) := by
+    nlinarith [add_one_le_exp ((s ^ 2 - 1) / 2), sq_nonneg (s - 1)]
+  calc s * exp (-(s ^ 2 / 2)) ≤ exp ((s ^ 2 - 1) / 2) * exp (-(s ^ 2 / 2)) := by gcongr
+    _ = exp (-(1 / 2)) := by rw [← exp_add]; ring_nf
 
 /-- For `0 ≤ v ≤ 1 / 8`, `1 + v ≤ exp (v - v² / 4)`, from the alternating series of
 `log (1 + v)` (`Real.abs_log_sub_add_sum_range_le`). -/
@@ -190,6 +234,52 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
+/-- For `t ≥ 0`, the quotient `(t² + t + 1/2) / (t² - t + 1/2)` is at most
+`exp (2 / t)`. -/
+theorem sq_add_add_half_div_sq_sub_add_half_le_exp_two_div {t : ℝ} (ht : 0 ≤ t) :
+    (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · norm_num
+  have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
+  have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
+    convert sum_le_exp_of_nonneg (by positivity : 0 ≤ 2 / t) 4 using 1
+    norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
+  have hdiff : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
+      (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
+  have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
+    (by positivity : 0 ≤ 3 * t ^ 3)
+  linarith
+
+/-- For nonnegative `t`, the gap `1 - exp (-t)` is at least half of `min 1 t`: it is linear in
+`t` up to `t = 1` and bounded below by a constant thereafter. -/
+theorem min_one_div_two_le_one_sub_exp_neg {t : ℝ} (ht : 0 ≤ t) :
+    min 1 t / 2 ≤ 1 - exp (-t) := by
+  have hden : 0 < 1 + t := by linarith
+  have hinv : exp (-t) ≤ (1 + t)⁻¹ := by
+    rw [exp_neg]
+    exact inv_anti₀ hden (by simpa [add_comm] using add_one_le_exp t)
+  have hfrac : min 1 t / 2 ≤ t / (1 + t) := by
+    rcases le_total t 1 with h | h
+    · rw [min_eq_right h, div_le_div_iff₀ (by norm_num) hden]
+      nlinarith [mul_nonneg ht (sub_nonneg.mpr h)]
+    · rw [min_eq_left h, div_le_div_iff₀ (by norm_num) hden]
+      linarith
+  calc
+    _ ≤ t / (1 + t) := hfrac
+    _ = 1 - (1 + t)⁻¹ := by field_simp; ring
+    _ ≤ _ := sub_le_sub_left hinv _
+
+/-- For nonnegative `u`, the gap `1 - exp (-(u / 2))` is at least a quarter of `min 1 u`: the
+half-scale form of `TauCeti.min_one_div_two_le_one_sub_exp_neg`. -/
+theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
+    min 1 u / 4 ≤ 1 - exp (-(u / 2)) := by
+  have hmin : min 1 u / 2 ≤ min 1 (u / 2) :=
+    le_min (by linarith [min_le_left (1 : ℝ) u]) (by linarith [min_le_right (1 : ℝ) u])
+  calc
+    _ ≤ min 1 (u / 2) / 2 := by linarith
+    _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
+
 /-- For `0 ≤ y` and `0 < ε`, the power `y ^ ε` reaches the level `exp (-t)` exactly when `y`
 reaches the level `exp (-(t / ε))`. -/
 theorem exp_neg_le_rpow_iff {y ε t : ℝ} (hy : 0 ≤ y) (hε : 0 < ε) :
@@ -212,17 +302,42 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
 
-/-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`: it tends
-to `0` at infinity, and on a bounded interval `x ^ σ` is bounded. -/
+/-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
+`exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. This bound, uniform in `t` near
+`t₀`, dominates the `t`-derivative of `exp (a + t * b)` when differentiating under an integral. -/
+theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t₀| ≤ δ) :
+    |b * exp (a + t * b)| ≤ δ⁻¹ * (exp (a + (t₀ + 2 * δ) * b) + exp (a + (t₀ - 2 * δ) * b)) := by
+  -- The bound `|b| ≤ δ⁻¹ exp (δ |b|)` gives `|b e^(a + t b)| ≤ δ⁻¹ e^(a + t₀ b) e^|2 δ b|`, and
+  -- `e^|x| ≤ e^x + e^(-x)`.
+  have hv1 : |b| ≤ δ⁻¹ * exp (δ * |b|) := le_inv_mul_exp |b| hδ
+  have htv : t * b ≤ t₀ * b + δ * |b| := by
+    have : (t - t₀) * b ≤ δ * |b| := by
+      calc (t - t₀) * b ≤ |(t - t₀) * b| := le_abs_self _
+        _ = |t - t₀| * |b| := abs_mul _ _
+        _ ≤ δ * |b| := by gcongr
+    linarith
+  rw [abs_mul, abs_exp]
+  calc |b| * exp (a + t * b)
+      ≤ δ⁻¹ * exp (δ * |b|) * exp (a + t * b) := by gcongr
+    _ = δ⁻¹ * exp (a + t * b + δ * |b|) := by
+      rw [mul_assoc, ← exp_add]; ring_nf
+    _ ≤ δ⁻¹ * exp (a + t₀ * b + 2 * δ * |b|) := by
+      gcongr δ⁻¹ * exp ?_
+      linarith
+    _ = δ⁻¹ * (exp (a + t₀ * b) * exp |2 * δ * b|) := by
+      rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * δ), ← exp_add]
+    _ ≤ δ⁻¹ * (exp (a + t₀ * b) * (exp (2 * δ * b) + exp (-(2 * δ * b)))) := by
+      gcongr
+      exact exp_abs_le _
+    _ = _ := by
+      rw [mul_add, ← exp_add, ← exp_add]
+      ring_nf
+
+/-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`. Its maximum
+is computed in `TauCeti.isGreatest_rpow_mul_exp_neg_mul`. -/
 theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c) :
-    ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M := by
-  obtain ⟨X, hX⟩ := eventually_atTop.1 ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero σ c
-    hc).eventually (ge_mem_nhds zero_lt_one))
-  refine ⟨max 1 (max X 0 ^ σ), zero_le_one.trans (le_max_left _ _), fun x hx ↦ ?_⟩
-  rcases le_total X x with h | h
-  · exact (neg_mul c x ▸ hX x h).trans (le_max_left _ _)
-  · exact (mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (by nlinarith))).trans
-      ((rpow_le_rpow hx (h.trans (le_max_left _ _)) hσ).trans (le_max_right _ _))
+    ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M :=
+  ⟨(σ / (exp 1 * c)) ^ σ, by positivity, fun _ hx ↦ rpow_mul_exp_neg_mul_le hc hσ hx⟩
 
 /-- `|exp t - 1| ≤ |t| exp |t|` for every real `t`, a global form of the mean value inequality for
 the exponential. -/
@@ -251,6 +366,41 @@ theorem exp_neg_mul_abs_sub_le_abs_exp_sub_exp {M a b : ℝ} (ha : -M ≤ a) (hb
     abs_of_nonneg (by linarith [mul_nonneg (exp_pos (-M)).le (by linarith : 0 ≤ a - b)])]
   linarith
 
+/-- **The difference quotient of `κ exp`.** If `c² ≤ κ exp a` and `c² ≤ κ exp b`, then
+`κ (exp a - exp b) = V (a - b)` for some `V ≥ c²`. -/
+theorem exists_le_and_mul_sub_eq_mul_exp_sub_exp {κ c a b : ℝ} (ha : c ^ 2 ≤ κ * exp a)
+    (hb : c ^ 2 ≤ κ * exp b) :
+    ∃ V, c ^ 2 ≤ V ∧ V * (a - b) = κ * (exp a - exp b) := by
+  rcases eq_or_ne a b with rfl | hab
+  · exact ⟨c ^ 2, le_rfl, by simp⟩
+  refine ⟨κ * ((exp a - exp b) / (a - b)), ?_, by field_simp [sub_ne_zero.2 hab]⟩
+  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((sq_nonneg c).trans ha) (exp_pos _)
+  -- The quotient lies above the smaller of `exp a` and `exp b`.
+  have hq := Real.le_sub_div_log_sub_log (exp_pos a) (exp_pos b)
+    (min_le_left (exp a) (exp b)) (min_le_right _ _)
+    (by rwa [log_exp, log_exp, sub_ne_zero])
+  rw [log_exp, log_exp] at hq
+  calc c ^ 2 ≤ κ * min (exp a) (exp b) := by
+        rw [mul_min_of_nonneg _ _ hκ]
+        exact le_min ha hb
+    _ ≤ _ := mul_le_mul_of_nonneg_left hq hκ
+
+/-- **The difference quotient of `κ exp` along two functions.** If `c² ≤ κ exp (ℓ₁ x)` and
+`c² ≤ κ exp (ℓ₂ x)` on a set `S`, then some function `V` satisfies `c² ≤ V x` and
+`κ (exp (ℓ₁ x) - exp (ℓ₂ x)) = V x (ℓ₁ x - ℓ₂ x)` on `S`. This is the pointwise
+`TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`, chosen at every point of `S`. -/
+theorem exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp {α : Type*} {S : Set α} {ℓ₁ ℓ₂ : α → ℝ}
+    {κ c : ℝ} (hc₁ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₁ x)) (hc₂ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₂ x)) :
+    ∃ V : α → ℝ, ∀ x ∈ S, c ^ 2 ≤ V x ∧ V x * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+  have hV (x : α) : ∃ V, x ∈ S → c ^ 2 ≤ V ∧
+      V * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+    by_cases hx : x ∈ S
+    · obtain ⟨V, hV⟩ := exists_le_and_mul_sub_eq_mul_exp_sub_exp (hc₁ x hx) (hc₂ x hx)
+      exact ⟨V, fun _ ↦ hV⟩
+    · exact ⟨0, fun h ↦ (hx h).elim⟩
+  choose V hV using hV
+  exact ⟨V, hV⟩
+
 /-- If `|t| ≤ a` and `|t| ≤ b`, then `|exp t - 1| ≤ a exp b`. This decouples the linear error scale
 `a` from a coarser uniform bound `b` inside the exponential factor. -/
 theorem abs_exp_sub_one_le_mul_exp {t a b : ℝ} (hta : |t| ≤ a) (htb : |t| ≤ b) :
@@ -274,6 +424,17 @@ theorem exp_sub_one_sq_le_two_mul_sq_mul_cosh (t : ℝ) :
         rw [mul_pow, sq_abs, ← exp_natCast_mul]; push_cast; ring_nf
     _ ≤ t ^ 2 * (2 * cosh (2 * t)) := by gcongr
     _ = 2 * t ^ 2 * cosh (2 * t) := by ring
+
+/-- `2 exp (-3π/4)` is less than `1/4`, bounding the base of the Gaussian lattice tail estimate. -/
+theorem two_mul_exp_neg_three_pi_div_four_lt_one_div_four :
+    2 * exp (-3 * π / 4) < 1 / 4 := by
+  have hlog : 3 * log 2 < 3 * π / 4 := by
+    linarith [log_two_lt_d9, pi_gt_three]
+  rw [neg_mul, neg_div, exp_neg, mul_inv_lt_iff₀ (exp_pos _)]
+  have he : exp (3 * log 2) = 8 := by
+    simpa only [Nat.cast_ofNat, exp_log (by norm_num : (0 : ℝ) < 2),
+      show (2 : ℝ) ^ (3 : ℕ) = 8 by norm_num] using exp_natCast_mul 3 (log 2)
+  linarith [exp_lt_exp.mpr hlog]
 
 /-- `2 exp (2π)` is at least `14`. -/
 theorem fourteen_le_two_mul_exp_two_pi : 14 ≤ 2 * exp (2 * π) := by
@@ -303,6 +464,35 @@ theorem _root_.Real.abs_exp_sub_exp_le {a b M : ℝ} (ha : a ≤ M) (hb : b ≤ 
   rw [h2]
   exact (mul_le_mul_of_nonneg_left h1 (exp_pos a).le).trans
     (mul_le_mul_of_nonneg_right (exp_le_exp.2 ha) (sub_nonneg.2 hba))
+
+/-- **Products stopped below a level.** Let `0 ≤ a j ≤ A` for `j < K`, and suppose the partial
+sum `∑_{i < j} a i` is at most `c` before every nonzero `a j`. Then
+`∏_{j < K} (1 + a j) ≤ exp c * (1 + A)`: the factors before the last nonzero one contribute at
+most `exp c`, and the last one at most `1 + A`. -/
+theorem prod_range_one_add_le_exp_mul_one_add {a : ℕ → ℝ} {c A : ℝ} {K : ℕ} (hc : 0 ≤ c)
+    (hA : 0 ≤ A) (ha : ∀ j < K, 0 ≤ a j) (haA : ∀ j < K, a j ≤ A)
+    (hstop : ∀ j < K, a j ≠ 0 → ∑ i ∈ Finset.range j, a i ≤ c) :
+    ∏ j ∈ Finset.range K, (1 + a j) ≤ exp c * (1 + A) := by
+  induction K with
+  | zero => simpa using one_le_mul_of_one_le_of_one_le (one_le_exp hc) (by linarith)
+  | succ K ih =>
+    rw [Finset.prod_range_succ]
+    by_cases h0 : a K = 0
+    · rw [h0, add_zero, mul_one]
+      exact ih (fun j hj ↦ ha j (by omega)) (fun j hj ↦ haA j (by omega))
+        (fun j hj ↦ hstop j (by omega))
+    have hprod : ∏ j ∈ Finset.range K, (1 + a j) ≤ exp (∑ i ∈ Finset.range K, a i) := by
+      rw [exp_sum]
+      refine Finset.prod_le_prod₀ (fun j hj ↦ ?_) fun j _ ↦ ?_
+      · linarith [ha j (by have := Finset.mem_range.1 hj; omega)]
+      · linarith [add_one_le_exp (a j)]
+    calc (∏ j ∈ Finset.range K, (1 + a j)) * (1 + a K)
+        ≤ exp (∑ i ∈ Finset.range K, a i) * (1 + A) :=
+          mul_le_mul hprod (by linarith [haA K (by omega)]) (by linarith [ha K (by omega)])
+            (exp_pos _).le
+      _ ≤ exp c * (1 + A) := by
+          gcongr
+          exact hstop K (by omega) h0
 
 /-- For `0 < a` and `0 ≤ t`, `t ^ m * exp (-a * t) ≤ m! / a ^ m`. -/
 theorem pow_mul_exp_neg_mul_le {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ t) (m : ℕ) :
@@ -343,6 +533,16 @@ theorem pow_mul_exp_neg_mul_div_factorial_le_profile {a u : ℝ} (ha : 0 < a) (h
             (k ! : ℝ) := by ring
         _ = _ := by rw [hpow, hexp, ← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ ha.ne'), one_mul]
     _ ≤ (a ^ k)⁻¹ * (t * exp (1 - t)) ^ k := mul_le_of_le_one_right (by positivity) hmode
+
+/-- For `0 ≤ u ≤ 1` and `0 ≤ t`, the factor `exp (-(u t)) * (u ^ k / k!)` is at most `1`. -/
+theorem exp_neg_mul_mul_pow_div_factorial_le_one {u t : ℝ} (hu₀ : 0 ≤ u) (hu₁ : u ≤ 1)
+    (ht : 0 ≤ t) (k : ℕ) : exp (-(u * t)) * (u ^ k / k !) ≤ 1 := by
+  have hw : u ^ k / k ! ≤ 1 :=
+    (div_nat_le_self_of_nonneg (pow_nonneg hu₀ k) k !).trans (pow_le_one₀ hu₀ hu₁)
+  calc exp (-(u * t)) * (u ^ k / k !) ≤ 1 * 1 :=
+        mul_le_mul (exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hu₀ ht))) hw (by positivity)
+          zero_le_one
+    _ = 1 := one_mul 1
 
 /-- For `0 < a` and `-1 ≤ t`, `(1 + t) ^ n * exp (-a * t) ≤ n! * exp a / a ^ n`. -/
 theorem one_add_pow_mul_exp_neg_mul_le {a t : ℝ} (ha : 0 < a) (ht : -1 ≤ t) (n : ℕ) :
@@ -434,6 +634,15 @@ theorem _root_.Real.pow_le_exp_mul {x : ℝ} (hx : 0 ≤ x) (k : ℕ) : x ^ k �
   rw [exp_natCast_mul]
   exact pow_le_pow_left₀ hx (by linarith [add_one_le_exp x]) k
 
+/-- A natural power with base at least `exp 1` bounds `exp y` whenever `y` is at most the
+exponent of the power. -/
+theorem _root_.Real.exp_le_pow_of_exp_one_le {x y : ℝ} {n : ℕ} (hx : exp 1 ≤ x) (hy : y ≤ n) :
+    exp y ≤ x ^ n := by
+  calc
+    exp y ≤ exp n := exp_le_exp.mpr hy
+    _ = exp 1 ^ n := by rw [← exp_natCast_mul, mul_one]
+    _ ≤ x ^ n := pow_le_pow_left₀ (exp_nonneg _) hx _
+
 /-- Comparison of two geometric rates against exponential factors: for `0 < s` and `0 ≤ d`, if
 `k (s / d - 1) + t ≤ c` then `exp t / d ^ k ≤ exp c / s ^ k`. For `0 < d` it follows from
 `(s / d) ^ k ≤ exp (k (s / d - 1))`, that is from `x ≤ exp (x - 1)`; at `d = 0` the left side is
@@ -476,6 +685,23 @@ theorem inv_one_sub_le_one_add_mul_exp_sq_div_one_sub_sq {x t : ℝ} (hx : 0 ≤
     _ ≤ (1 + x) * (1 - t ^ 2)⁻¹ := by gcongr
     _ ≤ (1 + x) * Real.exp (t ^ 2 / (1 - t ^ 2)) := by gcongr
 
+/-- Product bound for two nonnegative quantities bounded by polynomial–exponential profiles
+`C * (1 + |y|) ^ R * exp (α * |y|)` with signed rates `α₁` and `α₂`. -/
+theorem mul_le_mul_one_add_abs_rpow_mul_exp {x₁ x₂ C₁ R₁ α₁ C₂ R₂ α₂ y : ℝ}
+    (hx₁ : 0 ≤ x₁) (hx₂ : 0 ≤ x₂)
+    (h₁ : x₁ ≤ C₁ * (1 + |y|) ^ R₁ * Real.exp (α₁ * |y|))
+    (h₂ : x₂ ≤ C₂ * (1 + |y|) ^ R₂ * Real.exp (α₂ * |y|)) :
+    x₁ * x₂ ≤ C₁ * C₂ * (1 + |y|) ^ (R₁ + R₂) * Real.exp ((α₁ + α₂) * |y|) := by
+  have h1y : 0 < 1 + |y| := by positivity
+  calc x₁ * x₂
+      ≤ (C₁ * (1 + |y|) ^ R₁ * Real.exp (α₁ * |y|)) *
+          (C₂ * (1 + |y|) ^ R₂ * Real.exp (α₂ * |y|)) :=
+        mul_le_mul h₁ h₂ hx₂ (hx₁.trans h₁)
+    _ = C₁ * C₂ * ((1 + |y|) ^ R₁ * (1 + |y|) ^ R₂) *
+          (Real.exp (α₁ * |y|) * Real.exp (α₂ * |y|)) := by ring
+    _ = C₁ * C₂ * (1 + |y|) ^ (R₁ + R₂) * Real.exp ((α₁ + α₂) * |y|) := by
+        rw [← Real.rpow_add h1y, ← Real.exp_add, ← add_mul]
+
 /-- Changing the exponent of an exponential weight by at most `A` changes it by at most the factor
 `exp (|c| A)`: `exp (c u) ≤ exp (|c| A) exp (c v)` for `|u - v| ≤ A`. -/
 theorem exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le {c u v A : ℝ} (h : |u - v| ≤ A) :
@@ -485,6 +711,26 @@ theorem exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le {c u v A : ℝ} (h : |u - v
   rw [abs_mul] at this
   nlinarith [abs_nonneg c]
 
+/-- Shifting the argument by `a` with `|a| ≤ m` multiplies the weight
+`(1 + |y|) ^ q * exp (c * |y|)` by at most `(1 + m) ^ |q| * exp (|c| * m)`. -/
+theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : ℝ) :
+    (1 + |a + y|) ^ q * Real.exp (c * |a + y|) ≤
+      (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by
+  have hm : 0 ≤ m := (abs_nonneg a).trans ham
+  have hrp : (1 + |a + y|) ^ q ≤ (1 + m) ^ |q| * (1 + |y|) ^ q := by
+    have h := one_add_norm_add_rpow_le_mul q a y
+    simp only [Real.norm_eq_abs] at h
+    refine h.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+    exact Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
+  -- The exponents `|a + y|` and `|y|` differ by at most `|a| ≤ m`.
+  have hexp : Real.exp (c * |a + y|) ≤ Real.exp (|c| * m) * Real.exp (c * |y|) :=
+    exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le
+      ((abs_abs_sub_abs_le_abs_sub _ _).trans (by simpa using ham))
+  calc (1 + |a + y|) ^ q * Real.exp (c * |a + y|)
+      ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
+        mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
+    _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
+
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for
 `|u - v| ≤ A`. -/
@@ -493,4 +739,96 @@ theorem sq_exp_mul_le_of_abs_sub_le {c u v A : ℝ} (h : |u - v| ≤ A) :
   rw [← mul_pow]
   exact pow_le_pow_left₀ (Real.exp_pos _).le (exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le h) 2
 
+/-- **Numerical exponential union bound.** If `cardI ≤ 2 ^ m` and `(m : ℝ) + q + 1 ≤ 2 * η ^ 2 * N`,
+then `2 * (cardI : ℝ) * q * exp (-2 * (η * N) ^ 2 / N) < 1`. In probabilistic applications over at
+most `2 ^ m` test sets and `q` colors on samples of size at most `N`, this yields a union bound at
+deviation threshold `|η| * N`. -/
+theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
+    (hI : cardI ≤ 2 ^ m) (hN : (m : ℝ) + q + 1 ≤ 2 * η ^ 2 * N) :
+    2 * (cardI : ℝ) * q * exp (-2 * (η * N) ^ 2 / N) < 1 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hq_pos : (0 : ℝ) < q := Nat.cast_pos.2 (Nat.pos_of_ne_zero hq)
+  have hN_pos : 0 < N := by
+    by_contra! hN0
+    have : 2 * η ^ 2 * N ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hN0
+    linarith
+  have hpow2 : (2 : ℝ) ^ (m + 1) ≤ exp ((m + 1 : ℕ) : ℝ) := by
+    have h := Real.one_add_div_pow_le_exp (m := m + 1) (x := ((m + 1 : ℕ) : ℝ)) (by linarith)
+    rwa [div_self (by positivity), one_add_one_eq_two] at h
+  have hI1 : 2 * (cardI : ℝ) ≤ (2 : ℝ) ^ (m + 1) := by
+    exact_mod_cast (by calc 2 * cardI ≤ 2 * 2 ^ m := Nat.mul_le_mul_left 2 hI
+      _ = 2 ^ (m + 1) := by ring)
+  have hqexp : (q : ℝ) < exp (q : ℝ) :=
+    lt_of_lt_of_le (by linarith) (add_one_le_exp (q : ℝ))
+  have hexp_eq : -2 * (η * N) ^ 2 / N = -(2 * η ^ 2 * N) := by
+    field_simp [hN_pos.ne']
+  rw [hexp_eq]
+  calc 2 * (cardI : ℝ) * q * exp (-(2 * η ^ 2 * N))
+      ≤ exp ((m + 1 : ℕ) : ℝ) * q * exp (-(2 * η ^ 2 * N)) := by
+        gcongr; exact hI1.trans hpow2
+    _ < exp ((m + 1 : ℕ) : ℝ) * exp (q : ℝ) * exp (-(2 * η ^ 2 * N)) := by gcongr
+    _ = exp (((m + 1 : ℕ) : ℝ) + q - 2 * η ^ 2 * N) := by
+        rw [← exp_add, ← exp_add, sub_eq_add_neg]
+    _ ≤ exp 0 := exp_le_exp.2 (by push_cast; linarith)
+    _ = 1 := exp_zero
+
 end TauCeti
+
+namespace Continuous
+
+/-- **An exponential bound at `-∞` extends to a half-line.** If a continuous function `g` is
+bounded by `C exp (μ s)` for all sufficiently negative `s`, with `μ ≥ 0`, then on every half-line
+`s ≤ b` it is bounded by `C' exp (-μ |s|)` for some constant `C'`. -/
+theorem exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot {g : ℝ → ℝ} (hg : Continuous g)
+    {μ C : ℝ} (hμ : 0 ≤ μ) (h : ∀ᶠ s in atBot, g s ≤ C * exp (μ * s)) (b : ℝ) :
+    ∃ C', ∀ s ≤ b, g s ≤ C' * exp (-(μ * |s|)) := by
+  obtain ⟨T, hT⟩ := eventually_atBot.1 h
+  set T' : ℝ := min T 0
+  -- On the compact interval `[T', b]` the function `g` is bounded, by `M`.
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := T') (b := b)).bddAbove_image hg.continuousOn
+  set R : ℝ := max |T'| |b|
+  refine ⟨max C (|M| * exp (μ * R)), fun s hs ↦ ?_⟩
+  rcases le_or_gt s T' with hsT | hsT
+  · -- Far out, the given bound is already of the required form.
+    have hs0 : s ≤ 0 := hsT.trans (min_le_right _ _)
+    have hexp : exp (μ * s) = exp (-(μ * |s|)) := by
+      rw [abs_of_nonpos hs0]
+      ring_nf
+    calc g s ≤ C * exp (μ * s) := hT s (hsT.trans (min_le_left _ _))
+      _ ≤ max C (|M| * exp (μ * R)) * exp (-(μ * |s|)) := by
+          rw [hexp]
+          gcongr
+          exact le_max_left _ _
+  · -- On the compact piece, `exp (-μ |s|)` is at least `exp (-μ R)`.
+    have hsR : |s| ≤ R := by
+      rw [abs_le]
+      constructor
+      · linarith [neg_abs_le T', le_max_left |T'| |b|]
+      · linarith [le_abs_self b, le_max_right |T'| |b|]
+    have hone : 1 ≤ exp (μ * R) * exp (-(μ * |s|)) := by
+      rw [← exp_add, one_le_exp_iff]
+      nlinarith
+    calc g s ≤ M := hM ⟨s, ⟨hsT.le, hs⟩, rfl⟩
+      _ ≤ |M| := le_abs_self M
+      _ ≤ |M| * (exp (μ * R) * exp (-(μ * |s|))) :=
+          le_mul_of_one_le_right (abs_nonneg M) hone
+      _ = |M| * exp (μ * R) * exp (-(μ * |s|)) := by ring
+      _ ≤ max C (|M| * exp (μ * R)) * exp (-(μ * |s|)) := by
+          gcongr
+          exact le_max_right _ _
+
+/-- **An exponential bound at `+∞` extends to a half-line.** If a continuous function `g` is
+bounded by `C exp (-μ s)` for all sufficiently large `s`, with `μ ≥ 0`, then on every half-line
+`b ≤ s` it is bounded by `C' exp (-μ |s|)` for some constant `C'`. -/
+theorem exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop {g : ℝ → ℝ} (hg : Continuous g)
+    {μ C : ℝ} (hμ : 0 ≤ μ) (h : ∀ᶠ s in atTop, g s ≤ C * exp (-(μ * s))) (b : ℝ) :
+    ∃ C', ∀ s, b ≤ s → g s ≤ C' * exp (-(μ * |s|)) := by
+  have h' : ∀ᶠ s in atBot, g (-s) ≤ C * exp (μ * s) := by
+    filter_upwards [tendsto_neg_atBot_atTop.eventually h] with s hs
+    simpa using hs
+  obtain ⟨C', hC'⟩ :=
+    (hg.comp continuous_neg).exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hμ h' (-b)
+  exact ⟨C', fun s hs ↦ by simpa using hC' (-s) (neg_le_neg hs)⟩
+
+end Continuous

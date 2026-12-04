@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Ideal.Maps
 
 Let `σ : R →+* S` be a ring homomorphism. A map semilinear along `σ` kills `ker σ • P`
 (`LinearMap.map_eq_zero_of_mem_ker_smul_top`). When `R` acts on `S`-modules through `σ`, a
-`σ`-semilinear map into such a module is `R`-linear (`LinearMap.toLinearMapOfCompHom`), and an
+`σ`-semilinear map into such a module is `R`-linear (`LinearMap.toLinearMapOfCompHom`, with inverse
+`LinearMap.toSemilinearMapOfCompHom`), and an
 `S`-linear map between such modules restricts to an `R`-linear map through Mathlib's
 `LinearMap.restrictScalars` (`LinearMap.CompatibleSMul.of_compHom`). In these results the action
 of `R` is given by hypotheses `a • m = σ a • m` rather than by `Module.compHom`, so they also apply
@@ -27,12 +28,18 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 
 * `LinearMap.toLinearMapOfCompHom`: a `σ`-semilinear map into a module on which `R` acts through
   `σ`, as an `R`-linear map.
+* `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
+  module on which `R` acts through `σ` as a `σ`-semilinear map.
+* `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
+  `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
 
 ## Main results
 
 * `LinearMap.map_eq_zero_of_mem_ker_smul_top`: a map semilinear along `σ` kills `ker σ • P`.
 * `LinearMap.CompatibleSMul.of_compHom`: `S`-linear maps between modules on which `R` acts through
   `σ` commute with the action of `R`.
+* `LinearMap.map_smul_of_tower_of_map_algebraMap`: a `σ`-semilinear map commutes with the
+  scalars of `F` when `σ` is compatible with the `F`-algebra structures.
 * `DistribSMul.toLinearMap_compHom`: under the module structure `Module.compHom M ρ` given by a
   representation `ρ : R →+* End_S(M)`, whose action commutes with that of `S`
   (`SMul.comp.smulCommClass`), `a ∈ R` acts as `ρ a`.
@@ -67,11 +74,78 @@ theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : 
     ⇑(g.toLinearMapOfCompHom hM) = g :=
   (rfl)
 
+/-- An `R`-linear map into a module on which `R` acts through `σ`, as a `σ`-semilinear map. -/
+def toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    P →ₛₗ[σ] M where
+  toFun := g
+  map_add' := g.map_add
+  map_smul' a x := by rw [g.map_smul, hM]
+
+@[simp]
+theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    ⇑(g.toSemilinearMapOfCompHom hM) = g :=
+  (rfl)
+
+@[simp]
+theorem toSemilinearMapOfCompHom_toLinearMapOfCompHom (g : P →ₛₗ[σ] M)
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (g.toLinearMapOfCompHom hM).toSemilinearMapOfCompHom hM = g :=
+  LinearMap.ext fun _ ↦ rfl
+
+@[simp]
+theorem toLinearMapOfCompHom_toSemilinearMapOfCompHom (g : P →ₗ[R] M)
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (g.toSemilinearMapOfCompHom hM).toLinearMapOfCompHom hM = g :=
+  LinearMap.ext fun _ ↦ rfl
+
+/-- When `R` acts on `M` through `σ` and `K` acts on `M` commuting with both `S` and `R`,
+`LinearMap.toLinearMapOfCompHom` and `LinearMap.toSemilinearMapOfCompHom` form a `K`-linear
+equivalence `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)`. -/
+def semilinearEquivLinearOfCompHom (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    (P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M) where
+  toFun g := g.toLinearMapOfCompHom hM
+  invFun g := g.toSemilinearMapOfCompHom hM
+  left_inv g := toSemilinearMapOfCompHom_toLinearMapOfCompHom g hM
+  right_inv g := toLinearMapOfCompHom_toSemilinearMapOfCompHom g hM
+  map_add' _ _ := LinearMap.ext fun _ ↦ by simp [coe_toLinearMapOfCompHom]
+  map_smul' _ _ := LinearMap.ext fun _ ↦ by simp [coe_toLinearMapOfCompHom]
+
+@[simp]
+theorem semilinearEquivLinearOfCompHom_apply (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) (g : P →ₛₗ[σ] M) (x : P) :
+    semilinearEquivLinearOfCompHom K hM g x = g x :=
+  (rfl)
+
+@[simp]
+theorem semilinearEquivLinearOfCompHom_symm_apply (K : Type*) [Semiring K] [Module K M]
+    [SMulCommClass S K M] [SMulCommClass R K M]
+    (hM : ∀ (a : R) (m : M), a • m = σ a • m) (g : P →ₗ[R] M) (x : P) :
+    (semilinearEquivLinearOfCompHom K hM).symm g x = g x :=
+  (rfl)
+
 /-- An `S`-linear map between modules on which `R` acts through `σ` commutes with the action of
 `R`, so it restricts to an `R`-linear map (`LinearMap.restrictScalars`). -/
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)
     (hN : ∀ (a : R) (n : N), a • n = σ a • n) : CompatibleSMul M N R S :=
   ⟨fun g a m ↦ by rw [hM, hN, g.map_smul]⟩
+
+end LinearMap
+
+namespace LinearMap
+
+variable {F E E₂ M N : Type*} [CommSemiring F] [Semiring E] [Semiring E₂] [Algebra F E]
+  [Algebra F E₂] [AddCommMonoid M] [Module E M] [Module F M] [IsScalarTower F E M]
+  [AddCommMonoid N] [Module E₂ N] [Module F N] [IsScalarTower F E₂ N] {σ : E →+* E₂}
+
+/-- A `σ`-semilinear map commutes with the scalars of `F` when `σ` is compatible with the
+`F`-algebra structures, for instance when `σ` is an `F`-algebra homomorphism. -/
+theorem map_smul_of_tower_of_map_algebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) (a : F) (x : M) :
+    f (a • x) = a • f x := by
+  rw [← algebraMap_smul E a x, f.map_smulₛₗ, hσ, algebraMap_smul]
 
 end LinearMap
 

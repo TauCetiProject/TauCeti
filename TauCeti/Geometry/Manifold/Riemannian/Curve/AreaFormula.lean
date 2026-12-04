@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 import TauCeti.MeasureTheory.Covering.DisjointCover
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Stieltjes
 import TauCeti.Topology.EMetricSpace.CurveLength
 
@@ -139,7 +140,8 @@ theorem hausdorffMeasure_image_le_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
   choose! a b _ hab hsub using fun x (hx : x ∈ B) ↦
     exists_Icc_mem_subset_of_mem_nhds (hO.mem_nhds (hBO hx))
   obtain ⟨D, hDm, hDd, hBD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds hne
-    (fun x ↦ Icc (a x) (b x)) hab fun _ _ ↦ measurableSet_Icc
+    (HereditarilyLindelofSpace.isLindelof _) (fun x ↦ Icc (a x) (b x)) hab
+    fun _ _ ↦ measurableSet_Icc
   have hB' : B = ⋃ n, B ∩ D n := by rw [← inter_iUnion, inter_eq_left.2 hBD]
   calc μH[1] (γ '' B) = μH[1] (⋃ n, γ '' (B ∩ D n)) := by rw [← image_iUnion, ← hB']
     _ ≤ ∑' n, μH[1] (γ '' (B ∩ D n)) := measure_iUnion_le _
@@ -199,7 +201,8 @@ theorem hausdorffMeasure_image_eq_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
     exact ⟨a, b, hab, fun s hs ↦ (hsub hs).2, htinj.mono fun s hs ↦ (hsub hs).1⟩
   choose! a b hab hsub hinjab using hloc
   obtain ⟨D, hDm, hDd, hSD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds hS
-    (fun x ↦ Icc (a x) (b x)) hab fun _ _ ↦ measurableSet_Icc
+    (HereditarilyLindelofSpace.isLindelof _) (fun x ↦ Icc (a x) (b x)) hab
+    fun _ _ ↦ measurableSet_Icc
   have hzero : ∫⁻ s in A \ ⋃ n, D n, ‖curveVelocity I γ s‖ₑ = 0 := by
     refine (setLIntegral_congr_fun (hA.diff (.iUnion hDm)) fun s hs ↦ ?_).trans lintegral_zero
     by_contra hne
@@ -224,6 +227,19 @@ theorem hausdorffMeasure_image_eq_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
               (hγ.continuousOn.mono (inter_subset_left.trans hAO)) (hDinj n)
     _ ≤ μH[1] (γ '' A) := measure_mono (iUnion_subset fun n ↦ image_mono inter_subset_left)
 
+/-- **The area formula for injective curves, as a pushforward.** For a `C¹` curve `γ` on an open
+parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the pushforward along `γ` of
+Lebesgue measure on `A`, weighted by the speed of `γ`, is the one-dimensional Hausdorff measure
+restricted to `γ '' A`. The curve need not be measurable outside `O`. -/
+theorem map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : IsOpen O)
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ O) {A : Set ℝ} (hA : MeasurableSet A) (hAO : A ⊆ O)
+    (hinj : InjOn γ A) :
+    Measure.map γ ((volume.restrict A).withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ) =
+      μH[1].restrict (γ '' A) := by
+  refine Measure.map_withDensity_eq_restrict_image _ _ hA
+    (hγ.continuousOn.mono hAO).domRestrict.measurable fun t ht htA ↦ ?_
+  exact hausdorffMeasure_image_eq_setLIntegral hO hγ ht (htA.trans hAO) (hinj.mono htA)
+
 /-- **The area formula for injective curves, as an identity of measures.** For a `C¹` curve `γ`
 on an open parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the restriction
 of `γ` to `A` carries Lebesgue measure on `A`, weighted by the speed of `γ`, to the
@@ -234,33 +250,9 @@ theorem restrict_map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : I
     Measure.map (A.domRestrict γ)
         (Measure.comap (↑) (volume.withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ)) =
       μH[1].restrict (γ '' A) := by
-  have hemb := ContinuousOn.measurableEmbedding hA (hγ.continuousOn.mono hAO) hinj
-  ext T hT
-  have hpre : ((↑) : A → ℝ) '' (A.domRestrict γ ⁻¹' T) = A ∩ γ ⁻¹' T :=
-    Subtype.image_preimage_coe A (γ ⁻¹' T)
-  have hmeas : MeasurableSet (A ∩ γ ⁻¹' T) := hpre ▸ hA.subtype_image (hemb.measurable hT)
-  rw [Measure.map_apply hemb.measurable hT, Measure.restrict_apply hT,
-    Measure.comap_apply _ Subtype.coe_injective (fun _ ↦ hA.subtype_image) _
-      (hemb.measurable hT), hpre, withDensity_apply _ hmeas,
-    ← hausdorffMeasure_image_eq_setLIntegral hO hγ hmeas (inter_subset_left.trans hAO)
-      (hinj.mono inter_subset_left), image_inter_preimage, inter_comm]
-
-/-- **The area formula for injective curves, as a pushforward.** For a `C¹` curve `γ` on an open
-parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the pushforward along `γ` of
-Lebesgue measure on `A`, weighted by the speed of `γ`, is the one-dimensional Hausdorff measure
-restricted to `γ '' A`. The curve need not be measurable outside `O`. -/
-theorem map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : IsOpen O)
-    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ O) {A : Set ℝ} (hA : MeasurableSet A) (hAO : A ⊆ O)
-    (hinj : InjOn γ A) :
-    Measure.map γ ((volume.restrict A).withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ) =
-      μH[1].restrict (γ '' A) := by
-  have hγA : AEMeasurable γ (Measure.map (↑) (Measure.comap ((↑) : A → ℝ)
-      (volume.withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ))) := by
-    rw [map_comap_subtypeVal hA]
-    exact (hγ.continuousOn.mono hAO).aemeasurable hA
-  rw [← restrict_withDensity hA, ← map_comap_subtypeVal hA,
-    hγA.map_map_of_aemeasurable measurable_subtypeVal.aemeasurable]
-  exact restrict_map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure hO hγ hA hAO hinj
+  rw [Measure.map_domRestrict_comap_withDensity _ hA
+    (hγ.continuousOn.mono hAO).domRestrict.measurable,
+    map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure hO hγ hA hAO hinj]
 
 /-- **The weighted area formula for injective curves.** For a `C¹` curve `γ` on an open parameter
 set `O`, a measurable `A ⊆ O` on which `γ` is injective, and any weight `g`, the integral of `g`
@@ -273,13 +265,9 @@ theorem lintegral_image_eq_lintegral_enorm_curveVelocity_mul (hO : IsOpen O)
   have hspeed : AEMeasurable (fun s ↦ ‖curveVelocity I γ s‖ₑ) (volume.restrict A) := by
     simpa only [ofReal_norm] using
       (((hγ.continuousOn_norm_curveVelocity hO).mono hAO).aemeasurable hA).ennreal_ofReal
-  rw [← restrict_map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure hO hγ hA hAO hinj,
-    (ContinuousOn.measurableEmbedding hA (hγ.continuousOn.mono hAO) hinj).lintegral_map]
-  simp only [domRestrict_apply]
-  rw [← (MeasurableEmbedding.subtypeVal hA).lintegral_map (fun s ↦ g (γ s)),
-    map_comap_subtypeVal hA,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hspeed _ hA
-      (.of_forall fun _ ↦ eNorm_lt_top)]
-  simp only [Pi.mul_apply]
+  exact setLIntegral_image_eq_of_map_withDensity hA
+    (ContinuousOn.measurableEmbedding hA (hγ.continuousOn.mono hAO) hinj) hspeed
+    (.of_forall fun _ ↦ eNorm_lt_top)
+    (map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure hO hγ hA hAO hinj) g
 
 end TauCeti.Manifold

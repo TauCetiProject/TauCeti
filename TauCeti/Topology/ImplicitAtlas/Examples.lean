@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Basic
-public import TauCeti.Topology.ImplicitAtlas.Boundary
-public import TauCeti.Topology.ImplicitAtlas.CellLike
+public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
+public import TauCeti.Topology.ImplicitAtlas.CellLike.Basic
 public import TauCeti.Topology.ImplicitAtlas.Smooth
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.UnitInterval
@@ -707,7 +707,7 @@ theorem footprint_powAtlas_singleton (hm : m ≠ 0) : (powAtlas hm).footprint {(
 `D_(∅,α,α)` is empty. -/
 theorem deformationSpace_powAtlas_empty (hm : m ≠ 0) :
     (powAtlas hm).deformationSpace ∅ (subset_refl (Finset.univ : Finset Unit)) = ∅ :=
-  deformationSpace_eq_empty fun S hS ↦ by
+  Core.deformationSpace_eq_empty fun S hS ↦ by
     rw [Finset.subset_empty.1 hS, regLocus_powAtlas_empty]
 
 /-- For the atlas `s(x) = xᵐ` on a point, the deformation space `D_(α,α,α)` is
@@ -718,7 +718,7 @@ theorem mem_deformationSpace_powAtlas_iff (hm : m ≠ 0)
     p ∈ (powAtlas hm).deformationSpace Finset.univ (subset_refl (Finset.univ : Finset Unit)) ↔
       0 < p.2.1 ⟨(), Finset.mem_univ _⟩ ∧
         (p.2.2 : ℝ) ^ m = p.2.1 ⟨(), Finset.mem_univ _⟩ * p.1 ⟨(), Finset.mem_univ _⟩ := by
-  rw [mem_deformationSpace]
+  rw [Core.mem_deformationSpace]
   constructor
   · rintro ⟨-, -, hs, h, hx, hreg⟩
     refine ⟨?_, by simpa using hs ⟨(), Finset.mem_univ _⟩⟩
@@ -743,7 +743,7 @@ theorem mem_deformationSupport_powAtlas_iff (hm : m ≠ 0)
         univ ↔
       (p.val.2.2 : ℝ) = 0 := by
   obtain ⟨hpos, hs⟩ := (mem_deformationSpace_powAtlas_iff hm).1 p.property
-  rw [mem_deformationSupport]
+  rw [Core.mem_deformationSupport]
   constructor
   · rintro ⟨he, -⟩
     rw [he, Pi.zero_apply, mul_zero] at hs
@@ -752,7 +752,7 @@ theorem mem_deformationSupport_powAtlas_iff (hm : m ≠ 0)
     rw [hx, zero_pow hm] at hs
     have he : p.val.1 = 0 := funext fun ⟨(), _⟩ ↦
       (mul_eq_zero.1 hs.symm).resolve_left hpos.ne'
-    exact ⟨he, mem_kuranishiZeroSet_empty_of_eq_zero p.property he, mem_univ _⟩
+    exact ⟨he, Core.mem_kuranishiZeroSet_empty_of_eq_zero p.property he, mem_univ _⟩
 
 /-- The implicit atlas of virtual dimension `0` on the point `X = {0}` with one index `α`,
 trivial group, obstruction space `E_α = ℂ`, thickening `X_α = ℂ` and Kuranishi map

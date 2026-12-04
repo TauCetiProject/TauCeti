@@ -139,7 +139,7 @@ theorem pairedWedge_wedgePow_ne_zero_iff (hn : finrank ℝ E = 2 * n + 1)
       ext i
       fin_cases i
       rfl
-    rw [hu, ← hf, h, LinearMap.zero_apply, coe_zero, Pi.zero_apply]
+    rw [hu, ← hf, h, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
   have hNrank : finrank ℝ N = 2 * n := by
     have : finrank ℝ N + 1 = finrank ℝ E := Dual.finrank_ker_add_one_of_ne_zero hf₀
     omega
@@ -225,6 +225,16 @@ def IsContactForm.volumeOrientation {α : SmoothForm I M ℝ 1} (hα : α.IsCont
     (wedge α ((mextDerivₗ I 1 α).wedgePow n)).val
     ((wedge α ((mextDerivₗ I 1 α).wedgePow n)).isSmoothForm.of_le bot_le)
     ((isContactForm_iff_wedge_wedgePow_apply_ne_zero hn α).1 hα)
+
+/-- The orientation of a contact form is the orientation defined by its volume form
+`α ∧ (dα)ⁿ`. -/
+theorem IsContactForm.volumeOrientation_def {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
+    (hn : finrank ℝ E = 2 * n + 1) :
+    hα.volumeOrientation hn = Manifold.Orientation.ofTopForm (hn.trans (Nat.add_comm _ _))
+      (wedge α ((mextDerivₗ I 1 α).wedgePow n)).val
+      ((wedge α ((mextDerivₗ I 1 α).wedgePow n)).isSmoothForm.of_le bot_le)
+      ((isContactForm_iff_wedge_wedgePow_apply_ne_zero hn α).1 hα) :=
+  (rfl)
 
 /-- The tangent orientations of a contact form `α` are those selected by its volume form
 `α ∧ (dα)ⁿ`. -/

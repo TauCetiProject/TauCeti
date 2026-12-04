@@ -70,6 +70,7 @@ Dirichlet domain lying in the thin part near elliptic points.
 public section
 
 open Filter MeasureTheory Metric MulAction Set TauCeti TauCeti.UpperHalfPlane UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped ENNReal MatrixGroups Pointwise Topology commutatorElement
 
 /-- For small `τ > 0`, the constants in the thin-part argument at an elliptic point are bounded:

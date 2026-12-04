@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist.Tensor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 
 /-!
@@ -30,7 +31,9 @@ The general twist provides the rest of the API: twisting is functorial in `s` an
 (`TauCeti.OrthonormalFrameLift.twistEquiv`), so the equivalence class of `s.twist L` depends only on
 the equivalence class of `s` and the isomorphism class of `L`, and it commutes with pullback
 (`TauCeti.OrthonormalFrameLift.twistPullbackEquiv`). Twisting by the trivial bundle changes nothing
-(`TauCeti.SpinCStructure.twistTrivialEquiv`): `[(p, w), a] ↦ p • [1, w] a`.
+(`TauCeti.SpinCStructure.twistTrivialEquiv`): `[(p, w), a] ↦ p • [1, w] a`. Twisting by `L` and
+then by `L'` is twisting by the tensor product `L ⊗ L'` (`TauCeti.PrincipalBundle.Tensor`)
+(`TauCeti.SpinCStructure.twistTwistTensorEquiv`).
 
 This is the action of the isomorphism classes of complex line bundles on the equivalence classes
 of `Spinᶜ` structures. Twisting preserves the orientation induced by `s`; on the classes of
@@ -48,6 +51,7 @@ tensored with `E` (`TauCeti.SpinCStructure.determinantLineTwistEquiv`,
 * `TauCeti.SpinCStructure.twist`: the twist of a `Spinᶜ` structure by a principal `U(1)`-bundle.
 * `TauCeti.SpinCStructure.twistTrivialEquiv`: the twist by the trivial bundle is equivalent to
   the `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.twistTwistTensorEquiv`: `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`.
 
 ## References
 
@@ -97,6 +101,22 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X Circle)).Equ
     (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
     spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
     (spinCGroup.mulCircle_comp_inl _ _)
+
+variable (L) in
+/-- **Twisting twice is twisting by the tensor product**: for principal `U(1)`-bundles `L` and
+`L'`, `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`, by
+`[([(p, l), 1], l'), 1] ↦ [(p, [(l, l'), 1]), 1]`
+(`TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_inl`). -/
+noncomputable abbrev twistTwistTensorEquiv (L' : X → Type)
+    [TopologicalSpace (TotalSpace Circle L')] [∀ x, TopologicalSpace (L' x)]
+    [FiberBundle Circle L'] [∀ x, MulAction Circleᵐᵒᵖ (L' x)] [PrincipalBundle Circle L'] :
+    ((s.twist L).twist L').Equiv (s.twist (Tensor Circle L L')) :=
+  OrthonormalFrameLift.twistTwistTensorEquiv s L L' (spinCGroup.mulCircle _ hQ)
+    (spinCGroup.continuous_mulCircle _ _)
+    (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
+    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
+    -- the central circle acts: `(a [1, z]) [1, w] = a [1, z w]`
+    (fun a z w ↦ by simp only [spinCGroup.mulCircle_apply, map_mul, mul_assoc])
 
 end SpinCStructure
 

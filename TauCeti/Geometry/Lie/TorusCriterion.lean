@@ -54,8 +54,8 @@ modelled without boundary on a finite-dimensional space in the lowest universe, 
 about `SU(2) → G` carries these hypotheses. The later statements hold for every model with
 corners on such a space: a Lie group is also a Lie group modelled on the vector space itself,
 with the same topology, group and Lie algebra (`TauCeti.BoundarylessModel.interiorLieEquiv`). As
-for `TauCeti.SU2.embeddedLieSubgroupData`, `GL(2, ℂ)` carries the operator-norm topology of
-matrices.
+for `TauCeti.GLSpecialUnitary.embeddedLieSubgroupData`, `GL(2, ℂ)` carries the operator-norm
+topology of matrices.
 
 ## Main results
 
@@ -116,7 +116,7 @@ theorem exists_not_nullhomotopic_of_not_isLieAbelian {H : Type} [TopologicalSpac
     (hG : ¬IsLieAbelian (LeftInvariantDerivation I G)) :
     ∃ φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞
         (GLSpecialUnitary (Fin 2) ℂ) G,
-      ¬(φ : C(GLSpecialUnitary (Fin 2) ℂ, G)).Nullhomotopic := by
+      ¬(ContinuousMap.ofClass φ).Nullhomotopic := by
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
   obtain ⟨f, hf⟩ := exists_injective_lieHom_soThree_of_compactSpace (I := I) (G := G) hG
@@ -147,12 +147,12 @@ theorem not_isAspherical_of_not_isLieAbelian {I : ModelWithCorners ℝ E H} [Lie
   obtain ⟨φ, hφ⟩ := exists_not_nullhomotopic_of_not_isLieAbelian hG'
   -- Read `φ` as a map out of `S³`; it is null-homotopic since `π₃` vanishes.
   let f : C(sphere (0 : EuclideanSpace ℝ (Fin 4)) 1, BoundarylessModel I G) :=
-    (φ : C(GLSpecialUnitary (Fin 2) ℂ, BoundarylessModel I G)).comp
+    (ContinuousMap.ofClass φ).comp
       ⟨SU2.homeomorphSphere.symm, SU2.homeomorphSphere.symm.continuous⟩
   have hf := ContinuousMap.nullhomotopic_of_subsingleton_homotopyGroup (n := 3) f
     ((hasph.of_homotopyEquiv (BoundarylessModel.homeomorph I G).toHomotopyEquiv
       _).subsingleton_homotopyGroup 1)
-  have hφf : (φ : C(GLSpecialUnitary (Fin 2) ℂ, BoundarylessModel I G)) =
+  have hφf : (ContinuousMap.ofClass φ) =
       f.comp ⟨SU2.homeomorphSphere, SU2.homeomorphSphere.continuous⟩ := by
     ext k
     exact congrArg φ (SU2.homeomorphSphere.symm_apply_apply k).symm

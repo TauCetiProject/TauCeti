@@ -29,6 +29,8 @@ presented over `S` if and only if it is finitely presented over `R`.
   is finitely presented, then `LinearMap.ker f` is finitely generated.
 * `Module.FinitePresentation.quotient`: the quotient `M ⧸ N` of a finitely presented module by a
   finitely generated submodule `N` is finitely presented.
+* `Module.FinitePresentation.restrictScalars_of_ringEquiv`: restricting scalars along a ring
+  equivalence preserves finite presentation.
 * `Module.FinitePresentation.of_restrictScalars_finitePresentation`: if `S` is finite as a left
   `R`-module and `P` is finitely presented over `R`, then `P` is finitely presented over `S`.
 * `Module.finitePresentation_iff_of_finitePresentation`: over a commutative `R`-algebra `S` that is
@@ -57,6 +59,30 @@ theorem Module.FinitePresentation.quotient {R M : Type*} [Ring R] [AddCommGroup 
     [Module.FinitePresentation R M] {N : Submodule R M} (hN : N.FG) :
     Module.FinitePresentation R (M ⧸ N) :=
   Module.finitePresentation_of_surjective N.mkQ N.mkQ_surjective (by rwa [Submodule.ker_mkQ])
+
+/-- Restricting scalars along a ring equivalence preserves finite presentation. -/
+theorem Module.FinitePresentation.restrictScalars_of_ringEquiv
+    {R S M : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module S M]
+    (e : R ≃+* S) [Module.FinitePresentation S M] :
+    letI := Module.compHom M e.toRingHom
+    Module.FinitePresentation R M := by
+  let := Module.compHom M e.toRingHom
+  let := Module.compHom S e.toRingHom
+  have : IsScalarTower R S M := SMul.comp.isScalarTower (e : R → S)
+  have : IsScalarTower R S S := SMul.comp.isScalarTower (e : R → S)
+  obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' S M
+  let E (k : ℕ) : (Fin k → R) ≃ₗ[R] (Fin k → S) :=
+    LinearEquiv.piCongrRight fun _ ↦ Module.compHom.toLinearEquiv e
+  let f' := (f.restrictScalars R).comp (E n).toLinearMap
+  let g' := (E n).symm.toLinearMap.comp ((g.restrictScalars R).comp (E m).toLinearMap)
+  have hexact : Function.Exact g' f' := by
+    intro x
+    simp only [f', g', LinearMap.coe_comp, LinearMap.coe_restrictScalars,
+      LinearEquiv.coe_toLinearMap, Function.comp_apply]
+    rw [hfg (E n x), Set.range_comp, (E m).surjective.range_comp,
+      (E n).image_symm_eq_preimage, Set.mem_preimage]
+  exact Module.finitePresentation_of_free_of_surjective f' (hf.comp (E n).surjective)
+    ((LinearMap.exact_iff.mp hexact).symm ▸ Submodule.fg_range g')
 
 /-- If `S` is finite as a left `R`-module and `P` is finitely presented as an `R`-module, then `P`
 is finitely presented as an `S`-module (Stacks, Lemma 10.6.4, Tag 0519). -/

@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-public import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Measure.Dirac
 
 import Mathlib.LinearAlgebra.Matrix.Trace
 
@@ -369,12 +370,8 @@ algebraic multiplicity. -/
 theorem eigenvalueMeasure_apply (A : Matrix n n ℂ) {s : Set ℂ} [DecidablePred (· ∈ s)] :
     (A.eigenvalueMeasure : Measure ℂ) s =
       ((Fintype.card n : ℕ) : ℝ≥0∞)⁻¹ * Multiset.card (A.charpoly.roots.filter (· ∈ s)) := by
-  rw [eigenvalueMeasure_toMeasure, _root_.smul_apply, smul_eq_mul]
-  congr 1
-  induction A.charpoly.roots using Multiset.induction_on with
-  | empty => simp
-  | cons z m ih =>
-    by_cases hz : z ∈ s <;> simp [Measure.dirac_apply, hz, ih, add_comm]
+  rw [eigenvalueMeasure_toMeasure, _root_.smul_apply, smul_eq_mul,
+    Multiset.measure_apply_sum_map_dirac]
 
 /-- Integrating against the eigenvalue measure is averaging over the characteristic roots,
 counted with algebraic multiplicity. -/
@@ -453,9 +450,9 @@ theorem gram_spectralMeasure_moments_mul_card_eq {p q : Type*} [Fintype p] [Deci
 of a complex Hermitian matrix is the normalized trace of its resolvent `(A - z • 1)⁻¹`. -/
 theorem resolventTransform_spectralMeasure (A : Matrix n n ℂ) (hA : A.IsHermitian) {z : ℂ}
     (hz : z ∉ spectrum ℂ A) :
-    resolventTransform (A.spectralMeasure hA : Measure ℝ) z =
-      ((Fintype.card n : ℕ) : ℂ)⁻¹ * (A - z • 1)⁻¹.trace := by
-  rw [resolventTransform_apply, integral_spectralMeasure, hA.trace_inv_sub_smul_one hz,
+    resolventTransform (A.spectralMeasure hA : Measure ℝ) z = A.normalizedResolventTrace z := by
+  rw [normalizedResolventTrace_def, resolventTransform_apply, integral_spectralMeasure,
+    hA.trace_inv_sub_smul_one hz,
     Complex.real_smul]
   simp [resolvent, Ring.inverse_eq_inv']
 

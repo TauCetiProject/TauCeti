@@ -21,7 +21,9 @@ region incidence data `TauCeti.HeegaardRegionSystem` with region Euler character
 * The counted domains from `x` to `y`, `H.minusDomains χ x y`, are the nonnegative domains from
   `x` to `y` of Maslov index one, with any multiplicities at the basepoints. In a singly pointed
   diagram of a closed surface that is strongly admissible at `y` there are finitely many
-  (`StronglyAdmissible.finite_minusDomains`).
+  (`StronglyAdmissible.finite_minusDomains`), and likewise in a multipointed diagram whose
+  basepoints lie in distinct sphere-with-holes components of `Σ - α`
+  (`StronglyAdmissible.finite_minusDomains_of_alphaComponent`).
 * The coefficient `H.minusCoefficient χ x y : (ZMod 2)[X]` is the sum of `U ^ n_z(D)` over these
   domains, where `U = X` and `n_z(D)` is the total multiplicity of `D` at the basepoints. Its
   coefficient of `U ^ k` is the number of counted domains with `n_z(D) = k`, modulo two
@@ -78,6 +80,9 @@ is spanned by the `[x, i]` with `i < 0`, the two versions of `CF⁻` differ by m
 
 * `TauCeti.HeegaardRegionSystem.StronglyAdmissible.finite_minusDomains`: strong admissibility
   makes the counts finite in a singly pointed diagram.
+* `TauCeti.HeegaardRegionSystem.StronglyAdmissible.finite_minusDomains_of_alphaComponent`: the
+  same in a multipointed diagram whose basepoints lie in distinct sphere-with-holes components of
+  `Σ - α`.
 * `TauCeti.HeegaardRegionSystem.coeff_minusCoefficient` and
   `TauCeti.HeegaardRegionSystem.coeff_zero_minusCoefficient`: the coefficients of `U ^ k`, and
   the constant coefficient is the hat coefficient.
@@ -142,6 +147,14 @@ theorem mapRange_toLaurent_mem_minusLattice (d : H.Generator →₀ (ZMod 2)[X])
     Finsupp.mapRange toLaurent (map_zero _) d ∈ H.minusLattice :=
   mem_minusLattice_iff_exists.mpr ⟨d, rfl⟩
 
+/-- Replacing the basepoints of the diagram does not change `CF⁻` inside `CF^∞`: the lattice only
+depends on the generators. -/
+@[simp]
+theorem minusLattice_withBasepoints {B : Type*} (b : B → Region) :
+    (H.withBasepoints b).minusLattice = H.minusLattice := by
+  ext c
+  rw [mem_minusLattice_iff, mem_minusLattice_iff]
+
 end Lattice
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
@@ -195,6 +208,18 @@ theorem StronglyAdmissible.finite_minusDomains [Subsingleton Basepoint]
     (x : H.Generator) : (H.minusDomains χ x y).Finite :=
   hH.finite_setOf_isDomainBetween_nonneg_index hχ x 1
 
+/-- In a multipointed diagram whose basepoints lie in distinct sphere-with-holes components of
+`Σ - α` and which is strongly admissible at `y`, only finitely many domains are counted by the
+minus differential from any generator to `y`, whatever their multiplicities at the basepoints.
+So are those counted by the full differential, which records the multiplicity at each basepoint by
+its own variable. -/
+theorem StronglyAdmissible.finite_minusDomains_of_alphaComponent [Finite Basepoint]
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (hχ : ∀ z, H.alphaComponentEuler χ (H.basepoint z) =
+      2 - H.alphaComponentBoundaryCount (H.basepoint z))
+    (hH : H.StronglyAdmissible χ y) (x : H.Generator) : (H.minusDomains χ x y).Finite :=
+  hH.finite_setOf_isDomainBetween_nonneg_index_of_alphaComponent hz hχ x 1
+
 end Domains
 
 variable [Fintype Basepoint]
@@ -206,7 +231,9 @@ variable (H) in
 of `U ^ n_z(D)`, with `U = X`, over the nonnegative domains `D` of Maslov index one from `x` to
 `y`, where `n_z(D)` is the total multiplicity of `D` at the basepoints. This is meaningful when
 the set `H.minusDomains χ x y` of these domains is finite, for instance in a singly pointed
-diagram strongly admissible at `y` (`StronglyAdmissible.finite_minusDomains`); for an infinite set
+diagram strongly admissible at `y` (`StronglyAdmissible.finite_minusDomains`) or in a multipointed
+one whose basepoints lie in distinct sphere-with-holes components of `Σ - α`
+(`StronglyAdmissible.finite_minusDomains_of_alphaComponent`); for an infinite set
 the coefficient is `0`. -/
 noncomputable def minusCoefficient (χ : Region → ℤ) (x y : H.Generator) : (ZMod 2)[X] :=
   ∑ᶠ D ∈ H.minusDomains χ x y, X ^ (∑ z, D (H.basepoint z)).toNat
@@ -383,6 +410,11 @@ exactly when the minus differential vanishes (`minusDifferential_eq_zero_iff`). 
 theorem infinityDifferential_eq_zero_iff :
     H.infinityDifferential χ = 0 ↔ ∀ x y, H.minusCoefficient χ x y = 0 :=
   Finsupp.linearCombination_equivFunOnFinite_symm_eq_zero_iff.trans (by simp)
+
+/-- When the minus differential vanishes, so does the infinity differential. -/
+theorem infinityDifferential_eq_zero_of_minusDifferential_eq_zero
+    (h : H.minusDifferential χ = 0) : H.infinityDifferential χ = 0 :=
+  infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h)
 
 /-- On chains with polynomial coefficients the infinity differential is the minus differential:
 including `CF⁻` into `CF^∞` intertwines the two differentials. -/

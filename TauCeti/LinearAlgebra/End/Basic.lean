@@ -216,3 +216,21 @@ theorem invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub :
   fun p ⟨hfp, hgp⟩ _ hx ↦ p.sub_mem (hfp hx) (hgp hx)
 
 end Module.End
+
+
+/-- Applying forward iterates after at least as many inverse iterates cancels the common power. -/
+theorem LinearEquiv.pow_apply_inv_pow {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (e : M ≃ₗ[R] M) {k n : ℕ} (hkn : k ≤ n) (x : M) :
+    ((e : Module.End R M) ^ k) (((e.symm : Module.End R M) ^ n) x) =
+      ((e.symm : Module.End R M) ^ (n - k)) x := by
+  have he : (e : Module.End R M) * (e.symm : Module.End R M) = 1 := by
+    ext y
+    exact e.apply_symm_apply y
+  have hpow := pow_mul_pow_eq_one k he
+  have hmul : (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ n =
+      (e.symm : Module.End R M) ^ (n - k) := calc
+    _ = (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ (k + (n - k)) :=
+      congrArg (fun m ↦ (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ m)
+        (Nat.add_sub_of_le hkn).symm
+    _ = _ := by rw [pow_add, ← mul_assoc, hpow, one_mul]
+  exact congrFun (congrArg (fun f : Module.End R M ↦ (f : M → M)) hmul) x

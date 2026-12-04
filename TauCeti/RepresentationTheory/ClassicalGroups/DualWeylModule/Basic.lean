@@ -11,6 +11,11 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.Combinatorics.Young.ColumnStrictFilling
+public import TauCeti.Combinatorics.Young.Sum
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The polynomial model of the dual Weyl modules of `GL_N`
@@ -31,6 +36,12 @@ and `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: in every commutative `R
 at every matrix over `S`, scaling a column by `c` multiplies a member by `c` to the power of the
 degree of that column, and adding `c` times an earlier column to a later one does not change its
 value.
+
+The group acts on the rows: for an `N' × N` matrix `z`, replacing the `N' × n` matrix of variables
+by the `N' × n` matrix `z * x`, `x` the `N × n` matrix of variables (`Matrix.mvPolynomialMulLeft`),
+keeps the column degrees and commutes with the column operations, so it maps the dual Weyl module
+in `N'` rows into the one in `N` rows
+(`TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`).
 
 The minor of `x` on any `k` rows and the first `k` columns lies in the module of the column degrees
 `(1, …, 1, 0, …, 0)` (`k` ones), and the modules form a graded monoid. So the **bideterminant**
@@ -55,9 +66,22 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
   over any commutative algebra.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
+* `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
+  `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
+  matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
 * `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`: minors on initial columns are
   members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
+* `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
+  bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
+* `TauCeti.DualWeylModule.exists_bideterminant_eq_mul`: the bideterminant of a filling of a sum of
+  two shapes is the product of bideterminants of fillings of the two shapes.
+* `TauCeti.DualWeylModule.rename_bideterminant`: bideterminants do not depend on the number of
+  columns of the matrix of variables.
+* `TauCeti.DualWeylModule.bideterminant_filling` and
+  `TauCeti.DualWeylModule.eval_bideterminant_filling`: the bideterminant of a column-strict filling
+  (`TauCeti.ColumnStrictFilling`) is the product over the columns of the minors on its column sets,
+  and its value at a matrix is the product of the corresponding minors of that matrix.
 
 ## References
 
@@ -66,7 +90,10 @@ lattice `TauCeti.dualWeylLattice` of the weight. The membership of minors and bi
 adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
 PBC),
 `src/Lib/GLn/SchurModule/Basic.lean` (`New.minor_mem_nabla`, `New.tableauPoly`), where the module
-is defined as the semi-invariants of a Borel subgroup instead. The conventions follow
+is defined as the semi-invariants of a Borel subgroup instead. The factorisation of the
+bideterminants of a sum of shapes (`TauCeti.DualWeylModule.exists_bideterminant_eq_mul`) is adapted
+from the proof of `New.GL.hasLeftInv_comulMatrix` in the file
+`grh/src/Lib/GLn/SchurModule/GramMatrix.lean` of grh-lean. The conventions follow
 * C. De Concini, D. Eisenbud, C. Procesi, *Young diagrams and determinantal varieties*,
   Invent. Math. **56** (1980), 129-165.
 -/
@@ -246,6 +273,45 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
 
 end Map
 
+section RowAction
+
+variable {N' : ℕ}
+
+/-- Replacing the `N' × n` matrix of variables by `z * x` commutes with the column operations,
+which act on the columns: `columnOperation` of the image is the image of `columnOperation` under
+the coefficientwise substitution. -/
+theorem columnOperation_mvPolynomialMulLeft (z : Matrix (Fin N') (Fin N) R) (s t : Fin n)
+    (f : MvPolynomial (Fin N' × Fin n) R) :
+    columnOperation R s t (Matrix.mvPolynomialMulLeft z f) =
+      Polynomial.mapAlgHom (Matrix.mvPolynomialMulLeft (n := Fin n) z)
+        (columnOperation R s t f) := by
+  have h : (columnOperation R s t).comp (Matrix.mvPolynomialMulLeft (n := Fin n) z) =
+      (Polynomial.mapAlgHom (Matrix.mvPolynomialMulLeft z)).comp
+        (columnOperation (N := N') R s t) :=
+    MvPolynomial.algHom_ext fun p => by
+      by_cases hp : p.2 = t <;>
+        simp [hp, mul_add, Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
+  exact congr($h f)
+
+/-- **The row action preserves the dual Weyl module.** For every `N' × N` matrix `z`, replacing the
+`N' × n` matrix of variables by `z * x`, `x` the `N × n` matrix of variables, maps the dual Weyl
+module of column degrees `d` in `N'` rows into the one in `N` rows: it keeps the column degrees
+and commutes with the column operations. -/
+theorem mvPolynomialMulLeft_mem_dualWeylModule (z : Matrix (Fin N') (Fin N) R) {d : Fin n → ℕ}
+    {f : MvPolynomial (Fin N' × Fin n) R} (hf : f ∈ dualWeylModule R N' d) :
+    Matrix.mvPolynomialMulLeft z f ∈ dualWeylModule R N d := by
+  rw [mem_dualWeylModule] at hf ⊢
+  refine ⟨isWeightedHomogeneous_pi_single_snd_iff.mp ?_, fun s t hst => ?_⟩
+  · rw [Matrix.mvPolynomialMulLeft_def]
+    refine (isWeightedHomogeneous_pi_single_snd_iff.mpr hf.1).aeval fun p => ?_
+    simp only [Matrix.mul_apply, Matrix.map_apply, Matrix.mvPolynomialX_apply]
+    exact IsWeightedHomogeneous.sum _ _ _ fun a _ => by
+      simpa using (isWeightedHomogeneous_C _ (z p.1 a)).mul (isWeightedHomogeneous_X R _ (a, p.2))
+  · rw [columnOperation_mvPolynomialMulLeft, hf.2 s t hst, Polynomial.coe_mapAlgHom,
+      Polynomial.map_C, AlgHom.coe_toRingHom]
+
+end RowAction
+
 end DualWeylModule
 
 namespace DualWeylModule
@@ -419,6 +485,13 @@ theorem bideterminant_eq_prod_range (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n
     Finset.prod_eq_one (s := Ico _ _) (fun j hj => columnMinor_eq_one_of_rowLen_le R μ hμ T
       (Finset.mem_Ico.mp hj).1), mul_one]
 
+/-- The bideterminant is the product of the column minors over the columns `Fin (μ.rowLen 0)` of
+`μ`. -/
+theorem bideterminant_eq_prod_univ (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    bideterminant R μ hμ T = ∏ j : Fin (μ.rowLen 0), columnMinor R μ hμ T j :=
+  (Fin.prod_univ_eq_prod_range _ _).symm
+
 /-- **Bideterminants are dual Weyl vectors.** The bideterminant of a filling of a Young diagram
 `μ` lies in the dual Weyl module whose column degrees are the row lengths of `μ`. -/
 theorem bideterminant_mem_dualWeylModule (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
@@ -427,6 +500,54 @@ theorem bideterminant_mem_dualWeylModule (μ : YoungDiagram) (hμ : μ.colLen 0 
   rw [← sum_initialColumns_colLen μ le_rfl, bideterminant]
   exact SetLike.prod_mem_graded _ _ _ fun j _ => mvPolynomialMinor_mem_dualWeylModule R _ _
 
+/-- The product of a bideterminant of shape `μ` and a bideterminant of shape `μ'` lies in the dual
+Weyl module of every shape `ν` whose first `n` rows are those of `μ` and `μ'` added up. -/
+theorem bideterminant_mul_bideterminant_mem_dualWeylModule {μ μ' ν : YoungDiagram}
+    (h : ∀ i : Fin n, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hμ : μ.colLen 0 ≤ n)
+    (hμ' : μ'.colLen 0 ≤ n) (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N) :
+    bideterminant R μ hμ F * bideterminant R μ' hμ' F' ∈
+      dualWeylModule R N fun s : Fin n => ν.rowLen s := by
+  have hd : ((fun s : Fin n => μ.rowLen s) + fun s : Fin n => μ'.rowLen s) =
+      fun s : Fin n => ν.rowLen s := funext fun s => (h s).symm
+  exact hd ▸ SetLike.mul_mem_graded (bideterminant_mem_dualWeylModule R μ hμ F)
+    (bideterminant_mem_dualWeylModule R μ' hμ' F')
+
+/-- **Bideterminants of a sum of shapes factor.** If the rows of `ν` are those of `μ` and `μ'`
+added up, the bideterminant of every filling of `ν` is the product of the bideterminant of a
+filling of `μ` and the bideterminant of a filling of `μ'`: these are the columns of the filling
+of `ν`, sorted into those matched with the columns of `μ` and those matched with the columns of
+`μ'`. -/
+theorem exists_bideterminant_eq_mul {μ μ' ν : YoungDiagram}
+    (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hν : ν.colLen 0 ≤ n)
+    (G : ∀ i j : ℕ, (i, j) ∈ ν → Fin N) :
+    ∃ (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N),
+      bideterminant R ν hν G =
+        bideterminant R μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) F *
+        bideterminant R μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) F' := by
+  obtain ⟨e, he, he'⟩ := YoungDiagram.exists_equiv_colLen_of_rowLen_eq_add h
+  -- a cell `(i, j)` of `μ` lies in the column `j < μ.rowLen 0`, and `(i, e j)` is a cell of `ν`
+  have hlt : ∀ {κ : YoungDiagram} {i j : ℕ}, (i, j) ∈ κ → j < κ.rowLen 0 := fun {κ} _ _ hc =>
+    (YoungDiagram.mem_iff_lt_rowLen.mp hc).trans_le (YoungDiagram.rowLen_anti κ 0 _ (Nat.zero_le _))
+  have hmem : ∀ {κ : YoungDiagram} {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (_ : ∀ j, ν.colLen (c j) = κ.colLen j) {i j : ℕ} (hc : (i, j) ∈ κ),
+      (i, (c ⟨j, hlt hc⟩ : ℕ)) ∈ ν := fun hcol _ _ hc => by
+    rw [YoungDiagram.mem_iff_lt_colLen, hcol]
+    exact YoungDiagram.mem_iff_lt_colLen.mp hc
+  -- the column `c j` of the filling of `ν` is the column `j` of the filling of `κ`
+  have hminor : ∀ {κ : YoungDiagram} (hκ : κ.colLen 0 ≤ n) {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (hcol : ∀ j, ν.colLen (c j) = κ.colLen j) (j : Fin (κ.rowLen 0)),
+      columnMinor R ν hν G (c j) = columnMinor R κ hκ (fun i _ hc => G i _ (hmem hcol hc)) j := by
+    intro κ hκ c hcol j
+    rw [columnMinor_def, columnMinor_def]
+    exact (Matrix.mvPolynomialMinor_castLE_congr (hcol j).symm (fun _ => rfl) _ _).symm
+  refine ⟨fun i j hc => G i _ (hmem he hc), fun i j hc => G i _ (hmem he' hc), ?_⟩
+  -- split the product over the columns of `ν` along `e`
+  rw [bideterminant_eq_prod_univ, bideterminant_eq_prod_univ, bideterminant_eq_prod_univ,
+    ← e.prod_comp, Fintype.prod_sum_type]
+  exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun j _ => hminor _ he j)
+    (Finset.prod_congr rfl fun j _ => hminor _ he' j)
+
 /-- Bideterminants commute with a change of coefficients. -/
 @[simp]
 theorem map_bideterminant {S : Type*} [CommRing S] (φ : R →+* S) (μ : YoungDiagram)
@@ -434,6 +555,42 @@ theorem map_bideterminant {S : Type*} [CommRing S] (φ : R →+* S) (μ : YoungD
     map φ (bideterminant R μ hμ T) = bideterminant S μ hμ T := by
   simp only [bideterminant_eq_prod_range _ μ hμ T le_rfl, map_prod, columnMinor_def,
     Matrix.map_mvPolynomialMinor]
+
+/-- **Bideterminants do not depend on the number of columns of the matrix of variables.** The
+bideterminant of a filling in the `N × k` matrix of variables, renamed along the first `k` columns
+of the `N × n` matrix, is the bideterminant in the `N × n` matrix. -/
+@[simp]
+theorem rename_bideterminant (μ : YoungDiagram) {k : ℕ} (hμ : μ.colLen 0 ≤ k) (hk : k ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    rename (Prod.map id (Fin.castLE hk)) (bideterminant R μ hμ T) =
+      bideterminant R μ (hμ.trans hk) T := by
+  simp only [bideterminant, map_prod, columnMinor_def, Matrix.mvPolynomialMinor_eq_det_submatrix,
+    AlgHom.map_det]
+  refine Finset.prod_congr rfl fun j _ => congrArg Matrix.det ?_
+  ext a b
+  simp [Matrix.mvPolynomialX_apply]
+
+variable {R} in
+/-- The bideterminant of a column-strict filling is the product over the columns `j` of `μ` of the
+minors of the matrix of variables on the rows `S j` and the first `μ.colLen j` columns. -/
+theorem bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    (S : ColumnStrictFilling N μ) :
+    bideterminant R μ hμ S.filling = ∏ j : Fin (μ.rowLen 0),
+      Matrix.mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm (S j))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)) := by
+  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl, Finset.prod_range]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  simp only [columnMinor_def, ColumnStrictFilling.filling_apply]
+
+variable {R} in
+/-- The value of the bideterminant of a column-strict filling at a matrix `x`: the product over the
+columns `j` of `μ` of the minors of `x` on the rows `S j` and the first `μ.colLen j` columns. -/
+theorem eval_bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    (S : ColumnStrictFilling N μ) (x : Matrix (Fin N) (Fin n) R) :
+    eval (fun p ↦ x p.1 p.2) (bideterminant R μ hμ S.filling) = ∏ j : Fin (μ.rowLen 0),
+      (x.submatrix (Set.powersetCard.ofFinEmbEquiv.symm (S j))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
+  simp [bideterminant_filling, ← coe_aeval_eq_eval]
 
 end Minor
 

@@ -369,10 +369,6 @@ section Operator
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F]
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceSkewCover : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-- The orbit-torus operator commutes with the translation by `-σ` in `s` of every mode. -/
 private theorem torusModeOperator_shiftMode {ω : ℕ → ℝ} (σ : ℝ) (S : C(AddCircle T, F →L[ℝ] F))
     (x : torusModeSobolev F ω) (k : ℕ) :
@@ -578,11 +574,6 @@ section Comparison
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [FiniteDimensional ℂ F] (q : ℕ) [NeZero q] {ℓ : ℝ} (σ : ℝ)
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceSkewCoverComparison : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
-
 /-- The modes of nonzero frequency of the operator on a skew cover form an invertible operator. -/
 private theorem isInvertible_skewTorusModeOperator_coverPullback (hℓ : ℓ ≠ 0)
     (S : C(AddCircle T, F →L[ℝ] F))
@@ -774,10 +765,6 @@ section Orientation
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [FiniteDimensional ℂ F] (q : ℕ) [NeZero q] {ℓ : ℝ} (σ : ℝ)
   {M : ℝ → C(AddCircle T, F →L[ℝ] F)} {a b : ℝ}
-
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceSkewCoverOrientation : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
 
 /-- **The orbit-torus operator on a skew cover has determinant sign `sgn det (1 - P)`.** Let `M` be
 a path of infinitesimally symplectic loops of period `T`, continuous on `[a, b]`, whose loop `M a`

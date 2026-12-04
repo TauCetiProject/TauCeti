@@ -31,35 +31,6 @@ open Complex Filter Metric Set
 
 namespace TauCeti.LSeries
 
-private theorem norm_exp_gaussianWindow_le_one {X U : ℝ} {z : ℂ}
-    (hU : X ^ 2 ≤ U) (hz : ‖(X : ℂ) * z‖ = 1) (hre : z.re ≤ U⁻¹) :
-    ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2)‖ ≤ 1 := by
-  have hreal : |X * z.re| ≤ 1 := by
-    simpa only [re_ofReal_mul, hz] using ((X : ℂ) * z).abs_re_le_norm
-  have hsq := normSq_eq_norm_sq ((X : ℂ) * z)
-  rw [normSq_mul, normSq_ofReal, normSq_apply, hz, one_pow] at hsq
-  let D := X ^ 2 / 2 * (1 + X * z.re)
-  have hD₀ : 0 ≤ D := by
-    exact mul_nonneg (by positivity) (by linarith [(abs_le.mp hreal).1])
-  have hD : D ≤ X ^ 2 := by
-    have h := (abs_le.mp hreal).2
-    dsimp only [D]
-    nlinarith [mul_nonneg (sq_nonneg X) (sub_nonneg.mpr h)]
-  have hX : X ≠ 0 := by rintro rfl; simp at hz
-  have hU₀ : 0 < U := (sq_pos_of_ne_zero hX).trans_le hU
-  have hprod : (U + D) * z.re ≤ 2 := calc
-    _ ≤ (U + D) * U⁻¹ := mul_le_mul_of_nonneg_left hre (by positivity)
-    _ ≤ 2 := by rw [← div_eq_mul_inv, div_le_iff₀ hU₀]; linarith
-  rw [Complex.norm_exp, Real.exp_le_one_iff]
-  have heq :
-      ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2).re = (U + D) * z.re - 2 := by
-    have hcoef : (X : ℂ) / 4 = ((X / 4 : ℝ) : ℂ) := (by push_cast; rfl)
-    simp only [hcoef, sub_re, add_re, pow_two, mul_re, add_im, mul_im, ofReal_re, ofReal_im,
-      one_re, one_im, zero_add, zero_mul, add_zero, sub_zero, re_ofNat, D]
-    linear_combination -(X / 4) * hsq
-  rw [heq]
-  linarith
-
 private theorem eventually_gaussian_center_gt (A : ℕ) :
     ∀ᶠ X : ℝ in atTop, 3 * X ^ (A + A) < Real.exp (X / 4 - 2) := by
   have hε : 0 < (6 * Real.exp 2)⁻¹ := by positivity
@@ -75,7 +46,7 @@ private theorem norm_gaussianWindow_boundary {X U : ℝ} {z F : ℂ} {S M : Fins
     {t : ℕ → ℂ} (hX : 1 ≤ X) (hU : X ^ 2 ≤ U) (hz : ‖(X : ℂ) * z‖ = 1)
     (hSM : Disjoint S M) :
     let G := Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2)
-    (z.re ≤ U⁻¹ → ‖F‖ ≤ 2 ∧ ‖G * ∑ n ∈ S, t n‖ ≤ U) →
+    (z.re ≤ U⁻¹ → ‖G * (F - z * ∑ n ∈ S, t n)‖ ≤ 3 * U) →
     (U⁻¹ < z.re → HasSum t (F / z) ∧ ‖G * ∑ n ∈ M, t n‖ ≤ 1 ∧
       ‖G * ∑' n : ↥((↑(S ∪ M) : Set ℕ)ᶜ), t n‖ ≤ U) →
     ‖G * (F - z * ∑ n ∈ S, t n)‖ ≤ 3 * U := by
@@ -86,14 +57,7 @@ private theorem norm_gaussianWindow_boundary {X U : ℝ} {z F : ℂ} {S M : Fins
     rw [norm_mul, norm_real, Real.norm_of_nonneg hX₀.le] at hz
     nlinarith [mul_nonneg (sub_nonneg.mpr hX) (norm_nonneg z)]
   by_cases hr : z.re ≤ U⁻¹
-  · obtain ⟨hF, hS⟩ := hleft hr
-    have hG : ‖G‖ ≤ 1 := norm_exp_gaussianWindow_le_one hU hz hr
-    have h₁ := (mul_le_of_le_one_left (norm_nonneg F) hG).trans hF
-    have h₂ := (mul_le_of_le_one_left (norm_nonneg (G * ∑ n ∈ S, t n)) hzn).trans hS
-    rw [mul_sub, mul_left_comm G z]
-    refine (norm_sub_le ..).trans ?_
-    rw [norm_mul G F, norm_mul z]
-    linarith
+  · exact hleft hr
   · obtain ⟨hs, hM, hT⟩ := hright (lt_of_not_ge hr)
     have hne : z ≠ 0 := by rintro rfl; simp at hz
     have hsplit := hs.summable.sum_add_tsum_compl (s := S ∪ M)
@@ -115,9 +79,9 @@ logarithmic window. Use disjoint finite index sets `S` (the initial part of the 
 (the middle part, with log indices in the window). The numerator `F` is holomorphic inside the
 disk and continuous on its closure. On the right arc `Re z > 1 / U` it agrees with `z` times the
 Dirichlet series at `1 + z`, and at the center it has the residue value `1 / φ(q)`. On the left
-arc require bounds on `F` and the Gaussian-weighted initial part; on the right arc require a
-bound on the weighted tail outside `S ∪ M` and that the weighted middle sum would be bounded by
-`1` if `M` contained no primes of the prescribed class.
+arc require a bound of `3 * U` for the Gaussian-weighted numerator after subtracting the initial
+part. On the right arc require a bound on the weighted tail outside `S ∪ M` and that the weighted
+middle sum would be bounded by `1` if `M` contained no primes of the prescribed class.
 The threshold for `X` depends only on `A`. -/
 theorem eventually_exists_prime_log_mem_Icc_of_gaussian_bounds (A : ℕ) :
     ∀ᶠ X : ℝ in atTop, ∀ {U : ℝ} {q : ℕ}, q ≠ 0 → X ^ 2 ≤ U → U ≤ X ^ A →
@@ -128,8 +92,8 @@ theorem eventually_exists_prime_log_mem_Icc_of_gaussian_bounds (A : ℕ) :
       let G : ℂ → ℂ := fun z ↦ Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2)
       let t : ℂ → ℕ → ℂ := fun z ↦
         _root_.LSeries.term (fun n ↦ (ArithmeticFunction.vonMangoldt.residueClass a n : ℂ)) (1 + z)
-      (∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → z.re ≤ U⁻¹ → ‖F z‖ ≤ 2) →
-      (∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → z.re ≤ U⁻¹ → ‖G z * ∑ n ∈ S, t z n‖ ≤ U) →
+      (∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → z.re ≤ U⁻¹ →
+        ‖G z * (F z - z * ∑ n ∈ S, t z n)‖ ≤ 3 * U) →
       (∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → U⁻¹ < z.re → HasSum (t z) (F z / z)) →
       (∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → U⁻¹ < z.re →
         ‖G z * ∑' n : ↥((↑(S ∪ M) : Set ℕ)ᶜ), t z n‖ ≤ U) →
@@ -137,7 +101,7 @@ theorem eventually_exists_prime_log_mem_Icc_of_gaussian_bounds (A : ℕ) :
         ∀ z : ℂ, ‖(X : ℂ) * z‖ = 1 → U⁻¹ < z.re → ‖G z * ∑ n ∈ M, t z n‖ ≤ 1) →
       ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ Real.log p ∈ Icc U (U + X ^ 2) := by
   filter_upwards [eventually_gt_atTop (1 : ℝ), eventually_gaussian_center_gt A] with X hX hcenter
-  intro U q hq hU hUA hqA a S M hSM hM F hF hF₀ G t hLeft hInitial hSeries hTail hMiddle
+  intro U q hq hU hUA hqA a S M hSM hM F hF hF₀ G t hLeft hSeries hTail hMiddle
   have hX₀ : 0 < X := by positivity
   have hXinv : 0 < X⁻¹ := inv_pos.mpr hX₀
   let H : ℂ → ℂ := fun z ↦ G z * (F z - z * ∑ n ∈ S, t z n)
@@ -154,7 +118,7 @@ theorem eventually_exists_prime_log_mem_Icc_of_gaussian_bounds (A : ℕ) :
     have hzn : ‖z‖ = X⁻¹ := by simpa [mem_sphere, dist_zero_right] using hz
     have hzX : ‖(X : ℂ) * z‖ = 1 := by simp [hzn, abs_of_pos hX₀, hX₀.ne']
     exact norm_gaussianWindow_boundary hX.le hU hzX hSM
-      (fun hr ↦ ⟨hLeft z hzX hr, hInitial z hzX hr⟩)
+      (hLeft z hzX)
       (fun hr ↦ ⟨hSeries z hzX hr, hMiddle hMfree z hzX hr, hTail z hzX hr⟩)
   have hmax := Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hH
     (by simpa only [frontier_ball _ hXinv.ne'] using hb)

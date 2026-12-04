@@ -39,6 +39,8 @@ smooth vectors.
 * `ContRepresentation.lieSmoothVectorsDerivedAction I π`: the derived representation, a
   homomorphism of real Lie algebras from the left-invariant derivations of `G` to the
   `R`-linear endomorphisms of `lieSmoothVectors I π`.
+* `ContIntertwiningMap.mapLieSmoothVectors f`: the `R`-linear map induced on smooth vectors by a
+  continuous intertwiner `f`.
 
 ## Main results
 
@@ -52,6 +54,12 @@ smooth vectors.
 * `ContRepresentation.lieSmoothVectors_trivial`,
   `ContRepresentation.lieSmoothVectorsDerivative_trivial`: every vector of the trivial
   representation is smooth, and its derived action is zero.
+
+* `ContIntertwiningMap.isLieSmoothVector_map`, `ContIntertwiningMap.map_lieDerivative`:
+  continuous intertwiners preserve smooth vectors and commute with the derived action.
+* `ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsAction`,
+  `ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsDerivative`: the induced map on smooth
+  vectors commutes with the group action and with the derived action.
 
 ## References
 
@@ -404,3 +412,94 @@ end CommRing
 end Derivative
 
 end ContRepresentation
+
+namespace ContIntertwiningMap
+
+open ContRepresentation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {V W : Type*} [NormedAddCommGroup V] [NormedAddCommGroup W]
+  [NormedSpace ℝ V] [NormedSpace ℝ W]
+
+variable {R : Type*} [Ring R] [Module R V] [Module R W]
+  {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+  (f : ContIntertwiningMap π ρ)
+
+omit [TopologicalSpace G] in
+/-- A continuous intertwiner as a continuous real-linear map, for differentiating it along
+orbit maps. -/
+def toRealContinuousLinearMap : V →L[ℝ] W :=
+  f.toContinuousLinearMap.toLinearMap.toAddMonoidHom.toRealLinearMap f.cont
+
+omit [TopologicalSpace G] in
+/-- The real-linear map of a continuous intertwiner is the intertwiner. -/
+@[simp]
+theorem toRealContinuousLinearMap_apply (v : V) : f.toRealContinuousLinearMap v = f v :=
+  (rfl)
+
+/-- A continuous intertwiner sends smooth vectors to smooth vectors. -/
+theorem isLieSmoothVector_map {v : V} (hv : IsLieSmoothVector I π v) :
+    IsLieSmoothVector I ρ (f v) := by
+  refine (isLieSmoothVector_iff I ρ).2
+    ((f.toRealContinuousLinearMap.contMDiff.comp ((isLieSmoothVector_iff I π).1 hv)).congr
+      fun g ↦ ?_)
+  rw [Function.comp_apply, toRealContinuousLinearMap_apply, f.isIntertwining]
+
+section Submodule
+
+variable [SMulCommClass ℝ R V] [ContinuousConstSMul R V] [SMulCommClass ℝ R W]
+  [ContinuousConstSMul R W]
+
+/-- The `R`-linear map induced on smooth vectors by a continuous intertwiner. -/
+def mapLieSmoothVectors : lieSmoothVectors I π →ₗ[R] lieSmoothVectors I ρ :=
+  f.toContinuousLinearMap.toLinearMap.restrict fun _ hv ↦
+    (mem_lieSmoothVectors I ρ).2 (f.isLieSmoothVector_map ((mem_lieSmoothVectors I π).1 hv))
+
+/-- The induced map on smooth vectors is the intertwiner on the underlying vectors. -/
+@[simp]
+theorem coe_mapLieSmoothVectors_apply (v : lieSmoothVectors I π) :
+    (f.mapLieSmoothVectors v : W) = f v :=
+  (rfl)
+
+/-- The induced map on smooth vectors intertwines the actions of the group on smooth vectors. -/
+theorem mapLieSmoothVectors_lieSmoothVectorsAction [ContMDiffMul I ∞ G] (g : G)
+    (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (lieSmoothVectorsAction I π g v) =
+      lieSmoothVectorsAction I ρ g (f.mapLieSmoothVectors v) := by
+  ext
+  simp only [coe_mapLieSmoothVectors_apply, coe_lieSmoothVectorsAction_apply, f.isIntertwining]
+
+end Submodule
+
+variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- A continuous intertwiner commutes with the derived action on smooth vectors. -/
+theorem map_lieDerivative {v : V} (hv : IsLieSmoothVector I π v)
+    (Y : LeftInvariantDerivation I G) :
+    f (lieDerivative π Y v) = lieDerivative ρ Y (f v) := by
+  have h := f.toRealContinuousLinearMap.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+    (hv.hasDerivAt_lieDerivative Y)
+  have heq : (f.toRealContinuousLinearMap ∘ fun t : ℝ ↦ π (lieExp (t • Y)) v) =
+      fun t : ℝ ↦ ρ (lieExp (t • Y)) (f v) :=
+    funext fun t ↦ by
+      rw [Function.comp_apply, toRealContinuousLinearMap_apply, f.isIntertwining]
+  rw [heq, toRealContinuousLinearMap_apply] at h
+  exact h.unique ((f.isLieSmoothVector_map hv).hasDerivAt_lieDerivative Y)
+
+variable [SMulCommClass ℝ R V] [ContinuousConstSMul R V] [SMulCommClass ℝ R W]
+  [ContinuousConstSMul R W]
+
+/-- The induced map on smooth vectors commutes with the derived action of each derivation. -/
+theorem mapLieSmoothVectors_lieSmoothVectorsDerivative (Y : LeftInvariantDerivation I G)
+    (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (lieSmoothVectorsDerivative I π Y v) =
+      lieSmoothVectorsDerivative I ρ Y (f.mapLieSmoothVectors v) := by
+  ext
+  simp only [coe_mapLieSmoothVectors_apply, coe_lieSmoothVectorsDerivative_apply]
+  exact f.map_lieDerivative v.property Y
+
+end ContIntertwiningMap

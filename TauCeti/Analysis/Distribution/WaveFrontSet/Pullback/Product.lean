@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.SmoothMap
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
+public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -63,6 +65,12 @@ inversion again, hence the product integral above.
 
 ## Main declarations
 
+* `TauCeti.prodL2Opens`: the open set `Ω ×ˢ Ω` in `WithLp 2 (E × E)`, with
+  `TauCeti.mapsTo_prodL2Opens` (to `Ω ×ˢ Ω` in `E × E`) and
+  `TauCeti.mapsTo_diagonal_prodL2Opens`.
+* `TauCeti.adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone`: if no covector of `Γ₁` is
+  opposite to a covector of `Γ₂` at `x`, then no covector of `Γ₁ ⊠ Γ₂` over `(x, x)` lies in the
+  normal set of the diagonal.
 * `Distribution.adjoint_fderiv_diagonal_apply_ne_zero`: under Hörmander's condition the wave front
   set of `S ⊗ T` misses the normal set of the diagonal.
 * `Distribution.pullback_diagonal_transportCLM_tensorProduct_eq_product`: the pullback of
@@ -85,6 +93,55 @@ noncomputable section
 open Complex Filter Function MeasureTheory Metric Set TopologicalSpace TestFunction WithLp TauCeti
 open scoped Distributions Topology FourierTransform RealInnerProductSpace ContDiff SchwartzMap
 
+/-! ### The open set `Ω ×ˢ Ω` and the diagonal -/
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+section L2
+
+variable [NormedSpace ℝ E]
+
+/-- The open set `Ω ×ˢ Ω`, read in the Euclidean product `WithLp 2 (E × E)`. -/
+abbrev prodL2Opens (Ω : Opens E) : Opens (WithLp 2 (E × E)) :=
+  ⟨prodContinuousLinearEquiv 2 ℝ E E ⁻¹' ((Ω : Set E) ×ˢ (Ω : Set E)),
+    (Ω.isOpen.prod Ω.isOpen).preimage (prodContinuousLinearEquiv 2 ℝ E E).continuous⟩
+
+theorem coe_prodL2Opens (Ω : Opens E) :
+    (prodL2Opens Ω : Set (WithLp 2 (E × E))) =
+      prodContinuousLinearEquiv 2 ℝ E E ⁻¹' ((Ω : Set E) ×ˢ (Ω : Set E)) :=
+  rfl
+
+/-- `WithLp 2 (E × E) ≃ E × E` maps `prodL2Opens Ω` to `Ω ×ˢ Ω`. -/
+theorem mapsTo_prodL2Opens (Ω : Opens E) :
+    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (Ω ×ˢ Ω) :=
+  fun _ hq ↦ hq
+
+/-- The diagonal `x ↦ (x, x)` maps `Ω` to `prodL2Opens Ω`. -/
+theorem mapsTo_diagonal_prodL2Opens (Ω : Opens E) :
+    MapsTo (fun x : E ↦ toLp 2 (x, x)) Ω (prodL2Opens Ω) :=
+  fun x hx ↦ by simp [hx]
+
+end L2
+
+variable [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **The diagonal is admissible for `Γ₁ ⊠ Γ₂`.** If no covector of `Γ₁` is opposite to a
+covector of `Γ₂` at `x`, then no covector of `Γ₁ ⊠ Γ₂` over `(x, x)` lies in the normal set of the
+diagonal map `x ↦ (x, x)`: the transpose of its derivative is `(ξ, η) ↦ ξ + η`. -/
+theorem adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone {Γ₁ Γ₂ : Set (E × E)} {x : E}
+    (hopp : ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) {η : WithLp 2 (E × E)}
+    (hη : (toLp 2 (x, x), η) ∈ tensorCone Γ₁ Γ₂) :
+    (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η ≠ 0 := by
+  obtain ⟨hη0, h₁, h₂⟩ := mem_tensorCone.1 hη
+  simp only [toLp_fst, toLp_snd] at h₁ h₂
+  rw [adjoint_fderiv_toLp_diag_apply]
+  exact add_ne_zero_of_eq_zero_or_mem hopp h₁ h₂
+    fun h ↦ hη0 (ofLp_injective 2 (by ext <;> simp_all [Prod.ext_iff]))
+
+end TauCeti
+
 namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -104,19 +161,10 @@ forces `(x, ξ) ∈ WF(S)` and `(x, η) ∈ WF(T)`. -/
 theorem adjoint_fderiv_diagonal_apply_ne_zero (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
     ∀ x ∈ Ω, ∀ η, (toLp 2 (x, x), η) ∈ (transportCLM (prodContinuousLinearEquiv 2 ℝ E E) hW
         (S.tensorProduct T hV.subset)).waveFrontSet →
-      (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η ≠ 0 := by
-  intro x _ η hη h0
-  rw [← coe_diagL2 ℝ E, (diagL2 ℝ E).fderiv, adjoint_diagL2_apply] at h0
-  have hη0 : η ≠ 0 := (mem_waveFrontSet_iff.1 hη).2.1
-  have hsnd : η.snd = -η.fst := eq_neg_of_add_eq_zero_right h0
-  have hfst : η.fst ≠ 0 := fun hf ↦ hη0 (ofLp_injective 2 (by ext <;> simp [hf, hsnd]))
-  obtain ⟨h₁, h₂⟩ := waveFrontSet_transportCLM_tensorProduct_subset S T hV hW hη
-  simp only [toLp_fst, toLp_snd, mem_union, mem_prod, mem_singleton_iff] at h₁ h₂
-  rcases h₁ with h₁ | ⟨-, h₁⟩
-  · rcases h₂ with h₂ | ⟨-, h₂⟩
-    · exact noOppositeCovectorsOn_singleton_iff.1 (h x) η.fst h₁ (hsnd ▸ h₂)
-    · exact hfst (by simpa [hsnd] using h₂)
-  · exact hfst h₁
+      (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η ≠ 0 := fun x _ _ hη ↦
+  adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone
+    (noOppositeCovectorsOn_singleton_iff.1 (h x))
+    (waveFrontSet_transportCLM_tensorProduct_subset_tensorCone S T hV hW subset_rfl subset_rfl hη)
 
 /-! ### The fibre integral of `ψ ⊗ ρ` along `(x, y) ↦ (x, x) + y` -/
 
@@ -345,7 +393,7 @@ theorem pullback_diagonal_transportCLM_tensorProduct_eq_product
   obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
     (hU'.inter Ω.isOpen) (subset_inter hψ ψ.tsupport_subset) inter_subset_right
   have hχc : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ) ⊆ tsupport χ :=
-    tsupport_comp_subset (g := ofRealCLM) (by simp) χ
+    tsupport_postcompCLM_subset _ χ
   have hχB (x : E) (hx : x ∈ tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) : x ∈ B₁ ∩ B₂ :=
     interior_subset (hχU (hχc hx)).1.2
   obtain ⟨κ, hκ, -⟩ := hprod _ _ (fun x hx ↦ (hχB x hx).1) fun x hx ↦ (hχB x hx).2

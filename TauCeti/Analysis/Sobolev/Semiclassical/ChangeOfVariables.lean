@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm

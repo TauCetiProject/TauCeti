@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+
+/-!
+# F-homotopic transformations of Heun's equation
+
+Multiplying a solution of Heun's equation by a power of `z`, `z - 1` or `z - a` whose exponent is
+the nonzero exponent `1 - γ`, `1 - δ` or `1 - ε` at that singular point gives a solution of
+another Heun equation with the same singular points (DLMF §31.2(v); Ronveaux Part A, §2.2):
+
+* `z ^ (1 - γ) w(z)` solves Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it
+  with `(a, q + (aδ + ε)(1 - γ); α + 1 - γ, β + 1 - γ, 2 - γ, δ)`;
+* `(z - 1) ^ (1 - δ) w(z)`, with `(a, q + aγ(1 - δ); α + 1 - δ, β + 1 - δ, γ, 2 - δ)`;
+* `(z - a) ^ (1 - ε) w(z)`, with `(a, q + γ(1 - ε); α + 1 - ε, β + 1 - ε, γ, δ)`.
+
+The transformation at a singular point exchanges its two exponents `{0, 1 - γ}` and shifts the
+exponents at `∞` by the same amount; the fifth parameter `ε` is unchanged by the first two
+transformations and becomes `2 - ε` under the third. These maps move the local solution at `0`
+to the second local solution there and, combined with the homographies of the singular points,
+generate the automorphisms of Heun's equation.
+
+The powers are principal (`Complex.cpow`), and each statement asks that the base of the power lie
+in `Complex.slitPlane` on the open set `U`, which must also avoid the other two finite singular
+points: there Lean's `x / 0 = 0` drops terms of the equation, and the dropped equations of `w` and
+of the product differ.
+
+## Main results
+
+* `TauCeti.heun_fHomotopic_zero`, `TauCeti.heun_fHomotopic_one`, `TauCeti.heun_fHomotopic_a`:
+  the three transformations, each as an equivalence of the two solution predicates.
+* `TauCeti.heunEps_fHomotopic_zero`, `TauCeti.heunEps_fHomotopic_one`,
+  `TauCeti.heunEps_fHomotopic_a`: the fifth parameter of the transformed equations.
+
+## References
+
+* A. Ronveaux (ed.), *Heun's Differential Equations*, Oxford University Press, 1995, Part A,
+  §2.2, (2.2.1)–(2.2.5), pp. 16–18.
+* *NIST Digital Library of Mathematical Functions*, §31.2(v) and 31.3.5.
+-/
+
+public section
+
+open Complex Filter
+open scoped Topology
+
+namespace TauCeti
+
+variable {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U : Set ℂ}
+
+/-- The fifth parameter of the equation of the F-homotopic transformation at `0`:
+`heunEps (α + 1 - γ) (β + 1 - γ) (2 - γ) δ = ε`. -/
+@[simp]
+theorem heunEps_fHomotopic_zero (α β γ δ : ℂ) :
+    heunEps (α + 1 - γ) (β + 1 - γ) (2 - γ) δ = heunEps α β γ δ := by
+  simp only [heunEps]
+  ring
+
+/-- The fifth parameter of the equation of the F-homotopic transformation at `1`:
+`heunEps (α + 1 - δ) (β + 1 - δ) γ (2 - δ) = ε`. -/
+@[simp]
+theorem heunEps_fHomotopic_one (α β γ δ : ℂ) :
+    heunEps (α + 1 - δ) (β + 1 - δ) γ (2 - δ) = heunEps α β γ δ := by
+  simp only [heunEps]
+  ring
+
+/-- The fifth parameter of the equation of the F-homotopic transformation at `a`:
+`heunEps (α + 1 - ε) (β + 1 - ε) γ δ = 2 - ε`. -/
+@[simp]
+theorem heunEps_fHomotopic_a (α β γ δ : ℂ) :
+    heunEps (α + 1 - heunEps α β γ δ) (β + 1 - heunEps α β γ δ) γ δ = 2 - heunEps α β γ δ := by
+  simp only [heunEps]
+  ring
+
+/-- The left side of Heun's equation for `(z - c) ^ s * w z` at a point `z` near which `w` is
+differentiable is `(z - c) ^ s` times the left side of the equation with the coefficients
+`f + 2 s / (z - c)` and `g + s f / (z - c) + s (s - 1) / (z - c) ^ 2` for `w`, where `f` and `g` are
+the coefficients of Heun's equation with parameters `(a, q; α, β, γ, δ)`. -/
+private theorem heun_lhs_sub_cpow_mul {c s z : ℂ} (hz : z - c ∈ slitPlane)
+    (hw : ∀ᶠ y in 𝓝 z, DifferentiableAt ℂ w y) (hw' : DifferentiableAt ℂ (deriv w) z) :
+    deriv (deriv fun y ↦ (y - c) ^ s * w y) z
+        + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a))
+          * deriv (fun y ↦ (y - c) ^ s * w y) z
+        + (α * β * z - q) / (z * (z - 1) * (z - a)) * ((z - c) ^ s * w z)
+      = (z - c) ^ s * (deriv (deriv w) z
+        + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a) + 2 * s / (z - c)) * deriv w z
+        + ((α * β * z - q) / (z * (z - 1) * (z - a))
+          + s / (z - c) * (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a))
+          + s * (s - 1) / (z - c) ^ 2) * w z) := by
+  -- The power `p(y) = (y - c) ^ s` has logarithmic derivative `ℓ(y) = s (y - c)⁻¹`.
+  have hp : ∀ y, y - c ∈ slitPlane →
+      HasDerivAt (fun y ↦ (y - c) ^ s) ((y - c) ^ s * (s * (y - c)⁻¹)) y := by
+    intro y hy
+    refine (((hasDerivAt_id y).sub_const c).cpow_const hy).congr_deriv ?_
+    rw [id_eq, mul_one, cpow_sub _ _ (slitPlane_ne_zero hy), cpow_one]
+    field_simp
+  have hzc : z - c ≠ 0 := slitPlane_ne_zero hz
+  have hslit : ∀ᶠ y in 𝓝 z, y - c ∈ slitPlane :=
+    ((continuous_id.sub continuous_const).continuousAt (x := z)).preimage_mem_nhds
+      (isOpen_slitPlane.mem_nhds hz)
+  have hℓ : HasDerivAt (fun y ↦ s * (y - c)⁻¹) (s * (-1 / (z - c) ^ 2)) z := by
+    simpa only [id_eq, mul_one] using (((hasDerivAt_id z).sub_const c).fun_inv hzc).const_mul s
+  -- Differentiate `(p w)' = p' w + p w'` once more.
+  have hev : deriv (fun y ↦ (y - c) ^ s * w y) =ᶠ[𝓝 z]
+      fun y ↦ (y - c) ^ s * (s * (y - c)⁻¹) * w y + (y - c) ^ s * deriv w y := by
+    filter_upwards [hslit, hw] with y hy hwy
+    exact ((hp y hy).mul hwy.hasDerivAt).deriv
+  have hd := (((hp z hz).fun_mul hℓ).fun_mul hw.self_of_nhds.hasDerivAt).fun_add
+    ((hp z hz).fun_mul hw'.hasDerivAt)
+  rw [hev.deriv_eq, hd.deriv, ((hp z hz).fun_mul hw.self_of_nhds.hasDerivAt).deriv]
+  field_simp
+  ring
+
+/-- The gauge transformation `w ↦ (z - c) ^ s w` between two Heun equations with the same `a`, on
+an open set where `z - c` lies in the slit plane, given the identities of their coefficients. -/
+private theorem isHeunSolutionOn_sub_cpow_mul_iff {q' α' β' γ' δ' c s : ℂ} (hU : IsOpen U)
+    (hUc : ∀ z ∈ U, z - c ∈ slitPlane)
+    (hf : ∀ z ∈ U, γ' / z + δ' / (z - 1) + heunEps α' β' γ' δ' / (z - a) =
+      γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a) + 2 * s / (z - c))
+    (hg : ∀ z ∈ U, (α' * β' * z - q') / (z * (z - 1) * (z - a)) =
+      (α * β * z - q) / (z * (z - 1) * (z - a))
+        + s / (z - c) * (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a))
+        + s * (s - 1) / (z - c) ^ 2) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (z - c) ^ s * w z) U ↔
+      IsHeunSolutionOn a q' α' β' γ' δ' w U := by
+  have hp : DifferentiableOn ℂ (fun z ↦ (z - c) ^ s) U := fun z hz ↦
+    ((differentiableAt_id.sub_const c).cpow_const (hUc z hz)).differentiableWithinAt
+  have hp0 : ∀ z ∈ U, (z - c) ^ s ≠ 0 := fun z hz ↦
+    cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero (hUc z hz)))
+  have hdiff : DifferentiableOn ℂ (fun z ↦ (z - c) ^ s * w z) U ↔ DifferentiableOn ℂ w U := by
+    refine ⟨fun h ↦ (h.fun_div hp hp0).congr fun z hz ↦ ?_, hp.fun_mul⟩
+    rw [mul_div_cancel_left₀ _ (hp0 z hz)]
+  rw [isHeunSolutionOn_iff, isHeunSolutionOn_iff, hdiff]
+  refine and_congr_right fun hw ↦ forall₂_congr fun z hz ↦ ?_
+  have hw' : DifferentiableAt ℂ (deriv w) z :=
+    (hw.analyticAt (hU.mem_nhds hz)).deriv.differentiableAt
+  rw [heun_lhs_sub_cpow_mul (hUc z hz) (eventually_of_mem (hU.mem_nhds hz)
+    fun y hy ↦ hw.differentiableAt (hU.mem_nhds hy)) hw', ← hf z hz, ← hg z hz,
+    mul_eq_zero, or_iff_right (hp0 z hz)]
+
+/-- **The F-homotopic transformation at `0`** (DLMF §31.2(v); Ronveaux Part A, (2.2.5)): on an
+open set `U` in the slit plane avoiding `1` and `a`, `z ^ (1 - γ) w(z)` solves Heun's equation
+with `(a, q; α, β, γ, δ)` if and only if `w` solves it with
+`(a, q + (aδ + ε)(1 - γ); α + 1 - γ, β + 1 - γ, 2 - γ, δ)`. -/
+theorem heun_fHomotopic_zero (hU : IsOpen U) (h₁ : 1 ∉ U) (ha : a ∉ U)
+    (hU' : U ⊆ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ z ^ (1 - γ) * w z) U ↔
+      IsHeunSolutionOn a (q + (a * δ + heunEps α β γ δ) * (1 - γ)) (α + 1 - γ) (β + 1 - γ)
+        (2 - γ) δ w U := by
+  have h := isHeunSolutionOn_sub_cpow_mul_iff (a := a) (q := q) (α := α) (β := β) (γ := γ)
+    (δ := δ) (w := w) (q' := q + (a * δ + heunEps α β γ δ) * (1 - γ)) (α' := α + 1 - γ)
+    (β' := β + 1 - γ) (γ' := 2 - γ) (δ' := δ) (c := 0) (s := 1 - γ) hU
+    (fun z hz ↦ by simpa using hU' hz) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+  · simpa only [sub_zero] using h
+  all_goals
+    have h₀ : z ≠ 0 := slitPlane_ne_zero (hU' hz)
+    have h₁ : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
+    have ha : z - a ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz ha)
+    simp only [heunEps, sub_zero]
+    field_simp
+    ring
+
+/-- **The F-homotopic transformation at `1`** (DLMF §31.2(v); Ronveaux Part A, (2.2.5)): on an
+open set `U` avoiding `0` and `a` on which `z - 1` lies in the slit plane, `(z - 1) ^ (1 - δ) w(z)`
+solves Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it with
+`(a, q + aγ(1 - δ); α + 1 - δ, β + 1 - δ, γ, 2 - δ)`. -/
+theorem heun_fHomotopic_one (hU : IsOpen U) (h₀ : 0 ∉ U) (ha : a ∉ U)
+    (hU' : ∀ z ∈ U, z - 1 ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (z - 1) ^ (1 - δ) * w z) U ↔
+      IsHeunSolutionOn a (q + a * γ * (1 - δ)) (α + 1 - δ) (β + 1 - δ) γ (2 - δ) w U := by
+  refine isHeunSolutionOn_sub_cpow_mul_iff hU hU' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+  all_goals
+    have h₀ : z ≠ 0 := ne_of_mem_of_not_mem hz h₀
+    have h₁ : z - 1 ≠ 0 := slitPlane_ne_zero (hU' z hz)
+    have ha : z - a ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz ha)
+    simp only [heunEps]
+    field_simp
+    ring
+
+/-- **The F-homotopic transformation at `a`** (DLMF §31.2(v); Ronveaux Part A, (2.2.5)): on an
+open set `U` avoiding `0` and `1` on which `z - a` lies in the slit plane, `(z - a) ^ (1 - ε) w(z)`
+solves Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it with
+`(a, q + γ(1 - ε); α + 1 - ε, β + 1 - ε, γ, δ)`, whose fifth parameter is `2 - ε`
+(`TauCeti.heunEps_fHomotopic_a`). -/
+theorem heun_fHomotopic_a (hU : IsOpen U) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U)
+    (hU' : ∀ z ∈ U, z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (z - a) ^ (1 - heunEps α β γ δ) * w z) U ↔
+      IsHeunSolutionOn a (q + γ * (1 - heunEps α β γ δ)) (α + 1 - heunEps α β γ δ)
+        (β + 1 - heunEps α β γ δ) γ δ w U := by
+  refine isHeunSolutionOn_sub_cpow_mul_iff hU hU' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+  all_goals
+    have h₀ : z ≠ 0 := ne_of_mem_of_not_mem hz h₀
+    have h₁ : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
+    have ha : z - a ≠ 0 := slitPlane_ne_zero (hU' z hz)
+    simp only [heunEps]
+    field_simp
+    ring
+
+end TauCeti

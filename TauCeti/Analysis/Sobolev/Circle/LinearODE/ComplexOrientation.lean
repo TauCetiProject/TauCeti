@@ -82,11 +82,6 @@ variable {s : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 variable (T : ℝ) [hT : Fact (0 < T)] [FiniteDimensional ℂ E] {S : C(AddCircle T, E →L[ℝ] E)}
 
-/-- A finite-dimensional complex space is complete, as needed for continuous representatives and
-for the propagator. -/
-local instance instCompleteSpaceComplexOrientation : CompleteSpace E :=
-  FiniteDimensional.completeSpace ℂ E
-
 /-! ### The complex orientation -/
 
 /-- **The complex orientation of a loop operator with complex-linear coefficients.** If every

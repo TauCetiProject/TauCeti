@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
+public import TauCeti.Probability.MarkovChain.HitBefore
+
+/-!
+# Hitting probabilities of the random walk of a network
+
+For sets `A` and `B` of vertices of a finite electrical network, `N.hitBefore A B x` is the
+probability `P_x(τ_A < τ_B)` that the random walk started at `x` enters `A` strictly before it
+enters `B`, where entrance times count time zero and an event `τ_A < τ_B` fails when neither set
+is ever entered. This is the function through which voltages describe the walk: it equals `1` on
+`A \ B` and `0` on `B`, and it is harmonic at every vertex outside `A ∪ B`,
+`∑ y, c x y * (h y - h x) = 0`. On a connected network with `A`, `B` nonempty and disjoint, it is
+therefore the solution of the discrete Dirichlet problem with these boundary values, which is how
+hitting probabilities are expressed through voltages and effective resistance.
+
+Harmonicity is first-step analysis
+(`TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_of_notMem`): from a vertex `x` of
+positive weight outside `A ∪ B`, the walk steps to `y` with probability `c x y / c x` and the
+event is decided by the walk from `y`, so `h x = ∑ y, (c x y / c x) * h y`. At a vertex of weight
+zero every conductance vanishes and there is nothing to prove. No connectivity is assumed.
+
+## Main definitions
+
+* `TauCeti.ElectricalNetwork.hitBefore`: the probability `P_x(τ_A < τ_B)`.
+
+## Main results
+
+* `TauCeti.ElectricalNetwork.hitBefore_eq_one_of_mem_of_notMem` and
+  `TauCeti.ElectricalNetwork.hitBefore_eq_zero_of_mem`: the boundary values `1` on `A \ B` and
+  `0` on `B`.
+* `TauCeti.ElectricalNetwork.hitBefore_eq_sum`: the mean-value property at a vertex of positive
+  weight outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero`: harmonicity outside `A ∪ B`.
+
+## References
+
+* D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
+  Mathematical Society, 2017, Proposition 9.1 and its proof, (9.3)–(9.4).
+* R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
+  §2.1, (2.2).
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped ENNReal
+
+namespace TauCeti
+
+namespace ElectricalNetwork
+
+variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
+  (N : ElectricalNetwork V)
+
+/-- The probability `P_x(τ_A < τ_B)` that the random walk of the network started at `x` enters
+`A` strictly before it enters `B`. Entrance times count time zero, and the event fails when the
+walk enters neither set. -/
+noncomputable def hitBefore (A B : Set V) (x : V) : ℝ :=
+  (markovChainLaw (Measure.dirac x) N.walk).real
+    {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω}
+
+/-- `hitBefore A B x` is the real probability, under the walk started at `x`, of entering `A`
+strictly before `B`. -/
+theorem hitBefore_def (A B : Set V) (x : V) :
+    N.hitBefore A B x = (markovChainLaw (Measure.dirac x) N.walk).real
+      {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} := (rfl)
+
+variable {N}
+
+/-- Hitting probabilities are nonnegative. -/
+theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
+  measureReal_nonneg
+
+/-- Hitting probabilities are at most one. -/
+theorem hitBefore_le_one (A B : Set V) (x : V) : N.hitBefore A B x ≤ 1 :=
+  measureReal_le_one
+
+variable {A B : Set V} {x : V}
+
+/-- Started in `A` outside `B`, the walk enters `A` strictly before `B`. -/
+@[simp]
+theorem hitBefore_eq_one_of_mem_of_notMem (hxA : x ∈ A) (hxB : x ∉ B) :
+    N.hitBefore A B x = 1 := by
+  rw [hitBefore_def, measureReal_def,
+    markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem hxA hxB, ENNReal.toReal_one]
+
+/-- Started in `B`, the walk does not enter `A` strictly before `B`. -/
+@[simp]
+theorem hitBefore_eq_zero_of_mem (hxB : x ∈ B) : N.hitBefore A B x = 0 := by
+  rw [hitBefore_def, measureReal_def, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem hxB,
+    ENNReal.toReal_zero]
+
+/-- **The mean-value property of hitting probabilities.** At a vertex `x` of positive weight
+outside `A` and `B`, the probability of entering `A` strictly before `B` is its average over one
+step of the walk, `h x = ∑ y, (c x y / c x) * h y`. -/
+theorem hitBefore_eq_sum (hx : 0 < N.weight x) (hxA : x ∉ A) (hxB : x ∉ B) :
+    N.hitBefore A B x = ∑ y, N.cond x y / N.weight x * N.hitBefore A B y := by
+  simp_rw [hitBefore_def, measureReal_def]
+  rw [markovChainLaw_dirac_hittingAfter_lt_of_notMem A.toFinite.measurableSet
+    B.toFinite.measurableSet hxA hxB, lintegral_fintype,
+    ENNReal.toReal_sum fun y _ => ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [ENNReal.toReal_mul, N.toReal_walk_apply_singleton hx, mul_comm]
+
+/-- **Hitting probabilities are harmonic** off the two sets: at every vertex `x` outside `A` and
+`B`, `∑ y, c x y * (h y - h x) = 0` for `h = N.hitBefore A B`. No connectivity is assumed. -/
+theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
+    ∑ y, N.cond x y * (N.hitBefore A B y - N.hitBefore A B x) = 0 := by
+  rcases (N.weight_nonneg x).lt_or_eq with hx | hx
+  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_def]
+    rw [hitBefore_eq_sum hx hxA hxB, Finset.mul_sum, sub_eq_zero]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    field_simp
+  · simp [N.weight_eq_zero_iff.1 hx.symm]
+
+end ElectricalNetwork
+
+end TauCeti

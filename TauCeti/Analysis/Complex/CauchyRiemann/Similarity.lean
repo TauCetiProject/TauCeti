@@ -294,6 +294,45 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
       _ ≤ 4⁻¹ * (4 / 3) := by gcongr
       _ < 1 := by norm_num
 
+/-- A locally `Lᵖ` complex-linear coefficient has an invertible integrating factor
+`1 + T g` near every point, where `T` is the Cauchy transform. This local version of the
+Cauchy integral equation shrinks the disc until the coefficient has small enough norm. -/
+theorem exists_closedBall_cauchyTransform_eq_of_memLpLoc [CompleteSpace E] {Ω : Opens ℂ}
+    {D : ℂ → E →L[ℂ] E} {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤)
+    (hD : MemLpLoc p Ω D) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) :
+    ∃ r, 0 < r ∧ closedBall z₀ r ⊆ Ω ∧ ∃ g : ℂ → E →L[ℂ] E, MemLp g p volume ∧
+      support g ⊆ closedBall z₀ r ∧ Continuous (cauchyTransform g) ∧
+      (∀ z ∈ closedBall z₀ r, g z = (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (D z)) ∧
+      ∀ z ∈ closedBall z₀ r, ‖cauchyTransform g z‖ < 1 := by
+  have hp1 : 1 < p := (by norm_num : (1 : ℝ≥0∞) < 2).trans hp
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
+  have hq : p.conjExponent < 2 := ENNReal.HolderConjugate.lt_two hp
+  obtain ⟨R, hR, hRΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hz₀)
+  set K := Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (R + R)) p.conjExponent volume).toReal
+  have hK : 0 ≤ K := by positivity
+  have hDR : MemLp ((closedBall z₀ R).indicator D) p volume :=
+    (memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet).2
+      (memLpLoc_iff.1 hD _ hRΩ (isCompact_closedBall _ _))
+  obtain ⟨r, hDr, hr, hrR⟩ := ((((tendsto_eLpNorm_restrict_closedBall hp_top hDR
+    z₀).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < 2⁻¹ / (K + 1) by
+      positivity)))).filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hR)).exists
+  have hsub : closedBall z₀ r ⊆ closedBall z₀ R := closedBall_subset_closedBall hrR.le
+  have hsubΩ : closedBall z₀ r ⊆ Ω := hsub.trans hRΩ
+  rw [eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_closedBall).2
+    (ae_of_all _ fun z hz ↦ indicator_of_mem (hsub hz) D))] at hDr
+  have hKD : K * (eLpNorm D p (volume.restrict (closedBall z₀ r))).toReal ≤ 2⁻¹ := by
+    have h1 := ENNReal.toReal_le_of_le_ofReal (by positivity) hDr.le
+    calc _ ≤ K * (2⁻¹ / (K + 1)) := by gcongr
+      _ ≤ 2⁻¹ := by
+          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith
+  have hT (f : ℂ → E →L[ℂ] E) (hf : MemLp f p volume) (hfs : support f ⊆ closedBall z₀ r)
+      (w : ℂ) (hw : w ∈ closedBall z₀ r) :
+      ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
+    norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
+  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
+    (memLpLoc_iff.1 hD _ hsubΩ (isCompact_closedBall _ _)) hKD⟩
+
 end CauchyEquation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -313,47 +352,13 @@ private theorem exists_closedBall_cauchyTransform_eq [FiniteDimensional ℂ E] {
       (∀ z ∈ closedBall z₀ r, g z =
         (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (rankOneDivNormSq ℂ (C z (ξ z)) (ξ z))) ∧
       ∀ z ∈ closedBall z₀ r, ‖cauchyTransform g z‖ < 1 := by
-  have hp1 : 1 < p := (by norm_num : (1 : ℝ≥0∞) < 2).trans hp
-  have : Fact (1 ≤ p) := ⟨hp1.le⟩
-  have hq : p.conjExponent < 2 := ENNReal.HolderConjugate.lt_two hp
-  -- a closed disc in `Ω`, with the Cauchy transform bound of its double
-  obtain ⟨R, hR, hRΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hz₀)
-  set K := Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (R + R)) p.conjExponent volume).toReal
-  have hK : 0 ≤ K := by positivity
-  -- a smaller disc on which `C` has `Lᵖ` norm at most `1 / (2 (K + 1))`
-  have hCR : MemLp ((closedBall z₀ R).indicator C) p volume :=
-    (memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet).2
-      (memLpLoc_iff.1 hC _ hRΩ (isCompact_closedBall _ _))
-  obtain ⟨r, hCr, hr, hrR⟩ := ((((tendsto_eLpNorm_restrict_closedBall hp_top hCR
-    z₀).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < 2⁻¹ / (K + 1) by
-      positivity)))).filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hR)).exists
-  have hsub : closedBall z₀ r ⊆ closedBall z₀ R := closedBall_subset_closedBall hrR.le
-  have hsubΩ : closedBall z₀ r ⊆ Ω := hsub.trans hRΩ
-  -- on the smaller disc the cut-off coefficient is `C` itself
-  rw [eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_closedBall).2
-    (ae_of_all _ fun z hz ↦ indicator_of_mem (hsub hz) C))] at hCr
-  -- absorb the real-linear coefficient into a complex-linear one, of no larger norm
-  have hCr' : MemLp C p (volume.restrict (closedBall z₀ r)) :=
-    memLpLoc_iff.1 hC _ hsubΩ (isCompact_closedBall _ _)
-  have hξm : AEStronglyMeasurable ξ (volume.restrict (closedBall z₀ r)) :=
-    (hξ.mono hsubΩ).aestronglyMeasurable measurableSet_closedBall
-  have hKD : K * (eLpNorm (fun z ↦ rankOneDivNormSq ℂ (C z (ξ z)) (ξ z)) p
-      (volume.restrict (closedBall z₀ r))).toReal ≤ 2⁻¹ := by
-    have h1 := ENNReal.toReal_le_of_le_ofReal (by positivity)
-      ((TauCeti.MeasureTheory.eLpNorm_rankOneDivNormSq_apply_le (𝕜 := ℂ)
-        hCr'.aestronglyMeasurable hξm p).trans hCr.le)
-    calc _ ≤ K * (2⁻¹ / (K + 1)) := by gcongr
-      _ ≤ 2⁻¹ := by
-          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-          nlinarith
-  -- solve the Cauchy integral equation on the smaller disc
-  have hT (f : ℂ → E →L[ℂ] E) (hf : MemLp f p volume) (hfs : support f ⊆ closedBall z₀ r)
-      (w : ℂ) (hw : w ∈ closedBall z₀ r) :
-      ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
-    norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
   have := FiniteDimensional.completeSpace ℂ E
-  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
-    (hCr'.rankOneDivNormSq_apply (𝕜 := ℂ) hξm) hKD⟩
+  have hD : MemLpLoc p Ω (fun z ↦ rankOneDivNormSq ℂ (C z (ξ z)) (ξ z)) := by
+    rw [memLpLoc_iff] at hC ⊢
+    intro K hKΩ hK
+    exact (hC K hKΩ hK).rankOneDivNormSq_apply (𝕜 := ℂ)
+      ((hξ.mono hKΩ).aestronglyMeasurable hK.isClosed.measurableSet)
+  exact exists_closedBall_cauchyTransform_eq_of_memLpLoc hp hp_top hD hz₀
 
 /-- The value of `bar∂ (Ψ ξ)` vanishes where `bar∂ξ = ½ (-C ξ)` and `bar∂Ψ = ½ Ψ D`, for
 `Ψ = 1 + T` and `D ξ = C ξ`. -/

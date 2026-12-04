@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.Manifold
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
 public import TauCeti.Geometry.Toric.Delzant.Torus
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -81,7 +82,7 @@ reduction needs.
 * `TauCeti.Toric.mem_delzantLevel_iff`: `z ∈ Z` exactly when `μ(z) = β_ℝ^* y` for some `y ∈ V*`.
 * `TauCeti.Toric.setOf_exists_mem_delzantLevel`: these values `y` form the polytope `Δ`.
 * `TauCeti.Toric.isCompact_delzantLevel`: `Z` is compact when `Δ` is bounded.
-* `TauCeti.Toric.prodMap_piLpCongrLeft_mem_delzantLevel_iff`, `TauCeti.Toric.delzantLevel_add`,
+* `TauCeti.Toric.weightReindex_mem_delzantLevel_iff`, `TauCeti.Toric.delzantLevel_add`,
   `TauCeti.Toric.delzantLevel_comp_left`: relabelling the facets relabels the coordinates of `Z`,
   while translating `Δ` or changing the lattice compatibly does not change `Z`.
 * `TauCeti.Toric.IsDelzant.weightRotation_neg_eq_self_iff`: the kernel torus acts freely on `Z`.
@@ -383,18 +384,16 @@ variable {ι' N' V' : Type*} [Fintype ι'] [AddCommGroup N'] [NormedAddCommGroup
 /-- **Relabelling the facets.** Listing the facets along a bijection `e : ι' ≃ ι` relabels the
 coordinates of the level: `z ∈ ℂ^ι'` lies on the level of `(u ∘ e, c ∘ e)` exactly when
 `z ∘ e.symm` lies on the level of `(u, c)`. -/
-theorem prodMap_piLpCongrLeft_mem_delzantLevel_iff (e : ι' ≃ ι)
+theorem weightReindex_mem_delzantLevel_iff (e : ι' ≃ ι)
     {x : EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι'} :
-    Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x ∈ delzantLevel i u c ↔
-      x ∈ delzantLevel i (u ∘ e) (c ∘ e) := by
+    weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i (u ∘ e) (c ∘ e) := by
   simp only [mem_delzantLevel, LinearMap.mem_ker, Fintype.linearCombination_apply,
     delzantMomentMap_apply]
   -- Transport the Lie algebra elements `t : ι → ℝ` along `e`.
   rw [(Equiv.arrowCongr e (Equiv.refl ℝ)).symm.forall_congr_left]
   refine forall_congr' fun t ↦ imp_congr ?_ ?_ <;>
     · refine Eq.congr_left (Fintype.sum_equiv e.symm _ _ fun j ↦ ?_)
-      simp [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+      simp
 
 /-- **Translating the polytope.** Adding `⟨y, u_j⟩` to the support constants does not change the
 level, since it changes the moment map by `β_ℝ^* y`, which vanishes on the Lie algebra `ker β_ℝ`
@@ -425,28 +424,23 @@ theorem delzantLevel_comp_left {f : N → N'} {g : V →ₗ[ℝ] V'} (hg : Funct
 section Congr
 
 variable (e : ι' ≃ ι) {u' : ι' → N'} {c' : ι' → ℝ}
-  (hZ : ∀ x, Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
+  (hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
 
 /-- The relabelling `z ↦ z ∘ e.symm` of coordinates along `e`, as a homeomorphism between the
 levels of two presentations whose levels correspond along it. -/
 def delzantLevelCongr : delzantLevel i' u' c' ≃ₜ delzantLevel i u c :=
-  ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toHomeomorph.prodCongr
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toHomeomorph).subtype fun x ↦ (hZ x).symm
+  (weightReindex e).toHomeomorph.subtype fun x ↦ (hZ x).symm
 
 @[simp]
 theorem coe_delzantLevelCongr (x : delzantLevel i' u' c') :
-    (delzantLevelCongr e hZ x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) =
-      Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x :=
+    (delzantLevelCongr e hZ x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = weightReindex e x :=
   (rfl)
 
 @[simp]
 theorem coe_delzantLevelCongr_symm (x : delzantLevel i u c) :
     ((delzantLevelCongr e hZ).symm x : EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') =
-      Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm) x := by
-  rw [← LinearIsometryEquiv.piLpCongrLeft_symm]
+      weightReindex e.symm x := by
+  rw [← weightReindex_symm]
   rfl
 
 /-- The relabelling of coordinates intertwines the torus actions on the levels, relabelling the
@@ -456,7 +450,7 @@ theorem delzantLevelCongr_vadd (θ : ι' → AddCircle (2 * π)) (x : delzantLev
     delzantLevelCongr e hZ (θ +ᵥ x) = (θ ∘ e.symm) +ᵥ delzantLevelCongr e hZ x :=
   Subtype.ext (by
     rw [coe_delzantLevelCongr, coe_vadd_delzantLevel, coe_vadd_delzantLevel, coe_delzantLevelCongr,
-      prodMap_piLpCongrLeft_torusRotation])
+      weightReindex_torusRotation])
 
 /-- The inverse relabelling of coordinates intertwines the torus actions on the levels. -/
 @[simp]

@@ -22,7 +22,7 @@ field. If the ground field is integrally closed in the function field, those fun
 constants. Geometric integrality supplies this constant-field condition, without a rational
 point, a perfectness assumption, or a finite-type assumption.
 
-More generally, a universally closed quasi-separated scheme that is geometrically reduced and
+More generally, a universally closed scheme that is geometrically reduced and
 geometrically connected has only constant global functions, even if it is reducible. This
 covers the nodal curves whose components must not be treated as a single integral scheme.
 Over an algebraically closed field, reducedness and connectedness suffice: the integral algebra
@@ -43,7 +43,7 @@ The exact constant-field condition is available as
 * The Stacks Project, Section 33.9, *Geometrically integral schemes* (global functions of
   proper geometrically reduced and geometrically connected schemes).
 
-The descent uses Mathlib's `isIso_pushoutSection_of_isQuasiSeparated_of_flat_right` and
+The descent uses `mono_pushoutSection_of_isCompact_of_flat_right` and
 `RingHom.FaithfullyFlat.codescendsAlong_bijective`.
 -/
 
@@ -157,11 +157,11 @@ theorem appTop_bijective_of_isAlgClosed_of_isReduced_of_connectedSpace
   exact (Function.Bijective.of_comp_iff _
     (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of k)).inv)).mp h
 
-/-- A universally closed quasi-separated geometrically reduced and geometrically connected
+/-- A universally closed geometrically reduced and geometrically connected
 scheme over any field has only constant global functions. No irreducibility or rational point
 is required. -/
 theorem appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
-    [QuasiSeparated (X ↘ Spec (.of k))] [GeometricallyReduced (X ↘ Spec (.of k))]
+    [GeometricallyReduced (X ↘ Spec (.of k))]
     [GeometricallyConnected (X ↘ Spec (.of k))] :
     Function.Bijective (X ↘ Spec (.of k)).appTop := by
   let L := AlgebraicClosure k
@@ -177,20 +177,24 @@ theorem appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
     inferInstanceAs (UniversallyClosed (Limits.pullback.snd f g))
   have hY := Y.appTop_bijective_of_isAlgClosed_of_isReduced_of_connectedSpace L
   have : CompactSpace X := compactSpace_of_universallyClosed f
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
   have hpush : IsPushout f.appTop g.appTop
       (Limits.pullback.fst f g).appTop (Limits.pullback.snd f g).appTop := by
-    have h := isIso_pushoutSection_of_isQuasiSeparated_of_flat_right
-      (IsPullback.of_hasPullback f g) (US := ⊤) (UT := ⊤) (UX := ⊤) (UY := ⊤)
-      (by simp) (by simp) (by simp) (isAffineOpen_top _) (isAffineOpen_top _)
-      isCompact_univ isQuasiSeparated_univ
-    -- State the top-open specialization explicitly: simplification cannot match the dependent
-    -- open argument of appLE_eq_app through the chosen pullback object.
     have happ {A B : Scheme.{u}} (i : A ⟶ B) :
         i.appLE ⊤ ⊤ (by simp) = i.appTop := i.appLE_eq_app
-    simpa only [happ] using (isIso_pushoutSection_iff _ _ _ _).mp h
-  -- Flat base change identifies this square of global sections with a pushout. Descent along
-  -- the faithfully flat field extension reflects bijectivity of the structure map.
+    let H := IsPullback.of_hasPullback f g
+    let p := pushoutSection H (US := ⊤) (UT := ⊤) (UX := ⊤) (UY := ⊤)
+      (by simp) (by simp) (by simp)
+    have : Mono p := mono_pushoutSection_of_isCompact_of_flat_right H _ _ _
+      (isAffineOpen_top _) (isAffineOpen_top _) isCompact_univ
+    have : IsIso (Limits.pullback.snd f g).appTop :=
+      (ConcreteCategory.isIso_iff_bijective _).mpr hY
+    -- The inclusion of the constants gives a section of the comparison map.
+    have : IsSplitEpi p := IsSplitEpi.mk' {
+      section_ := inv (Limits.pullback.snd f g).appTop ≫ Limits.pushout.inr _ _
+      id := by simp only [p, Category.assoc, Limits.pushout.inr_desc, happ, IsIso.inv_hom_id] }
+    have hp : IsIso p := isIso_of_mono_of_isSplitEpi p
+    simpa only [happ] using (isIso_pushoutSection_iff _ _ _ _).mp hp
+  -- Faithfully flat descent reflects bijectivity of the structure map.
   let _ := (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv.toMulEquiv.isField
     (Field.toIsField k) |>.toField
   algebraize [f.appTop.hom, g.appTop.hom, (Limits.pullback.fst f g).appTop.hom,
@@ -203,10 +207,9 @@ theorem appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance) hY
 
 /-- The canonical map from the ground field to the global functions of a universally closed
-quasi-separated geometrically reduced and geometrically connected scheme is bijective. -/
+geometrically reduced and geometrically connected scheme is bijective. -/
 theorem baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected
-    [QuasiSeparated (X ↘ Spec (.of k))] [GeometricallyReduced (X ↘ Spec (.of k))]
-    [GeometricallyConnected (X ↘ Spec (.of k))] :
+    [GeometricallyReduced (X ↘ Spec (.of k))] [GeometricallyConnected (X ↘ Spec (.of k))] :
     Function.Bijective (Modules.baseRingToGlobalSections k X) := by
   have hmap : Modules.baseRingToGlobalSections k X =
       (X ↘ Spec (.of k)).appTop.hom.comp (Scheme.ΓSpecIso (.of k)).inv.hom := by

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -59,6 +61,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 
 ## Main declarations
 
+* `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
+  `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
 * `SchwartzMap.fourier_fourierMultiplierCLM_apply`: on the Fourier side a Fourier multiplier is
   multiplication by its symbol.
@@ -415,6 +419,22 @@ theorem fourierMultiplierCLM_compSubConstCLM [CompleteSpace F] {g : E → ℂ}
   rw [smulLeftCLM_apply_apply hg, fourier_compSubConstCLM_apply, fourier_compSubConstCLM_apply,
     fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg, smul_comm]
 
+/-- The transpose `f ↦ 𝓕 (g • 𝓕⁻ f)` of the Fourier multiplier with symbol `g` commutes with
+translations of scalar Schwartz functions: translation becomes the modulation `𝐞 ⟪a, ·⟫` under
+`𝓕⁻`, which `𝓕` turns back into the translation. -/
+theorem fourier_smulLeftCLM_fourierInv_compSubConstCLM {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (a : E) (f : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM ℂ g (𝓕⁻ (f.compSubConstCLM ℂ a))) =
+      (𝓕 (smulLeftCLM ℂ g (𝓕⁻ f))).compSubConstCLM ℂ a := by
+  ext x
+  have hmod : (fun ξ ↦ g ξ • 𝓕⁻ (fun y ↦ f (y - a)) ξ) =
+      fun ξ ↦ 𝐞 ⟪ξ, a⟫ • (g ξ • 𝓕⁻ (f : E → ℂ) ξ) := by
+    ext ξ
+    rw [TauCeti.fourierInv_comp_sub_const, real_inner_comm, smul_comm]
+  rw [compSubConstCLM_apply, fourier_coe, fourier_coe, smulLeftCLM_apply hg, smulLeftCLM_apply hg,
+    fourierInv_coe, fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
+    TauCeti.fourier_fourierChar_smul]
+
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`. -/
 theorem fourier_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCommGroup D]
@@ -656,8 +676,7 @@ theorem iteratedFDeriv_fourier_zero_apply (K : 𝓢(E, ℂ)) (n : ℕ) (m : Fin 
         simpa [mul_assoc] using
           VectorFourier.norm_fourierPowSMulRight_le (innerSL ℝ) (K : E → ℂ) v n)
   rw [Real.iteratedFDeriv_fourier (N := n) (fun k _ ↦ K.integrable_pow_mul volume k)
-    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_eq]
-  simp only [inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul]
+    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_apply_zero]
   rw [ContinuousMultilinearMap.integral_apply hint, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [VectorFourier.fourierPowSMulRight_apply, smul_eq_mul, Complex.real_smul,
@@ -750,5 +769,17 @@ theorem sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq {ι : Type*} [Fintype ι]
     simp_rw [mul_pow, ← Finset.mul_sum, ← Finset.sum_mul, b.sum_sq_inner_left, sq]
   simp only [fourier_lineDerivOp_lineDerivOp_apply, fourier_laplacian_apply, norm_smul,
     mul_pow, Real.norm_eq_abs, sq_abs, ← hsum, Finset.mul_sum, Finset.sum_mul]
+
+end SchwartzMap
+
+namespace SchwartzMap
+
+/-- In finite dimension, dilation by `c ≠ 0` rescales the Fourier argument by `c⁻¹`
+and the value by the inverse absolute determinant of the dilation. -/
+theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
+    𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
+  rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
 end SchwartzMap

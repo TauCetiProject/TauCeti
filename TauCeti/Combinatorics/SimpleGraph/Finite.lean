@@ -8,7 +8,11 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
+public import Mathlib.Data.Set.Card
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
@@ -29,6 +33,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
+* `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
+  the vertices satisfying `p` that are adjacent to `v`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
@@ -36,6 +42,10 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
+* `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
+  deletions counts each edge once for every vertex other than its two endpoints.
+* `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
+  inside a finset `s` of vertices.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
@@ -93,6 +103,14 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
 
+/-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
+`v`. -/
+theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+    (p : V → Prop) [DecidablePred p] (v : V) :
+    {w ∈ G.neighborFinset v | p w} = ({w | p w} : Finset V).filter (G.Adj v) := by
+  rw [neighborFinset_eq_filter, filter_filter, filter_filter]
+  simp_rw [and_comm]
+
 /-- For a locally finite graph, only finitely many edges share a vertex with an edge of a finite
 set `F`. -/
 theorem finite_setOf_exists_mem_and_mem (G : SimpleGraph V) [G.LocallyFinite]
@@ -132,7 +150,30 @@ theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
   simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
     card_disjUnion]
 
-variable [Fintype V] [DecidableEq V] [CommMonoid M]
+/-- On a finite vertex type, summing the edge counts of the vertex-deleted induced subgraphs
+counts each edge once for every vertex other than its two endpoints. -/
+theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V) :
+    (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeSet.ncard) =
+      (Fintype.card V - 2) * G.edgeSet.ncard := by
+  classical
+  simp only [← coe_edgeFinset, Set.ncard_coe_finset]
+  simp_rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
+  rw [Finset.sum_tsub_distrib _ (fun v _ ↦ G.degree_le_card_edgeFinset v),
+    G.sum_degrees_eq_twice_card_edges]
+  simp only [Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul, Nat.sub_mul]
+
+variable [Fintype V] [DecidableEq V]
+
+/-- On a finite vertex type, the edges of the complete graph with both ends in a finset `s` of
+vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/
+theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
+    #((⊤ : SimpleGraph V).edgeFinset ∩ s.sym2) = (#s).choose 2 := by
+  rw [← Sym2.card_image_offDiag, ← Sym2.filter_image_mk_not_isDiag, ← sym2_eq_image]
+  congr 1
+  ext e
+  simp [and_comm]
+
+variable [CommMonoid M]
 
 /-- Multiplying a function of the edge finset over the graphs between `F` and `H` is multiplying
 it over the edge finsets between theirs. -/

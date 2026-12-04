@@ -48,6 +48,8 @@ statements apply to any expressions for them.
 
 ## Main definitions
 
+* `CochainComplex.cokernelMapOfLE`: for `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of
+  stages induced by `G_a ⟶ G_b`.
 * `CochainComplex.toSpectralSequencePageX`: the epimorphism from `H^n(G_{q+1}/G_{q-r+2})` onto the
   object at `(p, q)` of page `r`.
 * `CochainComplex.fromSpectralSequencePageX`: the monomorphism from the object at `(p, q)` of
@@ -81,7 +83,14 @@ open TauCeti (eIntHomOfLE)
 namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] (G : EInt ⥤ CochainComplex C ℤ)
-  [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
+
+/-- For stages `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of stages of `G` induced by
+the transition map `G_a ⟶ G_b`. -/
+noncomputable abbrev cokernelMapOfLE {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    cokernel (G.map (eIntHomOfLE (hab.trans hbc))) ⟶ cokernel (G.map (eIntHomOfLE hbc)) :=
+  cokernel.map _ _ (G.map (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)
+
+variable [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
 
 /-- The epimorphism from `H^n(G_{i₂}/G_{i₀})` onto the object at `pq = (p, q)` of page `r` of the
 spectral sequence of `G`, where `i₀ = q - r + 2`, `i₂ = q + 1` and `n = p + q`. -/

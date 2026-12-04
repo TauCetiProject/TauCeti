@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Finsupp
-public import Mathlib.Algebra.Category.ModuleCat.Ext.Baer
 public import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.AB
@@ -45,11 +44,6 @@ A quotient of a direct sum of copies of a semisimple module `X` is a direct summ
 projective dimension is at most that of `X`. In particular, if `I` is a two-sided ideal with
 `R ⧸ I` a semisimple ring, every module annihilated by `I` has projective dimension at most that
 of `R ⧸ I`.
-
-The projective dimensions of the cyclic modules `R ⧸ I` bound those of all modules: by Baer's
-criterion they bound every injective dimension, and the vanishing of all `Ext^{n+1}(-, N)` then
-bounds every projective dimension (Stacks, Lemma 10.109.12 (065T)). This is how a bound on finite
-modules over a Noetherian ring becomes a bound on its global dimension.
 -/
 
 public section
@@ -116,20 +110,6 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLT_of_subsingleton_ext_finite
       obtain ⟨y, hy⟩ := Abelian.Ext.contravariant_sequence_exact₁ hS L x
         (n₁ := n + 2) (by omega) (Subsingleton.eq_zero _)
       simpa [y.eq_zero_of_projective] using hy.symm
-
-/-- **Global dimension is attained on cyclic modules.** If every cyclic module `R ⧸ I` has
-projective dimension at most `n`, then every `R`-module has projective dimension at most `n`.
-Stacks, Lemma 10.109.12 (065T). -/
-theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n : ℕ)
-    (h : ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ I))) n)
-    (M : ModuleCat.{v} R) : HasProjectiveDimensionLE M n := by
-  -- By Baer's criterion every module has injective dimension at most `n` ...
-  have hinj (N : ModuleCat.{v} R) : HasInjectiveDimensionLE N n :=
-    ModuleCat.hasInjectiveDimensionLE_of_quotients N n fun I ↦
-      HasProjectiveDimensionLT.subsingleton _ (n + 1) (n + 1) le_rfl N
-  -- ... so every `Ext^{n+1}(M, N)` vanishes.
-  exact hasProjectiveDimensionLT_of_enoughInjectives M (n + 1) fun N ↦
-    HasInjectiveDimensionLT.subsingleton _ (n + 1) (n + 1) le_rfl M
 
 /-- The standard free presentation of a module of projective dimension at most one
 has projective kernel, so it is a projective resolution of length one. -/
@@ -229,7 +209,7 @@ theorem _root_.Module.IsTorsionBySet.hasProjectiveDimensionLT [Small.{v} R] {I :
   refine LinearMap.hasProjectiveDimensionLT_of_surjective
     (X := ModuleCat.of R (Shrink.{v} (R ⧸ I))) (Finsupp.lsum ℕ φ) (fun m ↦
       ⟨Finsupp.single m ((Shrink.linearEquiv R (R ⧸ I)).symm (Submodule.Quotient.mk 1)), ?_⟩) n
-  simp only [Finsupp.lsum_single, φ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [Finsupp.lsum_single, φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   rw [Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply, one_smul]
 

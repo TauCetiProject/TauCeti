@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.Matrix.Cartan.ColumnReflection
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 
 /-!
 # Reflections on simple-root coefficients
@@ -116,6 +117,12 @@ theorem rootCoefficients_apply_of_root_eq_sum {i : ι} {f : ι → ℤ}
     b.rootCoefficients_eq_iff.mpr <| by
       rw [h, ← Finset.sum_coe_sort b.support fun j ↦ f j • P.root j]
   exact congrFun hc k
+
+/-- Pairing a root with a coroot is the sum of its simple-root coefficients times the
+corresponding simple-root pairings. The coroot need not be simple. -/
+theorem pairingIn_eq_sum_rootCoefficients [P.IsCrystallographic] (i j : ι) :
+    P.pairingIn ℤ i j = ∑ k : b.support, b.rootCoefficients i k * P.pairingIn ℤ k j :=
+  pairingIn_eq_sum_of_root_eq_sum (b.sum_rootCoefficients_smul_root i).symm j
 
 /-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
 `κ` whose map `e` to the root indices is an injection into the simple roots. -/

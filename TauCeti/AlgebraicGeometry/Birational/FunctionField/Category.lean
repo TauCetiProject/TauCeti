@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.AlgebraicGeometry.Birational.FunctionField.Determination
+public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
+public import TauCeti.RingTheory.EssentialFiniteness
 
 /-!
 # The function-field functor on dominant rational maps
@@ -26,6 +29,12 @@ by functoriality of `Scheme.RationalMap.functionFieldAlgHom`. By determination
 `k`-algebra map `k(Y) → k(X)` is the pullback along exactly one dominant `k`-rational map
 `X ⤏ Y`.
 
+Over a field `k`, its essential image is the finitely generated field extensions of `k`, written
+as fields essentially of finite type over `k` as in Mathlib's `IntermediateField.fg_top_iff`
+(`TauCeti.AlgebraicGeometry.DominantRationalMapCat.essImage_functionFieldFunctor`). Such a field
+`L` is the fraction field of a finitely generated `k`-subalgebra `A`, and `Spec A` has function
+field `L`.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.DominantRationalMapCat k`: integral `k`-schemes locally of finite
@@ -35,9 +44,15 @@ by functoriality of `Scheme.RationalMap.functionFieldAlgHom`. By determination
 * `TauCeti.AlgebraicGeometry.DominantRationalMapCat.fullyFaithfulFunctionFieldFunctor k`: it is
   fully faithful.
 
+## Main results
+
+* `TauCeti.AlgebraicGeometry.DominantRationalMapCat.essImage_functionFieldFunctor`: over a
+  field, the essential image is the fields essentially of finite type over `k`.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem I.4.4.
+* [Stacks Project, Tag 0BXN](https://stacks.math.columbia.edu/tag/0BXN).
 -/
 
 public section
@@ -159,6 +174,55 @@ lemma fullyFaithfulFunctionFieldFunctor_preimage_toRationalMap {X Y : DominantRa
 instance : (functionFieldFunctor k).Full := (fullyFaithfulFunctionFieldFunctor k).full
 
 instance : (functionFieldFunctor k).Faithful := (fullyFaithfulFunctionFieldFunctor k).faithful
+
+section EssImage
+
+section CommRing
+
+variable {k : Type u} [CommRing k]
+
+/-- A field `L` that is essentially of finite type over `k` is the function field of the affine
+scheme of a finitely generated `k`-subalgebra `A` of `L` whose fraction field is `L`. -/
+private lemma exists_iso_functionFieldFunctor_obj (L : Type u) [Field L] [Algebra k L]
+    [Algebra.EssFiniteType k L] :
+    ∃ X : DominantRationalMapCat k, Nonempty (CommAlgCat.of k L ≅
+      CommAlgCat.of k X.toScheme.functionField) := by
+  let A := Algebra.EssFiniteType.subalgebra k L
+  have := Algebra.EssFiniteType.isFractionRing_subalgebra k L
+  let _ : (Spec (.of A)).Over (Spec (.of k)) := ⟨Spec.algebraMap k A⟩
+  have : LocallyOfFiniteType (Spec (.of A) ↘ Spec (.of k)) := LocallyOfFiniteType.Spec_algebraMap
+  let X : DominantRationalMapCat k := ⟨Spec (.of A)⟩
+  exact ⟨X, ⟨(CommAlgCat.isoMk (Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion
+    (𝟙 (Spec (.of A))) (Category.id_comp _) L)).symm⟩⟩
+
+end CommRing
+
+variable {k : Type u} [Field k]
+
+/-- A `k`-algebra isomorphic to the function field of an object of `DominantRationalMapCat k` is a
+field essentially of finite type over `k`, by
+`TauCeti.AlgebraicGeometry.essFiniteType_functionField`. -/
+private lemma isField_essFiniteType_of_iso {L : CommAlgCat.{u} k} (X : DominantRationalMapCat k)
+    (e : L ≅ CommAlgCat.of k X.toScheme.functionField) :
+    IsField L ∧ Algebra.EssFiniteType k L := by
+  let f := CommAlgCat.algEquivOfIso e
+  refine ⟨f.toMulEquiv.isField (Field.toIsField X.toScheme.functionField), ?_⟩
+  exact .of_surjective f.symm.toAlgHom f.symm.surjective
+
+/-- **The essential image of the function-field functor** consists of the finitely generated field
+extensions of `k`: a commutative `k`-algebra is isomorphic to the function field of an integral
+`k`-scheme locally of finite type exactly when it is a field essentially of finite type over `k`
+(Stacks Project, Tag 0BXN). -/
+theorem essImage_functionFieldFunctor (L : CommAlgCat.{u} k) :
+    (functionFieldFunctor k).essImage (op L) ↔ IsField L ∧ Algebra.EssFiniteType k L := by
+  -- `(functionFieldFunctor k).obj X` is `op (CommAlgCat.of k k(X))` by definition.
+  refine ⟨fun ⟨X, ⟨e⟩⟩ ↦ isField_essFiniteType_of_iso X
+    (show L ≅ CommAlgCat.of k X.toScheme.functionField from e.unop), fun ⟨hL, _⟩ ↦ ?_⟩
+  let _ := hL.toField
+  obtain ⟨X, ⟨e⟩⟩ := exists_iso_functionFieldFunctor_obj (k := k) L
+  exact ⟨X, ⟨show op (CommAlgCat.of k X.toScheme.functionField) ≅ op L from e.op⟩⟩
+
+end EssImage
 
 end DominantRationalMapCat
 

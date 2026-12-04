@@ -30,10 +30,10 @@ public section
 
 namespace TauCeti
 
-namespace ExteriorAlgebra
-
 variable {R ι : Type*} [CommRing R] [DecidableEq ι] {U : ι → Type*} [∀ i, AddCommGroup (U i)]
   [∀ i, Module R (U i)]
+
+namespace ExteriorAlgebra
 
 /-- Let `b i` be a linearly independent family of `n i` vectors of `U i` for each `i`. Multiplying
 the exterior products of the families `b i`, pushed into `Πⱼ U j` by the inclusions of the factors,
@@ -51,18 +51,7 @@ theorem exists_linearIndependent_prod_ιMulti_single_eq_ιMulti {n : ι → ℕ}
     rw [List.nodup_cons] at hl
     obtain ⟨N, v, hv, hsupp, heq⟩ := ih hl.2
     refine ⟨_, Fin.append (LinearMap.single R U a ∘ b a) v, ?_, ?_, ?_⟩
-    · refine linearIndependent_fin_append.2 ⟨(hb a).map'
-        _ (LinearMap.ker_eq_bot.2 fun x y hxy ↦ by simpa using congrFun hxy a), hv, ?_⟩
-      -- The first block lies in the `a`th factor, the second vanishes at `a`.
-      have h₁ : Submodule.span R (Set.range (LinearMap.single R U a ∘ b a)) ≤
-          LinearMap.range (LinearMap.single R U a) :=
-        Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ LinearMap.mem_range_self _ _)
-      have h₂ : Submodule.span R (Set.range v) ≤ LinearMap.ker (LinearMap.proj a) :=
-        Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ hsupp k a hl.1)
-      refine Submodule.disjoint_def.2 fun x hx hx' ↦ ?_
-      obtain ⟨y, rfl⟩ := h₁ hx
-      have hy : y = 0 := by simpa using h₂ hx'
-      simp [hy]
+    · exact linearIndependent_fin_append_single (hb a) hv fun k ↦ hsupp k a hl.1
     · intro k j hj
       rw [List.mem_cons, not_or] at hj
       induction k using Fin.addCases with

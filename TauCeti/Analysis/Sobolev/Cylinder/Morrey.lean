@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod
 
@@ -35,12 +36,17 @@ converge in `Lᵖ` converge uniformly.
 The proof applies Morrey's supremum bound on the unit ball `B` about `z`
 (`TauCeti.exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv`), which bounds `ξ z` by the `Lᵖ(B)`
 norms of `ξ` and of its derivative, with a constant independent of `z` since all unit balls have
-the same measure. In the sup norm
+the same measure; so `‖ξ z‖ ≤ C ‖jet ξ‖_{Lᵖ(B)}` for every `C¹` map `ξ`, periodic or not
+(`TauCeti.CylinderSobolev.exists_enorm_le_mul_eLpNorm_jet_restrict_ball`). In the sup norm
 of `ℝ × ℝ` the ball `B` is a square of side two, which lies in two consecutive strips
 `ℝ × [τ, τ + 1]`. For a function of period one in `t` the integral over each of them equals the
 integral over `ℝ × [0, 1]` (`TauCeti.setLIntegral_univ_prod_Icc_add_eq_of_periodic`), so the
 `Lᵖ(B)` norm of a periodic section is at most twice its `Lᵖ` norm on the strip
-(`TauCeti.CylinderSobolev.eLpNorm_restrict_ball_le_two_mul_of_periodic`).
+(`TauCeti.CylinderSobolev.eLpNorm_restrict_ball_le_two_mul_of_periodic`). Likewise the ball
+lies in three periods of the window `(z.1 - 1, z.1 + 1) × [0, 1]`, so the integral over `B` of a
+function of period one in `t` is at most three times its integral over that window
+(`TauCeti.CylinderSobolev.setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic`); this
+localizes Morrey's estimate to windows of the strip.
 
 This is the Sobolev embedding that turns the `Lᵖ` form of the quadratic estimate for the Floer
 operator, stated with sup norms of the increments, into a `W^{1,p}` estimate
@@ -113,12 +119,37 @@ theorem eLpNorm_restrict_ball_le_two_mul_of_periodic {f : ℝ × ℝ → E} (hf 
               ENNReal.rpow_le_rpow_of_exponent_le one_le_two hp1
           _ = 2 := ENNReal.rpow_one 2
 
-/-- **Morrey's estimate on the cylinder.** For `p > 2` there is a constant `C` such that every
-`C¹` section `ξ` of period one in `t` satisfies `‖ξ z‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])}` at every
-point `z`. -/
-theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 < p) :
-    ∃ C : ℝ≥0, ∀ {ξ : ℝ × ℝ → V}, ContDiff ℝ 1 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
-      ∀ z, ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p stripMeasure := by
+/-- **Unit balls of the cylinder and windows.** The integral over the ball of radius one about `z`
+of a function of period one in `t` is at most three times its integral over the window
+`(z.1 - 1, z.1 + 1) × [0, 1]` of the strip, since the ball lies in three periods of the window. -/
+theorem setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
+    (hper : ∀ s t, g (s, t + 1) = g (s, t)) (z : ℝ × ℝ) :
+    ∫⁻ y in ball z 1, g y ≤ 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by
+  set n : ℤ := ⌊z.2 - 1⌋
+  have hsub : ball z 1 ⊆ Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ioo (z.2 - 1) (z.2 + 1) := by
+    intro y hy
+    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hy
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  have hIoo : Ioo (z.2 - 1) (z.2 + 1) ⊆ Ico (n : ℝ) (n + (3 : ℕ)) := fun t ht ↦ by
+    have h₁ := Int.floor_le (z.2 - 1)
+    have h₂ := Int.lt_floor_add_one (z.2 - 1)
+    simp only [mem_Ioo, mem_Ico, Nat.cast_ofNat] at ht ⊢
+    exact ⟨by linarith, by linarith⟩
+  have hg : Function.Periodic g ((0 : ℝ), (1 : ℝ)) := fun y ↦ by
+    obtain ⟨a, b⟩ := y
+    simpa using hper a b
+  calc ∫⁻ y in ball z 1, g y
+      ≤ ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ioo (z.2 - 1) (z.2 + 1), g y := lintegral_mono_set hsub
+    _ ≤ ((3 : ℕ) : ℝ≥0∞) * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y :=
+        hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo hIoo
+    _ = 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by norm_num
+
+/-- **Morrey's estimate on unit balls.** For `p > 2` there is a constant `C` such that every `C¹`
+map `ξ : ℝ × ℝ → V` satisfies `‖ξ z‖ ≤ C ‖jet ξ‖_{Lᵖ(B(z, 1))}` at every point `z`, where
+`B(z, 1)` is the ball of radius one about `z`. -/
+theorem exists_enorm_le_mul_eLpNorm_jet_restrict_ball [CompleteSpace V] {p : ℝ≥0} (hp : 2 < p) :
+    ∃ C : ℝ≥0, ∀ {ξ : ℝ × ℝ → V}, ContDiff ℝ 1 ξ →
+      ∀ z, ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p (volume.restrict (ball z 1)) := by
   have hn : finrank ℝ (ℝ × ℝ) = 2 := by simp
   have hp' : (finrank ℝ (ℝ × ℝ) : ℝ≥0) < p := by rw [hn]; exact_mod_cast hp
   have hp1 : 1 ≤ p := le_of_lt (lt_of_le_of_lt (by norm_num) hp)
@@ -126,10 +157,7 @@ theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 
   -- since all unit balls have the same measure.
   obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv (μ := volume) (F := V) hp1 hp'
     1 (measure_ball_pos volume (0 : ℝ × ℝ) one_pos).ne'
-  refine ⟨6 * C, fun {ξ} hξ hper z ↦ ?_⟩
-  -- The jet on the unit ball is controlled by the jet on the strip.
-  have hball := eLpNorm_restrict_ball_le_two_mul_of_periodic (continuous_jet hξ).stronglyMeasurable
-    (jet_add_one_of_periodic hper) hp1 z
+  refine ⟨3 * C, fun {ξ} hξ z ↦ ?_⟩
   -- The derivative and the section are controlled by the jet.
   have hder := eLpNorm_fderiv_le_two_mul_eLpNorm_jet (μ := volume.restrict (ball z 1))
     (hξ.continuous_fderiv one_ne_zero).aestronglyMeasurable p
@@ -141,8 +169,22 @@ theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 
         hC _ ξ z isOpen_ball ((convex_ball z 1).starConvex (mem_ball_self one_pos))
           hξ.contDiffOn (by rw [inter_self, Measure.addHaar_ball_center volume z])
     _ ≤ C * (N + 2 * N) := by gcongr
-    _ = 3 * C * N := by ring
-    _ ≤ 3 * C * (2 * eLpNorm (jet ξ) p stripMeasure) := by gcongr
-    _ = ↑(6 * C) * eLpNorm (jet ξ) p stripMeasure := by push_cast; ring
+    _ = ↑(3 * C) * N := by push_cast; ring
+
+/-- **Morrey's estimate on the cylinder.** For `p > 2` there is a constant `C` such that every
+`C¹` section `ξ` of period one in `t` satisfies `‖ξ z‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])}` at every
+point `z`. -/
+theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 < p) :
+    ∃ C : ℝ≥0, ∀ {ξ : ℝ × ℝ → V}, ContDiff ℝ 1 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
+      ∀ z, ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p stripMeasure := by
+  have hp1 : 1 ≤ p := le_of_lt (lt_of_le_of_lt (by norm_num) hp)
+  obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_jet_restrict_ball (V := V) hp
+  refine ⟨2 * C, fun {ξ} hξ hper z ↦ ?_⟩
+  -- The jet on the unit ball is controlled by the jet on the strip.
+  have hball := eLpNorm_restrict_ball_le_two_mul_of_periodic (continuous_jet hξ).stronglyMeasurable
+    (jet_add_one_of_periodic hper) hp1 z
+  calc ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p (volume.restrict (ball z 1)) := hC hξ z
+    _ ≤ C * (2 * eLpNorm (jet ξ) p stripMeasure) := by gcongr
+    _ = ↑(2 * C) * eLpNorm (jet ξ) p stripMeasure := by push_cast; ring
 
 end TauCeti.CylinderSobolev

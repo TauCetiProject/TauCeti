@@ -34,9 +34,9 @@ into the Hilbert–Schmidt operators. For the rank-one kernel `w ⊗ star u`
   are `‖K‖₂²` and `‖K‖₂`.
 * `TauCeti.integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt`: `T_K` lies in the
   Hilbert–Schmidt ideal.
-* `TauCeti.integralOperatorL2HS`: the kernel-to-operator map as a linear isometry into the
-  normed Hilbert–Schmidt ideal.
 * `TauCeti.integralOperatorL2_injective`: equal operators have equal kernel classes.
+* `TauCeti.hasSum_inner_integralOperatorL2_apply`: the Hilbert–Schmidt pairing
+  `∑ⱼ ⟪T_K bⱼ, T_L bⱼ⟫` of two integral operators is the pairing `⟪K, L⟫` of their kernels.
 
 ## Implementation notes
 
@@ -100,32 +100,30 @@ theorem integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt (K : Lp 𝕜 2 (μ
     hilbertSchmidtEnergy_integralOperatorL2]
   exact ENNReal.pow_ne_top eNorm_ne_top
 
-variable (μ ν) in
-/-- **The kernel-to-operator map as a linear isometry** from `L²(μ ⊗ ν)` into the Hilbert–Schmidt
-ideal `𝓛₂(L²(ν), L²(μ))`, normed by the Hilbert–Schmidt norm. -/
-def integralOperatorL2HS : Lp 𝕜 2 (μ.prod ν) →ₗᵢ[𝕜]
-    ((OperatorIdealFamily.hilbertSchmidt 𝕜).operatorGauge (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)).Carrier where
-  toFun K := ⟨integralOperatorL2 μ ν K, integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt K⟩
-  map_add' K L := by ext1; simp
-  map_smul' c K := by ext1; simp
-  norm_map' K := by
-    rw [OperatorGauge.Carrier.norm_def, OperatorIdealFamily.operatorGauge_apply,
-      OperatorIdealFamily.toReal_gauge_hilbertSchmidt]
-    exact hilbertSchmidtNorm_integralOperatorL2 K
-
-@[simp]
-theorem toContinuousLinearMap_integralOperatorL2HS (K : Lp 𝕜 2 (μ.prod ν)) :
-    (integralOperatorL2HS μ ν K).toContinuousLinearMap = integralOperatorL2 μ ν K :=
-  (rfl)
+/-- **The Hilbert–Schmidt pairing of integral operators is the pairing of their kernels.** For
+`K, L ∈ L²(μ ⊗ ν)` and any Hilbert basis `(bⱼ)` of `L²(ν)`, `∑ⱼ ⟪T_K bⱼ, T_L bⱼ⟫ = ⟪K, L⟫`. -/
+theorem hasSum_inner_integralOperatorL2_apply {ι : Type*} (K L : Lp 𝕜 2 (μ.prod ν))
+    (b : HilbertBasis ι 𝕜 (Lp 𝕜 2 ν)) :
+    HasSum (fun j ↦ ⟪integralOperatorL2 μ ν K (b j), integralOperatorL2 μ ν L (b j)⟫_𝕜)
+      ⟪K, L⟫_𝕜 := by
+  obtain ⟨κ, a, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 μ)
+  let e := HilbertBasis.prod a b.star
+  have hsum : HasSum (fun p : ι × κ ↦ ⟪K, e p.swap⟫_𝕜 * ⟪e p.swap, L⟫_𝕜) ⟪K, L⟫_𝕜 :=
+    (Equiv.prodComm ι κ).hasSum_iff.2 (e.hasSum_inner_mul_inner K L)
+  refine hsum.prod_fiberwise fun j ↦ ?_
+  convert a.hasSum_inner_mul_inner (integralOperatorL2 μ ν K (b j))
+    (integralOperatorL2 μ ν L (b j)) using 2 with i
+  simp only [e, Prod.swap_prod_mk, HilbertBasis.prod_apply, HilbertBasis.star_apply]
+  rw [← inner_integralOperatorL2, ← inner_conj_symm K, ← inner_integralOperatorL2,
+    inner_conj_symm]
 
 /-- **Uniqueness of the kernel.** Kernels with the same integral operator are equal in
 `L²(μ ⊗ ν)`. -/
 theorem integralOperatorL2_injective :
     Function.Injective (integralOperatorL2 μ ν : Lp 𝕜 2 (μ.prod ν) → _) := by
   intro K L h
-  refine (integralOperatorL2HS μ ν).injective
-    (OperatorGauge.Carrier.toContinuousLinearMap_injective ?_)
-  rwa [toContinuousLinearMap_integralOperatorL2HS, toContinuousLinearMap_integralOperatorL2HS]
+  rw [← sub_eq_zero, ← norm_eq_zero, ← hilbertSchmidtNorm_integralOperatorL2, map_sub, h,
+    sub_self, ContinuousLinearMap.hilbertSchmidtNorm_zero]
 
 end HilbertSchmidt
 

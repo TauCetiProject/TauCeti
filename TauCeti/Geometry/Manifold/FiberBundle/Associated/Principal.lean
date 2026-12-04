@@ -149,7 +149,7 @@ def diffeomorphOfEquivariant :
   right_inv z := by obtain ⟨z, rfl⟩ := (homeomorph F _).surjective z; simp
   contMDiff_toFun := by
     rw [Equiv.coe_fn_mk]
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     intro x₀
     let b₀ := ((homeomorph F (AssociatedBundle G P F)).symm x₀).proj
     let eP := trivializationAt G P b₀
@@ -168,7 +168,7 @@ def diffeomorphOfEquivariant :
         congrArg Prod.snd (eP.apply_mk_symm hbP 1), one_smul]
   contMDiff_invFun := by
     rw [Equiv.coe_fn_symm_mk]
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     intro x₀
     let b₀ := ((homeomorph F (AssociatedBundle H Q F)).symm x₀).proj
     let eP := trivializationAt G P b₀; let eQ := trivializationAt H Q b₀

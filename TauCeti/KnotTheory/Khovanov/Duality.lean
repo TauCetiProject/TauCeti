@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Dimension
 public import TauCeti.Algebra.Homology.LinearHomComplex.Single
 public import TauCeti.KnotTheory.Khovanov.Homology
 public import TauCeti.KnotTheory.Khovanov.Mirror
+import Mathlib.Algebra.Category.ModuleCat.Injective
 
 /-!
 # Duality of Khovanov homology under mirroring

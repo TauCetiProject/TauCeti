@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.PDE.Caccioppoli.LowerOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Data.ENNReal.Mul
@@ -61,6 +62,9 @@ on these balls glue to weak derivatives on `V`
   **the interior `H²` estimate on balls** in terms of the forcing and the solution.
 * `TauCeti.PDE.exists_toReal_eLpNorm_gradient_le_of_thickening`: the interior gradient
   estimate on a set at distance `δ` from the boundary.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_restrictL_le_of_memLpLoc`: for locally essentially
+  bounded lower-order coefficients, the `H¹` norm of `u` on a compactly contained open set in terms
+  of the `L²` norms of `f` and `u` on `Ω`.
 * **The interior `H²` estimate on a set at distance `δ` from the boundary**, in the
   `TauCeti.PDE` namespace:
   `UniformlyEllipticOn.exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening`.
@@ -345,6 +349,80 @@ theorem exists_toReal_eLpNorm_gradient_le_of_thickening [DecidableEq ι] (M : �
       hMΛ (mul_le_of_mul_le_of_le hr.le (by linarith) hMβ hM0)
       (mul_le_of_mul_le_of_le (by positivity) (pow_le_pow_left₀ hr.le (by linarith) 2) hMγ hM0)
       hu).trans_eq (by ring))
+
+/-- **Caccioppoli's inequality on a compactly contained set.** Let `a` be uniformly elliptic and
+measurable on `Ω`, let the drift `b` and the mass `c` be locally essentially bounded on `Ω`, that
+is, essentially bounded on every compact subset of `Ω` (for instance continuous on `Ω`, by
+`ContinuousOn.memLpLoc`), and let `W` be an open set whose closure is compact and contained in
+`Ω`. Then there is a constant `C`, depending on `W`, `Ω` and the coefficients, such that every weak
+solution `u ∈ H¹(Ω)` of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` in `Ω`, with `f ∈ L²(Ω)`,
+
+and no boundary condition satisfies `‖u‖_{H¹(W)} ≤ C (‖f‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`. This is
+`TauCeti.PDE.exists_toReal_eLpNorm_gradient_le_of_thickening` on a thickening of `W` inside a
+compact subset of `Ω`, where `b` and `c` are essentially bounded. -/
+theorem UniformlyEllipticOn.exists_norm_restrictL_le_of_memLpLoc [DecidableEq ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ham : AEStronglyMeasurable a (mu.restrict Omega))
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hb : MemLpLoc ∞ (Omega : Set (EuclideanSpace ℝ ι)) b mu)
+    (hc : MemLpLoc ∞ (Omega : Set (EuclideanSpace ℝ ι)) c mu)
+    {W : Opens (EuclideanSpace ℝ ι)} (hW : IsCompact (closure (W : Set (EuclideanSpace ℝ ι))))
+    (hWΩ : closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
+    ∃ C, 0 ≤ C ∧ ∀ (f : Lp ℝ 2 (mu.restrict Omega)) (u : W1p mu Omega 2),
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ‖W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ)) u‖ ≤
+        C * (‖f‖ + ‖W1p.value u‖) := by
+  -- A thickening `T` of `W` inside a compact subset `closure W₂` of `Ω`.
+  obtain ⟨W₂, hW₂, hWW₂, hW₂Ω, hW₂c⟩ :=
+    exists_open_between_and_isCompact_closure hW Omega.isOpen hWΩ
+  obtain ⟨δ, hδ, hδW⟩ := hW.exists_thickening_subset_open hW₂ hWW₂
+  set T := Metric.thickening δ (W : Set (EuclideanSpace ℝ ι))
+  have hTW₂ : T ⊆ W₂ := (Metric.thickening_subset_of_subset δ subset_closure).trans hδW
+  have hTΩ : T ⊆ Omega := hTW₂.trans (subset_closure.trans hW₂Ω)
+  have hTm : mu.restrict T ≤ mu.restrict Omega := Measure.restrict_mono hTΩ le_rfl
+  -- The lower-order coefficients are essentially bounded on `W₂ ⊇ T`.
+  have hbT := (hb.memLp_restrict_of_isCompact_closure hW₂c hW₂Ω).mono_measure
+    (Measure.restrict_mono hTW₂ le_rfl)
+  have hcT := (hc.memLp_restrict_of_isCompact_closure hW₂c hW₂Ω).mono_measure
+    (Measure.restrict_mono hTW₂ le_rfl)
+  set β := lpNorm b ∞ (mu.restrict T)
+  set γ := lpNorm c ∞ (mu.restrict T)
+  have hlam := ha.pos
+  obtain ⟨C₂, hC₂, hgrad⟩ := exists_toReal_eLpNorm_gradient_le_of_thickening (ι := ι)
+    (max (Lam / lam) (max (δ * β / lam) (δ ^ 2 * γ / lam)))
+  refine ⟨1 + C₂ * δ / lam + C₂ / δ, by positivity, fun f u hu => ?_⟩
+  have hWΩ' : (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega := subset_closure.trans hWΩ
+  -- Caccioppoli's inequality at distance `δ` from `∂Ω` bounds the gradient on `W`.
+  have hgradW := hgrad mu hδ hTΩ (ha.mono_set hTΩ) (ham.mono_measure hTm)
+    hbT.aestronglyMeasurable hcT.aestronglyMeasurable (ae_le_lpNorm_exponent_top hbT)
+    ((ae_le_lpNorm_exponent_top hcT).mono fun x hx => (Real.norm_eq_abs _).symm.trans_le hx)
+    (by rw [← div_le_iff₀ hlam]; exact le_max_left _ _)
+    (by rw [← div_le_iff₀ hlam]; exact (le_max_left _ _).trans (le_max_right _ _))
+    (by rw [← div_le_iff₀ hlam]; exact (le_max_right _ _).trans (le_max_right _ _)) hu
+  set A := ‖f‖
+  set B := ‖W1p.value u‖
+  have hval : ‖W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp hWΩ') u)‖ ≤ B :=
+    W1p.norm_value_restrictL_le _ u
+  have hgrad' : ‖W1p.gradient (W1p.restrictL (SetLike.coe_subset_coe.mp hWΩ') u)‖ ≤
+      C₂ * (δ * A / lam + B / δ) := by
+    rw [Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae _ u)]
+    refine hgradW.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) hC₂)
+    · exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+        (Lp.toReal_eLpNorm_restrict_le_norm _ hTΩ) hδ.le) hlam.le
+    · exact div_le_div_of_nonneg_right (Lp.toReal_eLpNorm_restrict_le_norm _ hTΩ) hδ.le
+  have e : (1 + C₂ * δ / lam + C₂ / δ) * (A + B) =
+      B + C₂ * (δ * A / lam + B / δ) + A + C₂ * δ / lam * B + C₂ / δ * A := by ring
+  have h₁ : 0 ≤ C₂ * δ / lam * B := by positivity
+  have h₂ : 0 ≤ C₂ / δ * A := by positivity
+  have h₃ : 0 ≤ A := norm_nonneg _
+  have := (W1p.norm_le_norm_value_add_norm_gradient _).trans (add_le_add hval hgrad')
+  linarith
+
 
 namespace UniformlyEllipticOn
 

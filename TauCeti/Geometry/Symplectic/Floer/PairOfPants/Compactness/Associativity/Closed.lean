@@ -99,32 +99,6 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
-/-- For `L > 4`, a component of the associativity family, read in the real coordinates of the
-domain, is `C³` jointly in the parameter `τ`, the domain point off the input punctures of the
-configuration at `τ` and the target point. -/
-private theorem contMDiffAt_associativityPerturbation_apply (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hG : Periodic G 1)
-    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G)) (hG' : Periodic G' 1)
-    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G')) (hL : 4 < L) (v : ℂ)
-    {q : ℝ × (ℝ × ℝ)}
-    (hq : ∀ i, equivRealProdCLM.symm q.2 ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i)
-    (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) 3
-      (uncurry fun (q : ℝ × (ℝ × ℝ)) x ↦
-        associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) x v)
-      (q, x) := by
-  -- The coordinates `((τ, z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
-  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) 3
-      (fun p : (ℝ × (ℝ × ℝ)) × M ↦ ((L, p.1.1), (equivRealProdCLM.symm p.1.2, p.2))) (q, x) :=
-    (contMDiffAt_const.prodMk_space
-      (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk
-      ((equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
-        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
-  exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
-    (q, x) hφ).clm_apply contMDiffAt_const
-
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points, uniformly over a compact window of parameters.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be period-one `C³` Hamiltonians
@@ -226,11 +200,7 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
   -- The parameters and the domain points off the input punctures form an open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i}
-  have hSo : IsOpen S := by
-    simp only [S, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-      ((continuous_apply i).comp
-        ((contDiff_associativityCenter (n := 0) _).continuous.comp continuous_fst))
+  have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   have hCDS : C ×ˢ D ⊆ W ∩ S := fun q hq ↦ ⟨hCDW hq, hDc _ hq.1 _ hq.2⟩
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
@@ -240,11 +210,11 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
       he he_inj (hW.inter hSo) hC hD hCDS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG'
-          hG's hL 1 hq x) α).mono (prod_mono inter_subset_right subset_rfl))
+        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
+          hGs hG' hG's hL 1 hq x) α).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG'
-          hG's hL Complex.I hq x) α).mono (prod_mono inter_subset_right subset_rfl))
+        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
+          hGs hG' hG's hL Complex.I hq x) α).mono (prod_mono inter_subset_right subset_rfl))
       (fun τ hτ z hz ↦ hJt τ hτ z (hDc τ hτ z hz)) hκ hJc hbs hbt
   refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
   have hΩS (k : ℕ) : Ω ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠

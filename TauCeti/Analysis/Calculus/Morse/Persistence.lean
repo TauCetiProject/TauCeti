@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Index
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Normed.Operator.CompactFamily
-import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 
 /-!
 # Persistence of nondegenerate critical points under small `C²` perturbations

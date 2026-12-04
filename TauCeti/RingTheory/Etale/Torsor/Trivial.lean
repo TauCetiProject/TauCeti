@@ -41,6 +41,10 @@ variable (G A : Type*) [Group G] [CommRing A]
 private local instance trivialFunctionAlgebra : Algebra (G → A) (G → G → A) :=
   Function.algebra G (G → A)
 
+/-- The scalar action of `trivialFunctionAlgebra`, preferred over the pointwise `Pi.smul'`. -/
+private local instance (priority := high) trivialFunctionSMul : SMul (G → A) (G → G → A) :=
+  Function.hasSMul
+
 -- This shear preserves the left-factor algebra structure. It is only needed to identify the
 -- Galois map with Mathlib's canonical tensor-to-functions equivalence.
 private def trivialReindex : (G → G → A) ≃ₐ[G → A] (G → G → A) where
@@ -50,7 +54,7 @@ private def trivialReindex : (G → G → A) ≃ₐ[G → A] (G → G → A) whe
   right_inv f := by ext; simp
   map_add' _ _ := rfl
   map_mul' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp] private theorem trivialReindex_apply (f : G → G → A) (g x : G) :
     trivialReindex G A f g x = f (x * g) x := (rfl)

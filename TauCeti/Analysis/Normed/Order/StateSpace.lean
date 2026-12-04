@@ -58,10 +58,14 @@ C⋆-algebra, normalized by the norm rather than by a unit, is `TauCeti.stateSpa
 * `TauCeti.IsOrderUnitNorm.exists_extension_mem_stateSpace`: extension of states from subspaces
   containing `e`.
 * `TauCeti.IsOrderUnitNorm.isCompact_stateSpace`: weak-* compactness.
+* `TauCeti.IsOrderUnitNorm.exists_isMaxOn_isMinOn_apply`: evaluation at a vector attains its
+  maximum and minimum on the state space.
 * `TauCeti.IsOrderUnitNorm.nonneg_iff_forall_mem_stateSpace`,
   `TauCeti.IsOrderUnitNorm.le_iff_forall_mem_stateSpace`,
   `TauCeti.IsOrderUnitNorm.eq_iff_forall_mem_stateSpace`: states detect the order and separate
   points.
+* `TauCeti.IsOrderUnitNorm.stateSpace_subsingleton_iff`: there is only one state exactly when
+  `e` spans `E`.
 * `TauCeti.IsOrderUnitNorm.norm_le_iff_forall_mem_stateSpace`,
   `TauCeti.IsOrderUnitNorm.norm_eq_iSup_states`: the norm is the supremum of `|φ a|` over states.
 
@@ -121,7 +125,7 @@ theorem convex_stateSpace : Convex ℝ (stateSpace e) := by
 /-- The state space is weak-* closed. -/
 theorem isClosed_stateSpace : IsClosed (stateSpace e) :=
   (isClosed_monotone.preimage coeFn_continuous).inter
-    (isClosed_eq (eval_continuous e) continuous_const)
+    (isClosed_eq (WeakDual.continuous_eval continuous_id e) continuous_const)
 
 /-- **Pullback of states.** Composing a state of `F` with a monotone continuous linear map
 `T : E →L[ℝ] F` sending `e` to `f` gives a state of `E`. For the inclusion of a subspace
@@ -220,6 +224,17 @@ theorem stateSpace_nonempty (h : IsOrderUnitNorm e) : (OrderUnit.stateSpace e).N
   exact ⟨StrongDual.toWeakDual g, h.mem_stateSpace_iff_norm_eq_one_and_apply_eq_one.2
     ⟨hg, by simpa [h.norm_eq_one] using hge⟩⟩
 
+/-- Evaluation at `a` attains its maximum and its minimum on the compact state space. -/
+theorem exists_isMaxOn_isMinOn_apply (h : IsOrderUnitNorm e) (a : E) :
+    ∃ φ ∈ OrderUnit.stateSpace e, ∃ ψ ∈ OrderUnit.stateSpace e,
+      IsMaxOn (fun θ : WeakDual ℝ E => θ a) (OrderUnit.stateSpace e) φ ∧
+        IsMinOn (fun θ : WeakDual ℝ E => θ a) (OrderUnit.stateSpace e) ψ := by
+  have hc : ContinuousOn (fun φ : WeakDual ℝ E => φ a) (OrderUnit.stateSpace e) :=
+    (WeakDual.continuous_eval continuous_id a).continuousOn
+  obtain ⟨φ, hφ, hmax⟩ := h.isCompact_stateSpace.exists_isMaxOn h.stateSpace_nonempty hc
+  obtain ⟨ψ, hψ, hmin⟩ := h.isCompact_stateSpace.exists_isMinOn h.stateSpace_nonempty hc
+  exact ⟨φ, hφ, ψ, hψ, hmax, hmin⟩
+
 /-- **Extension of states.** Every state of a subspace `p` containing `e` extends to a state of
 `E`, by the Hahn–Banach theorem. The extension need not be unique. -/
 theorem exists_extension_mem_stateSpace (h : IsOrderUnitNorm e) (p : Submodule ℝ E)
@@ -261,6 +276,18 @@ theorem eq_iff_forall_mem_stateSpace (h : IsOrderUnitNorm e) :
   ⟨fun hab _ _ => hab ▸ rfl, fun H =>
     le_antisymm ((h.le_iff_forall_mem_stateSpace).2 fun φ hφ => (H φ hφ).le)
       ((h.le_iff_forall_mem_stateSpace).2 fun φ hφ => (H φ hφ).ge)⟩
+
+/-- The state space is a subsingleton exactly when the order unit spans the whole space. -/
+theorem stateSpace_subsingleton_iff (h : IsOrderUnitNorm e) :
+    (OrderUnit.stateSpace e).Subsingleton ↔ (ℝ ∙ e) = ⊤ := by
+  refine ⟨fun hs => Submodule.eq_top_iff'.2 fun a => ?_, fun htop φ hφ ψ hψ => ?_⟩
+  · obtain ⟨ψ, hψ⟩ := h.stateSpace_nonempty
+    have ha : a = ψ a • e := h.eq_iff_forall_mem_stateSpace.2 fun φ hφ => by
+      simp [hs hφ hψ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
+    exact ha ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)
+  · refine DFunLike.ext _ _ fun a => ?_
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (htop ▸ Submodule.mem_top : a ∈ ℝ ∙ e)
+    simp [OrderUnit.apply_eq_one_of_mem_stateSpace hφ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
 
 /-- **States detect the norm.** For `r ≥ 0`, `‖a‖ ≤ r` exactly when `|φ a| ≤ r` for every
 state `φ`. -/

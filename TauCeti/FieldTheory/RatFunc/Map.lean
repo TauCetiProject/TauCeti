@@ -35,6 +35,8 @@ absolute Galois group, acts on the rational function field.
   carries `K` onto `L` along `σ`, and the two extensions have the same degree.
 * `TauCeti.algebraMap_ratFunc_algebraMap_polynomial` and `TauCeti.algebraMap_algebraMap_polynomial`:
   polynomial compatibility across compatible `RatFunc` towers.
+* `TauCeti.ratFuncMapRingHom_eq_mapRingHom` identifies the canonical map with Mathlib’s
+  fraction-field map on polynomials.
 * `TauCeti.ratFuncMapRingHom_algebraMap`, `TauCeti.ratFuncMapRingHom_X`,
   `TauCeti.ratFuncMapRingHom_C`, and `TauCeti.algebraMap_ratFuncMapRingHom`: evaluation and tower
   compatibility of `TauCeti.ratFuncMapRingHom`.
@@ -42,7 +44,7 @@ absolute Galois group, acts on the rational function field.
   `K(X) → F → Q` sharing the image of `X` agree on all of `K(X)`.
 * `RatFunc.mapRingEquiv_algebraMap_ratFunc`: for such an algebra map from `K(X)` to `L(X)`, the
   coefficient map of an automorphism of `L` fixing the image of `K` fixes the image of `K(X)`.
-* `RatFunc.mapRingHom_algebraMap`: Mathlib's `RatFunc.mapRingHom φ` restricts to `φ` on
+* `TauCeti.RatFunc.mapRingHom_algebraMap`: Mathlib's `RatFunc.mapRingHom φ` restricts to `φ` on
   polynomials.
 -/
 
@@ -126,13 +128,6 @@ theorem isScalarTower_of_algebraMap_C {F K : Type*} [Field F] [Field K] [Algebra
   intro c
   rw [IsScalarTower.algebraMap_apply F K (RatFunc K), algebraMap_eq_C, algebraMap_eq_C, hC]
 
-end TauCeti.RatFunc
-
-namespace RatFunc
-
-open TauCeti.RatFunc
-open scoped Polynomial
-
 /-- On polynomials, Mathlib's coefficient map `RatFunc.mapRingHom φ` is `φ`. -/
 @[simp]
 theorem mapRingHom_algebraMap {K R : Type*} [CommRing K] [IsDomain K] [CommRing R] [IsDomain R]
@@ -140,7 +135,7 @@ theorem mapRingHom_algebraMap {K R : Type*} [CommRing K] [IsDomain K] [CommRing 
     mapRingHom φ hφ (algebraMap K[X] (RatFunc K) p) = algebraMap R[X] (RatFunc R) (φ p) := by
   simpa [coe_mapRingHom_eq_coe_map] using map_apply_div φ hφ p 1
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace TauCeti
 
@@ -182,6 +177,14 @@ noncomputable def ratFuncMapRingHom (K L : Type*) [Field K] [Field L] [Algebra K
   _root_.RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap K L))
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
       (Polynomial.map_injective _ (algebraMap K L).injective))
+
+/-- The canonical coefficient homomorphism of rational function fields is induced by the
+polynomial coefficient homomorphism. -/
+theorem ratFuncMapRingHom_eq_mapRingHom (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    ratFuncMapRingHom K L = _root_.RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap K L))
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ (algebraMap K L).injective)) := by
+  rw [ratFuncMapRingHom]
 
 /-- On polynomials, `TauCeti.ratFuncMapRingHom` applies `Polynomial.map (algebraMap K L)`. -/
 @[simp]
@@ -272,7 +275,7 @@ theorem algebraMap_ratFunc_apply_eq {F Q : Type*} [CommRing F] [CommRing Q]
       ((IsScalarTower.toAlgHom L (RatFunc L) Q).restrictScalars K).comp
           (IsScalarTower.toAlgHom K (RatFunc K) (RatFunc L)) =
         (IsScalarTower.toAlgHom K F Q).comp (IsScalarTower.toAlgHom K (RatFunc K) F) :=
-    _root_.RatFunc.algHom_ext (by simp [hX, hX'])
+    RatFunc.algHom_ext (by simp [hX, hX'])
   exact congr($hhom w)
 
 end Polynomial

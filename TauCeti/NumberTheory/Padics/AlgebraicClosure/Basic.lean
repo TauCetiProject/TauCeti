@@ -41,8 +41,6 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
   of `K` is the product over the embeddings of `K` that extend to `G_{ℚ_p}`.
 * `TauCeti.norm_algebraNorm_sub_one_lt`
 * `TauCeti.norm_algebraNorm_sub_algebraNorm_lt`
-* `TauCeti.place_ratCast_padicAlgCl`: an embedding into `PadicAlgCl q` restricts to the `q`-adic
-  absolute value on `ℚ`.
 -/
 
 public section
@@ -282,14 +280,5 @@ theorem exists_mem_norm_sub_lt_of_mem_adjoin (p : ℕ) [Fact p.Prime]
     · exact subset_closure hx
   obtain ⟨y₀, hy₀, h⟩ := Metric.mem_closure_iff.1 (hle hy') ε hε
   exact ⟨y₀, hy₀, by rwa [← dist_eq_norm]⟩
-
-/-- An embedding into `PadicAlgCl q` restricts on `ℚ` to the `q`-adic absolute value. -/
-theorem place_ratCast_padicAlgCl {K : Type*} [Field K] [Algebra ℚ K] (q : ℕ) [Fact q.Prime]
-    (φ : K →ₐ[ℚ] AlgebraicClosure ℚ_[q]) (r : ℚ) :
-    place φ.toRingHom (r : K) = Rat.AbsoluteValue.padic q r := by
-  rw [place_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_ratCast,
-    Rat.AbsoluteValue.padic_eq_padicNorm, ← Padic.eq_padicNorm, ← PadicAlgCl.norm_extends,
-    map_ratCast]
-
 
 end TauCeti

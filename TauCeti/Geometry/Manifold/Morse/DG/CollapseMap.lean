@@ -53,6 +53,8 @@ quasi-isomorphic DG Morse complexes
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self`:
+  in degree zero, the diagonal entries of the continuation cocycle are the classes of the tracks.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexCollapseHom`: under the Morse–Smale
   condition, the continuation map of a homotopy of collapse maps is a quasi-isomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseComplex_of_homotopic`: homotopic collapse
@@ -181,6 +183,22 @@ theorem barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν
         (hX.morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc) hθ₀ hθ₁ H
         T).ν x y :=
   (rfl)
+
+/-- **The diagonal of the continuation cocycle of a homotopy of collapse maps, in degree zero.**
+Its entry at a critical point `x`, read in the group ring `R[π₁(Y, y₀)]`, is the class of the track
+`t ↦ H (t, x)` of the homotopy at `x`, a loop at `y₀`: there are no trajectories from `x` to
+itself. -/
+theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    loopChainToGroupAlgebra Y y₀ R
+        ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x x) =
+      MonoidAlgebra.single
+        (MooreLoopSpace.fundamentalGroupHom y₀ (H.mooreTrackLoop (hθ₀ x) (hθ₁ x))) 1 := by
+  rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
+  exact TwistingChainSystem.MarkedHomotopy.loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self
+    hθ₀ hθ₁ H T (Set.isEmpty_coe_sort.2 (hX.morseBrokenTrajectorySpace_self (c := c) x))
 
 end Cocycle
 

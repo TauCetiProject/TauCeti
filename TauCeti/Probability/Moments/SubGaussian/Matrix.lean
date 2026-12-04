@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.Normed.Module.CoveringNumber
@@ -183,7 +184,8 @@ theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabil
   -- Zero proxy forces the matrix to vanish almost everywhere.
   by_cases hK : K = 0
   · subst K
-    have hzero := ae_matrix_eq_zero_of_hasSubgaussianMGF_zero (by simpa using hA)
+    have hzero := ae_matrix_eq_zero_of_hasSubgaussianMGF_zero
+      (by simpa only [zero_pow (by decide : (2 : ℕ) ≠ 0)] using hA)
     have hnull : μ {ω | 0 < ‖A ω‖} = 0 := by
       rw [measure_eq_zero_iff_ae_notMem]
       filter_upwards [hzero] with ω hω
@@ -264,3 +266,44 @@ theorem iIndepFun.measureReal_l2_opNorm_gt_le_of_card_le_two_mul [DecidableEq n]
 end RandomMatrix
 
 end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+/-- For every positive probability tolerance, square matrices of bounded size with independent
+sub-Gaussian entries admit a uniform Euclidean operator-norm cutoff. -/
+theorem exists_measureReal_l2_opNorm_gt_le_of_card_le (K : ℝ≥0) (N : ℕ)
+    {p : ℝ} (hp : 0 < p) :
+    ∃ R : ℝ, 1 ≤ R ∧
+      ∀ {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n] {P : Measure Ω}
+        {A : Ω → Matrix n n ℝ},
+        iIndepFun (fun ij : n × n ↦ fun ω ↦ A ω ij.1 ij.2) P →
+        (∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) K P) →
+        Fintype.card n ≤ N → P.real {ω | R < ‖A ω‖} ≤ p := by
+  let q := min p 1
+  have hq : 0 < q := lt_min hp zero_lt_one
+  let t := √(log (2 / q))
+  have ht₂ : t ^ 2 = log (2 / q) := by
+    apply sq_sqrt (log_nonneg ((le_div_iff₀ hq).2 ?_))
+    rw [one_mul]
+    exact (min_le_right p 1).trans (by norm_num)
+  have htail : 2 * exp (-(t ^ 2)) = q := by
+    rw [ht₂, exp_neg, exp_log (by positivity)]
+    field_simp
+  let R := max 1 (8 * ((K : ℝ) + 1) * (√N + √N + t))
+  refine ⟨R, le_max_left _ _, ?_⟩
+  intro Ω n _ _ _ P A hind hA hN
+  have := hind.isProbabilityMeasure
+  have hKReal : (K : ℝ) ≤ ((K : ℝ) + 1) ^ 2 := by nlinarith [K.coe_nonneg]
+  have hK : K ≤ (K + 1) ^ 2 := by exact_mod_cast hKReal
+  have hdN : √(Fintype.card n : ℝ) ≤ √N := sqrt_le_sqrt (by exact_mod_cast hN)
+  have hR : 8 * ((K : ℝ) + 1) * (√(Fintype.card n) + √(Fintype.card n) + t) ≤ R := by
+    calc
+      _ ≤ 8 * ((K : ℝ) + 1) * (√N + √N + t) := by gcongr
+      _ ≤ R := le_max_right _ _
+  have hnorm := hind.measureReal_matrix_l2_opNorm_gt_le (fun i j ↦ (hA i j).mono hK)
+    (t := t) (sqrt_nonneg _)
+  rw [NNReal.coe_add, NNReal.coe_one, htail] at hnorm
+  exact ((measureReal_mono (fun _ hω ↦ hR.trans_lt hω) (measure_ne_top _ _)).trans
+    hnorm).trans (min_le_left _ _)
+
+end TauCeti.Probability

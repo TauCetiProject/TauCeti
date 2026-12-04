@@ -167,7 +167,7 @@ def diffeomorphOfEquivariant :
     ManifoldTotalSpace H (Extend P ρ hρ) ≃ₘ^n⟮IB.prod IH, IB.prod IH⟯ ManifoldTotalSpace H Q :=
   PrincipalBundle.diffeomorphOfEquivariant H (fun b ↦ equivOfEquivariant ρ hρ φ hφ b)
     (equivOfEquivariant_smul ρ hρ φ hφ) <| by
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     intro x₀
     let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
     let eP := trivializationAt G P b₀

@@ -19,6 +19,10 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
+  invertible matrices and back recovers the action.
+* `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
+  `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
 -/
 
 public section
@@ -39,5 +43,27 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
+
+/-- Passing a representation on a finite function space to invertible matrices and back recovers
+its original action. The inverse of the matrix-to-linear units equivalence is written in simp
+normal form. -/
+@[simp]
+theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
+    (ρ : Representation A G (n → A)) :
+    ofGL ((Units.mapEquiv (LinearMap.toMatrixAlgEquiv' (R := A) (n := n)).toMulEquiv : _ →* _).comp
+      ρ.asGroupHom) = ρ := by
+  apply MonoidHom.ext
+  intro g
+  exact congrArg Units.val
+    ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
+      (ρ.asGroupHom g))
+
+/-- Viewing a homomorphism `r : Γ →* GL_n(R)` as a linear representation via
+`Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`. -/
+theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) :
+    ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp r) :
+      Representation R Γ (n → R)) = ofGL r := by
+  ext g v i
+  simp [Matrix.toLin'_apply']
 
 end Representation

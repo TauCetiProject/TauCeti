@@ -33,6 +33,8 @@ morphism of complexes from `shiftedModuleComplex hM (q + 1)` to the shift by one
 
 * `TauCeti.shiftedModuleComplexHomologyEquiv_shiftedModuleComplexActHomology`: the action of a
   cycle of degree zero is the action of its class on `H(ℳ)`, up to the Koszul sign.
+* `TauCeti.shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMul`: without the
+  Koszul sign, it is the action of its class on `H(ℳ)`.
 
 ## References
 
@@ -244,6 +246,31 @@ theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMul_f {a : A} (ha : a ∈
     (shiftedModuleComplexXEquiv hM q n (((shiftedModuleComplexMul hM ha hda q).f n).hom α) : M) =
       op a • (shiftedModuleComplexXEquiv hM q n α : M) :=
   shiftedModuleComplexXEquiv_shiftedModuleComplexMulX hM ha q n α
+
+/-- **The action of a cycle of degree zero without the Koszul sign is the action of its class**:
+under the identifications `shiftedModuleComplexHomologyEquiv`, the map induced on cohomology by
+`shiftedModuleComplexMul`, the right action of a cycle `a` of degree zero on
+`shiftedModuleComplex hM q`, is the action on `H^{n + q}(ℳ)` of the class of `a` in `H(A)`. -/
+@[simp]
+theorem shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMul {a : A}
+    (ha : a ∈ 𝒜 0) (hda : d a = 0) (q n : ℤ)
+    (c : (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology n) :
+    (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q n
+        ((HomologicalComplex.homologyMap (shiftedModuleComplexMul hM ha hda q) n).hom c) :
+          hM.Cohomology) =
+      (hM.cohomologyAction
+        (Ideal.Quotient.mk h.boundaries.asIdeal ⟨a, h.mem_cycles.mpr hda⟩)).unop
+          (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q n c) := by
+  obtain ⟨α, hα, rfl⟩ := (shiftedModuleComplex.{uR, uA, uM, uP} hM
+    q).exists_homologyπ_moduleCatCyclesMk_eq (n + 1) (by simp) c
+  rw [HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
+    shiftedModuleComplexHomologyEquiv_homologyπ, shiftedModuleComplexHomologyEquiv_homologyπ,
+    hM.cohomologyAction_mk, ← Submodule.Quotient.mk_smul]
+  congr 1
+  ext
+  rw [shiftedModuleComplexXEquiv_shiftedModuleComplexMul_f]
+  -- The opposite cycle `op ⟨a, _⟩` acts on `ℳ` as `op a` does, by definition of the action.
+  rfl
 
 end Action
 

@@ -59,7 +59,10 @@ Hartshorne's exercise describes only sections over open subsets of `X`.
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_comp_map`: naturality in the vector bundle;
 * `TauCeti.AlgebraicGeometry.totalSpaceSchemeBaseChangeIso`: the total space of `f^* E` is the
   base change of the total space of `E`, naturally in `E`.
-* `TauCeti.AlgebraicGeometry.totalSpacePullbackFst`: the projection `𝕍(f^* E) ⟶ 𝕍(E)`;
+* `TauCeti.AlgebraicGeometry.totalSpacePullbackFst`: the projection `𝕍(f^* E) ⟶ 𝕍(E)`, the first
+  projection of `Y ×_X 𝕍(E)` under `totalSpaceSchemeBaseChangeIso`
+  (`totalSpaceSchemeBaseChangeIso_hom_app_left_fst`,
+  `totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst`);
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_map_comp_totalSpacePullbackFst`: the projection
   acts on sections by the composition isomorphism `(q ≫ f)^* E ≅ q^* f^* E`.
 
@@ -315,10 +318,22 @@ lemma totalSpaceSchemeBaseChangeIso_hom_app_left_fst :
   exact (Category.assoc _ _ _).trans
     (congrArg (_ ≫ ·) (relativeSpecSymmetricAlgebraBaseChangeIso_hom_app_left_fst f _))
 
+/-- The inverse of `totalSpaceSchemeBaseChangeIso` followed by the projection
+`totalSpacePullbackFst` is the first projection of the fibre product `Y ×_X 𝕍(E)`. -/
+@[reassoc]
+lemma totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst :
+    ((totalSpaceSchemeBaseChangeIso f).inv.app E).left ≫ (totalSpacePullbackFst f E).left =
+      Limits.pullback.fst ((totalSpaceScheme X).obj E).hom f := by
+  rw [← totalSpaceSchemeBaseChangeIso_hom_app_left_fst]
+  -- `rw [AffineSchemeOver.inv_left_hom_left_assoc]` fails: `@IsAffineHom` only has type
+  -- `MorphismProperty Scheme` after unfolding, so the goal is not type-correct at implicit
+  -- transparency.
+  exact AffineSchemeOver.inv_left_hom_left_assoc ((totalSpaceSchemeBaseChangeIso f).app E) _
+
 /-- The linear functional on `(q ≫ f)^* E^∨` of the projection to `𝕍(E)` of a point `t` of
 `𝕍(f^* E)` over `q : T ⟶ Y` is the base-change map `(q ≫ f)^* E^∨ ≅ q^* f^* E^∨ ⟶ q^* (f^* E)^∨`
 followed by the linear functional of `t`. -/
-private lemma relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst
+lemma relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst
     {T : Over Y} (t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
       ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E))) :
     relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -46,7 +47,9 @@ Along a `Cⁿ` family `U : P → H^s(E, F)` with `s > n + dim E / 2`, the contin
 are `Cⁿ` jointly in the parameter and the point: `p ↦ u_p (g p)` is `Cⁿ` for every `Cⁿ` map `g`
 (`ContDiff.toZeroAtInfty_apply`). This follows from the regularity of evaluation on spaces of
 `C^n` functions with derivatives bounded by the norm
-(`TauCeti.contDiffOn_apply_of_forall_norm_iteratedFDeriv_le`).
+(`TauCeti.contDiffOn_apply_of_forall_norm_iteratedFDeriv_le`). The parameter derivative of the
+continuous representatives of a real family differentiable in `H^s` again lies in `H^s`
+(`BesselPotentialSpace.fderiv_apply_mem_realSobolevFunctions`).
 
 ## References
 
@@ -60,6 +63,7 @@ noncomputable section
 
 open MeasureTheory Module Set TemperedDistribution Filter TopologicalSpace
 open scoped SchwartzMap BesselPotentialSpace ZeroAtInfty Distributions BoundedContinuousFunction
+open scoped ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -115,6 +119,14 @@ def toZeroAtInfty (hs : finrank ℝ E < 2 * s) : H^{s}(E, F) →L[ℂ] C₀(E, F
     intro x
     simpa using hbound u (toZeroAtInftyₗ hs u).continuous
       (coeFn_inclusionLp_ae_eq_toZeroAtInftyₗ h0 hs u) 0 le_rfl x
+
+/-- Above the continuous Sobolev embedding threshold, point evaluation of any coordinate is
+continuous on the product of Bessel-potential spaces. -/
+theorem continuous_toZeroAtInfty_piLp_apply {ι : Type*}
+    (hs : finrank ℝ E < 2 * s) (i : ι) (x : E) :
+    Continuous fun u : PiLp 2 (fun _ : ι ↦ H^{s}(E, F)) ↦ toZeroAtInfty hs (u i) x :=
+  ((ZeroAtInftyContinuousMap.evalCLM ℂ x ∘L toZeroAtInfty hs).continuous.comp
+    (PiLp.continuous_apply 2 _ i)).congr fun _ ↦ by simp
 
 section ZeroAtInfty
 
@@ -239,6 +251,28 @@ theorem contDiff_toZeroAtInfty {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s) (u
   exact MemSobolev.contDiff_of_ae_eq (by linarith) (memSobolev_inclusionLp h0 u)
     (toZeroAtInfty _ u).continuous (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u)
 
+/-- If an indexed family has the same underlying distributions in every higher Sobolev order,
+one common order has smooth continuous representatives in all coordinates. -/
+theorem exists_contDiff_toZeroAtInfty_of_forall_toDistr_eq {ι : Type*}
+    (u : ι → H^{s}(E, F)) (v : (t : ℝ) → s ≤ t → ι → H^{t}(E, F))
+    (hv : ∀ t h i, (v t h i).toDistr = (u i).toDistr) :
+    ∃ (t : ℝ) (hst : s ≤ t) (ht : finrank ℝ E < 2 * t),
+      ∀ i, ContDiff ℝ ∞ (toZeroAtInfty ht (v t hst i)) := by
+  let T (k : ℕ) : ℝ := max s (finrank ℝ E + k + 1)
+  have hst (k : ℕ) : s ≤ T k := le_max_left _ _
+  have hTk (k : ℕ) : finrank ℝ E + 2 * (k : ℝ) < 2 * T k := by
+    have hle := le_max_right s ((finrank ℝ E : ℝ) + k + 1)
+    have hdim : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+    dsimp only [T]
+    linarith [hle, hdim]
+  have hT (k : ℕ) : (finrank ℝ E : ℝ) < 2 * T k := by
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith [hTk k, hk]
+  refine ⟨T 0, hst 0, hT 0, fun i ↦ contDiff_infty.2 fun k ↦ ?_⟩
+  rw [toZeroAtInfty_congr (hr := hT k) (v := v (T k) (hst k) i)
+    ((hv (T 0) (hst 0) i).trans (hv (T k) (hst k) i).symm)]
+  exact contDiff_toZeroAtInfty (hTk k) _
+
 /-- **The quantitative Sobolev embedding into `C^k`.** For `s > k + dim E / 2` there is a
 constant `C` such that the derivatives of order at most `k` of the Sobolev embedding of every
 `u ∈ H^s` are bounded by `C ‖u‖_{H^s}`. -/
@@ -328,5 +362,38 @@ theorem _root_.ContDiff.toZeroAtInfty_apply {P : Type*} [NormedAddCommGroup P] [
   convert h.comp (hU.prodMk hg) using 1
   ext p
   simp [Φ]
+
+/-- **Parameter derivatives of a family of Sobolev functions.** Let `s > dim E / 2`, let
+`U : P → H^s(E)` be differentiable at `p`, and let the continuous representatives of `U q` be the
+real functions `g q`. Then for every direction `v` the parameter derivative
+`x ↦ ∂_v g_p (x)` lies in `H^s(E)`. -/
+theorem fderiv_apply_mem_realSobolevFunctions {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {p : P} (hs : finrank ℝ E < 2 * s) {U : P → H^{s}(E)}
+    (hU : DifferentiableAt ℝ U p) {g : P → E → ℝ}
+    (hg : ∀ q x, toZeroAtInfty hs (U q) x = (g q x : ℂ)) (v : P) :
+    (fun x ↦ fderiv ℝ (fun q ↦ g q x) p v) ∈ realSobolevFunctions E s 2 := by
+  have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul hs
+  -- At each point, evaluation of the continuous representative is a bounded functional on `H^s`.
+  have hev (x : E) :
+      toZeroAtInfty hs (fderiv ℝ U p v) x = (fderiv ℝ (fun q ↦ g q x) p v : ℂ) := by
+    set Φ : H^{s}(E) →L[ℝ] ℂ :=
+      (ZeroAtInftyContinuousMap.evalCLM ℝ x).comp ((toZeroAtInfty hs).restrictScalars ℝ)
+    have h1 : HasFDerivAt (fun q ↦ (g q x : ℂ)) (Φ.comp (fderiv ℝ U p)) p := by
+      convert Φ.hasFDerivAt.comp p hU.hasFDerivAt using 1
+      ext q
+      simp [Φ, hg]
+    have h2 : DifferentiableAt ℝ (fun q ↦ g q x) p := by
+      simpa [Function.comp_def] using (Complex.reCLM.hasFDerivAt.comp p h1).differentiableAt
+    -- Both `Φ ∘ ∂U` and the real derivative of `q ↦ g q x` differentiate `q ↦ g q x`.
+    have h3 : HasFDerivAt (fun q ↦ (g q x : ℂ))
+        (Complex.ofRealCLM.comp (fderiv ℝ (fun q ↦ g q x) p)) p := by
+      simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
+        Complex.ofRealCLM.hasFDerivAt.comp p h2.hasFDerivAt
+    simpa only [Φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      ZeroAtInftyContinuousMap.evalCLM_apply, Complex.ofRealCLM_apply] using
+      congrArg (· v) (h1.unique h3)
+  rw [mem_realSobolevFunctions_iff_exists_inclusionLp_ae_eq h0]
+  exact ⟨fderiv ℝ U p v,
+    (coeFn_inclusionLp_ae_eq_toZeroAtInfty (hs := hs) h0 _).trans (.of_forall hev)⟩
 
 end BesselPotentialSpace

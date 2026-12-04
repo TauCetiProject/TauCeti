@@ -18,8 +18,8 @@ when comparing the fundamental groupoid of a space with those of its subspaces, 
 induced by a continuous map is injective on objects exactly when the map is injective (as
 `CategoryTheory.Subgroupoid.im` requires), membership of a path class in a subgroupoid is
 unchanged by transporting its endpoints along equalities, a path that stays at its start has the
-class of an identity, and the induced functor of a composite
-acts on a single morphism as the composite of the induced functors.
+class of an identity, paths that agree at every time have the same class, and the induced functor
+of a composite acts on a single morphism as the composite of the induced functors.
 
 ## Main declarations
 
@@ -31,7 +31,11 @@ acts on a single morphism as the composite of the induced functors.
   subgroupoid of the fundamental groupoid is unchanged by casting its endpoints along equalities.
 * `Path.Homotopic.Quotient.mk_eq_eqToHom_of_forall_apply_eq`: a path that stays at its start has
   the class of an identity, read along the equality of its endpoints.
+* `Path.Homotopic.Quotient.eqToHom_comp_mk_eq_mk_of_forall_apply_eq`: two paths that agree at
+  every time have the same class, read along the equality of their starting points.
 * `FundamentalGroupoid.map_comp_map`: the morphism-level form of `FundamentalGroupoid.map_comp`.
+* `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
+  along a continuous map carrying one path to another.
 * `FundamentalGroupoidFunctor.homotopicMapsNatIso_app`: the component at `x` of the natural
   isomorphism induced by a homotopy is the class of its trace at `x`.
 -/
@@ -76,6 +80,18 @@ theorem mk_eq_eqToHom_of_forall_apply_eq {X : Type*} [TopologicalSpace X] {a b :
   rw [eqToHom_refl]
   exact (_root_.FundamentalGroupoid.id_eq_path_refl _).symm
 
+/-- Two paths to the same point which start at equal points and agree at every time have the same
+class, read along the equality of their starting points. -/
+theorem eqToHom_comp_mk_eq_mk_of_forall_apply_eq {X : Type*} [TopologicalSpace X] {a a' b : X}
+    (h : a = a') (γ : Path a' b) (γ' : Path a b) (hγ : ∀ t, γ t = γ' t) :
+    eqToHom (congrArg _root_.FundamentalGroupoid.mk h) ≫
+        (Path.Homotopic.Quotient.mk γ : _root_.FundamentalGroupoid.mk a' ⟶
+          _root_.FundamentalGroupoid.mk b) =
+      (Path.Homotopic.Quotient.mk γ' : _root_.FundamentalGroupoid.mk a ⟶
+        _root_.FundamentalGroupoid.mk b) := by
+  subst h
+  rw [eqToHom_refl, Category.id_comp, Path.ext (funext hγ)]
+
 end Path.Homotopic.Quotient
 
 namespace FundamentalGroupoid
@@ -96,6 +112,19 @@ theorem map_comp_map (g : C(Y, Z)) (f : C(X, Y)) {a b : FundamentalGroupoid X} (
     (map (g.comp f)).map p = (map g).map ((map f).map p) := by
   simp only [map_map]
   exact Path.Homotopic.Quotient.map_comp
+
+/-- Naturality of `FundamentalGroupoid.fromPath` up to `eqToHom` when a continuous map `φ` pushes
+a path `p` forward to `q` up to `Path.cast`. -/
+lemma fromPath_naturality_eqToHom {A : Type*} [TopologicalSpace A] {B : Type*}
+    [TopologicalSpace B] {φ : C(A, B)} {a₁ a₂ : A} {b₁ b₂ : B} (h₁ : φ a₁ = b₁)
+    (h₂ : φ a₂ = b₂) (p : Path a₁ a₂) (q : Path b₁ b₂)
+    (hpq : q = (p.map φ.continuous).cast h₁.symm h₂.symm) :
+    fromPath (.mk q) ≫ eqToHom (_root_.FundamentalGroupoid.ext h₂.symm) =
+      eqToHom (_root_.FundamentalGroupoid.ext h₁.symm) ≫ (map φ).map (fromPath (.mk p)) := by
+  rw [hpq, Path.Homotopic.Quotient.mk_cast]
+  exact (comp_eqToHom_iff _ _ _).2 <|
+    ((Category.assoc _ _ _).trans
+      (conj_eqToHom (p := .mk (p.map φ.continuous)) h₁.symm h₂.symm)).symm
 
 end FundamentalGroupoid
 

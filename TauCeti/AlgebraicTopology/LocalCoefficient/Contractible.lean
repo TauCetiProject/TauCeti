@@ -32,6 +32,11 @@ pairs with contractible ambient space, to homology with constant coefficients.
   (`TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy_hom_app`); its inverse is transport along
   any path from `x` (`TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy_inv_app`).
 
+## Main results
+
+* `TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy_hom_naturality`: the identification of a
+  local system on a contractible space with a constant system is natural in the system.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 3.H.
@@ -102,6 +107,21 @@ theorem isoConstantOfHomotopy_hom_app
   -- The identity comparison of `pullbackIdIso` sits between objects that are only definitionally
   -- equal, so the unit law is applied by `exact`.
   exact (congrArg (· ≫ _) (pullbackIdIso_inv_app_app X L x')).trans (Category.id_comp _)
+
+/-- **The identification of a local system on a contractible space with a constant system is
+natural in the system.** For a null-homotopy `H` of the identity of `X` onto `x` and a morphism of
+local coefficient systems `η : L ⟶ L'`, the identifications of `L` and `L'` with the constant
+systems at their fibres over `x` carry `η` to the constant morphism with value `η` at `x`. -/
+@[reassoc]
+theorem isoConstantOfHomotopy_hom_naturality
+    (H : (ContinuousMap.id X).Homotopy (ContinuousMap.const X x))
+    {L L' : LocalCoefficientSystem.{u, v, w} R X} (η : L ⟶ L') :
+    η ≫ (isoConstantOfHomotopy H L').hom =
+      (isoConstantOfHomotopy H L).hom ≫
+        (constantFunctor X).map (η.app (FundamentalGroupoid.mk x)) := by
+  refine NatTrans.ext (funext fun x' ↦ ?_)
+  simp only [NatTrans.comp_app, isoConstantOfHomotopy_hom_app, constantFunctor_map_app]
+  exact (η.naturality _).symm
 
 /-- At a point `x'`, the inverse of the comparison
 `TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy` is transport along any path from `x` to

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Conjugate
+public import Mathlib.Analysis.Asymptotics.Defs
 
 /-!
 # The subdifferential and conjugate-subgradient reciprocity
@@ -34,6 +35,10 @@ convex.
 * `TauCeti.subgradientImage B f s` — the subgradient image `⋃ x ∈ s, ∂f(x)` of a set `s`.
 
 ## Main statements
+
+* `TauCeti.add_legendreTransformToReal_eq_inner_iff_mem_subdifferential` is the Fenchel–Young
+  equality in the real representative, and `IsMaxOn.legendreTransformToReal_eq` computes that
+  representative at a maximizer of the tilted objective.
 
 * `TauCeti.mem_subdifferential_iff_forall_sub_le` — a subgradient at `x` is a `y` for which `x`
   maximises `x' ↦ B x' y - f x'`, and `TauCeti.mem_subdifferential_iff_add_fenchelConjugate_eq` —
@@ -280,6 +285,14 @@ theorem fenchelConjugate_eq_of_mem_subdifferential (h : y ∈ subdifferential B 
   refine le_antisymm (fenchelConjugate_le B fun x' => ?_) (sub_le_fenchelConjugate B f x y)
   rw [hr, ← EReal.coe_sub]
   exact (mem_subdifferential_iff_forall_sub_le B hr).1 h x'
+
+/-- A minimizer of a linearly tilted real function computes its extended-real conjugate. -/
+theorem _root_.IsMinOn.fenchelConjugate_coe_eq {h : E → ℝ} {A : E →ₗ[ℝ] F →ₗ[ℝ] ℝ}
+    (hx : IsMinOn (fun z ↦ h z - A z y) Set.univ x) :
+    fenchelConjugate A (fun z ↦ (h z : EReal)) y = ((A x y - h x : ℝ) : EReal) := by
+  rw [EReal.coe_sub]
+  exact fenchelConjugate_eq_of_mem_subdifferential A
+    ((mem_subdifferential_coe_iff_isMinOn_sub A h).2 hx)
 
 /-- **The Fenchel–Young equality characterisation of subgradients**: `y ∈ ∂f(x)` exactly when
 `f x + f⋆ y = B x y`. The equality forces both `f x` and `f⋆ y` to be finite. -/
@@ -551,6 +564,111 @@ theorem mem_subdifferential_fenchelConjugate_flip_of_le {g : F → EReal}
   simpa using mem_subdifferential_fenchelConjugate_of_mem_subdifferential B.flip hx
 
 end
+
+section InnerProduct
+
+open Set
+open scoped InnerProductSpace
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {H : E → ℝ}
+
+/-- At any point of finite conjugate value, equality in real Fenchel–Young is equivalent to
+membership in the convex subdifferential of the original function. -/
+theorem add_legendreTransformToReal_eq_inner_iff_mem_subdifferential {p q : E}
+    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    H p + legendreTransformToReal H q = ⟪p, q⟫_ℝ ↔
+      q ∈ subdifferential (innerₗ E) (fun x ↦ (H x : EReal)) p := by
+  rw [mem_subdifferential_iff_add_fenchelConjugate_eq, ← coe_legendreTransformToReal hq,
+    ← EReal.coe_add, innerₗ_apply_apply, EReal.coe_eq_coe_iff]
+
+/-- A maximizer of the tilted objective computes the real Legendre transform. -/
+theorem _root_.IsMaxOn.legendreTransformToReal_eq {p q : E}
+    (hp : IsMaxOn (fun x ↦ ⟪x, q⟫_ℝ - H x) univ p) :
+    legendreTransformToReal H q = ⟪p, q⟫_ℝ - H p := by
+  have hp' : IsMinOn (fun x ↦ H x - innerₗ E x q) univ p := by
+    simpa only [innerₗ_apply_apply, neg_sub] using hp.neg
+  rw [legendreTransformToReal_apply, hp'.fenchelConjugate_coe_eq, innerₗ_apply_apply,
+    EReal.toReal_coe]
+
+end InnerProduct
+
+section SubdifferentialNhds
+
+open Filter
+open scoped Topology
+
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [AddCommMonoid F]
+  [Module ℝ F] {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {f : E → EReal} {x : E}
+
+variable (B) in
+/-- The filter of pairs `(x', y')`, with `y'` a subgradient of `f : E → EReal` at `x'` for the
+pairing `B`, as `x'` tends to `x`: the restriction of `comap Prod.fst (𝓝 x) = 𝓝 x ×ˢ ⊤` to the
+graph of the subdifferential. Asymptotic statements about the subdifferential near `x`, such as its
+first-order expansion
+`(fun p ↦ p.2 - y - A (p.1 - x)) =o[subdifferentialNhds B f x] fun p ↦ p.1 - x`,
+are `Asymptotics` statements along this filter. -/
+def subdifferentialNhds (f : E → EReal) (x : E) : Filter (E × F) :=
+  comap Prod.fst (𝓝 x) ⊓ 𝓟 {p | p.2 ∈ subdifferential B f p.1}
+
+theorem subdifferentialNhds_def :
+    subdifferentialNhds B f x = comap Prod.fst (𝓝 x) ⊓ 𝓟 {p | p.2 ∈ subdifferential B f p.1} :=
+  (rfl)
+
+theorem eventually_subdifferentialNhds {P : E × F → Prop} :
+    (∀ᶠ p in subdifferentialNhds B f x, P p) ↔
+      ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential B f x', P (x', y') := by
+  simp only [subdifferentialNhds, eventually_inf_principal, eventually_comap,
+    Set.mem_ofPred_eq]
+  refine eventually_congr (Eventually.of_forall fun x' => ⟨fun h y' hy' => h _ rfl hy',
+    fun h p hp hp' => ?_⟩)
+  subst hp
+  exact h _ hp'
+
+theorem mem_subdifferentialNhds_iff {s : Set (E × F)} :
+    s ∈ subdifferentialNhds B f x ↔ ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential B f x', (x', y') ∈ s :=
+  eventually_subdifferentialNhds
+
+theorem eventually_mem_subdifferentialNhds :
+    ∀ᶠ p in subdifferentialNhds B f x, p.2 ∈ subdifferential B f p.1 :=
+  mem_inf_of_right (mem_principal_self _)
+
+/-- A map `h` tends to `subdifferentialNhds B f x` along `l` exactly when its first coordinate
+tends to `x` and its second coordinate is eventually a subgradient of `f` at the first. -/
+theorem tendsto_subdifferentialNhds_iff {α : Type*} {l : Filter α} {h : α → E × F} :
+    Tendsto h l (subdifferentialNhds B f x) ↔
+      Tendsto (fun a => (h a).1) l (𝓝 x) ∧ ∀ᶠ a in l, (h a).2 ∈ subdifferential B f (h a).1 := by
+  rw [subdifferentialNhds_def, tendsto_inf, tendsto_comap_iff, tendsto_principal]
+  rfl
+
+theorem tendsto_fst_subdifferentialNhds : Tendsto Prod.fst (subdifferentialNhds B f x) (𝓝 x) :=
+  (tendsto_subdifferentialNhds_iff.1 tendsto_id).1
+
+/-- If `u` tends to `x` along `l` and `g a` is eventually a subgradient of `f` at `u a`, then
+`a ↦ (u a, g a)` tends to `subdifferentialNhds B f x`. -/
+theorem tendsto_subdifferentialNhds {α : Type*} {l : Filter α} {u : α → E} {g : α → F}
+    (hu : Tendsto u l (𝓝 x)) (hg : ∀ᶠ a in l, g a ∈ subdifferential B f (u a)) :
+    Tendsto (fun a => (u a, g a)) l (subdifferentialNhds B f x) :=
+  tendsto_subdifferentialNhds_iff.2 ⟨hu, hg⟩
+
+end SubdifferentialNhds
+
+section SubdifferentialNhdsNormed
+
+open Filter
+open scoped Topology
+
+variable {E F G : Type*} [SeminormedAddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
+  [SeminormedAddCommGroup G] {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {f : E → EReal} {x : E}
+
+/-- A function `g` of the pairs `(x', y')` is `o(‖x' - x‖)` along `subdifferentialNhds B f x`
+exactly when, for every `ε > 0`, every subgradient `y'` of `f` at every point `x'` close enough to
+`x` satisfies `‖g (x', y')‖ ≤ ε * ‖x' - x‖`. -/
+theorem isLittleO_subdifferentialNhds_iff {g : E × F → G} :
+    g =o[subdifferentialNhds B f x] (fun p => p.1 - x) ↔
+      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential B f x', ‖g (x', y')‖ ≤ ε * ‖x' - x‖ := by
+  simp only [Asymptotics.isLittleO_iff, eventually_subdifferentialNhds]
+
+end SubdifferentialNhdsNormed
 
 end TauCeti
 

@@ -32,7 +32,9 @@ the error terms that derived limits of towers cannot see.
 * `CategoryTheory.Functor.IsProZero`: pro-zero diagrams.
 * `CategoryTheory.Functor.isProZero_iff_forall_exists_le`: the form of the condition for inverse
   systems indexed by a preorder.
-* `CategoryTheory.Functor.IsProZero.isZero_of_isLimit`: a limit of a pro-zero diagram is zero.
+* `CategoryTheory.Functor.IsProZero.isZero_of_isLimit`: a limit of a pro-zero diagram is zero;
+  dually, `CategoryTheory.Functor.isZero_of_isColimit_of_forall_exists`: a colimit of a diagram
+  whose every term is killed by a map out of it is zero.
 * `CategoryTheory.Functor.IsProZero.of_mono`, `CategoryTheory.Functor.IsProZero.of_epi`: closure
   of pro-zero diagrams under componentwise subobjects and quotients.
 * `CategoryTheory.MorphismProperty.forall_exists_iff_forall_exists_le` and
@@ -143,6 +145,17 @@ lemma isProZero_iff_forall_exists_le {ι : Type u₃} [Preorder ι] (F : ιᵒ�
 
 /-- The limit of a pro-zero diagram is a zero object. -/
 lemma IsProZero.isZero_of_isLimit {F : J ⥤ C} (hF : F.IsProZero) {c : Cone F} (hc : IsLimit c) :
+    IsZero c.pt := by
+  rw [IsZero.iff_id_eq_zero]
+  refine hc.hom_ext fun j ↦ ?_
+  obtain ⟨i, f, hf⟩ := hF j
+  rw [← c.w f, hf]
+  simp
+
+/-- Dually, the colimit of a diagram is a zero object when every term is killed by some map of the
+diagram out of it, that is, when the opposite diagram is pro-zero. -/
+lemma isZero_of_isColimit_of_forall_exists {F : J ⥤ C}
+    (hF : ∀ j, ∃ (i : J) (f : j ⟶ i), F.map f = 0) {c : Cocone F} (hc : IsColimit c) :
     IsZero c.pt := by
   rw [IsZero.iff_id_eq_zero]
   refine hc.hom_ext fun j ↦ ?_

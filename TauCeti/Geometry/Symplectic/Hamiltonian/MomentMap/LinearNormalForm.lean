@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.CoisotropicModel.Equivarian
 
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
-import TauCeti.Order.ModularLattice
+import TauCeti.Order.ModularLattice.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Semisimple
 
@@ -568,7 +568,7 @@ private theorem toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk
       (hσ.symplecticSliceRepresentation hσG) k (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk u' := by
   simp only [MonoidHom.comp_apply, LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply,
-    LinearEquiv.coe_coe, symplecticSliceRepresentation_mk]
+    LinearEquiv.coe_toLinearMap, symplecticSliceRepresentation_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext h.symm)
 
 variable (hσ : σ.IsNondegenerate)

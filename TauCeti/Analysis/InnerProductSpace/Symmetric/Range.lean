@@ -80,6 +80,12 @@ theorem rangeEquiv_toLinearMap (hT : T.IsSymmetric) :
 theorem rangeEquiv_apply (hT : T.IsSymmetric) (x : T.range) :
     (hT.rangeEquiv x : E) = T x := (rfl)
 
+/-- The range automorphism of a symmetric operator is symmetric. -/
+theorem rangeEquiv_isSymmetric (hT : T.IsSymmetric) :
+    hT.rangeEquiv.toLinearMap.IsSymmetric := by
+  rw [rangeEquiv_toLinearMap]
+  exact hT.restrict_invariant fun x (_ : x ∈ T.range) ↦ T.mem_range_self x
+
 /-- Applying the operator to its range inverse recovers the input. -/
 @[simp]
 theorem apply_rangeEquiv_symm (hT : T.IsSymmetric) (x : T.range) :
@@ -110,7 +116,7 @@ theorem moorePenroseInverse_eq_rangeEquiv_symm_comp (hT : T.IsSymmetric) :
       simp only [Submodule.coe_orthogonalProjectionOnto_apply, rangeEquiv_apply,
         hT.apply_starProjection_range,
         Submodule.starProjection_eq_self_iff.mpr (T.mem_range_self x)]
-    simp only [B, comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe,
+    simp only [B, comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearMap.coe_coe, hproj, LinearEquiv.symm_apply_apply,
       Submodule.coe_orthogonalProjectionOnto_apply]
   refine (isMoorePenroseInverse_iff_eq_moorePenroseInverse T).mp

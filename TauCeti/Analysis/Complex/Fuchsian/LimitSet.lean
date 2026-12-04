@@ -122,7 +122,7 @@ by the multiples of `t ≠ 0` runs off to `∞` along the horizontal line at hei
 theorem limitSet_zpowers_upperRightHom {t : ℝ} (ht : t ≠ 0) :
     (zpowers (upperRightHom t)).limitSet = {∞} := by
   have hpow (k : ℤ) : upperRightHom t ^ k • UpperHalfPlane.I = (k * t) +ᵥ UpperHalfPlane.I := by
-    rw [← AddChar.map_zsmul_eq_zpow, upperRightHom_smul, zsmul_eq_mul]
+    rw [← AddChar.map_zsmul_eq_zpow, TauCeti.UpperHalfPlane.upperRightHom_smul, zsmul_eq_mul]
   ext ξ
   induction ξ using OnePoint.rec with
   | infty =>

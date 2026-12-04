@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
-public import TauCeti.Topology.Convenient.CompactlyGenerated
+public import TauCeti.Topology.Convenient.Category
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 
 /-!
@@ -113,6 +113,6 @@ theorem normalizedCubicalChainComplexGeneratedByIso_inv_app_f_ofCube (X : TopCat
   -- Align the native functor's object with the explicit generated-topology carrier.
   simpa only [normalizedCubicalChainComplexXEquiv_apply,
     normalizedCubicalChainComplexXEquiv_symm_apply, NormalizedCubicalChain.map_ofCube,
-    ContinuousMap.equiv_comp_toGeneratedBy] using! hc
+    ContinuousMap.counit_comp_toGeneratedBy] using! hc
 
 end TauCeti

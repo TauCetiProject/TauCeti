@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.Entropy.Equicontinuous
-import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.TopologicalEntropy.Inverse
 import TauCeti.Topology.Instances.EReal
 
@@ -33,6 +33,12 @@ time `0` is the identity, of entropy `0`.
 
 ## Main results
 
+* `Flow.flowBowenEntourage`: continuous-orbit closeness through a closed time window.
+* `Flow.mem_flowBowenEntourage_add`: closeness on two consecutive time blocks concatenates.
+* `Flow.flowBowenEntourage_comp_subset` and `Flow.flowBowenEntourage_inv`: compatibility with
+  composition and inversion of relations.
+* `Flow.flowBowenEntourage_subset_dynEntourage` and
+  `Flow.dynEntourage_subset_flowBowenEntourage`: comparison with the time-one dynamical entourage.
 * `TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: uniform equicontinuity of the
   time-`u` maps for `u` in a compact set of times.
 * `TauCeti.dynEntourage_flow_subset`: the comparison of dynamical entourages of `ϕ s` and `ϕ t`.
@@ -247,3 +253,96 @@ theorem coverEntropyInf_flow_univ [Nonempty X] (t : ℝ) :
 end Compact
 
 end TauCeti
+
+namespace Flow
+
+open Dynamics Set
+open scoped SetRel
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- Pairs whose flow orbits stay in `U` at each time in the closed interval `[0,t]`. -/
+def flowBowenEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (t : ℝ) : SetRel X X :=
+  {p | ∀ s ∈ Icc 0 t, (ϕ s p.1, ϕ s p.2) ∈ U}
+
+/-- Membership in a flow Bowen entourage means staying close at every time of the window. -/
+@[simp]
+theorem mem_flowBowenEntourage_iff (ϕ : Flow ℝ X) {U : SetRel X X} {t : ℝ} {x y : X} :
+    (x, y) ∈ flowBowenEntourage ϕ U t ↔ ∀ s ∈ Icc 0 t, (ϕ s x, ϕ s y) ∈ U :=
+  Iff.rfl
+
+/-- Bowen closeness on two consecutive time blocks concatenates: closeness through `[0, a]`,
+followed by closeness of the time-`a` images through `[0, b]`, gives closeness through
+`[0, a + b]`. -/
+theorem mem_flowBowenEntourage_add (ϕ : Flow ℝ X) {U : SetRel X X} {a b : ℝ} {x y : X}
+    (h₁ : (x, y) ∈ flowBowenEntourage ϕ U a) (h₂ : (ϕ a x, ϕ a y) ∈ flowBowenEntourage ϕ U b) :
+    (x, y) ∈ flowBowenEntourage ϕ U (a + b) := by
+  rw [mem_flowBowenEntourage_iff] at h₁ h₂ ⊢
+  intro t ht
+  by_cases hta : t ≤ a
+  · exact h₁ t ⟨ht.1, hta⟩
+  · have h := h₂ (t - a) ⟨by linarith, by linarith [ht.2]⟩
+    rwa [← ϕ.map_add, ← ϕ.map_add, sub_add_cancel] at h
+
+/-- Composing flow Bowen entourages over the same window lands in the Bowen entourage of the
+composite relation. -/
+theorem flowBowenEntourage_comp_subset (ϕ : Flow ℝ X) (U V : SetRel X X) (t : ℝ) :
+    flowBowenEntourage ϕ U t ○ flowBowenEntourage ϕ V t ⊆ flowBowenEntourage ϕ (U ○ V) t := by
+  rintro ⟨x, y⟩ ⟨z, hxz, hzy⟩ s hs
+  exact SetRel.prodMk_mem_comp (hxz s hs) (hzy s hs)
+
+/-- The inverse of a flow Bowen entourage is the Bowen entourage of the inverse relation. -/
+@[simp]
+theorem flowBowenEntourage_inv (ϕ : Flow ℝ X) (U : SetRel X X) (t : ℝ) :
+    (flowBowenEntourage ϕ U t).inv = flowBowenEntourage ϕ U.inv t := by
+  ext ⟨x, y⟩
+  simp [SetRel.mem_inv]
+
+/-- Continuous-orbit Bowen balls are contained in the corresponding time-one dynamical balls. -/
+theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (n : ℕ) :
+    flowBowenEntourage ϕ U n ⊆ dynEntourage (ϕ 1) U n := by
+  rintro ⟨x, y⟩ hxy
+  rw [mem_dynEntourage]
+  intro j hj
+  rw [← ϕ.map_nsmul, nsmul_one]
+  exact (ϕ.mem_flowBowenEntourage_iff.1 hxy) j ⟨Nat.cast_nonneg _, Nat.cast_le.2 hj.le⟩
+
+/-- Control over one unit of time extends the time-one dynamical entourage to all intervening
+times, at every integer horizon. -/
+theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X}
+    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
+    dynEntourage (ϕ 1) V n ⊆ flowBowenEntourage ϕ U n := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  rintro ⟨x, y⟩ hxy
+  rw [mem_dynEntourage] at hxy
+  rw [mem_flowBowenEntourage_iff]
+  intro t ht
+  let k := min ⌊t⌋₊ m
+  have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
+  have hkt : (k : ℝ) ≤ t :=
+    (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le ht.1)
+  have htk : t ≤ (k : ℝ) + 1 := by
+    dsimp only [k]
+    rcases le_total ⌊t⌋₊ m with h | h
+    · rw [min_eq_left h]
+      exact (Nat.lt_floor_add_one t).le
+    · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
+      exact ht.2
+  have hu : t - k ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hkt, sub_le_iff_le_add'.2 htk⟩
+  have heq (z : X) : ϕ (t - k) ((ϕ 1)^[k] z) = ϕ t z := by
+    rw [← ϕ.map_nsmul, nsmul_one, ← ϕ.map_add, sub_add_cancel]
+  simpa only [heq] using hV _ _ (hxy k hk) _ hu
+
+/-- Closeness through the window `[0,t]` for the time change by `c > 0` is closeness through the
+window `[0,c * t]` for the original flow. -/
+theorem flowBowenEntourage_timeChange (ϕ : Flow ℝ X) (U : SetRel X X) {c : ℝ} (hc : 0 < c)
+    (t : ℝ) : flowBowenEntourage (ϕ.timeChange c) U t = flowBowenEntourage ϕ U (c * t) := by
+  ext ⟨x, y⟩
+  simp only [mem_flowBowenEntourage_iff, timeChange_apply, mem_Icc]
+  refine ⟨fun h s hs ↦ ?_, fun h s hs ↦
+    h _ ⟨mul_nonneg hc.le hs.1, mul_le_mul_of_nonneg_left hs.2 hc.le⟩⟩
+  have hs' : c * (s / c) = s := mul_div_cancel₀ s hc.ne'
+  rw [← hs']
+  exact h _ ⟨div_nonneg hs.1 hc.le, (div_le_iff₀' hc).2 hs.2⟩
+
+end Flow

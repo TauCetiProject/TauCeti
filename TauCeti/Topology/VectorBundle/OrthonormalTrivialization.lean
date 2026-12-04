@@ -20,6 +20,8 @@ coordinate changes used to trivialize the orthonormal frame bundle.
 
 The construction uses Mathlib's `OrthonormalBasis.repr` and the continuous local
 Gram–Schmidt bases in `TauCeti.Topology.VectorBundle.GramSchmidt`.
+`Bundle.Trivialization.norm_symm_apply` and `Bundle.Trivialization.inner_symm_apply_left` record
+that the inverse fibre maps of an isometric linear chart preserve norms and inner products.
 `TauCeti.orthonormalBasisOfOrthonormalSections` additionally turns a pointwise orthonormal family
 of sections matching the fibre rank into a pointwise `OrthonormalBasis` over any `RCLike` field.
 
@@ -237,6 +239,34 @@ theorem exists_orthonormal_trivialization (c : OrthonormalBasis ι ℝ F) (x : B
 end OrthonormalBasis
 
 end
+
+namespace Bundle.Trivialization
+
+variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] {E : B → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (e : Trivialization F (π F E))
+
+/-- A trivialization with isometric fibre maps has isometric inverse fibre maps. -/
+theorem norm_symm_apply (he : ∀ b ∈ e.baseSet, ∀ v : E b, ‖(e ⟨b, v⟩).2‖ = ‖v‖)
+    {b : B} (hb : b ∈ e.baseSet) (u : F) : ‖e.symm b u‖ = ‖u‖ := by
+  rw [← he b hb, e.apply_mk_symm hb]
+
+/-- A linear trivialization with isometric fibre maps preserves inner products: the inner product
+of `e.symm b u` with `v` is that of `u` with the coordinates of `v`. -/
+theorem inner_symm_apply_left [InnerProductSpace ℝ F] [∀ b, InnerProductSpace ℝ (E b)]
+    [e.IsLinear ℝ] (he : ∀ b ∈ e.baseSet, ∀ v : E b, ‖(e ⟨b, v⟩).2‖ = ‖v‖) {b : B}
+    (hb : b ∈ e.baseSet) (u : F) (v : E b) : ⟪e.symm b u, v⟫_ℝ = ⟪u, (e ⟨b, v⟩).2⟫_ℝ := by
+  let A : E b ≃ₗᵢ[ℝ] F :=
+    { toLinearEquiv := e.linearEquivAt ℝ b hb
+      norm_map' := fun v ↦ by simpa [linearEquivAt_apply] using he b hb v }
+  have hA (v : E b) : A v = (e ⟨b, v⟩).2 := by simp [A, linearEquivAt_apply]
+  have hsymm : e.symm b u = A.symm u := by
+    apply A.injective
+    rw [hA, e.apply_mk_symm hb, LinearIsometryEquiv.apply_symm_apply]
+  rw [hsymm, ← A.inner_map_map, ← hA]
+  simp
+
+end Bundle.Trivialization
 
 namespace TauCeti
 

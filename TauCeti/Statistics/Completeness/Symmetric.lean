@@ -12,7 +12,8 @@ import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
@@ -157,7 +158,8 @@ private lemma integrable_and_integral_prod_eq_zero
         ((R : Measure X).prod (Measure.pi fun _ ↦ (Q : Measure X))) ∧
       ∫ p : X × (Fin n → X), g (Fin.cons p.1 p.2)
         ∂(R : Measure X).prod (Measure.pi fun _ ↦ (Q : Measure X)) = 0 := by
-  have hmp := Measure.measurePreserving_finCons (R : Measure X) fun _ : Fin n ↦ (Q : Measure X)
+  have hmp := Measure.measurePreserving_finCons (α := fun _ : Fin (n + 1) ↦ X) R
+    fun _ ↦ (Q : Measure X)
   have hT : (Fin.cons (R : Measure X) fun _ ↦ (Q : Measure X) : Fin (n + 1) → Measure X) =
       fun k ↦ ((Fin.cons R fun _ ↦ Q : Fin (n + 1) → ProbabilityMeasure X) k : Measure X) := by
     funext k
@@ -222,7 +224,8 @@ private lemma ae_eq_zero_pi_succ
       (ν := Measure.pi fun _ : Fin n ↦ (P : Measure X)) A B
     rw [← hAB, integral_prod_symm G (hGi.mono_measure (hAB ▸ Measure.restrict_le_self))]
     exact integral_eq_zero_of_ae (ae_restrict_of_ae (hsection A))
-  have hmp := Measure.measurePreserving_finCons (P : Measure X) fun _ : Fin n ↦ (P : Measure X)
+  have hmp := Measure.measurePreserving_finCons (α := fun _ : Fin (n + 1) ↦ X) P
+    fun _ ↦ (P : Measure X)
   have hT : (Fin.cons (P : Measure X) fun _ ↦ (P : Measure X) : Fin (n + 1) → Measure X) =
       fun _ ↦ (P : Measure X) := by
     funext k

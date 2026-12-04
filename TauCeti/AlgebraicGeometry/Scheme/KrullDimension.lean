@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
 import Mathlib.RingTheory.KrullDimension.Polynomial
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 
 /-!
 # Krull dimension of schemes and extension of the base field
@@ -63,6 +64,8 @@ an irreducibility assumption on the group.
   preimmersion has the Krull dimension of its source.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_opens_eq_iSup_ringKrullDim_stalk`: the Krull
   dimension of an open subscheme is the supremum of the dimensions of its local rings.
+* `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
+  Noetherian scheme.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -135,6 +138,13 @@ theorem topologicalKrullDim_opens_eq_iSup_ringKrullDim_stalk {X : Scheme.{u}} (U
   refine (topologicalKrullDim_eq_iSup_coheight U.toScheme).trans (iSup_congr fun x ↦ ?_)
   rw [ringKrullDim_stalk_eq_coheight]
   exact congrArg _ (coheight_eq_of_isOpenImmersion U.ι (x := x)).symm
+
+/-- On a locally Noetherian scheme every point has finite coheight: the coheight is the Krull
+dimension of the Noetherian local ring at the point. -/
+theorem Scheme.coheight_lt_top {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) :
+    Order.coheight x < ⊤ := by
+  have h := ringKrullDim_lt_top (R := X.presheaf.stalk x)
+  rwa [ringKrullDim_stalk_eq_coheight, ← WithBot.coe_top, WithBot.coe_lt_coe] at h
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/

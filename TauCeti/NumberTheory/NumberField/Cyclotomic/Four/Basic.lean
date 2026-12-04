@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.NumberTheory.NumberField.TotallyPositive
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Basic facts about the Gaussian integers as a ring of integers
@@ -32,7 +34,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `TauCeti.one_add_pow_three_dvd_iff_four_dvd_mul`: in a domain with `2 ≠ 0`, divisibility by
   `(1 + x)³` is divisibility of the product with `1 + x` by `4`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_one`: the minimal polynomial of `i` is
-  `X² + 1`, the hypothesis of the `GaussianRationals` API, which
+  `X² + 1` in any field of characteristic zero, the hypothesis of the `GaussianRationals` API, which
   `GaussianRationals.minpoly_eq_X_sq_sub_C` converts to the `X² - C d` form of the
   quadratic-field API;
 * `IsPrimitiveRoot.apply_intCast_add_intCast_mul_toInteger_of_four`: any ring-homomorphism-like
@@ -104,23 +106,21 @@ end TauCeti
 
 namespace IsPrimitiveRoot
 
-variable {K : Type*} [Field K] [NumberField K] {ζ : K} (hζ : IsPrimitiveRoot ζ 4)
+variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 4)
 include hζ
 
-/-- The minimal polynomial over `ℤ` of a primitive fourth root of unity `i ∈ 𝓞 K` is `X² + 1`.
+/-- The minimal polynomial over `ℤ` of a primitive fourth root of unity `i ∈ 𝓞 K` is `X² + 1`,
+for any field `K` of characteristic zero.
 This is the minimal-polynomial hypothesis of the `GaussianRationals` API;
 `GaussianRationals.minpoly_eq_X_sq_sub_C` converts it to the `X² - C d` form taken by the
 quadratic-field lemmas such as `TauCeti.NumberField.norm_int_add_mul_gen`. -/
-theorem minpoly_toInteger_eq_X_sq_add_one : minpoly ℤ hζ.toInteger = X ^ 2 + 1 := by
-  have h : minpoly ℤ ζ = X ^ 2 + 1 := by
-    rw [← cyclotomic_eq_minpoly hζ (by norm_num), show (4 : ℕ) = 2 ^ (1 + 1) by norm_num,
-      cyclotomic_prime_pow_eq_geom_sum Nat.prime_two]
-    simp [Finset.sum_range_succ, add_comm]
-  -- The image of `hζ.toInteger` in `K` is `ζ` by definition (`IsPrimitiveRoot.coe_toInteger`).
-  rw [← RingOfIntegers.minpoly_coe]
-  exact h
+theorem minpoly_toInteger_eq_X_sq_add_one [CharZero K] :
+    minpoly ℤ hζ.toInteger = X ^ 2 + 1 := by
+  -- `Φ₄ = Φ₂(X²) = X² + 1`.
+  rw [← RingOfIntegers.minpoly_coe, coe_toInteger, ← cyclotomic_eq_minpoly hζ (by norm_num),
+    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two dvd_rfl, cyclotomic_two]
+  simp
 
-omit [NumberField K] in
 /-- Any ring-homomorphism-like map `σ` of `𝓞 K = ℤ[i]` that cubes the fourth roots of unity sends
 `a + b i` to `a - b i`. -/
 theorem apply_intCast_add_intCast_mul_toInteger_of_four
@@ -131,7 +131,7 @@ theorem apply_intCast_add_intCast_mul_toInteger_of_four
   rw [map_add, map_mul, map_intCast, map_intCast, hσ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one]
   linear_combination ((b : 𝓞 K) * hζ.toInteger) * hsq
 
-variable [IsCyclotomicExtension {4} ℚ K]
+variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
 private theorem adjoin_toInteger_four : Algebra.adjoin ℚ {(hζ.toInteger : K)} = ⊤ :=
   IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ
@@ -236,8 +236,9 @@ theorem apply_apply_eq_self_of_four
   ring
 
 /-- A split or ramified rational prime is a product of conjugate Gaussian integers of absolute
-norm `q`. Here `σ` is any ring homomorphism cubing the fourth roots of unity. -/
-theorem exists_natCast_eq_mul_of_mod_four_ne_three {σ : 𝓞 K →+* 𝓞 K}
+norm `q`. Here `σ` is any ring-homomorphism-like map cubing the fourth roots of unity. -/
+theorem exists_natCast_eq_mul_of_mod_four_ne_three
+    {F : Type*} [FunLike F (𝓞 K) (𝓞 K)] [RingHomClass F (𝓞 K) (𝓞 K)] {σ : F}
     (hσ : ∀ x : 𝓞 K, x ^ 4 = 1 → σ x = x ^ 3) {q : ℕ}
     (hq : q.Prime) (hq3 : q % 4 ≠ 3) :
     ∃ β : 𝓞 K, β ≠ 0 ∧ (q : 𝓞 K) = σ β * β ∧ Ideal.absNorm (Ideal.span {β}) = q := by
@@ -331,15 +332,12 @@ namespace NumberField.RingOfIntegers
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
-/-- The absolute norm of `x 𝓞 K` is the norm of `x`, which is nonnegative in `𝓞 K = ℤ[i]` as a
-sum of two squares. -/
+/-- The absolute norm of `x 𝓞 K` is the norm of `x`: `K` is totally complex, so this is
+`natCast_absNorm_span_singleton_of_isTotallyComplex`. -/
 theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
     (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  rw [Ideal.absNorm_span_singleton, Int.natCast_natAbs, abs_eq_self]
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
-  positivity
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
 end NumberField.RingOfIntegers
 

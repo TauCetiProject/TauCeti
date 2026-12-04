@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
-# Upper bounds on logarithm-weighted harmonic sums
+# Upper bounds on harmonic-type sums
 
 From Mathlib's harmonic-number bound `harmonic n ≤ 1 + log n` (`harmonic_le_one_add_log`), the
 tail sum `∑ k ∈ Ioc 1 n, (k : ℝ)⁻¹` is at most `log n`, so bounding `log k ≤ log n` yields
@@ -21,6 +22,10 @@ Near the line `σ = 1`, for any `c ≥ 0` and `σ ≥ 1 - c / log n`, each term 
 `0 ≤ 0`). These bounds control the finite initial Dirichlet polynomial of `L'(σ, χ)` after
 partial summation up to the level `N`.
 
+The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹` whose positive
+denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
+sum `∑_{j=1}^m 1/j`.
+
 ## Main results
 
 * `Nat.sum_Icc_log_div_le_log_sq`: `∑ k ∈ Finset.Icc 1 n, Real.log k / k ≤ (Real.log n) ^ 2`
@@ -28,6 +33,12 @@ partial summation up to the level `N`.
 * `Nat.sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq`:
   `∑ k ∈ Finset.Icc 1 n, Real.log k * k ^ (-σ) ≤ Real.exp c * (Real.log n) ^ 2` for all `n : ℕ`,
   `0 ≤ c`, and `1 - c / Real.log n ≤ σ`.
+* `Finset.sum_inv_le_one_add_log_of_injOn`: if `d i ≤ m` on a finite set `s` and `d` is
+  injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
+* `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
+  contribute at most one harmonic sum on each side.
+* `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
+  lower bound on the distance to any real point of that interval.
 -/
 
 public section
@@ -103,3 +114,92 @@ theorem sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq (n : ℕ) {c σ : ℝ} (hc : 
       mul_le_mul_of_nonneg_left (sum_Icc_log_div_le_log_sq n) (Real.exp_nonneg c)
 
 end Nat
+
+namespace TauCeti
+
+/-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
+`x ∈ [a, b]`. -/
+theorem cast_tsub_add_tsub_le_abs_sub_of_mem_Icc {a b n : ℕ} {x : ℝ} (hx : x ∈ Set.Icc (a : ℝ) b) :
+    ((a - n : ℕ) + (n - b : ℕ) : ℝ) ≤ |x - n| := by
+  have hab : a ≤ b := Nat.cast_le.mp (hx.1.trans hx.2)
+  rcases le_or_gt n a with h | h
+  · rw [Nat.sub_eq_zero_of_le (h.trans hab), Nat.cast_zero, add_zero, Nat.cast_sub h]
+    exact (sub_le_sub_right hx.1 _).trans (le_abs_self _)
+  · rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero, zero_add]
+    rcases le_or_gt b n with hbn | hbn
+    · rw [Nat.cast_sub hbn, abs_sub_comm]
+      exact (sub_le_sub_left hx.2 _).trans (le_abs_self _)
+    · rw [Nat.sub_eq_zero_of_le hbn.le, Nat.cast_zero]
+      exact abs_nonneg _
+
+end TauCeti
+
+namespace Finset
+
+/-- A map `d` into `[0, m]` that is injective where it is positive has `∑ (d i)⁻¹ ≤ 1 + log m`
+over any finite set `s`: its positive values are distinct elements of `[1, m]`. -/
+theorem sum_inv_le_one_add_log_of_injOn {ι : Type*} (s : Finset ι) (m : ℕ) (d : ι → ℕ)
+    (hd : ∀ i ∈ s, d i ≤ m) (hi : Set.InjOn d ↑(s.filter (fun i ↦ 0 < d i))) :
+    (∑ i ∈ s, (d i : ℝ)⁻¹) ≤ 1 + Real.log m := by
+  rw [← sum_filter_add_sum_filter_not _ (fun i ↦ 0 < d i)]
+  have hz : (∑ i ∈ s.filter (fun i ↦ ¬0 < d i), (d i : ℝ)⁻¹) = 0 := by
+    apply sum_eq_zero
+    intro i hi
+    simp [Nat.eq_zero_of_not_pos (mem_filter.mp hi).2]
+  rw [hz, add_zero, ← sum_image (f := fun j : ℕ ↦ (j : ℝ)⁻¹) hi]
+  refine (sum_le_sum_of_subset_of_nonneg (t := Icc 1 m) ?_ (fun n _ _ ↦ by positivity)).trans ?_
+  · intro j hj
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    exact mem_Icc.mpr ⟨(mem_filter.mp hi).2, hd i (mem_filter.mp hi).1⟩
+  · simpa only [harmonic_eq_sum_Icc (n := m), Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+      using harmonic_le_one_add_log m
+
+/-- If all distances from a natural interval `[a, b]` to points of `s` are at most `N`, the
+reciprocal distances sum to at most `2 * harmonic N`: each positive distance occurs at most once
+on each side. Points in the interval contribute zero. -/
+theorem sum_inv_tsub_add_tsub_le_two_mul_harmonic (s : Finset ℕ) {a b N : ℕ} (hab : a ≤ b)
+    (hs : ∀ n ∈ s, (a - n) + (n - b) ≤ N) :
+    (∑ n ∈ s, ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹) ≤ 2 * (harmonic N : ℝ) := by
+  rw [← sum_filter_add_sum_filter_not s (· < a)]
+  have hright :
+      (∑ n ∈ s.filter (fun n ↦ ¬ n < a), ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹) =
+        ∑ n ∈ s.filter (b < ·), ((a - n : ℕ) + (n - b : ℕ) : ℝ)⁻¹ := by
+    symm
+    apply sum_subset
+    · intro n hn
+      obtain ⟨hns, hn⟩ := mem_filter.mp hn
+      exact mem_filter.mpr ⟨hns, by omega⟩
+    · intro n hn hnb
+      obtain ⟨hns, hn⟩ := mem_filter.mp hn
+      have hbn : n ≤ b := by simpa [hns] using hnb
+      simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hn), Nat.sub_eq_zero_of_le hbn]
+  rw [hright, harmonic_eq_sum_Icc, Rat.cast_sum, two_mul]
+  push_cast
+  refine add_le_add (sum_le_sum_of_injOn (a - ·) ?_ ?_ ?_ (fun _ _ _ ↦ by positivity))
+    (sum_le_sum_of_injOn (· - b) ?_ ?_ ?_ (fun _ _ _ ↦ by positivity))
+  · intro i hi j hj heq
+    simp only [mem_coe, mem_filter] at hi hj
+    dsimp at heq
+    omega
+  · intro k hk
+    obtain ⟨n, hn, rfl⟩ := mem_image.mp hk
+    obtain ⟨hns, hn⟩ := mem_filter.mp hn
+    have hd := hs n hns
+    exact mem_Icc.mpr (by omega)
+  · intro n hn
+    have hnb : n ≤ b := (mem_filter.mp hn).2.le.trans hab
+    simp [Nat.sub_eq_zero_of_le hnb]
+  · intro i hi j hj heq
+    simp only [mem_coe, mem_filter] at hi hj
+    dsimp at heq
+    omega
+  · intro k hk
+    obtain ⟨n, hn, rfl⟩ := mem_image.mp hk
+    obtain ⟨hns, hn⟩ := mem_filter.mp hn
+    have hd := hs n hns
+    exact mem_Icc.mpr (by omega)
+  · intro n hn
+    have han : a ≤ n := hab.trans (mem_filter.mp hn).2.le
+    simp [Nat.sub_eq_zero_of_le han]
+
+end Finset

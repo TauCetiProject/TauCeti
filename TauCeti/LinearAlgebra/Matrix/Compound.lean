@@ -48,7 +48,7 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   `Matrix.toMatrix_exteriorPower_map_toLin'`: `A.compound r` represents `exteriorPower.map r` in
   the exterior-power bases.
 * `Matrix.compound_mul`: the Cauchy–Binet formula
-  `(A * B).compound r = A.compound r * B.compound r`.
+  `(A * B).compound r = A.compound r * B.compound r`, from `Matrix.det_submatrix_mul_eq_sum`.
 * `Matrix.compound_zero`, `Matrix.compound_one`, `Matrix.compound_diagonal`,
   `Matrix.compound_zero_right`, `Matrix.compound_ofSingleton`, `Matrix.compound_two_eq_pairMinor`,
   `Matrix.compound_card`: the zero, unit, and diagonal rules and the cases `r = 0, 1, 2, #ι`.
@@ -156,24 +156,7 @@ product of the `r`-th compounds. -/
 theorem compound_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ ν R) (r : ℕ) :
     (A * B).compound r = A.compound r * B.compound r := by
   ext S U
-  let x : Fin r → κ → R := fun i k ↦ A (ofFinEmbEquiv.symm S i) k
-  let y : Fin r → κ → R := fun j k ↦ B k (ofFinEmbEquiv.symm U j)
-  have hAB : (A * B).submatrix (ofFinEmbEquiv.symm S) (ofFinEmbEquiv.symm U) =
-      Matrix.of x * (Matrix.of y)ᵀ := by
-    ext i j
-    simp [x, y, Matrix.mul_apply]
-  have hx (T : Set.powersetCard κ r) : TauCeti.plucker x T = A.compound r S T := by
-    rw [TauCeti.plucker_apply, compound_apply]
-    apply congrArg Matrix.det
-    ext i j
-    simp [x]
-  have hy (T : Set.powersetCard κ r) : TauCeti.plucker y T = B.compound r T U := by
-    rw [TauCeti.plucker_apply, compound_apply, ← det_transpose]
-    apply congrArg Matrix.det
-    ext i j
-    simp [y]
-  rw [compound_apply, hAB, TauCeti.det_mul_transpose_eq_sum_plucker_mul, Matrix.mul_apply]
-  exact Finset.sum_congr rfl fun T _ ↦ by rw [hx, hy]
+  simp only [compound_apply, det_submatrix_mul_eq_sum, Matrix.mul_apply]
 
 /-- For `r ≠ 0`, the `r`-th compound of the zero matrix is `0`. -/
 @[simp]
@@ -426,7 +409,8 @@ theorem sum_sign_compound_mul_compound_compl (A : Matrix ι ι R) {k r : ℕ}
     (exteriorPower.wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
       (vol : ⋀[R]^(Module.finrank R (ι → R)) (ι → R) →ₗ[R] R) Aᵀ.toLin')
     (b.exteriorPower r S) (b.exteriorPower k (compl hk S'))
-  simp only [LinearMap.compl₁₂_apply, LinearMap.smul_apply, LinearMap.det_toLin',
+  simp only [LinearMap.compl₁₂_apply, LinearMap.smul_apply, Matrix.toLin'_apply',
+    Matrix.det_mulVecLin,
     det_transpose] at hdet
   -- Multiply `hdet` by `sign S'`, cancelling `(sign S') ^ 2 = 1` on the diagonal.
   have hmul := congrArg (Set.powersetCard.sign S' • ·) (hlhs.symm.trans hdet)
@@ -746,6 +730,6 @@ namespace Matrix
 theorem det_smul_mem_range_exteriorPower_map_toLin' {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] (A : Matrix ι ι R) (r : ℕ) (z : ⋀[R]^r (ι → R)) :
     A.det • z ∈ LinearMap.range (exteriorPower.map r A.toLin') := by
-  simpa [LinearMap.det_toLin'] using LinearMap.det_smul_mem_range_exteriorPower_map A.toLin' r z
+  simpa [Matrix.det_mulVecLin] using LinearMap.det_smul_mem_range_exteriorPower_map A.toLin' r z
 
 end Matrix

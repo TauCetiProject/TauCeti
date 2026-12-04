@@ -114,7 +114,7 @@ theorem recoverSpan_eq_top_iff [Finite ι] {p : ℕ} (hp : 0 < p)
     have heq : e (exteriorPower.ιMulti R p ω) = plucker ω := by
       ext s
       simp only [e, Basis.equivFun_apply, plucker_eq_repr_ιMulti]
-    simpa only [LinearEquiv.coe_coe, heq, SetLike.mem_coe] using hU ω
+    simpa only [LinearEquiv.coe_toLinearMap, heq, SetLike.mem_coe] using hU ω
   simpa only [exteriorPower.ιMulti_span, Submodule.map_top, LinearEquiv.range,
     top_le_iff] using hle
 

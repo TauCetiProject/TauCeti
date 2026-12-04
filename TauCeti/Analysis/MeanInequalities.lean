@@ -40,7 +40,8 @@ without measure theory. It gives the triangle inequality for gauges defined as `
 such as the Hilbert–Schmidt energy of an operator. Hölder's inequality holds for such sums in the
 same way, extending `ENNReal.inner_le_Lp_mul_Lq` and `NNReal.inner_le_Lp_mul_Lq_tsum`. The `ℓᵖ`
 norm of such a family is antitone in the exponent, which gives the inclusions between Schatten
-classes of operators. A double sum of `a j * b k` over the band `|j - k| < L` is bounded by
+classes of operators; over a finite set the comparison reverses at the cost of a power of the
+number of terms. A double sum of `a j * b k` over the band `|j - k| < L` is bounded by
 `2 L` times the `ℓ²` norms of `a` and `b`, the form of Cauchy–Schwarz used to pair almost
 orthogonal Littlewood–Paley blocks.
 
@@ -78,6 +79,9 @@ inequality of arithmetic and geometric means.
   by positive scalars, with the strict form.
 * `Real.sqrt_sum_sq_add_sum_sq_le_sum_sqrt`: the triangle inequality in the plane for finite
   sums of coordinate pairs.
+* `Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum`: Minkowski's inequality for square roots of finite
+  sums, `√(∑ c i) ≤ √(∑ a i) + √(∑ b i)` when `√(c i) ≤ √(a i) + √(b i)` termwise and `a`, `b`
+  are nonnegative.
 * `Real.le_div_add_rpow_mul_of_le_add_mul_rpow_mul_rpow`: absorption of a power `M^θ`, `θ < 1`,
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
@@ -87,12 +91,17 @@ inequality of arithmetic and geometric means.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
+* `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
+  `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
 * `ENNReal.tsum_sum_mul_le_of_card_le`: Cauchy–Schwarz for a banded double sum in `ℝ≥0∞`.
 * `Real.Lq_le_Lp_of_nonneg`: the same for finite sums of nonnegative reals.
 * `Real.Lp_le_mul_Lp_of_nonneg`: termwise domination `0 ≤ f i ≤ c * g i` bounds the finite
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
   `#s ^ (1 / p) * t`.
+* `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
+  `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
+  `w` and the `2 p`-th moment of `f`.
 * `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
   numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
   its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
@@ -256,6 +265,21 @@ theorem sqrt_sum_sq_add_sum_sq_le_sum_sqrt {ι : Type*} (s : Finset ι) (a b : �
     Complex.ext (by rw [Complex.re_sum]) (by rw [Complex.im_sum])
   simpa only [h, hsum] using norm_sum_le s fun i => (⟨a i, b i⟩ : ℂ)
 
+/-- **Minkowski's inequality for square roots of finite sums.** If `a` and `b` are nonnegative on
+a finite set `s` and `√(c i) ≤ √(a i) + √(b i)` for every `i ∈ s`, then
+`√(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i)`. -/
+theorem sqrt_sum_le_sqrt_sum_add_sqrt_sum {ι : Type*} {s : Finset ι} {a b c : ι → ℝ}
+    (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, √(c i) ≤ √(a i) + √(b i)) :
+    √(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i) := by
+  have hM := Lp_add_le_of_nonneg (s := s) (f := fun i ↦ √(a i)) (g := fun i ↦ √(b i))
+    one_le_two (fun i _ ↦ sqrt_nonneg _) fun i _ ↦ sqrt_nonneg _
+  simp only [rpow_two] at hM
+  rw [← sqrt_eq_rpow, ← sqrt_eq_rpow, ← sqrt_eq_rpow,
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi),
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (hb i hi)] at hM
+  exact (sqrt_le_sqrt (Finset.sum_le_sum fun i hi ↦ (sqrt_le_iff.1 (h i hi)).2)).trans hM
+
 /-- **Absorption.** If `M ≤ A + B M^θ N^(1 - θ)` with `0 ≤ θ < 1` and `M, B, N ≥ 0`, then
 `M ≤ A / (1 - θ) + B^(1 / (1 - θ)) N`, by Young's inequality
 `M^θ D^(1 - θ) ≤ θ M + (1 - θ) D` for `D = B^(1 / (1 - θ)) N`. -/
@@ -365,6 +389,19 @@ theorem Lq_le_Lp_tsum {ι : Type*} (f : ι → ℝ≥0∞) {p q : ℝ} (hp : 0 <
     _ = S ^ q := by
         rw [ENNReal.tsum_mul_right, ← hSp, ← rpow_add_of_nonneg _ _ hp.le hpq', add_sub_cancel]
 
+/-- The reverse comparison for finite sums costs a power of the number of terms: for
+`0 < ρ ≤ 1`, `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`. This is Hölder's
+inequality `ENNReal.rpow_sum_le_const_mul_sum_rpow` for the numbers `x i ^ ρ` and the exponent
+`1 / ρ ≥ 1`, raised to the power `ρ`. -/
+theorem sum_rpow_le_rpow_card_rpow_mul_sum {ι : Type*} (s : Finset ι) (x : ι → ℝ≥0∞) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) :
+    ∑ i ∈ s, x i ^ ρ ≤ ((s.card : ℝ≥0∞) ^ (ρ⁻¹ - 1) * ∑ i ∈ s, x i) ^ ρ := by
+  have h := rpow_sum_le_const_mul_sum_rpow s (fun i ↦ x i ^ ρ) ((one_le_inv₀ hρ).2 hρ1)
+  simp only [← rpow_mul, mul_inv_cancel₀ hρ.ne', rpow_one] at h
+  calc _ = ((∑ i ∈ s, x i ^ ρ) ^ ρ⁻¹) ^ ρ := by
+        rw [← rpow_mul, inv_mul_cancel₀ hρ.ne', rpow_one]
+    _ ≤ _ := rpow_le_rpow h hρ.le
+
 
 /-- **Cauchy–Schwarz for a banded double sum.** Let `W i` be finite sets of indices, each with at
 most `L` elements, such that every index `k` lies in at most `L` of them. Summing `a i * b k` over
@@ -468,6 +505,35 @@ theorem Lp_const_of_nonneg {ι : Type*} (s : Finset ι) {t p : ℝ} (ht : 0 ≤ 
     (∑ _i ∈ s, t ^ p) ^ (1 / p) = (s.card : ℝ) ^ (1 / p) * t := by
   rw [Finset.sum_const, nsmul_eq_mul, mul_rpow s.card.cast_nonneg (rpow_nonneg ht p), one_div,
     rpow_rpow_inv ht hp]
+
+/-- **Hölder's inequality with three factors.** For nonnegative `w`, `f` and `p ≥ 1`,
+`∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w ^ 2) ^ (1 / (2 p)) * (∑ f ^ (2 p)) ^ (1 / (2 p))`: the
+weighted Hölder inequality `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w f ^ p) ^ (1 / p)` followed by
+Cauchy–Schwarz for `w` and `f ^ p`. This is the form in which Burgess's method separates the
+multiplicity of a residue, through the first two moments of the count `w`, from the moment of the
+short character sums `f`. -/
+theorem inner_le_weight_mul_sq_mul_Lp_of_nonneg {ι : Type*} (s : Finset ι) {p : ℝ} (hp : 1 ≤ p)
+    (w f : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hf : ∀ i, 0 ≤ f i) :
+    ∑ i ∈ s, w i * f i ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i ^ 2) ^ (2 * p)⁻¹ *
+      (∑ i ∈ s, f i ^ (2 * p)) ^ (2 * p)⁻¹ := by
+  have hX : 0 ≤ ∑ i ∈ s, w i ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+  have hY : 0 ≤ ∑ i ∈ s, f i ^ (2 * p) := Finset.sum_nonneg fun i _ ↦ rpow_nonneg (hf i) _
+  have hcs : ∑ i ∈ s, w i * f i ^ p ≤
+      (∑ i ∈ s, w i ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ s, f i ^ (2 * p)) ^ (2⁻¹ : ℝ) := by
+    have hsq (i : ι) : (f i ^ p) ^ 2 = f i ^ (2 * p) := by
+      rw [← rpow_natCast, ← rpow_mul (hf i), Nat.cast_ofNat, mul_comm]
+    simpa only [hsq, sqrt_eq_rpow, one_div] using sum_mul_le_sqrt_mul_sqrt s w fun i ↦ f i ^ p
+  calc ∑ i ∈ s, w i * f i ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i * f i ^ p) ^ p⁻¹ :=
+        inner_le_weight_mul_Lp_of_nonneg s hp w f hw hf
+    _ ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) *
+          ((∑ i ∈ s, w i ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ s, f i ^ (2 * p)) ^ (2⁻¹ : ℝ)) ^ p⁻¹ := by
+        gcongr
+        · exact rpow_nonneg (Finset.sum_nonneg fun i _ ↦ hw i) _
+        · exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw i) (rpow_nonneg (hf i) _)
+    _ = (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i ^ 2) ^ (2 * p)⁻¹ *
+          (∑ i ∈ s, f i ^ (2 * p)) ^ (2 * p)⁻¹ := by
+        rw [mul_rpow (rpow_nonneg hX _) (rpow_nonneg hY _), ← rpow_mul hX, ← rpow_mul hY,
+          ← mul_inv, mul_assoc]
 
 /-- **Arithmetic and geometric means** for nonnegative numbers, comparing the product with the
 root mean square: `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`. -/

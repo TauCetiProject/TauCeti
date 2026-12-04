@@ -123,6 +123,18 @@ theorem pointInCounitAlgebra_eq_pointsMulEquiv_symm
 
 omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- Extending a base-ring point along `Algebra.ofId R (CounitAlgebra R H R)` agrees with
+`pointInCounitAlgebra`. -/
+theorem mapValue_ofId_eq_pointInCounitAlgebra (g : WithConv (H →ₐ[R] R)) :
+    AlgHom.mapValue (H := H) (Algebra.ofId R (Bialgebra.CounitAlgebra R H R)) g =
+      pointInCounitAlgebra R g := by
+  apply WithConv.ofConv_injective
+  ext x
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H R).injective
+  simp [AlgHom.mapValue_apply]
+
+omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- Changing the value algebra of a point commutes with regarding it as a point valued in the
 counit-indexed copy of that algebra. -/
 @[simp]
@@ -353,6 +365,15 @@ noncomputable def adjointCoordinateBialgHom {n : ℕ}
     GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H := by
   letI := adjointComodule (R := R) (H := H)
   exact Comodule.coordinateBialgHom b
+
+/-- In the basis `b`, `adjointCoordinateBialgHom` is `Comodule.coordinateBialgHom` for
+`adjointComodule`. -/
+theorem adjointCoordinateBialgHom_def {n : ℕ}
+    (b : Module.Basis (Fin n) R (Module.Dual R (Bialgebra.CotangentSpace R H))) :
+    adjointCoordinateBialgHom b =
+      (letI := adjointComodule (R := R) (H := H)
+       Comodule.coordinateBialgHom b) := by
+  rfl
 
 /-- The adjoint coordinate morphism sends a generic matrix entry to the corresponding matrix
 coefficient of the adjoint comodule. -/

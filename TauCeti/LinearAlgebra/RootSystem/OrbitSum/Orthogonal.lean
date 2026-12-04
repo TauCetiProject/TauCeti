@@ -40,14 +40,10 @@ section SingleOrbit
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-private theorem aut_indexEquiv_comm {P : RootPairing ι R M N} {g σ : P.Aut} (h : g * σ = σ * g)
-    (z : ι) : g.indexEquiv (σ.indexEquiv z) = σ.indexEquiv (g.indexEquiv z) :=
-  congrArg (fun q : P.Aut ↦ q.indexEquiv z) h
-
 private theorem aut_inv_indexEquiv_comm {P : RootPairing ι R M N} {g σ : P.Aut}
     (h : g * σ = σ * g) (z : ι) :
     (g⁻¹).indexEquiv (σ.indexEquiv z) = σ.indexEquiv ((g⁻¹).indexEquiv z) :=
-  aut_indexEquiv_comm (Commute.inv_left (h : Commute g σ)).eq z
+  Equiv.indexEquiv_comm_of_commute (Commute.inv_left h) z
 
 variable (P : RootPairing ι R M N) [Finite ι]
 
@@ -689,7 +685,7 @@ private theorem foldedPreReflection_mapsTo (u : P.foldedIndices σ) :
     coe_foldedRootEmb_apply, ← ht, ← P.orbitWeyl_smul_of_mem_fixedSubmodule b σ hsl hσ horth r
       (P.orbitSum_mem_fixedSubmodule σ t)]
   exact (weightMap_orbitSum (w_r : P.Aut)
-    (aut_indexEquiv_comm (P.orbitWeyl_comm_aut b σ hsl hσ horth r)) t).symm
+    (Equiv.indexEquiv_comm_of_commute (P.orbitWeyl_comm_aut b σ hsl hσ horth r)) t).symm
 private theorem foldedPair_exists_int (u v : P.foldedIndices σ) :
     ∃ z : ℤ, z = Module.Dual.eval K (LinearMap.fixedSubmodule σ.weightMap)
       (P.foldedRootEmb σ u) (P.foldedCorootEmb b σ hsl hσ horth v) := by

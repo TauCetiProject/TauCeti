@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Reindexing and currying continuous multilinear maps
@@ -105,13 +106,7 @@ theorem ContinuousMultilinearMap.curryLeft_continuousMultilinearCurryRightEquiv'
     (M : E [×(n + 1)]→L[𝕜] (E →L[𝕜] F)) (v : E) :
     ((continuousMultilinearCurryRightEquiv' 𝕜 (n + 1) E F).symm M).curryLeft v =
       (continuousMultilinearCurryRightEquiv' 𝕜 n E F).symm (M.curryLeft v) :=
-  ContinuousMultilinearMap.ext fun w ↦ by
-    have hw : Fin.init (Fin.cons v w : Fin (n + 2) → E) = Fin.cons v (Fin.init w) := by
-      ext i
-      refine Fin.cases ?_ (fun j ↦ ?_) i
-      · rfl
-      · simp only [Fin.init, Fin.cons_succ, ← Fin.succ_castSucc]
-    simp [hw]
+  ContinuousMultilinearMap.ext fun w ↦ by simp
 
 end CurryRight
 

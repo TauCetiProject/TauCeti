@@ -91,6 +91,13 @@ theorem weight_def (V : Measure (W × grassmannian ℝ E k)) :
     weight V = V.map fun p ↦ (p.1 : E) :=
   (rfl)
 
+/-- The ambient weight is the pushforward of the first marginal along the domain inclusion. -/
+theorem weight_eq_map_map_fst (V : Measure (W × grassmannian ℝ E k)) :
+    weight V = (V.map Prod.fst).map ((↑) : W → E) := by
+  rw [weight_def, Measure.map_map measurable_subtypeVal measurable_fst]
+  -- Function composition evaluates the domain inclusion after the first projection.
+  rfl
+
 /-- The weight of a Borel set `A` is the mass that `V` gives to the pairs with base point in
 `A`. -/
 theorem weight_apply {A : Set E} (hA : MeasurableSet A) :
@@ -202,6 +209,14 @@ theorem ae_mem_support_weight [SecondCountableTopology E] :
     Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
+
+omit [BorelSpace E] in
+/-- The position-plane carrier embeds measurably into the product with the space of
+orthogonal projection operators. -/
+theorem measurableEmbedding_prodMap_id_subtypeVal [FiniteDimensional ℝ E] :
+    MeasurableEmbedding (Prod.map id Subtype.val : W × grassmannian ℝ E k → W × (E →L[ℝ] E)) :=
+  MeasurableEmbedding.id.prodMap
+    (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
 
 /-- For open `W' ⊆ W`, the inclusion `W' × G(E, k) → W × G(E, k)` is a measurable embedding. -/
 theorem measurableEmbedding_inclusion_prodMap (h : W' ≤ W) :

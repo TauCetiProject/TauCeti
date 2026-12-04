@@ -278,7 +278,7 @@ jobs:
           # Reads the restored snapshot and overwrites it with the new one. The generator loads
           # it fully before writing anything, so naming one path for both is safe.
           python3 scripts/pr_stats_graphs.py \
-            --repo "${{ github.repository }}" \
+            --repo "$GITHUB_REPOSITORY" \
             --roadmap-dir /tmp/roadmap \
             --out-dir web/static_files \
             --since-data "$RUNNER_TEMP/pr-snapshot.json" \
@@ -341,9 +341,10 @@ jobs:
         if: env.REFRESH_SITE_DATA == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          MERGE_POLICY_OUTCOME: ${{ steps.merge-policy.outcome }}
         working-directory: ${{ github.workspace }}
         run: |
-          if [ "${{ steps.merge-policy.outcome }}" != "success" ]; then
+          if [ "$MERGE_POLICY_OUTCOME" != "success" ]; then
             echo "::warning::merge policy unavailable; publishing unverified readiness"
             echo "merge readiness policy" >> "$RUNNER_TEMP/data-failures"
           fi
@@ -386,7 +387,7 @@ jobs:
           fi
           python3 scripts/roadmap_progress.py \
             --roadmap-dir /tmp/roadmap \
-            --repo "${{ github.repository }}" \
+            --repo "$GITHUB_REPOSITORY" \
             "${data_arg[@]}" \
             --out web/static_files/progress.json \
           || {
@@ -418,6 +419,24 @@ jobs:
             echo "::warning::Some published CI chart groups are unavailable; retained their previous SVGs; see static/ci-freshness.json"
             echo "CI chart groups (see static/ci-freshness.json)" >> "$RUNNER_TEMP/data-failures"
           }
+
+      # The "Who uses Tau Ceti?" chart and its list page are collected and rendered daily in
+      # TauCetiProject/TauCetiDependents, which keeps the ledger code search cannot rebuild.
+      # Download them rather than regenerate; a failure keeps the previous files.
+      - name: Download the dependents chart and list
+        if: env.REFRESH_SITE_DATA == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          base=https://raw.githubusercontent.com/TauCetiProject/TauCetiDependents/main/site
+          for asset in dependents.svg dependents.html; do
+            curl -fsSL --retry 3 "$base/$asset" -o "$RUNNER_TEMP/$asset" \
+              && [ -s "$RUNNER_TEMP/$asset" ] \
+              && mv "$RUNNER_TEMP/$asset" "web/static_files/$asset" \
+              || {
+                echo "::warning::could not download $asset; keeping the previous file"
+                echo "dependents ($asset)" >> "$RUNNER_TEMP/data-failures"
+              }
+          done
 
       # Every background generator is marked done once it has exited, killed by its timeout at
       # the latest, so this cannot wait forever and nothing is still writing once it finishes.

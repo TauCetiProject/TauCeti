@@ -56,6 +56,9 @@ from frequency zero, because differentiation multiplies Fourier coefficients by 
   representative of `a ∈ H^s(E)` is sent back to `a`, regarded as an element of `H⁰(E)`.
 * `TauCeti.CircleSobolev.ofContinuousMap_injective`: a continuous loop is determined by its
   class in `H⁰(E)`.
+* `TauCeti.CircleSobolev.denseRange_ofContinuousMap`: the classes of continuous loops are dense in
+  `H⁰(E)`, so continuous real-linear maps out of `H⁰(E)` are determined by their values on them
+  (`TauCeti.CircleSobolev.continuousLinearMap_ext_ofContinuousMap`).
 * `TauCeti.CircleSobolev.toContinuousMap_eq_iff`: for `s > 1/2`, the continuous representative of
   `a ∈ H^s(E)` is the continuous loop with the Fourier coefficients of `a`.
 * `TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq` and
@@ -151,19 +154,20 @@ def ofContinuousMap : C(AddCircle T, E) →L[ℂ] CircleSobolev 0 E :=
 /-- The coefficients of `ofContinuousMap T f` are the Fourier coefficients of `f`. -/
 @[simp]
 theorem coeff_ofContinuousMap (f : C(AddCircle T, E)) (n : ℤ) :
-    (ofContinuousMap T f).coeff n = fourierCoeff f n := by
+    (ofContinuousMap T f).coeff n = AddCircle.fourierCoeff f n := by
   have := FiniteDimensional.completeSpace ℂ E
   set b := Module.finBasis ℂ E
-  have hcoord (i) : fourierCoeff (fun x ↦ b.coord i (f x)) n = b.coord i (fourierCoeff f n) :=
+  have hcoord (i) : AddCircle.fourierCoeff (fun x ↦ b.coord i (f x)) n = b.coord i
+      (AddCircle.fourierCoeff f n) :=
     (LinearMap.toContinuousLinearMap (b.coord i)).fourierCoeff_comp
       (f.integrable AddCircle.haarAddCircle) n
   simp only [ofContinuousMap, FunLike.coe_sum, Finset.sum_apply, coeff_sum,
     ContinuousLinearMap.coe_comp, Function.comp_apply, coeff_smulRight]
-  conv_rhs => rw [← b.sum_repr (fourierCoeff f n)]
+  conv_rhs => rw [← b.sum_repr (AddCircle.fourierCoeff f n)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← b.coord_apply, ← hcoord]
   congr 1
-  exact (coeff_toLpₗᵢ_symm T _ n).trans (fourierCoeff_toLp _ n)
+  exact (coeff_toLpₗᵢ_symm T _ n).trans (AddCircle.fourierCoeff_toLp _ n)
 
 /-- The rotation by `θ` of the class in `H⁰(E)` of a continuous loop `f` is the class of the
 translated loop `x ↦ f (x + θ)`. -/
@@ -185,7 +189,7 @@ variable [CompleteSpace E]
 continuous representative of `a ∈ H^s(E)` is the continuous loop `F` exactly when the Fourier
 coefficients of `F` are the coefficients of `a`. -/
 theorem toContinuousMap_eq_iff (hs : 1 / 2 < s) (a : CircleSobolev s E) (F : C(AddCircle T, E)) :
-    toContinuousMap T hs a = F ↔ ∀ n, fourierCoeff F n = a.coeff n := by
+    toContinuousMap T hs a = F ↔ ∀ n, AddCircle.fourierCoeff F n = a.coeff n := by
   refine ⟨fun h n ↦ h ▸ fourierCoeff_toContinuousMap T hs a n, fun h ↦ ?_⟩
   have hae := ((toContinuousMap T hs a).integrable AddCircle.haarAddCircle)
     |>.ae_eq_of_forall_fourierCoeff_eq (F.integrable AddCircle.haarAddCircle) fun n ↦ by
@@ -218,6 +222,24 @@ theorem ofContinuousMap_injective : Function.Injective (ofContinuousMap (E := E)
       rw [← coeff_ofContinuousMap, h, coeff_ofContinuousMap]
   exact ContinuousMap.ext (congrFun ((map_continuous _).ae_eq_iff_eq _ G.continuous |>.1 hae))
 
+/-- The classes of continuous loops are dense in `H⁰(E)`: they contain the Fourier monomials, whose
+finite sums approximate every element. -/
+theorem denseRange_ofContinuousMap : DenseRange (ofContinuousMap (E := E) T) := by
+  set R := LinearMap.range (ofContinuousMap (E := E) T).toLinearMap
+  have hsingle (n : ℤ) (x : E) : single n x ∈ R :=
+    ⟨toContinuousMap T (show (1 : ℝ) / 2 < 1 by norm_num) (single n x),
+      (ofContinuousMap_toContinuousMap T _ _).trans (inclusion_single _ n x)⟩
+  refine fun a ↦ mem_closure_of_tendsto (hasSum_single a) (Filter.Eventually.of_forall fun S ↦ ?_)
+  exact R.sum_mem fun n _ ↦ hsingle n (a.coeff n)
+
+/-- Continuous real-linear maps out of `H⁰(E)` are determined by their values on the classes of
+continuous loops. -/
+theorem continuousLinearMap_ext_ofContinuousMap {G : Type*} [TopologicalSpace G] [T2Space G]
+    [AddCommMonoid G] [Module ℝ G] {A B : CircleSobolev 0 E →L[ℝ] G}
+    (h : ∀ f : C(AddCircle T, E), A (ofContinuousMap T f) = B (ofContinuousMap T f)) : A = B :=
+  DFunLike.coe_injective <|
+    (denseRange_ofContinuousMap T).equalizer A.continuous B.continuous (funext h)
+
 /-- **Continuous weak derivatives are classical derivatives.** If the derivative in `H⁰(E)` of
 `a ∈ H¹(E)` is the class of a continuous loop `g`, then the continuous representative of `a` is
 differentiable, with derivative `g`. -/
@@ -226,7 +248,7 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
     (h : derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num) a = ofContinuousMap T g) (x : ℝ) :
     HasDerivAt (fun y : ℝ ↦ toContinuousMap T (by norm_num) a y) (g x) x := by
   have hT0 : T ≠ 0 := hT.out.ne'
-  have hcoeff (n : ℤ) : fourierCoeff g n = (2 * π * I * n / T : ℂ) • a.coeff n := by
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff g n = (2 * π * I * n / T : ℂ) • a.coeff n := by
     rw [← coeff_ofContinuousMap, ← h, coeff_derivative]
   have hgc : Continuous fun y : ℝ ↦ g y := g.continuous.comp (AddCircle.continuous_mk' T)
   -- The primitive `G` of `g` is periodic, because `g` has mean zero.
@@ -234,7 +256,7 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
   have hG (y : ℝ) : HasDerivAt G (g y) y := (hgc.integral_hasStrictDerivAt 0 y).hasDerivAt
   have hmean : ∫ t in (0 : ℝ)..0 + T, g t = 0 := by
     have h0 := hcoeff 0
-    rw [fourierCoeff_eq_intervalIntegral g 0 0] at h0
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral g 0 0] at h0
     simpa [hT0] using h0
   have hper : Function.Periodic G T := fun y ↦ by
     have hgp : Function.Periodic (fun y : ℝ ↦ g y) T := fun y ↦ by simp
@@ -245,18 +267,18 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
     continuous_coinduced_dom.2 <| continuous_iff_continuousAt.2 fun y ↦ (hG y).continuousAt⟩
   have hGc (y : ℝ) : Gc y = G y := hper.lift_coe y
   -- Away from frequency zero, `G` has the Fourier coefficients of `a`.
-  have hGcoeff (n : ℤ) (hn : n ≠ 0) : fourierCoeff Gc n = a.coeff n := by
+  have hGcoeff (n : ℤ) (hn : n ≠ 0) : AddCircle.fourierCoeff Gc n = a.coeff n := by
     have hl : (2 * π * I * n / T : ℂ) ≠ 0 := by
       simp [hn, Real.pi_ne_zero, I_ne_zero, hT0]
     refine smul_right_injective E hl ?_
     simp only [← hcoeff]
     exact (fourierCoeff_of_hasDerivAt (f := Gc) hG g.continuous n).symm
-  set c := a.coeff 0 - fourierCoeff Gc 0
+  set c := a.coeff 0 - AddCircle.fourierCoeff Gc 0
   have heq : toContinuousMap T (by norm_num) a = Gc + ContinuousMap.const _ c := by
     refine (toContinuousMap_eq_iff T _ a _).2 fun n ↦ ?_
-    rw [ContinuousMap.coe_add, fourierCoeff.add (Gc.integrable AddCircle.haarAddCircle)
+    rw [ContinuousMap.coe_add, AddCircle.fourierCoeff_add (Gc.integrable AddCircle.haarAddCircle)
       ((ContinuousMap.const _ c).integrable AddCircle.haarAddCircle), Pi.add_apply,
-      ContinuousMap.coe_const, ← Function.const_def, fourierCoeff_const]
+      ContinuousMap.coe_const, ← Function.const_def, AddCircle.fourierCoeff_const]
     rcases eq_or_ne n 0 with rfl | hn
     · simp [c]
     · simp [hn, hGcoeff n hn]
@@ -299,18 +321,18 @@ theorem inner_ofContinuousMap (f g : C(AddCircle T, F)) :
   let φ (h : C(AddCircle T, F)) (j) : C(AddCircle T, ℂ) :=
     ⟨fun x ↦ inner ℂ (e j) (h x), continuous_const.inner h.continuous⟩
   have hcoeff (h : C(AddCircle T, F)) (j) (n : ℤ) :
-      fourierCoeff (φ h j) n = inner ℂ (e j) (fourierCoeff h n) :=
+      AddCircle.fourierCoeff (φ h j) n = inner ℂ (e j) (AddCircle.fourierCoeff h n) :=
     (innerSL ℂ (e j)).fourierCoeff_comp (h.integrable AddCircle.haarAddCircle) n
   -- The scalar Parseval identity for each pair of coordinates.
-  have hj (j) : HasSum (fun n : ℤ ↦ inner ℂ (fourierCoeff f n) (e j) *
-      inner ℂ (e j) (fourierCoeff g n)) (∫ x, inner ℂ (f x) (e j) * inner ℂ (e j) (g x)
+  have hj (j) : HasSum (fun n : ℤ ↦ inner ℂ (AddCircle.fourierCoeff f n) (e j) *
+      inner ℂ (e j) (AddCircle.fourierCoeff g n)) (∫ x, inner ℂ (f x) (e j) * inner ℂ (e j) (g x)
         ∂AddCircle.haarAddCircle) := by
-    convert fourierBasis.hasSum_inner_mul_inner
+    convert AddCircle.fourierBasis.hasSum_inner_mul_inner
       (ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (φ f j))
       (ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (φ g j)) using 1
     · funext n
-      simp only [← inner_conj_symm _ (fourierBasis n), inner_fourierBasis_left,
-        fourierCoeff_toLp, hcoeff, inner_conj_symm]
+      simp only [← inner_conj_symm _ (AddCircle.fourierBasis n), inner_fourierBasis_left,
+        AddCircle.fourierCoeff_toLp, hcoeff, inner_conj_symm]
     · rw [ContinuousMap.inner_toLp]
       refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
       simp [φ, mul_comm]

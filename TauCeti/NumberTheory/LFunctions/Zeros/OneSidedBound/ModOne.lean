@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Conductor
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
@@ -51,7 +51,8 @@ theorem logDerivMean_modOne_at_one (hd : d ≠ 2) :
   have : NeZero (1 * d) := ⟨by simp [(Fact.out : d.Prime).ne_zero]⟩
   have hχ : jacobiChar ℂ d ≠ 1 := by
     rw [jacobiChar_eq_ringHomComp_quadraticChar]
-    exact quadraticChar_ringHomComp_ne_one (by simp [ringChar.eq_zero]) hd
+    exact quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n])
+      (by simp [ringChar.eq_zero])
   have hdiv : d ∣ 1 * d := dvd_mul_left d 1
   have hL : (changeLevel hdiv (jacobiChar ℂ d)).LFunction = (jacobiChar ℂ d).LFunction := by
     funext s
@@ -133,11 +134,8 @@ theorem hasLaplace_exp_mul_primeRemainder_one (hd : d ≠ 2) {s : ℂ} (hs : 1 <
         rieszRemainderMellin (jacobiChar ℂ d).LFunction s) := by
   have h := ((1 : PrimitiveDirichletCharacter).hasLaplace_rieszRemainder_comp_exp hs).sub
     ((PrimitiveDirichletCharacter.of (jacobiChar ℂ d)).hasLaplace_rieszRemainder_comp_exp hs)
-  have hzeta : (1 : PrimitiveDirichletCharacter).character.LFunction = riemannZeta := by
-    rw [PrimitiveDirichletCharacter.character_one]
-    exact LFunction_modOne_eq
   have h := h.congr_ae (Filter.Eventually.of_forall fun u ↦
     (mul_primeRemainder_one_eq_rieszRemainder_sub d hd (Real.exp u)).symm)
-  rwa [hzeta, of_jacobiChar_eq d hd] at h
+  rwa [PrimitiveDirichletCharacter.LFunction_character_one, of_jacobiChar_eq d hd] at h
 
 end TauCeti.OneSidedBound

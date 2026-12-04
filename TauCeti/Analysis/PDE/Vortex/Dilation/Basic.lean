@@ -162,6 +162,11 @@ theorem contDiff_dilateField {n : WithTop ℕ∞} {x : ℂ → EuclideanSpace �
   · simpa [dilateField] using h 2
   · simpa [dilateField] using h 3
 
+/-- Pullback by a dilation preserves the continuity of a field. -/
+theorem _root_.Continuous.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x)
+    (t : ℝ) : Continuous (dilateField t x) :=
+  contDiff_zero.1 (contDiff_dilateField (contDiff_zero.2 hx) t)
+
 /-- A spatial derivative of a pulled-back connection scales by `t²`, while a
 spatial derivative of its section scales by `t`. This also holds for the total
 Fréchet derivative at nonsmooth fields. -/

@@ -197,6 +197,23 @@ theorem IsLocallyIntegral.neg (hT : IsLocallyIntegral T) : IsLocallyIntegral (-T
   | zero => exact IsIntegerRectifiable.neg hT
   | succ k => exact ⟨hT.1.neg, by simpa [neg_comp] using hT.2.neg⟩
 
+variable {Ω' : Opens V}
+
+/-- Restricting a locally integral current to a smaller open set preserves local integrality. -/
+theorem IsLocallyIntegral.comp_monoCLM {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsLocallyIntegral T) (h : Ω' ≤ Ω) :
+    IsLocallyIntegral
+      (T ∘L (monoCLM ℝ : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) := by
+  cases k with
+  | zero =>
+    exact isLocallyIntegral_finZero_iff.mpr
+      ((isLocallyIntegral_finZero_iff.mp hT).comp_monoCLM h)
+  | succ k =>
+    obtain ⟨hT', hBoundary⟩ := isLocallyIntegral_succ_iff.mp hT
+    refine isLocallyIntegral_succ_iff.mpr ⟨hT'.comp_monoCLM h, ?_⟩
+    rw [ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM]
+    exact hBoundary.comp_monoCLM h
+
 /-- Locally integral currents are closed under subtraction. -/
 theorem IsLocallyIntegral.sub (hT : IsLocallyIntegral T) (hS : IsLocallyIntegral S) :
     IsLocallyIntegral (T - S) := by
@@ -279,6 +296,20 @@ variable {Ω k}
 theorem mem_locallyIntegralCurrents :
     T ∈ locallyIntegralCurrents Ω k ↔ IsLocallyIntegral T :=
   Iff.rfl
+
+/-- Integer multiples of locally integral currents remain locally integral. -/
+theorem IsLocallyIntegral.zsmul {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsLocallyIntegral T) (m : ℤ) :
+    IsLocallyIntegral (m • T) :=
+  mem_locallyIntegralCurrents.mp
+    ((locallyIntegralCurrents Ω k).zsmul_mem (mem_locallyIntegralCurrents.mpr hT) m)
+
+/-- Natural multiples of locally integral currents remain locally integral. -/
+theorem IsLocallyIntegral.nsmul {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsLocallyIntegral T) (m : ℕ) :
+    IsLocallyIntegral (m • T) :=
+  mem_locallyIntegralCurrents.mp
+    ((locallyIntegralCurrents Ω k).nsmul_mem (mem_locallyIntegralCurrents.mpr hT) m)
 
 @[simp]
 theorem mem_integralCurrents : T ∈ integralCurrents Ω k ↔ IsIntegralCurrent T :=

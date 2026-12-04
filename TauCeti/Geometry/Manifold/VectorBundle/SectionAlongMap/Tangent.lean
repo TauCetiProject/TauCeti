@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Transport of tangent fields along maps by a differential
@@ -16,8 +17,16 @@ gives the tangent field `p ↦ df_{γ p} (V p)` along `f ∘ γ`. When `f` is `C
 `2 ≤ n`, this transport preserves differentiability at `t`, both as a map into the tangent bundle
 and in local coordinates.
 
+The coordinate readings of a tangent field along a map in the preferred tangent-bundle
+trivializations at two points differ by the tangent coordinate change between the two charts,
+wherever the map lies in both base sets.
+
 ## Main results
 
+* `TauCeti.Manifold.sectionCoord_coordChange`: two chart readings of a tangent field along a map
+  differ by the tangent coordinate change.
+* `TauCeti.Manifold.sectionCoord_eventuallyEq_coordChange`: the same relation near a parameter
+  whose image lies in both base sets.
 * `ContMDiffAt.mdifferentiableWithinAt_totalSpace_mfderiv`: the transported field is
   differentiable within a set as a map into the tangent bundle.
 * `ContMDiffAt.mdifferentiableAt_totalSpace_mfderiv`: the unrestricted form.
@@ -30,8 +39,8 @@ and in local coordinates.
 
 public section
 
-open Bundle
-open scoped Manifold
+open Bundle Filter
+open scoped Manifold Topology
 
 noncomputable section
 
@@ -49,6 +58,37 @@ variable
   {HP : Type*} [TopologicalSpace HP] {K : ModelWithCorners 𝕜 G HP}
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
   {f : M → N} {n : WithTop ℕ∞} {γ : P → M} {V : ∀ p, TangentSpace I (γ p)}
+
+section CoordChange
+
+variable [IsManifold I 1 M] {X : Type*} (γ : X → M) (V : Π t, TangentSpace I (γ t))
+
+/-- The coordinate readings of a tangent field along a map in the trivializations at two points
+whose base sets contain `γ r` differ by the tangent coordinate change between them. -/
+theorem sectionCoord_coordChange {x y : M} {r : X}
+    (hx : γ r ∈ (trivializationAt E (TangentSpace I) x).baseSet)
+    (hy : γ r ∈ (trivializationAt E (TangentSpace I) y).baseSet) :
+    sectionCoord 𝕜 (F := E) γ V y r =
+      tangentCoordChange I x y (γ r) (sectionCoord 𝕜 (F := E) γ V x r) := by
+  rw [sectionCoord_apply, sectionCoord_apply, ← continuousLinearMapAt_symmL_coordChange hx hy,
+    (trivializationAt E (TangentSpace I) x).symmL_continuousLinearMapAt (R := 𝕜) hx]
+
+/-- Near a parameter whose image lies in two base sets, the coordinate readings of a tangent field
+along a map are related by the tangent coordinate change. -/
+theorem sectionCoord_eventuallyEq_coordChange [TopologicalSpace X] {x y : M} {s : Set X} {r : X}
+    (hγ : ContinuousWithinAt γ s r)
+    (hx : γ r ∈ (trivializationAt E (TangentSpace I) x).baseSet)
+    (hy : γ r ∈ (trivializationAt E (TangentSpace I) y).baseSet) :
+    sectionCoord 𝕜 (F := E) γ V y =ᶠ[𝓝[s] r]
+      fun q ↦ tangentCoordChange I x y (γ q) (sectionCoord 𝕜 (F := E) γ V x q) := by
+  filter_upwards
+    [hγ.preimage_mem_nhdsWithin
+      ((trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds hx),
+    hγ.preimage_mem_nhdsWithin
+      ((trivializationAt E (TangentSpace I) y).open_baseSet.mem_nhds hy)] with q hqx hqy
+  exact sectionCoord_coordChange γ V hqx hqy
+
+end CoordChange
 
 section
 

@@ -24,6 +24,10 @@ sections restricted to open products and for restricted vector fields
 (`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). The coordinate comparison uses the
 inherited tangent charts and applies to arbitrary normed models, without completeness or
 finite-dimensionality assumptions.
+
+The differential of the restriction of a map to open subsets, as a point of the ambient tangent
+bundle, is the differential of the map
+(`TauCeti.Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq`).
 -/
 
 public noncomputable section
@@ -94,6 +98,20 @@ theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
   exact hy (V y)
 
 end RestrictOpenSection
+
+omit [IsManifold I 1 M] [IsManifold I' 1 N] in
+/-- If a map `Ψ` between open subsets `U` and `U'` is the restriction of a map `Φ : M → N`,
+then its differential `dΨ_x v`, as a point of the tangent bundle of `N`, is `dΦ_x v`: the base
+points `Ψ x` and `Φ x` agree, and so do the differentials on the common model space. -/
+theorem totalSpaceMk_mfderiv_of_subtype_val_comp_eq {U : Opens M} {U' : Opens N} {Φ : M → N}
+    {Ψ : U → U'} (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    (⟨(Ψ x : N), mfderiv I I' Ψ x v⟩ : TotalSpace F (TangentSpace I' : N → Type _)) =
+      ⟨Φ x, mfderiv I I' Φ x v⟩ := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq hΨ v]
+  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
+  generalize hy : ((Ψ x : U') : N) = y
+  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
+  rfl
 
 /-- Read a tangent Hom field restricted to open submanifolds in the inherited coordinates. -/
 theorem inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens N} {x y : U} {x' y' : V}
@@ -302,6 +320,25 @@ theorem contMDiffAt_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, Tange
   rw [hw, ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyU),
     ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyM)]
   exact Trivialization.continuousLinearMapAt_symmL _ hyU _
+
+/-- Restrict a vector field to the tangent bundle of an open submanifold, using the
+differential of the inclusion to identify its tangent spaces with the ambient ones. -/
+def _root_.TopologicalSpace.Opens.restrictVectorField (U : Opens M) {n : ℕ∞ω} :
+    Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯ →ₗ[𝕜]
+      Cₛ^n⟮I; E, (TangentSpace I : U → Type _)⟯ where
+  toFun X := ⟨fun x ↦ (tangentSpaceOpenEquiv (I := I) x).symm (X x),
+    fun x ↦ contMDiffAt_restrictOpen_vectorField (X.contMDiff (x : M))⟩
+  map_add' X Y := ContMDiffSection.ext fun x ↦
+    (tangentSpaceOpenEquiv (I := I) x).symm.map_add (X x) (Y x)
+  map_smul' a X := ContMDiffSection.ext fun x ↦
+    (tangentSpaceOpenEquiv (I := I) x).symm.map_smul a (X x)
+
+/-- The inclusion takes the value of the restricted field to the ambient vector. -/
+@[simp]
+theorem _root_.TopologicalSpace.Opens.restrictVectorField_apply (U : Opens M) {n : ℕ∞ω}
+    (X : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯) (x : U) :
+    U.restrictVectorField X x = (tangentSpaceOpenEquiv (I := I) x).symm (X x) :=
+  (rfl)
 
 end VectorField
 

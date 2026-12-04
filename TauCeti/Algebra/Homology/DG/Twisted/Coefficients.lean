@@ -54,6 +54,10 @@ systems; see `TauCeti.Geometry.Manifold.Morse.DG.Coefficients`.
   continuation maps in the coefficients.
 * `TauCeti.TwistingCocycle.quasiIso_twistedCochainComplexMap`: quasi-isomorphisms of coefficients
   induce quasi-isomorphisms of twisted complexes.
+* `TauCeti.TwistingCocycle.injective_twistedCochainComplexMap_f`,
+  `TauCeti.TwistingCocycle.exists_twistedCochainComplexMap_f_eq`: an injective morphism of
+  coefficients induces injective maps of twisted complexes, whose images are the elements with all
+  coefficients in its image.
 
 ## References
 
@@ -142,7 +146,7 @@ noncomputable def twistedCochainComplexMap (f : DGRightModuleHom hM hN) :
     refine (twistedCochainComplexXEquiv m.mem_graded m.twisting hN (i + 1)).injective
       (Subtype.ext ?_)
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      twistedCochainComplexXEquiv_d, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      twistedCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       LinearMap.restrict_apply]
     exact (f.compLeft_twistedDifferential m.m _).symm
 
@@ -188,6 +192,37 @@ theorem twistedCochainComplexMap_comp (f : DGRightModuleHom hM hN) (g : DGRightM
       DGRightModuleHom.coe_comp, HomologicalComplex.comp_f, ModuleCat.hom_comp,
       LinearMap.comp_apply, Function.comp_assoc]
 
+/-- **Injective coefficients give injective maps of twisted complexes.** An injective morphism of
+DG right modules, applied to every coefficient, is injective on each term of the twisted complex. -/
+theorem injective_twistedCochainComplexMap_f {f : DGRightModuleHom hM hN}
+    (hf : Function.Injective f) (n : ℤ) :
+    Function.Injective ((m.twistedCochainComplexMap hM hN f).f n) := fun x y hxy ↦
+  (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n).injective <| Subtype.ext <|
+    funext fun p ↦ hf <| by
+      simpa using congrFun (congrArg
+        (fun z ↦ (twistedCochainComplexXEquiv m.mem_graded m.twisting hN n z : P → N)) hxy) p
+
+/-- **Lifting elements of twisted complexes along an injective morphism.** An element of the twisted
+complex with coefficients in `𝒩` whose coefficients all lie in the image of an injective morphism
+`f : ℳ → 𝒩` of DG right modules is the image of an element of the same degree of the twisted complex
+with coefficients in `ℳ`: the preimages of its coefficients have the right degrees, since `f`
+reflects degrees. -/
+theorem exists_twistedCochainComplexMap_f_eq {f : DGRightModuleHom hM hN}
+    (hf : Function.Injective f) {n : ℤ} (x : (m.twistedCochainComplex dN hN).X n)
+    (hx : ∀ p, (twistedCochainComplexXEquiv m.mem_graded m.twisting hN n x : P → N) p ∈
+      Set.range f) :
+    ∃ x', (m.twistedCochainComplexMap hM hN f).f n x' = x := by
+  choose g hg using hx
+  have hgdeg : g ∈ twistedTotalGrading ℳ ind n := mem_twistedTotalGrading_iff.2 fun p ↦
+    f.isHomogeneous.mem_of_injective hf (by
+      simpa only [add_zero, LinearMap.coe_restrictScalars, DGRightModuleHom.coe_toLinearMap,
+        hg p] using mem_twistedTotalGrading_iff.1
+          (twistedCochainComplexXEquiv m.mem_graded m.twisting hN n x).property p)
+  refine ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM n).symm ⟨g, hgdeg⟩,
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting hN n).injective (Subtype.ext ?_)⟩
+  rw [twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply, LinearEquiv.apply_symm_apply]
+  exact funext hg
+
 /-! ### The row-finite twisted complex -/
 
 /-- **The twisted complex is the row-finite twisted complex**: on a finite set every function is
@@ -211,7 +246,7 @@ noncomputable def twistedCochainComplexIsoToRowFinite :
       refine (m.toRowFinite.coefficientCochainComplexXEquiv hM (i + 1)).injective
         (Subtype.ext ((Finsupp.linearEquivFunOnFinite R M P).injective ?_))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         LinearEquiv.apply_symm_apply, RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_d,
         RowFiniteTwistingCocycle.linearEquivFunOnFinite_coefficientDifferential,
         twistedCochainComplexXEquiv_d, LinearEquiv.ofSubmodules_symm_apply, toRowFinite_m])
@@ -263,11 +298,8 @@ semi-free, and the row-finite theorem
 `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap` applies. -/
 theorem quasiIso_twistedCochainComplexMap {f : DGRightModuleHom hM hN} (hf : f.IsQuasiIso) :
     QuasiIso (m.twistedCochainComplexMap hM hN f) := by
-  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
-    (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
   have hrf := m.toRowFinite.quasiIso_coefficientCochainComplexMap hM hN
-    (m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
-      hp₀) hf
+    m.wellFounded_mem_support_toRowFinite hf
   exact (quasiIso_iff_of_arrow_mk_iso (m.twistedCochainComplexMap hM hN f)
     (m.toRowFinite.coefficientCochainComplexMap hM hN f)
     (Arrow.isoMk (m.twistedCochainComplexIsoToRowFinite hM)

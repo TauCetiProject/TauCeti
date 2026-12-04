@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.MeasureTheory.Group.LocalFieldScaling
+public import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 import Mathlib.RingTheory.Polynomial.GaussLemma
@@ -37,7 +39,7 @@ The coefficient space `ι → K` carries the additive Haar measure normalized so
 cardinality of the residue field, the box whose `i`-th factor is `𝓂[K] ^ e i` has volume
 `q ^ (-∑ i, e i)`, since it is the image of the integer box under the diagonal matrix with entries
 `ϖ ^ e i` for a uniformizer `ϖ`. For `0 < n` the Eisenstein region is the difference of two such
-boxes (`TauCeti.eisensteinSet_eq_sdiff`), so its volume is `q ^ (-n) (1 - q⁻¹)`
+boxes (`TauCeti.eisensteinSet_eq_idealBoxSdiff`), so its volume is `q ^ (-n) (1 - q⁻¹)`
 (`TauCeti.measure_eisensteinSet`).
 
 The measure statements assume only left invariance of the measure and the normalization; no
@@ -56,8 +58,9 @@ product structure on the measure is used.
   Eisenstein at `𝓂[K]`.
 * `TauCeti.irreducible_monicOfCoeff_of_mem_eisensteinSet`: a positive-degree Eisenstein
   coefficient vector defines an irreducible polynomial over `K`.
-* `TauCeti.eisensteinSet_eq_sdiff`: for `0 < n`, the Eisenstein region is the box `𝓂[K] ^ n` minus
-  the box whose constant coordinate lies in `𝓂[K] ^ 2`.
+* `TauCeti.eisensteinSet_eq_idealBoxSdiff`: for `0 < n`, the Eisenstein region is
+  `idealBoxSdiff K (fun _ ↦ 1) ⟨0, hn⟩`, the box `𝓂[K] ^ n` minus the box whose constant
+  coordinate lies in `𝓂[K] ^ 2`.
 * `TauCeti.measurableSet_eisensteinSet`: the Eisenstein region is measurable.
 * `TauCeti.measure_eisensteinSet`: for `0 < n`, the Eisenstein region has volume
   `q ^ (-n) (1 - q⁻¹)`.
@@ -142,9 +145,7 @@ theorem mem_eisensteinSet_iff_exists_isEisensteinAt {n : ℕ} {a : Fin n → K} 
         rw [coeff_monicOfCoeff a ⟨0, hn⟩] at h0
         exact forall_valuation_le_iff_notMem_maximalIdeal_sq.1 h0
   · rintro ⟨f, hf, hE⟩
-    have hdeg : f.natDegree = n := by
-      rw [← natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) f, hf,
-        natDegree_monicOfCoeff]
+    have hdeg : f.natDegree = n := hE.natDegree_eq_of_map_eq_monicOfCoeff hf
     have hcoeff (i : ℕ) : (monicOfCoeff a).coeff i = f.coeff i := by
       rw [← hf, coeff_map, Algebra.algebraMap_ofSubsemiring_apply]
     refine ⟨fun i ↦ ?_, ?_⟩
@@ -160,39 +161,21 @@ theorem irreducible_monicOfCoeff_of_mem_eisensteinSet {n : ℕ} (hn : 0 < n)
   obtain ⟨f, hf, he⟩ := mem_eisensteinSet_iff_exists_isEisensteinAt.mp ha
   have hmonic : f.Monic := (FaithfulSMul.algebraMap_injective 𝒪[K] K).monic_map_iff.mpr
     (hf ▸ monic_monicOfCoeff a)
-  have hdeg : f.natDegree = n := by
-    rw [← natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) f,
-      hf, natDegree_monicOfCoeff]
+  have hdeg : f.natDegree = n := he.natDegree_eq_of_map_eq_monicOfCoeff hf
   exact hf ▸ hmonic.irreducible_iff_irreducible_map_fraction_map.mp
     (he.irreducible (Ideal.IsMaximal.isPrime inferInstance) hmonic.isPrimitive (hdeg ▸ hn))
 
-/-- **The Eisenstein region as a difference of boxes**: for `0 < n`, it is the box `𝓂[K] ^ n`
-minus the box whose constant coordinate lies in `𝓂[K] ^ 2` and whose other coordinates lie in
-`𝓂[K]`. -/
-theorem eisensteinSet_eq_sdiff {n : ℕ} (hn : 0 < n) :
-    eisensteinSet K n = (Set.univ.pi fun _ ↦ ((↑) : 𝒪[K] → K) '' ↑𝓂[K]) \
-      Set.univ.pi fun i ↦
-        ((↑) : 𝒪[K] → K) '' ↑(𝓂[K] ^ Function.update (fun _ ↦ 1) ⟨0, hn⟩ 2 i) := by
-  set i₀ : Fin n := ⟨0, hn⟩
-  set e : Fin n → ℕ := Function.update (fun _ ↦ 1) i₀ 2
-  have he₀ : e i₀ = 2 := Function.update_self ..
-  have he₁ (i : Fin n) (hi : i ≠ i₀) : e i = 1 := Function.update_of_ne hi ..
+/-- **The Eisenstein region as an ideal-box difference**: for `0 < n`, it equals
+`idealBoxSdiff K (fun _ ↦ 1) ⟨0, hn⟩`, i.e., the box `𝓂[K] ^ n` minus the box whose constant
+coordinate lies in `𝓂[K] ^ 2` and whose other coordinates lie in `𝓂[K]`. -/
+theorem eisensteinSet_eq_idealBoxSdiff {n : ℕ} (hn : 0 < n) :
+    eisensteinSet K n = idealBoxSdiff K (fun _ ↦ 1) ⟨0, hn⟩ := by
   ext a
-  simp only [Set.mem_sdiff, Set.mem_univ_pi, ← valuation_lt_one_iff_mem_image_maximalIdeal,
-    mem_eisensteinSet, coeff_monicOfCoeff a ⟨0, hn⟩]
-  refine and_congr_right fun ha ↦ ?_
-  refine (forall_valuation_le_iff_notMem_maximalIdeal_sq
-    (c := ⟨a i₀, (Valuation.mem_integer_iff _ _).2 (ha i₀).le⟩)).trans
-    (not_congr ⟨fun h i ↦ ?_, fun h ↦ ?_⟩)
-  · rcases eq_or_ne i i₀ with rfl | hi
-    · rw [he₀]
-      exact ⟨_, h, rfl⟩
-    · rw [he₁ i hi, pow_one, ← valuation_lt_one_iff_mem_image_maximalIdeal]
-      exact ha i
-  · obtain ⟨c, hc, hca⟩ := h i₀
-    rw [he₀] at hc
-    obtain rfl : c = ⟨a i₀, (Valuation.mem_integer_iff _ _).2 (ha i₀).le⟩ := Subtype.ext hca
-    exact hc
+  rw [mem_idealBoxSdiff, mem_eisensteinSet, coeff_monicOfCoeff a ⟨0, hn⟩]
+  simp only [pow_one, ← valuation_lt_one_iff_mem_image_maximalIdeal]
+  refine and_congr_right fun ha ↦ (forall_valuation_le_iff_notMem_maximalIdeal_sq
+    (c := ⟨a ⟨0, hn⟩, (Valuation.mem_integer_iff _ _).2 (ha _).le⟩)).trans
+    (not_congr Subtype.coe_injective.mem_set_image.symm)
 
 end EisensteinPolynomial
 
@@ -205,10 +188,8 @@ theorem measurableSet_eisensteinSet {n : ℕ} [MeasurableSpace (Fin n → K)]
     [OpensMeasurableSpace (Fin n → K)] : MeasurableSet (eisensteinSet K n) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · exact Subsingleton.measurableSet
-  · have h₁ := measurableSet_univ_pi_image_maximalIdeal_pow (K := K) fun (_ : Fin n) ↦ 1
-    simp only [pow_one] at h₁
-    rw [eisensteinSet_eq_sdiff hn]
-    exact h₁.diff (measurableSet_univ_pi_image_maximalIdeal_pow _)
+  · rw [eisensteinSet_eq_idealBoxSdiff hn]
+    exact measurableSet_idealBoxSdiff _ _
 
 /-- **The volume of the Eisenstein region**: for a left-invariant measure on `Fin n → K`
 normalized on the integer box, the Eisenstein region has volume `q ^ (-n) (1 - q⁻¹)` for
@@ -218,26 +199,8 @@ theorem measure_eisensteinSet {n : ℕ} (hn : 0 < n) [MeasurableSpace (Fin n →
     (hμ : μ (integerBox K (Fin n)) = 1) :
     μ (eisensteinSet K n) =
       1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ n * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) := by
-  set e : Fin n → ℕ := Function.update (fun _ ↦ 1) ⟨0, hn⟩ 2
-  have hsub := univ_pi_image_maximalIdeal_pow_subset (K := K) (e' := fun _ ↦ 1) (e := e)
-    (le_update_iff.2 ⟨one_le_two, fun _ _ ↦ le_rfl⟩)
-  have he : ∑ i, e i = n + 1 := by
-    simp only [e, Finset.sum_update_of_mem (Finset.mem_univ _), Finset.sum_const,
-      Finset.card_univ_sdiff, Finset.card_singleton, smul_eq_mul, mul_one, Fintype.card_fin]
-    omega
-  have h₁ := Measure.measure_univ_pi_image_maximalIdeal_pow μ fun _ ↦ 1
-  have h₂ := Measure.measure_univ_pi_image_maximalIdeal_pow μ e
-  rw [hμ, mul_one] at h₁ h₂
-  simp only [pow_one, Fin.sum_const, smul_eq_mul, mul_one] at hsub h₁
-  rw [he] at h₂
-  have hq : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ 0 := by simp [Nat.card_pos.ne']
-  rw [eisensteinSet_eq_sdiff hn, measure_sdiff hsub
-    (measurableSet_univ_pi_image_maximalIdeal_pow e).nullMeasurableSet
-    (h₂ ▸ ENNReal.div_ne_top ENNReal.one_ne_top (pow_ne_zero _ hq)), h₁, h₂]
-  simp only [one_div]
-  rw [ENNReal.mul_sub fun _ _ ↦ ENNReal.inv_ne_top.2 (pow_ne_zero _ hq), mul_one, pow_succ,
-    ENNReal.mul_inv (.inl (pow_ne_zero _ hq))
-      (.inl (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)))]
+  simpa [eisensteinSet_eq_idealBoxSdiff hn, hμ] using
+    Measure.measure_idealBoxSdiff μ (fun _ : Fin n ↦ 1) ⟨0, hn⟩
 
 /-- The Eisenstein region has finite volume for every measure that is finite on compact sets,
 since it lies in the compact integer box. -/
@@ -264,22 +227,17 @@ theorem measure_eisensteinSet_pos {n : ℕ} [MeasurableSpace (Fin n → K)]
   set i₀ : Fin n := ⟨0, hn⟩
   have hϖ𝓂 : ϖ ∈ 𝓂[K] := hϖ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self ϖ
   refine IsOpen.measure_pos μ ?_ ⟨Function.update 0 i₀ (ϖ : K), ?_⟩
-  · rw [eisensteinSet_eq_sdiff hn]
-    refine IsOpen.sdiff (isOpen_set_pi Set.finite_univ fun i _ ↦ ?_)
-      (isClosed_univ_pi_image_maximalIdeal_pow _)
-    simpa only [pow_one] using isOpen_image_maximalIdeal_pow (K := K) 1
-  · rw [eisensteinSet_eq_sdiff hn]
-    refine ⟨fun i _ ↦ ?_, fun h ↦ ?_⟩
-    · by_cases hi : i = i₀
+  · rw [eisensteinSet_eq_idealBoxSdiff hn]
+    exact (isClopen_idealBoxSdiff _ _).isOpen
+  · rw [eisensteinSet_eq_idealBoxSdiff hn, mem_idealBoxSdiff]
+    refine ⟨fun i ↦ ?_, fun ⟨c, hc, hca⟩ ↦ ?_⟩
+    · simp only [pow_one]
+      by_cases hi : i = i₀
       · subst hi
         exact ⟨ϖ, hϖ𝓂, by simp⟩
       · exact ⟨0, zero_mem _, by simp [Function.update_of_ne hi]⟩
-    · obtain ⟨c, hc, hca⟩ := h i₀ (Set.mem_univ _)
-      obtain rfl : c = ϖ := Subtype.ext (by simpa using hca)
-      rw [Function.update_self, hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, SetLike.mem_coe,
-        Ideal.mem_span_singleton, pow_two] at hc
-      exact hϖ.not_isUnit (isUnit_of_dvd_one
-        ((mul_dvd_mul_iff_left hϖ.ne_zero).1 (by rwa [mul_one])))
+    · obtain rfl : c = ϖ := Subtype.ext (by simpa [i₀] using hca)
+      exact hϖ.notMem_maximalIdeal_sq hc
 
 end Measure
 

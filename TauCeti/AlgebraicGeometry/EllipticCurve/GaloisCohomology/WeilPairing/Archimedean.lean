@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Orthogonality
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.Duality
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Cardinality
@@ -54,7 +53,8 @@ variable {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
 private def tateWeilPairingOfH2MuHom {m : ℕ} (hm : IsUnit (m : F))
     (h : continuousCohomology 2 (muNRep m F) →+ ZMod m) :
     H1 (Gal F) (W.TorsionCoeff m) →+ H1 (Gal F) (W.TorsionCoeff m) →+ ZMod m :=
-  (AddMonoidHom.compHom (h.comp (muNRepH2Equiv m F).toAddMonoidHom)).comp
+  (AddMonoidHom.compHom
+    (h.comp (galRepOfModuleH2Equiv (ZMod m) F (KummerCoeff F m)).toAddMonoidHom)).comp
     (W.torsionH1WeilPairing m hm)
 
 private theorem toRatAddCircle_tateWeilPairingOfH2MuHom {m : ℕ} (hm hm' : IsUnit (m : F))
@@ -71,7 +71,7 @@ private theorem tateWeilPairingOfH2MuHom_bijective {m : ℕ} [NeZero m] (hm : Is
     (h : continuousCohomology 2 (muNRep m F) →+ ZMod m)
     (pair : H1 (Gal F) (W.TorsionCoeff m) →+
       H1 (Gal F) (InternalHom (Gal F) (W.TorsionCoeff m) (KummerCoeff F m)) →+ ZMod m)
-    (hpair_apply : ∀ x y, pair x y = h (muNRepH2Equiv m F
+    (hpair_apply : ∀ x y, pair x y = h (galRepOfModuleH2Equiv (ZMod m) F (KummerCoeff F m)
       (dualityMap1 (Gal F) (W.TorsionCoeff m) (KummerCoeff F m) x y)))
     (hpair : Function.Bijective pair) : Function.Bijective (W.tateWeilPairingOfH2MuHom hm h) := by
   apply AddMonoidHom.bijective_of_bijective_pairing pair (W.tateWeilPairingOfH2MuHom hm h)
@@ -109,34 +109,6 @@ private theorem tateWeilPairingOfH2MuHom_eq_zero_of_mem_ker {m : ℕ}
   let : DecidableEq F := Classical.decEq F
   rw [← W.range_kummerMap m hm] at ha hb
   exact W.tateWeilPairingOfH2MuHom_eq_zero_of_mem_range_kummerMap hm h ha hb
-
-private theorem natCard_torsionBy_zero_eq_zero [DecidableEq F]
-    (hcase : Nonempty (F ≃+* ℝ) ∨ Subsingleton (Gal F)) :
-    Nat.card (AddSubgroup.torsionBy W.toAffine.Point (0 : ℤ)) = 0 := by
-  have : Infinite W.toAffine.Point := not_finite_iff_infinite.mp fun _ => by
-    obtain ⟨k, hk, hkgt, hkF₀⟩ := exists_prime_lt_natCast_ne_zero F (Nat.card W.toAffine.Point)
-    have hk0 : k ≠ 0 := hk.ne_zero
-    have hkF : IsUnit (k : F) := isUnit_iff_ne_zero.mpr hkF₀
-    have hkle : Nat.card (AddSubgroup.torsionBy W.toAffine.Point k) ≤
-        Nat.card W.toAffine.Point := by
-      rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup
-        (AddSubgroup.torsionBy W.toAffine.Point k)]
-      exact Nat.le_mul_of_pos_left _ Nat.card_pos
-    rcases hcase with ⟨⟨e⟩⟩ | _
-    · have hidx := W.mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal e hk0
-      have : k ≤ Nat.card (AddSubgroup.torsionBy W.toAffine.Point k) :=
-        hidx ▸ Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite)
-      omega
-    · have hH0 : H0 (Gal F) (W.TorsionCoeff k) = ⊤ :=
-        H0_eq_top_of_smul_eq_self fun σ Q => by rw [Subsingleton.elim σ 1, one_smul]
-      rw [Nat.card_congr (W.baseTorsionEquivInvariants k).toEquiv, hH0,
-        Nat.card_congr (AddSubgroup.topEquiv (G := W.TorsionCoeff k)).toEquiv,
-        W.natCard_torsionCoeff hkF, sq] at hkle
-      have : k ≤ k * k := Nat.le_mul_of_pos_left k (by omega)
-      omega
-  have htop : AddSubgroup.torsionBy W.toAffine.Point (0 : ℤ) = ⊤ := by ext; simp
-  rw [htop, Nat.card_congr (AddSubgroup.topEquiv (G := W.toAffine.Point)).toEquiv,
-    Nat.card_eq_zero_of_infinite]
 
 private theorem pow_two_mul_natCard_H1_torsionCoeff_of_euler [DecidableEq F] {m : ℕ}
     (hm : IsUnit (m : F)) {k : ℕ}
@@ -198,8 +170,9 @@ def realTateWeilPairing :
 /-- `realTateWeilPairing` applies `realH2MuToZMod m` to the Weil cup product. -/
 @[simp]
 theorem realTateWeilPairing_apply (a b : H1 (Gal ℝ) (W.TorsionCoeff m)) :
-    W.realTateWeilPairing m a b = realH2MuToZMod m (muNRepH2Equiv m ℝ
-      (W.torsionH1WeilPairing m (isUnit_natCast_of_ne_zero ℚ (NeZero.ne m)) a b)) :=
+    W.realTateWeilPairing m a b = realH2MuToZMod m
+      (galRepOfModuleH2Equiv (ZMod m) ℝ (KummerCoeff ℝ m)
+        (W.torsionH1WeilPairing m (isUnit_natCast_of_ne_zero ℚ (NeZero.ne m)) a b)) :=
   (rfl)
 
 /-- In `ℚ/ℤ`, `realTateWeilPairing` is the real Brauer invariant of the Weil cup product. -/
@@ -247,8 +220,8 @@ theorem sq_mul_natCard_H1_torsionCoeff_real :
     m ^ 2 * Nat.card (H1 (Gal ℝ) (W.TorsionCoeff m)) =
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point m) ^ 2 := by
   rcases eq_or_ne m 0 with rfl | hm0
-  · rw [zero_pow (by decide), zero_mul, Nat.cast_zero,
-      W.natCard_torsionBy_zero_eq_zero (Or.inl ⟨RingEquiv.refl ℝ⟩), sq, mul_zero]
+  · have := W.toAffine.infinite_point_of_ringEquivReal (RingEquiv.refl ℝ)
+    simp
   · have : NeZero m := ⟨hm0⟩
     simpa only [mul_one] using
       (W.pow_two_mul_natCard_H1_torsionCoeff_of_euler (isUnit_natCast_of_ne_zero ℚ hm0) (k := 1)
@@ -312,8 +285,9 @@ def infiniteTateWeilPairing :
 /-- `infiniteTateWeilPairing` applies `infiniteH2MuToZMod w m` to the Weil cup product. -/
 @[simp]
 theorem infiniteTateWeilPairing_apply (a b : H1 (Gal w.Completion) (W.TorsionCoeff m)) :
-    W.infiniteTateWeilPairing m a b = infiniteH2MuToZMod w m (muNRepH2Equiv m w.Completion
-      (W.torsionH1WeilPairing m (isUnit_natCast_of_ne_zero ℚ (NeZero.ne m)) a b)) :=
+    W.infiniteTateWeilPairing m a b = infiniteH2MuToZMod w m
+      (galRepOfModuleH2Equiv (ZMod m) w.Completion (KummerCoeff w.Completion m)
+        (W.torsionH1WeilPairing m (isUnit_natCast_of_ne_zero ℚ (NeZero.ne m)) a b)) :=
   (rfl)
 
 /-- In `ℚ/ℤ`, `infiniteTateWeilPairing` is the archimedean Brauer invariant of the Weil cup. -/
@@ -367,14 +341,12 @@ theorem pow_two_mul_mult_mul_natCard_H1_torsionCoeff_completion [DecidableEq w.C
     m ^ (2 * w.mult) * Nat.card (H1 (Gal w.Completion) (W.TorsionCoeff m)) =
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point m) ^ 2 := by
   rcases eq_or_ne m 0 with rfl | hm0
-  · have hmult : 2 * w.mult ≠ 0 :=
-      w.isReal_or_isComplex.elim (fun hw => by simp [hw.mult_eq_one])
-        (fun hw => by simp [hw.mult_eq_two])
-    have hcase : Nonempty (w.Completion ≃+* ℝ) ∨ Subsingleton (Gal w.Completion) :=
-      w.isReal_or_isComplex.imp (fun hw => ⟨Completion.ringEquivRealOfIsReal hw⟩)
-        (subsingleton_absoluteGaloisGroup_of_isComplex w)
-    rw [zero_pow hmult, zero_mul, Nat.cast_zero, W.natCard_torsionBy_zero_eq_zero hcase, sq,
-      mul_zero]
+  · have : Infinite W.toAffine.Point := w.isReal_or_isComplex.elim
+      (fun hw => W.toAffine.infinite_point_of_ringEquivReal (Completion.ringEquivRealOfIsReal hw))
+      fun hw =>
+        have := IsSepClosed.of_ringEquiv (Completion.ringEquivComplexOfIsComplex hw).symm
+        inferInstance
+    simp
   · have : NeZero m := ⟨hm0⟩
     exact W.pow_two_mul_natCard_H1_torsionCoeff_of_euler (isUnit_natCast_of_ne_zero ℚ hm0)
       (k := w.mult) (natCard_pow_mult_mul_natCard_H1_completion w (A := W.TorsionCoeff m) (n := m)
@@ -432,7 +404,8 @@ variable {F : Type*} [Field F] {W₁ W₂ : WeierstrassCurve F} [W₁.IsElliptic
 private def tateKerWeilPairingOfH2MuHom (hn : IsUnit (φ.degree : F))
     (h : continuousCohomology 2 (muNRep φ.degree F) →+ ZMod φ.degree) :
     H1 (Gal F) (ofIsogeny φ).KerCoeff →+ H1 (Gal F) (ofIsogeny φ.dual).KerCoeff →+ ZMod φ.degree :=
-  (AddMonoidHom.compHom (h.comp (muNRepH2Equiv φ.degree F).toAddMonoidHom)).comp
+  (AddMonoidHom.compHom (h.comp
+    (galRepOfModuleH2Equiv (ZMod φ.degree) F (KummerCoeff F φ.degree)).toAddMonoidHom)).comp
     (φ.kerH1WeilPairing hn)
 
 private theorem tateKerWeilPairingOfH2MuHom_explicitCoeff1_torsionCoeffToDualKerCoeff
@@ -450,8 +423,9 @@ private theorem tateKerWeilPairingOfH2MuHom_bijective (hn : IsUnit (φ.degree : 
     (pair : H1 (Gal F) (ofIsogeny φ).KerCoeff →+
       H1 (Gal F) (InternalHom (Gal F) (ofIsogeny φ).KerCoeff (KummerCoeff F φ.degree)) →+
         ZMod φ.degree)
-    (hpair_apply : ∀ x y, pair x y = h (muNRepH2Equiv φ.degree F
-      (dualityMap1 (Gal F) (ofIsogeny φ).KerCoeff (KummerCoeff F φ.degree) x y)))
+    (hpair_apply : ∀ x y, pair x y = h
+      (galRepOfModuleH2Equiv (ZMod φ.degree) F (KummerCoeff F φ.degree)
+        (dualityMap1 (Gal F) (ofIsogeny φ).KerCoeff (KummerCoeff F φ.degree) x y)))
     (hpair : Function.Bijective pair) :
     Function.Bijective (φ.tateKerWeilPairingOfH2MuHom hn h) := by
   apply AddMonoidHom.bijective_of_bijective_pairing pair (φ.tateKerWeilPairingOfH2MuHom hn h)
@@ -587,8 +561,9 @@ def realTateKerWeilPairing :
 @[simp]
 theorem realTateKerWeilPairing_apply (a : H1 (Gal ℝ) (ofIsogeny φ).KerCoeff)
     (b : H1 (Gal ℝ) (ofIsogeny φ.dual).KerCoeff) :
-    φ.realTateKerWeilPairing a b = realH2MuToZMod φ.degree (muNRepH2Equiv φ.degree ℝ
-      (φ.kerH1WeilPairing (isUnit_natCast_of_ne_zero ℚ φ.degree_ne_zero) a b)) :=
+    φ.realTateKerWeilPairing a b = realH2MuToZMod φ.degree
+      (galRepOfModuleH2Equiv (ZMod φ.degree) ℝ (KummerCoeff ℝ φ.degree)
+        (φ.kerH1WeilPairing (isUnit_natCast_of_ne_zero ℚ φ.degree_ne_zero) a b)) :=
   (rfl)
 
 /-- Compatibility of `realTateKerWeilPairing` with torsion inclusion and dual-kernel projection. -/
@@ -711,7 +686,7 @@ def infiniteTateKerWeilPairing :
 theorem infiniteTateKerWeilPairing_apply (a : H1 (Gal w.Completion) (ofIsogeny φ).KerCoeff)
     (b : H1 (Gal w.Completion) (ofIsogeny φ.dual).KerCoeff) :
     φ.infiniteTateKerWeilPairing a b = infiniteH2MuToZMod w φ.degree
-      (muNRepH2Equiv φ.degree w.Completion
+      (galRepOfModuleH2Equiv (ZMod φ.degree) w.Completion (KummerCoeff w.Completion φ.degree)
         (φ.kerH1WeilPairing (isUnit_natCast_of_ne_zero ℚ φ.degree_ne_zero) a b)) :=
   (rfl)
 

@@ -30,6 +30,9 @@ the generic point, so its image in the total space is the preimage of the generi
 direct scalar extension, compatibly with both pullback projections. Along an `R`-algebra map
 `φ : K → L`, the scalar extension to `L` is the base change along `Spec φ` of the scalar extension
 to `K`, through the comparison map `TauCeti.genericFiberMap` (`TauCeti.isPullback_genericFiberMap`).
+Comparison maps compose contravariantly (`TauCeti.genericFiberMap_comp`), so the `R`-algebra
+automorphisms of `K` act on the scalar extension to `K` by automorphisms over the total space,
+reversing composition (`TauCeti.genericFiberAut`).
 -/
 
 public section
@@ -452,6 +455,51 @@ lemma isPullback_genericFiberMap :
         Spec.map_algHom_comp_map_algebraMap φ]
       exact isPullback_genericFiber R L toBase)
     (genericFiberMap_snd R φ toBase) (isPullback_genericFiber R K toBase)
+
+/-- The comparison map of the identity algebra map is the identity. -/
+@[simp]
+lemma genericFiberMap_id : genericFiberMap R (AlgHom.id R K) toBase = 𝟙 _ := by
+  apply pullback.hom_ext <;> simp [genericFiberMap]
+
+/-- **Comparison maps compose contravariantly.** For `R`-algebra maps `φ : K → L` and
+`ψ : L → M`, the comparison map of `ψ ∘ φ` is that of `ψ` followed by that of `φ`. -/
+lemma genericFiberMap_comp {M : Type u} [CommRing M] [Algebra R M] (ψ : L →ₐ[R] M) :
+    genericFiberMap R (ψ.comp φ) toBase =
+      genericFiberMap R ψ toBase ≫ genericFiberMap R φ toBase := by
+  apply pullback.hom_ext <;>
+    simp [genericFiberMap, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp]
+
+variable (K) in
+/-- **Automorphisms of the base act on the scalar extension.** An `R`-algebra automorphism `σ` of
+`K` gives the automorphism `σ_X := genericFiberMap R σ toBase` of the scalar extension `X_K` over
+`X`: the identity on `X` and `Spec σ` on `Spec K`, with inverse `(σ⁻¹)_X`. Since `Spec` is
+contravariant, `(σ * τ)_X = σ_X ≫ τ_X`, that is `(στ)_X = τ_X ∘ σ_X`, so `σ ↦ σ_X` is a
+homomorphism to the opposite of the automorphism group of `X_K` over `X`. -/
+def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toBase)))ᵐᵒᵖ where
+  toFun σ := .op <| .of <| Over.isoMk
+    { hom := genericFiberMap R (σ : K →ₐ[R] K) toBase
+      inv := genericFiberMap R (σ.symm : K →ₐ[R] K) toBase
+      hom_inv_id := by simp [← genericFiberMap_comp]
+      inv_hom_id := by simp [← genericFiberMap_comp] }
+    (genericFiberMap_genericFiberι R _ toBase)
+  map_one' := by
+    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_one, Aut.one_asIso,
+      Iso.refl_hom, Over.id_left, Over.mk_left, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom,
+      genericFiberMap_id]
+  map_mul' σ τ := by
+    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
+    -- `σ * τ = τ.trans σ` and `(σ * τ)_X = σ_X ≫ τ_X`: the order reverses twice.
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_mul, Aut.mul_asIso,
+      Iso.trans_hom, Over.comp_left, AlgEquiv.aut_mul, ← genericFiberMap_comp]
+    exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.trans_apply τ σ))
+
+/-- `σ ∈ Aut_R(K)` acts on `X_K` by the comparison map `genericFiberMap R σ toBase`. -/
+@[simp]
+lemma genericFiberAut_apply_unop_asIso_hom_left (σ : K ≃ₐ[R] K) :
+    ((genericFiberAut R K toBase σ).unop.asIso.hom).left =
+      genericFiberMap R (σ : K →ₐ[R] K) toBase :=
+  (rfl)
 
 end AlgHom
 

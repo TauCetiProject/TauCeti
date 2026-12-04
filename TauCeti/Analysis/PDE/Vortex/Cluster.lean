@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Plane vortices with split divisors
@@ -98,9 +99,11 @@ moves or changes shape, which no compact window of divisors covers.
   divisors `D₁ + D₂`, `D₁` and `D₂`.
 * `TauCeti.Vortex.norm_sectionValue_le_of_add`: `|α_x| ≤ |α_{y₁}|` for vortices with divisors
   `D₁ + D₂` and `D₁`.
-* `TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue_mul_one_sub`,
-  `TauCeti.Vortex.integrable_sq_norm_sectionValue_sub_mul`: the overlap `(1 - s₁) (1 - s₂)` and
-  the comparison error `s_x - s₁ s₂` are integrable.
+* `TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue_mul_one_sub`: the overlap
+  `(1 - s₁) (1 - s₂)` is integrable when `1 - s₁` is integrable and `y₂` has continuous section
+  with `s₂ → 1` at infinity.
+* `TauCeti.Vortex.integrable_sq_norm_sectionValue_sub_mul`: the comparison error `s_x - s₁ s₂` of
+  three vortices is integrable.
 * `TauCeti.Vortex.integral_abs_sq_norm_sectionValue_sub_mul_eq`:
   `∫ |s_x - s₁ s₂| = ∫ (1 - s₁) (1 - s₂)`.
 * `TauCeti.Vortex.tendsto_integral_abs_sq_norm_sectionValue_sub_mul`: the `L¹` distance between
@@ -490,20 +493,29 @@ section Overlap
 
 variable {x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- The overlap `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²)` of the defects of two vortices with `|α| → 1` at
-infinity is integrable. -/
-theorem integrable_one_sub_sq_norm_sectionValue_mul_one_sub (hy₁ : ContDiff ℝ 2 y₁)
-    (hy₂ : ContDiff ℝ 2 y₂)
-    (hy₁sol : ∀ z, equation y₁ z = 0) (hy₂sol : ∀ z, equation y₂ z = 0)
-    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+/-- The defect `1 - |α|²` of a field with continuous section and `|α| → 1` at infinity is
+bounded. -/
+private theorem exists_forall_norm_one_sub_sq_norm_sectionValue_le
+    {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : Continuous (sectionValue u))
+    (hlim : Tendsto (fun z ↦ 4 * (u z 2 ^ 2 + u z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
+    ∃ C, ∀ z, ‖1 - ‖sectionValue u z‖ ^ 2‖ ≤ C := by
+  -- The defect is continuous and vanishes at infinity.
+  have h₀ : Tendsto (fun z ↦ 1 - ‖sectionValue u z‖ ^ 2) (cocompact ℂ) (𝓝 0) := by
+    simpa only [sq_norm_sectionValue, sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub hlim
+  let g : ZeroAtInftyContinuousMap ℂ ℝ := ⟨⟨_, continuous_const.sub (hu.norm.pow 2)⟩, h₀⟩
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 g.isBounded_range
+  exact ⟨C, fun z ↦ hC _ ⟨z, rfl⟩⟩
+
+/-- The overlap `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²)` is `μ`-integrable when the defect
+`1 - |α_{y₁}|²` is `μ`-integrable and `y₂` has continuous section with `|α_{y₂}| → 1` at infinity.
+The defect is integrable, for instance, when `μ` is an additive Haar measure and `y₁` is a `C²`
+vortex with `|α| → 1` at infinity (`TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue`). -/
+theorem integrable_one_sub_sq_norm_sectionValue_mul_one_sub {μ : Measure ℂ}
+    (h₁ : Integrable (fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) μ) (hy₂ : Continuous (sectionValue y₂))
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
-    Integrable fun z ↦ (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) := by
-  refine (integrable_one_sub_sq_norm_sectionValue hy₁ hy₁sol hy₁lim).mul_bdd (c := 1)
-    (continuous_const.sub (continuous_sq_norm_sectionValue hy₂)).aestronglyMeasurable
-    (.of_forall fun z ↦ ?_)
-  have h₂ := sq_norm_sectionValue_le_one hy₂ hy₂sol hy₂lim z
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> nlinarith [sq_nonneg ‖sectionValue y₂ z‖]
+    Integrable (fun z ↦ (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2)) μ := by
+  obtain ⟨C, hC⟩ := exists_forall_norm_one_sub_sq_norm_sectionValue_le hy₂ hy₂lim
+  exact h₁.mul_bdd (continuous_const.sub (hy₂.norm.pow 2)).aestronglyMeasurable (.of_forall hC)
 
 /-- The comparison error `|α_x|² - |α_{y₁}|² |α_{y₂}|²` of three vortices with `|α| → 1` at
 infinity is integrable: it is a combination of the three defects and the overlap. -/
@@ -516,11 +528,11 @@ theorem integrable_sq_norm_sectionValue_sub_mul
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
     Integrable fun z ↦
       ‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 := by
-  refine ((((integrable_one_sub_sq_norm_sectionValue hy₁ hy₁sol hy₁lim).add
-    (integrable_one_sub_sq_norm_sectionValue hy₂ hy₂sol hy₂lim)).sub
+  have hi₁ := integrable_one_sub_sq_norm_sectionValue (μ := volume) hy₁ hy₁sol hy₁lim
+  refine (((hi₁.add (integrable_one_sub_sq_norm_sectionValue hy₂ hy₂sol hy₂lim)).sub
     (integrable_one_sub_sq_norm_sectionValue hx hxsol hxlim)).sub
-    (integrable_one_sub_sq_norm_sectionValue_mul_one_sub hy₁ hy₂ hy₁sol hy₂sol hy₁lim
-      hy₂lim)).congr (.of_forall fun z ↦ ?_)
+    (integrable_one_sub_sq_norm_sectionValue_mul_one_sub hi₁
+      (continuous_sectionValue hy₂.continuous) hy₂lim)).congr (.of_forall fun z ↦ ?_)
   simp only [Pi.add_apply, Pi.sub_apply]
   ring
 
@@ -563,7 +575,8 @@ theorem integral_abs_sq_norm_sectionValue_sub_mul_eq {D₁ D₂ : Multiset ℂ}
   have hi₄ : Integrable fun z ↦ (1 - ‖sectionValue x z‖ ^ 2) - (1 - ‖sectionValue y₁ z‖ ^ 2) :=
     hix.sub hi₁
   rw [funext hpt, integral_add hi₃
-      (integrable_one_sub_sq_norm_sectionValue_mul_one_sub hy₁ hy₂ hy₁sol hy₂sol hy₁lim hy₂lim),
+      (integrable_one_sub_sq_norm_sectionValue_mul_one_sub hi₁
+        (continuous_sectionValue hy₂.continuous) hy₂lim),
     integral_sub hi₄ hi₂, integral_sub hix hi₁,
     integral_one_sub_sq_norm_sectionValue_eq_mul_card hx hxsol hxlim hD,
     integral_one_sub_sq_norm_sectionValue_eq_mul_card hy₁ hy₁sol hy₁lim hD₁,
@@ -572,28 +585,21 @@ theorem integral_abs_sq_norm_sectionValue_sub_mul_eq {D₁ D₂ : Multiset ℂ}
   ring
 
 /-- The overlap of the defect of `y₁` with the defect of the translate `z ↦ y₂ (z + a)` tends to
-zero as `a → ∞`, by dominated convergence: it is bounded by the integrable defect of `y₁`, and
-tends to zero pointwise because `|α_{y₂}| → 1` at infinity. -/
-private theorem tendsto_integral_one_sub_mul_one_sub_comp_add (hy₁ : ContDiff ℝ 2 y₁)
-    (hy₂ : ContDiff ℝ 2 y₂) (hy₁sol : ∀ z, equation y₁ z = 0) (hy₂sol : ∀ z, equation y₂ z = 0)
-    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+zero as `a → ∞`, by dominated convergence: the absolute value of the integrand is at most
+`C |1 - |α_{y₁}|²|`, where `C` bounds `|1 - |α_{y₂}|²|` and the defect of `y₁` is
+`μ`-integrable, and the integrand tends to zero pointwise because `|α_{y₂}| → 1` at infinity. -/
+private theorem tendsto_integral_one_sub_mul_one_sub_comp_add {μ : Measure ℂ}
+    (h₁ : Integrable (fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) μ) (hy₂ : Continuous (sectionValue y₂))
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
-    Tendsto (fun a ↦ ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ (z + a)‖ ^ 2))
+    Tendsto (fun a ↦ ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ (z + a)‖ ^ 2) ∂μ)
       (cocompact ℂ) (𝓝 0) := by
-  have : (cocompact ℂ).IsCountablyGenerated := by
-    rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop]
-    infer_instance
-  have hc₁ := continuous_sq_norm_sectionValue hy₁
-  have hc₂ := continuous_sq_norm_sectionValue hy₂
+  obtain ⟨C, hC⟩ := exists_forall_norm_one_sub_sq_norm_sectionValue_le hy₂ hy₂lim
   have hlim₂ : Tendsto (fun z ↦ ‖sectionValue y₂ z‖ ^ 2) (cocompact ℂ) (𝓝 1) := by
     simpa only [sq_norm_sectionValue] using hy₂lim
   have hbound (a z : ℂ) : ‖(1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ (z + a)‖ ^ 2)‖ ≤
-      1 - ‖sectionValue y₁ z‖ ^ 2 := by
-    have h₁ := one_sub_sq_norm_sectionValue_nonneg hy₁ hy₁sol hy₁lim z
-    have h₂ := one_sub_sq_norm_sectionValue_nonneg hy₂ hy₂sol hy₂lim (z + a)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg h₁ h₂)]
-    exact mul_le_of_le_one_right h₁
-      (by nlinarith [sq_nonneg ‖sectionValue y₂ (z + a)‖])
+      C * ‖1 - ‖sectionValue y₁ z‖ ^ 2‖ := by
+    rw [norm_mul, mul_comm C]
+    exact mul_le_mul_of_nonneg_left (hC (z + a)) (norm_nonneg _)
   have hpt (z : ℂ) : Tendsto (fun a ↦
       (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ (z + a)‖ ^ 2)) (cocompact ℂ) (𝓝 0) := by
     have h₂ : Tendsto (fun a ↦ ‖sectionValue y₂ (z + a)‖ ^ 2) (cocompact ℂ) (𝓝 1) :=
@@ -601,12 +607,11 @@ private theorem tendsto_integral_one_sub_mul_one_sub_comp_add (hy₁ : ContDiff 
     have h := (tendsto_const_nhds (x := 1 - ‖sectionValue y₁ z‖ ^ 2)).mul
       ((tendsto_const_nhds (x := (1 : ℝ))).sub h₂)
     rwa [sub_self, mul_zero] at h
-  simpa using tendsto_integral_filter_of_dominated_convergence (l := cocompact ℂ) (μ := volume)
-    (f := fun _ ↦ (0 : ℝ)) (fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2)
-    (.of_forall fun a ↦ ((continuous_const.sub hc₁).mul
-      (continuous_const.sub (hc₂.comp (continuous_id.add continuous_const)))).aestronglyMeasurable)
-    (.of_forall fun a ↦ .of_forall (hbound a))
-    (integrable_one_sub_sq_norm_sectionValue hy₁ hy₁sol hy₁lim) (.of_forall hpt)
+  simpa using tendsto_integral_filter_of_dominated_convergence (l := cocompact ℂ) (μ := μ)
+    (f := fun _ ↦ (0 : ℝ)) (fun z ↦ C * ‖1 - ‖sectionValue y₁ z‖ ^ 2‖)
+    (.of_forall fun a ↦ h₁.aestronglyMeasurable.mul (continuous_const.sub
+      ((hy₂.comp (continuous_id.add continuous_const)).norm.pow 2)).aestronglyMeasurable)
+    (.of_forall fun a ↦ .of_forall (hbound a)) (h₁.norm.const_mul C) (.of_forall hpt)
 
 /-- **Separated clusters.** Let `y₁` and `y₂` be `C²` vortices on the plane with `|α| → 1` at
 infinity and zero divisors `D₁` and `D₂`, and for each `a ∈ ℂ` let `x a` be a `C²` vortex with
@@ -640,7 +645,9 @@ theorem tendsto_integral_abs_sq_norm_sectionValue_sub_mul {D₁ D₂ : Multiset 
         hy₁lim (tendsto_comp_translateField (f := fun v ↦ 4 * (v 2 ^ 2 + v 3 ^ 2)) hy₂lim a)
         (hD a) hD₁ (isZeroMultiplicity_sectionValue_translateField hD₂ a)
   simp_rw [hover]
-  exact tendsto_integral_one_sub_mul_one_sub_comp_add hy₁ hy₂ hy₁sol hy₂sol hy₁lim hy₂lim
+  exact tendsto_integral_one_sub_mul_one_sub_comp_add
+    (integrable_one_sub_sq_norm_sectionValue hy₁ hy₁sol hy₁lim)
+    (continuous_sectionValue hy₂.continuous) hy₂lim
 
 /-- **Uniform overlap of separated clusters.** For all degrees `m₁` and `m₂`, every rate
 `0 ≤ c < 1 / 2` and every additive Haar measure `μ` on the plane there is a constant `K` with the

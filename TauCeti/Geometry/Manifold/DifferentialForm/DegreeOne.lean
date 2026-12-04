@@ -346,6 +346,12 @@ theorem degreeOneEquiv_coe_apply (φ : SmoothForm I M F 1) (x : M) (v : TangentS
     (degreeOneEquiv φ x : TangentSpace I x →ₗ[ℝ] F) v = φ.val x ![v] := by
   rw [ContinuousLinearMap.coe_coe, degreeOneEquiv_apply_apply_vec]
 
+/-- The section of a difference of smooth one-forms at `x` is the difference of their sections at
+`x`. (Not a simp lemma: `simp` proves it through `map_sub`.) -/
+theorem degreeOneEquiv_sub_apply (φ ψ : SmoothForm I M F 1) (x : M) :
+    degreeOneEquiv (φ - ψ) x = degreeOneEquiv φ x - degreeOneEquiv ψ x := by
+  rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
+
 /-- The sections of two smooth one-forms agree at `x` exactly when the forms agree at `x`. -/
 theorem degreeOneEquiv_apply_inj {φ ψ : SmoothForm I M F 1} {x : M} :
     degreeOneEquiv φ x = degreeOneEquiv ψ x ↔ φ.val x = ψ.val x := by

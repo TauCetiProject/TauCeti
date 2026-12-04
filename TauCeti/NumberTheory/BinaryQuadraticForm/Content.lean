@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
+public import Mathlib.NumberTheory.FundamentalDiscriminant
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Data.Int.GCD
@@ -279,6 +280,11 @@ theorem eq_smul_iff_of_isPrimitive (f g : BinaryQuadraticForm ℤ) {c : ℕ}
 theorem discrim_eq_content_sq_mul (f : BinaryQuadraticForm ℤ) :
     f.discrim = (f.content : ℤ) ^ 2 * f.primPart.discrim := by
   rw [← discrim_smul', natCast_zsmul, content_smul_primPart]
+
+/-- A form of fundamental discriminant is primitive. -/
+theorem isPrimitive_of_isFundamentalDiscr {f : BinaryQuadraticForm ℤ}
+    (hf : Int.IsFundamentalDiscr f.discrim) : f.IsPrimitive :=
+  hf.eq_one_of_eq_sq_mul f.discrim_eq_content_sq_mul f.primPart.discrim_emod_four_eq_zero_or_one
 
 /-- The primitive part of an integral form has positive leading coefficient if and only if the form
 itself has positive leading coefficient. -/

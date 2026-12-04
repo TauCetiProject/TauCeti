@@ -19,6 +19,10 @@ it is the continuous plane lift `CliffordAlgebra.spinCCircle` composed with the 
 Continuity is what lets the lift change the structure group of the principal `SO(2)`-bundle of
 frames adapted to a unit vector field on an oriented three-dimensional bundle.
 
+## Main definitions
+
+* `TauCeti.axisSpinCLiftContinuousMonoidHom`: the lift as a continuous homomorphism.
+
 ## Main results
 
 * `TauCeti.continuous_axisSpinCLift`: the `Spinᶜ` lift of the rotations about the first axis is
@@ -38,5 +42,19 @@ namespace TauCeti
 theorem continuous_axisSpinCLift : Continuous axisSpinCLift := by
   rw [axisSpinCLift_eq_comp]
   exact (continuous_spinCCircle _ _ _).comp continuous_axisRotationAngle
+
+/-- The lift `TauCeti.axisSpinCLift` of the rotations about the first axis to `Spinᶜ(3)`, as a
+continuous homomorphism. It is exposed so that its underlying homomorphism is
+`TauCeti.axisSpinCLift` by definition, which is what the extension of structure group along it is
+stated with. -/
+@[expose] noncomputable def axisSpinCLiftContinuousMonoidHom :
+    axisRotationGroup →ₜ*
+      spinCGroup (realCliffordForm 3 0) (nondegenerate_realCliffordForm 3 0).ne_zero :=
+  ⟨axisSpinCLift, continuous_axisSpinCLift⟩
+
+@[simp]
+theorem axisSpinCLiftContinuousMonoidHom_apply (g : axisRotationGroup) :
+    axisSpinCLiftContinuousMonoidHom g = axisSpinCLift g :=
+  (rfl)
 
 end TauCeti

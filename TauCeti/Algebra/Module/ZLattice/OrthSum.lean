@@ -237,7 +237,8 @@ noncomputable def discriminantGroupOrthSumEquiv (L : Submodule ℤ E) (M : Submo
       (dualOrthSumEquiv L M).surjective
   have hker : LinearMap.ker f = (orthSum L M).submoduleOf (dual (orthSum L M)) := by
     ext x
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.prodMap_apply,
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearMap.prodMap_apply,
       mkQ_apply, mkQ_apply, Prod.mk_eq_zero, discriminantGroup_mk_eq_zero_iff,
       discriminantGroup_mk_eq_zero_iff]
     simp [submoduleOf]

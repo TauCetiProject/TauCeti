@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import Mathlib.Algebra.Field.Shrink
-import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FirstInequality
 import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Surjective
+import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Basic
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -89,7 +89,6 @@ private theorem isSquare_of_isSquare_unitAtFinitePlace_of_notMem_zero
   by_contra ha
   have ha' : ¬IsSquare (a : K₀) := mt Units.isSquare_coe_iff.mp ha
   have : Fact (¬IsSquare (a : K₀)) := ⟨ha'⟩
-  have : NumberField (QuadraticAlgebra K₀ (a : K₀) 0) := NumberField.of_module_finite K₀ _
   have hfin : Module.finrank K₀ (QuadraticAlgebra K₀ (a : K₀) 0) = 2 :=
     QuadraticAlgebra.finrank_eq_two (a : K₀) 0
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ (a : K₀) 0) := ⟨hfin⟩

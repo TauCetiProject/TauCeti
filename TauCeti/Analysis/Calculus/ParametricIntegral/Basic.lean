@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 
 /-!
 # Compact-parameter integration
@@ -61,12 +63,17 @@ If `F` is only `C^n` on a set `W ⊇ s × ι(α)` with unique derivatives, not n
 convex set `s` with unique derivatives, the integral is `C^n` on `s`
 (`Convex.contDiffOn_integral_smul_of_contDiffOn`), with derivative within `s` the integral of the
 partial derivatives within `s` (`Convex.hasFDerivWithinAt_integral_smul_of_contDiffOn`). This
-is the regularity of the Poincaré homotopy operator on a closed half-ball.
+is the regularity of the Poincaré homotopy operator on a closed half-ball. The same holds for the
+integral `x ↦ ∫ y in k, F (x, y) ∂ν` over a compact set `k ⊆ P` of finite measure
+(`Convex.contDiffOn_setIntegral_of_contDiffOn`), the form used in charts at boundary points of a
+manifold.
 
 For a family `f : Y → E → F` with compact topological parameter `Y`, smooth slices on an
 open set and jointly continuous spatial jets, integration preserves smoothness
 (`TauCeti.contDiffOn_integral_of_continuous_jets`) and has the integrated spatial Taylor series
-(`TauCeti.hasFTaylorSeriesUpToOn_integral_of_continuous_jets`). All iterated spatial derivatives
+(`TauCeti.hasFTaylorSeriesUpToOn_integral_of_continuous_jets`), whose derivative clause,
+differentiating each integrated `k`-th jet into the curried integrated `(k + 1)`-th jet, is
+`TauCeti.hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets`. All iterated spatial derivatives
 commute with integration (`TauCeti.iteratedFDeriv_integral_of_continuous_jets`).
 
 ## References
@@ -146,6 +153,25 @@ theorem hasDerivAt_intervalIntegral_of_contDiffOn {G : ℝ × ℝ → F}
       hC (x, t) ⟨hx, Set.uIoc_subset_uIcc ht⟩
   · exact Filter.Eventually.of_forall fun t ht x hx ↦ hdiff t ht x hx
 
+/-- For an integrand jointly `C¹` at each point of the central slice, the derivative of
+its interval integral is the integral of the partial derivative in the first variable. -/
+theorem hasDerivAt_intervalIntegral_of_contDiffAt {G : ℝ × ℝ → F} {r : ℝ → F}
+    {t a b : ℝ}
+    (hG : ∀ x ∈ Set.uIcc a b, ContDiffAt ℝ 1 G (t, x))
+    (hd : ∀ x ∈ Set.uIcc a b, HasDerivAt (fun s ↦ G (s, x)) (r x) t) :
+    HasDerivAt (fun s ↦ ∫ x in a..b, G (s, x)) (∫ x in a..b, r x) t := by
+  have hs (z : ℝ × ℝ) (hz : z ∈ {t} ×ˢ Set.uIcc a b) : ContDiffAt ℝ 1 G z := by
+    obtain ⟨s, x⟩ := z
+    have hst : s = t := Set.mem_singleton_iff.mp hz.1
+    subst s
+    exact hG x hz.2
+  obtain ⟨U, hU, hsub, hL⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hs
+  refine (hasDerivAt_intervalIntegral_of_contDiffOn hU hL hsub).2.congr_deriv ?_
+  apply intervalIntegral.integral_congr
+  intro x hx
+  simpa only [timeFDeriv_apply] using
+    (hasDerivAt_parameterCurve ((hG x hx).differentiableAt one_ne_zero)).unique (hd x hx)
+
 /-- **Differentiating twice under a parametrized interval integral.** If `G` is `C²` on an open
 set containing the segment `{x₀} × [a, b]`, then the second partial derivatives
 `∂²G/∂x² (x₀, t)` are interval integrable, and the derivative of `x ↦ ∫ t in a..b, G (x, t)` is
@@ -195,10 +221,33 @@ section IteratedFDeriv
 
 variable [CompleteSpace F] {μ : Measure ℝ} {a b : ℝ} {u : ℝ → E → F}
 
+omit [CompleteSpace F] in
+/-- If `F` is not complete, then `x ↦ ∫ s in a..b, D^m (u s) x` has derivative
+`∫ s in a..b, D^(m+1) (u s) x`, curried, without any hypothesis on `u`: both integrals vanish,
+except over a trivial `E`, where every function is constant and the derivative space is trivial. -/
+private theorem hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace
+    (hF : ¬ CompleteSpace F) (m : ℕ) (x : E) :
+    HasFDerivAt (fun x ↦ ∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ)
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
+        (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ)) x := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact (hasFDerivAt_of_subsingleton _ x).congr_fderiv (Subsingleton.elim _ _)
+  · obtain ⟨x₀, hx₀⟩ := exists_ne (0 : E)
+    have h₀ (k : ℕ) (v : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
+        ∫ s in a..b, v s ∂μ = 0 := by
+      simp [intervalIntegral, integral_of_not_completeSpace fun h ↦
+        hF (haveI := h; SeparatingDual.completeSpace_of_completeSpace_continuousMultilinearMap ℝ F
+          (m := fun _ : Fin k ↦ x₀) fun _ ↦ hx₀)]
+    simp only [h₀ m, h₀ (m + 1)]
+    exact hasFDerivAt_const 0 x
+
+omit [CompleteSpace F] in
 /-- **Differentiating an iterated derivative under an interval integral.** Let `u s` be `C^(m+1)`
 for almost every `s ∈ Ι a b`, with `m`-th and `(m+1)`-st derivatives measurable in `s` and bounded
 uniformly in `x` by integrable functions of `s`. Then `x ↦ ∫ s in a..b, D^m (u s) x` has derivative
-`∫ s in a..b, D^(m+1) (u s) x`, curried in its first variable. -/
+`∫ s in a..b, D^(m+1) (u s) x`, curried in its first variable. Completeness of `F` is not needed:
+if `F` is not complete, both integrals vanish, unless `E` is trivial, where every function is
+constant. -/
 theorem hasFDerivAt_intervalIntegral_iteratedFDeriv {m : ℕ}
     (hu : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (m + 1) (u s))
     (hmeas₀ : ∀ x,
@@ -213,6 +262,9 @@ theorem hasFDerivAt_intervalIntegral_iteratedFDeriv {m : ℕ}
     HasFDerivAt (fun x ↦ ∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ)
       (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
         (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ)) x := by
+  by_cases hF : CompleteSpace F
+  swap
+  · exact hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace hF m x
   set e := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
   have hcomm : e (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ) =
       ∫ s in a..b, e (iteratedFDeriv ℝ (m + 1) (u s) x) ∂μ := by
@@ -253,6 +305,7 @@ theorem continuous_intervalIntegral_iteratedFDeriv {k : ℕ}
   · filter_upwards [hub] with s hs hsI using hs hsI x
   · filter_upwards [hu] with s hs hsI using (hs hsI).continuous_iteratedFDeriv le_rfl
 
+omit [CompleteSpace F] in
 /-- **Iterated derivatives under an interval integral.** If, for almost every `s ∈ Ι a b`, `u s`
 is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded uniformly
 in `x` by an integrable function of `s`, then for `k ≤ N` the `k`-th derivative of
@@ -270,8 +323,11 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
   | zero =>
     funext x
     simp_rw [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-    exact ((continuousMultilinearCurryFin0 ℝ E F).symm.toLinearIsometry.intervalIntegral_comp_comm
-      _).symm
+    have hcomm (ν : Measure ℝ) :=
+      (continuousMultilinearCurryFin0 ℝ E F).symm.toContinuousLinearEquiv.integral_comp_comm
+        (μ := ν) (fun s ↦ u s x)
+    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
+    simp only [intervalIntegral, map_sub, ← hcomm]
   | succ k ih =>
     funext x
     have hu' : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (k + 1) (u s) :=
@@ -281,6 +337,7 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
         (hb k (by omega)) (hb (k + 1) hk) (hub k (by omega)) (hub (k + 1) hk) x).fderiv,
       LinearIsometryEquiv.symm_apply_apply]
 
+omit [CompleteSpace F] in
 /-- **Smoothness of an interval integral of a smooth family.** If, for almost every `s ∈ Ι a b`,
 `u s` is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded
 uniformly in `x` by an integrable function of `s`, then `x ↦ ∫ s in a..b, u s x` is `C^N`. The
@@ -632,6 +689,26 @@ theorem _root_.Convex.contDiffOn_integral_smul_of_contDiffOn {G : Type v} [Norme
   simp only [Function.comp_apply, hsmul, ContinuousLinearEquiv.integral_comp_comm,
     ContinuousLinearEquiv.apply_symm_apply]
 
+/-- **Smoothness of set integrals over a compact set, within a convex set.** If `F` is `C^n` on a
+set `W ⊆ E × P` with unique derivatives, `s` is convex with unique derivatives, `k` is a compact
+set of finite measure and `s × k ⊆ W`, then `x ↦ ∫ y in k, F (x, y) ∂ν` is `C^n` on `s`. Unlike
+Mathlib's `ContDiffOn.parametric_integral`, the set `s` need not be open. -/
+theorem _root_.Convex.contDiffOn_setIntegral_of_contDiffOn {G : Type v} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [MeasurableSpace P] [OpensMeasurableSpace P] {ν : Measure P} {n : ℕ∞}
+    {F : E × P → G} {k : Set P} (hs : Convex ℝ s) (hsu : UniqueDiffOn ℝ s)
+    (hW : UniqueDiffOn ℝ W) (hF : ContDiffOn ℝ n F W) (hk : IsCompact k) (hνk : ν k ≠ ⊤)
+    (hsW : s ×ˢ k ⊆ W) :
+    ContDiffOn ℝ n (fun x ↦ ∫ y in k, F (x, y) ∂ν) s := by
+  have : CompactSpace k := isCompact_iff_compactSpace.1 hk
+  have : IsFiniteMeasure (ν.restrict k) := isFiniteMeasure_restrict.2 hνk
+  -- Integrate over the compact space `k` against the restriction of `ν`.
+  refine (hs.contDiffOn_integral_smul_of_contDiffOn (μ := (ν.restrict k).comap Subtype.val)
+    (g := fun _ ↦ (1 : ℝ)) (integrable_const 1) continuous_subtypeVal hsu hW hF
+    fun x hx y ↦ hsW ⟨hx, y.property⟩).congr fun x _ ↦ ?_
+  rw [integral_subtype_comap hk.measurableSet fun y ↦ (1 : ℝ) • F (x, y),
+    Measure.restrict_restrict hk.measurableSet, inter_self]
+  simp only [one_smul]
+
 end Convex
 
 end CompactParameter
@@ -659,49 +736,59 @@ variable {Y H F : Type*} [TopologicalSpace Y] [CompactSpace Y]
 
 include hs hf hjets
 
+omit hf hjets in
+/-- **The derivative of an integrated spatial jet.** If every slice `f y` is `C^(k+1)` on the open
+set `s` and the `k`-th and `(k + 1)`-th spatial jets are jointly continuous on `Y × s`, then the
+integral of the `k`-th spatial jet has, at every point of `s`, the derivative given by currying the
+integral of the `(k + 1)`-th spatial jet. -/
+theorem hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (k : ℕ)
+    (hfk : ∀ y, ContDiffOn ℝ (k + 1 : ℕ) (f y) s)
+    (hk : ContinuousOn (fun p : Y × H ↦ iteratedFDeriv ℝ k (f p.1) p.2) (univ ×ˢ s))
+    (hk₁ : ContinuousOn (fun p : Y × H ↦ iteratedFDeriv ℝ (k + 1) (f p.1) p.2) (univ ×ˢ s))
+    {x : H} (hx : x ∈ s) :
+    HasFDerivAt (fun z ↦ ∫ y, iteratedFDeriv ℝ k (f y) z ∂μ)
+      (∫ y, iteratedFDeriv ℝ (k + 1) (f y) x ∂μ).curryLeft x := by
+  have hjet (y : Y) (z : H) (hz : z ∈ s) :
+      HasFDerivAt (iteratedFDeriv ℝ k (f y))
+        (iteratedFDeriv ℝ (k + 1) (f y) z).curryLeft z :=
+    ((hfk y z hz).contDiffAt (hs.mem_nhds hz)).differentiableAt_iteratedFDeriv
+      (by exact_mod_cast Nat.lt_succ_self k) |>.hasFDerivAt
+  let C := (continuousMultilinearCurryLeftEquiv ℝ
+    (fun _ : Fin (k + 1) ↦ H) F).toContinuousLinearEquiv
+  have hcurry (g : H [×k + 1]→L[ℝ] F) : C g = g.curryLeft := by
+    ext v w
+    simp only [C, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      continuousMultilinearCurryLeftEquiv_apply, ContinuousMultilinearMap.curryLeft_apply]
+  have hvalue : ContinuousOn (fun p : H × Y ↦ iteratedFDeriv ℝ k (f p.2) p.1)
+      (s ×ˢ univ) :=
+    hk.comp continuous_swap.continuousOn (fun _ hp ↦ ⟨hp.2, hp.1⟩)
+  have hnext : ContinuousOn (fun p : H × Y ↦ C (iteratedFDeriv ℝ (k + 1) (f p.2) p.1))
+      (s ×ˢ univ) :=
+    C.continuous.comp_continuousOn (hk₁.comp continuous_swap.continuousOn
+      (fun _ hp ↦ ⟨hp.2, hp.1⟩))
+  have hdiff : ContinuousOn (fun p : H × Y ↦ fderiv ℝ (iteratedFDeriv ℝ k (f p.2)) p.1)
+      (s ×ˢ univ) := hnext.congr (fun p hp ↦
+        (hcurry _).trans (hjet p.2 p.1 hp.1).fderiv.symm)
+  have hD := hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ) (μ := μ)
+    (F := fun z y ↦ iteratedFDeriv ℝ k (f y) z)
+    (hs.mem_nhds hx) isCompact_univ MeasurableSet.univ (measure_ne_top _ _) Subset.rfl
+    hvalue (fun y _ z hz ↦ (hjet y z hz).differentiableAt.differentiableWithinAt) hdiff
+  simp only [setIntegral_univ] at hD
+  have heq : (fun y ↦ fderiv ℝ (iteratedFDeriv ℝ k (f y)) x) =
+      (fun y ↦ C (iteratedFDeriv ℝ (k + 1) (f y) x)) :=
+    funext fun y ↦ (hjet y x hx).fderiv.trans (hcurry _).symm
+  rw [heq] at hD
+  -- Commute the integral with the equivalence, then identify its value by left currying.
+  have hcomm := ContinuousLinearEquiv.integral_comp_comm (𝕜 := ℝ) (μ := μ)
+    (E := H [×k + 1]→L[ℝ] F) (F := H →L[ℝ] H [×k]→L[ℝ] F)
+    C (fun y ↦ iteratedFDeriv ℝ (k + 1) (f y) x)
+  rwa [hcomm, hcurry] at hD
+
 /-- The spatial Taylor series of a compact continuous-jet integral consists of the integrated
 spatial jets. -/
 theorem hasFTaylorSeriesUpToOn_integral_of_continuous_jets :
     HasFTaylorSeriesUpToOn ∞ (fun x ↦ ∫ y, f y x ∂μ)
       (fun x k ↦ ∫ y, iteratedFDeriv ℝ k (f y) x ∂μ) s := by
-  have hjet (k : ℕ) (y : Y) (x : H) (hx : x ∈ s) :
-      HasFDerivAt (iteratedFDeriv ℝ k (f y))
-        (iteratedFDeriv ℝ (k + 1) (f y) x).curryLeft x :=
-    ((hf y x hx).contDiffAt (hs.mem_nhds hx)).differentiableAt_iteratedFDeriv
-      (ENat.natCast_lt_of_coe_top_le_withTop le_rfl k) |>.hasFDerivAt
-  have hderiv (k : ℕ) (x : H) (hx : x ∈ s) :
-      HasFDerivAt (fun z ↦ ∫ y, iteratedFDeriv ℝ k (f y) z ∂μ)
-        (∫ y, iteratedFDeriv ℝ (k + 1) (f y) x ∂μ).curryLeft x := by
-    let C := (continuousMultilinearCurryLeftEquiv ℝ
-      (fun _ : Fin (k + 1) ↦ H) F).toContinuousLinearEquiv
-    have hcurry (g : H [×k + 1]→L[ℝ] F) : C g = g.curryLeft := by
-      ext v w
-      simp only [C, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        continuousMultilinearCurryLeftEquiv_apply, ContinuousMultilinearMap.curryLeft_apply]
-    have hvalue : ContinuousOn (fun p : H × Y ↦ iteratedFDeriv ℝ k (f p.2) p.1)
-        (s ×ˢ univ) :=
-      (hjets k).comp continuous_swap.continuousOn (fun _ hp ↦ ⟨hp.2, hp.1⟩)
-    have hnext : ContinuousOn (fun p : H × Y ↦ C (iteratedFDeriv ℝ (k + 1) (f p.2) p.1))
-        (s ×ˢ univ) :=
-      C.continuous.comp_continuousOn ((hjets (k + 1)).comp continuous_swap.continuousOn
-        (fun _ hp ↦ ⟨hp.2, hp.1⟩))
-    have hdiff : ContinuousOn (fun p : H × Y ↦ fderiv ℝ (iteratedFDeriv ℝ k (f p.2)) p.1)
-        (s ×ˢ univ) := hnext.congr (fun p hp ↦
-          (hcurry _).trans (hjet k p.2 p.1 hp.1).fderiv.symm)
-    have hD := hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ) (μ := μ)
-      (F := fun z y ↦ iteratedFDeriv ℝ k (f y) z)
-      (hs.mem_nhds hx) isCompact_univ MeasurableSet.univ (measure_ne_top _ _) Subset.rfl
-      hvalue (fun y _ z hz ↦ (hjet k y z hz).differentiableAt.differentiableWithinAt) hdiff
-    simp only [setIntegral_univ] at hD
-    have heq : (fun y ↦ fderiv ℝ (iteratedFDeriv ℝ k (f y)) x) =
-        (fun y ↦ C (iteratedFDeriv ℝ (k + 1) (f y) x)) :=
-      funext fun y ↦ (hjet k y x hx).fderiv.trans (hcurry _).symm
-    rw [heq] at hD
-    -- Commute the integral with the equivalence, then identify its value by left currying.
-    have hcomm := ContinuousLinearEquiv.integral_comp_comm (𝕜 := ℝ) (μ := μ)
-      (E := H [×k + 1]→L[ℝ] F) (F := H →L[ℝ] H [×k]→L[ℝ] F)
-      C (fun y ↦ iteratedFDeriv ℝ (k + 1) (f y) x)
-    rwa [hcomm, hcurry] at hD
   constructor
   · intro x _
     let C := (continuousMultilinearCurryFin0 ℝ H F).toContinuousLinearEquiv
@@ -713,7 +800,9 @@ theorem hasFTaylorSeriesUpToOn_integral_of_continuous_jets :
       continuousMultilinearCurryFin0_apply, iteratedFDeriv_zero_apply,
       ContinuousMultilinearMap.curry0_apply] using hcomm.symm
   · intro k _ x hx
-    exact (hderiv k x hx).hasFDerivWithinAt
+    exact (hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (μ := μ) hs k
+      (fun y ↦ (hf y).of_le (ENat.natCast_lt_of_coe_top_le_withTop le_rfl (k + 1)).le)
+      (hjets k) (hjets (k + 1)) hx).hasFDerivWithinAt
   · intro k _
     apply continuousOn_integral_of_compact_support (k := univ) isCompact_univ
     · exact (hjets k).comp continuous_swap.continuousOn

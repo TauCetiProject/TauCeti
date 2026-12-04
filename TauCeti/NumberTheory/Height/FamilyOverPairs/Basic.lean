@@ -79,6 +79,43 @@ attribute [instance] PrimePadicIso.fact_prime
 
 namespace PrimePadicIso
 
+/-- The prime of an embedding, as an element of the type of rational primes. -/
+def primeIndex (ι : PrimePadicIso) : Nat.Primes := ⟨ι.prime, ι.fact_prime.out⟩
+
+/-- The natural number underlying the prime index is the prime of the embedding. -/
+@[simp] theorem coe_primeIndex (ι : PrimePadicIso) : (ι.primeIndex : ℕ) = ι.prime := (rfl)
+
+/-- The prime-adic embedding precomposed with complex conjugation. -/
+noncomputable def conj (ι : PrimePadicIso) : PrimePadicIso :=
+  { ι with iso := Complex.conjAe.toRingEquiv.trans ι.iso }
+
+/-- The conjugate embedding keeps the prime and precomposes the isomorphism with conjugation. -/
+theorem conj_def (ι : PrimePadicIso) :
+    ι.conj = { ι with iso := Complex.conjAe.toRingEquiv.trans ι.iso } := (rfl)
+
+/-- Conjugation does not change the prime. -/
+@[simp] theorem conj_prime (ι : PrimePadicIso) : ι.conj.prime = ι.prime := (rfl)
+
+/-- The conjugate embedding has the same index in the type of rational primes. -/
+@[simp] theorem conj_primeIndex (ι : PrimePadicIso) : ι.conj.primeIndex = ι.primeIndex := (rfl)
+
+/-- After transport to the original target field, the conjugate embedding applies the
+original embedding to `star z`. -/
+@[simp] theorem conj_iso_apply (ι : PrimePadicIso) (z : ℂ) :
+    (cast (by simp only [conj_prime]) (ι.conj.iso z) : PadicAlgCl ι.prime) = ι.iso (star z) := (rfl)
+
+/-- Norms at the conjugate embedding are norms of conjugate scalars at the original one. -/
+@[simp] theorem norm_conj_iso (ι : PrimePadicIso) (z : ℂ) :
+    ‖ι.conj.iso z‖ = ‖ι.iso (star z)‖ := (rfl)
+
+/-- Precomposing with complex conjugation twice gives back the original embedding. -/
+@[simp] theorem conj_conj (ι : PrimePadicIso) : ι.conj.conj = ι := by
+  rcases ι with @⟨p, hp, e⟩
+  have he : Complex.conjAe.toRingEquiv.trans (Complex.conjAe.toRingEquiv.trans e) = e := by
+    ext z
+    exact congrArg e (star_star z)
+  exact congrArg (fun f ↦ @PrimePadicIso.mk p hp f) he
+
 /-- The subring of complex numbers that are integral at the given prime-adic embedding. -/
 noncomputable def integers (ι : PrimePadicIso) : Subring ℂ :=
   (Valued.v.comap ι.iso.toRingHom).integer
@@ -89,6 +126,12 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
   rw [integers, Valuation.mem_integer_iff, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+
+/-- A scalar is integral at the conjugate embedding exactly when its conjugate is integral at the
+original embedding. -/
+theorem mem_integers_conj {ι : PrimePadicIso} {z : ℂ} :
+    z ∈ ι.conj.integers ↔ star z ∈ ι.integers := by
+  simp only [mem_integers, norm_conj_iso]
 
 /-- A local integer is a unit exactly when its image has norm one. -/
 @[simp]
@@ -160,6 +203,20 @@ theorem HeightLe.rpow_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) (e : P
     (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι)) :
     HeightLe (fun ι ↦ (((N ι : ℝ) ^ (e ι : ℝ) : ℝ) : ℂ) * y ι) c :=
   hy.mono le_rfl fun ι ↦ by rw [map_mul, norm_mul, norm_rpow_ratCast_eq_one ι (hN ι), one_mul]
+
+/-- A height bound is preserved when each nonzero value of the new family is the original value
+multiplied by an integer power of a natural number prime to the corresponding place. -/
+theorem HeightLe.of_ne_zero_exists_eq_zpow_mul {y y' : PrimePadicIso → ℂ} {c c' : ℝ}
+    (hy : HeightLe y c) (m : PrimePadicIso → ℕ) (hc : c ≤ c')
+    (hm : ∀ i : PrimePadicIso, i.prime.Coprime (m i))
+    (hy' : ∀ i, y' i ≠ 0 → ∃ k : ℤ, y' i = (m i : ℂ) ^ k * y i) :
+    HeightLe y' c' := by
+  refine hy.mono hc fun i ↦ ?_
+  by_cases hi : y' i = 0
+  · simp [hi]
+  · obtain ⟨k, hk⟩ := hy' i hi
+    rw [hk, map_mul, norm_mul, map_zpow₀, norm_zpow,
+      norm_natCast_eq_one i (hm i), one_zpow, one_mul]
 
 /-- A height bound from bounds `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real exponents `e_ℓ` of any sign:
 if `H ≠ 0`, `|σ(H)| ≤ e^α` for every `σ` and `α + ∑_{ℓ ∈ S} e_ℓ ≤ c` for every finite set `S` of

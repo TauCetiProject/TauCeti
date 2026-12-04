@@ -620,6 +620,16 @@ theorem map_rescale (f : C(X, Y)) (γ : MoorePath X) (ℓ : ℝ≥0) :
 theorem continuous_map (f : C(X, Y)) : Continuous (map f : MoorePath X → MoorePath Y) :=
   continuous_iff.2 ⟨continuous_length, f.continuous.comp continuous_eval⟩
 
+/-- **Images of Moore paths under a continuous family of maps** depend continuously on the
+parameter and the path: if `(t, x) ↦ φ t x` is continuous, so is `(t, γ) ↦ φ t ∘ γ`. -/
+theorem continuous_map_of_continuous_uncurry {T : Type*} [TopologicalSpace T]
+    {φ : T → C(X, Y)} (hφ : Continuous fun p : T × X ↦ φ p.1 p.2) :
+    Continuous fun p : T × MoorePath X ↦ p.2.map (φ p.1) :=
+  continuous_iff.2
+    ⟨(continuous_length.comp continuous_snd).congr fun p ↦ by simp,
+      (hφ.comp <| (continuous_fst.comp continuous_fst).prodMk <|
+        (continuous_snd.comp continuous_fst).moorePath_eval continuous_snd).congr fun p ↦ by simp⟩
+
 /-! ### Paths between subsets -/
 
 /-- The Moore paths starting in `A` and ending in `B`: the path space `P_{A→B} X`. -/
@@ -895,6 +905,19 @@ theorem lengthHomeomorph_apply [Subsingleton X] (γ : MooreLoopSpace X x) :
 theorem lengthHomeomorph_symm_apply [Subsingleton X] (L : ℝ≥0) :
     (lengthHomeomorph x).symm L = constOfLength x L :=
   (rfl)
+
+/-- When `X` is a point, every Moore loop is the constant loop of its duration. -/
+@[simp]
+theorem constOfLength_length [Subsingleton X] (γ : MooreLoopSpace X x) :
+    constOfLength x γ.length = γ :=
+  (lengthHomeomorph x).symm_apply_apply γ
+
+/-- When `X` is a point, the constant loops are a two-sided inverse of the length: every Moore
+loop is the constant loop of its length. -/
+theorem constOfLengthHom_comp_lengthHom [Subsingleton X] :
+    (constOfLengthHom x).comp (lengthHom x) = ContinuousMonoidHom.id (MooreLoopSpace X x) :=
+  ContinuousMonoidHom.ext fun γ ↦ by
+    simp [lengthHom_apply, constOfLengthHom_apply]
 
 variable {x}
 

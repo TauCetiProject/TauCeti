@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Killing
+public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.Unitary
 import Mathlib.Data.Matrix.Basis
 import TauCeti.Algebra.Lie.IndefiniteUnitary
-import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.InvariantForm.Positive
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.LinearAlgebra.Complex.Module
@@ -55,6 +55,7 @@ the noncompact `SL(2, ℝ)`, the Killing form is positive at `diag(1, -1)`.
 
 ## Main results
 
+* `TauCeti.lieInvariant_reTraceForm_unitaryLieAlgebra`: the trace form `Re tr(X Yᴴ)` is invariant.
 * `TauCeti.killingForm_unitaryLieAlgebra_apply`: the Killing form of `𝔲(n)`.
 * `TauCeti.mem_center_unitaryLieAlgebra_iff`: the centre of `𝔲(n)` is `iℝ · 1`.
 * `TauCeti.mem_derivedSeries_one_unitaryLieAlgebra_iff`: the derived algebra of `𝔲(n)` is `𝔰𝔲(n)`.
@@ -109,6 +110,7 @@ private def unitaryLieAlgebraEquivIndefinite :
     unitaryLieAlgebra ι ≃ₗ⁅ℝ⁆ indefiniteUnitaryLieAlgebra ι Empty :=
   (reindexSumEmpty (ι := ι)).toLieEquiv.ofSubalgebras _ _ map_unitaryLieAlgebra
 
+omit [DecidableEq ι] in
 private theorem trace_reindexSumEmpty (X : Matrix ι ι ℂ) :
     (reindexSumEmpty X).trace = X.trace := by
   simp [reindexSumEmpty, Matrix.trace, Fintype.sum_sum_type]
@@ -191,8 +193,9 @@ theorem mem_derivedSeries_one_unitaryLieAlgebra_iff {X : unitaryLieAlgebra ι} :
 
 /-! ### The sign of the Killing form -/
 
-/-- `Re tr(X Yᴴ)` is invariant on `𝔲(n)`, since `ad X` has adjoint `ad Xᴴ = -ad X`. -/
-private theorem lieInvariant_reTraceForm_unitaryLieAlgebra :
+/-- **The trace form `Re tr(X Yᴴ)` is invariant on `𝔲(n)`**, since `ad X` has adjoint
+`ad Xᴴ = -ad X`. -/
+theorem lieInvariant_reTraceForm_unitaryLieAlgebra :
     (unitaryLieAlgebra ι).reTraceForm.lieInvariant (unitaryLieAlgebra ι) := by
   intro X Y Z
   have hX : (X : Matrix ι ι ℂ)ᴴ ∈ unitaryLieAlgebra ι := by

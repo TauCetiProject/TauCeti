@@ -336,7 +336,7 @@ private theorem realizesWeyl_unique {k : Type v} [Field k] [Infinite k]
   apply Equiv.ext
   intro γ
   apply (t.simplyConnectedRootDatum ht).root.injective
-  simpa only [f, f', LinearEquiv.coe_coe, RootPairing.Equiv.weightEquiv_apply,
+  simpa only [f, f', LinearEquiv.coe_toLinearMap, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply, RootPairing.Equiv.indexHom_apply] using
     heq _ (D.root_mem_weightLattice γ)
 
@@ -477,7 +477,6 @@ private theorem rootSubgroupPoints_simpleIndex_ofAdd_one_ne_one
 
 /-- For every Chevalley datum over a nontrivial ring, every root element with additive
 parameter one is nonidentity. -/
-@[simp]
 theorem rootSubgroupPoints_ofAdd_one_ne_one
     (A : Type v) [CommRing A] [Nontrivial A] (γ : Fin t.numRoots) :
     D.rootSubgroupPoints γ A (Multiplicative.ofAdd 1) ≠ 1 := by
@@ -491,10 +490,9 @@ theorem rootSubgroupPoints_ofAdd_one_ne_one
     intro hx
     apply hγ
     apply (conj_eq_one_iff (a := D.weylElement (t.simpleIndex ht i) A 1)).mp
-    have hconj := D.weylElement_conj_rootSubgroupPoints i γ A 1
     rcases Int.units_eq_one_or (t.chevalleyWeylSign ht (t.simpleIndex ht i) γ) with hε | hε
-    · simpa [hε, hx] using hconj
-    · simpa [hε, ofAdd_neg, map_inv, hx] using hconj
+    · simp [hε, hx]
+    · simp [hε, ofAdd_neg, map_inv, hx]
 
 /-- The Weyl projection is surjective: the pinned representatives lift every word in the
 simple reflections. -/

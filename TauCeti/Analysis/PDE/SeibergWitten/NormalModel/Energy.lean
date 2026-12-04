@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 import TauCeti.Analysis.PDE.Vortex.SpectralGap
 import TauCeti.MeasureTheory.Function.Lp.Slice
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -468,13 +468,13 @@ theorem integral_norm_sq_add_norm_sq_familyNormalModel (hx : Continuous x)
     (μ := μ) (ν := ν) hx hΞ' hΗ hΗc I
   have h₃ : ∫ p, ⟪fderiv ℝ Η p (1, 0), Vortex.targetComplexStructure (fderiv ℝ Η p (I, 0))⟫
       ∂μ.prod ν = 0 := by
-    simpa only [LinearMap.compl₂_apply, innerₗ_apply_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.compl₂_apply, innerₗ_apply_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv] using
       integral_bilinForm_fderiv_apply_eq_zero_of_isAlt (μ := μ.prod ν)
         Vortex.isAlt_compl₂_targetComplexStructure hΗ hΗc (1, 0) (I, 0)
   have h₄ : ∫ p, ⟪fderiv ℝ Ξ p (1, 0), Vortex.variationComplexStructure (fderiv ℝ Ξ p (I, 0))⟫
       ∂μ.prod ν = 0 := by
-    simpa only [LinearMap.compl₂_apply, innerₗ_apply_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.compl₂_apply, innerₗ_apply_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv] using
       integral_bilinForm_fderiv_apply_eq_zero_of_isAlt (μ := μ.prod ν)
         Vortex.isAlt_compl₂_variationComplexStructure hΞ hΞc (1, 0) (I, 0)

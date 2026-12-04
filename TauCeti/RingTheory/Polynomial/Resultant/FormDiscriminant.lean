@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
+import TauCeti.Algebra.BigOperators.Fin
+
 /-!
 # The discriminant of a binary form of fixed degree
 
@@ -42,7 +44,7 @@ hyperelliptic curve, where `G` has formal degree `2g + 2` but may have actual de
   a simple root at infinity contributes the square of the leading coefficient, a multiple root at
   infinity makes the discriminant vanish.
 * `Polynomial.formDiscr_C_mul`: homogeneity of degree `2n - 2` in the coefficients.
-* `Polynomial.formDiscr_reflect`: invariance under the inversion `x ↦ 1/x` of the binary form.
+* `Polynomial.formDiscr_prod_linear`: the squared pair-determinant formula for linear factors.
 * `Polynomial.formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq`,
   `Polynomial.formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq_pred`: the
   root-product formula `formDiscr n G = lc ^ (2n - 2) · ∏_{i < j} (rᵢ - rⱼ)²` in both degrees.
@@ -55,6 +57,10 @@ degree `n + 1` with vanishing top coefficient is turned, by reversal at the form
 is nonzero. The general case follows by specialisation. At `n = 1` the convention of Mathlib's
 `Polynomial.discr_of_degree_eq_one` gives `formDiscr 1 G = 1` for every `G`, so the degree-drop
 formula needs `n ≥ 1` and its corollaries need `n ≥ 2`.
+
+The linear-factor formula starts from `Polynomial.discr_prod_X_sub_C` in
+`TauCeti.RingTheory.Polynomial.Resultant.Discriminant`, first over a
+fraction field and then by specialization of universal pairs of coefficients.
 
 ## References
 
@@ -120,6 +126,14 @@ theorem map_universalPoly {R : Type*} [CommRing R] (n : ℕ) (a : Fin (n + 1) �
     (universalPoly n).map (MvPolynomial.aeval a).toRingHom =
       ∑ i : Fin (n + 1), C (a i) * X ^ (i : ℕ) := by
   simp [universalPoly, Polynomial.map_sum]
+
+/-- Specialization of the universal polynomial agrees with the chosen coefficients through `n`,
+even when the polynomial being specialized has degree greater than `n`. -/
+theorem coeff_map_universalPoly {R : Type*} [CommRing R] (G : R[X]) {n i : ℕ} (hi : i ≤ n) :
+    ((universalPoly n).map
+      (MvPolynomial.aeval fun j : Fin (n + 1) ↦ G.coeff j).toRingHom).coeff i = G.coeff i := by
+  rw [coeff_map, coeff_universalPoly_of_le hi]
+  exact MvPolynomial.aeval_X _ _
 
 /-- A polynomial of degree at most `n` is the specialisation of the universal polynomial of formal
 degree `n` at its coefficients. -/
@@ -298,9 +312,8 @@ theorem formDiscr_C_mul (n : ℕ) (c : R) (G : R[X]) :
       (universalPoly n).map (MvPolynomial.aeval a).toRingHom := by
     rw [map_map, hψC]
   have hcoeff (i : ℕ) (hi : i ≤ n) :
-      G.coeff i = ((universalPoly n).map (MvPolynomial.aeval a).toRingHom).coeff i := by
-    rw [coeff_map, coeff_universalPoly_of_le hi]
-    simp [a]
+      G.coeff i = ((universalPoly n).map (MvPolynomial.aeval a).toRingHom).coeff i :=
+    (coeff_map_universalPoly G hi).symm
   have hG : G.formDiscr n = (((universalPoly n).map C).map ψ).formDiscr n :=
     formDiscr_congr fun i hi ↦ by rw [hmap]; exact hcoeff i hi
   have hCG : (C c * G).formDiscr n =
@@ -314,44 +327,6 @@ theorem formDiscr_C_mul (n : ℕ) (c : R) (G : R[X]) :
   rw [hCG, hG, formDiscr_map, formDiscr_map, formDiscr_C_X_mul_map_universalPoly, map_mul,
     map_pow]
   simp [ψ]
-
-/-- Reversing the coefficients of the universal polynomial is the reversal of the polynomial. -/
-private theorem map_rename_rev_universalPoly (n : ℕ) :
-    (universalPoly n).map (MvPolynomial.rename Fin.rev).toRingHom = (universalPoly n).reverse := by
-  ext k : 2
-  rw [coeff_reverse, natDegree_universalPoly, coeff_map]
-  rcases le_or_gt k n with hk | hk
-  · rw [revAt_le hk, coeff_universalPoly_of_le hk, coeff_universalPoly_of_le (Nat.sub_le n k)]
-    simp [Fin.ext_iff, Fin.val_rev]
-  · rw [coeff_universalPoly_of_lt hk, revAt_eq_self_of_lt hk, coeff_universalPoly_of_lt hk,
-      map_zero]
-
-/-- The universal discriminant is invariant under reversing the order of the coefficients. -/
-private theorem rename_rev_universalDiscr (n : ℕ) :
-    MvPolynomial.rename Fin.rev (universalDiscr n) = universalDiscr n := by
-  have hdeg : ((universalPoly n).map (MvPolynomial.rename Fin.rev).toRingHom).natDegree =
-      (universalPoly n).natDegree :=
-    natDegree_map_eq_of_injective (MvPolynomial.rename_injective _ Fin.rev_injective) _
-  have h0 : (universalPoly n).coeff 0 ≠ 0 := by
-    rw [coeff_zero_universalPoly]
-    exact MvPolynomial.X_ne_zero _
-  have key := discr_map_of_natDegree_eq _ hdeg
-  rw [map_rename_rev_universalPoly, discr_reverse _ h0] at key
-  exact key.symm
-
-/-- **Invariance under inversion.** Reflecting `G` at the formal degree `n`, which is the
-substitution `(x : y) ↦ (y : x)` of the binary form of degree `n`, preserves the binary-form
-discriminant. No hypothesis on the degree of `G` is needed: a root at infinity of one form is a
-root at `0` of the other. -/
-@[simp]
-theorem formDiscr_reflect (n : ℕ) (G : R[X]) : (G.reflect n).formDiscr n = G.formDiscr n := by
-  conv_rhs => rw [formDiscr, ← rename_rev_universalDiscr, MvPolynomial.aeval_rename]
-  have hcoeff : (fun i : Fin (n + 1) ↦ (G.reflect n).coeff i) =
-      (fun i : Fin (n + 1) ↦ G.coeff i) ∘ Fin.rev := _root_.funext fun i ↦ by
-    rw [coeff_reflect, revAt_le (Nat.lt_succ_iff.mp i.isLt), Function.comp_apply, Fin.val_rev]
-    congr 1
-    omega
-  rw [formDiscr, hcoeff]
 
 /-- **The root-product formula in the generic degree.** If `G` has degree `n` and `r` enumerates
 its roots in a domain `L`, then `formDiscr n G = lc(G) ^ (2n - 2) · ∏_{i < j} (rᵢ - rⱼ)²`. -/
@@ -382,6 +357,68 @@ theorem formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq_pred
     discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr, ← mul_assoc, ← pow_add]
   congr 2
   omega
+
+private theorem formDiscr_prod_linear_of_field {K : Type*} [Field K] {n : ℕ}
+    (a b : Fin n → K) (ha : ∀ i, a i ≠ 0) :
+    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
+      ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
+  let r (i : Fin n) := -b i / a i
+  have hfac (i : Fin n) : C (a i) * X + C (b i) = C (a i) * (X - C (r i)) := by
+    have h : a i * r i = -b i := by
+      dsimp [r]
+      field_simp [ha i]
+    rw [mul_sub, ← C_mul, h, C_neg, sub_neg_eq_add]
+  have hpair (i j : Fin n) :
+      (a i * b j - b i * a j) ^ 2 = (a i * a j) ^ 2 * (r i - r j) ^ 2 := by
+    rw [← mul_pow]
+    congr 1
+    dsimp [r]
+    field_simp [ha i, ha j]
+    ring
+  -- Every leading coefficient occurs in exactly `n - 1` unordered pairs.
+  have hleading : (∏ i, ∏ j ∈ Ioi i, (a i * a j) ^ 2) = (∏ i, a i) ^ (2 * n - 2) := by
+    simp only [Finset.prod_pow, Fin.prod_prod_Ioi_mul, ← pow_mul]
+    congr 1
+    omega
+  simp only [hfac, Finset.prod_mul_distrib, ← map_prod C, formDiscr_C_mul,
+    formDiscr_of_natDegree_eq (by simp : (∏ i, (X - C (r i))).natDegree = n),
+    discr_prod_X_sub_C, hpair, hleading]
+
+private theorem map_formDiscr_prod_linear_iff {S : Type*} [CommRing S] (φ : R →+* S)
+    {n : ℕ} (a b : Fin n → R) :
+    (φ ((∏ i, (C (a i) * X + C (b i))).formDiscr n) =
+      φ (∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2)) ↔
+    ((∏ i, (C (φ (a i)) * X + C (φ (b i)))).formDiscr n =
+      ∏ i, ∏ j ∈ Ioi i, (φ (a i) * φ (b j) - φ (b i) * φ (a j)) ^ 2) := by
+  simp only [← formDiscr_map, Polynomial.map_prod, Polynomial.map_add, Polynomial.map_mul,
+    map_C, map_X, map_prod, map_pow, map_sub, map_mul]
+
+/-- The discriminant of a product of `n` binary linear forms is the product of the squared
+determinants of all pairs of coefficient rows. A factor with `a i = 0` vanishes at infinity;
+over a field it represents a root at infinity when `b i ≠ 0`. -/
+theorem formDiscr_prod_linear {n : ℕ} (a b : Fin n → R) :
+    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
+      ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
+  classical
+  let U := MvPolynomial (Fin n ⊕ Fin n) ℤ
+  let K := FractionRing U
+  let ι := algebraMap U K
+  let A (i : Fin n) : U := MvPolynomial.X (.inl i)
+  let B (i : Fin n) : U := MvPolynomial.X (.inr i)
+  have h : (∏ i, (C (A i) * X + C (B i))).formDiscr n =
+      ∏ i, ∏ j ∈ Ioi i, (A i * B j - B i * A j) ^ 2 := by
+    apply IsFractionRing.injective U K
+    have hA (i : Fin n) : ι (A i) ≠ 0 :=
+      (map_ne_zero_iff ι (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
+    exact (map_formDiscr_prod_linear_iff ι A B).2
+      (formDiscr_prod_linear_of_field (ι ∘ A) (ι ∘ B) hA)
+  let φ : U →ₐ[ℤ] R := MvPolynomial.aeval (Sum.elim a b)
+  have hA (i : Fin n) : φ.toRingHom (A i) = a i :=
+    MvPolynomial.aeval_X (Sum.elim a b) (.inl i)
+  have hB (i : Fin n) : φ.toRingHom (B i) = b i :=
+    MvPolynomial.aeval_X (Sum.elim a b) (.inr i)
+  simpa only [hA, hB] using
+    (map_formDiscr_prod_linear_iff φ.toRingHom A B).1 (congrArg φ.toRingHom h)
 
 /-! ### Examples -/
 

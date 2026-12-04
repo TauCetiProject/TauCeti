@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Prod
 Let `V` be a finite-dimensional real normed space and `F₀`, `F₁` subspaces of `V`. This file
 proves that the value of an element of the Sobolev space `W^{1,2}_F(ℝ × [0, 1], V)` of the strip
 (`TauCeti.StripSobolev.H1 F₀ F₁`) on a compact piece `[-T, T] × [0, 1]` depends compactly on it:
-the restriction `TauCeti.StripSobolev.restrictValue T`, composed with the inclusion of `H1 F₀ F₁`
+the restriction `TauCeti.StripSobolev.restrictValue 2 T`, composed with the inclusion of `H1 F₀ F₁`
 into `L²` jets, is a compact operator to `L²([-T, T] × [0, 1], V)`
 (`TauCeti.StripSobolev.isCompactOperator_restrictValue_comp_subtypeL`). This is the compactness
 behind Peetre's argument for operators `∂s + J ∂t + S` on strips with Lagrangian boundary
@@ -220,7 +220,7 @@ private theorem eLpNorm_sub_smul_sq_le {χ : ℝ × ℝ → ℝ} {T δ : ℝ} (h
 its cut-off by `ξ - χ ξ`. -/
 private theorem restrictValue_sub_ae_eq {F₀ F₁ : Submodule ℝ V} {T : ℝ} {χ : ℝ × ℝ → ℝ}
     (ξ : testSection F₀ F₁) (hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) 2 volume) :
-    (restrictValue T (jetLp 2 (testSection F₀ F₁) ξ) -
+    (restrictValue 2 T (jetLp 2 (testSection F₀ F₁) ξ) -
       (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure 2 (Icc (-T) T ×ˢ Icc 0 1)).comp
         (LpToLpRestrictCLM (ℝ × ℝ) V ℝ volume 2 (univ ×ˢ Icc 0 1)) (hmem.toLp _) : Lp V 2 _)
       =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)]
@@ -235,10 +235,10 @@ private theorem restrictValue_sub_ae_eq {F₀ F₁ : Submodule ℝ V} {T : ℝ} 
   have h₄ : (hmem.toLp _ : ℝ × ℝ → V) =ᵐ[stripMeasure.restrict rect]
       fun z ↦ χ z • (ξ : ℝ × ℝ → V) z :=
     ae_restrict_of_ae (ae_restrict_of_ae hmem.coeFn_toLp)
-  filter_upwards [Lp.coeFn_sub (restrictValue T (jetLp 2 (testSection F₀ F₁) ξ))
+  filter_upwards [Lp.coeFn_sub (restrictValue 2 T (jetLp 2 (testSection F₀ F₁) ξ))
       ((LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure 2 rect).comp
         (LpToLpRestrictCLM (ℝ × ℝ) V ℝ volume 2 (univ ×ˢ Icc 0 1)) (hmem.toLp _)),
-      coeFn_restrictValue T (jetLp 2 (testSection F₀ F₁) ξ), h₂, h₃, h₄]
+      coeFn_restrictValue 2 T (jetLp 2 (testSection F₀ F₁) ξ), h₂, h₃, h₄]
     with z h₀ h₁ h₂ h₃ h₄
   rw [h₀, Pi.sub_apply, h₁, h₂, h₃, h₄, jet_apply]
 
@@ -247,7 +247,7 @@ compact operator from `W^{1,2}_F(ℝ × [0, 1], V)` to `L²`, for every pair of 
 `F₀`, `F₁`. -/
 theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V]
     (F₀ F₁ : Submodule ℝ V) (T : ℝ) :
-    IsCompactOperator ((restrictValue (V := V) T).comp (H1 F₀ F₁).subtypeL) := by
+    IsCompactOperator ((restrictValue (V := V) 2 T).comp (H1 F₀ F₁).subtypeL) := by
   refine isCompactOperator_of_denseRange_of_forall_exists_dist_le _
     (denseRange_toJetClosure 2 (testSection F₀ F₁)) fun ε hε ↦ ?_
   -- Cut off with boundary layers of width `δ`, so that the layers contribute at most `ε`.

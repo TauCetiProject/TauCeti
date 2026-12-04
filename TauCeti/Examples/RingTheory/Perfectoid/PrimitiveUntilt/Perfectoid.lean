@@ -126,8 +126,6 @@ section
 
 local instance : Nontrivial (untilt p (pair p) (span {xi p})) := nontrivial_untilt_xi p
 
-local instance : Fact (1 < p) := ⟨hp.out.one_lt⟩
-
 local instance : IsPerfectoidTateRing p (untilt p (pair p) (span {xi p})) :=
   untilt.isPerfectoidTateRing (isPrimitive_xi p)
 

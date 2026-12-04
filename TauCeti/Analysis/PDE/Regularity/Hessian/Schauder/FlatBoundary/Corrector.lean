@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
-public import TauCeti.Analysis.Holder.HalfSpace
+public import TauCeti.Analysis.Holder.HalfSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordinateHyperplane
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic

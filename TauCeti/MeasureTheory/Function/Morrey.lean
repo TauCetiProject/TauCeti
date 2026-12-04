@@ -50,8 +50,12 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   norm at most `2^λ` times its norm on `Ω`.
 * `integrable_of_hasCompactSupport_of_morreyNormPow_ne_top`: a compactly supported function of
   finite Morrey norm `‖f‖_{L^{1,λ}}` is integrable.
-* `morreyNormPow_mono_set`, `morreyNormPow_smul`, `morreyNormPow_add_rpow_le`: monotonicity in the
-  set, homogeneity, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
+* `morreyNormPow_mono_set`, `morreyNormPow_mono_ae`, `morreyNormPow_smul`, `morreyNormPow_neg`,
+  `morreyNormPow_add_rpow_le`: monotonicity in the set and in the pointwise norm, homogeneity,
+  invariance under negation, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
+* `morreyNormPow_le_ofReal_rpow_mul_of_le`: on a set of diameter at most `d`, lowering the exponent
+  from `λ` to `0 ≤ λ' ≤ λ` multiplies the `p`-th power of the Morrey norm (`morreyNormPow`) by at
+  most `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded sets.
 * `morreyNormPow_le_eLpNorm_rpow_mul`: **Hölder's inequality** `L^q ⊆ L^{p, n (1 - p / q)}` for
   `0 < p ≤ q < ∞` on a finite-dimensional space with a Haar measure, with an explicit constant. For
   `p = 1` and `q > n` this is `L^q ⊆ L^{1, n - 1 + α}` with `α = 1 - n / q`.
@@ -131,6 +135,18 @@ theorem morreyNormPow_congr_ae (h : f =ᵐ[μ.restrict Ω] g) :
   refine lintegral_congr_ae (ae_restrict_of_ae ?_)
   filter_upwards [h] with y hy
   rw [hy]
+
+/-- **Monotonicity.** For `p ≥ 0`, the Morrey norm is monotone in the pointwise norm: if
+`‖f‖ ≤ ‖h‖` almost everywhere on `Ω`, then `‖f‖_{L^{p,λ}(Ω)} ≤ ‖h‖_{L^{p,λ}(Ω)}`. The two functions
+may take values in different normed groups. -/
+theorem morreyNormPow_mono_ae {G : Type*} [NormedAddCommGroup G] {h : X → G} (hp : 0 ≤ p)
+    (hfh : ∀ᵐ y ∂μ.restrict Ω, ‖f y‖ ≤ ‖h y‖) :
+    morreyNormPow μ Ω p lam f ≤ morreyNormPow μ Ω p lam h := by
+  refine morreyNormPow_le_iff.2 fun x hx r hr ↦ ?_
+  refine le_trans ?_ (le_morreyNormPow hx hr)
+  refine mul_le_mul_right (lintegral_mono_ae ?_) _
+  filter_upwards [ae_restrict_of_ae hfh] with y hy
+  exact ENNReal.rpow_le_rpow (eNorm_le_iff_norm_le.2 hy) hp
 
 /-- The Morrey norm on the empty set vanishes. -/
 @[simp]
@@ -240,6 +256,43 @@ theorem morreyNormPow_mono_set (h : Ω' ⊆ Ω) :
         gcongr
     _ ≤ _ := le_morreyNormPow (h hx) hr
 
+/-- **Lowering the exponent on a bounded set.** On a set `Ω` of diameter at most `d > 0`, the
+`p`-th power of the Morrey norm (`morreyNormPow`) with an exponent `0 ≤ λ' ≤ λ` is at most
+`d^(λ - λ')` times that with exponent `λ`. So on bounded sets `L^{p,λ}(Ω) ⊆ L^{p,λ'}(Ω)`. -/
+theorem morreyNormPow_le_ofReal_rpow_mul_of_le [OpensMeasurableSpace X] {lam' d : ℝ}
+    (hΩ : Bornology.IsBounded Ω) (hd : diam Ω ≤ d) (hd0 : 0 < d) (hlam' : 0 ≤ lam')
+    (hle : lam' ≤ lam) :
+    morreyNormPow μ Ω p lam' f ≤ ENNReal.ofReal (d ^ (lam - lam')) * morreyNormPow μ Ω p lam f := by
+  refine morreyNormPow_le_iff.2 fun x hx r hr ↦ ?_
+  set I : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ y in closedBall x s, ‖f y‖ₑ ^ p ∂μ.restrict Ω
+  have hexp : ∀ s : ℝ, 0 < s → s ^ (-lam') = s ^ (lam - lam') * s ^ (-lam) := fun s hs ↦ by
+    rw [← Real.rpow_add hs]
+    ring_nf
+  -- The bound `r^(-λ') ≤ d^(λ - λ') ρ^(-λ)` at a radius `ρ ∈ {r, d}` with the mass of radius `r`.
+  suffices h : ∃ ρ > 0, r ^ (-lam') ≤ d ^ (lam - lam') * ρ ^ (-lam) ∧ I r ≤ I ρ by
+    obtain ⟨ρ, hρ, h1, h2⟩ := h
+    calc ENNReal.ofReal (r ^ (-lam')) * I r
+        ≤ ENNReal.ofReal (d ^ (lam - lam') * ρ ^ (-lam)) * I ρ := by gcongr
+      _ = ENNReal.ofReal (d ^ (lam - lam')) * (ENNReal.ofReal (ρ ^ (-lam)) * I ρ) := by
+        rw [ENNReal.ofReal_mul (by positivity), mul_assoc]
+      _ ≤ _ := by gcongr; exact le_morreyNormPow hx hρ
+  rcases le_or_gt r d with hrd | hdr
+  · -- A small ball gains the factor `r^(λ - λ') ≤ d^(λ - λ')`.
+    refine ⟨r, hr, ?_, le_rfl⟩
+    rw [hexp r hr]
+    gcongr
+  · -- A ball of radius `r > d` centred in `Ω` contains `Ω`, as does the ball of radius `d`.
+    refine ⟨d, hd0, ?_, le_of_eq ?_⟩
+    · rw [← hexp d hd0]
+      exact Real.rpow_le_rpow_of_nonpos hd0 hdr.le (neg_nonpos.2 hlam')
+    · have hae : ∀ s, d ≤ s → ∀ᵐ y ∂μ.restrict Ω, y ∈ closedBall x s := fun s hs ↦ by
+        refine measure_mono_null (t := (closedBall x s)ᶜ) (fun y hy ↦ hy) ?_
+        rw [Measure.restrict_apply measurableSet_closedBall.compl]
+        refine measure_mono_null (fun y hy ↦ hy.1 ?_) measure_empty
+        exact (dist_le_diam_of_mem hΩ hy.2 hx).trans (hd.trans hs)
+      simp only [I, Measure.restrict_eq_self_of_ae_mem (hae r hdr.le),
+        Measure.restrict_eq_self_of_ae_mem (hae d le_rfl)]
+
 /-- **Homogeneity.** For `p ≥ 0`, multiplying `f` by a scalar `c` multiplies the `p`-th power of
 the Morrey norm by `‖c‖^p`. -/
 theorem morreyNormPow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] (hp : 0 ≤ p) (c : 𝕜) :
@@ -249,6 +302,11 @@ theorem morreyNormPow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F
   refine iSup_congr fun x ↦ iSup_congr fun _ ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp]
   rw [lintegral_const_mul' _ _ hc, mul_left_comm]
+
+/-- The Morrey norm is invariant under negation. -/
+@[simp]
+theorem morreyNormPow_neg : morreyNormPow μ Ω p lam (-f) = morreyNormPow μ Ω p lam f := by
+  simp only [morreyNormPow, Pi.neg_apply, eNorm_neg]
 
 /-- **The triangle inequality** for the Morrey norm
 `‖f‖_{L^{p,λ}(Ω)} = (morreyNormPow μ Ω p λ f)^(1/p)` with `p ≥ 1`, from Minkowski's inequality on

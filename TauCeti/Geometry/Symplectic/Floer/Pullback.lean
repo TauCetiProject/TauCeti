@@ -240,11 +240,10 @@ theorem perturbationPullback_one_sub (P : ℂ → X → ℂ →L[ℝ] ℝ) (v w 
     perturbationPullback (fun z ↦ (1, 0) - z) (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) v w x =
       -P (1 - Complex.equivRealProdCLM.symm w) x (Complex.equivRealProdCLM.symm v) := by
-  have hσ : Complex.equivRealProdCLM.symm ((1, 0) - w) = 1 - Complex.equivRealProdCLM.symm w := by
-    apply Complex.ext <;> simp
   have hv : Complex.equivRealProdCLM.symm v = v.1 • (1 : ℂ) + v.2 • Complex.I := by
     apply Complex.ext <;> simp
-  rw [perturbationPullback_apply, fderiv_const_sub, fderiv_fun_id, hσ, hv]
+  rw [perturbationPullback_apply, fderiv_const_sub, fderiv_fun_id,
+    Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one, hv]
   simp only [neg_apply, ContinuousLinearMap.id_apply, Prod.fst_neg,
     Prod.snd_neg, map_add, map_smul, smul_eq_mul]
   ring

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.GraphProjection
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # The operator `T†T` for a closed densely defined operator
@@ -89,6 +90,12 @@ theorem mem_graph_adjointComp_iff {T : E →ₗ.[𝕜] F} {x z : E} :
   · rintro ⟨_, ⟨hx, rfl⟩, hy, rfl⟩
     exact ⟨mem_adjointComp_domain.2 ⟨hx, hy⟩, adjointComp_apply T ⟨x, _⟩⟩
 
+/-- `T†T x` lies in the range of `T†`. -/
+theorem adjointComp_mem_range_adjoint (T : E →ₗ.[𝕜] F) (x : T.adjointComp.domain) :
+    T.adjointComp x ∈ LinearMap.range T†.toFun := by
+  rw [adjointComp_apply]
+  exact LinearMap.mem_range_self _ _
+
 local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 
 /-- The form identity for `T†T` needs density of the domain of `T`, but not closedness. -/
@@ -137,6 +144,14 @@ theorem ker_adjointComp {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E)) 
     exact ⟨0, hx, T†.graph.zero_mem⟩
 
 variable [CompleteSpace F]
+
+/-- For a densely defined closable `T`, the vector `T†† T† y` lies in the closure of the range of
+`T`, the orthogonal complement of `ker T†`. -/
+theorem adjointComp_adjoint_mem_topologicalClosure_range {T : E →ₗ.[𝕜] F}
+    (hd : Dense (T.domain : Set E)) (hc : T.IsClosable) (y : T†.adjointComp.domain) :
+    T†.adjointComp y ∈ (LinearMap.range T.toFun).topologicalClosure := by
+  rw [topologicalClosure_range_eq_orthogonal_ker_adjoint hd, adjointComp_apply]
+  exact (adjoint_isFormalAdjoint (dense_adjoint_domain hc)).apply_mem_orthogonal_ker _
 
 /-- For a closed densely defined `T`, every vector is `x + T†T x` for a point in the maximal
 composition domain. -/

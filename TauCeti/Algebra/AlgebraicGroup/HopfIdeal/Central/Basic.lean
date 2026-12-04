@@ -273,8 +273,9 @@ variable {R : Type u} [CommRing R]
 /-- Pulling a central Hopf ideal back along a bijective bialgebra morphism preserves centrality.
 Contravariantly, an isomorphism of affine group schemes carries central closed subgroup schemes
 to central closed subgroup schemes. -/
-theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [CommRing K]
-    [HopfAlgebra R H] [HopfAlgebra R K] {I : HopfIdeal R K} (hI : I.IsCentral)
+theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
+    [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+    {I : HopfIdeal R K} (hI : I.IsCentral)
     (f : H →ₐc[R] K) (hinj : Function.Injective f) (hsurj : Function.Surjective f) :
     (I.comapOfSurjective f hsurj).IsCentral := by
   apply (CommHopfAlgCat.isCentral_iff_forall_isCentralPoint
@@ -282,7 +283,7 @@ theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [Co
   intro A g hg
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
@@ -298,7 +299,6 @@ theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [Co
   have hcentral := CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R K) I hI A hg'
   have htransport := hcentral.mapDomain_bialgEquiv e
-  simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
   rw [← BialgEquiv.mapDomainMulEquiv_apply e, E.apply_symm_apply] at htransport
   exact htransport
 

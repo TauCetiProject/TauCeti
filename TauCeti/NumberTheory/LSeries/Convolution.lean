@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.LSeries.Injectivity
 
 /-!
 # Finite convolution products of `L`-series
@@ -19,6 +20,8 @@ identity `1`, whose `L`-series is the constant `1`, and to convolution powers `f
 
 ## Main results
 
+* `TauCeti.toArithmeticFunction_apply`: evaluation of `toArithmeticFunction f` at a nonzero natural
+  number.
 * `ArithmeticFunction.LSeriesHasSum_one`: `(1 : ArithmeticFunction ℂ)` has `L`-series sum `1` at
   every `s : ℂ`.
 * `ArithmeticFunction.LSeriesSummable_one`: `(1 : ArithmeticFunction ℂ)` has an absolutely
@@ -28,6 +31,8 @@ identity `1`, whose `L`-series is the constant `1`, and to convolution powers `f
 * `ArithmeticFunction.LSeriesSummable_prod`: finite convolution products preserve `LSeriesSummable`.
 * `ArithmeticFunction.LSeries_prod'`, `ArithmeticFunction.LSeries_prod`: the `L`-series of a finite
   convolution product of `ℂ`-valued arithmetic functions is the product of their `L`-series.
+* `ArithmeticFunction.mul_eq_one_of_LSeries_mul_eq_one`: if `LSeries f s * LSeries g s = 1` on a
+  right half-plane, then `f * g = 1`.
 * `ArithmeticFunction.LSeriesHasSum_pow`: if the `L`-series of `f` has sum `a` at `s`, then the
   `L`-series of the convolution power `f ^ k` has sum `a ^ k`.
 -/
@@ -35,6 +40,16 @@ identity `1`, whose `L`-series is the constant `1`, and to convolution powers `f
 public section
 
 open scoped LSeries.notation
+
+namespace TauCeti
+
+/-- Away from `0`, `toArithmeticFunction f` evaluates to `f`. -/
+@[simp]
+theorem toArithmeticFunction_apply {R : Type*} [Zero R] (f : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
+    toArithmeticFunction f n = f n := by
+  simp [toArithmeticFunction, hn]
+
+end TauCeti
 
 namespace ArithmeticFunction
 
@@ -97,5 +112,39 @@ theorem LSeriesHasSum_pow {f : ArithmeticFunction ℂ} {s a : ℂ} (hf : LSeries
   | succ k ih =>
     rw [pow_succ, pow_succ]
     exact LSeriesHasSum_mul ih hf
+
+/-- **An inverse for `L`-series is a Dirichlet inverse.** If `LSeries f s * LSeries g s = 1` for
+every `s` in a right half-plane `c < re s`, then `f * g = 1` for the Dirichlet convolution. No
+convergence is assumed: a series that does not converge absolutely has `L`-series `0`. -/
+theorem mul_eq_one_of_LSeries_mul_eq_one {f g : ArithmeticFunction ℂ} {c : ℝ}
+    (hfg : ∀ s : ℂ, c < s.re → LSeries ↗f s * LSeries ↗g s = 1) : f * g = 1 := by
+  -- Both series converge absolutely on the half-plane, because their `L`-series do not vanish.
+  have hf : ∀ s : ℂ, c < s.re → LSeriesSummable ↗f s := fun s hs ↦ by
+    by_contra h
+    have h1 := hfg s hs
+    rw [LSeries.eq_zero_of_not_LSeriesSummable _ s h, zero_mul] at h1
+    exact zero_ne_one h1
+  have hg : ∀ s : ℂ, c < s.re → LSeriesSummable ↗g s := fun s hs ↦ by
+    by_contra h
+    have h1 := hfg s hs
+    rw [LSeries.eq_zero_of_not_LSeriesSummable _ s h, mul_zero] at h1
+    exact zero_ne_one h1
+  have habs {F : ℕ → ℂ} (hF : ∀ s : ℂ, c < s.re → LSeriesSummable F s) :
+      LSeries.abscissaOfAbsConv F < ⊤ :=
+    (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y hy ↦
+      hF y (by rwa [Complex.ofReal_re])).trans_lt (EReal.coe_lt_top c)
+  -- The `L`-series of `f * g` and of `1` agree on the real numbers greater than `c`.
+  have hev : (fun x : ℝ ↦ LSeries ↗(f * g) x) =ᶠ[Filter.atTop]
+      fun x ↦ LSeries ↗(1 : ArithmeticFunction ℂ) x := by
+    filter_upwards [Filter.eventually_gt_atTop c] with x hx
+    have hx' : c < (x : ℂ).re := by rwa [Complex.ofReal_re]
+    rw [LSeries_mul' (hf _ hx') (hg _ hx'), hfg _ hx',
+      (ArithmeticFunction.LSeriesHasSum_one (x : ℂ)).LSeries_eq]
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [ArithmeticFunction.map_zero, ArithmeticFunction.map_zero]
+  · exact LSeries.eq_of_LSeries_eventually_eq
+      (habs fun s hs ↦ LSeriesSummable_mul (hf s hs) (hg s hs))
+      (habs fun s _ ↦ ArithmeticFunction.LSeriesSummable_one s) hev hn
 
 end ArithmeticFunction

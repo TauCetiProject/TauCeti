@@ -21,20 +21,21 @@ inverse. Consequently addition is cancellative, even when the given semiring str
 additive cancellation. This supplies the cancellation needed by the grid commutation chain-map
 criterion. The same holds in any module over a semiring of characteristic two
 (`TauCeti.add_self_eq_zero_of_charTwo`), which is how terms appearing twice cancel in sign-free
-differentials, and there `a + b = 0` exactly when `a = b` (`TauCeti.add_eq_zero_iff_eq_of_charTwo`).
+differentials, so negation is the identity there (`TauCeti.neg_eq_self_of_charTwo`), and there
+`a + b = 0` exactly when `a = b` (`TauCeti.add_eq_zero_iff_eq_of_charTwo`).
 Adding two homotopy relations `a + p = D k + k'` and `p + b = D t + t'` cancels the shared term `p`
 (`TauCeti.add_eq_map_add_add_of_charTwo`).
 
 Two consequences for quadratic equations follow. In a ring of characteristic two without zero
-divisors, two roots of `X ^ 2 + t X - s` are equal or differ by `t`
-(`TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo`). An algebra endomorphism over a ring of
+divisors, if `a` is a root of `X ^ 2 + t X - s`, then the roots are exactly `a` and `a + t`
+(`TauCeti.sq_add_mul_eq_iff_of_charTwo`). An algebra endomorphism over a ring of
 characteristic two that translates an element by a scalar is an involution on that element
 (`AlgHom.apply_apply_of_apply_eq_add_algebraMap`), as for the translations permuting these roots.
 
 Since `1 + 1 = 0`, the exclusive-or of bits is their sum: the indicator of a bit of an exclusive-or
 of natural numbers accumulated over a list is the sum of the indicators of that bit of the terms
 (`TauCeti.ite_testBit_foldl_xor_of_charTwo`). This compares a computation on binary
-representations with a sum in the semiring.
+representations with a sum in any additive monoid with one of characteristic two.
 
 A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two
 (`TauCeti.charP_two_of_algebra_zmod_two`). This is the instance-shaped `p = 2` case of Mathlib's
@@ -62,16 +63,25 @@ theorem add_self_eq_zero_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP 
     [AddCommMonoid M] [Module R M] (x : M) : x + x = 0 := by
   rw [← two_smul R, CharTwo.two_eq_zero, zero_smul]
 
-/-- In a ring of characteristic two without zero divisors, two roots of `X ^ 2 + t X - s` are
-equal or differ by `t`. -/
-theorem eq_or_eq_add_of_sq_add_mul_eq_of_charTwo {S : Type*} [CommRing S] [NoZeroDivisors S]
-    [CharP S 2] {t s a b : S} (ha : a ^ 2 + t * a = s) (hb : b ^ 2 + t * b = s) :
-    b = a ∨ b = a + t := by
+/-- In a module over a semiring of characteristic two, negation is the identity. -/
+theorem neg_eq_self_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP R 2]
+    [AddCommGroup M] [Module R M] (x : M) : -x = x :=
+  neg_eq_iff_add_eq_zero.2 (add_self_eq_zero_of_charTwo R x)
+
+/-- In a ring of characteristic two without zero divisors, if `a` is a root of `X ^ 2 + t X - s`,
+then the roots are exactly `a` and `a + t`. -/
+theorem sq_add_mul_eq_iff_of_charTwo {S : Type*} [CommRing S] [NoZeroDivisors S]
+    [CharP S 2] {t s a b : S} (ha : a ^ 2 + t * a = s) :
+    b ^ 2 + t * b = s ↔ b = a ∨ b = a + t := by
   have h2 : (2 : S) = 0 := CharTwo.two_eq_zero
-  have h : (b + a) * (b + a + t) = 0 := by linear_combination hb + ha + (a * b + s) * h2
-  rcases mul_eq_zero.mp h with h | h
-  · exact Or.inl (by linear_combination h - a * h2)
-  · exact Or.inr (by linear_combination h - (a + t) * h2)
+  refine ⟨fun hb => ?_, ?_⟩
+  · have h : (b + a) * (b + a + t) = 0 := by linear_combination hb + ha + (a * b + s) * h2
+    rcases mul_eq_zero.mp h with h | h
+    · exact Or.inl (by linear_combination h - a * h2)
+    · exact Or.inr (by linear_combination h - (a + t) * h2)
+  · rintro (rfl | rfl)
+    · exact ha
+    · linear_combination ha + (a * t + t ^ 2) * h2
 
 /-- In a module over a semiring of characteristic two, `a + b = 0` exactly when `a = b`. -/
 theorem add_eq_zero_iff_eq_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP R 2]
@@ -83,7 +93,7 @@ theorem add_eq_zero_iff_eq_of_charTwo (R : Type*) {M : Type*} [Semiring R] [Char
 `a + p = D k + k'` and `p + b = D t + t'` for an additive map `D` cancels the shared term `p`:
 `a + b = D (k + t) + (k' + t')`. -/
 theorem add_eq_map_add_add_of_charTwo (R : Type*) {V W F : Type*} [Semiring R] [CharP R 2]
-    [AddCommMonoid V] [AddCommMonoid W] [Module R W] [FunLike F V W] [AddHomClass F V W] (D : F)
+    [Add V] [AddCommMonoid W] [Module R W] [FunLike F V W] [AddHomClass F V W] (D : F)
     {a b p k' t' : W} {k t : V} (h₁ : a + p = D k + k') (h₂ : p + b = D t + t') :
     a + b = D (k + t) + (k' + t') := by
   rw [map_add, add_add_add_comm, ← h₁, ← h₂, add_assoc, ← add_assoc p,
@@ -91,7 +101,7 @@ theorem add_eq_map_add_add_of_charTwo (R : Type*) {V W F : Type*} [Semiring R] [
 
 /-- In characteristic two, the indicator of a bit of an exclusive-or accumulated over a list is
 the sum of the indicators of that bit of the initial value and of the terms. -/
-theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [NonAssocSemiring R] [CharP R 2]
+theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [AddMonoidWithOne R] [CharP R 2]
     (f : α → ℕ) (l : List α) (a p : ℕ) :
     (if (l.foldl (fun acc i ↦ acc ^^^ f i) a).testBit p then (1 : R) else 0) =
       (if a.testBit p then (1 : R) else 0) +
@@ -100,7 +110,7 @@ theorem ite_testBit_foldl_xor_of_charTwo {R α : Type*} [NonAssocSemiring R] [Ch
   | nil => rw [List.foldl_nil, List.map_nil, List.sum_nil, add_zero]
   | cons x l ih =>
     rw [List.foldl_cons, ih, Nat.testBit_xor, List.map_cons, List.sum_cons, ← add_assoc]
-    cases a.testBit p <;> cases (f x).testBit p <;> simp [CharTwo.add_self_eq_zero]
+    cases a.testBit p <;> cases (f x).testBit p <;> simp [one_add_one_eq_two, CharTwo.two_eq_zero]
 
 /-- A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two, the algebra map
 from the field `ZMod 2` being injective. -/

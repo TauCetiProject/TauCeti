@@ -69,7 +69,9 @@ Like nondegeneracy, the type is intrinsic.
 
 * On a boundaryless manifold, in the preferred chart at `x`, it is the linear type
   `TauCeti.SymplecticForm.HasWilliamsonTypeAt` of the coordinate expression of `F`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_iff_comp_extChartAt_symm`).
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_iff_comp_extChartAt_symm`), so it is
+  unchanged when `F` is composed with a continuous linear equivalence
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_continuousLinearEquiv_comp_iff`).
 * It is invariant under symplectic changes of coordinates: with `φ` as above, `y` has type
   `(k_e, k_h, k_f)` for `F ∘ φ` exactly when `φ y` has this type for `F`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasWilliamsonTypeAt_comp_right_iff`), and the same holds
@@ -325,6 +327,17 @@ theorem hasWilliamsonTypeAt_iff_comp_extChartAt_symm :
   rw [hasWilliamsonTypeAt_iff_hasTransversalWilliamsonType, hQ,
     mvfderiv_eq_fderiv_comp_extChartAt_symm, contMDiffAt_iff_contDiffAt_comp_extChartAt_symm]
   exact (SymplecticForm.hasWilliamsonTypeAt_iff_of_fderiv_eq rfl).symm
+
+/-- **Invariance of the Williamson type under linear changes of the values.** On a boundaryless
+manifold, composing `F` with a continuous linear equivalence `A : G ≃ G'` does not change the
+Williamson type of a point. -/
+@[simp]
+theorem hasWilliamsonTypeAt_continuousLinearEquiv_comp_iff {G' : Type*} [NormedAddCommGroup G']
+    [NormedSpace ℝ G'] (A : G ≃L[ℝ] G') :
+    hσ.HasWilliamsonTypeAt (A ∘ F) x kₑ kₕ k_f ↔ hσ.HasWilliamsonTypeAt F x kₑ kₕ k_f := by
+  rw [hasWilliamsonTypeAt_iff_comp_extChartAt_symm, hasWilliamsonTypeAt_iff_comp_extChartAt_symm,
+    Function.comp_assoc]
+  exact SymplecticForm.hasWilliamsonTypeAt_continuousLinearEquiv_comp_iff A
 
 /-! ### Symplectic changes of coordinates -/
 

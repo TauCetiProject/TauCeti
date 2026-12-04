@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Iwasawa.PseudoNull
+public import TauCeti.RingTheory.Iwasawa.PseudoNull.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.Torsion.Basic
 

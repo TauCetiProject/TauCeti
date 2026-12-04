@@ -47,8 +47,6 @@ section TrivializedOrbit
 variable {F V : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 /-- Unconditional injectivity of `cylinderOperator 1 S` along `x` where each `H t` is `C²` at `x t`
 and `S` trivializes `dX_{H_t}(x(t))` in a differentiable invertible symplectic frame `Φ`. -/
 theorem injective_cylinderOperator_of_trivializedCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}

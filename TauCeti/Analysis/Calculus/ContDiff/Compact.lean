@@ -1,17 +1,22 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
-# Eventual differentiability on compact sets
+# Differentiability on compact sets
 
-Local eventual `C^n` regularity admits a common eventual threshold on a compact set.
+Local eventual `C^n` regularity admits a common eventual threshold on a compact set
+(`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
+`1 ≤ n`, at every point of a compact set has bounded derivative on it
+(`IsCompact.exists_norm_fderiv_le`).
 
 ## References
 
@@ -22,7 +27,7 @@ Local eventual `C^n` regularity admits a common eventual threshold on a compact 
 public section
 
 open Set Filter
-open scoped Topology
+open scoped Topology NNReal
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -47,3 +52,12 @@ theorem IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn
     obtain ⟨V, hV, hxV, hVsmooth⟩ := hlocal x hx
     exact ⟨V, mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hxV),
       hVsmooth.mono fun _ hk _ hy ↦ hk.contDiffAt (hV.mem_nhds hy)⟩
+
+/-- The derivative of a map that is `C^n`, with `1 ≤ n`, at every point of a compact set `K` is
+bounded on `K` by a single constant. -/
+theorem IsCompact.exists_norm_fderiv_le {f : E → F} {K : Set E}
+    (hK : IsCompact K) (hn : 1 ≤ n) (hf : ∀ x ∈ K, ContDiffAt 𝕜 n f x) :
+    ∃ M : ℝ≥0, ∀ x ∈ K, ‖fderiv 𝕜 f x‖ ≤ M := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    ((hf x hx).continuousAt_fderiv (zero_lt_one.trans_le hn).ne').continuousWithinAt
+  exact ⟨M.toNNReal, fun x hx ↦ (hM x hx).trans (Real.le_coe_toNNReal M)⟩

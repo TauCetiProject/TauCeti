@@ -105,6 +105,7 @@ algebra keeps the invariant submodules too
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
 * `Subrepresentation.toSubmodule_top`
@@ -120,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.instIsModularLattice`
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
+* `Subrepresentation.toRepresentation_pow_eq_one`
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
 * `Representation.IntertwiningMap.surjective_iff_range_eq_top`
@@ -268,6 +270,13 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
 theorem coe_toRepresentation_apply (S : Subrepresentation ρ) (g : G) (v : S.toSubmodule) :
     (S.toRepresentation g v : W) = ρ g v :=
   rfl
+
+/-- A power relation of an operator of `ρ` restricts to the action on a subrepresentation. -/
+theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
+    (h : ρ g ^ n = 1) : S.toRepresentation g ^ n = 1 := by
+  rw [← map_pow] at h ⊢
+  ext v
+  rw [coe_toRepresentation_apply, h, one_apply_eq_self, one_apply_eq_self]
 
 /-- A subrepresentation of a trivial representation is trivial. -/
 instance instIsTrivialToRepresentation [ρ.IsTrivial] (S : Subrepresentation ρ) :
@@ -683,6 +692,12 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
 theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
+
+/-- Any submodule containing every translate `ρ g v` contains every vector of
+`cyclicSubrepresentation ρ v`. -/
+theorem mem_of_mem_cyclicSubrepresentation {p : Submodule A W} {v w : W}
+    (h : ∀ g, ρ g v ∈ p) (hw : w ∈ cyclicSubrepresentation ρ v) : w ∈ p :=
+  Submodule.span_le.mpr (Set.range_subset_iff.mpr h) (mem_cyclicSubrepresentation_iff.mp hw)
 
 end Cyclic
 

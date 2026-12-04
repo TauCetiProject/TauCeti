@@ -35,6 +35,11 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
 * `ContinuousLinearMap.gelfandDual_injective`: for normed `H`, it is injective when `ι` has dense
   range.
 * `ContinuousLinearMap.flip_gelfandDual_comp`: the form `⟪ι x, ι y⟫` on `V` is symmetric.
+* `ContinuousLinearMap.gelfandDual_apply_map_eq_comp`: an operator `m` on `V` symmetric for this
+  form moves from `ι (m w)` to the test argument,
+  `ι.gelfandDual (ι (m w)) = ι.gelfandDual (ι w) ∘ m`.
+* `ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`: Gårding's inequality for `A` makes
+  `A + β ι* ι` coercive, where `ι*` is `ι.gelfandDual`.
 * `ContinuousLinearMap.gelfandDual_comp_injective_iff`: for normed `H`, the composite `V → V*` is
   injective exactly when `ι` is.
 
@@ -93,6 +98,25 @@ symmetric. -/
 theorem flip_gelfandDual_comp : (ι.gelfandDual.comp ι).flip = ι.gelfandDual.comp ι := by
   ext x y
   simp [real_inner_comm]
+
+/-- If `m : V →L[ℝ] V` is symmetric for the pairing `⟪ι v, ι w⟫`, then the functional of `ι (m w)`
+is that of `ι w` precomposed with `m`. This moves `m` from the `H` argument to the `V` argument of
+the pairing of `V*` with `V`. -/
+theorem gelfandDual_apply_map_eq_comp {m : V →L[ℝ] V}
+    (hm : ∀ v w, ⟪ι (m v), ι w⟫_ℝ = ⟪ι v, ι (m w)⟫_ℝ) (w : V) :
+    ι.gelfandDual (ι (m w)) = (ι.gelfandDual (ι w)).comp m := by
+  ext v
+  simpa using hm w v
+
+/-- **Gårding's inequality** `α ‖v‖² - β ‖ι v‖² ≤ A v v` makes the form
+`(x, y) ↦ A x y + β ⟪ι x, ι y⟫` coercive. -/
+theorem isCoercive_add_smul_gelfandDual_comp {A : V →L[ℝ] StrongDual ℝ V} {α β : ℝ} (hα : 0 < α)
+    (hA : ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A v v) :
+    IsCoercive (A + β • ι.gelfandDual.comp ι) := by
+  refine ⟨α, hα, fun v ↦ ?_⟩
+  simp only [add_apply, smul_apply, comp_apply, gelfandDual_apply, smul_eq_mul,
+    real_inner_self_eq_norm_sq]
+  linarith [hA v]
 
 end Seminormed
 

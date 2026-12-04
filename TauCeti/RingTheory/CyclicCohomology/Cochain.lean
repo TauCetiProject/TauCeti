@@ -312,6 +312,124 @@ theorem hochschildFace_hochschildFace [Semigroup A] {i j : Fin (n + 2)} (hij : i
 
 end Face
 
+/-! ### Hochschild faces of tuples with an inserted entry -/
+
+private def faceNat {X : Type*} [Mul X] (last j : ℕ) (f : ℕ → X) (k : ℕ) : X :=
+  if j = last then (if k = 0 then f last * f 0 else f k)
+  else if k < j then f k else if k = j then f k * f (k + 1) else f (k + 1)
+
+private theorem hochschildFace_values {X : Type*} [Mul X] {n : ℕ}
+    (j : Fin (n + 2)) (k : Fin (n + 1)) (f : ℕ → X) :
+    hochschildFace j (fun i ↦ f i.val) k = faceNat (n + 1) j.val f k.val := by
+  cases j using Fin.lastCases with
+  | last =>
+    rw [hochschildFace_last, faceNat, Fin.val_last, ite_eq_left rfl]
+    cases k using Fin.cases with
+    | zero => simp only [Fin.cons_zero, Fin.val_zero, ite_true]
+    | succ i => simp only [Fin.cons_succ, Fin.val_succ, Fin.val_castSucc, Nat.add_one_ne_zero,
+        ite_false]
+  | cast j =>
+    rw [hochschildFace_castSucc, faceNat, Fin.val_castSucc, ite_eq_right (Nat.ne_of_lt j.isLt)]
+    rcases lt_trichotomy k j with h | rfl | h
+    · have hk : k.val < j.val := h
+      rw [Fin.contractNth_apply_of_lt _ _ _ _ hk, ite_eq_left hk, Fin.val_castSucc]
+    · rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, ite_eq_right (lt_irrefl _), ite_eq_left rfl,
+        Fin.val_castSucc, Fin.val_succ]
+    · have hk : j.val < k.val := h
+      rw [Fin.contractNth_apply_of_gt _ _ _ _ hk, ite_eq_right hk.not_gt, ite_eq_right hk.ne',
+        Fin.val_succ]
+
+private theorem faceNat_insert_before {X : Type*} [Mul X] (f : ℕ → X) (x : X)
+    {N j q k : ℕ} (hq : q < j) :
+    faceNat (N + 1) (j + 1) (Nat.insertNat (q + 1) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | (congr 2; omega)
+
+private theorem faceNat_insert_after {X : Type*} [Mul X] (f : ℕ → X) (x : X)
+    {N j q k : ℕ} (hq : j ≤ q) (hqN : q < N) :
+    faceNat (N + 1) j (Nat.insertNat (q + 2) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | (congr 2; omega)
+
+private theorem faceNat_insert_neighbour {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
+    {N p k : ℕ} (hp : p < N) :
+    faceNat (N + 1) (p + 1) (Nat.insertNat (p + 1) x f) k =
+      faceNat (N + 1) (p + 1) (Nat.insertNat (p + 2) x f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | simp [mul_comm]
+
+private theorem faceNat_insert_wrap {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
+    {N k : ℕ} (hkN : k ≤ N) :
+    faceNat (N + 1) (N + 1) (Nat.insertNat (N + 1) x f) k =
+      faceNat (N + 1) 0 (Nat.insertNat 1 x f) k := by
+  by_cases hk : k = 0
+  · subst k
+    simp [faceNat, mul_comm]
+  · have h₁ : k < N + 1 := by omega
+    have h₂ : ¬ k + 1 < 1 := by omega
+    simp [faceNat, Nat.insertNat_def, hk, h₁, h₂]
+
+/-- An insertion and a Hochschild face at disjoint positions commute with the shifted indices. -/
+theorem hochschildFace_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
+    (j : Fin (n + 2)) (q : Fin (n + 1)) (x : X) (a : Fin (n + 2) → X) :
+    let p := j.succAbove q
+    hochschildFace (p.succ.succAbove j) (p.succ.insertNth x a) =
+      q.succ.insertNth x (hochschildFace j a) := by
+  dsimp only
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hface : hochschildFace j (fun i ↦ f i.val) =
+      fun k ↦ faceNat (n + 1) j.val f k.val :=
+    funext fun k ↦ hochschildFace_values j k f
+  rw [hface]
+  have hins : (j.succAbove q).succ.insertNth x (fun i ↦ f i.val) =
+      fun k ↦ Nat.insertNat (j.succAbove q).succ.val x f k.val :=
+    funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  rw [hins]
+  funext k
+  rw [hochschildFace_values, Fin.insertNth_comp_val_apply]
+  simp only [Fin.val_succAbove, Fin.val_succ]
+  by_cases h : q.val < j.val
+  · have hbound : ¬ j.val < q.val + 1 := by omega
+    simp only [ite_eq_left h, ite_eq_right hbound]
+    exact faceNat_insert_before f x h
+  · have hbound : j.val < q.val + 1 + 1 := by omega
+    simp only [ite_eq_right h, ite_eq_left hbound]
+    exact faceNat_insert_after f x (Nat.le_of_not_gt h) q.isLt
+
+/-- For commutative multiplication, the face multiplying an adjacent pair agrees
+for the two possible insertion positions. -/
+theorem hochschildFace_insertNth_neighbour {X : Type*} [CommMagma X] {n : ℕ}
+    (p : Fin (n + 1)) (x : X) (a : Fin (n + 2) → X) :
+    hochschildFace p.castSucc.succ (p.castSucc.succ.insertNth x a) =
+      hochschildFace p.castSucc.succ (p.succ.succ.insertNth x a) := by
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  simp only [hins]
+  funext k
+  simp only [hochschildFace_values, Fin.val_castSucc, Fin.val_succ]
+  exact faceNat_insert_neighbour f x p.isLt
+
+/-- For commutative multiplication, inserting at the last position then taking the
+cyclic face agrees with inserting at the first tail position then taking the first face. -/
+theorem hochschildFace_insertNth_wrap {X : Type*} [CommMagma X] {n : ℕ}
+    (x : X) (a : Fin (n + 2) → X) :
+    hochschildFace (Fin.last (n + 2)) ((Fin.last (n + 1)).succ.insertNth x a) =
+      hochschildFace 0 ((0 : Fin (n + 2)).succ.insertNth x a) := by
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  simp only [hins]
+  funext k
+  simp only [hochschildFace_values, Fin.val_last, Fin.val_succ, Fin.val_zero, zero_add]
+  exact faceNat_insert_wrap f x (Nat.le_of_lt_succ k.isLt)
+
+
 /-! ### Cochains and the Hochschild coboundary -/
 
 section Cochain

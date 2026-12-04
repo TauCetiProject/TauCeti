@@ -17,10 +17,13 @@ public import TauCeti.Algebra.Lie.Weights.Central
 -- comes `LieIdeal.quotientEquivOfIsCompl`, which identifies the derived ideal with `L ⧸ Z(L)`.
 public import TauCeti.Algebra.Lie.LeviDecomposition.Abelian
 -- Non-public: these appear only inside proofs, never in the type of an exported declaration.
-import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.Algebra.Lie.Perfect
+import Mathlib.Algebra.Lie.Derivation.Killing
 import Mathlib.Algebra.Lie.Normalizer
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Killing.Basic
+import TauCeti.Algebra.Lie.Perfect
+import TauCeti.Algebra.Lie.SemiDirect.Basic
 
 /-!
 # Reductive Lie algebras: the structure theorem
@@ -120,16 +123,19 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   the centre acts by the same scalars is an `L`-equivalence.
 * `TauCeti.isIrreducible_restrict_derivedSeries`: **a finite-dimensional irreducible module over a
   reductive Lie algebra restricts to an irreducible module over the derived ideal**, over an
-  algebraically closed field.
+  algebraically closed field; `TauCeti.isIrreducible_restrict_derivedSeries_of_lie_eq_smul` drops
+  both hypotheses when the centre scales a nonzero vector.
 * `TauCeti.inf_derivedSeries_eq_bot_of_isSolvable` and `TauCeti.le_center_of_isSolvable`: when
   the derived ideal has trivial radical, **every solvable ideal is central**, meeting the derived
   ideal only in `⊥`.
 * `TauCeti.hasCentralRadical_of_hasTrivialRadical_derivedSeries`: **a Lie algebra whose derived
   ideal has trivial radical is reductive**, with
   `TauCeti.radical_le_center_of_hasTrivialRadical_derivedSeries` the inclusion it rests on.
-* `TauCeti.isCompl_center_derivedSeries_of_hasTrivialRadical_derivedSeries`: **such a Lie algebra
+* `TauCeti.isCompl_center_derivedSeries_of_hasTrivialRadical_derivedSeries` and
+  `TauCeti.isCompl_center_derivedSeries_of_isKilling_derivedSeries`: **such a Lie algebra
   is the direct sum of its centre and its derived ideal**, over a field of characteristic zero and
-  in finite dimension.
+  in finite dimension, or over an arbitrary field when `[L, L]` is Killing with no ambient
+  finite-dimensionality assumption.
 * `TauCeti.center_inf_derivedSeries_eq_bot` and `TauCeti.isCompl_center_derivedSeries`: **a
   reductive Lie algebra is the direct sum of its centre and its derived ideal.**
 * `TauCeti.isKilling_quotient_center` and `TauCeti.isKilling_derivedSeries`: the quotient by the
@@ -410,6 +416,58 @@ theorem isCompl_center_derivedSeries_of_hasTrivialRadical_derivedSeries :
 
 end Complement
 
+section KillingComplement
+
+/-- **A Lie algebra whose derived ideal is Killing is the direct sum of its centre and its derived
+ideal**, over any field `K` and with no finite-dimensionality assumption on `L`: nondegeneracy of
+the Killing form of `[L, L]` makes `[L, L]` finite-dimensional and forces every derivation of
+`[L, L]` to be inner (`LieDerivation.IsKilling.exists_eq_ad`). -/
+theorem isCompl_center_derivedSeries_of_isKilling_derivedSeries
+    (K : Type u) (L : Type v) [Field K] [LieRing L] [LieAlgebra K L]
+    [LieAlgebra.IsKilling K (derivedSeries K L 1)] :
+    IsCompl (LieAlgebra.center K L) (derivedSeries K L 1) := by
+  have : Module.Finite K (derivedSeries K L 1) := finite_of_isKilling
+  have hcenterD : LieAlgebra.center K (derivedSeries K L 1) = ⊥ :=
+    LieAlgebra.center_eq_bot K (derivedSeries K L 1)
+  refine ⟨disjoint_iff.mpr (inf_derivedSeries_eq_bot_of_isSolvable K L _), ?_⟩
+  rw [codisjoint_iff, eq_top_iff]
+  intro x _
+  -- The adjoint action of `x` on `[L, L]` is a derivation of a finite-dimensional Killing
+  -- algebra, hence equals `ad d` for some `d ∈ [L, L]`.
+  let δ : LieDerivation K (derivedSeries K L 1) (derivedSeries K L 1) :=
+    LieIdeal.ad (derivedSeries K L 1) x
+  obtain ⟨d, hd⟩ := LieDerivation.IsKilling.exists_eq_ad δ
+  have hcomm (u : derivedSeries K L 1) : ⁅x - (d : L), (u : L)⁆ = 0 := by
+    have hu : ⁅(d : L), (u : L)⁆ = ⁅x, (u : L)⁆ := by
+      have := congrArg (fun f : LieDerivation K (derivedSeries K L 1) (derivedSeries K L 1) ↦
+        (f u : L)) hd
+      simpa [δ, LieIdeal.ad_apply_apply, LieSubmodule.coe_bracket] using this
+    rw [sub_lie, hu, sub_self]
+  have hxdZ : x - (d : L) ∈ LieAlgebra.center K L := by
+    rw [LieModule.mem_maxTrivSubmodule]
+    intro y
+    have hmem : (⟨⁅x - (d : L), y⁆, LieAlgebra.lie_mem_derivedSeries_one _ y⟩ :
+        derivedSeries K L 1) ∈ LieAlgebra.center K (derivedSeries K L 1) := by
+      rw [LieModule.mem_maxTrivSubmodule]
+      intro u
+      apply Subtype.ext
+      rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, ZeroMemClass.coe_zero]
+      have h1 : ⁅(u : L), x - (d : L)⁆ = 0 := by
+        rw [← lie_skew, hcomm u, neg_zero]
+      have h2 : ⁅x - (d : L), ⁅(u : L), y⁆⁆ = 0 :=
+        hcomm ⟨⁅(u : L), y⁆, LieAlgebra.lie_mem_derivedSeries_one (u : L) y⟩
+      rw [leibniz_lie, h1, zero_lie, zero_add, h2]
+    rw [hcenterD, LieSubmodule.mem_bot] at hmem
+    have hzero : ⁅x - (d : L), y⁆ = 0 := congrArg Subtype.val hmem
+    rw [← lie_skew, hzero, neg_zero]
+  have hx_eq : x = (x - (d : L)) + (d : L) := (sub_add_cancel x (d : L)).symm
+  rw [hx_eq]
+  exact (LieAlgebra.center K L ⊔ derivedSeries K L 1).add_mem
+    (le_sup_left (a := LieAlgebra.center K L) hxdZ)
+    (le_sup_right (b := derivedSeries K L 1) d.property)
+
+end KillingComplement
+
 /-! ### The structure theorem -/
 
 section Structure
@@ -584,6 +642,22 @@ theorem lieModuleEquivOfCenterOfDerivedSeries_symm_apply (e : M ≃ₗ[K] N)
 
 end Equiv
 
+/-- **The semisimple part acts irreducibly when the centre scales a vector.** An irreducible module
+over a reductive Lie algebra restricts to an irreducible module over the derived ideal as soon as
+every central element scales some fixed nonzero vector. The centre then acts by scalars on the whole
+module (`TauCeti.forall_lie_eq_smul_of_lie_eq_smul`), so no algebraic closedness or finite
+dimension is needed. -/
+theorem isIrreducible_restrict_derivedSeries_of_lie_eq_smul {M : Type w} [AddCommGroup M]
+    [Module K M] [LieRingModule L M] [LieModule K L M] [LieModule.IsIrreducible K L M] {v : M}
+    (hv : v ≠ 0) (hc : ∀ z : LieAlgebra.center K L, ∃ c : K, ⁅(z : L), v⁆ = c • v) :
+    LieModule.IsIrreducible K (derivedSeries K L 1) M :=
+  isIrreducible_of_sup_center_eq_top_of_forall_exists_lie_eq_smul K L M (derivedSeries K L 1)
+    (by
+      have h := congrArg LieSubmodule.toSubmodule (sup_center_derivedSeries_eq_top K L)
+      rw [LieSubmodule.sup_toSubmodule, LieSubmodule.top_toSubmodule] at h
+      rw [LieIdeal.toLieSubalgebra_toSubmodule, ← h, sup_comm])
+    fun z ↦ (hc z).imp fun _ h ↦ forall_lie_eq_smul_of_lie_eq_smul K L M z hv h
+
 variable (M : Type w) [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [IsAlgClosed K] [FiniteDimensional K M] [LieModule.IsIrreducible K L M]
 
@@ -601,12 +675,11 @@ Together with the central weight, this shows that every finite-dimensional irred
 an irreducible restricted module and a functional on the centre; reconstruction and uniqueness are
 not asserted here. -/
 theorem isIrreducible_restrict_derivedSeries :
-    LieModule.IsIrreducible K (derivedSeries K L 1) M :=
-  isIrreducible_of_sup_center_eq_top K L M (derivedSeries K L 1) <| by
-    have h := congrArg LieSubmodule.toSubmodule (sup_center_derivedSeries_eq_top K L)
-    rw [LieSubmodule.sup_toSubmodule, LieSubmodule.top_toSubmodule] at h
-    rw [← h, sup_comm]
-    rfl
+    LieModule.IsIrreducible K (derivedSeries K L 1) M := by
+  have := LieModule.nontrivial_of_isIrreducible K L M
+  obtain ⟨v, hv⟩ := exists_ne (0 : M)
+  exact isIrreducible_restrict_derivedSeries_of_lie_eq_smul K L hv fun z ↦
+    (exists_forall_lie_eq_smul K L M z).imp fun _ h ↦ h v
 
 end Modules
 

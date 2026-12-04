@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.WittVector.Complete
+
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Reduction modulo `p` of quotients of Witt vectors
@@ -13,13 +16,18 @@ public import Mathlib.RingTheory.WittVector.Complete
 For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zeroth Witt
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
-In particular, for `I = (ξ)` the right side is `S / (ξ.coeff 0)`. Frobenius on this
-reduction is surjective. These are the reduction and Frobenius calculations used to
-recover the integral tilt of a quotient by a primitive Witt vector.
+Frobenius on this reduction is surjective. These calculations are used to recover the integral
+tilt of a quotient by a primitive Witt vector.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.
 It does not require `I` to be primitive or principal.
+
+For `I = 0` and any algebra structure on `W(S)` over a commutative ring `R`, such as `R = ℤ_[p]`,
+the reduction of the `R`-module `W(S)` modulo `p` is additively `S`
+(`WittVector.quotSMulTopPEquiv`, built from `QuotSMulTop.restrictScalarsEquiv`,
+`QuotSMulTop.equivQuotSpanSingleton` and `WittVector.quotientPEquiv`); it sends a Witt vector to
+its zeroth coordinate (`WittVector.quotSMulTopPEquiv_mk`).
 
 ## References
 
@@ -30,6 +38,39 @@ It does not require `I` to be primitive or principal.
 -/
 
 public section
+
+namespace WittVector
+
+variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S] [CharP S p] [PerfectRing S p]
+
+/-- **Reduction modulo `p` of the Witt vectors over a base ring.** For a perfect ring `S` of
+characteristic `p` and any algebra structure on `W(S)` over a commutative ring `R` (for instance
+`R = ℤ_[p]`), reducing the `R`-module `W(S)` modulo `p` gives `S`: it is reducing `W(S)` modulo
+the ideal `(p)`, and `W(S) / (p) ≃ S` (`WittVector.quotientPEquiv`). -/
+noncomputable def quotSMulTopPEquiv (R : Type*) [CommRing R] [Algebra R (WittVector p S)] :
+    QuotSMulTop (p : R) (WittVector p S) ≃+ S :=
+  (QuotSMulTop.restrictScalarsEquiv (A := WittVector p S) (p : R)).symm.toAddEquiv.trans <|
+    (QuotSMulTop.equivQuotSpanSingleton _).toAddEquiv.trans <|
+    ((Ideal.quotEquivOfEq (by rw [map_natCast])).trans quotientPEquiv).toAddEquiv
+
+/-- The reduction modulo `p` sends a Witt vector to its zeroth coordinate. -/
+@[simp]
+theorem quotSMulTopPEquiv_mk (R : Type*) [CommRing R] [Algebra R (WittVector p S)]
+    (x : WittVector p S) : quotSMulTopPEquiv p S R (Submodule.Quotient.mk x) = x.coeff 0 := by
+  have h : (QuotSMulTop.restrictScalarsEquiv (A := WittVector p S) (p : R)).symm
+      (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := by
+    rw [LinearEquiv.symm_apply_eq, QuotSMulTop.restrictScalarsEquiv_mk]
+  -- unfold the three steps; the class of `x` in `QuotSMulTop` is its class in the quotient ring
+  simp only [quotSMulTopPEquiv, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_addEquiv_trans,
+    AddEquiv.trans_apply, AddEquiv.coe_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm, LinearEquiv.symm_symm,
+    Equiv.coe_fn_mk, h,
+    Ideal.Quotient.mk_eq_mk, QuotSMulTop.equivQuotSpanSingleton_mk, RingEquiv.coe_toAddEquiv,
+    Ideal.quotEquivOfEq_mk]
+  -- `Ideal.Quotient.mk` is `Quot.mk` and `constantCoeff x` is `x.coeff 0`
+  exact quotientPEquiv_mk x
+
+end WittVector
 
 namespace Ideal
 
