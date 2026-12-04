@@ -64,10 +64,8 @@ theorem euclideanHausdorffMeasure_vadd_modelInterface_pos {q : ℕ} (x : simplex
     have : Fact (finrank ℝ (simplexTangent (Fin q)) = (q - 2) + 1) :=
       ⟨by rw [finrank_simplexTangent, Fintype.card_fin]; omega⟩
     exact Submodule.finrank_orthogonal_span_singleton (modelCellNormal_ne_zero hij.symm)
-  have hmemT {w : T} : (w : simplexTangent (Fin q)).val i = (w : simplexTangent (Fin q)).val j := by
-    have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 w.property
-    rw [real_inner_comm, inner_modelCellNormal] at h
-    linarith
+  have hmemT {w : T} : (w : simplexTangent (Fin q)).val i = (w : simplexTangent (Fin q)).val j :=
+    mem_orthogonal_modelCellNormal_iff.1 w.property
   -- The relatively open piece `U` of `T` where no third coordinate reaches coordinate `i`.
   set U : Set T := {w | ∀ k, k ≠ i → k ≠ j →
     (w : simplexTangent (Fin q)).val k < (w : simplexTangent (Fin q)).val i}
@@ -77,9 +75,7 @@ theorem euclideanHausdorffMeasure_vadd_modelInterface_pos {q : ℕ} (x : simplex
       isOpen_iInter_of_finite fun _ => isOpen_lt ?_ ?_ <;> fun_prop
   -- A simple-tie point of the face lies in `U`.
   obtain ⟨z, hz, hzk⟩ := exists_simpleTie_modelInterface hij
-  have hzT : z ∈ T := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
-      (mem_modelInterface.1 hz).1, sub_self]
+  have hzT : z ∈ T := mem_orthogonal_modelCellNormal_iff.2 (mem_modelInterface.1 hz).1
   -- Translating `U` by the apex lands in the face.
   have hsub : (fun w : T => x + (w : simplexTangent (Fin q))) '' U ⊆ x +ᵥ modelInterface q i j := by
     rintro _ ⟨w, hw, rfl⟩
