@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -28,6 +29,12 @@ Green's first identity `∫ ⟪∇u, ∇v⟫ = -∫ v Δu` holds for a compactly
 and a function `u` that is `C²` near the support of `v`, with no condition on `u` at infinity. So
 does its form for a continuous bilinear pairing `B` of vector-valued maps,
 `∫ B (Δ u) v = -∫ ∑ᵢ B (∂ᵢ u) (∂ᵢ v)`.
+
+For a `C²` function `0 < g ≤ 1` with `1 - g`, `log g` and `Δ log g` integrable, the identity
+`Δ g = g Δ log g + ‖∇g‖² / g` and the vanishing of `∫ Δ g` and `∫ Δ log g` give Green's identity
+for `log g`: the energy density `‖∇g‖² / g` is integrable
+(`TauCeti.integrable_norm_gradient_sq_div`) and `∫ ‖∇g‖² / g = ∫ (1 - g) Δ log g`
+(`TauCeti.integral_norm_gradient_sq_div_eq`).
 -/
 
 public section
@@ -227,5 +234,76 @@ theorem integral_laplacian_eq_zero_of_integrable (hf : ContDiff ℝ 2 f)
 theorem integral_laplacian_eq_zero_of_hasCompactSupport (hf : ContDiff ℝ 2 f)
     (hc : HasCompactSupport f) : ∫ x, Δ f x ∂μ = 0 :=
   integral_laplacian_eq_zero_of_integrable hf (hf.continuous.integrable_of_hasCompactSupport hc)
+
+/-- The common computation behind `TauCeti.integrable_norm_gradient_sq_div` and
+`TauCeti.integral_norm_gradient_sq_div_eq`. -/
+private theorem integrable_and_integral_norm_gradient_sq_div_eq {g : E → ℝ}
+    (hg : ContDiff ℝ 2 g) (hg₀ : ∀ x, 0 < g x) (hg₁ : ∀ x, g x ≤ 1)
+    (hgi : Integrable (fun x ↦ 1 - g x) μ) (hwi : Integrable (fun x ↦ Real.log (g x)) μ)
+    (hΔwi : Integrable (Δ fun x ↦ Real.log (g x)) μ) :
+    Integrable (fun x ↦ ‖∇ g x‖ ^ 2 / g x) μ ∧
+      ∫ x, ‖∇ g x‖ ^ 2 / g x ∂μ = ∫ x, (1 - g x) * Δ (fun y ↦ Real.log (g y)) x ∂μ := by
+  have hw : ContDiff ℝ 2 fun x ↦ Real.log (g x) := hg.log fun x ↦ (hg₀ x).ne'
+  have hgΔwi : Integrable (fun x ↦ Δ (fun y ↦ Real.log (g y)) x * g x) μ :=
+    hΔwi.mul_bdd hg.continuous.aestronglyMeasurable (.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (hg₀ x).le]; exact hg₁ x)
+  -- `Δ g = g Δ log g + ‖∇g‖² / g`, and `Δ (g - 1) = Δ g`.
+  have hΔg (x : E) : Δ g x = g x * Δ (fun y ↦ Real.log (g y)) x + ‖∇ g x‖ ^ 2 / g x := by
+    have := (hg₀ x).ne'
+    rw [hg.contDiffAt.laplacian_log this]
+    field_simp
+    ring
+  have hg1 : ContDiff ℝ 2 fun x ↦ g x - 1 := hg.sub contDiff_const
+  have hΔg1 (x : E) : Δ (fun x ↦ g x - 1) x = Δ g x := by
+    rw [← Pi.sub_def g fun _ ↦ (1 : ℝ), hg.contDiffAt.laplacian_sub contDiffAt_const,
+      InnerProductSpace.laplacian_const, Pi.zero_apply, sub_zero]
+  have hg1i : Integrable (fun x ↦ g x - 1) μ :=
+    hgi.neg.congr (.of_forall fun x ↦ by simp only [Pi.neg_apply, neg_sub])
+  -- `Δ g ≥ g Δ log g ≥ -|Δ log g|`, so `Δ g` is integrable.
+  have hΔgi : Integrable (Δ g) μ := by
+    refine (integrable_laplacian_of_integrable_of_le hg1 hg1i hΔwi.norm fun x ↦ ?_).congr
+      (.of_forall hΔg1)
+    rw [hΔg1, hΔg, Real.norm_eq_abs]
+    have hE := div_nonneg (sq_nonneg ‖∇ g x‖) (hg₀ x).le
+    have hgΔ : -|Δ (fun y ↦ Real.log (g y)) x| ≤ g x * Δ (fun y ↦ Real.log (g y)) x := by
+      nlinarith [mul_le_mul_of_nonneg_left (neg_abs_le (Δ (fun y ↦ Real.log (g y)) x))
+        (hg₀ x).le, mul_le_mul_of_nonneg_right (hg₁ x) (abs_nonneg (Δ (fun y ↦ Real.log (g y)) x))]
+    linarith
+  have hE (x : E) : ‖∇ g x‖ ^ 2 / g x = Δ g x - Δ (fun y ↦ Real.log (g y)) x * g x := by
+    rw [hΔg]; ring
+  have h₀ : ∫ x, Δ g x ∂μ = 0 := by
+    rw [← integral_congr_ae (.of_forall hΔg1)]
+    exact integral_laplacian_eq_zero_of_integrable hg1 hg1i
+  have h₁ : ∫ x, Δ (fun y ↦ Real.log (g y)) x ∂μ = 0 :=
+    integral_laplacian_eq_zero_of_integrable hw hwi
+  refine ⟨(hΔgi.sub hgΔwi).congr (.of_forall fun x ↦ (hE x).symm), ?_⟩
+  rw [integral_congr_ae (.of_forall hE), integral_sub hΔgi hgΔwi, h₀,
+    integral_congr_ae (.of_forall fun x ↦ (by ring : (1 - g x) * Δ (fun y ↦ Real.log (g y)) x =
+      Δ (fun y ↦ Real.log (g y)) x - Δ (fun y ↦ Real.log (g y)) x * g x)),
+    integral_sub hΔwi hgΔwi, h₁]
+
+/-- **The energy density of `log g` is integrable.** For a `C²` function `0 < g ≤ 1` such that
+`1 - g`, `log g` and `Δ log g` are integrable, `‖∇g‖² / g = g ‖∇ log g‖²` is integrable. Since
+`Δ g = g Δ log g + ‖∇g‖² / g ≥ -|Δ log g|`, this follows from
+`TauCeti.integrable_laplacian_of_integrable_of_le`, with no decay of the derivatives at
+infinity. -/
+theorem integrable_norm_gradient_sq_div {g : E → ℝ}
+    (hg : ContDiff ℝ 2 g) (hg₀ : ∀ x, 0 < g x) (hg₁ : ∀ x, g x ≤ 1)
+    (hgi : Integrable (fun x ↦ 1 - g x) μ) (hwi : Integrable (fun x ↦ Real.log (g x)) μ)
+    (hΔwi : Integrable (Δ fun x ↦ Real.log (g x)) μ) :
+    Integrable (fun x ↦ ‖∇ g x‖ ^ 2 / g x) μ :=
+  (integrable_and_integral_norm_gradient_sq_div_eq hg hg₀ hg₁ hgi hwi hΔwi).1
+
+/-- **Green's identity for `log g`.** For a `C²` function `0 < g ≤ 1` such that `1 - g`, `log g`
+and `Δ log g` are integrable, `∫ ‖∇g‖² / g = ∫ (1 - g) Δ log g`. Since
+`Δ g = g Δ log g + ‖∇g‖² / g`, this follows from `∫ Δ g = 0` and `∫ Δ log g = 0`
+(`TauCeti.integral_laplacian_eq_zero_of_integrable`), with no decay of the derivatives at
+infinity. -/
+theorem integral_norm_gradient_sq_div_eq {g : E → ℝ}
+    (hg : ContDiff ℝ 2 g) (hg₀ : ∀ x, 0 < g x) (hg₁ : ∀ x, g x ≤ 1)
+    (hgi : Integrable (fun x ↦ 1 - g x) μ) (hwi : Integrable (fun x ↦ Real.log (g x)) μ)
+    (hΔwi : Integrable (Δ fun x ↦ Real.log (g x)) μ) :
+    ∫ x, ‖∇ g x‖ ^ 2 / g x ∂μ = ∫ x, (1 - g x) * Δ (fun y ↦ Real.log (g y)) x ∂μ :=
+  (integrable_and_integral_norm_gradient_sq_div_eq hg hg₀ hg₁ hgi hwi hΔwi).2
 
 end TauCeti
