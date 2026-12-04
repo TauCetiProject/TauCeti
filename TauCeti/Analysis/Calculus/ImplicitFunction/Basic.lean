@@ -71,9 +71,9 @@ and `h` is as smooth as `f` and `g`.
 * `ContinuousLinearMap.implicitCoordEquiv`: the derivative `x ↦ (f' x, P x)` of the coordinate
   map, as a continuous linear equivalence; its inverse is the inclusion on `{0} × ker f'`
   (`ContinuousLinearMap.implicitCoordEquiv_symm_apply_zero_mk`).
-* `ContinuousLinearMap.exists_isInvertible_prod_ker_of_surjective`: over `ℝ` or `ℂ`, an onto
-  operator with finite-dimensional kernel, paired with a continuous projection onto its kernel, is
-  invertible.
+* `ContinuousLinearMap.exists_isInvertible_prod_ker_of_surjective`: over `ℝ` or `ℂ`, for an onto
+  operator `f` with finite-dimensional kernel there is a continuous linear map `q` to its kernel
+  making the pair `(f, q)` invertible.
 * `ContinuousLinearMap.linearCoord`: for a surjective linear map `A` between finite-dimensional
   real spaces, the coordinates `x ↦ (A x, P x)` with `P` a projection onto `ker A`
   (`ContinuousLinearMap.linearCoord_apply_fst`, `ContinuousLinearMap.linearCoord_coe`),
@@ -304,9 +304,10 @@ theorem implicitCoordEquiv_symm_apply_zero_mk (f' : E →L[K] F) (hf' : f'.range
     ← ContinuousLinearMap.coe_coe, LinearMap.mem_ker.1 k.property]
 
 variable [IsRCLikeNormedField K] in
-/-- **Kernel coordinates of a surjection.** An onto operator `f` between Banach spaces over `ℝ` or
-`ℂ` whose kernel is finite-dimensional becomes invertible when paired with a continuous projection
-`q` of `E` onto its kernel. -/
+/-- **Kernel coordinates of a surjection.** For an onto operator `f` between Banach spaces over
+`ℝ` or `ℂ` whose kernel is finite-dimensional, there is a continuous linear map `q : E → ker f`
+such that the pair `(f, q)` is invertible (for example, the projection given by a closed
+complement of the kernel). -/
 theorem exists_isInvertible_prod_ker_of_surjective {f : E →L[K] F} [FiniteDimensional K f.ker]
     (hf : Function.Surjective f) : ∃ q : E →L[K] f.ker, (f.prod q).IsInvertible :=
   have hK := Submodule.ClosedComplemented.of_finiteDimensional f.ker

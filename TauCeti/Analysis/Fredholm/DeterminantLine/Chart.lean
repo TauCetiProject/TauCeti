@@ -963,8 +963,8 @@ theorem IsFredholm.exists_isOpen_kernelChart {A₀ : E →L[𝕜] F} (hF : IsFre
 variable [CompleteSpace F] [IsRCLikeNormedField 𝕜] in
 /-- **Kernel charts with a prescribed stabilizer.** If an operator `T` between Banach spaces over
 `ℝ` or `ℂ` has finite-dimensional kernel and its finite stabilization `T.coprod D₂` is onto, then
-`D₂` is the stabilizer of a kernel chart of `T`: a continuous projection `q` of `E × Λ` onto the
-stabilized kernel makes the pair `(T.coprod D₂).prod q` invertible. -/
+`D₂` is the stabilizer of a kernel chart of `T`: there is a continuous linear map `q` of `E × Λ`
+onto the stabilized kernel making the pair `(T.coprod D₂).prod q` invertible. -/
 theorem exists_isInvertible_prod_coprod_of_surjective {T : E →L[𝕜] F} [FiniteDimensional 𝕜 T.ker]
     (h : Function.Surjective (T.coprod D₂)) :
     ∃ q : E × Λ →L[𝕜] (T.coprod D₂).ker, ((T.coprod D₂).prod q).IsInvertible := by
