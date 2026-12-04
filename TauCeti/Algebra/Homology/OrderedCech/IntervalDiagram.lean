@@ -65,10 +65,12 @@ The two results are Pardon's Lemmas A.7.4 and A.7.3.
   greatest element `⊤` this is Pardon's Lemma A.7.3 (`IntervalDiagram.quasiIso_vertexι_top`); the
   relative form computes the total of a diagram that is acyclic away from `T`, such as the stalk
   at a point of a diagram of sheaves supported on the members of an open cover. The cone diagram,
-  `[s, t] ↦ A[s, m]` on the intervals in `T` and zero elsewhere, maps to `A` by such arrows, so its
-  total is quasi-isomorphic to that of `A` by the first result. In the cone diagram, adjoining `m`
-  to a flag does not change its value, so its flag complex is the ordered Čech complex of a cone
-  with vertex `m`, and `σ ↦ ± (σ ∪ {m})` contracts every row of its flag bicomplex onto `A[m, m]`
+  `[s, t] ↦ A[s, m]` on the intervals in `T` and zero elsewhere, maps to `A` by the arrows
+  `A[s, m] ⟶ A[s, t]` on the intervals in `T` and by the zero map into an acyclic complex
+  elsewhere. Both are quasi-isomorphisms, so its total is quasi-isomorphic to that of `A` by the
+  first result. In the cone diagram, adjoining `m` to a flag does not change its value, so its
+  flag complex is the ordered Čech complex of a cone with vertex `m`, and `σ ↦ ± (σ ∪ {m})`
+  contracts every row of its flag bicomplex onto `A[m, m]`
   (`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`).
 
 ## Main definitions
@@ -198,6 +200,50 @@ namespace IntervalDiagram
 
 variable {S : Type w} [PartialOrder S] {C : Type u} [Category.{v} C]
 
+section PropCoprod
+
+/-! ### Coproducts over the proofs of a proposition
+
+The values of an interval diagram on the flags and of the cone diagram below are coproducts indexed
+by the proofs of a proposition: the object itself if the proposition holds, and the empty coproduct
+otherwise. -/
+
+variable [HasCoproducts.{w} C] {P : Prop}
+
+/-- The coproduct of the objects `X h` over the proofs `h` of a proposition `P`. -/
+private abbrev propCoprod (X : P → C) : C :=
+  ∐ fun h : ULift.{w} (PLift P) ↦ X h.down.down
+
+/-- The inclusion of `X h` in the coproduct over the proofs of `P`. -/
+private def propCoprodι (X : P → C) (h : P) : X h ⟶ propCoprod X :=
+  Sigma.ι (fun h : ULift.{w} (PLift P) ↦ X h.down.down) ⟨⟨h⟩⟩
+
+private lemma propCoprod_hom_ext {X : P → C} {Y : C} {f g : propCoprod X ⟶ Y}
+    (h : ∀ h : P, propCoprodι X h ≫ f = propCoprodι X h ≫ g) : f = g :=
+  Sigma.hom_ext _ _ fun h' ↦ h h'.down.down
+
+/-- The morphism out of the coproduct over the proofs of `P` given on each `X h`. -/
+private def propCoprodDesc {X : P → C} {Y : C} (f : ∀ h : P, X h ⟶ Y) : propCoprod X ⟶ Y :=
+  Sigma.desc fun h ↦ f h.down.down
+
+@[reassoc (attr := simp)]
+private lemma propCoprodι_propCoprodDesc {X : P → C} {Y : C} (f : ∀ h : P, X h ⟶ Y) (h : P) :
+    propCoprodι X h ≫ propCoprodDesc f = f h :=
+  Sigma.ι_comp_desc (fun h : ULift.{w} (PLift P) ↦ f h.down.down) ⟨⟨h⟩⟩
+
+/-- If `P` holds, the inclusion of `X h` in the coproduct over the proofs of `P` is an
+isomorphism. -/
+private lemma isIso_propCoprodι (X : P → C) (h : P) : IsIso (propCoprodι X h) :=
+  ⟨propCoprodDesc (Y := X h) fun _ ↦ 𝟙 _, by simp, propCoprod_hom_ext fun h' ↦ by
+    rw [propCoprodι_propCoprodDesc_assoc, Category.id_comp, Category.comp_id]⟩
+
+/-- If `P` fails, the coproduct over the proofs of `P` is a zero object. -/
+private lemma isZero_propCoprod [HasZeroMorphisms C] {X : P → C} (h : ¬ P) :
+    IsZero (propCoprod X) :=
+  (IsZero.iff_id_eq_zero _).2 (propCoprod_hom_ext fun h' ↦ (h h').elim)
+
+end PropCoprod
+
 section Flags
 
 variable [HasCoproducts.{w} C]
@@ -206,38 +252,36 @@ variable [HasCoproducts.{w} C]
 `s₀ < ⋯ < sₚ`, and the empty coproduct otherwise. It is a coproduct indexed by the proofs that
 `s` is a flag. -/
 def flagObj (A : IntervalDiagram S C) (s : Finset (LinearExtension S)) : C :=
-  ∐ fun h : ULift.{w} (PLift (IsFlag s)) ↦ A.obj (op (flagInterval h.down.down))
+  propCoprod fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))
 
 /-- The inclusion of `A[s₀, sₚ]` in `IntervalDiagram.flagObj A s` for a flag `s`. -/
 def flagObjι (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} (hs : IsFlag s) :
     A.obj (op (flagInterval hs)) ⟶ A.flagObj s :=
-  Sigma.ι (fun h : ULift.{w} (PLift (IsFlag s)) ↦ A.obj (op (flagInterval h.down.down))) ⟨⟨hs⟩⟩
+  propCoprodι (fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) hs
 
 /-- Morphisms out of `IntervalDiagram.flagObj A s` are determined on the summand of a flag. -/
 @[ext]
 lemma flagObj_hom_ext (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     {f g : A.flagObj s ⟶ Y} (h : ∀ hs : IsFlag s, A.flagObjι hs ≫ f = A.flagObjι hs ≫ g) :
     f = g :=
-  Sigma.hom_ext _ _ fun hs ↦ h hs.down.down
+  propCoprod_hom_ext (X := fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) h
 
 /-- The morphism out of `IntervalDiagram.flagObj A s` given on the summand of a flag. -/
 def flagObjDesc (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     (f : ∀ hs : IsFlag s, A.obj (op (flagInterval hs)) ⟶ Y) : A.flagObj s ⟶ Y :=
-  Sigma.desc fun h ↦ f h.down.down
+  propCoprodDesc f
 
 @[reassoc (attr := simp)]
 lemma flagObjι_flagObjDesc (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     (f : ∀ hs : IsFlag s, A.obj (op (flagInterval hs)) ⟶ Y) (hs : IsFlag s) :
     A.flagObjι hs ≫ A.flagObjDesc f = f hs :=
-  Sigma.ι_comp_desc (fun h : ULift.{w} (PLift (IsFlag s)) ↦ f h.down.down) ⟨⟨hs⟩⟩
+  propCoprodι_propCoprodDesc f hs
 
 /-- On a flag `s` the summand inclusion `A[s₀, sₚ] ⟶ IntervalDiagram.flagObj A s` is an
 isomorphism, as the coproduct is indexed by the proofs that `s` is a flag. -/
 instance isIso_flagObjι (A : IntervalDiagram S C) {s : Finset (LinearExtension S)}
     (hs : IsFlag s) : IsIso (A.flagObjι hs) :=
-  ⟨A.flagObjDesc (Y := A.obj (op (flagInterval hs))) fun _ ↦ 𝟙 _, by simp, by
-    ext hs'
-    rw [flagObjι_flagObjDesc_assoc, Category.id_comp, Category.comp_id]⟩
+  isIso_propCoprodι (fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) hs
 
 variable [HasZeroMorphisms C]
 
@@ -605,10 +649,10 @@ section Cone
 
 Let `T ⊆ S` be order-connected with a greatest element `m`. The *cone diagram* of an interval
 diagram `A` sends an interval `[s, t]` inside `T` to `A[s, m]`, and every other interval to the
-empty coproduct. It maps to `A` by the arrows `A[s, m] ⟶ A[s, t]`. Adjoining `m` to a flag does not
-change its value in the cone diagram, so its flag complex is the ordered Čech complex of a cone with
-vertex `m`, which is chain homotopy equivalent to its value on the one-vertex flag `m`
-(`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`). -/
+empty coproduct. It maps to `A` by the arrows `A[s, m] ⟶ A[s, t]` on the intervals in `T`, and by
+zero elsewhere. Adjoining `m` to a flag does not change its value in the cone diagram, so its flag
+complex is the ordered Čech complex of a cone with vertex `m`, which is chain homotopy equivalent to
+its value on the one-vertex flag `m` (`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`). -/
 
 variable [HasCoproducts.{w} C] (A : IntervalDiagram S C) {T : Set S} {m : S}
 
@@ -644,53 +688,25 @@ private lemma coneInterval_mono (hm : IsGreatest T m) {I J : NonemptyInterval S}
 
 /-- The value of the cone diagram on an interval `I = [s, t]`: `A[s, m]` if `I` lies in `T`, and
 the empty coproduct otherwise. It is a coproduct indexed by the proofs that `I` lies in `T`. -/
-private def coneObj (hm : IsGreatest T m) (I : NonemptyInterval S) : C :=
-  ∐ fun h : ULift.{w} (PLift (IsIn T I)) ↦ A.obj (op (coneInterval hm h.down.down))
+private abbrev coneObj (hm : IsGreatest T m) (I : NonemptyInterval S) : C :=
+  propCoprod fun hI : IsIn T I ↦ A.obj (op (coneInterval hm hI))
 
 /-- The inclusion of `A[s, m]` in the value of the cone diagram on an interval `[s, t]` in `T`. -/
-private def coneObjι (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
+private abbrev coneObjι (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
     A.obj (op (coneInterval hm hI)) ⟶ coneObj A hm I :=
-  Sigma.ι (fun h : ULift.{w} (PLift (IsIn T I)) ↦ A.obj (op (coneInterval hm h.down.down)))
-    ⟨⟨hI⟩⟩
-
-private lemma coneObj_hom_ext (hm : IsGreatest T m) {I : NonemptyInterval S} {Y : C}
-    {f g : coneObj A hm I ⟶ Y} (h : ∀ hI : IsIn T I, coneObjι A hm hI ≫ f = coneObjι A hm hI ≫ g) :
-    f = g :=
-  Sigma.hom_ext _ _ fun hI ↦ h hI.down.down
-
-/-- The morphism out of the value of the cone diagram given on `A[s, m]`. -/
-private def coneObjDesc (hm : IsGreatest T m) {I : NonemptyInterval S} {Y : C}
-    (f : ∀ hI : IsIn T I, A.obj (op (coneInterval hm hI)) ⟶ Y) : coneObj A hm I ⟶ Y :=
-  Sigma.desc fun h ↦ f h.down.down
-
-@[reassoc (attr := simp)]
-private lemma coneObjι_coneObjDesc (hm : IsGreatest T m) {I : NonemptyInterval S} {Y : C}
-    (f : ∀ hI : IsIn T I, A.obj (op (coneInterval hm hI)) ⟶ Y) (hI : IsIn T I) :
-    coneObjι A hm hI ≫ coneObjDesc A hm f = f hI :=
-  Sigma.ι_comp_desc (fun h : ULift.{w} (PLift (IsIn T I)) ↦ f h.down.down) ⟨⟨hI⟩⟩
-
-private lemma isIso_coneObjι (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
-    IsIso (coneObjι A hm hI) :=
-  ⟨coneObjDesc A hm (Y := A.obj (op (coneInterval hm hI))) fun _ ↦ 𝟙 _, by simp, by
-    refine coneObj_hom_ext A hm fun hI' ↦ ?_
-    rw [coneObjι_coneObjDesc_assoc, Category.id_comp, Category.comp_id]⟩
-
-private lemma isZero_coneObj [HasZeroMorphisms C] (hm : IsGreatest T m)
-    {I : NonemptyInterval S} (hI : ¬ IsIn T I) : IsZero (coneObj A hm I) :=
-  (IsZero.iff_id_eq_zero _).2 (coneObj_hom_ext A hm fun h ↦ (hI h).elim)
+  propCoprodι (fun hI : IsIn T I ↦ A.obj (op (coneInterval hm hI))) hI
 
 /-- The *cone diagram* `[s, t] ↦ A[s, m]` on the intervals in `T`, which is the empty coproduct on
 the other intervals. Its arrows between intervals in `T` are those of `A`. -/
 private def cone (hT : T.OrdConnected) (hm : IsGreatest T m) : IntervalDiagram S C where
   obj I := coneObj A hm I.unop
-  map {I J} f := coneObjDesc A hm fun hI ↦
+  map {I J} f := propCoprodDesc fun hI ↦
     A.map (homOfLE (coneInterval_mono hm (leOfHom f.unop) (hI.mono hT (leOfHom f.unop)) hI)).op ≫
       coneObjι A hm (hI.mono hT (leOfHom f.unop))
-  map_id I := coneObj_hom_ext A hm fun hI ↦ by simp
-  map_comp f g := coneObj_hom_ext A hm fun hI ↦ by
-    simp only [coneObjι_coneObjDesc, coneObjι_coneObjDesc_assoc, Category.assoc,
-      ← A.map_comp_assoc]
-    rfl
+  map_id I := propCoprod_hom_ext fun hI ↦ by simp
+  map_comp f g := propCoprod_hom_ext fun hI ↦ by
+    simp only [propCoprodι_propCoprodDesc, propCoprodι_propCoprodDesc_assoc, Category.assoc,
+      ← A.map_comp_assoc, ← op_comp, homOfLE_comp]
 
 private lemma coneObjι_cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
     {I J : NonemptyInterval S} (h : I ≤ J) (hJ : IsIn T J) :
@@ -702,11 +718,14 @@ private lemma coneObjι_cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
 /-- The map `A[s, m] ⟶ A[s, t]` from the cone diagram to `A`, which is zero on the intervals not
 in `T`. -/
 private def coneπ (hT : T.OrdConnected) (hm : IsGreatest T m) : cone A hT hm ⟶ A where
-  app I := coneObjDesc A hm fun hI ↦ A.map (homOfLE (le_coneInterval hm hI)).op
-  naturality I J f := coneObj_hom_ext A hm fun hI ↦ by
-    simp only [cone, coneObjι_coneObjDesc_assoc, coneObjι_coneObjDesc, Category.assoc,
-      ← A.map_comp]
-    rfl
+  app I := propCoprodDesc fun hI ↦ A.map (homOfLE (le_coneInterval hm hI)).op
+  naturality I J f := by
+    dsimp only [cone]
+    exact propCoprod_hom_ext fun hI ↦ by
+      simp only [propCoprodι_propCoprodDesc_assoc, propCoprodι_propCoprodDesc, Category.assoc,
+        ← A.map_comp]
+      -- Morphisms between intervals are unique.
+      exact congrArg A.map (Quiver.Hom.unop_inj (Subsingleton.elim _ _))
 
 private lemma coneObjι_coneπ_app (hT : T.OrdConnected) (hm : IsGreatest T m)
     {I : NonemptyInterval S} (hI : IsIn T I) :
@@ -730,7 +749,7 @@ private lemma isZero_cone_flagObj [HasZeroMorphisms C] (hT : T.OrdConnected)
     (hm : IsGreatest T m) {τ : Finset (LinearExtension S)}
     (hτ : ∀ hτ : IsFlag τ, ¬ IsIn T (flagInterval hτ)) : IsZero ((cone A hT hm).flagObj τ) :=
   (IsZero.iff_id_eq_zero _).2 (flagObj_hom_ext _ fun h ↦
-    (isZero_coneObj A hm (hτ h)).eq_of_src _ _)
+    (show IsZero (coneObj A hm (flagInterval h)) from isZero_propCoprod (hτ h)).eq_of_src _ _)
 
 /-- Adjoining `m` to a flag `σ` in `T` does not lower its least vertex. -/
 private lemma flagInterval_insert_fst (hm : IsGreatest T m) {σ : Finset (LinearExtension S)}
@@ -743,6 +762,16 @@ private lemma flagInterval_insert_fst (hm : IsGreatest T m) {σ : Finset (Linear
   · rw [flagInterval_fst (s := insert _ σ), h]
     simpa using hm.2 hI.1
   · exact hσ.min'_le h
+
+/-- Adjoining `m` to a flag `σ` in `T` gives a flag in `T`. -/
+private lemma IsIn.flagInterval_insert (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {σ : Finset (LinearExtension S)} {hσ : IsFlag σ} (hI : IsIn T (flagInterval hσ))
+    (hins : IsFlag (insert (toLinearExtension m) σ)) : IsIn T (flagInterval hins) := by
+  refine ⟨flagInterval_insert_fst hm hI hins ▸ hI.1, ?_⟩
+  rcases mem_insert.1 (max'_mem _ hins.nonempty) with h | h
+  · rw [flagInterval_snd (s := insert _ σ), h]
+    simpa using hm.1
+  · exact hI.mem_of_mem hT h
 
 variable [HasZeroMorphisms C]
 
@@ -758,17 +787,17 @@ private lemma isIso_cone_flagFunctor_map (hT : T.OrdConnected) (hm : IsGreatest 
     have hins := hσ'.insert_of_le fun a ha ↦ hm.2 (hI.mem_of_mem hT ha)
     have hle := flagInterval_mono hins hσ' (subset_insert _ _)
     have hfst := flagInterval_insert_fst hm hI hins
-    have hI' : IsIn T (flagInterval hins) := ⟨hfst ▸ hI.1, by
-      rcases mem_insert.1 (max'_mem _ hins.nonempty) with h | h
-      · rw [flagInterval_snd (s := insert _ σ), h]
-        simpa using hm.1
-      · exact hI.mem_of_mem hT h⟩
+    have hI' := hI.flagInterval_insert hT hm hins
     have : IsIso (homOfLE (coneInterval_mono hm hle (hI'.mono hT hle) hI')) :=
       homOfLE_isIso_of_eq _ (NonemptyInterval.ext (Prod.ext hfst.symm rfl))
-    have : IsIso ((cone A hT hm).map (homOfLE hle).op) :=
-      @IsIso.of_isIso_fac_left _ _ _ _ _ _ _ _ (isIso_coneObjι A hm hI')
-        (@IsIso.comp_isIso _ _ _ _ _ _ _ inferInstance (isIso_coneObjι A hm (hI'.mono hT hle)))
-        (coneObjι_cone_map A hT hm hle hI')
+    have : IsIso (coneObjι A hm hI') := isIso_propCoprodι _ hI'
+    have : IsIso (coneObjι A hm (hI'.mono hT hle)) := isIso_propCoprodι _ _
+    -- Instance search does not unfold the values of the cone diagram to `coneObj`, so the arrow
+    -- is first shown to be an isomorphism between the latter.
+    have h : IsIso (X := coneObj A hm (flagInterval hins)) (Y := coneObj A hm (flagInterval hσ'))
+        ((cone A hT hm).map (homOfLE hle).op) :=
+      IsIso.of_isIso_fac_left (coneObjι_cone_map A hT hm hle hI')
+    have : IsIso ((cone A hT hm).map (homOfLE hle).op) := h
     have w : (cone A hT hm).flagObjι hins ≫
         (cone A hT hm).flagFunctor.map (homOfLE (subset_insert (toLinearExtension m) σ)).op =
           (cone A hT hm).map (homOfLE hle).op ≫ (cone A hT hm).flagObjι hσ' := by
@@ -941,12 +970,13 @@ private lemma quasiIso_coneπ_app (A : IntervalDiagram S (ChainComplex D ℕ))
       QuasiIso (A.map (homOfLE h).op)) (I : (NonemptyInterval S)ᵒᵖ) :
     QuasiIso ((coneπ A hT hm).app I) := by
   by_cases hI : IsIn T I.unop
-  · have := isIso_coneObjι A hm hI
+  · have : IsIso (coneObjι A hm hI) := isIso_propCoprodι _ hI
     have := hA (le_coneInterval hm hI) rfl hI.1 hm.1
     refine (quasiIso_iff_comp_left (coneObjι A hm hI) ((coneπ A hT hm).app I)).1 ?_
     rw [coneObjι_coneπ_app]
     infer_instance
-  · have h₀ := HomologicalComplex.acyclic_of_isZero _ (isZero_coneObj A hm hI)
+  · have h₀ := HomologicalComplex.acyclic_of_isZero _
+      (show IsZero (coneObj A hm I.unop) from isZero_propCoprod hI)
     exact ⟨fun i ↦ (quasiIsoAt_iff_exactAt _ i (h₀ i)).2 (hA₀ I.unop hI i)⟩
 
 omit [Finite S] in
