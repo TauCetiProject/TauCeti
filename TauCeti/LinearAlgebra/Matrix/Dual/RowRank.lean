@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Linear independence and rank bounds from dual matrix rows
@@ -40,8 +40,9 @@ Copyright 2026 Anthropic, PBC), `grh/src/New/UpperBound/ElementaryDivisors/Edges
 (`card_le_mul_finrank_of_dual_rows`) and
 `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`
 (`card_add_card_le_mul_finrank`), generalized from `IsLocalRing.residue` over a local / valuation
-domain to an arbitrary ring homomorphism `φ : O →+* k` from a `[NonAssocSemiring O]` / `[Ring O]`
-into a `[CommSemiring k]` / `[Field k]`, with the underlying linear-independence lemma exposed.
+domain to an arbitrary ring homomorphism `φ : O →+* k` from a `[NonAssocSemiring O]` /
+`[Semiring O]` into a `[CommSemiring k]` / `[Field k]`, with the underlying linear-independence
+lemma exposed.
 -/
 
 public section
@@ -76,17 +77,18 @@ theorem card_le_mul_finrank_of_dual_rows {O k X I E : Type*} [NonAssocSemiring O
     #s ≤ Fintype.card X * Module.finrank k S := by
   let v (j : s) (x : X) : S := ⟨fun i ↦ φ (Q (x, i) j), h_mem j j.property x⟩
   let f : (X → S) →ₗ[k] (X × I → k) :=
-    { toFun := fun g y ↦ (g y.1 : I → k) y.2
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+    (LinearEquiv.curry k k X I).symm.toLinearMap ∘ₗ S.subtype.compLeft X
+  have hfv : f ∘ v = fun (j : s) (y : X × I) ↦ φ (Q y j) := by
+    funext j ⟨x, i⟩
+    simp [f, v]
   have h_indep : LinearIndependent k v :=
-    (linearIndependent_map_col_of_dual_rows φ Q R h_diag h_off).of_comp f
+    (hfv ▸ linearIndependent_map_col_of_dual_rows φ Q R h_diag h_off).of_comp f
   simpa [Module.finrank_pi_fintype] using h_indep.fintype_card_le_finrank
 
 /-- If `Q` has left inverse `R`, `U ∈ GL (X × I) O` has columns `j ∈ J` annihilated by `R`, and
 every `x`-block of the columns of `Q` and of those columns of `U` maps under `φ : O →+* k` into
 `S ≤ (I → k)`, then `Fintype.card E + #J ≤ Fintype.card X * Module.finrank k S`. -/
-theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Ring O] [Field k]
+theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Semiring O] [Field k]
     [Fintype X] [Fintype I] [DecidableEq X] [DecidableEq I] [Fintype E] [DecidableEq E]
     (φ : O →+* k) {Q : Matrix (X × I) E O} {R : Matrix E (X × I) O} {U : GL (X × I) O}
     {J : Finset (X × I)} {S : Submodule k (I → k)} (hR : R * Q = 1)
@@ -94,16 +96,27 @@ theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Ring O] [F
     (hQ : ∀ (j : E) (x : X), (fun i : I ↦ φ (Q (x, i) j)) ∈ S)
     (hU : ∀ j ∈ J, ∀ x : X, (fun i : I ↦ φ (U.val (x, i) j)) ∈ S) :
     Fintype.card E + #J ≤ Fintype.card X * Module.finrank k S := by
-  have h_blocks : R.fromRows (U⁻¹.val - U⁻¹.val * Q * R) * Q.fromCols U.val =
-      fromBlocks 1 (R * U.val) 0 (1 - U⁻¹.val * Q * (R * U.val)) := by
-    simp [Matrix.sub_mul, Matrix.mul_assoc, hR]
-  have hRU (i : E) {j : X × I} (hj : j ∈ J) : (R * U.val) i j = 0 := congrFun (h_ker j hj) i
-  have hcol (i : X × I) {j : X × I} (hj : j ∈ J) : (U⁻¹.val * Q * (R * U.val)) i j = 0 := by
+  let Q' : Matrix (X × I) E k := Q.map φ
+  let R' : Matrix E (X × I) k := R.map φ
+  let U' : Matrix (X × I) (X × I) k := U.val.map φ
+  let Uinv' : Matrix (X × I) (X × I) k := U⁻¹.val.map φ
+  have hR' : R' * Q' = 1 := by
+    rw [← Matrix.map_mul, hR, Matrix.map_one φ (map_zero φ) (map_one φ)]
+  have hUinv' : Uinv' * U' = 1 := by
+    rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one φ (map_zero φ) (map_one φ)]
+  have h_blocks : R'.fromRows (Uinv' - Uinv' * Q' * R') * Q'.fromCols U' =
+      fromBlocks 1 (R' * U') 0 (1 - Uinv' * Q' * (R' * U')) := by
+    simp [Matrix.sub_mul, Matrix.mul_assoc, hR', hUinv']
+  have hRU (i : E) {j : X × I} (hj : j ∈ J) : (R' * U') i j = 0 := by
+    have h0 : (R * U.val) i j = 0 := by
+      simpa [← col_mul_eq_mulVec_col] using congrFun (h_ker j hj) i
+    simpa [R', U', ← Matrix.map_mul] using congrArg φ h0
+  have hcol (i : X × I) {j : X × I} (hj : j ∈ J) : (Uinv' * Q' * (R' * U')) i j = 0 := by
     rw [Matrix.mul_apply]
     exact Finset.sum_eq_zero fun e _ ↦ by rw [hRU e hj, mul_zero]
   rw [← card_univ, ← card_disjSum]
-  refine card_le_mul_finrank_of_dual_rows φ (Q.fromCols U.val)
-    (R.fromRows (U⁻¹.val - U⁻¹.val * Q * R)) ?_ ?_ ?_
+  refine card_le_mul_finrank_of_dual_rows (RingHom.id k) (Q'.fromCols U')
+    (R'.fromRows (Uinv' - Uinv' * Q' * R')) ?_ ?_ ?_
   · rw [h_blocks]
     rintro (i | i) hi
     · simp
@@ -114,7 +127,8 @@ theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Ring O] [F
     · simp [hRU i (inr_mem_disjSum.1 hj)]
     · simp
     · simp [one_apply_ne (by simpa using hij), hcol i (inr_mem_disjSum.1 hj)]
-  · rintro (j | j) hj
-    exacts [hQ j, hU j (inr_mem_disjSum.1 hj)]
+  · rintro (j | j) hj x
+    · simpa [Q', fromCols_apply_inl] using hQ j x
+    · simpa [U', fromCols_apply_inr] using hU j (inr_mem_disjSum.1 hj) x
 
 end Matrix
