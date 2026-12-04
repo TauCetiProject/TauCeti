@@ -22,7 +22,8 @@ them: towards the configuration or away from it. This file proves the sign crite
 that direction is read: near each configuration, the orientation is the one along which a function
 read through the flow increases, up to the sign `ε(y₀) ε(z₀)` of the configuration. The passage
 from these signs to the direction, through crossing times which tend to infinity at the
-configuration, is explained below but is not formalized in this file.
+configuration, is explained below; the order of the crossing times along the orientation is
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingOrder`.
 
 **At the source.** Near a configuration broken at the source, through a point `y₀` of a trajectory
 of `X₀` from `p` to `a` and a point `z₀` of `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, the points `w` of `S` lie
