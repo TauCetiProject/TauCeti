@@ -23,8 +23,8 @@ this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
 
 ## Main declarations
 
-* `TauCeti.coeFn_multiplicationOperator_prodMul`,
-  `TauCeti.norm_multiplicationOperator_prodMul_apply_le`: the function
+* `MeasureTheory.Lp.coeFn_multiplicationOperator_prodMul`,
+  `MeasureTheory.Lp.norm_multiplicationOperator_prodMul_apply_le`: the function
   `(x, y) ↦ f x * K (x, y) * g y` in `Lᵖ(μ ⊗ ν)`, written as `D_{f ⊗ g} K` with
   `f ⊗ g = MeasureTheory.Lp.prodMul f g`.
 * `TauCeti.integralOperatorL2_multiplicationOperator_prodMul`: `T_{f ⊗ g · K} = D_f T_K D_g`.
@@ -44,10 +44,10 @@ noncomputable section
 open Filter MeasureTheory MeasureTheory.Lp
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β}
+
+namespace MeasureTheory.Lp
 
 section NormedField
 
@@ -70,6 +70,10 @@ theorem norm_multiplicationOperator_prodMul_apply_le (f : Lp 𝕜 ∞ μ) (g : L
     (mul_le_mul_of_nonneg_right (norm_prodMul_le f g) (norm_nonneg K))
 
 end NormedField
+
+end MeasureTheory.Lp
+
+namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
