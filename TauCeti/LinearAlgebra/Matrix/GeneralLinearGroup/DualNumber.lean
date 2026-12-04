@@ -97,7 +97,7 @@ theorem coe_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
       dualNumberMatrix P (Q * (P : Matrix n n A)) := by
   have hP : dualNumberEquiv (GeneralLinearGroup.map (inlHom A A) P : Matrix n n (DualNumber A)) =
       inl (P : Matrix n n A) := by
-    ext <;> simp [dualNumberEquiv_apply, GeneralLinearGroup.map]
+    ext <;> simp [dualNumberEquiv_apply]
   have hQ : dualNumberEquiv (Units.map (dualNumberEquiv (R := A) (n := n)).symm.toMonoidHom
       (dualNumberUnit Q) : Matrix n n (DualNumber A)) = 1 + inr Q := by
     rw [Units.coe_map, ← coe_dualNumberUnit]
@@ -142,7 +142,7 @@ theorem firstOrderMatrix_one_inv (Y : Matrix n n A) :
 theorem glDualNumberReduction_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
     glDualNumberReduction n A (firstOrderMatrix P Q) = P := by
   ext i j
-  simp [GeneralLinearGroup.map]
+  simp [GeneralLinearGroup.map_apply]
 
 /-- The matrix `Q` in `(1 + εQ) P` is unique. -/
 theorem firstOrderMatrix_injective (P : GL n A) :
@@ -163,7 +163,7 @@ theorem eq_firstOrderMatrix (M : GL n (DualNumber A)) :
   rw [dualNumberEquiv_firstOrderMatrix, mul_assoc, Units.inv_mul, mul_one]
   ext1
   · ext i j
-    simp [GeneralLinearGroup.map]
+    simp
   · simp
 
 theorem firstOrderMatrix_one_mem_glDualNumberKernel (Y : Matrix n n A) :

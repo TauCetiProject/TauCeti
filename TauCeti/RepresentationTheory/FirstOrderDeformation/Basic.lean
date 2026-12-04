@@ -70,7 +70,7 @@ universe u
 variable {A G G' n : Type u} [CommRing A] [Group G] [Group G'] [Fintype n] [DecidableEq n]
 
 /-- The identification of the restriction of `ad ρ` along `f : G' →* G` with `ad (ρ ∘ f)`. -/
-def adRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
+noncomputable def adRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
     Rep.res f (Rep.of (adRepresentation ρ)) ⟶ Rep.of (adRepresentation (ρ.comp f)) :=
   Rep.ofHom ⟨LinearMap.id, fun _ ↦ by
     simp only [adRepresentation_comp, LinearMap.id_comp, LinearMap.comp_id]⟩
@@ -241,7 +241,7 @@ theorem det_eq_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
   refine forall_congr' fun g ↦ ?_
   rw [toHom_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
     (inr_injective (R := A)).eq_iff' (inr_zero A)]
-  exact ((ρ g).isUnit.map (detMonoidHom (n := n) (R := A))).mul_left_eq_zero
+  exact (isUnits_det_units (ρ g)).mul_left_eq_zero
 
 /-- A lift has constant determinant exactly when its class in `H¹(G, ad ρ)` is represented by a
 cocycle with values in trace-zero matrices. -/

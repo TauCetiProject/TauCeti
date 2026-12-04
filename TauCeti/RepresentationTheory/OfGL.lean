@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # The representation of a homomorphism into `GL_n(A)`
@@ -80,18 +81,13 @@ variable {A G G' n : Type*} [CommRing A] [Monoid G] [Monoid G'] [Fintype n] [Dec
 
 /-- The adjoint representation of `G` on `n × n` matrices attached to `ρ : G →* GL n A`: the
 element `g` acts by `X ↦ ρ(g) X ρ(g)⁻¹`. -/
-def adRepresentation (ρ : G →* GL n A) : Representation A G (Matrix n n A) where
-  toFun g :=
-    { toFun X := (ρ g : Matrix n n A) * X * ((ρ g)⁻¹ : GL n A)
-      map_add' X Y := by simp [mul_add, add_mul]
-      map_smul' c X := by simp }
-  map_one' := by ext X : 1; simp
-  map_mul' g h := by ext X : 1; simp [mul_assoc]
+def adRepresentation (ρ : G →* GL n A) : Representation A G (Matrix n n A) :=
+  (AlgEquiv.toLinearMapHom A (Matrix n n A)).comp (GeneralLinearGroup.innerAut.comp ρ)
 
 @[simp]
 theorem adRepresentation_apply (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     adRepresentation ρ g X = (ρ g : Matrix n n A) * X * ((ρ g)⁻¹ : GL n A) :=
-  (rfl)
+  GeneralLinearGroup.innerAut_apply (ρ g) X
 
 theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
