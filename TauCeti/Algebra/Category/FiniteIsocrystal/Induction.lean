@@ -12,6 +12,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Function.Iterate
 
@@ -74,10 +75,20 @@ namespace TauCeti.FiniteIsocrystal
 variable {E E' L : Type*} [CommRing E] [CommRing E'] [Field L] [Algebra E L] [Algebra E' L]
   {σ : L ≃ₐ[E] L} {σ' : L ≃ₐ[E'] L} {f : ℕ}
 
-/-- A ring endomorphism equal to `σ ^ f` acts as the `f`-th iterate of `σ`. -/
-private theorem apply_eq_iterate {τ : L →+* L} (hτ : τ = (σ : L →+* L) ^ f) (a : L) :
-    τ a = σ^[f] a := by
-  rw [hτ, RingHom.coe_pow, RingHom.coe_coe]
+/-- `n` steps of `σ` cancel `n` steps of `σ⁻¹`. -/
+@[simp]
+private theorem iterate_apply_iterate_symm_apply (n : ℕ) (a : L) : σ^[n] (σ.symm^[n] a) = a :=
+  (RightInverse.iterate (fun x => σ.apply_symm_apply x) n) a
+
+/-- `n` steps of `σ⁻¹` cancel `n` steps of `σ`. -/
+@[simp]
+private theorem iterate_symm_apply_iterate_apply (n : ℕ) (a : L) : σ.symm^[n] (σ^[n] a) = a :=
+  (LeftInverse.iterate (fun x => σ.symm_apply_apply x) n) a
+
+/-- Below the last index, `finRotate f` sends `k` to `k + 1`. -/
+private theorem finRotate_mk_of_add_one_lt {k : ℕ} (hk : k + 1 < f) :
+    finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
+  Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
 
 /-- The `n`-th iterate of the Frobenius is `σ ^ n`-semilinear. -/
 private theorem frobenius_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L) (x : D) :
@@ -101,7 +112,7 @@ def pullFrobenius (D : FiniteIsocrystal.{u} σ) : D →ₛₗ[(σ' : L →+* L)]
   toFun := D.frobenius^[f]
   map_add' := iterate_map_add D.frobenius f
   map_smul' a x := by
-    rw [frobenius_iterate_smul, apply_eq_iterate hσ]
+    rw [frobenius_iterate_smul, apply_eq_iterate_of_eq_pow hσ, RingHom.coe_coe]
 
 @[simp]
 theorem pullFrobenius_apply (D : FiniteIsocrystal.{u} σ) (x : D) :
@@ -237,7 +248,7 @@ theorem single_smul (i : Fin f) (a : L) (v : V) :
     (single i (a • v) : IndSpace σ f V) = σ^[i] a • single i v := by
   ext j
   rcases eq_or_ne j i with rfl | h
-  · simp [(LeftInverse.iterate (fun x => σ.symm_apply_apply x) _) a]
+  · simp
   · simp [h]
 
 /-- The projection onto the copy of index `0`, an `L`-linear map. -/
@@ -285,12 +296,11 @@ private noncomputable def coordEquiv (b : Module.Basis ι L V) :
   invFun z := mk fun i => b.equivFun.symm fun k => σ.symm^[i] (z (i, k))
   map_add' y z := funext fun p => by simp [iterate_map_add]
   map_smul' a y := funext fun p => by
-    simp [iterate_map_mul, (RightInverse.iterate (fun x => σ.apply_symm_apply x) _) a]
+    simp [iterate_map_mul]
   left_inv y := ext fun i => by
-    simp only [mk_apply, (LeftInverse.iterate (fun x => σ.symm_apply_apply x) _) _]
+    simp only [mk_apply, iterate_symm_apply_iterate_apply]
     exact b.equivFun.symm_apply_apply (y i)
-  right_inv z := funext fun p => by
-    simp [(RightInverse.iterate (fun x => σ.apply_symm_apply x) _) _]
+  right_inv z := funext fun p => by simp
 
 /-- The basis `(i, k) ↦ single i (b k)` of `IndSpace σ f V` given by a basis `b` of `V`. -/
 noncomputable def basis (b : Module.Basis ι L V) : Module.Basis (Fin f × ι) L (IndSpace σ f V) :=
@@ -341,16 +351,12 @@ def indFrobenius (Φ' : V →ₛₗ[τ] V) :
     split_ifs <;> simp
   map_smul' a y := IndSpace.ext fun i => by
     obtain ⟨j, rfl⟩ := (finRotate f).surjective i
-    have hj := Fin.coe_finRotate_eq_ite j
     simp only [IndSpace.mk_apply, Equiv.symm_apply_apply, IndSpace.smul_apply, RingHom.coe_coe]
     split_ifs with h
-    · simp only [h, ↓reduceIte] at hj
-      rw [hj, map_smulₛₗ, apply_eq_iterate hτ,
-        LeftInverse.iterate_iterate_of_ge (fun x => σ.apply_symm_apply x) j.isLt.le,
-        show f - j = 1 by omega, iterate_one]
-      rfl
-    · simp only [h, ↓reduceIte] at hj
-      rw [hj, iterate_succ_apply, σ.symm_apply_apply]
+    · rw [Fin.coe_finRotate_eq_ite, ite_eq_left h, map_smulₛₗ, apply_eq_iterate_of_eq_pow hτ,
+        RingHom.coe_coe, LeftInverse.iterate_iterate_of_ge (fun x => σ.apply_symm_apply x)
+          j.isLt.le, show f - j = 1 by omega, iterate_one, iterate_zero_apply]
+    · rw [Fin.coe_finRotate_of_add_one_lt (by omega), iterate_succ_apply, σ.symm_apply_apply]
 
 /-- The induced Frobenius sends the copy of index `j` to the copy of index `j + 1`, applying `Φ'`
 at the wraparound `j + 1 = f`. -/
@@ -406,9 +412,7 @@ theorem indFrobenius_iterate_single_zero [NeZero f]
   induction k with
   | zero => rfl
   | succ k ih =>
-    have hrot : finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
-    rw [iterate_succ_apply', ih (by omega), indFrobenius_single, hrot]
+    rw [iterate_succ_apply', ih (by omega), indFrobenius_single, finRotate_mk_of_add_one_lt hk]
     simp [hk.ne]
 
 /-- The copy of index `i` of the `i`-th iterate of the induced Frobenius is the copy of
@@ -420,10 +424,8 @@ theorem indFrobenius_iterate_apply_self [NeZero f]
   induction k with
   | zero => rfl
   | succ k ih =>
-    have hrot : finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
     have h := indFrobenius_apply_finRotate hτ Φ' ((indFrobenius hτ Φ')^[k] y) ⟨k, by omega⟩
-    simp only [hrot, hk.ne, ↓reduceIte] at h
+    simp only [finRotate_mk_of_add_one_lt hk, hk.ne, ↓reduceIte] at h
     rw [iterate_succ_apply', h, ih]
 
 /-- The `f`-th iterate of the induced Frobenius acts on the copy of index `0` by `Φ'`. -/
@@ -431,9 +433,8 @@ theorem indFrobenius_iterate_degree_apply_zero [NeZero f]
     (Φ' : V →ₛₗ[τ] V) (y : IndSpace σ f V) :
     (indFrobenius hτ Φ')^[f] y 0 = Φ' (y 0) := by
   obtain ⟨n, rfl⟩ : ∃ n, f = n + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne f)
-  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 := finRotate_last'
   have h := indFrobenius_apply_finRotate hτ Φ' ((indFrobenius hτ Φ')^[n] y) ⟨n, by omega⟩
-  simp only [hrot, ↓reduceIte] at h
+  simp only [finRotate_last', Fin.zero_eta, ↓reduceIte] at h
   rw [iterate_succ_apply', h]
   exact congrArg Φ' (indFrobenius_iterate_apply_self hτ Φ' y ⟨n, by omega⟩)
 
@@ -442,9 +443,8 @@ theorem indFrobenius_iterate_degree_single_zero [NeZero f]
     (Φ' : V →ₛₗ[τ] V) (v : V) :
     (indFrobenius hτ Φ')^[f] (IndSpace.single 0 v) = IndSpace.single 0 (Φ' v) := by
   obtain ⟨n, rfl⟩ : ∃ n, f = n + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne f)
-  have hrot : finRotate (n + 1) ⟨n, by omega⟩ = 0 := finRotate_last'
   rw [iterate_succ_apply', indFrobenius_iterate_single_zero _ _ _ ⟨n, by omega⟩,
-    indFrobenius_single, hrot]
+    indFrobenius_single, finRotate_last']
   simp
 
 end Ind
@@ -498,8 +498,7 @@ theorem indStandardBlockEquiv_apply (y : IndSpace σ f (Fin r → L)) (k : Fin r
 theorem indStandardBlockEquiv_symm_apply (z : Fin (r * f) → L) (i : Fin f) (k : Fin r) :
     (indStandardBlockEquiv (σ := σ) r).symm z i k = σ.symm^[i] (z (finProdFinEquiv (k, i))) := by
   obtain ⟨y, rfl⟩ := (indStandardBlockEquiv (σ := σ) r).surjective z
-  rw [LinearEquiv.symm_apply_apply, indStandardBlockEquiv_apply,
-    (LeftInverse.iterate (fun x => σ.symm_apply_apply x) _) _]
+  rw [LinearEquiv.symm_apply_apply, indStandardBlockEquiv_apply, iterate_symm_apply_iterate_apply]
 
 /-- **The induction of a standard block.** `indStandardBlockEquiv` intertwines the Frobenius of
 the induction of `D(s, r)` along `ρ = σ ^ f` with the Frobenius of `D(s, r * f)`. -/
@@ -520,8 +519,8 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
       rw [Nat.mul_comm r f, show (j : ℕ) + f * k + 1 = f * (k + 1) by rw [Nat.mul_succ]; omega]
       exact Nat.mul_left_cancel_iff (by omega)
     simp only [hj1, ↓reduceIte, iterate_zero_apply, standardBlockFrobenius_apply_finRotate, hcond]
-    have hρa : ρ (y j k) = σ^[f] (y j k) := apply_eq_iterate hρ _
-    rw [hρa, ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
+    rw [← RingEquiv.coe_toRingHom ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
+      ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
   · simp only [hj1, ↓reduceIte, iterate_succ_apply', show (j : ℕ) + f * k + 1 ≠ r * f by omega,
       one_mul]
 
@@ -557,16 +556,15 @@ private theorem toInd_frobenius {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocry
     toInd hσ g (D.frobenius x) = indFrobenius hσ D'.frobenius (toInd hσ g x) := by
   ext i
   obtain ⟨j, rfl⟩ := (finRotate f).surjective i
-  have hj := Fin.coe_finRotate_eq_ite j
   rw [indFrobenius_apply_finRotate, toInd_apply, toInd_apply]
   split_ifs with h
-  · simp only [h, ↓reduceIte] at hj
-    have hg := g.hom_frobenius (D.frobeniusEquiv.symm^[j] x)
+  · have hg := g.hom_frobenius (D.frobeniusEquiv.symm^[j] x)
     rw [pull_obj_frobenius] at hg
     rw [← hg, LeftInverse.iterate_iterate_of_ge (fun y => D.frobenius_frobeniusEquiv_symm y)
-      j.isLt.le, show f - j = 1 by omega, iterate_one, hj, iterate_zero_apply]
-  · simp only [h, ↓reduceIte] at hj
-    rw [hj, iterate_succ_apply, D.frobeniusEquiv_symm_frobenius]
+      j.isLt.le, show f - j = 1 by omega, iterate_one, Fin.coe_finRotate_eq_ite, ite_eq_left h,
+      iterate_zero_apply]
+  · rw [Fin.coe_finRotate_of_add_one_lt (by omega), iterate_succ_apply,
+      D.frobeniusEquiv_symm_frobenius]
 
 /-- Pull is left adjoint to induction: a morphism `g : pull D ⟶ D'` corresponds to the morphism
 `D ⟶ ind D'` whose copy of index `i` is `g ∘ Φ⁻ⁱ`, and a morphism `h : D ⟶ ind D'` to its copy of
@@ -610,8 +608,7 @@ private def fromInd {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocrystal.{u} σ'
   map_smul' a y := by
     simp only [IndSpace.smul_apply, RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, frobenius_iterate_smul,
-      (RightInverse.iterate (fun b => σ.apply_symm_apply b) i) a]
+    rw [map_smul, frobenius_iterate_smul, iterate_apply_iterate_symm_apply]
 
 omit [NeZero f] in
 private theorem fromInd_apply {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocrystal.{u} σ'}
@@ -624,15 +621,12 @@ private theorem fromInd_frobenius {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsoc
     fromInd hσ g (indFrobenius hσ D'.frobenius y) = D.frobenius (fromInd hσ g y) := by
   rw [fromInd_apply, fromInd_apply, map_sum, ← Equiv.sum_comp (finRotate f)]
   refine Finset.sum_congr rfl fun j _ => ?_
-  have hj := Fin.coe_finRotate_eq_ite j
   rw [indFrobenius_apply_finRotate, ← iterate_succ_apply' D.frobenius]
   split_ifs with h
-  · simp only [h, ↓reduceIte] at hj
-    have hg := g.hom_frobenius (y j)
+  · have hg := g.hom_frobenius (y j)
     rw [pull_obj_frobenius] at hg
-    rw [hj, iterate_zero_apply, hg, Nat.succ_eq_add_one, h]
-  · simp only [h, ↓reduceIte] at hj
-    rw [hj]
+    rw [Fin.coe_finRotate_eq_ite, ite_eq_left h, iterate_zero_apply, hg, Nat.succ_eq_add_one, h]
+  · rw [Fin.coe_finRotate_of_add_one_lt (by omega)]
 
 /-- Induction is left adjoint to pull: a morphism `h : ind D' ⟶ D` corresponds to its restriction
 to the copy of index `0`, and a morphism `g : D' ⟶ pull D` to the morphism `ind D' ⟶ D` sending

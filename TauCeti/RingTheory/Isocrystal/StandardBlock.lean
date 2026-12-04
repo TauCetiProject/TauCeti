@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -206,9 +207,9 @@ theorem standardBlockFrobenius_one_iterate {ρ : L ≃+* L} {f : ℕ}
   ext i
   have h := standardBlockFrobenius_iterate_rank_mul_apply (s := s) hσπ f x i
   rw [one_mul] at h
-  have hρa : ρ (x 0) = σ^[f] (x 0) := by simpa using DFunLike.congr_fun hρ (x 0)
   rw [h, Subsingleton.elim i 0, standardBlockFrobenius_apply,
-    Subsingleton.elim ((finRotate 1).symm 0) 0, hρa]
+    Subsingleton.elim ((finRotate 1).symm 0) 0, ← RingEquiv.coe_toRingHom ρ,
+    apply_eq_iterate_of_eq_pow hρ]
   simp
 
 end Iterate
