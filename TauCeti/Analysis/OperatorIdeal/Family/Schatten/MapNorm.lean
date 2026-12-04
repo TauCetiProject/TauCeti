@@ -102,7 +102,7 @@ theorem schattenGauge_apply_le_schattenMapNorm_mul
       schattenMapNorm p T * schattenGauge p A.toContinuousLinearMap := by
   set a := schattenGauge p A.toContinuousLinearMap
   by_cases h₀ : a = 0
-  · rw [(schattenGauge_toContinuousLinearMap_eq_zero_iff p).1 h₀, map_zero,
+  · rw [show A = 0 by simpa [a] using h₀, map_zero,
       OperatorGauge.Carrier.toContinuousLinearMap_zero, (schattenGauge_eq_zero_iff p).2 rfl]
     exact zero_le
   have hle := schattenGauge_apply_le_schattenMapNorm T
@@ -156,8 +156,7 @@ theorem one_le_schattenMapNorm_of_apply_eq_self
     {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F} {A : SchattenClass 𝕜 2 E F}
     (hTA : T A = A) (hA₀ : A ≠ 0) (hA : schattenGauge p A.toContinuousLinearMap ≠ ∞) :
     1 ≤ schattenMapNorm p T := by
-  have h₀ : schattenGauge p A.toContinuousLinearMap ≠ 0 :=
-    (schattenGauge_toContinuousLinearMap_eq_zero_iff p).not.2 hA₀
+  have h₀ : schattenGauge p A.toContinuousLinearMap ≠ 0 := by simpa using hA₀
   have h1 := schattenGauge_smul_inv_toReal (p := p) h₀ hA
   set B := ((schattenGauge p A.toContinuousLinearMap).toReal⁻¹ : 𝕜) • A
   have hTB : T B = B := by rw [map_smul, hTA]
@@ -208,7 +207,7 @@ theorem schattenMapNorm_id [Nontrivial E] :
     exact ENNReal.one_lt_top⟩
   have hA : schattenGauge p A.toContinuousLinearMap = 1 :=
     schattenGauge_starProjection_of_finrank_eq_one p _ hU
-  refine one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl
-    ((schattenGauge_toContinuousLinearMap_eq_zero_iff p).not.1 (by simp [hA])) (by simp [hA])
+  exact one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl
+    (by simpa using hA.trans_ne one_ne_zero) (by simp [hA])
 
 end TauCeti

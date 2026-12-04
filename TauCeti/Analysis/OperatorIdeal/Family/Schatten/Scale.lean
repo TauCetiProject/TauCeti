@@ -220,12 +220,6 @@ operator norm. -/
 abbrev SchattenClass : Type _ :=
   (schattenOperatorGauge (𝕜 := 𝕜) p E F).Carrier
 
-/-- An element of a Schatten class vanishes exactly when its `p`-gauge does. -/
-theorem schattenGauge_toContinuousLinearMap_eq_zero_iff {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    {A : SchattenClass 𝕜 q E F} : schattenGauge p A.toContinuousLinearMap = 0 ↔ A = 0 :=
-  (schattenGauge_eq_zero_iff p).trans (OperatorGauge.Carrier.toContinuousLinearMap_injective.eq_iff'
-    OperatorGauge.Carrier.toContinuousLinearMap_zero)
-
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
