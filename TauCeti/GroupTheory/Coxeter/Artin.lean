@@ -194,9 +194,15 @@ theorem ArtinGroup.gen_braid {i i' : B} (h : M i i' = 3) :
 /-- The proposition that the values of `f : B → H` satisfy the Artin-Tits relations of `M`: for
 every pair of indices, the two alternating words of length `M i i'` have the same product. This
 is the Artin-Tits analogue of Mathlib's `CoxeterMatrix.IsLiftable`. -/
-@[expose] def ArtinGroup.IsLiftable {H : Type*} [Monoid H] (f : B → H) : Prop :=
+def ArtinGroup.IsLiftable {H : Type*} [Monoid H] (f : B → H) : Prop :=
   ∀ i i', ((CoxeterSystem.braidWord M i i').map f).prod =
     ((CoxeterSystem.braidWord M i' i).map f).prod
+
+/-- The defining property of `ArtinGroup.IsLiftable`. -/
+theorem ArtinGroup.isLiftable_iff {H : Type*} [Monoid H] (f : B → H) :
+    ArtinGroup.IsLiftable M f ↔ ∀ i i', ((CoxeterSystem.braidWord M i i').map f).prod =
+      ((CoxeterSystem.braidWord M i' i).map f).prod :=
+  (Iff.rfl)
 
 /-- Two homomorphisms from an Artin–Tits group are equal if they agree on every standard
 generator. -/
@@ -219,25 +225,35 @@ def ArtinGroup.lift : {f : B → G // ArtinGroup.IsLiftable M f} ≃ (ArtinGroup
       funext j
       exact FreeGroup.lift_apply_of
     rw [hcomp]
-    exact f.property i i'
-  invFun φ := ⟨φ ∘ ArtinGroup.gen M, fun i i' ↦ by
+    exact (ArtinGroup.isLiftable_iff M f.val).1 f.property i i'
+  invFun φ := ⟨φ ∘ ArtinGroup.gen M, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ by
     simpa only [map_list_prod, List.map_map] using
       congrArg φ (ArtinGroup.prod_map_gen_braidWord M i i')⟩
   left_inv f := by
     ext i
+    dsimp only
+    rw [Function.comp_apply, ← ArtinGroup.of_eq_gen]
     exact PresentedGroup.toGroup.of _
-  right_inv φ := ArtinGroup.hom_ext M fun i ↦ PresentedGroup.toGroup.of _
+  right_inv φ := ArtinGroup.hom_ext M fun i ↦ by
+    rw [← ArtinGroup.of_eq_gen]
+    exact PresentedGroup.toGroup.of _
 
 @[simp]
 theorem ArtinGroup.lift_apply_gen {f : B → G} (hf : ArtinGroup.IsLiftable M f) (i : B) :
     ArtinGroup.lift M ⟨f, hf⟩ (ArtinGroup.gen M i) = f i :=
   congr($((ArtinGroup.lift M).left_inv ⟨f, hf⟩).val i)
 
+/-- The inverse of `ArtinGroup.lift` restricts a homomorphism to the standard generators. -/
+@[simp]
+theorem ArtinGroup.lift_symm_apply_val (φ : ArtinGroup M →* G) (i : B) :
+    ((ArtinGroup.lift M).symm φ).val i = φ (ArtinGroup.gen M i) :=
+  (rfl)
+
 /-- The exponent-sum homomorphism, sending every standard generator to `1 : ℤ`. It is well defined
 because the two sides of every Artin-Tits relation are words of the same length; this is what
 fails for the Coxeter presentation, where `σ i * σ i = 1` has sides of lengths `2` and `0`. -/
 def ArtinGroup.exponentSum : ArtinGroup M →* Multiplicative ℤ :=
-  ArtinGroup.lift M ⟨fun _ ↦ Multiplicative.ofAdd 1, fun i i' ↦ by
+  ArtinGroup.lift M ⟨fun _ ↦ Multiplicative.ofAdd 1, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ by
     simp only [CoxeterSystem.braidWord, List.map_const', CoxeterSystem.length_alternatingWord,
       List.prod_replicate, M.symmetric i i']⟩
 
@@ -347,7 +363,8 @@ variable {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 Coxeter relations imply the Artin-Tits relations, which is Mathlib's
 `CoxeterSystem.wordProd_braidWord_eq`. -/
 def ArtinGroup.toCoxeterGroup : ArtinGroup M →* W :=
-  ArtinGroup.lift M ⟨cs.simple, fun i i' ↦ cs.wordProd_braidWord_eq i i'⟩
+  ArtinGroup.lift M
+    ⟨cs.simple, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ cs.wordProd_braidWord_eq i i'⟩
 
 @[simp]
 theorem ArtinGroup.toCoxeterGroup_gen (i : B) :

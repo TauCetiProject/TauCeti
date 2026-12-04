@@ -105,7 +105,7 @@ def artinGroupLift (f : V → H)
     (commute : ∀ {i j}, i ≠ j → ¬ G.Adj i j → f i * f j = f j * f i)
     (braid : ∀ {i j}, G.Adj i j → f i * f j * f i = f j * f i * f j) :
     ArtinGroup G.coxeterMatrix →* H :=
-  ArtinGroup.lift G.coxeterMatrix ⟨f, fun i j ↦ by
+  ArtinGroup.lift G.coxeterMatrix ⟨f, (ArtinGroup.isLiftable_iff G.coxeterMatrix f).2 fun i j ↦ by
     by_cases hij : i = j
     · subst j
       rfl

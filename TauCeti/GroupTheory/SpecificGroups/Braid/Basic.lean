@@ -208,7 +208,7 @@ def lift {G : Type*} [Group G] (f : Fin (n - 1) → G)
     (hbraid : ∀ {i j : Fin (n - 1)}, (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i →
       f i * f j * f i = f j * f i * f j) :
     BraidGroup n →* G :=
-  ArtinGroup.lift _ ⟨f, fun i j ↦ by
+  ArtinGroup.lift _ ⟨f, (ArtinGroup.isLiftable_iff _ f).2 fun i j ↦ by
     rcases eq_or_ne i j with rfl | hij
     · rfl
     have hv : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
