@@ -46,6 +46,7 @@ universe u v
 
 open Filter Topology TensorProduct
 open scoped CStarAlgebra ComplexOrder InnerProductSpace NNReal
+open scoped WithCStarModule
 
 namespace CompletelyPositiveMap
 

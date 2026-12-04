@@ -64,6 +64,7 @@ self-modules (`idealSubmodule_eq_top_iff`, `idealSubmodule_innerIdeal`, `idealSu
 public section
 
 open MulOpposite Filter Topology
+open scoped WithCStarModule
 
 namespace CStarModule
 
