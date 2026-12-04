@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.Flat.Localization
@@ -51,6 +52,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry Opposite
+open scoped TensorProduct
 
 universe u
 
@@ -176,6 +178,42 @@ theorem isBaseChange_sectionsBaseChange [Module.Flat R R'] {W : X.Opens}
   -- The `R`-module structure of the algebra `Γ(Y, W')` is the one restricted along `R → R'`.
   exact this.symm.out
 
+include H in
+/-- Over an affine open, flat base change of sections is given by a tensor product.
+The algebra equivalence takes a simple tensor to the product of the two section images. -/
+theorem exists_affineSectionsTensor [Module.Flat R R'] {U : X.Opens} (hU : IsAffineOpen U) :
+    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+    letI : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
+    ∃ e : Γ(X, U) ⊗[R] R' ≃ₐ[Γ(X, U)] Γ(Y, g ⁻¹ᵁ U),
+      ∀ a b, e (a ⊗ₜ[R] b) =
+        g.app U a * (Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ U)) b := by
+  let W := g ⁻¹ᵁ U
+  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+  let : Algebra Γ(X, U) Γ(Y, W) := (g.app U).hom.toAlgebra
+  let : Algebra R' Γ(Y, W) := ((Y.baseRingToStructurePresheaf R').app (op W)).hom.toAlgebra
+  let : Algebra R Γ(Y, W) := ((algebraMap R' Γ(Y, W)).comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' Γ(Y, W) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R Γ(X, U) Γ(Y, W) := IsScalarTower.of_algebraMap_eq fun r ↦ by
+    have hcat := baseRingToStructurePresheaf_app_comp_appLE_of_isPullback H (W := U)
+      (W' := W) le_rfl
+    rw [g.appLE_eq_app] at hcat
+    have eq := RingHom.congr_fun (congrArg CommRingCat.Hom.hom hcat) r
+    exact eq.symm
+  have hpush : IsPushout (CommRingCat.ofHom (algebraMap R Γ(X, U)))
+      (CommRingCat.ofHom (algebraMap R R'))
+      (CommRingCat.ofHom (algebraMap Γ(X, U) Γ(Y, W)))
+      (CommRingCat.ofHom (algebraMap R' Γ(Y, W))) := by
+    -- Recover the original section morphisms from the algebra structures on the three corners.
+    change IsPushout (CommRingCat.ofHom ((X.baseRingToStructurePresheaf R).app (op U)).hom)
+      (CommRingCat.ofHom (algebraMap R R')) (CommRingCat.ofHom (g.app U).hom)
+      (CommRingCat.ofHom ((Y.baseRingToStructurePresheaf R').app (op W)).hom)
+    simp only [CommRingCat.ofHom_hom]
+    simpa only [← Scheme.Hom.app_eq_appLE] using
+      isPushout_baseRingToStructurePresheaf_app_of_flat H hU.isCompact hU.isQuasiSeparated rfl
+  have : Algebra.IsPushout R Γ(X, U) R' Γ(Y, W) := CommRingCat.isPushout_iff_isPushout.mp hpush
+  exact ⟨Algebra.IsPushout.equiv R Γ(X, U) R' Γ(Y, W),
+    fun a b ↦ Algebra.IsPushout.equiv_tmul R Γ(X, U) R' Γ(Y, W) a b⟩
+
 end
 
 /-- After base change from `R` to a localization `R'`, multiplying a global section by a
@@ -211,5 +249,120 @@ theorem exists_appTop_eq_mul_of_isPullback {R R' : Type u} [CommRing R] [CommRin
       -- The local `Over` instance takes `p` as the structure morphism of `Y`.
       have hbase : (Y ↘ Spec (.of R')).appLE ⊤ ⊤ le_top = p.appTop := p.appLE_eq_app
       rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.comp_apply, hbase]
+
+section AffinePointSection
+
+variable {k B : Type u} [CommRing k] [CommRing B] [Algebra k B] {X : Scheme.{u}}
+
+open Scheme.Hom (le_preimage_preimage_of_comp_eq_id)
+
+local notation "Specₐ[" k "," B "]" => Spec.map (CommRingCat.ofHom (algebraMap k B))
+
+private theorem specPoint_comp_structure (p : B →ₐ[k] k) :
+    Spec.map (CommRingCat.ofHom p.toRingHom) ≫ Specₐ[k,B] = 𝟙 _ := by
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+    p.comp_algebraMap, CommRingCat.ofHom_id, Spec.map_id]
+
+/-- The section of the first projection of an affine base change at a rational point
+of the affine parameter scheme. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.affinePointSection
+    (f : X ⟶ Spec (.of k)) (p : B →ₐ[k] k) :
+    X ⟶ Limits.pullback f (Spec.map (CommRingCat.ofHom (algebraMap k B))) :=
+  pullback.lift (𝟙 _) (f ≫ Spec.map (CommRingCat.ofHom p.toRingHom))
+    (by rw [Category.id_comp, Category.assoc, specPoint_comp_structure, Category.comp_id])
+
+/-- The affine point section splits the first projection. -/
+@[reassoc (attr := simp)]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.affinePointSection_fst
+    (f : X ⟶ Spec (.of k)) (p : B →ₐ[k] k) :
+    f.affinePointSection p ≫ pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k B))) =
+      𝟙 _ :=
+  pullback.lift_fst _ _ _
+
+/-- The second projection of the affine point section is the given rational point. -/
+@[reassoc (attr := simp)]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.affinePointSection_snd
+    (f : X ⟶ Spec (.of k)) (p : B →ₐ[k] k) :
+    f.affinePointSection p ≫ pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap k B))) =
+      f ≫ Spec.map (CommRingCat.ofHom p.toRingHom) :=
+  pullback.lift_snd _ _ _
+
+/-- Pulling a base-ring section back along an affine point section evaluates it at that point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.affinePointSection_baseRing
+    (f : X ⟶ Spec (.of k)) (p : B →ₐ[k] k)
+    (U : X.Opens) (b : B) :
+    let Y := Limits.pullback f Specₐ[k,B]
+    let π := pullback.fst f Specₐ[k,B]
+    letI : X.Over (Spec (.of k)) := ⟨f⟩
+    letI : Y.Over (Spec (.of B)) := ⟨pullback.snd f Specₐ[k,B]⟩
+    (f.affinePointSection p).appLE _ U
+        (le_preimage_preimage_of_comp_eq_id (f.affinePointSection_fst p) le_rfl)
+        ((Y.baseRingToStructurePresheaf B).app (op (π ⁻¹ᵁ U)) b) =
+      (X.baseRingToStructurePresheaf k).app (op U) (p b) := by
+  dsimp only
+  rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE,
+    Scheme.baseRingToStructurePresheaf_app_eq_appLE]
+  simp only [CommRingCat.comp_apply]
+  let π := pullback.fst f Specₐ[k,B]
+  let q := pullback.snd f Specₐ[k,B]
+  let s := f.affinePointSection p
+  let a := (Scheme.ΓSpecIso (.of B)).inv b
+  -- The structure morphism in the local Over instance is the second projection.
+  change s.appLE (π ⁻¹ᵁ U) U _ (q.appLE ⊤ (π ⁻¹ᵁ U) (by simp) a) = _
+  have hc := ConcreteCategory.congr_hom
+    (Scheme.Hom.appLE_comp_appLE s q ⊤ (π ⁻¹ᵁ U) U (by simp)
+      (le_preimage_preimage_of_comp_eq_id (f.affinePointSection_fst p) le_rfl)) a
+  have heq := Scheme.Hom.congr_appLE _ (f.affinePointSection_snd p) ⊤ U
+    (by simp only [Scheme.Hom.preimage_top, le_top])
+    (by simp only [Scheme.Hom.preimage_top, le_top])
+  refine (hc.trans (ConcreteCategory.congr_hom heq a)).trans ?_
+  have hd := ConcreteCategory.congr_hom
+    (Scheme.Hom.comp_appLE f (Spec.map (CommRingCat.ofHom p.toRingHom)) ⊤ U (by simp)) a
+  refine hd.trans ?_
+  have h := RingHom.congr_fun (congrArg CommRingCat.Hom.hom
+    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom p.toRingHom))) b
+  -- The inverse image of the top open under the parameter point is the top open.
+  change f.appLE ⊤ U (by simp) ((Spec.map (CommRingCat.ofHom p.toRingHom)).appTop a) =
+    f.appLE ⊤ U (by simp) ((Scheme.ΓSpecIso (.of k)).inv (p b))
+  exact congrArg (f.appLE ⊤ U (by simp)) h.symm
+
+/-- A map of affine parameter rings induces a map in the opposite direction on base changes. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.mapAffineParameter (f : X ⟶ Spec (.of k))
+    {A : Type u} [CommRing A] [Algebra k A] (φ : A →ₐ[k] B) :
+    Limits.pullback f Specₐ[k,B] ⟶ Limits.pullback f Specₐ[k,A] :=
+  pullback.map f Specₐ[k,B] f Specₐ[k,A]
+    (𝟙 X) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
+    (by simp) (by
+      rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+        φ.comp_algebraMap])
+
+/-- The parameter map preserves the projection to the base scheme. -/
+@[reassoc (attr := simp)]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mapAffineParameter_fst
+    (f : X ⟶ Spec (.of k)) {A : Type u} [CommRing A] [Algebra k A] (φ : A →ₐ[k] B) :
+    f.mapAffineParameter φ ≫ pullback.fst f Specₐ[k,A] = pullback.fst f Specₐ[k,B] := by
+  simp [Scheme.Hom.mapAffineParameter]
+
+/-- The parameter projection of the induced base-change map is given by `Spec.map`. -/
+@[reassoc (attr := simp)]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mapAffineParameter_snd
+    (f : X ⟶ Spec (.of k)) {A : Type u} [CommRing A] [Algebra k A] (φ : A →ₐ[k] B) :
+    f.mapAffineParameter φ ≫ pullback.snd f Specₐ[k,A] =
+      pullback.snd f Specₐ[k,B] ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) := by
+  simp [Scheme.Hom.mapAffineParameter, pullback.map]
+
+/-- Composing an affine point section with a parameter map evaluates the composite ring map. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.affinePointSection_comp_mapAffineParameter
+    (f : X ⟶ Spec (.of k)) {A : Type u} [CommRing A] [Algebra k A]
+    (φ : A →ₐ[k] B) (p : B →ₐ[k] k) :
+    f.affinePointSection p ≫ f.mapAffineParameter φ = f.affinePointSection (p.comp φ) := by
+  apply pullback.hom_ext
+  · simp
+  · rw [Category.assoc, Scheme.Hom.mapAffineParameter_snd, ← Category.assoc,
+      Scheme.Hom.affinePointSection_snd, Scheme.Hom.affinePointSection_snd,
+      Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+
+end AffinePointSection
 
 end TauCeti.AlgebraicGeometry
