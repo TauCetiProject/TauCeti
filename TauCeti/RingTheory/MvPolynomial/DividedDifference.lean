@@ -184,8 +184,12 @@ theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :
     have he : m 0 = 1 + r + (m 0 - 1 - r) := by
       have := Finset.mem_range.mp hr
       omega
-    nth_rw 1 [he]
-    rw [pow_add, pow_add, pow_one]
+    have hpow : (C a : MvPolynomial (Fin 3) R) ^ m 0 =
+        C a * C a ^ r * C a ^ (m 0 - 1 - r) := by
+      calc
+        _ = C a ^ (1 + r + (m 0 - 1 - r)) := by rw [← he]
+        _ = _ := by rw [pow_add, pow_add, pow_one]
+    rw [hpow]
     ring
 
 section CommRing
