@@ -31,7 +31,8 @@ public noncomputable section
 
 open Bundle FiberBundle Filter Set Topology TopologicalSpace ContMDiffSection
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney CompactConvergenceCLM
-open TauCeti.DensityBundle (openHomBundle ambientHomBundle pullbackAmbientHomBundle)
+open TauCeti.DensityBundle (openHomBundle ambientHomBundle pullbackAmbientHomBundle
+  contMDiff_openHomEquiv contMDiff_openHomEquiv_symm)
 
 namespace TauCeti.BundleTest
 
@@ -79,24 +80,6 @@ private abbrev openHomLinearEquiv (x : U) :
     openHomBundle (I := I) (V := V) (U := U) x ≃ₗ[ℝ]
       pullbackAmbientHomBundle (I := I) (V := V) (U := U) x :=
   (TauCeti.DensityBundle.openHomEquiv x).toLinearEquiv
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem contMDiff_openHomEquiv :
-    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun p : TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)) ↦
-        (⟨p.proj, TauCeti.DensityBundle.openHomEquiv p.proj p.snd⟩ :
-          TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)))) :=
-  (TauCeti.DensityBundle.openHomDiffeomorph (I := I) (F := F) (V := V)).contMDiff.congr
-    fun p ↦ (TauCeti.DensityBundle.openHomDiffeomorph_apply p).symm
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem contMDiff_openHomEquiv_symm :
-    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun p : TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ↦
-        (⟨p.proj, (TauCeti.DensityBundle.openHomEquiv p.proj).symm p.snd⟩ :
-          TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)))) :=
-  (TauCeti.DensityBundle.openHomDiffeomorph (I := I) (F := F) (V := V)).symm.contMDiff.congr
-    fun p ↦ (TauCeti.DensityBundle.openHomDiffeomorph_symm_apply p).symm
 
 omit [ContMDiffVectorBundle ∞ F V I] in
 private theorem coefficientFrameDomain_subset_intrinsic (i : U) :
