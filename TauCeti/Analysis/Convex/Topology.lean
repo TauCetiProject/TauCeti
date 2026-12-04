@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
@@ -22,6 +24,11 @@ nonempty-interior assumption is needed, because an affine subspace in finite dim
 so a convex set with empty interior lies in a closed proper affine subspace. Hence a convex set and
 its closure have the same frontier (`Convex.frontier_closure`), so measurements of the frontier of a
 bounded convex set, such as its surface area, may be computed on its compact closure.
+
+A closed simplex in a finite-dimensional real normed space has nonempty interior exactly when its
+vertices span the whole space
+(`Affine.Simplex.interior_closedInterior_nonempty_iff_affineSpan_eq_top`), in particular when it
+is full-dimensional (`Affine.Simplex.interior_closedInterior_nonempty`).
 
 A convex set symmetric about the origin has `0` in its interior if and only if its interior is
 nonempty. This lets volume arguments obtain the neighbourhood of the origin needed to use the
@@ -136,6 +143,22 @@ theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [Divisio
     rw [← smul_add, neg_add_cancel_comm_assoc]
     simp [← two_smul 𝕜]
   exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
+
+namespace Affine.Simplex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
+
+/-- A closed simplex has nonempty interior exactly when its vertices span the whole space. -/
+theorem interior_closedInterior_nonempty_iff_affineSpan_eq_top (s : Simplex ℝ E n) :
+    (interior s.closedInterior).Nonempty ↔ affineSpan ℝ (range s.points) = ⊤ := by
+  rw [← s.convexHull_eq_closedInterior, interior_convexHull_nonempty_iff_affineSpan_eq_top]
+
+/-- A full-dimensional closed simplex has nonempty interior. -/
+theorem interior_closedInterior_nonempty (s : Simplex ℝ E n) (hrank : Module.finrank ℝ E = n) :
+    (interior s.closedInterior).Nonempty :=
+  s.interior_closedInterior_nonempty_iff_affineSpan_eq_top.mpr (s.affineSpan_eq_top hrank)
+
+end Affine.Simplex
 
 namespace TauCeti
 

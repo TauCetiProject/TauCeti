@@ -65,7 +65,7 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
   `src/Lib/General/LinearAlgebra/GramDeterminant.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * Block, principal-submatrix, and diagonal Hadamard inequalities (`det_le_det_toBlocks`,
-  `det_toBlock_le_mul`, `det_le_prod_diag`, and their norm forms) adapted from
+  `det_toBlock_le_mul`, their norm forms, and `norm_det_le_prod_norm_diag`) adapted from
   `New.fischer_det_inequality`, `New.fischer_inequality`, and `New.hadamard_det_inequality` in
   `grh/src/Lib/General/LinearAlgebra/MinorProducts.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -188,15 +188,6 @@ theorem PosSemidef.det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
     ext i j; simp [σ, Matrix.toBlocks₂₂, subtypeOrEquiv_symm_inr]
   rw [← det_reindex_self σ (z.toBlock r r), ← h1, ← h2]
   exact hre.det_le_det_toBlocks
-
-omit [Fintype m] [DecidableEq m] in
-/-- **Hadamard's determinant inequality** for positive-semidefinite matrices over `ℝ` or `ℂ`:
-`z.det ≤ ∏ i, z i i`. -/
-theorem PosSemidef.det_le_prod_diag {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
-    z.det ≤ ∏ i : n, z i i := by
-  obtain ⟨v, rfl⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp hz
-  simpa only [Matrix.gram_apply, inner_self_eq_norm_sq_to_K] using
-    Matrix.det_gram_le_prod_norm_sq v
 
 /-- Norm form of `Matrix.PosSemidef.det_le_det_toBlocks`:
 `‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖`. -/

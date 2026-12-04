@@ -35,8 +35,8 @@ namespace TauCeti.OuterAutExamples
 open TauCeti Multiplicative
 
 /-- The outer automorphism group of the trivial group is trivial. -/
-instance subsingleton_outerAut_unit : Subsingleton (OuterAut Unit) :=
-  QuotientGroup.mk_surjective.subsingleton
+example : Subsingleton (OuterAut Unit) :=
+  inferInstance
 
 /-- **Every automorphism of `S₃` is inner**, so `OuterAut S₃` is trivial. -/
 instance subsingleton_outerAut_perm_fin_three : Subsingleton (OuterAut (Equiv.Perm (Fin 3))) := by

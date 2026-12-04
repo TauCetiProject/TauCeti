@@ -49,8 +49,6 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   function vanishes exactly when the test function does.
 * `TestFunction.norm_iteratedFDeriv_lineDerivOp_le`: the derivatives of order at most `r` of
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
-* `TestFunction.smul_fderiv_apply_eq_of_eqOn_one`: a first derivative of `φ` is unchanged by a
-  factor equal to `1` on `Ω`.
 * `TestFunction.lineDerivOp_one_apply_eq_deriv`: on the real line, `∂_{1} φ` is the derivative
   of `φ`.
 * `TestFunction.coe_iterate_lineDerivOp_one`: repeated derivatives on the real line agree with
@@ -146,17 +144,6 @@ theorem norm_iteratedFDeriv_lineDerivOp_le (φ : 𝓓(Ω, F)) (v : E) {r : ℕ} 
   rw [coe_lineDerivOp_eq_fderiv]
   exact fun i hi y ↦ (φ.contDiff.norm_iteratedFDeriv_fderiv_apply_le_of_forall_le (by simp) hB v i
     hi y).trans_eq (mul_comm _ _)
-
-/-- Scaling a first derivative of a test function on `Ω` by a function equal to `1` on `Ω` does not
-change it, since the derivative vanishes off `Ω`. This holds at every smoothness `n`, for a factor
-valued in any monoid acting distributively on `F`. -/
-theorem smul_fderiv_apply_eq_of_eqOn_one {n : ℕ∞} (φ : 𝓓^{n}(Ω, F)) {R : Type*} [Monoid R]
-    [DistribMulAction R F] {χ : E → R} (hχ : Set.EqOn χ 1 Ω) (x v : E) :
-    χ x • fderiv ℝ (φ : E → F) x v = fderiv ℝ (φ : E → F) x v := by
-  by_cases hx : x ∈ Ω
-  · rw [hχ hx, Pi.one_apply, one_smul]
-  · rw [fderiv_of_notMem_tsupport ℝ fun h => hx (φ.tsupport_subset h)]
-    simp
 
 /-- On the real line, the directional derivative of a test function in the direction `1` is its
 derivative. -/

@@ -25,6 +25,9 @@ The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ -
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
 `‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M` and `M * ‖d‖ < 1 - ‖w‖`
 (which forces `‖w‖ < 1`).
+An element `x` with `‖x y - 1‖ < 1` and `‖y x - 1‖ < 1` for some `y` is a unit
+(`NormedRing.isUnit_of_norm_mul_sub_one_lt`), and if `U V = 1` then `‖P Q - 1‖` is controlled by
+`‖P - U‖` and `‖Q - V‖` (`NormedRing.norm_mul_sub_one_le_of_mul_eq_one`).
 Mathlib records these inverses only through asymptotic `O`-bounds such as
 `NormedRing.inverse_add_norm`; the explicit constants are needed for inductive constructions
 that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
@@ -122,6 +125,37 @@ theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
   · refine (norm_inverse_add_le (v * u) hNd).trans ?_
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     nlinarith [norm_nonneg d]
+
+/-- An element `x` of a normed ring with summable geometric series is a unit if `x y` and `y x`
+are within distance `1` of the identity for some `y`. -/
+theorem isUnit_of_norm_mul_sub_one_lt {x y : R} (h₁ : ‖x * y - 1‖ < 1) (h₂ : ‖y * x - 1‖ < 1) :
+    IsUnit x := by
+  have hu (p : R) (hp : ‖p - 1‖ < 1) : IsUnit p := by
+    have := isUnit_one_sub_of_norm_lt_one (x := 1 - p) (by rwa [norm_sub_rev])
+    rwa [sub_sub_cancel] at this
+  obtain ⟨p, hp⟩ := hu _ h₁
+  obtain ⟨q, hq⟩ := hu _ h₂
+  refine isUnit_iff_exists_and_exists.mpr ⟨⟨y * ↑p⁻¹, ?_⟩, ⟨↑q⁻¹ * y, ?_⟩⟩
+  · rw [← mul_assoc, ← hp, Units.mul_inv]
+  · rw [mul_assoc, ← hq, Units.inv_mul]
+
+omit [HasSummableGeomSeries R] in
+/-- If `U V = 1`, `‖P - U‖ ≤ η` and `‖Q - V‖ ≤ η`, then `‖P Q - 1‖ ≤ η (‖U‖ + ‖V‖ + η)`. -/
+theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : ℝ}
+    (hP : ‖P - U‖ ≤ η) (hQ : ‖Q - V‖ ≤ η) : ‖P * Q - 1‖ ≤ η * (‖U‖ + ‖V‖ + η) := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hP
+  have hQ' : ‖Q‖ ≤ ‖V‖ + η := by
+    have := norm_add_le (Q - V) V
+    rw [sub_add_cancel] at this
+    linarith
+  have e : P * Q - 1 = (P - U) * Q + U * (Q - V) := by
+    rw [sub_mul, mul_sub, hUV]
+    abel
+  rw [e]
+  calc ‖(P - U) * Q + U * (Q - V)‖ ≤ ‖P - U‖ * ‖Q‖ + ‖U‖ * ‖Q - V‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
+    _ ≤ η * (‖V‖ + η) + ‖U‖ * η := by gcongr
+    _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
 
