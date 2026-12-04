@@ -98,9 +98,11 @@ namespace TauCeti.BesovSpace
 variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)]
   [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [p₁.HolderTriple p₂ r]
 
-/-- Combines the `HasSum` limits of the two paraproduct series and the truncated-resonant
-convergence into `S_M u • S_M v → w₁ + w₂ + w₃` in `𝓢'(E, F)`. -/
-private theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0∞}
+/-- **Bony's decomposition in the limit.** If the paraproduct series `∑ⱼ S_{j-N} u · Δⱼ v` and
+`∑ⱼ Δⱼ u · S_{j-N} v` have sums `w₁` and `w₂` in `𝓢'(E, F)`, and the truncated resonant sums
+`∑_{j < M} Δⱼ u · ∑_{k < M, |k - j| ≤ N} Δₖ v` converge to `w₃`, then the products
+`S_M u · S_M v` of the cut-offs converge to `w₁ + w₂ + w₃`. -/
+theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0∞}
     {s₁ s₂ : ℝ} (u : BesovSpace ℂ φ s₁ p₁ q₁')
     (v : BesovSpace F φ s₂ p₂ q₂') {w₁ w₂ w₃ : 𝓢'(E, F)}
     (h₁ : HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j :
