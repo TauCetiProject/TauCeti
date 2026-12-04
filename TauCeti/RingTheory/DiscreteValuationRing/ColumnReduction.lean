@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Matrix.Diagonal.ZPowFactorization
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -54,28 +55,16 @@ over `K` factors as `W * diag(π ^ k)` for `W : Matrix ι ι R` and `k : ι → 
 theorem exists_eq_mul_diagonal_zpow {π : R} (hπ : Irreducible π) (U : Matrix ι ι K) :
     ∃ (W : Matrix ι ι R) (k : ι → ℤ),
       U = W.map (algebraMap R K) * Matrix.diagonal (fun j ↦ algebraMap R K π ^ k j) := by
-  obtain ⟨b, N, hN⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors R) U
-  obtain ⟨d, u, hu⟩ :=
-    IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
-      (nonZeroDivisors.ne_zero b.property) hπ
-  refine ⟨((u⁻¹ : Rˣ) : R) • N, fun _ ↦ -(d : ℤ), ?_⟩
+  have : IsLocalization.Away π K := hπ.isLocalizationAway_fractionRing
+  obtain ⟨⟨_, d, rfl⟩, N, hN⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (.powers π) U
+  refine ⟨N, fun _ ↦ -(d : ℤ), ?_⟩
   have hπK : algebraMap R K π ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hπ.ne_zero
-  have huinv : algebraMap R K (u⁻¹ : Rˣ) * algebraMap R K (u : R) = 1 := by
-    rw [← map_mul, Units.inv_mul, map_one]
   ext i j
-  have hij : algebraMap R K (N i j) = algebraMap R K (b : R) * U i j := by
-    have h := congrFun₂ hN i j
-    rw [Matrix.map_apply, Matrix.smul_apply, Algebra.smul_def] at h
-    exact h
-  simp only [Matrix.mul_diagonal, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
-    zpow_neg, zpow_natCast]
-  rw [map_mul, hij, hu, map_mul, map_pow]
-  calc U i j = (algebraMap R K (u⁻¹ : Rˣ) * algebraMap R K (u : R)) * U i j *
-        (algebraMap R K π ^ d * (algebraMap R K π ^ d)⁻¹) := by
-          rw [huinv, one_mul, mul_inv_cancel₀ (pow_ne_zero d hπK), mul_one]
-    _ = algebraMap R K (u⁻¹ : Rˣ) * (algebraMap R K (u : R) * algebraMap R K π ^ d * U i j) *
-          (algebraMap R K π ^ d)⁻¹ := by ring
+  have hij : algebraMap R K (N i j) = algebraMap R K π ^ d * U i j := by
+    simpa [Matrix.map_apply, Matrix.smul_apply, Algebra.smul_def, map_pow] using congrFun₂ hN i j
+  simp only [Matrix.mul_diagonal, Matrix.map_apply, zpow_neg, zpow_natCast, hij]
+  rw [mul_comm (algebraMap R K π ^ d), mul_assoc, mul_inv_cancel₀ (pow_ne_zero d hπK), mul_one]
 
 /-- Well-founded DVR column reduction: if `U` is invertible over `K` and every non-invertible
 integral factor `W` in `U * Y = W * diag(π ^ k)` (`Y ∈ H`) admits a residual kernel vector `a`
