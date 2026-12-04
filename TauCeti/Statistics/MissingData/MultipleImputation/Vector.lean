@@ -38,7 +38,6 @@ and polarization gives the full covariance forms.
 Instead of running the mixture step coordinatewise through
 `ProbabilityTheory.Kernel.covariance_comp`, the directional reduction reuses the scalar theorem,
 so the mixture step is `ProbabilityTheory.Kernel.variance_comp` applied to `⟪w, θ⟫`.
-There is no counterpart in lean-CKSD.
 
 ## References
 
@@ -58,18 +57,6 @@ namespace TauCeti
 
 variable {M : Type*} [MeasurableSpace M]
 
-/-- The average of the completed-data posterior means over a nonempty independent sample
-has expectation equal to the mean of the mixture, for an integrable normed-space estimand. -/
-theorem integral_miMean_vector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E)
-    (h : Integrable id (κ ∘ₘ ν)) {D : ℕ} (hD : D ≠ 0) :
-    ∫ z, (D : ℝ)⁻¹ • ∑ d, ∫ x, x ∂κ (z d) ∂(Measure.pi fun _ : Fin D ↦ ν) =
-      ∫ x, x ∂(κ ∘ₘ ν) := by
-  have : NeZero D := ⟨hD⟩
-  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, Function.id_def] using
-    (integral_finiteMean_pi (ι := Fin D) (Measure.integrable_integral_bind κ.aemeasurable h)).trans
-      (Measure.integral_bind κ.aemeasurable h).symm
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -79,31 +66,24 @@ variable (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E) [IsMarkovK
 
 variable [SecondCountableTopology E]
 
-omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] [CompleteSpace E] [BorelSpace E]
-  [SecondCountableTopology E] in
-private lemma memLp_integral_of_isFiniteKernel [IsFiniteKernel κ]
-    (hX : MemLp id 2 (κ ∘ₘ ν)) : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-  Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
-    (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
-      (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
-
 omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] in
 /-- The scalar kernel `κ.map ⟪w, ·⟫` inherits the square-integrability of `κ ∘ₘ ν`, and its
-mixture variance and the variance of its posterior means are the covariance forms along `w`. -/
+mixture variance and the variance of its posterior means are the covariance forms along `w`.
+The mixture of the mapped kernel is the image of the original mixture. -/
 private lemma integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [IsFiniteKernel κ]
-    (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) (w : E) :
+    (hX : MemLp id 2 (κ ∘ₘ ν)) (w : E) :
     Integrable (fun x : ℝ ↦ x ^ 2) (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) ∧
       variance id (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) = covarianceBilin (κ ∘ₘ ν) w w ∧
       variance (fun z ↦ ∫ x, x ∂κ.map (fun x ↦ ⟪w, x⟫) z) ν =
-        covarianceBilin (ν.map fun z ↦ ∫ x, x ∂κ z) w w := by
+        covarianceBilin (ν.map fun z ↦ ∫ x, x ∂κ z) w w ∧
+      (κ.map (fun x ↦ ⟪w, x⟫)) ∘ₘ ν = (κ ∘ₘ ν).map (fun x ↦ ⟪w, x⟫) := by
   set f : E → ℝ := fun x ↦ ⟪w, x⟫
-  have hf : Measurable f := (continuous_const.inner continuous_id).measurable
-  have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
+  have hf : Measurable f := by fun_prop
   have hmap : (κ.map f) ∘ₘ ν = (κ ∘ₘ ν).map f := (Measure.map_comp ν κ hf).symm
-  have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
+  have hgood := Measure.ae_memLp_bind κ.aemeasurable hX
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    memLp_integral_of_isFiniteKernel ν κ hX
-  refine ⟨?_, ?_, ?_⟩
+    κ.memLp_integral one_le_two hX
+  refine ⟨?_, ?_, ?_, hmap⟩
   · rw [hmap, integrable_map_measure (by fun_prop) hf.aemeasurable]
     exact ((innerSL ℝ w).comp_memLp' hX).integrable_sq
   · rw [hmap, variance_map_inner hX]
@@ -131,15 +111,14 @@ theorem integral_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 
       covarianceBilin (κ ∘ₘ ν) w w +
         (D : ℝ)⁻¹ * covarianceBilin (ν.map fun z ↦ ∫ x, x ∂κ z) w w := by
   set f : E → ℝ := fun x ↦ ⟪w, x⟫
-  have hf : Measurable f := (continuous_const.inner continuous_id).measurable
+  have hf : Measurable f := by fun_prop
   set P := Measure.pi fun _ : Fin D ↦ ν
   have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
   have : IsMarkovKernel (κ.map f) := Kernel.IsMarkovKernel.map κ hf
-  have hmap : (κ.map f) ∘ₘ ν = (κ ∘ₘ ν).map f := (Measure.map_comp ν κ hf).symm
-  obtain ⟨h2w, hC1, hC2⟩ := integrable_sq_and_variance_comp_map_inner ν κ h2 w
+  obtain ⟨h2w, hC1, hC2, hmap⟩ := integrable_sq_and_variance_comp_map_inner ν κ hX w
   obtain ⟨-, hT, hS⟩ := integral_rubinTotalVariance ν (κ.map f) h2w hD
   rw [hC1, hC2] at hT hS
-  have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
+  have hgood := Measure.ae_memLp_bind κ.aemeasurable hX
   have hP : ∀ᵐ z ∂P, ∀ d, MemLp id 2 (κ (z d)) := ae_all_iff.2 fun d ↦
     (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin D ↦ ν) (i := d)).eventually hgood
   have hmw (z : Fin D → M) (hz : ∀ d, MemLp id 2 (κ (z d))) (d : Fin D) :
@@ -157,8 +136,8 @@ theorem integral_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 
       inner_sub_right]
   · have hid : MemLp (fun x : ℝ ↦ x) 2 ((κ.map f) ∘ₘ ν) :=
       (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2w
-    have hmf : MemLp (fun z ↦ ∫ x, x ∂(κ.map f) z) 2 ν := Measure.memLp_integral_bind one_le_two
-      (c := 1) (κ.map f).aemeasurable (ae_of_all _ fun _ ↦ by simp) hid
+    have hmf : MemLp (fun z ↦ ∫ x, x ∂(κ.map f) z) 2 ν :=
+      (κ.map f).memLp_integral one_le_two hid
     have hg : AEStronglyMeasurable (fun q : ℝ × (Fin D → M) ↦ (q.1 - miMean (κ.map f) q.2) ^ 2)
         (((κ ∘ₘ ν).map f).prod P) := by
       rw [← hmap]
@@ -184,7 +163,7 @@ theorem integrable_rubinTotalVariance_inner [IsFiniteMeasure ν] [IsFiniteKernel
   set P := Measure.pi fun _ : Fin D ↦ ν
   have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    memLp_integral_of_isFiniteKernel ν κ hX
+    κ.memLp_integral one_le_two hX
   -- the law of a coordinate under `P` is a finite multiple of `ν`
   have hmd (d : Fin D) : MemLp (fun z : Fin D → M ↦ ∫ x, x ∂κ (z d)) 2 P := by
     have hev : P.map (fun z ↦ z d) = (∏ _j ∈ Finset.univ.erase d, ν Set.univ) • ν :=
@@ -196,7 +175,7 @@ theorem integrable_rubinTotalVariance_inner [IsFiniteMeasure ν] [IsFiniteKernel
     (memLp_finsetSum _ fun d _ ↦ hmd d).const_smul _
   -- The component covariances along `w` are almost everywhere the component variances of
   -- `⟪w, ·⟫`, which are integrable.
-  have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
+  have hgood := Measure.ae_memLp_bind κ.aemeasurable hX
   have hcov : Integrable (fun z ↦ covarianceBilin (κ z) w w) ν :=
     (κ.integrable_variance ((innerSL ℝ w).comp_memLp' hX)).congr
       (hgood.mono fun z hz ↦ (covarianceBilin_self hz w).symm)
