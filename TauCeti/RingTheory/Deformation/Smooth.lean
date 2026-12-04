@@ -118,9 +118,9 @@ theorem relativeLiftingMap_surjective_of_isIso (η : F ⟶ G) {B A : ArtinLocalA
   apply (relativeLiftingMap_surjective_iff η f).mpr
   intro x y hxy
   refine ⟨F.obj.map (inv f) x, ?_, ?_⟩
-  · rw [← types_comp_apply, ← F.obj.map_comp, IsIso.inv_hom_id, F.obj.map_id, types_id_apply]
-  · rw [η.hom.naturality_apply, hxy, ← types_comp_apply, ← G.obj.map_comp, IsIso.hom_inv_id,
-      G.obj.map_id, types_id_apply]
+  · exact F.obj.map_inv_hom_apply f x
+  · rw [η.hom.naturality_apply, hxy]
+    exact IsIso.hom_inv_id_map_apply f G.obj y
 
 /-- The lifting property for two successive morphisms gives the lifting property for their
 composite. -/
@@ -130,11 +130,11 @@ theorem relativeLiftingMap_surjective_comp (η : F ⟶ G) {C B A : ArtinLocalAlg
     Function.Surjective (relativeLiftingMap η (f ≫ g)) := by
   apply (relativeLiftingMap_surjective_iff η (f ≫ g)).mpr
   intro x y hxy
-  rw [G.obj.map_comp, types_comp_apply] at hxy
+  rw [Functor.map_comp_apply] at hxy
   obtain ⟨xB, h₁, h₂⟩ :=
     (relativeLiftingMap_surjective_iff η g).mp hg x (G.obj.map f y) hxy
   obtain ⟨z, hz₁, hz₂⟩ := (relativeLiftingMap_surjective_iff η f).mp hf xB y h₂
-  exact ⟨z, by rw [F.obj.map_comp, types_comp_apply, hz₁, h₁], hz₂⟩
+  exact ⟨z, by rw [Functor.map_comp_apply, hz₁, h₁], hz₂⟩
 
 /-- Smoothness can be tested on small extensions. Stacks Project, Tag 06HH. -/
 theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :

@@ -69,16 +69,22 @@ theorem CompleteLocalAlg.truncationPoint_comp_truncationMap (R : CompleteLocalAl
   rw [truncationPoint, truncationPoint]
   exact congrArg InducedCategory.Hom.hom (R.toTruncation_comp_truncationMap h)
 
+private theorem homMk_prorep_obj_map_truncationPoint {A : ArtinLocalAlg Λ k} {n : ℕ}
+    (g : R.truncation n ⟶ A) :
+    (ObjectProperty.homMk ((prorep R.obj).obj.map g (R.truncationPoint n)) :
+      R ⟶ (toCompleteLocalAlg Λ k).obj A) = R.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g := by
+  -- Both sides bundle the same composite in the category of algebras over the residue field.
+  rfl
+
 /-- Every point of `h_R` on an Artinian algebra is the image of a truncation quotient point. -/
 theorem CompleteLocalAlg.exists_prorep_map_truncationPoint_eq (R : CompleteLocalAlg Λ k)
     {A : ArtinLocalAlg Λ k} (x : (prorep R.obj).obj.obj A) :
     ∃ (n : ℕ) (g : R.truncation n ⟶ A), (prorep R.obj).obj.map g (R.truncationPoint n) = x := by
   obtain ⟨n, g, hg⟩ := R.exists_toTruncation_comp_eq
     (ObjectProperty.homMk x : R ⟶ (ArtinLocalAlg.toCompleteLocalAlg Λ k).obj A)
-  refine ⟨n, g, ?_⟩
-  rw [prorep_obj_map_apply, truncationPoint]
+  rw [← homMk_prorep_obj_map_truncationPoint] at hg
   have hg' := congrArg (fun φ : R ⟶ (toCompleteLocalAlg Λ k).obj A ↦ φ.hom) hg
-  simpa only [ObjectProperty.FullSubcategory.comp_hom] using! hg'
+  exact ⟨n, g, hg'⟩
 
 namespace FormalElement
 
@@ -110,12 +116,10 @@ private theorem map_factorization_eq {A : ArtinLocalAlg Λ k} {m n : ℕ}
   have heq : R.truncationMap hn ≫ g = R.truncationMap hm ≫ f := by
     apply R.toTruncation_cancel
     simp only [Functor.map_comp, CompleteLocalAlg.toTruncation_comp_truncationMap_assoc]
-    rw [prorep_obj_map_apply, prorep_obj_map_apply, CompleteLocalAlg.truncationPoint,
-      CompleteLocalAlg.truncationPoint] at h
-    apply ObjectProperty.hom_ext
-    simpa only [ObjectProperty.FullSubcategory.comp_hom] using! h
-  rw [← t.property hn, ← types_comp_apply, ← F.obj.map_comp, heq, F.obj.map_comp,
-    types_comp_apply, t.property hm]
+    have h' := congrArg (fun x ↦ (ObjectProperty.homMk x : R ⟶ (toCompleteLocalAlg Λ k).obj A)) h
+    rwa [homMk_prorep_obj_map_truncationPoint, homMk_prorep_obj_map_truncationPoint] at h'
+  simpa only [Functor.map_comp_apply, t.property] using
+    congrArg (fun q ↦ F.obj.map q (t.val (max n m))) heq
 
 private noncomputable def evalAtFactorization (t : TruncationElements F R)
     {A : ArtinLocalAlg Λ k} (x : (prorep R.obj).obj.obj A) : F.obj.obj A :=
@@ -138,10 +142,10 @@ private noncomputable def ofTruncationElements (t : TruncationElements F R) : Fo
         obtain ⟨n, g, hg⟩ := R.exists_prorep_map_truncationPoint_eq x
         have hg' : (prorep R.obj).obj.map (g ≫ f) (R.truncationPoint n) =
             (prorep R.obj).obj.map f x := by
-          rw [Functor.map_comp, types_comp_apply, hg]
+          rw [Functor.map_comp_apply, hg]
         simp only [types_comp_apply, TypeCat.ofHom_apply]
         rw [evalAtFactorization_eq t (g ≫ f) hg', evalAtFactorization_eq t g hg,
-          F.obj.map_comp, types_comp_apply] }
+          Functor.map_comp_apply] }
 
 private theorem ofTruncationElements_app (t : TruncationElements F R) {A : ArtinLocalAlg Λ k}
     (x : (prorep R.obj).obj.obj A) :
@@ -167,8 +171,8 @@ noncomputable def truncationEquiv : FormalElement F R ≃ TruncationElements F R
     funext n
     rw [toTruncationElements_apply, ofTruncationElements_app]
     have hf : (prorep R.obj).obj.map (𝟙 (R.truncation n)) (R.truncationPoint n) =
-        R.truncationPoint n := by rw [(prorep R.obj).obj.map_id, types_id_apply]
-    rw [evalAtFactorization_eq t _ hf, F.obj.map_id, types_id_apply]
+        R.truncationPoint n := Functor.map_id_apply _ _ _
+    rw [evalAtFactorization_eq t _ hf, Functor.map_id_apply]
 
 /-- `truncationEquiv` evaluates a formal element on the truncation quotient maps. -/
 @[simp]
