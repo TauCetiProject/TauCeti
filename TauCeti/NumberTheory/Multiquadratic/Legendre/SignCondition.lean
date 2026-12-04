@@ -109,15 +109,6 @@ theorem finite_setOf_jacobiSym_eq_of_not_signCondition (d : ι → ℤ) (ε : ι
       ∀ i, jacobiSym (d i) (Ideal.absNorm 𝔭.asIdeal) = ε i}.Finite :=
   Set.finite_empty.subset fun _ h𝔭 ↦ (h (signCondition_of_jacobiSym_eq h𝔭)).elim
 
-/-- At a height-one prime `𝔭` of `𝓞 ℚ` not containing `a`, the symbol `(a/p)` is nonzero. -/
-private theorem jacobiSym_absNorm_ne_zero (𝔭 : HeightOneSpectrum (𝓞 ℚ)) {a : ℤ}
-    (ha : (a : 𝓞 ℚ) ∉ 𝔭.asIdeal) : jacobiSym a (Ideal.absNorm 𝔭.asIdeal) ≠ 0 := by
-  refine jacobiSym.ne_zero ?_
-  rw [Int.gcd_eq_natAbs, Int.natAbs_natCast]
-  refine Nat.Coprime.symm
-    ((Rat.HeightOneSpectrum.prime_absNorm_asIdeal 𝔭).coprime_iff_not_dvd.2 fun hdvd ↦ ha ?_)
-  exact (Rat.HeightOneSpectrum.intCast_mem_iff_absNorm_asIdeal_dvd 𝔭).2 (Int.natCast_dvd.2 hdvd)
-
 /-- A square-class independent subfamily of the `d i`, indexed by `s`, whose classes span those of
 all the `d i`: its size is the rank of that span, no nonempty subproduct over it is a square, and
 every `d i` times a subproduct over it is a square. -/
@@ -197,7 +188,8 @@ theorem hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition [Finite ι] (d :
   · exact hY fun i ↦ hX i
   refine hX fun i ↦ ?_
   obtain ⟨T, hTs, hT⟩ := hdep i
-  exact jacobiSym_eq_of_isSquare_mul_prod h hY (jacobiSym_absNorm_ne_zero 𝔭 (hgood i)) hTs hT
+  exact jacobiSym_eq_of_isSquare_mul_prod h hY
+    (Rat.HeightOneSpectrum.jacobiSym_absNorm_asIdeal_ne_zero 𝔭 (hgood i)) hTs hT
 
 /-- **Infinitely many primes with prescribed quadratic residue symbols.** For nonzero integers
 `d₁, …, dᵣ` and signs `ε₁, …, εᵣ`, infinitely many primes `p` have `(dᵢ/p) = εᵢ` for all `i`
