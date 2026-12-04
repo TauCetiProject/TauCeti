@@ -42,6 +42,12 @@ multiply to a density of the product measure.
   σ-finite `P`, and agrees `μ`-a.e. with `(P.rnDeriv μ ·).toReal`.
 * `TauCeti.HasDensity.ae_pos`: a density is positive almost everywhere for the measure it
   defines.
+* `TauCeti.HasDensity.absolutelyContinuous_of_ae_pos`: a positive density dominates the
+  reference measure.
+* `TauCeti.HasDensity.ae_eq_zero_of_integral_eq_zero`,
+  `TauCeti.HasDensity.integral_eq_zero_of_integral_eq_zero`: a nonnegative function with zero
+  integral against a positive density vanishes almost everywhere for the reference measure,
+  and has zero integral against every absolutely continuous measure.
 * `TauCeti.HasDensity.measure_apply_eq_zero_iff`: a set is `P`-null iff its intersection with
   `{x | 0 < f x}` is `μ`-null.
 * `TauCeti.HasDensity.measure_apply`, `TauCeti.HasDensity.measureReal_apply`,
@@ -124,6 +130,13 @@ namespace HasDensity
 /-- A measure with a density is absolutely continuous with respect to the reference measure. -/
 theorem absolutelyContinuous (h : HasDensity P μ f) : P ≪ μ :=
   h.eq_withDensity ▸ withDensity_absolutelyContinuous μ _
+
+/-- A measure with a density with respect to `μ` that is positive `μ`-almost everywhere
+dominates `μ`. -/
+theorem absolutelyContinuous_of_ae_pos {P μ : Measure X} {f : X → ℝ}
+    (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) : μ ≪ P :=
+  h.eq_withDensity ▸ withDensity_absolutelyContinuous' h.measurable.ennreal_ofReal.aemeasurable
+    (by filter_upwards [hpos] with x hx using ENNReal.ofReal_pos.2 hx |>.ne')
 
 /-- A density may be changed on a `μ`-null set, keeping it measurable. -/
 theorem congr_ae (h : HasDensity P μ f) {g : X → ℝ} (hg : Measurable g) (hfg : f =ᵐ[μ] g) :
@@ -220,6 +233,29 @@ theorem integrable_iff (h : HasDensity P μ f) {g : X → E} :
     Integrable g P ↔ Integrable (fun x ↦ f x • g x) μ := by
   rw [h.eq_withDensity]
   exact MeasureTheory.integrable_withDensity_ofReal_iff h.measurable.aemeasurable h.ae_nonneg
+
+/-- A function that is nonnegative `μ`-almost everywhere, integrable against `P` and of integral
+zero against `P` vanishes `μ`-almost everywhere, when `P` has a density with respect to `μ` that
+is positive `μ`-almost everywhere. -/
+theorem ae_eq_zero_of_integral_eq_zero {P μ : Measure X} {f g : X → ℝ}
+    (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g P)
+    (h0 : ∫ x, g x ∂P = 0) : g =ᵐ[μ] 0 := by
+  rw [h.integral_mul_eq] at h0
+  have hi : Integrable (fun x ↦ g x * f x) μ := by
+    simpa only [smul_eq_mul, mul_comm] using h.integrable_iff.mp hgi
+  have hnn : 0 ≤ᵐ[μ] fun x ↦ g x * f x := by
+    filter_upwards [hg, h.ae_nonneg] with x h₁ h₂ using mul_nonneg h₁ h₂
+  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hnn hi).mp h0, hpos] with x hx hfx
+  exact (mul_eq_zero.mp hx).resolve_right hfx.ne'
+
+/-- A function that is nonnegative `μ`-almost everywhere, integrable against `P` and of integral
+zero against `P` has integral zero against every `Q ≪ μ`, when `P` has a density with respect to
+`μ` that is positive `μ`-almost everywhere. -/
+theorem integral_eq_zero_of_integral_eq_zero {P Q μ : Measure X} {f g : X → ℝ}
+    (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) (hQ : Q ≪ μ) (hg : 0 ≤ᵐ[μ] g)
+    (hgi : Integrable g P) (h0 : ∫ x, g x ∂P = 0) : ∫ x, g x ∂Q = 0 := by
+  rw [integral_congr_ae (hQ.ae_le (h.ae_eq_zero_of_integral_eq_zero hpos hg hgi h0))]
+  simp
 
 /-- The density of a finite measure is integrable. -/
 theorem integrable [IsFiniteMeasure P] (h : HasDensity P μ f) : Integrable f μ :=

@@ -185,9 +185,9 @@ theorem integral_mem_Icc (hφ : IsStatisticalTest φ) (μ : Measure X)
   ⟨integral_nonneg hφ.nonneg, (integral_mono (hφ.integrable μ) (integrable_const 1)
     hφ.le_one).trans (by simp)⟩
 
-/-- The integral of the complementary test `1 - φ` under a probability measure. -/
-theorem integral_one_sub (hφ : IsStatisticalTest φ) (μ : Measure X) [IsProbabilityMeasure μ] :
-    ∫ x, (1 - φ x) ∂μ = 1 - ∫ x, φ x ∂μ := by
+/-- The integral of the complementary test `1 - φ` under a finite measure. -/
+theorem integral_one_sub (hφ : IsStatisticalTest φ) (μ : Measure X) [IsFiniteMeasure μ] :
+    ∫ x, (1 - φ x) ∂μ = μ.real univ - ∫ x, φ x ∂μ := by
   rw [integral_sub (integrable_const 1) (hφ.integrable μ)]
   simp
 
