@@ -24,8 +24,9 @@ unique homomorphism `G →* μ_D` (`TauCeti.existsUnique_monoidHom_of_lifts_detS
 When every unit of `R` has an `n`-th root for each `n ≠ 0` (`RootableBy Rˣ ℕ`, for instance over
 an algebraically closed field) the projection is surjective, since every matrix can be rescaled to
 determinant one. So, for `ι` nonempty, `1 → μ_D → G_D → PGL_ι(R) → 1` is a central extension
-(`TauCeti.detSubgroupExtension ι D`). For finite `D` the kernel `μ_D` is finite, so this is a
-finite central isogeny onto `PGL_ι(R)`.
+(`TauCeti.detSubgroupExtension ι D`). When `R` is a domain (for instance a field such as `ℂ`) and
+`D` is finite, the kernel `μ_D` is finite, since each `ζ ^ r = d` has at most `r` solutions, so
+this is a finite central isogeny onto `PGL_ι(R)`.
 
 ## Main definitions
 
@@ -157,7 +158,8 @@ theorem detSubgroupToPGL_surjective :
     rw [detSubgroupToPGL_apply, ProjectiveSpecialLinearGroup.toPGL_mk]
 
 /-- **The central extension `1 → μ_D → G_D → PGL_ι(R) → 1`**, when every unit of `R` has all
-roots and `ι` is nonempty. For finite `D` it is a finite central isogeny. -/
+roots and `ι` is nonempty. When `R` is a domain and `D` is finite it is a finite central
+isogeny. -/
 noncomputable def detSubgroupExtension [Nonempty ι] :
     GroupExtension (detSubgroupKernel ι D) (detSubgroup ι D) PGL(ι, R) where
   inl := detSubgroupKernelToDetSubgroup ι D

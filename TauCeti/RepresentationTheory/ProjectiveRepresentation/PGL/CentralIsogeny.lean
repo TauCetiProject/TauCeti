@@ -17,8 +17,9 @@ Let `R` be a commutative ring in which every unit has an `n`-th root for each `n
 `TauCeti.IsAlgClosed.unitsRootableByNat`), `ι` a nonempty finite index type and `D ⊆ Rˣ` a
 subgroup. The group `G_D = {A ∈ GL_ι(R) | det A ∈ D}` (`TauCeti.detSubgroup ι D`) is a central
 extension `1 → μ_D → G_D → PGL_ι(R) → 1` (`TauCeti.detSubgroupExtension ι D`), where `μ_D` is the
-group of scalars `ζ` with `ζ ^ |ι| ∈ D` (`TauCeti.detSubgroupKernel ι D`). For finite `D` this is a
-finite central isogeny onto `PGL_ι(R)`.
+group of scalars `ζ` with `ζ ^ |ι| ∈ D` (`TauCeti.detSubgroupKernel ι D`). When `R` is a domain
+(such as `ℂ`) and `D` is finite, `μ_D` is finite and this is a finite central isogeny onto
+`PGL_ι(R)`.
 
 For a group `G` and a homomorphism `q : G →* PGL_ι(R)`, the obstruction to lifting `q` to
 `G →* G_D` is the class `o_D(q) ∈ H²(G, μ_D)` (trivial action) of the pullback of this extension
