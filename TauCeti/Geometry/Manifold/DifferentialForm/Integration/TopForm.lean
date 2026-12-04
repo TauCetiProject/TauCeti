@@ -453,7 +453,7 @@ public theorem IntegrableTopForm.sum {ι : Type*} (b : Module.Basis (Fin k) ℝ 
       (ih (fun j hj ↦ hφ j (Finset.mem_insert_of_mem hj)))
 
 /-- Transporting a top form along an equality of degrees preserves and reflects integrability. -/
-public theorem integrableTopForm_cast {m : ℕ} (h : k = m) (φ : RoughForm I M ℝ k) :
+public theorem integrableTopForm_cast_iff {m : ℕ} (h : k = m) (φ : RoughForm I M ℝ k) :
     IntegrableTopForm (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) ↔
       IntegrableTopForm φ := by
   subst h
