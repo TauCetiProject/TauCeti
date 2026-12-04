@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
+public import TauCeti.Algebra.Group.Hom.TwistedNorm
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Data.List.Sort
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Algebra.Group.Hom.TwistedNorm
 import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.Data.Matrix.Mul
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.RingTheory.WittVector.FractionRing
 
@@ -44,6 +47,10 @@ discrete valuation:
   `m λ ∈ ℤ`. The matrix `A` of `Φ` on the basis vectors of slope `λ` has `r`-fold Frobenius norm
   `π ^ (r λ)` times the identity, so `det A` has `r`-fold norm `π ^ (r λ m)`, and comparing
   valuations gives `r ∣ r λ m`.
+* `LinearMap.HasNewtonSlopes.den_dvd_card_filter`: the denominator of a rational `q` divides the
+  multiplicity of `q` as a Newton slope.
+* `LinearMap.twistedNorm_toMatrix_eq_diagonal`: in a basis `e` on which `Φ ^ r` is diagonal,
+  the `r`-fold Frobenius norm of the matrix `e.toMatrix (Φ ∘ e)` of `Φ` is diagonal.
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
@@ -237,70 +244,60 @@ section Denominators
 
 variable {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
 
-/-- The matrix of `Φ` in the basis `e`: its column `k` holds the coordinates of `Φ (e k)`. -/
-private noncomputable def frobeniusMatrix (Φ : V →ₛₗ[σ] V) (e : Basis ι L V) : Matrix ι ι L :=
-  Matrix.of fun j k => e.repr (Φ (e k)) j
-
-/-- The coordinates of `Φ y` are the matrix of `Φ` applied to `σ` of the coordinates of `y`. -/
-private theorem repr_apply_eq_sum (y : V) (j : ι) :
-    e.repr (Φ y) j = ∑ k, frobeniusMatrix Φ e j k * σ (e.repr y k) := by
+/-- The coordinates of `Φ y` in the basis `e` are the matrix `e.toMatrix (Φ ∘ e)` of `Φ` applied
+to `σ` of the coordinates of `y`. -/
+theorem repr_apply_eq_sum_toMatrix (y : V) (j : ι) :
+    e.repr (Φ y) j = ∑ k, e.toMatrix (Φ ∘ e) j k * σ (e.repr y k) := by
   conv_lhs => rw [← e.sum_repr y]
   simp only [map_sum, map_smulₛₗ, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
-    RingHom.id_apply, frobeniusMatrix, Matrix.of_apply, mul_comm]
+    RingHom.id_apply, Basis.toMatrix_apply, Function.comp_apply, mul_comm]
 
-/-- The columns of the `n`-fold Frobenius norm `A σ(A) ⋯ σⁿ⁻¹(A)` of the matrix `A` of `Φ` are
-the coordinates of `Φ ^ n (e i)`. -/
-private theorem repr_iterate_eq_twistedNorm [DecidableEq ι] (n : ℕ) (i j : ι) :
+/-- The columns of the `n`-fold Frobenius norm `A σ(A) ⋯ σⁿ⁻¹(A)` of the matrix
+`A = e.toMatrix (Φ ∘ e)` of `Φ` are the coordinates of `Φ ^ n (e i)`. -/
+theorem repr_iterate_eq_twistedNorm [DecidableEq ι] (n : ℕ) (i j : ι) :
     e.repr (Φ^[n] (e i)) j =
       MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom n
-        (frobeniusMatrix Φ e) j i := by
+        (e.toMatrix (Φ ∘ e)) j i := by
   induction n generalizing j with
   | zero => simp [Finsupp.single_apply, Matrix.one_apply, eq_comm]
   | succ n ih =>
-    rw [iterate_succ_apply', repr_apply_eq_sum, MonoidHom.twistedNorm_succ, Matrix.mul_apply]
+    rw [iterate_succ_apply', repr_apply_eq_sum_toMatrix, MonoidHom.twistedNorm_succ,
+      Matrix.mul_apply]
     simp [ih]
+
+/-- If `Φ ^ r` is diagonal on the basis `e` with entries `d i`, then the `r`-fold Frobenius norm
+`A σ(A) ⋯ σʳ⁻¹(A)` of the matrix `A = e.toMatrix (Φ ∘ e)` of `Φ` is the diagonal matrix of the
+`d i`. -/
+theorem twistedNorm_toMatrix_eq_diagonal [DecidableEq ι] {d : ι → L}
+    (he : ∀ i, Φ^[r] (e i) = d i • e i) :
+    MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom r
+      (e.toMatrix (Φ ∘ e)) = Matrix.diagonal d := by
+  ext j i
+  rw [← repr_iterate_eq_twistedNorm, he, map_smul, Finsupp.smul_apply, e.repr_self,
+    Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
+  split_ifs with h₁ h₂ h₂ <;> simp_all
 
 omit [Fintype ι] in
 /-- If `Φ ^ r` is diagonal on `e` with distinct entries for distinct exponents, the matrix of
 `Φ` has no entry linking basis vectors with different exponents. -/
-private theorem frobeniusMatrix_eq_zero [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+private theorem toMatrix_comp_eq_zero [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (hσπ : σ π = π) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
-    (hjk : a j ≠ a k) : frobeniusMatrix Φ e j k = 0 := by
+    (hjk : a j ≠ a k) : e.toMatrix (Φ ∘ e) j k = 0 := by
   have hx : Φ^[r] (Φ (e k)) = π ^ a k • Φ (e k) := by
     rw [← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ, map_zpow₀, hσπ]
+  rw [Basis.toMatrix_apply, Function.comp_apply]
   exact repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hjk
-
-/-- On a block-diagonal matrix `A`, taking the block of a level set of `a` commutes with
-multiplication on the right. -/
-private theorem submatrix_mul_of_eq_zero {A : Matrix ι ι L} (hA : ∀ j k, a j ≠ a k → A j k = 0)
-    (c : ℤ) (B : Matrix ι ι L) :
-    (A * B).submatrix (Subtype.val : {j // a j = c} → ι) (Subtype.val : {j // a j = c} → ι) =
-      A.submatrix (Subtype.val : {j // a j = c} → ι) (Subtype.val : {j // a j = c} → ι) *
-        B.submatrix (Subtype.val : {j // a j = c} → ι) (Subtype.val : {j // a j = c} → ι) := by
-  classical
-  ext j i
-  simp only [Matrix.submatrix_apply, Matrix.mul_apply]
-  rw [← Fintype.sum_subtype_add_sum_subtype (fun k => a k = c), add_eq_left]
-  refine sum_eq_zero fun k _ => ?_
-  rw [hA j k (by rw [j.property]; exact Ne.symm k.property), zero_mul]
 
 /-- The determinant of the block of the matrix of `Φ` on the basis vectors with exponent `c`
 has `r`-fold Frobenius norm `π ^ (c m)`, where `m` is the number of these basis vectors. -/
 private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (hσπ : σ π = π) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
     MonoidHom.twistedNorm (σ : L →* L) r
-      ((frobeniusMatrix Φ e).submatrix (Subtype.val : {j // a j = c} → ι) Subtype.val).det =
+      ((e.toMatrix (Φ ∘ e)).submatrix (Subtype.val : {j // a j = c} → ι) Subtype.val).det =
       π ^ (c * #{i | a i = c}) := by
-  set A := frobeniusMatrix Φ e
+  set A := e.toMatrix (Φ ∘ e)
   have hA : ∀ j k, a j ≠ a k → A j k = 0 := fun j k hjk =>
-    frobeniusMatrix_eq_zero hv hπ hvπ hσπ he hjk
-  -- The `r`-fold norm of `A` is the diagonal matrix of the `π ^ a i`.
-  have hnorm : MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom r A =
-      Matrix.diagonal fun i => π ^ a i := by
-    ext j i
-    rw [← repr_iterate_eq_twistedNorm, he, map_smul, Finsupp.smul_apply, e.repr_self,
-      Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
-    split_ifs with h₁ h₂ h₂ <;> simp_all
+    toMatrix_comp_eq_zero hv hπ hvπ hσπ he hjk
   -- Taking the block of the level set `{j | a j = c}` commutes with the norm.
   have hblock (n : ℕ) :
       (MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom n
@@ -311,8 +308,9 @@ private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x)
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_succ, submatrix_mul_of_eq_zero hA,
-        ← ih]
+      rw [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_succ,
+        Matrix.submatrix_val_mul_of_forall _ _ _ fun j k hj hk =>
+          hA j k (by rw [hj]; exact Ne.symm hk), ← ih]
       simp [Matrix.submatrix_map]
   -- The determinant commutes with the norms, since `det (σ B) = σ (det B)`.
   have hdet := MonoidHom.map_twistedNorm Matrix.detMonoidHom
@@ -320,8 +318,8 @@ private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x)
     (τ' := (σ : L →* L)) (fun B => by simp [RingHom.map_det]) r
     (A.submatrix Subtype.val Subtype.val)
   rw [Matrix.coe_detMonoidHom] at hdet
-  rw [← hdet, ← hblock, hnorm, Matrix.submatrix_diagonal _ _ Subtype.val_injective,
-    Matrix.det_diagonal]
+  rw [← hdet, ← hblock, twistedNorm_toMatrix_eq_diagonal he,
+    Matrix.submatrix_diagonal _ _ Subtype.val_injective, Matrix.det_diagonal]
   rw [Fintype.prod_congr _ (fun _ => π ^ c) fun j => by rw [Function.comp_apply, j.property],
     prod_const, card_univ, Fintype.card_subtype, ← zpow_natCast, ← zpow_mul]
 
@@ -342,7 +340,7 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
   have hcard : #{j | s j = s i} = m := by
     refine congrArg card (filter_congr fun j _ => ?_)
     rw [← Int.cast_inj (α := ℚ), ha, ha, mul_right_inj' (by positivity)]
-  set d := ((frobeniusMatrix Φ e).submatrix
+  set d := ((e.toMatrix (Φ ∘ e)).submatrix
     (Subtype.val : {j // a j = a i} → ι) Subtype.val).det
   have hd := twistedNorm_det_submatrix hv hπ0 hvπ hσπ he (a i)
   rw [MonoidHom.twistedNorm_eq_prod_iterate, MonoidHom.coe_ofClass] at hd
@@ -370,11 +368,24 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
   refine ⟨t, ?_⟩
   rw [hcard]
   have hr0 : (r : ℚ) ≠ 0 := by positivity
-  have hsi : s i = a i / r := by rw [ha]; field_simp
-  rw [hsi]
-  field_simp
-  rw [mul_comm (m : ℚ)]
-  exact_mod_cast hrt.symm.trans (mul_comm _ _)
+  have h : (t : ℚ) * r = r * s i * m := by rw [← ha]; exact_mod_cast hrt
+  apply mul_left_cancel₀ hr0
+  linear_combination -h
+
+/-- **Denominators of Newton slopes.** If `σ` fixes a uniformizer `π` of a rank-one discrete
+valuation `v` which it preserves, then the denominator of every rational `q` divides the
+multiplicity of `q` among the Newton slopes of `Φ`. -/
+theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
+    (hπ : v.IsUniformizer π) (hσπ : σ π = π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
+    q.den ∣ #{i | s i = q} := by
+  by_cases h : ∃ i, s i = q
+  · obtain ⟨i, rfl⟩ := h
+    obtain ⟨z, hz⟩ := hs.exists_int_card_mul_eq hv hπ hσπ i
+    refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ _).2 ⟨z, ?_⟩)
+    rw [Int.cast_natCast, mul_comm, hz]
+  · push Not at h
+    rw [filter_false_of_mem fun i _ => h i, card_empty]
+    exact dvd_zero _
 
 /-- **Newton slopes form a Newton vector.** If `σ` fixes a uniformizer `π` of a rank-one discrete
 valuation which it preserves, then a decreasing tuple of Newton slopes of `Φ` is a Newton
@@ -415,7 +426,8 @@ variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing
 
 /-- Over the fraction field of the Witt vectors of a perfect field, the rank-one isocrystal
 `StandardOneDimIsocrystal p k m`, with Frobenius `p ^ m • φ`, has the single Newton slope `m`, and
-no other Newton slope. In particular a rank-one isocrystal never has slope `1 / 2`. -/
+no other Newton slope. In particular `StandardOneDimIsocrystal p k m` does not have the slope
+`1 / 2`. -/
 theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
     (Isocrystal.frobenius p k (V := StandardOneDimIsocrystal p k m)).toLinearMap.HasNewtonSlopes
       (p : K(p, k)) (fun _ : Fin 1 => s) ↔ s = m := by

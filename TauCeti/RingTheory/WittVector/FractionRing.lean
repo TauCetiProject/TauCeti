@@ -100,6 +100,13 @@ open IsDedekindDomain.HeightOneSpectrum
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
 
+/-- The height-one prime `IsDiscreteValuationRing.maximalIdeal W(k)` defining the valuation is the
+maximal ideal of the local ring `W(k)`; this holds by definition of the former. -/
+private theorem maximalIdeal_asIdeal :
+    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).asIdeal =
+      IsLocalRing.maximalIdeal (WittVector p k) :=
+  rfl
+
 /-- The Witt vector Frobenius preserves the valuation of `W(k)`, read in `K(p, k)`. -/
 private theorem valuation_algebraMap_frobenius (a : WittVector p k) :
     (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
@@ -113,8 +120,8 @@ private theorem valuation_algebraMap_frobenius (a : WittVector p k) :
   have hu (w : WittVector p k) (hw : IsUnit w) :
       (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
         (algebraMap (WittVector p k) K(p, k) w) = 1 := by
-    rw [valuation_of_algebraMap]
-    simpa [IsDiscreteValuationRing.maximalIdeal] using hw
+    rw [valuation_of_algebraMap, intValuation_eq_one_iff, maximalIdeal_asIdeal]
+    exact IsLocalRing.notMem_maximalIdeal.2 hw
   simp only [map_mul, map_pow, map_natCast, hu _ u.isUnit, hu _ (u.isUnit.map _)]
 
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
@@ -135,7 +142,7 @@ theorem isUniformizer_natCast :
   have hv : (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
       (p : K(p, k)) = WithZero.exp (-1) := by
     rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
-      intValuation_singleton _ hp.ne_zero hp.maximalIdeal_eq]
+      intValuation_singleton _ hp.ne_zero ((maximalIdeal_asIdeal p k).trans hp.maximalIdeal_eq)]
   rw [Valuation.IsUniformizer.iff,
     Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
 
