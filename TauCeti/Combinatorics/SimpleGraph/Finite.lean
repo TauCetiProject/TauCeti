@@ -29,6 +29,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 
 * `SimpleGraph.neighborSetFintypeOfFinite` — a `Fintype` structure on the neighbour sets of a graph
   on a finite vertex type, for local selection where decidable adjacency is unavailable.
+* `SimpleGraph.card_commonNeighbors_eq_card_filter` — common neighbours counted by filtering
+  vertices adjacent to both endpoints.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
@@ -71,6 +73,13 @@ record the unfolded `Fintype.ofFinite`, and importers must see the body to match
 noncomputable def neighborSetFintypeOfFinite [Finite V] (G : SimpleGraph V) (v : V) :
     Fintype (G.neighborSet v) :=
   Fintype.ofFinite _
+
+/-- The number of common neighbours is the number of vertices adjacent to both endpoints. -/
+theorem card_commonNeighbors_eq_card_filter (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] (v w : V) :
+    Fintype.card (G.commonNeighbors v w) = #{u | G.Adj v u ∧ G.Adj w u} := by
+  rw [Fintype.card_subtype]
+  simp only [mem_commonNeighbors]
 
 /-- A graph with a finite nonempty edge set has an edge of minimum weight. -/
 theorem exists_minimum_weight_edge (G : SimpleGraph V) [Finite G.edgeSet] (hG : G ≠ ⊥)

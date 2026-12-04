@@ -101,4 +101,16 @@ theorem IsOpenStripTwistLift.isOpen_strip {ℓ : ℝ} {J : Set ℝ}
     IsOpen (univ ×ˢ J : Set (ℝ × ℝ)) :=
   isOpen_univ.prod hF.isOpen
 
+/-- A twist lift on the open strip maps the strip `ℝ × J` into itself. -/
+theorem IsOpenStripTwistLift.mapsTo {ℓ : ℝ} {J : Set ℝ}
+    {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsOpenStripTwistLift ℓ J F) :
+    MapsTo F (univ ×ˢ J) (univ ×ˢ J) :=
+  by simpa only [hF.source_eq, hF.target_eq] using F.mapsTo
+
+/-- The inverse of a twist lift on the open strip maps the strip `ℝ × J` into itself. -/
+theorem IsOpenStripTwistLift.mapsTo_symm {ℓ : ℝ} {J : Set ℝ}
+    {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsOpenStripTwistLift ℓ J F) :
+    MapsTo F.symm (univ ×ˢ J) (univ ×ˢ J) :=
+  by simpa only [hF.source_eq, hF.target_eq] using F.mapsTo_symm
+
 end TauCeti

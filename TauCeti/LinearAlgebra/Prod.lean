@@ -130,6 +130,8 @@ quadratic forms with the subgroup preserving both summands.
   the map `A` is injective only in `0`.
 * `LinearMap.det_shear`, `LinearMap.det_coe_shear`: the determinant of a shear is one, read as a
   linear equivalence or as a linear map, including when `V × W` has no finite basis.
+* `LinearMap.det_eq_one_of_add_smul_eq_of_involutive`: an endomorphism of `V × V` conjugate by a
+  shear to a block triangular map with an involution on both diagonal blocks has determinant one.
 * `TauCeti.LinearMap.prodSubAdd`: the endomorphism `(x, y) ↦ (x - y, x + y)` of `V × V`, and
   `TauCeti.LinearMap.det_prodSubAdd`: over a free module its determinant is `2 ^ finrank R V`,
   whether or not two is a unit.
@@ -1340,6 +1342,29 @@ theorem det_coe_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     [AddCommGroup W] [Module R W] (s : W →ₗ[R] V) : s.shear.det = 1 :=
   Units.ext (by simp)
+
+/-- **The shear determinant argument.** If `e` is a linear involution of a free module `V` and,
+with `w = v₁ + τ v₂`, `(L v)₁ + τ (L v)₂ = e w` and `(L v)₂ = e v₂ + K w`, then the shear by `τ`
+conjugates `L` to a block triangular map with diagonal blocks `e`, `e`, so `det L = 1`. -/
+theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Module.Free R V] (e : V ≃ₗ[R] V) (he : ∀ x, e (e x) = x) (τ : R)
+    (K : V →ₗ[R] V) (L : (V × V) →ₗ[R] (V × V))
+    (h₁ : ∀ v, (L v).1 + τ • (L v).2 = e (v.1 + τ • v.2))
+    (h₂ : ∀ v, (L v).2 = e v.2 + K (v.1 + τ • v.2)) :
+    LinearMap.det L = 1 := by
+  by_cases hV : Module.Finite R V
+  · set S := (τ • LinearMap.id : V →ₗ[R] V).shear
+    have hcomm : S.toLinearMap ∘ₗ L = (e.skewProd e K).toLinearMap ∘ₗ S.toLinearMap := by
+      refine LinearMap.ext fun v ↦ Prod.ext ?_ ?_
+      · simp [S, LinearEquiv.skewProd_apply, h₁]
+      · simp [S, LinearEquiv.skewProd_apply, h₂]
+    have hdet := congrArg LinearMap.det hcomm
+    rw [LinearMap.det_comp, LinearMap.det_comp, LinearMap.det_coe_shear, one_mul, mul_one,
+      ← LinearEquiv.coe_det, LinearEquiv.det_skewProd] at hdet
+    rw [hdet, ← LinearEquiv.det_trans, show e.trans e = .refl R V from LinearEquiv.ext he,
+      LinearEquiv.det_refl, Units.val_one]
+  · exact det_eq_one_of_not_module_finite
+      (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
 
 end LinearMap
 
