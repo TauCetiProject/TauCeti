@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Quotient
 public import TauCeti.RingTheory.Perfectoid.Integral.Torsion
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Integral perfectoid rings are reduced, and their torsion-free quotients
@@ -72,14 +73,6 @@ public section
 open Ideal
 
 namespace TauCeti.Perfectoid
-
-/-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
-`(y - w) ^ p = y ^ p - w ^ p`. -/
-private theorem sub_pow_eq_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
-    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
-  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (y - w) w
-  rw [sub_add_cancel] at hr
-  linear_combination -hr - (y - w) * r * hw
 
 namespace IsIntegralPerfectoid
 

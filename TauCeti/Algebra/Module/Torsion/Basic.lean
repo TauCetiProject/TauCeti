@@ -669,16 +669,6 @@ theorem torsionBy_eq_of_succ_pow_eq {p : ℕ} {r : ℕ → R} (hr : ∀ k, r (k 
 
 end IsReduced
 
-/-- In a reduced commutative ring `R`, the class of `a` is a nonzerodivisor of `R ⧸ R[a]`: if
-`a x` is killed by `a`, then so is `x`. -/
-theorem mk_mem_nonZeroDivisors_quotient_torsionBy {R : Type*} [CommRing R] [IsReduced R] (a : R) :
-    Ideal.Quotient.mk (torsionBy R R a) a ∈ (R ⧸ torsionBy R R a)⁰ := by
-  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_torsionBy_self_iff] at hx
-  rw [Ideal.Quotient.eq_zero_iff_mem, mem_torsionBy_self_iff, mul_comm]
-  exact TauCeti.mul_eq_zero_of_mul_pow_eq_zero (k := 2) (by rw [← hx]; ring)
-
 /-- In a commutative ring `R`, the class of `a` is a nonzerodivisor of `R ⧸ R[a^∞]`: if `a x` is
 killed by a power of `a`, then so is `x`. -/
 theorem mk_mem_nonZeroDivisors_quotient_torsion'_powers {R : Type*} [CommRing R] (a : R) :
@@ -693,6 +683,14 @@ theorem mk_mem_nonZeroDivisors_quotient_torsion'_powers {R : Type*} [CommRing R]
   refine ⟨⟨a ^ (n + 1), pow_mem (Submonoid.mem_powers a) _⟩, ?_⟩
   rw [Submonoid.mk_smul, smul_eq_mul, ← hbx, Submonoid.mk_smul, smul_eq_mul]
   ring
+
+/-- In a reduced commutative ring `R`, the class of `a` is a nonzerodivisor of `R ⧸ R[a]`: if
+`a x` is killed by `a`, then so is `x`. This is `mk_mem_nonZeroDivisors_quotient_torsion'_powers`,
+as `R[a^∞] = R[a]` in a reduced ring. -/
+theorem mk_mem_nonZeroDivisors_quotient_torsionBy {R : Type*} [CommRing R] [IsReduced R] (a : R) :
+    Ideal.Quotient.mk (torsionBy R R a) a ∈ (R ⧸ torsionBy R R a)⁰ := by
+  rw [← torsion'_powers_eq_torsionBy_of_isReduced]
+  exact mk_mem_nonZeroDivisors_quotient_torsion'_powers a
 
 end Submodule
 
