@@ -523,6 +523,31 @@ theorem length_mul_of_forall_not_isLeftDescent {J : Set B} {x : W} (hx : x ∈ c
   simp only [cs.length_inv] at h
   omega
 
+/-- If a minimal representative conjugates one standard parabolic subgroup onto another,
+its inverse is a minimal representative for the latter subgroup. -/
+theorem IsMinimalCosetRep.inv_of_conj {J K : Set B} {d : W}
+    (hd : cs.IsMinimalCosetRep J d)
+    (hconj : ∀ w, d * w * d⁻¹ ∈ cs.parabolic K ↔ w ∈ cs.parabolic J) :
+    cs.IsMinimalCosetRep K d⁻¹ := by
+  intro v hv
+  have hw : d⁻¹ * v⁻¹ * d ∈ cs.parabolic J :=
+    (hconj _).mp (by simpa [mul_assoc] using inv_mem hv)
+  have h := hd _ hw
+  have heq : d * (d⁻¹ * v⁻¹ * d) = (d⁻¹ * v)⁻¹ := by group
+  simpa only [heq, cs.length_inv] using h
+
+/-- Conjugation preserves the length of a parabolic element when the conjugator is minimal
+on both sides and the conjugate lies in the other standard parabolic subgroup. -/
+theorem length_conj_of_isMinimalCosetRep {J K : Set B} {d w : W}
+    (hd : cs.IsMinimalCosetRep J d) (hd' : cs.IsMinimalCosetRep K d⁻¹)
+    (hw : w ∈ cs.parabolic J) (hw' : d * w * d⁻¹ ∈ cs.parabolic K) :
+    ℓ (d * w * d⁻¹) = ℓ w := by
+  have h₁ := cs.length_mul_of_isMinimalCosetRep hd hw
+  have h₂ := cs.length_mul_of_isMinimalCosetRep hd' (inv_mem hw')
+  have heq : d⁻¹ * (d * w * d⁻¹)⁻¹ = (d * w)⁻¹ := by group
+  simp only [heq, cs.length_inv] at h₂
+  omega
+
 /-- **Every element of `W` factors uniquely as an element of the standard parabolic subgroup times
 an element with no left descent in `J`.** The two lengths then add, by
 `CoxeterSystem.length_mul_of_forall_not_isLeftDescent`. This is the shape of the factorization
