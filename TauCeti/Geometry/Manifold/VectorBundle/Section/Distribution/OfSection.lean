@@ -165,8 +165,7 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
         (extChartAt I α x)).det| • w := by
   have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
       (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
     exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
   ext
   rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
@@ -462,8 +461,7 @@ theorem source_subset_of_subset_baseSet :
     c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
   intro x hx
   have h := hct hx
-  rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet] at h
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
   exact ⟨h.2, h.1⟩
 
 omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
@@ -490,25 +488,6 @@ theorem target_subset_inter_preimage_baseSet :
   refine ⟨?_, by rw [mem_preimage, ← symm_eq_extChartAt_symm c hct hcα hy]; exact h.2⟩
   rw [← c.right_inv hy, hcα _ hx]
   exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
-
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-variable (α) in
-/-- Where the readings at `α` are defined lies in the target of the preferred chart at `α`
-restricted to the base set of the preferred frame of the dual-density bundle. This is the converse
-of `TauCeti.target_subset_inter_preimage_baseSet` for this chart. -/
-theorem inter_preimage_baseSet_subset_baseSetChart_target [I.Boundaryless] :
-    (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet ⊆
-      (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).target := by
-  rintro y ⟨hy, hyb⟩
-  have hx := (extChartAt I α).map_target hy
-  rw [extChartAt_source] at hx
-  have hxd : (extChartAt I α).symm y ∈
-      (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).source := by
-    rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-    exact ⟨hx, hyb, hx⟩
-  rw [← (extChartAt I α).right_inv hy, ← eqOn_baseSetChart_extChartAt _ α hxd]
-  exact (baseSetChart _ I _ α).map_source hxd
 
 omit [ContMDiffVectorBundle ∞ G W I] [T2Space M] in
 include hct hcα in

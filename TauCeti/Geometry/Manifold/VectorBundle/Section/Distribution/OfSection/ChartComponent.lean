@@ -128,8 +128,13 @@ theorem BundleDistribution.localRep_ae_eq_of_ofSection_eq {v : (x : M) → W x}
         (hu.locallyIntegrableOn_target d hdt hdα))
       ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
         (hv.locallyIntegrableOn_target d hdt hdα)) heq
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset
-    (inter_preimage_baseSet_subset_baseSetChart_target α) (ae_all_iff.2 hcoord)] with y hy
+  -- Where the readings at `α` are defined lies in the target of `d`.
+  have hsub : (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet ⊆
+      d.target := by
+    rw [baseSetChart_target, hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
+    exact fun y hy ↦ ⟨hy.1, hy.2, by
+      rw [← extChartAt_source I]; exact (extChartAt I α).map_target hy.1⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub (ae_all_iff.2 hcoord)] with y hy
   exact b.ext_elem fun j ↦ Complex.ofReal_injective (hy j)
 
 /-- The native distributional section determines a continuous section pointwise. -/
