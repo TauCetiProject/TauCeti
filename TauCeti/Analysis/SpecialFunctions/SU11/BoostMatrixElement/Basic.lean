@@ -389,6 +389,14 @@ theorem boostMatrixElement_im_eq_zero_of_degree_im_eq_zero {τ : ℂ} (n : ℝ) 
   apply Complex.conj_eq_iff_im.mp
   rw [conj_boostMatrixElement, hconjτ]
 
+/-- At `m = n = 0` the character is trivial:
+`𝔓^τ_{00}(cosh t) = (2π)⁻¹ ∫₀^{2π} A_t(θ)^τ A_t(-θ)^τ dθ`. -/
+theorem boostMatrixElement_zero_zero_eq_integral (τ : ℂ) (t : ℝ) :
+    boostMatrixElement τ 0 0 t = ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
+      boostFactor t θ ^ τ * boostFactor t (-θ) ^ τ := by
+  simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
+    mul_one]
+
 /-- **Laplace's integral.** `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`, the
 classical integral representation of the Legendre function `P_τ(cosh t)`. -/
 theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
@@ -406,8 +414,8 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
   -- `g` is even and `2π`-periodic, so its integral over `[0, 2π]` is twice that over `[0, π]`.
   have hper : Function.Periodic g (2 * π) := fun φ => by simp only [hg_def, Real.cos_add_two_pi]
   have heven : Function.Even g := fun φ => by simp only [hg_def, Real.cos_neg]
-  simp only [boostMatrixElement_def, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
-    mul_one, hprod]
+  rw [boostMatrixElement_zero_zero_eq_integral]
+  simp only [hprod]
   rw [hper.intervalIntegral_eq_two_smul_of_even (.of_forall heven),
     mul_div_cancel_left₀ π two_ne_zero, real_smul]
   push_cast
