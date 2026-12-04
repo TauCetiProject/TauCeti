@@ -112,9 +112,7 @@ theorem natCard_minorsIdeal_span_pair_le_eq_mul {u : ι → R} (hu : IsUnimodula
       have hcu : c • (π ∘ u) = c' • (π ∘ u) := funext fun j ↦ by
         simpa [π, Ideal.Quotient.eq_zero_iff_mem.mpr (t j).property,
           Ideal.Quotient.eq_zero_iff_mem.mpr (t' j).property] using congrArg π (hw j)
-      have hc : c = c' := by
-        rw [← mul_one c, ← mul_one c', ← hg, ← smul_eq_mul, ← smul_eq_mul, ← map_smul, hcu,
-          map_smul]
+      have hc : c = c' := by simpa [hg] using congrArg g hcu
       subst hc
       exact Prod.ext rfl (funext fun j ↦ Subtype.ext (add_left_cancel (hw j)))
     · rintro ⟨w, hw⟩

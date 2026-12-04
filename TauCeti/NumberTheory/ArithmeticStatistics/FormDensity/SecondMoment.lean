@@ -131,7 +131,8 @@ private theorem pow_mul_pow_mul_pow_eq (hn : 2 ≤ n) {j : ℕ} (hj : j ≤ r) :
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
     rw [Nat.add_sub_cancel_left, show 2 + m - 1 = m + 1 by omega]
     ring
-  rw [inv_pow, ← pow_mul, ← hexp, pow_add _ (j + _), ← pow_add, ← pow_add]
+  rw [← hexp]
+  simp only [pow_add, pow_mul, inv_pow]
   field_simp
 
 /-- For a primitive `b₁` modulo `pʳ` and `n ≥ 2`, the sum over the primitive points `b₂` of
