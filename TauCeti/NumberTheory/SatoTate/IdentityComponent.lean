@@ -28,9 +28,9 @@ in `G`. It is a closed, connected, normal subgroup, and even a characteristic on
 components of `G` (`Subgroup.smul_connectedComponentOfOne`), and `G` is connected exactly when the
 component group is trivial
 (`Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`). Since `G` is a Lie
-group by the closed-subgroup theorem, `G⁰` is open
-(`ClosedSubgroup.isOpen_connectedComponentOfOne`), so by compactness the component group
-`TauCeti.SatoTate.componentGroup G = G / G⁰` is finite
+group by the closed-subgroup theorem, it is locally path connected
+(`ClosedSubgroup.instLocallyPathConnectedSpace`), so `G⁰` is open (`isOpen_connectedComponent`)
+and by compactness the component group `TauCeti.SatoTate.componentGroup G = G / G⁰` is finite
 (`ClosedSubgroup.instFiniteQuotientConnectedComponentOfOne`). Its order
 `TauCeti.SatoTate.numComponents G` is positive, is `1` exactly when `G` is connected, and is the
 order of `G` when `G` is finite. The normalized Haar measure of `G⁰` is `c` times the restriction

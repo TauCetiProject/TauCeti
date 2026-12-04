@@ -29,8 +29,7 @@ group structure inherited from `U(n)`; the smooth structure of `G` is only used 
 ## Main results
 
 * `ClosedSubgroup.instLocallyPathConnectedSpace`: a closed subgroup of `U(n)` is locally path
-  connected.
-* `ClosedSubgroup.isOpen_connectedComponentOfOne`: its identity component is open.
+  connected, so its identity component is open by `isOpen_connectedComponent`.
 * `ClosedSubgroup.instFiniteQuotientConnectedComponentOfOne`: it has finitely many components.
 * `ClosedSubgroup.instCharacteristicConnectedComponentOfOne`: its identity component is a
   characteristic subgroup.
@@ -94,16 +93,11 @@ instance instLocallyPathConnectedSpace : LocallyPathConnectedSpace G.toSubgroup 
   -- definition (`Matrix.linftyOpTopologicalSpace_eq`).
   locallyPathConnectedSpace_coe G
 
-/-- The identity component of a closed subgroup of `U(n)` is open. -/
-theorem isOpen_connectedComponentOfOne :
-    IsOpen (Subgroup.connectedComponentOfOne G.toSubgroup : Set G.toSubgroup) :=
-  isOpen_connectedComponent
-
 /-- A closed subgroup of `U(n)` has finitely many connected components: its identity component is
 an open subgroup of a compact group. -/
 instance instFiniteQuotientConnectedComponentOfOne :
     Finite (G.toSubgroup ⧸ Subgroup.connectedComponentOfOne G.toSubgroup) :=
-  Subgroup.quotient_finite_of_isOpen _ (isOpen_connectedComponentOfOne G)
+  Subgroup.quotient_finite_of_isOpen _ isOpen_connectedComponent
 
 /-- The identity component of a closed subgroup of `U(n)` is a characteristic subgroup: every
 automorphism of the abstract group, continuous or not, preserves it. -/
