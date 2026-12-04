@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -46,6 +47,10 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `‖v‖ ^ k * ‖𝓕 f v‖ ≤ C` for some `C > 0`.
 * `TauCeti.exists_one_add_norm_pow_mul_norm_fourier_le`: the same decay with the weight
   `(1 + ‖v‖) ^ k`.
+* `TauCeti.norm_fourier_le_integral_norm_half_period_translate_sub`: for integrable `f` and
+  `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖` with `h` of length `(2 ‖w‖)⁻¹`.
+* `TauCeti.exists_norm_fourier_le_mul_one_add_norm_sq_rpow`: if the `L¹` distance between `f` and
+  its translate by `h` is `O(‖h‖ ^ α)`, then `‖𝓕 f w‖ ≤ K (1 + ‖w‖²) ^ (-α / 2)`.
 * `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if derivatives below order `N`
   are differentiable and those up to order `N` are integrable, then
   `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
@@ -113,6 +118,72 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le (hf : ContDiff ℝ ∞ f)
     fun v ↦ ?_⟩
   have h := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℂ) (m := (k, 0)) le_rfl le_rfl g v
   rwa [norm_iteratedFDeriv_zero, SchwartzMap.fourier_coe, hcoe] at h
+
+open MeasureTheory in
+open scoped RealInnerProductSpace in
+/-- **The Fourier transform is bounded by an `L¹` translation difference.** For an integrable `f`
+and a frequency `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖ dv` for the translation
+`h = (2 ‖w‖²)⁻¹ w`, a vector of length `(2 ‖w‖)⁻¹` with `⟪h, w⟫ = 1 / 2`. -/
+theorem norm_fourier_le_integral_norm_half_period_translate_sub (hf : Integrable f) {w : V}
+    (hw : w ≠ 0) : ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + (2 * ‖w‖ ^ 2)⁻¹ • w) - f v‖ := by
+  rw [Real.fourier_eq, fourierIntegral_eq_half_sub_half_period_translate hw hf, norm_smul]
+  simp only [one_div, norm_inv, Complex.norm_ofNat]
+  gcongr
+  refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun v ↦ ?_))
+  simp [norm_sub_rev]
+
+open MeasureTheory in
+/-- **Fourier decay from an `L¹` modulus of continuity.** If the `L¹` distance between an
+integrable `f` and its translate by `h` is at most `C ‖h‖ ^ α` for `‖h‖ ≤ 1`, then the Fourier
+transform of `f` decays like `⟨w⟩ ^ (-α)`: `‖𝓕 f w‖ ≤ K (1 + ‖w‖²) ^ (-α / 2)` for some `K`. -/
+theorem exists_norm_fourier_le_mul_one_add_norm_sq_rpow (hf : Integrable f) {C α : ℝ}
+    (hC : ∀ h : V, ‖h‖ ≤ 1 → ∫ v, ‖f (v + h) - f v‖ ≤ C * ‖h‖ ^ α) :
+    ∃ K, ∀ w : V, ‖𝓕 f w‖ ≤ K * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+  set A := ∫ v, ‖f v‖
+  have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
+  rcases le_or_gt α 0 with hα | hα
+  · -- For `α ≤ 0` the weight is at least `1`, and `‖𝓕 f‖ ≤ ‖f‖₁` suffices.
+    refine ⟨A, fun w ↦ (Real.norm_fourier_le_integral_norm f w).trans ?_⟩
+    exact le_mul_of_one_le_right hA (Real.one_le_rpow (by nlinarith [norm_nonneg w])
+      (by linarith))
+  refine ⟨max (A * 2 ^ (α / 2)) (max C 0 / 2), fun w ↦ ?_⟩
+  have hw1 : 0 < 1 + ‖w‖ ^ 2 := by positivity
+  rcases le_or_gt ‖w‖ 1 with hw | hw
+  · -- Low frequencies: `‖𝓕 f w‖ ≤ ‖f‖₁` and `(1 + ‖w‖²) ^ (-α / 2) ≥ 2 ^ (-α / 2)`.
+    have h2 : (2 : ℝ) ^ (-α / 2) ≤ (1 + ‖w‖ ^ 2) ^ (-α / 2) :=
+      Real.rpow_le_rpow_of_nonpos hw1 (by nlinarith [norm_nonneg w]) (by linarith)
+    calc ‖𝓕 f w‖ ≤ A := Real.norm_fourier_le_integral_norm f w
+      _ = A * 2 ^ (α / 2) * 2 ^ (-α / 2) := by
+          rw [mul_assoc, ← Real.rpow_add two_pos, neg_div, add_neg_cancel, Real.rpow_zero,
+            mul_one]
+      _ ≤ max (A * 2 ^ (α / 2)) (max C 0 / 2) * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+          gcongr
+          exact le_max_left _ _
+  · -- High frequencies: translate by `h` of length `(2 ‖w‖)⁻¹ ≤ 1`, and use
+    -- `(2 ‖w‖)⁻² ≤ (1 + ‖w‖²)⁻¹` for `‖w‖ ≥ 1`.
+    have hw0 : w ≠ 0 := norm_pos_iff.1 (one_pos.trans hw)
+    obtain ⟨h, hdef⟩ : ∃ h : V, h = (2 * ‖w‖ ^ 2)⁻¹ • w := ⟨_, rfl⟩
+    have hh : ‖h‖ = ((2 * ‖w‖) ^ 2) ^ (-1 / 2 : ℝ) := by
+      rw [← Real.rpow_natCast (2 * ‖w‖) 2, ← Real.rpow_mul (by positivity), hdef, norm_smul,
+        norm_inv, Real.norm_of_nonneg (by positivity)]
+      norm_num [Real.rpow_neg_one]
+      field_simp
+    have hh1 : ‖h‖ ≤ 1 :=
+      hh ▸ Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith) (by norm_num)
+    have hhα : ‖h‖ ^ α ≤ (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+      have hexp : -1 / 2 * α = -α / 2 := by ring
+      rw [hh, ← Real.rpow_mul (by positivity), hexp]
+      exact Real.rpow_le_rpow_of_nonpos hw1 (by nlinarith) (by linarith)
+    calc ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + h) - f v‖ :=
+          hdef ▸ norm_fourier_le_integral_norm_half_period_translate_sub hf hw0
+      _ ≤ 2⁻¹ * (max C 0 * ‖h‖ ^ α) := by
+          gcongr
+          exact (hC h hh1).trans (by gcongr; exact le_max_left _ _)
+      _ ≤ 2⁻¹ * (max C 0 * (1 + ‖w‖ ^ 2) ^ (-α / 2)) := by gcongr
+      _ = max C 0 / 2 * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by ring
+      _ ≤ max (A * 2 ^ (α / 2)) (max C 0 / 2) * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+          gcongr
+          exact le_max_right _ _
 
 open MeasureTheory Real in
 /-- **Integration by parts.** If the derivatives of `f` below order `N` are differentiable

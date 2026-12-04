@@ -124,6 +124,12 @@ lemma eventually_eq_zero_nhdsNE [TopologicalSpace X] [T1Space X] (D : WeilDiviso
 noncomputable def ofPoint (x : X) : WeilDivisor X :=
   Finsupp.single x 1
 
+/-- The Abel sum of the point divisor `ofPoint x` is `x`. -/
+@[simp]
+lemma linearCombination_ofPoint [AddCommGroup X] (x : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (ofPoint x) = x := by
+  rw [ofPoint, Finsupp.linearCombination_single, id_eq, one_zsmul]
+
 @[simp]
 lemma coeff_ofPoint_self (x : X) : coeff (ofPoint x) x = 1 :=
   Finsupp.single_eq_same
@@ -247,6 +253,13 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
 
+/-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
+support of the divisor. -/
+@[simp high, grind =]
+lemma mem_support_pullback {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} {x : X} :
+    x ∈ (pullback hf D).support ↔ f x ∈ D.support := by
+  simp only [mem_support_iff, coeff_pullback]
+
 @[simp]
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
@@ -304,22 +317,6 @@ lemma degree_apply (D : WeilDivisor X) : degree D = ∑ x ∈ D.support, D x :=
   rfl
 
 @[simp]
-lemma degree_zero : degree (0 : WeilDivisor X) = 0 :=
-  map_zero degree
-
-@[simp]
-lemma degree_add (D E : WeilDivisor X) : degree (D + E) = degree D + degree E :=
-  map_add degree D E
-
-@[simp]
-lemma degree_neg (D : WeilDivisor X) : degree (-D) = -degree D :=
-  map_neg degree D
-
-@[simp]
-lemma degree_sub (D E : WeilDivisor X) : degree (D - E) = degree D - degree E :=
-  map_sub degree D E
-
-@[simp]
 lemma degree_ofPoint (x : X) : degree (ofPoint x) = 1 := by
   simp [degree, ofPoint, Finsupp.degree_single]
 
@@ -353,25 +350,6 @@ lemma weightedDegree_eq_weight (w : X → ℤ) : weightedDegree w = Finsupp.weig
 lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = D.sum fun x n => n * w x := by
   simp only [weightedDegree_eq_weight, Finsupp.weight_apply, smul_eq_mul]
-
-@[simp]
-lemma weightedDegree_zero (w : X → ℤ) : weightedDegree w (0 : WeilDivisor X) = 0 :=
-  map_zero (weightedDegree w)
-
-@[simp]
-lemma weightedDegree_add (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D + E) = weightedDegree w D + weightedDegree w E :=
-  map_add (weightedDegree w) D E
-
-@[simp]
-lemma weightedDegree_neg (w : X → ℤ) (D : WeilDivisor X) :
-    weightedDegree w (-D) = -weightedDegree w D :=
-  map_neg (weightedDegree w) D
-
-@[simp]
-lemma weightedDegree_sub (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D - E) = weightedDegree w D - weightedDegree w E :=
-  map_sub (weightedDegree w) D E
 
 @[simp]
 lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :
@@ -528,6 +506,12 @@ lemma support_pointDifference_subset [DecidableEq X] (x y : X) :
 @[simp]
 lemma degree_pointDifference (x y : X) : degree (pointDifference x y) = 0 := by
   simp [pointDifference]
+
+/-- The Abel sum of `pointDifference x y` is the group difference `x - y`. -/
+@[simp]
+lemma linearCombination_pointDifference [AddCommGroup X] (x y : X) :
+    Finsupp.linearCombination ℤ (id : X → X) (pointDifference x y) = x - y := by
+  rw [pointDifference, map_sub, linearCombination_ofPoint, linearCombination_ofPoint]
 
 @[simp]
 lemma weightedDegree_pointDifference (w : X → ℤ) (x y : X) :

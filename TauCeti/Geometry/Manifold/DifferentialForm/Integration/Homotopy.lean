@@ -240,7 +240,7 @@ theorem rectangleIntegral_add {φ ψ : RoughForm I M F 2} {u : ℝ × ℝ → M}
     (hψ' : IntervalIntegrable (fun s ↦ ∫ t in a.2..b.2,
       mpullback 𝓘(ℝ, ℝ × ℝ) I u ψ (s, t) ![(1, 0), (0, 1)]) volume a.1 b.1) :
     rectangleIntegral (φ + ψ) u a b = rectangleIntegral φ u a b + rectangleIntegral ψ u a b := by
-  simp only [rectangleIntegral_def, mpullback_add, Pi.add_apply,
+  simp only [rectangleIntegral_def, map_add, Pi.add_apply,
     _root_.add_apply]
   rw [← intervalIntegral.integral_add hφ' hψ']
   exact intervalIntegral.integral_congr fun s hs ↦ intervalIntegral.integral_add (hφ s hs) (hψ s hs)
@@ -570,7 +570,7 @@ theorem rectangleIntegral_sub_rectangleIntegral_eq_sides {φ : RoughForm I M F 2
     funext x
     rw [← mextDeriv_eq_extDeriv,
       ← mpullback_mextDeriv hΦ ((isSmoothBundleForm_def _ _).mpr hφ.contMDiff), hdφ,
-      mpullback_zero]
+      map_zero]
     -- Both sides are the zero form at `x`, as a manifold form and as a flat form.
     rfl
   -- Every face is a composite `Φ ∘ L` with `L` affine, and its integral is the iterated integral

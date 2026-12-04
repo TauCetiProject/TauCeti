@@ -78,8 +78,8 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
 /-- **Multiplication by a bounded continuous factor on `Lᵖ(s)`.** Multiplying by a factor `φ`
 continuous on a measurable set `s` with `‖φ‖ ≤ C` on `s` scales the `Lᵖ(s)` seminorm by at
 most `C`. -/
-theorem ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le {𝕜 F : Type*} [NormedRing 𝕜]
-    [SecondCountableTopologyEither X 𝕜] [NormedAddCommGroup F] [MulActionWithZero 𝕜 F]
+theorem ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le {𝕜 F : Type*} [SeminormedAddGroup 𝕜]
+    [SecondCountableTopologyEither X 𝕜] [SeminormedAddGroup F] [SMulZeroClass 𝕜 F]
     [IsBoundedSMul 𝕜 F] {φ : X → 𝕜} {s : Set X} (hφ : ContinuousOn φ s) (hs : MeasurableSet s)
     {C : ℝ} (hC : ∀ x ∈ s, ‖φ x‖ ≤ C) (f : X → F) (p : ℝ≥0∞) (μ : Measure X) :
     eLpNorm (fun x ↦ φ x • f x) p (μ.restrict s) ≤
