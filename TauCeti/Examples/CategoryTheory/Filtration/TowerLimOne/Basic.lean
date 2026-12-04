@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import TauCeti.CategoryTheory.Filtration.TowerLimOne
+public import TauCeti.CategoryTheory.Filtration.TowerLimOne.Basic
 public import TauCeti.Examples.CategoryTheory.Filtration.PadicInt
 
 /-!
