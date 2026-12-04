@@ -103,6 +103,13 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
         Ideal.map (φ ≫ ψ).hom (I i) = ⊤ := by
     rw [← hI, ← types_comp_apply (F.map φ.op.op) (F.map ψ.op.op), ← F.map_comp, ← op_comp,
       ← op_comp]
+  -- An arrow of `sieveOfSection` is by definition one along which the section lands in the
+  -- subfunctor; Mathlib states no lemma for it.
+  have hmem {C : CommAlgCat.{u} R} (ψ : B ⟶ C) :
+      (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ψ.op ↔
+        ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) := by
+    change F.map _ (F.map φ.op.op x) ∈ (⨆ i, U i).obj _ ↔ _
+    rw [Subfunctor.iSup_obj, Set.mem_iUnion]
   have hloc {C : CommAlgCat.{u} R} (ψ : B ⟶ C) (J : Ideal A) :
       Ideal.map (φ ≫ ψ).hom J = Ideal.map ψ.hom (Ideal.map φ.hom J) := by
     rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
@@ -110,12 +117,7 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
   · rintro ⟨n, g, hg, hk⟩
     refine Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (g k)) hg
       fun k ↦ ?_
-    have hk' := hk k
-    -- An arrow of `sieveOfSection` is by definition one along which the section lands in the
-    -- subfunctor; Mathlib states no lemma for it.
-    change F.map _ (F.map φ.op.op x) ∈ (⨆ i, U i).obj _ at hk'
-    rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hk'
-    obtain ⟨i, hi⟩ := hk'
+    obtain ⟨i, hi⟩ := (hmem _).1 (hk k)
     rw [← principalLocalizationMap_hom_toRingHom, Ideal.map_coe, ← hloc]
     exact top_le_iff.1 (((hcomp _ _ i).1 hi).ge.trans (Ideal.map_mono (le_iSup I i)))
   · -- Finitely many elements of the `Iᵢ.map φ` generate the unit ideal of `B`.
@@ -130,11 +132,7 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
     · rw [hrange, Ideal.eq_top_iff_one]
       exact h1
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (ht (hrange ▸ Set.mem_range_self k))
-    -- An arrow of `sieveOfSection` is by definition one along which the section lands in the
-    -- subfunctor; Mathlib states no lemma for it.
-    change F.map _ (F.map φ.op.op x) ∈ (⨆ i, U i).obj _
-    rw [Subfunctor.iSup_obj, Set.mem_iUnion]
-    refine ⟨i, (hcomp _ _ i).2 ?_⟩
+    refine (hmem _).2 ⟨i, (hcomp _ _ i).2 ?_⟩
     rw [hloc]
     refine Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hi) ?_
     rw [principalLocalizationMap_hom_apply]
