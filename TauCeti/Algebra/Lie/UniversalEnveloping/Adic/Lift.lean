@@ -124,9 +124,10 @@ algebra `B` correspond to algebra maps from the integral completed enveloping al
 def envelopingAdicLiftEquiv (hI : I.FG) [IsAdicComplete I B] :
     (L →ₗ⁅R⁆ B) ≃ (I.envelopingAdicCompletion L →ₐ[R] B) where
   toFun := I.envelopingAdicLift
-  invFun g := (g.comp (I.envelopingAdicToCompletionₐ L) : U →ₗ⁅R⁆ B).comp
-    (_root_.UniversalEnvelopingAlgebra.ι R)
-  left_inv φ := LieHom.ext fun x => by simp
+  invFun g := (_root_.UniversalEnvelopingAlgebra.lift R).symm
+    (g.comp (I.envelopingAdicToCompletionₐ L))
+  left_inv φ := by
+    simp only [envelopingAdicLift_comp_toCompletionₐ, Equiv.symm_apply_apply]
   right_inv g := ((I.envelopingAdicLift_unique hI _ g).mp fun x => by simp).symm
 
 /-- The equivalence `envelopingAdicLiftEquiv` is the extension `envelopingAdicLift`. -/
@@ -192,6 +193,20 @@ theorem envelopingAdicMap_comp (g : L' →ₗ⁅R⁆ L'') (f : L →ₗ⁅R⁆ L
     I.envelopingAdicMap (g.comp f) = (I.envelopingAdicMap g).comp (I.envelopingAdicMap f) := by
   rw [envelopingAdicMap, TauCeti.UniversalEnvelopingAlgebra.map_comp,
     extendedIdealCompletionMap_comp, envelopingAdicMap, envelopingAdicMap]
+
+/-- Extending `φ` after the map induced by `f` is the extension of `φ ∘ f`. -/
+@[simp]
+theorem envelopingAdicLift_comp_envelopingAdicMap [IsAdicComplete I B] (φ : L' →ₗ⁅R⁆ B)
+    (f : L →ₗ⁅R⁆ L') :
+    (I.envelopingAdicLift φ).comp (I.envelopingAdicMap f) = I.envelopingAdicLift (φ.comp f) := by
+  have h : (_root_.UniversalEnvelopingAlgebra.lift R φ).comp
+      (TauCeti.UniversalEnvelopingAlgebra.map R f) =
+        _root_.UniversalEnvelopingAlgebra.lift R (φ.comp f) :=
+    _root_.UniversalEnvelopingAlgebra.hom_ext R (LieHom.ext fun x => by
+      simp only [AlgHom.coe_toLieHom, LieHom.comp_apply, AlgHom.comp_apply,
+        TauCeti.UniversalEnvelopingAlgebra.map_ι, _root_.UniversalEnvelopingAlgebra.lift_ι_apply])
+  rw [envelopingAdicLift, envelopingAdicMap,
+    extendedIdealCompletionExtension_comp_extendedIdealCompletionMap, h, envelopingAdicLift]
 
 end Map
 

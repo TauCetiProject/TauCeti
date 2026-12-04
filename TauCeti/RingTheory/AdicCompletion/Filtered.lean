@@ -420,6 +420,16 @@ def extendedIdealCompletionExtension [IsAdicComplete I B] (f : A →ₐ[R] B) :
   (I.extendedIdealToCompletionAlgEquiv (B := B)).symm.toAlgHom.comp
     (I.extendedIdealCompletionMap f)
 
+/-- The canonical image of the extension of `f` in the completion of `B` is the induced map of
+completions. -/
+@[simp]
+theorem toCompletion_extendedIdealCompletionExtension [IsAdicComplete I B]
+    (f : A →ₐ[R] B) (x : I.extendedIdealCompletion A) :
+    (I.map (algebraMap R B)).algFiltration.toCompletion (I.extendedIdealCompletionExtension f x) =
+      I.extendedIdealCompletionMap f x := by
+  rw [← AlgFiltration.toCompletionₐ_apply (R := R)]
+  exact I.extendedIdealToCompletionAlgEquiv.apply_symm_apply (I.extendedIdealCompletionMap f x)
+
 /-- The extension of `f` agrees with `f` on the image of `A`. -/
 @[simp]
 theorem extendedIdealCompletionExtension_toCompletion [IsAdicComplete I B] (f : A →ₐ[R] B)
@@ -427,9 +437,8 @@ theorem extendedIdealCompletionExtension_toCompletion [IsAdicComplete I B] (f : 
     I.extendedIdealCompletionExtension f ((I.map (algebraMap R A)).algFiltration.toCompletion a) =
       f a := by
   rw [extendedIdealCompletionExtension, AlgHom.comp_apply,
-    extendedIdealCompletionMap_toCompletion, AlgEquiv.coe_toAlgHom,
-    ← AlgFiltration.toCompletionₐ_apply (R := R), ← extendedIdealToCompletionAlgEquiv_apply,
-    AlgEquiv.symm_apply_apply]
+    extendedIdealCompletionMap_toCompletion, ← AlgFiltration.toCompletionₐ_apply (R := R)]
+  exact I.extendedIdealToCompletionAlgEquiv.symm_apply_apply (f a)
 
 /-- The extension of `f` restricts to `f` along the canonical map. -/
 @[simp]
@@ -448,13 +457,8 @@ theorem mk_extendedIdealCompletionExtension [IsAdicComplete I B] (f : A →ₐ[R
     Ideal.Quotient.mk _ (I.extendedIdealCompletionExtension f x) =
       Ideal.quotientMapₐ _ f (map_algebraMap_pow_le_comap I f (k + 1))
         (extendedIdealCompletionProjection I k x) := by
-  have h : I.extendedIdealToCompletionₐ B (I.extendedIdealCompletionExtension f x) =
-      I.extendedIdealCompletionMap f x := by
-    rw [← extendedIdealToCompletionAlgEquiv_apply, extendedIdealCompletionExtension,
-      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
-  rw [← extendedIdealCompletionProjection_extendedIdealCompletionMap, ← h,
-    extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
-    extendedIdealCompletionProjection_toCompletion]
+  rw [← extendedIdealCompletionProjection_extendedIdealCompletionMap,
+    ← toCompletion_extendedIdealCompletionExtension, extendedIdealCompletionProjection_toCompletion]
 
 /-- Over a finitely generated ideal, algebra maps from the extended-ideal completion into an
 `I`-adically separated algebra are determined by their restrictions along the canonical map.
@@ -478,11 +482,10 @@ theorem extendedIdealCompletion_algHom_ext (hI : I.FG) [IsHausdorff I B]
       rw [← ker_extendedIdealCompletionProjection I hI k, RingHom.mem_ker, map_sub,
         extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
         extendedIdealCompletionProjection_toCompletion, ha, sub_self]
-    have hg : g₁ x - g₂ x =
-        g₁ (x - I.extendedIdealToCompletionₐ A a) - g₂ (x - I.extendedIdealToCompletionₐ A a) := by
-      rw [map_sub, map_sub, ← AlgHom.comp_apply, ← AlgHom.comp_apply g₂, h,
-        sub_sub_sub_cancel_right]
-    rw [hg]
+    have ha' : g₁ (I.extendedIdealToCompletionₐ A a) = g₂ (I.extendedIdealToCompletionₐ A a) :=
+      AlgHom.congr_fun h a
+    rw [← sub_sub_sub_cancel_right (g₁ x) (g₂ x) (g₁ (I.extendedIdealToCompletionₐ A a)),
+      ← map_sub, ha', ← map_sub]
     exact sub_mem (map_algebraMap_pow_le_comap I g₁ (k + 1) hx)
       (map_algebraMap_pow_le_comap I g₂ (k + 1) hx)
 
@@ -494,6 +497,15 @@ theorem extendedIdealCompletionExtension_unique (hI : I.FG) [IsAdicComplete I B]
     g.comp (I.extendedIdealToCompletionₐ A) = f ↔ g = I.extendedIdealCompletionExtension f := by
   refine ⟨fun hg => extendedIdealCompletion_algHom_ext I hI ?_, fun hg => ?_⟩ <;>
     rw [hg, extendedIdealCompletionExtension_comp_toCompletionₐ]
+
+/-- Extending `g` after the induced map of completions of `f` is the extension of `g ∘ f`. -/
+@[simp]
+theorem extendedIdealCompletionExtension_comp_extendedIdealCompletionMap [IsAdicComplete I B]
+    {C : Type*} [Ring C] [Algebra R C] (g : C →ₐ[R] B) (f : A →ₐ[R] C) :
+    (I.extendedIdealCompletionExtension g).comp (I.extendedIdealCompletionMap f) =
+      I.extendedIdealCompletionExtension (g.comp f) := by
+  rw [extendedIdealCompletionExtension, extendedIdealCompletionExtension,
+    extendedIdealCompletionMap_comp, AlgHom.comp_assoc]
 
 end Extension
 
