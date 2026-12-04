@@ -26,7 +26,7 @@ the action of `B` on `E` is essential (`CStarModule.tendsto_op_smul`).
   `innerForm_eq_inner_smulMap`.
 * `TauCeti.InteriorTensorProduct.unop_inner_tmul_tmul_mulLeftStarHom`: the inner product of
   elementary tensors in `E ⊗_B B`, `⟨x ⊗ b, x' ⊗ b'⟩ = b* ⟨x, x'⟩ b'`.
-* `TauCeti.InteriorTensorProduct.rightUnitor E : CStarModuleUnitary Bᵐᵒᵖ (E ⊗_B B) E`, with
+* `TauCeti.InteriorTensorProduct.rightUnitor B E : CStarModuleUnitary Bᵐᵒᵖ (E ⊗_B B) E`, with
   `rightUnitor_ofTensor`, `rightUnitor_tmul` and `rightUnitor_symm_op_smul`.
 
 ## References
