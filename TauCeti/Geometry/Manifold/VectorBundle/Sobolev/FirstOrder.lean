@@ -58,6 +58,8 @@ Cauchy–Riemann operator on a closed surface, with `L` the complex antilinear p
 
 ## Main definitions
 
+* `TauCeti.FiniteBundleAtlas.zeroOrderMulL`: multiplication by the zeroth-order term `Zᵢ` of `D`
+  in chart `i`, as a bounded map on order-`k` components.
 * `TauCeti.FiniteBundleAtlas.zeroOrderL`: the zeroth-order term `Zᵢ` of `D` in chart `i`, as a
   bounded map from order-`k + 1` chart data to order-`k` components, at every order `k`.
 * `TauCeti.FiniteBundleAtlas.firstOrderSobolevL`: the bounded realization of `L (d uᵢ) + Zᵢ uᵢ`
@@ -67,8 +69,9 @@ Cauchy–Riemann operator on a closed surface, with `L` the complex antilinear p
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.zeroOrderL_apply_ae`: the components of the zeroth-order term are
-  those of `Zᵢ uᵢ`.
+* `TauCeti.FiniteBundleAtlas.zeroOrderL_apply`, `TauCeti.FiniteBundleAtlas.zeroOrderL_apply_ae`:
+  the zeroth-order term is the multiplier by `Zᵢ` applied to the lowered chart data, so its
+  components are those of `Zᵢ uᵢ`.
 * `TauCeti.FiniteBundleAtlas.lowerOrderL_zeroOrderL`: the zeroth-order term commutes with
   forgetting the highest weak derivative.
 * `TauCeti.FiniteBundleAtlas.exists_norm_zeroOrderL_le_norm_lowerOrderL`: the zeroth-order term of
@@ -82,8 +85,9 @@ Cauchy–Riemann operator on a closed surface, with `L` the complex antilinear p
   `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevSuccL_ae`: the components and the chart
   formula `L (Duᵢ) + Zᵢ uᵢ` of the realization at order `k + 1`.
 * `TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL_zero`,
+  `TauCeti.FiniteBundleAtlas.lowerOrdersL_firstOrderSobolevSuccL_add`,
   `TauCeti.FiniteBundleAtlas.lowerOrderL_firstOrderSobolevSuccL`: at `k = 0` it is
-  `firstOrderSobolevL`, and it commutes with forgetting the highest weak derivative.
+  `firstOrderSobolevL`, and it commutes with forgetting any number of weak derivatives.
 * `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae`: on
   `C^{k+1}` sections the realization at order `k + 1` is `D`.
 -/
@@ -113,35 +117,40 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 /-! ### The zeroth-order term -/
 
+/-- Multiplication by the zeroth-order term `Zᵢ` of `D` in chart `i` on order-`k` components: the
+multiplier `TauCeti.Wkp.contDiffOnCLMApplyL` by the smooth coefficient `Zᵢ`, which is smooth on a
+neighbourhood of the compact closure of the chart image. -/
+def zeroOrderMulL (k : ℕ) {i : Fin A.n}
+    (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)) :
+    (Fin (finrank ℝ F) → Wkp μ (A.sectionChartData.image i) p k) →L[ℝ]
+      (Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ (A.sectionChartData.image i) p k) :=
+  Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
+    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
+    (A.isCompact_closure_image i)
+    (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
+    (finBasis ℝ (E →L[ℝ] F)) hZ
+
 /-- The zeroth-order term `Zᵢ` of `D` in chart `i`, applied at order `k` to the components of a
-tuple of order `k + 1`: the multiplier `TauCeti.Wkp.contDiffOnCLMApplyL` by the smooth coefficient
-`Zᵢ`, after forgetting the highest weak derivative of each component. -/
+tuple of order `k + 1`: the multiplier `TauCeti.FiniteBundleAtlas.zeroOrderMulL` by `Zᵢ`, after
+forgetting the highest weak derivative of each component. -/
 def zeroOrderL (k : ℕ) {i : Fin A.n}
     (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)) :
     A.sectionChartData.SobolevData μ p (k + 1) →L[ℝ]
       (Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ (A.sectionChartData.image i) p k) :=
-  (Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-    (A.isCompact_closure_image i)
-    (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
-    (finBasis ℝ (E →L[ℝ] F)) hZ).comp
+  (A.zeroOrderMulL μ p k hZ).comp
     ((ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ F) ↦ Wkp.lowerOrderL k).comp
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun i : Fin A.sectionChartData.n ↦
         ∀ _ : Fin (finrank ℝ F), Wkp μ (A.sectionChartData.image i) p (k + 1)) i))
 
 /-- The zeroth-order term is the multiplier by `Zᵢ` applied to the chart-`i` components of the tuple
 with their highest weak derivatives forgotten. -/
-private theorem zeroOrderL_apply (k : ℕ) {i : Fin A.n}
+theorem zeroOrderL_apply (k : ℕ) {i : Fin A.n}
     (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet))
     (w : A.sectionChartData.SobolevData μ p (k + 1)) :
-    A.zeroOrderL μ p k hZ w =
-      Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
-        ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-        (A.isCompact_closure_image i)
-        (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
-        (finBasis ℝ (E →L[ℝ] F)) hZ (fun j ↦ Wkp.lowerOrderL k (w i j)) := by
+    A.zeroOrderL μ p k hZ w = A.zeroOrderMulL μ p k hZ (fun j ↦ Wkp.lowerOrderL k (w i j)) := by
   have hvalues :
       (ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ F) ↦ Wkp.lowerOrderL
         (mu := μ) (Omega := A.sectionChartData.image i) (p := p) k)
@@ -168,12 +177,10 @@ theorem zeroOrderL_apply_ae (k : ℕ) {i : Fin A.n}
         (finBasis ℝ (E →L[ℝ] F)).repr (A.chartZeroOrder D i y
           (A.sectionChartData.chartValueL μ p (k + 1) i w y)) c := by
   refine ae_all_iff.2 fun c ↦ ?_
-  have hz := Wkp.value_contDiffOnCLMApplyL_ae (mu := μ) (Omega := A.sectionChartData.image i)
-    (p := p) (g := A.chartZeroOrder D i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-    (A.isCompact_closure_image i)
-    (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
-    (finBasis ℝ (E →L[ℝ] F)) hZ (fun j ↦ Wkp.lowerOrderL k (w i j)) c
+  -- `zeroOrderMulL` is the multiplier `Wkp.contDiffOnCLMApplyL`, whose values are known
+  have hz : Wkp.value k (A.zeroOrderMulL μ p k hZ (fun j ↦ Wkp.lowerOrderL k (w i j)) c)
+      =ᵐ[μ.restrict (A.sectionChartData.image i)] _ :=
+    Wkp.value_contDiffOnCLMApplyL_ae _ _ _ k _ _ hZ _ c
   -- the chart value of the lowered tuple is that of `w` (`chartValueL_lowerOrderL`)
   filter_upwards [hz, A.sectionChartData.chartValueL_apply_ae μ p k i
     (fun i j ↦ Wkp.lowerOrderL k (w i j))] with y hy hv
@@ -203,11 +210,7 @@ theorem exists_norm_zeroOrderL_le_norm_lowerOrderL (k : ℕ) {i : Fin A.n}
     ∃ K, 0 ≤ K ∧ ∀ w : SobolevSection A μ p (k + 1),
       ‖A.zeroOrderL μ p k hZ (w : A.sectionChartData.SobolevData μ p (k + 1))‖ ≤
         K * ‖A.sectionChartData.lowerOrderL μ p k w‖ := by
-  set Φ := Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-    (A.isCompact_closure_image i)
-    (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
-    (finBasis ℝ (E →L[ℝ] F)) hZ (mu := μ) (p := p)
+  set Φ := A.zeroOrderMulL μ p k hZ
   refine ⟨‖Φ‖, norm_nonneg _, fun w ↦ ?_⟩
   -- the zeroth-order term is `Φ` applied to the chart-`i` components of the lowered section
   have h : A.zeroOrderL μ p k hZ (w : A.sectionChartData.SobolevData μ p (k + 1)) =
@@ -636,6 +639,27 @@ theorem firstOrderSobolevSuccL_zero :
     A.chartValueL_firstOrderSobolevL_ae μ p L hZ hL hZ' w hDu] with y h₁ h₂
   rw [h₁, h₂]
 
+/-- **Compatibility with the order.** Forgetting the `d` highest weak derivatives of the
+realization of a Sobolev section of order `k + d + 1` gives the realization of the section regarded
+as one of order `k + 1`. -/
+theorem lowerOrdersL_firstOrderSobolevSuccL_add (d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
+    A.tangentHom.sectionChartData.lowerOrdersL μ p k d
+        (A.firstOrderSobolevSuccL μ p (k + d) L hZ hL hZ' w) =
+      A.firstOrderSobolevSuccL μ p k L hZ hL hZ'
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) := by
+  refine SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
+    (ae_image_tangentHom_iff A μ i).2 ?_
+  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL_chartDerivDataL μ p (k + d) i w
+  have hlow : A.sectionChartData.chartValueL μ p (k + 1) i
+      (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) =
+        A.sectionChartData.chartValueL μ p (k + d + 1) i w :=
+    (A.sectionChartData.chartValueL_lowerOrdersL μ p (k + 1) d _ i).trans
+      (A.sectionChartData.chartValueL_eqRec μ p (Nat.add_right_comm k d 1) w i)
+  rw [A.tangentHom.sectionChartData.chartValueL_lowerOrdersL μ p k d _ i]
+  filter_upwards [A.chartValueL_firstOrderSobolevSuccL_ae μ p (k + d) L hZ hL hZ' w hDu,
+    A.chartValueL_firstOrderSobolevSuccL_ae μ p k L hZ hL hZ' _ (hlow ▸ hDu)] with y h₁ h₂
+  rw [h₁, h₂, hlow]
+
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the realization of
 a Sobolev section of order `k + 2` gives the realization of the section regarded as one of order
 `k + 1`. -/
@@ -645,20 +669,9 @@ theorem lowerOrderL_firstOrderSobolevSuccL (w : SobolevSection A μ p (k + 1 + 1
         (A.firstOrderSobolevSuccL μ p (k + 1) L hZ hL hZ' w) =
       A.firstOrderSobolevSuccL μ p k L hZ hL hZ'
         (A.sectionChartData.lowerOrderL μ p (k + 1) w) := by
-  refine SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
-    (ae_image_tangentHom_iff A μ i).2 ?_
-  have hlow := A.sectionChartData.chartValueL_coe_lowerOrderL μ p (k + 1) w i
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL_chartDerivDataL μ p (k + 1) i w
-  have hcoe : A.tangentHom.sectionChartData.chartValueL μ p k i
-      (A.tangentHom.sectionChartData.lowerOrderL μ p k
-        (A.firstOrderSobolevSuccL μ p (k + 1) L hZ hL hZ' w)) =
-      A.tangentHom.sectionChartData.chartValueL μ p (k + 1) i
-        (A.firstOrderSobolevSuccL μ p (k + 1) L hZ hL hZ' w) :=
-    A.tangentHom.sectionChartData.chartValueL_coe_lowerOrderL μ p k _ i
-  rw [hcoe]
-  filter_upwards [A.chartValueL_firstOrderSobolevSuccL_ae μ p (k + 1) L hZ hL hZ' w hDu,
-    A.chartValueL_firstOrderSobolevSuccL_ae μ p k L hZ hL hZ' _ (hlow ▸ hDu)] with y h₁ h₂
-  rw [h₁, h₂, hlow]
+  have h := A.lowerOrdersL_firstOrderSobolevSuccL_add μ p k L hZ hL hZ' 1 w
+  rw [SectionChartData.lowerOrdersL_one, SectionChartData.lowerOrdersL_one] at h
+  exact h
 
 variable {A μ p k L hZ hL hZ'} in
 /-- **Agreement on smooth sections.** If `D` reads in every chart as `L (d sᵢ) + Zᵢ sᵢ` on `C¹`

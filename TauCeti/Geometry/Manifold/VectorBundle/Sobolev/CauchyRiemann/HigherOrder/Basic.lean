@@ -164,30 +164,9 @@ as one of order `k + 1`. -/
 theorem zeroOneLowerOrdersL_sobolevSuccL_add (d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
     zeroOneLowerOrdersL A μ p k d (hD.sobolevSuccL A hDs μ p (k + d) w) =
       hD.sobolevSuccL A hDs μ p k
-        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) := by
-  refine Subtype.ext <| SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
-    (ae_image_tangentHom_iff A μ i).2 ?_
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL_chartDerivDataL μ p (k + d) i w
-  have hlow : A.sectionChartData.chartValueL μ p (k + 1) i
-      (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) =
-        A.sectionChartData.chartValueL μ p (k + d + 1) i w :=
-    (A.sectionChartData.chartValueL_lowerOrdersL μ p (k + 1) d _ i).trans
-      (A.sectionChartData.chartValueL_eqRec μ p (Nat.add_right_comm k d 1) w i)
-  have hDu' : HasWeakFDerivOn μ (A.image i) (A.sectionChartData.chartValueL μ p (k + 1) i
-      (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w))) _ :=
-    hlow ▸ hDu
-  have hcoe : A.tangentHom.sectionChartData.chartValueL μ p k i
-      ((zeroOneLowerOrdersL A μ p k d (hD.sobolevSuccL A hDs μ p (k + d) w) :
-        SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k) =
-      A.tangentHom.sectionChartData.chartValueL μ p (k + d) i
-        ((hD.sobolevSuccL A hDs μ p (k + d) w : SobolevSection A.tangentHom μ p (k + d)) :
-          A.tangentHom.sectionChartData.SobolevData μ p (k + d)) := by
-    rw [coe_zeroOneLowerOrdersL]
-    exact A.tangentHom.sectionChartData.chartValueL_lowerOrdersL μ p k d _ i
-  rw [hcoe]
-  filter_upwards [chartValueL_sobolevSuccL_ae A hD hDs μ p (k + d) w hDu,
-    chartValueL_sobolevSuccL_ae A hD hDs μ p k _ hDu'] with y h₁ h₂
-  rw [h₁, h₂, hlow]
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) :=
+  Subtype.ext <| (coe_zeroOneLowerOrdersL d _).trans
+    (A.lowerOrdersL_firstOrderSobolevSuccL_add μ p k _ _ _ _ d w)
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the realization of
 a Sobolev section of order `k + 2` gives the realization of the section regarded as one of order

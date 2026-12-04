@@ -74,6 +74,9 @@ of order `k`, and the `W^{k+1,p}` norm of a function is controlled by its `W^{k,
 * `IsCovariantDerivativeOn.chartValueL_sobolevL_ae`,
   `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ae`: in chart `i` the realization is
   `Duᵢ + Zᵢ uᵢ`, for any weak derivative `Duᵢ` of the chart data `uᵢ`.
+* `IsCovariantDerivativeOn.sobolevSuccL_apply`: the components of the realization at order
+  `k + 1` are those of the weak derivative of the chart data plus those of the connection form
+  applied to them.
 * `IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`,
   `IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`,
   `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ofContMDiffSection_ae`: on `C^{k+1}` sections
@@ -191,6 +194,27 @@ theorem chartValueL_sobolevSuccL_ae (k : ℕ) (w : SobolevSection A μ p (k + 1)
         Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) :=
   A.chartValueL_firstOrderSobolevSuccL_ae μ p k _ _ _ _ w hDu
 
+/-- **The components of the realization.** The `a`th component in chart `i` of the realization at
+order `k + 1` of a Sobolev section `w` is the restriction to the chart image of the atlas of
+one-forms of the `a`th component `chartDerivDataL` of the weak derivative of the chart data of `w`,
+plus that of the connection form applied to `w`. -/
+theorem sobolevSuccL_apply (k : ℕ) (w : SobolevSection A μ p (k + 1)) (i : Fin A.n)
+    (a : Fin (finrank ℝ (E →L[ℝ] F))) :
+    (hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k) i a =
+      Wkp.restrictL (sectionChartData_image_tangentHom A i).le k
+        (A.sectionChartData.chartDerivDataL μ p k i w a +
+          A.zeroOrderL μ p k ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) w a) := by
+  -- the identity acts on the components as the identity
+  have hid (U : TopologicalSpace.Opens E) (d : Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ U p k) :
+      SectionChartData.fiberMap μ p k (ContinuousLinearMap.id ℝ (E →L[ℝ] F)) le_rfl d a = d a := by
+    rw [SectionChartData.fiberMap_apply]
+    simp [Matrix.one_apply]
+  refine (A.firstOrderSobolevSuccL_apply μ p k _ _ _ _ w i a).trans ?_
+  rw [hid]
+  -- the two sides differ only in the chart index type, `Fin A.n` or
+  -- `Fin A.tangentHom.sectionChartData.n`
+  rfl
+
 /-- **Agreement at order one.** The realization from `W^{1,p}` (the case `k = 0`) is
 `IsCovariantDerivativeOn.sobolevL`. -/
 @[simp]
@@ -231,21 +255,12 @@ private theorem chartDerivDataL_eq_sub (k : ℕ) (w : SobolevSection A μ p (k +
           (sectionChartData_image_tangentHom A i).ge k
           ((hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k) i a) -
         A.zeroOrderL μ p k ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) w a := by
-  -- the identity acts on the components as the identity
-  have hid (U : TopologicalSpace.Opens E) (d : Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ U p k) :
-      SectionChartData.fiberMap μ p k (ContinuousLinearMap.id ℝ (E →L[ℝ] F)) le_rfl d a = d a := by
-    rw [SectionChartData.fiberMap_apply]
-    simp [Matrix.one_apply]
   -- restricting the components of `∇w` back to the chart image of `A` undoes `restrictL`
   have h := congrArg (Wkp.restrictL (U := A.sectionChartData.image i)
     (Omega := A.tangentHom.sectionChartData.image i) (sectionChartData_image_tangentHom A i).ge k)
-    (A.firstOrderSobolevSuccL_apply μ p k (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
-      (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
-      (fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v)
-      w i a)
-  refine eq_sub_of_add_eq (Eq.symm (h.trans ((Wkp.restrictL_restrictL _ _ k _).trans
-    ((Wkp.restrictL_self k _).trans ?_))))
-  rw [hid]
+    (hcov.sobolevSuccL_apply hs A μ p k w i a)
+  exact eq_sub_of_add_eq (Eq.symm (h.trans ((Wkp.restrictL_restrictL _ _ k _).trans
+    (Wkp.restrictL_self k _))))
 
 include hcov hs in
 /-- **The finite-chart norm is bounded by the connection norm.** For a smooth covariant derivative
