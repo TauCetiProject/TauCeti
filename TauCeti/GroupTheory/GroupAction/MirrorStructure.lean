@@ -237,14 +237,11 @@ theorem proj_smul (h : G) (p : M.Unfolding) : M.proj (h • p) = M.proj p :=
 /-- Two points of the unfolding lie in the same `G`-orbit if and only if they have the same
 projection to `Q`. -/
 theorem mem_orbit_iff {p q : M.Unfolding} : p ∈ orbit G q ↔ M.proj p = M.proj q := by
+  refine ⟨fun ⟨k, hk⟩ => hk ▸ M.proj_smul k q, fun hpq => ?_⟩
   induction p using Unfolding.induction_on with | point g x => ?_
   induction q using Unfolding.induction_on with | point h y => ?_
-  refine ⟨?_, fun hxy => ?_⟩
-  · rintro ⟨k, hk⟩
-    rw [← hk]
-    exact M.proj_smul k _
-  · obtain rfl : x = y := hxy
-    exact ⟨g * h⁻¹, by simp⟩
+  obtain rfl : x = y := hpq
+  exact ⟨g * h⁻¹, by simp⟩
 
 /-- The projection to `Q` induces a bijection from the orbit space of the unfolding onto `Q`. -/
 def orbitQuotientEquiv : orbitRel.Quotient G M.Unfolding ≃ Q where
