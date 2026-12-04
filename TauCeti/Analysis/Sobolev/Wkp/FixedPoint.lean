@@ -171,19 +171,18 @@ and `M'` be complete subspaces (for instance of functions with zero boundary val
 `Lₜ = lineMap T₀ T₁ t` and `L'ₜ = lineMap T₀' T₁' t`. Suppose that
 
 * `Lₜ z₁` and `L'ₜ z₂` agree almost everywhere whenever `z₁` and `z₂` do;
-* `‖T₁ z - T₀ z‖ ≤ K ‖z‖` and `‖T₁' z - T₀' z‖ ≤ K ‖z‖`;
 * `‖u‖ ≤ C ‖Lₜ u‖` on `M` and `‖u‖ ≤ C ‖L'ₜ u‖` on `M'` for every `t ∈ [0, 1]`;
 * `T₀` maps `M` onto `L^q`, `T₀'` maps `M'` onto `L^{q'}`, and solutions in `M` and `M'` of
   `T₀ v = T₀' w` agree almost everywhere.
 
 Then solutions `v ∈ M` and `w ∈ M'` of `T₁ v = T₁' w` agree almost everywhere. Every `Lₜ` is onto
 by the method of continuity, and agreement passes from `t` to every `s` with
-`C K |t - s| ≤ 1 / 2`, so it holds along the connected segment `[0, 1]`. -/
-theorem value_ae_eq_of_lineMap_ae_eq [CompleteSpace M] [CompleteSpace M'] {K C : ℝ}
+`C K |t - s| ≤ 1 / 2`, where `K = max ‖T₁ - T₀‖ ‖T₁' - T₀'‖`, so it holds along the connected
+segment `[0, 1]`. -/
+theorem value_ae_eq_of_lineMap_ae_eq [CompleteSpace M] [CompleteSpace M'] {C : ℝ}
     (hC : 0 ≤ C)
     (hTT' : ∀ (τ : ℝ) z₁ z₂, (value k z₁ : E → ℝ) =ᵐ[mu.restrict Omega] value k z₂ →
       ⇑(AffineMap.lineMap T₀ T₁ τ z₁) =ᵐ[ν] ⇑(AffineMap.lineMap T₀' T₁' τ z₂))
-    (hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖) (hT'K : ∀ z, ‖T₁' z - T₀' z‖ ≤ K * ‖z‖)
     (hnorm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u ∈ M, ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
     (hnorm' : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u ∈ M', ‖u‖ ≤ C * ‖AffineMap.lineMap T₀' T₁' t u‖)
     (hsurj : ∀ g, ∃ u ∈ M, T₀ u = g) (hsurj' : ∀ g, ∃ u ∈ M', T₀' u = g)
@@ -205,6 +204,14 @@ theorem value_ae_eq_of_lineMap_ae_eq [CompleteSpace M] [CompleteSpace M'] {K C :
         rw [AffineMap.lineMap_lineMap_right]
         exact hnorm' _ ⟨mul_nonneg hτ.1 ht.1, (mul_le_of_le_one_left ht.1 hτ.2).trans ht.2⟩ u
           hu⟩) hsurj' g).exists
+  -- The ends of both segments differ by at most `K = max ‖T₁ - T₀‖ ‖T₁' - T₀'‖` in operator norm.
+  set K := max ‖T₁ - T₀‖ ‖T₁' - T₀'‖
+  have hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖ := fun z => by
+    rw [← sub_apply]
+    exact ((T₁ - T₀).le_opNorm z).trans (by gcongr; exact le_max_left _ _)
+  have hT'K : ∀ z, ‖T₁' z - T₀' z‖ ≤ K * ‖z‖ := fun z => by
+    rw [← sub_apply]
+    exact ((T₁' - T₀').le_opNorm z).trans (by gcongr; exact le_max_right _ _)
   -- `P t`: solutions in `M` and `M'` of `Lₜ v = L'ₜ w` agree. It passes from `t` to nearby `s`.
   let P : ℝ → Prop := fun t => ∀ v ∈ M, ∀ w ∈ M',
     ⇑(AffineMap.lineMap T₀ T₁ t v) =ᵐ[ν] ⇑(AffineMap.lineMap T₀' T₁' t w) →

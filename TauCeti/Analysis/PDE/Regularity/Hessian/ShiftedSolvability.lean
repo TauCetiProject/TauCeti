@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
 import TauCeti.Analysis.PDE.Regularity.Hessian.Sobolev
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
-import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -255,8 +254,8 @@ end Segment
 
 /-- **The segment with one bound.** For `1 < p < ∞` and `a` uniformly elliptic with vanishing mean
 oscillation there are, for every `μ`, the shifted operators `T₀ μ u = Δu - μ u` and
-`T₁ μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(ℝ^{n+1})` to `Lᵖ(ℝ^{n+1})`, with
-`‖T₁ μ u - T₀ μ u‖ ≤ K ‖D²u‖`, and constants `C ≥ 0` and `λ₀ ≥ 1` such that
+`T₁ μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(ℝ^{n+1})` to `Lᵖ(ℝ^{n+1})`, and constants `C ≥ 0`
+and `λ₀ ≥ 1` such that
 `‖u‖ ≤ C ‖lineMap (T₀ μ) (T₁ μ) t u‖` for every `μ ≥ λ₀`, `t ∈ [0, 1]` and
 `u ∈ W^{2,p}(ℝ^{n+1})`. -/
 private theorem exists_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
@@ -266,14 +265,13 @@ private theorem exists_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     ∃ (T₀ T₁ : ℝ → Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2 →L[ℝ]
         Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-      (K C lam₀ : ℝ), 0 ≤ K ∧ 0 ≤ C ∧ 1 ≤ lam₀ ∧
+      (C lam₀ : ℝ), 0 ≤ C ∧ 1 ≤ lam₀ ∧
       (∀ μ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))),
         T₀ μ u x = contraction 1 (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
       (∀ μ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))),
         T₁ μ u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
-      (∀ μ u, ‖T₁ μ u - T₀ μ u‖ ≤ K * ‖Wkp.iteratedGradient 1 u‖) ∧
       ∀ μ : ℝ, lam₀ ≤ μ → ∀ t ∈ Icc (0 : ℝ) 1,
         ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
         ‖u‖ ≤ C * ‖AffineMap.lineMap (T₀ μ) (T₁ μ) t u‖ := by
@@ -312,8 +310,7 @@ private theorem exists_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
       refine ⟨lam₁, fun μ hμ u => h μ hμ u _ ?_⟩
       rw [← Measure.ae_restrict_coe_opens_top]
       exact ae_sum_mul_inner_sub_mul_eq_lineMap_apply (hT₀ μ) (hT₁ μ) t u
-  refine ⟨T₀, T₁, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hT₀, hT₁,
-    fun μ u => norm_sub_le_mul_norm_iteratedGradient hell (hT₀ μ) (hT₁ μ) u,
+  refine ⟨T₀, T₁, 2 * C, max lam₀ 1, by positivity, le_max_right _ _, hT₀, hT₁,
     fun μ hμ t ht u => ?_⟩
   exact (Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) u)
@@ -364,7 +361,7 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
         ∃! u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
           ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
-  obtain ⟨T₀, T₁, -, C, lam₀, -, -, hlam₀, hT₀, hT₁, -, hnorm⟩ := exists_segment hp hp_top hvmo hell
+  obtain ⟨T₀, T₁, C, lam₀, -, hlam₀, hT₀, hT₁, hnorm⟩ := exists_segment hp hp_top hvmo hell
   refine ⟨lam₀, zero_lt_one.trans_le hlam₀, fun μ hμ f => ?_⟩
   have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
@@ -407,9 +404,9 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
           ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 w x) →
         (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-  obtain ⟨T₀, T₁, K₁, C₁, lam₁, hK₁, hC₁, hlam₁, hT₀, hT₁, hTK, hnorm₁⟩ :=
+  obtain ⟨T₀, T₁, C₁, lam₁, hC₁, hlam₁, hT₀, hT₁, hnorm₁⟩ :=
     exists_segment hp hp_top hvmo hell
-  obtain ⟨T₀', T₁', K₂, C₂, lam₂, hK₂, hC₂, -, hT₀', hT₁', hT'K, hnorm₂⟩ :=
+  obtain ⟨T₀', T₁', C₂, lam₂, hC₂, -, hT₀', hT₁', hnorm₂⟩ :=
     exists_segment hr hr_top hvmo hell
   refine ⟨max lam₁ lam₂, zero_lt_one.trans_le (hlam₁.trans (le_max_left _ _)),
     fun μ hμ u w h => ?_⟩
@@ -418,12 +415,8 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
       (Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ q 2)) :=
     completeSpace_coe_iff_isComplete.2 (by simpa using isComplete_univ)
   rw [← Measure.ae_restrict_coe_opens_top]
-  refine Wkp.value_ae_eq_of_lineMap_ae_eq (M := ⊤) (M' := ⊤) (K := K₁ + K₂) (add_nonneg hC₁ hC₂)
+  refine Wkp.value_ae_eq_of_lineMap_ae_eq (M := ⊤) (M' := ⊤) (add_nonneg hC₁ hC₂)
     (fun τ z₁ z₂ hz => lineMap_apply_ae_eq_of_value_ae_eq (hT₀ μ) (hT₁ μ) (hT₀' μ) (hT₁' μ) τ hz)
-    (fun z => (hTK μ z).trans (mul_le_mul (by linarith) (Wkp.norm_iteratedGradient_le 1 z)
-      (norm_nonneg _) (by linarith)))
-    (fun z => (hT'K μ z).trans (mul_le_mul (by linarith) (Wkp.norm_iteratedGradient_le 1 z)
-      (norm_nonneg _) (by linarith)))
     (fun t ht v _ =>
       (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht v).trans (by gcongr; linarith))
     (fun t ht v _ =>

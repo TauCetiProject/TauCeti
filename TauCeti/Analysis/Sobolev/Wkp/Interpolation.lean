@@ -51,8 +51,6 @@ derivatives falling on `ζ` produce the terms `‖∇u‖_p` that this inequalit
   arbitrary smooth cutoff `η` that is one on `S` and supported in a general open `Ω`, with the
   cutoff's gradient and Hessian bounds `c₁, c₂` as parameters; the Hessian of the product is
   estimated by `TauCeti.Wkp.norm_iteratedGradient_one_le_of_value_ae_eq_mul`.
-* `TauCeti.Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm`: for `μ ≥ 1`, the weighted norm
-  `μ ‖u‖_p + √μ ‖∇u‖_p + ‖D²u‖_p` of shifted estimates bounds the `W^{2,p}(Ω)` norm.
 
 ## The argument
 
@@ -443,21 +441,6 @@ theorem Wkp.exists_lpNorm_gradient_ball_le (hp_top : p ≠ ⊤) :
   rw [← lpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset hsU hvg)]
   rw [add_assoc]
   exact key
-
-/-- **The weighted `W^{2,p}` norm.** For `μ ≥ 1`, the norm `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, in which
-estimates for `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` with a large shift `μ` are stated, bounds the `W^{2,p}(Ω)` norm
-of `u`. -/
-theorem Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
-    (u : Wkp mu Omega p 2) :
-    ‖u‖ ≤ μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-      ‖Wkp.iteratedGradient 1 u‖ := by
-  have h₁ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
-  have h₂ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  rw [Wkp.lowerOrder_zero, Wkp.value_lowerOrder_one] at h₂
-  have h₃ := le_mul_of_one_le_left (norm_nonneg (Wkp.value 2 u)) hμ
-  have h₄ := le_mul_of_one_le_left (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)))
-    (Real.one_le_sqrt.2 hμ)
-  linarith
 
 end Sobolev
 
