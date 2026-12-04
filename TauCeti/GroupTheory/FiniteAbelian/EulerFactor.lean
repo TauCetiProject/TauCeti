@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.GroupTheory.Coset.Fiber
@@ -31,6 +32,8 @@ the product of Dirichlet Euler factors with the splitting of that prime in a cyc
   `∏ φ : G →* Rˣ, (1 - C (φ g) * X) = (1 - X ^ orderOf g) ^ (Nat.card G / orderOf g)`.
 * `CommGroup.prod_one_sub_monoidHom_mul`: the evaluated form
   `∏ φ : G →* Rˣ, (1 - φ g * z) = (1 - z ^ orderOf g) ^ (Nat.card G / orderOf g)`.
+* `CommGroup.finprod_one_sub_C_monoidHom_mul_X_of_inertia`: the product over the characters
+  that kill a subgroup is the product over the character group of the quotient.
 
 ## References
 
@@ -115,5 +118,30 @@ theorem prod_one_sub_monoidHom_mul (g : G) (z : R) :
       (1 - z ^ orderOf g) ^ (Nat.card G / orderOf g) := by
   have h := congrArg (Polynomial.eval z) (prod_one_sub_C_monoidHom_mul_X (R := R) g)
   simpa [eval_prod] using h
+
+omit [HasEnoughRootsOfUnity R (Monoid.exponent G)] in
+/-- The product of the linear Euler polynomials of the characters trivial on `I`, with the other
+characters contributing `1`. Its degree and exponent are read on `G ⧸ I`. This is the quotient
+character argument of Axiom Math's `inertiaCharacterDeterminant` in *DedekindZetaZeroFree*. -/
+theorem finprod_one_sub_C_monoidHom_mul_X_of_inertia (I : Subgroup G)
+    [HasEnoughRootsOfUnity R (Monoid.exponent (G ⧸ I))] (g : G) :
+    (∏ᶠ χ : {χ : G →* Rˣ // I ≤ χ.ker}, (1 - C ((χ.val g : Rˣ) : R) * X)) =
+      (1 - X ^ orderOf (QuotientGroup.mk' I g)) ^
+        (Nat.card (G ⧸ I) / orderOf (QuotientGroup.mk' I g)) := by
+  classical
+  let E : {χ : G →* Rˣ // I ≤ χ.ker} ≃ (MonoidHom.domRestrictHom I Rˣ).ker :=
+    Equiv.subtypeEquivRight fun χ => by
+      rw [MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_eq_one_iff]
+      exact Iff.rfl
+  let e : {χ : G →* Rˣ // I ≤ χ.ker} ≃ ((G ⧸ I) →* Rˣ) :=
+    E.trans (MonoidHom.domRestrictHomKerEquiv Rˣ I).toEquiv
+  let : Fintype {χ : G →* Rˣ // I ≤ χ.ker} := Fintype.ofFinite _
+  rw [finprod_eq_prod_of_fintype, ← prod_one_sub_C_monoidHom_mul_X (R := R)
+    (QuotientGroup.mk' I g), ← Equiv.prod_comp e]
+  apply Finset.prod_congr rfl
+  intro χ _
+  have hval : e χ (QuotientGroup.mk' I g) = χ.val g :=
+    MonoidHom.domRestrictHomKerEquiv_apply_coe Rˣ I (E χ) g
+  simp only [hval]
 
 end CommGroup
