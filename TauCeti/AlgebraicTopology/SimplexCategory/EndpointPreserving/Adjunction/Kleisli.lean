@@ -60,12 +60,38 @@ theorem botKleisliIso_functor_map_succ {X Y : Kleisli adjoinBotAdjunction.toMona
   rw [hmap, Adjunction.kleisliComparison_map]
   exact adjoinBotAdjunction_homEquiv_symm_apply_succ X.of (adjoinBot.obj Y.of) α.of i
 
+/-- The inverse removes the bottom vertex adjoined to an augmented ordinal. -/
+theorem botKleisliIso_inverse_obj_adjoinBot (X : AugmentedSimplexCategory) :
+    botKleisliIso.inverse.obj (adjoinBot.obj X) = Kleisli.mk _ X := by
+  simpa only [botKleisliIso] using
+    adjoinBotAdjunction.kleisliIso_inverse_obj_obj adjoinBot_obj_bijective X
+
 /-- The inverse at `[n]` is the augmented ordinal with `n` elements. -/
 @[simp]
 theorem botKleisliIso_inverse_obj_mk (n : ℕ) :
     botKleisliIso.inverse.obj (BotPreserving.mk n) = Kleisli.mk _ (ofCard n) := by
-  simpa only [botKleisliIso, adjoinBot_obj, card_ofCard] using
-    adjoinBotAdjunction.kleisliIso_inverse_obj_obj adjoinBot_obj_bijective (ofCard n)
+  simpa only [adjoinBot_obj, card_ofCard] using
+    botKleisliIso_inverse_obj_adjoinBot (ofCard n)
+
+/-- The inverse ordinal has one vertex for each non-bottom vertex of the original ordinal. -/
+@[simp]
+theorem botKleisliIso_inverse_obj_card (X : BotPreserving) :
+    (botKleisliIso.inverse.obj X).of.card = X.obj.len := by
+  obtain ⟨⟨n⟩⟩ := X
+  simp only [botKleisliIso_inverse_obj_mk, Kleisli.of_mk, card_ofCard]
+
+/-- The inverse comparison is adjunction transposition, with transports identifying
+its objects with the augmented ordinals of old vertices. -/
+@[simp]
+theorem botKleisliIso_inverse_map
+    {X Y : AugmentedSimplexCategory} (α : adjoinBot.obj X ⟶ adjoinBot.obj Y) :
+    botKleisliIso.inverse.map α =
+      eqToHom (botKleisliIso_inverse_obj_adjoinBot X) ≫
+        (⟨adjoinBotAdjunction.homEquiv X (adjoinBot.obj Y) α⟩ :
+          Kleisli.mk adjoinBotAdjunction.toMonad X ⟶ Kleisli.mk _ Y) ≫
+        eqToHom (botKleisliIso_inverse_obj_adjoinBot Y).symm := by
+  simpa only [botKleisliIso] using
+    adjoinBotAdjunction.kleisliIso_inverse_map adjoinBot_obj_bijective α
 
 /-- After identifying the inverse objects, the inverse comparison restricts a
 bottom-preserving map to the old vertices. Use this equation explicitly before
@@ -74,14 +100,34 @@ theorem botKleisliIso_inverse_map_apply
     {X Y : AugmentedSimplexCategory} (α : adjoinBot.obj X ⟶ adjoinBot.obj Y)
     (i : Fin X.card) :
     toOrderHom
-      ((eqToHom (adjoinBotAdjunction.kleisliIso_inverse_obj_obj
-            adjoinBot_obj_bijective X).symm ≫ botKleisliIso.inverse.map α ≫
-          eqToHom (adjoinBotAdjunction.kleisliIso_inverse_obj_obj
-            adjoinBot_obj_bijective Y) :
+      ((eqToHom (botKleisliIso_inverse_obj_adjoinBot X).symm ≫
+          botKleisliIso.inverse.map α ≫
+          eqToHom (botKleisliIso_inverse_obj_adjoinBot Y) :
         Kleisli.mk adjoinBotAdjunction.toMonad X ⟶ Kleisli.mk _ Y).of) i =
       α.hom.toOrderHom i.succ := by
-  simp only [botKleisliIso, Adjunction.kleisliIso_inverse_map, Category.assoc,
+  simp only [botKleisliIso_inverse_map, Category.assoc,
     eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.comp_id, Category.id_comp]
   exact adjoinBotAdjunction_homEquiv_apply X (adjoinBot.obj Y) α i
+
+/-- On arbitrary bottom-preserving ordinals, the inverse restricts to the old vertices.
+Only the input index needs a cardinality cast; the output vertex values agree. -/
+@[simp]
+theorem botKleisliIso_inverse_map_apply_val {X Y : BotPreserving}
+    (α : X ⟶ Y) (i : Fin X.obj.len) :
+    (toOrderHom (botKleisliIso.inverse.map α).of
+      (Fin.cast (botKleisliIso_inverse_obj_card X).symm i)).val =
+      (α.hom.toOrderHom i.succ).val := by
+  have h := Functor.congr_hom
+    (congrArg (· ⋙ wideSubcategoryInclusion preservesBot) botKleisliIso.counit_eq) α
+  simp only [Functor.comp_map, Functor.id_map, wideSubcategoryInclusion.map] at h
+  have heval := congrArg (fun β ↦
+    (β.toOrderHom (Fin.cast (botKleisliIso_inverse_obj_card X).symm i).succ).val) h
+  -- Extended rewriting identifies the induced wide category wrappers in the vertex formulas.
+  erw [botKleisliIso_functor_map_succ, SimplexCategory.comp_toOrderHom,
+    SimplexCategory.comp_toOrderHom] at heval
+  -- Equality transports are finite casts, which preserve the numerical vertex values.
+  simp only [OrderHom.comp_coe, SimplexCategory.eqToHom_toOrderHom,
+    OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding] at heval
+  exact heval
 
 end TauCeti.AugmentedSimplexCategory

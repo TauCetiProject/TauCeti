@@ -87,23 +87,28 @@ theorem kleisliComparison_comp_right :
   simp only [Functor.comp_map, kleisliComparison_map, Kleisli.Adjunction.fromKleisli_map]
   exact adj.map_homEquiv_symm_toMonad f.of
 
+/-- The comparison is fully faithful, with adjunction transposition as its computable inverse
+on morphisms. The body is exposed so this inverse computes. -/
+@[expose, simps]
+def fullyFaithfulKleisliComparison : adj.kleisliComparison.FullyFaithful where
+  preimage {X Y} g := ⟨adj.homEquiv X.of (L.obj Y.of) g⟩
+  map_preimage g := (adj.homEquiv _ _).symm_apply_apply g
+  preimage_map f := Kleisli.hom_ext ((adj.homEquiv _ _).apply_symm_apply f.of)
+
 /-- Every map between images of the left adjoint is a Kleisli map. -/
-instance : adj.kleisliComparison.Full where
-  map_surjective {X Y} f :=
-    ⟨⟨adj.homEquiv X.of (L.obj Y.of) f⟩, (adj.homEquiv _ _).symm_apply_apply f⟩
+instance : adj.kleisliComparison.Full := adj.fullyFaithfulKleisliComparison.full
 
 /-- Distinct Kleisli maps have distinct adjunction transposes. -/
-instance : adj.kleisliComparison.Faithful where
-  map_injective h := Kleisli.hom_ext ((adj.homEquiv _ _).symm.injective h)
+instance : adj.kleisliComparison.Faithful := adj.fullyFaithfulKleisliComparison.faithful
 
 /-- The preimage of a map under the comparison is its adjunction transpose. -/
 @[simp]
 theorem kleisliComparison_preimage {X Y : Kleisli adj.toMonad}
     (g : L.obj X.of ⟶ L.obj Y.of) :
     adj.kleisliComparison.preimage g = ⟨adj.homEquiv X.of (L.obj Y.of) g⟩ := by
-  apply adj.kleisliComparison.map_injective
   simpa only [kleisliComparison_map, Equiv.symm_apply_apply] using
-    adj.kleisliComparison.map_preimage g
+    adj.kleisliComparison.preimage_map
+      (⟨adj.homEquiv X.of (L.obj Y.of) g⟩ : X ⟶ Y)
 
 /-- The comparison is bijective on objects precisely when the left adjoint is. -/
 theorem kleisliComparison_obj_bijective_iff :
@@ -153,8 +158,6 @@ theorem kleisliIso_inverse_map (h : Function.Bijective L.obj) {X Y : C}
   symm
   apply eq_of_heq
   refine (Functor.hcongr_hom (adj.kleisliIso_functor h) _).trans ?_
-  simp only [kleisliComparison_map, Kleisli.of_mk, Equiv.symm_apply_apply]
-  -- The same target map now has definitionally equal comparison object boundaries.
-  rfl
+  exact heq_of_eq (adj.fullyFaithfulKleisliComparison.map_preimage g)
 
 end CategoryTheory.Adjunction

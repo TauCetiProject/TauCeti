@@ -246,6 +246,18 @@ instance : CategoryTheory.Bicategory.Strict WalkingAdjunction where
 
 open CategoryTheory.Bicategory
 
+/-- Appending `f` is a bijection from positive endopaths to mixed paths. -/
+theorem postcomp_f_obj_bijective : Function.Bijective (postcomp plus f).obj := by
+  constructor
+  · exact Quiver.Path.comp_injective_left f
+  · intro p
+    obtain ⟨n, rfl⟩ := (WalkingAdjunctionQuiver.pathEquiv .plus .minus).symm.surjective p
+    refine ⟨WalkingAdjunctionQuiver.plusLoop n, ?_⟩
+    rw [WalkingAdjunctionQuiver.pathEquiv_symm_apply,
+      WalkingAdjunctionQuiver.normalPath_plus_minus]
+    exact Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
+      (WalkingAdjunctionQuiver.plusLoop n) WalkingAdjunctionQuiver.Arrow.f
+
 @[simp]
 theorem Raw.mk_whiskerLeft {a b c : WalkingAdjunction} (p : a ⟶ b)
     {q r : b ⟶ c} (α : Raw q r) : (Raw.whiskerLeft p α).mk = p ◁ α.mk := (rfl)

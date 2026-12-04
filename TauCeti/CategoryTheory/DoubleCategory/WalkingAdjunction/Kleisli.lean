@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Cancellation
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
 public import TauCeti.CategoryTheory.Monad.KleisliComparison
 
 /-!
