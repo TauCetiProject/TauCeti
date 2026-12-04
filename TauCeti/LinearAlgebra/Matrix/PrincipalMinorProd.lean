@@ -38,13 +38,13 @@ the decreasing values of `w`, then `b` maps the coordinates of every `S_t` into 
 `m_w(b x) = m_w(b) · m_w(x)` when `b` is block upper triangular for increasing `w`
 (`Matrix.BlockTriangular.principalMinorProd_mul_left`). If `b` is triangular for an injective
 ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
-(`Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow`).
+(`Matrix.BlockTriangular.principalMinorProd_eq_diagChar`).
 
 ## Main definitions
 
 * `Matrix.principalMinorProd g w`: the product of principal minors of weight `w`.
 * `Matrix.diagChar w b`: the diagonal character of a weight, `∏ a, b a a ^ w a`; by
-  `Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow` it is the value of `m_w` on a matrix
+  `Matrix.BlockTriangular.principalMinorProd_eq_diagChar` it is the value of `m_w` on a matrix
   triangular for an injective ranking with nonzero diagonal entries.
 
 ## Main results
@@ -57,7 +57,7 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.BlockTriangular.principalMinorProd_mul_left`: equivariance under block triangular
   matrices.
 * `Matrix.principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod`,
-  `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow`:
+  `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
   numbers `d_a`, such as diagonal and triangular matrices.
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
@@ -255,7 +255,7 @@ end DiagCharOne
 /-- The product of principal minors of weight `w` of a matrix that is triangular for an injective
 ranking of the indices, with nonzero diagonal entries, is the diagonal character
 `Matrix.diagChar w b`. -/
-theorem BlockTriangular.principalMinorProd_eq_prod_zpow {α : Type*} [LinearOrder α]
+theorem BlockTriangular.principalMinorProd_eq_diagChar {α : Type*} [LinearOrder α]
     {b : Matrix ι ι K} {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o)
     (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = diagChar w b :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (hb.principalMinor_eq_prod_diag ho) w

@@ -106,7 +106,7 @@ theorem principalMinorProd_mul_right (hw : IsKDominant ε o w) (ho : Function.In
     (x : Matrix ι ι K) :
     (x * b).principalMinorProd w = x.principalMinorProd w * Matrix.diagChar w b := by
   rw [(hw.blockTriangular_toDual ho hbε hbo).principalMinorProd_mul_right,
-    hbo.principalMinorProd_eq_prod_zpow ho hd]
+    hbo.principalMinorProd_eq_diagChar ho hd]
 
 /-- **Equivariance on the left.** For a `K`-dominant weight `w` and a matrix `b` that is block
 diagonal for `ε` and triangular for the reverse of an injective ranking `o`, with nonzero
@@ -116,7 +116,7 @@ theorem principalMinorProd_mul_left (hw : IsKDominant ε o w) (ho : Function.Inj
     (hd : ∀ a, b a a ≠ 0) (x : Matrix ι ι K) :
     (b * x).principalMinorProd w = Matrix.diagChar w b * x.principalMinorProd w := by
   rw [(hw.blockTriangular ho hbε hbo).principalMinorProd_mul_left,
-    hbo.principalMinorProd_eq_prod_zpow (OrderDual.toDual.injective.comp ho) hd]
+    hbo.principalMinorProd_eq_diagChar (OrderDual.toDual.injective.comp ho) hd]
 
 end IsKDominant
 
