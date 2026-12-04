@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.TwistMap.ExactArea
-public import TauCeti.Examples.Dynamics.TwistMap.Exact
+public import TauCeti.Dynamics.TwistMap.Exact.Area
+public import TauCeti.Examples.Dynamics.TwistMap.Exact.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.LinearAlgebra.Determinant.Prod
@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Determinant.Prod
 /-!
 # Exact maps preserve area: checks
 
-Checks for `TauCeti.IsExactForPrimitive.fderiv_snd_mul_det`, for the primitive `λ = y dx`
+Checks for `TauCeti.IsExactForPrimitive.fderiv_apply_zero_one_mul_det`, for the primitive `λ = y dx`
 (`ρ = ∂_y y = 1`):
 
 * the standard map `(x, y) ↦ (x + y + ε sin 2πx, y + ε sin 2πx)`, exact by
@@ -36,18 +36,15 @@ namespace TauCeti.Examples.TwistMapExactArea
 /-- The second coordinate `y` has partial derivative `1` in `y`. -/
 theorem fderiv_snd_zero_one (p : ℝ × ℝ) :
     fderiv ℝ (fun q : ℝ × ℝ => q.2) p (0, 1) = 1 := by
-  rw [fderiv_snd]
-  rfl
+  rw [fderiv_snd, ContinuousLinearMap.coe_snd']
 
 /-- The standard map has Jacobian determinant `1`, because it is exact for `y dx`. -/
 theorem det_fderiv_standardMap (ε : ℝ) (p : ℝ × ℝ) : (fderiv ℝ (standardMap ε) p).det = 1 := by
-  have hC : ContDiff ℝ 2 (standardMap ε) := by
+  have hC : ContDiff ℝ 1 (standardMap ε) := by
     rw [coe_standardMap]
     fun_prop
-  have h := (isExactForPrimitive_standardMap ε).fderiv_snd_mul_det isOpen_univ
-    (fun q _ => hC.contDiffAt) (fun _ _ => ⟨mem_univ _, mem_univ _⟩)
-    (fun q _ => differentiableAt_snd)
-    (p := p) ⟨mem_univ _, mem_univ _⟩
+  have h := (isExactForPrimitive_standardMap ε).fderiv_apply_zero_one_mul_det isOpen_univ
+    (p := p) ⟨mem_univ _, mem_univ _⟩ hC.contDiffAt differentiableAt_snd differentiableAt_snd
   rwa [fderiv_snd_zero_one, fderiv_snd_zero_one, one_mul] at h
 
 /-- The shifted shear has Jacobian determinant `1` for every shift `c`, though it is exact only
