@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
@@ -45,6 +46,10 @@ only excludes locally.
   continuous left inverse.
 * `ContinuousAt.hasMFDerivAt_of_hasDerivAt_comp`: the unrestricted case, for a map with injective
   differential into a finite-dimensional space.
+* `Manifold.IsImmersion.range_le_range_mfderiv_of_hasMFDerivAt_comp`: the `C^n` version for an
+  immersion `i`, where the curve may be replaced by any continuous map `γ` with `i ∘ γ` of class
+  `C^n`. Every derivative of `i ∘ γ` takes values in the tangent image of `i`, because `γ` is
+  `C^n` by Mathlib's `ContMDiff.iff_comp_isImmersion`.
 -/
 
 public section
@@ -52,7 +57,7 @@ public section
 noncomputable section
 
 open Function Set Filter
-open scoped Manifold Topology
+open scoped Manifold Topology ContDiff
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -98,3 +103,33 @@ theorem ContinuousAt.hasMFDerivAt_of_hasDerivAt_comp [CompleteSpace 𝕜] [Finit
   refine hasMFDerivWithinAt_univ.1 ?_
   exact hγ.continuousWithinAt.hasMFDerivWithinAt_of_hasDerivWithinAt_comp
     (.of_injective_of_finiteDimensional hinj) h.hasDerivWithinAt
+
+section Immersion
+
+variable {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace 𝕜 E₀]
+  {H₀ : Type*} [TopologicalSpace H₀] {I₀ : ModelWithCorners 𝕜 E₀ H₀}
+  {M₀ : Type*} [TopologicalSpace M₀] [ChartedSpace H₀ M₀]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {n : ℕ∞ω}
+
+/-- **Derivatives through an immersion lie in its tangent image.** Let `i : M → N` be a `C^n`
+immersion, `n ≠ 0`, and let `γ : M₀ → M` be continuous with `i ∘ γ` of class `C^n`, for instance
+a curve. Then every derivative `D` of `i ∘ γ` at `x` takes values in the image of the
+differential of `i` at `γ x`: `γ` is `C^n` by the lifting property of immersions
+(`ContMDiff.iff_comp_isImmersion`), so `D` factors through the differential of `i` by the chain
+rule. -/
+theorem Manifold.IsImmersion.range_le_range_mfderiv_of_hasMFDerivAt_comp {i : M → N}
+    (hi : Manifold.IsImmersion I J n i) (hn : n ≠ 0) {γ : M₀ → M} (hγ : Continuous γ)
+    (hiγ : ContMDiff I₀ J n (i ∘ γ)) {x : M₀}
+    {D : TangentSpace I₀ x →L[𝕜] TangentSpace J (i (γ x))}
+    (hD : HasMFDerivAt I₀ J (i ∘ γ) x D) :
+    LinearMap.range D.toLinearMap ≤ LinearMap.range (mfderiv I J i (γ x)).toLinearMap := by
+  have hc : ContMDiff I₀ I n γ := (ContMDiff.iff_comp_isImmersion hi).2 ⟨hγ, hiγ⟩
+  have hcomp := (((hi.contMDiff _).mdifferentiableAt hn).hasMFDerivAt.comp x
+    ((hc x).mdifferentiableAt hn).hasMFDerivAt).mfderiv
+  rw [hD.mfderiv] at hcomp
+  rw [hcomp, ContinuousLinearMap.toLinearMap_comp]
+  exact LinearMap.range_comp_le_range _ _
+
+end Immersion

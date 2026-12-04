@@ -311,8 +311,9 @@ theorem finrank_range_mfderiv_coe_transverseFiberProduct_add_finrank :
 /-- **Uniqueness of the fibre-product structure.** Any atlas on the transverse fibre product,
 with any model, for which the inclusion into `X × Y` is a `C^n` immersion is `C^n`
 diffeomorphic to `TauCeti.transverseFiberProductChartedSpace` by the identity. In particular
-the smooth structure does not depend on the target charts used to construct it. The two
-charted-space arguments are explicit because the underlying subtype is the same. -/
+the smooth structure does not depend on the target charts used to construct it. The competing
+atlas `cs` is passed explicitly, so that both structures sit on the same subtype without a
+competing global instance. -/
 theorem exists_diffeomorph_transverseFiberProduct_apply_eq_self
     {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
     {IP : ModelWithCorners ℝ EP HP} (cs : ChartedSpace HP {p : X × Y // f p.1 = g p.2})
