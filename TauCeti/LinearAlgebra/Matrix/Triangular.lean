@@ -152,10 +152,8 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
   simp only [submatrix_apply]
 
 /-- The diagonal of a product of block triangular matrices for an injective ranking is
-the pointwise product of the diagonals: in the sum `(b * c) i i = ∑ k, b i k * c k i`, a term
-with `o k < o i` dies by the block triangularity of `c`, a term with `o i < o k` dies by the
-block triangularity of `b`, and injectivity leaves only `k = i`. This is the common
-generalization of `Matrix.mul_apply_diag_of_isUpperTriangular` and
+the pointwise product of the diagonals. This is the common generalization of
+`Matrix.mul_apply_diag_of_isUpperTriangular` and
 `Matrix.mul_apply_diag_of_isLowerTriangular`. -/
 theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrder α]
     [NonUnitalNonAssocSemiring R] {b c : Matrix ι ι R} {o : ι → α} (hb : b.BlockTriangular o)
@@ -163,6 +161,9 @@ theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrd
     (b * c) i i = b i i * c i i := by
   rw [Matrix.mul_apply]
   refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun h ↦ absurd (Finset.mem_univ i) h)
+  -- in the sum `∑ k, b i k * c k i`, a term with `o k < o i` dies by the block
+  -- triangularity of `b` (its entry `b i k`), a term with `o i < o k` dies by the block
+  -- triangularity of `c` (its entry `c k i`), and injectivity leaves only `k = i`
   rcases lt_trichotomy (o k) (o i) with h | h | h
   · rw [hb h, zero_mul]
   · exact absurd (ho h) hki
