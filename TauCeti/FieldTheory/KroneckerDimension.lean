@@ -20,8 +20,8 @@ This invariant is used in Dittmann and Pop’s first-order characterization of f
 generated fields. This file defines `TauCeti.kroneckerDimension`, gives its general formula
 `TauCeti.kroneckerDimension_def` and its characteristic-zero and positive-characteristic
 specializations, and proves invariance under field isomorphisms in
-`RingEquiv.kroneckerDimension_congr` using monotonicity of transcendence degree over prime
-subfields (`RingHom.trdeg_bot_le`).
+`RingEquiv.lift_kroneckerDimension_eq` and `RingEquiv.kroneckerDimension_congr` using
+monotonicity of transcendence degree over prime subfields (`RingHom.lift_trdeg_bot_le`).
 
 ## References
 
@@ -64,11 +64,22 @@ prime subfield. -/
 
 end TauCeti
 
-/-- Isomorphic fields have the same `TauCeti.kroneckerDimension`. -/
-theorem RingEquiv.kroneckerDimension_congr {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
-    TauCeti.kroneckerDimension K = TauCeti.kroneckerDimension L := by
-  have htrdeg : Algebra.trdeg ↥(⊥ : Subfield K) K = Algebra.trdeg ↥(⊥ : Subfield L) L :=
-    e.toRingHom.trdeg_bot_le.antisymm e.symm.toRingHom.trdeg_bot_le
+/-- Isomorphic fields have the same `TauCeti.kroneckerDimension` after lifting to a common
+cardinal universe. -/
+theorem RingEquiv.lift_kroneckerDimension_eq {K : Type u} {L : Type v} [Field K] [Field L]
+    (e : K ≃+* L) :
+    Cardinal.lift.{v} (TauCeti.kroneckerDimension K) =
+      Cardinal.lift.{u} (TauCeti.kroneckerDimension L) := by
+  have htrdeg : Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) =
+      Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L) :=
+    e.toRingHom.lift_trdeg_bot_le.antisymm e.symm.toRingHom.lift_trdeg_bot_le
   have hchar : ringChar L = ringChar K :=
     ringChar.eq_iff.mpr (charP_of_injective_ringHom (f := e.toRingHom) e.injective (ringChar K))
-  rw [TauCeti.kroneckerDimension_def, TauCeti.kroneckerDimension_def, htrdeg, hchar]
+  by_cases h : ringChar K = 0 <;>
+    simp only [TauCeti.kroneckerDimension_def, hchar, h, ite_true, ite_false,
+      Cardinal.lift_add, Cardinal.lift_one, Cardinal.lift_zero, htrdeg]
+
+/-- Isomorphic fields in the same universe have the same `TauCeti.kroneckerDimension`. -/
+theorem RingEquiv.kroneckerDimension_congr {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
+    TauCeti.kroneckerDimension K = TauCeti.kroneckerDimension L := by
+  simpa only [Cardinal.lift_id] using e.lift_kroneckerDimension_eq
