@@ -348,19 +348,10 @@ over the `ε`-classes, as the projections onto them are orthogonal idempotents a
 identity. -/
 theorem isInternal_plusHomologySummand : DirectSum.IsInternal (H.plusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun c => ?_) ?_
-  · -- The projection onto `c` fixes its summand and kills the summands of the other classes.
-    refine Submodule.disjoint_def.mpr fun y hyc hy => ?_
-    have hle : ⨆ (d) (_ : d ≠ c), H.plusHomologySummand hd d ≤
-        LinearMap.ker (H.plusHomologyProjection hd c) :=
-      iSup₂_le fun d hd' => by
-        rintro _ ⟨y', rfl⟩
-        exact plusHomologyProjection_plusHomologyProjection_of_ne hd (Ne.symm hd') y'
-    rw [← mem_plusHomologySummand_iff.mp hyc]
-    exact hle hy
-  · refine eq_top_iff.mpr fun y _ => ?_
-    rw [← sum_plusHomologyProjection hd y]
-    exact Submodule.sum_mem _ fun c _ => Submodule.mem_iSup_of_mem c ⟨y, rfl⟩
+  exact DirectSum.isInternal_range_of_sum_eq Finset.univ
+    (plusHomologyProjection_plusHomologyProjection hd)
+    (fun _ _ => plusHomologyProjection_plusHomologyProjection_of_ne hd)
+    (sum_plusHomologyProjection hd)
 
 end Homology
 
@@ -541,43 +532,27 @@ theorem exists_epsilonTowerBottom_eq_towerBottom (h : H.IsMaslovGrading χ gr)
 `q + 2`. -/
 theorem add_two_mem_epsilonTowerDegrees (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass}
     {q : ℚ} (hq : q ∈ h.epsilonTowerDegrees hd c) : q + 2 ∈ h.epsilonTowerDegrees hd c := by
-  -- A nonzero class `y` of `HF⁺(c)` of degree `q` in the image of `HF^∞` is `U` times a class `y'`
-  -- of the image; projecting `y'` onto the summand of `c` keeps it in the image, and the component
-  -- of degree `q + 2` of the projection lies in the image and in `HF⁺(c)`, and `U` times it is `y`.
   obtain ⟨y, hyq, ⟨b, rfl⟩, hyc, hy0⟩ := hq
   obtain ⟨b', hb'⟩ := exists_X_smul_infinityToPlus_eq hd b
-  -- The projection `b''` of `b'` onto the summand of `c` still has `U • b'' = b` in `HF⁺`.
+  -- The projection `b''` of `b'` onto the summand of `c` still has `U • b'' = b` in `HF⁺`, and the
+  -- component of degree `q + 2` of its image lies in the image of `HF^∞` and in `HF⁺(c)`.
   set b'' := H.infinityHomologyProjection hd c b'
   have hb'' : (X : (ZMod 2)[X]) • H.infinityToPlus hd b'' = H.infinityToPlus hd b := by
     rw [infinityToPlus_infinityHomologyProjection, ← map_smul, hb',
       mem_plusHomologySummand_iff.mp hyc]
-  -- Multiplication by `U` is homogeneous of degree `-2` as a `ZMod 2`-linear map.
-  let U : H.plusHomology χ hd →ₗ[ZMod 2] H.plusHomology χ hd :=
-    DistribSMul.toLinearMap (ZMod 2) _ (X : (ZMod 2)[X])
-  have hU : LinearMap.IsHomogeneous U (h.plusHomologyGrading hd).piece
-      (h.plusHomologyGrading hd).piece (-2) :=
-    LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-      simpa [U, sub_eq_add_neg] using h.X_smul_mem_plusHomologyGrading_piece hy
-  set y'' := DirectSum.decompose (h.plusHomologyGrading hd).piece (H.infinityToPlus hd b'') (q + 2)
-  have hUy'' : (X : (ZMod 2)[X]) • (y'' : H.plusHomology χ hd) = H.infinityToPlus hd b := by
-    have := hU.map_decompose (q + 2) (H.infinityToPlus hd b'')
-    simp only [U, DistribSMul.toLinearMap_apply, hb''] at this
-    rw [this, add_neg_cancel_right, DirectSum.decompose_of_mem_same _ hyq]
-  refine ⟨y'', y''.property,
+  refine ⟨_, SetLike.coe_mem _,
     h.isHomogeneous_infinityToPlus.isHomogeneous_range (q + 2) ⟨b'', rfl⟩,
     h.isHomogeneous_plusHomologySummand c (q + 2)
       ⟨_, (infinityToPlus_infinityHomologyProjection hd c b').symm⟩, fun h0 => hy0 ?_⟩
-  rw [← hUy'', h0, smul_zero]
+  rw [← h.X_smul_decompose_add_two hyq hb'', h0, smul_zero]
 
 /-- The tower of `c` contains every degree `epsilonTowerBottom + 2 k`. -/
 theorem epsilonTowerBottom_add_two_mul_mem_epsilonTowerDegrees (h : H.IsMaslovGrading χ gr)
     {c : H.EpsilonClass} (hne : (h.epsilonTowerDegrees hd c).Nonempty) (k : ℕ) :
     h.epsilonTowerBottom hd c + 2 * k ∈ h.epsilonTowerDegrees hd c := by
-  induction k with
-  | zero => simpa using (h.isLeast_epsilonTowerBottom hne).1
-  | succ k ih =>
-    push_cast
-    simpa [mul_add, add_assoc] using h.add_two_mem_epsilonTowerDegrees ih
+  simpa [add_right_iterate, mul_comm] using
+    Set.MapsTo.iterate (fun _ => h.add_two_mem_epsilonTowerDegrees) k
+      (h.isLeast_epsilonTowerBottom hne).1
 
 /-- **Shifting the grading by `a` shifts the tower degrees of each class by `a`.** -/
 theorem mem_epsilonTowerDegrees_add_const_iff (h : H.IsMaslovGrading χ gr) (a : ℚ)

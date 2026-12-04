@@ -42,7 +42,8 @@ locates the bottom of the image of `HF^∞` in `HF⁺`.
   (`IsMaslovGrading.exists_isLeast_towerDegrees`); this least degree is
   `IsMaslovGrading.towerBottom` (`IsMaslovGrading.isLeast_towerBottom`). As the image is
   `U`-divisible, the degrees continue upwards in steps of two from there
-  (`IsMaslovGrading.add_two_mem_towerDegrees`).
+  (`IsMaslovGrading.add_two_mem_towerDegrees`): if `U • w = y` with `y` of degree `q`, then `U`
+  times the component of `w` of degree `q + 2` is `y` (`IsMaslovGrading.X_smul_decompose_add_two`).
 * **Dependence on the grading.** A Maslov grading is determined only up to a constant on each
   class of generators joined by domains. Shifting it by `c` shifts the grading of `HF⁺`, and with it
   the bottom of the tower, by `c` (`IsMaslovGrading.towerBottom_add_const`). Fixing the bottom is
@@ -376,13 +377,13 @@ theorem towerBottom_eq_zero_of_range_eq_bot (h : H.IsMaslovGrading χ gr)
     (h0 : LinearMap.range (H.infinityToPlus hd) = ⊥) : h.towerBottom hd = 0 := by
   rw [towerBottom, dite_eq_right (by rw [h.towerDegrees_nonempty_iff, not_not]; exact h0)]
 
-/-- **The tower degrees go up in steps of two.** A nonzero class `y` of degree `q` in the image of
-`HF^∞` is `U` times a class `y'` of the image; the component of `y'` of degree `q + 2` lies in the
-image too, and `U` times it is the component of `y` of degree `q`, which is `y`. -/
-theorem add_two_mem_towerDegrees (h : H.IsMaslovGrading χ gr) {q : ℚ}
-    (hq : q ∈ h.towerDegrees hd) : q + 2 ∈ h.towerDegrees hd := by
-  obtain ⟨y, hyq, ⟨b, rfl⟩, hy0⟩ := hq
-  obtain ⟨b', hb'⟩ := exists_X_smul_infinityToPlus_eq hd b
+/-- **Dividing a homogeneous class by `U` in a fixed degree.** If `U • w = y` for a class `y` of
+`HF⁺` of degree `q`, then `U` times the component of `w` of degree `q + 2` is already `y`. -/
+theorem X_smul_decompose_add_two (h : H.IsMaslovGrading χ gr) {q : ℚ} {y w : H.plusHomology χ hd}
+    (hy : y ∈ (h.plusHomologyGrading hd).piece q) (hw : (X : (ZMod 2)[X]) • w = y) :
+    (X : (ZMod 2)[X]) •
+      (DirectSum.decompose (h.plusHomologyGrading hd).piece w (q + 2) : H.plusHomology χ hd) =
+      y := by
   -- Multiplication by `U` is homogeneous of degree `-2` as a `ZMod 2`-linear map.
   let U : H.plusHomology χ hd →ₗ[ZMod 2] H.plusHomology χ hd :=
     DistribSMul.toLinearMap (ZMod 2) _ (X : (ZMod 2)[X])
@@ -390,24 +391,27 @@ theorem add_two_mem_towerDegrees (h : H.IsMaslovGrading χ gr) {q : ℚ}
       (h.plusHomologyGrading hd).piece (-2) :=
     LinearMap.isHomogeneous_def.2 fun _ _ hy => by
       simpa [U, sub_eq_add_neg] using h.X_smul_mem_plusHomologyGrading_piece hy
-  set y'' := DirectSum.decompose (h.plusHomologyGrading hd).piece (H.infinityToPlus hd b') (q + 2)
-  have hUy'' : (X : (ZMod 2)[X]) • (y'' : H.plusHomology χ hd) = H.infinityToPlus hd b := by
-    have := hU.map_decompose (q + 2) (H.infinityToPlus hd b')
-    simp only [U, DistribSMul.toLinearMap_apply, hb'] at this
-    rw [this, add_neg_cancel_right, DirectSum.decompose_of_mem_same _ hyq]
-  refine ⟨y'', y''.property,
+  have := hU.map_decompose (q + 2) w
+  simp only [U, DistribSMul.toLinearMap_apply, hw] at this
+  rw [this, add_neg_cancel_right, DirectSum.decompose_of_mem_same _ hy]
+
+/-- **The tower degrees go up in steps of two.** A nonzero class `y` of degree `q` in the image of
+`HF^∞` is `U` times a class `y'` of the image; the component of `y'` of degree `q + 2` lies in the
+image too, and `U` times it is the component of `y` of degree `q`, which is `y`. -/
+theorem add_two_mem_towerDegrees (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    (hq : q ∈ h.towerDegrees hd) : q + 2 ∈ h.towerDegrees hd := by
+  obtain ⟨y, hyq, ⟨b, rfl⟩, hy0⟩ := hq
+  obtain ⟨b', hb'⟩ := exists_X_smul_infinityToPlus_eq hd b
+  refine ⟨_, SetLike.coe_mem _,
     h.isHomogeneous_infinityToPlus.isHomogeneous_range (q + 2) ⟨b', rfl⟩, fun h0 => hy0 ?_⟩
-  rw [← hUy'', h0, smul_zero]
+  rw [← h.X_smul_decompose_add_two hyq hb', h0, smul_zero]
 
 /-- The tower contains every degree `towerBottom + 2 k`. -/
 theorem towerBottom_add_two_mul_mem_towerDegrees (h : H.IsMaslovGrading χ gr)
     (hne : (h.towerDegrees hd).Nonempty) (k : ℕ) :
     h.towerBottom hd + 2 * k ∈ h.towerDegrees hd := by
-  induction k with
-  | zero => simpa using (h.isLeast_towerBottom hne).1
-  | succ k ih =>
-    push_cast
-    simpa [mul_add, add_assoc] using h.add_two_mem_towerDegrees ih
+  simpa [add_right_iterate, mul_comm] using
+    Set.MapsTo.iterate (fun _ => h.add_two_mem_towerDegrees) k (h.isLeast_towerBottom hne).1
 
 /-- **Shifting the grading by `c` shifts the tower degrees by `c`.** -/
 theorem mem_towerDegrees_add_const_iff (h : H.IsMaslovGrading χ gr) (c : ℚ) {q : ℚ} :
