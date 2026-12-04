@@ -167,4 +167,3 @@ theorem realRank_eq_zero_iff_of_isCartanInvolution {θ : L ≃ₗ⁅ℝ⁆ L} (h
   exact hx𝔞
 
 end LieAlgebra
-

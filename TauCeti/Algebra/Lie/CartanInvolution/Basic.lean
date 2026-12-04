@@ -110,8 +110,11 @@ structure IsCartanInvolution (θ : L ≃ₗ⁅K⁆ L) : Prop where
   /-- The twisted Killing form `B_θ` of a Cartan involution is positive definite. -/
   posDef_twistedKillingForm : θ.twistedKillingForm.toQuadraticMap.PosDef
 
+omit [IsStrictOrderedRing K] in
 /-- An involution is a Cartan involution exactly when `B(x, θ x) < 0` for every `x ≠ 0`. -/
-theorem isCartanInvolution_iff {θ : L ≃ₗ⁅K⁆ L} :
+-- This is intentionally not a simp lemma: expanding an arbitrary Cartan involution into a
+-- conjunction and a quantified inequality is not a useful simp normal form.
+theorem isCartanInvolution_iff [AddLeftStrictMono K] {θ : L ≃ₗ⁅K⁆ L} :
     θ.IsCartanInvolution ↔
       Function.Involutive θ ∧ ∀ x : L, x ≠ 0 → killingForm K L x (θ x) < 0 := by
   refine ⟨fun h ↦ ⟨h.involutive, fun x hx ↦ ?_⟩, fun h ↦ ⟨h.1, fun x hx ↦ ?_⟩⟩
@@ -146,6 +149,16 @@ theorem isCartanInvolution_conj {L' : Type*} [LieRing L'] [LieAlgebra K L']
   isCartanInvolution_iff_of_intertwine e fun x ↦ by simp
 
 namespace IsCartanInvolution
+
+omit [IsStrictOrderedRing K] in
+/-- The identity is a Cartan involution exactly when the Killing form is negative definite.
+The scalar field needs a linear order for which left addition preserves strict inequalities. -/
+@[simp]
+theorem one_iff_killingForm_neg [AddLeftStrictMono K] :
+    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
+  have hinv : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ by simp only [one_apply_eq_self]
+  simpa only [hinv, true_and, one_apply_eq_self] using
+    (isCartanInvolution_iff (θ := (1 : L ≃ₗ⁅K⁆ L)))
 
 variable {θ : L ≃ₗ⁅K⁆ L}
 
@@ -368,20 +381,3 @@ theorem lie_eq_zero_of_pow_of_mem_fixedSubalgebra (hθ : θ.IsCartanInvolution) 
 end IsCartanInvolution
 
 end LieEquiv
-
-namespace LieAlgebra
-
-/-- The identity is a Cartan involution exactly when the Killing form is negative definite.
-The scalar field needs a linear order for which left addition preserves strict inequalities. -/
-theorem IsCartanInvolution.one_iff_killingForm_neg {K L : Type*} [Field K]
-    [LinearOrder K] [AddLeftStrictMono K] [LieRing L] [LieAlgebra K L] :
-    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
-  have hinv : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ by simp only [one_apply_eq_self]
-  have hsign (x : L) :
-      (0 < (1 : L ≃ₗ⁅K⁆ L).twistedKillingForm.toQuadraticMap x) ↔ killingForm K L x x < 0 := by
-    simp only [LinearMap.BilinMap.toQuadraticMap_apply, LieEquiv.twistedKillingForm_apply,
-      one_apply_eq_self, neg_pos]
-  exact ⟨fun h x hx ↦ (hsign x).mp (h.posDef_twistedKillingForm x hx),
-    fun h ↦ ⟨hinv, fun x hx ↦ (hsign x).mpr (h x hx)⟩⟩
-
-end LieAlgebra
