@@ -173,6 +173,7 @@ def gramForm : (ι → E) →ₛₗ[((complexConj E).restrictScalars ℚ).toRing
     hconj, RingHom.id_apply, smul_eq_mul, Pi.star_apply, mul_comm, mul_left_comm]
 
 /-- Conjugating the Gram pairing swaps its arguments. -/
+@[simp]
 theorem gramForm_star (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 

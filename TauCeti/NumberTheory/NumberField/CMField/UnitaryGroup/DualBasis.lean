@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
+public import TauCeti.Algebra.Lie.Orthogonal.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.Base
 
 /-!
@@ -31,9 +31,10 @@ reduction data that the finite-volume argument reads off such a basis.
 
 * The **integral dual basis**: the basis dual to a rational basis for the Gram form,
   `formDual`, obtained by inverting `Mᴴ * J` for a matrix `M` of basis vectors, with
-  the columns indexed by a finset optionally set to zero (`formDualOff`, through the
-  projection `projectionOff`). The dual vectors pair with the original columns to the
-  Kronecker delta and lie in the Hermitian dual of the integral span of the columns,
+  the columns indexed by a finset optionally set to zero (`formDualOff`, through
+  `Finset.projectionOff` from `TauCeti/LinearAlgebra/Matrix/Diagonal.lean`). The dual
+  vectors pair with the original columns to the Kronecker delta and lie in the
+  Hermitian dual of the integral span of the columns,
   so a short basis comes with a dual basis integral against its own span. The
   membership of the dual vectors in that dual is unconditional
   (`dualVec_mem_gramDual_span`): for singular `Mᴴ * J` the inverse is zero and every
@@ -46,8 +47,8 @@ reduction data that the finite-volume argument reads off such a basis.
   further boundedness conditions (pairings and frames ranging in fixed finite or
   compact sets) are not part of the predicate defined here.
 
-The definitions `formDual`, `projectionOff` and `formDualOff` and the pairing identity
-follow `New.formDual`, `New.projectionOff` and `New.formDualOff` in
+The definitions `formDual` and `formDualOff` and the pairing identity
+follow `New.formDual` and `New.formDualOff` in
 `src/Lib/Adelic/Reduction/FiniteVolume.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh), where the form
 is carried by an invertible matrix over `E`; here the form is the Gram matrix of the
@@ -71,8 +72,8 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 /-! ### The dual basis of a rational basis -/
 
 /-- The matrix dual to the basis with columns `M` for the Gram form of `V`: the inverse
-of `Mᴴ * J`, where `J` is the Gram matrix. Its columns pair with the columns of `M` to
-the Kronecker delta (`gramForm_col_formDual`). -/
+of `Mᴴ * J`, where `J` is the Gram matrix. When `Mᴴ * J` is invertible, its columns
+pair with the columns of `M` to the Kronecker delta (`gramForm_col_formDual`). -/
 noncomputable def formDual (M : Matrix ι ι E) : Matrix ι ι E :=
   (star M * V.gram)⁻¹
 
@@ -133,8 +134,7 @@ theorem gramForm_col_formDual (M : Matrix ι ι E) (hM : IsUnit (star M * V.gram
 /-- The columns of the truncated dual matrix `formDualOff M t` pair with the
 columns of `M` to zero over the discarded indices `t` and to the Kronecker delta
 off `t`, provided `Mᴴ * J` has unit determinant: the truncation exactly deletes the
-dual vectors indexed by `t`. This is the consumer of `formDualOff` that the
-isotropic/discarded-index half of the theory reads. -/
+dual vectors indexed by `t`. -/
 theorem gramForm_col_formDualOff (M : Matrix ι ι E) (t : Finset ι)
     (hM : IsUnit (star M * V.gram).det) (i j : ι) :
     V.gramForm (fun k ↦ M k i) (fun k ↦ V.formDualOff M t k j) =
@@ -154,7 +154,7 @@ theorem gramForm_col_formDualOff (M : Matrix ι ι E) (t : Finset ι)
 /-- The dual vectors of a matrix with `Mᴴ * J` of unit determinant lie in the
 Hermitian dual of the integral span of its columns: their pairings with every
 integral combination of the columns are integral. -/
-theorem dualVec_mem_gramDual_span_of_isUnit_det (M : Matrix ι ι E)
+private theorem dualVec_mem_gramDual_span_of_isUnit_det (M : Matrix ι ι E)
     (hM : IsUnit (star M * V.gram).det) (j : ι) :
     V.dualVec M j ∈ V.gramDual
       (Submodule.span (𝓞 E) (Set.range fun i ↦ fun k ↦ M k i)) := by
@@ -174,16 +174,13 @@ theorem dualVec_mem_gramDual_span_of_isUnit_det (M : Matrix ι ι E)
     rw [map_add]
     exact add_mem hy hz
   | smul a y _ hy =>
-    have hsmul : a • y = (algebraMap (𝓞 E) E a) • y := by
-      funext k
-      simp [Algebra.smul_def, Pi.smul_apply, smul_eq_mul]
-    rw [hsmul, map_smul, smul_eq_mul]
+    rw [← algebraMap_smul E a y, map_smul, smul_eq_mul]
     obtain ⟨b, hb⟩ := hy
     exact ⟨a * b, by rw [map_mul, hb]⟩
 
 /-- The dual vectors of any matrix lie in the Hermitian dual of the integral span
 of its columns. When `Mᴴ * J` is singular its inverse is zero, so every dual vector
-is zero; the unit-determinant case is `dualVec_mem_gramDual_span_of_isUnit_det`. -/
+is zero. -/
 theorem dualVec_mem_gramDual_span (M : Matrix ι ι E) (j : ι) :
     V.dualVec M j ∈ V.gramDual
       (Submodule.span (𝓞 E) (Set.range fun i ↦ fun k ↦ M k i)) := by
@@ -207,13 +204,9 @@ range in fixed finite or compact sets. No such boundedness is asserted here: in
 rank one with Gram matrix `1`, the matrix `M = 1 / N` satisfies this predicate at
 `∅` while its dual vector is `N`, of arbitrary archimedean length.
 
-There is deliberately no field asserting that the dual vectors lie in the
-Hermitian dual of the integral span of the columns: `dualVec_mem_gramDual_span`
-proves that membership for *every* matrix `M` (in the singular case the dual
-vectors are zero), so as a field it would be vacuous and the predicate would
-silently reduce to its other two fields. The membership is instead a standalone
-lemma, and the headline theorem below states it — together with the Kronecker
-pairing equations — as a separate conclusion. -/
+The dual vectors lie in the Hermitian dual of the integral span of the columns
+for every matrix `M` (`dualVec_mem_gramDual_span`), so that membership is a
+standalone lemma rather than a field of the predicate. -/
 structure IsIntegralDualBasis (M : Matrix ι ι E) (t : Finset ι) : Prop where
   /-- `Mᴴ * J` has unit determinant, so the dual vectors pair with the columns of
   `M` to the Kronecker delta (`gramForm_col_formDual`). -/
@@ -247,12 +240,9 @@ theorem isIntegralDualBasis_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq 
     (FramedHermitianSpace.hyperbolic p hc hε).IsIntegralDualBasis 1
       (Finset.univ.image Sum.inl) := by
   refine ⟨?_, ?_⟩
-  · have hJD : LieAlgebra.Orthogonal.JD p E * LieAlgebra.Orthogonal.JD p E = 1 := by
-      simp [LieAlgebra.Orthogonal.JD, Matrix.fromBlocks_multiply]
-    rw [FramedHermitianSpace.gram_hyperbolic]
+  · rw [FramedHermitianSpace.gram_hyperbolic]
     simpa using (Matrix.isUnit_iff_isUnit_det _).mp
-      (⟨⟨LieAlgebra.Orthogonal.JD p E, LieAlgebra.Orthogonal.JD p E, hJD, hJD⟩, rfl⟩ :
-        IsUnit (LieAlgebra.Orthogonal.JD p E))
+      (LieAlgebra.Orthogonal.isUnit_JD p E)
   · intro i hi j hj
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hi
     obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp hj
@@ -267,28 +257,17 @@ theorem isIntegralDualBasis_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq 
 
 /-! ### Dyadic profiles -/
 
-/-- The sum of a dyadic profile is bounded by the number of coordinates times the
-dyadic ceiling of `√(2 * shortBound)`, for any family of vectors whose dyadic lower
-bound holds and whose lengths are bounded through the trace-coordinate bound. -/
-theorem profile_sum_le (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (L : Submodule (𝓞 E) (ι → E))
-    (x : ι → ℤ) (v : ι → ι → E)
-    (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < V.vectorLength (v i))
-    (hv : ∀ i, Real.sqrt 2 * V.vectorLength (v i) ≤ Real.sqrt (V.shortBound L)) :
-    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * V.shortBound L))⌉ :=
-  Real.dyadicProfile_sum_le x hx hv
-
 /-- **Short basis with dyadic profile and integral dual basis.** A full lattice `L` in a
 definite Hermitian space has a basis `b` over `E` by vectors of `L` with squared trace
 length at most `shortBound V L`, together with a dyadic profile `x : ι → ℤ` trapping
-each vector length: `2 ^ (x i - 1) < ‖b i‖ ≤ 2 ^ (x i)`. Rescaling by `2 ^ (-x i)` puts
-every vector length in `(1 / 2, 1]`, the length of the rescaled archimedean coordinates,
-and `∑ i, x i ≤ k * ⌈log₂ √(2 * shortBound V L)⌉`. The dual basis of `b` is integral
-against the integral span of the columns of `b`: the basis matrix is an integral
-dual basis with empty discarded index set, its dual vectors pair with its columns
-to the Kronecker delta, and every dual vector lies in the Hermitian dual of the
-integral span of the columns — the last two stated as separate conclusions, since
-the membership half is unconditional and so cannot be a field of the predicate. -/
+each vector length: `2 ^ (x i - 1) < ‖b i‖ ≤ 2 ^ (x i)`, so
+`2 ^ (-x i) * ‖b i‖ ∈ (1 / 2, 1]`, i.e. the rescaled archimedean coordinates have
+norm in `(1 / 2, 1]`, and `∑ i, x i ≤ k * ⌈log₂ √(2 * shortBound V L)⌉`. The dual
+basis of `b` is integral against the integral span of the columns of `b`: the basis
+matrix is an integral dual basis with empty discarded index set, its dual vectors
+pair with its columns to the Kronecker delta, and every dual vector lies in the
+Hermitian dual of the integral span of the columns (the membership holds for every
+matrix: `dualVec_mem_gramDual_span`). -/
 theorem exists_short_basis_dyadicProfile_isIntegralDualBasis
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] :
@@ -333,12 +312,29 @@ theorem exists_short_basis_dyadicProfile_isIntegralDualBasis
     calc (1 : ℝ) / 2 = (2 : ℝ) ^ (-(n i + 1)) * (2 : ℝ) ^ (n i) := e.symm
       _ < (2 : ℝ) ^ (-(n i + 1)) * V.vectorLength (b i) :=
         mul_lt_mul_of_pos_left (hx i).1 hpos
-  · exact V.profile_sum_le L (fun i ↦ n i + 1) (fun i ↦ b i)
-      (fun i ↦ by simpa using (hx i).1) hnorm'
-  · have hflip : (Pi.basisFun E ι).toMatrix b * b.toMatrix (Pi.basisFun E ι) = 1 :=
-      Basis.toMatrix_mul_toMatrix_flip (Pi.basisFun E ι) b
-    have hdetM : IsUnit ((Pi.basisFun E ι).toMatrix b).det :=
-      Matrix.isUnit_det_of_right_inverse hflip
+  · have hv' : ∀ i, V.vectorLength (b i) ≤ Real.sqrt (V.shortBound L / 2) := by
+      intro i
+      rw [Real.sqrt_div (V.shortBound_nonneg L) 2, le_div_iff₀
+        (Real.sqrt_pos.mpr (show (0 : ℝ) < 2 by norm_num)), mul_comm]
+      exact hnorm' i
+    have h2C : (2 : ℝ) * Real.sqrt (V.shortBound L / 2) =
+        Real.sqrt (2 * V.shortBound L) := by
+      have hB : (0 : ℝ) ≤ V.shortBound L := V.shortBound_nonneg L
+      symm
+      rw [Real.sqrt_eq_iff_mul_self_eq (show (0 : ℝ) ≤ 2 * V.shortBound L by linarith)
+        (mul_nonneg (by norm_num) (Real.sqrt_nonneg _))]
+      calc (2 : ℝ) * V.shortBound L
+          = 4 * (Real.sqrt (V.shortBound L / 2) * Real.sqrt (V.shortBound L / 2)) := by
+            rw [Real.mul_self_sqrt (show (0 : ℝ) ≤ V.shortBound L / 2 by linarith)]
+            ring
+        _ = (2 * Real.sqrt (V.shortBound L / 2)) * (2 * Real.sqrt (V.shortBound L / 2)) := by
+            ring
+    have hsum := Real.dyadicProfile_sum_le (fun i ↦ n i + 1)
+      (fun i ↦ by simpa using (hx i).1) hv'
+    rwa [h2C] at hsum
+  · have hdetM : IsUnit ((Pi.basisFun E ι).toMatrix b).det := by
+      rw [← Basis.det_apply]
+      exact (Pi.basisFun E ι).isUnit_det b
     have hdetStar : IsUnit (star ((Pi.basisFun E ι).toMatrix b)).det := by
       rw [Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose, isUnit_iff_ne_zero] at *
       exact star_ne_zero.mpr hdetM

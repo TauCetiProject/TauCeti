@@ -168,45 +168,30 @@ theorem natLog_natFloor_exp (b : ℕ) (t : ℝ) : Nat.log b ⌊exp t⌋₊ = ⌊
   rw [← natFloor_logb_eq_natLog_natFloor b (exp_nonneg t), logb, log_exp]
 
 /-- The dyadic profile-sum estimate for a family of real lengths: if every length
-`ℓ i` is trapped dyadically from below by the profile `x` and `√2 * ℓ i ≤ √B` for
-all `i`, then `∑ i, x i ≤ (card ι) * ⌈log₂ √(2 * B)⌉`. -/
-theorem dyadicProfile_sum_le {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {B : ℝ} (x : ι → ℤ)
+`ℓ i` is trapped dyadically from below by the profile `x` and bounded above by
+`C`, then `∑ i, x i ≤ (card ι) * ⌈log₂ (2 * C)⌉`. -/
+theorem dyadicProfile_sum_le {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {C : ℝ} (x : ι → ℤ)
     (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < ℓ i)
-    (hv : ∀ i, Real.sqrt 2 * ℓ i ≤ Real.sqrt B) :
-    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-  -- `htwo` splits the exponent as `(x i - 1) + 1`; the `show` inside the `conv`
-  -- is the ring identity performing that split, needed for `zpow_add_one₀`.
-  have htwo : ∀ i, (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := by
+    (hv : ∀ i, ℓ i ≤ C) :
+    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (2 * C)⌉ := by
+  have hxi : ∀ i, x i ≤ ⌈Real.logb 2 (2 * C)⌉ := by
     intro i
-    conv_lhs => rw [show x i = (x i - 1) + 1 by ring]
-    rw [zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  have hxi : ∀ i, x i ≤ ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-    intro i
-    have hB : 0 < B := by
-      have h1 : (0 : ℝ) < Real.sqrt 2 * ℓ i :=
-        mul_pos (Real.sqrt_pos.mpr (by norm_num)) (lt_trans (zpow_pos (by norm_num) _) (hx i))
-      exact Real.sqrt_pos.mp (lt_of_lt_of_le h1 (hv i))
-    have hlt : (2 : ℝ) ^ (x i) < Real.sqrt (2 * B) := by
-      calc (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := htwo i
-        _ < ℓ i * 2 :=
-          mul_lt_mul_of_pos_right (hx i) (by norm_num)
-        _ = (Real.sqrt 2 * ℓ i) * Real.sqrt 2 := by
-            conv_lhs => rw [← Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-            ring
-        _ ≤ Real.sqrt (B) * Real.sqrt 2 :=
-          mul_le_mul_of_nonneg_right (hv i) (Real.sqrt_nonneg 2)
-        _ = Real.sqrt (2 * B) := by
-            rw [mul_comm (2 : ℝ) (B), Real.sqrt_mul hB.le]
-    have hlt2 : (x i : ℝ) < Real.logb 2 (Real.sqrt (2 * B)) := by
-      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (Real.sqrt_pos.mpr
-        (by positivity : (0 : ℝ) < 2 * B)), Real.rpow_intCast]
+    have hC : 0 < C :=
+      lt_of_lt_of_le (lt_trans (zpow_pos (by norm_num) _) (hx i)) (hv i)
+    have htwo : (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := by
+      conv_rhs => rw [zpow_sub_one₀ (show (2 : ℝ) ≠ 0 by norm_num)]
+      rw [mul_assoc, inv_mul_cancel₀ (show (2 : ℝ) ≠ 0 by norm_num), mul_one]
+    have hlt : (2 : ℝ) ^ (x i) < 2 * C := by
+      rw [htwo, mul_comm (2 : ℝ) C]
+      exact mul_lt_mul_of_pos_right (lt_of_lt_of_le (hx i) (hv i)) (by norm_num)
+    have hlt2 : (x i : ℝ) < Real.logb 2 (2 * C) := by
+      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (mul_pos (by norm_num) hC),
+        Real.rpow_intCast]
       exact hlt
-    have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (Real.sqrt (2 * B))⌉ : ℝ) :=
+    have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (2 * C)⌉ : ℝ) :=
       le_trans hlt2.le (Int.le_ceil _)
     exact_mod_cast hceil
-  calc ∑ i, x i ≤ ∑ _i : ι, ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ :=
-        Finset.sum_le_sum fun i _ ↦ hxi i
-    _ = (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simpa [nsmul_eq_mul] using
+    Finset.sum_le_card_nsmul Finset.univ x _ fun i _ ↦ hxi i
 
 end Real

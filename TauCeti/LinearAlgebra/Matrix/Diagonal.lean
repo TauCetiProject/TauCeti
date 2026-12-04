@@ -30,6 +30,9 @@ commutativity. Over any ring in which two is a non-zero-divisor, the matrices co
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
 
+The diagonal projection off a finset — entry `0` at the indices in the finset and `1` at the
+others — is the diagonal matrix that zeroes the corresponding coordinates.
+
 ## Main results
 
 * `Matrix.dvd_diagonal_apply`: a scalar divides the entries of a diagonal matrix
@@ -60,6 +63,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
 * `Matrix.prod_pow_mul_apply_mul`: scaling rows and columns of `M` by `s` multiplies an entry
   monomial `∏ q, M q.1 q.2 ^ n q` by `∏ i, s i ^ ∑ j, (n (i, j) + n (j, i))`.
+* `Finset.projectionOff`: the diagonal matrix with entry `0` at the indices of a finset and
+  `1` at the others.
 -/
 
 public section

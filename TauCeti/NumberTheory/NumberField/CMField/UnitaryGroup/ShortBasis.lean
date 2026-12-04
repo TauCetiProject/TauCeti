@@ -88,9 +88,7 @@ private theorem exists_basis_traceCoords_sq_le_of_degree_rank_one
   have hn : finrank ℝ W = 2 := by rw [V.finrank_euclideanSpace_eq_finrank_mul_card, hd, hk, mul_one]
   let i : Fin (finrank ℝ W) := ⟨0, by omega⟩
   let q : ℝ := (discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup
-  have hq : 0 < q := mul_pos
-    (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
-    (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+  have hq : 0 < q := V.discr_sq_mul_relIndex_gramDual_pos L
   let r := q ^ ((finrank ℚ E : ℝ)⁻¹)
   have hr : 0 < r := Real.rpow_pos_of_pos hq _
   -- Every nonzero vector of the Euclidean dual of `A` has squared length at least `2 / r`.
@@ -181,8 +179,7 @@ theorem shortBound_pos_of_nonempty (V : FramedHermitianSpace E (1 : ι → ℤˣ
     [(L.restrictScalars ℤ).IsFullLattice ℚ] : 0 < V.shortBound L := by
   have hq : (0 : ℝ) < (discr E).natAbs ^ 2 *
       L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup :=
-    mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
-      (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+    V.discr_sq_mul_relIndex_gramDual_pos L
   have hd : (0 : ℝ) < finrank ℚ E := Nat.cast_pos.mpr finrank_pos
   have hk : (0 : ℝ) < (Fintype.card ι : ℝ) ^ 2 :=
     pow_pos (Nat.cast_pos.mpr Fintype.card_pos) _
