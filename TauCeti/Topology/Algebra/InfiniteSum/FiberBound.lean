@@ -84,9 +84,8 @@ theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
   refine tsum_le_tsum_mul_of_rel_encard_le (fun i y ↦ ι i ∈ S y ×ˢ S y) h_cover fun y ↦ ?_
   calc
     ({i : I | ι i ∈ S y ×ˢ S y}.encard : ℝ≥0∞) ≤ ((S y ×ˢ S y).encard : ℝ≥0∞) := by
-      apply ENat.toENNReal_mono
-      rw [← hι.encard_image]
-      exact Set.encard_le_encard (Set.image_preimage_subset ι (S y ×ˢ S y))
+      exact ENat.toENNReal_mono
+        (Set.encard_le_encard_of_injOn (Set.mapsTo_preimage ι (S y ×ˢ S y)) hι.injOn)
     _ = ((S y).encard : ℝ≥0∞) * ((S y).encard : ℝ≥0∞) := by
       rw [Set.encard_prod, ENat.toENNReal_mul]
     _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
