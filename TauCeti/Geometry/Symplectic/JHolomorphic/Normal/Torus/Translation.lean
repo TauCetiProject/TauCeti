@@ -325,12 +325,16 @@ theorem torusZeroOneTranslateL_almostComplexStructure (a : ℂ ⧸ Λ)
     zeroOneSobolevSections.almostComplexStructure_apply]
   have h₁ := SobolevSection.Represents.torusOneFormTranslateL a
     fun i ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ i)
+  simp only [Pi.smul_apply] at h₁
   have h₂ : ((zeroOneSobolevSections.complexStructureL A volume p k
       (torusZeroOneTranslateL A p k a w) : SobolevSection A.tangentHom volume p k)).Represents
         (Complex.I • fun x ↦ θ (a + x)) := fun i ↦
     zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord
       (SobolevSection.Represents.torusOneFormTranslateL a hθ i)
-  exact Subtype.ext (SobolevSection.eq_of_ae_eq_coord h₁ h₂)
+  rw [Pi.smul_def] at h₂
+  refine Subtype.ext ?_
+  rw [coe_torusZeroOneTranslateL]
+  exact SobolevSection.eq_of_ae_eq_coord h₁ h₂
 
 end OneForm
 
@@ -392,9 +396,11 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL {a : ℂ ⧸ Λ}
   rw [hτ] at hDσ'
   simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
   rw [hC]
-  exact Subtype.ext (SobolevSection.eq_of_ae_eq_coord hDσ'
+  refine Subtype.ext ?_
+  rw [coe_torusZeroOneTranslateL]
+  exact SobolevSection.eq_of_ae_eq_coord hDσ'
     (SobolevSection.Represents.torusOneFormTranslateL a
-      (represents_torusCauchyRiemannSobolevL_ofContMDiffSection A hν hμ p σ)))
+      (represents_torusCauchyRiemannSobolevL_ofContMDiffSection A hν hμ p σ))
 
 end Operator
 
