@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 public import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -294,7 +295,7 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_prodMk {P : Type*} [Norme
   -- The partial derivative in the fibre is `D ∘ inr`.
   have hDr : D ∘L ContinuousLinearMap.inr 𝕂 P E = e := by
     rw [he]
-    exact (hd.comp y (hasFDerivAt_prodMk_right t y)).fderiv.symm
+    exact (TauCeti.fderiv_slice_right hd.differentiableAt).symm
   -- The derivative `(u, w) ↦ (u, D (u, w))` of the map preserves the first coordinate, and its
   -- diagonal block `D ∘ inr = e` is invertible.
   have hD : HasFDerivAt (fun q : P × E ↦ (q.1, φ q.1 q.2))

@@ -217,7 +217,7 @@ theorem exists_birthDeathPotential_chart {f : ℝ → E → ℝ} {t : ℝ} {x v 
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv0
   -- The splitting chart and the reduced family `g`.
   obtain ⟨W, hW, hfW⟩ := hf.contDiffOn le_rfl
-    fun h ↦ (ENat.natCast_ne_top _ (WithTop.coe_injective h)).elim
+    fun h ↦ absurd h (ENat.natCast_ne_coe_top _)
   obtain ⟨g, ψ, h0, hψ0, hψ1, -, hψ, hψinv, hψf, hg, h1, h2, h3, hμ⟩ :=
     exists_normalized_splitting_chart_of_ker_eq_span_singleton (n := (2 * k + 12 : ℕ)) hW
       (by exact_mod_cast hfW) hc hker hℓ (by simp)
@@ -228,11 +228,11 @@ theorem exists_birthDeathPotential_chart {f : ℝ → E → ℝ} {t : ℝ} {x v 
       (by rwa [h3, hμ])
   rw [h3, hμ] at hσd
   obtain ⟨u, hu, hφu⟩ := hφ.contDiffOn le_rfl
-    fun h ↦ (ENat.natCast_ne_top _ (WithTop.coe_injective h)).elim
+    fun h ↦ absurd h (ENat.natCast_ne_coe_top _)
   -- Reindex the transverse coordinates.
   have hdim : finrank ℝ ℓ.ker = finrank ℝ E - 1 := by
-    have h := (LinearMap.kerProdEquivOfApplyEqOne (f := (ℓ : E →ₗ[ℝ] ℝ)) hℓ).finrank_eq
-    rw [finrank_prod, Module.finrank_self] at h
+    have h := Module.Dual.finrank_ker_add_one_of_ne_zero (f := (ℓ : E →ₗ[ℝ] ℝ))
+      fun h0 ↦ by simpa [hℓ] using LinearMap.congr_fun h0 v
     omega
   set L := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr hdim)
   set Q : EuclideanSpace ℝ (Fin (finrank ℝ ℓ.ker)) → ℝ :=
