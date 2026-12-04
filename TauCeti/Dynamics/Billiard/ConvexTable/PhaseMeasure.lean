@@ -199,7 +199,7 @@ theorem measurePreserving_arccos_neg_volume :
 /-- The change of coordinates `(s, δ) ↦ (s, −cos δ)` carries `ds ⊗ sin δ dδ` to Lebesgue measure
 on the open strip `ℝ × (−1, 1)`. -/
 theorem measurePreserving_prodMap_neg_cos :
-    MeasurePreserving (fun p : ℝ × ℝ => (p.1, -Real.cos p.2))
+    MeasurePreserving (Prod.map id fun δ : ℝ => -Real.cos δ)
       ((volume : Measure ℝ).prod sinAngleMeasure)
       ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1)) := by
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
@@ -208,7 +208,7 @@ theorem measurePreserving_prodMap_neg_cos :
 /-- The change of coordinates `(s, y) ↦ (s, arccos(−y))` carries Lebesgue measure on the open strip
 `ℝ × (−1, 1)` to `ds ⊗ sin δ dδ`. -/
 theorem measurePreserving_prodMap_arccos_neg :
-    MeasurePreserving (fun q : ℝ × ℝ => (q.1, Real.arccos (-q.2)))
+    MeasurePreserving (Prod.map id fun y : ℝ => Real.arccos (-y))
       ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1))
       ((volume : Measure ℝ).prod sinAngleMeasure) := by
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
