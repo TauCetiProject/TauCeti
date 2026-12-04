@@ -344,6 +344,12 @@ noncomputable def classicalPoint (x : spa (powerBoundedSubring A)) (a : Fin k �
   spaComap (evalAtHom a ha) (continuous_evalAtHom a ha) _ _
     (fun _ hf ↦ evalAtHom_mem_powerBoundedSubring a ha hf) x
 
+/-- The classical point at `a` is the pullback of `x` along evaluation at `a`. -/
+theorem classicalPoint_val (x : spa (powerBoundedSubring A)) (a : Fin k → A)
+    (ha : ∀ i, IsPowerBounded (a i)) :
+    (classicalPoint x a ha).val = comap (evalAtHom a ha) x.val := by
+  rw [classicalPoint, spaComap_val]
+
 /-- The classical point at `a` compares `f` and `g` as `x` compares their values at `a`: the
 elimination rule that rewrites a comparison at a classical point into one after `evalAtHom`. -/
 @[simp]

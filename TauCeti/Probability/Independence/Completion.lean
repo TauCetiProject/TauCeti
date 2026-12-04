@@ -68,7 +68,7 @@ theorem Indep.comap_congr_right {α : Type*} [MeasurableSpace α] {f g : Ω → 
 
 /-- Adjoining ambient-measurable null events to a filtration preserves independence on the right. -/
 theorem Indep.ambientNullAugmentation_right {ι : Type*} [Preorder ι] {ℱ : Filtration ι mΩ} {i : ι}
-    (h : Indep m₁ (ℱ i) P) : Indep m₁ (ℱ.ambientNullAugmentation P i) P :=
+    (h : Indep m₁ (ℱ i) P) : Indep m₁ (Filtration.ambientNullAugmentation P ℱ i) P :=
   indep_of_indep_of_le_right h.eventuallyMeasurableSpace_right <| by
     simp [Filtration.ambientNullAugmentation_apply, Filtration.nullAugment_apply]
 
