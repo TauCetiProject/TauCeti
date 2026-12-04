@@ -46,7 +46,7 @@ Adapted from `New.maxCompactU`, `New.haarK` and `New.HCParam.kTypeNormSq`
 formulation changes. First, the source realises `K_ε` as a subgroup of `U(ε)` itself
 (`(U 1).subgroupOf (U (signMatrix ε))`); here it is realised as a subgroup of `GL ι ℂ`,
 the infimum of `U(ε)` and the unitary subgroup, and
-`TauCeti.Fock.maxCompactU_subgroupOfEquiv` identifies the two realisations. Second, the
+`TauCeti.Fock.maxCompactUSubgroupOfEquiv` identifies the two realisations. Second, the
 source's Haar measure is Mathlib's `Measure.haarMeasure ⊤`; here it is the normalised
 Haar measure `TauCeti.haarProb` of the compact group `K_ε`, the unique Haar probability
 measure on it.
@@ -101,26 +101,26 @@ instance : CompactSpace (maxCompactU ε) :=
 
 /-- The maximal compact subgroup `K_ε`, realised as a subgroup of `U(ε)` by restriction, is
 isomorphic to `K_ε` as a subgroup of `GL ι ℂ`. -/
-def maxCompactU_subgroupOfEquiv :
+def maxCompactUSubgroupOfEquiv :
     (maxCompactU ε).subgroupOf (unitaryGroup ε) ≃* maxCompactU ε :=
   Subgroup.subgroupOfEquivOfLe (maxCompactU_le_unitaryGroup ε)
 
-/-- The equivalence `maxCompactU_subgroupOfEquiv` preserves the underlying element
+/-- The equivalence `maxCompactUSubgroupOfEquiv` preserves the underlying element
 of `GL ι ℂ`. -/
 @[simp]
 theorem coe_subgroupOfEquiv_apply (g : (maxCompactU ε).subgroupOf (unitaryGroup ε)) :
-    ((maxCompactU_subgroupOfEquiv ε g : maxCompactU ε) : GL ι ℂ) =
+    ((maxCompactUSubgroupOfEquiv ε g : maxCompactU ε) : GL ι ℂ) =
       ((g : unitaryGroup ε) : GL ι ℂ) := by
-  simp [maxCompactU_subgroupOfEquiv]
+  simp [maxCompactUSubgroupOfEquiv]
 
-/-- The inverse of `maxCompactU_subgroupOfEquiv` preserves the underlying element
+/-- The inverse of `maxCompactUSubgroupOfEquiv` preserves the underlying element
 of `GL ι ℂ`. -/
 @[simp]
 theorem coe_subgroupOfEquiv_symm_apply (g : maxCompactU ε) :
-    (((maxCompactU_subgroupOfEquiv ε).symm g : (maxCompactU ε).subgroupOf (unitaryGroup ε)) :
+    (((maxCompactUSubgroupOfEquiv ε).symm g : (maxCompactU ε).subgroupOf (unitaryGroup ε)) :
         unitaryGroup ε) = ⟨(g : GL ι ℂ), maxCompactU_le_unitaryGroup ε g.property⟩ := by
   ext1
-  simp [maxCompactU_subgroupOfEquiv]
+  simp [maxCompactUSubgroupOfEquiv]
 
 noncomputable instance : MeasurableSpace (maxCompactU ε) := borel _
 
