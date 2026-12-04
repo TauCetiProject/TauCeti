@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.SquareClass.Independence
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # The degree of a multiquadratic field with arbitrary unit radicands
@@ -46,10 +47,6 @@ namespace TauCeti.Multiquadratic
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- The only nonzero element of `ZMod 2` is `1`. -/
-private theorem eq_one_of_ne_zero {t : ZMod 2} (ht : t ≠ 0) : t = 1 := by
-  revert ht; revert t; decide
-
 /-- A root of a unit radicand is nonzero. -/
 private theorem root_ne_zero {ι : Type*} {d : ι → Kˣ} {root : ι → L}
     (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i)) (i : ι) : root i ≠ 0 := by
@@ -68,24 +65,8 @@ theorem mem_adjoin_of_squareClass_mem_span {ι : Type*} {d : ι → Kˣ} {root :
     root i ∈ IntermediateField.adjoin K (Set.range fun j : s => root j) := by
   classical
   set F := IntermediateField.adjoin K (Set.range fun j : s => root j)
-  -- The class of `d i` is the class of a subset product of the radicands indexed by `s`.
-  rw [Set.image_eq_range] at hmem
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
-  set S : Finset ι := c.support.image Subtype.val with hS
-  have hSs : ↑S ⊆ s := by
-    intro j hj
-    simp only [hS, Finset.coe_image, Set.mem_image, Finset.mem_coe] at hj
-    obtain ⟨x, -, rfl⟩ := hj
-    exact x.property
-  have hclass : squareClass (d i) = squareClass (∏ j ∈ S, d j) := by
-    rw [squareClass_prod, hS, Finset.sum_image (fun _ _ _ _ h => Subtype.ext h), ← hc, Finsupp.sum]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    rw [eq_one_of_ne_zero (Finsupp.mem_support_iff.mp hx), one_smul]
-  -- Hence `d i` times that subset product is a square in `K`.
-  have hsq : IsSquare (d i * ∏ j ∈ S, d j) := by
-    rw [← squareClass_eq_zero_iff, squareClass_mul, ← hclass, ← two_smul (ZMod 2),
-      CharTwo.two_eq_zero (R := ZMod 2), zero_smul]
-  obtain ⟨u, hu⟩ := hsq
+  -- `d i` times a subset product of the radicands indexed by `s` is a square in `K`.
+  obtain ⟨S, hSs, u, hu⟩ := squareClass_mem_span_image_iff.1 hmem
   -- The product of the roots indexed by `S` lies in `F` and is nonzero.
   set y : L := ∏ j ∈ S, root j with hy
   have hyF : y ∈ F := Subring.prod_mem _ fun j hj =>
@@ -121,20 +102,18 @@ theorem finrank_adjoin_range_eq_two_pow_finrank_span_squareClass {ι : Type*} [F
         (Submodule.span (ZMod 2) (Set.range fun i => squareClass (d i))) := by
   classical
   let := Fintype.ofFinite ι
-  obtain ⟨s, hs, hmax⟩ := exists_maximal_linearIndepOn (ZMod 2) fun i => squareClass (d i)
+  -- Extend the empty family to an independent set `s` of indices whose classes span every class.
+  have h0 := linearIndepOn_empty (ZMod 2) fun i => squareClass (d i)
+  set s := h0.extend (Set.subset_univ _)
+  have hs := h0.linearIndepOn_extend (Set.subset_univ _)
   let := Fintype.ofFinite s
-  -- Every square class lies in the span of the classes indexed by the maximal independent `s`.
-  have hmem : ∀ i, squareClass (d i) ∈
-      Submodule.span (ZMod 2) ((fun j => squareClass (d j)) '' s) := by
-    intro i
-    by_cases hi : i ∈ s
-    · exact Submodule.subset_span ⟨i, hi, rfl⟩
-    · obtain ⟨a, ha, hmem⟩ := hmax i hi
-      rwa [eq_one_of_ne_zero ha, one_smul] at hmem
+  have hmem (i : ι) : squareClass (d i) ∈
+      Submodule.span (ZMod 2) ((fun j => squareClass (d j)) '' s) :=
+    h0.image_subset_span_image_extend (Set.subset_univ _) ⟨i, trivial, rfl⟩
   have hspan : Submodule.span (ZMod 2) (Set.range fun i => squareClass (d i))
-      = Submodule.span (ZMod 2) ((fun j => squareClass (d j)) '' s) :=
-    le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr hmem))
-      (Submodule.span_mono (Set.image_subset_range _ _))
+      = Submodule.span (ZMod 2) ((fun j => squareClass (d j)) '' s) := by
+    rw [← Set.image_univ]
+    exact (h0.span_image_extend_eq_span_image _).symm
   -- The roots indexed by `s` generate the whole field.
   have hfield : IntermediateField.adjoin K (Set.range root)
       = IntermediateField.adjoin K (Set.range fun j : s => root j) := by
