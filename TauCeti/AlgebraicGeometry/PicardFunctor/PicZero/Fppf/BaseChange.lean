@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import Mathlib.CategoryTheory.Sites.CoverLifting
 public import Mathlib.CategoryTheory.Sites.Over
 
@@ -18,7 +18,9 @@ Picard fppf sheaf commutes with arbitrary base change. The comparison is the she
 of `relativePicardDegreeZeroFunctorBaseChangeIso`. Restriction along `Over.map` commutes with
 sheafification because this functor is both continuous and cocontinuous.
 
-The comparison respects the canonical maps from degree-zero Picard classes. If an `S`-scheme
+The comparison respects the canonical maps from degree-zero Picard classes. Under the inclusions
+into the full Picard fppf sheaf it agrees with `relativePicardFppfSheafBaseChangeIso`.
+If an `S`-scheme
 represents the degree-zero Picard fppf sheaf, its base change represents the sheaf of the
 base-changed family. This does not assume a section of the family or construct a representing
 scheme.
@@ -181,5 +183,60 @@ theorem relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv
       (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)) _ _
 
 end
+
+section Inclusion
+
+variable {S S' : Scheme.{u}} {X : Over S}
+  [IsProper X.hom] [SmoothOfRelativeDimension 1 X.hom] [GeometricallyConnected X.hom]
+
+private theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_ι_app_toFppfSheaf
+    (g : S' ⟶ S) (T : (Over S')ᵒᵖ)
+    (c : (relativePicardDegreeZeroAddPresheaf (pullback.fst g X.hom)).obj T) :
+    (relativePicardDegreeZeroFppfSheafι X.hom).hom.app ((Over.map g).op.obj T)
+        ((relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom.hom.app T
+          ((relativePicardDegreeZeroToFppfSheaf (pullback.fst g X.hom)).app T c)) =
+      (relativePicardFppfSheafBaseChangeIso X.hom g).hom.hom.app T
+        ((relativePicardDegreeZeroFppfSheafι (pullback.fst g X.hom)).hom.app T
+          ((relativePicardDegreeZeroToFppfSheaf (pullback.fst g X.hom)).app T c)) := by
+  obtain ⟨c, rfl⟩ :=
+    (relativePicardDegreeZeroAddPresheafAddEquiv (pullback.fst g X.hom) T).surjective c
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective
+    ((relativePicardDegreeZeroFunctorι (pullback.fst g X.hom)).app T c.toMul)
+  rw [relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_toFppfSheaf,
+    relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf,
+    relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf]
+  have hincl := relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul _ c.toMul a ha.symm
+  have hcomp :=
+    relativePicardDegreeZeroAddPresheafBaseChangeIso_hom_app_addEquiv_ofMul X.hom g c.toMul
+  rw [ofMul_toMul] at hincl hcomp
+  rw [hincl, relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk, hcomp]
+  have hmk :
+      (relativePicardDegreeZeroFunctorι X.hom).app (Opposite.op ((Over.map g).obj T.unop))
+          ((relativePicardDegreeZeroFunctorBaseChangeIso X.hom g).hom.app T c.toMul) =
+        QuotientGroup.mk (LineBundleClass.pullback
+          (pullbackRightPullbackFstIso g X.hom T.unop.hom).inv a) := by
+    rw [relativePicardDegreeZeroFunctorι_app_relativePicardDegreeZeroFunctorBaseChangeIso_hom_app,
+      ← ha, relativePicardPresheafBaseChangeIso_hom_app_mk]
+  have htarget := relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul X.hom _ _ hmk
+  simp only [Functor.op_obj] at htarget ⊢
+  rw [htarget]
+
+/-- The degree-zero base-change comparison agrees with the full comparison under inclusion. -/
+@[reassoc]
+theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_comp_ι (g : S' ⟶ S) :
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom ≫
+        ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+          (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+          (relativePicardDegreeZeroFppfSheafι X.hom) =
+      relativePicardDegreeZeroFppfSheafι (pullback.fst g X.hom) ≫
+        (relativePicardFppfSheafBaseChangeIso X.hom g).hom := by
+  apply (relativePicardDegreeZeroFppfSheafHomEquiv (pullback.fst g X.hom) _).injective
+  ext T c
+  simp only [relativePicardDegreeZeroFppfSheafHomEquiv_apply, NatTrans.comp_app,
+    AddCommGrpCat.comp_apply, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app]
+  exact relativePicardDegreeZeroFppfSheafBaseChangeIso_ι_app_toFppfSheaf g T c
+
+end Inclusion
 
 end TauCeti.AlgebraicGeometry

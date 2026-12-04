@@ -49,6 +49,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
   with a morphism between representing objects, read through the two representations, commutes
   with the maps of the presheaves.
+* `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
+  classified by a natural transformation, with its action on points and its functoriality.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
 
@@ -145,6 +147,44 @@ theorem homEquiv_homEquiv_symm_comp_naturality {G : Cᵒᵖ ⥤ Type w'} {Y' : C
     R'.homEquiv (R.homEquiv.symm (F.map f.op x) ≫ s) =
       G.map f.op (R'.homEquiv (R.homEquiv.symm x ≫ s)) := by
   rw [← comp_homEquiv_symm, Category.assoc, homEquiv_comp]
+
+section HomOfNatTrans
+
+variable {G H : Cᵒᵖ ⥤ Type w} {Z W : C} (R' : G.RepresentableBy Z)
+
+/-- A transformation of represented presheaves induces a morphism of representing objects.
+It is classified by the image of the universal element of the source. -/
+def homOfNatTrans (α : F ⟶ G) : Y ⟶ Z :=
+  R'.homEquiv.symm (α.app (op Y) (R.homEquiv (𝟙 Y)))
+
+/-- The class of the induced morphism is the image of the universal element. -/
+@[simp]
+theorem homEquiv_homOfNatTrans (α : F ⟶ G) :
+    R'.homEquiv (R.homOfNatTrans R' α) = α.app (op Y) (R.homEquiv (𝟙 Y)) :=
+  R'.homEquiv.apply_symm_apply _
+
+/-- Postcomposing a point with the induced morphism applies the transformation to its class. -/
+@[simp]
+theorem homEquiv_comp_homOfNatTrans (α : F ⟶ G) {X : C} (f : X ⟶ Y) :
+    R'.homEquiv (f ≫ R.homOfNatTrans R' α) = α.app (op X) (R.homEquiv f) := by
+  rw [R'.homEquiv_comp, homEquiv_homOfNatTrans, R.homEquiv_eq f]
+  exact (α.naturality_apply f.op (R.homEquiv (𝟙 Y))).symm
+
+/-- The identity transformation induces the identity on a representing object. -/
+@[simp]
+theorem homOfNatTrans_id : R.homOfNatTrans R (𝟙 F) = 𝟙 Y := by
+  apply R.homEquiv.injective
+  rw [homEquiv_homOfNatTrans]
+  rfl
+
+/-- A composite of transformations induces the composite of the representing morphisms. -/
+theorem homOfNatTrans_comp (R'' : H.RepresentableBy W) (α : F ⟶ G) (β : G ⟶ H) :
+    R.homOfNatTrans R'' (α ≫ β) = R.homOfNatTrans R' α ≫ R'.homOfNatTrans R'' β := by
+  apply R''.homEquiv.injective
+  rw [homEquiv_homOfNatTrans, homEquiv_comp_homOfNatTrans, homEquiv_homOfNatTrans]
+  rfl
+
+end HomOfNatTrans
 
 end CategoryTheory.Functor.RepresentableBy
 

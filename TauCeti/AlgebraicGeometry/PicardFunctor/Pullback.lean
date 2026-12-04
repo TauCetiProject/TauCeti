@@ -5,7 +5,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Pullback of relative Picard sheaves
@@ -14,6 +16,8 @@ A morphism of schemes over a fixed base induces pullback on the relative Picard 
 their fppf sheafifications. The construction uses pullback of line bundles on every test scheme.
 It preserves identities and reverses composition. A morphism factoring through a section of the
 base induces zero on the additive presheaf and the fppf sheaf.
+Pullback on the fppf sheaf commutes with the comparison `relativePicardFppfSheafBaseChangeIso`
+for arbitrary base change.
 
 No properness, smoothness or representability hypothesis is required.
 
@@ -22,7 +26,9 @@ No properness, smoothness or representability hypothesis is required.
 * `relativePicardPresheafPullback`: pullback on the quotient `Pic(X_T) / Pic(T)`;
 * `relativePicardFppfSheafPullback`: the induced morphism of additive fppf sheaves;
 * `relativePicardFppfSheafPullback_app_mk`: its action on represented sections;
-* `relativePicardFppfSheafPullback_eq_zero`: vanishing for maps through a base section.
+* `relativePicardFppfSheafPullback_eq_zero`: vanishing for maps through a base section;
+* `relativePicardFppfSheafPullback_comp_baseChangeIso_hom`: pullback commutes with the
+  fppf sheaf base-change comparison.
 
 ## References
 
@@ -250,5 +256,59 @@ lemma relativePicardFppfSheafPullback_eq_zero (h : X ⟶ Y)
     relativePicardAddPresheafPullback_eq_zero h s hs]
 
 end
+
+section BaseChange
+
+variable {S S' : Scheme.{u}} {X Y : Over S}
+
+private theorem relativePicardFppfSheafPullback_pullbackLeftHom_app_mk
+    (g : S' ⟶ S) (h : X ⟶ Y) (T : (Over S')ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom (pullback.fst g Y.hom))) :
+    (relativePicardFppfSheafPullback (Over.pullbackLeftHom g h)).hom.app T
+        ((relativePicardToFppfSheaf (pullback.fst g Y.hom)).app T
+          (relativePicardAddPresheafMk (pullback.fst g Y.hom) T a)) =
+      (relativePicardToFppfSheaf (pullback.fst g X.hom)).app T
+        (relativePicardAddPresheafMk (pullback.fst g X.hom) T
+          (LineBundleClass.pullback
+            (pullback.map _ _ _ _ (𝟙 T.unop.left) (Over.pullbackLeftMap g h) (𝟙 S')
+              (by simp) (by simp)) a)) := by
+  simpa only [Over.mk_hom, Over.pullbackLeftHom_left] using
+    relativePicardFppfSheafPullback_app_mk (Over.pullbackLeftHom g h) T a
+
+private theorem relativePicardFppfSheafPullback_baseChange_app_mk (g : S' ⟶ S) (h : X ⟶ Y)
+    (T : (Over S')ᵒᵖ) (a : LineBundleClass (pullback T.unop.hom (pullback.fst g Y.hom))) :
+    (relativePicardFppfSheafBaseChangeIso X.hom g).hom.hom.app T
+        ((relativePicardFppfSheafPullback (Over.pullbackLeftHom g h)).hom.app T
+          ((relativePicardToFppfSheaf (pullback.fst g Y.hom)).app T
+            (relativePicardAddPresheafMk (pullback.fst g Y.hom) T a))) =
+      (relativePicardFppfSheafPullback h).hom.app ((Over.map g).op.obj T)
+        ((relativePicardFppfSheafBaseChangeIso Y.hom g).hom.hom.app T
+          ((relativePicardToFppfSheaf (pullback.fst g Y.hom)).app T
+            (relativePicardAddPresheafMk (pullback.fst g Y.hom) T a))) := by
+  rw [relativePicardFppfSheafPullback_pullbackLeftHom_app_mk,
+    relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk,
+    relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk,
+    relativePicardFppfSheafPullback_app_mk, LineBundleClass.pullback_comp,
+    LineBundleClass.pullback_comp]
+  simp only [Functor.op_obj, Opposite.unop_op, Over.map_obj_hom, Over.map_obj_left]
+  rw [Over.pullbackRightPullbackFstIso_inv_comp_pullbackLeftMap, Over.pullbackLeftMap_def]
+
+/-- The canonical sheaf base-change comparison commutes with Picard pullback. -/
+@[reassoc]
+theorem relativePicardFppfSheafPullback_comp_baseChangeIso_hom (g : S' ⟶ S) (h : X ⟶ Y) :
+    relativePicardFppfSheafPullback (Over.pullbackLeftHom g h) ≫
+        (relativePicardFppfSheafBaseChangeIso X.hom g).hom =
+      (relativePicardFppfSheafBaseChangeIso Y.hom g).hom ≫
+        ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+          (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+          (relativePicardFppfSheafPullback h) := by
+  apply (relativePicardFppfSheafHomEquiv (pullback.fst g Y.hom) _).injective
+  ext T c
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective (pullback.fst g Y.hom) T c
+  simp only [relativePicardFppfSheafHomEquiv_apply, NatTrans.comp_app, AddCommGrpCat.comp_apply,
+    ObjectProperty.FullSubcategory.comp_hom, Functor.sheafPushforwardContinuous_map_hom_app]
+  exact relativePicardFppfSheafPullback_baseChange_app_mk g h T a
+
+end BaseChange
 
 end TauCeti.AlgebraicGeometry

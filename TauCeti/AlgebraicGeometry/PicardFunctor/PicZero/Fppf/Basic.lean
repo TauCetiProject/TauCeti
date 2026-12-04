@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
 public import Mathlib.Algebra.Category.Grp.EpiMono
+public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 
 /-!
 # The degree-zero relative Picard fppf sheaf
@@ -33,7 +34,9 @@ the geometric representability and local-constancy theorems and is not asserted 
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFppfSheafι`: the monomorphism from the
   degree-zero sheaf to the relative Picard fppf sheaf, compatible with the sheafification maps;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFppfSheafHomEquiv`: the universal property
-  of the degree-zero sheafification.
+  of the degree-zero sheafification;
+* `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroMulRepresentableBy`: the representation
+  of the sheaf with the group operation written multiplicatively.
 
 ## References
 
@@ -258,6 +261,38 @@ instance : Mono (relativePicardDegreeZeroFppfSheafι f) := by
   unfold relativePicardDegreeZeroFppfSheafι
   infer_instance
 
+/-- The inclusion of the degree-zero Picard fppf sheaf is injective on sections. -/
+theorem relativePicardDegreeZeroFppfSheafι_app_injective (T : (Over S)ᵒᵖ) :
+    Function.Injective ((relativePicardDegreeZeroFppfSheafι f).hom.app T) := by
+  have hm : Mono (relativePicardDegreeZeroFppfSheafι f).hom :=
+    (sheafToPresheaf (Scheme.fppfTopology.over S) AddCommGrpCat).map_mono
+      (relativePicardDegreeZeroFppfSheafι f)
+  exact (AddCommGrpCat.mono_iff_injective _).mp ((NatTrans.mono_iff_mono_app _).mp hm T)
+
+/-- The degree-zero inclusion stays monic after restriction along a change of base. -/
+theorem mono_sheafPushforwardContinuous_map_relativePicardDegreeZeroFppfSheafι
+    {S' : Scheme.{u}} (g : S' ⟶ S) :
+    Mono (((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+      (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+        (relativePicardDegreeZeroFppfSheafι f)) := by
+  let F := (Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+    (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)
+  have h : Mono (F.map (relativePicardDegreeZeroFppfSheafι f)).hom := by
+    apply (NatTrans.mono_iff_mono_app _).mpr
+    intro T
+    exact (AddCommGrpCat.mono_iff_injective _).mpr
+      (relativePicardDegreeZeroFppfSheafι_app_injective f ((Over.map g).op.obj T))
+  exact (sheafToPresheaf (Scheme.fppfTopology.over S') AddCommGrpCat.{u + 1}).mono_of_mono_map h
+
+/-- Two degree-zero Picard sections agree if and only if their images in the full Picard sheaf
+agree. -/
+@[simp]
+theorem relativePicardDegreeZeroFppfSheafι_app_inj {T : (Over S)ᵒᵖ}
+    {a b : (relativePicardDegreeZeroFppfSheaf f).obj.obj T} :
+    (relativePicardDegreeZeroFppfSheafι f).hom.app T a =
+      (relativePicardDegreeZeroFppfSheafι f).hom.app T b ↔ a = b :=
+  (relativePicardDegreeZeroFppfSheafι_app_injective f T).eq_iff
+
 /-- The inclusion of degree-zero fppf sheaves is compatible with the canonical maps from the
 degree-zero and full relative Picard presheaves to their fppf sheafifications. -/
 @[reassoc (attr := simp)]
@@ -301,6 +336,21 @@ theorem relativePicardDegreeZeroFppfSheafHomEquiv_apply
   dsimp only [Equiv.trans_apply, Iso.homCongr_apply]
   rw [Adjunction.homEquiv_unit]
   simp [relativePicardDegreeZeroToFppfSheaf, Category.assoc]
+
+/-- A representation of a degree-zero Picard sheaf, written multiplicatively. -/
+def relativePicardDegreeZeroMulRepresentableBy {P : Over S}
+    (e : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy P) :
+    (((relativePicardDegreeZeroFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
+      forget CommGrpCat).RepresentableBy P :=
+  e.ofIso (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+
+/-- The multiplicative representation applies the multiplicative type synonym to the class. -/
+theorem relativePicardDegreeZeroMulRepresentableBy_homEquiv' {P T : Over S}
+    (e : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy P)
+    (a : T ⟶ P) :
+    (relativePicardDegreeZeroMulRepresentableBy f e).homEquiv' a =
+      Multiplicative.ofAdd (e.homEquiv a) :=
+  (rfl)
 
 end
 
