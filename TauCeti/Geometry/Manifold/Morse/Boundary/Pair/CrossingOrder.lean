@@ -59,7 +59,8 @@ These come from the sign criteria of `TauCeti.Geometry.Manifold.Morse.Boundary.P
 which say that near the configuration the derivative of `f₀ ∘ Φ_{-T}` (respectively `f₁ ∘ Ψ_T`)
 along a positively oriented tangent vector of `S` has the sign `ε(y₀) ε(z₀)`. Vectors of the
 tangent lines of `S` converging to a vector of the limiting kernel exist because the comparison
-maps converge to a surjection (`ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero`).
+maps converge to a surjection
+(`ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero_of_surjective`).
 Two functions with positive derivatives along the same tangent vector order `S` alike near the
 point (`IsMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`), which gives the order statements
 for `f₀ ∘ Φ_{-T}` and `f₁ ∘ Ψ_T` (`eventually_lt_iff_mul_sub_pos_of_sourceBroken`,
@@ -115,19 +116,32 @@ private theorem exists_basis_tendsto_mem_ker {F G : Type*} [NormedAddCommGroup F
       Tendsto (fun n (_ : Fin 1) ↦ -v n) l (𝓝 fun i ↦ (b₀' i : F)) ∧
       ∀ᶠ n in l, L n (v n) = 0 ∧ v n ≠ 0 := by
   set b₀ := finBasisOfFinrankEq ℝ _ hk
-  set b₀' := b₀.unitsSMul (Function.update 1 0 (-1))
-  have hb₀' (i : Fin 1) : (b₀' i : F) = -(b₀ 0 : F) := by
-    rw [Subsingleton.elim i 0, Basis.unitsSMul_apply, Function.update_self, Units.neg_smul,
-      one_smul, Submodule.coe_neg]
-  -- A right inverse of `L₀` gives the kernel vectors `v n`.
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective _ (LinearMap.range_eq_top.2 hL₀)
-  obtain ⟨v, hv, hvker⟩ := ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero hL
-    (Q₀ := LinearMap.toContinuousLinearMap s)
-    (ContinuousLinearMap.coe_injective (by simpa using hs))
-    (LinearMap.mem_ker.1 (b₀ 0).property)
-  refine ⟨b₀, b₀', v, tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv,
-    tendsto_pi_nhds.2 fun i ↦ by rw [hb₀']; exact hv.neg,
+  obtain ⟨v, hv, hvker⟩ :=
+    ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero_of_surjective hL hL₀
+      (LinearMap.mem_ker.1 (b₀ 0).property)
+  refine ⟨b₀, FiniteDimensional.basisSingleton (Fin 1) hk (-b₀ 0) (neg_ne_zero.2 (b₀.ne_zero 0)),
+    v, tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv,
+    tendsto_pi_nhds.2 fun i ↦ by
+      simpa only [FiniteDimensional.basisSingleton_apply, Submodule.coe_neg] using hv.neg,
     hvker.and (hv.eventually_ne fun h0 ↦ b₀.ne_zero 0 (Subtype.ext h0))⟩
+
+/-- **From the order of the levels to the order of the crossing times.** Near a point `w` whose
+orbit meets the level `c`, if the nearby orbits are strictly decreasing for `f` and meet the level,
+an order statement in `f (φ_{τ w} x) - f (φ_{τ w} w)`, for the crossing time `τ` of `c`, is one in
+`τ x - τ w`: the orbit of `x` lies above the level at a time exactly when the time is before its
+crossing (`Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub`). -/
+private theorem eventually_iff_mul_levelCrossingTime_sub_pos {X : Type*} [TopologicalSpace X]
+    {φ : Flow ℝ X} {f : X → ℝ} {c ε : ℝ} {s : Set X} {w : X} {P : X → Prop}
+    (hw : ∃ t, f (φ t w) = c)
+    (hx : ∀ᶠ x in 𝓝[s] w, StrictAnti (fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c)
+    (h : ∀ᶠ x in 𝓝[s] w, (P x ↔ 0 < ε * (f (φ (Flow.levelCrossingTime φ f c w) x) -
+      f (φ (Flow.levelCrossingTime φ f c w) w)))) :
+    ∀ᶠ x in 𝓝[s] w,
+      (P x ↔ 0 < ε * (Flow.levelCrossingTime φ f c x - Flow.levelCrossingTime φ f c w)) := by
+  filter_upwards [hx, h] with x ⟨hanti, hcross⟩ hx
+  rw [hx, Flow.apply_flow_levelCrossingTime hw, ← sign_eq_one_iff, ← sign_eq_one_iff,
+    sign_mul _ (_ - _), sign_mul _ (_ - _),
+    Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub hanti hcross]
 
 /-! ### From the sign of a derivative to the order -/
 
@@ -175,16 +189,16 @@ private theorem eventually_lt_iff_mul_sub_pos_of_orientation_iff
       (g z < g x ↔ 0 < ε * (h' x - h' z)) := by
   have hC := surjective_pairComparison hφp hφr h hf₀ hz
   -- The basis of the kernel made of `u`, and the one made of `-u`, of the opposite orientation.
-  set b := basisOfLinearIndependentOfCardEqFinrank
-    (b := fun _ : Fin 1 ↦ (⟨u, hu⟩ : LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap))
-    (linearIndependent_unique_iff.2 fun h0 ↦ hu0 (congrArg Subtype.val h0))
-    (by rw [Fintype.card_fin, finrank_ker_pairComparison hC hk])
-  have hb (i : Fin 1) : (b i : {i // φp.weight i < 0} → ℝ) = u := by simp [b]
-  set b' := b.unitsSMul (Function.update 1 0 (-1))
+  have hk1 := finrank_ker_pairComparison hC hk
+  have hu0' : (⟨u, hu⟩ : LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap) ≠ 0 :=
+    fun h0 ↦ hu0 (congrArg Subtype.val h0)
+  set b := FiniteDimensional.basisSingleton (Fin 1) hk1 _ hu0'
+  have hb (i : Fin 1) : (b i : {i // φp.weight i < 0} → ℝ) = u := by
+    simp [b, FiniteDimensional.basisSingleton_apply]
+  set b' := FiniteDimensional.basisSingleton (Fin 1) hk1 _ (neg_ne_zero.2 hu0')
   have hb' (i : Fin 1) : (b' i : {i // φp.weight i < 0} → ℝ) = -u := by
-    rw [Subsingleton.elim i 0, Basis.unitsSMul_apply, Function.update_self]
-    simp [hb]
-  have hob' : b'.orientation = -b.orientation := b.orientation_neg_single 0
+    simp [b', FiniteDimensional.basisSingleton_apply]
+  have hob' : b'.orientation = -b.orientation := orientation_basisSingleton_neg hk1 _
   -- One of `u` and `-u` is a positive vector `v` of the kernel, on which both `dg` and `ε dh'` are
   -- positive.
   obtain ⟨v, hv, hgv, hhv⟩ : ∃ v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap,
@@ -333,16 +347,11 @@ theorem eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_sourceBroken (h₀ : 
       hz₀ op oa or hw hwl hT (by simpa only [neg_neg] using hy),
     hw.eventually ((hcont.tendsto z₀).eventually (gt_mem_nhds hzc)), hwl]
     with n hn hwc hwn g hg hgpos
-  have hwτ : f₀ (hX₀.flow (τ (w n)) (w n)) = f₀ y₀ :=
-    Flow.apply_flow_levelCrossingTime (hcross _ hwn.1 hwc.le)
-  filter_upwards [hn g hg hgpos, self_mem_nhdsWithin,
-    eventually_nhdsWithin_of_eventually_nhds
-      ((hcont.tendsto (w n)).eventually (gt_mem_nhds hwc))] with x hx hxS hxc
-  rw [hx, neg_neg, hwτ]
-  -- The orbit of `x` lies above the level at a time exactly when the time is before its crossing.
-  rw [← sign_eq_one_iff, ← sign_eq_one_iff, sign_mul _ (_ - _), sign_mul _ (_ - _),
-    Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub
-    (hanti x hxS.1 (hxc.trans hIoo.2)) (hcross x hxS.1 hxc.le) _]
+  refine eventually_iff_mul_levelCrossingTime_sub_pos (hcross _ hwn.1 hwc.le) ?_
+    (by simpa only [neg_neg] using hn g hg hgpos)
+  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+    ((hcont.tendsto (w n)).eventually (gt_mem_nhds hwc))] with x hxS hxc
+  exact ⟨hanti x hxS.1 (hxc.trans hIoo.2), hcross x hxS.1 hxc.le⟩
 
 end Source
 
@@ -471,16 +480,10 @@ theorem eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_targetBroken (h₁ : 
       hy₀ hz₀ op ob or hw hwl hT hz,
     hw.eventually ((hcont.tendsto y₀).eventually (lt_mem_nhds hzy)), hwl]
     with n hn hwc hwn g hg hgpos
-  have hwσ : f₁ (hX₁.flow (σ (w n)) (w n)) = f₁ z₀ :=
-    Flow.apply_flow_levelCrossingTime (hcross _ hwn.2 hwc.le)
-  filter_upwards [hn g hg hgpos, self_mem_nhdsWithin,
-    eventually_nhdsWithin_of_eventually_nhds
-      ((hcont.tendsto (w n)).eventually (lt_mem_nhds hwc))] with x hx hxS hxc
-  rw [hx, hwσ]
-  -- The orbit of `x` lies above the level at a time exactly when the time is before its crossing.
-  rw [← sign_eq_one_iff, ← sign_eq_one_iff, sign_mul _ (_ - _), sign_mul _ (_ - _),
-    Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub
-    (hanti x hxS.2 (hIoo.1.trans hxc)) (hcross x hxS.2 hxc.le) _]
+  refine eventually_iff_mul_levelCrossingTime_sub_pos (hcross _ hwn.2 hwc.le) ?_ (hn g hg hgpos)
+  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+    ((hcont.tendsto (w n)).eventually (lt_mem_nhds hwc))] with x hxS hxc
+  exact ⟨hanti x hxS.2 (hIoo.1.trans hxc), hcross x hxS.2 hxc.le⟩
 
 end Target
 
