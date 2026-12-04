@@ -49,7 +49,7 @@ factorisation of `exp X - 1` itself is `PowerSeries.exists_isUnit_exp_sub_one_eq
 ## References
 
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*, Essential Number
-  Theory 4 (2025), Lemmas 4.2–4.3 and Propositions 4.4–4.6.
+  Theory 4 (2025), Lemmas 4.2–4.3, Proposition 4.4, Definition 4.5 and Proposition 4.6.
 -/
 
 public section
