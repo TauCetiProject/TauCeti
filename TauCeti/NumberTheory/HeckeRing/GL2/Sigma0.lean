@@ -328,8 +328,8 @@ theorem exists_upperTri_mul_iota_eq (p : ℕ) (b : Fin p) :
   fin_cases i <;> fin_cases j
   · simp
   · -- The upper-right entry: `b = -(-b mod p) + m p`.
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
-    linear_combination hm
+    have h : ((b : ℕ) : ℤ) = -(((-b : Fin p) : ℕ) : ℤ) + m * p := by linear_combination hm
+    simpa [Matrix.mul_apply, Fin.sum_univ_two] using h
   · simp
   · simp
 

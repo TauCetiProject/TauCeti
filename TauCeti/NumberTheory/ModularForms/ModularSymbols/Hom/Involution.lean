@@ -76,7 +76,7 @@ variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] {N : ℕ}
 @[simp]
 theorem slash_iota_slash_iota (φ : degreeZero ℤ →+ V) :
     slash act (Sigma0.iota N) (slash act (Sigma0.iota N) φ) = φ := by
-  rw [← LinearMap.comp_apply, ← slash_mul, Sigma0.iota_mul_iota, slash_one, LinearMap.id_apply]
+  rw [slash_slash, Sigma0.iota_mul_iota, slash_one, LinearMap.id_apply]
 
 /-- The slash by `ι` is an involution of the additive maps `Δ₀ →+ V`. -/
 theorem slash_iota_involutive : Function.Involutive (slash act (Sigma0.iota N)) :=
@@ -94,8 +94,8 @@ theorem slash_iota_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma
     slash act (Sigma0.iota N) φ ∈ symb ρ := by
   refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
   have hγ' : conjJ ((Subgroup.inclusion hΓ γ : Gamma0 N) : SL(2, ℤ)) ∈ Γ := hΓι _ γ.property
-  rw [← LinearMap.comp_apply, ← slash_mul, Sigma0.iota_mul_gamma0ToSigma0, slash_mul,
-    LinearMap.comp_apply, slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
+  rw [slash_slash, Sigma0.iota_mul_gamma0ToSigma0, ← slash_slash,
+    slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
 
 /-- **The involution at infinity** `φ ↦ φ ∣ ι` of the modular symbols `Symb_Γ(V)`, for a subgroup
 `Γ ≤ Γ₀(N)` stable under conjugation by `ι` and a right action `act` of `Σ₀(N)` extending the
@@ -143,9 +143,8 @@ theorem heckeU_slash_iota (hact : IsSlashExtension act ρ) (q : ℕ) {φ : degre
   refine Fintype.sum_equiv (Equiv.neg (Fin q)) _ _ fun b ↦ ?_
   obtain ⟨γ, hγ⟩ := Sigma0.exists_upperTri_mul_iota_eq (N := N) q (-b)
   rw [neg_neg] at hγ
-  rw [Equiv.neg_apply, ← LinearMap.comp_apply (slash act (Sigma0.iota N)), ← slash_mul, hγ,
-    slash_mul, LinearMap.comp_apply, slash_gamma0ToSigma0_eq_self hact hφ γ.property, slash_mul,
-    LinearMap.comp_apply]
+  rw [Equiv.neg_apply, slash_slash _ (Sigma0.upperTri N q (-b)), hγ, ← slash_slash,
+    slash_gamma0ToSigma0_eq_self hact hφ γ.property, slash_slash]
 
 /-- **`T_p` commutes with `ι` on the modular symbols of level `Γ₀(N)`**:
 `(φ ∣ ι) ∣ T_p = (φ ∣ T_p) ∣ ι`. Besides the terms of `U_p`, `T_p` has the term
@@ -156,8 +155,7 @@ theorem heckeT_slash_iota (hact : IsSlashExtension act ρ) (p : ℕ) [Fact p.Pri
   rw [heckeT_def, LinearMap.add_apply, LinearMap.add_apply, map_add, heckeU_slash_iota hact p hφ]
   congr 1
   split_ifs with hpN
-  · rw [← LinearMap.comp_apply, ← slash_mul, (Sigma0.commute_iota_scale _ _ _).eq, slash_mul,
-      LinearMap.comp_apply]
+  · rw [slash_slash, slash_slash, (Sigma0.commute_iota_scale _ _ _).eq]
   · simp
 
 /-- **`U_q` commutes with the involution at infinity** on `Symb_{Γ₀(N)}(V)`, for a prime `q ∣ N`. -/
