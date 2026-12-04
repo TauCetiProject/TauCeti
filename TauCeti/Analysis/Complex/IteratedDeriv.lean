@@ -252,6 +252,7 @@ namespace TauCeti
 /-- For a real function `f`, the derivative within `s` of `t ↦ (f t : ℂ)` is the coercion of that
 of `f`. No hypothesis is needed: `f` is differentiable within `s` exactly when its coercion is,
 and where `s` lacks unique derivatives both derivatives are `0`. -/
+@[simp]
 theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
     derivWithin (fun t ↦ (f t : ℂ)) s x = derivWithin f s x := by
   by_cases hs : UniqueDiffWithinAt ℝ s x
@@ -267,6 +268,7 @@ theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
 
 /-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
 coercions of those of `f`. -/
+@[simp]
 theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (n : ℕ) (x : ℝ) :
     iteratedDerivWithin n (fun t ↦ (f t : ℂ)) s x = iteratedDerivWithin n f s x := by
   induction n generalizing x with
