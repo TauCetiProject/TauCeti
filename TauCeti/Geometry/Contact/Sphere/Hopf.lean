@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Contact.Flow
 public import TauCeti.Geometry.Contact.Sphere
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 
 /-!
@@ -77,13 +78,9 @@ theorem mvfderiv_reebVectorField_sphereContactForm_eq_I_smul
     (hΩ : ∀ v w, Ω v w = 2 * (⟪v, w⟫_ℂ).im) (z : sphere (0 : EuclideanSpace ℂ ι) 1) :
     mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) z
       ((Ω.sphereContactForm d).reebVectorField z) = Complex.I • (z : EuclideanSpace ℂ ι) := by
-  have hK (u v : EuclideanSpace ℂ ι) :
-      Ω u ((2⁻¹ : ℝ) • AlmostComplexStructure.ofComplexModule (EuclideanSpace ℂ ι) v) = ⟪u, v⟫ := by
-    have h : Ω u ((2⁻¹ : ℝ) • AlmostComplexStructure.ofComplexModule (EuclideanSpace ℂ ι) v) =
-        2⁻¹ * Ω u (AlmostComplexStructure.ofComplexModule (EuclideanSpace ℂ ι) v) :=
-      map_smul (Ω.toBilinForm u) _ _
-    rw [h, apply_ofComplexModule_eq_two_mul_inner hΩ, inv_mul_cancel_left₀ two_ne_zero]
-  rw [Ω.mvfderiv_reebVectorField_sphereContactForm hK z, smul_smul, mul_inv_cancel₀ two_ne_zero,
+  rw [Ω.mvfderiv_reebVectorField_sphereContactForm
+      (apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner
+        (apply_ofComplexModule_eq_two_mul_inner hΩ)) z, smul_smul, mul_inv_cancel₀ two_ne_zero,
     one_smul, AlmostComplexStructure.ofComplexModule_apply]
 
 /-- **The Reeb orbits of the standard contact sphere are the Hopf circles.** For

@@ -356,29 +356,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {n : ℕ} [Fact (finrank ℝ E = n + 1)] {ω : SymplecticForm E} {J : AlmostComplexStructure E}
 
 omit [FiniteDimensional ℝ E] in
-/-- If the inner product of `E` is a multiple of the metric `ω(·, J ·)`, the multiple is nonzero:
-otherwise `ω` would vanish on the nonzero space `E`. -/
-private theorem ne_zero_of_apply_apply_eq_mul_inner [Nontrivial E] {c : ℝ}
-    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) : c ≠ 0 := by
-  rintro rfl
-  obtain ⟨x, hx⟩ := exists_ne (0 : E)
-  obtain ⟨y, hy⟩ := ω.exists_apply_eq_one hx
-  have h := hg x (-J y)
-  rw [map_neg, J.apply_apply, neg_neg, hy, zero_mul] at h
-  exact one_ne_zero h
-
-omit [FiniteDimensional ℝ E] in
 /-- The great circles `t ↦ cos (θ t) x + sin (θ t) J x` through the points of the unit sphere stay
 on it: if the inner product is a multiple of the metric `ω(·, J ·)`, then `J` is an isometry, so
 the vectors `x` and `J x` are orthonormal and the circle is the isometric image of the unit circle
 of `ℂ`. -/
-private theorem cos_smul_add_sin_smul_mem_sphere [Nontrivial E] {c : ℝ}
+private theorem cos_smul_add_sin_smul_mem_sphere {c : ℝ}
     (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) {x : E} (hx : x ∈ sphere (0 : E) 1) (θ : ℝ) :
     Real.cos θ • x + Real.sin θ • J x ∈ sphere (0 : E) 1 := by
-  have hJ (v w : E) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
-    refine mul_left_cancel₀ (ne_zero_of_apply_apply_eq_mul_inner hg) ?_
-    rw [← hg, J.apply_apply, ω.apply_neg, ω.neg_eq, hg, real_inner_comm]
-  have h := J.norm_re_smul_add_im_smul hJ (norm_eq_of_mem_sphere ⟨x, hx⟩)
+  have h := J.norm_re_smul_add_im_smul (inner_apply_apply_eq_of_apply_apply_eq_mul_inner hg)
+    (norm_eq_of_mem_sphere ⟨x, hx⟩)
     (Complex.exp (θ * Complex.I))
   rw [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
     Complex.norm_exp_ofReal_mul_I] at h
@@ -393,12 +379,8 @@ theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff {c : ℝ}
     (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) {γ : ℝ → sphere (0 : E) 1} :
     IsMIntegralCurve γ (ω.sphereContactForm n).reebVectorField ↔
       ∀ t, (γ t : E) = Real.cos (2 / c * t) • (γ 0 : E) + Real.sin (2 / c * t) • J (γ 0 : E) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1)
-  have hc := ne_zero_of_apply_apply_eq_mul_inner hg
   -- In ambient coordinates the Reeb field is `x ↦ (2 / c) J x`, as `ω(u, c⁻¹ J v) = ⟪u, v⟫`.
-  have hK (u v : E) : ω u (c⁻¹ • J v) = ⟪u, v⟫ := by
-    have h : ω u (c⁻¹ • J v) = c⁻¹ * ω u (J v) := map_smul (ω.toBilinForm u) c⁻¹ (J v)
-    rw [h, hg, inv_mul_cancel_left₀ hc]
+  have hK := apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner hg
   have hR (x : sphere (0 : E) 1) :
       mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x
         ((ω.sphereContactForm n).reebVectorField x) = (2 / c) • J (x : E) := by
