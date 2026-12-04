@@ -5,11 +5,8 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Matrix.EuclideanLin
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 
 /-!
 # The singular value decomposition in matrix form
@@ -20,10 +17,7 @@ values of `A`, which are Mathlib's `LinearMap.singularValues` of `Matrix.toEucli
 
 Every `m × n` matrix `A` over `ℝ` or `ℂ` has a singular value decomposition `Uᴴ A V = Σ`, with
 `U`, `V` unitary and `Σ` the rectangular diagonal of the singular values in decreasing order, and
-the diagonal of such a factorization is determined by `A`. The squared singular values are the
-eigenvalues of `Aᴴ A` and of `A Aᴴ` in decreasing order, the rank is the number of nonzero singular
-values, the squared Frobenius norm is the sum of the squared singular values, and the singular
-values of a Hermitian matrix are the absolute values of its eigenvalues.
+the diagonal of such a factorization is determined by `A`.
 
 ## Main definitions
 
@@ -37,12 +31,6 @@ values of a Hermitian matrix are the absolute values of its eigenvalues.
 * `Matrix.exists_unitary_conjTranspose_mul_eq_singularValueDiagonal`: the singular value
   decomposition.
 * `Matrix.singularValues_eq_of_conjTranspose_mul_eq_rectDiagonal`: uniqueness of its diagonal.
-* `Matrix.sq_singularValues_eq_eigenvalues₀`: the squared singular values are the decreasing
-  eigenvalues of `Aᴴ A` and of `A Aᴴ`.
-* `Matrix.rank_eq_card_support_singularValues`: the rank is the number of nonzero singular values.
-* `Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`: `‖A‖_F² = ∑ᵢ σᵢ²`.
-* `Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`: the singular values of a Hermitian
-  matrix are the absolute values of its eigenvalues, as multisets.
 
 ## References
 
@@ -69,14 +57,14 @@ variable {l m n : ℕ}
 
 /-- The `m × n` rectangular diagonal matrix with diagonal `d 0, d 1, …`: its entry at `(i, j)` is
 `d i` when `i` and `j` are the same natural number, and `0` otherwise. -/
-@[expose] def rectDiagonal (d : ℕ → ℝ) : Matrix (Fin m) (Fin n) 𝕜 :=
+def rectDiagonal (d : ℕ → ℝ) : Matrix (Fin m) (Fin n) 𝕜 :=
   fun i j ↦ if i.val = j.val then (d i.val : 𝕜) else 0
 
 @[simp]
 theorem rectDiagonal_apply (d : ℕ → ℝ) (i : Fin m) (j : Fin n) :
     (rectDiagonal d : Matrix (Fin m) (Fin n) 𝕜) i j =
       if i.val = j.val then (d i.val : 𝕜) else 0 :=
-  rfl
+  (rfl)
 
 /-- A square rectangular diagonal matrix is the diagonal matrix of the same entries. -/
 theorem rectDiagonal_eq_diagonal (d : ℕ → ℝ) :
@@ -115,12 +103,18 @@ theorem rectDiagonal_mul_rectDiagonal (d e : ℕ → ℝ) :
     · simp [hij]
 
 /-- The rectangular diagonal matrix of the singular values of `A`. -/
-@[expose] def singularValueDiagonal (A : Matrix (Fin m) (Fin n) 𝕜) : Matrix (Fin m) (Fin n) 𝕜 :=
+def singularValueDiagonal (A : Matrix (Fin m) (Fin n) 𝕜) : Matrix (Fin m) (Fin n) 𝕜 :=
   rectDiagonal fun i ↦ A.toEuclideanLin.singularValues i
 
 theorem singularValueDiagonal_def (A : Matrix (Fin m) (Fin n) 𝕜) :
     singularValueDiagonal A = rectDiagonal fun i ↦ A.toEuclideanLin.singularValues i :=
-  rfl
+  (rfl)
+
+@[simp]
+theorem singularValueDiagonal_apply (A : Matrix (Fin m) (Fin n) 𝕜) (i : Fin m) (j : Fin n) :
+    singularValueDiagonal A i j =
+      if i.val = j.val then (A.toEuclideanLin.singularValues i : 𝕜) else 0 :=
+  (rfl)
 
 /-- The Gram operator of a real rectangular diagonal matrix has the standard basis vectors as
 eigenvectors, with eigenvalues the squared diagonal entries, cut off at the number of rows. -/
@@ -148,7 +142,7 @@ theorem singularValues_rectDiagonal (d : ℕ → ℝ) (hd : ∀ i < min m n, 0 �
     · have hmin (x : Fin n) (hx : x.val < m) : x.val ∈ Set.Iio (min m n) :=
         lt_min hx x.isLt
       exact pow_le_pow_left₀ (hd _ (hmin k hk)) (hanti (hmin j hj) (hmin k hk) hjk) 2
-    · exact absurd ((show (j : ℕ) ≤ k from hjk).trans_lt hk) hj
+    · exact absurd ((Fin.le_def.1 hjk).trans_lt hk) hj
     · exact sq_nonneg _
     · exact le_rfl
   have h := (rectDiagonal (𝕜 := 𝕜) (m := m) (n := n) d).toEuclideanLin
@@ -171,13 +165,10 @@ theorem exists_unitary_conjTranspose_mul_eq_singularValueDiagonal
     · exact (singularValues_rectDiagonal (fun j ↦ A.toEuclideanLin.singularValues j)
         (fun j _ ↦ LinearMap.singularValues_nonneg _ j)
         ((LinearMap.singularValues_antitone _).antitoneOn _) i hi).symm
-    · have hzero (B : Matrix (Fin m) (Fin n) 𝕜) : B.toEuclideanLin.singularValues i = 0 := by
-        rcases min_le_iff.mp (not_lt.mp hi) with hm | hn
-        · exact LinearMap.singularValues_of_finrank_le_right _ (by
-            simpa only [finrank_euclideanSpace, Fintype.card_fin] using hm)
-        · exact LinearMap.singularValues_of_finrank_le _ (by
-            simpa only [finrank_euclideanSpace, Fintype.card_fin] using hn)
-      rw [hzero A, hzero (singularValueDiagonal A)]
+    · have hi' : min (Fintype.card (Fin m)) (Fintype.card (Fin n)) ≤ i := by
+        simpa only [Fintype.card_fin, not_lt] using hi
+      rw [singularValues_toEuclideanLin_eq_zero_of_min_le A hi',
+        singularValues_toEuclideanLin_eq_zero_of_min_le _ hi']
   obtain ⟨U, V, h⟩ :=
     (exists_unitary_mul_mul_unitary_iff_singularValues_eq A (singularValueDiagonal A)).mpr hσ
   refine ⟨(star U : unitaryGroup (Fin m) 𝕜), (star U).property, V, V.property, ?_⟩
@@ -192,94 +183,10 @@ theorem singularValues_eq_of_conjTranspose_mul_eq_rectDiagonal (A : Matrix (Fin 
     (d : ℕ → ℝ) (hd : ∀ i < min m n, 0 ≤ d i) (hanti : AntitoneOn d (Set.Iio (min m n)))
     (h : Uᴴ * A * V = rectDiagonal d) (i : ℕ) (hi : i < min m n) :
     A.toEuclideanLin.singularValues i = d i := by
-  have hA : A = U * (rectDiagonal d : Matrix (Fin m) (Fin n) 𝕜) * Vᴴ := by
-    have h₁ : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
-    have h₂ : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
-    rw [← h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h₁, Matrix.one_mul, Matrix.mul_assoc, h₂,
-      Matrix.mul_one]
-  rw [hA, singularValues_toEuclideanLin_mul_unitary _ ⟨Vᴴ, Unitary.star_mem hV⟩,
-    singularValues_toEuclideanLin_unitary_mul _ ⟨U, hU⟩]
+  rw [(exists_unitary_mul_mul_unitary_iff_singularValues_eq A (rectDiagonal d)).mp
+    ⟨star ⟨U, hU⟩, ⟨V, hV⟩, by simpa only [Unitary.coe_star, star_eq_conjTranspose] using h.symm⟩]
   exact singularValues_rectDiagonal d hd hanti i hi
 
 end RectDiagonal
-
-variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
-`Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the
-number of nonzero singular values are `0`. -/
-theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
-    (∀ i : Fin (Fintype.card n), A.toEuclideanLin.singularValues i ^ 2 =
-      (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i) ∧
-    ∀ i : Fin (Fintype.card m), A.toEuclideanLin.singularValues i ^ 2 =
-      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i := by
-  exact ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
-    fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
-
-omit [DecidableEq m] in
-/-- The rank of `A` is the number of its nonzero singular values. -/
-theorem rank_eq_card_support_singularValues (A : Matrix m n 𝕜) :
-    A.rank = A.toEuclideanLin.singularValues.support.card := by
-  rw [LinearMap.card_support_singularValues, Matrix.rank_eq_finrank_range_toEuclideanLin]
-
-section Frobenius
-
-open scoped Matrix.Norms.Frobenius
-
-omit [DecidableEq m] in
-/-- **Frobenius norm.** The squared Frobenius norm of `A` is the sum of its squared singular
-values `σ₀² + ⋯ + σ_{min m n - 1}²`. -/
-theorem frobenius_norm_sq_eq_sum_sq_singularValues (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ i ∈ Finset.range (min (Fintype.card m) (Fintype.card n)),
-      A.toEuclideanLin.singularValues i ^ 2 := by
-  rw [← frobenius_toEuclideanLin, LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues,
-    Fin.sum_univ_eq_sum_range (fun i ↦ A.toEuclideanLin.singularValues i ^ 2),
-    finrank_euclideanSpace]
-  refine (Finset.sum_subset (Finset.range_subset_range.2 (min_le_right _ _))
-    fun i hi hi' ↦ ?_).symm
-  have him : Fintype.card m ≤ i := by
-    simp only [Finset.mem_range, lt_min_iff, not_and, not_lt] at hi hi'
-    by_contra h
-    exact not_le.2 hi (hi' (not_le.1 h))
-  rw [LinearMap.singularValues_of_finrank_le_right _ (by rwa [finrank_euclideanSpace]), sq,
-    mul_zero]
-
-end Frobenius
-
-omit [DecidableEq m] in
-/-- **Singular values of a Hermitian matrix.** The singular values of a Hermitian matrix are the
-absolute values of its eigenvalues, as multisets. -/
-theorem IsHermitian.singularValues_eq_abs_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    (Finset.univ.val.map fun i : Fin (Fintype.card n) ↦ A.toEuclideanLin.singularValues i) =
-      Finset.univ.val.map fun i ↦ |hA.eigenvalues₀ i| := by
-  set d : n → 𝕜 := RCLike.ofReal ∘ hA.eigenvalues
-  -- By the spectral theorem `A` is unitarily equivalent to the diagonal matrix of its eigenvalues.
-  have hσ : A.toEuclideanLin.singularValues = (diagonal d).toEuclideanLin.singularValues := by
-    conv_lhs => rw [hA.spectral_theorem, Unitary.conjStarAlgAut_apply]
-    rw [← Unitary.coe_star, singularValues_toEuclideanLin_mul_unitary,
-      singularValues_toEuclideanLin_unitary_mul]
-  -- List the eigenvalues by decreasing absolute value.
-  let e := (Fintype.equivFin n).symm
-  let π := (Tuple.sortDesc fun k ↦ |hA.eigenvalues (e k)|).trans e
-  have hanti : Antitone fun k ↦ ‖d (π k)‖ := by
-    intro a b hab
-    simpa only [d, π, Function.comp_apply, RCLike.norm_ofReal, Equiv.trans_apply] using
-      Tuple.antitone_sortDesc (fun k ↦ |hA.eigenvalues (e k)|) hab
-  have hk (k : Fin (Fintype.card n)) :
-      A.toEuclideanLin.singularValues k = |hA.eigenvalues (π k)| := by
-    rw [hσ, toEuclideanLin_eq_toLin_orthonormal, singularValues_toLin_diagonal _ d π hanti k]
-    simp [d]
-  simp_rw [hk]
-  have hπ : (Finset.univ.val.map fun k ↦ |hA.eigenvalues (π k)|) =
-      Finset.univ.val.map fun j ↦ |hA.eigenvalues j| := by
-    conv_rhs => rw [← Multiset.map_univ_val_equiv π]
-    rw [Multiset.map_map]
-    rfl
-  -- The eigenvalues indexed by `n` and by `Fin (card n)` agree as multisets: both are the roots
-  -- of the characteristic polynomial.
-  have hroots := congrArg (Multiset.map fun z : 𝕜 ↦ |RCLike.re z|)
-    (hA.roots_charpoly_eq_eigenvalues.symm.trans hA.roots_charpoly_eq_eigenvalues₀)
-  simp only [Multiset.map_map, Function.comp_def, RCLike.ofReal_re] at hroots
-  rw [hπ, hroots]
 
 end Matrix
