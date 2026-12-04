@@ -296,15 +296,18 @@ lemma singularChainComplexπ_pair_naturality
   rwa [toSSetPair_map_right] at h
 
 /-- The quotient-map naturality square for relative singular chains, postcomposed with `k`. -/
+-- Use simplicial naturality before rewriting the map: reassociating the topological square
+-- does not unfold the two presentations of the ambient chain complex.
 @[simp↓]
 lemma singularChainComplexπ_pair_naturality_assoc
     {P Q : TopPair.{w}} (f : P ⟶ Q) (M : C) {K : ChainComplex C ℕ}
     (k : Q.singularChainComplex M ⟶ K) :
     SSet.chainComplexMap (TopCat.toSSet.map (Hom.fst f)) M ≫ Q.singularChainComplexπ M ≫ k =
+      P.singularChainComplexπ M ≫ singularChainComplexMap f M ≫ k := by
+  have h : SSet.chainComplexMap (toSSetPair.map f).right M ≫ Q.singularChainComplexπ M ≫ k =
       P.singularChainComplexπ M ≫ singularChainComplexMap f M ≫ k :=
-  (Category.assoc _ _ _).symm.trans
-    ((congrArg (fun g => g ≫ k) (singularChainComplexπ_pair_naturality f M)).trans
-      (Category.assoc _ _ _))
+    ((SSetPair.chainComplexFunctorπ C).app M).naturality_assoc (toSSetPair.map f) k
+  rwa [toSSetPair_map_right] at h
 
 /-- The relative chain map of a map of pairs `f` sends the class of a simplex `σ` of the ambient
 space of `P` to the class of the simplex `f ∘ σ`. -/
@@ -474,14 +477,25 @@ instance mono_singularChainComplexFunctor_obj_map_map :
   rw [TauCeti.singularChainComplexFunctor_obj_map, ← toSSetPair_obj_hom]
   exact (P.shortExact_singularChainComplexShortComplex R).mono_f
 
+end
+
+/-- The subspace inclusion on singular chains has a cokernel, given by relative chains. -/
+instance hasCokernel_singularChainComplexFunctor_obj_map_map :
+    HasCokernel (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map) := by
+  rw [TauCeti.singularChainComplexFunctor_obj_map]
+  exact inferInstanceAs (HasCokernel
+    (((SSetPair.chainComplexFunctorLeftToRight C).app R).app (toSSetPair.obj P)))
+
 /-- The cokernel of the map of singular chains induced by the inclusion of the subspace of a pair
 `P` is the relative singular chain complex of `P`. The isomorphism is induced by the quotient map
 (`TopPair.π_cokernelSingularChainComplexIso_hom`). -/
 @[no_expose]
 noncomputable def cokernelSingularChainComplexIso :
-    cokernel (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map) ≅
+    cokernel (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map) ≅
       P.singularChainComplex R :=
-  (colimit.isColimit _).coconePointUniqueUpToIso (P.isColimitCokernelCoforkSingularChainComplex R)
+  IsColimit.coconePointUniqueUpToIso
+    (colimit.isColimit (parallelPair (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
+      P.map) 0)) (P.isColimitCokernelCoforkSingularChainComplex R)
 
 /-- The identification of the cokernel with the relative singular chain complex of a pair is
 induced by the quotient map from the singular chains of the ambient space. -/
@@ -494,22 +508,23 @@ lemma π_cokernelSingularChainComplexIso_hom :
 sends the quotient map from the singular chains of the ambient space to the cokernel map. -/
 @[reassoc]
 lemma singularChainComplexπ_comp_cokernelSingularChainComplexIso_inv :
-    P.singularChainComplexπ R ≫ (P.cokernelSingularChainComplexIso R).inv = cokernel.π _ :=
+    P.singularChainComplexπ R ≫ (P.cokernelSingularChainComplexIso R).inv =
+      cokernel.π (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map) :=
   (Iso.comp_inv_eq _).2 (π_cokernelSingularChainComplexIso_hom P R).symm
 
 /-- The identification `TopPair.cokernelSingularChainComplexIso` commutes with the maps on
 cokernels and relative chains induced by a morphism of topological pairs. -/
 @[reassoc (attr := simp↓)]
-lemma cokernelSingularChainComplexIso_naturality {P Q : TopPair.{w}} (f : P ⟶ Q) (R : A) :
-    cokernel.map (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map)
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map Q.map)
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map (Hom.snd f))
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map (Hom.fst f))
+lemma cokernelSingularChainComplexIso_naturality {P Q : TopPair.{w}} (f : P ⟶ Q) (R : C) :
+    cokernel.map (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map)
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map Q.map)
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map (Hom.snd f))
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map (Hom.fst f))
         (by rw [← Functor.map_comp, ← Functor.map_comp, Hom.w f]) ≫
       (Q.cokernelSingularChainComplexIso R).hom =
     (P.cokernelSingularChainComplexIso R).hom ≫ singularChainComplexMap f R := by
   have h :
-      (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map (Hom.fst f)) ≫
+      (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map (Hom.fst f)) ≫
           Q.singularChainComplexπ R =
         P.singularChainComplexπ R ≫ singularChainComplexMap f R := by
     rw [TauCeti.singularChainComplexFunctor_obj_map]
@@ -519,12 +534,12 @@ lemma cokernelSingularChainComplexIso_naturality {P Q : TopPair.{w}} (f : P ⟶ 
     π_cokernelSingularChainComplexIso_hom_assoc]
   exact h
 
-example {P Q : TopPair.{w}} (f : P ⟶ Q) (R : A) {K : ChainComplex A ℕ}
+example {P Q : TopPair.{w}} (f : P ⟶ Q) (R : C) {K : ChainComplex C ℕ}
     (k : Q.singularChainComplex R ⟶ K) :
-    cokernel.map (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map)
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map Q.map)
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map (Hom.snd f))
-        (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map (Hom.fst f))
+    cokernel.map (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map)
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map Q.map)
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map (Hom.snd f))
+        (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map (Hom.fst f))
         (by rw [← Functor.map_comp, ← Functor.map_comp, Hom.w f]) ≫
       (Q.cokernelSingularChainComplexIso R).hom ≫ k =
     (P.cokernelSingularChainComplexIso R).hom ≫ singularChainComplexMap f R ≫ k := by
@@ -535,7 +550,6 @@ example {P Q : TopPair.{w}} (f : P ⟶ Q) (M : C) {K : ChainComplex C ℕ}
     SSet.chainComplexMap (TopCat.toSSet.map (Hom.fst f)) M ≫ Q.singularChainComplexπ M ≫ k =
       P.singularChainComplexπ M ≫ singularChainComplexMap f M ≫ k := by
   simp
-end
 
 section Homology
 
