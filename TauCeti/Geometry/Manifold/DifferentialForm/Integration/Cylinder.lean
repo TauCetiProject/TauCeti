@@ -430,6 +430,7 @@ theorem apply_rectangleTrans {N : Type*} (f : M → N) (u₁ u₂ : ℝ × ℝ �
 
 omit [TopologicalSpace M] in
 /-- A map depending only on the second coordinate, concatenated with itself, is unchanged. -/
+@[simp]
 theorem rectangleTrans_comp_snd (g : ℝ → M) (z : ℝ × ℝ) :
     rectangleTrans (g ∘ Prod.snd) (g ∘ Prod.snd) z = g z.2 := by
   rw [rectangleTrans]

@@ -46,6 +46,8 @@ by the suspension vector field `T = ∂_t`
   `x ↦ [t, x]` as a linear isomorphism of `T_x M` onto the vertical tangent space at `[t, x]`.
 * `TauCeti.SmoothMappingTorus.contMDiff_totalSpace_mfderivMkEquiv`: the vertical vectors
   `d[t, ·]ₓ v` depend smoothly on `t` and on `v ∈ T M`, as points of the vertical bundle.
+* `TauCeti.SmoothMappingTorus.mk_mfderivMkEquiv_congr`: a vertical vector `d[t, ·]ₓ v` only
+  depends on the point `x` and on `v`, as a point of the vertical bundle.
 * `TauCeti.SmoothMappingTorus.mk_mfderivMkEquiv_one`: the seam of the vertical bundle,
   `d[1, ·]_(φ⁻¹ x) (dφ⁻¹ v) = d[0, ·]ₓ v`, as points of the vertical bundle.
 
@@ -191,6 +193,17 @@ theorem totalSpace_mk_eq {y y' : SmoothMappingTorus φ} (hy : y = y')
       Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ) y' w' := by
   subst hy
   rw [Subtype.ext hw]
+
+/-- A vector `d[t, ·]ₓ v` of the vertical bundle only depends on the point `x` and on `v`, as a
+point of the total space. -/
+theorem mk_mfderivMkEquiv_congr {t : ℝ} {x x' : M} (hx : x = x') (v : E) :
+    Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ)
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+        (mk φ t x) (mfderivMkEquiv φ t x v) =
+      Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ) (mk φ t x')
+        (mfderivMkEquiv φ t x' v) := by
+  subst hx
+  rfl
 
 /-- **The seam of the vertical bundle.** Since `[1, φ⁻¹ x] = [0, x]`, the differential of the fibre
 inclusion at time `1` and `φ⁻¹ x`, after the differential of `φ⁻¹`, is the differential of the fibre

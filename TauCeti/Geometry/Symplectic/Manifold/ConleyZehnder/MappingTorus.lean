@@ -259,16 +259,6 @@ private theorem exists_verticalFrame [Fact (finrank ℝ (Fin (finrank ℝ E) →
   · rw [Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
       ContinuousLinearEquiv.complexOfMapISmul_apply, hR]
 
-omit [FiniteDimensional ℝ E] in
-/-- A vector of the vertical bundle `dι_t v` only depends on the point and on `v`. -/
-private theorem mk_mfderivMkEquiv_congr {t : ℝ} {x x' : M} (hx : x = x') (v : E) :
-    TotalSpace.mk' (Fin (finrank ℝ E) → ℝ)
-        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-        (mk φ t x) (mfderivMkEquiv φ t x v) =
-      TotalSpace.mk' (Fin (finrank ℝ E) → ℝ) (mk φ t x') (mfderivMkEquiv φ t x' v) := by
-  subst hx
-  rfl
-
 /-- **The clutching number of the swept torus from complex frames of two seamed cylinders.** Let
 `u` and `u'` be smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, and `χ`, `χ'` frames of them
 extending the same reference frame, complex linear for the pullback of a complex structure `J` on
@@ -320,10 +310,10 @@ private theorem torusClutchingNumber_mul_two_pi_eq
   · -- Along `γ₀` both frames are the reference frame.
     rw [hΘ, hΘ', show χ (1, t) v = χ' (1, t) v from
       (hχ.apply_one ⟨t, ht⟩ v).trans (hχ'.apply_one ⟨t, ht⟩ v).symm]
-    exact mk_mfderivMkEquiv_congr ((hu.apply_one t ht).trans (hu'.apply_one t ht).symm) _
+    exact mk_mfderivMkEquiv_congr φ ((hu.apply_one t ht).trans (hu'.apply_one t ht).symm) _
   · -- Along `γ` the frames differ by `k`.
     rw [hΘ, hΘ', hk]
-    exact mk_mfderivMkEquiv_congr ((hu.apply_zero t).trans (hu'.apply_zero t).symm) _
+    exact mk_mfderivMkEquiv_congr φ ((hu.apply_zero t).trans (hu'.apply_zero t).symm) _
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
 /-- The square glued from two smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, `u` run backwards
