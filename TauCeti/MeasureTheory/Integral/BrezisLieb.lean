@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -36,7 +37,6 @@ everywhere, so its integral tends to `0` by dominated convergence. The remaining
 
 ## Main results
 
-* `TauCeti.abs_norm_add_rpow_sub_norm_rpow_le`: the elementary inequality.
 * `TauCeti.tendsto_integral_abs_norm_rpow_sub_sub`: the Brezis–Lieb lemma,
   `∫ |‖f n‖ ^ p - ‖f n - g‖ ^ p - ‖g‖ ^ p| → 0`.
 * `TauCeti.tendsto_integral_norm_rpow_sub_integral_norm_sub_rpow`: its consequence
@@ -56,45 +56,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {E : Type*}
-
-/-- **The elementary Brezis–Lieb inequality.** For `0 ≤ p` and `δ > 0`, the `p`-th power of the
-norm changes by at most `((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` when `a` is added to
-`b`. The first coefficient tends to `0` with `δ`. -/
-theorem abs_norm_add_rpow_sub_norm_rpow_le [SeminormedAddGroup E] {p δ : ℝ} (hp : 0 ≤ p)
-    (hδ : 0 < δ) (a b : E) :
-    |‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by
-  -- `(s + t) ^ p ≤ (1 + δ) ^ p s ^ p + (1 + δ⁻¹) ^ p t ^ p`: one of `s + t ≤ (1 + δ) s` and
-  -- `s + t ≤ (1 + δ⁻¹) t` holds.
-  have key {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
-      (s + t) ^ p ≤ (1 + δ) ^ p * s ^ p + (1 + δ⁻¹) ^ p * t ^ p := by
-    rcases le_or_gt t (δ * s) with h | h
-    · calc (s + t) ^ p ≤ ((1 + δ) * s) ^ p := Real.rpow_le_rpow (by positivity) (by linarith) hp
-        _ = (1 + δ) ^ p * s ^ p := Real.mul_rpow (by positivity) hs
-        _ ≤ _ := le_add_of_nonneg_right (by positivity)
-    · have h' : s < δ⁻¹ * t := (lt_inv_mul_iff₀ hδ).2 h
-      calc (s + t) ^ p ≤ ((1 + δ⁻¹) * t) ^ p :=
-            Real.rpow_le_rpow (by positivity) (by linarith) hp
-        _ = (1 + δ⁻¹) ^ p * t ^ p := Real.mul_rpow (by positivity) ht
-        _ ≤ _ := le_add_of_nonneg_left (by positivity)
-  have hη : 0 ≤ (1 + δ) ^ p - 1 := sub_nonneg.2 (Real.one_le_rpow (by linarith) hp)
-  rw [abs_sub_le_iff]
-  constructor
-  · have hab : ‖a + b‖ ≤ ‖b‖ + ‖a‖ := (norm_add_le a b).trans_eq (add_comm _ _)
-    have h := (Real.rpow_le_rpow (norm_nonneg _) hab hp).trans (key (norm_nonneg b) (norm_nonneg a))
-    linarith
-  · rcases le_total ‖a + b‖ ‖b‖ with hab | hab
-    · have hb : ‖b‖ ≤ ‖a + b‖ + ‖a‖ := by
-        simpa [add_comm ‖a + b‖] using norm_add_le (-a) (a + b)
-      have h := (Real.rpow_le_rpow (norm_nonneg _) hb hp).trans
-        (key (norm_nonneg (a + b)) (norm_nonneg a))
-      have h' := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hab hp) hη
-      linarith
-    · have := Real.rpow_le_rpow (norm_nonneg _) hab hp
-      have : 0 ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by positivity
-      linarith
-
-variable [NormedAddCommGroup E] {X : Type*} [MeasurableSpace X] {ν : Measure X}
+variable {E : Type*} [NormedAddCommGroup E] {X : Type*} [MeasurableSpace X] {ν : Measure X}
 
 /-- The elementary inequality in the form used for the Brezis–Lieb lemma: for `0 < p` and `ε > 0`
 there is `K ≥ 0` with `|‖u‖ ^ p - ‖u - v‖ ^ p - ‖v‖ ^ p| ≤ ε ‖u - v‖ ^ p + K ‖v‖ ^ p`. -/
