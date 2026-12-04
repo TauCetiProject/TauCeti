@@ -10,52 +10,65 @@ public import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 /-!
 # Fundamental cycles of spanning forests
 
-`SimpleGraph.IsSpanningForest.fundamentalCycle` closes the unique forest path from `v` back to
-`u` with the edge `uv`. The theorem `SimpleGraph.IsSpanningForest.mem_fundamentalCycle_iff`
-characterizes its edges using `SimpleGraph.IsSpanningForest.existsUnique_path`.
+The lemma `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle` certifies the cycle formed by closing
+a subgraph path with an edge outside the subgraph. For a spanning forest,
+`SimpleGraph.IsSpanningForest.fundamentalCycle` uses its unique path, supplied by
+`SimpleGraph.IsSpanningForest.existsUnique_path`. The lemma
+`SimpleGraph.IsSpanningForest.mem_edges_fundamentalCycle_iff` describes the edges of that cycle.
 -/
 
 public section
 
-namespace SimpleGraph.IsSpanningForest
+namespace SimpleGraph
 
 variable {V : Type*} {F G : SimpleGraph V} {u v : V}
+
+/-- An edge of `G` outside a subgraph `F` closes a path in `F` into a cycle in `G`. -/
+theorem Walk.IsPath.cons_mapLe_isCycle {p : F.Walk v u} (hp : p.IsPath) (hle : F ≤ G)
+    (huv : G.Adj u v) (hnot : ¬ F.Adj u v) : (Walk.cons huv (p.mapLe hle)).IsCycle := by
+  refine (Walk.cons_isCycle_iff _ huv).mpr ⟨hp.mapLe hle, ?_⟩
+  rw [Walk.edges_mapLe_eq_edges]
+  exact fun he ↦ hnot (p.adj_of_mem_edges he)
+
+namespace IsSpanningForest
 
 /-- For a spanning forest `F` of `G` and an edge `uv` in `G` but not in `F`, the fundamental
 cycle starts at `u`, traverses `uv`, and returns along the unique path in `F`. -/
 noncomputable def fundamentalCycle (hF : F.IsSpanningForest G) (huv : G.Adj u v)
     (hnot : ¬ F.Adj u v) : {c : G.Walk u u // c.IsCycle} :=
   let h := hF.existsUnique_path huv.symm.reachable
-  let q := h.choose.mapLe hF.le
-  have hq : q.IsPath := h.choose_spec.1.mapLe hF.le
-  have he : s(u, v) ∉ q.edges :=
-    fun hm ↦ hnot (h.choose.adj_of_mem_edges (Walk.edges_mapLe_eq_edges hF.le h.choose ▸ hm))
-  ⟨Walk.cons huv q, (Walk.cons_isCycle_iff q huv).mpr ⟨hq, he⟩⟩
+  ⟨Walk.cons huv (h.choose.mapLe hF.le), h.choose_spec.1.cons_mapLe_isCycle hF.le huv hnot⟩
 
-/-- The underlying walk of `fundamentalCycle` follows `uv` and the chosen forest path. -/
-@[simp]
+/-- The underlying walk of `fundamentalCycle` follows `uv` and any forest path back to `u`.
+This is not a simp lemma: the path `p` on the right is supplied by the caller. -/
 theorem fundamentalCycle_val (hF : F.IsSpanningForest G) (huv : G.Adj u v)
-    (hnot : ¬ F.Adj u v) :
-    (hF.fundamentalCycle huv hnot).val =
-      Walk.cons huv ((hF.existsUnique_path huv.symm.reachable).choose.mapLe hF.le) := by
-  rfl
+    (hnot : ¬ F.Adj u v) {p : F.Walk v u} (hp : p.IsPath) :
+    (hF.fundamentalCycle huv hnot).val = Walk.cons huv (p.mapLe hF.le) := by
+  let h := hF.existsUnique_path huv.symm.reachable
+  have heq : p = h.choose := h.unique hp h.choose_spec.1
+  exact congrArg (fun q ↦ Walk.cons huv (q.mapLe hF.le)) heq.symm
 
-/-- The edge list of `fundamentalCycle` starts with `uv`, followed by the edges of the path
-selected by `existsUnique_path`. -/
-@[simp↓]
-theorem fundamentalCycle_edges (hF : F.IsSpanningForest G) (huv : G.Adj u v)
-    (hnot : ¬ F.Adj u v) :
-    (hF.fundamentalCycle huv hnot).val.edges =
-      s(u, v) :: (hF.existsUnique_path huv.symm.reachable).choose.edges := by
-  rw [fundamentalCycle_val, Walk.edges_cons, Walk.edges_mapLe_eq_edges]
+/-- The edge list of `fundamentalCycle` starts with `uv`, followed by the forest path edges.
+This is not a simp lemma: the left-hand side does not determine `p` by matching. -/
+theorem edges_fundamentalCycle (hF : F.IsSpanningForest G) (huv : G.Adj u v)
+    (hnot : ¬ F.Adj u v) {p : F.Walk v u} (hp : p.IsPath) :
+    (hF.fundamentalCycle huv hnot).val.edges = s(u, v) :: p.edges := by
+  rw [hF.fundamentalCycle_val huv hnot hp, Walk.edges_cons, Walk.edges_mapLe_eq_edges]
 
-/-- An edge of the fundamental cycle of `uv` is either `uv` itself or an edge of the
-forest path from `v` to `u` selected by `existsUnique_path`. -/
-@[simp↓]
-theorem mem_fundamentalCycle_iff (hF : F.IsSpanningForest G) (huv : G.Adj u v)
-    (hnot : ¬ F.Adj u v) {e : Sym2 V} :
-    e ∈ (hF.fundamentalCycle huv hnot).val.edges ↔
-      e = s(u, v) ∨ e ∈ (hF.existsUnique_path huv.symm.reachable).choose.edges := by
-  rw [fundamentalCycle_edges, List.mem_cons]
+/-- An edge of the fundamental cycle of `uv` is either `uv` itself or an edge of the forest path
+from `v` to `u`. This is not a simp lemma: the left-hand side does not determine `p` by matching. -/
+theorem mem_edges_fundamentalCycle_iff (hF : F.IsSpanningForest G) (huv : G.Adj u v)
+    (hnot : ¬ F.Adj u v) {p : F.Walk v u} (hp : p.IsPath) {e : Sym2 V} :
+    e ∈ (hF.fundamentalCycle huv hnot).val.edges ↔ e = s(u, v) ∨ e ∈ p.edges := by
+  rw [hF.edges_fundamentalCycle huv hnot hp, List.mem_cons]
 
-end SimpleGraph.IsSpanningForest
+/-- The closing edge `uv` belongs to the edge list of its `fundamentalCycle`. -/
+@[simp]
+theorem fundamentalCycle_mem_edges (hF : F.IsSpanningForest G) (huv : G.Adj u v)
+    (hnot : ¬ F.Adj u v) : s(u, v) ∈ (hF.fundamentalCycle huv hnot).val.edges := by
+  obtain ⟨p, hp, -⟩ := hF.existsUnique_path huv.symm.reachable
+  exact (hF.mem_edges_fundamentalCycle_iff huv hnot hp).2 (Or.inl rfl)
+
+end IsSpanningForest
+
+end SimpleGraph
