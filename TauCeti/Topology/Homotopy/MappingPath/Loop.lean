@@ -94,17 +94,11 @@ theorem toPath_transLoop (q : MappingPathFiber f k) (ℓ : Path k k) :
       ((toPath f k q).trans ℓ).cast (congrArg f (transLoop_val_fst f k q ℓ)) rfl :=
   Path.ext <| by rw [coe_toPath, transLoop_val_snd, Path.cast_coe, Path.coe_toContinuousMap]
 
-/-- Two points of the mapping-path fibre are equal when they have the same source point and their
-paths agree at every time. -/
-private theorem ext_of_apply_eq {q q' : MappingPathFiber f k} (h₁ : q.val.1 = q'.val.1)
-    (h₂ : ∀ t, q.val.2 t = q'.val.2 t) : q = q' :=
-  Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
-
 /-- **When `k` is alone in its path component, a point of the mapping-path fibre is determined by
 its source point**: every path ending at `k` is constant. -/
 theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f k) :=
-  fun q q' h ↦ ext_of_apply_eq f k (by simpa using h) fun t ↦ by
-    rw [← coe_toPath, ← coe_toPath, Path.apply_eq_of_pathComponent_eq_singleton hk,
+  fun q q' h ↦ ext f k h fun t ↦ by
+    rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
       Path.apply_eq_of_pathComponent_eq_singleton hk]
 
 /-- **Concatenating the constant loop fixes `(x, γ)` exactly when `γ` is constant at `k` away from
@@ -112,9 +106,10 @@ time `0`.** -/
 theorem transLoop_refl_eq_iff (q : MappingPathFiber f k) :
     transLoop f k (q, Path.refl k) = q ↔ ∀ t : I, 0 < t → toPath f k q t = k := by
   rw [← Path.trans_refl_eq_self_iff]
-  refine ⟨fun h ↦ Path.ext ?_, fun h ↦ ext_of_apply_eq f k rfl fun t ↦ ?_⟩
+  refine ⟨fun h ↦ Path.ext ?_, fun h ↦ ext f k (by simp) fun t ↦ ?_⟩
   · simpa using congrArg (fun q : MappingPathFiber f k ↦ ⇑q.val.2) h
-  · simpa using congrArg (· t) h
+  · rw [coe_toPath, coe_toPath]
+    simpa using congrArg (· t) h
 
 /-- **Concatenation of loops onto the mapping-path fibre is unital exactly when the fibre is empty
 or `k` is alone in its path component.** If `z ≠ k` is joined to `k`, concatenating a loop that

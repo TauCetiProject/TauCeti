@@ -77,6 +77,12 @@ theorem toContinuousMap_toPath (q : MappingPathFiber f k) :
     (toPath f k q).toContinuousMap = q.val.2 :=
   (rfl)
 
+/-- Two points of the mapping-path fibre are equal when they have the same source point and their
+paths agree at every time. -/
+theorem ext {q q' : MappingPathFiber f k} (h₁ : proj f k q = proj f k q')
+    (h₂ : ∀ t, toPath f k q t = toPath f k q' t) : q = q' :=
+  Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
+
 /-- Flattening identifies the two-constraint path fibre with the literal endpoint fibre. -/
 def endpointHomeomorph :
     MappingPathFiber f k ≃ₜ {p : MappingPathSpace f // MappingPathSpace.endpoint f p = k} where
