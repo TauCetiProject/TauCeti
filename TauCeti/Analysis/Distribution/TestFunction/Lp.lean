@@ -313,6 +313,12 @@ theorem coeFn_ambientToLp (φ : 𝓓^{n}(Ω, F)) : ambientToLp 𝕜 p ν φ =ᵐ
   rw [ambientToLp_apply]
   exact MemLp.coeFn_toLp _
 
+/-- The `Lᵖ(ν)` distance from the class of a test function `φ` to `g` is the `Lᵖ(ν)` norm of
+`φ - g`. -/
+theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
+    ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
+  rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
+
 /-- A representative of the class in `Lᵖ(ν)` of the derivative `fderivCLM ℝ n k φ` of a test
 function, for `k + 1 ≤ n`, agrees almost everywhere with `fderiv ℝ φ`. -/
 theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
