@@ -132,7 +132,8 @@ private theorem exists_lpNorm_iteratedFDeriv_postcompCLM_re_le (k : ℕ) :
   refine ⟨max K 0, fun v i hi ↦ ?_⟩
   obtain ⟨w, hw, hwT, -⟩ := exists_wkp_re hp hp_top k v
   have hRv : ⇑(postcompCLM (ofRealCLM ∘L reCLM) v) = ofRealLI ∘ (reCLM ∘ v) :=
-    funext fun x ↦ postcompCLM_apply _ v x
+    funext fun x ↦ by simp only [postcompCLM_apply, ContinuousLinearMap.comp_apply, ofRealCLM_apply,
+      Function.comp_apply, ofRealLI_apply]
   have hre : ContDiff ℝ (⊤ : ℕ∞) (reCLM ∘ v) := reCLM.contDiff.comp (v.smooth ⊤)
   have hres : (volume : Measure E).restrict ((⊤ : TopologicalSpace.Opens E) : Set E) = volume :=
     Measure.restrict_coe_opens_top _
