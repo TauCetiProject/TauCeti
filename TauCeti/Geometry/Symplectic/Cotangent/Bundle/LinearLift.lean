@@ -91,19 +91,6 @@ theorem toDiffeomorph_cotangent (g : V ≃L[ℝ] W) :
       coe_toDiffeomorph, ← modelSpaceDiffeomorph_cotangent_toDiffeomorph,
       Diffeomorph.symm_apply_apply]
 
-/-- **The linear cotangent lift of a dilation.** The linear cotangent lift of the dilation
-`x ↦ u x` by a unit `u` of `ℝ` is `(q, p) ↦ (u q, u⁻¹ p)`: covectors are rescaled by the inverse
-factor, so that the pairing `p(v)` of a covector with a vector is preserved. -/
-theorem cotangent_smulLeft (u : ℝˣ) (x : V × StrongDual ℝ V) :
-    (smulLeft u : V ≃L[ℝ] V).cotangent x = (u • x.1, u⁻¹ • x.2) := by
-  refine Prod.ext ((cotangent_apply_fst _ x).trans (smulLeft_apply_apply u x.1))
-    (ContinuousLinearMap.ext fun w ↦ ?_)
-  have hs : (smulLeft u : V ≃L[ℝ] V).symm w = u⁻¹ • w := by
-    rw [symm_apply_eq, smulLeft_apply_apply, smul_inv_smul]
-  rw [cotangent_apply_snd_apply, hs, Units.smul_def]
-  -- The action of the unit `u⁻¹` on covectors is that of the real number `↑u⁻¹`.
-  exact _root_.map_smul x.2 ((u⁻¹ : ℝˣ) : ℝ) w
-
 /-- **The cotangent lift of a dilation.** In the coordinates `T*V ≃ V × V*`, the cotangent lift of
 the dilation `x ↦ u x` by a unit `u` of `ℝ` is `(q, p) ↦ (u q, u⁻¹ p)`. -/
 theorem modelSpaceDiffeomorph_cotangent_toDiffeomorph_smulLeft (u : ℝˣ)
@@ -139,18 +126,6 @@ namespace LinearIsometryEquiv
 
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
-
-/-- **The linear cotangent lift of an isometry moves position and momentum together.** Identify
-a covector `p` with the vector `y` such that `p = ⟪y, ·⟫` (`TauCeti.cotangentInnerEquiv`). Then the
-linear cotangent lift `(q, p) ↦ (R q, p ∘ R⁻¹)` of a linear isometry equivalence `R` is
-`(x, y) ↦ (R x, R y)`. -/
-theorem cotangent_cotangentInnerEquiv (R : V ≃ₗᵢ[ℝ] W) (z : V × V) :
-    R.toContinuousLinearEquiv.cotangent (cotangentInnerEquiv z) =
-      cotangentInnerEquiv (Prod.map R R z) := by
-  refine Prod.ext (by simp) (ContinuousLinearMap.ext fun w ↦ ?_)
-  rw [ContinuousLinearEquiv.cotangent_apply_snd_apply, cotangentInnerEquiv_apply_snd_apply,
-    cotangentInnerEquiv_apply_snd_apply, Prod.map_snd, ← R.inner_map_map]
-  exact congrArg _ (R.toContinuousLinearEquiv.apply_symm_apply w)
 
 /-- **The cotangent lift of an isometry rotates position and momentum together.** Read the
 cotangent bundles of finite-dimensional inner product spaces in the coordinates `(x, y)`, with the
