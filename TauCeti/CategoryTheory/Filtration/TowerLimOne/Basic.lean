@@ -31,6 +31,8 @@ lifts them to `c : ∏ₙ F^n X ⟶ X`. Each `c - σₙ` vanishes in `X / F^n X`
 ## Main declarations
 
 * `CategoryTheory.FilteredObject.stepTower`: the tower `n ↦ F^n X` of a decreasing filtration.
+* `CategoryTheory.FilteredObject.quotientTower`, `CategoryTheory.FilteredObject.quotientTowerCone`:
+  the tower `n ↦ X / F^n X` of its quotients, and the cone of the projections `X ⟶ X / F^n X`.
 * `CategoryTheory.FilteredObject.IsComplete.isSplitEpi_towerDifference_stepTower`,
   `CategoryTheory.FilteredObject.IsComplete.isZero_towerLimOne_stepTower`: for a complete
   filtration, `1 - s` on the step tower is a split epimorphism and `lim¹_n F^n X = 0`.
@@ -86,6 +88,52 @@ lemma stepTower_map_stepTowerι (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (h 
   rw [stepTower_map, stepTowerι_eq, stepTowerι_eq]
   exact F.stepMap_stepι _
 
+section Quotient
+
+variable [HasZeroMorphisms C] [HasCokernels C]
+
+/-- The tower `n ↦ X / F^n X` (`n : ℕ`) of quotients of a decreasingly filtered object. -/
+@[expose]
+def quotientTower (F : FilteredObject C ℤᵒᵖ) : ℕᵒᵖ ⥤ C :=
+  (Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.quotientDiagram
+
+/-- The terms of the quotient tower are the quotients `X / F^n X`. -/
+@[simp]
+lemma quotientTower_obj (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
+    F.quotientTower.obj (op n) = F.quotientDiagram.obj (op (n : ℤ)) :=
+  (rfl)
+
+/-- The transitions of the quotient tower are the transitions of the system of quotients. -/
+lemma quotientTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
+    F.quotientTower.map f = F.quotientDiagram.map (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op :=
+  (rfl)
+
+/-- The projections `X ⟶ X / F^n X` are compatible with the transitions of the quotient tower. -/
+@[reassoc, simp]
+lemma cokernel_π_quotientTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
+    cokernel.π (F.stepι (op (n : ℤ))) ≫ F.quotientTower.map f =
+      cokernel.π (F.stepι (op (m : ℤ))) :=
+  F.cokernel_π_quotientDiagram_map (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op
+
+/-- The projections `X ⟶ X / F^n X` (`n : ℕ`), as a cone over the quotient tower: the cone
+`quotientCone` of all projections, restricted to the indices `n ≥ 0`. -/
+abbrev quotientTowerCone (F : FilteredObject C ℤᵒᵖ) : Cone F.quotientTower where
+  pt := F.X
+  π := Functor.whiskerLeft (Monotone.functor (Nat.mono_cast (α := ℤ))).op F.quotientCone.π
+
+/-- The legs of the cone over the quotient tower are the projections `X ⟶ X / F^n X`. -/
+lemma quotientTowerCone_π_app (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
+    F.quotientTowerCone.π.app (op n) = cokernel.π (F.stepι (op (n : ℤ))) :=
+  (rfl)
+
+/-- The cone over the quotient tower is the cone `quotientCone` of all projections, whiskered
+along the inclusion `ℕ → ℤ`. -/
+lemma quotientTowerCone_eq_whisker (F : FilteredObject C ℤᵒᵖ) :
+    F.quotientTowerCone = F.quotientCone.whisker (Monotone.functor (Nat.mono_cast (α := ℤ))).op :=
+  (rfl)
+
+end Quotient
+
 namespace IsComplete
 
 variable [Abelian C] [HasCountableProducts C] {F : FilteredObject C ℤᵒᵖ}
@@ -101,8 +149,7 @@ private lemma partialSum_succ (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
 
 /-- The partial sums, followed by the projections to `X / F^n X`, as a cone over the quotients
 indexed by `ℕ`. -/
-private def partialSumCone (F : FilteredObject C ℤᵒᵖ) :
-    Cone ((Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.quotientDiagram) where
+private def partialSumCone (F : FilteredObject C ℤᵒᵖ) : Cone F.quotientTower where
   pt := ∏ᶜ fun k : ℕ ↦ F.stepTower.obj (op k)
   π := NatTrans.ofOpSequence (fun n ↦ partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))))
     fun n ↦ by
@@ -116,8 +163,8 @@ private def partialSumCone (F : FilteredObject C ℤᵒᵖ) :
       have h₂ : partialSum F (n + 1) ≫ cokernel.π (F.stepι (op (n : ℤ))) =
           partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))) := by
         rw [partialSum_succ, Preadditive.add_comp, Category.assoc, h, comp_zero, add_zero]
-      -- The map of `(Monotone.functor _).op ⋙ F.quotientDiagram` at `(homOfLE _).op` is
-      -- `F.quotientDiagram.map (homOfLE _).op` by `Functor.comp_map`, so this is `h₁` and `h₂`.
+      -- The map of `F.quotientTower` at `(homOfLE _).op` is
+      -- `F.quotientDiagram.map (homOfLE _).op` by `quotientTower_map`, so this is `h₁` and `h₂`.
       exact (Category.id_comp _).trans (h₁.trans h₂).symm
 
 /-- For a complete filtration, the lift `c : ∏ₖ F^k X ⟶ X` of the partial sums. -/
