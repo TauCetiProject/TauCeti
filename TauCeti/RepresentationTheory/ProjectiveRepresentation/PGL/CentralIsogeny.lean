@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.FieldTheory.IsAlgClosed.Units
+
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Unique
@@ -12,11 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Un
 /-!
 # Lifting projective representations through a finite central isogeny
 
-For a field `K`, a finite index type `ι` with `r = |ι|` and a subgroup `D ⊆ Kˣ`, let
-`G_D = {A ∈ GL_ι(K) | det A ∈ D}` (`TauCeti.detSubgroup ι D`). The projection
-`G_D → PGL_ι(K)` (`TauCeti.detSubgroupToPGL`) has kernel the scalar matrices `ζ` with
-`ζ ^ r ∈ D`, the group `μ_D` (`TauCeti.detSubgroupKernel ι D`); over an algebraically closed field
-it is surjective, since every matrix can be rescaled to determinant one. So, for `ι` nonempty,
+For a commutative ring `R`, a finite index type `ι` with `r = |ι|` and a subgroup `D ⊆ Rˣ`, let
+`G_D = {A ∈ GL_ι(R) | det A ∈ D}` (`TauCeti.detSubgroup ι D`). The projection
+`G_D → PGL_ι(R)` (`TauCeti.detSubgroupToPGL`) has kernel the scalar matrices `ζ` with
+`ζ ^ r ∈ D`, the group `μ_D` (`TauCeti.detSubgroupKernel ι D`). Over an algebraically closed field
+`K` it is surjective, since every matrix can be rescaled to determinant one. So, for `ι` nonempty,
 `1 → μ_D → G_D → PGL_ι(K) → 1` is a central extension (`TauCeti.detSubgroupExtension ι D`). For
 finite `D` the kernel `μ_D` is finite, so this is a finite central isogeny onto `PGL_ι(K)`.
 
@@ -33,7 +35,7 @@ In rank one `PGL` is trivial and the obstruction vanishes
 
 * `TauCeti.detSubgroup ι D`: the matrices whose determinant lies in `D`.
 * `TauCeti.detSubgroupKernel ι D`: the units `ζ` with `ζ ^ |ι| ∈ D`.
-* `TauCeti.detSubgroupToPGL ι D`: the projection `G_D →* PGL_ι(K)`.
+* `TauCeti.detSubgroupToPGL ι D`: the projection `G_D →* PGL_ι(R)`.
 * `TauCeti.detSubgroupExtension ι D`: the central extension `1 → μ_D → G_D → PGL_ι(K) → 1`.
 * `TauCeti.detLiftObstruction ι D q`: the class `o_D(q)`.
 
@@ -63,23 +65,23 @@ attribute [local instance] trivialMulDistribMulAction
 
 section Subgroups
 
-variable (ι : Type*) [Fintype ι] [DecidableEq ι] {K : Type*} [Field K] (D : Subgroup Kˣ)
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] (D : Subgroup Rˣ)
 
 /-- The group `G_D` of invertible matrices whose determinant lies in `D`. -/
-def detSubgroup : Subgroup (GL ι K) :=
+def detSubgroup : Subgroup (GL ι R) :=
   D.comap GeneralLinearGroup.det
 
 @[simp]
-theorem mem_detSubgroup {A : GL ι K} : A ∈ detSubgroup ι D ↔ GeneralLinearGroup.det A ∈ D :=
+theorem mem_detSubgroup {A : GL ι R} : A ∈ detSubgroup ι D ↔ GeneralLinearGroup.det A ∈ D :=
   Iff.rfl
 
 /-- The group `μ_D` of units `ζ` with `ζ ^ |ι| ∈ D`: the scalars in `detSubgroup ι D`. -/
-def detSubgroupKernel : Subgroup Kˣ :=
+def detSubgroupKernel : Subgroup Rˣ :=
   D.comap (powMonoidHom (Fintype.card ι))
 
 omit [DecidableEq ι] in
 @[simp]
-theorem mem_detSubgroupKernel {ζ : Kˣ} : ζ ∈ detSubgroupKernel ι D ↔ ζ ^ Fintype.card ι ∈ D :=
+theorem mem_detSubgroupKernel {ζ : Rˣ} : ζ ∈ detSubgroupKernel ι D ↔ ζ ^ Fintype.card ι ∈ D :=
   Iff.rfl
 
 /-- The inclusion of `μ_D` into `G_D` as scalar matrices. -/
@@ -90,43 +92,28 @@ def detSubgroupKernelToDetSubgroup : detSubgroupKernel ι D →* detSubgroup ι 
 
 @[simp]
 theorem coe_detSubgroupKernelToDetSubgroup (ζ : detSubgroupKernel ι D) :
-    (detSubgroupKernelToDetSubgroup ι D ζ : GL ι K) = GeneralLinearGroup.scalar ι (ζ : Kˣ) :=
+    (detSubgroupKernelToDetSubgroup ι D ζ : GL ι R) = GeneralLinearGroup.scalar ι (ζ : Rˣ) :=
   (rfl)
 
 theorem detSubgroupKernelToDetSubgroup_injective [Nonempty ι] :
     Function.Injective (detSubgroupKernelToDetSubgroup ι D) := by
   intro ζ ζ' h
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have := congrArg (fun A : detSubgroup ι D => ((A : GL ι K) : Matrix ι ι K) i i) h
+  have := congrArg (fun A : detSubgroup ι D => ((A : GL ι R) : Matrix ι ι R) i i) h
   simp only [coe_detSubgroupKernelToDetSubgroup, GeneralLinearGroup.coe_scalar,
     scalar_apply, diagonal_apply_eq] at this
   exact Subtype.ext (Units.ext this)
 
-/-- The projection `G_D →* PGL_ι(K)`. -/
-def detSubgroupToPGL : detSubgroup ι D →* PGL(ι, K) :=
+/-- The projection `G_D →* PGL_ι(R)`. -/
+def detSubgroupToPGL : detSubgroup ι D →* PGL(ι, R) :=
   ProjGenLinGroup.mk.comp (detSubgroup ι D).subtype
 
 @[simp]
 theorem detSubgroupToPGL_apply (A : detSubgroup ι D) :
-    detSubgroupToPGL ι D A = ProjGenLinGroup.mk (A : GL ι K) :=
+    detSubgroupToPGL ι D A = ProjGenLinGroup.mk (A : GL ι R) :=
   (rfl)
 
-/-- **The projection `G_D → PGL_ι(K)` is surjective** over an algebraically closed field. -/
-theorem detSubgroupToPGL_surjective [IsAlgClosed K] :
-    Function.Surjective (detSubgroupToPGL ι D) := by
-  intro x
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    have : Subsingleton PGL(ι, K) := ProjGenLinGroup.mk_surjective.subsingleton
-    exact ⟨1, Subsingleton.elim _ _⟩
-  | inr _ =>
-    -- Every class has a representative of determinant one, by Mathlib's `PGL ≃* PSL`.
-    obtain ⟨y, rfl⟩ :=
-      (ProjectiveSpecialLinearGroup.isoPSLOfAlgClosedOfNonempty (n := ι) (F := K)).symm.surjective x
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
-    exact ⟨⟨SpecialLinearGroup.toGL g, by simp [D.one_mem]⟩, rfl⟩
-
-/-- **The kernel of `G_D → PGL_ι(K)` is `μ_D`**, embedded as scalar matrices. -/
+/-- **The kernel of `G_D → PGL_ι(R)` is `μ_D`**, embedded as scalar matrices. -/
 theorem ker_detSubgroupToPGL :
     (detSubgroupToPGL ι D).ker = (detSubgroupKernelToDetSubgroup ι D).range := by
   ext A
@@ -145,39 +132,15 @@ theorem range_detSubgroupKernelToDetSubgroup_le_center :
     (detSubgroupKernelToDetSubgroup ι D).range ≤ Subgroup.center (detSubgroup ι D) := by
   rintro _ ⟨ζ, rfl⟩
   refine Subgroup.mem_center_iff.2 fun A => Subtype.ext ?_
-  exact (GeneralLinearGroup.scalar_commute (ζ : Kˣ) (A : GL ι K)).symm
+  exact (GeneralLinearGroup.scalar_commute (ζ : Rˣ) (A : GL ι R)).symm
 
-/-- **The central extension `1 → μ_D → G_D → PGL_ι(K) → 1`**, over an algebraically closed field
-and for nonempty `ι`. For finite `D` it is a finite central isogeny. -/
-noncomputable def detSubgroupExtension [IsAlgClosed K] [Nonempty ι] :
-    GroupExtension (detSubgroupKernel ι D) (detSubgroup ι D) PGL(ι, K) where
-  inl := detSubgroupKernelToDetSubgroup ι D
-  rightHom := detSubgroupToPGL ι D
-  inl_injective := detSubgroupKernelToDetSubgroup_injective ι D
-  range_inl_eq_ker_rightHom := (ker_detSubgroupToPGL ι D).symm
-  rightHom_surjective := detSubgroupToPGL_surjective ι D
-
-@[simp]
-theorem detSubgroupExtension_inl [IsAlgClosed K] [Nonempty ι] :
-    (detSubgroupExtension ι D).inl = detSubgroupKernelToDetSubgroup ι D :=
-  (rfl)
-
-@[simp]
-theorem detSubgroupExtension_rightHom [IsAlgClosed K] [Nonempty ι] :
-    (detSubgroupExtension ι D).rightHom = detSubgroupToPGL ι D :=
-  (rfl)
-
-theorem range_detSubgroupExtension_inl_le_center [IsAlgClosed K] [Nonempty ι] :
-    (detSubgroupExtension ι D).inl.range ≤ Subgroup.center (detSubgroup ι D) :=
-  range_detSubgroupKernelToDetSubgroup_le_center ι D
-
-/-- **Two lifts of `q : G →* PGL_ι(K)` to `G_D` differ by a unique homomorphism to `μ_D`**: if
+/-- **Two lifts of `q : G →* PGL_ι(R)` to `G_D` differ by a unique homomorphism to `μ_D`**: if
 `ρ₁` and `ρ₂` both lift `q`, there is exactly one `χ : G →* μ_D` with `ρ₂ g = χ g · ρ₁ g`. -/
 theorem existsUnique_monoidHom_of_lifts_detSubgroupToPGL [Nonempty ι] {G : Type*} [Group G]
-    {q : G →* PGL(ι, K)} {ρ₁ ρ₂ : G →* detSubgroup ι D}
+    {q : G →* PGL(ι, R)} {ρ₁ ρ₂ : G →* detSubgroup ι D}
     (h₁ : (detSubgroupToPGL ι D).comp ρ₁ = q) (h₂ : (detSubgroupToPGL ι D).comp ρ₂ = q) :
     ∃! χ : G →* detSubgroupKernel ι D,
-      ∀ g, (ρ₂ g : GL ι K) = GeneralLinearGroup.scalar ι (χ g : Kˣ) * ρ₁ g := by
+      ∀ g, (ρ₂ g : GL ι R) = GeneralLinearGroup.scalar ι (χ g : Rˣ) * ρ₁ g := by
   obtain ⟨χ, hχ, huniq⟩ := MonoidHom.existsUnique_eq_mul_of_comp_eq
     (detSubgroupKernelToDetSubgroup_injective ι D)
     (range_detSubgroupKernelToDetSubgroup_le_center ι D) (ker_detSubgroupToPGL ι D)
@@ -186,6 +149,54 @@ theorem existsUnique_monoidHom_of_lifts_detSubgroupToPGL [Nonempty ι] {G : Type
   exact Subtype.ext (hχ' g)
 
 end Subgroups
+
+section AlgClosed
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] {K : Type*} [Field K] [IsAlgClosed K]
+  (D : Subgroup Kˣ)
+
+/-- **The projection `G_D → PGL_ι(K)` is surjective** over an algebraically closed field. -/
+theorem detSubgroupToPGL_surjective :
+    Function.Surjective (detSubgroupToPGL ι D) := by
+  intro x
+  cases isEmpty_or_nonempty ι with
+  | inl _ =>
+    have : Subsingleton PGL(ι, K) := ProjGenLinGroup.mk_surjective.subsingleton
+    exact ⟨1, Subsingleton.elim _ _⟩
+  | inr _ =>
+    -- Every unit of `K` has a `|ι|`-th root, so `PSL → PGL` is onto: every class has a
+    -- representative of determinant one.
+    obtain ⟨y, rfl⟩ := ProjectiveSpecialLinearGroup.toPGL_surj_of_roots
+      (RootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) x
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
+    refine ⟨⟨SpecialLinearGroup.toGL g, by simp [D.one_mem]⟩, ?_⟩
+    rw [detSubgroupToPGL_apply, ProjectiveSpecialLinearGroup.toPGL_mk]
+
+/-- **The central extension `1 → μ_D → G_D → PGL_ι(K) → 1`**, over an algebraically closed field
+and for nonempty `ι`. For finite `D` it is a finite central isogeny. -/
+noncomputable def detSubgroupExtension [Nonempty ι] :
+    GroupExtension (detSubgroupKernel ι D) (detSubgroup ι D) PGL(ι, K) where
+  inl := detSubgroupKernelToDetSubgroup ι D
+  rightHom := detSubgroupToPGL ι D
+  inl_injective := detSubgroupKernelToDetSubgroup_injective ι D
+  range_inl_eq_ker_rightHom := (ker_detSubgroupToPGL ι D).symm
+  rightHom_surjective := detSubgroupToPGL_surjective ι D
+
+@[simp]
+theorem detSubgroupExtension_inl [Nonempty ι] :
+    (detSubgroupExtension ι D).inl = detSubgroupKernelToDetSubgroup ι D :=
+  (rfl)
+
+@[simp]
+theorem detSubgroupExtension_rightHom [Nonempty ι] :
+    (detSubgroupExtension ι D).rightHom = detSubgroupToPGL ι D :=
+  (rfl)
+
+theorem range_detSubgroupExtension_inl_le_center [Nonempty ι] :
+    (detSubgroupExtension ι D).inl.range ≤ Subgroup.center (detSubgroup ι D) :=
+  range_detSubgroupKernelToDetSubgroup_le_center ι D
+
+end AlgClosed
 
 section Obstruction
 

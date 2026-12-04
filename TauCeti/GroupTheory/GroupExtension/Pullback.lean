@@ -77,7 +77,7 @@ def pullback : GroupExtension N (S.pullbackSubgroup q) G where
       exact ⟨n, rfl⟩
   rightHom_surjective g := by
     obtain ⟨e, he⟩ := S.rightHom_surjective (q g)
-    exact ⟨⟨(g, e), he.symm⟩, rfl⟩
+    exact ⟨⟨(g, e), (S.mem_pullbackSubgroup q).2 he.symm⟩, rfl⟩
 
 @[simp]
 theorem coe_pullback_inl (n : N) : ((S.pullback q).inl n : G × E) = (1, S.inl n) :=
@@ -100,7 +100,7 @@ theorem pullbackSnd_apply (x : S.pullbackSubgroup q) : S.pullbackSnd q x = (x : 
 theorem rightHom_comp_pullbackSnd :
     S.rightHom.comp (S.pullbackSnd q) = q.comp (S.pullback q).rightHom := by
   ext x
-  exact x.property.symm
+  exact ((S.mem_pullbackSubgroup q).1 x.property).symm
 
 /-- The projection to `E` restricts to the kernel map of `S` on the kernel. -/
 theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl := by
