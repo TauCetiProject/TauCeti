@@ -8,13 +8,13 @@ module
 public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologySequence
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 
 /-!
 # The long exact sequences for Tor
@@ -378,6 +378,18 @@ theorem torConnectingObj_naturality (hS : S.ShortExact) (g : G ⟶ G') (n : ℕ)
     ((tor (n + 1)).map g).app S.X₃ ≫ hS.torConnectingObj G' n =
       hS.torConnectingObj G n ≫ ((tor n).map g).app S.X₁ :=
   torConnectingObj_resolution_naturality hS _ _ g n
+
+/-- Compute the connecting map with any projective resolution of the right module. -/
+theorem torConnectingObj_eq (hS : S.ShortExact) (P : ProjectiveResolution G) (n : ℕ) :
+    hS.torConnectingObj G n =
+      ((torObjIsoHomologyRight P (n + 1)).app S.X₃).hom ≫
+        (shortExact_map_tensorComplex P.complex P.projective hS).δ (n + 1) n rfl ≫
+        ((torObjIsoHomologyRight P n).app S.X₁).inv := by
+  have h := torConnectingObj_resolution_naturality hS P (CategoryTheory.projectiveResolution G)
+    (𝟙 G) n
+  rw [(tor (n + 1)).map_id, (tor n).map_id, NatTrans.id_app, NatTrans.id_app,
+    Category.id_comp, Category.comp_id] at h
+  exact h
 
 /-- The connecting map is natural in morphisms of short exact sequences. -/
 @[reassoc]
