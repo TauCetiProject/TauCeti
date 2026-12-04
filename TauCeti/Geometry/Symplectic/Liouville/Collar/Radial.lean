@@ -60,35 +60,6 @@ open scoped Manifold Topology
 
 namespace TauCeti
 
-/-! ### Inverse laws of a partial diffeomorphism -/
-
-section PartialDiffeomorph
-
-variable {E₁ H₁ M₁ E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
-  [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace M₁] [ChartedSpace H₁ M₁]
-  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
-  [TopologicalSpace M₂] [ChartedSpace H₂ M₂] {n : WithTop ℕ∞}
-  (Φ : PartialDiffeomorph I₁ I₂ M₁ M₂ n)
-
-/-! The inverse `Φ.symm` of a partial diffeomorphism is, by definition, the inverse of its
-underlying partial equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next three lemmas
-restate the inverse laws of that partial equivalence for `Φ.symm`; they hold by unfolding this
-definition, so the proofs below do not need to. -/
-
-private theorem _root_.PartialDiffeomorph.symm_apply_apply {p : M₁} (hp : p ∈ Φ.source) :
-    Φ.symm (Φ p) = p :=
-  Φ.left_inv hp
-
-private theorem _root_.PartialDiffeomorph.symm_apply_mem_source {x : M₂} (hx : x ∈ Φ.target) :
-    Φ.symm x ∈ Φ.source :=
-  Φ.map_target hx
-
-private theorem _root_.PartialDiffeomorph.apply_symm_apply {x : M₂} (hx : x ∈ Φ.target) :
-    Φ (Φ.symm x) = x :=
-  Φ.right_inv hx
-
-end PartialDiffeomorph
-
 namespace IsLiouvilleDomain
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -112,9 +83,8 @@ private theorem contMDiffOn_collarRadial :
     ContMDiffOn I 𝓘(ℝ) (⊤ : ℕ∞) (fun x ↦ Real.exp (Φ.symm x).1) Φ.target :=
   (Real.contDiff_exp.contMDiff.comp contMDiff_fst).comp_contMDiffOn Φ.symm.contMDiffOn
 
-variable (hε : 0 < ε) (hs : Φ.source = Ioo (-ε) ε ×ˢ univ)
-  (hΦ : ⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2))
-  (hv : ContMDiff I I.tangent 1 (T% Z))
+variable (hs : Φ.source = Ioo (-ε) ε ×ˢ univ) (hΦ : ⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2))
+  (hD : ∀ p ∈ Φ.source, (p.1, ι p.2) ∈ flowDomain Z) (hv : ContMDiff I I.tangent 1 (T% Z))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
   [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
@@ -124,25 +94,11 @@ include hs in
 private theorem mem_source_iff_of_collar {p : ℝ × S} : p ∈ Φ.source ↔ p.1 ∈ Ioo (-ε) ε := by
   simp [hs]
 
-omit [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
-include hε hs hΦ hv in
-/-- On a collar `Φ(t, s) = φₜ(ι s)` defined on `(-ε, ε) × S`, the trajectory of each `ι s` is
-defined on `(-ε, ε)`: otherwise `Φ` would take the same junk value `ι s` at a time `t ≠ 0` as at
-time `0`. -/
-private theorem mem_flowDomain_of_collar (s : S) {t : ℝ} (ht : t ∈ Ioo (-ε) ε) :
-    (t, ι s) ∈ flowDomain Z := by
-  by_contra hnot
-  have h0 : (0, s) ∈ Φ.source := (mem_source_iff_of_collar hs).2 ⟨by linarith, hε⟩
-  have heq : Φ (t, s) = Φ (0, s) := by
-    simp only [hΦ, flowOf_of_notMem hnot, flowOf_zero]
-  obtain rfl : t = 0 :=
-    congrArg Prod.fst (Φ.injOn ((mem_source_iff_of_collar hs).2 ht) h0 heq)
-  exact hnot (mem_flowDomain_zero (hv (ι s)))
-
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
-include hε hs hΦ hv in
-/-- The radial coordinate `ρ = eᵗ ∘ Φ⁻¹` of a collar `Φ(t, s) = φₜ(ι s)` of the field `Z` is a
-radial function of `Z`, `dρ(Z) = ρ`, since `ρ(φ_u x) = eᵘ ρ(x)` for small `u`. -/
+include hs hΦ hD hv in
+/-- The radial coordinate `ρ = eᵗ ∘ Φ⁻¹` of a collar `Φ(t, s) = φₜ(ι s)` of the field `Z`, along
+whose trajectories `Φ` is defined, is a radial function of `Z`, `dρ(Z) = ρ`, since
+`ρ(φ_u x) = eᵘ ρ(x)` for small `u`. -/
 private theorem mvfderiv_collarRadial_apply :
     ∀ x ∈ Φ.target,
       mvfderiv I (fun x ↦ Real.exp (Φ.symm x).1) x (Z x) = Real.exp (Φ.symm x).1 := by
@@ -156,11 +112,10 @@ private theorem mvfderiv_collarRadial_apply :
   filter_upwards [(isOpen_Ioo.preimage (continuous_const_add p.1)).mem_nhds
     (show p.1 + 0 ∈ Ioo (-ε) ε by simpa using hp1)] with u hu
   -- Flowing `Φ (t, s) = φₜ(ι s)` for the time `u` gives `Φ (t + u, s)`, where `ρ` is `e^{t + u}`.
-  have hdom := mem_flowDomain_of_collar hε hs hΦ hv p.2 hp1
-  have hflow : flowOf Z u (Φ p) = Φ (p.1 + u, p.2) := by
-    simpa [hΦ] using (flowOf_add hv hdom ((mem_flowDomain_flowOf_iff hv hdom).2
-      (mem_flowDomain_of_collar hε hs hΦ hv p.2 hu))).2
   have hpu : (p.1 + u, p.2) ∈ Φ.source := (mem_source_iff_of_collar hs).2 hu
+  have hflow : flowOf Z u (Φ p) = Φ (p.1 + u, p.2) := by
+    simpa [hΦ] using (flowOf_add hv (hD p hp) ((mem_flowDomain_flowOf_iff hv (hD p hp)).2
+      (hD _ hpu))).2
   simp only [comp_apply, hflow, Φ.symm_apply_apply hpu, Φ.symm_apply_apply hp, Real.exp_add]
   ring
 
@@ -216,7 +171,7 @@ theorem exists_collarRadialFunction [Nonempty S] [CompactSpace S]
       (∀ s, ρ (ι s) = 1) ∧ (∀ x ∈ U, x ∈ W ↔ ρ x ≤ 1) ∧ (∀ x ∈ U, x ∈ interior W ↔ ρ x < 1) ∧
       ρ '' U = Ioo (Real.exp (-ε)) (Real.exp ε) ∧
       ∀ c, IsCompact {x | x ∈ U ∧ ρ x = c} := by
-  obtain ⟨ε, hε, Φ, hs, hΦ, hW, hint, -, -⟩ :=
+  obtain ⟨ε, hε, Φ, hs, hΦ, hD, hW, hint, -, -⟩ :=
     h.exists_pos_partialDiffeomorph_mpullback_eq_symplectization hZ hι hιs hιi hιW hdim
   have hv : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   have h0 : ∀ s, (0, s) ∈ Φ.source := fun s ↦ (mem_source_iff_of_collar hs).2 ⟨by linarith, hε⟩
@@ -224,7 +179,7 @@ theorem exists_collarRadialFunction [Nonempty S] [CompactSpace S]
   have hcover : ∀ x ∈ Φ.target, ∃ p ∈ Φ.source, Φ p = x := fun x hx ↦
     ⟨Φ.symm x, Φ.symm_apply_mem_source hx, Φ.apply_symm_apply hx⟩
   refine ⟨ε, hε, Φ.target, fun x ↦ Real.exp (Φ.symm x).1, Φ.open_target, ?_,
-    contMDiffOn_collarRadial, mvfderiv_collarRadial_apply hε hs hΦ hv, fun s ↦ ?_,
+    contMDiffOn_collarRadial, mvfderiv_collarRadial_apply hs hΦ hD hv, fun s ↦ ?_,
     fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, isCompact_collarRadial_level hs⟩
   · rintro _ ⟨s, rfl⟩
     simpa [hΦ, flowOf_zero] using Φ.map_source (h0 s)

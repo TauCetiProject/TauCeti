@@ -69,6 +69,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   a chart of the maximal atlas, with the differential given by the chain rule.
 * `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`: an open partial homeomorphism between
   model spaces which is `C^n` in both directions, as a partial diffeomorphism.
+* `PartialDiffeomorph.symm_apply_apply`, `PartialDiffeomorph.apply_symm_apply`,
+  `PartialDiffeomorph.symm_apply_mem_source`: the inverse laws of a partial diffeomorphism.
 * `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
   boundaryless manifold, Fréchet derivative norms of a map into a normed space read in any
   maximal-atlas chart are bounded by a multiple of those read in the preferred chart.
@@ -485,6 +487,35 @@ theorem PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv {n : WithTop �
     (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     (PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm).toPartialEquiv =
       Θ.toPartialEquiv := (rfl)
+
+section InverseLaws
+
+variable {I : ModelWithCorners 𝕂 E H} {J : ModelWithCorners 𝕂 F G} {n : WithTop ℕ∞}
+  (Φ : PartialDiffeomorph I J M N n)
+
+/-! The inverse `Φ.symm` of a partial diffeomorphism is the inverse of its underlying partial
+equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemmas state the inverse laws of
+that partial equivalence for `Φ.symm`, so that callers need not pass through `Φ.toPartialEquiv`.
+They are not `@[simp]`: `simp` already proves them by rewriting `Φ.symm` with
+`PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv` and
+`PartialEquiv.right_inv`. -/
+
+/-- The inverse of a partial diffeomorphism undoes it on its source. -/
+theorem _root_.PartialDiffeomorph.symm_apply_apply {x : M} (hx : x ∈ Φ.source) :
+    Φ.symm (Φ x) = x :=
+  Φ.left_inv hx
+
+/-- The inverse of a partial diffeomorphism maps its target into its source. -/
+theorem _root_.PartialDiffeomorph.symm_apply_mem_source {y : N} (hy : y ∈ Φ.target) :
+    Φ.symm y ∈ Φ.source :=
+  Φ.map_target hy
+
+/-- A partial diffeomorphism undoes its inverse on its target. -/
+theorem _root_.PartialDiffeomorph.apply_symm_apply {y : N} (hy : y ∈ Φ.target) :
+    Φ (Φ.symm y) = y :=
+  Φ.right_inv hy
+
+end InverseLaws
 
 section EqOn
 
