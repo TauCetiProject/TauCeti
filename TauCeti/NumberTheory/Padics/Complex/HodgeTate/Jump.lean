@@ -16,13 +16,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
-# Filtered-vector jumps and Hodge–Tate weight spaces
-
-For an integer-indexed family of submodules, `Submodule.HasJump` detects membership at one
-index and non-membership at the next (`Submodule.HasJump.mem`). For a decreasing family,
-the index is unique (`Submodule.HasJump.unique`).
-
-## Hodge–Tate maps and jumps
+# Hodge–Tate maps and Hodge–Tate jumps
 
 Let `Γ` be a monoid with a homomorphism `j : Γ → G_{ℚ_p} = Gal(PadicAlgCl p / ℚ_p)`, and let `ρ`
 be a representation of `Γ` on a module `T` over a commutative semiring `R`. A property holds for `g`
@@ -113,37 +107,6 @@ The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.
 public section
 
 open Topology Filter Module
-
-namespace Submodule
-
-variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- A vector `x` has jump `d` for `F` if it belongs to `F d` but not to `F (d + 1)`.
-For decreasing filtrations, this is the jump of Gleason–Lim–Xu, §5.1, equation (5.2). -/
-def HasJump (F : ℤ → Submodule R M) (x : M) (d : ℤ) : Prop :=
-  x ∈ F d ∧ x ∉ F (d + 1)
-
-variable {F : ℤ → Submodule R M} {x : M} {d e : ℤ}
-
-/-- A jump of `x` at `d` is membership in `F d` and non-membership in `F (d + 1)`. -/
-@[simp]
-theorem HasJump_iff : HasJump F x d ↔ x ∈ F d ∧ x ∉ F (d + 1) :=
-  Iff.rfl
-
-/-- If `x` has jump `d`, then it belongs to `F d` but not to `F (d + 1)`. -/
-theorem HasJump.mem (hd : HasJump F x d) : x ∈ F d ∧ x ∉ F (d + 1) :=
-  HasJump_iff.mp hd
-
-/-- A vector `x` has at most one jump for a decreasing filtration `F`. -/
-theorem HasJump.unique (hd : HasJump F x d) (he : HasJump F x e) (hF : Antitone F) : d = e := by
-  have le_of_jumps {i j : ℤ} (hi : HasJump F x i) (hj : HasJump F x j) : i ≤ j := by
-    by_contra! hji
-    have hsucc : j + 1 ≤ i := Int.add_one_le_iff.mpr hji
-    have hx : x ∈ F (j + 1) := hF hsucc hi.mem.1
-    exact hj.mem.2 hx
-  exact le_antisymm (le_of_jumps hd he) (le_of_jumps he hd)
-
-end Submodule
 
 namespace PadicComplex
 
