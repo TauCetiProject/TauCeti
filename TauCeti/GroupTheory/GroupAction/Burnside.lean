@@ -189,7 +189,7 @@ over `H`. -/
 theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
     (hf : ∀ g h : G, f (h * g * h⁻¹) = f g) :
     ∑ g : G, Nat.card (fixedBy (G ⧸ H) g) • f g = H.index • ∑ h : H, f h := by
-  rw [sum_card_fixedBy_nsmul, Subgroup.index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+  rw [sum_card_fixedBy_nsmul, H.index_eq_card, Nat.card_eq_fintype_card, ← Finset.card_univ,
     ← Finset.sum_const]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   induction q using QuotientGroup.induction_on with
