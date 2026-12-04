@@ -30,8 +30,6 @@ characteristic: multiplication by `q` is injective on such torsion.
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
-* `TauCeti.FiniteField.map_pow_card_sub_one_eq_one`: for any monoid homomorphism `φ : F →* K` from
-  a finite field `F` and any nonzero `a ∈ F`, `(φ a) ^ (#F - 1) = 1`.
 -/
 
 public section
@@ -123,13 +121,5 @@ theorem card_div_two_eq_mul_card_div_two (hF : Odd (Nat.card F)) :
     Nat.mul_div_cancel' (card_sub_one_dvd_card_sub_one F F')]
 
 end Extension
-
-/-- For any monoid homomorphism `φ` from a finite field `F` into a monoid `K` and any nonzero
-`a ∈ F`, `(φ a) ^ (#F - 1) = 1`. -/
-theorem map_pow_card_sub_one_eq_one {K Φ : Type*} [Monoid K] [FunLike Φ F K]
-    [MonoidHomClass Φ F K] (φ : Φ) {a : F} (ha : a ≠ 0) :
-    φ a ^ (Nat.card F - 1) = 1 := by
-  have := Fintype.ofFinite F
-  rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one a ha, map_one]
 
 end TauCeti.FiniteField

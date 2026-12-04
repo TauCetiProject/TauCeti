@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.FieldTheory.Finite.Card
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Twist
 
@@ -92,7 +92,8 @@ theorem exists_injective_labelChar_eq_prod_rankPart_detChar_of_splits
     exact T.labelChar_prod_X_sub_C Finset.univ (fun i ↦ (a i : k)) χ fun i _ x ↦ hχ i x
   have hT' : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1 := fun x hx ↦
     Units.ext <| (algebraMap k K).injective <|
-      (hT (TauCeti.FiniteField.map_pow_card_sub_one_eq_one (algebraMap k K) x.ne_zero)
+      (hT (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+        (Nat.card_units k) x)
         (one_pow _) (hx.trans T.map_one.symm)).trans (map_one _).symm
   exact ⟨a, χ, ha_inj, (T.thetaCharHom_injective hT').comp ha_inj, ha, hχ, hlabel⟩
 

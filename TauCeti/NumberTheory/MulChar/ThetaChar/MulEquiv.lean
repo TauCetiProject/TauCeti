@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Finite.Card
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.Kernel
 
 /-!
@@ -42,8 +42,6 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
   of `MulChar.thetaCharHom T` when `T` has trivial kernel on `kˣ`.
 * `MulChar.coe_thetaCharMulEquiv_symm`: `⇑(T.thetaCharMulEquiv hT).symm = ⇑T.thetaCharHom`.
-* `MulChar.thetaCharHom_thetaCharMulEquiv`, `MulChar.thetaCharMulEquiv_thetaCharHom`: round-trip
-  cancellation between `T.thetaCharHom` and `T.thetaCharMulEquiv hT`.
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
@@ -66,8 +64,6 @@ public section
 
 namespace MulChar
 
-open TauCeti.FiniteField
-
 /-- If `T : MulChar K ℂ` has trivial kernel on `kˣ` and `a ∈ kˣ` satisfies
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y) = 1` for all `y ∈ kˣ`, then `a = 1`. -/
 theorem eq_one_of_thetaChar_algebraMap_eq_one {k K : Type*} [Field k] [Finite k]
@@ -80,8 +76,8 @@ theorem eq_one_of_thetaChar_algebraMap_eq_one {k K : Type*} [Field k] [Finite k]
   · exact hT a (by rw [Subsingleton.elim (algebraMap k K a) 1, map_one])
   let S : MulChar k ℂ := T.compLocalHom (algebraMap k K)
   have hS : ∀ x : kˣ, S (algebraMap k k x) = 1 → x = 1 := fun x hx ↦ hT x (by simpa [S] using hx)
-  have ha_pow : (a : k) ^ Nat.card kˣ = 1 := by
-    rw [← Units.val_pow_eq_pow_val, pow_card_eq_one', Units.val_one]
+  have ha_pow : (a : k) ^ Nat.card kˣ = 1 :=
+    (Units.coeHom k).apply_pow_eq_one_of_card_eq rfl a
   have h := S.eq_of_forall_thetaChar_apply_eq
     (Units.coeHom k) Units.val_injective (S.injOn_pow_natCard_units_eq_one hS)
     ha_pow (one_pow _)
@@ -103,9 +99,12 @@ noncomputable def thetaCharHom : kˣ →* MulChar k ℂ :=
     (fun a b ↦ MulChar.ext fun y ↦ by
       simpa [MulChar.mul_apply, map_mul] using
         T.thetaChar_mul (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-          (map_pow_card_sub_one_eq_one (algebraMap k K) a.ne_zero)
-          (map_pow_card_sub_one_eq_one (algebraMap k K) b.ne_zero)
-          (map_pow_card_sub_one_eq_one (algebraMap k K) y.ne_zero))
+          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+            (Nat.card_units k) a)
+          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+            (Nat.card_units k) b)
+          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+            (Nat.card_units k) y))
 
 /-- Evaluating `T.thetaCharHom a` at `y ∈ k` gives
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`. -/
@@ -142,20 +141,6 @@ theorem coe_thetaCharMulEquiv_symm (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 �
   ext a
   rw [thetaCharMulEquiv, MulEquiv.symm_symm, MulEquiv.ofBijective_apply]
 
-/-- Applying `T.thetaCharHom` after `T.thetaCharMulEquiv hT` recovers the character. -/
-@[simp]
-theorem thetaCharHom_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1)
-    (χ : MulChar k ℂ) :
-    T.thetaCharHom (T.thetaCharMulEquiv hT χ) = χ := by
-  simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).symm_apply_apply χ
-
-/-- Applying `T.thetaCharMulEquiv hT` after `T.thetaCharHom` recovers the unit. -/
-@[simp]
-theorem thetaCharMulEquiv_thetaCharHom (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1)
-    (a : kˣ) :
-    T.thetaCharMulEquiv hT (T.thetaCharHom a) = a := by
-  simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).apply_symm_apply a
-
 /-- Every multiplicative character `χ` of `k` is the restriction of
 `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ))` to `k`. -/
 @[simp]
@@ -163,7 +148,10 @@ theorem thetaChar_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 
     (χ : MulChar k ℂ) (y : k) :
     T.thetaChar (Nat.card k - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) =
       χ y := by
-  rw [← T.thetaCharHom_apply, T.thetaCharHom_thetaCharMulEquiv hT]
+  rw [← T.thetaCharHom_apply]
+  exact DFunLike.congr_fun
+    (by simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).symm_apply_apply χ)
+    y
 
 end Nontrivial
 

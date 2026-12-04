@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 
+import TauCeti.NumberTheory.MulChar.Basic
+
 /-!
 # Root-indexed multiplicative characters for Green's cuspidal functions
 
@@ -134,10 +136,9 @@ theorem thetaChar_compLocalHom {S F : Type*} [CommMonoid S] [FunLike F S K]
     [MonoidHomClass F S K] (f : F) [IsLocalHom f] (n : ℕ) (x : S) :
     (T.compLocalHom f).thetaChar n x = (T.thetaChar n (f x)).compLocalHom f := by
   ext y
-  rw [compLocalHom_apply, thetaChar_def, thetaChar_def, pow_apply_coe, compLocalHom_apply,
-    thetaExponent_compLocalHom]
-  simpa [Units.coe_map] using
-    (T.pow_apply_coe (T.thetaExponent n (f x)) (Units.map (f : S →* K) y)).symm
+  rw [compLocalHom_apply, thetaChar_def, thetaChar_def, thetaExponent_compLocalHom]
+  exact MulChar.map_pow_apply_of_map_apply (f := MonoidWithZeroHom.id ℂ)
+    (e := (f : S →* K)) (fun a ↦ T.compLocalHom_apply f a) _ (y : S)
 
 /-- Core symmetry for `MulChar.thetaChar`: if `x ^ n = 1`, `N = n * m ≠ 0`, and
 `T z = exp (2πi / N) ^ a`, then `T.thetaChar n x (z ^ m) = (T ^ a) x`. -/

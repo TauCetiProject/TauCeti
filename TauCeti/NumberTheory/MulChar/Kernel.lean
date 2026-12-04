@@ -112,17 +112,10 @@ theorem injOn_pow_natCard_units_eq_one {k K R : Type*} [CommRing k] [Finite k]
   have hrange : g.range = rootsOfUnity (Nat.card kˣ) K := by
     rw [g.range.eq_rootsOfUnity_natCard, show Nat.card g.range = Nat.card (Set.range g) from rfl,
       Nat.card_range_of_injective hg]
-  have hmem {z : K} (hz : z ^ Nat.card kˣ = 1) : ∃ u : kˣ, algebraMap k K u = z := by
-    have : NeZero (Nat.card kˣ) := ⟨Nat.card_pos.ne'⟩
-    have hz' : z ∈ Units.val '' (rootsOfUnity (Nat.card kˣ) K : Set Kˣ) := by
-      rwa [Units.val_set_image_rootsOfUnity]
-    obtain ⟨w, hw, rfl⟩ := hz'
-    rw [← hrange] at hw
-    obtain ⟨u, rfl⟩ := hw
-    exact ⟨u, rfl⟩
-  intro x hx y hy hxy
-  obtain ⟨u, rfl⟩ := hmem hx
-  obtain ⟨v, rfl⟩ := hmem hy
-  exact congrArg (fun w : kˣ ↦ algebraMap k K w) (hf hxy)
+  have : NeZero (Nat.card kˣ) := ⟨Nat.card_pos.ne'⟩
+  have hset : Set.range (Units.val ∘ g) = {x : K | x ^ Nat.card kˣ = 1} := by
+    rw [Set.range_comp, ← MonoidHom.coe_range, hrange, Units.val_set_image_rootsOfUnity]
+  have hf' : Function.Injective (T ∘ (Units.val ∘ g)) := hf
+  simpa only [hset] using hf'.injOn_range
 
 end MulChar
