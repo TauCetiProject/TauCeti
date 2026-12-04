@@ -130,6 +130,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   point of an open set on which both factors are smooth.
 * `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le`: the Leibniz bound for `z ↦ c z • f z` at a
   point from bounds on the derivatives of both factors there.
+* `TauCeti.exists_bound_iteratedFDeriv_of_forall_exists_bound`: a bound on the derivative of each
+  order at most `m` gives one bound on the derivatives of all orders at most `m`.
 * `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact`: if `f` has bounded derivatives of
   orders `1, …, m` and values in a compact subset of an open set on which `g` is `C^m`, then
   `g ∘ f` has bounded derivatives of order at most `m`.
@@ -814,6 +816,17 @@ theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} 
         (fun k hk ↦ hA k (hk.trans hi))
         (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
     _ ≤ _ := by gcongr
+
+/-- A bound on the derivative of each order at most `m` gives one bound on the derivatives of all
+orders at most `m`. -/
+theorem exists_bound_iteratedFDeriv_of_forall_exists_bound {f : E → F} (m : ℕ)
+    (h : ∀ i ≤ m, ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
+    ∃ C, ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C := by
+  have h' (i : ℕ) : ∃ C, i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C :=
+    if hi : i ≤ m then (h i hi).imp fun _ hC _ ↦ hC else ⟨0, fun hi' ↦ absurd hi' hi⟩
+  choose C hC using h'
+  exact ⟨(Finset.range (m + 1)).sup' Finset.nonempty_range_add_one C, fun i hi x ↦
+    (hC i hi x).trans (Finset.le_sup' C (Finset.mem_range_succ_iff.2 hi))⟩
 
 /-- If `f` is `C^m` with derivatives of orders `1, …, m` bounded by `C`, and its values lie in a
 compact subset `K` of an open set `U` on which `g` is `C^m`, then the derivatives of `g ∘ f` of
