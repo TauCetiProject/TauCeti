@@ -123,10 +123,30 @@ theorem coeff_kerReverse (a : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) (k
   refine congrArg a.coeff (Subtype.ext ?_)
   simp
 
-/-- The reversal sends the monomial `r e^k` to `r e^(-k)`. -/
+/-- The coefficient of the inverse reversal at `k` is the coefficient at `-k`. It is not a `simp`
+lemma, for the reason given at `TauCeti.NovikovSeries.coeff_kerReverse`. -/
+theorem coeff_kerReverse_symm (a : NovikovSeries R (-ψ).ker ((-N).comp (-ψ).ker.subtype))
+    (k : ψ.ker) :
+    ((kerReverse R N ψ).symm a).coeff k = a.coeff ⟨-k, by simp⟩ := by
+  rw [kerReverse, domCongr_symm, coeff_domCongr]
+  refine congrArg a.coeff (Subtype.ext ?_)
+  simp
+
+/-- The reversal sends the monomial `r e^k` to `r e^(-k)`. It is not a `simp` lemma, for the
+reason given at `TauCeti.NovikovSeries.coeff_kerReverse`: `simp` rewrites the period map
+`(-N).comp _` in the type of `TauCeti.NovikovSeries.kerReverse`, so the left-hand side is not in
+`simp` normal form. -/
 theorem kerReverse_single (k : ψ.ker) (r : R) :
     kerReverse R N ψ (single k r) = single ⟨-k, by simp⟩ r := by
   rw [kerReverse, domCongr_single]
+  refine congrArg (single · r) (Subtype.ext ?_)
+  simp
+
+/-- The inverse reversal sends the monomial `r e^k` to `r e^(-k)`. It is not a `simp` lemma, for
+the reason given at `TauCeti.NovikovSeries.kerReverse_single`. -/
+theorem kerReverse_symm_single (k : (-ψ).ker) (r : R) :
+    (kerReverse R N ψ).symm (single k r) = single ⟨-k, by simpa using k.property⟩ r := by
+  rw [kerReverse, domCongr_symm, domCongr_single]
   refine congrArg (single · r) (Subtype.ext ?_)
   simp
 
@@ -198,7 +218,7 @@ theorem parityComplexTorsion_transpose {hD' : ∀ i k, Dᵀ i k ∈ gradeBy R N 
     parityComplexTorsion ψ g (fun i ↦ -deg i) Dᵀ hg hψ hD' hDD' Q =
       IsArtinianRing.componentwiseInv (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   parityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose hg hψ hD hDD
-    (fun _ ↦ by rw [Int.cast_neg, ZMod.neg_eq_self_mod_two]) (RingHom.id _)
+    (fun _ ↦ by simp) (RingHom.id _)
     (by rw [parityMatrix_transpose, RingHom.coe_id, Matrix.map_id]) Q fun _ ↦ rfl
 
 end Dual
@@ -241,8 +261,8 @@ variable {D : Matrix ι ι (NovikovSeries R H N)}
 /-- **The reversed matrix is index-graded** for the index character `-ψ` and the degrees `-deg`. -/
 theorem reverseMatrix_mem_gradeBy (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
     (i k : ι) : reverseMatrix D i k ∈ gradeBy R (-N) (-ψ) (-deg i + 1 - -deg k) := by
-  rw [reverseMatrix_apply, show -deg i + 1 - -deg k = deg k + 1 - deg i by ring]
-  exact reverseContinuousAlgEquiv_mem_gradeBy_neg R (hD k i)
+  rw [reverseMatrix_apply, ← transpose_apply D]
+  exact reverseContinuousAlgEquiv_mem_gradeBy_neg R (transpose_mem_gradeBy hD i k)
 
 /-- The reversed matrix of a matrix squaring to zero squares to zero. -/
 theorem reverseMatrix_mul_self [Fintype ι] (hDD : D * D = 0) :
@@ -256,11 +276,12 @@ variable (ψ g deg D) in
 theorem parityMatrix_reverseMatrix :
     parityMatrix (-ψ) g (fun i ↦ -deg i) (reverseMatrix D) =
       ((parityMatrix ψ g deg D).map (kerReverse R N ψ : _ →+* _))ᵀ := by
+  rw [reverseMatrix_eq_transpose_map, parityMatrix_transpose]
+  congr 1
   ext i k : 1
   refine NovikovSeries.ext fun k' ↦ ?_
-  simp only [parityMatrix_apply, reverseMatrix_apply, transpose_apply, map_apply,
-    RingHom.coe_coe, coeff_kerReverse, coeff_shiftToKer, coeff_reverseContinuousAlgEquiv,
-    AddMonoidHom.neg_apply, Int.ediv_neg, show -deg i + 1 - -deg k = deg k + 1 - deg i by ring]
+  simp only [parityMatrix_apply, map_apply, RingHom.coe_coe, coeff_kerReverse, coeff_shiftToKer,
+    coeff_reverseContinuousAlgEquiv, AddMonoidHom.neg_apply, Int.ediv_neg]
   congr 1
   simp only [neg_smul, neg_add_rev, neg_neg]
   abel
@@ -285,7 +306,7 @@ theorem parityComplexTorsion_reverseMatrix {hg' : ∀ h, (-ψ) g ∣ (-ψ) h}
     parityComplexTorsion (-ψ) g (fun i ↦ -deg i) (reverseMatrix D) hg' hψ' hD' hDD' Q =
       IsArtinianRing.componentwiseInv (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   parityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose hg hψ hD hDD
-    (fun _ ↦ by rw [Int.cast_neg, ZMod.neg_eq_self_mod_two]) _
+    (fun _ ↦ by simp) _
     (parityMatrix_reverseMatrix ψ g deg D) Q hQ
 
 end Reversed

@@ -160,7 +160,8 @@ complex. -/
 theorem gradedMatrix_degree_transpose {R : Type*} [Zero R] {ι : Type*} {e : ι → ZMod 2}
     {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (i k : ι) (h : Dᵀ i k ≠ 0) :
     e k = e i + 1 := by
-  rw [hD k i h, add_assoc, show (1 + 1 : ZMod 2) = 0 from rfl, add_zero]
+  rw [transpose_apply] at h
+  rw [hD k i h, CharTwo.add_cancel_right]
 
 end Degree
 
