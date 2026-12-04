@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Order.Interval.Set.Pi
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -418,30 +418,10 @@ theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι : Type*} {α : ι 
     (∫ x in Set.Icc a (Function.update b k t), f x ∂μ) +
         ∫ x in Set.Icc (Function.update a k t) b, f x ∂μ =
       ∫ x in Set.Icc a b, f x ∂μ := by
-  let s₂ : Set (∀ i, α i) := Function.eval k ⁻¹' Set.Ici t
-  have hs₂ : MeasurableSet s₂ := measurableSet_Ici.preimage (measurable_pi_apply k)
-  have h1sub : Set.Icc a (Function.update b k t) ⊆ Set.Icc a b :=
-    Set.Icc_subset_Icc le_rfl (update_le_iff.2 ⟨ht.2, fun _ _ ↦ le_rfl⟩)
-  have h2 : s₂ ∩ Set.Icc a b = Set.Icc (Function.update a k t) b := by
-    refine Set.Subset.antisymm (fun x ⟨hxk, hx⟩ ↦ Set.mem_Icc_update_left hx hxk) fun x hx ↦ ?_
-    refine ⟨by simpa [s₂] using hx.1 k,
-      (le_update_iff.2 ⟨ht.1, fun _ _ ↦ le_rfl⟩).trans hx.1, hx.2⟩
-  have h1ae : s₂ᶜ ∩ Set.Icc a b =ᵐ[μ] Set.Icc a (Function.update b k t) := by
-    have hsub : s₂ᶜ ∩ Set.Icc a b ⊆ Set.Icc a (Function.update b k t) := fun x ⟨hxt, hx⟩ ↦
-      Set.mem_Icc_update_right hx ((Std.Total.total (r := (· ≤ ·)) (x k) t).resolve_right hxt)
-    refine ae_eq_set.2 ⟨by rw [Set.sdiff_eq_empty.2 hsub, measure_empty],
-      measure_mono_null (fun x ⟨hx, hnot⟩ ↦ ?_) hd⟩
-    exact ⟨hx, h2 ▸ ⟨by_contra fun hxt ↦ hnot ⟨hxt, h1sub hx⟩, h1sub hx⟩⟩
-  have hν : μ.restrict (Set.Icc a b) =
-      μ.restrict (Set.Icc a (Function.update b k t)) +
-        μ.restrict (Set.Icc (Function.update a k t) b) := by
-    rw [← Measure.restrict_congr_set h1ae, ← h2, ← Measure.restrict_restrict hs₂.compl,
-      ← Measure.restrict_restrict hs₂, ← Measure.restrict_union disjoint_compl_left hs₂,
-      Set.compl_union_self, Measure.restrict_univ]
-  have hf₁ : IntegrableOn f (Set.Icc a (Function.update b k t)) μ := hf.mono_set h1sub
-  have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) μ :=
-    hf.mono_set (h2 ▸ Set.inter_subset_right)
-  exact (show ∫ x, f x ∂μ.restrict (Set.Icc a b) = _ by rw [hν, integral_add_measure hf₁ hf₂]).symm
+  have hν := μ.restrict_Icc_update_add_restrict_Icc_update k ht hd
+  rw [← hν, integral_add_measure
+    (Integrable.mono_measure hf <| (Measure.le_add_right le_rfl).trans_eq hν)
+    (Integrable.mono_measure hf <| (Measure.le_add_left le_rfl).trans_eq hν)]
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
 moment at most `v`, has absolute moment of order `m + 2` at most `K ^ m * min v (K ^ 2)`. -/
