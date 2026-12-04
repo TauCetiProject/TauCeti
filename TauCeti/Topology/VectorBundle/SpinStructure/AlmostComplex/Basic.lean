@@ -20,7 +20,10 @@ an orthogonal complex structure on the model `ℝ⁴`. The canonical `Spinᶜ` s
 `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure`, is the extension of this lift along a
 continuous homomorphism `U(ℝ⁴, J₀) → Spinᶜ(4)` lifting the inclusion along the rotation
 homomorphism `Spinᶜ(4) → SO(4)`. It is defined relative to the chosen model complex structure `J₀`
-and a chosen unitary frame `e` of `J₀`; independence of these choices is not established here.
+and a chosen unitary frame `e` of `J₀`. It does not depend on `e`
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`), because
+the lift does not (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`); the comparison of the
+structures defined by different model complex structures `J₀` is not treated here.
 
 The homomorphism is `TauCeti.unitarySpinCLift`, built in
 `TauCeti.LinearAlgebra.CliffordAlgebra.Spin.UnitaryLift` and shown continuous in
@@ -46,6 +49,8 @@ with the anticanonical line `Λ²_ℂ (E, J)` as line bundles in
 
 ## Main results
 
+* `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`: the
+  canonical `Spinᶜ` structure does not depend on the unitary frame `e`.
 * `TauCeti.OrthonormalFrameBundle.toFrame_canonicalSpinCStructureInl`,
   `TauCeti.OrthonormalFrameBundle.frameAt_canonicalSpinCStructureInl`: the frame of the point
   `[p, 1]` (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureInl`) in the canonical `Spinᶜ`
@@ -88,12 +93,25 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [No
 continuous fibrewise orthogonal complex structure `J`, the `Spinᶜ` structure induced from the
 unitary frame bundle `unitaryFrameLift` by the lift `TauCeti.unitarySpinCLift` of
 `U(ℝ⁴, J₀) ⊆ SO(4)` to `Spinᶜ(4)`, for a unitary frame `e` of the model complex structure `J₀`. Its
-principal bundle is `P ×_σ Spinᶜ(4)` for the unitary frames `P`. The construction depends on the
-chosen `J₀` and `e`; its independence of these choices is not proved here. -/
+principal bundle is `P ×_σ Spinᶜ(4)` for the unitary frames `P`. The construction takes the model
+complex structure `J₀` and the frame `e` as data, but does not depend on `e`
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`). -/
 @[expose] noncomputable def canonicalSpinCStructure : SpinCStructure F E 4 :=
   (unitaryFrameLift hJ hJ₂ hJ₀ hF).extendSpinC (unitarySpinCLift hJ₀ e h₀ h₂)
     (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
     (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
+
+/-- **The canonical `Spinᶜ` structure does not depend on the unitary frame.** For two unitary
+frames `e` and `e'` of the model complex structure `J₀`, the canonical `Spinᶜ` structures they
+define are equal: the lifts `TauCeti.unitarySpinCLift` of `U(ℝ⁴, J₀)` along which they are induced
+are equal (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`). -/
+theorem canonicalSpinCStructure_eq_canonicalSpinCStructure
+    (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+    (h₀' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+    (h₂' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3) :
+    canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂ =
+      canonicalSpinCStructure hJ hJ₂ hJ₀ hF e' h₀' h₂' := by
+  simp only [canonicalSpinCStructure, unitarySpinCLift_eq_unitarySpinCLift hJ₀ e h₀ h₂ e' h₀' h₂']
 
 /-- The point `[p, 1]` of the principal bundle of the canonical `Spinᶜ` structure over the unitary
 frame `p`. -/
