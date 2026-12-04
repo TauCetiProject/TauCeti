@@ -10,11 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Etale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 import TauCeti.RingTheory.Idempotents.Connected.ScalarExtension
 import Mathlib.RingTheory.Unramified.Field
 
