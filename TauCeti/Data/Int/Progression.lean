@@ -45,6 +45,8 @@ primes and short character sums*, Proposition 12.3.
 * `Int.progressionTerm`: the term at a nonnegative index.
 * `Int.progressionTerm_add_progressionTerm_of_add_eq`: index pairs with equal sums give term
   pairs with equal sums.
+* `Int.sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero`:
+  the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0` between any three terms.
 * `Int.exists_nat_add_mul_pos_odd`: a positive odd term at a nonnegative index.
 * `Int.not_dvd_one_add_max_abs_mul`: `d ∤ 1 + max |d| 2 * k` for a non-unit `d`.
 * `IsCoprime.exists_isCoprime_add_mul`: a progression `a + ℤ * b` with `a` and `b` coprime
@@ -95,6 +97,14 @@ theorem progressionTerm_add_progressionTerm_of_add_eq_two_mul (n d : ℤ) {i j h
     n.progressionTerm d i + n.progressionTerm d h = 2 * n.progressionTerm d j := by
   rw [two_mul]
   exact progressionTerm_add_progressionTerm_of_add_eq n d (hs.trans (two_mul j))
+
+/-- Any three terms satisfy the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0`. -/
+theorem sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero
+    (n d : ℤ) (i j h : ℕ) :
+    ((h : ℤ) - j) * n.progressionTerm d i + ((i : ℤ) - h) * n.progressionTerm d j +
+      ((j : ℤ) - i) * n.progressionTerm d h = 0 := by
+  simp only [progressionTerm_def]
+  ring
 
 /-- A progression with positive step contains a positive odd term at a nonnegative index if its
 initial term or its step is odd. -/
