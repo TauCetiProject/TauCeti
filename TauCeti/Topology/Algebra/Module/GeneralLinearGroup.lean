@@ -17,9 +17,11 @@ public import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
-# The topology of finite-dimensional linear automorphisms
+# The topology of linear automorphisms
 
-The endomorphism algebra of a finite-dimensional vector space has its canonical module topology.
+The endomorphism algebra of a module over a topological commutative semiring has its canonical
+module topology; it is finite and well behaved for finite free modules over a topological
+commutative ring, such as finite-dimensional vector spaces or free modules over the adeles.
 Mathlib's `IsModuleTopology.isTopologicalRing` supplies continuous composition. The unit
 topology on that algebra records both an automorphism and its inverse. Transporting it
 along Mathlib's `LinearMap.GeneralLinearGroup.generalLinearEquiv` equips linear automorphisms with
@@ -183,6 +185,7 @@ for the forward-and-inverse topology and the caller's module topology. -/
 theorem continuous_linearEquiv_symm_apply :
     Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) := by
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  simp only [← LinearEquiv.coe_inv]
   refine (IsModuleTopology.continuous_linearMap_apply_iff
     (fun e : V ≃ₗ[K] V ↦ ((e⁻¹ : V ≃ₗ[K] V) : Module.End K V))).2 fun v ↦ ?_
   exact (IsModuleTopology.continuous_of_linearMap
