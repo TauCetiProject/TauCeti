@@ -130,12 +130,7 @@ theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
   have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
     simpa [hf_monic.leadingCoeff] using hs
   have hlen : s.toList.length = f.natDegree := by
-    have hmonic : ∀ p ∈ s.map (fun r ↦ X - C r), p.Monic := by
-      rintro p hp
-      obtain ⟨r, _, rfl⟩ := Multiset.mem_map.mp hp
-      exact monic_X_sub_C r
-    rw [hf_prod, natDegree_multiset_prod_of_monic _ hmonic]
-    simp
+    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.length_toList]
   let r : Fin f.natDegree → R := fun i ↦ s.toList.get (i.cast hlen.symm)
   have hfac : f = ∏ i : Fin f.natDegree, (X - C (r i)) := by
     conv_lhs => rw [hf_prod]
