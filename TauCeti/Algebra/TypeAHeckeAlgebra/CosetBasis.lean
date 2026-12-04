@@ -36,8 +36,10 @@ generator and reverses products, carries this left basis to a right one: `Hₙ�
 right `Hₙ`-module of rank `n + 1`, with basis the ascending products
 `reverse q (cosetRep q n m) = T m * ⋯ * T (n - 1)`
 (`TauCeti.InfiniteTypeAHeckeAlgebra.reverse_cosetRep`,
-`TauCeti.InfiniteTypeAHeckeAlgebra.cosetEquivRight`). This is the form in which `Hₙ₊₁` is a right
-`Hₙ`-module for induction `Hₙ₊₁ ⊗[Hₙ] M`.
+`TauCeti.InfiniteTypeAHeckeAlgebra.cosetEquivRight`). The bundled basis
+`TauCeti.InfiniteTypeAHeckeAlgebra.cosetRightBasis` uses the opposite-ring action
+`TauCeti.InfiniteTypeAHeckeAlgebra.rightStageModule`, which is installed locally. This is the
+form in which `Hₙ₊₁` is a right `Hₙ`-module for induction `Hₙ₊₁ ⊗[Hₙ] M`.
 
 ## Main definitions
 
@@ -421,6 +423,72 @@ theorem cosetEquivRight_symm_inclusion {n : ℕ} (b : stage R q n) :
   rw [coe_cosetEquivRight_apply, Finset.sum_eq_single (Fin.last n) (fun m _ hm ↦ by simp [hm])
     (by simp)]
   simp
+
+/-- Right multiplication by the preceding stage, expressed as an action of its opposite ring.
+Install this action locally when using the right coset basis or forming an induced module. -/
+noncomputable abbrev rightStageModule (n : ℕ) :
+    Module (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  Module.compHom _ (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+attribute [local instance] rightStageModule
+
+/-- The right action is multiplication by the included element of the preceding stage. -/
+theorem rightStageModule_smul (n : ℕ) (b : (stage R q n)ᵐᵒᵖ)
+    (x : stage R q (n + 1)) :
+    b • x = x * Subalgebra.inclusion (stage_mono n.le_succ) (unop b) := (rfl)
+
+/-- Restriction of the right-stage action agrees with the coefficient-ring action. -/
+instance isScalarTower_rightStage (n : ℕ) :
+    IsScalarTower R (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  IsScalarTower.of_algebraMap_smul fun r x => by
+    rw [rightStageModule_smul]
+    simp only [MulOpposite.algebraMap_apply, unop_op, AlgHom.commutes]
+    exact (Algebra.commutes r x).symm.trans (Algebra.smul_def r x).symm
+
+/-- Left multiplication by the larger stage commutes with the right action of the smaller one. -/
+instance smulCommClass_rightStage (n : ℕ) :
+    SMulCommClass (stage R q (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  SMul.comp.smulCommClass' (α := stage R q (n + 1)) (β := stage R q (n + 1))
+    (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+/-- The ascending coset products form a basis over the opposite of the preceding stage. -/
+noncomputable def cosetRightBasis (n : ℕ) :
+    Module.Basis (Fin (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) := by
+  let e : stage R q (n + 1) ≃+ (Fin (n + 1) → (stage R q n)ᵐᵒᵖ) :=
+    (cosetEquivRight R q n).symm.toAddEquiv.trans
+      (AddEquiv.piCongrRight fun _ => opAddEquiv)
+  exact Module.Basis.ofEquivFun
+    { e with
+      toFun := fun x i => op ((cosetEquivRight R q n).symm x i)
+      invFun := fun a => cosetEquivRight R q n (fun i => unop (a i))
+      map_smul' := fun b x => by
+        induction b using MulOpposite.rec'
+        ext i
+        simp only [rightStageModule_smul, unop_op, cosetEquivRight_symm_mul,
+          Pi.smul_apply, op_smul_eq_mul, RingHom.id_apply, smul_eq_mul, op_mul] }
+
+/-- Right-stage basis coordinates are the opposites of the existing right coset coordinates. -/
+@[simp]
+theorem cosetRightBasis_repr (n : ℕ) (x : stage R q (n + 1)) (m : Fin (n + 1)) :
+    (cosetRightBasis (R := R) (q := q) n).repr x m =
+      op ((cosetEquivRight R q n).symm x m) := by
+  rw [cosetRightBasis, Module.Basis.ofEquivFun_repr_apply]
+  rfl
+
+/-- The right-stage basis vector is the ascending product of generators. -/
+@[simp]
+theorem coe_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
+    (cosetRightBasis (R := R) (q := q) n m : InfiniteTypeAHeckeAlgebra R q) =
+      reverse q (cosetRep q n m) := by
+  classical
+  have hb : cosetRightBasis (R := R) (q := q) n m =
+      cosetEquivRight R q n (Pi.single m 1) := by
+    apply (cosetRightBasis n).repr.injective
+    ext j
+    rw [Module.Basis.repr_self_apply, cosetRightBasis_repr, LinearEquiv.symm_apply_apply]
+    by_cases h : m = j <;> simp [h, eq_comm]
+  rw [hb, coe_cosetEquivRight_apply]
+  simp [Pi.single_apply, apply_ite]
 
 end CosetEquivRight
 
