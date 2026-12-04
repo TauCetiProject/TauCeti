@@ -11,9 +11,9 @@ import Mathlib.Algebra.Polynomial.Taylor
 /-!
 # Exact distances in Hensel's lemma
 
-For a polynomial evaluated on the p-adic integers, `PadicInt.norm_aeval_sub_eq_of_lt` gives
+For a polynomial evaluated on the p-adic integers, `Polynomial.norm_aeval_sub_eq_of_lt` gives
 the exact change in its value when the step is smaller than the norm of the derivative.
-Using Mathlib's `hensels_lemma`, `hensels_lemma_with_dist` then recovers the distance
+Using Mathlib's `hensels_lemma`, `Polynomial.hensels_lemma_with_dist` then recovers the distance
 to the unique root from the residual at any point in the Hensel disc.
 
 See B. M. M. de Weger, *Algorithms for Diophantine Equations* (1989), §2.5.
@@ -22,12 +22,13 @@ See B. M. M. de Weger, *Algorithms for Diophantine Equations* (1989), §2.5.
 public section
 
 open Polynomial
+namespace Polynomial
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommSemiring R] [Algebra R ℤ_[p]]
 
 /-- For a step of norm strictly less than the derivative norm at `a`, the change in the value of
 `F` has norm exactly the derivative norm times the step size. -/
-theorem PadicInt.norm_aeval_sub_eq_of_lt (F : R[X]) {a b : ℤ_[p]}
+theorem norm_aeval_sub_eq_of_lt (F : R[X]) {a b : ℤ_[p]}
     (h : ‖b - a‖ < ‖F.derivative.aeval a‖) :
     ‖F.aeval b - F.aeval a‖ = ‖F.derivative.aeval a‖ * ‖b - a‖ := by
   obtain ⟨c, hc⟩ :=
@@ -72,6 +73,8 @@ theorem hensels_lemma_with_dist (F : R[X]) {a : ℤ_[p]}
         _ < ‖F.derivative.aeval a‖ := max_lt hb (by rwa [norm_sub_rev a z])
     have heq : ‖F.aeval b‖ = ‖F.derivative.aeval a‖ * ‖b - z‖ := by
       simpa only [hz, sub_zero, hderiv] using
-        PadicInt.norm_aeval_sub_eq_of_lt F hclose
+        norm_aeval_sub_eq_of_lt F hclose
     have hpos : 0 < ‖F.derivative.aeval a‖ := (norm_nonneg _).trans_lt hza
     rw [norm_sub_rev z b, eq_div_iff hpos.ne', mul_comm, ← heq]
+
+end Polynomial
