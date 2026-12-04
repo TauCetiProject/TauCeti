@@ -113,6 +113,10 @@ private theorem toMatrix_baseChangeMor {M N : ModuleCat A} {p q : ℕ} (b : Basi
     LinearMap.toMatrix (Pi.basisFun K (Fin p)) (Pi.basisFun K (Fin q))
         (baseChangeMor φ b b' x).hom =
       (LinearMap.toMatrix b b' x.hom).map φ :=
+  -- This is `LinearMap.toMatrix_toLin` in the standard bases, up to a definitional equality:
+  -- `Matrix.toLin'` is `Matrix.toLin` in the standard bases (`Matrix.toLin_eq_toLin'`). The module
+  -- structure on `ModuleCat.of K (Fin p → K)` is that of `Fin p → K` only after unfolding
+  -- `ModuleCat.of`, so the lemma is applied as a term rather than rewritten with.
   LinearMap.toMatrix_toLin _ _ _
 
 private theorem baseChangeMor_zero {M N : ModuleCat A} {p q : ℕ} (b : Basis (Fin p) A M)
@@ -158,6 +162,8 @@ theorem toMatrix_matrixBaseChange_d (i j : ι) :
     LinearMap.toMatrix (C.matrixBaseChangeBasis c φ i) (C.matrixBaseChangeBasis c φ j)
         ((C.matrixBaseChange c φ).d i j).hom =
       (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ :=
+  -- Up to unfolding: `matrixBaseChangeBasis` is `Pi.basisFun` by definition, and the differentials
+  -- of the coordinate base change are `baseChangeMor` by definition.
   toMatrix_baseChangeMor φ (c i) (c j) (C.d i j)
 
 /-- The differential of the coordinate base change from degree `i` to degree `j` is the linear map
@@ -199,6 +205,8 @@ theorem toMatrix_matrixBaseChangeMap_f (f : D ⟶ C) (i : ι) :
     LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i) (C.matrixBaseChangeBasis c φ i)
         ((matrixBaseChangeMap c φ e f).f i).hom =
       (LinearMap.toMatrix (e i) (c i) (f.f i).hom).map φ :=
+  -- Up to unfolding: `matrixBaseChangeBasis` is `Pi.basisFun` by definition, and the components
+  -- of the coordinate base change are `baseChangeMor` by definition.
   toMatrix_baseChangeMor φ (e i) (c i) (f.f i)
 
 /-- The coordinate base change of the identity is the identity. -/
@@ -257,6 +265,8 @@ theorem toMatrix_matrixBaseChangeHomotopy_hom {f g : D ⟶ C} (h : Homotopy f g)
     LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i) (C.matrixBaseChangeBasis c φ j)
         ((matrixBaseChangeHomotopy c φ e h).hom i j).hom =
       (LinearMap.toMatrix (e i) (c j) (h.hom i j).hom).map φ :=
+  -- Up to unfolding: `matrixBaseChangeBasis` is `Pi.basisFun` by definition, and the components
+  -- of the coordinate base change are `baseChangeMor` by definition.
   toMatrix_baseChangeMor φ (e i) (c j) (h.hom i j)
 
 /-- The coordinate base change of a homotopy equivalence between based complexes: a homotopy
