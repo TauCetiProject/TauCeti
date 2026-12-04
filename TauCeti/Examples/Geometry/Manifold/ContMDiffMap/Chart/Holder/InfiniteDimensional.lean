@@ -43,11 +43,10 @@ noncomputable abbrev unitVec (n : ℕ) : ℓ²(ℕ, ℝ) := lp.single 2 n (1 : �
 
 /-- Distinct unit vectors of `ℓ²(ℕ, ℝ)` are at distance `√2`. -/
 theorem norm_unitVec_sub {n m : ℕ} (hnm : n ≠ m) : ‖unitVec n - unitVec m‖ = √2 := by
-  have h := norm_sub_sq_real (unitVec n) (unitVec m)
   have hinner : inner ℝ (unitVec n) (unitVec m) = 0 := by
     rw [lp.inner_single_left, lp.single_apply_ne 2 m _ hnm, inner_zero_right]
-  rw [hinner, lp.norm_single (by norm_num), lp.norm_single (by norm_num), norm_one] at h
-  rw [← Real.sqrt_sq (norm_nonneg _), h]
+  rw [norm_sub_eq_sqrt_iff_real_inner_eq_zero.2 hinner, lp.norm_single (by norm_num),
+    lp.norm_single (by norm_num), norm_one]
   norm_num
 
 /-- The constant map `u_n` with value the `n`th unit vector of `ℓ²(ℕ, ℝ)`. -/
