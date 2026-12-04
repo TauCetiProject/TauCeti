@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
-import TauCeti.Geometry.Euclidean.Volume.Sphere
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # The Fourier transform of a radial function
@@ -20,13 +18,12 @@ is a Hankel transform of `φ` of order `n/2 - 1`:
 (Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2, §10.2.6 (1)–(2),
 p. 186; Dieudonné, *Special Functions and Linear Representations of Lie Groups*, §16, p. 57).
 The proof integrates in polar coordinates: the integral of the plane wave over the sphere of
-radius `r` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times the area of the unit sphere,
-and the zonal function is a Bessel function of order `n/2 - 1`.
+radius `r` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times the area of the unit sphere
+(`TauCeti.integral_toSphere_exp_inner`), and the zonal function is a Bessel function of order
+`n/2 - 1`.
 
 ## Main results
 
-* `TauCeti.integral_toSphere_exp_inner`: the surface integral of `e^{iλ⟨a, ξ⟩}` over the unit
-  sphere is `|S^{n-1}| Ω_n(λ, |a|)`.
 * `TauCeti.fourier_radial_eq_integral_besselZonal`: the zonal form
   `𝓕f(ξ) = |S^{n-1}| ∫₀^∞ Ω_n(2π, |ξ| r) φ(r) r^{n-1} dr`, for every `ξ`.
 * `TauCeti.fourier_radial_finrank`: the Bessel form on a real inner product space of dimension
@@ -47,21 +44,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- **Plane waves over the sphere.** On a real inner product space `E` of dimension `n`, the
-integral of `e^{iλ⟨a, ξ⟩}` over the unit sphere against the surface measure is
-`|S^{n-1}| Ω_n(λ, |a|)`, for every complex `λ`. In dimension `0` both sides are `0`. -/
-theorem integral_toSphere_exp_inner (lam : ℂ) (a : E) :
-    ∫ ξ : Metric.sphere (0 : E) 1, cexp (I * lam * (⟪a, (ξ : E)⟫_ℝ : ℝ))
-        ∂(volume : Measure E).toSphere =
-      ((volume : Measure E).toSphere univ).toReal * besselZonal (Module.finrank ℝ E) lam ‖a‖ := by
-  set σ := (volume : Measure E).toSphere
-  rcases eq_or_ne (σ univ) 0 with h | h
-  · rw [Measure.measure_univ_eq_zero.mp h, integral_zero_measure, FunLike.coe_zero, Pi.zero_apply,
-      ENNReal.toReal_zero, ofReal_zero, zero_mul]
-  rw [besselZonal_finrank_eq_integral_uniformSphereMeasure, Probability.uniformSphereMeasure_def,
-    integral_smul_measure, ENNReal.toReal_inv, real_smul, ← mul_assoc, ← ofReal_mul,
-    mul_inv_cancel₀ (ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top σ univ⟩), ofReal_one, one_mul]
 
 /-- **Fourier transform of a radial function, zonal form.** On a nontrivial real inner product
 space `E` of dimension `n`, if `∫₀^∞ |φ(r)| r^{n-1} dr < ∞` then the Fourier transform of
