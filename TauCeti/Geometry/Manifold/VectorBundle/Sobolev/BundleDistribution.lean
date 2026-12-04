@@ -63,7 +63,9 @@ respect to a square chart partition is local
 * `TauCeti.SobolevSection.toBundleDistribution`: the linear map from `W^{k,p}(V)` to the
   distributional sections of `V`, with `TauCeti.SobolevSection.toBundleDistribution_apply` and
   `TauCeti.SobolevSection.toBundleDistribution_eq_ofSection`.
-* `TauCeti.SobolevSection.toBundleDistribution_injective`: injectivity.
+* `TauCeti.SobolevSection.toBundleDistribution_injective`: injectivity, and
+  `TauCeti.SobolevSection.represents_of_toBundleDistribution_eq`: a locally integrable section
+  with the same distributional section as `w` represents `w`.
 * `TauCeti.SobolevSection.memBesselPotential_toBundleDistribution`: for `1 < p < ∞` and
   `μ = volume`, the distributional sections of elements of `W^{k,p}(V)` are `H^{k,p}` with respect
   to every square chart partition of `V →L |Λ|`, and
@@ -232,37 +234,67 @@ private theorem chartComponent_center [SigmaCompactSpace M] {s : ∀ x, V x}
         (Module.finBasis ℝ E).addHaar ⊤ :=
   chartComponent_ofSection _ _ _ (fun x _ ↦ A.dualDensityCenterChart_apply i x) hs v
 
-/-- **Injectivity.** An element of `W^{k,p}(V)` is determined by its distributional section. -/
-theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A μ p k) := by
-  have := A.compactSpace
-  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  have hsl := locallyIntegrableSection hs
-  rw [toBundleDistribution_eq_ofSection hs] at hw
+/-- If the distributional section of a locally integrable section `u` vanishes, the readings of `u`
+in the charts of `A` vanish almost everywhere. -/
+private theorem coord_ae_eq_zero_of_ofSection_eq_zero [SigmaCompactSpace M] {u : ∀ x, V x}
+    (hu : LocallyIntegrableSection 𝓘(ℝ, E) F u)
+    (h0 : BundleDistribution.ofSection 𝓘(ℝ, E) F u = 0) (i : Fin A.n) :
+    A.coord i u =ᵐ[μ.restrict (A.image i)] 0 := by
   have hac := Measure.absolutelyContinuous_isAddHaarMeasure μ (Module.finBasis ℝ E).addHaar
-  have hz (i : Fin A.n) (j : Fin (Module.finrank ℝ F)) :
-      ∀ᵐ y ∂μ.restrict (A.image i), (Module.finBasis ℝ F).coord j (A.coord i s y) = 0 := by
+  have hz (j : Fin (Module.finrank ℝ F)) :
+      ∀ᵐ y ∂μ.restrict (A.image i), (Module.finBasis ℝ F).coord j (A.coord i u y) = 0 := by
     set v := LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)
     have hloc := (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (locallyIntegrableOn_localRep_center hsl i)
+      (locallyIntegrableOn_localRep_center hu i)
     have h := Distribution.ofFun_injective
       (Ω := ⟨(A.dualDensityCenterChart i).target,
         (A.dualDensityCenterChart i).open_target⟩) (f' := 0) hloc
-      locallyIntegrableOn_zero ((chartComponent_center hsl i v).symm.trans (by
-        rw [hw, Bundle.Trivialization.chartComponent_zero, Distribution.ofFun_zero]))
+      locallyIntegrableOn_zero ((chartComponent_center hu i v).symm.trans (by
+        rw [h0, Bundle.Trivialization.chartComponent_zero, Distribution.ofFun_zero]))
     filter_upwards [(hac.restrict _).ae_le
       (ae_restrict_of_ae_restrict_of_subset (A.image_subset_dualDensityCenterChart_target i) h)]
       with y hy
     rw [← A.localRep_center (𝕜 := ℝ)]
     simpa [v] using hy
+  filter_upwards [ae_all_iff.2 hz] with y hy
+  exact (Module.finBasis ℝ F).forall_coord_eq_zero_iff.1 hy
+
+/-- **Injectivity.** An element of `W^{k,p}(V)` is determined by its distributional section. -/
+theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A μ p k) := by
+  have := A.compactSpace
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [toBundleDistribution_eq_ofSection hs] at hw
   refine eq_of_ae_eq_coord (w' := 0) hs fun i ↦ ?_
   rw [ZeroMemClass.coe_zero, map_zero]
   -- The chart count `A.sectionChartData.n` of the section chart data is `A.n` by definition
   -- (`TauCeti.FiniteBundleAtlas.sectionChartData`), so `i` indexes a chart of `A`.
-  filter_upwards [Lp.coeFn_zero F p _, ae_all_iff.2 (hz (show Fin A.n from i))] with y h0 hy
-  refine h0.trans ?_
-  rw [Pi.zero_apply, eq_comm]
-  exact (Module.finBasis ℝ F).forall_coord_eq_zero_iff.1 hy
+  filter_upwards [Lp.coeFn_zero F p _,
+    coord_ae_eq_zero_of_ofSection_eq_zero (locallyIntegrableSection hs) hw (show Fin A.n from i)]
+    with y h0 hy
+  exact h0.trans hy.symm
+
+/-- **Representatives from distributional sections.** If the distributional section of
+`w ∈ W^{k,p}(V)` is that of a locally integrable section `t`, then `t` represents `w`: its readings
+in the charts of `A` are almost everywhere the chart data of `w`. -/
+theorem represents_of_toBundleDistribution_eq [SigmaCompactSpace M] {w : SobolevSection A μ p k}
+    {t : ∀ x, V x} (ht : LocallyIntegrableSection 𝓘(ℝ, E) F t)
+    (h : toBundleDistribution A μ p k w = BundleDistribution.ofSection 𝓘(ℝ, E) F t) :
+    w.Represents t := by
+  have hs := w.represents_representative
+  have hsl := locallyIntegrableSection hs
+  -- The distributional section of `w.representative - t` vanishes.
+  have hts : LocallyIntegrableSection 𝓘(ℝ, E) F ((-1 : ℝ) • t) := ht.smul (-1)
+  have h0 : BundleDistribution.ofSection 𝓘(ℝ, E) F (w.representative + (-1 : ℝ) • t) = 0 := by
+    rw [Pi.add_def, BundleDistribution.ofSection_add hsl hts, BundleDistribution.ofSection_smul,
+      ← toBundleDistribution_eq_ofSection hs, h, neg_one_smul, add_neg_cancel]
+  intro i
+  filter_upwards [hs i, coord_ae_eq_zero_of_ofSection_eq_zero
+    (u := w.representative + (-1 : ℝ) • t) (hsl.add hts) h0 i,
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy h0y hmem
+  rw [Pi.zero_apply, A.coord_add i _ _ hmem, A.coord_smul i (-1 : ℝ) t hmem, neg_one_smul,
+    add_neg_eq_zero] at h0y
+  rw [hy, h0y]
 
 /-- **Sobolev sections are `H^{k,p}`.** Let `1 < p < ∞`. For every square chart partition `B` of
 the dual-density bundle `V →L |Λ|`, the distributional section of an element of `W^{k,p}(V)` is
