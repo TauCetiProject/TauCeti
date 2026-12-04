@@ -153,9 +153,9 @@ theorem measurable_kakutaniTowerSection (hA : MeasurableSet A) :
     Measurable (kakutaniTowerSection T A) := by
   have hk : Measurable fun x ↦ (backwardHittingTime T A x).toNat :=
     (measurable_of_countable ENat.toNat).comp (measurable_backwardHittingTime hA)
-  have hit : Measurable fun q : X × ℕ ↦ T.symm^[q.2] q.1 :=
-    measurable_from_prod_countable_left fun k ↦ T.symm.measurable.iterate k
-  exact (hit.comp (measurable_id.prodMk hk)).prodMk hk
+  simp_rw [funext (kakutaniTowerSection_def T A), ← kakutaniTowerProjection_mk T.symm]
+  exact ((measurable_kakutaniTowerProjection T.symm.measurable).comp
+    (measurable_id.prodMk hk)).prodMk hk
 
 variable {μ : Measure X}
 
