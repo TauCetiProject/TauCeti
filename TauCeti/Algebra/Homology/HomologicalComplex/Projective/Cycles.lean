@@ -217,8 +217,11 @@ theorem CategoryTheory.ProjectiveResolution.hasProjectiveDimensionLE_iff_project
   -- The cokernel of the first differential of `P` is `X`.
   let e : P.complex.opcycles 0 ≅ X := IsColimit.coconePointUniqueUpToIso
     (P.complex.opcyclesIsCokernel 1 0 (by simp)) P.isColimitCokernelCofork
-  rw [projective_iff_hasProjectiveDimensionLT_one, ← Nat.zero_add 1,
-    ← ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff P.projective
-      P.complex_exactAt_succ, Nat.zero_add]
+  -- Dimension shifting with `i = 0` and `k = n`, with its indices normalised.
+  have hshift : HasProjectiveDimensionLT (P.complex.opcycles 0) (n + 1) ↔
+      HasProjectiveDimensionLT (P.complex.opcycles n) 1 := by
+    simpa using ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff P.projective
+      P.complex_exactAt_succ 0 n
+  rw [HasProjectiveDimensionLE, projective_iff_hasProjectiveDimensionLT_one, ← hshift]
   exact ⟨fun _ ↦ hasProjectiveDimensionLT_of_iso e.symm (n + 1),
     fun _ ↦ hasProjectiveDimensionLT_of_iso e (n + 1)⟩
