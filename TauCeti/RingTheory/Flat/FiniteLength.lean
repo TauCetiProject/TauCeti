@@ -14,11 +14,11 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 /-!
 # Flat modules tensored with modules of finite length
 
-Let `N` be a flat `R`-module and `f : N → N` a linear map. Injectivity of `f ⊗ 𝟙 M` passes from
-a submodule `P ≤ M` and the quotient `M ⧸ P` to `M`, by exactness of
-`0 → N ⊗ P → N ⊗ M → N ⊗ (M ⧸ P) → 0`. Over a local ring, a module of finite length is built
-from copies of the residue field `κ(R)` by such extensions, so injectivity of `f ⊗ 𝟙 κ(R)` gives
-injectivity of `f ⊗ 𝟙 M` for every `R`-module `M` of finite length.
+Let `f : N → N'` be a linear map with flat target. Injectivity of `f ⊗ 𝟙 M` passes from a
+submodule `P ≤ M` and the quotient `M ⧸ P` to `M`. The proof uses right exactness of tensoring
+with `N` and injectivity of `N' ⊗ P → N' ⊗ M`. Over a local ring, a module of finite length is
+built from copies of the residue field `κ(R)` by such extensions, so injectivity of
+`f ⊗ 𝟙 κ(R)` gives injectivity of `f ⊗ 𝟙 M` for every `R`-module `M` of finite length.
 
 This is the first step of the proof that a nonzerodivisor on the closed fibre of a flat module
 stays a nonzerodivisor after tensoring with any finite module.
@@ -41,12 +41,13 @@ open IsLocalRing TensorProduct
 
 namespace Module.Flat
 
-variable {R N : Type*} [CommRing R] [AddCommGroup N] [Module R N]
+variable {R N N' : Type*} [CommRing R] [AddCommGroup N] [Module R N]
+  [AddCommGroup N'] [Module R N']
 
-/-- Over a flat `N`, injectivity of `f ⊗ 𝟙` passes from a submodule `P` of `M` and the quotient
-`M ⧸ P` to `M`, by exactness of `0 → N ⊗ P → N ⊗ M → N ⊗ (M ⧸ P) → 0`. -/
-theorem injective_rTensor_of_injective_rTensor_submodule_quotient [Flat R N]
-    {M : Type*} [AddCommGroup M] [Module R M] {f : N →ₗ[R] N} (P : Submodule R M)
+/-- For a linear map with flat target, injectivity after tensoring passes from a submodule `P`
+and the quotient `M ⧸ P` to `M`. -/
+theorem injective_rTensor_of_injective_rTensor_submodule_quotient [Flat R N']
+    {M : Type*} [AddCommGroup M] [Module R M] {f : N →ₗ[R] N'} (P : Submodule R M)
     (hP : Function.Injective (f.rTensor P)) (hQ : Function.Injective (f.rTensor (M ⧸ P))) :
     Function.Injective (f.rTensor M) := by
   rw [injective_iff_map_eq_zero] at hP hQ ⊢
@@ -55,14 +56,14 @@ theorem injective_rTensor_of_injective_rTensor_submodule_quotient [Flat R N]
     rw [← LinearMap.lTensor_rTensor_comm, hz, map_zero]
   obtain ⟨w, rfl⟩ := ((_root_.lTensor_exact N (LinearMap.exact_subtype_mkQ P)
     P.mkQ_surjective) z).mp hq
-  have hw : P.subtype.lTensor N (f.rTensor P w) = 0 := by
+  have hw : P.subtype.lTensor N' (f.rTensor P w) = 0 := by
     rwa [LinearMap.lTensor_rTensor_comm]
   rw [hP w ((injective_iff_map_eq_zero _).mp
     (lTensor_preserves_injective_linearMap _ P.injective_subtype) _ hw), map_zero]
 
-/-- Over a local ring `R` and a flat `N`, if `f ⊗ 𝟙` is injective on `N ⊗[R] κ(R)`, it is
-injective on `N ⊗[R] M` for every `R`-module `M` of finite length. -/
-theorem injective_rTensor_of_isFiniteLength [IsLocalRing R] [Flat R N] {f : N →ₗ[R] N}
+/-- Over a local ring `R`, if a linear map with flat target becomes injective after tensoring
+with the residue field, it remains injective after tensoring with every finite-length module. -/
+theorem injective_rTensor_of_isFiniteLength [IsLocalRing R] [Flat R N'] {f : N →ₗ[R] N'}
     (hκ : Function.Injective (f.rTensor (R ⧸ maximalIdeal R))) {M : Type*} [AddCommGroup M]
     [Module R M] (hM : IsFiniteLength R M) : Function.Injective (f.rTensor M) := by
   induction hM with

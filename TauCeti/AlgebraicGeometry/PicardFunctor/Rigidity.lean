@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 
 /-!
 # Rigidity of the rigidified Picard functor
