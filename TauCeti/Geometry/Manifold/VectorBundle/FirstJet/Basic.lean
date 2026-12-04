@@ -758,6 +758,12 @@ theorem jet_const_smul (c : 𝕜) (s : ∀ x, V x) (x : M) :
       (localRep_const_smul_eventuallyEq I F c s hx).fderivWithin_eq_of_nhds]
     exact fderivWithin_const_smul_field c (I.uniqueDiffOn _ hmem)
 
+variable {I F} in
+/-- The first jet of the zero section is zero. -/
+@[simp]
+theorem jet_zero (x : M) : jet I F (0 : ∀ x, V x) x = 0 := by
+  rw [← zero_smul 𝕜 (0 : ∀ x, V x), jet_const_smul, zero_smul]
+
 /-- **The first jet in an arbitrary chart.** In the chart and trivialization at `i`, the first jet
 of a section differentiable at `y` consists of the value and the chart derivative of the local
 representative of the section. -/
@@ -811,6 +817,14 @@ theorem baseSet_trivializationAt (i : M) :
     (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i).baseSet =
       baseSet (H := H) F V i :=
   (rfl)
+
+/-- The preferred trivialization of `J¹V` at the base point of a first jet `p` reads `p` as it is:
+the first-jet coordinate change from a chart to itself is the identity. -/
+theorem trivializationAt_self_apply_snd
+    (p : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) p.proj p).2 = p.snd :=
+  (trivializationAt_apply_snd I F p.proj p).trans
+    (coordChange_self_apply (mem_baseSet_self F V p.proj) p.snd)
 
 variable {I F} in
 /-- Read in the preferred trivialization of `J¹V` at `x`, a first jet over `x` itself is its own

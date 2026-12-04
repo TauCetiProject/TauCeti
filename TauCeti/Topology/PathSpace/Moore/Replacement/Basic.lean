@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Lifting
 public import TauCeti.Topology.PathSpace.Moore.Truncate
 
@@ -52,6 +53,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_proj`: the projection `E' → E` is a weak
+  homotopy equivalence.
 * `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
   `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
@@ -267,6 +270,10 @@ theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
 @[simp]
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
+
+/-- The projection `E' → E` of the Moore-path replacement is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj (p : C(E, B)) : (proj p).IsWeakHomotopyEquivalence :=
+  (homotopyEquiv p).symm.isWeakHomotopyEquivalence
 
 /-! ### The fibre and the action of the Moore loops -/
 

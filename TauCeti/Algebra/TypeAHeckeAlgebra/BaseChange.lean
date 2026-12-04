@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
+public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 
 /-!
 # Change of coefficients for the type-A Hecke algebra
@@ -147,6 +148,16 @@ def map (h : algebraMap R S q = q') : TypeAHeckeAlgebra R q n →ₐ[R] TypeAHec
 @[simp]
 theorem map_T (h : algebraMap R S q = q') (i : Fin (n - 1)) : map n h (T q i) = T q' i := by
   rw [map, lift_T]
+
+/-- Coefficient change preserves the reduced-word elements of the Hecke algebra. -/
+@[simp]
+theorem map_Tw {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (h : algebraMap R S q = q') (w : W) :
+    map n h (Tw q cs w) = Tw q' cs w := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  rw [Tw_wordProd cs hω, Tw_wordProd cs hω, map_list_prod, List.map_map]
+  simp only [Function.comp_def, map_T]
 
 /-- Changing coefficients along the identity of `R` is the identity. -/
 @[simp]

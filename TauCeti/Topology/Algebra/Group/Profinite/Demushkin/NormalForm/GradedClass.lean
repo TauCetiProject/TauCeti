@@ -181,7 +181,6 @@ theorem gradedMk_demushkinWordTwoOdd {f : ℕ} (hf : 0 < f) (n : ℕ) (x : ℕ �
         ∑ i ∈ Finset.range (n / 2),
           gradedBracket 2 H 0 0 (gradedMkZero 2 H (x (2 * i + 1)))
             (gradedMkZero 2 H (x (2 * i + 2))) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hpow : ∀ c, x 1 ^ (2 * c) ∈ pLowerCentralSeries 2 H 1 := fun c ↦ by
     rw [pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two]
     exact pow_mem_proPFrattini_of_dvd (dvd_mul_right 2 c) _
@@ -215,7 +214,6 @@ theorem gradedMk_demushkinWordTwoOddTop (n : ℕ) (x : ℕ → H) :
         ∑ i ∈ Finset.range (n / 2),
           gradedBracket 2 H 0 0 (gradedMkZero 2 H (x (2 * i + 1)))
             (gradedMkZero 2 H (x (2 * i + 2))) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have h0 : x 0 ^ (2 * 1) ∈ pLowerCentralSeries 2 H 1 := by
     rw [pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two]
     exact pow_mem_proPFrattini_of_dvd (dvd_mul_right 2 1) _
@@ -242,7 +240,6 @@ theorem gradedMk_demushkinWordTwoOdd_eq_gradedMk_demushkinWordTwoOddTop {f : ℕ
         demushkinWordTwoOdd_mem_pLowerCentralSeries_one (zero_lt_two.trans_le hf) n x⟩ =
       gradedMk 2 H 1 ⟨demushkinWordTwoOddTop n x,
         demushkinWordTwoOddTop_mem_pLowerCentralSeries_one n x⟩ := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hf' : 2 ^ (f - 1) = 2 ^ (f - 2) * 2 := by
     rw [← pow_succ]
     congr 1
@@ -266,7 +263,6 @@ theorem gradedMk_demushkinWordTwoEven {a f : ℕ} (ha : 2 ∣ a) (hf : 0 < f) (n
         ∑ i ∈ Finset.range (n / 2 - 1),
           gradedBracket 2 H 0 0 (gradedMkZero 2 H (x (2 * i + 2)))
             (gradedMkZero 2 H (x (2 * i + 3))) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨b, rfl⟩ := ha
   have hpow : ∀ (g : H) (c : ℕ), g ^ (2 * c) ∈ pLowerCentralSeries 2 H 1 := fun g c ↦ by
     rw [pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two]
@@ -305,7 +301,6 @@ theorem gradedMk_demushkinWordTwoEven_eq_gradedMk_demushkinWordNeTwo {a f : ℕ}
         demushkinWordTwoEven_mem_pLowerCentralSeries_one ha (by omega) n x⟩ =
       gradedMk 2 H 1 ⟨demushkinWordNeTwo (2 + a) n x,
         demushkinWordNeTwo_mem_pLowerCentralSeries_one ((Nat.dvd_add_right dvd_rfl).2 ha) n x⟩ := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨N, hN⟩ : ∃ N, n / 2 = N + 1 := ⟨n / 2 - 1, by omega⟩
   -- The factor `x₃^{2^f}` contributes `2^{f-1} • π ξ₃ = 0`.
   have h2 : (2 ^ (f - 1)) • gradedPow 2 H 0 (gradedMkZero 2 H (x 2)) = 0 := by

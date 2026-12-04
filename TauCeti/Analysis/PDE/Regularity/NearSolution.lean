@@ -32,9 +32,9 @@ solution gives
 `osc_{B(x₀, s)} u ≤ C₀ (s/ρ)^α₀ osc_{B(x₀, ρ)} u + K ρ^γ A`,
 
 and the iteration lemma `TauCeti.exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add` turns
-this into a power law with exponent `min γ (α₀/2)`. The precise representative then converts the
-power law into a Hölder bound, as for the homogeneous equation. The error is small on small balls
-exactly because `γ > 0`.
+this into a power law with every exponent `α < α₀` with `α ≤ γ`. The precise representative then
+converts the power law into a Hölder bound, as for the homogeneous equation. The error is small on
+small balls exactly because `γ > 0`.
 
 The drift is not invariant under dilations, so the constants depend on a bound `σ` for `βR/λ`,
 through the oscillation decay `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift` and
@@ -273,21 +273,26 @@ theorem exists_essSup_sub_essInf_le_mul_rpow_mul_add_of_ae_abs_sub_le_drift [Non
     _ ≤ C₀ * (s / ρ) ^ α₀ * (m₁ - m) + (2 * C₀ + 2) * W := by gcongr
 
 /-- **De Giorgi's interior oscillation estimate near solutions of the homogeneous equation with
-a drift.** Let `n ≥ 1` be the dimension, let `γ > 0`, and fix a bound `σ` for `βR/λ`. There are
-`α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, `σ`, `n`, `γ` and the normalization of
-`mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with
-constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`, let `B(x₀, R) ⊆ Ω` with `βR ≤ σλ`,
-and let `u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the homogeneous equation
-`-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` on `B(x₀, ρ)`, for every `0 < ρ ≤ R`. If `0 < s ≤ R/2`, then almost
-everywhere on `B(x₀, s)` the function `u` takes values in an interval of length
+a drift.** Let `n ≥ 1` be the dimension and fix a bound `σ` for `βR/λ`. There is an exponent
+`α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `σ`, `n` and the normalization of `mu`, with the
+following property. For every `γ` and every `0 < α < α₀` with `α ≤ γ` there is `C > 0`, depending
+only on these quantities and on `γ` and `α`, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`,
+let `B(x₀, R) ⊆ Ω` with `βR ≤ σλ`, and let `u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the
+homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` on `B(x₀, ρ)`, for every `0 < ρ ≤ R`. If
+`0 < s ≤ R/2`, then almost everywhere on `B(x₀, s)` the function `u` takes values in an interval
+of length
 
 `C (s / R)^α (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + R^γ A)`.
 
+The exponent `α₀` is that of the oscillation decay of the homogeneous equation, so it does not
+depend on `γ`: the comparison costs only an arbitrarily small part of it, and nothing below `γ`.
 For `A = 0` this is the form of
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_drift`. -/
 theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift [Nonempty ι]
-    {lam Lam γ : ℝ} (hγ : 0 < γ) (σ : ℝ) :
-    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} (σ : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {γ α : ℝ}, 0 < α → α < α₀ → α ≤ γ →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {beta : ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R s A : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -309,8 +314,9 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_dri
   obtain ⟨D, hD, hloc⟩ :=
     exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu) (lam := lam)
       (Lam := Lam) σ
-  obtain ⟨β, C, hβ, hβα, hC, hiter⟩ := exists_le_mul_rpow_of_essOsc_step hα₀ hC₀.le hK.le hD.le hγ
-  refine ⟨β, C, hβ, hβα.le.trans hα₀1, hC, ?_⟩
+  refine ⟨α₀, hα₀, hα₀1, fun {γ α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hiter⟩ := exists_le_mul_rpow_of_essOsc_step hC₀.le hK.le hD.le hα hαα₀ hαγ
+  refine ⟨C, hC, ?_⟩
   intro Omega a b beta u x₀ R s A h ha hb hb_bound happrox hs hsR hball hβR
   have hR : 0 < R := by linarith only [hs, hsR]
   have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (hball (mem_ball_self hR)))
@@ -353,20 +359,22 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_dri
   exact ⟨hx₂, by linarith only [hφs, hx₁]⟩
 
 /-- **De Giorgi's interior oscillation estimate near solutions of the homogeneous equation.** Let
-`n ≥ 1` be the dimension and let `γ > 0`. There are `α ∈ (0, 1]` and `C > 0`, depending only on
-`λ`, `Λ`, `n`, `γ` and the normalization of `mu`, such that the following holds. Let `a` be
-measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `B(x₀, R) ⊆ Ω`, and let
-`u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the homogeneous equation on `B(x₀, ρ)`, for
-every `0 < ρ ≤ R`. If `0 < s ≤ R/2`, then almost everywhere on `B(x₀, s)` the function `u` takes
-values in an interval of length
+`n ≥ 1` be the dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and
+the normalization of `mu`, with the following property. For every `γ` and every `0 < α < α₀` with
+`α ≤ γ` there is `C > 0`, depending only on these quantities and on `γ` and `α`, such that the
+following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let
+`B(x₀, R) ⊆ Ω`, and let `u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the homogeneous
+equation on `B(x₀, ρ)`, for every `0 < ρ ≤ R`. If `0 < s ≤ R/2`, then almost everywhere on
+`B(x₀, s)` the function `u` takes values in an interval of length
 
 `C (s / R)^α (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + R^γ A)`.
 
 This is the case `b = 0` of
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift`. -/
 theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le [Nonempty ι]
-    {lam Lam γ : ℝ} (hγ : 0 < γ) :
-    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {γ α : ℝ}, 0 < α → α < α₀ → α ≤ γ →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι}
       {R s A : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -379,10 +387,12 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le [No
       ∃ m' : ℝ, ∀ᵐ x ∂mu.restrict (ball x₀ s), W1p.value u x ∈ Icc m' (m' + C * (s / R) ^ α *
         (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu) +
           R ^ γ * A)) := by
-  obtain ⟨α, C, hα, hα1, hC, hmain⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hmain⟩ :=
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift (mu := mu)
-      (lam := lam) (Lam := Lam) hγ 0
-  exact ⟨α, C, hα, hα1, hC, fun h ha happrox hs hsR hball => hmain (beta := 0) h ha
+      (lam := lam) (Lam := Lam) 0
+  refine ⟨α₀, hα₀, hα₀1, fun hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hmain⟩ := hmain hα hαα₀ hαγ
+  exact ⟨C, hC, fun h ha happrox hs hsR hball => hmain (beta := 0) h ha
     aestronglyMeasurable_const (fun _ _ => by simp) happrox hs hsR hball (by simp)⟩
 
 /-- **Hölder continuity near solutions of the homogeneous equation with a drift.** Let `n ≥ 1` be
@@ -418,16 +428,19 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
           (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ y in Omega, W1p.value u y ^ 2 ∂mu) +
             R ^ γ * A)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨α, C₀, hα, hα1, hC₀, hosc⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift (mu := mu)
-      (lam := lam) (Lam := Lam) hγ σ
-  obtain ⟨D, hD, hbound⟩ :=
-    exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu) (lam := lam)
-      (Lam := Lam) σ
+      (lam := lam) (Lam := Lam) σ
+  -- Any exponent below `γ` and `α₀` will do.
+  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hγ hα₀)
+  obtain ⟨C₀, hC₀, hosc⟩ :=
+    hosc hα (hαm.trans_le (min_le_right _ _)) (hαm.trans_le (min_le_left _ _)).le
+  obtain ⟨D, hD, hbound⟩ := exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu)
+    (lam := lam) (Lam := Lam) σ
+  have hα1 : α ≤ 1 := (hαm.trans_le (min_le_right _ _)).le.trans hα₀1
   lift α to ℝ≥0 using hα.le
   refine ⟨α, max C₀ (4 * D), NNReal.coe_pos.1 hα, NNReal.coe_le_one.1 hα1,
-    lt_max_of_lt_left hC₀, ?_⟩
-  intro Omega a b beta u K R A h ha hb hb_bound happrox hR hRK hβR
+    lt_max_of_lt_left hC₀, fun {Omega a b beta u K R A} h ha hb hb_bound happrox hR hRK hβR => ?_⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
   have hKΩ : K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := (self_subset_cthickening K).trans hRK
