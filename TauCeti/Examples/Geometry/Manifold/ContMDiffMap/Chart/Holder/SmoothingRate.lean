@@ -8,23 +8,27 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
-# The smoothing rate `ε^s` is attained
+# Smoothing `ψ(x) |x|^s` at `0`
 
-Smoothing a `C^s` function by convolution with a mollifier rescaled to width `ε` moves it by at most
-a multiple of `ε^s` (HolderMapsBetweenManifolds §5.4). This file checks that the exponent `s`
-cannot be improved. On `ℝ`, let `u(x) = ψ(x) |x|^s` with `ψ` equal to one on `[-δ, δ]`, and let
-`ρ` vanish outside `[-1, 1]`, with rescaling `ρ_ε(x) = ε⁻¹ ρ(x / ε)`
-(`Examples.SmoothingRate.rescale`). For `0 < ε ≤ δ`,
+Smoothing a `C^s` function `u` by convolution with a mollifier rescaled to width `ε` gives the
+uniform bound `sup ‖u - u ⋆ ρ_ε‖ ≤ C ε^s ‖u‖_{C^s}`. This file computes the value at `0` of the
+standard example showing that the exponent `s` is sharp. On `ℝ`, let `u(x) = ψ(x) |x|^s` with `ψ`
+equal to one on `[-δ, δ]`, and let `ρ` vanish outside `[-1, 1]`, with rescaling
+`ρ_ε(x) = ε⁻¹ ρ(x / ε)` (`Examples.SmoothingRate.rescale`). For `0 < ε ≤ δ`,
 
 `(u ⋆ ρ_ε)(0) = ε^s ∫ |z|^s ρ(z) dz`
 
 (`Examples.SmoothingRate.convolution_rescale_zero`), while `u(0) = 0` for `s > 0`. So
 `|(u ⋆ ρ_ε)(0) - u(0)| = ε^s |∫ |z|^s ρ(z) dz|`
-(`Examples.SmoothingRate.abs_convolution_rescale_zero_sub`), a positive multiple of `ε^s` as soon
-as `∫ |z|^s ρ(z) dz ≠ 0`, for instance for a nonnegative mollifier that is not zero almost
-everywhere. The roadmap takes `ρ` even; the computation does not use it.
+(`Examples.SmoothingRate.abs_convolution_rescale_zero_sub`). No evenness, smoothness or
+integrability of `ρ` is assumed.
+
+Together with the facts that `u` is `C^s` for smooth compactly supported `ψ`, and that
+`∫ |z|^s ρ(z) dz ≠ 0` (for instance for a nonnegative `ρ` that is not zero almost everywhere),
+this shows the exponent `s` in the bound cannot be improved; those two facts are not proved here.
 -/
 
 public section
@@ -38,6 +42,10 @@ namespace TauCeti.Examples.SmoothingRate
 noncomputable def rescale (ρ : ℝ → ℝ) (ε : ℝ) (x : ℝ) : ℝ :=
   ε⁻¹ * ρ (ε⁻¹ * x)
 
+/-- Unfolding lemma for `rescale`. -/
+@[simp]
+theorem rescale_apply (ρ : ℝ → ℝ) (ε x : ℝ) : rescale ρ ε x = ε⁻¹ * ρ (ε⁻¹ * x) := (rfl)
+
 /-- **The value at `0` of a smoothed power.** For `u(x) = ψ(x) |x|^s` with `ψ = 1` on `[-δ, δ]`
 and `ρ` vanishing outside `[-1, 1]`, `(u ⋆ ρ_ε)(0) = ε^s ∫ |z|^s ρ(z) dz` for `0 < ε ≤ δ`. -/
 theorem convolution_rescale_zero {ψ ρ : ℝ → ℝ} {s δ ε : ℝ} (hψ : ∀ x, |x| ≤ δ → ψ x = 1)
@@ -45,16 +53,17 @@ theorem convolution_rescale_zero {ψ ρ : ℝ → ℝ} {s δ ε : ℝ} (hψ : �
     ((fun x ↦ ψ x * |x| ^ s) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] rescale ρ ε) 0 =
       ε ^ s * ∫ z, |z| ^ s * ρ z := by
   rw [convolution_def]
-  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, zero_sub, rescale]
+  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, zero_sub, rescale_apply]
   -- Where `ρ_ε(-t) ≠ 0`, `|t| ≤ ε ≤ δ`, so `ψ t = 1`.
   have h1 (t : ℝ) : ψ t * |t| ^ s * (ε⁻¹ * ρ (ε⁻¹ * -t)) =
       (fun z ↦ |ε * z| ^ s * (ε⁻¹ * ρ (-z))) (ε⁻¹ * t) := by
     simp only [mul_inv_cancel_left₀ hε.ne', mul_neg]
     by_cases ht : |t| ≤ ε
     · rw [hψ t (ht.trans hεδ), one_mul]
-    · rw [hρ _ (by
-        rw [abs_neg, abs_mul, abs_inv, abs_of_pos hε, lt_inv_mul_iff₀ hε, mul_one]
-        exact lt_of_not_ge ht), mul_zero, mul_zero, mul_zero]
+    · have hout : 1 < |ε⁻¹ * t| := by
+        rw [abs_mul, abs_inv, abs_of_pos hε, lt_inv_mul_iff₀ hε, mul_one]
+        exact lt_of_not_ge ht
+      rw [hρ _ (by rwa [abs_neg]), mul_zero, mul_zero, mul_zero]
   have h3 := Measure.integral_comp_mul_left (fun z ↦ |ε * z| ^ s * (ε⁻¹ * ρ (-z))) ε⁻¹
   simp_rw [h1]
   rw [h3, inv_inv, abs_of_pos hε, smul_eq_mul, ← integral_const_mul]
@@ -62,12 +71,11 @@ theorem convolution_rescale_zero {ψ ρ : ℝ → ℝ} {s δ ε : ℝ} (hψ : �
     rw [abs_mul, abs_of_pos hε, Real.mul_rpow hε.le (abs_nonneg z)]
     field_simp
   simp_rw [h2]
-  have h4 := Measure.integral_comp_mul_left (fun z ↦ |z| ^ s * ρ z) (-1)
-  simp only [neg_mul, one_mul, inv_neg, inv_one, abs_neg, abs_one, one_smul] at h4
-  rw [integral_const_mul, h4]
+  rw [integral_const_mul, ← integral_neg_eq_self]
+  simp
 
-/-- **The smoothing rate is attained.** For `s > 0`, `u(x) = ψ(x) |x|^s` vanishes at `0` and its
-smoothing at width `ε ≤ δ` differs from it at `0` by exactly `ε^s |∫ |z|^s ρ(z) dz|`. -/
+/-- **The smoothing error of a power at `0`.** For `s > 0`, `u(x) = ψ(x) |x|^s` vanishes at `0`
+and its smoothing at width `ε ≤ δ` differs from it at `0` by exactly `ε^s |∫ |z|^s ρ(z) dz|`. -/
 theorem abs_convolution_rescale_zero_sub {ψ ρ : ℝ → ℝ} {s δ ε : ℝ} (hs : 0 < s)
     (hψ : ∀ x, |x| ≤ δ → ψ x = 1) (hρ : ∀ z, 1 < |z| → ρ z = 0) (hε : 0 < ε) (hεδ : ε ≤ δ) :
     |((fun x ↦ ψ x * |x| ^ s) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] rescale ρ ε) 0 -
