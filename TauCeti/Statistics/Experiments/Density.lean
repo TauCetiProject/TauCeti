@@ -42,7 +42,7 @@ multiply to a density of the product measure.
   σ-finite `P`, and agrees `μ`-a.e. with `(P.rnDeriv μ ·).toReal`.
 * `TauCeti.HasDensity.ae_pos`: a density is positive almost everywhere for the measure it
   defines.
-* `TauCeti.HasDensity.absolutelyContinuous_of_ae_pos`: a positive density dominates the
+* `TauCeti.HasDensity.absolutelyContinuous'`: a positive density dominates the
   reference measure.
 * `TauCeti.HasDensity.ae_eq_zero_of_integral_eq_zero`,
   `TauCeti.HasDensity.integral_eq_zero_of_integral_eq_zero`: a nonnegative function with zero
@@ -136,7 +136,7 @@ theorem absolutelyContinuous (h : HasDensity P μ f) : P ≪ μ :=
 
 /-- A measure with a density with respect to `μ` that is positive `μ`-almost everywhere
 dominates `μ`. -/
-theorem absolutelyContinuous_of_ae_pos {P μ : Measure X} {f : X → ℝ}
+theorem absolutelyContinuous' {P μ : Measure X} {f : X → ℝ}
     (h : HasDensity P μ f) (hpos : ∀ᵐ x ∂μ, 0 < f x) : μ ≪ P :=
   h.eq_withDensity ▸ withDensity_absolutelyContinuous' h.measurable.ennreal_ofReal.aemeasurable
     (by filter_upwards [hpos] with x hx using ENNReal.ofReal_pos.2 hx |>.ne')
