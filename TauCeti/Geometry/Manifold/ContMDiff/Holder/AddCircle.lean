@@ -16,7 +16,9 @@ import TauCeti.Topology.MetricSpace.Holder
 The inverse of every extended chart of `AddCircle p` is the quotient map `ℝ → AddCircle p` on its
 target (`AddCircle.extChartAt_symm_apply`). Hence a continuous function `g` on the circle whose
 lift `g ∘ (↑)` is `α`-Hölder on `ℝ` is `C^{0,α}`
-(`AddCircle.contMDiffHolder_of_holderWith_comp_coe`).
+(`AddCircle.contMDiffHolder_of_holderWith_comp_coe`), and more generally a function whose lift is
+`C^k` on `ℝ` with `α`-Hölder `k`th derivative is `C^{k,α}`
+(`AddCircle.contMDiffHolder_of_contDiff_comp_coe`).
 -/
 
 public section
@@ -47,5 +49,32 @@ theorem contMDiffHolder_of_holderWith_comp_coe {g : AddCircle p → F} {C α : �
     intro y hy w hw
     rw [hrep y hy, hrep w hw]
     exact hg.dist_le y w
+
+/-- A function on `AddCircle p` whose lift to `ℝ` is `C^k` with `α`-Hölder `k`th derivative is
+`C^{k,α}`. -/
+theorem contMDiffHolder_of_contDiff_comp_coe {g : AddCircle p → F} {k : ℕ} {C α : ℝ≥0}
+    (hg : ContDiff ℝ k (g ∘ ((↑) : ℝ → AddCircle p)))
+    (hD : HolderWith C α (iteratedFDeriv ℝ k (g ∘ ((↑) : ℝ → AddCircle p)))) :
+    ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ, F) k α g := by
+  have hgc : Continuous g :=
+    (QuotientAddGroup.isQuotientMap_mk (AddSubgroup.zmultiples p)).continuous_iff.2 hg.continuous
+  refine contMDiffHolder_iff.2 fun x ↦ contMDiffHolderAt_iff.2 ?_
+  set T := (extChartAt 𝓘(ℝ) x).target
+  have hT : IsOpen T := isOpen_extChartAt_target x
+  obtain ⟨r, hr, hrT⟩ := Metric.isOpen_iff.1 hT _ (mem_extChartAt_target x)
+  set s := range 𝓘(ℝ) ∩ Metric.ball (extChartAt 𝓘(ℝ) x x) r
+  have hs : s = Metric.ball (extChartAt 𝓘(ℝ) x x) r := by
+    simp [s]
+  have hrep : EqOn (writtenInExtChartAt 𝓘(ℝ) 𝓘(ℝ, F) x g) (g ∘ ((↑) : ℝ → AddCircle p)) s :=
+    fun y hy ↦ by
+      simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, Function.comp_apply,
+        PartialEquiv.refl_coe, id_eq, extChartAt_symm_apply x (hrT hy.2)]
+  have hsopen : IsOpen s := hs ▸ Metric.isOpen_ball
+  refine ⟨hgc.continuousAt, r, hr, C, fun y hy ↦ ⟨hrT hy.2, by simp⟩,
+    (hg.contDiffOn.congr hrep), ?_⟩
+  refine HolderOnWith.of_dist_le fun y hy w hw ↦ ?_
+  rw [iteratedFDerivWithin_congr hrep hy, iteratedFDerivWithin_congr hrep hw,
+    iteratedFDerivWithin_of_isOpen _ hsopen hy, iteratedFDerivWithin_of_isOpen _ hsopen hw]
+  exact hD.dist_le y w
 
 end AddCircle
