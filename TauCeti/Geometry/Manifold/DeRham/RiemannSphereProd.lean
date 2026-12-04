@@ -151,21 +151,8 @@ theorem rulingPeriods_map_fst (p : OnePoint ℂ × OnePoint ℂ)
       (integral ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) c,
         0) := by
-  have hA : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (z, p.2)) :=
-    contMDiff_id.prodMk contMDiff_const
-  have hB : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun w : OnePoint ℂ ↦ (p.1, w)) :=
-    contMDiff_const.prodMk contMDiff_id
-  have hfst : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞ (Prod.fst : OnePoint ℂ × OnePoint ℂ → _) :=
-    contMDiff_fst
   -- The horizontal sphere followed by `pr₁` is the identity, the vertical one is constant.
-  have hA' : map _ hA 2 (map _ hfst 2 c) = c := by
-    rw [← LinearMap.comp_apply, ← map_comp, map_congr (hfst.comp hA) contMDiff_id rfl, map_id,
-      LinearMap.id_apply]
-  have hB' : map _ hB 2 (map _ hfst 2 c) = 0 := by
-    rw [← LinearMap.comp_apply, ← map_comp,
-      map_congr (hfst.comp hB) (contMDiff_const (c := p.1)) rfl, map_const_eq_zero two_ne_zero,
-      LinearMap.zero_apply]
-  simp [rulingPeriods_apply, hA', hB']
+  simp [rulingPeriods_apply, Function.comp_def, ← Function.id_def, map_const_eq_zero]
 
 /-- The ruling periods of the pullback `pr₂^* c` of a class `c` on `S²` are `(0, ∫ c)`: the
 horizontal sphere followed by the second projection is constant, and the vertical sphere followed
@@ -175,21 +162,8 @@ theorem rulingPeriods_map_snd (p : OnePoint ℂ × OnePoint ℂ)
     rulingPeriods p (map Prod.snd contMDiff_snd 2 c) =
       (0, integral ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) c) := by
-  have hA : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (z, p.2)) :=
-    contMDiff_id.prodMk contMDiff_const
-  have hB : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun w : OnePoint ℂ ↦ (p.1, w)) :=
-    contMDiff_const.prodMk contMDiff_id
-  have hsnd : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞ (Prod.snd : OnePoint ℂ × OnePoint ℂ → _) :=
-    contMDiff_snd
   -- The horizontal sphere followed by `pr₂` is constant, the vertical one is the identity.
-  have hA' : map _ hA 2 (map _ hsnd 2 c) = 0 := by
-    rw [← LinearMap.comp_apply, ← map_comp,
-      map_congr (hsnd.comp hA) (contMDiff_const (c := p.2)) rfl, map_const_eq_zero two_ne_zero,
-      LinearMap.zero_apply]
-  have hB' : map _ hB 2 (map _ hsnd 2 c) = c := by
-    rw [← LinearMap.comp_apply, ← map_comp, map_congr (hsnd.comp hB) contMDiff_id rfl, map_id,
-      LinearMap.id_apply]
-  simp [rulingPeriods_apply, hA', hB']
+  simp [rulingPeriods_apply, Function.comp_def, ← Function.id_def, map_const_eq_zero]
 
 /-- The ruling periods are onto `ℝ × ℝ`: the pullbacks of the class of the Fubini–Study form,
 which has integral one, along the two projections have ruling periods `(1, 0)` and `(0, 1)`. -/

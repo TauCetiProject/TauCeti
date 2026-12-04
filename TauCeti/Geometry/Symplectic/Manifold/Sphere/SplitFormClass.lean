@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.RiemannSphereProd
-public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
+public import TauCeti.Geometry.Symplectic.Manifold.Prod.Area
 
 /-!
 # The de Rham class of the split form on `S² × S²`
@@ -28,12 +28,12 @@ are the areas `a` and `b`
 suppose that `F` carries the horizontal sphere through `p` to a sphere whose components have
 degrees `(1, 0)`, of class `A = [S² × pt]`, and the vertical sphere to one with degrees `(0, 1)`,
 of class `B = [pt × S²]`. By the degree formula for areas in a product of surfaces
-(`TauCeti.integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul`)
-the ruling periods of `F^* ω_{a,b}` are then `a` and `b`, so `F^* ω_{a,b} - ω_{a,b}` is exact
-(`TauCeti.mpullback_sub_prod_smul_fubiniStudyForm_mem_exactForms`). This is the equality
-`[F^* ω] = [ω]` of de Rham classes which, in Gromov's description of the symplectomorphisms of
-`S² × S²`, lets Moser's argument along the mixed-wedge path from `ω` to `F^* ω`
-(`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`) correct the
+(`TauCeti.integralTopForm_mpullback_prod_eq_degree_mul_add_degree_mul`) the ruling periods of
+`F^*(σ ⊕ τ)` are then `∫ σ` and `∫ τ`, so `F^*(σ ⊕ τ) - σ ⊕ τ` is exact
+(`TauCeti.mpullback_sub_prod_mem_exactForms`); in particular `F^* ω_{a,b} - ω_{a,b}` is exact.
+This is the equality `[F^* ω] = [ω]` of de Rham classes which, in Gromov's description of the
+symplectomorphisms of `S² × S²`, lets Moser's argument along the mixed-wedge path from `ω` to
+`F^* ω` (`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`) correct the
 diffeomorphism `F` built from the two rulings into a symplectomorphism.
 
 ## Main results
@@ -44,9 +44,9 @@ diffeomorphism `F` built from the two rulings into a symplectomorphism.
   cohomologous to `σ ⊕ τ` exactly when its ruling periods are `∫ σ` and `∫ τ`.
 * `TauCeti.sub_prod_smul_fubiniStudyForm_mem_exactForms_iff_integralTopForm_mpullback_eq`: a
   closed two-form is cohomologous to `ω_{a,b}` exactly when its ruling periods are `a` and `b`.
-* `TauCeti.mpullback_sub_prod_smul_fubiniStudyForm_mem_exactForms`: the pullback of `ω_{a,b}`
-  along a smooth map carrying the two ruling spheres through a point to spheres of classes `A`
-  and `B` is cohomologous to `ω_{a,b}`.
+* `TauCeti.mpullback_sub_prod_mem_exactForms`: the pullback of a split form `σ ⊕ τ` along a
+  smooth map carrying the two ruling spheres through a point to spheres of classes `A` and `B` is
+  cohomologous to `σ ⊕ τ`.
 
 ## References
 
@@ -86,8 +86,8 @@ theorem deRhamCohomology.rulingPeriods_mk_prod (p : OnePoint ℂ × OnePoint ℂ
         closedForms.mpullback Prod.snd contMDiff_snd 2 ⟨τ, hτ⟩ := by
     ext : 1
     simp [closedForms.coe_mpullback, SmoothTwoForm.prod_def]
-  rw [h', map_add, ← map_mk, ← map_mk, map_add, rulingPeriods_map_fst, rulingPeriods_map_snd,
-    integral_mk, integral_mk]
+  rw [h']
+  simp only [map_add, ← map_mk, rulingPeriods_map_fst, rulingPeriods_map_snd, integral_mk]
   simp
 
 /-- **A closed two-form on `S² × S²` is cohomologous to the split form `σ ⊕ τ` exactly when its
@@ -143,16 +143,16 @@ theorem sub_prod_smul_fubiniStudyForm_mem_exactForms_iff_integralTopForm_mpullba
           (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
           (SmoothForm.mpullback (fun w : OnePoint ℂ ↦ (p.1, w))
             (contMDiff_const.prodMk contMDiff_id) β).val = b := by
-  rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hβ, SmoothForm.smul_toRoughForm,
-    SmoothForm.smul_toRoughForm, integralTopForm_smul, integralTopForm_smul,
-    OnePoint.integralTopForm_fubiniStudyForm, mul_one, mul_one]
+  rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hβ]
+  simp [integralTopForm_smul, OnePoint.integralTopForm_fubiniStudyForm]
 
-/-- **The pullback of `ω_{a,b}` along a map preserving the ruling classes is cohomologous to
-`ω_{a,b}`.** Let `F : S² × S² → S² × S²` be smooth, and suppose that it carries the horizontal
+/-- **The pullback of a split form along a map preserving the ruling classes is cohomologous to
+it.** Let `F : S² × S² → S² × S²` be smooth, and suppose that it carries the horizontal
 sphere `z ↦ (z, w₀)` through `p = (z₀, w₀)` to a sphere whose components have degrees `(1, 0)`,
 of class `A = [S² × pt]`, and the vertical sphere `w ↦ (z₀, w)` to one whose components have
-degrees `(0, 1)`, of class `B = [pt × S²]`. Then `F^* ω_{a,b} - ω_{a,b}` is exact. -/
-theorem mpullback_sub_prod_smul_fubiniStudyForm_mem_exactForms (p : OnePoint ℂ × OnePoint ℂ)
+degrees `(0, 1)`, of class `B = [pt × S²]`. Then `F^* (σ ⊕ τ) - σ ⊕ τ` is exact for any
+two-forms `σ` and `τ` on `S²`, for instance for `ω_{a,b} = pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)`. -/
+theorem mpullback_sub_prod_mem_exactForms (p : OnePoint ℂ × OnePoint ℂ)
     {F : OnePoint ℂ × OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
     (hF : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ F)
     (hA₁ : degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
@@ -175,16 +175,24 @@ theorem mpullback_sub_prod_smul_fubiniStudyForm_mem_exactForms (p : OnePoint ℂ
       ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
       (fun w ↦ (F (p.1, w)).2) = 1)
-    (a b : ℝ) :
-    SmoothForm.mpullback F hF ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)) -
-        (a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm) ∈
+    (σ τ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) :
+    SmoothForm.mpullback F hF (σ.prod τ) - σ.prod τ ∈
       exactForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2 := by
-  have hω := OnePoint.isSymplectic_fubiniStudyForm.isClosed
-  rw [sub_prod_smul_fubiniStudyForm_mem_exactForms_iff_integralTopForm_mpullback_eq p
-    ((SmoothTwoForm.isClosed_prod (hω.smul a) (hω.smul b)).mpullback F hF),
-    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
-    integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul,
-    integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul]
-  exact ⟨by simp [Function.comp_def, hA₁, hA₂], by simp [Function.comp_def, hB₁, hB₂]⟩
+  -- Every two-form on `S²` is closed and compactly supported, `S²` being a compact surface.
+  have hc (ρ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) :
+      IsCompact (_root_.tsupport (α := ℂ [⋀^Fin 2]→L[ℝ] ℝ) ρ.val) :=
+    isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)
+  have hcl (ρ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) : ρ.IsClosed :=
+    SmoothForm.mem_closedForms_iff_isClosed.1
+      (mem_closedForms_of_finrank_le 𝓘(ℝ, ℂ) Complex.finrank_real_complex.le ρ)
+  rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p
+    ((SmoothTwoForm.isClosed_prod (hcl σ) (hcl τ)).mpullback F hF)]
+  -- Each ruling period of `F^* (σ ⊕ τ)` is given by the degree formula for areas.
+  set o := (complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+    (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
+  constructor <;>
+    rw [SmoothForm.mpullback_mpullback,
+      integralTopForm_mpullback_prod_eq_degree_mul_add_degree_mul o o o (hc σ) (hc τ)] <;>
+    simp [Function.comp_def, hA₁, hA₂, hB₁, hB₂]
 
 end TauCeti
