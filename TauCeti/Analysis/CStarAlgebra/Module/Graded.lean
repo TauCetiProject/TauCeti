@@ -29,7 +29,7 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
 
 * `TauCeti.CStarModuleGrading γ E`: gradings of `E` over `(A, γ)`, coerced to functions; with
   `apply_apply`, `map_smul_coeff`, `inner_map_map`, and, over a C⋆-algebra, `norm_map` and the
-  bounded operator `toContinuousLinearMap`.
+  linear isometric involution `toLinearIsometryEquiv`.
 * `TauCeti.CStarModuleGrading.even`, `odd`, `evenPart`, `oddPart`: even and odd vectors, the
   projections `x ↦ (x ± S x) / 2`, and the decomposition `isCompl_even_odd` (specialised from
   the idempotents `TauCeti.halfOneAdd` of `±S` and `TauCeti.isCompl_eigenspace_one_neg_one`), with
@@ -328,21 +328,22 @@ variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
   rw [norm_eq_sqrt_norm_inner_self (A := A), norm_eq_sqrt_norm_inner_self (A := A) (x := x),
     S.inner_map_map, ← StarGrading.coe_toStarAlgEquiv, StarAlgEquiv.norm_map]
 
-/-- The grading operator as a bounded operator. -/
-noncomputable def toContinuousLinearMap : E →L[ℂ] E :=
-  S.toLinearMap.mkContinuous 1 fun x ↦ by simp
+/-- The grading operator as a linear isometric involution. -/
+noncomputable def toLinearIsometryEquiv : E ≃ₗᵢ[ℂ] E where
+  toLinearEquiv := LinearEquiv.ofInvolutive S.toLinearMap S.apply_apply
+  norm_map' := S.norm_map
 
-@[simp] theorem coe_toContinuousLinearMap : ⇑S.toContinuousLinearMap = S := (rfl)
+@[simp] theorem coe_toLinearIsometryEquiv : ⇑S.toLinearIsometryEquiv = S := (rfl)
 
 /-- The conjugate `S T S` of an adjointable operator, with adjoint `S T* S`. -/
 private noncomputable def conj (T : AdjointableMap A E E) : AdjointableMap A E E where
-  toContinuousLinearMap :=
-    S.toContinuousLinearMap.comp (T.toContinuousLinearMap.comp S.toContinuousLinearMap)
-  adjoint' :=
-    S.toContinuousLinearMap.comp (T.adjoint.toContinuousLinearMap.comp S.toContinuousLinearMap)
+  toContinuousLinearMap := (S.toLinearIsometryEquiv : E →L[ℂ] E).comp
+    (T.toContinuousLinearMap.comp (S.toLinearIsometryEquiv : E →L[ℂ] E))
+  adjoint' := (S.toLinearIsometryEquiv : E →L[ℂ] E).comp
+    (T.adjoint.toContinuousLinearMap.comp (S.toLinearIsometryEquiv : E →L[ℂ] E))
   inner_map_eq' x y := by
-    simp only [ContinuousLinearMap.comp_apply, coe_toContinuousLinearMap,
-      AdjointableMap.toContinuousLinearMap_apply]
+    simp only [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
+      coe_toLinearIsometryEquiv, AdjointableMap.toContinuousLinearMap_apply]
     rw [S.inner_map_left (T (S x)) y, S.inner_map_right x (T.adjoint (S y))]
     exact congrArg γ (T.adjoint_inner_right (S x) (S y)).symm
 
@@ -462,13 +463,9 @@ theorem rankOne_mem_even_of_mem_odd {x y : E} (hx : x ∈ S.odd) (hy : y ∈ S.o
 /-- The grading operator conjugates adjointable operators isometrically. -/
 @[simp] theorem norm_operatorGrading (T : AdjointableMap A E E) :
     ‖S.operatorGrading T‖ = ‖T‖ := by
-  have hle : ∀ U : AdjointableMap A E E, ‖S.operatorGrading U‖ ≤ ‖U‖ := fun U ↦ by
-    rw [AdjointableMap.norm_def, AdjointableMap.norm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-    rw [AdjointableMap.toContinuousLinearMap_apply, operatorGrading_apply, norm_map]
-    exact (U.toContinuousLinearMap.le_opNorm (S x)).trans_eq (by rw [norm_map])
-  refine le_antisymm (hle T) ?_
-  simpa using hle (S.operatorGrading T)
+  rw [AdjointableMap.norm_def, AdjointableMap.norm_def]
+  exact (ContinuousLinearMap.opNorm_linearIsometryEquiv_comp _ _).trans
+    (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ _)
 
 /-- The grading of the adjointable operators preserves the module-compact operators. -/
 theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
@@ -477,13 +474,8 @@ theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
   let f : AdjointableMap A E E →L[ℂ] AdjointableMap A E E :=
     (S.operatorGrading.toStarAlgEquiv.toLinearEquiv.toLinearMap).mkContinuous 1 fun U ↦ by
       simp [norm_operatorGrading]
-  have hle : AdjointableMap.compactOperator A E E ≤
-      (AdjointableMap.compactOperator A E E).comap f.toLinearMap := by
-    rw [AdjointableMap.compactOperator_le_iff
-      (AdjointableMap.isClosed_compactOperator.preimage f.continuous)]
-    intro x y
-    simp [f, operatorGrading_rankOne]
-  exact hle hT
+  exact AdjointableMap.map_mem_compactOperator f.toLinearMap f.continuous
+    (fun x y ↦ by simp [f, operatorGrading_rankOne]) hT
 
 /-- An adjointable operator is module-compact if and only if its grading is. -/
 @[simp] theorem operatorGrading_mem_compactOperator_iff {T : AdjointableMap A E E} :
