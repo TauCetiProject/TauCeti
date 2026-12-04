@@ -284,6 +284,14 @@ lemma pseudofunctorStrongTrans_naturality {S T : LocallyDiscrete 𝒮ᵒᵖ} (f 
       Cat.Hom.isoMk (F.fiberFunctorPullbackIso L L' f.as.unop).symm :=
   (rfl)
 
+/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
+the induced strong transformation between the pseudofunctors of cleavages. -/
+lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
+    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
+    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
+  exact h U
+
 end BasedFunctor
 
 namespace BasedNatTrans

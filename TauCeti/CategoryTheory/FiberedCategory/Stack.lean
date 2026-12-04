@@ -125,14 +125,6 @@ open Opposite Pseudofunctor CategoryTheory.Functor
 variable {𝒮 : Type u₁} [Category.{v₁} 𝒮] {𝒳 𝒴 : BasedCategory.{v₂, u₂} 𝒮}
   [𝒳.p.IsFibered] [𝒴.p.IsFibered] (F : 𝒳 ⥤ᵇ 𝒴) [F.IsCartesian] (J : GrothendieckTopology 𝒮)
 
-/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
-the induced strong transformation between the pseudofunctors of cleavages. -/
-lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
-    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
-    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
-  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
-  exact h U
-
 /-- A cartesian functor whose functors on fibres are equivalences preserves and reflects the
 prestack condition. -/
 lemma isPrestack_iff_of_isEquivalence_fiberFunctor (h : ∀ S, (F.fiberFunctor S).IsEquivalence) :
