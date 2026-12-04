@@ -20,8 +20,9 @@ For `E : y² = x³ + Ax + B` and a unit `u`, the quadratic twist of `E` by `u` i
 file packages that observation as a map from the square-class group `Kˣ ⧸ (Kˣ)²` to the
 isomorphism classes of Weierstrass curves over `K`, compares the short model with the twists
 `WeierstrassCurve.quadraticTwistOf` and `WeierstrassCurve.quadraticTwist`, and computes the
-fibres of the map: when `B ≠ 0` (so `j ≠ 1728`) it is injective, and when `B = 0` the classes
-`t` and `t + [-1]` have the same image and no others do.
+fibres of the map: in characteristic other than `2` and `3`, when `B ≠ 0` (so `j ≠ 1728`) it is
+injective; in characteristic other than `2`, when `B = 0` and `A ≠ 0`, the classes `t` and
+`t + [-1]` have the same image and no others do.
 
 This is the twist map of the quadratic twist family of an elliptic curve, in which twists are
 indexed by square classes and ordered by the square-class height.
