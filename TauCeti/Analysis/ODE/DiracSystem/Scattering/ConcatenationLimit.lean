@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
-public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.LpSeminorm.Translation
 
 /-!
 # The concatenation law for the infinite-time scattering data
@@ -27,15 +27,16 @@ finite-time concatenation law (`TauCeti.diracScatteringA_eq_add`,
 * `ρ(∞, z) = (e^{2isz} ρ₂ a₁# / a₁ + ρ(s, z)) / (1 + e^{2isz} ρ₂ b₁# / a₁)`
   (`TauCeti.diracScatteringRhoLimit_eq_add_div`).
 
-On the real line `a₁# = conj a₁` and `b₁# = conj b₁`, so with `u = e^{2isx} conj a₁ / a₁` the last
-two formulas read `a(∞) = a₂ a₁ (1 + u ρ₂ conj ρ₁)` and `ρ(∞) = (u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)`:
-this is the form in which the concatenation law is passed to the boundary. For `|u| = 1` the
-**pseudo-hyperbolic identity**
-`1 - |(u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)|² = (1 - |ρ₁|²)(1 - |ρ₂|²) / |1 + u ρ₂ conj ρ₁|²`
-(`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj`) then compares the defects `1 - |ρ|²`.
+All of these are proved only for `Im z > 0`. The expected boundary form, not proved here, is
+obtained at a real point `x` by replacing `a₁#`, `b₁#` with `conj a₁`, `conj b₁`: with
+`u = e^{2isx} conj a₁ / a₁` the last two formulas would read `a(∞) = a₂ a₁ (1 + u ρ₂ conj ρ₁)`
+and `ρ(∞) = (u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)`. Passing to it requires the nontangential boundary
+values of the infinite-time data. The purely algebraic pseudo-hyperbolic identity for `|u| = 1`
+that compares the defects `1 - |ρ|²` in this form is
+`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj`.
 
 The tail potential is again square-integrable on `[0, ∞)`
-(`TauCeti.memLp_restrict_Ici_comp_add`).
+(`MeasureTheory.MemLp.comp_add_left_restrict_Ici_of_nonneg`).
 
 ## References
 
@@ -51,37 +52,6 @@ open scoped Topology ComplexConjugate
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
-
-/-- **The pseudo-hyperbolic identity.** If `|u| = 1` and `1 + u ρ₂ conj ρ₁ ≠ 0`, then
-`1 - |(u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)|² = (1 - |ρ₁|²)(1 - |ρ₂|²) / |1 + u ρ₂ conj ρ₁|²`. -/
-theorem one_sub_norm_sq_add_div_one_add_mul_conj {u ρ₁ ρ₂ : ℂ} (hu : ‖u‖ = 1)
-    (hd : 1 + u * ρ₂ * conj ρ₁ ≠ 0) :
-    1 - ‖(u * ρ₂ + ρ₁) / (1 + u * ρ₂ * conj ρ₁)‖ ^ 2 =
-      (1 - ‖ρ₁‖ ^ 2) * (1 - ‖ρ₂‖ ^ 2) / ‖1 + u * ρ₂ * conj ρ₁‖ ^ 2 := by
-  have h := norm_sq_one_sub_conj_mul_sub_norm_sq_sub (u * ρ₂) (-ρ₁)
-  have hD : ‖1 + u * ρ₂ * conj ρ₁‖ ≠ 0 := norm_ne_zero_iff.2 hd
-  have h1 : (1 : ℂ) - conj (-ρ₁) * (u * ρ₂) = 1 + u * ρ₂ * conj ρ₁ := by
-    rw [map_neg]
-    ring
-  rw [h1, sub_neg_eq_add, norm_neg, norm_mul, hu, one_mul] at h
-  rw [norm_div, div_pow, eq_div_iff (pow_ne_zero 2 hD), sub_mul, div_mul_cancel₀ _
-    (pow_ne_zero 2 hD)]
-  linear_combination h
-
-/-- If `q` is square-integrable on `[0, ∞)` and `s ≥ 0`, then so is the tail potential
-`q(s + ·)`. -/
-theorem memLp_restrict_Ici_comp_add (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s) :
-    MemLp (fun u ↦ q (s + u)) 2 (volume.restrict (Ici 0)) := by
-  have hmp : MeasurePreserving (fun u : ℝ ↦ s + u) (volume.restrict (Ici 0))
-      (volume.restrict (Ici s)) := by
-    have h := (measurePreserving_add_left (volume : Measure ℝ) s).restrict_preimage
-      (measurableSet_Ici (a := s))
-    have hpre : (fun u : ℝ ↦ s + u) ⁻¹' Ici s = Ici 0 := by
-      ext u
-      simp
-    rwa [hpre] at h
-  exact (hq.mono_measure (Measure.restrict_mono (Ici_subset_Ici.2 hs) le_rfl))
-    |>.comp_measurePreserving hmp
 
 /-- The tail limits along `t ↦ t - s`. -/
 private theorem tendsto_comp_sub (s : ℝ) {f : ℝ → ℂ} {c : ℂ} (hf : Tendsto f atTop (𝓝 c)) :
@@ -100,7 +70,7 @@ theorem diracScatteringALimit_eq_add :
       exp (2 * I * (s * z)) * diracScatteringBLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringB q s (conj z)) +
         diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringA q s z := by
-  have hq₂ := memLp_restrict_Ici_comp_add hq hs
+  have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hs
   refine tendsto_nhds_unique (tendsto_diracScatteringA hq hz) ?_
   refine (((tendsto_comp_sub s (tendsto_diracScatteringB hq₂ hz)).const_mul _).mul_const _
     |>.add ((tendsto_comp_sub s (tendsto_diracScatteringA hq₂ hz)).mul_const _)).congr' ?_
@@ -116,7 +86,7 @@ theorem diracScatteringBLimit_eq_add :
       exp (2 * I * (s * z)) * diracScatteringBLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringA q s (conj z)) +
         diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringB q s z := by
-  have hq₂ := memLp_restrict_Ici_comp_add hq hs
+  have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hs
   refine tendsto_nhds_unique (tendsto_diracScatteringB hq hz) ?_
   refine (((tendsto_comp_sub s (tendsto_diracScatteringB hq₂ hz)).const_mul _).mul_const _
     |>.add ((tendsto_comp_sub s (tendsto_diracScatteringA hq₂ hz)).mul_const _)).congr' ?_

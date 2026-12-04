@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.ConcatenationLimit
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Checks for the concatenation law of the infinite-time scattering data
@@ -37,14 +36,9 @@ infinite-time reflection ratio `0` on the closed upper half-plane. -/
 theorem diracScatteringRhoLimit_tail_eq_zero (hz : 0 ≤ z.im)
     (h0 : ∀ᵐ u ∂volume.restrict (Ioi s), q u = 0) :
     diracScatteringRhoLimit (fun u ↦ q (s + u)) z = 0 := by
-  have hmp : MeasurePreserving (fun u : ℝ ↦ s + u) (volume.restrict (Ioi 0))
-      (volume.restrict (Ioi s)) := by
-    have h := (measurePreserving_add_left (volume : Measure ℝ) s).restrict_preimage
-      (measurableSet_Ioi (a := s))
-    have hpre : (fun u : ℝ ↦ s + u) ⁻¹' Ioi s = Ioi 0 := by
-      ext u
-      simp
-    rwa [hpre] at h
+  have hmp := (measurePreserving_add_left (volume : Measure ℝ) s).restrict_preimage
+    (measurableSet_Ioi (a := s))
+  rw [preimage_const_add_Ioi, sub_self] at hmp
   have h0' : ∀ᵐ u ∂volume.restrict (Ioi 0), q (s + u) = 0 :=
     hmp.quasiMeasurePreserving.ae (p := fun v ↦ q v = 0) h0
   have hint : IntegrableOn (fun u ↦ q (s + u)) (Icc 0 0) := by
@@ -76,24 +70,17 @@ omit hq hs hz h0
 /-- At `ρ₁ = ρ₂ = 1/2` and `u = 1` the concatenated ratio is `4/5`. -/
 theorem concat_half_half :
     ((1 : ℂ) * (1 / 2) + 1 / 2) / (1 + 1 * (1 / 2) * conj (1 / 2 : ℂ)) = 4 / 5 := by
-  rw [map_div₀, map_one, map_ofNat]
-  norm_num
+  norm_num [map_ofNat]
 
 /-- At `ρ₁ = ρ₂ = 1/2` and `u = 1`, the defect of the concatenated ratio is `9/25`. -/
 theorem one_sub_norm_sq_concat_half_half :
     1 - ‖((1 : ℂ) * (1 / 2) + 1 / 2) / (1 + 1 * (1 / 2) * conj (1 / 2 : ℂ))‖ ^ 2 = 9 / 25 := by
-  rw [concat_half_half, show (4 / 5 : ℂ) = ((4 / 5 : ℝ) : ℂ) by push_cast; ring, norm_real,
-    Real.norm_of_nonneg (by norm_num)]
-  norm_num
+  norm_num [map_ofNat, Complex.norm_def, Complex.normSq_apply]
 
 /-- At `ρ₁ = ρ₂ = 1/2` and `u = 1`, the right side of the pseudo-hyperbolic identity is `9/25`. -/
 theorem defect_ratio_half_half :
     (1 - ‖(1 / 2 : ℂ)‖ ^ 2) * (1 - ‖(1 / 2 : ℂ)‖ ^ 2) /
       ‖1 + 1 * (1 / 2 : ℂ) * conj (1 / 2 : ℂ)‖ ^ 2 = 9 / 25 := by
-  rw [map_div₀, map_one, map_ofNat,
-    show (1 + 1 * (1 / 2 : ℂ) * (1 / 2)) = ((5 / 4 : ℝ) : ℂ) by push_cast; ring,
-    show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, norm_real, norm_real,
-    Real.norm_of_nonneg (by norm_num), Real.norm_of_nonneg (by norm_num)]
-  norm_num
+  norm_num [map_ofNat, Complex.norm_def, Complex.normSq_apply]
 
 end TauCeti.Examples.DiracConcatenationLimit
