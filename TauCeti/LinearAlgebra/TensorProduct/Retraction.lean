@@ -86,7 +86,7 @@ theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
 /-- `f.baseChange A` admits an `A`-linear left inverse iff it admits an `R`-linear left inverse. -/
 theorem exists_leftInverse_baseChange_iff_exists_restrictScalars (f : M →ₗ[R] N) :
     (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
-      ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ (f.baseChange A) :=
+      ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ ((f.baseChange A).restrictScalars R) :=
   ⟨fun ⟨Ψ, hΨ⟩ ↦ ⟨Ψ.restrictScalars R, hΨ⟩, fun ⟨Φ, hΦ⟩ ↦
     (exists_leftInverse_baseChange_iff f).mpr
       ⟨Φ ∘ₗ TensorProduct.mk R A N 1, comp_mk_apply_of_leftInverse_baseChange f hΦ⟩⟩
@@ -157,7 +157,8 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
   have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr (hcoe.symm ▸ hf)
   exact (LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
     ⟨Φ.leftInverse.restrictScalars R, fun x ↦ by
-      rw [LinearMap.restrictScalars_apply, ← congrFun hcoe x]
+      simp only [LinearMap.restrictScalars_apply]
+      rw [← congrFun hcoe x]
       exact LinearMap.leftInverse_apply_of_inj hΦ x⟩
 
 /-- Finite-family counterpart of `exists_leftInverse_baseChange_iff_injective`. -/
