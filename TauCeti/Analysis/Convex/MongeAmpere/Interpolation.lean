@@ -96,21 +96,21 @@ within a set `s` at each point of which the subdifferential of `f` is the single
 the expansion `y' = ∇F x + H x (x' - x) + o(‖x' - x‖)`. -/
 private theorem hasFDerivWithinAt_smul_add_smul_gradient {H : E → E →L[ℝ] E} {s : Set E}
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (t : ℝ) {x : E} (hx : x ∈ s) :
     HasFDerivWithinAt (fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x)
       ((1 - t) • ContinuousLinearMap.id ℝ E + t • H x) s x :=
   ((hasFDerivWithinAt_id x s).const_smul (1 - t)).add
-    ((hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le
+    ((hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
       (fun x' hx' => by rw [(hP x' hx').1]; exact mem_singleton _) (hP x hx).2.2).const_smul t)
 
 /-- For `0 ≤ t < 1`, the interpolating map `x ↦ (1 - t) • x + t • ∇F x` is injective on a set
 at each point of which the subdifferential of `f` is the single gradient. -/
 private theorem injOn_smul_add_smul_gradient {H : E → E →L[ℝ] E} {s : Set E}
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     InjOn (fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) s := by
   have hs : ∀ x ∈ s, (∇ fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
@@ -138,8 +138,8 @@ to a measurable set. -/
 private theorem measurableSet_image_smul_add_smul_gradient [MeasurableSpace E] [BorelSpace E]
     {H : E → E →L[ℝ] E} {s : Set E} (hs : MeasurableSet s)
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     MeasurableSet ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) :=
   measurable_image_of_fderivWithin hs (fun _ hx => hasFDerivWithinAt_smul_add_smul_gradient hP t hx)
@@ -154,14 +154,14 @@ carried by `D` is carried by the measurable set of points supplied by
 measurable `H'`; the expansion is stated for `H'`. -/
 private theorem exists_measurableSet_restrict_eq_self
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     ∃ S, MeasurableSet S ∧ S ⊆ interior {x | f x ≠ ⊤} ∧ interior {x | f x ≠ ⊤} =ᵐ[ρ] S ∧
       μ.restrict S = μ ∧ ∃ H' : E → E →L[ℝ] E, Measurable H' ∧ (∀ x ∈ S, H x = H' x) ∧
       ∀ x ∈ S, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-        (H' x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-          ‖y' - (∇ fun x' => (f x').toReal) x - H' x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+        (H' x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H' x (p.1 - x))
+          =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
   obtain ⟨S, hSm, hSD, hDS, hS, H', hH'm, hHS⟩ :=
     exists_measurableSet_ae_eq_interior_subdifferential_eq_gradient ρ hf hbot hH
   exact ⟨S, hSm, hSD, hDS, restrict_eq_self_of_ae_mem (mem_ae_iff.2
@@ -178,8 +178,8 @@ measure `ρ` and every `g`,
 theorem withDensity_image_smul_add_smul_gradient_eq_setLIntegral {H : E → E →L[ℝ] E}
     {s : Set E} (hs : MeasurableSet s)
     (hP : ∀ x ∈ s, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) (g : E → ℝ≥0∞) :
     ρ.withDensity g ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) =
       ∫⁻ x in s, ENNReal.ofReal ((1 - t) • ContinuousLinearMap.id ℝ E + t • H x).det *
@@ -197,8 +197,8 @@ theorem withDensity_image_smul_add_smul_gradient_eq_setLIntegral {H : E → E �
 private theorem withDensity_image_smul_add_smul_gradient_eq_setLIntegral_of_subset
     {H : E → E →L[ℝ] E} {S : Set E}
     (hS : ∀ x ∈ S, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     ∀ s, MeasurableSet s → s ⊆ S → ∀ g : E → ℝ≥0∞,
       ρ.withDensity g ((fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) '' s) =
@@ -242,8 +242,8 @@ Then the density of `μ` and the density of its interpolant `μₜ = (Tₜ)₊ �
 `dμ/dρ = 0` almost everywhere off `D`. -/
 theorem rnDeriv_ae_eq_indicator_ofReal_det_mul_rnDeriv_map_smul_add_smul_gradient
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     μ.rnDeriv ρ =ᵐ[ρ] (interior {x | f x ≠ ⊤}).indicator fun x =>
@@ -286,8 +286,8 @@ positive and negative parts of `U`, this moves the time dependence from the dens
 Jacobian `det (Jₜ x)`. -/
 theorem lintegral_comp_rnDeriv_map_smul_add_smul_gradient
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) {Φ : ℝ≥0∞ → ℝ≥0∞} (hΦ : Φ 0 = 0) :
     ∫⁻ y, Φ ((μ.map fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x).rnDeriv ρ y) ∂ρ =
@@ -321,8 +321,8 @@ private theorem map_restrict_gradient_mutuallySingular
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {H : E → E →L[ℝ] E} {Z : Set E}
     (hZm : MeasurableSet Z)
     (hZ : ∀ x ∈ Z, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (hdet : ∀ x ∈ Z, (H x).det = 0) (μ : Measure E) :
     (μ.restrict Z).map (∇ fun x' => (f x').toReal) ⟂ₘ ρ := by
   set G := ∇ fun x' => (f x').toReal
@@ -349,8 +349,8 @@ measure absolutely continuous with respect to `ρ`, and `μ` restricted to `Zᶜ
 restricted to `{x | det (H x) = 0}`, to a measure singular with respect to `ρ`. -/
 private theorem exists_map_gradient_restrict_decomposition
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     ∃ Z, MeasurableSet Z ∧ Z ⊆ interior {x | f x ≠ ⊤} ∧
       (∀ s, MeasurableSet s → s ⊆ Z → MeasurableSet ((∇ fun x' => (f x').toReal) '' s)) ∧
@@ -389,7 +389,7 @@ private theorem exists_map_gradient_restrict_decomposition
     fun x hx => hHS x hx.1 ▸ hpos x hx, hinj, ⟨H', hH'm, fun x hx => hHS x hx.1, hcov⟩, ?_,
     eventuallyEqSet_iff.2 (hμS'.mono fun x hx => hSZ x hx), ?_, ?_⟩
   · exact measurable_image_of_fderivWithin hs (fun x hx =>
-      hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le
+      hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
         (fun x' hx' => by rw [(hS x' (hsZ hx').1).1]; exact mem_singleton _)
         (hS x (hsZ hx).1).2.2) (hinj.mono hsZ)
   · filter_upwards [hDS.mem_iff] with x hx hxD hxZ
@@ -412,8 +412,8 @@ respect to `ρ` has total mass `μ {x | det (H x) = 0}`: the gradient collapses 
 and only it, to a null set. -/
 theorem singularPart_map_gradient_apply_univ (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) :
     (μ.map (∇ fun x' => (f x').toReal)).singularPart ρ univ = μ {x | (H x).det = 0} := by
   have : SFinite μ := sfinite_of_absolutelyContinuous hμ
@@ -438,8 +438,8 @@ vanish: the degenerate set contributes nothing to the right side, and its image 
 part of `μ₁`. -/
 theorem lintegral_comp_rnDeriv_map_gradient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {Φ : ℝ≥0∞ → ℝ≥0∞} (hΦ : Φ 0 = 0) :
     ∫⁻ y, Φ ((μ.map (∇ fun x' => (f x').toReal)).rnDeriv ρ y) ∂ρ =

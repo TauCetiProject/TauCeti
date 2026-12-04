@@ -45,6 +45,10 @@ model existence.
   isomorphism-invariant property of `codeRel lt c` is isomorphism invariant.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_wellOrderClass`: the class is isomorphism
   invariant.
+* `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid`: isomorphic coded well-orders have the
+  same order type.
+* `TauCeti.RelationalConfiguration.not_countable_image_mk_of_forall_exists_type_eq`: a set of coded
+  well-orders realizing uncountably many order types meets uncountably many isomorphism classes.
 * `TauCeti.RelationalConfiguration.analyticSet_compl_wellOrderClass`: the class is coanalytic.
 * `TauCeti.RelationalConfiguration.exists_mem_wellOrderClass_type_eq`: every order type `β` with
   `ω ≤ β < ω₁` is coded on a countably infinite carrier.
@@ -159,6 +163,37 @@ theorem isomorphismInvariant_setOf_codeRel [L.IsRelational] (lt : L.Relations 2)
 theorem isomorphismInvariant_wellOrderClass [L.IsRelational] (lt : L.Relations 2) :
     IsomorphismInvariant (wellOrderClass (V := V) lt) :=
   isomorphismInvariant_setOf_codeRel lt fun e _ => e.symm.toRelEmbedding.isWellOrder
+
+/-- Isomorphic coded well-orders have the same order type. -/
+theorem type_eq_of_isoSetoid [L.IsRelational] {lt : L.Relations 2}
+    {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt) (hd : d ∈ wellOrderClass lt)
+    (h : isoSetoid L V c d) :
+    @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) =
+      @Ordinal.type V (codeRel lt d) (mem_wellOrderClass.1 hd) := by
+  have := mem_wellOrderClass.1 hc
+  have := mem_wellOrderClass.1 hd
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
+  exact RelIso.ordinalType_congr ⟨σ, fun {x y} => by simp⟩
+
+/-- A set of coded well-orders realizing uncountably many order types meets uncountably many
+isomorphism classes. -/
+theorem not_countable_image_mk_of_forall_exists_type_eq [L.IsRelational] {lt : L.Relations 2}
+    {K : Set (RelationalConfiguration L V)} (hK : K ⊆ wellOrderClass lt) {s : Set Ordinal.{w}}
+    (hs : ¬ s.Countable)
+    (htype : ∀ β ∈ s, ∃ c, ∃ hc : c ∈ K,
+      @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 (hK hc)) = β) :
+    ¬ (Quotient.mk (isoSetoid L V) '' K).Countable := by
+  choose c hc hct using htype
+  intro h
+  have := h.to_subtype
+  -- Send each realized order type to the class of a code of that type.
+  let f : s → Quotient.mk (isoSetoid L V) '' K := fun β =>
+    ⟨_, mem_image_of_mem _ (hc β β.property)⟩
+  refine hs (countable_coe_iff.1 (Function.Injective.countable (f := f) fun β γ hβγ =>
+    Subtype.ext ?_))
+  rw [← hct β β.property, ← hct γ γ.property]
+  exact type_eq_of_isoSetoid (hK (hc β β.property)) (hK (hc γ γ.property))
+    (Quotient.exact (congrArg Subtype.val hβγ))
 
 /-! ### Coanalyticity -/
 

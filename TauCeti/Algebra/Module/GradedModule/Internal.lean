@@ -108,7 +108,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   homogeneous differentials, relative cycles modulo homogeneous submodules are relative boundaries
   once the homogeneous ones are.
 * `TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`: its absolute case, without
-  submodules.
+  submodules, and conversely `TauCeti.exists_mem_relative_boundary_of_forall_exists` takes
+  homogeneous components of a relative boundary.
 * `LinearMap.IsHomogeneous.koszulTwist_apply` and
   `LinearMap.IsHomogeneous.koszulTwist_comp`: pointwise and operator forms of commuting a
   homogeneous linear map with Koszul twists up to the sign determined by its degree.
@@ -707,6 +708,25 @@ theorem exists_differential_eq_and_add_eq_of_forall_homogeneous {dM : M →ₗ[R
     (x := x) (y := y) (by simp [hx]) Submodule.mem_top (by simp [hxy])
   exact ⟨u, v, sub_eq_zero.1 ((Submodule.mem_bot R).1 hu),
     sub_eq_zero.1 ((Submodule.mem_bot R).1 huv)⟩
+
+/-- **Homogeneous relative boundaries.** For a map `Φ : M → N` of graded modules of degree `0` and
+differentials `dM`, `dN` of degree `1`: if every relative cycle `(x, y)`, with `dM x = 0` and
+`Φ x = dN y`, is a relative boundary `(dM u, Φ u + dN v)`, then a homogeneous relative cycle, with
+`x` of degree `n + 1` and `y` of degree `n`, is the relative boundary of homogeneous elements of
+degrees `n` and `n - 1`: take homogeneous components. -/
+theorem exists_mem_relative_boundary_of_forall_exists {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
+    {Φ : M →ₗ[R] N} (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΦ : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0)
+    (H : ∀ x y, dM x = 0 → Φ x = dN y → ∃ u v, dM u = x ∧ Φ u + dN v = y)
+    {n : ℤ} {x : M} {y : N} (hx : x ∈ 𝒢 (n + 1)) (hy : y ∈ 𝒩 n) (hdx : dM x = 0)
+    (hxy : Φ x = dN y) :
+    ∃ u ∈ 𝒢 n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ Φ u + dN v = y := by
+  obtain ⟨u, v, hu, huv⟩ := H x y hdx hxy
+  refine ⟨_, SetLike.coe_mem (decompose 𝒢 u n), _, SetLike.coe_mem (decompose 𝒩 v (n - 1)), ?_,
+    ?_⟩
+  · rw [hdM.map_decompose, hu, decompose_of_mem_same _ hx]
+  · rw [hΦ.map_decompose, hdN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
+      ← DirectSum.add_apply, ← decompose_add, huv, decompose_of_mem_same _ hy]
 
 /-- **Relative cycles of a map factoring through a relative quasi-isomorphism are relative
 boundaries.** Let `Φ = π ∘ Ψ` for maps `Ψ : M → P` and `π : P → N` of graded modules of degree `0`,
