@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -23,7 +24,9 @@ field of a scalar vorticity `ω` is `u = K ⋆ ω`, where
 `K x = J x / (2π ‖x‖²)`
 
 is the Biot–Savart kernel (`Orientation.biotSavartKernel`). On `EuclideanSpace ℝ (Fin 2)`,
-oriented by its standard basis, `J (x₁, x₂) = (-x₂, x₁)`, so `K x = x^⊥ / (2π ‖x‖²)`. The kernel
+oriented by its standard basis, `J (x₁, x₂) = (-x₂, x₁)`, so `K x = x^⊥ / (2π ‖x‖²)`; on `ℂ`,
+oriented by `Complex.orientation`, `K w = (i / (2π)) conj w⁻¹`
+(`Complex.biotSavartKernel_eq_mul_conj_inv`). The kernel
 has size `‖K x‖ = 1 / (2π ‖x‖)`, and since `x ↦ x / ‖x‖²` is the inversion in the unit circle,
 its values at two points `x ≠ 0` and `y ≠ 0` differ by exactly
 `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`.
@@ -44,6 +47,9 @@ In the notation of `TauCeti.LogLipschitzWith`, `u` is log-Lipschitz with constan
 difference of vorticities (`Orientation.norm_convolution_biotSavartKernel_sub_le_sqrt`) shows that
 the velocity at each point depends continuously on a uniformly bounded vorticity in `L¹`
 (`Orientation.continuousOn_convolution_biotSavartKernel`).
+Conversely, for any `ω`, convergence of the Biot–Savart integral at `x` forces `ω` to be
+integrable on the closed disc of radius `‖x‖`, where `‖K (x - y)‖ ≥ 1 / (4π ‖x‖)`
+(`Orientation.integrableOn_closedBall_of_convolutionExistsAt`).
 
 The kernel is integrable near its pole, with `∫ in ball x R, ‖K (x - t)‖ dt = R`
 (`Orientation.integrableOn_biotSavartKernel_sub_ball`,
@@ -115,6 +121,14 @@ theorem norm_biotSavartKernel (x : E) : ‖o.biotSavartKernel x‖ = (2 * π * �
   rw [biotSavartKernel_apply, norm_smul, LinearIsometryEquiv.norm_map,
     Real.norm_of_nonneg (by positivity)]
   field_simp
+
+/-- The Biot–Savart kernel is equivariant under linear isometries: the kernel of the plane `F`,
+oriented by the image of `o` under `φ : E ≃ₗᵢ[ℝ] F`, takes the value `φ (K x)` at `φ x`. -/
+theorem biotSavartKernel_map {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [Fact (Module.finrank ℝ F = 2)] (φ : E ≃ₗᵢ[ℝ] F) (x : E) :
+    (Orientation.map (Fin 2) φ.toLinearEquiv o).biotSavartKernel (φ x) =
+      φ (o.biotSavartKernel x) := by
+  simp [biotSavartKernel_apply, rightAngleRotation_map]
 
 /-- For `x ≠ 0` and `y ≠ 0`, the values of the Biot–Savart kernel at `x` and `y` differ by
 exactly `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`, since `x ↦ x / ‖x‖²` is the inversion in the
@@ -233,6 +247,45 @@ theorem convolutionExistsAt_biotSavartKernel (hω : Integrable ω) (hM : ∀ᵐ 
     (o.integrableOn_compl_ball_smul_biotSavartKernel hω x one_pos).1
   rw [union_compl_self, integrableOn_univ] at h
   simpa [ConvolutionExistsAt] using h
+
+/-- If the Biot–Savart integral of `ω` converges at `x`, then `ω` is integrable on the closed disc
+of radius `‖x‖`, on which `‖K (x - y)‖ ≥ 1 / (4π ‖x‖)` away from `y = x`, hence almost
+everywhere. -/
+theorem integrableOn_closedBall_of_convolutionExistsAt {x : E}
+    (h : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ)) :
+    IntegrableOn ω (closedBall 0 ‖x‖) := by
+  have := Module.nontrivial_of_finrank_eq_succ (Fact.out : Module.finrank ℝ E = 2)
+  -- Off `y = x`, `ω y = (2π ‖x - y‖)² ⟪K (x - y), ω y • K (x - y)⟫`, and on the disc the factor
+  -- `(2π ‖x - y‖)² ‖K (x - y)‖ = 2π ‖x - y‖` is at most `4π ‖x‖`.
+  set g : E → E := fun y ↦ ω y • o.biotSavartKernel (x - y)
+  have hg : Integrable g := by simpa only [lsmul_apply] using h.integrable
+  set h₀ : E → ℝ := fun y ↦ (2 * π * ‖x - y‖) ^ 2 * inner ℝ (o.biotSavartKernel (x - y)) (g y)
+  have hω : h₀ =ᵐ[volume] ω := by
+    filter_upwards [Measure.ae_ne volume x] with y hy
+    have hxy : ‖x - y‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hy.symm)
+    simp only [h₀, g, inner_smul_right, real_inner_self_eq_norm_sq, norm_biotSavartKernel]
+    field_simp
+  refine (Integrable.mono' ((hg.norm.const_mul (4 * π * ‖x‖)).integrableOn) ?_ ?_).congr
+    hω.restrict
+  · have hc : Continuous fun y : E ↦ (2 * π * ‖x - y‖) ^ 2 := by fun_prop
+    have hK : Measurable fun y : E ↦ o.biotSavartKernel (x - y) := by fun_prop
+    exact (hc.aestronglyMeasurable.mul
+      (AEStronglyMeasurable.inner hK.aestronglyMeasurable hg.aestronglyMeasurable)).restrict
+  · refine (ae_restrict_iff' measurableSet_closedBall).2 (ae_of_all _ fun y hy ↦ ?_)
+    have hy' : ‖x - y‖ ≤ 2 * ‖x‖ := by
+      rw [mem_closedBall, dist_zero_right] at hy
+      linarith [norm_sub_le x y]
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
+    calc (2 * π * ‖x - y‖) ^ 2 * |inner ℝ (o.biotSavartKernel (x - y)) (g y)|
+        ≤ (2 * π * ‖x - y‖) ^ 2 * ((2 * π * ‖x - y‖)⁻¹ * ‖g y‖) := by
+          gcongr
+          exact (abs_real_inner_le_norm _ _).trans_eq (by rw [norm_biotSavartKernel])
+      _ = 2 * π * ‖g y‖ * ‖x - y‖ := by
+          rcases eq_or_ne ‖x - y‖ 0 with h0 | h0
+          · simp [h0]
+          · field_simp
+      _ ≤ 2 * π * ‖g y‖ * (2 * ‖x‖) := by gcongr
+      _ = 4 * π * ‖x‖ * ‖g y‖ := by ring
 
 /-- The velocity of a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` is bounded at every point by
 `M R + (2π R)⁻¹ ∫ |ω|`, for every radius `R > 0`. -/
@@ -538,3 +591,20 @@ theorem continuousOn_convolution_biotSavartKernel {T : Type*} [TopologicalSpace 
 end Velocity
 
 end Orientation
+
+namespace Complex
+
+open scoped ComplexConjugate
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- On `ℂ`, oriented by `Complex.orientation`, the Biot–Savart kernel is `i / (2π)` times the
+conjugate of the Cauchy kernel: `K w = (i / (2π)) conj w⁻¹`. -/
+theorem biotSavartKernel_eq_mul_conj_inv (w : ℂ) :
+    Complex.orientation.biotSavartKernel w = I / (2 * π) * conj w⁻¹ := by
+  rw [Orientation.biotSavartKernel_apply, Complex.rightAngleRotation, map_inv₀, inv_def, conj_conj,
+    normSq_eq_norm_sq, norm_conj, real_smul]
+  push_cast
+  field_simp
+
+end Complex

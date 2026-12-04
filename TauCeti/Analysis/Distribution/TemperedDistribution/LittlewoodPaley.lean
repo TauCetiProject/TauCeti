@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Fourier.L2Multiplier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
@@ -181,6 +182,9 @@ blocks `Δⱼ u`.
 * `TemperedDistribution.littlewoodPaleyBlockLp` and
   `TemperedDistribution.toTemperedDistribution_littlewoodPaleyBlockLp`: the blocks as bounded
   operators on `Lᵖ`, `1 ≤ p ≤ ∞`.
+* `TemperedDistribution.littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM`: on a function in
+  `Lᵖ ∩ L²`, the block in `Lᵖ` agrees almost everywhere with the `L²` Fourier multiplier with
+  symbol `ψⱼ`.
 * `TemperedDistribution.littlewoodPaleyBlock_mem_closure_range_schwartz_toLp`: the blocks preserve
   the `Lᵖ` closure of the Schwartz functions.
 * `TemperedDistribution.ae_eq_convolution_of_littlewoodPaleyBlock_eq`: on `Lᵖ`, the block `Δⱼ` is
@@ -1371,6 +1375,24 @@ section L2
 open scoped InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **The `Lᵖ` and the `L²` Littlewood–Paley blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are
+almost everywhere equal, then the block `Δⱼ f` in `Lᵖ` is almost everywhere equal to the `L²`
+Fourier multiplier with symbol `ψⱼ` applied to `f'`. The symbol enters as any element of `L^∞`
+almost everywhere equal to `ψⱼ`. -/
+theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
+    {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)}
+    (hf : f =ᵐ[volume] f') :
+    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
+  have hψ := φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume
+  have hm' : m = hψ.toLp _ := Lp.ext (hm.trans hψ.coeFn_toLp.symm)
+  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
+  rw [toTemperedDistribution_littlewoodPaleyBlockLp,
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf, littlewoodPaleyBlock_apply,
+    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f'
+      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm']
 
 /-- **The Littlewood–Paley blocks of an `L²` function are square summable.** There is `C ≥ 0`,
 depending only on `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with

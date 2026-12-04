@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Basic
+public import TauCeti.Combinatorics.Network.Excess
 public import Mathlib.Data.Fintype.BigOperators
 
 /-!
@@ -15,6 +15,9 @@ The out-degree and in-degree count arrows leaving and entering a vertex of a fin
 family. Parallel arrows are counted separately and a loop counts once in each degree. The sum
 of either degree function is the total number of arrows; adjoining a loop increases both
 degrees at its vertex by one.
+
+The excess of a constant arrow assignment is the in-degree multiple of its value minus the
+out-degree multiple. This connects degree balance to conservation of the unused arrows of a walk.
 
 The conventions follow R. P. Stanley, *Topics in Algebraic Combinatorics*, draft of
 1 February 2013, Chapter 10, pp. 190–192.
@@ -53,6 +56,13 @@ theorem outDegree_eq_sum (v : V) : outDegree Q v = ∑ w, Fintype.card (Q v w) :
 /-- The in-degree is the sum of the numbers of arrows from the individual source vertices. -/
 theorem inDegree_eq_sum (v : V) : inDegree Q v = ∑ w, Fintype.card (Q w v) :=
   Fintype.card_sigma
+
+/-- Assigning the same value to every arrow gives the in-degree multiple of that value minus
+its out-degree multiple as excess. -/
+@[simp]
+theorem excessAt_const {K : Type*} [AddCommGroup K] (q : K) (v : V) :
+    excessAt (fun (x y : V) (_ : Q x y) ↦ q) v = inDegree Q v • q - outDegree Q v • q := by
+  simp [excessAt_def, inDegree_eq_sum, outDegree_eq_sum, Finset.sum_nsmul_assoc]
 
 /-- Summing the out-degrees counts every arrow once. -/
 theorem sum_outDegree : ∑ v, outDegree Q v = Fintype.card (Σ x y, Q x y) := by
