@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
+public import TauCeti.Topology.Sets.CompactOpens
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Submodule.Range
 
@@ -216,9 +217,7 @@ indicators. -/
 theorem compactOpenIndicator_sup_of_disjoint [AddZeroClass M] {K L : CompactOpens X}
     (hKL : Disjoint K L) (m : M) :
     compactOpenIndicator (K ⊔ L) m = compactOpenIndicator K m + compactOpenIndicator L m := by
-  have h : Disjoint (K : Set X) L :=
-    Set.disjoint_iff_inter_eq_empty.2 (by rw [← CompactOpens.coe_inf, hKL.eq_bot,
-      CompactOpens.coe_bot])
+  have h : Disjoint (K : Set X) L := (CompactOpens.disjoint_coe_iff K L).2 hKL
   refine ext fun x => ?_
   by_cases hK : x ∈ (K : Set X)
   · simp [Set.indicator_of_mem, hK, Set.disjoint_left.1 h hK]
