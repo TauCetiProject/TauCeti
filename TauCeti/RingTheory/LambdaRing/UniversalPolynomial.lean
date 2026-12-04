@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # The universal polynomials of λ-rings
@@ -81,18 +83,6 @@ open MvPolynomial
 
 namespace TauCeti
 
-/-- Every finite multiset is the multiset of values of a family indexed by some `Fin d`. -/
-private theorem exists_eq_univ_val_map {S : Type*} (s : Multiset S) :
-    ∃ (d : ℕ) (f : Fin d → S), s = Finset.univ.val.map f := by
-  induction s using Quot.ind with
-  | mk l => exact ⟨l.length, l.get, by simp⟩
-
-/-- Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target:
-it is evaluation along `Int.castRingHom`. -/
-private theorem aeval_eq_eval₂_castRingHom {A τ : Type*} [CommRing A] [Algebra ℤ A] (f : τ → A)
-    (p : MvPolynomial τ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
-  rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
-
 /-! ### The iteration polynomial -/
 
 section Iteration
@@ -146,8 +136,8 @@ noncomputable def lambdaIterationPoly (n m : ℕ) : MvPolynomial ℕ ℤ :=
 theorem aeval_lambdaIterationPoly {S : Type*} [CommRing S] (n m : ℕ) (s : Multiset S) :
     aeval (fun r => s.esymm (r + 1)) (lambdaIterationPoly n m) =
       ((s.powersetCard m).map Multiset.prod).esymm n := by
-  obtain ⟨d, f, rfl⟩ := exists_eq_univ_val_map s
-  rw [aeval_def, lambdaIterationPoly, SymmetricFunction.eval₂_esymmAlgEquiv_symm,
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin s.card) s (Fintype.card_fin _).symm
+  rw [← hf, aeval_def, lambdaIterationPoly, SymmetricFunction.eval₂_esymmAlgEquiv_symm,
     specialization_iterationFunction, iterationFamily, ← coe_eval₂Hom,
     Multiset.map_esymm_map_prod_powersetCard, Multiset.map_map]
   simp [Function.comp_def]
@@ -165,9 +155,9 @@ theorem eq_lambdaIterationPoly {n m : ℕ} {p : MvPolynomial ℕ ℤ}
     (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) ℤ))
   -- `h` evaluates through `Ring.toIntAlgebra`, the specializations through the `MvPolynomial`
   -- algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_eq_eval₂_castRingHom] at hp hP
+  rw [aeval_eq_eval₂_intCastRingHom] at hp hP
   rw [SymmetricFunction.specialization_esymmAlgHom, SymmetricFunction.specialization_esymmAlgHom,
-    aeval_eq_eval₂_castRingHom, aeval_eq_eval₂_castRingHom]
+    aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom]
   simp only [esymm_eq_multiset_esymm]
   rw [hp, hP]
 
@@ -202,15 +192,16 @@ theorem lambdaIterationPoly_two_two : lambdaIterationPoly 2 2 = X 0 * X 2 - X 3 
   induction s using Multiset.induction_on with
   | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
   | cons a s ih =>
-    have h₁ : ((s.powersetCard 1).map (Multiset.cons a)).map Multiset.prod = s.map (· * a) := by
+    have h₁ : ((s.powersetCard 1).map (Multiset.cons a)).map Multiset.prod = s.map (a • ·) := by
       rw [Multiset.powersetCard_one, Multiset.map_map, Multiset.map_map]
-      simp [Function.comp_def, mul_comm]
+      simp [Function.comp_def]
     have h₂ : ((s.powersetCard 2).map Multiset.prod).esymm 1 = s.esymm 2 := by
       rw [Multiset.esymm_one, Multiset.esymm]
     rw [Multiset.powersetCard_cons, Multiset.map_add, h₁, Multiset.esymm_add,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Multiset.esymm_map_mul_right,
-      Multiset.esymm_cons, Multiset.esymm_zero, h₂, Nat.reduceAdd, Nat.reduceSub] at ih ⊢
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Multiset.esymm_cons,
+      Multiset.esymm_zero, h₂, Nat.reduceAdd, Nat.reduceSub] at ih ⊢
+    rw [← Multiset.pow_smul_esymm, ← Multiset.pow_smul_esymm, smul_eq_mul, smul_eq_mul]
     linear_combination ih
 
 end Iteration
@@ -306,8 +297,8 @@ and `t` of elements of a commutative ring, `Pₙ(e₁(s), e₂(s), …; e₁(t),
 theorem aeval_lambdaProductPoly {S : Type*} [CommRing S] (n : ℕ) (s t : Multiset S) :
     aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) (lambdaProductPoly n) =
       ((s ×ˢ t).map fun x => x.1 * x.2).esymm n := by
-  obtain ⟨d, f, rfl⟩ := exists_eq_univ_val_map t
-  rw [lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin t.card) t (Fintype.card_fin _).symm
+  rw [← hf, lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
     SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction, productFamily,
     ← coe_eval₂Hom, PowerSeries.map_coeff_multiset_prod_rescale,
     map_map_C_coeffSeries (eval₂Hom _ f) (eval₂Hom_C _ f), map_coeffSeries,
@@ -355,8 +346,8 @@ theorem eq_lambdaProductPoly {n : ℕ} {p : MvPolynomial (ℕ ⊕ ℕ) ℤ}
       (by simp) (by simp)) ?_
   -- `h` evaluates through `Ring.toIntAlgebra`, the algebraic independence through the
   -- `MvPolynomial` algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_rename, aeval_eq_eval₂_castRingHom] at hp hP
-  rw [aeval_eq_eval₂_castRingHom, aeval_eq_eval₂_castRingHom, hfam, hp, hP]
+  rw [aeval_rename, aeval_eq_eval₂_intCastRingHom] at hp hP
+  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom, hfam, hp, hP]
 
 /-- **The universal product polynomial is symmetric** in its two alphabets:
 `Pₙ(b; a) = Pₙ(a; b)`. -/
@@ -391,9 +382,10 @@ theorem lambdaProductPoly_two : lambdaProductPoly 2 =
     have h₁ := Multiset.esymm_one_map_mul_product s t
     rw [Multiset.product_cons, Multiset.map_add, Multiset.map_map, Multiset.esymm_add,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp only [Function.comp_def, Finset.sum_range_succ, Finset.sum_range_zero,
-      Multiset.esymm_map_mul_right, Multiset.esymm_cons, Multiset.esymm_zero, h₁, Nat.reduceAdd,
-      Nat.reduceSub] at ih ⊢
+    have h₂ : (s.map fun x => x * b) = s.map (b • ·) := by simp [mul_comm]
+    simp only [Function.comp_def, h₂, Finset.sum_range_succ, Finset.sum_range_zero,
+      Multiset.esymm_cons, Multiset.esymm_zero, h₁, Nat.reduceAdd, Nat.reduceSub] at ih ⊢
+    rw [← Multiset.pow_smul_esymm, ← Multiset.pow_smul_esymm, smul_eq_mul, smul_eq_mul]
     linear_combination ih
 
 end Product

@@ -39,8 +39,7 @@ product in elementary symmetric polynomials.
 * `MvPolynomial.map_rename_univ_val_map_X`, `MvPolynomial.map_aeval_snoc_zero_univ_val_map_X`:
   permuting the variables fixes the multiset of all variables, and setting the last of `d + 1`
   variables to zero turns it into that of the first `d` variables and a zero.
-* `Multiset.esymm_map`: elementary symmetric functions commute with ring homomorphisms, and
-  `Multiset.esymm_map_mul_right`: scaling a multiset by `a` scales `eₙ` by `aⁿ`.
+* `Multiset.esymm_map`: elementary symmetric functions commute with ring homomorphisms.
 * `Multiset.map_esymm_map_prod_powersetCard`, `Multiset.esymm_map_prod_powersetCard_cons_zero`:
   `eₙ` of the products of the `m`-element submultisets of `s` commutes with ring homomorphisms
   and does not change when a zero is adjoined to `s`.
@@ -148,16 +147,6 @@ theorem Multiset.esymm_map {R S F : Type*} [CommSemiring R] [CommSemiring S] [Fu
     (s.map f).esymm n = f (s.esymm n) := by
   simp only [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map, map_multiset_sum,
     Function.comp_def, map_multiset_prod]
-
-/-- Scaling every element of a multiset by `a` scales its `n`th elementary symmetric function by
-`aⁿ`: `eₙ(s a) = aⁿ eₙ(s)`. -/
-theorem Multiset.esymm_map_mul_right {R : Type*} [CommSemiring R] (s : Multiset R) (a : R)
-    (n : ℕ) : (s.map (· * a)).esymm n = a ^ n * s.esymm n := by
-  simp only [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map, Function.comp_def]
-  rw [← Multiset.sum_map_mul_left]
-  refine congrArg _ (Multiset.map_congr rfl fun u hu => ?_)
-  rw [Multiset.prod_map_mul, Multiset.map_id', Multiset.map_const', Multiset.prod_replicate,
-    (Multiset.mem_powersetCard.mp hu).2, mul_comm]
 
 /-- The `n`th elementary symmetric function of the products of the `m`-element submultisets of `s`
 commutes with ring homomorphisms. -/
@@ -454,17 +443,21 @@ theorem _root_.Multiset.esymm_map_prod_powersetCard_cons_zero (n m : ℕ) (s : M
 /-- **The elementary symmetric functions of a product alphabet**: `eₙ(s t)` is the coefficient of
 `uⁿ` in `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`, where `s t` is the multiset of products `x y` with `x ∈ s`
 and `y ∈ t`. -/
-theorem _root_.Multiset.esymm_map_mul_product {A : Type*} [CommRing A] (s t : Multiset A)
-    (n : ℕ) :
+theorem _root_.Multiset.esymm_map_mul_product (s t : Multiset R) (n : ℕ) :
     ((s ×ˢ t).map fun x => x.1 * x.2).esymm n =
       PowerSeries.coeff n
         (t.map fun y => PowerSeries.rescale y (PowerSeries.mk fun k => s.esymm k)).prod := by
   have h := congrArg (PowerSeries.coeff n)
     (Multiset.mk_esymm_eq_prod_one_add_X ((s ×ˢ t).map fun x => x.1 * x.2))
   rw [PowerSeries.coeff_mk] at h
-  rw [h, Multiset.mk_esymm_eq_prod_one_add_X, Multiset.map_map,
-    Multiset.prod_map_product_eq_prod_prod, Multiset.prod_map_prod_map]
-  simp [map_multiset_prod, PowerSeries.rescale_C, mul_comm, mul_left_comm]
+  have hy (y : R) : PowerSeries.rescale y (PowerSeries.mk fun k => s.esymm k) =
+      (s.map fun x => 1 + PowerSeries.C (x * y) * PowerSeries.X).prod := by
+    have he : (fun k => y ^ k * s.esymm k) = fun k => (s.map (y • ·)).esymm k :=
+      funext fun k => by rw [← Multiset.pow_smul_esymm, smul_eq_mul]
+    rw [PowerSeries.rescale_mk, he, Multiset.mk_esymm_eq_prod_one_add_X, Multiset.map_map]
+    simp [mul_comm]
+  rw [h, Multiset.map_map, Multiset.prod_map_product_eq_prod_prod, Multiset.prod_map_prod_map]
+  simp only [hy, Function.comp_apply]
 
 end MultisetGeneratingFunction
 
