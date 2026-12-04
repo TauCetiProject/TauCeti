@@ -31,10 +31,10 @@ The orders of a unit on `U` vanish at the codimension-one points of `U`, so its 
 on `X` is the push-forward of its boundary divisor
 (`AlgebraicGeometry.Scheme.pushforward_unitBoundaryDivisor`); this identifies the boundary divisor
 with the Weil divisor of the Cartier divisor `AlgebraicGeometry.Scheme.unitDivisor`. Exactness
-at the units then follows from the Cartier statement
-`AlgebraicGeometry.Scheme.unitDivisor_eq_zero_iff`. Exactness at the boundary divisors is algebraic
-Hartogs' principle: a rational function whose divisor is supported on the boundary has neither
-zeros nor poles on `U`, so it is a unit on `U` (`TauCeti.AlgebraicGeometry.Scheme`'s
+at the units holds on normal schemes by injectivity of the Cartier-to-Weil map and the Cartier
+statement `AlgebraicGeometry.Scheme.unitDivisor_eq_zero_iff`. Exactness at the boundary divisors
+is algebraic Hartogs' principle: a rational function whose divisor is supported on the boundary
+has neither zeros nor poles on `U`, so it is a unit on `U` (`TauCeti.AlgebraicGeometry.Scheme`'s
 `exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed`).
 Exactness at `Pic(X)` and surjectivity onto `Pic(U)` are the open-immersion excision results
 `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_mem_closure_of_isOpenImmersion` and
@@ -42,9 +42,6 @@ Exactness at `Pic(X)` and surjectivity onto `Pic(U)` are the open-immersion exci
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.notMem_iff_mem_range_of_compl_eq_iUnion_closure`:
-  if `X ∖ U` is the union of the prime divisors `closure {Dᵢ}`, the `Dᵢ` are exactly the
-  codimension-one points outside `U`.
 * `AlgebraicGeometry.Scheme.unitBoundaryDivisor`: the orders `(ord_{Dᵢ} f)ᵢ` of a unit `f` on `U`
   along the boundary divisors, and `AlgebraicGeometry.Scheme.toWeilDivisor_unitDivisor`, its
   comparison with the Cartier divisor `AlgebraicGeometry.Scheme.unitDivisor`.
@@ -75,30 +72,6 @@ open CategoryTheory Opposite TopologicalSpace
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry.CodimensionOnePoint
-
-/-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
-of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. This converts
-a description of `X ∖ U` as a union of prime divisors into the hypothesis on codimension-one
-points used throughout this file. -/
-theorem notMem_iff_mem_range_of_compl_eq_iUnion_closure {X : _root_.AlgebraicGeometry.Scheme.{u}}
-    {U : X.Opens} {ι : Type*}
-    {D : ι → CodimensionOnePoint X} (h : (U : Set X)ᶜ = ⋃ i, closure {(D i : X)})
-    (x : CodimensionOnePoint X) : (x : X) ∉ U ↔ x ∈ Set.range D := by
-  constructor
-  · intro hx
-    have hx' : (x : X) ∈ (U : Set X)ᶜ := hx
-    rw [h, Set.mem_iUnion] at hx'
-    obtain ⟨i, hi⟩ := hx'
-    exact ⟨i, eq_of_specializes (specializes_iff_mem_closure.mpr hi)⟩
-  · rintro ⟨i, rfl⟩
-    have hi : (D i : X) ∈ ⋃ j, closure {(D j : X)} :=
-      Set.mem_iUnion.mpr ⟨i, subset_closure rfl⟩
-    rw [← h] at hi
-    exact hi
-
-end TauCeti.AlgebraicGeometry.CodimensionOnePoint
 
 namespace AlgebraicGeometry.Scheme
 
@@ -131,10 +104,9 @@ theorem unitBoundaryDivisor_apply (f : Γ(X, U)ˣ) :
 theorem coeff_unitBoundaryDivisor (f : Γ(X, U)ˣ) (i : ι) :
     WeilDivisor.coeff (X.unitBoundaryDivisor U hD (Additive.ofMul f)) i =
       X.ord (X.germToFunctionField U f) (D i) := by
-  rw [unitBoundaryDivisor_apply, WeilDivisor.coeff_pullback,
+  simp [unitBoundaryDivisor_apply, WeilDivisor.coeff_pullback,
     WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    SchemeWeilDivisor.orderAt_apply, toMul_ofMul]
-  simp [regularUnitToFunctionField_apply]
+    SchemeWeilDivisor.orderAt_apply, regularUnitToFunctionField_apply]
 
 variable {U}
 
@@ -148,10 +120,9 @@ theorem pushforward_unitBoundaryDivisor
         (Additive.ofMul (regularUnitToFunctionField X U f)) := by
   rw [unitBoundaryDivisor_apply]
   refine WeilDivisor.pushforward_pullback_of_support_subset hD _ fun x hx ↦ hU x fun hxU ↦ ?_
-  rw [Finset.mem_coe, WeilDivisor.mem_support_iff,
+  simp only [Finset.mem_coe, WeilDivisor.mem_support_iff,
     WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    SchemeWeilDivisor.orderAt_regularUnitToFunctionField U f x hxU] at hx
-  exact hx rfl
+    SchemeWeilDivisor.orderAt_regularUnitToFunctionField U f x hxU, ne_self_iff_false] at hx
 
 /-- If every codimension-one point outside `U` is one of the `Dᵢ`, the Weil divisor of the Cartier
 divisor `unitDivisor X U f` of a unit `f` on `U` is the push-forward of its boundary divisor. -/
@@ -162,10 +133,10 @@ theorem toWeilDivisor_unitDivisor
   rw [unitDivisor_apply, ← toMul_ofMul (regularUnitToFunctionField X U f),
     toWeilDivisor_principalCartierDivisor, X.pushforward_unitBoundaryDivisor hD hU]
 
-/-- **Exactness at the units on `U`.** If every codimension-one point outside `U` is one of the
-`Dᵢ`, then a unit on `U` has zero boundary divisor exactly when it is the restriction of a global
-unit of `X`. -/
-theorem exact_units_unitBoundaryDivisor [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+/-- **Exactness at the units on `U`.** On a normal scheme, if every codimension-one point outside
+`U` is one of the `Dᵢ`, then a unit on `U` has zero boundary divisor exactly when it is the
+restriction of a global unit of `X`. -/
+theorem exact_units_unitBoundaryDivisor [IsNormalScheme X]
     (hU : ∀ x : CodimensionOnePoint X, (x : X) ∉ U → x ∈ Set.range D) :
     Function.Exact (Units.map ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom :
       Γ(X, ⊤) →* Γ(X, U))).toAdditive
@@ -175,7 +146,7 @@ theorem exact_units_unitBoundaryDivisor [∀ x : X, UniqueFactorizationMonoid (X
   have hinj : Function.Injective (WeilDivisor.pushforward D) :=
     Function.LeftInverse.injective (WeilDivisor.pullback_pushforward hD)
   rw [← map_eq_zero_iff _ hinj, ← X.toWeilDivisor_unitDivisor hD hU,
-    ← toWeilDivisorAddEquiv_apply, AddEquiv.map_eq_zero_iff, unitDivisor_eq_zero_iff]
+    toWeilDivisor_eq_zero_iff, unitDivisor_eq_zero_iff]
   constructor
   · rintro ⟨g, hg⟩
     exact ⟨Additive.ofMul g, by rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, hg]⟩
@@ -203,8 +174,8 @@ theorem exact_unitBoundaryDivisor_weilToLineBundleClassHom
       have hcoeff := congrArg (fun E ↦ WeilDivisor.coeff E y) hg
       simp only [WeilDivisor.OrderSystem.coeff_principalDivisor,
         WeilDivisor.OrderSystem.ofScheme_ord, SchemeWeilDivisor.orderAt_apply] at hcoeff
-      rw [hcoeff, WeilDivisor.pushforward_apply, WeilDivisor.coeff,
-        Finsupp.mapDomain_of_notMem_range _ _ hyD]
+      rw [hcoeff, WeilDivisor.coeff_eq_apply, WeilDivisor.pushforward_apply]
+      exact Finsupp.mapDomain_of_notMem_range _ _ hyD
     obtain ⟨f, hf⟩ := exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed
       (fun _ _ ↦ inferInstance) hzero
     refine ⟨Additive.ofMul f, ?_⟩
