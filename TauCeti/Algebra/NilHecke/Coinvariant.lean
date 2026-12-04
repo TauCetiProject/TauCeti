@@ -33,34 +33,41 @@ open MvPolynomial PolynomialCoinvariant
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
+/-- The divided difference on coinvariants for adjacent strands `r` and `r + 1`. -/
+def crossingDemazure (r : Fin (n - 1)) :
+    Module.End R (PolynomialCoinvariant R (Fin n)) :=
+  PolynomialCoinvariant.demazure
+    (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
+    (Fin.ne_of_val_ne (Nat.ne_of_lt (Nat.lt_succ_self _)))
+
+/-- The adjacent-strand operator is the divided difference at its two strand indices. -/
+theorem crossingDemazure_def (r : Fin (n - 1)) :
+    crossingDemazure (R := R) r = PolynomialCoinvariant.demazure
+      (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
+      (Fin.ne_of_val_ne (Nat.ne_of_lt (Nat.lt_succ_self _))) :=
+  (rfl)
+
 private theorem coinvariantRelations :
     Relations (fun i : Fin n ↦ LinearMap.mulLeft R (mk R (Fin n) (X i)))
-      (fun r : Fin (n - 1) ↦ PolynomialCoinvariant.demazure
-        (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
-        (by simp only [ne_eq, Fin.mk.injEq]; omega)) where
+      (crossingDemazure (R := R)) where
   dots i j := by
     apply LinearMap.ext
     intro q
     simp [mul_left_comm]
   square r := by
-    simpa only [pow_two] using PolynomialCoinvariant.demazure_sq (R := R)
-      (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-  distant {r s} hrs :=
-    PolynomialCoinvariant.demazure_comm
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
+    simpa only [crossingDemazure_def, pow_two] using PolynomialCoinvariant.demazure_sq (R := R)
+      (Fin.ne_of_val_ne (Nat.ne_of_lt (Nat.lt_succ_self r)))
+  distant {r s} hrs := by
+    unfold crossingDemazure
+    apply PolynomialCoinvariant.demazure_comm <;> exact Fin.ne_of_val_ne (by dsimp; omega)
   braid {r s} hrs := by
+    unfold crossingDemazure
     have hs : (⟨s, by omega⟩ : Fin n) = ⟨r + 1, by omega⟩ := by ext; exact hrs.symm
     simpa only [hs] using PolynomialCoinvariant.demazure_braid (R := R)
       (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩) (a := ⟨s + 1, by omega⟩)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
+      (Fin.ne_of_val_ne (by dsimp; omega))
+      (Fin.ne_of_val_ne (by dsimp; omega))
+      (Fin.ne_of_val_ne (by dsimp; omega))
   commute_d_x r i hi hj := by
     apply LinearMap.ext
     intro q
@@ -71,12 +78,13 @@ private theorem coinvariantRelations :
     intro q
     exact (eq_sub_iff_add_eq.mp (PolynomialCoinvariant.demazure_X_right_mul _ q)).symm
   d_mul_x r := by
+    unfold crossingDemazure
     apply LinearMap.ext
     intro q
     simpa only [LinearMap.add_apply, mul_apply_eq_comp, LinearMap.mulLeft_apply,
       one_apply_eq_self] using (PolynomialCoinvariant.demazure_X_left_mul
       (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega) q).trans (add_comm _ _)
+      (Fin.ne_of_val_ne (by dsimp; omega)) q).trans (add_comm _ _)
 
 variable (R n)
 
@@ -96,9 +104,7 @@ theorem coinvariantRepresentation_x (i : Fin n) :
 /-- A crossing acts by the descended divided difference. -/
 @[simp]
 theorem coinvariantRepresentation_d (r : Fin (n - 1)) :
-    coinvariantRepresentation R n (d r) = PolynomialCoinvariant.demazure
-      (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega) :=
+    coinvariantRepresentation R n (d r) = crossingDemazure r :=
   lift_d _ r
 
 /-- The class of one is a cyclic vector for the nilHecke coinvariant representation. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.HilbertIdeal
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.Permutation
 
 /-!
 # The symmetric coinvariant algebra
@@ -16,6 +18,11 @@ coefficient. Its quotient is the polynomial coinvariant algebra, over an arbitra
 ring. Constants embed in this quotient, and every symmetric polynomial becomes its constant
 coefficient. Polynomial divided differences preserve the ideal and hence act on the quotient.
 These descended operators give the coinvariant module for the nilHecke algebra.
+
+For finitely many variables, `symmetricAugmentationIdeal_eq_map_symmetricAlgebraHilbertIdeal`
+identifies the defining ideal with the Hilbert ideal of the dual permutation representation,
+transported along `SymmetricAlgebra.equivMvPolynomial`. Thus this quotient is the coordinate
+form of the representation-theoretic symmetric coinvariant algebra.
 
 ## References
 
@@ -54,6 +61,42 @@ symmetric augmentation ideal. -/
 theorem IsSymmetric.sub_C_constantCoeff_mem {p : MvPolynomial σ R} (hp : p.IsSymmetric) :
     p - MvPolynomial.C (constantCoeff p) ∈ symmetricAugmentationIdeal R σ :=
   Ideal.subset_span ⟨hp.sub (IsSymmetric.C _), by simp⟩
+
+/-- In finitely many variables, the symmetric augmentation ideal is the Hilbert ideal of the
+dual permutation representation, expressed in polynomial coordinates. -/
+theorem symmetricAugmentationIdeal_eq_map_symmetricAlgebraHilbertIdeal [Finite σ]
+    [DecidableEq σ] :
+    symmetricAugmentationIdeal R σ =
+      Ideal.map (SymmetricAlgebra.equivMvPolynomial (MonoidAlgebra.basis σ R).dualBasis)
+        (Representation.ofMulAction R (Equiv.Perm σ) σ).dual.symmetricAlgebraHilbertIdeal := by
+  let e := SymmetricAlgebra.equivMvPolynomial (MonoidAlgebra.basis σ R).dualBasis
+  have hconst (p : MvPolynomial σ R) :
+      SymmetricAlgebra.algebraMapInv (e.symm p) = constantCoeff p := by
+    induction p using MvPolynomial.induction_on with
+    | C c =>
+      rw [constantCoeff_C, ← algebraMap_eq, e.symm.commutes,
+        SymmetricAlgebra.algebraMapInv.commutes]
+      rfl
+    | add p q hp hq => simp [hp, hq]
+    | mul_X p i _ => simp [map_mul, e, SymmetricAlgebra.equivMvPolynomial_symm_X,
+        SymmetricAlgebra.algebraMapInv_ι]
+  apply le_antisymm
+  · apply symmetricAugmentationIdeal_le_iff.mpr
+    intro p hp hzero
+    have hmem := (Representation.ofMulAction R (Equiv.Perm σ) σ).dual
+      |>.mem_symmetricAlgebraHilbertIdeal_of_mem
+        ((Representation.mem_symmetricAlgebraInvariants_ofMulAction_perm_dual_iff R σ _).mpr
+          (by simpa only [e, AlgEquiv.apply_symm_apply] using hp))
+        (TauCeti.SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mpr
+          ((hconst p).trans hzero))
+    simpa only [e, AlgEquiv.apply_symm_apply] using Ideal.mem_map_of_mem e hmem
+  · rw [Ideal.map_le_iff_le_comap, Representation.symmetricAlgebraHilbertIdeal_le_iff]
+    intro p hp hzero
+    apply Ideal.subset_span
+    refine ⟨(Representation.mem_symmetricAlgebraInvariants_ofMulAction_perm_dual_iff R σ _).mp hp,
+      ?_⟩
+    rw [← hconst, AlgEquiv.symm_apply_apply]
+    exact TauCeti.SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp hzero
 
 variable [DecidableEq σ] {i j : σ}
 
@@ -96,6 +139,18 @@ variable {R σ}
 theorem mk_surjective : Function.Surjective (mk R σ) :=
   Ideal.Quotient.mkₐ_surjective R _
 
+/-- A polynomial represents zero exactly when it belongs to the symmetric augmentation ideal. -/
+@[simp]
+theorem mk_eq_zero_iff {p : MvPolynomial σ R} :
+    mk R σ p = 0 ↔ p ∈ symmetricAugmentationIdeal R σ :=
+  Ideal.Quotient.eq_zero_iff_mem
+
+/-- Polynomial representatives define the same class exactly when their difference belongs to
+the symmetric augmentation ideal. -/
+theorem mk_eq_mk_iff {p q : MvPolynomial σ R} :
+    mk R σ p = mk R σ q ↔ p - q ∈ symmetricAugmentationIdeal R σ :=
+  Ideal.Quotient.eq
+
 /-- A symmetric polynomial becomes its constant coefficient in the coinvariant algebra. -/
 @[simp]
 theorem mk_of_isSymmetric {p : MvPolynomial σ R} (hp : p.IsSymmetric) :
@@ -124,6 +179,9 @@ instance [Nontrivial R] : Nontrivial (PolynomialCoinvariant R σ) :=
 variable [DecidableEq σ] {i j : σ}
 
 /-- The divided difference induced on polynomial coinvariants. -/
+-- Restricting scalars preserves the submodule's additive subgroup, so its quotient and the
+-- ideal quotient have definitionally equal types and quotient maps. Thus mapQ descends the
+-- operator directly, and demazure_mk is a definitional equality.
 def demazure (h : i ≠ j) : PolynomialCoinvariant R σ →ₗ[R] PolynomialCoinvariant R σ :=
   (symmetricAugmentationIdeal R σ).restrictScalars R |>.mapQ
     ((symmetricAugmentationIdeal R σ).restrictScalars R) (TauCeti.demazure R h)
