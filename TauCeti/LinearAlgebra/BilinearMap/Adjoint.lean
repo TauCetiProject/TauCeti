@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
-import Mathlib.Algebra.Polynomial.Eval.Coeff
 
 /-!
 # Polynomial adjointness under bilinear pairings

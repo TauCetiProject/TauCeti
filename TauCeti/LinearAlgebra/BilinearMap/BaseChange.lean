@@ -36,6 +36,8 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   `B` is the multiplication of `S ⊗[R] B`.
 * `LinearMap.BilinMap.liftBaseChange`: the `A`-bilinear extension of an `R`-bilinear map with
   values in an `A`-module, characterized by `LinearMap.BilinMap.eq_liftBaseChange_iff`.
+* `LinearMap.liftBaseChange_tensorMap`: an `F`-algebra endomorphism `φ` of `B` and `F`-linear
+  endomorphisms intertwined by `Φ` induce tensor maps intertwined by the scalar extension of `Φ`.
 * `LinearMap.liftBaseChange_baseChange_adjoint`: adjoint endomorphisms under an `F`-bilinear map
   remain adjoint after scalar extension to `B`.
 * `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative semiring `F`
@@ -158,6 +160,25 @@ section ScalarExtension
 variable {F B V₁ V₂ V₃ : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
   [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
   [AddCommMonoid V₃] [Module F V₃]
+
+/-- If `f₁`, `f₂`, `f₃` are intertwined by an `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` and
+`φ : B →ₐ[F] B` is an `F`-algebra endomorphism, then `φ ⊗ f₁`, `φ ⊗ f₂`, and `φ ⊗ f₃` are
+intertwined by the `B`-bilinear scalar extension
+`(LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B`. -/
+theorem liftBaseChange_tensorMap (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (φ : B →ₐ[F] B)
+    (f₁ : Module.End F V₁) (f₂ : Module.End F V₂) (f₃ : Module.End F V₃)
+    (hf : ∀ v₁ v₂, Φ (f₁ v₁) (f₂ v₂) = f₃ (Φ v₁ v₂)) (u : B ⊗[F] V₁) (v : B ⊗[F] V₂) :
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+        (TensorProduct.map φ.toLinearMap f₁ u) (TensorProduct.map φ.toLinearMap f₂ v) =
+      TensorProduct.map φ.toLinearMap f₃
+        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u v) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul b₁ v₁ =>
+    induction v using TensorProduct.inductionOn with
+    | tmul b₂ v₂ =>
+      simp [smul_tmul', hf]
+    | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
+  | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
 
 /-- If `f₁ : Module.End F V₁` and `f₂ : Module.End F V₂` are adjoint under an `F`-bilinear map
 `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃`, then `f₁.baseChange B` and `f₂.baseChange B` are adjoint under the

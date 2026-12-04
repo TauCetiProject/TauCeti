@@ -90,25 +90,37 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
         ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂ LinearMap.id
           (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) from
     congrArg (fun M ↦ M x y) h
+  -- We cannot apply `liftBaseChange_comp_periodLinearExt` directly because `(φ, f₁)` is not
+  -- assumed to preserve `ρ₁.periodInvariants B E`; instead we reduce on period invariants using
+  -- `hβ₃` and the shared `liftBaseChange_tensorMap` identity.
   refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
   refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
   simp only [LinearMap.compl₁₂_apply, LinearMap.id_apply, periodLinearExt_apply_coe]
-  have hβ₃_apply := congrArg (fun M ↦ M
-    ((periodInvariants.bilinearMap B E Φ hΦ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁' x₁) x₂ :
+  let u : ρ₁.periodInvariants B E := ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁' x₁
+  -- Since `Ψ(u, x₂)` lies in `ρ₃.periodInvariants B E`, `hβ₃` says `φ ⊗ f₃` fixes `Ψ(u, x₂)`.
+  have hfix : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ =
+      TensorProduct.map φ.toLinearMap f₃
+        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := by
+    have h3 := congrArg (fun M ↦ M ((periodInvariants.bilinearMap B E Φ hΦ u x₂ :
       ρ₃.periodInvariants B E) : B ⊗[F] V₃)) hβ₃
-  simp only [periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe,
-    one_apply_eq_self] at hβ₃_apply
-  rw [← periodInvariants.coe_bilinearMap Φ hΦ _ x₂, ← hβ₃_apply,
-    periodInvariants.coe_bilinearMap, periodInvariantsEnd_apply_coe, periodInvariantsEnd_apply_coe]
-  induction (x₁ : B ⊗[F] V₁) using TensorProduct.inductionOn with
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul b₁ v₁ =>
-    induction (x₂ : B ⊗[F] V₂) using TensorProduct.inductionOn with
-    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b₂ v₂ =>
-      have hφb : φ (φ' b₁) = b₁ := AlgHom.congr_fun hφ_comp b₁
-      have hfv : f₁ (f₁' v₁) = v₁ := LinearMap.congr_fun hf₁_comp v₁
-      simp [smul_tmul', ← hf, hφb, hfv]
+    simp only [periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe, one_apply_eq_self] at h3
+    simpa only [periodInvariants.coe_bilinearMap] using h3.symm
+  have hinv : TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁) = x₁ := by
+    dsimp only [u]
+    rw [periodInvariantsEnd_apply_coe, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
+      ← AlgHom.comp_toLinearMap, hφ_comp, hf₁_comp, AlgHom.toLinearMap_id,
+      TensorProduct.map_id, LinearMap.id_apply]
+  calc
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂
+      = TensorProduct.map φ.toLinearMap f₃
+          ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := hfix
+    _ = (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+          (TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁))
+          (TensorProduct.map φ.toLinearMap f₂ x₂) :=
+      (Φ.liftBaseChange_tensorMap φ f₁ f₂ f₃ hf u x₂).symm
+    _ = (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x₁
+          (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂ x₂) := by
+      rw [hinv, periodInvariantsEnd_apply_coe]
 
 include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- Annihilating-polynomial transfer across a left-nondegenerate `G`-equivariant pairing `Φ` that
