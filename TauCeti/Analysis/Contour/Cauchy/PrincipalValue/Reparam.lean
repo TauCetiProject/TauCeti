@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.On
 public import TauCeti.MeasureTheory.Integral.CurveIntegral.Reparam
+import Mathlib.Analysis.Calculus.Deriv.CompMul
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Principal values under absolutely continuous reparametrizations
@@ -90,6 +92,20 @@ theorem _root_.AbsolutelyContinuousOnInterval.cauchyPVAt_comp
       (fun t ↦ if ‖γ t - z₀‖ > ε then f (γ t) * deriv γ t else 0) volume (θ a) (θ b)) :
     cauchyPVAt (γ ∘ θ) a b f z₀ = cauchyPVAt γ (θ a) (θ b) f z₀ :=
   cauchyPVAt_congr_truncated (hint.mono fun _ hε ↦ hγ.integral_truncated_comp hθ hab horder hε)
+
+/-- **Principal values under an affine change of parameter.** Precomposing a curve with
+`t ↦ r * t + s` moves the parameter interval to `[r * a + s, r * b + s]` and preserves the principal
+value at `z₀`, for every curve, whether or not the principal value exists. -/
+theorem cauchyPVAt_comp_mul_add (r s : ℝ) :
+    cauchyPVAt (γ ∘ fun t ↦ r * t + s) a b f z₀ = cauchyPVAt γ (r * a + s) (r * b + s) f z₀ := by
+  refine cauchyPVAt_congr_truncated (.of_forall fun ε ↦ ?_)
+  -- The velocity of the reparametrized curve is `r` times that of `γ`, with no hypothesis on `γ`.
+  have hderiv (t : ℝ) : deriv (γ ∘ fun t ↦ r * t + s) t = r • deriv γ (r * t + s) := by
+    simpa only [deriv_comp_add_const, Function.comp_def] using
+      deriv_comp_mul_left (f := fun u ↦ γ (u + s)) (c := r) (x := t)
+  rw [← intervalIntegral.smul_integral_comp_mul_add, ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  simp only [Function.comp_apply, hderiv, smul_ite, smul_zero, mul_smul_comm]
 
 /-- A monotone or antitone absolutely continuous change of parameter carries a principal value at
 `z₀` along an absolutely continuous curve to the same principal value along the reparametrized

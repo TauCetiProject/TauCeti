@@ -70,25 +70,6 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_comp_of_antitoneOn
   subst ha hb
   exact (hγ.symm.windingNumber_comp hθ hab (Or.inr hanti)).trans (windingNumber_symm hpv)
 
-/-- Affine normalization to the unit interval preserves the winding number about every point,
-with the original interval orientation, including constant intervals. -/
-theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_comp_lineMap
-    {γ : ℝ → ℂ} {a b : ℝ} {z : ℂ} (hγ : AbsolutelyContinuousOnInterval γ a b) :
-    Contour.windingNumber (γ ∘ AffineMap.lineMap a b) 0 1 z =
-      Contour.windingNumber γ a b z := by
-  have ho : MonotoneOn (AffineMap.lineMap a b) (Icc (0 : ℝ) 1) ∨
-      AntitoneOn (AffineMap.lineMap a b) (Icc (0 : ℝ) 1) :=
-    (le_total a b).imp
-      (fun h ↦ (AffineMap.lineMap_mono h).monotoneOn _)
-      (fun h ↦ (AffineMap.lineMap_anti h).antitoneOn _)
-  have hγ' : AbsolutelyContinuousOnInterval γ
-      (AffineMap.lineMap a b (0 : ℝ)) (AffineMap.lineMap a b (1 : ℝ)) := by
-    simpa only [AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one] using hγ
-  simpa only [AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one] using
-    AbsolutelyContinuousOnInterval.windingNumber_comp hγ'
-      ((lipschitzWith_lineMap a b).lipschitzOnWith.absolutelyContinuousOnInterval)
-      zero_le_one ho
-
 /-- For an absolutely continuous curve on `[a, b]` (`a ≤ b`), the winding number about every point
 of its arclength parametrization `naturalParameterization γ (Icc a b) a` on
 `[0, (eVariationOn γ (Icc a b)).toReal]` agrees with `windingNumber γ a b`. -/
