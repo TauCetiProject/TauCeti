@@ -239,6 +239,7 @@ lemma fromSimplex_map_apply {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.l
 
 /-- The morphism of `Λ_∞` attached to `α : [m] ⟶ [n]` sends `r + q (m + 1)` to
 `α r + q (n + 1)`. -/
+@[simp]
 lemma fromSimplex_map_apply_add_mul {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.len + 1))
     (q : ℤ) :
     fromSimplex.map α ((r : ℤ) + q * ((m.len : ℤ) + 1)) =
