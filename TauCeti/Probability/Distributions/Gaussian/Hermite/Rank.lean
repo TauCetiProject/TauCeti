@@ -201,13 +201,7 @@ theorem hermiteCoeff_abs_sub_two : hermiteCoeff (fun x ↦ |x| - √(2 / π)) 2 
     rw [aeval_hermite_two, ← sq_abs x]
     ring
   have h3 : ∫ x, |x| ^ 3 ∂gaussianReal 0 1 = 2 * c := by
-    have h := Probability.integral_abs_sub_pow_gaussianReal 0 1 3
-    simp only [sub_zero, NNReal.coe_one, mul_one, Nat.cast_ofNat] at h
-    rw [h, show ((3 : ℝ) + 1) / 2 = 2 by norm_num, Gamma_ofNat_eq_factorial, hc,
-      show (2 : ℝ) ^ ((3 : ℝ) / 2) = 2 * √2 by
-        rw [sqrt_eq_rpow, ← rpow_one_add' zero_le_two (by norm_num)]; norm_num,
-      sqrt_div' _ pi_pos.le]
-    ring
+    simpa [hc] using Probability.integral_abs_pow_three_gaussianReal 1
   have h1 : ∫ x, |x| ∂gaussianReal 0 1 = c := by
     have h := Probability.integral_abs_gaussianReal 1
     rwa [NNReal.coe_one, mul_one] at h
