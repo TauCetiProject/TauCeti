@@ -318,9 +318,7 @@ theorem coaction_algebraMap (a : A) :
 theorem coaction_comp_of (i : ℕ) :
     (coaction A f).comp (of A f i) =
       (Algebra.TensorProduct.map (of A 1 i) (of A f i)).comp (rootChartCoaction A f (i + 1)!) :=
-  AdjoinRoot.algHom_ext <| by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, of_root, coaction_root, rootChartCoaction_root,
-      Algebra.TensorProduct.map_tmul, of_root, of_root]
+  AdjoinRoot.algHom_ext <| by simp
 
 /-- The universal coaction restricts on the `i`th finite chart to the root-chart coaction,
 elementwise: `ρ_f(ιᵢ x) = (ιᵢ ⊗ ιᵢ)(δ x)`. -/
@@ -387,9 +385,18 @@ section Antipode
 variable (A) in
 /-- Every root `hᵢ` of the unity-root colimit `C_A(1)` is a unit, with inverse
 `hᵢ ^ ((i + 1)! - 1)`. -/
+@[simp]
 theorem root_mul_root_pow_factorial_sub_one (i : ℕ) :
     root A 1 i * root A 1 i ^ ((i + 1)! - 1) = 1 := by
   rw [← pow_succ', Nat.sub_add_cancel (Nat.factorial_pos _), root_pow_factorial, map_one]
+
+variable (A) in
+/-- Every root `hᵢ` of the unity-root colimit `C_A(1)` is a unit, with inverse
+`hᵢ ^ ((i + 1)! - 1)`; commuted form of `root_mul_root_pow_factorial_sub_one`. -/
+@[simp]
+theorem root_pow_factorial_sub_one_mul_root (i : ℕ) :
+    root A 1 i ^ ((i + 1)! - 1) * root A 1 i = 1 := by
+  rw [mul_comm, root_mul_root_pow_factorial_sub_one]
 
 /-- The inverses `hᵢ⁻¹ = hᵢ ^ ((i + 1)! - 1)` form a compatible system of roots of `1`. -/
 private theorem root_pow_factorial_sub_one_succ_pow (i : ℕ) :
@@ -422,7 +429,7 @@ theorem lmul'_comp_map_antipode_comp_coaction :
     (Algebra.TensorProduct.lmul' A).comp
         ((Algebra.TensorProduct.map (antipode A) (AlgHom.id A _)).comp (coaction A 1)) =
       (Algebra.ofId A (factorialRootChart A (1 : A))).comp (counit A) :=
-  algHom_ext fun i => by simp [mul_comm _ (root A 1 i), root_mul_root_pow_factorial_sub_one]
+  algHom_ext fun i => by simp
 
 variable (A) in
 /-- **Right antipode law.** Multiplication after `(id ⊗ S_A) ∘ Δ_A` is the coefficient map after
@@ -431,7 +438,7 @@ theorem lmul'_comp_map_id_antipode_comp_coaction :
     (Algebra.TensorProduct.lmul' A).comp
         ((Algebra.TensorProduct.map (AlgHom.id A _) (antipode A)).comp (coaction A 1)) =
       (Algebra.ofId A (factorialRootChart A (1 : A))).comp (counit A) :=
-  algHom_ext fun i => by simp [root_mul_root_pow_factorial_sub_one]
+  algHom_ext fun i => by simp
 
 variable (A) in
 /-- The antipode is an involution: `S_A ∘ S_A = id`. -/
