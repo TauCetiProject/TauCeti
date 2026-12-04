@@ -150,7 +150,7 @@ private theorem pushout_inl_map_sigmaDiskRelCWComplexCellEquiv_symm (i : ι)
 omit [T2Space W] in
 /-- A point of the boundary sphere of the `i`-th disk is glued in the adjunction space
 `W ∪_b ⨆ᵢ Dⁿⁱ` to its image under `b i`. -/
-private theorem pushout_inl_diskBoundaryInclusion (i : ι) (s : TopCat.diskBoundary.{u} (n i)) :
+theorem pushout_inl_diskBoundaryInclusion (i : ι) (s : TopCat.diskBoundary.{u} (n i)) :
     pushout.inl (relCWBaseInclusion (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
         (TopCat.ofHom (sigmaDiskAttachingMap b))
         ⟨⟨i, TopCat.diskBoundaryInclusion (n i) s⟩, mk_mem_sigma (mem_univ _) (mem_univ _)⟩ =
