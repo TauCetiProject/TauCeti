@@ -18,8 +18,9 @@ Identities for matrices of the form `Matrix.blockDiagonal u ⊗ₖ A`, mapping v
 
 ## Main results
 
-* `Matrix.blockDiagonal_kronecker_mul`: `(blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A')`
-  simplifies to `blockDiagonal (fun k ↦ u k * u' k) ⊗ₖ (A * A')`.
+* `Matrix.blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one`: when
+  `∀ k, u k * u' k = 1`, `(blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A')` cancels the
+  block-diagonal factors and simplifies to `1 ⊗ₖ (A * A')`.
 * `Matrix.blockDiagonal_kronecker_mulVec`: the slice of `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at
   `x = (h', k)` is `A *ᵥ ∑ h, u k h' h • (fun l ↦ ψ ((h, k), l))`.
 * `Matrix.mul_blockDiagonal_kronecker_mul_apply`: when `∀ k, u k * u' k = 1`, the `(i, j)` entry
@@ -47,14 +48,16 @@ section CommSemiring
 
 variable {R o : Type*} [CommSemiring R] [DecidableEq o]
 
-/-- Multiplying two Kronecker products with block-diagonal left factors multiplies both factors
-componentwise. -/
-theorem blockDiagonal_kronecker_mul {m m' m'' n n' n'' : Type*} [Fintype m'] [Fintype o]
-    [Fintype n'] (u : o → Matrix m m' R) (u' : o → Matrix m' m'' R) (A : Matrix n n' R)
-    (A' : Matrix n' n'' R) :
+/-- When `u k * u' k = 1` for every block `k : o`, multiplying `blockDiagonal u ⊗ₖ A` by
+`blockDiagonal u' ⊗ₖ A'` cancels the block-diagonal factors and leaves `1 ⊗ₖ (A * A')`. -/
+theorem blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one
+    {m m' n n' n'' : Type*} [Fintype m'] [DecidableEq m] [Fintype o] [Fintype n']
+    {u : o → Matrix m m' R} {u' : o → Matrix m' m R} (hu : ∀ k, u k * u' k = 1)
+    (A : Matrix n n' R) (A' : Matrix n' n'' R) :
     (blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A') =
-      blockDiagonal (fun k ↦ u k * u' k) ⊗ₖ (A * A') := by
+      (1 : Matrix (m × o) (m × o) R) ⊗ₖ (A * A') := by
   rw [← mul_kronecker_mul, ← blockDiagonal_mul]
+  simp only [hu, ← Pi.one_def, blockDiagonal_one]
 
 /-- The slice of `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at `x = (h', k)` is `A` applied to the linear
 combination of the slices `ψ ((h, k), ·)` with coefficients `u k h' h`. -/
@@ -76,12 +79,10 @@ theorem mul_blockDiagonal_kronecker_mul_apply {m m' n n' E E' : Type*} [Fintype 
     (P : Matrix E ((m × o) × n) R) (S : Matrix ((m × o) × n) E' R) (i : E) (j : E') :
     ((P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)) i j =
       ∑ x : m × o, (fun l : n ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l : n ↦ S (x, l) j) := by
-  have hcancel : (blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A') =
-      (1 : Matrix (m × o) (m × o) R) ⊗ₖ (A * A') := by
-    simp only [blockDiagonal_kronecker_mul, hu, ← Pi.one_def, blockDiagonal_one]
   have hprod : (P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S) =
       P * (((1 : Matrix (m × o) (m × o) R) ⊗ₖ (A * A')) * S) := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (blockDiagonal u ⊗ₖ A), hcancel]
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (blockDiagonal u ⊗ₖ A),
+      blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one hu A A']
   rw [hprod, Matrix.mul_apply]
   simpa [Matrix.mul_apply, mulVec, dotProduct] using
     dotProduct_one_kronecker_mulVec (A * A') (fun y ↦ P i y) (fun y ↦ S y j)
