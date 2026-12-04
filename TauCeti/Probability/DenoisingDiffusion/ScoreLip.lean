@@ -32,12 +32,12 @@ noncomputable def scoreLip (R a : ℝ) : ℝ :=
   max (1 / (1 - a)) (a * R ^ 2 / (1 - a) ^ 2 - 1 / (1 - a))
 
 /-- The scalar formula for the reverse-step score Lipschitz constant. -/
-@[simp] theorem scoreLip_def (R a : ℝ) :
+theorem scoreLip_def (R a : ℝ) :
     scoreLip R a = max (1 / (1 - a)) (a * R ^ 2 / (1 - a) ^ 2 - 1 / (1 - a)) := by
   rfl
 
 /-- The reverse-step score Lipschitz constant is nonnegative for all real `R` and `a`. -/
-@[simp↓] theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
+@[simp] theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
   rw [scoreLip_def]
   by_cases ha : a ≤ 1
   · have hnoise : 0 ≤ 1 - a := sub_nonneg.mpr ha
