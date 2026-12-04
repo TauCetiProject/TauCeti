@@ -12,7 +12,8 @@ public import Mathlib.Data.Fintype.Pi
 # Bounded coordinates for successor-weight exponents
 
 The weight-n fibre for creation weights i + 1 is equivalent to bounded vectors
-with the same weighted sum. The maps are noncomputable; the finite coordinate type supplies finite-rank calculations.
+with the same weighted sum. The maps are noncomputable; the finite coordinate type supplies
+finite-rank calculations.
 
 These proofs adapt Fedor K. Popov's HeisenbergGrading and HeisenbergStructure
 formalization at faedf8eb9e3fe275d3ac09e645aac694e496e965. The source VOA project

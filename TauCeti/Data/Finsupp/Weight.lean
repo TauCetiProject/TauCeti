@@ -144,7 +144,7 @@ def finsuppWeightEquiv (e : σ ≃ τ) (w : τ → M) (j : M) :
 @[simp] theorem finsuppWeightEquiv_apply (e : σ ≃ τ) (w : τ → M) (j : M)
     (d : {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j}) :
     (finsuppWeightEquiv e w j d).val = Finsupp.equivMapDomain e d.val := by
-  simp only [finsuppWeightEquiv, Equiv.subtypeEquiv, Finsupp.equivCongrLeft_apply]
+  simp only [finsuppWeightEquiv, Equiv.subtypeEquiv_apply, Finsupp.equivCongrLeft_apply]
 
 
 end FinsuppWeight
