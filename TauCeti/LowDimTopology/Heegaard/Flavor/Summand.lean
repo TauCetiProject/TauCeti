@@ -306,8 +306,10 @@ theorem sum_plusHomologyProjection [Fintype H.EpsilonClass] (y : H.plusHomology 
     simp only [Submodule.coe_sum, sum_plusEpsilonProjection]))
 
 /-- The **summand `HF⁺(c)` of `HF⁺`** of the `ε`-class `c`: the image of the projection onto it,
-which consists of the classes of the cycles of `CF⁺` supported on `c`. For an actual diagram and
-the spin^c structure `s` of `c`, it is `HF⁺(Y, s)`. -/
+which consists of the classes of the cycles of `CF⁺` supported on `c`. For an actual diagram whose
+domain counts agree with the holomorphic differential (see
+`TauCeti.LowDimTopology.Heegaard.Flavor.Homology`) and the spin^c structure `s` of `c`, it is
+`HF⁺(Y, s)`. -/
 noncomputable def plusHomologySummand (c : H.EpsilonClass) :
     Submodule (ZMod 2)[X] (H.plusHomology χ hd) :=
   LinearMap.range (H.plusHomologyProjection hd c)
@@ -476,9 +478,10 @@ variable (hd) in
 class of `HF⁺(c)` in the image of `HF^∞ → HF⁺` (`isLeast_epsilonTowerBottom`). When there is no
 such class, the value is `0`.
 
-For a rational homology sphere and the spin^c structure `s` of `c`, the correction term `d(Y, s)`
-of Ozsváth and Szabó is `epsilonTowerBottom - 2` for the absolute grading; that normalization is
-not part of this definition. -/
+For a rational homology sphere and the spin^c structure `s` of `c`, on a diagram whose domain
+counts agree with the holomorphic differential, the correction term `d(Y, s)` of Ozsváth and Szabó
+is `epsilonTowerBottom - 2` for the absolute grading; that normalization is not part of this
+definition. -/
 noncomputable def epsilonTowerBottom (h : H.IsMaslovGrading χ gr) (c : H.EpsilonClass) : ℚ :=
   open Classical in
   if hne : (h.epsilonTowerDegrees hd c).Nonempty then
