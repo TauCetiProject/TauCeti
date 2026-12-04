@@ -13,6 +13,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -172,17 +173,10 @@ every compact subset of an open subset of a locally compact space is continuous 
   `α ≤ 1`.
 * `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
 * `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
-* `TauCeti.max_one_sub_norm_mem_Icc`, `TauCeti.norm_max_one_sub_norm_le_one`: the cut-off
-  `x ↦ max (1 - ‖x‖) 0` takes values in `[0, 1]`, and
-  `TauCeti.norm_rpow_mul_max_one_sub_norm_le`: it does not increase the cusp `‖x‖ ^ s`.
-* `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
-  by `1`.
 * `TauCeti.lipschitzWith_max_one_sub_norm`, `TauCeti.holderWith_max_one_sub_norm`: the cut-off
   `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz, and `α`-Hölder with constant `3` for `α ≤ 1`.
-* `TauCeti.norm_rpow_mul_max_one_sub_norm_eq_min_mul`,
-  `TauCeti.holderWith_norm_rpow_mul_max_one_sub_norm`: the cut-off cusp
-  `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is the cut-off truncated cusp, and is `α`-Hölder with
-  constant `4` for `α ≤ 1`.
+* `TauCeti.holderWith_norm_rpow_mul_max_one_sub_norm`: the cut-off cusp
+  `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4` for `α ≤ 1`.
 -/
 
 public section
@@ -1076,28 +1070,6 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
 
-/-- The values of the cut-off `max (1 - ‖x‖) 0` lie in `[0, 1]`. -/
-theorem max_one_sub_norm_mem_Icc {E : Type*} [SeminormedAddCommGroup E] (x : E) :
-    max (1 - ‖x‖) 0 ∈ Icc (0 : ℝ) 1 :=
-  ⟨le_max_right _ _, max_le (by linarith [norm_nonneg x]) zero_le_one⟩
-
-/-- The cut-off `max (1 - ‖x‖) 0` has norm at most `1`. -/
-theorem norm_max_one_sub_norm_le_one {E : Type*} [SeminormedAddCommGroup E] (x : E) :
-    ‖max (1 - ‖x‖) 0‖ ≤ 1 := by
-  rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
-  exact (max_one_sub_norm_mem_Icc x).2
-
-/-- The cut-off `max (1 - ‖x‖) 0` does not increase the cusp `‖x‖ ^ s`. -/
-theorem norm_rpow_mul_max_one_sub_norm_le {E : Type*} [SeminormedAddCommGroup E] (s : ℝ)
-    (x : E) : ‖x‖ ^ s * max (1 - ‖x‖) 0 ≤ ‖x‖ ^ s :=
-  mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
-
-/-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
-theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
-    |min (‖x‖ ^ a) 1| ≤ 1 := by
-  rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
-  exact min_le_right _ _
-
 /-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
     (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
@@ -1121,15 +1093,6 @@ theorem holderWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] {α :
   have h := holderOnWith_univ.1
     ((lipschitzWith_max_one_sub_norm.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb hα)
   rwa [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
-
-/-- On the support of the cut-off `max (1 - ‖x‖) 0`, the cusp `‖x‖ ^ a`, `a ≥ 0`, agrees with its
-truncation `min (‖x‖ ^ a) 1`. -/
-theorem norm_rpow_mul_max_one_sub_norm_eq_min_mul {E : Type*} [SeminormedAddCommGroup E] {a : ℝ}
-    (ha : 0 ≤ a) (x : E) :
-    ‖x‖ ^ a * max (1 - ‖x‖) 0 = min (‖x‖ ^ a) 1 * max (1 - ‖x‖) 0 := by
-  rcases lt_or_ge ‖x‖ 1 with hx | hx
-  · rw [min_eq_left (Real.rpow_le_one (norm_nonneg x) hx.le ha)]
-  · simp [max_eq_right (by linarith : 1 - ‖x‖ ≤ 0)]
 
 /-- For `α ≤ 1`, the cut-off cusp `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4`:
 it is the product of the truncated cusp and the cut-off, both bounded by `1`. -/
