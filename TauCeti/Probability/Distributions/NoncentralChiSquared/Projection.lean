@@ -86,6 +86,14 @@ end TauCeti.Probability
 
 namespace Submodule
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- `‖P_K (v + x)‖²` is a function of the projection of `x` onto `K`. -/
+private theorem norm_sq_starProjection_add_eq_comp (K : Submodule ℝ E) (v : E) :
+    (fun x ↦ ‖K.starProjection (v + x)‖ ^ 2) =
+      (fun y : K ↦ ‖K.orthogonalProjectionOnto v + y‖ ^ 2) ∘ K.orthogonalProjectionOnto := by
+  funext x
+  simp only [Function.comp_apply, ← map_add, starProjection_apply, norm_coe]
+
 /-- The squared length of the orthogonal projection onto `K` of a standard Gaussian vector
 shifted by `v` has the noncentral chi-squared law with `dim K` degrees of freedom and
 noncentrality `‖P_K v‖²`. A zero subspace gives the point mass at zero. -/
@@ -93,14 +101,10 @@ theorem map_norm_sq_starProjection_add_stdGaussian (K : Submodule ℝ E) (v : E)
     (stdGaussian E).map (fun x ↦ ‖K.starProjection (v + x)‖ ^ 2) =
       TauCeti.Probability.noncentralChiSquaredMeasure (finrank ℝ K)
         (‖K.starProjection v‖₊ ^ 2) := by
-  have hcomp : (fun x ↦ ‖K.starProjection (v + x)‖ ^ 2) =
-      (fun y : K ↦ ‖K.orthogonalProjectionOnto v + y‖ ^ 2) ∘ K.orthogonalProjectionOnto := by
-    funext x
-    simp only [Function.comp_apply, ← map_add, starProjection_apply, norm_coe]
   have hv : ‖K.orthogonalProjectionOnto v‖₊ = ‖K.starProjection v‖₊ := by
     ext
     simp only [coe_nnNorm, starProjection_apply, norm_coe]
-  rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop),
+  rw [K.norm_sq_starProjection_add_eq_comp v, ← Measure.map_map (by fun_prop) (by fun_prop),
     map_orthogonalProjectionOnto_stdGaussian,
     TauCeti.Probability.map_norm_sq_add_stdGaussian, hv]
 
@@ -117,9 +121,8 @@ theorem iIndepFun_norm_sq_starProjection_add_stdGaussian (K : ι → Submodule �
     iIndepFun (fun i x ↦ ‖(K i).starProjection (v + x)‖ ^ 2) (stdGaussian E) := by
   have h := (iIndepFun_orthogonalProjectionOnto_stdGaussian K hK).comp
     (fun i (y : K i) ↦ ‖(K i).orthogonalProjectionOnto v + y‖ ^ 2) (fun _ ↦ by fun_prop)
-  convert h using 3 with i x
-  simp only [Function.comp_apply, ← map_add, Submodule.starProjection_apply,
-    Submodule.norm_coe]
+  convert h using 2 with i
+  exact (K i).norm_sq_starProjection_add_eq_comp v
 
 /-- **Cochran's theorem with a mean.** For pairwise orthogonal subspaces `K i`, not assumed to
 span `E`, the squared lengths `‖P_{K i} (v + Z)‖²` of the projections of a shifted standard
@@ -157,9 +160,8 @@ theorem HasLaw.iIndepFun_norm_sq_starProjection_add_stdGaussian
     iIndepFun (fun i ω ↦ ‖(K i).starProjection (v + X ω)‖ ^ 2) P := by
   have h := (hX.iIndepFun_orthogonalProjectionOnto_stdGaussian K hK).comp
     (fun i (y : K i) ↦ ‖(K i).orthogonalProjectionOnto v + y‖ ^ 2) (fun _ ↦ by fun_prop)
-  convert h using 3 with i ω
-  simp only [Function.comp_apply, ← map_add, Submodule.starProjection_apply,
-    Submodule.norm_coe]
+  convert h using 2 with i
+  exact congrArg (· ∘ X) ((K i).norm_sq_starProjection_add_eq_comp v)
 
 /-- **Cochran's theorem with a mean.** For a random vector `X` of law `stdGaussian E` and
 pairwise orthogonal subspaces `K i`, not assumed to span `E`, the squared lengths
@@ -184,10 +186,11 @@ theorem HasLaw.norm_sq_starProjection_add_smul_stdGaussian_div_sq
   have hfun : (fun ω ↦ ‖K.starProjection (μ + σ • X ω)‖ ^ 2 / σ ^ 2) =
       fun ω ↦ ‖K.starProjection (σ⁻¹ • μ + X ω)‖ ^ 2 := by
     funext ω
-    rw [show μ + σ • X ω = σ • (σ⁻¹ • μ + X ω) by
-      rw [smul_add, smul_inv_smul₀ hσ], map_smul, norm_smul, mul_pow, Real.norm_eq_abs,
-      sq_abs, mul_div_cancel_left₀ _ (pow_ne_zero 2 hσ)]
-  rw [map_smul, nnNorm_smul, nnNorm_inv, inv_mul_eq_div] at h
-  rwa [hfun]
+    rw [show μ + σ • X ω = σ • (σ⁻¹ • μ + X ω) by rw [smul_add, smul_inv_smul₀ hσ], map_smul,
+      norm_smul]
+    simp [mul_pow, hσ]
+  rw [hfun]
+  convert h using 2
+  simp [nnNorm_smul, div_eq_inv_mul]
 
 end ProbabilityTheory
