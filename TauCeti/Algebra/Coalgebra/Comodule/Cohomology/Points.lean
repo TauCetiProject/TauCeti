@@ -60,7 +60,7 @@ theorem pointTwoCochain_assoc_symm_comm (g h : H →ₐ[R] A) (x : (H ⊗[R] H) 
         (TensorProduct.comm R (H ⊗[R] H) V x)) =
       LinearMap.rTensor V
         (Algebra.TensorProduct.lift g h (fun _ _ ↦ .all _ _)).toLinearMap x := by
-  rw [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, pointCochain_comm]
 
 /-- Evaluation is natural in the value algebra. -/
@@ -254,7 +254,7 @@ theorem pointTwoCochain_d_one (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) 
         pointTwoCochain V g.ofConv h.ofConv
             ((TensorProduct.assoc R V H H).symm (v ⊗ₜ[R] Coalgebra.comul x)) =
           (g * h).ofConv x ⊗ₜ[R] v := by
-      simp only [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply, pointCochain_tmul]
       have hh := (Algebra.TensorProduct.lift g.ofConv h.ofConv
         (fun _ _ ↦ Commute.all _ _)).toConv_comp_comulAlgHom

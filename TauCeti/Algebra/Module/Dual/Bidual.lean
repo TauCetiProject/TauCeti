@@ -55,7 +55,7 @@ theorem bijective_lcomp_of_evalEquiv (S : Type*) [Semiring S] [Module S E]
     refine ⟨e.symm.toLinearMap.comp g.flip, ?_⟩
     ext φ m
     have h := congrArg (fun ψ : (N →ₗ[R] E) →ₗ[S] E ↦ ψ φ) (e.apply_symm_apply (g.flip m))
-    simpa only [lcomp_apply, comp_apply, LinearEquiv.coe_coe, he, flip_apply] using h
+    simpa only [lcomp_apply, comp_apply, LinearEquiv.coe_toLinearMap, he, flip_apply] using h
 
 end Semiring
 

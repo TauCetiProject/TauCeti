@@ -279,6 +279,18 @@ theorem permWeight_pairedWeight (σ : Equiv.Perm (Fin g)) (i : Fin g) :
     eq_sub_of_add_eq' (standardWeight_add_pairedWeight (σ i)), permWeight,
     weylWeight_multiplierWeight]
 
+/-- Every pair permutation fixes the multiplier weight `e_t`. -/
+@[simp]
+theorem permWeight_multiplierWeight (σ : Equiv.Perm (Fin g)) :
+    permWeight σ (multiplierWeight g) = multiplierWeight g :=
+  weylWeight_multiplierWeight _
+
+/-- Every pair flip fixes the multiplier weight `e_t`. -/
+@[simp]
+theorem flipWeight_multiplierWeight (i : Fin g) :
+    flipWeight i (multiplierWeight g) = multiplierWeight g :=
+  weylWeight_multiplierWeight _
+
 /-- The flip of pair `i` sends `zᵢ` to `t/zᵢ`. -/
 @[simp]
 theorem flipWeight_standardWeight (i : Fin g) :

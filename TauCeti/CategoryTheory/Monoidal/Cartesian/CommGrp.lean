@@ -164,7 +164,9 @@ by `n`: the `n`-th power of the identity of `A.X` for the group law on points. -
 @[simp]
 theorem intCast_hom_hom_hom (A : CommGrp C) (n : ℤ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
-  rw [← zsmul_one, End.zsmul_asHom, zsmul_hom_hom_hom, End.one_asHom, id_hom, Grp.id_hom_hom]
+  rw [← zsmul_one,
+    show (n • (1 : End A)).asHom = n • 𝟙 A from map_zsmul (End.addEquiv (X := A)) n 1,
+    zsmul_hom_hom_hom, id_hom, Grp.id_hom_hom]
 
 /-- The natural number `n` in the endomorphism ring of a commutative group object `A` is
 multiplication by `n`: the `n`-th power of the identity of `A.X` for the group law on points. -/

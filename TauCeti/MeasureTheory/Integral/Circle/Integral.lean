@@ -35,16 +35,17 @@ any parameter interval `[a, a + 2π]`.
 * `TauCeti.intervalIntegral_circleMap_sub_mul`: the integral over `t ∈ [0, 1]` around a circle run
   through clockwise at the speed `2π` is the integral over the angles `[-π, π]` divided by `2π`.
 * `ContinuousOn.continuousOn_circleIntegral`: for `f` continuous on the closed disc
-  `|z - c| ≤ R`, the map `r ↦ ∮ z in C(c, r), f z` is continuous on `[0, R]`.
+  `|z - c| ≤ R`, the map `r ↦ ∮ z in C(c, r), f z` is continuous on `[-R, R]`.
 * `TauCeti.norm_circleIntegral_sub_inv_smul_sub_le` and
   `TauCeti.norm_circleIntegral_sub_inv_smul_sub_le_sSup`: quantitative bounds on
   `‖(∮ z in C(c, R), (z - c)⁻¹ • f z) - (2 * π * I) • y‖` in terms of `‖f z - y‖` on the circle.
-* `Filter.Tendsto.tendsto_circleIntegral_sub_inv_smul_nhdsGT`,
-  `ContinuousAt.tendsto_circleIntegral_sub_inv_smul_nhdsGT`, and
-  `ContinuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsGT`: for maps into a complete space, as
-  `R → 0⁺`, `∮ z in C(c, R), (z - c)⁻¹ • f z` tends to `(2 * π * I) • y` from a punctured limit
-  `f z → y` along `𝓝[≠] c` (or continuity at `c`) together with eventual circle-integrability on
-  small positive circles (automatic for `ContinuousOn` on a neighborhood of `c`).
+* `Filter.Tendsto.tendsto_circleIntegral_sub_inv_smul_nhdsNE`,
+  `ContinuousAt.tendsto_circleIntegral_sub_inv_smul_nhdsNE`, and
+  `ContinuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsNE`: for maps into a complete space, as
+  `R → 0` with `R ≠ 0`, `∮ z in C(c, R), (z - c)⁻¹ • f z` tends to `(2 * π * I) • y` from a
+  punctured limit `f z → y` along `𝓝[≠] c` (or continuity at `c`) together with eventual
+  circle-integrability on small positive circles (automatic for `ContinuousOn` on a neighborhood
+  of `c`).
 -/
 
 public section
@@ -98,19 +99,19 @@ theorem TauCeti.intervalIntegral_circleMap_sub_mul {G : Type*} [NormedAddCommGro
   rwa [sub_add_cancel, show -π + 2 * π = π by ring] at h
 
 /-- For `f` continuous on the closed disc `|z - c| ≤ R`, the circle integrals
-`r ↦ ∮ z in C(c, r), f z` over the concentric circles are continuous in the radius on `[0, R]`,
-including at the boundary circle. -/
+`r ↦ ∮ z in C(c, r), f z` over the concentric circles are continuous in the radius on `[-R, R]`
+(a negative radius `r` parametrizes the circle of radius `|r|`), including at the boundary
+circles. -/
 theorem ContinuousOn.continuousOn_circleIntegral {f : ℂ → E} {c : ℂ} {R : ℝ}
     (hf : ContinuousOn f (closedBall c R)) :
-    ContinuousOn (fun r ↦ ∮ z in C(c, r), f z) (Icc 0 R) := by
+    ContinuousOn (fun r ↦ ∮ z in C(c, r), f z) (Icc (-R) R) := by
   rcases lt_or_ge R 0 with hR | hR
-  · simp [Icc_eq_empty_of_lt hR]
-  -- Clamp the radius to `[0, R]`, so that the circles stay in the closed disc.
-  set ρ : ℝ → ℝ := fun r ↦ max 0 (min r R) with hρ
+  · simp [Icc_eq_empty_of_lt (by linarith : R < -R)]
+  -- Clamp the radius to `[-R, R]`, so that the circles stay in the closed disc.
+  set ρ : ℝ → ℝ := fun r ↦ max (-R) (min r R) with hρ
   have hmem (r θ : ℝ) : circleMap c (ρ r) θ ∈ closedBall c R := by
-    rw [mem_closedBall, dist_eq_norm, circleMap_sub_center, norm_circleMap_zero,
-      abs_of_nonneg (le_max_left _ _)]
-    exact max_le hR (min_le_right _ _)
+    rw [mem_closedBall, dist_eq_norm, circleMap_sub_center, norm_circleMap_zero]
+    exact abs_le.2 ⟨le_max_left _ _, max_le (neg_le_self hR) (min_le_right _ _)⟩
   have hG : Continuous fun p : ℝ × ℝ ↦
       deriv (circleMap c (ρ p.1)) p.2 • f (circleMap c (ρ p.1) p.2) := by
     simp only [deriv_circleMap]
@@ -159,27 +160,32 @@ theorem TauCeti.norm_circleIntegral_sub_inv_smul_sub_le_sSup [CompleteSpace E] {
 
 /-- **Small-circle limit of the Cauchy integral from a punctured limit.** If `f z → y` along the
 punctured neighborhood `𝓝[≠] c` and `f` is circle-integrable on small positive circles centered at
-`c`, then `∮ z in C(c, R), (z - c)⁻¹ • f z → (2 * π * I) • y` as `R → 0⁺`. -/
-theorem Filter.Tendsto.tendsto_circleIntegral_sub_inv_smul_nhdsGT [CompleteSpace E] {f : ℂ → E}
+`c`, then `∮ z in C(c, R), (z - c)⁻¹ • f z → (2 * π * I) • y` as `R → 0` with `R ≠ 0` (a negative
+radius `R` parametrizes the circle of radius `|R|`). -/
+theorem Filter.Tendsto.tendsto_circleIntegral_sub_inv_smul_nhdsNE [CompleteSpace E] {f : ℂ → E}
     {c : ℂ} {y : E} (hf : Tendsto f (𝓝[≠] c) (𝓝 y))
     (hint : ∀ᶠ R in 𝓝[>] 0, CircleIntegrable f c R) :
-    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[>] 0)
+    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[≠] 0)
       (𝓝 ((2 * π * I : ℂ) • y)) := by
+  -- Circle integrability does not depend on the sign of the radius.
+  have hint' : ∀ᶠ R in 𝓝[≠] 0, CircleIntegrable f c R :=
+    (tendsto_abs_nhdsNE_zero.eventually hint).mono fun R hR ↦ by
+      rcases abs_choice R with h | h <;> simpa [h] using hR
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hε' : 0 < ε / (4 * π) := div_pos hε (by positivity)
   obtain ⟨δ, hδ, hdist⟩ := Metric.mem_nhdsWithin_iff.mp (hf (Metric.ball_mem_nhds y hε'))
-  filter_upwards [Ioo_mem_nhdsGT hδ, hint] with R hR hintR
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds 0 hδ), hint'] with R
+    (hR : R ≠ 0) hRδ hintR
   rw [dist_eq_norm]
   calc
     ‖(∮ z in C(c, R), (z - c)⁻¹ • f z) - (2 * π * I : ℂ) • y‖
         ≤ 2 * π * (ε / (4 * π)) :=
-          TauCeti.norm_circleIntegral_sub_inv_smul_sub_le hR.1.ne' hintR fun z hz ↦ by
-            rw [abs_of_pos hR.1] at hz
+          TauCeti.norm_circleIntegral_sub_inv_smul_sub_le hR hintR fun z hz ↦ by
+            rw [mem_sphere] at hz
             rw [← dist_eq_norm]
-            have hzne : z ≠ c := fun h ↦ hR.1.ne (by simpa [h] using mem_sphere.mp hz)
-            exact (mem_ball.mp (hdist ⟨mem_ball.mpr (by rw [mem_sphere.mp hz]; exact hR.2),
-              hzne⟩)).le
+            have hzne : z ≠ c := fun h ↦ hR (by simpa [h] using hz.symm)
+            exact (mem_ball.mp (hdist ⟨mem_ball.mpr (by rw [hz]; simpa using hRδ), hzne⟩)).le
     _ = ε / 2 := by
           have hpi : π ≠ 0 := Real.pi_ne_zero
           field_simp
@@ -188,21 +194,21 @@ theorem Filter.Tendsto.tendsto_circleIntegral_sub_inv_smul_nhdsGT [CompleteSpace
 
 /-- **Small-circle limit of the Cauchy integral at a point of continuity.** If `f` is continuous
 at `c` and circle-integrable on small positive circles centered at `c`, then
-`∮ z in C(c, R), (z - c)⁻¹ • f z → (2 * π * I) • f c` as `R → 0⁺`. -/
-theorem ContinuousAt.tendsto_circleIntegral_sub_inv_smul_nhdsGT [CompleteSpace E] {f : ℂ → E}
+`∮ z in C(c, R), (z - c)⁻¹ • f z → (2 * π * I) • f c` as `R → 0` with `R ≠ 0`. -/
+theorem ContinuousAt.tendsto_circleIntegral_sub_inv_smul_nhdsNE [CompleteSpace E] {f : ℂ → E}
     {c : ℂ} (hf : ContinuousAt f c) (hint : ∀ᶠ R in 𝓝[>] 0, CircleIntegrable f c R) :
-    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[>] 0)
+    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[≠] 0)
       (𝓝 ((2 * π * I : ℂ) • f c)) :=
-  (hf.tendsto.mono_left nhdsWithin_le_nhds).tendsto_circleIntegral_sub_inv_smul_nhdsGT hint
+  (hf.tendsto.mono_left nhdsWithin_le_nhds).tendsto_circleIntegral_sub_inv_smul_nhdsNE hint
 
 /-- **Small-circle limit of the Cauchy integral for a map continuous near the center.** If `f` is
 continuous on a neighborhood of `c`, then `∮ z in C(c, R), (z - c)⁻¹ • f z → (2 * π * I) • f c`
-as `R → 0⁺`. -/
-theorem ContinuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsGT [CompleteSpace E] {f : ℂ → E}
+as `R → 0` with `R ≠ 0`. -/
+theorem ContinuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsNE [CompleteSpace E] {f : ℂ → E}
     {s : Set ℂ} {c : ℂ} (hf : ContinuousOn f s) (hs : s ∈ 𝓝 c) :
-    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[>] 0)
+    Tendsto (fun R ↦ ∮ z in C(c, R), (z - c)⁻¹ • f z) (𝓝[≠] 0)
       (𝓝 ((2 * π * I : ℂ) • f c)) := by
   obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp hs
-  refine (hf.continuousAt hs).tendsto_circleIntegral_sub_inv_smul_nhdsGT ?_
+  refine (hf.continuousAt hs).tendsto_circleIntegral_sub_inv_smul_nhdsNE ?_
   filter_upwards [Ioo_mem_nhdsGT hδ] with R hR
   exact (hf.mono ((sphere_subset_ball hR.2).trans hsub)).circleIntegrable hR.1.le

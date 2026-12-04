@@ -211,8 +211,8 @@ theorem mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField :
   have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
   have h := mlieDerivForm_grayVectorField_add hc y (v 0)
   rw [hv]
-  simp only [coe_mpullback, coe_timeDeriv, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h ⊢
+  simp only [coe_mpullback, coe_timeDeriv, Pi.add_apply, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul] at h ⊢
   rw [add_comm, h]
 
 /-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the slice
@@ -315,7 +315,7 @@ theorem grayVectorField_eq_of_kerDistribution_eq
         x ∈
           (mpullback (Prod.mk t₀) (contMDiff_const.prodMk contMDiff_id) α').kerDistribution x := by
       rw [mem_kerDistribution, hprop.self_of_nhds x, h0, zero_smul,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+        FunLike.coe_zero, Pi.zero_apply]
     rw [hker.self_of_nhds x, mem_kerDistribution, hc.self_of_nhds.apply_reebVectorField] at hmem
     exact one_ne_zero hmem
   -- The time derivative of `α'_t = f_t α_t` is `f_t ∂_t α_t + (∂_t f_t) α_t`.
@@ -493,7 +493,7 @@ theorem mfderiv_timeDependentFlowOf_mem_kerDistribution_iff {T : Set ℝ}
       v ∈ (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
   have h₁ := congrArg (· ![v])
     (mpullback_timeDependentFlowOf_apply_eq_exp_integral_grayRate_smul hT hTc hc hZ hZα hs ht h)
-  rw [TauCeti.mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h₁
+  rw [TauCeti.mpullback_apply, _root_.smul_apply, smul_eq_mul] at h₁
   rw [mem_kerDistribution, mem_kerDistribution]
   -- The two evaluations differ by the positive factor `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)`.
   have hv : (fun i ↦ mfderiv I I (timeDependentFlowOf Z s t) x (![v] i)) =

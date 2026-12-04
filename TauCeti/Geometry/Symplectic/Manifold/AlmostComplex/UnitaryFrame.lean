@@ -139,7 +139,7 @@ theorem Compatible.exists_continuous_unitary_frame_of_frame (hJ : σ.Compatible 
       (hJ.isNondegenerate.symplecticFormAt (f y)).unitarization (J.almostComplexStructureAt (f y))
         (φ₀ y : G →ₗ[ℝ] TangentSpace I (f y)) v := by
     simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearMap.metricChangeEquiv_apply,
-      SymplecticForm.unitarization_apply, LinearEquiv.coe_coe,
+      SymplecticForm.unitarization_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, k]
   refine ⟨fun y ↦ ((k y).metricChangeEquiv (hk y)).trans (φ₀ y), ?_, fun y v ↦ ?_,
     fun y v w ↦ ?_, fun y v w ↦ ?_, fun y y' hy hφy v ↦ ?_⟩

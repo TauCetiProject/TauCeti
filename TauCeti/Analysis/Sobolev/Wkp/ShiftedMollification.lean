@@ -177,7 +177,7 @@ private def shiftAverage {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
           (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet (subset_univ _) f)))
 
 private theorem shiftAverage_ae {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) (h : E)
+    (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) (h : E)
     (f : Lp F p (mu.restrict Omega)) :
     shiftAverage hp phi h f =ᵐ[mu.restrict Omega] fun x => smoothField phi f (x + h) := by
   have he := normedBumpLp_extendByZero_ae_eq_convolution hp phi Omega.isOpen.nullMeasurableSet f

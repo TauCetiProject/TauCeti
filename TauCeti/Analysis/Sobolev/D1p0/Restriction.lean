@@ -140,7 +140,7 @@ theorem D1p0.exists_hasWeakFDerivOn (u : D1p0 mu ⊤ p) :
     (fun k ↦ (B k).isOpen.measurableSet) hcompat
   have hsup : (⨆ k, B k) = ⊤ := Opens.coe_inj.1 (by simp [B, iUnion_ball_nat_succ])
   have h : HasWeakFDerivOn mu (⨆ k, B k) q fun x ↦ innerSL ℝ (w x) :=
-    (hasWeakFDerivOn_iSup_iff B).2 fun k ↦ (ha k).congr_ae (hq k).symm
+    (hasWeakFDerivOn_iSup_iff B).2 fun k ↦ (ha k).congr_ae (Filter.EventuallyEq.symm (hq k))
   exact ⟨q, by rwa [hsup] at h⟩
 
 end TauCeti

@@ -177,7 +177,7 @@ theorem hyperbolicTorus_surjective : Function.Surjective (hyperbolicTorus R) := 
       Matrix.cons_val_one] at h
     linear_combination ⅟2 * h - (p 0 * q 0 - p 1 * q 1 - 2) * h2
   have hdet' : ⅟2 * (q 0 * p 1 - p 0 * q 1) = 1 := by
-    rw [← hp_def, ← hq_def, ← LinearEquiv.coe_coe,
+    rw [← hp_def, ← hq_def, ← LinearEquiv.coe_toLinearMap,
       ← det_eq_of_isotropic, ← LinearEquiv.coe_det, hdet, Units.val_one]
   -- The pairing and the determinant give `(p 0 + p 1) (q 0 - q 1) = 4`, so both factors are
   -- units, and isotropy puts `g ![1, 1]` on the line of `![1, 1]` and `g ![1, -1]` on that of
@@ -195,10 +195,10 @@ theorem hyperbolicTorus_surjective : Function.Surjective (hyperbolicTorus R) := 
     linear_combination ⅟2 ^ 2 * h4 + (1 - p 0 * q 0) * (⅟2 * 2 + 1) * h2
   refine ⟨⟨p 0, q 0, ht, by rw [mul_comm, ht]⟩,
     Subtype.ext <| LinearEquiv.toLinearMap_injective <| linearMap_ext_isotropic ?_ ?_⟩
-  · simp only [LinearEquiv.coe_coe, hyperbolicTorus_apply_one_one, hp_def]
+  · simp only [LinearEquiv.coe_toLinearMap, hyperbolicTorus_apply_one_one, hp_def]
     ext i
     fin_cases i <;> simp [hp1]
-  · simp only [LinearEquiv.coe_coe, hyperbolicTorus_apply_one_neg_one, hq_def]
+  · simp only [LinearEquiv.coe_toLinearMap, hyperbolicTorus_apply_one_neg_one, hq_def]
     ext i
     fin_cases i <;> simp [hq1]
 

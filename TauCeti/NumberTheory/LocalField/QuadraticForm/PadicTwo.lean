@@ -13,7 +13,7 @@ public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.HilbertSymbolForm
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Padic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The Hilbert symbol over `ℚ_2`
@@ -373,7 +373,7 @@ theorem toMatrix_hilbertSymbolForm_padicTwo :
   have hcases : ∀ c : ZMod 2, c = 0 ∨ c = 1 := by decide
   have key (x y : SquareClassGroup ℚ_[2]) (e : ZMod 2)
       (h : hilbertSymbolOnSquareClasses x y = (-1 : ℤˣ) ^ e) : hilbertSymbolForm ℚ_[2] x y = e := by
-    rw [← hilbertSign_hilbertSymbolForm] at h
+    rw [← neg_one_uzpow_hilbertSymbolForm] at h
     rcases hcases (hilbertSymbolForm ℚ_[2] x y) with h₁ | h₁ <;>
       rcases hcases e with rfl | rfl <;> simp_all
   ext i j

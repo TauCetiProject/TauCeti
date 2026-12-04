@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Prod
+public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.Order.Cover
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Inversions of a map on a finite set
@@ -36,6 +39,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `f b < f a`.
 * `Finset.prod_univ_inversions`: a product over the inversions of `f` on a whole finite type is the
   double product over all pairs `(i, j)` of the factors at the inversions, and `1` elsewhere.
+* `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
+  `i ⋖ j` removes exactly one inversion.
 * `Finset.notMem_inversions_iff`: for an injective map, a pair `i < j` of elements of `s` is not an
   inversion exactly when `f i < f j`.
 * `Finset.card_inversions_insert`: adjoining a new element `a` to `s` adds the inversions
@@ -59,6 +64,9 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
+* `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a finite linear order is the identity.
+* `exists_covBy_inversion_of_not_monotone`: a non-monotone map on a finite linear order has an
+  adjacent inversion `i ⋖ j` with `f j < f i`.
 -/
 
 public section
@@ -145,6 +153,62 @@ theorem card_inversions_comp_swap_lt {f : α → β} {s : Finset α} {i j : α}
     (card_erase_lt_of_mem h)
   · grind [mem_inversions]
   · grind [mem_inversions]
+
+/-- **Exchanging the values at an adjacent inversion removes exactly that inversion.** If
+`i ⋖ j` are elements of `s` with `f j < f i`, then `f ∘ swap i j`, which takes the value `f j` at
+`i` and `f i` at `j`, has exactly one inversion fewer on `s` than `f`. -/
+theorem card_inversions_comp_swap_add_one {f : α → β} {s : Finset α} {i j : α} (hij : i ⋖ j)
+    (hi : i ∈ s) (hj : j ∈ s) (h : f j < f i) :
+    #(s.inversions (f ∘ Equiv.swap i j)) + 1 = #(s.inversions f) := by
+  have hmem : (i, j) ∈ s.inversions f := mem_inversions.2 ⟨hi, hj, hij.lt, h⟩
+  rw [← card_erase_add_one hmem]
+  congr 1
+  set τ := Equiv.swap i j
+  -- `τ` keeps every pair `a < b` other than `(i, j)` in order, since no element lies strictly
+  -- between `i` and `j`.
+  have key {a b : α} (hab : a < b) (hne : (a, b) ≠ (i, j)) : τ a < τ b := by
+    have ha : ¬(i < a ∧ a < j) := fun h ↦ hij.2 h.1 h.2
+    have hb : ¬(i < b ∧ b < j) := fun h ↦ hij.2 h.1 h.2
+    have := hij.lt
+    rw [Ne, Prod.mk.injEq] at hne
+    simp only [τ, Equiv.swap_apply_def]
+    split_ifs <;> grind
+  have hτ {a : α} (ha : a ∈ s) : τ a ∈ s := by
+    rw [Equiv.swap_apply_def]
+    split_ifs <;> assumption
+  refine card_nbij' (fun p ↦ (τ p.1, τ p.2)) (fun p ↦ (τ p.1, τ p.2)) (fun p hp ↦ ?_)
+    (fun p hp ↦ ?_) (fun p _ ↦ by simp [τ]) (fun p _ ↦ by simp [τ])
+  · obtain ⟨a, b⟩ := p
+    obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
+    -- The pair `(i, j)` is not an inversion of `f ∘ τ`, so `τ` keeps `(a, b)` in order.
+    have hne : (a, b) ≠ (i, j) := by
+      rintro ⟨⟩
+      exact h.not_gt (by simpa [τ] using hf)
+    refine mem_erase.2 ⟨fun he ↦ ?_, mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, hf⟩⟩
+    simp only [Prod.mk.injEq, τ, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left,
+      Equiv.swap_apply_right] at he
+    exact (he.1 ▸ he.2 ▸ hab).not_gt hij.lt
+  · obtain ⟨hne, hp⟩ := mem_erase.1 hp
+    obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
+    exact mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, by simpa [τ] using hf⟩
+
+/-- A monotone permutation of a finite linear order is the identity. -/
+theorem _root_.Equiv.Perm.eq_one_of_monotone [Finite α] {π : Equiv.Perm α} (h : Monotone π) :
+    π = 1 := by
+  have := Fintype.ofFinite α
+  exact DFunLike.ext _ _ fun i ↦ DFunLike.congr_fun
+    (Subsingleton.elim (OrderIso.ofRelIsoLT ⟨π, (h.strictMono_of_injective π.injective).lt_iff_lt⟩)
+      (OrderIso.refl α)) i
+
+/-- A non-monotone map from a finite linear order to a linear order has an adjacent inversion
+`i ⋖ j` with `f j < f i`. -/
+theorem _root_.exists_covBy_inversion_of_not_monotone [Finite α] {f : α → β}
+    (h : ¬ Monotone f) : ∃ i j : α, i ⋖ j ∧ f j < f i := by
+  have := Fintype.ofFinite α
+  let : LocallyFiniteOrder α := Fintype.toLocallyFiniteOrder
+  by_contra hall
+  push Not at hall
+  exact h ((monotone_iff_forall_covBy f).mpr hall)
 
 /-- Adjoining a new element `a` to `s` adds the inversions `(b, a)` with `b < a` and the
 inversions `(a, b)` with `a < b`. -/

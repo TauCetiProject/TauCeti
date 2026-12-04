@@ -11,6 +11,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
+import Mathlib.Logic.Equiv.Sigma
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!

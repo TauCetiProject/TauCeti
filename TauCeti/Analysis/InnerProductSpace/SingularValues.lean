@@ -56,6 +56,8 @@ that `uᵢ = 0` when `σᵢ = 0`. The singular relations hold at every index, wh
 of `A` run over the whole basis without splitting off the kernel.
 
 * `LinearMap.sq_singularValues_antitone`: the squared singular values are nonincreasing.
+* `LinearMap.prod_singularValues_le_prod_range`: a product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular
+  values at indices `f j ≥ j` is at most the product `σ₀ ⋯ σ_{k-1}` of the `k` largest ones.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
@@ -274,6 +276,16 @@ local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 theorem sq_singularValues_antitone : Antitone fun i : ℕ ↦ A.singularValues i ^ 2 :=
   fun _ _ hij ↦ pow_le_pow_left₀ (A.singularValues_nonneg _)
     (A.singularValues_antitone hij) 2
+
+/-- A product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular values at indices `f j ≥ j`, such as the
+singular values indexed by a `k`-subset, is at most the product `σ₀ ⋯ σ_{k-1}` of the `k`
+largest singular values. -/
+theorem prod_singularValues_le_prod_range {k : ℕ} {f : Fin k → ℕ}
+    (hf : ∀ j : Fin k, (j : ℕ) ≤ f j) :
+    ∏ j, A.singularValues (f j) ≤ ∏ i ∈ Finset.range k, A.singularValues i := by
+  rw [← Fin.prod_univ_eq_prod_range]
+  exact Finset.prod_le_prod₀ (fun j _ ↦ A.singularValues_nonneg _)
+    fun j _ ↦ A.singularValues_antitone (hf j)
 
 /-- The **right singular basis** of `A`: the orthonormal eigenbasis `(vᵢ)` of the source Gram
 operator `A† A`, ordered so that `A† A vᵢ = σᵢ² vᵢ` for the singular values
@@ -828,7 +840,7 @@ theorem exists_linearIsometryEquiv_eq_comp_toLin_comp (A : E →ₗ[𝕜] F) {m 
   refine ⟨f.equiv w (.refl _), A.rightSingularBasis.equiv e (.refl _), ?_⟩
   refine A.rightSingularBasis.toBasis.ext fun i ↦ ?_
   simp only [coe_comp, Function.comp_apply, OrthonormalBasis.coe_toBasis, apply_rightSingularBasis,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, OrthonormalBasis.equiv_apply_basis,
     Equiv.refl_apply]
   rw [Matrix.toLin_of_ite_val_eq_apply (d := fun i ↦ (A.singularValues i : 𝕜))]
@@ -882,7 +894,7 @@ theorem exists_orthonormal_eq_sum_singularValues_smul_rankOne (A : E →ₗ[𝕜
   conv_lhs => rw [hA]
   simp only [OrthonormalBasis.toBasis_map, LinearIsometryEquiv.toLinearEquiv_symm,
     Basis.map_apply, OrthonormalBasis.coe_toBasis, LinearIsometryEquiv.coe_symm_toLinearEquiv,
-    coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    coe_comp, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_apply,
     LinearIsometryEquiv.apply_symm_apply, coe_sum, coe_smul, ContinuousLinearMap.coe_coe,
     Finset.sum_apply, Pi.smul_apply, InnerProductSpace.rankOne_apply,

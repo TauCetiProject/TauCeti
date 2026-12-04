@@ -364,6 +364,15 @@ theorem mfderiv_quotientMk (x : E) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x = ContinuousLinearMap.id 𝕜 E :=
   (N.hasMFDerivAt_quotientMk x).mfderiv
 
+/-- The differential of the projection onto a quotient of a normed space by a discrete subgroup
+fixes every tangent vector, the tangent spaces of `E` and of `E ⧸ N` both being `E` by definition.
+In particular the projection relates the lift `z ↦ V (π z)` of a vector field `V` on `E ⧸ N` to
+`V`. -/
+theorem mfderiv_quotientMk_apply (x v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x v = v := by
+  rw [N.mfderiv_quotientMk]
+  rfl
+
 end AddSubgroup
 
 end

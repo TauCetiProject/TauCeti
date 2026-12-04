@@ -418,7 +418,8 @@ private theorem tripleRightCoord_tmul [Fact (q ≠ 0)] (ε δ ζ : ℤˣ) (i j k
         (tmul ℂ (UqSl2 q) (vec q 1 ε a) (tmul ℂ (UqSl2 q) (vec q 1 δ b) (vec q 1 ζ c))) =
       (if (i : ℤ) = a then 1 else 0) *
         ((if (j : ℤ) = b then 1 else 0) * (if (k : ℤ) = c then 1 else 0)) := by
-  simp only [tripleRightCoord, LinearMap.comp_apply, Finsupp.lapply_apply, LinearEquiv.coe_coe,
+  simp only [tripleRightCoord, LinearMap.comp_apply, Finsupp.lapply_apply,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.congr_tmul, LinearEquiv.refl_apply, tensorEquiv_tmul,
     Module.Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul]
   split_ifs <;> simp_all
