@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.PiLex
-public import TauCeti.Combinatorics.Young.RowStandardTableau
+public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
 
 /-!
 # Row Garnir belts and termination of tableau straightening

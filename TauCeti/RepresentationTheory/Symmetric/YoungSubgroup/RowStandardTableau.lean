@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.RowStandardTableau
+public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
 
