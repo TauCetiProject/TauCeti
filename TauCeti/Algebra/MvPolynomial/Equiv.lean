@@ -245,6 +245,17 @@ theorem finSuccEquiv_rename_finRotate (f : MvPolynomial (Fin (n + 1)) R) :
     · simp [finSuccEquiv_X_succ, optionEquivLeft_X_some]
   exact DFunLike.congr_fun h f
 
+/-- Moving the distinguished variable into the coefficients commutes with renaming the
+remaining variables along any map. -/
+theorem optionEquivRight_rename {σ τ : Type*} (f : σ → τ) (p : MvPolynomial (Option σ) R) :
+    optionEquivRight R τ (rename (Option.map f) p) =
+      rename f (optionEquivRight R σ p) := by
+  have h : (optionEquivRight R τ).toAlgHom.comp (rename (Option.map f)) =
+      ((rename f).restrictScalars R).comp (optionEquivRight R σ).toAlgHom := by
+    ext i : 1
+    cases i <;> simp
+  exact DFunLike.congr_fun h p
+
 /-- Moving the polynomial variable into the coefficient ring maps a constant multivariate
 polynomial by the univariate constant-coefficient homomorphism. -/
 theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial σ R) :

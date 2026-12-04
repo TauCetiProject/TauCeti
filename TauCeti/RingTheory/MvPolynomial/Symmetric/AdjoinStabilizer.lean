@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
-public import Mathlib.Algebra.MvPolynomial.Equiv
+public import TauCeti.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import Mathlib.GroupTheory.Perm.Option
 
@@ -43,23 +43,12 @@ section CommSemiring
 
 variable {R σ : Type*} [CommSemiring R]
 
-/-- Moving the distinguished variable into the coefficients commutes with permuting the
-remaining variables. -/
-theorem optionEquivRight_rename (p : MvPolynomial (Option σ) R) (e : Equiv.Perm σ) :
-    optionEquivRight R σ (rename (Equiv.optionCongr e) p) =
-      rename e (optionEquivRight R σ p) := by
-  have h : (optionEquivRight R σ).toAlgHom.comp (rename (Equiv.optionCongr e)) =
-      ((rename e).restrictScalars R).comp (optionEquivRight R σ).toAlgHom := by
-    ext i : 1
-    cases i <;> simp
-  exact DFunLike.congr_fun h p
-
 /-- Moving a distinguished variable into the coefficient ring turns full symmetry into
 symmetry in the remaining variables. -/
 theorem IsSymmetric.optionEquivRight {p : MvPolynomial (Option σ) R}
     (hp : p.IsSymmetric) : (optionEquivRight R σ p).IsSymmetric := by
   intro e
-  rw [← optionEquivRight_rename, hp]
+  rw [← optionEquivRight_rename, ← funext (Equiv.optionCongr_apply e), hp]
 
 end CommSemiring
 
@@ -117,15 +106,11 @@ private theorem optionEquivRight_symm_mem_symmetric_sup_adjoin (p : MvPolynomial
 
 end CommRing
 
-end MvPolynomial
-
-namespace TauCeti
-
 variable (R σ : Type*) [CommRing R] [Finite σ]
 
 /-- Adjoining the distinguished variable to the full symmetric algebra gives the polynomials
 symmetric in the remaining variables, with that variable regarded as a coefficient. -/
-theorem symmetric_sup_adjoin_X_none_eq_comap :
+theorem symmetricSubalgebra_sup_adjoin_X_none_eq_comap :
     symmetricSubalgebra (Option σ) R ⊔ Algebra.adjoin R {X none} =
       ((symmetricSubalgebra σ R[X]).restrictScalars R).comap
         (optionEquivRight R σ).toAlgHom := by
@@ -139,6 +124,12 @@ theorem symmetric_sup_adjoin_X_none_eq_comap :
     simpa only [AlgEquiv.symm_apply_apply] using
       optionEquivRight_symm_mem_symmetric_sup_adjoin (optionEquivRight R σ p) hp
 
+end MvPolynomial
+
+namespace TauCeti
+
+variable (R σ : Type*) [CommRing R] [Finite σ]
+
 /-- Moving the distinguished variable into the coefficients identifies the intermediate
 symmetric algebra with symmetric polynomials over the univariate polynomial ring. -/
 def symmetricAdjoinEquiv :
@@ -146,7 +137,7 @@ def symmetricAdjoinEquiv :
       (symmetricSubalgebra σ R[X]).restrictScalars R :=
   ((optionEquivRight R σ).subalgebraMap _).trans
     (Subalgebra.equivOfEq _ _ (by
-      rw [symmetric_sup_adjoin_X_none_eq_comap,
+      rw [symmetricSubalgebra_sup_adjoin_X_none_eq_comap,
         Subalgebra.map_comap_eq_self_of_surjective (AlgEquiv.surjective _) _]))
 
 /-- The equivalence is the usual operation of moving one variable into the coefficients. -/
@@ -170,30 +161,31 @@ variable {R σ : Type*} [CommRing R] [Finite σ]
 
 /-- A polynomial belongs to the symmetric algebra with one variable adjoined exactly when
 it is fixed by all permutations of the remaining variables. -/
-@[simp] theorem mem_symmetric_sup_adjoin_X_none_iff (p : MvPolynomial (Option σ) R) :
+@[simp] theorem mem_symmetricSubalgebra_sup_adjoin_X_none_iff (p : MvPolynomial (Option σ) R) :
     p ∈ symmetricSubalgebra (Option σ) R ⊔ Algebra.adjoin R {X none} ↔
       ∀ e : Equiv.Perm σ, rename (Equiv.optionCongr e) p = p := by
-  rw [TauCeti.symmetric_sup_adjoin_X_none_eq_comap]
+  rw [symmetricSubalgebra_sup_adjoin_X_none_eq_comap]
   constructor
   · intro hp e
     apply (optionEquivRight R σ).injective
-    rw [optionEquivRight_rename]
+    rw [funext (Equiv.optionCongr_apply e), optionEquivRight_rename]
     exact hp e
   · intro hp e
-    exact (optionEquivRight_rename p e).symm.trans (congrArg (optionEquivRight R σ) (hp e))
+    have he := congrArg (optionEquivRight R σ) (hp e)
+    rw [funext (Equiv.optionCongr_apply e), optionEquivRight_rename] at he
+    exact he
 
 /-- Adjoining one variable to the symmetric polynomials gives the invariants of its
 stabilizer in the full permutation group. -/
-theorem mem_symmetric_sup_adjoin_X_none_iff_stabilizer (p : MvPolynomial (Option σ) R) :
+theorem mem_symmetricSubalgebra_sup_adjoin_X_none_iff_stabilizer (p : MvPolynomial (Option σ) R) :
     p ∈ symmetricSubalgebra (Option σ) R ⊔ Algebra.adjoin R {X none} ↔
       ∀ e : Equiv.Perm (Option σ), e none = none → rename e p = p := by
   classical
-  rw [mem_symmetric_sup_adjoin_X_none_iff]
+  rw [mem_symmetricSubalgebra_sup_adjoin_X_none_iff]
   constructor
   · intro hp e he
     have heq : e.removeNone.optionCongr = e := by
-      rw [map_equiv_removeNone, he, Equiv.swap_self]
-      exact one_mul e
+      rw [map_equiv_removeNone, he, Equiv.swap_self, ← Equiv.Perm.one_def, one_mul]
     simpa only [heq] using hp e.removeNone
   · intro hp e
     exact hp e.optionCongr (by simp)
