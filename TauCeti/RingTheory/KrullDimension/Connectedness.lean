@@ -12,6 +12,7 @@ public import Mathlib.Topology.Connected.Basic
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Spectrum.Prime.Basic
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # The connectedness dimension of a ring
@@ -123,27 +124,6 @@ theorem ringConnectednessDim_eq_zero_of_field (K : Type*) [Field K] :
 
 /-! ### The closed-disconnector description -/
 
-/-- Every point of an open subset of `Spec R` is a specialization of the generic point of a
-component that lies in the same open subset. -/
-private theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R}
-    {U : Set (PrimeSpectrum R)} (hU : IsOpen U) (hz : z ∈ U) :
-    ∃ w : PrimeSpectrum R, w.asIdeal ∈ minimalPrimes R ∧ w ≤ z ∧ w ∈ U := by
-  obtain ⟨P, hP, hPz⟩ := Ideal.exists_minimalPrimes_le (J := z.asIdeal) bot_le
-  exact ⟨⟨P, hP.1.1⟩, hP, hPz, ((le_iff_specializes _ _).mp hPz).mem_open hU hz⟩
-
-/-- Every point of `Spec R` lies on the union of the components on one side of a partition of
-the minimal primes. -/
-private theorem mem_zeroLocus_sInf_or (hM : (minimalPrimes R).Finite) {C : Set (Ideal R)}
-    (hC : C ⊆ minimalPrimes R) (x : PrimeSpectrum R) :
-    x ∈ zeroLocus ((sInf C : Ideal R) : Set R) ∨
-      x ∈ zeroLocus ((sInf (minimalPrimes R \ C) : Ideal R) : Set R) := by
-  obtain ⟨P, hP, hPx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
-  rw [mem_zeroLocus_sInf_iff_of_finite (hM.subset hC),
-    mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset)]
-  by_cases hPC : P ∈ C
-  · exact .inl ⟨P, hPC, hPx⟩
-  · exact .inr ⟨P, ⟨hP, hPC⟩, hPx⟩
-
 /-- **Closed disconnectors bound the connectedness dimension.** If `R` has finitely many minimal
 primes and removing `V(J)` from `Spec R` leaves a space that is not connected (possibly empty),
 then the connectedness dimension of `R` is at most the dimension of `V(J)`. -/
@@ -213,7 +193,7 @@ theorem ringConnectednessDim_eq_iInf (hM : (minimalPrimes R).Finite) :
     (by rw [zeroLocus_sup, Set.compl_inter, Set.union_comm])
     ⟨_, by rw [zeroLocus_sup]; exact fun h ↦ hPC' h.2, hPC'⟩
     ⟨_, by rw [zeroLocus_sup]; exact fun h ↦ hQC h.1, hQC⟩
-  exact (mem_zeroLocus_sInf_or hM hC z).elim hzv hzu
+  exact (mem_zeroLocus_sInf_or_of_finite hM hC z).elim hzv hzu
 
 /-- **Connectedness of the punctured spectrum.** A local ring with finitely many minimal primes
 has connectedness dimension at least one exactly when its punctured spectrum `Spec R ∖ {𝔪}` is

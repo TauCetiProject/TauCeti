@@ -41,7 +41,7 @@ and of `A ⧸ I`.
 * `Ideal.arithmeticRank_congr`: the arithmetic rank depends only on the radical.
 * `Ideal.arithmeticRank_eq_zero_iff`: `ara I = 0` exactly when `I` consists of nilpotents.
 * `Ideal.height_le_arithmeticRank`: in a Noetherian ring, `ht I ≤ ara I` for proper `I`.
-* `IsLocalRing.arithmeticRank_maximalIdeal`: in a Noetherian local ring, `ara 𝔪 = ht 𝔪`.
+* `IsLocalRing.maximalIdeal_arithmeticRank_eq_height`: in a Noetherian local ring, `ara 𝔪 = ht 𝔪`.
 
 ## References
 
@@ -170,7 +170,7 @@ variable (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 
 /-- In a Noetherian local ring the maximal ideal has arithmetic rank equal to its height: some
 system of parameters generates an ideal with radical `𝔪`. -/
-theorem arithmeticRank_maximalIdeal :
+theorem maximalIdeal_arithmeticRank_eq_height :
     (maximalIdeal R).arithmeticRank = (maximalIdeal R).height := by
   refine le_antisymm ?_ (Ideal.height_le_arithmeticRank Ideal.IsPrime.ne_top')
   obtain ⟨s, hs, hcard⟩ := Ideal.exists_finset_card_eq_height_of_isNoetherianRing (maximalIdeal R)
@@ -182,8 +182,8 @@ theorem arithmeticRank_maximalIdeal :
 
 /-- In a Noetherian local ring the maximal ideal has arithmetic rank equal to the Krull
 dimension. -/
-theorem arithmeticRank_maximalIdeal_eq_ringKrullDim :
+theorem maximalIdeal_arithmeticRank_eq_ringKrullDim :
     ((maximalIdeal R).arithmeticRank : WithBot ℕ∞) = ringKrullDim R := by
-  rw [arithmeticRank_maximalIdeal, maximalIdeal_height_eq_ringKrullDim]
+  rw [maximalIdeal_arithmeticRank_eq_height, maximalIdeal_height_eq_ringKrullDim]
 
 end IsLocalRing

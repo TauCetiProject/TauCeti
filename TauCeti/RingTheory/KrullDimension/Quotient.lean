@@ -157,7 +157,8 @@ theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radi
     ringKrullDim (R ⧸ I) ≤ ringKrullDim (R ⧸ J) := by
   rw [ringKrullDim_quotient, ringKrullDim_quotient]
   exact Order.krullDim_le_of_strictMono
-    (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h)) fun _ _ ↦ id
+    (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
+      fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/

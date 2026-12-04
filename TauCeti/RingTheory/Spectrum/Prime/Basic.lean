@@ -16,7 +16,8 @@ Strengthens Mathlib's `PrimeSpectrum.exists_primeSpectrum_prod_le` so that every
 the product contains the given ideal `α`, and extends Mathlib's `PrimeSpectrum.zeroLocus_inf`
 from two ideals to finitely many: a point lies on the union of finitely many closed sets `V(I)`
 exactly when it lies on one of them, so the generic point of an irreducible component `V(P)` lies
-off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`.
+off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`, and the components on the two sides
+of a partition of finitely many minimal primes cover the spectrum.
 
 ## Main results
 
@@ -28,6 +29,8 @@ off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`.
 * `PrimeSpectrum.notMem_zeroLocus_sInf_of_finite`: the generic point of the component `V(P)` of a
   minimal prime `P` lies off the zero locus of the intersection of a finite set of primes that
   does not contain `P`.
+* `PrimeSpectrum.mem_zeroLocus_sInf_or_of_finite`: with finitely many minimal primes, the
+  components on the two sides of a partition of the minimal primes cover the spectrum.
 
 ## Provenance
 
@@ -82,5 +85,20 @@ theorem notMem_zeroLocus_sInf_of_finite {R : Type*} [CommSemiring R] {C : Set (I
   rw [mem_zeroLocus_sInf_iff_of_finite hC]
   rintro ⟨Q, hQ, hQP⟩
   exact hPC (le_antisymm (hP.2 ⟨hCp Q hQ, bot_le⟩ hQP) hQP ▸ hQ)
+
+/-- If `R` has finitely many minimal primes, every point of the prime spectrum lies on the zero
+locus of the intersection of a set `C` of minimal primes or on that of the remaining minimal
+primes: the irreducible components on the two sides of a partition cover the spectrum. -/
+theorem mem_zeroLocus_sInf_or_of_finite {R : Type*} [CommSemiring R]
+    (hM : (minimalPrimes R).Finite) {C : Set (Ideal R)} (hC : C ⊆ minimalPrimes R)
+    (x : PrimeSpectrum R) :
+    x ∈ zeroLocus ((sInf C : Ideal R) : Set R) ∨
+      x ∈ zeroLocus ((sInf (minimalPrimes R \ C) : Ideal R) : Set R) := by
+  obtain ⟨P, hP, hPx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
+  rw [mem_zeroLocus_sInf_iff_of_finite (hM.subset hC),
+    mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset)]
+  by_cases hPC : P ∈ C
+  · exact .inl ⟨P, hPC, hPx⟩
+  · exact .inr ⟨P, ⟨hP, hPC⟩, hPx⟩
 
 end PrimeSpectrum
