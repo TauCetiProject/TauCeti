@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Flat.FilteredFree
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Pure
 public import TauCeti.RingTheory.Flat.Balanced.SingleObj
 
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.CategoryTheory.Presentable.CardinalPure
 
@@ -73,14 +72,15 @@ representable functors. -/
 theorem isFiniteFree_moduleCatEquivModCat_functor_obj_iff (N : ModuleCat.{u} A) :
     ModCat.isFiniteFree (SingleObj Aᵐᵒᵖ) ((moduleCatEquivModCat A).functor.obj N) ↔
       (finiteFreeModuleInclusion A).essImage N := by
+  let ι := (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).ι
   let E := moduleCatEquivModCat.{u} A
+  let P (n : ℕ) := fun _ : Fin n ↦ (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ)
   -- The finite free module `Fin n →₀ A` corresponds to the sum of `n` copies of `Hom(-, ∗)`.
-  let e (n : ℕ) : E.functor.obj (ModuleCat.of A (Fin n →₀ A)) ≅
-      ⨁ fun _ : Fin n ↦ (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ) :=
-    E.functor.mapIso ((Finsupp.linearEquivFunOnFinite A A (Fin n)).toModuleIso ≪≫
-      (ModuleCat.biproductIsoPi fun _ : Fin n ↦ ModuleCat.of A A).symm) ≪≫
-      E.functor.mapBiproduct _ ≪≫ biproduct.mapIso fun _ ↦ moduleCatEquivModCatSelfIso A
-  rw [ModCat.isFiniteFree_iff_exists_iso_biproduct]
+  let e (n : ℕ) : E.functor.obj (ModuleCat.of A (Fin n →₀ A)) ≅ ∐ P n :=
+    ι.preimageIso
+      ((E.functor ⋙ ι).mapIso (Finsupp.linearEquivFunOnFinite A A (Fin n)).toModuleIso ≪≫
+        moduleCatEquivModCatFreeIso A (Fin n) ≪≫ asIso (sigmaComparison ι (P n)))
+  rw [ModCat.isFiniteFree_def]
   constructor
   · rintro ⟨n, Y, ⟨f⟩⟩
     obtain rfl : Y = fun _ ↦ SingleObj.star Aᵐᵒᵖ := funext fun _ ↦ Quiver.SingleObj.ext
