@@ -69,6 +69,8 @@ inversion holds for them (`fourierIntegral_fourierIntegral_prod_baseChange_of_tr
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adeleTensorSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adeleTensorSchwartzBruhat`: functions in `S(V_𝔸)`
   are continuous and integrable for the self-dual measure.
+* `TauCeti.GlobalNumberFields.integrable_comp_equivFun_symm_iff`: integrability for the self-dual
+  measure in the coordinates of any basis of `V`.
 * `TauCeti.GlobalNumberFields.fourierIntegral_baseChange_eq_adelePiFourier`: the transform in the
   coordinates of a basis and its `B`-dual basis.
 * `TauCeti.GlobalNumberFields.fourierIntegral_mem_adeleTensorSchwartzBruhat`: the transform
@@ -200,16 +202,23 @@ theorem continuous_of_mem_adeleTensorSchwartzBruhat {f : 𝔸[K] ⊗[K] V → �
 
 variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)] {B : LinearMap.BilinForm K V}
 
+/-- **Integrability in coordinates**: for a basis `b` of `V`, a function on `V_𝔸` is integrable for
+the self-dual measure exactly when its reading in the coordinates of `b.baseChange 𝔸[K]` is
+integrable for the product of the self-dual measures on `𝔸`. -/
+theorem integrable_comp_equivFun_symm_iff (b : Basis ι K V) {f : 𝔸[K] ⊗[K] V → ℂ} :
+    Integrable (f ∘ (b.baseChange 𝔸[K]).equivFun.symm) (Measure.pi fun _ ↦ adeleSelfDualHaar K) ↔
+      Integrable f (adeleTensorSelfDualHaar K V) := by
+  have he : ⇑(TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm =
+      (b.baseChange 𝔸[K]).equivFun.symm :=
+    funext (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _)
+  rw [← (measurePreserving_equivFunHomeomorph_baseChange b).symm.integrable_comp_emb
+    (MeasurableEquiv.measurableEmbedding _), Homeomorph.toMeasurableEquiv_symm_coe, he]
+
 /-- Schwartz–Bruhat functions on `V_𝔸` are integrable for the self-dual measure. -/
 theorem integrable_of_mem_adeleTensorSchwartzBruhat {f : 𝔸[K] ⊗[K] V → ℂ}
-    (hf : f ∈ adeleTensorSchwartzBruhat K V) : Integrable f (adeleTensorSelfDualHaar K V) := by
-  set b := Module.finBasis K V
-  have h := integrable_of_mem_adelePiSchwartzBruhat ((mem_adeleTensorSchwartzBruhat_iff b).1 hf)
-  convert ((measurePreserving_equivFunHomeomorph_baseChange b).integrable_comp_emb
-    (MeasurableEquiv.measurableEmbedding _)).2 h using 1
-  funext x
-  simp only [comp_apply, Homeomorph.toMeasurableEquiv_coe,
-    TauCeti.ModuleTopology.equivFunHomeomorph_apply, LinearEquiv.symm_apply_apply]
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) : Integrable f (adeleTensorSelfDualHaar K V) :=
+  (integrable_comp_equivFun_symm_iff (Module.finBasis K V)).1 <|
+    integrable_of_mem_adelePiSchwartzBruhat ((mem_adeleTensorSchwartzBruhat_iff _).1 hf)
 
 /-- **The transform on `V_𝔸` in coordinates**: for a basis `b` of `V` and its `B`-dual basis `c`,
 the transform of `f` for `ψ (B_𝔸 (·, ·))` and the self-dual measure, read in the coordinates of
