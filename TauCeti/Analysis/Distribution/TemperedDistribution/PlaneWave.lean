@@ -89,24 +89,6 @@ theorem fourierInv_delta (ξ : E) :
   ext f
   simp [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def, mul_comm]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The Dirac mass is nonzero.** The distribution `δ_ξ` does not vanish on a compactly supported
-test function equal to `1` at `ξ`. -/
-theorem delta_ne_zero (ξ : E) : delta ξ ≠ 0 := by
-  intro h
-  let φ : ContDiffBump ξ := ⟨1, 2, one_pos, one_lt_two⟩
-  let f : 𝓢(E, ℂ) := (φ.hasCompactSupport.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp φ.contDiff)
-  have hf : f ξ = 1 := by
-    -- The `simps` lemma `HasCompactSupport.toSchwartzMap_toFun` is stated for the `toFun` field,
-    -- not for the coercion `⇑f`, so `simp` does not fire on `f ξ`; the `show` matches it up to
-    -- unfolding the coercion and the composition `Complex.ofReal ∘ φ`.
-    rw [show f ξ = (φ ξ : ℂ) from HasCompactSupport.toSchwartzMap_toFun _ _ ξ,
-      φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le), Complex.ofReal_one]
-  have h0 := congrArg (· f) h
-  rw [delta_apply, hf] at h0
-  exact one_ne_zero h0
-
 /-- **A plane wave is nonzero.** The tempered distribution `𝓕⁻ δ_ξ` is nonzero, since its Fourier
 transform is `δ_ξ ≠ 0`. -/
 theorem fourierInv_delta_ne_zero (ξ : E) : 𝓕⁻ (delta ξ) ≠ 0 := fun h ↦

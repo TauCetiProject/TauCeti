@@ -37,8 +37,9 @@ cutoffs need not sum to `1`. This file computes the identity for `T = Id` on the
 * **Enlarged cutoffs.** The cutoffs `θ₀`, equal to `1` on `|ξ| ≤ 2` and `0` on `|ξ| ≥ 3`, and
   `θₖ`, `k ≥ 1`, equal to `1` on `2^{k-1} ≤ |ξ| ≤ 2^{k+1}` and `0` on `|ξ| ≤ 3 · 2^{k-3}` and on
   `|ξ| ≥ 2^{k+2}` (`TauCeti.ReconstructionMultiplierExample.enlargedCutoff`), satisfy
-  `θₖ ψₖ = ψₖ` (`TauCeti.ReconstructionMultiplierExample.enlargedCutoff_mul`). At `3` only `θ₁`
-  and `θ₂` are nonzero, both equal to `1`
+  `θₖ ψₖ = ψₖ`
+  (`TauCeti.ReconstructionMultiplierExample.enlargedCutoff_mul_inhomogeneousLittlewoodPaley`).
+  At `3` only `θ₁` and `θ₂` are nonzero, both equal to `1`
   (`TauCeti.ReconstructionMultiplierExample.enlargedCutoff_three`), so the enlarged cutoffs sum to
   `2` there (`TauCeti.ReconstructionMultiplierExample.hasSum_enlargedCutoff_three`).
 * **The reconstruction multiplier.** The `j = 1` reconstruction multiplier at `3` is
@@ -186,7 +187,7 @@ theorem hasTemperateGrowth_ofReal_enlargedCutoff (k : ℕ) :
 
 /-- **The enlarged cutoffs enlarge the pieces**: `θₖ ψₖ = ψₖ`, since `θₖ = 1` on the support of
 `ψₖ`. -/
-theorem enlargedCutoff_mul (k : ℕ) (ξ : ℝ) :
+theorem enlargedCutoff_mul_inhomogeneousLittlewoodPaley (k : ℕ) (ξ : ℝ) :
     enlargedCutoff k ξ * bump.inhomogeneousLittlewoodPaley k ξ =
       bump.inhomogeneousLittlewoodPaley k ξ := by
   rcases k with _ | k
@@ -258,7 +259,8 @@ theorem enlargedBlock_littlewoodPaleyBlock (k : ℕ) (v : 𝓢'(ℝ, ℂ)) :
     (hasTemperateGrowth_ofReal_enlargedCutoff k)]
   congr 2
   funext ξ
-  rw [Pi.mul_apply, ← Complex.ofReal_mul, mul_comm, enlargedCutoff_mul]
+  rw [Pi.mul_apply, ← Complex.ofReal_mul, mul_comm,
+    enlargedCutoff_mul_inhomogeneousLittlewoodPaley]
 
 /-- The enlarged block multiplies the plane wave `𝓕⁻ δ₃` by `θₖ(3)`. -/
 @[simp]
