@@ -29,6 +29,9 @@ For a graded monoid given by a family of subobjects `𝒜 : ι → S`, Mathlib's
 `SetLike.list_prod_ofFn_mem_graded` places an ordered product of homogeneous elements in the piece
 of the total degree. Its form for the first `n` entries of a natural-indexed family, with the
 total degree written as a sum over `Finset.range n`, is `SetLike.list_prod_ofFn_val_mem_graded`.
+For a family indexed by a multiplicative monoid and closed under multiplication, but without `1`
+in degree `1`, an ordered product of homogeneous elements behind a homogeneous first factor is
+homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mul_mem`).
 
 ## Main definitions
 
@@ -47,6 +50,9 @@ total degree written as a sum over `Finset.range n`, is `SetLike.list_prod_ofFn_
 * `SetLike.list_prod_ofFn_val_mem_graded`: for a graded monoid given by a family of subobjects, the
   ordered product of the first `n` entries of a natural-indexed family of homogeneous elements is
   homogeneous of the total degree.
+* `SetLike.mul_list_prod_ofFn_mem_of_mul_mem`: for a family of subobjects indexed by a
+  multiplicative monoid and closed under multiplication, `b₀ * b₁ ⋯ bₙ` is homogeneous of the
+  product of the degrees.
 -/
 
 public section
@@ -129,3 +135,17 @@ theorem SetLike.list_prod_ofFn_val_mem_graded {S M : Type*} [AddCommMonoid ι] [
   have h := SetLike.list_prod_ofFn_mem_graded (fun j : Fin n ↦ e j) (fun j : Fin n ↦ b j)
     fun j ↦ hb j j.isLt
   rwa [List.sum_ofFn, Fin.sum_univ_eq_sum_range (fun i ↦ e i)] at h
+
+/-- For a family of subobjects `𝒜` indexed by a multiplicative monoid and closed under
+multiplication, `b₀ * b₁ ⋯ bₙ` lies in `𝒜 (h * k₁ ⋯ kₙ)` for `b₀ ∈ 𝒜 h` and `bᵢ ∈ 𝒜 kᵢ`. Unlike
+`SetLike.list_prod_ofFn_mem_graded`, this does not need `1 ∈ 𝒜 1`. -/
+theorem SetLike.mul_list_prod_ofFn_mem_of_mul_mem {S M : Type*} [Monoid ι] [Monoid M]
+    [SetLike S M] (𝒜 : ι → S)
+    (hmul : ∀ {i j : ι} {a b : M}, a ∈ 𝒜 i → b ∈ 𝒜 j → a * b ∈ 𝒜 (i * j)) {n : ℕ}
+    {k : Fin n → ι} {b : Fin n → M} (hb : ∀ i, b i ∈ 𝒜 (k i)) {h : ι} {b₀ : M} (hb₀ : b₀ ∈ 𝒜 h) :
+    b₀ * (List.ofFn b).prod ∈ 𝒜 (h * (List.ofFn k).prod) := by
+  induction n generalizing h b₀ with
+  | zero => simpa using hb₀
+  | succ n ih =>
+    simp only [List.ofFn_succ, List.prod_cons, ← mul_assoc]
+    exact ih (fun i ↦ hb i.succ) (hmul hb₀ (hb 0))
