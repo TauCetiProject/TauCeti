@@ -22,14 +22,8 @@ identities that splitting gives on the *real* side:
 * the finite restriction `W.finiteRestriction s : 𝒮(V) →L[ℂ] 𝒮_f`, the second tensor
   factor of a datum, characterized by
   `W.realIntegrated s v f = v ⊗ₜ W.finiteRestriction s f`;
-* the pairing formulas for the integrated representation and its vacuum projection
-  `W.projReal s` that follow from the tensor factorization.
-
-These are model identities for the space of data `𝒮(V)` of §3.4: they are not theta
-functions. The theta value and the entire theta function of a datum, which in the
-source are defined through the theta functional and its quasi-periodicity law, are
-not part of this file: what is proved here is the tensor-factorization layer, whose
-statements are independent of any theta functional.
+* the pairing formulas for the real insertion `v ⊗ f = W.realIntegrated s v f` and its
+  vacuum projection `pr_∞ f = W.projReal s f` that follow from the tensor factorization.
 
 ## Attribution
 
@@ -38,12 +32,7 @@ representation, following the source formalization ShortProof (lsernau/grh-lean 
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `src/Lib/Weil/MixedModel/RealTheta.lean`): the finite restriction of a datum, the
 tensor factorization of the integrated real representation, and the pairing formulas
-for it. In ShortProof the same file also carries the theta value and the entire theta
-function of a datum, stated for functions on the space of data equipped with its
-theta functional `θ(f) = θ(ϱ(·) f)` and its quasi-periodicity law; the theta objects
-themselves are not part of this file. What is proved here is exactly the
-part of the layer that the reproducing-model reading supports on its own: the
-tensor-factorization identities of the splitting.
+for it.
 -/
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
@@ -60,7 +49,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {n : Type*} [Fintype n] [DecidableEq n] [DecidableEq (InfinitePlace E)]
 
 /-- The finite vacuum is a vacuum for the finite datum with respect to the finite
-vector measure `λ` (the product of the local Haar measures giving `Ôⁿ` mass one). -/
+vector measure `λ` (the product of the local Haar measures giving `Ôⁿ` mass one).
+The same instance for the unfolded product measure is
+`TauCeti.WeilData.isVacuum_finiteVacuum_pi`; it does not apply here, since
+`finiteVectorMeasure` is not unfolded by instance resolution, so the mass-one
+computation is repeated for the folded measure. -/
 instance isVacuum_finiteDatum_finiteVectorMeasure :
     (W.finiteDatum n).IsVacuum (finiteVectorMeasure (𝓞 E) E n) (W.finiteVacuum n) :=
   W.isVacuum_finiteVacuum (by
@@ -69,8 +62,8 @@ instance isVacuum_finiteDatum_finiteVectorMeasure :
 
 /-- The finite restriction of a datum: the second tensor factor of `f : 𝒮(V)` in the
 orthogonal-sum splitting of the space of data, i.e. the element `r f` of the finite
-reproducing model characterized by `ϱ.integrated v f = v ⊗ₜ r f` for the integrated
-real representation. -/
+reproducing model characterized by `v ⊗ f = v ⊗ₜ r f` for every Fock vector `v`, where
+`v ⊗ f` is the real insertion and `⊗ₜ` is the tensor product of the splitting. -/
 noncomputable def finiteRestriction (s : n → ℤˣ) :
     W.spaceOfData s →L[ℂ]
       ReproducingModel (W.finiteDatum n) (finiteVectorMeasure (𝓞 E) E n)
@@ -79,6 +72,9 @@ noncomputable def finiteRestriction (s : n → ℤˣ) :
     (μ₁ := Fock.measure (InfinitePlace E × n))
     (μ₂ := finiteVectorMeasure (𝓞 E) E n)).choose
 
+/-- The finite restriction of a datum, evaluated at a finite adelic vector `z`, is the
+value of the datum at the adelic vector with real coordinate `0` and finite coordinate
+`z`: `(r f)(z) = f(0, z)` in the real and finite coordinates. -/
 @[simp]
 theorem finiteRestriction_apply (s : n → ℤˣ) (f : W.spaceOfData s)
     (z : n → 𝔸ᶠ[E]) : W.finiteRestriction s f z = f (W.coordEquiv (0, z)) := by
@@ -89,6 +85,16 @@ theorem finiteRestriction_apply (s : n → ℤˣ) (f : W.spaceOfData s)
     rw [adelicOrthogonalSum_equiv]
   rw [he] at h
   exact h
+
+/-- Restricting the Heisenberg representation of the space of data to the real summand
+of the orthogonal-sum splitting acts along the real vectors: the restriction at a real
+coordinate `y` is the Heisenberg operator at `realVec y`. -/
+theorem restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
+    (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
+    ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)) y f =
+      W.dataHeisenbergRep s (W.realVec y) f := by
+  rw [HeisenbergDatum.Representation.restrictLeft_apply, adelicOrthogonalSum_equiv,
+    coordEquiv_apply, finCoord_apply, smul_zero, ← realVec_apply]
 
 /-- The integrated real representation of a datum is the tensor product of the Fock
 vector with the finite restriction of the datum. -/
@@ -129,10 +135,8 @@ theorem map_realIntegrated_eq_integral_realVec (s : n → ℤˣ)
       ∫ y, v y • T (W.dataHeisenbergRep s (W.realVec y) f)
         ∂(Fock.measure (InfinitePlace E × n)) := by
   have hpt : ∀ y, ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)) y f =
-      W.dataHeisenbergRep s (W.realVec y) f := by
-    intro y
-    rw [HeisenbergDatum.Representation.restrictLeft_apply, adelicOrthogonalSum_equiv,
-      coordEquiv_apply, finCoord_apply, smul_zero, ← realVec_apply]
+      W.dataHeisenbergRep s (W.realVec y) f :=
+    fun y ↦ W.restrictLeft_adelicOrthogonalSum_apply s y f
   have h := ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)).map_integrated
     (μ := Fock.measure (InfinitePlace E × n)) (e := Fock.gaussian (InfinitePlace E × n)) T v f
   simp only [hpt] at h
@@ -157,12 +161,20 @@ theorem innerSL_realIntegrated (s : n → ℤˣ)
     (W.adelicOrthogonalSum s).innerSL_tmul, projReal_eq_tmul, projReal_eq_tmul,
     (W.adelicOrthogonalSum s).innerSL_tmul, hvac, one_mul]
 
-/-- An integrated datum that vanishes for every Fock vector has vanishing vacuum
-projection: if `∫ v f = 0` for all `v`, then `P f = 0`. -/
-theorem eq_zero_of_realIntegrated_eq_zero (s : n → ℤˣ) {f : W.spaceOfData s}
-    (hf : ∀ v : FockSpace (blockSign (InfinitePlace E) s), W.realIntegrated s v f = 0) :
-    W.projReal s f = 0 := by
-  rw [projReal_apply]
-  exact hf _
+/-- The real insertion detects the Fock factor away from the kernel of the real
+projection: if `pr_∞ f ≠ 0` and `v ⊗ f = 0`, then `v = 0`. -/
+theorem eq_zero_of_realIntegrated_eq_zero (s : n → ℤˣ)
+    {v : FockSpace (blockSign (InfinitePlace E) s)} {f : W.spaceOfData s}
+    (hf : W.projReal s f ≠ 0) (h : W.realIntegrated s v f = 0) : v = 0 := by
+  have hpf : ReproducingModel.innerSL (W.projReal s f) (W.projReal s f) ≠ 0 :=
+    fun hh ↦ hf (ReproducingModel.eq_zero_of_innerSL_self hh)
+  have hvv : ReproducingModel.innerSL v v = 0 := by
+    have h2 := W.innerSL_realIntegrated s v v f f
+    rw [h] at h2
+    have h00 : ReproducingModel.innerSL (0 : W.spaceOfData s) (0 : W.spaceOfData s) = 0 := by
+      simp
+    rw [h00] at h2
+    exact (mul_eq_zero.mp h2.symm).resolve_right hpf
+  exact ReproducingModel.eq_zero_of_innerSL_self hvv
 
 end TauCeti.WeilData
