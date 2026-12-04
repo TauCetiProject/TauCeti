@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -71,7 +70,7 @@ derivative is proved here by exchanging partial derivatives instead of a uniform
 public section
 
 open Filter Set
-open scoped Real Topology ContDiff
+open scoped Real Topology
 
 namespace Complex
 
@@ -89,50 +88,6 @@ private theorem add_one_ne_intCast {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (n :
 /-- If `ν` is not an integer, neither is `ν − 1`. -/
 private theorem sub_one_ne_intCast {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (n : ℤ) : ν - 1 ≠ n :=
   fun h => hν (n + 1) (by push_cast; linear_combination h)
-
-/-- Two continuous functions of the order that agree off the integers agree everywhere. -/
-private theorem eq_of_continuous_of_forall_ne_intCast {f g : ℂ → ℂ} (hf : Continuous f)
-    (hg : Continuous g) (h : ∀ ν : ℂ, (∀ n : ℤ, ν ≠ n) → f ν = g ν) (ν : ℂ) : f ν = g ν := by
-  by_cases hν : ∀ n : ℤ, ν ≠ n
-  · exact h ν hν
-  push Not at hν
-  obtain ⟨n, rfl⟩ := hν
-  have hfg : f =ᶠ[𝓝[≠] (n : ℂ)] g := by
-    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
-      self_mem_nhdsWithin] with μ hμ hne
-    exact h μ (TauCeti.ne_intCast_of_mem_ball hμ hne)
-  exact tendsto_nhds_unique ((hf.tendsto _).mono_left nhdsWithin_le_nhds)
-    (((hg.tendsto _).mono_left nhdsWithin_le_nhds).congr' hfg.symm)
-
-/-- For `G` analytic at `(a, b)`, the derivative in `w` at `b` of `w ↦ ∂_μ G(μ, w)|_{μ=a}`
-is `∂_μ (∂_w G(μ, w)|_{w=b})|_{μ=a}`: the mixed partial derivatives agree. -/
-private theorem hasDerivAt_deriv_left_of_analyticAt {G : ℂ × ℂ → ℂ} {a b : ℂ}
-    (hG : AnalyticAt ℂ G (a, b)) :
-    HasDerivAt (fun w => deriv (fun μ => G (μ, w)) a)
-      (deriv (fun μ => deriv (fun w => G (μ, w)) b) a) b := by
-  have hev := hG.eventually_analyticAt
-  have hG' := hG.fderiv.differentiableAt.hasFDerivAt
-  have hsymm := (hG.contDiffAt : ContDiffAt ℂ ω G (a, b)).isSymmSndFDerivAt_of_omega
-  have h1 : ∀ᶠ w in 𝓝 b, deriv (fun μ => G (μ, w)) a = fderiv ℂ G (a, w) (1, 0) := by
-    filter_upwards [((continuous_const.prodMk continuous_id).tendsto b).eventually hev] with w hw
-    exact (hw.differentiableAt.hasFDerivAt.comp_hasDerivAt a
-      ((hasDerivAt_id' a).prodMk (hasDerivAt_const a w))).deriv
-  have h2 : ∀ᶠ μ in 𝓝 a, deriv (fun w => G (μ, w)) b = fderiv ℂ G (μ, b) (0, 1) := by
-    filter_upwards [((continuous_id.prodMk continuous_const).tendsto a).eventually hev] with μ hμ
-    exact (hμ.differentiableAt.hasFDerivAt.comp_hasDerivAt b
-      ((hasDerivAt_const b μ).prodMk (hasDerivAt_id' b))).deriv
-  have c₁ := hG'.comp_hasDerivAt b ((hasDerivAt_const b a).prodMk (hasDerivAt_id' b))
-  have k₁ := c₁.clm_apply (hasDerivAt_const b ((1 : ℂ), (0 : ℂ)))
-  have hd1 : HasDerivAt (fun w => fderiv ℂ G (a, w) (1, 0))
-      (fderiv ℂ (fderiv ℂ G) (a, b) (0, 1) (1, 0)) b :=
-    k₁.congr_deriv (by rw [map_zero, add_zero])
-  have c₂ := hG'.comp_hasDerivAt a ((hasDerivAt_id' a).prodMk (hasDerivAt_const a b))
-  have k₂ := c₂.clm_apply (hasDerivAt_const a ((0 : ℂ), (1 : ℂ)))
-  have hd2 : HasDerivAt (fun μ => fderiv ℂ G (μ, b) (0, 1))
-      (fderiv ℂ (fderiv ℂ G) (a, b) (1, 0) (0, 1)) a :=
-    k₂.congr_deriv (by rw [map_zero, add_zero])
-  rw [(hd2.congr_of_eventuallyEq h2).deriv, hsymm]
-  exact hd1.congr_of_eventuallyEq h1
 
 /-- At `z = 0`, the order derivative `∂_ν J_ν(0)` vanishes everywhere: `ν ↦ J_ν(0)` is the
 indicator of `{0}`, locally constant off `0` and not differentiable at `0`. -/
@@ -175,10 +130,12 @@ theorem besselY_sub_one_add_besselY_add_one (ν z : ℂ) :
   rcases eq_or_ne z 0 with rfl | hz
   · simp [besselY_zero_right]
   have hY := (differentiable_besselY_left hz).continuous
-  refine eq_of_continuous_of_forall_ne_intCast
+  refine congrFun (Continuous.ext_on
     (f := fun ν => besselY (ν - 1) z + besselY (ν + 1) z) (g := fun ν => 2 * ν / z * besselY ν z)
+    dense_integerComplement
     ((hY.comp (continuous_sub_right 1)).add (hY.comp (continuous_id.add continuous_const)))
-    (((continuous_const.mul continuous_id).div_const z).mul hY) (fun ν hν => ?_) ν
+    (((continuous_const.mul continuous_id).div_const z).mul hY) fun ν hν' => ?_) ν
+  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
   have hJ₁ := besselJ_sub_one_add_besselJ_add_one ν hz
   have hJ₂ := besselJ_sub_one_add_besselJ_add_one (-ν) hz
   simp only [besselY_eq_div_sin hν, besselY_eq_div_sin (sub_one_ne_intCast hν),
@@ -204,9 +161,13 @@ private theorem hasDerivAt_deriv_besselJ_left (μ : ℂ) {z : ℂ} (hz : z ∈ s
       (besselJ μ z / z + μ / z * deriv (fun ν => besselJ ν z) μ -
         deriv (fun ν => besselJ ν z) (μ + 1)) z := by
   have hJ := differentiable_besselJ_left (slitPlane_ne_zero hz)
-  refine (hasDerivAt_deriv_left_of_analyticAt
-    (analyticAt_uncurry_besselJ (p := (μ, z)) hz)).congr_deriv ?_
-  dsimp only
+  have hA := analyticAt_uncurry_besselJ (p := (μ, z)) hz
+  have hc := deriv_deriv_comm (g := fun q : ℂ × ℂ => besselJ q.1 q.2) (t := μ) (x := z)
+    hA.contDiffAt
+  refine ((TauCeti.contDiffAt_deriv_slice_left (n := 1) hA.contDiffAt).differentiableAt
+    one_ne_zero).hasDerivAt.congr_deriv ?_
+  dsimp only at hc ⊢
+  rw [← hc]
   have h2 : HasDerivAt (fun ν => ν / z * besselJ ν z - besselJ (ν + 1) z)
       (1 / z * besselJ μ z + μ / z * deriv (fun ν => besselJ ν z) μ -
         deriv (fun ν => besselJ ν z) (μ + 1)) μ :=
@@ -373,13 +334,13 @@ theorem besselJ_add_one_mul_besselY_sub (ν z : ℂ) :
   · simp [besselY_zero_right]
   have hJ := differentiable_besselJ_left hz
   have hY := differentiable_besselY_left hz
-  refine eq_of_continuous_of_forall_ne_intCast
+  refine congrFun (Continuous.ext_on
     (f := fun ν => besselJ (ν + 1) z * besselY ν z - besselJ ν z * besselY (ν + 1) z)
-    (g := fun _ => 2 / (π * z))
+    (g := fun _ => 2 / (π * z)) dense_integerComplement
     (((hJ.continuous.comp (continuous_id.add continuous_const)).mul hY.continuous).sub
       (hJ.continuous.mul (hY.continuous.comp (continuous_id.add continuous_const))))
-    continuous_const
-    (fun ν hν => ?_) ν
+    continuous_const fun ν hν' => ?_) ν
+  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
   have hs := sin_mul_pi_ne_zero hν
   have h := besselJ_mul_besselJ_neg_sub_one_add ν z
   simp only [besselY_eq_div_sin hν, besselY_eq_div_sin (add_one_ne_intCast hν), add_mul,
@@ -408,22 +369,21 @@ noncomputable def hankelH1 (ν z : ℂ) : ℂ := besselJ ν z + I * besselY ν z
 @[pp_nodot]
 noncomputable def hankelH2 (ν z : ℂ) : ℂ := besselJ ν z - I * besselY ν z
 
-/-- A combination `f + c g` of two holomorphic solutions of Bessel's equation at `z` solves it at
-`z`. -/
-private theorem bessel_ode_add_const_mul {f g : ℂ → ℂ} {ν z : ℂ} (c : ℂ) (hz : z ∈ slitPlane)
-    (hf : AnalyticOnNhd ℂ f slitPlane) (hg : AnalyticOnNhd ℂ g slitPlane)
+/-- A combination `f + c g` of two solutions of Bessel's equation at `z` that are holomorphic at
+`z` solves it at `z`. -/
+private theorem bessel_ode_add_const_mul {f g : ℂ → ℂ} {ν z : ℂ} (c : ℂ)
+    (hf : AnalyticAt ℂ f z) (hg : AnalyticAt ℂ g z)
     (hfo : z ^ 2 * deriv^[2] f z + z * deriv f z + (z ^ 2 - ν ^ 2) * f z = 0)
     (hgo : z ^ 2 * deriv^[2] g z + z * deriv g z + (z ^ 2 - ν ^ 2) * g z = 0) :
     z ^ 2 * deriv^[2] (fun w => f w + c * g w) z + z * deriv (fun w => f w + c * g w) z +
       (z ^ 2 - ν ^ 2) * (f z + c * g z) = 0 := by
   have hd : deriv (fun w => f w + c * g w) =ᶠ[𝓝 z] fun w => deriv f w + c * deriv g w := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    exact ((hf w hw).differentiableAt.hasDerivAt.add
-      ((hg w hw).differentiableAt.hasDerivAt.const_mul c)).deriv
+    filter_upwards [hf.eventually_analyticAt, hg.eventually_analyticAt] with w hfw hgw
+    exact (hfw.differentiableAt.hasDerivAt.add (hgw.differentiableAt.hasDerivAt.const_mul c)).deriv
   have h2 : deriv (fun w => deriv f w + c * deriv g w) z =
       deriv (deriv f) z + c * deriv (deriv g) z :=
-    ((hf z hz).deriv.differentiableAt.hasDerivAt.add
-      ((hg z hz).deriv.differentiableAt.hasDerivAt.const_mul c)).deriv
+    (hf.deriv.differentiableAt.hasDerivAt.add
+      (hg.deriv.differentiableAt.hasDerivAt.const_mul c)).deriv
   rw [Function.iterate_succ_apply', Function.iterate_one] at hfo hgo ⊢
   rw [hd.deriv_eq, h2, hd.eq_of_nhds]
   linear_combination hfo + c * hgo
@@ -460,7 +420,7 @@ theorem deriv_hankelH2 (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem hankelH1_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     z ^ 2 * deriv^[2] (hankelH1 ν) z + z * deriv (hankelH1 ν) z +
       (z ^ 2 - ν ^ 2) * hankelH1 ν z = 0 :=
-  bessel_ode_add_const_mul I hz (analyticOnNhd_besselJ ν) (analyticOnNhd_besselY ν)
+  bessel_ode_add_const_mul I (analyticAt_besselJ ν hz) (analyticOnNhd_besselY ν z hz)
     (besselJ_ode ν hz) (besselY_ode ν hz)
 
 /-- Bessel's equation (DLMF 10.2.1) for `H⁽²⁾_ν` on the slit plane, for every order `ν`. -/
@@ -468,7 +428,8 @@ theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     z ^ 2 * deriv^[2] (hankelH2 ν) z + z * deriv (hankelH2 ν) z +
       (z ^ 2 - ν ^ 2) * hankelH2 ν z = 0 := by
   rw [hankelH2_eq]
-  exact bessel_ode_add_const_mul (-I) hz (analyticOnNhd_besselJ ν) (analyticOnNhd_besselY ν)
+  exact bessel_ode_add_const_mul (-I) (analyticAt_besselJ ν hz)
+    (analyticOnNhd_besselY ν z hz)
     (besselJ_ode ν hz) (besselY_ode ν hz)
 
 /-- The first identity of DLMF 10.6.1 for `H⁽¹⁾_ν`. -/
