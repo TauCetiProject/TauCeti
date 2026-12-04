@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.CyclicInvariants.SemiInvariant
 
 /-!
 # The zonal polynomials of `SO(n)`
@@ -196,23 +197,21 @@ theorem natDegree_zonalPolynomial {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
 coefficient of `tʲ` in `ω_{n,l}` vanishes when `l - j` is odd. -/
 theorem coeff_zonalPolynomial_eq_zero_of_not_even {n l j : ℕ} (hn : 2 ≤ n)
     (hpar : ¬Even (l - j)) : (zonalPolynomial n l).coeff j = 0 := by
-  -- for `j > l` the difference `l - j` is `0`, which is even
-  have hj : j ≤ l := by
-    by_contra h
-    exact hpar (by rw [Nat.sub_eq_zero_of_le (by omega)]; exact ⟨0, rfl⟩)
-  have he := congrArg (fun p : ℝ[X] ↦ p.coeff j) (zonalPolynomial_comp_neg hn l)
-  have hneg : (-(X : ℝ[X])) = C (-1) * X := by simp
-  simp only [hneg, comp_C_mul_X_coeff, ← C_neg, ← C_1, ← map_pow, coeff_C_mul] at he
-  have hl : (-1 : ℝ) ^ l = -((-1 : ℝ) ^ j) := by
-    rw [← Nat.add_sub_of_le hj, pow_add,
-      (Nat.not_even_iff_odd.mp hpar).neg_one_pow, mul_neg_one]
-  rw [hl] at he
-  rcases neg_one_pow_eq_or ℝ j with hh | hh <;> rw [hh] at he <;> linarith
+  have hp : (zonalPolynomial n l).comp (C (-1) * X) =
+      C ((-1 : ℝ) ^ l) * zonalPolynomial n l := by
+    simpa using zonalPolynomial_comp_neg hn l
+  apply ((zonalPolynomial n l).comp_C_mul_X_eq_C_pow_mul_iff (by decide : 0 < 2)
+    (IsPrimitiveRoot.neg_one 0 (by decide))).mp hp j
+  intro hmod
+  apply hpar
+  rw [Nat.even_iff]
+  omega
 
 /-! ### Derivative and differential equation -/
 
 /-- **Derivative.** `ω_{n,l+1}' = ((l + 1)(l + n - 1)/(n - 1)) ω_{n+2,l}`. For `n = 1` both
-sides vanish, by the convention `x / 0 = 0`; for `n = 0` both sides are junk. -/
+sides vanish, by the convention `x / 0 = 0`. At `n = 0` this is a nonsingular algebraic
+extension without the spherical interpretation. -/
 theorem derivative_zonalPolynomial (n l : ℕ) :
     derivative (zonalPolynomial n (l + 1)) =
       C (((l : ℝ) + 1) * ((l : ℝ) + n - 1) / ((n : ℝ) - 1)) * zonalPolynomial (n + 2) l := by
@@ -249,7 +248,8 @@ theorem zonalPolynomial_ode {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
     intro h
     rcases Nat.lt_or_gt_of_ne hn with hn | hn
     · obtain rfl : n = 0 := by omega
-      have h2 : 2 * k = 1 := by exact_mod_cast (show ((2 * k : ℕ) : ℝ) = 1 by push_cast; linarith)
+      have hreal : ((2 * k : ℕ) : ℝ) = 1 := by push_cast; linarith
+      have h2 : 2 * k = 1 := by exact_mod_cast hreal
       omega
     · have : (2 : ℝ) ≤ n := by exact_mod_cast hn
       have : (0 : ℝ) ≤ k := k.cast_nonneg

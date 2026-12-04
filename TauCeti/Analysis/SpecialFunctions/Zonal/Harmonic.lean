@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Analysis.MvPolynomial.LinearForm
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.MvPolynomial.Laplacian
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # The zonal harmonics of `ℝⁿ`
@@ -67,27 +68,6 @@ open Polynomial
 open scoped InnerProductSpace Topology Matrix.UnitaryGroup
 
 namespace TauCeti
-
-/-- The linear form `x ↦ ⟪η, x⟫` as a polynomial on `ℝⁿ`. -/
-noncomputable def linearForm {n : ℕ} (η : EuclideanSpace ℝ (Fin n)) : MvPolynomial (Fin n) ℝ :=
-  ∑ i, MvPolynomial.C (η i) * MvPolynomial.X i
-
-/-- The linear form is `∑ᵢ ηᵢ Xᵢ`. -/
-theorem linearForm_def {n : ℕ} (η : EuclideanSpace ℝ (Fin n)) :
-    linearForm η = ∑ i, MvPolynomial.C (η i) * MvPolynomial.X i := by
-  rw [linearForm]
-
-/-- Evaluation of the linear form at `x` is the inner product `⟪η, x⟫`. -/
-@[simp]
-theorem eval_linearForm {n : ℕ} (η x : EuclideanSpace ℝ (Fin n)) :
-    MvPolynomial.eval (fun i ↦ x i) (linearForm η) = ⟪η, x⟫_ℝ := by
-  simp [linearForm_def, PiLp.inner_apply, mul_comm]
-
-/-- The linear form is homogeneous of degree `1`. -/
-theorem isHomogeneous_linearForm {n : ℕ} (η : EuclideanSpace ℝ (Fin n)) :
-    (linearForm η).IsHomogeneous 1 :=
-  MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦
-    (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X ℝ j)
 
 /-- The **zonal harmonic** `Z_{l,η}` is the parity-restricted homogenization
 `∑_{j ≤ l, j ≡ l (mod 2)} c_j ⟪η, x⟫ʲ |x|^{l-j}` of `ω_{n,l}` in `⟪η, x⟫` and `|x|²`.
@@ -150,8 +130,8 @@ theorem eval_zonalHarmonic_of_ne_zero {n : ℕ} (hn : 2 ≤ n) (l : ℕ)
   · rw [ite_eq_right hpar, coeff_zonalPolynomial_eq_zero_of_not_even hn hpar, zero_mul, mul_zero]
 
 /-- Away from the origin the Laplacian of `x ↦ Z_{l,η}(x)` vanishes, for `n ≥ 2` and a unit
-vector `η`: there `Z_{l,η}` is `|x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)`, whose Laplacian is the left side of
-the differential equation of `ω_{n,l}`. -/
+vector `η`: there `Z_{l,η}` is `|x|ˡ ω_{n,l}(⟪η, x⟫ / |x|)`, whose Laplacian is `|x|^{l-2}` times
+the left side of the differential equation of `ω_{n,l}`, evaluated at `⟪η, x⟫ / |x|`. -/
 private theorem laplacian_eval_zonalHarmonic_of_ne_zero {n : ℕ} (hn : 2 ≤ n) (l : ℕ)
     {η : EuclideanSpace ℝ (Fin n)} (hη : ‖η‖ = 1) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
     Laplacian.laplacian (fun y : EuclideanSpace ℝ (Fin n) ↦
@@ -174,7 +154,7 @@ private theorem laplacian_eval_zonalHarmonic_of_ne_zero {n : ℕ} (hn : 2 ≤ n)
   simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_one, eval_X, eval_C, eval_zero] at he
   rw [hderiv, finrank_euclideanSpace_fin]
   simp only [Polynomial.deriv]
-  rw [mul_eq_zero_of_right]
+  refine mul_eq_zero_of_right _ ?_
   linear_combination he
 
 /-- **The zonal harmonic is harmonic of degree `l`**, for `n ≥ 2` and a unit vector `η`
@@ -202,6 +182,14 @@ theorem eval_zonalHarmonic {n : ℕ} (hn : 2 ≤ n) (l : ℕ) (η : EuclideanSpa
   rw [eval_zonalHarmonic_of_ne_zero hn l η (norm_ne_zero_iff.mp (by rw [hx]; norm_num)), hx]
   simp
 
+/-- A zonal harmonic takes the value `1` at its unit axis, for `n ≥ 2`. -/
+@[simp]
+theorem eval_zonalHarmonic_self {n : ℕ} (hn : 2 ≤ n) (l : ℕ)
+    {η : EuclideanSpace ℝ (Fin n)} (hη : ‖η‖ = 1) :
+    MvPolynomial.eval (fun i ↦ η i) (zonalHarmonic n l η) = 1 := by
+  rw [eval_zonalHarmonic hn l η hη, real_inner_self_eq_norm_sq, hη, one_pow,
+    zonalPolynomial_eval_one]
+
 /-- The value of a zonal harmonic depends only on the inner product with its axis and the
 norm of the evaluation point. -/
 theorem eval_zonalHarmonic_eq_of_inner_eq {n : ℕ} (l : ℕ)
@@ -223,6 +211,6 @@ theorem eval_smul_zonalHarmonic {n : ℕ} (l : ℕ) (η : EuclideanSpace ℝ (Fi
       MvPolynomial.eval (fun i ↦ x i) (zonalHarmonic n l η) := by
   apply eval_zonalHarmonic_eq_of_inner_eq
   · rw [← inner_smul_smul_of_isIsometricSMul k η x, MulAction.mem_stabilizer_iff.mp hk]
-  · exact (isometry_smul _ k).norm_map_of_map_zero (smul_zero k) x
+  · exact IsIsometricSMul.norm_smul k x
 
 end TauCeti
