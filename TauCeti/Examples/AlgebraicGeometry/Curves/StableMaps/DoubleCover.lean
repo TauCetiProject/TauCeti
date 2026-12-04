@@ -68,16 +68,11 @@ theorem degree_doubleCover : (doubleCover k).degree k (twistingClassOne k) = 2 :
     eulerDegree_twistingSheaf]
   norm_num
 
-/-- **The double cover has degree `2 > 0` with respect to `𝒪(1)` on its only component.** -/
-theorem componentDegree_doubleCover :
-    (doubleCover k).componentDegree k ⊤ (twistingClassOne k) = 2 := by
-  simp [degree_doubleCover]
-
 /-- **The double cover does not contract its component**, since its degree there is nonzero. -/
 example : ¬ (doubleCover k).IsContractedComponent
     ((⊤ : Closeds (doubleCover k).curve.total) : Set (doubleCover k).curve.total) := fun h ↦ by
   have := PrestableMap.IsContractedComponent.componentDegree_eq_zero k _ h (twistingClassOne k)
-  rw [componentDegree_doubleCover] at this
+  rw [PrestableMap.componentDegree_top, degree_doubleCover] at this
   exact two_ne_zero this
 
 /-- **A constant map from `ℙ¹_k` contracts its component and has degree zero there.** -/
