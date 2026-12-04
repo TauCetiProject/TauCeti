@@ -57,7 +57,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 * `RingHom.finiteModulesRestrictScalarsCompιIso`: the underlying module of an image under
   `RingHom.finiteModulesRestrictScalars` is the restriction of scalars, naturally in the module.
 * `ModuleCat.uliftUnitToRestrictScalars`: the `R`-linear map `ULift R → S`, `x ↦ f x.down`, into
-  the restriction of scalars of `S` along `f : R →+* S`.
+  the restriction of scalars of `S` along `f : R →+* S`, and `ModuleCat.unitToRestrictScalars`,
+  the map `R → S`, `x ↦ f x`.
 * `ModuleCat.restrictScalarsAlgebraMapIso`: restricting the scalars of an `S`-module along
   `algebraMap R S` gives back its compatible `R`-module structure.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
@@ -340,6 +341,27 @@ lemma uliftUnitToRestrictScalars_apply {R S : Type v} [Ring R] [Ring S] (f : R �
     (x : ULift.{v} R) :
     uliftUnitToRestrictScalars f x = (f x.down : S) :=
   (rfl)
+
+/-- The `R`-linear map `R → S`, `x ↦ f x`, as a morphism to the restriction of scalars of `S` along
+`f : R →+* S`. -/
+noncomputable def unitToRestrictScalars {R S : Type v} [Ring R] [Ring S] (f : R →+* S) :
+    of R R ⟶ (restrictScalars f).obj (of S S) :=
+  ofHom (Y := (restrictScalars f).obj (of S S))
+    { toFun x := (f x : S)
+      -- Addition and the `R`-action on the restriction of scalars are those of `S`.
+      map_add' x y := by simp; rfl
+      map_smul' r x := by simp; rfl }
+
+@[simp]
+lemma unitToRestrictScalars_apply {R S : Type v} [Ring R] [Ring S] (f : R →+* S) (x : R) :
+    unitToRestrictScalars f x = (f x : S) :=
+  (rfl)
+
+/-- The map `R → S` underlying `ModuleCat.unitToRestrictScalars f` is `f`, so it is injective
+exactly when `f` is. -/
+lemma injective_unitToRestrictScalars_iff {R S : Type v} [Ring R] [Ring S] {f : R →+* S} :
+    Function.Injective (unitToRestrictScalars f) ↔ Function.Injective f :=
+  Iff.rfl
 
 /-- Restriction of scalars preserves colimits of any shape that exist in `AddCommGrpCat.{v}`,
 with no constraint between the ring universes and the module universe `v`. -/

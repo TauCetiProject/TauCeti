@@ -130,6 +130,20 @@ theorem isDistanceRegular_def :
 
 variable {G}
 
+namespace Iso
+
+/-- A graph isomorphism transports the number of neighbours satisfying a distance predicate. -/
+theorem card_filter_adj_dist_eq {W : Type*} {H : SimpleGraph W}
+    [Fintype W] [DecidableRel H.Adj]
+    (φ : G ≃g H) (x y : V) (p : ℕ → Prop) [DecidablePred p] :
+    #{z | G.Adj y z ∧ p (G.dist x z)} =
+      #{w | H.Adj (φ y) w ∧ p (H.dist (φ x) w)} := by
+  refine card_equiv φ.toEquiv (fun z ↦ ?_)
+  simp only [mem_filter, mem_univ, true_and, RelIso.coe_fn_toEquiv,
+    φ.map_adj_iff, φ.dist_eq]
+
+end Iso
+
 /-- Each pair at distance `i` has at most `intersectionCount i j` neighbours of its second vertex
 at distance `j` from its first. -/
 theorem card_adj_dist_le_intersectionCount (x y : V) (j : ℕ) :
