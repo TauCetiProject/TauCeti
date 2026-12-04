@@ -674,7 +674,8 @@ In a chart `F × ℂ` adapted to a curve, with `F` the tangent directions and `�
 the normal dilation is `Φ_a (z, W) = (z, a W)`, the continuous linear map
 `(ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)`. It commutes with `J` when
 both factors are `J`-invariant (`ContinuousLinearMap.prodMap_id_smul_id_apply_comm`), it has
-determinant `a²` (`ContinuousLinearMap.det_fst_prod_smul_snd`) and, for `0 < a ≤ 1`, norm at most
+determinant `a²` (`ContinuousLinearMap.det_fst_prod_smul_snd`, after rewriting it with
+`ContinuousLinearMap.prodMap_id_smul_id_eq_fst_prod_smul_snd`) and, for `0 < a ≤ 1`, norm at most
 `1` (`ContinuousLinearMap.norm_prodMap_id_smul_id_le`). -/
 
 section NormalDilation
@@ -736,9 +737,9 @@ theorem exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le
   have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
   have hdet : LinearMap.det (L : F × ℂ →ₗ[ℝ] F × ℂ) = a ^ 2 := by
-    have hL : L = (ContinuousLinearMap.fst ℝ F ℂ).prod (a • ContinuousLinearMap.snd ℝ F ℂ) := by
-      ext <;> simp [hLdef]
-    rw [← ContinuousLinearMap.det, hL, ContinuousLinearMap.det_fst_prod_smul_snd,
+    rw [← ContinuousLinearMap.det, hLdef,
+      ContinuousLinearMap.prodMap_id_smul_id_eq_fst_prod_smul_snd,
+      ContinuousLinearMap.det_fst_prod_smul_snd,
       Complex.finrank_real_complex]
   have ha₂ : a ^ 2 ≤ 1 := pow_le_one₀ ha.le ha₁
   -- The tube `Φ_a K` has measure `a² V`.

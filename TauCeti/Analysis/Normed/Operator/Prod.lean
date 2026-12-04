@@ -30,7 +30,10 @@ kernel of a functional `f` exactly when `a f(1, 0) + b f(0, 1) = 0`
 (`ContinuousLinearMap.norm_inl_comp_fst_add_smul_inr_comp_snd_le`). Written as the product map
 `(ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F)`, the normal dilation of
 a chart `E × F` adapted to a submanifold, it acts in coordinates as `(x, y) ↦ (x, c • y)`
-(`ContinuousLinearMap.prodMap_id_smul_id_apply`), it is again a contraction for `‖c‖ ≤ 1`
+(`ContinuousLinearMap.prodMap_id_smul_id_apply`), it is the map
+`(ContinuousLinearMap.fst 𝕜 E F).prod (c • ContinuousLinearMap.snd 𝕜 E F)` into the product
+(`ContinuousLinearMap.prodMap_id_smul_id_eq_fst_prod_smul_snd`), it is again a contraction for
+`‖c‖ ≤ 1`
 (`ContinuousLinearMap.norm_prodMap_id_smul_id_le`), and it commutes with every linear
 endomorphism of `E × F` preserving both factors
 (`ContinuousLinearMap.prodMap_id_smul_id_apply_comm`). For an endomorphism `L` of `E × F`, each
@@ -137,6 +140,14 @@ theorem norm_inl_comp_fst_add_smul_inr_comp_snd_le {c : 𝕜} (hc : ‖c‖ ≤ 
 /-- The normal dilation `(x, y) ↦ (x, c • y)` of `E × F` in coordinates. -/
 theorem prodMap_id_smul_id_apply (c : 𝕜) (v : E × F) :
     (ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F) v = (v.1, c • v.2) :=
+  rfl
+
+/-- The normal dilation `(x, y) ↦ (x, c • y)` of `E × F`, written as a product map, is the map
+`(fst 𝕜 E F).prod (c • snd 𝕜 E F)` into the product, the form whose determinant is
+`ContinuousLinearMap.det_fst_prod_smul_snd`. -/
+theorem prodMap_id_smul_id_eq_fst_prod_smul_snd (c : 𝕜) :
+    (ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F) =
+      (fst 𝕜 E F).prod (c • snd 𝕜 E F) :=
   rfl
 
 /-- The normal dilation `(x, y) ↦ (x, c • y)` of `E × F` has operator norm at most `1` when
