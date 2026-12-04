@@ -65,7 +65,8 @@ The positivity behind the first two bounds is the Schur product theorem, in the 
 `0 ≤ ∑ i, ∑ j, P i j * B i j`. For the orthonormal representation, `P` is the Gram matrix of the
 vectors `⟪c, u i⟫⁻¹ • u i - c`; Knuth phrases the same computation through tensor products of
 the vectors `u i` with the Gram vectors of `B`. The handle and the vectors `u i` are only required
-to have norm at most `1`, which is what the bound uses.
+to have norm at most `1`, which is what the bound uses. The bound from `t • 1 - A` then follows
+by applying it to the orthonormal representation that `A` yields.
 
 The converse separates `s • 1 - J`, for the all-ones matrix `J`, from the cone of sums `X + Y`
 of a positive semidefinite `X` and a matrix `Y` vanishing at the nonadjacent pairs, by Mathlib's
@@ -145,41 +146,6 @@ theorem sum_sum_le_mul_trace_of_orthonormalRepresentation (G : SimpleGraph V) {u
     _ ≤ ∑ i, t * B i i := Finset.sum_le_sum fun i _ => hdiag i
     _ = t * B.trace := by rw [← Finset.mul_sum]; simp [trace]
 
-/-- **A matrix that is `1` at the nonadjacent pairs bounds the semidefinite form.** If `A` is a
-real matrix with `A i j = 1` whenever `i` and `j` are not adjacent and `t • 1 - A` is positive
-semidefinite, then every positive semidefinite real matrix `B` that vanishes on the edges of `G`
-satisfies `∑ i, ∑ j, B i j ≤ t * trace B`. -/
-theorem sum_sum_le_mul_trace_of_posSemidef_smul_one_sub [DecidableEq V] (G : SimpleGraph V)
-    {A : Matrix V V ℝ} {t : ℝ} (hAG : ∀ i j, ¬G.Adj i j → A i j = 1)
-    (hA : (t • 1 - A).PosSemidef) {B : Matrix V V ℝ} (hB : B.PosSemidef)
-    (hBG : ∀ i j, G.Adj i j → B i j = 0) :
-    ∑ i, ∑ j, B i j ≤ t * B.trace := by
-  have hterm : ∀ i j, (t • 1 - A) i j * B i j = (if i = j then t * B i i else 0) - B i j := by
-    intro i j
-    by_cases hadj : G.Adj i j
-    · simp [hBG i j hadj, hadj.ne]
-    · rw [Matrix.sub_apply, hAG i j hadj, Matrix.smul_apply, Matrix.one_apply]
-      split_ifs with hij
-      · simp [hij]
-        ring
-      · simp
-  have hkey := hA.sum_sum_mul_nonneg hB
-  simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hkey
-  rw [← Finset.mul_sum] at hkey
-  rw [trace]
-  simpa using hkey
-
-/-- **The largest eigenvalue bounds the semidefinite form.** If `A` is a real symmetric matrix with
-`A i j = 1` whenever `i` and `j` are not adjacent, then every positive semidefinite real matrix
-`B` that vanishes on the edges of `G` satisfies `∑ i, ∑ j, B i j ≤ λ_max(A) * trace B`. -/
-theorem sum_sum_le_eigenvalues₀_mul_trace [Nonempty V] [DecidableEq V] (G : SimpleGraph V)
-    {A : Matrix V V ℝ} (hA : A.IsHermitian) (hAG : ∀ i j, ¬G.Adj i j → A i j = 1)
-    {B : Matrix V V ℝ} (hB : B.PosSemidef) (hBG : ∀ i j, G.Adj i j → B i j = 0) :
-    ∑ i, ∑ j, B i j ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ * B.trace :=
-  G.sum_sum_le_mul_trace_of_posSemidef_smul_one_sub hAG
-    ((hA.posSemidef_smul_one_sub_iff _).2 fun i => hA.eigenvalues₀_antitone (Fin.zero_le i))
-    hB hBG
-
 omit [Fintype V] in
 /-- **From the eigenvalue form to an orthonormal representation.** If `A` is a real matrix with
 `A i j = 1` whenever `i` and `j` are not adjacent and `t • 1 - A` is positive semidefinite (for a
@@ -230,6 +196,31 @@ theorem exists_orthonormalRepresentation_of_posSemidef_smul_one_sub [DecidableEq
     simp [hij]
   · rw [inner_smul_right, hca, mul_one, inv_pow, Real.sq_sqrt (ht i).le,
       mul_inv_cancel₀ (ht i).ne']
+
+/-- **A matrix that is `1` at the nonadjacent pairs bounds the semidefinite form.** If `A` is a
+real matrix with `A i j = 1` whenever `i` and `j` are not adjacent and `t • 1 - A` is positive
+semidefinite, then every positive semidefinite real matrix `B` that vanishes on the edges of `G`
+satisfies `∑ i, ∑ j, B i j ≤ t * trace B`. -/
+theorem sum_sum_le_mul_trace_of_posSemidef_smul_one_sub [DecidableEq V] (G : SimpleGraph V)
+    {A : Matrix V V ℝ} {t : ℝ} (hAG : ∀ i j, ¬G.Adj i j → A i j = 1)
+    (hA : (t • 1 - A).PosSemidef) {B : Matrix V V ℝ} (hB : B.PosSemidef)
+    (hBG : ∀ i j, G.Adj i j → B i j = 0) :
+    ∑ i, ∑ j, B i j ≤ t * B.trace := by
+  obtain ⟨N, u, c, hc, hu, huG, ht⟩ :=
+    G.exists_orthonormalRepresentation_of_posSemidef_smul_one_sub hAG hA
+  exact G.sum_sum_le_mul_trace_of_orthonormalRepresentation (fun i => (hu i).le) huG hc.le
+    (fun i => (ht i).ge) hB hBG
+
+/-- **The largest eigenvalue bounds the semidefinite form.** If `A` is a real symmetric matrix with
+`A i j = 1` whenever `i` and `j` are not adjacent, then every positive semidefinite real matrix
+`B` that vanishes on the edges of `G` satisfies `∑ i, ∑ j, B i j ≤ λ_max(A) * trace B`. -/
+theorem sum_sum_le_eigenvalues₀_mul_trace [Nonempty V] [DecidableEq V] (G : SimpleGraph V)
+    {A : Matrix V V ℝ} (hA : A.IsHermitian) (hAG : ∀ i j, ¬G.Adj i j → A i j = 1)
+    {B : Matrix V V ℝ} (hB : B.PosSemidef) (hBG : ∀ i j, G.Adj i j → B i j = 0) :
+    ∑ i, ∑ j, B i j ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ * B.trace :=
+  G.sum_sum_le_mul_trace_of_posSemidef_smul_one_sub hAG
+    ((hA.posSemidef_smul_one_sub_iff _).2 fun i => hA.eigenvalues₀_antitone (Fin.zero_le i))
+    hB hBG
 
 /-! ### From the semidefinite form to the eigenvalue form -/
 
