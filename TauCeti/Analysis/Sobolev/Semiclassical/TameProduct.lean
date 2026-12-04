@@ -77,33 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace TauCeti
 
-/-- The Moser product estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le` at the exponent
-`2`, for the real-valued norms `lpNorm`: for compactly supported `f` and `g` of class `Cⁱ`,
-`‖Dⁱ (L (f, g))‖₂ ≤ C ‖L‖ (‖f‖_∞ ‖Dⁱ g‖₂ + ‖Dⁱ f‖₂ ‖g‖_∞)`. -/
-private theorem exists_lpNorm_iteratedFDeriv_bilinear_le (i : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ (L : F →L[ℝ] G →L[ℝ] H) (f : E → F) (g : E → G),
-      ContDiff ℝ i f → HasCompactSupport f → ContDiff ℝ i g → HasCompactSupport g →
-        lpNorm (iteratedFDeriv ℝ i fun x ↦ L (f x) (g x)) 2 volume ≤
-          C * ‖L‖ * (lpNorm f ∞ volume * lpNorm (iteratedFDeriv ℝ i g) 2 volume +
-            lpNorm (iteratedFDeriv ℝ i f) 2 volume * lpNorm g ∞ volume) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le (E := E) (F := F) (G := G) (H := H)
-    (μ := volume) (p := 2) le_rfl ENNReal.ofNat_ne_top i
-  refine ⟨C, C.coe_nonneg, fun L f g hf hfc hg hgc ↦ ?_⟩
-  -- Every norm on the right is finite, so the estimate passes to `toReal`.
-  have hfT := (hf.continuous.memLp_of_hasCompactSupport hfc (p := ∞) (μ := volume)).eLpNorm_ne_top
-  have hgT := (hg.continuous.memLp_of_hasCompactSupport hgc (p := ∞) (μ := volume)).eLpNorm_ne_top
-  have hfD := (hf.memLp_iteratedFDeriv_of_hasCompactSupport le_rfl hfc (p := 2)
-    (μ := volume)).eLpNorm_ne_top
-  have hgD := (hg.memLp_iteratedFDeriv_of_hasCompactSupport le_rfl hgc (p := 2)
-    (μ := volume)).eLpNorm_ne_top
-  have hrhs : (C : ℝ≥0∞) * ‖L‖ₑ * (eLpNorm f ∞ volume * eLpNorm (iteratedFDeriv ℝ i g) 2 volume +
-      eLpNorm (iteratedFDeriv ℝ i f) 2 volume * eLpNorm g ∞ volume) ≠ ∞ := by
-    finiteness
-  refine (ENNReal.toReal_mono hrhs (hC L f g hf hfc hg hgc)).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
-    ENNReal.toReal_mul, ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal]
-  simp only [toReal_eLpNorm]
-
 /-- **The tame product estimate for the semiclassical norms, uniformly in the scale.** For every
 order `k` there is a constant `C ≥ 0` such that for every `h ≥ 0`, every continuous bilinear map
 `L : F →L[ℝ] G →L[ℝ] H` and all compactly supported functions `f : E → F` and `g : E → G` of class
@@ -121,7 +94,8 @@ theorem exists_semiclassicalSobolevNorm_bilinear_le_tame (k : ℕ) :
           C * ‖L‖ * (lpNorm f ∞ volume * semiclassicalSobolevNorm k h g +
             semiclassicalSobolevNorm k h f * lpNorm g ∞ volume) := by
   choose C hC₀ hC using fun i : ℕ ↦
-    exists_lpNorm_iteratedFDeriv_bilinear_le (E := E) (F := F) (G := G) (H := H) i
+    exists_lpNorm_iteratedFDeriv_bilinear_le (E := E) (F := F) (G := G) (H := H) (μ := volume)
+      le_rfl ENNReal.ofNat_ne_top i
   refine ⟨∑ i ∈ range (k + 1), C i, sum_nonneg fun i _ ↦ hC₀ i,
     fun h hh L f g hf hfc hg hgc ↦ ?_⟩
   set a := lpNorm f ∞ volume
@@ -171,7 +145,7 @@ variable (V : Submodule ℝ E) [V.HasOrthogonalProjection]
 
 `‖L (f, g)‖_{j,h,V} ≤ C ‖L‖ (‖f‖_∞ ‖g‖_{j,h,V} + ‖f‖_{j,h,V} ‖g‖_∞)`.
 
-The constant depends on `E`, `F`, `G`, `H` and `j`, but not on `V`, `h`, `L`, `f` or `g`. -/
+The constant depends on `E`, `F`, `G`, `H`, `V` and `j`, but not on `h`, `L`, `f` or `g`. -/
 theorem exists_mixedSemiclassicalSobolevNorm_bilinear_le_tame (j : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (L : F →L[ℝ] G →L[ℝ] H) (f : E → F) (g : E → G),
       ContDiff ℝ j f → HasCompactSupport f → ContDiff ℝ j g → HasCompactSupport g →
