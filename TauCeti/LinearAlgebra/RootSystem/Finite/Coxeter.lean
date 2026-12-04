@@ -172,8 +172,7 @@ private lemma simpleWordLength_lt_mul_ofIdx (hf : ∀ k, f (P.root k) ≠ 0) (w 
   rw [simpleSystemCoxeterHom_wordProd] at hω
   have hneg : f (P.root (P.weylGroupToPerm
       (ω.map fun i : P.simpleSystem f => weylGroup.ofIdx P i).prod j)) < 0 := by
-    rw [hω, weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self,
-      root_reflectionPerm, reflection_apply_self, map_neg]
+    rw [hω, root_weylGroupToPerm_mul_ofIdx_self, map_neg]
     exact neg_neg_of_pos h
   obtain ⟨k, hk, hprod⟩ := exists_eraseIdx_prod_eq_mul_ofIdx hf ω j hneg
   rw [hω, mul_assoc, weylGroup.ofIdx_mul_self, mul_one] at hprod
@@ -252,8 +251,7 @@ theorem isRightDescent_simpleSystemCoxeterSystem_iff (w : P.weylGroup) (j : P.si
   · exact hdesc.not_gt (length_lt_length_mul_ofIdx hf w j h)
   · -- `w sⱼ` sends `αⱼ` to `-w αⱼ`, a positive root, so `w = (w sⱼ) sⱼ` is longer.
     have := length_lt_length_mul_ofIdx hf (w * weylGroup.ofIdx P j) j (by
-      rw [weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self,
-        root_reflectionPerm, reflection_apply_self, map_neg]
+      rw [root_weylGroupToPerm_mul_ofIdx_self, map_neg]
       exact neg_pos.mpr h)
     rwa [mul_assoc, weylGroup.ofIdx_mul_self, mul_one] at this
 
@@ -266,8 +264,8 @@ private lemma setOf_mul_ofIdx_eq_insert (hf : ∀ k, f (P.root k) ≠ 0) (w : P.
       insert (j : ι) (P.reflectionPerm j ⁻¹'
         {i ∈ P.positiveSystem f | P.weylGroupToPerm w i ∉ P.positiveSystem f}) := by
   have hneg : P.weylGroupToPerm w (P.reflectionPerm j j) ∉ P.positiveSystem f := by
-    rw [mem_positiveSystem, weylGroupToPerm_reflectionPerm_self, root_reflectionPerm,
-      reflection_apply_self, map_neg, not_lt, neg_nonpos]
+    rw [← weylGroupToPerm_mul_ofIdx_apply, mem_positiveSystem, root_weylGroupToPerm_mul_ofIdx_self,
+      map_neg, not_lt, neg_nonpos]
     exact h.le
   ext i
   simp only [mem_sep_iff, mem_insert_iff, mem_preimage, weylGroupToPerm_mul_ofIdx_apply]
@@ -313,8 +311,7 @@ theorem length_simpleSystemCoxeterSystem_eq (w : P.weylGroup) :
     rcases (hf (P.weylGroupToPerm w j)).lt_or_gt with h | h
     · -- `w αⱼ` is negative, so the statement for `w` is the one for `w sⱼ` with `w sⱼ αⱼ > 0`.
       have h' : 0 < f (P.root (P.weylGroupToPerm (w * weylGroup.ofIdx P j) j)) := by
-        rw [weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self,
-          root_reflectionPerm, reflection_apply_self, map_neg]
+        rw [root_weylGroupToPerm_mul_ofIdx_self, map_neg]
         exact neg_pos.mpr h
       have hn := ncard_mul_ofIdx hf _ j h'
       have hl := (isRightDescent_simpleSystemCoxeterSystem_iff hf w j).mpr h
@@ -330,11 +327,14 @@ theorem length_simpleSystemCoxeterSystem_eq (w : P.weylGroup) :
       have hn := ncard_mul_ofIdx hf w j h
       omega
 
-/-- **The reflections of the Coxeter system of a simple system are the root reflections.** Every
-conjugate of a simple reflection is the reflection in the transported simple root, and every root
-is carried to a simple root by the Weyl group. -/
+/-- **The reflections of the Coxeter system of a simple system are the root reflections.** An
+element of the Weyl group is a reflection of the Coxeter system `simpleSystemCoxeterSystem P hf`,
+that is, a conjugate of a simple reflection, exactly when it is the reflection
+`weylGroup.ofIdx P i` in some root. -/
 theorem isReflection_simpleSystemCoxeterSystem_iff {w : P.weylGroup} :
     (P.simpleSystemCoxeterSystem hf).IsReflection w ↔ ∃ i : ι, w = weylGroup.ofIdx P i := by
+  -- Every conjugate of a simple reflection is the reflection in the transported simple root, and
+  -- every root is carried to a simple root by the Weyl group.
   refine ⟨?_, ?_⟩
   · rintro ⟨u, j, rfl⟩
     exact ⟨P.weylGroupToPerm u j, by
