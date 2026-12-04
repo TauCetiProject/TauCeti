@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
+public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Dual
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 
@@ -12,9 +14,12 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 # The scalar-linear tensor–dual comparison
 
 Linear maps out of the coend tensor product correspond to maps into the pointwise scalar
-dual. The correspondence sends evaluation at a pure tensor to iterated evaluation. This
-is the scalar-linear form of the comparison in Stenström, *Purity in functor categories*,
-Theorem 1.
+dual (`TauCeti.ModCat.linearTensorDualHomEquiv`), upgrading to an `R`-linear equivalence
+(`TauCeti.ModCat.linearTensorDualLinearEquiv`) and a natural isomorphism of representable
+functors (`TauCeti.ModCat.linearTensorDualNatIso`, natural in the left module via
+`TauCeti.ModCat.linearTensorDualNatIso_naturality_left`). The correspondence sends evaluation
+at a pure tensor to iterated evaluation. This is the scalar-linear form of the comparison in
+Stenström, *Purity in functor categories*, Theorem 1.
 
 For an injective cogenerator of scalar modules, this comparison detects monomorphisms
 after tensoring by extension of maps into the pointwise dual, as in Lambek,
@@ -25,7 +30,8 @@ public section
 
 universe u v w
 
-open CategoryTheory Opposite
+open CategoryTheory Category Opposite
+open scoped TauCeti.ModCat
 
 namespace TauCeti.ModCat
 
@@ -221,5 +227,178 @@ theorem mono_tensor_map_iff_surjective_comp_dual [Injective E] (hE : IsCoseparat
       congrArg (e G).symm hl.symm
   rw [hk]
   simpa only [Category.assoc] using congrArg (fun a ↦ a ≫ (e G').symm l) hfg
+
+section LinearEquiv
+
+private lemma linearTensorDualHomEquiv_symm_smul (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ) (r : R)
+    (k : G ⟶ (dual (C := C) R E).obj (op F)) :
+    (linearTensorDualHomEquiv R E (F := F) (G := G)).symm (r • k) =
+      r • (linearTensorDualHomEquiv R E (F := F) (G := G)).symm k := by
+  apply linearTensor_hom_ext R
+  intro X x y
+  let e := (dualValueIso R E F (op (op X))).hom
+  let φ := e (k.hom.app (op (op X)) x)
+  -- `F.moduleObj R (op X)` has the same underlying type as `F.obj.obj (op X)` by definition.
+  let y' : F.moduleObj R (op X) := y
+  have hsmul : (r • k).hom.app (op (op X)) x =
+      ((dual R E).obj (op F)).obj.map (r • 𝟙 (op (op X))) (k.hom.app (op (op X)) x) :=
+    ConcreteCategory.congr_hom (AdditiveFunctor.sourceLinear_smul_hom_app R r k (op (op X))) x
+  have hf : (r • 𝟙 (op (op X))).unop = r • 𝟙 (op X) := by simp [Linear.unop_smul]
+  have hval : e ((r • k).hom.app (op (op X)) x) y' = r • φ y' := by
+    calc
+      _ = e (((dual R E).obj (op F)).obj.map (r • 𝟙 (op (op X)))
+            (k.hom.app (op (op X)) x)) y' := congrArg (fun z ↦ e z y') hsmul
+      _ = ((F.liftToModuleCat R).map (r • 𝟙 (op (op X))).unop ≫ φ) y' :=
+        congrArg (fun g : F.moduleObj R (op X) ⟶ E ↦ g y') (dual_obj_map_apply R E F _ _)
+      _ = φ ((F.liftToModuleCat R).map (r • 𝟙 (op (op X))).unop y') :=
+        ModuleCat.comp_apply _ _ y'
+      _ = φ (r • y') := by
+        rw [hf]
+        exact congrArg φ (AdditiveFunctor.moduleObj_smul R F (op X) r y').symm
+      _ = _ := φ.hom.map_smul r y'
+  -- `tmul X x y` has the same underlying type in `((linearTensor R).flip.obj F).obj G` as in
+  -- `G.tensorObj F` by definition (`linearTensor` is exposed).
+  let t : ((linearTensor (C := C) R).flip.obj F).obj G := tmul X x y
+  calc
+    (linearTensorDualHomEquiv R E).symm (r • k) t
+      = e ((r • k).hom.app (op (op X)) x) y' :=
+        linearTensorDualHomEquiv_symm_tmul R E (r • k) X x y
+    _ = r • φ y' := hval
+    _ = r • (linearTensorDualHomEquiv R E).symm k t := by
+      rw [linearTensorDualHomEquiv_symm_tmul]
+    _ = (r • (linearTensorDualHomEquiv R E).symm k) t :=
+      (LinearMap.smul_apply r ((linearTensorDualHomEquiv R E).symm k).hom t).symm
+
+private noncomputable def dualToTensorLinearEquiv (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ) :
+    (G ⟶ (dual (C := C) R E).obj (op F)) ≃ₗ[R]
+      (((linearTensor (C := C) R).flip.obj F).obj G ⟶ E) where
+  toEquiv := (linearTensorDualHomEquiv R E (F := F) (G := G)).symm
+  map_add' k₁ k₂ := by
+    apply linearTensor_hom_ext R
+    intro X x y
+    let e := (dualValueIso R E F (op (op X))).hom
+    -- `F.moduleObj R (op X)` has the same underlying type as `F.obj.obj (op X)` by definition.
+    let y' : F.moduleObj R (op X) := y
+    -- `tmul X x y` has the same underlying type in `((linearTensor R).flip.obj F).obj G` as in
+    -- `G.tensorObj F` by definition (`linearTensor` is exposed).
+    let t : ((linearTensor (C := C) R).flip.obj F).obj G := tmul X x y
+    have hsum : e ((k₁ + k₂).hom.app (op (op X)) x) y' =
+        e (k₁.hom.app (op (op X)) x) y' + e (k₂.hom.app (op (op X)) x) y' := by
+      have hk : (k₁ + k₂).hom.app (op (op X)) x =
+          k₁.hom.app (op (op X)) x + k₂.hom.app (op (op X)) x := by
+        have hadd := ((additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{w}).ι).map_add (f := k₁) (g := k₂)
+        have hcomp := NatTrans.congr_app hadd (op (op X))
+        simpa only [ObjectProperty.ι_map, NatTrans.app_add, AddCommGrpCat.hom_add_apply] using
+          ConcreteCategory.congr_hom hcomp x
+      rw [hk, map_add]
+      exact LinearMap.add_apply _ _ y'
+    calc
+      (linearTensorDualHomEquiv R E).symm (k₁ + k₂) t
+        = e ((k₁ + k₂).hom.app (op (op X)) x) y' :=
+          linearTensorDualHomEquiv_symm_tmul R E (k₁ + k₂) X x y
+      _ = e (k₁.hom.app (op (op X)) x) y' + e (k₂.hom.app (op (op X)) x) y' := hsum
+      _ = (linearTensorDualHomEquiv R E).symm k₁ t +
+            (linearTensorDualHomEquiv R E).symm k₂ t := by
+        rw [linearTensorDualHomEquiv_symm_tmul, linearTensorDualHomEquiv_symm_tmul]
+      _ = ((linearTensorDualHomEquiv R E).symm k₁ +
+            (linearTensorDualHomEquiv R E).symm k₂) t :=
+        (LinearMap.add_apply ((linearTensorDualHomEquiv R E).symm k₁).hom
+          ((linearTensorDualHomEquiv R E).symm k₂).hom t).symm
+  map_smul' r k := by
+    rw [RingHom.id_apply]
+    exact linearTensorDualHomEquiv_symm_smul R E F G r k
+
+/-- The `R`-linear upgrade of `linearTensorDualHomEquiv`: linear maps out of the coend tensor
+correspond `R`-linearly to morphisms into the pointwise scalar dual. -/
+noncomputable def linearTensorDualLinearEquiv (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ) :
+    (((linearTensor (C := C) R).obj G).obj F ⟶ E) ≃ₗ[R]
+      (G ⟶ (dual (C := C) R E).obj (op F)) :=
+  (dualToTensorLinearEquiv R E F G).symm
+
+/-- `linearTensorDualLinearEquiv` has the same underlying map as `linearTensorDualHomEquiv`. -/
+@[simp]
+theorem linearTensorDualLinearEquiv_apply (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ)
+    (h : ((linearTensor (C := C) R).obj G).obj F ⟶ E) :
+    linearTensorDualLinearEquiv R E F G h = linearTensorDualHomEquiv R E h :=
+  (rfl)
+
+/-- The inverse of `linearTensorDualLinearEquiv` is `(linearTensorDualHomEquiv R E).symm`. -/
+@[simp]
+theorem linearTensorDualLinearEquiv_symm_apply (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ)
+    (k : G ⟶ (dual (C := C) R E).obj (op F)) :
+    (linearTensorDualLinearEquiv R E F G).symm k = (linearTensorDualHomEquiv R E).symm k :=
+  (rfl)
+
+/-- The tensor–dual correspondence is natural in the left module `F`. -/
+@[simp↓]
+theorem linearTensorDualHomEquiv_naturality_left {F F' : ModCat.{w} C} (f : F ⟶ F')
+    (G : ModCat.{w} Cᵒᵖ) (h : (((linearTensor (C := C) R).flip.obj F').obj G) ⟶ E) :
+    linearTensorDualHomEquiv R E (((linearTensor R).obj G).map f ≫ h) =
+      linearTensorDualHomEquiv R E h ≫ (dual R E).map f.op := by
+  apply (linearTensorDualHomEquiv R E (F := F) (G := G)).symm.injective
+  rw [Equiv.symm_apply_apply]
+  apply linearTensor_hom_ext R
+  intro X x y
+  let k := linearTensorDualHomEquiv R E h
+  let φ' := (dualValueIso R E F' (op (op X))).hom (k.hom.app (op (op X)) x)
+  let lf := ((AdditiveFunctor.liftToModuleCatFunctor Cᵒᵖ R).map f).app (op X)
+  -- `F.moduleObj R (op X)` has the same underlying type as `F.obj.obj (op X)` by definition.
+  let y' : F.moduleObj R (op X) := y
+  -- `tmul X x y` has the same underlying type in `((linearTensor R).obj G).obj F` as in
+  -- `G.tensorObj F` by definition (`linearTensor` is exposed).
+  let t : ((linearTensor (C := C) R).obj G).obj F := tmul X x y
+  have hcomp : ((k ≫ (dual R E).map f.op).hom.app (op (op X))) x =
+      ((dual R E).map f.op).hom.app (op (op X)) (k.hom.app (op (op X)) x) := by
+    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  calc
+    (((linearTensor R).obj G).map f ≫ h) t
+      = h (((linearTensor R).obj G).map f t) := ModuleCat.comp_apply _ _ t
+    _ = h (tmul X x (f.hom.app (op X) y)) :=
+      congrArg h (linearTensor_obj_map_tmul R G f X x y)
+    _ = φ' (f.hom.app (op X) y) := (linearTensorDualHomEquiv_apply R E h X x _).symm
+    _ = φ' (lf y') :=
+      congrArg φ' (AdditiveFunctor.liftToModuleCatFunctor_map_app_apply R f (op X) y).symm
+    _ = (lf ≫ φ') y' := (ModuleCat.comp_apply lf φ' y').symm
+    _ = (dualValueIso R E F (op (op X))).hom
+          (((dual R E).map f.op).hom.app (op (op X)) (k.hom.app (op (op X)) x)) y' :=
+      congrArg (fun ψ : F.moduleObj R (op X) ⟶ E ↦ ψ y')
+        (dual_map_app_apply R E f (op (op X)) (k.hom.app (op (op X)) x)).symm
+    _ = _ := by
+      rw [← hcomp]
+      exact (linearTensorDualHomEquiv_symm_tmul R E (k ≫ (dual R E).map f.op) X x y).symm
+
+/-- Natural isomorphism `Hom_R(- ⊗_C F, E) ≅ Hom(-, F^E)` (lifted to the hom universe of
+`ModCat Cᵒᵖ`) obtained from the `R`-linear tensor–dual adjunction. -/
+noncomputable def linearTensorDualNatIso (F : ModCat.{w} C) :
+    ((linearTensor (C := C) R).flip.obj F).op ⋙
+        (linearYoneda R (ModuleCat.{w} R)).obj E ⋙
+        ModuleCat.uliftFunctor.{u, w} R ≅
+      (linearYoneda R (ModCat.{w} Cᵒᵖ)).obj ((dual (C := C) R E).obj (op F)) :=
+  NatIso.ofComponents
+    (fun G ↦ (ULift.moduleEquiv ≪≫ₗ linearTensorDualLinearEquiv R E F G.unop).toModuleIso)
+    fun {G₁ G₂} g ↦ by
+      ext ⟨h⟩
+      exact linearTensorDualHomEquiv_naturality R E g.unop h
+
+/-- On each right module `G`, `linearTensorDualNatIso` applies `linearTensorDualHomEquiv`. -/
+theorem linearTensorDualNatIso_hom_app_apply (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ)
+    (h : ((linearTensor (C := C) R).flip.obj F).obj G ⟶ E) :
+    (linearTensorDualNatIso (C := C) R E F).hom.app (op G) (ULift.up h) =
+      linearTensorDualHomEquiv R E h :=
+  (rfl)
+
+/-- Naturality of `linearTensorDualNatIso` in the left module `F`. -/
+theorem linearTensorDualNatIso_naturality_left {F F' : ModCat.{w} C} (f : F ⟶ F') :
+    Functor.whiskerRight (NatTrans.op ((linearTensor (C := C) R).flip.map f))
+        ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙ ModuleCat.uliftFunctor.{u, w} R) ≫
+        (linearTensorDualNatIso (C := C) R E F).hom =
+      (linearTensorDualNatIso (C := C) R E F').hom ≫
+        (linearYoneda R (ModCat.{w} Cᵒᵖ)).map ((dual (C := C) R E).map f.op) := by
+  apply NatTrans.ext
+  funext G
+  ext ⟨h⟩
+  exact linearTensorDualHomEquiv_naturality_left R E f G.unop h
+
+end LinearEquiv
 
 end TauCeti.ModCat

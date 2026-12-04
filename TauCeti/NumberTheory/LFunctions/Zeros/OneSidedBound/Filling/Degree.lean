@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Log
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetParameter
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # The degree of a family of theta-lift target parameters
