@@ -24,8 +24,6 @@ only algebras in the universe of `k`.
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
-* `CommAlgCat.exists_comp_eq_of_injective`: a morphism with values in the range of an injective
-  morphism factors through it.
 -/
 
 public section
@@ -60,17 +58,5 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
   reflects f _ :=
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
-
-/-- A morphism `α : C ⟶ B` whose values lie in the range of an injective morphism `ι : A ⟶ B`
-factors through `ι`. -/
-theorem exists_comp_eq_of_injective {A B C : CommAlgCat.{v} k} (ι : A ⟶ B)
-    (hι : Function.Injective ι.hom) (α : C ⟶ B) (hα : ∀ c, α.hom c ∈ ι.hom.range) :
-    ∃ γ : C ⟶ A, γ ≫ ι = α := by
-  let e := AlgEquiv.ofInjective ι.hom hι
-  refine ⟨ofHom ((e.symm : ι.hom.range →ₐ[k] A).comp (α.hom.codRestrict ι.hom.range hα)), ?_⟩
-  ext c
-  rw [CommAlgCat.hom_comp, AlgHom.comp_apply, hom_ofHom, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, ← AlgEquiv.ofInjective_apply ι.hom hι, AlgEquiv.apply_symm_apply,
-    AlgHom.coe_codRestrict]
 
 end CommAlgCat

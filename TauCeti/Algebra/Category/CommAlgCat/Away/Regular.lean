@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
-import TauCeti.Algebra.Category.CommAlgCat.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -20,8 +20,10 @@ For a weakly regular sequence `[f, g]` on a commutative `R`-algebra `A`, morphis
 
 ## Main declarations
 
-* `CommAlgCat.injective_principalLocalizationMap`: `A ⟶ A[1/f]` is injective when `f` is regular.
-* `CommAlgCat.existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular`: the gluing.
+* `TauCeti.CommAlgCat.injective_principalLocalizationMap`: `A ⟶ A[1/f]` is injective when `f` is
+  regular.
+* `TauCeti.CommAlgCat.existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular`: the
+  gluing.
 -/
 
 public section
@@ -30,7 +32,9 @@ open CategoryTheory
 
 universe u
 
-namespace CommAlgCat
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
 
 variable {R : Type u} [CommRing R] {A : CommAlgCat.{u} R}
 
@@ -55,9 +59,15 @@ theorem existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : 
   have hglue (c : C) := hfg.existsUnique_algebraMap_eq (α c) (β c) (by
     rw [← awayToAwayRight_toRingHom, ← awayToAwayLeft_toRingHom]
     exact ConcreteCategory.congr_hom hαβ c)
-  obtain ⟨γ, hγ⟩ := exists_comp_eq_of_injective _ hinj α fun c ↦
-    have ⟨r, ⟨hr, _⟩, _⟩ := hglue c
-    ⟨r, (principalLocalizationMap_apply A f r).trans hr⟩
+  -- The values of `α` lie in the image of `A`, so `α` lifts through `A ⟶ A[1/f]`.
+  obtain ⟨γ₀, hγ₀⟩ : α.hom ∈ Set.range fun x : C →ₐ[R] A ↦
+      (principalLocalizationMap A f).hom.comp x := by
+    rw [AlgHom.range_comp_left_of_injective _ hinj]
+    exact fun c ↦ have ⟨r, ⟨hr, _⟩, _⟩ := hglue c
+      ⟨r, (principalLocalizationMap_apply A f r).trans hr⟩
+  let γ : C ⟶ A := ofHom γ₀
+  have hγ : γ ≫ principalLocalizationMap A f = α :=
+    hom_ext (by rw [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom]; exact hγ₀)
   refine ⟨γ, ⟨hγ, ?_⟩, fun γ' h ↦ ?_⟩
   · ext c
     obtain ⟨r, ⟨hr, hr'⟩, -⟩ := hglue c
@@ -68,4 +78,4 @@ theorem existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : 
     apply hinj
     rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, h.1, hγ]
 
-end CommAlgCat
+end TauCeti.CommAlgCat
