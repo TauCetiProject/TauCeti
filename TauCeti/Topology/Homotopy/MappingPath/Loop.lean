@@ -36,8 +36,6 @@ same fibre, `TauCeti.MooreReplacement.Fiber`, carries a strict action, and the t
 
 ## Main results
 
-* `TauCeti.MappingPathFiber.proj_injective`: when `k` is alone in its path component, a point of the
-  fibre is determined by its source point.
 * `TauCeti.MappingPathFiber.transLoop_refl_eq_iff`: the constant loop fixes `(x, γ)` exactly when
   `γ` is constant away from `0`.
 * `TauCeti.MappingPathFiber.forall_transLoop_refl_eq_iff`,
@@ -93,13 +91,6 @@ theorem toPath_transLoop (q : MappingPathFiber f k) (ℓ : Path k k) :
     toPath f k (transLoop f k (q, ℓ)) =
       ((toPath f k q).trans ℓ).cast (congrArg f (transLoop_val_fst f k q ℓ)) rfl :=
   Path.ext <| by rw [coe_toPath, transLoop_val_snd, Path.cast_coe, Path.coe_toContinuousMap]
-
-/-- **When `k` is alone in its path component, a point of the mapping-path fibre is determined by
-its source point**: every path ending at `k` is constant. -/
-theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f k) :=
-  fun q q' h ↦ ext f k h fun t ↦ by
-    rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
-      Path.apply_eq_of_pathComponent_eq_singleton hk]
 
 /-- **Concatenating the constant loop fixes `(x, γ)` exactly when `γ` is constant at `k` away from
 time `0`.** -/
