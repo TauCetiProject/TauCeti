@@ -14,7 +14,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 /-!
 # The Klein-four subgroup of `PGL₂` has no linear lift, but its pullback to `Q₈` has one
 
-Checks for lifting projective representations through a finite central isogeny `GL₂ → PGL₂`.
+Checks for lifting projective representations through the finite central isogenies
+`G_D → PGL₂`, where `G_D = {g ∈ GL₂ | det g ∈ D}` for a finite subgroup `D` of `kˣ`. Every `G_D`
+sits inside `GL₂`, so it suffices to work with the quotient map `GL₂ → PGL₂`, whose kernel (the
+nonzero scalars) is not finite.
 Let `Q = C₂ × C₂` and let `q : Q →* PGL₂(k)` send the generators to the images of
 `A = diag(1, -1)` and of the coordinate swap `B` (`TauCeti.Examples.KleinFour.q`, the map to `PGL`
 of the projective representation `TauCeti.Examples.KleinFour.ρ`); when `2 ≠ 0` in `k` its image is
