@@ -98,11 +98,9 @@ theorem nonempty_algEquiv_narrowHilbertClassField_sqrt_three :
       adjoin ℚ ({Complex.I, (Real.sqrt 3 : ℂ)} : Set ℂ)) := by
   let ι : candidateGenusField hd →ₐ[candidateGenusFieldBase hd]
       SeparableClosure (candidateGenusFieldBase hd) := IsSepClosed.lift
-  let e := (IntermediateField.equivOfEq
-    (fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd ι)).symm.trans
-      ι.equivFieldRange.symm
-  exact ⟨e.toRingEquiv.toRatAlgEquiv.trans
-    (IntermediateField.equivOfEq (candidateGenusField_three_eq hd))⟩
+  rw [← fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd ι,
+    ← candidateGenusField_three_eq hd]
+  exact ⟨ι.equivFieldRange.toRingEquiv.symm.toRatAlgEquiv⟩
 
 /-- The ordinary and narrow Hilbert class fields of `ℚ(√3)` differ: the former has degree one
 and the latter degree two. -/
