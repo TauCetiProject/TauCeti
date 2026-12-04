@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.NilHecke.Basic
 public import TauCeti.GroupTheory.Coxeter.NilCoxeter
 public import TauCeti.GroupTheory.Perm.Coxeter
-public import Mathlib.RingTheory.Finiteness.Defs
 
 /-!
 # Spanning the nilHecke algebra by reduced crossings
