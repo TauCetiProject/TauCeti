@@ -28,8 +28,9 @@ diagonal is a chain map for the Koszul differential
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_torus`), as the
 product of the chain maps of the two circle factors
 (`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Circle`), and the integral Morse boundaries of
-the torus square to zero
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedMorseBoundary_prod_addCircle`).
+the torus square to zero, as for every product of two one-dimensional manifolds
+(`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 These are the hypotheses of the cup product on cohomology
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`. Computing the classes of the
 cochains above in that cohomology ring and identifying `[T]` with a fundamental class of `T` are not
@@ -66,7 +67,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_fst`: `(b ∪ a)[T] = -1`.
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_fst_fst`: `a ∪ a = 0`.
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_snd`: `b ∪ b = 0`.
-* `signedMorseBoundary_comp_signedMorseBoundary_prod_addCircle`: `∂² = 0` on the torus.
 * `signedMorseDiagonalMap_comp_signedMorseBoundary_torus`: the Leibniz rule for the integral Morse
   diagonal of the torus.
 
@@ -275,25 +275,6 @@ theorem signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_snd
 
 /-! ### The Leibniz rule and the cup product on Morse cohomology -/
 
-variable (R) in
-/-- **`∂² = 0` on the two-torus.** For Morse functions `f` and `g` on the circle, every pair of
-adapted pseudo-gradients and all orientation data, the integral Morse boundary of the separated sum
-`f ⊞ g` on `T = S¹ × S¹`, with the product pseudo-gradient and orientation data, squares to zero
-with coefficients in every commutative ring. -/
-theorem signedMorseBoundary_comp_signedMorseBoundary_prod_addCircle
-    {f g : AddCircle (2 * π) → ℝ} {Y Z : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
-    (hY : IsAdaptedPseudoGradient f Y) (hZ : IsAdaptedPseudoGradient g Z) (hf : IsMorse 𝓘(ℝ) f)
-    (hg : IsMorse 𝓘(ℝ) g) (𝔬Y : MorseOrientation f Y) (𝔬Z : MorseOrientation g Z) :
-    (hY.prod hZ).signedMorseBoundary (𝔬Y.prod 𝔬Z hY.mdifferentiable hZ.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R ∘ₗ
-      (hY.prod hZ).signedMorseBoundary (𝔬Y.prod 𝔬Z hY.mdifferentiable hZ.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R = 0 :=
-  IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_prod (hf := hf) (hg := hg) (𝔬 := 𝔬Y)
-    (𝔬' := 𝔬Z) (hY.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ))
-    (hZ.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)) R
-    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (finrank_self ℝ).le)
-    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (finrank_self ℝ).le)
-
 variable (𝔬 𝔬' R) in
 /-- **The Leibniz rule for the integral Morse cup product of the two-torus.** For the root
 `f ⊞ f`, the first leaf `f ⊞ f'` and the second leaf `f' ⊞ f` on `T = S¹ × S¹`, with
@@ -301,9 +282,10 @@ variable (𝔬 𝔬' R) in
 arbitrary orientation data `𝔬` and `𝔬'`, with the product pseudo-gradients and orientation data,
 the integral Morse diagonal `Δ` is a chain map for the Koszul differential,
 `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, with coefficients in every commutative ring `R`. With
-`signedMorseBoundary_comp_signedMorseBoundary_prod_addCircle`, this supplies the hypotheses of
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, so the integral Morse cup product
-of these data descends to an `R`-bilinear product on the Morse cohomology of the torus. -/
+`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one`, this supplies the
+hypotheses of `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, so the integral
+Morse cup product of these data descends to an `R`-bilinear product on the Morse cohomology of the
+torus. -/
 theorem signedMorseDiagonalMap_comp_signedMorseBoundary_torus :
     (hX.prod hX).signedMorseDiagonalMap (hX.prod hX') (hX'.prod hX)
         (𝔬.prod 𝔬 hX.mdifferentiable hX.mdifferentiable)

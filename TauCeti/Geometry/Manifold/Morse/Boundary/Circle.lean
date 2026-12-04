@@ -102,6 +102,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of `q_j` and the unstable manifold of `p_j` are exactly these open arcs.
 * `coe_mem_stableSet_circleCosTwoMin`, `coe_mem_unstableSet_circleCosTwoMax`: the point
   `r + j π + π / 4` lies on a trajectory from `p_j` to `q_j`.
+* `eq_of_mem_stableSet_circleCosTwoMin`, `eq_of_mem_unstableSet_circleCosTwoMax`: a point lies on
+  the stable manifold of at most one minimum and the unstable manifold of at most one maximum.
 * `morseTrajectorySlice_circleCosTwo_eq`: it is the only trajectory from `p_j` to `q_j`.
 * `signedMorseBoundaryCoeff_circleCosTwo`: the integral Morse differential for any orientations,
   in terms of the fundamental signs of the maxima and the augmentation signs of the minima.
@@ -555,6 +557,26 @@ theorem coe_mem_unstableSet_circleCosTwoMax (hδ : 0 < δ)
       hX.flow.unstableSet (circleCosTwoMax r j) :=
   have hπ := Real.pi_pos
   (mem_unstableSet_circleCosTwoMax_iff hδ hX j).2 ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
+
+/-- **A point flows to at most one minimum.** For every pseudo-gradient `X` adapted to a function on
+the circle, a point on the stable manifolds of the minima `q_i` and `q_l` of `cos (2 (θ - r))` has
+`l = i`. -/
+theorem eq_of_mem_stableSet_circleCosTwoMin {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.stableSet (circleCosTwoMin r i))
+    (hl : x ∈ hX.flow.stableSet (circleCosTwoMin r l)) : l = i :=
+  (circleCosTwoMin_inj r).1
+    (tendsto_nhds_unique (Flow.mem_stableSet.1 hl) (Flow.mem_stableSet.1 hi))
+
+/-- **A point comes from at most one maximum.** For every pseudo-gradient `X` adapted to a function
+on the circle, a point on the unstable manifolds of the maxima `p_i` and `p_l` of `cos (2 (θ - r))`
+has `l = i`. -/
+theorem eq_of_mem_unstableSet_circleCosTwoMax {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.unstableSet (circleCosTwoMax r i))
+    (hl : x ∈ hX.flow.unstableSet (circleCosTwoMax r l)) : l = i :=
+  (circleCosTwoMax_inj r).1
+    (tendsto_nhds_unique (Flow.mem_unstableSet.1 hl) (Flow.mem_unstableSet.1 hi))
 
 /-! ### The integral Morse differential for the orientation of the circle -/
 

@@ -27,8 +27,9 @@ and so is the diagonal of `(f, X; f', X'; f, X)`, whose root and second leaf agr
 of the leaves
 (`signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo_swap` in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
-By `TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_comp_signedMorseBoundary_eq_iff`, the
-integral Morse cup products of these triples satisfy the graded Leibniz rule, and they are the
+By `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq` in the
+namespace `TauCeti.IsAdaptedPseudoGradient`, the integral Morse cup products of these triples
+satisfy the graded Leibniz rule, and they are the
 factors from which `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus` builds the cup product
 of the two-torus.
 
@@ -94,14 +95,11 @@ include hδ' hr in
 private theorem circleCosTwoMin_mem_stableSet_circleCosTwoMin_iff (i l : Fin 2) :
     circleCosTwoMin r i ∈ hX'.flow.stableSet (circleCosTwoMin r' l) ↔ l = i := by
   have hπ := Real.pi_pos
-  have hS : (univ : Set (Fin 2)).PairwiseDisjoint fun l ↦
-      hX'.flow.stableSet (circleCosTwoMin r' l) :=
-    fun _ _ _ _ h ↦ Flow.disjoint_stableSet (by rwa [Ne, circleCosTwoMin_inj])
   have h := coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ' hX' (n := ((i : ℕ) : ℤ))
     (y := r + π / 2 + i * π) ⟨by push_cast; linarith, by push_cast; linarith⟩
   rw [show r' + (((i : ℕ) : ℤ) : ℝ) * π + π / 2 = r' + π / 2 + i * π by push_cast; ring,
     ← circleCosTwoMin_def, ← circleCosTwoMin_def] at h
-  exact ⟨fun h' ↦ hS.elim_set (mem_univ l) (mem_univ i) _ h' h, fun h' ↦ h' ▸ h⟩
+  exact ⟨fun h' ↦ eq_of_mem_stableSet_circleCosTwoMin hX' h h', fun h' ↦ h' ▸ h⟩
 
 include hδ' hr in
 /-- The maximum `p_j = r + j π` of `f` flows along `X'` to the minimum `q'_{j + 1}` of `f'`, and to
@@ -109,9 +107,6 @@ no other: it lies on the arc `(r' + (j - 1) π, r' + j π)`. -/
 private theorem circleCosTwoMax_mem_stableSet_circleCosTwoMin_iff (j l : Fin 2) :
     circleCosTwoMax r j ∈ hX'.flow.stableSet (circleCosTwoMin r' l) ↔ l = j + 1 := by
   have hπ := Real.pi_pos
-  have hS : (univ : Set (Fin 2)).PairwiseDisjoint fun l ↦
-      hX'.flow.stableSet (circleCosTwoMin r' l) :=
-    fun _ _ _ _ h ↦ Flow.disjoint_stableSet (by rwa [Ne, circleCosTwoMin_inj])
   have h := coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ' hX' (n := ((j : ℕ) : ℤ) - 1)
     (y := r + j * π) ⟨by push_cast; linarith, by push_cast; linarith⟩
   rw [← circleCosTwoMax_def] at h
@@ -128,37 +123,27 @@ private theorem circleCosTwoMax_mem_stableSet_circleCosTwoMin_iff (j l : Fin 2) 
       push_cast [Fin.val_zero, Fin.val_one]
       ring
   rw [hq] at h
-  exact ⟨fun h' ↦ hS.elim_set (mem_univ l) (mem_univ (j + 1)) _ h' h, fun h' ↦ h' ▸ h⟩
+  exact ⟨fun h' ↦ eq_of_mem_stableSet_circleCosTwoMin hX' h h', fun h' ↦ h' ▸ h⟩
 
 include hδ hr in
 /-- The maximum `p'_k = r' + k π` of `f'` comes along `X` from the maximum `p_k` of `f`, and from no
 other. -/
 private theorem rotatedMax_mem_unstableSet_circleCosTwoMax_iff (k j : Fin 2) :
     circleCosTwoMax r' k ∈ hX.flow.unstableSet (circleCosTwoMax r j) ↔ j = k := by
-  have hπ := Real.pi_pos
-  have hS : (univ : Set (Fin 2)).PairwiseDisjoint fun j ↦
-      hX.flow.unstableSet (circleCosTwoMax r j) :=
-    fun _ _ _ _ h ↦ Flow.disjoint_unstableSet (by rwa [Ne, circleCosTwoMax_inj])
-  have h := coe_mem_unstableSet_circleCosTwo_of_mem_Ioo hδ hX (n := ((k : ℕ) : ℤ))
-    (y := r' + k * π) ⟨by push_cast; linarith, by push_cast; linarith⟩
-  rw [show r + (((k : ℕ) : ℤ) : ℝ) * π = r + k * π by push_cast; ring,
-    ← circleCosTwoMax_def, ← circleCosTwoMax_def] at h
-  exact ⟨fun h' ↦ hS.elim_set (mem_univ j) (mem_univ k) _ h' h, fun h' ↦ h' ▸ h⟩
+  subst hr
+  have h := coe_mem_unstableSet_circleCosTwoMax hδ hX k
+  rw [show r + k * π + π / 4 = r + π / 4 + k * π by ring, ← circleCosTwoMax_def] at h
+  exact ⟨fun h' ↦ eq_of_mem_unstableSet_circleCosTwoMax hX h h', fun h' ↦ h' ▸ h⟩
 
 include hδ hr in
 /-- The maximum `p'_k = r' + k π` of `f'` flows along `X` to the minimum `q_k` of `f`, and to no
 other. -/
 private theorem rotatedMax_mem_stableSet_circleCosTwoMin_iff (k i : Fin 2) :
     circleCosTwoMax r' k ∈ hX.flow.stableSet (circleCosTwoMin r i) ↔ i = k := by
-  have hπ := Real.pi_pos
-  have hS : (univ : Set (Fin 2)).PairwiseDisjoint fun i ↦
-      hX.flow.stableSet (circleCosTwoMin r i) :=
-    fun _ _ _ _ h ↦ Flow.disjoint_stableSet (by rwa [Ne, circleCosTwoMin_inj])
-  have h := coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ hX (n := ((k : ℕ) : ℤ))
-    (y := r' + k * π) ⟨by push_cast; linarith, by push_cast; linarith⟩
-  rw [show r + (((k : ℕ) : ℤ) : ℝ) * π + π / 2 = r + π / 2 + k * π by push_cast; ring,
-    ← circleCosTwoMin_def, ← circleCosTwoMax_def] at h
-  exact ⟨fun h' ↦ hS.elim_set (mem_univ i) (mem_univ k) _ h' h, fun h' ↦ h' ▸ h⟩
+  subst hr
+  have h := coe_mem_stableSet_circleCosTwoMin hδ hX k
+  rw [show r + k * π + π / 4 = r + π / 4 + k * π by ring, ← circleCosTwoMax_def] at h
+  exact ⟨fun h' ↦ eq_of_mem_stableSet_circleCosTwoMin hX h h', fun h' ↦ h' ▸ h⟩
 
 /-! ### The three terms of the defect -/
 
