@@ -27,15 +27,19 @@ Gram matrix `⟪p_k, p_l⟫` acts as `d²/2` times the identity, because its off
 `Ω_i` is the preimage under `ι*` of the translated model cell `x + Ω^m_i`
 (`TauCeti.strictVoronoiCell_eq_preimage_translatedModelCell`), where the apex `x` is
 `TauCeti.simplicialApex p d`, the sum-zero vector with coordinate differences
-`x_j − x_i = (‖p_j‖² − ‖p_i‖²) / (√2 d)`. Since `ι* ∘ ι = id` and `ker ι* = (range ι)ᗮ`, this
+`x_j − x_i = (‖p_j‖² − ‖p_i‖²) / (√2 d)`; this identity holds for any centres and any `d > 0`.
+For centres at common distance `d`, `ι* ∘ ι = id`
+(`TauCeti.adjoint_simplicialEmbedding_simplicialEmbedding`) and `ker ι* = (range ι)ᗮ`, so this
 preimage is `ι(x + Ω^m_i) ⊕ (range ι)ᗮ`. When `c` is equidistant from all the centres, as their
-circumcentre is, the apex is `ι* c`, and `ι(x)` is the orthogonal projection of `c` onto the range
-of `ι` (`TauCeti.adjoint_simplicialEmbedding_eq_simplicialApex`).
+circumcentre is, the apex is `ι* c` (`TauCeti.adjoint_simplicialEmbedding_eq_simplicialApex`); for
+centres at common distance `d`, `ι(x)` is then the orthogonal projection of `c` onto the range
+of `ι`.
 
 ## Main statements
 
 * `TauCeti.simplicialEmbedding`, `TauCeti.simplicialEmbeddingₗᵢ`: the embedding `ι`;
 * `TauCeti.simplicialApex`: the apex `x`;
+* `TauCeti.adjoint_simplicialEmbedding_simplicialEmbedding`: `ι* ∘ ι = id`;
 * `TauCeti.strictVoronoiCell_eq_preimage_translatedModelCell`: `Ω_i = ι*⁻¹(x + Ω^m_i)`;
 * `TauCeti.adjoint_simplicialEmbedding_eq_simplicialApex`: `x = ι* c` for an equidistant `c`.
 
@@ -75,6 +79,7 @@ theorem simplicialEmbedding_apply (p : Fin q → E) (d : ℝ) (z : simplexTangen
   (rfl)
 
 /-- The embedding sends the normal `e_j − e_i` of the model cells to `(√2 / d)(p_j − p_i)`. -/
+@[simp]
 theorem simplicialEmbedding_modelCellNormal (p : Fin q → E) (d : ℝ) (i j : Fin q) :
     simplicialEmbedding p d (modelCellNormal i j) = (√2 / d) • (p j - p i) := by
   classical
@@ -148,6 +153,14 @@ def simplicialApex (p : Fin q → E) (d : ℝ) : simplexTangent (Fin q) :=
     · field_simp
       ring⟩
 
+/-- The scalar identity `(√2 / d)(a / 2) = a / (√2 d)` relating `ι*` to the apex. -/
+private theorem sqrt_two_div_mul_half (d a : ℝ) : √2 / d * (a / 2) = a / (√2 * d) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp
+  · field_simp
+    rw [Real.sq_sqrt zero_le_two]
+    ring
+
 omit [InnerProductSpace ℝ E] in
 /-- The coordinates of the apex. -/
 theorem simplicialApex_apply (p : Fin q → E) (d : ℝ) (k : Fin q) :
@@ -173,10 +186,19 @@ theorem adjoint_simplicialEmbedding_sub (p : Fin q → E) (d : ℝ) (y : E) (i j
   rw [← inner_modelCellNormal, real_inner_comm, LinearMap.adjoint_inner_right,
     simplicialEmbedding_modelCellNormal, real_inner_smul_left, real_inner_comm]
 
-/-- **Simplicial clusters come from the canonical model.** For centres `p` at common distance
-`d > 0` from each other, the strict Voronoi cell of `p_i` is the preimage, under the adjoint `ι*`
-of the embedding `ι = simplicialEmbedding p d`, of the translated model cell `x + Ω^m_i` with apex
-`x = simplicialApex p d`. Since `ι` is a linear isometric embedding, this preimage is
+/-- **`ι* ∘ ι = id`.** For centres at common distance `d > 0` from each other, the adjoint of the
+isometric embedding `ι` is a left inverse of `ι`. -/
+theorem adjoint_simplicialEmbedding_simplicialEmbedding {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (z : simplexTangent (Fin q)) :
+    LinearMap.adjoint (simplicialEmbedding p d) (simplicialEmbedding p d z) = z :=
+  LinearMap.congr_fun (LinearIsometry.adjoint_comp_self' (simplicialEmbeddingₗᵢ hd hp)) z
+
+/-- **Simplicial clusters come from the canonical model.** For any centres `p` and any `d > 0`,
+the strict Voronoi cell of `p_i` is the preimage, under the adjoint `ι*` of the map
+`ι = simplicialEmbedding p d`, of the translated model cell `x + Ω^m_i` with apex
+`x = simplicialApex p d`. When the centres are at common distance `d` from each other, `ι` is a
+linear isometric embedding with `ι* ∘ ι = id`
+(`TauCeti.adjoint_simplicialEmbedding_simplicialEmbedding`), so this preimage is
 `ι(x + Ω^m_i) ⊕ (range ι)ᗮ`. -/
 theorem strictVoronoiCell_eq_preimage_translatedModelCell {p : Fin q → E} {d : ℝ} (hd : 0 < d)
     (i : Fin q) :
@@ -191,10 +213,7 @@ theorem strictVoronoiCell_eq_preimage_translatedModelCell {p : Fin q → E} {d :
   have h := adjoint_simplicialEmbedding_sub p d y i j
   have ha := simplicialApex_sub p d i j
   have hs : 0 < √2 := Real.sqrt_pos.2 zero_lt_two
-  have hc : (√2 / d) * ((‖p j‖ ^ 2 - ‖p i‖ ^ 2) / 2) = (‖p j‖ ^ 2 - ‖p i‖ ^ 2) / (√2 * d) := by
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
-    ring
+  have hc := sqrt_two_div_mul_half d (‖p j‖ ^ 2 - ‖p i‖ ^ 2)
   constructor
   · intro hlt
     have := mul_lt_mul_of_pos_left hlt (div_pos hs hd)
@@ -205,39 +224,21 @@ theorem strictVoronoiCell_eq_preimage_translatedModelCell {p : Fin q → E} {d :
     linarith
 
 /-- **The apex is the image of a circumcentre.** If `c` is at the same distance from every centre,
-then `ι* c` is the apex `simplicialApex p d`; so `ι(x)` is the orthogonal projection of `c` onto
-the range of `ι`. -/
-theorem adjoint_simplicialEmbedding_eq_simplicialApex {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+then `ι* c` is the apex `simplicialApex p d`. When the centres are at common distance `d > 0` from
+each other, so that `ι* ∘ ι = id`, `ι(x)` is therefore the orthogonal projection of `c` onto the
+range of `ι`. -/
+theorem adjoint_simplicialEmbedding_eq_simplicialApex {p : Fin q → E} {d : ℝ}
     {c : E} {r : ℝ} (hc : ∀ k, ‖p k - c‖ = r) :
     LinearMap.adjoint (simplicialEmbedding p d) c = simplicialApex p d := by
-  set a := LinearMap.adjoint (simplicialEmbedding p d) c
-  set x := simplicialApex p d
   -- Both are sum-zero vectors with the same coordinate differences.
-  have hdiff (i j : Fin q) : a.val j - a.val i = x.val j - x.val i := by
-    rw [adjoint_simplicialEmbedding_sub, simplicialApex_sub]
-    have hj := norm_sub_sq_real (p j) c
-    have hi := norm_sub_sq_real (p i) c
-    rw [hc] at hj hi
-    have hinner : ⟪c, p j - p i⟫ = (‖p j‖ ^ 2 - ‖p i‖ ^ 2) / 2 := by
-      rw [inner_sub_right, real_inner_comm (p j) c, real_inner_comm (p i) c]
-      linarith
-    rw [hinner]
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
-    ring
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · exact Subsingleton.elim _ _
-  have ha := mem_simplexTangent.1 a.property
-  have hx := mem_simplexTangent.1 x.property
-  ext k
-  have hsum : ∑ l, (a.val l - x.val l) = 0 := by
-    rw [Finset.sum_sub_distrib, ha, hx, sub_zero]
-  have hconst : ∀ l, a.val l - x.val l = a.val k - x.val k := fun l => by
-    linarith [hdiff k l]
-  rw [Finset.sum_congr rfl fun l _ => hconst l, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
-  have := (mul_eq_zero.1 hsum).resolve_left hq'
-  linarith
+  refine simplexTangent.ext_of_sub fun i j => ?_
+  rw [adjoint_simplicialEmbedding_sub, simplicialApex_sub]
+  have hj := norm_sub_sq_real (p j) c
+  have hi := norm_sub_sq_real (p i) c
+  rw [hc] at hj hi
+  have hinner : ⟪c, p j - p i⟫ = (‖p j‖ ^ 2 - ‖p i‖ ^ 2) / 2 := by
+    rw [inner_sub_right, real_inner_comm (p j) c, real_inner_comm (p i) c]
+    linarith
+  rw [hinner, sqrt_two_div_mul_half]
 
 end TauCeti
