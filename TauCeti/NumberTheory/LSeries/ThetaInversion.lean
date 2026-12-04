@@ -103,7 +103,10 @@ theorem IsPrimitive.gaussianThetaSeries_one_div {N : ℕ} [NeZero N]
   classical
   have hI : I ^ (if χ.Even then 0 else 1) = I ^ j.val := by
     fin_cases j
-    · simp [show χ.Even from hpar]
+    · have he : χ.Even := by
+        rw [DirichletCharacter.Even, hpar]
+        simp
+      simp [he]
     · have hodd : ¬χ.Even := fun he ↦ by
         rw [DirichletCharacter.Even, hpar] at he
         norm_num at he
