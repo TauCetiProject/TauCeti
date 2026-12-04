@@ -48,9 +48,7 @@ lemma add_mem_completeLinearSystem {D D' E E' : WeilDivisor X}
     (hE : E ∈ S.completeLinearSystem D) (hE' : E' ∈ S.completeLinearSystem D') :
     E + E' ∈ S.completeLinearSystem (D + D') := by
   rw [mem_completeLinearSystem] at hE hE' ⊢
-  refine ⟨add_nonneg hE.1 hE'.1, ?_⟩
-  rw [LinearlyEquivalent, QuotientAddGroup.mk_add, QuotientAddGroup.mk_add]
-  exact congr($(hE.2) + $(hE'.2))
+  exact ⟨add_nonneg hE.1 hE'.1, hE.2.add hE'.2⟩
 
 /-- Left addition by a fixed member of `|D|` sends `|D'|` into `|D + D'|`. -/
 lemma add_mem_completeLinearSystem_left {D D' E E' : WeilDivisor X}

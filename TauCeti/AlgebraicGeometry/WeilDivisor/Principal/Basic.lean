@@ -104,16 +104,62 @@ lemma principalDivisor_mem_principalSubgroup (g : G) :
     S.principalDivisor g ∈ S.principalSubgroup :=
   ⟨g, rfl⟩
 
+/-- The *divisor class group* `Cl(X) = WeilDivisor X ⧸ (principal divisors)` of an order
+system `S`. -/
+abbrev ClassGroup : Type _ :=
+  WeilDivisor X ⧸ S.principalSubgroup
+
+/-- The divisor class of a Weil divisor in the divisor class group. -/
+noncomputable def divisorClass : WeilDivisor X →+ S.ClassGroup :=
+  QuotientAddGroup.mk' S.principalSubgroup
+
+/-- The divisor-class map is the canonical additive quotient projection
+`WeilDivisor X → Cl(X)`. This is the definitional equation, exposed so that downstream files can
+rewrite between `divisorClass` and `QuotientAddGroup.mk'`. -/
+lemma divisorClass_eq_mk' (D : WeilDivisor X) :
+    S.divisorClass D = QuotientAddGroup.mk' S.principalSubgroup D := by
+  unfold OrderSystem.divisorClass
+  rfl
+
 /-- Two Weil divisors are *linearly equivalent* with respect to `S` when they have the same
-image in the quotient by the principal divisors, that is, when their difference is a principal
-divisor (`linearlyEquivalent_iff`). Being an equality, it is an equivalence relation compatible
-with addition. -/
-@[expose] def LinearlyEquivalent (D E : WeilDivisor X) : Prop :=
-  (D : WeilDivisor X ⧸ S.principalSubgroup) = E
+divisor class, that is, when their difference is a principal divisor
+(`linearlyEquivalent_iff`). -/
+def LinearlyEquivalent (D E : WeilDivisor X) : Prop :=
+  S.divisorClass D = S.divisorClass E
+
+/-- Two Weil divisors have the same divisor class exactly when they are linearly equivalent,
+that is, when their difference is a principal divisor. -/
+lemma divisorClass_eq_iff {D E : WeilDivisor X} :
+    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E :=
+  Iff.rfl
 
 lemma linearlyEquivalent_iff {D E : WeilDivisor X} :
-    S.LinearlyEquivalent D E ↔ D - E ∈ S.principalSubgroup :=
-  QuotientAddGroup.eq_iff_sub_mem
+    S.LinearlyEquivalent D E ↔ D - E ∈ S.principalSubgroup := by
+  rw [LinearlyEquivalent, divisorClass_eq_mk', divisorClass_eq_mk', QuotientAddGroup.mk'_apply,
+    QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_iff_sub_mem]
+
+lemma LinearlyEquivalent.refl (D : WeilDivisor X) : S.LinearlyEquivalent D D :=
+  Eq.refl (S.divisorClass D)
+
+variable {S}
+
+lemma LinearlyEquivalent.symm {D E : WeilDivisor X} (h : S.LinearlyEquivalent D E) :
+    S.LinearlyEquivalent E D :=
+  Eq.symm h
+
+lemma LinearlyEquivalent.trans {D E F : WeilDivisor X} (h₁ : S.LinearlyEquivalent D E)
+    (h₂ : S.LinearlyEquivalent E F) : S.LinearlyEquivalent D F :=
+  Eq.trans h₁ h₂
+
+/-- Linear equivalence is compatible with adding equivalent divisors on both sides. -/
+lemma LinearlyEquivalent.add {D D' E E' : WeilDivisor X} (hD : S.LinearlyEquivalent D D')
+    (hE : S.LinearlyEquivalent E E') : S.LinearlyEquivalent (D + E) (D' + E') := by
+  rw [LinearlyEquivalent, map_add, map_add, hD, hE]
+
+variable (S)
+
+lemma equivalence_linearlyEquivalent : Equivalence S.LinearlyEquivalent :=
+  ⟨LinearlyEquivalent.refl S, LinearlyEquivalent.symm, LinearlyEquivalent.trans⟩
 
 /-- Two Weil divisors are linearly equivalent exactly when their difference is the principal
 divisor of some `g : G`. This is the direct introduction/elimination form of
@@ -138,23 +184,6 @@ lemma linearlyEquivalent_sub_principalDivisor (D : WeilDivisor X) (g : G) :
   rw [map_neg]
   abel
 
-/-- The *divisor class group* `Cl(X) = WeilDivisor X ⧸ (principal divisors)` of an order
-system `S`. -/
-abbrev ClassGroup : Type _ :=
-  WeilDivisor X ⧸ S.principalSubgroup
-
-/-- The divisor class of a Weil divisor in the divisor class group. -/
-noncomputable def divisorClass : WeilDivisor X →+ S.ClassGroup :=
-  QuotientAddGroup.mk' S.principalSubgroup
-
-/-- The divisor-class map is the canonical additive quotient projection
-`WeilDivisor X → Cl(X)`. This is the definitional equation, exposed so that downstream files can
-rewrite between `divisorClass` and `QuotientAddGroup.mk'`. -/
-lemma divisorClass_eq_mk' (D : WeilDivisor X) :
-    S.divisorClass D = QuotientAddGroup.mk' S.principalSubgroup D := by
-  unfold OrderSystem.divisorClass
-  rfl
-
 lemma divisorClass_surjective : Function.Surjective S.divisorClass :=
   QuotientAddGroup.mk'_surjective S.principalSubgroup
 
@@ -162,12 +191,6 @@ lemma divisorClass_surjective : Function.Surjective S.divisorClass :=
 lemma divisorClass_principalDivisor (g : G) :
     S.divisorClass (S.principalDivisor g) = 0 :=
   (QuotientAddGroup.eq_zero_iff _).mpr (S.principalDivisor_mem_principalSubgroup g)
-
-/-- Two Weil divisors have the same divisor class exactly when they are linearly equivalent,
-that is, when their difference is a principal divisor. -/
-lemma divisorClass_eq_iff {D E : WeilDivisor X} :
-    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E := by
-  simp only [LinearlyEquivalent, divisorClass_eq_mk', QuotientAddGroup.mk'_apply]
 
 lemma divisorClass_eq_zero_iff {D : WeilDivisor X} :
     S.divisorClass D = 0 ↔ D ∈ S.principalSubgroup :=
