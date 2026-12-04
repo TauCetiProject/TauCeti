@@ -190,11 +190,11 @@ noncomputable def specCoprodSpecOverIsoAlgSpec :
     specCoprodSpecOver R ≅ (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R (R × R))) :=
   have w : coprodSpec R R ≫ Spec.map (CommRingCat.ofHom (algebraMap R (R × R))) =
       coprod.desc (𝟙 _) (𝟙 _) := by
-    apply coprod.hom_ext
-    · rw [coprodSpec_inl_assoc, coprod.inl_desc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      exact Spec.map_id _
-    · rw [coprodSpec_inr_assoc, coprod.inr_desc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      exact Spec.map_id _
+    -- Each projection `R × R → R` composed with the diagonal `R → R × R` is the identity of `R`.
+    apply coprod.hom_ext <;>
+      simp only [coprodSpec_inl_assoc, coprodSpec_inr_assoc, coprod.inl_desc, coprod.inr_desc,
+        ← Spec.map_comp, ← CommRingCat.ofHom_comp] <;>
+      refine (congrArg Spec.map ?_).trans (Spec.map_id _) <;> ext <;> simp
   let e : Spec (CommRingCat.of R) ⨿ Spec (CommRingCat.of R) ≅ Spec (CommRingCat.of (R × R)) :=
     asIso (coprodSpec R R)
   Over.isoMk e w
