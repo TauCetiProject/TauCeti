@@ -183,6 +183,7 @@ noncomputable def pullFunctorIdIso :
       ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).app ((coalgebraToDescent F f).obj K)))
     fun φ ↦ by
       ext i
+      simp only [comp_hom, descentToCoalgebraObjIsoOfIso_hom_hom]
       exact congrArg (fun ψ ↦ ψ.hom i)
         ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).hom.naturality
           ((coalgebraToDescent F f).map φ))
@@ -192,7 +193,8 @@ noncomputable def pullFunctorIdIso :
 lemma pullFunctorIdIso_hom_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
     ((pullFunctorIdIso F hBC S f).hom.app K).hom i =
       ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).hom.app
-        ((coalgebraToDescent F f).obj K)).hom i := (rfl)
+        ((coalgebraToDescent F f).obj K)).hom i :=
+  descentToCoalgebraObjIsoOfIso_hom_hom F hBC _ i
 
 /-- The components of the inverse of `pullFunctorIdIso` are those of
 `DescentData.pullFunctorIdIso`. -/
@@ -200,7 +202,8 @@ lemma pullFunctorIdIso_hom_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
 lemma pullFunctorIdIso_inv_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
     ((pullFunctorIdIso F hBC S f).inv.app K).hom i =
       ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).inv.app
-        ((coalgebraToDescent F f).obj K)).hom i := (rfl)
+        ((coalgebraToDescent F f).obj K)).hom i :=
+  descentToCoalgebraObjIsoOfIso_inv_hom F hBC _ i
 
 section
 

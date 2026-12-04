@@ -193,7 +193,7 @@ theorem descentToCoalgebra_isEquivalence : (descentToCoalgebra F hBC f).IsEquiva
 
 /-- `coalgebraToDescent` is left inverse to `descentToCoalgebra`: the inverse of the unit of
 `descentToCoalgebraEquivalence`, whose components are identities. -/
-@[expose] noncomputable def descentToCoalgebraCompCoalgebraToDescentIso :
+noncomputable def descentToCoalgebraCompCoalgebraToDescentIso :
     descentToCoalgebra F hBC f ⋙ coalgebraToDescent F f ≅ 𝟭 _ :=
   (descentToCoalgebraEquivalence F hBC f).unitIso.symm
 
@@ -212,7 +212,7 @@ lemma descentToCoalgebraCompCoalgebraToDescentIso_inv_app_hom
 
 /-- An isomorphism `e` from a descent datum `D` to the descent datum of a coalgebra `K` gives an
 isomorphism from the coalgebra of `D` to `K` with the same components. -/
-@[expose] noncomputable def descentToCoalgebraObjIsoOfIso {ι₀ : Type*} {S₀ : C}
+noncomputable def descentToCoalgebraObjIsoOfIso {ι₀ : Type*} {S₀ : C}
     {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
     {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) :
     (descentToCoalgebra F hBC f₀).obj D ≅ K :=
