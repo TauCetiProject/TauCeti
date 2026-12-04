@@ -243,3 +243,20 @@ theorem prod_pow_mul_apply_mul {ι R : Type*} [Fintype ι] [CommMonoid R]
   rw [Finset.prod_mul_distrib, ← Finset.univ_product_univ, Finset.prod_product_mul_pow]
 
 end Matrix
+
+namespace Finset
+
+/-- The diagonal matrix with entry `0` at the indices in `t` and `1` at the
+others: multiplying by it zeroes the coordinates in `t`. -/
+@[expose]
+def projectionOff {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset ι) :
+    Matrix ι ι R :=
+  Matrix.diagonal fun i ↦ if i ∈ t then 0 else 1
+
+@[simp]
+theorem projectionOff_apply {ι R : Type*} [DecidableEq ι] [Zero R] [One R]
+    (t : Finset ι) (i j : ι) :
+    projectionOff t i j = if i = j then (if i ∈ t then 0 else 1) else 0 := by
+  simp [projectionOff, Matrix.diagonal_apply]
+
+end Finset

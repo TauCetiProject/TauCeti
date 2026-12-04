@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -61,17 +62,6 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-! ### The dual basis of a rational basis -/
 
-/-- The diagonal matrix over a ring `R` with entry `0` at the indices in `t` and
-`1` at the others. -/
-def projectionOff {R : Type*} [Zero R] [One R] (t : Finset ι) : Matrix ι ι R :=
-  diagonal fun i ↦ if i ∈ t then 0 else 1
-
-omit [Fintype ι] in
-@[simp]
-theorem projectionOff_apply {R : Type*} [Zero R] [One R] (t : Finset ι) (i j : ι) :
-    projectionOff t i j = if i = j then (if i ∈ t then 0 else 1) else 0 := by
-  simp [projectionOff, Matrix.diagonal_apply]
-
 /-- The matrix dual to the basis with columns `M` for the Gram form of `V`: the inverse
 of `Mᴴ * J`, where `J` is the Gram matrix. Its columns pair with the columns of `M` to
 the Kronecker delta (`gramForm_col_formDual`). -/
@@ -85,18 +75,26 @@ theorem formDual_def (M : Matrix ι ι E) : V.formDual M = (star M * V.gram)⁻�
 /-- The dual basis with the columns indexed by `t` set to zero: the product of the dual
 matrix with the projection off `t`. -/
 noncomputable def formDualOff (M : Matrix ι ι E) (t : Finset ι) : Matrix ι ι E :=
-  V.formDual M * projectionOff t
+  V.formDual M * Finset.projectionOff t
 
 /-- The defining equation of `formDualOff`: the dual matrix times the projection
 off `t`. -/
 theorem formDualOff_def (M : Matrix ι ι E) (t : Finset ι) :
-    V.formDualOff M t = V.formDual M * projectionOff t := by
+    V.formDualOff M t = V.formDual M * Finset.projectionOff t := by
   simp only [formDualOff]
 
 @[simp]
 theorem formDualOff_apply (M : Matrix ι ι E) (t : Finset ι) (i j : ι) :
     V.formDualOff M t i j = if j ∈ t then 0 else V.formDual M i j := by
-  by_cases hj : j ∈ t <;> simp [formDualOff, projectionOff, hj]
+  rw [formDualOff_def]
+  -- The `change` unfolds `Finset.projectionOff` to the diagonal matrix: entries of
+  -- a matrix-valued definition from another module do not rewrite with its apply
+  -- lemma across the module boundary, so the product is computed from the
+  -- diagonal form directly.
+  change (V.formDual M * Matrix.diagonal (fun i ↦ if i ∈ t then (0 : E) else 1)) i j
+    = if j ∈ t then 0 else V.formDual M i j
+  rw [Matrix.mul_diagonal]
+  by_cases hj : j ∈ t <;> simp [hj]
 
 /-- The `j`-th vector of the dual basis: the `j`-th column of the dual matrix. -/
 noncomputable def dualVec (M : Matrix ι ι E) (j : ι) : ι → E :=
@@ -143,10 +141,11 @@ theorem gramForm_col_formDual (M : Matrix ι ι E) (hM : IsUnit (star M * V.gram
     _ = (star M * V.gram * V.formDual M) i j := by rw [Matrix.mul_assoc]
     _ = if i = j then 1 else 0 := by rw [hW, Matrix.one_apply]
 
-/-- The dual vectors of a basis lie in the Hermitian dual of the integral span of its
-columns: their pairings with every integral combination of the columns are integral. -/
-theorem dualVec_mem_gramDual_span (M : Matrix ι ι E) (hM : IsUnit (star M * V.gram).det)
-    (j : ι) :
+/-- The dual vectors of a matrix with `Mᴴ * J` of unit determinant lie in the
+Hermitian dual of the integral span of its columns: their pairings with every
+integral combination of the columns are integral. -/
+theorem dualVec_mem_gramDual_span_of_isUnit_det (M : Matrix ι ι E)
+    (hM : IsUnit (star M * V.gram).det) (j : ι) :
     V.dualVec M j ∈ V.gramDual
       (Submodule.span (𝓞 E) (Set.range fun i ↦ fun k ↦ M k i)) := by
   rw [mem_gramDual_iff]
@@ -172,6 +171,25 @@ theorem dualVec_mem_gramDual_span (M : Matrix ι ι E) (hM : IsUnit (star M * V.
     obtain ⟨b, hb⟩ := hy
     exact ⟨a * b, by rw [map_mul, hb]⟩
 
+/-- The dual vectors of any matrix lie in the Hermitian dual of the integral span
+of its columns. When `Mᴴ * J` is singular its inverse is zero, so every dual vector
+is zero; the unit-determinant case is `dualVec_mem_gramDual_span_of_isUnit_det`. -/
+theorem dualVec_mem_gramDual_span (M : Matrix ι ι E) (j : ι) :
+    V.dualVec M j ∈ V.gramDual
+      (Submodule.span (𝓞 E) (Set.range fun i ↦ fun k ↦ M k i)) := by
+  by_cases hM : IsUnit (star M * V.gram).det
+  · exact V.dualVec_mem_gramDual_span_of_isUnit_det M hM j
+  · have hdet0 : (star M * V.gram).det = 0 := by
+      by_contra h
+      exact hM (isUnit_iff_ne_zero.mpr h)
+    have hfd : V.formDual M = 0 := by
+      rw [formDual_def, Matrix.inv_def, hdet0, Ring.inverse_zero, zero_smul]
+    have hzero : V.dualVec M j = 0 := by
+      funext i
+      simp [dualVec_apply, hfd]
+    rw [hzero]
+    exact zero_mem _
+
 /-- An integral dual basis for the columns of `M`, in the framed-space form: the
 columns indexed by `t` span an isotropic subspace for the Gram form, and every dual
 vector lies in the Hermitian dual of the integral span of the columns.
@@ -182,6 +200,9 @@ range in fixed finite or compact sets. No such boundedness is asserted here: in
 rank one with Gram matrix `1`, the matrix `M = 1 / N` satisfies this predicate at
 `∅` while its dual vector is `N`, of arbitrary archimedean length. -/
 structure IsIntegralDualBasis (M : Matrix ι ι E) (t : Finset ι) : Prop where
+  /-- `Mᴴ * J` has unit determinant, so the dual vectors pair with the columns of
+  `M` to the Kronecker delta (`gramForm_col_formDual`). -/
+  unit_det : IsUnit (star M * V.gram).det
   /-- The columns indexed by `t` are pairwise isotropic. -/
   isotropic : ∀ i ∈ t, ∀ j ∈ t, V.gramForm (fun k ↦ M k i) (fun k ↦ M k j) = 0
   /-- Every dual vector lies in the dual of the integral span of the columns. -/
@@ -192,7 +213,8 @@ structure IsIntegralDualBasis (M : Matrix ι ι E) (t : Finset ι) : Prop where
 the empty index set: no columns need to be discarded. -/
 theorem isIntegralDualBasis_empty (M : Matrix ι ι E) (hM : IsUnit (star M * V.gram).det) :
     V.IsIntegralDualBasis M ∅ :=
-  ⟨fun i hi ↦ (Finset.notMem_empty i hi).elim, fun j ↦ V.dualVec_mem_gramDual_span M hM j⟩
+  ⟨hM, fun i hi ↦ (Finset.notMem_empty i hi).elim,
+    fun j ↦ V.dualVec_mem_gramDual_span M j⟩
 
 /-! ### Dyadic profiles -/
 
@@ -228,15 +250,9 @@ theorem dyadicProfile_sum_le {ℓ : ι → ℝ} {B : ℝ} (x : ι → ℤ)
         _ = Real.sqrt (2 * B) := by
             rw [mul_comm (2 : ℝ) (B), Real.sqrt_mul hB.le]
     have hlt2 : (x i : ℝ) < Real.logb 2 (Real.sqrt (2 * B)) := by
-      by_contra h
-      replace h := not_lt.mp h
-      have hle : (2 : ℝ) ^ (Real.logb 2 (Real.sqrt (2 * B)))
-          ≤ (2 : ℝ) ^ ((x i : ℝ)) :=
-        Real.rpow_le_rpow_of_exponent_le (by norm_num) h
-      rw [Real.rpow_logb (by norm_num) (by norm_num)
-        (Real.sqrt_pos.mpr (by positivity : (0 : ℝ) < 2 * B)),
-        Real.rpow_intCast] at hle
-      exact not_lt.mpr hle hlt
+      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (Real.sqrt_pos.mpr
+        (by positivity : (0 : ℝ) < 2 * B)), Real.rpow_intCast]
+      exact hlt
     have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (Real.sqrt (2 * B))⌉ : ℝ) :=
       le_trans hlt2.le (Int.le_ceil _)
     exact_mod_cast hceil
