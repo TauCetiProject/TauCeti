@@ -101,6 +101,7 @@ theorem isDGRightModule_laurentPolynomial : IsDGRightModule h ℒ δ :=
   (TauCeti.isDGRightModule_laurentPolynomial R).restrictScalars e
 
 /-- An element `a` acts on `⊕_k R[k]` restricted along the augmentation by the scalar `ε(a)`. -/
+@[simp]
 theorem op_smul_laurentPolynomial (a : A) (α : 𝓛) : op a • α = e a • α :=
   DGRightModule.RestrictScalars.ext <| by
     rw [DGRightModule.RestrictScalars.val_op_smul, DGRightModule.RestrictScalars.val_smul]
@@ -149,8 +150,8 @@ theorem laurentPolynomialHomologyIso_inv_apply (p : ℤ) (r : R) :
             (IsDGRightModule.restrictScalarsDifferential_zero e) _ _)).hom
         ((gradedCochainComplexXEquiv p).symm ((IsDGRightModule.restrictScalarsGradingEquiv e p).symm
           ((AddMonoidAlgebra.gradeLinearEquiv R p).symm r))) := by
-  rw [laurentPolynomialHomologyIso, Iso.trans_inv, Iso.symm_inv]
-  rfl
+  rw [laurentPolynomialHomologyIso, Iso.trans_inv, Iso.symm_inv, ConcreteCategory.comp_apply]
+  simp
 
 end DGAlgAugmentation
 

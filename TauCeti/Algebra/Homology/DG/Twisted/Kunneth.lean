@@ -48,9 +48,10 @@ computes the homology of the twisted complex. This file proves two versions.
 
   where `𝒞` is the underlying cochain complex of `(ℳ, dM)` and `𝒦_c` is the complex of free
   `R`-modules on `P` whose differential has the matrix `c`, the generator `x` sitting in degree
-  `-ind x` (`TauCeti.gradedMatrixComplex`). The isomorphism sends `α ⊗ x` to `α ⊗ x`. So over a
-  semisimple ring, for instance a field, the Künneth theorem computes the homology of the
-  twisted complex (`TauCeti.TwistingCocycle.twistedHomologyKunnethIso`):
+  `-ind x` (`TauCeti.gradedMatrixComplex`). The isomorphism sends `α ⊗ x` to `α ⊗ x`. So whenever
+  the Künneth map is an isomorphism, for instance over a semisimple ring such as a field, the
+  Künneth theorem computes the homology of the twisted complex
+  (`TauCeti.TwistingCocycle.twistedHomologyKunnethIso`):
 
   `⨁_{p + q = n} Hᵖ(𝒞) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`.
 
@@ -83,8 +84,8 @@ which the loops act trivially, this is the Künneth formula for DG Morse homolog
   `⨁_{p + q = n} Hᵖ(M) ⊗ H^q(k ⊗ ⟨P⟩) ≅ Hⁿ(M ⊗ ⟨P⟩)` over a field.
 * `TauCeti.TwistingCocycle.twistedCochainComplexMatrixTensorIso`: the twisted complex of a cocycle
   acting by scalars is the tensor product of the coefficients with the complex of the graded matrix.
-* `TauCeti.TwistingCocycle.twistedHomologyKunnethIso`: its Künneth isomorphism over a semisimple
-  ring.
+* `TauCeti.TwistingCocycle.twistedHomologyKunnethIso`: its Künneth isomorphism, whenever the
+  Künneth map is an isomorphism, for instance over a semisimple ring.
 * `TauCeti.TwistingCocycle.augmentedCochainComplex`: the complex of the augmented matrix
   `ε(m x y)` of a cocycle (`TauCeti.TwistingCocycle.augmentedMatrix`).
 * `TauCeti.TwistingCocycle.mapTrivialActionTensorIso`: the twisted complex of `ε ∘ m` is the tensor
@@ -800,14 +801,16 @@ theorem twistedCochainComplexMatrixTensorIso_inv_f_twistedCochainComplexXEquiv_s
     Iso.hom_inv_id, HomologicalComplex.id_f]
   exact ModuleCat.id_apply _ _
 
-/-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** Over a semisimple
-ring, for instance a field, the cross products of the homology of the coefficients with the
-homology of the complex of the graded matrix `c` assemble into an isomorphism
-`⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`: the Künneth map
+/-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** Whenever the
+Künneth map is an isomorphism, for instance over a semisimple ring such as a field, or when the
+coefficients have zero differential and flat terms
+(`CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat`), the cross products of the homology
+of the coefficients with the homology of the complex of the graded matrix `c` assemble into an
+isomorphism `⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`: the Künneth map
 `HomologicalComplex.homologyKunneth`, followed by the map in homology of
 `twistedCochainComplexMatrixTensorIso`. -/
-def twistedHomologyKunnethIso [IsSemisimpleRing R]
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
+def twistedHomologyKunnethIso (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ)
+    [IsIso (homologyKunneth 𝒞 𝒦 n)] :
     GradedObject.Monoidal.tensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) n ≅
       (𝒯).homology n :=
   asIso (homologyKunneth 𝒞 𝒦 n) ≪≫
@@ -816,8 +819,8 @@ def twistedHomologyKunnethIso [IsSemisimpleRing R]
 /-- On the summand `Hᵖ(ℳ) ⊗ H^q(𝒦_c)`, the Künneth isomorphism is the cross product followed by the
 map in homology of `twistedCochainComplexMatrixTensorIso`. -/
 @[reassoc (attr := simp)]
-theorem ι_twistedHomologyKunnethIso_hom [IsSemisimpleRing R]
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (p q n : ℤ) (hpq : p + q = n) :
+theorem ι_twistedHomologyKunnethIso_hom (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
+    (p q n : ℤ) (hpq : p + q = n) [IsIso (homologyKunneth 𝒞 𝒦 n)] :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) p q n hpq ≫
         (twistedHomologyKunnethIso hM m c hc hcc hmc n).hom =
       homologyCross 𝒞 𝒦 p q n hpq ≫

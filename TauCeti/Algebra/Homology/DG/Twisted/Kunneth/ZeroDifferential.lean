@@ -22,7 +22,7 @@ coefficients with the complex `𝒦_c` of free modules on `P` whose differential
 (`TauCeti.TwistingCocycle.twistedCochainComplexMatrixTensorIso`). When the coefficients have zero
 differential and flat terms, the Künneth map is an isomorphism over every commutative ring
 (`CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat`), so
-(`TauCeti.TwistingCocycle.twistedHomologyKunnethIsoOfFlat`)
+(`TauCeti.TwistingCocycle.twistedHomologyKunnethIso`)
 
 `⨁_{p + q = n} Hᵖ(𝒞) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`,
 
@@ -54,8 +54,6 @@ side.
 
 ## Main definitions
 
-* `TauCeti.TwistingCocycle.twistedHomologyKunnethIsoOfFlat`: the Künneth isomorphism of a twisted
-  complex whose coefficients have zero differential and flat terms.
 * `TauCeti.TwistingCocycle.twistedHomologyLaurentPolynomialIso`: with coefficients `⊕_k R[k]`
   acted on through an augmentation, the twisted cohomology in every degree is the total cohomology
   of the augmented complex.
@@ -65,7 +63,8 @@ side.
 * `TauCeti.TwistingCocycle.op_m_smul_laurentPolynomial`: the entries of `m` act on `⊕_k R[k]` by
   the scalars of the augmented matrix.
 * `TauCeti.TwistingCocycle.homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom`: on cross
-  products, `twistedHomologyLaurentPolynomialIso` is the inclusion of the summand of degree `q`.
+  products, `twistedHomologyLaurentPolynomialIso` multiplies the class of `𝒦_ε` by the class of
+  `⊕_k R[k]`, read in `R`, and includes the result in the summand of degree `q`.
 
 ## References
 
@@ -87,62 +86,6 @@ namespace TauCeti
 
 universe u uA
 
-/-! ### The Künneth isomorphism for coefficients of zero differential -/
-
-namespace TwistingCocycle
-
-section Flat
-
-variable {R : Type u} {A : Type uA} {M : Type u}
-  [CommRing R] [Ring A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
-  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
-  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
-  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
-  {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM)
-  {P : Type u} [Fintype P] {ind : P → ℤ} (m : TwistingCocycle 𝒜 d P ind)
-  (c : Matrix P P R) (hc : ∀ x y, c x y ≠ 0 → -ind y = -ind x + 1) (hcc : c * c = 0)
-
-/-- The underlying cochain complex of the coefficients. -/
-local notation "𝒞" => gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x
-
-/-- The complex of the graded matrix `c`. -/
-local notation "𝒦" => gradedMatrixComplex (fun x ↦ -ind x) c hc hcc
-
-/-- **The Künneth theorem for a twisted complex with coefficients of zero differential.** If every
-entry of the twisting cocycle `m` acts on the coefficients `(ℳ, dM)` by a scalar,
-`α · m x y = c x y • α`, and the coefficients have zero differential and flat terms, then over
-every commutative ring the cross products assemble into an isomorphism
-`⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`: the Künneth map
-`HomologicalComplex.homologyKunneth`, followed by the map in cohomology of
-`twistedCochainComplexMatrixTensorIso`. -/
-def twistedHomologyKunnethIsoOfFlat [∀ p, Module.Flat R (ℳ p)] (hdM : dM = 0)
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
-    GradedObject.Monoidal.tensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) n ≅
-      (m.twistedCochainComplex dM hM).homology n :=
-  have : ∀ p, Module.Flat R ((𝒞).X p) := fun p ↦
-    Module.Flat.of_linearEquiv (gradedCochainComplexXEquiv p)
-  have : IsIso (homologyKunneth 𝒞 𝒦 n) :=
-    CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat _ _
-      (gradedCochainComplex_d_eq_zero_of_eq_zero hdM) n
-  asIso (homologyKunneth 𝒞 𝒦 n) ≪≫
-    homologyMapIso (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc) n
-
-/-- On the summand `Hᵖ(ℳ) ⊗ H^q(𝒦_c)`, the Künneth isomorphism is the cross product followed by the
-map in cohomology of `twistedCochainComplexMatrixTensorIso`. -/
-@[reassoc (attr := simp)]
-theorem ι_twistedHomologyKunnethIsoOfFlat_hom [∀ p, Module.Flat R (ℳ p)] (hdM : dM = 0)
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (p q n : ℤ) (hpq : p + q = n) :
-    GradedObject.Monoidal.ιTensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) p q n hpq ≫
-        (twistedHomologyKunnethIsoOfFlat hM m c hc hcc hdM hmc n).hom =
-      homologyCross 𝒞 𝒦 p q n hpq ≫
-        homologyMap (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc).hom n := by
-  simp [twistedHomologyKunnethIsoOfFlat]
-
-end Flat
-
-end TwistingCocycle
-
 /-! ### The coefficients `⊕_k R[k]` -/
 
 namespace TwistingCocycle
@@ -158,26 +101,34 @@ theorem op_m_smul_laurentPolynomial (x y : P) (α : DGRightModule.RestrictScalar
     op (m.m x y) • α = m.augmentedMatrix e x y • α := by
   rw [e.op_smul_laurentPolynomial, augmentedMatrix_apply]
 
+/-- The underlying cochain complex of `⊕_k R[k]` acted on through the augmentation. -/
+local notation "𝒞" => gradedCochainComplex _ _
+  (IsDGRightModule.isHomogeneous e.isDGRightModule_laurentPolynomial)
+  fun _ x ↦ IsDGRightModule.sq_zero e.isDGRightModule_laurentPolynomial x
+
+/-- The Künneth map of `⊕_k R[k]` with any cochain complex is an isomorphism: the differential of
+`⊕_k R[k]` vanishes and its terms are flat. -/
+instance (L : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℤ) : IsIso (homologyKunneth 𝒞 L n) :=
+  have : ∀ p, Module.Flat R ((𝒞).X p) := fun p ↦
+    Module.Flat.of_linearEquiv (gradedCochainComplexXEquiv p)
+  CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat _ _
+    (gradedCochainComplex_d_eq_zero_of_eq_zero
+      (IsDGRightModule.restrictScalarsDifferential_zero e)) n
+
 /-- **The twisted cohomology with coefficients `⊕_k R[k]` acted on through an augmentation.** For
 every twisting cocycle `m`, in every degree `n`, the cohomology of the twisted complex with
 coefficients the Laurent polynomials `R[T;T⁻¹]`, one copy of `R` in each degree, on which `a` acts
 by `ε(a)`, is the coproduct of the cohomology `H^q(𝒦_ε)` of the augmented complex of `m` in all
 degrees `q`: the summand `H^{n - q}(⊕_k R[k]) ⊗ H^q(𝒦_ε) ≅ R ⊗ H^q(𝒦_ε)` of the Künneth
-isomorphism (`twistedHomologyKunnethIsoOfFlat`) goes to `H^q(𝒦_ε)`. -/
+isomorphism (`twistedHomologyKunnethIso`) goes to `H^q(𝒦_ε)`. -/
 def twistedHomologyLaurentPolynomialIso (n : ℤ) :
     (m.twistedCochainComplex _ e.isDGRightModule_laurentPolynomial).homology n ≅
       ∐ fun q ↦ (m.augmentedCochainComplex e).homology q :=
-  (twistedHomologyKunnethIsoOfFlat e.isDGRightModule_laurentPolynomial m (m.augmentedMatrix e)
+  (twistedHomologyKunnethIso e.isDGRightModule_laurentPolynomial m (m.augmentedMatrix e)
       (fun _ _ ↦ m.augmentedMatrix_degree e) (m.augmentedMatrix_mul_self e)
-      (IsDGRightModule.restrictScalarsDifferential_zero e)
       (m.op_m_smul_laurentPolynomial e) n).symm ≪≫
     GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnit _ _
       e.laurentPolynomialHomologyIso n
-
-/-- The underlying cochain complex of `⊕_k R[k]` acted on through the augmentation. -/
-local notation "𝒞" => gradedCochainComplex _ _
-  (IsDGRightModule.isHomogeneous e.isDGRightModule_laurentPolynomial)
-  fun _ x ↦ IsDGRightModule.sq_zero e.isDGRightModule_laurentPolynomial x
 
 /-- On the cross product of a class of degree `p` of `⊕_k R[k]` with a class of degree `q` of the
 augmented complex, `twistedHomologyLaurentPolynomialIso` multiplies the second class by the first,
@@ -193,8 +144,7 @@ theorem homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom (p q n : ℤ)
         (m.twistedHomologyLaurentPolynomialIso e n).hom =
       (e.laurentPolynomialHomologyIso p).hom ▷ (m.augmentedCochainComplex e).homology q ≫
         (λ_ _).hom ≫ Sigma.ι (fun q ↦ (m.augmentedCochainComplex e).homology q) q := by
-  rw [← ι_twistedHomologyKunnethIsoOfFlat_hom_assoc (hdM :=
-    IsDGRightModule.restrictScalarsDifferential_zero e)]
+  rw [← ι_twistedHomologyKunnethIso_hom_assoc]
   simp [twistedHomologyLaurentPolynomialIso]
 
 end TwistingCocycle
