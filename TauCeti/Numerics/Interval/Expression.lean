@@ -93,7 +93,7 @@ def DefinedAt (x : ι → ℝ) : IntervalExpr ι → Prop
 
 /-- The natural interval extension, using exact set images at each operation.
 Different occurrences of a variable range independently over its interval. -/
-@[simp]
+@[simp, expose]
 def enclosure (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Set ℝ
   | .var i => X i
   | .const c => {c}
@@ -105,7 +105,7 @@ def enclosure (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Set ℝ
 
 /-- All denominator enclosures avoid zero, and every unary function is continuous on its
 specified domain, which contains its argument enclosure. -/
-@[simp]
+@[simp, expose]
 def Admissible (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Prop
   | .var _ | .const _ => True
   | .add a b | .sub a b | .mul a b => a.Admissible X ∧ b.Admissible X
