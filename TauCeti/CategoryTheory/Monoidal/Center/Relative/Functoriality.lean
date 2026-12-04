@@ -235,6 +235,12 @@ private lemma id_left_unitality (X : C) : (λ_ X).hom = 𝟙 (𝟙_ C) ▷ X ≫
 private lemma id_right_unitality (X : C) : (ρ_ X).hom = X ◁ 𝟙 (𝟙_ C) ≫ 𝟙 _ ≫ (ρ_ X).hom := by
   simp
 
+-- The tensorators of `toCenter C` and `ofCenter (𝟭 C)` and the counit of `centerEquiv C` all have
+-- identity underlying morphisms, so the condition `leftAdjoint_μ` for `centerEquiv C` is the
+-- equation below in `C`. It is applied by `exact`, which unfolds `centerEquiv C`.
+private lemma id_leftAdjoint_μ (X Y : C) : 𝟙 (X ⊗ Y) = 𝟙 _ ≫ 𝟙 _ ≫ (𝟙 X ⊗ₘ 𝟙 Y) := by
+  simp
+
 variable (C)
 
 /-- The functor from the centre of the identity functor of `C` to the centre of `C`: a
@@ -249,7 +255,8 @@ def toCenter : (𝟭 C).RelativeCenter ⥤ Center C where
 
 /-- Transporting half-braidings along the identity functor of `C` is an equivalence from the
 centre of `C` to the centre of `𝟭 C`, with inverse `toCenter C`. -/
-@[expose, simps! functor inverse]
+@[expose, simps! functor inverse unitIso_hom_app_f unitIso_inv_app_f counitIso_hom_app_f
+  counitIso_inv_app_f]
 def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
   functor := ofCenter (𝟭 C)
   inverse := toCenter C
@@ -266,6 +273,26 @@ def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   functor_unitIso_comp X := by ext; exact Category.id_comp _
 
+-- The unit and tensor products of the centre of `𝟭 C` have, after `toCenter C`, the same
+-- half-braidings as the unit and tensor products of `Center C`: the relative unit and tensor
+-- half-braidings for `𝟭 C` unfold to the absolute ones, since the unit and tensorator of `𝟭 C`
+-- are identities. These are the conditions on the identity unit and tensorator of `toCenter C`
+-- below. After the rewrites both sides have the same components, but the two equations are
+-- typed with the objects `((toCenter C).obj _).1` and their definitional values in `C`, which
+-- rewriting cannot identify, so `rfl` closes them.
+
+private lemma toCenter_obj_tensorUnit_β (U : C) :
+    (((toCenter C).obj (𝟙_ _)).2.β U).hom = ((𝟙_ (Center C)).2.β U).hom := by
+  rw [toCenter_obj_snd_β, tensorUnit_halfBraiding, RelativeHalfBraiding.tensorUnit_β_hom,
+    Center.tensorUnit_β, Iso.trans_hom, Iso.symm_hom]
+  rfl
+
+private lemma toCenter_obj_tensor_β (X Y : (𝟭 C).RelativeCenter) (U : C) :
+    (((toCenter C).obj (X ⊗ Y)).2.β U).hom =
+      (((toCenter C).obj X ⊗ (toCenter C).obj Y).2.β U).hom := by
+  rw [toCenter_obj_snd_β, tensor_halfBraiding, RelativeHalfBraiding.tensor_β_hom, Center.tensor_β]
+  rfl
+
 /-- The functor of `centerEquiv C` is the monoidal functor `ofCenter (𝟭 C)`. -/
 noncomputable instance : (centerEquiv C).functor.Monoidal :=
   inferInstanceAs (ofCenter (𝟭 C)).Monoidal
@@ -275,13 +302,15 @@ products of the centre of `𝟭 C` have the same objects and half-braidings as t
 noncomputable instance : (toCenter C).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso :=
-        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
-          inv := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (toCenter_obj_tensorUnit_β C U)⟩
+          inv := ⟨𝟙 _, fun U ↦ by
+            exact id_whiskerRight_comp_eq (toCenter_obj_tensorUnit_β C U).symm⟩
           hom_inv_id := by ext; exact Category.id_comp _
           inv_hom_id := by ext; exact Category.id_comp _ }
       μIso X Y :=
-        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
-          inv := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (toCenter_obj_tensor_β C X Y U)⟩
+          inv := ⟨𝟙 _, fun U ↦ by
+            exact id_whiskerRight_comp_eq (toCenter_obj_tensor_β C X Y U).symm⟩
           hom_inv_id := by ext; exact Category.id_comp _
           inv_hom_id := by ext; exact Category.id_comp _ }
       μIso_hom_natural_left _ _ := by
@@ -312,7 +341,7 @@ noncomputable instance : (centerEquiv C).inverse.Monoidal :=
 instance : (centerEquiv C).IsMonoidal where
   leftAdjoint_ε := by ext; exact (Category.comp_id _).symm
   leftAdjoint_μ X Y := by
-    ext; exact (by simp : 𝟙 (X.obj ⊗ Y.obj) = 𝟙 _ ≫ 𝟙 _ ≫ (𝟙 X.obj ⊗ₘ 𝟙 Y.obj))
+    ext; exact id_leftAdjoint_μ X.obj Y.obj
 
 end id
 
