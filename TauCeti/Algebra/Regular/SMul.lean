@@ -65,7 +65,10 @@ theorem isSMulDivisible_iff {R : Type*} (c : R) (M : Type*) [SMul R M] :
 
 /-- A function `f : A → B`, where `A` carries an action of `R`, is a *reduction modulo `m`*
 if it is surjective and `f x = 0` exactly when `x` is a multiple of `m`. This is the notion
-of that name in the ShortProof formalization of p-adic comparison; it is unrelated to
+`IsReductionMod` of the ShortProof formalization of p-adic comparison: `grh-lean`,
+https://github.com/lsernau/grh-lean, file
+`src/Lib/PadicComparison/Descent/TestCategory.lean`, declaration
+`New.Variety.IsReductionMod`; Apache 2.0, Copyright 2026 Anthropic, PBC. It is unrelated to
 `TauCeti.IsReductionMod`, which concerns ring homomorphisms. -/
 def IsSMulReductionMod {R A B : Type*} [SMul R A] [Zero B] (m : R) (f : A → B) : Prop :=
   Function.Surjective f ∧ Function.Exact (m • ·) f

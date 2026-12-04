@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -39,6 +38,12 @@ transformation `η : φ ⟶ ψ` can be moved from the coefficients to the source
 (`CategoryTheory.Functor.extComparison_whiskerRight_comp`). The proofs rest on Mathlib's
 compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition of classes, of
 functors, and with natural transformations.
+
+For module-valued coefficients there is also a linear comparison map
+(`CategoryTheory.Functor.extComparisonLinearMap`): the comparison as an `S`-linear map
+between the cohomology groups with their scalar actions, compatible with the connecting
+homomorphisms of short exact sequences of coefficients
+(`CategoryTheory.Functor.extComparison_comp_extClass`).
 
 ## References
 
@@ -193,7 +198,7 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
 
 /-! ### Module-valued coefficients -/
 
-variable {S : Type w} [CommRing S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+variable {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
   {a : S}
 
 /-- The comparison map `Extⁿ(N, Φ) → Extⁿ(N', Φ')` along `φ`, `β` and `α`, as an `S`-linear
@@ -210,6 +215,8 @@ noncomputable def extComparisonLinearMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ'
         (TauCeti.Abelian.ExtWithAction.toExt _ (x + y))) = _
     simp only [_root_.map_add]
   map_smul' a x := by
+    -- As in `map_add'`, the field goal mentions the provided `toFun` unapplied, so
+    -- `change` beta-reduces it before the scalar-action computation can start.
     have hsm : ∀ z : Ext N' (moduleCoeff Φ') n,
         a • (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm z =
           (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).symm (z.comp
@@ -223,10 +230,11 @@ noncomputable def extComparisonLinearMap {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ'
       a • (TauCeti.Abelian.ExtWithAction.toExt _).symm
         (extComparison φ (moduleCoeffMap β) α n (TauCeti.Abelian.ExtWithAction.toExt _ x))
     rw [hsm, TauCeti.Abelian.ExtWithAction.toExt_smul,
-      extComparison_comp_mk₀ φ (moduleCoeffMap_comp_smulHom β) α _]
+      extComparison_comp_mk₀ φ (whiskerLeft_moduleScalarAction_comp_moduleCoeffMap β) α _]
 
 /-- The linear comparison map is the Ext comparison map, under the identification of
 cohomology groups with Ext groups. -/
+@[simp]
 lemma extComparisonLinearMap_apply {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
     (n : ℕ) (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ) N n) :
     TauCeti.Abelian.ExtWithAction.toExt _ (extComparisonLinearMap β α n x) =
