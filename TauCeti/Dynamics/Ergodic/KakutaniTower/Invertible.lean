@@ -39,6 +39,8 @@ to `A` yet. This uses only injectivity of `T`.
 * `TauCeti.kakutaniTowerProjection_kakutaniTowerSection`: the projection undoes the section.
 * `TauCeti.kakutaniTowerSection_kakutaniTowerProjection`: the section undoes the projection on the
   columns over `A`, below the return time.
+* `TauCeti.backwardHittingTime_eq_zero_iff`, `TauCeti.iterate_toNat_backwardHittingTime_mem` and
+  `TauCeti.fst_kakutaniTowerSection_mem`: where the backward hitting time and the section land.
 * `TauCeti.measurePreserving_kakutaniTowerSection`: the section sends `μ` to the tower measure.
 * `TauCeti.exists_isomorphismModNull_kakutaniTowerProjection`: the projection and the section are
   the maps of an isomorphism mod 0 between the tower and `(X, T, μ)`.
@@ -71,33 +73,48 @@ theorem backwardHittingTime_def (T : X ≃ᵐ X) (A : Set X) :
     backwardHittingTime T A = hittingAfter (fun n x ↦ T.symm^[n] x) A 0 :=
   (rfl)
 
+/-- The backward hitting time is at most `k` when the backward orbit is in `A` at time `k`. -/
+theorem backwardHittingTime_le_of_mem {x : X} {k : ℕ} (hx : T.symm^[k] x ∈ A) :
+    backwardHittingTime T A x ≤ k := by
+  rw [backwardHittingTime_def]
+  exact hittingAfter_le_of_mem (Nat.zero_le k) hx
+
+/-- The backward hitting time is `∞` exactly when the backward orbit never visits `A`. -/
+theorem backwardHittingTime_eq_top_iff {x : X} :
+    backwardHittingTime T A x = ⊤ ↔ ∀ k, T.symm^[k] x ∉ A := by
+  rw [backwardHittingTime_def]
+  exact hittingAfter_eq_top_iff.trans <| forall_congr' fun k ↦ by simp
+
+/-- At a finite backward hitting time, the backward orbit is in `A`. -/
+theorem iterate_toNat_backwardHittingTime_mem {x : X} (h : backwardHittingTime T A x ≠ ⊤) :
+    T.symm^[(backwardHittingTime T A x).toNat] x ∈ A := by
+  have hmem := hittingAfter_mem_set_of_ne_top (u := fun n x ↦ T.symm^[n] x) (s := A) (n := 0) h
+  rw [← backwardHittingTime_def] at hmem
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
+  simpa [← hn] using hmem
+
+/-- The backward hitting time is `0` exactly at the points of `A`. -/
+@[simp]
+theorem backwardHittingTime_eq_zero_iff {x : X} : backwardHittingTime T A x = 0 ↔ x ∈ A := by
+  refine ⟨fun h ↦ ?_, fun hx ↦ by simpa using backwardHittingTime_le_of_mem (k := 0) hx⟩
+  simpa [h] using iterate_toNat_backwardHittingTime_mem (T := T) (A := A) (x := x) (by simp [h])
+
 /-- The backward hitting time of `T^[k] y` is `k` when `y ∈ A` and `y` has not returned to `A` by
 time `k`. -/
 theorem backwardHittingTime_iterate {y : X} (hy : y ∈ A) {k : ℕ}
     (hk : (k : ℕ∞) < positiveReturnTime T A y) :
     backwardHittingTime T A (T^[k] y) = k := by
-  have hl : LeftInverse T.symm T := T.symm_apply_apply
-  have hle : backwardHittingTime T A (T^[k] y) ≤ k := by
-    rw [backwardHittingTime_def]
-    refine hittingAfter_le_of_mem (Nat.zero_le k) ?_
-    simpa only [hl.iterate k y] using hy
-  refine le_antisymm hle (not_lt.1 fun hlt ↦ ?_)
-  obtain ⟨j, hj⟩ := ENat.ne_top_iff_exists.1 (hlt.trans (ENat.natCast_lt_top k)).ne
-  have hjk : j < k := by exact_mod_cast hj ▸ hlt
-  have hmem' := hittingAfter_mem_set_of_ne_top (u := fun n x ↦ T.symm^[n] x) (s := A) (n := 0)
-    (ω := T^[k] y) (hlt.trans (ENat.natCast_lt_top k)).ne
-  rw [← backwardHittingTime_def, ← hj] at hmem'
-  have hmem : T.symm^[j] (T^[k] y) ∈ A := by simpa using hmem'
-  rw [hl.iterate_iterate_of_le hjk.le] at hmem
-  exact lt_positiveReturnTime_iff.1 hk (k - j) (Nat.sub_pos_of_lt hjk) (Nat.sub_le k j) hmem
+  have h : T^[k] y ∈ {z | T.symm^[k] z ∈ A ∧ ∀ j < k, T.symm^[j] z ∉ A} := by
+    rw [← mem_preimage, ← lt_positiveReturnTime_inter_eq_preimage T.symm_apply_apply A k]
+    exact ⟨hk, hy⟩
+  refine le_antisymm (backwardHittingTime_le_of_mem h.1) (not_lt.1 fun hlt ↦ ?_)
+  obtain ⟨j, hj, hjA⟩ := hittingAfter_lt_iff.1 hlt
+  exact h.2 j hj.2 hjA
 
 /-- The backward hitting time to a measurable set is measurable. -/
 theorem measurable_backwardHittingTime (hA : MeasurableSet A) :
-    Measurable (backwardHittingTime T A) := by
-  rw [backwardHittingTime_def]
-  exact fun s _ ↦ (Adapted.isStoppingTime_hittingAfter (f := Filtration.const ℕ _ le_rfl)
-    (u := fun n x ↦ T.symm^[n] x) (fun i ↦ T.symm.measurable.iterate i) hA (n := 0)).measurable'
-    (@Set.Countable.measurableSet (WithTop ℕ) _ _ s s.to_countable)
+    Measurable (backwardHittingTime T A) :=
+  measurable_hittingAfter_iterate T.symm.measurable hA 0
 
 /-- The section of the Kakutani tower over the induced map: `x` goes to `(T.symm^[k] x, k)`, where
 `k` is the backward hitting time of `A` (taken to be `0` where it is infinite). -/
@@ -108,6 +125,11 @@ theorem kakutaniTowerSection_def (T : X ≃ᵐ X) (A : Set X) (x : X) :
     kakutaniTowerSection T A x =
       (T.symm^[(backwardHittingTime T A x).toNat] x, (backwardHittingTime T A x).toNat) :=
   (rfl)
+
+/-- Where the backward hitting time is finite, the section lands over a point of `A`. -/
+theorem fst_kakutaniTowerSection_mem {x : X} (h : backwardHittingTime T A x ≠ ⊤) :
+    (kakutaniTowerSection T A x).1 ∈ A :=
+  iterate_toNat_backwardHittingTime_mem h
 
 /-- **The projection undoes the section**, at every point. -/
 @[simp]
@@ -137,27 +159,13 @@ theorem measurable_kakutaniTowerSection (hA : MeasurableSet A) :
 
 variable {μ : Measure X}
 
-omit [MeasurableSpace X] in
-/-- A point `(y, k)` of the tower with the return time as height has `k` less than the return time
-of `y`; where the return time is infinite the height is `1` and the bound holds trivially. -/
-theorem lt_positiveReturnTime_of_mem_kakutaniTowerSet {f : X → X} {p : X × ℕ}
-    (hp : p ∈ kakutaniTowerSet (returnHeight f A)) :
-    (p.2 : ℕ∞) < positiveReturnTime f A p.1 := by
-  by_cases hr : positiveReturnTime f A p.1 = ⊤
-  · rw [hr]
-    exact ENat.natCast_lt_top _
-  · rw [← coe_returnHeight_of_ne_top hr]
-    exact_mod_cast (mem_kakutaniTowerSet.1 hp)
-
-/-- For the tower measure over the induced map of a measurable `f`, with the return time as
-height, almost every point `(y, k)` has `y ∈ A` and `k` less than the return time of `y`. -/
-theorem ae_kakutaniTowerMeasure_mem_lt_positiveReturnTime {f : X → X} (hf : Measurable f)
-    (hA : MeasurableSet A) :
-    ∀ᵐ p ∂kakutaniTowerMeasure (μ.restrict A) (returnHeight f A),
-      p.1 ∈ A ∧ (p.2 : ℕ∞) < positiveReturnTime f A p.1 := by
-  filter_upwards [ae_mem_kakutaniTowerSet _ (measurable_returnHeight hf hA),
-    ae_kakutaniTowerMeasure_of_ae (ae_restrict_mem hA)] with p hp hpA
-  exact ⟨hpA, lt_positiveReturnTime_of_mem_kakutaniTowerSet hp⟩
+/-- The section undoes the projection almost everywhere for the tower measure over the induced
+map, with the return time as height. -/
+theorem kakutaniTowerSection_comp_kakutaniTowerProjection_ae_eq (hA : MeasurableSet A) :
+    kakutaniTowerSection T A ∘ kakutaniTowerProjection T
+      =ᵐ[kakutaniTowerMeasure (μ.restrict A) (returnHeight T A)] id := by
+  filter_upwards [ae_kakutaniTowerMeasure_mem_lt_positiveReturnTime T.measurable hA] with p hp
+  exact kakutaniTowerSection_kakutaniTowerProjection hp.1 hp.2
 
 /-- **The section preserves the measure.** For a measure-preserving `T : X ≃ᵐ X` of a finite
 measure space and a measurable set `A` whose forward saturation has full measure, the section
@@ -170,9 +178,17 @@ theorem measurePreserving_kakutaniTowerSection [IsFiniteMeasure μ]
   refine ⟨measurable_kakutaniTowerSection hA, ?_⟩
   conv_lhs => rw [← hP.map_eq]
   rw [Measure.map_map (measurable_kakutaniTowerSection hA) hP.measurable]
-  refine (Measure.map_congr ?_).trans Measure.map_id
-  filter_upwards [ae_kakutaniTowerMeasure_mem_lt_positiveReturnTime T.measurable hA] with p hp
-  exact kakutaniTowerSection_kakutaniTowerProjection hp.1 hp.2
+  exact (Measure.map_congr (kakutaniTowerSection_comp_kakutaniTowerProjection_ae_eq hA)).trans
+    Measure.map_id
+
+/-- For a measure-preserving `T : X ≃ᵐ X` of a finite measure space and a measurable set `A` whose
+forward saturation has full measure, the section sends almost every point into the tower over the
+induced map, with the return time as height. -/
+theorem ae_kakutaniTowerSection_mem_kakutaniTowerSet [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) :
+    ∀ᵐ x ∂μ, kakutaniTowerSection T A x ∈ kakutaniTowerSet (returnHeight T A) :=
+  (measurePreserving_kakutaniTowerSection hT hA hsat).quasiMeasurePreserving.ae
+    (ae_mem_kakutaniTowerSet _ (measurable_returnHeight T.measurable hA))
 
 /-- **The tower over the induced map is isomorphic to the system.** For a measure-preserving
 `T : X ≃ᵐ X` of a finite measure space and a measurable set `A` whose forward saturation has full
@@ -187,10 +203,7 @@ theorem exists_isomorphismModNull_kakutaniTowerProjection [IsFiniteMeasure μ]
   have hh := measurable_returnHeight T.measurable hA
   have hS := measurePreserving_kakutaniTowerMap (measurePreserving_inducedMap hT hA) hh
   have hF := isFactorMap_kakutaniTowerProjection hT hA hsat
-  have hl : kakutaniTowerSection T A ∘ kakutaniTowerProjection T
-      =ᵐ[kakutaniTowerMeasure (μ.restrict A) (returnHeight T A)] id := by
-    filter_upwards [ae_kakutaniTowerMeasure_mem_lt_positiveReturnTime T.measurable hA] with p hp
-    exact kakutaniTowerSection_kakutaniTowerProjection hp.1 hp.2
+  have hl := kakutaniTowerSection_comp_kakutaniTowerProjection_ae_eq (μ := μ) (T := T) hA
   have hr : kakutaniTowerProjection T ∘ kakutaniTowerSection T A =ᵐ[μ] id :=
     .of_forall fun x ↦ kakutaniTowerProjection_kakutaniTowerSection x
   have hsec := measurePreserving_kakutaniTowerSection hT hA hsat
@@ -201,21 +214,6 @@ theorem exists_isomorphismModNull_kakutaniTowerProjection [IsFiniteMeasure μ]
   exact ⟨e, he.trans (Mod0MeasureIso.ofMeasurePreserving_toFun _ _ _ _),
     he'.trans (Mod0MeasureIso.ofMeasurePreserving_invFun _ _ _ _)⟩
 
-/-- A complete section of a measure-preserving `T : X ≃ᵐ X` of a finite measure space has a
-forward saturation of full measure. -/
-theorem measure_iUnion_preimage_iterate_eq_of_isCompleteSection [IsFiniteMeasure μ]
-    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (hcs : T.IsCompleteSection μ A) :
-    μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
-  have hcs' : T.symm.IsCompleteSection μ A := by
-    refine MeasurableEquiv.isCompleteSection_iff.2 ?_
-    filter_upwards [MeasurableEquiv.isCompleteSection_iff.1 hcs] with x ⟨k, hk⟩
-    exact ⟨k, by simpa only [MeasurableEquiv.symm_symm, or_comm] using hk⟩
-  have h := hT.symm.ae_exists_symm_iterate_mem hA.nullMeasurableSet hcs'
-  simp only [MeasurableEquiv.symm_symm] at h
-  refine measure_congr (ae_eq_univ.2 (measure_eq_zero_iff_ae_notMem.2 ?_))
-  filter_upwards [h] with x ⟨k, hk⟩ hx
-  exact hx (mem_iUnion.2 ⟨k, hk⟩)
-
 /-- **Converse tower representation.** A measure-preserving `T : X ≃ᵐ X` of a finite measure
 space is isomorphic mod 0 to the Kakutani tower over its induced map on a measurable complete
 section `A`, with base measure `μ.restrict A` and the return time as height. -/
@@ -224,7 +222,7 @@ theorem isIsomorphicModNull_kakutaniTower_of_isCompleteSection [IsFiniteMeasure 
     IsIsomorphicModNull (kakutaniTowerMap (inducedMap T A) (returnHeight T A))
       (kakutaniTowerMeasure (μ.restrict A) (returnHeight T A)) T μ :=
   let ⟨e, _⟩ := exists_isomorphismModNull_kakutaniTowerProjection hT hA
-    (measure_iUnion_preimage_iterate_eq_of_isCompleteSection hT hA hcs)
+    (hT.measure_iUnion_preimage_iterate_eq_measure_univ_of_isCompleteSection hA hcs)
   e.isIsomorphicModNull
 
 /-- **Converse tower representation, ergodic case.** An ergodic `T : X ≃ᵐ X` of a finite measure
