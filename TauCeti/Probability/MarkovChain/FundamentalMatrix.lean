@@ -44,6 +44,8 @@ stated under exactly these hypotheses. Where `1 - P + Π` is singular, Mathlib's
   `(1 - P) Z = Z (1 - P) = 1 - Π`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_mulVec_const` and
   `ProbabilityTheory.Kernel.vecMul_fundamentalMatrix`: `Z` has row sums `0` and `π Z = 0`.
+* `ProbabilityTheory.Kernel.exists_sub_transitionMatrix_mulVec_eq_iff`: the Poisson equation
+  `g - P g = h` is solvable exactly for right-hand sides of `π`-mean zero.
 
 ## References
 
@@ -169,8 +171,8 @@ private theorem one_sub_add_mul_stationaryMatrix [IsMarkovKernel κ] :
   rw [add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix,
     Measure.stationaryMatrix_mul_self, sub_self, zero_add]
 
-/-- `Π (1 - P + Π) = Π` for a finite kernel and an invariant probability measure. -/
-private theorem stationaryMatrix_mul_one_sub_add [IsFiniteKernel κ] (hπ : κ.Invariant π) :
+/-- `Π (1 - P + Π) = Π` for a kernel and an invariant probability measure. -/
+private theorem stationaryMatrix_mul_one_sub_add (hπ : κ.Invariant π) :
     π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix) = π.stationaryMatrix := by
   rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix,
     Measure.stationaryMatrix_mul_self, sub_self, zero_add]
@@ -186,7 +188,7 @@ theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
 
 /-- For an invariant probability measure, the fundamental matrix annihilates the stationary
 matrix from the left: `Π Z = 0`. -/
-theorem stationaryMatrix_mul_fundamentalMatrix [IsFiniteKernel κ] (hπ : κ.Invariant π)
+theorem stationaryMatrix_mul_fundamentalMatrix (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     π.stationaryMatrix * κ.fundamentalMatrix π = 0 := by
   have h := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix
@@ -204,7 +206,7 @@ theorem fundamentalMatrix_mulVec_const [IsMarkovKernel κ]
 
 /-- For an invariant probability measure `π`, the row vector of `π` is annihilated by the
 fundamental matrix: `π Z = 0`. -/
-theorem vecMul_fundamentalMatrix [IsFiniteKernel κ] (hπ : κ.Invariant π)
+theorem vecMul_fundamentalMatrix (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     (fun x => π.real {x}) ᵥ* κ.fundamentalMatrix π = 0 := by
   have hmass : (fun x => π.real {x}) ᵥ* π.stationaryMatrix = fun x => π.real {x} := by
@@ -242,5 +244,39 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
   abel
 
 end Identities
+
+-- Not @[simp]: the measure `π` cannot be inferred from the solvability proposition.
+/-- The finite-state Poisson equation `g - P g = h` is solvable exactly when `h` has
+zero integral under the finite invariant measure `π`, provided `1 - P + Π` is invertible.
+For an irreducible Markov kernel and a stationary law, invertibility follows from
+`isUnit_one_sub_transitionMatrix_add_stationaryMatrix`. -/
+theorem exists_sub_transitionMatrix_mulVec_eq_iff (κ : Kernel S S)
+    {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {h : S → ℝ} :
+    (∃ g : S → ℝ, g - κ.transitionMatrix *ᵥ g = h) ↔ (∫ x, h x ∂π) = 0 := by
+  have hann (g : S → ℝ) : π.stationaryMatrix *ᵥ (g - κ.transitionMatrix *ᵥ g) = 0 := by
+    exact hπ.stationaryMatrix_mulVec_sub_transitionMatrix_mulVec g
+  refine ⟨fun ⟨g, hg⟩ => (π.stationaryMatrix_mulVec_eq_zero_iff h).mp (hg ▸ hann g), ?_⟩
+  intro hh
+  let A := 1 - κ.transitionMatrix + π.stationaryMatrix
+  let g := A⁻¹ *ᵥ h
+  have hsolve : A *ᵥ g = h := by
+    simp only [g, Matrix.mulVec_mulVec,
+      Matrix.mul_nonsing_inv A ((Matrix.isUnit_iff_isUnit_det A).mp hA), Matrix.one_mulVec]
+  have hg : g - κ.transitionMatrix *ᵥ g + π.stationaryMatrix *ᵥ g = h := by
+    simpa only [A, Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec] using hsolve
+  have hhzero : π.stationaryMatrix *ᵥ h = 0 := (π.stationaryMatrix_mulVec_eq_zero_iff h).mpr hh
+  have hgzero : π.stationaryMatrix *ᵥ g = 0 := by
+    by_cases hπ0 : π = 0
+    · exact (π.stationaryMatrix_mulVec_eq_zero_iff g).mpr
+        (by simp only [hπ0, integral_zero_measure])
+    · let _ : NeZero π := ⟨hπ0⟩
+      have hzero : π.stationaryMatrix *ᵥ (π.stationaryMatrix *ᵥ g) = 0 := by
+        simpa only [Matrix.mulVec_add, hann, zero_add, hhzero] using
+          congrArg π.stationaryMatrix.mulVec hg
+      rw [Matrix.mulVec_mulVec, Measure.stationaryMatrix_mul_stationaryMatrix,
+        Matrix.smul_mulVec] at hzero
+      exact (smul_eq_zero.mp hzero).resolve_left measureReal_univ_ne_zero
+  exact ⟨g, by simpa only [hgzero, add_zero] using hg⟩
 
 end ProbabilityTheory.Kernel
