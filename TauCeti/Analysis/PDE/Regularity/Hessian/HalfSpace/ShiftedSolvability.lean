@@ -108,97 +108,6 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-! ### The operators `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` on an open set -/
-
-/-- **The shifted operator on an open set.** For a uniformly elliptic coefficient matrix `a` and
-`μ ∈ ℝ`, `u ↦ ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` is a bounded operator from `W^{2,p}(Ω)` to `Lᵖ(Ω)`. -/
-private theorem exists_continuousLinearMap_contraction_sub_mul {Omega : Opens E} (μ : ℝ)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (ha : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam) :
-    ∃ T : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E)),
-      ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        T u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x := by
-  obtain ⟨T, hT⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) (A := fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) (Λ := Lam) (b := 0) (β := 0)
-    (c := fun _ => -μ) (γ := |μ|) (aestronglyMeasurable_toEuclideanCLM_iff.2 ha).restrict
-    (ae_of_all _ fun x => by
-      rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-      exact hell.opNorm_matrixBilinearForm_le (mem_univ x))
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-  refine ⟨T, fun u => ?_⟩
-  filter_upwards [hT u] with x hx
-  rw [hx, contraction_apply_eq_traceCLM, Pi.zero_apply, inner_zero_left, add_zero, neg_mul,
-    ← sub_eq_add_neg]
-
-/-- If `T₀` is the shifted operator with the identity matrix and `T₁` the one with `a`, then the
-point `lineMap T₀ T₁ t` of the segment between them is the shifted operator with
-`t a + (1 - t) I`. -/
-private theorem lineMap_apply_ae {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {μ : ℝ}
-    {T₀ T₁ : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E))}
-    (hT₀ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀ u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
-    (hT₁ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₁ u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x) (t : ℝ)
-    (u : Wkp (volume : Measure E) Omega p 2) :
-    ∀ᵐ x ∂volume.restrict (Omega : Set E), ∑ i, ∑ j, (t • a x + (1 - t) • 1) i j *
-      ⟪iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ -
-        μ * value 2 u x = AffineMap.lineMap T₀ T₁ t u x := by
-  rw [AffineMap.lineMap_apply_module, _root_.add_apply, _root_.smul_apply, _root_.smul_apply]
-  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u),
-    Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ h₂ h₃ h₄
-  rw [h₂, Pi.add_apply, h₃, h₄, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, h₀, h₁,
-    ← contraction_apply, contraction_add, contraction_smul, contraction_smul]
-  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-  ring
-
-/-- The two ends of the segment differ by `∑ᵢⱼ (aᵢⱼ - δᵢⱼ) ∂ᵢ∂ⱼu`, whose norm is at most
-`(n + 1)² (Λ + 1) ‖D²u‖`. -/
-private theorem norm_sub_le_of_contraction {Omega : Opens E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) {μ : ℝ}
-    {T₀ T₁ : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E))}
-    (hT₀ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀ u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
-    (hT₁ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₁ u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x)
-    (u : Wkp (volume : Measure E) Omega p 2) :
-    ‖T₁ u - T₀ u‖ ≤ ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1) * ‖iteratedGradient 1 u‖ := by
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_sub (T₁ u) (T₀ u)] with x h₀ h₁ h₂
-  rw [h₂, Pi.sub_apply, h₁, h₀, sub_sub_sub_cancel_right, Real.norm_eq_abs,
-    show contraction (a x) (iteratedGradient 1 u x) - contraction 1 (iteratedGradient 1 u x) =
-      contraction (a x - 1) (iteratedGradient 1 u x) by
-        rw [contraction_sub, _root_.sub_apply]]
-  refine abs_contraction_le (fun i j => ?_) _
-  rw [Matrix.sub_apply]
-  refine (abs_sub _ _).trans (add_le_add (hell.abs_apply_le (mem_univ x) i j) ?_)
-  rw [Matrix.one_apply]
-  split_ifs <;> simp
-
-/-- The points of the segments of shifted operators in `Lᵖ` and in `L^r` agree on functions with
-almost everywhere equal values, since these have almost everywhere equal Hessians. -/
-private theorem lineMap_ae_eq_of_value_ae_eq {Omega : Opens E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r : ℝ≥0∞} [Fact (1 ≤ r)] {μ : ℝ}
-    {T₀ T₁ : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E))}
-    {T₀' T₁' : Wkp (volume : Measure E) Omega r 2 →L[ℝ] Lp ℝ r (volume.restrict (Omega : Set E))}
-    (hT₀ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀ u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
-    (hT₁ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₁ u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x)
-    (hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀' u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
-    (hT₁' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₁' u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x) (t : ℝ)
-    {z₁ : Wkp (volume : Measure E) Omega p 2} {z₂ : Wkp (volume : Measure E) Omega r 2}
-    (hz : (value 2 z₁ : E → ℝ) =ᵐ[volume.restrict (Omega : Set E)] value 2 z₂) :
-    ⇑(AffineMap.lineMap T₀ T₁ t z₁) =ᵐ[volume.restrict (Omega : Set E)]
-      ⇑(AffineMap.lineMap T₀' T₁' t z₂) := by
-  filter_upwards [lineMap_apply_ae hT₀ hT₁ t z₁, lineMap_apply_ae hT₀' hT₁' t z₂, hz,
-    iteratedGradient_ae_eq_of_value_ae_eq 1 hz] with x h₁ h₂ h₃ h₄
-  rw [← h₁, ← h₂, h₃, h₄]
-
 /-! ### The segment with one threshold -/
 
 /-- **The segment with one threshold.** For `2 < p < ∞` and `a` uniformly elliptic with vanishing
@@ -255,15 +164,17 @@ private theorem exists_segment (hp : 2 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
       rw [ContinuousLinearMap.lineMap_apply_sub_lineMap_apply, norm_smul, Real.norm_eq_abs,
         mul_comm K, mul_assoc]
       exact mul_le_mul_of_nonneg_left
-        (norm_sub_le_of_contraction hell (hT₀ μ i.fst) (hT₁ μ i.fst) _) (abs_nonneg _))
+        (norm_sub_le_mul_norm_iteratedGradient hell (hT₀ μ i.fst) (hT₁ μ i.fst) _)
+        (abs_nonneg _))
     fun t ht => by
       obtain ⟨lam₁, -, h⟩ := hC (memVMO_smul_add_one_sub_smul_one hvmo t)
         (uniformlyEllipticOn_smul_add_one_sub_smul_one hell ht)
       refine ⟨lam₁, fun μ hμ i => ?_⟩
       obtain ⟨H, u, ⟨ν, c₀, hν, hH⟩, hu⟩ := i
-      exact h μ hμ hν hH u hu _ (lineMap_apply_ae (hT₀ μ H) (hT₁ μ H) t u)
+      exact h μ hμ hν hH u hu _
+        (ae_sum_mul_inner_sub_mul_eq_lineMap_apply (hT₀ μ H) (hT₁ μ H) t u)
   refine ⟨T₀, T₁, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hT₀, hT₁,
-    fun μ H u => norm_sub_le_of_contraction hell (hT₀ μ H) (hT₁ μ H) u,
+    fun μ H u => norm_sub_le_mul_norm_iteratedGradient hell (hT₀ μ H) (hT₁ μ H) u,
     fun μ hμ t ht H ν c₀ hν hH u hu => ?_⟩
   exact (Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) ⟨H, u, ⟨ν, c₀, hν, hH⟩, hu⟩)
@@ -370,7 +281,8 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_in
       (by linarith))
   refine value_ae_eq_of_lineMap_ae_eq (M := firstOrderW1p0Submodule volume H p 1)
     (M' := firstOrderW1p0Submodule volume H r 1) (add_nonneg hC₁ hC₂)
-    (fun τ z₁ z₂ hz => lineMap_ae_eq_of_value_ae_eq (hT₀ μ H) (hT₁ μ H) (hT₀' μ H) (hT₁' μ H) τ hz)
+    (fun τ z₁ z₂ hz =>
+      lineMap_apply_ae_eq_of_value_ae_eq (hT₀ μ H) (hT₁ μ H) (hT₀' μ H) (hT₁' μ H) τ hz)
     (hK (hTK₁ μ H) (by linarith)) (hK (hTK₂ μ H) (by linarith))
     (fun t ht v hv => (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht hν hH v
       (mem_firstOrderW1p0Submodule.1 hv)).trans (by gcongr; linarith))

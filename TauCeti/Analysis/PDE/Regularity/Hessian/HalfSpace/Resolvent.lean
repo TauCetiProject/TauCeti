@@ -358,13 +358,16 @@ private theorem exists_lp_ae_eq_indicator_sub_indicator_comp_hyperplaneReflectio
     ∃ G : Lp ℝ p ((volume : Measure F).restrict (⊤ : Opens F)),
       (G : F → ℝ) =ᵐ[volume] fun x => (H : Set F).indicator f x -
         (H : Set F).indicator f (hyperplaneReflection ν c x) := by
-  have hf : MemLp ((H : Set F).indicator f) p volume :=
-    (memLp_indicator_iff_restrict H.isOpen.measurableSet.nullMeasurableSet).2 (Lp.memLp f)
+  have hf : MemLp f p (volume.restrict (univ ∩ (H : Set F))) := by
+    rw [univ_inter]
+    exact Lp.memLp f
   have hG : MemLp (fun x => (H : Set F).indicator f x -
       (H : Set F).indicator f (hyperplaneReflection ν c x)) p
       ((volume : Measure F).restrict (⊤ : Opens F)) := by
     rw [Measure.restrict_coe_opens_top]
-    exact hf.sub (hf.comp_measurePreserving (measurePreserving_hyperplaneReflection volume ν c))
+    simpa only [Measure.restrict_univ] using
+      memLp_indicator_sub_indicator_comp_hyperplaneReflection H.isOpen.measurableSet
+        MeasurableSet.univ (mapsTo_univ _ _) hf hf
   refine ⟨hG.toLp _, ?_⟩
   rw [← Measure.ae_restrict_coe_opens_top]
   exact hG.coeFn_toLp
