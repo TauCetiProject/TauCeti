@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.NondegenerateRankZero
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Subalgebra.Engel
@@ -140,8 +141,7 @@ private theorem exists_linearIndependent_of_commute [Nontrivial V]
   rw [NegMemClass.coe_neg, LinearMap.neg_apply, neg_eq_iff_eq_neg] at hm
   set a₁ : Module.End ℝ V := (A₁ : Module.End ℝ V)
   set a₂ : Module.End ℝ V := (A₂ : Module.End ℝ V)
-  have comm : ∀ u, a₁ (a₂ u) = a₂ (a₁ u) := fun u ↦ by
-    rw [← mul_apply_eq_comp, h₁₂.eq, mul_apply_eq_comp]
+  have comm : ∀ u, a₁ (a₂ u) = a₂ (a₁ u) := h₁₂.apply_apply
   have hp₂ : a₁ (a₂ vp) = a₂ vp := by rw [comm, hp]
   have hm₂ : a₁ (a₂ vm) = -a₂ vm := by rw [comm, hm, map_neg]
   refine ⟨vp + vm, Fintype.linearIndependent_iff.2 fun g hg ↦ ?_⟩
@@ -210,8 +210,7 @@ theorem exists_eq_smul_add_smul_of_commute (hV : finrank ℝ V = 4)
       skewAdjointLieSubalgebra.apply_left A₁ _ _
     have k₂ : ω.toBilinForm (a₂ u) (a₁ w) = -ω.toBilinForm u (a₂ (a₁ w)) :=
       skewAdjointLieSubalgebra.apply_left A₂ _ _
-    have k₃ : a₂ (a₁ w) = a₁ (a₂ w) := by
-      rw [← mul_apply_eq_comp, ← h₁₂.eq, mul_apply_eq_comp]
+    have k₃ : a₂ (a₁ w) = a₁ (a₂ w) := (h₁₂.apply_apply w).symm
     simp only [hD, LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self,
       mul_apply_eq_comp, map_add, map_smul, smul_eq_mul]
     rw [k₁, k₂, k₃, neg_neg]
