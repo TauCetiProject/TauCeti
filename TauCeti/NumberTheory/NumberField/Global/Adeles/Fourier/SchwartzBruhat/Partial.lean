@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Pairing.PartialFourier
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Partial
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
-
-import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
 
 /-!
 # Partial Fourier transforms on `𝔸_K^ι × 𝔸_K^κ`
@@ -20,14 +18,12 @@ Fourier transform in the second variable is
 `𝓕_κ f (a, y) = ∫ ψ (-∑ₖ zₖ yₖ) f (a, z) dz` (`adelePiPartialFourier`),
 
 the self-dual transform `adelePiFourier K κ` of the fibre `f (a, ·)`, for the standard character
-`ψ` and the product `dz` of the self-dual measures. This is the partial transform of
-AnalyticNumberTheoryPartII §5.3h for the decomposition `𝔸_K^ι ⊕ 𝔸_K^κ`, which is orthogonal for
-the dot product.
+`ψ` and the product `dz` of the self-dual measures. It is the partial transform along the
+decomposition `𝔸_K^ι ⊕ 𝔸_K^κ`, which is orthogonal for the dot product.
 
 On a tensor `φ ⊗ ∏ⱼ gⱼ` the partial transform is the tensor of the partial transform of `φ` on
 `(ℝ^{r₁} × ℂ^{r₂})^ι × (ℝ^{r₁} × ℂ^{r₂})^κ` for the trace pairing (`mixedPiPartialFourier`,
-main's `LinearMap.BilinForm.schwartzPartialFourierSnd` read through
-`ContinuousLinearEquiv.sumPiEquivProdPi`) with the `gⱼ` for `j ∈ ι` and the finite transforms
+from `Adeles.Fourier.Infinite.Partial`) with the `gⱼ` for `j ∈ ι` and the finite transforms
 `|d_K|^(-1/2) 𝓕_f gⱼ` for `j ∈ κ` (`adelePiPartialFourier_adelePiTensor_prod`): the fibre of the
 tensor is a tensor on `𝔸_K^κ`, and the transform on `𝔸_K^κ` acts factorwise
 (`adelePiFourier_adelePiTensor_prod`). Hence:
@@ -41,17 +37,15 @@ tensor is a tensor on `𝔸_K^κ`, and the transform on `𝔸_K^κ` acts factorw
   `a ↦ (a, 0)` has the linear left inverse `x ↦ x|_ι` (`comp_linearMap_mem_adelePiSchwartzBruhat`).
 
 By Fubini's theorem the transform on `𝔸_K^(ι ⊕ κ)` is the transform on `𝔸_K^ι` of the partial
-transform (`adelePiFourier_sumElim`). Together with partial inversion this gives the coordinate
-case of the restriction formula of §5.3h: for `W = K^ι ⊆ K^(ι ⊕ κ)` with the dot product,
-`W^⊥ = K^κ`, and the transform of the restriction `a ↦ f (a, 0)` is `y ↦ ∫ f̂ (y, z) dz`
-(`adelePiFourier_comp_sumElim_zero`).
+transform (`adelePiFourier_sumElim`). Together with partial inversion this gives the transform of
+a restriction in coordinates: for `W = K^ι ⊆ K^(ι ⊕ κ)` with the dot product, `W^⊥ = K^κ`, and the
+transform of the restriction `a ↦ f (a, 0)` to `W_𝔸` is `y ↦ ∫ f̂ (y, z) dz`, the integral along
+`W^⊥_𝔸` (`adelePiFourier_comp_sumElim_zero`).
 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.adelePiPartialFourier`: the partial transform `𝓕_κ` on
   `𝔸_K^(ι ⊕ κ)`.
-* `TauCeti.GlobalNumberFields.mixedPiPartialFourier`: its archimedean part, the partial transform
-  of Schwartz functions on `(ℝ^{r₁} × ℂ^{r₂})^(ι ⊕ κ)` for the trace pairing.
 
 ## Main results
 
@@ -129,60 +123,12 @@ theorem adelePiPartialFourier_zero : adelePiPartialFourier K ι κ 0 = 0 := by
 
 /-! ### Tensors -/
 
-open scoped Classical in
-/-- A Schwartz function on `(ℝ^{r₁} × ℂ^{r₂})^(ι ⊕ κ)` read on
-`(ℝ^{r₁} × ℂ^{r₂})^ι × (ℝ^{r₁} × ℂ^{r₂})^κ`. -/
-private def sumSchwartz (φ : 𝓢(ι ⊕ κ → mixedSpace K, ℂ)) :
-    𝓢((ι → mixedSpace K) × (κ → mixedSpace K), ℂ) :=
-  compCLMOfContinuousLinearEquiv ℂ
-    (ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι κ fun _ ↦ mixedSpace K).symm φ
-
-open scoped Classical in
-private theorem sumSchwartz_apply (φ : 𝓢(ι ⊕ κ → mixedSpace K, ℂ))
-    (p : (ι → mixedSpace K) × (κ → mixedSpace K)) :
-    sumSchwartz φ p = φ (Sum.elim p.1 p.2) :=
-  (rfl)
-
-open scoped Classical in
-variable (K ι κ) in
-/-- **The archimedean partial transform in the `κ` coordinates**: main's
-`LinearMap.BilinForm.schwartzPartialFourierSnd` for the trace pairing `mixedPiTraceForm K κ`, read
-on `(ℝ^{r₁} × ℂ^{r₂})^(ι ⊕ κ)` through `ContinuousLinearEquiv.sumPiEquivProdPi`. At `(u, v)` it is
-the transform `mixedPiFourier K κ` of the fibre `w ↦ φ (u, w)` at `v`
-(`mixedPiPartialFourier_sumElim`). -/
-def mixedPiPartialFourier : 𝓢(ι ⊕ κ → mixedSpace K, ℂ) →L[ℂ] 𝓢(ι ⊕ κ → mixedSpace K, ℂ) :=
-  compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι κ
-      fun _ ↦ mixedSpace K) ∘L
-    (mixedPiTraceForm K κ).schwartzPartialFourierSnd ∘L
-    compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι κ
-      fun _ ↦ mixedSpace K).symm
-
-open scoped Classical in
-/-- **`mixedPiPartialFourier` as an integral**: at `(u, v)` it is
-`∫ 𝐞 (∑ₖ ⟪wₖ, T vₖ⟫) φ (u, w) dw` for `T = traceToEuclidean K` and `dw` the product of the images
-of the measures `μ_∞` on the mixed space, as `mixedPiFourier_apply` is for `mixedPiFourier`. -/
-theorem mixedPiPartialFourier_sumElim (φ : 𝓢(ι ⊕ κ → mixedSpace K, ℂ))
-    (u : ι → mixedSpace K) (v : κ → mixedSpace K) :
-    mixedPiPartialFourier K ι κ φ (Sum.elim u v) =
-      ∫ w, Real.fourierChar (∑ k, mixedInner K (w k) (traceToEuclidean K (v k))) •
-        φ (Sum.elim u w) ∂Measure.pi fun _ : κ ↦ (infiniteAdeleHaar K).map eMixed := by
-  rw [mixedPiPartialFourier, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    compCLMOfContinuousLinearEquiv_apply, comp_apply,
-    LinearMap.BilinForm.coe_schwartzPartialFourierSnd, LinearMap.BilinForm.partialFourierSnd_apply,
-    ← pi_map_infiniteAdeleHaar_eq_selfDualMeasure]
-  simp only [VectorFourier.fourierIntegral, mixedPiTraceForm_apply, neg_neg,
-    compCLMOfContinuousLinearEquiv_apply, comp_apply]
-  rfl
-
-open scoped Classical in
-/-- The fibres of the archimedean partial transform are the transforms `mixedPiFourier` of the
-fibres. -/
-private theorem mixedPiPartialFourier_sumElim_eq (φ : 𝓢(ι ⊕ κ → mixedSpace K, ℂ))
-    (u : ι → mixedSpace K) (v : κ → mixedSpace K) :
-    mixedPiPartialFourier K ι κ φ (Sum.elim u v) =
-      mixedPiFourier K κ (sliceRightCLM ℂ u (sumSchwartz φ)) v := by
-  simp only [mixedPiFourier_apply, mixedPiPartialFourier_sumElim, sliceRightCLM_apply,
-    sumSchwartz_apply]
+omit [Fintype ι] [Fintype κ] in
+/-- Taking the archimedean part in each coordinate commutes with `Sum.elim`. -/
+private theorem eMixed_fst_sumElim (a : ι → 𝔸[K]) (z : κ → 𝔸[K]) :
+    (fun j ↦ eMixed (Sum.elim a z j).1) =
+      Sum.elim (fun i ↦ eMixed (a i).1) fun k ↦ eMixed (z k).1 :=
+  Sum.comp_elim (fun x : 𝔸[K] ↦ eMixed x.1) a z
 
 open scoped Classical in
 /-- The fibre of a tensor `φ ⊗ ∏ⱼ gⱼ` on `𝔸_K^(ι ⊕ κ)` through `a` is a tensor on `𝔸_K^κ`. -/
@@ -190,15 +136,10 @@ private theorem adelePiTensor_prod_sumElim (φ : 𝓢(ι ⊕ κ → mixedSpace K
     (g : ι ⊕ κ → 𝔸f → ℂ) (a : ι → 𝔸[K]) :
     (fun z ↦ adelePiTensor K φ (fun b ↦ ∏ j, g j (b j)) (Sum.elim a z)) =
       (∏ i, g (.inl i) (a i).2) • adelePiTensor K
-        (sliceRightCLM ℂ (fun i ↦ eMixed (a i).1) (sumSchwartz φ))
-        fun b ↦ ∏ k, g (.inr k) (b k) := by
+        (mixedPiSliceRight K ι κ (fun i ↦ eMixed (a i).1) φ) fun b ↦ ∏ k, g (.inr k) (b k) := by
   funext z
-  have h : (fun j ↦ eMixed (Sum.elim a z j).1) =
-      Sum.elim (fun i ↦ eMixed (a i).1) fun k ↦ eMixed (z k).1 := by
-    funext j
-    cases j <;> rfl
-  simp only [adelePiTensor_apply, Pi.smul_apply, smul_eq_mul, sliceRightCLM_apply,
-    sumSchwartz_apply, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, h]
+  simp only [adelePiTensor_apply, Pi.smul_apply, smul_eq_mul, mixedPiSliceRight_apply,
+    Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, eMixed_fst_sumElim]
   ring
 
 open scoped Classical in
@@ -214,12 +155,9 @@ theorem adelePiPartialFourier_adelePiTensor_prod (φ : 𝓢(ι ⊕ κ → mixedS
   funext x
   rw [← Sum.elim_comp_inl_inr x, comp_def, comp_def, adelePiPartialFourier_sumElim,
     adelePiTensor_prod_sumElim, adelePiFourier_smul, adelePiFourier_adelePiTensor_prod]
-  have h : (fun j ↦ eMixed (Sum.elim (fun i ↦ x (.inl i)) (fun k ↦ x (.inr k)) j).1) =
-      Sum.elim (fun i ↦ eMixed (x (.inl i)).1) fun k ↦ eMixed (x (.inr k)).1 := by
-    funext j
-    cases j <;> rfl
-  simp only [Pi.smul_apply, smul_eq_mul, adelePiTensor_apply, h, mixedPiPartialFourier_sumElim_eq,
-    Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
+  simp only [Pi.smul_apply, smul_eq_mul, adelePiTensor_apply, eMixed_fst_sumElim,
+    mixedPiPartialFourier_sumElim_eq_mixedPiFourier, Fintype.prod_sum_type, Sum.elim_inl,
+    Sum.elim_inr]
   ring
 
 /-! ### Fibres, preservation and inversion -/
@@ -279,16 +217,18 @@ theorem adelePiPartialFourier_adelePiPartialFourier {f : (ι ⊕ κ → 𝔸[K])
 /-! ### Integration along `𝔸_K^κ` -/
 
 /-- **Integration along `𝔸_K^κ` preserves the Schwartz–Bruhat class**: for
-`f ∈ S(𝔸_K^(ι ⊕ κ))`, `a ↦ ∫ f (a, z) dz` lies in `S(𝔸_K^ι)`. It is `a ↦ 𝓕_κ f (a, 0)`, the
-pullback of `𝓕_κ f` along `a ↦ (a, 0)`, which has the left inverse `x ↦ x|_ι`. -/
+`f ∈ S(𝔸_K^(ι ⊕ κ))`, `a ↦ ∫ f (a, z) dz` lies in `S(𝔸_K^ι)`. -/
 theorem integral_comp_sumElim_mem_adelePiSchwartzBruhat {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
     (hf : f ∈ adelePiSchwartzBruhat K (ι ⊕ κ)) :
     (fun a : ι → 𝔸[K] ↦ ∫ z, f (Sum.elim a z) ∂Measure.pi fun _ : κ ↦ adeleSelfDualHaar K) ∈
       adelePiSchwartzBruhat K ι := by
+  -- The integral is `a ↦ 𝓕_κ f (a, 0)`, the pullback of `𝓕_κ f` along `a ↦ (a, 0)`, which has
+  -- the linear left inverse `x ↦ x|_ι`.
   let e := LinearEquiv.sumArrowLequivProdArrow ι κ 𝔸[K] 𝔸[K]
   have hT (a : ι → 𝔸[K]) : e.symm (a, 0) = Sum.elim a 0 := by
-    funext j
-    cases j <;> rfl
+    rw [← Sum.elim_comp_inl_inr (e.symm (a, 0))]
+    simp only [e, comp_def, LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl,
+      LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr]
   convert comp_linearMap_mem_adelePiSchwartzBruhat (e.symm.toLinearMap ∘ₗ LinearMap.inl _ _ _)
     (LinearMap.fst _ _ _ ∘ₗ e.toLinearMap) (fun a ↦ by simp)
     (adelePiPartialFourier_mem_adelePiSchwartzBruhat hf) using 1
@@ -296,17 +236,6 @@ theorem integral_comp_sumElim_mem_adelePiSchwartzBruhat {f : (ι ⊕ κ → 𝔸
   simp [hT, adelePiPartialFourier_sumElim_zero]
 
 /-! ### Fubini and the transform of the restriction -/
-
-/-- Integrability of `x ↦ ψ (-∑ⱼ xⱼ wⱼ) F x` on `𝔸_K^n` for integrable `F`. -/
-private theorem integrable_adeleAddChar_smul {n : Type*} [Fintype n] {F : (n → 𝔸[K]) → ℂ}
-    (hF : Integrable F (Measure.pi fun _ : n ↦ adeleSelfDualHaar K)) (w : n → 𝔸[K]) :
-    Integrable (fun x ↦ adeleAddChar K (-∑ j, x j * w j) • F x)
-      (Measure.pi fun _ : n ↦ adeleSelfDualHaar K) := by
-  have h := (VectorFourier.fourierIntegral_convergent_iff (μ := Measure.pi fun _ : n ↦
-    adeleSelfDualHaar K) continuous_adeleAddChar (L := dotProductBilin 𝔸[K] 𝔸[K]) ?_ w).2 hF
-  · simpa only [dotProductBilin_apply_apply, dotProduct] using h
-  · simp only [dotProductBilin_apply_apply, dotProduct]
-    fun_prop
 
 /-- Reading `𝔸_K^(ι ⊕ κ)` as `𝔸_K^ι × 𝔸_K^κ` preserves the products of the self-dual
 measures. -/
@@ -327,7 +256,7 @@ private theorem adeleAddChar_neg_sum_sumElim (b a : ι → 𝔸[K]) (z y : κ �
     (adeleAddChar K (-∑ j, Sum.elim b z j * Sum.elim a y j) : ℂ) =
       adeleAddChar K (-∑ i, b i * a i) * adeleAddChar K (-∑ k, z k * y k) := by
   rw [Fintype.sum_sum_type, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul]
-  rfl
+  simp only [Sum.elim_inl, Sum.elim_inr]
 
 /-- **Fubini for the partial transform**: for integrable `f` on `𝔸_K^(ι ⊕ κ)`, the transform
 `𝓕 f (a, y)` is the transform on `𝔸_K^ι` of `b ↦ 𝓕_κ f (b, y)` at `a`. -/
@@ -341,16 +270,16 @@ theorem adelePiFourier_sumElim {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
       ((Measure.pi fun _ : ι ↦ adeleSelfDualHaar K).prod
         (Measure.pi fun _ : κ ↦ adeleSelfDualHaar K)) :=
     (measurePreserving_sumElim.integrable_comp_emb measurableEmbedding_sumElim).2
-      (integrable_adeleAddChar_smul hf (Sum.elim a y))
+      (integrable_adeleAddChar_smul_of_integrable hf (Sum.elim a y))
   rw [adelePiFourier_apply, ← measurePreserving_sumElim.integral_comp measurableEmbedding_sumElim,
     integral_prod _ hI, adelePiFourier_apply]
   refine integral_congr_ae (ae_of_all _ fun b ↦ ?_)
   simp only [adelePiPartialFourier_sumElim, adelePiFourier_apply, Circle.smul_def,
     smul_eq_mul, adeleAddChar_neg_sum_sumElim, mul_assoc, integral_const_mul]
 
-/-- **The transform of a restriction** (the coordinate case of AnalyticNumberTheoryPartII §5.3h,
-`W = 𝔸_K^ι`, `W^⊥ = 𝔸_K^κ`): for `f ∈ S(𝔸_K^(ι ⊕ κ))`, the transform on `𝔸_K^ι` of
-`a ↦ f (a, 0)` is `y ↦ ∫ f̂ (y, z) dz`. -/
+/-- **The transform of a restriction**: for `f ∈ S(𝔸_K^(ι ⊕ κ))`, the transform on `𝔸_K^ι` of the
+restriction `a ↦ f (a, 0)` to `W_𝔸 = 𝔸_K^ι` is `y ↦ ∫ f̂ (y, z) dz`, the integral along
+`W^⊥_𝔸 = 𝔸_K^κ`, the complement for the dot product. -/
 theorem adelePiFourier_comp_sumElim_zero {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
     (hf : f ∈ adelePiSchwartzBruhat K (ι ⊕ κ)) (y : ι → 𝔸[K]) :
     adelePiFourier K ι (fun a ↦ f (Sum.elim a 0)) y =
@@ -362,7 +291,7 @@ theorem adelePiFourier_comp_sumElim_zero {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
       ((Measure.pi fun _ : ι ↦ adeleSelfDualHaar K).prod
         (Measure.pi fun _ : κ ↦ adeleSelfDualHaar K)) := by
     refine ((measurePreserving_sumElim.integrable_comp_emb measurableEmbedding_sumElim).2
-      (integrable_adeleAddChar_smul (integrable_of_mem_adelePiSchwartzBruhat hP)
+      (integrable_adeleAddChar_smul_of_integrable (integrable_of_mem_adelePiSchwartzBruhat hP)
         (Sum.elim y 0))).congr (ae_of_all _ fun ⟨b, z⟩ ↦ ?_)
     simp only [comp_apply, uncurry_apply_pair, Circle.smul_def, smul_eq_mul,
       adeleAddChar_neg_sum_sumElim, Pi.zero_apply, mul_zero, Finset.sum_const_zero, neg_zero,
