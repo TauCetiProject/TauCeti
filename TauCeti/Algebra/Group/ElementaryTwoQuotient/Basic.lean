@@ -77,6 +77,8 @@ names around it. The cardinality identity is still expressed through the squarin
   `TauCeti.two_pow_twoRank_dvd_card`: the quotient cardinality and its rank form divide `|G|`.
 * `TauCeti.twoRank_eq_of_mulEquiv` and `TauCeti.twoRank_le_twoRank_of_surjective`: the 2-rank is
   invariant under isomorphisms and monotonic under surjections.
+* `MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap`: a surjection drops the 2-rank by
+  the dimension of the kernel of the induced map on elementary-2 quotients.
 * `MonoidHom.twoRank_le_twoRank_add_of_card_ker_le_two_pow`: a surjection with a kernel of order at
   most `2 ^ n` drops the 2-rank by at most `n`, via
   `MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker`.
@@ -559,7 +561,7 @@ theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G �
 /-- **The 2-rank drops by the dimension of the kernel.** For a surjective `f : G →* H` with
 `G / G²` finite-dimensional over `ZMod 2`, the 2-rank of `H` plus the dimension of the kernel of
 the induced map `G / G² → H / H²` is the 2-rank of `G`. -/
-private theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
+theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
     [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H) (hf : Function.Surjective f) :
     twoRank H + Module.finrank (ZMod 2) (LinearMap.ker (elementaryTwoQuotientMap f)) =
       twoRank G := by

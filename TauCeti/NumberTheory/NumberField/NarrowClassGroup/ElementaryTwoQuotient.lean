@@ -41,6 +41,10 @@ theory.
   ordinary class number is one, the narrow class group is its own elementary-`2` quotient.
 * `NumberField.NarrowClassGroup.classGroupTwoRank_le_twoRank`: the ordinary class-group
   2-rank is at most the narrow class-group 2-rank.
+* `NumberField.NarrowClassGroup.ker_toClassGroupElementaryTwoQuotient`: the kernel of
+  `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` is spanned by the narrow principal classes, and
+  `NumberField.NarrowClassGroup.classGroupTwoRank_add_finrank_ker_toClassGroupElementaryTwoQuotient`
+  gives its dimension as the difference of the two 2-ranks.
 * `NumberField.NarrowClassGroup.toClassGroupElementaryTwoQuotientEquiv`: for a totally
   complex field, the linear equivalence with the ordinary class-group quotient.
 * `NumberField.NarrowClassGroup.twoRank_eq_classGroupTwoRank_of_injective` and
@@ -131,6 +135,33 @@ theorem classGroupTwoRank_le_twoRank :
   rw [ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
   exact TauCeti.twoRank_le_twoRank_of_surjective
     (toClassGroup (K := K)) toClassGroup_surjective
+
+/-- **Exactness at `Cl⁺(K) / Cl⁺(K)²`.** The kernel of the map induced by forgetting positivity is
+the image of `Kˣ / (Kˣ)²` under the narrow principal class map: it is spanned by the narrow classes
+of principal ideals. -/
+theorem ker_toClassGroupElementaryTwoQuotient :
+    LinearMap.ker (toClassGroupElementaryTwoQuotient K) =
+      LinearMap.range (TauCeti.elementaryTwoQuotientMap (mkPrincipal (K := K))) := by
+  refine le_antisymm (fun e he ↦ ?_) ?_
+  · obtain ⟨g, hg, rfl⟩ := (toClassGroup (K := K)).exists_mem_ker_elementaryTwoQuotientMk_eq
+      toClassGroup_surjective (LinearMap.mem_ker.mp he)
+    obtain ⟨x, rfl⟩ := toClassGroup_ker (K := K) ▸ hg
+    exact ⟨TauCeti.elementaryTwoQuotientMk x, TauCeti.elementaryTwoQuotientMap_mk _ x⟩
+  · rintro _ ⟨e, rfl⟩
+    obtain ⟨x, rfl⟩ := TauCeti.elementaryTwoQuotientMk_surjective e
+    rw [LinearMap.mem_ker, TauCeti.elementaryTwoQuotientMap_mk,
+      toClassGroupElementaryTwoQuotient_mk, toClassGroup_mkPrincipal,
+      TauCeti.elementaryTwoQuotientMk_one]
+
+/-- **The narrow 2-rank exceeds the ordinary one by the dimension of the kernel.** The 2-rank of
+the class group plus the dimension of the kernel of `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` is the
+2-rank of the narrow class group. -/
+theorem classGroupTwoRank_add_finrank_ker_toClassGroupElementaryTwoQuotient :
+    ClassGroup.twoRank (𝓞 K) +
+        Module.finrank (ZMod 2) (LinearMap.ker (toClassGroupElementaryTwoQuotient K)) =
+      twoRank K := by
+  rw [ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
+  exact MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap _ toClassGroup_surjective
 
 /-- For a totally complex field, the elementary-2 quotients of the narrow and ordinary class
 groups are linearly equivalent over `ZMod 2`. -/
