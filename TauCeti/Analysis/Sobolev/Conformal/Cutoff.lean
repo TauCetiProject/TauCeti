@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Multiplication by cutoffs on `W^{1,2}_0` of a conformal metric
@@ -107,25 +108,21 @@ theorem norm_cutoffCoeff_le {β : ℝ × ℝ → ℝ} {B : ℝ} {z : ℝ × ℝ}
       _ = B * √(ρ z) := mul_one _
   have h₁ := hpart (1, 0) (by simp)
   have h₂ := hpart (0, 1) (by simp)
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
-  rw [cutoffCoeff_apply]
-  have hx₁ : ‖x.1‖ ≤ ‖x‖ := norm_fst_le x
-  have hx₂ : ‖x.2.1‖ ≤ ‖x‖ := (norm_fst_le x.2).trans (norm_snd_le x)
-  have hx₃ : ‖x.2.2‖ ≤ ‖x‖ := (norm_snd_le x.2).trans (norm_snd_le x)
   have hb : ‖β z‖ ≤ B := by rwa [Real.norm_eq_abs]
-  have e₁ : ‖β z • x.1‖ ≤ B * ‖x‖ := by
-    rw [norm_smul]; exact mul_le_mul hb hx₁ (norm_nonneg _) hB
-  have e₂ : ‖β z • x.2.1 + (fderiv ℝ β z (1, 0) / √(ρ z)) • x.1‖ ≤ 2 * B * ‖x‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound_of_components _ (by positivity) (fun x ↦ ?_)
+    (fun x ↦ ?_) (fun x ↦ ?_) <;> rw [cutoffCoeff_apply]
+  · rw [norm_smul]
+    nlinarith [mul_le_mul hb (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
+  · have hx₂ : ‖x.2.1‖ ≤ ‖x‖ := (norm_fst_le x.2).trans (norm_snd_le x)
     refine (norm_add_le _ _).trans ?_
     rw [norm_smul, norm_smul, Real.norm_eq_abs (fderiv ℝ β z (1, 0) / _)]
-    nlinarith [mul_le_mul hb hx₂ (norm_nonneg _) hB, mul_le_mul h₁ hx₁ (norm_nonneg _) hB]
-  have e₃ : ‖β z • x.2.2 + (fderiv ℝ β z (0, 1) / √(ρ z)) • x.1‖ ≤ 2 * B * ‖x‖ := by
+    nlinarith [mul_le_mul hb hx₂ (norm_nonneg _) hB,
+      mul_le_mul h₁ (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
+  · have hx₃ : ‖x.2.2‖ ≤ ‖x‖ := (norm_snd_le x.2).trans (norm_snd_le x)
     refine (norm_add_le _ _).trans ?_
     rw [norm_smul, norm_smul, Real.norm_eq_abs (fderiv ℝ β z (0, 1) / _)]
-    nlinarith [mul_le_mul hb hx₃ (norm_nonneg _) hB, mul_le_mul h₁ hx₁ (norm_nonneg _) hB,
-      mul_le_mul h₂ hx₁ (norm_nonneg _) hB]
-  refine (Prod.norm_def _).trans_le (max_le (e₁.trans ?_) ((Prod.norm_def _).trans_le
-    (max_le (e₂.trans ?_) (e₃.trans ?_)))) <;> nlinarith [norm_nonneg x]
+    nlinarith [mul_le_mul hb hx₃ (norm_nonneg _) hB,
+      mul_le_mul h₂ (norm_fst_le x) (norm_nonneg _) hB, norm_nonneg x]
 
 /-- The coefficient fields of two cutoffs add up to that of their sum. -/
 theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}

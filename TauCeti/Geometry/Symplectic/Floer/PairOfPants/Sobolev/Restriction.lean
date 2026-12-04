@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Reading sections of the pair of pants along an end chart
@@ -182,21 +183,18 @@ theorem norm_endRestrictCoeff_le (q : Puncture) (ζ : ℝ × ℝ) :
       lt_of_lt_of_le (by positivity) h
     rw [abs_of_pos (inv_pos.2 hpos), inv_le_one₀ hpos]
     linarith [Real.two_le_pi]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v ↦ ?_
-  rw [endRestrictCoeff_apply]
-  have hv₁ : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
-  have hv₂ : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-  have hv₃ : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-  have hsm (c : ℝ) (hc : |c| ≤ 1) (x : V) (hx : ‖x‖ ≤ ‖v‖) : ‖c • x‖ ≤ ‖v‖ := by
+  have hsm (c : ℝ) (hc : |c| ≤ 1) (x : V) : ‖c • x‖ ≤ ‖x‖ := by
     rw [norm_smul, Real.norm_eq_abs]
-    nlinarith [abs_nonneg c, norm_nonneg x]
-  have e₁ := hsm _ h0 _ hv₁
-  have e₂ : ‖(a / r) • v.2.1 + (b / r) • v.2.2‖ ≤ 2 * ‖v‖ :=
-    (norm_add_le _ _).trans (by linarith [hsm _ ha _ hv₂, hsm _ hb _ hv₃])
-  have e₃ : ‖(-b / r) • v.2.1 + (a / r) • v.2.2‖ ≤ 2 * ‖v‖ :=
-    (norm_add_le _ _).trans (by linarith [hsm _ hb' _ hv₂, hsm _ ha _ hv₃])
-  refine (Prod.norm_def _).trans_le (max_le ?_ ((Prod.norm_def _).trans_le (max_le ?_ ?_))) <;>
-    linarith [norm_nonneg v]
+    exact mul_le_of_le_one_left (norm_nonneg x) hc
+  have hv₂ (v : V × V × V) : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
+  have hv₃ (v : V × V × V) : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
+  refine ContinuousLinearMap.opNorm_le_bound_of_components _ (by norm_num) (fun v ↦ ?_)
+    (fun v ↦ ?_) (fun v ↦ ?_) <;> rw [endRestrictCoeff_apply]
+  · linarith [hsm _ h0 v.1, norm_fst_le v, norm_nonneg v]
+  · refine (norm_add_le _ _).trans ?_
+    linarith [hsm _ ha v.2.1, hsm _ hb v.2.2, hv₂ v, hv₃ v, norm_nonneg v]
+  · refine (norm_add_le _ _).trans ?_
+    linarith [hsm _ hb' v.2.1, hsm _ ha v.2.2, hv₂ v, hv₃ v, norm_nonneg v]
 
 /-- The coefficient field of the restriction along an end chart is essentially bounded on the
 strip. -/
