@@ -31,6 +31,24 @@ abbrev NatSuccWeightVector (w : ℕ) :=
 noncomputable def encodeNatSuccExponents (w : ℕ) (v : Fin w → Fin (w + 1)) : ℕ →₀ ℕ :=
   Finsupp.embDomain Fin.valEmbedding (Finsupp.equivFunOnFinite.symm (fun i ↦ (v i).val))
 
+/-- Encoding reads the given coordinate at every index below the weight bound. -/
+@[simp] theorem encodeNatSuccExponents_apply (w : ℕ) (v : Fin w → Fin (w + 1))
+    (i : Fin w) : encodeNatSuccExponents w v i.val = (v i).val := by
+  classical
+  simpa [encodeNatSuccExponents] using
+    Finsupp.embDomain_apply_self Fin.valEmbedding
+      (Finsupp.equivFunOnFinite.symm (fun j ↦ (v j).val)) i
+
+/-- Encoding vanishes at every index at or above the weight bound. -/
+@[simp] theorem encodeNatSuccExponents_apply_of_le (w : ℕ) (v : Fin w → Fin (w + 1))
+    {j : ℕ} (hj : w ≤ j) : encodeNatSuccExponents w v j = 0 := by
+  classical
+  have hnot : j ∉ Set.range (Fin.valEmbedding (n := w)) := by
+    rintro ⟨i, hi⟩
+    have : j < w := hi ▸ i.isLt
+    omega
+  rw [encodeNatSuccExponents, Finsupp.embDomain_of_notMem_range _ _ _ hnot]
+
 /-- Encoding bounded coordinates preserves their successor-weighted sum. -/
 theorem weight_encodeNatSuccExponents (w : ℕ) (v : Fin w → Fin (w + 1)) :
     Finsupp.weight Nat.succ (encodeNatSuccExponents w v) =
@@ -49,18 +67,20 @@ noncomputable def captureNatSuccExponents (w : ℕ)
     rw [d.property] at this
     omega⟩
 
+/-- Capturing reads the original exponent at each bounded coordinate. -/
+@[simp] theorem captureNatSuccExponents_apply (w : ℕ)
+    (d : {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w}) (i : Fin w) :
+    (captureNatSuccExponents w d i).val = d.val i.val := (rfl)
+
 /-- Encoding the bounded coordinates recovers the original exponent vector. -/
-theorem encode_captureNatSuccExponents (w : ℕ) (d : {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w}) :
+@[simp] theorem encode_captureNatSuccExponents (w : ℕ)
+    (d : {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w}) :
     encodeNatSuccExponents w (captureNatSuccExponents w d) = d.val := by
   ext i
   by_cases hi : i < w
-  · simpa [encodeNatSuccExponents, captureNatSuccExponents] using
-      Finsupp.embDomain_apply_self Fin.valEmbedding
-        (Finsupp.equivFunOnFinite.symm (fun j ↦ (captureNatSuccExponents w d j).val)) ⟨i, hi⟩
-  · have hn : i ∉ Set.range (Fin.valEmbedding (n := w)) := by
-      rintro ⟨j, hj⟩
-      exact hi (hj ▸ j.isLt)
-    rw [encodeNatSuccExponents, Finsupp.embDomain_of_notMem_range _ _ _ hn]
+  · simpa only [captureNatSuccExponents_apply] using
+      encodeNatSuccExponents_apply w (captureNatSuccExponents w d) ⟨i, hi⟩
+  · rw [encodeNatSuccExponents_apply_of_le w _ (by omega)]
     symm
     by_contra hne
     have := Finsupp.le_weight_of_ne_zero' Nat.succ hne
@@ -80,9 +100,16 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
     apply Subtype.ext
     funext i
     apply Fin.ext
-    simpa [captureNatSuccExponents, encodeNatSuccExponents] using
-      Finsupp.embDomain_apply_self Fin.valEmbedding
-        (Finsupp.equivFunOnFinite.symm (fun j ↦ (v.val j).val)) i
+    simp only [captureNatSuccExponents_apply, encodeNatSuccExponents_apply]
+
+/-- The bounded-coordinate projection of the weight equivalence is capture. -/
+@[simp] theorem natSuccWeightEquiv_apply (w : ℕ)
+    (d : {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w}) :
+    (natSuccWeightEquiv w d).val = captureNatSuccExponents w d := (rfl)
+
+/-- The exponent-vector projection of the inverse weight equivalence is encoding. -/
+@[simp] theorem natSuccWeightEquiv_symm_apply (w : ℕ) (v : NatSuccWeightVector w) :
+    ((natSuccWeightEquiv w).symm v).val = encodeNatSuccExponents w v.val := (rfl)
 
 
 end Finsupp

@@ -34,11 +34,10 @@ theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
     have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
     exact ⟨⟨x, hxw⟩, rfl⟩
   refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
-  change weight (fun x : s => w x) (comapDomain e d e.injective.injOn) = n
+  rw [Set.mem_setOf_eq]
   calc
     _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
-      simp only [weight_apply, sum_embDomain]
-      rfl
+      simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
     _ = n := by rw [embDomain_comapDomain hs]; exact hd
 
 

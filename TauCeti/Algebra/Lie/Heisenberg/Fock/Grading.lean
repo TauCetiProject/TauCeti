@@ -6,11 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
-public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
-public import Mathlib.Algebra.Module.Submodule.Equiv
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Finite
@@ -51,7 +46,7 @@ theorem mem_rankOneWeightPiece {w : ℕ} {p : HeisenbergFockSpace R R} :
           Nat.succ w := by
   rw [rankOneWeightPiece, Submodule.mem_comap,
     MvPolynomial.mem_weightedHomogeneousSubmodule]
-  rfl
+  simp only [AlgEquiv.toLinearMap_apply]
 
 /-- The weight pieces form an internal direct sum of the rank-one Fock space. -/
 theorem isInternal_rankOneWeightPiece :
