@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Coeff
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
