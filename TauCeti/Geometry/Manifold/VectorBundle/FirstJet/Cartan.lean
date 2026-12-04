@@ -253,6 +253,29 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
     hgπ.mvfderiv_prodMk_apply he₁, hde₁, hdg, hej]
   simp only [g, b, ContinuousLinearEquiv.coe_coe]
 
+/-- On a trivial bundle `M × F`, the value of a first jet has as derivative at `j` the value
+component of a tangent vector read in the chart at `j`: the coordinate changes of `M × F` are the
+identity, so the value is a coordinate of every first-jet chart. -/
+theorem mvfderiv_snd_fst_trivial_apply
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F (Trivial M F)))
+    (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
+    mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+      (fun z : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F (Trivial M F)) ↦ z.snd.1) j v =
+        v.2.1 := by
+  have hval : (fun z : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F (Trivial M F)) ↦
+      z.snd.1) = fun z ↦
+        (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F (Trivial M F)) j.proj z).2.1 := by
+    funext z
+    -- The first-jet coordinate change acts on the value by the coordinate change of `M × F`,
+    -- which is the identity.
+    have h := congrArg Prod.fst (coordChange_apply I F (Trivial M F) z.proj j.proj z.proj z.snd)
+    simpa [trivializationAt_apply_snd, Trivial.trivialization.coordChangeL] using h.symm
+  rw [hval, mvfderiv_trivializationAt_snd_fst_apply (mem_baseSet_self F (Trivial M F) j.proj) v]
+  simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization.coordChangeL,
+    ContinuousLinearEquiv.refl_apply, mvfderiv_const]
+  -- The derivative of the constant coordinate change is the zero map, whose value is `0`.
+  exact add_zero _
+
 /-- **The derivative coordinate in another chart.** At a first jet `j` over a point of the
 first-jet chart domain at `b₀`, the derivative coordinate `A'` of `j` in the chart at `b₀`, applied
 to the image of `w` under the tangent coordinate change to the chart at `b₀`, is the derivative of

@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Splitting
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The Cartan form of the first jets of the trivial line bundle
@@ -206,38 +205,10 @@ fibre shift `(q, p, z) ↦ (q, p - z (a - b)_q, z)` by the difference of the con
 @[simp]
 theorem trivialLineDiffeomorph_symm_trans (a b : SmoothForm I M ℝ 1) :
     (trivialLineDiffeomorph I a).symm.trans (trivialLineDiffeomorph I b) =
-      CotangentBundle.connectionShift I (a - b) := by
-  rw [trivialLineDiffeomorph, trivialLineDiffeomorph, Diffeomorph.symm_trans']
-  refine Diffeomorph.ext fun w ↦ ?_
-  simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.apply_symm_apply]
-  rw [CotangentBundle.connectionShift_symm, neg_neg,
-    ← Function.comp_apply (f := CotangentBundle.connectionShift I (-b)), ← Diffeomorph.coe_trans,
-    CotangentBundle.connectionShift_trans, sub_eq_add_neg]
+      CotangentBundle.connectionShift I (a - b) :=
+  Diffeomorph.ext fun w ↦ by simp [CotangentBundle.connectionShift_apply, smul_sub, sub_add]
 
 /-! ### The Cartan form -/
-
-omit [FiniteDimensional ℝ E] in
-/-- On the first jets of the trivial line bundle, the value of a first jet has as derivative the
-value component of a tangent vector read in the chart at that jet. -/
-private theorem mvfderiv_snd_fst_apply
-    (j : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)))
-    (v : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j) :
-    mvfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-      (fun z : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) ↦ z.snd.1) j v =
-        v.2.1 := by
-  -- The value coordinate of a first jet in the trivialization of `J¹(M × ℝ)` at `j.proj` is the
-  -- coordinate change of `M × ℝ` applied to its value, and that coordinate change is the identity.
-  have hval : (fun z : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) ↦
-      z.snd.1) = fun z ↦
-        (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ (Trivial M ℝ)) j.proj z).2.1 :=
-    funext fun z ↦ ((congrArg Prod.fst (trivializationAt_apply_snd I ℝ j.proj z)).trans
-      ((congrArg Prod.fst (coordChange_apply I ℝ (Trivial M ℝ) z.proj j.proj z.proj z.snd)).trans
-        (DFunLike.congr_fun (Trivial.trivialization.coordChangeL M ℝ z.proj) z.snd.1))).symm
-  rw [hval, mvfderiv_trivializationAt_snd_fst_apply (mem_baseSet_self ℝ (Trivial M ℝ) j.proj) v]
-  simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization.coordChangeL,
-    ContinuousLinearEquiv.refl_apply, mvfderiv_const]
-  -- The derivative of the constant coordinate change is the zero map, whose value is `0`.
-  exact add_zero _
 
 /-- **The flat splitting pulls `dz - λ` back to the Cartan form.** -/
 private theorem mpullback_trivialLineFlatDiffeomorph_apply
@@ -280,7 +251,7 @@ private theorem mpullback_trivialLineFlatDiffeomorph_apply
     have hc := mfderiv_comp_apply j mdifferentiableAt_snd hΦ v
     rw [mfderiv_snd] at hc
     refine hc.symm.trans ?_
-    rw [Function.comp_def, hval, ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_snd_fst_apply]
+    rw [Function.comp_def, hval, ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_snd_fst_trivial_apply]
   rw [SmoothForm.mpullback_apply_one, SmoothForm.contactization_apply,
     CotangentBundle.liouvilleForm_apply, cartanForm_trivial_apply]
   simp only [Manifold.tangentSpaceProdEquiv_apply, Matrix.cons_val_fin_one,
