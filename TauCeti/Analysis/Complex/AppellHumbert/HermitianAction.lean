@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
+import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Analysis.Complex.AppellHumbert.Translation.CharacterSum
 
 /-!
@@ -292,9 +294,18 @@ theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L
   obtain ⟨k, hk⟩ := h.exists_riemannForm_eq_intCast hx hy
   have hsub : B y x - B x y = 2 * π * I * (k : ℂ) := by
     rw [h.apply_sub_apply_eq, h.riemannForm_appellHumbertData_apply, hk]
-    push_cast; rfl
+    push_cast
+    ring
   rw [Complex.exp_eq_exp_iff_exists_int]
   exact ⟨-k, by push_cast; linear_combination hst - hsub⟩
+
+/-- For an injective multiplication `F c`, the quotient `c⁻¹ L ⧸ L` is finite. -/
+theorem finite_quotient [FiniteDimensional ℂ V] [Module.Finite ℤ L] {c : R}
+    (hc : Function.Injective (F c)) :
+    Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
+  ZLattice.finite_quotient_comap_complex_of_det_ne_zero L (fun _ hl ↦ h.map_mem c hl)
+    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc)).ne_zero
 
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/

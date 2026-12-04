@@ -217,21 +217,19 @@ noncomputable def comapProdEquiv (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.
         (L.submoduleOf M).toAddSubgroup Set.univ).trans
       (eL.prodCongr (Equiv.Set.univ _))).symm.trans (Equiv.Set.univ M)
   let eLin : E ≃ₗ[K] E := LinearEquiv.ofInjectiveEndo f hinj
-  let eMul : M ≃ L :=
-    { toFun u := ⟨f u, (mem_comap K L f).mp u.property⟩
-      invFun l := ⟨eLin.symm l, (mem_comap K L f).mpr <| by
-        have h1 : f (eLin.symm l) = l := eLin.apply_symm_apply l
-        rw [h1]
-        exact l.property⟩
-      left_inv u := Subtype.ext (eLin.symm_apply_apply u)
-      right_inv l := Subtype.ext (eLin.apply_symm_apply l) }
+  let eMul : M ≃ L := eLin.toEquiv.subtypeEquiv fun _ ↦ mem_comap K L f
   eRep.trans eMul
 
 /-- Evaluation of `ZLattice.comapProdEquiv`: `(m, z) ↦ f (z.out + m)`. -/
 @[simp]
 theorem comapProdEquiv_apply (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f)
     (m : L) (z : ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) :
-    (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) := (rfl)
+    (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) :=
+  -- `QuotientAddGroup.preimageMkEquivAddSubgroupProdSet.symm` has no `_symm_apply` lemma in
+  -- Mathlib; its `invFun` is definitionally `⟨z.out + m, _⟩`, and the remaining wrappers
+  -- (`submoduleOfEquivOfLe.symm`, `Equiv.Set.univ`, `subtypeEquiv` of `ofInjectiveEndo`) are
+  -- definitionally the subtype coercions followed by `f`.
+  (rfl)
 
 end ProdEquiv
 

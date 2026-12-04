@@ -123,11 +123,6 @@ private theorem exists_continuousLinearEquiv (hc : Injective (F c)) :
 
 variable [DiscreteTopology L]
 
-/-- For injective `F c`, the group `c⁻¹ L ⧸ L` is finite. -/
-private theorem finite_quotient (hc : Injective (F c)) : Finite (Λ⧸L) :=
-  ZLattice.finite_quotient_comap_complex_of_det_ne_zero L (fun _ hl ↦ h.map_mem c hl)
-    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc)).ne_zero
-
 /-- For injective `F c`, every `x` with `F c x` a torsion point is a torsion point
 (`ZLattice.mem_torsionPoints_of_map_mem`). -/
 private theorem mem_torsionPoints_of_map_mem (hc : Injective (F c)) {x : V}

@@ -119,6 +119,26 @@ omit [StarRing R] h in
 private theorem map_apply_map (r₁ r₂ : R) (u : V) : F r₁ (F r₂ u) = F (r₁ * r₂) u := by
   rw [← mul_apply_eq_comp, ← map_mul]
 
+omit [StarRing R] h in
+private theorem apply_map_add (u v : V) (r₁ r₂ : R) :
+    B u (F (r₁ + r₂) v) = B u (F r₁ v) + B u (F r₂ v) := by
+  simp only [map_add, _root_.add_apply]
+
+omit [StarRing R] h in
+private theorem apply_map_sub (u v : V) (r₁ r₂ : R) :
+    B u (F (r₁ - r₂) v) = B u (F r₁ v) - B u (F r₂ v) := by
+  simp only [map_sub, _root_.sub_apply]
+
+omit [StarRing R] h in
+private theorem apply_map_neg (u v : V) (r : R) :
+    B u (F (-r) v) = -B u (F r v) := by
+  simp only [map_neg, _root_.neg_apply]
+
+omit [StarRing R] h in
+private theorem apply_map_congr {u v : V} {r₁ r₂ : R} (hr : r₁ = r₂) :
+    B u (F r₁ v) = B u (F r₂ v) := by
+  rw [hr]
+
 omit [NormedAddCommGroup V] [NormedSpace ℂ V] h in
 private theorem star_sub_star (c : R) : star (c - star c) = -(c - star c) := by
   simp
@@ -178,14 +198,15 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
   have hstarκ : star κ = -κ := star_sub_star c
   have hstarα : star α = β * (-κ) - star c := by simp [α, hstarκ]
   have h1 : B y (F (κ * α) z) = -B y (F (star (α * κ)) z) := by
-    rw [← map_neg, ← neg_apply, ← map_neg]; congr 3
-    rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring
-  have h2 : B z (F (κ * α) y) = B z (F (α * κ) y) := by rw [mul_comm]
+    rw [← apply_map_neg]
+    exact apply_map_congr (by rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring)
+  have h2 : B z (F (κ * α) y) = B z (F (α * κ) y) := apply_map_congr (mul_comm κ α)
   have h3 : B z (F (κ * α) z) = B z (F (α * κ - α * (β * κ)) z) -
       B z (F (star (α * κ - α * (β * κ))) z) := by
-    rw [← map_sub, ← sub_apply, ← map_sub]; congr 3
-    rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
-    simp only [κ, α, h.star_eq]; ring
+    rw [← apply_map_sub]
+    exact apply_map_congr (by
+      rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
+      simp only [κ, α, h.star_eq]; ring)
   have hRHS : F α (F κ (y + z) - F (β * κ) z) = F (α * κ) y + F (α * κ - α * (β * κ)) z := by
     rw [(F κ).map_add, add_sub_assoc, (F α).map_add, (F α).map_sub, map_apply_map,
       map_apply_map, map_apply_map, ← sub_apply, ← map_sub]
@@ -206,10 +227,7 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
   set κ := c - star c
   set M := ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)
   set Q := M ⧸ L.submoduleOf M
-  have hdet : LinearMap.det (F κ : V →ₗ[ℂ] V) ≠ 0 :=
-    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F κ : V →ₗ[ℂ] V) hκ)).ne_zero
-  have hfin : Finite Q := ZLattice.finite_quotient_comap_complex_of_det_ne_zero L
-    (fun l hl ↦ h.map_mem κ hl) hdet
+  have hfin : Finite Q := h.finite_quotient hκ
   let _ : Fintype Q := Fintype.ofFinite Q
   let e : L × Q ≃ L := ZLattice.comapProdEquiv ℂ L (F κ : V →ₗ[ℂ] V) (fun _ ↦ h.map_mem κ) hκ
   have hre := e.hasSum_iff.mpr (h.hasSum_poincareKernel (F (star c) x) (F c x))
@@ -233,11 +251,10 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
     neg_apply, h.star_eq]
   have h1 : B w (F ((c - star c) * ((1 - β) * (c - star c) - c)) w) =
       -B w (F (κ * β * κ) w) + B w (F (κ * κ) w) - B w (F (κ * c) w) := by
-    rw [← map_neg, ← neg_apply, ← map_neg, ← map_add, ← add_apply, ← map_add,
-      ← map_sub, ← sub_apply, ← map_sub]
-    congr 3; simp only [κ]; ring
-  have h2 : B x (F (c * κ) w) = B x (F (κ * c) w) := by rw [mul_comm c κ]
-  have h3 : B x (F (c * κ) x) = B x (F (κ * c) x) := by rw [mul_comm c κ]
-  rw [h1, h2, h3, mul_assoc κ β κ]; ring
+    rw [← apply_map_neg, ← apply_map_add, ← apply_map_sub]
+    exact apply_map_congr (by simp only [κ]; ring)
+  rw [h1, apply_map_congr (mul_comm c κ) (u := x) (v := w),
+    apply_map_congr (mul_comm c κ) (u := x) (v := x), mul_assoc κ β κ]
+  ring
 
 end TauCeti.IsHermitianAction
