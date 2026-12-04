@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.TorsionFunction.Ball
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.PDE.TorsionFunction.WeakSolution
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # A divergence datum for the torsion function of the ball
@@ -167,18 +168,6 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_divergenceDatum
     ring
   simpa only [hK, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero] using hH
 
-/-- The `Lᵠ` norm of the constant `1` on a ball of radius `r` in `ℝ^{n+1}` is
-`|ball x r|^{1/q} = (ω r^{n+1})^{1/q}`, with `ω` the volume of the unit ball. -/
-private theorem toReal_eLpNorm_one_ball {q : ℝ≥0∞} (hq : q ≠ 0)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) {r : ℝ} (hr : 0 < r) :
-    (eLpNorm (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => (1 : ℝ)) q
-      (volume.restrict (ball x r))).toReal =
-      (volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) * r ^ (n + 1)) ^
-        (1 / q.toReal) := by
-  rw [eLpNorm_const _ hq (Measure.restrict_eq_zero.not.2 (measure_ball_pos volume x hr).ne')]
-  simp [← ENNReal.toReal_rpow, ← measureReal_def, Measure.addHaar_real_closedBall _ _ hr.le,
-    ← Measure.addHaar_real_closedBall_eq_addHaar_real_ball, mul_comm]
-
 /-- **The Schauder estimate for the torsion function, with the datum in the scalar slot.** Let
 `0 < β < 1`, `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let `ω` be the
 volume of the unit ball. There is `C ≥ 0` such that for every open `Ω ⊆ ℝ^{n+1}` and every
@@ -228,8 +217,8 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_scalarDatum
       congr 1
       push_cast
       ring
-    rw [hball, toReal_eLpNorm_one_ball (lt_of_lt_of_le two_pos hq).ne' x₀ (by positivity), ← hRe,
-      mul_pow]
+    rw [hball, Measure.toReal_eLpNorm_const_ball volume (1 : ℝ) (lt_of_lt_of_le two_pos hq).ne' x₀
+      (by positivity), norm_one, one_mul, finrank_euclideanSpace_fin, ← hRe, mul_pow]
     simp (disch := positivity) only [Real.mul_rpow]
     ring
   simpa only [hD, inner_zero_left, integral_zero, zero_add, NNReal.coe_zero, zero_mul] using hH
