@@ -34,8 +34,6 @@ infinite then `V` is not finitely generated over `E` and the determinant is the 
   representation with the type trace, so it does not depend on the choice of `V`;
   `TauCeti.CMType.reflexNorm_eq_smulDet_compHom` states this for `E` acting through
   `ρ : E →+* End_k(V)`.
-* `TauCeti.CMType.finrank_mul_two_eq_finrank`: for a number field `E` and `k` of finite degree, a
-  representation of `E` over `k` with the type trace has dimension `[k : ℚ] / 2` over `E`.
 * `TauCeti.CMType.exists_reflexNorm_eq_smulDet`: `N_{k,Φ}` is the determinant on a representation
   with the type trace that is finitely generated over `E` exactly when `k` has finite degree.
 * `TauCeti.CMType.reflexNorm_eq_one_of_not_finiteDimensional`: `N_{k,Φ}` is the junk value `1` if
@@ -143,33 +141,6 @@ variable {E : Type*} [Field E] [NumberField E]
 
 -- A number field is formally unramified over `ℚ`, so its reflex norm is defined.
 attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
-
-/-- **Dimension of the representation with the type trace.** For a CM type `Φ` on a number field
-`E` and a subfield `k ⊆ ℂ` of finite degree, a representation `V` of `E` over `k` with the type
-trace has dimension `[k : ℚ] / 2` over `E`: it has dimension `|Φ|` over `k`, and
-`2 |Φ| = [E : ℚ]`. -/
-theorem finrank_mul_two_eq_finrank (Φ : CMType E) {k : IntermediateField ℚ ℂ}
-    [FiniteDimensional ℚ k] {V : Type*} [AddCommGroup V] [Module E V] [Module k V]
-    [SMulCommClass E k V] [FiniteDimensional k V] [Module ℚ V] [IsScalarTower ℚ E V]
-    [IsScalarTower ℚ k V]
-    (hV : ∀ c : E, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) :
-    Module.finrank E V * 2 = Module.finrank ℚ k := by
-  -- `dim_k V = |Φ|`: the trace of `1` is the dimension.
-  have hk : Module.finrank k V = Nat.card Φ := by
-    have h := hV 1
-    rw [typeTrace_one, show DistribSMul.toLinearMap k V (1 : E) = LinearMap.id from
-      LinearMap.ext fun v ↦ one_smul E v, LinearMap.trace_id] at h
-    exact_mod_cast h
-  have hE := Module.finrank_mul_finrank ℚ E V
-  have hK := Module.finrank_mul_finrank ℚ k V
-  have h2 := Φ.two_mul_card_eq_finrank
-  have hpos : 0 < Nat.card Φ := by
-    have := Module.finrank_pos (R := ℚ) (M := E)
-    omega
-  rw [← hK, hk, ← h2] at hE
-  -- `2 |Φ| dim_E V = [k : ℚ] |Φ|`.
-  refine Nat.eq_of_mul_eq_mul_left hpos ?_
-  linarith
 
 /-- **A representation computing the reflex norm.** For a CM type `Φ` on a number field `E` and a
 subfield `k ⊆ ℂ` containing the reflex field, there is a representation `V` of `E` over `k` with
