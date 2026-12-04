@@ -88,6 +88,28 @@ theorem coe_restrictNormalHomISupPi_apply_apply (σ : Gal(↥(⨆ i, K i)/k)) (i
     ((restrictNormalHomISupPi K σ i x : K i) : Ω) = σ (inclusion (le_iSup K i) x) :=
   congrArg Subtype.val ((inclusion (le_iSup K i)).restrictNormalHom_commutes σ x)
 
+/-- Restricting an automorphism of `⨆ i, K i` to the compositum of the subfamily indexed by `s`
+and then to a member agrees with restricting it to that member directly. -/
+@[simp]
+theorem restrictNormalHomISupPi_restrictNormalHom_inclusion (s : Set ι)
+    (σ : Gal(↥(⨆ i, K i)/k)) (i : s) :
+    restrictNormalHomISupPi (fun i : s ↦ K i)
+        ((inclusion (iSup_comp_le K ((↑) : s → ι))).restrictNormalHom σ) i =
+      restrictNormalHomISupPi K σ i := by
+  have hcomp : (inclusion (iSup_comp_le K ((↑) : s → ι))).comp
+      (inclusion (le_iSup (fun i : s ↦ K i) i)) = inclusion (le_iSup K i) :=
+    AlgHom.ext fun x ↦ by rw [AlgHom.comp_apply, inclusion_inclusion]
+  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
+    AlgHom.restrictNormalHom_restrictNormalHom, hcomp]
+
+/-- Restricting an automorphism of `Ω` to the compositum `⨆ i, K i` and then to a member agrees
+with restricting it to that member directly. -/
+@[simp]
+theorem restrictNormalHomISupPi_restrictNormalHom (σ : Gal(Ω/k)) (i : ι) :
+    restrictNormalHomISupPi K (AlgEquiv.restrictNormalHom ↥(⨆ i, K i) σ) i =
+      AlgEquiv.restrictNormalHom (K i) σ := by
+  rw [restrictNormalHomISupPi_apply, restrictNormalHom_inclusion]
+
 /-- Restriction from the compositum `⨆ i, K i` to the members `K j` with `j` in a set `J`: the
 components of `restrictNormalHomISupPi K` indexed by `J`. -/
 noncomputable def restrictNormalHomBiSupPi (J : Set ι) :

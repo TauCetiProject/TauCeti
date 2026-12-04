@@ -38,8 +38,10 @@ universe u
 
 variable (k : Type u) [CommRing k]
 
-/-- The projective line over a commutative ring with no markings, as a pointed prestable family. -/
-def projectiveLinePointedPrestableFamily : PointedPrestableFamily (Spec (.of k)) 0 :=
+/-- The projective line over a commutative ring with no markings, as a pointed prestable family.
+Its body is exposed so that its total space unfolds to `ℙ¹_k` in importing modules, where a
+prestable map out of it is given by a morphism `ℙ¹_k ⟶ ℙ¹_k` such as a coordinate power. -/
+@[expose] def projectiveLinePointedPrestableFamily : PointedPrestableFamily (Spec (.of k)) 0 :=
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
     (fun i ↦ i.elim0) fun i ↦ i.elim0
 
