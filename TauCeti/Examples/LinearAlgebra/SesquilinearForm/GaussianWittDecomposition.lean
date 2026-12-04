@@ -38,21 +38,22 @@ abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 theorem norm_i : QuadraticAlgebra.norm (⟨0, 1⟩ : E) = 1 := by
   simp [QuadraticAlgebra.norm_def]
 
-/-- `-1` is not a norm from `ℚ(i)`. -/
-theorem norm_ne_neg_one (x : E) : QuadraticAlgebra.norm x ≠ -1 := by
+/-- The norm `N(x) = a² + b²` of `x = a + bi ∈ ℚ(i)` is nonnegative. -/
+theorem norm_nonneg (x : E) : 0 ≤ QuadraticAlgebra.norm x := by
   rw [QuadraticAlgebra.norm_def]
   nlinarith [sq_nonneg x.re, sq_nonneg x.im]
+
+/-- `-1` is not a norm from `ℚ(i)`. -/
+theorem norm_ne_neg_one (x : E) : QuadraticAlgebra.norm x ≠ -1 :=
+  fun h ↦ by linarith [norm_nonneg x]
 
 /-- If `N(x) + N(y) = 0` in `ℚ(i)` then `x = y = 0`. -/
 theorem eq_zero_of_star_mul_self_add_eq_zero {x y : E} (h : star x * x + star y * y = 0) :
     x = 0 ∧ y = 0 := by
-  have hnn (z : E) : 0 ≤ QuadraticAlgebra.norm z := by
-    rw [QuadraticAlgebra.norm_def]
-    nlinarith [sq_nonneg z.re, sq_nonneg z.im]
   rw [mul_comm (star x), mul_comm (star y), ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
     ← QuadraticAlgebra.algebraMap_norm_eq_mul_star, ← map_add,
     map_eq_zero_iff _ (algebraMap ℚ E).injective] at h
-  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg (hnn x) (hnn y)).1 h
+  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg (norm_nonneg x) (norm_nonneg y)).1 h
   exact ⟨QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hx,
     QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hy⟩
 
