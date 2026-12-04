@@ -7,17 +7,16 @@ module
 
 public import Mathlib.GroupTheory.Coset.Defs
 import Mathlib.GroupTheory.Coset.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
 # Transport of coset representatives under translations
 
 This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`:
 
-* `QuotientGroup.mk_mul_left_eq`: left multiplication preserves equality of left cosets.
-* `QuotientGroup.exists_mk_mul_eq_mk_mul_of_commute`: transports a coset equality `(y : G ⧸ K) = x`
-  along right translations by `β : A →* G` when every `κ ∈ K` factors as `β c * κ'` with
-  `β c ∈ K` and `κ'` centralizing `β(A)`.
+* `QuotientGroup.exists_mk_mul_eq_mk_mul_of_commute`: given `(y : G ⧸ K) = x` and a splitting of
+  every `κ ∈ K` as `β c * κ'` with `β c ∈ K` and `κ'` centralizing `β(A)`, there exists a fixed
+  shift `c : A` such that `((y * β (c * a) : G) : G ⧸ K) = (x * β a : G)` for all `a : A`
+  (transporting the coset equality along right translations by `β` up to the shift `c`).
 * `QuotientGroup.exists_mk_mul_eq_mul_left_iff`: left multiplication by `i γ` preserves membership
   in the union of cosets `i(Γ) · j(ι) · K`.
 
@@ -32,15 +31,10 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
 
 public section
 
-/-- Left multiplication on `G` preserves equality of left cosets in `G ⧸ K`. -/
-theorem QuotientGroup.mk_mul_left_eq {G : Type*} [Group G] {K : Subgroup G}
-    (g : G) {a b : G} (h : (a : G ⧸ K) = b) :
-    ((g * a : G) : G ⧸ K) = (g * b : G) := by
-  simpa [← MulAction.Quotient.smul_coe, smul_eq_mul] using congrArg (g • ·) h
-
-/-- Transport of a coset representative `(y : G ⧸ K) = x` along right translations by
-`β : A →* G` when every `κ ∈ K` factors as `β c * κ'` with `β c ∈ K` and `κ'` commuting with the
-image of `β`. -/
+/-- Given `(y : G ⧸ K) = x` and a splitting of every `κ ∈ K` as `β c * κ'` with `β c ∈ K` and
+`κ'` commuting with the image of `β : A →* G`, there exists a fixed shift `c : A` such that
+`((y * β (c * a) : G) : G ⧸ K) = (x * β a : G)` for all `a : A`, transporting the coset equality
+along right translations by `β` up to the shift `c`. -/
 theorem QuotientGroup.exists_mk_mul_eq_mk_mul_of_commute
     {G A : Type*} [Group G] [Monoid A] {K : Subgroup G} {β : A →* G}
     (hK : ∀ κ ∈ K, ∃ c : A, β c ∈ K ∧ ∀ a : A, Commute (β a) ((β c)⁻¹ * κ))
@@ -63,7 +57,7 @@ theorem QuotientGroup.exists_mk_mul_eq_mul_left_iff
   constructor
   · rintro ⟨γ₁, h₁, hx⟩
     refine ⟨γ⁻¹ * γ₁, h₁, ?_⟩
-    simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ)⁻¹ hx
+    simpa [mul_assoc] using (QuotientGroup.mk_mul_left_cancel_iff (a := (i γ)⁻¹)).mpr hx
   · rintro ⟨γ₀, h₀, hx⟩
     refine ⟨γ * γ₀, h₀, ?_⟩
-    simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ) hx
+    simpa [mul_assoc] using (QuotientGroup.mk_mul_left_cancel_iff (a := i γ)).mpr hx

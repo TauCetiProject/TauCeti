@@ -151,7 +151,7 @@ theorem cosetExtension_mul_left (f : ι → W) (hcompat : ξ.CosetCompatible i j
   by_cases hx : ∃ (γ₀ : Γ) (h₀ : ι), ((i γ₀ * j h₀ : G) : G ⧸ K) = x
   · obtain ⟨γ₀, h₀, hx₀⟩ := hx
     have hmul : ((i (γ * γ₀) * j h₀ : G) : G ⧸ K) = (i γ * x : G) := by
-      simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ) hx₀
+      simpa [mul_assoc] using (QuotientGroup.mk_mul_left_cancel_iff (a := i γ)).mpr hx₀
     rw [ξ.cosetExtension_eq_of_mk_eq i j K f hcompat hmul,
       ξ.cosetExtension_eq_of_mk_eq i j K f hcompat hx₀]
     simp [map_mul]
