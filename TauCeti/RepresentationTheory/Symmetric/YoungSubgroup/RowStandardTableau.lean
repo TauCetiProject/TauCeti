@@ -183,6 +183,15 @@ theorem minimalCosetRepEquiv_rowSuperstandard (μ : YoungDiagram) :
   rw [minimalCosetRepEquiv_apply_coe, rowSuperstandard_toTableau,
     YoungTableau.rowYoungConjugator_rowSuperstandard]
 
+/-- The Young conjugator carries the row-superstandard tableau to the given row-standard
+tableau. -/
+@[simp]
+theorem rowYoungConjugator_smul_rowSuperstandard (t : RowStandardTableau μ) :
+    YoungTableau.rowYoungConjugator t.toTableau • rowSuperstandard μ = t := by
+  simp only [smul_def, rowSuperstandard_toTableau,
+    YoungTableau.relabel_rowYoungConjugator_rowSuperstandard,
+    YoungTableau.rowStandardize_toTableau]
+
 /-- **Acting on a row-standard tableau sends its Young conjugator to the minimal coset
 representative of the translated conjugator.** -/
 theorem rowYoungConjugator_smul (σ : Equiv.Perm (Fin μ.card)) (t : RowStandardTableau μ) :
@@ -234,8 +243,7 @@ theorem rowYoungConjugator_smul_inv_eq_self_iff (t : RowStandardTableau μ)
     (rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ = t ↔ w = 1 := by
   have hid : (rowYoungConjugator t.toTableau * (1 : Equiv.Perm (Fin μ.card))⁻¹) •
       rowSuperstandard μ = t := by
-    simp only [inv_one, mul_one, smul_def, rowSuperstandard_toTableau,
-      relabel_rowYoungConjugator_rowSuperstandard, rowStandardize_toTableau]
+    simp only [inv_one, mul_one, rowYoungConjugator_smul_rowSuperstandard]
   constructor
   · intro h
     exact congrArg Subtype.val (t.rowYoungConjugator_smul_inv_injective

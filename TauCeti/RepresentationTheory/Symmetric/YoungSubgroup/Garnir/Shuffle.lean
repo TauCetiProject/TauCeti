@@ -36,6 +36,17 @@ open YoungTableau StandardYoungTableau
 
 variable {μ : YoungDiagram}
 
+private theorem rowYoungConjugator_conj_inv_smul (t : RowStandardTableau μ)
+    (w : Equiv.Perm (Fin μ.card)) :
+    (rowYoungConjugator t.toTableau * w⁻¹ * (rowYoungConjugator t.toTableau)⁻¹) • t =
+      (rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ := by
+  calc
+    _ = (rowYoungConjugator t.toTableau * w⁻¹ *
+        (rowYoungConjugator t.toTableau)⁻¹) •
+        (rowYoungConjugator t.toTableau • rowSuperstandard μ) :=
+      congrArg _ t.rowYoungConjugator_smul_rowSuperstandard.symm
+    _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
+
 private theorem rowGarnir_conj_inv_fix (t : RowStandardTableau μ) {i j : ℕ}
     (hc : (i + 1, j) ∈ μ) {w : Equiv.Perm (Fin μ.card)}
     (hw : w ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j))
@@ -64,21 +75,10 @@ theorem toLex_rowIndex_rowYoungConjugator_smul_inv_lt (t : RowStandardTableau μ
       ¬ (permCoxeterSystem μ.card).IsLeftDescent w k) (hw : w ≠ 1) :
     toLex (rowIndex ((rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ).toTableau) <
       toLex (rowIndex t.toTableau) := by
-  have ht : rowYoungConjugator t.toTableau • rowSuperstandard μ = t := by
-    simp only [smul_def, rowSuperstandard_toTableau,
-      relabel_rowYoungConjugator_rowSuperstandard, rowStandardize_toTableau]
-  have htransport :
-      (rowYoungConjugator t.toTableau * w⁻¹ * (rowYoungConjugator t.toTableau)⁻¹) • t =
-        (rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ := by
-    calc
-      _ = (rowYoungConjugator t.toTableau * w⁻¹ *
-          (rowYoungConjugator t.toTableau)⁻¹) •
-          (rowYoungConjugator t.toTableau • rowSuperstandard μ) := congrArg _ ht.symm
-      _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
-  rw [← htransport]
+  rw [← t.rowYoungConjugator_conj_inv_smul]
   exact t.toLex_rowIndex_smul_lt hc hinv (t.rowGarnir_conj_inv_fix hc hwb)
     (fun h => hw ((t.rowYoungConjugator_smul_inv_eq_self_iff hwr).mp
-      (htransport.symm.trans h)))
+      ((t.rowYoungConjugator_conj_inv_smul w).symm.trans h)))
 
 /-- Row Garnir induction using only the minimal representatives that occur in the parabolic
 shuffle sum. At a column inversion, only its nonidentity shuffles are needed. -/
@@ -93,17 +93,11 @@ theorem garnir_shuffle_induction {P : RowStandardTableau μ → Prop}
         P ((rowYoungConjugator t.toTableau * (w : Equiv.Perm (Fin μ.card))⁻¹) •
           rowSuperstandard μ)) → P t)
     (t : RowStandardTableau μ) : P t := by
-  let r (s t : RowStandardTableau μ) :=
-    toLex (rowIndex s.toTableau) < toLex (rowIndex t.toTableau)
-  have : IsTrans (RowStandardTableau μ) r := ⟨fun _ _ _ => lt_trans⟩
-  have : Std.Irrefl r := ⟨fun _ => lt_irrefl _⟩
-  induction t using (Finite.wellFounded_of_trans_of_irrefl r).induction with
-  | h t ih =>
-    by_cases ht : ∃ T : StandardYoungTableau μ, T.toRowStandard = t
-    · obtain ⟨T, rfl⟩ := ht
-      exact hstd T
-    · obtain ⟨i, j, hc, hinv⟩ := t.exists_adjacent_col_inversion ht
-      exact hstep t i j hc hinv fun w hw hne =>
-        ih _ (t.toLex_rowIndex_rowYoungConjugator_smul_inv_lt hc hinv w.property hw hne)
+  refine garnir_induction hstd (fun t i j hc hinv ih => ?_) t
+  refine hstep t i j hc hinv fun w hw hne => ?_
+  rw [← t.rowYoungConjugator_conj_inv_smul]
+  exact ih _ (t.rowGarnir_conj_inv_fix hc w.property)
+    (fun h => hne ((t.rowYoungConjugator_smul_inv_eq_self_iff hw).mp
+      ((t.rowYoungConjugator_conj_inv_smul w).symm.trans h)))
 
 end TauCeti.RowStandardTableau
