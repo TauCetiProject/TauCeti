@@ -94,11 +94,8 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
 theorem lintegral_enorm_rpow_indicator_const {α E : Type*} [MeasurableSpace α] (μ : Measure α)
     [NormedAddCommGroup E] {s : Set α} (hs : NullMeasurableSet s μ) (c : E) {r : ℝ} (hr : 0 < r) :
     ∫⁻ x, ‖s.indicator (fun _ ↦ c) x‖ₑ ^ r ∂μ = ‖c‖ₑ ^ r * μ s := by
-  have h (x : α) : ‖s.indicator (fun _ ↦ c) x‖ₑ ^ r = s.indicator (fun _ ↦ ‖c‖ₑ ^ r) x := by
-    by_cases hx : x ∈ s
-    · rw [indicator_of_mem hx, indicator_of_mem hx]
-    · rw [indicator_of_notMem hx, indicator_of_notMem hx, eNorm_zero, ENNReal.zero_rpow_of_pos hr]
-  simp_rw [h]
+  rw [show (fun x ↦ ‖s.indicator (fun _ ↦ c) x‖ₑ ^ r) = s.indicator (fun _ ↦ ‖c‖ₑ ^ r) from
+    comp_indicator_const c (fun x ↦ ‖x‖ₑ ^ r) (by simp [hr])]
   exact lintegral_indicator_const₀ hs _
 
 end MeasureTheory
