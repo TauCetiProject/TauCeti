@@ -19,10 +19,10 @@ indexed by `Fin 4` in this order (`TauCeti.Toric.hirzebruchGenerator`). In the c
 `e₁, e₂, -e₁ - k e₂, -e₂` of the rays around the origin, consecutive rays span its four
 two-dimensional cones, so its cones are the cones spanned by the generators indexed by a set `S`
 that contains neither of the two pairs `{1, 2}` and `{0, 3}` of nonadjacent rays
-(`TauCeti.Toric.Fan.hirzebruch`). For `k = 0` the rays are `±e₁` and `±e₂`, the rays of the fan
-of `ℙ¹ × ℙ¹`. Changing the sign of `k` gives an isomorphic fan, through
-the reflection `e₂ ↦ -e₂`; with the generator `-e₁ - k e₂` the rays are the inward facet normals
-of the Hirzebruch trapezoid, the moment polytope of `H_k`.
+(`TauCeti.Toric.HirzebruchAdmissible`, `TauCeti.Toric.Fan.hirzebruch`). For `k = 0` the rays are
+`±e₁` and `±e₂`, the rays of the fan of `ℙ¹ × ℙ¹`. Changing the sign of `k` gives an isomorphic
+fan, through the reflection `e₂ ↦ -e₂`; with the generator `-e₁ - k e₂` the rays are the inward
+facet normals of the Hirzebruch trapezoid, the moment polytope of `H_k`.
 
 A point of a cone of the fan is a nonnegative combination of its generators with coefficients
 `c₀, c₁, c₂, c₃`, and since no cone contains a pair of nonadjacent rays, `c₀ c₃ = 0` and
@@ -37,6 +37,7 @@ is complete: according to the signs of the first coordinate `x₁` of a point an
 ## Main declarations
 
 * `TauCeti.Toric.hirzebruchGenerator`: the ray generators of the fan of a Hirzebruch surface.
+* `TauCeti.Toric.HirzebruchAdmissible`: the index sets containing no pair of nonadjacent rays.
 * `TauCeti.Toric.hirzebruchCone`: the cone spanned by the generators indexed by a set.
 * `TauCeti.Toric.mem_hirzebruchCone_iff`: membership in such a cone.
 * `TauCeti.Toric.hirzebruchCone_inf`: the intersection of two cones is the cone of the
@@ -121,6 +122,23 @@ private theorem eq_of_sum_smul_hirzebruchGenerator_eq (hli : LinearIndependent �
   fin_cases j
   exacts [e₀, e₁, e₂, e₃]
 
+/-! ### Admissible index sets -/
+
+/-- A set `S` of indices of the ray generators of the fan of a Hirzebruch surface is admissible
+when it contains neither of the pairs `{1, 2}` and `{0, 3}` of nonadjacent rays. The admissible
+sets index the cones of the fan. -/
+def HirzebruchAdmissible (S : Set (Fin 4)) : Prop :=
+  (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)
+
+theorem hirzebruchAdmissible_iff {S : Set (Fin 4)} :
+    HirzebruchAdmissible S ↔ (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S) :=
+  Iff.rfl
+
+/-- A subset of an admissible index set is admissible. -/
+theorem HirzebruchAdmissible.mono {S T : Set (Fin 4)} (hTS : T ⊆ S)
+    (hS : HirzebruchAdmissible S) : HirzebruchAdmissible T :=
+  ⟨hS.1.imp (mt (@hTS 1)) (mt (@hTS 2)), hS.2.imp (mt (@hTS 0)) (mt (@hTS 3))⟩
+
 /-! ### The cones -/
 
 /-- The cone of the fan of a Hirzebruch surface spanned by the ray generators indexed by `S`. It is
@@ -157,7 +175,7 @@ theorem hirzebruchCone_mono {S T : Set (Fin 4)} (h : S ⊆ T) :
 containing no pair of nonadjacent rays, meet in the cone of the intersection of their index
 sets. -/
 theorem hirzebruchCone_inf (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S T : Set (Fin 4)}
-    (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) (hT : (1 ∉ T ∨ 2 ∉ T) ∧ (0 ∉ T ∨ 3 ∉ T)) :
+    (hS : HirzebruchAdmissible S) (hT : HirzebruchAdmissible T) :
     hirzebruchCone b k i S ⊓ hirzebruchCone b k i T = hirzebruchCone b k i (S ∩ T) := by
   refine le_antisymm (fun x ⟨hxS, hxT⟩ ↦ ?_)
     (le_inf (hirzebruchCone_mono b k inter_subset_left)
@@ -176,7 +194,7 @@ theorem hirzebruchCone_inf (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S T 
 /-- A cone of the fan of a Hirzebruch surface lies in the cone indexed by a set `T` containing no
 pair of nonadjacent rays exactly when its index set is contained in `T`. -/
 theorem hirzebruchCone_le_iff (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S T : Set (Fin 4)}
-    (hT : (1 ∉ T ∨ 2 ∉ T) ∧ (0 ∉ T ∨ 3 ∉ T)) :
+    (hT : HirzebruchAdmissible T) :
     hirzebruchCone b k i S ≤ hirzebruchCone b k i T ↔ S ⊆ T := by
   classical
   refine ⟨fun h j hjS ↦ ?_, hirzebruchCone_mono b k⟩
@@ -196,20 +214,17 @@ theorem hirzebruchCone_le_iff (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S
 nonadjacent rays coincides with the cone indexed by `T` exactly when `S = T`. -/
 @[simp]
 theorem hirzebruchCone_inj (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S T : Set (Fin 4)}
-    (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) :
+    (hS : HirzebruchAdmissible S) :
     hirzebruchCone b k i S = hirzebruchCone b k i T ↔ S = T := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   -- `T ⊆ S`, so `T` contains no pair of nonadjacent rays either.
   have hTS := (hirzebruchCone_le_iff b k hli hS).1 h.ge
-  have hT : (1 ∉ T ∨ 2 ∉ T) ∧ (0 ∉ T ∨ 3 ∉ T) :=
-    ⟨hS.1.imp (fun h hT ↦ h (hTS hT)) (fun h hT ↦ h (hTS hT)),
-      hS.2.imp (fun h hT ↦ h (hTS hT)) (fun h hT ↦ h (hTS hT))⟩
-  exact ((hirzebruchCone_le_iff b k hli hT).1 h.le).antisymm hTS
+  exact ((hirzebruchCone_le_iff b k hli (hS.mono hTS)).1 h.le).antisymm hTS
 
 /-- A set of indices containing no pair of nonadjacent rays lies in a pair of adjacent ones, and
 the generators of such a pair form an integral basis: their determinant in `b` is `±1`. -/
 private theorem exists_basis_hirzebruchGenerator {S : Set (Fin 4)}
-    (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) :
+    (hS : HirzebruchAdmissible S) :
     ∃ (c : Module.Basis (Fin 2) ℤ N) (g : Fin 2 → Fin 4),
       (∀ m, hirzebruchGenerator b k (g m) = c m) ∧ S ⊆ range g := by
   have hbasis (g : Fin 2 → Fin 4) (hg : IsUnit (b.det (hirzebruchGenerator b k ∘ g)))
@@ -243,7 +258,7 @@ private theorem exists_basis_hirzebruchGenerator {S : Set (Fin 4)}
 /-- A cone of the fan of a Hirzebruch surface indexed by a set containing no pair of nonadjacent
 rays is regular. -/
 theorem isRegularCone_hirzebruchCone (hi : IsIntegralLattice i) {S : Set (Fin 4)}
-    (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) : IsRegularCone i (hirzebruchCone b k i S) := by
+    (hS : HirzebruchAdmissible S) : IsRegularCone i (hirzebruchCone b k i S) := by
   obtain ⟨c, g, hgc, hg⟩ := exists_basis_hirzebruchGenerator b k hS
   have himage : hirzebruchGenerator b k '' S = c '' (g ⁻¹' S) := by
     conv_lhs => rw [← image_preimage_eq_of_subset hg]
@@ -255,7 +270,7 @@ theorem isRegularCone_hirzebruchCone (hi : IsIntegralLattice i) {S : Set (Fin 4)
 /-- The real ray generators indexed by a set containing no pair of nonadjacent rays are linearly
 independent. -/
 theorem linearIndepOn_hirzebruchGenerator (hli : LinearIndependent ℝ fun j ↦ i (b j))
-    {S : Set (Fin 4)} (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) :
+    {S : Set (Fin 4)} (hS : HirzebruchAdmissible S) :
     LinearIndepOn ℝ (fun j ↦ i (hirzebruchGenerator b k j)) S := by
   rw [linearIndepOn_iff]
   intro l hlS hl
@@ -279,7 +294,7 @@ theorem linearIndepOn_hirzebruchGenerator (hli : LinearIndependent ℝ fun j ↦
 /-- For sets `S ⊆ T` of indices, with `T` containing no pair of nonadjacent rays, the cone indexed
 by `S` is a face of the cone indexed by `T`. -/
 theorem isFaceOf_hirzebruchCone (hli : LinearIndependent ℝ fun j ↦ i (b j)) {S T : Set (Fin 4)}
-    (hT : (1 ∉ T ∨ 2 ∉ T) ∧ (0 ∉ T ∨ 3 ∉ T)) (hST : S ⊆ T) :
+    (hT : HirzebruchAdmissible T) (hST : S ⊆ T) :
     (hirzebruchCone b k i S).IsFaceOf (hirzebruchCone b k i T) := by
   have h := PointedCone.isFaceOf_hull_image (linearIndepOn_hirzebruchGenerator b k hli hT)
     (C := hirzebruchCone b k i T) (by rw [hirzebruchCone_eq_hull, image_eq_range])
@@ -305,7 +320,7 @@ integral lattice of rank two: its rays are spanned by `e₁`, `e₂`, `-e₂` an
 of the pairs of nonadjacent rays `e₂, -e₂` and `e₁, -e₁ - k e₂`. -/
 noncomputable def hirzebruch (hi : IsIntegralLattice i) : Fan i where
   lattice := hi
-  cones := hirzebruchCone b k i '' {S | (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)}
+  cones := hirzebruchCone b k i '' {S | HirzebruchAdmissible S}
   finite_cones := toFinite _
   isToricCone := by
     rintro _ ⟨S, hS, rfl⟩
@@ -313,9 +328,7 @@ noncomputable def hirzebruch (hi : IsIntegralLattice i) : Fan i where
   mem_of_isFaceOf := by
     rintro _ τ ⟨S, hS, rfl⟩ hτ
     -- A face of a cone is spanned by the generators of the cone that it contains.
-    refine ⟨S ∩ (fun j ↦ i (hirzebruchGenerator b k j)) ⁻¹' τ,
-      ⟨hS.1.imp (fun h hj ↦ h hj.1) (fun h hj ↦ h hj.1),
-        hS.2.imp (fun h hj ↦ h hj.1) (fun h hj ↦ h hj.1)⟩, ?_⟩
+    refine ⟨S ∩ (fun j ↦ i (hirzebruchGenerator b k j)) ⁻¹' τ, hS.mono inter_subset_left, ?_⟩
     rw [hirzebruchCone_eq_hull, image_inter_preimage]
     exact (hτ.eq_hull_inter_of_eq_hull (hirzebruchCone_eq_hull b k S)).symm
   inf_isFaceOf_left := by
@@ -329,7 +342,7 @@ generators containing no pair of nonadjacent rays. -/
 @[simp]
 theorem mem_hirzebruch_cones (hi : IsIntegralLattice i) {σ : PointedCone ℝ V} :
     σ ∈ (hirzebruch b k hi).cones ↔
-      ∃ S, ((1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) ∧ hirzebruchCone b k i S = σ :=
+      ∃ S, HirzebruchAdmissible S ∧ hirzebruchCone b k i S = σ :=
   Iff.rfl
 
 /-- The fan of a Hirzebruch surface is regular. -/
@@ -350,27 +363,28 @@ theorem isComplete_hirzebruch (hi : IsIntegralLattice i) : (hirzebruch b k hi).I
     simp [Fin.sum_univ_two, hB, p, q]
   -- A nonnegative combination with these coordinates, avoiding nonadjacent pairs, places `x` in a
   -- cone of the fan.
-  have hmem (S : Set (Fin 4)) (hS : (1 ∉ S ∨ 2 ∉ S) ∧ (0 ∉ S ∨ 3 ∉ S)) (c : Fin 4 → ℝ)
+  have hmem (S : Set (Fin 4)) (hS : HirzebruchAdmissible S) (c : Fin 4 → ℝ)
       (hcS : ∀ j ∉ S, c j = 0) (hc : ∀ j, 0 ≤ c j) (h₀ : c 0 - c 3 = p)
       (h₁ : c 1 - c 2 - k * c 3 = q) : ∃ σ ∈ (hirzebruch b k hi).cones, x ∈ σ :=
     ⟨_, ⟨S, hS, rfl⟩, (mem_hirzebruchCone_iff b k).2
       ⟨c, hcS, hc, by rw [sum_smul_hirzebruchGenerator, h₀, h₁, hx]⟩⟩
   rcases le_total 0 p with hp | hp
   · rcases le_total 0 q with hq | hq
-    · refine hmem {0, 1} (by simp) ![p, q, 0, 0] (fun j hj ↦ ?_) (fun j ↦ ?_) (by simp) (by simp)
+    · refine hmem {0, 1} (by simp [hirzebruchAdmissible_iff]) ![p, q, 0, 0] (fun j hj ↦ ?_)
+        (fun j ↦ ?_) (by simp) (by simp)
       · fin_cases j <;> simp_all
       · fin_cases j <;> simp [hp, hq]
-    · refine hmem {0, 2} (by simp) ![p, 0, -q, 0] (fun j hj ↦ ?_) (fun j ↦ ?_) (by simp)
-        (by simp)
+    · refine hmem {0, 2} (by simp [hirzebruchAdmissible_iff]) ![p, 0, -q, 0] (fun j hj ↦ ?_)
+        (fun j ↦ ?_) (by simp) (by simp)
       · fin_cases j <;> simp_all
       · fin_cases j <;> simp [hp, hq]
   · rcases le_total 0 (q - k * p) with hq | hq
-    · refine hmem {1, 3} (by simp) ![0, q - k * p, 0, -p] (fun j hj ↦ ?_) (fun j ↦ ?_) (by simp)
-        (by simp)
+    · refine hmem {1, 3} (by simp [hirzebruchAdmissible_iff]) ![0, q - k * p, 0, -p]
+        (fun j hj ↦ ?_) (fun j ↦ ?_) (by simp) (by simp)
       · fin_cases j <;> simp_all
       · fin_cases j <;> simp [hp, hq]
-    · refine hmem {2, 3} (by simp) ![0, 0, k * p - q, -p] (fun j hj ↦ ?_) (fun j ↦ ?_)
-        (by simp) (by simp)
+    · refine hmem {2, 3} (by simp [hirzebruchAdmissible_iff]) ![0, 0, k * p - q, -p]
+        (fun j hj ↦ ?_) (fun j ↦ ?_) (by simp) (by simp)
       · fin_cases j <;> simp_all
       · have hq' : q ≤ k * p := by linarith
         fin_cases j <;> simp [hp, hq']
