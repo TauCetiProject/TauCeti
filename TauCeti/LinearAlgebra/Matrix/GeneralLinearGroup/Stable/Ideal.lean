@@ -121,6 +121,16 @@ theorem of_mem_congruenceSubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
   rw [congruenceSubgroup, of_mem_ker_map_iff, ker_ringCon_mk']
 
+/-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
+exactly when it is entrywise congruent to the identity modulo `I`. -/
+theorem ofEquiv_mem_congruenceSubgroup_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
+    (e : ι ≃ Fin k) {u : GL ι R} :
+    ofEquiv R e u ∈ congruenceSubgroup I ↔
+      ∀ i j, (u : Matrix ι ι R) i j - (1 : Matrix ι ι R) i j ∈ I := by
+  rw [ofEquiv_apply, of_mem_congruenceSubgroup_iff]
+  exact ⟨fun h i j ↦ by simpa [Matrix.one_apply] using h (e i) (e j),
+    fun h i j ↦ by simpa [Matrix.one_apply] using h (e.symm i) (e.symm j)⟩
+
 /-- The kernel of the homomorphism `GL_∞(R) → GL_∞(S)` induced by a ring homomorphism `f` is the
 congruence subgroup of the kernel of `f`. -/
 theorem ker_map (f : R →+* S) : (map f).ker = congruenceSubgroup (ker f) := by
