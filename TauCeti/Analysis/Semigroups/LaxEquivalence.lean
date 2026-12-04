@@ -22,7 +22,8 @@ and a local error bound along the exact orbit.
 ## References
 
 Trefethen, *Finite Difference and Spectral Methods for Ordinary and Partial Differential
-Equations*, §4.2, equations (4.2.7) and (4.2.8) for convergence and stability.
+Equations*, §4.2, equations (4.2.7) and (4.2.8) for convergence and stability, and
+Theorem 4.2, p. 157, for the global error bound.
 -/
 
 public section
@@ -74,7 +75,8 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 /-- At a fixed positive step size `τ`, a power bound `K` and an order-`p + 1` local error
 bound along the exact orbit give a global error at most `K * c * T * τ ^ p` for iterates
 with `n * τ ≤ T`.
-This is the quantitative estimate in Trefethen, Theorem 4.2. -/
+This is a quantitative form of Trefethen, Theorem 4.2, which states the global error
+`O(τ ^ p)`; the constant is derived here. -/
 theorem norm_pow_apply_sub_le (S : StronglyContinuousSemigroup X) {C : X →L[ℝ] X}
     {τ T : ℝ≥0} {K c p : ℝ} {n : ℕ} {x : X} (hτ : 0 < τ)
     (hn : (n : ℝ≥0) * τ ≤ T)
