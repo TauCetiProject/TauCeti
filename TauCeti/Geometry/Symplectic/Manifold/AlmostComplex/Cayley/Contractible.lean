@@ -67,6 +67,8 @@ convergence of all derivatives, so these spaces are contractible too.
   `TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology`: on a
   Hausdorff σ-compact manifold the spaces of `σ`-tame and of `σ`-compatible `Cⁿ` almost complex
   structures are contractible.
+* `TauCeti.SmoothAlmostComplexStructure.toContMDiff_tameCayleyContraction`: at regularity `⊤`
+  the smooth deformation is the `Cⁿ` one for `n = ⊤`.
 * `TauCeti.SmoothAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction`,
   `TauCeti.SmoothAlmostComplexStructure.compatible_tameCayleyContraction`: the smooth deformation
   multiplies the linear Cayley coordinate at every point by `1 - t`, and keeps compatible structures
@@ -344,6 +346,21 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatib
         (Subtype.ext (coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _)))).trans
         (Ψ.symm_apply_apply _) }
 
+/-- At regularity `⊤`, the structure `tameCayleyContraction` assigns to `J` at time `t` is the one
+`TauCeti.ContMDiffAlmostComplexStructure.tameCayleyContraction` assigns to `J` at regularity `⊤`. -/
+@[simp]
+theorem toContMDiff_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatible J₀)
+    (t : unitInterval) (J : {J : SmoothAlmostComplexStructure I M // σ.Tames J}) :
+    let _ := frameTopology e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+    (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.toContMDiff ⊤ =
+      (ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤) hcover
+        ((congrArg (fun A ↦ ∀ x, (hσ.symplecticFormAt x).Compatible (A x))
+          (toContMDiff_almostComplexStructureAt J₀ ⊤)).mpr (hσ.compatible_iff.mp h₀))
+        (t, toContMDiffSubtypeHomeomorph e U hU _ ⟨J.val, hσ.tames_iff.mp J.property⟩)).val :=
+  (congrArg (·.toContMDiff ⊤) (coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _)).trans
+    (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff _)
+
 /-- **The smooth Cayley contraction at every point.** At every point `x`, the structure
 `tameCayleyContraction` assigns to `J` at time `t` has linear Cayley coordinate at `J₀` equal to
 `1 - t` times that of `J`. -/
@@ -364,14 +381,9 @@ theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, �
   set K := toContMDiffSubtypeHomeomorph e U hU (fun x ↦ (hσ.symplecticFormAt x).Tames)
     ⟨J.val, hσ.tames_iff.mp J.property⟩
   have hK : K.val = J.val.toContMDiff ⊤ := coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _
-  have hJ : (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.toContMDiff ⊤ =
-      (ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤) hcover
-        h₀' (t, K)).val :=
-    (congrArg (·.toContMDiff ⊤) (coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _)).trans
-      (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff _)
   have h := ContMDiffAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction
     e U hU hσ hcover h₀' t K x
-  rw [← hJ, hK] at h
+  rw [← toContMDiff_tameCayleyContraction e U hU hσ hcover h₀ t J, hK] at h
   simpa only [toContMDiff_almostComplexStructureAt] using h
 
 /-- **The smooth Cayley contraction keeps compatible structures compatible.** If `J` is
