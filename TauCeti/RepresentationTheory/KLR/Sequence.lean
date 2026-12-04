@@ -187,14 +187,8 @@ theorem map_smul (f : I → J) (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
 theorem map_swap (f : I → J) (a b : Fin ν.degree) (i : Seq ν) :
     map f (swap a b i) = swap (Fin.cast (Finsupp.degree_mapDomain f ν).symm a)
       (Fin.cast (Finsupp.degree_mapDomain f ν).symm b) (map f i) := by
-  ext r
-  simp only [map_apply, swap_apply]
-  apply congrArg f
-  apply congrArg i
-  simpa only [Fin.cast_cast, Fin.cast_refl, id_eq] using
-    (Function.Injective.map_swap (Fin.cast_injective (Finsupp.degree_mapDomain f ν))
-      (Fin.cast (Finsupp.degree_mapDomain f ν).symm a)
-      (Fin.cast (Finsupp.degree_mapDomain f ν).symm b) r).symm
+  simpa only [swap_def, Equiv.permCongr_def, Equiv.symm_trans_swap_trans, finCongr_apply] using
+    map_smul f (Equiv.swap a b) i
 
 /-- Relabelling preserves the order of the colours in the tuple. -/
 theorem ofFn_map (f : I → J) (i : Seq ν) :
@@ -214,30 +208,19 @@ theorem map_injective {f : I → J} (hf : Function.Injective f) :
   simpa using hr
 
 /-- Every sequence with relabelled content comes from a sequence of the original content,
-provided colours have not been identified. -/
-theorem map_surjective {f : I → J} (hf : Function.Injective f) :
-    Function.Surjective (map (ν := ν) f) := by
-  classical
+even when the relabelling identifies colours. -/
+theorem map_surjective (f : I → J) : Function.Surjective (map (ν := ν) f) := by
   intro j
-  let h := Finsupp.degree_mapDomain f ν
-  have hr (r : Fin ν.degree) : ∃ c, f c = j (Fin.cast h.symm r) :=
-    Finsupp.mem_range_of_mapDomain_ne_zero
-      (Finsupp.mem_support_iff.mp (j.color_mem_support _))
-  choose g hg using hr
-  have hm : (List.ofFn g : Multiset I) = ν.toMultiset := by
-    apply Multiset.map_injective hf
-    rw [Finsupp.toMultiset_map, Multiset.map_coe, List.map_ofFn]
-    have he : f ∘ g = j ∘ Fin.cast h.symm := funext hg
-    rw [he]
-    exact (congrArg (fun l : List J => (l : Multiset J))
-      (List.ofFn_congr h j)).symm.trans j.ofFn_eq
-  refine ⟨⟨g, hm⟩, ext fun r => ?_⟩
-  exact (map_apply f ⟨g, hm⟩ r).trans
-    ((hg (Fin.cast h r)).trans (congrArg j (by simp)))
+  obtain ⟨i⟩ := (inferInstance : Nonempty (Seq ν))
+  obtain ⟨w, hw⟩ := MulAction.exists_smul_eq (Equiv.Perm (Fin (ν.mapDomain f).degree))
+    (map f i) j
+  obtain ⟨v, rfl⟩ :=
+    (finCongr (Finsupp.degree_mapDomain f ν).symm).permCongr.surjective w
+  exact ⟨v • i, (map_smul f v i).trans hw⟩
 
 /-- An injective change of colour names is an equivalence on sequences of fixed content. -/
 noncomputable def mapEquiv (f : I ↪ J) : Seq ν ≃ Seq (ν.mapDomain f) :=
-  Equiv.ofBijective (map f) ⟨map_injective f.injective, map_surjective f.injective⟩
+  Equiv.ofBijective (map f) ⟨map_injective f.injective, map_surjective f⟩
 
 @[simp]
 theorem mapEquiv_apply (f : I ↪ J) (i : Seq ν) : mapEquiv f i = map f i := (rfl)
@@ -251,7 +234,7 @@ theorem apply_mapEquiv_symm_apply (f : I ↪ J) (j : Seq (ν.mapDomain f)) (r : 
   simpa only [mapEquiv_apply, map_apply, Fin.cast_cast, Fin.cast_refl, id_eq] using h
 
 /-- Transporting along an equality of contents leaves the ordered list of colours unchanged. -/
-theorem ofFn_cast {μ : I →₀ ℕ} (h : ν = μ) (i : Seq ν) :
+private theorem ofFn_cast {μ : I →₀ ℕ} (h : ν = μ) (i : Seq ν) :
     List.ofFn (Equiv.cast (congrArg Seq h) i) = List.ofFn i := by
   subst μ
   rfl
@@ -261,9 +244,7 @@ taking `p = (· ∈ ν.support)` reduces the indexing type to finitely many colo
 noncomputable def restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) :
     Seq ν ≃ Seq (ν.subtypeDomain p) := by
   classical
-  have h : (ν.subtypeDomain p).mapDomain Subtype.val = ν := by
-    simpa only [← Set.eq_mem_ofPred p] using
-      (Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp
+  have h := ν.mapDomain_subtypeDomain_of_support_subset p hp
   exact ((mapEquiv (Function.Embedding.subtype p)).trans
     (Equiv.cast (congrArg Seq h))).symm
 
@@ -272,14 +253,11 @@ noncomputable def restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c
 theorem ofFn_restrictEquiv_symm (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
     (j : Seq (ν.subtypeDomain p)) :
     List.ofFn ((restrictEquiv p hp).symm j) = (List.ofFn j).map Subtype.val := by
-  have h : (ν.subtypeDomain p).mapDomain Subtype.val = ν := by
-    simpa only [← Set.eq_mem_ofPred p] using
-      (Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp
-  exact (ofFn_cast h (mapEquiv (Function.Embedding.subtype p) j)).trans
-    ((congrArg (fun k : Seq ((ν.subtypeDomain p).mapDomain (Function.Embedding.subtype p)) =>
-      List.ofFn k) (mapEquiv_apply (Function.Embedding.subtype p) j)).trans
-        (by simpa only [Function.Embedding.coe_subtype] using
-          ofFn_map (Function.Embedding.subtype p) j))
+  unfold restrictEquiv
+  rw [Equiv.symm_symm, Equiv.trans_apply]
+  -- Rewriting under the function coercion requires unfolding the representation of Seq.
+  erw [ofFn_cast (ν.mapDomain_subtypeDomain_of_support_subset p hp), mapEquiv_apply, ofFn_map]
+  simp only [Function.Embedding.coe_subtype]
 
 /-- Forgetting the restricted colour type recovers exactly the original ordered sequence. -/
 theorem ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν) :
@@ -325,14 +303,8 @@ theorem restrictEquiv_swap (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
       swap (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm a)
         (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm b)
         (restrictEquiv p hp i) := by
-  ext r
-  simp only [restrictEquiv_apply, swap_apply]
-  apply congrArg i
-  simpa only [Fin.cast_cast, Fin.cast_refl, id_eq] using
-    (Function.Injective.map_swap
-      (Fin.cast_injective (ν.degree_subtypeDomain_of_support_subset p hp))
-      (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm a)
-      (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm b) r).symm
+  simpa only [swap_def, Equiv.permCongr_def, Equiv.symm_trans_swap_trans, finCongr_apply] using
+    restrictEquiv_smul p hp (Equiv.swap a b) i
 
 /-- The empty content has exactly one sequence. -/
 noncomputable instance : Unique (Seq (0 : I →₀ ℕ)) where
