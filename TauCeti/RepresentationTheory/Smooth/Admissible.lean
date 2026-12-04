@@ -282,6 +282,20 @@ private theorem injective_invariantsTorsionByIdealToInvariants (K : Subgroup G) 
     congrArg (fun z : invariants (ρ.comp K.subtype) ↦ (z : V)) h
 
 omit [TopologicalSpace G] in
+/-- When `I` annihilates `V`, every `K`-invariant vector is `I`-torsion, so the `K`-invariant
+`I`-torsion vectors are all the `K`-invariant vectors. -/
+private noncomputable def invariantsTorsionByIdealEquivInvariants
+    (hI : I ≤ Module.annihilator A V) (K : Subgroup G) :
+    invariants ((ρ.torsionByIdeal I).comp K.subtype) ≃ₗ[A] invariants (ρ.comp K.subtype) :=
+  LinearEquiv.ofBijective (invariantsTorsionByIdealToInvariants I K)
+    ⟨injective_invariantsTorsionByIdealToInvariants I K, fun x ↦ by
+      have hx : (x : V) ∈ torsionBySet A V I :=
+        (mem_torsionBySet_iff _ _).2 fun a ↦ Module.mem_annihilator.1 (hI a.property) _
+      refine ⟨⟨⟨x, hx⟩, fun k ↦ Subtype.ext ?_⟩, Subtype.ext ?_⟩
+      · simpa using x.property k
+      · simp [invariantsTorsionByIdealToInvariants]⟩
+
+omit [TopologicalSpace G] in
 private theorem finite_invariants_torsionByIdeal_iff (K : Subgroup G) :
     Module.Finite (A ⧸ I) (invariants ((ρ.torsionByIdeal I).comp K.subtype)) ↔
       Module.Finite A (invariants ((ρ.torsionByIdeal I).comp K.subtype)) :=
@@ -300,17 +314,10 @@ instance IsAdmissible.torsionByIdeal [IsNoetherianRing A] [IsAdmissible ρ] :
 `I`-torsion is admissible over `A ⧸ I` exactly when `ρ` is admissible over `A`. -/
 theorem isAdmissible_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
     IsAdmissible (ρ.torsionByIdeal I) ↔ IsAdmissible ρ := by
-  have hmem (v : V) : v ∈ torsionBySet A V I :=
-    (mem_torsionBySet_iff _ _).2 fun a ↦ Module.mem_annihilator.1 (hI a.property) _
-  have hsmooth : IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ :=
-    ⟨fun _ ↦ ⟨fun v ↦ ρ.stabilizer_torsionByIdeal I ⟨v, hmem v⟩ ▸
-      IsSmooth.isOpen_stabilizer (ρ := ρ.torsionByIdeal I) _⟩, fun _ ↦ inferInstance⟩
-  have hequiv (K : Subgroup G) := LinearEquiv.ofBijective _
-    ⟨injective_invariantsTorsionByIdealToInvariants (ρ := ρ) I K,
-      fun x ↦ ⟨⟨⟨x, hmem x⟩, fun k ↦ by simpa [Subtype.ext_iff] using x.property k⟩, rfl⟩⟩
-  simp only [isAdmissible_iff, hsmooth, finite_invariants_torsionByIdeal_iff]
+  simp only [isAdmissible_iff, ρ.isSmooth_torsionByIdeal_iff I hI,
+    finite_invariants_torsionByIdeal_iff]
   exact and_congr_right fun _ ↦ forall₂_congr fun K _ ↦
-    ⟨fun _ ↦ Module.Finite.equiv (hequiv K), fun _ ↦ Module.Finite.equiv (hequiv K).symm⟩
+    Module.Finite.equiv_iff (invariantsTorsionByIdealEquivInvariants I hI (K : Subgroup G))
 
 end IdealTorsion
 

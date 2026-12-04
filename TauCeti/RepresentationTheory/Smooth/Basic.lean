@@ -165,6 +165,16 @@ theorem stabilizer_torsionByIdeal (v : Submodule.torsionBySet A V I) :
 instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
   ⟨fun v ↦ ρ.stabilizer_torsionByIdeal I v ▸ IsSmooth.isOpen_stabilizer (v : V)⟩
 
+/-- When `I` annihilates `V`, so that every vector is `I`-torsion, the representation on the
+`I`-torsion is smooth exactly when `ρ` is. -/
+theorem isSmooth_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
+    IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ := by
+  refine ⟨fun _ ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  have hv : v ∈ Submodule.torsionBySet A V I :=
+    (Submodule.mem_torsionBySet_iff _ _).2 fun a ↦ Module.mem_annihilator.1 (hI a.property) _
+  rw [← ρ.stabilizer_torsionByIdeal I ⟨v, hv⟩]
+  exact IsSmooth.isOpen_stabilizer _
+
 end IdealTorsion
 
 /-- The restriction of a smooth representation along a continuous homomorphism is smooth. -/

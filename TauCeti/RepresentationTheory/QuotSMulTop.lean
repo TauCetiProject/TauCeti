@@ -31,11 +31,16 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
   reductions modulo an ideal `I`, on `V ⧸ I • V`.
 * `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
   reduction modulo `r`.
+* `Representation.quotSMulTopMulLeft`, `Representation.quotSMulTopFactor`: multiplication by `a`
+  from `V ⧸ b • V` to `V ⧸ (a * b) • V`, and the reduction from `V ⧸ (a * b) • V` to `V ⧸ a • V`.
 
 ## Main statements
 
 * `Representation.quotSMulTop_forall_eq_sum`: if the identity of `ρ` is a norm
   `x ↦ ∑ g, ρ g (φ (ρ g⁻¹ x))`, then so is the identity of `ρ.quotSMulTop r`.
+* `Representation.injective_quotSMulTopMulLeft`,
+  `Representation.exact_quotSMulTopMulLeft_quotSMulTopFactor`: for `a`-regular `V` the sequence
+  `0 → V ⧸ b • V → V ⧸ (a * b) • V → V ⧸ a • V` is exact.
 -/
 
 public section
@@ -149,7 +154,88 @@ theorem quotientSMulTop_apply_mk (f : IntertwiningMap ρ σ) (I : Ideal k) (x : 
     f.quotientSMulTop I (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f x) :=
   (rfl)
 
+/-- Reduction modulo an ideal sends the identity to the identity. -/
+@[simp]
+theorem quotientSMulTop_id (I : Ideal k) :
+    (IntertwiningMap.id ρ).quotientSMulTop I = IntertwiningMap.id (ρ.quotientSMulTop I) := by
+  ext x
+  simp
+
+/-- Reduction modulo an ideal is compatible with composition. -/
+theorem quotientSMulTop_comp {U : Type*} [AddCommGroup U] [Module k U]
+    {τ : Representation k G U} (g : IntertwiningMap σ τ) (f : IntertwiningMap ρ σ)
+    (I : Ideal k) :
+    (g.comp f).quotientSMulTop I = (g.quotientSMulTop I).comp (f.quotientSMulTop I) := by
+  ext x
+  simp
+
 end IntertwiningMap
+
+/-! ### Multiplication and reduction between reductions modulo scalars -/
+
+section MulLeft
+
+variable (ρ : Representation k G V) (a b : k)
+
+/-- Multiplication by `a` induces the intertwining map `V ⧸ b • V → V ⧸ (a * b) • V`. -/
+noncomputable def quotSMulTopMulLeft :
+    (ρ.quotSMulTop b).IntertwiningMap (ρ.quotSMulTop (a * b)) where
+  toLinearMap := Submodule.mapQ _ _ (a • LinearMap.id) <| by
+    rintro _ ⟨x, -, rfl⟩
+    exact ⟨x, Submodule.mem_top, mul_smul a b x⟩
+  isIntertwining' g := by
+    ext x
+    simp
+
+/-- `ρ.quotSMulTopMulLeft a b` sends the class of `x` to the class of `a • x`. -/
+@[simp]
+theorem quotSMulTopMulLeft_apply_mk (x : V) :
+    ρ.quotSMulTopMulLeft a b (Submodule.Quotient.mk x) = Submodule.Quotient.mk (a • x) :=
+  (rfl)
+
+/-- The reduction `V ⧸ (a * b) • V → V ⧸ a • V`, as an intertwining map. -/
+noncomputable def quotSMulTopFactor :
+    (ρ.quotSMulTop (a * b)).IntertwiningMap (ρ.quotSMulTop a) where
+  toLinearMap := Submodule.factor <| by
+    rintro _ ⟨x, -, rfl⟩
+    exact ⟨b • x, Submodule.mem_top, (mul_smul a b x).symm⟩
+  isIntertwining' g := by
+    ext x
+    simp
+
+/-- `ρ.quotSMulTopFactor a b` sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem quotSMulTopFactor_apply_mk (x : V) :
+    ρ.quotSMulTopFactor a b (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
+  (rfl)
+
+/-- Multiplication by a `V`-regular scalar `a` injects `V ⧸ b • V` into `V ⧸ (a * b) • V`. -/
+theorem injective_quotSMulTopMulLeft (ha : IsSMulRegular V a) :
+    Function.Injective (ρ.quotSMulTopMulLeft a b) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  induction x using Submodule.Quotient.induction_on with | H w => ?_
+  rw [quotSMulTopMulLeft_apply_mk, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_smul_pointwise_iff_exists] at hx
+  obtain ⟨u, -, hu⟩ := hx
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_pointwise_iff_exists]
+  refine ⟨u, Submodule.mem_top, ha ?_⟩
+  simpa [mul_smul] using hu
+
+/-- The sequence `V ⧸ b • V → V ⧸ (a * b) • V → V ⧸ a • V` of multiplication by `a` and
+reduction is exact. -/
+theorem exact_quotSMulTopMulLeft_quotSMulTopFactor :
+    Function.Exact (ρ.quotSMulTopMulLeft a b) (ρ.quotSMulTopFactor a b) := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · induction y using Submodule.Quotient.induction_on with | H v => ?_
+    rw [quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero] at hy
+    obtain ⟨w, -, rfl⟩ := hy
+    exact ⟨Submodule.Quotient.mk w, rfl⟩
+  · rintro ⟨x, rfl⟩
+    induction x using Submodule.Quotient.induction_on with | H w => ?_
+    rw [quotSMulTopMulLeft_apply_mk, quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+
+end MulLeft
 
 section Group
 

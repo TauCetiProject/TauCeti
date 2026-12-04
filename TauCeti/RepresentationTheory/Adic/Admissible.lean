@@ -61,58 +61,6 @@ universe w u v
 
 namespace Representation
 
-section Reduction
-
-variable {A G V : Type*} [CommRing A] [Monoid G] [AddCommGroup V] [Module A V]
-
-/-- On a `ϖ`-torsion-free module, multiplication by `ϖ` gives an injection
-`V ⧸ ϖⁿ V → V ⧸ ϖⁿ⁺¹ V` whose image is the kernel of the reduction `V ⧸ ϖⁿ⁺¹ V → V ⧸ ϖ V`. -/
-private theorem exists_intertwiningMap_quotSMulTop_pow_succ (ρ : Representation A G V) {ϖ : A}
-    (hV : IsSMulRegular V ϖ) (n : ℕ) :
-    ∃ (f : (ρ.quotSMulTop (ϖ ^ n)).IntertwiningMap (ρ.quotSMulTop (ϖ ^ (n + 1))))
-      (g : (ρ.quotSMulTop (ϖ ^ (n + 1))).IntertwiningMap (ρ.quotSMulTop ϖ)),
-      Function.Injective f ∧ Function.Exact f g := by
-  have hle : ϖ ^ n • (⊤ : Submodule A V) ≤
-      (ϖ ^ (n + 1) • (⊤ : Submodule A V)).comap (ϖ • LinearMap.id) := by
-    rintro _ ⟨x, -, rfl⟩
-    exact ⟨x, mem_top, by simp [pow_succ, mul_smul]⟩
-  have hle' :
-      ϖ ^ (n + 1) • (⊤ : Submodule A V) ≤ (ϖ • (⊤ : Submodule A V)).comap LinearMap.id := by
-    rintro _ ⟨x, -, rfl⟩
-    exact ⟨ϖ ^ n • x, mem_top, by simp [pow_succ, mul_smul]⟩
-  let f₀ := mapQ _ _ (ϖ • LinearMap.id) hle
-  let g₀ := mapQ _ _ LinearMap.id hle'
-  have hinj : Function.Injective f₀ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    induction x using Submodule.Quotient.induction_on with | H w => ?_
-    rw [mapQ_apply, Submodule.Quotient.mk_eq_zero, mem_smul_pointwise_iff_exists] at hx
-    obtain ⟨u, -, hu⟩ := hx
-    rw [Submodule.Quotient.mk_eq_zero, mem_smul_pointwise_iff_exists]
-    refine ⟨u, mem_top, hV ?_⟩
-    simpa [pow_succ', mul_smul] using hu
-  have hexact : Function.Exact f₀ g₀ := by
-    intro y
-    induction y using Submodule.Quotient.induction_on with | H v => ?_
-    rw [mapQ_apply, Submodule.Quotient.mk_eq_zero, mem_smul_pointwise_iff_exists]
-    constructor
-    · rintro ⟨w, -, rfl⟩
-      exact ⟨Submodule.Quotient.mk w, by simp [f₀]⟩
-    · rintro ⟨x, hx⟩
-      induction x using Submodule.Quotient.induction_on with | H w => ?_
-      rw [mapQ_apply, Submodule.Quotient.eq, mem_smul_pointwise_iff_exists] at hx
-      obtain ⟨u, -, hu⟩ := hx
-      refine ⟨w - ϖ ^ n • u, mem_top, ?_⟩
-      rw [smul_sub, ← mul_smul, ← pow_succ', hu]
-      simp
-  refine ⟨⟨f₀, fun g ↦ ?_⟩, ⟨g₀, fun g ↦ ?_⟩, hinj, hexact⟩
-  · ext x
-    simp [f₀]
-  · ext x
-    simp [g₀]
-
-end Reduction
-
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
 
 /-- A representation over `A` is `I`-adically admissible when `V` is `I`-adically complete and
@@ -136,9 +84,7 @@ theorem IsAdicallyAdmissible.continuous [ContinuousConstSMul Gᵐᵒᵖ G] (ρ :
     (I : Ideal A) [h : ρ.IsAdicallyAdmissible I] :
     letI := I.adicModuleTopology V
     Continuous fun p : G × V ↦ ρ p.1 p.2 :=
-  (continuous_adicModuleTopology_iff ρ I).2 fun n ↦ by
-    rw [← quotientSMulTop_def]
-    exact (h.isAdmissible_quotientSMulTop n).toIsSmooth
+  (continuous_adicModuleTopology_iff ρ I).2 fun n ↦ (h.isAdmissible_quotientSMulTop n).toIsSmooth
 
 /-- Over an `I`-adically complete noetherian ring, a representation on a finite module is
 `I`-adically admissible exactly when all its reductions modulo powers of `I` are smooth. -/
@@ -194,8 +140,9 @@ theorem isUniformizerAdicallyAdmissible_iff_isAdicallyAdmissible [IsNoetherianRi
       infer_instance
     | succ n ih =>
       have := h.isSmooth_quotSMulTop (n + 1)
-      obtain ⟨f, g, hf, hfg⟩ := exists_intertwiningMap_quotSMulTop_pow_succ ρ hV n
-      exact IsAdmissible.of_exact f g hf hfg
+      rw [pow_succ'] at this ⊢
+      exact IsAdmissible.of_exact _ _ (ρ.injective_quotSMulTopMulLeft ϖ _ hV)
+        (ρ.exact_quotSMulTopMulLeft_quotSMulTopFactor ϖ _)
   · rintro ⟨hc, h⟩
     refine ⟨hc, ⟨0, ?_⟩, fun n ↦ (h n).toIsSmooth, fun n ↦ ?_, ?_⟩
     · rw [Ideal.primaryComponent_eq_bot_of_isSMulRegular (Ideal.mem_span_singleton_self ϖ) hV]
@@ -240,9 +187,9 @@ noncomputable abbrev reduction (I : Ideal A) (n : ℕ) :
     (X.property.isAdmissible_quotientSMulTop n).toIsSmooth⟩
   map f := ObjectProperty.homMk (Rep.ofHom (f.hom.hom.quotientSMulTop (I ^ n)))
   map_id _ := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
-    Representation.IntertwiningMap.ext (by ext; simp)
+    Representation.IntertwiningMap.quotientSMulTop_id _
   map_comp _ _ := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
-    Representation.IntertwiningMap.ext (by ext; simp)
+    Representation.IntertwiningMap.quotientSMulTop_comp _ _ _
 
 /-- The reductions of an `I`-adically admissible representation are admissible. -/
 instance (X : AdicallyAdmissibleRep.{w} A G I) (n : ℕ) :
