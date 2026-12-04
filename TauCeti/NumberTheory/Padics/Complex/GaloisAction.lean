@@ -62,8 +62,6 @@ its siblings restate them for the action instance search finds.
   continuous extension of `σ`.
 * `PadicComplex.algEquiv_smul_add`, `PadicComplex.algEquiv_smul_mul` and their siblings: the
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
-* `PadicComplex.algEquiv_smul_coe`: the Galois action on `ℂ_p` agrees with `σ` on
-  `PadicAlgCl p`.
 * `PadicComplex.norm_algEquiv_smul`: the Galois action preserves norms on `ℂ_p`.
 * `TauCeti.PadicComplexInt.galoisEquiv`,
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
@@ -135,11 +133,6 @@ theorem algEquiv_inv_smul_smul (x : ℂ_[p]) : σ⁻¹ • σ • x = x :=
 
 
 @[simp]
-theorem algEquiv_smul_coe (x : PadicAlgCl p) :
-    σ • ((x : PadicAlgCl p) : ℂ_[p]) = ((σ x : PadicAlgCl p) : ℂ_[p]) :=
-  UniformSpace.Completion.algEquiv_smul_coe σ x
-
-@[simp]
 theorem norm_algEquiv_smul (x : ℂ_[p]) : ‖σ • x‖ = ‖x‖ :=
   IsIsometricSMul.norm_smul σ x
 
@@ -205,10 +198,11 @@ theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] P
       obtain ⟨_, hmax⟩ := ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal.mp
         (ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx')
       have hv : ‖σ⁻¹ x - x ^ p ^ n‖ < 1 :=
-        TauCeti.NormedField.mem_maximalIdeal_valuationSubring_iff_norm_lt_one.mp hmax
+        (Valuation.valuationSubring.integers NormedField.valuation).norm_algebraMap_lt_one_iff.mpr
+          (mem_nonunits_iff.mp ((IsLocalRing.mem_maximalIdeal _).mp hmax))
       have hcoe : σ⁻¹ • (x : ℂ_[p]) - (x : ℂ_[p]) ^ p ^ n =
           ((σ⁻¹ x - x ^ p ^ n : PadicAlgCl p) : ℂ_[p]) := by
-        rw [PadicComplex.algEquiv_smul_coe]
+        rw [UniformSpace.Completion.algEquiv_smul_coe]
         simp [PadicComplex.coe_eq]
       rwa [hcoe, UniformSpace.Completion.norm_coe]
   rw [TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one]

@@ -45,9 +45,8 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
 
 * `TauCeti.NormedField.v_eq_valuation`: `Valued.v x = NormedField.valuation x` for any ultrametric
   normed field `K`, without requiring the norm to be nontrivial.
-* `TauCeti.NormedField.mem_valuationSubring_iff_norm_le_one` and
-  `TauCeti.NormedField.mem_maximalIdeal_valuationSubring_iff_norm_lt_one`: membership in the
-  valuation subring of `NormedField.valuation` and its maximal ideal in terms of the norm.
+* `TauCeti.NormedField.mem_valuationSubring_iff_norm_le_one`: membership in the
+  valuation subring of `NormedField.valuation` in terms of the norm.
 * `Valuation.Integers.norm_algebraMap_le_one` and `Valuation.Integers.norm_algebraMap_lt_one_iff`:
   `O` maps into the closed unit ball, and its nonunits are exactly the elements of norm less than
   one.
@@ -102,15 +101,6 @@ theorem TauCeti.NormedField.mem_valuationSubring_iff_norm_le_one {x : K} :
     x ∈ (NormedField.valuation (K := K)).valuationSubring ↔ ‖x‖ ≤ 1 := by
   rw [Valuation.mem_valuationSubring_iff, ← NNReal.coe_le_coe, NormedField.valuation_apply,
     coe_nnNorm, NNReal.coe_one]
-
-/-- An element of the valuation subring of `NormedField.valuation` lies in its maximal ideal iff
-its norm in `K` is strictly less than `1`. -/
-theorem TauCeti.NormedField.mem_maximalIdeal_valuationSubring_iff_norm_lt_one
-    {x : (NormedField.valuation (K := K)).valuationSubring} :
-    x ∈ IsLocalRing.maximalIdeal (NormedField.valuation (K := K)).valuationSubring ↔
-      ‖(x : K)‖ < 1 := by
-  rw [Valuation.mem_maximalIdeal_iff K (NormedField.valuation (K := K)), ← NNReal.coe_lt_coe,
-    NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one]
 
 end NormedField
 
