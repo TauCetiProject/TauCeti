@@ -103,6 +103,8 @@ iterates.
   by its image and its period, yielding finiteness from a finite set of `(period, point)` witnesses.
 * `Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`: a primitive closed orbit is determined by its
   image.
+* `Flow.ClosedOrbit.existsUnique_isPrimitive_support_eq`: every closed orbit has exactly one
+  primitive closed orbit with the same image.
 * `Flow.ClosedOrbit.multiplicity_mul_minimalPeriod`: the period is the multiplicity times the
   minimal period.
 * `Flow.PeriodicTrajectory.circleMap_eq_circleMap_iff`,
@@ -741,6 +743,13 @@ theorem IsPrimitive.primitive_eq {γ : ClosedOrbit ϕ} (hγ : γ.IsPrimitive) : 
 @[simp]
 theorem primitive_primitive (γ : ClosedOrbit ϕ) : γ.primitive.primitive = γ.primitive :=
   γ.isPrimitive_primitive.primitive_eq
+
+/-- Every closed orbit has exactly one primitive closed orbit with the same image: its underlying
+primitive closed orbit. -/
+theorem existsUnique_isPrimitive_support_eq (γ : ClosedOrbit ϕ) :
+    ∃! γ' : ClosedOrbit ϕ, γ'.IsPrimitive ∧ γ'.support = γ.support :=
+  ⟨γ.primitive, ⟨γ.isPrimitive_primitive, γ.support_primitive⟩, fun _ ⟨h, hs⟩ ↦
+    h.eq_of_support_eq γ.isPrimitive_primitive (hs.trans γ.support_primitive.symm)⟩
 
 @[simp]
 theorem primitive_iterate (γ : ClosedOrbit ϕ) (k : ℕ+) : (γ.iterate k).primitive = γ.primitive := by
