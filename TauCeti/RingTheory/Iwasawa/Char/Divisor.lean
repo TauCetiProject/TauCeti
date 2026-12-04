@@ -19,6 +19,7 @@ import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -225,12 +226,8 @@ theorem finrank_baseChange_le_charDivisor [IsNoetherianRing A] [Module.Finite A 
     isUnit_iff_ne_zero.mpr fun hs ↦ s.property (hF ▸ RingHom.mem_ker.mpr hs :)
   let : Algebra Aₚ F := (IsLocalization.lift (M := 𝔭.asIdeal.primeCompl) hunit).toAlgebra
   have : IsScalarTower A Aₚ F := .of_algebraMap_eq fun a ↦ (IsLocalization.lift_eq hunit a).symm
-  have : IsLocalHom (algebraMap Aₚ F) := by
-    refine ⟨fun x hx ↦ ?_⟩
-    obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective 𝔭.asIdeal.primeCompl x
-    refine (IsLocalization.AtPrime.isUnit_mk'_iff Aₚ 𝔭.asIdeal a s).mpr fun ha ↦ ?_
-    have h0 : algebraMap A F a = 0 := RingHom.mem_ker.mp (hF ▸ ha)
-    simp [RingHom.algebraMap_toAlgebra, IsLocalization.lift_mk', h0] at hx
+  have : IsLocalHom (algebraMap Aₚ F) := IsLocalization.AtPrime.isLocalHom_lift 𝔭.asIdeal hunit
+    fun a ha ↦ Ideal.mem_comap.mpr ((RingHom.mem_ker.mp (hF ▸ ha)).symm ▸ zero_mem _)
   have e : F ⊗[Aₚ] LocalizedModule 𝔭.asIdeal.primeCompl M ≃ₗ[F] F ⊗[A] M :=
     (TensorProduct.AlgebraTensorModule.congr (.refl F F)
       (LocalizedModule.isBaseChange 𝔭.asIdeal.primeCompl M).equiv).symm ≪≫ₗ
