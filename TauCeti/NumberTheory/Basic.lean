@@ -12,13 +12,14 @@ import Mathlib.Algebra.Ring.GeomSum
 /-!
 # Powers of congruent elements
 
-If `n` divides `x - y` in an arbitrary ring, then `n` divides the geometric sum
-`∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)` (`TauCeti.dvd_geom_sum₂_self`), generalising
-Mathlib's `dvd_geom_sum₂_self` beyond commutative rings. If `a ≡ b` modulo `p` in a ring and `a`
-and `b` commute, then `a ^ p ^ k ≡ b ^ p ^ k` modulo `p ^ (k + 1)`
-(`Commute.dvd_sub_pow_of_dvd_sub`), generalising Mathlib's `dvd_sub_pow_of_dvd_sub` from
-commutative rings to commuting elements of an arbitrary ring. Over a commutative ring, raising to
-any exponent `m` divisible by `p ^ k` improves the congruence to `a ^ m ≡ b ^ m` modulo
+In an arbitrary ring, if `a` commutes with `x` and divides `x - y`, then `a` divides `x ^ k - y ^ k`
+for every `k` (`Commute.dvd_pow_sub_pow_of_dvd_sub`). In particular, if `n` divides `x - y`, then
+`n` divides the geometric sum `∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)`
+(`TauCeti.dvd_geom_sum₂_self`), generalising Mathlib's `dvd_geom_sum₂_self` beyond commutative
+rings. If `a ≡ b` modulo `p` in a ring and `a` and `b` commute, then `a ^ p ^ k ≡ b ^ p ^ k` modulo
+`p ^ (k + 1)` (`Commute.dvd_sub_pow_of_dvd_sub`), generalising Mathlib's `dvd_sub_pow_of_dvd_sub`
+from commutative rings to commuting elements of an arbitrary ring. Over a commutative ring, raising
+to any exponent `m` divisible by `p ^ k` improves the congruence to `a ^ m ≡ b ^ m` modulo
 `p ^ (k + 1)` (`TauCeti.dvd_sub_pow_of_dvd_sub_of_pow_dvd`), since `a ^ c - b ^ c` is again
 divisible by `p` for every `c`. This is the congruence behind Dwork's lemma on ghost components of
 Witt vectors.
@@ -26,25 +27,29 @@ Witt vectors.
 
 public section
 
+/-- If `a` commutes with `x` and divides `x - y` in a ring, then `a` divides `x ^ k - y ^ k` for
+every `k`. -/
+theorem Commute.dvd_pow_sub_pow_of_dvd_sub {R : Type*} [Ring R] {a x y : R}
+    (ha : Commute a x) (hxy : a ∣ x - y) (k : ℕ) : a ∣ x ^ k - y ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨c, hc⟩ := hxy
+    have hleft : a ∣ x ^ k * (x - y) :=
+      ⟨x ^ k * c, by rw [hc, ← mul_assoc, (ha.pow_right k).symm.eq, mul_assoc]⟩
+    rw [pow_succ, pow_succ, ← sub_add_sub_cancel _ (x ^ k * y), ← mul_sub, ← sub_mul]
+    exact dvd_add hleft (ih.mul_right y)
+
 /-- If `n` divides `x - y` in a ring, then `n` divides
 `∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)`. -/
 theorem TauCeti.dvd_geom_sum₂_self {R : Type*} [Ring R] {n : ℕ} {x y : R} (hxy : (n : R) ∣ x - y) :
     (n : R) ∣ ∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i) := by
-  have hpow (i : ℕ) : (n : R) ∣ x ^ i - y ^ i := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      obtain ⟨c, hc⟩ := hxy
-      have hleft : (n : R) ∣ x ^ i * (x - y) :=
-        ⟨x ^ i * c, by rw [hc, ← mul_assoc, (Nat.cast_commute n _).symm.eq, mul_assoc]⟩
-      rw [pow_succ, pow_succ, ← sub_add_sub_cancel _ (x ^ i * y), ← mul_sub, ← sub_mul]
-      exact dvd_add hleft (ih.mul_right y)
   have hdiff : (n : R) ∣ ∑ i ∈ Finset.range n, (x ^ i * y ^ (n - 1 - i) - y ^ (n - 1)) := by
     refine Finset.dvd_sum fun i hi ↦ ?_
     have hsub : x ^ i * y ^ (n - 1 - i) - y ^ (n - 1) = (x ^ i - y ^ i) * y ^ (n - 1 - i) := by
       rw [sub_mul, ← pow_add, Nat.add_sub_of_le (Nat.le_sub_one_of_lt (Finset.mem_range.1 hi))]
     rw [hsub]
-    exact (hpow i).mul_right _
+    exact ((Nat.cast_commute n x).dvd_pow_sub_pow_of_dvd_sub hxy i).mul_right _
   rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hdiff
   exact (dvd_sub_left (dvd_mul_right _ _)).1 hdiff
 

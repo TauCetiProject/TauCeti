@@ -70,14 +70,18 @@ namespace Polynomial
 
 open Finset
 
+/-- `ξ_{n+1} = Φ_{p ^ (n + 1)}(X + 1)` is the geometric sum `∑_{i < p} (1 + X) ^ (i p ^ n)`. -/
+theorem cyclotomic_prime_pow_comp_X_add_one_eq_sum {R : Type*} [Ring R] (p : ℕ) [hp : Fact p.Prime]
+    (n : ℕ) :
+    (cyclotomic (p ^ (n + 1)) R).comp (X + 1) = ∑ i ∈ range p, (1 + X) ^ (i * p ^ n) := by
+  have hZ : (cyclotomic (p ^ (n + 1)) ℤ).comp (X + 1) = ∑ i ∈ range p, (1 + X) ^ (i * p ^ n) := by
+    simp [cyclotomic_prime_pow_eq_geom_sum hp.out, ← pow_mul, add_comm, mul_comm]
+  simpa [Polynomial.map_comp, Polynomial.map_sum, map_cyclotomic_int] using
+    congrArg (Polynomial.map (Int.castRingHom R)) hZ
+
 section CommRing
 
 variable {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime]
-
-/-- `ξ_{n+1} = Φ_{p ^ (n + 1)}(X + 1)` is the geometric sum `∑_{i < p} (1 + X) ^ (i p ^ n)`. -/
-theorem cyclotomic_prime_pow_comp_X_add_one_eq_sum (n : ℕ) :
-    (cyclotomic (p ^ (n + 1)) R).comp (X + 1) = ∑ i ∈ range p, (1 + X) ^ (i * p ^ n) := by
-  simp [cyclotomic_prime_pow_eq_geom_sum hp.out, ← pow_mul, add_comm, mul_comm]
 
 /-- `ω_{n+1} = ξ_{n+1} ω_n`, that is,
 `Φ_{p ^ (n + 1)}(X + 1) ((1 + X) ^ p ^ n - 1) = (1 + X) ^ p ^ (n + 1) - 1`. -/
@@ -203,14 +207,15 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
       simpa [pow_succ p k, pow_mul] using
         (Commute.one_right ((1 + t) ^ p ^ k)).dvd_sub_pow_of_dvd_sub hk 1
     exact hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
-  have heval : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t =
-      ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) := by
-    have h := congrArg (aeval t) (cyclotomic_prime_pow_comp_X_add_one_eq_sum (R := ℤ) p n)
-    simp only [map_sum, map_pow, map_add, map_one, aeval_X] at h
-    simpa only [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp, map_cyclotomic,
-      Polynomial.map_add, map_X, Polynomial.map_one] using h
-  rw [heval, show ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) - (p : R) =
-      ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) by simp [sum_sub_distrib, ← pow_mul, mul_comm]]
+  have heval_pow (m : ℕ) : ((1 + X : R[X]) ^ m).eval t = (1 + t) ^ m := by
+    induction m with
+    | zero => simp
+    | succ m ih => simp [pow_succ, mul_add, eval_mul_X, ih]
+  have hsum : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t - p =
+      ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) := by
+    rw [cyclotomic_prime_pow_comp_X_add_one_eq_sum, eval_finsetSum]
+    simp [heval_pow, sum_sub_distrib, ← pow_mul, mul_comm]
+  rw [hsum]
   exact dvd_sum fun i _ ↦ hn.trans (sub_one_dvd_pow_sub_one _ i)
 
 end Polynomial
