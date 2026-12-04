@@ -254,19 +254,22 @@ def τ (n : ℕ) : mk n ⟶ mk n where
 @[simp]
 lemma τ_apply (n : ℕ) (x : ℤ) : τ n x = x - 1 := rfl
 
+/-- The inverse `x ↦ x + 1` of the cyclic operator. -/
+private def τInv (n : ℕ) : mk n ⟶ mk n where
+  toAddConstMap := ⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩
+  monotone _ _ h := by simpa using h
+
+private lemma τ_comp_τInv (n : ℕ) : τ n ≫ τInv n = 𝟙 _ := by
+  ext x; exact sub_add_cancel x 1
+
 /-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
 instance (n : ℕ) : IsIso (τ n) :=
-  -- The composites below are `x ↦ x - 1 + 1` and `x ↦ x + 1 - 1` by definition.
-  ⟨⟨⟨⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩, fun _ _ h ↦ by simpa using h⟩,
-    by ext x; exact sub_add_cancel x 1, by ext x; exact add_sub_cancel_right x 1⟩⟩
+  ⟨⟨τInv n, τ_comp_τInv n, by ext x; exact add_sub_cancel_right x 1⟩⟩
 
 /-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
 @[simp]
 lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
-  let σ : mk n ⟶ mk n :=
-    ⟨⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩, fun _ _ h ↦ by simpa using h⟩
-  have : inv (τ n) = σ := IsIso.inv_eq_of_hom_inv_id (by ext x; exact sub_add_cancel x 1)
-  rw [this]
+  rw [IsIso.inv_eq_of_hom_inv_id (τ_comp_τInv n)]
   rfl
 
 /-- The `k`-th power of `τ_n` in the monoid `End [n]` is `x ↦ x - k`. -/
@@ -348,9 +351,9 @@ end CyclicCategory
 
 namespace ParacyclicCategory
 
-/-- The quotient functor `Λ_∞ ⥤ Λ`. -/
-@[expose]
-def toCyclic : ParacyclicCategory ⥤ CyclicCategory := Quotient.functor homRel
+/-- The quotient functor `Λ_∞ ⥤ Λ`. It is an `abbrev`, so that Mathlib's instances
+`Quotient.full_functor` and `Quotient.essSurj_functor` make it full and essentially surjective. -/
+abbrev toCyclic : ParacyclicCategory ⥤ CyclicCategory := Quotient.functor homRel
 
 @[simp]
 lemma toCyclic_obj_len (a : ParacyclicCategory) : (toCyclic.obj a).len = a.len := rfl
