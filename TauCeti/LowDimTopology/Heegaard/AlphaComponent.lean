@@ -173,6 +173,7 @@ theorem SameAlphaComponent.map {n' : ℕ} {Point' Region' Basepoint' : Type*}
     {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : Region → Region'}
     (hf : ∀ p, H'.SameAlphaComponent (f (H.betaLeft p)) (f (H.betaRight p))) {r r' : Region}
     (h : H.SameAlphaComponent r r') : H'.SameAlphaComponent (f r) (f r') := by
+  rw [sameAlphaComponent_iff] at h
   induction h with
   | rel a b hab =>
     obtain ⟨p, rfl, rfl⟩ := hab

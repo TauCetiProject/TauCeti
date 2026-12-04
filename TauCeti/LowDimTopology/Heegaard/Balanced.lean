@@ -314,10 +314,8 @@ theorem isBalanced_addBasepoint_iff :
     (H.addBasepoint r₀).IsBalanced (addBasepointEuler χ r₀) g ↔ H.IsBalanced χ g := by
   have heuler : ∑ r, addBasepointEuler χ r₀ r - Fintype.card (Point ⊕ Fin 2) =
       ∑ r, χ r - Fintype.card Point := by
-    simp only [Fintype.sum_sum_type, addBasepointEuler_inl, addBasepointEuler_inr,
-      Finset.sum_sub_distrib, Finset.sum_pi_single', Finset.mem_univ, ↓reduceIte,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, Int.nsmul_eq_mul, Fintype.card_sum,
-      Nat.cast_add]
+    simp [Fintype.sum_sum_type, addBasepointEuler_inl, addBasepointEuler_inr,
+      Finset.sum_sub_distrib]
     ring
   constructor
   · intro h

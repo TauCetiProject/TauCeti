@@ -149,6 +149,7 @@ theorem SameBetaComponent.map {n' : ℕ} {Point' Region' Basepoint' : Type*}
     {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : Region → Region'}
     (hf : ∀ p, H'.SameBetaComponent (f (H.alphaLeft p)) (f (H.alphaRight p))) {r r' : Region}
     (h : H.SameBetaComponent r r') : H'.SameBetaComponent (f r) (f r') := by
+  rw [sameBetaComponent_iff] at h
   induction h with
   | rel a b hab =>
     obtain ⟨p, rfl, rfl⟩ := hab
