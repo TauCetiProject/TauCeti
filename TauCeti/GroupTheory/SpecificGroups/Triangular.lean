@@ -346,7 +346,7 @@ theorem heisenbergToTriangular_injective : Function.Injective heisenbergToTriang
 /-- The image of the Heisenberg group in the triangular group is the subgroup `τ = 0`. -/
 theorem mem_range_heisenbergToTriangular_iff {g : TriangularGroup} :
     g ∈ heisenbergToTriangular.range ↔ g.τ = 0 := by
-  refine ⟨fun ⟨p, hp⟩ ↦ hp ▸ rfl, fun h ↦ ⟨⟨g.a, g.d, g.b⟩, ?_⟩⟩
+  refine ⟨fun ⟨p, hp⟩ ↦ by rw [← hp, heisenbergToTriangular_apply], fun h ↦ ⟨⟨g.a, g.d, g.b⟩, ?_⟩⟩
   ext <;> simp [h]
 
 /-- The matrix of the image of a Heisenberg group element is its unipotent matrix
