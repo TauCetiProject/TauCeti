@@ -110,34 +110,36 @@ theorem tensorObj_hom_ext {M : ModuleCat.{v} Aᵐᵒᵖ} {N : ModuleCat.{v} A} {
 @[simp]
 theorem tensorHom_id (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
     tensorHom R (𝟙 M) (𝟙 N) = 𝟙 (tensorObj R M N) :=
-  tensorObj_hom_ext R fun m n ↦ by rw [tensorHom_tmul]; rfl
+  tensorObj_hom_ext R fun m n ↦ by
+    rw [tensorHom_tmul, ModuleCat.id_apply, ModuleCat.id_apply, ModuleCat.id_apply]
 
 @[reassoc, simp]
 theorem tensorHom_comp {M M' M'' : ModuleCat.{v} Aᵐᵒᵖ} {N N' N'' : ModuleCat.{v} A}
     (f : M ⟶ M') (f' : M' ⟶ M'') (g : N ⟶ N') (g' : N' ⟶ N'') :
     tensorHom R (f ≫ f') (g ≫ g') = tensorHom R f g ≫ tensorHom R f' g' :=
-  -- Composites of `ModuleCat` morphisms apply as composites of functions by definition.
-  tensorObj_hom_ext R fun m n ↦ (tensorHom_tmul R _ _ m n).trans
-    ((tensorHom_tmul R f' g' (f m) (g n)).symm.trans
-      (congrArg (tensorHom R f' g') (tensorHom_tmul R f g m n).symm))
+  tensorObj_hom_ext R fun m n ↦ by
+    rw [ModuleCat.comp_apply, tensorHom_tmul, tensorHom_tmul, tensorHom_tmul,
+      ModuleCat.comp_apply, ModuleCat.comp_apply]
 
 theorem tensorHom_add_left {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
     (f₁ f₂ : M ⟶ M') (g : N ⟶ N') :
     tensorHom R (f₁ + f₂) g = tensorHom R f₁ g + tensorHom R f₂ g :=
   letI := moduleRight R M'
   letI := moduleLeft R N'
-  -- Sums of `ModuleCat` morphisms apply as sums of functions by definition.
-  tensorObj_hom_ext R fun m n ↦ (tensorHom_tmul R _ _ m n).trans ((add_tmul R A _ _ _).trans
-    (congrArg₂ (· + ·) (tensorHom_tmul R f₁ g m n).symm (tensorHom_tmul R f₂ g m n).symm))
+  tensorObj_hom_ext R fun m n ↦ by
+    rw [tensorHom_tmul]
+    simp only [ModuleCat.hom_add, LinearMap.add_apply, add_tmul]
+    rw [tensorHom_tmul, tensorHom_tmul]
 
 theorem tensorHom_add_right {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
     (f : M ⟶ M') (g₁ g₂ : N ⟶ N') :
     tensorHom R f (g₁ + g₂) = tensorHom R f g₁ + tensorHom R f g₂ :=
   letI := moduleRight R M'
   letI := moduleLeft R N'
-  -- Sums of `ModuleCat` morphisms apply as sums of functions by definition.
-  tensorObj_hom_ext R fun m n ↦ (tensorHom_tmul R _ _ m n).trans ((tmul_add R A _ _ _).trans
-    (congrArg₂ (· + ·) (tensorHom_tmul R f g₁ m n).symm (tensorHom_tmul R f g₂ m n).symm))
+  tensorObj_hom_ext R fun m n ↦ by
+    rw [tensorHom_tmul]
+    simp only [ModuleCat.hom_add, LinearMap.add_apply, tmul_add]
+    rw [tensorHom_tmul, tensorHom_tmul]
 
 /-- Group homomorphisms out of the underlying abelian group of a balanced tensor product agree if
 they agree on pure tensors. -/

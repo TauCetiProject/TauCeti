@@ -72,6 +72,21 @@ theorem balancedTor_map (n : ℕ) {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M
       NatTrans.leftDerived ((BalancedTensorProduct.functor R A).map f) n :=
   (BalancedTensorProduct.functor.{v} R A).leftDerivedLeft_map n f
 
+/-- On a projective resolution `P` of the left module, the map induced by `f` on `BalancedTor` is
+the homology of the chain map `f ⊗_A P`. -/
+@[reassoc]
+theorem balancedTor_map_app_comp_isoLeftDerivedObj_hom {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M')
+    {N : ModuleCat.{v} A} (P : ProjectiveResolution N) (n : ℕ) :
+    ((BalancedTor R A n).map f).app N ≫
+        (P.isoLeftDerivedObj ((BalancedTensorProduct.functor R A).obj M') n).hom =
+      (P.isoLeftDerivedObj ((BalancedTensorProduct.functor R A).obj M) n).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex ((BalancedTensorProduct.functor R A).map f) _).app
+            P.complex) n :=
+  -- `(BalancedTor R A n).map f` is `NatTrans.leftDerived ((functor R A).map f) n` by definition
+  -- (`balancedTor_map`).
+  P.leftDerived_app_comp_isoLeftDerivedObj_hom ((BalancedTensorProduct.functor R A).map f) n
+
 /-- `BalancedTor` is additive in the right module. -/
 instance (n : ℕ) : (BalancedTor.{v} R A n).Additive :=
   inferInstanceAs ((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).Additive
@@ -163,6 +178,19 @@ def balancedTorForgetIso (n : ℕ) :
           (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
   NatIso.ofComponents (balancedTorForgetIsoApp R A n) fun f ↦
     balancedTorForgetIsoApp_naturality R A n f
+
+/-- The component of `balancedTorForgetIso` at a right module `M` compares the left derived
+functors through `leftDerivedCompIso` for the forgetful functor and `leftDerivedPrecompIso` for the
+equivalence `moduleCatEquivModCat`. -/
+@[simp]
+theorem balancedTorForgetIso_hom_app (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) :
+    (balancedTorForgetIso R A n).hom.app M =
+      (((BalancedTensorProduct.functor R A).obj M).leftDerivedCompIso _
+          ((moduleCatEquivModCat.{v} A).functor ⋙
+            ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M))
+          ((BalancedTensorProduct.functorForgetIso R A).app M) n).hom ≫
+        (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
+  (rfl)
 
 /-- For `R = ℤ`, the comparison of `BalancedTor` with `ModCat.tor` over `SingleObj Aᵐᵒᵖ`. -/
 theorem nonempty_balancedTorIsoTorSingleObj (n : ℕ) :

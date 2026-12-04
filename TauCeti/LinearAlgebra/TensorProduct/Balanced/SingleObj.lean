@@ -217,12 +217,15 @@ private theorem forgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Module
     (n : N) :
     letI := moduleRight R M
     letI := moduleLeft R N
-    (forgetIntIso R M N).hom (tmul R A m n) = tmul ℤ A m n :=
-  letI := moduleRight R M
-  letI := moduleLeft R N
-  haveI := isScalarTower_moduleRight R M
-  haveI := isScalarTower_moduleLeft R N
-  changeBaseLinearEquiv_symm_tmul ℤ R m n
+    (forgetIntIso R M N).hom (tmul R A m n) = tmul ℤ A m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  have := isScalarTower_moduleRight R M
+  have := isScalarTower_moduleLeft R N
+  rw [forgetIntIso, AddEquiv.toAddCommGrpIso_hom, AddCommGrpCat.ofHom_apply,
+    AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_trans_apply, LinearEquiv.coe_toAddEquiv,
+    ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.coe_addEquiv_apply]
+  exact changeBaseLinearEquiv_symm_tmul ℤ R m n
 
 variable [Small.{v} A]
 
@@ -267,11 +270,12 @@ theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N
   let := moduleLeft R N'
   refine forget₂_tensorObj_hom_ext R fun m n ↦ ?_
   have h : (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) (tmul R A m n) =
-      tmul R A (f m) (g n) :=
-    tensorHom_tmul R f g m n
+      tmul R A (f m) (g n) := by
+    rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply, AddMonoidHom.coe_ofClass]
+    exact tensorHom_tmul R f g m n
   rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, h, forgetIntIso_hom_tmul,
-    forgetIntIso_hom_tmul, AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe, map_tmul]
-  rfl
+    forgetIntIso_hom_tmul, AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe, map_tmul,
+    LinearMap.coe_restrictScalars, LinearMap.coe_restrictScalars]
 
 variable (A) in
 /-- The underlying abelian-group-valued balanced tensor product bifunctor, formed over `R`, is the
