@@ -41,7 +41,7 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 * `TauCeti.InteriorTensorProduct.lTensor E hS : AdjointableMap A (E ⊗_B F) (E ⊗_B F')`, with
   `lTensor_ofTensor`, `lTensor_tmul`, `adjoint_lTensor`, `norm_lTensor_le`, `lTensor_comp`,
   `lTensor_one`, `lTensor_zero`, `lTensor_add`, `lTensor_sub`, `lTensor_smul`.
-* `TauCeti.InteriorTensorProduct.leftActionHom`: the unital `⋆`-homomorphism
+* `TauCeti.InteriorTensorProduct.rTensorStarAlgHom`: the unital `⋆`-homomorphism
   `L_B(E) →⋆ₐ[ℂ] L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`.
 
 ## References
@@ -384,7 +384,7 @@ variable (E φ) in
 /-- **The induced left action** `L_B(E) → L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, a unital
 `⋆`-homomorphism. Composed with the left action of an `A'`–`B` correspondence `E`, it makes
 `E ⊗_B F` an `A'`–`A` correspondence. -/
-noncomputable def leftActionHom :
+noncomputable def rTensorStarAlgHom :
     AdjointableMap Bᵐᵒᵖ E E →⋆ₐ[ℂ] AdjointableMap A (InteriorTensorProduct E φ)
       (InteriorTensorProduct E φ) where
   toFun := rTensor φ
@@ -396,8 +396,8 @@ noncomputable def leftActionHom :
     simp [Algebra.algebraMap_eq_smul_one, smul_tmul']
   map_star' T := (adjoint_rTensor T).symm
 
-@[simp] theorem leftActionHom_apply (T : AdjointableMap Bᵐᵒᵖ E E) :
-    leftActionHom E φ T = rTensor φ T :=
+@[simp] theorem rTensorStarAlgHom_apply (T : AdjointableMap Bᵐᵒᵖ E E) :
+    rTensorStarAlgHom E φ T = rTensor φ T :=
   (rfl)
 
 end RTensor
