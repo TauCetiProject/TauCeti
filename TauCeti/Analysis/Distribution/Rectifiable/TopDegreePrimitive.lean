@@ -9,16 +9,15 @@ public import TauCeti.Analysis.Distribution.Flat.Simplex.Subdivision.AffineChain
 public import TauCeti.Analysis.Distribution.Mass.Cone
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 import TauCeti.Analysis.Distribution.Rectifiable.SimplexPushforward
-import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 
 /-!
 # Compactly supported top-degree primitives
 
-The boundary determines a compactly supported top-dimensional current on any open set.
 A positive-dimensional affine cycle in a simplex has an integral simplicial cone. After a
 Lipschitz parametrization into a Euclidean space of one higher dimension, its cone has integer
-multiplicity by the signed fibre-count formula for top-dimensional simplices. An
-integer-rectifiable cycle thus has a compactly supported integral primitive.
+multiplicity by the signed fibre-count formula for top-dimensional simplices. Such a
+Lipschitz-parametrized affine cycle has a compactly supported integral primitive exactly when
+it is integer rectifiable.
 
 ## References
 
@@ -29,76 +28,6 @@ public noncomputable section
 
 open Convexity Distribution Filter MeasureTheory Module Set TestFunction TopologicalSpace
 open scoped Distributions ENNReal NNReal Topology
-
-namespace Distribution
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {Ω : Opens E} {k : ℕ}
-
-local notation "𝒞[" p "]" => 𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ
-
-/-- Coning the boundary recovers a compactly supported top-dimensional current in any open set.
-The vertex can be chosen arbitrarily. -/
-theorem cone_boundary_eq_of_isCompact_dsupport
-    {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [IsTopologicalAddGroup G]
-    (hdim : finrank ℝ E = k + 1) (p : E)
-    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
-    (hQΩ : dsupport Q ⊆ Ω) : cone p (Q ∘L extDerivCLM) = Q := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hdim
-  have hc : cone p Q = 0 := by
-    ext ω : 1
-    have hω := ω.eq_zero_of_finrank_lt (by simp [hdim])
-    simp [hω]
-  simpa [hc] using cone_comp_extDerivCLM_add_cone_comp_extDerivCLM (p := p) Q hQ hQΩ
-
-/-- On any open set, the boundary determines a compactly supported top-dimensional current. -/
-theorem eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport
-    (hdim : finrank ℝ E = k + 1) {Q S : 𝒞[k + 1]} (hQ : IsCompact (dsupport Q))
-    (hQΩ : dsupport Q ⊆ Ω) (hS : IsCompact (dsupport S)) (hSΩ : dsupport S ⊆ Ω)
-    (h : Q ∘L extDerivCLM = S ∘L extDerivCLM) : Q = S := by
-  rw [← cone_boundary_eq_of_isCompact_dsupport hdim (0 : E) hQ hQΩ, h,
-    cone_boundary_eq_of_isCompact_dsupport hdim 0 hS hSΩ]
-
-/-- Every vertex gives the same cone on a compactly supported closed Euclidean codimension-one
-current of positive dimension. -/
-theorem cone_eq_cone_of_comp_extDerivCLM_eq_zero (hdim : finrank ℝ E = k + 2)
-    (p q : E) {T : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    (hd : T ∘L extDerivCLM = 0) : cone p T = cone q T := by
-  by_cases hT : IsCompact (dsupport T)
-  · exact eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport hdim
-      (isCompact_dsupport_cone p T) (subset_univ _) (isCompact_dsupport_cone q T) (subset_univ _)
-      (by rw [cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero T hT (subset_univ _) hd,
-        cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero T hT (subset_univ _) hd])
-  · simp [cone_of_not_isCompact hT]
-
-/-- The support of a compactly supported top-dimensional current lies in the convex hull of its
-boundary support. -/
-theorem dsupport_subset_convexHull_dsupport_comp_extDerivCLM (hdim : finrank ℝ E = k + 1)
-    {Q : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ} (hQ : IsCompact (dsupport Q)) :
-    dsupport Q ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) := by
-  rcases (dsupport (Q ∘L extDerivCLM)).eq_empty_or_nonempty with h | ⟨p, hp⟩
-  · have hd := eq_zero_of_dsupport_subset_empty h.le
-    have hzero := (cone_boundary_eq_of_isCompact_dsupport hdim (0 : E) hQ (subset_univ _)).symm
-    rw [hd, cone_zero] at hzero
-    simp [hzero]
-  · have hs : dsupport (cone p (Q ∘L extDerivCLM)) ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) :=
-      dsupport_cone_subset_of_segment_subset fun _ hx ↦
-        (convex_convexHull ℝ _).segment_subset (subset_convexHull ℝ _ hp) (subset_convexHull ℝ _ hx)
-    rwa [cone_boundary_eq_of_isCompact_dsupport hdim p hQ (subset_univ _)] at hs
-
-/-- The mass of a compactly supported top-dimensional current is bounded by the mass of its
-boundary times the radius of a ball containing that boundary, divided by the dimension. -/
-theorem mass_le_of_dsupport_comp_extDerivCLM_subset_ball (hdim : finrank ℝ E = k + 1)
-    {Q : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ} (hQ : IsCompact (dsupport Q))
-    {p : E} {r : ℝ} (hr : dsupport (Q ∘L extDerivCLM) ⊆ Metric.ball p r) :
-    mass Q ≤ ENNReal.ofReal (r / (k + 1)) * mass (Q ∘L extDerivCLM) := by
-  have h := mass_cone_le_of_subset_ball p hr
-  rw [cone_boundary_eq_of_isCompact_dsupport hdim p hQ (subset_univ _)] at h
-  simpa only [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using h
-
-
-end Distribution
 
 namespace TauCeti.AffineChain
 
@@ -146,22 +75,49 @@ theorem exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCur
   let b : B[m] := StdSimplex.single (0 : Fin (m + 1))
   let c' := AffineChain.cone b (k + 1) c
   let P := coordinateCurrent (k + 2) m c'
-  let Q : Cur[k + 2, k + 2] := lipschitzPushforward P f
-  have hsub : dsupport Q ⊆ f '' dsupport P := dsupport_lipschitzPushforward_subset
-    (isNormal_coordinateCurrent c') (isCompact_dsupport_coordinateCurrent c') (subset_univ _)
-    hf.lipschitzOnWith univ_mem
-  refine ⟨Q, isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top c' hf.lipschitzOnWith,
+  have hsub : dsupport (lipschitzPushforward P f : Cur[k + 2, k + 2]) ⊆ f '' dsupport P :=
+    dsupport_lipschitzPushforward_subset
+      (isNormal_coordinateCurrent c') (isCompact_dsupport_coordinateCurrent c') (subset_univ _)
+      hf.lipschitzOnWith univ_mem
+  refine ⟨lipschitzPushforward P f,
+    isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top c' hf.lipschitzOnWith,
     ((isCompact_dsupport_coordinateCurrent c').image hf.continuous).of_isClosed_subset
       isClosed_dsupport hsub, hsub.trans ?_, ?_⟩
   · rw [image_congr heq]
     exact image_mono (dsupport_coordinateCurrent_subset c')
-  · change lipschitzPushforward P f ∘L extDerivCLM = _
-    rw [lipschitzPushforward_comp_extDerivCLM (isNormal_coordinateCurrent c')
+  · rw [lipschitzPushforward_comp_extDerivCLM (isNormal_coordinateCurrent c')
       (isCompact_dsupport_coordinateCurrent c') (subset_univ _) hf.lipschitzOnWith univ_mem]
     have hP : P ∘L extDerivCLM = coordinateCurrent (k + 1) m c := by
       simp only [P, c', coordinateCurrent_comp_extDerivCLM, boundary_cone, hc, map_zero, sub_zero]
     rw [hP]
     exact (lipschitzPushforward_congr (heq.mono (dsupport_coordinateCurrent_subset c))).symm
+
+/-- The cone of a codimension-one Lipschitz-parametrized affine cycle is supported in the
+parametrized simplex, for every vertex. -/
+theorem dsupport_cone_lipschitzPushforward_coordinateCurrent_subset_image
+    (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
+    {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
+    {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
+    (p : D[k + 2]) :
+    dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m := by
+  obtain ⟨Q, -, hQK, hQS, hQT⟩ :=
+    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
+  rw [← hT] at hQT
+  rw [← hQT, cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)]
+  exact hQS
+
+/-- The cone of a codimension-one Lipschitz-parametrized affine cycle has that cycle as its
+boundary, for every vertex. -/
+theorem cone_lipschitzPushforward_coordinateCurrent_comp_extDerivCLM
+    (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
+    {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
+    {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
+    (p : D[k + 2]) :
+    Distribution.cone p T ∘L extDerivCLM = T := by
+  obtain ⟨Q, -, hQK, -, hQT⟩ :=
+    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
+  rw [← hT] at hQT
+  rw [← hQT, cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)]
 
 /-- For an integer-rectifiable Lipschitz image of a positive-dimensional affine cycle of
 codimension one, the ordinary current cone from every vertex is a compact integral primitive. -/
@@ -170,16 +126,14 @@ theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinate
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
     {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
     (p : D[k + 2]) :
-    (IsCompactlySupportedIntegralCurrent (Distribution.cone p T) ↔ IsIntegerRectifiable T) ∧
-      dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m ∧
-      Distribution.cone p T ∘L extDerivCLM = T := by
-  obtain ⟨Q, hQR, hQK, hQS, hQT⟩ :=
+    IsCompactlySupportedIntegralCurrent (Distribution.cone p T) ↔ IsIntegerRectifiable T := by
+  obtain ⟨Q, hQR, hQK, -, hQT⟩ :=
     exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
   rw [← hT] at hQT
   have heq : Distribution.cone p T = Q :=
-    hQT ▸ cone_boundary_eq_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
+    hQT ▸ cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
   rw [heq]
-  refine ⟨⟨fun hQ ↦ hQT ▸ hQ.isLocallyIntegral.comp_extDerivCLM.isIntegerRectifiable, ?_⟩, hQS, hQT⟩
+  refine ⟨fun hQ ↦ hQT ▸ hQ.isLocallyIntegral.comp_extDerivCLM.isIntegerRectifiable, ?_⟩
   intro hR
   exact (isLocallyIntegral_succ_iff.mpr ⟨hQR, hQT.symm ▸ hR⟩).isCompactlySupportedIntegralCurrent
     hQK (subset_univ _)
@@ -187,7 +141,7 @@ theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinate
 /-- If an integer-rectifiable current agrees on an open set with a Lipschitz-parametrized affine
 cycle, it has a locally integral primitive there. Integer rectifiability is required only inside
 the open set. -/
-theorem exists_isLocallyIntegral_primitive_restrict_lipschitzPushforward_coordinateCurrent_iff
+theorem exists_isLocallyIntegral_primitive_lipschitzPushforward_coordinateCurrent_comp_monoCLM_iff
     {Ω : Opens D[k + 2]} (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
     {T : 𝓓(Ω, D[k + 2] [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
