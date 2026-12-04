@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 
 /-!
 # A product inequality for Eulerian numbers
@@ -53,24 +54,6 @@ public section
 namespace TauCeti
 
 /-! ### Elementary estimates -/
-
-/-- `A(n, q) ≥ 2` for `1 ≤ q ≤ n - 2`. -/
-private lemma two_le_eulerianNumber {n q : ℕ} (hq : 1 ≤ q) (hqn : q + 2 ≤ n) :
-    2 ≤ eulerianNumber n q := by
-  have h1 : 2 ≤ eulerianNumber n 1 := by
-    have h3 : ∀ m, m + 6 ≤ 2 ^ (m + 3) := by
-      intro m
-      induction m with
-      | zero => norm_num
-      | succ m ih => rw [pow_succ]; omega
-    have := h3 (n - 3)
-    rw [show n - 3 + 3 = n by omega] at this
-    have := eulerianNumber_one_right_add_add_one n
-    omega
-  rcases le_or_gt (2 * q) n with h | h
-  · exact h1.trans (eulerianNumber_le_of_le_of_two_mul_le hq h)
-  · rw [← eulerianNumber_symm (by omega : q < n)]
-    exact h1.trans (eulerianNumber_le_of_le_of_two_mul_le (by omega) (by omega))
 
 /-- If `2 (n + 1) qⁿ ≤ (q + 1)ⁿ`, the lower bound `(q + 1)ⁿ ≤ (n + 1) qⁿ + A(n, q)` gives
 `(q + 1)ⁿ ≤ 2 A(n, q)`. -/
@@ -129,10 +112,9 @@ private lemma two_mul_add_one_mul_pow_le_sqrt_add_two_pow {n : ℕ} (hn : 81 ≤
   rw [hs]
   -- Bernoulli: `(s + 2) ^ (s + 2) + (s + 2) * (s + 2) ^ (s + 1) ≤ (s + 3) ^ (s + 2)`.
   have hB : 2 * (s + 2) ^ (s + 2) ≤ (s + 3) ^ (s + 2) := by
-    have h := pow_add_mul_le_add_pow (a := s + 2) (b := 1) (Nat.zero_le _) (by omega) (s + 2)
-    rw [Nat.cast_id, mul_one, ← pow_succ', show s + 2 - 1 + 1 = s + 2 by omega,
-      show s + 2 + 1 = s + 3 by omega] at h
-    linarith
+    calc 2 * (s + 2) ^ (s + 2) = (s + 2) ^ (s + 2) + (s + 2) * (s + 2) ^ (s + 2 - 1) * 1 := by
+          rw [show s + 2 - 1 = s + 1 by omega]; ring
+      _ ≤ (s + 2 + 1) ^ (s + 2) := pow_add_mul_le_add_pow (Nat.zero_le _) (by omega) (s + 2)
   have hP : 2 ^ s * (s + 2) ^ ((s + 2) * s) ≤ (s + 3) ^ ((s + 2) * s) := by
     rw [pow_mul, pow_mul, ← mul_pow]
     exact Nat.pow_le_pow_left hB s
@@ -162,9 +144,8 @@ private lemma two_mul_add_one_mul_pow_le_sqrt_add_two_pow {n : ℕ} (hn : 81 ≤
 private lemma eight_mul_pow_add_two_mul_add_one_pow_lt_sq {n q : ℕ} (hq : 2 ≤ q) (hn : 24 ≤ n) :
     8 * (3 * q + 2) ^ n + 2 * (q + 1) ^ n < ((q + 1) ^ n) ^ 2 := by
   have h2 : 16 * 8 ^ n ≤ 9 ^ n := by
-    induction n, hn using Nat.le_induction with
-    | base => norm_num
-    | succ m _ ih => rw [pow_succ, pow_succ]; omega
+    simpa using (mul_pow_lt_mul_pow_of_le (d := 1) (Nat.zero_le _) (Nat.zero_le _)
+      (by norm_num : 8 ≤ 9) (by norm_num) hn (by norm_num)).le
   have h1 : 9 ^ n * (3 * q + 2) ^ n ≤ 8 ^ n * ((q + 1) ^ n) ^ 2 := by
     rw [← pow_mul, mul_comm n 2, pow_mul, ← mul_pow, ← mul_pow]
     exact Nat.pow_le_pow_left (by nlinarith) n
@@ -184,12 +165,13 @@ private lemma eight_mul_pow_self_add_two_mul_add_one_pow_lt_sq {n u : ℕ} (hu :
     (hn : 1 ≤ n) (hnu : n < u ^ 2) :
     8 * n ^ n + 2 * (u + 1) ^ n < ((u + 1) ^ n) ^ 2 := by
   have h1 : (1 + 2 * u) * n ^ n ≤ ((u + 1) ^ n) ^ 2 := by
-    have h := pow_add_mul_le_add_pow (a := n) (b := 2 * u) (Nat.zero_le _) (by omega) n
-    rw [Nat.cast_id, mul_comm n (n ^ (n - 1)), ← pow_succ, Nat.sub_add_cancel hn] at h
-    calc (1 + 2 * u) * n ^ n = n ^ n + n ^ n * (2 * u) := by ring
-      _ ≤ (n + 2 * u) ^ n := h
-      _ ≤ ((u + 1) ^ 2) ^ n := Nat.pow_le_pow_left (by nlinarith) n
-      _ = ((u + 1) ^ n) ^ 2 := by rw [← pow_mul, ← pow_mul, mul_comm]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    calc (1 + 2 * u) * (m + 1) ^ (m + 1)
+        = (m + 1) ^ (m + 1) + (m + 1) * (m + 1) ^ (m + 1 - 1) * (2 * u) := by
+          rw [Nat.add_sub_cancel]; ring
+      _ ≤ (m + 1 + 2 * u) ^ (m + 1) := pow_add_mul_le_add_pow (Nat.zero_le _) (by omega) _
+      _ ≤ ((u + 1) ^ 2) ^ (m + 1) := Nat.pow_le_pow_left (by nlinarith) _
+      _ = ((u + 1) ^ (m + 1)) ^ 2 := by rw [← pow_mul, ← pow_mul, mul_comm]
   have h2 : 11 ≤ (u + 1) ^ n := (by omega : 11 ≤ u + 1).trans (Nat.le_self_pow (by omega) _)
   have h3 := Nat.mul_le_mul_right (n ^ n) (by omega : 21 ≤ 1 + 2 * u)
   have h4 := Nat.mul_le_mul_right ((u + 1) ^ n) h2
