@@ -86,11 +86,15 @@ theorem isSelfDual_iff_conj_eq (f : Newform N k) : f.IsSelfDual ↔ f.conj = f :
 /-- Self-duality of a newform can be checked on its underlying cusp form. -/
 theorem isSelfDual_iff_toCuspForm (f : Newform N k) :
     f.IsSelfDual ↔ ModularFormClass.IsSelfDual f.toCuspForm := by
-  rw [isSelfDual_iff_conj_eq, ModularFormClass.isSelfDual_iff_translate_eq,
-    ModularForm.coe_translate]
-  rw [← CuspForm.coe_conj (Gamma1_map_le_conjAct_inv_J N), ← toCuspForm_conj]
-  exact ⟨congrArg (fun g : Newform N k ↦ ⇑g.toCuspForm),
-    fun h ↦ Newform.ext (DFunLike.coe_injective h)⟩
+  rw [isSelfDual_iff_conj_eq,
+    ModularFormClass.isSelfDual_iff_conj_eq (Gamma1_map_le_conjAct_inv_J N),
+    ← CuspForm.coe_conj_toModularForm, ← toCuspForm_conj]
+  constructor
+  · intro h
+    rw [h]
+  · intro h
+    have he := congrArg (fun g : ModularForm ((Gamma1 N).map (mapGL ℝ)) k ↦ ⇑g) h
+    exact Newform.ext (DFunLike.coe_injective he)
 
 /-- **A newform is self-dual if and only if all its Fourier coefficients are real.** -/
 theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : Newform N k) :

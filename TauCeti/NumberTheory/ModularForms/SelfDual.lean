@@ -26,7 +26,7 @@ Their Tau Ceti version treats every positive strict period.
 public section
 
 open UpperHalfPlane TauCeti Matrix.SpecialLinearGroup CongruenceSubgroup
-open scoped ModularForm MatrixGroups
+open scoped ModularForm MatrixGroups Pointwise
 
 namespace ModularFormClass
 
@@ -39,6 +39,14 @@ def IsSelfDual (f : F) : Prop := ⇑(ModularForm.translate f J) = ⇑f
 /-- Self-duality is equality with the translated form as functions on the upper half-plane. -/
 theorem isSelfDual_iff_translate_eq (f : F) :
     IsSelfDual f ↔ ⇑(ModularForm.translate f J) = ⇑f := Iff.rfl
+
+/-- When reflection preserves the level, self-duality is equality with the conjugate form. -/
+theorem isSelfDual_iff_conj_eq (hJ : Γ ≤ ConjAct.toConjAct J⁻¹ • Γ) (f : F) :
+    IsSelfDual f ↔ ModularForm.conj hJ (f : ModularForm Γ k) = (f : ModularForm Γ k) := by
+  rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate,
+    ← DFunLike.coe_fn_eq (F := ModularForm Γ k), ModularForm.coe_conj]
+  -- Bundling a member of a modular form class preserves its underlying function.
+  rfl
 
 /-- Restricting to a subgroup preserves and reflects self-duality. -/
 @[simp] theorem isSelfDual_restrict_iff (h : Γ' ≤ Γ) (f : ModularForm Γ k) :
@@ -73,18 +81,16 @@ theorem isSelfDual_iff_qExpansion_mem_range (f : F) {h : ℝ} (hh : 0 < h)
   intro n
   constructor
   · intro hn
-    exact ⟨_, Complex.ext rfl (by simpa using hn.symm)⟩
+    exact ⟨((qExpansion h f).coeff n).re, Complex.ext (by simp) (by simpa using hn.symm)⟩
   · rintro ⟨r, hr⟩
-    rw [← hr]
-    rfl
+    simp [← hr]
 
 /-- The nebentypus of a nonzero self-dual form is equal to its inverse. -/
 theorem IsSelfDual.inv_char {N : ℕ} {χ : (ZMod N)ˣ →* ℂˣ}
     {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : IsSelfDual f) (hχ : f ∈ modFormCharSpace k χ) (hne : f ≠ 0) : χ⁻¹ = χ := by
   have he : ModularForm.conj (Gamma1_map_le_conjAct_inv_J N) f = f :=
-    DFunLike.coe_injective <| (ModularForm.coe_conj _ _).trans <|
-      (ModularForm.coe_translate f J).symm.trans ((isSelfDual_iff_translate_eq f).mp hf)
+    (isSelfDual_iff_conj_eq (Gamma1_map_le_conjAct_inv_J N) f).mp hf
   exact eq_of_mem_modFormCharSpace_of_ne_zero (he ▸ ModularForm.conj_mem_modFormCharSpace hχ) hχ hne
 
 end ModularFormClass
