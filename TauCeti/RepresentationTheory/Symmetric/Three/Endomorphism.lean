@@ -49,9 +49,9 @@ variable {k : Type*} [Field k]
 private theorem coeff_add_coeff_add_coeff
     (v : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
     (v : MonoidAlgebra k (Fin 3)).coeff 0 + (v : MonoidAlgebra k (Fin 3)).coeff 1 +
-      (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 := by
-  simpa [Module.Basis.coe_sumCoords, Fin.sum_univ_three] using
-    mem_augmentationSubrepresentation_iff.mp v.property
+      (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 :=
+  (Fin.sum_univ_three _).symm.trans
+    (sum_coeff_eq_zero_of_mem_augmentationSubrepresentation v.property)
 
 /-- The vector `u = δ₀ - δ₁` of the standard representation of `S₃`. -/
 private noncomputable def diffZeroOne :
@@ -64,64 +64,68 @@ private theorem coe_diffZeroOne :
       MonoidAlgebra k (Fin 3)) = single 0 1 - single 1 1 :=
   (rfl)
 
+/-- The transposition `(0 1)` negates `δ₀ - δ₁`. -/
+private theorem standardRepresentation_swap_zero_one_diffZeroOne :
+    standardRepresentation k (Fin 3) (Equiv.swap 0 1) diffZeroOne = -diffZeroOne := by
+  apply Subtype.ext
+  simp [coe_diffZeroOne, Representation.ofMulAction_single, Equiv.Perm.smul_def]
+
+/-- The transposition `(1 2)` sends `δ₀ - δ₁` to `δ₀ - δ₂`. -/
+private theorem coe_standardRepresentation_swap_one_two_diffZeroOne :
+    (standardRepresentation k (Fin 3) (Equiv.swap 1 2) diffZeroOne : MonoidAlgebra k (Fin 3)) =
+      single 0 1 - single 2 1 := by
+  simp [coe_diffZeroOne, Representation.ofMulAction_single, Equiv.Perm.smul_def,
+    Equiv.swap_apply_def]
+
 /-- A vector negated by the transposition `(0 1)` is a multiple of `δ₀ - δ₁`. -/
 private theorem eq_smul_diffZeroOne_of_swap
     (v : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
     (hv : standardRepresentation k (Fin 3) (Equiv.swap 0 1) v = -v) :
     v = (v : MonoidAlgebra k (Fin 3)).coeff 0 • diffZeroOne := by
-  have hc (x : Fin 3) := congrArg
+  have h0 := congrArg
     (fun w : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule ↦
-      (w : MonoidAlgebra k (Fin 3)).coeff x) hv
-  simp only [coeff_standardRepresentation_apply, Equiv.swap_inv, Equiv.Perm.smul_def,
-    Submodule.coe_neg, MonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply] at hc
-  have h0 := hc 0
-  have h2 := hc 2
-  simp only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 3) ≠ 0)
-    (by decide : (2 : Fin 3) ≠ 1)] at h0 h2
-  have hs := coeff_add_coeff_add_coeff v
+      (w : MonoidAlgebra k (Fin 3)).coeff 0) hv
+  simp only [coe_standardRepresentation_apply, Representation.coeff_ofMulAction, Equiv.swap_inv,
+    Equiv.Perm.smul_def, Equiv.swap_apply_left, Submodule.coe_neg, MonoidAlgebra.coeff_neg,
+    Finsupp.coe_neg, Pi.neg_apply] at h0
+  have h2 : (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 := by
+    linear_combination coeff_add_coeff_add_coeff v - h0
   apply Subtype.ext
   ext x
-  fin_cases x
-  · simp [coe_diffZeroOne]
-  · simp [coe_diffZeroOne]
-    linear_combination h0
-  · simp [coe_diffZeroOne]
-    linear_combination hs - h0
+  fin_cases x <;> simp [coe_diffZeroOne, h0, h2]
+
+/-- `u = δ₀ - δ₁` and `(1 2) u = δ₀ - δ₂` span the standard representation of `S₃`:
+`v = -v₁ • u - v₂ • (1 2) u`. -/
+private theorem eq_neg_smul_diffZeroOne_sub_smul
+    (v : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
+    v = -(v : MonoidAlgebra k (Fin 3)).coeff 1 • diffZeroOne -
+      (v : MonoidAlgebra k (Fin 3)).coeff 2 •
+        standardRepresentation k (Fin 3) (Equiv.swap 1 2) diffZeroOne := by
+  have h0 : (v : MonoidAlgebra k (Fin 3)).coeff 0 =
+      -(v : MonoidAlgebra k (Fin 3)).coeff 1 - (v : MonoidAlgebra k (Fin 3)).coeff 2 := by
+    linear_combination coeff_add_coeff_add_coeff v
+  apply Subtype.ext
+  rw [Submodule.coe_sub, Submodule.coe_smul, Submodule.coe_smul, coe_diffZeroOne,
+    coe_standardRepresentation_swap_one_two_diffZeroOne]
+  ext x
+  fin_cases x <;> simp [h0]
 
 /-- **Every endomorphism of the standard representation of `S₃` is a scalar**, over every
 field. -/
 theorem exists_eq_smul_id_standardRepresentation_fin_three
     (f : IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3))) :
     ∃ a : k, f = a • IntertwiningMap.id _ := by
-  let u := (diffZeroOne : (augmentationSubrepresentation k (Equiv.Perm (Fin 3))
-    (Fin 3)).toSubmodule)
-  let ρ := standardRepresentation k (Fin 3)
-  have hu : ρ (Equiv.swap 0 1) u = -u := by
-    apply Subtype.ext
-    ext x
-    rw [coeff_standardRepresentation_apply, Equiv.swap_inv, Equiv.Perm.smul_def]
-    fin_cases x <;> simp [u, coe_diffZeroOne, Equiv.swap_apply_def]
-  have h1 : f u = (f u : MonoidAlgebra k (Fin 3)).coeff 0 • u :=
-    eq_smul_diffZeroOne_of_swap _ (by rw [← f.isIntertwining, hu, map_neg])
-  set a := (f u : MonoidAlgebra k (Fin 3)).coeff 0
-  have h2 : f (ρ (Equiv.swap 1 2) u) = a • ρ (Equiv.swap 1 2) u := by
+  have h1 : f diffZeroOne = (f diffZeroOne : MonoidAlgebra k (Fin 3)).coeff 0 • diffZeroOne :=
+    eq_smul_diffZeroOne_of_swap _ (by
+      rw [← f.isIntertwining, standardRepresentation_swap_zero_one_diffZeroOne, map_neg])
+  set a := (f diffZeroOne : MonoidAlgebra k (Fin 3)).coeff 0
+  have h2 : f (standardRepresentation k (Fin 3) (Equiv.swap 1 2) diffZeroOne) =
+      a • standardRepresentation k (Fin 3) (Equiv.swap 1 2) diffZeroOne := by
     rw [f.isIntertwining, h1, map_smul]
   refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
-  -- `u = δ₀ - δ₁` and `(1 2) u = δ₀ - δ₂` span: `v = -v₁ • u - v₂ • (1 2) u`.
-  have hv : v = -(v : MonoidAlgebra k (Fin 3)).coeff 1 • u -
-      (v : MonoidAlgebra k (Fin 3)).coeff 2 • ρ (Equiv.swap 1 2) u := by
-    have hs := coeff_add_coeff_add_coeff v
-    apply Subtype.ext
-    ext x
-    simp only [Submodule.coe_sub, Submodule.coe_smul, MonoidAlgebra.coeff_sub,
-      MonoidAlgebra.coeff_smul, ρ]
-    fin_cases x
-    · simp [u, coe_diffZeroOne, Equiv.swap_apply_def]
-      linear_combination hs
-    · simp [u, coe_diffZeroOne, Equiv.swap_apply_def]
-    · simp [u, coe_diffZeroOne, Equiv.swap_apply_def]
-  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply, hv, map_sub,
-    map_smul, map_smul, h1, h2, IntertwiningMap.smul_apply]
+  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
+    eq_neg_smul_diffZeroOne_sub_smul v, map_sub, map_smul, map_smul, h1, h2,
+    IntertwiningMap.smul_apply]
   simp [smul_sub, smul_smul, mul_comm]
 
 /-- **The endomorphism ring of the standard representation of `S₃` is the field of scalars**,
