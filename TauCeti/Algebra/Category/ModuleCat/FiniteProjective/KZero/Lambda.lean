@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.PicardGroup
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
-import TauCeti.RingTheory.PicardGroup.RankOne
 
 /-!
 # The exterior pre-λ structure on projective `K₀`
@@ -33,8 +32,8 @@ into products: `λ_t [P ⊕ Q] = λ_t [P] λ_t [Q]`. It therefore extends from t
 to a homomorphism from the additive group of `K₀(R)` to the multiplicative group of power series
 with constant coefficient `1`, whose coefficients are the operations `λⁿ` of a pre-λ structure on
 `K₀(R)`, the exterior pre-λ structure. On a virtual class it is given by the formal inverse,
-`λ_t ([P] - [Q]) = λ_t [P] / λ_t [Q]` (`TauCeti.PreLambdaStructure.totalSeries_sub`), and the
-operations `λⁿ`, `n ≥ 2`, are not additive.
+`λ_t ([P] - [Q]) = λ_t [P] / λ_t [Q]` (`TauCeti.PreLambdaStructure.totalSeries_sub`), and, when
+`R` is nonzero, the operations `λⁿ`, `n ≥ 2`, are not additive.
 
 The exterior powers of `P` vanish above its rank at every prime, so the class of a module of rank
 at most one at every prime, for instance an invertible module or `R` itself, is a line element:
@@ -44,9 +43,10 @@ at most one at every prime, for instance an invertible module or `R` itself, is 
 
 The structure is natural. Extension of scalars along a ring homomorphism `R →+* S` is a morphism
 of exterior pre-λ structures, because exterior powers commute with base change
-(`exteriorPower.baseChangeEquiv`). The rank `K₀(R) →+* H(R)`, valued in the locally constant
-integer functions on `Spec R`, is a morphism to the pointwise binomial structure, because the
-rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P choose n)` (`exteriorPower.rankAtStalk_eq_choose`).
+(`RingHom.balancedExtensionExteriorPowerEquiv`). The rank `K₀(R) →+* H(R)`, valued in the
+locally constant integer functions on `Spec R`, is a morphism to the pointwise binomial
+structure, because the rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P choose n)`
+(`exteriorPower.rankAtStalk_eq_choose`).
 
 ## Main definitions
 
@@ -58,6 +58,8 @@ rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P choose n)` (`exteriorPower
 
 ## Main results
 
+* `TauCeti.FiniteProjectiveModules.splitK0_of_exteriorPower_zero` and
+  `TauCeti.FiniteProjectiveModules.splitK0_of_exteriorPower_one`: `[⋀⁰ P] = 1` and `[⋀¹ P] = [P]`.
 * `TauCeti.FiniteProjectiveModules.exteriorLambda_lambda_of`: `λⁿ [P] = [⋀ⁿ P]`, and
   `TauCeti.FiniteProjectiveModules.totalSeries_exteriorLambda_of`: `λ_t [P] = ∑ₙ [⋀ⁿ P] tⁿ`.
 * `TauCeti.FiniteProjectiveModules.eq_exteriorLambda`: the exterior pre-λ structure is the only
@@ -79,7 +81,6 @@ rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P choose n)` (`exteriorPower
 public noncomputable section
 
 open CategoryTheory Limits MonoidalCategory PowerSeries
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -88,6 +89,24 @@ namespace FiniteProjectiveModules
 universe u
 
 variable (R : Type u) [CommRing R]
+
+/-! ### Classes of exterior powers -/
+
+variable {R} in
+/-- The class of the zeroth exterior power is `1 = [R]`. -/
+@[simp]
+theorem splitK0_of_exteriorPower_zero (P : (finiteProjectiveModules R).FullSubcategory) :
+    SplitK0.of.{u} (exteriorPower P 0) = 1 := by
+  rw [← splitK0_of_self R]
+  exact SplitK0.of_congr
+    (ObjectProperty.isoMk _ (_root_.exteriorPower.zeroEquiv R P.obj).toModuleIso)
+
+variable {R} in
+/-- The class of the first exterior power is the class of the module. -/
+@[simp]
+theorem splitK0_of_exteriorPower_one (P : (finiteProjectiveModules R).FullSubcategory) :
+    SplitK0.of.{u} (exteriorPower P 1) = SplitK0.of.{u} P :=
+  SplitK0.of_congr (ObjectProperty.isoMk _ (_root_.exteriorPower.oneEquiv R P.obj).toModuleIso)
 
 /-! ### The total exterior operation on classes of modules -/
 
@@ -98,15 +117,11 @@ private def exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
 
 private theorem constantCoeff_exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
     constantCoeff (exteriorSeries R P) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, exteriorSeries, coeff_mk, ← splitK0_of_self R]
-  exact SplitK0.of_congr
-    (ObjectProperty.isoMk _ (_root_.exteriorPower.zeroEquiv R P.obj).toModuleIso)
+  rw [← coeff_zero_eq_constantCoeff_apply, exteriorSeries, coeff_mk, splitK0_of_exteriorPower_zero]
 
 private theorem coeff_one_exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
     coeff 1 (exteriorSeries R P) = SplitK0.of.{u} P := by
-  rw [exteriorSeries, coeff_mk]
-  exact SplitK0.of_congr
-    (ObjectProperty.isoMk _ (_root_.exteriorPower.oneEquiv R P.obj).toModuleIso)
+  rw [exteriorSeries, coeff_mk, splitK0_of_exteriorPower_one]
 
 /-- The sum formula: `∑ₙ [⋀ⁿ (P ⊕ Q)] tⁿ = (∑ₙ [⋀ⁿ P] tⁿ) (∑ₙ [⋀ⁿ Q] tⁿ)`. -/
 private theorem exteriorSeries_biprod (P Q : (finiteProjectiveModules R).FullSubcategory) :
@@ -159,15 +174,10 @@ private theorem exteriorTotalHom_of (P : (finiteProjectiveModules R).FullSubcate
 private theorem constantCoeff_exteriorTotalHom
     (x : Multiplicative (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)) :
     constantCoeff (exteriorTotalHom R x) = 1 := by
-  induction x using Multiplicative.rec with | ofAdd x => ?_
-  induction x using SplitK0.induction_on with
-  | zero => simp
-  | of P => rw [exteriorTotalHom_of, constantCoeff_exteriorSeries]
-  | add a b ha hb => rw [ofAdd_add, map_mul, map_mul, ha, hb, mul_one]
-  | neg a ha =>
-    have h := congrArg constantCoeff (map_mul (exteriorTotalHom R) (.ofAdd (-a)) (.ofAdd a))
-    rwa [← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one, map_one, map_mul, ha, mul_one,
-      eq_comm] at h
+  -- The constant coefficient of the total operation is a homomorphism, trivial on generators.
+  have h : (constantCoeff.toMonoidHom.comp (exteriorTotalHom R)).toAdditiveRight = 0 :=
+    SplitK0.hom_ext fun P ↦ by simp [exteriorTotalHom_of, constantCoeff_exteriorSeries]
+  exact congrArg Additive.toMul (DFunLike.congr_fun h x.toAdd)
 
 private theorem coeff_one_exteriorTotalHom
     (x : Multiplicative (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)) :
@@ -288,18 +298,6 @@ universe u
 
 variable {R S : Type u} [CommRing R] [CommRing S]
 
-/-- Extension of scalars commutes with exterior powers: `S ⊗_R ⋀ⁿ P ≃ ⋀ⁿ (S ⊗_R P)`. -/
-private def balancedExtensionExteriorPowerEquiv (f : R →+* S)
-    (P : (finiteProjectiveModules R).FullSubcategory) (n : ℕ) :
-    BalancedExtension f (exteriorPower P n).obj ≃ₗ[S]
-      (exteriorPower (f.finiteProjectiveModulesExtendScalars.obj P) n).obj :=
-  let := f.toAlgebra
-  let e : S ⊗[R] P.obj ≃ₗ[S] (f.finiteProjectiveModulesExtendScalars.obj P).obj :=
-    (BalancedExtension.tensorProductEquiv R S P.obj).symm.trans
-      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P)).symm.toLinearEquiv
-  (BalancedExtension.tensorProductEquiv R S _).trans <|
-    (_root_.exteriorPower.baseChangeEquiv R P.obj S n).trans (e.exteriorPower n)
-
 /-- **Extension of scalars is a morphism of exterior pre-λ structures.** Along a ring
 homomorphism `f : R →+* S`, the ring homomorphism `K₀(R) →+* K₀(S)` induced by extension of
 scalars commutes with every `λⁿ`, since `S ⊗_R ⋀ⁿ P ≅ ⋀ⁿ (S ⊗_R P)`. -/
@@ -310,7 +308,7 @@ def finiteProjectiveModulesExteriorLambdaHom (f : R →+* S) :
     ext n
     simp only [coeff_map, PreLambdaStructure.coeff_totalSeries, exteriorLambda_lambda_of,
       finiteProjectiveModulesSplitK0Extend_of]
-    exact SplitK0.of_extendScalars_obj (balancedExtensionExteriorPowerEquiv f P n)
+    exact SplitK0.of_extendScalars_obj (f.balancedExtensionExteriorPowerEquiv P n)
 
 @[simp]
 theorem coe_finiteProjectiveModulesExteriorLambdaHom (f : R →+* S) :
