@@ -97,6 +97,20 @@ when slot one carries the zero label, and with slot one otherwise. -/
 def smoothingSwap (v : W.Vertex) : Perm (Fin 3) :=
   if W.edgeLabel (W.ends (v, 1)).1 = 0 then swap 0 2 else swap 0 1
 
+theorem smoothingSwap_of_edgeLabel_eq_zero {v : W.Vertex} (h : W.edgeLabel (W.ends (v, 1)).1 = 0) :
+    W.smoothingSwap v = swap 0 2 := by
+  simp [smoothingSwap, h]
+
+theorem smoothingSwap_of_edgeLabel_ne_zero {v : W.Vertex} (h : W.edgeLabel (W.ends (v, 1)).1 ≠ 0) :
+    W.smoothingSwap v = swap 0 1 := by
+  simp [smoothingSwap, h]
+
+theorem smoothingSwap_smoothingSwap (v : W.Vertex) (i : Fin 3) :
+    W.smoothingSwap v (W.smoothingSwap v i) = i := by
+  by_cases h : W.edgeLabel (W.ends (v, 1)).1 = 0
+  · rw [W.smoothingSwap_of_edgeLabel_eq_zero h, swap_apply_self]
+  · rw [W.smoothingSwap_of_edgeLabel_ne_zero h, swap_apply_self]
+
 /-- Passing through a vertex: each end goes to the end in the exchanged slot at its vertex.
 At a smoothed vertex this joins the two nonzero ends and fixes the zero end. -/
 def smoothEnd : Perm W.End :=
@@ -112,10 +126,7 @@ def smoothEnd : Perm W.End :=
 
 @[simp] theorem smoothEnd_smoothEnd (d : W.End) : W.smoothEnd (W.smoothEnd d) = d := by
   obtain ⟨⟨v, i⟩, rfl⟩ := W.ends.surjective d
-  have h : W.smoothingSwap v (W.smoothingSwap v i) = i := by
-    unfold smoothingSwap
-    split_ifs <;> exact swap_apply_self _ _ _
-  simp [h]
+  simp [smoothingSwap_smoothingSwap]
 
 /-- The ends at retained vertices, indexed by the retained vertices and their local slots. -/
 def retainedSlotEquiv : {v // W.IsNonzeroVertex v} × Fin 3 ≃
@@ -126,9 +137,20 @@ def retainedSlotEquiv : {v // W.IsNonzeroVertex v} × Fin 3 ≃
 @[simp] theorem retainedSlotEquiv_apply_coe (x : {v // W.IsNonzeroVertex v} × Fin 3) :
     (W.retainedSlotEquiv x).val = W.ends (x.1.val, x.2) := (rfl)
 
+@[simp] theorem retainedSlotEquiv_symm_apply_fst_coe
+    (d : {d : W.End // W.IsNonzeroVertex (W.incident d)}) :
+    (W.retainedSlotEquiv.symm d).1.val = W.incident d.val :=
+  (W.incident_def d.val).symm
+
+@[simp] theorem retainedSlotEquiv_symm_apply_snd
+    (d : {d : W.End // W.IsNonzeroVertex (W.incident d)}) :
+    (W.retainedSlotEquiv.symm d).2 = (W.ends.symm d.val).2 := (rfl)
+
 /-- The edge reached from `e` by passing through the vertex at its end of direction `b`. -/
 def stepEdge (b : Bool) (e : W.Edge) : W.Edge :=
   (W.smoothEnd (e, b)).1
+
+theorem stepEdge_def (b : Bool) (e : W.Edge) : W.stepEdge b e = (W.smoothEnd (e, b)).1 := (rfl)
 
 variable [IsDedekindFiniteAddMonoid Λ] [Subsingleton (AddUnits Λ)]
 
@@ -143,10 +165,10 @@ theorem smoothEnd_snd_and_edgeLabel {d : W.End} (hd : W.edgeLabel d.1 ≠ 0)
   have hrule := W.isLabeling.add_eq v
   have h1 := W.orientation_one v
   have h2 := W.orientation_two v
-  rw [smoothEnd_ends, smoothingSwap]
+  rw [smoothEnd_ends]
   by_cases ha : W.edgeLabel (W.ends (v, 1)).1 = 0
-  · rw [ha, zero_add] at hrule
-    simp only [ha, ↓reduceIte]
+  · rw [W.smoothingSwap_of_edgeLabel_eq_zero ha]
+    rw [ha, zero_add] at hrule
     fin_cases i
     · simp [h2, hrule]
     · exact absurd ha hd
@@ -157,7 +179,7 @@ theorem smoothEnd_snd_and_edgeLabel {d : W.End} (hd : W.edgeLabel d.1 ≠ 0)
       · exact absurd hj ha
       · exact hj
     rw [hb, add_zero] at hrule
-    simp only [ha, ↓reduceIte]
+    rw [W.smoothingSwap_of_edgeLabel_ne_zero ha]
     fin_cases i
     · simp [h1, hrule]
     · simp [h1, hrule]
@@ -188,7 +210,7 @@ theorem incident_stepEdge {b : Bool} {e : W.Edge} (he : W.edgeLabel e ≠ 0)
 theorem stepEdge_not_stepEdge {b : Bool} {e : W.Edge} (he : W.edgeLabel e ≠ 0)
     (hv : ¬W.IsNonzeroVertex (W.incident (e, b))) :
     W.stepEdge (!b) (W.stepEdge b e) = e := by
-  rw [stepEdge, ← smoothEnd_eq_stepEdge he hv, smoothEnd_smoothEnd]
+  rw [stepEdge_def, ← smoothEnd_eq_stepEdge he hv, smoothEnd_smoothEnd]
 
 /-! ### Chains through smoothed vertices
 
@@ -223,6 +245,15 @@ theorem iterate_stepEdge_not_iterate_stepEdge {b : Bool} {e : W.Edge}
     congr 1
     omega
 
+/-- After a step through a vertex that is not retained, the next edge starts, in the opposite
+direction, at the vertex just passed. -/
+theorem incident_iterate_succ_stepEdge {b : Bool} {e : W.Edge} (he : W.edgeLabel e ≠ 0) {k : ℕ}
+    (h : ∀ m ≤ k, ¬W.IsNonzeroVertex (W.incident ((W.stepEdge b)^[m] e, b))) :
+    W.incident ((W.stepEdge b)^[k + 1] e, !b) = W.incident ((W.stepEdge b)^[k] e, b) := by
+  rw [Function.iterate_succ_apply']
+  exact incident_stepEdge ((edgeLabel_iterate_stepEdge he fun m hm ↦ h m hm.le).trans_ne he)
+    (h k le_rfl)
+
 /-- A chain starting at a retained vertex reaches a retained vertex again. -/
 theorem exists_isNonzeroVertex_iterate_stepEdge (b : Bool) {e : W.Edge}
     (he : W.IsNonzeroVertex (W.incident (e, b))) :
@@ -242,9 +273,8 @@ theorem exists_isNonzeroVertex_iterate_stepEdge (b : Bool) {e : W.Edge}
       iterate_stepEdge_not_iterate_stepEdge hl (fun m _ ↦ h m) hlt.le, Nat.sub_self,
       Function.iterate_zero_apply] at hback
     obtain ⟨k, hk⟩ : ∃ k, j - i = k + 1 := ⟨j - i - 1, by omega⟩
-    rw [hk, Function.iterate_succ_apply'] at hback
-    have hinc := incident_stepEdge ((edgeLabel_iterate_stepEdge hl fun m _ ↦ h m).trans_ne hl)
-      (h k)
+    rw [hk] at hback
+    have hinc := incident_iterate_succ_stepEdge (k := k) hl fun m _ ↦ h m
     rw [Bool.not_not, ← hback] at hinc
     exact h k (hinc ▸ he)
   rcases Nat.lt_or_gt_of_ne hij with hlt | hlt
@@ -301,13 +331,8 @@ theorem chainEnd_chainEnd (b : Bool)
     refine ⟨?_, fun m hm ↦ ?_⟩
     · rw [hback k le_rfl, Nat.sub_self, Function.iterate_zero_apply, Bool.not_not]
       exact e.property
-    · rw [hback m hm.le, Bool.not_not]
-      obtain ⟨j, hj⟩ : ∃ j, k - m = j + 1 := ⟨k - m - 1, by omega⟩
-      rw [hj, Function.iterate_succ_apply']
-      have hinc := incident_stepEdge ((edgeLabel_iterate_stepEdge hl fun m' hm' ↦
-        hmin m' (by omega)).trans_ne hl) (hmin j (by omega))
-      rw [Bool.not_not] at hinc
-      rw [hinc]
+    · obtain ⟨j, hj⟩ : ∃ j, k - m = j + 1 := ⟨k - m - 1, by omega⟩
+      rw [hback m hm.le, hj, incident_iterate_succ_stepEdge hl fun m' hm' ↦ hmin m' (by omega)]
       exact hmin j (by omega)
   rw [chainEnd_coe, hfind, hback k le_rfl, Nat.sub_self, Function.iterate_zero_apply]
 
@@ -397,9 +422,9 @@ theorem edgeLabel_closedChainSucc (e : W.ClosedChainEdge) :
 /-- Labels are constant along a closed chain. -/
 theorem edgeLabel_pow_closedChainSucc (n : ℕ) (e : W.ClosedChainEdge) :
     W.edgeLabel ((W.closedChainSucc ^ n) e).val = W.edgeLabel e.val := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ', Perm.mul_apply, edgeLabel_closedChainSucc, ih]
+  rw [Perm.coe_pow]
+  exact congrFun (Function.iterate_invariant (g := fun x : W.ClosedChainEdge ↦ W.edgeLabel x.val)
+    (funext W.edgeLabel_closedChainSucc) n) e
 
 /-- The closed chains of nonzero edges through smoothed vertices only: the cycles of the
 forward chain successor. -/
@@ -439,6 +464,26 @@ def retainedEndEquiv : {d : W.End // W.IsNonzeroVertex (W.incident d)} ≃
     rintro ⟨e, _ | _⟩
     · rfl
     · simp
+
+@[simp] theorem retainedEndEquiv_apply_false (e : W.Edge)
+    (h : W.IsNonzeroVertex (W.incident (e, false))) :
+    W.retainedEndEquiv ⟨(e, false), h⟩ = (⟨e, by rwa [source_def]⟩, false) := (rfl)
+
+@[simp] theorem retainedEndEquiv_apply_true (e : W.Edge)
+    (h : W.IsNonzeroVertex (W.incident (e, true))) :
+    W.retainedEndEquiv ⟨(e, true), h⟩ = (W.chainEquiv.symm ⟨e, by rwa [target_def]⟩, true) :=
+  (rfl)
+
+@[simp] theorem retainedEndEquiv_symm_apply_false
+    (e : {e : W.Edge // W.IsNonzeroVertex (W.source e)}) :
+    W.retainedEndEquiv.symm (e, false) =
+      ⟨(e.val, false), by simpa only [source_def] using e.property⟩ := (rfl)
+
+@[simp] theorem retainedEndEquiv_symm_apply_true
+    (e : {e : W.Edge // W.IsNonzeroVertex (W.source e)}) :
+    W.retainedEndEquiv.symm (e, true) =
+      ⟨((W.chainEquiv e).val, true), by simpa only [target_def] using (W.chainEquiv e).property⟩ :=
+  (rfl)
 
 @[simp] theorem retainedEndEquiv_snd (d : {d : W.End // W.IsNonzeroVertex (W.incident d)}) :
     (W.retainedEndEquiv d).2 = d.val.2 := by
@@ -497,14 +542,14 @@ theorem edgeLabel_eraseZero_ends_fst (v : {v // W.IsNonzeroVertex v}) (i : Fin 3
 /-- An erased edge starts at the source of the first edge of its chain. -/
 @[simp] theorem eraseZero_source_coe (e : W.eraseZero.Edge) :
     (W.eraseZero.source e).val = W.source e.val := by
-  simp [ClosedWeb.source_def, ClosedWeb.incident_def, retainedEndEquiv, retainedSlotEquiv,
-    prodSubtypeFstEquivSubtypeProd]
+  rw [source_def, incident_def, Equiv.symm_trans_apply, retainedEndEquiv_symm_apply_false,
+    retainedSlotEquiv_symm_apply_fst_coe, source_def]
 
 /-- An erased edge ends at the target of the last edge of its chain. -/
 @[simp] theorem eraseZero_target_coe (e : W.eraseZero.Edge) :
     (W.eraseZero.target e).val = W.target (W.chainEquiv e).val := by
-  simp [ClosedWeb.target_def, ClosedWeb.incident_def, retainedEndEquiv, retainedSlotEquiv,
-    prodSubtypeFstEquivSubtypeProd]
+  rw [target_def, incident_def, Equiv.symm_trans_apply, retainedEndEquiv_symm_apply_true,
+    retainedSlotEquiv_symm_apply_fst_coe, target_def]
 
 theorem eraseZero_edgeLabel (e : {e // W.IsNonzeroVertex (W.source e)}) :
     W.eraseZero.edgeLabel e = W.edgeLabel e.val := (rfl)
@@ -605,7 +650,12 @@ variable [AddMonoid Λ] {W : LabeledClosedWeb.{u} Λ} {V : LabeledClosedWeb.{v} 
 
 @[simp] theorem smoothingSwap_vertex (x : W.Vertex) :
     V.smoothingSwap (f.vertex x) = W.smoothingSwap x := by
-  rw [smoothingSwap, smoothingSwap, ClosedWeb.Iso.map_ends_apply f.toIso, f.edgeLabel_edge]
+  have h : V.edgeLabel (V.ends (f.vertex x, 1)).1 = W.edgeLabel (W.ends (x, 1)).1 := by
+    rw [ClosedWeb.Iso.map_ends_apply f.toIso, f.edgeLabel_edge]
+  by_cases h0 : W.edgeLabel (W.ends (x, 1)).1 = 0
+  · rw [V.smoothingSwap_of_edgeLabel_eq_zero (h.trans h0), W.smoothingSwap_of_edgeLabel_eq_zero h0]
+  · rw [V.smoothingSwap_of_edgeLabel_ne_zero (h.trans_ne h0),
+      W.smoothingSwap_of_edgeLabel_ne_zero h0]
 
 theorem smoothEnd_edge (e : W.Edge) (b : Bool) :
     V.smoothEnd (f.edge e, b) = (f.edge (W.smoothEnd (e, b)).1, (W.smoothEnd (e, b)).2) := by
@@ -616,7 +666,7 @@ theorem smoothEnd_edge (e : W.Edge) (b : Bool) :
 
 theorem stepEdge_edge (b : Bool) (e : W.Edge) :
     V.stepEdge b (f.edge e) = f.edge (W.stepEdge b e) := by
-  simp only [stepEdge, smoothEnd_edge]
+  rw [stepEdge_def, stepEdge_def, smoothEnd_edge]
 
 theorem iterate_stepEdge_edge (b : Bool) (n : ℕ) (e : W.Edge) :
     (V.stepEdge b)^[n] (f.edge e) = f.edge ((W.stepEdge b)^[n] e) :=
@@ -665,10 +715,9 @@ theorem closedChainSucc_closedChainEdgeEquiv (e : W.ClosedChainEdge) :
 theorem pow_closedChainSucc_closedChainEdgeEquiv (n : ℕ) (e : W.ClosedChainEdge) :
     (V.closedChainSucc ^ n) (f.closedChainEdgeEquiv e) =
       f.closedChainEdgeEquiv ((W.closedChainSucc ^ n) e) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [pow_succ', Perm.mul_apply, ih, closedChainSucc_closedChainEdgeEquiv,
-      pow_succ', Perm.mul_apply]
+  rw [Perm.coe_pow, Perm.coe_pow]
+  exact (Function.Semiconj.iterate_right
+    (fun e ↦ (f.closedChainSucc_closedChainEdgeEquiv e).symm) n e).symm
 
 theorem sameCycle_closedChainEdgeEquiv_iff (e e' : W.ClosedChainEdge) :
     V.closedChainSucc.SameCycle (f.closedChainEdgeEquiv e) (f.closedChainEdgeEquiv e') ↔
@@ -687,10 +736,13 @@ def closedChainEquiv : W.ClosedChain ≃ V.ClosedChain :=
   Quotient.congr f.closedChainEdgeEquiv fun e e' ↦
     (f.sameCycle_closedChainEdgeEquiv_iff e e').symm
 
+@[simp] theorem closedChainEquiv_mk (e : W.ClosedChainEdge) :
+    f.closedChainEquiv ⟦e⟧ = ⟦f.closedChainEdgeEquiv e⟧ := (rfl)
+
 @[simp] theorem closedChainLabel_closedChainEquiv (c : W.ClosedChain) :
     V.closedChainLabel (f.closedChainEquiv c) = W.closedChainLabel c := by
   induction c using Quotient.ind
-  simp [closedChainEquiv]
+  simp
 
 /-- Zero-label erasure respects isomorphisms of labelled webs. -/
 def eraseZero : W.eraseZero.Iso V.eraseZero where
@@ -704,13 +756,25 @@ def eraseZero : W.eraseZero.Iso V.eraseZero where
         ⟨(f.edge (W.retainedSlotEquiv (x, i)).val.1, (W.retainedSlotEquiv (x, i)).val.2),
           by simpa using (W.retainedSlotEquiv (x, i)).property⟩ :=
       Subtype.ext (ClosedWeb.Iso.map_ends_apply f.toIso x.val i)
-    rw [eraseZero_ends_apply, eraseZero_ends_apply, h, retainedEndEquiv_edge]
-    rfl
+    rw [eraseZero_ends_apply, eraseZero_ends_apply, h, retainedEndEquiv_edge,
+      Equiv.subtypeEquiv_apply]
   edgeLabel_edge e := f.edgeLabel_edge e.val
   circleLabel_circle := by
     rintro (c | c)
     · exact f.circleLabel_circle c.val
     · exact f.closedChainLabel_closedChainEquiv c
+
+@[simp] theorem eraseZero_vertex_coe (x : W.eraseZero.Vertex) :
+    (f.eraseZero.vertex x).val = f.vertex x.val := (rfl)
+
+@[simp] theorem eraseZero_edge_coe (e : W.eraseZero.Edge) :
+    (f.eraseZero.edge e).val = f.edge e.val := (rfl)
+
+@[simp] theorem eraseZero_circle_inl (c : {c // W.circleLabel c ≠ 0}) :
+    f.eraseZero.circle (Sum.inl c) = Sum.inl ⟨f.circle c.val, by simpa using c.property⟩ := (rfl)
+
+@[simp] theorem eraseZero_circle_inr (c : W.ClosedChain) :
+    f.eraseZero.circle (Sum.inr c) = Sum.inr (f.closedChainEquiv c) := (rfl)
 
 end Iso
 
@@ -721,8 +785,8 @@ section Theta
 variable [AddMonoid Λ] {a : Λ}
 
 theorem smoothingSwap_theta_zero (ha : a ≠ 0) (v : Bool) :
-    (theta a 0).smoothingSwap v = swap 0 1 := by
-  simp [smoothingSwap, ha]
+    (theta a 0).smoothingSwap v = swap 0 1 :=
+  smoothingSwap_of_edgeLabel_ne_zero _ (by simpa using ha)
 
 theorem not_isNonzeroVertex_theta_zero (v : Bool) : ¬(theta a 0).IsNonzeroVertex v :=
   fun h ↦ h 2 (by simp)
@@ -732,7 +796,7 @@ edge zero. -/
 theorem stepEdge_theta_zero_one (ha : a ≠ 0) : (theta a 0).stepEdge true 1 = 0 := by
   have h : ((1 : Fin 3), true) = ClosedWeb.theta.ends (false, 1) := by
     simp
-  rw [stepEdge, h, smoothEnd_ends, smoothingSwap_theta_zero ha, ClosedWeb.theta_ends_apply]
+  rw [stepEdge_def, h, smoothEnd_ends, smoothingSwap_theta_zero ha, ClosedWeb.theta_ends_apply]
   simp
 
 variable [IsDedekindFiniteAddMonoid Λ] [Subsingleton (AddUnits Λ)]
