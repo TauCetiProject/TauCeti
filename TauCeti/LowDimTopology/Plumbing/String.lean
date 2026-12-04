@@ -27,7 +27,7 @@ difference, and identifies the string of the reversed list with the reindexed st
 
 ## Main results
 
-* `TauCeti.stringPlumbing_isNegativeDefinite`: a string whose digits are all at least `2` is
+* `TauCeti.isNegativeDefinite_stringPlumbing`: a string whose digits are all at least `2` is
   negative definite.
 * `TauCeti.stringPlumbing_mulVec_apply`: the intersection numbers of `∑ f (i + 1) Cᵢ` with the
   spheres are the second differences `f j + f (j + 2) - L[j] * f (j + 1)` when `f` vanishes at
@@ -83,18 +83,18 @@ theorem stringPlumbing_degree (L : List ℕ) (i : Fin L.length) :
       (if 0 < (i : ℕ) then 1 else 0) + (if (i : ℕ) + 1 < L.length then 1 else 0) :=
   degree_pathGraph i
 
-/-- **A string of spheres of framing at most `-2` is negative definite.** The path graph is
-connected, every framing is at most minus the degree, and an end sphere, which has at most one
-neighbour, satisfies this strictly. -/
-theorem stringPlumbing_isNegativeDefinite {L : List ℕ} (hL : ∀ b ∈ L, 2 ≤ b) :
+/-- **A string of spheres of framing at most `-2` is negative definite.** -/
+theorem isNegativeDefinite_stringPlumbing {L : List ℕ} (hL : ∀ b ∈ L, 2 ≤ b) :
     (stringPlumbing L).IsNegativeDefinite := by
+  -- The path graph is connected, every framing is at most minus the degree, and an end sphere,
+  -- which has at most one neighbour, satisfies this strictly.
   rcases Nat.eq_zero_or_pos L.length with hlen | hlen
   · rw [PlumbingGraph.isNegativeDefinite_iff_forall_intersectionForm_self_neg]
     intro x hx
     exact absurd (funext fun i => absurd i.isLt (by omega)) hx
   · have hdig (i : Fin L.length) : (2 : ℤ) ≤ L[i] := by exact_mod_cast hL _ (List.getElem_mem _)
-    refine (stringPlumbing L).isNegativeDefinite_of_preconnected (preconnected_pathGraph _)
-      (fun i => ?_) (i₀ := ⟨0, hlen⟩) ?_
+    refine (stringPlumbing L).isNegativeDefinite_of_preconnected_of_weight_add_degree_nonpos
+      (preconnected_pathGraph _) (fun i => ?_) (i₀ := ⟨0, hlen⟩) ?_
     · have := hdig i
       rw [stringPlumbing_weight, stringPlumbing_degree]
       split_ifs <;> push_cast <;> omega

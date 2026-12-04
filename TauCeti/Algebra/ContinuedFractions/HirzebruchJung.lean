@@ -630,17 +630,33 @@ theorem hjExpansion_reverse {n r r' : ℕ} (hr : r < n) (hr' : r' < n)
 theorem hjExpansion_one_right {n : ℕ} (hn : 1 < n) : hjExpansion n 1 = [n] := by
   rw [hjExpansion_of_lt Nat.one_pos hn, ceilDiv_one, mul_one, Nat.sub_self, hjExpansion_zero]
 
+private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : 0 < m) :
+    hjExpansion ((k + 1) * m + m') (k * m + m') =
+      List.replicate k 2 ++ hjExpansion (m + m') m' := by
+  induction k with
+  | zero => simp
+  | succ j ih =>
+    have hm_add : (j + 2) * m = (j + 1) * m + m := by ring
+    have hm_le : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
+    have hv0 : 0 < (j + 1) * m + m' := by
+      have : 1 * m ≤ (j + 1) * m := Nat.mul_le_mul_right m (by omega)
+      omega
+    have hvu : (j + 1) * m + m' < (j + 2) * m + m' := by omega
+    have hdiv : ((j + 2) * m + m') ⌈/⌉ ((j + 1) * m + m') = 2 :=
+      (Nat.ceilDiv_eq_iff hv0).mpr ⟨by omega, by omega⟩
+    have hrem_le : (j + 2) * m + m' ≤ 2 * ((j + 1) * m + m') := by omega
+    have hrem : 2 * ((j + 1) * m + m') - ((j + 2) * m + m') = j * m + m' := by
+      zify [hrem_le]
+      ring
+    have hadd : (j + 1 + 1) * m + m' = (j + 2) * m + m' := by ring
+    rw [hadd, hjExpansion_of_lt hv0 hvu, hdiv, hrem, ih]
+    simp [List.replicate_succ]
+
 /-- The expansion of `n / (n - 1)` is `n - 1` digits `2`. -/
 theorem hjExpansion_self_sub_one (n : ℕ) : hjExpansion n (n - 1) = List.replicate (n - 1) 2 := by
-  induction n with
+  cases n with
   | zero => simp
-  | succ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · simp
-    · have hceil : (m + 1) ⌈/⌉ m = 2 := (Nat.ceilDiv_eq_iff hm).mpr ⟨by omega, by omega⟩
-      have hrem : 2 * m - (m + 1) = m - 1 := by omega
-      rw [Nat.add_sub_cancel, hjExpansion_of_lt hm (by omega), hceil, hrem, ih,
-        ← List.replicate_succ, Nat.sub_add_cancel hm]
+  | succ k => simpa using hjExpansion_replicate_two k 1 0 Nat.one_pos
 
 /-! ### The linear recurrence driven by a digit list -/
 
@@ -709,40 +725,36 @@ theorem hjSeq_mul_sub_mul {R : Type*} [CommRing R] {L : List ℕ} {i : ℕ} (hi 
     simp only [nsmul_eq_mul]
     ring
 
+private theorem ceilDiv_nsmul_sub_eq_natCast {n r : ℕ} (h : n ≤ n ⌈/⌉ r * r) :
+    (n ⌈/⌉ r) • (r : ℤ) - n = ((n ⌈/⌉ r * r - n : ℕ) : ℤ) := by
+  rw [nsmul_eq_mul]
+  push_cast [h]
+  ring
+
 /-- Started from `(n, r)`, the recurrence on `hjExpansion n r` ends at the last nonzero remainder
 `gcd n r` of the Hirzebruch–Jung algorithm. -/
-theorem hjSeq_hjExpansion_length {n r : ℕ} (hr : 0 < r) (h : r < n) :
+theorem hjSeq_hjExpansion_length {n r : ℕ} (h : r < n) :
     hjSeq (hjExpansion n r) (n : ℤ) r (hjExpansion n r).length = n.gcd r := by
   induction n, r using hjExpansion_ind with
-  | hbase n r hbase => omega
+  | hbase n r hbase =>
+    obtain rfl : r = 0 := by omega
+    simp
   | hstep n r hr0 hnr hnb hr'lt ih =>
-    rw [hjExpansion_of_lt hr0 hnr, List.length_cons, hjSeq_cons_add_one]
-    have hcast : (n ⌈/⌉ r) • (r : ℤ) - n = ((n ⌈/⌉ r * r - n : ℕ) : ℤ) := by
-      rw [nsmul_eq_mul]
-      push_cast [hnb]
-      ring
-    rw [hcast]
-    rcases Nat.eq_zero_or_pos (n ⌈/⌉ r * r - n) with h0 | hpos
-    · rw [h0, hjExpansion_zero, List.length_nil, hjSeq_zero,
-        Nat.gcd_eq_right (Dvd.intro_left (n ⌈/⌉ r) (by omega))]
-    · rw [ih hpos hr'lt, Nat.gcd_mul_right_sub_right hnb, Nat.gcd_comm]
+    rw [hjExpansion_of_lt hr0 hnr, List.length_cons, hjSeq_cons_add_one,
+      ceilDiv_nsmul_sub_eq_natCast hnb, ih hr'lt, Nat.gcd_mul_right_sub_right hnb, Nat.gcd_comm]
 
 /-- Started from `(n, r)`, the recurrence on `hjExpansion n r` reaches the remainder `0` one step
 after the last digit. -/
-theorem hjSeq_hjExpansion_length_add_one {n r : ℕ} (hr : 0 < r) (h : r < n) :
+theorem hjSeq_hjExpansion_length_add_one {n r : ℕ} (h : r < n) :
     hjSeq (hjExpansion n r) (n : ℤ) r ((hjExpansion n r).length + 1) = 0 := by
   induction n, r using hjExpansion_ind with
-  | hbase n r hbase => omega
+  | hbase n r hbase =>
+    obtain rfl : r = 0 := by omega
+    simp
   | hstep n r hr0 hnr hnb hr'lt ih =>
-    rw [hjExpansion_of_lt hr0 hnr, List.length_cons, hjSeq_cons_add_one]
-    have hcast : (n ⌈/⌉ r) • (r : ℤ) - n = ((n ⌈/⌉ r * r - n : ℕ) : ℤ) := by
-      rw [nsmul_eq_mul]
-      push_cast [hnb]
-      ring
-    rw [hcast]
-    rcases Nat.eq_zero_or_pos (n ⌈/⌉ r * r - n) with h0 | hpos
-    · simp [h0]
-    · exact ih hpos hr'lt
+    rw [hjExpansion_of_lt hr0 hnr, List.length_cons, hjSeq_cons_add_one,
+      ceilDiv_nsmul_sub_eq_natCast hnb]
+    exact ih hr'lt
 
 end Recurrence
 
@@ -776,28 +788,6 @@ theorem regToHJ_cons_cons_cons (a b c : ℕ) (rest : List ℕ) :
     regToHJ (a :: b :: c :: rest) =
       (a + 1) :: List.replicate (b - 1) 2 ++ regToHJ ((c + 1) :: rest) := by
   rw [regToHJ]
-
-private lemma hjExpansion_replicate_two (k m m' : ℕ) (hm : 0 < m) :
-    hjExpansion ((k + 1) * m + m') (k * m + m') =
-      List.replicate k 2 ++ hjExpansion (m + m') m' := by
-  induction k with
-  | zero => simp
-  | succ j ih =>
-    have hm_add : (j + 2) * m = (j + 1) * m + m := by ring
-    have hm_le : (j + 2) * m ≤ 2 * ((j + 1) * m) := by nlinarith
-    have hv0 : 0 < (j + 1) * m + m' := by
-      have : 1 * m ≤ (j + 1) * m := Nat.mul_le_mul_right m (by omega)
-      omega
-    have hvu : (j + 1) * m + m' < (j + 2) * m + m' := by omega
-    have hdiv : ((j + 2) * m + m') ⌈/⌉ ((j + 1) * m + m') = 2 :=
-      (Nat.ceilDiv_eq_iff hv0).mpr ⟨by omega, by omega⟩
-    have hrem_le : (j + 2) * m + m' ≤ 2 * ((j + 1) * m + m') := by omega
-    have hrem : 2 * ((j + 1) * m + m') - ((j + 2) * m + m') = j * m + m' := by
-      zify [hrem_le]
-      ring
-    have hadd : (j + 1 + 1) * m + m' = (j + 2) * m + m' := by ring
-    rw [hadd, hjExpansion_of_lt hv0 hvu, hdiv, hrem, ih]
-    simp [List.replicate_succ]
 
 private lemma hjExpansion_mod_step {n r : ℕ} (hr0 : 0 < r) (h : r < n) (hm0 : 0 < n % r) :
     hjExpansion n r =

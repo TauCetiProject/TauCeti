@@ -58,11 +58,17 @@ reverses the string, and leaves `c` and `ℓ` unchanged.
 * `TauCeti.RotationType.IsSwap.hjString_eq`, `TauCeti.RotationType.IsSwap.resolutionLength_eq`,
   `TauCeti.RotationType.IsSwap.localChernSelfIntersection_eq`: a swap reverses the string and
   preserves `ℓ` and `c`.
-* `TauCeti.RotationType.localChernSelfIntersection_of_r_eq_q_sub_one`: `c(q; 1, q - 1) = 0` with
-  `ℓ(q; 1, q - 1) = q - 1`, the `A_{q-1}` singularity.
-* `TauCeti.RotationType.localChernSelfIntersection_of_r_eq_one`:
-  `c(q; 1, 1) = -(q - 2)² / q` with `ℓ = 1`.
-* The values `c(5; 1, 2) = c(5; 1, 3) = -2/5`, `c(12; 1, 5) = -1` and `c(12; 1, 7) = -4/3`.
+* `TauCeti.RotationType.resolutionLength_of_r_eq_q_sub_one`,
+  `TauCeti.RotationType.localChernSelfIntersection_of_r_eq_q_sub_one`: `ℓ(q; 1, q - 1) = q - 1` and
+  `c(q; 1, q - 1) = 0`, the `A_{q-1}` singularity.
+* `TauCeti.RotationType.hjString_of_r_eq_one`,
+  `TauCeti.RotationType.localChernSelfIntersection_of_r_eq_one`: the string of `(q; 1, 1)` is
+  `[q]`, so `ℓ = 1`, and `c(q; 1, 1) = -(q - 2)² / q`.
+* `TauCeti.RotationType.localChernSelfIntersection_of_q_eq_five_of_r_eq_two`,
+  `TauCeti.RotationType.localChernSelfIntersection_of_q_eq_five_of_r_eq_three`,
+  `TauCeti.RotationType.localChernSelfIntersection_of_q_eq_twelve_of_r_eq_five`,
+  `TauCeti.RotationType.localChernSelfIntersection_of_q_eq_twelve_of_r_eq_seven`: the values
+  `c(5; 1, 2) = c(5; 1, 3) = -2/5`, `c(12; 1, 5) = -1` and `c(12; 1, 7) = -4/3`.
 
 ## References
 
@@ -139,7 +145,7 @@ theorem resolutionLength_pos : 0 < t.resolutionLength :=
 /-- The resolution string of a rotation type is negative definite, as it must be for an
 exceptional configuration. -/
 theorem isNegativeDefinite_stringPlumbing : (stringPlumbing t.hjString).IsNegativeDefinite :=
-  stringPlumbing_isNegativeDefinite fun _ => t.two_le_of_mem_hjString
+  TauCeti.isNegativeDefinite_stringPlumbing fun _ => t.two_le_of_mem_hjString
 
 /-! ### The points `Pᵢ` -/
 
@@ -150,6 +156,9 @@ quadrant; the coordinates of `P_{i+1}` give the coefficient of the `i`-th curve 
 cycle. -/
 def chernPoint : ℕ → ℚ × ℚ :=
   hjSeq t.hjString (1, 0) ((t.r : ℚ) / t.q, 1 / (t.q : ℚ))
+
+theorem chernPoint_def :
+    t.chernPoint = hjSeq t.hjString (1, 0) ((t.r : ℚ) / t.q, 1 / (t.q : ℚ)) := (rfl)
 
 @[simp]
 theorem chernPoint_zero : t.chernPoint 0 = (1, 0) :=
@@ -188,13 +197,14 @@ theorem chernPoint_eq (i : ℕ) :
     simp only [div_eq_inv_mul, mul_one]
     rw [hY]
 
-/-- **The last point.** One step after the end of the string the points reach `P_{ℓ+1} = (0, 1)`:
-the remainders of the Hirzebruch–Jung algorithm end at `gcd(q, r) = 1` and then `0`, and the
-determinant of two solutions of the recurrence is constant. -/
+/-- **The last point.** One step after the end of the string the points reach
+`P_{ℓ+1} = (0, 1)`. -/
 theorem chernPoint_length_add_one : t.chernPoint (t.hjString.length + 1) = (0, 1) := by
+  -- The remainders of the Hirzebruch–Jung algorithm end at `gcd(q, r) = 1` and then `0`, and the
+  -- determinant of two solutions of the recurrence is constant.
   have hq : (t.q : ℚ) ≠ 0 := by have := t.two_le_q; positivity
-  have hX₁ := hjSeq_hjExpansion_length_add_one t.r_pos t.r_lt_q
-  have hX₀ := hjSeq_hjExpansion_length t.r_pos t.r_lt_q
+  have hX₁ := hjSeq_hjExpansion_length_add_one t.r_lt_q
+  have hX₀ := hjSeq_hjExpansion_length t.r_lt_q
   have hdet := hjSeq_mul_sub_mul (le_refl (hjExpansion t.q t.r).length) (t.q : ℤ) t.r 0 1
   rw [hX₀, hX₁, Nat.Coprime.gcd_eq_one t.coprime.symm, Nat.cast_one] at hdet
   rw [chernPoint_eq, hjString_def, hX₁]
@@ -244,11 +254,16 @@ def localChernSelfIntersection : ℚ :=
   t.chernCoefficients ⬝ᵥ
     ((stringPlumbing t.hjString).intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ t.chernCoefficients)
 
+theorem localChernSelfIntersection_def :
+    t.localChernSelfIntersection = t.chernCoefficients ⬝ᵥ
+      ((stringPlumbing t.hjString).intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ
+        t.chernCoefficients) := (rfl)
+
 /-- By adjunction, `Z · Z = ∑ⱼ zⱼ (bⱼ - 2)`. -/
 theorem localChernSelfIntersection_eq_sum :
     t.localChernSelfIntersection =
       ∑ j, t.chernCoefficients j * (((t.hjString[j] : ℕ) : ℚ) - 2) := by
-  rw [localChernSelfIntersection, intersectionMatrix_mulVec_chernCoefficients, dotProduct]
+  rw [localChernSelfIntersection_def, intersectionMatrix_mulVec_chernCoefficients, dotProduct]
 
 /-- `Z · Z` as a sum over `j < ℓ` of the points and digits, the form in which it is computed. -/
 theorem localChernSelfIntersection_eq_sum_range :
@@ -268,8 +283,17 @@ def IsSwap (t t' : RotationType) : Prop :=
 
 variable {t}
 
+theorem isSwap_iff {t' : RotationType} : t.IsSwap t' ↔ t'.q = t.q ∧ t.r * t'.r ≡ 1 [MOD t.q] :=
+  Iff.rfl
+
+theorem IsSwap.q_eq {t' : RotationType} (h : t.IsSwap t') : t'.q = t.q :=
+  (isSwap_iff.mp h).1
+
+theorem IsSwap.mul_modEq {t' : RotationType} (h : t.IsSwap t') : t.r * t'.r ≡ 1 [MOD t.q] :=
+  (isSwap_iff.mp h).2
+
 theorem IsSwap.symm {t' : RotationType} (h : t.IsSwap t') : t'.IsSwap t :=
-  ⟨h.1.symm, by rw [h.1, mul_comm]; exact h.2⟩
+  isSwap_iff.mpr ⟨h.q_eq.symm, by rw [h.q_eq, mul_comm]; exact h.mul_modEq⟩
 
 variable (t) in
 /-- Every rotation type has a swap, with `r'` the inverse of `r` modulo `q`. -/
@@ -277,16 +301,16 @@ theorem exists_isSwap : ∃ t' : RotationType, t.IsSwap t' := by
   have : NeZero t.q := ⟨by have := t.two_le_q; omega⟩
   set u : (ZMod t.q)ˣ := (ZMod.unitOfCoprime t.r t.coprime)⁻¹
   refine ⟨⟨t.q, (u : ZMod t.q).val, t.two_le_q, ZMod.val_lt _, ZMod.val_coe_unit_coprime u⟩,
-    rfl, ?_⟩
+    isSwap_iff.mpr ⟨rfl, ?_⟩⟩
   rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_mul, ZMod.natCast_zmod_val, Nat.cast_one,
     ← ZMod.coe_unitOfCoprime t.r t.coprime, ← Units.val_mul, mul_inv_cancel, Units.val_one]
 
 /-- A swap reverses the Hirzebruch–Jung string. -/
 theorem IsSwap.hjString_eq {t' : RotationType} (h : t.IsSwap t') :
     t'.hjString = t.hjString.reverse := by
-  have hr' : t'.r < t.q := h.1 ▸ t'.r_lt_q
-  rw [hjString_def, hjString_def, h.1]
-  exact hjExpansion_reverse t.r_lt_q hr' h.2
+  have hr' : t'.r < t.q := h.q_eq ▸ t'.r_lt_q
+  rw [hjString_def, hjString_def, h.q_eq]
+  exact hjExpansion_reverse t.r_lt_q hr' h.mul_modEq
 
 /-- A swap preserves the resolution length. -/
 theorem IsSwap.resolutionLength_eq {t' : RotationType} (h : t.IsSwap t') :
@@ -308,7 +332,7 @@ private theorem sum_mul_sub_two_eq_of_eq_reverse {L L' : List ℕ} (hLL : L' = L
     have he : (e j : ℕ) = L.length - 1 - j := val_stringReverseEquiv_apply L j
     simp only [Fin.getElem_fin, List.getElem_reverse, he]
   have key : z' = z ∘ e := by
-    apply (stringPlumbing_isNegativeDefinite (L := L.reverse)
+    apply (TauCeti.isNegativeDefinite_stringPlumbing (L := L.reverse)
       (by simpa using hL)).mulVec_map_intCast_injective
     rw [hz', intersectionMatrix_stringPlumbing_reverse, ← Matrix.submatrix_map,
       Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm,
@@ -333,6 +357,7 @@ theorem hjString_of_r_eq_q_sub_one (h : t.r = t.q - 1) :
     t.hjString = List.replicate (t.q - 1) 2 := by
   rw [hjString_def, h, hjExpansion_self_sub_one]
 
+/-- The resolution of `(q; 1, q - 1)` has `q - 1` curves. -/
 theorem resolutionLength_of_r_eq_q_sub_one (h : t.r = t.q - 1) :
     t.resolutionLength = t.q - 1 := by
   simp [hjString_of_r_eq_q_sub_one h]
@@ -346,9 +371,10 @@ theorem chernCoefficients_of_r_eq_q_sub_one (h : t.r = t.q - 1) : t.chernCoeffic
     exact List.getElem_mem _)
   simp [hj]
 
+/-- `c(q; 1, q - 1) = 0`: the local Chern cycle of the `A_{q-1}` singularity vanishes. -/
 theorem localChernSelfIntersection_of_r_eq_q_sub_one (h : t.r = t.q - 1) :
     t.localChernSelfIntersection = 0 := by
-  simp [localChernSelfIntersection, chernCoefficients_of_r_eq_q_sub_one h]
+  simp [localChernSelfIntersection_def, chernCoefficients_of_r_eq_q_sub_one h]
 
 /-- The type `(q; 1, 1)` is resolved by a single curve of self-intersection `-q`. -/
 theorem hjString_of_r_eq_one (h : t.r = 1) : t.hjString = [t.q] := by
@@ -366,30 +392,24 @@ theorem localChernSelfIntersection_of_r_eq_one (h : t.r = 1) :
 
 /-! ### The sporadic types of order five and twelve -/
 
+/-- `(5; 1, 2)` is resolved by the string `[3, 2]`. -/
 theorem hjString_of_q_eq_five_of_r_eq_two (hq : t.q = 5) (hr : t.r = 2) :
     t.hjString = [3, 2] := by
   rw [hjString_def, hq, hr]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
+  norm_num [hjExpansion_of_lt, Nat.ceilDiv_eq_add_pred_div]
 
 /-- `c(5; 1, 2) = -2/5`. -/
 theorem localChernSelfIntersection_of_q_eq_five_of_r_eq_two (hq : t.q = 5) (hr : t.r = 2) :
     t.localChernSelfIntersection = -2 / 5 := by
-  have hs := hjString_of_q_eq_five_of_r_eq_two hq hr
-  have hP (k : ℕ) : t.chernPoint k = hjSeq [3, 2] (1, 0) ((2 : ℚ) / 5, 1 / 5) k := by
-    rw [chernPoint, hs, hq, hr]
-    norm_num
-  rw [localChernSelfIntersection_eq_sum_range, hs]
-  simp [Finset.sum_range_succ, hP]
-  norm_num
+  rw [localChernSelfIntersection_eq_sum_range, chernPoint_def,
+    hjString_of_q_eq_five_of_r_eq_two hq hr, hq, hr]
+  norm_num [Finset.sum_range_succ]
 
 /-- `(5; 1, 3)` is the swap of `(5; 1, 2)`, so its string is reversed. -/
 theorem hjString_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
     t.hjString = [2, 3] := by
   have h : (⟨5, 2, by norm_num, by norm_num, by norm_num⟩ : RotationType).IsSwap t :=
-    ⟨hq, by rw [hr]; decide⟩
+    isSwap_iff.mpr ⟨hq, by rw [hr]; decide⟩
   rw [h.hjString_eq, hjString_of_q_eq_five_of_r_eq_two rfl rfl, List.reverse_cons,
     List.reverse_singleton, List.singleton_append]
 
@@ -397,50 +417,34 @@ theorem hjString_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
 theorem localChernSelfIntersection_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
     t.localChernSelfIntersection = -2 / 5 := by
   have h : (⟨5, 2, by norm_num, by norm_num, by norm_num⟩ : RotationType).IsSwap t :=
-    ⟨hq, by rw [hr]; decide⟩
+    isSwap_iff.mpr ⟨hq, by rw [hr]; decide⟩
   rw [h.localChernSelfIntersection_eq, localChernSelfIntersection_of_q_eq_five_of_r_eq_two rfl rfl]
 
+/-- `(12; 1, 5)` is resolved by the string `[3, 2, 3]`. -/
 theorem hjString_of_q_eq_twelve_of_r_eq_five (hq : t.q = 12) (hr : t.r = 5) :
     t.hjString = [3, 2, 3] := by
   rw [hjString_def, hq, hr]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
+  norm_num [hjExpansion_of_lt, Nat.ceilDiv_eq_add_pred_div]
 
 /-- `c(12; 1, 5) = -1`. -/
 theorem localChernSelfIntersection_of_q_eq_twelve_of_r_eq_five (hq : t.q = 12) (hr : t.r = 5) :
     t.localChernSelfIntersection = -1 := by
-  have hs := hjString_of_q_eq_twelve_of_r_eq_five hq hr
-  have hP (k : ℕ) : t.chernPoint k = hjSeq [3, 2, 3] (1, 0) ((5 : ℚ) / 12, 1 / 12) k := by
-    rw [chernPoint, hs, hq, hr]
-    norm_num
-  rw [localChernSelfIntersection_eq_sum_range, hs]
-  simp [Finset.sum_range_succ, hP]
-  norm_num
+  rw [localChernSelfIntersection_eq_sum_range, chernPoint_def,
+    hjString_of_q_eq_twelve_of_r_eq_five hq hr, hq, hr]
+  norm_num [Finset.sum_range_succ]
 
+/-- `(12; 1, 7)` is resolved by the string `[2, 4, 2]`. -/
 theorem hjString_of_q_eq_twelve_of_r_eq_seven (hq : t.q = 12) (hr : t.r = 7) :
     t.hjString = [2, 4, 2] := by
   rw [hjString_def, hq, hr]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
-  rw [hjExpansion_of_lt (by omega) (by omega)]
-  norm_num [Nat.ceilDiv_eq_add_pred_div]
+  norm_num [hjExpansion_of_lt, Nat.ceilDiv_eq_add_pred_div]
 
 /-- `c(12; 1, 7) = -4/3`. -/
 theorem localChernSelfIntersection_of_q_eq_twelve_of_r_eq_seven (hq : t.q = 12) (hr : t.r = 7) :
     t.localChernSelfIntersection = -4 / 3 := by
-  have hs := hjString_of_q_eq_twelve_of_r_eq_seven hq hr
-  have hP (k : ℕ) : t.chernPoint k = hjSeq [2, 4, 2] (1, 0) ((7 : ℚ) / 12, 1 / 12) k := by
-    rw [chernPoint, hs, hq, hr]
-    norm_num
-  rw [localChernSelfIntersection_eq_sum_range, hs]
-  simp [Finset.sum_range_succ, hP]
-  norm_num
+  rw [localChernSelfIntersection_eq_sum_range, chernPoint_def,
+    hjString_of_q_eq_twelve_of_r_eq_seven hq hr, hq, hr]
+  norm_num [Finset.sum_range_succ]
 
 end RotationType
 

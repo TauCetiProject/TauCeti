@@ -43,8 +43,9 @@ Seifert-fibred examples — without any per-graph square completion.
   bound `x · x ≤ ∑ i, (weight i + degree i) · (x i)²`.
 * `TauCeti.PlumbingGraph.isNegativeDefinite_of_degree_lt_neg_weight`: strict diagonal dominance
   `degree i < - weight i` for all `i` implies the plumbing is negative definite.
-* `TauCeti.PlumbingGraph.isNegativeDefinite_of_preconnected`: on a preconnected graph, weak
-  dominance `weight i + degree i ≤ 0` that is strict at one vertex already implies it.
+* `TauCeti.PlumbingGraph.isNegativeDefinite_of_preconnected_of_weight_add_degree_nonpos`: on a
+  preconnected graph, weak dominance `weight i + degree i ≤ 0` that is strict at one vertex
+  already implies it.
 * `TauCeti.a2Plumbing_isNegativeDefinite`: the `A₂` plumbing is negative definite.
 
 ## References
@@ -134,15 +135,14 @@ theorem isNegativeDefinite_of_degree_lt_neg_weight
 /-- **Irreducible weak diagonal dominance implies negative-definiteness.** On a preconnected
 plumbing graph, if every framing satisfies `weight i + degree i ≤ 0` and at least one satisfies it
 strictly, then the plumbing is negative definite. This covers chains of spheres of framing at most
-`-2`, which strict dominance misses at the interior vertices.
-
-The self-pairing is the dominance sum `∑ i, (weight i + degree i) · (x i)²` minus the graph
-Laplacian form. Both pieces are nonpositive after the sign, so a vector with nonnegative
-self-pairing makes them both vanish: the Laplacian form vanishes only on vectors constant along
-the connected graph, and the strict vertex forces that constant to be zero. -/
-theorem isNegativeDefinite_of_preconnected (hconn : P.toSimpleGraph.Preconnected)
-    (h : ∀ i, P.weight i + P.toSimpleGraph.degree i ≤ 0) {i₀ : V}
-    (hi₀ : P.weight i₀ + P.toSimpleGraph.degree i₀ < 0) : P.IsNegativeDefinite := by
+`-2`, which strict dominance misses at the interior vertices. -/
+theorem isNegativeDefinite_of_preconnected_of_weight_add_degree_nonpos
+    (hconn : P.toSimpleGraph.Preconnected) (h : ∀ i, P.weight i + P.toSimpleGraph.degree i ≤ 0)
+    {i₀ : V} (hi₀ : P.weight i₀ + P.toSimpleGraph.degree i₀ < 0) : P.IsNegativeDefinite := by
+  -- The self-pairing is the dominance sum `∑ i, (weight i + degree i) · (x i)²` minus the graph
+  -- Laplacian form. Both pieces are nonpositive after the sign, so a vector with nonnegative
+  -- self-pairing makes them both vanish: the Laplacian form vanishes only on vectors constant
+  -- along the connected graph, and the strict vertex forces that constant to be zero.
   rw [P.isNegativeDefinite_iff_forall_intersectionForm_self_neg]
   intro x hx
   set y : V → ℚ := fun i => x i with hy
