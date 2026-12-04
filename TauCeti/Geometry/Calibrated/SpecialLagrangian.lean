@@ -292,6 +292,13 @@ def standardSpecialLagrangianForm (n : ℕ) (θ : ℝ) :
     EuclideanSpace ℂ (Fin n) [⋀^Fin n]→L[ℝ] ℝ :=
   (phaseRe θ).compContinuousAlternatingMap (standardComplexVolume n)
 
+/-- `standardSpecialLagrangianForm n θ` is `phaseRe θ` applied to the values of
+`standardComplexVolume n`: `φ_θ v = phaseRe θ (Ω v)`. -/
+theorem standardSpecialLagrangianForm_apply_eq_phaseRe (n : ℕ) (θ : ℝ)
+    (v : Fin n → EuclideanSpace ℂ (Fin n)) :
+    standardSpecialLagrangianForm n θ v = phaseRe θ (standardComplexVolume n v) := by
+  simp [standardSpecialLagrangianForm]
+
 /-- Pointwise formula for `standardSpecialLagrangianForm`: `φ_θ v = Re(e^(-iθ) Ω v)`. -/
 theorem standardSpecialLagrangianForm_apply (n : ℕ) (θ : ℝ)
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
@@ -304,8 +311,9 @@ theorem standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im (n : �
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
     standardSpecialLagrangianForm n θ v =
       Real.cos θ * (standardComplexVolume n v).re +
-        Real.sin θ * (standardComplexVolume n v).im :=
-  phaseRe_apply_eq_cos_mul_re_add_sin_mul_im θ _
+        Real.sin θ * (standardComplexVolume n v).im := by
+  rw [standardSpecialLagrangianForm_apply_eq_phaseRe]
+  exact phaseRe_apply_eq_cos_mul_re_add_sin_mul_im θ _
 
 /-- At phase `0`, `standardSpecialLagrangianForm n 0` is `Re Ω`. -/
 @[simp]
@@ -319,7 +327,7 @@ theorem standardSpecialLagrangianForm_zero_right_apply (n : ℕ)
 theorem standardSpecialLagrangianForm_add_pi (n : ℕ) (θ : ℝ) :
     standardSpecialLagrangianForm n (θ + Real.pi) = -standardSpecialLagrangianForm n θ := by
   ext v
-  exact DFunLike.congr_fun (phaseRe_add_pi θ) (standardComplexVolume n v)
+  simp [standardSpecialLagrangianForm_apply_eq_phaseRe]
 
 /-- `standardSpecialLagrangianForm n θ` is `2π`-periodic in the phase `θ`. -/
 @[simp]
@@ -331,8 +339,9 @@ theorem standardSpecialLagrangianForm_add_two_pi (n : ℕ) (θ : ℝ) :
 theorem standardSpecialLagrangianForm_add_pi_div_two_apply (n : ℕ) (θ : ℝ)
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
     standardSpecialLagrangianForm n (θ + Real.pi / 2) v =
-      (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).im :=
-  phaseRe_add_pi_div_two_apply θ _
+      (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).im := by
+  rw [standardSpecialLagrangianForm_apply_eq_phaseRe]
+  exact phaseRe_add_pi_div_two_apply θ _
 
 /-- At phase `π / 2`, `standardSpecialLagrangianForm n (π / 2)` is `Im Ω`. -/
 @[simp]
@@ -385,8 +394,9 @@ theorem standardSpecialLagrangianForm_comp_linearMap_of_det_eq_one (n : ℕ) (θ
 /-- Pointwise bound `|φ_θ v| ≤ ‖Ω v‖`. -/
 theorem abs_standardSpecialLagrangianForm_apply_le_norm_standardComplexVolume (n : ℕ) (θ : ℝ)
     (v : Fin n → EuclideanSpace ℂ (Fin n)) :
-    |standardSpecialLagrangianForm n θ v| ≤ ‖standardComplexVolume n v‖ :=
-  abs_phaseRe_apply_le_norm θ _
+    |standardSpecialLagrangianForm n θ v| ≤ ‖standardComplexVolume n v‖ := by
+  rw [standardSpecialLagrangianForm_apply_eq_phaseRe]
+  exact abs_phaseRe_apply_le_norm θ _
 
 /-- **Linear calibration bound** for `standardSpecialLagrangianForm` against the real wedge volume:
 `|φ_θ v| ≤ ‖v₁ ∧ ⋯ ∧ vₙ‖`. -/
