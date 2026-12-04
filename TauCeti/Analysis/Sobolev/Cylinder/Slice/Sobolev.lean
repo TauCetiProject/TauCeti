@@ -239,17 +239,12 @@ theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F) :
 
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
-private theorem volume_eq_restrict_top : (volume : Measure ℝ) = μ₀ := by
-  rw [Opens.coe_top, Measure.restrict_univ]
-
-private theorem ae_restrict_top : ae μ₀ = ae (volume : Measure ℝ) := by
-  rw [← volume_eq_restrict_top]
-
 variable (F) in
 /-- The slicing `L²(ℝ × S¹, F) → L²(ℝ, H⁰(S¹, F))`, as a real-linear map into the `L²` space over
 `volume.restrict ⊤` used by the weak-derivative graphs. -/
 private def sliceL : Lp F 2 stripMeasure →L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀ :=
-  (castLpₗᵢ (𝕜 := ℝ) volume_eq_restrict_top).toLinearIsometry.toContinuousLinearMap.comp
+  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume).symm).toLinearIsometry
+    |>.toContinuousLinearMap.comp
     ((sliceLpₗᵢ (F := F)).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ)
 
 private theorem coeFn_sliceL (f : Lp F 2 stripMeasure) (s : ℝ) :
@@ -281,7 +276,7 @@ private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_
     CircleSobolev.derivative 1 (zero_add (1 : ℝ)).le (pathL F x s) = sliceLpₗᵢ (derivTL 2 x) s := by
   have hpath : pathL F x =ᵐ[volume] fun s ↦ (derivAddInclusion F).symm
       (sliceLpₗᵢ (valueL 2 x + derivTL 2 x) s) := by
-    rw [← ae_restrict_top]
+    rw [← Measure.ae_restrict_coe_opens_top volume]
     filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2)
       (((derivAddInclusion F).symm : CircleSobolev 0 F →L[ℂ] CircleSobolev 1 F).restrictScalars ℝ)
       (sliceL F (valueL 2 x + derivTL 2 x))] with s hs
@@ -312,10 +307,10 @@ private theorem hasWeakLineDerivOn_pathL (x : H1 F) :
       (sliceL F (derivSL 2 x)) 1 := by
   refine ((hasWeakLineDerivOn_sliceLpₗᵢ x).congr_ae ?_).congr_ae_deriv
     (Eventually.of_forall fun s ↦ (coeFn_sliceL _ s).symm)
-  rw [ae_restrict_top]
+  rw [Measure.ae_restrict_coe_opens_top volume]
   have h := ContinuousLinearMap.coeFn_compLpL (p := 2)
     ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) (pathL F x)
-  rw [ae_restrict_top] at h
+  rw [Measure.ae_restrict_coe_opens_top volume] at h
   filter_upwards [h, ae_pathL x] with s hs hp
   rw [hs, ContinuousLinearMap.coe_restrictScalars', hp.1]
 
@@ -373,7 +368,7 @@ theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F) :
     ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F x) s 1 = sliceLpₗᵢ (derivSL 2 x) s := by
   have h := ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingletonLIE ℝ
     (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap (sliceL F (derivSL 2 x))
-  rw [ae_restrict_top] at h
+  rw [Measure.ae_restrict_coe_opens_top volume] at h
   filter_upwards [h] with s hs
   rw [weakFDeriv_sliceH1L, hs, ← coeFn_sliceL]
   simp
@@ -384,7 +379,7 @@ private theorem norm_valueL_le_norm_prev_sliceH1L (x : H1 F) :
     ‖valueL 2 x‖ ≤ ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_norm_of_ae_le ?_
-  rw [ae_restrict_top]
+  rw [Measure.ae_restrict_coe_opens_top volume]
   filter_upwards [ae_inclusion_prev_sliceH1L x] with s hs
   rw [coeFn_sliceL, ← hs]
   exact CircleSobolev.norm_inclusion_le _ _
@@ -393,7 +388,7 @@ private theorem norm_derivTL_le_norm_prev_sliceH1L (x : H1 F) :
     ‖derivTL 2 x‖ ≤ 2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  rw [ae_restrict_top]
+  rw [Measure.ae_restrict_coe_opens_top volume]
   filter_upwards [ae_derivative_prev_sliceH1L x] with s hs
   rw [coeFn_sliceL, ← hs]
   simpa using CircleSobolev.norm_derivative_le 1 (zero_add (1 : ℝ)).le _
@@ -402,7 +397,7 @@ private theorem norm_derivSL_le_norm_weakFDeriv_sliceH1L (x : H1 F) :
     ‖derivSL 2 x‖ ≤ ‖WeakDerivStep.weakFDeriv _ (sliceH1L F x)‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_norm_of_ae_le ?_
-  rw [ae_restrict_top]
+  rw [Measure.ae_restrict_coe_opens_top volume]
   filter_upwards [ae_weakFDeriv_sliceH1L_apply_one x] with s hs
   rw [coeFn_sliceL, ← hs]
   simpa using (WeakDerivStep.weakFDeriv _ (sliceH1L F x) s).le_opNorm 1

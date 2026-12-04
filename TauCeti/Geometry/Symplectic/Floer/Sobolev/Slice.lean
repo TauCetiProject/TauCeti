@@ -186,10 +186,9 @@ theorem surjective_sliceH1L : Function.Surjective (sliceH1L F) := by
       simp [two_smul]
     rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
     exact pow_ne_zero _ two_ne_zero
-  have hμ : (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) = volume := by
-    rw [Opens.coe_top, Measure.restrict_univ]
   obtain ⟨x, hx⟩ := (Floer.bijective_stationarySobolevOperator_ofComplexModule hS₁ hS hdet).2
-    (sliceLpₗᵢ.symm (castLpₗᵢ (𝕜 := ℂ) hμ (CircleSobolev.cylinderOperator 1 shiftLoop J)))
+    (sliceLpₗᵢ.symm (castLpₗᵢ (𝕜 := ℂ) (Measure.restrict_coe_opens_top volume)
+      (CircleSobolev.cylinderOperator 1 shiftLoop J)))
   refine ⟨x, CircleSobolev.injective_cylinderOperator 1 hS (Lp.ext ?_)⟩
   filter_upwards [ae_cylinderOperator_shiftLoop_sliceH1L x] with s hs
   rw [hs, hx, LinearIsometryEquiv.apply_symm_apply, coeFn_castLpₗᵢ]
