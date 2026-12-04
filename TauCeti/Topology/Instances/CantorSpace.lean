@@ -56,6 +56,7 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
+* `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
 
@@ -379,18 +380,20 @@ theorem continuous_of_res_eq_of_dist_le [TopologicalSpace α] [DiscreteTopology 
 
 /-! ### The coordinate flip of Cantor space -/
 
-private theorem continuous_bitFlip (n : ℕ) : Continuous (TauCeti.bitFlip n) := by
-  rw [show ⇑(TauCeti.bitFlip n) = fun x ↦ update x n (!x n) from funext (TauCeti.bitFlip_apply n)]
-  exact continuous_id.update n (continuous_of_discreteTopology.comp (continuous_apply n))
+/-- The bit flip `TauCeti.bitFlip i` is continuous for the product topology on `ι → Bool`. -/
+theorem _root_.TauCeti.continuous_bitFlip {ι : Type*} [DecidableEq ι] (i : ι) :
+    Continuous (TauCeti.bitFlip i) := by
+  rw [show ⇑(TauCeti.bitFlip i) = fun x ↦ update x i (!x i) from funext (TauCeti.bitFlip_apply i)]
+  exact continuous_id.update i (continuous_of_discreteTopology.comp (continuous_apply i))
 
 /-- The homeomorphism of Cantor space `ℕ → Bool` negating the `n`-th coordinate: the bit flip
 `TauCeti.bitFlip n`, which is continuous in both directions. -/
 def flipAt (n : ℕ) : (ℕ → Bool) ≃ₜ (ℕ → Bool) where
   toEquiv := TauCeti.bitFlip n
-  continuous_toFun := continuous_bitFlip n
+  continuous_toFun := TauCeti.continuous_bitFlip n
   continuous_invFun := by
     rw [Equiv.invFun_as_coe, TauCeti.bitFlip_symm]
-    exact continuous_bitFlip n
+    exact TauCeti.continuous_bitFlip n
 
 @[simp]
 theorem coe_flipAt (n : ℕ) : ⇑(flipAt n) = TauCeti.bitFlip n := (rfl)

@@ -53,6 +53,8 @@ qubits.
 * `TauCeti.diagHam_ising`, `Matrix.IsSymm.diagHam_cutWeight`: the diagonal Hamiltonians of Ising
   energies and of symmetric cut weights in terms of the Pauli operators `Z`.
 * `TauCeti.spectrum_diagHam`: the real spectrum of `diagHam C` is the range of `C`.
+* `TauCeti.hasEigenvector_diagHam`: the basis state of `x` is an eigenvector of `diagHam C` with
+  eigenvalue `C x`.
 * `TauCeti.eigenspace_diagHam`, `TauCeti.finrank_eigenspace_diagHam`: the eigenspace of a value
   `c` is spanned by the basis states of the configurations of cost `c`, and its dimension is
   their number.
@@ -239,11 +241,17 @@ theorem spectrum_diagHam (C : (ι → Bool) → ℝ) : spectrum ℝ (diagHam C) 
   simp
 
 /-- The basis state of `x` is an eigenvector of `diagHam C` with eigenvalue `C x`. -/
+theorem hasEigenvector_diagHam (C : (ι → Bool) → ℝ) (x : ι → Bool) :
+    End.HasEigenvector (diagHam C).mulVecLin (C x : ℂ) (Pi.single x 1) := by
+  rw [diagHam_eq_diagonal]
+  exact hasEigenvector_mulVecLin_diagonal _ x
+
+/-- `hasEigenvector_diagHam` as an equation for the standard basis. -/
 private theorem diagHam_mulVecLin_basisFun (C : (ι → Bool) → ℝ) (x : ι → Bool) :
     (diagHam C).mulVecLin (Pi.basisFun ℂ (ι → Bool) x) =
       (C x : ℂ) • Pi.basisFun ℂ (ι → Bool) x := by
-  rw [Pi.basisFun_apply, diagHam_eq_diagonal]
-  exact (hasEigenvector_mulVecLin_diagonal _ x).apply_eq_smul
+  rw [Pi.basisFun_apply]
+  exact (hasEigenvector_diagHam C x).apply_eq_smul
 
 /-- The eigenspace of a diagonal Hamiltonian for the value `c` is spanned by the basis states of
 the configurations of cost `c`. -/
