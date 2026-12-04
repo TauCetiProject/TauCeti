@@ -225,8 +225,9 @@ theorem basisEraseSign_mul_basisEraseSign_erase {I : Type w} [LinearOrder I] {J 
   simp only [basisEraseSign_eq_neg_one_pow_card_filter_lt]
   exact Finset.neg_one_pow_card_filter_lt_mul_erase hj hk hjk
 
-/-- Removing one of two distinct indices `j` and `k` from `J` and then the other carries the
-opposite of the product of the signs of removing each from `J`. -/
+/-- For distinct indices `j` and `k` of `J`, the product of the signs of removing `j` from
+`J.erase k` and `k` from `J.erase j` is the opposite of the product of the signs of removing `j`
+and `k` from `J`. -/
 theorem basisEraseSign_erase_mul_basisEraseSign_erase {I : Type w} [LinearOrder I]
     {J : Finset I} {j k : I} (hj : j ∈ J) (hk : k ∈ J) (hjk : j ≠ k) :
     basisEraseSign j (J.erase k) * basisEraseSign k (J.erase j) =
