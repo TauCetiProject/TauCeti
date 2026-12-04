@@ -19,8 +19,7 @@ the cutoff modulus of the positive degree map controlling truncation.
 
 The ray map is defined for a free target integer module. Primitive decomposition
 uses `exists_eq_zsmul_isPrimitive`. With unique division in the source,
-injectivity on allowed degrees reflects equality of ray labels. With a free
-source, surjectivity onto allowed degrees lifts every target supported ray.
+injectivity on allowed degrees reflects equality of ray labels.
 
 Adapted from `Mei/Algebra/PositiveDegrees/Ray/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -143,19 +142,6 @@ theorem map_injective [HasUniqueDiv N] (T : PositiveDegreeMap d e)
     _ = a • T m := by simp only [hTn, hTm, smul_smul, mul_comm]
     _ = T (a • m) := (map_nsmul T.toAddMonoidHom a m).symm)
   exact eq_of_mem_rayDegrees hbn (he.symm ▸ ham)
-
-/-- Surjectivity onto the allowed degree monoid makes transport surjective on supported rays. -/
-theorem map_surjective [Module.Free ℤ N] (T : PositiveDegreeMap d e)
-    (hT : Set.SurjOn T d.monoid e.monoid) :
-    Function.Surjective (fun w : SupportedRay d => w.map T) := by
-  intro v
-  obtain ⟨m, hm⟩ := v.rayDegrees_nonempty
-  obtain ⟨n, hn, rfl⟩ := hT (mem_rayDegrees.mp hm).1
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact (ne_zero_of_mem_rayDegrees hm) T.map_zero
-  obtain ⟨w, hw⟩ := d.exists_supportedRay hn hn0
-  exact ⟨w, (w.map_eq_iff_exists_mem_rayDegrees T v).mpr ⟨n, hw, hm⟩⟩
 
 end FreeTarget
 
