@@ -14,8 +14,6 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 `unitSphere` uses Mathlib’s `Metric.sphere` in `EuclideanSpace` so that its subtype inherits
 the subspace topology. `mem_unitSphere_iff` characterizes its points by their norm, and
 `LinearIsometry.image_unitSphere` gives invariance under orthogonal linear maps.
-The bundled restriction to a sphere homeomorphism is `LinearIsometryEquiv.unitSphereHomeomorph`,
-built from the isometric restriction in `TauCeti.Geometry.Sphere.LinearIsometry`.
 -/
 
 public section

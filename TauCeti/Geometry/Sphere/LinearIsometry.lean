@@ -28,7 +28,6 @@ This file develops that restriction independently of the manifold structure on s
   restricting a linear isometry equivalence.
 * `LinearIsometryEquiv.unitSphereIsometryEquiv`: the isometry equivalence of unit spheres
   obtained by restricting a linear isometry equivalence.
-* `LinearIsometryEquiv.unitSphereHomeomorph`: the same restriction as a homeomorphism.
 * `LinearIsometryEquiv.unitSphereIsometryEquiv_apply_eq_smul`: the isometry equivalence of unit
   spheres is the action of the isometry.
 * `LinearIsometryEquiv.instMulActionUnitSphere`: the action of the linear isometry group of `E`
@@ -235,28 +234,6 @@ theorem unitSphereIsometryEquiv_trans (e : E ≃ₗᵢ[R] F) (e' : F ≃ₗᵢ[R
       (unitSphereIsometryEquiv e).trans (unitSphereIsometryEquiv e') :=
   IsometryEquiv.ext fun _ => rfl
 
-/-- A linear isometry equivalence restricts to a homeomorphism of the unit spheres. -/
-def unitSphereHomeomorph (e : E ≃ₗᵢ[R] F) : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1 :=
-  e.unitSphereIsometryEquiv.toHomeomorph
-
-/-- On ambient vectors, the unit sphere homeomorphism applies the original isometry. -/
-@[simp]
-theorem coe_unitSphereHomeomorph_apply (e : E ≃ₗᵢ[R] F) (x : sphere (0 : E) 1) :
-    (e.unitSphereHomeomorph x : F) = e x :=
-  e.coe_unitSphereIsometryEquiv_apply x
-
-/-- Restriction to unit spheres commutes with inversion. -/
-@[simp]
-theorem unitSphereHomeomorph_symm (e : E ≃ₗᵢ[R] F) :
-    e.unitSphereHomeomorph.symm = e.symm.unitSphereHomeomorph :=
-  Homeomorph.ext fun _ => rfl
-
-/-- Restriction to unit spheres commutes with composition. -/
-@[simp]
-theorem unitSphereHomeomorph_trans (e : E ≃ₗᵢ[R] F) (e₂ : F ≃ₗᵢ[R] G) :
-    (e.trans e₂).unitSphereHomeomorph = e.unitSphereHomeomorph.trans e₂.unitSphereHomeomorph :=
-  Homeomorph.ext fun _ => rfl
-
 /-- A linear isometry equivalence of `E` acts on the unit sphere of `E` by restriction. -/
 instance instSMulUnitSphere : SMul (E ≃ₗᵢ[R] E) (sphere (0 : E) 1) :=
   ⟨fun e => unitSphereEquiv e⟩
@@ -369,9 +346,7 @@ restriction of a linear isometry equivalence (`LinearIsometryEquiv.isPretransiti
 theorem exists_homeomorph_apply_eq (x y : sphere (0 : E) 1) :
     ∃ e : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1, e x = y := by
   obtain ⟨e, he⟩ := MulAction.exists_smul_eq (E ≃ₗᵢ[ℝ] E) x y
-  refine ⟨e.unitSphereHomeomorph, Subtype.ext ?_⟩
-  simpa only [LinearIsometryEquiv.coe_unitSphereHomeomorph_apply,
-    LinearIsometryEquiv.coe_smul_unitSphere] using congrArg Subtype.val he
+  exact ⟨e.unitSphereIsometryEquiv.toHomeomorph, by simpa using he⟩
 
 end Sphere
 
