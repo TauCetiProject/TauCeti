@@ -114,7 +114,7 @@ theorem sum_card_filter_mul_pow_eq_one {α : Type*} [Fintype α] [Fintype F] [De
     · -- Translating by the unit `g x` matches these units with the roots of `y ^ c = 1` in `Fˣ`.
       let u : Fˣ := Units.mk0 (g x) hx
       have hu (a : Fˣ) : ((a : F) * g x) ^ c = 1 ↔ (a * u) ^ c = 1 := by
-        rw [← Units.val_eq_one, Units.val_pow_eq_pow_val, Units.val_mul, Units.val_mk0]
+        simp [u, ← Units.val_eq_one]
       simp_rw [hu, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
       have he : Nat.card {a : Fˣ // (a * u) ^ c = 1} = Nat.card {y : Fˣ // y ^ c = 1} :=
         Nat.card_congr ((Equiv.mulRight u).subtypeEquiv fun _ ↦ Iff.rfl)

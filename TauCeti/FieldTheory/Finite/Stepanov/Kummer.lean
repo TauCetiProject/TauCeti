@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.Finite.Stepanov.AuxiliaryPolynomial
 import TauCeti.FieldTheory.Finite.Stepanov.Interpolation
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
@@ -256,17 +257,11 @@ private theorem mul_card_filter_ne_zero_le {e c U : ℕ} (hce : c * e = Nat.card
     rw [sum_congr rfl fun a ha ↦ ?_, sum_const, hcard, smul_eq_mul]
     congr 1
     ext x
-    rw [mem_filter, mem_filter, mul_pow, ← Units.val_pow_eq_pow_val, (mem_filter.1 ha).2,
-      Units.val_one, one_mul]
+    simp [mul_pow, ← Units.val_pow_eq_pow_val, (mem_filter.1 ha).2]
   have h2 : ∑ a ∈ univ.filter (fun a : Fˣ ↦ ¬a ^ c = 1), #{x | ((a : F) * f.eval x) ^ c = 1} ≤
       (e - 1) * c * U :=
     (sum_le_sum fun a _ ↦ hU a).trans_eq (by rw [sum_const, hcard', smul_eq_mul])
   omega
-
-/-- A nonzero polynomial over a finite field has at most `natDegree` zeros. -/
-private theorem card_filter_eval_eq_zero_le {f : F[X]} (hf0 : f ≠ 0) :
-    #{x | f.eval x = 0} ≤ f.natDegree :=
-  card_le_degree_of_subset_roots fun _ hx ↦ (mem_roots hf0).2 (mem_filter.1 hx).2
 
 /-- **Stepanov's lower bound.** Let `F` be a finite field with `q` elements, let `e ∣ q - 1` and
 `c = (q - 1) / e`, and let `f ≠ 0` of degree `m` not be of the form `C b * hˡ` for any `ℓ > 1`
@@ -293,10 +288,11 @@ theorem le_card_filter_pow_eq_one {e : ℕ} (he : e ∣ Nat.card F - 1) {f : F[X
       (by rwa [natDegree_C_mul a.ne_zero])
     · simpa only [eval_mul, eval_C, natDegree_C_mul a.ne_zero] using h
     · refine hf ((a : F)⁻¹ * b) h ℓ hℓ hℓe ?_
-      rw [C_mul, mul_assoc, ← hfa, ← mul_assoc, ← C_mul, inv_mul_cancel₀ a.ne_zero, C_1, one_mul]
+      rw [C_mul, mul_assoc, ← hfa]
+      simp [← mul_assoc, ← C_mul, a.ne_zero]
   have hmain := mul_card_filter_ne_zero_le hce f hU
   -- The zeros of `f` number at most `m`.
-  have hZ : #{x | f.eval x = 0} ≤ m := card_filter_eval_eq_zero_le hf0
+  have hZ : #{x | f.eval x = 0} ≤ m := card_filter_eval_comp_eq_zero_le hf0 (Set.injOn_id _)
   have hZ' : #{x | f.eval x = 0} + #{x | f.eval x ≠ 0} = q :=
     (card_filter_add_card_filter_not (s := univ) (fun x ↦ f.eval x = 0)).trans
       (by rw [card_univ, ← Nat.card_eq_fintype_card])
@@ -383,7 +379,7 @@ theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
   have hqe : (2 * e * (m + 3)) ^ 2 ≤ q := le_trans (Nat.pow_le_pow_left (by gcongr) 2) hq
   have hup := card_filter_pow_eq_one_le he hfe hqe
   have hlow := le_card_filter_pow_eq_one he hf0 hfe hqe
-  have hZ : #{x | f.eval x = 0} ≤ m := card_filter_eval_eq_zero_le hf0
+  have hZ : #{x | f.eval x = 0} ≤ m := card_filter_eval_comp_eq_zero_le hf0 (Set.injOn_id _)
   have hZr : ((#{x | f.eval x = 0} : ℕ) : ℝ) ≤ m := by exact_mod_cast hZ
   have hZ0 : (0 : ℝ) ≤ (#{x | f.eval x = 0} : ℕ) := Nat.cast_nonneg _
   push_cast
