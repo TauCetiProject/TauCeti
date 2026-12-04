@@ -38,10 +38,14 @@ and `B` is `z`-adically Hausdorff (`TauCeti.PowerSeries.map_eval_eq_of_isUnit_of
 * M. Kisin, *Crystalline representations and F-crystals*, Progr. Math. 253 (2006), on Dwork-style
   Frobenius radius factorizations.
 * Adapted from `New.Lift.Chart.powerSeries_ringHom_ext_of_isHausdorff` in
-  `src/Lib/PadicHodge/Kisin/Charts.lean` and `New.Lift.Chart.exists_p_pow_mul_ev_eq_add_z_pow_mul`,
+  `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `W(O_C♭)` to any `I`-adically
+  Hausdorff commutative ring `S` and semiring `R`.
+* Adapted from `New.Lift.Chart.exists_p_pow_mul_ev_eq_add_z_pow_mul` and
   `New.Lift.Chart.extendedCoord_oneIndex_ev` in `src/Lib/PadicHodge/RadiusLemma.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
-  `W(O_C♭)` to any `I`-adically Hausdorff commutative ring `S` and semiring `R`.
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
+  `S`-algebra homomorphisms `ev : S⟦X⟧ →ₐ[S] B` satisfying
+  `algebraMap S B z = algebraMap S B q * ev X`.
 -/
 
 public section

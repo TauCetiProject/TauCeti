@@ -20,7 +20,9 @@ Given a matrix `M : Matrix d d B` and an ideal `I : Ideal B` over an `S`-algebra
 `M *ᵥ (algebraMap S B ∘ y)` is congruent modulo `I` to a vector with entries in `ℕ`. Whenever an
 invertible matrix `V : (Matrix d d R)ˣ` and its inverse have `c`-multiples approximated modulo `I`
 by matrices over `S`, every `c ^ 2 • x` lies in
-`Submodule.span S (natCongruentSet S (V.val.map ev) I)`.
+`Submodule.span S (natCongruentSet S (V.val.map ev) I)`. These spans feed into Dwork-style
+radius estimates for Frobenius matrices over formal power series (specialized in
+`TauCeti.RingTheory.PowerSeries.Matrix.CongruenceSpan`).
 
 ## Main definitions
 
@@ -106,7 +108,8 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
   let g : Matrix d d S →+* Matrix d d (B ⧸ I) := (q.comp (algebraMap S B)).mapMatrix (m := d)
   let M : Matrix d d S := Matrix.of sVinv
   let M' : Matrix d d S := Matrix.of sV
-  have hfV : (V.val.map ev).map q = f V.val := by ext i j; rfl
+  have hfV : (V.val.map ev).map q = f V.val := by
+    simp [f, Matrix.map_map, RingHom.mapMatrix_apply]
   have hgM : g M = c • f V⁻¹.val :=
     Matrix.ext fun i j ↦ by simpa [M, g, f, q] using Ideal.Quotient.eq.mpr (hsVinv i j)
   have hgM' : g M' = c • f V.val :=
@@ -115,9 +118,14 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
   have hM : (V.val.map ev).map q * g M = (c : Matrix d d (B ⧸ I)) := by
     rw [hfV, hgM, mul_smul_comm, hVVinv, nsmul_one]
   have hMM' : (V.val.map ev).map q * g (c ^ 2 • (1 : Matrix d d S) - M * M') = (0 : ℕ) := by
-    rw [hfV, map_sub, map_nsmul, map_one, map_mul, hgM, hgM', mul_sub, mul_smul_comm, mul_one,
-      smul_mul_assoc, mul_smul_comm, ← mul_assoc, hVVinv, one_mul, smul_smul, ← sq, sub_self,
-      Nat.cast_zero]
+    calc
+      (V.val.map ev).map q * g (c ^ 2 • (1 : Matrix d d S) - M * M')
+        = c ^ 2 • f V.val - ((V.val.map ev).map q * g M) * g M' := by
+          rw [map_sub, map_nsmul, map_one, map_mul, mul_sub, mul_smul_comm, mul_one, hfV,
+            ← mul_assoc]
+      _ = c ^ 2 • f V.val - (c : Matrix d d (B ⧸ I)) * (c • f V.val) := by
+          rw [hM, hgM']
+      _ = (0 : ℕ) := by simp [sq, mul_assoc]
   have hsplit : c ^ 2 • x = (c ^ 2 • (1 : Matrix d d S) - M * M') *ᵥ x + M *ᵥ (M' *ᵥ x) := by
     rw [sub_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec, sub_add_cancel]
   rw [hsplit]
