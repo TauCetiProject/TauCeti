@@ -21,6 +21,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # The trace of an endomorphism whose square is a multiple of itself
@@ -235,16 +236,6 @@ theorem trace_eq_finrank_range_of_isIdempotentElem {f : Module.End A N}
 
 end LocalRing
 
-/-- Over a commutative semiring, a module carrying an endomorphism of nonzero trace is finite free,
-since `LinearMap.trace` vanishes when no finite basis exists. -/
-private theorem free_and_finite_of_trace_ne_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {f : Module.End R M} (hf : LinearMap.trace R M f ≠ 0) :
-    Module.Free R M ∧ Module.Finite R M := by
-  obtain ⟨s, ⟨b⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
-    by_contra H
-    exact hf (by rw [LinearMap.trace, dite_eq_right H, LinearMap.zero_apply])
-  exact ⟨.of_basis b, .of_basis b⟩
-
 open scoped TensorProduct in
 /-- On a finite free rank-two module over a nontrivial commutative ring, the range of an idempotent
 of trace one is an invertible module: after localizing at any maximal ideal the rank of the range
@@ -301,7 +292,12 @@ theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {R M : Ty
   refine ⟨fun ⟨hP, htr⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ⟨?_, ?_⟩⟩
   · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
       simp [finrank_subsingleton] at hM
-    have ⟨_, _⟩ := free_and_finite_of_trace_ne_zero (htr.trans_ne one_ne_zero)
+    obtain ⟨s, ⟨b₀⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
+      by_contra H
+      rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply] at htr
+      exact zero_ne_one htr
+    have : Module.Free R M := .of_basis b₀
+    have : Module.Finite R M := .of_basis b₀
     have htr' : LinearMap.trace R M (1 - P) = 1 := by
       rw [map_sub, LinearMap.trace_one, hM, htr]
       push_cast
