@@ -221,6 +221,12 @@ theorem mem_twistPiece {p n : ℤ} {x : A} :
     x ∈ X.twistPiece p n ↔ x ∈ totalPiece 𝒜 n ∧ x ∈ X.conj.twist p :=
   Iff.rfl
 
+/-- The projection to a real twist preserves `Aⁿ`. -/
+theorem twistProj_mem_totalPiece (p : ℤ) {n : ℤ} {x : A} (hx : x ∈ totalPiece 𝒜 n) :
+    X.conj.twistProj p x ∈ totalPiece 𝒜 n :=
+  mem_totalPiece.2 (X.twistProj_mem_iSup (S := {i | i.1 + i.2 = n})
+    (fun i hi ↦ (add_comm i.2 i.1).trans hi) p (mem_totalPiece.1 hx))
+
 /-- A vector lies in the degree `n` term of `FᵖA` if it is a sum of vectors of types `(r, s)`
 with `r + s = n` and `p ≤ r`. -/
 theorem mem_hodgeFiltrationPiece {p n : ℤ} {x : A} :

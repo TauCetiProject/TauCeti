@@ -62,9 +62,7 @@ variable {A : Type u} [AddCommGroup A] [Module ℂ A] {𝒜 : ℤ × ℤ → Sub
 the twisted real part, as a map of real cochain complexes. -/
 noncomputable def totalToTwist (p : ℤ) : X.totalComplex ⟶ X.twistComplex p :=
   realSubcomplexMap (X.conj.twistProj p) (fun x ↦ (X.d_twistProj p x).symm) fun _ _ hx ↦
-    mem_twistPiece.2 ⟨mem_totalPiece.2 (X.twistProj_mem_iSup (fun i hi ↦ by
-      simp only [Set.mem_ofPred_eq, Prod.fst_swap, Prod.snd_swap] at hi ⊢; omega) p
-        (mem_totalPiece.1 hx)), X.conj.twistProj_mem p _⟩
+    mem_twistPiece.2 ⟨X.twistProj_mem_totalPiece p hx, X.conj.twistProj_mem p _⟩
 
 /-- In each degree, the projection `A ⟶ A_ℝ(p)` is `TauCeti.Hodge.Conjugation.twistProj`. -/
 @[simp]
@@ -92,6 +90,14 @@ theorem totalSMul_f_apply (c : ℂ) (n : ℤ) (x : X.totalComplex.X n) :
       c • Subtype.val (p := (· ∈ totalPiece 𝒜 n)) x :=
   realSubcomplexMap_f_apply _ _ _ n x
 
+/-- The projection `A ⟶ A_ℝ(p)` kills the image of `A_ℝ(p)` under multiplication by a purely
+imaginary scalar, which lies in `A_ℝ(p + 1)`. -/
+theorem twistToTotal_comp_totalSMul_comp_totalToTwist {c : ℂ} (hc : starRingEnd ℂ c = -c)
+    (p : ℤ) : X.twistToTotal p ≫ X.totalSMul c ≫ X.totalToTwist p = 0 := by
+  ext n x
+  have hx := X.conj.smul_mem_twist_add_one hc (mem_twistPiece.1 x.property).2
+  exact Subtype.ext (by simpa using X.conj.twistProj_eq_zero_of_mem hx)
+
 /-- The isomorphism `A ≅ A_ℝ(p) ⊞ A_ℝ(p)` of real cochain complexes, `x ↦ (π_p x, π_p (-i x))`,
 with inverse `(a, b) ↦ a + i b`: the complex `A` is the complexification of its twisted real part
 `A_ℝ(p)`. -/
@@ -104,20 +110,27 @@ noncomputable def totalIsoBiprodTwist (p : ℤ) :
     ext n x
     exact Subtype.ext (by simpa using X.conj.twistProj_add_I_smul_twistProj_neg_I_smul p x.val)
   inv_hom_id := by
-    have h₁ : X.twistToTotal p ≫ X.totalSMul (-Complex.I) ≫ X.totalToTwist p = 0 := by
-      ext n x
-      have hx := X.conj.I_smul_mem_twist (mem_twistPiece.1 x.property).2
-      exact Subtype.ext (by simpa using X.conj.twistProj_eq_zero_of_mem hx)
-    have h₂ : X.twistToTotal p ≫ X.totalSMul Complex.I ≫ X.totalToTwist p = 0 := by
-      ext n x
-      have hx := X.conj.I_smul_mem_twist (mem_twistPiece.1 x.property).2
-      exact Subtype.ext (by simpa using X.conj.twistProj_eq_zero_of_mem hx)
     have h₃ : X.twistToTotal p ≫ X.totalSMul Complex.I ≫ X.totalSMul (-Complex.I) ≫
         X.totalToTwist p = 𝟙 _ := by
       ext n x
       exact Subtype.ext (by
         simp [smul_smul, X.conj.twistProj_of_mem (mem_twistPiece.1 x.property).2])
-    apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [h₁, h₂, h₃]
+    apply biprod.hom_ext' <;> apply biprod.hom_ext <;>
+      simp [h₃, twistToTotal_comp_totalSMul_comp_totalToTwist]
+
+/-- The isomorphism `A ≅ A_ℝ(p) ⊞ A_ℝ(p)` sends `x` to `(π_p x, π_p (-i x))`. -/
+@[simp]
+theorem totalIsoBiprodTwist_hom (p : ℤ) :
+    (X.totalIsoBiprodTwist p).hom =
+      biprod.lift (X.totalToTwist p) (X.totalSMul (-Complex.I) ≫ X.totalToTwist p) :=
+  (rfl)
+
+/-- The inverse of the isomorphism `A ≅ A_ℝ(p) ⊞ A_ℝ(p)` sends `(a, b)` to `a + i b`. -/
+@[simp]
+theorem totalIsoBiprodTwist_inv (p : ℤ) :
+    (X.totalIsoBiprodTwist p).inv =
+      biprod.desc (X.twistToTotal p) (X.twistToTotal p ≫ X.totalSMul Complex.I) :=
+  (rfl)
 
 section Hom
 
@@ -147,7 +160,7 @@ morphism to the sum of two copies of the induced map `A_ℝ(p) ⟶ B_ℝ(p)`. -/
 theorem Hom.totalMap_comp_totalIsoBiprodTwist_hom (f : Hom X Y) (p : ℤ) :
     f.totalMap ≫ (Y.totalIsoBiprodTwist p).hom =
       (X.totalIsoBiprodTwist p).hom ≫ biprod.map (f.twistMap p) (f.twistMap p) := by
-  apply biprod.hom_ext <;> simp [totalIsoBiprodTwist]
+  apply biprod.hom_ext <;> simp
 
 /-- A morphism of real Dolbeault complexes is a quasi-isomorphism on `A` if and only if it is a
 quasi-isomorphism on the twisted real part `A_ℝ(p)`. -/

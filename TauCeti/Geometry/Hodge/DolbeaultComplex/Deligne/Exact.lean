@@ -63,10 +63,8 @@ private theorem Hom.map_twistProj_supportedProj_eq (f : Hom X Y) {S : Set (ℤ �
 theorem Hom.map_mem_delignePiece_iff (f : Hom X Y) (hf : Function.Injective f) {p a : ℤ}
     {x : A} : f x ∈ Y.delignePiece p a ↔ x ∈ X.delignePiece p a := by
   have hc : ∀ y, Y.conj.toEquiv (f y) = f (X.conj.toEquiv y) := fun y ↦ (f.map_conj y).symm
-  rcases lt_or_ge a (2 * p) with h | h
-  · rw [mem_delignePiece_of_lt h, mem_delignePiece_of_lt h, f.map_mem_iSup_iff hf,
-      X.conj.map_mem_twist_iff Y.conj hc hf]
-  · rw [mem_delignePiece_of_le h, mem_delignePiece_of_le h, f.map_mem_iSup_iff hf,
+  rcases lt_or_ge a (2 * p) with h | h <;>
+    simp only [mem_delignePiece_of_lt, mem_delignePiece_of_le, h, f.map_mem_iSup_iff hf,
       X.conj.map_mem_twist_iff Y.conj hc hf]
 
 /-- A surjective morphism of real Dolbeault complexes maps each Deligne term onto the
@@ -79,10 +77,8 @@ theorem Hom.exists_mem_delignePiece (f : Hom X Y) (hf : Function.Surjective f) {
   -- indexed by a set stable under exchanging the two indices.
   rcases lt_or_ge a (2 * p) with h | h <;>
     simp only [mem_delignePiece_of_lt, mem_delignePiece_of_le, h] at hy ⊢ <;>
-    exact ⟨_, ⟨X.twistProj_mem_iSup (fun i hi ↦ by
-      simp only [Set.mem_ofPred_eq, Prod.fst_swap, Prod.snd_swap] at hi ⊢; omega) _
-      (supportedProj_mem_iSup 𝒜 _ x), X.conj.twistProj_mem _ _⟩,
-      f.map_twistProj_supportedProj_eq hy.1 hy.2⟩
+    exact ⟨_, ⟨X.twistProj_mem_iSup_degree_and _ (supportedProj_mem_iSup 𝒜 _ x),
+      X.conj.twistProj_mem _ _⟩, f.map_twistProj_supportedProj_eq hy.1 hy.2⟩
 
 end Hom
 
