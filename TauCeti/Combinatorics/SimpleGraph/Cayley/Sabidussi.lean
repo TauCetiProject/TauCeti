@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Combinatorics.SimpleGraph.Maps
-public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Order.Group.Action.End
+public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 
 /-!
 # The left regular action and Sabidussi's theorem
@@ -134,10 +134,9 @@ theorem nonempty_iso_mulCayley_of_regular {V : Type*} (G : SimpleGraph V) [MulAc
   · ext g
     simp only [Set.mem_inv, mem_cayleySet_iff]
     simpa only [smul_inv_smul, adj_comm] using (hiff g (g⁻¹ • v) v).symm
-  have hbij : Function.Bijective fun g : Γ ↦ g • v :=
-    ⟨fun g h hgh ↦ IsCancelSMul.right_cancel g h v hgh, fun x ↦ MulAction.exists_smul_eq Γ v x⟩
-  refine ⟨⟨Equiv.ofBijective _ hbij, fun {g h} ↦ ?_⟩, fun g ↦ Equiv.ofBijective_apply _ hbij g⟩
-  simp only [Equiv.ofBijective_apply, mulCayley_adj, hmem]
+  refine ⟨⟨MulAction.regularEquiv Γ v, fun {g h} ↦ ?_⟩,
+    fun g ↦ MulAction.regularEquiv_apply v g⟩
+  simp only [MulAction.regularEquiv_apply, mulCayley_adj, hmem]
   exact ⟨fun hadj ↦ ⟨fun hgh ↦ hadj.ne (by rw [hgh]), Or.inr hadj⟩,
     fun ⟨_, h'⟩ ↦ h'.elim Adj.symm id⟩
 
