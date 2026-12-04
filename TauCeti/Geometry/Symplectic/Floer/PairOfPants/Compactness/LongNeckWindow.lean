@@ -29,11 +29,15 @@ threshold of compactness on a fixed window does not depend on `m`.
 * `TauCeti.Floer.iUnion_longNeckWindow`: they cover `S`.
 * `TauCeti.Floer.exists_isCompact_longNeckWindow_subset`: each lies in a compact part of `S`.
 * `TauCeti.Floer.longNeckWindow_none_subset`: the core lies in the truncation `S_4`.
+* `TauCeti.SmoothTwoForm.exists_tendstoLocallyUniformlyOn_longNeckWindow_some_of_endWindow`:
+  convergence, energy bounds and energy concentration of the end readings on an end window, read
+  back on the corresponding window of `S`.
 -/
 
 public section
 
-open Function Set TauCeti.ThricePuncturedSphere
+open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
+open scoped Manifold
 
 namespace TauCeti.Floer
 
@@ -59,6 +63,7 @@ theorem longNeckWindow_some (q : Puncture) (m : ℕ) (b : Bool) :
 
 /-- A point lies in the core window when it lies in `S` with signed longitudinal coordinate
 below `4` on every end. -/
+@[simp]
 theorem mem_longNeckWindow_none_iff {z : ℝ × ℝ} :
     z ∈ longNeckWindow none ↔
       z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < 4 :=
@@ -66,6 +71,7 @@ theorem mem_longNeckWindow_none_iff {z : ℝ × ℝ} :
 
 /-- A point lies in the window `(q, m, b)` when it is `φ'_q(y + (m, 0))` for some `y` in the end
 window `endWindow 2 b`. -/
+@[simp]
 theorem mem_longNeckWindow_some_iff {q : Puncture} {m : ℕ} {b : Bool} {z : ℝ × ℝ} :
     z ∈ longNeckWindow (some (q, m, b)) ↔
       ∃ y ∈ endWindow 2 b, positiveEndChart q (y + ((m : ℝ), 0)) = z :=
@@ -134,3 +140,74 @@ theorem exists_isCompact_longNeckWindow_subset (i : Option (Puncture × ℕ × B
     linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
 
 end TauCeti.Floer
+
+namespace TauCeti.SmoothTwoForm
+
+open Floer
+
+variable {E X M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace X]
+  {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+
+/-- **An end window read back on the pair of pants.** Let `H_q` be a period-one Hamiltonian on
+the end `q`, let `uₖ` be differentiable on `S`, and let `g(y) = φ'_q(y + (m, 0))`, which maps the
+end window `endWindow 2 b` onto the window `(q, m, b)` of `S`. Suppose that along `φ` the maps
+`e ∘ uₖ ∘ g` converge locally uniformly on `endWindow 2 b \ Z`, the energy densities of the end
+readings `uₖ ∘ g` for the cylindrical equation of `H_q` are bounded on every compact subset of
+`endWindow 2 b \ Z`, and their energy `δ` concentrates in every disc about a point of `Z`. Then
+along `φ` the maps `e ∘ uₖ` converge locally uniformly on the window off `g(Z)`, the energy
+densities of the `uₖ` for the pair-of-pants perturbation of `H` are eventually bounded near every
+point of the window off `g(Z)`, and every neighbourhood of a point of `g(Z)`, which lies in `S`,
+eventually carries energy at least `δ` for these densities on `S`. -/
+theorem exists_tendstoLocallyUniformlyOn_longNeckWindow_some_of_endWindow {α : Type*}
+    [UniformSpace α] {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hH : Periodic (H q) 1)
+    (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t)) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u k) thricePuncturedSphereReal) (e : M → α)
+    (m : ℕ) {b : Bool} {φ : ℕ → ℕ} {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ endWindow 2 b) {v : ℝ × ℝ → α}
+    (hv : TendstoLocallyUniformlyOn
+      (fun n z ↦ (e ∘ u (φ n)) (positiveEndChart q (z + ((m : ℝ), 0)))) v atTop
+      (endWindow 2 b \ ↑Z))
+    (hbd : ∀ C, IsCompact C → C ⊆ endWindow 2 b \ ↑Z → ∃ A, ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
+      (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+      (fun z ↦ u (φ n) (positiveEndChart q (z + ((m : ℝ), 0)))) y ≤ A) {δ : ℝ}
+    (hconc : ∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ endWindow 2 b,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (fun z ↦ u (φ n) (positiveEndChart q (z + ((m : ℝ), 0)))) y) :
+    ∃ v' : ℝ × ℝ → α, TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) v' atTop
+        (longNeckWindow (some (q, m, b)) \
+          (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z) ∧
+      (∀ y ∈ longNeckWindow (some (q, m, b)) \
+          (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z, ∃ N ∈ 𝓝 y, ∃ A,
+        ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) x ≤ A) ∧
+      ∀ z ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z,
+        z ∈ thricePuncturedSphereReal ∧ ∀ N ∈ 𝓝 z, ∀ᶠ n in atTop, ENNReal.ofReal δ ≤
+          (volume.restrict thricePuncturedSphereReal).withDensity (fun y ↦ ENNReal.ofReal
+            (ω.floerEnergyDensity
+              (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+              (u (φ n)) y)) N := by
+  have hUq (k : ℕ) (ζ : ℝ × ℝ) (hζ : max 2 0 < ζ.1) :
+      positiveEndChart q ζ ∈ (fun _ : ℕ ↦ thricePuncturedSphereReal) k :=
+    positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
+  have hKH (_ : ℕ) (w : ℂ) (x : M) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :=
+    pairOfPantsPerturbation_eq_smul_endAngularForm (H := H) hw x
+  have hm (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) := endWindow_two_add_mem_Ioi_prod_Ioo m hz
+  rw [longNeckWindow_some]
+  obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
+    (isOpen_endWindow 2 b) hm hZ hv
+  refine ⟨v', hv',
+    exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
+      (K := fun _ ↦ pairOfPantsPerturbation H) (T₀ := 2) hKH hH hHd
+      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
+      hUq hu (isOpen_endWindow 2 b) hm hbd,
+    fun z hz ↦ ⟨?_, eventually_ofReal_le_withDensity_image_positiveEndChart_add
+      (K := fun _ ↦ pairOfPantsPerturbation H) (T₀ := 2) hKH hH hHd
+      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
+      hUq hu (isOpen_endWindow 2 b) hm hconc z hz⟩⟩
+  obtain ⟨y, hy, rfl⟩ := hz
+  exact hUq 0 _ (hm y (hZ hy)).1
+
+end TauCeti.SmoothTwoForm

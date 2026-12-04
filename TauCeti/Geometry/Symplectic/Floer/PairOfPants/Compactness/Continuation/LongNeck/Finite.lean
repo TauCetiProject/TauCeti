@@ -168,51 +168,6 @@ private theorem floerEnergyDensity_nonneg_and_setLIntegral_le (h₀ : σ.Compati
   rw [← ofReal_integral_eq_lintegral_ofReal hs.integrableOn (ae_restrict_of_forall_mem hS h0)]
   exact ENNReal.ofReal_le_ofReal hle
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **On a truncation, a member of the continuation family is a Floer pair of pants.** Let
-`T ≤ L_q` on every end, and let `Ω ⊆ S_T` be measurable. On `Ω` a solution of the family at `L` of
-topological energy at most `A` solves the Floer equation of the pair-of-pants data of `G`, for any
-structures `J'` agreeing on `S` with the pair-of-pants structure of `J₁`; its energy density for
-these data is integrable on `Ω`, with integral at most `A + ∑ q, (B_q + Δ_q)`. -/
-private theorem floer_pairOfPants_of_subset_truncation (h₀ : σ.Compatible J₀)
-    {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)}
-    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
-    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
-    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
-    (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) {T : ℝ} {L : Puncture → ℝ} (hL : ∀ q, T ≤ L q)
-    {A : ℝ} {u : ℝ × ℝ → M} (hs : IsPantsContinuationSolution G H J₁ J₂ h₀ hJ₁ hJ₂ L A u)
-    {Ω : Set (ℝ × ℝ)} (hΩ : MeasurableSet Ω) (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T) :
-    (∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' z (u z))
-      (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-        u z).toLinearMap) ∧
-    IntegrableOn (σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u) Ω ∧
-    ∫ z in Ω, σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u z ≤
-        A + ∑ q, (B q + Δ q) := by
-  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
-    hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)
-  have hρ {z : ℝ × ℝ} (hz : z ∈ Ω) :=
-    σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
-      (H := H) hL u (hΩT hz)
-  obtain ⟨x, hx, htop⟩ := hs.exists_tendsto
-  refine ⟨fun z hz ↦ ?_, (hs.integrableOn.mono_set hΩS).congr_fun (fun z hz ↦ hρ hz) hΩ, ?_⟩
-  · rw [hJ' z (hΩS hz)]
-    exact (h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation J₁ J₂ hJ₁
-      hJ₂ hL u (hΩT hz) (hΩS hz)).1 (hs.isComplexLinearMap z (hΩS hz))
-  · -- The energy identity of the family bounds the energy over `Ω`.
-    rw [← setIntegral_congr_fun hΩ fun z hz ↦ hρ hz]
-    exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂
-      hG hH hGs hHs hGB hHB hΔ (hs.contMDiffOn.of_le (by norm_num)) hx hs.integrableOn
-      hs.integrableOn_area hs.isComplexLinearMap htop hΩS
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **Concentration for the pair-of-pants data is concentration for the continuation family.**
 Along neck positions `L_k q → ∞` on every end, the energy densities of the family and of the pair
@@ -452,31 +407,13 @@ private theorem exists_pos_forall_subseq_window_some (h₀ : σ.Compatible J₀)
     (hGs q).curry_right.mdifferentiable (by norm_num)
   have hud (k : ℕ) : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u (ψ (k + N₀))) thricePuncturedSphereReal :=
     (hs _).contMDiffOn.mdifferentiableOn (by norm_num)
-  have hUq (k : ℕ) (ζ : ℝ × ℝ) (hζ : max 2 0 < ζ.1) :
-      positiveEndChart q ζ ∈ (fun _ : ℕ ↦ thricePuncturedSphereReal) k :=
-    positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
-  have hKG (_ : ℕ) (w : ℂ) (x : M) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :=
-    pairOfPantsPerturbation_eq_smul_endAngularForm (H := G) hw x
-  have hm (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) := endWindow_two_add_mem_Ioi_prod_Ioo m hz
-  obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
-    (isOpen_endWindow 2 b) hm hZΩ (f := fun n ↦ e ∘ u (ψ (φ₀ n + N₀))) hv
+  obtain ⟨v', hv', hbd', hconc'⟩ :=
+    SmoothTwoForm.exists_tendstoLocallyUniformlyOn_longNeckWindow_some_of_endWindow (hG q) hGd
+      hud e m hZΩ hv hbd hconc
   have hφ : StrictMono fun n ↦ φ₀ n + N₀ := fun _ _ h ↦ Nat.add_lt_add_right (hφ₀ h) N₀
-  rw [longNeckWindow_some]
-  refine ⟨fun n ↦ φ₀ n + N₀, hφ, _, fun z hz ↦ ?_,
-    SmoothTwoForm.exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
-      (K := fun _ ↦ pairOfPantsPerturbation G) (T₀ := 2) hKG (hG q) hGd
-      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hbd, v', hv'⟩
   -- Concentration for the pair-of-pants data is concentration for the continuation family.
-  have hzS : z ∈ thricePuncturedSphereReal := by
-    obtain ⟨y, hy, rfl⟩ := hz
-    exact hD'S (hwD' (mem_longNeckWindow_some_iff.2 ⟨y, hZΩ hy, rfl⟩))
-  exact eventually_le_withDensity_pantsContinuation hL
-    (hψ.tendsto_atTop.comp hφ.tendsto_atTop) hzS
-    (SmoothTwoForm.eventually_ofReal_le_withDensity_image_positiveEndChart_add
-      (K := fun _ ↦ pairOfPantsPerturbation G) (T₀ := 2) hKG (hG q) hGd
-      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hconc z hz)
+  exact ⟨fun n ↦ φ₀ n + N₀, hφ, _, fun z hz ↦ eventually_le_withDensity_pantsContinuation hL
+    (hψ.tendsto_atTop.comp hφ.tendsto_atTop) (hconc' z hz).1 (hconc' z hz).2, hbd', v', hv'⟩
 
 /-- **The core window, with one threshold.** There is a threshold `δ > 0` such that, for solutions
 of the continuation family at neck positions `L_k q → ∞` on every end, of topological energy at most
@@ -524,17 +461,17 @@ private theorem exists_pos_forall_subseq_window_none (h₀ : σ.Compatible J₀)
     (fun z hz x ↦ (hLs z hz x).trans (le_max_left Ls Lt))
     (fun z hz x ↦ (hLt z hz x).trans (le_max_right Ls Lt))
   refine ⟨δ, hδ, fun L u A hL hs ψ hψ ↦ ?_⟩
-  -- Pass to the indices with every `L_q ≥ 4`, where the solutions solve the pair-of-pants
-  -- equation on the core.
+  -- Pass to the indices with every `L_q ≥ 4`, where the solutions are pairs of pants on the core.
   obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add_of_tendsto_atTop hL hψ.tendsto_atTop 4
   have hΩ := longNeckWindow_none_subset
-  have hΩS := hΩ.trans hD₀S
-  have hk (k : ℕ) := floer_pairOfPants_of_subset_truncation h₀ hJ' hG hH
-    (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ (hN₀ k) (hs (ψ (k + N₀)))
-    (isOpen_longNeckWindow none).measurableSet hΩ
+  choose x hx htop using fun k ↦ (hs (ψ (k + N₀))).exists_tendsto
+  have hk (k : ℕ) := h₀.isComplexLinearMap_and_setIntegral_le_pairOfPants_of_subset_truncation hJ'
+    hG hH (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ (hN₀ k)
+    ((hs _).contMDiffOn.of_le (by norm_num)) (hs _).isComplexLinearMap (hx k) (hs _).integrableOn
+    (hs _).integrableOn_area (htop k) (isOpen_longNeckWindow none).measurableSet hΩ
   obtain ⟨φ₀, hφ₀, Z, -, -, hconc, hbd, v, -, hv, -⟩ := hcore (Ω := longNeckWindow none)
     (u := fun k ↦ u (ψ (k + N₀))) (E₀ := A + ∑ q, (B q + Δ q)) (isOpen_longNeckWindow none) hΩ
-    (fun k ↦ (hs _).contMDiffOn.mono hΩS) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun k ↦ (hs _).contMDiffOn.mono (hΩ.trans hD₀S)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ (hk k).2.2)
   refine ⟨fun n ↦ φ₀ n + N₀, fun _ _ h ↦ Nat.add_lt_add_right (hφ₀ h) N₀, ↑Z,
     fun z hz N hN ↦ ?_, fun y hy ↦ ?_, e ∘ v, hv⟩
@@ -547,7 +484,7 @@ private theorem exists_pos_forall_subseq_window_none (h₀ : σ.Compatible J₀)
       (σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (hN₀ _) _
         (hΩ hy.2)).symm] at hn
     exact TauCeti.MeasureTheory.ofReal_le_withDensity_of_le_setIntegral hmeas
-      (inter_subset_right.trans hΩS) (inter_subset_left.trans hεN) hn
+      (inter_subset_right.trans (hΩ.trans hD₀S)) (inter_subset_left.trans hεN) hn
   · -- Bounds on compact sets give bounds near every point of the core off `Z`.
     exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
       ((isOpen_longNeckWindow none).sdiff Z.finite_toSet.isClosed)
@@ -582,17 +519,17 @@ private theorem exists_pos_forall_subseq_window (h₀ : σ.Compatible J₀)
   choose δe hδe hend using fun p : Puncture × Bool ↦
     exists_pos_forall_subseq_window_some h₀ hJ₁ hJ₂ hJ₁p hJ₁s hG hH hGs hHs hGB hHB hΔ he he_inj
       p.1 p.2
-  refine ⟨min δc (Finset.univ.inf' ⟨(.zero, false), Finset.mem_univ _⟩ δe),
-    lt_min hδc ((Finset.lt_inf'_iff _).2 fun p _ ↦ hδe p),
+  -- The least of the thresholds of the core and of the windows of the ends serves them all.
+  obtain ⟨i₀, hi₀⟩ := Finite.exists_min fun i : Option (Puncture × Bool) ↦ i.elim δc δe
+  refine ⟨i₀.elim δc δe, by rcases i₀ with _ | p; exacts [hδc, hδe p],
     fun L u A hL hs i ψ hψ ↦ ?_⟩
   rcases i with _ | ⟨q, m, b⟩
   · obtain ⟨φ, hφ, Z, hc, hb, v, hv⟩ := hcore hL hs hψ
     exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦
-      (ENNReal.ofReal_le_ofReal (min_le_left _ _)).trans hn, hb, v, hv⟩
+      (ENNReal.ofReal_le_ofReal (hi₀ none)).trans hn, hb, v, hv⟩
   · obtain ⟨φ, hφ, Z, hc, hb, v, hv⟩ := hend (q, b) hL hs m hψ
-    exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦ (ENNReal.ofReal_le_ofReal
-      ((min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ (q, b))))).trans hn, hb, v,
-      hv⟩
+    exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦
+      (ENNReal.ofReal_le_ofReal (hi₀ (some (q, b)))).trans hn, hb, v, hv⟩
 
 /-- **Compactness at the long-neck end of the continuation family on the whole pair of pants, off
 finitely many bubbling points.** Let `σ` be a two-form on a closed manifold `M` compatible with a

@@ -819,10 +819,10 @@ private theorem exists_pos_forall_subseq_window_some (hω : ω.IsNondegenerate)
   -- equation of the end on the window.
   obtain ⟨D', hD', hD'S, hwD'⟩ := exists_isCompact_longNeckWindow_subset (some (q, m, b))
   obtain ⟨T, hT⟩ := exists_subset_preimage_truncation hD' hD'S
-  obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add_of_tendsto_atTop (ι := Unit)
-    (f := fun k _ ↦ R k + 1) (fun _ ↦ tendsto_atTop_add_const_right _ 1 hR) hψ.tendsto_atTop T
+  obtain ⟨N₀, hN₀⟩ :=
+    (tendsto_atTop_add_const_right _ 1 hR).exists_forall_le_comp_add hψ.tendsto_atTop T
   have hk (k : ℕ) := contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some hω h₀ hJ hJp
-    hH hHs hB (hR2 (ψ (k + N₀))) (hN₀ k ()) (hwD'.trans hT) (hs _)
+    hH hHs hB (hR2 (ψ (k + N₀))) (hN₀ k) (hwD'.trans hT) (hs _)
   obtain ⟨φ₀, hφ₀, Z, hZΩ, -, hconc, hbd, v, -, hv, -⟩ := hconv (Ω := endWindow 2 b)
     (v := fun k z ↦ u (ψ (k + N₀)) (positiveEndChart q (z + ((m : ℝ), 0))))
     (isOpen_endWindow 2 b) (endWindow_subset_Icc_prod_Icc 2 b) (fun k ↦ (hk k).1)
@@ -832,31 +832,13 @@ private theorem exists_pos_forall_subseq_window_some (hω : ω.IsNondegenerate)
     (hHs q).curry_right.mdifferentiable (by norm_num)
   have hud (k : ℕ) : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u (ψ (k + N₀))) thricePuncturedSphereReal :=
     ((hs _).contMDiff.mdifferentiable (by norm_num)).mdifferentiableOn
-  have hUq (k : ℕ) (ζ : ℝ × ℝ) (hζ : max 2 0 < ζ.1) :
-      positiveEndChart q ζ ∈ (fun _ : ℕ ↦ thricePuncturedSphereReal) k :=
-    positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
-  have hKH (_ : ℕ) (w : ℂ) (x : M) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :=
-    pairOfPantsPerturbation_eq_smul_endAngularForm (H := H) hw x
-  have hm (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) := endWindow_two_add_mem_Ioi_prod_Ioo m hz
-  obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
-    (isOpen_endWindow 2 b) hm hZΩ (f := fun n ↦ e ∘ u (ψ (φ₀ n + N₀))) hv
+  obtain ⟨v', hv', hbd', hconc'⟩ :=
+    SmoothTwoForm.exists_tendstoLocallyUniformlyOn_longNeckWindow_some_of_endWindow (hH q) hHd
+      hud e m hZΩ hv hbd hconc
   have hφ : StrictMono fun n ↦ φ₀ n + N₀ := fun _ _ h ↦ Nat.add_lt_add_right (hφ₀ h) N₀
-  rw [longNeckWindow_some]
-  refine ⟨fun n ↦ φ₀ n + N₀, hφ, _, fun z hz ↦ ?_,
-    SmoothTwoForm.exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
-      (K := fun _ ↦ pairOfPantsPerturbation H) (T₀ := 2) hKH (hH q) hHd
-      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hbd, v', hv'⟩
   -- Concentration for the pair-of-pants data is concentration for the comparison family.
-  have hzS : z ∈ thricePuncturedSphereReal := by
-    obtain ⟨y, hy, rfl⟩ := hz
-    exact hD'S (hwD' (mem_longNeckWindow_some_iff.2 ⟨y, hZΩ hy, rfl⟩))
-  exact eventually_le_withDensity_cappedComparison hR hR2
-    (hψ.tendsto_atTop.comp hφ.tendsto_atTop) hzS
-    (SmoothTwoForm.eventually_ofReal_le_withDensity_image_positiveEndChart_add
-      (K := fun _ ↦ pairOfPantsPerturbation H) (T₀ := 2) hKH (hH q) hHd
-      (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hconc z hz)
+  exact ⟨fun n ↦ φ₀ n + N₀, hφ, _, fun z hz ↦ eventually_le_withDensity_cappedComparison hR hR2
+    (hψ.tendsto_atTop.comp hφ.tendsto_atTop) (hconc' z hz).1 (hconc' z hz).2, hbd', v', hv'⟩
 
 /-- **The core window, with one threshold.** There is a threshold `δ > 0` such that, for solutions
 of the comparison family at parameters `Rₖ → ∞` of symplectic area at most `A`, every subsequence
@@ -902,12 +884,12 @@ private theorem exists_pos_forall_subseq_window_none (hω : ω.IsNondegenerate)
   refine ⟨δ, hδ, fun R u A hR hR2 hs ψ hψ ↦ ?_⟩
   -- Pass to the indices with `4 ≤ Rₖ + 1`, where the solutions solve the pair-of-pants equation on
   -- the core.
-  obtain ⟨N₀, hRk⟩ := exists_forall_le_comp_add_of_tendsto_atTop (ι := Unit)
-    (f := fun k _ ↦ R k + 1) (fun _ ↦ tendsto_atTop_add_const_right _ 1 hR) hψ.tendsto_atTop 4
+  obtain ⟨N₀, hRk⟩ :=
+    (tendsto_atTop_add_const_right _ 1 hR).exists_forall_le_comp_add hψ.tendsto_atTop 4
   have hΩ := longNeckWindow_none_subset
   obtain ⟨φ₀, hφ₀, Z, -, -, hconc, hbd, v, -, hv, -⟩ := hcore (Ω := longNeckWindow none)
     (R := fun k ↦ R (ψ (k + N₀))) (u := fun k ↦ u (ψ (k + N₀))) (A := A)
-    (isOpen_longNeckWindow none) hΩ (fun k ↦ hR2 _) (fun k ↦ hRk k ())
+    (isOpen_longNeckWindow none) hΩ (fun k ↦ hR2 _) (fun k ↦ hRk k)
     (fun k ↦ (hs _).contMDiff) (fun k ↦ (hs _).isComplexLinearMap) (fun k ↦ (hs _).integrable)
     (fun k ↦ (hs _).integrable_hamiltonianCurvature) (fun k ↦ (hs _).integral_le)
   refine ⟨fun n ↦ φ₀ n + N₀, fun _ _ h ↦ Nat.add_lt_add_right (hφ₀ h) N₀, ↑Z,
@@ -918,7 +900,7 @@ private theorem exists_pos_forall_subseq_window_none (hω : ω.IsNondegenerate)
       measurableSet_ball.inter (isOpen_longNeckWindow none).measurableSet
     filter_upwards [hconc z hz ε hε] with n hn
     rw [setIntegral_congr_fun hmeas fun y hy ↦
-      (ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (hR2 _) (hRk _ ())
+      (ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (hR2 _) (hRk _)
         (hΩ hy.2) _).symm] at hn
     exact TauCeti.MeasureTheory.ofReal_le_withDensity_of_le_setIntegral hmeas
       (inter_subset_right.trans (hΩ.trans (preimage_truncation_subset_thricePuncturedSphereReal 4)))
@@ -953,17 +935,17 @@ private theorem exists_pos_forall_subseq_window (hω : ω.IsNondegenerate)
     exists_pos_forall_subseq_window_none hω h₀ hJ hJp hJs hH hHs hB he he_inj
   choose δe hδe hend using fun p : Puncture × Bool ↦
     exists_pos_forall_subseq_window_some hω h₀ hJ hJp hJs hH hHs hB he he_inj p.1 p.2
-  refine ⟨min δc (Finset.univ.inf' ⟨(.zero, false), Finset.mem_univ _⟩ δe),
-    lt_min hδc ((Finset.lt_inf'_iff _).2 fun p _ ↦ hδe p),
+  -- The least of the thresholds of the core and of the windows of the ends serves them all.
+  obtain ⟨i₀, hi₀⟩ := Finite.exists_min fun i : Option (Puncture × Bool) ↦ i.elim δc δe
+  refine ⟨i₀.elim δc δe, by rcases i₀ with _ | p; exacts [hδc, hδe p],
     fun R u A hR hR2 hs i ψ hψ ↦ ?_⟩
   rcases i with _ | ⟨q, m, b⟩
   · obtain ⟨φ, hφ, Z, hc, hb, v, hv⟩ := hcore hR hR2 hs hψ
     exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦
-      (ENNReal.ofReal_le_ofReal (min_le_left _ _)).trans hn, hb, v, hv⟩
+      (ENNReal.ofReal_le_ofReal (hi₀ none)).trans hn, hb, v, hv⟩
   · obtain ⟨φ, hφ, Z, hc, hb, v, hv⟩ := hend (q, b) hR hR2 hs m hψ
-    exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦ (ENNReal.ofReal_le_ofReal
-      ((min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ (q, b))))).trans hn, hb, v,
-      hv⟩
+    exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hc z hz N hN).mono fun _ hn ↦
+      (ENNReal.ofReal_le_ofReal (hi₀ (some (q, b)))).trans hn, hb, v, hv⟩
 
 /-- **Compactness at the long-neck end of the capped comparison family on the whole pair of
 pants.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q` be period-one `C³`
