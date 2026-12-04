@@ -92,6 +92,14 @@ noncomputable def polynomialProjectiveEmbedding :
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _
       (MvPolynomial.symmetricPresentation_surjective R σ))
 
+/-- The polynomial projective embedding is the map on `Proj` induced by the graded presentation. -/
+theorem polynomialProjectiveEmbedding_def :
+    polynomialProjectiveEmbedding R σ =
+      map (MvPolynomial.symmetricPresentation R σ)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (MvPolynomial.symmetricPresentation_surjective R σ)) :=
+  (rfl)
+
 /-- The graded presentation induces a closed immersion, for any coordinate type. -/
 instance isClosedImmersion_polynomialProjectiveEmbedding :
     IsClosedImmersion (polynomialProjectiveEmbedding R σ) :=

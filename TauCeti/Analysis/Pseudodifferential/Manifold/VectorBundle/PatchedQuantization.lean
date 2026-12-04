@@ -250,7 +250,7 @@ theorem sectionPatchedQuantization_apply
 
 /-- The `i`-th chart quantization of a patched quantization is supported in
 `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`. -/
-private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
+theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m') (i : ι) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ((e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
         (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
@@ -260,7 +260,7 @@ private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (image_mono subset_union_left)
 
 /-- At each point only finitely many chart quantizations of a patched quantization are nonzero. -/
-private theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
+theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m')
     (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :

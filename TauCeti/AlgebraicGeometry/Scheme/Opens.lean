@@ -20,6 +20,9 @@ This file records general-purpose facts about open subsets of schemes.
 
 * `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
   subset of any nonempty scheme.
+* `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
+  `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
+  is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -94,8 +97,6 @@ This file records general-purpose facts about open subsets of schemes.
   misses `x` pulls back to a global section with empty basic open.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
-* `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: a nonempty open subscheme of an irreducible
-  scheme is irreducible.
 -/
 
 open TopologicalSpace AlgebraicGeometry
@@ -615,6 +616,16 @@ namespace AlgebraicGeometry
 
 open CategoryTheory
 
+/-- An open subscheme of a preirreducible scheme is preirreducible. -/
+instance Scheme.Opens.preirreducibleSpace {X : Scheme.{u}} [PreirreducibleSpace X] (U : X.Opens) :
+    PreirreducibleSpace U :=
+  U.ι.isOpenEmbedding.preirreducibleSpace
+
+/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
+instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U : X.Opens)
+    [Nonempty U] : IrreducibleSpace U :=
+  U.ι.isOpenEmbedding.irreducibleSpace
+
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- On principal opens, the section map of `Spec.map f` sends a numerator `x` to `f x`.
@@ -639,13 +650,6 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
-
-/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
-instance Scheme.Opens.irreducibleSpace [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
-    IrreducibleSpace U.toScheme :=
-  Subtype.irreducibleSpace
-    ⟨Set.nonempty_coe_sort.mp ‹Nonempty U›,
-      (IrreducibleSpace.isIrreducible_univ X).2.open_subset U.isOpen (Set.subset_univ _)⟩
 
 end AlgebraicGeometry
 

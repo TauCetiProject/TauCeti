@@ -30,7 +30,7 @@ open TauCeti.RestrictedRamification
 variable {Ω : Type*} [Field Ω] [Algebra ℚ Ω] {x : Ω}
 
 /-- Every `2^k`-th root of unity lies in `ℚ_S`, `S` the places above `2`. -/
-example (k : ℕ) (hx : x ^ 2 ^ k = 1) :
+theorem mem_maxUnramifiedOutside_two_of_pow_two_pow_eq_one (k : ℕ) (hx : x ^ 2 ^ k = 1) :
     x ∈ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} :=
   mem_maxUnramifiedOutside_of_pow_eq_one (n := 2 ^ k) (by exact_mod_cast hx)
     (pow_ne_zero k two_ne_zero) fun v hv h ↦ hv (v.isPrime.mem_of_pow_mem k (by exact_mod_cast h))
