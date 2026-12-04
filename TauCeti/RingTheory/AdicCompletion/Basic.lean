@@ -48,6 +48,8 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
   lies in `I M̂` lies in `I M`.
 * `AdicCompletion.of_mem_pow_smul_top_iff`: `of I M x ∈ I ^ n • ⊤` if and only if
   `x ∈ I ^ n • ⊤`.
+* `AdicCompletion.eval_pow_smul`: evaluation at level `n` of the `(a)`-adic completion vanishes
+  on `a ^ n • x`.
 -/
 
 public section
@@ -165,5 +167,15 @@ theorem comap_of_smul_top_le {I : Ideal R} (hI : I.FG) (M : Type*) [AddCommGroup
 theorem ker_of_span_singleton (r : R) (M : Type*) [AddCommGroup M] [Module R M] :
     LinearMap.ker (of (Ideal.span {r}) M) = ⨅ n : ℕ, r ^ n • (⊤ : Submodule R M) := by
   simp [Ideal.span_singleton_pow, ideal_span_singleton_smul]
+
+/-- Evaluation at level `n` of the `(a)`-adic completion vanishes on `a ^ n • x`. -/
+theorem eval_pow_smul (a : R) (n : ℕ) (x : AdicCompletion (Ideal.span {a}) M) :
+    eval (Ideal.span {a}) M n (a ^ n • x) = 0 := by
+  rw [map_smul]
+  induction eval (Ideal.span {a}) M n x using Submodule.Quotient.induction_on with
+  | _ m =>
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Ideal.span_singleton_pow,
+      ideal_span_singleton_smul]
+    exact ⟨m, trivial, rfl⟩
 
 end AdicCompletion
