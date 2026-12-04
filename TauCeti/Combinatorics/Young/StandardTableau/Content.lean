@@ -340,6 +340,15 @@ theorem labelContent_extend (hc : YoungDiagram.IsCorner μ c)
   rw [hd, ← toTableau_apply, ← toTableau_apply, YoungTableau.labelContent_apply,
     YoungTableau.labelContent_apply]
 
+/-- The largest label in a tableau obtained by restoring a corner has that corner's content. -/
+theorem labelContent_extend_last
+    (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungTableau (μ.erase c))
+    (i : Fin μ.card) (hi : i.val + 1 = μ.card) :
+    YoungTableau.labelContent (extend hc T).toTableau i = YoungDiagram.cellContent c := by
+  have he : i = (extend hc T) ⟨c, hc.mem⟩ :=
+    Fin.ext (by have := extend_apply_self hc T; omega)
+  rw [he, ← toTableau_apply, YoungTableau.labelContent_apply]
+
 /-- Restoring a deleted corner keeps the axial distances of the labels of the smaller tableau. -/
 @[simp]
 theorem axialDistance_extend (hc : YoungDiagram.IsCorner μ c)
