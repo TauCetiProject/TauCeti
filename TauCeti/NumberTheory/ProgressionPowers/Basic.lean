@@ -49,14 +49,16 @@ def PrimitiveSolution.HPlus (n d : ℤ) (k : ℕ) (y : ℤ) (ℓ : ℕ) : Prop :
 
 variable {n d y : ℤ} {k ℓ i q : ℕ}
 
-/-- `H` is equivalent to primitivity and its two numerical bounds. -/
-@[simp] theorem PrimitiveSolution.H_iff :
+/-- `H` is equivalent to primitivity and its two numerical bounds.
+This is not a simp lemma: keeping `H` folded preserves its named projections. -/
+theorem PrimitiveSolution.H_iff :
     PrimitiveSolution.H n d k y ℓ ↔
       PrimitiveSolution n d k y ℓ ∧ 10 ^ 8 ≤ k ∧ Real.exp ((10 : ℝ) ^ k) < (ℓ : ℝ) :=
   Iff.rfl
 
-/-- `HPlus` is equivalent to `H` together with the stronger length bound. -/
-@[simp] theorem PrimitiveSolution.HPlus_iff :
+/-- `HPlus` is equivalent to `H` together with the stronger length bound.
+This is not a simp lemma: keeping `HPlus` folded preserves its named projections. -/
+theorem PrimitiveSolution.HPlus_iff :
     PrimitiveSolution.HPlus n d k y ℓ ↔ PrimitiveSolution.H n d k y ℓ ∧ 2 * 10 ^ 10 ≤ k :=
   Iff.rfl
 
@@ -73,6 +75,11 @@ theorem PrimitiveSolution.HPlus.toH (h : PrimitiveSolution.HPlus n d k y ℓ) :
 /-- The length of a solution satisfying `H` is at least `10 ^ 8`. -/
 theorem PrimitiveSolution.H.length_ge (h : PrimitiveSolution.H n d k y ℓ) : 10 ^ 8 ≤ k :=
   (PrimitiveSolution.H_iff.mp h).2.1
+
+/-- The exponent of a solution satisfying `H` exceeds `Real.exp ((10 : ℝ) ^ k)`. -/
+theorem PrimitiveSolution.H.exp_lt (h : PrimitiveSolution.H n d k y ℓ) :
+    Real.exp ((10 : ℝ) ^ k) < (ℓ : ℝ) :=
+  (PrimitiveSolution.H_iff.mp h).2.2
 
 /-- The length of a solution satisfying `HPlus` is at least `2 * 10 ^ 10`. -/
 theorem PrimitiveSolution.HPlus.length_ge (h : PrimitiveSolution.HPlus n d k y ℓ) :
