@@ -95,7 +95,8 @@ depend continuously on `p` exactly when their block structures do
 (`TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_frameTopology_iff`). Hence a
 homotopy of complex structures on `V` which is continuous in this topology gives a homotopy of
 block structures on `X_φ` whose frame coefficients converge, with all their derivatives,
-uniformly on compact sets.
+uniformly on compact subsets of the frame domains, to those of the block structure at the limit
+parameter.
 
 ## Main definitions
 
@@ -899,7 +900,8 @@ parameter `p` in a topological space, whose smooth sections `S p` of the endomor
 `V` depend continuously on `p` for the compact derivative topology of a covering frame system.
 Then their block structures `J_X p` depend continuously on `p` for the `C^∞` topology on smooth
 almost complex structures on `X_φ`, in any frame system of the tangent endomorphism bundle: on
-every compact set, all derivatives of the frame coefficients of `J_X p` converge uniformly. -/
+compact subsets of the frame domains `U' j`, all derivatives of the frame coefficients of `J_X p`
+converge uniformly. -/
 theorem continuous_blockAlmostComplexStructure_frameTopology
     (hcover : ∀ q, ∃ i, q ∈ U i) (hS : ∀ p q, S p q = J p q) :
     let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := ∞) e U hU
