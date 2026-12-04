@@ -145,6 +145,14 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   exact ordinalInterpretation.map₂_whiskerRight_app_heq α g forgetBot
     (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_g) .star
 
+/-- Appending `g` and interpreting the resulting positive cell agrees with
+interpreting the mixed cell and forgetting bottom preservation, on full functors. -/
+theorem postcomp_g_comp_plusOrdinal :
+    postcomp plus g ⋙ plusOrdinal = botOrdinal ⋙ forgetBot := by
+  refine CategoryTheory.Functor.ext plusOrdinal_obj_comp_g ?_
+  intro p q α
+  exact plusOrdinal_map_whiskerRight_g α
+
 /-- The unit whiskered by `f` inserts a vertex above the bottom vertex. -/
 @[simp]
 theorem botOrdinal_map_unit_whiskerRight :
