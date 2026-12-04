@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Basic
-import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 
 /-!
 # Regret matching
 
 `TauCeti.regretMatchingStrategy` normalizes the positive parts of cumulative regrets, with a
 uniform fallback. `TauCeti.regretMatchingRegret` accumulates the instantaneous regrets of these
-plays. `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a probability
+plays. `TauCeti.regretMatchingStrategy_of_forall_nonpos` gives uniform play when no regret is
+positive, `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a probability
 vector, and `TauCeti.regret_eq_regretMatchingRegret` identifies the recursive state with
 `TauCeti.regret`.
 
@@ -51,6 +52,17 @@ theorem regretMatchingStrategy_apply_of_nonpos (R : ι → ℝ)
     regretMatchingStrategy R a = 1 / Fintype.card ι := by
   exact congrFun (ite_eq_right (not_lt.mpr h)) a
 
+/-- When every regret is nonpositive, `regretMatchingStrategy R` assigns equal weight to all
+actions. -/
+@[simp]
+theorem regretMatchingStrategy_of_forall_nonpos {R : ι → ℝ} (h : ∀ a, R a ≤ 0) :
+    regretMatchingStrategy R = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
+  have hn : ¬ 0 < ∑ a, (R a)⁺ := by
+    simpa only [Finset.sum_posPart_pos_iff, Finset.mem_univ, true_and, not_exists, not_lt]
+      using h
+  funext a
+  rw [regretMatchingStrategy_apply_of_nonpos R (not_lt.mp hn), one_div]
+
 /-- The cumulative regret vector against `u` starts at zero and, after round `t`, adds the payoff
 of each action minus the expected payoff under the strategy for the current regret vector. -/
 noncomputable def regretMatchingRegret (u : ℕ → ι → ℝ) : ℕ → ι → ℝ
@@ -78,10 +90,9 @@ theorem regretMatchingStrategy_mem_simplex [Nonempty ι] (R : ι → ℝ) :
   by_cases h : 0 < ∑ a, max (R a) 0
   · rw [regretMatchingStrategy, ite_eq_left h]
     exact normalizeWeights_mem_simplex (fun a ↦ le_max_right (R a) 0) h.ne'
-  · rw [simplex_def]
-    refine ⟨Convexity.StdSimplex.barycenter, funext fun a ↦ ?_⟩
-    simp only [Convexity.StdSimplex.weights_barycenter_apply,
-      regretMatchingStrategy_apply_of_nonpos R (le_of_not_gt h), one_div]
+  · convert const_inv_card_mem_simplex (ι := ι) using 1
+    funext a
+    rw [regretMatchingStrategy_apply_of_nonpos R (le_of_not_gt h), one_div]
 
 /-- The regret after `T` rounds of playing regret matching against `u`, evaluated at action `a`,
 is the recursively accumulated regret at that action. -/
