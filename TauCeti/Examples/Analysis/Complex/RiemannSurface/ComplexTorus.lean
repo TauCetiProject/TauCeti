@@ -59,12 +59,11 @@ theorem sqrt_two_notMem_lattice_periodPair_I :
   obtain ⟨m, n, h⟩ := PeriodPair.mem_lattice.1 h
   exact irrational_sqrt_two.ne_int n (by simpa using (congrArg re h).symm)
 
-/-- **Multiplication by `√2` does not preserve `ℤ i + ℤ`**: it sends `1` outside the lattice. -/
-theorem not_forall_sqrt_two_mul_mem_lattice_periodPair_I :
-    ¬ ∀ l ∈ UpperHalfPlane.I.periodPair.lattice,
-      ((√2 : ℝ) : ℂ) * l ∈ UpperHalfPlane.I.periodPair.lattice := fun h ↦
-  sqrt_two_notMem_lattice_periodPair_I (by
-    simpa using h 1 (by simpa using UpperHalfPlane.I.periodPair.ω₂_mem_lattice))
+/-- **Multiplication by `√2` does not preserve `ℤ i + ℤ`**: `√2` is not in the multiplier order
+of the lattice, since it sends `1` outside the lattice. -/
+theorem sqrt_two_notMem_leftOrder_lattice_periodPair_I :
+    ((√2 : ℝ) : ℂ) ∉ UpperHalfPlane.I.periodPair.lattice.leftOrder := fun h ↦
+  sqrt_two_notMem_lattice_periodPair_I (UpperHalfPlane.mem_leftOrder_lattice_periodPair_iff.1 h).1
 
 /-- **Multiplication by `√2` does not descend to `ℂ / (ℤ i + ℤ)`**: no self-map of the torus is
 induced by `z ↦ √2 z + b`, since it would send `[0] = [1]` to both `[b]` and `[√2 + b]`. -/
