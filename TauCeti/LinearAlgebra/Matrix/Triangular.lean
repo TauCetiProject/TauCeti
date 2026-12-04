@@ -195,13 +195,14 @@ theorem IsBorelMatrix.mul {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommR
   ⟨hb.blockTriangular.mul hc.blockTriangular, by
     rw [Matrix.det_mul]; exact hb.isUnit_det.mul hc.isUnit_det⟩
 
-/-- Over a field, a Borel matrix for an injective ranking has nonzero diagonal entries:
-the determinant is the product of the diagonal entries (the ranking's fibres are
-singletons), and a Borel determinant is a unit, hence nonzero. This is the bridge from
-`Matrix.IsBorelMatrix` to the `hd` hypothesis of
+/-- Over a nontrivial commutative ring, a Borel matrix for an injective ranking has
+nonzero diagonal entries: the determinant is the product of the diagonal entries (the
+ranking's fibres are singletons), and a Borel determinant is a unit, hence nonzero.
+This is the bridge from `Matrix.IsBorelMatrix` to the `hd` hypothesis of
 `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`. -/
-theorem IsBorelMatrix.apply_self_ne_zero {ι α S : Type*} [Fintype ι] [DecidableEq ι] [Field S]
-    [LinearOrder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o)
+theorem IsBorelMatrix.apply_self_ne_zero {ι α S : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing S] [Nontrivial S] [LinearOrder α] {b : Matrix ι ι S} {o : ι → α}
+    (hb : b.IsBorelMatrix o)
     (ho : Function.Injective o) (a : ι) : b a a ≠ 0 := by
   have hdet : b.det = ∏ i, b i i := hb.blockTriangular.det_eq_prod_diag ho
   intro ha
