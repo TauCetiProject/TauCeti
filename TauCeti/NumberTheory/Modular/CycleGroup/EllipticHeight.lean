@@ -93,11 +93,9 @@ theorem im_smul_vadd_I_eq_one_iff (g : PSL(2, ℤ)) (c : ℤ) :
         have : 0 < γ 1 0 ^ 2 := by positivity
         nlinarith [sq_nonneg (γ 1 0 * c + γ 1 1)]
       right
-      have hmul : ((γ * T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) = γ * halfTurn c := by
-        simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow, mul_assoc]
-      rw [← hmul]
+      rw [halfTurn_eq_coe, ← QuotientGroup.mk_mul]
       refine coe_mem_zpowers_T_of_apply_one_zero_eq_zero ?_
-      have he : (γ * T ^ c * S * T ^ (-c)) 1 0 = γ 1 0 * c + γ 1 1 := by
+      have he : (γ * (T ^ c * S * T ^ (-c))) 1 0 = γ 1 0 * c + γ 1 1 := by
         simp [coe_T_zpow, coe_S, Matrix.mul_apply, Fin.sum_univ_two]
       rw [he, hd]
   · rintro (h | h)
