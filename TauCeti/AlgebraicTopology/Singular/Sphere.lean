@@ -23,7 +23,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The homology of spheres

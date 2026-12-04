@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Fibration.PuncturedBase
+public import TauCeti.AlgebraicTopology.Singular.Fibration.PuncturedBase.Twisted
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
-public import TauCeti.Topology.Homotopy.PuncturedChart
+public import TauCeti.Topology.Homotopy.Punctured.Chart
 
 /-!
 # The sublevel set below a nondegenerate strict maximum
@@ -34,7 +34,8 @@ not come from the critical points of lower index.
 The sublevel set `{f ≤ a}` is then the Morse model of the lower skeleton of a base with a single top
 cell centred at `b`. It contains every other critical point, and for a Serre fibration `p : E → M`
 with fibre `F` over `b` the homology of `E` relative to the part over `{f ≤ a}` is the local
-homology along `F` (`TauCeti.TopCat.isIso_twistedHomologyTotalToOuter_of_homotopyRel`). So a class
+homology along `F` (`TauCeti.TopCat.isIso_twistedHomologyTotalToOuter_complFiber`, whose acyclicity
+hypothesis `TauCeti.TopCat.isZero_twistedHomology_complFiber_of_homotopyRel` supplies). So a class
 of `E` lives over the fundamental class at `b` exactly when it does not come from the part of `E`
 over the sublevel set (`TauCeti.TopCat.exists_lt_forall_livesOverFundamentalClass_iff_notMem_range`,
 `TauCeti.LocalCoefficientSystem.exists_lt_forall_livesOverFundamentalClass_iff_notMem_range`), the
