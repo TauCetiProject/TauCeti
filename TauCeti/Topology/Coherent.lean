@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Coherent
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Coherent covers: gluing maps, products, compact subsets and compact generation
@@ -31,8 +32,9 @@ When the `S i` cover `X`, this file records four consequences.
   coherent with the products `A n ×ˢ B n` (`Topology.IsCoherentWith.prod`), although neither
   factor need be locally compact. Around a point of a set whose traces on the `A n ×ˢ B n` are
   open, the tube lemma and the local compactness of the `A n` and `B n` grow compact
-  neighbourhoods `P k ×ˢ Q k` inside it stage by stage, and the unions of the `P k` and of the
-  `Q k` are open. This is Hatcher's argument for products of CW complexes with countably many
+  neighbourhoods `P k ×ˢ Q k` inside it stage by stage
+  (`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`), and the unions of the `P k` and of
+  the `Q k` are open. This is Hatcher's argument for products of CW complexes with countably many
   cells.
 * If `X` is `T1` and the cover is an increasing sequence `A 0 ⊆ A 1 ⊆ ⋯`, every compact subset
   of `X` lies in some `A n` (`Topology.IsCoherentWith.exists_subset_of_isCompact`), so maps from
@@ -90,53 +92,14 @@ theorem univ_prod [LocallyCompactSpace Z] (hS : IsCoherentWith (range S)) (hSX :
     exact (ContinuousMap.curry ⟨_, hc⟩).continuous
   exact continuous_eval.comp ((hG.comp continuous_snd).prodMk continuous_fst)
 
-/-- A compact subset `K` of a locally compact subspace `S`, inside an open set `u`, has a compact
-neighbourhood in `S` inside `u`: a compact `L ⊆ S ∩ u` containing the trace on `S` of an open set
-around `K`. -/
-private theorem exists_isCompact_inter_subset {S K u : Set X} [LocallyCompactSpace S]
-    (hK : IsCompact K) (hKS : K ⊆ S) (hu : IsOpen u) (hKu : K ⊆ u) :
-    ∃ L, IsCompact L ∧ L ⊆ S ∩ u ∧ ∃ O, IsOpen O ∧ K ⊆ O ∧ O ∩ S ⊆ L := by
-  have hK' : IsCompact ((↑) ⁻¹' K : Set S) := by
-    rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe, inter_eq_right.2 hKS]
-  obtain ⟨L, hL, hKL, hLu⟩ :=
-    exists_compact_between hK' (hu.preimage continuous_subtypeVal) (preimage_mono hKu)
-  obtain ⟨O, hO, hOL⟩ := isOpen_induced_iff.1 (isOpen_interior (s := L))
-  refine ⟨(↑) '' L, hL.image continuous_subtypeVal, ?_, O, hO, fun k hk ↦ ?_, ?_⟩
-  · rintro _ ⟨z, hz, rfl⟩
-    exact ⟨z.property, hLu hz⟩
-  · have hk' : (⟨k, hKS hk⟩ : S) ∈ interior L := hKL hk
-    rwa [← hOL, mem_preimage] at hk'
-  · rintro z ⟨hzO, hzS⟩
-    exact ⟨⟨z, hzS⟩, interior_subset (by rw [← hOL, mem_preimage]; exact hzO), rfl⟩
-
-/-- Compact sets `P ⊆ S` and `Q ⊆ T` of locally compact subspaces with `P ×ˢ Q` inside a set `U`
-whose trace on `S ×ˢ T` is open have compact neighbourhoods `P' ⊆ S` and `Q' ⊆ T` in these
-subspaces with `P' ×ˢ Q' ⊆ U`: compact sets containing the traces on `S` and `T` of open sets
-around `P` and `Q`. -/
-private theorem exists_isCompact_prod_subset {S : Set X} {T : Set Z} [LocallyCompactSpace S]
-    [LocallyCompactSpace T] {U : Set (X × Z)} (hU : IsOpen ((↑) ⁻¹' U : Set (S ×ˢ T)))
-    {P : Set X} {Q : Set Z} (hP : IsCompact P) (hQ : IsCompact Q) (hPS : P ⊆ S) (hQT : Q ⊆ T)
-    (hPQ : P ×ˢ Q ⊆ U) :
-    ∃ P' Q', (IsCompact P' ∧ IsCompact Q' ∧ P' ⊆ S ∧ Q' ⊆ T ∧ P' ×ˢ Q' ⊆ U) ∧
-      (∃ O, IsOpen O ∧ P ⊆ O ∧ O ∩ S ⊆ P') ∧ ∃ O, IsOpen O ∧ Q ⊆ O ∧ O ∩ T ⊆ Q' := by
-  -- By the tube lemma `P ×ˢ Q` lies in a product of open sets whose trace on `S ×ˢ T` lies in `U`.
-  obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.1 hU
-  rw [Subtype.preimage_coe_eq_preimage_coe_iff] at hWU
-  obtain ⟨u, v, hu, hv, hPu, hQv, huv⟩ := generalized_tube_lemma hP hQ hW fun p hp ↦
-    (hWU.symm.subset ⟨prod_mono hPS hQT hp, hPQ hp⟩).2
-  obtain ⟨P', hP', hP'S, hO⟩ := exists_isCompact_inter_subset hP hPS hu hPu
-  obtain ⟨Q', hQ', hQ'T, hO'⟩ := exists_isCompact_inter_subset hQ hQT hv hQv
-  exact ⟨P', Q', ⟨hP', hQ', fun a ha ↦ (hP'S ha).1, fun b hb ↦ (hQ'T hb).1,
-    fun p hp ↦ (hWU.subset ⟨⟨(hP'S hp.1).1, (hQ'T hp.2).1⟩,
-      huv ⟨(hP'S hp.1).2, (hQ'T hp.2).2⟩⟩).2⟩, hO, hO'⟩
-
-/-- Sets `P k ⊆ A (N + k)` each of which lies, together with the trace on `A (N + k + 1)` of an
-open set around it, in the next one form an increasing sequence. -/
+omit [TopologicalSpace X] in
+/-- Sets `P k ⊆ A (N + k)` each of which lies, together with the trace on `A (N + k + 1)` of a set
+around it, in the next one form an increasing sequence. -/
 private theorem monotone_of_forall_exists {A : ℕ → Set X} (hA : Monotone A) {N : ℕ}
     {P : ℕ → Set X} (hPA : ∀ k, P k ⊆ A (N + k))
-    (hP : ∀ k, ∃ O, IsOpen O ∧ P k ⊆ O ∧ O ∩ A (N + k + 1) ⊆ P (k + 1)) : Monotone P :=
+    (hP : ∀ k, ∃ O, P k ⊆ O ∧ O ∩ A (N + k + 1) ⊆ P (k + 1)) : Monotone P :=
   monotone_nat_of_le_succ fun k ↦ by
-    obtain ⟨O, -, hPO, hOP⟩ := hP k
+    obtain ⟨O, hPO, hOP⟩ := hP k
     exact fun x hx ↦ hOP ⟨hPO hx, hA (Nat.le_succ _) (hPA k hx)⟩
 
 /-- If sets `P k ⊆ A (N + k)` each lie, together with the trace on `A (N + k + 1)` of an open set
@@ -152,7 +115,8 @@ private theorem isOpen_iUnion_of_forall_exists {A : ℕ → Set X} (hA : Monoton
   refine ⟨(Subtype.val ⁻¹' O : Set (A n)),
     fun (w : A n) (hw : (w : X) ∈ O) ↦ mem_iUnion.2 ⟨_, hOP ⟨hw, hA (by omega) w.property⟩⟩,
     hO.preimage continuous_subtypeVal,
-    hPO (monotone_of_forall_exists hA hPA hP (le_max_left k n) hk)⟩
+    hPO (monotone_of_forall_exists hA hPA (fun k ↦ (hP k).imp fun _ ↦ And.right)
+      (le_max_left k n) hk)⟩
 
 /-- **Products of `k_ω`-spaces.** Let `X` and `Z` be the unions of increasing sequences `A n` and
 `B n` of subsets, locally compact in their subspace topologies, and carry the topologies coherent
@@ -174,9 +138,16 @@ theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : Is
         ∃ O, IsOpen O ∧ PQ.2 ⊆ O ∧ O ∩ B (j + 1) ⊆ PQ'.2 := by
     have := hAL (j + 1)
     have := hBL (j + 1)
-    obtain ⟨P', Q', hPQ', hO, hO'⟩ := exists_isCompact_prod_subset (hU _ (mem_range_self (j + 1)))
-      h.1 h.2.1 (h.2.2.1.trans (hA j.le_succ)) (h.2.2.2.1.trans (hB j.le_succ)) h.2.2.2.2
-    exact ⟨(P', Q'), hPQ', hO, hO'⟩
+    have hPA := h.2.2.1.trans (hA j.le_succ)
+    have hQB := h.2.2.2.1.trans (hB j.le_succ)
+    have hUj : U ∈ 𝓝ˢ[A (j + 1) ×ˢ B (j + 1)] (PQ.1 ×ˢ PQ.2) := by
+      have := mem_nhdsSet_subtype_iff_nhdsSetWithin.1
+        ((hU _ (mem_range_self (j + 1))).mem_nhdsSet.2 (preimage_mono h.2.2.2.2))
+      rw [Subtype.image_preimage_coe, inter_eq_right.2 (prod_mono hPA hQB)] at this
+      exact Filter.mem_of_superset this (image_preimage_subset _ _)
+    obtain ⟨P', hP', Q', hQ', hPQ'⟩ :=
+      TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset h.1 h.2.1 hPA hQB hUj
+    exact ⟨(P', Q'), hPQ', mem_nhdsSetWithin.1 hP', mem_nhdsSetWithin.1 hQ'⟩
   choose! next hnext hnextA hnextB using step
   obtain ⟨N, hxN, hzN⟩ : ∃ N, x ∈ A N ∧ z ∈ B N := by
     obtain ⟨n, hn⟩ := mem_iUnion.1 (hAX ▸ mem_univ x)
@@ -193,8 +164,8 @@ theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : Is
   have hQB (k : ℕ) : (seq k).2 ⊆ B (N + k) := (hseq k).2.2.2.1
   have hP (k : ℕ) := hnextA (N + k) (seq k) (hseq k)
   have hQ (k : ℕ) := hnextB (N + k) (seq k) (hseq k)
-  have hPm := monotone_of_forall_exists hA hPA hP
-  have hQm := monotone_of_forall_exists hB hQB hQ
+  have hPm := monotone_of_forall_exists hA hPA fun k ↦ (hP k).imp fun _ ↦ And.right
+  have hQm := monotone_of_forall_exists hB hQB fun k ↦ (hQ k).imp fun _ ↦ And.right
   refine ⟨(⋃ k, (seq k).1) ×ˢ ⋃ k, (seq k).2, ?_,
     (isOpen_iUnion_of_forall_exists hA hAc hPA hP).prod
       (isOpen_iUnion_of_forall_exists hB hBc hQB hQ),

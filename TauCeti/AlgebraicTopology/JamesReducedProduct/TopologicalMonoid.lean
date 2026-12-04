@@ -80,23 +80,7 @@ namespace TauCeti
 
 namespace JamesReducedProduct
 
-variable {X : Type u} {x₀ : X}
-
-/-- A word of length at most `n` whose letters lie in a set `s` containing the basepoint has the
-reduced word of a word of length `n` with letters in `s`. -/
-private theorem mk_mem_image_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m ≤ n) {v : Fin m → X}
-    (hv : ∀ i, v i ∈ s) : (mk v : JamesReducedProduct X x₀) ∈ mk '' univ.pi fun _ : Fin n => s := by
-  obtain ⟨u, hu⟩ := exists_mk_eq_of_length_le (x₀ := x₀) ((length_mk_le v).trans hmn)
-  refine ⟨u, fun i _ => ?_, hu⟩
-  by_cases hi : u i = x₀
-  · exact hi ▸ hs
-  · -- A letter of `u` other than the basepoint is a letter of the reduced word of `v`.
-    obtain ⟨j, hj⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
-      (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
-    rw [show u i = v j from hj.symm]
-    exact hv j
-
-variable [TopologicalSpace X]
+variable {X : Type u} {x₀ : X} [TopologicalSpace X]
 
 /-! ### Closedness of the identifications -/
 
@@ -218,7 +202,7 @@ theorem isCoherentWith_image_mk [T1Space X] (hA : Monotone A) (hAc : IsCoherentW
     (isCompact_iUnion fun i => isCompact_range ((continuous_apply i).comp g.continuous))
   have hmem (t : S) : (mk (g t) : JamesReducedProduct X x₀) ∈
       mk '' univ.pi fun _ : Fin (max N m) => insert x₀ (A (max N m)) :=
-    mk_mem_image_pi (mem_insert _ _) (le_max_right N m) fun i =>
+    mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
       mem_insert_of_mem _ (hA (le_max_left N m) (hN (mem_iUnion.2 ⟨i, mem_range_self t⟩)))
   exact (hs _ (mem_range_self (max N m))).preimage ((continuous_mk g.continuous).subtype_mk hmem)
 
@@ -242,13 +226,13 @@ theorem continuousMul_of_isCoherentWith [T2Space X] (hAc : IsCoherentWith (range
     isCompact_univ_pi fun _ => (hAK n).insert x₀
   have hK : Monotone K := monotone_nat_of_le_succ fun n => by
     rintro _ ⟨v, hv, rfl⟩
-    exact mk_mem_image_pi (mem_insert _ _) n.le_succ fun i =>
+    exact mk_mem_image_univ_pi (mem_insert _ _) n.le_succ fun i =>
       insert_subset_insert (hA n.le_succ) (hv i (mem_univ i))
   have hKX : ⋃ n, K n = univ := by
     refine eq_univ_of_forall fun w => ?_
     obtain ⟨m, v, rfl⟩ := exists_mk_eq w
     obtain ⟨N, hN⟩ := hAc.exists_subset_of_isCompact hA hAX (finite_range v).isCompact
-    exact mem_iUnion.2 ⟨max N m, mk_mem_image_pi (mem_insert _ _) (le_max_right N m) fun i =>
+    exact mem_iUnion.2 ⟨max N m, mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
       mem_insert_of_mem _ (hA (le_max_left N m) (hN (mem_range_self i)))⟩
   have hKc' := isCoherentWith_image_mk hA hAc hAX (x₀ := x₀)
   have hKK (n : ℕ) : IsCompact (K n) := isCompact_image_mk (hKc n)

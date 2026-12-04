@@ -86,6 +86,8 @@ or connectivity hypothesis:
   letter does not change the reduced word.
 * `TauCeti.JamesReducedProduct.mk_injOn`: words with no basepoint letter are determined by their
   reduced words.
+* `TauCeti.JamesReducedProduct.mk_mem_image_univ_pi`: a word of length at most `n` with letters in
+  a set containing the basepoint has the reduced word of a word of length `n` with letters there.
 * `TauCeti.JamesReducedProduct.mk_eq_one_iff`: a word has the empty reduced word exactly when all
   its letters are the basepoint.
 * `TauCeti.JamesReducedProduct.mk_cons_eq_mk_cons_iff`: two words have the same reduced word
@@ -361,6 +363,19 @@ theorem mem_toList_freeMonoidEquiv_mk {n : ℕ} (v : Fin n → X) (a : {x : X //
     · simp [h, a.property.symm]
     · rw [letter_of_ne h, MulEquiv.apply_symm_apply, FreeMonoid.toList_of, List.mem_singleton,
         Subtype.ext_iff, eq_comm]
+
+/-- A word of length at most `n` whose letters lie in a set `s` containing the basepoint has the
+reduced word of a word of length `n` with letters in `s`. -/
+theorem mk_mem_image_univ_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m ≤ n) {v : Fin m → X}
+    (hv : ∀ i, v i ∈ s) : (mk v : JamesReducedProduct X x₀) ∈ mk '' univ.pi fun _ : Fin n => s := by
+  obtain ⟨u, hu⟩ := exists_mk_eq_of_length_le (x₀ := x₀) ((length_mk_le v).trans hmn)
+  refine ⟨u, fun i _ => ?_, hu⟩
+  by_cases hi : u i = x₀
+  · exact hi ▸ hs
+  · -- A letter of `u` other than the basepoint is a letter of the reduced word of `v`.
+    obtain ⟨j, hj : v j = u i⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
+      (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
+    exact hj ▸ hv j
 
 /-- Two words none of whose letters is the basepoint have the same reduced word only if they are
 equal. -/
