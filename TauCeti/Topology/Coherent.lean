@@ -33,9 +33,10 @@ When the `S i` cover `X`, this file records four consequences.
   factor need be locally compact. Around a point of a set whose traces on the `A n ×ˢ B n` are
   open, the tube lemma and the local compactness of the `A n` and `B n` grow compact
   neighbourhoods `P k ×ˢ Q k` inside it stage by stage
-  (`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`), and the unions of the `P k` and of
-  the `Q k` are open. This is Hatcher's argument for products of CW complexes with countably many
-  cells.
+  (`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`). The unions of the `P k` and of the
+  `Q k` are open, as each `P k` is a neighbourhood of the previous one within an `A n`
+  (`Topology.IsCoherentWith.isOpen_iUnion_of_mem_nhdsSetWithin`). This is Hatcher's argument for
+  products of CW complexes with countably many cells.
 * If `X` is `T1` and the cover is an increasing sequence `A 0 ⊆ A 1 ⊆ ⋯`, every compact subset
   of `X` lies in some `A n` (`Topology.IsCoherentWith.exists_subset_of_isCompact`), so maps from
   compact spaces factor through a finite stage.
@@ -92,31 +93,19 @@ theorem univ_prod [LocallyCompactSpace Z] (hS : IsCoherentWith (range S)) (hSX :
     exact (ContinuousMap.curry ⟨_, hc⟩).continuous
   exact continuous_eval.comp ((hG.comp continuous_snd).prodMk continuous_fst)
 
-omit [TopologicalSpace X] in
-/-- Sets `P k ⊆ A (N + k)` each of which lies, together with the trace on `A (N + k + 1)` of a set
-around it, in the next one form an increasing sequence. -/
-private theorem monotone_of_forall_exists {A : ℕ → Set X} (hA : Monotone A) {N : ℕ}
-    {P : ℕ → Set X} (hPA : ∀ k, P k ⊆ A (N + k))
-    (hP : ∀ k, ∃ O, P k ⊆ O ∧ O ∩ A (N + k + 1) ⊆ P (k + 1)) : Monotone P :=
-  monotone_nat_of_le_succ fun k ↦ by
-    obtain ⟨O, hPO, hOP⟩ := hP k
-    exact fun x hx ↦ hOP ⟨hPO hx, hA (Nat.le_succ _) (hPA k hx)⟩
-
-/-- If sets `P k ⊆ A (N + k)` each lie, together with the trace on `A (N + k + 1)` of an open set
-around them, in the next one, their union is open in a space carrying the topology coherent with
-the increasing sequence `A`. -/
-private theorem isOpen_iUnion_of_forall_exists {A : ℕ → Set X} (hA : Monotone A)
-    (hAc : IsCoherentWith (range A)) {N : ℕ} {P : ℕ → Set X} (hPA : ∀ k, P k ⊆ A (N + k))
-    (hP : ∀ k, ∃ O, IsOpen O ∧ P k ⊆ O ∧ O ∩ A (N + k + 1) ⊆ P (k + 1)) :
-    IsOpen (⋃ k, P k) := by
+/-- **Open unions of growing sets.** In a space carrying the topology coherent with an increasing
+sequence `A n`, an increasing sequence of sets `P k`, each a neighbourhood of the previous one
+within `A (k + 1)`, has an open union. -/
+theorem isOpen_iUnion_of_mem_nhdsSetWithin {A P : ℕ → Set X} (hA : Monotone A)
+    (hAc : IsCoherentWith (range A)) (hPm : Monotone P)
+    (hP : ∀ k, P (k + 1) ∈ 𝓝ˢ[A (k + 1)] (P k)) : IsOpen (⋃ k, P k) := by
   refine hAc.isOpen_iff.2 <| forall_mem_range.2 fun n ↦ isOpen_iff_forall_mem_open.2 fun z hz ↦ ?_
   obtain ⟨k, hk⟩ := mem_iUnion.1 hz
-  obtain ⟨O, hO, hPO, hOP⟩ := hP (max k n)
-  refine ⟨(Subtype.val ⁻¹' O : Set (A n)),
+  -- An open set around `P (max k n) ∋ z` has its trace on `A n` in `P (max k n + 1)`.
+  obtain ⟨O, hO, hPO, hOP⟩ := mem_nhdsSetWithin.1 (hP (max k n))
+  exact ⟨(Subtype.val ⁻¹' O : Set (A n)),
     fun (w : A n) (hw : (w : X) ∈ O) ↦ mem_iUnion.2 ⟨_, hOP ⟨hw, hA (by omega) w.property⟩⟩,
-    hO.preimage continuous_subtypeVal,
-    hPO (monotone_of_forall_exists hA hPA (fun k ↦ (hP k).imp fun _ ↦ And.right)
-      (le_max_left k n) hk)⟩
+    hO.preimage continuous_subtypeVal, hPO (hPm (le_max_left k n) hk)⟩
 
 /-- **Products of `k_ω`-spaces.** Let `X` and `Z` be the unions of increasing sequences `A n` and
 `B n` of subsets, locally compact in their subspace topologies, and carry the topologies coherent
@@ -131,11 +120,10 @@ theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : Is
   -- The stages of the construction: compact `P ⊆ A j` and `Q ⊆ B j` with `P ×ˢ Q ⊆ U`.
   let Stage (j : ℕ) (PQ : Set X × Set Z) : Prop :=
     IsCompact PQ.1 ∧ IsCompact PQ.2 ∧ PQ.1 ⊆ A j ∧ PQ.2 ⊆ B j ∧ PQ.1 ×ˢ PQ.2 ⊆ U
-  -- A stage at `j` lies in one at `j + 1` together with the traces on `A (j + 1)` and `B (j + 1)`
-  -- of open sets around it, as the trace of `U` on `A (j + 1) ×ˢ B (j + 1)` is open.
+  -- A stage at `j` has a stage at `j + 1` as neighbourhoods within `A (j + 1)` and `B (j + 1)`,
+  -- as the trace of `U` on `A (j + 1) ×ˢ B (j + 1)` is open.
   have step (j : ℕ) (PQ : Set X × Set Z) (h : Stage j PQ) : ∃ PQ', Stage (j + 1) PQ' ∧
-      (∃ O, IsOpen O ∧ PQ.1 ⊆ O ∧ O ∩ A (j + 1) ⊆ PQ'.1) ∧
-        ∃ O, IsOpen O ∧ PQ.2 ⊆ O ∧ O ∩ B (j + 1) ⊆ PQ'.2 := by
+      PQ'.1 ∈ 𝓝ˢ[A (j + 1)] PQ.1 ∧ PQ'.2 ∈ 𝓝ˢ[B (j + 1)] PQ.2 := by
     have := hAL (j + 1)
     have := hBL (j + 1)
     have hPA := h.2.2.1.trans (hA j.le_succ)
@@ -147,7 +135,7 @@ theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : Is
       exact Filter.mem_of_superset this (image_preimage_subset _ _)
     obtain ⟨P', hP', Q', hQ', hPQ'⟩ :=
       TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset h.1 h.2.1 hPA hQB hUj
-    exact ⟨(P', Q'), hPQ', mem_nhdsSetWithin.1 hP', mem_nhdsSetWithin.1 hQ'⟩
+    exact ⟨(P', Q'), hPQ', hP', hQ'⟩
   choose! next hnext hnextA hnextB using step
   obtain ⟨N, hxN, hzN⟩ : ∃ N, x ∈ A N ∧ z ∈ B N := by
     obtain ⟨n, hn⟩ := mem_iUnion.1 (hAX ▸ mem_univ x)
@@ -160,20 +148,21 @@ theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : Is
     | zero => exact ⟨isCompact_singleton, isCompact_singleton, singleton_subset_iff.2 hxN,
         singleton_subset_iff.2 hzN, by simpa [seq] using hxz⟩
     | succ k ih => exact hnext _ _ ih
-  have hPA (k : ℕ) : (seq k).1 ⊆ A (N + k) := (hseq k).2.2.1
-  have hQB (k : ℕ) : (seq k).2 ⊆ B (N + k) := (hseq k).2.2.2.1
   have hP (k : ℕ) := hnextA (N + k) (seq k) (hseq k)
   have hQ (k : ℕ) := hnextB (N + k) (seq k) (hseq k)
-  have hPm := monotone_of_forall_exists hA hPA fun k ↦ (hP k).imp fun _ ↦ And.right
-  have hQm := monotone_of_forall_exists hB hQB fun k ↦ (hQ k).imp fun _ ↦ And.right
+  -- Each stage lies in the next, a neighbourhood of it within a larger `A n` or `B n`.
+  have hPm : Monotone fun k ↦ (seq k).1 := monotone_nat_of_le_succ fun k y hy ↦
+    principal_inter_le_nhdsSetWithin (hP k) ⟨hy, hA (Nat.le_succ _) ((hseq k).2.2.1 hy)⟩
+  have hQm : Monotone fun k ↦ (seq k).2 := monotone_nat_of_le_succ fun k y hy ↦
+    principal_inter_le_nhdsSetWithin (hQ k) ⟨hy, hB (Nat.le_succ _) ((hseq k).2.2.2.1 hy)⟩
   refine ⟨(⋃ k, (seq k).1) ×ˢ ⋃ k, (seq k).2, ?_,
-    (isOpen_iUnion_of_forall_exists hA hAc hPA hP).prod
-      (isOpen_iUnion_of_forall_exists hB hBc hQB hQ),
+    (isOpen_iUnion_of_mem_nhdsSetWithin hA hAc hPm fun k ↦
+      nhdsSetWithin_mono_right (hA (by omega)) (hP k)).prod
+    (isOpen_iUnion_of_mem_nhdsSetWithin hB hBc hQm fun k ↦
+      nhdsSetWithin_mono_right (hB (by omega)) (hQ k)),
     ⟨mem_iUnion.2 ⟨0, rfl⟩, mem_iUnion.2 ⟨0, rfl⟩⟩⟩
-  rintro ⟨a, b⟩ ⟨ha, hb⟩
-  obtain ⟨k, hk⟩ := mem_iUnion.1 ha
-  obtain ⟨l, hl⟩ := mem_iUnion.1 hb
-  exact (hseq (max k l)).2.2.2.2 ⟨hPm (le_max_left k l) hk, hQm (le_max_right k l) hl⟩
+  rw [← iUnion_prod_of_monotone hPm hQm]
+  exact iUnion_subset fun k ↦ (hseq k).2.2.2.2
 
 /-- **Compact subsets of an increasing union lie in a finite stage.** If a `T1` space `X` is the
 union of an increasing sequence `A n` and carries the topology coherent with it, then every compact
