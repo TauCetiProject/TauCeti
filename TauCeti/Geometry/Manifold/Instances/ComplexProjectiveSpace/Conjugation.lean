@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.Analysis.InnerProductSpace.Conjugation
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
@@ -36,6 +37,14 @@ coordinate (`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_conjugati
   antisymplectic involution of `(CPⁿ, ω_FS)`, unlike the unitary maps, which preserve `ω_FS`
   (`TauCeti.ComplexProjectiveSpace.mpullback_smul_fubiniStudyForm`).
 
+* **Dual hyperplanes and Plücker points.** For a unit vector `x`, the Hermitian orthogonal
+  complement `x^⊥` is, in homogeneous coordinates, the hyperplane dual to the conjugate point
+  `[conj x]` for the bilinear pairing `u ⬝ᵥ w = Σ uᵢ wᵢ`, since `conj x ⬝ᵥ u = ⟪x, u⟫_ℂ`
+  (`TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`).
+  For a plane `x^⊥` of `ℂ³`, the cross product of two distinct points of it, whose coordinates
+  are the Plücker coordinates of the plane, is `[conj x]`
+  (`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`).
+
 A map of a Grassmannian built from the Hermitian structure can be antiholomorphic, and composing
 with conjugation corrects this: the Plücker point of the plane `L^⊥` of `ℂ³` is the conjugate of
 `L`. This is how conjugation enters the comparison of the coadjoint orbit of rank-two projectors
@@ -53,6 +62,10 @@ of `U(3)` with the Plücker pullback of the Fubini–Study form, in
   class of a unit vector and in homogeneous coordinates.
 * `TauCeti.ComplexProjectiveSpace.conjugation_conjugation`: conjugation is an involution.
 * `TauCeti.ComplexProjectiveSpace.conjugation_basePoint`: it fixes the base point `[e₀]`.
+* `TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`: the
+  hyperplane `x^⊥` is the hyperplane dual to `[conj x]`.
+* `TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`: the
+  Plücker point of a plane `x^⊥` of `ℂ³` is `[conj x]`.
 * `TauCeti.ComplexProjectiveSpace.contMDiff_conjugation`: it is smooth.
 * `TauCeti.ComplexProjectiveSpace.mpullback_conjugation_fubiniStudyForm`: it pulls the
   Fubini–Study form back to its negative.
@@ -130,8 +143,7 @@ theorem homeomorphProjectivization_conjugation_mk
   congr 1
   ext i
   rw [← EuclideanSpace.basisFun_inner, OrthonormalBasis.inner_conjugation,
-    EuclideanSpace.basisFun_inner]
-  rfl
+    EuclideanSpace.basisFun_inner, starRingEnd_apply, Pi.star_apply]
 
 /-- **Conjugation is an involution** of `CPⁿ`. -/
 @[simp]
@@ -152,6 +164,40 @@ theorem conjugation_basePoint : conjugation n (basePoint n) = basePoint n := by
   exact congrArg (mk n) (Subtype.ext (by
     simpa [EuclideanSpace.basisFun_apply] using
       OrthonormalBasis.conjugation_basis (EuclideanSpace.basisFun (Fin (n + 1)) ℂ) 0))
+
+/-! ### The hyperplane dual to a conjugate point -/
+
+/-- **The hyperplane `x^⊥` is dual to the conjugate point `[conj x]`.** A point `[u]` of the
+projective space `ℙ ℂ (Fin (n + 1) → ℂ)` is orthogonal to `[conj x]` for the bilinear pairing
+`u ⬝ᵥ w = Σ uᵢ wᵢ` exactly when `u` lies in the Hermitian orthogonal complement `x^⊥`, since
+`conj x ⬝ᵥ u = ⟪x, u⟫_ℂ`. -/
+theorem orthogonal_homeomorphProjectivization_conjugation_mk_iff
+    (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) {u : Fin (n + 1) → ℂ} (hu : u ≠ 0) :
+    (homeomorphProjectivization n (conjugation n (mk n x))).orthogonal
+        (Projectivization.mk ℂ u hu) ↔
+      ⟪(x : EuclideanSpace ℂ (Fin (n + 1))), WithLp.toLp 2 u⟫_ℂ = 0 := by
+  rw [homeomorphProjectivization_conjugation_mk, Projectivization.orthogonal_mk,
+    EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_toLp, dotProduct_comm]
+
+/-- **The Plücker point of the plane `x^⊥` of `ℂ³` is the conjugate point `[conj x]`.** Let `[u]`
+and `[v]` be two distinct points of the projective plane `ℙ ℂ (Fin 3 → ℂ)` lying in the plane
+`x^⊥`, the Hermitian orthogonal complement of a unit vector `x`. The Plücker coordinates of the
+plane they span are the coordinates of the cross product `u ×₃ v`, and its class, the point
+`Projectivization.cross [u] [v]`, is `[conj x]`: the image of `[x]` under complex conjugation. -/
+theorem cross_mk_eq_homeomorphProjectivization_conjugation_mk [DecidableEq ℂ]
+    (x : sphere (0 : EuclideanSpace ℂ (Fin 3)) 1) {u v : Fin 3 → ℂ} (hu : u ≠ 0) (hv : v ≠ 0)
+    (hux : ⟪(x : EuclideanSpace ℂ (Fin 3)), WithLp.toLp 2 u⟫_ℂ = 0)
+    (hvx : ⟪(x : EuclideanSpace ℂ (Fin 3)), WithLp.toLp 2 v⟫_ℂ = 0)
+    (huv : Projectivization.mk ℂ u hu ≠ Projectivization.mk ℂ v hv) :
+    Projectivization.cross (Projectivization.mk ℂ u hu) (Projectivization.mk ℂ v hv) =
+      homeomorphProjectivization 2 (conjugation 2 (mk 2 x)) := by
+  -- Both `u ×₃ v` and `conj x` are orthogonal to `u` and `v` for the bilinear pairing, and the
+  -- triple product expansion `(u ×₃ v) ×₃ conj x = (u ⬝ᵥ conj x) v - (v ⬝ᵥ conj x) u = 0`
+  -- shows that they are proportional.
+  rw [EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_toLp] at hux hvx
+  rw [Projectivization.cross_mk_of_ne hu hv huv, homeomorphProjectivization_conjugation_mk,
+    Projectivization.mk_eq_mk_iff_crossProduct_eq_zero, cross_cross_eq_smul_sub_smul, hux, hvx,
+    zero_smul, zero_smul, sub_zero]
 
 /-! ### Smoothness and the Fubini–Study form -/
 
