@@ -110,8 +110,11 @@ vector space.
   `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`), and depend continuously
   on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
-  `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`). Upper level points along points
-  tending to a regular point on the level tend to that point
+  `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`), as do the crossing times
+  themselves away from the critical point
+  (`TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_unstableSet`,
+  `TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_stableSet`). Upper level points
+  along points tending to a regular point on the level tend to that point
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_apply_eq`), and along points whose
   orbits pass near a trajectory crossing the level they tend to its crossing
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_tendsto_flow`). They are exchanged by
@@ -1024,6 +1027,52 @@ theorem continuousOn_lowerLevelPoint (hf : IsMorse 𝓘(ℝ, E) f) {r : M} {c : 
   refine ((hX.neg hf).continuousOn_upperLevelPoint (neg_lt_neg hrc)).congr fun x hx ↦ ?_
   rw [← hX.stableSet_eq_unstableSet_neg hf] at hx
   exact hX.lowerLevelPoint_eq_upperLevelPoint_neg hf hx hrc
+
+/-- The crossing time of a level `c` below `f p`, above all lower critical values, is continuous on
+the points of `W^u(p)` other than `p`. -/
+theorem continuousOn_levelCrossingTime_unstableSet {p : M} {c : ℝ} (hcp : c < f p)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x < f p → f x < c) :
+    ContinuousOn (Flow.levelCrossingTime hX.flow f c)
+      {x | x ∈ hX.flow.unstableSet p ∧ f x < f p} := by
+  have htraj {x : M} (hx : x ∈ hX.flow.unstableSet p ∧ f x < f p) :
+      ∃ a, p ≠ a ∧ x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a :=
+    hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx.1 (ne_of_apply_ne f hx.2.ne)
+  refine Flow.continuousOn_levelCrossingTime (fun t x hx ↦ ?_)
+    hX.mdifferentiable.continuous.continuousOn
+    (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · obtain ⟨a, hpa, hxa⟩ := htraj hx
+    have hxa' := Flow.isInvariant_unstableSet_inter_stableSet hX.flow p a t hxa
+    exact ⟨hxa'.1, (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa hxa').2⟩
+  · obtain ⟨a, hpa, hxa⟩ := htraj hx
+    exact hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hxa
+  · obtain ⟨a, hpa, hxa⟩ := htraj hx
+    have hI := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa hxa
+    exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxa
+      (hgap a (mem_criticalPoints_iff_mfderiv_eq_zero.2
+        (hX.mfderiv_eq_zero_of_mem_stableSet hxa.2)) (hI.1.trans hI.2)) hcp).exists
+
+/-- The crossing time of a level `c` above `f r`, below all higher critical values, is continuous on
+the points of `W^s(r)` other than `r`. -/
+theorem continuousOn_levelCrossingTime_stableSet {r : M} {c : ℝ} (hrc : f r < c)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f r < f x → c < f x) :
+    ContinuousOn (Flow.levelCrossingTime hX.flow f c)
+      {x | x ∈ hX.flow.stableSet r ∧ f r < f x} := by
+  have htraj {x : M} (hx : x ∈ hX.flow.stableSet r ∧ f r < f x) :
+      ∃ b, b ≠ r ∧ x ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet r :=
+    hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx.1 (ne_of_apply_ne f hx.2.ne')
+  refine Flow.continuousOn_levelCrossingTime (fun t x hx ↦ ?_)
+    hX.mdifferentiable.continuous.continuousOn
+    (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · obtain ⟨b, hbr, hxb⟩ := htraj hx
+    have hxb' := Flow.isInvariant_unstableSet_inter_stableSet hX.flow b r t hxb
+    exact ⟨hxb'.2, (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hxb').1⟩
+  · obtain ⟨b, hbr, hxb⟩ := htraj hx
+    exact hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hxb
+  · obtain ⟨b, hbr, hxb⟩ := htraj hx
+    have hI := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hxb
+    exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
+      (hgap b (mem_criticalPoints_iff_mfderiv_eq_zero.2
+        (hX.mfderiv_eq_zero_of_mem_unstableSet hxb.1)) (hI.1.trans hI.2))).exists
 
 end LevelPoint
 
