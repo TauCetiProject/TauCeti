@@ -72,6 +72,7 @@ if `k = n` and `0` otherwise. -/
 theorem coeff_mul_X_mul_inv_pow_mul_pow {Φ : K⟦X⟧} (hΦ : constantCoeff Φ ≠ 0) (k n : ℕ) :
     coeff n ((1 - X * d⁄dX Φ * Φ⁻¹) * (X * Φ⁻¹) ^ k * Φ ^ n) = if k = n then 1 else 0 := by
   rcases lt_or_ge n k with hnk | hkn
+  -- Put X^k at the front so coeff_X_pow_mul' detects that degree n < k vanishes.
   · rw [mul_pow, show (1 - X * d⁄dX Φ * Φ⁻¹) * (X ^ k * Φ⁻¹ ^ k) * Φ ^ n =
       X ^ k * ((1 - X * d⁄dX Φ * Φ⁻¹) * Φ⁻¹ ^ k * Φ ^ n) by ring, coeff_X_pow_mul',
       ite_eq_right (by omega), ite_eq_right (by omega)]
@@ -100,6 +101,7 @@ theorem coeff_subst_X_mul_inv_mul_mul_pow {Φ : K⟦X⟧} (hΦ : constantCoeff �
   have hH : constantCoeff (X * Φ⁻¹) = 0 := by simp
   have hc (k : ℕ) : (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n * (X * Φ⁻¹) ^ k =
       (1 - X * d⁄dX Φ * Φ⁻¹) * (X * Φ⁻¹) ^ k * Φ ^ n := by ring
+  -- Put the Jacobian weight before the substitution to match coeff_mul_subst_eq_sum_range.
   rw [show A.subst (X * Φ⁻¹) * (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n =
       (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n * A.subst (X * Φ⁻¹) by ring,
     coeff_mul_subst_eq_sum_range _ _ hH,

@@ -176,6 +176,7 @@ theorem coeff_mul_subst_eq_sum_range {R S : Type*} [CommRing R] [CommRing S] [Al
     intro m hm
     simp only [P, map_sub, coeff_subst_eq_sum_range_of_lt f hq hm, map_sum, coeff_smul, sub_self]
   obtain ⟨s, hs⟩ := hdvd
+  -- Expose the truncation plus an X^(n+1) tail, whose degree-n coefficient vanishes.
   rw [show f.subst q = P + X ^ (n + 1) * s by rw [← hs]; ring, mul_add, map_add,
     mul_left_comm, coeff_X_pow_mul', ite_eq_right (by omega), add_zero, Finset.mul_sum, map_sum]
   exact Finset.sum_congr rfl fun k _ => by rw [mul_smul_comm, coeff_smul]

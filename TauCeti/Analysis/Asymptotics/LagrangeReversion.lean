@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import TauCeti.Analysis.Asymptotics.TranscendentalEquation
+import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
 
@@ -96,10 +96,11 @@ theorem reversionCoeff_one (fc : ℕ → 𝕜) : reversionCoeff fc 1 = fc 1 := b
 @[simp]
 theorem reversionCoeff_two [NeZero (2 : 𝕜)] (fc : ℕ → 𝕜) :
     reversionCoeff fc 2 = fc 2 + fc 0 * fc 1 := by
+  -- Factor out X so coeff_succ_X_mul reduces the quadratic coefficient to a linear one.
   rw [reversionCoeff_of_ne_zero fc two_ne_zero,
     show (1 + X * PowerSeries.mk fc) ^ 2 =
       1 + X * (2 * PowerSeries.mk fc + X * (PowerSeries.mk fc * PowerSeries.mk fc)) by ring]
-  rw [show (2 : 𝕜⟦X⟧) = C 2 from (map_ofNat C 2).symm]
+  rw [← map_ofNat C 2]
   simp [coeff_one, coeff_X, coeff_mul, Finset.Nat.sum_antidiagonal_succ]
   field_simp
   ring

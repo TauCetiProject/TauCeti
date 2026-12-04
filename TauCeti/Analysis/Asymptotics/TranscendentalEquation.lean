@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Topology.Order.IntermediateValue
 
+import TauCeti.Order.Filter.AtTopBot
+
 /-!
 # Inversion of `f(x) ∼ x` (DLMF 2.2.1–2.2.2)
 
@@ -45,21 +47,6 @@ theorem ContinuousOn.existsUnique_root_of_isEquivalent {f : ℝ → ℝ} {a : �
   obtain ⟨x, hax, hfx'⟩ := intermediate_value_Ioi hf htop hy
   refine ⟨x, ⟨hax, hfx'⟩, fun x' hx' => ?_⟩
   exact hmono.injOn (mem_Ici.mpr hx'.1.le) (mem_Ici.mpr hax.le) (hx'.2.trans hfx'.symm)
-
-/-- An eventual right inverse of a function monotone on `[a, ∞)` tends to `+∞` if its
-values eventually lie in `[a, ∞)`. -/
-theorem MonotoneOn.tendsto_atTop_of_eventually_apply_eq {α β : Type*}
-    [LinearOrder α] [LinearOrder β] [NoMaxOrder β] {f : α → β} {a : α}
-    (hmono : MonotoneOn f (Ici a)) {g : β → α}
-    (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) : Tendsto g atTop atTop := by
-  refine tendsto_atTop.mpr fun M => ?_
-  set M' := max M a
-  filter_upwards [hg, eventually_gt_atTop (f M')] with y hy hyM
-  by_contra hlt
-  push Not at hlt
-  have h1 : f (g y) ≤ f M' := hmono (mem_Ici.mpr hy.1)
-    (mem_Ici.mpr (le_max_right M a)) (hlt.le.trans (le_max_left M a))
-  exact hyM.not_ge (hy.2 ▸ h1)
 
 /-- DLMF 2.2.2: if `f` is monotone on `[a, ∞)` with `f(x) ∼ x` as `x → +∞`, then any function `g`
 such that `g y` is eventually a root of `f(x) = y` in `[a, ∞)` satisfies `g(y) ∼ y` as
