@@ -13,19 +13,21 @@ public import TauCeti.NumberTheory.Padics.MahlerBasis.Polynomial
 
 Let `E` be a complete ultrametric normed `ℤ_p`-module with contractive action which is also a
 `ℚ_p`-vector space. The `E`-valued polynomial functions on `ℤ_p`
-(`PadicInt.polynomialFunctions p E`, the span of the monomials `x ↦ xᵏ • a`) are analytic on the
-discs of every level `h`, and their coefficient vectors are dense in the analytic stage `LA_h(E)`.
+(`TauCeti.PadicInt.polynomialFunctions p E`, the span of the monomials `x ↦ xᵏ • a`) are
+analytic on the discs of every level `h`, and their coefficient vectors are dense in the analytic
+stage `LA_h(E)`.
 This is the one-variable case of the density of polynomials among locally analytic functions.
 
 The proof reads Amice's theorem through Mahler coordinates. A continuous function is a polynomial
 function exactly when only finitely many of its Mahler coefficients are nonzero
-(`PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`). The Mahler coefficients
-of the function defined by `c ∈ LA_h(E)` are `⌊n / pʰ⌋!` times the Amice coordinates of `c`
-(`TauCeti.AnalyticStage.mahlerEquiv_eval`), and these factorials act invertibly on `E`. So `c`
-defines a polynomial function exactly when its Amice coordinates are eventually zero. Amice's
-isometry `TauCeti.AnalyticStage.amiceEquiv : C₀(ℕ, E) ≃ₗᵢ LA_h(E)` carries the dense set of
-finitely supported null sequences onto these vectors, which are therefore dense. The density is
-for the Gauss norm of the stage, which bounds the supremum norm of the functions.
+(`TauCeti.PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`). The Mahler
+coefficients of the function defined by `c ∈ LA_h(E)` are `⌊n / pʰ⌋!` times the Amice
+coordinates of `c` (`TauCeti.AnalyticStage.mahlerEquiv_eval`), and these factorials act
+invertibly on `E`. So `c` defines a polynomial function exactly when its Amice coordinates are
+eventually zero. Amice's isometry `TauCeti.AnalyticStage.amiceEquiv : C₀(ℕ, E) ≃ₗᵢ LA_h(E)`
+carries the dense set of finitely supported null sequences onto these vectors, which are
+therefore dense. The density is for the Gauss norm of the stage, which bounds the supremum norm
+of the functions.
 
 ## Main results
 
@@ -44,7 +46,7 @@ for the Gauss norm of the stage, which bounds the supremum norm of the functions
 
 public section
 
-open Filter Topology Nat PadicInt
+open Filter Topology Nat PadicInt TauCeti.PadicInt
 open scoped ZeroAtInfty
 
 variable {p : ℕ} [hp : Fact p.Prime]

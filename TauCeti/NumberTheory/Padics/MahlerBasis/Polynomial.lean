@@ -24,14 +24,18 @@ used. We use Mathlib's `Nat.pow_eq_sum_stirlingSecond_mul_descFactorial` for the
 powers to descending factorials, and `PadicInt.mahlerEquiv` for the coefficient isometry.
 
 For a normed `ℤ_p`-module `E`, the `E`-valued polynomial functions on `ℤ_p` form the submodule
-`PadicInt.polynomialFunctions p E` of `C(ℤ_p, E)`, spanned by the monomials `x ↦ xᵏ • a`; its
-elements are the functions `x ↦ ∑ₖ xᵏ • aₖ` of the polynomials with coefficients in `E`
-(`PadicInt.mem_polynomialFunctions`, stated with Mathlib's `PolynomialModule`). It contains the
-functions of polynomials in `ℤ_p[X]`, and of polynomials in `A[X]` for a normed `ℤ_p`-algebra `A`.
+`TauCeti.PadicInt.polynomialFunctions p E` of `C(ℤ_p, E)`, spanned by the monomials
+`x ↦ xᵏ • a`; its elements are the functions `x ↦ ∑ₖ xᵏ • aₖ` of the polynomials with
+coefficients in `E` (`TauCeti.PadicInt.mem_polynomialFunctions`, stated with Mathlib's
+`PolynomialModule`). For a normed `ℤ_p`-algebra `A`, for instance `A = ℤ_p`, the `A`-valued ones
+are exactly the functions of polynomials in `A[X]`
+(`TauCeti.PadicInt.mem_polynomialFunctions_iff_exists_polynomial`). The submodule is stable under
+scalars acting continuously and commuting with `ℤ_p`, such as `ℚ_p`
+(`TauCeti.PadicInt.smul_mem_polynomialFunctions`).
 Its elements have only finitely many nonzero Mahler coefficients. When `E` is moreover a
 `ℚ_p`-vector space the converse holds, since `x ↦ (x choose n) • a` is the polynomial function
 `x ↦ x (x - 1) ⋯ (x - n + 1) • (n!⁻¹ • a)`
-(`PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`).
+(`TauCeti.PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`).
 -/
 
 public section
@@ -142,9 +146,9 @@ end Polynomial
 
 /-! ### The space of polynomial functions -/
 
-namespace PadicInt
+namespace TauCeti.PadicInt
 
-open Filter
+open Filter _root_.PadicInt
 open scoped Polynomial
 
 section PolynomialFunctions
@@ -154,10 +158,11 @@ variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul �
 variable (p E) in
 /-- The `E`-valued polynomial functions on `ℤ_p`: the `ℤ_p`-span of the monomials `x ↦ xᵏ • a`.
 They are the functions `x ↦ ∑ₖ xᵏ • aₖ` of the polynomials with coefficients in `E`
-(`PadicInt.mem_polynomialFunctions`); for `E = ℤ_p`, the functions of the polynomials in `ℤ_p[X]`.
+(`TauCeti.PadicInt.mem_polynomialFunctions`); for `E = ℤ_p`, the functions of the polynomials in
+`ℤ_p[X]` (`TauCeti.PadicInt.mem_polynomialFunctions_self_iff`).
 When `E` is a `ℚ_p`-vector space they are exactly the continuous functions with only finitely many
 nonzero Mahler coefficients
-(`PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`). -/
+(`TauCeti.PadicInt.mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero`). -/
 noncomputable def polynomialFunctions : Submodule ℤ_[p] C(ℤ_[p], E) :=
   Submodule.span ℤ_[p] <| Set.range fun ka : ℕ × E ↦
     (ContinuousMap.id ℤ_[p]) ^ ka.1 • ContinuousMap.const ℤ_[p] ka.2
@@ -237,6 +242,58 @@ theorem _root_.Polynomial.toContinuousMap_comp_algebraMap_mem_polynomialFunction
   rw [hP]
   exact Submodule.sum_mem _ fun k _ ↦ pow_smul_const_mem_polynomialFunctions k _
 
+/-- For a normed `ℤ_p`-algebra `A`, the `A`-valued polynomial functions on `ℤ_p` are exactly the
+functions `x ↦ P(x)` of the polynomials `P ∈ A[X]`. -/
+theorem mem_polynomialFunctions_iff_exists_polynomial {A : Type*} [NormedRing A]
+    [Algebra ℤ_[p] A] [IsBoundedSMul ℤ_[p] A] {f : C(ℤ_[p], A)} :
+    f ∈ polynomialFunctions p A ↔ ∃ P : A[X],
+      f = P.toContinuousMap.comp ⟨algebraMap ℤ_[p] A, continuous_algebraMap ℤ_[p] A⟩ := by
+  refine ⟨fun hf ↦ ?_, ?_⟩
+  · induction hf using Submodule.span_induction with
+    | mem f hf =>
+      obtain ⟨⟨k, a⟩, rfl⟩ := hf
+      refine ⟨Polynomial.monomial k a, ContinuousMap.ext fun x ↦ ?_⟩
+      simpa [Algebra.smul_def] using Algebra.commutes (x ^ k) a
+    | zero => exact ⟨0, ContinuousMap.ext fun x ↦ by simp⟩
+    | add f g _ _ hf hg =>
+      obtain ⟨P, rfl⟩ := hf
+      obtain ⟨Q, rfl⟩ := hg
+      exact ⟨P + Q, ContinuousMap.ext fun x ↦ by simp⟩
+    | smul c f _ hf =>
+      obtain ⟨P, rfl⟩ := hf
+      exact ⟨c • P, ContinuousMap.ext fun x ↦ by simp⟩
+  · rintro ⟨P, rfl⟩
+    exact P.toContinuousMap_comp_algebraMap_mem_polynomialFunctions
+
+/-- The `ℤ_p`-valued polynomial functions on `ℤ_p` are exactly the functions of the polynomials
+in `ℤ_p[X]`. -/
+theorem mem_polynomialFunctions_self_iff {f : C(ℤ_[p], ℤ_[p])} :
+    f ∈ polynomialFunctions p ℤ_[p] ↔ ∃ P : ℤ_[p][X], f = P.toContinuousMap := by
+  rw [mem_polynomialFunctions_iff_exists_polynomial]
+  exact exists_congr fun P ↦ by
+    rw [show (⟨algebraMap ℤ_[p] ℤ_[p], continuous_algebraMap ℤ_[p] ℤ_[p]⟩ : C(ℤ_[p], ℤ_[p])) =
+      ContinuousMap.id ℤ_[p] from ContinuousMap.ext fun x ↦ rfl, ContinuousMap.comp_id]
+
+/-- The polynomial functions are stable under scalars acting continuously on `E` and commuting
+with `ℤ_p`, for instance under `ℚ_p` when `E` is a `ℚ_p`-Banach space. -/
+theorem smul_mem_polynomialFunctions {S : Type*} [DistribSMul S E] [ContinuousConstSMul S E]
+    [SMulCommClass ℤ_[p] S E] (s : S) {f : C(ℤ_[p], E)} (hf : f ∈ polynomialFunctions p E) :
+    s • f ∈ polynomialFunctions p E := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨⟨k, a⟩, rfl⟩ := hf
+    convert pow_smul_const_mem_polynomialFunctions k (s • a) using 1
+    exact ContinuousMap.ext fun x ↦ by simpa using (smul_comm (x ^ k) s a).symm
+  | zero =>
+    convert zero_mem (polynomialFunctions p E) using 1
+    exact ContinuousMap.ext fun x ↦ by simp
+  | add f g _ _ hf hg =>
+    convert add_mem hf hg using 1
+    exact ContinuousMap.ext fun x ↦ by simp
+  | smul c f _ hf =>
+    convert Submodule.smul_mem _ c hf using 1
+    exact ContinuousMap.ext fun x ↦ by simpa using (smul_comm c s (f x)).symm
+
 /-- The Mahler term `x ↦ (x choose n) • a` is a polynomial function when `E` is a `ℚ_p`-module:
 it is `x ↦ x (x - 1) ⋯ (x - n + 1) • (n!⁻¹ • a)`. -/
 theorem mahlerTerm_mem_polynomialFunctions [Module ℚ_[p] E] (a : E) (n : ℕ) :
@@ -291,7 +348,7 @@ theorem mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero [Module ℚ_[
 
 end PolynomialFunctions
 
-end PadicInt
+end TauCeti.PadicInt
 
 -- The square has Mahler expansion `binom(x,1) + 2 binom(x,2)`.
 example : PadicInt.mahlerEquiv ℤ_[p] ((ContinuousMap.id ℤ_[p]) ^ 2) =
