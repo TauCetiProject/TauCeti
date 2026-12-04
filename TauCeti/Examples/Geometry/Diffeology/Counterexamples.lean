@@ -73,10 +73,6 @@ theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
 theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
   (rfl)
 
-/-- `cubeEquiv.symm` maps `0` to `0`. -/
-theorem cubeEquiv_symm_zero : cubeEquiv.symm 0 = 0 := by
-  simp
-
 /-- `cubeEquiv : ℝ ≃ ℝ` is diffeologically smooth. -/
 @[fun_prop]
 theorem dSmooth_cubeEquiv : _root_.Diffeology.DSmooth cubeEquiv :=

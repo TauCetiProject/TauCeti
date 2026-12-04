@@ -17,10 +17,11 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 
 The real cube root `TauCeti.cubeRoot y = |y|^{1/3} sign(y)` is the inverse of the cube map
 `x ↦ x³` on `ℝ` (`TauCeti.pow_three_cubeRoot`, `TauCeti.cubeRoot_pow_three`,
-`TauCeti.cubeRoot_eq_iff`). It is odd, strictly monotone, agrees with `y ^ (1/3)` for `y ≥ 0`, and
-is `1/3`-Hölder with constant `2` (`TauCeti.holderWith_cubeRoot`): it is the signed power
-`|x|^β sign(x)` of `TauCeti.holderWith_abs_rpow_mul_sign_pow` with `β = 1/3`. Since
-`(∛y)³ = y`, the chain rule shows that it is not differentiable at `0`
+`TauCeti.cubeRoot_eq_iff`). It is odd, strictly monotone (so it preserves order and sign:
+`TauCeti.cubeRoot_le_cubeRoot`, `TauCeti.cubeRoot_pos_iff`, ...), agrees with `y ^ (1/3)` for
+`y ≥ 0`, and is `1/3`-Hölder with constant `2` (`TauCeti.holderWith_cubeRoot`): it is the
+signed power `|x|^β sign(x)` of `TauCeti.holderWith_abs_rpow_mul_sign_pow` with `β = 1/3`.
+Since `(∛y)³ = y`, the chain rule shows that it is not differentiable at `0`
 (`TauCeti.not_differentiableAt_cubeRoot_zero`).
 -/
 
@@ -72,6 +73,50 @@ theorem strictMono_cubeRoot : StrictMono cubeRoot := fun a b h ↦
 @[simp]
 theorem cubeRoot_zero : cubeRoot 0 = 0 := by
   simp [cubeRoot_def]
+
+/-- The cube root is injective. -/
+theorem cubeRoot_injective : Function.Injective cubeRoot :=
+  strictMono_cubeRoot.injective
+
+/-- Cube roots are equal exactly when their arguments are. -/
+@[simp]
+theorem cubeRoot_inj {a b : ℝ} : cubeRoot a = cubeRoot b ↔ a = b :=
+  cubeRoot_injective.eq_iff
+
+/-- The cube root preserves `≤`. -/
+@[simp]
+theorem cubeRoot_le_cubeRoot {a b : ℝ} : cubeRoot a ≤ cubeRoot b ↔ a ≤ b :=
+  strictMono_cubeRoot.le_iff_le
+
+/-- The cube root preserves `<`. -/
+@[simp]
+theorem cubeRoot_lt_cubeRoot {a b : ℝ} : cubeRoot a < cubeRoot b ↔ a < b :=
+  strictMono_cubeRoot.lt_iff_lt
+
+/-- The cube root of `y` vanishes exactly when `y = 0`. -/
+@[simp]
+theorem cubeRoot_eq_zero {y : ℝ} : cubeRoot y = 0 ↔ y = 0 := by
+  simpa only [cubeRoot_zero] using @cubeRoot_inj y 0
+
+/-- The cube root of `y` is positive exactly when `y` is. -/
+@[simp]
+theorem cubeRoot_pos_iff {y : ℝ} : 0 < cubeRoot y ↔ 0 < y := by
+  simpa only [cubeRoot_zero] using @cubeRoot_lt_cubeRoot 0 y
+
+/-- The cube root of `y` is nonnegative exactly when `y` is. -/
+@[simp]
+theorem cubeRoot_nonneg_iff {y : ℝ} : 0 ≤ cubeRoot y ↔ 0 ≤ y := by
+  simpa only [cubeRoot_zero] using @cubeRoot_le_cubeRoot 0 y
+
+/-- The cube root of `y` is negative exactly when `y` is. -/
+@[simp]
+theorem cubeRoot_neg_iff {y : ℝ} : cubeRoot y < 0 ↔ y < 0 := by
+  simpa only [cubeRoot_zero] using @cubeRoot_lt_cubeRoot y 0
+
+/-- The cube root of `y` is nonpositive exactly when `y` is. -/
+@[simp]
+theorem cubeRoot_nonpos_iff {y : ℝ} : cubeRoot y ≤ 0 ↔ y ≤ 0 := by
+  simpa only [cubeRoot_zero] using @cubeRoot_le_cubeRoot y 0
 
 /-- The cube root is odd. -/
 @[simp]
