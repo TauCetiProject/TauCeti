@@ -93,8 +93,8 @@ private theorem hasHenstockIntervalIntegral_of_tendsto_left (hab : a < b)
       exact ⟨r, fun π hπ hf _ ↦ by simpa only [g, sub_sub_sub_cancel_left] using hr π hπ hf⟩)
   refine ⟨fun _ ↦ r, fun _ ↦ IntegrationParams.rCond_of_bRiemann_eq_false _ rfl, fun _ π hπ hp ↦ ?_⟩
   have htel : (∑ J ∈ π.boxes, (G (J.lower 0) - G (J.upper 0))) = G a := by
-    simpa only [hasHenstockIntervalIntegral_same.1 (hG b ⟨hab, le_rfl⟩), sub_zero] using
-      hp.sum_sub_eq_intervalBox G
+    simpa only [intervalBox_lower, intervalBox_upper,
+      hasHenstockIntervalIntegral_same.1 (hG b ⟨hab, le_rfl⟩), sub_zero] using hp.sum_sub_eq G
   simpa only [dist_eq_norm, π.integralSum_volume_fin_one, g, Finset.sum_sub_distrib, htel] using
     hr π (hπ.isHenstock rfl) hπ.isSubordinate
 
