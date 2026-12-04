@@ -215,33 +215,23 @@ def projReal (s : n → ℤˣ) : W.spaceOfData s →L[ℂ] W.spaceOfData s := by
   classical
   exact (W.realIntegrated s) ReproducingModel.vacuum
 
-/-- Restricting the Heisenberg representation of the space of data to the real summand
-of the orthogonal-sum splitting acts along the real vectors: the restriction at a real
-coordinate `y` is the Heisenberg operator at `realVec y`. -/
-@[simp]
-theorem restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
-    (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
-    ((W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s)) y f =
-      W.dataHeisenbergRep s (W.realVec y) f := by
-  rw [HeisenbergDatum.Representation.restrictLeft_apply, adelicOrthogonalSum_equiv,
-    coordEquiv_apply, finCoord_apply, smul_zero, ← realVec_apply]
-
 /-- Restricting the Heisenberg representation of the reproducing model of the space of
 data to the real summand of the orthogonal-sum splitting acts along the real vectors:
-the restriction at a real coordinate `y` is the Heisenberg operator at `realVec y`. This
-is the form of `TauCeti.WeilData.restrictLeft_adelicOrthogonalSum_apply` for the
-reproducing model's own Heisenberg representation, the representation the orthogonal
-sum's restriction API is stated for. -/
-@[simp]
+the restriction at a real coordinate `y` is the Heisenberg operator at `realVec y`.
+The representation of the space of data `TauCeti.WeilData.dataHeisenbergRep` is defined
+to be this reproducing model's representation, so this one statement serves both. It
+carries no global `@[simp]` tag: the more general
+`HeisenbergDatum.Representation.restrictLeft_apply` already rewrites the left-hand side
+in a full `simp`, so the lemma is used through targeted `simp only` at its consumers
+instead. -/
 theorem heisenbergRep_restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
     [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
     (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)) y f =
       W.dataHeisenbergRep s (W.realVec y) f := by
   ext x
-  have h := W.restrictLeft_adelicOrthogonalSum_apply s y f
-  rw [HeisenbergDatum.Representation.restrictLeft_apply] at h
-  rw [HeisenbergDatum.Representation.restrictLeft_apply,
-    ReproducingModel.heisenbergRep_apply, ← W.dataHeisenbergRep_apply, h]
+  rw [HeisenbergDatum.Representation.restrictLeft_apply, ReproducingModel.heisenbergRep_apply,
+    ← W.dataHeisenbergRep_apply, adelicOrthogonalSum_equiv, coordEquiv_apply, finCoord_apply,
+    smul_zero, ← realVec_apply]
 
 /-- The real insertion is the integral of the Heisenberg translates along the real vectors:
 `(v ⊗ f) = ∫ y, v(y) · ϱ(realVec y) f dμ_∞(y)`. -/
@@ -255,7 +245,9 @@ theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
   rw [realIntegrated, HeisenbergDatum.Representation.integrated_apply]
   congr 1
   ext y
-  rw [W.restrictLeft_adelicOrthogonalSum_apply]
+  simp only [show (W.dataHeisenbergRep s).restrictLeft (W.adelicOrthogonalSum s) =
+      ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s) from rfl,
+    W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply]
 
 /-- The real insertion is the integrated action, along the real summand of the
 orthogonal-sum splitting, of the reproducing model's Heisenberg representation:

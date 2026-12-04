@@ -123,8 +123,7 @@ theorem innerSL_realIntegrated (s : n → ℤˣ)
         ReproducingModel.innerSL (W.projReal s f) (W.projReal s f') := by
   have hvac : ReproducingModel.innerSL (ReproducingModel.vacuum :
       FockSpace (blockSign (InfinitePlace E) s)) ReproducingModel.vacuum = 1 := by
-    rw [ReproducingModel.innerSL_vacuum, ReproducingModel.vacuum_apply]
-    simp [Fock.gaussian_apply]
+    rw [ReproducingModel.innerSL_vacuum, ReproducingModel.vacuum_apply_zero]
   rw [realIntegrated_eq_tmul, realIntegrated_eq_tmul,
     (W.adelicOrthogonalSum s).innerSL_tmul, projReal_eq_tmul, projReal_eq_tmul,
     (W.adelicOrthogonalSum s).innerSL_tmul, hvac, one_mul]
