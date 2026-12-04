@@ -10,6 +10,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import Mathlib.Probability.HasCondDistrib
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -65,12 +67,12 @@ theorem gaussianLaw_def (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
     gaussianLaw μ S = (multivariateGaussian (WithLp.toLp 2 μ) S).map WithLp.ofLp :=
   (rfl)
 
-instance (μ : ι → ℝ) (S : Matrix ι ι ℝ) : IsProbabilityMeasure (gaussianLaw μ S) := by
-  rw [gaussianLaw_def]
-  exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
+instance (μ : ι → ℝ) (S : Matrix ι ι ℝ) : IsGaussian (gaussianLaw μ S) :=
+  isGaussian_map_equiv (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℝ)
 
 /-- Reading a vector of law `N(μ, S)` on `ι → ℝ` in `EuclideanSpace ℝ ι` gives
 `multivariateGaussian`. -/
+@[simp]
 theorem map_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
     (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
   rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop)]
@@ -108,15 +110,14 @@ theorem gaussianCanonical_def (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
     gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ :=
   (rfl)
 
-instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsProbabilityMeasure (gaussianCanonical b Q) := by
+instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical b Q) := by
   rw [gaussianCanonical_def]
   infer_instance
 
 /-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
 theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
     gaussianLaw μ Q⁻¹ = gaussianCanonical (Q *ᵥ μ) Q := by
-  rw [gaussianCanonical_def, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hQ,
-    Matrix.one_mulVec]
+  rw [gaussianCanonical_def, Matrix.nonsing_inv_mulVec_mulVec hQ]
 
 /-- **The canonical density.** For positive definite `Q`, `N_C(b, Q)` is Lebesgue measure with
 density `(2π)^{-n/2} (det Q)^{1/2} exp(-bᵀQ⁻¹b/2) exp(-xᵀQx/2 + bᵀx)`, where `n = card ι`. -/
@@ -130,8 +131,7 @@ theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ}
   funext x
   congr 1
   have hsym : Qᵀ = Q := hQ.isHermitian.eq
-  have hQm : Q *ᵥ (Q⁻¹ *ᵥ b) = b := by
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet, Matrix.one_mulVec]
+  have hQm : Q *ᵥ (Q⁻¹ *ᵥ b) = b := Matrix.mulVec_nonsing_inv_mulVec hdet b
   have hquad : (x - Q⁻¹ *ᵥ b) ⬝ᵥ Q *ᵥ (x - Q⁻¹ *ᵥ b) =
       x ⬝ᵥ Q *ᵥ x - 2 * b ⬝ᵥ x + b ⬝ᵥ Q⁻¹ *ᵥ b := by
     have hcross : (Q⁻¹ *ᵥ b) ⬝ᵥ Q *ᵥ x = b ⬝ᵥ x := by
@@ -140,8 +140,8 @@ theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ}
       dotProduct_sub, hcross, dotProduct_comm x b, dotProduct_comm (Q⁻¹ *ᵥ b) b]
     ring
   have hdetinv : (Q⁻¹).det ^ (-(1 : ℝ) / 2) = √Q.det := by
-    rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv', Real.inv_rpow hQ.det_pos.le,
-      ← Real.rpow_neg hQ.det_pos.le, Real.sqrt_eq_rpow]
+    simp [Matrix.det_nonsing_inv, Real.sqrt_eq_rpow, Real.inv_rpow hQ.det_pos.le,
+      ← Real.rpow_neg hQ.det_pos.le]
     norm_num
   rw [Matrix.nonsing_inv_nonsing_inv _ hdet, hquad, hdetinv, mul_assoc _ (exp _), ← exp_add]
   congr 2
@@ -187,9 +187,9 @@ theorem condDistrib_gaussianLaw (μ : ι ⊕ ι' → ℝ) {S : Matrix (ι ⊕ ι
     Measurable.of_eval fun _ ↦ measurable_pi_apply _
   filter_upwards [condDistrib_ae_eq_of_measure_eq_compProd hinr.aemeasurable hinl.aemeasurable
     hC'.map_eq] with y hy
-  rw [hy, Kernel.comap_apply, Kernel.map_apply _ (WithLp.measurable_ofLp 2 (ι → ℝ)),
-    MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply,
-    EuclideanSpace.gaussianCondKernel_apply, gaussianLaw_def, WithLp.toLp_ofLp]
+  rw [hy]
+  simp [Kernel.map_apply _ (WithLp.measurable_ofLp 2 (ι → ℝ)),
+    EuclideanSpace.gaussianCondKernel_apply, gaussianLaw_def]
 
 /-- The regression mean of `N(Q⁻¹ b, Q⁻¹)` given the second block `y`, written in the canonical
 parameters: `v_ι - (Q_{ιι})⁻¹ Q_{ιι'} (y - v_{ι'}) = (Q_{ιι})⁻¹ (b_ι - Q_{ιι'} y)` for
@@ -198,20 +198,17 @@ private theorem inv_mulVec_comp_inl_sub (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι
     (hQ : Q.PosDef) (y : ι' → ℝ) :
     (Q⁻¹ *ᵥ b) ∘ Sum.inl - ((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂) *ᵥ (y - (Q⁻¹ *ᵥ b) ∘ Sum.inr) =
       (Q.toBlocks₁₁)⁻¹ *ᵥ (b ∘ Sum.inl - Q.toBlocks₁₂ *ᵥ y) := by
-  have hQ₁₁ : IsUnit Q.toBlocks₁₁.det := (hQ.submatrix Sum.inl_injective).det_pos.ne'.isUnit
-  have hcancel : ∀ w, (Q.toBlocks₁₁)⁻¹ *ᵥ (Q.toBlocks₁₁ *ᵥ w) = w := fun w ↦ by
-    rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hQ₁₁, Matrix.one_mulVec]
   -- the `ι`-block of `b = Q (Q⁻¹ b)`
   have hb : b ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inl) +
       Q.toBlocks₁₂ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inr) := by
-    have hQv : Q *ᵥ (Q⁻¹ *ᵥ b) = b := by
-      rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hQ.det_pos.ne'.isUnit, Matrix.one_mulVec]
+    have hQv : Q *ᵥ (Q⁻¹ *ᵥ b) = b := Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit b
     generalize Q⁻¹ *ᵥ b = v at hQv ⊢
     rw [← hQv]
     funext i
     simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂]
   rw [hb]
-  simp only [Matrix.mulVec_sub, Matrix.mulVec_add, hcancel, ← Matrix.mulVec_mulVec]
+  simp only [Matrix.mulVec_sub, Matrix.mulVec_add,
+    Matrix.nonsing_inv_mulVec_mulVec hQ.isUnit_det_toBlocks₁₁, ← Matrix.mulVec_mulVec]
   abel
 
 /-- **Conditioning in canonical form.** For `x ~ N_C(b, Q)` on the split index set `ι ⊕ ι'` with

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Gaussian conditioning through the precision matrix
@@ -46,46 +46,15 @@ namespace Matrix
 
 variable {Q : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ}
 
-/-- The two blocks of `Q * Q⁻¹ = 1` in the first block row. -/
-private theorem PosDef.toBlocks_mul_inv (hQ : Q.PosDef) :
-    Q.toBlocks₁₁ * Q⁻¹.toBlocks₁₁ + Q.toBlocks₁₂ * Q⁻¹.toBlocks₂₁ = 1 ∧
-      Q.toBlocks₁₁ * Q⁻¹.toBlocks₁₂ + Q.toBlocks₁₂ * Q⁻¹.toBlocks₂₂ = 0 := by
-  have h := Q.mul_nonsing_inv hQ.det_pos.ne'.isUnit
-  constructor
-  · rw [← toBlocks₁₁_mul, h, toBlocks₁₁_one]
-  · rw [← toBlocks₁₂_mul, h, toBlocks₁₂_one]
-
-/-- The regression coefficient `S_{ικ} S_{κκ}⁻¹` of the covariance `S = Q⁻¹` is
-`-(Q_{ιι})⁻¹ Q_{ικ}`. -/
-private theorem PosDef.inv_toBlocks₁₂_mul_inv (hQ : Q.PosDef) :
-    Q⁻¹.toBlocks₁₂ * (Q⁻¹.toBlocks₂₂)⁻¹ = -((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂) := by
-  have hQ₁₁ : IsUnit Q.toBlocks₁₁.det :=
-    (hQ.submatrix Sum.inl_injective).det_pos.ne'.isUnit
-  have hS₂₂ : IsUnit Q⁻¹.toBlocks₂₂.det :=
-    (hQ.inv.submatrix Sum.inr_injective).det_pos.ne'.isUnit
-  have h := (PosDef.toBlocks_mul_inv hQ).2
-  rw [add_eq_zero_iff_eq_neg] at h
-  calc Q⁻¹.toBlocks₁₂ * (Q⁻¹.toBlocks₂₂)⁻¹
-      = (Q.toBlocks₁₁)⁻¹ * (Q.toBlocks₁₁ * Q⁻¹.toBlocks₁₂) * (Q⁻¹.toBlocks₂₂)⁻¹ := by
-        rw [← Matrix.mul_assoc (Q.toBlocks₁₁)⁻¹, nonsing_inv_mul _ hQ₁₁, Matrix.one_mul]
-    _ = -((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂) := by
-        rw [h, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-          mul_nonsing_inv _ hS₂₂, Matrix.mul_one]
-
 /-- **The conditional covariance at an inverse precision.** For a positive definite `Q`, the
 Schur complement of the covariance `Q⁻¹` along its `κ`-block is `(Q_{ιι})⁻¹`. -/
 theorem gaussianCondCov_inv (hQ : Q.PosDef) :
     (Q⁻¹).gaussianCondCov = (Q.toBlocks₁₁)⁻¹ := by
-  have hQ₁₁ : IsUnit Q.toBlocks₁₁.det :=
-    (hQ.submatrix Sum.inl_injective).det_pos.ne'.isUnit
-  rw [gaussianCondCov_of_posDef (hQ.inv.submatrix Sum.inr_injective), ← toBlocks₁₁_eq_submatrix,
-    ← toBlocks₁₂_eq_submatrix, ← toBlocks₂₂_eq_submatrix, ← toBlocks₂₁_eq_submatrix,
-    PosDef.inv_toBlocks₁₂_mul_inv hQ, Matrix.neg_mul, sub_neg_eq_add]
-  calc Q⁻¹.toBlocks₁₁ + (Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂ * Q⁻¹.toBlocks₂₁
-      = (Q.toBlocks₁₁)⁻¹ * (Q.toBlocks₁₁ * Q⁻¹.toBlocks₁₁ + Q.toBlocks₁₂ * Q⁻¹.toBlocks₂₁) := by
-        rw [Matrix.mul_add, ← Matrix.mul_assoc, nonsing_inv_mul _ hQ₁₁, Matrix.one_mul,
-          Matrix.mul_assoc]
-    _ = (Q.toBlocks₁₁)⁻¹ := by rw [(PosDef.toBlocks_mul_inv hQ).1, Matrix.mul_one]
+  have h := inv_toBlocks₁₁_nonsing_inv hQ.inv.det_pos.ne'.isUnit hQ.inv.isUnit_det_toBlocks₂₂
+  rw [nonsing_inv_nonsing_inv _ hQ.det_pos.ne'.isUnit] at h
+  rw [gaussianCondCov_of_posDef (hQ.inv.submatrix Sum.inr_injective), h]
+  simp only [toBlocks₁₁_eq_submatrix, toBlocks₁₂_eq_submatrix, toBlocks₂₁_eq_submatrix,
+    toBlocks₂₂_eq_submatrix]
 
 end Matrix
 
@@ -101,9 +70,12 @@ theorem gaussianCondMean_inv (m : EuclideanSpace ℝ (ι ⊕ κ)) (hQ : Q.PosDef
     m.gaussianCondMean Q⁻¹ x₂ = (EuclideanSpace.sumEquivProd m).1 -
       ((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂).toEuclideanLin
         (x₂ - (EuclideanSpace.sumEquivProd m).2) := by
-  rw [gaussianCondMean_of_posDef m (hQ.inv.submatrix Sum.inr_injective),
-    ← Matrix.toBlocks₁₂_eq_submatrix, ← Matrix.toBlocks₂₂_eq_submatrix,
-    Matrix.PosDef.inv_toBlocks₁₂_mul_inv hQ, map_neg, LinearMap.neg_apply, ← sub_eq_add_neg]
+  have h := Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂ hQ.inv.det_pos.ne'.isUnit
+    hQ.inv.isUnit_det_toBlocks₂₂
+  rw [Matrix.nonsing_inv_nonsing_inv _ hQ.det_pos.ne'.isUnit] at h
+  simp only [gaussianCondMean_of_posDef m (hQ.inv.submatrix Sum.inr_injective),
+    ← Matrix.toBlocks₁₂_eq_submatrix, ← Matrix.toBlocks₂₂_eq_submatrix, h, map_neg,
+    LinearMap.neg_apply, sub_eq_add_neg]
 
 /-- **The conditional Gaussian kernel at an inverse precision.** For a positive definite `Q`, the
 conditional law of the `ι`-block given `x₂` under `N(m, Q⁻¹)` is
