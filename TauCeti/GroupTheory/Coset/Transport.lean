@@ -35,7 +35,7 @@ public section
 `β : A →* G` when every `κ ∈ K` factors as `β c * κ'` with `β c ∈ K` and `κ'` commuting with the
 image of `β`. -/
 theorem QuotientGroup.exists_mk_mul_eq_mk_mul_of_commute
-    {G A : Type*} [Group G] [Group A] {K : Subgroup G} {β : A →* G}
+    {G A : Type*} [Group G] [Monoid A] {K : Subgroup G} {β : A →* G}
     (hK : ∀ κ ∈ K, ∃ c : A, β c ∈ K ∧ ∀ a : A, Commute (β a) ((β c)⁻¹ * κ))
     {y x : G} (hx : (y : G ⧸ K) = x) :
     ∃ c : A, ∀ a : A, ((y * β (c * a) : G) : G ⧸ K) = (x * β a : G) := by

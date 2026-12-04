@@ -22,7 +22,7 @@ extension by zero of `(γ, h) ↦ ξ γ (f h)` along `(γ, h) ↦ (i γ * j h : 
 Under the overlap compatibility condition `ξ.CosetCompatible i j K f`
 (`∀ γ h₁ h₂, (j h₁)⁻¹ * i γ * j h₂ ∈ K → ξ γ (f h₂) = f h₁`), this is the unique function `G → W`
 restricting along `j` to `f` that is left `(Γ, ξ)`-equivariant along `i`, right `K`-invariant, and
-supported on `i(Γ) · j(ι) · K`. When `j : H →* G` is a group homomorphism and `K` splits along
+supported on `i(Γ) · j(ι) · K`. When `j : H →* G` is a monoid homomorphism and `K` splits along
 `β = j ∘ α : A →* G` into a `β`-component and a centralizer of `β(A)`, right translates by `β a`
 intertwine with right translates of `f` by `α a` through a single `R`-linear map
 `(H → W) →ₗ[R] W`.
@@ -96,6 +96,7 @@ theorem cosetExtension_zero (x : G) :
   split_ifs <;> simp
 
 /-- `cosetExtension` is additive in `f`. -/
+@[simp]
 theorem cosetExtension_add (f g : ι → W) (x : G) :
     ξ.cosetExtension i j K (f + g) x =
       ξ.cosetExtension i j K f x + ξ.cosetExtension i j K g x := by
@@ -103,6 +104,7 @@ theorem cosetExtension_add (f g : ι → W) (x : G) :
   split_ifs <;> simp
 
 /-- `cosetExtension` is `R`-homogeneous in `f`. -/
+@[simp]
 theorem cosetExtension_smul (r : R) (f : ι → W) (x : G) :
     ξ.cosetExtension i j K (r • f) x = r • ξ.cosetExtension i j K f x := by
   simp only [cosetExtension, Function.extend]
@@ -129,16 +131,19 @@ theorem cosetExtension_eq_of_mk_eq (f : ι → W) (hcompat : ξ.CosetCompatible 
   exact hcompat.factorsThrough.extend_apply 0 (γ, h)
 
 /-- Under overlap compatibility, `cosetExtension` evaluates on `i γ * j h` to `ξ γ (f h)`. -/
+@[simp]
 theorem cosetExtension_mul_map (f : ι → W) (hcompat : ξ.CosetCompatible i j K f) (γ : Γ) (h : ι) :
     ξ.cosetExtension i j K f (i γ * j h) = ξ γ (f h) :=
   ξ.cosetExtension_eq_of_mk_eq i j K f hcompat rfl
 
 /-- Under overlap compatibility, `cosetExtension` restricts along `j` to `f`. -/
+@[simp]
 theorem cosetExtension_apply_map (f : ι → W) (hcompat : ξ.CosetCompatible i j K f) (h : ι) :
     ξ.cosetExtension i j K f (j h) = f h := by
   simpa using ξ.cosetExtension_mul_map i j K f hcompat 1 h
 
 /-- Under overlap compatibility, `cosetExtension` is left `(Γ, ξ)`-equivariant along `i`. -/
+@[simp]
 theorem cosetExtension_mul_left (f : ι → W) (hcompat : ξ.CosetCompatible i j K f) (γ : Γ) (x : G) :
     ξ.cosetExtension i j K f (i γ * x) = ξ γ (ξ.cosetExtension i j K f x) := by
   by_cases hx : ∃ (γ₀ : Γ) (h₀ : ι), ((i γ₀ * j h₀ : G) : G ⧸ K) = x
@@ -183,7 +188,7 @@ end
 /-- Local-translation intertwining for `cosetExtension`: under overlap compatibility and a
 splitting of `K` along `β = j ∘ α`, right translates by `β a` at `x : G` factor through a single
 `R`-linear map `L : (H → W) →ₗ[R] W` applied to the right translates `h ↦ f (h * α a)`. -/
-theorem exists_linearMap_cosetExtension_mul_right {H A : Type*} [Group H] [Group A]
+theorem exists_linearMap_cosetExtension_mul_right {H A : Type*} [Monoid H] [Group A]
     (j : H →* G) (K : Subgroup G) (f : H → W) (α : A →* H) (β : A →* G)
     (hcompat : ξ.CosetCompatible i j K f) (hαβ : ∀ a : A, j (α a) = β a)
     (hK : ∀ κ ∈ K, ∃ c : A, β c ∈ K ∧ ∀ a : A, Commute (β a) ((β c)⁻¹ * κ)) (x : G) :
