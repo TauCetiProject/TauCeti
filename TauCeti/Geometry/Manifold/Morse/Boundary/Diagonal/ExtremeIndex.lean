@@ -15,11 +15,12 @@ Let `f₀`, `f₁` and `f₂` be Morse functions on a compact boundaryless manif
 with pseudo-gradients `X₀`, `X₁` and `X₂` adapted to them and orientation data `𝔬₀`, `𝔬₁` and `𝔬₂`
 (`TauCeti.MorseOrientation`). The coefficient `Δ(p, q, r)` of the integral Morse diagonal
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalCoeff`) counts with signs the points of the
-Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`. When one of its three ends is a critical point of
-extreme index, the Y-slice has at most one point, and its sign depends only on the orientation data,
-through the augmentation signs (`TauCeti.MorseOrientation.augmentationSign`) and the fundamental
-signs (`TauCeti.IsAdaptedPseudoGradient.fundamentalSign`) of the integral Morse complex. This is the
-counterpart for the diagonal of `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex`.
+Y-slice `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`. When the root has index `0`, or one leaf has
+top index and the other index `0`, the Y-slice has at most one point, and its sign depends only on
+the orientation data, through the augmentation signs (`TauCeti.MorseOrientation.augmentationSign`)
+and the fundamental signs (`TauCeti.IsAdaptedPseudoGradient.fundamentalSign`) of the integral Morse
+complex. This is the counterpart for the diagonal of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex`.
 
 * **Root of index `0`.** The unstable manifold of `p` is the point `p`, so `Δ(p, q, r)` is the
   product `η₀(p) η₁(q) η₂(r)` of the augmentation signs when `p` flows to `q` along `X₁` and to `r`

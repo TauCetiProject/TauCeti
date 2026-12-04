@@ -197,8 +197,7 @@ private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_cir
       else 0 := by
   set oS := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   have hf := isMorse_circleCosTwo hδ.ne' r
-  have hmax : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) =
-      finrank ℝ ℝ := (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+  have hmax := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j
   have hmin' := manifoldMorseIndex_circleCosTwoMinCrit hδ' r' l
   rw [finsum_eq_single _ (circleCosTwoMaxCrit δ r j) fun q' hq' ↦ ?_]
   · have hsq := fundamentalSign_mul_self (R := ℤ) (hX := hX) (𝔬 := 𝔬) (oM := oS) hmax
@@ -239,8 +238,7 @@ private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_cir
   set oS := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
   have hf := isMorse_circleCosTwo hδ.ne' r
   have hmin := manifoldMorseIndex_circleCosTwoMinCrit hδ r i
-  have hmax' : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') (circleCosTwoMaxCrit δ' r' j) =
-      finrank ℝ ℝ := (manifoldMorseIndex_circleCosTwoMaxCrit hδ' r' j).trans (finrank_self ℝ).symm
+  have hmax' := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ' r' j
   rw [finsum_eq_single _ (circleCosTwoMaxCrit δ' r' j) fun r'' hr'' ↦ ?_]
   · rw [signedMorseDiagonalCoeff_of_morseIndex_eq_finrank_right 𝔬 𝔬 𝔬' hf oS hmin hmax']
     simp only [coe_circleCosTwoMaxCrit, coe_circleCosTwoMinCrit,
@@ -271,8 +269,7 @@ private theorem signedMorseDiagonalDefect_circleCosTwoMaxCrit (j i l : Fin 2) :
     hX.signedMorseDiagonalDefect hX hX' 𝔬 𝔬 𝔬' (circleCosTwoMaxCrit δ r j)
       (circleCosTwoMinCrit δ r i) (circleCosTwoMinCrit δ' r' l) = 0 := by
   set oS := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
-  have hmax' : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') (circleCosTwoMaxCrit δ' r' j) =
-      finrank ℝ ℝ := (manifoldMorseIndex_circleCosTwoMaxCrit hδ' r' j).trans (finrank_self ℝ).symm
+  have hmax' := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ' r' j
   have hsq := fundamentalSign_mul_self (R := ℤ) (hX := hX') (𝔬 := 𝔬') (oM := oS) hmax'
   rw [Int.cast_id] at hsq
   rw [signedMorseDiagonalDefect_def,
@@ -289,13 +286,19 @@ private theorem signedMorseDiagonalDefect_circleCosTwoMaxCrit (j i l : Fin 2) :
   generalize 𝔬.augmentationSign (circleCosTwoMinCrit δ r i) = b at *
   generalize 𝔬'.augmentationSign (circleCosTwoMinCrit δ' r' l) = c at *
   generalize hX'.fundamentalSign 𝔬' oS (circleCosTwoMaxCrit δ' r' j) = d at *
-  fin_cases i <;> fin_cases j <;> fin_cases l <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceAdd, ↓reduceIte, Int.reduceNeg,
-      zero_ne_one, one_ne_zero, neg_mul, mul_neg, one_mul, zero_add, sub_zero, sub_neg_eq_add] <;>
-    first
-    | ring1
-    | linear_combination (a * b * c) * hsq
-    | linear_combination (-(a * b * c)) * hsq
+  have hne : j + 1 ≠ j := by fin_cases j <;> decide
+  have hcases (k : Fin 2) : k = j ∨ k = j + 1 := by fin_cases k <;> fin_cases j <;> decide
+  -- The three terms are nonzero when `l = i`, when `l = j + 1` and when `i = j` respectively.
+  obtain rfl | rfl := hcases i <;> obtain rfl | rfl := hcases l <;>
+    simp only [hne, hne.symm, ↓reduceIte]
+  · -- `i = l = j`: the first and third terms cancel, as `d ^ 2 = 1`.
+    linear_combination (a * b * c) * hsq
+  · -- `i = j`, `l = j + 1`: the second and third terms cancel, as `d ^ 2 = 1`.
+    linear_combination (-(a * b * c)) * hsq
+  · -- `i = j + 1`, `l = j`: all three terms vanish.
+    ring
+  · -- `i = l = j + 1`: the first and second terms cancel.
+    ring
 
 include hδ hδ' hr in
 /-- **The defects of the integral Morse diagonal of the circle vanish.** For the triple

@@ -160,6 +160,12 @@ private theorem eq_or_eq_of_manifoldMorseIndex_eq_zero (hδ : 0 < δ)
     | exact Or.inl (Subtype.ext (hi.trans hi₀.symm))
     | exact Or.inr (Subtype.ext (hi.trans hi₁.symm))
 
+/-- **The maxima have top index**: the Morse index `1` of a maximum is the dimension of the
+circle. -/
+theorem manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank (hδ : 0 < δ) (r : ℝ) (j : Fin 2) :
+    manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) = finrank ℝ ℝ :=
+  (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+
 namespace IsAdaptedPseudoGradient
 
 /-- **Every pseudo-gradient adapted to `θ ↦ δ cos (2 (θ - r))` is Morse–Smale**, as on every
@@ -658,7 +664,7 @@ private theorem signedMorseBoundaryCoeff_circleCosTwo_self (hδ : 0 < δ)
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
     finsum_mem_singleton]
   rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM)
-    ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm) with h | h <;>
+    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j) with h | h <;>
     rw [h] at hsign' ⊢ <;> linarith
 
 /-- **The integral Morse differential of the circle.** For `δ > 0`, every adapted pseudo-gradient
@@ -741,7 +747,7 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
   -- Reverse the orientations at the maxima of sign `-1` and at the minima of sign `1`.
   refine ⟨𝔬₀.reverse {p | hX.fundamentalSign 𝔬₀ oM p = -1 ∨ 𝔬₀.augmentationSign p = 1},
     fun j ↦ ?_, fun i ↦ ?_⟩
-  · have hj := (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+  · have hj := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j
     have haug : 𝔬₀.augmentationSign (circleCosTwoMaxCrit δ r j) = 0 :=
       𝔬₀.augmentationSign_of_morseIndex_ne_zero (by rw [hj, finrank_self]; exact one_ne_zero)
     rw [fundamentalSign_reverse]
@@ -904,8 +910,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
   set K := hX.signedMorseComplex 𝔬 hf R hsq
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=
-    fundamentalSign_mul_self ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans
-      (finrank_self ℝ).symm)
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
   -- The fundamental cycle `z = ε₀ p₀ + ε₁ p₁` spans the cycles, freely.
   set z := Finsupp.single (circleCosTwoMaxEquiv hδ r 0) (ε 0) +
     Finsupp.single (circleCosTwoMaxEquiv hδ r 1) (ε 1)
@@ -966,8 +971,7 @@ theorem mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff (hδ : 0 < δ)
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   set η : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=
-    fundamentalSign_mul_self ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans
-      (finrank_self ℝ).symm)
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
   have hη (i : Fin 2) : η i * η i = 1 :=
     𝔬.augmentationSign_mul_self (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
   have hD (b) (i : Fin 2) : hX.signedMorseBoundaryAt 𝔬 hf R 0 b (circleCosTwoMinEquiv hδ r i) =
