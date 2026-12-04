@@ -66,7 +66,8 @@ gives the transpose identity. Uniqueness is the fundamental lemma for pairings
 (`TauCeti.eq_of_forall_integral_pairing_eq`). The order of `Q` follows by adapting the
 argument for formal adjoints (`LinearMap.IsFormalAdjoint.smulCommutator` and
 `LinearMap.IsFormalAdjoint.mem_differentialOperators`) to bilinear pairings: the transpose of a
-commutator `[P, a]` is `-[Q, a]`, and transposes are unique.
+commutator `[P, a]` is `-[Q, a]` (`LinearMap.IsPairingTranspose.smulCommutator`), and transposes are
+unique.
 
 ## References
 
@@ -119,6 +120,26 @@ def _root_.LinearMap.IsPairingTranspose (βE : ∀ x, E x →ₗ[ℂ] E' x →�
     (Q : Cₛ^∞⟮I; W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮I; V', E'⟯) (μ : Measure M) : Prop :=
   ∀ u v, IsCompact u.tsupport ∨ IsCompact v.tsupport →
     ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ
+
+variable {βE : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ} {βF : ∀ x, F x →ₗ[ℂ] F' x →ₗ[ℂ] ℂ}
+  {P : Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; W, F⟯} {Q : Cₛ^∞⟮I; W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮I; V', E'⟯}
+  {μ : Measure M}
+
+/-- Unfolding `LinearMap.IsPairingTranspose`: `Q` is a transpose of `P` if and only if
+`∫ βF (P u) v dμ = ∫ βE u (Q v) dμ` whenever `u` or `v` has compact support. -/
+theorem _root_.LinearMap.isPairingTranspose_iff :
+    LinearMap.IsPairingTranspose βE βF P Q μ ↔
+      ∀ u v, IsCompact u.tsupport ∨ IsCompact v.tsupport →
+        ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ :=
+  Iff.rfl
+
+/-- Integration by parts against a transpose: if `Q` is a transpose of `P`, then
+`∫ βF (P u) v dμ = ∫ βE u (Q v) dμ` whenever `u` or `v` has compact support. -/
+theorem _root_.LinearMap.IsPairingTranspose.integral_pairing_eq
+    (h : LinearMap.IsPairingTranspose βE βF P Q μ) {u : Cₛ^∞⟮I; V, E⟯} {v : Cₛ^∞⟮I; W', F'⟯}
+    (huv : IsCompact u.tsupport ∨ IsCompact v.tsupport) :
+    ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ :=
+  h u v huv
 
 end Def
 
@@ -265,8 +286,9 @@ private theorem eq_transposeCoeffFun {t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯} {
     transposeCoeffFun (βF := βF) (hβF := hβF) hμ hP t s = h :=
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ) fun g hg ↦
-    (integral_pairingCoeff hμ hP t s hg).symm.trans (H g hg)
+  ContMDiffMap.coe_injective <| ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ)
+    (map_continuous _) (map_continuous h) fun g hg ↦
+      (integral_pairingCoeff hμ hP t s hg).symm.trans (H g hg)
 
 omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] [(x : M) → Module ℝ (F' x)]
   [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F'] in
@@ -356,8 +378,9 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
     transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine ContMDiffMap.apply_eq_zero_of_forall_integral_mul_eq_zero (μ := μ)
-    (ContMDiffSection.isClosed_tsupport t).isOpen_compl (fun g hg hgt ↦ ?_) hx
+  refine ContMDiffMap.apply_eq_zero_of_forall_integral_mul_eq_zero (I := 𝓘(ℝ, EM)) (μ := μ)
+    (map_continuous _) (ContMDiffSection.isClosed_tsupport t).isOpen_compl
+    (fun g hg hgt ↦ ?_) hx
   rw [← integral_pairingCoeff_eq hμ hP t s hg]
   refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
   by_cases hy : y ∈ t.tsupport
@@ -423,8 +446,8 @@ theorem _root_.LinearMap.IsPairingTranspose.unique (hβE' : ∀ x, Function.Inje
     {Q₁ Q₂ : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯}
     (h₁ : LinearMap.IsPairingTranspose βE βF P Q₁ μ)
     (h₂ : LinearMap.IsPairingTranspose βE βF P Q₂ μ) : Q₁ = Q₂ :=
-  LinearMap.ext fun v ↦ eq_of_forall_integral_pairing_eq (μ := μ) βE hβE hβE' fun u hu ↦
-    (h₁ u v (.inl hu)).symm.trans (h₂ u v (.inl hu))
+  LinearMap.ext fun _ ↦ eq_of_forall_integral_pairing_eq (μ := μ) βE hβE hβE' fun _ hu ↦
+    (h₁.integral_pairing_eq (.inl hu)).symm.trans (h₂.integral_pairing_eq (.inl hu))
 
 end Unique
 
@@ -436,18 +459,20 @@ variable [OpensMeasurableSpace M]
 
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ V'] [MeasureSpace EM] [BorelSpace EM]
   [(volume : Measure EM).IsAddHaarMeasure] [SigmaCompactSpace M] [BorelSpace M] in
+variable (hβE hβF) in
 include hβE hβF in
 omit [FiniteDimensional ℝ EM] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)] [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, EM)] in
 /-- **The transpose of a commutator.** If `Q` is a transpose of `P` and neither enlarges supports,
 then `-[Q, a]` is a transpose of the commutator `[P, a]` with multiplication by `a`. -/
-private theorem isPairingTranspose_smulCommutator
+theorem _root_.LinearMap.IsPairingTranspose.smulCommutator
     {Q : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯}
     (hPQ : LinearMap.IsPairingTranspose βE βF P Q μ)
     (hPs : ∀ u, (P u).tsupport ⊆ u.tsupport) (hQs : ∀ v, (Q v).tsupport ⊆ v.tsupport)
     (a : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    LinearMap.IsPairingTranspose βE βF (smulCommutator ℂ a P) (-smulCommutator ℂ a Q) μ := by
-  intro u v huv
+    LinearMap.IsPairingTranspose βE βF (TauCeti.smulCommutator ℂ a P)
+      (-TauCeti.smulCommutator ℂ a Q) μ := by
+  refine LinearMap.isPairingTranspose_iff.2 fun u v huv ↦ ?_
   have hau : IsCompact u.tsupport → IsCompact (a • u).tsupport := fun h ↦
     h.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _)
       ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra a u).trans
@@ -460,10 +485,10 @@ private theorem isPairingTranspose_smulCommutator
     fun h ↦ h.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) (hPs r)
   have hcQv {r : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯} : IsCompact r.tsupport → IsCompact (Q r).tsupport :=
     fun h ↦ h.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) (hQs r)
-  have h₁ (x : M) : βF x (smulCommutator ℂ a P u x) (v x) =
+  have h₁ (x : M) : βF x (TauCeti.smulCommutator ℂ a P u x) (v x) =
       βF x (P (a • u) x) (v x) - βF x (P u x) ((a • v) x) := by
     simp [ContMDiffSection.smul_apply_of_normedAlgebra]
-  have h₂ (x : M) : βE x (u x) ((-smulCommutator ℂ a Q) v x) =
+  have h₂ (x : M) : βE x (u x) ((-TauCeti.smulCommutator ℂ a Q) v x) =
       βE x ((a • u) x) (Q v x) - βE x (u x) (Q (a • v) x) := by
     simp [ContMDiffSection.smul_apply_of_normedAlgebra]
   simp only [h₁, h₂]
@@ -471,7 +496,7 @@ private theorem isPairingTranspose_smulCommutator
       (integrable_pairing_of_isCompact_tsupport hβF (huv.imp hcPu hav)),
     integral_sub (integrable_pairing_of_isCompact_tsupport hβE (huv.imp hau hcQv))
       (integrable_pairing_of_isCompact_tsupport hβE (huv.imp id (hcQv ∘ hav))),
-    hPQ _ _ (huv.imp hau id), hPQ _ _ (huv.imp id hav)]
+    hPQ.integral_pairing_eq (huv.imp hau id), hPQ.integral_pairing_eq (huv.imp id hav)]
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
@@ -497,10 +522,10 @@ theorem _root_.LinearMap.IsPairingTranspose.mem_differentialOperators
   | zero =>
     -- The commutators `[P, a]` vanish, so the commutators `-[Q, a]`, their transposes, vanish.
     refine mem_differentialOperators_zero_iff_smulCommutator.2 fun a ↦ neg_eq_zero.1 ?_
-    have h := isPairingTranspose_smulCommutator (hβE := hβE) (hβF := hβF) hPQ
+    have h := hPQ.smulCommutator hβE hβF
       (tsupport_complexDifferentialOperators_section_apply_subset hP) hQs a
     rw [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a] at h
-    exact h.unique hβE hβE' fun u v _ ↦ by simp
+    exact h.unique hβE hβE' (LinearMap.isPairingTranspose_iff.2 fun u v _ ↦ by simp)
   | succ m ih =>
     refine mem_differentialOperators_succ_iff.2 fun a ↦ ?_
     have hQa : ∀ v, ((-smulCommutator ℂ a Q) v).tsupport ⊆ v.tsupport := fun v ↦
@@ -511,7 +536,7 @@ theorem _root_.LinearMap.IsPairingTranspose.mem_differentialOperators
               a v)) h).2
           have h₂ : Q v x = 0 := (Q v).eq_zero_of_notMem_tsupport fun h ↦ hx (hQs v h)
           simp [h₁, h₂, ContMDiffSection.smul_apply_of_normedAlgebra]
-    simpa using neg_mem <| ih (isPairingTranspose_smulCommutator (hβE := hβE) (hβF := hβF) hPQ
+    simpa using neg_mem <| ih (hPQ.smulCommutator hβE hβF
       (tsupport_complexDifferentialOperators_section_apply_subset hP) hQs a)
       (smulCommutator_mem_differentialOperators hP a) hQa
 
@@ -653,7 +678,7 @@ near the support of `v`. -/
 private theorem isPairingTranspose_transposeOp :
     LinearMap.IsPairingTranspose βE βF P
       (transposeOp (hβE := hβE) (βF := βF) (hβF := hβF) hμ hP hβEp) μ := by
-  intro u v huv
+  refine LinearMap.isPairingTranspose_iff.2 fun u v huv ↦ ?_
   rcases huv with hu | hv
   · exact integral_pairing_transposeOp_of_isCompact hμ hP hβEp v hu
   obtain ⟨χ, hχ, hχ1, hχc, -⟩ :=
@@ -661,9 +686,7 @@ private theorem isPairingTranspose_transposeOp :
       (subset_univ _)
   set g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.ofReal ⟨χ, hχ⟩
   have hg (y : M) : g y = χ y := ContMDiffMap.ofReal_apply _ y
-  have hgc : HasCompactSupport g := by
-    rw [HasCompactSupport, ContMDiffMap.tsupport_ofReal (n := ∞) ⟨χ, hχ⟩]
-    exact hχc
+  have hgc : HasCompactSupport g := (ContMDiffMap.hasCompactSupport_ofReal (n := ∞) ⟨χ, hχ⟩).2 hχc
   have hgu : IsCompact (g • u).tsupport :=
     ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hgc u
   calc ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, βF x (P (g • u) x) (v x) ∂μ := by

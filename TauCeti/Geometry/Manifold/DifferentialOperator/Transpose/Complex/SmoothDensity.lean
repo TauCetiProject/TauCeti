@@ -75,7 +75,7 @@ private theorem forall_integral_apply_eq_of_forall_ofReal
   have huh {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
       Integrable (fun x ↦ (u x : ℂ) * h x) μ := by
     simpa using ContMDiffMap.integrable_mul_of_hasCompactSupport (μ := μ)
-      (f := ContMDiffMap.ofReal u) (g := h) (.inl (by simpa [HasCompactSupport] using hu))
+      (f := ContMDiffMap.ofReal u) (g := h) (.inl ((ContMDiffMap.hasCompactSupport_ofReal u).2 hu))
   have hsplit : D g = D (ContMDiffMap.ofReal g.re) + Complex.I • D (ContMDiffMap.ofReal g.im) := by
     conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
     rw [map_add, map_smul]
@@ -135,8 +135,7 @@ private theorem integral_apply_ofReal_eq {m : ℕ}
 /-- **Integrals of complex differential operators.** With respect to a measure with a smooth
 positive density, for a complex differential operator `D` of order at most `m` on the
 complex-valued smooth functions there is a smooth function `h` with `∫ D g dμ = ∫ g h dμ` for every
-compactly supported `g`: if `A` and `B` are the real and imaginary parts of `D` on real-valued
-functions, `h = Aᵗ 1 + i Bᵗ 1` for their formal transposes. -/
+compactly supported `g`. -/
 theorem exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity {m : ℕ}
     (hμ : HasSmoothPositiveDensity EM μ)
     {D : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}

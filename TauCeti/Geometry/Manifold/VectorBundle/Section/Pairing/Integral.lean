@@ -92,7 +92,8 @@ theorem eq_zero_of_forall_integral_pairing_eq_zero (β : ∀ x, E x →ₗ[ℂ] 
   -- The function `β s w` vanishes for every smooth section `s`: its integral against every
   -- compactly supported `g` is that of `β (g s) w`.
   have hk (s : Cₛ^∞⟮I; V, E⟯) : sectionPairing β hβ w s = 0 :=
-    ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ) fun g hg ↦ by
+    ContMDiffMap.coe_injective <| ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ)
+      (map_continuous _) (map_continuous _) fun g hg ↦ by
       simp only [ContMDiffMap.coe_zero, Pi.zero_apply, mul_zero, integral_zero]
       rw [← h (g • s)
         (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg

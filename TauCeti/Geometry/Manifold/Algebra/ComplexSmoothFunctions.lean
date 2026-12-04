@@ -192,6 +192,12 @@ theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = 
 theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
   rw [tsupport, support_ofReal, tsupport]
 
+/-- The inclusion of real functions into complex ones preserves compact support. -/
+@[simp]
+theorem hasCompactSupport_ofReal (f : C^n⟮I, M; ℝ⟯) :
+    HasCompactSupport (ofReal f) ↔ HasCompactSupport f := by
+  rw [HasCompactSupport, tsupport_ofReal, HasCompactSupport]
+
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
   ext x
