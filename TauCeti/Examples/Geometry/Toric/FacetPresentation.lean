@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Toric.Delzant.Interior
 public import TauCeti.Geometry.Toric.Delzant.Interval
 
+import TauCeti.Analysis.Normed.Module.HalfSpace
+
 /-!
 # Examples: facet presentations of intervals, points and half-lines
 
@@ -79,19 +81,13 @@ local notation "ι₀" => AddMonoidHom.compLeft (Int.castAddHom ℝ) (Fin 0)
 /-! ### The interval and its translates -/
 
 /-- At the endpoint `0` of `[0, 1]` the active normal `1` is a basis of `ℤ`. -/
-theorem isSmoothVertex_unitInterval_zero : IsSmoothVertex ι₁ ![1, -1] ![0, -1] 0 := by
-  rw [isSmoothVertex_iff_span_eq_top, activeSet_interval_of_eq_zero one_ne_zero (by simp)]
-  refine ⟨?_, by simp⟩
-  rw [image_singleton]
-  exact (Submodule.span_singleton_eq_top_iff ℤ _).2 fun n ↦ ⟨n, by simp⟩
+theorem isSmoothVertex_unitInterval_zero : IsSmoothVertex ι₁ ![1, -1] ![0, -1] 0 :=
+  isSmoothVertex_interval_of_activeSet_eq (activeSet_interval_of_eq_zero one_ne_zero (by simp))
 
 /-- At the endpoint `1` of `[0, 1]` the active normal `-1` is a basis of `ℤ`. -/
 theorem isSmoothVertex_unitInterval_one :
-    IsSmoothVertex ι₁ ![1, -1] ![0, -1] (ContinuousLinearMap.id ℝ ℝ) := by
-  rw [isSmoothVertex_iff_span_eq_top, activeSet_interval_of_eq one_ne_zero (by simp)]
-  refine ⟨?_, by simp⟩
-  rw [image_singleton]
-  exact (Submodule.span_singleton_eq_top_iff ℤ _).2 fun n ↦ ⟨-n, by simp⟩
+    IsSmoothVertex ι₁ ![1, -1] ![0, -1] (ContinuousLinearMap.id ℝ ℝ) :=
+  isSmoothVertex_interval_of_activeSet_eq (activeSet_interval_of_eq one_ne_zero (by simp))
 
 /-- The interior of `[0, 1]` in `ℝ*` is `(0, 1)`. -/
 theorem interior_unitInterval :
@@ -272,13 +268,9 @@ theorem mem_halfLine_iff {x : StrongDual ℝ ℝ} :
 single inequality `0 ≤ x` is unbounded. -/
 theorem not_isDelzant_halfLine : ¬IsDelzant ι₁ ![1] ![0] := by
   rintro ⟨hb, -, -⟩
-  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 hb
-  have hmem :
-      (|R| + 1) • ContinuousLinearMap.id ℝ ℝ ∈ facetPolyhedron ι₁ ![1] ![0] :=
-    mem_halfLine_iff.2 (by simpa using by positivity)
-  have := hR hmem
-  rw [Metric.mem_closedBall, dist_zero_right, norm_smul, ContinuousLinearMap.norm_id, mul_one,
-    Real.norm_of_nonneg (by positivity)] at this
-  linarith [le_abs_self R]
+  -- The half-line contains the strict half-space `{x | 0 < x 1}`, which is unbounded.
+  refine not_isBounded_halfSpace_gt (φ := (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).toLinearMap)
+    (fun h ↦ one_ne_zero (LinearMap.congr_fun h (ContinuousLinearMap.id ℝ ℝ))) 0
+    (hb.subset fun _ hx ↦ mem_halfLine_iff.2 hx.le)
 
 end TauCeti.Examples.FacetPresentation
