@@ -395,7 +395,7 @@ private def rePairing (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤
     H^{s, p}(E, ℂ) →L[ℝ] H^{-s, q}(E, ℂ) →L[ℝ] ℝ :=
   ContinuousLinearMap.compL ℝ _ ℂ ℝ Complex.reCLM ∘L
     ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).besselPotentialPairing s p q
-      ).bilinearRestrictScalars ℝ
+      ).bilinearRestrictScalars ℝ ℝ
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
