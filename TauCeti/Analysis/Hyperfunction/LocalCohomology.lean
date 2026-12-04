@@ -339,6 +339,7 @@ def oneDimBoundaryEquivSupportedModuleHOfPreimageEq {U : Opens ℝ} {W : Opens �
 /-- The isomorphism `oneDimBoundaryEquivSupportedModuleHOfPreimageEq` sends the class of a
 holomorphic function `f` on `ℂ ∖ ℝ` to the connecting image of the restriction of `f` to
 `W ∖ ℝ`. -/
+@[simp]
 theorem oneDimBoundaryEquivSupportedModuleHOfPreimageEq_mk {U : Opens ℝ} {W : Opens ℂ}
     (hW : ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) = U) (f : holomorphicSections nonRealOpen) :
     oneDimBoundaryEquivSupportedModuleHOfPreimageEq hW (Submodule.Quotient.mk f) =

@@ -60,9 +60,12 @@ exactly when it agrees on `U` with a section over `V`
   they glue.
 * `TauCeti.Hyperfunction.oneDimBoundaryPresheaf_isSeparated`: consequently the presheaf
   `U ↦ O(ℂ ∖ ℝ) / O(W(U))` is separated: a section that vanishes locally vanishes. This is the
-  uniqueness half of the sheaf property. The existence half needs the vanishing of the first
-  cohomology of the sheaf of holomorphic functions on open subsets of `ℂ` (a Cousin problem) and is
-  not proved here.
+  uniqueness half of the sheaf property. The existence half (gluing) is not proved here; its input,
+  the vanishing of the first cohomology of the sheaf of holomorphic functions on open subsets of
+  `ℂ` (a Cousin problem), is
+  `TauCeti.subsingleton_H'_one_holomorphicStructureSheafModules_complex`, used in
+  `TauCeti.Analysis.Hyperfunction.LocalCohomology` to identify these quotients with local
+  cohomology.
 * `TauCeti.Hyperfunction.eq_of_forall_oneDimBoundaryRestrict_eq`: a one-dimensional hyperfunction
   on `U` is determined by its restrictions to the open sets whose closure is a compact subset
   of `U`.
