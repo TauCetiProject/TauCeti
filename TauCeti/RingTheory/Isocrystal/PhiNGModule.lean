@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.RepresentationTheory.Coinduced.Semilinear
@@ -89,7 +90,8 @@ the `D_pst` component. Coinduction is right adjoint to restriction (Frobenius re
   lies in `F`, the unit object has endomorphism algebra `F`.
 * `TauCeti.PhiNGModule.homSubmoduleRestrictEquivCoind`: Frobenius reciprocity,
   `Hom(E|H, M) ≃ₗ[F] Hom(E, coind M)`.
-* `TauCeti.PhiNGModule.map_mem_homSubmodule_coind`: coinduction is functorial in morphisms.
+* `TauCeti.PhiNGModule.coindHom`, `TauCeti.PhiNGModule.coindHom_id`,
+  `TauCeti.PhiNGModule.coindHom_comp`: coinduction is a functor on morphisms.
 
 ## References
 
@@ -342,7 +344,8 @@ variable (H) in
 restriction `D|G_w` from the absolute Galois group of a `p`-adic field to that of a finite
 extension. -/
 abbrev restrictSubmonoid (E : PhiNGModule σ c G D) : PhiNGModule σ c H D :=
-  E.restrict (SubmonoidClass.subtype H) fun _ _ ↦ by rw [SubmonoidClass.coe_subtype]; rfl
+  E.restrict (SubmonoidClass.subtype H) fun h x ↦ by
+    rw [SubmonoidClass.coe_subtype, setLike_smul_def H h x]
 
 /-- The **coinduction** of a `(φ, N, H)`-module `M` on `W` from a submonoid `H` of `G` to `G`:
 the coinduced semilinear module `TauCeti.SemilinearCoind L H W` of functions `ψ : G → W` with
@@ -385,6 +388,37 @@ theorem map_mem_homSubmodule_coind {f : W →ₗ[L] W'} (hf : f ∈ M.homSubmodu
       (M.coind hσ hc).homSubmodule (M'.coind hσ hc) :=
   ⟨fun ψ ↦ by ext g; simp [hf.1], fun ψ ↦ by ext g; simp [hf.2.1],
     fun k ψ ↦ SemilinearCoind.map_monoid_smul _ _ _ k ψ⟩
+
+omit [Module F W] [IsScalarTower F L W] in
+/-- **Coinduction on morphisms**: a morphism of `(φ, N, H)`-modules, applied pointwise, as a
+morphism of their coinductions. -/
+def coindHom : M.homSubmodule M' →ₗ[F] (M.coind hσ hc).homSubmodule (M'.coind hσ hc) where
+  toFun f := ⟨_, map_mem_homSubmodule_coind hσ hc f.property⟩
+  map_add' f f' := by ext ψ g; simp
+  map_smul' r f := by ext ψ g; simp
+
+omit [Module F W] [IsScalarTower F L W] in
+@[simp]
+theorem coindHom_apply_apply_apply (f : M.homSubmodule M') (ψ : SemilinearCoind L H W) (g : G) :
+    (coindHom hσ hc M M' f : SemilinearCoind L H W →ₗ[L] SemilinearCoind L H W') ψ g =
+      (f : W →ₗ[L] W') (ψ g) :=
+  SemilinearCoind.map_apply_apply ..
+
+/-- Coinduction sends the identity morphism to the identity morphism. -/
+theorem coindHom_id :
+    coindHom hσ hc M M ⟨LinearMap.id, id_mem_homSubmodule M⟩ =
+      ⟨LinearMap.id, id_mem_homSubmodule (M.coind hσ hc)⟩ := by
+  ext; simp
+
+omit [Module F W] [IsScalarTower F L W] in
+/-- Coinduction is compatible with composition of morphisms. -/
+theorem coindHom_comp {W'' : Type*} [AddCommGroup W''] [Module L W''] [DistribMulAction H W'']
+    [SMulDistribClass H L W''] [Module F W''] [IsScalarTower F L W'']
+    {M'' : PhiNGModule σ c H W''} (f : M.homSubmodule M') (f' : M'.homSubmodule M'') :
+    coindHom hσ hc M M'' ⟨_, comp_mem_homSubmodule f.property f'.property⟩ =
+      ⟨_, comp_mem_homSubmodule (coindHom hσ hc M M' f).property
+        (coindHom hσ hc M' M'' f').property⟩ := by
+  ext; simp
 
 variable (E : PhiNGModule σ c G D)
 

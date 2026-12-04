@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Submonoid.MulAction
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Action.Subobjects
+import TauCeti.Algebra.Group.Submonoid.MulAction
 
 /-!
 # Coinduction of semilinear actions
@@ -48,6 +49,8 @@ coinduction agree.
 
 * `TauCeti.SemilinearCoind.evalOne_comp_lift`, `TauCeti.SemilinearCoind.lift_evalOne_comp`: the
   universal property of coinduction.
+* `TauCeti.SemilinearCoind.map_id`, `TauCeti.SemilinearCoind.map_comp`: coinduction is a
+  functor.
 * `TauCeti.SemilinearCoind.map_bijective`: coinduction preserves bijective maps.
 
 ## References
@@ -174,7 +177,7 @@ variable [Semiring L] [MulSemiringAction G L] [AddCommMonoid D] [Module L D]
 /-- The twisted `L`-module structure `(a • ψ) g = (g • a) • ψ g`. -/
 instance : SMul L (SemilinearCoind L H D) :=
   ⟨fun a ψ ↦ ⟨fun g ↦ (g • a) • ψ g, fun h g ↦ by
-    rw [map_mul_left, mul_smul, smul_distrib_smul h (g • a) (ψ g)]; rfl⟩⟩
+    rw [map_mul_left, mul_smul, smul_distrib_smul h (g • a) (ψ g), setLike_smul_def H h (g • a)]⟩⟩
 
 @[simp]
 theorem smul_apply (a : L) (ψ : SemilinearCoind L H D) (g : G) : (a • ψ) g = (g • a) • ψ g :=
@@ -202,8 +205,7 @@ instance : SMul R (SemilinearCoind L H D) :=
     rw [map_mul_left, ← smul_one_smul L r (h • ψ g), ← smul_one_smul L r (ψ g),
       smul_distrib_smul h (r • (1 : L)) (ψ g)]
     congr 1
-    change r • (1 : L) = (h : G) • r • (1 : L)
-    rw [smul_comm, smul_one]⟩⟩
+    rw [setLike_smul_def H h (r • (1 : L)), smul_comm, smul_one]⟩⟩
 
 @[simp]
 theorem smul_apply_of_tower (r : R) (ψ : SemilinearCoind L H D) (g : G) : (r • ψ) g = r • ψ g :=
@@ -237,9 +239,8 @@ theorem evalOne_apply (ψ : SemilinearCoind L H D) : evalOne L H D ψ = ψ 1 :=
 
 theorem evalOne_smul (h : H) (ψ : SemilinearCoind L H D) :
     evalOne L H D (h • ψ) = h • evalOne L H D ψ := by
-  -- `h ∈ H` acts on the coinduced module as `(h : G)` does, by right translation.
-  change ψ (1 * h) = h • ψ 1
-  rw [one_mul, ← map_mul_left, mul_one]
+  rw [evalOne_apply, evalOne_apply, setLike_smul_def H h ψ, monoid_smul_apply, one_mul,
+    ← map_mul_left, mul_one]
 
 section Lift
 
@@ -251,7 +252,7 @@ variable {E : Type*} [AddCommMonoid E] [Module L E] [DistribMulAction G E]
 (`TauCeti.SemilinearCoind.lift_smul`) and its composite with evaluation at `1` is `f`. -/
 def lift (f : E →ₗ[L] D) (hf : ∀ (h : H) (x : E), f (h • x) = h • f x) :
     E →ₗ[L] SemilinearCoind L H D where
-  toFun x := ⟨fun g ↦ f (g • x), fun h g ↦ by rw [mul_smul, ← hf]; rfl⟩
+  toFun x := ⟨fun g ↦ f (g • x), fun h g ↦ by rw [mul_smul, ← hf, setLike_smul_def H h (g • x)]⟩
   map_add' x y := by ext; simp
   map_smul' a x := by ext; simp [smul_distrib_smul]
 
@@ -317,12 +318,27 @@ theorem map_bijective (hb : Function.Bijective u) : Function.Bijective (map hσ 
   let e := Equiv.ofBijective u hb
   have he (h : H) (y : D') : e.symm (h • y) = h • e.symm y :=
     e.symm_apply_eq.2 <| by
-      change h • y = u (h • e.symm y)
-      rw [hu]
-      exact congrArg _ (e.apply_symm_apply y).symm
+      rw [Equiv.ofBijective_apply, hu, Equiv.ofBijective_apply_symm_apply u hb]
   refine ⟨fun ψ ψ' hψ ↦ ext fun g ↦ hb.1 (congrArg (· g) hψ :), fun ψ' ↦ ?_⟩
   refine ⟨⟨fun g ↦ e.symm (ψ' g), fun h g ↦ by rw [map_mul_left, he]⟩, ext fun g ↦ ?_⟩
   exact e.apply_symm_apply (ψ' g)
+
+/-- Coinduction sends the identity to the identity. -/
+@[simp]
+theorem map_id :
+    map (H := H) (σ := RingHom.id L) (fun _ _ ↦ rfl) (LinearMap.id : D →ₗ[L] D)
+      (fun _ _ ↦ rfl) = LinearMap.id := by
+  ext; simp
+
+/-- Coinduction is compatible with composition of semilinear maps. -/
+theorem map_comp {D'' : Type*} [AddCommMonoid D''] [Module L D''] [DistribMulAction H D'']
+    [SMulDistribClass H L D''] {σ' σ'' : L →+* L} [RingHomCompTriple σ σ' σ'']
+    (hσ' : ∀ (g : G) (a : L), g • σ' a = σ' (g • a))
+    (hσ'' : ∀ (g : G) (a : L), g • σ'' a = σ'' (g • a)) (u' : D' →ₛₗ[σ'] D'')
+    (hu' : ∀ (h : H) (x : D'), u' (h • x) = h • u' x) :
+    map hσ'' (u'.comp u) (fun h x ↦ by rw [LinearMap.comp_apply, hu, hu', LinearMap.comp_apply]) =
+      (map hσ' u' hu').comp (map hσ u hu) := by
+  ext; simp
 
 end Map
 
