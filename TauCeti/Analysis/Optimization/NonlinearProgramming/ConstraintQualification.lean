@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Affine
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Convex.Cone.Alternative
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -46,13 +44,14 @@ constraint is not differentiable.
 
 ## Main statements
 
-* `TauCeti.NonlinearProgramming.LICQ.mfcq`: in finite dimension, LICQ implies MFCQ.
+* `TauCeti.NonlinearProgramming.LICQ.mfcq`: with finitely many constraints, LICQ implies MFCQ.
 * `TauCeti.NonlinearProgramming.mfcq_iff_forall_eq_zero_of_sum_smul_fderiv_eq_zero`: the dual form
   of MFCQ. MFCQ holds exactly when the only nonnegative multipliers `μ` of
   the inequality constraints vanishing on the inactive ones, and multipliers `ν` of the equality
   constraints, with `∑ i, μ i • fderiv ℝ (g i) x + ∑ j, ν j • fderiv ℝ (h j) x = 0`, are `0`.
-* `TauCeti.NonlinearProgramming.abadieCQ_of_continuousAffineMap`: affine constraints satisfy
-  Abadie's condition at every feasible point.
+* `TauCeti.NonlinearProgramming.abadieCQ_of_continuousAffineMap`: finitely many affine inequality
+  constraints, together with any affine equality constraints, satisfy Abadie's condition at every
+  feasible point.
 * `TauCeti.NonlinearProgramming.AbadieCQ.guignardCQ`: Abadie's condition implies Guignard's.
 
 ## References
@@ -144,12 +143,12 @@ theorem LICQ.linearIndependent_fderiv (hl : LICQ g h x) :
     LinearIndependent ℝ fun j ↦ fderiv ℝ (h j) x :=
   hl.comp Sum.inr Sum.inr_injective
 
-/-- **LICQ implies MFCQ** in finite dimension. Linearly independent functionals take any
-prescribed values at a single vector, so some direction `d` has `fderiv ℝ (g i) x d = -1` for
-every active `i` and `fderiv ℝ (h j) x d = 0` for every `j`. -/
-theorem LICQ.mfcq [FiniteDimensional ℝ E] (hl : LICQ g h x) : MFCQ g h x := by
-  have : Finite ({i // g i x = 0} ⊕ κ) := hl.finite
-  -- The family of LICQ, as linear functionals, is still linearly independent.
+/-- **LICQ implies MFCQ** for finitely many constraints. -/
+theorem LICQ.mfcq [Finite ι] [Finite κ] (hl : LICQ g h x) : MFCQ g h x := by
+  -- Linearly independent functionals take any prescribed values at a single vector, so some
+  -- direction `d` has `fderiv ℝ (g i) x d = -1` for every active `i` and
+  -- `fderiv ℝ (h j) x d = 0` for every `j`. The family of LICQ, as linear functionals, is still
+  -- linearly independent.
   have hl' : LinearIndependent ℝ fun k ↦
       ((Sum.elim (fun i : {i // g i x = 0} ↦ fderiv ℝ (g i) x) fun j ↦ fderiv ℝ (h j) x) k :
         Module.Dual ℝ E) :=
@@ -243,14 +242,16 @@ theorem mfcq_iff_forall_eq_zero_of_sum_smul_fderiv_eq_zero :
 
 end DualForm
 
-/-- **Affine constraints satisfy Abadie's condition** at every feasible point. For `d` in the
-linearized cone, the points `x + t • d` are feasible for small `t > 0`: the active and the
-equality constraints change by `t` times their derivative at `d`, and the inactive constraints
-stay negative by continuity. -/
+/-- **Affine constraints satisfy Abadie's condition.** Finitely many affine inequality
+constraints, together with any affine equality constraints, satisfy Abadie's condition at every
+feasible point. -/
 theorem abadieCQ_of_continuousAffineMap [Finite ι] (g : ι → E →ᴬ[ℝ] ℝ) (h : κ → E →ᴬ[ℝ] ℝ)
     (hx : x ∈ feasibleSet (fun i ↦ g i) fun j ↦ h j) :
     AbadieCQ (fun i ↦ g i) (fun j ↦ h j) x := by
   rw [mem_feasibleSet] at hx
+  -- For `d` in the linearized cone, the points `x + t • d` are feasible for small `t > 0`: the
+  -- active and the equality constraints change by `t` times their derivative at `d`, and the
+  -- inactive constraints stay negative by continuity.
   refine abadieCQ_iff_linearizedCone_subset.2 fun d hd ↦ ?_
   simp only [mem_linearizedCone, ContinuousAffineMap.fderiv] at hd
   have hadd (f : E →ᴬ[ℝ] ℝ) (t : ℝ) : f (x + t • d) = f x + t * f.contLinear d := by
