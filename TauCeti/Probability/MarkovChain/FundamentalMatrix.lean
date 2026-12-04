@@ -354,8 +354,9 @@ private theorem one_sub_transitionMatrix_lazyKernel_add_mul (hπ : κ.Invariant 
     module
   have hP : (1 - κ.transitionMatrix) * π.stationaryMatrix = 0 := by
     rw [sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix, sub_self]
-  rw [hL, add_mul, mul_add, mul_add, smul_mul_assoc, mul_smul_comm, smul_mul_assoc, hP,
-    one_sub_transitionMatrix_mul_fundamentalMatrix hπ hA, mul_smul_comm,
+  rw [hL]
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hP,
+    one_sub_transitionMatrix_mul_fundamentalMatrix hπ hA,
     stationaryMatrix_mul_fundamentalMatrix hπ hA, Measure.stationaryMatrix_mul_self]
   module
 

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.Convex.Mul
 import TauCeti.Probability.Moments.Variance
 
 /-!
