@@ -125,9 +125,7 @@ theorem classIntersectionNumber_projectivePlane (hV : Module.finrank k V = 3)
   have h (c : LineBundleClass (Proj 𝒮)) :
       LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^
         picardTwistEquiv (by omega) (Additive.ofMul c) = c := by
-    rw [← lineBundleClass_twistingSheaf_eq_zpow k V, ← toMul_ofMul
-      (LineBundleClass.mk _), ← picardTwistEquiv_symm_apply (by omega),
-      AddEquiv.symm_apply_apply, toMul_ofMul]
+    rw [← lineBundleClass_twistingSheaf_eq_zpow k V, mk_twistingSheaf_picardTwistEquiv]
   conv_lhs => rw [← h a, ← h b]
   exact classIntersectionNumber_zpow_twistingSheaf_one hV _ _
 
@@ -140,7 +138,7 @@ theorem numericallyEquivalent_iff_eq_projectivePlane (hV : Module.finrank k V = 
   have hl := h.classIntersectionNumber_right
     (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩)
   rw [classIntersectionNumber_projectivePlane hV, classIntersectionNumber_projectivePlane hV,
-    picardTwistEquiv_apply_mk, mul_one, mul_one] at hl
+    picardTwistEquiv_mk_twistingSheaf, mul_one, mul_one] at hl
   exact Additive.ofMul.injective ((picardTwistEquiv (by omega)).injective hl)
 
 /-- **`Num ℙ² ≃ ℤ`.** The numerical classes of line bundles on the projective plane
