@@ -133,6 +133,24 @@ theorem stalkIdeal_mul (I J : X.IdealSheafData) (x : X) :
     (I * J).stalkIdeal x = I.stalkIdeal x * J.stalkIdeal x := by
   simp [stalkIdeal, Ideal.map_mul]
 
+/-- Taking stalk ideals preserves finite sums. -/
+@[simp]
+theorem stalkIdeal_biSup {ι : Type*} (s : Finset ι) (I : ι → X.IdealSheafData) (x : X) :
+    (⨆ i ∈ s, I i).stalkIdeal x = ⨆ i ∈ s, (I i).stalkIdeal x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s _ ih => rw [Finset.iSup_insert, Finset.iSup_insert, stalkIdeal_sup, ih]
+
+/-- Taking stalk ideals preserves finite products. -/
+@[simp]
+theorem stalkIdeal_prod {ι : Type*} (s : Finset ι) (I : ι → X.IdealSheafData) (x : X) :
+    (∏ i ∈ s, I i).stalkIdeal x = ∏ i ∈ s, (I i).stalkIdeal x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.prod_insert ha, ih]
+
 /-- Taking stalk ideals preserves powers. -/
 @[simp]
 theorem stalkIdeal_pow (I : X.IdealSheafData) (n : ℕ) (x : X) :
