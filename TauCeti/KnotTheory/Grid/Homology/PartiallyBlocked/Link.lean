@@ -49,9 +49,10 @@ The bigraded refinement, with the collapsed Alexander grading of a link, is not 
   partially blocked homology of columns meeting every component.
 * `TauCeti.GridDiagram.finrank_fullyBlockedHomology_eq_two_pow_sub_componentCount_mul`:
   `dim GH~ = 2 ^ (n - ℓ) · dim G-hat`.
-* `TauCeti.GridDiagram.partiallyBlockedHomologyEquivOfHomotopy` and
-  `TauCeti.GridDiagram.partiallyBlockedHomologyEquivOfHomotopy_mk`: the
-  change of one blocked column along a homotopy.
+* `TauCeti.GridDiagram.partiallyBlockedHomologyEquivOfHomotopy`,
+  `TauCeti.GridDiagram.partiallyBlockedHomologyEquivOfHomotopy_mk` and
+  `TauCeti.GridDiagram.partiallyBlockedHomologyEquivOfHomotopy_symm_mk`: the change of one blocked
+  column along a homotopy, and its two directions on classes of chains.
 * `TauCeti.GridDiagram.finrank_partiallyBlockedHomology_eq_of_bijOn` and
   `TauCeti.GridDiagram.nonempty_linearEquiv_partiallyBlockedHomology_of_bijOn`: independence of
   the choice of one column on each component.
@@ -90,10 +91,8 @@ theorem quotientHomologyClass_X_smul_eq_zero {S : Finset (Fin n)} {i t : Fin n}
         (G.blockedChains_le_comap_unblockedDifferential S) (MvPolynomial.X t • c)
         (G.unblockedDifferential_smul_mem_blockedChains _ hc) = 0 := by
   obtain ⟨m, rfl⟩ := hti.exists_nat_pow_eq
-  have hH := LinearMap.congr_fun
+  have hH := G.unblockedDifferential_apply_add_apply_unblockedDifferential
     (G.unblockedDifferential_comp_componentPathXHomotopy_add_componentPathXHomotopy_comp F t m) c
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    add_smul] at hH
   -- `V_t c = ∂⁻ (H c) + H (∂⁻ c) - V_i c`, and the last two terms are blocked.
   refine (LinearMap.quotientHomologyClass_eq_zero_iff _ _ _).mpr
     ⟨G.componentPathXHomotopy F t m c, ?_⟩
@@ -152,30 +151,6 @@ theorem unblockedDifferential_mem_blockedChains_insert {a b : GridChainMinus F n
     G.unblockedDifferential F b ∈ blockedChains F (insert i S) := by
   have hS := blockedChains_mono (R := F) (Finset.subset_insert i S)
   simpa using sub_mem (hS hab) (X_smul_mem_blockedChains (Finset.mem_insert_self i S) a)
-
-/-- If `V_i • a + ∂⁻ b` is blocked for `S`, with `i ∉ S`, and `H` is a null-homotopy of
-`V_i + V_j`, then the boundary of `H a + b` is blocked for `S` and `j`. -/
-theorem unblockedDifferential_add_mem_blockedChains_insert (hi : i ∉ S)
-    (hH : G.unblockedDifferential F ∘ₗ H + H ∘ₗ G.unblockedDifferential F =
-      (MvPolynomial.X i + MvPolynomial.X j : MvPolynomial (Fin n) F) • LinearMap.id)
-    {a b : GridChainMinus F n}
-    (hab : (MvPolynomial.X i : MvPolynomial (Fin n) F) • a + G.unblockedDifferential F b ∈
-      blockedChains F S) :
-    G.unblockedDifferential F (H a + b) ∈ blockedChains F (insert j S) := by
-  -- `∂⁻ a` is blocked, since `V_i • ∂⁻ a = ∂⁻ (V_i • a + ∂⁻ b)` is.
-  have ha : G.unblockedDifferential F a ∈ blockedChains F S := by
-    refine mem_blockedChains_of_X_smul_mem hi ?_
-    have h := map_mem_blockedChains (G.unblockedDifferential F) hab
-    rwa [map_add, ← LinearMap.comp_apply, G.unblockedDifferential_comp_self_eq_zero,
-      LinearMap.zero_apply, add_zero, map_smul] at h
-  have hHa := congr($hH a)
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-    LinearMap.id_apply] at hHa
-  have hS := blockedChains_mono (R := F) (Finset.subset_insert j S)
-  rw [map_add, eq_sub_of_add_eq hHa, add_smul]
-  convert add_mem (sub_mem (hS hab) (hS (map_mem_blockedChains H ha)))
-    (X_smul_mem_blockedChains (Finset.mem_insert_self j S) a) using 1
-  abel
 
 variable (hi : i ∉ S) (hj : j ∉ S)
   (hH : G.unblockedDifferential F ∘ₗ H + H ∘ₗ G.unblockedDifferential F =
@@ -290,12 +265,32 @@ private theorem blockedDifferential_homotopy :
     G.blockedDifferential S ∘ₗ blockedMap H + blockedMap H ∘ₗ G.blockedDifferential S =
       blockedXSmul i - blockedXSmul j := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun c => ?_)
-  have h := congr($hH c)
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-    LinearMap.id_apply] at h
   simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.sub_apply, Submodule.mkQ_apply,
     blockedMap_mk, blockedDifferential_mk, blockedXSmul_mk, ← Submodule.Quotient.mk_add,
-    ← Submodule.Quotient.mk_sub, h, ← sub_smul, CharTwo.sub_eq_add]
+    ← Submodule.Quotient.mk_sub, G.unblockedDifferential_apply_add_apply_unblockedDifferential hH c,
+    ← add_smul, ← sub_smul, CharTwo.sub_eq_add]
+
+private theorem blockedXSmul_add_blockedDifferential_mk {k : Fin n} {a b : GridChainMinus F n}
+    (hab : (MvPolynomial.X k : MvPolynomial (Fin n) F) • a + G.unblockedDifferential F b ∈
+      blockedChains F S) :
+    blockedXSmul k (Submodule.Quotient.mk a) + G.blockedDifferential S (Submodule.Quotient.mk b) =
+      0 := by
+  rw [blockedXSmul_mk, blockedDifferential_mk, ← Submodule.Quotient.mk_add,
+    Submodule.Quotient.mk_eq_zero, Submodule.restrictScalars_mem]
+  exact hab
+
+include hi hH in
+/-- If `V_i • a + ∂⁻ b` is blocked for `S`, with `i ∉ S`, and `H` is a null-homotopy of
+`V_i + V_j`, then the boundary of `H a + b` is blocked for `S` and `j`. -/
+theorem unblockedDifferential_add_mem_blockedChains_insert {a b : GridChainMinus F n}
+    (hab : (MvPolynomial.X i : MvPolynomial (Fin n) F) • a + G.unblockedDifferential F b ∈
+      blockedChains F S) :
+    G.unblockedDifferential F (H a + b) ∈ blockedChains F (insert j S) :=
+  (Submodule.mk_mem_ker_mapQ_iff (hN := G.blockedChains_le_comap_unblockedDifferential _) _).mp
+    (LinearMap.map_add_mem_ker_of_homotopy (G.blockedDifferential_comp_self S)
+      (G.blockedXSmul_comp i) (blockedXSmul_injective hi) (G.blockedDifferential_homotopy hH)
+      (exact_blockedXSmul_blockedInsertMap j) (G.blockedInsertMap_comp j)
+      (G.blockedXSmul_add_blockedDifferential_mk hab))
 
 /-- **Changing one blocked column along a homotopy.** If the columns `i` and `j` are not in `S`
 and `H` is a map on `GC⁻` with `∂⁻ H + H ∂⁻ = V_i + V_j`, then the partially blocked homologies
@@ -332,11 +327,42 @@ theorem partiallyBlockedHomologyEquivOfHomotopy_mk {a b : GridChainMinus F n}
     (blockedInsertMap_surjective i) (blockedInsertMap_surjective j)
     (exact_blockedXSmul_blockedInsertMap i) (exact_blockedXSmul_blockedInsertMap j)
     (G.blockedInsertMap_comp i) (G.blockedInsertMap_comp j)
-    (a := Submodule.Quotient.mk a) (b := Submodule.Quotient.mk b)
-    (by
-      rw [blockedXSmul_mk, blockedDifferential_mk, ← Submodule.Quotient.mk_add,
-        Submodule.Quotient.mk_eq_zero, Submodule.restrictScalars_mem]
-      exact hab) _
+    (G.blockedXSmul_add_blockedDifferential_mk hab) _
+
+/-- If `V_j • a + ∂⁻ b` is blocked for `S`, the inverse of the change of blocked column sends the
+class of `b` to the class of `H a + b`. -/
+theorem partiallyBlockedHomologyEquivOfHomotopy_symm_mk {a b : GridChainMinus F n}
+    (hab : (MvPolynomial.X j : MvPolynomial (Fin n) F) • a + G.unblockedDifferential F b ∈
+      blockedChains F S) :
+    (G.partiallyBlockedHomologyEquivOfHomotopy hi hj hH).symm
+        (Submodule.Quotient.mk ⟨Submodule.Quotient.mk b, (Submodule.mk_mem_ker_mapQ_iff b).mpr
+          (G.unblockedDifferential_mem_blockedChains_insert hab)⟩) =
+      Submodule.Quotient.mk ⟨Submodule.Quotient.mk (H a + b), (Submodule.mk_mem_ker_mapQ_iff _).mpr
+        (G.unblockedDifferential_add_mem_blockedChains_insert hj
+          (hH.trans (by rw [add_comm])) hab)⟩ := by
+  refine (LinearEquiv.symm_apply_eq _).mpr ?_
+  -- `∂⁻ a` is blocked, since `V_j • ∂⁻ a = ∂⁻ (V_j • a + ∂⁻ b)` is.
+  have ha : G.unblockedDifferential F a ∈ blockedChains F S := by
+    refine mem_blockedChains_of_X_smul_mem hj ?_
+    have h := map_mem_blockedChains (G.unblockedDifferential F) hab
+    rwa [map_add, ← LinearMap.comp_apply, G.unblockedDifferential_comp_self_eq_zero,
+      LinearMap.zero_apply, add_zero, map_smul] at h
+  -- So `V_i • a + ∂⁻ (H a + b) = V_j • a + ∂⁻ b - H (∂⁻ a)` is blocked.
+  have hab' : (MvPolynomial.X i : MvPolynomial (Fin n) F) • a +
+      G.unblockedDifferential F (H a + b) ∈ blockedChains F S := by
+    rw [map_add, eq_sub_of_add_eq (G.unblockedDifferential_apply_add_apply_unblockedDifferential
+      hH a)]
+    convert sub_mem hab (map_mem_blockedChains H ha) using 1
+    calc _ = (MvPolynomial.X i + MvPolynomial.X i : MvPolynomial (Fin n) F) • a +
+          ((MvPolynomial.X j : MvPolynomial (Fin n) F) • a + G.unblockedDifferential F b -
+            H (G.unblockedDifferential F a)) := by
+          rw [add_smul]
+          abel
+      _ = _ := by rw [CharTwo.add_self_eq_zero, zero_smul, zero_add]
+  rw [G.partiallyBlockedHomologyEquivOfHomotopy_mk hi hj hH hab']
+  congr 3
+  rw [← add_assoc, ← one_smul (MvPolynomial (Fin n) F) (H a), ← add_smul,
+    CharTwo.add_self_eq_zero, zero_smul, zero_add]
 
 end Homotopy
 

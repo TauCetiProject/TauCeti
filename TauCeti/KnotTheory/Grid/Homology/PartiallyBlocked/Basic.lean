@@ -230,6 +230,18 @@ theorem unblockedDifferential_smul_mem_blockedChains {S : Finset (Fin n)}
   rw [map_smul]
   exact (blockedChains F S).smul_mem p hc
 
+/-- A map `H` on `GC⁻` with `∂⁻ H + H ∂⁻ = V_t + V_i`, evaluated at a chain `c`. -/
+theorem unblockedDifferential_apply_add_apply_unblockedDifferential {R : Type*} [CommSemiring R]
+    {i t : Fin n} {H : GridChainMinus R n →ₗ[MvPolynomial (Fin n) R] GridChainMinus R n}
+    (hH : G.unblockedDifferential R ∘ₗ H + H ∘ₗ G.unblockedDifferential R =
+      (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) R) • LinearMap.id)
+    (c : GridChainMinus R n) :
+    G.unblockedDifferential R (H c) + H (G.unblockedDifferential R c) =
+      (MvPolynomial.X t : MvPolynomial (Fin n) R) • c +
+        (MvPolynomial.X i : MvPolynomial (Fin n) R) • c := by
+  rw [← add_smul]
+  exact congr($hH c)
+
 /-- The partially blocked grid homology of the columns `S`: the homology over `𝔽₂` of the
 unblocked grid complex `GC⁻` with the variables `V_s`, `s ∈ S`, set to zero, that is, of `GC⁻`
 modulo `blockedChains S`. -/
@@ -269,12 +281,9 @@ noncomputable def partiallyBlockedHomologyInsertEquiv {S : Finset (Fin n)} {i t 
       simp only [DistribSMul.toLinearMap_apply, Submodule.restrictScalars_mem] at hm ⊢
       exact mem_blockedChains_of_X_smul_mem ht hm)
     (fun m => by
-      have hm : G.unblockedDifferential F (H m) + H (G.unblockedDifferential F m) =
-          (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) F) • m :=
-        congr($hH m)
       simp only [LinearMap.restrictScalars_apply, DistribSMul.toLinearMap_apply,
         Submodule.restrictScalars_mem]
-      rw [hm, add_smul, add_sub_cancel_left]
+      rw [G.unblockedDifferential_apply_add_apply_unblockedDifferential hH m, add_sub_cancel_left]
       exact X_smul_mem_blockedChains hi m)
 
 /-- The splitting sends the classes of chains `a` and `b` with blocked boundaries to the class of
@@ -294,11 +303,8 @@ theorem partiallyBlockedHomologyInsertEquiv_mk {S : Finset (Fin n)} {i t : Fin n
             ⟨Submodule.Quotient.mk b, (Submodule.mk_mem_ker_mapQ_iff b).mpr hb⟩) =
       Submodule.Quotient.mk ⟨Submodule.Quotient.mk (a + H b),
         (Submodule.mk_mem_ker_mapQ_iff _).mpr (by
-          have hH' := congr($hH b)
-          simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-            LinearMap.id_apply, add_smul] at hH'
           simp only [LinearMap.restrictScalars_apply, Submodule.restrictScalars_mem, map_add,
-            eq_sub_of_add_eq hH']
+            eq_sub_of_add_eq (G.unblockedDifferential_apply_add_apply_unblockedDifferential hH b)]
           have hS := blockedChains_mono (R := F) (Finset.subset_insert t S)
           exact add_mem (hS ha) (sub_mem (add_mem
             (X_smul_mem_blockedChains (Finset.mem_insert_self t S) b)
@@ -311,8 +317,8 @@ theorem partiallyBlockedHomologyInsertEquiv_mk {S : Finset (Fin n)} {i t : Fin n
 partially blocked homology after blocking `t` as well is two copies of the homology before. The
 equivalence is `partiallyBlockedHomologyInsertEquiv` for an `X`-marking homotopy from `V_t` to
 `V_i`. -/
-theorem nonempty_partiallyBlockedHomologyInsertEquiv {S : Finset (Fin n)} {i t : Fin n}
-    (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) :
+theorem nonempty_linearEquiv_prod_partiallyBlockedHomology_insert {S : Finset (Fin n)}
+    {i t : Fin n} (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) :
     Nonempty ((G.partiallyBlockedHomology S × G.partiallyBlockedHomology S) ≃ₗ[F]
       G.partiallyBlockedHomology (insert t S)) := by
   obtain ⟨m, rfl⟩ := hti.exists_nat_pow_eq
@@ -326,7 +332,7 @@ theorem finrank_partiallyBlockedHomology_insert {S : Finset (Fin n)} {i t : Fin 
     (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) :
     Module.finrank F (G.partiallyBlockedHomology (insert t S)) =
       2 * Module.finrank F (G.partiallyBlockedHomology S) := by
-  obtain ⟨e⟩ := G.nonempty_partiallyBlockedHomologyInsertEquiv hti hi ht
+  obtain ⟨e⟩ := G.nonempty_linearEquiv_prod_partiallyBlockedHomology_insert hti hi ht
   rw [← e.finrank_eq, Module.finrank_prod_self]
 
 /-- Blocking one more column on the link component of a blocked column keeps partially blocked
@@ -336,7 +342,7 @@ theorem finite_partiallyBlockedHomology_of_insert {S : Finset (Fin n)} {i t : Fi
     (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S)
     [Module.Finite F (G.partiallyBlockedHomology (insert t S))] :
     Module.Finite F (G.partiallyBlockedHomology S) := by
-  obtain ⟨e⟩ := G.nonempty_partiallyBlockedHomologyInsertEquiv hti hi ht
+  obtain ⟨e⟩ := G.nonempty_linearEquiv_prod_partiallyBlockedHomology_insert hti hi ht
   refine Module.Finite.of_surjective
     (LinearMap.fst F (G.partiallyBlockedHomology S) (G.partiallyBlockedHomology S) ∘ₗ
       e.symm.toLinearMap) fun x => ⟨e (x, 0), ?_⟩
