@@ -51,7 +51,7 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * `TauCeti.MonoidalActionCategory.translationHom s x : x ⟶ s ⊙ₗ x`: the translation morphism.
 * `CategoryTheory.Functor.mapMonoidalActionCategory F : ⟨S, X⟩ ⥤ ⟨S, Y⟩` for a lax left-linear
   `F : X ⥤ Y`.
-* `TauCeti.MonoidalActionCategory.loc S X`: Quillen's category `S⁻¹X = ⟨S, S × X⟩`.
+* `TauCeti.MonoidalActionCategory.Loc S X`: Quillen's category `S⁻¹X = ⟨S, S × X⟩`.
 * `TauCeti.MonoidalActionCategory.locProj S X : S⁻¹X ⥤ ⟨S, S⟩`: the projection `(s, x) ↦ s`.
 * `TauCeti.MonoidalActionCategory.toLoc X s : X ⥤ S⁻¹X`: the functor `x ↦ (s, x)`.
 
@@ -391,24 +391,24 @@ variable (S X) in
 on `S × X`, where `S` acts on itself by tensoring. A morphism `(s, x) ⟶ (s', x')` is represented
 by an object `t` of `S` with morphisms `t ⊗ s ⟶ s'` and `t ⊙ₗ x ⟶ x'`, up to isomorphism of
 `t`. -/
-abbrev loc : Type (max u₁ u₂) := MonoidalActionCategory S (S × X)
+abbrev Loc : Type (max u₁ u₂) := MonoidalActionCategory S (S × X)
 
 variable (S X) in
 /-- The projection `S⁻¹X ⥤ ⟨S, S⟩`, `(s, x) ↦ s`, induced by the left-linear first projection
 `S × X ⥤ S`. -/
 @[expose, implicit_reducible]
-def locProj : loc S X ⥤ MonoidalActionCategory S S :=
+def locProj : Loc S X ⥤ MonoidalActionCategory S S :=
   (CategoryTheory.Prod.fst S X).mapMonoidalActionCategory
 
 /-- The projection `S⁻¹X ⥤ ⟨S, S⟩` sends `(s, x)` to `s`. -/
 @[simp]
-lemma locProj_obj (x : loc S X) : (locProj S X).obj x = ⟨x.of.1⟩ :=
+lemma locProj_obj (x : Loc S X) : (locProj S X).obj x = ⟨x.of.1⟩ :=
   rfl
 
 /-- The projection `S⁻¹X ⥤ ⟨S, S⟩` sends the morphism represented by `(t, φ)` to the morphism
 represented by `(t, φ.1)`. -/
 @[simp]
-lemma locProj_map_homMk {x y : loc S X} (t : S) (φ : t ⊙ₗ x.of ⟶ y.of) :
+lemma locProj_map_homMk {x y : Loc S X} (t : S) (φ : t ⊙ₗ x.of ⟶ y.of) :
     (locProj S X).map (homMk t φ) = homMk (x := ⟨x.of.1⟩) (y := ⟨y.of.1⟩) t φ.1 :=
   congrArg (homMk t) (Category.id_comp φ.1)
 
@@ -416,7 +416,7 @@ variable (X) in
 /-- For an object `s` of `S`, the functor `X ⥤ S⁻¹X` sending `x` to `(s, x)` and a morphism to
 its translation by the unit. For `s = 𝟙_ S` this is the inclusion of `X` in `S⁻¹X`. -/
 @[expose, implicit_reducible]
-def toLoc (s : S) : X ⥤ loc S X :=
+def toLoc (s : S) : X ⥤ Loc S X :=
   ((Functor.const X).obj s).prod' (𝟭 X) ⋙ inclusion S (S × X)
 
 /-- The functor `X ⥤ S⁻¹X` for `s` sends `x` to `(s, x)`. -/
