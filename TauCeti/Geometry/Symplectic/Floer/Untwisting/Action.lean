@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Global
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 public import TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic
 
@@ -32,12 +33,14 @@ dictionary.
   the loop `w(0, ·)` measured against `w` is the area of `v` minus the Hamiltonian term of the far
   end, `𝒜_H(w(0, ·), w) = ∫ v^* σ - ∫₀¹ H(t, w(1, t)) dt`
   (`TauCeti.SmoothTwoForm.IsSymplectic.cylinderAction_timeDependentFlowOf`).
-* **Cylinders.** The map `w` is a smooth cylinder from `φ ∘ γ` to `φ ∘ γ₀`, closing up at `t = 1`,
-  exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder from `γ` to `γ₀`
-  (`TauCeti.SmoothTwoForm.isSmoothCylinder_timeDependentFlowOf_iff`). For `γ₀(t) = φ_t⁻¹(p)` the
-  loop `φ ∘ γ₀` is the constant loop at `p`, so the caps of `φ ∘ γ` ending at `p` are the
+* **Cylinders.** Since moving a map by the flow preserves and reflects smoothness
+  (`TauCeti.contMDiff_timeDependentFlowOf_comp_iff`), the map `w` is a smooth cylinder from
+  `φ ∘ γ` to `φ ∘ γ₀`, closing up at `t = 1`, exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder
+  from `γ` to `γ₀` (`TauCeti.isSmoothCylinder_timeDependentFlowOf_iff`). For `γ₀(t) = φ_t⁻¹(p)`
+  the loop `φ ∘ γ₀` is the constant loop at `p`, so the caps of `φ ∘ γ` ending at `p` are the
   untwistings of the `ψ⁻¹`-seamed cylinders from `γ` to the backward trajectory of `p`
-  (`TauCeti.SmoothTwoForm.isSmoothCylinder_timeDependentFlowOf_const_iff`).
+  (`TauCeti.isSmoothCylinder_timeDependentFlowOf_const_iff`). These two statements hold for the
+  flow of any smooth time-dependent vector field with complete suspension.
 * **Area conditions.** When the loops of `v` at `s = 0` and `s = 1` agree, the Hamiltonian terms
   cancel and `w` has the area of `v`
   (`TauCeti.SmoothTwoForm.IsSymplectic.rectangleIntegral_timeDependentFlowOf_of_apply_one_eq`).
@@ -63,18 +66,16 @@ constant fixed by the choice of reference.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.contMDiff_timeDependentFlowOf_comp_iff`: untwisting preserves and
-  reflects smoothness.
 * `TauCeti.SmoothTwoForm.IsSymplectic.rectangleIntegral_timeDependentFlowOf`: the area of the
   untwisted map.
 * `TauCeti.SmoothTwoForm.IsSymplectic.rectangleIntegral_timeDependentFlowOf_of_apply_one_eq`:
   untwisting preserves the area of a map whose loops at `s = 0` and `s = 1` agree.
 * `TauCeti.SmoothTwoForm.IsSymplectic.cylinderAction_timeDependentFlowOf`: the action of the
   untwisted map.
-* `TauCeti.SmoothTwoForm.isSmoothCylinder_timeDependentFlowOf_iff`: smooth seamed cylinders
-  untwist to smooth cylinders, and conversely.
-* `TauCeti.SmoothTwoForm.isSmoothCylinder_timeDependentFlowOf_const_iff`: caps of untwisted loops
-  are untwisted seamed cylinders to backward trajectories.
+* `TauCeti.isSmoothCylinder_timeDependentFlowOf_iff`: smooth seamed cylinders untwist to smooth
+  cylinders, and conversely.
+* `TauCeti.isSmoothCylinder_timeDependentFlowOf_const_iff`: caps of untwisted loops are untwisted
+  seamed cylinders to backward trajectories.
 * `TauCeti.SmoothTwoForm.IsSymplectic.vanishesOnSeamedTori_iff_vanishesOnTori`: the area
   conditions on seamed tori and on tori agree.
 * `TauCeti.SmoothTwoForm.IsSymplectic.seamedReferenceAction_eq_referenceAction_add`: the seamed
@@ -98,95 +99,63 @@ noncomputable section
 open Set MeasureTheory Function
 open scoped Manifold ContDiff Interval
 
-namespace TauCeti.SmoothTwoForm
+namespace TauCeti
 
 variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M] {σ : SmoothTwoForm I M}
-  {H : ℝ → M → ℝ}
+  [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
 
 /-! ### Smooth cylinders -/
 
 section Cylinder
 
-variable [CompleteSpace E] (hc : IsCompleteVectorField
-    (timeDependentSuspensionField fun t ↦ σ.hamiltonianVectorField (H t)))
+variable [CompleteSpace E] {X : ℝ → (x : M) → TangentSpace I x}
+  (hc : IsCompleteVectorField (timeDependentSuspensionField X))
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
+    (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hc hX
 
-/-- Moving a map `v : ℝ × ℝ → M` by the time-dependent flow, `w(s, t) = φ_{r, t} (v(s, t))`,
-preserves and reflects smoothness, for a smooth time-dependent field with complete suspension:
-`v` is recovered from `w` by flowing back from `t` to `r`. -/
-theorem contMDiff_timeDependentFlowOf_comp_iff (r : ℝ) {v : ℝ × ℝ → M} :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞
-        (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r z.2 (v z)) ↔
-      ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ v := by
-  have hX₁ := hX.of_le (m := 1) (by simp)
-  -- Flowing between smoothly varying times preserves smoothness.
-  have hsm {ρ τ : ℝ × ℝ → ℝ} (hρ : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) ∞ ρ)
-      (hτ : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) ∞ τ) {c : ℝ × ℝ → M}
-      (hc' : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ c) :
-      ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞
-        (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) (ρ z) (τ z) (c z)) :=
-    fun z ↦ contMDiffAt_timeDependentFlowOf_comp (by simp) hX (hρ z) (hτ z) (hc' z) <| by
-      rw [timeDependentFlowDomain_eq_univ hc]
-      exact mem_univ _
-  have hsnd : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) ∞ (Prod.snd : ℝ × ℝ → ℝ) := contDiff_snd.contMDiff
-  refine ⟨fun hw ↦ (hsm hsnd (contMDiff_const (c := r)) hw).congr fun z ↦ ?_,
-    fun hv ↦ hsm contMDiff_const hsnd hv⟩
-  rw [timeDependentFlowOf_trans hc hX₁, timeDependentFlowOf_self]
-
-/-- **Untwisting seamed cylinders.** Let `φ_t = φ_{0, t}` be the time-dependent Hamiltonian flow
-from time `0`, with complete suspension, and `ψ⁻¹ = φ_{1, 0}` the inverse of its time-one map.
-The map `w(s, t) = φ_t (v(s, t))` is a smooth cylinder from the loop `φ ∘ γ` to the loop
-`φ ∘ γ₀` exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder from `γ` to `γ₀`. -/
+/-- **Untwisting seamed cylinders.** Let `φ_t = φ_{0, t}` be the time-dependent flow from time `0`
+of a smooth time-dependent field with complete suspension, and `ψ⁻¹ = φ_{1, 0}` the inverse of its
+time-one map. The map `w(s, t) = φ_t (v(s, t))` is a smooth cylinder from the loop `φ ∘ γ` to the
+loop `φ ∘ γ₀` exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder from `γ` to `γ₀`. -/
 theorem isSmoothCylinder_timeDependentFlowOf_iff {γ γ₀ : ℝ → M} {v : ℝ × ℝ → M} :
-    IsSmoothCylinder I
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (γ t))
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (γ₀ t))
-        (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 z.2 (v z)) ↔
-      IsSmoothSeamedCylinder I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 1 0) γ γ₀ v := by
+    IsSmoothCylinder I (fun t ↦ timeDependentFlowOf X 0 t (γ t))
+        (fun t ↦ timeDependentFlowOf X 0 t (γ₀ t)) (fun z ↦ timeDependentFlowOf X 0 z.2 (v z)) ↔
+      IsSmoothSeamedCylinder I (timeDependentFlowOf X 1 0) γ γ₀ v := by
   have hX₁ := hX.of_le (m := 1) (by simp)
-  -- Flowing from `r` to `t` and back is the identity, so each time map is injective.
-  have hback (r t : ℝ) (x : M) :
-      timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) t r
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t x) = x := by
-    rw [timeDependentFlowOf_trans hc hX₁, timeDependentFlowOf_self]
-  have hinj (t : ℝ) {x y : M} :
-      timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t x =
-          timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t y ↔ x = y :=
-    ⟨fun h ↦ by rw [← hback 0 t x, h, hback], congrArg _⟩
-  refine ⟨fun hw ↦ ⟨(contMDiff_timeDependentFlowOf_comp_iff hc hX 0).1 hw.contMDiff,
-      fun t ↦ (hinj t).1 (hw.apply_zero t), fun t ht ↦ (hinj t).1 (hw.apply_one t ht),
-      fun s hs ↦ ?_⟩,
-    fun hv ↦ isSmoothSeamedCylinder_id_iff.1 ⟨(contMDiff_timeDependentFlowOf_comp_iff hc hX 0).2
-      hv.contMDiff, fun t ↦ by simp only [hv.apply_zero t], fun t ht ↦ by
-        simp only [hv.apply_one t ht], fun s hs ↦ ?_⟩⟩
+  have hsm := contMDiff_timeDependentFlowOf_comp_iff hc (by simp) hX 0 (v := v)
+    contDiff_snd.contMDiff
+  refine ⟨fun hw ↦ ⟨hsm.1 hw.contMDiff,
+      fun t ↦ timeDependentFlowOf_injective hc hX₁ 0 t (hw.apply_zero t),
+      fun t ht ↦ timeDependentFlowOf_injective hc hX₁ 0 t (hw.apply_one t ht), fun s hs ↦ ?_⟩,
+    fun hv ↦ isSmoothSeamedCylinder_id_iff.1 ⟨hsm.2 hv.contMDiff,
+      fun t ↦ by simp only [hv.apply_zero t], fun t ht ↦ by simp only [hv.apply_one t ht],
+      fun s hs ↦ ?_⟩⟩
   · -- The loop of `w` at `s` closes up: `φ_1 (v(s, 1)) = v(s, 0)`.
     have h := hw.periodic s hs
     rw [timeDependentFlowOf_self] at h
-    rw [← hback 0 1 (v (s, 1)), h]
-  · rw [id, hv.seam s hs, hback, timeDependentFlowOf_self]
+    rw [← timeDependentFlowOf_symm hc hX₁ 0 1 (v (s, 1)), h]
+  · rw [id, hv.seam s hs, timeDependentFlowOf_symm hc hX₁, timeDependentFlowOf_self]
 
-/-- **Untwisting caps.** For the backward trajectory `t ↦ φ_t⁻¹ (p)` of a point `p`, with
-`φ_t = φ_{0, t}`, the map `w(s, t) = φ_t (v(s, t))` is a cap of the loop `φ ∘ γ` ending at `p`,
-a smooth cylinder to the constant loop at `p`, exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder
-from `γ` to that trajectory. -/
+/-- **Untwisting caps.** For the time-dependent flow `φ_t = φ_{0, t}` of a smooth time-dependent
+field with complete suspension and the backward trajectory `t ↦ φ_t⁻¹ (p)` of a point `p`, the map
+`w(s, t) = φ_t (v(s, t))` is a cap of the loop `φ ∘ γ` ending at `p`, a smooth cylinder to the
+constant loop at `p`, exactly when `v` is a smooth `ψ⁻¹`-seamed cylinder from `γ` to that
+trajectory, for `ψ⁻¹ = φ_{1, 0}`. -/
 theorem isSmoothCylinder_timeDependentFlowOf_const_iff {γ : ℝ → M} {v : ℝ × ℝ → M} (p : M) :
-    IsSmoothCylinder I
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (γ t))
-        (fun _ ↦ p)
-        (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 z.2 (v z)) ↔
-      IsSmoothSeamedCylinder I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 1 0) γ
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) t 0 p) v := by
+    IsSmoothCylinder I (fun t ↦ timeDependentFlowOf X 0 t (γ t)) (fun _ ↦ p)
+        (fun z ↦ timeDependentFlowOf X 0 z.2 (v z)) ↔
+      IsSmoothSeamedCylinder I (timeDependentFlowOf X 1 0) γ
+        (fun t ↦ timeDependentFlowOf X t 0 p) v := by
   rw [← isSmoothCylinder_timeDependentFlowOf_iff hc hX]
-  have hX₁ := hX.of_le (m := 1) (by simp)
-  simp only [timeDependentFlowOf_trans hc hX₁, timeDependentFlowOf_self]
+  simp only [timeDependentFlowOf_symm hc (hX.of_le (m := 1) (by simp))]
 
 end Cylinder
+
+namespace SmoothTwoForm
+
+variable {σ : SmoothTwoForm I M} {H : ℝ → M → ℝ}
 
 namespace IsSymplectic
 
@@ -219,11 +188,8 @@ theorem rectangleIntegral_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M}
           (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t (v (a, t))) := by
   set w : ℝ × ℝ → M :=
     fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r z.2 (v z) with hw_def
-  have hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w := fun z ↦
-    contMDiffAt_timeDependentFlowOf_comp le_rfl hX contMDiffAt_const
-      (contDiff_snd.contMDiff z) (hv z) <| by
-        rw [timeDependentFlowDomain_eq_univ hc]
-        exact mem_univ _
+  have hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w :=
+    (contMDiff_timeDependentFlowOf_comp_iff hc le_rfl hX r contDiff_snd.contMDiff).2 hv
   have hHt (t : ℝ) : ContMDiff I 𝓘(ℝ) 2 (H t) :=
     hH.comp (contMDiff_const.prodMk contMDiff_id)
   have hab' : ((a, 0) : ℝ × ℝ) ≤ (b, 1) := Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩
@@ -296,10 +262,6 @@ theorem vanishesOnSeamedTori_iff_vanishesOnTori :
     VanishesOnSeamedTori (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 1 0)
         σ.val ↔ VanishesOnTori σ.val := by
   have hX₁ := hX.of_le (m := 1) (by simp)
-  have hback (r t : ℝ) (x : M) :
-      timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) t r
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t x) = x := by
-    rw [timeDependentFlowOf_trans hc hX₁, timeDependentFlowOf_self]
   -- A smooth map closing up in `s` has the same area as its untwisting.
   have harea {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ v)
       (h₁ : ∀ t ∈ Icc (0 : ℝ) 1, v (1, t) = v (0, t)) :=
@@ -311,9 +273,10 @@ theorem vanishesOnSeamedTori_iff_vanishesOnTori :
     set v : ℝ × ℝ → M :=
       fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) z.2 0 (w z) with hv_def
     have hvw : (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 z.2
-        (v z)) = w := funext fun z ↦ hback z.2 0 (w z)
+        (v z)) = w := funext fun z ↦ timeDependentFlowOf_symm hc hX₁ z.2 0 (w z)
     have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ v :=
-      (contMDiff_timeDependentFlowOf_comp_iff hc hX 0).1 (hvw ▸ hw)
+      (contMDiff_timeDependentFlowOf_comp_iff hc (by simp) hX 0 contDiff_snd.contMDiff).1
+        (hvw ▸ hw)
     have hv₁ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : v (1, t) = v (0, t) := by
       simp only [hv_def, h₁ t ht]
     rw [← hvw, harea hv hv₁]
@@ -321,13 +284,8 @@ theorem vanishesOnSeamedTori_iff_vanishesOnTori :
     simp only [hv_def, h₀ s hs, timeDependentFlowOf_self]
   · intro hT v hv h₁ hseam
     -- The untwisting of a `ψ⁻¹`-seamed torus is a torus.
-    have hw : IsSmoothCylinder I
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (v (0, t)))
-        (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (v (0, t)))
-        (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 z.2 (v z)) :=
-      isSmoothSeamedCylinder_id_iff.1 ⟨(contMDiff_timeDependentFlowOf_comp_iff hc hX 0).2 hv,
-        fun _ ↦ rfl, fun t ht ↦ by simp only [h₁ t ht], fun s hs ↦ by
-          rw [id, hseam s hs, hback, timeDependentFlowOf_self]⟩
+    have hw := (isSmoothCylinder_timeDependentFlowOf_iff hc hX (γ := fun t ↦ v (0, t))
+      (γ₀ := fun t ↦ v (0, t))).2 ⟨hv, fun _ ↦ rfl, h₁, hseam⟩
     rw [← harea hv h₁]
     exact hT _ hw.contMDiff (fun t ht ↦ (hw.apply_one t ht).trans (hw.apply_zero t).symm)
       hw.periodic
@@ -380,10 +338,12 @@ theorem contractibleAction_timeDependentFlowOf (hS : VanishesOnSpheres σ.val) {
     cylinderAction_timeDependentFlowOf hσ hH hc hX₁ 0 (hv.contMDiff.of_le (by simp)),
     intervalIntegral.integral_congr (g := fun t ↦ H t p) fun t ht ↦ by
       rw [uIcc_of_le (zero_le_one' ℝ)] at ht
-      simp only [hv.apply_one t ht, timeDependentFlowOf_trans hc hX₁, timeDependentFlowOf_self] ]
+      simp only [hv.apply_one t ht, timeDependentFlowOf_symm hc hX₁] ]
 
 end Action
 
 end IsSymplectic
 
-end TauCeti.SmoothTwoForm
+end SmoothTwoForm
+
+end TauCeti
