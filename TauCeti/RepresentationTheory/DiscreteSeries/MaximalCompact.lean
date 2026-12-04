@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Complex.Circle.Basic
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
 
@@ -29,7 +31,7 @@ functions on `K` built from the product of principal minors
 * `TauCeti.Fock.maxCompactU ε`: the maximal compact subgroup `K_ε` of `U(ε)`, a compact
   group (`TauCeti.Fock.isCompact_maxCompactU`).
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
-  as an element of `K_ε`.
+  as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.Fock.haarK ε`: the Haar probability measure on `K_ε`
   (`TauCeti.Fock.isProbabilityMeasure_haarK`, `TauCeti.Fock.isHaarMeasure_haarK`).
 * `TauCeti.Fock.kTypeNormSq ε w`: the squared `L²` norm `‖m_w‖²_K = ∫_K |m_w(k)|² dk`.
@@ -45,8 +47,8 @@ Adapted from `New.maxCompactU`, `New.haarK` and `New.HCParam.kTypeNormSq`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), with two
 formulation changes. First, the source realises `K_ε` as a subgroup of `U(ε)` itself
 (`(U 1).subgroupOf (U (signMatrix ε))`); here it is realised as a subgroup of `GL ι ℂ`,
-the infimum of `U(ε)` and the unitary subgroup, and
-`TauCeti.Fock.maxCompactUSubgroupOfEquiv` identifies the two realisations. Second, the
+the infimum of `U(ε)` and the unitary subgroup; `Subgroup.subgroupOfEquivOfLe` applied to
+`TauCeti.Fock.maxCompactU_le_unitaryGroup` identifies the two realisations. Second, the
 source's Haar measure is Mathlib's `Measure.haarMeasure ⊤`; here it is the normalised
 Haar measure `TauCeti.haarProb` of the compact group `K_ε`, the unique Haar probability
 measure on it.
@@ -76,51 +78,14 @@ theorem mem_maxCompactU_iff {g : GL ι ℂ} :
 theorem maxCompactU_le_unitaryGroup : maxCompactU ε ≤ unitaryGroup ε :=
   inf_le_left
 
-/-- The unitary group `U(ε)`, as a subset of `GL ι ℂ`, is closed: it is the locus of the
-equation `star g * diag(ε) * g = diag(ε)`. -/
-theorem isClosed_unitaryGroup : IsClosed (unitaryGroup ε : Set (GL ι ℂ)) := by
-  have hcont : Continuous fun g : GL ι ℂ ↦
-      star (g : Matrix ι ι ℂ) * signMatrix ε * (g : Matrix ι ι ℂ) :=
-    ((continuous_star.comp Units.continuous_val).mul continuous_const).mul
-      Units.continuous_val
-  have hset : (unitaryGroup ε : Set (GL ι ℂ)) =
-      (fun g : GL ι ℂ ↦ star (g : Matrix ι ι ℂ) * signMatrix ε * (g : Matrix ι ι ℂ)) ⁻¹'
-        {signMatrix ε} := by
-    ext g
-    simp [Matrix.mem_unitaryGroupOf_iff]
-  rw [hset]
-  exact isClosed_singleton.preimage hcont
-
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompactU : IsCompact (maxCompactU ε : Set (GL ι ℂ)) := by
   rw [maxCompactU, Subgroup.coe_inf]
-  exact GeneralLinearGroup.isCompact_unitarySubgroup.inter_left (isClosed_unitaryGroup ε)
+  exact GeneralLinearGroup.isCompact_unitarySubgroup.inter_left
+    (Matrix.isClosed_unitaryGroupOf (signMatrix ε))
 
 instance : CompactSpace (maxCompactU ε) :=
   isCompact_iff_compactSpace.1 (isCompact_maxCompactU ε)
-
-/-- The maximal compact subgroup `K_ε`, realised as a subgroup of `U(ε)` by restriction, is
-isomorphic to `K_ε` as a subgroup of `GL ι ℂ`. -/
-def maxCompactUSubgroupOfEquiv :
-    (maxCompactU ε).subgroupOf (unitaryGroup ε) ≃* maxCompactU ε :=
-  Subgroup.subgroupOfEquivOfLe (maxCompactU_le_unitaryGroup ε)
-
-/-- The equivalence `maxCompactUSubgroupOfEquiv` preserves the underlying element
-of `GL ι ℂ`. -/
-@[simp]
-theorem coe_subgroupOfEquiv_apply (g : (maxCompactU ε).subgroupOf (unitaryGroup ε)) :
-    ((maxCompactUSubgroupOfEquiv ε g : maxCompactU ε) : GL ι ℂ) =
-      ((g : unitaryGroup ε) : GL ι ℂ) := by
-  simp [maxCompactUSubgroupOfEquiv]
-
-/-- The inverse of `maxCompactUSubgroupOfEquiv` preserves the underlying element
-of `GL ι ℂ`. -/
-@[simp]
-theorem coe_subgroupOfEquiv_symm_apply (g : maxCompactU ε) :
-    (((maxCompactUSubgroupOfEquiv ε).symm g : (maxCompactU ε).subgroupOf (unitaryGroup ε)) :
-        unitaryGroup ε) = ⟨(g : GL ι ℂ), maxCompactU_le_unitaryGroup ε g.property⟩ := by
-  ext1
-  simp [maxCompactUSubgroupOfEquiv]
 
 noncomputable instance : MeasurableSpace (maxCompactU ε) := borel _
 
@@ -170,51 +135,22 @@ theorem star_diagonal_mul_signMatrix_mul_diagonal (t : ι → Circle) :
       = ((ε i : ℤ) : ℂ) * (star (t i : ℂ) * (t i : ℂ)) := by ring
     _ = ((ε i : ℤ) : ℂ) := by rw [h, mul_one]
 
-/-- The diagonal matrix `diag(t)`, for `t : ι → Circle`, as an element of the maximal
-compact subgroup `K_ε`: a diagonal matrix with entries of modulus one is unitary, and it
-preserves the form of `diag(ε)` because diagonal matrices commute. -/
-noncomputable def diagTorusK (t : ι → Circle) : maxCompactU ε :=
-  ⟨⟨Matrix.diagonal fun i ↦ (t i : ℂ), star (Matrix.diagonal fun i ↦ (t i : ℂ)),
-      Circle.diagonal_mul_star_diagonal t, Circle.star_diagonal_mul_diagonal t⟩,
-    (mem_maxCompactU_iff ε).2 ⟨by
-      rw [Matrix.mem_unitaryGroupOf_iff]
-      -- The membership goal is stated for the constructed unit of `GL ι ℂ`; the
-      -- `change` unfolds the two coercions (subgroup element, then unit) so the goal
-      -- becomes the matrix equation `star (diag t) * signMatrix ε * diag t = signMatrix ε`
-      -- proved by `star_diagonal_mul_signMatrix_mul_diagonal`.
-      change star (Matrix.diagonal fun i ↦ (t i : ℂ)) * signMatrix ε *
-        Matrix.diagonal (fun i ↦ (t i : ℂ)) = signMatrix ε
-      exact star_diagonal_mul_signMatrix_mul_diagonal ε t, by
-      rw [mem_unitarySubgroup_iff, Unitary.mem_iff]
-      constructor
-      · apply Units.ext
-        simp only [Units.val_mul, Units.val_one, Units.coe_star]
-        exact Circle.star_diagonal_mul_diagonal t
-      · apply Units.ext
-        simp only [Units.val_mul, Units.val_one, Units.coe_star]
-        exact Circle.diagonal_mul_star_diagonal t⟩⟩
+/-- The diagonal torus of the maximal compact subgroup `K_ε`: the homomorphism sending
+`t : ι → Circle` to the diagonal matrix `diag(t)`. A diagonal matrix with entries of modulus one
+is unitary (`TauCeti.unitaryTorusHom`), and it preserves the form of `diag(ε)` because diagonal
+matrices commute. -/
+noncomputable def diagTorusK : (ι → Circle) →* maxCompactU ε :=
+  (Unitary.toUnits.comp (unitaryTorusHom ι)).codRestrict (maxCompactU ε) fun t ↦
+    (mem_maxCompactU_iff ε).2
+      ⟨Matrix.mem_unitaryGroupOf_iff.2 (by
+          simpa using star_diagonal_mul_signMatrix_mul_diagonal ε t),
+        (unitarySubgroupUnitsEquiv.symm (unitaryTorusHom ι t)).property⟩
 
 /-- The matrix underlying `TauCeti.Fock.diagTorusK ε t` is `diag(t)`. -/
 @[simp]
 theorem diagTorusK_val (t : ι → Circle) :
     ((diagTorusK ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) := by
-  rw [diagTorusK]
-
-/-- The diagonal torus of `K_ε` sends `1` to `1`. -/
-@[simp]
-theorem diagTorusK_one : diagTorusK ε 1 = 1 := by
-  apply Subtype.ext
-  apply Units.ext
-  simp [diagTorusK_val]
-
-/-- The diagonal torus of `K_ε` is multiplicative in `t`. -/
-@[simp]
-theorem diagTorusK_mul (s t : ι → Circle) :
-    diagTorusK ε (s * t) = diagTorusK ε s * diagTorusK ε t := by
-  apply Subtype.ext
-  apply Units.ext
-  simp only [diagTorusK_val, Subgroup.coe_mul, Units.val_mul, Matrix.diagonal_mul_diagonal]
-  rfl
+  simp [diagTorusK]
 
 /-! ### The norm and the character of a `K`-type -/
 
