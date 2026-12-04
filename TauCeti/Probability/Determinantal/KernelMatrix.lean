@@ -41,6 +41,9 @@ collects those facts.
 Positive semidefiniteness of a kernel is Mathlib's `Matrix.PosSemidef K`; its kernel matrices are
 positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequality
 `Matrix.PosSemidef.det_le_prod_diag` bounds their determinants by `∏ i, K (x i) (x i)`.
+Conversely, `Matrix.posSemidef_iff_forall_posSemidef_submatrix` recovers positive
+semidefiniteness of a kernel from that of its kernel matrices at all tuples of points. A repeated
+point makes a kernel determinant vanish, by `Matrix.det_submatrix_eq_zero_of_apply_eq`.
 
 ## Main definitions
 
@@ -61,9 +64,6 @@ positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequalit
   determinants.
 * `Matrix.PosSemidef.reducedKernel`: the reduced kernel of a positive-semidefinite kernel is
   positive semidefinite.
-* `TauCeti.det_submatrix_eq_zero_of_apply_eq`: a repeated point makes a kernel determinant vanish.
-* `Matrix.posSemidef_iff_forall_posSemidef_submatrix`: a kernel is positive semidefinite exactly
-  when all its kernel matrices at tuples of points are.
 
 ## References
 
@@ -124,12 +124,6 @@ theorem det_submatrix_sqrt_mul_mul_sqrt {𝕜 : Type*} [RCLike 𝕜] (K : S → 
   rw [← RCLike.ofReal_mul, ← NNReal.coe_mul, NNReal.mul_self_sqrt]
 
 end Rescale
-
-/-- A repeated point makes the kernel determinant vanish: if `x i = x j` for `i ≠ j`, rows `i` and
-`j` of the kernel matrix at `x` agree. -/
-theorem det_submatrix_eq_zero_of_apply_eq {R : Type*} [CommRing R] (K : S → S → R) {x : ι → S}
-    {i j : ι} (hij : i ≠ j) (hx : x i = x j) : ((of K).submatrix x x).det = 0 :=
-  det_zero_of_row_eq hij (by ext k; simp [hx])
 
 /-! ### Finite-rank kernels -/
 
@@ -334,20 +328,5 @@ theorem PosSemidef.reducedKernel (hK : PosSemidef K) (u : S) :
   rw [of_apply, reducedKernel_apply, Matrix.sub_apply, Matrix.mul_apply]
   simp [A, B, mul_diagonal, hK.isHermitian.apply, div_eq_mul_inv]
   ring
-
-end Matrix
-
-namespace Matrix
-
-/-- **Positive semidefinite kernels through their kernel matrices.** A kernel is positive
-semidefinite exactly when its kernel matrices at all tuples of points are, repeated points
-allowed. -/
-theorem posSemidef_iff_forall_posSemidef_submatrix {S R : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] {K : S → S → R} :
-    PosSemidef K ↔ ∀ (n : ℕ) (x : Fin n → S), ((of K).submatrix x x).PosSemidef := by
-  -- `of` is the identity of `S → S → R`, so `PosSemidef K` is `(of K).PosSemidef`.
-  refine (posSemidef_iff_submatrix_of_forall_finset (M := of K) (fun p : Σ n, Fin n → S ↦ p.2)
-    fun s ↦ ⟨⟨_, Subtype.val ∘ s.equivFin.symm⟩, fun y hy ↦ ⟨s.equivFin ⟨y, hy⟩, by simp⟩⟩).trans
-      ⟨fun h n x ↦ h ⟨n, x⟩, fun h p ↦ h p.1 p.2⟩
 
 end Matrix
