@@ -453,10 +453,11 @@ theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
   have hBw : RCLike.re ⟪B w, (w : H)⟫_ℂ ≤ c⁻¹ * X := by
     have hAw : A ((c⁻¹ : ℂ) • u) = ((c⁻¹ : ℝ) : ℂ) • (f - A.ker.starProjection f) := by
       rw [LinearPMap.map_smul, hu, Complex.ofReal_inv]
-    have hcw : (((c⁻¹ : ℂ) • u : A.domain) : H) = (w : H) := rfl
+    have hcw : (((c⁻¹ : ℂ) • u : A.domain) : H) = (w : H) :=
+      (Submodule.coe_inclusion hdom _).symm
     have hfPw : RCLike.re ⟪f - A.ker.starProjection f, (w : H)⟫_ℂ = c⁻¹ * X := by
-      rw [inner_sub_left, hw, inner_smul_right (x := A.ker.starProjection f), hPu, mul_zero,
-        sub_zero, ← hw, hfw]
+      rw [inner_sub_left, _root_.map_sub, hfw, hw, inner_smul_right, hPu, mul_zero, RCLike.zero_re,
+        sub_zero]
     have := hle ((c⁻¹ : ℂ) • u)
     rw [hAw, hcw, inner_smul_left, Complex.conj_ofReal, hre, hfPw] at this
     calc _ ≤ c * (c⁻¹ * (c⁻¹ * X)) := this
@@ -465,10 +466,9 @@ theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
   rw [map_sub, hz, Submodule.coe_sub, inner_sub_left, inner_sub_right, inner_sub_right,
     hB.isFormalAdjoint w z, hz] at hpos
   simp only [_root_.map_sub, hwf, hfw] at hpos
-  rw [_root_.sub_apply, _root_.smul_apply, inner_sub_left, _root_.map_sub,
-    RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left, RCLike.conj_ofReal,
-    RCLike.re_ofReal_mul, inner_re_symm (B.greenOperator hB hBc f),
-    inner_re_symm (A.greenOperator hA h f)]
+  simp only [_root_.sub_apply, _root_.smul_apply, inner_sub_left, _root_.map_sub,
+    inner_smul_left_eq_smul, RCLike.smul_re]
+  rw [inner_re_symm (B.greenOperator hB hBc f), inner_re_symm (A.greenOperator hA h f)]
   have hzf : (z : H) = B.greenOperator hB hBc f := rfl
   rw [← hzf]
   linarith

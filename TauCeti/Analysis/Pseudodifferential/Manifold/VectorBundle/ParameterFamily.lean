@@ -289,8 +289,7 @@ private theorem abs_re_inner_toLp_sub_le
   -- `g = A^{-1/2} (P w)` satisfies `A^{-1/2} g = A^{-1} (P w) = w`.
   set g := R (ContMDiffSection.toLp 2 μ (P w))
   have hRR (f : LpSection ℂ V E 2 μ) : R (R f) = A.greenOperator hA h f := by
-    rw [← LinearPMap.negPow_one hpos, ← add_halves (1 : ℝ≥0), LinearPMap.negPow_add hpos,
-      mul_apply_eq_comp]
+    rw [LinearPMap.negPow_half_apply_negPow_half_apply hpos, LinearPMap.negPow_one hpos]
   have hRg : R g = ContMDiffSection.toLp 2 μ w := by
     rw [hRR, ← sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le hP w]
@@ -299,7 +298,8 @@ private theorem abs_re_inner_toLp_sub_le
     (LinearPMap.isSelfAdjoint_negPow (hA := hA) (h := h) _).isSymmetric f f'
   -- `‖g‖² = re ⟪P w, w⟫`.
   have hg : ‖g‖ ^ 2 = RCLike.re ⟪ContMDiffSection.toLp 2 μ (P w), ContMDiffSection.toLp 2 μ w⟫_ℂ :=
-    by rw [← inner_self_eq_norm_sq (𝕜 := ℂ), hRs, hRg]
+    by rw [← LinearPMap.re_inner_negPow_apply_eq_norm_sq hpos, LinearPMap.negPow_one hpos, ← hRR,
+      hRg, inner_re_symm]
   -- `‖w‖_{H^{m/2}} ≤ ‖L‖ ‖g‖`, since `w = A^{-1/2} g` is the image of `L g`.
   have hLg : L g = toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m) w :=
     sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ
@@ -328,17 +328,6 @@ private theorem abs_re_inner_toLp_sub_le
         exact (D.le_opNorm _).trans (mul_le_mul_of_nonneg_left hw (norm_nonneg _))
     _ = _ := by rw [← hg]; ring
 
-/-- The realizations of two operators of order `m` have the same domain `H^m(M; E)`. -/
-private theorem domain_sectionChartSobolevRealization_le
-    (P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm.le).domain ≤
-    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-      hm.le).domain := fun _ hf ↦
-  (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-    hm.le).2 ((mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
-      hψ hρψ P hm.le).1 hf)
-
 /-- On their common domain, the quadratic forms of the realizations of `P` and `Q` are those of
 the extensions `H^m(M; E) → H⁰(M; E)` of `P` and `Q`. -/
 private theorem exists_re_inner_sectionChartSobolevRealization_eq
@@ -347,7 +336,8 @@ private theorem exists_re_inner_sectionChartSobolevRealization_eq
       hm.le).domain) :
     ∃ x : sectionChartSobolevSpace he ψ t ρ hρ b m,
       RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm.le
-          (Submodule.inclusion (domain_sectionChartSobolevRealization_le hm P Q) u),
+          (Submodule.inclusion (domain_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
+            he ψ t ρ hρ b hψ hρψ P hm.le Q).le u),
           (u : LpSection ℂ V E 2 μ)⟫_ℂ =
         RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
             (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q m 0 x),
@@ -444,14 +434,10 @@ theorem IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le
   have hη : Tendsto (fun y ↦ ‖sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
       (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m) -
         sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y₀) (((1 / 2 : ℝ≥0) : ℝ) * m)
-          (((1 / 2 : ℝ≥0) : ℝ) * m - m)‖) (𝓝 y₀) (𝓝 0) := by
-    -- Stated for general normed spaces, where the operator-norm topology is the topology of
-    -- `→L[ℂ]` without unfolding the Sobolev spaces.
-    have key {F G : Type _} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G]
-        [NormedSpace ℂ G] (f : X → F →L[ℂ] G) (hf : ContinuousAt f y₀) :
-        Tendsto (fun y ↦ ‖f y - f y₀‖) (𝓝 y₀) (𝓝 0) := by
-      simpa using (hf.sub (continuousAt_const (y := f y₀))).norm.tendsto
-    exact key _ hc
+          (((1 / 2 : ℝ≥0) : ℝ) * m - m)‖) (𝓝 y₀) (𝓝 0) :=
+    -- Naming `f` spares the unifier from unfolding the Sobolev spaces to match the norms.
+    (tendsto_iff_norm_sub_tendsto_zero (f := fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he
+      ψ t ρ hρ b (P y) (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m))).1 hc.tendsto
   have hev := ((hη.const_mul (max C 0)).mul_const ‖L.toContinuousLinearMap‖).eventually
     (gt_mem_nhds (by simpa using hδ))
   filter_upwards [hev] with y hy x
@@ -515,14 +501,16 @@ theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
     hδ] with y hy
   -- `A_y ≤ (1 + δ) A_{y₀}` and `(1 - δ) A_{y₀} ≤ A_y` as forms on the common domain `H^m(M; E)`.
   have h₁ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y₀) (h := h y₀) (hB := hA y)
-    (hBc := h y) (hpos y₀) (hpos y) (hker y) (domain_sectionChartSobolevRealization_le
-      hm (P y₀) (P y)) (c := 1 + δ) (by positivity) (fun u ↦ by
+    (hBc := h y) (hpos y) (hker y) (domain_sectionChartSobolevRealization_eq
+      hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le (P y)).le (c := 1 + δ)
+    (by positivity) (fun u ↦ by
       obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y₀) (P y) u
       rw [hx₁, hx₂]
       linarith [(abs_le.1 (hy x)).2]) hθ
   have h₂ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y) (h := h y) (hB := hA y₀)
-    (hBc := h y₀) (hpos y) (hpos y₀) (hker y₀) (domain_sectionChartSobolevRealization_le
-      hm (P y) (P y₀)) (c := (1 - δ)⁻¹) (inv_pos.2 (sub_pos.2 hδ1)) (fun u ↦ by
+    (hBc := h y₀) (hpos y₀) (hker y₀) (domain_sectionChartSobolevRealization_eq
+      hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y) hm.le (P y₀)).le (c := (1 - δ)⁻¹)
+    (inv_pos.2 (sub_pos.2 hδ1)) (fun u ↦ by
       obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y) (P y₀) u
       rw [hx₁, hx₂, le_inv_mul_iff₀ (sub_pos.2 hδ1)]
       linarith [(abs_le.1 (hy x)).1]) hθ
@@ -567,14 +555,8 @@ theorem IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le
   set f := ContMDiffSection.toLp 2 μ u
   -- `re ⟪A_{y₀}^{-θ} f, f⟫ = ‖A_{y₀}^{-θ/2} f‖² ≤ C² ‖u‖²_{H^{-θ m / 2}}`.
   have hS : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ =
-      ‖A₀.negPow (hA y₀) (h y₀) (θ / 2) f‖ ^ 2 := by
-    have hRR : A₀.negPow (hA y₀) (h y₀) θ f =
-        A₀.negPow (hA y₀) (h y₀) (θ / 2) (A₀.negPow (hA y₀) (h y₀) (θ / 2) f) := by
-      rw [← mul_apply_eq_comp, ← LinearPMap.negPow_add (hpos y₀), add_halves]
-    have hsym : ⟪A₀.negPow (hA y₀) (h y₀) (θ / 2) f, A₀.negPow (hA y₀) (h y₀) (θ / 2) f⟫_ℂ =
-        ⟪f, A₀.negPow (hA y₀) (h y₀) (θ / 2) (A₀.negPow (hA y₀) (h y₀) (θ / 2) f)⟫_ℂ :=
-      (LinearPMap.isSelfAdjoint_negPow _).isSymmetric _ _
-    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), hsym, ← hRR, inner_re_symm]
+      ‖A₀.negPow (hA y₀) (h y₀) (θ / 2) f‖ ^ 2 :=
+    LinearPMap.re_inner_negPow_apply_eq_norm_sq (hpos y₀) θ f
   have hSC : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ ≤
       C ^ 2 * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (-(((θ / 2 : ℝ≥0) : ℝ) * m)) u‖ ^ 2 := by
     rw [hS, ← mul_pow]
@@ -585,14 +567,11 @@ theorem IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le
         0 ≤ RCLike.re ⟪(W - U) f, f⟫_ℂ := by
     refine ⟨by rw [_root_.sub_apply, inner_sub_left, map_sub], ?_⟩
     exact (ContinuousLinearMap.le_def.1 hUW).re_inner_nonneg_left f
-  have hsmul (a : ℝ) (U : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 μ) :
-      RCLike.re ⟪(a • U) f, f⟫_ℂ = a * RCLike.re ⟪U f, f⟫_ℂ := by
-    rw [_root_.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left,
-      RCLike.conj_ofReal, RCLike.re_ofReal_mul]
   obtain ⟨h₁e, h₁⟩ := hform _ _ hy.1
   obtain ⟨h₂e, h₂⟩ := hform _ _ hy.2
-  rw [h₁e, hsmul] at h₁
-  rw [h₂e, hsmul] at h₂
+  rw [h₁e] at h₁
+  rw [h₂e] at h₂
+  simp only [_root_.smul_apply, inner_smul_left_eq_smul, RCLike.smul_re] at h₁ h₂
   rw [abs_le]
   constructor <;> nlinarith [hSC]
 
