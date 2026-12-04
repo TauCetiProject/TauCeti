@@ -78,12 +78,8 @@ private theorem prorep_obj_map_truncationPoint {A : ArtinLocalAlg Λ k} {n : ℕ
     (g : R.truncation n ⟶ A) :
     (prorep R.obj).obj.map g (R.truncationPoint n) =
       (R.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g).hom := by
-  rw [prorep_obj_map_apply, R.truncationPoint_def]
-  have hg := ObjectProperty.FullSubcategory.comp_hom _ (R.toTruncation n)
-    ((toCompleteLocalAlg Λ k).map g)
-  simp only [toCompleteLocalAlg, ObjectProperty.ιOfLE_map, ObjectProperty.homMk_hom] at hg
-  -- The point of the prorepresentable functor is a morphism in the underlying over category.
-  exact hg.symm
+  rw [prorep_obj_map_apply, R.truncationPoint_def, ObjectProperty.FullSubcategory.comp_hom]
+  exact congrArg ((R.toTruncation n).hom ≫ ·) (toCompleteLocalAlg_map_hom g).symm
 
 /-- Postcomposing the finer quotient point with the transition map gives the coarser point. -/
 @[simp]

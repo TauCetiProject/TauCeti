@@ -240,6 +240,13 @@ theorem ArtinLocalAlg.augmentation_toCompleteLocalAlg_obj (A : ArtinLocalAlg Λ 
   -- `A.obj.left` only by unfolding `toCompleteLocalAlg`; `rfl` checks exactly that unfolding.
   rfl
 
+/-- The inclusion into complete local algebras preserves the underlying morphism
+in the over category. -/
+theorem ArtinLocalAlg.toCompleteLocalAlg_map_hom {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
+    ((toCompleteLocalAlg Λ k).map f).hom = f.hom :=
+  -- The inclusion wraps the same underlying morphism with `ObjectProperty.homMk`.
+  (rfl)
+
 /-- The underlying algebra map of a morphism of `C_Λ`, regarded as a morphism of `\hat{C}_Λ`, is
 unchanged. -/
 @[simp]
