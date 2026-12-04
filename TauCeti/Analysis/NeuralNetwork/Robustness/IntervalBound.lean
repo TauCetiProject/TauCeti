@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+import TauCeti.Analysis.NeuralNetwork.Robustness.Affine
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -98,16 +99,6 @@ theorem ibpAffine_snd (W : Matrix m n 𝕜) (b : m → 𝕜) (l u : n → 𝕜) 
     (ibpAffine W b l u).2 =
       W *ᵥ ((2 : 𝕜)⁻¹ • (l + u)) + b + W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l)) :=
   (rfl)
-
-omit [LinearOrder 𝕜] in
-/-- The affine layer with the rows `W i - W j` and the biases `b i - b j` computes the gaps
-`(W *ᵥ x + b) i - (W *ᵥ x + b) j` of the layer `x ↦ W *ᵥ x + b`. -/
-private theorem of_sub_mulVec_add_sub (W : Matrix m n 𝕜) (b : m → 𝕜) (x : n → 𝕜) (i : m) :
-    (Matrix.of fun j => W i - W j) *ᵥ x + (fun j => b i - b j) =
-      fun j => (W *ᵥ x + b) i - (W *ᵥ x + b) j := by
-  ext j
-  simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
-  ring
 
 section Ordered
 
