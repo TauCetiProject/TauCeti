@@ -101,11 +101,27 @@ theorem IsIntegralLattice.mulInvariantExp_smul_eq_one_iff [FiniteDimensional ℝ
     QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
   simp only [AddMonoidHom.smul_apply, smul_right_inj hp, mem_range]
 
-/-! ### The derivative of the torus homomorphism -/
+/-! ### Smoothness and derivative of the torus homomorphism -/
 
 section Derivative
 
 variable {p : ℝ} [Fact (0 < p)]
+
+/-- **The torus homomorphism is smooth.** For a discrete rescaled lattice `p i(N)`, the
+homomorphism `(ℝ / pℤ)^ι → V / p i(N)` is smooth. -/
+theorem contMDiff_facetTorusHom [DiscreteTopology (p • i).range] :
+    ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞ (facetTorusHom i u p) := by
+  -- On the real covers the homomorphism is the projection of the linear map `β_ℝ`, and the
+  -- covering map of `(ℝ / pℤ)^ι` is a local diffeomorphism.
+  set β := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))
+  have hcomp : facetTorusHom i u p ∘ (fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle p)) =
+      (QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘ β :=
+    funext fun t ↦ facetTorusHom_coe i u p t
+  refine ((AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) ∞).contMDiff_comp_iff
+    (fun θ ↦ AddCircle.exists_pi_coe_eq θ) le_rfl).1 ?_
+  rw [hcomp]
+  exact (AddSubgroup.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, V)) (n := ∞)
+    (p • i).range).contMDiff.comp β.contMDiff
 
 /-- **The derivative of the torus homomorphism.** For a discrete rescaled lattice `p i(N)`, the
 homomorphism `(ℝ / pℤ)^ι → V / p i(N)` has derivative `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, at
@@ -116,17 +132,11 @@ theorem hasMFDerivAt_facetTorusHom [DiscreteTopology (p • i).range] (θ : ι �
   -- On the real covers the homomorphism is the linear map `β_ℝ`, and both covering maps have the
   -- identity as derivative.
   set β := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  have hcoe := AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) ∞
   -- On the real cover, the homomorphism is the projection of `β_ℝ`.
   have hcomp : facetTorusHom i u p ∘ (fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle p)) =
       (QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘ β :=
     funext fun t ↦ facetTorusHom_coe i u p t
-  have hmk := AddSubgroup.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, V)) (n := ∞) (p • i).range
-  have hsmooth : ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞
-      (facetTorusHom i u p) := by
-    refine (hcoe.contMDiff_comp_iff (fun θ ↦ AddCircle.exists_pi_coe_eq θ) le_rfl).1 ?_
-    rw [hcomp]
-    exact hmk.contMDiff.comp β.contMDiff
+  have hsmooth := contMDiff_facetTorusHom (i := i) (u := u) (p := p)
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq θ
   have h₁ := (hsmooth.mdifferentiableAt (by simp)).hasMFDerivAt.comp t
     (AddCircle.hasMFDerivAt_coe_pi (fun _ : ι ↦ p) t)
