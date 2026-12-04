@@ -101,7 +101,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   over any commutative ring.
 * `PowerSeries.signedLogDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
   over any commutative ring, without rational logarithms.
-* `PowerSeries.signedLogDerivCoeff_mul` and `PowerSeries.signedLogDerivCoeff_prod`: signed
+* `PowerSeries.signedLogDerivCoeff_mul`, `PowerSeries.signedLogDerivCoeff_prod`,
+  `PowerSeries.signedLogDerivCoeff_inv`, and `PowerSeries.signedLogDerivCoeff_div`: signed
   coefficients turn products into sums, inverses into negatives, and quotients into differences.
 * `PowerSeries.eq_of_mul_derivative_eq_mul`: over a commutative ring with `HasUniqueDiv`, a series
   `P` solving `u * d⁄dX P = w * P` for `u` with non-zero-divisor constant coefficient is uniquely
