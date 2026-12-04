@@ -12,9 +12,10 @@ public import TauCeti.Algebra.Category.Ring.PlaceSpace
 
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Pi
-import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.TestRing
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Local-ring points of the space of residue places
@@ -56,36 +57,6 @@ universe u v
 namespace TauCeti.ResiduePlace
 
 variable {D P : Type u} [CommRing D] [CommRing P]
-
-private theorem isLocalHom_localization_atPrime_lift {A R : Type u} [CommRing A] [CommRing R]
-    [IsLocalRing R] (f : A →+* R) :
-    IsLocalHom (IsLocalization.lift
-      (S := Localization.AtPrime ((IsLocalRing.maximalIdeal R).comap f))
-      (M := ((IsLocalRing.maximalIdeal R).comap f).primeCompl) (g := f)
-      fun s ↦ IsLocalRing.notMem_maximalIdeal.mp s.property) := by
-  let 𝔭 := (IsLocalRing.maximalIdeal R).comap f
-  refine ⟨fun a ha ↦ ?_⟩
-  obtain ⟨r, s, rfl⟩ := IsLocalization.exists_mk'_eq 𝔭.primeCompl a
-  have hnr : r ∈ 𝔭.primeCompl := IsLocalRing.notMem_maximalIdeal.mpr
-    (isUnit_of_mul_isUnit_left (by rwa [IsLocalization.lift_mk'] at ha))
-  refine isUnit_iff_exists_inv.mpr ⟨IsLocalization.mk' (Localization.AtPrime 𝔭) s.val ⟨r, hnr⟩, ?_⟩
-  rw [← IsLocalization.mk'_mul, mul_comm]
-  exact IsLocalization.mk'_self' (Localization.AtPrime 𝔭)
-
-private theorem isLocalHom_comp_restrict_comap {K L R : Type u} [Field K] [Field L] [CommRing R]
-    (l : K →+* L) (U : ValuationSubring L) {ψ : U →+* R} (hψ : IsLocalHom ψ) :
-    IsLocalHom (ψ.comp (l.restrict (U.comap l) U fun _ h ↦ h)) := by
-  refine ⟨fun a ha ↦ ?_⟩
-  obtain ⟨u, hu⟩ := isUnit_iff_exists_inv.mp (hψ.map_nonunit _ ha)
-  have h1 : l (a : K) * (u : L) = 1 := congrArg Subtype.val hu
-  have hla_ne : l (a : K) ≠ 0 := fun h0 ↦ zero_ne_one (by rwa [h0, zero_mul] at h1)
-  have hinv : (a : K)⁻¹ ∈ U.comap l := by
-    have hu_eq : (u : L) = (l (a : K))⁻¹ :=
-      mul_left_cancel₀ hla_ne (h1.trans (mul_inv_cancel₀ hla_ne).symm)
-    rw [ValuationSubring.mem_comap, map_inv₀, ← hu_eq]
-    exact u.property
-  exact isUnit_iff_exists_inv.mpr ⟨⟨(a : K)⁻¹, hinv⟩,
-    Subtype.ext (mul_inv_cancel₀ fun h0 ↦ hla_ne (by rw [h0, map_zero]))⟩
 
 private theorem mk_eq_projHom_comp_of_valuationSubring {Z : CommRingCat.{u} ⥤ Type v} {α : D →+* P}
     {z : Z.obj (prodValuationRing α)} {ξ : Z.obj (CommRingCat.of P)}
@@ -175,7 +146,7 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
   let ψB : B →+* R :=
     IsLocalization.lift (M := 𝔭.primeCompl) fun s ↦ IsLocalRing.notMem_maximalIdeal.mp s.property
   let ψ : CommRingCat.of U ⟶ CommRingCat.of R := CommRingCat.ofHom (ψB.comp e.symm.toRingHom)
-  have hψB_local : IsLocalHom ψB := isLocalHom_localization_atPrime_lift f.hom
+  have hψB_local : IsLocalHom ψB := IsLocalization.AtPrime.isLocalHom_lift (S := B) 𝔭 _ le_rfl
   let M : Submonoid (∀ j : ResiduePlace α, j.valuationSubring) :=
     Submonoid.pi Set.univ fun j ↦ nonZeroDivisors j.valuationSubring
   have hM : ∀ m : M, IsUnit ((U.subtype.comp f₀.hom) m) := fun m ↦
@@ -250,9 +221,12 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
         exact Ideal.ResidueField.lift_algebraMap q.asIdeal φP (fun _ h ↦ h) hq_unit (α d)
       have h2 : G.hom ((toFieldProd α).hom r) = (f₀.hom r : L) := ConcreteCategory.congr_hom hG r
       rw [ValuationSubring.mem_comap, h1, h2]; exact (f₀.hom r).property
+    have : IsLocalHom ψ.hom := hψ_local
+    have : IsLocalHom (l.hom.restrict (U.comap l.hom) U (fun _ h ↦ h)) :=
+      ValuationSubring.isLocalHom_restrict U l.hom rfl
     refine ⟨⟨q, U.comap l.hom, h_finite⟩,
       ψ.hom.comp (l.hom.restrict (U.comap l.hom) U (fun _ h ↦ h)),
-      isLocalHom_comp_restrict_comap l.hom U hψ_local, fun O hO h_le ↦ ?_⟩
+      RingHom.isLocalHom_comp _ _, fun O hO h_le ↦ ?_⟩
     have hpush := congrArg ((placeSpace Z α z).map ψ)
       (mk_eq_projHom_comp_of_valuationSubring hmap U (hZ U) f₀ hG hl O hO h_le)
     have hcomp : CommRingCat.ofHom (l.hom.restrict O U h_le) ≫ ψ =
