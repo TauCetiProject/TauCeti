@@ -122,6 +122,16 @@ theorem pairing_smul_right (μ : Measure ℝ) (c : ℝ) (p q : ℝ[X]) :
     pairing μ p (c • q) = c * pairing μ p q := by
   rw [pairing_comm, pairing_smul_left, pairing_comm]
 
+@[simp]
+theorem pairing_C_mul_left (μ : Measure ℝ) (c : ℝ) (p q : ℝ[X]) :
+    pairing μ (C c * p) q = c * pairing μ p q := by
+  rw [← smul_eq_C_mul, pairing_smul_left]
+
+@[simp]
+theorem pairing_C_mul_right (μ : Measure ℝ) (c : ℝ) (p q : ℝ[X]) :
+    pairing μ p (C c * q) = c * pairing μ p q := by
+  rw [← smul_eq_C_mul, pairing_smul_right]
+
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _
 
@@ -310,9 +320,6 @@ theorem natDegree_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).natDegree = 
 theorem degree_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).degree = n := by
   rw [degree_eq_natDegree (monic_monic μ n).ne_zero, natDegree_monic]
 
-theorem leadingCoeff_monic (μ : Measure ℝ) (n : ℕ) : (monic μ n).leadingCoeff = 1 :=
-  monic_monic μ n
-
 theorem monic_ne_zero (μ : Measure ℝ) (n : ℕ) : monic μ n ≠ 0 :=
   (monic_monic μ n).ne_zero
 
@@ -362,7 +369,7 @@ theorem pairing_monic_eq_zero {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard
     (hq : q.natDegree < n) : pairing μ (monic μ n) q = 0 := by
   rw [q.as_sum_range_C_mul_X_pow, pairing_sum_right hint]
   refine Finset.sum_eq_zero fun i hi => ?_
-  rw [← smul_eq_C_mul, pairing_smul_right,
+  rw [pairing_C_mul_right,
     pairing_monic_X_pow_eq_zero hint ((Finset.mem_range_succ_iff.1 hi).trans_lt hq) hn, mul_zero]
 
 /-- **Uniqueness.** If the support of `μ` has at least `n` points, then a monic polynomial of
@@ -375,7 +382,7 @@ theorem eq_monic {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (hp : p.Mon
   have hlt : (p - monic μ n).natDegree < n := by
     have := natDegree_lt_natDegree hr (degree_sub_lt_left
       (by rw [degree_monic, degree_eq_natDegree hp.ne_zero, hdeg]) hp.ne_zero
-      (by rw [hp.leadingCoeff, leadingCoeff_monic]))
+      (by rw [hp.leadingCoeff, (monic_monic μ n).leadingCoeff]))
     rwa [hdeg] at this
   have hpos := pairing_self_pos_of_natDegree_lt hint hr ((Nat.cast_lt.2 hlt).trans_le hn)
   rw [pairing_sub_left hint, horth _ hlt, pairing_monic_eq_zero hint hn hlt, sub_zero] at hpos
