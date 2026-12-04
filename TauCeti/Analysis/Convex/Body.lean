@@ -49,6 +49,13 @@ misses it).
 * `ConvexBody.closedBall x r hr`: `Metric.closedBall x r` (`0 ≤ r`) as a convex body in a proper
   real seminormed space.
 * `ConvexBody.closedUnitBall E`: the closed unit ball of a proper real normed space.
+
+## References
+
+The Hausdorff-metric results are adapted from the lean-MSSS project
+(`https://github.com/bjbraams/lean-MSSS`, file `MSSS/StochasticGeometry/IntegralGeometry.lean`):
+`lipschitzWith_add_right_convexBody`, `eventually_notMem_convexBody_of_notMem` and
+`eventually_mem_convexBody_of_mem_interior`. The proofs were rewritten in the general setting.
 -/
 
 public section

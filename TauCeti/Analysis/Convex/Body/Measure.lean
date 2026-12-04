@@ -25,14 +25,18 @@ frontier of a convex set is `μ`-null, and the bodies near `K` stay in a fixed c
 neighbourhood of `K`, so dominated convergence applies.
 
 Combined with the Lipschitz continuity of the Minkowski sum with a fixed body
-(`ConvexBody.lipschitzWith_add_right`), this makes every parallel volume
-`K ↦ μ (K + closedBall x r)` continuous (`ConvexBody.continuous_measureReal_add_closedBall`).
+(`ConvexBody.lipschitzWith_add_right`), this makes `K ↦ μ (K + B)` continuous for every fixed
+convex body `B` (`ConvexBody.continuous_measure_add`, `ConvexBody.continuous_measureReal_add`).
+In particular, every parallel volume
+`K ↦ μ (K + closedBall x r)` is continuous (`ConvexBody.continuous_measureReal_add_closedBall`).
 
 ## Main results
 
 * `ConvexBody.continuous_measure`: `K ↦ μ K` is continuous on `ConvexBody E`, with values in
   `ℝ≥0∞`.
 * `ConvexBody.continuous_measureReal`: `K ↦ μ.real K` is continuous on `ConvexBody E`.
+* `ConvexBody.continuous_measure_add`, `ConvexBody.continuous_measureReal_add`: the measure of
+  `K + B` depends continuously on `K` for every fixed convex body `B`.
 * `ConvexBody.continuous_measureReal_add_closedBall`: `K ↦ μ.real (K + closedBall x r)` is
   continuous on `ConvexBody E`.
 
@@ -72,10 +76,25 @@ theorem continuous_measure : Continuous fun K : ConvexBody E ↦ μ K := by
 
 /-- The additive Haar measure of a convex body in a finite-dimensional real normed space, as a real
 number, depends continuously on the body for the Hausdorff metric. -/
-theorem continuous_measureReal : Continuous fun K : ConvexBody E ↦ μ.real K :=
-  continuous_iff_continuousAt.2 fun K ↦
+theorem continuous_measureReal : Continuous fun K : ConvexBody E ↦ μ.real K := by
+  simp only [measureReal_def]
+  exact continuous_iff_continuousAt.2 fun K ↦
     ContinuousAt.comp (f := fun K : ConvexBody E ↦ μ K)
       (ENNReal.continuousAt_toReal K.isCompact.measure_ne_top) (continuous_measure μ).continuousAt
+
+/-- The additive Haar measure of the Minkowski sum with a fixed convex body depends continuously
+on the other body for the Hausdorff metric. -/
+theorem continuous_measure_add (B : ConvexBody E) :
+    Continuous fun K : ConvexBody E ↦ μ ((K : Set E) + B) := by
+  simpa only [Function.comp_def, coe_add] using
+    (continuous_measure μ).comp (lipschitzWith_add_right B).continuous
+
+/-- The real-valued additive Haar measure of the Minkowski sum with a fixed convex body depends
+continuously on the other body for the Hausdorff metric. -/
+theorem continuous_measureReal_add (B : ConvexBody E) :
+    Continuous fun K : ConvexBody E ↦ μ.real ((K : Set E) + B) := by
+  simpa only [Function.comp_def, coe_add] using
+    (continuous_measureReal μ).comp (lipschitzWith_add_right B).continuous
 
 /-- The parallel volume `μ (K + closedBall x r)` of a convex body `K` in a finite-dimensional real
 normed space depends continuously on `K` for the Hausdorff metric. For `r < 0` the ball is empty
@@ -84,7 +103,6 @@ theorem continuous_measureReal_add_closedBall (x : E) (r : ℝ) :
     Continuous fun K : ConvexBody E ↦ μ.real ((K : Set E) + Metric.closedBall x r) := by
   rcases lt_or_ge r 0 with hr | hr
   · simp only [Metric.closedBall_eq_empty.2 hr, add_empty, measureReal_empty, continuous_const]
-  · simpa only [Function.comp_def, coe_add, coe_closedBall] using
-      (continuous_measureReal μ).comp (lipschitzWith_add_right (closedBall x r hr)).continuous
+  · simpa only [coe_closedBall] using continuous_measureReal_add μ (closedBall x r hr)
 
 end ConvexBody
