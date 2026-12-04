@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.PDE.Perron.ExteriorCone
 
 /-!
 # Lebesgue's spine: an irregular boundary point in three dimensions
@@ -35,8 +36,19 @@ with `u(x) < 1 + c` (`TauCeti.lebesgueSpineDomain`). Its complement in the ball 
 points off the segment where `u ≥ 1 + c`, together with the segment; apart from the origin it
 lies in the open upper half-space `⟪x, e⟫ > 0`, so `Ω` contains the punctured lower
 half-ball (`TauCeti.mem_lebesgueSpineDomain_of_inner_nonpos`), and `0` is a boundary point of
-`Ω` (`TauCeti.zero_mem_frontier_lebesgueSpineDomain`). Classically this complement is a thin
-cusp around the segment, Lebesgue's spine; the argument below does not use its shape.
+`Ω` (`TauCeti.zero_mem_frontier_lebesgueSpineDomain`).
+
+**The complement is a thin cusp**, Lebesgue's spine. For `z = ⟪x, e⟫ ∈ [0, 1]` and `r > 0` the
+distance from `x` to the line through `e`, the potential is at most `1 + 4 z log ((r + 1) / r)`
+(`TauCeti.lebesgueSpinePotential_le_one_add_mul_log`). So a point of the unit ball outside `Ω`
+satisfies `r ≤ (exp (c / (4 z)) - 1)⁻¹`
+(`TauCeti.norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain`): the complement of `Ω` in the
+ball lies in a cusp about the segment whose radius at height `z` is exponentially small in
+`1 / z`. The cusp is not just the segment: every inner point of the segment has a neighbourhood
+outside `Ω` (`TauCeti.mem_interior_compl_lebesgueSpineDomain`), since the potential blows up
+there. No truncated cone with vertex `0` misses `Ω`
+(`TauCeti.exists_mem_lebesgueSpineDomain_mul_norm_le_inner`), so the exterior cone condition,
+which makes a boundary point regular (`TauCeti.exists_isBarrier_of_exterior_cone`), fails at `0`.
 
 **The origin is an irregular boundary point** (`TauCeti.not_isBarrier_lebesgueSpineDomain`): no
 function is a barrier at `0` relative to `Ω`. Consequently the Dirichlet problem on `Ω` with the
@@ -64,10 +76,16 @@ tends to `w 0 = 0`, while `h(-s e) ≥ c` since `u ≤ 1` on the lower half-spac
   `u` is smooth, and in dimension `3` harmonic, off the segment.
 * `TauCeti.lebesgueSpinePotential_le_one`: `u ≤ 1` on the lower half-space.
 * `TauCeti.tendsto_lebesgueSpinePotential_atTop`: `u → +∞` at the inner points of the segment.
+* `TauCeti.lebesgueSpinePotential_le_one_add_mul_log`: an upper bound for `u` near the segment.
 * `TauCeti.lebesgueSpineDomain`: the domain `Ω`, with `TauCeti.isOpen_lebesgueSpineDomain`,
   `TauCeti.mem_lebesgueSpineDomain_of_inner_nonpos` and
   `TauCeti.zero_mem_frontier_lebesgueSpineDomain`.
+* `TauCeti.norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain` and
+  `TauCeti.mem_interior_compl_lebesgueSpineDomain`: the complement of `Ω` in the ball is a thin
+  cusp about the segment, with every inner point of the segment in its interior.
 * `TauCeti.not_isBarrier_lebesgueSpineDomain`: `0` is an irregular boundary point of `Ω`.
+* `TauCeti.exists_mem_lebesgueSpineDomain_mul_norm_le_inner`: `Ω` fails the exterior cone
+  condition at `0`.
 * `TauCeti.not_exists_harmonicOnNhd_lebesgueSpineDomain_eq_norm`: the Dirichlet problem on `Ω`
   with boundary datum `‖x‖` is not solvable.
 
@@ -294,6 +312,70 @@ theorem tendsto_lebesgueSpinePotential_atTop (he : ‖e‖ = 1) {t₀ : ℝ} (h0
         mul_log_le_lebesgueSpinePotential he hxs hr0 ha (by linarith) (by linarith)
           (by linarith)
 
+/-- The integral `∫₀¹ dt / (r + |t - z|)` for `r > 0` and `0 ≤ z ≤ 1`, split at `z`. -/
+private lemma integral_inv_add_abs_sub {r z : ℝ} (hr : 0 < r) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
+    ∫ t in (0 : ℝ)..1, (r + |t - z|)⁻¹ =
+      Real.log ((r + z) / r) + Real.log ((r + (1 - z)) / r) := by
+  have hcont : Continuous fun t : ℝ ↦ (r + |t - z|)⁻¹ :=
+    (continuous_const.add (continuous_id.sub continuous_const).abs).inv₀ fun t ↦
+      (show 0 < r + |t - z| by positivity).ne'
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := z) (hcont.intervalIntegrable _ _)
+    (hcont.intervalIntegrable _ _)]
+  -- Below `z` the integrand is `(r + (z - t))⁻¹`, above it `(t + (r - z))⁻¹`.
+  have h₁ : ∫ t in (0 : ℝ)..z, (r + |t - z|)⁻¹ = ∫ t in (0 : ℝ)..z, (r + (z - t))⁻¹ :=
+    intervalIntegral.integral_congr fun t ht ↦ by
+      rw [uIcc_of_le hz0] at ht
+      rw [abs_of_nonpos (by linarith [ht.2]), neg_sub]
+  have h₂ : ∫ t in z..1, (r + |t - z|)⁻¹ = ∫ t in z..1, (t + (r - z))⁻¹ :=
+    intervalIntegral.integral_congr fun t ht ↦ by
+      rw [uIcc_of_le hz1] at ht
+      rw [abs_of_nonneg (by linarith [ht.1])]
+      ring_nf
+  rw [h₁, h₂, intervalIntegral.integral_comp_sub_left (fun s ↦ (r + s)⁻¹) z,
+    intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹) r,
+    intervalIntegral.integral_comp_add_right (fun s ↦ s⁻¹) (r - z), sub_self, sub_zero, add_zero,
+    integral_inv_of_pos hr (by linarith), integral_inv_of_pos (by linarith) (by linarith)]
+  ring_nf
+
+/-- **An upper bound for the potential near the segment.** Let `z = ⟪x, e⟫ ∈ [0, 1]` and let
+`r > 0` be the distance from `x` to the line through `e`. Then
+`u(x) ≤ 1 + 4 z log ((r + 1) / r)`. Near the origin the potential therefore exceeds `1 + c`
+only where `r` is exponentially small in `1 / z`. -/
+theorem lebesgueSpinePotential_le_one_add_mul_log (he : ‖e‖ = 1) {x : E} (hz0 : 0 ≤ ⟪x, e⟫)
+    (hz1 : ⟪x, e⟫ ≤ 1) (hr : 0 < ‖x - ⟪x, e⟫ • e‖) :
+    lebesgueSpinePotential e x ≤
+      1 + 4 * ⟪x, e⟫ * Real.log ((‖x - ⟪x, e⟫ • e‖ + 1) / ‖x - ⟪x, e⟫ • e‖) := by
+  set z := ⟪x, e⟫
+  set r := ‖x - z • e‖
+  have hxs : x ∉ segment ℝ 0 e := by
+    rw [segment_zero_left_eq_image ℝ e]
+    rintro ⟨t, -, rfl⟩
+    simp [z, r, real_inner_smul_left, he] at hr
+  have hle : ∀ t ∈ Icc (0 : ℝ) 1, t * ‖x - t • e‖⁻¹ ≤ 1 + 2 * z * (r + |t - z|)⁻¹ := by
+    intro t _
+    obtain ⟨hrN, hzN⟩ := norm_sub_inner_smul_le_and_abs_sub_le he x t
+    have hN : 0 < ‖x - t • e‖ := hr.trans_le hrN
+    have hs : 0 < r + |t - z| := by positivity
+    have hzs : z ≤ 2 * z * (r + |t - z|)⁻¹ * ‖x - t • e‖ := by
+      rw [mul_assoc, mul_comm _ ‖_‖, ← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ hs]
+      nlinarith [abs_sub_comm t z]
+    rw [← div_eq_mul_inv, div_le_iff₀ hN, add_mul, one_mul]
+    linarith [le_abs_self (t - z), abs_sub_comm t z]
+  have hinv : Continuous fun t : ℝ ↦ 2 * z * (r + |t - z|)⁻¹ :=
+    continuous_const.mul ((continuous_const.add (continuous_id.sub continuous_const).abs).inv₀
+      fun t ↦ (show 0 < r + |t - z| by positivity).ne')
+  have hlog : ∀ s, 0 ≤ s → s ≤ 1 → Real.log ((r + s) / r) ≤ Real.log ((r + 1) / r) :=
+    fun s hs0 hs1 ↦ Real.log_le_log (by positivity) (by gcongr)
+  calc lebesgueSpinePotential e x ≤ ∫ t in (0 : ℝ)..1, (1 + 2 * z * (r + |t - z|)⁻¹) :=
+        intervalIntegral.integral_mono_on zero_le_one (intervalIntegrable_integrand hxs)
+          ((continuous_const.add hinv).intervalIntegrable _ _) hle
+    _ = 1 + 2 * z * (Real.log ((r + z) / r) + Real.log ((r + (1 - z)) / r)) := by
+        rw [intervalIntegral.integral_add intervalIntegrable_const (hinv.intervalIntegrable _ _),
+          intervalIntegral.integral_const_mul, integral_inv_add_abs_sub hr hz0 hz1]
+        simp
+    _ ≤ 1 + 4 * z * Real.log ((r + 1) / r) := by
+        nlinarith [hlog z hz0 hz1, hlog (1 - z) (by linarith) (by linarith)]
+
 variable (e) in
 /-- The domain of Lebesgue's example is bounded, being contained in a ball. -/
 theorem isBounded_lebesgueSpineDomain (ρ c : ℝ) :
@@ -379,6 +461,60 @@ theorem zero_mem_frontier_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c : ℝ} (h
   rw [(isOpen_lebesgueSpineDomain e ρ c).frontier_eq]
   refine ⟨mem_closure_iff_nhdsWithin_neBot.2 ?_, fun h ↦ ne_zero_of_mem_lebesgueSpineDomain h rfl⟩
   exact (tendsto_neg_smul_nhdsWithin he hρ hc).neBot
+
+/-- **The complement of Lebesgue's spine domain lies in a thin cusp** about the segment
+`[0, e]`. Let `c > 0`. A point `x` of the ball `B(0, ρ)` with `‖x‖ < 1` outside
+`TauCeti.lebesgueSpineDomain e ρ c` lies within distance `(exp (c / (4 ⟪x, e⟫)) - 1)⁻¹` of the
+line through `e`. The right side is negative for `⟪x, e⟫ < 0`, so such points have
+`⟪x, e⟫ ≥ 0`, and it tends to `0` faster than every power of `⟪x, e⟫` as `⟪x, e⟫ → 0⁺`. -/
+theorem norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c : ℝ}
+    (hc : 0 < c) {x : E} (hxρ : ‖x‖ < ρ) (hx1 : ‖x‖ < 1)
+    (hx : x ∉ lebesgueSpineDomain e ρ c) :
+    ‖x - ⟪x, e⟫ • e‖ ≤ (Real.exp (c / (4 * ⟪x, e⟫)) - 1)⁻¹ := by
+  by_cases hxs : x ∈ segment ℝ 0 e
+  · -- On the segment the distance to the line is `0`.
+    obtain ⟨t, ht, rfl⟩ := segment_zero_left_eq_image ℝ e ▸ hxs
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, he, one_pow, mul_one, sub_self,
+      norm_zero, inv_nonneg, sub_nonneg]
+    exact Real.one_le_exp (by have := ht.1; positivity)
+  set z := ⟪x, e⟫
+  set r := ‖x - z • e‖
+  have hu : 1 + c ≤ lebesgueSpinePotential e x := by
+    by_contra! h
+    exact hx (mem_lebesgueSpineDomain.2 ⟨hxρ, hxs, h⟩)
+  have hz0 : 0 < z := by
+    by_contra! h
+    have hx0 : x ≠ 0 := fun h0 ↦ hxs (h0 ▸ left_mem_segment ℝ 0 e)
+    exact hx (mem_lebesgueSpineDomain_of_inner_nonpos he hc hxρ hx0 h)
+  have hz1 : z ≤ 1 := by
+    have := real_inner_le_norm x e
+    rw [he, mul_one] at this
+    linarith
+  have hr : 0 < r := by
+    refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
+    rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
+    rw [h, segment_zero_left_eq_image ℝ e]
+    exact ⟨z, ⟨hz0.le, hz1⟩, rfl⟩
+  -- `c ≤ 4 z log ((r + 1) / r)`, so `exp (c / (4 z)) - 1 ≤ 1 / r`.
+  have hlog : c / (4 * z) ≤ Real.log ((r + 1) / r) := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith [lebesgueSpinePotential_le_one_add_mul_log he hz0.le hz1 hr]
+  have hexp := (Real.le_log_iff_exp_le (by positivity)).1 hlog
+  rw [add_div, div_self hr.ne', one_div] at hexp
+  exact (le_inv_comm₀ (sub_pos.2 (Real.one_lt_exp_iff.2 (by positivity))) hr).1 (by linarith)
+
+/-- **The complement of Lebesgue's spine domain is solid along the spine**: every inner point
+`t₀ e`, `0 < t₀ < 1`, of the segment has a neighbourhood outside
+`TauCeti.lebesgueSpineDomain e ρ c`, where the potential is at least `1 + c`. So the cusp
+containing the complement near `0` is a genuine three-dimensional region around the segment,
+not the segment alone. -/
+theorem mem_interior_compl_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c t₀ : ℝ} (h0 : 0 < t₀)
+    (h1 : t₀ < 1) : t₀ • e ∈ interior (lebesgueSpineDomain e ρ c)ᶜ := by
+  rw [mem_interior_iff_mem_nhds]
+  filter_upwards [eventually_nhdsWithin_iff.1 (tendsto_atTop.1
+    (tendsto_lebesgueSpinePotential_atTop he h0 h1) (1 + c))] with x hx hxΩ
+  obtain ⟨-, hxs, hxlt⟩ := mem_lebesgueSpineDomain.1 hxΩ
+  exact (hx hxs).not_gt hxlt
 
 /-- At every boundary point of the domain inside the ball other than the origin, the potential
 equals `1 + c`. -/
@@ -575,5 +711,20 @@ theorem not_exists_harmonicOnNhd_lebesgueSpineDomain_eq_norm (hE : finrank ℝ E
     (hv.isBarrier (isOpen_lebesgueSpineDomain e ρ c) (isBounded_lebesgueSpineDomain e ρ c) hvc
       (zero_mem_frontier_lebesgueSpineDomain he hρ0 hc) fun x hx ↦ by
         rw [hvg x hx, dist_zero_right])
+
+/-- **Lebesgue's spine domain fails the exterior cone condition at the origin**: in dimension
+`3`, for `0 < ρ < 1` and `c > 0`, every truncated closed cone
+`{x | ‖x‖ < ρ', c' ‖x‖ ≤ ⟪e', x⟫}`, `‖e'‖ = 1`, `c' < 1`, `ρ' > 0`, with vertex `0` meets
+`TauCeti.lebesgueSpineDomain e ρ c`. Otherwise `TauCeti.exists_isBarrier_of_exterior_cone` would
+give a barrier at the irregular point `0`. -/
+theorem exists_mem_lebesgueSpineDomain_mul_norm_le_inner (hE : finrank ℝ E = 3) (he : ‖e‖ = 1)
+    {ρ c : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hc : 0 < c) {e' : E} (he' : ‖e'‖ = 1) {c' : ℝ}
+    (hc' : c' < 1) {ρ' : ℝ} (hρ' : 0 < ρ') :
+    ∃ x ∈ lebesgueSpineDomain e ρ c, ‖x‖ < ρ' ∧ c' * ‖x‖ ≤ ⟪e', x⟫ := by
+  by_contra! h
+  obtain ⟨w, hw⟩ := exists_isBarrier_of_exterior_cone (ξ := (0 : E))
+    (isOpen_lebesgueSpineDomain e ρ c) he' hc' hρ' fun x hx hxρ' ↦ by
+      simpa using h x hx (by simpa using hxρ')
+  exact not_isBarrier_lebesgueSpineDomain hE he hρ0 hρ1 hc w hw
 
 end TauCeti
