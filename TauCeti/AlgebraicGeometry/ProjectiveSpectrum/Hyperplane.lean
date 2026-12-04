@@ -92,6 +92,22 @@ private def linearFormMul (v : V) : twistingSheaf 𝒮 (-1) ⟶ 𝟙_ (ℙ).Modu
         apply ModuleCat.hom_ext
         apply LinearMap.ext
         intro t
+        -- The unit module is the structure sheaf, so its map is restriction of functions.
+        change Γ(twistingSheaf 𝒮 (-1), U.unop) at t
+        change linearFormMulLinear v W.unop ((twistingSheaf 𝒮 (-1)).presheaf.map f t) =
+          (ProjectiveSpectrum.Proj.structureSheaf 𝒮).obj.map f (linearFormMulLinear v U.unop t)
+        apply (sectionsLinearEquivTwistingSheafZero 𝒮 W.unop).injective
+        simp only [linearFormMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.apply_symm_apply]
+        rw [← res_toTwistingSheaf rfl f.unop]
+        -- The restriction lemma expresses `f` as the opposite of the open inclusion.
+        erw [← twistingSheaf.res_mul f.unop]
+        refine twistingSheaf.ext fun x ↦ ?_
+        rw [twistingSheaf.res_apply]
+        -- The restriction formula for functions uses opens of the underlying projective spectrum.
+        erw [sectionsLinearEquivTwistingSheafZero_apply_apply, AlgebraicGeometry.Proj.res_apply,
+          sectionsLinearEquivTwistingSheafZero_symm_apply_val]
+        -- Both sides evaluate the same section at the image of `x` under the open inclusion.
         rfl }
 
 variable (k) in
@@ -111,14 +127,13 @@ private theorem linearFormMul_app_chartGenerator (v w : V) :
         (twistingSheaf.chartGenerator (-1) _ (ι_mem_homogeneousSubmodule k V w) _ le_rfl) =
       awayToSection 𝒮 (ιₖ w) (awayLinearMap k w v) := by
   apply (sectionsLinearEquivTwistingSheafZero 𝒮 _).injective
-  rw [linearFormMul_app, linearFormMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
+  simp only [linearFormMul_app, linearFormMulLinear, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   refine twistingSheaf.ext fun x ↦ ?_
-  rw [twistingSheaf.mul_apply, twistingSheaf.chartGenerator_apply,
-    sectionsLinearEquivTwistingSheafZero_apply_apply, awayLinearMap_apply,
-    val_awayToSection_mk_apply, toTwistingSheaf_apply_apply, Localization.mk_mul]
+  rw [twistingSheaf.mul_apply, sectionsLinearEquivTwistingSheafZero_apply_apply,
+    awayLinearMap_apply, val_awayToSection_mk_apply]
   -- Both sides are the fraction `v / w`, up to the factors `w ^ 0 = 1` and `1`.
-  norm_num
+  norm_num [twistingSheaf.chartGenerator_apply, toTwistingSheaf_apply_apply, Localization.mk_mul]
 
 variable (k) in
 /-- **The local equation of a hyperplane.** On the standard chart `D₊(w)` of a linear form `w`, the
@@ -154,11 +169,11 @@ theorem coe_support_hyperplaneIdeal (v : V) :
     ((iSup_basicOpen_ι_eq_top k V id (by simp)).symm ▸
       (show x ∈ (⊤ : (ℙ).Opens) from trivial))
   have hU := isAffineOpen_basicOpen 𝒮 (ιₖ w) (ι_mem_homogeneousSubmodule k V w) one_pos
-  rw [SetLike.mem_coe, Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨_, hU⟩) hw,
-    hyperplaneIdeal_ideal_basicOpen, Scheme.zeroLocus_span, Scheme.zeroLocus_singleton,
-    awayLinearMap_apply, basicOpen_awayToSection_mk, basicOpen_mul, Set.mem_compl_iff,
-    Set.mem_compl_iff]
-  exact not_congr ⟨fun hx ↦ hx.2, fun hx ↦ ⟨hw, hx⟩⟩
+  rw [SetLike.mem_coe, Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨_, hU⟩) hw]
+  simp only [hyperplaneIdeal_ideal_basicOpen, Scheme.zeroLocus_span, Scheme.zeroLocus_singleton]
+  rw [awayLinearMap_apply, basicOpen_awayToSection_mk, basicOpen_mul]
+  simp only [Set.mem_compl_iff, SetLike.mem_coe, TopologicalSpace.Opens.mem_inf]
+  exact not_congr (and_iff_right hw)
 
 /-- The ring of functions on the standard chart of a nonzero linear form is nontrivial. -/
 private theorem nontrivial_sections_basicOpen {v : V} (hv : v ≠ 0) :
