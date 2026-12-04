@@ -8,10 +8,8 @@ module
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # The absolute ramification index of a mixed-characteristic local field
@@ -36,8 +34,6 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 ## Main results
 
 * `TauCeti.FinitePadicExtension.charZero`: a finite extension of `ℚ_[p]` has characteristic zero.
-* `AlgHom.continuous_of_finitePadicExtension`: a `ℚ_[p]`-algebra map between finite extensions of
-  `ℚ_[p]` is continuous.
 * `TauCeti.absoluteRamificationIndex_pos`: the absolute ramification index is positive.
 * `TauCeti.absoluteRamificationIndex_eq_natCastValuation`: the absolute ramification index is
   the normalized valuation of `p` in `K`.
@@ -226,21 +222,3 @@ theorem absoluteRamificationIndex_tower (L : Type*) [Field L] [ValuativeRel L]
     ramificationIndex_tower (K := ℚ_[p]) (L := K) L
 
 end TauCeti
-
-namespace AlgHom
-
-open TauCeti
-
-/-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` is continuous. -/
-theorem continuous_of_finitePadicExtension {p : ℕ} [Fact p.Prime]
-    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-    [FinitePadicExtension K p]
-    {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
-    [FinitePadicExtension E p] (σ : K →ₐ[ℚ_[p]] E) : Continuous σ := by
-  have : ContinuousSMul ℚ_[p] K := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
-  have : ContinuousSMul ℚ_[p] E := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] E)
-  exact σ.toLinearMap.continuous_of_finiteDimensional
-
-end AlgHom

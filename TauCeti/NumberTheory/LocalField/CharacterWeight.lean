@@ -379,7 +379,7 @@ theorem logDeriv_eq_logDeriv_iff (hδ : Continuous δ) (hδ' : Continuous δ') :
 /-- An embedding `σ : K → E`, as a character `Kˣ → Eˣ`, has logarithmic derivative `σ`. -/
 theorem hasLogDeriv_unitsMap (σ : K →ₐ[ℚ_[p]] E) :
     (Units.map (σ : K →* E)).HasLogDeriv σ.toLinearMap := by
-  refine ⟨Continuous.units_map _ σ.continuous_of_finitePadicExtension, ?_⟩
+  refine ⟨Continuous.units_map _ σ.continuous_of_valuativeExtension, ?_⟩
   filter_upwards [unitFiltration_mem_nhds_one 1] with u hu
   exact (σ.map_log_of_mem_unitFiltration_one hu).symm
 
@@ -411,13 +411,23 @@ variable (p) in
 coordinate at `σ` of the logarithmic derivative `d log δ = ∑_σ wt_σ(δ) σ` in the `E`-linearly
 independent family of embeddings. When `E` contains the images of all embeddings of `K`, these
 span the `ℚ_p`-linear maps `K → E` (`MonoidHom.sum_weight_smul`); otherwise the weights of a
-character whose derivative is not a combination of embeddings are `0` by convention. -/
+character whose derivative is not a combination of embeddings are `0` by convention
+(`MonoidHom.weight_of_notMem`). -/
 def weight (δ : Kˣ →* Eˣ) (σ : K →ₐ[ℚ_[p]] E) : E :=
   open Classical in
   if h : δ.logDeriv p ∈ Submodule.span E (Set.range (AlgHom.toLinearMap :
       (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E)) then
     (Module.Basis.span (linearIndependent_toLinearMap ℚ_[p] K E)).repr ⟨_, h⟩ σ
   else 0
+
+omit [Fintype (K →ₐ[ℚ_[p]] E)] in
+/-- If the logarithmic derivative of `δ` is not a combination of the embeddings, the weights of
+`δ` are `0` by convention. -/
+theorem weight_of_notMem (h : δ.logDeriv p ∉ Submodule.span E (Set.range
+      (AlgHom.toLinearMap : (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E))) :
+    δ.weight p = 0 := by
+  ext σ
+  simp [weight, dite_eq_right h]
 
 /-- If the logarithmic derivative of `δ` is `∑_σ w_σ σ`, then the weights of `δ` are `w`. -/
 theorem weight_eq_of_logDeriv_eq {w : (K →ₐ[ℚ_[p]] E) → E}
@@ -465,11 +475,22 @@ theorem weight_algebraicCharacter (k : (K →ₐ[ℚ_[p]] E) → ℤ) :
   weight_eq_of_logDeriv_eq (logDeriv_algebraicCharacter k)
 
 omit [Fintype (K →ₐ[ℚ_[p]] E)] in
+/-- A character with logarithmic derivative `0` has weights `0`. -/
+theorem weight_eq_zero_of_logDeriv_eq_zero (h : δ.logDeriv p = 0) : δ.weight p = 0 := by
+  ext σ
+  simp [weight, h, (Submodule.mk_eq_zero _ (Submodule.zero_mem _)).2 rfl]
+
+omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- The trivial character has weights `0`. -/
 @[simp]
-theorem weight_one : (1 : Kˣ →* Eˣ).weight p = 0 := by
-  ext σ
-  simp [weight, (Submodule.mk_eq_zero _ (Submodule.zero_mem _)).2 rfl]
+theorem weight_one : (1 : Kˣ →* Eˣ).weight p = 0 :=
+  weight_eq_zero_of_logDeriv_eq_zero logDeriv_one
+
+omit [Fintype (K →ₐ[ℚ_[p]] E)] in
+/-- A discontinuous character has weights `0`, since its logarithmic derivative is `0`. -/
+@[simp]
+theorem weight_of_not_continuous (hδ : ¬Continuous δ) : δ.weight p = 0 :=
+  weight_eq_zero_of_logDeriv_eq_zero (logDeriv_of_not_continuous hδ)
 
 /-- **Weights add under products.** -/
 theorem weight_mul (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K)
@@ -491,8 +512,7 @@ theorem weight_inv : δ⁻¹.weight p = -δ.weight p := by
   · have hmem' : δ⁻¹.logDeriv p ∉ Submodule.span E (Set.range
         (AlgHom.toLinearMap : (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E)) := by
       rwa [logDeriv_inv, Submodule.neg_mem_iff]
-    ext σ
-    simp [weight, dite_eq_right hmem, dite_eq_right hmem']
+    rw [weight_of_notMem hmem, weight_of_notMem hmem', neg_zero]
 
 omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- The weights of an integer power of a continuous character are the integer multiples of its
@@ -510,8 +530,7 @@ theorem weight_zpow (hδ : Continuous δ) (n : ℤ) : (δ ^ n).weight p = n • 
       have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
       rwa [logDeriv_zpow hδ, ← Int.cast_smul_eq_zsmul E,
         Submodule.smul_mem_iff _ (Int.cast_ne_zero.2 hn)]
-    ext σ
-    simp [weight, dite_eq_right hmem, dite_eq_right hmem']
+    rw [weight_of_notMem hmem, weight_of_notMem hmem', smul_zero]
 
 /-- **Smooth characters.** When `E` contains the images of all embeddings of `K`, a continuous
 character has all weights `0` exactly when its kernel is open. -/

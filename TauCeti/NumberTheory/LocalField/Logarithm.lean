@@ -333,7 +333,7 @@ theorem map_log_of_mem_unitFiltration_one (σ : K →ₐ[ℚ_[p]] E) {u : Kˣ}
   have := FinitePadicExtension.charZero E p
   have h : HasSum (fun n : ℕ ↦ σ ((-1) ^ (n + 1) / n * ((u : K) - 1) ^ n)) (σ (log (u : K))) :=
     (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toRingHom
-      σ.continuous_of_finitePadicExtension
+      σ.continuous_of_valuativeExtension
   have h' : HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : ℚ_[p]) • (σ (u : K) - 1) ^ n)
       (σ (log (u : K))) := by
     convert h using 1
