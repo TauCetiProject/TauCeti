@@ -248,17 +248,23 @@ theorem gradientForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)} {φ' : Solenoid
     with x hx
   rw [hx]
 
+/-- The gradient form dominates the squared `L²` norm of `∇v`: `‖∇v‖²_{L²} ≤ ∫ ‖∇v‖²_{HS}`, where
+the norm of `TauCeti.SolenoidalW1p.weakFDerivL` measures `∇v` pointwise in operator norm, which is
+at most the Hilbert–Schmidt norm. -/
+theorem norm_weakFDerivL_sq_le_gradientForm (v : SolenoidalW1p E 2 μ) :
+    ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
+  rw [gradientForm_apply_self, ← Lp.integral_norm_sq_eq_norm_sq]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+    (Lp.memLp _).hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+
 /-- **Gårding's inequality** for the gradient form: `ν ‖v‖²_{H¹} - ν ‖v‖²_{L²} ≤ ν ‖∇v‖²_{L²}`. The
 norm of `H¹_σ(E)` measures `∇v` in operator norm, which is at most the Hilbert–Schmidt norm. -/
 theorem mul_norm_sq_sub_le_smul_gradientForm {ν : ℝ} (hν : 0 ≤ ν) (v : SolenoidalW1p E 2 μ) :
     ν * ‖v‖ ^ 2 - ν * ‖toLpL E 2 μ v‖ ^ 2 ≤ (ν • gradientForm μ) v v := by
-  have hle : ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
-    rw [gradientForm_apply_self, ← Lp.integral_norm_sq_eq_norm_sq]
-    refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-      (Lp.memLp _).hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
-    obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+  have hle := norm_weakFDerivL_sq_le_gradientForm v
   rw [smul_apply, smul_apply, smul_eq_mul, norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq]
   nlinarith
 
