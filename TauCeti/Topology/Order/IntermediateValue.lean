@@ -66,6 +66,14 @@ public section
 open Filter Set
 open scoped Topology
 
+/-- A continuous injective map with one increasing pair is strictly increasing. -/
+theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder δ] [TopologicalSpace δ] [OrderClosedTopology δ] {f : α → δ} (hf : Continuous f)
+    (hinj : Function.Injective f) {a b : α} (hab : a < b) (hfab : f a < f b) :
+    StrictMono f :=
+  (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
+
 /-- If a continuous function starts at or below `c` and ends above it, there is a point
 where it equals `c` and stays at or above `c` for the rest of the interval. -/
 theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
