@@ -107,7 +107,7 @@ theorem IsTensorClass.totalExt_eq_of_flat (hh : IsTensorClass ξ h)
   rw [TotalExt.map_of, TotalExt.map_of, hh.eq_of_flat]
   -- `((objectwiseTensor D).flip.obj (φ ⋙ _)).obj S` and
   -- `((objectwiseTensor D).obj S).obj (((whiskeringLeft D C _).obj φ).obj _)` are definitionally
-  -- equal (see `objectwiseTensor.flip_obj_obj`), so the `DirectSum.of` indices match by `rfl`.
+  -- equal (by `Functor.flip_obj_obj`), so the `DirectSum.of` indices match by `rfl`.
   rfl
 
 /-- Total-`Ext` form of `IsTensorClass.restrict`. -/
@@ -121,7 +121,8 @@ theorem IsTensorClass.totalExt_restrict (hh : IsTensorClass ξ h)
   rw [TotalExt.map_of, hh.restrict]
   -- `((whiskeringLeft E D _).obj ψ).obj (((objectwiseTensor D).flip.obj (φ ⋙ _)).obj S)` is
   -- definitionally `((objectwiseTensor E).flip.obj ((ψ ⋙ φ) ⋙ _)).obj (ψ ⋙ S)`
-  -- (see `objectwiseTensor.whiskeringLeft_flip_obj_obj`), so the `DirectSum.of` indices match.
+  -- (by `Functor.whiskeringLeft_obj_obj`, `Functor.flip_obj_obj`, and
+  -- `objectwiseTensor.comp_obj_obj`), so the `DirectSum.of` indices match.
   rfl
 
 end TotalExt
@@ -158,7 +159,8 @@ theorem exists_isTensorClass {C : Type u} [Category.{v} C]
   · intro D _ _ φ S E _ _ ψ
     simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
     -- Restricting along `ψ` is definitionally associative with `φ` (`ψ ⋙ φ ⋙ _ = (ψ ⋙ φ) ⋙ _`)
-    -- and commutes with `objectwiseTensor` (`objectwiseTensor.whiskeringLeft_flip_obj_obj`).
+    -- and commutes with `objectwiseTensor` (by `objectwiseTensor.comp_obj_obj` and
+    -- `Functor.flip_obj_obj`).
     rfl
 
 end CategoryTheory.Abelian

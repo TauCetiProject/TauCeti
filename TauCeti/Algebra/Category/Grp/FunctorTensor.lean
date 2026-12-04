@@ -280,24 +280,6 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     (hsurj c) (S.f.app c).hom.toIntLinearMap
     ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
 
-
-/-- Evaluating the flipped objectwise tensor product `((objectwiseTensor C).flip.obj N).obj M`
-agrees with `((objectwiseTensor C).obj M).obj N`. -/
-@[simp]
-lemma objectwiseTensor.flip_obj_obj (M N : C ⥤ AddCommGrpCat.{w}) :
-    ((objectwiseTensor C).flip.obj N).obj M = ((objectwiseTensor C).obj M).obj N :=
-  rfl
-
-/-- Restricting `((objectwiseTensor C).flip.obj N).obj M` along `φ : C' ⥤ C` agrees with
-`((objectwiseTensor C').flip.obj (φ ⋙ N)).obj (φ ⋙ M)`. -/
-@[simp]
-lemma objectwiseTensor.whiskeringLeft_flip_obj_obj {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
-    (M N : C ⥤ AddCommGrpCat.{w}) :
-    ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).obj
-        (((objectwiseTensor C).flip.obj N).obj M) =
-      ((objectwiseTensor C').flip.obj (φ ⋙ N)).obj (φ ⋙ M) :=
-  rfl
-
 /-- Flip-form evaluation of a short exact sequence pulled back along `φ : C' ⥤ C` and tensored with
 an arbitrary functor `S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
 `(objectwiseTensor C').obj S`. -/
