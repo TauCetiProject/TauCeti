@@ -59,9 +59,10 @@ equal terms: `χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`
 (`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`). For
 instance, on the full flag manifold `U(3) / T` and `X = diag(i, i, 0)`, the double coset space
 `S₂ \ S₃` has three elements, so `6 = 3 · χ` and each critical orbit has the Euler characteristic
-`2` of `ℂP¹ = U(2) / T` (`TauCeti.Geometry.Symplectic.Coadjoint.Unitary.CriticalOrbit`). The Euler
-characteristic formula is stated for `G` in the lowest universe, where the Euler characteristic
-formula of Morse–Bott families applies to the coadjoint orbit and its model space.
+`2` of `ℂP¹ = U(2) / T` (`TauCeti.Examples.UnitaryThree.natCard_doubleCosetQuotient_eq_three`,
+`TauCeti.Examples.UnitaryThree.eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_eq_two`). The
+Euler characteristic formula is stated for `G` in the lowest universe, where the Euler
+characteristic formula of Morse–Bott families applies to the coadjoint orbit and its model space.
 
 ## Main results
 

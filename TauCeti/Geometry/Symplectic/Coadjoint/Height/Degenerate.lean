@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Weyl
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Critical sets of degenerate heights on coadjoint orbits
@@ -363,20 +364,13 @@ theorem nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints [Compact
     coe_doubleCosetQuotientEquivOrbitCriticalPoints_mk,
     coe_doubleCosetQuotientEquivOrbitCriticalPoints_mk, normalizerQuotientToCoadjointOrbit_mk,
     normalizerQuotientToCoadjointOrbit_mk]
-  -- Right translation by an element of the normalizer of `K` is continuous on `G ⧸ K`.
-  have hcont (c : (Subgroup.normalizer (K : Set G)).op) : Continuous fun q : G ⧸ K ↦ c • q :=
-    (QuotientGroup.isQuotientMap_mk K).continuous_iff.mpr
-      (QuotientGroup.continuous_mk.comp (continuous_mul_const (MulOpposite.unop (c : Gᵐᵒᵖ))))
-  -- `m = n⁻¹ n'` normalizes `T = K`.
+  -- `m = n⁻¹ n'` normalizes `T = K`, so right translation by `m` is a homeomorphism of `G ⧸ K`.
   have hm : ((n⁻¹ * n' : Subgroup.normalizer (T : Set G)) : G) ∈
       Subgroup.normalizer (K : Set G) := by
     rw [hμ]
     exact (n⁻¹ * n').property
   let b : (Subgroup.normalizer (K : Set G)).op := ⟨MulOpposite.op _, Subgroup.mem_op.mpr hm⟩
-  let r : G ⧸ K ≃ₜ G ⧸ K :=
-    { toEquiv := MulAction.toPerm b
-      continuous_toFun := hcont b
-      continuous_invFun := hcont b⁻¹ }
+  let r : G ⧸ K ≃ₜ G ⧸ K := Homeomorph.smul b
   -- Right translation by `m` commutes with `Z_G(X)` and carries `[n]` to `[n']`.
   have hr (k : Z) : r (k • ((n : G) : G ⧸ K)) = k • ((n' : G) : G ⧸ K) := by
     simp [r, Subgroup.smul_def, b, mul_assoc]
