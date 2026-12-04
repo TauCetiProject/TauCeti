@@ -117,7 +117,7 @@ theorem ofReal_abs_sub_le_tsum_siteOscillation {h : (⊤ : Subshift Γ I S) → 
 
 /-- The indicator of a cylinder event over a finite set `s` of sites has oscillation at most `1`
 at the sites of `s` and `0` elsewhere. -/
-theorem siteOscillation_indicator_cylinder_le (s : Finset I) (t : Set (s → S)) (j : I) :
+theorem siteOscillation_indicator_preimage_cylinder_le (s : Finset I) (t : Set (s → S)) (j : I) :
     siteOscillation ((Subtype.val ⁻¹' cylinder s t : Set X).indicator 1) j ≤
       (s : Set I).indicator 1 j := by
   refine siteOscillation_le fun ω ω' hω ↦ ?_
@@ -133,9 +133,9 @@ theorem siteOscillation_indicator_cylinder_le (s : Finset I) (t : Set (s → S))
     by_cases hω₁ : ω ∈ C <;> simp [hω₁, ← this]
 
 /-- The oscillations of the indicator of a cylinder event over `s` add up to at most `|s|`. -/
-theorem tsum_siteOscillation_indicator_cylinder_le (s : Finset I) (t : Set (s → S)) :
+theorem tsum_siteOscillation_indicator_preimage_cylinder_le (s : Finset I) (t : Set (s → S)) :
     ∑' j, siteOscillation ((Subtype.val ⁻¹' cylinder s t : Set X).indicator 1) j ≤ s.card := by
-  have hosc := siteOscillation_indicator_cylinder_le (X := X) s t
+  have hosc := siteOscillation_indicator_preimage_cylinder_le (X := X) s t
   rw [tsum_eq_sum (s := s) fun j hj ↦ le_antisymm ((hosc j).trans_eq
     (Set.indicator_of_notMem (s := (s : Set I)) hj _)) zero_le]
   refine (Finset.sum_le_sum fun j hj ↦ (hosc j).trans_eq
@@ -570,7 +570,7 @@ theorem IsQuasilocal.measure_preimage_cylinder_eq (hγ : γ.IsQuasilocal)
     (isClopen_preimage_cylinder s t).continuous_indicator continuous_const
   have hT : ∑' j, siteOscillation (C.indicator 1 : (⊤ : Subshift Γ I S) → ℝ) j ≠ ⊤ :=
     ne_top_of_le_ne_top (ENNReal.natCast_ne_top _)
-      (tsum_siteOscillation_indicator_cylinder_le s t)
+      (tsum_siteOscillation_indicator_preimage_cylinder_le s t)
   have hlim := ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hc)
     (Or.inr hT)
   rw [zero_mul] at hlim
