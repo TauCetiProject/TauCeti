@@ -39,7 +39,8 @@ The proof compares both sides with the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸
 
 Apart from the semisimplicity of `L ⊗[k] (A ⧸ rad A)`, the argument only needs `rad A` to be
 nilpotent, so the intermediate results are stated for semiprimary rings `A` over a commutative
-ring `k`, and the product, nilpotency and kernel lemmas for an arbitrary ideal of `A`.
+ring `k`, the product and nilpotency lemmas for an arbitrary ideal of `A`, and the kernel lemma
+for a two-sided ideal of `A`.
 
 The hypothesis that `k` is perfect is needed: over `k = 𝔽_p(t)`, the field `A = k(t^{1/p})` has
 zero radical, but `A ⊗[k] A` contains the nonzero nilpotent `t^{1/p} ⊗ 1 - 1 ⊗ t^{1/p}`.
