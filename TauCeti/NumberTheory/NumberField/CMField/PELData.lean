@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
-public import TauCeti.Data.Finsupp.DegreeBound
+public import TauCeti.Data.Finsupp.UpperSet
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
@@ -31,7 +31,7 @@ subgroups `Λ ⊆ T ⊆ T_n` such that:
   odd;
 * `Λ` is its own annihilator, `[y] ∈ Λ` if and only if `ψ_f(ξ zᴴ y) = 1` for every `z` with
   `[z] ∈ Λ`, and `Λ` contains every class killed by `r`;
-* (*degree bound*) `i` is a degree bound (`TauCeti.IsMonomialDegreeBound`) for monomial ideals in
+* (*degree bound*) `i` is a degree bound (`TauCeti.IsDegreeBound`) for monomial ideals in
   variables indexed by `T`, with the degrees `r ^ j` and the counts
   `σ_j = ⌊√#{y ∈ T_n : r ^ j y ∈ T}⌋` (`AddSubgroup.thetaRank`);
 * for `j ≤ i`, every `y ∈ T_n` with `r ^ j y ∈ T` is killed by `𝔑`;
@@ -248,9 +248,8 @@ structure PELData (Φ : CMType E) (φ₀ : Φ) (n : Type v) [Fintype n] where
     paddedNorm • s = 0 → s ∈ lagrangian
   /-- The degree bound: `i` is a degree bound for monomial ideals in variables indexed by `T`, with
   the degrees `r ^ j` and the counts `T.thetaRank r j`. -/
-  isMonomialDegreeBound :
-    IsMonomialDegreeBound dualTorsion (paddedNorm ^ ·) (dualTorsion.thetaRank paddedNorm)
-      exponentBound
+  isDegreeBound :
+    IsDegreeBound dualTorsion paddedNorm (dualTorsion.thetaRank paddedNorm) exponentBound
   /-- The level kills every `y` with `r ^ j y ∈ T` for some `j ≤ i`. -/
   level_smul_eq_zero (j : ℕ) (y : n → AdeleQuotient (𝓞 E) E) :
     j ≤ exponentBound → paddedNorm ^ j • y ∈ dualTorsion → level • y = 0
