@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Generating functions of the matrix elements `𝔓^τ_{mn}(cosh t)` and the degree
@@ -36,7 +36,8 @@ the behaviour under a change of the degree `τ`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_degree`: the convolution in the degree,
   `𝔓^{τ₁+τ₂}_{n₁+n₂+j, n₁+n₂} = Σ_k 𝔓^{τ₁}_{n₁+k, n₁} 𝔓^{τ₂}_{n₂+j-k, n₂}`.
 * `TauCeti.SU11.boostMatrixElement_degree_shift`: the shift of the degree by `1/2`,
-  `𝔓^{τ+1/2}_{m, n+1/2} = cosh(t/2) 𝔓^τ_{m-1/2, n} + sinh(t/2) 𝔓^τ_{m+1/2, n}`.
+  `𝔓^{τ+1/2}_{m, n+1/2} = cosh(t/2) 𝔓^τ_{m-1/2, n} + sinh(t/2) 𝔓^τ_{m+1/2, n}` for
+  `m ∈ n + 1/2 + ℤ`.
 
 ## Implementation notes
 
@@ -77,17 +78,6 @@ namespace TauCeti.SU11
 local instance generatingFunctionTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-! ### The generating function on the unit circle -/
-
-/-- A complex power of the base `A_t(θ)` is smooth in `θ`, since the base lies in the slit plane. -/
-private theorem contDiff_boostFactor_cpow (t : ℝ) (s : ℂ) {k : WithTop ℕ∞} :
-    ContDiff ℝ k fun θ => boostFactor t θ ^ s := by
-  have hA : ContDiff ℝ k (boostFactor t) := by
-    simp only [funext (boostFactor_def t)]
-    exact contDiff_const.add (contDiff_const.mul
-      (contDiff_exp.comp (ofRealCLM.contDiff.mul contDiff_const)))
-  exact contDiff_iff_contDiffAt.2 fun θ =>
-    ((analyticAt_id.cpow analyticAt_const
-      (boostFactor_mem_slitPlane t θ)).contDiffAt.restrict_scalars ℝ).comp θ hA.contDiffAt
 
 /-- The function `w ↦ (c + s w⁻¹)^{τ+n} (c + s w)^{τ-n}`, `c = cosh(t/2)`, `s = sinh(t/2)`, whose
 Fourier coefficients on the unit circle are `𝔓^τ_{n+k,n}(cosh t)`. -/
@@ -130,6 +120,13 @@ theorem hasSum_boostMatrixElement_fourier (τ : ℂ) (n t θ : ℝ) :
 
 /-! ### Row sums -/
 
+/-- A power of the exponential of a real number `z` is the exponential of the product: the
+principal logarithm of `exp z` is `z`. -/
+private theorem exp_cpow_of_im_eq_zero {z : ℂ} (hz : z.im = 0) (s : ℂ) :
+    exp z ^ s = exp (s * z) := by
+  obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = z := ⟨z.re, Complex.ext (by simp) (by simp [hz])⟩
+  rw [← ofReal_exp, ofReal_exp_cpow, mul_comm]
+
 /-- **Row sum.** `Σ_k 𝔓^τ_{n+k,n}(cosh t) = e^{τt}`, the case `θ = 0` of the generating
 function. -/
 theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
@@ -137,8 +134,7 @@ theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
   have h := hasSum_boostMatrixElement_fourier τ n t 0
   simp only [mul_zero, ofReal_zero, zero_mul, neg_zero, exp_zero, mul_one,
     boostFactor_zero_right] at h
-  rw [← cpow_add _ _ (exp_ne_zero _), cpow_def_of_ne_zero (exp_ne_zero _),
-    log_exp (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])] at h
+  rw [← cpow_add _ _ (exp_ne_zero _), exp_cpow_of_im_eq_zero (by simp)] at h
   convert h using 2
   ring
 
@@ -149,8 +145,7 @@ theorem hasSum_boostMatrixElement_row_alternating (τ : ℂ) (n t : ℝ) :
       (exp (-(τ * t))) := by
   have h := hasSum_boostMatrixElement_fourier τ n t π
   rw [← periodic_boostFactor t (-π), show -π + 2 * π = π by ring, boostFactor_pi,
-    ← cpow_add _ _ (exp_ne_zero _), cpow_def_of_ne_zero (exp_ne_zero _),
-    log_exp (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])] at h
+    ← cpow_add _ _ (exp_ne_zero _), exp_cpow_of_im_eq_zero (by simp)] at h
   convert h using 1
   · ext k
     rw [mul_comm, show -(((k * π : ℝ) : ℂ) * I) = ((-k : ℤ) : ℂ) * (π * I) by push_cast; ring,
