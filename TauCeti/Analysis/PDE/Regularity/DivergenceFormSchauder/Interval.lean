@@ -31,9 +31,10 @@ L^{2-1/q} ‖f‖_q + L^{1+α} K_F`,
 
 `L^{1+β} [ū']_{β; [x₀, x₁]} + L sup_{[x₀, x₁]} |ū'| ≤ C Q`,
 
-with `C` depending only on `λ`, `Λ` and a bound `M` for `L^α K_a`. Every term scales like `u`
-under `u ↦ u(x₀ + L ·)`, so `C` does not depend on `L`; the field `F` enters through its
-Hölder constant only, since `F` and `F - F x₀` define the same equation.
+with `C` depending only on `λ`, `Λ` and a bound `M` for `L^α K_a`, not on the interval, the
+exponents, the data or the solution. Every term scales like `u` under `u ↦ u(x₀ + L ·)`; the
+field `F` enters through its Hölder constant only, since `F` and `F - F x₀` define the same
+equation.
 
 This is the one-dimensional case of the divergence-form Schauder estimate, where the datum may lie
 in `L^q` for every `q > n = 1`, with the exponent `min α (1 - 1 / q)`. The estimates of
@@ -108,7 +109,7 @@ private theorem abs_mul_deriv_le_of_abs_sub_le (hx : x₀ < x₁) {w a : ℝ →
   linarith [hosc c hcI t ht]
 
 /-- **The flux of a solution on an interval is Hölder continuous.** Let `x₀ < x₁` and
-`L = x₁ - x₀`, let `a` be continuous on `[x₀, x₁]` with `λ ≤ a ≤ Λ` there, `λ > 0`, let `F`
+`L = x₁ - x₀`, let `a` be continuous on `[x₀, x₁]` with `0 < a ≤ Λ` there, let `F`
 be `α`-Hölder on `[x₀, x₁]` with constant `K_F`, `α > 0`, let `f ∈ L^q(x₀, x₁)` with
 `1 ≤ q ≤ ∞`, and let `u ∈ W^{1,p}(x₀, x₁)` solve `-(a u')' = f + F'` in the sense of
 distributions. Then the continuous representative `ū` of `u` agrees on `[x₀, x₁]` with a `C¹`
@@ -118,7 +119,7 @@ function `w` whose flux `a w'` is
 `Λ (|ū x₀| + |ū x₁|) / L + L^{1-1/q} ‖f‖_q + K_F L^α`. No regularity of `a` beyond continuity
 enters: the flux is `k - ∫_{x₀}^t f - F` for a constant `k`. -/
 theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv (hx : x₀ < x₁)
-    {lam Lam : ℝ} (hlam : 0 < lam) {a f F : ℝ → ℝ} (ha : ∀ t ∈ Icc x₀ x₁, lam ≤ a t ∧ a t ≤ Lam)
+    {Lam : ℝ} {a f F : ℝ → ℝ} (ha : ∀ t ∈ Icc x₀ x₁, 0 < a t ∧ a t ≤ Lam)
     (haC : ContinuousOn a (Icc x₀ x₁)) {α β KF : ℝ≥0} (hα : 0 < α) (hβα : β ≤ α)
     (hFH : HolderOnWith KF α F (Icc x₀ x₁)) {q : ℝ≥0∞} (hq : 1 ≤ q)
     (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) (hf : MemLp f q (volume.restrict (Ioo x₀ x₁)))
@@ -138,13 +139,13 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv (h
   have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
   have hγ0 : 0 ≤ 1 - 1 / q.toReal := ENNReal.one_sub_one_div_toReal_nonneg hq
   have hfi : IntegrableOn f (Ioo x₀ x₁) := hf.integrable hq
-  have ha0 : ∀ t ∈ Icc x₀ x₁, 0 < a t := fun t ht => hlam.trans_le (ha t ht).1
+  have ha0 : ∀ t ∈ Icc x₀ x₁, 0 < a t := fun t ht => (ha t ht).1
   obtain ⟨k, w, hw, hwu, hdw⟩ := exists_contDiff_eq_intervalRepresentativeL_and_deriv_eq hx haC
     (fun t ht => (ha0 t ht).ne') hfi (hFH.continuousOn hα) hu
   refine ⟨w, hw, hwu, ?_⟩
   set Nf := (eLpNorm f q (volume.restrict (Ioo x₀ x₁))).toReal
   have hdist : ∀ s ∈ Icc x₀ x₁, ∀ t ∈ Icc x₀ x₁, dist t s ≤ x₁ - x₀ := fun s hs t ht =>
-    abs_sub_le_iff.2 ⟨by linarith [ht.2, hs.1], by linarith [hs.2, ht.1]⟩
+    Real.dist_le_of_mem_Icc ht hs
   -- The flux is `k - (Φ + F)` with `Φ` the primitive of `f`, which is `(1 - 1 / q)`-Hölder.
   have hΦ : ∀ s ∈ Icc x₀ x₁, ∀ t ∈ Icc x₀ x₁,
       dist (∫ r in x₀..t, f r) (∫ r in x₀..s, f r) ≤ dist t s ^ (1 - 1 / q.toReal) * Nf :=
@@ -160,7 +161,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv (h
   refine ⟨?_, fun t ht => ?_⟩
   · -- Lower both exponents to `β` on the interval of length `L`.
     have hA : ∀ y ∈ Icc x₀ x₁, ∀ z ∈ Icc x₀ x₁, edist y z ≤ (x₁ - x₀).toNNReal :=
-      fun y hy z hz => by rw [edist_dist]; exact ENNReal.ofReal_le_ofReal (hdist z hz y hy)
+      fun y hy z hz => (Metric.edist_le_ediam_of_mem hy hz).trans_eq (Real.ediam_Icc x₀ x₁)
     have hΦH : HolderOnWith (eLpNorm f q (volume.restrict (Ioo x₀ x₁))).toNNReal
         (1 - 1 / q.toReal).toNNReal (fun t => ∫ r in x₀..t, f r) (Icc x₀ x₁) :=
       HolderOnWith.of_dist_le fun t ht s hs => by
@@ -176,8 +177,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv (h
     have hw₁ : w x₁ = (W1p.intervalTraceL hx u).2 := by
       rw [W1p.intervalTraceL_apply, hwu ⟨x₁, right_mem_Icc.2 hx.le⟩]
     rw [← hw₀, ← hw₁, add_assoc]
-    refine abs_mul_deriv_le_of_abs_sub_le hx hw (fun t ht => ⟨ha0 t ht, (ha t ht).2⟩)
-      (fun s hs t ht => ?_) ht
+    refine abs_mul_deriv_le_of_abs_sub_le hx hw ha (fun s hs t ht => ?_) ht
     rw [← Real.dist_eq, hdG s hs t ht]
     refine (dist_add_add_le _ _ _ _).trans (add_le_add ((hΦ s hs t ht).trans ?_)
       ((hFH.dist_le ht hs).trans ?_))
@@ -249,12 +249,12 @@ private theorem mul_div_le_mul_and_le_mul_rpow_mul {L lam Lam M X N KF Ka γ α 
     _ ≤ P * (C * Q) := by gcongr
     _ = C * P * Q := by ring
 
-/-- **The divergence-form Schauder estimate on an interval.** Let `x₀ < x₁` and `L = x₁ - x₀`, let
-`0 < α`, `1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where `1 / ∞ = 0`, and let `λ > 0`. There is
-a constant `C`, depending only on `λ`, `Λ` and `M`, with the following property. Let `a` and `F` be
-`α`-Hölder on `[x₀, x₁]` with constants `K_a` and `K_F`, where `L^α K_a ≤ M`, let `λ ≤ a ≤ Λ`
-there, let `f ∈ L^q(x₀, x₁)`, and let `u ∈ W^{1,p}(x₀, x₁)` solve `-(a u')' = f + F'` in the sense
-of distributions. Write
+/-- **The divergence-form Schauder estimate on an interval.** Let `λ > 0`. There is a constant
+`C`, depending only on `λ`, `Λ` and `M`, with the following property. Let `x₀ < x₁` and
+`L = x₁ - x₀`, let `1 ≤ p`, let `0 < α`, `1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where
+`1 / ∞ = 0`. Let `a` and `F` be `α`-Hölder on `[x₀, x₁]` with constants `K_a` and `K_F`, where
+`L^α K_a ≤ M`, let `λ ≤ a ≤ Λ` there, let `f ∈ L^q(x₀, x₁)`, and let `u ∈ W^{1,p}(x₀, x₁)` solve
+`-(a u')' = f + F'` in the sense of distributions. Write
 
 `Q = |ū x₀| + |ū x₁| + L^{2-1/q} ‖f‖_{L^q(x₀, x₁)} + L^{1+α} K_F`.
 
@@ -263,11 +263,11 @@ derivative is `β`-Hölder on `[x₀, x₁]` with constant `C L^{-(1+β)} Q` and
 `L |w'(t)| ≤ C Q` there. In other words `L^{1+β} [ū']_β + L sup |ū'| ≤ 2 C Q`, an estimate that
 is invariant under `u ↦ u(x₀ + L ·)`. The largest admissible exponent is `β = min α (1 - 1 / q)`,
 which is positive for every `q > 1`. -/
-theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv (hx : x₀ < x₁)
-    {α β : ℝ≥0} (hα : 0 < α) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q)
-    (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) {lam Lam M : ℝ} (hlam : 0 < lam) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a f F : ℝ → ℝ} {Ka KF : ℝ≥0}
-      {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p},
+theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv {lam Lam M : ℝ}
+    (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {x₀ x₁ : ℝ} (hx : x₀ < x₁) {p : ℝ≥0∞} [Fact (1 ≤ p)] {α β : ℝ≥0}
+      {q : ℝ≥0∞} {a f F : ℝ → ℝ} {Ka KF : ℝ≥0} {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p},
+      0 < α → β ≤ α → 1 ≤ q → (β : ℝ) ≤ 1 - 1 / q.toReal →
       (∀ t ∈ Icc x₀ x₁, lam ≤ a t ∧ a t ≤ Lam) → HolderOnWith Ka α a (Icc x₀ x₁) →
       (Ka : ℝ) * (x₁ - x₀) ^ (α : ℝ) ≤ M → HolderOnWith KF α F (Icc x₀ x₁) →
       MemLp f q (volume.restrict (Ioo x₀ x₁)) →
@@ -286,13 +286,13 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv (hx : 
             (x₁ - x₀) ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (Ioo x₀ x₁))).toReal +
             (x₁ - x₀) ^ (1 + (α : ℝ)) * KF) := by
   refine ⟨(1 + |Lam|) * (1 + |M| / lam) / lam, by positivity, ?_⟩
-  intro a f F Ka KF u ha haH hKa hFH hf hu
+  intro x₀ x₁ hx p _ α β q a f F Ka KF u hα hβα hq hβq ha haH hKa hFH hf hu
+  have ha0 : ∀ t ∈ Icc x₀ x₁, 0 < a t := fun t ht => hlam.trans_le (ha t ht).1
   obtain ⟨w, hw, hwu, hGH, hGS⟩ :=
-    exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv hx hlam ha
-      (haH.continuousOn hα) hα hβα hFH hq hβq hf hu
+    exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv hx
+      (fun t ht => ⟨ha0 t ht, (ha t ht).2⟩) (haH.continuousOn hα) hα hβα hFH hq hβq hf hu
   refine ⟨w, hw, hwu, ?_⟩
   have hL : 0 < x₁ - x₀ := sub_pos.2 hx
-  have ha0 : ∀ t ∈ Icc x₀ x₁, 0 < a t := fun t ht => hlam.trans_le (ha t ht).1
   obtain ⟨hsup, hhol⟩ := mul_div_le_mul_and_le_mul_rpow_mul (Lam := Lam) (γ := 1 - 1 / q.toReal)
     (β := β) hL hlam (X := |(W1p.intervalTraceL hx u).1| + |(W1p.intervalTraceL hx u).2|)
     (by positivity) ENNReal.toReal_nonneg KF.coe_nonneg Ka.coe_nonneg hKa
@@ -304,10 +304,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv (hx : 
   refine ⟨?_, fun t ht => ?_⟩
   · -- `w' = a⁻¹ (a w')` is a product of two bounded Hölder functions.
     have hA : ∀ y ∈ Icc x₀ x₁, ∀ z ∈ Icc x₀ x₁, edist y z ≤ (x₁ - x₀).toNNReal :=
-      fun y hy z hz => by
-        rw [edist_dist, Real.dist_eq]
-        exact ENNReal.ofReal_le_ofReal
-          (abs_sub_le_iff.2 ⟨by linarith [hy.2, hz.1], by linarith [hz.2, hy.1]⟩)
+      fun y hy z hz => (Metric.edist_le_ediam_of_mem hy hz).trans_eq (Real.ediam_Icc x₀ x₁)
     have hinv := (haH.of_le hA hβα).inv₀ (Real.toNNReal_pos.2 hlam) fun t ht => by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hlam.le,
         Real.norm_of_nonneg (ha0 t ht).le]
@@ -322,9 +319,8 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv (hx : 
     · simp only [smul_eq_mul]
       rw [inv_mul_cancel_left₀ (ha0 t ht).ne']
     rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (by positivity)]
-    simp only [NNReal.coe_add, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_rpow,
-      Real.coe_toNNReal _ hlam.le, Real.coe_toNNReal _ hL.le, Real.coe_toNNReal _ hS0,
-      Real.coe_toNNReal _ (inv_nonneg.2 hlam.le), ENNReal.coe_toNNReal_eq_toReal]
+    push_cast [Real.coe_toNNReal _ hlam.le, Real.coe_toNNReal _ hL.le, Real.coe_toNNReal _ hS0,
+      Real.coe_toNNReal _ (inv_nonneg.2 hlam.le)]
     exact hhol
   · -- The supremum bound: `λ |w'| ≤ |a w'| ≤ S`.
     have h := hGS t ht
