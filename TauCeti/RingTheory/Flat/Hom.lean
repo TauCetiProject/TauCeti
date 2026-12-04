@@ -55,12 +55,12 @@ theorem lTensorHomToHomLTensor_bijective [Module.FinitePresentation R M] [Module
   -- Composition with a linear map on the source commutes with the comparison maps.
   have hcπ : LinearMap.lcomp R (P ⊗[R] Q) π ∘ₗ lTensorHomToHomLTensor (RingHom.id R) M P Q =
       lTensorHomToHomLTensor (RingHom.id R) (Fin n → R) P Q ∘ₗ (LinearMap.lcomp R Q π).lTensor P :=
-    TensorProduct.ext' fun _ _ ↦ rfl
+    TensorProduct.ext' fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
   have hcg :
       LinearMap.lcomp R (P ⊗[R] Q) g ∘ₗ lTensorHomToHomLTensor (RingHom.id R) (Fin n → R) P Q =
         lTensorHomToHomLTensor (RingHom.id R) (Fin m → R) P Q ∘ₗ
           (LinearMap.lcomp R Q g).lTensor P :=
-    TensorProduct.ext' fun _ _ ↦ rfl
+    TensorProduct.ext' fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
   have hπQ := LinearMap.lcomp_injective_of_surjective (S := R) (N := Q) π hπ
   have hπPQ := LinearMap.lcomp_injective_of_surjective (S := R) (N := P ⊗[R] Q) π hπ
   exact LinearMap.bijective_of_bijective_of_injective_of_left_exact

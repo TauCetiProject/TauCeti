@@ -47,27 +47,18 @@ namespace localCohomology
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] (N : Type u) [AddCommGroup N]
   [Module R N] [Module.Flat R N] (J : Ideal R) (i : ℕ) (M : ModuleCat.{u} R)
 
-/-- `ModuleCat.tensorExtEquiv` as an isomorphism of modules, with `ModuleCat.tensorExt` as its
-forward map. -/
-private def tensorExtIso (X : ModuleCat.{u} R) [Module.Finite R X] :
-    ModuleCat.of R (N ⊗[R] Abelian.Ext.{u} X M i) ≅
-      ModuleCat.of R (Abelian.Ext.{u} X (ModuleCat.of R (N ⊗[R] M)) i) where
-  hom := ModuleCat.ofHom (ModuleCat.tensorExt N X M i)
-  inv := ModuleCat.ofHom (ModuleCat.tensorExtEquiv N X M i).symm.toLinearMap
-  hom_inv_id := ModuleCat.hom_ext <| LinearMap.ext fun t ↦ by
-    simp [← ModuleCat.tensorExtEquiv_apply]
-  inv_hom_id := ModuleCat.hom_ext <| LinearMap.ext fun t ↦ by
-    simp [← ModuleCat.tensorExtEquiv_apply]
-
 /-- The terms `N ⊗[R] Extⁱ(R ⧸ Jᵗ, M) ≅ Extⁱ(R ⧸ Jᵗ, N ⊗[R] M)` of the comparison, natural in
 `t`. -/
 private def tensorDiagramIso :
     (diagram (idealPowersDiagram J) i ⋙ (evaluation _ _).obj M) ⋙
         tensorLeft (ModuleCat.of R N) ≅
       diagram (idealPowersDiagram J) i ⋙ (evaluation _ _).obj (ModuleCat.of R (N ⊗[R] M)) :=
-  NatIso.ofComponents (fun t ↦ tensorExtIso N i M (ModuleCat.of R (R ⧸ J ^ t.unop.unop)))
-    fun _ ↦ ModuleCat.hom_ext
-      (ModuleCat.precompOfLinear_comp_tensorExt N (Abelian.Ext.mk₀ _) (zero_add i)).symm
+  NatIso.ofComponents
+    (fun t ↦ (ModuleCat.tensorExtEquiv N (ModuleCat.of R (R ⧸ J ^ t.unop.unop)) M i).toModuleIso)
+    fun _ ↦ by
+      simp only [LinearEquiv.toModuleIso_hom, ModuleCat.tensorExtEquiv_toLinearMap]
+      exact ModuleCat.hom_ext
+        (ModuleCat.precompOfLinear_comp_tensorExt N (Abelian.Ext.mk₀ _) (zero_add i)).symm
 
 /-- **Local cohomology commutes with flat tensor products.** For a flat module `N` over a
 Noetherian ring `R`, `N ⊗[R] H^i_J(M) ≅ H^i_J(N ⊗[R] M)`. On each term `Extⁱ(R ⧸ Jᵗ, M)` of the
@@ -94,6 +85,8 @@ theorem whiskerLeft_ι_tensorIso_hom (t : ℕᵒᵖᵒᵖ) :
         (colimit.ι (diagram (idealPowersDiagram J) i) t).app (ModuleCat.of R (N ⊗[R] M)) :=
   by
   rw [tensorIso]
-  exact IsColimit.comp_coconePointsIsoOfNatIso_hom _ _ (tensorDiagramIso N J i M) t
+  exact (IsColimit.comp_coconePointsIsoOfNatIso_hom _ _ (tensorDiagramIso N J i M) t).trans
+    (congrArg (· ≫ _) ((LinearEquiv.toModuleIso_hom _).trans
+      (congrArg ModuleCat.ofHom ModuleCat.tensorExtEquiv_toLinearMap)))
 
 end localCohomology

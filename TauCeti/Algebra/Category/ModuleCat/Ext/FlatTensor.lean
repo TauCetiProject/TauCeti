@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.FiveLemma
@@ -28,7 +29,8 @@ morphism of the long exact sequences in the first variable.
 When `R` is Noetherian, `X` is finite and `N` is flat, it is bijective
 (`ModuleCat.tensorExt_bijective`, `ModuleCat.tensorExtEquiv`): `Ext` out of a finite module
 commutes with flat tensor products in the coefficients. In degree zero this is the statement for
-linear maps out of a finitely presented module (`TensorProduct.lTensorHomToHomLTensor_bijective`).
+linear maps out of a finitely presented module (`TensorProduct.lTensorHomToHomLTensor_bijective`),
+which holds over any commutative ring (`ModuleCat.tensorExt_zero_bijective`).
 In higher degrees it follows by dimension shifting: for a surjection `Rᵐ → X` with kernel `K`,
 which is finite as `R` is Noetherian, the long exact sequences give exact rows
 `Extⁿ(Rᵐ, -) → Extⁿ(K, -) → Extⁿ⁺¹(X, -) → 0`, tensoring with `N` preserves the first, and the five
@@ -89,7 +91,7 @@ variable {N}
 /-- In degree zero, `ModuleCat.tensorExt` is bijective for `X` finitely presented and `N` flat:
 through `Ext⁰ = Hom` it is the map `N ⊗[R] (X →ₗ[R] Y) → (X →ₗ[R] N ⊗[R] Y)` of
 `TensorProduct.lTensorHomToHomLTensor_bijective`. -/
-private theorem tensorExt_zero_bijective [Module.Flat R N] (X Y : ModuleCat.{u} R)
+theorem tensorExt_zero_bijective [Module.Flat R N] (X Y : ModuleCat.{u} R)
     [Module.FinitePresentation R X] : Function.Bijective (tensorExt N X Y 0) := by
   let e₁ : Ext.{u} X Y 0 ≃ₗ[R] (X →ₗ[R] Y) := Ext.linearEquiv₀.trans homLinearEquiv
   let e₂ : Ext.{u} X (of R (N ⊗[R] Y)) 0 ≃ₗ[R] (X →ₗ[R] N ⊗[R] Y) :=
@@ -97,11 +99,17 @@ private theorem tensorExt_zero_bijective [Module.Flat R N] (X Y : ModuleCat.{u} 
   have key : tensorExt N X Y 0 ∘ₗ (e₁.lTensor N).symm.toLinearMap =
       e₂.symm.toLinearMap ∘ₗ lTensorHomToHomLTensor (RingHom.id R) X N Y :=
     TensorProduct.ext' fun x g ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
-      simp [e₁, e₂, Ext.mk₀_comp_mk₀]
-      -- Both sides are `Ext.mk₀` of the map `y ↦ x ⊗ g y`, written once as a composite of linear
-      -- maps and once through `lTensorHomToHomLTensor`, which is defined as that composite.
-      rfl
+      have hs : ((homLinearEquiv (S := R)).symm g).hom = g :=
+        (homLinearEquiv (S := R)).apply_symm_apply g
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+        LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, tensorExt_tmul, e₁, e₂,
+        LinearEquiv.trans_symm, LinearEquiv.trans_apply, Ext.linearEquiv₀_symm_apply,
+        Ext.mk₀_comp_mk₀]
+      refine congrArg Ext.mk₀ (hom_ext (LinearMap.ext fun y ↦ ?_))
+      rw [hom_comp, LinearMap.comp_apply, hs, hom_ofHom, TensorProduct.mk_apply]
+      -- On the right, `homLinearEquiv.symm` is `ofHom`, so the underlying map is that of
+      -- `lTensorHomToHomLTensor`.
+      exact (lTensorHomToHomLTensor_apply x g y).symm
   have h : Function.Bijective (tensorExt N X Y 0 ∘ₗ (e₁.lTensor N).symm.toLinearMap) := by
     rw [key]
     exact e₂.symm.bijective.comp (TensorProduct.lTensorHomToHomLTensor_bijective X N Y)
@@ -155,5 +163,11 @@ theorem tensorExtEquiv_apply [IsNoetherianRing R] [Module.Flat R N] {X Y : Modul
     [Module.Finite R X] {n : ℕ} (t : N ⊗[R] Ext.{u} X Y n) :
     tensorExtEquiv N X Y n t = tensorExt N X Y n t :=
   LinearEquiv.ofBijective_apply _ _
+
+@[simp]
+theorem tensorExtEquiv_toLinearMap [IsNoetherianRing R] [Module.Flat R N] {X Y : ModuleCat.{u} R}
+    [Module.Finite R X] {n : ℕ} :
+    (tensorExtEquiv N X Y n).toLinearMap = tensorExt N X Y n :=
+  LinearMap.ext tensorExtEquiv_apply
 
 end ModuleCat
