@@ -47,10 +47,9 @@ theorem finitePresentation_iff {X Y : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ Y) :
 
 instance : (finitePresentation R).IsStableUnderBaseChange where
   of_isPullback sq hg := by
-    have hpo := sq.flip.unop.map (forget₂ (CommAlgCat.{u} R) CommRingCat.{u})
-    simp only [CommAlgCat.forget₂_commRingCat_map] at hpo
     exact (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff.mpr
-      RingHom.finitePresentation_isStableUnderBaseChange).of_isPushout hpo.flip hg
+      RingHom.finitePresentation_isStableUnderBaseChange).of_isPushout
+        (isPushout_of_isPullback sq.flip) hg
 
 instance : (finitePresentation R).IsMultiplicative where
   id_mem X := by

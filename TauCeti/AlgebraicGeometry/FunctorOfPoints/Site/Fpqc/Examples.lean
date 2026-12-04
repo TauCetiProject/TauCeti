@@ -17,7 +17,8 @@ The localization `ℤ → ℚ` is flat, but it does not cover `Spec ℤ` in the 
 a single map that covers is surjective on prime spectra
 (`TauCeti.CommAlgCat.comap_surjective_of_generate_singleton_mem_fpqcTopology`), and no prime of
 `ℚ` lies over the prime `(2)` of `ℤ`, since `2` is a unit in `ℚ`. In particular `ℤ → ℚ` is not
-faithfully flat. This is one of the checks of the algebraic affine sites.
+faithfully flat. So flatness alone does not make a map an fpqc cover: surjectivity on prime
+spectra is needed as well.
 
 ## Main declarations
 

@@ -169,8 +169,7 @@ instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
   mem_coverings_of_isPullback {ι} S X f hf Y g P p₁ p₂ h := by
     obtain ⟨hflat, s, hs⟩ := (ofArrows_mem_fpqcPrecoverage_iff f).mp hf
     -- Pullbacks in the affine site are pushouts of rings.
-    have hpo (i : ι) := (h i).unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})
-    simp only [_root_.CommAlgCat.forget₂_commRingCat_map] at hpo
+    have hpo (i : ι) := (isPushout_of_isPullback (h i)).flip
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
       ⟨fun i ↦ CommRingCat.flat.of_isPushout (hpo i).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
