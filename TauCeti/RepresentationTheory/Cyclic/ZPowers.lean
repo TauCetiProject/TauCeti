@@ -136,14 +136,11 @@ In additive notation this is twisted conjugacy `b = c + a - τ c`. -/
 theorem zpowersRepresentation_mk_eq_mk_iff {a b : A} :
     Coinvariants.mk τ.zpowersRepresentation a = Coinvariants.mk τ.zpowersRepresentation b ↔
       ∃ c, c + a - τ c = b := by
+  have h (c : A) :
+      ((τ.toIntLinearEquiv : A →ₗ[ℤ] A) - LinearMap.id : A →ₗ[ℤ] A) c = τ c - c := by simp
   rw [Coinvariants.mk_eq_iff, coinvariantsKer_zpowersRepresentation]
-  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩, ?_⟩
-  · simp only [LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, coe_toIntLinearEquiv,
-      LinearMap.id_coe, id_eq] at hc
-    rw [← sub_eq_zero, show c + a - τ c - b = a - b - (τ c - c) by abel, hc, sub_self]
-  · rintro ⟨c, rfl⟩
-    exact ⟨c, by simp only [LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
-      coe_toIntLinearEquiv, LinearMap.id_coe, id_eq]; abel⟩
+  simp only [LinearMap.mem_range, h]
+  exact exists_congr fun c ↦ by grind
 
 end AddEquiv
 
