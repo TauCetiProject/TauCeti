@@ -139,7 +139,7 @@ theorem diracNonlinearFourierBoundary_eq_of_integrable (x : ℝ) :
     (continuousOn_diracScatteringRhoLimit_of_integrable hq) x
 
 /-- For a potential integrable on `[0, ∞)`, `q^*` is continuous. -/
-theorem continuous_diracNonlinearFourierBoundary :
+theorem continuous_diracNonlinearFourierBoundary_of_integrable :
     Continuous (diracNonlinearFourierBoundary q) := by
   rw [funext (diracNonlinearFourierBoundary_eq_of_integrable hq)]
   exact (continuousOn_diracScatteringRhoLimit_of_integrable hq).comp_continuous
@@ -147,7 +147,7 @@ theorem continuous_diracNonlinearFourierBoundary :
 
 /-- For a potential integrable on `[0, ∞)`, `q^*` is the uniform limit on `ℝ` of the reflection
 ratios `ρ(t, x) = b(t, x) / a(t, x)` as `t → ∞`. -/
-theorem tendstoUniformly_diracScatteringRho_diracNonlinearFourierBoundary :
+theorem tendstoUniformly_diracScatteringRho_diracNonlinearFourierBoundary_of_integrable :
     TendstoUniformly (fun t (x : ℝ) ↦ diracScatteringRho q t x)
       (diracNonlinearFourierBoundary q) atTop := by
   have h := (tendstoUniformlyOn_diracScatteringRho_of_integrable hq).comp ((↑) : ℝ → ℂ)
@@ -157,7 +157,7 @@ theorem tendstoUniformly_diracScatteringRho_diracNonlinearFourierBoundary :
   exact h
 
 /-- For a potential integrable on `[0, ∞)`, `q^*(x) → 0` as `|x| → ∞`. -/
-theorem tendsto_diracNonlinearFourierBoundary_cocompact :
+theorem tendsto_diracNonlinearFourierBoundary_cocompact_of_integrable :
     Tendsto (diracNonlinearFourierBoundary q) (cocompact ℝ) (𝓝 0) := by
   rw [funext (diracNonlinearFourierBoundary_eq_of_integrable hq)]
   refine (tendsto_diracScatteringRhoLimit_cocompact_of_integrable hq).comp ?_
