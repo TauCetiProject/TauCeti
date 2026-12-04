@@ -25,44 +25,48 @@ nondegeneracy `TauCeti.IsNondegenerateFixedPt` of fixed points of its time-`T` m
 * The Hamiltonian vector field is jointly smooth in time and position
   (`TauCeti.contMDiff_hamiltonianVectorField_isotropicOscillator`), and its flow from time `s` to
   time `t` is the evolution for the time `t - s`
-  (`TauCeti.timeDependentFlowOf_isotropicOscillator`).
+  (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`).
 * A curve is a `T`-periodic solution exactly when it is the orbit of its starting point and that
   point is the equilibrium `0` or `T` is a multiple of the period `2π / ν`
   (`TauCeti.mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff`). So when `T` is
   not a multiple of `2π / ν`, the only `T`-periodic solution is the constant one at `0`
   (`TauCeti.periodicSolutions_hamiltonianVectorField_isotropicOscillator`).
-* The time-`T` map, a linear map, fixes `x` exactly when `x = 0` or `T` is a multiple of
-  `2π / ν` (`TauCeti.isFixedPt_timeDependentFlowOf_isotropicOscillator_iff`). When `T` is not
-  such a multiple, `1` is not an eigenvalue of it, so its fixed point `0` is nondegenerate
-  (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator`); when it is, the
-  time-`T` map is the identity and, for nontrivial `V`, no fixed point is nondegenerate
-  (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator_iff`).
+* The time-`T` map, a linear map, fixes `x` exactly when `x = 0` or `T` is a multiple of `2π / ν`
+  (`TauCeti.isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`).
+  When `T` is not such a multiple, `1` is not an eigenvalue of it, so its fixed point `0` is
+  nondegenerate
+  (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`);
+  when it is, the time-`T` map is the identity and, for nontrivial `V`, no fixed point is
+  nondegenerate
+  (`isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`).
 
 For `m = ν = 1` the Hamiltonian is `(‖q‖² + ‖p‖²) / 2`
 (`TauCeti.centralForceHamiltonian_one_one`) and the flow is the rotation
 `(q, p) ↦ (cos t q + sin t p, -sin t q + cos t p)` of period `2π`. Since `1` is not a multiple of
 `2π`, its only `1`-periodic orbit is the constant orbit at `0`
 (`TauCeti.periodicSolutions_hamiltonianVectorField_unitOscillator`), and this orbit is
-nondegenerate (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_unitOscillator`). On the plane
-`V = ℝ`, in the complex coordinate `z = q + i p`, the time-`t` map is multiplication by `e^{-it}`
-(`TauCeti.timeDependentFlowOf_unitOscillator_complex`): the time-one map, which is its own
-differential, is the rotation through the angle `1`, with eigenvalues `e^{± i}` over `ℂ`, neither
-of which is `1`.
+nondegenerate
+(`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_unitOscillator`).
+On the plane `V = ℝ`, in the complex coordinate `z = q + i p`, the time-`t` map is multiplication
+by `e^{-it}` (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_unitOscillator_complex`): the
+time-one map, which is its own differential, is the rotation through the angle `1`, with
+eigenvalues `e^{± i}` over `ℂ`, neither of which is `1`.
 
 ## Main results
 
-* `TauCeti.timeDependentFlowOf_isotropicOscillator`: the flow is the explicit evolution.
+* `TauCeti.timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`: the flow is the
+  explicit evolution.
 * `TauCeti.mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff`,
   `TauCeti.periodicSolutions_hamiltonianVectorField_isotropicOscillator`: the periodic solutions.
-* `TauCeti.isFixedPt_timeDependentFlowOf_isotropicOscillator_iff`,
-  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator`,
-  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator_iff`:
+* `TauCeti.isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`,
+  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`,
+  `isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`:
   fixed points of the time-`T` maps and their nondegeneracy.
 * `TauCeti.periodicSolutions_hamiltonianVectorField_unitOscillator`,
-  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_unitOscillator`,
-  `TauCeti.timeDependentFlowOf_unitOscillator_complex`: the oscillator `(‖q‖² + ‖p‖²) / 2` has
-  the constant orbit at `0` as its only, nondegenerate, `1`-periodic orbit, and on the plane its
-  flow is multiplication by `e^{-it}`.
+  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_unitOscillator`,
+  `TauCeti.timeDependentFlowOf_hamiltonianVectorField_unitOscillator_complex`: the oscillator
+  `(‖q‖² + ‖p‖²) / 2` has the constant orbit at `0` as its only, nondegenerate, `1`-periodic
+  orbit, and on the plane its flow is multiplication by `e^{-it}`.
 
 ## References
 
@@ -113,8 +117,8 @@ private theorem hasMFDerivAt_of_eq_isotropicOscillatorEvolution (hm : m ≠ 0) (
 
 /-- **The flow of the isotropic oscillator.** For `m ν ≠ 0`, the maximal time-dependent flow of the
 Hamiltonian vector field of the isotropic oscillator, from time `s` to time `t`, is its explicit
-evolution for the time `t - s`; in particular it is defined for all times. -/
-theorem timeDependentFlowOf_isotropicOscillator (hm : m ≠ 0) (hν : ν ≠ 0)
+evolution for the time `t - s`. -/
+theorem timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (hm : m ≠ 0) (hν : ν ≠ 0)
     (s t : ℝ) (x : V × V) :
     timeDependentFlowOf (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t x =
@@ -142,7 +146,7 @@ theorem mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff (hm
     have hγ' : γ = fun t ↦ isotropicOscillatorEvolution m ν t (γ 0) := funext fun t ↦ by
       rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt
           (contMDiff_hamiltonianVectorField_isotropicOscillator (V := V) m ν) hγ 0 t,
-        timeDependentFlowOf_isotropicOscillator hm hν, sub_zero]
+        timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator hm hν, sub_zero]
     refine ⟨hγ', or_iff_not_imp_left.2 fun h0 ↦
       (isotropicOscillatorEvolution_eq_self_iff hm hν h0 T).1 ?_⟩
     have h := hT 0
@@ -178,13 +182,13 @@ theorem periodicSolutions_hamiltonianVectorField_isotropicOscillator (hm : m ≠
 
 /-- For `m ν ≠ 0`, the time-`T` map of the isotropic oscillator fixes `x` exactly when `x` is the
 equilibrium `0` or `T` is a multiple of the period `2π / ν`. -/
-theorem isFixedPt_timeDependentFlowOf_isotropicOscillator_iff
+theorem isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff
     (hm : m ≠ 0) (hν : ν ≠ 0) (s t : ℝ) {x : V × V} :
     IsFixedPt (timeDependentFlowOf (fun _ ↦
         (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) x ↔
       x = 0 ∨ t - s ∈ AddSubgroup.zmultiples (2 * π / ν) := by
-  rw [IsFixedPt, timeDependentFlowOf_isotropicOscillator hm hν]
+  rw [IsFixedPt, timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator hm hν]
   by_cases hx : x = 0
   · simp [hx]
   · rw [isotropicOscillatorEvolution_eq_self_iff hm hν hx, or_iff_right hx]
@@ -193,12 +197,13 @@ theorem isFixedPt_timeDependentFlowOf_isotropicOscillator_iff
 and `t - s` not a multiple of the period `2π / ν`, the origin is a nondegenerate fixed point of the
 flow of the isotropic oscillator from time `s` to time `t`: this flow is a linear map without the
 eigenvalue `1`. -/
-theorem isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator
+theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator
     (hm : m ≠ 0) (hν : ν ≠ 0) {s t : ℝ} (h : t - s ∉ AddSubgroup.zmultiples (2 * π / ν)) :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
         (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) 0 := by
-  have hflow := funext (timeDependentFlowOf_isotropicOscillator (V := V) hm hν s t)
+  have hflow :=
+    funext (timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (V := V) hm hν s t)
   rw [hflow]
   set L := isotropicOscillatorEvolution (V := V) m ν (t - s)
   rw [L.hasFDerivAt.isNondegenerateFixedPt_iff_injective_id_sub (by simp [IsFixedPt]),
@@ -214,21 +219,22 @@ a point `x` is a nondegenerate fixed point of the flow of the isotropic oscillat
 time `t` exactly when `x` is the equilibrium `0` and `t - s` is not a multiple of the period
 `2π / ν`. At a multiple of the period the flow is the identity, whose fixed points are all
 degenerate. -/
-theorem isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator_iff
+theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff
     [Nontrivial V] (hm : m ≠ 0) (hν : ν ≠ 0) {s t : ℝ} {x : V × V} :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
         (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) x ↔
       x = 0 ∧ t - s ∉ AddSubgroup.zmultiples (2 * π / ν) := by
   refine ⟨fun hx ↦ ?_, fun ⟨hx, h⟩ ↦ hx ▸
-    isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator hm hν h⟩
-  have hfix := (isFixedPt_timeDependentFlowOf_isotropicOscillator_iff
+    isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator hm hν h⟩
+  have hfix := (isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff
     (V := V) hm hν s t).1 hx.isFixedPt
   -- At a multiple of the period the flow is the identity, so `1 - dφ` vanishes.
   have h : t - s ∉ AddSubgroup.zmultiples (2 * π / ν) := by
     intro h
     obtain ⟨v, hv⟩ := exists_ne (0 : V × V)
-    have hflow := funext (timeDependentFlowOf_isotropicOscillator (V := V) hm hν s t)
+    have hflow :=
+      funext (timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (V := V) hm hν s t)
     rw [hflow] at hx
     set L := isotropicOscillatorEvolution (V := V) m ν (t - s)
     have hinj := (L.hasFDerivAt.isNondegenerateFixedPt_iff_injective_id_sub hx.isFixedPt).1 hx
@@ -248,19 +254,6 @@ theorem centralForceHamiltonian_one_one :
   simp only [centralForceHamiltonian_apply]
   ring
 
-/-- `1` is not a multiple of `2π`. -/
-private theorem one_notMem_zmultiples_two_mul_pi :
-    (1 : ℝ) ∉ AddSubgroup.zmultiples (2 * π / 1) := by
-  rintro ⟨n, hn⟩
-  dsimp only at hn
-  rw [zsmul_eq_mul, div_one] at hn
-  rcases lt_trichotomy n 0 with h | rfl | h
-  · have : (n : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h
-    nlinarith [pi_pos]
-  · simp at hn
-  · have : (1 : ℝ) ≤ n := by exact_mod_cast h
-    nlinarith [two_le_pi]
-
 /-- **The only `1`-periodic orbit of `(‖q‖² + ‖p‖²) / 2` is the equilibrium.** The Hamiltonian flow
 of `(‖q‖² + ‖p‖²) / 2` on `V × V`, the isotropic oscillator of unit mass and unit frequency, is the
 rotation of period `2π`, so its only `1`-periodic solution is the constant curve at `0`. -/
@@ -268,31 +261,37 @@ theorem periodicSolutions_hamiltonianVectorField_unitOscillator :
     periodicSolutions (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 1 = {fun _ ↦ 0} := by
   rw [← centralForceHamiltonian_one_one]
-  exact periodicSolutions_hamiltonianVectorField_isotropicOscillator one_ne_zero one_ne_zero
-    one_notMem_zmultiples_two_mul_pi
+  refine periodicSolutions_hamiltonianVectorField_isotropicOscillator one_ne_zero one_ne_zero
+    fun ⟨n, hn⟩ ↦ (one_ne_zero : (1 : ℝ) ≠ 0) ?_
+  -- `1 ∈ 2πℤ` would give `cos 1 = 1`, but `0` is the only such point of `(-2π, 2π)`.
+  refine (cos_eq_one_iff_of_lt_of_lt (by linarith [pi_pos]) (by linarith [two_le_pi])).1 ?_
+  exact (cos_eq_one_iff 1).2 ⟨n, by simpa using hn⟩
 
 /-- **The equilibrium of `(‖q‖² + ‖p‖²) / 2` is a nondegenerate `1`-periodic orbit.** The origin is
 a nondegenerate fixed point of the time-one map of the Hamiltonian flow of `(‖q‖² + ‖p‖²) / 2` on
 `V × V`, the rotation through the angle `1`. -/
-theorem isNondegenerateFixedPt_timeDependentFlowOf_unitOscillator :
+theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_unitOscillator :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
         (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 0 1) 0 := by
   rw [← centralForceHamiltonian_one_one]
-  exact isNondegenerateFixedPt_timeDependentFlowOf_isotropicOscillator
-    one_ne_zero one_ne_zero (by simpa using one_notMem_zmultiples_two_mul_pi)
+  refine isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator
+    one_ne_zero one_ne_zero fun ⟨n, hn⟩ ↦ (one_ne_zero : (1 : ℝ) ≠ 0) ?_
+  -- `1 ∈ 2πℤ` would give `cos 1 = 1`, but `0` is the only such point of `(-2π, 2π)`.
+  refine (cos_eq_one_iff_of_lt_of_lt (by linarith [pi_pos]) (by linarith [two_le_pi])).1 ?_
+  exact (cos_eq_one_iff 1).2 ⟨n, by simpa using hn⟩
 
 /-- **The flow of `(q² + p²) / 2` on the plane is multiplication by `e^{-it}`.** In the complex
 coordinate `z = q + i p` of the plane `ℝ × ℝ`, the time-`t` map of the Hamiltonian flow of
 `(q² + p²) / 2`, the isotropic oscillator of unit mass and unit frequency, is the rotation
 `z ↦ e^{-it} z`. -/
-theorem timeDependentFlowOf_unitOscillator_complex (t : ℝ) (z : ℂ) :
+theorem timeDependentFlowOf_hamiltonianVectorField_unitOscillator_complex (t : ℝ) (z : ℂ) :
     Complex.equivRealProd.symm (timeDependentFlowOf (fun _ ↦
         (stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
           fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 0 t (Complex.equivRealProd z)) =
       Complex.exp (-(t * Complex.I)) * z := by
   rw [← centralForceHamiltonian_one_one,
-    timeDependentFlowOf_isotropicOscillator one_ne_zero one_ne_zero]
+    timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator one_ne_zero one_ne_zero]
   apply Complex.ext <;>
     simp [isotropicOscillatorEvolution_apply, Complex.exp_re, Complex.exp_im, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re, add_comm]
