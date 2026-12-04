@@ -12,12 +12,12 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 /-!
 # Dominant morphisms of proper integral curves
 
-A dominant map of proper integral curves is finite. Its generic fiber is supported
-at the generic point, and each other fiber is a proper closed subset of the source curve.
+A dominant map of proper integral curves over a field is finite: each of its fibres is finite,
+so it is quasi-finite, and a proper quasi-finite morphism is finite.
 
 ## References
 
-* [Stacks Project, Tag 0CCL](https://stacks.math.columbia.edu/tag/0AYU).
+* [Stacks Project, Tag 0CCL](https://stacks.math.columbia.edu/tag/0CCL).
 * Adapted from QPainleve (Apache-2.0),
   [Curves/Morphism](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Curves/Morphism.lean).
 -/

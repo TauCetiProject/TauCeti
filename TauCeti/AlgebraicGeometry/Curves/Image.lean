@@ -13,9 +13,9 @@ import TauCeti.Topology.KrullDimension.Irreducible
 /-!
 # Scheme-theoretic images of proper integral curves
 
-A map from a proper integral curve to a separated scheme locally of finite type
-over the ground field has a proper integral scheme-theoretic image. When the image has more
-than one point it is itself a curve.
+When a map from a proper integral curve to a separated scheme locally of finite type over the
+ground field is nonconstant, meaning that its scheme-theoretic image has more than one point,
+that image is again a proper integral curve.
 
 ## References
 

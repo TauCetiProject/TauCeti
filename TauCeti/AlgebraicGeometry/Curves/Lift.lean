@@ -20,7 +20,7 @@ numerical properties on the source of a proper surjection.
 
 ## References
 
-* [Stacks Project, Tag 0B2L](https://stacks.math.columbia.edu/tag/0BET).
+* [Stacks Project, Tag 0B2L](https://stacks.math.columbia.edu/tag/0B2L).
 -/
 
 public section
