@@ -10,22 +10,23 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.RingTheory.Polynomial.GaussNorm
+import TauCeti.Analysis.Polynomial.Ultra
 
 /-!
 # Ultrametric coefficient bounds for monic polynomial factors
 
-Over an ultrametric normed ring `R` with multiplicative norm and `‖1‖ = 1`, Gauss's lemma
+Over an ultrametric normed ring `R` with multiplicative norm, Gauss's lemma
 (`Polynomial.gaussNorm_mul`) shows that multiplying a polynomial `p` by a monic polynomial `q`
 cannot decrease its coefficient sup norm, so any coefficient bound `≤ η` or `< η` on `p * q`
 transfers back to `p` (`Polynomial.Monic.norm_coeff_le_of_mul`,
 `Polynomial.Monic.norm_coeff_lt_of_mul`).
 
 Over an ultrametric normed field `K`, combining this with the strict ultrametric evaluation bound
-on the closed unit ball yields an integral-multiple criterion: if `q` is monic, `r` has
-coefficients of norm at most `1`, `p * q` and `p' * q` are both congruent to `r` coefficientwise
-modulo `{a : K | ‖a‖ < 1}`, and `1 ≤ ‖p'.eval x‖` at a point `x` with `‖x‖ ≤ 1`, then `p` divides
-a polynomial `e` with coefficients of norm at most `1` and `e.eval x = 1`
-(`Polynomial.Monic.exists_dvd_eval_eq_one`).
+on the closed unit ball (`Polynomial.norm_eval_lt_of_forall_norm_coeff_lt`) yields an
+integral-multiple criterion: if `q` is monic, `r` has coefficients of norm at most `1`, `p * q`
+and `p' * q` are both congruent to `r` coefficientwise modulo `{a : K | ‖a‖ < 1}`, and
+`1 ≤ ‖p'.eval x‖` at a point `x` with `‖x‖ ≤ 1`, then `p` divides a polynomial `e` with
+coefficients of norm at most `1` and `e.eval x = 1` (`Polynomial.Monic.exists_dvd_eval_eq_one`).
 
 ## Main results
 
@@ -53,38 +54,45 @@ open IsUltrametricDist
 
 section NormedRing
 
-variable {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClass R] [IsUltrametricDist R]
+variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
-/-- Over an ultrametric normed ring with multiplicative norm and `‖1‖ = 1`, if `q` is monic and
-every coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
+/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
+coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
 theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η := by
-  let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-  have hv (a : R) : v a = ‖a‖ := rfl
-  have hv_le (f : R[X]) (k : ℕ) : ‖f.coeff k‖ ≤ f.gaussNorm v 1 := by
-    simpa [hv] using f.le_gaussNorm v zero_le_one k
-  obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
-  calc ‖p.coeff i‖ = ‖p.coeff i‖ * ‖q.coeff q.natDegree‖ := by simp [hq]
-    _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
-        mul_le_mul (hv_le p i) (hv_le q q.natDegree) (norm_nonneg _)
-          (p.gaussNorm_nonneg v zero_le_one)
-    _ = (p * q).gaussNorm v 1 :=
-        (Polynomial.gaussNorm_mul (v := v) isNonarchimedean_norm one_pos p q).symm
-    _ = ‖(p * q).coeff j‖ := by simpa [hv] using hj
-    _ ≤ η := h j
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
+  · have h1 : ‖(1 : R)‖ = 1 :=
+      mul_left_cancel₀ (norm_ne_zero_iff.2 one_ne_zero) (by rw [← norm_mul, mul_one, mul_one])
+    let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
+    have hv (a : R) : v a = ‖a‖ := rfl
+    have hv_le (f : R[X]) (k : ℕ) : ‖f.coeff k‖ ≤ f.gaussNorm v 1 := by
+      simpa [hv] using f.le_gaussNorm v zero_le_one k
+    obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
+    calc ‖p.coeff i‖ = ‖p.coeff i‖ * ‖q.coeff q.natDegree‖ := by
+          rw [hq.coeff_natDegree, h1, mul_one]
+      _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
+          mul_le_mul (hv_le p i) (hv_le q q.natDegree) (norm_nonneg _)
+            (p.gaussNorm_nonneg v zero_le_one)
+      _ = (p * q).gaussNorm v 1 :=
+          (Polynomial.gaussNorm_mul (v := v) isNonarchimedean_norm one_pos p q).symm
+      _ = ‖(p * q).coeff j‖ := by simpa [hv] using hj
+      _ ≤ η := h j
 
-/-- Over an ultrametric normed ring with multiplicative norm and `‖1‖ = 1`, if `q` is monic and
-every coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has
-norm strictly less than `η`. -/
+/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
+coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has norm
+strictly less than `η`. -/
 theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ < η) (i : ℕ) : ‖p.coeff i‖ < η := by
-  let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-  have hv (a : R) : v a = ‖a‖ := rfl
-  obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
-  have hle (k : ℕ) : ‖(p * q).coeff k‖ ≤ ‖(p * q).coeff j‖ := by
-    simpa [hv, hj] using (p * q).le_gaussNorm v zero_le_one k
-  exact (hq.norm_coeff_le_of_mul hle i).trans_lt (h j)
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
+  · let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
+    have hv (a : R) : v a = ‖a‖ := rfl
+    obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
+    have hle (k : ℕ) : ‖(p * q).coeff k‖ ≤ ‖(p * q).coeff j‖ := by
+      simpa [hv, hj] using (p * q).le_gaussNorm v zero_le_one k
+    exact (hq.norm_coeff_le_of_mul hle i).trans_lt (h j)
 
 end NormedRing
 
@@ -103,15 +111,8 @@ theorem exists_dvd_eval_eq_one {K : Type*} [NormedField K] [IsUltrametricDist K]
   have hdiff_prod (i : ℕ) : ‖((p' - p) * q).coeff i‖ < 1 := by
     rw [show (p' - p) * q = (p' * q - r) - (p * q - r) by ring, coeff_sub, sub_eq_add_neg]
     exact (norm_add_le_max _ _).trans_lt (by rw [norm_neg]; exact max_lt (hp'q i) (hpq i))
-  have hdiff_x : ‖(p' - p).eval x‖ < 1 := by
-    rw [eval_eq_sum_range]
-    obtain ⟨j, -, hj⟩ :=
-      exists_norm_finsetSum_le (Finset.range ((p' - p).natDegree + 1)) fun i ↦
-        (p' - p).coeff i * x ^ i
-    refine hj.trans_lt ?_
-    rw [norm_mul, norm_pow]
-    exact (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg x) hx)).trans_lt
-      (hq.norm_coeff_lt_of_mul hdiff_prod j)
+  have hdiff_x : ‖(p' - p).eval x‖ < 1 :=
+    (p' - p).norm_eval_lt_of_forall_norm_coeff_lt hx (hq.norm_coeff_lt_of_mul hdiff_prod)
   have hp_x : 1 ≤ ‖p.eval x‖ := by
     by_contra! hlt
     refine hp'.not_gt ?_
