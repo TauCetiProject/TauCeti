@@ -82,19 +82,9 @@ theorem mem_periodInvariants_dual_iff (ρ : Representation F G V) (x : B ⊗[F] 
     simpa only [ρ.dual.mem_periodInvariants_iff.mp hx g] using
       baseChangeEvaluation_periodAction ρ g x z
   · intro hφ
-    refine ρ.dual.mem_periodInvariants_iff.mpr fun g ↦ ?_
-    classical
-    let b := Module.Basis.ofVectorSpace F B
-    let e := (LinearEquiv.rTensor (Module.Dual F V) b.repr).trans
-      (TensorProduct.finsuppScalarLeft F (Module.Dual F V) _)
-    have he (y : B ⊗[F] Module.Dual F V) (i) (v : V) : e y i v =
-        b.repr (TauCeti.Module.Dual.baseChangeEvaluation (R := F) (A := B) (M := V) y
-          (1 ⊗ₜ[F] v)) i := by
-      induction y using TensorProduct.inductionOn with
-      | tmul a f => simp [e, Algebra.algebraMap_eq_smul_one, mul_comm]
-      | add _ _ h₁ h₂ => simp [h₁, h₂]
-    apply e.injective; ext i v
-    rw [he, he, baseChangeEvaluation_periodAction_apply, hφ g⁻¹ (1 ⊗ₜ[F] v), smul_inv_smul]
+    refine ρ.dual.mem_periodInvariants_iff.mpr fun g ↦
+      TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul fun v ↦ ?_
+    rw [baseChangeEvaluation_periodAction_apply, hφ g⁻¹ (1 ⊗ₜ[F] v), smul_inv_smul]
 
 end Invariants
 
