@@ -18,7 +18,8 @@ when the centres are distinct, and it contains every intersection point of the t
 file also records on which side of a second circle the points of such a circle lie, and that a
 real point of a circle centred at a real point `m` lies on the sphere of the same centre and
 radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the square of the
-extended norm `‖w‖ₑ` through `normSq` (`Complex.enorm_sq_eq_ofReal_normSq`).
+extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
+as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
 
 ## Main results
 
@@ -39,7 +40,8 @@ extended norm `‖w‖ₑ` through `normSq` (`Complex.enorm_sq_eq_ofReal_normSq`
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
-* `Complex.enorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
+* `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
+* `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
 -/
 
 public section
@@ -148,8 +150,14 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   nlinarith only [ha, hac, sq_abs c]
 
 /-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
-theorem enorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
+theorem eNorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), normSq_eq_norm_sq]
+
+/-- The fourth power of the extended norm of a complex number is the square of its squared norm,
+in `ℝ≥0∞`. -/
+theorem eNorm_pow_four_eq_ofReal_normSq_sq (w : ℂ) :
+    ‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2 := by
+  rw [← eNorm_sq_eq_ofReal_normSq, ← pow_mul]
 
 end Complex
 

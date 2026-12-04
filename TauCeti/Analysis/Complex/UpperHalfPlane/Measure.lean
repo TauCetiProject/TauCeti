@@ -184,8 +184,8 @@ theorem isQuasiInvariantWith_comap_coe_volume_specialLinearGroup :
   have h0 : (g 0 0 : ℂ) - g 1 0 * τ ≠ 0 := hd ▸ denom_ne_zero _ τ
   simp only [Matrix.GeneralLinearGroup.val_det_apply, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
     Matrix.SpecialLinearGroup.det_coe, abs_one, one_mul]
-  -- the density is `(Im τ / |w|² / Im τ)² = (|w|²)⁻²`, and `‖w‖ₑ ^ 2 = ENNReal.ofReal |w|²`
+  -- the density is `(Im τ / |w|² / Im τ)² = (|w|²)⁻²`; `‖w‖ₑ ^ 4` is `ENNReal.ofReal |w|²` squared
   rw [hd, div_div_cancel_left₀ τ.im_pos.ne', ENNReal.ofReal_inv_of_pos (Complex.normSq_pos.2 h0),
-    (by norm_num : 4 = 2 * 2), pow_mul, Complex.enorm_sq_eq_ofReal_normSq, ENNReal.inv_pow]
+    Complex.eNorm_pow_four_eq_ofReal_normSq_sq, ENNReal.inv_pow]
 
 end UpperHalfPlane

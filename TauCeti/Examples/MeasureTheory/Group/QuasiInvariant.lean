@@ -76,14 +76,14 @@ def z₀ : UpperHalfPlane :=
 `z₀ = 0.4 + 1.3 i` is `|2 - z₀|⁻⁴ = 16/289`. -/
 theorem density_specialLinearGroup_example :
     (‖(g₀ 0 0 : ℂ) - g₀ 1 0 * z₀‖ₑ ^ 4)⁻¹ = ENNReal.ofReal (16 / 289) := by
-  rw [(by norm_num : 4 = 2 * 2), pow_mul, Complex.enorm_sq_eq_ofReal_normSq]
+  rw [Complex.eNorm_pow_four_eq_ofReal_normSq_sq]
   norm_num [g₀, z₀, Complex.normSq_apply, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_inv_of_pos]
 
 /-- Negative control: the Jacobian factor `|c z + d|⁻⁴` of `g₀` itself, instead of `g₀⁻¹`, is not
 the density at `z₀`. -/
 theorem density_specialLinearGroup_example_ne :
     (‖(g₀ 1 0 : ℂ) * z₀ + g₀ 1 1‖ₑ ^ 4)⁻¹ ≠ ENNReal.ofReal (16 / 289) := by
-  rw [(by norm_num : 4 = 2 * 2), pow_mul, Complex.enorm_sq_eq_ofReal_normSq]
+  rw [Complex.eNorm_pow_four_eq_ofReal_normSq_sq]
   norm_num [g₀, z₀, Complex.normSq_apply, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_inv_of_pos]
 
 end TauCeti.QuasiInvariantChecks
