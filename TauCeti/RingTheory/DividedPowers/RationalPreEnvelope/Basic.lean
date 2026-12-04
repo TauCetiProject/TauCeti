@@ -50,8 +50,7 @@ semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-tors
 * `TauCeti.rationalPDPreEnvelope.le_iff`, `TauCeti.rationalPDPreEnvelope.induction`: inclusion
   criterion and induction principle for `rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `rationalPDPreEnvelope T J` is
-  `ℤ`-torsion-free; `TauCeti.rationalPDPreEnvelope.isSMulRegular_natCast`: hence it is
-  `p`-torsion-free for every `p ≠ 0`.
+  `ℤ`-torsion-free.
 * `TauCeti.rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
   `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`.
 * `AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope`: if `h : T →ₐ[ℤ] B` sends `J`
@@ -183,13 +182,6 @@ instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J
   have _ : Module.IsTorsionFree ℤ (T ⊗[ℤ] ℚ) :=
     Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ (T ⊗[ℤ] ℚ)
   exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
-
-/-- For `p ≠ 0`, `rationalPDPreEnvelope T J` is `p`-torsion-free: multiplication by `(p : ℤ)`
-is injective by `ℤ`-torsion-freeness, and it is multiplication by `p` in the ring. -/
-theorem isSMulRegular_natCast {p : ℕ} [NeZero p] :
-    IsSMulRegular (rationalPDPreEnvelope T J) (p : rationalPDPreEnvelope T J) := by
-  simpa only [map_natCast] using (isSMulRegular_algebraMap_iff (R := ℤ) (r := (p : ℤ))
-    (rationalPDPreEnvelope T J)).mpr (.of_ne_zero (Int.natCast_ne_zero.mpr (NeZero.ne p)))
 
 /-- The scalar tower of the pre-envelope acting on itself, registered directly: the
 generic subalgebra tower instance leads typeclass search through the ambient tensor

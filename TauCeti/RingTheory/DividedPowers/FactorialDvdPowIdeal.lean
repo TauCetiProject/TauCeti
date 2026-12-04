@@ -227,13 +227,12 @@ section TorsionFree
 
 variable {p : ℕ} {B : Type*} [CommRing B]
 
-/-- **A `p`-torsion-free ring with `p` in its Jacobson radical is `ℤ`-torsion-free.** If
-`n • x = 0` for a nonzero integer `n`, then with `N = n.natAbs` one has `(N : B) ∣ p ^ N`, since
-`N ∣ N !` and `(N ! : B) ∣ p ^ N` because `p ∈ 𝔡(B)`; hence `p ^ N • x = 0`, and
-`p`-torsion-freeness gives `x = 0`. This applies to `p`-adically complete rings, where `p` lies
-in the Jacobson radical by `IsAdicComplete.le_jacobson`. -/
+/-- **A `p`-torsion-free ring with `p` in its Jacobson radical is `ℤ`-torsion-free.** This
+covers `p`-adically complete `p`-torsion-free rings, by `IsAdicComplete.le_jacobson`. -/
 theorem isTorsionFree_int_of_isSMulRegular (hp : (p : B) ∈ Ring.jacobson B)
     (hreg : IsSMulRegular B (p : B)) : Module.IsTorsionFree ℤ B := by
+  -- If `n • x = 0` with `n ≠ 0`, then `N = n.natAbs` divides `N !`, which divides `p ^ N`
+  -- because `p ∈ 𝔡(B)`; so `p ^ N • x = 0`, and `p`-torsion-freeness gives `x = 0`.
   refine Module.IsTorsionFree.of_smul_eq_zero fun n x hx ↦ or_iff_not_imp_left.mpr fun hn ↦ ?_
   obtain ⟨c, hc⟩ := (Nat.cast_dvd_cast (Nat.dvd_factorial (Int.natAbs_pos.mpr hn) le_rfl)).trans
     (mem_factorialDvdPowIdeal.mp (natCast_mem_factorialDvdPowIdeal hp) n.natAbs)
