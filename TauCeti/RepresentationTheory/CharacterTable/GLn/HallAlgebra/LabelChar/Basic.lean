@@ -101,6 +101,7 @@ theorem labelChar_C_mul {a : k} (ha : a ≠ 0) (c : k[X]) :
   rw [map_mul, labelChar_C T ha, one_mul]
 
 /-- Normalizing a polynomial does not change `Ξ_c`. -/
+@[simp]
 theorem labelChar_normalize [DecidableEq k] (c : k[X]) :
     labelChar T (normalize c) = labelChar T c := by
   obtain ⟨a, ha, h_eq⟩ := Polynomial.isUnit_iff.mp (Units.isUnit (normUnit c))
