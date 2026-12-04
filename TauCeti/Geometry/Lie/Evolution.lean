@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
@@ -45,15 +47,19 @@ evolution satisfies the cocycle law
 `rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u`
 (`TauCeti.rightEvolution_mul_rightEvolution`), so `rightEvolution I G a t s` is the inverse of
 `rightEvolution I G a s t` (`TauCeti.rightEvolution_symm`), and it is jointly `C^n` in both times
-when `a` is `C^n` and multiplication is `C^(n + 1)` (`TauCeti.contMDiff_rightEvolution`).
+when `a` is `C^n` and multiplication is `C^(n + 1)`, for `1 ≤ n` finite or `∞`
+(`TauCeti.contMDiff_rightEvolution`).
 
 For a constant coefficient `v` the right evolution is the exponential, `exp ((t - s) v)`
 (`TauCeti.rightEvolution_const`), because the one-parameter subgroup `t ↦ exp (t v)` is an integral
-curve of the right-invariant field `v^R` as well as of the left-invariant field `v^L`.
+curve of the right-invariant field `v^R` as well as of the left-invariant field `v^L`
+(`TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`).
 
-In a local section of a principal bundle, the horizontal lifts of a path `γ` of the base for a
-principal connection with local potential `A` solve the group equation with coefficient
-`a t = -A (γ' t)`, so by completeness they exist over the whole interval of the path.
+The motivation is parallel transport. In a local section of a principal bundle, the horizontal lifts
+of a path `γ` of the base for a principal connection with local potential `A` solve the group
+equation with coefficient `a t = -A (γ' t)`. The results here apply when this coefficient is `C¹`,
+for instance for a `C²` path and a `C¹` potential; for a `C¹` or piecewise `C¹` path the coefficient
+is only continuous, and that case, like the horizontal lifts themselves, is not treated here.
 
 ## Main definitions
 
@@ -70,8 +76,6 @@ principal connection with local potential `A` solve the group equation with coef
   right evolution solves the group equation, and every solution is a right translate of it.
 * `TauCeti.rightEvolution_mul_rightEvolution`, `TauCeti.rightEvolution_symm`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
-* `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
-  one-parameter subgroup of `v` is an integral curve of `v^R`.
 * `TauCeti.rightEvolution_const`: the right evolution of a constant curve is the exponential.
 
 ## References
@@ -97,18 +101,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-
-/-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
-time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
-theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffMul I n G]
-    (hmn : m + 1 ≤ n) {a : ℝ → E} (ha : ContDiff ℝ m a) :
-    let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent m
-      (fun p : ℝ × G ↦
-        (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) := by
-  intro
-  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).comp
-    ((ha.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
 variable (I G) in
 /-- The **right evolution** of a curve `a` in the Lie algebra: the value at time `t` of the solution
@@ -150,30 +142,13 @@ theorem timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem {g : G}
       timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t (g * k) =
         timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g *
           k := by
-  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
     (by norm_num) ha
-  obtain ⟨b₁, b₂, hs, ht, hdom⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  -- The right translate by `k` of the trajectory through `g` solves the equation.
-  have hγ (u : ℝ) (hu : u ∈ Ioo b₁ b₂) :
-      HasMFDerivAt 𝓘(ℝ, ℝ) I (fun r ↦ timeDependentFlowOf X s r g * k) u
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u g * k))) := by
-    have hcurve := hasMFDerivAt_timeDependentFlowOf hX (hdom u hu)
-    have hmul : HasMFDerivAt I I (· * k) (timeDependentFlowOf X s u g)
-        (mfderiv I I (· * k) (timeDependentFlowOf X s u g)) :=
-      (mdifferentiableAt_mul_right (a := k) (b := timeDependentFlowOf X s u g)).hasMFDerivAt
-    have hder : (mfderiv I I (· * k) (timeDependentFlowOf X s u g)).comp
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u g))) =
-          (1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u g * k)) := by
-      rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-        ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-        ContinuousLinearMap.comp_toSpanSingleton]
-      exact congrArg _ (mfderiv_mul_right_mulRightInvariantVectorField (a u) _ k)
-    exact (hmul.comp u hcurve).congr_mfderiv hder
-  have hmem := mem_timeDependentFlowDomain_of_hasMFDerivAt hγ hs ht
-  have heq := timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ hs ht
-  simp only [timeDependentFlowOf_self] at hmem heq
-  exact ⟨hmem, heq⟩
+  -- Right translation by `k` relates the field `(a u)^R` to itself, so it intertwines the flow.
+  have hf : MDifferentiable I I (· * k) := contMDiff_mul_right.mdifferentiable one_ne_zero
+  have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x k
+  exact ⟨hf.mem_timeDependentFlowDomain hX hXY h,
+    (hf.apply_timeDependentFlowOf hX hX hXY h).symm⟩
 
 /-- Whether the flow of `t ↦ (a t)^R` from time `s` reaches time `t` does not depend on the initial
 point. -/
@@ -294,45 +269,9 @@ section Constant
 variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
   [BoundarylessManifold I G]
 
-/-- **One-parameter subgroups are integral curves of right-invariant fields.** The one-parameter
-subgroup `t ↦ exp (t v)`, the integral curve through `1` of the left-invariant field `v^L`, is also
-an integral curve of the right-invariant field `v^R`: since `exp ((r + t) v) = exp (r v) exp (t v)`,
-its velocity at `t` is `dR_(exp (t v)) v`. -/
-theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField
-    (v : GroupLieAlgebra I G) :
-    IsMIntegralCurve (mulInvariantIntegralCurve v 1) (mulRightInvariantVectorField v) := by
-  have : ContMDiffMul I 1 G :=
-    ContMDiffMul.of_le (m := 1) (n := minSmoothness ℝ 3) (by norm_num)
-  intro t
-  set γ := mulInvariantIntegralCurve (I := I) v 1
-  -- Near `t`, `γ` is the right translate by `γ t` of the curve `u ↦ γ (u - t)` through `1`.
-  have hγ : γ = fun u ↦ γ (u + -t) * γ t := funext fun u ↦ by
-    rw [← mulInvariantIntegralCurve_add, neg_add_cancel_right]
-  have hcurve := HasMFDerivAt.comp_add_right (z := t)
-    (isMIntegralCurve_mulInvariantIntegralCurve v 1 (t + -t))
-  have hmul : HasMFDerivAt I I (· * γ t) (γ (t + -t)) (mfderiv I I (· * γ t) (γ (t + -t))) :=
-    mdifferentiableAt_mul_right.hasMFDerivAt
-  have h1 : γ (t + -t) = 1 := by
-    rw [add_neg_cancel]
-    exact mulInvariantIntegralCurve_zero v 1
-  -- At `1`, right translation by `γ t` carries `v^L 1 = v` to `v^R (γ t)`.
-  have hpt : ∀ x : G, x = 1 → mfderiv I I (· * γ t) x (mulInvariantVectorField v x) =
-      mulRightInvariantVectorField v (γ t) := by
-    rintro x rfl
-    rw [mulInvariantVectorField_one]
-    exact (mulRightInvariantVectorField_apply v (γ t)).symm
-  have heq : (mfderiv I I (· * γ t) (γ (t + -t))).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulInvariantVectorField v (γ (t + -t)))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField v (γ t)) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton]
-    exact congrArg _ (hpt _ h1)
-  have hder := (hmul.comp t hcurve).congr_mfderiv heq
-  exact hder.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ congrFun hγ u)
-
 /-- **The right evolution of a constant curve is the exponential.** For a constant coefficient
 `v`, the solution of `g' = dR_g v` with `g s = 1` is `exp ((t - s) v)` at time `t`. -/
+@[simp]
 theorem rightEvolution_const (v : GroupLieAlgebra I G) (s t : ℝ) :
     rightEvolution I G (fun _ ↦ v) s t = mulInvariantExp (I := I) ((t - s) • v) := by
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (I := I) (G := G) (n := minSmoothness ℝ 3)
