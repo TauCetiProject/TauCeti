@@ -91,6 +91,7 @@ theorem stableSymmetricProj_stableMsymm_eq_zero_iff [Nontrivial R] (d : ℕ) (μ
 
 /-- **The unit of the symmetric functions is the monomial symmetric function of the empty
 partition.** -/
+@[simp]
 theorem stableMsymm_indiscrete_zero :
     stableMsymm R (Nat.Partition.indiscrete 0) = stableSymmetricOne R :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
@@ -129,6 +130,14 @@ index `μ`. -/
 theorem stableMsymmBasis_repr_stableMsymm (μ : n.Partition) :
     (stableMsymmBasis R n).repr (stableMsymm R μ) = Finsupp.single μ 1 := by
   rw [← stableMsymmBasis_apply, Module.Basis.repr_self]
+
+/-- The monomial coordinates of the unit of the symmetric functions: `1 = m_∅` is the basis vector
+of the empty partition. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableSymmetricOne :
+    (stableMsymmBasis R 0).repr (stableSymmetricOne R) =
+      Finsupp.single (Nat.Partition.indiscrete 0) 1 := by
+  rw [← stableMsymm_indiscrete_zero, stableMsymmBasis_repr_stableMsymm]
 
 /-- **The coefficients of a specialization are monomial coordinates**: in any alphabet `Fin d`,
 the coefficient of `x^e` in the specialization of a symmetric function of degree `n` is its
