@@ -111,6 +111,8 @@ theorem not_nonempty_splitting_zmodFour :
   rintro ⟨s⟩
   -- The ends are `ℤ/2` by the two-column isomorphisms, in any total degree.
   obtain ⟨⟨e₁⟩, ⟨e₃⟩, -⟩ := nonempty_isos_twoColumns 0
+  -- The composite ends in `ModuleCat.of ℤ (ZMod 2 × ZMod 2)`, which is the underlying object
+  -- `kleinFiltration.X` of the `ofSubmodules` filtration by definition.
   exact not_nonempty_iso ⟨s.isoBinaryBiproduct ≪≫ biprod.mapIso e₁ e₃ ≪≫
     ModuleCat.biprodIsoProd _ _⟩
 
