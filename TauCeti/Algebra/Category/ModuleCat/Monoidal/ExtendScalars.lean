@@ -87,11 +87,30 @@ theorem δ_extendScalarsComp'_hom_app (M N : ModuleCat.{u} R₁) :
       (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app (M ⊗ N) ≫
         (extendScalars f₂₃).map (δ (extendScalars f₁₂) M N) ≫
           δ (extendScalars f₂₃) ((extendScalars f₁₂).obj M) ((extendScalars f₁₂).obj N) := by
-  rw [← cancel_epi (μ (extendScalars f₁₃) M N), Functor.Monoidal.μ_δ_assoc,
-    NatTrans.IsMonoidal.tensor_assoc, Functor.LaxMonoidal.comp_μ, Category.assoc,
-    ← Functor.map_comp_assoc, Functor.Monoidal.μ_δ, CategoryTheory.Functor.map_id, Category.id_comp,
-    Functor.Monoidal.μ_δ]
-  exact (Category.comp_id _).symm
+  rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app, Functor.OplaxMonoidal.comp_δ]
+
+/-- The unitor `extendScalarsId'` is a monoidal natural isomorphism. -/
+instance {R : Type u} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R) :
+    NatTrans.IsMonoidal (extendScalarsId'.{u} hf).hom := by
+  subst hf
+  simp only [extendScalarsId'_rfl]
+  refine NatTrans.IsMonoidal.of_oplax _ ?_ fun M N ↦ ?_
+  · ext r
+    -- `erw`: the element `1 ⊗ₜ r` is typed in extension of scalars along `RingHom.id R`, while
+    -- the evaluation lemmas are stated through `f.toAlgebra`; the two agree up to unfolding.
+    erw [ConcreteCategory.comp_apply, extendScalarsId_hom_app_one_tmul]
+    let := (RingHom.id R).toAlgebra
+    exact ((ConcreteCategory.congr_hom (extendScalars_η (RingHom.id R)) _).trans
+      ((TensorProduct.AlgebraTensorModule.rid_tmul R r (1 : R)).trans (mul_one r))).symm
+  · ext t
+    induction t using TensorProduct.inductionOn with
+    | tmul m n =>
+      -- `erw` for the same reason as above.
+      erw [ConcreteCategory.comp_apply, extendScalarsId_hom_app_one_tmul,
+        ConcreteCategory.comp_apply, extendScalars_δ_tmul, MonoidalCategory.tensorHom_tmul,
+        extendScalarsId_hom_app_one_tmul, extendScalarsId_hom_app_one_tmul]
+    | add t t' ht ht' =>
+      erw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
 
 /-- The unitor `extendScalarsId'` commutes with the comonoidal structure maps `δ` of extension of
 scalars. -/
@@ -101,19 +120,8 @@ theorem δ_extendScalarsId'_hom_app {R : Type u} [CommRing R] {f : R →+* R}
     δ (extendScalars.{u, u, u} f) M N ≫
         ((extendScalarsId' hf).hom.app M ⊗ₘ (extendScalarsId' hf).hom.app N) =
       (extendScalarsId' hf).hom.app (M ⊗ N) := by
-  subst hf
-  simp only [extendScalarsId'_rfl]
-  ext t
-  induction t using TensorProduct.inductionOn with
-  | tmul m n =>
-    -- `erw`: after `ext`, the element `1 ⊗ₜ (m ⊗ₜ n)` is typed in extension of scalars along
-    -- `RingHom.id R`, while the evaluation lemmas are stated through `f.toAlgebra`; the two agree
-    -- only up to unfolding.
-    erw [ConcreteCategory.comp_apply, extendScalars_δ_tmul, MonoidalCategory.tensorHom_tmul,
-      extendScalarsId_hom_app_one_tmul, extendScalarsId_hom_app_one_tmul,
-      extendScalarsId_hom_app_one_tmul]
-  | add t t' ht ht' =>
-    erw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
+  rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app]
+  exact Category.comp_id _
 
 end ModuleCat
 
