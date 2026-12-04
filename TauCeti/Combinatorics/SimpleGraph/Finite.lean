@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Finite simple graphs
@@ -33,6 +34,7 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   vertices adjacent to both endpoints.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
+* `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
 * `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
@@ -101,6 +103,13 @@ theorem Iso.sum_neighborFinset_comp {W R : Type*} [Fintype V] [Fintype W]
     (fun j ↦ by
       simpa only [mem_neighborFinset, RelIso.coe_fn_toEquiv] using e.map_adj_iff.symm)
     (fun _ _ ↦ by rw [RelIso.coe_fn_toEquiv])
+
+/-- An isomorphism of finite simple graphs preserves the multiset of vertex degrees. -/
+theorem Iso.map_degree_univ {W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} [G.LocallyFinite] [H.LocallyFinite]
+    (e : G ≃g H) :
+    univ.val.map (fun v ↦ H.degree v) = univ.val.map (fun v ↦ G.degree v) := by
+  exact (Multiset.map_univ_val_eq_of_equiv e.toEquiv (fun v ↦ (e.degree_eq v).symm)).symm
 
 /-- **A sum over the oriented edges can be read from either endpoint.** Adjacency is symmetric, so
 summing `F i j` over the neighbours `j` of each vertex `i` is summing it over the neighbours `i`
