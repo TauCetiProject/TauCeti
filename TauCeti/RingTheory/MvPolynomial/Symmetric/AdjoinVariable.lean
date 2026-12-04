@@ -128,7 +128,7 @@ theorem degree_modByMonic_symmetricRootPolynomial_lt
 
 /-- A polynomial with symmetric coefficients vanishes at a variable precisely when
 it is divisible by the symmetric root polynomial. -/
-theorem aeval_X_eq_zero_iff_dvd_symmetricRootPolynomial (a : Fin n)
+theorem aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd (a : Fin n)
     (p : Polynomial (symmetricSubalgebra (Fin n) R)) :
     Polynomial.aeval (X a : MvPolynomial (Fin n) R) p = 0 ↔
       symmetricRootPolynomial R n ∣ p := by
@@ -199,7 +199,7 @@ noncomputable def symmetricVariableIsAdjoinRoot (a : Fin n) :
   ker_map := by
     ext p
     rw [RingHom.mem_ker, ← Subalgebra.coe_eq_zero, Polynomial.aeval_subalgebra_coe,
-      aeval_X_eq_zero_iff_dvd_symmetricRootPolynomial, Ideal.mem_span_singleton]
+      aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd, Ideal.mem_span_singleton]
   monic := monic_symmetricRootPolynomial
 
 /-- The specified root in the quotient presentation is the chosen variable. -/
