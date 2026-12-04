@@ -290,6 +290,15 @@ noncomputable def demazureSymmetric (h : i ≠ j) :
 theorem demazureSymmetric_apply (h : i ≠ j) (f : MvPolynomial σ R) :
     demazureSymmetric R h f = demazure R h f := (rfl)
 
+/-- Divided differences over symmetric polynomials square to zero. -/
+@[simp]
+theorem demazureSymmetric_mul_self (h : i ≠ j) :
+    demazureSymmetric R h * demazureSymmetric R h = 0 := by
+  apply LinearMap.ext
+  intro f
+  simp only [mul_apply_eq_comp, demazureSymmetric_apply, demazure_demazure,
+    LinearMap.zero_apply]
+
 /-- Dividing the square of the first variable gives the sum of the transposed variables. -/
 @[simp]
 theorem demazure_X_left_sq (h : i ≠ j) : demazure R h (X i ^ 2) = X i + X j := by

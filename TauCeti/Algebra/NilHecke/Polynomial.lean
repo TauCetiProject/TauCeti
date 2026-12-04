@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Basic
-public import TauCeti.RingTheory.MvPolynomial.Demazure
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
