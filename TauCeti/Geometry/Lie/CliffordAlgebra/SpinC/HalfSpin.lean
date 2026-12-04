@@ -254,6 +254,11 @@ theorem smul_def (x : SpinC) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
       (realSpinCHalfSpinSmoothHom o hQ b ρ ε x (linearEquiv o hQ b ρ ε ψ)) := by
   rw [LinearEquiv.eq_symm_apply, linearEquiv_smul]
 
+/-- The central circle acts on half-spinors with weight one, `[1, z] • ψ = z ψ`. -/
+theorem ofCircle_smul (z : Circle) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
+    spinCGroup.ofCircle _ hpos z • ψ = (z : ℂ) • ψ :=
+  (linearEquiv o hQ b ρ ε).injective (by simp [realSpinCHalfSpinSmoothHom_ofCircle])
+
 instance : SMulCommClass SpinC ℂ (SpinCHalfSpinor o hQ b ρ ε) where
   smul_comm x c ψ := (linearEquiv o hQ b ρ ε).injective <| by
     simp only [linearEquiv_smul, map_smul]
@@ -284,9 +289,8 @@ instance : ContinuousSMul SpinC (SpinCHalfSpinor o hQ b ρ ε) :=
 theorem fundamentalLinearMap_realCentralLift (t : ℝ) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
     TauCeti.fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)
       (spinCGroup.realCentralLift 4 hpos t) ψ = ((t : ℂ) * Complex.I) • ψ := by
-  rw [spinCGroup.fundamentalLinearMap_realCentralLift 4 hpos 1 (fun z ψ ↦
-      (linearEquiv o hQ b ρ ε).injective (by simp [realSpinCHalfSpinSmoothHom_ofCircle])) t ψ,
-    Nat.cast_one, one_mul]
+  rw [spinCGroup.fundamentalLinearMap_realCentralLift 4 hpos 1
+      (fun z ψ ↦ by rw [ofCircle_smul, zpow_one]) t ψ, Int.cast_one, one_mul]
 
 /-- The action of `g` on the half-spinor model, as a linear map, has the determinant of the
 half-spin representation at `g`. -/

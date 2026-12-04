@@ -372,6 +372,22 @@ private theorem covariantDerivative_apply_eq_symmL
 
 /-! ### Complex linearity -/
 
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+  [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F] in
+/-- The inverse at `x` of the chart of the associated bundle at `x` commutes with the scalars `𝕜`
+of the representation when `G` acts `𝕜`-linearly, since the charts are then `𝕜`-linear. -/
+theorem trivializationAt_symmL_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass G 𝕜 F] (x : B) (c : 𝕜) (f : F) :
+    (trivializationAt F (AssociatedBundle G P F) x).symmL ℝ x (c • f) =
+      c • (trivializationAt F (AssociatedBundle G P F) x).symmL ℝ x f := by
+  have : (trivializationAt F (AssociatedBundle G P F) x).IsLinear 𝕜 := by
+    rw [trivializationAt_eq_localTriv]
+    exact localTriv_isLinear x
+  set e := trivializationAt F (AssociatedBundle G P F) x
+  have hxV : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
+  rw [e.symmL_apply hxV, e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV,
+    ← e.symmₗ_apply (R := 𝕜) hxV, map_smul]
+
 /-- **The induced covariant derivative is linear over the scalars of the representation.** If `G`
 acts linearly on `F` for a field of scalars `𝕜` over `ℝ`, then `∇(c • σ) = c • ∇σ` at every point
 where `σ` is differentiable. For a complex representation, such as the spinor representation of
@@ -401,8 +417,7 @@ theorem covariantDerivative_const_smul {𝕜 : Type*} [NontriviallyNormedField �
     covariantDerivative_apply_eq_symmL A hu (.of_forall fun _ ↦ rfl), mvfderiv_const_smul hu,
     smul_apply]
   set ξ : GroupLieAlgebra IG G := localPotential A x v
-  rw [fundamentalLinearMap_apply_smul, ← smul_add, e.symmL_apply hxV,
-    e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV, ← e.symmₗ_apply (R := 𝕜) hxV, map_smul]
+  rw [fundamentalLinearMap_apply_smul, ← smul_add, trivializationAt_symmL_smul]
 
 /-! ### Translation by a scalar form pulled back from the base -/
 
@@ -447,12 +462,6 @@ theorem covariantDerivative_add_mpullback_proj_apply {𝕜 : Type*} [Nontriviall
     covariantDerivative (A + SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
         (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) σ x v =
       covariantDerivative A σ x v + c • σ x := by
-  -- The charts of the associated bundle are `𝕜`-linear, since `G` acts `𝕜`-linearly.
-  have : (trivializationAt F (AssociatedBundle G P F) x).IsLinear 𝕜 := by
-    rw [trivializationAt_eq_localTriv]
-    exact localTriv_isLinear x
-  set e := trivializationAt F (AssociatedBundle G P F) x
-  have hxV : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   -- The flat parts agree; the connection terms differ by the action of `a x v`.
   rw [covariantDerivative_apply, covariantDerivative_apply, add_apply, add_apply, add_assoc,
     connectionTerm_apply_apply, connectionTerm_apply_apply, localPotential_add,
@@ -464,8 +473,8 @@ theorem covariantDerivative_add_mpullback_proj_apply {𝕜 : Type*} [Nontriviall
     map_add _ _ _
   rw [hsplit, LinearMap.add_apply, map_add, hc]
   congr 2
-  rw [e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV, map_smul, e.symmₗ_apply hxV,
-    ← e.symmL_apply (R := ℝ) hxV, e.symmL_continuousLinearMapAt hxV]
+  rw [trivializationAt_symmL_smul, Trivialization.symmL_continuousLinearMapAt _
+    (FiberBundle.mem_baseSet_trivializationAt' x)]
 
 /-! ### Parallel sections of fixed vectors -/
 

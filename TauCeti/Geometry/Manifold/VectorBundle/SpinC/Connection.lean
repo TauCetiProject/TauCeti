@@ -55,6 +55,8 @@ values act by scalars is `TauCeti.AssociatedBundle.covariantDerivative_add_mpull
 
 ## Main results
 
+* `CliffordAlgebra.spinCGroup.fundamentalLinearMap_realDetLiftForm_apply`: on a representation of
+  central weight `k`, the central lift of `a` acts by `k i a / 2`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_realDetLiftForm`: translating a
   connection form by the central lift of a one-form gives a connection form.
 * `CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`: the
@@ -125,17 +127,31 @@ theorem adjointContinuousLinearMap_realDetLiftForm_apply (g : G) (a : SmoothForm
   exact (congrArg (fun y ↦ Lie.adjointContinuousLinearMap («I» := IC) g y) h).trans
     ((adjointContinuousLinearMap_realCentralLift n hQ g _).trans h.symm)
 
+/-- **The central lift of `a` acts with the weight of a representation.** If the central circle
+acts on a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • w = z ^ k • w`, then
+the central lift of `a` acts on `V` by multiplication by `k i a(v) / 2`. -/
+theorem fundamentalLinearMap_realDetLiftForm_apply {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] [DistribMulAction G V]
+    [SMulCommClass G ℝ V] [ContMDiffSMul IC 𝓘(ℝ, V) 1 G V] (k : ℤ)
+    (hk : ∀ (z : Circle) (w : V), ofCircle _ hQ z • w = ((z : ℂ) ^ k) • w)
+    (a : SmoothForm IB B ℝ 1) (x : B) (v : Fin 1 → TangentSpace IB x) (w : V) :
+    fundamentalLinearMap IC G V ((realDetLiftForm n hQ a).val x v) w =
+      ((k : ℂ) * a.val x v / 2 * Complex.I) • w := by
+  have h := realDetLiftForm_apply n hQ a x v
+  refine (congrArg (fun y ↦ fundamentalLinearMap IC G V y w) h).trans
+    ((fundamentalLinearMap_realCentralLift n hQ k hk _ w).trans ?_)
+  congr 1
+  push_cast
+  ring
+
 /-- The central lift of `a` acts on the determinant fiber by multiplication by `i a(v)`. -/
 theorem fundamentalLinearMap_realDetLiftForm_apply_detFiber (a : SmoothForm IB B ℝ 1) (x : B)
     (v : Fin 1 → TangentSpace IB x) (w : DetFiber n hQ) :
     fundamentalLinearMap IC G (DetFiber n hQ) ((realDetLiftForm n hQ a).val x v) w =
       ((a.val x v : ℂ) * Complex.I) • w := by
-  have h := realDetLiftForm_apply n hQ a x v
-  refine (congrArg (fun y ↦ fundamentalLinearMap IC G (DetFiber n hQ) y w) h).trans
-    ((fundamentalLinearMap_realCentralLift_detFiber n hQ _ w).trans ?_)
-  congr 1
-  push_cast
-  ring
+  rw [fundamentalLinearMap_realDetLiftForm_apply n hQ 2
+    (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) a x v w, Int.cast_ofNat,
+    mul_div_cancel_left₀ _ two_ne_zero]
 
 end CliffordAlgebra.spinCGroup
 
@@ -225,12 +241,8 @@ theorem SpinCHalfSpinor.fundamentalLinearMap_realDetLiftForm_apply (a : SmoothFo
     fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)
         ((spinCGroup.realDetLiftForm 4 hpos a).val x v) ψ =
       ((a.val x v : ℂ) / 2 * Complex.I) • ψ := by
-  have h := spinCGroup.realDetLiftForm_apply 4 hpos a x v
-  refine (congrArg (fun y ↦ fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε) y ψ)
-    h).trans ((SpinCHalfSpinor.fundamentalLinearMap_realCentralLift o hQ b ρ ε _ ψ).trans ?_)
-  congr 1
-  push_cast
-  ring
+  rw [spinCGroup.fundamentalLinearMap_realDetLiftForm_apply 4 hpos 1
+    (fun z ψ ↦ by rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]) a x v ψ, Int.cast_one, one_mul]
 
 /-- **The `Spinᶜ` connection on spinors changes by `i a / 2`.** Translating a connection form `A`
 on a principal `Spinᶜ(4)`-bundle by the central lift of a real one-form `a`, which changes the
