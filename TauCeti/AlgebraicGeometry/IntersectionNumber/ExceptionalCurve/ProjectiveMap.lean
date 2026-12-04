@@ -57,8 +57,7 @@ private theorem exists_closedPoint_preimage_eq (hE : E.IsExceptionalCurveOfFirst
   let V (j : I) := Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X j)
   have hmem (j : I) (x : X) : g x ∈ V j ↔ x ∈ L.obj.nonvanishingLocus (s j) := by
     rw [← Scheme.Hom.mem_preimage, L.projectiveMap_preimage_basicOpen]
-  have hV : IsAffineOpen (V i) :=
-    Proj.isAffineOpen_basicOpen _ _ (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos
+  have hV : IsAffineOpen (V i) := Proj.isAffineOpen_basicOpen_X R i
   have hland : Set.range (E.subschemeι ≫ g) ⊆ V i := by
     rintro _ ⟨z, rfl⟩
     exact (hmem i _).mpr (hi z.property)
@@ -116,8 +115,7 @@ theorem exists_projective_morphism_with_exceptional_fiber_of_sections
   let g := L.projectiveMap s c hcover
   have hg : g ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R) = f := by
     rw [L.projectiveMap_toSpecCoeff]
-    -- The coefficient homomorphism is the global section map via the affine comparison.
-    change X.toSpecΓ ≫ Spec.map ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop) = f
+    simp only [c, CommRingCat.ofHom_hom]
     rw [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc,
       toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
   have : IsProper (g ≫ Proj.toSpecCoeff _) := hg ▸ ‹IsProper f›
@@ -131,7 +129,7 @@ theorem exists_projective_morphism_with_exceptional_fiber_of_sections
   obtain ⟨j, hj⟩ := (ha x).mp hx
   have hjpre := L.projectiveMap_preimage_basicOpen s c hcover (a j)
   exact g.quasiFiniteAt_of_isAffineOpen_preimage
-    (Proj.isAffineOpen_basicOpen _ _ (MvPolynomial.X_mem_homogeneousSubmodule (a j)) one_pos)
+    (Proj.isAffineOpen_basicOpen_X R (a j))
     (hjpre.symm ▸ haffine j)
     (g.mem_preimage.mp (hjpre.symm ▸ hj))
 

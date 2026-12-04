@@ -103,8 +103,7 @@ private theorem sectionRatio_mem_sections_comap
     exact hz
   let q := Scheme.fromSpecResidueField _ p
   have hr : r ∈ q.ker.sections V := by
-    have hV : IsAffineOpen V :=
-      Proj.isAffineOpen_basicOpen _ _ (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos
+    have hV : IsAffineOpen V := Proj.isAffineOpen_basicOpen_X R i
     rw [q.ker.sections_eq_ideal ⟨V, hV⟩, q.ker_apply]
     apply RingHom.mem_ker.mpr
     apply eq_zero_of_basicOpen_eq_bot

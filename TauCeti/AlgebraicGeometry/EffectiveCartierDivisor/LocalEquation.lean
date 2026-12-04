@@ -54,9 +54,8 @@ theorem stalkIdeal_eq_span_sheafι_of_mem_nonvanishingLocus (E : X.IdealSheafDat
       refine ⟨r, ?_⟩
       have h : E.sheafι.app W (r • v) = b :=
         (congrArg (E.sheafι.app W) hr).trans (E.sheafι_app_sectionMk b hb')
-      exact h.symm.trans (by
-        have hmul := Hom.app_smul (E.sheafι : E.sheaf ⟶ 𝟙_ X.Modules) (U := W) r v
-        exact hmul.trans (mul_comm r a))
+      rw [← h, Hom.app_smul (E.sheafι : E.sheaf ⟶ 𝟙_ X.Modules)]
+      exact mul_comm r a
     · exact (Ideal.span_singleton_le_iff_mem _).mpr
         ((E.sections_eq_ideal ⟨W, hW⟩) ▸ E.sheafι_app_mem W v)
   rw [E.stalkIdeal_eq_map ⟨W, hW⟩ x hxW, hspan, Ideal.map_span, Set.image_singleton]
