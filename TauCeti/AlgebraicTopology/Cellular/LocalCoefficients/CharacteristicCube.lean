@@ -119,12 +119,6 @@ private theorem twistedCubicalSingularHomologyIso_hom_characteristicCube_eq
       (twistedCubicalCycleOfCube_congr (hc' := mapsTo_characteristicCube_boundary (m + 1) j) hcid
         (eqToHom_apply_heq _ a))
   refine (congrArg _ (congrArg _ hcyc.symm)).trans ?_
-  have hπ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
-    (twistedCubicalChainComplexMap (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
-      (mapsTo_characteristicCube_boundary (m + 1) j)) (skeletonSystem C L (m + 1 + 1))) (m + 1))
-    (twistedCubicalCycleOfCube (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1))
-      (eqToHom (skeletonSystem_obj_characteristicCube_eq L j) a))
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hπ
   have hmap := ConcreteCategory.congr_hom
     (TopPair.twistedCubicalSingularHomologyIso_hom_naturality_map (cubeBoundaryPairHom
       (characteristicCube C (m + 1) j) (mapsTo_characteristicCube_boundary (m + 1) j))
@@ -132,7 +126,10 @@ private theorem twistedCubicalSingularHomologyIso_hom_characteristicCube_eq
     (((cubeBoundaryPair.{u} (m + 1)).twistedCubicalChainComplex _).homologyπ (m + 1)
       (twistedCubicalCycleOfCube (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1))
         (eqToHom (skeletonSystem_obj_characteristicCube_eq L j) a)))
-  rw [← hπ, ← ConcreteCategory.comp_apply]
+  rw [← elementwise_of% HomologicalComplex.homologyπ_naturality
+    (twistedCubicalChainComplexMap (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
+      (mapsTo_characteristicCube_boundary (m + 1) j)) (skeletonSystem C L (m + 1 + 1))) (m + 1),
+    ← ConcreteCategory.comp_apply]
   refine hmap.trans ?_
   rw [ConcreteCategory.comp_apply]
   -- The cube is a cube of the model only up to unfolding the cube pair, so the computation on the
@@ -191,13 +188,6 @@ private lemma pullback_map_default_heq (L : LocalCoefficientSystem.{u, u, u} R (
         ((characteristicCube C (m + 1) j).pathClass 0
           (diskHomeomorphCube.{u} (m + 1) (diskCenter.{u} (m + 1))))) a := by
   -- Both paths are images of the same path class of the cube, between equal points.
-  have happ {x x' y y' : FundamentalGroupoid (TopCat.of C)} (hx : x = x') (hy : y = y')
-      {p : x ⟶ y} {p' : x' ⟶ y'} (hp : p ≍ p') {b : L.obj x} {b' : L.obj x'} (hb : b ≍ b') :
-      L.map p b ≍ L.map p' b' := by
-    subst hx hy
-    cases hp
-    cases hb
-    rfl
   have hx : FundamentalGroupoid.mk ((Hom.fst (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
       (mapsTo_characteristicCube_boundary (m + 1) j))) (upCube.{u} (m + 1) 0)) =
         FundamentalGroupoid.mk (characteristicCube C (m + 1) j 0) :=
@@ -209,7 +199,7 @@ private lemma pullback_map_default_heq (L : LocalCoefficientSystem.{u, u, u} R (
         (diskHomeomorphCube.{u} (m + 1) (diskCenter.{u} (m + 1)))) :=
     congrArg FundamentalGroupoid.mk ((cubeBoundaryPairHom_fst_apply _ _ _).trans
       (congrArg (characteristicCube C (m + 1) j) (diskBoundaryPairToCube_fst_apply_down _)))
-  exact happ (congrArg (FundamentalGroupoid.map (ContinuousMap.inclusion
+  exact Functor.map_apply_heq L (congrArg (FundamentalGroupoid.map (ContinuousMap.inclusion
       (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).obj hx)
     (congrArg (FundamentalGroupoid.map (ContinuousMap.inclusion
       (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).obj hy)

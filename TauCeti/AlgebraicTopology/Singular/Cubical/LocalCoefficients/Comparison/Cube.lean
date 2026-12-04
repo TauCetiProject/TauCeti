@@ -88,11 +88,11 @@ private lemma homologyπ_twistedCubicalCycleOfCube_upCube_eq
       (congrArg (twistedCubicalCycleOfCube _ _) hη)
   have hconst := cyclesMap_twistedCubicalChainComplexConstantIso_hom_twistedCubicalCycleOfCube R
     (cubeBoundaryPair.{u} (m + 1)) (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1))
-  have hnat {A B : ChainComplex (ModuleCat.{u} R) ℕ} (φ : A ⟶ B) (x : A.cycles (m + 1)) :
-      HomologicalComplex.homologyMap φ (m + 1) (A.homologyπ (m + 1) x) =
-        B.homologyπ (m + 1) (HomologicalComplex.cyclesMap φ (m + 1) x) :=
-    ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality φ (m + 1)) x
-  rw [hnat, hnat, ← hconst, ← HomologicalComplex.cyclesMapIso_hom,
+  rw [elementwise_of% HomologicalComplex.homologyπ_naturality
+      ((cubeBoundaryPair.{u} (m + 1)).twistedCubicalChainComplexConstantIso R).inv (m + 1),
+    elementwise_of% HomologicalComplex.homologyπ_naturality
+      ((cubeBoundaryPair.{u} (m + 1)).twistedCubicalChainComplexCoefficientMap η) (m + 1),
+    ← hconst, ← HomologicalComplex.cyclesMapIso_hom,
     ← HomologicalComplex.cyclesMapIso_inv, Iso.hom_inv_id_apply, hcyc]
 
 /-- On the disk, the class of `1` with constant coefficients, carried to the pullback of `L` by
@@ -164,14 +164,11 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
         twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) L (m + 1)
           ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv (L.map q a)) := by
   obtain ⟨η, hη⟩ := exists_constantFunctor_hom_app_eq L a
-  have hsq {A B C D : ModuleCat.{u} R} {f : A ⟶ B} {g : B ⟶ D} {h : A ⟶ C} {k : C ⟶ D}
-      (w : f ≫ g = h ≫ k) (x : A) : g (f x) = k (h x) := by
-    rw [← ConcreteCategory.comp_apply, w, ConcreteCategory.comp_apply]
   -- Reduce to the constant system and the coefficient `1`, through the naturality of the
   -- comparison in the local system.
   rw [homologyπ_twistedCubicalCycleOfCube_upCube_eq hη,
-    hsq ((cubeBoundaryPair.{u} (m + 1)).twistedCubicalSingularHomologyIso_hom_naturality _ η
-      (m + 1))]
+    elementwise_of% (cubeBoundaryPair.{u} (m + 1)).twistedCubicalSingularHomologyIso_hom_naturality
+      _ η (m + 1)]
   -- On the constant system, the comparison is the one without coefficients, under which the
   -- identity cube is a signed generator transported from the disk.
   have h₂ := (ConcreteCategory.congr_hom (TopPair.twistedCubicalSingularHomologyIso_constant R
@@ -189,9 +186,10 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
     ConcreteCategory.comp_apply]
   refine congrArg ((-1 : R) ^ (m + 1).choose 2 • ·) ?_
   -- Move the class and the change of coefficients from the cube to the disk.
-  rw [hsq (TopPair.twistedHomologyConstantIso_inv_pair_naturality (ModuleCat.of R R)
-      (diskBoundaryPairToCube.{u} (m + 1)) (m + 1)), ConcreteCategory.comp_apply,
-    hsq (TopPair.twistedHomologyMap_naturality (diskBoundaryPairToCube.{u} (m + 1)) _ η (m + 1))]
+  rw [elementwise_of% TopPair.twistedHomologyConstantIso_inv_pair_naturality (ModuleCat.of R R)
+      (diskBoundaryPairToCube.{u} (m + 1)) (m + 1),
+    elementwise_of% TopPair.twistedHomologyMap_naturality (diskBoundaryPairToCube.{u} (m + 1)) _ η
+      (m + 1)]
   exact congrArg (TopPair.twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) L (m + 1))
     (twistedHomologyCoefficientMap_singularHomologyDiskBoundaryPairIso_inv_one hη q)
 
