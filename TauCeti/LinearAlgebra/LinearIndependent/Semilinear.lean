@@ -43,6 +43,10 @@ a ring endomorphism `σC` with the same twist `χ`, then every coefficient `a k`
 
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
   Invent. Math. 221 (2020), §2.1, Lemma 2.1.
+* `LinearIndependent.map_coeff_eq_of_equivariant` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Kisin/Modules.lean`
+  (`exists_span_formsOfType_mod_pred`).
 -/
 
 public section
