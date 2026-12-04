@@ -57,12 +57,6 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   `LinearPMap.hermitianDilation_apply_hermitianDilation`: `D_T² = T†T ⊕ TT†`, with domain
   `dom (T†T) × dom (TT†)`.
 * `LinearPMap.hasCore_hermitianDilation`: cores of `T` and of `T†` give a core of `D_T`.
-* `ContinuousLinearMap.withLpProdMap_id_neg_mul_self`,
-  `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg`: the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is
-  a self-adjoint involution;
-  `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one`,
-  `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one`: its `±1`-eigenspaces are the
-  summands `E` and `F`.
 * `LinearPMap.withLpProdMap_id_neg_mem_graph_hermitianDilation`: `D_T` anticommutes with the
   grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`;
   `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
@@ -374,53 +368,6 @@ theorem hasCore_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set 
   exact _root_.closure_mono himage (image_closure_subset_closure_image hΦ ⟨_, hmem, rfl⟩)
 
 /-! ### The grading `1 ⊕ -1` -/
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The grading `Γ = 1 ⊕ -1` of `E ⊕ F` is an involution: `Γ * Γ = 1`. -/
-theorem _root_.ContinuousLinearMap.withLpProdMap_id_neg_mul_self :
-    (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) *
-      (ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) = 1 :=
-  ContinuousLinearMap.ext fun _ ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-
-/-- The grading `Γ = 1 ⊕ -1` of `E ⊕ F` is self-adjoint. -/
-theorem _root_.ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg :
-    IsSelfAdjoint ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F)) :=
-  (ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff _ _).2
-    ⟨IsSelfAdjoint.one _, (IsSelfAdjoint.one _).neg⟩
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The `1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is the even summand `E`. -/
-theorem _root_.ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one :
-    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2
-        (-ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 (WithLp 2 (E × F))) 1 =
-      LinearMap.range (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) := by
-  have := HasUniqueDiv.of_isTorsionFree 𝕜 F
-  ext u
-  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
-  constructor
-  · intro hΓ
-    -- The grading negates the second component, which is therefore `0`.
-    have hsnd : u.snd = 0 := self_eq_neg.1 (by simpa using (congrArg WithLp.snd hΓ).symm)
-    exact ⟨u.fst, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp [hsnd]))⟩
-  · rintro ⟨x, rfl⟩
-    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The `-1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is the odd summand `F`. -/
-theorem _root_.ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one :
-    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2
-        (-ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 (WithLp 2 (E × F))) (-1) =
-      LinearMap.range (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) := by
-  have := HasUniqueDiv.of_isTorsionFree 𝕜 E
-  ext u
-  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
-  constructor
-  · intro hΓ
-    -- The grading fixes the first component, which is therefore `0`.
-    have hfst : u.fst = 0 := self_eq_neg.1 (by simpa using congrArg WithLp.fst hΓ)
-    exact ⟨u.snd, WithLp.ofLp_injective 2 (Prod.ext (by simp [hfst]) (by simp))⟩
-  · rintro ⟨y, rfl⟩
-    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
 
 omit [CompleteSpace F] in
 /-- **The Hermitian dilation is odd.** `D_T` anticommutes with the grading `Γ = 1 ⊕ -1` of

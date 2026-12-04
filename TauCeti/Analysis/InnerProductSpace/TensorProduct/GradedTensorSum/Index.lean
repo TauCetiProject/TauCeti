@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
+import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
