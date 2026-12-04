@@ -149,22 +149,21 @@ theorem paleyGraph_eq_top (h : ¬IsSquare (-1 : F)) : paleyGraph F = ⊤ := by
   rw [← quadraticChar_neg_one_iff_not_isSquare] at h
   have hne : x - y ≠ 0 := sub_ne_zero.mpr hxy
   have hneg : quadraticChar F (y - x) = -quadraticChar F (x - y) := by
-    rw [← neg_sub, ← neg_one_mul, map_mul, h, neg_one_mul]
+    rw [quadraticChar_sub_comm, h, neg_one_mul]
   rcases quadraticChar_dichotomy hne with h1 | h1
   · exact .inl ((quadraticChar_one_iff_isSquare hne).mp h1)
   · refine .inr ((quadraticChar_one_iff_isSquare (sub_ne_zero.mpr hxy.symm)).mp ?_)
     rw [hneg, h1, neg_neg]
 
 /-- **Arc-transitivity.** For every finite field, if `u ~ v` and `u' ~ v'` in the Paley graph,
-some automorphism of the Paley graph maps `u` to `u'` and `v` to `v'`. When `-1` is a square, the
-map `x ↦ s (x - u) + u'` with `s = (v' - u') / (v - u)` a nonzero square does this; otherwise the
-graph is complete and a suitable permutation does. -/
+some automorphism of the Paley graph maps `u` to `u'` and `v` to `v'`. -/
 theorem exists_iso_apply_eq_apply_eq {u v u' v' : F} (h : (paleyGraph F).Adj u v)
     (h' : (paleyGraph F).Adj u' v') :
     ∃ e : paleyGraph F ≃g paleyGraph F, e u = u' ∧ e v = v' := by
   classical
   by_cases hsq : IsSquare (-1 : F)
-  · obtain ⟨hvu, hs⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h.symm
+  · -- The affine map `x ↦ s (x - u) + u'`, with `s = (v' - u') / (v - u)` a nonzero square.
+    obtain ⟨hvu, hs⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h.symm
     obtain ⟨hvu', hs'⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h'.symm
     rw [ne_eq, ← sub_eq_zero] at hvu hvu'
     set s := (v' - u') / (v - u)
@@ -205,8 +204,7 @@ an isomorphism from the Paley graph onto its complement, since `η(c (x - y)) = 
 theorem exists_iso_compl_mul (hF : Nat.card F % 4 = 1) {c : F} (hc : ¬IsSquare c) :
     ∃ e : paleyGraph F ≃g (paleyGraph F)ᶜ, ∀ x, e x = c * x := by
   classical
-  have hsq : IsSquare (-1 : F) :=
-    FiniteField.isSquare_neg_one_iff.mpr (by simp [← Nat.card_eq_fintype_card, hF])
+  have hsq := FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one hF
   have hc₀ : c ≠ 0 := by
     rintro rfl
     exact hc .zero
@@ -219,26 +217,41 @@ theorem exists_iso_compl_mul (hF : Nat.card F % 4 = 1) {c : F} (hc : ¬IsSquare 
   · simp
   · rcases quadraticChar_dichotomy (sub_ne_zero.mpr hxy) with h | h <;> simp [h, hxy]
 
-/-- The indicator of `η(a) = 1` is `(1 + η(a) - [a = 0]) / 2`, since `η` takes the values `±1` away
-from `0`. -/
-private theorem two_mul_ite_quadraticChar_eq_one (a : F) :
-    2 * (if quadraticChar F a = 1 then 1 else 0 : ℤ) =
-      1 + quadraticChar F a - if a = 0 then 1 else 0 := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  · rcases quadraticChar_dichotomy ha with h | h <;> simp [h, ha]
-
 /-- In odd characteristic with `-1` a square, twice the number of neighbours of `x` in the Paley
 graph is `q - 1`, counted in `ℤ` through the quadratic character. -/
 private theorem two_mul_card_neighbors (hsq : IsSquare (-1 : F)) (hF2 : ringChar F ≠ 2) (x : F) :
     2 * (#{z | (paleyGraph F).Adj x z} : ℤ) = Nat.card F - 1 := by
-  simp_rw [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-    paleyGraph_adj_iff_quadraticChar_eq_one hsq, mul_sum, two_mul_ite_quadraticChar_eq_one,
-    sum_sub_distrib, sum_add_distrib, sub_eq_zero, sum_ite_eq, mem_univ, ite_true, sum_const,
-    card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one]
-  rw [show ∑ z : F, quadraticChar F (x - z) = 0 from
-    (Equiv.sum_comp (Equiv.subLeft x) _).trans (quadraticChar_sum_zero hF2)]
-  ring
+  -- Twice the indicator of `x ~ z` is `1 + η(z - x) - [z = x]`.
+  have hterm (z : F) : 2 * (if (paleyGraph F).Adj x z then 1 else 0 : ℤ) =
+      1 + quadraticChar F (z - x) - if z = x then 1 else 0 := by
+    simp only [paleyGraph_adj_iff_quadraticChar_eq_one hsq,
+      quadraticChar_sub_comm_of_isSquare_neg_one hsq x z, two_mul_ite_quadraticChar_eq_one,
+      sub_eq_zero]
+  push_cast [card_filter, mul_sum, hterm]
+  simp only [sum_sub_distrib, sum_add_distrib, sum_quadraticChar_sub hF2, sum_ite_eq', mem_univ,
+    ite_true]
+  simp
+
+/-- In odd characteristic with `-1` a square, for distinct `x`, `y` and any `z`, four times the
+indicator of `z` being a common neighbour of `x` and `y` in the Paley graph is the expansion of
+`(1 + η(z - x) - [z = x]) (1 + η(z - y) - [z = y])`. -/
+private theorem four_mul_ite_adj_and_adj (hsq : IsSquare (-1 : F)) {x y : F} (hxy : x ≠ y)
+    (z : F) :
+    4 * (if (paleyGraph F).Adj x z ∧ (paleyGraph F).Adj y z then 1 else 0 : ℤ) =
+      1 + quadraticChar F (z - x) + quadraticChar F (z - y) +
+        quadraticChar F (z - x) * quadraticChar F (z - y) -
+        (if z = x then 1 + quadraticChar F (x - y) else 0) -
+        (if z = y then 1 + quadraticChar F (x - y) else 0) := by
+  have hsymm := quadraticChar_sub_comm_of_isSquare_neg_one hsq
+  simp only [paleyGraph_adj_iff_quadraticChar_eq_one hsq, hsymm x z, hsymm y z]
+  rcases eq_or_ne z x with rfl | hzx
+  · simp [hxy]
+  rcases eq_or_ne z y with rfl | hzy
+  · rw [hsymm x z]
+    simp [hzx]
+  rcases quadraticChar_dichotomy (sub_ne_zero.mpr hzx) with h1 | h1 <;>
+    rcases quadraticChar_dichotomy (sub_ne_zero.mpr hzy) with h2 | h2 <;>
+    simp [h1, h2, hzx, hzy]
 
 /-- In odd characteristic with `-1` a square, for distinct `x`, `y`, four times the number of
 common neighbours of `x` and `y` in the Paley graph is `q - 3 - 2 η(x - y)`. -/
@@ -249,39 +262,12 @@ private theorem four_mul_card_commonNeighbors (hsq : IsSquare (-1 : F)) (hF2 : r
   rw [← Set.toFinset_card, show ((paleyGraph F).commonNeighbors x y).toFinset =
     ({z | (paleyGraph F).Adj x z ∧ (paleyGraph F).Adj y z} : Finset F) by
       ext; simp [mem_commonNeighbors]]
-  have hη : quadraticChar F (-1) = 1 :=
-    (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr hsq
-  have hsymm (a b : F) : quadraticChar F (a - b) = quadraticChar F (b - a) := by
-    rw [← neg_sub, ← neg_one_mul, map_mul, hη, one_mul]
-  have hsum (a : F) : ∑ z : F, quadraticChar F (z - a) = 0 :=
-    (Equiv.sum_comp (Equiv.subRight a) _).trans (quadraticChar_sum_zero hF2)
   have hcorr : ∑ z : F, quadraticChar F (z - x) * quadraticChar F (z - y) = -1 := by
     simpa [sub_eq_add_neg, hxy] using sum_quadraticChar_add_mul_add hF2 (-x) (-y)
-  simp_rw [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-    paleyGraph_adj_iff_quadraticChar_eq_one hsq, hsymm x, hsymm y, ite_and, mul_sum]
-  -- Each summand is `(1 + η(z - x) - [z = x]) (1 + η(z - y) - [z = y])`, expanded.
-  have hterm (z : F) :
-      4 * (if quadraticChar F (z - x) = 1 then if quadraticChar F (z - y) = 1 then 1 else 0
-        else 0 : ℤ) =
-        1 + quadraticChar F (z - x) + quadraticChar F (z - y) +
-          quadraticChar F (z - x) * quadraticChar F (z - y) -
-          (if z = x then 1 + quadraticChar F (x - y) else 0) -
-          (if z = y then 1 + quadraticChar F (y - x) else 0) := by
-    have h4 : 4 * (if quadraticChar F (z - x) = 1 then if quadraticChar F (z - y) = 1 then 1 else 0
-        else 0 : ℤ) = (2 * if quadraticChar F (z - x) = 1 then 1 else 0) *
-          (2 * if quadraticChar F (z - y) = 1 then 1 else 0) := by
-      split_ifs <;> norm_num
-    rw [h4, two_mul_ite_quadraticChar_eq_one, two_mul_ite_quadraticChar_eq_one]
-    by_cases hzx : z = x
-    · subst hzx
-      simp [hxy]
-    · by_cases hzy : z = y
-      · subst hzy
-        simp [hzx]
-      · simp [sub_eq_zero, hzx, hzy]
-        ring
-  simp_rw [hterm, sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_univ, ite_true, hsum, hcorr,
-    sum_const, card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one, ← hsymm x y]
+  push_cast [card_filter, mul_sum, four_mul_ite_adj_and_adj hsq hxy]
+  simp only [sum_sub_distrib, sum_add_distrib, sum_quadraticChar_sub hF2, hcorr, sum_ite_eq',
+    mem_univ, ite_true]
+  simp
   ring
 
 /-- **The Paley graph is strongly regular.** For a finite field with `q ≡ 1 (mod 4)` elements,
@@ -289,8 +275,7 @@ the Paley graph is strongly regular with parameters `(q, (q - 1)/2, (q - 5)/4, (
 theorem paleyGraph_isSRGWith (hF : Nat.card F % 4 = 1) :
     (paleyGraph F).IsSRGWith (Nat.card F) ((Nat.card F - 1) / 2)
       ((Nat.card F - 5) / 4) ((Nat.card F - 1) / 4) := by
-  have hsq : IsSquare (-1 : F) :=
-    FiniteField.isSquare_neg_one_iff.mpr (by simp [← Nat.card_eq_fintype_card, hF])
+  have hsq := FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one hF
   have hF2 : ringChar F ≠ 2 :=
     FiniteField.ringChar_ne_two_of_odd_card (Nat.odd_iff.mpr (Nat.odd_of_mod_four_eq_one hF))
   refine ⟨Nat.card_eq_fintype_card.symm, fun x ↦ ?_, fun x y hxy ↦ ?_, fun x y hne hxy ↦ ?_⟩

@@ -30,6 +30,13 @@ character also sums to zero against any dilation or translation, since it is non
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
+* `TauCeti.quadraticChar_sub_comm`: `χ(a - b) = χ(-1) χ(b - a)`; when `-1` is a square,
+  `χ(a - b) = χ(b - a)` (`TauCeti.quadraticChar_sub_comm_of_isSquare_neg_one`).
+* `TauCeti.sum_quadraticChar_sub`: `∑ᵤ χ(u - a) = 0`.
+* `TauCeti.two_mul_ite_quadraticChar_eq_one`: the indicator of `χ(a) = 1` is
+  `(1 + χ(a) - [a = 0]) / 2`.
+* `TauCeti.FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one`: `-1` is a square in a finite
+  field with `q ≡ 1 (mod 4)` elements.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
 -/
@@ -118,6 +125,33 @@ theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) 
   rw [h, sum_quadraticChar_mul_sub hF c]
   simp [hc]
 
+/-- The quadratic character of `a - b` is `χ(-1)` times that of `b - a`. -/
+theorem quadraticChar_sub_comm (a b : F) :
+    quadraticChar F (a - b) = quadraticChar F (-1) * quadraticChar F (b - a) := by
+  rw [← map_mul, neg_one_mul, neg_sub]
+
+/-- When `-1` is a square, the quadratic character takes the same value at `a - b` and `b - a`. -/
+theorem quadraticChar_sub_comm_of_isSquare_neg_one (h : IsSquare (-1 : F)) (a b : F) :
+    quadraticChar F (a - b) = quadraticChar F (b - a) := by
+  rw [quadraticChar_sub_comm,
+    (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr h, one_mul]
+
+/-- In odd characteristic, the quadratic character sums to zero against any translation:
+`∑ᵤ χ(u - a) = 0`. -/
+theorem sum_quadraticChar_sub (hF : ringChar F ≠ 2) (a : F) :
+    ∑ u : F, quadraticChar F (u - a) = 0 := by
+  simpa [sub_eq_add_neg] using
+    MulChar.sum_apply_add_eq_zero_of_ne_one (quadraticChar_ne_one hF) (-a)
+
+/-- The indicator of `χ(a) = 1` is `(1 + χ(a) - [a = 0]) / 2`, since `χ` takes the values `±1` away
+from `0`. -/
+theorem two_mul_ite_quadraticChar_eq_one (a : F) :
+    2 * (if quadraticChar F a = 1 then 1 else 0 : ℤ) =
+      1 + quadraticChar F a - if a = 0 then 1 else 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  · rcases quadraticChar_dichotomy ha with h | h <;> simp [h, ha]
+
 /-- In odd characteristic, the quadratic character read in a nontrivial ring `R` of
 characteristic other than `2` is not the trivial character. -/
 theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
@@ -127,5 +161,11 @@ theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
   refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
   rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
   exact mt neg_one_eq_one_iff.mp hR
+
+/-- In a finite field with `q ≡ 1 (mod 4)` elements, `-1` is a square. -/
+theorem FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one {K : Type*} [Field K] [Finite K]
+    (hK : Nat.card K % 4 = 1) : IsSquare (-1 : K) := by
+  have := Fintype.ofFinite K
+  exact FiniteField.isSquare_neg_one_iff.mpr (by simp [← Nat.card_eq_fintype_card, hK])
 
 end TauCeti
