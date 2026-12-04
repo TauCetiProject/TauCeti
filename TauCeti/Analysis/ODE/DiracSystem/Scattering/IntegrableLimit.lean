@@ -32,7 +32,7 @@ half-plane, real axis included:
   half-plane;
 * `TauCeti.diracScatteringABoundary_eq_of_integrable`: the boundary transmission is
   `a(∞, x)` at every real `x`, and the boundary value `ρ*(x) a(∞, x)` of `b(∞, ·)` is `b(∞, x)`
-  (`TauCeti.upperHalfPlaneBoundaryFun_mul_diracScatteringABoundary_of_integrable`).
+  (`upperHalfPlaneBoundaryFun_diracScatteringRhoLimit_mul_diracScatteringABoundary_of_integrable`).
 
 ## References
 
@@ -170,7 +170,7 @@ theorem diracScatteringABoundary_eq_of_integrable (x : ℝ) :
 
 /-- For a potential integrable on `[0, ∞)`, the boundary value `ρ*(x) a(∞, x)` of `b(∞, ·)` is
 `b(∞, x) = lim b(t, x)` at every real `x`. -/
-theorem upperHalfPlaneBoundaryFun_mul_diracScatteringABoundary_of_integrable
+theorem upperHalfPlaneBoundaryFun_diracScatteringRhoLimit_mul_diracScatteringABoundary_of_integrable
     (x : ℝ) :
     upperHalfPlaneBoundaryFun (diracScatteringRhoLimit q) x * diracScatteringABoundary q x =
       diracScatteringBLimit q x := by
