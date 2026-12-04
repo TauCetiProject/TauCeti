@@ -154,9 +154,10 @@ theorem contDiff_collaredSmoothTransitionLineMap (hn : n ≤ ∞) :
 
 /-- The reparametrization `(s, t) ↦ τ_{r s} t` of the plane, by the straight-line homotopy at a
 `C^n` weight `r`, is `C^n`. -/
-theorem contDiff_collaredSmoothTransitionLineMap_comp {n : ℕ∞} {r : ℝ → ℝ} (hr : ContDiff ℝ n r) :
+theorem contDiff_collaredSmoothTransitionLineMap_comp {r : ℝ → ℝ} (hn : n ≤ ∞)
+    (hr : ContDiff ℝ n r) :
     ContDiff ℝ n fun z : ℝ × ℝ ↦ collaredSmoothTransitionLineMap (r z.1) z.2 :=
-  (contDiff_collaredSmoothTransitionLineMap (WithTop.coe_le_coe.2 le_top)).comp
+  (contDiff_collaredSmoothTransitionLineMap hn).comp
     ((hr.comp contDiff_fst).prodMk contDiff_snd)
 
 /-- The straight-line homotopy is jointly continuous. -/

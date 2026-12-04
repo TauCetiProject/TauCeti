@@ -240,11 +240,11 @@ private theorem continuous_seamModel (hc : ∀ s, c s = (P s).val 0) :
   have ht : Continuous fun q : I × ℝ × ℝ ↦ q.2.2 := continuous_snd.comp continuous_snd
   have hr₀ : Continuous fun q : I × ℝ × ℝ ↦
       collaredSmoothTransitionLineMap (seamRamp q.2.1) q.2.2 :=
-    (contDiff_collaredSmoothTransitionLineMap_comp (n := 0) contDiff_seamRamp).continuous.comp
+    (contDiff_collaredSmoothTransitionLineMap_comp le_rfl contDiff_seamRamp).continuous.comp
       (hs.prodMk ht)
   have hr₁ : Continuous fun q : I × ℝ × ℝ ↦
       collaredSmoothTransitionLineMap (seamRamp (1 - q.2.1)) q.2.2 :=
-    (contDiff_collaredSmoothTransitionLineMap_comp (n := 0)
+    (contDiff_collaredSmoothTransitionLineMap_comp le_rfl
       (contDiff_seamRamp.comp (contDiff_const.sub contDiff_id))).continuous.comp (hs.prodMk ht)
   have hm : Continuous fun q : I × ℝ × ℝ ↦ seamMid P H q.1 (3 * q.2.1 - 1) q.2.2 :=
     (continuous_seamMid hc).comp
@@ -525,13 +525,14 @@ private theorem contMDiffAt_seamModel (hψ : ContMDiff J J n ψ) (hg : ContMDiff
       filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with w hw
       exact seamModel_of_le (le_of_lt hw)
     exact (hg.comp
-      (contDiff_collaredSmoothTransitionLineMap_comp contDiff_seamRamp).contMDiff).contMDiffAt
+      (contDiff_collaredSmoothTransitionLineMap_comp
+        (WithTop.coe_le_coe.2 le_top) contDiff_seamRamp).contMDiff).contMDiffAt
       |>.congr_of_eventuallyEq h
   · have h : seamModel P g g₀ H 1 =ᶠ[𝓝 z] fun w : ℝ × ℝ ↦
         g₀ (collaredSmoothTransitionLineMap (seamRamp (1 - w.1)) w.2) := by
       filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hz] with w hw
       exact seamModel_of_gt hw
-    exact (hg₀.comp (contDiff_collaredSmoothTransitionLineMap_comp
+    exact (hg₀.comp (contDiff_collaredSmoothTransitionLineMap_comp (WithTop.coe_le_coe.2 le_top)
       (contDiff_seamRamp.comp (contDiff_const.sub contDiff_id))).contMDiff).contMDiffAt
       |>.congr_of_eventuallyEq h
   · have h : seamModel P g g₀ H 1 =ᶠ[𝓝 z] fun w : ℝ × ℝ ↦ c'.extend (3 * w.1 - 1) := by
