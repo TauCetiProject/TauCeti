@@ -51,6 +51,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.norm_sum_smul_mFourierLp_add`: multiplying a trigonometric polynomial by
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.hasSum_sq_mFourierCoeff_indicator`: Parseval's identity for the indicator
+  of a measurable set.
 -/
 
 public section
@@ -357,5 +359,25 @@ theorem norm_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → ℤ) :
   simp
 
 end Lp
+
+/-- **Parseval for an indicator.** The squared norms of the Fourier coefficients of the indicator
+of a measurable set sum to its measure. -/
+theorem hasSum_sq_mFourierCoeff_indicator {s : Set (UnitAddTorus d)} (hs : MeasurableSet s) :
+    HasSum (fun n ↦ ‖mFourierCoeff (s.indicator (1 : UnitAddTorus d → ℂ)) n‖ ^ 2)
+      (volume.real s) := by
+  set μ₀ : Measure (UnitAddTorus d) := Measure.pi fun _ ↦ AddCircle.haarAddCircle
+  have := isProbabilityMeasure_volume (d := d)
+  have hμ : volume = μ₀ := volume_eq_pi_haarAddCircle
+  have h := hasSum_sq_mFourierCoeff (d := d)
+    (indicatorConstLp 2 hs (measure_ne_top μ₀ s) (1 : ℂ))
+  have hae : ⇑(indicatorConstLp 2 hs (measure_ne_top μ₀ s) (1 : ℂ)) =ᵐ[μ₀]
+      s.indicator fun _ ↦ 1 := indicatorConstLp_coeFn
+  rw [mFourierCoeff_congr_ae hae] at h
+  convert h using 1
+  rw [hμ]
+  refine (integral_congr_ae (hae.mono fun x hx ↦ by rw [hx])).trans ?_ |>.symm
+  rw [← integral_indicator_one hs]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ s <;> simp [hx]
 
 end TauCeti.UnitAddTorus
