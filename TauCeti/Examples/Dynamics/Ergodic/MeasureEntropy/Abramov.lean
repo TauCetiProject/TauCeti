@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 
@@ -22,8 +22,6 @@ are `0`: the point `0` returns to itself at time `3`, so the induced map fixes i
 normalized restriction is the Dirac mass at `0`, under which every map has entropy `0`
 (`TauCeti.Examples.Abramov.measureEntropy_inducedMap_eq_zero`); and `T^[3] = id`, so
 `h_μ(T) = 0` (`TauCeti.Examples.Abramov.measureEntropy_div_eq_zero`).
-
-This is the first Check of ClassicalErgodicTheory §4.4 in the Tau Ceti roadmap.
 -/
 
 public section
@@ -33,26 +31,14 @@ open scoped ENNReal
 
 namespace TauCeti.Examples.Abramov
 
-/-- The uniform law on three points. -/
-noncomputable abbrev unif : Measure (Fin 3) :=
-  uniformOn univ
-
 /-- The cyclic permutation `x ↦ x + 1` of three points. -/
-def cyc (x : Fin 3) : Fin 3 :=
-  x + 1
-
-theorem unif_singleton (x : Fin 3) : unif {x} = 1 / 3 := by
-  simp [unif, uniformOn_univ]
+def cyc : Fin 3 → Fin 3 :=
+  Equiv.addRight 1
 
 /-- The cyclic permutation preserves the uniform law. -/
-theorem measurePreserving_cyc : MeasurePreserving cyc unif unif := by
-  refine ⟨measurable_of_countable _, Measure.ext_iff_singleton.mpr fun b ↦ ?_⟩
-  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton b),
-    show cyc ⁻¹' {b} = {b - 1} by
-      ext c
-      simp only [mem_preimage, mem_singleton_iff, cyc]
-      exact eq_sub_iff_add_eq.symm,
-    unif_singleton, unif_singleton]
+theorem measurePreserving_cyc :
+    MeasurePreserving cyc (uniformOn univ) (uniformOn univ) :=
+  (Equiv.addRight (1 : Fin 3)).measurePreserving_uniformOn_univ .of_discrete
 
 /-- The cyclic permutation has period `3`. -/
 theorem iterate_three_cyc : cyc^[3] = id := by
@@ -62,29 +48,36 @@ theorem iterate_three_cyc : cyc^[3] = id := by
 
 /-- The point `0` returns to `{0}` at time `3`. -/
 theorem positiveReturnTime_cyc_zero : positiveReturnTime cyc {0} 0 = 3 := by
-  rw [show (3 : ℕ∞) = ((3 : ℕ) : ℕ∞) from rfl, positiveReturnTime_eq_coe_iff three_pos]
-  refine ⟨by rw [iterate_three_cyc]; rfl, fun i hi hi3 ↦ ?_⟩
-  interval_cases i <;> decide
+  have h : positiveReturnTime cyc {0} 0 = (3 : ℕ) := by
+    refine (positiveReturnTime_eq_coe_iff three_pos).mpr ⟨by rw [iterate_three_cyc]; rfl,
+      fun i hi hi3 ↦ ?_⟩
+    interval_cases i <;> decide
+  exact_mod_cast h
 
 /-- The induced map on `{0}` fixes `0`. -/
 theorem inducedMap_cyc_zero : inducedMap cyc {0} 0 = 0 := by
-  rw [inducedMap_eq_iterate_of_positiveReturnTime_eq positiveReturnTime_cyc_zero,
+  rw [inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 3)
+      (by exact_mod_cast positiveReturnTime_cyc_zero),
     iterate_three_cyc, id_eq]
 
-/-- The normalized restriction of the uniform law to `{0}` is the Dirac mass at `0`. -/
-theorem normalizedRestrict_eq_dirac :
-    (unif {0})⁻¹ • unif.restrict {0} = Measure.dirac (0 : Fin 3) := by
-  rw [Measure.restrict_singleton, unif_singleton, smul_smul,
-    ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_smul]
+/-- The uniform law restricted to `{0}` and normalized is the Dirac mass at `0`. -/
+theorem inv_smul_restrict_singleton_eq_dirac :
+    ((uniformOn univ : Measure (Fin 3)) {0})⁻¹ • (uniformOn univ : Measure (Fin 3)).restrict {0} =
+      Measure.dirac 0 := by
+  rw [Measure.restrict_singleton, smul_smul,
+    ENNReal.inv_mul_cancel (by simp [uniformOn_univ]) (by simp [uniformOn_univ]), one_smul]
 
-/-- **Check, left side.** The induced map on `{0}` has entropy `0` for the normalized
-restriction. -/
+/-- **Abramov's formula, left side.** The induced map on `{0}` has entropy `0` for the
+normalized restriction. -/
 theorem measureEntropy_inducedMap_eq_zero :
-    measureEntropy ((unif {0})⁻¹ • unif.restrict {0}) (inducedMap cyc {0}) = 0 := by
-  rw [normalizedRestrict_eq_dirac, measureEntropy_dirac]
+    measureEntropy (((uniformOn univ : Measure (Fin 3)) {0})⁻¹ •
+      (uniformOn univ : Measure (Fin 3)).restrict {0}) (inducedMap cyc {0}) = 0 := by
+  rw [inv_smul_restrict_singleton_eq_dirac, measureEntropy_dirac]
 
-/-- **Check, right side.** The periodic map has entropy `0`, so `h_μ(T) / μ A = 0`. -/
-theorem measureEntropy_div_eq_zero : measureEntropy unif cyc / unif {0} = 0 := by
+/-- **Abramov's formula, right side.** The periodic map has entropy `0`, so
+`h_μ(T) / μ A = 0`. -/
+theorem measureEntropy_div_eq_zero :
+    measureEntropy (uniformOn univ) cyc / (uniformOn univ : Measure (Fin 3)) {0} = 0 := by
   rw [measureEntropy_eq_zero_of_iterate_eq_id measurePreserving_cyc three_pos iterate_three_cyc,
     ENNReal.zero_div]
 
