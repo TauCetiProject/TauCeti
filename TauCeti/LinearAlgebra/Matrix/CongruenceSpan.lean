@@ -119,11 +119,11 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
     rw [hfV, hgM, mul_smul_comm, hVVinv, nsmul_one]
   have hVinvV : f V⁻¹.val * f V.val = 1 := by rw [← f.map_mul, Units.inv_mul, f.map_one]
   have hgMM' : g (c ^ 2 • (1 : Matrix d d S) - M * M') = 0 := by
-    rw [map_sub, map_nsmul, map_one, map_mul, hgM, hgM', smul_mul_smul_comm, hVinvV, ← sq, sub_self]
+    simp [-nsmul_eq_mul, -nsmul_one, hgM, hgM', hVinvV, sq, mul_smul]
   have hMM' : (V.val.map ev).map q * g (c ^ 2 • (1 : Matrix d d S) - M * M') = (0 : ℕ) := by
     rw [hgMM', mul_zero, Nat.cast_zero]
   have hsplit : c ^ 2 • x = (c ^ 2 • (1 : Matrix d d S) - M * M') *ᵥ x + M *ᵥ (M' *ᵥ x) := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec, sub_add_cancel]
+    simp [-nsmul_eq_mul, -nsmul_one, sub_mulVec, smul_mulVec, mulVec_mulVec]
   rw [hsplit]
   exact add_mem
     (mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I _ 0 hMM' x)
