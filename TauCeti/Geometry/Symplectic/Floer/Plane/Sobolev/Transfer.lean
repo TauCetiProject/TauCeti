@@ -254,12 +254,12 @@ def endLiftBandChart : ConformalBandChart (univ : Set (ℝ × ℝ)) where
   scale_pos := endLiftScale_pos
   fderiv_chart_zero_one := fderiv_realChart_positive_zero_one
   sq_scale := sq_endLiftScale_eq_sq_add_sq
-  det_fderiv_chart ζ := (sq_endLiftScale ζ).symm
   chart_ne_center ζ h := equivRealProdCLM_symm_realChart_positive_ne_zero ζ (by simp [h])
   measurable_bandCoord := measurable_endBandCoord
   bandCoord_mem := endBandCoord_mem
   chart_bandCoord hz := realChart_positive_endBandCoord (by simpa using hz)
   bandCoord_chart := endBandCoord_realChart_positive
+  bandCoord_center := by simp [endBandCoord_apply, endLiftCoord_apply, PSSPlane.endCoord_def]
   ae_mem := ae_of_all _ mem_univ
 
 @[simp]
@@ -443,12 +443,9 @@ theorem exists_forall_norm_transferCoeff_endCutoff_le :
 first order, the transfer with it has the jet coefficient of the transfer with the cutoff `1`. -/
 theorem transferCoeff_endCutoff_of_add_one_le {T : ℝ} {ζ : ℝ × ℝ} (hζ : T + 1 ≤ ζ.1) :
     endLiftBandChart.transferCoeff (V := V) cylindricalWeight (endCutoff T) ζ =
-      endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ := by
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [ConformalBandChart.transferCoeff_apply_eq_smul_add, endLiftBandChart_chart,
-    endCutoff_realChart_positive_eq_one hζ,
-    fderiv_endCutoff_realChart_positive_eq_zero (Or.inr hζ)]
-  simp
+      endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ :=
+  endLiftBandChart.transferCoeff_eq_of_eq_one (endCutoff_realChart_positive_eq_one hζ)
+    (fderiv_endCutoff_realChart_positive_eq_zero (Or.inr hζ))
 
 /-- The jet coefficient of the transfer along the end lift with an end cutoff is essentially
 bounded. -/
@@ -468,11 +465,8 @@ theorem memLp_transferCoeff_endCutoff (T : ℝ) :
 bounded operator from `W^{1,2}` of the cylinder to `W^{1,2}` of the plane
 (`ConformalBandChart.transfer_mem_H1`). -/
 def farEndTransfer : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V univ cylindricalWeight :=
-  ((endLiftBandChart.transfer cylindricalWeight (endCutoff 1)).comp
-    (CylinderSobolev.H1 V).subtypeL).codRestrict _ fun x ↦
-      endLiftBandChart.transfer_mem_H1 (fun _ hξ hξp _ hz ↦ contDiffAt_comp_endBandCoord hξ hξp hz)
-        (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z) (memLp_transferCoeff_endCutoff 1)
-        x.property
+  endLiftBandChart.transferH1 (fun _ hξ hξp _ hz ↦ contDiffAt_comp_endBandCoord hξ hξp hz)
+    (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z) (memLp_transferCoeff_endCutoff 1)
 
 /-- As an `L²` jet, the far-end transfer is the transfer along the end lift with the end cutoff at
 the height `1`. -/
@@ -481,15 +475,14 @@ theorem coe_farEndTransfer (x : CylinderSobolev.H1 V) :
     (farEndTransfer x : Lp (V × V × V) 2 (volume.restrict (univ : Set (ℝ × ℝ)))) =
       endLiftBandChart.transfer cylindricalWeight (endCutoff 1)
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
-  (rfl)
+  ConformalBandChart.coe_transferH1 _ _ _ _ _ x
 
 /-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
 theorem norm_farEndTransfer_apply_le {τ : ℝ}
     (hτ : ∀ ζ, ‖endLiftBandChart.transferCoeff (V := V) cylindricalWeight (endCutoff 1) ζ‖ ≤ τ)
     (x : CylinderSobolev.H1 V) : ‖farEndTransfer x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer x), ← Submodule.norm_coe x, coe_farEndTransfer,
-    ConformalBandChart.transfer_apply, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le (memLp_transferCoeff_endCutoff 1) (ae_of_all _ hτ) _
+  rw [← Submodule.norm_coe (farEndTransfer x), ← Submodule.norm_coe x, coe_farEndTransfer]
+  exact endLiftBandChart.norm_transfer_apply_le (memLp_transferCoeff_endCutoff 1) hτ _
 
 end EndCutoffTransfer
 

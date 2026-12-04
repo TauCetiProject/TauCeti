@@ -176,8 +176,9 @@ theorem norm_endTransferCoeff_one_sub_le (q : Puncture) (ζ ζ' : ℝ × ℝ) :
   have hv1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
   have hv2 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
   have hv3 : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-  simp only [sub_apply, ConformalBandChart.transferCoeff_apply, fderiv_const_apply, zero_apply,
-    mul_zero, zero_smul, zero_add, mul_one, one_mul]
+  simp only [sub_apply, ConformalBandChart.transferCoeff_apply, positiveEndBandChart_chart,
+    positiveEndBandChart_scale, fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add,
+    mul_one, one_mul]
   have hu (ζ : ℝ × ℝ) : endUnitTangent q ζ =
       ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 / positiveEndChartScale q ζ,
         (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 / positiveEndChartScale q ζ) := by
@@ -455,8 +456,8 @@ theorem floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff (ω : Symp
   have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, floerConformalJetCoeff_apply,
-    ConformalBandChart.transferCoeff_apply, floerJetCoeff_apply, Function.comp_apply, smul_apply,
-    add_apply,
+    ConformalBandChart.transferCoeff_apply, positiveEndBandChart_chart, positiveEndBandChart_scale,
+    floerJetCoeff_apply, Function.comp_apply, smul_apply, add_apply,
     ContinuousLinearMap.id_apply, hβ, hdβ, zero_apply, mul_zero, zero_smul, zero_add, one_mul,
     ω.floerLinearizationCoeff_comp_positiveEndChart_apply hH hHs hζ hu hfl v.1, map_smul,
     LinearMap.coe_toContinuousLinearMap', smul_smul]

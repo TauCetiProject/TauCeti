@@ -170,7 +170,8 @@ private theorem norm_endTransferCoeff_inf_one_le {V : Type*} [NormedAddCommGroup
       4 * π + 2 := by
   have h := (positiveEndBandChart inf).norm_transferCoeff_le (V := V) cylindricalWeight
     (fun _ ↦ 1) ζ
-  simp only [abs_one, mul_one, fderiv_const_apply, norm_zero, mul_zero, add_zero,
+  simp only [positiveEndBandChart_chart, positiveEndBandChart_scale, abs_one, mul_one,
+    fderiv_const_apply, norm_zero, mul_zero, add_zero,
     positiveEndChartScale_inf_mul_sqrt_cylindricalWeight] at h
   have hs : √(weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) ≤ 2 := by
     rw [show (2 : ℝ) = √4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]]
@@ -400,8 +401,9 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
   set S : ℝ → V →L[ℝ] V :=
     fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) with hS_def
   -- The coefficient field is essentially bounded along the end chart, by `B ≥ 1`.
-  have hMb := ae_le_lpNorm_exponent_top
-    (hM.comp_quasiMeasurePreserving_top (positiveEndBandChart inf).quasiMeasurePreserving_chart)
+  have hφ := (positiveEndBandChart inf).quasiMeasurePreserving_chart
+  rw [positiveEndBandChart_chart] at hφ
+  have hMb := ae_le_lpNorm_exponent_top (hM.comp_quasiMeasurePreserving_top hφ)
   set B := lpNorm (ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u ∘ positiveEndChart inf) ∞
       stripMeasure + 1

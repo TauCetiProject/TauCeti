@@ -115,8 +115,8 @@ private theorem endTransferCoeff_eq_smul_add (q : Puncture) (β : ℝ × ℝ →
           (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ +
         endTransferCutoffCoeff q β ζ := by
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [ConformalBandChart.transferCoeff_apply_eq_smul_add, add_apply,
-    smul_apply, endTransferCutoffCoeff_apply]
+  rw [ConformalBandChart.transferCoeff_apply_eq_smul_add, positiveEndBandChart_chart,
+    positiveEndBandChart_scale, add_apply, smul_apply, endTransferCutoffCoeff_apply]
 
 private theorem continuous_endTransferCutoffCoeff (q : Puncture) {β : ℝ × ℝ → ℝ}
     (hβ : ContDiff ℝ 1 β) : Continuous (endTransferCutoffCoeff (V := V) q β) := by
@@ -180,8 +180,10 @@ private theorem memLp_comp_endTransferCutoffCoeff (q : Puncture)
     have h := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
     rw [positiveEndChartScale_apply]
     nlinarith [Real.pi_pos]
-  exact (hM.comp_quasiMeasurePreserving_top
+  have h := (hM.comp_quasiMeasurePreserving_top
     (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞ hcut
+  rw [positiveEndBandChart_chart] at h
+  exact h
 
 /-- Read along the end chart, the part of the coefficient field coming from the derivative of the
 cutoff gives a compact operator on `W^{1,2}` of the cylinder when the derivative of the cutoff
@@ -288,9 +290,11 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
   have hT := memLp_transferCoeff_positiveEndBandChart (V := V) q hβ hβS hB
   have hN : MemLp (fun ζ ↦ (M (positiveEndChart q ζ)).comp
       ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ)) ∞
-      stripMeasure :=
-    (hM.comp_quasiMeasurePreserving_top
+      stripMeasure := by
+    have h := (hM.comp_quasiMeasurePreserving_top
         (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞ hT
+    rw [positiveEndBandChart_chart] at h
+    exact h
   have hC := memLp_comp_endTransferCutoffCoeff q hM hβ fun z hz ↦ (hB z hz).2.2
   have hβφ := memLp_comp_positiveEndChart q hβ.continuous fun z hz ↦ (hB z hz).1
   -- Read along the chart, the coefficient field of `D` applied to the transfer is the cutoff times
@@ -331,7 +335,7 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
         exact Q.le_opNorm h
       _ = B * ε * ‖Q‖ * ‖h‖ := by ring
   rw [(positiveEndBandChart q).jetOperator_transfer hT hM, LinearIsometryEquiv.symm_apply_apply,
-    hsplit]
+    positiveEndBandChart_chart, hsplit]
   exact jetOperator_smul_add_add_ae_eq hβφ hG hC hE'm hQ h
 
 end Parametrix

@@ -91,10 +91,8 @@ namespace TauCeti.Floer
 
 /-- **The positive end chart as a conformal band chart.** The positive end chart `φ'_q` of the end
 `q` is a conformal band chart of `S`, with conformal scale `positiveEndChartScale q`, band
-coordinates `endBandCoord q` and center the center `c_q` of the end. It is reducible, so that the
-chart and the conformal scale of the band chart unfold to `positiveEndChart q` and
-`positiveEndChartScale q` in the statements that read the transfer along the end. -/
-abbrev positiveEndBandChart (q : Puncture) : ConformalBandChart thricePuncturedSphereReal where
+coordinates `endBandCoord q` and center the center `c_q` of the end. -/
+def positiveEndBandChart (q : Puncture) : ConformalBandChart thricePuncturedSphereReal where
   chart := positiveEndChart q
   scale := positiveEndChartScale q
   bandCoord := endBandCoord q
@@ -105,7 +103,6 @@ abbrev positiveEndBandChart (q : Puncture) : ConformalBandChart thricePuncturedS
   scale_pos := positiveEndChartScale_pos q
   fderiv_chart_zero_one := fderiv_positiveEndChart_apply_zero_one q
   sq_scale := sq_positiveEndChartScale_eq_sq_add_sq q
-  det_fderiv_chart ζ := (sq_positiveEndChartScale q ζ).symm
   chart_ne_center ζ := Complex.equivRealProdCLM.symm_apply_eq.not.1
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   measurable_bandCoord := measurable_endBandCoord q
@@ -113,20 +110,27 @@ abbrev positiveEndBandChart (q : Puncture) : ConformalBandChart thricePuncturedS
   chart_bandCoord hz :=
     positiveEndChart_endBandCoord q (Complex.equivRealProdCLM.symm_apply_eq.not.2 hz)
   bandCoord_chart := endBandCoord_positiveEndChart q
+  bandCoord_center := by
+    rw [endBandCoord_apply, positiveEndCoord_apply, ContinuousLinearEquiv.symm_apply_apply]
+    simp [endCoord_def]
   ae_mem := ae_mem_thricePuncturedSphereReal
 
+@[simp]
 theorem positiveEndBandChart_chart (q : Puncture) :
     (positiveEndBandChart q).chart = positiveEndChart q :=
   (rfl)
 
+@[simp]
 theorem positiveEndBandChart_scale (q : Puncture) :
     (positiveEndBandChart q).scale = positiveEndChartScale q :=
   (rfl)
 
+@[simp]
 theorem positiveEndBandChart_bandCoord (q : Puncture) :
     (positiveEndBandChart q).bandCoord = endBandCoord q :=
   (rfl)
 
+@[simp]
 theorem positiveEndBandChart_center (q : Puncture) :
     (positiveEndBandChart q).center = Complex.equivRealProdCLM q.endCenter :=
   (rfl)
@@ -179,7 +183,8 @@ theorem memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator {W : Type*} [NormedAddC
     StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window one_le_two hGm
       (.of_forall fun _ hζ ↦ indicator_of_notMem hζ _) (.of_forall hGc)
   refine ⟨(memLp_congr_ae hg).2 ((positiveEndBandChart q).memLp_inv_smul_comp_bandCoord hG), ?_⟩
-  rw [eLpNorm_congr_ae hg, (positiveEndBandChart q).eLpNorm_inv_smul_comp_bandCoord hGm]
+  rw [eLpNorm_congr_ae hg, ← positiveEndBandChart_scale, ← positiveEndBandChart_bandCoord,
+    (positiveEndBandChart q).eLpNorm_inv_smul_comp_bandCoord hGm]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hGn.trans_eq ?_)
   rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
 
@@ -571,11 +576,9 @@ theorem exists_forall_norm_transferCoeff_endCutoff_le (q : Puncture) :
 theorem transferCoeff_endCutoff_of_add_one_le {q : Puncture} {T : ℝ} {ζ : ℝ × ℝ}
     (hζ : T + 1 ≤ ζ.1) :
     (positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q T) ζ =
-      (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ := by
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [ConformalBandChart.transferCoeff_apply_eq_smul_add, endCutoff_positiveEndChart_eq_one q hζ,
-    fderiv_endCutoff_positiveEndChart_eq_zero q (Or.inr hζ)]
-  simp
+      (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ :=
+  (positiveEndBandChart q).transferCoeff_eq_of_eq_one (endCutoff_positiveEndChart_eq_one q hζ)
+    (fderiv_endCutoff_positiveEndChart_eq_zero q (Or.inr hζ))
 
 /-- The jet coefficient of the transfer with the end cutoff at a height `T ≥ 1` is essentially
 bounded. -/
@@ -592,11 +595,13 @@ as a bounded operator from `W^{1,2}` of the cylinder to `W^{1,2}_0(S)`
 (`transfer_positiveEndBandChart_mem_H1`). -/
 def farEndTransfer (q : Puncture) :
     CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight :=
-  (((positiveEndBandChart q).transfer cylindricalWeight (endCutoff q 1)).comp
-    (CylinderSobolev.H1 V).subtypeL).codRestrict _ fun x ↦
-      transfer_positiveEndBandChart_mem_H1 q (contDiff_endCutoff q 1)
-        (fun _ hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz hc)
-        ((exists_endCutoff_bound q).choose_spec.2 1 le_rfl) x.property
+  (positiveEndBandChart q).transferH1
+    (fun _ hF hFp _ hz ↦ contDiffAt_comp_endBandCoord q hF hFp
+      (ne_positiveEndBandChart_center_iff.1 hz))
+    (contDiff_endCutoff q 1)
+    (fun _ hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz
+      (ne_positiveEndBandChart_center_iff.1 hc))
+    (memLp_transferCoeff_endCutoff q le_rfl)
 
 /-- As an `L²` jet, the far-end transfer is the transfer with the end cutoff at the height `1`. -/
 @[simp]
@@ -604,7 +609,7 @@ theorem coe_farEndTransfer (q : Puncture) (x : CylinderSobolev.H1 V) :
     (farEndTransfer q x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
       (positiveEndBandChart q).transfer cylindricalWeight (endCutoff q 1)
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
-  (rfl)
+  ConformalBandChart.coe_transferH1 _ _ _ _ _ x
 
 /-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
 theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
@@ -612,9 +617,9 @@ theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
       ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
     (x : CylinderSobolev.H1 V) :
     ‖farEndTransfer q x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer,
-    ConformalBandChart.transfer_apply, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le (memLp_transferCoeff_endCutoff q le_rfl) (ae_of_all _ hτ) _
+  rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer]
+  exact (positiveEndBandChart q).norm_transfer_apply_le (memLp_transferCoeff_endCutoff q le_rfl)
+    hτ _
 
 end EndCutoffTransfer
 

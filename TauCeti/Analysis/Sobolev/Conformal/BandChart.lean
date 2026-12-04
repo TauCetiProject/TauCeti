@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
@@ -23,8 +24,8 @@ coordinate of the plane: a **conformal band chart** of a domain `U ⊆ ℝ × �
 coordinate, whose derivative is everywhere a rotation followed by multiplication by a positive
 continuous **conformal scale** `r`, and which maps the band `ℝ × [0, 1)` bijectively onto the plane
 with one point, the **center** `c`, removed. Its inverse on the band is given by the **band
-coordinates** `ψ`, and `U` has full measure. The end lifts of the PSS planes and the end charts of
-the pair of pants are conformal band charts.
+coordinates** `ψ`, normalised to send the center to `0`, and `U` has full measure. The end lifts
+of the PSS planes and the end charts of the pair of pants are conformal band charts.
 
 * **The `L²` isometry.** By the change of variables formula
   (`TauCeti.ConformalBandChart.lintegral_eq`), `h ↦ (h / r) ∘ ψ` is a linear isometric
@@ -40,8 +41,10 @@ the pair of pants are conformal band charts.
   `TauCeti.ConformalBandChart.transferCoeff` (`TauCeti.ConformalBandChart.jet_smul_comp_chart`).
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
-  (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), and its norm is at most
-  `r √ρ |β| + r ‖dβ‖ + 2 |β|` (`TauCeti.ConformalBandChart.norm_transferCoeff_le`).
+  (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
+  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
+  Its norm is at most `r √ρ |β| + r ‖dβ‖ + 2 |β|`
+  (`TauCeti.ConformalBandChart.norm_transferCoeff_le`).
 * **Transfer of `W^{1,2}`.** If the band coordinates read smooth sections of the cylinder as
   smooth maps away from the center, the transfer of a test section of the cylinder is a test
   section of `U` (`TauCeti.ConformalBandChart.transferSection_mem_testSection`). For an essentially
@@ -49,7 +52,9 @@ the pair of pants are conformal band charts.
   `TauCeti.ConformalBandChart.transfer`, sends the jet of every test section of the cylinder to
   the conformal jet of its transfer (`TauCeti.ConformalBandChart.transfer_jetLp_ae_eq`). Hence it
   maps `W^{1,2}(ℝ × S¹, V)` into `W^{1,2}_0(U, V)`
-  (`TauCeti.ConformalBandChart.transfer_mem_H1`).
+  (`TauCeti.ConformalBandChart.transfer_mem_H1`), as the bounded operator
+  `TauCeti.ConformalBandChart.transferH1`. The transfer is bounded by any bound of its jet
+  coefficient (`TauCeti.ConformalBandChart.norm_transfer_apply_le`).
 * **Operators along the transfer.** A first-order operator on `U` with an essentially bounded
   coefficient field `M` on conformal jets, applied after the transfer, is the `L²` isometry applied
   after the first-order operator on the strip with coefficient field
@@ -61,6 +66,8 @@ the pair of pants are conformal band charts.
 * `TauCeti.ConformalBandChart.lp`: the `L²` isometry between the strip and the domain.
 * `TauCeti.ConformalBandChart.transferCoeff`: the jet coefficient of the transfer.
 * `TauCeti.ConformalBandChart.transfer`: the transfer of `L²` jets along the chart.
+* `TauCeti.ConformalBandChart.transferH1`: the transfer as an operator from `W^{1,2}` of the
+  cylinder to `W^{1,2}_0(U)`.
 
 ## References
 
@@ -81,7 +88,9 @@ namespace TauCeti
 cylinder, of period one in the angular coordinate, whose derivative at every point is a rotation
 followed by multiplication by a positive continuous conformal scale `r`, and which maps the band
 `ℝ × [0, 1)` bijectively onto the plane with one point, the center `c`, removed, with inverse the
-band coordinates `ψ`. The domain `U` has full measure. -/
+band coordinates `ψ`, which send the center to `0`. The domain `U` has full measure. Since the
+derivative of `φ` is a rotation followed by multiplication by `r`, the Jacobian of `φ` is `r²`
+(`ConformalBandChart.det_fderiv_chart`). -/
 structure ConformalBandChart (U : Set (ℝ × ℝ)) where
   /-- The chart `φ`, from the cylinder to the plane. -/
   chart : ℝ × ℝ → ℝ × ℝ
@@ -100,12 +109,13 @@ structure ConformalBandChart (U : Set (ℝ × ℝ)) where
     (-(fderiv ℝ chart ζ (1, 0)).2, (fderiv ℝ chart ζ (1, 0)).1)
   sq_scale (ζ : ℝ × ℝ) :
     scale ζ ^ 2 = (fderiv ℝ chart ζ (1, 0)).1 ^ 2 + (fderiv ℝ chart ζ (1, 0)).2 ^ 2
-  det_fderiv_chart (ζ : ℝ × ℝ) : (fderiv ℝ chart ζ).det = scale ζ ^ 2
   chart_ne_center (ζ : ℝ × ℝ) : chart ζ ≠ center
   measurable_bandCoord : Measurable bandCoord
   bandCoord_mem (z : ℝ × ℝ) : bandCoord z ∈ (univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1
   chart_bandCoord {z : ℝ × ℝ} (hz : z ≠ center) : chart (bandCoord z) = z
   bandCoord_chart {ζ : ℝ × ℝ} (hζ : ζ.2 ∈ Ico (0 : ℝ) 1) : bandCoord (chart ζ) = ζ
+  /-- The band coordinates of the center, which the chart misses, are normalised to `0`. -/
+  bandCoord_center : bandCoord center = 0
   ae_mem : ∀ᵐ z, z ∈ U
 
 namespace ConformalBandChart
@@ -119,6 +129,14 @@ theorem continuous_chart : Continuous Φ.chart :=
 
 theorem differentiable_chart : Differentiable ℝ Φ.chart :=
   Φ.contDiff_chart.differentiable one_ne_zero
+
+/-- **The Jacobian of a conformal band chart** is the square of its conformal scale: the
+derivative `dφ(ζ)` has the matrix `[[a, -b], [b, a]]` for `(a, b) = dφ(ζ)(1, 0)`, and
+`r² = a² + b²`. -/
+theorem det_fderiv_chart (ζ : ℝ × ℝ) : (fderiv ℝ Φ.chart ζ).det = Φ.scale ζ ^ 2 := by
+  rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd, ContinuousLinearMap.coe_coe,
+    Φ.fderiv_chart_zero_one, Φ.sq_scale]
+  ring
 
 /-- Each component of `dφ(ζ)(1, 0)` is at most the conformal scale in absolute value. -/
 theorem abs_fst_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1, 0)).1| ≤ Φ.scale ζ :=
@@ -406,6 +424,15 @@ theorem transferCoeff_apply_eq_smul_add (ρ β : ℝ × ℝ → ℝ) (ζ : ℝ �
   refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst,
     Prod.smul_snd, add_zero] <;> module
 
+/-- Where a cutoff `β` is `1` to first order, at `φ(ζ)`, the jet coefficient of the transfer with
+`β` at `ζ` is that of the transfer with the cutoff `1`. -/
+theorem transferCoeff_eq_of_eq_one {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (h1 : β (Φ.chart ζ) = 1)
+    (h0 : fderiv ℝ β (Φ.chart ζ) = 0) :
+    Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [transferCoeff_apply_eq_smul_add, h1, h0]
+  simp
+
 /-- **Derivatives along a conformal band chart.** Let `ξ` be a section of the cylinder of period
 one in the angular coordinate, differentiable at `ζ`, whose reading `ξ ∘ ψ` in the band
 coordinates is differentiable at `w = φ(ζ)`. With conformal scale `r` and `(a, b) = dφ(ζ)(1, 0)`,
@@ -544,6 +571,7 @@ def transferSection (β : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ �
   if z = Φ.center then 0 else β z • ξ (Φ.bandCoord z)
 
 /-- The transferred section vanishes at the center. -/
+@[simp]
 theorem transferSection_center (β : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) :
     Φ.transferSection β ξ Φ.center = 0 := by
   simp [transferSection]
@@ -637,6 +665,15 @@ theorem coeFn_transfer {ρ β : ℝ × ℝ → ℝ}
     Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hN f)] with z h₁ h₂
   rw [transfer_apply, h₁, h₂]
 
+/-- The transfer along the chart is bounded by any bound of its jet coefficient. -/
+theorem norm_transfer_apply_le {ρ β : ℝ × ℝ → ℝ}
+    (hN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ StripSobolev.stripMeasure) {τ : ℝ}
+    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
+    ‖Φ.transfer ρ β f‖ ≤ τ * ‖f‖ := by
+  rw [transfer_apply, LinearIsometryEquiv.norm_map]
+  exact norm_jetOperator_apply_le hN (ae_of_all _ hτ) f
+
 /-- **The transfer of the jet of a test section** is the conformal jet of the transferred
 section, if the test section read in the band coordinates is differentiable away from the
 center. -/
@@ -683,6 +720,30 @@ theorem transfer_mem_H1 {ρ β : ℝ × ℝ → ℝ}
     ⟨_, Φ.transferSection_mem_testSection hβ hβU ξ.property hξψ,
       Φ.transfer_jetLp_ae_eq (hβ.of_le one_le_two) hN ξ
         fun z hz ↦ (hξψ z hz).differentiableAt two_ne_zero⟩)
+
+/-- **The transfer along a conformal band chart on `W^{1,2}`.** Under the hypotheses of
+`transfer_mem_H1`, the transfer along the chart, as a bounded operator from `W^{1,2}(ℝ × S¹, V)` to
+`W^{1,2}_0(U, V)` for the weight `ρ`. -/
+def transferH1 {ρ β : ℝ × ℝ → ℝ}
+    (hψ : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 2 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
+      ∀ z, z ≠ Φ.center → ContDiffAt ℝ 2 (ξ ∘ Φ.bandCoord) z)
+    (hβ : ContDiff ℝ 2 β) (hβU : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ U)
+    (hN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ StripSobolev.stripMeasure) :
+    CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ :=
+  ((Φ.transfer ρ β).comp (CylinderSobolev.H1 V).subtypeL).codRestrict _ fun x ↦
+    Φ.transfer_mem_H1 hψ hβ hβU hN x.property
+
+/-- As an `L²` jet, the transfer on `W^{1,2}` is the transfer along the chart. -/
+@[simp]
+theorem coe_transferH1 {ρ β : ℝ × ℝ → ℝ}
+    (hψ : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 2 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
+      ∀ z, z ≠ Φ.center → ContDiffAt ℝ 2 (ξ ∘ Φ.bandCoord) z)
+    (hβ : ContDiff ℝ 2 β) (hβU : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ U)
+    (hN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ StripSobolev.stripMeasure)
+    (x : CylinderSobolev.H1 V) :
+    (Φ.transferH1 hψ hβ hβU hN x : Lp (V × V × V) 2 (volume.restrict U)) =
+      Φ.transfer ρ β (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
+  (rfl)
 
 /-- **First-order operators read along a conformal band chart.** A first-order operator on `U`
 with an essentially bounded coefficient field `M` on conformal jets, applied to the transfer of an

@@ -122,7 +122,7 @@ private theorem jetOperator_endTransfer_sub_sub_ae_eq {M : ℝ × ℝ → V × V
   refine (positiveEndBandChart q).lp_ae_eq_smul g ?_
   filter_upwards [Lp.coeFn_sub ((positiveEndBandChart q).lp.symm X - K h) (E h),
     Lp.coeFn_sub ((positiveEndBandChart q).lp.symm X) (K h), hid h] with ζ h₁ h₂ h₃
-  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃]
+  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, positiveEndBandChart_chart]
   abel
 
 variable [CompleteSpace W]

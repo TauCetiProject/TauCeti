@@ -105,10 +105,11 @@ private theorem isCompactOperator_jetOperator_comp_endTransferCoeff_sub_smul (q 
       (M (positiveEndChart q ζ)).comp
           ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
         β (positiveEndChart q ζ) • G ζ).comp (CylinderSobolev.H1 V).subtypeL) := by
+  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
+  rw [positiveEndBandChart_chart] at hφ
   refine CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
     ENNReal.ofNat_ne_top
-    (((hM.comp_quasiMeasurePreserving_top
-        (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞
+    (((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞
       (memLp_transferCoeff_positiveEndBandChart q hβ hβS hB)).sub
       ((memLp_comp_positiveEndChart q hβ.continuous fun z hz ↦ (hB z hz).1).smul hG)) ?_
     (ae_of_all _ fun ζ (hout : ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1) ↦ ?_)
@@ -172,10 +173,10 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
   set E : ℝ × ℝ → V × V × V →L[ℝ] W := fun ζ ↦
     (M (positiveEndChart q ζ)).comp ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
       β (positiveEndChart q ζ) • G ζ
+  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
+  rw [positiveEndBandChart_chart] at hφ
   have hEm : MemLp E ∞ stripMeasure :=
-    ((hM.comp_quasiMeasurePreserving_top
-        (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞
-      hT).sub (hβφ.smul hG)
+    ((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞ hT).sub (hβφ.smul hG)
   refine ⟨((jetOperator 2 stripMeasure E).comp (CylinderSobolev.H1 V).subtypeL).comp Q,
     (isCompactOperator_jetOperator_comp_endTransferCoeff_sub_smul q hM hG hβ hβS hB hβ₀ hdβ
       hMG).comp_clm Q, fun h ↦ ?_⟩
@@ -185,7 +186,8 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
     funext ζ
     simp [E]
   rw [(positiveEndBandChart q).jetOperator_transfer hT hM, LinearIsometryEquiv.symm_apply_apply,
-    hsplit, jetOperator_add (M := fun ζ ↦ β (positiveEndChart q ζ) • G ζ) (hβφ.smul hG) hEm]
+    positiveEndBandChart_chart, hsplit,
+    jetOperator_add (M := fun ζ ↦ β (positiveEndChart q ζ) • G ζ) (hβφ.smul hG) hEm]
   filter_upwards [Lp.coeFn_add (jetOperator 2 stripMeasure (fun ζ ↦ β (positiveEndChart q ζ) • G ζ)
       (Q h)) (jetOperator 2 stripMeasure E (Q h)),
     coeFn_jetOperator_smul (p := 2) hβφ hG (Q h)] with ζ h₁ h₂
@@ -224,7 +226,8 @@ omit [FiniteDimensional ℝ V] in
 private theorem endPrincipalCoeff_apply_zero (q : Puncture) (ζ : ℝ × ℝ) (a b : V) :
     endPrincipalCoeff q ζ (0, a, b) =
         (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ (0, a, b) := by
-  rw [endPrincipalCoeff_apply, ConformalBandChart.transferCoeff_apply]
+  rw [endPrincipalCoeff_apply, ConformalBandChart.transferCoeff_apply,
+    positiveEndBandChart_chart, positiveEndBandChart_scale]
   simp only [endUnitTangent_def, smul_apply, Prod.smul_fst, Prod.smul_snd,
     smul_eq_mul, smul_zero, fderiv_const_apply, zero_apply, mul_zero,
     zero_add, one_mul, div_eq_inv_mul]
@@ -350,9 +353,10 @@ theorem
   -- The correction adding to the frozen model the difference of the principal parts over `U`.
   set P : ℝ × ℝ → V × V × V →L[ℝ] V := (positiveEndChart q ⁻¹' U).indicator fun ζ ↦
     (M (positiveEndChart q ζ)).comp (endPrincipalCoeff q ζ) - (G₀ ζ).comp principalProj
+  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
+  rw [positiveEndBandChart_chart] at hφ
   have hPm : MemLp P ∞ stripMeasure :=
-    (((hM.comp_quasiMeasurePreserving_top
-        (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞
+    (((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞
       (memLp_endPrincipalCoeff q)).sub
       (hG₀.clm_comp ∞ (memLp_top_const principalProj))).indicator hUm.nullMeasurableSet
   have hPb : ∀ ζ, ‖P ζ‖ ≤ ε := by
