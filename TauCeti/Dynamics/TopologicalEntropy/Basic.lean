@@ -18,7 +18,10 @@ If the minimal dynamical covers of `F` have cardinality bounded independently of
 cover entropy at that entourage is at most `0`
 (`TauCeti.coverEntropyEntourage_nonpos_of_coverMincard_le`); if this holds at every entourage and
 `F` is nonempty, the topological entropy is `0`
-(`TauCeti.coverEntropy_eq_zero_of_forall_exists_coverMincard_le`).
+(`TauCeti.coverEntropy_eq_zero_of_forall_exists_coverMincard_le`). In particular a single point has
+topological entropy `0`, in both the `limsup` and the `liminf` versions
+(`TauCeti.coverEntropy_singleton`, `TauCeti.coverEntropyInf_singleton`), whether or not it is a
+fixed point.
 -/
 
 public section
@@ -57,5 +60,25 @@ theorem coverEntropy_eq_zero_of_forall_exists_coverMincard_le
     coverEntropy T F = 0 :=
   (iSup₂_le fun U hU ↦ (h U hU).elim fun _ hb ↦
     coverEntropyEntourage_nonpos_of_coverMincard_le hb).antisymm (coverEntropy_nonneg T hne)
+
+/-- A single point is covered by one dynamical ball at every reflexive entourage. -/
+theorem coverMincard_singleton_le_one {U : SetRel X X} (hU : U ∈ 𝓤 X) (x : X) (n : ℕ) :
+    coverMincard T {x} U n ≤ 1 := by
+  have hcover : IsDynCoverOf T {x} U n (({x} : Finset X) : Set X) := fun y hy ↦ by
+    rw [mem_singleton_iff.1 hy]
+    exact ⟨x, Finset.mem_coe.2 (Finset.mem_singleton_self x),
+      mem_dynEntourage.2 fun _ _ ↦ refl_mem_uniformity hU⟩
+  simpa using hcover.coverMincard_le_card
+
+/-- **A single point has topological entropy `0`.** -/
+theorem coverEntropy_singleton (T : X → X) (x : X) : coverEntropy T {x} = 0 :=
+  coverEntropy_eq_zero_of_forall_exists_coverMincard_le
+    (fun _ hU ↦ ⟨1, fun n ↦ by exact_mod_cast coverMincard_singleton_le_one hU x n⟩)
+    (singleton_nonempty x)
+
+/-- **A single point has lower topological entropy `0`.** -/
+theorem coverEntropyInf_singleton (T : X → X) (x : X) : coverEntropyInf T {x} = 0 :=
+  ((coverEntropyInf_le_coverEntropy T {x}).trans (coverEntropy_singleton T x).le).antisymm
+    (coverEntropyInf_nonneg T (singleton_nonempty x))
 
 end TauCeti
