@@ -25,11 +25,11 @@ proves that the big cell of the double cosets `U \ G_T / U` is cut out by the le
   `σ ∈ H_ϱ`;
 * the factors `p`, `σ`, `u` and `u'` of such a decomposition are unique;
 * integrally, if `𝒪` is a subring stable under the involution over which `J` is unimodular, `γ` lies
-  in `K_𝒪(1)` and `δ_1(γ), …, δ_j(γ)` are units of `𝒪`, then `γ = u⁻¹ w_p σ u'` with `u` and `u'`
-  in `U ∩ K_𝒪(1)`, `σ ∈ H_j ∩ K_𝒪(1)`, `w_p` the Weyl element of the first `j` pairs and `p_a`,
-  `p_a⁻¹ ∈ 𝒪` for `a < j`;
-* if `u⁻¹ w_p σ u' ∈ K_𝒪(1)` with `u, u' ∈ U`, `σ ∈ H_ϱ` and every `p_a⁻¹ ∈ 𝒪`, then `u`, `σ` and
-  `u'` lie in `K_𝒪(1)`.
+  in `K_𝒪(1)` and `δ_1(γ), …, δ_j(γ)` are units of `𝒪` for some `j ≤ ϱ`, then `γ = u⁻¹ w_p σ u'`
+  with `u` and `u'` in `U ∩ K_𝒪(1)`, `σ ∈ H_j ∩ K_𝒪(1)`, `w_p` the Weyl element of the first `j`
+  pairs and `p_a`, `p_a⁻¹ ∈ 𝒪` for `a < j`;
+* if `u⁻¹ w_p σ u' ∈ K_𝒪(1)` with `u, u' ∈ U`, `σ ∈ H_ϱ`, `w_p` the Weyl element of all `ϱ` pairs
+  and every `p_a⁻¹ ∈ 𝒪`, then `u`, `σ` and `u'` lie in `K_𝒪(1)`.
 
 ## Main results
 
@@ -344,7 +344,7 @@ theorem mem_besselCongruenceSubgroup_of_inv_mul_splitWeylElement_mul_mul_mem
     (h : u⁻¹ * splitWeylElement ϱ p T * σ * u' ∈ besselCongruenceSubgroup ϱ T 𝒪 1) :
     u ∈ besselCongruenceSubgroup ϱ T 𝒪 1 ∧ σ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 ∧
       u' ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
-  -- the leading minors are the products `p₀ ⋯ p_{i-1}`, units of `𝒪`
+  -- for `i ≤ ϱ` the leading minors are the products `p₀ ⋯ p_{i-1}`, units of `𝒪`
   obtain ⟨v, hv, v', hv', q, -, τ, hτ, heq⟩ :=
     exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgroup hT h𝒪 hJ hJ𝒪
       hJ𝒪' h le_rfl fun i hi ↦ ⟨∏ a : Fin i, (((p (Fin.castLE hi a))⁻¹ : Rˣ) : R),

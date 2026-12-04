@@ -79,9 +79,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   Weyl elements of the first `a` and `a + 1` pairs fixes the floors below `a` and sends `e_a` to
   `p_a e*_a`.
 * `TauCeti.frameMinor_inv_mul_splitWeylElement_mul_mul`: for `u, u' ∈ U`, `σ ∈ H_l` and
-  `j ≤ l + 1`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the pivot
-  `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends `e_c` to
-  `p_c e*_c` for `c < l`.
+  `j ≤ min(l + 1, ϱ)`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the
+  pivot `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends
+  `e_c` to `p_c e*_c` for `c < l`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -782,9 +782,9 @@ section WeylFloor
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- The entry `(e_a, e_b)` of `J w_p σ`, for `σ ∈ H_l` and `a, b ≤ l`: the leading block of order
-`l + 1` of the frame Gram matrix of `w_p σ` is diagonal, with the entries `p_a` for `a < l` and the
-pivot `σ_{e*_l, e_l}` at `l`. -/
+/-- The entry `(e_a, e_b)` of `J w_p σ`, for `σ ∈ H_l` and `a, b ≤ l` with `a, b < ϱ`: the leading
+block of order `min(l + 1, ϱ)` of the frame Gram matrix of `w_p σ` is diagonal, with the entries
+`p_a` for `a < l` and, when `l < ϱ`, the pivot `σ_{e*_l, e_l}` at `l`. -/
 theorem splitGram_mul_splitWeylElement_mul_apply_inl_inl {l : ℕ} (p : Fin ϱ → Rˣ)
     {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T l) {a b : Fin ϱ}
     (ha : (a : ℕ) ≤ l) (hb : (b : ℕ) ≤ l) :
