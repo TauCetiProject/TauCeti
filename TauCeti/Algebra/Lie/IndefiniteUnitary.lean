@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import TauCeti.Algebra.Lie.Orthogonal.Basic
-public import TauCeti.Algebra.Lie.UnitaryForm
+public import TauCeti.Algebra.Lie.Unitary.Form
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.RingTheory.Complex
 import TauCeti.Algebra.Lie.GeneralLinear.Killing
@@ -106,16 +106,8 @@ theorem mem_indefiniteUnitaryLieAlgebra_iff {X : Matrix (p ⊕ q) (p ⊕ q) ℂ}
 /-- Membership in `𝔲(p, q)` as the equation `J Xᴴ J = -X`. -/
 theorem mem_indefiniteUnitaryLieAlgebra_iff' {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :
     X ∈ indefiniteUnitaryLieAlgebra p q ↔
-      indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ = -X := by
-  rw [mem_indefiniteUnitaryLieAlgebra_iff]
-  constructor
-  · intro h
-    rw [Matrix.mul_assoc, h, Matrix.mul_neg, indefiniteDiagonal_mul_indefiniteDiagonal_mul]
-  · intro h
-    calc Xᴴ * indefiniteDiagonal p q ℂ = indefiniteDiagonal p q ℂ *
-          (indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ) := by
-          rw [Matrix.mul_assoc, indefiniteDiagonal_mul_indefiniteDiagonal_mul]
-      _ = -(indefiniteDiagonal p q ℂ * X) := by rw [h, Matrix.mul_neg]
+      indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ = -X :=
+  mem_unitaryLieAlgebraOf_iff' indefiniteDiagonal_mul_indefiniteDiagonal
 
 /-- Membership in `𝔲(p, q)`, entrywise: `conj X_(b, a) J_b = -(J_a X_(a, b))`. -/
 theorem mem_indefiniteUnitaryLieAlgebra_iff_forall {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :

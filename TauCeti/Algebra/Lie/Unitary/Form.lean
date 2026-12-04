@@ -33,6 +33,7 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
 ## Main results
 
 * `TauCeti.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
+* `TauCeti.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
 * `TauCeti.eq_unitaryLiePart_add_I_smul`: the complexification splitting
   `X = Y₁ + i • Y₂`, with `Y₁ = unitaryLiePart X` and `Y₂ = unitaryLiePart (-i • X)`.
 * `TauCeti.lie_eq_unitaryLiePart`, `TauCeti.coe_unitaryLiePart_lie`,
@@ -101,13 +102,19 @@ theorem unitaryLieAlgebraOf_one :
   ext X
   simp
 
-/-! ### The unitary part of a matrix -/
+/-- Membership in `𝔲(J)`, for `J * J = 1`, as the equation `J * Xᴴ * J = -X`. -/
+theorem mem_unitaryLieAlgebraOf_iff' (hJJ : J * J = 1) {X : Matrix n n ℂ} :
+    X ∈ unitaryLieAlgebraOf J ↔ J * Xᴴ * J = -X := by
+  rw [mem_unitaryLieAlgebraOf_iff]
+  constructor
+  · intro h
+    rw [Matrix.mul_assoc, h, Matrix.mul_neg, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
+  · intro h
+    calc Xᴴ * J = J * (J * Xᴴ * J) := by
+          rw [Matrix.mul_assoc J Xᴴ J, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
+      _ = -(J * X) := by rw [h, Matrix.mul_neg]
 
-/-- An element `X` of `𝔲(J)`, for `J * J = 1`, satisfies `J * Xᴴ * J = -X`. -/
-private theorem mul_conjTranspose_mul_of_mem (hJJ : J * J = 1) {X : Matrix n n ℂ}
-    (hX : X ∈ unitaryLieAlgebraOf J) : J * Xᴴ * J = -X := by
-  rw [Matrix.mul_assoc, mem_unitaryLieAlgebraOf_iff.1 hX, Matrix.mul_neg, ← Matrix.mul_assoc,
-    hJJ, Matrix.one_mul]
+/-! ### The unitary part of a matrix -/
 
 /-- The **unitary part** of a complex matrix `X`: its projection
 `(X - J * Xᴴ * J) / 2` onto `𝔲(J)` along `i • 𝔲(J)`, for a Hermitian involution `J`. -/
@@ -146,8 +153,17 @@ theorem eq_unitaryLiePart_add_I_smul (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matr
 theorem coe_unitaryLiePart_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n n ℂ}
     (hX : X ∈ unitaryLieAlgebraOf J) :
     (unitaryLiePart hJ hJJ X : Matrix n n ℂ) = X := by
-  rw [coe_unitaryLiePart, mul_conjTranspose_mul_of_mem hJJ hX]
+  rw [coe_unitaryLiePart, (mem_unitaryLieAlgebraOf_iff' hJJ).1 hX]
   module
+
+/-- The unitary part of `-i` times an element of `𝔲(J)` is zero. -/
+theorem unitaryLiePart_neg_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n n ℂ}
+    (hX : X ∈ unitaryLieAlgebraOf J) : unitaryLiePart hJ hJJ (-Complex.I • X) = 0 := by
+  ext1
+  rw [coe_unitaryLiePart, conjTranspose_smul, Matrix.mul_smul, Matrix.smul_mul,
+    (mem_unitaryLieAlgebraOf_iff' hJJ).1 hX, star_neg, Complex.star_def, Complex.conj_I, neg_neg,
+    smul_neg, sub_neg_eq_add, ← add_smul, neg_add_cancel, zero_smul, smul_zero,
+    ZeroMemClass.coe_zero]
 
 /-- The unitary part of a sum of matrices is the sum of the unitary parts. -/
 theorem coe_unitaryLiePart_add (hJ : Jᴴ = J) (hJJ : J * J = 1) (X Y : Matrix n n ℂ) :
@@ -161,8 +177,8 @@ theorem coe_unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {A B : Matrix n n ℂ} (hA : A ∈ unitaryLieAlgebraOf J) (hB : B ∈ unitaryLieAlgebraOf J) :
     (unitaryLiePart hJ hJJ (A + Complex.I • B) : Matrix n n ℂ) = A := by
   rw [coe_unitaryLiePart, conjTranspose_add, conjTranspose_smul, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_smul, Matrix.smul_mul, mul_conjTranspose_mul_of_mem hJJ hA,
-    mul_conjTranspose_mul_of_mem hJJ hB, Complex.star_def, Complex.conj_I]
+    Matrix.mul_smul, Matrix.smul_mul, (mem_unitaryLieAlgebraOf_iff' hJJ).1 hA,
+    (mem_unitaryLieAlgebraOf_iff' hJJ).1 hB, Complex.star_def, Complex.conj_I]
   module
 
 /-- The Lie bracket of two matrices along the complexification splitting. With
