@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.DifferenceQuotient
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.HigherNorm
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Uniform bounds for the difference quotients of Friedrichs' scheme
 
-For `r : ℕ` let `E_r(v) = Σ_{|α| ≤ r} ‖D₊^α v‖_h` (`higherGridNorm h r v`), the sum running over
-the multi-indices `α : Fin n → ℕ` of order `|α| = Σᵢ αᵢ ≤ r` (`multiIndicesLE n r`). Assume the
+For `r : ℕ` let `E_r(v) = Σ_{|α| ≤ r} ‖D₊^α v‖_h` be the discrete norm of order `r`
+(`higherGridNorm h r v`), the sum running over the multi-indices `α : Fin n → ℕ` of order
+`|α| = Σᵢ αᵢ ≤ r` (`TauCeti.multiIndicesLE (Fin n) r`). Assume the
 hypotheses of the one-step inequality `gridNorm_friedrichsStep_le` (symmetric coefficients, the
 CFL condition and the lattice Lipschitz bound with constant `L`), and that every difference
 quotient of order at most `r` of the coefficients `aᵢ` and `b` is bounded by `Λ`:
@@ -42,66 +44,18 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-! ### Multi-indices of bounded order -/
-
-/-- The multi-indices `α : Fin n → ℕ` of order `|α| = Σᵢ αᵢ ≤ r`. -/
-def multiIndicesLE (n r : ℕ) : Finset (Fin n → ℕ) :=
-  (Finset.Iic fun _ ↦ r).filter fun α ↦ ∑ i, α i ≤ r
-
-/-- A multi-index lies in `multiIndicesLE n r` exactly when its order is at most `r`. -/
-@[simp] theorem mem_multiIndicesLE {r : ℕ} {α : Fin n → ℕ} :
-    α ∈ multiIndicesLE n r ↔ ∑ i, α i ≤ r := by
-  rw [multiIndicesLE, Finset.mem_filter, Finset.mem_Iic, and_iff_right_iff_imp]
-  intro hα i
-  exact (Finset.single_le_sum (fun l _ ↦ Nat.zero_le (α l)) (Finset.mem_univ i)).trans hα
-
-/-- The zero multi-index has order `0`. -/
-theorem zero_mem_multiIndicesLE (r : ℕ) : (0 : Fin n → ℕ) ∈ multiIndicesLE n r := by
-  simp
-
-/-! ### The discrete norm of order `r` -/
-
-/-- The discrete norm of order `r`, `E_r(v) = Σ_{|α| ≤ r} ‖D₊^α v‖_h`. -/
-noncomputable def higherGridNorm (h : ℝ) (r : ℕ) (v : State n N) : ℝ :=
-  ∑ α ∈ multiIndicesLE n r, gridNorm h (fwdQuotPow h α v)
-
-/-- The defining formula of the discrete norm of order `r`. -/
-theorem higherGridNorm_def (h : ℝ) (r : ℕ) (v : State n N) :
-    higherGridNorm h r v = ∑ α ∈ multiIndicesLE n r, gridNorm h (fwdQuotPow h α v) := by
-  rw [higherGridNorm]
-
-/-- The discrete norm of order `r` is nonnegative. -/
-theorem higherGridNorm_nonneg (h : ℝ) (r : ℕ) (v : State n N) : 0 ≤ higherGridNorm h r v :=
-  Finset.sum_nonneg fun _ _ ↦ gridNorm_nonneg h _
-
-/-- Every difference quotient of order at most `r` is bounded by the discrete norm of order `r`. -/
-theorem gridNorm_fwdQuotPow_le_higherGridNorm (h : ℝ) {r : ℕ} {α : Fin n → ℕ}
-    (hα : ∑ i, α i ≤ r) (v : State n N) : gridNorm h (fwdQuotPow h α v) ≤ higherGridNorm h r v :=
-  Finset.single_le_sum (f := fun β ↦ gridNorm h (fwdQuotPow h β v))
-    (fun _ _ ↦ gridNorm_nonneg h _) (mem_multiIndicesLE.2 hα)
-
-/-- The discrete norm of order `0` is the discrete norm. -/
-@[simp] theorem higherGridNorm_zero (h : ℝ) (v : State n N) :
-    higherGridNorm h 0 v = gridNorm h v := by
-  have hS : multiIndicesLE n 0 = {0} := by
-    ext α
-    simp only [mem_multiIndicesLE, Nat.le_zero, Finset.sum_eq_zero_iff, Finset.mem_univ,
-      true_implies, Finset.mem_singleton]
-    exact ⟨fun h ↦ funext h, fun h i ↦ by simp [h]⟩
-  rw [higherGridNorm_def, hS, Finset.sum_singleton, fwdQuotPow_zero_apply]
-
 /-! ### The one-step inequality of order `r` -/
 
 /-- The constant `C = Λ Σ_{|α| ≤ r} ((n + 1) Σ_{β < α} (α choose β) + 1)` of the one-step
 inequality of order `r`, for coefficients whose difference quotients of order at most `r` are
 bounded by `Λ`. -/
 noncomputable def friedrichsOrderConst (n r : ℕ) (Λ : ℝ) : ℝ :=
-  Λ * ∑ α ∈ multiIndicesLE n r,
+  Λ * ∑ α ∈ multiIndicesLE (Fin n) r,
     ((n + 1) * ∑ β ∈ Finset.Iio α, (multiIndexChoose α β : ℝ) + 1)
 
 /-- The defining formula of `friedrichsOrderConst`. -/
 theorem friedrichsOrderConst_def (n r : ℕ) (Λ : ℝ) :
-    friedrichsOrderConst n r Λ = Λ * ∑ α ∈ multiIndicesLE n r,
+    friedrichsOrderConst n r Λ = Λ * ∑ α ∈ multiIndicesLE (Fin n) r,
       ((n + 1) * ∑ β ∈ Finset.Iio α, (multiIndexChoose α β : ℝ) + 1) := by
   rw [friedrichsOrderConst]
 
@@ -130,7 +84,9 @@ private theorem gridNorm_friedrichsOp_translate_le {h k L : ℝ} (hh : 0 < h) (h
       rw [translate_apply, translate_apply, add_right_comm j, sub_add_eq_add_sub]
       exact hL i (j + d) ξ) w
 
-/-- The remainder `R_α` of the differentiated scheme is bounded by the discrete norm of order
+/-- If `Λ ≥ 0` bounds every difference quotient of order at most `r` of the coefficients `aᵢ`
+and `b` (`|(D₊^γ aᵢ)(j) ξ| ≤ Λ |ξ|` and `|(D₊^γ b)(j) ξ| ≤ Λ |ξ|` for `|γ| ≤ r`), then the
+remainder `R_α` of the differentiated scheme is bounded by the discrete norm of order
 `r ≥ |α|`: `‖R_α‖_h ≤ Λ ((n + 1) Σ_{β < α} (α choose β) + 1) E_r(v) + ‖D₊^α g‖_h`. -/
 theorem gridNorm_friedrichsRemainder_le_higherGridNorm {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ)
     {r : ℕ} {α : Fin n → ℕ} (hα : ∑ i, α i ≤ r)
@@ -165,7 +121,8 @@ theorem gridNorm_friedrichsRemainder_le_higherGridNorm {h Λ : ℝ} (hh : 0 ≤ 
     calc ∑ i, Λ * gridNorm h (ctrQuot h (Pi.single i 1) (fwdQuotPow h β v)) +
           Λ * gridNorm h (fwdQuotPow h β v)
         ≤ ∑ _i : Fin n, Λ * E + Λ * E := by gcongr with i; exact hiE i
-      _ = (n + 1) * Λ * E := by simp; ring
+      _ = (n + 1) * Λ * E := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
   have hαE : gridNorm h (fwdQuotPow h α v) ≤ E := gridNorm_fwdQuotPow_le_higherGridNorm h hα v
   refine hR.trans ?_
   have hsum : ∑ β ∈ Finset.Iio α, (multiIndexChoose α β : ℝ) *
@@ -196,7 +153,7 @@ theorem higherGridNorm_friedrichsStep_le {h k L Λ : ℝ} (hh : 0 < h) (hk : 0 �
     higherGridNorm h r (friedrichsStep h k a b g v) ≤
       (1 + k * (n * L / 2 + friedrichsOrderConst n r Λ)) * higherGridNorm h r v +
         k * higherGridNorm h r g := by
-  have hα (α : Fin n → ℕ) (hα : α ∈ multiIndicesLE n r) :
+  have hα (α : Fin n → ℕ) (hα : α ∈ multiIndicesLE (Fin n) r) :
       gridNorm h (fwdQuotPow h α (friedrichsStep h k a b g v)) ≤
         (1 + k * (n * L / 2)) * gridNorm h (fwdQuotPow h α v) +
           k * (Λ * ((n + 1) * ∑ β ∈ Finset.Iio α, (multiIndexChoose α β : ℝ) + 1) *

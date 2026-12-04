@@ -42,7 +42,8 @@ theorem fwdQuotPow_friedrichsIter_const
 
 /-- **Constant coefficients, `B = 0`, `F = 0`.** Under the CFL condition,
 `‖D₊^α u^m‖_h ≤ ‖D₊^α u⁰‖_h` for every multi-index `α`. -/
-example {n N : ℕ} {h k : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (hn : n ≠ 0)
+theorem gridNorm_fwdQuotPow_friedrichsIter_const_le {n N : ℕ} {h k : ℝ} (hh : 0 < h)
+    (hk : 0 ≤ k) (hn : n ≠ 0)
     {A : Fin n → Matrix (Fin N) (Fin N) ℝ} (hsymm : ∀ i, (A i).IsSymm)
     (hcfl : ∀ i (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (A i *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
     (α : Fin n → ℕ) (u₀ : State n N) (m : ℕ) :
@@ -63,19 +64,15 @@ example {n N : ℕ} {h k : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (hn : n ≠ 0)
     higherGridNorm h r (friedrichsIter h k (fun _ i _ ↦ A i) 0 0 u₀ m) ≤
       higherGridNorm h r u₀ := by
   rw [higherGridNorm_def, higherGridNorm_def]
-  refine Finset.sum_le_sum fun α _ ↦ ?_
-  rw [fwdQuotPow_friedrichsIter_const]
-  have := gridNorm_friedrichsIter_le (L := 0) (M := 0) (b := 0) hh hk hn (fun _ i _ ↦ hsymm i)
-    (fun _ i _ ↦ hcfl i) le_rfl (fun _ _ _ _ ↦ by simp) le_rfl (fun _ _ _ ↦ by simp) 0
-    (fwdQuotPow h α u₀) m
-  simpa using this
+  exact Finset.sum_le_sum fun α _ ↦
+    gridNorm_fwdQuotPow_friedrichsIter_const_le hh hk hn hsymm hcfl α u₀ m
 
 /-- The discrete norm of order `0` is the discrete norm. -/
 example {n N : ℕ} (h : ℝ) (v : State n N) : higherGridNorm h 0 v = gridNorm h v :=
   higherGridNorm_zero h v
 
 /-- In two directions, `e₀` has order at most `1` and `(1, 1)` does not. -/
-example : Pi.single 0 1 ∈ multiIndicesLE 2 1 ∧ (fun _ ↦ 1) ∉ multiIndicesLE 2 1 := by
+example : Pi.single 0 1 ∈ multiIndicesLE (Fin 2) 1 ∧ (fun _ ↦ 1) ∉ multiIndicesLE (Fin 2) 1 := by
   simp
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
