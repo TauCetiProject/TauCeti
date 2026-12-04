@@ -119,9 +119,9 @@ theorem parabolicCosetSum_mul_parabolicEigenSum (hJK : J ⊆ K) (a : R) :
     Finset.sum_mul]
   simp_rw [smul_mul_assoc, Finset.mul_sum, mul_smul_comm, Finset.smul_sum, smul_smul]
   rw [← Fintype.sum_prod_type']
-  apply Fintype.sum_equiv (cs.minimalCosetRepProdParabolicEquivOfLE hJK)
+  apply Fintype.sum_equiv (cs.minimalCosetRepProdParabolicEquivOfSubset hJK)
   intro p
-  rw [minimalCosetRepProdParabolicEquivOfLE_apply,
+  rw [minimalCosetRepProdParabolicEquivOfSubset_apply,
     cs.length_mul_of_isMinimalCosetRep p.1.property p.2.property, pow_add,
     Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep p.1.property p.2.property)]
 

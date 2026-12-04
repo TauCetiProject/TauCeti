@@ -32,7 +32,7 @@ The main theorem is the **factorization of `W` along a standard parabolic subgro
   then add by the first item.
 
 For `J ⊆ K`, this factorization restricts to the larger parabolic subgroup:
-`CoxeterSystem.minimalCosetRepProdParabolicEquivOfLE` identifies the product of the minimal
+`CoxeterSystem.minimalCosetRepProdParabolicEquivOfSubset` identifies the product of the minimal
 representatives lying in `W_K` and `W_J` with `W_K`.
 
 The same factorization is also available on the other side: `ℓ (x * v) = ℓ x + ℓ v` whenever
@@ -419,35 +419,25 @@ theorem minimalCosetRepProdParabolicEquiv_apply (J : Set B)
 /-- For nested standard parabolic subgroups, multiplication restricts the minimal-coset
 factorization to the larger subgroup. In particular, the minimal representative of a coset
 inside the larger subgroup stays in that subgroup. -/
-noncomputable def minimalCosetRepProdParabolicEquivOfLE {J K : Set B} (hJK : J ⊆ K) :
+noncomputable def minimalCosetRepProdParabolicEquivOfSubset {J K : Set B} (hJK : J ⊆ K) :
     {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} × cs.parabolic J ≃
       cs.parabolic K :=
-  Equiv.ofBijective (fun p ↦ ⟨(p.1.val : W) * p.2.val,
-    mul_mem p.1.val.property (cs.parabolic_mono hJK p.2.property)⟩) <| by
-    constructor
-    · intro p p' h
-      have he := (cs.minimalCosetRepProdParabolicEquiv J).injective
-        (a₁ := (⟨(p.1.val : W), p.1.property⟩, p.2))
-        (a₂ := (⟨(p'.1.val : W), p'.1.property⟩, p'.2))
-        (by simpa only [minimalCosetRepProdParabolicEquiv_apply] using congrArg Subtype.val h)
-      apply Prod.ext
-      · apply Subtype.ext
-        exact Subtype.ext (congrArg (fun x ↦ x.1.val) he)
-      · exact (Prod.mk.inj he).2
-    · intro w
-      obtain ⟨⟨d, v⟩, hdv⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective (w : W)
-      have hd : (d : W) ∈ cs.parabolic K := by
-        have hm := mul_mem w.property (inv_mem (cs.parabolic_mono hJK v.property))
-        simpa only [← hdv, minimalCosetRepProdParabolicEquiv_apply,
-          mul_inv_cancel_right] using hm
-      exact ⟨(⟨⟨d, hd⟩, d.property⟩, v), Subtype.ext <| by
-        simpa only [minimalCosetRepProdParabolicEquiv_apply] using hdv⟩
+  let e : {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} ≃
+      {d : {u : W // cs.IsMinimalCosetRep J u} // (d : W) ∈ cs.parabolic K} :=
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans
+      ((Equiv.subtypeEquivRight fun _ ↦ and_comm).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm)
+  ((e.prodCongr (Equiv.refl _)).trans
+    Equiv.prodSubtypeFstEquivSubtypeProd.symm).trans
+      ((cs.minimalCosetRepProdParabolicEquiv J).subtypeEquiv fun p ↦ by
+        rw [minimalCosetRepProdParabolicEquiv_apply]
+        exact ((cs.parabolic K).mul_mem_cancel_right (cs.parabolic_mono hJK p.2.property)).symm)
 
 /-- The restricted parabolic factorization multiplies the two factors. -/
 @[simp]
-theorem minimalCosetRepProdParabolicEquivOfLE_apply {J K : Set B} (hJK : J ⊆ K)
+theorem minimalCosetRepProdParabolicEquivOfSubset_apply {J K : Set B} (hJK : J ⊆ K)
     (p : {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} × cs.parabolic J) :
-    (cs.minimalCosetRepProdParabolicEquivOfLE hJK p : W) = (p.1.val : W) * p.2.val :=
+    (cs.minimalCosetRepProdParabolicEquivOfSubset hJK p : W) = (p.1.val : W) * p.2.val :=
   (rfl)
 
 /-- **Minimal coset representatives are unique.** Two minimal representatives of the same left
