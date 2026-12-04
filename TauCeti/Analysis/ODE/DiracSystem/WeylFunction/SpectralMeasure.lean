@@ -43,6 +43,10 @@ spectral measures are Lebesgue measure (`TauCeti.diracSpectralMeasure_zero_poten
 
 ## References
 
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, §2.
+* L. Mauth, *On pointwise convergence of the non-linear Fourier transform*, arXiv:2210.12286
+  (2022).
 * R. Romanov, *Canonical systems and de Branges spaces*, arXiv:1408.6022, §8.
 -/
 
@@ -77,8 +81,8 @@ theorem IsSpectralMeasureOf.unique {m : ℝ → ℂ → ℂ} {μ ν : Measure �
   exact (eq_and_eq_of_mul_im_add_upperHalfPlanePoissonIntegral_eq hμf hνf
     fun z hz ↦ tendsto_nhds_unique (hβ z hz) (hγ z hz)).2
 
-/-- If `m t → F` pointwise on the upper half-plane and `μ` is the spectral measure of `m`, then
-`Im F = β Im + P[μ]` there for some `β ≥ 0`. -/
+/-- If `m t → F` pointwise on the upper half-plane with `Im F ≥ 0` there, and `μ` is the spectral
+measure of `m`, then `Im F = β Im + P[μ]` there for some `β ≥ 0`. -/
 theorem IsSpectralMeasureOf.exists_im_eq {m : ℝ → ℂ → ℂ} {μ : Measure ℝ} {F : ℂ → ℂ}
     (hμ : IsSpectralMeasureOf m μ)
     (hFim : ∀ z ∈ upperHalfPlaneSet, 0 ≤ (F z).im)
@@ -97,6 +101,15 @@ theorem IsSpectralMeasureOf.exists_im_eq {m : ℝ → ℂ → ℂ} {μ : Measure
   filter_upwards [eventually_gt_atTop 0] with y hy
   exact div_nonneg (hFim _ (by simpa using hy)) hy.le
 
+/-- If `m t → F` pointwise on the upper half-plane and `Im F = β Im + P[μ]` there for a
+Poisson-finite `μ`, then `μ` is the spectral measure of `m`. -/
+theorem IsSpectralMeasureOf.of_tendsto_of_im_eq {m : ℝ → ℂ → ℂ} {μ : Measure ℝ} {F : ℂ → ℂ}
+    {β : ℝ} (hμ : IsPoissonFinite μ)
+    (hm : ∀ z ∈ upperHalfPlaneSet, Tendsto (fun t ↦ m t z) atTop (𝓝 (F z)))
+    (hrep : ∀ z ∈ upperHalfPlaneSet, (F z).im = β * z.im + upperHalfPlanePoissonIntegral μ z) :
+    IsSpectralMeasureOf m μ :=
+  ⟨hμ, β, fun z hz ↦ hrep z hz ▸ (continuous_im.tendsto _).comp (hm z hz)⟩
+
 /-- **Existence of the spectral measure.** If `m t` tends pointwise on the upper half-plane to a
 holomorphic function `F` with `Im F ≥ 0`, then `m` has a spectral measure. -/
 theorem exists_isSpectralMeasureOf_of_tendsto {m : ℝ → ℂ → ℂ} {F : ℂ → ℂ}
@@ -107,7 +120,7 @@ theorem exists_isSpectralMeasureOf_of_tendsto {m : ℝ → ℂ → ℂ} {F : ℂ
   have hharm : InnerProductSpace.HarmonicOnNhd (fun z ↦ (F z).im) upperHalfPlaneSet :=
     fun z hz ↦ (hF.analyticOnNhd UpperHalfPlane.isOpen_upperHalfPlaneSet z hz).harmonicAt_im
   obtain ⟨β, μ, -, hμ, hrep⟩ := exists_eq_mul_im_add_upperHalfPlanePoissonIntegral hharm hFim
-  exact ⟨μ, hμ, β, fun z hz ↦ hrep z hz ▸ (continuous_im.tendsto _).comp (hm z hz)⟩
+  exact ⟨μ, .of_tendsto_of_im_eq hμ hm hrep⟩
 
 /-! ### The Neumann and Dirichlet spectral measures of a Dirac system -/
 
@@ -148,14 +161,16 @@ theorem isSpectralMeasureOf_diracDirichletSpectralMeasure (hq : LocallyIntegrabl
     fun _ hz ↦ tendsto_div_neg_inv_diracWeylFunction hq hz)
 
 /-- `μ_q` is the only spectral measure of the Weyl approximants `-E~(t, ·) / E(t, ·)`. -/
-theorem isSpectralMeasureOf_neg_div_iff (hq : LocallyIntegrableOn q (Ici 0)) {μ : Measure ℝ} :
+theorem isSpectralMeasureOf_iff_eq_diracSpectralMeasure
+    (hq : LocallyIntegrableOn q (Ici 0)) {μ : Measure ℝ} :
     IsSpectralMeasureOf (fun t z ↦ -diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z)
       μ ↔ μ = diracSpectralMeasure q :=
   ⟨fun h ↦ h.unique (isSpectralMeasureOf_diracSpectralMeasure hq),
     fun h ↦ h ▸ isSpectralMeasureOf_diracSpectralMeasure hq⟩
 
 /-- `μ~_q` is the only spectral measure of the approximants `E(t, ·) / E~(t, ·)`. -/
-theorem isSpectralMeasureOf_div_iff (hq : LocallyIntegrableOn q (Ici 0)) {μ : Measure ℝ} :
+theorem isSpectralMeasureOf_iff_eq_diracDirichletSpectralMeasure
+    (hq : LocallyIntegrableOn q (Ici 0)) {μ : Measure ℝ} :
     IsSpectralMeasureOf (fun t z ↦ diracHermiteBiehler q t z / diracHermiteBiehlerDirichlet q t z)
       μ ↔ μ = diracDirichletSpectralMeasure q :=
   ⟨fun h ↦ h.unique (isSpectralMeasureOf_diracDirichletSpectralMeasure hq),
@@ -198,8 +213,8 @@ theorem eq_diracSpectralMeasure_of_im_eq (hq : LocallyIntegrableOn q (Ici 0)) {�
     (h : ∀ z ∈ upperHalfPlaneSet,
       (diracWeylFunction q z).im = β * z.im + upperHalfPlanePoissonIntegral μ z) :
     μ = diracSpectralMeasure q :=
-  (isSpectralMeasureOf_neg_div_iff hq).1 ⟨hμ, β, fun z hz ↦
-    h z hz ▸ (continuous_im.tendsto _).comp (tendsto_neg_div_diracWeylFunction hq hz)⟩
+  (isSpectralMeasureOf_iff_eq_diracSpectralMeasure hq).1 <|
+    .of_tendsto_of_im_eq hμ (fun _ hz ↦ tendsto_neg_div_diracWeylFunction hq hz) h
 
 /-- A Poisson-finite measure `μ` with `Im (-1 / m) = β Im + P[μ]` on the upper half-plane is the
 Dirichlet spectral measure. -/
@@ -208,8 +223,8 @@ theorem eq_diracDirichletSpectralMeasure_of_im_eq (hq : LocallyIntegrableOn q (I
     (h : ∀ z ∈ upperHalfPlaneSet,
       (-(diracWeylFunction q z)⁻¹).im = β * z.im + upperHalfPlanePoissonIntegral μ z) :
     μ = diracDirichletSpectralMeasure q :=
-  (isSpectralMeasureOf_div_iff hq).1 ⟨hμ, β, fun z hz ↦
-    h z hz ▸ (continuous_im.tendsto _).comp (tendsto_div_neg_inv_diracWeylFunction hq hz)⟩
+  (isSpectralMeasureOf_iff_eq_diracDirichletSpectralMeasure hq).1 <|
+    .of_tendsto_of_im_eq hμ (fun _ hz ↦ tendsto_div_neg_inv_diracWeylFunction hq hz) h
 
 /-! ### The sign of the potential -/
 
@@ -241,6 +256,7 @@ theorem diracDirichletSpectralMeasure_neg_potential (hq : LocallyIntegrableOn q 
 /-! ### The free case -/
 
 /-- **The free case, Neumann.** For the zero potential, `μ_0` is Lebesgue measure. -/
+@[simp]
 theorem diracSpectralMeasure_zero_potential : diracSpectralMeasure 0 = volume := by
   refine (eq_diracSpectralMeasure_of_im_eq (q := 0) locallyIntegrableOn_zero
     isPoissonFinite_volume (β := 0) fun z hz ↦ ?_).symm
@@ -248,6 +264,7 @@ theorem diracSpectralMeasure_zero_potential : diracSpectralMeasure 0 = volume :=
   simp
 
 /-- **The free case, Dirichlet.** For the zero potential, `μ~_0` is Lebesgue measure. -/
+@[simp]
 theorem diracDirichletSpectralMeasure_zero_potential :
     diracDirichletSpectralMeasure 0 = volume := by
   have h := diracSpectralMeasure_neg_potential (q := 0) locallyIntegrableOn_zero
