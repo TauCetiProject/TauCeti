@@ -183,13 +183,13 @@ theorem mapIndex_h {κ : Type*} (e : ι ↪ κ) {i j : ι} (hij : i ≠ j) (u : 
 
 @[simp]
 theorem congrIndex_w {κ : Type*} (e : ι ≃ κ) {i j : ι} (hij : i ≠ j) (u : Rˣ) :
-    congrIndex (R := R) e (w hij u) = w (e.injective.ne hij) u := by
-  simp [w_def]
+    congrIndex (R := R) e (w hij u) = w (e.injective.ne hij) u :=
+  (DFunLike.congr_fun (congrIndex_toMonoidHom e) _).trans (mapIndex_w e.toEmbedding hij u)
 
 @[simp]
 theorem congrIndex_h {κ : Type*} (e : ι ≃ κ) {i j : ι} (hij : i ≠ j) (u : Rˣ) :
-    congrIndex (R := R) e (h hij u) = h (e.injective.ne hij) u := by
-  simp [h_def]
+    congrIndex (R := R) e (h hij u) = h (e.injective.ne hij) u :=
+  (DFunLike.congr_fun (congrIndex_toMonoidHom e) _).trans (mapIndex_h e.toEmbedding hij u)
 
 /-! ### Conjugation of the generators by Weyl elements -/
 
@@ -568,14 +568,12 @@ theorem map_mapIndex_diagonalSubgroup_le {κ : Type*} (e : ι ↪ κ) :
 subgroup, since it sends `h_{ij}(u)` to `h_{e i, e j}(u)`. -/
 theorem map_congrIndex_diagonalSubgroup {κ : Type*} (e : ι ≃ κ) :
     (diagonalSubgroup ι R).map (congrIndex e).toMonoidHom = diagonalSubgroup κ R := by
-  refine le_antisymm ?_ (diagonalSubgroup_le_iff.2 fun i j hij u ↦ ?_)
-  · rw [Subgroup.map_le_iff_le_comap, diagonalSubgroup_le_iff]
-    intro i j hij u
-    rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, congrIndex_h]
-    exact h_mem_diagonalSubgroup _ u
-  · refine ⟨h (e.symm.injective.ne hij) u, h_mem_diagonalSubgroup _ u, ?_⟩
-    rw [MulEquiv.coe_toMonoidHom, congrIndex_h]
-    exact h_congr (e.apply_symm_apply i) (e.apply_symm_apply j) rfl
+  refine le_antisymm ?_ fun g hg ↦ ⟨congrIndex e.symm g, ?_, ?_⟩
+  · rw [congrIndex_toMonoidHom]
+    exact map_mapIndex_diagonalSubgroup_le e.toEmbedding
+  · have := map_mapIndex_diagonalSubgroup_le (R := R) e.symm.toEmbedding ⟨g, hg, rfl⟩
+    rwa [← congrIndex_toMonoidHom, MulEquiv.coe_toMonoidHom] at this
+  · rw [MulEquiv.coe_toMonoidHom, ← congrIndex_symm, MulEquiv.apply_symm_apply]
 
 /-! ### Images in the general linear group -/
 
