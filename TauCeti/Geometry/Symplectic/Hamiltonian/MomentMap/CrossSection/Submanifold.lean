@@ -236,11 +236,11 @@ theorem map_eval_le_range_mfderiv_coe_crossSection (hσ : σ.IsNondegenerate)
   rw [h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσ]
   exact hσ.map_eval_le_orthogonal_map_eval hcz hS'
 
-/-- **The torus directions are tangent to the principal cross-section.** Let `𝔤 = t + Σ P_i` be a
-root-plane decomposition for an invariant form `B` and let `x` be a point of the cross-section
-`{x ∈ U | μ(x) ∈ 𝔪°}`, `𝔪 = ⨆ i, P_i`, at which `μ(x)` is the covector `B p` of a point `p ∈ t` and
-the cocycle of `μ` vanishes. Then the orbit directions `t · x` of `t` are tangent to the
-cross-section at `x`. -/
+/-- **The torus directions are tangent to the principal cross-section.** Suppose `σ` is
+nondegenerate. Let `𝔤 = t + Σ P_i` be a root-plane decomposition for an invariant form `B` and let
+`x` be a point of the cross-section `{x ∈ U | μ(x) ∈ 𝔪°}`, `𝔪 = ⨆ i, P_i`, at which `μ(x)` is the
+covector `B p` of a point `p ∈ t` and the cocycle of `μ` vanishes. Then the orbit directions
+`t · x` of `t` are tangent to the cross-section at `x`. -/
 theorem map_eval_le_range_mfderiv_coe_crossSection_of_isRootPlaneDecomposition {ι : Type*}
     {B : LinearMap.BilinForm ℝ 𝔤} {t : Submodule ℝ 𝔤} {α : ι → Dual ℝ t} {P : ι → Submodule ℝ 𝔤}
     {J : ∀ i, Module.End ℝ (P i)} (hD : IsRootPlaneDecomposition B t α P J)
