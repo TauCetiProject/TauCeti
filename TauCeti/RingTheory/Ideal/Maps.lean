@@ -43,6 +43,12 @@ If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f 
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
 finite product is the product of its component extensions.
 
+The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image has
+totally ordered divisibility is prime (`RingHom.ker_isPrime_of_dvd_total`, adapted from `grh-lean`
+at https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC, file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean`, `isPrime_ker_of_dvd_total`).
+
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
@@ -354,3 +360,21 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
       congrArg e (hx (e.symm y) (by simpa only [e.apply_symm_apply] using hy))
 
 end AlgEquiv
+
+/-- The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image
+has totally ordered divisibility is a prime ideal. -/
+theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSemiring B]
+    [IsReduced B] [Nontrivial B] (f : R →+* B)
+    (hf : ∀ x y : R, f x ∣ f y ∨ f y ∣ f x) : (RingHom.ker f).IsPrime := by
+  refine ⟨fun htop ↦ one_ne_zero (α := B) ?_, fun {x y} hxy ↦ ?_⟩
+  · simpa [RingHom.mem_ker] using (Ideal.eq_top_iff_one _).mp htop
+  · have hmul : f x * f y = 0 := (map_mul f x y).symm.trans hxy
+    have hsq {a b : R} (h0 : f a * f b = 0) (hd : f b ∣ f a) : f a = 0 := by
+      obtain ⟨w, hw⟩ := hd
+      refine IsReduced.eq_zero (f a) ⟨2, ?_⟩
+      calc f a ^ 2 = f a * (f b * w) := by rw [sq, ← hw]
+        _ = f a * f b * w := (mul_assoc _ _ _).symm
+        _ = 0 := by rw [h0, zero_mul]
+    rcases hf y x with h | h
+    · exact .inl (hsq hmul h)
+    · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)

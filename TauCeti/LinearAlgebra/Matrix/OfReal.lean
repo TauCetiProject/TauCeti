@@ -29,6 +29,7 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
 * `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
+* `Matrix.conjTranspose_map_ofReal`: a real matrix has `Xᴴ = Xᵀ` as a complex matrix.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
 * `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
@@ -80,6 +81,13 @@ theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n 
     ← conjTranspose_map _ fun _ ↦ (Complex.conj_ofReal _).symm,
     conjTranspose_eq_transpose_of_trivial, transpose_map]
   exact map_ofReal_mul_transpose_map_ofReal_eq_one hO
+
+/-- A real matrix, viewed as a complex matrix, has `Xᴴ = Xᵀ`. -/
+@[simp]
+theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
+    (X.map ((↑) : ℝ → ℂ))ᴴ = (X.map ((↑) : ℝ → ℂ))ᵀ := by
+  ext i j
+  simp
 
 /-- A real symmetric matrix is Hermitian as a complex matrix. -/
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :

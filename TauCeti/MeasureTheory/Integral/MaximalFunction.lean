@@ -710,7 +710,7 @@ theorem eLpNorm_maximalFunction_rpow_rpow_inv_le [TopologicalSpace F] (μ : Meas
     · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
   have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
     ((one_lt_div hq).2 hqp)
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, mul_div_cancel₀ p.toReal hq.ne'] at hM
+  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
     ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable]
   simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_eq_div]

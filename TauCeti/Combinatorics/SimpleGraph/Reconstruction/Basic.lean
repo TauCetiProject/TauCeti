@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
 # Vertex reconstruction of simple graphs
@@ -20,7 +21,9 @@ counts each edge `n - 2` times in the sum of the vertex-deleted edge counts.
 Corresponding deletions of vertex-hypomorphic graphs have equal edge-set `Set.ncard` values
 (`SimpleGraph.IsHypomorphic.ncard_edgeSet_induce_compl_singleton_eq`), so the graphs themselves
 have the same number of edges on a finite vertex type with at least three vertices
-(`SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`).
+(`SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`). Subtracting the edge count after deleting a
+vertex from the total recovers its degree, so corresponding vertices have equal degrees
+(`SimpleGraph.IsHypomorphic.degree_eq`).
 
 See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
 The predicates themselves do not require finiteness.
@@ -130,5 +133,24 @@ theorem IsHypomorphic.ncard_edgeSet_eq {G H : SimpleGraph V} (h : G.IsHypomorphi
   rw [G.sum_ncard_edgeSet_induce_compl_singleton,
     H.sum_ncard_edgeSet_induce_compl_singleton] at hsum
   exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
+
+/-- Corresponding vertices of vertex-hypomorphic graphs have equal degree when the common vertex
+type is finite and has at least three vertices (Bondy and Murty, *Graph Theory*,
+Corollary 2.22). -/
+theorem IsHypomorphic.degree_eq {G H : SimpleGraph V} (h : G.IsHypomorphic H)
+    (hV : 3 ≤ Nat.card V) (v : V) [Fintype (G.neighborSet v)] [Fintype (H.neighborSet v)] :
+    G.degree v = H.degree v := by
+  rw [← G.ncard_neighborSet, ← H.ncard_neighborSet]
+  classical
+  let : Finite V := Nat.finite_of_card_ne_zero (by omega)
+  let := Fintype.ofFinite V
+  have degree_from_deletion (K : SimpleGraph V) :
+      (K.neighborSet v).ncard = K.edgeSet.ncard - (K.induce ({v}ᶜ : Set V)).edgeSet.ncard := by
+    simp only [← coe_edgeFinset, Set.ncard_coe_finset, K.ncard_neighborSet,
+      K.card_edgeFinset_induce_compl_singleton, K.card_edgeFinset_deleteIncidenceSet]
+    have hle : K.degree v ≤ K.edgeFinset.card := K.degree_le_card_edgeFinset v
+    omega
+  rw [degree_from_deletion G, degree_from_deletion H, h.ncard_edgeSet_eq hV,
+    h.ncard_edgeSet_induce_compl_singleton_eq v]
 
 end SimpleGraph

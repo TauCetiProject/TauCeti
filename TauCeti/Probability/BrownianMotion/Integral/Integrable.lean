@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.Predictable.Measure
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
-public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
@@ -113,8 +112,8 @@ theorem locallyBrownianIntegrable_iff_nat : LocallyBrownianIntegrable ℱ P H �
     have hmeasure :
         (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) ≤
           (volume.restrict (Ioc 0 (n : ℝ))).comap ((↑) : ℝ≥0 → ℝ) := by
-      rw [NNReal.comap_volume_restrict_Ioc T,
-        ← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc]
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+        ← NNReal.coe_natCast n, Measure.comap_coe_nnreal_restrict_Ioc]
       exact Measure.restrict_mono_set _ (Ioc_subset_Ioc_right (by exact_mod_cast hn))
     exact (hω n).mono_measure hmeasure
 
@@ -122,7 +121,8 @@ theorem locallyBrownianIntegrable_iff_nat : LocallyBrownianIntegrable ℱ P H �
 `TauCeti.Probability.timeMeasure T` on `(0,T]` times `P`. -/
 theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
     MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P) := by
-  simpa only [NNReal.comap_volume_restrict_Ioc, Probability.timeMeasure_def] using h.memLp T
+  simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+    Probability.timeMeasure_def] using h.memLp T
 
 /-- Almost every path of a locally Brownian-integrable integrand is square integrable for
 `TauCeti.Probability.timeMeasure T` on every finite horizon. -/
@@ -130,7 +130,8 @@ theorem LocallyBrownianIntegrable.ae_memLp_timeMeasure
     (h : LocallyBrownianIntegrable ℱ P H) :
     ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (Probability.timeMeasure T) := by
   filter_upwards [h.ae_memLp] with ω hω T
-  simpa only [NNReal.comap_volume_restrict_Ioc, Probability.timeMeasure_def] using hω T
+  simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+    Probability.timeMeasure_def] using hω T
 
 /-- Finite expected energy on every finite horizon gives finite pathwise energy on all
 finite horizons simultaneously. -/
@@ -325,7 +326,9 @@ theorem brownianIntegrable_const_iff [SFinite P] {ξ : Ω → ℝ} :
     -- A unit time interval has positive mass, so an a.e. square-integrable section exists.
     have hmass : (volume.restrict (Ioc 0 (1 : ℝ))).comap
         ((↑) : ℝ≥0 → ℝ) univ = 1 := by
-      simpa using NNReal.comap_volume_restrict_Ioc_univ 1
+      rw [← NNReal.coe_zero, ← NNReal.coe_one, Measure.comap_coe_nnreal_restrict_Ioc,
+        Measure.restrict_apply_univ, ← TauCeti.nnvolume_def]
+      simp
     have : NeZero ((volume.restrict (Ioc 0 (1 : ℝ))).comap ((↑) : ℝ≥0 → ℝ)) :=
       ⟨fun hz ↦ by simp [hz] at hmass⟩
     have hsec : ∀ᵐ _ ∂(volume.restrict (Ioc 0 (1 : ℝ))).comap
@@ -345,7 +348,7 @@ theorem brownianIntegrable_indicator_Ioc [SFinite P] {s u : ℝ≥0} {ξ : Ω �
     BrownianIntegrable ℱ P (fun t ω ↦ (Ioc s u).indicator (fun _ ↦ ξ ω) t) where
   isStronglyPredictable := ℱ.stronglyMeasurable_indicator_Ioc_predictable s u hξ
   memLp T := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← Probability.timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
     exact (ℱ.memLp_predictableMeasure_iff P
       (ℱ.stronglyMeasurable_indicator_Ioc_predictable s u hξ) T 2).mp
       (ℱ.memLp_indicator_Ioc_predictableMeasure T s u hξ hξ₂)
@@ -359,7 +362,7 @@ theorem brownianIntegrable_fst [IsFiniteMeasure P] {h : ℝ≥0 → ℝ}
     simpa only [IsStronglyPredictable, Function.uncurry_def, Function.comp_def] using
       hm.stronglyMeasurable.comp_measurable ℱ.measurable_fst_predictable
   memLp T := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← Probability.timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
     simpa only [Function.uncurry_def] using (hLp T).comp_fst P
 
 /-- Left-measurable `L²` heights on any finite deterministic grid produce an integrand in the
@@ -371,7 +374,7 @@ theorem BrownianIntegrable.simpleHolding [SFinite P] {n : ℕ} {τ : ℕ → ℝ
     BrownianIntegrable ℱ P (Finance.simpleHolding τ n a) where
   isStronglyPredictable := Finance.isStronglyPredictable_simpleHolding ha
   memLp T := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← Probability.timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
     exact (ℱ.memLp_predictableMeasure_iff P (Finance.isStronglyPredictable_simpleHolding ha) T 2).mp
       (Finance.memLp_simpleHolding_predictableMeasure ha ha₂ T)
 
