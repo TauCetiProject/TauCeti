@@ -521,22 +521,12 @@ theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp {n : ℕ∞}
     ContDiffAt ℝ n
       (uncurry fun (r : P × (ℝ × ℝ)) x ↦
         pairOfPantsContinuationPerturbation G H (L r.1) (Complex.equivRealProdCLM.symm r.2) x v)
-      ((p, z), x) := by
-  -- The perturbation is jointly smooth in the neck positions, the domain point and the target.
-  have h := contMDiffAt_pairOfPantsContinuationPerturbation (I := 𝓘(ℝ, V)) hG hH
-    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
-    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) (L p)
-    ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x
-  -- The parameter map `((p, z), x) ↦ (L p, z, x)` is smooth into the product of the models.
-  have hg : ContMDiffAt 𝓘(ℝ, (P × (ℝ × ℝ)) × V) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
-      (fun r : (P × (ℝ × ℝ)) × V ↦ (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2))
       ((p, z), x) :=
-    (hL.comp _ contDiffAt_fst.fst).contMDiffAt.prodMk
-      ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst.snd).contMDiff.contMDiffAt.prodMk
-        contDiff_snd.contMDiff.contMDiffAt)
-  exact ((h.comp (f := fun r : (P × (ℝ × ℝ)) × V ↦
-    (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2)) ((p, z), x) hg).contDiffAt).clm_apply
-      contDiffAt_const
+  (contMDiffAt_prod_modelWithCornersSelf_iff.1
+    (contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp (I := 𝓘(ℝ, V)) hG hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hL hz x
+      v)).contDiffAt
 
 end RealCoordinates
 
