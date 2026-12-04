@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -17,7 +18,9 @@ Let `G` be a Hermitian matrix over an `RCLike` field, with its Hermitian form
 the form is positive definite, so it meets every subspace on which the form is nonpositive only in
 `0`. Hence the number of positive eigenvalues of `G` plus the dimension of any subspace on which
 the form is nonpositive is at most the size of `G`, and likewise for the negative eigenvalues and
-the subspaces on which the form is nonnegative.
+the subspaces on which the form is nonnegative. Consequently, if the form is at most `θ` times the
+squared norm on a subspace, then at least as many sorted eigenvalues of `G` as its dimension are
+at most `θ` (apply the first count to `G - θ • 1`).
 
 If the form is nonpositive on a subspace `W`, nonnegative on a subspace `W'`, and the dimensions
 of `W` and `W'` add up to at least the size of `G`, then either `G` is singular or exactly
@@ -29,6 +32,8 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
   plus the dimension of a subspace on which the form is nonpositive is at most the size.
 * `Matrix.IsHermitian.card_neg_eigenvalues_add_finrank_le`: the same for the negative eigenvalues
   and a subspace on which the form is nonnegative.
+* `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_le`: if the form is at most `θ` times the
+  squared norm on a subspace, at least its dimension of the sorted eigenvalues are at most `θ`.
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
 -/
 
@@ -125,6 +130,26 @@ theorem card_neg_eigenvalues_add_finrank_le (hG : G.IsHermitian) {W : Submodule 
   exact Finset.sum_neg' (fun j _ => mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
     ⟨i, Finset.mem_univ _,
       mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+
+open Finset in
+/-- **Eigenvalues below a bound against subspaces.** If the form of the Hermitian matrix `G` is at
+most `θ` times the squared norm on a subspace `W`, then at least `dim W` of the sorted eigenvalues
+of `G` are at most `θ`. -/
+theorem finrank_le_card_eigenvalues₀_le (hG : G.IsHermitian) {θ : ℝ} {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ v ∈ W, RCLike.re (star v ⬝ᵥ G *ᵥ v) ≤ θ * RCLike.re (star v ⬝ᵥ v)) :
+    finrank 𝕜 W ≤ #{i | hG.eigenvalues₀ i ≤ θ} := by
+  -- The form of `G - θ • 1` is nonpositive on `W`, and its eigenvalues are those of `G` minus `θ`.
+  have hθ : (G + (-θ) • (1 : Matrix ι ι 𝕜)).IsHermitian := hG.add (isHermitian_one.smul (.all _))
+  have h := hθ.card_pos_eigenvalues_add_finrank_le (W := W) fun v hv ↦ by
+    have hv := hW v hv
+    simp only [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, map_add,
+      RCLike.real_smul_eq_coe_mul, RCLike.re_ofReal_mul]
+    linarith
+  rw [hθ.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), hG.eigenvalues₀_add_smul_one (-θ) hθ] at h
+  have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i ≤ θ
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_pos] at h
+  simp only [not_le, card_univ, Fintype.card_fin] at hsplit
+  omega
 
 /-- **The sign of the determinant of a Hermitian matrix.** If the form of the Hermitian matrix
 `G` is nonpositive on a subspace `W` and nonnegative on a subspace `W'`, and the dimensions of
