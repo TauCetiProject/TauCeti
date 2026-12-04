@@ -68,7 +68,9 @@ Navier–Stokes equations in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H�
   `H¹_σ(E) × H¹_σ(E)` to `(H¹_σ(E))*`, with the cancellation `B(u, v) v = 0`
   (`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_self`), the bounds
   `|B(u, v) w| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
-  (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`) and
+  (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`, with the planar case
+  `|B(u, v) w| ≤ √(‖u‖₂ ‖∇u‖₂) ‖∇v‖₂ √(‖w‖₂ ‖∇w‖₂)` in
+  `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two`) and
   `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)`
   (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le`), and integrability in time
   (`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`).
@@ -369,6 +371,21 @@ theorem norm_convectiveFormL_apply_apply_apply_le :
     WeakDerivStep.norm_topWeakFDerivL, convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap]
   exact norm_convectiveForm_apply_le_mul_rpow hd _ _ _
+
+/-- **The bound on the convective term on `H¹_σ` in the plane**: in dimension two,
+`|B(u, v) w| ≤ √(‖u‖₂ ‖∇u‖₂) ‖∇v‖₂ √(‖w‖₂ ‖∇w‖₂)`, the case `d = 2` of
+`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`, where the Ladyzhenskaya constant
+is `1`. In particular `|B(u, v) u| ≤ ‖u‖₂ ‖∇u‖₂ ‖∇v‖₂`. -/
+theorem norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two (h2 : finrank ℝ E = 2) :
+    ‖convectiveFormL hd u v w‖ ≤ √(‖toLpL E 2 volume u‖ * ‖weakFDerivL E 2 volume u‖) *
+      ‖weakFDerivL E 2 volume v‖ * √(‖toLpL E 2 volume w‖ * ‖weakFDerivL E 2 volume w‖) := by
+  have h := norm_convectiveFormL_apply_apply_apply_le hd u v w
+  have e₁ : (1 - finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [h2]; norm_num
+  have e₂ : (finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [h2]; norm_num
+  have e₃ : ladyzhenskayaConst (finrank ℝ E) = 1 := by rw [h2, ladyzhenskayaConst_two]
+  rw [e₁, e₂, e₃, NNReal.coe_one, one_pow, one_mul, ← Real.mul_rpow (norm_nonneg _) (norm_nonneg _),
+    ← Real.mul_rpow (norm_nonneg _) (norm_nonneg _)] at h
+  simpa only [Real.sqrt_eq_rpow] using h
 
 /-- **The bound on the convective term in `(H¹_σ)*`**, in dimension `d ∈ {2, 3, 4}`:
 `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)` with `C = TauCeti.ladyzhenskayaConst d`. The

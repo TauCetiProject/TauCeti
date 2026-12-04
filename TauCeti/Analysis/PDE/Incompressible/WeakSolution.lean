@@ -775,18 +775,8 @@ private theorem two_mul_neg_smul_gradientForm_sub_convectiveFormL_apply_le (hd :
   set N := ‖weakFDerivL E 2 volume z‖
   set G := ‖weakFDerivL E 2 volume v‖
   have hBle : ‖convectiveFormL hd' z v z‖ ≤ X * N * G := by
-    have h := norm_convectiveFormL_apply_apply_apply_le hd' z v z
-    have e₁ : (1 - finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [hd]; norm_num
-    have e₂ : (finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [hd]; norm_num
-    have e₃ : ladyzhenskayaConst (finrank ℝ E) = 1 := by rw [hd, ladyzhenskayaConst_two]
-    have hsq {x : ℝ} (hx : 0 ≤ x) : x ^ (1 / 2 : ℝ) * x ^ (1 / 2 : ℝ) = x := by
-      rw [← Real.rpow_add' hx (by norm_num)]
-      norm_num
-    rw [e₁, e₂, e₃, NNReal.coe_one, one_pow, one_mul] at h
-    refine h.trans_eq ?_
-    calc X ^ (1 / 2 : ℝ) * N ^ (1 / 2 : ℝ) * G * (X ^ (1 / 2 : ℝ) * N ^ (1 / 2 : ℝ))
-        = (X ^ (1 / 2 : ℝ) * X ^ (1 / 2 : ℝ)) * (N ^ (1 / 2 : ℝ) * N ^ (1 / 2 : ℝ)) * G := by ring
-      _ = X * N * G := by rw [hsq (norm_nonneg _), hsq (norm_nonneg _)]
+    refine (norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two hd' z v z hd).trans_eq ?_
+    rw [mul_right_comm, Real.mul_self_sqrt (by positivity)]
   -- Young: `2 X N G ≤ 2ν N² + (2ν)⁻¹ G² X²`.
   have hY : 2 * (X * N * G) ≤ 2 * ν * N ^ 2 + (2 * ν)⁻¹ * G ^ 2 * X ^ 2 := by
     have h : 2 * ν * N ^ 2 + (2 * ν)⁻¹ * G ^ 2 * X ^ 2 - 2 * (X * N * G) =
