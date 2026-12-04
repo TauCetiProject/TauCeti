@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.HoffmanWielandt
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
 
@@ -75,6 +76,10 @@ theorem tailSq_def (A : Matrix m n 𝕜) (k : ℕ) :
     tailSq A k = ∑ i ∈ Finset.Ico k (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 := by
   rw [tailSq]
 
+/-- The squared tail of the singular values is nonnegative. -/
+theorem tailSq_nonneg (A : Matrix m n 𝕜) (k : ℕ) : 0 ≤ tailSq A k := by
+  exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
 /-- The **truncated singular value expansion** `∑_{i < k} σᵢ uᵢ vᵢᴴ` of `A`, built from the
 right singular basis `vᵢ` and the left singular vectors `uᵢ` of `toEuclideanLin A`. For `k` at
 least the number of columns it is `A` itself. -/
@@ -133,18 +138,18 @@ theorem toEuclideanLin_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
   rw [OrthonormalBasis.coe_toBasis, toEuclideanLin_truncSVD_apply, LinearMap.comp_apply,
     ContinuousLinearMap.coe_coe]
   generalize toEuclideanLin A = T
+  rw [OrthonormalBasis.starProjection_spanIndices_apply_self]
+  simp only [Set.mem_ofPred_eq]
   by_cases hj : (j : ℕ) < k
-  · rw [Submodule.starProjection_eq_self_iff.2 (OrthonormalBasis.mem_spanIndices_of_mem _ hj),
+  · rw [ite_eq_left hj,
       T.apply_rightSingularBasis, Finset.sum_eq_single_of_mem j (by simpa using hj)]
     · simp
     · intro i _ hij
       simp [OrthonormalBasis.inner_eq_zero _ hij]
-  · rw [(Submodule.starProjection_apply_eq_zero_iff _).2 ?_, map_zero]
-    · refine Finset.sum_eq_zero fun i hi ↦ ?_
-      have hij : i ≠ j := by rintro rfl; exact hj (by simpa using hi)
-      simp [OrthonormalBasis.inner_eq_zero _ hij]
-    · rw [OrthonormalBasis.orthogonal_spanIndices]
-      exact OrthonormalBasis.mem_spanIndices_of_mem _ (by simpa using hj)
+  · rw [ite_eq_right hj, map_zero]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have hij : i ≠ j := by rintro rfl; exact hj (by simpa using hi)
+    simp [OrthonormalBasis.inner_eq_zero _ hij]
 
 /-- From the number of columns on, the truncated singular value expansion is `A` itself. -/
 theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintype.card n ≤ k) :
@@ -153,8 +158,10 @@ theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintyp
   rw [toEuclideanLin_truncSVD]
   refine (toEuclideanLin A).rightSingularBasis.toBasis.ext fun j ↦ ?_
   rw [OrthonormalBasis.coe_toBasis, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.starProjection_eq_self_iff.2 (OrthonormalBasis.mem_spanIndices_of_mem _ ?_)]
-  exact j.isLt.trans_le (by rwa [finrank_euclideanSpace])
+    OrthonormalBasis.starProjection_spanIndices_apply_self]
+  have hj : (j : ℕ) < k :=
+    j.isLt.trans_le (by simpa only [finrank_euclideanSpace] using hk)
+  simp only [Set.mem_ofPred_eq, ite_eq_left hj]
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
 theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank ≤ k := by
@@ -165,12 +172,6 @@ theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank �
   have h := v.rank_spanIndices_val_lt_le k
   rw [Finset.coe_filter_univ] at h
   exact Module.finrank_le_of_rank_le h
-
-/-- A matrix of rank at most `k` has zero singular values from index `k` on. -/
-theorem singularValues_toEuclideanLin_eq_zero_of_rank_le {B : Matrix m n 𝕜} {k i : ℕ}
-    (hB : B.rank ≤ k) (hi : k ≤ i) : (toEuclideanLin B).singularValues i = 0 := by
-  rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range, ← rank_eq_finrank_range_toEuclideanLin]
-  exact hB.trans hi
 
 section L2
 
@@ -188,8 +189,7 @@ theorem l2_opNorm_sub_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
     simp [T, toEuclideanLin_truncSVD]
   rw [l2_opNorm_def, LinearEquiv.trans_apply, h, ← coe_nnNorm,
     T.nnnorm_sub_comp_rightSingularBasis_starProjection,
-    T.singularValue_eq_linearMap_singularValues k]
-  rfl
+    T.singularValue_eq_linearMap_singularValues k, LinearMap.coe_toContinuousLinearMap]
 
 /-- **The Eckart–Young theorem in the spectral norm.** The singular value `σ_k` of `A` is the
 least spectral distance `‖A - B‖` from `A` to a matrix `B` of rank at most `k`, attained by the
@@ -199,20 +199,9 @@ theorem isLeast_rankApproximation_l2 (A : Matrix m n 𝕜) (k : ℕ) :
       ((toEuclideanLin A).singularValues k) := by
   refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, (l2_opNorm_sub_truncSVD A k).symm⟩, ?_⟩
   rintro _ ⟨B, hB, rfl⟩
-  set T := LinearMap.toContinuousLinearMap (toEuclideanLin A)
-  set R := LinearMap.toContinuousLinearMap (toEuclideanLin B)
-  have hR : R.rank ≤ k := by
-    have h : (R : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 m).rank =
-        finrank 𝕜 (LinearMap.range (toEuclideanLin B)) :=
-      (Module.finrank_eq_rank 𝕜 (LinearMap.range (toEuclideanLin B))).symm
-    rw [h, ← rank_eq_finrank_range_toEuclideanLin]
-    exact_mod_cast hB
-  have hTR : T - R = LinearMap.toContinuousLinearMap (toEuclideanLin (A - B)) := by
-    simp [T, R]
-  have hσ : (toEuclideanLin A).singularValues k = T.singularValue k :=
-    (T.singularValue_eq_linearMap_singularValues k).symm
-  rw [l2_opNorm_def, LinearEquiv.trans_apply, ← hTR, ← coe_nnNorm, hσ]
-  exact_mod_cast T.singularValue_le_nnnorm_sub hR
+  have h := (toEuclideanLin A).abs_singularValues_sub_singularValues_le (toEuclideanLin B) k
+  rw [singularValues_toEuclideanLin_eq_zero_of_rank_le hB le_rfl, sub_zero] at h
+  simpa only [l2_opNorm_def, LinearEquiv.trans_apply, map_sub] using (le_abs_self _).trans h
 
 end L2
 
@@ -232,15 +221,10 @@ theorem frobenius_norm_sub_truncSVD_sq (A : Matrix m n 𝕜) (k : ℕ) :
   have hj (j : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n))) :
       ‖T (v j) - T ((v.spanIndices {i | (i : ℕ) < k}).starProjection (v j))‖ ^ 2 =
         if k ≤ (j : ℕ) then T.singularValues j ^ 2 else 0 := by
+    rw [v.starProjection_spanIndices_apply_self]
     by_cases hjk : (j : ℕ) < k
-    · rw [ite_eq_right (not_le.2 hjk),
-        Submodule.starProjection_eq_self_iff.2 (v.mem_spanIndices_of_mem hjk), sub_self,
-        norm_zero, sq, zero_mul]
-    · have hV : v j ∈ (v.spanIndices {i | (i : ℕ) < k})ᗮ := by
-        rw [v.orthogonal_spanIndices]
-        exact v.mem_spanIndices_of_mem (by simpa using hjk)
-      rw [ite_eq_left (not_lt.1 hjk), (Submodule.starProjection_apply_eq_zero_iff _).2 hV, map_zero,
-        sub_zero, T.norm_apply_rightSingularBasis]
+    · simp [hjk, not_le.2 hjk]
+    · simp [hjk, not_lt.1 hjk, v, T.norm_apply_rightSingularBasis]
   simp_rw [LinearMap.sub_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hj]
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ if k ≤ i then T.singularValues i ^ 2 else 0),
     ← Finset.sum_filter]
