@@ -589,6 +589,7 @@ theorem boxTensorTypeDAHom_coeff_apply (n : ℕ) (c : Fin n → C)
   simp [boxTensorTypeDAHom, boxTypeDAHom_coeff_apply]
 
 /-- **`P ⊠_I –` is additive**: `P ⊠_I (f + g) = P ⊠_I f + P ⊠_I g`. -/
+@[simp]
 theorem boxTensorTypeDAHom_add (g : TypeDAHom Q Q') :
     P.boxTensorTypeDAHom hdB hP (f + g) hPc hιA =
       P.boxTensorTypeDAHom hdB hP f hPc hιA + P.boxTensorTypeDAHom hdB hP g hPc hιA := by
@@ -715,6 +716,7 @@ noncomputable def boxTensorTypeDAHomotopy (hPu : P.IsStrictlyUnital ιA idemA) :
 
 /-- The coefficients of `P ⊠_I H` are the coefficients of `P ⊠ (id, h)` into the generators of
 `P ⊠ Q'`. -/
+@[simp]
 theorem boxTensorTypeDAHomotopy_coeff_apply (hPu : P.IsStrictlyUnital ιA idemA) (n : ℕ)
     (c : Fin n → C) (p : {p : Y × Z // idemA p.1 = Q.idem p.2})
     (q : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) :
@@ -868,6 +870,7 @@ noncomputable def boxTensorTypeDAHomCompHomotopy :
 /-- The coefficients of the homotopy between `(P ⊠_I g) ∘ (P ⊠_I f)` and `P ⊠_I (g ∘ f)` are the
 coefficients of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from the generators of `P ⊠ Q` to the second copy
 of those of `P ⊠ Q''`. -/
+@[simp]
 theorem boxTensorTypeDAHomCompHomotopy_coeff_apply (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z // idemA p.1 = Q.idem p.2}) (q : {p : Y × Z'' // idemA p.1 = Q''.idem p.2}) :
     (P.boxTensorTypeDAHomCompHomotopy hdB hP f hdA hι hdι g hPc hιA hιB hdιB hPu).coeff n c p q =
