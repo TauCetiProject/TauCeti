@@ -36,9 +36,6 @@ integral perfectoid rings: the analogous tensor-product isomorphism is
 `TauCeti.WittVector.adicLiftEquiv`, and full faithfulness of tilting for
 integral perfectoid rings is in
 `TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful`.
-A variant with the base specialized to `O_C`, the ring of integers of `ℂ_p`,
-with `A_inf = W(O_C♭)` and a fixed generator `ξ` of `ker θ`, is *not* stated
-here: it needs a chosen `O_C` and `ξ`, which are not yet in the library.
 
 ## References
 
@@ -138,6 +135,10 @@ theorem quotientByIdempotentHom_surjective (e : c.ProdRing) (he : IsIdempotentEl
   refine ⟨fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.QuotientIndex e) else 0,
     funext fun j ↦ ?_⟩
   let j' : c.QuotientIndex e := j
+  -- The goal is the value of the quotient map at the cell `j`; rewriting with
+  -- `quotientByIdempotentHom_apply` reduces it to the extension-by-`0`
+  -- definition, where the `if` resolves by `j'`s defining property. The final
+  -- `rfl` closes the resulting definitional equality of the two `if` branches.
   change c.quotientByIdempotentHom e he he_ne
       (fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.QuotientIndex e) else 0) j' = y j'
   rw [quotientByIdempotentHom_apply]
