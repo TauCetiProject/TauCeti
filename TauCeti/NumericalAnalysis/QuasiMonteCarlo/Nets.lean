@@ -41,6 +41,8 @@ expected number of points in every elementary box.
 * `TauCeti.radicalInverse_mem_Ico`: `φ_b(i) ∈ [0, 1)` for `b ≥ 2`.
 * `TauCeti.floor_pow_mul_radicalInverse_lt`: the index `⌊b ^ m φ_b(n)⌋` of the elementary interval
   of length `b^{-m}` containing `φ_b(n)` is less than `b ^ m`.
+* `TauCeti.floor_pow_succ_mul_radicalInverse`: the digit recursion in floor form,
+  `⌊b ^ (m + 1) φ_b(n)⌋ = ⌊b ^ m φ_b(n / b)⌋ + b ^ m (n % b)`.
 * `TauCeti.mod_pow_eq_of_floor_pow_mul_radicalInverse_eq`: the elementary interval of length
   `b^{-m}` containing `φ_b(n)` determines `n` modulo `b ^ m`.
 * `TauCeti.isNet_self`: any `b ^ m` points of `[0, 1)^s` form an `(m, m, s)`-net.
@@ -132,6 +134,19 @@ theorem floor_pow_mul_radicalInverse_lt {b : ℕ} (hb : 2 ≤ b) (m n : ℕ) :
   push_cast
   exact mul_lt_of_lt_one_right (by positivity) (radicalInverse_lt_one hb n)
 
+/-- The digit recursion in floor form: in a base `b ≥ 1`, the index of the elementary interval of
+length `b^{-(m+1)}` containing `φ_b(n)` is `⌊b ^ m φ_b(n / b)⌋ + b ^ m (n % b)`. -/
+theorem floor_pow_succ_mul_radicalInverse {b : ℕ} (hb : 0 < b) (m n : ℕ) :
+    ⌊(b : ℝ) ^ (m + 1) * radicalInverse b n⌋₊ =
+      ⌊(b : ℝ) ^ m * radicalInverse b (n / b)⌋₊ + b ^ m * (n % b) := by
+  have : (0 : ℝ) < b := by exact_mod_cast hb
+  rw [← Nat.floor_add_natCast (pow_mul_radicalInverse_nonneg b m (n / b))]
+  congr 1
+  rw [radicalInverse_eq_div b n]
+  push_cast
+  field_simp
+  ring
+
 /-- The rescaled radical inverse has floor `a` exactly when `φ_b(n)` lies in the elementary
 interval `[a b^{-m}, (a + 1) b^{-m})`. -/
 theorem floor_pow_mul_radicalInverse_eq_iff_mem_Ico {b : ℕ} (hb : 0 < b) (m n a : ℕ) :
@@ -141,24 +156,20 @@ theorem floor_pow_mul_radicalInverse_eq_iff_mem_Ico {b : ℕ} (hb : 0 < b) (m n 
   rw [Nat.floor_eq_iff (pow_mul_radicalInverse_nonneg b m n), mem_Ico,
     div_le_iff₀ hbm, lt_div_iff₀ hbm, mul_comm]
 
-/-- In a base `b ≥ 2`, the elementary interval `[a b^{-m}, (a + 1) b^{-m})` that contains
+/-- In a base `b ≥ 1`, the elementary interval `[a b^{-m}, (a + 1) b^{-m})` that contains
 `φ_b(n)` determines `n` modulo `b ^ m`. -/
-theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 2 ≤ b) {m n n' : ℕ}
+theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 0 < b) {m n n' : ℕ}
     (h : ⌊(b : ℝ) ^ m * radicalInverse b n⌋₊ = ⌊(b : ℝ) ^ m * radicalInverse b n'⌋₊) :
     n % b ^ m = n' % b ^ m := by
+  -- In base `1` every number is `0` modulo `1 ^ m = 1`.
+  rcases Nat.lt_or_ge b 2 with hb1 | hb
+  · obtain rfl : b = 1 := by omega
+    simp [Nat.mod_one]
   induction m generalizing n n' with
   | zero => simp [Nat.mod_one]
   | succ m ih =>
-    have hb' : (0 : ℝ) < b := by positivity
-    have key (n : ℕ) : ⌊(b : ℝ) ^ (m + 1) * radicalInverse b n⌋₊ =
-        ⌊(b : ℝ) ^ m * radicalInverse b (n / b)⌋₊ + b ^ m * (n % b) := by
-      rw [← Nat.floor_add_natCast (pow_mul_radicalInverse_nonneg b m (n / b))]
-      congr 1
-      rw [radicalInverse_eq_div b n]
-      push_cast
-      field_simp
-      ring
-    rw [key, key] at h
+    rw [floor_pow_succ_mul_radicalInverse (by omega), floor_pow_succ_mul_radicalInverse (by omega)]
+      at h
     have hq : n % b = n' % b := by
       have := congrArg (· / b ^ m) h
       simpa [Nat.add_mul_div_left _ _ (pow_pos (by omega : 0 < b) m),
@@ -265,7 +276,7 @@ theorem isTSSequence_vanDerCorput {b : ℕ} (hb : 2 ≤ b) :
   have f_val (i : Fin (b ^ m)) :
       (f i).val = ⌊(b : ℝ) ^ m * radicalInverse b (ℓ * b ^ m + i)⌋₊ := rfl
   have hf : Function.Injective f := fun i j hij => by
-    have := mod_pow_eq_of_floor_pow_mul_radicalInverse_eq hb
+    have := mod_pow_eq_of_floor_pow_mul_radicalInverse_eq (by omega : 0 < b)
       (by simpa only [f_val] using Fin.val_eq_of_eq hij)
     simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt, Fin.ext_iff,
       Nat.add_comm] using this
