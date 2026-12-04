@@ -49,9 +49,9 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
    yielding `TwoSidedIdeal.isQuasicentralApproximateUnit_quasicentralApproximateUnit`,
    `TwoSidedIdeal.exists_isQuasicentralApproximateUnit` and
    `TwoSidedIdeal.quasicentralSet_nonempty`.
-4. For a σ-unital ideal and a separable set `D ⊆ A`, with neither `A` nor `I` separable, a
-   recursion along a dense sequence of `D` gives a monotone sequential approximate unit of `I`
-   asymptotically commuting with `D`
+4. For a σ-unital ideal and a separable set `D ⊆ A`, with no separability assumption on `A` or
+   `I`, a recursion along a sequence enumerating a countable set whose closure contains `D` gives
+   a monotone sequential approximate unit of `I` asymptotically commuting with `D`
    (`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`), the form
    used in Kasparov's technical theorem. Taking `D = Set.univ` in a separable `A` gives
    `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`.
