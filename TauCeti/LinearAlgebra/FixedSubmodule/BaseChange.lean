@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Prod
-import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.End.RangePow
 
 /-!
 # Scalar extension of fixed vectors

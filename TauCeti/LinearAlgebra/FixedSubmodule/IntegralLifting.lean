@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.FixedSubmodule.BaseChange
-import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.End.RangePow
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID

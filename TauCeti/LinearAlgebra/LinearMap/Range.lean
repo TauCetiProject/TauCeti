@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import TauCeti.LinearAlgebra.End.RangePow
 
 /-!
 # Ranges of linear maps
@@ -35,30 +34,6 @@ invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_
 public section
 
 namespace LinearMap
-
-/-- Surjectivity of `q.comp i` makes the kernel and range of `i.comp q` codisjoint. -/
-theorem codisjoint_ker_range_comp_of_surjective {R M N : Type*} [Semiring R]
-    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
-    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Surjective (q.comp i)) :
-    Codisjoint (ker (i.comp q)) (range (i.comp q)) := by
-  apply codisjoint_ker_range_of_range_sq_eq
-  have hcomp : Function.Surjective (q ∘ i) := by simpa only [coe_comp] using h
-  have hq : range q = ⊤ := range_eq_top_of_surjective q hcomp.of_comp
-  rw [sq, Module.End.mul_eq_comp, ← comp_assoc q i (i.comp q), comp_assoc i q i]
-  simp only [range_comp_of_range_eq_top _ hq,
-    range_comp_of_range_eq_top _ (range_eq_top_of_surjective _ h)]
-
-/-- Bijectivity of `q.comp i` makes the kernel and range of `i.comp q` complementary. -/
-theorem isCompl_ker_range_comp_of_bijective {R M N : Type*} [Semiring R]
-    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
-    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Bijective (q.comp i)) :
-    IsCompl (ker (i.comp q)) (range (i.comp q)) := by
-  refine ⟨Submodule.disjoint_def.mpr ?_, i.codisjoint_ker_range_comp_of_surjective q h.surjective⟩
-  rintro x hx ⟨y, rfl⟩
-  have hinj : Function.Injective (q ∘ i) := by simpa only [coe_comp] using h.injective
-  have hz : (q.comp i) (q y) = (q.comp i) 0 :=
-    hinj.of_comp (by simpa only [comp_apply, map_zero] using mem_ker.mp hx)
-  rw [comp_apply, h.injective hz, map_zero]
 
 /-- In a commuting square `g ∘ e₁ = e₂ ∘ f` with semilinear horizontal sides and linear vertical
 sides, if `e₁` is surjective then `e₂` carries the range of `f` onto that of `g`. -/
