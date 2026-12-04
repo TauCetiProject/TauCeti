@@ -276,7 +276,8 @@ theorem lift_rank_add_lift_trdeg_le :
   choose g hg using fun q : s.val ↦ QuotientGroup.mk_surjective (Additive.toMul q.val)
   have hrange (q : s.val) : ((g q : Γ₁ˣ) : Γ₁) ∈ Set.range vL := by
     have := (g q).property
-    rwa [← SetLike.mem_coe, ← MonoidWithZeroHom.valueMonoid_eq_valueGroup'] at this
+    rwa [← SetLike.mem_coe, ← MonoidWithZeroHom.valueMonoid_eq_valueGroup', SetLike.mem_coe,
+      MonoidWithZeroHom.mem_valueMonoid_iff, Set.mem_preimage, coe_toMonoidWithZeroHom] at this
   choose x hx using hrange
   choose y hy using fun j : t.val ↦ residue_surjective (R := L₀) j.val
   have hx' := map_prod_ne_of_linearIndependent vL (q := fun q : s.val ↦ q.val) s.property
