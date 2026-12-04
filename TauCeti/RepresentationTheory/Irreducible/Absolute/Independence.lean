@@ -63,16 +63,6 @@ variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 
 open scoped MonoidAlgebra
 
-/-- The action of `k[G]` on `ρ.asModule` exhausts its endomorphisms when `ρ` is absolutely
-irreducible. -/
-private theorem IsAbsolutelyIrreducible.lsmul_surjective {ρ : Representation k G V}
-    (h : ρ.IsAbsolutelyIrreducible) :
-    Function.Surjective (Algebra.lsmul k k ρ.asModule : k[G] →ₐ[k] Module.End k ρ.asModule) := by
-  intro T
-  obtain ⟨a, ha⟩ := h.asAlgebraHom_surjective (ρ.asModuleEquiv.conj T)
-  refine ⟨a, ρ.asModuleEquiv.conj.injective ?_⟩
-  rw [← asAlgebraHom_eq_conj_lsmul, ha]
-
 /-- **Jacobson density for absolutely irreducible representations.** For finitely many pairwise
 inequivalent absolutely irreducible representations `ρ i` of a monoid over any field, the monoid
 algebra maps onto `∏ i, End_k(V i)`: every family of endomorphisms is the action of one element

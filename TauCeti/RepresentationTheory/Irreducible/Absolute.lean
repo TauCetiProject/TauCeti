@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -20,7 +21,8 @@ to irreducibility after extending scalars to an algebraic closure, an equivalenc
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
 finite-dimensional, its monoid algebra maps onto its endomorphisms
-(`Representation.IsAbsolutelyIrreducible.asAlgebraHom_surjective`), and it is irreducible
+(`Representation.IsAbsolutelyIrreducible.asAlgebraHom_surjective`, and onto those of
+`ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
 (`Representation.IsIrreducible.isAbsolutelyIrreducible`).
@@ -70,6 +72,17 @@ theorem IsAbsolutelyIrreducible.asAlgebraHom_surjective {ρ : Representation k G
     (h : ρ.IsAbsolutelyIrreducible) : Function.Surjective ρ.asAlgebraHom := by
   rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
   exact h.span_range_eq_top
+
+open scoped MonoidAlgebra in
+/-- The action of `k[G]` on `ρ.asModule` exhausts its endomorphisms when `ρ` is absolutely
+irreducible. -/
+theorem IsAbsolutelyIrreducible.lsmul_surjective {ρ : Representation k G V}
+    (h : ρ.IsAbsolutelyIrreducible) :
+    Function.Surjective (Algebra.lsmul k k ρ.asModule : k[G] →ₐ[k] Module.End k ρ.asModule) := by
+  intro T
+  obtain ⟨a, ha⟩ := h.asAlgebraHom_surjective (ρ.asModuleEquiv.conj T)
+  refine ⟨a, ρ.asModuleEquiv.conj.injective ?_⟩
+  rw [← asAlgebraHom_eq_conj_lsmul, ha]
 
 /-- The carrier of an absolutely irreducible representation is finite-dimensional. -/
 theorem IsAbsolutelyIrreducible.finiteDimensional {ρ : Representation k G V}
