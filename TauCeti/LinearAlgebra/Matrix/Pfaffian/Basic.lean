@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Crossings
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
-public import Mathlib.Data.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Order.Sum.Order
-import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Order.MinMax
@@ -50,9 +47,6 @@ the arc `{0, j}` crosses.
 * `Matrix.pfaffian_map`, `Matrix.pfaffian_smul`, `Matrix.pfaffian_submatrix_orderIso`.
 * `Matrix.pfaffian_submatrix_perm`: simultaneous permutation of rows and columns scales
   the Pfaffian by the permutation sign for skew-symmetric off-diagonal entries.
-* `Matrix.pfaffian_fromBlocks_offDiagonal`: the Pfaffian of a lexicographically indexed
-  off-diagonal skew block matrix is a signed determinant, by the first-row expansions of
-  the Pfaffian and the determinant.
 
 ## References
 
@@ -284,135 +278,5 @@ theorem pfaffian_fin_four (A : Matrix (Fin 4) (Fin 4) R) :
     A.pfaffian = A 0 1 * A 2 3 - A 0 2 * A 1 3 + A 0 3 * A 1 2 := by
   simp [pfaffian_succ_row, Fin.sum_univ_succ]
   ring
-
-/-- Removing the first left index and a right index from the lexicographic block order
-gives the block order on the two remaining copies of `Fin n`. -/
-private def offDiagonalMinorOrderIso {n : ℕ} (j : Fin (n + 1)) :
-    Fin n ⊕ₗ Fin n ≃o
-      {x : Fin (n + 1) ⊕ₗ Fin (n + 1) // x ≠ toLex (Sum.inl 0) ∧ x ≠ toLex (Sum.inr j)} where
-  toEquiv := by
-    have hl (i : Fin (n + 1)) :
-        i ≠ 0 ↔ (Sum.inl i : Fin (n + 1) ⊕ Fin (n + 1)) ≠ Sum.inl 0 ∧
-          Sum.inl i ≠ Sum.inr j := by simp
-    have hr (i : Fin (n + 1)) :
-        i ≠ j ↔ Sum.inr i ≠ Sum.inl (0 : Fin (n + 1)) ∧
-          (Sum.inr i : Fin (n + 1) ⊕ Fin (n + 1)) ≠ Sum.inr j := by simp
-    exact ((finSuccAboveEquiv 0).sumCongr (finSuccAboveEquiv j)).trans
-      (((Equiv.subtypeEquivRight hl).sumCongr (Equiv.subtypeEquivRight hr)).trans
-        (Equiv.subtypeSum (p := fun x : Fin (n + 1) ⊕ Fin (n + 1) ↦
-          x ≠ Sum.inl 0 ∧ x ≠ Sum.inr j)).symm)
-  map_rel_iff' := by
-    rintro (i | i) (k | k)
-    · change toLex (Sum.inl i.succ : Fin (n + 1) ⊕ Fin (n + 1)) ≤
-          toLex (Sum.inl k.succ) ↔ toLex (Sum.inl i : Fin n ⊕ Fin n) ≤ toLex (Sum.inl k)
-      simp only [Sum.Lex.inl_le_inl_iff, Fin.succ_le_succ_iff]
-    · exact iff_of_true (Sum.Lex.inl_le_inr _ _) (Sum.Lex.inl_le_inr _ _)
-    · exact iff_of_false Sum.Lex.not_inr_le_inl Sum.Lex.not_inr_le_inl
-    · change toLex (Sum.inr (j.succAbove i) : Fin (n + 1) ⊕ Fin (n + 1)) ≤
-          toLex (Sum.inr (j.succAbove k)) ↔ toLex (Sum.inr i : Fin n ⊕ Fin n) ≤ toLex (Sum.inr k)
-      simp only [Sum.Lex.inr_le_inr_iff, (Fin.strictMono_succAbove j).le_iff_le]
-
-/-- There are `n + j` indices between the first left index and the right index `j`. -/
-private theorem card_between_block_indices {n : ℕ} (j : Fin (n + 1)) :
-    #{x : Fin (n + 1) ⊕ₗ Fin (n + 1) |
-        toLex (Sum.inl 0) < x ∧ x < toLex (Sum.inr j)} = n + (j : ℕ) := by
-  let p : Fin (n + 1) ⊕ₗ Fin (n + 1) → Prop :=
-    fun x ↦ toLex (Sum.inl 0) < x ∧ x < toLex (Sum.inr j)
-  have hleft_mem (i : Fin (n + 1)) : p (toLex (Sum.inl i)) ↔ i ≠ 0 := by
-    simp [p, pos_iff_ne_zero]
-  have hright_mem (i : Fin (n + 1)) : p (toLex (Sum.inr i)) ↔ i < j := by
-    simp [p]
-  let e : {x // p x} ≃ {i : Fin (n + 1) // i ≠ 0} ⊕ {i : Fin (n + 1) // i < j} :=
-    Equiv.subtypeSum.trans
-      ((Equiv.subtypeEquivRight hleft_mem).sumCongr (Equiv.subtypeEquivRight hright_mem))
-  have hleft := Fintype.card_congr (finSuccAboveEquiv (0 : Fin (n + 1))).symm
-  have hright : Fintype.card {i : Fin (n + 1) // i < j} = (j : ℕ) := by
-    have hfilter : ({i | i < j} : Finset (Fin (n + 1))) = Iio j := by ext i; simp
-    rw [Fintype.card_subtype, hfilter, Fin.card_Iio]
-  rw [← Fintype.card_subtype p, Fintype.card_congr e, Fintype.card_sum]
-  rw [hleft, hright, Fintype.card_fin]
-
-/-- Expanding the Pfaffian along the first left row leaves only right partners, with the
-same minors as in the determinant expansion and an extra factor of `(-1) ^ n`. -/
-private theorem pfaffian_fromBlocks_offDiagonal_succ {n : ℕ}
-    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
-    ((fromBlocks 0 M (-Mᵀ) 0).submatrix ofLex ofLex).pfaffian =
-      ∑ j : Fin (n + 1), (-1) ^ (n + (j : ℕ)) * M 0 j *
-        ((fromBlocks 0 (M.submatrix Fin.succ j.succAbove)
-          (-(M.submatrix Fin.succ j.succAbove)ᵀ) 0).submatrix ofLex ofLex).pfaffian := by
-  classical
-  let A : Matrix (Fin (n + 1) ⊕ₗ Fin (n + 1)) (Fin (n + 1) ⊕ₗ Fin (n + 1)) R :=
-    (fromBlocks 0 M (-Mᵀ) 0).submatrix ofLex ofLex
-  have hbot : IsBot (toLex (Sum.inl 0) : Fin (n + 1) ⊕ₗ Fin (n + 1)) := by
-    rintro (i | j)
-    · exact Sum.Lex.inl_le_inl_iff.mpr (Fin.zero_le i)
-    · exact Sum.Lex.inl_le_inr _ _
-  rw [pfaffian_eq_sum_mul_pfaffian_submatrix A hbot]
-  let e : {i : Fin (n + 1) // i ≠ 0} ⊕ Fin (n + 1) ≃
-      {b : Fin (n + 1) ⊕ₗ Fin (n + 1) // b ≠ toLex (Sum.inl 0)} :=
-    { toFun := fun
-        | .inl i => ⟨toLex (Sum.inl i.val), by simpa using i.property⟩
-        | .inr j => ⟨toLex (Sum.inr j), by simp⟩
-      invFun := fun
-        | ⟨.inl i, hi⟩ => .inl ⟨i, fun h ↦ hi (congrArg Sum.inl h)⟩
-        | ⟨.inr j, _⟩ => .inr j
-      left_inv := by rintro (i | j) <;> rfl
-      right_inv := by rintro ⟨i | j, h⟩ <;> rfl }
-  let term (b : {b : Fin (n + 1) ⊕ₗ Fin (n + 1) // b ≠ toLex (Sum.inl 0)}) : R :=
-    (-1) ^ #{x | toLex (Sum.inl 0) < x ∧ x < b.val} * A (toLex (Sum.inl 0)) b.val *
-      (A.submatrix (Subtype.val : {x // x ≠ toLex (Sum.inl 0) ∧ x ≠ b.val} → _)
-        Subtype.val).pfaffian
-  calc
-    ∑ b, term b = ∑ s, term (e s) := (e.sum_comp term).symm
-    _ = _ := ?_
-  rw [Fintype.sum_sum_type]
-  have hzero (i : {i : Fin (n + 1) // i ≠ 0}) :
-      A (toLex (Sum.inl 0)) (e (Sum.inl i)).val = 0 := by
-    simp only [A, e, Equiv.coe_fn_mk, submatrix_apply, ofLex_toLex, fromBlocks_apply₁₁,
-      Matrix.zero_apply]
-  simp only [term, hzero, mul_zero, zero_mul, sum_const_zero, zero_add]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have hminor :
-      (A.submatrix (Subtype.val :
-        {x : Fin (n + 1) ⊕ₗ Fin (n + 1) // x ≠ toLex (Sum.inl 0) ∧ x ≠ toLex (Sum.inr j)} → _)
-        Subtype.val).pfaffian =
-      ((fromBlocks 0 (M.submatrix Fin.succ j.succAbove)
-        (-(M.submatrix Fin.succ j.succAbove)ᵀ) 0).submatrix ofLex ofLex).pfaffian := by
-    rw [← pfaffian_submatrix_orderIso _ (offDiagonalMinorOrderIso j), submatrix_submatrix]
-    congr 1
-    ext (i | i) (k | k) <;> rfl
-  simp only [e, Equiv.coe_fn_mk, A, submatrix_apply, ofLex_toLex, fromBlocks_apply₁₂,
-    card_between_block_indices]
-  exact congrArg (_ * ·) hminor
-
-/-- The Pfaffian of a skew block matrix with zero diagonal blocks, in lexicographic block
-order, is the determinant of its upper-right block times the sign
-`(-1) ^ (n * (n - 1) / 2)`, where `n = Fintype.card α` (Haber, (16)). -/
-theorem pfaffian_fromBlocks_offDiagonal (M : Matrix α α R) :
-    ((fromBlocks 0 M (-Mᵀ) 0).submatrix ofLex ofLex).pfaffian =
-      (-1) ^ (Fintype.card α * (Fintype.card α - 1) / 2) * M.det := by
-  classical
-  have fin_formula (n : ℕ) (N : Matrix (Fin n) (Fin n) R) :
-      ((fromBlocks 0 N (-Nᵀ) 0).submatrix ofLex ofLex).pfaffian =
-        (-1) ^ n.choose 2 * N.det := by
-    induction n with
-    | zero =>
-      have : IsEmpty (Fin 0 ⊕ₗ Fin 0) := (ofLex : (Fin 0 ⊕ₗ Fin 0) ≃ _).isEmpty
-      simp
-    | succ n ih =>
-      rw [pfaffian_fromBlocks_offDiagonal_succ, det_succ_row_zero,
-        Nat.choose_succ_succ n 1, Nat.choose_one_right, mul_sum]
-      refine sum_congr rfl fun j _ ↦ ?_
-      rw [ih, pow_add, pow_add]
-      ring
-  let e := Fintype.orderIsoFinOfCardEq α rfl
-  have hblock :
-      ((fromBlocks 0 M (-Mᵀ) 0).submatrix ofLex ofLex).submatrix
-        (e.sumLexCongr e) (e.sumLexCongr e) =
-      (fromBlocks 0 (M.submatrix e e) (-(M.submatrix e e)ᵀ) 0).submatrix ofLex ofLex := by
-    ext (i | i) (j | j) <;> rfl
-  rw [← pfaffian_submatrix_orderIso _ (e.sumLexCongr e), hblock, fin_formula,
-    Nat.choose_two_right]
-  exact congrArg (_ * ·) (det_submatrix_equiv_self e.toEquiv M)
 
 end Matrix
