@@ -9,25 +9,15 @@ public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
-public import TauCeti.AlgebraicTopology.Sphere.ReducedSuspension
-public import TauCeti.Topology.Homotopy.HomotopyGroup.Suspension
+public import TauCeti.AlgebraicTopology.Sphere.Suspension
 
 /-!
-# The suspension homomorphism of spheres and the stable stems
+# The stable stems
 
 Let `Sⁿ` be the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`, pointed at its north pole, and
-`n ≥ 1`. The suspension map `σ : Sⁿ × I → Sⁿ⁺¹` (`TauCeti.sphereSuspensionMap`) collapses
-`Sⁿ × ∂I ∪ {north pole} × I` to the north pole, so it descends to the reduced suspension, where
-it is the homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` (`TauCeti.sphereReducedSuspensionHomeomorph`). Composing the
-suspension homomorphism `πₘ₊₁(Sⁿ) →* πₘ₊₂(ΣSⁿ)` (`HomotopyGroup.suspension`) with it gives the
-**suspension homomorphism of spheres**
-
-`E : πₘ₊₁(Sⁿ) →* πₘ₊₂(Sⁿ⁺¹)`, `[p] ↦ [(y, s) ↦ σ (p y, s)]`
-
-(`TauCeti.sphereSuspensionHom`), the suspension coordinate `s` last. It sends the class `ιₙ` of
-the collapse `Iⁿ → Sⁿ` of the boundary of the cube to `ιₙ₊₁`
-(`TauCeti.sphereSuspensionHom_sphereGenLoopClass`), since `σ` reads the cube maps with the
-interval coordinate last.
+let `E : πₘ₊₁(Sⁿ) →* πₘ₊₂(Sⁿ⁺¹)` be the suspension homomorphism of spheres
+(`TauCeti.sphereSuspensionHom`), which sends the class `ιₙ` of the collapse `Iⁿ → Sⁿ` to `ιₙ₊₁`
+(`TauCeti.sphereSuspensionHom_sphereGenLoopClass`).
 
 For `k ≥ 0` the groups `πₖ₊ⱼ₊₂(Sʲ⁺²)`, `j ≥ 0`, are abelian, and the suspension homomorphisms
 form a sequence
@@ -47,7 +37,6 @@ finitely many terms does not change the colimit.
 
 ## Main declarations
 
-* `TauCeti.sphereSuspensionHom`: the suspension homomorphism `πₘ₊₁(Sⁿ) →* πₘ₊₂(Sⁿ⁺¹)`.
 * `TauCeti.stableStemSequence`: the sequence `j ↦ πₖ₊ⱼ₊₂(Sʲ⁺²)` of suspension homomorphisms.
 * `TauCeti.stableStem`: the stable stem `πₖˢ`, its colimit in `AddCommGrpCat`.
 * `TauCeti.stableStem.ι`, `TauCeti.stableStem.desc`: its structure maps and universal property.
@@ -68,69 +57,6 @@ open CategoryTheory Limits Metric
 open scoped unitInterval Topology Topology.Homotopy
 
 namespace TauCeti
-
-/-! ### The suspension homomorphism of spheres -/
-
-section SphereSuspension
-
-variable (n : ℕ) [NeZero n]
-
-/-- The based map `ΣSⁿ → Sⁿ⁺¹` induced by the suspension map `σ : Sⁿ × I → Sⁿ⁺¹`, through the
-universal property of `TauCeti.ReducedSuspension`. Its underlying function is that of
-`TauCeti.sphereReducedSuspensionHomeomorph`, which is stated on the pointed quotient of the pair
-rather than on `TauCeti.ReducedSuspension`. -/
-private def sphereSuspensionLift :
-    C(ReducedSuspension (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n),
-      sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :=
-  ReducedSuspension.lift (sphereSuspensionMap n) (sphereNorthPole (n + 1)) fun _ hp ↦
-    sphereSuspensionMap_eq_sphereNorthPole_iff.2 (mem_reducedSuspensionLocus.1 hp)
-
-private theorem sphereSuspensionLift_mk (p : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 × I) :
-    sphereSuspensionLift n (ReducedSuspension.mk p) = sphereSuspensionMap n p :=
-  ReducedSuspension.lift_mk _ _ _ p
-
-private theorem sphereSuspensionLift_basepoint :
-    sphereSuspensionLift n ReducedSuspension.basepoint = sphereNorthPole (n + 1) :=
-  ReducedSuspension.lift_basepoint _ _ _
-
-/-- The **suspension homomorphism of spheres** `E : πₘ₊₁(Sⁿ) →* πₘ₊₂(Sⁿ⁺¹)`, sending the class of
-a generalized loop `p` to the class of `(y, s) ↦ σ (p y, s)`, where `σ : Sⁿ × I → Sⁿ⁺¹` is the
-suspension map and `s` is the last cube coordinate (`TauCeti.sphereSuspensionHom_mk`). It is the
-suspension homomorphism `πₘ₊₁(Sⁿ) →* πₘ₊₂(ΣSⁿ)` followed by the map `ΣSⁿ → Sⁿ⁺¹` induced by `σ`,
-which is the homeomorphism `TauCeti.sphereReducedSuspensionHomeomorph`. -/
-def sphereSuspensionHom (m : ℕ) :
-    π_ (m + 1) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) →*
-      π_ (m + 2) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) (sphereNorthPole (n + 1)) :=
-  (HomotopyGroup.mapHom (sphereSuspensionLift n) (sphereSuspensionLift_basepoint n)).comp
-    (HomotopyGroup.suspension _ _ m)
-
-variable {n} in
-/-- The suspension homomorphism of spheres sends the class of `p` to the class of any generalized
-loop `q` with `q (y, s) = σ (p y, s)`, where `s` is the last cube coordinate. -/
-theorem sphereSuspensionHom_mk {m : ℕ}
-    (p : Ω^ (Fin (m + 1)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n))
-    (q : Ω^ (Fin (m + 2)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)
-      (sphereNorthPole (n + 1)))
-    (hq : ∀ t, q t = sphereSuspensionMap n (p (Fin.init t), t (Fin.last (m + 1)))) :
-    sphereSuspensionHom n m (⟦p⟧ : π_ (m + 1) _ _) = (⟦q⟧ : π_ (m + 2) _ _) := by
-  -- `sphereSuspensionHom` is the map induced by `sphereSuspensionLift` after the suspension
-  refine (congrArg (HomotopyGroup.map (sphereSuspensionLift n) (sphereSuspensionLift_basepoint n))
-    (HomotopyGroup.suspension_mk m p)).trans ?_
-  rw [HomotopyGroup.map_mk]
-  exact congrArg _ (GenLoop.ext _ _ fun t ↦ by
-    rw [GenLoop.map_apply, GenLoop.suspension_apply, sphereSuspensionLift_mk, hq])
-
-/-- **The suspension of `ιₙ` is `ιₙ₊₁`**: the suspension homomorphism sends the class of the
-collapse `Iⁿ → Sⁿ` of the boundary of the cube to the class of the collapse `Iⁿ⁺¹ → Sⁿ⁺¹`. -/
-@[simp]
-theorem sphereSuspensionHom_sphereGenLoopClass (m : ℕ) :
-    sphereSuspensionHom (m + 1) m (sphereGenLoopClass (m + 1)) = sphereGenLoopClass (m + 2) := by
-  rw [sphereGenLoopClass_def, sphereGenLoopClass_def]
-  exact sphereSuspensionHom_mk _ _ fun t ↦ by
-    rw [sphereGenLoop_apply, sphereGenLoop_apply, sphereSuspensionMap_cubeToSphere,
-      Fin.snoc_init_self]
-
-end SphereSuspension
 
 /-! ### The stable stems -/
 
@@ -227,7 +153,7 @@ def desc {A : AddCommGrpCat.{0}} (f : ∀ j, (stableStemSequence k).obj j ⟶ A)
         exact (Category.comp_id _).symm }
 
 /-- The descended homomorphism restricts to `fⱼ` on `πₖ₊ⱼ₊₂(Sʲ⁺²)`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 theorem ι_desc {A : AddCommGrpCat.{0}} (f : ∀ j, (stableStemSequence k).obj j ⟶ A)
     (hf : ∀ j, (stableStemSequence k).map (homOfLE (j.le_add_right 1)) ≫ f (j + 1) = f j)
     (j : ℕ) :
