@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Scatter
 public import TauCeti.Dynamics.HardSphere.Configurations.Measure
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Contact scattering and reversal preserve phase volume
@@ -38,6 +39,7 @@ what the image-measure statements need.
   `TauCeti.HardSphere.map_reversal_restrict_hardCoreSet_eq_self`: `σ_M` and `ℛ` preserve the
   phase measure and its restriction to `hardCoreSet ε N`.
 * `TauCeti.HardSphere.map_contactScatter_volume_restrict_hardCoreSet_eq_self`,
+  `TauCeti.HardSphere.map_reversal_volume_eq_self`,
   `TauCeti.HardSphere.map_reversal_volume_restrict_hardCoreSet_eq_self`: the same for the phase
   volume of a flat position space, `0 < ε` below the injectivity radius.
 
@@ -136,7 +138,7 @@ phase volume. -/
 theorem contactScatter_ae_eq_id_volume (hε : 0 < ε) (hρ : ENNReal.ofReal ε < radius d X) :
     contactScatter (N := N) (X := X) d ε =ᵐ[volume] id := by
   have := sigmaFinite_volume (d := d) (X := X)
-  rw [volume_phase_eq_pi]
+  rw [volume_pi_prod_eq_pi]
   exact contactScatter_ae_eq_id volume volume fun x ↦ volume_sphere_eq_zero x hε hρ
 
 variable (d N) in
@@ -145,7 +147,7 @@ phase volume. -/
 theorem reversal_ae_eq_negVelocities_volume (hε : 0 < ε) (hρ : ENNReal.ofReal ε < radius d X) :
     reversal (N := N) (X := X) d ε =ᵐ[volume] negVelocities := by
   have := sigmaFinite_volume (d := d) (X := X)
-  rw [volume_phase_eq_pi]
+  rw [volume_pi_prod_eq_pi]
   exact reversal_ae_eq_negVelocities volume volume fun x ↦ volume_sphere_eq_zero x hε hρ
 
 /-- **The contact scattering preserves phase volume on the closed hard-core set**, for
@@ -157,6 +159,13 @@ theorem map_contactScatter_volume_restrict_hardCoreSet_eq_self (hε : 0 < ε)
   rw [Measure.map_congr (ae_restrict_of_ae (contactScatter_ae_eq_id_volume d N hε hρ)),
     Measure.map_id]
 
+/-- **The reversal preserves phase volume**, for `0 < ε` below the injectivity radius. -/
+theorem map_reversal_volume_eq_self (hε : 0 < ε) (hρ : ENNReal.ofReal ε < radius d X) :
+    (volume : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))).map (reversal d ε) = volume := by
+  have := sigmaFinite_volume (d := d) (X := X)
+  rw [volume_pi_prod_eq_pi]
+  exact map_reversal_eq_self fun x ↦ volume_sphere_eq_zero x hε hρ
+
 /-- **The reversal preserves phase volume on the closed hard-core set**, for `0 < ε` below the
 injectivity radius. -/
 theorem map_reversal_volume_restrict_hardCoreSet_eq_self (hε : 0 < ε)
@@ -164,7 +173,7 @@ theorem map_reversal_volume_restrict_hardCoreSet_eq_self (hε : 0 < ε)
     (volume.restrict (hardCoreSet ε N : Set (Fin N → X × EuclideanSpace ℝ (Fin d)))).map
         (reversal d ε) = volume.restrict (hardCoreSet ε N) := by
   have := sigmaFinite_volume (d := d) (X := X)
-  rw [volume_phase_eq_pi]
+  rw [volume_pi_prod_eq_pi]
   exact map_reversal_restrict_hardCoreSet_eq_self fun x ↦ volume_sphere_eq_zero x hε hρ
 
 end Volume

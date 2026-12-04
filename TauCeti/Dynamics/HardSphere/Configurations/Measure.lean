@@ -52,16 +52,12 @@ open _root_.HardSphere
 
 variable {N : ℕ} {Y V : Type*}
 
-/-- The phase volume is the product over the labels of position volume times velocity volume. -/
-theorem volume_phase_eq_pi [MeasureSpace Y] [MeasureSpace V] :
-    (volume : Measure (Fin N → Y × V)) = Measure.pi fun _ ↦ (volume : Measure Y).prod volume := by
-  rw [volume_pi, Measure.volume_eq_prod]
-
 /-- Negating velocities is measurable. -/
 @[fun_prop]
 theorem measurable_negVelocities [MeasurableSpace Y] [MeasurableSpace V] [Neg V]
     [MeasurableNeg V] : Measurable (negVelocities (N := N) (Y := Y) (V := V)) := by
-  unfold negVelocities
+  rw [show negVelocities = fun (Z : Fin N → Y × V) i ↦ ((Z i).1, -(Z i).2) from
+    funext fun Z ↦ funext (negVelocities_apply Z)]
   fun_prop
 
 /-- Negating velocities preserves a product of position measures and velocity laws invariant
@@ -70,7 +66,10 @@ theorem measurePreserving_negVelocities [MeasurableSpace Y] [MeasurableSpace V] 
     [MeasurableNeg V] (μ : Measure Y) (ν : Fin N → Measure V) [SigmaFinite μ]
     [∀ i, SigmaFinite (ν i)] [∀ i, (ν i).IsNegInvariant] :
     MeasurePreserving negVelocities (Measure.pi fun i ↦ μ.prod (ν i))
-      (Measure.pi fun i ↦ μ.prod (ν i)) :=
-  measurePreserving_pi _ _ fun _ ↦ (MeasurePreserving.id μ).prod (Measure.measurePreserving_neg _)
+      (Measure.pi fun i ↦ μ.prod (ν i)) := by
+  rw [show negVelocities = fun (Z : Fin N → Y × V) i ↦ Prod.map id Neg.neg (Z i) from
+    funext fun Z ↦ funext (negVelocities_apply Z)]
+  exact measurePreserving_pi _ _ fun _ ↦
+    (MeasurePreserving.id μ).prod (Measure.measurePreserving_neg _)
 
 end TauCeti.HardSphere

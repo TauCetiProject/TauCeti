@@ -180,7 +180,7 @@ open _root_.HardSphere
 variable {N : ℕ} {Y V : Type*}
 
 /-- The velocity negation `(X, V) ↦ (X, −V)` of a phase point. -/
-@[expose] def negVelocities [Neg V] (Z : Fin N → Y × V) : Fin N → Y × V :=
+def negVelocities [Neg V] (Z : Fin N → Y × V) : Fin N → Y × V :=
   fun i ↦ ((Z i).1, -(Z i).2)
 
 @[simp]
