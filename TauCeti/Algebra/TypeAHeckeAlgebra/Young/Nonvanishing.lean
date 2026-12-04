@@ -16,11 +16,11 @@ those of `s`. Use the adjacent generators preserving a row of `s` on the left, a
 a column of `t` on the right. Then `C_J(a) T_d C_K(b)` has PBW coefficient `1` at `d` for any
 weights `a` and `b`, without a genericity assumption on the Hecke parameter.
 
-Taking `s` row-superstandard, `t` column-superstandard, `a = q` and `b = -q⁻¹` gives the
-row-symmetrizer/column-antisymmetrizer sandwich used in the integral construction of Specht modules.
-For these reading tableaux the rows and columns are consecutive label blocks, so the parabolics
-are the full row and column groups. The calculation proves nonvanishing at roots of unity as well
-as at generic parameters; it does not assert simplicity or construct a cellular basis.
+The calculation proves nonvanishing at roots of unity as well as at generic parameters for these
+adjacent row and column parabolics. Identifying the reading-tableau parabolic sums with the
+canonical `youngRowSymmetrizer` and `youngAntisymmetrizer` is a further step toward the integral
+Specht construction; this module does not supply that bridge, assert simplicity or construct a
+cellular basis.
 
 ## References
 
@@ -62,10 +62,7 @@ theorem row_column_sandwich_ne_zero [Nontrivial R] (s t : StandardYoungTableau �
       Tw q (permCoxeterSystem μ.card) (relabelPerm t.toTableau s.toTableau) *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex t.toTableau)) b ≠ 0 := by
-  exact parabolicEigenSum_mul_Tw_mul_parabolicEigenSum_ne_zero
-    (permCoxeterSystem μ.card) _ _ a b
-    (by simpa only [relabelPerm_inv] using s.isMinimalCosetRep_relabelPerm_rowIndex t)
-    (t.isMinimalCosetRep_relabelPerm_colIndex s)
-    (disjoint_parabolic_rowIndex_map_conj_relabelPerm s.toTableau t.toTableau)
+  intro h
+  simpa [h] using basisTw_repr_row_column_sandwich (q := q) s t a b
 
 end TauCeti.TypeAHeckeAlgebra
