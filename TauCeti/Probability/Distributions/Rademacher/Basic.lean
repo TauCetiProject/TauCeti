@@ -19,7 +19,8 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
 and moment- and characteristic-function formulas, and shows that a variable with this law is
-almost surely `±1`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
+almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
+probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
 integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
 and characteristic function to random variables with this law.
 -/
@@ -33,7 +34,8 @@ open scoped ENNReal NNReal ProbabilityTheory unitInterval
 
 namespace TauCeti.Probability
 
-/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`. -/
+/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`.
+This is the zero-field Ising single-site law. -/
 noncomputable def rademacherMeasure : Measure ℝ :=
   Ber((-1 : ℝ), 1, ⟨(1 / 2 : ℝ), by constructor <;> norm_num⟩)
 
@@ -45,6 +47,14 @@ theorem rademacherMeasure_eq :
   congr 2
   · ext
     norm_num
+
+/-- The mass of a set is the sum of the half-masses of the spins it contains. -/
+@[simp low] theorem rademacherMeasure_apply {s : Set ℝ} :
+    rademacherMeasure s = s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) (-1) +
+      s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) 1 := by
+  rw [rademacherMeasure_eq]
+  simp only [_root_.add_apply, _root_.smul_apply, Measure.dirac_apply, ENNReal.smul_def]
+  by_cases hn : (-1 : ℝ) ∈ s <;> by_cases hp : (1 : ℝ) ∈ s <;> simp [hn, hp, one_div]
 
 /-- The Rademacher law is a probability measure. -/
 instance : IsProbabilityMeasure rademacherMeasure := by
@@ -274,6 +284,44 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
     ∀ᵐ ω ∂μ, ‖ε ω‖ = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
+
+/-- An almost surely `±1`-valued variable `g` equals an independent Rademacher variable `d` with
+probability `1/2`. -/
+theorem measureReal_eq_of_indepFun_of_hasLaw_rademacherMeasure {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {g d : Ω → ℝ} (hind : IndepFun g d P)
+    (hg : AEMeasurable g P) (hgpm : ∀ᵐ ω ∂P, g ω = 1 ∨ g ω = -1)
+    (hd : HasLaw d rademacherMeasure P) :
+    P.real {ω | g ω = d ω} = 1 / 2 := by
+  have := hd.isProbabilityMeasure
+  -- Split `{g = d}` along the common sign.
+  have hsplit : {ω | g ω = d ω} =ᵐ[P]
+      ((g ⁻¹' {1} ∩ d ⁻¹' {1}) ∪ (g ⁻¹' {-1} ∩ d ⁻¹' {-1}) : Set Ω) := by
+    filter_upwards [hgpm, ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hd.map_eq]
+      with ω hg' hd'
+    rcases hg' with h₁ | h₁ <;> rcases hd' with h₂ | h₂ <;> simp [h₁, h₂] <;> norm_num
+  have hmul (x : ℝ) :
+      P.real (g ⁻¹' {x} ∩ d ⁻¹' {x}) = P.real (g ⁻¹' {x}) * P.real (d ⁻¹' {x}) := by
+    simp only [measureReal_def]
+    rw [hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton x)
+      (measurableSet_singleton x), ENNReal.toReal_mul]
+  have hhalf (x : ℝ) (hx : x = -1 ∨ x = 1) : P.real (d ⁻¹' {x}) = 1 / 2 := by
+    rw [measureReal_def, ← Measure.map_apply₀ hd.aemeasurable
+      (measurableSet_singleton x).nullMeasurableSet, hd.map_eq]
+    simp [hx]
+  have hdisj : Disjoint (g ⁻¹' {1}) (g ⁻¹' {-1}) :=
+    (disjoint_singleton.2 (by norm_num)).preimage g
+  -- The two sign events of `g` exhaust the probability space.
+  have hsigns : P.real (g ⁻¹' {1}) + P.real (g ⁻¹' {-1}) = 1 := by
+    have hunion : g ⁻¹' {1} ∪ g ⁻¹' {-1} =ᵐ[P] (univ : Set Ω) := by
+      filter_upwards [hgpm] with ω hω
+      simpa using hω
+    rw [← measureReal_union₀ (hg.nullMeasurable (measurableSet_singleton _))
+      hdisj.aedisjoint, measureReal_congr hunion, probReal_univ]
+  rw [measureReal_congr hsplit, measureReal_union₀
+      ((hg.nullMeasurable (measurableSet_singleton _)).inter
+        (hd.aemeasurable.nullMeasurable (measurableSet_singleton _)))
+      (hdisj.mono inter_subset_left inter_subset_left).aedisjoint,
+    hmul, hmul, hhalf 1 (Or.inr rfl), hhalf (-1) (Or.inl rfl), ← add_mul, hsigns, one_mul]
 
 end TauCeti.Probability
 

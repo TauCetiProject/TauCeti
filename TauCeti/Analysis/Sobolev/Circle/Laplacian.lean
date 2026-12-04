@@ -216,6 +216,32 @@ theorem laplacian_eq_fourierMultiplier (hT : T ≠ 0) (h : s + 2 ≤ t) :
   ContinuousLinearMap.ext fun a ↦ CircleSobolev.ext (funext fun n ↦ by
     rw [coeff_laplacian, coeff_fourierMultiplier, laplacianSymbol_def])
 
+/-- The kernel of the Laplacian minus a scalar multiple of the inclusion consists of the
+elements supported on frequencies where the Laplacian symbol equals that scalar. -/
+theorem ker_laplacian_sub_smul_inclusion (T : ℝ) (h : s + 2 ≤ t) (μ : ℂ) :
+    LinearMap.ker ((laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap) =
+      supported t E {n | laplacianSymbol T n = μ} := by
+  have hp : laplacianSymbol T =O[cofinite] weight 2 :=
+    IsBigO.of_bound ((2 * π / T) ^ 2) (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact norm_laplacianSymbol_le T n)
+  have hc : (fun _ : ℤ ↦ μ) =O[cofinite] weight 2 :=
+    IsBigO.of_bound ‖μ‖ (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact le_mul_of_one_le_right (norm_nonneg _) (one_le_weight (by norm_num) n))
+  have he : (laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap =
+      (fourierMultiplier (fun n ↦ laplacianSymbol T n - μ) (hp.sub hc) h :
+        CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap := by
+    apply LinearMap.ext
+    intro a
+    apply coeff_injective
+    funext n
+    simp [laplacianSymbol_def, sub_smul]
+  rw [he, ker_fourierMultiplier]
+  simp only [sub_eq_zero]
+
 /-- The Laplacian is minus the square of the derivative, through any intermediate order. -/
 theorem laplacian_eq_neg_derivative_comp_derivative (T : ℝ) [Fact (0 < T)] {u : ℝ}
     (h₁ : s + 1 ≤ u) (h₂ : u + 1 ≤ t) :

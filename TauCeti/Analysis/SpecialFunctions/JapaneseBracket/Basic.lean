@@ -9,13 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Module.Ball
@@ -638,44 +638,28 @@ theorem setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   simp only [Nat.add_sub_cancel]
   set F : ℝ → ℝ := fun r ↦ r ^ p * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hF
-  -- Translate the centre to the origin and pass to polar coordinates.
-  have hind : (ball (0 : V) R).indicator (fun y ↦ F ‖y‖) = fun y ↦ (Iio R).indicator F ‖y‖ := by
-    ext y
-    by_cases hy : ‖y‖ < R
-    · rw [indicator_of_mem (mem_ball_zero_iff.2 hy), indicator_of_mem (mem_Iio.2 hy)]
-    · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 hy), indicator_of_notMem (mt mem_Iio.1 hy)]
   rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
   · -- On the zero space the weight `‖x - b‖ ^ p` vanishes identically.
     have : Subsingleton V := finrank_zero_iff.1 hn
     have hp0 : p ≠ 0 := by rw [hn] at hp; push_cast at hp; linarith
     simp [Subsingleton.elim _ (0 : V), Real.zero_rpow hp0, hn]
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) hn
+  -- Translate the centre to the origin and pass to polar coordinates.
   rw [setIntegral_ball_eq_setIntegral_ball_zero_add]
   simp only [add_sub_cancel_right]
-  rw [← integral_indicator measurableSet_ball, hind,
-    integral_fun_norm_addHaar μ ((Iio R).indicator F)]
+  refine (setIntegral_ball_fun_norm_addHaar (μ := μ) F R).trans ?_
   -- The radial integral is an integral over `(0, R)` of an explicit rational function.
   set G : ℝ → ℝ := fun r ↦ r ^ (2 * m + 1) * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hG
-  have hrad : ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ V - 1) • (Iio R).indicator F r =
-      ∫ r in (0)..R, G r := by
-    have heq : EqOn (fun r ↦ r ^ (finrank ℝ V - 1) • (Iio R).indicator F r)
-        ((Ioo 0 R).indicator G) (Ioi 0) := by
-      intro r (hr : 0 < r)
-      dsimp only
-      by_cases hrR : r < R
-      · rw [indicator_of_mem (mem_Iio.2 hrR),
-          indicator_of_mem (show r ∈ Ioo 0 R from ⟨hr, hrR⟩), smul_eq_mul, hF, hG]
-        simp only
-        rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr,
-          ← Real.rpow_natCast r (2 * m + 1)]
-        congr 3
-        push_cast [Nat.cast_sub hn] at hp ⊢
-        linarith
-      · rw [indicator_of_notMem (mt mem_Iio.1 hrR),
-          indicator_of_notMem (show r ∉ Ioo 0 R from fun h ↦ hrR h.2), smul_zero]
-    rw [setIntegral_congr_fun measurableSet_Ioi heq, setIntegral_indicator measurableSet_Ioo,
-      inter_eq_right.mpr Ioo_subset_Ioi_self, intervalIntegral.integral_of_le hR,
-      integral_Ioc_eq_integral_Ioo]
+  have hrad : ∫ r in Ioo 0 R, r ^ (finrank ℝ V - 1) • F r = ∫ r in (0)..R, G r := by
+    rw [intervalIntegral.integral_of_le hR, integral_Ioc_eq_integral_Ioo]
+    refine setIntegral_congr_fun measurableSet_Ioo fun r hr ↦ ?_
+    rw [smul_eq_mul, hF, hG]
+    simp only
+    rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr.1,
+      ← Real.rpow_natCast r (2 * m + 1)]
+    congr 3
+    push_cast [Nat.cast_sub hn] at hp ⊢
+    linarith
   rw [hrad, hG, integral_pow_mul_div_add_sq_pow]
   simp only [nsmul_eq_mul, smul_eq_mul]
   ring

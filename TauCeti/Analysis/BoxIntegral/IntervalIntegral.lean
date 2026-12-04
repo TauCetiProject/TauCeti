@@ -13,7 +13,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 `TauCeti.BoxIntegral.intervalBox` realizes a nondegenerate real interval as a box on `Fin 1`,
 and every box on `Fin 1` is the interval box of its endpoints
-(`BoxIntegral.Box.eq_intervalBox_lower_upper`).
+(`BoxIntegral.Box.eq_intervalBox_lower_upper`). The volume weights in an integral sum
+are interval lengths (`BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one`).
 For a Bochner integrable function, the box integral agrees with its interval integral for
 any non-Riemann integration parameters, in particular Henstock–Kurzweil parameters.
 -/
@@ -100,6 +101,29 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
   simp only [Box.coe_splitUpper, Box.coe_coe, mem_inter_iff, mem_ofPred_eq, Box.mem_coe,
     mem_intervalBox, mem_Ioc]
   grind
+
+/-- The endpoint differences of `G` telescope over a partition of a one-dimensional box. -/
+theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_lower_upper_fin_one
+    {A : Type*} [AddCommGroup A] {I : Box (Fin 1)} {π : Prepartition I}
+    (hπ : π.IsPartition) (G : ℝ → A) :
+    (∑ J ∈ π.boxes, (G (J.lower 0) - G (J.upper 0))) = G (I.lower 0) - G (I.upper 0) := by
+  let A₀ := BoxAdditiveMap.upperSubLower (n := 0) I 0 (fun x _ ↦ -G x)
+    (fun x ↦ BoxAdditiveMap.ofMapSplitAdd (fun _ ↦ -G x) _ (fun _ _ i ↦ Fin.elim0 i))
+    -- This unfolds `BoxAdditiveMap.ofMapSplitAdd`, which has no coercion lemma in Mathlib.
+    (fun _ _ _ ↦ rfl)
+  have hA₀ (J : Box (Fin 1)) : A₀ J = G (J.lower 0) - G (J.upper 0) := calc
+    A₀ J = -G (J.upper 0) - -G (J.lower 0) := BoxAdditiveMap.upperSubLower_apply ..
+    _ = _ := neg_sub_neg _ _
+  simpa only [hA₀] using A₀.sum_partition_boxes le_rfl hπ
+
+/-- On a one-dimensional box, the volume-weighted integral sum is the Riemann sum with weights
+given by the lengths of the subintervals. -/
+theorem _root_.BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {I : Box (Fin 1)} (π : TaggedPrepartition I) (f : ℝ → E) :
+    integralSum (fun x ↦ f (x 0)) BoxAdditiveMap.volume π =
+      ∑ J ∈ π.boxes, (J.upper 0 - J.lower 0) • f (π.tag J 0) := by
+  simp only [integralSum, BoxAdditiveMap.volume_apply, Fin.prod_univ_one]
 
 variable {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
 

@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 Over a field `K` with valuation subring `A` and maximal ideal `𝔪 = IsLocalRing.maximalIdeal A`,
 combining the integral-lifting criterion between `GL m A` and `GL m K` with the entry formula
-`TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` yields the valuation criterion for
+`Equiv.Perm.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` yields the valuation criterion for
 membership in the image of `TauCeti.parahoricSubgroup τ 𝔪`, a general valuation criterion for
 monomial conjugation into a parahoric subgroup, a uniformizer criterion between two parahoric
 subgroups, and diagonal conjugations by `diagGL (Pi.mulSingle i ϖ⁻¹)` and
@@ -106,18 +106,17 @@ theorem permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup {m α : T
     (permutationGL (k := K) σ * diagGL t)⁻¹ * g * (permutationGL (k := K) σ * diagGL t)
   have hval (a b : m) : A.valuation ((c : Matrix m m K) a b) = (A.valuation (t a : K))⁻¹ *
       (A.valuation ((g : Matrix m m K) (σ a) (σ b)) * A.valuation (t b : K)) := by
-    rw [coe_permutationGL_mul_diagGL_inv_mul_mul_apply, map_mul, map_mul,
+    rw [Equiv.Perm.coe_permutationGL_mul_diagGL_inv_mul_mul_apply, map_mul, map_mul,
       Units.val_inv_eq_inv_val, map_inv₀, mul_assoc]
   rw [mem_map_parahoricSubgroup_iff]
   refine ⟨fun a b ↦ ?_, fun a b hab ↦ ?_, ?_⟩
   · rw [hval]
     exact (inv_mul_le_iff₀ (pos_iff_ne_zero.mpr (by simp))).mpr (by simpa using hint a b)
   · rw [hval, inv_mul_lt_iff₀ (pos_iff_ne_zero.mpr (by simp))]; simpa using hlow a b hab
-  · have hcdet' : GeneralLinearGroup.det c = GeneralLinearGroup.det g := by
-      simp only [c, map_mul, map_inv, mul_right_comm _ (GeneralLinearGroup.det g), inv_mul_cancel,
-        one_mul]
-    have hcdet_eq : (c : Matrix m m K).det = (g : Matrix m m K).det := congrArg Units.val hcdet'
-    rw [hcdet_eq, hdet]
+  · have hcdet : (c : Matrix m m K).det = (g : Matrix m m K).det := by
+      simpa only [c, Units.val_mul] using
+        Matrix.det_units_conj' (permutationGL (k := K) σ * diagGL t) (g : Matrix m m K)
+    rw [hcdet, hdet]
 
 /-- **Uniformizer criterion for monomial conjugation between parahoric subgroups.** Given a
 uniformizer `ϖ : Kˣ` of `A` and `g` in the image of `parahoricSubgroup τ₂ (maximalIdeal A)`, the

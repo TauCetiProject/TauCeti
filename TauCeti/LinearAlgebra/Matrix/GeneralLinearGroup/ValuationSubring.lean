@@ -48,6 +48,7 @@ theorem exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one {m : Type*} [F
   exact ⟨GeneralLinearGroup.mk'' M hdet_unit, by ext a b; simpa using congr_fun₂ hM_map a b⟩
 
 /-- The determinant of an element of `GL m A` mapped into `GL m K` has valuation `1`. -/
+@[simp]
 theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL m A) :
     A.valuation ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det = 1 := by
   have hmap : ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det =
