@@ -33,7 +33,7 @@ Hence `n · deg L = deg L^⊗n > 0`.
 
 This is one direction of the ampleness criterion on a proper curve, for an integral curve: an ample
 line bundle has positive degree. The converse, that a line bundle of positive degree is ample, is
-not proved here.
+proved for integral projective curves in `TauCeti.AlgebraicGeometry.Curves.Degree.Criterion`.
 
 ## Main results
 

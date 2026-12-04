@@ -51,9 +51,9 @@ and the elliptic `C¹` convergence theorem for fixed data applies (in the namesp
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`): the structures
 of the family with fixed neck positions are `C²` in every chart of `M` (in the same namespace,
-`Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the components of its
-perturbation are `C³` jointly in the domain point and the target point, so their Hamiltonian vector
-fields are regular in every chart as well.
+`Compatible.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the
+components of its perturbation are `C³` jointly in the domain point and the target point, so their
+Hamiltonian vector fields are regular in every chart as well.
 
 The parts of the ends between the truncation and the translated windows, where Floer cylinders of
 the inner Hamiltonians break off, and the bubbles at the bubbling points are not treated here. The
@@ -148,28 +148,16 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
       Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
         ⟨equivRealProdCLM.symm z, hz⟩ :=
     dite_eq_left hz
-  -- The extended structures are `C²` jointly in the domain point of `S` and the target point: they
-  -- are the structures of the family for the constant neck positions `L₀`.
-  have hJs (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)
-        (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2
-          ((Jf p.1).toEndomorphism p.2)) (z, x) :=
-    (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
-      (P := ℝ) (L := fun _ ↦ L₀) contDiff_const (Jf := fun q ↦ Jf q.2) (fun _ hq ↦ hJf hq)
-      (q := (0, z)) hz x).comp (z, x)
-      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
-        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
   -- The components of the perturbation are `C²` jointly in the domain point of `S` and the target
   -- point, so their Hamiltonian vector fields are `C¹` in every chart.
-  have hX (c : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (U := thricePuncturedSphereReal) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1 + 1) hG hH
-        (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ hz x c) α
+  have hX (c : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation (n := 1) hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ c α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (J := fun z ↦ (Jf z).almostComplexStructureAt) (K := univ) hΩ isCompact_univ
-    (fun α _ ↦ ((contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
-      hJs α).mono (prod_mono hΩS subset_rfl)).of_le one_le_two)
+    (fun α _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀ (fun _ hz ↦ hJf hz) α).mono
+        (prod_mono hΩS subset_rfl)).of_le one_le_two)
     (fun α _ ↦ (hX 1 α).mono (prod_mono hΩS subset_rfl))
     (fun α _ ↦ (hX Complex.I α).mono (prod_mono hΩS subset_rfl))
     he.continuousOn he_inj.injOn
