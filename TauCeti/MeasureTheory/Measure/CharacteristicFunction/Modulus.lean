@@ -16,7 +16,9 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 For a probability measure `μ` on `ℝ`, let `ρ` be the symmetrized law: the law of `x - y` under
 `μ ⊗ μ`. The squared modulus of the characteristic function of `μ` is the characteristic function
 of `ρ`, which is real: `‖charFun μ t‖ ^ 2 = ∫ w, cos (t * w) ∂ρ`
-(`TauCeti.norm_charFun_sq_eq_integral_cos_mul`).
+(`TauCeti.norm_charFun_sq_eq_integral_cos_mul`). The same holds on every real inner product
+space, with `cos ⟪w, t⟫` in place of `cos (t * w)`
+(`TauCeti.norm_charFun_sq_eq_integral_cos_inner`).
 
 With the elementary inequality `x ≤ exp (-(1 - x ^ 2) / 2)` for `x ≥ 0`, this bounds a product
 of moduli `∏ k ∈ s, ‖charFun μ (c k)‖` by
@@ -50,9 +52,18 @@ For a probability measure, `1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - cos (u * w)
 public section
 
 open MeasureTheory Complex
-open scoped ComplexConjugate
+open scoped ComplexConjugate RealInnerProductSpace
 
 namespace TauCeti
+
+/-- The squared modulus of the characteristic function of a finite measure `μ` on a real inner
+product space is the integral of `cos ⟪w, t⟫` against the law of `x - y` under `μ ⊗ μ`. -/
+theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
+    {μ : Measure E} [IsFiniteMeasure μ] (t : E) :
+    ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
+  rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
+    ofReal_re]
 
 variable {μ : Measure ℝ}
 
@@ -60,8 +71,7 @@ variable {μ : Measure ℝ}
 integral of `cos (t * w)` against the law of `x - y` under `μ ⊗ μ`. -/
 theorem norm_charFun_sq_eq_integral_cos_mul [IsFiniteMeasure μ] (t : ℝ) :
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos (t * w) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
-  rw [integral_cos_mul_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
-    ofReal_re]
+  simpa [mul_comm] using norm_charFun_sq_eq_integral_cos_inner (μ := μ) t
 
 /-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
 theorem integrable_cos_mul {ν : Measure ℝ} [IsFiniteMeasure ν] (u : ℝ) :
