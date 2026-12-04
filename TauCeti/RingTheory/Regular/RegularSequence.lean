@@ -363,7 +363,7 @@ theorem exists_isWeaklyRegular_of_le_depth_localizedModule (I : Ideal R) (n : �
     obtain ⟨a, haI, reg⟩ := (I.exists_mem_isSMulRegular_iff (M := M)).2 fun p hp hle ↦ by
       have := hp.isPrime
       have hdepth := h p hle
-      rw [depth_localizedModule_eq_zero_iff.2 hp] at hdepth
+      rw [(Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).2 hp] at hdepth
       exact (Nat.cast_add_one_ne_zero n) (nonpos_iff_eq_zero.1 hdepth)
     -- Dividing by `a` lowers the depth of each localization at a prime `p ⊇ I` by exactly one.
     obtain ⟨rs, hlen, hmem, hrs⟩ := @ih (QuotSMulTop a M) _ _ _ fun p _ hle ↦ by

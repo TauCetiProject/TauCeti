@@ -92,7 +92,7 @@ pants, uniformly along the long necks.** Under the hypotheses of
 on a compact window `D` of the truncation `S_T` of the pair of pants, there is a threshold
 `δ > 0` with the following property. Let `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of
 the three-pole sphere into `M` solving the Floer equation of the comparison family at parameters
-`Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable energy density and curvature term, and symplectic
+`Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable symplectic area density and
 area `∫ uₖ^* ω ≤ A`, and let `Ω ⊆ D` be open. Then there are a subsequence `φ`, a finite set
 `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` and a map `v` such that, along `φ`,
 
@@ -142,14 +142,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -176,9 +171,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_truncation
       hω h₀ hJ hJp hJs hH hHs hB T hD hDT he he_inj hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hR2 hRT hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hv, hconv, hpt⟩ :=
-    h0 hΩ hΩD hR2 hRT (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
+    h0 hΩ hΩD hR2 hRT (fun k ↦ (hu k).of_le (by norm_cast)) hfl hA harea
   have hΩS : Ω ⊆ thricePuncturedSphereReal :=
     hΩD.trans (hDT.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
   -- On `S` the components of the pair-of-pants perturbation are `C³` jointly in the domain and
@@ -211,8 +206,8 @@ planes, uniformly along the long necks.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_finset_cappedComparison`, for
 an end `q` and a compact window `D` of the plane, there is a threshold `δ > 0` with the following
 property. Let `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
-solving the Floer equation of the comparison family at parameters `Rₖ ≥ 2`, with integrable energy
-density and curvature term, and symplectic area `∫ uₖ^* ω ≤ A`, and read them beyond the necks
+solving the Floer equation of the comparison family at parameters `Rₖ ≥ 2`, with integrable
+symplectic area density and area `∫ uₖ^* ω ≤ A`, and read them beyond the necks
 through the translations `χₖ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (Rₖ - 1)`. Let
 `Ω ⊆ D` be open, made of points that are the center `c_q` of the end `q`, its pole for an input
 end, or have signed longitudinal coordinate at least `2` on it. Then there are a subsequence `φ`, a
@@ -261,14 +256,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -301,9 +291,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_finset_cappedComparison
       hω h₀ hJ hJp hJs hH hHs hB q hD he he_inj hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hv, hconv, hpt⟩ :=
-    h0 hΩ hΩD hΩq hR2 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
+    h0 hΩ hΩD hΩq hR2 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hA harea
   -- The datum with no neck is smooth on the whole plane, so its Hamiltonian vector fields are
   -- `C²` in every chart.
   have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
@@ -337,7 +327,7 @@ with a compact window `D₀` of the truncation `S_T` of the pair of pants and co
 of the plane for the three PSS planes, there is a threshold `δ > 0` with the following property.
 Let `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving
 the Floer equation of the comparison family at parameters `Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with
-integrable energy density and curvature term, and symplectic area `∫ uₖ^* ω ≤ A`. Let `Ω ⊆ D₀`
+integrable symplectic area density and area `∫ uₖ^* ω ≤ A`. Let `Ω ⊆ D₀`
 be open, and for each end `q` let `Ω'_q ⊆ D_q` be open, made of points that are the center `c_q`
 of the end `q`, its pole for an input end, or have signed longitudinal coordinate at least `2` on
 it. Then along a single subsequence `φ`:
@@ -401,14 +391,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -459,26 +444,26 @@ theorem
       hω h₀ hJ hJp hJs hH hHs hB q (hD q) he he_inj hc (hJc q) (hLs q) (hLt q)
   set δ := min δc (min (δp .zero) (min (δp .one) (δp .inf)))
   refine ⟨δ, lt_min hδc (lt_min (hδp _) (lt_min (hδp _) (hδp _))),
-    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea ↦ ?_⟩
   have hcard {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)} (h : Z₀.card * δ' ≤ A + 2 * ∑ q, B q) :
       Z₀.card * δ ≤ A + 2 * ∑ q, B q :=
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
   -- `C¹` convergence on the pair of pants, then on the caps of the three PSS planes along further
   -- subsequences.
   obtain ⟨φ₀, hφ₀, Z, hZ, hZE, hconc, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
-    hcore hΩ hΩT hR2 hRT hu hfl hint hcurv harea
+    hcore hΩ hΩT hR2 hRT hu hfl hA harea
   obtain ⟨φ₁, hφ₁, Z₀, hZ₀, hZ₀E, hconc₀, -, v₀, hv₀C, hv₀, hv₀p, hv₀d, hv₀fl⟩ :=
     hplane .zero (hΩ' .zero) (hΩ'D .zero) (hΩ'q .zero) (fun k ↦ hR2 (φ₀ k))
-      (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ hint (φ₀ k)) (fun k ↦ hcurv (φ₀ k))
+      (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ hA (φ₀ k))
       (fun k ↦ harea (φ₀ k))
   obtain ⟨φ₂, hφ₂, Z₁, hZ₁, hZ₁E, hconc₁, -, v₁, hv₁C, hv₁, hv₁p, hv₁d, hv₁fl⟩ :=
     hplane .one (hΩ' .one) (hΩ'D .one) (hΩ'q .one) (fun k ↦ hR2 (φ₀ (φ₁ k)))
-      (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ hint (φ₀ (φ₁ k)))
-      (fun k ↦ hcurv (φ₀ (φ₁ k))) (fun k ↦ harea (φ₀ (φ₁ k)))
+      (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ hA (φ₀ (φ₁ k)))
+      (fun k ↦ harea (φ₀ (φ₁ k)))
   obtain ⟨φ₃, hφ₃, Z₂, hZ₂, hZ₂E, hconc₂, -, v₂, hv₂C, hv₂, hv₂p, hv₂d, hv₂fl⟩ :=
     hplane .inf (hΩ' .inf) (hΩ'D .inf) (hΩ'q .inf) (fun k ↦ hR2 (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ hu (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hfl (φ₀ (φ₁ (φ₂ k))))
-      (fun k ↦ hint (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hcurv (φ₀ (φ₁ (φ₂ k))))
+      (fun k ↦ hA (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ harea (φ₀ (φ₁ (φ₂ k))))
   have h₁₂₃ := (hφ₁.comp (hφ₂.comp hφ₃)).tendsto_atTop
   have h₂₃ := (hφ₂.comp hφ₃).tendsto_atTop

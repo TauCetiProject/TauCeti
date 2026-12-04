@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Basic facts about module endomorphisms
@@ -43,9 +44,13 @@ An endomorphism acting as a scalar `a` from a monoid acting on the module has `k
 as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 (`Module.End.pow_eq_one_of_apply_eq_smul`).
 
+Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`). For a
+`T`-invariant submodule `p`, once a power of `T` maps a vector into `p`, so do all higher powers
+(`Module.End.pow_apply_mem_of_le`), and if `T ^ k` fixes a vector modulo `p`, so does every
+`T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
+
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`). If `g A = B g` and `A` kills `v`, then `B` kills `g v`
-(`Module.End.apply_eq_zero_of_semiconjBy`). An endomorphism commuting with `f` preserves the kernel
+(`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
 of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), and the restriction of `f` to
 an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
 (`Module.End.restrict_pow_eq_zero_of_le_ker`).
@@ -190,17 +195,24 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
 
-/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
-theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    {g A B : Module.End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
-  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
+/-- Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a`. -/
+theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (T : Module.End R M) (a b : ℕ) (x : M) : (T ^ (a + b)) x = (T ^ a) ((T ^ b) x) := by
+  rw [_root_.pow_add, mul_apply_eq_comp]
+
+/-- Once a power of `T` maps a vector into a `T`-invariant submodule, all higher powers do. -/
+theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {T : Module.End R M} {p : Submodule R M} (hp : p ≤ p.comap T) {x : M} {k j : ℕ}
+    (hx : (T ^ k) x ∈ p) (hkj : k ≤ j) : (T ^ j) x ∈ p := by
+  rw [← Nat.sub_add_cancel hkj, pow_add_apply]
+  exact p.le_comap_pow_of_le_comap hp (j - k) hx
 
 /-- An endomorphism commuting with `f` preserves the kernel of every power of `f`. -/
 theorem apply_mem_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {f g : Module.End R M} (h : Commute f g) {k : ℕ} {v : M} (hv : v ∈ LinearMap.ker (f ^ k)) :
     g v ∈ LinearMap.ker (f ^ k) := by
   rw [LinearMap.mem_ker] at hv ⊢
-  exact apply_eq_zero_of_semiconjBy (h.pow_left k).symm hv
+  exact SemiconjBy.apply_eq_zero (h.pow_left k).symm hv
 
 /-- The restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero. -/
 theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -239,6 +251,17 @@ analogue of `Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_add`. -
 theorem invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub :
     f.invtSubmodule ⊓ g.invtSubmodule ≤ (f - g).invtSubmodule :=
   fun p ⟨hfp, hgp⟩ _ hx ↦ p.sub_mem (hfp hx) (hgp hx)
+
+/-- If `T ^ k` fixes `x` modulo a `T`-invariant submodule `p`, then so does `T ^ (k * j)` for
+every `j`. -/
+theorem pow_mul_apply_sub_mem {T : End R V} {p : Submodule R V} (hp : p ≤ p.comap T) {x : V}
+    {k : ℕ} (hx : (T ^ k) x - x ∈ p) (j : ℕ) : (T ^ (k * j)) x - x ∈ p := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have h : (T ^ (k * j)) ((T ^ k) x - x) ∈ p := p.le_comap_pow_of_le_comap hp (k * j) hx
+    have := add_mem h ih
+    rwa [map_sub, ← pow_add_apply, sub_add_sub_cancel, ← mul_add_one] at this
 
 end Module.End
 

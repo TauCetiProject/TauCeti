@@ -60,7 +60,7 @@ theorem not_hasContractibleClosedCharacteristic_kineticEnergy
     ¬(symplecticForm 𝓘(ℝ, ℂ) FlatKleinBottle).HasContractibleClosedCharacteristic W
       (kineticEnergy 𝓘(ℝ, ℂ) FlatKleinBottle) c :=
   not_hasContractibleClosedCharacteristic_kineticEnergy_of_isCoveringMap
-    isLocalRiemannianIsometry_mk isCoveringMap_mk mk_surjective W c
+    (fun x ↦ ⟨mk, isLocalRiemannianIsometry_mk, isCoveringMap_mk, mk_surjective x⟩) W c
 
 /-- **No contractible almost existence on the flat Klein bottle.** Write `K` for the flat Klein
 bottle and `H` for the kinetic energy of its flat metric. No level of `H`, the unit cosphere bundle
@@ -71,6 +71,6 @@ theorem not_hasContractibleAlmostExistence_kineticEnergy
     ¬(symplecticForm 𝓘(ℝ, ℂ) FlatKleinBottle).HasContractibleAlmostExistence W
       (kineticEnergy 𝓘(ℝ, ℂ) FlatKleinBottle) c :=
   not_hasContractibleAlmostExistence_kineticEnergy_of_isCoveringMap
-    isLocalRiemannianIsometry_mk isCoveringMap_mk mk_surjective W c
+    (fun x ↦ ⟨mk, isLocalRiemannianIsometry_mk, isCoveringMap_mk, mk_surjective x⟩) W c
 
 end TauCeti.FlatKleinBottle
