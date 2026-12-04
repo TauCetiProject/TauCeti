@@ -39,9 +39,9 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
-* `RingHom.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
+* `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
   flatness of the product module.
-* `RingHom.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
+* `TauCeti.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
   components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
@@ -196,7 +196,7 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
 
 end RingHom.FaithfullyFlat
 
-namespace RingHom
+namespace TauCeti
 
 /-- For the algebra structures induced by the components `f i`, faithful flatness of
 `RingHom.pi f : A →+* ∏ Bᵢ` is faithful flatness of the product module `∏ Bᵢ`: the algebra
@@ -207,9 +207,9 @@ theorem faithfullyFlat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*}
     (RingHom.pi f).FaithfullyFlat ↔ Module.FaithfullyFlat A (∀ i, B i) :=
   Iff.rfl
 
-end RingHom
+end TauCeti
 
-namespace RingHom
+namespace TauCeti
 
 /-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
 component `A → Bᵢ` is flat and every prime of `A` lies under a prime of some `Bᵢ`. The finiteness
@@ -220,7 +220,7 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
       ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
   refine ⟨fun hf ↦ ⟨hf.flat.of_pi, fun p ↦ ?_⟩, fun ⟨hflat, h⟩ ↦
-    FaithfullyFlat.pi_of_exists_map_ne_top hflat fun m hm ↦ ?_⟩
+    RingHom.FaithfullyFlat.pi_of_exists_map_ne_top hflat fun m hm ↦ ?_⟩
   · have hp : p ∈ Set.range (PrimeSpectrum.comap (RingHom.pi f)) :=
       (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
     rw [← PrimeSpectrum.iUnion_range_comap_comp_evalRingHom, Set.mem_iUnion] at hp
@@ -232,4 +232,4 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
     exact (congrArg PrimeSpectrum.asIdeal hq).ge
 
-end RingHom
+end TauCeti

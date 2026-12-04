@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.RingTheory.RingHom.FinitePresentation
 
@@ -21,7 +21,6 @@ to commutative rings preserves.
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.toRingHom_unop_comp`: the ring map of a composite of affine arrows.
 * `TauCeti.CommAlgCat.finitePresentation`: the arrows with finitely presented algebra map.
 -/
 
@@ -34,13 +33,6 @@ universe u
 namespace TauCeti.CommAlgCat
 
 variable (R : Type u) [CommRing R]
-
-/-- The ring map of a composite `g ≫ f` in `(CommAlgCat R)ᵒᵖ` is the composite of the ring maps,
-in the opposite order. -/
-theorem toRingHom_unop_comp {R : Type u} [CommRing R] {X Y Z : (CommAlgCat.{u} R)ᵒᵖ} (g : X ⟶ Y)
-    (f : Y ⟶ Z) :
-    (g ≫ f).unop.hom.toRingHom = g.unop.hom.toRingHom.comp f.unop.hom.toRingHom := by
-  simp only [unop_comp, CommAlgCat.hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
 
 /-- The arrows of `(CommAlgCat R)ᵒᵖ` whose algebra map is of finite presentation. -/
 def finitePresentation : MorphismProperty (CommAlgCat.{u} R)ᵒᵖ :=
@@ -65,7 +57,7 @@ instance : (finitePresentation R).IsMultiplicative where
     rw [finitePresentation_iff, unop_id, CommAlgCat.hom_id]
     exact .of_bijective Function.bijective_id
   comp_mem g f hg hf := by
-    rw [finitePresentation_iff, toRingHom_unop_comp]
+    rw [finitePresentation_iff, unop_comp, CommAlgCat.Hom.toRingHom_comp]
     exact RingHom.finitePresentation_stableUnderComposition _ _ hf hg
 
 end TauCeti.CommAlgCat

@@ -105,7 +105,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
       fun (Y : (CommAlgCat.{u} R)ᵒᵖ) (g : Y ⟶ S) (q : PrimeSpectrum Y.unop) ↦
         q.comap g.unop.hom.toRingHom
     refine ⟨Finset.univ.image a, fun p ↦ ?_⟩
-    obtain ⟨k, q, rfl⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp hff).2 p
+    obtain ⟨k, q, rfl⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
     have hmem : q.comap (g k).hom.toRingHom ∈
         Set.range fun q' : PrimeSpectrum (X (a k)).unop ↦
           q'.comap (f (a k)).unop.hom.toRingHom := by
@@ -116,7 +116,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
   · rintro ⟨hflat, s, hs⟩
     refine ⟨fun _ _ hg ↦ by obtain ⟨i⟩ := hg; exact hflat i, s.card,
       fun k ↦ (X (s.equivFin.symm k)).unop, fun k ↦ (f (s.equivFin.symm k)).unop, fun k ↦ ⟨_⟩, ?_⟩
-    refine (RingHom.faithfullyFlat_pi_iff _).mpr ⟨fun k ↦ hflat _, fun p ↦ ?_⟩
+    refine (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun k ↦ hflat _, fun p ↦ ?_⟩
     obtain ⟨i, hi, q, hq⟩ := hs p
     have key (j : s) (hj : (j : ι) = i) :
         ∃ q : PrimeSpectrum (X j).unop, q.comap (f j).unop.hom.toRingHom = p := by
@@ -132,7 +132,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Fin
       (RingHom.pi fun i ↦ (f i).unop.hom.toRingHom).FaithfullyFlat := by
   classical
   cases nonempty_fintype ι
-  rw [ofArrows_mem_fpqcPrecoverage_iff, RingHom.faithfullyFlat_pi_iff]
+  rw [ofArrows_mem_fpqcPrecoverage_iff, TauCeti.faithfullyFlat_pi_iff]
   refine and_congr_right fun _ ↦ ⟨fun ⟨s, hs⟩ p ↦ ?_, fun h ↦ ⟨Finset.univ, fun p ↦ ?_⟩⟩
   · obtain ⟨i, -, hi⟩ := hs p
     exact ⟨i, hi⟩
@@ -144,7 +144,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Fin
 theorem singleton_mem_fpqcPrecoverage_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ S) :
     Presieve.singleton f ∈ fpqcPrecoverage R S ↔ f.unop.hom.toRingHom.FaithfullyFlat := by
   rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat,
-    RingHom.faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
+    TauCeti.faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
   simp [Function.Surjective]
 
 /-- **Replacing a finite family by its product.** A finite family `A ⟶ Bᵢ` is an fpqc covering
@@ -174,11 +174,11 @@ instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
       ⟨fun i ↦ CommRingCat.flat.of_isPushout (hpo i).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
-      (RingHom.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
+      (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
         obtain ⟨i, hi, hq⟩ := hs p
         exact ⟨⟨i, hi⟩, hq⟩⟩
     intro p
-    obtain ⟨i, q, hq⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp
+    obtain ⟨i, q, hq⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp
       (hs'.pi_of_isPushout fun i : s ↦ hpo i)).2 p
     exact ⟨i, i.property, q, hq⟩
 
@@ -189,12 +189,12 @@ instance : (fpqcPrecoverage R).IsStableUnderComposition where
     choose hgflat t ht using fun i ↦ (ofArrows_mem_fpqcPrecoverage_iff (g i)).mp (hg i)
     refine (ofArrows_mem_fpqcPrecoverage_iff _).mpr
       ⟨fun p ↦ ?_, s.sigma t, fun p ↦ ?_⟩
-    · rw [toRingHom_unop_comp]
+    · rw [unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp]
       exact (hflat p.1).comp (hgflat p.1 p.2)
     obtain ⟨i, hi, q, rfl⟩ := hs p
     obtain ⟨j, hj, r, rfl⟩ := ht i q
     refine ⟨⟨i, j⟩, Finset.mem_sigma.mpr ⟨hi, hj⟩, r, ?_⟩
-    rw [toRingHom_unop_comp, PrimeSpectrum.comap_comp_apply]
+    rw [unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp, PrimeSpectrum.comap_comp_apply]
 
 /-- **Covering sieves of the fpqc topology.** A sieve on `op A` covers iff it contains a finite
 family of flat maps `A ⟶ Bᵢ` with `A → ∏ Bᵢ` faithfully flat. -/
@@ -233,10 +233,11 @@ theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCa
   rw [← Presieve.ofArrows_pUnit.{0}] at hφ
   obtain ⟨n, C, f, hff, hS⟩ := mem_fpqcTopology_iff.mp hφ
   intro p
-  obtain ⟨i, q, rfl⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp hff).2 p
+  obtain ⟨i, q, rfl⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
   obtain ⟨-, h, hfac⟩ := Sieve.ofArrows.exists (hS i)
   have hf : (f i).hom.toRingHom = h.unop.hom.toRingHom.comp φ.hom.toRingHom := by
-    rw [← Quiver.Hom.unop_op (f i), hfac, toRingHom_unop_comp, Quiver.Hom.unop_op]
+    rw [← Quiver.Hom.unop_op (f i), hfac, unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp,
+      Quiver.Hom.unop_op]
   exact ⟨q.comap h.unop.hom.toRingHom, by rw [hf, PrimeSpectrum.comap_comp_apply]⟩
 
 end TauCeti.CommAlgCat

@@ -37,7 +37,7 @@ For a finite family the left distribution is `piLeft`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
-* `Algebra.IsPushout.pi`: pointwise pushouts of finitely many algebras along a common map give a
+* `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
   pushout of the products, since base change commutes with finite products.
 * `AlgHom.sectionBaseChange_comp_evalAlgHom`: the base change of an `A`-algebra map
   `s : B k →ₐ[A] A`, composed with the projection onto `B k`, through Mathlib's
@@ -194,13 +194,13 @@ theorem sectionBaseChange_comp_evalAlgHom {A : Type*} [CommSemiring A]
 
 end AlgHom
 
-namespace Algebra.IsPushout
+namespace TauCeti
 
 /-- **Pushouts commute with finite products.** If each `S'ᵢ` is the pushout `R' ⊗_R Sᵢ`, then
 `∏ S'ᵢ` is the pushout `R' ⊗_R ∏ Sᵢ`, for an algebra structure of `∏ S'ᵢ` over `∏ Sᵢ` acting
 componentwise. The scalar tower over `∏ Sᵢ` is stated for the action of the algebra
 structure, which differs syntactically from the pointwise action `Pi.smul'`. -/
-theorem pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemiring R] [CommSemiring R']
+theorem isPushout_pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemiring R] [CommSemiring R']
     [Algebra R R'] {S S' : ι → Type*} [∀ i, CommSemiring (S i)] [∀ i, CommSemiring (S' i)]
     [∀ i, Algebra R (S i)]
     [∀ i, Algebra R (S' i)] [∀ i, Algebra R' (S' i)] [∀ i, Algebra (S i) (S' i)]
@@ -220,4 +220,4 @@ theorem pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemiring R] [Comm
   have : Algebra.IsPushout R R' (∀ i, S i) (∀ i, S' i) := ⟨heq ▸ hbc⟩
   exact this.symm
 
-end Algebra.IsPushout
+end TauCeti

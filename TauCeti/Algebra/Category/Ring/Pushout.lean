@@ -17,7 +17,7 @@ import TauCeti.RingTheory.TensorProduct.Pi
 # Faithful flatness of finite products under cobase change in `CommRingCat`
 
 If `Pᵢ = A' ⊗_A Bᵢ` are pushouts in `CommRingCat` along a common map `A → A'`, then `∏ Pᵢ` is the
-pushout of `∏ Bᵢ` along `A → A'` (`Algebra.IsPushout.pi`), so faithful flatness of a map
+pushout of `∏ Bᵢ` along `A → A'` (`TauCeti.isPushout_pi`), so faithful flatness of a map
 `A → ∏ Bᵢ` passes to the cobase-changed map `A' → ∏ Pᵢ`, although the factors `A → Bᵢ` need not
 be faithfully flat individually.
 
@@ -61,10 +61,10 @@ theorem pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRingCat.{u}}
     .of_algebraMap_eq fun _ ↦ rfl
   have _ (i : ι) : Algebra.IsPushout A (B i) A' (P i) :=
     CommRingCat.isPushout_iff_isPushout.mp (h i)
-  have hpo := Algebra.IsPushout.pi (R := A) (R' := A') (S := fun i ↦ B i) (S' := fun i ↦ P i)
+  have hpo := TauCeti.isPushout_pi (R := A) (R' := A') (S := fun i ↦ B i) (S' := fun i ↦ P i)
     fun _ _ ↦ rfl
-  have := (RingHom.faithfullyFlat_pi_iff_module _).mp hf
-  exact (RingHom.faithfullyFlat_pi_iff_module _).mpr
+  have := (TauCeti.faithfullyFlat_pi_iff_module _).mp hf
+  exact (TauCeti.faithfullyFlat_pi_iff_module _).mpr
     (.of_linearEquiv _ _ hpo.symm.out.equiv.symm)
 
 end RingHom.FaithfullyFlat
