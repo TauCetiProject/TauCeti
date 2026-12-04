@@ -688,7 +688,9 @@ private theorem exists_quantizeOrderZeroLp_norm_le :
       _ ≤ K * C := by rwa [mul_one]
   have hu : (Lp.fourierTransformₗᵢ (CoordinateSpace n) V) (u.toLp 2) = (𝓕 u).toLp 2 :=
     SchwartzMap.toLp_fourier_eq u
-  have hFu : F (u.toLp 2) = (𝓕 u).toLp 2 := hu
+  have hFu : F (u.toLp 2) = (𝓕 u).toLp 2 := by
+    rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
+    exact hu
   rw [ContinuousLinearMap.comp_apply, hFu]
   refine Lp.ae_eq_of_hasSum_of_ae_hasSum (hS _) ?_
   have h1 : ∀ᵐ x ∂volume, ∀ ν, (pieceOp a hC₀ ν ((𝓕 u).toLp 2) : CoordinateSpace n → W) x =
@@ -836,11 +838,8 @@ coefficient spaces. There is a constant `K` such that for every symbol `a` of or
 derivatives of order at most `4n` in the position and in the frequency are bounded by `C`,
 uniformly in the position, `‖Op(a) u‖_{L²} ≤ K C ‖u‖_{L²}` for every Schwartz function `u`.
 
-The norms of `V` and `W` need not come from inner products: for isomorphisms `e₁ : V ≃L[ℂ] ℂ^k`
-and `e₂ : W ≃L[ℂ] ℂ^l`, `Op(a) u = e₂⁻¹ (Op(e₂ a e₁⁻¹) (e₁ u))`
-(`TauCeti.quantizeSchwartzValue_arrowCongr`), and the conjugated symbol satisfies the same bounds
-up to the factor `‖T ↦ e₂ T e₁⁻¹‖`, which reduces the statement to
-`TauCeti.Symbol.exists_forall_eLpNorm_quantizeSchwartzValue_le`. -/
+The norms of `V` and `W` need not come from inner products; `K` depends only on `n`, `V`
+and `W`. -/
 theorem exists_forall_eLpNorm_quantizeSchwartzValue_le_of_finiteDimensional :
     ∃ K, 0 ≤ K ∧ ∀ (a : Symbol n V W 0) {C : ℝ}, (∀ p ≤ 4 * n, ∀ x ξ,
       ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ C ∧
@@ -864,13 +863,12 @@ theorem exists_forall_eLpNorm_quantizeSchwartzValue_le_of_finiteDimensional :
         ‖iteratedFDeriv ℝ p (fun η ↦ (a.map L).coefficient (x, η)) ξ‖ ≤ ‖L‖ * C := by
     intro p hp x ξ
     simp only [coefficient_map]
-    exact ⟨(L.norm_iteratedFDeriv_comp_left (f := fun y ↦ a.coefficient (y, ξ))
-        (a.contDiff_coefficient_slice ξ).contDiffAt (mod_cast le_top)).trans
-          (mul_le_mul_of_nonneg_left (hC p hp x ξ).1 (norm_nonneg L)),
-      (L.norm_iteratedFDeriv_comp_left (f := fun η ↦ a.coefficient (x, η))
-        (a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)).contDiffAt
-          (mod_cast le_top)).trans
-          (mul_le_mul_of_nonneg_left (hC p hp x ξ).2 (norm_nonneg L))⟩
+    exact ⟨L.norm_iteratedFDeriv_comp_left_le_of_forall_le (f := fun y ↦ a.coefficient (y, ξ))
+        (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) _)
+        (fun q hq y ↦ (hC q hq y ξ).1) p hp x,
+      L.norm_iteratedFDeriv_comp_left_le_of_forall_le (f := fun η ↦ a.coefficient (x, η))
+        (contDiff_infty.1 (a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)) _)
+        (fun q hq η ↦ (hC q hq x η).2) p hp ξ⟩
   refine (eLpNorm_quantizeSchwartzValue_le_of_arrowCongr e₁ e₂ a
     (mul_nonneg hK0 (mul_nonneg (norm_nonneg L) hC0)) u (hK (a.map L) hb _)).trans_eq ?_
   congr 2
