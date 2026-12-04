@@ -30,7 +30,7 @@ match.
   `W × T_{z₀} Z ≃ T_{[1, z₀]} (G ×_K Z)` (`TauCeti.BalancedProduct.tangentEquivOfIsCompl`).
 * **The isotropy action.** Each `k ∈ K` fixes `[1, z₀]`, and `q` intertwines the conjugation
   `(g, z) ↦ (k g k⁻¹, k • z)` of `G × Z` with the action of `k` on `G ×_K Z`
-  (`TauCeti.BalancedProduct.smul_quotientMk_rightTranslation`). So the differential of
+  (`TauCeti.BalancedProduct.val_smul_mk_toRightTranslation`). So the differential of
   `k` at `[1, z₀]` sends `dq(ξ, u)` to `dq(Ad_k ξ, dk_{z₀} u)`
   (`TauCeti.BalancedProduct.mfderiv_smul_mfderiv_quotientMk_rightTranslation_one`), and in the
   coordinates of `φ` it acts by any lift of `Ad_k` along `φ` and by `dk_{z₀}`
@@ -54,25 +54,7 @@ namespace TauCeti.BalancedProduct
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {G : Type*} [Group G] {K : Subgroup G} {Z : Type*} [MulAction K Z]
-
-/-- **The action of `K` on `G ×_K Z` lifts to conjugation.** For `k ∈ K`, translating the class of
-`(g, z)` by `k` gives the class of `(k g k⁻¹, k • z)`. -/
-theorem smul_quotientMk_rightTranslation (k : K) (x : K.RightTranslation × Z) :
-    (k : G) • Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) x =
-      Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z))
-        (K.toRightTranslation ((k : G) * K.toRightTranslation.symm x.1 * (k : G)⁻¹), k • x.2) := by
-  obtain ⟨g, z⟩ := x
-  obtain ⟨g, rfl⟩ := K.toRightTranslation.surjective g
-  -- Both sides are classes of pairs, and `mk` is `Quotient.mk` by definition; `change` exposes
-  -- the representatives, which `rw` cannot do through the quotient map.
-  change (k : G) • mk K (K.toRightTranslation g) z =
-    mk K (K.toRightTranslation ((k : G) * K.toRightTranslation.symm
-      (K.toRightTranslation g) * (k : G)⁻¹)) (k • z)
-  rw [smul_mk_toRightTranslation, mk_smul_right,
-    Subgroup.RightTranslation.smul_toRightTranslation, Equiv.symm_apply_apply]
-  simp [mul_assoc]
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace G]
   [ChartedSpace H G] [LieGroup I ∞ G] [IsClosed (K : Set G)]
   {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
@@ -217,7 +199,10 @@ theorem mfderiv_smul_mfderiv_quotientMk_rightTranslation_one {z₀ : Z} (k : K)
       Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
         Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) ∘
           Prod.map c (fun z : Z ↦ k • z) :=
-    funext (smul_quotientMk_rightTranslation k)
+    funext fun x ↦ by
+      obtain ⟨g, z⟩ := x
+      obtain ⟨g, rfl⟩ := K.toRightTranslation.surjective g
+      exact (val_smul_mk_toRightTranslation k g z).trans (by simp [hc])
   have hfix : Prod.map c (fun z : Z ↦ k • z) (K.toRightTranslation 1, z₀) =
       (K.toRightTranslation 1, z₀) := by
     simp [hc, hk]
