@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
 import Mathlib.Data.Fintype.Option
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
@@ -43,7 +42,6 @@ of degree at most two, while the minimal polynomial of `θ` has degree three.
 public section
 
 open Finset Polynomial
-open scoped IntermediateField
 
 namespace TauCeti
 
@@ -172,31 +170,19 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
   | some a =>
     obtain ⟨hint, hdeg⟩ :=
       FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
-    let F := k⟮θ⟯
-    have : FiniteDimensional k F := IntermediateField.adjoin.finiteDimensional hint
-    have : Finite F := Module.finite_of_finite k
-    have : Fintype F := Fintype.ofFinite F
-    have hcard : Fintype.card F = q ^ 3 := by
-      rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := k),
-        IntermediateField.adjoin.finrank hint, hdeg]
-    let x : F := IntermediateField.AdjoinSimple.gen k θ
-    let y := x + algebraMap k F a
-    have hy : F.val y = θ + algebraMap k L a := by
-      simp only [y, map_add, AlgHom.commutes]
-      simp only [x, IntermediateField.coe_val, IntermediateField.AdjoinSimple.coe_gen]
-    have hy0 : y ≠ 0 := by
+    have hint_add : IsIntegral k (θ + algebraMap k L a) := hint.add isIntegral_algebraMap
+    have hdeg_add : (minpoly k (θ + algebraMap k L a)).natDegree = 3 := by
+      simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
+    have hy0 : θ + algebraMap k L a ≠ 0 := by
       intro hz
-      have h : θ + algebraMap k L a = 0 := hy.symm.trans (by simp [hz])
-      have hmem : θ ∈ (algebraMap k L).range :=
-        ⟨-a, by simpa using (eq_neg_of_add_eq_zero_left h).symm⟩
-      have := minpoly.natDegree_eq_one_iff.2 hmem
-      omega
-    have hp : (F.val y) ^ n = 1 := by
-      rw [← map_pow, ← hcard]
-      simp [FiniteField.pow_card_sub_one_eq_one y hy0]
+      simp [hz, minpoly.zero] at hdeg_add
+    have hp : (θ + algebraMap k L a) ^ n = 1 := by
+      simpa only [hdeg_add] using
+        (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
+          (minpoly.aeval k _) (minpoly.coeff_zero_ne_zero hint_add hy0)
     have : NeZero n := ⟨hn.ne'⟩
     obtain ⟨i, hi, he⟩ := (IsPrimitiveRoot.iff_orderOf.2 hθ).eq_pow_of_pow_eq_one hp
-    exact ⟨i, hi, by simpa [hy, singerFactor] using he⟩
+    exact ⟨i, hi, by simpa [singerFactor] using he⟩
 
 /-- The residue of the exponent of the representative indexed by `a`. -/
 private noncomputable def singerResidue [Finite k] (hθ : orderOf θ = n) (a : Option k) : ZMod m :=
