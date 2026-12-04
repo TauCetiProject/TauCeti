@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.Group.Subgroup
-import Mathlib.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Real-indexed filtrations of topological groups
