@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.InvLog
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
@@ -114,24 +115,6 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
 -/
 
 public section
-
-namespace Nat
-
-open Filter Finset
-open scoped Topology
-
-/-- The positive integers `n ≤ x` with `n < x` are those of `(0, ⌈x⌉₊ - 1]`. -/
-theorem filter_Ioc_floor_cast_lt (x : ℝ) :
-    {n ∈ Ioc 0 ⌊x⌋₊ | ((n : ℕ) : ℝ) < x} = Ioc 0 (⌈x⌉₊ - 1) := by
-  ext n
-  simp only [mem_filter, mem_Ioc, ← Nat.lt_ceil]
-  constructor
-  · rintro ⟨⟨h0, -⟩, h⟩
-    omega
-  · rintro ⟨h0, h⟩
-    exact ⟨⟨h0, Nat.le_floor (Nat.lt_ceil.mp (by omega)).le⟩, by omega⟩
-
-end Nat
 
 namespace TauCeti
 
