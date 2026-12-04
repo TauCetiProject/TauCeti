@@ -50,7 +50,7 @@ theorem characterField_eq_bot : quaternionGroupTwoRep.characterField ℝ = ⊥ :
   refine le_bot_iff.mp ((Representation.characterField_le_iff _ _ _).mpr fun g ↦ ?_)
   rw [character_quaternionGroupTwoRep_apply, quaternionGroupTwoMatrix_eq_toComplexMatrix,
     Quaternion.trace_toComplexMatrix]
-  exact ⟨_, rfl⟩
+  exact IntermediateField.mem_bot.mpr ⟨_, congrFun Complex.coe_algebraMap _⟩
 
 /-- **Over `ℝ`, the image algebra is the image of `ℍ`.** -/
 theorem restrictScalars_imageAlgebra_eq_range :
@@ -81,17 +81,12 @@ theorem restrictScalars_imageAlgebra_eq_range :
           (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ := by
       rw [toComplexEnd_quaternionGroupTwoToQuaternion]
       exact Representation.apply_mem_imageAlgebra _ _ g
-    -- `q = re + imI i + imJ j + imK k`, and `i`, `j`, `k` are the images of `a 1`, `xa 0`, `xa 3`.
-    have hq : q = algebraMap ℝ ℍ[ℝ] q.re + q.imI • quaternionGroupTwoToQuaternion (a 1) +
-        q.imJ • quaternionGroupTwoToQuaternion (xa 0) +
-        q.imK • quaternionGroupTwoToQuaternion (xa 3) := by
-      have h1 : (1 : ZMod (2 * 2)).val = 1 := by decide
-      have h3 : (3 : ZMod (2 * 2)).val = 3 := by decide
-      ext <;> simp [quaternionGroupTwoToQuaternion_a, quaternionGroupTwoToQuaternion_xa, h1, h3,
-        Quaternion.coe_ofComplex, Quaternion.coeComplex, pow_succ]
-    rw [hq, map_add, map_add, map_add, map_smul, map_smul, map_smul, AlgHom.commutes]
-    exact add_mem (add_mem (add_mem (algebraMap_mem _ _) (Subalgebra.smul_mem _ (hmem _) _))
-      (Subalgebra.smul_mem _ (hmem _) _)) (Subalgebra.smul_mem _ (hmem _) _)
+    -- `1`, `i`, `j`, `k` are the images of `a 0`, `a 1`, `xa 0`, `xa 3`.
+    rw [quaternion_eq_combination_quaternionGroupTwoToQuaternion q]
+    simp only [map_add, map_smul]
+    exact add_mem (add_mem (add_mem (Subalgebra.smul_mem _ (hmem _) _)
+      (Subalgebra.smul_mem _ (hmem _) _)) (Subalgebra.smul_mem _ (hmem _) _))
+      (Subalgebra.smul_mem _ (hmem _) _)
 
 /-- **The image algebra is Hamilton's quaternions**: `B(ρ) ≃ₐ[ℝ] ℍ`. -/
 noncomputable def imageAlgebraEquivQuaternion :
