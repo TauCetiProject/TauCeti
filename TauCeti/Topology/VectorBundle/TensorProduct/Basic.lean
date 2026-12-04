@@ -290,6 +290,16 @@ instance Bundle.TensorProduct.memTrivializationAtlas :
 
 variable {𝕜 e₁ e₂}
 
+/-- Every trivialization in the atlas of the tensor-product bundle is the tensor product
+`Bundle.Trivialization.tensorProduct` of two atlas trivializations. -/
+theorem Bundle.TensorProduct.exists_eq_tensorProduct_of_memTrivializationAtlas
+    {e : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂)} (he : MemTrivializationAtlas e) :
+    ∃ (e₁ : Trivialization F₁ (π F₁ E₁)) (e₂ : Trivialization F₂ (π F₂ E₂))
+      (_ : MemTrivializationAtlas e₁) (_ : MemTrivializationAtlas e₂),
+        e = e₁.tensorProduct 𝕜 e₂ := by
+  obtain ⟨_, ⟨e₁, e₂, h₁, h₂, rfl⟩, rfl⟩ := he.out
+  exact ⟨e₁, e₂, h₁, h₂, rfl⟩
+
 @[simp] theorem Bundle.Trivialization.baseSet_tensorProduct :
     (e₁.tensorProduct 𝕜 e₂).baseSet = e₁.baseSet ∩ e₂.baseSet := (rfl)
 
