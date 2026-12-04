@@ -269,6 +269,43 @@ def linearEquivProd (S R : Type*) [Semiring S] [AddCommMonoid R] [Module S R] :
     (p : R × R × (Fin 3 → R) × (Fin 3 → R)) :
     (linearEquivProd S R).symm p = ⟨p.1, p.2.1, p.2.2.1, p.2.2.2⟩ := (rfl)
 
+section Coordinates
+
+variable (S) [Semiring S] [AddCommMonoid R] [Module S R]
+
+/-- The top-left entry `x.a` of a vector matrix, as a linear map. -/
+def aₗ : Octonion R →ₗ[S] R where
+  toFun := a
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-right entry `x.b` of a vector matrix, as a linear map. -/
+def bₗ : Octonion R →ₗ[S] R where
+  toFun := b
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The top-right vector entry `x.v` of a vector matrix, as a linear map. -/
+def vₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := v
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-left vector entry `x.w` of a vector matrix, as a linear map. -/
+def wₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := w
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+variable {S}
+
+@[simp] theorem aₗ_apply (x : Octonion R) : aₗ S x = x.a := (rfl)
+@[simp] theorem bₗ_apply (x : Octonion R) : bₗ S x = x.b := (rfl)
+@[simp] theorem vₗ_apply (x : Octonion R) : vₗ S x = x.v := (rfl)
+@[simp] theorem wₗ_apply (x : Octonion R) : wₗ S x = x.w := (rfl)
+
+end Coordinates
+
 instance [Semiring R] : Module.Free R (Octonion R) :=
   Module.Free.of_equiv (linearEquivProd R R).symm
 

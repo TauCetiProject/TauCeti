@@ -39,6 +39,10 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
 * `TauCeti.hasTemperateGrowth_laplacianSymbol`: it has temperate growth.
 * `TauCeti.sqrtNegLaplacianSymbol`: the symbol `2π ‖ξ‖` of `√(-Δ)`.
 * `TauCeti.sq_sqrtNegLaplacianSymbol`: its square is the symbol of `-Δ`.
+* `SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul`: multiplying a Schwartz map by the symbol of
+  `D` yields an `L²` function.
+* `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
+  the linear map sending Schwartz data to `D f̂` in `L²`, and its almost-everywhere formula.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.
@@ -113,8 +117,53 @@ theorem sqrtNegLaplacianSymbol_smul (c : ℝ) (ξ : E) :
 
 end Homogeneity
 
+/-- Multiplication by `sqrtNegLaplacianSymbol` sends Schwartz maps to `L²` for a measure
+of temperate growth, even though the symbol need not be smooth at the origin. -/
+theorem _root_.SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopologyEither E F]
+    (h : 𝓢(E, F)) (μ : Measure E) [μ.HasTemperateGrowth] :
+    MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) 2 μ := by
+  have hc : Continuous (fun ξ ↦ sqrtNegLaplacianSymbol ξ • h ξ) :=
+    sqrtNegLaplacianSymbol.continuous.smul h.continuous
+  refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_
+  have hw : Integrable (fun ξ ↦ (2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖h ξ‖ ^ 2)) μ :=
+    (h.integrable_norm_pow_mul_norm_sq (μ := μ) 2).const_mul ((2 * π) ^ 2)
+  simpa only [norm_smul, Real.norm_eq_abs, sq_abs, mul_pow, sqrtNegLaplacianSymbol_apply,
+    mul_assoc] using hw
+
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- The complex-linear map taking a Schwartz function to its `L²` Fourier displacement `D f̂`. -/
+def _root_.SchwartzMap.sqrtNegLaplacianFourierToLp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] :
+    𝓢(E, F) →ₗ[ℂ] Lp F 2 (volume : Measure E) where
+  toFun f := ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _
+  map_add' f g :=
+    (MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun ξ ↦ by
+      simp only [Pi.add_apply, FourierTransform.fourier_add, add_apply, smul_add])).trans
+      (MemLp.toLp_add _ _)
+  map_smul' c f :=
+    (MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun ξ ↦ by
+      simp only [Pi.smul_apply, FourierTransform.fourier_smul, smul_apply, smul_comm _ c])).trans
+      (MemLp.toLp_const_smul c _)
+
+/-- The weighted Fourier displacement is the `MemLp.toLp` class of `ξ ↦ D ξ • 𝓕 f ξ`. -/
+@[simp low]
+theorem _root_.SchwartzMap.sqrtNegLaplacianFourierToLp_apply
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
+    SchwartzMap.sqrtNegLaplacianFourierToLp f =
+      ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).toLp _ := by rfl
+
+/-- The weighted Fourier displacement has representative `ξ ↦ D ξ • 𝓕 f ξ` almost everywhere. -/
+theorem _root_.SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) :
+    SchwartzMap.sqrtNegLaplacianFourierToLp f =ᵐ[volume]
+      fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ := by
+  rw [SchwartzMap.sqrtNegLaplacianFourierToLp_apply]
+  exact ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of the Laplacian has temperate growth, so it is a Fourier multiplier on Schwartz
