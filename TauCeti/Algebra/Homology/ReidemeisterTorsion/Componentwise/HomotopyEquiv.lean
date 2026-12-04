@@ -41,7 +41,7 @@ components, and in the others `0 · ζ₊ = 0 · ζ₋ = 0`.
 
 * `HomologicalComplex.acyclic_matrixBaseChange_iff_of_homotopyEquiv` (in
   `TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange`): homotopy equivalent based complexes have
-  coordinate base changes to a field that are acyclic together.
+  coordinate base changes that are acyclic together.
 * `HomologicalComplex.mk_componentwiseReidemeisterTorsion_eq_zero_iff_of_homotopyEquiv`,
   `HomologicalComplex.mk_componentwiseParityTorsion_eq_zero_iff_of_homotopyEquiv`: homotopy
   equivalent complexes have torsions vanishing in the same components.
@@ -116,7 +116,7 @@ theorem componentwiseReidemeisterTorsion_mul_eq_of_homotopyEquiv (h : HomotopyEq
           Ideal.Quotient.mk m.asIdeal (C'.componentwiseReidemeisterTorsion c' f * ζ')) :
     C.componentwiseReidemeisterTorsion c f * ζ = C'.componentwiseReidemeisterTorsion c' f * ζ' :=
   IsArtinianRing.mul_eq_mul_of_forall_mk
-    (mk_componentwiseReidemeisterTorsion_eq_zero_iff_of_homotopyEquiv f h hn hn') hζ
+    (fun m ↦ (mk_componentwiseReidemeisterTorsion_eq_zero_iff_of_homotopyEquiv f h hn hn' m).1) hζ
 
 end Graded
 
@@ -159,7 +159,7 @@ theorem componentwiseParityTorsion_mul_eq_of_homotopyEquiv (h : HomotopyEquiv C 
           Ideal.Quotient.mk m.asIdeal (C'.componentwiseParityTorsion c' f * ζ')) :
     C.componentwiseParityTorsion c f * ζ = C'.componentwiseParityTorsion c' f * ζ' :=
   IsArtinianRing.mul_eq_mul_of_forall_mk
-    (mk_componentwiseParityTorsion_eq_zero_iff_of_homotopyEquiv f h) hζ
+    (fun m ↦ (mk_componentwiseParityTorsion_eq_zero_iff_of_homotopyEquiv f h m).1) hζ
 
 end Periodic
 

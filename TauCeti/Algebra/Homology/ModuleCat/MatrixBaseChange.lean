@@ -40,15 +40,15 @@ A homotopy `h` between chain maps `f g : D ⟶ C` has the coordinate base change
 changes of `f` and `g` whose components are the matrices of those of `h`, with `φ` applied to every
 entry (`HomologicalComplex.toMatrix_matrixBaseChangeHomotopy_hom`). So a homotopy equivalence
 between based complexes has a coordinate base change
-(`HomologicalComplex.matrixBaseChangeHomotopyEquiv`), whatever the bases on either side.
+(`HomologicalComplex.matrixBaseChangeHomotopyEquiv`), whatever the bases on either side. Hence the
+coordinate base changes of homotopy equivalent based complexes are acyclic together, since the
+base change of the homotopy equivalence is a quasi-isomorphism
+(`HomologicalComplex.acyclic_matrixBaseChange_iff_of_homotopyEquiv`).
 
 When `K` is a field, the base changes along `φ` and along `ψ ∘ φ`, for a homomorphism of fields
 `ψ : K →+* L`, are acyclic together (`HomologicalComplex.acyclic_matrixBaseChange_comp_iff`). Over
 a field `F`, the base change along the identity of `F` is acyclic exactly when `C` is
-(`HomologicalComplex.acyclic_matrixBaseChange_id_iff`). The coordinate base changes of homotopy
-equivalent based complexes to a field are acyclic together, since the base change of the homotopy
-equivalence is a quasi-isomorphism
-(`HomologicalComplex.acyclic_matrixBaseChange_iff_of_homotopyEquiv`).
+(`HomologicalComplex.acyclic_matrixBaseChange_id_iff`).
 
 ## Main definitions
 
@@ -74,7 +74,7 @@ equivalence is a quasi-isomorphism
 * `HomologicalComplex.acyclic_matrixBaseChange_comp_iff`: acyclicity of the coordinate base change
   to a field is invariant under homomorphisms of fields.
 * `HomologicalComplex.acyclic_matrixBaseChange_iff_of_homotopyEquiv`: homotopy equivalent based
-  complexes have coordinate base changes to a field that are acyclic together.
+  complexes have coordinate base changes that are acyclic together.
 -/
 
 public section
@@ -96,23 +96,49 @@ section CommRing
 
 variable {K : Type*} [CommRing K] (φ : A →+* K)
 
+/-- The coordinate base change of a morphism `x : M ⟶ N` between modules with ordered bases `b`
+and `b'`: the linear map `Kᵖ → K^q` whose matrix is the matrix of `x` in the bases `b` and `b'`,
+with `φ` applied to every entry. The differentials of the coordinate base change of a based
+complex, and the components of the coordinate base changes of chain maps and of homotopies, are of
+this form. -/
+private noncomputable def baseChangeMor {M N : ModuleCat A} {p q : ℕ} (b : Basis (Fin p) A M)
+    (b' : Basis (Fin q) A N) (x : M ⟶ N) :
+    ModuleCat.of K (Fin p → K) ⟶ ModuleCat.of K (Fin q → K) :=
+  ModuleCat.ofHom (Matrix.toLin' ((LinearMap.toMatrix b b' x.hom).map φ))
+
+/-- The matrix of the coordinate base change of a morphism, in the standard bases, is the image
+under `φ` of the matrix of the morphism. -/
+private theorem toMatrix_baseChangeMor {M N : ModuleCat A} {p q : ℕ} (b : Basis (Fin p) A M)
+    (b' : Basis (Fin q) A N) (x : M ⟶ N) :
+    LinearMap.toMatrix (Pi.basisFun K (Fin p)) (Pi.basisFun K (Fin q))
+        (baseChangeMor φ b b' x).hom =
+      (LinearMap.toMatrix b b' x.hom).map φ :=
+  LinearMap.toMatrix_toLin _ _ _
+
+private theorem baseChangeMor_zero {M N : ModuleCat A} {p q : ℕ} (b : Basis (Fin p) A M)
+    (b' : Basis (Fin q) A N) : baseChangeMor φ b b' (0 : M ⟶ N) = 0 := by
+  simp [baseChangeMor]
+
+private theorem baseChangeMor_add {M N : ModuleCat A} {p q : ℕ} (b : Basis (Fin p) A M)
+    (b' : Basis (Fin q) A N) (x y : M ⟶ N) :
+    baseChangeMor φ b b' (x + y) = baseChangeMor φ b b' x + baseChangeMor φ b b' y := by
+  simp [baseChangeMor, Matrix.map_add _ (map_add φ)]
+
+/-- The coordinate base change of a composite is the composite of the coordinate base changes. -/
+private theorem baseChangeMor_comp {M N P : ModuleCat A} {p q r : ℕ} (b : Basis (Fin p) A M)
+    (b' : Basis (Fin q) A N) (b'' : Basis (Fin r) A P) (x : M ⟶ N) (y : N ⟶ P) :
+    baseChangeMor φ b b'' (x ≫ y) = baseChangeMor φ b b' x ≫ baseChangeMor φ b' b'' y := by
+  simp [baseChangeMor, LinearMap.toMatrix_comp _ b', Matrix.map_mul, Matrix.mulVecLin_mul]
+
 /-- The base change of a based complex `C` along a ring homomorphism `φ : A →+* K`, in
 coordinates: the complex of free `K`-modules `Kⁿ⁽ⁱ⁾`, of the same shape as `C`, whose
 differentials are the matrices of the differentials of `C` in the bases `c i`, with `φ` applied to
 every entry. -/
 noncomputable def matrixBaseChange : HomologicalComplex (ModuleCat K) s where
   X i := ModuleCat.of K (Fin (n i) → K)
-  d i j := ModuleCat.ofHom (Matrix.toLin'
-    ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ))
-  shape i j hij := by
-    rw [C.shape i j hij]
-    ext1
-    simp only [ModuleCat.hom_zero, ConcreteCategory.hom_ofHom, EmbeddingLike.map_eq_zero_iff]
-    convert Matrix.map_zero _ φ.map_zero
-    exact map_zero _
-  d_comp_d' i j k _ _ := by
-    ext1
-    simp [← Matrix.mulVecLin_mul, ← Matrix.map_mul, toMatrix_d_mul_toMatrix_d]
+  d i j := baseChangeMor φ (c i) (c j) (C.d i j)
+  shape i j hij := by rw [C.shape i j hij, baseChangeMor_zero]
+  d_comp_d' i j k _ _ := by rw [← baseChangeMor_comp, C.d_comp_d, baseChangeMor_zero]
 
 /-- The module of the coordinate base change in degree `i` is `Kⁿ⁽ⁱ⁾`. -/
 theorem matrixBaseChange_X (i : ι) :
@@ -131,14 +157,8 @@ the images under `φ` of the matrices of the differentials of `C`. -/
 theorem toMatrix_matrixBaseChange_d (i j : ι) :
     LinearMap.toMatrix (C.matrixBaseChangeBasis c φ i) (C.matrixBaseChangeBasis c φ j)
         ((C.matrixBaseChange c φ).d i j).hom =
-      (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ := by
-  simp only [matrixBaseChange, ModuleCat.hom_ofHom]
-  -- This is `LinearMap.toMatrix_toLin` in the standard bases, up to two definitional equalities:
-  -- `matrixBaseChangeBasis c φ i` is `Pi.basisFun K (Fin (n i))` by definition, and `Matrix.toLin'`
-  -- is `Matrix.toLin` in the standard bases (`Matrix.toLin_eq_toLin'`). The module structure on
-  -- `(C.matrixBaseChange c φ).X i` is that of `Fin (n i) → K` only after unfolding `ModuleCat.of`,
-  -- so the lemma is applied with `exact` rather than rewritten with.
-  exact LinearMap.toMatrix_toLin (Pi.basisFun K (Fin (n i))) (Pi.basisFun K (Fin (n j))) _
+      (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ :=
+  toMatrix_baseChangeMor φ (c i) (c j) (C.d i j)
 
 /-- The differential of the coordinate base change from degree `i` to degree `j` is the linear map
 whose matrix in the standard bases is the image under `φ` of the matrix of the differential of
@@ -169,13 +189,8 @@ homomorphism `φ : A →+* K`: the chain map `Kᵐ⁽ⁱ⁾ → Kⁿ⁽ⁱ⁾` w
 the components of `f` in the bases `e i` and `c i`, with `φ` applied to every entry. -/
 noncomputable def matrixBaseChangeMap (f : D ⟶ C) :
     D.matrixBaseChange e φ ⟶ C.matrixBaseChange c φ where
-  f i := ModuleCat.ofHom (Matrix.toLin' ((LinearMap.toMatrix (e i) (c i) (f.f i).hom).map φ))
-  comm' i j _ := by
-    ext1
-    simp only [matrixBaseChange, ModuleCat.hom_comp, ModuleCat.hom_ofHom, Matrix.toLin'_apply',
-      ← Matrix.mulVecLin_mul,
-      ← Matrix.map_mul, ← LinearMap.toMatrix_comp]
-    rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, f.comm]
+  f i := baseChangeMor φ (e i) (c i) (f.f i)
+  comm' i j _ := by simp only [matrixBaseChange, ← baseChangeMor_comp, f.comm]
 
 /-- The matrices of the components of the coordinate base change of a chain map, in the standard
 bases, are the images under `φ` of the matrices of the components of the chain map. -/
@@ -183,12 +198,8 @@ bases, are the images under `φ` of the matrices of the components of the chain 
 theorem toMatrix_matrixBaseChangeMap_f (f : D ⟶ C) (i : ι) :
     LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i) (C.matrixBaseChangeBasis c φ i)
         ((matrixBaseChangeMap c φ e f).f i).hom =
-      (LinearMap.toMatrix (e i) (c i) (f.f i).hom).map φ := by
-  simp only [matrixBaseChangeMap, matrixBaseChange, ModuleCat.hom_ofHom]
-  -- As in `toMatrix_matrixBaseChange_d`, this is `LinearMap.toMatrix_toLin` in the standard bases,
-  -- which are `Pi.basisFun` by definition; the module structures agree only after unfolding
-  -- `ModuleCat.of`, so the lemma is applied with `exact`.
-  exact LinearMap.toMatrix_toLin (Pi.basisFun K (Fin (m i))) (Pi.basisFun K (Fin (n i))) _
+      (LinearMap.toMatrix (e i) (c i) (f.f i).hom).map φ :=
+  toMatrix_baseChangeMor φ (e i) (c i) (f.f i)
 
 /-- The coordinate base change of the identity is the identity. -/
 @[simp]
@@ -221,77 +232,23 @@ theorem matrixBaseChangeMap_f_apply_semilinearMap (f : D ⟶ C) (i : ι) (y : D.
 
 /-! ### The coordinate base change of a homotopy -/
 
-/-- The coordinate base change of a morphism `x : D.X i ⟶ C.X j` between terms of based complexes:
-the matrix of `x` in the bases `e i` and `c j`, with `φ` applied to every entry. The differentials
-of the coordinate base changes and the components of the coordinate base changes of chain maps are
-of this form. -/
-private noncomputable def baseChangeMor {i j : ι} (x : D.X i ⟶ C.X j) :
-    (D.matrixBaseChange e φ).X i ⟶ (C.matrixBaseChange c φ).X j :=
-  ModuleCat.ofHom (Matrix.toLin' ((LinearMap.toMatrix (e i) (c j) x.hom).map φ))
-
-/-- The matrix of the coordinate base change of a morphism, in the standard bases, is the image
-under `φ` of the matrix of the morphism. -/
-private theorem toMatrix_baseChangeMor {i j : ι} (x : D.X i ⟶ C.X j) :
-    LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i) (C.matrixBaseChangeBasis c φ j)
-        (baseChangeMor c φ e x).hom =
-      (LinearMap.toMatrix (e i) (c j) x.hom).map φ := by
-  simp only [baseChangeMor]
-  -- As in `toMatrix_matrixBaseChange_d`, this is `LinearMap.toMatrix_toLin` in the standard bases.
-  exact LinearMap.toMatrix_toLin (Pi.basisFun K (Fin (m i))) (Pi.basisFun K (Fin (n j))) _
-
-private theorem baseChangeMor_zero (i j : ι) : baseChangeMor c φ e (0 : D.X i ⟶ C.X j) = 0 := by
-  ext1
-  apply (LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i)
-    (C.matrixBaseChangeBasis c φ j)).injective
-  simp [toMatrix_baseChangeMor]
-
-private theorem baseChangeMor_add {i j : ι} (x y : D.X i ⟶ C.X j) :
-    baseChangeMor c φ e (x + y) = baseChangeMor c φ e x + baseChangeMor c φ e y := by
-  ext1
-  apply (LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i)
-    (C.matrixBaseChangeBasis c φ j)).injective
-  simp [toMatrix_baseChangeMor, Matrix.map_add _ (map_add φ)]
-
-/-- The coordinate base change of a composite with a differential of `C` is the composite with the
-differential of the coordinate base change of `C`. -/
-private theorem baseChangeMor_comp_d {i j k : ι} (x : D.X i ⟶ C.X j) :
-    baseChangeMor c φ e (x ≫ C.d j k) =
-      baseChangeMor c φ e x ≫ (C.matrixBaseChange c φ).d j k := by
-  ext1
-  apply (LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i)
-    (C.matrixBaseChangeBasis c φ k)).injective
-  simp [toMatrix_baseChangeMor, LinearMap.toMatrix_comp _ (C.matrixBaseChangeBasis c φ j),
-    Matrix.map_mul, LinearMap.toMatrix_comp _ (c j)]
-
-/-- The coordinate base change of a composite with a differential of `D` is the composite with the
-differential of the coordinate base change of `D`. -/
-private theorem baseChangeMor_d_comp {i j k : ι} (x : D.X j ⟶ C.X k) :
-    baseChangeMor c φ e (D.d i j ≫ x) =
-      (D.matrixBaseChange e φ).d i j ≫ baseChangeMor c φ e x := by
-  ext1
-  apply (LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i)
-    (C.matrixBaseChangeBasis c φ k)).injective
-  simp [toMatrix_baseChangeMor, LinearMap.toMatrix_comp _ (D.matrixBaseChangeBasis e φ j),
-    Matrix.map_mul, LinearMap.toMatrix_comp _ (e j)]
-
-/-- The components of the coordinate base change of a chain map are the coordinate base changes of
-its components. -/
-private theorem matrixBaseChangeMap_f_eq_baseChangeMor (f : D ⟶ C) (i : ι) :
-    (matrixBaseChangeMap c φ e f).f i = baseChangeMor c φ e (f.f i) :=
-  (rfl)
-
 /-- The coordinate base change of a homotopy `h` between chain maps `f g : D ⟶ C` of based
 complexes: a homotopy between the coordinate base changes of `f` and `g`, whose components are the
 matrices of the components of `h`, with `φ` applied to every entry
 (`HomologicalComplex.toMatrix_matrixBaseChangeHomotopy_hom`). -/
 noncomputable def matrixBaseChangeHomotopy {f g : D ⟶ C} (h : Homotopy f g) :
     Homotopy (matrixBaseChangeMap c φ e f) (matrixBaseChangeMap c φ e g) where
-  hom i j := baseChangeMor c φ e (h.hom i j)
-  zero i j hij := by rw [h.zero i j hij, baseChangeMor_zero]
+  hom i j := baseChangeMor φ (e i) (c j) (h.hom i j)
+  zero i j hij := by
+    rw [h.zero i j hij]
+    exact baseChangeMor_zero φ (e i) (c j)
   comm i := by
-    rw [matrixBaseChangeMap_f_eq_baseChangeMor, matrixBaseChangeMap_f_eq_baseChangeMor, h.comm i]
-    simp only [dNext, prevD, AddMonoidHom.mk'_apply, baseChangeMor_add, baseChangeMor_comp_d,
-      baseChangeMor_d_comp]
+    dsimp only [matrixBaseChangeMap]
+    rw [h.comm i, baseChangeMor_add, baseChangeMor_add]
+    -- The summands from `dNext` and `prevD` are composites with differentials, up to unfolding.
+    congr 2
+    · exact baseChangeMor_comp φ (e i) (e (s.next i)) (c i) _ _
+    · exact baseChangeMor_comp φ (e i) (c (s.prev i)) (c i) _ _
 
 /-- The components of the coordinate base change of a homotopy, in the standard bases, are the
 images under `φ` of the matrices of the components of the homotopy. -/
@@ -300,7 +257,7 @@ theorem toMatrix_matrixBaseChangeHomotopy_hom {f g : D ⟶ C} (h : Homotopy f g)
     LinearMap.toMatrix (D.matrixBaseChangeBasis e φ i) (C.matrixBaseChangeBasis c φ j)
         ((matrixBaseChangeHomotopy c φ e h).hom i j).hom =
       (LinearMap.toMatrix (e i) (c j) (h.hom i j).hom).map φ :=
-  toMatrix_baseChangeMor c φ e (h.hom i j)
+  toMatrix_baseChangeMor φ (e i) (c j) (h.hom i j)
 
 /-- The coordinate base change of a homotopy equivalence between based complexes: a homotopy
 equivalence between their coordinate base changes, whose maps are the coordinate base changes of
@@ -332,6 +289,13 @@ theorem matrixBaseChangeHomotopyEquiv_inv (h : HomotopyEquiv D C) :
     (matrixBaseChangeHomotopyEquiv c φ e h).inv = matrixBaseChangeMap e φ c h.inv :=
   (rfl)
 
+variable {c e} in
+/-- **Acyclicity of base changes is a homotopy invariant.** If the based complexes `D` and `C` are
+homotopy equivalent, their coordinate base changes are acyclic together, whatever the bases. -/
+theorem acyclic_matrixBaseChange_iff_of_homotopyEquiv (h : HomotopyEquiv D C) :
+    (D.matrixBaseChange e φ).Acyclic ↔ (C.matrixBaseChange c φ).Acyclic :=
+  forall_congr' fun i ↦ exactAt_iff_of_quasiIsoAt (matrixBaseChangeHomotopyEquiv c φ e h).hom i
+
 end Map
 
 end CommRing
@@ -360,14 +324,6 @@ theorem acyclic_matrixBaseChange_id_iff {F : Type*} [Field F]
     (C.matrixBaseChange c (RingHom.id F)).Acyclic ↔ C.Acyclic :=
   acyclic_iff_of_toMatrix_eq (e := C.matrixBaseChangeBasis c _) (c := c) (RingHom.id F)
     fun i j _ ↦ toMatrix_matrixBaseChange_d C c _ i j
-
-/-- **Acyclicity of base changes is a homotopy invariant.** If the based complexes `D` and `C` are
-homotopy equivalent, their coordinate base changes to a field are acyclic together, whatever the
-bases. -/
-theorem acyclic_matrixBaseChange_iff_of_homotopyEquiv {D : HomologicalComplex (ModuleCat A) s}
-    {m : ι → ℕ} {e : ∀ i, Basis (Fin (m i)) A (D.X i)} (h : HomotopyEquiv D C) :
-    (D.matrixBaseChange e φ).Acyclic ↔ (C.matrixBaseChange c φ).Acyclic :=
-  forall_congr' fun i ↦ exactAt_iff_of_quasiIsoAt (matrixBaseChangeHomotopyEquiv c φ e h).hom i
 
 end Field
 
