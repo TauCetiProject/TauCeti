@@ -49,8 +49,9 @@ drives the polynomial lower bound for the least singular value of a random matri
 * `TauCeti.card_symmetricGAP_smul_le`: dilating the dimensions by `k ≥ 1` multiplies the volume
   bound by at most `k ^ r`, where `r` is the rank.
 * `TauCeti.card_symmetricGAP_smul_le_pow_mul_card`: the doubling property (Tao–Vu, Lemma 6.3).
-  Dilating the dimensions by `k ≥ 1` multiplies the cardinality itself by at most `k ^ r`, also
-  for improper progressions.
+  Dilating the dimensions by `k ≥ 1` multiplies the cardinality itself by at most `k ^ r`. The
+  bound is relative to the cardinality rather than the volume, so it stays informative for
+  improper progressions, whose volume can far exceed their cardinality.
 * `LinearIndependent.isProperGAP`: progressions with `ℤ`-linearly independent generators are
   proper.
 
@@ -216,8 +217,9 @@ private theorem exists_abs_sub_two_mul_sub_mul_le (n q : ℕ) (z : ℤ)
 
 /-- **Doubling property** of symmetric progressions (Tao–Vu, Lemma 6.3): dilating the dimensions
 of a progression of rank `r` by a factor `k ≥ 1` multiplies its cardinality by at most `k ^ r`.
-Unlike `TauCeti.card_symmetricGAP_smul_le`, which bounds the dilate by the volume, this compares
-the dilate with the progression itself, so it also applies to improper progressions. -/
+Unlike `TauCeti.card_symmetricGAP_smul_le`, which bounds the dilate by `k ^ r` times the volume,
+this bound is relative to the cardinality of the progression itself, so it stays informative for
+improper progressions, whose volume can far exceed their cardinality. -/
 theorem card_symmetricGAP_smul_le_pow_mul_card (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
     #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * #(symmetricGAP v N) := by
   obtain ⟨p, rfl⟩ : ∃ p, k = p + 1 := ⟨k - 1, by omega⟩
