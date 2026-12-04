@@ -23,6 +23,8 @@ transporting the induced action on `M ⧸ ker ι` along `ι.quotKerEquivRange`.
 ## Main results
 
 * `LieHom.onRange_apply`: on `ι x`, the induced action is `ι (ρ X x)`.
+* `LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict`: an endomorphism with stable kernel,
+  transported to the range of `ι`, sends `ι x` to `ι (f x)`.
 
 ## Provenance
 
@@ -38,16 +40,21 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {𝕜 : Type*} [CommRing 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
   {M : Type*} [AddCommGroup M] [Module 𝕜 M] {N : Type*} [AddCommGroup N] [Module 𝕜 N]
 
-namespace LieHom
+namespace LinearMap
 
 /-- The endomorphism of the range induced by an endomorphism `f` whose kernel is stable sends
 `ι x` to `ι (f x)`. -/
-private theorem conj_mapQ_rangeRestrict (ι : M →ₗ[𝕜] N) (f : Module.End 𝕜 M)
+@[simp]
+theorem quotKerEquivRange_conj_mapQ_rangeRestrict (ι : M →ₗ[𝕜] N) (f : Module.End 𝕜 M)
     (hf : ι.ker ≤ ι.ker.comap f) (x : M) :
     ι.quotKerEquivRange.conj (ι.ker.mapQ ι.ker f hf) (ι.rangeRestrict x) =
       ι.rangeRestrict (f x) := by
   simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image, Subtype.ext_iff,
     LinearMap.quotKerEquivRange_apply_mk]
+
+end LinearMap
+
+namespace LieHom
 
 /-- The Lie homomorphism induced on the range of a linear map `ι` whose kernel is stable
 under the action: `X` sends `ι x` to `ι (ρ X x)`. -/
@@ -59,17 +66,18 @@ noncomputable def onRange (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M �
   map_add' X Y := by
     ext y
     obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-    simp only [LinearMap.add_apply, conj_mapQ_rangeRestrict, map_add]
+    simp only [LinearMap.add_apply, LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict, map_add]
   map_smul' c X := by
     ext y
     obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-    simp only [LinearMap.smul_apply, conj_mapQ_rangeRestrict, map_smul, RingHom.id_apply]
+    simp only [LinearMap.smul_apply,
+      LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict, map_smul, RingHom.id_apply]
   map_lie' := by
     intro X Y
     ext y
     obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
     simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-      conj_mapQ_rangeRestrict, map_sub, LieHom.map_lie]
+      LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict, map_sub, LieHom.map_lie]
 
 /-- The homomorphism induced on the range, applied to an element in the range: it is the
 restriction of the original action. -/
@@ -78,6 +86,6 @@ theorem onRange_apply (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M →ₗ
     (h_ker : ∀ X : L, ι.ker ≤ ι.ker.comap (ρ X)) (X : L) (x : M) :
     ρ.onRange ι h_ker X (ι.rangeRestrict x) = ι.rangeRestrict (ρ X x) := by
   rw [LieHom.onRange]
-  exact conj_mapQ_rangeRestrict ι (ρ X) (h_ker X) x
+  exact LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict ι (ρ X) (h_ker X) x
 
 end LieHom

@@ -222,8 +222,8 @@ theorem rightDerivMatrix_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n 
     rightDerivMatrix (V := V) hJ hJJ X = smoothMatrixFunctions.mulRightDeriv X := by
   ext f x
   rw [rightDerivMatrix_apply_apply, unitaryLiePart_neg_I_smul_of_mem hJ hJJ hX,
-    coe_unitaryLiePart_of_mem hJ hJJ hX, ZeroMemClass.coe_zero, Matrix.mul_zero, map_zero,
-    smul_zero, add_zero, smoothMatrixFunctions.mulRightDeriv_apply]
+    coe_unitaryLiePart_of_mem hJ hJJ hX]
+  simp
 
 /-- The restriction to the group `U(J)` of a smooth function on all matrices. -/
 noncomputable def smoothMatrixFunctions.restrictUnitary :

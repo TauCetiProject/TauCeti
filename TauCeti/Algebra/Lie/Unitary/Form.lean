@@ -161,9 +161,8 @@ theorem unitaryLiePart_neg_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : 
     (hX : X ∈ unitaryLieAlgebraOf J) : unitaryLiePart hJ hJJ (-Complex.I • X) = 0 := by
   ext1
   rw [coe_unitaryLiePart, conjTranspose_smul, Matrix.mul_smul, Matrix.smul_mul,
-    (mem_unitaryLieAlgebraOf_iff' hJJ).1 hX, star_neg, Complex.star_def, Complex.conj_I, neg_neg,
-    smul_neg, sub_neg_eq_add, ← add_smul, neg_add_cancel, zero_smul, smul_zero,
-    ZeroMemClass.coe_zero]
+    (mem_unitaryLieAlgebraOf_iff' hJJ).1 hX, Complex.star_def]
+  simp
 
 /-- The unitary part of a sum of matrices is the sum of the unitary parts. -/
 theorem coe_unitaryLiePart_add (hJ : Jᴴ = J) (hJJ : J * J = 1) (X Y : Matrix n n ℂ) :
