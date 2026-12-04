@@ -109,6 +109,17 @@ empty space by definition. -/
     cellAttachmentLift _ (initial.to X) (fun _ ↦ TopCat.ofHom (ContinuousMap.const _ x))
       fun _ ↦ by ext s; exact isEmptyElim s⟩
 
+/-- The map of the vertex to `X` sends its base point to `x`. -/
+@[simp]
+lemma cwApproximationVertex_map_basepoint :
+    (cwApproximationVertex X x).2.2 (cwApproximationVertex X x).2.1 = x :=
+  ConcreteCategory.congr_hom (cellAttachmentCell_lift _ _ _ _ PUnit.unit) _
+
+/-- The vertex is Hausdorff, as a cell attachment to the empty space. -/
+instance instT2SpaceCWApproximationVertex : T2Space (cwApproximationVertex X x).1 :=
+  have : T2Space (⊥_ TopCat.{u}) := ⟨fun a ↦ isEmptyElim a⟩
+  instT2SpaceCellAttachment _
+
 /-- The stages of the tower of the CW approximation of `X` built from `x`, each with a base point
 and a map to `X`. `cwApproximationStage X x m` is stage `m + 1` of the tower, which starts with the
 empty space:
@@ -244,11 +255,11 @@ lemma cwApproximationStage_map_basepoint (m : ℕ) :
     (cwApproximationStage X x m).2.2 (cwApproximationStage X x m).2.1 = x := by
   -- The vertex is sent to `x`, and the later stages send their base points to the image of the
   -- vertex.
-  have h : (cwApproximationVertex X x).2.2 (cwApproximationVertex X x).2.1 = x :=
-    ConcreteCategory.congr_hom (cellAttachmentCell_lift _ _ _ _ PUnit.unit) _
   cases m with
-  | zero => exact h
-  | succ m => exact (relCWApproximationStage_map_basepoint _ _ m).trans h
+  | zero => exact cwApproximationVertex_map_basepoint X x
+  | succ m =>
+    exact (relCWApproximationStage_map_basepoint _ _ m).trans
+      (cwApproximationVertex_map_basepoint X x)
 
 /-- The base point of the CW approximation `TauCeti.cwApproximation X x`: the image of the vertex
 of stage `1`. -/
@@ -316,7 +327,6 @@ theorem bijective_homotopyGroupMap_cwApproximationMap (k : ℕ) (p : cwApproxima
   -- colimit, and its map to `X` is bijective on `πₖ₊₁`.
   rw [← colimit_ι_cwApproximationBasepoint X x (k + 2)]
   -- From stage `2` on, the tower is that of the relative CW approximation of the vertex.
-  have : T2Space (cwApproximationVertex X x).1 := instT2SpaceCWApproximationStage X x 0
   exact (cwApproximationCWComplex X x).bijective_homotopyGroupMap_of_incl_app_comp
     (n := k + 2) _ (colimit_ι_cwApproximationMap X x (k + 2)) (by simp) _
     ⟨injective_homotopyGroupMap_relCWApproximationStage _ _ k _,
