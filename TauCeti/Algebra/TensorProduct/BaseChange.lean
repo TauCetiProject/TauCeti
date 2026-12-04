@@ -66,6 +66,7 @@ with passing to the opposite algebra, and composes in stages:
   action `γ • (b ⊗ d) = (γ • b) ⊗ d` of a group acting on `B` by `A`-algebra automorphisms,
   agreeing pointwise with `TensorProduct.leftHasSMul`
   (`TensorProduct.baseChangeSemilinearAction_eq_smul`).
+* `Module.End.baseChangeHom_apply`: `Module.End.baseChangeHom R B M f = f.baseChange B`.
 
 ## Implementation notes
 
@@ -653,3 +654,10 @@ theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAu
 end AutHom
 
 end TauCeti.Algebra.TensorProduct
+
+/-- `Module.End.baseChangeHom` sends an endomorphism `f` to its base change `f.baseChange B`. -/
+@[simp]
+theorem Module.End.baseChangeHom_apply {R B M : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
+    Module.End.baseChangeHom R B M f = f.baseChange B :=
+  rfl

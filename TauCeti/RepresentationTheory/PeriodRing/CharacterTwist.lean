@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
 import TauCeti.Algebra.Polynomial.Eval.Degree
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Character twists of period-admissible representations and linear extensions
@@ -44,12 +45,6 @@ open Module TensorProduct Polynomial
 open scoped TensorProduct Polynomial
 
 namespace Representation
-
-private lemma baseChangeHom_apply {F B M : Type*} [CommSemiring F] [Semiring B] [Algebra F B]
-    [AddCommMonoid M] [Module F M] (f : Module.End F M) :
-    Module.End.baseChangeHom F B M f = f.baseChange B :=
-  -- `Module.End.baseChangeHom` is defined via `AlgHom.ofLinearMap` on `LinearMap.baseChangeHom`.
-  rfl
 
 section CharacterTwist
 
@@ -107,12 +102,11 @@ theorem periodLinearExt_of_characterTwist (hμ : ∀ g a, ρ_μ g a = μ g * a)
         ((1 : B) ⊗ₜ[F] a) = (Algebra.lsmul F F V a).baseChange B := by
     simp only [LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
       LinearMap.baseChangeHom_apply, one_smul]
-  ext v
-  have hv := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] (1 : R)) ((1 : B) ⊗ₜ[F] v)).symm
-  simpa only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.restrictScalars_apply, LinearMap.compl₁₂_apply, LinearMap.compr₂_apply,
-    hc, hpair, LinearMap.baseChange_tmul, Algebra.lsmul_coe, one_smul, mul_apply_eq_comp] using
-    hv
+  refine LinearMap.ext fun x ↦ ?_
+  have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] (1 : R)) x).symm
+  rw [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, hc, hpair, hpair, map_one,
+    ← Module.End.baseChangeHom_apply, map_one, one_apply_eq_self] at hx
+  exact hx
 
 /-- If `X - C c` annihilates `periodLinearExt` on the character `ρ_μ` and `Q.comp (C c * X)`
 annihilates `periodLinearExt` on `ρ`, then `Q` annihilates `periodLinearExt` on `ρ' = μ • ρ`. -/
@@ -142,11 +136,11 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
   have hc : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ)
       ((1 : B) ⊗ₜ[F] (1 : R)) = (1 : B) ⊗ₜ[F] c := by
     rw [eval₂_sub, eval₂_X, eval₂_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
-      baseChangeHom_apply, sub_eq_zero] at hkill_μ
+      Module.End.baseChangeHom_apply, sub_eq_zero] at hkill_μ
     simpa using LinearMap.congr_fun hkill_μ ((1 : B) ⊗ₜ[F] (1 : R))
   have hval : ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c =
       (Algebra.lsmul F F V c).baseChange B := by
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, baseChangeHom_apply]
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, Module.End.baseChangeHom_apply]
   have hcomm : Commute
       (((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c)
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
