@@ -46,6 +46,10 @@ theorem coe_planeRotation (θ : ℝ) :
       !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] := by
   rw [planeRotation, TauCeti.coe_orthogonalRotation, Real.cos_neg, Real.sin_neg, neg_neg]
 
+end Matrix.SpecialOrthogonalGroup
+
+namespace TauCeti
+
 /-- The point on the unit circle in the real Euclidean plane at polar angle `φ`. -/
 noncomputable def planePoint (φ : ℝ) : EuclideanSpace ℝ (Fin 2) :=
   WithLp.toLp 2 ![Real.cos φ, Real.sin φ]
@@ -63,18 +67,24 @@ theorem planePoint_apply_one (φ : ℝ) : planePoint φ 1 = Real.sin φ := by
 /-- The counterclockwise rotation matrix shifts the polar angle of `planePoint φ`.
 This is the simplification rule after `coe_planeRotation` expands the matrix entries. -/
 @[simp]
-theorem rotationMatrix_toEuclideanLin_planePoint (θ φ : ℝ) :
+theorem cos_sin_matrix_toEuclideanLin_planePoint (θ φ : ℝ) :
     (!![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] :
       Matrix (Fin 2) (Fin 2) ℝ).toEuclideanLin (planePoint φ) = planePoint (φ + θ) := by
   rw [planePoint, planePoint, Matrix.toLpLin_toLp, add_comm φ θ]
   simp only [Matrix.cons_mulVec, Matrix.empty_mulVec, Matrix.vec2_dotProduct',
     Real.cos_add, Real.sin_add, neg_mul, sub_eq_add_neg]
 
+end TauCeti
+
+namespace Matrix.SpecialOrthogonalGroup
+
+open TauCeti (planePoint cos_sin_matrix_toEuclideanLin_planePoint)
+
 /-- Rotation by `θ` shifts the polar angle of a unit vector by `θ`. -/
 theorem planeRotation_toEuclideanLin_planePoint (θ φ : ℝ) :
     (planeRotation θ : Matrix (Fin 2) (Fin 2) ℝ).toEuclideanLin (planePoint φ) =
       planePoint (φ + θ) := by
-  simp only [coe_planeRotation, rotationMatrix_toEuclideanLin_planePoint]
+  simp only [coe_planeRotation, cos_sin_matrix_toEuclideanLin_planePoint]
 
 /-- The matrix of `planeRotation θ` represents left multiplication by `exp (θ * I)`. -/
 theorem coe_planeRotation_eq_leftMulMatrix (θ : ℝ) :

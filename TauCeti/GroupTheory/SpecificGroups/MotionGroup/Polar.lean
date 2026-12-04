@@ -50,7 +50,6 @@ theorem planePolar_mul_planePolar_left_toAdd (r₁ φ₁ α₁ r₂ φ₂ α₂ 
     planeRotation_toEuclideanLin_planePoint]
 
 /-- The rotation of a product of polar motions adds their two rotation angles. -/
-@[simp↓]
 theorem planePolar_mul_planePolar_right (r₁ φ₁ α₁ r₂ φ₂ α₂ : ℝ) :
     (planePolar r₁ φ₁ α₁ * planePolar r₂ φ₂ α₂).right = planeRotation (α₁ + α₂) := by
   simp only [SemidirectProduct.mul_right, planePolar_right, planeRotation_add]
