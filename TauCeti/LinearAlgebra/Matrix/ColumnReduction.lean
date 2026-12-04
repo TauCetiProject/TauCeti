@@ -33,10 +33,10 @@ particular the lows do not depend on the chosen reduction.
 
 ## Main results
 
-* `Matrix.IsColumnReduced.linearIndependent_col`: the nonzero columns of a reduced matrix are
-  linearly independent.
-* `Matrix.IsColumnReduced.rank_eq_card`: the rank of a reduced matrix is its number of nonzero
-  columns.
+* `Matrix.IsColumnReduced.linearIndependent_col`: over a ring without zero divisors, the nonzero
+  columns of a reduced matrix are linearly independent.
+* `Matrix.IsColumnReduced.rank_eq_card`: over a commutative domain, the rank of a reduced matrix
+  is its number of nonzero columns.
 * `Matrix.cornerRank_mul_eq_left_of_blockTriangular`: right multiplication by an upper triangular
   matrix with non-zero-divisor diagonal preserves every `cornerRank`.
 * `Matrix.IsColumnReduced.cornerRank_eq_card`: for a reduced matrix, `cornerRank R i j` counts the
@@ -160,7 +160,8 @@ section Rank
 
 variable {ι κ 𝕜 : Type*} [Fintype ι] [LinearOrder ι]
 
-/-- The nonzero columns of a reduced matrix are linearly independent. -/
+/-- Over a ring without zero divisors, the nonzero columns of a reduced matrix are linearly
+independent. -/
 theorem IsColumnReduced.linearIndependent_col [Ring 𝕜] [NoZeroDivisors 𝕜] {R : Matrix ι κ 𝕜}
     (hR : IsColumnReduced R) : LinearIndependent 𝕜 fun j : {j // low R j ≠ ⊥} => R.col j := by
   classical
@@ -188,7 +189,8 @@ theorem IsColumnReduced.linearIndependent_col [Ring 𝕜] [NoZeroDivisors 𝕜] 
 
 variable [Fintype κ] [CommRing 𝕜] [IsDomain 𝕜]
 
-/-- The rank of a reduced matrix is the number of its nonzero columns. -/
+/-- Over a commutative domain, the rank of a reduced matrix is the number of its nonzero
+columns. -/
 theorem IsColumnReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsColumnReduced R) :
     R.rank = #{j | low R j ≠ ⊥} := by
   classical
