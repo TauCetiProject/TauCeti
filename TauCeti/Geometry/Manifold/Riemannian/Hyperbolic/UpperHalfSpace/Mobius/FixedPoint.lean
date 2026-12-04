@@ -153,7 +153,7 @@ theorem exists_smul_eq_self_of_isOfFinOrder {g : PSL(2, ℂ)} (hg : IsOfFinOrder
     ∃ p : UpperHalfSpace ℂ, g • p = p := by
   induction g using QuotientGroup.induction_on with | H A =>
   by_cases h1 : (A : PSL(2, ℂ)) = 1
-  · exact ⟨j, by rw [h1, one_smul]⟩
+  · exact ⟨basePoint, by rw [h1, one_smul]⟩
   obtain ⟨r, hr, htr⟩ := hg.trace_mem_image_ofReal_Ioo h1
   obtain ⟨p, hp⟩ := exists_smul_eq_self_of_trace_eq_ofReal htr.symm hr
   exact ⟨p, by rw [pslMk_smul, hp]⟩

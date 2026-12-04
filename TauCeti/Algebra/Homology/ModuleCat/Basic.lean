@@ -108,6 +108,9 @@ pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A family of
 that is locally nilpotent on the degree-`n` term is locally nilpotent on the degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
 cycles, a submodule of the term.
+For a chain map `φ : L ⟶ K` injective in degree `c.next n`, the class of a cycle `z` of `K`
+comes from `L` exactly when `z` differs from an element of the image of `φ` by a boundary
+(`HomologicalComplex.moduleCat_homologyπ_mem_range_homologyMap_iff`).
 
 For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of complexes of modules, the maps are degreewise
 injective, exact and surjective (`CategoryTheory.ShortComplex.ShortExact.moduleCat_injective_f_f`,
@@ -409,6 +412,15 @@ lemma moduleCat_homologyπ_eq_iff {m : ι} (hm : c.prev n = m) (z w : K.cycles n
   rw [← sub_eq_zero, ← map_sub, K.moduleCat_homologyπ_eq_zero_iff hm]
   refine exists_congr fun y ↦ ?_
   rw [← (K.moduleCat_iCycles_injective n).eq_iff, map_sub, moduleCat_iCycles_toCycles_apply]
+
+variable {n} in
+/-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when its
+underlying element is the image of the differential from the term of degree `c.prev n`. -/
+lemma moduleCat_homologyπ_eq_zero_iff_exists_d_eq {m : ι} (hm : c.prev n = m) (z : K.cycles n) :
+    K.homologyπ n z = 0 ↔ ∃ y : K.X m, K.d m n y = K.iCycles n z := by
+  rw [K.moduleCat_homologyπ_eq_zero_iff hm]
+  refine exists_congr fun y ↦ ?_
+  rw [← (K.moduleCat_iCycles_injective n).eq_iff, moduleCat_iCycles_toCycles_apply]
 
 variable {n} in
 /-- The class of a degree-`n` cycle `z` of a complex of modules, read in the explicit homology
@@ -872,6 +884,33 @@ theorem exists_homologyMap_eq_zero_of_injective {κ : Type*}
         rw [hw, moduleCat_iCycles_cyclesMap_apply]
     _ = (φ j).f n ((L j).iCycles n (cyclesMap (ψ j hj) n z)) := by
       rw [moduleCat_iCycles_cyclesMap_apply, ← ModuleCat.comp_apply ((ψ j hj).f n), ← comp_f, hψ]
+
+variable {K n} in
+/-- **Homology classes coming from a subcomplex.** Let `φ : L ⟶ K` be a chain map of complexes of
+modules that is injective in degree `c.next n`. The class of a degree-`n` cycle `z` of `K` comes
+from `L` exactly when `z` differs by a boundary `K.d m n v`, with `m = c.prev n`, from an element
+of the image of `φ`. -/
+theorem moduleCat_homologyπ_mem_range_homologyMap_iff {L : HomologicalComplex (ModuleCat R) c}
+    (φ : L ⟶ K) (hφ : Function.Injective (φ.f (c.next n))) {m : ι} (hm : c.prev n = m)
+    (z : K.cycles n) :
+    K.homologyπ n z ∈ LinearMap.range (homologyMap φ n).hom ↔
+      ∃ v : K.X m, K.iCycles n z - K.d m n v ∈ LinearMap.range (φ.f n).hom := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨v, x, hx⟩ ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := L.moduleCat_homologyπ_surjective n y
+    rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply, eq_comm,
+      K.moduleCat_homologyπ_eq_iff hm] at hy
+    obtain ⟨v, hv⟩ := hy
+    exact ⟨v, L.iCycles n y, by rw [hv, sub_sub_cancel, moduleCat_iCycles_cyclesMap_apply]⟩
+  · -- The preimage `x` is a cycle, since its image is one and `φ` is injective in degree
+    -- `c.next n`.
+    have hdx : L.d n (c.next n) x = 0 := hφ <| by
+      rw [map_zero, ← Hom.comm_apply, hx, map_sub, moduleCat_d_iCycles_apply, d_comp_d_apply,
+        sub_zero]
+    refine ⟨L.homologyπ n (L.moduleCatCyclesMk x _ rfl hdx), ?_⟩
+    rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply]
+    refine moduleCat_homologyπ_eq_of_iCycles_sub_eq_d K (-v) ?_
+    rw [moduleCat_iCycles_cyclesMap_apply, iCycles_moduleCatCyclesMk, hx, map_neg]
+    abel
 
 variable {K} in
 /-- A chain map of complexes of modules sends the class of a cycle to the class of its image. -/

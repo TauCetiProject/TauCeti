@@ -13,14 +13,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mob
 # The proper action of `PSL(2, ℂ)` on hyperbolic three-space
 
 The Möbius action of `SL(2, ℂ)` on hyperbolic three-space `ℍ³ = UpperHalfSpace ℂ` is jointly
-continuous, and it is proper: the orbit map `A ↦ A • j` at `j = (0, 1)` is a proper map. The
-reason is the distance formula
+continuous, and it is proper: the orbit map `A ↦ A • basePoint` at the base point `(0, 1)` is a
+proper map. The reason is the distance formula
 
-`cosh (dist (A • j) j) = (|a|² + |b|² + |c|² + |d|²) / 2`
+`cosh (dist (A • basePoint) basePoint) = (|a|² + |b|² + |c|² + |d|²) / 2`
 
-for `A = (a b; c d)` (`TauCeti.UpperHalfSpace.cosh_dist_smul_j`), so the matrices carrying `j`
-into a bounded set have bounded entries. Both properties descend to `PSL(2, ℂ)` along the open
-quotient map `SL(2, ℂ) → PSL(2, ℂ)`.
+for `A = (a b; c d)` (`TauCeti.UpperHalfSpace.cosh_dist_smul_basePoint`), so the matrices
+carrying the base point into a bounded set have bounded entries. Both properties descend to
+`PSL(2, ℂ)` along the open quotient map `SL(2, ℂ) → PSL(2, ℂ)`.
 
 Properness of the action is what makes discrete subgroups of `PSL(2, ℂ)`, the Kleinian groups,
 act properly discontinuously on `ℍ³`; it is the three-dimensional counterpart of Mathlib's
@@ -30,10 +30,11 @@ act properly discontinuously on `ℍ³`; it is the three-dimensional counterpart
 
 * `ContinuousSMul SL(2, ℂ) (UpperHalfSpace ℂ)` and `ContinuousSMul PSL(2, ℂ) (UpperHalfSpace ℂ)`:
   the Möbius action is jointly continuous.
-* `TauCeti.UpperHalfSpace.cosh_dist_smul_j`: the displacement of `j` by `A` in terms of the
-  entries of `A`.
-* `TauCeti.UpperHalfSpace.isProperMap_smul_j`, `TauCeti.UpperHalfSpace.isProperMap_psl_smul_j`:
-  the orbit maps at `j` are proper.
+* `TauCeti.UpperHalfSpace.cosh_dist_smul_basePoint`: the displacement of the base point by `A` in
+  terms of the entries of `A`.
+* `TauCeti.UpperHalfSpace.isProperMap_smul_basePoint`,
+  `TauCeti.UpperHalfSpace.isProperMap_psl_smul_basePoint`: the orbit maps at the base point are
+  proper.
 * `ProperSMul SL(2, ℂ) (UpperHalfSpace ℂ)` and `ProperSMul PSL(2, ℂ) (UpperHalfSpace ℂ)`: the
   Möbius action is proper.
 
@@ -83,11 +84,12 @@ instance : ContinuousSMul PSL(2, ℂ) (UpperHalfSpace ℂ) where
     rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
     exact continuous_smul (M := SL(2, ℂ)) (X := UpperHalfSpace ℂ)
 
-/-- **The displacement of `j`.** For `A = (a b; c d)` in `SL(2, ℂ)`,
-`cosh (dist (A • j) j) = (|a|² + |b|² + |c|² + |d|²) / 2`. This is the analogue of
-`Matrix.SpecialLinearGroup.cosh_dist_smul_I` for the upper half-plane. -/
-theorem cosh_dist_smul_j (A : SL(2, ℂ)) :
-    cosh (dist (A • j) j) = (‖A 0 0‖ ^ 2 + ‖A 0 1‖ ^ 2 + ‖A 1 0‖ ^ 2 + ‖A 1 1‖ ^ 2) / 2 := by
+/-- **The displacement of the base point.** For `A = (a b; c d)` in `SL(2, ℂ)`,
+`cosh (dist (A • basePoint) basePoint) = (|a|² + |b|² + |c|² + |d|²) / 2`. This is the analogue
+of `Matrix.SpecialLinearGroup.cosh_dist_smul_I` for the upper half-plane. -/
+theorem cosh_dist_smul_basePoint (A : SL(2, ℂ)) :
+    cosh (dist (A • (basePoint : UpperHalfSpace ℂ)) basePoint) =
+      (‖A 0 0‖ ^ 2 + ‖A 0 1‖ ^ 2 + ‖A 1 0‖ ^ 2 + ‖A 1 1‖ ^ 2) / 2 := by
   -- Lagrange's identity
   -- `|b conj d + a conj c|² + |a d - b c|² = (|a|² + |b|²)(|c|² + |d|²)`, with `a d - b c = 1`
   have hL : Complex.normSq (A 0 1 * conj (A 1 1) + A 0 0 * conj (A 1 0)) + 1 =
@@ -100,32 +102,35 @@ theorem cosh_dist_smul_j (A : SL(2, ℂ)) :
     simp only [Complex.normSq_apply, Complex.add_re, Complex.mul_re, Complex.add_im,
       Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.sub_re, Complex.sub_im]
     ring
-  have hJ : denom A j = Complex.normSq (A 1 1) + Complex.normSq (A 1 0) := by
+  have hJ : denom A basePoint = Complex.normSq (A 1 1) + Complex.normSq (A 1 0) := by
     simp [denom_def]
-  have hJpos := denom_pos A j
+  have hJpos := denom_pos A basePoint
   rw [hJ] at hJpos
   rw [cosh_dist, WithLp.prod_dist_eq_of_L2, sq_sqrt (by positivity)]
-  simp only [height_smul, height_j, hJ, fst_smul, fst_j, snd_coe, Complex.sq_norm,
-    Complex.dist_eq, Real.dist_eq, mul_zero, zero_add, one_pow, Complex.ofReal_one, mul_one,
-    sub_zero, sq_abs, Complex.normSq_div, Complex.normSq_ofReal]
+  simp only [height_smul, height_basePoint, hJ, fst_smul, coe_basePoint, WithLp.toLp_fst,
+    WithLp.toLp_snd, snd_coe, Complex.sq_norm, Complex.dist_eq, Real.dist_eq, mul_zero, zero_add,
+    one_pow, Complex.ofReal_one, mul_one, sub_zero, sq_abs, Complex.normSq_div,
+    Complex.normSq_ofReal]
   rw [eq_sub_of_add_eq hL]
   field_simp
   ring
 
-/-- **The orbit map at `j` is proper.** If `A • j` lies in a compact set `K ⊆ ℍ³`, then
-`cosh (dist (A • j) j)` is bounded, so by `cosh_dist_smul_j` the entries of `A` are bounded. -/
-theorem isProperMap_smul_j : IsProperMap fun A : SL(2, ℂ) ↦ A • j := by
+/-- **The orbit map at the base point is proper.** If `A • basePoint` lies in a compact set
+`K ⊆ ℍ³`, then `cosh (dist (A • basePoint) basePoint)` is bounded, so by
+`cosh_dist_smul_basePoint` the entries of `A` are bounded. -/
+theorem isProperMap_smul_basePoint :
+    IsProperMap fun A : SL(2, ℂ) ↦ A • (basePoint : UpperHalfSpace ℂ) := by
   refine isProperMap_iff_isCompact_preimage.mpr ⟨by fun_prop, fun K hK ↦ ?_⟩
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall j
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall basePoint
   have hbox : IsCompact ((↑) ⁻¹' Set.pi Set.univ fun _ : Fin 2 ↦
       Set.pi Set.univ fun _ : Fin 2 ↦ Metric.closedBall (0 : ℂ) √(2 * cosh R) : Set SL(2, ℂ)) :=
     SpecialLinearGroup.isClosedEmbedding_val.isCompact_preimage
       (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _)
   refine hbox.of_isClosed_subset (hK.isClosed.preimage (by fun_prop)) fun A hA i _ k _ ↦ ?_
-  have hcosh : cosh (dist (A • j) j) ≤ cosh R := by
+  have hcosh : cosh (dist (A • (basePoint : UpperHalfSpace ℂ)) basePoint) ≤ cosh R := by
     rw [cosh_le_cosh, abs_of_nonneg dist_nonneg]
     exact (hR hA).trans (le_abs_self R)
-  rw [cosh_dist_smul_j] at hcosh
+  rw [cosh_dist_smul_basePoint] at hcosh
   rw [Metric.mem_closedBall, dist_zero_right]
   refine le_sqrt_of_sq_le ?_
   fin_cases i <;> fin_cases k <;> simp <;> nlinarith [sq_nonneg ‖A 0 0‖, sq_nonneg ‖A 0 1‖,
@@ -133,16 +138,17 @@ theorem isProperMap_smul_j : IsProperMap fun A : SL(2, ℂ) ↦ A • j := by
 
 /-- The Möbius action of `SL(2, ℂ)` on `ℍ³` is proper. -/
 instance : ProperSMul SL(2, ℂ) (UpperHalfSpace ℂ) :=
-  MulAction.properSMul_of_proper_orbitMap isProperMap_smul_j
+  MulAction.properSMul_of_proper_orbitMap isProperMap_smul_basePoint
 
-/-- The orbit map `g ↦ g • j` of `PSL(2, ℂ)` is proper, since its composite with the quotient
-map `SL(2, ℂ) → PSL(2, ℂ)` is the proper orbit map of `SL(2, ℂ)`. -/
-theorem isProperMap_psl_smul_j : IsProperMap fun g : PSL(2, ℂ) ↦ g • j :=
-  isProperMap_of_comp_of_surj QuotientGroup.continuous_mk (by fun_prop) isProperMap_smul_j
+/-- The orbit map `g ↦ g • basePoint` of `PSL(2, ℂ)` is proper, since its composite with the
+quotient map `SL(2, ℂ) → PSL(2, ℂ)` is the proper orbit map of `SL(2, ℂ)`. -/
+theorem isProperMap_psl_smul_basePoint :
+    IsProperMap fun g : PSL(2, ℂ) ↦ g • (basePoint : UpperHalfSpace ℂ) :=
+  isProperMap_of_comp_of_surj QuotientGroup.continuous_mk (by fun_prop) isProperMap_smul_basePoint
     QuotientGroup.mk_surjective
 
 /-- The Möbius action of `PSL(2, ℂ)` on `ℍ³` is proper. -/
 instance : ProperSMul PSL(2, ℂ) (UpperHalfSpace ℂ) :=
-  MulAction.properSMul_of_proper_orbitMap isProperMap_psl_smul_j
+  MulAction.properSMul_of_proper_orbitMap isProperMap_psl_smul_basePoint
 
 end TauCeti.UpperHalfSpace
