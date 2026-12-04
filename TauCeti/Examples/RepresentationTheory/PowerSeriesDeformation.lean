@@ -74,11 +74,8 @@ theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
   rw [ρ_ofAdd_one] at hA
   -- Reducing modulo `t`, the constant matrix `A` is the identity.
   have hA1 : A = 1 := by
-    have h := congrArg (GeneralLinearGroup.map (constantCoeff : K⟦X⟧ →+* K)) hA
-    rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, constantCoeff_comp_C,
-      GeneralLinearGroup.map_id] at h
-    simpa only [MonoidHom.id_apply, map_mul, map_inv, map_upperRightHom, constantCoeff_X,
-      AddChar.map_zero_eq_one, mul_one, mul_inv_cancel] using h
+    simpa [-upperRightHom_apply, map_upperRightHom, GeneralLinearGroup.ext_iff] using
+      congrArg (GeneralLinearGroup.map (constantCoeff : K⟦X⟧ →+* K)) hA
   rw [hA1, map_one, eq_comm, mul_inv_eq_one, mul_eq_left] at hA
   exact X_ne_zero (injective_upperRightHom (hA.trans (AddChar.map_zero_eq_one _).symm))
 
