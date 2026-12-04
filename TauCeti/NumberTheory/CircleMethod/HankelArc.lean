@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Valuation
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.RatFunc.Valuation
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -44,19 +45,25 @@ covered too: their matrix has no rows, and the arc is everything.
 * `TauCeti.frequencyHankelMatrix L m b`: the `(L - m) × (m + 1)` Hankel matrix `H_m(b)`.
 * `TauCeti.hankelArc K L m`: the vectors `b` with `rank H_m(b) ≤ m`.
 * `TauCeti.frequencyRatFunc b`: the frequency `∑_{r<L} b_r T^(-(r+1))` as a rational function.
-* `TauCeti.IsPadeApproximant m b h₁ h₂`: `h₂` is monic of degree `m' ≤ m`, `deg h₁ < m'`, and
-  `α - h₁ / h₂ = O(T^(-L-1+m-m'))`.
+* `TauCeti.frequencyNumerator b`: the numerator `T^L α` of the frequency, a polynomial.
+* `TauCeti.IsFrequencyPadeApproximant m b h₁ h₂`: `h₂` is monic of degree `m' ≤ m`,
+  `deg h₁ < m'`, and `α - h₁ / h₂ = O(T^(-L-1+m-m'))`.
 
 ## Main results
 
 * `TauCeti.mem_hankelArc_iff_exists_mulVec_eq_zero`: `b ∈ A_m` iff `H_m(b)` has a nonzero kernel
   vector.
-* `TauCeti.mem_hankelArc_iff_exists_isPadeApproximant`: `b ∈ A_m` iff `α` has a Padé
+* `TauCeti.mem_hankelArc_iff_exists_isFrequencyPadeApproximant`: `b ∈ A_m` iff `α` has a Padé
   approximant of level `m`.
-* `TauCeti.IsPadeApproximant.isCoprime`, `TauCeti.IsPadeApproximant.inftyValuation_eq`: on
-  `A_m ∖ A_(m-1)` an approximant is reduced, and its error is exact when `m' < m`.
-* `TauCeti.IsPadeApproximant.unique`, `TauCeti.existsUnique_isPadeApproximant`: for `2 m ≤ L` the
-  approximant on `A_m ∖ A_(m-1)` exists and is unique.
+* `TauCeti.mem_hankelArc_iff_exists_monic`, `TauCeti.isFrequencyPadeApproximant_iff_degree_lt`:
+  the polynomial forms of arc membership and of a Padé approximant, in terms of the numerator
+  `T^L α`.
+* `TauCeti.IsFrequencyPadeApproximant.isCoprime`,
+  `TauCeti.IsFrequencyPadeApproximant.inftyValuation_eq`: on `A_m ∖ A_(m-1)` an approximant is
+  reduced, and its error is exact when `m' < m`.
+* `TauCeti.IsFrequencyPadeApproximant.unique`,
+  `TauCeti.existsUnique_isFrequencyPadeApproximant`: for `2 m ≤ L` the approximant on
+  `A_m ∖ A_(m-1)` exists and is unique.
 * `TauCeti.hankelArc_mono`: the arcs are nested, `A_m ⊆ A_(m+1)`.
 * `TauCeti.hankelArc_zero`: `A_0` is the zero vector.
 * `TauCeti.hankelArc_eq_univ_iff`: `A_m` is everything exactly when `L ≤ 2 m`;
@@ -120,22 +127,41 @@ theorem mem_hankelArc_iff_exists_mulVec_eq_zero :
 
 /-! ### The numerator of the frequency and coefficients of `h * α` -/
 
-/-- The numerator `T^L α = ∑_{r<L} b_r T^(L-1-r)` of the frequency. -/
-private noncomputable def numer (b : Fin L → K) : K[X] :=
+/-- The numerator `T^L α = ∑_{r<L} b_r T^(L-1-r)` of the frequency `α` of `b`. -/
+noncomputable def frequencyNumerator (b : Fin L → K) : K[X] :=
   ∑ r : Fin L, monomial (L - 1 - r) (b r)
 
-private theorem coeff_numer_eq_zero (b : Fin L → K) {s : ℕ} (hs : L ≤ s) :
-    (numer b).coeff s = 0 := by
-  simp only [numer, finsetSum_coeff]
+/-- The coefficient of `T^(L-1-r)` in the numerator `T^L α` is `b r`. -/
+theorem coeff_frequencyNumerator (b : Fin L → K) (r : Fin L) :
+    (frequencyNumerator b).coeff (L - 1 - r) = b r := by
+  simp only [frequencyNumerator, finsetSum_coeff]
+  rw [Finset.sum_eq_single r (fun k _ hk => coeff_monomial_of_ne _ fun h => hk (Fin.ext (by omega)))
+    (by simp), coeff_monomial_same]
+
+/-- The numerator `T^L α` has degree `< L`. -/
+theorem degree_frequencyNumerator_lt (b : Fin L → K) :
+    (frequencyNumerator b).degree < L := by
+  refine degree_lt_iff_coeff_zero _ _ |>.mpr fun s hs => ?_
+  simp only [frequencyNumerator, finsetSum_coeff]
   exact Finset.sum_eq_zero fun r _ => coeff_monomial_of_ne _ (by omega)
+
+/-- Cancelling a monic factor `e` from a product of degree `< n` lowers the bound by `deg e`. -/
+private theorem degree_lt_of_monic_mul {e q : K[X]} {n : ℕ} (he : e.Monic)
+    (h : (e * q).degree < n) : q.degree < ((n - e.natDegree : ℕ) : WithBot ℕ) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  rw [mul_comm, he.degree_mul, degree_eq_natDegree hq, degree_eq_natDegree he.ne_zero,
+    ← Nat.cast_add, Nat.cast_lt] at h
+  rw [degree_eq_natDegree hq, Nat.cast_lt]
+  omega
 
 /-- The entries of `H_m(b) c` are the coefficients of `T^(L-1-i)` in `p_c · T^L α`, where
 `p_c = ∑_j c_j T^j`. -/
 private theorem mulVec_apply_eq_coeff (b : Fin L → K) (c : Fin (m + 1) → K) (i : Fin (L - m)) :
     (frequencyHankelMatrix L m b *ᵥ c) i =
-      ((∑ j : Fin (m + 1), monomial j (c j)) * numer b).coeff (L - 1 - i) := by
-  simp only [Matrix.mulVec, dotProduct, frequencyHankelMatrix_apply, numer, Finset.sum_mul,
-    Finset.mul_sum, monomial_mul_monomial, finsetSum_coeff]
+      ((∑ j : Fin (m + 1), monomial j (c j)) * frequencyNumerator b).coeff (L - 1 - i) := by
+  simp only [Matrix.mulVec, dotProduct, frequencyHankelMatrix_apply, frequencyNumerator,
+    Finset.sum_mul, Finset.mul_sum, monomial_mul_monomial, finsetSum_coeff]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   refine Eq.symm ((Finset.sum_eq_single (M := K) (⟨i + j, by omega⟩ : Fin L) (fun r _ hr => ?_)
@@ -147,9 +173,9 @@ private theorem mulVec_apply_eq_coeff (b : Fin L → K) (c : Fin (m + 1) → K) 
 
 /-- The polynomial form of membership in `A_m`: there is a monic `h` of degree at most `m` such
 that the coefficients of `T^m, …, T^(L-1)` in `h · T^L α` vanish. -/
-private theorem mem_hankelArc_iff_exists_monic :
+theorem mem_hankelArc_iff_exists_monic :
     b ∈ hankelArc K L m ↔ ∃ h : K[X], h.Monic ∧ h.natDegree ≤ m ∧
-      ∀ t, m ≤ t → t < L → (h * numer b).coeff t = 0 := by
+      ∀ t, m ≤ t → t < L → (h * frequencyNumerator b).coeff t = 0 := by
   rw [mem_hankelArc_iff_exists_mulVec_eq_zero]
   constructor
   · rintro ⟨c, hc, hker⟩
@@ -163,14 +189,12 @@ private theorem mem_hankelArc_iff_exists_monic :
       exact fun h => hj (by rw [← hpc j, h, coeff_zero, Pi.zero_apply])
     have hpdeg : p.natDegree ≤ m :=
       natDegree_sum_le_of_forall_le _ _ fun j _ => (natDegree_monomial_le _).trans (by omega)
-    have hu : p.leadingCoeff⁻¹ ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero.mpr hp)
-    refine ⟨C p.leadingCoeff⁻¹ * p,
-      monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr hp)),
-      (natDegree_C_mul hu).trans_le hpdeg, fun t hmt htL => ?_⟩
+    refine ⟨p * C p.leadingCoeff⁻¹, monic_mul_leadingCoeff_inv hp,
+      (natDegree_mul_leadingCoeff_inv p hp).trans_le hpdeg, fun t hmt htL => ?_⟩
     have h := congrFun hker ⟨L - 1 - t, by omega⟩
     rw [mulVec_apply_eq_coeff, Pi.zero_apply, show L - 1 - (L - 1 - t) = t by omega,
       ← hp_def] at h
-    rw [mul_assoc, coeff_C_mul, h, mul_zero]
+    rw [mul_right_comm, coeff_mul_C, h, zero_mul]
   · rintro ⟨h, hmon, hdeg, hcoeff⟩
     refine ⟨fun j => h.coeff j, fun hc => ?_, funext fun i => ?_⟩
     · have := congrFun hc ⟨h.natDegree, by omega⟩
@@ -248,8 +272,8 @@ noncomputable def frequencyRatFunc (b : Fin L → K) : RatFunc K :=
 /-- A *Padé approximant of level `m`* of the frequency `α` of `b`: a pair `(h₁, h₂)` with `h₂`
 monic of degree `m' ≤ m`, `deg h₁ < m'`, and `α - h₁ / h₂ = O(T^(-L-1+m-m'))` at infinity. For
 `m' = 0` the numerator is `0`. -/
-structure IsPadeApproximant [DecidableEq (RatFunc K)] (m : ℕ) (b : Fin L → K) (h₁ h₂ : K[X]) :
-    Prop where
+structure IsFrequencyPadeApproximant [DecidableEq (RatFunc K)] (m : ℕ) (b : Fin L → K)
+    (h₁ h₂ : K[X]) : Prop where
   /-- The denominator is monic. -/
   monic : h₂.Monic
   /-- The denominator has degree `m' ≤ m`. -/
@@ -261,11 +285,12 @@ structure IsPadeApproximant [DecidableEq (RatFunc K)] (m : ℕ) (b : Fin L → K
       algebraMap K[X] (RatFunc K) h₁ / algebraMap K[X] (RatFunc K) h₂) ≤
     WithZero.exp ((m : ℤ) - h₂.natDegree - L - 1)
 
-private theorem frequencyRatFunc_eq_div (b : Fin L → K) :
+/-- The frequency is its numerator divided by `T^L`: `α = (T^L α) / T^L`. -/
+theorem frequencyRatFunc_eq_div (b : Fin L → K) :
     frequencyRatFunc b =
-      algebraMap K[X] (RatFunc K) (numer b) / algebraMap K[X] (RatFunc K) (X ^ L) := by
-  simp only [frequencyRatFunc, numer, ← C_mul_X_pow_eq_monomial, map_sum, map_mul, map_pow,
-    RatFunc.algebraMap_C, RatFunc.algebraMap_X, Finset.sum_div]
+      algebraMap K[X] (RatFunc K) (frequencyNumerator b) / algebraMap K[X] (RatFunc K) (X ^ L) := by
+  simp only [frequencyRatFunc, frequencyNumerator, ← C_mul_X_pow_eq_monomial, map_sum, map_mul,
+    map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X, Finset.sum_div]
   refine Finset.sum_congr rfl fun r _ => ?_
   rw [div_eq_div_iff (pow_ne_zero _ RatFunc.X_ne_zero) (pow_ne_zero _ RatFunc.X_ne_zero),
     mul_assoc, ← pow_add, show L - 1 - r + (r + 1) = L by omega]
@@ -275,12 +300,13 @@ private theorem inftyValuation_frequencyRatFunc_sub [DecidableEq (RatFunc K)] (b
     {h₁ h₂ : K[X]} (hmon : h₂.Monic) :
     RatFunc.inftyValuation K (frequencyRatFunc b -
         algebraMap K[X] (RatFunc K) h₁ / algebraMap K[X] (RatFunc K) h₂) =
-      RatFunc.inftyValuation K (algebraMap K[X] (RatFunc K) (h₂ * numer b - X ^ L * h₁)) /
+      RatFunc.inftyValuation K
+          (algebraMap K[X] (RatFunc K) (h₂ * frequencyNumerator b - X ^ L * h₁)) /
         WithZero.exp ((L : ℤ) + h₂.natDegree) := by
   have hX : algebraMap K[X] (RatFunc K) (X ^ L) ≠ 0 := by simp [RatFunc.X_ne_zero]
   have h₂0 : algebraMap K[X] (RatFunc K) h₂ ≠ 0 := by simpa using hmon.ne_zero
   rw [frequencyRatFunc_eq_div, div_sub_div _ _ hX h₂0, ← map_mul, ← map_mul, ← map_mul,
-    ← map_sub, mul_comm (numer b), map_div₀]
+    ← map_sub, mul_comm (frequencyNumerator b), map_div₀]
   congr 1
   rw [RatFunc.inftyValuation_apply,
     RatFunc.inftyValuation.polynomial K ((monic_X_pow L).mul hmon).ne_zero,
@@ -291,7 +317,7 @@ private theorem inftyValuation_frequencyRatFunc_sub_le_iff [DecidableEq (RatFunc
     RatFunc.inftyValuation K (frequencyRatFunc b -
         algebraMap K[X] (RatFunc K) h₁ / algebraMap K[X] (RatFunc K) h₂) ≤
       WithZero.exp ((m : ℤ) - h₂.natDegree - L - 1) ↔
-      (h₂ * numer b - X ^ L * h₁).degree < (m : WithBot ℕ) := by
+      (h₂ * frequencyNumerator b - X ^ L * h₁).degree < (m : WithBot ℕ) := by
   rw [inftyValuation_frequencyRatFunc_sub b hmon, div_le_iff₀ (by simp),
     ← WithZero.lt_mul_exp_iff_le (by simp), ← WithZero.exp_add, ← WithZero.exp_add,
     show (m : ℤ) - h₂.natDegree - L - 1 + (L + h₂.natDegree) + 1 = m by ring,
@@ -299,9 +325,10 @@ private theorem inftyValuation_frequencyRatFunc_sub_le_iff [DecidableEq (RatFunc
 
 /-- The polynomial form of a Padé approximant: the error `h₂ · T^L α - T^L h₁` has degree
 `< m`. -/
-private theorem isPadeApproximant_iff_degree_lt [DecidableEq (RatFunc K)] {h₁ h₂ : K[X]} :
-    IsPadeApproximant m b h₁ h₂ ↔ h₂.Monic ∧ h₂.natDegree ≤ m ∧ h₁.degree < h₂.natDegree ∧
-      (h₂ * numer b - X ^ L * h₁).degree < (m : WithBot ℕ) :=
+theorem isFrequencyPadeApproximant_iff_degree_lt [DecidableEq (RatFunc K)] {h₁ h₂ : K[X]} :
+    IsFrequencyPadeApproximant m b h₁ h₂ ↔
+      h₂.Monic ∧ h₂.natDegree ≤ m ∧ h₁.degree < h₂.natDegree ∧
+      (h₂ * frequencyNumerator b - X ^ L * h₁).degree < (m : WithBot ℕ) :=
   ⟨fun h => ⟨h.monic, h.natDegree_le, h.degree_lt,
       (inftyValuation_frequencyRatFunc_sub_le_iff b h.monic).mp h.inftyValuation_le⟩,
     fun ⟨hmon, hdeg, h₁deg, hE⟩ =>
@@ -310,26 +337,24 @@ private theorem isPadeApproximant_iff_degree_lt [DecidableEq (RatFunc K)] {h₁ 
 /-- **Hankel rank and Padé approximation.** A frequency vector `b` lies in the Hankel-rank arc
 `A_m` exactly when its frequency `α` has a Padé approximant of level `m`: a monic `h₂` of degree
 `m' ≤ m` and an `h₁` of degree `< m'` with `α - h₁ / h₂ = O(T^(-L-1+m-m'))`. -/
-theorem mem_hankelArc_iff_exists_isPadeApproximant [DecidableEq (RatFunc K)] :
-    b ∈ hankelArc K L m ↔ ∃ h₁ h₂ : K[X], IsPadeApproximant m b h₁ h₂ := by
-  simp only [isPadeApproximant_iff_degree_lt]
+theorem mem_hankelArc_iff_exists_isFrequencyPadeApproximant [DecidableEq (RatFunc K)] :
+    b ∈ hankelArc K L m ↔ ∃ h₁ h₂ : K[X], IsFrequencyPadeApproximant m b h₁ h₂ := by
+  simp only [isFrequencyPadeApproximant_iff_degree_lt]
   rw [mem_hankelArc_iff_exists_monic]
   constructor
   · rintro ⟨h₂, hmon, hdeg, hcoeff⟩
     -- The numerator is the polynomial part of `h₂ α`, and the error is the remainder.
-    set h₁ := (h₂ * numer b) /ₘ X ^ L
-    have hrem : h₂ * numer b - X ^ L * h₁ = (h₂ * numer b) %ₘ X ^ L := by
+    set h₁ := (h₂ * frequencyNumerator b) /ₘ X ^ L
+    have hrem :
+        h₂ * frequencyNumerator b - X ^ L * h₁ = (h₂ * frequencyNumerator b) %ₘ X ^ L := by
       rw [modByMonic_eq_sub_mul_div]
-    have hremdeg : ((h₂ * numer b) %ₘ X ^ L).degree < L := by
-      simpa using degree_modByMonic_lt (h₂ * numer b) (monic_X_pow L)
+    have hremdeg : ((h₂ * frequencyNumerator b) %ₘ X ^ L).degree < L := by
+      simpa using degree_modByMonic_lt (h₂ * frequencyNumerator b) (monic_X_pow L)
     -- The coefficients of `h₂ · T^L α` vanish from `T^(m' + L)` on.
-    have hhigh (s : ℕ) (hs : h₂.natDegree + L ≤ s) : (h₂ * numer b).coeff s = 0 := by
-      rw [coeff_mul]
-      refine Finset.sum_eq_zero fun x hx => ?_
-      rw [Finset.mem_antidiagonal] at hx
-      rcases le_or_gt x.1 h₂.natDegree with h | h
-      · rw [coeff_numer_eq_zero b (by omega), mul_zero]
-      · rw [coeff_eq_zero_of_natDegree_lt h, zero_mul]
+    have hhigh (s : ℕ) (hs : h₂.natDegree + L ≤ s) : (h₂ * frequencyNumerator b).coeff s = 0 := by
+      rw [mul_comm]
+      exact coeff_eq_zero_of_degree_lt ((degree_mul_lt_of_degree_lt_of_natDegree_le
+        (degree_frequencyNumerator_lt b) le_rfl).trans_le (by exact_mod_cast (by omega)))
     refine ⟨h₁, h₂, hmon, hdeg, ?_, ?_⟩
     · refine degree_lt_iff_coeff_zero _ _ |>.mpr fun s hs => ?_
       have h := congrArg (·.coeff (s + L)) hrem
@@ -355,9 +380,9 @@ variable [DecidableEq (RatFunc K)] {h₁ h₂ g₁ g₂ : K[X]}
 
 /-- On the stratum `A_m ∖ A_(m-1)`, every Padé approximant of level `m` is reduced: a common factor
 of `h₁` and `h₂` could be cancelled to give an approximant of level `m - 1`. -/
-theorem IsPadeApproximant.isCoprime (h : IsPadeApproximant m b h₁ h₂)
+theorem IsFrequencyPadeApproximant.isCoprime (h : IsFrequencyPadeApproximant m b h₁ h₂)
     (hb : ∀ k < m, b ∉ hankelArc K L k) : IsCoprime h₁ h₂ := by
-  obtain ⟨hmon, hdeg, h₁deg, hE⟩ := isPadeApproximant_iff_degree_lt.mp h
+  obtain ⟨hmon, hdeg, h₁deg, hE⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h
   rw [← isRelPrime_iff_isCoprime]
   intro d hd₁ hd₂
   by_contra hd
@@ -367,46 +392,37 @@ theorem IsPadeApproximant.isCoprime (h : IsPadeApproximant m b h₁ h₂)
   have hdpos : 0 < d.natDegree := Nat.pos_of_ne_zero fun h0 =>
     hd (isUnit_iff_degree_eq_zero.mpr (by rw [degree_eq_natDegree hd0, h0, Nat.cast_zero]))
   -- Make the common factor monic and cancel it.
-  have hlc : d.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hd0
-  set e := C d.leadingCoeff⁻¹ * d with he_def
-  have he : e.Monic := monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hlc)
-  have hedeg : e.natDegree = d.natDegree := natDegree_C_mul (inv_ne_zero hlc)
-  have hed : e ∣ d := ⟨C d.leadingCoeff, by
-    rw [he_def, mul_comm (C _), mul_assoc, ← C_mul, inv_mul_cancel₀ hlc, C_1, mul_one]⟩
+  classical
+  set e := normalize d
+  have he : e.Monic := monic_normalize hd0
+  have hedeg : e.natDegree = d.natDegree := natDegree_normalize
+  have hed : e ∣ d := normalize_dvd_iff.mpr dvd_rfl
   obtain ⟨q₁, rfl⟩ := hed.trans hd₁
   obtain ⟨q₂, rfl⟩ := hed.trans hd₂
   have hq₂ : q₂.Monic := he.of_mul_monic_left hmon
   have hq₂deg : (e * q₂).natDegree = e.natDegree + q₂.natDegree := he.natDegree_mul hq₂
-  refine hb (m - 1) (by omega) (mem_hankelArc_iff_exists_isPadeApproximant.mpr
-    ⟨q₁, q₂, isPadeApproximant_iff_degree_lt.mpr ⟨hq₂, by omega, ?_, ?_⟩⟩)
-  · rcases eq_or_ne q₁ 0 with rfl | hq₁
-    · simp
-    · rw [degree_eq_natDegree (mul_ne_zero he.ne_zero hq₁), Nat.cast_lt,
-        natDegree_mul he.ne_zero hq₁, hq₂deg] at h₁deg
-      rw [degree_eq_natDegree hq₁, Nat.cast_lt]
-      omega
-  · rw [show e * q₂ * numer b - X ^ L * (e * q₁) = e * (q₂ * numer b - X ^ L * q₁) by ring] at hE
-    rcases eq_or_ne (q₂ * numer b - X ^ L * q₁) 0 with h0 | h0
-    · simp [h0]
-    · rw [degree_eq_natDegree (mul_ne_zero he.ne_zero h0), Nat.cast_lt,
-        natDegree_mul he.ne_zero h0] at hE
-      rw [degree_eq_natDegree h0, Nat.cast_lt]
-      omega
+  refine hb (m - 1) (by omega) (mem_hankelArc_iff_exists_isFrequencyPadeApproximant.mpr
+    ⟨q₁, q₂, isFrequencyPadeApproximant_iff_degree_lt.mpr ⟨hq₂, by omega, ?_, ?_⟩⟩)
+  · have h := degree_lt_of_monic_mul he h₁deg
+    rwa [hq₂deg, Nat.add_sub_cancel_left] at h
+  · rw [show e * q₂ * frequencyNumerator b - X ^ L * (e * q₁) =
+      e * (q₂ * frequencyNumerator b - X ^ L * q₁) by ring] at hE
+    exact (degree_lt_of_monic_mul he hE).trans_le (by exact_mod_cast (by omega))
 
 /-- On the stratum `A_m ∖ A_(m-1)`, a Padé approximant of level `m` whose denominator has degree
 `m' < m` has error of valuation exactly `-L-1+m-m'`: the coefficient of `T^(-L-1+m-m')` in
 `α - h₁ / h₂` is nonzero. -/
-theorem IsPadeApproximant.inftyValuation_eq (h : IsPadeApproximant m b h₁ h₂)
+theorem IsFrequencyPadeApproximant.inftyValuation_eq (h : IsFrequencyPadeApproximant m b h₁ h₂)
     (hb : ∀ k < m, b ∉ hankelArc K L k) (hlt : h₂.natDegree < m) :
     RatFunc.inftyValuation K (frequencyRatFunc b -
         algebraMap K[X] (RatFunc K) h₁ / algebraMap K[X] (RatFunc K) h₂) =
       WithZero.exp ((m : ℤ) - h₂.natDegree - L - 1) := by
-  obtain ⟨hmon, -, h₁deg, hE⟩ := isPadeApproximant_iff_degree_lt.mp h
+  obtain ⟨hmon, -, h₁deg, hE⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h
   -- A smaller error would make `(h₁, h₂)` an approximant of level `m - 1`.
-  have hE' : ¬(h₂ * numer b - X ^ L * h₁).degree < ((m - 1 : ℕ) : WithBot ℕ) := fun hE' =>
-    hb (m - 1) (by omega) (mem_hankelArc_iff_exists_isPadeApproximant.mpr
-      ⟨h₁, h₂, isPadeApproximant_iff_degree_lt.mpr ⟨hmon, by omega, h₁deg, hE'⟩⟩)
-  have hE0 : h₂ * numer b - X ^ L * h₁ ≠ 0 := by
+  have hE' : ¬(h₂ * frequencyNumerator b - X ^ L * h₁).degree < ((m - 1 : ℕ) : WithBot ℕ) :=
+    fun hE' => hb (m - 1) (by omega) (mem_hankelArc_iff_exists_isFrequencyPadeApproximant.mpr
+      ⟨h₁, h₂, isFrequencyPadeApproximant_iff_degree_lt.mpr ⟨hmon, by omega, h₁deg, hE'⟩⟩)
+  have hE0 : h₂ * frequencyNumerator b - X ^ L * h₁ ≠ 0 := by
     rintro h0
     exact hE' (by simp [h0])
   rw [degree_eq_natDegree hE0, Nat.cast_lt] at hE hE'
@@ -417,27 +433,24 @@ theorem IsPadeApproximant.inftyValuation_eq (h : IsPadeApproximant m b h₁ h₂
 
 /-- **Uniqueness of the reduced Padé approximant.** For `2 m ≤ L`, on the stratum
 `A_m ∖ A_(m-1)` two Padé approximants of level `m` coincide. -/
-theorem IsPadeApproximant.unique (h : IsPadeApproximant m b h₁ h₂)
-    (h' : IsPadeApproximant m b g₁ g₂) (hmL : 2 * m ≤ L) (hb : ∀ k < m, b ∉ hankelArc K L k) :
-    h₁ = g₁ ∧ h₂ = g₂ := by
+theorem IsFrequencyPadeApproximant.unique (h : IsFrequencyPadeApproximant m b h₁ h₂)
+    (h' : IsFrequencyPadeApproximant m b g₁ g₂) (hmL : 2 * m ≤ L)
+    (hb : ∀ k < m, b ∉ hankelArc K L k) : h₁ = g₁ ∧ h₂ = g₂ := by
   have hc := h.isCoprime hb
   have hc' := h'.isCoprime hb
-  obtain ⟨hmon, hdeg, -, hE⟩ := isPadeApproximant_iff_degree_lt.mp h
-  obtain ⟨hmon', hdeg', -, hE'⟩ := isPadeApproximant_iff_degree_lt.mp h'
+  obtain ⟨hmon, hdeg, -, hE⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h
+  obtain ⟨hmon', hdeg', -, hE'⟩ := isFrequencyPadeApproximant_iff_degree_lt.mp h'
   -- `T^L (h₁ g₂ - g₁ h₂)` is a combination of the two errors, of degree `< 2 m ≤ L`.
-  have hmul {p q : K[X]} (hp : p.natDegree ≤ m) (hq : q.degree < (m : WithBot ℕ)) :
-      (p * q).degree < (L : WithBot ℕ) := by
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · rw [degree_eq_natDegree hq0, Nat.cast_lt] at hq
-      exact degree_le_natDegree.trans_lt (Nat.cast_lt.mpr ((natDegree_mul_le).trans_lt (by omega)))
+  have hmL' : ((m + m : ℕ) : WithBot ℕ) ≤ L := by exact_mod_cast (by omega : m + m ≤ L)
   have hcross : h₁ * g₂ = g₁ * h₂ := by
     rw [← sub_eq_zero]
     by_contra hne
     have hlt : (X ^ L * (h₁ * g₂ - g₁ * h₂)).degree < (L : WithBot ℕ) := by
-      rw [show X ^ L * (h₁ * g₂ - g₁ * h₂) = h₂ * (g₂ * numer b - X ^ L * g₁) -
-          g₂ * (h₂ * numer b - X ^ L * h₁) by ring]
-      exact (degree_sub_le _ _).trans_lt (max_lt (hmul hdeg hE') (hmul hdeg' hE))
+      rw [show X ^ L * (h₁ * g₂ - g₁ * h₂) = (g₂ * frequencyNumerator b - X ^ L * g₁) * h₂ -
+          (h₂ * frequencyNumerator b - X ^ L * h₁) * g₂ by ring]
+      exact (degree_sub_le _ _).trans_lt (max_lt
+        ((degree_mul_lt_of_degree_lt_of_natDegree_le hE' hdeg).trans_le hmL')
+        ((degree_mul_lt_of_degree_lt_of_natDegree_le hE hdeg').trans_le hmL'))
     rw [degree_mul, degree_X_pow, degree_eq_natDegree hne, ← Nat.cast_add, Nat.cast_lt] at hlt
     omega
   have h₂g₂ : h₂ = g₂ := eq_of_monic_of_associated hmon hmon' (associated_of_dvd_dvd
@@ -448,10 +461,10 @@ theorem IsPadeApproximant.unique (h : IsPadeApproximant m b h₁ h₂)
 
 /-- For `2 m ≤ L`, every frequency vector on the stratum `A_m ∖ A_(m-1)` has exactly one Padé
 approximant of level `m`. -/
-theorem existsUnique_isPadeApproximant (hmL : 2 * m ≤ L) (hbm : b ∈ hankelArc K L m)
+theorem existsUnique_isFrequencyPadeApproximant (hmL : 2 * m ≤ L) (hbm : b ∈ hankelArc K L m)
     (hb : ∀ k < m, b ∉ hankelArc K L k) :
-    ∃! p : K[X] × K[X], IsPadeApproximant m b p.1 p.2 := by
-  obtain ⟨h₁, h₂, h⟩ := mem_hankelArc_iff_exists_isPadeApproximant.mp hbm
+    ∃! p : K[X] × K[X], IsFrequencyPadeApproximant m b p.1 p.2 := by
+  obtain ⟨h₁, h₂, h⟩ := mem_hankelArc_iff_exists_isFrequencyPadeApproximant.mp hbm
   exact ⟨(h₁, h₂), h, fun p hp => Prod.ext (hp.unique h hmL hb).1 (hp.unique h hmL hb).2⟩
 
 end Arc
@@ -476,16 +489,16 @@ example : ![(1 : ℚ), 2, 4] ∈ hankelArc ℚ 3 1 := by
 
 /-- Uniqueness fails above `L / 2`: for `L = 3` the vector `b = (1, 0, 1)` lies on `A_2 ∖ A_1`,
 and both `T / (T² - 1)` and `(T + 1) / (T² + T - 1)` are Padé approximants of level `2`, so the
-hypothesis `2 m ≤ L` of `IsPadeApproximant.unique` cannot be dropped. -/
+hypothesis `2 m ≤ L` of `IsFrequencyPadeApproximant.unique` cannot be dropped. -/
 example [DecidableEq (RatFunc ℚ)] : ![(1 : ℚ), 0, 1] ∉ hankelArc ℚ 3 1 ∧
-    IsPadeApproximant 2 ![(1 : ℚ), 0, 1] X (X ^ 2 - 1) ∧
-    IsPadeApproximant 2 ![(1 : ℚ), 0, 1] (X + 1) (X ^ 2 + X - 1) := by
-  have hn : numer ![(1 : ℚ), 0, 1] = X ^ 2 + 1 := by
-    simp [numer, Fin.sum_univ_succ, ← C_mul_X_pow_eq_monomial]
+    IsFrequencyPadeApproximant 2 ![(1 : ℚ), 0, 1] X (X ^ 2 - 1) ∧
+    IsFrequencyPadeApproximant 2 ![(1 : ℚ), 0, 1] (X + 1) (X ^ 2 + X - 1) := by
+  have hn : frequencyNumerator ![(1 : ℚ), 0, 1] = X ^ 2 + 1 := by
+    simp [frequencyNumerator, Fin.sum_univ_succ, ← C_mul_X_pow_eq_monomial]
   have hd₁ : (X ^ 2 - 1 : ℚ[X]).natDegree = 2 := by compute_degree!
   have hd₂ : (X ^ 2 + X - 1 : ℚ[X]).natDegree = 2 := by compute_degree!
-  refine ⟨fun hb => ?_, isPadeApproximant_iff_degree_lt.mpr ⟨?_, ?_, ?_, ?_⟩,
-    isPadeApproximant_iff_degree_lt.mpr ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨fun hb => ?_, isFrequencyPadeApproximant_iff_degree_lt.mpr ⟨?_, ?_, ?_, ?_⟩,
+    isFrequencyPadeApproximant_iff_degree_lt.mpr ⟨?_, ?_, ?_, ?_⟩⟩
   · obtain ⟨c, hc, hker⟩ := mem_hankelArc_iff_exists_mulVec_eq_zero.mp hb
     have h₀ : c 0 = 0 := by
       simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_succ] using congrFun hker 0
