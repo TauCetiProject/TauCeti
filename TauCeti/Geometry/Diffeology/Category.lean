@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.InternalCurrying
 public import Mathlib.Geometry.Manifold.Category.MfldCat.OfModel
 public import TauCeti.Geometry.Diffeology.Functional
-public import TauCeti.Geometry.Diffeology.Manifold
+public import TauCeti.Geometry.Diffeology.ContMDiffMap
 import Mathlib.CategoryTheory.Elementwise
 
 /-!
@@ -435,39 +435,28 @@ open scoped ContDiff Manifold
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- A smooth map of manifolds is diffeologically smooth for the manifold diffeologies. -/
-def mfldHom {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) :
-    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
-    DSmoothMap M N :=
-  letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
-  ⟨f.hom, f.hom.contMDiff.dSmooth⟩
-
-/-- The smooth map underlying `mfldHom E f` is `f`. -/
-@[simp]
-theorem mfldHom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) (x : M) :
-    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
-    mfldHom E f x = f.hom x :=
-  (rfl)
-
 /-- Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
 diffeologies. -/
 @[expose, simps obj]
 def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
   obj M := @of M (manifoldDiffeology E M)
-  map f := ⟨mfldHom E f⟩
+  map {M N} f :=
+    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+    ⟨f.hom.toDSmoothMap⟩
   map_id M := by
     let := manifoldDiffeology E M
-    exact Hom.ext (DSmoothMap.ext fun x ↦ (DSmoothMap.id_apply x).symm)
+    exact Hom.ext (DSmoothMap.ext fun x ↦
+      (ContMDiffMap.toDSmoothMap_apply _ x).trans (DSmoothMap.id_apply x).symm)
   map_comp {M N P} f g := by
     let := manifoldDiffeology E M; let := manifoldDiffeology E N; let := manifoldDiffeology E P
-    exact Hom.ext (DSmoothMap.ext fun x ↦
-      (DSmoothMap.comp_apply (mfldHom E g) (mfldHom E f) x).symm)
+    exact Hom.ext (ContMDiffMap.toDSmoothMap_comp g.hom f.hom)
 
 /-- The image of a smooth map under `ofMfld E` is the map itself. -/
 @[simp]
 theorem ofMfld_map_hom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N)
     (x : M) : ((ofMfld E).map f).hom x = f.hom x :=
-  (rfl)
+  letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+  ContMDiffMap.toDSmoothMap_apply f.hom x
 
 /-- Manifolds form a full subcategory of diffeological spaces: diffeological smoothness between
 manifold diffeologies is manifold smoothness (`TauCeti.dSmooth_iff_contMDiff`). -/
@@ -478,6 +467,10 @@ def fullyFaithfulOfMfld : (ofMfld.{u} E).FullyFaithful where
     -- restates it as a map `M → N`, so that the charted-space instances on `M` and `N` apply.
     have hf : DSmooth (fun x : M ↦ id (α := N) (f.hom x)) := f.hom.dSmooth
     ModelWithCorners.MfldCat.ofHom ⟨fun x : M ↦ id (α := N) (f.hom x), hf.contMDiff (E := E)⟩
+  map_preimage {M N} _ := by
+    let := manifoldDiffeology E M; let := manifoldDiffeology E N
+    exact Hom.ext (DSmoothMap.ext fun x : M ↦
+      ContMDiffMap.toDSmoothMap_apply (E := E) (F := E) (M := M) (N := N) _ x)
 
 instance : (ofMfld.{u} E).Full :=
   (fullyFaithfulOfMfld E).full
