@@ -25,16 +25,18 @@ public section
 noncomputable section
 
 open Set TauCeti ConvexTable
+open scoped ContDiff
 
 namespace TauCeti.Examples.ConvexTableMonotoneTwist
 
 variable (R : ℝ) [Fact (0 < 2 * Real.pi * R)]
 
-/-- The billiard lift of the circle is a monotone twist map of the open strip. -/
+/-- The billiard lift of the circle, as a `C^∞` diffeomorphism of the open strip, is a monotone
+twist map of the open strip. -/
 example :
     IsMonotoneTwistMap (2 * Real.pi * R) (Ioo 0 Real.pi)
-      (circle R).billiardLiftOpenPartialHomeomorph :=
-  (circle R).isMonotoneTwistMap_billiardLift le_top
+      ((circle R).billiardLiftPartialDiffeomorph (n := ∞) (by simp)).toOpenPartialHomeomorph :=
+  (circle R).isMonotoneTwistMap_billiardLift le_top _
 
 /-- On the circle, `∂s₁/∂δ = 2R` at every point of the strip. -/
 example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :

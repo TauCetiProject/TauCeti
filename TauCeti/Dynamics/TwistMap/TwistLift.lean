@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Instances.AddCircle.Annulus
+import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Order.Monotone.Basic
@@ -44,6 +45,8 @@ the strip is empty.
   `TauCeti.IsTwistLift.image_annulusHomeomorphOfLift_eq_right`). The general facts about
   homeomorphisms of the strip commuting with the deck translation are in
   `TauCeti.Topology.Instances.AddCircle.Annulus`.
+* `TauCeti.IsTwistLift.snd_apply_toIcoMod`: for `ℓ > 0`, the height of the image of `(x, y)` only
+  depends on `x` modulo `ℓ`.
 * `TauCeti.IsTwistLift.strictAnti_fst_symm_apply`: for `ℓ ≠ 0`, the inverse of a positive twist
   lift twists negatively, and `TauCeti.isTwistLift_symm_iff`: for `ℓ ≠ 0`, a homeomorphism is a
   negative twist lift exactly when its inverse is a positive one.
@@ -106,6 +109,13 @@ theorem snd_apply_of_mem_boundary {y : Icc a b} (hy : (y : ℝ) = a ∨ (y : ℝ
   rcases hy with hy | hy
   · exact Subtype.ext ((hF.snd_apply_of_eq_left (x, y) hy).trans hy.symm)
   · exact Subtype.ext ((hF.snd_apply_of_eq_right (x, y) hy).trans hy.symm)
+
+/-- For a positive period, the height of the image of `(x, y)` only depends on `x` modulo `ℓ`: it
+is the height of the image of `(x', y)`, where `x' ∈ [0, ℓ)` is the reduction of `x` modulo `ℓ`. -/
+theorem snd_apply_toIcoMod (hℓ : 0 < ℓ) (x : ℝ) (y : Icc a b) :
+    (F (x, y)).2 = (F (toIcoMod hℓ 0 x, y)).2 := by
+  conv_lhs => rw [← toIcoMod_add_toIcoDiv_zsmul hℓ 0 x, zsmul_eq_mul]
+  rw [apply_add_int_mul_of_apply_add hF.apply_add_period]
 
 /-- For a nonzero period, a twist lift is strictly increasing along each boundary line: the induced
 map of each boundary circle preserves its direction. -/
