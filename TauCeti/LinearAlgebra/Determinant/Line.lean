@@ -240,10 +240,8 @@ theorem detLineCongr_eq_det_toMatrix_smul {n : ℕ} (e : V ≃ₗ[R] W) (b : Bas
   refine Subtype.ext ?_
   have h := congrArg Subtype.val (b'.exteriorPower_ιMulti_eq_det_smul (e ∘ b))
   simp only [Submodule.coe_smul, exteriorPower.ιMulti_apply_coe] at h
-  rw [coe_detLineCongr_of_coe_eq_ιMulti e hx, Submodule.coe_smul, hy, h, Basis.det_apply]
-  congr 2
-  ext i j
-  simp [Basis.toMatrix_apply, LinearMap.toMatrix_apply]
+  rw [coe_detLineCongr_of_coe_eq_ιMulti e hx, Submodule.coe_smul, hy, h, ← Basis.coe_map,
+    Basis.det_map_eq_det_toMatrix]
 
 @[simp]
 theorem detLineCongr_refl : detLineCongr (LinearEquiv.refl R V) = LinearEquiv.refl R _ := by

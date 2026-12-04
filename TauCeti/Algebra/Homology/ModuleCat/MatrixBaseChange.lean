@@ -73,6 +73,9 @@ a field `F`, the base change along the identity of `F` is acyclic exactly when `
   coordinate base change of a chain map.
 * `HomologicalComplex.matrixBaseChangeMap_id`, `HomologicalComplex.matrixBaseChangeMap_comp`: the
   coordinate base change of chain maps preserves identities and composites.
+* `HomologicalComplex.toMatrix_matrixBaseChangeMap_id`,
+  `HomologicalComplex.det_toMatrix_matrixBaseChangeMap_id`: the matrix and determinant of the
+  coordinate base change of the identity from one family of bases to another.
 * `HomologicalComplex.matrixBaseChange_d_apply_semilinearMap`,
   `HomologicalComplex.matrixBaseChangeMap_f_apply_semilinearMap`: the coordinate maps intertwine the
   differentials and the chain maps with their base changes.
@@ -226,6 +229,23 @@ theorem matrixBaseChangeMap_id :
   apply (LinearMap.toMatrix (C.matrixBaseChangeBasis c φ i)
     (C.matrixBaseChangeBasis c φ i)).injective
   simp
+
+/-- The matrix of the coordinate base change of the identity of `C`, from the bases `c'` to the
+bases `c`, is the image under `φ` of the matrix of `c' i` in `c i`. -/
+theorem toMatrix_matrixBaseChangeMap_id (c' : ∀ i, Basis (Fin (n i)) A (C.X i)) (i : ι) :
+    LinearMap.toMatrix (C.matrixBaseChangeBasis c' φ i) (C.matrixBaseChangeBasis c φ i)
+        ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom =
+      ((c i).toMatrix (c' i)).map φ := by
+  rw [toMatrix_matrixBaseChangeMap_f, id_f, ModuleCat.hom_id,
+    LinearMap.toMatrix_id_eq_basis_toMatrix]
+
+/-- The determinant of the coordinate base change of the identity of `C`, from the bases `c'` to
+the bases `c`, is the image under `φ` of the determinant of `c' i` with respect to `c i`. -/
+theorem det_toMatrix_matrixBaseChangeMap_id (c' : ∀ i, Basis (Fin (n i)) A (C.X i)) (i : ι) :
+    (LinearMap.toMatrix (C.matrixBaseChangeBasis c' φ i) (C.matrixBaseChangeBasis c φ i)
+        ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom).det =
+      φ ((c i).det (c' i)) := by
+  rw [toMatrix_matrixBaseChangeMap_id, Basis.det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- The coordinate base change of a composite of chain maps is the composite of their coordinate
 base changes. -/
