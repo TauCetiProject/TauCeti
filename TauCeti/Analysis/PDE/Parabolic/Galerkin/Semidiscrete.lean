@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The spatially semidiscrete parabolic problem

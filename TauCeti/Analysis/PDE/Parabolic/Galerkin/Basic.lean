@@ -14,7 +14,6 @@ import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteDimensional
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Galerkin approximations of linear parabolic equations
