@@ -82,7 +82,7 @@ theorem coeff_bigradedFullyBlockedHomologyPoincareSeries_of_intertwining
     simp only [fullyBlockedCyclesEquivOfIntertwining_apply]
     exact G.map_bigradedChainInclusion_bigradedChainProjection_of_injective G' e.toLinearMap hφ
       (fun x y hy => by
-        rw [LinearEquiv.coe_coe, heσ, Finsupp.single_apply, ite_eq_right_iff]
+        rw [LinearEquiv.coe_toLinearMap, heσ, Finsupp.single_apply, ite_eq_right_iff]
         rintro rfl
         exact absurd (hσ x) hy)
       g z

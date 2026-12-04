@@ -233,11 +233,11 @@ private theorem isComplexPositiveDetLine_detLineStabilizationEquiv
     (g := (parameterProj D₁ D₂ : (D₁.coprod D₂).ker →ₗ[ℂ] Λ)) (h := parameterToCoker D₁ D₂)
     (kerEquiv D₁) eB (cokerEquiv D₁).symm ?_ ?_ ?_ ht
   · exact LinearMap.ext fun x ↦ Subtype.ext (by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe,
         LinearMap.restrictScalars_apply, kerCoprodHom_apply, heB, coe_kerEquiv_apply])
   · exact LinearMap.ext fun x ↦ by simp [parameterProj_apply, heB]
   · refine LinearMap.ext fun l ↦ ?_
-    rw [LinearMap.comp_apply, eq_comm, LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq,
+    rw [LinearMap.comp_apply, eq_comm, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq,
       LinearMap.restrictScalars_apply, parameterToCoker_apply, parameterToCoker_apply,
       Submodule.mkQ_apply, Submodule.mkQ_apply, cokerEquiv_mk, coe_restrictScalars']
 

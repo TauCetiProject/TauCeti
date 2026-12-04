@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -35,6 +36,13 @@ applies.
 
 ## Main results
 
+* In the namespace `TauCeti.SmoothTwoForm`,
+  `tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`: the energy
+  densities of maps on varying domains, extended by zero, converge with the maps.
+* In the namespace `TauCeti.SmoothTwoForm`,
+  `integrableOn_floerEnergyDensity_and_setIntegral_le_of_eventually_subset`: the limit of maps on
+  varying domains with nonnegative energy densities and energies at most `E₀` has energy at most
+  `E₀`, by Fatou's lemma along the domains (`TauCeti.integrableOn_and_setIntegral_le_of_tendsto`).
 * In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`: the
   energy of the limit and of the bubbling points, for solutions on varying domains.
@@ -60,14 +68,18 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {e : M → F} {K : Set M}
 
 omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
-/-- **The energy densities of solutions on varying domains converge.** Under the hypotheses of
-the energy accounting on varying domains,
-`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`, the
-energy densities of the `uₙ` for `K_{pₙ}`, extended by zero off the domains `Ωₙ`, converge to that
-of `v` for `K_{p₀}` locally uniformly on `S`: on a disc about each point of `S` contained in the
-domains of the tail of the sequence, this is
-`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric` for the tail. -/
-private theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
+/-- **The energy densities of maps on varying domains converge.** Let the perturbations `K_{s,p}`,
+`K_{t,p}`, the compact set `K ⊆ M`, the map `e : M → F`, the parameters `pₙ → p₀` and the open
+set `S` be as in `tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric`. Let `uₙ` be
+differentiable maps on sets `Ωₙ` with values in `K`, such that every point of `S` has a
+neighbourhood which eventually lies in the `Ωₙ`, and let `v` be `C¹` on `S` with values in `K`. If
+the `uₙ` converge to `v` on `S` in `C¹`, locally uniformly through `e` and, in every chart at a
+point of `K`, with their derivatives, then the energy densities of the `uₙ` for `K_{pₙ}`, extended
+by zero off the domains `Ωₙ`, converge to that of `v` for `K_{p₀}` locally uniformly on `S`: on a
+disc about each point of `S` contained in the domains of the tail of the sequence, this is
+`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric` for the tail. No Floer equation
+is assumed. -/
+theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
     {P : Type*} [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))}
     (hK : IsCompact K)
     (hXs : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
@@ -109,6 +121,47 @@ private theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventu
     exact h.congr fun n z hz ↦ (indicator_of_mem (hBΩ n hz) _).symm
   choose! B hBo hyB hB using hloc
   exact (tendstoLocallyUniformlyOn_biUnion hBo hB).mono fun y hy ↦ mem_biUnion hy (hyB y hy)
+
+omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
+/-- **The energy of the limit of Floer solutions on exhausting domains.** Let the perturbations
+`K_{s,p}`, `K_{t,p}`, the compact set `K ⊆ M`, the map `e : M → F`, the parameters `pₖ → p₀`, the
+open set `S`, the maps `uₖ` on the domains `Uₖ` and their limit `v` on `S` be as in
+`tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`, and let moreover the
+domains `Uₖ` be measurable and the energy densities `ρ(uₖ)` for `K_{pₖ}` be nonnegative and
+integrable on `Uₖ`, with `∫_{Uₖ} ρ(uₖ) ≤ E₀`; this holds for Floer solutions of energy at most
+`E₀` for structures tamed by `ω` (`TauCeti.SmoothTwoForm.floerEnergyDensity_nonneg`). Then the
+energy density of the limit `v` for `K_{p₀}` is integrable over `S`, and `∫_S ρ(v) ≤ E₀`: no
+energy is created in the limit. -/
+theorem integrableOn_floerEnergyDensity_and_setIntegral_le_of_eventually_subset {P : Type*}
+    [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))} (hK : IsCompact K)
+    (hXs : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) (hSW : ∀ z ∈ S, W ∈ 𝓝 (p₀, z))
+    {U : ℕ → Set (ℝ × ℝ)} (hU : ∀ k, MeasurableSet (U k))
+    (hUS : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∀ᶠ k in atTop, N ⊆ U k) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ k, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u k) (U k)) (huK : ∀ k, MapsTo (u k) (U k) K)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (Ks (p k)) (Kt (p k)) (u k)) (U k))
+    (hf0 : ∀ k, ∀ y ∈ U k, 0 ≤ ω.floerEnergyDensity (Ks (p k)) (Kt (p k)) (u k) y) {E₀ : ℝ}
+    (hE : ∀ k, ∫ y in U k, ω.floerEnergyDensity (Ks (p k)) (Kt (p k)) (u k) y ≤ E₀)
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hdconv : ∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    IntegrableOn (ω.floerEnergyDensity (Ks p₀) (Kt p₀) v) S ∧
+      ∫ y in S, ω.floerEnergyDensity (Ks p₀) (Kt p₀) v y ≤ E₀ := by
+  -- Every point of `S` eventually lies in the domains, where the extension by zero is the density.
+  have hsU (y : ℝ × ℝ) (hy : y ∈ S) : ∀ᶠ k in atTop, y ∈ U k :=
+    let ⟨_, hN, hNU⟩ := hUS y hy
+    hNU.mono fun _ hk ↦ hk (mem_of_mem_nhds hN)
+  exact TauCeti.integrableOn_and_setIntegral_le_of_tendsto (.of_forall hU) (.of_forall hint)
+    (.of_forall fun k ↦ ae_restrict_of_forall_mem (hU k) (hf0 k)) (.of_forall hE)
+    (ae_restrict_of_forall_mem hS.measurableSet fun y hy ↦ ⟨hsU y hy,
+      ((tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset hK hXs hXt he
+        he_inj hS hp hSW hUS hu huK hv hvK hconv hdconv).tendsto_at hy).congr'
+          ((hsU y hy).mono fun _ hk ↦ indicator_of_mem hk _)⟩)
 
 namespace IsNondegenerate
 

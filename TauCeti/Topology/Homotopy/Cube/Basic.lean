@@ -300,7 +300,7 @@ theorem _root_.GenLoop.apply_symm_of_mem_prodBoundary {X : Type*} [TopologicalSp
 loop on `I^(Option N)` through `TauCeti.piOptionEquivProdHomeomorph`. -/
 def _root_.GenLoop.ofProd {X : Type*} [TopologicalSpace X] {x : X} (c : C(I × I^N, X))
     (hc : ∀ y ∈ Cube.prodBoundary N, c y = x) : Ω^ (Option N) X x :=
-  ⟨c.comp (piOptionEquivProdHomeomorph fun _ : Option N => I), fun _ hz =>
+  ⟨c.comp (piOptionEquivProdHomeomorph fun _ : Option N => I).toContinuousMap, fun _ hz =>
     hc _ (piOptionEquivProdHomeomorph_mem_prodBoundary_iff.2 hz)⟩
 
 @[simp]

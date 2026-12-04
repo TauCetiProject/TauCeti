@@ -48,13 +48,19 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
-  conjugation, and `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+  conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
+  `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
+* `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
+  `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
+  map of complex conjugation.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
   fields are compatible along the map of rings of integers.
+* `NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul`: mapping an ideal of `𝓞 K` by
+  `ringOfIntegersComplexConj K` agrees with the Galois action `complexConj K • I`.
 * `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
   itself, as a membership in the submodule `1` of `K`.
 * `NumberField.IsCMField.div_complexConj_mul_complexConj_div_complexConj_eq_one`: for a unit `x`,
@@ -69,6 +75,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
   integer of a CM number field.
+* `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
+  subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 
 ## References
 
@@ -121,6 +129,11 @@ conjugation. -/
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
 
+/-- Complex conjugation on a CM field is not the identity. -/
+theorem _root_.TauCeti.NumberField.IsCMField.exists_star_ne_self : ∃ z : K, star z ≠ z := by
+  by_contra! h
+  exact complexConj_ne_one K (AlgEquiv.ext fun z ↦ (star_eq_complexConj z).symm.trans (h z))
+
 variable {K} in
 /-- Elements `x` and `a` of a CM field satisfy `star x * x = a` exactly when, under one complex
 embedding `φ`, `star (φ x) * φ x = φ a`. -/
@@ -168,6 +181,30 @@ theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
 
+variable {K} in
+/-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
+theorem units_map_mapRingEquiv_complexConj :
+    Units.map (RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv).toMonoidHom =
+      (unitsComplexConj K).toMonoidHom :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- The unit map induced by complex conjugation sends `u` to `unitsComplexConj K u`. -/
+@[simp]
+theorem units_map_mapRingEquiv_complexConj_apply (u : (𝓞 K)ˣ) :
+    Units.map ((RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv : 𝓞 K →+* 𝓞 K) :
+      𝓞 K →* 𝓞 K) u = unitsComplexConj K u :=
+  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
+  rfl
+
+variable {K} in
+/-- Complex conjugation on the units of `𝓞 K` is an involution. -/
+@[simp]
+theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
+    unitsComplexConj K (unitsComplexConj K u) = u :=
+  Units.ext <| RingOfIntegers.ext <| by simp
+
 section Pow
 
 variable {K}
@@ -192,6 +229,11 @@ theorem mul_complexConj_eq_one_of_pow_eq {β x : K} {n : ℕ} (hn : n ≠ 0) (h�
   apply φ.injective
   rw [map_mul, complexEmbedding_complexConj, h, map_one,
     mul_inv_cancel₀ ((map_ne_zero φ).2 hβ0)]
+
+/-- Complex conjugation inverts roots of unity in a CM field. -/
+theorem complexConj_eq_inv_of_pow_eq_one {ζ : K} {n : ℕ} (hn : n ≠ 0) (hζ : ζ ^ n = 1) :
+    complexConj K ζ = ζ⁻¹ :=
+  eq_inv_of_mul_eq_one_right (mul_complexConj_eq_one_of_pow_eq hn hζ (by simp))
 
 /-- A root of unity `ζ` in the ring of integers of a CM field satisfies `ζ * conj ζ = 1`. -/
 theorem mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one {ζ : 𝓞 K} {n : ℕ} (hn : n ≠ 0)
@@ -268,6 +310,18 @@ theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [Number
   simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
 
+open scoped Pointwise in
+/-- Mapping an ideal of `𝓞 K` by `ringOfIntegersComplexConj K` agrees with the Galois action
+of `complexConj K`. -/
+theorem map_ringOfIntegersComplexConj_eq_smul (I : Ideal (𝓞 K)) :
+    I.map (ringOfIntegersComplexConj K) = complexConj K • I := by
+  rw [Ideal.pointwise_smul_def]
+  refine congrArg (fun f : 𝓞 K →+* 𝓞 K ↦ I.map f)
+    (RingHom.ext fun x ↦ FaithfulSMul.algebraMap_injective (𝓞 K) K ?_)
+  simp only [MulSemiringAction.toRingHom_apply, algebraMap_smul_eq_apply,
+    ← RingOfIntegers.coe_eq_algebraMap]
+  exact coe_ringOfIntegersComplexConj K x
+
 /-- Complex conjugation maps the integers of a CM number field to integers: the conjugate of an
 element of `𝓞 K` lies in the submodule `1 = 𝓞 K` of `K`. -/
 theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
@@ -275,5 +329,13 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
   refine Submodule.mem_one.mpr ⟨ringOfIntegersComplexConj K x, ?_⟩
   rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
     coe_ringOfIntegersComplexConj]
+
+/-- For a CM field `K` of degree `2` over `ℚ` (an imaginary quadratic field), its maximal real
+subfield has degree `1` over `ℚ`. -/
+theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
+    Module.finrank ℚ (maximalRealSubfield K) = 1 := by
+  have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
+  rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
+  omega
 
 end NumberField.IsCMField

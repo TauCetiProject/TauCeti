@@ -63,6 +63,7 @@ public section
 
 open scoped MatrixGroups
 open UpperHalfPlane ModularGroup
+open _root_.UpperHalfPlane (I)
 
 namespace TauCeti.ModularGroup
 

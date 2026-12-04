@@ -194,7 +194,7 @@ theorem summable_norm_smul_sub_pow_of_le_radius {A : Type*} [NormedRing A] [Norm
       (add_comm z₀ w).symm ▸ spectrum.add_mem_iff.mpr (by simpa [b, neg_add_eq_sub] using hw)
     have hw_lt : (‖w‖₊ : ℝ≥0∞) < r := by
       have hmem := ha hzw
-      rwa [Metric.mem_eball, edist_nndist, nnDist_eq_nnNorm, add_sub_cancel_left] at hmem
+      rwa [Metric.mem_eball, eDist_nnDist, nnDist_eq_nnNorm, add_sub_cancel_left] at hmem
     have hspec : spectralRadius ℂ b < r := hw_eq ▸ hw_lt
     obtain ⟨ρ, hρ_gt, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hspec
     rw [spectrum.spectralRadius_eq_gelfandRadius,

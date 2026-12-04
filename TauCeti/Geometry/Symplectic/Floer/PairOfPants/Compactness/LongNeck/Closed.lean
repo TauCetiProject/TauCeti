@@ -77,6 +77,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   perturbation.
 * `Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex`: the capped structures of a
   fixed neck length are `C²` in the charts of `M`.
+* `Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`: so is the pair-of-pants
+  structure, on the pair of pants.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -93,8 +95,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 In each case the parameters `Rₖ` need not be bounded. The cylindrical ends of the PSS planes below
 their caps, the bubbles at the bubbling points, the Floer cylinders that break off along the three
-necks and the pole `∞` are not treated here. For smooth solutions, the limits are Floer solutions of
-the limit data and the convergence holds in `C¹`, by
+necks and the pole `∞` are not treated here. The PSS plane pieces including their cylindrical
+ends are in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Plane`. For smooth
+solutions, the limits are Floer solutions of the limit data and the convergence holds in `C¹`, by
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Regularity`.
 
 ## References
@@ -340,6 +343,40 @@ theorem Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex {ω : S
     (J := fun z ↦ h₀.cappedAlmostComplex J hJ 1 L (equivRealProdCLM.symm z))
     (fun z _ x ↦ (h₀.contMDiff_cappedAlmostComplex J hJ hJp hJs contMDiff_const contMDiff_const
       ((equivRealProdCLM.symm.contDiff.contMDiff).comp contMDiff_fst) contMDiff_snd) (z, x)) α
+
+/-- **The pair-of-pants structure is `C²` in the charts of `M`.** A family of structures on the
+plane chart which agrees on the pair of pants `S` with the pair-of-pants structure
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`, read in the chart at every
+point of `M`, is `C²` on `S` times the chart target, for period-one end structures which are `C²` on
+`ℝ × M`. Near each point of `S` it is a capped structure of a fixed neck length
+(`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex_eq_pairOfPantsAlmostComplex`). -/
+theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
+    {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
+      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
+    (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) := by
+  refine contDiffOn_of_locally_contDiffOn fun p hp ↦ ?_
+  obtain ⟨T, hT⟩ := exists_subset_interior_truncation (C := {equivRealProdCLM.symm p.1})
+    isCompact_singleton (singleton_subset_iff.2 hp.1)
+  refine ⟨(equivRealProdCLM.symm ⁻¹' interior (truncation T)) ×ˢ univ,
+    (isOpen_interior.preimage equivRealProdCLM.symm.continuous).prod isOpen_univ,
+    ⟨hT rfl, mem_univ _⟩, ?_⟩
+  refine ((h₀.contDiffOn_almostComplexInChartAt_cappedAlmostComplex hJ hJp hJs T α).mono
+    fun q (hq : q ∈ (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) ∩
+      (equivRealProdCLM.symm ⁻¹' interior (truncation T)) ×ˢ univ) ↦
+        ⟨mem_univ _, hq.1.2⟩).congr fun q hq ↦ ContinuousLinearMap.ext fun w ↦ ?_
+  rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' q.1 hq.1.1,
+    h₀.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ
+      (w := ⟨equivRealProdCLM.symm q.1, hq.1.1⟩) (interior_subset hq.2.1)]
 
 end TauCeti.SmoothTwoForm
 

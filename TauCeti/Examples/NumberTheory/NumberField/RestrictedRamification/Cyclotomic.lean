@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.FieldTheory.KrullTopology
 import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cyclotomic
@@ -43,6 +44,14 @@ example :
     profiniteOrder (galoisGroupS ℚ (AlgebraicClosure ℚ) {v | (2 : 𝓞 ℚ) ∈ v.asIdeal})
       ⟨2, Nat.prime_two⟩ = ⊤ :=
   profiniteOrder_galoisGroupS_apply_eq_top ⟨2, Nat.prime_two⟩ fun _ hv h ↦ hv (by exact_mod_cast h)
+
+-- Over `ℚ`, instance search finds an `Algebra ℚ ↥K_S` (and `SMul ℚ ℚ`) other than those in the
+-- type `galoisGroupS ℚ Ω S`, so the Krull topology is supplied with the intermediate-field algebra.
+/-- The Krull topology on `G_{ℚ,S}`. -/
+noncomputable local instance (Ω : Type*) [Field Ω] [Algebra ℚ Ω]
+    (S : Set (HeightOneSpectrum (𝓞 ℚ))) :
+    TopologicalSpace (galoisGroupS ℚ Ω S) :=
+  @krullTopology ℚ (maxUnramifiedOutside ℚ Ω S) _ _ (maxUnramifiedOutside ℚ Ω S).algebra'
 
 /-- `P = ∅` for `S = ∅`: no prime divides the supernatural order of `G_{ℚ,∅} = 1`. -/
 example (Ω : Type*) [Field Ω] [Algebra ℚ Ω] (p : Nat.Primes) :

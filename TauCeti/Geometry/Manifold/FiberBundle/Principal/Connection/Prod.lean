@@ -120,7 +120,7 @@ theorem prodForm_apply (z : ManifoldTotalSpace (G × H) (FiberProd P Q))
     (prodForm A A').val z ![v] =
       ((SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst A).val z ![v],
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd A').val z ![v]) := by
-  rw [prodForm, Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [prodForm, Submodule.coe_add, Pi.add_apply, add_apply,
     SmoothForm.coe_mapCoeff, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     RoughForm.mapCoeff_apply, ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply,
     Prod.mk_add_mk, add_zero, zero_add]

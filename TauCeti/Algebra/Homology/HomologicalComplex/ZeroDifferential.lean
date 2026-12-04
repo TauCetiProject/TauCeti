@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.Algebra.Homology.Additive
 
 /-!
 # Complexes with zero differentials
@@ -45,6 +46,19 @@ variable {C ι : Type*} [Category* C] [HasZeroMorphisms C] (c : ComplexShape ι)
 abbrev graded (E : ι → C) : HomologicalComplex C c where
   X := E
   d _ _ := 0
+
+variable {c} in
+/-- A zero-preserving functor maps a complex with zero differentials degreewise. This is an
+equality of complexes whose differentials agree only propositionally, so it is not a simp lemma. -/
+lemma _root_.CategoryTheory.Functor.mapHomologicalComplex_obj_graded
+    {D : Type*} [Category* D] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    (E : ι → C) :
+    (F.mapHomologicalComplex c).obj (graded c E) = graded c (fun i ↦ F.obj (E i)) := by
+  apply HomologicalComplex.ext
+    (C₁ := (F.mapHomologicalComplex c).obj (graded c E))
+    (C₂ := graded c (fun i ↦ F.obj (E i))) rfl
+  intro i j
+  simp
 
 /-- The morphism between complexes with zero differentials induced degreewise by a family of
 morphisms. -/

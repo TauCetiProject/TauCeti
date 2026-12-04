@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Epi
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.QuasiFinite.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Projective
 public import TauCeti.RingTheory.Norm.Projective
@@ -73,6 +75,8 @@ relation does not come from the action of a finite group.
   ring of invariants `RingHom.eqLocus s t`.
 * `RingHom.IsSpecEquivRel.exists_comp_algebraMap_eq_includeLeft_and_comp_eq_includeRight`: the
   division `((u, v), (u, w)) ↦ (v, w)` of related pairs with a common source.
+* `CategoryTheory.IsPushout.isSpecEquivRel`: a pushout along the same ring map twice defines an
+  affine equivalence relation.
 * `RingHom.isSpecEquivRel_tensorProduct`: for commutative semiring scalars `C` in an independent
   universe, the two inclusions `A ⇉ A ⊗[C] A` define an equivalence relation. For ring scalars, this
   is the kernel pair of `Spec A ⟶ Spec C`.
@@ -95,7 +99,7 @@ public section
 
 universe u
 
-open Polynomial TensorProduct Algebra.TensorProduct
+open Polynomial TensorProduct Algebra.TensorProduct CategoryTheory
 
 namespace RingHom
 
@@ -117,6 +121,35 @@ structure IsSpecEquivRel (s t : A →+* B) : Prop where
   /-- Transitivity: if `u` is related to `v` and `v` to `w`, then `u` is related to `w`. -/
   trans ⦃T : Type u⦄ [CommRing T] (x y : B →+* T) (h : x.comp t = y.comp s) :
     ∃ z : B →+* T, z.comp s = x.comp s ∧ z.comp t = y.comp t
+
+/-- The two maps into a pushout of a ring homomorphism along itself define an affine
+equivalence relation: pairs of points are related exactly when their restrictions agree. -/
+theorem _root_.CategoryTheory.IsPushout.isSpecEquivRel {C A P : Type u}
+    [CommRing C] [CommRing A] [CommRing P] {f : C →+* A} {s t : A →+* P}
+    (h : IsPushout (CommRingCat.ofHom f) (CommRingCat.ofHom f)
+      (CommRingCat.ofHom s) (CommRingCat.ofHom t)) : s.IsSpecEquivRel t := by
+  have hw : s.comp f = t.comp f := congrArg CommRingCat.Hom.hom h.w
+  have hcomp {T : Type u} [CommRing T] (x : P →+* T) :
+      (x.comp s).comp f = (x.comp t).comp f := by
+    rw [RingHom.comp_assoc, RingHom.comp_assoc, hw]
+  have lift {T : Type u} [CommRing T] (x y : A →+* T) (w : x.comp f = y.comp f) :
+      ∃ z : P →+* T, z.comp s = x ∧ z.comp t = y := by
+    have hc : CommRingCat.ofHom f ≫ CommRingCat.ofHom x =
+        CommRingCat.ofHom f ≫ CommRingCat.ofHom y := congrArg CommRingCat.ofHom w
+    exact ⟨(h.desc _ _ hc).hom, congrArg CommRingCat.Hom.hom (h.inl_desc _ _ hc),
+      congrArg CommRingCat.Hom.hom (h.inr_desc _ _ hc)⟩
+  refine ⟨?_, fun _ _ x ↦ lift x x rfl, ?_, ?_⟩
+  · intro T _ x y hs ht
+    exact congrArg CommRingCat.Hom.hom
+      (h.hom_ext (congrArg CommRingCat.ofHom hs) (congrArg CommRingCat.ofHom ht))
+  · intro T _ x
+    exact lift (x.comp t) (x.comp s) (hcomp x).symm
+  · intro T _ x y hxy
+    refine lift (x.comp s) (y.comp t) ?_
+    calc
+      (x.comp s).comp f = (x.comp t).comp f := hcomp x
+      _ = (y.comp s).comp f := congrArg (·.comp f) hxy
+      _ = (y.comp t).comp f := hcomp y
 
 namespace IsSpecEquivRel
 
@@ -202,18 +235,20 @@ ring of invariants. When `t` defines an equivalence relation with a basis coming
 the isomorphism `RingHom.IsSpecEquivRel.tensorProductEquiv`. -/
 noncomputable def tensorProductMap : A ⊗[(algebraMap A B).eqLocus t] A →ₐ[A] B :=
   Algebra.TensorProduct.lift (Algebra.ofId A B)
-    (AlgHom.mk t fun c ↦ by
-      simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
-        (mem_eqLocus.mp c.property).symm) fun _ _ ↦ .all _ _
+    { toRingHom := t
+      commutes' := fun c ↦ by
+        simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
+          (mem_eqLocus.mp c.property).symm } fun _ _ ↦ .all _ _
 
 variable (t) in
 /-- The map `A ⊗[C] A → B` is the lift of `Algebra.ofId A B` and of `t`, viewed as a map of
 `C`-algebras. -/
 theorem tensorProductMap_def :
     tensorProductMap t = Algebra.TensorProduct.lift (Algebra.ofId A B)
-      (AlgHom.mk t fun c ↦ by
-        simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
-          (mem_eqLocus.mp c.property).symm) fun _ _ ↦ .all _ _ :=
+      { toRingHom := t
+        commutes' := fun c ↦ by
+          simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
+            (mem_eqLocus.mp c.property).symm } fun _ _ ↦ .all _ _ :=
   (rfl)
 
 /-- The map `A ⊗[C] A → B` sends `x ⊗ y` to `s x * t y`. -/

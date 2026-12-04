@@ -42,7 +42,7 @@ variable {X Y Z W : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- The cross product of singular cubes, with the coordinates of the first factor first. -/
 def crossProduct (c : SingularCube X p) (d : SingularCube Y q) :
     SingularCube (X × Y) (p + q) :=
-  (c.prodMap d).comp (Fin.appendHomeomorph (X := I) p q).symm
+  (c.prodMap d).comp (Fin.appendHomeomorph (X := I) p q).symm.toContinuousMap
 
 -- Simplify before the factors, whose continuous-map types carry the dimensions.
 @[simp↓]
@@ -64,19 +64,19 @@ of `I^(p + q)` (`Homeomorph.toContinuousMap_comp_symm`). -/
 @[simp]
 theorem crossProduct_id_id (p q : ℕ) :
     crossProduct (ContinuousMap.id (Fin p → I)) (ContinuousMap.id (Fin q → I)) =
-      ((Fin.appendHomeomorph (X := I) p q).symm :
-        C(Fin (p + q) → I, (Fin p → I) × (Fin q → I))) := by
+      (Fin.appendHomeomorph (X := I) p q).symm.toContinuousMap := by
   ext x <;> simp
 
 /-- Cross products are associative after the canonical coordinate and product identifications. -/
 theorem crossProduct_assoc (c : SingularCube X p) (d : SingularCube Y q)
     (e : SingularCube Z r) :
     cast (Nat.add_assoc p q r).symm (crossProduct c (crossProduct d e)) =
-      (Homeomorph.prodAssoc X Y Z : C((X × Y) × Z, X × Y × Z)).comp
+      (Homeomorph.prodAssoc X Y Z).toContinuousMap.comp
         (crossProduct (crossProduct c d) e) := by
   apply ContinuousMap.ext
   intro x
-  simp only [cast_apply, ContinuousMap.comp_apply, ContinuousMap.ofClass, Homeomorph.prodAssoc,
+  simp only [cast_apply, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+    Homeomorph.prodAssoc,
     crossProduct_apply, Function.comp_apply]
   congr 2
   congr 1

@@ -69,7 +69,7 @@ theorem glLieMap_apply_ιMulti (d : ℕ) {n : Type*} [DecidableEq n] [Fintype n]
       (lieEquivMatrix' (R := K) (n := n)).symm.toLieHom A = Matrix.toLin' A :=
     lieEquivMatrix'_symm_apply A
   rw [hmatrix, lieMap_apply_ιMulti]
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
 /-- The Lie-ring module structure on an exterior power induced by the standard matrix action. -/
 noncomputable scoped instance glLieRingModule (d : ℕ) {n : Type*} [DecidableEq n] [Fintype n] :

@@ -117,7 +117,7 @@ theorem quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
 @[simp]
 theorem toMatrix'_quaternionGroupTwoRep (g : QuaternionGroup 2) :
     LinearMap.toMatrix' (quaternionGroupTwoRep g) = quaternionGroupTwoMatrix g := by
-  rw [quaternionGroupTwoRep_apply, LinearMap.toMatrix'_toLin']
+  rw [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- A matrix commuting with `ρ(i)` and `ρ(j)` is a scalar. -/
 theorem exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix {N : Matrix (Fin 2) (Fin 2) ℂ}

@@ -10,7 +10,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 -- `TauCeti.BlockTriangularGroup.diagBlocks` reads off the diagonal blocks, and
 -- `TauCeti.sumIsRightLeviEquiv` splits them for two blocks.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # Two-depth block congruence subgroups and their Levi quotients
@@ -233,7 +233,7 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
   rw [BlockTriangularGroup.diagBlocks_apply] at hxa
   rw [coe_diagBlocks_apply, ← hl a, ← hxa]
   ext i j
-  simp [toSquareBlock_def, x]
+  simp [x]
 
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.

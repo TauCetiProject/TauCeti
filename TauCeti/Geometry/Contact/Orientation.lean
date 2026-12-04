@@ -119,7 +119,7 @@ theorem exists_ne_zero_wedge_wedgePow_apply_eq_pow_smul {α β : SmoothForm I M 
     obtain ⟨z, hz⟩ := (α.kerDistribution x).mkQ_surjective
       (distributionLeviForm α.kerDistribution x u' w')
     rw [← hlevi β hβα u' w' hz, ← hlevi α (.of_forall fun _ ↦ rfl) u' w' hz, hc,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      _root_.smul_apply, smul_eq_mul]
   simp only [coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply', wedgePow_apply,
     mextDerivₗ_apply, hc]
   exact ContinuousAlternatingMap.pairedWedge_smul_wedgePow_of_eq_smul (E := TangentSpace I x)

@@ -14,6 +14,10 @@ The standard equivalence retains the underlying linear map in the forward direct
 
 A submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
+
+Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
+`S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
+`Φ ⋙ forget₂ (ModuleCat S) AddCommGrpCat`.
 -/
 
 public section
@@ -36,3 +40,26 @@ theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddComm
   isZero_of_subsingleton _
 
 end ModuleCat
+
+namespace CategoryTheory.Functor
+
+universe w v u
+
+/-- The natural `S`-action on the underlying abelian-group functor of `Φ : C ⥤ ModuleCat S`,
+obtained by whiskering `ModuleCat.smulNatTrans S` with `Φ`. -/
+def moduleScalarAction {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) :
+    S →+* End (Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}) where
+  toFun s := End.of (Φ.whiskerLeft (ModuleCat.smulNatTrans S s).asHom)
+  map_one' := End.ext <| by simp
+  map_mul' _ _ := End.ext <| by simp
+  map_zero' := End.ext <| by ext c; simp
+  map_add' _ _ := End.ext <| by ext c; simp
+
+/-- Evaluation of `moduleScalarAction` on an object is `ModuleCat.smul`. -/
+@[simp]
+theorem moduleScalarAction_app {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) :
+    (moduleScalarAction Φ s).asHom.app c = ((Φ.obj c).smul s).asHom := by rfl
+
+end CategoryTheory.Functor

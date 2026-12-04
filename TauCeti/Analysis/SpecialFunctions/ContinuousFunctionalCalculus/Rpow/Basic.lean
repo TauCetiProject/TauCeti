@@ -38,7 +38,6 @@ namespace CFC
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A]
 
 /-- Real powers of a nonnegative multiple of a nonnegative element:
 `(c • a) ^ y = c ^ y • a ^ y` for `0 ≤ c`. -/

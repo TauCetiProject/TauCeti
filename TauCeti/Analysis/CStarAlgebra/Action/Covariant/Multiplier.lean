@@ -440,7 +440,7 @@ theorem exists_norm_integratedMultiplier_fst_sub_le (r₀ : G) (a : A) (b : B) {
     (continuous_norm.comp (hψ.sub continuous_const)).continuousAt.preimage_mem_nhds
       (ge_mem_nhds (by simpa [ψ] using hε))
   obtain ⟨φ, hφ0, hφU, hφ1⟩ := exists_nonneg_tsupport_subset_integral_eq_one μ hU
-  let f : C_c(G, A) := φ.compLeft (ContinuousLinearMap.toSpanSingleton ℝ a)
+  let f : C_c(G, A) := φ.compLeft (.ofClass (ContinuousLinearMap.toSpanSingleton ℝ a))
   have hf_int : (M.integratedMultiplier μ f).fst b = ∫ r, φ r • ψ r ∂μ := by
     rw [integratedMultiplier_fst_apply]
     refine integral_congr_ae (.of_forall fun r => ?_)

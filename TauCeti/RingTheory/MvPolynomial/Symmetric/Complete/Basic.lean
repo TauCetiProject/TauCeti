@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Evaluating the complete homogeneous symmetric polynomial
@@ -151,10 +151,10 @@ theorem hsymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] 
     [CommSemiring R] {n : ℕ} (ν : n.Partition) :
     MvPolynomial.hsymmPart σ R ν ∈ symmetricHomogeneousSubmodule σ R n := by
   rw [MvPolynomial.hsymmPart]
-  simpa only [ν.parts_sum] using
-    prod_map_mem_symmetricHomogeneousSubmodule (MvPolynomial.hsymm σ R)
-      (fun k => mem_symmetricHomogeneousSubmodule.mpr
-        ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩) ν.parts
+  simpa only [Multiset.map_id, ν.parts_sum] using
+    ν.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.hsymm σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩
 
 section hsymmInt
 

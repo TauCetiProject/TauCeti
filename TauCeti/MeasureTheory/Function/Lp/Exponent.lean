@@ -64,7 +64,7 @@ private theorem norm_mk_le (hpq : p ≤ q) (f : Lp F q ν) :
   have hc : ν Set.univ ^ (1 / p.toReal - 1 / q.toReal) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg
       (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' hpq) (measure_ne_top ν _)
-  rw [Lp.norm_def, Lp.coeFn_mk (Lp.antitone hpq f.property), Lp.norm_def, mul_comm,
+  rw [Lp.norm_def, Lp.norm_def, mul_comm,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f) hc)
     (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq (Lp.aestronglyMeasurable f))

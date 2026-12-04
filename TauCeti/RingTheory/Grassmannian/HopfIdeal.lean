@@ -206,7 +206,7 @@ private theorem hopfIdealLocus_le_ker_algebraMap_iff (N : G(k, A ⊗[R] H; A)) :
       ← LinearMap.comp_apply, ← TensorProduct.map_comp, he]
   have hcoideal : K.IsCoideal ↔ K ≤ LinearMap.ker (Coalgebra.counit (R := B)) ∧
       K ≤ LinearMap.ker (TensorProduct.map π π ∘ₗ Coalgebra.comul (R := B)) := by
-    simp only [Submodule.isCoideal_iff, IsConcreteLE.le_iff, LinearMap.mem_ker,
+    simp only [Submodule.isCoideal_iff, IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker,
       LinearMap.comp_apply, hmap, LinearEquiv.map_eq_zero_iff]
   rw [hopfIdealLocus_le_ker_algebraMap_iff_ker_le]
   constructor

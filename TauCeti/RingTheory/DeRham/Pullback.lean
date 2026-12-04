@@ -224,7 +224,7 @@ noncomputable def complexMap (f : B →ₐ[A] C) : complex A B ⟶ complex A C :
     -- The composites typecheck only because `(complex A B).X n` unfolds to
     -- `ModuleCat.of A (Forms A B n)` (`complex_X`, by `rfl`), so `ModuleCat.hom_comp` and
     -- `ModuleCat.hom_ofHom` cannot rewrite them; pointwise they are the two sides of `pullback_d`.
-    exact (pullback_d f ω).symm
+    exact pullback_d f ω
 
 /-- The degree-`n` component of `complexMap f` is `pullback f n`. The form `ω` is typed in
 `(complex A B).X n`, as produced by `ext`, so that this lemma rewrites there; that type is

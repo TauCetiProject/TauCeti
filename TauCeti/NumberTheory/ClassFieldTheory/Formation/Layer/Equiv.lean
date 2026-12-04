@@ -193,7 +193,7 @@ private theorem invariantsEquiv_apply_coe (x : (L.rep F).ρ.invariants) :
     ((E.invariantsEquiv x : (L'.rep F').ρ.invariants) : (L'.rep F').V) =
       E.coeffEquiv (x : (L.rep F).V) := by
   rw [invariantsEquiv, LinearEquiv.coe_ofLinearMap, TateCohomology.mapInvariants_apply_coe,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The inverse isomorphism of invariants is the inverse coefficient isomorphism on underlying
 elements. -/
@@ -202,7 +202,7 @@ private theorem invariantsEquiv_symm_apply_coe (y : (L'.rep F').ρ.invariants) :
     ((E.invariantsEquiv.symm y : (L.rep F).ρ.invariants) : (L.rep F).V) =
       E.coeffEquiv.symm (y : (L'.rep F').V) := by
   rw [invariantsEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    TateCohomology.mapInvariants_apply_coe, LinearEquiv.coe_coe]
+    TateCohomology.mapInvariants_apply_coe, LinearEquiv.coe_toLinearMap]
 
 /-- The isomorphism `A^U ≃ A'^{U'}` of ground levels induced by a layer isomorphism: an element of
 the ground level is an invariant of the coefficient module, and its image is the image of that
@@ -242,7 +242,7 @@ theorem groundEquiv_symm_apply_coe (b : F'.level L'.ground) :
 theorem toLayerHom_groundMap (a : F.level L.ground) :
     (dsimp% only (E.toLayerHom.groundMap a)) = E.groundEquiv a :=
   Subtype.ext (by rw [LayerHom.groundMap_apply_coe, groundEquiv_apply_coe, toLayerHom_coeffMap,
-    LinearEquiv.coe_coe])
+    LinearEquiv.coe_toLinearMap])
 
 /-- **A layer isomorphism commutes with the norms** `N_{U/V}` and `N_{U'/V'}`. -/
 theorem norm_coeffEquiv (x : F.level L.top) :
@@ -261,7 +261,7 @@ theorem map_normSubgroup_groundEquiv :
     exact ⟨E.coeffEquiv x, E.norm_coeffEquiv x⟩
   · rintro ⟨w, rfl⟩
     refine ⟨L.norm F (E.coeffEquiv.symm w), ⟨_, rfl⟩, ?_⟩
-    rw [LinearEquiv.coe_coe, ← E.norm_coeffEquiv, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.coe_toLinearMap, ← E.norm_coeffEquiv, LinearEquiv.apply_symm_apply]
 
 /-- The isomorphism `A^U / N_{U/V}(A^V) ≃ A'^{U'} / N_{U'/V'}(A'^{V'})` of norm quotients induced
 by a layer isomorphism. -/

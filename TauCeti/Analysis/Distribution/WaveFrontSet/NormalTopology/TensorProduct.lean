@@ -934,8 +934,8 @@ variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (WithLp 2 (E × D))}
     (hW : MapsTo (prodContinuousLinearEquiv 2 ℝ E D) W V) :
     MapsTo (prodContinuousLinearEquiv 2 ℝ D E)
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E)))
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E)))
       (Opens.comap ContinuousMap.prodSwap V : Set (D × E)) := by
   intro p hp
   -- Both memberships are that of the swapped point.
@@ -943,16 +943,16 @@ private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (Wit
 
 private theorem mapsTo_withLpProdComm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv W
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) := by
   intro p hp
   -- The swap of `D × E` inverts the swap of `E × D`.
   simpa [← WithLp.ofLp_fst, ← WithLp.ofLp_snd] using hp
 
 private theorem mapsTo_withLpProdComm_symm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv.symm
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) W := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) W := by
   intro p hp
   -- The inverse of the swap of `E × D` is the swap of `D × E`.
   simpa using hp

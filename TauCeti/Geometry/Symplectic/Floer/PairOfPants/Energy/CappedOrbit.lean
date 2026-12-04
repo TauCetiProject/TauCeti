@@ -52,6 +52,9 @@ the half-infinite cylinder of `u` along the end, and the Hamiltonian term is tak
   (`TauCeti.Floer.setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc`), the limit of the area
   of the glued cap at height `R`
   (`TauCeti.Floer.rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusChart`).
+  Adding the signed Hamiltonian terms at loops `x_q`, the topological energy
+  `∫_S u^*φ + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is the asymptotic capped actions of the inputs minus
+  that of the output (`TauCeti.Floer.setIntegral_add_sum_eq_asymptoticCappedAction`).
 * **The energy identity at the asymptotic orbits.** If the energy density, the area density and
   the curvature term of `u` are integrable over `S`, then
 
@@ -228,6 +231,35 @@ theorem setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc {φ : RoughForm I 
       Puncture.endSign_inf]
     ring
 
+/-- **The topological energy of a pair of pants through caps carried out along its ends.** Under
+the hypotheses of `TauCeti.Floer.setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc`, for
+Hamiltonians `H_q` and loops `x_q`, the integral of `u^*φ` over `S` plus the signed Hamiltonian
+terms `±∫₀¹ H_q(t, x_q(t)) dt` is the asymptotic capped actions of the inputs `x₀`, `x₁`, capped
+by `D₀` and `D₁` followed by `u` along their ends, minus that of the output `x_∞`, capped by the
+disc glued from `D₀` and `D₁` along `u` followed by `u` along the output end. -/
+theorem setIntegral_add_sum_eq_asymptoticCappedAction {φ : RoughForm I M ℝ 2}
+    (hφ : IsSmoothForm I 0 φ) (H : Puncture → ℝ → M → ℝ) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hA : IntegrableOn (fun z ↦ φ (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal)
+    {D₀ D₁ : ℝ × ℝ → M} (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀)
+    (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
+    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) (x : Puncture → ℝ → M) :
+    (∫ z in thricePuncturedSphereReal,
+        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) +
+        ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) =
+      asymptoticCappedAction φ (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) +
+        asymptoticCappedAction φ (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
+        asymptoticCappedAction φ (H Puncture.inf) u Puncture.inf
+          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) := by
+  rw [setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc hφ hu hA hD₀ hD₁ h₀₁ h₁₀ h₀ h₁]
+  simp only [asymptoticCappedAction_def, Puncture.sum_univ, Puncture.endSign_zero,
+    Puncture.endSign_one, Puncture.endSign_inf]
+  ring
+
 end Floer
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -294,8 +326,8 @@ theorem integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngu
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
       thricePuncturedSphereReal := by
     simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
-  have harea := setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc
-    (ω.isSmoothForm.of_le (by simp)) hu hA' hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
+  have harea := setIntegral_add_sum_eq_asymptoticCappedAction
+    (ω.isSmoothForm.of_le (by simp)) H hu hA' hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ x
   rw [IntegrableOn, hS] at hE hA hR
   rw [hS] at harea
   -- The energy is the area plus the Hamiltonian terms at the asymptotic orbits minus the
@@ -303,10 +335,7 @@ theorem integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngu
   rw [hS, hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu hE hA hR
     (fun q ↦ tendsto_intervalIntegral_endChart (hHc q) (hB q) hu.continuousOn (hx q))]
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
-  rw [harea]
-  simp only [asymptoticCappedAction_def, Puncture.sum_univ, Puncture.endSign_zero,
-    Puncture.endSign_one, Puncture.endSign_inf]
-  ring
+  rw [← harea]
 
 /-- The energy density of a Floer solution for tamed almost complex structures, along a datum
 cylindrical on the ends, is integrable over `S`. -/

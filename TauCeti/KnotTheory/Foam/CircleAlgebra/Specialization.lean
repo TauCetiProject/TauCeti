@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Schur
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.DifferenceSchur
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import Mathlib.RingTheory.TensorProduct.Quotient
 
@@ -20,7 +21,8 @@ one through `N` of this equation. For any coefficient algebra `S` over
 No flatness assumption is needed: this is base change of a presented algebra, rather than
 of a pairing radical.
 
-The comparison retains the Chern generators and the integral Schur representatives.
+The comparison retains the Chern generators and the integral Schur representatives, and
+the complementary-Chern determinant of each difference-alphabet Schur decoration.
 It applies in particular when all positive equivariant parameters vanish, as well as
 to specialization in positive characteristic or to nonhomogeneous parameter values.
 No assertion about grading is made for arbitrary specializations.
@@ -127,6 +129,25 @@ def baseChangeEquiv [Algebra (MvPolynomial (Fin N) R) S] :
     (R := MvPolynomial (Fin N) R) S (CirclePolynomial R N a) S (circleIdeal R N a)).trans
       (Ideal.quotientEquivAlg _ _
         (MvPolynomial.algebraTensorAlgEquiv (MvPolynomial (Fin N) R) S) baseChangeIdeal)
+
+/-- The Chern-presentation equivalence `baseChangeEquiv`, as an `S`-linear equivalence. It is built
+from the underlying equivalence because `AlgEquiv.toLinearEquiv` does not elaborate through the
+module structure of the quotient `Specialization`. -/
+@[expose] def baseChangeSLinearEquiv [Algebra (MvPolynomial (Fin N) R) S] :
+    S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[S]
+      Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where
+  __ := (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toEquiv
+  map_add' := map_add baseChangeEquiv
+  map_smul' := map_smul baseChangeEquiv
+
+@[simp] theorem baseChangeSLinearEquiv_apply [Algebra (MvPolynomial (Fin N) R) S]
+    (z : S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a) :
+    baseChangeSLinearEquiv z = baseChangeEquiv (R := R) (S := S) (N := N) (a := a) z := rfl
+
+@[simp] theorem baseChangeSLinearEquiv_symm_apply [Algebra (MvPolynomial (Fin N) R) S]
+    (z : Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i))) :
+    (baseChangeSLinearEquiv (R := R) (S := S) (N := N) (a := a)).symm z =
+      (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).symm z := rfl
 
 /-- On a pure tensor of a polynomial class, the comparison substitutes the coefficients
 and multiplies by the scalar in the left tensor factor. -/
@@ -363,6 +384,40 @@ coefficient action. No basis assertion is needed for this comparison. -/
   rw [schur_eq_mk, baseChangeEquiv_tmul_mk, one_smul, MvPolynomial.map_map,
     RingHom.map_circleSchurPolynomial]
   rfl
+
+/-- Specialization preserves the complete-symmetric Jacobi–Trudi determinant defining
+any difference-alphabet Schur decoration, including when `a > N`. -/
+theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur_eq_det
+    (f : MvPolynomial (Fin N) R →+* S) (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
+    f.specializeCircleAlgebra (differenceSchur R N a μ) =
+      Matrix.det (Matrix.of fun i j : Fin a ↦
+        chernDifferenceCoeff (Specialization.c a (fun r ↦ f (X r)))
+          (fun r ↦ algebraMap S (Specialization a (fun r ↦ f (X r))) (f (X r)))
+          ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))) := by
+  let φ : CircleAlgebra R N a →+* Specialization a (fun r ↦ f (X r)) :=
+    f.specializeCircleAlgebra
+  rw [differenceSchur_def]
+  refine (φ.map_det (Matrix.of fun i j : Fin a ↦
+    chernDifferenceCoeff (c (R := R) (N := N) (a := a)) e
+      ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)))).trans ?_
+  congr 1
+  ext i j
+  simpa [φ] using φ.map_chernDifferenceCoeff (c (R := R) (N := N) (a := a)) e
+    ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))
+
+/-- Coefficient change preserves the explicit complementary-Chern determinant of a
+difference-alphabet Schur decoration, without any flatness or characteristic assumption. -/
+theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur_eq_det_b
+    (f : MvPolynomial (Fin N) R →+* S) (ha : a ≤ N) (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
+    f.specializeCircleAlgebra (differenceSchur R N a μ) =
+      Matrix.det (Matrix.of fun i j : Fin a ↦
+        (-1 : Specialization a (fun i ↦ f (X i))) ^
+            ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)).toNat *
+          elementaryCoefficient (Specialization.b a (fun i ↦ f (X i)))
+            ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))) := by
+  rw [f.specializeCircleAlgebra_differenceSchur_eq_det]
+  simp only [chernDifferenceCoeff_eq_of_mul _ _ _
+    (Specialization.chernPolynomial_c_mul_chernPolynomial_b _ ha)]
 
 end TauCeti.CircleAlgebra
 

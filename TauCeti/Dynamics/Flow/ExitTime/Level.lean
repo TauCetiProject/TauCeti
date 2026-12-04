@@ -83,7 +83,7 @@ theorem apply_mem_preimage_Icc (hanti : Antitone fun t ↦ g (ϕ t x))
 
 /-- An orbit strictly above `a` at time `0` is strictly above `a` at some positive time. -/
 theorem exists_pos_lt_apply (hg : Continuous g) (h : a < g x) : ∃ δ > 0, a < g (ϕ δ x) := by
-  have hc : Continuous fun t ↦ g (ϕ t x) := hg.comp (ϕ.continuous continuous_id continuous_const)
+  have hc : Continuous fun t ↦ g (ϕ t x) := hg.comp (ϕ.continuous_eval_const x)
   have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), a < g (ϕ t x) :=
     nhdsWithin_le_nhds <| (hc.tendsto 0).eventually (lt_mem_nhds (by rwa [map_zero_apply]))
   obtain ⟨δ, hδ, hδ'⟩ := (hev.and self_mem_nhdsWithin).exists

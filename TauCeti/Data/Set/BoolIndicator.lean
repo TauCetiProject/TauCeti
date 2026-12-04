@@ -18,6 +18,8 @@ sets is a sum over those functions.
 
 ## Main statements
 
+* `Set.setOf_ne_eq_symmDiff`: two Boolean functions disagree on the symmetric difference of their
+  sets.
 * `TauCeti.setOf_eq_true_injective`: `ω ↦ {a | ω a = true}` is injective.
 * `TauCeti.equivSetOfEqTrue`: the Boolean functions whose sets satisfy `P` correspond to the sets
   satisfying `P`.
@@ -36,6 +38,15 @@ variable {X : Type*}
 /-- The Boolean indicator of a preimage is the original indicator composed with the map. -/
 theorem boolIndicator_preimage {Y : Type*} (f : X → Y) (s : Set Y) :
     (f ⁻¹' s).boolIndicator = s.boolIndicator ∘ f := rfl
+
+open scoped symmDiff in
+/-- The set where two Boolean functions disagree is the symmetric difference of the sets where they
+are `true`. -/
+theorem setOf_ne_eq_symmDiff (a b : X → Bool) :
+    {x | a x ≠ b x} = {x | a x = true} ∆ {x | b x = true} := by
+  ext x
+  simp only [mem_ofPred_eq, mem_symmDiff]
+  cases a x <;> cases b x <;> decide
 
 end Set
 

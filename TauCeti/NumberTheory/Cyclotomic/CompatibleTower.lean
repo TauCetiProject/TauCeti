@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.Adjoin
+public import TauCeti.RingTheory.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.RootsOfUnity.TateModule.Complex
 
@@ -167,6 +168,12 @@ open Complex Real in
 @[simp]
 theorem root_complex (m : ℕ) [NeZero m] : complex.root m = exp (2 * π * I / m) :=
   PrimeToPTateModule.coe_proj_complexExp 1 _
+
+/-- The roots of the standard tower in `ℂ` are the distinguished complex roots
+`Cyclotomic.complexRoot m = exp(2πi / m)`. -/
+theorem root_complex_eq_complexRoot (m : ℕ) [NeZero m] :
+    complex.root m = Cyclotomic.complexRoot m := by
+  rw [root_complex, Cyclotomic.complexRoot_def]
 
 end Existence
 

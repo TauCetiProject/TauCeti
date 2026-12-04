@@ -48,6 +48,9 @@ to prove that `D_A` is Fredholm when the limits of `A` at `±∞` are hyperbolic
 * `TauCeti.WeakDerivStep.map_ker_le_orthogonal_range_trajectoryOperator` and
   `TauCeti.WeakDerivStep.orthogonal_range_trajectoryOperator_eq_map_ker`: the values of the kernel
   of `D_{-A†}` are exactly the orthogonal complement of the range of `D_A`.
+* `TauCeti.WeakDerivStep.orthogonalRangeTrajectoryOperatorEquivKer`: for a pointwise adjoint `B`
+  of the coefficient, the orthogonal complement of the range of `D_A` is linearly equivalent to the
+  kernel of `D_{-B}`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_of_isClosed_range`: whenever the range of `D_A`
   is closed, its index is `dim ker D_A - dim ker D_{-A†}`.
 * `TauCeti.WeakDerivStep.surjective_trajectoryOperator_iff_ker_neg_eq_bot`: when the range of
@@ -233,6 +236,35 @@ theorem orthogonal_range_trajectoryOperator_eq_map_ker [FiniteDimensional ℝ E]
   (orthogonal_range_trajectoryOperator_le_map_ker hadj).antisymm
     (map_ker_le_orthogonal_range_trajectoryOperator hadj)
 
+/-- **The orthogonal complement of the range of `D_A` is the kernel of its formal adjoint**, as a
+linear equivalence. Let `B` be almost everywhere the pointwise adjoint of the coefficient of
+`D_A u = u' + A u`, and let `E` be finite dimensional. A path orthogonal to the range of `D_A` is
+the value of a unique element of the kernel of `D_{-B}`
+(`TauCeti.WeakDerivStep.prev_orthogonalRangeTrajectoryOperatorEquivKer`). -/
+def orthogonalRangeTrajectoryOperatorEquivKer [FiniteDimensional ℝ E]
+    {AL BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
+      BL s = ContinuousLinearMap.adjoint (AL s)) :
+    ↥(trajectoryOperator (p := 2) AL).rangeᗮ ≃ₗ[ℝ] (trajectoryOperator (p := 2) (-BL)).ker :=
+  LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj) ≪≫ₗ
+    (Submodule.equivMapOfInjective _ (prevL_injective _) _).symm
+
+/-- `TauCeti.WeakDerivStep.orthogonalRangeTrajectoryOperatorEquivKer` sends a path orthogonal to
+the range of `D_A` to the element of the kernel of `D_{-B}` whose value it is. -/
+theorem prev_orthogonalRangeTrajectoryOperatorEquivKer [FiniteDimensional ℝ E]
+    {AL BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
+      BL s = ContinuousLinearMap.adjoint (AL s))
+    (v : ↥(trajectoryOperator (p := 2) AL).rangeᗮ) :
+    prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
+      (orthogonalRangeTrajectoryOperatorEquivKer hadj v).val = v := by
+  -- `equivMapOfInjective` acts as `prevL`, so its inverse picks the kernel element with value `v`.
+  simpa only [orthogonalRangeTrajectoryOperatorEquivKer, LinearEquiv.trans_apply,
+    Submodule.coe_equivMapOfInjective_apply, ContinuousLinearMap.coe_coe, prevL_apply,
+    LinearEquiv.coe_ofEq_apply] using congrArg Subtype.val
+      ((Submodule.equivMapOfInjective _ (prevL_injective _) _).apply_symm_apply
+        (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj) v))
+
 /-- **The index of a trajectory operator with closed range.** Let `B` be almost everywhere the
 pointwise adjoint of the coefficient of `D_A u = u' + A u`, let `E` be finite dimensional and let
 the range of `D_A` be closed. Then the index of `D_A` is `dim ker D_A - dim ker D_{-B}`: its
@@ -248,18 +280,12 @@ theorem index_trajectoryOperator_of_isClosed_range [FiniteDimensional ℝ E]
       (Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker : ℤ) -
         Module.finrank ℝ (trajectoryOperator (p := 2) (-BL)).ker := by
   have := hclosed.completeSpace_coe
-  -- The value map `W^{1,2}(ℝ, E) → L²(ℝ, E)` is injective.
-  have hinj : Function.Injective
-      (prevL (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :=
-    fun u w h ↦ ext (by simpa using h)
-  -- The cokernel is the orthogonal complement of the range, which is the image of the kernel of
-  -- `D_{-B}` under the injective value map.
+  -- The cokernel is the orthogonal complement of the range, which is the kernel of `D_{-B}`.
   have hcoker : Module.finrank ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) ⧸
       (trajectoryOperator (p := 2) AL).range) =
         Module.finrank ℝ (trajectoryOperator (p := 2) (-BL)).ker :=
-    (((trajectoryOperator (p := 2) AL).range.quotientEquivOrthogonal.toLinearEquiv.trans
-      (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj))).trans
-      (Submodule.equivMapOfInjective _ hinj _).symm).finrank_eq
+    ((trajectoryOperator (p := 2) AL).range.quotientEquivOrthogonal.toLinearEquiv.trans
+      (orthogonalRangeTrajectoryOperatorEquivKer hadj)).finrank_eq
   rw [ContinuousLinearMap.index_eq_finrank_sub, hcoker]
 
 /-- **A trajectory operator with closed range is onto exactly when its formal adjoint is
@@ -276,14 +302,11 @@ theorem surjective_trajectoryOperator_iff_ker_neg_eq_bot [FiniteDimensional ℝ 
     Function.Surjective (trajectoryOperator (p := 2) AL) ↔
       (trajectoryOperator (p := 2) (-BL)).ker = ⊥ := by
   have := hclosed.completeSpace_coe
-  have hinj : Function.Injective
-      (prevL (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :=
-    fun u w h ↦ ext (by simpa using h)
   refine (LinearMap.range_eq_top
     (f := (trajectoryOperator (p := 2) AL).toLinearMap)).symm.trans ?_
   rw [← Submodule.orthogonal_eq_bot_iff, orthogonal_range_trajectoryOperator_eq_map_ker hadj]
-  exact ⟨fun h ↦ Submodule.map_injective_of_injective hinj (by rw [h, Submodule.map_bot]),
-    fun h ↦ by rw [h, Submodule.map_bot]⟩
+  exact ⟨fun h ↦ Submodule.map_injective_of_injective (prevL_injective _)
+    (by rw [h, Submodule.map_bot]), fun h ↦ by rw [h, Submodule.map_bot]⟩
 
 variable {A : ℝ → E →L[ℝ] E}
 

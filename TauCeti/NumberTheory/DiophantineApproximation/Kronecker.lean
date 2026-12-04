@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Algebra.Module.ZLattice.DenseSubgroup
 
 /-!

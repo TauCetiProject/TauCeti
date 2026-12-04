@@ -184,6 +184,33 @@ theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
     field_simp
   simp [hπ₀, hexponent]
 
+/-- The squared modulus of the Fourier transform of the Schwartz Gaussian `exp (-b ‖x‖²)`,
+`0 < b.re`, on a real inner product space of dimension `n` is the real Gaussian
+`(π / |b|)ⁿ exp (-2π² (Re b / |b|²) ‖ξ‖²)`. -/
+theorem norm_fourier_gaussian_apply_sq [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {b : ℂ} (hb : 0 < b.re) (ξ : V) :
+    ‖𝓕 (gaussian hb : 𝓢(V, ℂ)) ξ‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V *
+        Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+  have hprefactor : ‖((Real.pi : ℂ) / b) ^ (Module.finrank ℝ V / 2 : ℂ)‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V := by
+    have hexp : (Module.finrank ℝ V / 2 : ℂ) = ((Module.finrank ℝ V / 2 : ℝ) : ℂ) := by
+      push_cast
+      ring
+    rw [hexp, norm_cpow_real, norm_div, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hexponent : ‖cexp (-Real.pi ^ 2 * ‖ξ‖ ^ 2 / b)‖ ^ 2 =
+      Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.div_re,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq]
+    push_cast
+    ring
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
+    hprefactor, hexponent]
+
 open MeasureTheory Filter in
 open scoped ENNReal in
 /-- **The Lebesgue norms of the Gaussian.** For `0 < b.re` and `0 < p < ∞`, the Gaussian

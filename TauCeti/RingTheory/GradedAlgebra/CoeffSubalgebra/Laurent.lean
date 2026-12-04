@@ -58,7 +58,7 @@ private noncomputable def laurentParamAlgHom :
     letI := algebra M h1
     coeffSubalgebra M →ₐ[R[X]] R[T;T⁻¹] ⊗[R] B :=
   letI := algebra M h1
-  { __ := (toLaurentTensor R B).comp (coeffSubalgebra M).val
+  { __ := ((toLaurentTensor R B).comp (coeffSubalgebra M).val).toRingHom
     commutes' p := by
       simp [toLaurentTensor_map_algebraMap, Algebra.TensorProduct.algebraMap_apply] }
 

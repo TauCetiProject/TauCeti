@@ -319,7 +319,7 @@ private theorem quotientLieHom_current_mk (N : ℤ) (p : P) (b : UP) :
     ((quotientLieHom (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) N).toLinearMap ∘ₗ
       LinearEquiv.toLinearMap (ofProdLinearEquiv cP) ∘ₗ LinearMap.inl R P ZP) p
       (Submodule.Quotient.mk b) = Submodule.Quotient.mk (envelopingι cP a p * b) := by
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.inl_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
     coe_ofProdLinearEquiv, LieHom.coe_toLinearMap]
   rw [envelopingι_apply, ← smul_eq_mul, Submodule.Quotient.mk_smul, quotientLieHom,
     LieHom.comp_apply, AlgHom.toLieHom_apply, Algebra.lsmul_apply]

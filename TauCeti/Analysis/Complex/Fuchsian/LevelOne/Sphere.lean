@@ -36,6 +36,7 @@ surjective (`TauCeti.ModularForm.j_surjective`).
 public noncomputable section
 
 open Filter Function MulAction OnePoint Set Topology UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open TauCeti.ModularForm TauCeti.RiemannSurface TauCeti.Subgroup.CuspDatum
 open _root_.Subgroup.CompactifiedQuotient
 open scoped ContDiff Manifold MatrixGroups

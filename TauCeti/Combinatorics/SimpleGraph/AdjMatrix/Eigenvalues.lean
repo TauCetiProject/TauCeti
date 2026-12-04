@@ -8,20 +8,32 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The adjacency spectrum of a finite simple graph
 
 `SimpleGraph.adjEigenvalues` lists the eigenvalues of the real adjacency matrix in nonincreasing
 order, with multiplicity. On a nonempty vertex type, `SimpleGraph.largestEigenvalue` and
-`SimpleGraph.smallestEigenvalue` are the endpoints of this list.
+`SimpleGraph.smallestEigenvalue` are the endpoints of this list. The nontrivial part of the
+spectrum is everything after the first entry: `SimpleGraph.secondAdjEigenvalue` is its largest
+entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute value, which is
+`max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
+is the spectral gap.
 
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
-characterizing membership in the corresponding eigenspace. For a real `c`, the matrix `c I - A`
+characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
+vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
+regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
+the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
@@ -166,6 +178,129 @@ theorem smallestEigenvalue_nonpos [Nonempty V] : G.smallestEigenvalue ≤ 0 := b
   · simp
   · exact (G.smallestEigenvalue_neg_iff.mpr h).le
 
+/-! ### The nontrivial spectrum -/
+
+/-- The second-largest adjacency eigenvalue `θ₂`, at index `1` of the sorted list (so counted
+with multiplicity), and `0` on fewer than two vertices. For a `k`-regular graph, `k - θ₂` is the
+spectral gap. -/
+noncomputable def secondAdjEigenvalue : ℝ :=
+  if h : 2 ≤ Fintype.card V then G.adjEigenvalues ⟨1, h⟩ else 0
+
+/-- On at least two vertices, `θ₂` is the entry of index `1` of the sorted adjacency spectrum. -/
+theorem secondAdjEigenvalue_eq (h : 2 ≤ Fintype.card V) :
+    G.secondAdjEigenvalue = G.adjEigenvalues ⟨1, h⟩ := by
+  simp [secondAdjEigenvalue, h]
+
+/-- On fewer than two vertices, `θ₂` takes the junk value `0`. -/
+theorem secondAdjEigenvalue_of_card_lt_two (h : Fintype.card V < 2) :
+    G.secondAdjEigenvalue = 0 := by
+  rw [secondAdjEigenvalue, dite_eq_right (by omega)]
+
+/-- Every adjacency eigenvalue other than the first entry of the sorted list is at most `θ₂`. -/
+theorem adjEigenvalues_le_secondAdjEigenvalue {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
+    G.adjEigenvalues i ≤ G.secondAdjEigenvalue := by
+  have h : 2 ≤ Fintype.card V := by have := i.isLt; omega
+  rw [G.secondAdjEigenvalue_eq h]
+  exact G.adjEigenvalues_antitone (Fin.le_def.2 (by simp only; omega))
+
+/-- `θ₂` is at most the largest adjacency eigenvalue. -/
+theorem secondAdjEigenvalue_le_largestEigenvalue [Nonempty V] :
+    G.secondAdjEigenvalue ≤ G.largestEigenvalue := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.adjEigenvalues_le_largestEigenvalue _
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega)]
+    exact G.largestEigenvalue_nonneg
+
+/-- `θ₂` is at least the smallest adjacency eigenvalue. -/
+theorem smallestEigenvalue_le_secondAdjEigenvalue [Nonempty V] :
+    G.smallestEigenvalue ≤ G.secondAdjEigenvalue := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.smallestEigenvalue_le_adjEigenvalues _
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega)]
+    exact G.smallestEigenvalue_nonpos
+
+/-- The edgeless graph has `θ₂ = 0`. -/
+@[simp]
+theorem secondAdjEigenvalue_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
+    (⊥ : SimpleGraph V).secondAdjEigenvalue = 0 := by
+  simp [secondAdjEigenvalue]
+
+/-- The nontrivial spectral radius `max_{i ≥ 2} |θᵢ|`: the largest absolute value of an
+adjacency eigenvalue other than the first entry `θ₁` of the sorted list, and `0` on at most one
+vertex. -/
+noncomputable def nontrivialSpectralRadius : ℝ :=
+  ⨆ i : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0}, |G.adjEigenvalues i|
+
+/-- The nontrivial spectral radius is the supremum of `|θᵢ|` over the indices `i ≠ 0` of the
+sorted adjacency spectrum. -/
+theorem nontrivialSpectralRadius_def :
+    G.nontrivialSpectralRadius =
+      ⨆ i : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0}, |G.adjEigenvalues i| := (rfl)
+
+/-- Every adjacency eigenvalue other than the first entry of the sorted list is bounded in
+absolute value by the nontrivial spectral radius. -/
+theorem abs_adjEigenvalues_le_nontrivialSpectralRadius {i : Fin (Fintype.card V)}
+    (hi : (i : ℕ) ≠ 0) : |G.adjEigenvalues i| ≤ G.nontrivialSpectralRadius := by
+  rw [nontrivialSpectralRadius_def]
+  exact le_ciSup (f := fun j : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0} ↦ |G.adjEigenvalues j|)
+    (Finite.bddAbove_range _) ⟨i, hi⟩
+
+/-- The nontrivial spectral radius is nonnegative. -/
+theorem nontrivialSpectralRadius_nonneg : 0 ≤ G.nontrivialSpectralRadius :=
+  Real.iSup_nonneg fun _ ↦ abs_nonneg _
+
+/-- A nonnegative real bounds the nontrivial spectral radius exactly when it bounds the absolute
+value of every adjacency eigenvalue other than the first entry of the sorted list. -/
+theorem nontrivialSpectralRadius_le_iff {c : ℝ} (hc : 0 ≤ c) :
+    G.nontrivialSpectralRadius ≤ c ↔
+      ∀ i : Fin (Fintype.card V), (i : ℕ) ≠ 0 → |G.adjEigenvalues i| ≤ c :=
+  ⟨fun h _ hi ↦ (G.abs_adjEigenvalues_le_nontrivialSpectralRadius hi).trans h,
+    fun h ↦ Real.iSup_le (fun i ↦ h i i.property) hc⟩
+
+/-- On at most one vertex, the nontrivial spectral radius takes the junk value `0`. -/
+theorem nontrivialSpectralRadius_of_card_le_one (h : Fintype.card V ≤ 1) :
+    G.nontrivialSpectralRadius = 0 :=
+  have : IsEmpty {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0} :=
+    ⟨fun i ↦ i.property (by have := i.val.isLt; omega)⟩
+  Real.iSup_of_isEmpty _
+
+/-- The edgeless graph has nontrivial spectral radius `0`. -/
+@[simp]
+theorem nontrivialSpectralRadius_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
+    (⊥ : SimpleGraph V).nontrivialSpectralRadius = 0 :=
+  le_antisymm (((⊥ : SimpleGraph V).nontrivialSpectralRadius_le_iff le_rfl).2 fun _ _ ↦ by simp)
+    (nontrivialSpectralRadius_nonneg _)
+
+/-- `|θ₂|` is at most the nontrivial spectral radius. -/
+theorem abs_secondAdjEigenvalue_le_nontrivialSpectralRadius :
+    |G.secondAdjEigenvalue| ≤ G.nontrivialSpectralRadius := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.abs_adjEigenvalues_le_nontrivialSpectralRadius one_ne_zero
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega), abs_zero]
+    exact G.nontrivialSpectralRadius_nonneg
+
+/-- The nontrivial spectral radius is the larger of `|θ₂|` and `|θₙ|`, the absolute values of the
+second-largest and the smallest adjacency eigenvalue. -/
+theorem nontrivialSpectralRadius_eq_max [Nonempty V] :
+    G.nontrivialSpectralRadius = max |G.secondAdjEigenvalue| |G.smallestEigenvalue| := by
+  by_cases h : 2 ≤ Fintype.card V
+  · refine le_antisymm ((G.nontrivialSpectralRadius_le_iff (by positivity)).2 fun i hi ↦ ?_)
+      (max_le G.abs_secondAdjEigenvalue_le_nontrivialSpectralRadius ?_)
+    · rw [max_comm]
+      exact abs_le_max_abs_abs (G.smallestEigenvalue_le_adjEigenvalues i)
+        (G.adjEigenvalues_le_secondAdjEigenvalue hi)
+    · rw [smallestEigenvalue_def]
+      exact G.abs_adjEigenvalues_le_nontrivialSpectralRadius (by simp only; omega)
+  · -- On one vertex the graph is edgeless, and all three quantities vanish.
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
+    obtain rfl : G = ⊥ := by
+      ext a b
+      simp [Subsingleton.elim a b]
+    simp
+
 /-! ### Rayleigh bounds -/
 
 /-- The adjacency quadratic form is bounded above by the largest eigenvalue times the squared
@@ -199,6 +334,64 @@ theorem dotProduct_mulVec_adjMatrix_eq_smallestEigenvalue_mul_iff [Nonempty V] (
   simpa only [star_trivial, RCLike.re_to_real] using
     (G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge
       (by simpa only [star_trivial, RCLike.re_to_real] using G.le_dotProduct_mulVec_adjMatrix) x
+
+/-! ### Degree bounds -/
+
+/-- Twice the edge count is at most the vertex count times the largest adjacency eigenvalue. -/
+theorem two_mul_card_edgeFinset_le_card_mul_largestEigenvalue [Nonempty V] :
+    2 * (#G.edgeFinset : ℝ) ≤ Fintype.card V * G.largestEigenvalue := by
+  have h : (1 : V → ℝ) ⬝ᵥ (G.adjMatrix ℝ *ᵥ 1) ≤
+      G.largestEigenvalue * ((1 : V → ℝ) ⬝ᵥ 1) :=
+    G.dotProduct_mulVec_adjMatrix_le 1
+  rw [G.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset,
+    one_dotProduct_one, mul_comm G.largestEigenvalue] at h
+  exact h
+
+/-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
+theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
+    |G.adjEigenvalues i| ≤ G.maxDegree := by
+  have hspec : G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+    rw [G.adjEigenvalues_def]
+    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin (G.adjEigenvalues i) := by
+    rwa [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_mulVecLin]
+  obtain ⟨v, hv⟩ := eigenvalue_mem_ball heig
+  have hdiag : G.adjMatrix ℝ v v = 0 := by simp
+  have hnorm (w : V) : ‖G.adjMatrix ℝ v w‖ = G.adjMatrix ℝ v w :=
+    Real.norm_of_nonneg (G.adjMatrix_apply_nonneg v w)
+  have hrow : (∑ w ∈ univ.erase v, ‖G.adjMatrix ℝ v w‖) = (G.degree v : ℝ) := by
+    simp only [hnorm]
+    rw [sum_erase_eq_sub (mem_univ v), hdiag, sub_zero]
+    simpa only [adjMatrix_apply] using (G.degree_eq_sum_if_adj (R := ℝ) v).symm
+  rw [mem_closedBall_iff_norm, hdiag, sub_zero, hrow, Real.norm_eq_abs] at hv
+  exact hv.trans (by exact_mod_cast G.degree_le_maxDegree v)
+
+/-- The largest adjacency eigenvalue is at most the maximum vertex degree. -/
+theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.maxDegree := by
+  rw [G.largestEigenvalue_def]
+  exact (le_abs_self _).trans (G.abs_adjEigenvalues_le_maxDegree _)
+
+/-- Equality in the average-degree bound holds exactly when all vertices have the same degree. -/
+@[simp]
+theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
+    Fintype.card V * G.largestEigenvalue = 2 * (#G.edgeFinset : ℝ) ↔
+      ∃ d : ℕ, G.IsRegularOfDegree d := by
+  constructor
+  · intro h
+    have heig : G.adjMatrix ℝ *ᵥ (1 : V → ℝ) = G.largestEigenvalue • (1 : V → ℝ) := by
+      apply (G.dotProduct_mulVec_adjMatrix_eq_largestEigenvalue_mul_iff (1 : V → ℝ)).mp
+      rw [G.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset,
+        one_dotProduct_one, mul_comm G.largestEigenvalue, h]
+    have hdeg (v : V) : (G.degree v : ℝ) = G.largestEigenvalue := by
+      simpa using congrFun heig v
+    obtain ⟨v⟩ := ‹Nonempty V›
+    exact ⟨G.degree v, fun w ↦ Nat.cast_injective (R := ℝ) ((hdeg w).trans (hdeg v).symm)⟩
+  · rintro ⟨d, hd⟩
+    have hsum : (Fintype.card V : ℝ) * d = 2 * (#G.edgeFinset : ℝ) := by
+      exact_mod_cast hd.two_mul_card_edgeFinset.symm
+    have hle : G.largestEigenvalue ≤ (d : ℝ) := hd.maxDegree_eq ▸ G.largestEigenvalue_le_maxDegree
+    exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
+      G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
 /-! ### Shifted positive definiteness -/
 

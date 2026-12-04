@@ -91,7 +91,7 @@ theorem prepend_of_tprod (a : M) (k : ℕ) (y : Fin k → M) :
     prepend R M a (of R M k (PiTensorProduct.tprod R y)) =
       ReducedTensorWords.of R M ⟨k + 1, by omega⟩ (PiTensorProduct.tprod R (Fin.cons a y)) := by
   simp only [prepend, LinearMap.flip_apply, toModule_of, LinearMap.coe_comp, Function.comp_apply,
-    LinearMap.compr₂_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+    LinearMap.compr₂_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.TensorPower.oneEquiv_symm_apply, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod,
     Fin.append_left_eq_cons]
   exact ReducedTensorWords.of_tprod_congr R M _ (Nat.add_comm 1 k) fun _ ↦ rfl

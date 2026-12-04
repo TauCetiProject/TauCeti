@@ -35,15 +35,15 @@ namespace TauCeti
 /-- The reference subgroup of `4T2` is a Klein four-group. -/
 instance isKleinFour_referenceSubgroup_four_one :
     IsKleinFour (referenceSubgroup 4 ⟨1, by simp⟩) := by
-  have := alternatingGroup.kleinFour_isKleinFour (α := Fin 4) (by simp)
   rw [referenceSubgroup_four_one]
-  exact ((alternatingGroup.kleinFour (Fin 4)).equivMapOfInjective
-    (alternatingGroup (Fin 4)).subtype (alternatingGroup (Fin 4)).subtype_injective).isKleinFour
+  refine ((alternatingGroup.kleinFour (Fin 4)).equivMapOfInjective _
+    (alternatingGroup (Fin 4)).subtype_injective).isKleinFour_congr.1 ?_
+  exact alternatingGroup.kleinFour_isKleinFour (by simp)
 
 /-- Every permutation group with label `4T2` is a Klein four-group. -/
 theorem TransitiveGroupLabel.isKleinFour_four_one {G : Subgroup (Perm (Fin 4))}
     (h : TransitiveGroupLabel (⟨1, by simp⟩ : TransitiveGroupIndex 4) G) : IsKleinFour G := by
   obtain ⟨e⟩ := h.nonempty_mulEquiv_referenceSubgroup
-  exact e.symm.isKleinFour
+  exact e.isKleinFour_congr.mpr inferInstance
 
 end TauCeti
