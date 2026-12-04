@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Local inverse estimates on shape-regular cells
@@ -35,8 +36,10 @@ variables contributes `|det J_K| ^ (1/q - 1/p)` with `|det J_K| ≈ h_Kᵈ`, wha
 `1/q - 1/p`.
 
 For the Lagrange element `P̂` is the space of polynomials of degree at most `k`, on which the
-reference inverse inequality holds because the space is finite-dimensional, and `P_K` is the same
-space, polynomials being invariant under affine changes of variables.
+reference inverse inequality holds because the space is finite-dimensional and, since `m ≤ l`,
+every polynomial `w` with `Dᵐ w = 0` also has `Dˡ w = 0`, so that on it the seminorm `‖Dᵐ ·‖`
+controls `‖Dˡ ·‖`. There `P_K` is the same space, polynomials being invariant under affine
+changes of variables.
 
 ## References
 
@@ -52,24 +55,6 @@ open Metric Set MeasureTheory Affine
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- If `a H ≤ D ≤ b H` with `a, H > 0`, then `D ^ t D⁻¹ ^ u ≤ (bˢ + aˢ) Hˢ` with `s = t - u`,
-whatever the sign of `s`. -/
-private theorem rpow_mul_inv_rpow_le {D H a b t u : ℝ} (hH : 0 < H) (ha : 0 < a)
-    (h₁ : a * H ≤ D) (h₂ : D ≤ b * H) :
-    D ^ t * D⁻¹ ^ u ≤ (b ^ (t - u) + a ^ (t - u)) * H ^ (t - u) := by
-  have hD : 0 < D := (mul_pos ha hH).trans_le h₁
-  have h₁' : a ≤ D / H := (le_div_iff₀ hH).2 h₁
-  have h₂' : D / H ≤ b := (div_le_iff₀ hH).2 h₂
-  have hx : (D / H) ^ (t - u) ≤ b ^ (t - u) + a ^ (t - u) := by
-    rcases le_total 0 (t - u) with hs | hs
-    · exact (Real.rpow_le_rpow (div_pos hD hH).le h₂' hs).trans
-        (le_add_of_nonneg_right (Real.rpow_nonneg ha.le _))
-    · exact (Real.rpow_le_rpow_of_nonpos ha h₁' hs).trans
-        (le_add_of_nonneg_left (Real.rpow_nonneg (ha.le.trans (h₁'.trans h₂')) _))
-  rw [Real.inv_rpow hD.le, ← div_eq_mul_inv, ← Real.rpow_sub hD, ← div_mul_cancel₀ D hH.ne',
-    Real.mul_rpow (div_pos hD hH).le hH.le]
-  exact mul_le_mul_of_nonneg_right hx (Real.rpow_nonneg hH.le _)
 
 /-- Transfer of an inverse inequality from the reference simplex to a cell `K`: an estimate
 `‖Dˡ(v ∘ F_K)‖_{Lᵠ(K̂)} ≤ C₀ ‖Dᵐ(v ∘ F_K)‖_{Lᵖ(K̂)}` gives
@@ -106,7 +91,8 @@ private theorem eLpNorm_iteratedFDeriv_le_of_comp_cellMap {d : ℕ} {F : Type*}
           eLpNorm (iteratedFDeriv ℝ l (v ∘ K.cellMap)) q (volume.restrict (fullSimplex d))) := by
         gcongr
         exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul hcont.aestronglyMeasurable
-          (ae_of_all _ fun x ↦ K.norm_iteratedFDeriv_cellMap_le v x l) q
+          (ae_of_all _ fun x ↦
+            K.norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap v x l) q
     _ ≤ ENNReal.ofReal D ^ (1 / q).toReal * (ENNReal.ofReal (‖Ji‖ ^ l) * (ENNReal.ofReal C₀ *
           eLpNorm (iteratedFDeriv ℝ m (v ∘ K.cellMap)) p (volume.restrict (fullSimplex d)))) := by
         gcongr
@@ -146,24 +132,31 @@ theorem exists_inverse_estimate_of_fullSimplex {d : ℕ} [NeZero d] {F : Type*}
             eLpNorm (iteratedFDeriv ℝ m v) p (volume.restrict K.closedInterior) := by
   -- `‖J_K⁻¹‖ ≤ c / h_K` with `c = 4 diam K̂ σ`, and `|det J_K| / h_Kᵈ` lies in `[c⁻ᵈ, dᵈ]`.
   obtain ⟨c, hcdef⟩ : ∃ c, c = 4 * diam (fullSimplex d) * |σ| := ⟨_, rfl⟩
-  obtain ⟨T, hTdef⟩ : ∃ T, T = ((d : ℝ) ^ d) ^ ((1 / q).toReal - (1 / p).toReal) +
-      ((c ^ d)⁻¹) ^ ((1 / q).toReal - (1 / p).toReal) := ⟨_, rfl⟩
+  obtain ⟨T, hTdef⟩ : ∃ T, T = max (((c ^ d)⁻¹) ^ ((1 / q).toReal - (1 / p).toReal))
+      (((d : ℝ) ^ d) ^ ((1 / q).toReal - (1 / p).toReal)) := ⟨_, rfl⟩
   have hc0 : 0 ≤ c := hcdef ▸ by positivity [diam_nonneg (s := fullSimplex d)]
   have hT0 : 0 ≤ T := by
     rw [hTdef]
     positivity
   refine ⟨C₀ * c ^ l * (d : ℝ) ^ m * T, by positivity, fun K hK v hv ↦ ?_⟩
   set h := K.cellDiam
-  have hh : 0 < h := K.cellInball_pos.trans_le K.cellInball_le_cellDiam
-  have hσ : 0 < σ := by nlinarith [K.cellInball_pos, K.cellInball_le_cellDiam]
+  have hh : 0 < h := K.cellDiam_pos
+  have hσ := K.pos_of_cellDiam_le_mul_cellInball hK
   have hcσ : c = 4 * diam (fullSimplex d) * σ := by rw [hcdef, abs_of_pos hσ]
   have hc : 0 < c := hcσ ▸ by positivity [diam_fullSimplex_pos d]
   have hJi := hcσ ▸ K.norm_cellJacobian_symm_le_of_cellDiam_le hK
-  have hDs := rpow_mul_inv_rpow_le (t := (1 / q).toReal) (u := (1 / p).toReal) (pow_pos hh d)
-    (inv_pos.2 (pow_pos hc d))
-    ((inv_mul_le_iff₀ (pow_pos hc d)).2 (hcσ ▸ K.cellDiam_pow_le_mul_abs_det_cellJacobian hK))
-    (K.abs_det_cellJacobian_le.trans_eq (mul_pow _ _ _))
-  rw [← hTdef] at hDs
+  -- `|det J_K| ^ (1/q) |det J_K|⁻¹ ^ (1/p) = |det J_K| ^ (1/q - 1/p) ≤ T (h_Kᵈ) ^ (1/q - 1/p)`.
+  have hDl := (inv_mul_le_iff₀ (pow_pos hc d)).2
+    (hcσ ▸ K.cellDiam_pow_le_mul_abs_det_cellJacobian hK)
+  have hD : 0 < |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| :=
+    lt_of_lt_of_le (by positivity) hDl
+  have hDs : |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| ^
+        (1 / q).toReal *
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det|⁻¹ ^
+        (1 / p).toReal ≤ T * (h ^ d) ^ ((1 / q).toReal - (1 / p).toReal) := by
+    rw [Real.inv_rpow hD.le, ← div_eq_mul_inv, ← Real.rpow_sub hD, hTdef]
+    exact Real.rpow_le_max_mul_rpow (inv_pos.2 (pow_pos hc d)) (pow_pos hh d).le hDl
+      (K.abs_det_cellJacobian_le.trans_eq (mul_pow _ _ _)) _
   -- Transfer the reference estimate to `K` and bound the Jacobian factors by powers of `h_K`.
   refine (eLpNorm_iteratedFDeriv_le_of_comp_cellMap K
     (K.contDiff_comp_cellMap_iff.1 (hX _ hv)) hml hC₀ (hC _ hv)).trans ?_

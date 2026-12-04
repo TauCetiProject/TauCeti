@@ -230,6 +230,15 @@ theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
 
+/-- A simplex of positive dimension has positive diameter: `0 < h_K`. -/
+theorem cellDiam_pos : 0 < K.cellDiam :=
+  K.cellInball_pos.trans_le K.cellInball_le_cellDiam
+
+/-- A shape-regularity constant is positive: if `h_K ≤ σ ρ_K`, then `0 < σ`. -/
+theorem pos_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
+    0 < σ :=
+  pos_of_mul_pos_left (K.cellDiam_pos.trans_le hK) K.cellInball_pos.le
+
 /-- Every edge of a simplex is at least as long as the diameter of its inscribed ball:
 `ρ_K ≤ |vᵢ - vⱼ|` for distinct vertices `vᵢ` and `vⱼ`. -/
 theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :

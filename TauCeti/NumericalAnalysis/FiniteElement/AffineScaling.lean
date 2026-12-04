@@ -169,7 +169,7 @@ theorem norm_cellJacobian_symm_le_of_cellDiam_le [NeZero n] {σ : ℝ}
       4 * diam (fullSimplex n) * σ / K.cellDiam := by
   have hρ := K.cellInball_pos
   refine K.norm_cellJacobian_symm_le.trans ?_
-  rw [div_le_div_iff₀ hρ (hρ.trans_le K.cellInball_le_cellDiam)]
+  rw [div_le_div_iff₀ hρ K.cellDiam_pos]
   calc 4 * diam (fullSimplex n) * K.cellDiam
       ≤ 4 * diam (fullSimplex n) * (σ * K.cellInball) :=
         mul_le_mul_of_nonneg_left hK (by positivity [diam_nonneg (s := fullSimplex n)])
@@ -182,7 +182,7 @@ theorem cellDiam_pow_le_mul_abs_det_cellJacobian [NeZero n] {σ : ℝ}
     K.cellDiam ^ n ≤ (4 * diam (fullSimplex n) * σ) ^ n *
       |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| := by
   have hδ := diam_fullSimplex_pos n
-  have hσ : 0 < σ := by nlinarith [K.cellInball_pos, K.cellInball_le_cellDiam]
+  have hσ := K.pos_of_cellDiam_le_mul_cellInball hK
   calc K.cellDiam ^ n ≤ (σ * K.cellInball) ^ n := pow_le_pow_left₀ K.cellDiam_nonneg hK n
     _ = (4 * diam (fullSimplex n) * σ) ^ n * (K.cellInball / (4 * diam (fullSimplex n))) ^ n := by
         rw [← mul_pow]
@@ -244,7 +244,8 @@ theorem norm_iteratedFDeriv_comp_cellMap_le {F : Type*} [NormedAddCommGroup F] [
 
 /-- The `i`-th derivative of `v` at `F_K x` is bounded by `‖J_K⁻¹‖ⁱ` times the `i`-th derivative of
 `v ∘ F_K` at `x`. No differentiability of `v` is needed. -/
-theorem norm_iteratedFDeriv_cellMap_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (v : EuclideanSpace ℝ (Fin n) → F) (x : EuclideanSpace ℝ (Fin n)) (i : ℕ) :
     ‖iteratedFDeriv ℝ i v (K.cellMap x)‖ ≤
       ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ ^ i *
