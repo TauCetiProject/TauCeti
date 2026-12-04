@@ -40,7 +40,11 @@ lowest terms, and its junk values are exactly at its poles.
 
 ## Main results
 
-* `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`.
+* `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
+  also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
+  `TauCeti.nevilleTheta_d_zero`, `TauCeti.nevilleTheta_n_zero` and
+  `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
+  (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
 * `TauCeti.meromorphic_jacobiGlaisherTau`: these two facts, and each `pq(·|τ)` is meromorphic.
@@ -144,16 +148,46 @@ theorem nevilleTheta_undef (p : JacobiLetter) {τ : ℂ} (hτ : τ.im ≤ 0) (u 
   simp [nevilleTheta_s, nevilleTheta_c, nevilleTheta_d, nevilleTheta_n, jacobiThetaOne_undef _ hτ,
     jacobiThetaTwo_undef _ hτ, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
 
-/-- The normalization of the Neville thetas (DLMF 22.2.4–22.2.9): `θ_s(0|τ) = 0` with
-`θ_s′(0|τ) = 1`, and `θ_c(0|τ) = θ_d(0|τ) = θ_n(0|τ) = 1`, so that `sn(u|τ) = u + O(u²)`. -/
-theorem nevilleTheta_zero {τ : ℂ} (hτ : 0 < τ.im) :
-    nevilleTheta .s τ 0 = 0 ∧ HasDerivAt (nevilleTheta .s τ) 1 0 ∧
-      nevilleTheta .c τ 0 = 1 ∧ nevilleTheta .d τ 0 = 1 ∧ nevilleTheta .n τ 0 = 1 := by
+/-- `θ_s(0|τ) = 0`, for every `τ`. -/
+@[simp]
+theorem nevilleTheta_s_zero (τ : ℂ) : nevilleTheta .s τ 0 = 0 := by
+  simp [nevilleTheta_s, jacobiThetaOne_zero]
+
+/-- `θ_c(0|τ) = 1` for `0 < τ.im`. -/
+@[simp]
+theorem nevilleTheta_c_zero {τ : ℂ} (hτ : 0 < τ.im) : nevilleTheta .c τ 0 = 1 := by
+  simp [nevilleTheta_c, jacobiThetaTwo_zero_ne_zero hτ]
+
+/-- `θ_d(0|τ) = 1` for `0 < τ.im`. -/
+@[simp]
+theorem nevilleTheta_d_zero {τ : ℂ} (hτ : 0 < τ.im) : nevilleTheta .d τ 0 = 1 := by
+  simp [nevilleTheta_d, jacobiThetaThree_zero_ne_zero hτ]
+
+/-- `θ_n(0|τ) = 1` for `0 < τ.im`. -/
+@[simp]
+theorem nevilleTheta_n_zero {τ : ℂ} (hτ : 0 < τ.im) : nevilleTheta .n τ 0 = 1 := by
+  simp [nevilleTheta_n, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `sn(0|τ) = 0`, for every `τ`. -/
+@[simp]
+theorem jacobiSnTau_zero (τ : ℂ) : jacobiSnTau τ 0 = 0 := by
+  simp [jacobiGlaisherTau_def]
+
+/-- `cn(0|τ) = 1` for `0 < τ.im`. -/
+@[simp]
+theorem jacobiCnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiCnTau τ 0 = 1 := by
+  simp [jacobiGlaisherTau_def, hτ]
+
+/-- `dn(0|τ) = 1` for `0 < τ.im`. -/
+@[simp]
+theorem jacobiDnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiDnTau τ 0 = 1 := by
+  simp [jacobiGlaisherTau_def, hτ]
+
+/-- `θ_s′(0|τ) = 1` for `0 < τ.im`, so that `θ_s(u|τ) = u + O(u²)`. -/
+theorem hasDerivAt_nevilleTheta_s_zero {τ : ℂ} (hτ : 0 < τ.im) :
+    HasDerivAt (nevilleTheta .s τ) 1 0 := by
   have h3 := jacobiThetaThree_zero_ne_zero hτ
   have h1 := deriv_jacobiThetaOne_zero_ne_zero hτ
-  refine ⟨by simp [nevilleTheta_s, jacobiThetaOne_zero], ?_,
-    by simp [nevilleTheta_c, jacobiThetaTwo_zero_ne_zero hτ], by simp [nevilleTheta_d, h3],
-    by simp [nevilleTheta_n, jacobiThetaFour_zero_ne_zero hτ]⟩
   -- the chain rule through `ζ = u/θ₃²(0|τ)`
   have hζ : HasDerivAt (fun u : ℂ ↦ u / jacobiThetaThree 0 τ ^ 2)
       (1 / jacobiThetaThree 0 τ ^ 2) 0 := (hasDerivAt_id 0).div_const _
@@ -166,6 +200,14 @@ theorem nevilleTheta_zero {τ : ℂ} (hτ : 0 < τ.im) :
   convert h using 1
   · exact funext (nevilleTheta_s τ)
   · field_simp
+
+/-- The normalization of the Neville thetas (DLMF 22.2.4–22.2.9): `θ_s(0|τ) = 0` with
+`θ_s′(0|τ) = 1`, and `θ_c(0|τ) = θ_d(0|τ) = θ_n(0|τ) = 1`, so that `sn(u|τ) = u + O(u²)`. -/
+theorem nevilleTheta_zero {τ : ℂ} (hτ : 0 < τ.im) :
+    nevilleTheta .s τ 0 = 0 ∧ HasDerivAt (nevilleTheta .s τ) 1 0 ∧
+      nevilleTheta .c τ 0 = 1 ∧ nevilleTheta .d τ 0 = 1 ∧ nevilleTheta .n τ 0 = 1 :=
+  ⟨nevilleTheta_s_zero τ, hasDerivAt_nevilleTheta_s_zero hτ, nevilleTheta_c_zero hτ,
+    nevilleTheta_d_zero hτ, nevilleTheta_n_zero hτ⟩
 
 /-- **Neville's thetas are entire**: each `θ_p(·|τ)` is differentiable on `ℂ` (for
 `τ.im ≤ 0` it is the constant `0`). -/
@@ -212,7 +254,7 @@ private theorem nevilleTheta_eq_zero_iff_zeroOffset {τ : ℂ} (hτ : 0 < τ.im)
       jacobiThetaFour_eq_zero_iff hτ]
 
 /-- **Two different Neville thetas have no common zero**: the zeros of `θ_s, θ_c, θ_d, θ_n` are
-the four disjoint translates of the period lattice by `0, K, K + iK′, iK′`. -/
+the four disjoint translates of the lattice `2Kℤ + 2iK′ℤ` by `0, K, K + iK′, iK′`. -/
 theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : JacobiLetter}
     (hpq : p ≠ q) {u : ℂ} (hp : nevilleTheta p τ u = 0) : nevilleTheta q τ u ≠ 0 := by
   intro hq
