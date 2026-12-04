@@ -102,8 +102,8 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
 * `TauCeti.TypeDAStructure.morphismDifferential_apply_inr`: the differential of morphisms into a
   block bimodule, on its second block of columns.
 * `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr` and
-  `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner`: the differential of
-  morphisms between block bimodules, at a vanishing corner and at any corner.
+  `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`: the differential
+  of morphisms between block bimodules, at any corner and at a vanishing corner.
 * `TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero`: `f ⊠ N` is a homomorphism of type
   `D` structures from `P ⊠ N` to `P' ⊠ N`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`:
@@ -254,9 +254,9 @@ and `e₂`, and let `φ` be a family from `U₁` to `U₂` whose coefficients fr
 Then the coefficient of `∂φ` from `e₁ (inl y)` to `e₂ (inr y''')` is the sum of the composites of
 the coefficients of `U₁` from `Y` to `Y'` with those of `φ` from `Y'` to `Y'''`, and of the
 coefficients of `φ` from `Y` to `Y''` with those of `U₂` from `Y''` to `Y'''`. -/
-theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype Y''] [Fintype I₁]
-    [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁) (U₂ : TypeDAStructure dA dB ιB I₂)
-    (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
+theorem morphismDifferential_apply_inl_inr_of_corner_eq_zero {Y'' Y''' I₁ I₂ : Type*}
+    [Fintype Y''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
+    (U₂ : TypeDAStructure dA dB ιB I₂) (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix I₁ I₂ B))
     (hφ : ∀ n a y y''', φ n a (e₁ (.inl y)) (e₂ (.inr y''')) = 0) (n : ℕ) (a : Fin n → A) (y : Y)
     (y''' : Y''') :
@@ -289,8 +289,8 @@ in the second diagonal block of `U₂`. For a family `φ` from `U₁` to `U₂`,
 from `e₁ (inl y)` to `e₂ (inr y''')` is the differential of morphisms from `P` to `P'''` of the
 corner of `φ`, plus the composites of the corner of `U₁` with the second diagonal block of `φ`, and
 of the first diagonal block of `φ` with the corner of `U₂`. When the corner of `φ` vanishes this is
-`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`. -/
-theorem morphismDifferential_apply_inl_inr_of_corner {Y'' Y''' I₁ I₂ : Type*} [Fintype Y'']
+`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`. -/
+theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype Y'']
     [Fintype Y'''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
     (U₂ : TypeDAStructure dA dB ιB I₂) (P''' : TypeDAStructure dA dB ιB Y''')
     (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)

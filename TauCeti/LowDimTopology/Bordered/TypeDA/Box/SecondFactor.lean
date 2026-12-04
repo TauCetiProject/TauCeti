@@ -57,14 +57,13 @@ to homotopies and composites to composites up to homotopy, so a homotopy equival
   `P ⊠_I Q` over the idempotents (`TauCeti.TypeDAStructure.boxTensorTypeDA`), and zero on the
   others, as for type `D` structures
   (`TauCeti.TypeDAStructure.IsStrictlyUnital.boxMorphism_idMorphism_apply`).
-* **Levels.** Let `D` be a type `DA` bimodule whose coefficients never lower a level `ℓ` on its
-  generators. The coefficient of `P ⊠ D` along a path of generators of `D` vanishes unless the
-  level weakly increases along the path
-  (`TauCeti.TypeDAStructure.coeff_blockMatrix_eq_zero_of_not_monotone_comp`), so `P ⊠ D` never
-  lowers the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and between
-  two generators the coefficients of `P ⊠ D` only see the generators of `D` whose levels lie in
-  between (`TauCeti.TypeDAStructure.boxTypeDACoeff_apply_comp`). Mapping cones of homomorphisms
-  between mapping cones are of this kind, and this reads off their blocks.
+* **Levels.** The coefficients of the mapping cone of `g` never lower the level `Sum.isRight` of
+  its generators. For a type `DA` bimodule `D` whose coefficients never lower a level `ℓ`, those of
+  `P ⊠ D` never lower it either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and
+  between two generators they only see the generators of `D` whose levels lie in between
+  (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`), both in
+  `TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA`. This reads off the blocks of `P ⊠ cone g`
+  above, and those of the mapping cones of homomorphisms between mapping cones below.
 * **Over the idempotents.** When `P` is compatible with right idempotents and the idempotents of
   `A` are orthogonal, the generators of `P ⊠_I cone f` are those of `P ⊠_I Q` and of `P ⊠_I Q'`,
   and the corner of `P ⊠_I cone f` is the homomorphism `P ⊠_I f`
@@ -83,7 +82,7 @@ to homotopies and composites to composites up to homotopy, so a homotopy equival
   (`TauCeti.TypeDAHom.compConeHom`) induces `P ⊠_I` of it, whose diagonal blocks are
   `P ⊠_I (g ∘ f)` and `P ⊠_I g`, read off through intervals of levels of its mapping cone. Its
   corner does not vanish: it feeds the outputs of `f` and `g` to `P` in two different inputs. The
-  relation in the corner (`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner`)
+  relation in the corner (`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`)
   says that this corner is a homotopy between `(P ⊠_I g) ∘ (P ⊠_I f)` and `P ⊠_I (g ∘ f)`
   (`TauCeti.TypeDAStructure.boxTensorTypeDAHomCompHomotopy`). Unlike the first factor, which sees
   composites exactly, the second factor sees them only up to this homotopy.
@@ -111,8 +110,6 @@ to homotopies and composites to composites up to homotopy, so a homotopy equival
 * `TauCeti.TypeDAStructure.IsStrictlyUnital.boxTypeDAHom_id_coeff_apply` and
   `TauCeti.TypeDAStructure.boxTensorTypeDAHom_id`: `P ⊠ id` for strictly unital `P`, and
   `P ⊠_I id = id`.
-* `TauCeti.TypeDAStructure.boxTypeDACoeff_apply_comp`: the coefficients of `P ⊠ D` on an interval
-  of levels of `D`.
 * `TauCeti.TypeDAStructure.nonempty_homotopy_comp_boxTensorTypeDAHom_id`: homotopy invariance of
   `P ⊠_I Q` in `Q`.
 
@@ -180,6 +177,12 @@ theorem blockMatrix_cone_inl_inr (z : Z) (z' : Z') :
   simp only [TypeDAStructure.blockMatrix_apply]
   split_ifs <;> simp
 
+/-- The coefficients of the mapping cone of `g` do not lower the level `Sum.isRight`: there are
+none from the generators of `Q'` to those of `Q`. -/
+private theorem cone_coeff_eq_zero_of_isRight_lt {u v : Z ⊕ Z'} (h : v.isRight < u.isRight) :
+    g.cone.coeff n c u v = 0 := by
+  rcases u with u | u <;> rcases v with v | v <;> simp_all [Bool.lt_iff]
+
 /-- Off the corner from `Z` to `Z'`, the block matrix of the mapping cone of `g` does not depend
 on `g`. -/
 private theorem blockMatrix_cone_eq_of_not {g₁ g₂ : TypeDAHom Q Q'} {n : ℕ} (c : Fin n → C)
@@ -237,50 +240,6 @@ variable [Fintype Y] [DecidableEq Y] [Fintype Z] [DecidableEq Z] [Fintype Z'] [D
 
 section ConeBlocks
 
-omit [DecidableEq Y] [DecidableEq Z] [DecidableEq Z'] [CharP R 2] in
-/-- An operation of `P` vanishes on the entries of the block matrix of a mapping cone along a path
-of generators that steps back from the target block to the source block. -/
-private theorem coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft {n k : ℕ} (c : Fin n → C)
-    (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → Z ⊕ Z') (t : Fin k)
-    (ht₁ : (w t.castSucc).isRight) (ht₂ : (w t.succ).isLeft) :
-    P.coeff k (fun t => g.cone.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) =
-      0 := by
-  obtain ⟨a, ha⟩ := Sum.isRight_iff.mp ht₁
-  obtain ⟨b, hb⟩ := Sum.isLeft_iff.mp ht₂
-  exact MultilinearMap.map_coord_zero _ t (by simp [ha, hb])
-
-include hP in
-/-- The block of `P ⊠ cone g` on the generators in the image of an injective map
-`e : Z₀ → Z ⊕ Z'` is `P ⊠ Q₀`, if the block matrix of the cone restricts along `e` to that of `Q₀`
-and the paths of generators of the cone between two points of the image that never step back from
-`Z'` to `Z` stay in the image: the other paths step back from `Z'` to `Z`, where the block matrix
-of the cone vanishes. -/
-private theorem boxTypeDACoeff_cone_eq_of_injective {Z₀ : Type*} [Fintype Z₀] [DecidableEq Z₀]
-    {Q₀ : TypeDAStructure dC dA ιA Z₀} {e : Z₀ → Z ⊕ Z'} (he : Function.Injective e)
-    (hQ₀ : ∀ {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) (z z₁ : Z₀),
-      g.cone.blockMatrix c x x' (e z) (e z₁) = Q₀.blockMatrix c x x' z z₁)
-    (hstay : ∀ {k : ℕ} (w : Fin (k + 1) → Z ⊕ Z') (z z₁ : Z₀),
-      Monotone (fun m => (w m).isRight) → w 0 = e z → w (Fin.last k) = e z₁ →
-        ∀ m, ∃ a, w m = e a)
-    (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z z₁ : Z₀) :
-    P.boxTypeDACoeff g.cone hdB n c (y, e z) (y₁, e z₁) =
-      P.boxTypeDACoeff Q₀ hdB n c (y, z) (y₁, z₁) := by
-  obtain ⟨K, hK⟩ := hP
-  rw [boxTypeDACoeff_eq_sum P _ hdB hK, boxTypeDACoeff_eq_sum P _ hdB hK]
-  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
-  -- Reindex the paths in `Z₀` as the paths in `Z ⊕ Z'` through the image of `Z₀` alone.
-  refine (Fintype.sum_of_injective (fun v => e ∘ v)
-    (fun v v' h => funext fun m => he (congrFun h m)) _ _ (fun w hw => ?_)
-    (fun v => by simp [he.eq_iff, hQ₀])).symm
-  split_ifs with hc
-  · rcases Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
-    · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
-        Matrix.zero_apply]
-    · refine absurd ?_ hw
-      choose v hv using hstay w z z₁ hmono hc.2.2.1 hc.2.2.2
-      exact ⟨v, funext fun m => (hv m).symm⟩
-  · rfl
-
 include hP in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q` is `P ⊠ Q`**: a path of generators of
 the cone from `Z` to `Z` either stays in `Z` or steps back from `Z'` to `Z`, where the block matrix
@@ -288,10 +247,10 @@ of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inl_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z z₁ : Z) :
     P.boxTypeDACoeff g.cone hdB n c (y, .inl z) (y₁, .inl z₁) =
       P.boxTypeDACoeff Q hdB n c (y, z) (y₁, z₁) :=
-  P.boxTypeDACoeff_cone_eq_of_injective hdB hP g Sum.inl_injective
-    (TypeDAHom.blockMatrix_cone_inl_inl g)
-    (fun w _ _ hmono _ hk m => Sum.isLeft_iff.mp <| Sum.not_isRight.mp fun h => by
-      simpa [hk, h, Bool.le_iff_imp] using hmono (Fin.le_last m)) n c y y₁ z z₁
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB Sum.isRight
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP Sum.inl_injective
+    (fun _ _ _ _ => by simp) n c y y₁ z z₁
+    (by rintro (v | v) _ h; exacts [⟨v, rfl⟩, by simp [Bool.le_iff_imp] at h])
 
 include hP in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q'` is `P ⊠ Q'`**: a path of generators
@@ -300,27 +259,19 @@ matrix of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inr_inr (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z' z₁' : Z') :
     P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inr z₁') =
       P.boxTypeDACoeff Q' hdB n c (y, z') (y₁, z₁') :=
-  P.boxTypeDACoeff_cone_eq_of_injective hdB hP g Sum.inr_injective
-    (TypeDAHom.blockMatrix_cone_inr_inr g)
-    (fun w _ _ hmono h0 _ m => Sum.isRight_iff.mp <| by
-      simpa [h0, Bool.le_iff_imp] using hmono (Fin.zero_le m)) n c y y₁ z' z₁'
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB Sum.isRight
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP Sum.inr_injective
+    (fun _ _ _ _ => by simp) n c y y₁ z' z₁'
+    (by rintro (v | v) h _; exacts [by simp [Bool.le_iff_imp] at h, ⟨v, rfl⟩])
 
 include hP in
 /-- **`P ⊠ cone g` has no coefficients from the generators of `P ⊠ Q'` to those of `P ⊠ Q`**: a
 path of generators of the cone from `Z'` to `Z` steps back from `Z'` to `Z`, where the block matrix
 of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inr_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z' : Z') (z₁ : Z) :
-    P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inl z₁) = 0 := by
-  obtain ⟨K, hK⟩ := hP
-  rw [boxTypeDACoeff_eq_sum P _ hdB hK]
-  refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ => ?_
-  split_ifs with hc
-  · rcases Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone w with ⟨t, ht₁, ht₂⟩ | hmono
-    · rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft g c x w t ht₁ ht₂,
-        Matrix.zero_apply]
-    · have := hmono (Fin.zero_le (Fin.last k))
-      simp [hc.2.2.1, hc.2.2.2, Bool.le_iff_imp] at this
-  · rfl
+    P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inl z₁) = 0 :=
+  P.boxTypeDACoeff_eq_zero_of_lt hdB Sum.isRight
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP n c (by simp)
 
 end ConeBlocks
 
@@ -398,11 +349,13 @@ private theorem coeff_blockMatrix_cone_add (g₁ g₂ : TypeDAHom Q Q') {n k : �
         P.coeff k (fun t =>
           g₂.cone.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) := by
   by_cases hback : ∃ t : Fin k, (w t.castSucc).isRight ∧ (w t.succ).isLeft
-  · -- A step back from `Z'` to `Z`.
+  · -- A step back from `Z'` to `Z`, along which the level `Sum.isRight` drops.
     obtain ⟨t, ht₁, ht₂⟩ := hback
-    rw [P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft _ c x w t ht₁ ht₂,
-      P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft _ c x w t ht₁ ht₂,
-      P.coeff_blockMatrix_cone_eq_zero_of_isRight_of_isLeft _ c x w t ht₁ ht₂, add_zero]
+    have hw : ¬Monotone (Sum.isRight ∘ w) := fun hm => by
+      simpa [ht₁, Sum.not_isRight.mpr ht₂, Bool.le_iff_imp] using hm (Fin.castSucc_le_succ t)
+    have h₀ (g : TypeDAHom Q Q') := P.coeff_blockMatrix_eq_zero_of_not_monotone_comp Sum.isRight
+      (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) c x w hw
+    rw [h₀, h₀, h₀, add_zero]
   push Not at hback
   obtain ⟨t₀, ht₀, huniq⟩ := Fin.existsUnique_isLeft_castSucc_and_isRight_succ w h₀ hk
     fun t h => by simpa using hback t h
@@ -549,94 +502,6 @@ namespace TypeDAStructure
 
 variable [Fintype Y] [DecidableEq Y] (P : TypeDAStructure dA dB ιB Y) [CharP R 2]
   (hdB : IsUngradedDGAlgebra dB)
-
-/-! ### Box tensor products with a bimodule whose operations do not lower a level -/
-
-section Level
-
-variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
-  {D : TypeDAStructure dC dA ιA V}
-
-omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [DecidableEq W] [CharP R 2] in
-/-- The entries of the block matrix of `D` between the images of an embedding along which the
-coefficients of `D` are those of `D'` are the entries of the block matrix of `D'`. -/
-private theorem blockMatrix_apply_comp {e : W → V} {D' : TypeDAStructure dC dA ιA W}
-    (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') {n : ℕ} (c : Fin n → C)
-    (x x' : Fin (n + 1)) (u u' : W) :
-    D.blockMatrix c x x' (e u) (e u') = D'.blockMatrix c x x' u u' := by
-  rw [blockMatrix_apply, blockMatrix_apply]
-  split_ifs <;> simp [hDD']
-
-variable {α : Type*} [LinearOrder α] (ℓ : V → α)
-  (hD : ∀ n c v v', ℓ v' < ℓ v → D.coeff n c v v' = 0)
-include hD
-
-omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [CharP R 2] in
-/-- The entries of the block matrix of `D` vanish between generators of decreasing level. -/
-private theorem blockMatrix_eq_zero_of_lt {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) {v v' : V}
-    (h : ℓ v' < ℓ v) : D.blockMatrix c x x' v v' = 0 := by
-  rw [blockMatrix_apply]
-  split_ifs <;> simp [hD _ _ _ _ h]
-
-omit [DecidableEq Y] [DecidableEq V] [CharP R 2] in
-/-- **A path of generators of `D` lowering its level contributes nothing to `P ⊠ D`.** The
-operation of `P` on the entries of the block matrix of `D` along a path `w` of generators vanishes
-unless the level `ℓ` weakly increases along `w`. -/
-theorem coeff_blockMatrix_eq_zero_of_not_monotone_comp {n k : ℕ} (c : Fin n → C)
-    (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → V) (hw : ¬Monotone (ℓ ∘ w)) :
-    P.coeff k (fun t => D.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) =
-      0 := by
-  rw [Fin.monotone_iff_le_succ] at hw
-  push Not at hw
-  obtain ⟨t, ht⟩ := hw
-  exact MultilinearMap.map_coord_zero _ t (blockMatrix_eq_zero_of_lt ℓ hD c _ _ ht)
-
-/-- **`P ⊠ D` does not lower a level that `D` does not lower.** If the coefficients of `D` vanish
-from generators of higher level `ℓ` to generators of lower level, so do those of `P ⊠ D`, from
-`(y, v)` to `(y', v')` with `ℓ v' < ℓ v`. -/
-theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
-    (c : Fin n → C) {p q : Y × V} (h : ℓ q.2 < ℓ p.2) : P.boxTypeDACoeff D hdB n c p q = 0 := by
-  obtain ⟨K, hK⟩ := hP
-  rw [P.boxTypeDACoeff_eq_sum D hdB hK]
-  refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ =>
-    ite_eq_right_iff.2 fun hc => ?_
-  rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w fun hm => ?_, Matrix.zero_apply]
-  have := hm (Fin.zero_le (Fin.last k))
-  simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at this
-  exact not_le.2 h this
-
-/-- **`P ⊠ D` on an interval of levels.** Let `e : W → V` be injective, with the coefficients of a
-type `DA` bimodule `D'` on `W` those of `D` between the images of `e`, and let `u` and `u'` be
-generators of `D'` such that every generator of `D` whose level lies between those of `e u` and
-`e u'` is in the image of `e`. Then the coefficient of `P ⊠ D` from `(y, e u)` to `(y', e u')` is
-that of `P ⊠ D'` from `(y, u)` to `(y', u')`: the paths of generators of `D` along which the level
-weakly increases stay in the image of `e`, and the others contribute nothing. -/
-theorem boxTypeDACoeff_apply_comp (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) {e : W → V}
-    (he : Function.Injective e) {D' : TypeDAStructure dC dA ιA W}
-    (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') (n : ℕ) (c : Fin n → C)
-    (y y' : Y) (u u' : W) (hconv : ∀ v, ℓ (e u) ≤ ℓ v → ℓ v ≤ ℓ (e u') → v ∈ Set.range e) :
-    P.boxTypeDACoeff D hdB n c (y, e u) (y', e u') =
-      P.boxTypeDACoeff D' hdB n c (y, u) (y', u') := by
-  obtain ⟨K, hK⟩ := hP
-  rw [P.boxTypeDACoeff_eq_sum D hdB hK, P.boxTypeDACoeff_eq_sum D' hdB hK]
-  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
-  refine (Fintype.sum_of_injective (fun r => e ∘ r) he.comp_left _ _ (fun w hw => ?_)
-    fun r => ?_).symm
-  · refine ite_eq_right_iff.2 fun hc => ?_
-    by_cases hm : Monotone (ℓ ∘ w)
-    · -- A path along which the level weakly increases stays in the image of `e`.
-      refine absurd ?_ hw
-      have hw' (t : Fin (k + 1)) : w t ∈ Set.range e := by
-        have h₀ := hm (Fin.zero_le t)
-        have h₁ := hm (Fin.le_last t)
-        simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at h₀ h₁
-        exact hconv _ h₀ h₁
-      choose r hr using hw'
-      exact ⟨r, funext hr⟩
-    · rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w hm, Matrix.zero_apply]
-  · simp only [Function.comp_apply, he.eq_iff, blockMatrix_apply_comp hDD']
-
-end Level
 
 /-! ### Box tensor products over the idempotents of a mapping cone -/
 
@@ -785,7 +650,7 @@ private theorem boxTypeDACoeff_toConeHom_cone_inl (n : ℕ) (c : Fin n → C) (y
     (z z' : Z) :
     P.boxTypeDACoeff (H.toConeHom hι hdι).cone hdB n c (y, .inl z) (y', .inr (.inl z')) =
       P.boxTypeDACoeff (TypeDAHom.id Q hι hdι).cone hdB n c (y, .inl z) (y', .inr z') :=
-  P.boxTypeDACoeff_apply_comp hdB (toConeLevel Z Z')
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (toConeLevel Z Z')
     (by rintro n c (v | v | v) (v' | v' | v') h <;> simp_all [toConeLevel]) hP
     (e := Sum.map _root_.id Sum.inl) (Function.injective_id.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z')
@@ -890,7 +755,7 @@ private theorem boxTypeDACoeff_compConeHom_cone_inl_inl (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inl z))
         (y', .inr (.inl z'')) =
       P.boxTypeDACoeff (g.comp f hdA).cone hdB n c (y, .inl z) (y', .inr z'') :=
-  P.boxTypeDACoeff_apply_comp hdB (compConeLevel Z Z' Z'')
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
     (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inl Sum.inl)
     (Sum.inl_injective.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z'')
@@ -909,7 +774,7 @@ private theorem boxTypeDACoeff_compConeHom_cone_inr_inr (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inr z'))
         (y', .inr (.inr z'')) =
       P.boxTypeDACoeff g.cone hdB n c (y, .inl z') (y', .inr z'') :=
-  P.boxTypeDACoeff_apply_comp hdB (compConeLevel Z Z' Z'')
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
     (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inr Sum.inr)
     (Sum.inr_injective.sumMap Sum.inr_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z') (.inr z'')
@@ -985,7 +850,7 @@ noncomputable def boxTensorTypeDAHomCompHomotopy :
     ext p q
     have h := congrFun (congrFun ((P.boxTensorTypeDAHom hdB hP Ψ hPc
       hιA).morphismDifferential_eq_zero n c) (e₁ (.inl p))) (e₂ (.inr q))
-    rw [(P.boxTensorTypeDA Q hPc hιA hdB hP).morphismDifferential_apply_inl_inr_of_corner _ _
+    rw [(P.boxTensorTypeDA Q hPc hιA hdB hP).morphismDifferential_apply_inl_inr _ _
         (P.boxTensorTypeDA Q'' hPc hιA hdB hP) e₁ e₂
         (P.boxTensorTypeDA_cone_coeff_inl_inl hdB hP f hPc hιA)
         (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hP _ hPc hιA), Matrix.zero_apply] at h
