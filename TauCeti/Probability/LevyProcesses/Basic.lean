@@ -69,9 +69,9 @@ structure IsLevyProcess (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop
 
 namespace IsLevyProcessInLaw
 
-/-- The measure carrying a Lévy process in law is a probability measure: the family of increments
-over a single time is independent. -/
+/-- The measure carrying a Lévy process in law is a probability measure. -/
 lemma isProbabilityMeasure (hX : IsLevyProcessInLaw X P) : IsProbabilityMeasure P :=
+  -- Independence of the empty family of increments forces a probability measure.
   (hX.hasIndepIncrements 0 (fun _ ↦ 0) fun _ _ _ ↦ le_rfl).isProbabilityMeasure
 
 /-- Every coordinate is almost everywhere measurable. -/

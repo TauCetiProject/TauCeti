@@ -58,12 +58,12 @@ lemma charFun_map_zero (hX : IsLevyProcessInLaw X P) : charFun (P.map (X 0)) = 1
   ext u
   simp [hX.map_eval_zero, charFun_dirac]
 
-/-- The characteristic function of `X (s + t)` is the product of those of `X s` and `X t`, since
-`X (s + t)` is the sum of `X s` and the independent increment `X (s + t) - X s`, which has the
-law of `X t`. -/
+/-- The characteristic function of `X (s + t)` is the product of those of `X s` and `X t`. -/
 lemma charFun_map_add (hX : IsLevyProcessInLaw X P) (s t : ℝ≥0) :
     charFun (P.map (X (s + t))) = charFun (P.map (X s)) * charFun (P.map (X t)) := by
   have := hX.isProbabilityMeasure
+  -- `X (s + t)` is the sum of `X s` and the independent increment `X (s + t) - X s`, which has
+  -- the law of `X t`.
   have h := (hX.indepFun_eval_sub (le_self_add : s ≤ s + t)).charFun_map_add_eq_mul
     (hX.aemeasurable s) ((hX.measurable _).sub (hX.measurable s)).aemeasurable
   rwa [add_sub_cancel, hX.map_eval_add_sub] at h
@@ -75,22 +75,23 @@ lemma charFun_map_nsmul (hX : IsLevyProcessInLaw X P) (n : ℕ) (t : ℝ≥0) :
   | zero => simp [hX.charFun_map_zero]
   | succ n ih => rw [succ_nsmul, hX.charFun_map_add, ih, pow_succ]
 
-/-- For fixed `u`, the characteristic function of `X t` at `u` depends continuously on `t`: `X`
-is continuous in probability, hence in distribution. -/
+/-- For fixed `u`, the characteristic function of `X t` at `u` depends continuously on `t`. -/
 lemma continuous_charFun_map (hX : IsLevyProcessInLaw X P) (u : ℝ) :
     Continuous fun t ↦ charFun (P.map (X t)) u := by
   have := hX.isProbabilityMeasure
   refine continuous_iff_continuousAt.2 fun t ↦ ?_
+  -- `X` is continuous in probability, hence in distribution.
   have h := (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℂ hX.aemeasurable
     (hX.aemeasurable t)).1 ((hX.tendstoInMeasure t).tendstoInDistribution hX.aemeasurable)
     (innerProbChar u)
   simpa only [ContinuousAt, charFun_eq_integral_innerProbChar,
     integral_map (hX.aemeasurable _) (innerProbChar u).continuous.aestronglyMeasurable] using h
 
-/-- The characteristic function of `X t` has no zeros: `φ (t / n) u → φ 0 u = 1`, so
-`φ (t / n) u ≠ 0` for some `n ≠ 0`, and `φ t u = φ (t / n) u ^ n`. -/
+/-- The characteristic function of `X t` has no zeros. -/
 lemma charFun_map_ne_zero (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) (u : ℝ) :
     charFun (P.map (X t)) u ≠ 0 := by
+  -- `φ (t / n) u → φ 0 u = 1`, so `φ (t / n) u ≠ 0` for some `n ≠ 0`, and
+  -- `φ t u = φ (t / n) u ^ n`.
   have h : Tendsto (fun n : ℕ ↦ charFun (P.map (X (t / n))) u) atTop (𝓝 1) := by
     simpa [hX.charFun_map_zero, Function.comp_def] using
       ((hX.continuous_charFun_map u).tendsto 0).comp (tendsto_const_div_atTop_nhds_zero_nat t)

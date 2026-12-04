@@ -89,8 +89,8 @@ theorem denseRange_cast_nnreal : DenseRange ((↑) : ℚ≥0 → ℝ≥0) := by
   have hcast : (q.toNNRat : ℝ≥0) = Real.toNNReal q := by
     ext
     rw [Real.coe_toNNReal _ (Rat.cast_nonneg.2 hq)]
-    exact (map_nnratCast NNReal.toRealHom _).trans
-      ((map_nnratCast (Rat.castHom ℝ) _).symm.trans (congrArg _ (Rat.coe_toNNRat q hq)))
+    conv_rhs => rw [← Rat.coe_toNNRat q hq]
+    norm_cast
   exact ⟨_, Set.mem_range_self q.toNNRat, by rwa [hcast], by rwa [hcast]⟩
 
 end NNRat
