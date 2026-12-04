@@ -12,6 +12,8 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 
 /-!
 # The energy of the input-exchange family from the limits of its end terms
