@@ -84,9 +84,12 @@ theorem lTensorLimWithTopology_eq :
       (F.limWithTopologyπ n).toLinearMap := by
     ext y
     simp [limπ_apply, limWithTopologyπ_apply]
-  rw [limWithTopologyπ_lTensorLimWithTopology, ← h, LinearMap.lTensor_comp, LinearMap.comp_apply,
-    ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap, limWithTopologyπ_apply,
-    Function.comp_apply, Function.comp_apply, LinearEquiv.coe_ofEq_apply, coe_lTensorLim_apply]
+  rw [limWithTopologyπ_lTensorLimWithTopology, ← h, LinearMap.lTensor_comp]
+  -- Unfold both coordinates; the sides then differ only in tensoring `ofEq` as a linear map or
+  -- as a linear equivalence.
+  simp only [Function.comp_apply, limWithTopologyπ_apply (F := F.lTensor M),
+    LinearEquiv.coe_ofEq_apply, coe_lTensorLim_apply, LinearMap.comp_apply,
+    ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
 
 /-- The images of an element of `M ⊗[R] lim F` in the stages are compatible under the
 transitions tensored with `M`. -/
@@ -106,6 +109,17 @@ theorem lTensorLimWithTopology_bijective : Function.Bijective (F.lTensorLimWithT
     ((F.lTensorLim_bijective_of_basis M (Module.Free.chooseBasis R M)).comp
       (LinearEquiv.bijective _))
 
+/-- The inverse of the bijective comparison is characterized by its coordinates in each
+stage. -/
+private theorem lTensor_limWithTopologyπ_ofBijective_symm (n : ℕ)
+    (y : (F.lTensor M).limWithTopology) :
+    (F.limWithTopologyπ n).toLinearMap.lTensor M
+        ((LinearEquiv.ofBijective (F.lTensorLimWithTopology M).toLinearMap
+          (F.lTensorLimWithTopology_bijective M)).symm y) =
+      (F.lTensor M).limWithTopologyπ n y := by
+  rw [← limWithTopologyπ_lTensorLimWithTopology]
+  exact congrArg _ (LinearEquiv.apply_ofBijective_symm_apply _ y)
+
 /-- **Finite free coefficient extension commutes with limits, topologically.** For a finite free
 coefficient module `M`, the comparison `M ⊗[R] lim F → lim (M ⊗[R] F_n)` is a continuous linear
 equivalence for the contraction topologies and the product-subspace limit topologies. -/
@@ -115,23 +129,13 @@ def lTensorLimWithTopologyEquiv :
     (F.lTensorLimWithTopology_bijective M)
   continuous_toFun := (F.lTensorLimWithTopology M).continuous
   continuous_invFun := by
-    -- `e.symm` is the inverse function of the equivalence being built.
-    let e := LinearEquiv.ofBijective (F.lTensorLimWithTopology M).toLinearMap
-      (F.lTensorLimWithTopology_bijective M)
-    refine continuous_contractionTopology_iff.mpr fun φ ↦ ?_
-    refine F.continuous_limWithTopology_iff.mpr fun n ↦ ?_
-    have h (y : (F.lTensor M).limWithTopology) :
-        F.limWithTopologyπ n
-            (TensorProduct.lid R F.limWithTopology (φ.rTensor F.limWithTopology (e.symm y))) =
-          TensorProduct.lid R (F.obj (op n))
-            (φ.rTensor (F.obj (op n)) ((F.lTensor M).limWithTopologyπ n y)) := by
-      rw [← ContinuousLinearMap.coe_coe, ← LinearMap.lid_lTensor_apply,
-        LinearMap.lTensor_rTensor_comm, ← limWithTopologyπ_lTensorLimWithTopology,
-        ← ContinuousLinearMap.coe_coe (F.lTensorLimWithTopology M),
-        ← LinearEquiv.ofBijective_apply (hf := F.lTensorLimWithTopology_bijective M),
-        LinearEquiv.apply_symm_apply]
-    exact ((continuous_contraction φ).comp ((F.lTensor M).limWithTopologyπ n).continuous).congr
-      fun y ↦ (h y).symm
+    refine continuous_contractionTopology_iff.mpr fun φ ↦
+      F.continuous_limWithTopology_iff.mpr fun n ↦ ?_
+    refine ((continuous_contraction φ).comp ((F.lTensor M).limWithTopologyπ n).continuous).congr
+      fun y ↦ ?_
+    rw [Function.comp_apply, LinearEquiv.invFun_eq_symm,
+      ← lTensor_limWithTopologyπ_ofBijective_symm, ← LinearMap.lTensor_rTensor_comm,
+      LinearMap.lid_lTensor_apply, ContinuousLinearMap.coe_coe]
 
 /-- The forward map of the topological comparison is the comparison map. -/
 @[simp]
