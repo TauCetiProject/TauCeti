@@ -297,6 +297,28 @@ theorem eqOn_zero_of_face [Finite ι] {q : EuclideanSpace ℝ ι → ℝ} (hq : 
   · obtain ⟨i, hi, hαi⟩ : ∃ i ∉ fs, α.val i ≠ 0 := by simpa using hα
     simp [K.lagrangeBasis_eq_zero_of_coord_eq_zero hK hαi (hx i hi)]
 
+include hK in
+/-- At positive degree, two polynomial functions of degree at most `k` agreeing at all nodes
+in the convex hull of a subset of the vertices of a spanning simplex agree on that hull. -/
+theorem eqOn_convexHull_of_eqOn_nodes [Finite ι] (hk : 0 < k)
+    {p q : EuclideanSpace ℝ ι → ℝ} (hp : p ∈ polynomialsDegLE ι k)
+    (hq : q ∈ polynomialsDegLE ι k) {t : Set (EuclideanSpace ℝ ι)}
+    (ht : t ⊆ Set.range K.points)
+    (heq : Set.EqOn p q (Set.range (K.node k) ∩ convexHull ℝ t)) :
+    Set.EqOn p q (convexHull ℝ t) := by
+  rcases t.eq_empty_or_nonempty with rfl | ht'
+  · simp
+  obtain ⟨fs, m, hm, hfs⟩ := K.exists_face_range_points ht' ht
+  have hhull : convexHull ℝ t = (K.face hm).closedInterior := by
+    rw [← hfs, convexHull_eq_closedInterior]
+  have hz := K.eqOn_zero_of_face hK (sub_mem hp hq) hm fun α hα ↦ by
+    have hx := (K.node_mem_closedInterior_face_iff hk α hm).mpr hα
+    simp only [Pi.sub_apply, sub_eq_zero]
+    exact heq ⟨Set.mem_range_self α, hhull.symm ▸ hx⟩
+  intro x hx
+  have h := hz (closedInterior_subset_affineSpan (hhull ▸ hx))
+  simpa only [Pi.sub_apply, Pi.zero_apply, sub_eq_zero] using h
+
 end Basis
 
 end Affine.Simplex
