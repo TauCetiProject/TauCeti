@@ -33,10 +33,11 @@ the property fails, since a cut may introduce an arbitrary formula.
 * `TauCeti.SequentCalculus.isSubformulaInstance_union_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_insert_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_imp_iff`,
-  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff` and
-  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_iff_of_isAtomic`: the subformula
-  instances of a union, of an insertion, of an implication, of a universal formula and of an
-  atomic formula.
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff`,
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_iff_of_isAtomic` and
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_falsum_iff`: the subformula instances
+  of a union, of an insertion, of an implication, of a universal formula, of an atomic formula and
+  of `⊥`.
 * `TauCeti.SequentCalculus.LKDerivation.subformula_property`: every formula occurring in a
   derivation without cuts is atomic or a subformula instance of its end sequent.
 
@@ -119,6 +120,16 @@ end IsSubformulaInstance
 theorem isSubformulaInstance_singleton_iff_of_isAtomic {p φ : L.Formula α} (hp : p.IsAtomic) :
     IsSubformulaInstance {p} φ ↔ φ = p :=
   ⟨fun h => h.mem_of_forall_isAtomic fun _ hψ => hψ ▸ hp, fun h => .mem h⟩
+
+/-- The only subformula instance of `⊥` is `⊥` itself: like an atomic formula, `⊥` is neither an
+implication nor a universal formula. -/
+@[simp]
+theorem isSubformulaInstance_singleton_falsum_iff {φ : L.Formula α} :
+    IsSubformulaInstance {(⊥ : L.Formula α)} φ ↔ φ = ⊥ := by
+  refine ⟨fun h => ?_, fun h => .mem h⟩
+  induction h with
+  | mem h => exact h
+  | impLeft _ ih | impRight _ ih | inst _ _ ih => cases ih
 
 /-- No formula is a subformula instance of the empty set. -/
 @[simp]
