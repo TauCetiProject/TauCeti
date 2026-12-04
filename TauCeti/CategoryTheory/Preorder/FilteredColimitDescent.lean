@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Category.Preorder
-public import Mathlib.CategoryTheory.Limits.Types.Filtered
+public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.Order.Preorder.Chain
+import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+import Mathlib.CategoryTheory.Limits.Types.Filtered
 import TauCeti.Order.Zorn
 
 /-!
@@ -20,19 +22,23 @@ descends from the vertex to some stage of `c`, and `motive` holds at every `m` w
 at all `b > m`, then `motive` holds everywhere (`CategoryTheory.Functor.induction_of_cocone`).
 
 Specializing to a natural transformation `π : G ⟶ K` between functors on `α` sending nonempty
-chains to colimit cocones yields downward-induction criteria for injectivity and surjectivity,
-both in `Type v` and in `AddCommGrpCat.{v}`.
+chains to colimit cocones yields downward-induction criteria for injectivity and surjectivity:
+in `Type v`, in any concrete category whose forgetful functor preserves filtered colimits
+(surjectivity), and in `AddCommGrpCat.{v}` via kernel vanishing (injectivity).
 
 ## Main results
 
+* `CategoryTheory.isFiltered_of_isChain`: a nonempty chain in a preorder is a filtered category.
 * `CategoryTheory.Functor.induction_of_cocone`: downward induction along cocones for a predicate
   on elements of `F : α ⥤ Type v`.
 * `CategoryTheory.NatTrans.injective_app_of_isColimit_of_forall_gt`,
   `CategoryTheory.NatTrans.surjective_app_of_isColimit_of_exists_lift`: downward induction for
   injectivity and surjectivity of a natural transformation of set-valued functors on a preorder.
-* `CategoryTheory.NatTrans.injective_app_of_isColimit_of_map_eq_zero`,
-  `CategoryTheory.NatTrans.surjective_app_of_isColimit_of_exists_lift_addCommGrp`: the
-  corresponding criteria for functors `α ⥤ AddCommGrpCat.{v}`.
+* `CategoryTheory.NatTrans.surjective_app_of_isColimit_of_exists_lift_of_preservesFilteredColimits`:
+  downward induction for surjectivity in any concrete category whose forgetful functor preserves
+  filtered colimits.
+* `CategoryTheory.NatTrans.injective_app_of_isColimit_of_map_eq_zero`: downward induction for
+  injectivity via kernel vanishing for functors `α ⥤ AddCommGrpCat.{v}`.
 
 ## References
 
@@ -42,16 +48,26 @@ both in `Type v` and in `AddCommGrpCat.{v}`.
   `New.Variety.injective_of_isFilteredColimit_of_map_eq_zero`,
   `New.Variety.surjective_of_isFilteredColimit_of_exists_lift`); Apache 2.0, Copyright 2026
   Anthropic, PBC. Adapted to Mathlib's `CategoryTheory.Limits.IsColimit` and generalized from
-  partial orders and `AddCommGrpCat` to preorders and `Type v`.
+  partial orders and `AddCommGrpCat` to preorders, `Type v`, and concrete categories whose
+  forgetful functor preserves filtered colimits.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits ConcreteCategory
 
-universe u v
+universe u v w w'
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory
+
+/-- A nonempty chain in a preorder is a filtered category. -/
+theorem isFiltered_of_isChain {α : Type u} [Preorder α] {c : Set α}
+    (h_chain : IsChain (· ≤ ·) c) (hne : c.Nonempty) : IsFiltered c :=
+  have : IsDirectedOrder c := ⟨h_chain.directed⟩
+  have : Nonempty c := hne.to_subtype
+  inferInstance
+
+namespace Functor
 
 /-- Downward induction along cocones for a predicate `motive` on `F : α ⥤ Type v`. Suppose every
 nonempty chain `c` in `α` has a cocone satisfying `Q c`, that `motive` holding at the vertex of
@@ -81,9 +97,9 @@ theorem induction_of_cocone {α : Type u} [Preorder α] (F : α ⥤ Type v)
     rw [← Functor.map_comp_apply]
     exact hm b hb
 
-end CategoryTheory.Functor
+end Functor
 
-namespace CategoryTheory.NatTrans
+namespace NatTrans
 
 section TypeValued
 
@@ -100,20 +116,17 @@ theorem injective_app_of_isColimit_of_forall_gt
       (∀ (b : α) (hmb : m < b), G.map hmb.le.hom x₁ = G.map hmb.le.hom x₂) → x₁ = x₂)
     (a : α) : Function.Injective (π.app a) := by
   intro x₁ x₂ hx
-  let GG : α ⥤ Type v :=
-    { obj b := G.obj b × G.obj b
-      map f := TypeCat.ofHom fun p ↦ (G.map f p.fst, G.map f p.snd) }
-  have hGG_fst : ∀ {b d : α} (f : b ⟶ d) (p : G.obj b × G.obj b),
-      (GG.map f p).fst = G.map f p.fst := fun _ _ ↦ rfl
-  have hGG_snd : ∀ {b d : α} (f : b ⟶ d) (p : G.obj b × G.obj b),
-      (GG.map f p).snd = G.map f p.snd := fun _ _ ↦ rfl
-  refine GG.induction_of_cocone
-    (motive := fun b p ↦ π.app b p.fst = π.app b p.snd → p.fst = p.snd)
+  refine (FunctorToTypes.prod G G).induction_of_cocone
+    (motive := fun b p ↦
+      π.app b ((FunctorToTypes.prod.fst (F := G) (G := G)).app b p) =
+        π.app b ((FunctorToTypes.prod.snd (F := G) (G := G)).app b p) →
+      (FunctorToTypes.prod.fst (F := G) (G := G)).app b p =
+        (FunctorToTypes.prod.snd (F := G) (G := G)).app b p)
     (y := (x₁, x₂)) h_colim (fun {c} h_chain hne t ⟨ht⟩ hc hat h_eq ↦ ?_)
     (fun m p hm hp ↦ ?_) hx
-  · have : IsDirectedOrder c := ⟨h_chain.directed⟩
-    have : Nonempty c := hne.to_subtype
-    rw [hGG_fst, hGG_snd] at h_eq
+  · have := isFiltered_of_isChain h_chain hne
+    simp only [FunctorToTypes.prod.fst_app, FunctorToTypes.prod.snd_app,
+      ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk] at h_eq
     have h_nat : π.app t.pt (G.map hat.le.hom x₁) = π.app t.pt (G.map hat.le.hom x₂) := by
       rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hx]
     obtain ⟨z, hz⟩ := hne
@@ -124,13 +137,14 @@ theorem injective_app_of_isColimit_of_forall_gt
       exact h_eq h_nat
     obtain ⟨b, f, hb⟩ := (Types.FilteredColimit.isColimit_eq_iff' ht _ _).mp h_pt
     refine ⟨b, fun _ ↦ ?_⟩
-    rw [hGG_fst, hGG_snd]
+    simp only [FunctorToTypes.prod.fst_app, FunctorToTypes.prod.snd_app,
+      ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk]
     simp only [Functor.comp_map, ← Functor.map_comp_apply] at hb
     exact hb
-  · refine h_step m p.fst p.snd hp fun b hb ↦ ?_
+  · refine h_step m _ _ hp fun b hb ↦ ?_
     have hmb := hm b hb
-    rw [hGG_fst, hGG_snd] at hmb
-    exact hmb (by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hp])
+    simp only [NatTrans.naturality_apply] at hmb
+    exact hmb (congrArg _ hp)
 
 /-- Downward induction for surjectivity of a natural transformation `π : G ⟶ K` of set-valued
 functors on a preorder `α`: if every nonempty chain has a cocone sent by both `G` and `K` to
@@ -147,8 +161,7 @@ theorem surjective_app_of_isColimit_of_exists_lift
   intro y
   refine K.induction_of_cocone (motive := fun b u ↦ ∃ x : G.obj b, π.app b x = u)
     (y := y) h_colim (fun {c} h_chain hne t ⟨⟨htG⟩, ⟨htK⟩⟩ hc hat ⟨x₀, hx₀⟩ ↦ ?_) h_step
-  have : IsDirectedOrder c := ⟨h_chain.directed⟩
-  have : Nonempty c := hne.to_subtype
+  have := isFiltered_of_isChain h_chain hne
   obtain ⟨b, x, rfl⟩ := Types.jointly_surjective_of_isColimit htG x₀
   have h_pt : (K.mapCocone t).ι.app b (π.app b x) =
       (K.mapCocone t).ι.app b (K.map (hc b).le.hom y) := by
@@ -164,9 +177,38 @@ theorem surjective_app_of_isColimit_of_exists_lift
 
 end TypeValued
 
+section Concrete
+
+variable {α : Type u} [Preorder α] {C : Type w} [Category.{w'} C]
+  {FC : C → C → Type*} {CC : C → Type v} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+  [ConcreteCategory.{v} C FC] [PreservesFilteredColimitsOfSize.{u, u} (forget C)]
+  {G K : α ⥤ C} (π : G ⟶ K)
+
+/-- Downward induction for surjectivity of a natural transformation `π : G ⟶ K` in a concrete
+category whose forgetful functor preserves filtered colimits: if every nonempty chain has a cocone
+sent by `G` and `K` to colimit cocones, and every `y : K.obj m` whose images in `K.obj b` lift
+along `π.app b` for all `b > m` already lifts along `π.app m`, then `π.app a` is surjective. -/
+theorem surjective_app_of_isColimit_of_exists_lift_of_preservesFilteredColimits
+    (h_colim : ∀ {c : Set α}, IsChain (· ≤ ·) c → c.Nonempty →
+      ∃ m : Cocone (Subtype.mono_coe (· ∈ c)).functor,
+        Nonempty (IsColimit (G.mapCocone m)) ∧ Nonempty (IsColimit (K.mapCocone m)))
+    (h_step : ∀ (m : α) (y : ToType (K.obj m)),
+      (∀ (b : α) (hmb : m < b), ∃ x : ToType (G.obj b),
+        hom (π.app b) x = hom (K.map hmb.le.hom) y) →
+      ∃ x : ToType (G.obj m), hom (π.app m) x = y)
+    (a : α) : Function.Surjective (hom (π.app a)) := by
+  refine (Functor.whiskerRight π (forget C)).surjective_app_of_isColimit_of_exists_lift
+    (fun {c} h_chain hne ↦ ?_) h_step a
+  have := isFiltered_of_isChain h_chain hne
+  obtain ⟨m, ⟨hmG⟩, ⟨hmK⟩⟩ := h_colim h_chain hne
+  exact ⟨m, ⟨isColimitOfPreserves (forget C) hmG⟩, ⟨isColimitOfPreserves (forget C) hmK⟩⟩
+
+end Concrete
+
 section AddCommGrp
 
-variable {α : Type u} [Preorder α] [UnivLE.{u, v}]
+variable {α : Type u} [Preorder α]
+  [PreservesFilteredColimitsOfSize.{u, u} (forget AddCommGrpCat.{v})]
   {G K : α ⥤ AddCommGrpCat.{v}} (π : G ⟶ K)
 
 /-- Downward induction for injectivity of a natural transformation `π : G ⟶ K` of abelian-group
@@ -181,11 +223,7 @@ theorem injective_app_of_isColimit_of_map_eq_zero
     (a : α) : Function.Injective (π.app a) := by
   refine (Functor.whiskerRight π (forget AddCommGrpCat.{v})).injective_app_of_isColimit_of_forall_gt
     (fun {c} h_chain hne ↦ ?_) (fun m (x₁ x₂ : G.obj m) hx h_gt ↦ ?_) a
-  · have : IsDirectedOrder c := ⟨h_chain.directed⟩
-    have : Nonempty c := hne.to_subtype
-    have : PreservesColimitsOfShape c (forget AddCommGrpCat.{v}) :=
-      (preservesFilteredColimitsOfSize_of_univLE.{v, v, u, u}
-        (forget AddCommGrpCat.{v})).preserves_filtered_colimits c
+  · have := isFiltered_of_isChain h_chain hne
     obtain ⟨m, ⟨hm⟩⟩ := h_colim h_chain hne
     exact ⟨m, ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hm⟩⟩
   · dsimp only [Functor.comp_obj, forget_obj]
@@ -193,30 +231,8 @@ theorem injective_app_of_isColimit_of_map_eq_zero
       (by rw [map_sub, sub_eq_zero]; simpa using hx)
       fun b hb ↦ by rw [map_sub, sub_eq_zero]; simpa using h_gt b hb)
 
-/-- Downward induction for surjectivity of a natural transformation `π : G ⟶ K` of abelian-group
-functors on a preorder `α`: if every nonempty chain has a cocone sent by `G` and `K` to colimit
-cocones, and every `y : K.obj m` whose images in `K.obj b` lift along `π.app b` for all `b > m`
-already lifts along `π.app m`, then `π.app a` is surjective. -/
-theorem surjective_app_of_isColimit_of_exists_lift_addCommGrp
-    (h_colim : ∀ {c : Set α}, IsChain (· ≤ ·) c → c.Nonempty →
-      ∃ m : Cocone (Subtype.mono_coe (· ∈ c)).functor,
-        Nonempty (IsColimit (G.mapCocone m)) ∧ Nonempty (IsColimit (K.mapCocone m)))
-    (h_step : ∀ (m : α) (y : K.obj m),
-      (∀ (b : α) (hmb : m < b), ∃ x : G.obj b, π.app b x = K.map hmb.le.hom y) →
-      ∃ x : G.obj m, π.app m x = y)
-    (a : α) : Function.Surjective (π.app a) := by
-  refine (Functor.whiskerRight π
-    (forget AddCommGrpCat.{v})).surjective_app_of_isColimit_of_exists_lift
-    (fun {c} h_chain hne ↦ ?_) h_step a
-  have : IsDirectedOrder c := ⟨h_chain.directed⟩
-  have : Nonempty c := hne.to_subtype
-  have : PreservesColimitsOfShape c (forget AddCommGrpCat.{v}) :=
-    (preservesFilteredColimitsOfSize_of_univLE.{v, v, u, u}
-      (forget AddCommGrpCat.{v})).preserves_filtered_colimits c
-  obtain ⟨m, ⟨hmG⟩, ⟨hmK⟩⟩ := h_colim h_chain hne
-  exact ⟨m, ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hmG⟩,
-    ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hmK⟩⟩
-
 end AddCommGrp
 
-end CategoryTheory.NatTrans
+end NatTrans
+
+end CategoryTheory
