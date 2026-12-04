@@ -105,8 +105,9 @@ with the data frozen (`ContinuousLinearMap.eventually_detLineChartEquiv_eq_smul`
   kernel coordinate or the stabilizer of a kernel chart multiplies it by a determinant.
 * `ContinuousLinearMap.IsFredholm.exists_isOpen_kernelChart`: a Fredholm operator has a kernel
   chart valid on an open neighbourhood.
-* `ContinuousLinearMap.exists_isInvertible_prod_coprod_of_surjective`: over `ℝ`, every onto finite
-  stabilization of an operator with finite-dimensional kernel is the stabilizer of a kernel chart.
+* `ContinuousLinearMap.exists_isInvertible_prod_coprod_of_surjective`: over `ℝ` or `ℂ`, every onto
+  finite stabilization of an operator with finite-dimensional kernel is the stabilizer of a kernel
+  chart.
 * `ContinuousLinearMap.detLineChartEquiv_eq_detLineEquivOfBijective_smul`: the kernel chart of an
   invertible operator with zero stabilization and coordinate spaces
   (`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`) reads the identification of its
@@ -959,6 +960,18 @@ theorem IsFredholm.exists_isOpen_kernelChart {A₀ : E →L[𝕜] F} (hF : IsFre
     (hF.coprod_of_finiteDimensional S.subtypeL).finite_ker
   exact ⟨S, hS, _, inferInstance, q, U, hU, hxU, hinv⟩
 
+variable [CompleteSpace F] [IsRCLikeNormedField 𝕜] in
+/-- **Kernel charts with a prescribed stabilizer.** If an operator `T` between Banach spaces over
+`ℝ` or `ℂ` has finite-dimensional kernel and its finite stabilization `T.coprod D₂` is onto, then
+`D₂` is the stabilizer of a kernel chart of `T`: a continuous projection `q` of `E × Λ` onto the
+stabilized kernel makes the pair `(T.coprod D₂).prod q` invertible. -/
+theorem exists_isInvertible_prod_coprod_of_surjective {T : E →L[𝕜] F} [FiniteDimensional 𝕜 T.ker]
+    (h : Function.Surjective (T.coprod D₂)) :
+    ∃ q : E × Λ →L[𝕜] (T.coprod D₂).ker, ((T.coprod D₂).prod q).IsInvertible := by
+  have : FiniteDimensional 𝕜 (T.coprod D₂).ker := finiteDimensional_ker_coprod T D₂
+  have : CompleteSpace Λ := FiniteDimensional.completeSpace 𝕜 Λ
+  exact exists_isInvertible_prod_ker_of_surjective h
+
 end Regularity
 
 section Real
@@ -972,20 +985,6 @@ variable {E F Λ G Λ' G' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [C
   [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] [FiniteDimensional ℝ Λ']
   [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
   {D₂ : Λ →L[ℝ] F} {q : E × Λ →L[ℝ] G} {D₂' : Λ' →L[ℝ] F} {q' : E × Λ' →L[ℝ] G'}
-
-variable [CompleteSpace F] in
-/-- **Kernel charts with a prescribed stabilizer.** If an operator `T` between real Banach spaces
-has finite-dimensional kernel and its finite stabilization `T.coprod D₂` is onto, then `D₂` is the
-stabilizer of a kernel chart of `T`: a continuous projection `q` of `E × Λ` onto the stabilized
-kernel makes the pair `(T.coprod D₂).prod q` invertible. -/
-theorem exists_isInvertible_prod_coprod_of_surjective {T : E →L[ℝ] F} [FiniteDimensional ℝ T.ker]
-    (h : Function.Surjective (T.coprod D₂)) :
-    ∃ q : E × Λ →L[ℝ] (T.coprod D₂).ker, ((T.coprod D₂).prod q).IsInvertible := by
-  have : FiniteDimensional ℝ (T.coprod D₂).ker := finiteDimensional_ker_coprod T D₂
-  have : CompleteSpace Λ := FiniteDimensional.completeSpace ℝ Λ
-  have hK := Submodule.ClosedComplemented.of_finiteDimensional (T.coprod D₂).ker
-  exact ⟨_, (T.coprod D₂).implicitCoordEquiv (LinearMap.range_eq_top.2 h) hK,
-    coe_implicitCoordEquiv _ _ hK⟩
 
 /-- **Real kernel-chart transitions keep their sign nearby.** The transition between two real
 kernel charts, both valid at the operator `A₀`, is at every operator `A` near `A₀` a positive
