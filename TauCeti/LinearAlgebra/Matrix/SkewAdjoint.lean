@@ -36,8 +36,6 @@ inverse; and a scalar matrix `c • 1` preserves a left-regular `J` exactly when
 
 ## Main results
 
-* `Matrix.isUnit_of_mul_self_eq_neg_one`: a form matrix whose square is minus the identity
-  is a unit over any ring.
 * `Matrix.isSkewAdjoint_iff_inv_mul_transpose_mul_eq_neg`: for invertible `J`, a matrix `A` is
   skew-adjoint for `J` exactly when `J⁻¹ * Aᵀ * J = -A`.
 * `Matrix.transposeConj_mul`: for invertible `J`, the operator `Matrix.transposeConj J` reverses
@@ -69,11 +67,6 @@ open scoped nonZeroDivisors
 namespace Matrix
 
 variable {n R : Type*} [Fintype n]
-
-/-- A matrix whose square is minus the identity is a unit, with inverse its negative. -/
-theorem isUnit_of_mul_self_eq_neg_one [Ring R] [DecidableEq n] {J : Matrix n n R}
-    (hJ : J * J = -1) : IsUnit J :=
-  isUnit_iff_exists.2 ⟨-J, by rw [mul_neg, hJ, neg_neg], by rw [neg_mul, hJ, neg_neg]⟩
 
 section
 

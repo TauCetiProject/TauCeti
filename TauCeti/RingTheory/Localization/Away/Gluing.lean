@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Gluing elements of localizations along a family generating the unit ideal
@@ -38,6 +39,15 @@ subsets of an adic spectrum arise for a discrete Huber ring.
 * `IsLocalization.Away.existsUnique_forall_eq_of_span_eq_top`: if the `σᵢ` generate the unit
   ideal of `R[1/s]`, compatible elements of the localizations `R[1/σᵢ]` come from a unique element
   of `R[1/s]`.
+
+The same localness holds for ideals and elements, for any localizations `B[1/gᵢ]` of a commutative
+semiring: an ideal whose images in all the `B[1/gᵢ]` are the unit ideal is the unit ideal
+(`Ideal.eq_top_of_map_algebraMap_away_eq_top`), and two elements whose images all agree are equal
+(`IsLocalization.Away.eq_of_span_eq_top`, with the zero form
+`IsLocalization.Away.eq_zero_of_span_eq_top`). Mathlib states these for a subset of generators as
+`Submodule.eq_top_of_isLocalized'_span`, `Module.eq_of_isLocalized_span` and
+`Module.eq_zero_of_isLocalized_span`; here the family is indexed and may repeat elements, and
+`IsLocalization.Away.eq_of_span_eq_top` follows the proof of `Module.eq_of_isLocalized_span`.
 
 ## References
 
@@ -217,3 +227,41 @@ theorem existsUnique_forall_eq_of_span_eq_top (s : R) [IsLocalization.Away s S]
 end BasicOpen
 
 end IsLocalization.Away
+
+section Localness
+
+variable {A : Type*} [CommSemiring A] {ι : Type*} {f : ι → A}
+  {S : ι → Type*} [∀ k, CommSemiring (S k)] [∀ k, Algebra A (S k)]
+  [∀ k, IsLocalization.Away (f k) (S k)]
+
+/-- An ideal whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+are all the unit ideal is the unit ideal. -/
+theorem Ideal.eq_top_of_map_algebraMap_away_eq_top (hf : Ideal.span (Set.range f) = ⊤)
+    {I : Ideal A} (hI : ∀ k, I.map (algebraMap A (S k)) = ⊤) : I = ⊤ := by
+  refine (Ideal.eq_top_iff_one _).2 <|
+    Submodule.mem_of_span_eq_top_of_smul_pow_mem I (Set.range f) hf 1 ?_
+  rintro ⟨_, k, rfl⟩
+  -- `I` meets the powers of `f k`, as its image in `A[1/f k]` is the unit ideal.
+  have := mt (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f k))
+    (S := S k) I).2 (not_not.2 (hI k))
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := Set.not_disjoint_iff.1 this
+  exact ⟨n, by simpa using hn⟩
+
+/-- Two elements whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+all agree are equal. -/
+theorem IsLocalization.Away.eq_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤) {a b : A}
+    (h : ∀ k, algebraMap A (S k) a = algebraMap A (S k) b) : a = b := by
+  have := Submodule.mem_of_span_eq_top_of_smul_pow_mem (Module.eqIdeal A a b) (Set.range f) hf 1 ?_
+  · simpa [Module.eqIdeal] using this
+  rintro ⟨_, k, rfl⟩
+  -- A power of `f k` equalizes `a` and `b`, as they agree in `A[1/f k]`.
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers (f k)) (S k)).1 (h k)
+  exact ⟨n, by simpa [Module.eqIdeal] using hn⟩
+
+/-- An element whose images in the localizations `A[1/fₖ]` at a family generating the unit ideal
+all vanish is zero. -/
+theorem IsLocalization.Away.eq_zero_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤) {a : A}
+    (ha : ∀ k, algebraMap A (S k) a = 0) : a = 0 :=
+  eq_of_span_eq_top hf fun k ↦ by rw [ha k, map_zero]
+
+end Localness

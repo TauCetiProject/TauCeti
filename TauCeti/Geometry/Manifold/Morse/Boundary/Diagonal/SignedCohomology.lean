@@ -102,6 +102,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseCochainCupProduct_single`: the value of the cup product of cochains at a critical
   point is a signed count of Y-flow lines.
+* `signedMorseCochainExtension_signedMorseCochainCupProduct`: the extension of the cup product of
+  cochains is the cup product of their extensions.
 * `signedMorseCochainCupProduct_comp_signedMorseBoundaryAt`,
   `signedMorseCochainComplex_d_signedMorseCochainCupProduct`: the graded Leibniz rule.
 * `signedMorseCohomologyCupProduct_homologyπ`: the cup product of the classes of two cocycles is the
@@ -211,6 +213,29 @@ theorem signedMorseCochainCupProduct_single {i j n : ℕ} (hn : i + j = n)
     rw [signedMorseCochainExtension_single_of_ne _ _ hj, mul_zero, mul_zero]
   · rw [signedMorseCochainExtension_single_of_eq _ _ q.property,
       signedMorseCochainExtension_single_of_eq _ _ r.property, one_mul, one_mul]
+
+/-- **The extension of a cup product of cochains.** The extension of the cup product `a ∪ b` of
+integral cochains of degrees `i` and `j` is the cup product of the extensions of `a` and `b`: the
+latter already vanishes at the critical points of index other than `i + j`
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_apply_single_eq_zero`). -/
+theorem signedMorseCochainExtension_signedMorseCochainCupProduct {i j n : ℕ} (hn : i + j = n)
+    (a : ({q : criticalPoints 𝓘(ℝ, E) f₁ // manifoldMorseIndex 𝓘(ℝ, E) f₁ q = i} →₀ ℤ) →ₗ[ℤ] R)
+    (b : ({r : criticalPoints 𝓘(ℝ, E) f₂ // manifoldMorseIndex 𝓘(ℝ, E) f₂ r = j} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension f₀ R n
+        (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R i j n hn a b) =
+      hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (signedMorseCochainExtension f₁ R i a)
+        (signedMorseCochainExtension f₂ R j b) := by
+  rw [signedMorseCochainCupProduct_apply]
+  refine Finsupp.lhom_ext fun p r ↦ ?_
+  -- Both sides are `R`-linear, so it suffices to compare them at `r • p`; off index `n` the cup
+  -- product of the extensions vanishes since the diagonal preserves the total index.
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n
+  · rw [signedMorseCochainExtension_single_of_eq _ _ hp, signedMorseCochainRestriction_single,
+      one_smul, ← smul_eq_mul, ← map_smul, Finsupp.smul_single_one]
+  · rw [signedMorseCochainExtension_single_of_ne _ _ hp, ← Finsupp.smul_single_one, map_smul,
+      signedMorseCupProduct_apply_single_eq_zero hf₁ hf₂
+        (fun q hq ↦ signedMorseCochainExtension_single_of_ne _ a hq 1)
+        (fun r hr ↦ signedMorseCochainExtension_single_of_ne _ b hr 1) (hn ▸ hp), smul_zero]
 
 /-! ### The graded Leibniz rule -/
 

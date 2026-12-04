@@ -22,6 +22,7 @@ import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 
@@ -50,7 +51,9 @@ Consequently `F` has flat dimension `≤ 0` exactly when it is flat
 (`TauCeti.ModCat.flatDimension_eq_bot_iff`), the flat dimension is bounded by the projective
 dimension (`TauCeti.ModCat.flatDimension_le_projectiveDimension`), and it shifts along short exact
 sequences with flat middle term
-(`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`).
+(`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`). Since `Tor` commutes with
+filtered colimits and direct sums, having flat dimension `< n` passes to them
+(`TauCeti.ModCat.HasFlatDimensionLT.of_isColimit`).
 
 **The `FP_∞` lemma**: if `F` has a projective resolution whose terms are finitely generated
 projective modules (`TauCeti.ModCat.proj`), then the flat and projective dimensions of `F` agree
@@ -198,6 +201,15 @@ theorem hasFlatDimensionLT_of_iso {F F' : ModCat.{v} C} (e : F ≅ F') (n : ℕ)
     [F.HasFlatDimensionLT n] : F'.HasFlatDimensionLT n :=
   (hasFlatDimensionLT_iff F' n).2 fun _ hi G ↦
     (HasFlatDimensionLT.isZero_tor (F := F) hi G).of_iso (((tor _).obj G).mapIso e).symm
+
+/-- Having flat dimension `< n` passes to colimits of every small shape whose colimits of
+abelian groups are exact, for instance to filtered colimits and to direct sums. -/
+theorem HasFlatDimensionLT.of_isColimit {J : Type v} [Category.{v} J]
+    [HasExactColimitsOfShape J AddCommGrpCat.{v}] {D : J ⥤ ModCat.{v} C} {c : Cocone D}
+    (hc : IsColimit c) (n : ℕ) [∀ j, (D.obj j).HasFlatDimensionLT n] :
+    c.pt.HasFlatDimensionLT n :=
+  (hasFlatDimensionLT_iff c.pt n).2 fun _ hi G ↦
+    isZero_tor_obj_of_isColimit hc G _ fun _ ↦ HasFlatDimensionLT.isZero_tor hi G
 
 /-- A module is flat exactly when it has flat dimension `≤ 0`. -/
 theorem flat_iff_hasFlatDimensionLE_zero (F : ModCat.{v} C) :
@@ -384,6 +396,14 @@ theorem flatDimension_le_projectiveDimension (F : ModCat.{v} C) :
     have := hd i hi
     F.hasFlatDimensionLT_of_hasProjectiveDimensionLT i
 
+/-- The projective dimension of `F` is at most its flat dimension exactly when every strict
+bound on the flat dimension of `F` also bounds its projective dimension. -/
+theorem projectiveDimension_le_flatDimension_iff (F : ModCat.{v} C) :
+    projectiveDimension F ≤ F.flatDimension ↔
+      ∀ n : ℕ, F.HasFlatDimensionLT n → HasProjectiveDimensionLT F n :=
+  ⟨fun h _ hF ↦ projectiveDimension_lt_iff.1 (h.trans_lt (flatDimension_lt_iff.2 hF)),
+    fun h ↦ sInf_le_sInf fun _ hd i hi ↦ h i (hd i hi)⟩
+
 /-- **The `FP_∞` lemma**, degreewise: if every term of a projective resolution `P` of `F` is a
 finitely generated projective module, then `F` has flat dimension `< n` exactly when it has
 projective dimension `< n`. -/
@@ -411,8 +431,9 @@ projective modules has equal flat and projective dimensions. -/
 theorem flatDimension_eq_projectiveDimension_of_projectiveResolution (F : ModCat.{v} C)
     (P : ProjectiveResolution F) (hP : ∀ i, proj C (P.complex.X i)) :
     F.flatDimension = projectiveDimension F :=
-  le_antisymm (flatDimension_le_projectiveDimension F) <| sInf_le_sInf fun _ hd i hi ↦
-    (hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution P hP i).1 (hd i hi)
+  (flatDimension_le_projectiveDimension F).antisymm <|
+    (projectiveDimension_le_flatDimension_iff F).2 fun n ↦
+      (hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution P hP n).1
 
 /-- If every representable module is Noetherian, then a finitely generated module has equal flat
 and projective dimensions, since it has a projective resolution by finite free modules. -/
