@@ -59,8 +59,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 2) := ⟨by decide⟩
-
 local notation "H₂₆" => GeneralLinear.coordinateHopfAlgebra (ZMod 2) 26
 local notation "J" => CommHopfAlgCat.commonKernelHopfIdeal generator
 local notation "Q" => CommHopfAlgCat.quotient H₂₆ J

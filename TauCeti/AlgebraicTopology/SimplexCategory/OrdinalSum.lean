@@ -246,3 +246,42 @@ lemma ordinalSumLeftObj_assoc (X : SimplexCategory) (A B : AugmentedSimplexCateg
   simp [Nat.add_assoc]
 
 end SimplexCategory
+
+namespace AugmentedSimplexCategory
+
+/-- The right summand inclusion shifts a vertex by the cardinality of the left summand. -/
+@[simp]
+lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
+    (toOrderHom (inr X Y) i).val = X.card + i.val := by
+  cases Y with
+  | star => exact i.elim0
+  | of Y =>
+    cases X with
+    | star =>
+      simp only [inr, MonoidalCategoryStruct.whiskerRight,
+        MonoidalCategoryStruct.leftUnitor, tensorHom, leftUnitor, Iso.refl_inv]
+      -- `erw` unfolds the augmented tensor and inclusion wrappers to expose the identity.
+      erw [Category.id_comp, toOrderHom_id]
+      simp only [card_star, Nat.zero_add]
+      -- The remaining coercion is the identity order hom on the nonempty ordinal.
+      erw [OrderHom.id_coe]
+      rfl
+    | of X =>
+      -- `erw` unfolds the augmented inclusion to Mathlib's nonempty simplex inclusion.
+      -- The resulting Fin casts and natAdd compute to the sum of the vertex values.
+      erw [toOrderHom_of, inr'_eval]
+      rfl
+
+/-- Left ordinal sum with a sum is the composite of the two left-sum functors,
+with the right summand applied first. This is an equality of functors. -/
+lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
+    tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X := by
+  refine Functor.ext_of_iso (tensorLeftTensor X Y) (fun Z ↦ ?_) (fun Z ↦ ?_)
+  · -- Evaluate the left-tensor functors to compare the cardinalities of their objects.
+    change (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)
+    rw [← ofCard_card ((X ⊗ Y) ⊗ Z), ← ofCard_card (X ⊗ (Y ⊗ Z))]
+    simp only [card_tensorObj, Nat.add_assoc]
+  · -- The associator is eqToHom on three nonempty ordinals and the identity otherwise.
+    cases X <;> cases Y <;> cases Z <;> rfl
+
+end AugmentedSimplexCategory

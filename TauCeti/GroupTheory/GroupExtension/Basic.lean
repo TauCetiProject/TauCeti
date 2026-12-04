@@ -35,8 +35,8 @@ This file provides operations on an existing group extension.
   action is central exactly when that action is trivial.
 
 The relabelling and homomorphism constructions are mirrored for additive groups by `to_additive`.
-Central extensions also admit character twists, preserved by equivalences of extensions. When the
-kernel is commutative, twisting is multiplicative in the character (`characterTwist_mul`).
+Central extensions with commutative kernel also admit character twists, a homomorphism
+`GroupExtension.characterTwist : (G →* M) →* MulAut E` preserved by equivalences of extensions.
 -/
 
 public section
@@ -237,6 +237,16 @@ theorem Section.monoidHomComp_apply (σ : S.Section) (φ : E →* E')
     σ.monoidHomComp φ hright g = φ (σ g) :=
   (rfl)
 
+/-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
+section at `g` to an element lying over `β g`. -/
+@[to_additive
+  /-- A homomorphism `φ` of additive extensions inducing `β` on the quotient groups sends the value
+  of a section at `g` to an element lying over `β g`. -/]
+theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (σ : S.Section) (φ : E →* E') (β : G →* G') (hright : S'.rightHom.comp φ = β.comp S.rightHom)
+    (g : G) : S'.rightHom (φ (σ g)) = β g := by
+  rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
+
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
 as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
 it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`
@@ -263,63 +273,43 @@ end Hom
 
 section Central
 
-variable (S : GroupExtension N E G) (hcentral : S.inl.range ≤ Subgroup.center E)
+variable {M : Type*} [CommGroup M] (S : GroupExtension M E G)
+  (hcentral : S.inl.range ≤ Subgroup.center E)
 
-/-- The automorphism obtained by multiplying each element by its character value. -/
-def characterTwist (χ : G →* N) : MulAut E where
-  toFun e := S.inl (χ (S.rightHom e)) * e
-  invFun e := S.inl (χ (S.rightHom e))⁻¹ * e
-  left_inv e := by simp
-  right_inv e := by simp
-  map_mul' e f := by
-    simp only [map_mul]
-    -- the kernel element `S.inl (χ (S.rightHom f))` is central, so it commutes past `e`
-    exact ((hcentral ⟨χ (S.rightHom f), rfl⟩).comm e).mul_mul_mul_comm _ _
+/-- Twisting by a character: `χ` acts on `E` by multiplying each element by its character
+value. -/
+def characterTwist : (G →* M) →* MulAut E where
+  toFun χ :=
+    { toFun e := S.inl (χ (S.rightHom e)) * e
+      invFun e := S.inl (χ (S.rightHom e))⁻¹ * e
+      left_inv e := by simp
+      right_inv e := by simp
+      map_mul' e f := by
+        simp only [map_mul]
+        -- the kernel element `S.inl (χ (S.rightHom f))` is central, so it commutes past `e`
+        exact ((hcentral ⟨χ (S.rightHom f), rfl⟩).comm e).mul_mul_mul_comm _ _ }
+  map_one' := by ext e; simp
+  map_mul' χ ψ := by ext e; simp [mul_assoc]
 
 @[simp]
-theorem characterTwist_apply (χ : G →* N) (e : E) :
+theorem characterTwist_apply (χ : G →* M) (e : E) :
     characterTwist S hcentral χ e = S.inl (χ (S.rightHom e)) * e :=
   (rfl)
 
 @[simp]
-theorem characterTwist_symm_apply (χ : G →* N) (e : E) :
+theorem characterTwist_symm_apply (χ : G →* M) (e : E) :
     (characterTwist S hcentral χ).symm e = S.inl (χ (S.rightHom e))⁻¹ * e :=
   (rfl)
 
-theorem characterTwist_inl (χ : G →* N) (n : N) :
+theorem characterTwist_inl (χ : G →* M) (n : M) :
     characterTwist S hcentral χ (S.inl n) = S.inl n := by
   simp
 
-theorem rightHom_characterTwist (χ : G →* N) (e : E) :
+theorem rightHom_characterTwist (χ : G →* M) (e : E) :
     S.rightHom (characterTwist S hcentral χ e) = S.rightHom e := by
   simp
 
-@[simp]
-theorem characterTwist_one : characterTwist S hcentral 1 = 1 := by
-  ext e
-  simp
-
 end Central
-
-section CommCentral
-
-variable {M : Type*} [CommGroup M] (S : GroupExtension M E G)
-  (hcentral : S.inl.range ≤ Subgroup.center E)
-
-/-- Twisting by a product of characters composes the two twists. -/
-@[simp]
-theorem characterTwist_mul (χ ψ : G →* M) :
-    characterTwist S hcentral (χ * ψ) =
-      characterTwist S hcentral χ * characterTwist S hcentral ψ := by
-  ext e
-  simp [mul_assoc]
-
-@[simp]
-theorem characterTwist_inv (χ : G →* M) :
-    characterTwist S hcentral χ⁻¹ = (characterTwist S hcentral χ)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← characterTwist_mul, inv_mul_cancel, characterTwist_one]
-
-end CommCentral
 
 namespace Equiv
 
@@ -347,8 +337,9 @@ theorem symm_symm (F : S.Equiv S') : F.symm.symm = F :=
   rfl
 
 /-- Transport through an extension equivalence preserves each character twist. -/
-theorem mulAutCongr_characterTwist (F : S.Equiv S') (hcentral : S.inl.range ≤ Subgroup.center E)
-    (χ : G →* N) :
+theorem mulAutCongr_characterTwist {M : Type*} [CommGroup M] {S : GroupExtension M E G}
+    {S' : GroupExtension M E' G} (F : S.Equiv S') (hcentral : S.inl.range ≤ Subgroup.center E)
+    (χ : G →* M) :
     MulAut.congr F.toMulEquiv (characterTwist S hcentral χ) =
       characterTwist S' (F.inl_range_le_center hcentral) χ := by
   ext e
@@ -369,6 +360,11 @@ theorem conjAct_eq_one_of_le_center (h : S.inl.range ≤ Subgroup.center E) (e :
   rw [GroupExtension.inl_conjAct_comm, Subgroup.mem_center_iff.1 (h ⟨m, rfl⟩) e,
     mul_inv_cancel_right]
   simp
+
+/-- In a central extension, conjugation fixes the image of every element of the kernel. -/
+theorem conj_inl_of_le_center (h : S.inl.range ≤ Subgroup.center E) (m : M) (e : E) :
+    e * S.inl m * e⁻¹ = S.inl m :=
+  mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (h ⟨m, rfl⟩) e)
 
 variable (S) in
 /-- The extension `S` conjugates its kernel by the ambient action of `G` on `M`. When the kernel
