@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
+
+/-!
+# Tautological coordinates on polynomial projective space
+
+Each variable gives a section of `𝒪(1)`. Its nonvanishing locus is the corresponding
+standard open. On the chart where one coordinate generates `𝒪(1)`, the other
+coordinates are its multiples by the corresponding ratios.
+
+Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/TwistingSheaf.lean`.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace AlgebraicGeometry.Proj
+
+universe u
+
+variable {R I : Type u} [CommRing R]
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
+local notation "𝒯" => twistingSheaf 𝒜 1
+local notation "D[" i "]" => basicOpen 𝒜 (MvPolynomial.X i)
+
+/-- The twisting sheaves on polynomial projective space are invertible. -/
+instance isInvertible_twistingSheaf_polynomial (n : ℤ) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Proj 𝒜) (twistingSheaf 𝒜 n) :=
+  isInvertible_twistingSheaf_of_iSup_eq_top MvPolynomial.X
+    MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) n
+
+/-- The section of `𝒪(1)` on an open defined by the indicated homogeneous variable. -/
+noncomputable def polynomialCoordinateSection (U : (Proj 𝒜).Opens) (i : I) : Γ(𝒯, U) :=
+  toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl U
+    ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
+
+/-- The coordinate section of `𝒪(1)` is the image of its homogeneous variable. -/
+theorem polynomialCoordinateSection_def (U : (Proj 𝒜).Opens) (i : I) :
+    polynomialCoordinateSection U i =
+      toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl U
+        ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ :=
+  (rfl)
+
+/-- Restriction sends the coordinate section to the same coordinate on the smaller open. -/
+@[simp]
+theorem res_polynomialCoordinateSection {U V : (Proj 𝒜).Opens} (j : V ⟶ U) (i : I) :
+    (𝒯).presheaf.map j.op (polynomialCoordinateSection U i) = polynomialCoordinateSection V i :=
+  res_toTwistingSheaf rfl j _
+
+/-- A homogeneous coordinate generates `𝒪(1)` precisely on its standard open. -/
+@[simp]
+theorem nonvanishingLocus_polynomialCoordinateSection (i : I) :
+    (𝒯).nonvanishingLocus (polynomialCoordinateSection ⊤ (R := R) i) = D[i] :=
+  twistingSheaf.nonvanishingLocus_toTwistingSheaf MvPolynomial.X
+    MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) 1
+    ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
+
+/-- The ratio `Xⱼ / Xᵢ` times the denominator coordinate is the numerator coordinate
+on the standard open of the denominator. -/
+theorem awayXRatio_smul_polynomialCoordinateSection (i j : I) :
+    awayToSection 𝒜 (MvPolynomial.X i) (TauCeti.MvPolynomial.awayXRatio i j) •
+        polynomialCoordinateSection D[i] i = polynomialCoordinateSection D[i] j := by
+  rw [polynomialCoordinateSection_def D[i] i,
+    twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := le_rfl),
+    polynomialCoordinateSection_def D[i] j, TauCeti.MvPolynomial.awayXRatio_def]
+  exact (twistingSheaf.toTwistingSheaf_eq_smul_chartGenerator 1
+    ⟨MvPolynomial.X j, MvPolynomial.X_mem_homogeneousSubmodule j⟩
+    (MvPolynomial.X_mem_homogeneousSubmodule i)).symm
+
+end AlgebraicGeometry.Proj
