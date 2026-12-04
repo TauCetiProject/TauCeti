@@ -13,6 +13,7 @@ import TauCeti.Data.Fintype.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -195,6 +196,26 @@ theorem sum_predecessors_marginalVector (v : Finset ι → ℝ)
     ∑ j ∈ predecessors σ i, marginalVector v σ j = v (predecessors σ i) - v ∅ := by
   simpa only [predecessors_eq_orderPrefix] using
     sum_orderPrefix_marginalVector v σ (σ i).val
+
+/-- A payoff vector is the marginal vector of an order exactly when every prefix receives
+its worth minus the empty worth. Consecutive prefix sums determine each player's payoff. -/
+theorem eq_marginalVector_iff_sum_orderPrefix_eq (v : Finset ι → ℝ)
+    (σ : ι ≃ Fin (Fintype.card ι)) (x : ι → ℝ) :
+    x = marginalVector v σ ↔
+      ∀ k, ∑ i ∈ orderPrefix σ k, x i = v (orderPrefix σ k) - v ∅ := by
+  constructor
+  · rintro rfl
+    exact sum_orderPrefix_marginalVector v σ
+  · intro h
+    ext i
+    have hprev := h (σ i).val
+    have hnext := h ((σ i).val + 1)
+    have hs : ∑ j ∈ orderPrefix σ ((σ i).val + 1), x j =
+        x i + ∑ j ∈ orderPrefix σ (σ i).val, x j := by
+      rw [orderPrefix_succ σ (σ i).isLt, Equiv.symm_apply_apply, sum_insert (by simp)]
+    rw [hs] at hnext
+    rw [marginalVector_apply, insert_predecessors, predecessors_eq_orderPrefix]
+    linarith
 
 /-- The marginal vector of the zero worth function is zero. -/
 @[simp]

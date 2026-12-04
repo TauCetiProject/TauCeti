@@ -35,11 +35,12 @@ conformal matrix of `f'` (`TauCeti.Complex.fderiv_comp_realChart_apply_one_zero`
 `r ‖ξ‖² + ‖∂₁ξ‖² + ‖∂₂ξ‖²` at the image point is controlled by the `W^{1,2}` density of
 `ξ ∘ realChart f` (`TauCeti.Complex.det_fderiv_realChart_mul_le`). A map that is `C^n` over `ℂ`
 is `C^n` over `ℝ` in real coordinates (`TauCeti.Complex.contDiff_realChart`), and likewise at a
-point (`TauCeti.Complex.contDiffAt_realChart`). The inversion `w ↦ w⁻¹` in real coordinates is an
-involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the Euclidean norm
-(`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the neighbourhoods of
-infinity to the punctured neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`);
-away from `0` it is smooth
+point (`TauCeti.Complex.contDiffAt_realChart`); a map `C^n` over `ℝ` at a point is `C^n` in
+real coordinates there (`TauCeti.Complex.contDiffAt_realChart_of_real`). The inversion `w ↦ w⁻¹`
+in real coordinates is an involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the
+Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the
+neighbourhoods of infinity to the punctured neighbourhoods of `0`
+(`TauCeti.Complex.tendsto_realChart_inv_cocompact`); away from `0` it is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -212,12 +213,18 @@ theorem contDiff_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} (hf : ContDiff
   Complex.equivRealProdCLM.contDiff.comp
     ((hf.restrict_scalars ℝ).comp Complex.equivRealProdCLM.symm.contDiff)
 
+/-- A map that is `C^n` over `ℝ` at a point is `C^n` in real coordinates there. -/
+theorem contDiffAt_realChart_of_real {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
+    (hf : ContDiffAt ℝ n f (Complex.equivRealProdCLM.symm w)) :
+    ContDiffAt ℝ n (realChart f) w :=
+  Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
+    (hf.comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
+
 /-- A map that is `C^n` over `ℂ` at a point is `C^n` over `ℝ` in real coordinates there. -/
 theorem contDiffAt_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
     (hf : ContDiffAt ℂ n f (Complex.equivRealProdCLM.symm w)) :
     ContDiffAt ℝ n (realChart f) w :=
-  Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
-    ((hf.restrict_scalars ℝ).comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
+  contDiffAt_realChart_of_real (hf.restrict_scalars ℝ)
 
 /-- The inversion `w ↦ w⁻¹`, read in real coordinates, is an involution. -/
 theorem realChart_inv_involutive : Function.Involutive (realChart (·⁻¹)) := fun w ↦ by

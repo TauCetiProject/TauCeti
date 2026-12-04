@@ -21,8 +21,10 @@ ideals `m` (`IsArtinianRing.equivPi`). This file describes the element
 its component in `Q ⧸ m` is `t m` (`IsArtinianRing.mk_equivPi_symm`), it is characterized by these
 components (`IsArtinianRing.eq_equivPi_symm_iff`), it is a unit exactly when every component is
 nonzero (`IsArtinianRing.isUnit_equivPi_symm_iff`), and it is `0` exactly when every component is
-`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). If the component of `x` in each residue field is
-`±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
+`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). A product `x * y` is determined by its
+components where `x` does not vanish, among products `x' * y'` whose factor `x'` vanishes
+wherever `x` does (`IsArtinianRing.mul_eq_mul_of_forall_mk`). If the component of `x` in each
+residue field is `±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
 (`IsArtinianRing.exists_mul_self_eq_one_and_eq_mul`).
 
 The **componentwise inverse** `x⁺` of `x` (`IsArtinianRing.componentwiseInv`) is the element whose
@@ -91,6 +93,22 @@ theorem equivPi_symm_eq_zero_iff {t : ∀ m : MaximalSpectrum Q, Q ⧸ m.asIdeal
     (equivPi Q).symm t = 0 ↔ ∀ m, t m = 0 := by
   rw [map_eq_zero_iff _ (equivPi Q).symm.injective, funext_iff]
   simp_rw [Pi.zero_apply]
+
+/-- **Products are determined by the components where a factor does not vanish.** If `x'`
+vanishes in every residue field `Q ⧸ m` in which `x` does, and `x * y` and `x' * y'` agree in every
+residue field in which `x` does not vanish, then `x * y = x' * y'`: in the other residue fields
+both products vanish. -/
+theorem mul_eq_mul_of_forall_mk {x x' y y' : Q}
+    (h₀ : ∀ m : MaximalSpectrum Q,
+      Ideal.Quotient.mk m.asIdeal x = 0 → Ideal.Quotient.mk m.asIdeal x' = 0)
+    (h : ∀ m : MaximalSpectrum Q, Ideal.Quotient.mk m.asIdeal x ≠ 0 →
+      Ideal.Quotient.mk m.asIdeal (x * y) = Ideal.Quotient.mk m.asIdeal (x' * y')) :
+    x * y = x' * y' := by
+  refine (equivPi Q).injective (funext fun m ↦ ?_)
+  simp only [equivPi_apply]
+  by_cases hx : Ideal.Quotient.mk m.asIdeal x = 0
+  · rw [map_mul, map_mul, hx, h₀ m hx, zero_mul, zero_mul]
+  · exact h m hx
 
 /-- If in each residue field `Q ⧸ m` the component of `x` is `(-1) ^ k m` times that of `y`, then
 `x = ε * y` for some `ε : Q` with `ε * ε = 1`, namely the element with components `(-1) ^ k m`. -/
