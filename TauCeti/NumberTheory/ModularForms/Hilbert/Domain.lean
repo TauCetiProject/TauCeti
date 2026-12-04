@@ -29,7 +29,7 @@ real embedding using Mathlib's `Subgroup.comap_center_le_center` and Tau Ceti's
 
 The projections `entry` and `det₀` have formulas for the identity, products, inverses, and
 scalar matrices. The determinant is nonzero (`det₀_ne_zero`) and totally positive
-(`det₀_totallyPositive`).
+(`isTotallyPositive_det₀`). The formula at each infinite place is `InfinitePlace.det_toGLReal`.
 The coordinate equation is `smul_apply`, holomorphy is `mdifferentiable_const_smul`,
 and `forall_smul_eq_self_iff` characterizes the kernel.
 -/
@@ -75,7 +75,7 @@ theorem det₀_ne_zero (g : gl2Pos F) : det₀ g ≠ 0 := by
   exact g.val.det.ne_zero
 
 /-- The field-valued determinant is totally positive. -/
-theorem det₀_totallyPositive (g : gl2Pos F) : IsTotallyPositive (det₀ g) := by
+theorem isTotallyPositive_det₀ (g : gl2Pos F) : IsTotallyPositive (det₀ g) := by
   rw [det₀_def]
   exact mem_gl2Pos.mp g.property
 
@@ -161,11 +161,17 @@ noncomputable abbrev _root_.NumberField.InfinitePlace.toGLReal (w : InfinitePlac
     GL (Fin 2) F →* GL (Fin 2) ℝ :=
   GeneralLinearGroup.map w.realEmbedding
 
+/-- The determinant at an infinite place is the real embedding of the field-valued determinant. -/
+@[simp↓]
+theorem _root_.NumberField.InfinitePlace.det_toGLReal (w : InfinitePlace F) (g : gl2Pos F) :
+    ((w.toGLReal g.val).det : ℝ) = w.realEmbedding (det₀ g) := by
+  rw [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass, ← det₀_def]
+
 /-- At each place the real matrix of an element of `gl2Pos F` has positive determinant. -/
 theorem _root_.NumberField.InfinitePlace.det_toGLReal_pos (w : InfinitePlace F) (g : gl2Pos F) :
     0 < ((w.toGLReal g.val).det : ℝ) := by
-  rw [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass, ← det₀_def]
-  exact isTotallyPositive_iff.mp (det₀_totallyPositive g) w (IsTotallyReal.isReal w)
+  rw [w.det_toGLReal g]
+  exact isTotallyPositive_iff.mp (isTotallyPositive_det₀ g) w (IsTotallyReal.isReal w)
 
 /-- The positive-determinant subgroup acts by Möbius transformations at all places. -/
 noncomputable instance : MulAction (gl2Pos F) (UpperHalfSpace F) :=
@@ -190,7 +196,7 @@ theorem im_smul_apply (g : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace F
     ((g • z) w).im = w.realEmbedding (det₀ g) * (z w).im /
       Complex.normSq (UpperHalfPlane.denom (w.toGLReal g.val) (z w)) := by
   rw [smul_apply, UpperHalfPlane.im_smul_eq_div_normSq, abs_of_pos (w.det_toGLReal_pos g),
-    GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass, det₀_def]
+    w.det_toGLReal g]
 
 instance : ContinuousConstSMul (gl2Pos F) (UpperHalfSpace F) where
   continuous_const_smul g := continuous_pi fun w ↦ by
