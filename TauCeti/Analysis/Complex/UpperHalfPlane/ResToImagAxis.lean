@@ -51,6 +51,8 @@ constant is not determined by the goal.
 * `UpperHalfPlane.isBigO_aeval_num_denom`: along the imaginary axis, a polynomial in the
   numerator and denominator of a Möbius transformation grows at most polynomially.
 
+## Provenance
+
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/ResToImagAxis.lean`, Chris Birkbeck,
 <https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>), with the
@@ -173,7 +175,7 @@ theorem isBigO_aeval_num_denom {R : Type*} [CommSemiring R] [Algebra R ℂ]
 /-! ### Real-valuedness, positivity, and eventual positivity -/
 
 /-- `F` is real-valued on the positive imaginary axis. -/
-@[fun_prop]
+@[fun_prop, expose]
 def RealOnImagAxis (F : ℍ → ℂ) : Prop :=
   ∀ t : ℝ, 0 < t → (resToImagAxis F t).im = 0
 

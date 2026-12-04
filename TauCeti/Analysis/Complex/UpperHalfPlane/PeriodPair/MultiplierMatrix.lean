@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -14,6 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 Multiplication by a nonzero multiplier of the period lattice of `τ` gives an integral matrix
 fixing `τ`. Its determinant is the squared norm of the multiplier, and its Möbius denominator
 at `τ` is the multiplier itself.
+
+## Provenance
+
+The multiplier matrix is the lattice construction in Xiangmiao Yin’s
+[prime-norm argument](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Main.lean#L44-L77).
 -/
 
 public section
