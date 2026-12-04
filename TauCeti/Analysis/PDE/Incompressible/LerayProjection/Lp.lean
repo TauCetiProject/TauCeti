@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
@@ -55,6 +56,8 @@ on the test gradients is the pairing with a solenoidal field `w ∈ L^q`. If `�
 * `TauCeti.range_lerayProjectionLp` and `TauCeti.ker_lerayProjectionLp`: the range is the space
   of solenoidal fields and the kernel is the closure of the test gradients.
 * `TauCeti.lerayProjectionLp_lerayProjectionLp`: the projection is idempotent.
+* `TauCeti.lerayProjectionLp_translateLp` and `TauCeti.HasWeakLineDerivOn.lerayProjectionLp`: the
+  projection commutes with translations, hence with weak derivatives.
 * `TauCeti.integral_inner_lerayProjectionLp_left_eq_right`: the projections on `Lᵖ` and `L^q`,
   `1/p + 1/q = 1`, are adjoint.
 
@@ -150,8 +153,28 @@ theorem norm_lerayProjectionLp_le (hp₁ : 1 < p) (hp : p ≠ ∞) :
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 
-/-- The pointwise form of `TauCeti.innerSL_compLp_lerayProjectionLp`. -/
-private theorem inner_lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E)
+/-- **The Leray projection on `Lᵖ` commutes with translations**, since the pressure operator
+does. -/
+theorem lerayProjectionLp_translateLp (hp₁ : 1 < p) (hp : p ≠ ∞) (a : E)
+    (u : Lp E p (volume : Measure E)) :
+    lerayProjectionLp hp₁ hp (volume.translateLp p a u) =
+      volume.translateLp p a (lerayProjectionLp hp₁ hp u) := by
+  simp only [lerayProjectionLp, add_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.compLpL_translateLp,
+    pressureOperator_translateLp, LinearIsometryEquiv.map_add, map_sum]
+
+/-- **The Leray projection on `Lᵖ` commutes with weak derivatives**: if `u ∈ Lᵖ` has weak
+derivative `u' ∈ Lᵖ` in the direction `v` on the whole space, then `ℙu` has weak derivative
+`ℙu'`. -/
+theorem HasWeakLineDerivOn.lerayProjectionLp (hp₁ : 1 < p) (hp : p ≠ ∞)
+    {u u' : Lp E p (volume : Measure E)} {v : E} (h : HasWeakLineDerivOn volume ⊤ u u' v) :
+    HasWeakLineDerivOn volume ⊤ (TauCeti.lerayProjectionLp hp₁ hp u)
+      (TauCeti.lerayProjectionLp hp₁ hp u') v :=
+  h.map_of_translateLp _ (lerayProjectionLp_translateLp hp₁ hp) hp hp
+
+/-- The pointwise form of `TauCeti.innerSL_compLp_lerayProjectionLp`: almost everywhere,
+`⟪v, ℙu⟫ = ⟪v, u⟫ + Π(v ⊗ u)`. -/
+theorem inner_lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E)
     (u : Lp E p (volume : Measure E)) :
     (fun x ↦ ⟪v, lerayProjectionLp hp₁ hp u x⟫) =ᵐ[volume] fun x ↦ ⟪v, u x⟫ +
       pressureOperator hp₁ hp ((rankOne ℝ v : E →L[ℝ] E →L[ℝ] E).compLp u) x := by

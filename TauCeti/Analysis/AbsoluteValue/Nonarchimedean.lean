@@ -51,8 +51,10 @@ finite place of the extension.
   lying over the corresponding power of the restriction of `v`. For an archimedean absolute value
   only `t ≤ 1` works in general; the example at the end of the file checks that `|·| ^ 2` on `ℚ`
   is not an absolute value.
-* `AbsoluteValue.isNonarchimedean_comp`: the restriction of a nonarchimedean absolute value along
-  an injective ring homomorphism is nonarchimedean.
+* `AbsoluteValue.isNonarchimedean_comp` and `AbsoluteValue.isNonarchimedean_comp_iff_of_surjective`:
+  the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
+  nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
+  only if the original absolute value is.
 * `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on any semiring without zero
   divisors is nonarchimedean.
 * `AbsoluteValue.isNontrivial_iff_of_liesOver`: an absolute value on an algebraic field extension
@@ -85,6 +87,16 @@ theorem isNonarchimedean_comp {R T S : Type*} [Semiring R] [Semiring T] [Semirin
     (hf : Function.Injective f) :
     IsNonarchimedean (v.comp hf) := fun x y ↦ by
   simpa only [comp_apply, map_add] using hv (f x) (f y)
+
+/-- Pullback of an absolute value along a bijective ring homomorphism is nonarchimedean iff `w`
+is. -/
+theorem isNonarchimedean_comp_iff_of_surjective {L L' S : Type*} [Semiring L] [Semiring L']
+    [Semiring S] [LinearOrder S] (w : AbsoluteValue L S) {e : L' →+* L}
+    (he_inj : Function.Injective e) (he_surj : Function.Surjective e) :
+    IsNonarchimedean (w.comp he_inj) ↔ IsNonarchimedean w := by
+  refine ⟨fun h x y ↦ ?_, fun h ↦ isNonarchimedean_comp h he_inj⟩
+  obtain ⟨x', rfl⟩ := he_surj x; obtain ⟨y', rfl⟩ := he_surj y
+  simpa only [AbsoluteValue.comp_apply, map_add] using h x' y'
 
 /-- An absolute value underneath a nonarchimedean absolute value is nonarchimedean. -/
 theorem isNonarchimedean_under_of_liesOver {K L S : Type*} [CommSemiring K] [Semiring L]

@@ -110,8 +110,11 @@ structure IsCartanInvolution (θ : L ≃ₗ⁅K⁆ L) : Prop where
   /-- The twisted Killing form `B_θ` of a Cartan involution is positive definite. -/
   posDef_twistedKillingForm : θ.twistedKillingForm.toQuadraticMap.PosDef
 
+omit [IsStrictOrderedRing K] in
 /-- An involution is a Cartan involution exactly when `B(x, θ x) < 0` for every `x ≠ 0`. -/
-theorem isCartanInvolution_iff {θ : L ≃ₗ⁅K⁆ L} :
+-- This is intentionally not a simp lemma: expanding an arbitrary Cartan involution into a
+-- conjunction and a quantified inequality is not a useful simp normal form.
+theorem isCartanInvolution_iff [AddLeftStrictMono K] {θ : L ≃ₗ⁅K⁆ L} :
     θ.IsCartanInvolution ↔
       Function.Involutive θ ∧ ∀ x : L, x ≠ 0 → killingForm K L x (θ x) < 0 := by
   refine ⟨fun h ↦ ⟨h.involutive, fun x hx ↦ ?_⟩, fun h ↦ ⟨h.1, fun x hx ↦ ?_⟩⟩
@@ -146,6 +149,16 @@ theorem isCartanInvolution_conj {L' : Type*} [LieRing L'] [LieAlgebra K L']
   isCartanInvolution_iff_of_intertwine e fun x ↦ by simp
 
 namespace IsCartanInvolution
+
+omit [IsStrictOrderedRing K] in
+/-- The identity is a Cartan involution exactly when the Killing form is negative definite.
+The scalar field needs a linear order for which left addition preserves strict inequalities. -/
+@[simp]
+theorem one_iff_killingForm_neg [AddLeftStrictMono K] :
+    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
+  have hinv : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ by simp only [one_apply_eq_self]
+  simpa only [hinv, true_and, one_apply_eq_self] using
+    (isCartanInvolution_iff (θ := (1 : L ≃ₗ⁅K⁆ L)))
 
 variable {θ : L ≃ₗ⁅K⁆ L}
 
@@ -280,11 +293,8 @@ theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInv
 theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     θ.cartanP = ⊥ ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
-  · -- `x - θ x ∈ 𝔭 = 0`, so `θ x = x` and `B(x, x) = B(x, θ x) < 0`.
-    have hmem : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ.involutive x
-    rw [h, Submodule.mem_bot, sub_eq_zero] at hmem
-    have := hθ.killingForm_apply_apply_neg hx
-    rwa [← hmem] at this
+  · have hrefl : θ = LieEquiv.refl := eq_refl_of_cartanP_eq_bot hθ.involutive h
+    simpa only [hrefl, refl_apply] using hθ.killingForm_apply_apply_neg hx
   · by_contra hx₀
     exact (hθ.killingForm_apply_self_pos_of_mem_cartanP hx hx₀).not_gt (h x hx₀)
 

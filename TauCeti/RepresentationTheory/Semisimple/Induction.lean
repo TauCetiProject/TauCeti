@@ -36,12 +36,13 @@ form that needs only the spanning images rather than the direct sum. The two fac
 generator maps hold over any commutative ring and live with the rest of the generator API in
 `TauCeti.RepresentationTheory.Induction.Basic`.
 
-Under the same hypotheses on `N ≤ H`, induction commutes with semisimplification: for every
-finite-dimensional `ρ`, `(Ind_H^G ρ)^ss ≅ Ind_H^G (ρ^ss)`
-(`Representation.nonempty_equiv_semisimplification_ind`). Induction from a finite-index subgroup
-is exact, so `Ind_H^G` of a composition series of `ρ` is a filtration of `Ind_H^G ρ` whose
-subquotients `Ind_H^G` of the composition factors are semisimple by the previous result; their sum
-is `Ind_H^G (ρ^ss)`.
+Over any field and for any finite-index `H`, the semisimplification of `Ind_H^G ρ` depends only on
+that of `ρ`: `(Ind_H^G ρ)^ss ≅ (Ind_H^G (ρ^ss))^ss`
+(`Representation.nonempty_equiv_semisimplification_ind_semisimplification`). Induction from a
+finite-index subgroup is exact, so `Ind_H^G` of a composition series of `ρ` is a filtration of
+`Ind_H^G ρ` whose subquotients are induced from the composition factors. Under the hypotheses on
+`N ≤ H` above, `Ind_H^G (ρ^ss)` is semisimple, so induction commutes with semisimplification:
+`(Ind_H^G ρ)^ss ≅ Ind_H^G (ρ^ss)` (`Representation.nonempty_equiv_semisimplification_ind`).
 
 ## Main results
 
@@ -49,8 +50,11 @@ is `Ind_H^G (ρ^ss)`.
   is semisimple, so is the restriction of `Ind_H^G ρ` to `N`, with no finiteness assumption.
 * `Representation.isSemisimpleRepresentation_ind`: induction from a subgroup containing a normal
   subgroup of invertible index preserves semisimplicity.
-* `Representation.nonempty_equiv_semisimplification_ind`: under the same hypotheses, the
-  semisimplification of `Ind_H^G ρ` is `Ind_H^G` of the semisimplification of `ρ`.
+* `Representation.nonempty_equiv_semisimplification_ind_semisimplification`: for any finite-index
+  `H`, `(Ind_H^G ρ)^ss ≅ (Ind_H^G (ρ^ss))^ss`.
+* `Representation.nonempty_equiv_semisimplification_ind`: when `H` contains a normal subgroup `N`
+  of `G` with `[G : N]` invertible in `k`, the semisimplification of `Ind_H^G ρ` is `Ind_H^G` of
+  the semisimplification of `ρ`.
 -/
 
 public section
@@ -101,22 +105,21 @@ theorem isSemisimpleRepresentation_ind (ρ : Representation k H U) (hNH : N ≤ 
   have := isSemisimpleRepresentation_ind_comp_subtype ρ hNH
   exact isSemisimpleRepresentation_of_comp_subtype _ N
 
-/-- **Induction commutes with semisimplification** when a normal subgroup of invertible index is
-contained in the inducing subgroup. Let `N ≤ H ≤ G` with `N` normal in `G` and `[G : N]` invertible
-in `k`. For a finite-dimensional representation `ρ` of `H`, the semisimplification of `Ind_H^G ρ`
-is equivalent to `Ind_H^G` of the semisimplification of `ρ`. -/
-theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH : N ≤ H)
-    [H.FiniteIndex] [NeZero (N.index : k)] [FiniteDimensional k U] :
+/-- **The semisimplification of an induced representation depends only on the semisimplification
+of the inducing one.** For a finite-index subgroup `H` and a finite-dimensional representation `ρ`
+of `H`, over any field, `(Ind_H^G ρ)^ss ≅ (Ind_H^G (ρ^ss))^ss`. Induction from a finite-index
+subgroup is exact, so `Ind_H^G` of a composition series of `ρ` is a filtration of `Ind_H^G ρ` whose
+subquotients are induced from the composition factors of `ρ`. -/
+theorem nonempty_equiv_semisimplification_ind_semisimplification (ρ : Representation k H U)
+    [H.FiniteIndex] [FiniteDimensional k U] :
     Nonempty ((ind H.subtype ρ).semisimplification.Equiv
-      (ind H.subtype ρ.semisimplification)) := by
+      (ind H.subtype ρ.semisimplification).semisimplification) := by
   induction hn : Module.finrank k U using Nat.strong_induction_on generalizing U with
   | _ n ih =>
   by_cases hρ : ρ.IsSemisimpleRepresentation
-  · -- A semisimple `ρ` induces to a semisimple representation, its own semisimplification.
-    have := isSemisimpleRepresentation_ind ρ hNH
-    obtain ⟨e₁⟩ := (ind H.subtype ρ).nonempty_equiv_semisimplification_iff.mpr this
-    obtain ⟨e₂⟩ := ρ.nonempty_equiv_semisimplification_iff.mpr hρ
-    exact ⟨e₁.trans (Equiv.ind H.subtype e₂.symm)⟩
+  · -- A semisimple `ρ` is equivalent to `ρ^ss`, and so are the induced representations.
+    obtain ⟨e⟩ := ρ.nonempty_equiv_semisimplification_iff.mpr hρ
+    exact nonempty_equiv_semisimplification_of_equiv (Equiv.ind H.subtype e.symm)
   -- Otherwise `ρ` has a subrepresentation `X` other than `⊥` and `⊤`.
   obtain ⟨X, hX₀, hX₁⟩ : ∃ X : Subrepresentation ρ, X ≠ ⊥ ∧ X ≠ ⊤ := by
     by_contra! h
@@ -129,13 +132,37 @@ theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH :
   have hpos := Submodule.one_le_finrank_iff.mpr hX₀'
   obtain ⟨eX⟩ := ih _ (hn ▸ Submodule.finrank_lt hX₁') X.toRepresentation rfl
   obtain ⟨eQ⟩ := ih _ (by omega) X.quotient rfl
-  -- Induce the short exact sequence `0 → X → U → U / X → 0` and compare semisimplifications.
+  -- Induce the short exact sequence `0 → X → U → U / X → 0` and split its semisimplification.
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_prod_of_exact (X.subtype.ind H.subtype)
     (X.mkQ.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
     (X.mkQ.ind_surjective H.subtype X.mkQ_surjective)
     (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
+  -- On the other side, `U^ss ≅ X^ss ⊕ Q^ss`, so `(Ind U^ss)^ss ≅ (Ind X^ss ⊕ Ind Q^ss)^ss`, which
+  -- splits along the product.
   obtain ⟨e₂⟩ := X.nonempty_equiv_semisimplification_prod_quotient
-  exact ⟨e₁.trans ((eX.prodCongr eQ).trans ((indProdEquiv _ _ _).symm.trans
-    (Equiv.ind H.subtype e₂.symm)))⟩
+  obtain ⟨e₃⟩ := nonempty_equiv_semisimplification_of_equiv
+    ((Equiv.ind H.subtype e₂).trans (indProdEquiv _ _ _))
+  obtain ⟨e₄⟩ := nonempty_equiv_semisimplification_prod_of_exact
+    (IntertwiningMap.inl k (ind H.subtype X.toRepresentation.semisimplification)
+      (ind H.subtype X.quotient.semisimplification))
+    (IntertwiningMap.snd k _ _) LinearMap.inl_injective (IntertwiningMap.snd_surjective _ _)
+    -- The underlying maps of `IntertwiningMap.inl` and `IntertwiningMap.snd` are `LinearMap.inl`
+    -- and `LinearMap.snd`.
+    Function.Exact.inl_snd
+  exact ⟨e₁.trans ((eX.prodCongr eQ).trans (e₄.symm.trans e₃.symm))⟩
+
+/-- **Induction commutes with semisimplification** when a normal subgroup of invertible index is
+contained in the inducing subgroup. Let `N ≤ H ≤ G` with `N` normal in `G` and `[G : N]` invertible
+in `k`. For a finite-dimensional representation `ρ` of `H`, the semisimplification of `Ind_H^G ρ`
+is equivalent to `Ind_H^G` of the semisimplification of `ρ`. -/
+theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH : N ≤ H)
+    [H.FiniteIndex] [NeZero (N.index : k)] [FiniteDimensional k U] :
+    Nonempty ((ind H.subtype ρ).semisimplification.Equiv
+      (ind H.subtype ρ.semisimplification)) := by
+  -- `Ind_H^G (ρ^ss)` is semisimple, so it is its own semisimplification.
+  have := isSemisimpleRepresentation_ind ρ.semisimplification hNH
+  obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_ind_semisimplification ρ
+  obtain ⟨e₂⟩ := (ind H.subtype ρ.semisimplification).nonempty_equiv_semisimplification_iff.mpr this
+  exact ⟨e₁.trans e₂⟩
 
 end Representation
