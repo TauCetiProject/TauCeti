@@ -22,6 +22,7 @@ surviving endpoint give vertex-free circles, in addition to the original positiv
 `LabeledClosedWeb.eraseZeroLabels` packages the resulting positive web with the original
 cyclic slots at every surviving vertex. Its isomorphisms for disjoint union and reversal
 identify the erasure of a whole closed boundary with the erasures of its constituent webs.
+Their circle maps distinguish original positive circles from circles created by smoothing.
 The construction is noncomputable for the finite carriers of `ClosedWeb`.
 
 The smoothing rule is the web part of Robert–Wagner, *A closed formula for the evaluation
@@ -109,14 +110,16 @@ private theorem exists_positive_slot (e : W.PositiveEdge) (b : Bool) :
     (W.incident (e.val, b)) |>.mp rfl
   exact ⟨i, by simpa only [hi] using e.property⟩
 
-private theorem smoothsTo_right (e : W.PositiveEdge)
+/-- A positive edge with a discarded target has exactly one smoothing successor. -/
+theorem smoothsTo_right (e : W.PositiveEdge)
     (h : ¬ W.IsRetainedVertex (W.target e.val)) :
     ∃! f, W.SmoothsTo e f := by
   simp only [W.smoothsTo_iff, ClosedWeb.source_def, ClosedWeb.target_def] at h ⊢
   obtain ⟨f, hf, huniq⟩ := W.existsUnique_smoothing_end _ h (W.exists_positive_slot e true) false
   exact ⟨f, ⟨hf.symm, h⟩, fun g hg ↦ huniq g hg.1.symm⟩
 
-private theorem smoothsTo_left (f : W.PositiveEdge)
+/-- A positive edge with a discarded source has exactly one smoothing predecessor. -/
+theorem smoothsTo_left (f : W.PositiveEdge)
     (h : ¬ W.IsRetainedVertex (W.source f.val)) :
     ∃! e, W.SmoothsTo e f := by
   simp only [W.smoothsTo_iff, ClosedWeb.source_def, ClosedWeb.target_def] at h ⊢
@@ -131,11 +134,13 @@ theorem exists_smoothsTo_iff_not_isRetainedVertex_source (f : W.PositiveEdge) :
     (∃ e, W.SmoothsTo e f) ↔ ¬ W.IsRetainedVertex (W.source f.val) :=
   ⟨fun ⟨_, h⟩ ↦ h.1 ▸ h.2, fun h ↦ (W.smoothsTo_left f h).exists⟩
 
-private theorem smoothsTo_rightUnique : Relator.RightUnique W.SmoothsTo := by
+/-- The directed smoothing relation has at most one successor at each edge. -/
+theorem smoothsTo_rightUnique : Relator.RightUnique W.SmoothsTo := by
   intro e f g hf hg
   exact (W.smoothsTo_right e hf.2).unique hf hg
 
-private theorem smoothsTo_leftUnique : Relator.LeftUnique W.SmoothsTo := by
+/-- The directed smoothing relation has at most one predecessor at each edge. -/
+theorem smoothsTo_leftUnique : Relator.LeftUnique W.SmoothsTo := by
   intro e f g he hf
   exact (W.smoothsTo_left g (he.1 ▸ he.2)).unique he hf
 
@@ -467,6 +472,78 @@ theorem eraseZeroLabels_circle_inr
     f.eraseZeroLabels.circle (Sum.inr c) =
       Sum.inr ⟨f.smoothingComponentEquiv c.val, by simpa using c.property⟩ := (rfl)
 
+private theorem smoothingComponentEquiv_refl_apply (c : W.SmoothingComponent) :
+    (Iso.refl W).smoothingComponentEquiv c = c := by
+  induction c using Quot.inductionOn with
+  | _ e =>
+    rw [← W.smoothingComponent_eq_mk e, smoothingComponentEquiv_smoothingComponent]
+    simp only [refl_toIso, ClosedWeb.Iso.refl_edge, Equiv.refl_apply]
+
+private theorem smoothingComponentEquiv_trans_apply {U : LabeledClosedWeb ℕ} (g : V.Iso U)
+    (c : W.SmoothingComponent) :
+    (f.trans g).smoothingComponentEquiv c =
+      g.smoothingComponentEquiv (f.smoothingComponentEquiv c) := by
+  induction c using Quot.inductionOn with
+  | _ e =>
+    rw [← W.smoothingComponent_eq_mk e]
+    simp only [smoothingComponentEquiv_smoothingComponent, trans_toIso,
+      ClosedWeb.Iso.trans_edge, Equiv.trans_apply]
+
+/-- Erasing the identity gives the identity of the erased web. -/
+@[simp] theorem eraseZeroLabels_refl (W : LabeledClosedWeb.{u} ℕ) :
+    (Iso.refl W).eraseZeroLabels = Iso.refl W.eraseZeroLabels := by
+  apply Iso.ext
+  apply ClosedWeb.Iso.ext
+  · apply Equiv.ext
+    intro x
+    apply Subtype.ext
+    rw [eraseZeroLabels_vertex]
+    simp only [refl_toIso, ClosedWeb.Iso.refl_vertex, Equiv.refl_apply]
+  · apply Equiv.ext
+    intro c
+    apply Subtype.ext
+    rw [eraseZeroLabels_edge, smoothingComponentEquiv_refl_apply]
+    simp only [refl_toIso, ClosedWeb.Iso.refl_edge, Equiv.refl_apply]
+  · apply Equiv.ext
+    rintro (c | c)
+    · rw [eraseZeroLabels_circle_inl]
+      simp only [refl_toIso, ClosedWeb.Iso.refl_circle, Equiv.refl_apply]
+    · rw [eraseZeroLabels_circle_inr]
+      simp only [smoothingComponentEquiv_refl_apply, refl_toIso, ClosedWeb.Iso.refl_circle,
+        Equiv.refl_apply]
+
+/-- Erasure preserves composition of labelled-web isomorphisms. -/
+@[simp] theorem eraseZeroLabels_trans {U : LabeledClosedWeb ℕ} (g : V.Iso U) :
+    (f.trans g).eraseZeroLabels = f.eraseZeroLabels.trans g.eraseZeroLabels := by
+  apply Iso.ext
+  apply ClosedWeb.Iso.ext
+  · apply Equiv.ext
+    intro x
+    apply Subtype.ext
+    simp only [trans_toIso, ClosedWeb.Iso.trans_vertex, Equiv.trans_apply]
+    rw [eraseZeroLabels_vertex, eraseZeroLabels_vertex, eraseZeroLabels_vertex]
+    simp only [trans_toIso, ClosedWeb.Iso.trans_vertex, Equiv.trans_apply]
+  · apply Equiv.ext
+    intro c
+    apply Subtype.ext
+    simp only [trans_toIso, ClosedWeb.Iso.trans_edge, Equiv.trans_apply]
+    rw [eraseZeroLabels_edge, eraseZeroLabels_edge, eraseZeroLabels_edge,
+      smoothingComponentEquiv_trans_apply]
+  · apply Equiv.ext
+    rintro (c | c) <;> simp only [trans_toIso, ClosedWeb.Iso.trans_circle, Equiv.trans_apply]
+    · rw [eraseZeroLabels_circle_inl, eraseZeroLabels_circle_inl, eraseZeroLabels_circle_inl]
+      simp only [trans_toIso, ClosedWeb.Iso.trans_circle, Equiv.trans_apply]
+    · rw [eraseZeroLabels_circle_inr, eraseZeroLabels_circle_inr, eraseZeroLabels_circle_inr]
+      exact congrArg Sum.inr (Subtype.ext (smoothingComponentEquiv_trans_apply f g c.val))
+
+/-- Erasure preserves inverse labelled-web isomorphisms. -/
+@[simp] theorem eraseZeroLabels_symm : f.symm.eraseZeroLabels = f.eraseZeroLabels.symm := by
+  calc
+    _ = f.symm.eraseZeroLabels.trans (f.eraseZeroLabels.trans f.eraseZeroLabels.symm) := by simp
+    _ = _ := by
+      rw [← Iso.trans_assoc, ← eraseZeroLabels_trans, Iso.symm_trans_self, eraseZeroLabels_refl,
+        Iso.refl_trans]
+
 end Iso
 
 section Positive
@@ -718,6 +795,40 @@ theorem eraseZeroLabelsSumIso_edge (c : (W.sum V).ErasedEdge) :
   cases h : W.smoothingComponentSumEquiv V c.val <;>
     simp [eraseZeroLabelsSumIso, erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, h]
 
+-- Use the circle equations for explicit rewriting so generic inverse cancellation can simplify
+-- a compound application before the circle constructor is rewritten.
+/-- An original positive circle of the left summand stays in that summand. -/
+theorem eraseZeroLabelsSumIso_circle_original_inl
+    (c : {c : W.Circle // 0 < W.circleLabel c}) :
+    (W.eraseZeroLabelsSumIso V).circle (Sum.inl ⟨Sum.inl c.val, c.property⟩) =
+      Sum.inl (Sum.inl c) := (rfl)
+
+/-- An original positive circle of the right summand stays in that summand. -/
+theorem eraseZeroLabelsSumIso_circle_original_inr
+    (c : {c : V.Circle // 0 < V.circleLabel c}) :
+    (W.eraseZeroLabelsSumIso V).circle (Sum.inl ⟨Sum.inr c.val, c.property⟩) =
+      Sum.inr (Sum.inl c) := (rfl)
+
+/-- A circle created by smoothing in the left summand comes from the same component there. -/
+theorem eraseZeroLabelsSumIso_circle_smoothed_inl
+    (c : {c : W.SmoothingComponent // ¬ W.HasSmoothingEndpoint c false}) :
+    (W.eraseZeroLabelsSumIso V).circle
+        (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inl c.val), by
+          simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inl]
+            using c.property⟩) = Sum.inl (Sum.inr c) := by
+  simp [eraseZeroLabelsSumIso, erasureCircleSumEquiv, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSum, Equiv.sumSumSumComm]
+
+/-- A circle created by smoothing in the right summand comes from the same component there. -/
+theorem eraseZeroLabelsSumIso_circle_smoothed_inr
+    (c : {c : V.SmoothingComponent // ¬ V.HasSmoothingEndpoint c false}) :
+    (W.eraseZeroLabelsSumIso V).circle
+        (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inr c.val), by
+          simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inr]
+            using c.property⟩) = Sum.inr (Sum.inr c) := by
+  simp [eraseZeroLabelsSumIso, erasureCircleSumEquiv, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSum, Equiv.sumSumSumComm]
+
 end Sum
 
 @[simp] theorem isRetainedVertex_reverse (v : W.Vertex) :
@@ -797,5 +908,17 @@ theorem eraseZeroLabelsReverseIso_vertex (v : W.reverse.ErasedVertex) :
 
 theorem eraseZeroLabelsReverseIso_edge (c : W.reverse.ErasedEdge) :
     (W.eraseZeroLabelsReverseIso.edge c).val = W.smoothingComponentReverseEquiv c.val := (rfl)
+
+/-- Reversal fixes the original positive circle occurrences. -/
+theorem eraseZeroLabelsReverseIso_circle_inl (c : {c : W.Circle // 0 < W.circleLabel c}) :
+    W.eraseZeroLabelsReverseIso.circle (Sum.inl c) = Sum.inl c := (rfl)
+
+/-- Reversal sends a circle created by smoothing to the component with reversed steps. -/
+theorem eraseZeroLabelsReverseIso_circle_inr
+    (c : {c : W.reverse.SmoothingComponent // ¬ W.reverse.HasSmoothingEndpoint c false}) :
+    W.eraseZeroLabelsReverseIso.circle (Sum.inr c) =
+      Sum.inr ⟨W.smoothingComponentReverseEquiv c.val, by
+        exact fun h ↦ c.property ((W.hasSmoothingEndpoint_reverse c.val false).mpr
+          ((W.hasSmoothingEndpoint_false_iff_true _).mp h))⟩ := (rfl)
 
 end TauCeti.LabeledClosedWeb
