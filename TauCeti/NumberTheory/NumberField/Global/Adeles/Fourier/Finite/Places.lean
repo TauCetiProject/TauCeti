@@ -36,7 +36,6 @@ so the local transforms `𝓕_v f_v` are again `1_{𝒪_v}` for all but finitely
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_finprod`: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)`.
 * `TauCeti.GlobalNumberFields.integrable_finprod_finiteAdeleSelfDualHaar`: products of integrable
   local functions, almost all equal to `1_{𝒪_v}`, are integrable on `𝔸_f`.
 * `TauCeti.GlobalNumberFields.fourierIntegral_finiteAdeleSelfDualHaar_finprod`: the self-dual
@@ -65,25 +64,6 @@ variable {K : Type*} [Field K] [NumberField K]
 
 local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
 
-/-! ### The standard character as a product over the places -/
-
-/-- For every finite adele `a`, `ψ_v (a_v) = 1` for all but finitely many places `v`. -/
-theorem hasFiniteMulSupport_adicCompletionAddChar (a : 𝔸f) :
-    HasFiniteMulSupport fun v ↦ adicCompletionAddChar K v (a v) :=
-  (eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).subset fun _ hv ha ↦
-    hv (adicCompletionAddChar_apply_of_mem ha)
-
-/-- **`ψ_f` is the product of the local characters**: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)` for every finite
-adele `a`. -/
-theorem finiteAdeleAddChar_eq_finprod (a : 𝔸f) :
-    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) := by
-  set S := (eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).toFinset
-  have hS (w : HeightOneSpectrum (𝓞 K)) (hw : w ∉ S) : a w ∈ w.adicCompletionIntegers K :=
-    by_contra fun h ↦ hw ((Finite.mem_toFinset _).mpr h)
-  rw [finiteAdeleAddChar_eq_prod a S hS]
-  exact (finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
-    by_contra fun hwS ↦ hw (adicCompletionAddChar_apply_of_mem (hS w hwS))).symm
-
 /-! ### The local transforms -/
 
 variable (K) in
@@ -99,7 +79,7 @@ theorem adicCompletionSelfDualFourier_apply (v : HeightOneSpectrum (𝓞 K))
     adicCompletionSelfDualFourier K v f y =
       ∫ x, adicCompletionAddChar K v (-(x * y)) • f x
         ∂(adicCompletionAddChar K v).selfDualMeasure :=
-  (rfl)
+  Fourier.fourierIntegral_def _ _ _ _
 
 /-- **The local transform fixes `1_{𝒪_v}` away from the different**: if `v` does not divide the
 different of `K`, the self-dual transform of the indicator of `𝒪_v` is itself. -/
@@ -149,16 +129,6 @@ theorem integrable_finprod_finiteAdeleSelfDualHaar {𝕜 : Type*} [RCLike 𝕜]
   rw [finiteAdeleSelfDualHaar_def]
   exact integrable_restrictedAddHaar_finprod _ _ _ hfi hf
 
-/-- At a finite adele `x`, the product `∏ᶠ v, f_v (x_v)` has only finitely many factors different
-from one when `f_v = 1_{𝒪_v}` for all but finitely many `v`. -/
-theorem hasFiniteMulSupport_apply_of_eventually_eq_indicator {M : Type*} [Zero M] [One M]
-    {f : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCompletion K → M}
-    (hf : ∀ᶠ v in cofinite, f v = (v.adicCompletionIntegers K : Set _).indicator 1) (x : 𝔸f) :
-    HasFiniteMulSupport fun v ↦ f v (x v) :=
-  eventually_cofinite.mp <| (hf.and x.cofinite_mem_adicCompletionIntegers).mono fun _ h ↦ by
-    dsimp only
-    rw [h.1, indicator_of_mem h.2, Pi.one_apply]
-
 /-- The integrand of the transform of a product over the places is the product over the places of
 the local integrands: if `f_v = 1_{𝒪_v}` for all but finitely many places `v`, then
 `ψ_f (-x y) ∏ᶠ v, f_v (x_v) = ∏ᶠ v, ψ_v (-x_v y_v) f_v (x_v)` for all finite adeles `x` and `y`. -/
@@ -168,15 +138,22 @@ theorem finiteAdeleAddChar_neg_mul_smul_finprod
     finiteAdeleAddChar K (-(x * y)) • ∏ᶠ v, f v (x v) =
       ∏ᶠ v, adicCompletionAddChar K v (-(x v * y v)) • f v (x v) := by
   have hψ := hasFiniteMulSupport_adicCompletionAddChar (-(x * y))
+  -- the coercion `Circle → ℂ` is a monoid hom, so it commutes with the finite product
   have hc : ((∏ᶠ v, adicCompletionAddChar K v ((-(x * y)) v) : Circle) : ℂ) =
       ∏ᶠ v, (adicCompletionAddChar K v ((-(x * y)) v) : ℂ) :=
     map_finprod Circle.coeHom hψ
+  have hψℂ : HasFiniteMulSupport fun v ↦ (adicCompletionAddChar K v ((-(x * y)) v) : ℂ) :=
+    hψ.subset fun _ hv h ↦ hv (by simp_all)
+  have hf' : HasFiniteMulSupport fun v ↦ f v (x v) :=
+    RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator hf x
   rw [finiteAdeleAddChar_eq_finprod, Circle.smul_def, smul_eq_mul, hc,
-    ← finprod_mul_distrib (hψ.subset fun _ hv h ↦ hv (by beta_reduce at h; rw [h, Circle.coe_one]))
-      (hasFiniteMulSupport_apply_of_eventually_eq_indicator hf x)]
+    ← finprod_mul_distrib hψℂ hf']
   refine finprod_congr fun v ↦ ?_
-  rw [← zero_sub, FiniteAdeleRing.sub_apply, FiniteAdeleRing.zero_apply, FiniteAdeleRing.mul_apply,
-    zero_sub, Circle.smul_def, smul_eq_mul]
+  -- `FiniteAdeleRing` has `zero_apply`, `sub_apply` and `mul_apply` but no `neg_apply`
+  have hneg : (-(x * y)) v = -(x v * y v) := by
+    rw [neg_eq_zero_sub, FiniteAdeleRing.sub_apply, FiniteAdeleRing.zero_apply,
+      FiniteAdeleRing.mul_apply, zero_sub]
+  rw [hneg, Circle.smul_def, smul_eq_mul]
 
 /-- **The self-dual transform of a product over the places is the product of the local
 transforms.** Let `f_v : K_v → ℂ` with `f_v = 1_{𝒪_v}` for all but finitely many places `v`. The

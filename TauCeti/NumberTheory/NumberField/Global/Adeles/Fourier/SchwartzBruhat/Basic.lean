@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Topology.Algebra.Support
