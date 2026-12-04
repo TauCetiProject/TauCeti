@@ -181,17 +181,11 @@ theorem condExp_stoppedValue_le_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
   have hU : Supermartingale U 𝓕 μ := supermartingale_snellEnvelope hZ hint
   have hsample : μ[stoppedValue U τ | 𝓕 n] ≤ᵐ[μ] U n :=
     hU.condExp_stoppedValue_ae_le hτ hn hN
-  have hreward : Integrable (stoppedValue Z τ) μ := by
-    refine (integrable_stoppedProcess hτ (u := fun k ↦ Z (min k N))
-      (fun k ↦ hint _ (min_le_right k N)) N).congr ?_
-    filter_upwards [hN] with ω hω
-    rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
-    exact congrArg (fun k ↦ Z k ω) (min_eq_left (WithTop.untopA_le hω))
+  have hreward : Integrable (stoppedValue Z τ) μ := hτ.integrable_stoppedValue_of_ae_le hint hN
   have hle : stoppedValue Z τ ≤ᵐ[μ] stoppedValue U τ := by
     filter_upwards [hN] with ω hω using le_snellEnvelope (WithTop.untopA_le hω) ω
-  have henv : Integrable (stoppedValue U τ) μ := by
-    refine (integrable_stoppedProcess hτ hU.integrable N).congr ?_
-    filter_upwards [hN] with ω hω using stoppedProcess_eq_of_ge hω
+  have henv : Integrable (stoppedValue U τ) μ :=
+    hτ.integrable_stoppedValue_of_ae_le (fun k _ ↦ hU.integrable k) hN
   exact (condExp_mono hreward henv hle).trans hsample
 
 end TauCeti
