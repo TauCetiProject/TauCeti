@@ -34,9 +34,6 @@ elements fixed by `σ`, it satisfies the twisted Leibniz rule
 ## Main definitions
 
 * `SymmetricAlgebra.dividedDifference`: the divided-difference operator `p ↦ (p - σ p) / ℓ`.
-* `MvPolynomial.simpleReflectionDividedDifference`: the type-A operator obtained by transporting
-  `SymmetricAlgebra.dividedDifference` along `SymmetricAlgebra.equivMvPolynomial` for the
-  coordinate basis.
 
 ## Main results
 
@@ -51,8 +48,6 @@ elements fixed by `σ`, it satisfies the twisted Leibniz rule
   and `δ² = 0`.
 * `SymmetricAlgebra.dividedDifference_mul_of_map_eq`: `δ` is linear over `σ`-fixed elements.
 * `SymmetricAlgebra.dividedDifference_mem_homogeneousSubmodule`: `δ` lowers degrees by one.
-* `MvPolynomial.simpleReflectionDividedDifference_sq_zero`: the adjacent-transposition operator
-  squares to zero over any commutative coefficient ring.
 
 ## References
 
@@ -212,57 +207,3 @@ theorem dividedDifference_mem_homogeneousSubmodule {n : ℕ} {p : SymmetricAlgeb
   exact Submodule.sub_mem _ hp (map_mem_homogeneousSubmodule σ hp)
 
 end SymmetricAlgebra
-
-namespace MvPolynomial
-
-variable {k : Type*} [CommRing k] {n : ℕ}
-
-/-- The type-A divided difference `(f - sᵢ f) / (X i.castSucc - X i.succ)`,
-where `sᵢ` transposes the variables at `i.castSucc` and `i.succ`. The quotient is exact. -/
-noncomputable def simpleReflectionDividedDifference (i : Fin (n + 1)) :
-    Module.End k (MvPolynomial (Fin (n + 2)) k) :=
-  let a := i.castSucc
-  let b := i.succ
-  let B := Pi.basisFun k (Fin (n + 2))
-  have hab : a ≠ b := ne_of_lt (Fin.castSucc_lt_succ_iff.mpr le_rfl)
-  let σ := (LinearEquiv.funCongrLeft k k (Equiv.swap a b)).toLinearMap
-  have hσ : ∀ m, m - σ m ∈ k ∙ (B a - B b) := by
-    intro m
-    refine Submodule.mem_span_singleton.2 ⟨m a - m b, ?_⟩
-    ext j
-    by_cases hja : j = a
-    · subst j
-      simp [σ, B, Pi.basisFun_apply, hab]
-    by_cases hjb : j = b
-    · subst j
-      simp [σ, B, Pi.basisFun_apply, hab.symm]
-    · simp [σ, B, Pi.basisFun_apply, hja, hjb,
-        Equiv.swap_apply_of_ne_of_ne hja hjb]
-  have hℓ : IsLeftRegular (SymmetricAlgebra.ι k _ (B a - B b)) := by
-    -- View the denominator as monic in the variable indexed by `a`.
-    let e := (SymmetricAlgebra.equivMvPolynomial B).trans <|
-      (renameEquiv k (Equiv.optionSubtypeNe a).symm).trans (optionEquivLeft k _)
-    have he : e (SymmetricAlgebra.ι k _ (B a - B b)) =
-        Polynomial.X - Polynomial.C (X ⟨b, hab.symm⟩) := by
-      simp [e, Equiv.optionSubtypeNe_symm_of_ne hab.symm,
-        optionEquivLeft_X_none, optionEquivLeft_X_some]
-    intro p q hpq
-    have h := congrArg e hpq
-    rw [map_mul, map_mul, he] at h
-    exact e.injective ((Polynomial.monic_X_sub_C _).isRegular.left h)
-  (SymmetricAlgebra.equivMvPolynomial B).toLinearEquiv.conjAlgEquiv k
-    (SymmetricAlgebra.dividedDifference σ (B a - B b) hσ hℓ)
-
-/-- The type-A polynomial divided difference for an adjacent transposition squares to zero. -/
-theorem simpleReflectionDividedDifference_sq_zero (i : Fin (n + 1)) :
-    (simpleReflectionDividedDifference (k := k) i) ^ 2 = 0 := by
-  have hinv : Function.Involutive
-      (LinearEquiv.funCongrLeft k k (Equiv.swap i.castSucc i.succ)) := by
-    intro m
-    ext j
-    exact congrArg m (Equiv.swap_apply_self i.castSucc i.succ j)
-  rw [simpleReflectionDividedDifference, ← map_pow, ← map_zero
-    ((SymmetricAlgebra.equivMvPolynomial (Pi.basisFun k _)).toLinearEquiv.conjAlgEquiv k)]
-  exact congrArg _ (SymmetricAlgebra.dividedDifference_sq_zero hinv)
-
-end MvPolynomial
