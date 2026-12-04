@@ -39,7 +39,9 @@ point of the graph of a map over a set, where the map is continuous, restricts t
 on that graph (`TauCeti.continuousOn_comp_prodMk_of_continuousAt`,
 `TauCeti.continuous_comp_prodMk_of_continuousAt`). A map of `X × Y` continuous on `univ ×ˢ S`
 and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
-(`ContinuousOn.continuous_restrict_univ_prod`).
+(`ContinuousOn.continuous_restrict_univ_prod`). If a family `g i` tends jointly to a filter `la`
+near `z` along a filter `l`, then each member of `la` receives a common open neighbourhood of `z`
+under `g i` for all `i` eventually along `l` (`Filter.Tendsto.exists_isOpen_eventually_mapsTo`).
 -/
 
 public section
@@ -204,6 +206,17 @@ theorem ContinuousOn.continuous_restrict_univ_prod {X Y X' Y' : Type*} [Topologi
   have h := hf.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
     fun x ↦ ⟨mem_univ _, x.2.property⟩
   exact (continuous_fst.comp h).prodMk ((continuous_snd.comp h).subtype_mk hmaps)
+
+/-- If `g i : Z → A` tends jointly to a filter `la` at `z` along the filter `l` on the indices,
+then every set `s ∈ la` receives a common open neighbourhood `O` of `z` under `g i`, for all `i`
+eventually along `l`. -/
+theorem Filter.Tendsto.exists_isOpen_eventually_mapsTo {κ Z A : Type*} [TopologicalSpace Z]
+    {l : Filter κ} {z : Z} {g : κ → Z → A} {la : Filter A}
+    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) la) {s : Set A} (hs : s ∈ la) :
+    ∃ O : Set Z, IsOpen O ∧ z ∈ O ∧ ∀ᶠ i in l, MapsTo (g i) O s := by
+  obtain ⟨J, hJ, O', hO', hJO⟩ := mem_prod_iff.1 (hg hs)
+  obtain ⟨O, hOO, hOo, hzO⟩ := mem_nhds_iff.1 hO'
+  exact ⟨O, hOo, hzO, mem_of_superset hJ fun i hi v hv ↦ hJO (mk_mem_prod hi (hOO hv))⟩
 
 namespace TauCeti
 
