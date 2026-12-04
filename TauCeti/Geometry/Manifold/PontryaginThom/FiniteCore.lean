@@ -55,7 +55,7 @@ class of the point `f s` with coefficient `r`. For a single framed point this is
 `[M] ⌢ c^*u = deg c • [x] ⟨u, [Sᵏ]⟩`, with the point counted positively exactly when its framing
 agrees with the orientation of `M` relative to the chart of the sphere. For the empty core the
 collapse is constant, and `c^*u = 0` already in cohomology
-(`TauCeti.IsFramedTube.singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty`),
+(`TauCeti.singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty`),
 matching the vanishing of the class of the empty core.
 
 ## Main results
@@ -68,7 +68,7 @@ matching the vanishing of the class of the empty core.
   the number of points modulo `2`.
 * `TauCeti.IsFramedTube.singularCapAddHom_singularCohomologyMap_pontryaginThomSphereMap`:
   `[M] ⌢ c^*u` is the signed sum of the classes of the framed points, scaled by `⟨u, [Sᵏ]⟩`.
-* `TauCeti.IsFramedTube.singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty`: the
+* `TauCeti.singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty`: the
   collapse of the empty core induces zero in positive-degree cohomology.
 
 ## References
@@ -182,35 +182,30 @@ theorem singularCapAddHom_singularCohomologyMap_pontryaginThomSphereMap [PathCon
   obtain ⟨x⟩ := ‹PathConnectedSpace M›.nonempty
   rw [o.singularCapAddHom_singularCohomologyMap_eq_degree_smul hE o' finrank_euclideanSpace_fin L
     _ u x, h.degree_pontryaginThomSphereMap_eq_localIndex_mul_sum o o' hE oV s₀ hk, mul_smul]
-  -- Distribute the sum of the signs over the class, through `n ↦ n • v`.
-  refine congrArg _ ((map_sum (zmultiplesHom
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj L).obj (TopCat.of M))
-      _) _ _).trans
+  -- Distribute the sum of the signs over the class. The `ℤ`-action here is `zsmul`, not the
+  -- `Module ℤ` structure of the `ModuleCat ℤ` carrier, so `Finset.sum_smul` is given the module
+  -- `AddCommGroup.toIntModule`; `rw`/`simp` with the synthesized instance find no match.
+  refine congrArg _ ((@Finset.sum_smul _ _ _ _ _ (AddCommGroup.toIntModule _) _ _ _).trans
     (Finset.sum_congr rfl fun s _ ↦ ?_))
   -- On a path-connected space every point has the same class.
-  rw [zmultiplesHom_apply,
-    singularHomology₀Section_eq_of_pathConnectedSpace L (X := TopCat.of M) x (f s)]
+  rw [singularHomology₀Section_eq_of_pathConnectedSpace L (X := TopCat.of M) x (f s)]
 
-omit [CompactSpace M] in
-/-- **The collapse of the empty core vanishes in cohomology.** For a framed tube with empty core,
-the Pontryagin–Thom collapse `M → Sᵏ` is the constant map to the basepoint, so it induces zero on
+end Cap
+
+end IsFramedTube
+
+/-- **The collapse of the empty core vanishes in cohomology.** For a tube with empty core, the
+Pontryagin–Thom collapse `M → Sᵏ` is the constant map to the basepoint, so it induces zero on
 singular cohomology in every positive degree. -/
-theorem singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty {C : Type*} [Category C]
+theorem singularCohomologyMap_pontryaginThomSphereMap_eq_zero_of_isEmpty {M : Type}
+    [TopologicalSpace M] [T2Space M] {k : ℕ} {C : Type*} [Category C]
     [Limits.HasCoproducts.{0} C] [Abelian C] {R : C} {K : Type*} [Ring K] [Linear K C] {N : C}
     {S : Type} [TopologicalSpace S] [CompactSpace S] [IsEmpty S]
     {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ)
     (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {n : ℕ} (hn : n ≠ 0) :
     TopCat.singularCohomologyMap (R := R) (k := K) (M := N)
-      (TopCat.ofHom (pontryaginThomSphereMap hτ s₀)) n = 0 := by
-  refine TopCat.singularCohomologyMap_eq_zero_of_nullhomotopic ⟨s₀, ?_⟩ hn
-  -- No point of `M` lies in the empty tube, so the collapse is constant at the basepoint.
-  have hc : pontryaginThomSphereMap hτ s₀ = ContinuousMap.const M s₀ :=
-    ContinuousMap.ext fun m ↦ pontryaginThomSphereMap_of_notMem_range hτ s₀
-      fun ⟨p, _⟩ ↦ isEmptyElim p.1
-  rw [TopCat.hom_ofHom, hc]
-
-end Cap
-
-end IsFramedTube
+      (TopCat.ofHom (pontryaginThomSphereMap hτ s₀)) n = 0 :=
+  TopCat.singularCohomologyMap_eq_zero_of_nullhomotopic
+    ⟨s₀, by rw [TopCat.hom_ofHom, pontryaginThomSphereMap_eq_const_of_isEmpty]⟩ hn
 
 end TauCeti
