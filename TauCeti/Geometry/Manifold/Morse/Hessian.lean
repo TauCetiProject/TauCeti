@@ -57,6 +57,9 @@ Morse index is the negative index of inertia of the critical Hessian.
   local extremum, without a metric or finite-dimensionality assumption.
 * `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_isLocalMax`: at a
   nondegenerate interior local maximum the Morse index is the dimension.
+* `TauCeti.IsMorse.apply_lt_of_forall_manifoldMorseIndex_eq_finrank`: a Morse function on a
+  compact boundaryless manifold with a single critical point of index `dim M` has a strict maximum
+  there.
 * `TauCeti.criticalHessian_apply_swap`: the critical Hessian of a `C²` function is symmetric.
 * `TauCeti.criticalHessian_apply_eq_mvfderiv`: at a critical point, differentiating `df(Y)`
   computes the Hessian against the value of the vector field `Y`.
@@ -290,6 +293,28 @@ theorem IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_is
   have h₀ := manifoldMorseIndex_eq_zero_of_isLocalMin (f := -f) hf.neg hx hmax.neg
   have := h.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
+
+/-- **A Morse function with a single critical point of top index has a strict maximum there.** Let
+`f` be a Morse function on a compact manifold with a boundaryless model, and `b` a point such that
+every critical point of index `dim M` is `b`. Then `f x < f b` for every `x ≠ b`: a global maximum
+is a nondegenerate local maximum, so its index is `dim M`. -/
+theorem IsMorse.apply_lt_of_forall_manifoldMorseIndex_eq_finrank [I.Boundaryless] [CompactSpace M]
+    {b : M} (hf : IsMorse I f)
+    (huniq : ∀ x : criticalPoints I f, manifoldMorseIndex I f x = Module.finrank ℝ E → (x : M) = b)
+    (hx : x ≠ b) : f x < f b := by
+  -- Every global maximum is a critical point of index `dim M`, hence equal to `b`.
+  have hmax {y : M} (hy : ∀ z, f z ≤ f y) : y = b := by
+    have hcrit : y ∈ criticalPoints I f :=
+      IsLocalMax.mem_criticalPoints (.of_forall hy) BoundarylessManifold.isInteriorPoint
+    refine huniq ⟨y, hcrit⟩ ?_
+    exact (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 hcrit)).manifoldMorseIndex_eq_finrank_of_isLocalMax
+        (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) BoundarylessManifold.isInteriorPoint
+        (.of_forall hy)
+  obtain ⟨m, -, hm⟩ :=
+    isCompact_univ.exists_isMaxOn ⟨b, mem_univ b⟩ hf.contMDiff.continuous.continuousOn
+  have hb : ∀ z, f z ≤ f b := hmax (fun z ↦ hm (mem_univ z)) ▸ fun z ↦ hm (mem_univ z)
+  exact (hb x).lt_of_ne fun h ↦ hx (hmax fun z ↦ h ▸ hb z)
 
 /-- The Morse index of `-f` is the positive inertia index of the critical Hessian of `f`. -/
 theorem manifoldMorseIndex_neg_eq_sigPos_criticalHessian :
