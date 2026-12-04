@@ -290,6 +290,16 @@ theorem parabolic_levelParabolicSet_le_fiberSubgroup (f : Fin n → α) :
     rw [permCoxeterSystem_simple, transposition_eq_swap]
     exact swap_mem_fiberSubgroup hi
 
+/-- A permutation increasing on every level set of `f` is minimal for its adjacent level
+parabolic. The function `f` need not be monotone. -/
+theorem isMinimalCosetRep_levelParabolicSet_of_lt {f : Fin n → α}
+    {w : Equiv.Perm (Fin n)}
+    (h : ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b) :
+    (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) w := by
+  refine (permCoxeterSystem n).isMinimalCosetRep_iff.mpr fun i hi hd => ?_
+  exact (h (Fin.lt_def.mpr (by simp)) hi).not_gt
+    (isRightDescent_permCoxeterSystem_iff.mp hd)
+
 variable {f : Fin n → α}
 
 /-- A minimal coset representative keeps in order two adjacent letters of one level set. -/
@@ -344,7 +354,7 @@ indices of `f`, exactly when it is strictly increasing on every level set of `f`
 theorem isMinimalCosetRep_levelParabolicSet_iff (hf : Monotone f) {w : Equiv.Perm (Fin n)} :
     (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) w ↔
       ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b := by
-  refine ⟨fun hw ↦ ?_, fun h ↦ (permCoxeterSystem n).isMinimalCosetRep_iff.mpr fun i hi hd ↦ ?_⟩
+  refine ⟨fun hw ↦ ?_, fun h ↦ isMinimalCosetRep_levelParabolicSet_of_lt h⟩
   · -- Walk from `a` to `b` one letter at a time; every letter in between has the same value.
     suffices key : ∀ m : ℕ, ∀ a b : Fin n, (b : ℕ) = a + (m + 1) → f a = f b → w a < w b by
       intro a b hab hfab
@@ -362,8 +372,6 @@ theorem isMinimalCosetRep_levelParabolicSet_iff (hf : Monotone f) {w : Equiv.Per
       exact (ih a c rfl hac).trans
         (lt_of_isMinimalCosetRep_levelParabolicSet_of_val_eq_succ hw (by simp [c]; omega)
           (hac.symm.trans hfab))
-  · rw [isRightDescent_permCoxeterSystem_iff] at hd
-    exact lt_asymm hd (h (Fin.lt_def.mpr (by simp)) hi)
 
 /-- **The length of a minimal coset representative.** If `w` is a minimal coset representative for
 the stabilizer of a monotone `f`, its inversions are the pairs `x < y` reversed by `w` on which `f`
