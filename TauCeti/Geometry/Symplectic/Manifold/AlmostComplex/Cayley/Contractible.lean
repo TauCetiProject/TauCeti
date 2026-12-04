@@ -33,10 +33,13 @@ restricts to a contraction of the space of `σ`-compatible `Cⁿ` structures ont
 
 On a Hausdorff σ-compact manifold a compatible `Cⁿ` structure exists for every regularity `n`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible_contMDiff`), so the spaces of `σ`-tame
-and of `σ`-compatible `Cⁿ` almost complex structures are contractible. Through the
-homeomorphism `TauCeti.ContMDiffAlmostComplexStructure.smoothEquiv` at `n = ∞`, so are the spaces
-of `σ`-tame and of `σ`-compatible smooth almost complex structures with the `C^∞` topology of
-compact convergence of all derivatives.
+and of `σ`-compatible `Cⁿ` almost complex structures are contractible. The identification
+`TauCeti.ContMDiffAlmostComplexStructure.smoothEquiv` of smooth structures with those of
+regularity `∞` is a homeomorphism on the structures satisfying any pointwise condition
+(`TauCeti.SmoothAlmostComplexStructure.toContMDiffSubtypeHomeomorph`). Transporting the
+contractions through it gives contractions of the spaces of `σ`-tame and of `σ`-compatible smooth
+almost complex structures onto a smooth `σ`-compatible `J₀`, for the `C^∞` topology of compact
+convergence of all derivatives, so these spaces are contractible too.
 
 ## Main definitions
 
@@ -44,6 +47,13 @@ compact convergence of all derivatives.
   deformation of the `σ`-tame `Cⁿ` structures onto `J₀`, as a homotopy relative to `{J₀}`.
 * `TauCeti.ContMDiffAlmostComplexStructure.compatibleCayleyContraction`: its restriction to the
   `σ`-compatible `Cⁿ` structures.
+* `TauCeti.SmoothAlmostComplexStructure.toContMDiffSubtypeHomeomorph`: for the `C^∞` topologies,
+  viewing smooth structures as structures of regularity `∞` is a homeomorphism on the structures
+  satisfying any pointwise condition.
+* `TauCeti.SmoothAlmostComplexStructure.tameCayleyContraction`,
+  `TauCeti.SmoothAlmostComplexStructure.compatibleCayleyContraction`: for a smooth `σ`-compatible
+  `J₀`, the deformations of the `σ`-tame and of the `σ`-compatible smooth structures onto `J₀`, as
+  homotopies relative to `{J₀}`.
 
 ## Main results
 
@@ -57,6 +67,10 @@ compact convergence of all derivatives.
   `TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology`: on a
   Hausdorff σ-compact manifold the spaces of `σ`-tame and of `σ`-compatible `Cⁿ` almost complex
   structures are contractible.
+* `TauCeti.SmoothAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction`,
+  `TauCeti.SmoothAlmostComplexStructure.compatible_tameCayleyContraction`: the smooth deformation
+  multiplies the linear Cayley coordinate at every point by `1 - t`, and keeps compatible structures
+  compatible.
 * `TauCeti.SmoothAlmostComplexStructure.contractibleSpace_tames_frameTopology`,
   `TauCeti.SmoothAlmostComplexStructure.contractibleSpace_compatible_frameTopology`: so are the
   spaces of `σ`-tame and of `σ`-compatible smooth almost complex structures.
@@ -131,18 +145,18 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
       ((continuous_subtypeVal.comp (unitInterval.continuous_symm.comp continuous_fst)).smul
         (continuous_subtypeVal.comp
           (((Equiv.isHomeomorph_symm_iff Φ).2 hΦ).continuous.comp continuous_snd))) _
-    map_zero_left J := (congrArg Φ (Subtype.ext (by simp))).trans (Φ.apply_symm_apply J)
-    map_one_left J := (congrArg Φ (Subtype.ext (by
+    map_zero_left J := (Φ.eq_symm_apply).1 (Subtype.ext (by simp))
+    map_one_left J := (Φ.eq_symm_apply).1 (Subtype.ext (by
       dsimp only [ContinuousMap.const_apply]
       rw [unitInterval.symm_one, Set.Icc.coe_zero, hΦ₀]
-      exact ContMDiffSection.ext fun x ↦ by simp))).trans (Φ.apply_symm_apply _)
+      exact ContMDiffSection.ext fun x ↦ by simp))
     prop' t J hJ := by
       rw [Set.mem_singleton_iff] at hJ
       subst hJ
-      exact (congrArg Φ (Subtype.ext (by
+      exact (Φ.eq_symm_apply).1 (Subtype.ext (by
         dsimp only [ContinuousMap.id_apply]
         rw [hΦ₀]
-        exact ContMDiffSection.ext fun x ↦ by simp))).trans (Φ.apply_symm_apply _) }
+        exact ContMDiffSection.ext fun x ↦ by simp)) }
 
 /-- At time `t` the deformation `tameCayleyContraction` sends `J` to the image under the Cayley
 chart at `J₀` of `1 - t` times the Cayley coordinate of `J`. -/
@@ -194,12 +208,10 @@ theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, �
       (unitInterval.symm t : ℝ) •
         (J₀.almostComplexStructureAt x).cayley (J.val.almostComplexStructureAt x) := by
   intro _
-  rw [cayley_almostComplexStructureAt, cayley_almostComplexStructureAt,
-    ← cayleyCoord_apply fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames
-      ((tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).property x),
-    ← cayleyCoord_apply fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x),
-    cayleyCoord_tameCayleyContraction, ContMDiffSection.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.toLinearMap_smul]
+  have h := congrArg (fun η ↦ (η x).toLinearMap)
+    (cayleyCoord_tameCayleyContraction e U hU hσ hcover h₀ t J)
+  simpa [cayley_almostComplexStructureAt, cayleyCoord_apply,
+    -cayleyCoord_tameCayleyContraction] using h
 
 /-- **The Cayley contraction keeps compatible structures compatible.** If `J` is compatible with
 `σ`, so is the structure `tameCayleyContraction` assigns to it at every time. -/
@@ -299,22 +311,119 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
     (π (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)))
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
-  {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+  {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {J₀ : SmoothAlmostComplexStructure I M}
 
-/-- The identification of smooth almost complex structures with those of regularity `⊤` is a
-homeomorphism for the `C^∞` topologies, and it restricts to the structures satisfying any
-pointwise condition. -/
-private def smoothEquivSubtype (P : ∀ x, AlmostComplexStructure (TangentSpace I x) → Prop) :
+variable (J₀) in
+/-- **The Cayley contraction of tame smooth almost complex structures.** Let `J₀` be a smooth
+almost complex structure compatible with a nondegenerate two-form `σ`. This is the deformation
+`TauCeti.ContMDiffAlmostComplexStructure.tameCayleyContraction` at regularity `⊤`, transported
+through `toContMDiffSubtypeHomeomorph`: at time `t` it multiplies the Cayley coordinate at `J₀` of
+a `σ`-tame smooth structure by `1 - t`. For the `C^∞` topology of a covering frame system of
+`End(TM)`, it is a homotopy from the identity to the constant map at `J₀` which fixes `J₀`. -/
+def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatible J₀) :
     let _ := frameTopology e U hU
-    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-    {J : SmoothAlmostComplexStructure I M // ∀ x, P x (J.almostComplexStructureAt x)} ≃ₜ
-      {J : ContMDiffAlmostComplexStructure I ⊤ M // ∀ x, P x (J.almostComplexStructureAt x)} :=
+    ContinuousMap.HomotopyRel
+      (ContinuousMap.id {J : SmoothAlmostComplexStructure I M // σ.Tames J})
+      (ContinuousMap.const _ ⟨J₀, h₀.tames⟩) {⟨J₀, h₀.tames⟩} :=
   let _ := frameTopology e U hU
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  ((Equiv.isHomeomorph_symm_iff _).2
-    (ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU)).homeomorph
-    |>.subtype fun J ↦ by
-      simp [IsHomeomorph.homeomorph, toContMDiff_almostComplexStructureAt]
+  let Ψ := (Homeomorph.subtype (.refl _) fun J ↦ hσ.tames_iff).trans
+    (toContMDiffSubtypeHomeomorph e U hU _)
+  let F := ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤)
+    hcover (by simpa using hσ.compatible_iff.mp h₀)
+  { toFun := fun p ↦ Ψ.symm (F (p.1, Ψ p.2))
+    continuous_toFun := Ψ.symm.continuous.comp
+      (F.continuous.comp (continuous_fst.prodMk (Ψ.continuous.comp continuous_snd)))
+    map_zero_left J := (congrArg Ψ.symm (F.apply_zero _)).trans (Ψ.symm_apply_apply J)
+    map_one_left J := (congrArg Ψ.symm (F.apply_one _)).trans (Subtype.ext
+      ((coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _).trans (toContMDiff_toSmooth J₀)))
+    prop' t J hJ := by
+      rw [Set.mem_singleton_iff] at hJ
+      subst hJ
+      exact (congrArg Ψ.symm (F.eq_fst t (x := Ψ _)
+        (Subtype.ext (coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _)))).trans
+        (Ψ.symm_apply_apply _) }
+
+/-- **The smooth Cayley contraction at every point.** At every point `x`, the structure
+`tameCayleyContraction` assigns to `J` at time `t` has linear Cayley coordinate at `J₀` equal to
+`1 - t` times that of `J`. -/
+@[simp]
+theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : σ.Compatible J₀) (t : unitInterval)
+    (J : {J : SmoothAlmostComplexStructure I M // σ.Tames J}) (x : M) :
+    let _ := frameTopology e U hU
+    (J₀.almostComplexStructureAt x).cayley
+        ((tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.almostComplexStructureAt x) =
+      (unitInterval.symm t : ℝ) •
+        (J₀.almostComplexStructureAt x).cayley (J.val.almostComplexStructureAt x) := by
+  intro _
+  let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+  have h₀' : ∀ x, (hσ.symplecticFormAt x).Compatible
+      ((J₀.toContMDiff ⊤).almostComplexStructureAt x) := by
+    simpa using hσ.compatible_iff.mp h₀
+  set K := toContMDiffSubtypeHomeomorph e U hU (fun x ↦ (hσ.symplecticFormAt x).Tames)
+    ⟨J.val, hσ.tames_iff.mp J.property⟩
+  have hK : K.val = J.val.toContMDiff ⊤ := coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _
+  have hJ : (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.toContMDiff ⊤ =
+      (ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤) hcover
+        h₀' (t, K)).val :=
+    (congrArg (·.toContMDiff ⊤) (coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _)).trans
+      (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff _)
+  have h := ContMDiffAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction
+    e U hU hσ hcover h₀' t K x
+  rw [← hJ, hK] at h
+  simpa only [toContMDiff_almostComplexStructureAt] using h
+
+/-- **The smooth Cayley contraction keeps compatible structures compatible.** If `J` is
+compatible with `σ`, so is the structure `tameCayleyContraction` assigns to it at every time. -/
+theorem compatible_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatible J₀)
+    (t : unitInterval) {J : {J : SmoothAlmostComplexStructure I M // σ.Tames J}}
+    (hJ : σ.Compatible J.val) :
+    let _ := frameTopology e U hU
+    σ.Compatible (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val := by
+  intro _
+  refine hσ.compatible_iff.mpr fun x ↦ ?_
+  rw [← (h₀.compatibleAt x).cayley_mem_compatibleCayleyBall_iff
+      (hσ.tames_iff.mp (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).property x),
+    cayley_almostComplexStructureAt_tameCayleyContraction]
+  exact (h₀.compatibleAt x).smul_cayley_mem_compatibleCayleyBall (hJ.compatibleAt x)
+    (unitInterval.abs_coe_le_one _)
+
+variable (J₀) in
+/-- **The Cayley contraction of compatible smooth almost complex structures.** Let `J₀` be a
+smooth almost complex structure compatible with a nondegenerate two-form `σ`. The restriction of
+`tameCayleyContraction` to the `σ`-compatible smooth structures is, for the `C^∞` topology of a
+covering frame system of `End(TM)`, a homotopy from the identity to the constant map at `J₀` which
+fixes `J₀`. -/
+def compatibleCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatible J₀) :
+    let _ := frameTopology e U hU
+    ContinuousMap.HomotopyRel
+      (ContinuousMap.id {J : SmoothAlmostComplexStructure I M // σ.Compatible J})
+      (ContinuousMap.const _ ⟨J₀, h₀⟩) {⟨J₀, h₀⟩} :=
+  let _ := frameTopology e U hU
+  let F := tameCayleyContraction e U hU hσ J₀ hcover h₀
+  { toFun := fun p ↦ ⟨(F (p.1, ⟨p.2, p.2.property.tames⟩)).val,
+      compatible_tameCayleyContraction e U hU hσ hcover h₀ p.1 p.2.property⟩
+    continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.comp
+      (F.continuous.comp (continuous_fst.prodMk
+        ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))) _
+    map_zero_left J := Subtype.ext (by simp [F])
+    map_one_left J := Subtype.ext (by simp [F])
+    prop' t J hJ := by
+      rw [Set.mem_singleton_iff] at hJ
+      subst hJ
+      exact Subtype.ext <| by simpa using congrArg Subtype.val (F.eq_fst t rfl) }
+
+/-- The deformation `compatibleCayleyContraction` is `tameCayleyContraction` on the compatible
+smooth structures. -/
+@[simp]
+theorem coe_compatibleCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : σ.Compatible J₀) (t : unitInterval)
+    (J : {J : SmoothAlmostComplexStructure I M // σ.Compatible J}) :
+    let _ := frameTopology e U hU
+    (compatibleCayleyContraction e U hU hσ J₀ hcover h₀ (t, J) : SmoothAlmostComplexStructure I M) =
+      tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, J.property.tames⟩) :=
+  (rfl)
 
 include hσ in
 /-- **The tame smooth almost complex structures form a contractible space.** On a Hausdorff
@@ -326,11 +435,9 @@ theorem contractibleSpace_tames_frameTopology [T2Space M] [SigmaCompactSpace M]
     let _ := frameTopology e U hU
     ContractibleSpace {J : SmoothAlmostComplexStructure I M // σ.Tames J} := by
   intro _
-  let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  have := ContMDiffAlmostComplexStructure.contractibleSpace_tames_frameTopology (n := ⊤) e U hU hσ
-    hcover
-  exact ((Homeomorph.subtype (.refl _) fun J ↦ hσ.tames_iff).trans
-    (smoothEquivSubtype e U hU _)).contractibleSpace
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨⟨J₀, h₀.tames⟩,
+    ⟨(tameCayleyContraction e U hU hσ J₀ hcover h₀).toHomotopy⟩⟩
 
 include hσ in
 /-- **The compatible smooth almost complex structures form a contractible space.** On a Hausdorff
@@ -342,11 +449,9 @@ theorem contractibleSpace_compatible_frameTopology [T2Space M] [SigmaCompactSpac
     let _ := frameTopology e U hU
     ContractibleSpace {J : SmoothAlmostComplexStructure I M // σ.Compatible J} := by
   intro _
-  let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  have := ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology (n := ⊤) e U hU
-    hσ hcover
-  exact ((Homeomorph.subtype (.refl _) fun J ↦ hσ.compatible_iff).trans
-    (smoothEquivSubtype e U hU _)).contractibleSpace
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨⟨J₀, h₀⟩,
+    ⟨(compatibleCayleyContraction e U hU hσ J₀ hcover h₀).toHomotopy⟩⟩
 
 end SmoothAlmostComplexStructure
 
