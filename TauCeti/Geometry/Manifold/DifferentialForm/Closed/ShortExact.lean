@@ -94,6 +94,23 @@ theorem closedFormModSheafMap_hom (hΛ : ∀ b, Λ b ≤ Λ' b) :
     (closedFormModSheafMap J hΛ).hom = closedFormModPresheafMap J hΛ :=
   (rfl)
 
+variable (Λ) in
+/-- The reduction `Z¹/Λ ⟶ Z¹/Λ` modulo the same subgroups is the identity. -/
+@[simp]
+theorem closedFormModSheafMap_id :
+    closedFormModSheafMap J (fun b ↦ le_refl (Λ b)) = 𝟙 (closedFormModSheaf J Λ) :=
+  Sheaf.hom_ext (closedFormModPresheafMap_id J Λ)
+
+/-- Composing the reductions `Z¹/Λ ⟶ Z¹/Λ'` and `Z¹/Λ' ⟶ Z¹/Λ''` gives the reduction
+`Z¹/Λ ⟶ Z¹/Λ''`. -/
+@[reassoc (attr := simp)]
+theorem closedFormModSheafMap_comp
+    {Λ'' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
+    (hΛ' : ∀ b, Λ' b ≤ Λ'' b) :
+    closedFormModSheafMap J hΛ ≫ closedFormModSheafMap J hΛ' =
+      closedFormModSheafMap J fun b ↦ (hΛ b).trans (hΛ' b) :=
+  Sheaf.hom_ext (closedFormModPresheafMap_comp J hΛ hΛ')
+
 /-- **The reduction `Z¹/Λ ⟶ Z¹/Λ'` is locally surjective.** Near every point, a section of
 `Z¹/Λ'` is the class of a one-form `α` closed near that point, and the class of `α` modulo `Λ` is
 a local preimage. -/
@@ -110,10 +127,8 @@ theorem isLocallySurjective_closedFormModPresheafMap (hΛ : ∀ b, Λ b ≤ Λ' 
   refine ⟨V, homOfLE hVU, ⟨closedFormModPresheaf.mk (V := V)
     (fun z ↦ QuotientAddGroup.mk (s := Λ z) (SmoothForm.degreeOneEquiv α z))
     (mk_mem_closedFormModSections J Λ hWo α fun z hz ↦ (hW z hz).1.1), ?_⟩, hyW⟩
-  refine closedFormModPresheaf.ext fun z ↦ ?_
-  rw [closedFormModPresheafMap_app_apply, closedFormModPresheaf.val_mk, QuotientAddGroup.map_mk,
-    AddMonoidHom.id_apply, closedFormModPresheaf_map_apply]
-  exact ((hW z z.property).1.2 ⟨z, hVU z.property⟩ rfl).symm
+  exact closedFormModPresheaf.ext fun z ↦ by
+    simpa using ((hW z z.property).1.2 ⟨z, hVU z.property⟩ rfl).symm
 
 /-- **The reduction `Z¹/Λ ⟶ Z¹/Λ'` is an epimorphism of sheaves**, being locally surjective. -/
 theorem epi_closedFormModSheafMap (hΛ : ∀ b, Λ b ≤ Λ' b) : Epi (closedFormModSheafMap J hΛ) := by
@@ -128,8 +143,9 @@ theorem closedFormModPresheafMap_bot_app_val {V : Opens (TopCat.of B)}
       (op V)) (y : (V : Set B)) :
     closedFormModPresheaf.val ((closedFormModPresheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)).app (op V) τ)
       y = QuotientAddGroup.mk (closedFormModPresheaf.sectionRep τ y) := by
-  rw [closedFormModPresheafMap_app_apply, ← closedFormModPresheaf.mk_sectionRep τ y.property,
-    QuotientAddGroup.map_mk, AddMonoidHom.id_apply]
+  -- `mk_sectionRep` is a simp lemma in the opposite direction, so it is rewritten backwards here
+  rw [closedFormModPresheafMap_app_apply, ← closedFormModPresheaf.mk_sectionRep τ y.property]
+  exact QuotientAddGroup.map_mk _ _ _ _ _
 
 /-- **A local closed one-form is killed by `Z¹ ⟶ Z¹/Λ` exactly when its values lie in `Λ`**: the
 projection kills a section `τ` of `Z¹` over `V` exactly when at every point `y` of `V` the
@@ -140,11 +156,10 @@ theorem closedFormModPresheafMap_bot_app_eq_zero_iff {V : Opens (TopCat.of B)}
     (closedFormModPresheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)).app (op V) τ = 0 ↔
       ∀ y ∈ V, closedFormModPresheaf.sectionRep τ y ∈ Λ y := by
   refine ⟨fun h y hy ↦ ?_, fun h ↦ closedFormModPresheaf.ext fun y ↦ ?_⟩
-  · rw [← QuotientAddGroup.eq_zero_iff, ← closedFormModPresheafMap_bot_app_val J τ ⟨y, hy⟩, h,
-      closedFormModPresheaf_zero_apply]
-  · rw [closedFormModPresheafMap_bot_app_val, closedFormModPresheaf_zero_apply,
-      QuotientAddGroup.eq_zero_iff]
-    exact h y y.property
+  · simpa [closedFormModPresheafMap_bot_app_val J τ, QuotientAddGroup.eq_zero_iff] using
+      congrArg (closedFormModPresheaf.val · ⟨y, hy⟩) h
+  · simpa [closedFormModPresheafMap_bot_app_val J τ, QuotientAddGroup.eq_zero_iff] using
+      h y y.property
 
 end General
 
@@ -161,14 +176,21 @@ variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] {H : Type*} [To
 
 /-- **The sheaf `Λ` of closed one-forms with values in `Λ`**: the kernel of the projection
 `Z¹ ⟶ Z¹/Λ`. By `TauCeti.mem_range_closedFormModSequence_f_app_iff`, its local sections are
-the local closed one-forms whose values lie in `Λ`. -/
-@[expose] def closedFormLatticeSheaf : TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B) :=
+the local closed one-forms whose values lie in `Λ`. It is the first object of
+`TauCeti.closedFormModSequence` (`TauCeti.closedFormModSequence_X₁`). -/
+def closedFormLatticeSheaf : TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B) :=
   kernel (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b))
 
 /-- **The sequence `Λ ⟶ Z¹ ⟶ Z¹/Λ`** of sheaves of abelian groups: the inclusion of the closed
 one-forms with values in `Λ` into the closed one-forms, followed by the reduction modulo `Λ`. -/
 abbrev closedFormModSequence : ShortComplex (TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B)) :=
   ShortComplex.kernelSequence (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b))
+
+/-- The first object of the sequence `Λ ⟶ Z¹ ⟶ Z¹/Λ` is the sheaf `Λ` of closed one-forms with
+values in `Λ`. -/
+theorem closedFormModSequence_X₁ :
+    (closedFormModSequence J Λ).X₁ = closedFormLatticeSheaf J Λ :=
+  (rfl)
 
 /-- **The sequence `0 → Λ → Z¹ → Z¹/Λ → 0` is short exact**: `Λ` is the kernel of the
 projection `Z¹ ⟶ Z¹/Λ`, which is an epimorphism of sheaves. -/
@@ -194,7 +216,7 @@ theorem mem_range_closedFormModSequence_f_app_iff {V : Opens (TopCat.of B)}
 
 /-- The covectors of a section of the sheaf `Λ`, seen as a section of `Z¹`, lie in `Λ`. -/
 theorem sectionRep_closedFormModSequence_f_app_mem {V : Opens (TopCat.of B)}
-    (σ : (closedFormLatticeSheaf J Λ).obj.obj (op V)) {y : B} (hy : y ∈ V) :
+    (σ : (closedFormModSequence J Λ).X₁.obj.obj (op V)) {y : B} (hy : y ∈ V) :
     closedFormModPresheaf.sectionRep ((closedFormModSequence J Λ).f.hom.app (op V) σ) y ∈ Λ y :=
   (mem_range_closedFormModSequence_f_app_iff J Λ _).1 ⟨σ, rfl⟩ y hy
 
