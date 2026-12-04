@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Nat.Find
 
 /-!
-# Capped valuations for gradient strata
+# Capped valuations of residue vectors
 
 For a residue vector `v : ι → ZMod (p ^ r)`, `cappedValuation v` is the largest
 exponent at most `r` for which that power of `p` divides every coordinate
