@@ -97,16 +97,17 @@ end SingleField
 
 /-- If every value in an extension is attained on the base, its value-group map is onto. -/
 theorem ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq
-    {A B : Type*} [CommRing A] [DivisionRing B] [ValuativeRel A] [ValuativeRel B]
+    {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
     [Algebra A B] [ValuativeExtension A B]
     (h : ∀ x : B, ∃ r : A, algebraMap A B r =ᵥ x) :
     Function.Surjective (mapValueGroupWithZero A B) := by
   intro γ
-  obtain ⟨x, rfl⟩ := valuation_surjective γ
+  obtain ⟨x, s, rfl⟩ := exists_valuation_div_valuation_eq γ
   obtain ⟨r, hr⟩ := h x
-  exact ⟨valuation A r, by
-    rw [mapValueGroupWithZero_valuation]
-    exact (valuation B).veq_iff_eq.mp hr⟩
+  obtain ⟨t, ht⟩ := h s
+  exact ⟨valuation A r / valuation A t, by
+    rw [map_div₀, mapValueGroupWithZero_valuation, mapValueGroupWithZero_valuation,
+      (valuation B).veq_iff_eq.mp hr, (valuation B).veq_iff_eq.mp ht]⟩
 
 namespace ValuativeExtension
 

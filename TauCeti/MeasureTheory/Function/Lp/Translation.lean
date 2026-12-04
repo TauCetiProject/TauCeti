@@ -12,6 +12,7 @@ public import TauCeti.Topology.Instances.ENNReal
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
@@ -50,6 +51,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   continuous linear map.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
+* `MeasureTheory.Measure.integral_translateLp`: change of variables in a pairing with a translated
+  `Lᵖ` class.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
 * `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
   by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
@@ -218,6 +221,19 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
     rw [hx, Pi.sub_apply, hy]
     rfl
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
+
+/-- **Change of variables for a translated `Lᵖ` class**: pairing the translate of `f` by `h` with
+a weight `g` is pairing `f` with the weight translated by `-h`,
+`∫ g x (f (x + h)) = ∫ g (x - h) (f x)`. -/
+theorem integral_translateLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : E → F → G) (h : E) (f : Lp F p mu) :
+    ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, g (x - h) (f x) ∂mu := by
+  calc ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, (fun y ↦ g (y - h) (f y)) (x + h) ∂mu := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_translateLp (mu := mu) h f] with x hx
+        simp [hx]
+    _ = ∫ x, g (x - h) (f x) ∂mu :=
+        integral_add_right_eq_self (μ := mu) (fun y ↦ g (y - h) (f y)) h
 
 end LpTranslation
 

@@ -14,7 +14,8 @@ import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 For two charts `φ'` and `φ` of the `C^n` maximal atlas, the change of extended charts
 `φ.extend I ∘ (φ'.extend I).symm` is studied on the part of the target of `φ'.extend I` that
 corresponds to the source of `φ`. It is `C^n` there
-(`ModelWithCorners.contDiffOn_extend_comp_extend_symm`), maps it into the target of `φ.extend I`
+(`ModelWithCorners.contDiffOn_extend_comp_extend_symm`, in
+`TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange`), maps it into the target of `φ.extend I`
 (`OpenPartialHomeomorph.mapsTo_extend_comp_extend_symm`), and for `n ≠ 0` its derivative is
 surjective at interior points (`ModelWithCorners.surjective_fderiv_extend_comp_extend_symm`). These
 are the hypotheses under which change-of-variables results transport a class of functions read in
@@ -62,18 +63,6 @@ theorem forall_mem_iff_of_iUnion_source_eq_univ {A : Set (OpenPartialHomeomorph 
 end TauCeti
 
 variable [ChartedSpace H M]
-
-/-- For two charts of the `C^n` maximal atlas, the change of extended charts
-`φ.extend I ∘ (φ'.extend I).symm` is `C^n` on the part of the target of `φ'.extend I` that
-corresponds to the source of `φ`. -/
-theorem ModelWithCorners.contDiffOn_extend_comp_extend_symm (I : ModelWithCorners 𝕜 E H)
-    {n : ℕ∞ω} {φ' φ : OpenPartialHomeomorph M H} (hφ' : φ' ∈ IsManifold.maximalAtlas I n M)
-    (hφ : φ ∈ IsManifold.maximalAtlas I n M) :
-    ContDiffOn 𝕜 n (φ.extend I ∘ (φ'.extend I).symm)
-      ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source) := by
-  have h := I.contDiffOn_extendCoordChange hφ' hφ
-  rwa [I.extendCoordChange_source_eq_target_inter_preimage, ModelWithCorners.extendCoordChange,
-    PartialEquiv.coe_trans] at h
 
 /-- For two charts of the `C^n` maximal atlas with `n ≠ 0`, the derivative of the change of
 extended charts `φ.extend I ∘ (φ'.extend I).symm` is surjective at every interior point of the part

@@ -39,6 +39,8 @@ the defining predicates.
 * `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
   infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
   fibers `a ∈ F`.
+* `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
+  of an infinite product (sum).
 -/
 
 public section
@@ -173,3 +175,12 @@ theorem tprod_mulIndicator_apply_mem {ι α β : Type*} [CommMonoid α] [Topolog
     exact Or.inl (by simp only [h1, tprod_one])
 
 end Pairwise
+
+/-- Inseparable points have the same neighbourhoods, so a family has `L`-product `a` if and only if
+it has `L`-product `b` whenever `a` and `b` are inseparable. -/
+@[to_additive /-- Inseparable points have the same neighbourhoods, so a family has `L`-sum `a` if
+and only if it has `L`-sum `b` whenever `a` and `b` are inseparable. -/]
+theorem Inseparable.hasProd_iff {α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {f : β → α} {a b : α} {L : SummationFilter β} (h : Inseparable a b) :
+    HasProd f a L ↔ HasProd f b L := by
+  simp only [HasProd, h.nhds_eq]
