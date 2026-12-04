@@ -9,10 +9,10 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
-import Mathlib.RingTheory.Polynomial.Nilpotent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Blowups are modifications
@@ -118,10 +118,6 @@ theorem isIntegral_blowup [IsIntegral X] (hI : I.support ≠ ⊤) : IsIntegral I
     refine @IsReduced.of_openCover _ A.relativeProjCover fun V ↦ ?_
     let W : X.AffineZariskiSite := V
     rw [A.relativeProjCover_X W]
-    have : _root_.IsReduced (Polynomial Γ(X, W.toOpens)) :=
-      ⟨fun p hp ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-        simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] using
-          (Polynomial.isNilpotent_iff.mp hp n).eq_zero⟩
     let B := _root_.reesAlgebra (I.ideal ⟨W.toOpens, W.property⟩)
     have : _root_.IsReduced B := isReduced_of_injective B.val Subtype.val_injective
     let e := I.reesAlgebraSectionsEquiv W.property
