@@ -59,6 +59,17 @@ private theorem isTiling_univ_setOf_iff {ω : TriEdge → Bool} :
   rw [isTiling_univ_iff]
   exact forall_congr' fun f => TriFace.existsUnique_mem_edges_iff f {e | ω e = true}
 
+/-- Two integers closer than `n` that differ by `m * n` are equal: `m * n = 0`. -/
+private theorem mul_eq_zero_of_eq_mul_add {n : ℕ} {m x y : ℤ} (h : y = m * n + x)
+    (h₁ : x - n < y) (h₂ : y < x + n) : m * n = 0 :=
+  Int.eq_zero_of_abs_lt_dvd (dvd_mul_left _ m) (abs_lt.2 ⟨by linarith, by linarith⟩)
+
+/-- A window containing every edge of every face meeting `F` contains `F`. -/
+private theorem subset_of_faces_subset {F E : Finset TriEdge}
+    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) :
+    ∀ f ∈ F, f ∈ E := fun f hf =>
+  hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
+
 section Reglue
 
 variable [NeZero n₁] [NeZero n₂]
@@ -230,18 +241,14 @@ private theorem heightChange_reglue {F : Finset TriEdge} {ω ζ : TriEdge → Bo
       have h₂ := congrArg (fun e : TriEdge => e.v.2) hgx
       simp only [TriEdge.vadd_v, Prod.snd_add] at h₂
       obtain ⟨-, -, h₃, h₄⟩ := hF g hg
-      have := Int.eq_zero_of_abs_lt_dvd (dvd_mul_left (n₂ : ℤ) m₂)
-          (abs_lt.2 ⟨by linarith, by linarith⟩)
-      linarith
+      linarith [mul_eq_zero_of_eq_mul_add h₂ (by linarith) (by linarith)]
   have hcol : ∀ y : ℤ, reglue n₁ n₂ F ω ζ ⟨(c - 1, y), 1⟩ = ζ ⟨(c - 1, y), 1⟩ := fun y =>
     reglue_of_not_exists fun ⟨g, hg, hgy⟩ => by
       obtain ⟨m₁, m₂, hgy⟩ := exists_eq_vadd_of_edgeClass_eq hgy
       have h₁ := congrArg (fun e : TriEdge => e.v.1) hgy
       simp only [TriEdge.vadd_v, Prod.fst_add] at h₁
       obtain ⟨h₃, h₄, -, -⟩ := hF g hg
-      have := Int.eq_zero_of_abs_lt_dvd (dvd_mul_left (n₁ : ℤ) m₁)
-          (abs_lt.2 ⟨by linarith, by linarith⟩)
-      linarith
+      linarith [mul_eq_zero_of_eq_mul_add h₁ (by linarith) (by linarith)]
   have h₁ := hζ.card_filter_range_eq_heightChange_fst 0 (d - 1)
   have h₁' := hζ'.card_filter_range_eq_heightChange_fst 0 (d - 1)
   have h₂ := hζ.card_filter_range_eq_heightChange_snd (c - 1) 0
@@ -262,18 +269,15 @@ private theorem reglue_mem [NeZero n₁] [NeZero n₂] {a b : ℕ} {F E : Finset
     reglue n₁ n₂ F ω' ζ ∈ torusConfigurations n₁ n₂ a b ∩ {η | ∀ e ∈ E, η e = ω' e} := by
   obtain ⟨hζc, hζE⟩ := hζ
   obtain ⟨hζt, hζh⟩ := mem_torusConfigurations.1 hζc
-  have hsub : ∀ f ∈ F, f ∈ E := fun f hf =>
-    hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
+  have hsub := subset_of_faces_subset hE
   have hinj : InjOn (edgeClass n₁ n₂) E := fun e he e' he' hee' => by
     obtain ⟨m₁, m₂, rfl⟩ := exists_eq_vadd_of_edgeClass_eq hee'
     obtain ⟨h₁, h₂, h₃, h₄⟩ := hbox _ he
     obtain ⟨h₁', h₂', h₃', h₄'⟩ := hbox _ he'
     simp only [TriEdge.vadd_v, Prod.fst_add, Prod.snd_add] at h₁ h₂ h₃ h₄
-    have hm₁ := Int.eq_zero_of_abs_lt_dvd (dvd_mul_left (n₁ : ℤ) m₁)
-        (abs_lt.2 ⟨by linarith, by linarith⟩)
-    have hm₂ := Int.eq_zero_of_abs_lt_dvd (dvd_mul_left (n₂ : ℤ) m₂)
-        (abs_lt.2 ⟨by linarith, by linarith⟩)
-    rw [hm₁, hm₂, Prod.mk_zero_zero, zero_vadd]
+    rw [mul_eq_zero_of_eq_mul_add (x := e'.v.1) rfl (by linarith) (by linarith),
+      mul_eq_zero_of_eq_mul_add (x := e'.v.2) rfl (by linarith) (by linarith),
+      Prod.mk_zero_zero, zero_vadd]
   have h : ReglueData (n₁ := n₁) (n₂ := n₂) F E ω ω' ζ := ⟨hinj, hsub, hζt, hζE, hF⟩
   have ht := h.isTorusTiling hω' hE
   refine ⟨mem_torusConfigurations.2 ⟨ht, ?_⟩, fun e he => h.reglue_eq_of_mem he⟩
@@ -297,8 +301,7 @@ theorem ncard_torusConfigurations_inter_cylinder_eq {a b : ℕ} {F E : Finset Tr
   have : NeZero n₁ := ⟨by omega⟩
   have : NeZero n₂ := ⟨by omega⟩
   have hF' : ∀ e ∉ F, ω' e = ω e := fun e he => (hF e he).symm
-  have hsub : ∀ f ∈ F, f ∈ E := fun f hf =>
-    hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
+  have hsub := subset_of_faces_subset hE
   refine ncard_congr (fun ζ _ => reglue n₁ n₂ F ω' ζ)
     (fun ζ hζ => reglue_mem hω' hF hE hbox hζ) (fun ζ ζ' hζ hζ' hζζ' => ?_)
     (fun ζ hζ => ⟨reglue n₁ n₂ F ω ζ, reglue_mem hω hF' hE hbox hζ, ?_⟩)

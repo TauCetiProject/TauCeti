@@ -24,21 +24,20 @@ identities of lozenge Gibbs measures hold for it exactly
 and so is the limit (`TauCeti.vaddInvariantMeasure_of_tendsto`).
 
 For `(s, t)` in the closed slope triangle this applies to `μ^{s,t}_n = μ^{(⌊ns⌋,⌊nt⌋)}_{n,n}`
-along any subsequence (`TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusMeasure`). The slope of
-the limit is `(s, t)` (`TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`): the two slope
-coordinates are cylinder masses, and the slopes of `μ^{s,t}_n` tend to `(s, t)`. On the compact
-metrisable space `TriEdge → Bool` the subsequential cylinder limits of a sequence of probability
-measures are its weak limit points, so every weak limit point of `(μ^{s,t}_n)_n` is a
-translation-invariant lozenge Gibbs measure of slope `(s, t)`. Ergodicity of the limit is not
-asserted.
+along any `n = φ k` tending to infinity
+(`TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusMeasure`). The slope of the limit is `(s, t)`
+(`TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`): the two slope coordinates are cylinder masses,
+and the slopes of `μ^{s,t}_n` tend to `(s, t)`. Since cylinders are clopen, a weak limit point of
+`(μ^{s,t}_n)_n` would give such cylinder limits; that step is not formalised here. Ergodicity of the
+limit is not asserted.
 
 ## Main statements
 
 * `TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure`: a cylinder limit of the
   torus measures `μ^{(a,b)}_{n₁,n₂}` with `n₁, n₂ → ∞` is an invariant lozenge Gibbs measure.
 * `TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusMeasure`,
-  `TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`: a cylinder limit of a subsequence of
-  `μ^{s,t}_n` is an invariant lozenge Gibbs measure of slope `(s, t)`.
+  `TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`: a cylinder limit of `μ^{s,t}_{φ k}` with
+  `φ k → ∞` is an invariant lozenge Gibbs measure of slope `(s, t)`.
 
 ## References
 
@@ -93,42 +92,42 @@ theorem mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure {ι : Type*} {l 
   exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_tendsto hν⟩
 
 /-- **Torus limits of slope `(s, t)` are invariant lozenge Gibbs measures.** For `(s, t)` in the
-closed slope triangle, a strictly increasing `φ`, and a measure `ν` whose cylinder masses are the
-limits of those of `μ^{s,t}_{φ k}`, `ν` is a translation-invariant lozenge Gibbs measure. -/
+closed slope triangle, a `φ` tending to infinity along a filter `l`, and a measure `ν` whose
+cylinder masses are the limits along `l` of those of `μ^{s,t}_{φ k}`, `ν` is a
+translation-invariant lozenge Gibbs measure. -/
 theorem mem_lozengeGibbsInvariant_of_tendsto_torusMeasure {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
-    (hst : s + t ≤ 1) {φ : ℕ → ℕ} (hφ : StrictMono φ) {ν : Measure (TriEdge → Bool)}
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => torusMeasure (φ k) s t {η | ∀ e ∈ E, η e = ω e}) atTop
+    (hst : s + t ≤ 1) {ι : Type*} {l : Filter ι} [l.NeBot] {φ : ι → ℕ} (hφ : Tendsto φ l atTop)
+    {ν : Measure (TriEdge → Bool)} (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
+      Tendsto (fun k => torusMeasure (φ k) s t {η | ∀ e ∈ E, η e = ω e}) l
         (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
     ν ∈ lozengeGibbsInvariant := by
   simp_rw [torusMeasure_def] at hν
-  exact mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure hφ.tendsto_atTop
-    hφ.tendsto_atTop (Eventually.of_forall fun k =>
+  exact mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure hφ hφ
+    (Eventually.of_forall fun k =>
       mul_natFloor_add_mul_natFloor_le_mul_self_of_add_le_one (φ k) hs ht hst) hν
 
 /-- **Torus limits of slope `(s, t)` have slope `(s, t)`.** For `(s, t)` in the closed slope
-triangle, a strictly increasing `φ`, and a measure `ν` whose cylinder masses are the limits of
-those of `μ^{s,t}_{φ k}`, the slope of `ν` is `(s, t)`. -/
+triangle, a `φ` tending to infinity along a filter `l`, and a measure `ν` whose cylinder masses are
+the limits along `l` of those of `μ^{s,t}_{φ k}`, the slope of `ν` is `(s, t)`. -/
 theorem lozengeSlope_eq_of_tendsto_torusMeasure {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
-    (hst : s + t ≤ 1) {φ : ℕ → ℕ} (hφ : StrictMono φ) {ν : Measure (TriEdge → Bool)}
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => torusMeasure (φ k) s t {η | ∀ e ∈ E, η e = ω e}) atTop
+    (hst : s + t ≤ 1) {ι : Type*} {l : Filter ι} [l.NeBot] {φ : ι → ℕ} (hφ : Tendsto φ l atTop)
+    {ν : Measure (TriEdge → Bool)} (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
+      Tendsto (fun k => torusMeasure (φ k) s t {η | ∀ e ∈ E, η e = ω e}) l
         (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
     lozengeSlope ν = (s, t) := by
   have := (mem_lozengeGibbsInvariant_iff.1
     (mem_lozengeGibbsInvariant_of_tendsto_torusMeasure hs ht hst hφ hν)).1.isProbabilityMeasure
   -- The slope coordinates are the masses of the cylinders on a single edge.
   have hedge : ∀ k : Fin 3, Tendsto (fun n => lozengeEdgeDensity (torusMeasure (φ n) s t) k)
-      atTop (𝓝 (lozengeEdgeDensity ν k)) := fun k => by
+      l (𝓝 (lozengeEdgeDensity ν k)) := fun k => by
     have hcyl : {ω : TriEdge → Bool | ω ⟨0, k⟩ = true} =
         {η | ∀ e ∈ ({⟨0, k⟩} : Finset TriEdge), η e = (fun _ => true) e} := by
       simp
     simp only [lozengeEdgeDensity_def, measureReal_def, hcyl]
     exact (ENNReal.tendsto_toReal (measure_ne_top ν _)).comp (hν _ _)
-  have hslope : Tendsto (fun n => lozengeSlope (torusMeasure (φ n) s t)) atTop
+  have hslope : Tendsto (fun n => lozengeSlope (torusMeasure (φ n) s t)) l
       (𝓝 (lozengeSlope ν)) :=
     (Prod.tendsto_iff _ _).2 ⟨by simpa using hedge 0, by simpa using hedge 1⟩
-  exact tendsto_nhds_unique hslope
-    ((tendsto_lozengeSlope_torusMeasure hs ht hst).comp hφ.tendsto_atTop)
+  exact tendsto_nhds_unique hslope ((tendsto_lozengeSlope_torusMeasure hs ht hst).comp hφ)
 
 end TauCeti
