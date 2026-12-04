@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coeff
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Cube
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # The local cross product of oriented local orientations
@@ -62,11 +63,6 @@ namespace TauCeti
 
 section Model
 
-/-- The origin of `E × F` lies in `{0} × {0}`. -/
-theorem singleton_zero_subset_prod_singleton_zero (E F : Type*) [Zero E] [Zero F] :
-    ({0} : Set (E × F)) ⊆ {0} ×ˢ {0} :=
-  singleton_subset_iff.2 ⟨mem_singleton _, mem_singleton _⟩
-
 /-- The product pair `(ℝᵃ⁺¹, ℝᵃ⁺¹ ∖ {0}) × (ℝᵇ⁺¹, ℝᵇ⁺¹ ∖ {0})`, restricted to the origin and
 carried by the concatenation of coordinates, is the map of pairs given by the concatenation. -/
 private theorem prodPairIso_hom_comp_euclideanULiftAppendEquiv (a b : ℕ) :
@@ -74,7 +70,7 @@ private theorem prodPairIso_hom_comp_euclideanULiftAppendEquiv (a b : ℕ) :
         ({0} : Set (EuclideanSpace ℝ (ULift.{0} (Fin (b + 1)))))).hom ≫
       TopPair.ofSubsetMap (𝟙 (TopCat.of (EuclideanSpace ℝ (ULift.{0} (Fin (a + 1))) ×
           EuclideanSpace ℝ (ULift.{0} (Fin (b + 1))))))
-        (compl_subset_compl.2 (singleton_zero_subset_prod_singleton_zero _ _)) ≫
+        (compl_subset_compl.2 singleton_prod_singleton.ge) ≫
       (euclideanULiftAppendEquiv.{0} (a + 1) (b + 1)).complZeroPairIso.hom =
       TopPair.ofSubsetMap (X := TopCat.of (EuclideanSpace ℝ (ULift.{0} (Fin (a + 1)))) ⊗
             TopCat.of (EuclideanSpace ℝ (ULift.{0} (Fin (b + 1)))))
@@ -94,8 +90,8 @@ private theorem prodPairIso_hom_comp_euclideanULiftAppendEquiv (a b : ℕ) :
 `(-1) ^ ((a + 1) (b + 1))` times their ordered product. -/
 private theorem localHomologyCross_stdULiftOrientation (a b : ℕ) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_zero_subset_prod_singleton_zero (EuclideanSpace ℝ (ULift.{0} (Fin (a + 1))))
-          (EuclideanSpace ℝ (ULift.{0} (Fin (b + 1))))) (a + 1 + (b + 1))
+        (singleton_prod_singleton.ge : ({0} : Set (EuclideanSpace ℝ (ULift.{0} (Fin (a + 1))) ×
+          EuclideanSpace ℝ (ULift.{0} (Fin (b + 1))))) ⊆ {0} ×ˢ {0}) (a + 1 + (b + 1))
         (localHomologyCross {0} {0} (a + 1) (b + 1)
           (((stdULiftOrientation.{0} a).localOrientation
               (finrank_euclideanSpace_ulift_fin (a + 1))).val ⊗ₜ
@@ -159,49 +155,33 @@ variable {E F E' F' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAd
   [NormedSpace ℝ F] [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F']
   [NormedSpace ℝ F'] {m n : ℕ}
 
-/-- The map of local homology at the origin induced by a continuous linear equivalence. -/
-private theorem singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap (f : E ≃L[ℝ] E')
-    (k : ℕ) :
-    TopPair.singularHomologyMap f.complZeroPairIso.hom (ModuleCat.of ℤ (ULift.{0} ℤ)) k =
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f.toHomeomorph.toContinuousMap
-        (S := {0}) (T := {0}) (fun _ hx ↦ f.map_eq_zero_iff.1 hx) k := by
-  rw [ContinuousLinearEquiv.complZeroPairIso_hom]
-  exact (localHomologyMap_def _ _ _ _).symm
-
 /-- Transporting the factors of a local cross product at the origin along continuous linear
 equivalences `f` and `g` transports the cross product along `f × g`. -/
 private theorem localHomologyRestriction_localHomologyCross_map (f : E ≃L[ℝ] E')
     (g : F ≃L[ℝ] F') {p q : ℕ} (z : LocalOrientation E 0 p) (z' : LocalOrientation F 0 q) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_zero_subset_prod_singleton_zero E' F')
+        (singleton_prod_singleton.ge : ({0} : Set (E' × F')) ⊆ {0} ×ˢ {0})
         (p + q) (localHomologyCross {0} {0} p q
           ((z.map f.complZeroPairIso).val ⊗ₜ (z'.map g.complZeroPairIso).val)) =
       TopPair.singularHomologyMap (f.prodCongr g).complZeroPairIso.hom
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + q)
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_zero_subset_prod_singleton_zero E F)
+        (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0})
           (p + q) (localHomologyCross {0} {0} p q (z.val ⊗ₜ z'.val))) := by
-  have hfg : f.toHomeomorph.toContinuousMap.prodMap g.toHomeomorph.toContinuousMap ⁻¹'
-      ({0} : Set (E' × F')) ⊆ {((0 : E), (0 : F))} := fun x hx ↦
-    Prod.ext (f.map_eq_zero_iff.1 (congrArg Prod.fst (show _ = (0 : E' × F') from hx)))
-      (g.map_eq_zero_iff.1 (congrArg Prod.snd (show _ = (0 : E' × F') from hx)))
+  have hfg : (ContinuousMap.ofClass (f : E →L[ℝ] E')).prodMap
+      (ContinuousMap.ofClass (g : F →L[ℝ] F')) ⁻¹' ({0} : Set (E' × F')) ⊆
+      {((0 : E), (0 : F))} := fun x hx ↦
+    Prod.ext (f.map_eq_zero_iff.1 (congrArg Prod.fst (mem_singleton_iff.1 hx)))
+      (g.map_eq_zero_iff.1 (congrArg Prod.snd (mem_singleton_iff.1 hx)))
   rw [LocalOrientation.coe_map, LocalOrientation.coe_map,
-    singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
-    singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
-    singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
+    ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
+    ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
+    ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
   refine (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul
-    f.toHomeomorph.toContinuousMap g.toHomeomorph.toContinuousMap _ _
-    (singleton_zero_subset_prod_singleton_zero E' F') hfg z.val z'.val).trans ?_
+    (ContinuousMap.ofClass (f : E →L[ℝ] E')) (ContinuousMap.ofClass (g : F →L[ℝ] F')) _ _
+    (singleton_prod_singleton.ge : ({0} : Set (E' × F')) ⊆ {0} ×ˢ {0}) hfg z.val z'.val).trans ?_
   -- Both sides map along `f × g` from the local homology at the origin `(0, 0) = 0`.
   rfl
-
-/-- Every local orientation of a vector space is the transport of one of the Euclidean model. -/
-private theorem LocalOrientation.map_map_symm (L : E ≃L[ℝ] E') {d : ℕ}
-    (z : LocalOrientation E 0 d) :
-    (z.map L.complZeroPairIso).map L.symm.complZeroPairIso = z := by
-  rw [← LocalOrientation.map_trans, ← ContinuousLinearEquiv.complZeroPairIso_trans,
-    ContinuousLinearEquiv.self_trans_symm, ContinuousLinearEquiv.complZeroPairIso_refl,
-    LocalOrientation.map_refl]
 
 /-- **The local cross product of local orientations of vector spaces.** For real normed spaces `E`
 and `F` of dimensions `m + 1` and `n + 1`, the local cross product of local orientations `z` of
@@ -213,15 +193,16 @@ theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
     (hE : finrank ℝ E = m + 1) (hF : finrank ℝ F = n + 1) (z : LocalOrientation E 0 (m + 1))
     (z' : LocalOrientation F 0 (n + 1)) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_zero_subset_prod_singleton_zero E F)
+        (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0})
         (m + 1 + (n + 1)) (localHomologyCross {0} {0} (m + 1) (n + 1) (z.val ⊗ₜ z'.val)) =
       (-1 : ℤ) ^ ((m + 1) * (n + 1)) • (z.prod hE hF rfl z').val := by
   -- On the Euclidean models every local orientation is a sign times the standard one.
   have hmodel (z₀ : LocalOrientation (EuclideanSpace ℝ (ULift.{0} (Fin (m + 1)))) 0 (m + 1))
       (z₀' : LocalOrientation (EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) 0 (n + 1)) :
       localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_zero_subset_prod_singleton_zero _ _)
-          (m + 1 + (n + 1)) (localHomologyCross {0} {0} (m + 1) (n + 1) (z₀.val ⊗ₜ z₀'.val)) =
+        (singleton_prod_singleton.ge : ({0} : Set (EuclideanSpace ℝ (ULift.{0} (Fin (m + 1))) ×
+          EuclideanSpace ℝ (ULift.{0} (Fin (n + 1))))) ⊆ {0} ×ˢ {0}) (m + 1 + (n + 1))
+          (localHomologyCross {0} {0} (m + 1) (n + 1) (z₀.val ⊗ₜ z₀'.val)) =
         (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
           (z₀.prod (finrank_euclideanSpace_ulift_fin (m + 1))
             (finrank_euclideanSpace_ulift_fin (n + 1)) rfl z₀').val := by
@@ -243,7 +224,9 @@ theorem localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod
     (hE.trans (finrank_euclideanSpace_ulift_fin.{0} (m + 1)).symm)
   set L₂ := ContinuousLinearEquiv.ofFinrankEq
     (hF.trans (finrank_euclideanSpace_ulift_fin.{0} (n + 1)).symm)
-  rw [← LocalOrientation.map_map_symm L₁ z, ← LocalOrientation.map_map_symm L₂ z',
+  rw [← LocalOrientation.map_map_symm z L₁.complZeroPairIso,
+    ← LocalOrientation.map_map_symm z' L₂.complZeroPairIso,
+    ← ContinuousLinearEquiv.complZeroPairIso_symm, ← ContinuousLinearEquiv.complZeroPairIso_symm,
     localHomologyRestriction_localHomologyCross_map, hmodel, map_zsmul,
     ← LocalOrientation.coe_map,
     ← LocalOrientation.prod_map_complZeroPairIso (finrank_euclideanSpace_ulift_fin (m + 1))
@@ -258,19 +241,6 @@ variable {M N X Y Z : Type} [TopologicalSpace M] [T1Space M] [TopologicalSpace N
   [NormedAddCommGroup X] [InnerProductSpace ℝ X] [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
   [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ X] [FiniteDimensional ℝ Y]
   {m n : ℕ}
-
-/-- An open embedding induces an injective map of local homology at a point. -/
-private theorem localHomologyMap_injective_of_isOpenEmbedding {P Q : Type} [TopologicalSpace P]
-    [TopologicalSpace Q] [T1Space Q] {j : C(P, Q)} (hj : Topology.IsOpenEmbedding j) {a : P}
-    {b : Q} (hab : j a = b) (h : j ⁻¹' {b} ⊆ {a}) (k : ℕ) :
-    Function.Injective (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h k) := by
-  subst hab
-  have hinj := (localHomologyIsoOfIsOpenEmbedding (A := ModuleCat.{0} ℤ)
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) hj a k).toLinearEquiv.injective
-  intro u v huv
-  refine hinj ?_
-  simp only [Iso.toLinearEquiv_apply, localHomologyIsoOfIsOpenEmbedding_hom]
-  exact huv
 
 /-- A chart `φ` on its source, centred at `x` and followed by a linear equivalence `L`: the map
 `u ↦ L (φ u - φ x)`, through which
@@ -303,14 +273,16 @@ private theorem exists_localHomologyMap_eq_localOrientationOfOrientedChart {P V 
     (φ : OpenPartialHomeomorph P V) {x : P} (hx : x ∈ φ.source)
     (ν : Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
     ∃ a, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.subtypeVal φ.source)
-        (S := {⟨x, hx⟩}) (T := {x}) (fun u hu ↦ Subtype.ext (show (u : P) = x from hu)) (k + 1)
+        (S := {⟨x, hx⟩}) (T := {x})
+        (fun _ hu ↦ Subtype.ext (a2 := ⟨x, hx⟩) (mem_singleton_iff.1 hu)) (k + 1)
         a = (φ.localOrientationOfOrientedChart hx ν hV).val ∧
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (centredChart φ x (.refl ℝ V))
         (centredChart_preimage_zero φ hx _) (k + 1) a = (ν.localOrientation hV).val := by
   set a := ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hx⟩ (k + 1)).symm
     (φ.localOrientationOfOrientedChart hx ν hV)).val
   have ha₁ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.subtypeVal φ.source)
-      (S := {⟨x, hx⟩}) (T := {x}) (fun u hu ↦ Subtype.ext (show (u : P) = x from hu)) (k + 1) a =
+      (S := {⟨x, hx⟩}) (T := {x})
+      (fun _ hu ↦ Subtype.ext (a2 := ⟨x, hx⟩) (mem_singleton_iff.1 hu)) (k + 1) a =
       (φ.localOrientationOfOrientedChart hx ν hV).val :=
     φ.open_source.isOpenEmbedding_subtypeVal.localHomologyMap_localOrientationEquiv_symm ⟨x, hx⟩
       (φ.localOrientationOfOrientedChart hx ν hV) (fun u hu ↦ Subtype.ext hu)
@@ -319,8 +291,7 @@ private theorem exists_localHomologyMap_eq_localOrientationOfOrientedChart {P V 
       ((ν.map _ (ContinuousLinearEquiv.refl ℝ V).toLinearEquiv).localOrientation hV).val :=
     φ.localHomologyMap_chart_localOrientationOfOrientedChart hx
       (ContinuousLinearEquiv.refl ℝ V) ν hV hV (centredChart_preimage_zero φ hx _)
-  rw [show (ContinuousLinearEquiv.refl ℝ V).toLinearEquiv = LinearEquiv.refl ℝ V from rfl,
-    _root_.Orientation.map_refl, Equiv.refl_apply] at h
+  rw [ContinuousLinearEquiv.toLinearEquiv_refl, _root_.Orientation.map_refl, Equiv.refl_apply] at h
   exact ⟨a, ha₁, h⟩
 
 /-- **The product-chart side.** A class on the product of the chart sources whose image under the
@@ -351,15 +322,13 @@ private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHom
   have hXY : finrank ℝ (X × Y) = m + 1 + n + 1 := by rw [finrank_prod, hX, hY]; omega
   -- The inclusion of the product of the sources into the source of the product chart.
   let w₀ : Φ.source := ⟨(x, y), hxy⟩
-  let ι : C(φ.source × ψ.source, Φ.source) :=
-    ⟨fun p ↦ ⟨(p.1.val, p.2.val), by
-      simp only [Φ, OpenPartialHomeomorph.transHomeomorph_source,
-        OpenPartialHomeomorph.prod_source]
-      exact ⟨p.1.property, p.2.property⟩⟩, by fun_prop⟩
+  let ι : C(φ.source × ψ.source, Φ.source) := ⟨fun p ↦ ⟨(p.1.val, p.2.val), by
+    simp only [Φ, OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.prod_source]
+    exact ⟨p.1.property, p.2.property⟩⟩, by fun_prop⟩
   have hjW : ContinuousMap.subtypeVal Φ.source ⁻¹' {(x, y)} ⊆ {w₀} := fun w hw ↦ Subtype.ext hw
-  have hι : ι ⁻¹' {w₀} ⊆ {(⟨x, hx⟩, ⟨y, hy⟩)} := fun p hp ↦ by
-    have h := congrArg Subtype.val (mem_singleton_iff.1 hp)
-    exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Subtype.ext (congrArg Prod.snd h))
+  have hι : ι ⁻¹' {w₀} ⊆ {(⟨x, hx⟩, ⟨y, hy⟩)} := fun p hp ↦ Prod.ext
+    (Subtype.ext (congrArg (·.val.1) (mem_singleton_iff.1 hp)))
+    (Subtype.ext (congrArg (·.val.2) (mem_singleton_iff.1 hp)))
   -- The local orientation `c` of the source corresponding to that of the product chart, and its
   -- image under the centred product chart.
   set c := ((Φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv w₀
@@ -376,18 +345,20 @@ private theorem localHomologyMap_prodMap_subtypeVal_eq_smul (φ : OpenPartialHom
     Φ.localHomologyMap_chart_localOrientationOfOrientedChart hxy L.symm
       ((ν.prod ν' hX hY).map _ L.toLinearEquiv) hZ hXY (centredChart_preimage_zero Φ hxy L.symm)
   rw [← _root_.Orientation.map_trans, ← ContinuousLinearEquiv.trans_toLinearEquiv,
-    ContinuousLinearEquiv.self_trans_symm,
-    show (ContinuousLinearEquiv.refl ℝ (X × Y)).toLinearEquiv = LinearEquiv.refl ℝ (X × Y)
-      from rfl, _root_.Orientation.map_refl, Equiv.refl_apply] at hc₂
+    ContinuousLinearEquiv.self_trans_symm, ContinuousLinearEquiv.toLinearEquiv_refl,
+    _root_.Orientation.map_refl, Equiv.refl_apply] at hc₂
   -- The centred product chart restricts to the product of the centred charts, so the
   -- comparison is detected after it, an open embedding.
   have hκι : (centredChart Φ (x, y) L.symm).comp ι =
       (centredChart φ x (.refl ℝ X)).prodMap (centredChart ψ y (.refl ℝ Y)) := by
     ext p <;> simp [ι, Φ, centredChart]
   have key : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ι hι (m + 1 + (n + 1)) X₁ = s • c := by
-    refine localHomologyMap_injective_of_isOpenEmbedding
+    have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) _
       (isOpenEmbedding_centredChart Φ (x, y) L.symm) (by simp [centredChart])
-      (centredChart_preimage_zero Φ hxy L.symm) _ ?_
+      (centredChart_preimage_zero Φ hxy L.symm) (m + 1 + (n + 1))
+    refine (ConcreteCategory.bijective_of_isIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (centredChart Φ (x, y) L.symm) (centredChart_preimage_zero Φ hxy L.symm)
+      (m + 1 + (n + 1)))).1 ?_
     rw [map_zsmul, hc₂, ← ConcreteCategory.comp_apply, localHomologyMap_comp,
       localHomologyMap_congr _ hκι, h, LocalOrientation.prod_localOrientation, finCongr_refl,
       Orientation.reindex_refl, Equiv.refl_apply]
@@ -436,7 +407,7 @@ theorem localHomologyCross_localOrientationOfOrientedChart (φ : OpenPartialHome
   refine localHomologyMap_prodMap_subtypeVal_eq_smul φ ψ hx hy ν ν' hX hY L hZ hxy _ _ hG hJ ?_
   rw [← localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod hX hY, ← ha₂, ← hb₂]
   exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul _ _ _ _
-    (singleton_zero_subset_prod_singleton_zero X Y) hG a b).symm
+    (singleton_prod_singleton.ge : ({0} : Set (X × Y)) ⊆ {0} ×ˢ {0}) hG a b).symm
 
 end Chart
 

@@ -528,11 +528,10 @@ theorem localOrientation_eq_localOrientationOfOrientedChart_refl
   apply Subtype.ext
   apply (ConcreteCategory.bijective_of_isIso (TopPair.singularHomologyMap
     f.toContinuousLinearEquiv.complZeroPairIso.hom (ModuleCat.of ℤ (ULift.{w} ℤ)) (n + 1))).1
-  rw [← LocalOrientation.coe_map, ← hmap, ContinuousLinearEquiv.complZeroPairIso_hom]
-  have h := f.localHomologyMap_localOrientationOfOrientedChart_refl ν hX hM
-    (fun x hx ↦ by simpa using hx)
-  rw [← localHomologyMap_def]
-  exact h.symm
+  rw [← LocalOrientation.coe_map, ← hmap,
+    ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
+  exact (f.localHomologyMap_localOrientationOfOrientedChart_refl ν hX hM
+    (fun x hx ↦ by simpa using hx)).symm
 
 end Orientation
 
@@ -591,7 +590,7 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOr
       ((ν.map _ L.toLinearEquiv).localOrientation hF).val := by
     rw [Orientation.localOrientation_map L ν hX hF, LocalOrientation.coe_map,
       ← Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl,
-      ContinuousLinearEquiv.complZeroPairIso_hom, ← localHomologyMap_def]
+      ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
   rw [hcomp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hA, hB, hC]
 
 end Chart
