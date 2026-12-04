@@ -22,7 +22,9 @@ the filtration of a contracted exceptional curve with the powers of the maximal 
 
 The multiplication argument is adapted from
 [QPainleve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/GradedSections.lean)
-(Apache-2.0). See [Stacks Project, Lemma 54.16.3](https://stacks.math.columbia.edu/tag/0C2K).
+(Apache-2.0). See [Stacks Project, Lemma 54.16.3](https://stacks.math.columbia.edu/tag/0C2K)
+and, for the identification with powers of the maximal ideal,
+[Stacks Project, Lemma 54.16.4](https://stacks.math.columbia.edu/tag/0C2L).
 -/
 
 public section
