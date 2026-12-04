@@ -76,7 +76,7 @@ private theorem zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq (n : ℕ) (ρ : �
       (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / (1 - ρ)) ^ n).re := by
   rcases eq_or_ne ρ 1 with rfl | hρ
   · simp [zetaZeroMult_one]
-  rw [← liTestFunction_one_sub n hρ, liTestFunction_eq]
+  rw [← liTestFunction_one_sub n hρ, liTestFunction_def]
 
 /-- The multiplicity-weighted real parts of `1 - (ρ / (ρ - 1)) ^ n` sum absolutely over the
 zeros of the completed Riemann zeta function. -/

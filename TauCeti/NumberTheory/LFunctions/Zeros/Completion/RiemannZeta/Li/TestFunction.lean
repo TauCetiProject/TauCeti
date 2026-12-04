@@ -30,24 +30,24 @@ noncomputable def liTestFunction (n : ℕ) (s : ℂ) : ℂ :=
   1 - (1 - 1 / s) ^ n
 
 /-- Evaluating the `n`-th Li test function at `s` gives `1 - (1 - 1 / s) ^ n`. -/
-theorem liTestFunction_eq (n : ℕ) (s : ℂ) : liTestFunction n s = 1 - (1 - 1 / s) ^ n := by
+theorem liTestFunction_def (n : ℕ) (s : ℂ) : liTestFunction n s = 1 - (1 - 1 / s) ^ n := by
   rfl
 
 /-- The zeroth Li test function vanishes at every `s`. -/
 @[simp]
 theorem liTestFunction_zero (s : ℂ) : liTestFunction 0 s = 0 := by
-  simp only [liTestFunction_eq, pow_zero, sub_self]
+  simp only [liTestFunction_def, pow_zero, sub_self]
 
 /-- Every Li test function of positive index takes the value `1` at input `1`. -/
 @[simp]
 theorem liTestFunction_one (n : ℕ) : liTestFunction (n + 1) 1 = 1 := by
-  simp only [liTestFunction_eq, div_one, sub_self, zero_pow (Nat.succ_ne_zero n), sub_zero]
+  simp only [liTestFunction_def, div_one, sub_self, zero_pow (Nat.succ_ne_zero n), sub_zero]
 
 /-- The Li test functions commute with complex conjugation. -/
 @[simp]
 theorem liTestFunction_conj (n : ℕ) (s : ℂ) :
     liTestFunction n (conj s) = conj (liTestFunction n s) := by
-  simp only [liTestFunction_eq, map_sub, map_one, map_pow, map_div₀]
+  simp only [liTestFunction_def, map_sub, map_one, map_pow, map_div₀]
 
 /-- At the reflected input `1 - s`, the Li test function is
 `1 - (s / (s - 1)) ^ n` provided `s ≠ 1`. -/
@@ -55,7 +55,7 @@ theorem liTestFunction_one_sub (n : ℕ) {s : ℂ} (hs : s ≠ 1) :
     liTestFunction n (1 - s) = 1 - (s / (s - 1)) ^ n := by
   have hratio : 1 - 1 / (1 - s) = s / (s - 1) := by
     grind
-  rw [liTestFunction_eq, hratio]
+  rw [liTestFunction_def, hratio]
 
 /-- At the reflected input `1 - conj s`, the conjugated Li test function is
 `1 - (s / (s - 1)) ^ n` provided `s ≠ 1`. -/
