@@ -31,7 +31,10 @@ every point is the identity of `ℂ` (`OnePoint.hasMFDerivAt_coe`); read on the 
 plane `s + it` has the identification `ℝ × ℝ ≃ ℂ` as derivative
 (`OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`). The inverses of both charts, the
 inclusion and `w ↦ w⁻¹`, are smooth for the real structure (`OnePoint.contMDiff_coe_real`,
-`OnePoint.contMDiff_invChart_symm_real`), since they are holomorphic.
+`OnePoint.contMDiff_invChart_symm_real`), since they are holomorphic. Hence a map `v` of the
+Riemann sphere into a manifold is `Cⁿ` exactly when its restriction to the plane is, and its
+expression `v ∘ invChart.symm` in the inverted chart is at `0`, the coordinate of `∞`
+(`TauCeti.contMDiff_onePoint_iff`).
 -/
 
 public section
@@ -125,3 +128,32 @@ theorem trivializationAt_snd_congr (b : OnePoint ℂ) {x x' : OnePoint ℂ} (h :
   rfl
 
 end OnePoint
+
+namespace TauCeti
+
+open OnePoint
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {v : OnePoint ℂ → M}
+
+/-- **Smooth maps of the Riemann sphere.** A map `v` of the Riemann sphere, regarded as a real
+surface, is `Cⁿ` exactly when its restriction to the plane is `Cⁿ` and its expression
+`v ∘ invChart.symm` in the inverted chart is `Cⁿ` at `0`, the coordinate of `∞`. -/
+theorem contMDiff_onePoint_iff {n : WithTop ℕ∞} :
+    ContMDiff 𝓘(ℝ, ℂ) I n v ↔
+      ContMDiff 𝓘(ℝ, ℂ) I n (fun z : ℂ ↦ v z) ∧
+        ContMDiffAt 𝓘(ℝ, ℂ) I n (v ∘ invChart.symm) 0 := by
+  refine ⟨fun h ↦ ⟨h.comp contMDiff_coe_real,
+    h.contMDiffAt.comp 0 (contMDiff_invChart_symm_real 0)⟩, fun ⟨h, h₀⟩ x ↦ ?_⟩
+  -- Read `v` near `x` in the chart at `x`.
+  refine contMDiffAt_iff_source.2 ?_
+  simp only [extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
+    modelWithCornersSelf_coe_symm, Set.range_id, Function.comp_id, Function.id_comp,
+    contMDiffWithinAt_univ]
+  induction x using OnePoint.rec with
+  | infty => simpa using h₀
+  | coe z =>
+    simp only [chartAt_coe, affineChart_coe, funext affineChart_symm_apply]
+    exact h z
+
+end TauCeti
