@@ -106,9 +106,6 @@ Lie-algebra theory.
 * `Matrix.blockDiagonalPart` — the entries of a matrix between indices of equal rank for a
   ranking `b`, and `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart`: it is idempotent
   for a block triangular idempotent.
-* `Matrix.BlockTriangular.mul_apply_eq_zero_of_le` and its primed form — vanishing wherever a
-  ranking of the indices does not strictly increase survives multiplication by block triangular
-  matrices on either side.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -399,28 +396,6 @@ theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M 
   by_cases h : b i = b j <;> simp [h, hf]
 
 variable [LinearOrder α]
-
-/-- The product of a matrix that is block triangular for a ranking `b` with one that vanishes
-wherever `b` does not strictly increase from row to column again vanishes there. -/
-theorem BlockTriangular.mul_apply_eq_zero_of_le [NonUnitalNonAssocSemiring S] [Fintype m]
-    {M N : Matrix m m S} (hM : M.BlockTriangular b) (hN : ∀ ⦃i j⦄, b j ≤ b i → N i j = 0)
-    ⦃i j : m⦄ (hij : b j ≤ b i) : (M * N) i j = 0 := by
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun l _ ↦ ?_
-  rcases lt_or_ge (b l) (b i) with h | h
-  · rw [hM h, zero_mul]
-  · rw [hN (hij.trans h), mul_zero]
-
-/-- The product of a matrix that vanishes wherever a ranking `b` does not strictly increase from
-row to column with one that is block triangular for `b` again vanishes there. -/
-theorem BlockTriangular.mul_apply_eq_zero_of_le' [NonUnitalNonAssocSemiring S] [Fintype m]
-    {M N : Matrix m m S} (hN : N.BlockTriangular b) (hM : ∀ ⦃i j⦄, b j ≤ b i → M i j = 0)
-    ⦃i j : m⦄ (hij : b j ≤ b i) : (M * N) i j = 0 := by
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun l _ ↦ ?_
-  rcases lt_or_ge (b j) (b l) with h | h
-  · rw [hN h, mul_zero]
-  · rw [hM (h.trans hij), zero_mul]
 
 theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
     (M.blockDiagonalPart b).BlockTriangular b :=

@@ -175,8 +175,9 @@ theorem ker_appTop_pullback_fst_puncturedSpectrum_quotient [IsNoetherianRing A]
   -- kernel `I B`.
   have hj : RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom =
       (I.map (algebraMap A B)).map (Scheme.ΓSpecIso (.of B)).inv.hom := by
-    rw [Spec.ker_map_appTop, CommRingCat.hom_ofHom]
-    exact congr(Ideal.map _ $(Algebra.TensorProduct.ker_includeRight_quotient I))
+    rw [Spec.ker_map_appTop, CommRingCat.hom_ofHom,
+      Algebra.TensorProduct.ker_includeRight_of_surjective Ideal.Quotient.mk_surjective,
+      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
   -- Transport the kernel along the isomorphism `α`; there it is the kernel of `Spec.map r` on
   -- functions followed by the isomorphism `σ`.
   have hker : RingHom.ker (pullback.fst (pullback.snd g (puncturedSpectrum A).ι) κ).appTop.hom =

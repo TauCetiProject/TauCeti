@@ -40,7 +40,10 @@ once its hypotheses are checked for the pair of pants.
 * **The energy bound.** The energy of a solution over any part of `S` is at most its topological
   energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`
   (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` in the namespace
-  `TauCeti.SmoothTwoForm`).
+  `TauCeti.SmoothTwoForm`). The energy density of a solution with converging end loops and
+  integrable area density is integrable
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`, same namespace), so
+  finite energy is a conclusion here, not a hypothesis.
 * **Along the ends.** A translated end `vₖ(z) = uₖ(φ'_q(z + (Rₖ, 0)))` solves the cylindrical Floer
   equation of the positive end `q`, with energy at most that of `uₖ`
   (`contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart_add` in the
@@ -218,8 +221,8 @@ read in the chart at every point of `M`. Let `e : M → F` be injective and diff
 vector fields of the two components of `K` be at most `L`. There is a threshold `δ > 0` with the
 following property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`,
 whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge pointwise to loops `xₖ(q)` as `R → ∞`, with
-integrable energy and area densities and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and let `Ω ⊆ D` be open. Then there are a
+integrable area density and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`,
+and let `Ω ⊆ D` be open; finiteness of their energy is not assumed. Then there are a
 subsequence `φ` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along `φ`,
 every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
 uniformly bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a
@@ -249,10 +252,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -280,13 +279,18 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1)
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs Complex.I)
     (fun z hz ↦ hJt z (hDS hz)) hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hA htop ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
+    (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k)
   -- The energy over `Ω` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   refine hconv hΩ hΩD (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
     (fun k ↦ (hE k).mono_set hΩS) fun k ↦ ?_
   linarith [htop k, hω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hE k) (hA k)
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
     (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k) hΩS]
 
 /-- **The translated ends of Floer pairs of pants in a closed manifold converge off finitely many
