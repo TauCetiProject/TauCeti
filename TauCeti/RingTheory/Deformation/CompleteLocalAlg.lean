@@ -302,6 +302,15 @@ theorem toTruncation_surjective (n : ℕ) :
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨a, A.toTruncation_hom_left_hom_apply n a⟩
 
+/-- Maps from a truncation to an Artinian coefficient algebra agree if they agree after
+precomposition with the quotient morphism. -/
+theorem toTruncation_cancel {B : ArtinLocalAlg Λ k} {n : ℕ} {f g : A.truncation n ⟶ B}
+    (h : A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map f =
+      A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g) : f = g := by
+  apply ArtinLocalAlg.hom_ext
+  apply (AlgHom.cancel_right (A.toTruncation_surjective n)).mp
+  exact congrArg (fun φ ↦ φ.hom.left.hom) h
+
 variable {A} in
 /-- An element of an object of `\hat{C}_Λ` is determined by its images in all truncations. -/
 theorem eq_of_forall_toTruncation_eq {a b : A.obj.left}

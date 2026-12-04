@@ -64,7 +64,7 @@ theorem relativeLiftingMap_snd (x : F.obj.obj B) :
   (rfl)
 
 /-- Surjectivity of the comparison map is the elementwise lifting property. -/
-theorem surjective_relativeLiftingMap_iff :
+theorem relativeLiftingMap_surjective_iff :
     Function.Surjective (relativeLiftingMap η f) ↔
       ∀ (x : F.obj.obj A) (y : G.obj.obj B), η.hom.app A x = G.obj.map f y →
         ∃ z : F.obj.obj B, F.obj.map f z = x ∧ η.hom.app B z = y := by
@@ -90,11 +90,21 @@ theorem isSmoothMorphism_iff_lifts (η : F ⟶ G) :
       Function.Surjective f.hom.left.hom →
       ∀ (x : F.obj.obj A) (y : G.obj.obj B), η.hom.app A x = G.obj.map f y →
         ∃ z : F.obj.obj B, F.obj.map f z = x ∧ η.hom.app B z = y :=
-  ⟨fun h _ _ f hf ↦ (surjective_relativeLiftingMap_iff η f).mp (h f hf),
-    fun h _ _ f hf ↦ (surjective_relativeLiftingMap_iff η f).mpr (h f hf)⟩
+  ⟨fun h _ _ f hf ↦ (relativeLiftingMap_surjective_iff η f).mp (h f hf),
+    fun h _ _ f hf ↦ (relativeLiftingMap_surjective_iff η f).mpr (h f hf)⟩
+
+/-- The composite of smooth morphisms of predeformation functors is smooth. -/
+theorem IsSmoothMorphism.comp {H : PredeformationFunctor.{w} Λ k} {η : F ⟶ G} {θ : G ⟶ H}
+    (hη : IsSmoothMorphism η) (hθ : IsSmoothMorphism θ) : IsSmoothMorphism (η ≫ θ) := by
+  apply (isSmoothMorphism_iff_lifts (η ≫ θ)).mpr
+  intro B A f hf x y hxy
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, types_comp_apply] at hxy ⊢
+  obtain ⟨z, hz, hz'⟩ := (isSmoothMorphism_iff_lifts θ).mp hθ f hf (η.hom.app A x) y hxy
+  obtain ⟨a, ha, ha'⟩ := (isSmoothMorphism_iff_lifts η).mp hη f hf x z hz.symm
+  exact ⟨a, ha, by rw [ha', hz']⟩
 
 /-- Smoothness implies surjectivity on the elements at each Artinian coefficient algebra. -/
-theorem IsSmoothMorphism.surjective_app {η : F ⟶ G} (h : IsSmoothMorphism η)
+theorem IsSmoothMorphism.app_surjective {η : F ⟶ G} (h : IsSmoothMorphism η)
     (B : ArtinLocalAlg Λ k) : Function.Surjective (η.hom.app B) := by
   intro y
   obtain ⟨x⟩ : Nonempty (F.obj.obj (residue Λ k)) := inferInstance
@@ -103,39 +113,28 @@ theorem IsSmoothMorphism.surjective_app {η : F ⟶ G} (h : IsSmoothMorphism η)
   exact ⟨z, hz⟩
 
 /-- The lifting map over an isomorphism of coefficient algebras is surjective. -/
-theorem surjective_relativeLiftingMap_of_isIso (η : F ⟶ G) {B A : ArtinLocalAlg Λ k}
+theorem relativeLiftingMap_surjective_of_isIso (η : F ⟶ G) {B A : ArtinLocalAlg Λ k}
     (f : B ⟶ A) [IsIso f] : Function.Surjective (relativeLiftingMap η f) := by
-  apply (surjective_relativeLiftingMap_iff η f).mpr
+  apply (relativeLiftingMap_surjective_iff η f).mpr
   intro x y hxy
   refine ⟨F.obj.map (inv f) x, ?_, ?_⟩
-  · rw [← types_comp_apply, ← F.obj.map_comp, IsIso.inv_hom_id, F.obj.map_id]
-    rfl
+  · rw [← types_comp_apply, ← F.obj.map_comp, IsIso.inv_hom_id, F.obj.map_id, types_id_apply]
   · rw [η.hom.naturality_apply, hxy, ← types_comp_apply, ← G.obj.map_comp, IsIso.hom_inv_id,
-      G.obj.map_id]
-    rfl
+      G.obj.map_id, types_id_apply]
 
 /-- The lifting property for two successive morphisms gives the lifting property for their
 composite. -/
-theorem surjective_relativeLiftingMap_comp (η : F ⟶ G) {C B A : ArtinLocalAlg Λ k}
+theorem relativeLiftingMap_surjective_comp (η : F ⟶ G) {C B A : ArtinLocalAlg Λ k}
     (f : C ⟶ B) (g : B ⟶ A) (hf : Function.Surjective (relativeLiftingMap η f))
     (hg : Function.Surjective (relativeLiftingMap η g)) :
     Function.Surjective (relativeLiftingMap η (f ≫ g)) := by
-  apply (surjective_relativeLiftingMap_iff η (f ≫ g)).mpr
+  apply (relativeLiftingMap_surjective_iff η (f ≫ g)).mpr
   intro x y hxy
   rw [G.obj.map_comp, types_comp_apply] at hxy
   obtain ⟨xB, h₁, h₂⟩ :=
-    (surjective_relativeLiftingMap_iff η g).mp hg x (G.obj.map f y) hxy
-  obtain ⟨z, hz₁, hz₂⟩ := (surjective_relativeLiftingMap_iff η f).mp hf xB y h₂
+    (relativeLiftingMap_surjective_iff η g).mp hg x (G.obj.map f y) hxy
+  obtain ⟨z, hz₁, hz₂⟩ := (relativeLiftingMap_surjective_iff η f).mp hf xB y h₂
   exact ⟨z, by rw [F.obj.map_comp, types_comp_apply, hz₁, h₁], hz₂⟩
-
-private theorem isIso_of_bijective_coefficientHom {A B : ArtinLocalAlg Λ k} (f : B ⟶ A)
-    (hf : Function.Bijective f.hom.left.hom) : IsIso f := by
-  let U := ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
-  have : IsIso (U.map f) := (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
-  have : U.ReflectsIsomorphisms := by
-    dsimp [U]
-    infer_instance
-  exact isIso_of_reflects_iso f U
 
 /-- Smoothness can be tested on small extensions. Stacks Project, Tag 06HH. -/
 theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :
@@ -144,25 +143,22 @@ theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :
   refine ⟨fun h _ _ f hf ↦ h f hf.surjective, ?_⟩
   intro h B A f hf
   by_cases hker : RingHom.ker f.hom.left.hom = ⊥
-  · have := isIso_of_bijective_coefficientHom f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩
-    exact surjective_relativeLiftingMap_of_isIso η f
+  · have := ArtinLocalAlg.isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩
+    exact relativeLiftingMap_surjective_of_isIso η f
   · have hfactor := multiplicativeClosure_smallExtension f hf hker
     clear hf hker
     induction hfactor with
     | of _ hg => exact h _ ((smallExtension_iff _).mp hg)
-    | id _ => exact surjective_relativeLiftingMap_of_isIso η _
+    | id _ => exact relativeLiftingMap_surjective_of_isIso η _
     | comp_of _ _ _ hg ih =>
-      exact surjective_relativeLiftingMap_comp η _ _ ih (h _ ((smallExtension_iff _).mp hg))
+      exact relativeLiftingMap_surjective_comp η _ _ ih (h _ ((smallExtension_iff _).mp hg))
 
 /-- An isomorphism of predeformation functors is smooth. -/
 theorem IsSmoothMorphism.of_isIso (η : F ⟶ G) [IsIso η] : IsSmoothMorphism η := by
   apply (isSmoothMorphism_iff_lifts η).mpr
   intro B A f _ x y hxy
-  let ι := ObjectProperty.ι (IsPredeformationFunctor.{w} Λ k)
-  have happ (T : ArtinLocalAlg Λ k) : Function.Bijective (η.hom.app T) :=
-    (isIso_iff_bijective _).mp (NatIso.isIso_app_of_isIso (ι.map η) T)
-  have hA := happ A
-  have hB := happ B
+  have hA := PredeformationFunctor.app_bijective_of_isIso η A
+  have hB := PredeformationFunctor.app_bijective_of_isIso η B
   obtain ⟨z, hz⟩ := hB.surjective y
   exact ⟨z, hA.injective (by rw [η.hom.naturality_apply, hz, hxy]), hz⟩
 
