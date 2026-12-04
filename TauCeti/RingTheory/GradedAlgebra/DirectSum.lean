@@ -53,13 +53,6 @@ instance instGradedMonoidSummand : SetLike.GradedMonoid (summand R M) where
 /-- **The direct sum of a graded algebra is internally graded by its summands.** -/
 noncomputable instance instGradedAlgebraSummand : GradedAlgebra (summand R M) where
 
-/-- A summand injection of a homogeneous element that vanishes is zero. -/
-theorem of_mk_eq_zero {ι R A : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid A] [Module R A]
-    (𝒜 : ι → Submodule R A) {i : ι} {x : A} (h : x ∈ 𝒜 i) (hx : x = 0) :
-    of (fun i => 𝒜 i) i ⟨x, h⟩ = 0 := by
-  subst hx
-  exact map_zero _
-
 section CoeAlgHom
 
 variable {ι R A : Type*} [DecidableEq ι] [CommSemiring R] [Semiring A] [Algebra R A]
