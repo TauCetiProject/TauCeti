@@ -222,10 +222,19 @@ private theorem forgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Module
   let := moduleLeft R N
   have := isScalarTower_moduleRight R M
   have := isScalarTower_moduleLeft R N
-  rw [forgetIntIso, AddEquiv.toAddCommGrpIso_hom, AddCommGrpCat.ofHom_apply,
-    AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_trans_apply, LinearEquiv.coe_toAddEquiv,
-    ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.coe_addEquiv_apply]
-  exact changeBaseLinearEquiv_symm_tmul ℤ R m n
+  simp [forgetIntIso]
+
+/-- The underlying group homomorphism of `f ⊗_A g` sends `m ⊗ n` to `f m ⊗ g n`. -/
+private theorem forget₂_map_tensorHom_tmul {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
+    (f : M ⟶ M') (g : N ⟶ N') (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleRight R M'
+    letI := moduleLeft R N
+    letI := moduleLeft R N'
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) (tmul R A m n) =
+      tmul R A (f m) (g n) :=
+  -- `forget₂` keeps the underlying function of a linear map, so this is `tensorHom_tmul`.
+  tensorHom_tmul R f g m n
 
 variable [Small.{v} A]
 
@@ -250,6 +259,19 @@ theorem tensorObjForgetIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCa
     forgetIntIso_hom_tmul]
   exact ModuleCat.tensorObjSingleObjIso_inv_tmul M m n
 
+/-- The inverse comparison sends the coend pure tensor at the unique object to the balanced pure
+tensor. -/
+@[simp↓]
+theorem tensorObjForgetIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
+    (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (tensorObjForgetIso R M N).inv (ModCat.tmul (SingleObj.star Aᵐᵒᵖ) m n) = tmul R A m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  exact (congrArg (tensorObjForgetIso R M N).inv (tensorObjForgetIso_hom_tmul R M N m n)).symm.trans
+    ((tensorObjForgetIso R M N).hom_inv_id_apply _)
+
 /-- The comparison `tensorObjForgetIso` is natural in both modules. -/
 @[reassoc]
 theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
@@ -264,18 +286,10 @@ theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N
   rw [← cancel_mono (ModuleCat.tensorObjSingleObjIso M' N').hom]
   simp only [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, ModuleCat.tensorObjSingleObjIso_naturality, Iso.inv_hom_id_assoc]
-  let := moduleRight R M
-  let := moduleRight R M'
-  let := moduleLeft R N
-  let := moduleLeft R N'
   refine forget₂_tensorObj_hom_ext R fun m n ↦ ?_
-  have h : (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) (tmul R A m n) =
-      tmul R A (f m) (g n) := by
-    rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply, AddMonoidHom.coe_ofClass]
-    exact tensorHom_tmul R f g m n
-  rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, h, forgetIntIso_hom_tmul,
-    forgetIntIso_hom_tmul, AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe, map_tmul,
-    LinearMap.coe_restrictScalars, LinearMap.coe_restrictScalars]
+  rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, forget₂_map_tensorHom_tmul,
+    forgetIntIso_hom_tmul, forgetIntIso_hom_tmul]
+  simp
 
 variable (A) in
 /-- The underlying abelian-group-valued balanced tensor product bifunctor, formed over `R`, is the

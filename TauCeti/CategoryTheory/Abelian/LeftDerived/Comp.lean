@@ -223,9 +223,8 @@ theorem leftDerivedPrecompIso_hom_app_projectiveResolution (e : V ⋙ F ≅ G) (
   have h := precompIsoOfResolution_naturality e n (𝟙 X) (projectiveResolution X) P _
     (ProjectiveResolution.lift_commutes_zero (𝟙 X) (projectiveResolution X) P)
   simp only [Functor.map_id, id_comp, comp_id] at h
-  have h₀ : (leftDerivedPrecompIso V e n).hom.app X =
-      (precompIsoOfResolution e n (projectiveResolution X)).hom := rfl
-  rw [h₀, ← h]
+  simp only [leftDerivedPrecompIso, NatIso.ofComponents_hom_app]
+  rw [← h]
   simp only [precompIsoOfResolution, Iso.trans_hom, Iso.symm_hom, assoc, Iso.inv_hom_id, comp_id]
   -- `homologyMap` is the action of the homology functor on morphisms by definition.
   rfl

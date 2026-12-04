@@ -47,6 +47,16 @@ def moduleRight (M : ModuleCat.{v} Aᵐᵒᵖ) : Module R M :=
 def moduleLeft (N : ModuleCat.{v} A) : Module R N :=
   Module.compHom N (algebraMap R A)
 
+theorem moduleRight_smul (M : ModuleCat.{v} Aᵐᵒᵖ) (r : R) (m : M) :
+    letI := moduleRight R M
+    r • m = algebraMap R Aᵐᵒᵖ r • m :=
+  (rfl)
+
+theorem moduleLeft_smul (N : ModuleCat.{v} A) (r : R) (n : N) :
+    letI := moduleLeft R N
+    r • n = algebraMap R A r • n :=
+  (rfl)
+
 theorem isScalarTower_moduleRight (M : ModuleCat.{v} Aᵐᵒᵖ) :
     letI := moduleRight R M
     IsScalarTower R Aᵐᵒᵖ M :=
