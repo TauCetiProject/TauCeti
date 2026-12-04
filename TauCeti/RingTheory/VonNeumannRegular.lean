@@ -112,6 +112,8 @@ instance singleObj [IsVonNeumannRegularRing A] : IsVonNeumannRegularCategory (Si
   refine eq_bot_iff.mpr fun a ha ↦ (Submodule.mem_bot A).mpr ?_
   have hr :=
     (mem_jacobsonRadical_singleObj_iff (X := SingleObj.star A) (Y := SingleObj.star A) a).mpr ha
+  -- The hom group of `SingleObj A` is `A` with its own addition, so the zero morphism is
+  -- definitionally `0 : A` and `hr : a = 0` in the hom group closes the goal `a = 0` in `A`.
   rwa [IsVonNeumannRegularCategory.jacobsonRadical_eq_bot, AddSubgroup.mem_bot] at hr
 
 end IsVonNeumannRegularRing

@@ -18,10 +18,11 @@ sequence `a₀, a₁, …` of elements of the radical has a vanishing product `a
 module has a projective cover. A ring `A` is *right perfect* when `Aᵐᵒᵖ` is left perfect.
 
 A left perfect ring is the one-object case of a left perfect preadditive category: `A` is left
-perfect exactly when `SingleObj Aᵐᵒᵖ` is (`TauCeti.isLeftPerfectCategory_singleObj_iff`), and the
-general properties of left perfect rings, for instance that semiprimary rings are left perfect
+perfect exactly when `SingleObj Aᵐᵒᵖ` is (`TauCeti.isLeftPerfectCategory_singleObj_iff`). Some
+properties of left perfect rings, for instance that semiprimary rings are left perfect
 (`TauCeti.IsLeftPerfectRing.of_isSemiprimaryRing`), are deduced from the categorical statements in
-`TauCeti.CategoryTheory.Preadditive.LeftPerfect`.
+`TauCeti.CategoryTheory.Preadditive.LeftPerfect`; semiperfectness and transfer along surjections
+are proved directly here.
 
 Left T-nilpotence makes every element of the radical nilpotent, so idempotents lift modulo the
 radical and a left perfect ring is semiperfect. Left perfectness passes to surjective images: the
