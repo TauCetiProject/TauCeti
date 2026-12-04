@@ -36,7 +36,16 @@ open TauCeti TauCeti.AlgebraicGeometry
 
 namespace WeierstrassCurve.Affine
 
-variable {F : Type*} [Field F] [DecidableEq F] (W : Affine F) [W.IsElliptic]
+variable {F : Type*} [Field F] (W : Affine F) [W.IsElliptic]
+
+private theorem coeff_pushforward_pointEquivDegreeOnePlace (D : WeilDivisor W.Point)
+    (P : W.Point) :
+    (WeilDivisor.pushforward (fun Q ↦ (W.pointEquivDegreeOnePlace Q).val) D).coeff
+      (W.pointEquivDegreeOnePlace P).val = D.coeff P :=
+  WeilDivisor.coeff_pushforward_of_injective
+    (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective) D P
+
+variable [DecidableEq F]
 
 private theorem existsUnique_coverFunction (n : ℤ) (R : W.Point) :
     ∃! f : W.FunctionFieldˣ, Divisor.principal W.isFunctionField f =
@@ -51,9 +60,8 @@ private theorem existsUnique_coverFunction (n : ℤ) (R : W.Point) :
       rcases eq_or_ne P 0 with rfl | hP
       · simp [WeilDivisor.pointDifference]
       · simp [WeilDivisor.pointDifference, hP.symm, Ne.symm (neg_ne_zero.mpr hP)]
-    rw [← W.coe_pointEquivDegreeOnePlace_zero, WeilDivisor.coeff_pushforward_of_injective
-      (f := fun Q : W.Point ↦ (W.pointEquivDegreeOnePlace Q).val)
-      (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective), ← Point.zero_def]
+    rw [← W.coe_pointEquivDegreeOnePlace_zero, W.coeff_pushforward_pointEquivDegreeOnePlace,
+      ← Point.zero_def]
     simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul,
       hdiff, mul_zero, sub_zero]
   · let d (P Q : W.Point) : (Divisor.degree (k := F) (F := W.FunctionField)).ker :=
@@ -106,9 +114,7 @@ theorem ord_coverFunction (n : ℤ) (R P : W.Point) :
     (W.pointEquivDegreeOnePlace P).val.ord (W.coverFunction n R : W.FunctionField) =
       (WeilDivisor.coverDivisor n R (n • R)).coeff P := by
   rw [← Divisor.coeff_principal W.isFunctionField, W.principal_coverFunction,
-    WeilDivisor.coeff_pushforward_of_injective
-      (f := fun Q : W.Point ↦ (W.pointEquivDegreeOnePlace Q).val)
-      (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective)]
+    W.coeff_pushforward_pointEquivDegreeOnePlace]
 
 /-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
 the cover function has a simple zero there. -/
@@ -155,9 +161,8 @@ theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K)
       WeilDivisor.pushforward_pointDifference, Point.mapAlong_neg, Point.mapAlong_zsmul]
       using FunctionField.principal_map_eq_pushforward W σ (W.principal_coverFunction n R)
   · rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      ← map_one (FunctionField.map W σ), ← map_sub, Place.valuation_infinity]
-    rw [← Valuation.comap_apply, (W.isEquiv_comap_infinityPlace_map σ).lt_one_iff_lt_one,
-      ← Place.valuation_infinity]
+      ← map_one (FunctionField.map W σ), ← map_sub, ← Valuation.comap_apply,
+      FunctionField.comap_valuation_infinity_map]
     exact W.valuation_coverFunction_sub_one_lt n R
 
 end WeierstrassCurve.Affine
