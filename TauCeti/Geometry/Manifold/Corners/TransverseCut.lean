@@ -14,7 +14,6 @@ import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Domains cut out by transverse inequalities are manifolds with corners
