@@ -52,6 +52,13 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
   `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_le_jacobson`: `K₁(R, I) → K₁(R)` is
   injective when `SK₁(R, I)` is trivial, in particular when `I` lies in the Jacobson radical.
 
+## Implementation notes
+
+The splitting `TauCeti.idealAlgebraicK1.equivUnitsProdSpecial`, its component lemmas and
+`TauCeti.idealAlgebraicK1.detEquiv` adapt the absolute constructions
+`TauCeti.AlgebraicK1.equivUnitsProdSpecial` and `TauCeti.AlgebraicK1.detEquiv` of
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/DeterminantK1.lean` from `K₁(R)` to `K₁(R, I)`.
+
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
