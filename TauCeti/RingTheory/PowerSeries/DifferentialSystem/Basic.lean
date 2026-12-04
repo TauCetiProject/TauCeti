@@ -183,17 +183,19 @@ theorem succ_nsmul_scaledDividedSystemIterates_succ (T : R[X]) (M : Matrix ι ι
     rw [Nat.cast_succ, mul_inv_cancel₀ (by positivity)]
   rw [this, one_smul]
 
+omit [Fintype ι] [Algebra ℚ R] in
+/-- The entrywise derivative of the identity matrix vanishes. -/
+private theorem map_derivative_one : (1 : Matrix ι ι R[X]).map derivative = 0 := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
+
 /-- For the scalar system `y' = y / (1 - z)`, every scaled divided iterate is the identity. -/
 @[simp]
 theorem scaledDividedSystemIterates_one_sub_X_one (m : ℕ) :
     scaledDividedSystemIterates (1 - Polynomial.X : R[X]) (1 : Matrix ι ι R[X]) m = 1 := by
   induction m with
-  | zero => rfl
+  | zero => simp
   | succ m ih =>
-    rw [scaledDividedSystemIterates_succ, ih]
-    have h1 : (1 : Matrix ι ι R[X]).map derivative = 0 := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij]
     have h2 : (1 : Matrix ι ι R[X]) * 1 -
         ((m : R[X]) * derivative (1 - Polynomial.X : R[X])) • (1 : Matrix ι ι R[X]) =
           ((m + 1 : ℕ) : ℚ) • (1 : Matrix ι ι R[X]) := by
@@ -201,8 +203,9 @@ theorem scaledDividedSystemIterates_one_sub_X_one (m : ℕ) :
       ext i j
       by_cases hij : i = j <;> simp [hij]
       ring
-    rw [h1, smul_zero, zero_add, h2, smul_smul, Nat.cast_succ, inv_mul_cancel₀ (by positivity),
-      one_smul]
+    rw [scaledDividedSystemIterates_succ, ih, map_derivative_one, smul_zero, zero_add, h2,
+      smul_smul]
+    simp [inv_mul_cancel₀ (Nat.cast_add_one_ne_zero (R := ℚ) m)]
 
 /-- For the scalar system `y' = y`, the scaled divided iterates are `1 / m!`. -/
 @[simp]
@@ -211,12 +214,8 @@ theorem scaledDividedSystemIterates_one_one (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [scaledDividedSystemIterates_succ, ih]
-    have h1 : (((m ! : ℚ)⁻¹) • (1 : Matrix ι ι R[X])).map derivative = 0 := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij]
-    rw [h1, smul_zero, zero_add, mul_one, derivative_one, mul_zero, zero_smul, sub_zero, smul_smul,
-      Nat.factorial_succ, Nat.cast_mul, mul_inv, Nat.cast_succ]
+    simp [scaledDividedSystemIterates_succ, ih, Matrix.map_smul _ _ (derivative_smul _),
+      map_derivative_one, smul_smul, Nat.factorial_succ, mul_comm]
 
 /-- For the system `y' = 0`, that is `T = 1` and `M = 0`, every scaled divided iterate after the
 first vanishes. -/
@@ -224,58 +223,29 @@ first vanishes. -/
 theorem scaledDividedSystemIterates_one_zero_succ (m : ℕ) :
     scaledDividedSystemIterates (1 : R[X]) (0 : Matrix ι ι R[X]) (m + 1) = 0 := by
   induction m with
-  | zero =>
-    have h1 : (1 : Matrix ι ι R[X]).map derivative = 0 := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij]
-    simp [scaledDividedSystemIterates_succ, h1]
+  | zero => simp [scaledDividedSystemIterates_succ, map_derivative_one]
   | succ m ih =>
     rw [scaledDividedSystemIterates_succ, ih]
     simp
 
 /-! ### Higher derivatives of a solution -/
 
-/-- The vector `∑ⱼ Aᵢⱼ Fⱼ` of power series. -/
-private noncomputable def polyMulVec (A : Matrix ι ι R[X]) (F : ι → R⟦X⟧) (i : ι) : R⟦X⟧ :=
-  ∑ j, (A i j : R⟦X⟧) * F j
-
-omit [Algebra ℚ R] in
-private theorem polyMulVec_one (F : ι → R⟦X⟧) (i : ι) : polyMulVec 1 F i = F i := by
-  simp [polyMulVec, Matrix.one_apply, apply_ite (fun p : R[X] ↦ (p : R⟦X⟧))]
-
-omit [DecidableEq ι] [Algebra ℚ R] in
-private theorem polyMulVec_sub (A B : Matrix ι ι R[X]) (F : ι → R⟦X⟧) (i : ι) :
-    polyMulVec (A - B) F i = polyMulVec A F i - polyMulVec B F i := by
-  simp [polyMulVec, sub_mul, Finset.sum_sub_distrib]
-
-omit [DecidableEq ι] [Algebra ℚ R] in
-private theorem polyMulVec_nsmul (n : ℕ) (A : Matrix ι ι R[X]) (F : ι → R⟦X⟧) (i : ι) :
-    polyMulVec (n • A) F i = n • polyMulVec A F i := by
-  simp [polyMulVec, Finset.smul_sum, ← coeToPowerSeries.ringHom_apply, mul_assoc]
-
-omit [DecidableEq ι] [Algebra ℚ R] in
-private theorem polyMulVec_smul (p : R[X]) (A : Matrix ι ι R[X]) (F : ι → R⟦X⟧) (i : ι) :
-    polyMulVec (p • A) F i = (p : R⟦X⟧) * polyMulVec A F i := by
-  simp [polyMulVec, Finset.mul_sum, mul_assoc]
-
 omit [DecidableEq ι] [Algebra ℚ R] in
 /-- Differentiating `A F` for a solution `F` of `T F' = M F` and multiplying by `T` gives
 `(T A' + A M) F`. -/
-private theorem SolvesSystem.mul_derivative_polyMulVec (hF : SolvesSystem T M F)
-    (A : Matrix ι ι R[X]) (i : ι) :
-    (T : R⟦X⟧) * d⁄dX (polyMulVec A F i) = polyMulVec (T • A.map derivative + A * M) F i := by
-  have hAM : polyMulVec (A * M) F i = ∑ k, (A i k : R⟦X⟧) * ((T : R⟦X⟧) * d⁄dX (F k)) := by
-    simp_rw [hF _]
-    simp only [polyMulVec, Matrix.mul_apply, ← coeToPowerSeries.ringHom_apply, map_sum, map_mul,
-      Finset.sum_mul, Finset.mul_sum, mul_assoc]
-    exact Finset.sum_comm
-  have hadd : polyMulVec (T • A.map derivative + A * M) F i =
-      polyMulVec (T • A.map derivative) F i + polyMulVec (A * M) F i := by
-    simp [polyMulVec, add_mul, Finset.sum_add_distrib]
-  rw [hadd, hAM, polyMulVec_smul, polyMulVec, polyMulVec, map_sum, Finset.mul_sum, Finset.mul_sum,
+private theorem SolvesSystem.mul_derivative_mulVec (hF : SolvesSystem T M F)
+    (A : Matrix ι ι R[X]) :
+    (fun i ↦ (T : R⟦X⟧) * d⁄dX (Matrix.mulVec (A.map (↑)) F i)) =
+      Matrix.mulVec ((T • A.map derivative + A * M).map (↑)) F := by
+  have hmul : (A * M).map ((↑) : R[X] → R⟦X⟧) = A.map (↑) * M.map (↑) :=
+    Matrix.map_mul (f := coeToPowerSeries.ringHom)
+  rw [Matrix.map_add _ coe_add, Matrix.map_smul' _ _ _ coe_mul, hmul, Matrix.add_mulVec,
+    Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← solvesSystem_iff_mulVec.1 hF]
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, map_sum, Derivation.leibniz,
+    smul_eq_mul, PowerSeries.derivative_coe, Pi.add_apply, Pi.smul_apply, Finset.mul_sum,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Derivation.leibniz, smul_eq_mul, Matrix.map_apply, PowerSeries.derivative_coe]
   ring
 
 /-- For a solution `F` of `T F' = M F` over a `ℚ`-algebra, the higher derivatives are given by
@@ -284,9 +254,11 @@ the scaled divided iterates: `Tᵐ Fᵢ⁽ᵐ⁾ = m! ∑ⱼ (Pₘ)ᵢⱼ Fⱼ`.
 theorem SolvesSystem.pow_mul_iterate_derivative (hF : SolvesSystem T M F) (m : ℕ) (i : ι) :
     (T : R⟦X⟧) ^ m * (d⁄dX)^[m] (F i) =
       m ! • ∑ j, (scaledDividedSystemIterates T M m i j : R⟦X⟧) * F j := by
-  change _ = m ! • polyMulVec _ F i
-  induction m generalizing i with
-  | zero => simp [polyMulVec_one]
+  suffices h : (fun i ↦ (T : R⟦X⟧) ^ m * (d⁄dX)^[m] (F i)) =
+      m ! • Matrix.mulVec ((scaledDividedSystemIterates T M m).map (↑)) F by
+    simpa [Matrix.mulVec, dotProduct] using congrFun h i
+  induction m with
+  | zero => simp [Matrix.map_one _ coe_zero coe_one]
   | succ m ih =>
     -- `T (Tᵐ)' = m T' Tᵐ`.
     have hpow : (T : R⟦X⟧) * d⁄dX ((T : R⟦X⟧) ^ m) =
@@ -299,14 +271,25 @@ theorem SolvesSystem.pow_mul_iterate_derivative (hF : SolvesSystem T M F) (m : �
         simp only [← coeToPowerSeries.ringHom_apply, map_add, map_natCast, map_one]
         ring
     -- The recursion of the iterates, applied to `F`.
-    have key := congrArg (fun A ↦ polyMulVec A F i)
-      (succ_nsmul_scaledDividedSystemIterates_succ T M m)
-    simp only [polyMulVec_nsmul, polyMulVec_sub, polyMulVec_smul,
-      ← hF.mul_derivative_polyMulVec] at key
-    rw [Nat.factorial_succ, mul_comm (m + 1), mul_smul, key, smul_sub, ← mul_smul_comm,
-      ← mul_smul_comm, ← map_nsmul, ← ih, Function.iterate_succ_apply', Derivation.leibniz,
-      smul_eq_mul, smul_eq_mul, mul_add]
-    linear_combination -(d⁄dX)^[m] (F i) * hpow
+    have key : (m + 1) • Matrix.mulVec ((scaledDividedSystemIterates T M (m + 1)).map (↑)) F =
+        (fun i ↦ (T : R⟦X⟧) *
+          d⁄dX (Matrix.mulVec ((scaledDividedSystemIterates T M m).map (↑)) F i)) -
+        (((m : R[X]) * derivative T : R[X]) : R⟦X⟧) •
+          Matrix.mulVec ((scaledDividedSystemIterates T M m).map (↑)) F := by
+      rw [← Matrix.smul_mulVec, ← Matrix.map_smul (f := ((↑) : R[X] → R⟦X⟧)) (r := m + 1)
+          fun p ↦ map_nsmul coeToPowerSeries.ringHom (m + 1) p,
+        succ_nsmul_scaledDividedSystemIterates_succ, Matrix.map_sub _ coe_sub, Matrix.sub_mulVec,
+        Matrix.map_smul' _ _ _ coe_mul, Matrix.smul_mulVec, hF.mul_derivative_mulVec]
+    funext i
+    have hi := congrFun ih i
+    have hd := congrArg (fun f ↦ (T : R⟦X⟧) * d⁄dX f) hi
+    have hk := congrFun key i
+    simp only [Pi.smul_apply, Pi.sub_apply, Derivation.leibniz, Derivation.map_natCast,
+      smul_eq_mul, nsmul_eq_mul, mul_zero, add_zero] at hi hd hk ⊢
+    rw [Function.iterate_succ_apply', Nat.factorial_succ]
+    push_cast at hpow hk ⊢
+    linear_combination -(m ! : R⟦X⟧) * hk + hd -
+      ((m : R[X]) : R⟦X⟧) * (derivative T : R⟦X⟧) * hi - (d⁄dX)^[m] (F i) * hpow
 
 end Iterates
 

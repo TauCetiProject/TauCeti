@@ -134,8 +134,8 @@ theorem galochkinCondition_iff :
   exact ⟨Nat.pos_of_dvd_of_pos hdvd hq,
     (Nat.cast_le.2 (Nat.le_of_dvd hq hdvd)).trans hqC⟩
 
-/-- The system `T F' = 0 · F` with `T = 0` imposes no differential equation and fails Galochkin's
-condition. -/
+/-- With `T = 0` the system reads `0 = M F` and is not a differential system; Galochkin's
+condition fails for every `M`. -/
 theorem not_galochkinCondition_zero : ¬GalochkinCondition (0 : R[X]) M :=
   fun h ↦ h.ne_zero rfl
 
@@ -206,9 +206,7 @@ theorem not_galochkinCondition_one_one [Nontrivial R] [Nonempty ι] :
   have hcoeff :
       q • (scaledDividedSystemIterates (1 : R[X]) (1 : Matrix ι ι R[X]) (N + 1) i i).coeff 0 =
         algebraMap ℚ R ((q : ℚ) / (N + 1) !) := by
-    rw [scaledDividedSystemIterates_one_one, Matrix.smul_apply, Matrix.one_apply_eq,
-      AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_one_zero, div_eq_mul_inv,
-      map_mul, map_natCast, nsmul_eq_mul, Algebra.algebraMap_eq_smul_one ((N + 1)! : ℚ)⁻¹]
+    simp [div_eq_mul_inv, ← Algebra.commutes, ← Algebra.smul_def]
   have hle := factorial_le_of_isIntegral hq (hcoeff ▸ hint (N + 1) le_rfl i i 0)
   have hlt := hN (N + 1) N.le_succ
   rw [div_lt_one (by positivity)] at hlt
