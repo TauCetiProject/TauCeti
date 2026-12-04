@@ -87,7 +87,7 @@ private theorem exists_smul_eq_self_of_apply_one_zero_eq_zero {A : SL(2, ℂ)} (
     nlinarith
   set w := A 0 0 * A 0 1 / (1 - A 0 0 ^ 2) with hw
   let p := mk (WithLp.toLp 2 (w, 1)) one_pos
-  have hpw : (p : WithLp 2 (ℂ × ℝ)).fst = w := congrArg WithLp.fst (coe_mk _ _)
+  have hpw : (p : WithLp 2 (ℂ × ℝ)).fst = w := fst_mk _ _
   refine ⟨p, ext_fst_height ?_ ?_⟩
   · rw [fst_smul_of_apply_one_zero_eq_zero hc, hpw, hw]
     field_simp
@@ -107,7 +107,7 @@ private theorem exists_smul_eq_self_of_apply_one_zero_ne_zero {A : SL(2, ℂ)} (
   set t := √(4 - r ^ 2) / (2 * ‖A 1 0‖) with ht
   have htpos : 0 < t := by positivity
   let p := mk (WithLp.toLp 2 (w, t)) htpos
-  have hpw : (p : WithLp 2 (ℂ × ℝ)).fst = w := congrArg WithLp.fst (coe_mk _ _)
+  have hpw : (p : WithLp 2 (ℂ × ℝ)).fst = w := fst_mk _ _
   have hpt : height p = t := height_mk _ _
   -- `c w + d = r / 2` and `|c|² t² = 1 - r² / 4`
   have hcwd : A 1 0 * w + A 1 1 = (r / 2 : ℝ) := by

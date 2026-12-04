@@ -59,33 +59,22 @@ denominator `denom A p`. -/
 instance : ContinuousSMul SL(2, ℂ) (UpperHalfSpace ℂ) where
   continuous_smul := by
     rw [isOpenEmbedding_coe.isInducing.continuous_iff]
-    have hfun : (coe ∘ fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ q.1 • q.2) = fun q ↦ WithLp.toLp 2
-        (((q.1 0 0 * (q.2 : WithLp 2 (ℂ × ℝ)).fst + q.1 0 1) *
-          conj (q.1 1 0 * (q.2 : WithLp 2 (ℂ × ℝ)).fst + q.1 1 1) +
-          q.1 0 0 * conj (q.1 1 0) * ((height q.2 ^ 2 : ℝ) : ℂ)) / (denom q.1 q.2 : ℂ),
-        height q.2 / denom q.1 q.2) :=
-      funext fun q ↦ (WithLp.ext_iff 2).2 <| Prod.ext (fst_smul q.1 q.2)
-        ((snd_coe _).trans (height_smul q.1 q.2))
     have hc : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ (q.2 : WithLp 2 (ℂ × ℝ)) :=
       isOpenEmbedding_coe.continuous.comp continuous_snd
-    have hw : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ (q.2 : WithLp 2 (ℂ × ℝ)).fst :=
-      (WithLp.continuous_fst 2 ℂ ℝ).comp hc
     have ht : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ height q.2 :=
       ((WithLp.continuous_snd 2 ℂ ℝ).comp hc).congr fun q ↦ snd_coe q.2
-    have he (i k : Fin 2) : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ q.1 i k :=
-      (continuous_apply k).comp (SpecialLinearGroup.continuous_apply _ continuous_fst i)
     have hJ : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ denom q.1 q.2 := by
       simp only [denom_def]
-      exact (Complex.continuous_normSq.comp (((he 1 0).mul hw).add (he 1 1))).add
-        ((Complex.continuous_normSq.comp (he 1 0)).mul (ht.pow 2))
+      fun_prop
+    have hJ0 (q : SL(2, ℂ) × UpperHalfSpace ℂ) : (denom q.1 q.2 : ℂ) ≠ 0 := by
+      exact_mod_cast denom_ne_zero q.1 q.2
+    have hfun : (coe ∘ fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ q.1 • q.2) = fun q ↦
+        WithLp.toLp 2
+          (((q.1 • q.2 : UpperHalfSpace ℂ) : WithLp 2 (ℂ × ℝ)).fst, height (q.1 • q.2)) :=
+      funext fun q ↦ (WithLp.ext_iff 2).2 <| Prod.ext rfl (snd_coe _)
     rw [hfun]
-    refine (WithLp.prod_continuous_toLp 2 ℂ ℝ).comp (Continuous.prodMk ?_ ?_)
-    · exact ((((he 0 0).mul hw).add (he 0 1)).mul
-        (Complex.continuous_conj.comp (((he 1 0).mul hw).add (he 1 1))) |>.add
-        (((he 0 0).mul (Complex.continuous_conj.comp (he 1 0))).mul
-          (Complex.continuous_ofReal.comp (ht.pow 2)))).div
-        (Complex.continuous_ofReal.comp hJ) fun q ↦ by exact_mod_cast denom_ne_zero q.1 q.2
-    · exact ht.div hJ fun q ↦ denom_ne_zero q.1 q.2
+    simp only [fst_smul, height_smul]
+    fun_prop (disch := first | exact hJ0 | exact fun q ↦ denom_ne_zero q.1 q.2)
 
 /-- The Möbius action of `PSL(2, ℂ)` on `ℍ³` is jointly continuous, since that of `SL(2, ℂ)` is
 and `SL(2, ℂ) → PSL(2, ℂ)` is an open quotient map. -/
@@ -115,10 +104,10 @@ theorem cosh_dist_smul_j (A : SL(2, ℂ)) :
     simp [denom_def]
   have hJpos := denom_pos A j
   rw [hJ] at hJpos
-  rw [cosh_dist, WithLp.prod_dist_eq_of_L2, sq_sqrt (by positivity), height_smul, height_j, hJ,
-    fst_smul, fst_j, snd_coe, snd_coe, height_smul, height_j, hJ]
-  simp only [Complex.sq_norm, Complex.dist_eq, Real.dist_eq, mul_zero, zero_add, one_pow,
-    Complex.ofReal_one, mul_one, sub_zero, sq_abs, Complex.normSq_div, Complex.normSq_ofReal]
+  rw [cosh_dist, WithLp.prod_dist_eq_of_L2, sq_sqrt (by positivity)]
+  simp only [height_smul, height_j, hJ, fst_smul, fst_j, snd_coe, Complex.sq_norm,
+    Complex.dist_eq, Real.dist_eq, mul_zero, zero_add, one_pow, Complex.ofReal_one, mul_one,
+    sub_zero, sq_abs, Complex.normSq_div, Complex.normSq_ofReal]
   rw [eq_sub_of_add_eq hL]
   field_simp
   ring

@@ -316,7 +316,7 @@ def j : UpperHalfSpace ℂ :=
 
 @[simp]
 theorem fst_j : (j : WithLp 2 (ℂ × ℝ)).fst = 0 :=
-  congrArg WithLp.fst (coe_mk _ _)
+  fst_mk _ _
 
 @[simp]
 theorem height_j : height j = 1 :=
