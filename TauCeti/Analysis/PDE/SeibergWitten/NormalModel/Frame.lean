@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Subsingleton
 
 /-!
 # The frame intertwiners of the normal model
@@ -134,9 +135,8 @@ def normalModelFrame (u₀ : positiveHalfSpinors o ρ) :
     (congrFun (familyNormalModelSpinor_add u₀ (fun _ ↦ p.1) (fun _ ↦ q.1) (fun _ ↦ p.2)
       (fun _ ↦ q.2)) 0)
   map_smul' c p := by
-    refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_) ?_
-    · rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-      simp only [familyNormalModelConnection_apply, Prod.smul_fst, Prod.smul_snd,
+    refine Prod.ext (ContinuousAlternatingMap.ext_of_subsingleton fun v ↦ ?_) ?_
+    · simp only [familyNormalModelConnection_apply, Prod.smul_fst, Prod.smul_snd,
         PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, Prod.smul_mk,
         ContinuousAlternatingMap.smul_apply]
       ring
@@ -211,16 +211,11 @@ coordinates of the value `normalModelFrame e u₀ (ξ, η)` are `(ξ, η)`. -/
 theorem normalModelFrameCoord_normalModelFrame (hu₀₁ : ‖u₀‖ = 1)
     (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
     normalModelFrameCoord e u₀ (normalModelFrame e u₀ p) = p := by
-  have hon := orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hu₀ hρ hu₀₁
-  have hi := orthonormal_iff_ite.1 hon
-  have h00 : ⟪u₀, u₀⟫_ℂ = 1 := by simpa using hi 0 0
-  have h01 : ⟪u₀, pairedSpinor e u₀⟫_ℂ = 0 := by simpa using hi 0 1
-  have h10 : ⟪pairedSpinor e u₀, u₀⟫_ℂ = 0 := by simpa using hi 1 0
-  have h11 : ⟪pairedSpinor e u₀, pairedSpinor e u₀⟫_ℂ = 1 := by simpa using hi 1 1
+  have h01 := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hρ hu₀
   obtain ⟨ξ, η⟩ := p
   simp only [normalModelFrameCoord_apply, normalModelFrame_apply_fst_apply,
-    normalModelFrame_apply_snd, inner_add_right, inner_smul_right, h00, h01, h10, h11,
-    e.inner_eq_ite]
+    normalModelFrame_apply_snd, inner_add_right, inner_smul_right, h01, inner_eq_zero_symm.1 h01,
+    inner_pairedSpinor_pairedSpinor hQ hρ, inner_self_eq_one_of_norm_eq_one hu₀₁, e.inner_eq_ite]
   congr 1 <;> ext i <;> fin_cases i <;> simp
 
 /-- **The frame map inverts the frame coordinates**: when `W⁺` has rank two, every value `(b', ζ)`
@@ -232,9 +227,8 @@ theorem normalModelFrame_normalModelFrameCoord (hW : finrank ℂ (positiveHalfSp
   obtain ⟨β, ζ⟩ := q
   obtain ⟨f, rfl⟩ := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
     (0 : Fin 1)).surjective β
-  refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_) ?_
-  · rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-    have h := congrArg f (e.sum_repr' (v 0))
+  refine Prod.ext (ContinuousAlternatingMap.ext_of_subsingleton fun v ↦ ?_) ?_
+  · have h := congrArg f (e.sum_repr' v)
     simp only [Fin.sum_univ_four] at h
     simp only [normalModelFrame_apply_fst_apply, normalModelFrameCoord_apply]
     simp [← h, real_inner_comm]
@@ -251,12 +245,10 @@ theorem sum_sq_add_norm_sq_div_four_normalModelFrame (hu₀₁ : ‖u₀‖ = 1)
     (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
     ∑ k, (normalModelFrame e u₀ p).1 (fun _ ↦ e k) ^ 2 + ‖(normalModelFrame e u₀ p).2‖ ^ 2 / 4 =
       ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 := by
-  have hon := orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hu₀ hρ hu₀₁
-  have h01 : ⟪u₀, pairedSpinor e u₀⟫_ℂ = 0 := by simpa using (orthonormal_iff_ite.1 hon) 0 1
-  have h1 : ‖pairedSpinor e u₀‖ = 1 := by rw [norm_pairedSpinor hQ hρ, hu₀₁]
+  have h01 := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hρ hu₀
   rw [normalModelFrame_apply_snd, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
     (by rw [inner_smul_left, inner_smul_right, h01, mul_zero, mul_zero]), norm_smul, norm_smul,
-    hu₀₁, h1, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+    norm_pairedSpinor hQ hρ, hu₀₁, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   simp [e.inner_eq_ite, Fin.sum_univ_four, ← sq, mul_pow, Complex.sq_norm, Complex.normSq_apply]
   ring
 
@@ -297,9 +289,8 @@ theorem familyNormalModel_eq_normalModelFrame (u₀ : positiveHalfSpinors o ρ)
     (familyNormalModelConnection e Ξ Η y, familyNormalModelSpinor e u₀ Ξ Η y) =
       normalModelFrame e u₀ (Ξ (baseCoord e y, normalCoord e y),
         Η (baseCoord e y, normalCoord e y)) := by
-  refine Prod.ext (ContinuousAlternatingMap.ext fun v ↦ ?_) ?_
-  · rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-    simp
+  refine Prod.ext (ContinuousAlternatingMap.ext_of_subsingleton fun v ↦ ?_) ?_
+  · simp
   · simp [familyNormalModelSpinor_apply, normalModelFrame_apply_snd, Vortex.sectionValue_apply]
 
 variable (e) in

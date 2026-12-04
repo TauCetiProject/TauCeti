@@ -98,7 +98,8 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
   `TauCeti.SeibergWitten.sum_apply_smul_ι_apply_eq_zero_iff_of_cliffordProjection_apply_eq_self`:
   it vanishes exactly when both `∂bar`-components vanish, that is when the covector is complex
   linear.
-* `TauCeti.SeibergWitten.pairedSpinor`, `TauCeti.SeibergWitten.norm_pairedSpinor` and
+* `TauCeti.SeibergWitten.pairedSpinor`, `TauCeti.SeibergWitten.norm_pairedSpinor`,
+  `TauCeti.SeibergWitten.inner_pairedSpinor_pairedSpinor` and
   `TauCeti.SeibergWitten.inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self`: the
   paired spinor completes `u₀` to a unitary frame.
 * `orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self` and
@@ -381,6 +382,11 @@ theorem norm_pairedSpinor (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (�
     (u₀ : positiveHalfSpinors o ρ) : ‖pairedSpinor e u₀‖ = ‖u₀‖ := by
   rw [← Submodule.norm_coe, coe_pairedSpinor, norm_map_ι_apply hQ hρ, norm_map_ι_apply hQ hρ,
     e.orthonormal.1 2, e.orthonormal.1 0, one_mul, one_mul, Submodule.norm_coe]
+
+/-- The paired spinor has the self inner product of `u₀`. -/
+theorem inner_pairedSpinor_pairedSpinor (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (u₀ : positiveHalfSpinors o ρ) : ⟪pairedSpinor e u₀, pairedSpinor e u₀⟫_ℂ = ⟪u₀, u₀⟫_ℂ := by
+  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, norm_pairedSpinor hQ hρ]
 
 section Canonical
 
