@@ -65,35 +65,39 @@ private theorem mixed_labels (v : W.Vertex) (h : ¬ W.IsRetainedVertex v)
     (0 < W.edgeLabel (W.ends (v, 1)).1 ∧ W.edgeLabel (W.ends (v, 2)).1 = 0) ∨
     (W.edgeLabel (W.ends (v, 1)).1 = 0 ∧ 0 < W.edgeLabel (W.ends (v, 2)).1) := by
   have hadd := W.isLabeling.add_eq v
-  have hboth : ¬ (0 < W.edgeLabel (W.ends (v, 1)).1 ∧
-      0 < W.edgeLabel (W.ends (v, 2)).1) := by
-    rintro ⟨h₁, h₂⟩
-    apply h
-    intro i
-    fin_cases i <;> simp at * <;> omega
-  obtain ⟨i, hi⟩ := hp
-  fin_cases i <;> simp at * <;> omega
+  rw [W.isRetainedVertex_iff] at h
+  simp only [Fin.forall_fin_succ, Fin.forall_fin_zero, Fin.exists_fin_succ, Fin.exists_fin_zero,
+    Fin.succ_zero_eq_one, Fin.succ_one_eq_two, and_true, or_false] at h hp
+  omega
+
+/-- Slot zero supplies the odd orientation and the other positive slot supplies its opposite. -/
+private theorem existsUnique_smoothing_slot (v : W.Vertex) (h : ¬ W.IsRetainedVertex v)
+    (hp : ∃ i : Fin 3, 0 < W.edgeLabel (W.ends (v, i)).1) (b : Bool) :
+    ∃! i : Fin 3, 0 < W.edgeLabel (W.ends (v, i)).1 ∧ (W.ends (v, i)).2 = b := by
+  have hm := W.mixed_labels v h hp
+  by_cases hb : b = (W.ends (v, 0)).2
+  · have hadd := W.isLabeling.add_eq v
+    refine ⟨0, ⟨by omega, hb.symm⟩, fun j hj ↦ ?_⟩
+    exact (W.ends_snd_eq_ends_zero_snd_iff v j).mp (hj.2.trans hb)
+  · have hne : b ≠ !(!(W.ends (v, 0)).2) := by simpa only [Bool.not_not] using hb
+    have hb' := (Bool.ne_not.mp hne).symm
+    rcases hm with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    · refine ⟨1, ⟨h₁, (W.orientation_one v).trans hb'⟩, fun j hj ↦ ?_⟩
+      fin_cases j
+      · exact (hb hj.2.symm).elim
+      · rfl
+      · exact (Nat.not_lt_zero _ (h₂ ▸ hj.1)).elim
+    · refine ⟨2, ⟨h₂, (W.orientation_two v).trans hb'⟩, fun j hj ↦ ?_⟩
+      fin_cases j
+      · exact (hb hj.2.symm).elim
+      · exact (Nat.not_lt_zero _ (h₁ ▸ hj.1)).elim
+      · rfl
 
 /-- At a bivalent smoothing vertex there is one positive end of each orientation. -/
 private theorem existsUnique_smoothing_end (v : W.Vertex) (h : ¬ W.IsRetainedVertex v)
     (hp : ∃ i : Fin 3, 0 < W.edgeLabel (W.ends (v, i)).1) (b : Bool) :
     ∃! e : W.PositiveEdge, W.incident (e.val, b) = v := by
-  obtain ⟨i, hi, huniq⟩ : ∃! i : Fin 3,
-      0 < W.edgeLabel (W.ends (v, i)).1 ∧ (W.ends (v, i)).2 = b := by
-    have hadd := W.isLabeling.add_eq v
-    rcases W.mixed_labels v h hp with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-      cases hb : (W.ends (v, 0)).2 <;> cases b
-    all_goals
-      first
-      | refine ⟨0, ⟨by omega, hb⟩, ?_⟩
-        intro j hj
-        fin_cases j <;> simp_all
-      | refine ⟨1, ⟨h₁, by simp [hb]⟩, ?_⟩
-        intro j hj
-        fin_cases j <;> simp_all
-      | refine ⟨2, ⟨h₂, by simp [hb]⟩, ?_⟩
-        intro j hj
-        fin_cases j <;> simp_all
+  obtain ⟨i, hi, huniq⟩ := W.existsUnique_smoothing_slot v h hp b
   refine ⟨⟨(W.ends (v, i)).1, hi.1⟩, ?_, ?_⟩
   · exact (W.toClosedWeb.incident_eq_iff _ _).mpr ⟨i, Prod.ext rfl hi.2⟩
   · intro e he
@@ -415,11 +419,11 @@ def smoothingComponentEquiv : W.SmoothingComponent ≃ V.SmoothingComponent :=
 
 @[simp] theorem smoothingLabel_smoothingComponentEquiv (c : W.SmoothingComponent) :
     V.smoothingLabel (f.smoothingComponentEquiv c) = W.smoothingLabel c := by
-  induction c using Quot.inductionOn
-  rename_i e
-  apply PNat.coe_inj.mp
-  rw [← W.smoothingComponent_eq_mk e, f.smoothingComponentEquiv_smoothingComponent]
-  simp
+  induction c using Quot.inductionOn with
+  | _ e =>
+    apply PNat.coe_inj.mp
+    rw [← W.smoothingComponent_eq_mk e, f.smoothingComponentEquiv_smoothingComponent]
+    simp
 
 /-- Smoothing components have the same endpoints after a labelled-web isomorphism. -/
 @[simp] theorem hasSmoothingEndpoint_smoothingComponentEquiv (c : W.SmoothingComponent) (b : Bool) :
@@ -474,22 +478,34 @@ theorem eraseZeroLabels_circle_inr
     f.eraseZeroLabels.circle (Sum.inr c) =
       Sum.inr ⟨f.smoothingComponentEquiv c.val, by simpa using c.property⟩ := (rfl)
 
-private theorem smoothingComponentEquiv_refl_apply (c : W.SmoothingComponent) :
-    (Iso.refl W).smoothingComponentEquiv c = c := by
+/-- The identity web isomorphism induces the identity on smoothing components. -/
+theorem smoothingComponentEquiv_refl (W : LabeledClosedWeb.{u} ℕ) :
+    (Iso.refl W).smoothingComponentEquiv = Equiv.refl W.SmoothingComponent := by
+  ext c : 1
   induction c using Quot.inductionOn with
   | _ e =>
     rw [← W.smoothingComponent_eq_mk e, smoothingComponentEquiv_smoothingComponent]
     simp only [refl_toIso, ClosedWeb.Iso.refl_edge, Equiv.refl_apply]
 
-private theorem smoothingComponentEquiv_trans_apply {U : LabeledClosedWeb ℕ} (g : V.Iso U)
-    (c : W.SmoothingComponent) :
-    (f.trans g).smoothingComponentEquiv c =
-      g.smoothingComponentEquiv (f.smoothingComponentEquiv c) := by
+/-- The equivalence on smoothing components preserves composition of web isomorphisms. -/
+theorem smoothingComponentEquiv_trans {U : LabeledClosedWeb ℕ} (g : V.Iso U) :
+    (f.trans g).smoothingComponentEquiv =
+      f.smoothingComponentEquiv.trans g.smoothingComponentEquiv := by
+  ext c : 1
   induction c using Quot.inductionOn with
   | _ e =>
     rw [← W.smoothingComponent_eq_mk e]
     simp only [smoothingComponentEquiv_smoothingComponent, trans_toIso,
       ClosedWeb.Iso.trans_edge, Equiv.trans_apply]
+
+/-- The inverse web isomorphism induces the inverse equivalence on smoothing components. -/
+theorem smoothingComponentEquiv_symm :
+    f.symm.smoothingComponentEquiv = f.smoothingComponentEquiv.symm := by
+  calc
+    _ = f.symm.smoothingComponentEquiv.trans
+        (f.smoothingComponentEquiv.trans f.smoothingComponentEquiv.symm) := by simp
+    _ = _ := by rw [← Equiv.trans_assoc, ← smoothingComponentEquiv_trans,
+      Iso.symm_trans_self, smoothingComponentEquiv_refl, Equiv.refl_trans]
 
 /-- Erasing the identity gives the identity of the erased web. -/
 @[simp] theorem eraseZeroLabels_refl (W : LabeledClosedWeb.{u} ℕ) :
@@ -504,14 +520,14 @@ private theorem smoothingComponentEquiv_trans_apply {U : LabeledClosedWeb ℕ} (
   · apply Equiv.ext
     intro c
     apply Subtype.ext
-    rw [eraseZeroLabels_edge, smoothingComponentEquiv_refl_apply]
+    rw [eraseZeroLabels_edge, smoothingComponentEquiv_refl]
     simp only [refl_toIso, ClosedWeb.Iso.refl_edge, Equiv.refl_apply]
   · apply Equiv.ext
     rintro (c | c)
     · rw [eraseZeroLabels_circle_inl]
       simp only [refl_toIso, ClosedWeb.Iso.refl_circle, Equiv.refl_apply]
     · rw [eraseZeroLabels_circle_inr]
-      simp only [smoothingComponentEquiv_refl_apply, refl_toIso, ClosedWeb.Iso.refl_circle,
+      simp only [smoothingComponentEquiv_refl, refl_toIso, ClosedWeb.Iso.refl_circle,
         Equiv.refl_apply]
 
 /-- Erasure preserves composition of labelled-web isomorphisms. -/
@@ -530,13 +546,13 @@ private theorem smoothingComponentEquiv_trans_apply {U : LabeledClosedWeb ℕ} (
     apply Subtype.ext
     simp only [trans_toIso, ClosedWeb.Iso.trans_edge, Equiv.trans_apply]
     rw [eraseZeroLabels_edge, eraseZeroLabels_edge, eraseZeroLabels_edge,
-      smoothingComponentEquiv_trans_apply]
+      smoothingComponentEquiv_trans, Equiv.trans_apply]
   · apply Equiv.ext
     rintro (c | c) <;> simp only [trans_toIso, ClosedWeb.Iso.trans_circle, Equiv.trans_apply]
     · rw [eraseZeroLabels_circle_inl, eraseZeroLabels_circle_inl, eraseZeroLabels_circle_inl]
       simp only [trans_toIso, ClosedWeb.Iso.trans_circle, Equiv.trans_apply]
     · rw [eraseZeroLabels_circle_inr, eraseZeroLabels_circle_inr, eraseZeroLabels_circle_inr]
-      exact congrArg Sum.inr (Subtype.ext (smoothingComponentEquiv_trans_apply f g c.val))
+      simp only [smoothingComponentEquiv_trans, Equiv.trans_apply]
 
 /-- Erasure preserves inverse labelled-web isomorphisms. -/
 @[simp] theorem eraseZeroLabels_symm : f.symm.eraseZeroLabels = f.eraseZeroLabels.symm := by
@@ -668,14 +684,13 @@ theorem hasSmoothingEndpoint_sum_iff (c : (W.sum V).SmoothingComponent) (b : Boo
       (fun x ↦ Sum.inl (W.smoothingComponent x) = e c ∧ W.IsRetainedVertex (W.incident (x.val, b)))
       (fun x ↦ Sum.inr (V.smoothingComponent x) = e c ∧ V.IsRetainedVertex (V.incident (x.val, b))))
     (by
+      -- The subtype-sum equivalence computes to the corresponding injection on each edge.
       rintro ⟨x | x, hx⟩
-      · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inl, isRetainedVertex_sum_inl]
-        rw [W.smoothingComponentSumEquiv_smoothingComponent_inl V
-          (⟨x, hx⟩ : W.PositiveEdge)]
+      · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inl, isRetainedVertex_sum_inl,
+          W.smoothingComponentSumEquiv_smoothingComponent_inl V (⟨x, hx⟩ : W.PositiveEdge)]
         rfl
-      · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inr, isRetainedVertex_sum_inr]
-        rw [W.smoothingComponentSumEquiv_smoothingComponent_inr V
-          (⟨x, hx⟩ : V.PositiveEdge)]
+      · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inr, isRetainedVertex_sum_inr,
+          W.smoothingComponentSumEquiv_smoothingComponent_inr V (⟨x, hx⟩ : V.PositiveEdge)]
         rfl)
   rw [hh, Sum.exists]
   rcases W.smoothingComponentSumEquiv V c with d | d <;> simp
@@ -683,20 +698,17 @@ theorem hasSmoothingEndpoint_sum_iff (c : (W.sum V).SmoothingComponent) (b : Boo
 theorem smoothingLabel_sum (c : (W.sum V).SmoothingComponent) :
     (W.sum V).smoothingLabel c =
       Sum.elim W.smoothingLabel V.smoothingLabel (W.smoothingComponentSumEquiv V c) := by
-  induction c using Quot.inductionOn
-  rename_i e
-  rw [← (W.sum V).smoothingComponent_eq_mk e]
-  rcases e with ⟨e | e, he⟩
-  · rw [W.smoothingComponentSumEquiv_smoothingComponent_inl V ⟨e, he⟩]
-    apply PNat.coe_inj.mp
-    rw [Sum.elim_inl, (W.sum V).smoothingLabel_smoothingComponent ⟨Sum.inl e, he⟩,
-      W.smoothingLabel_smoothingComponent ⟨e, he⟩, W.sum_edgeLabel V]
-    exact Sum.elim_inl W.edgeLabel V.edgeLabel e
-  · rw [W.smoothingComponentSumEquiv_smoothingComponent_inr V ⟨e, he⟩]
-    apply PNat.coe_inj.mp
-    rw [Sum.elim_inr, (W.sum V).smoothingLabel_smoothingComponent ⟨Sum.inr e, he⟩,
-      V.smoothingLabel_smoothingComponent ⟨e, he⟩, W.sum_edgeLabel V]
-    exact Sum.elim_inr W.edgeLabel V.edgeLabel e
+  apply PNat.coe_inj.mp
+  induction c using Quot.inductionOn with
+  | _ e =>
+    rw [← (W.sum V).smoothingComponent_eq_mk e]
+    rcases e with ⟨e | e, he⟩
+    · rw [W.smoothingComponentSumEquiv_smoothingComponent_inl V ⟨e, he⟩, Sum.elim_inl,
+        smoothingLabel_smoothingComponent, smoothingLabel_smoothingComponent]
+      exact W.sum_edgeLabel V (Sum.inl e)
+    · rw [W.smoothingComponentSumEquiv_smoothingComponent_inr V ⟨e, he⟩, Sum.elim_inr,
+        smoothingLabel_smoothingComponent, smoothingLabel_smoothingComponent]
+      exact W.sum_edgeLabel V (Sum.inr e)
 
 private def erasureVertexSumEquiv : (W.sum V).ErasedVertex ≃ W.ErasedVertex ⊕ V.ErasedVertex :=
   Equiv.subtypeSum.trans (Equiv.sumCongr
@@ -823,10 +835,14 @@ def eraseZeroLabelsSumIso : (W.sum V).eraseZeroLabels.Iso (W.eraseZeroLabels.sum
     cases W.erasureEdgeSumEquiv V c <;> rfl
   circleLabel_circle := by
     rintro (⟨c | c, hc⟩ | c)
-    · rw [W.erasureCircleSumEquiv_apply_original_inl V ⟨c, hc⟩, sum_circleLabel]
-      rfl
-    · rw [W.erasureCircleSumEquiv_apply_original_inr V ⟨c, hc⟩, sum_circleLabel]
-      rfl
+    · rw [W.erasureCircleSumEquiv_apply_original_inl V ⟨c, hc⟩, sum_circleLabel, Sum.elim_inl]
+      apply PNat.coe_inj.mp
+      rw [W.eraseZeroLabels_circleLabel_inl, (W.sum V).eraseZeroLabels_circleLabel_inl,
+        W.sum_circleLabel, Sum.elim_inl]
+    · rw [W.erasureCircleSumEquiv_apply_original_inr V ⟨c, hc⟩, sum_circleLabel, Sum.elim_inr]
+      apply PNat.coe_inj.mp
+      rw [V.eraseZeroLabels_circleLabel_inl, (W.sum V).eraseZeroLabels_circleLabel_inl,
+        W.sum_circleLabel, Sum.elim_inr]
     · have h := W.smoothingLabel_sum V c.val
       rcases hc : W.smoothingComponentSumEquiv V c.val with d | d
       · rw [W.erasureCircleSumEquiv_apply_smoothed_inl V c hc]
@@ -956,8 +972,10 @@ def eraseZeroLabelsReverseIso : W.reverse.eraseZeroLabels.Iso W.eraseZeroLabels.
   edgeLabel_edge c := (W.smoothingLabel_reverse c.val).symm
   circleLabel_circle := by
     rintro (c | c)
-    · rw [Equiv.sumCongr_apply, Sum.map_inl, Equiv.refl_apply]
-      rfl
+    · rw [Equiv.sumCongr_apply, Sum.map_inl, Equiv.refl_apply, reverse_circleLabel]
+      apply PNat.coe_inj.mp
+      rw [W.eraseZeroLabels_circleLabel_inl, W.reverse.eraseZeroLabels_circleLabel_inl,
+        W.reverse_circleLabel]
     · rw [Equiv.sumCongr_apply, Sum.map_inr, Equiv.subtypeEquiv_apply]
       exact (W.smoothingLabel_reverse c.val).symm
 
