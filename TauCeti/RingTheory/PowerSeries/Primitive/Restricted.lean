@@ -8,14 +8,18 @@ module
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
-# The formal primitive and the unit Gauss norm
+# The formal primitive and restricted power series
 
-Using `PowerSeries.coeff_primitive`, `PowerSeries.exists_isRestricted_not_isRestricted_primitive`
-exhibits a series restricted on the closed unit disc whose normalised formal primitive is not.
-The input coefficient family is extended by zero using `Filter.Tendsto.extend_cofinite`.
+When `1 < p` and `‖(p : K)‖ < 1`, `PowerSeries.exists_isRestricted_not_isRestricted_primitive`
+shows that the formal primitive over a nontrivial normed `ℚ`-algebra does not preserve
+`PowerSeries.IsRestricted 1`. For a nontrivial normed commutative ring satisfying the same bound,
+`PowerSeries.exists_isRestricted_not_exists_isRestricted_derivative_eq` gives a restricted series
+on the closed unit disc with no restricted antiderivative. This obstruction to termwise integration
+motivates Coleman integration; see Besser, *Heidelberg lectures on Coleman integration*, §1.3.2.
 -/
 
 public section
@@ -67,5 +71,30 @@ theorem exists_isRestricted_not_isRestricted_primitive {K : Type*} [NormedRing K
     simpa only [Function.comp_def, hprim] using hlim.comp hpow.tendsto_atTop
   exact (norm_ne_zero_iff.mpr (one_ne_zero : (1 : K) ≠ 0))
     (tendsto_nhds_unique tendsto_const_nhds hconst)
+
+/-- If `1 < p` and the image of `p` in a nontrivial normed commutative ring has norm less than
+one, there is a restricted series on the closed unit disc with no restricted antiderivative.
+See Besser, *Heidelberg lectures on Coleman integration*, §1.3.2. -/
+theorem exists_isRestricted_not_exists_isRestricted_derivative_eq {K : Type*}
+    [NormedCommRing K] [Nontrivial K] {p : ℕ} (hp : 1 < p) (hpnorm : ‖(p : K)‖ < 1) :
+    ∃ f : K⟦X⟧, f.IsRestricted 1 ∧ ¬ ∃ g : K⟦X⟧, g.IsRestricted 1 ∧ d⁄dX g = f := by
+  by_contra! hsurj
+  have hunit (n : ℕ) : IsUnit ((n : K) + 1) := by
+    obtain ⟨g, -, hg⟩ := hsurj (monomial n 1) (isRestricted_monomial 1 n 1)
+    have hcoeff : coeff n (d⁄dX g) = 1 := by rw [hg, coeff_monomial]; simp
+    rw [coeff_derivative] at hcoeff
+    exact isUnit_iff_exists_inv'.2 ⟨coeff (n + 1) g, hcoeff⟩
+  have hden (z : Submonoid.pos ℤ) : IsUnit (Int.castRingHom K z) := by
+    obtain ⟨n, hn⟩ : ∃ n : ℕ, (z : ℤ) = (n : ℤ) + 1 := by
+      have hz : 0 < (z : ℤ) := z.prop
+      exact ⟨((z : ℤ) - 1).toNat, by lia⟩
+    simpa only [hn, map_add, map_natCast, map_one]
+      using hunit n
+  let : Algebra ℚ K := (IsLocalization.lift (S := ℚ) hden).toAlgebra
+  obtain ⟨f, -, -, hf, hprimitive⟩ := exists_isRestricted_not_isRestricted_primitive hp hpnorm
+  obtain ⟨g, hg, rfl⟩ := hsurj f hf
+  apply hprimitive
+  rw [primitive_derivative]
+  exact hg.sub (isRestricted_C 1 (constantCoeff g))
 
 end PowerSeries
