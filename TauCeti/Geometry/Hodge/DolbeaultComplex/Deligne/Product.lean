@@ -149,12 +149,12 @@ theorem deligneConeMul_mem [SetLike.GradedMul 𝒜] {p q n m : ℤ} {x y : A × 
     (DolbeaultComplex.hodgeFiltrationPiece_le_totalPiece p n hf)
   have hrf' := add_mem (DolbeaultComplex.mem_twistPiece.1 hr').1
     (DolbeaultComplex.hodgeFiltrationPiece_le_totalPiece q m hf')
-  have h₁ := mul_mem_totalPiece hω hrf'
-  have h₂ := mul_mem_totalPiece hrf hω'
+  have h₁ := DolbeaultComplex.mul_mem_totalPiece hω hrf'
+  have h₂ := DolbeaultComplex.mul_mem_totalPiece hrf hω'
   rw [show n - 1 + m = n + m - 1 by ring] at h₁
   rw [show n + (m - 1) = n + m - 1 by ring] at h₂
   refine DolbeaultComplex.mem_deligneConePiece.2 ⟨mul_mem_twistPiece hr hr',
-    mul_mem_hodgeFiltrationPiece hf hf', ?_⟩
+    DolbeaultComplex.mul_mem_hodgeFiltrationPiece hf hf', ?_⟩
   rw [deligneConeMul_apply]
   exact Submodule.smul_mem _ _ (add_mem h₁ (Submodule.smul_of_tower_mem _ _ h₂))
 
@@ -266,7 +266,7 @@ section Formulas
 variable [SetLike.GradedMul 𝒜]
 
 omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [SetLike.GradedMul 𝒜] in
-/-- Twice the projection to `A_ℝ(p)` of `ρ(x) + 2 π_Qbar d x` is `2 ρ(x)`, for `x` in the real twist
+/-- The projection to `A_ℝ(p)` of `ρ(x) + 2 π_Qbar d x` is `2 ρ(x)`, for `x` in the real twist
 `A_ℝ(p - 1)`, where `ρ(x) = π_Qbar d x - π_Q d x`. -/
 private theorem twistProj_mixedDiff_add {p : ℤ} {x : A} (hx : x ∈ X.conj.twist (p - 1)) :
     X.conj.twistProj p ((supportedProj 𝒜 {i | p ≤ i.1 ∧ i.2 < p} (X.d x) -
@@ -306,10 +306,9 @@ private theorem twistProj_supportedProj_deligneConeMul {p q : ℤ} {x y a b a' b
   have e₂ := X.twistProj_mul_of_mem_twist_right hy p (a + 2 • b)
   rw [show p - 1 + q = p + q - 1 by ring, ha'] at e₁
   rw [show p + (q - 1) = p + q - 1 by ring, ha] at e₂
-  rw [supportedProj_eq_self hL, LinearMap.map_smul_of_tower, map_add, map_zsmul_unit, e₁, e₂,
-    mul_smul_comm, smul_mul_assoc, smul_comm n.negOnePow (2 : ℕ), ← smul_add,
-    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, Nat.cast_ofNat, inv_mul_cancel₀ two_ne_zero, one_smul,
-    add_comm]
+  rw [supportedProj_eq_self hL, LinearMap.map_smul_of_tower, map_add, map_zsmul_unit, e₁, e₂]
+  rcases Int.units_eq_one_or n.negOnePow with h | h <;>
+    simp only [h, one_smul, Units.neg_smul, mul_smul_comm, smul_mul_assoc] <;> module
 
 /-- Burgos's formula below both critical degrees: for `x ∈ Dⁿ(A, p)` and `y ∈ Dᵐ(A, q)` with
 `n < 2p` and `m < 2q`, `x • y = (-1) ^ n ρ(x) y + x ρ(y)`, where `ρ(x) = π_Qbar d x - π_Q d x`
@@ -370,9 +369,8 @@ theorem deligneMul_two_mul_sub_one {p q : ℤ} {x y : A} (hx : x ∈ X.delignePi
     abel
   rw [deligneMul_of_lt_of_lt (by omega) (by omega) hx hy,
     key (DolbeaultComplex.mem_delignePiece_two_mul_sub_one_iff.1 hx).1,
-    key (DolbeaultComplex.mem_delignePiece_two_mul_sub_one_iff.1 hy).1, Int.negOnePow_sub,
-    Int.negOnePow_two_mul, Int.negOnePow_one, one_mul, Units.neg_smul, one_smul, sub_mul,
-    mul_sub]
+    key (DolbeaultComplex.mem_delignePiece_two_mul_sub_one_iff.1 hy).1]
+  simp [Int.negOnePow_sub, Int.negOnePow_two_mul, sub_mul, mul_sub]
   abel
 
 /-- Burgos's formula from both critical degrees on: for `x ∈ Dⁿ(A, p)` and `y ∈ Dᵐ(A, q)` with
@@ -448,22 +446,12 @@ theorem mem_delignePiece_zero_zero (he : e ∈ 𝒜 (0, 0)) (he' : X.conj.toEqui
   refine ⟨Submodule.mem_iSup_of_mem ⟨(0, 0), by simp⟩ he, ?_⟩
   rw [Conjugation.mem_twist, Int.negOnePow_zero, one_smul, he']
 
-omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [DirectSum.Decomposition 𝒜] in
-/-- A vector of type `(0, 0)` has total degree `0`. -/
-private theorem mem_totalPiece_zero (he : e ∈ 𝒜 (0, 0)) : e ∈ DolbeaultComplex.totalPiece 𝒜 0 :=
-  DolbeaultComplex.mem_totalPiece.2 (Submodule.mem_iSup_of_mem
-    (⟨(0, 0), by simp⟩ : {i : ℤ × ℤ | i.1 + i.2 = 0}) he)
-
 omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- A left multiplicative identity `e` of type `(0, 0)` is a cocycle of `D(A, 0)`. -/
 theorem deligneDiff_eq_zero_of_mul_eq (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
     X.deligneDiff 0 0 e = 0 := by
-  have hde : X.d e ∈ DolbeaultComplex.totalPiece 𝒜 1 := by
-    simpa using DolbeaultComplex.d_mem_totalPiece (X := X.toDolbeaultComplex)
-      (mem_totalPiece_zero he)
-  have hd : X.d e * e = X.d e := by
-    rw [X.mul_comm_of_mem_totalPiece (mem_totalPiece_zero he) hde, zero_mul, Int.negOnePow_zero,
-      one_smul, hl]
+  have hd := X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.d_mem_totalPiece
+    (X := X.toDolbeaultComplex) (DolbeaultComplex.mem_totalPiece_of_mem he))
   have h := X.d_mul he e
   rw [hl, hd, zero_add, Int.negOnePow_zero, one_smul, hl, left_eq_add] at h
   rw [DolbeaultComplex.deligneDiff_of_le (by norm_num), h]
@@ -479,20 +467,16 @@ theorem deligneMul_eq_left_of_mul_eq {q m : ℤ} {y : A} (he : e ∈ 𝒜 (0, 0)
   rcases lt_or_ge m (2 * q) with hm | hm
   · rw [deligneMul_of_lt_of_le_of_lt hm (by norm_num) (by omega) hy he₀]
     rw [DolbeaultComplex.mem_delignePiece_of_lt hm] at hy
-    rw [X.mul_comm_of_mem_totalPiece (mem_totalPiece_zero he)
-      (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
+    rw [X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
         (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q}) (fun _ hi ↦ hi.1) hy.1)),
-      zero_mul, Int.negOnePow_zero, one_smul, hl, add_zero]
+      add_zero]
     exact supportedProj_eq_self_of_subset
       (S := {i : ℤ × ℤ | i.1 < q ∧ i.2 < q})
-      (T := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q})
-      (fun _ hi ↦ by simp only [Set.mem_ofPred_eq] at hi ⊢; omega) hy.1
+      (T := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q}) (fun _ ↦ by region_omega) hy.1
   · rw [deligneMul_of_le_of_le hm (by norm_num) hy he₀]
     rw [DolbeaultComplex.mem_delignePiece_of_le hm] at hy
-    rw [X.mul_comm_of_mem_totalPiece (mem_totalPiece_zero he)
-      (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
-        (S := {i : ℤ × ℤ | i.1 + i.2 = m ∧ q ≤ i.1 ∧ q ≤ i.2}) (fun _ hi ↦ hi.1) hy.1)),
-      zero_mul, Int.negOnePow_zero, one_smul, hl]
+    exact X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
+      (S := {i : ℤ × ℤ | i.1 + i.2 = m ∧ q ≤ i.1 ∧ q ≤ i.2}) (fun _ hi ↦ hi.1) hy.1))
 
 /-- A left multiplicative identity `e` of type `(0, 0)` fixed by the conjugation is a left unit
 for the product of the Deligne complexes. -/

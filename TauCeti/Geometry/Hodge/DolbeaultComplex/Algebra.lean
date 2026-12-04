@@ -36,6 +36,9 @@ that need it.
 * `TauCeti.Hodge.DolbeaultAlgebra.d_mul_of_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultAlgebra.mul_comm_of_mem_totalPiece`: the Leibniz rule and graded
   commutativity for sums of types of a given total degree.
+* `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
+  `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
+  terms `Aⁿ` and the Hodge filtration are multiplicative.
 * `TauCeti.Hodge.DolbeaultAlgebra.mul_mem_twist`: the product of vectors of the real twists
   `A_ℝ(p)` and `A_ℝ(q)` lies in `A_ℝ(p + q)`.
 * `TauCeti.Hodge.DolbeaultAlgebra.twistProj_mul_of_mem_twist_left` and
@@ -53,6 +56,29 @@ public section
 namespace TauCeti.Hodge
 
 universe u
+
+namespace DolbeaultComplex
+
+variable {A : Type u} [NonUnitalNonAssocRing A] [Module ℂ A] {𝒜 : ℤ × ℤ → Submodule ℂ A}
+  [SetLike.GradedMul 𝒜]
+
+/-- The product of sums of types of total degrees `n` and `m` is a sum of types of total degree
+`n + m`. -/
+theorem mul_mem_totalPiece {n m : ℤ} {x y : A} (hx : x ∈ totalPiece 𝒜 n)
+    (hy : y ∈ totalPiece 𝒜 m) : x * y ∈ totalPiece 𝒜 (n + m) :=
+  mem_totalPiece.2 <| TauCeti.DirectSum.mul_mem_iSup (fun i hi j hj ↦ by
+    simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at hi hj ⊢; omega)
+    (mem_totalPiece.1 hx) (mem_totalPiece.1 hy)
+
+/-- The Hodge filtration is multiplicative: `FᵖA · F^qA ⊆ F^{p+q}A`, degree by degree. -/
+theorem mul_mem_hodgeFiltrationPiece {p q n m : ℤ} {x y : A}
+    (hx : x ∈ hodgeFiltrationPiece 𝒜 p n) (hy : y ∈ hodgeFiltrationPiece 𝒜 q m) :
+    x * y ∈ hodgeFiltrationPiece 𝒜 (p + q) (n + m) :=
+  mem_hodgeFiltrationPiece.2 <| TauCeti.DirectSum.mul_mem_iSup (fun i hi j hj ↦ by
+    simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at hi hj ⊢; omega)
+    (mem_hodgeFiltrationPiece.1 hx) (mem_hodgeFiltrationPiece.1 hy)
+
+end DolbeaultComplex
 
 variable {A : Type u} [NonUnitalRing A] [Module ℂ A]
 
@@ -78,10 +104,9 @@ variable {𝒜 : ℤ × ℤ → Submodule ℂ A} (X : DolbeaultAlgebra 𝒜)
 /-- The graded Leibniz rule for `∂bar`, the conjugate of the one for `∂`. -/
 theorem delBar_mul {r s : ℤ} {x : A} (hx : x ∈ 𝒜 (r, s)) (y : A) :
     X.delBar (x * y) = X.delBar x * y + (r + s).negOnePow • (x * X.delBar y) := by
-  have h := X.del_mul (X.conj_mem hx) (X.conj.toEquiv y)
-  rw [← X.conj_mul, ← X.conj_delBar, ← X.conj_delBar, ← X.conj_delBar, ← X.conj_mul,
-    ← X.conj_mul, add_comm s r, Units.smul_def, ← map_zsmul, ← Units.smul_def, ← map_add] at h
-  exact X.conj.toEquiv.injective h
+  apply X.conj.toEquiv.injective
+  simp only [map_add, map_zsmul_unit, X.conj_mul, X.conj_delBar, X.del_mul (X.conj_mem hx),
+    add_comm s r]
 
 /-- The graded Leibniz rule for the total differential `d = ∂ + ∂bar`. -/
 theorem d_mul {r s : ℤ} {x : A} (hx : x ∈ 𝒜 (r, s)) (y : A) :
@@ -118,12 +143,20 @@ theorem mul_comm_of_mem_totalPiece {n m : ℤ} {x y : A}
   · intro x z hx hz
     simp only [add_mul, mul_add, hx, hz, smul_add]
 
+include X in
+/-- A left multiplicative identity of type `(0, 0)` is a right identity for the sums of types of
+any given total degree. -/
+theorem mul_eq_left_of_mul_eq {m : ℤ} {e y : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a)
+    (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) : y * e = y := by
+  simp [X.mul_comm_of_mem_totalPiece (DolbeaultComplex.mem_totalPiece_of_mem he) hy, hl]
+
 /-- The product of vectors of the real twists `A_ℝ(p)` and `A_ℝ(q)` lies in `A_ℝ(p + q)`. -/
 theorem mul_mem_twist {p q : ℤ} {x y : A} (hx : x ∈ X.conj.twist p) (hy : y ∈ X.conj.twist q) :
     x * y ∈ X.conj.twist (p + q) := by
   rw [Conjugation.mem_twist] at hx hy ⊢
-  rw [X.conj_mul, hx, hy, Int.negOnePow_add, Units.smul_def, Units.smul_def, Units.smul_def,
-    smul_mul_smul_comm, Units.val_mul, mul_comm]
+  rcases Int.units_eq_one_or p.negOnePow with h | h <;>
+    rcases Int.units_eq_one_or q.negOnePow with h' | h' <;>
+    simp [X.conj_mul, hx, hy, Int.negOnePow_add, h, h']
 
 /-- Multiplication on the left by a vector of `A_ℝ(p)` carries the projection to `A_ℝ(q)` to the
 projection to `A_ℝ(p + q)`. -/
@@ -151,35 +184,15 @@ variable [SetLike.GradedMul 𝒜]
 
 variable {X}
 
-/-- The product of sums of types of total degrees `n` and `m` is a sum of types of total degree
-`n + m`. -/
-theorem mul_mem_totalPiece {n m : ℤ} {x y : A} (hx : x ∈ DolbeaultComplex.totalPiece 𝒜 n)
-    (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) :
-    x * y ∈ DolbeaultComplex.totalPiece 𝒜 (n + m) :=
-  DolbeaultComplex.mem_totalPiece.2 <| TauCeti.DirectSum.mul_mem_iSup (fun i hi j hj ↦ by
-    simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at hi hj ⊢; omega)
-    (DolbeaultComplex.mem_totalPiece.1 hx) (DolbeaultComplex.mem_totalPiece.1 hy)
-
 /-- The product of vectors of `Aⁿ ∩ A_ℝ(p)` and `Aᵐ ∩ A_ℝ(q)` lies in
 `Aⁿ⁺ᵐ ∩ A_ℝ(p + q)`. -/
 theorem mul_mem_twistPiece {p q n m : ℤ} {x y : A} (hx : x ∈ X.twistPiece p n)
     (hy : y ∈ X.twistPiece q m) : x * y ∈ X.twistPiece (p + q) (n + m) :=
   DolbeaultComplex.mem_twistPiece.2
-    ⟨mul_mem_totalPiece (DolbeaultComplex.mem_twistPiece.1 hx).1
+    ⟨DolbeaultComplex.mul_mem_totalPiece (DolbeaultComplex.mem_twistPiece.1 hx).1
       (DolbeaultComplex.mem_twistPiece.1 hy).1,
     X.mul_mem_twist (DolbeaultComplex.mem_twistPiece.1 hx).2
       (DolbeaultComplex.mem_twistPiece.1 hy).2⟩
-
-/-- The Hodge filtration is multiplicative: `FᵖA · F^qA ⊆ F^{p+q}A`, degree by degree. -/
-theorem mul_mem_hodgeFiltrationPiece {p q n m : ℤ} {x y : A}
-    (hx : x ∈ DolbeaultComplex.hodgeFiltrationPiece 𝒜 p n)
-    (hy : y ∈ DolbeaultComplex.hodgeFiltrationPiece 𝒜 q m) :
-    x * y ∈ DolbeaultComplex.hodgeFiltrationPiece 𝒜 (p + q) (n + m) :=
-  DolbeaultComplex.mem_hodgeFiltrationPiece.2 <| TauCeti.DirectSum.mul_mem_iSup
-    (fun i hi j hj ↦ by
-      simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at hi hj ⊢; omega)
-    (DolbeaultComplex.mem_hodgeFiltrationPiece.1 hx)
-    (DolbeaultComplex.mem_hodgeFiltrationPiece.1 hy)
 
 end GradedMul
 

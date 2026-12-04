@@ -192,6 +192,11 @@ theorem mem_totalPiece {n : ℤ} {x : A} :
     x ∈ totalPiece 𝒜 n ↔ x ∈ ⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i :=
   Iff.rfl
 
+/-- A vector of type `(r, s)` lies in `A^{r+s}`. -/
+theorem mem_totalPiece_of_mem {r s : ℤ} {x : A} (hx : x ∈ 𝒜 (r, s)) :
+    x ∈ totalPiece 𝒜 (r + s) :=
+  Submodule.mem_iSup_of_mem (⟨(r, s), rfl⟩ : {i : ℤ × ℤ | i.1 + i.2 = r + s}) hx
+
 variable {X} in
 /-- A vector lies in `Aⁿ ∩ A_ℝ(p)` if it lies in `Aⁿ` and in the real twist `A_ℝ(p)`. -/
 theorem mem_twistPiece {p n : ℤ} {x : A} :
