@@ -68,8 +68,9 @@ the two groups coincide when `2 * b = 0`, in particular when `b = 0`
 * `QuadraticAlgebra.starMatrix_mem_cartan_iff`,
   `QuadraticAlgebra.relIndex_cartan_extendedCartan`: the involution lies in `cartan a b` exactly
   when `2 = 0` and `b = 0`, and otherwise `cartan a b` has index two in `extendedCartan a b`.
-* `QuadraticAlgebra.exists_map_conj_cartan_eq`: an isomorphism of quadratic algebras conjugates
-  their Cartan subgroups and their extended Cartan subgroups, by one element of `GL₂(R)`.
+* `QuadraticAlgebra.map_conj_cartan`, `QuadraticAlgebra.map_conj_extendedCartan`,
+  `QuadraticAlgebra.exists_map_conj_cartan_eq`: an isomorphism of quadratic algebras conjugates
+  their Cartan subgroups and their extended Cartan subgroups, by its matrix in the bases `(1, ω)`.
 * `QuadraticAlgebra.card_cartan_of_algEquiv_prod`, `QuadraticAlgebra.card_cartan_of_double_root`,
   `QuadraticAlgebra.card_cartan_of_no_root`: the orders `|Rˣ|²`, `|Rˣ| · |R|` and `|K|² - 1` of
   the Cartan subgroups of a split algebra, of the dual numbers and of a quadratic field extension.
@@ -117,7 +118,10 @@ acting by multiplication on column vectors in the basis `(1, ω)`. -/
 def cartan (a b : R) : Subgroup (GL (Fin 2) R) :=
   (unitsLeftMulMatrix (basis a b) : (QuadraticAlgebra R a b)ˣ →* GL (Fin 2) R).range
 
+-- High priority: otherwise `simp` unfolds the membership through `mem_cartan_iff` first, into
+-- entry equations it cannot close.
 /-- Multiplication by a unit lies in the Cartan subgroup. -/
+@[simp high]
 theorem unitsLeftMulMatrix_basis_mem_cartan (u : (QuadraticAlgebra R a b)ˣ) :
     unitsLeftMulMatrix (basis a b) u ∈ cartan a b :=
   ⟨u, rfl⟩
@@ -160,7 +164,7 @@ def cartanEquiv : (QuadraticAlgebra R a b)ˣ ≃* cartan a b :=
 @[simp]
 theorem coe_cartanEquiv (u : (QuadraticAlgebra R a b)ˣ) :
     (cartanEquiv u : GL (Fin 2) R) = unitsLeftMulMatrix (basis a b) u :=
-  (rfl)
+  MonoidHom.ofInjective_apply _
 
 /-- The first column of an element of the Cartan subgroup gives the coordinates of the unit it
 multiplies by. -/
@@ -375,10 +379,43 @@ private theorem toMatrix_algEquiv_mul_starMatrix
   congr 1
   exact LinearMap.ext fun y ↦ algHom_star e.toAlgHom e.injective y
 
+/-- The matrix `g` of an isomorphism of quadratic algebras, in the bases `(1, ω)`, conjugates their
+Cartan subgroups. -/
+theorem map_conj_cartan (e : QuadraticAlgebra R a b ≃ₐ[R] QuadraticAlgebra R a' b')
+    {g : GL (Fin 2) R}
+    (hg : (g : Matrix (Fin 2) (Fin 2) R) =
+      LinearMap.toMatrix (basis a b) (basis a' b') e.toLinearMap) :
+    (cartan a b).map (MulAut.conj g).toMonoidHom = cartan a' b' := by
+  have hconj := TauCeti.conj_unitsLeftMulMatrix (basis a b) (basis a' b') e hg
+  rw [cartan, MonoidHom.map_range, cartan]
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨u, rfl⟩
+    exact ⟨_, (hconj u).symm⟩
+  · rintro _ ⟨v, rfl⟩
+    refine ⟨Units.map (e.symm : QuadraticAlgebra R a' b' →* QuadraticAlgebra R a b) v, ?_⟩
+    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj]
+    congr 1
+    ext : 1
+    simp
+
+/-- The matrix `g` of an isomorphism of quadratic algebras, in the bases `(1, ω)`, conjugates their
+extended Cartan subgroups. -/
+theorem map_conj_extendedCartan (e : QuadraticAlgebra R a b ≃ₐ[R] QuadraticAlgebra R a' b')
+    {g : GL (Fin 2) R}
+    (hg : (g : Matrix (Fin 2) (Fin 2) R) =
+      LinearMap.toMatrix (basis a b) (basis a' b') e.toLinearMap) :
+    (extendedCartan a b).map (MulAut.conj g).toMonoidHom = extendedCartan a' b' := by
+  have hinv : MulAut.conj g (starMatrix b) = starMatrix b' := by
+    ext : 1
+    rw [MulAut.conj_apply, Units.val_mul, Units.val_mul, hg, toMatrix_algEquiv_mul_starMatrix,
+      ← hg, mul_assoc, Units.mul_inv, mul_one]
+  rw [extendedCartan_eq_sup, extendedCartan_eq_sup, Subgroup.map_sup, map_conj_cartan e hg,
+    MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, hinv]
+
 /-- Cartan subgroups of isomorphic quadratic algebras are conjugate by one element of `GL₂(R)`,
 and the same element conjugates their extended Cartan subgroups. In particular these subgroups
 depend, up to conjugacy, only on the isomorphism class of the algebra and not on the generator
-`ω`. -/
+`ω`. See `map_conj_cartan` and `map_conj_extendedCartan` for the conjugating element. -/
 theorem exists_map_conj_cartan_eq (e : QuadraticAlgebra R a b ≃ₐ[R] QuadraticAlgebra R a' b') :
     ∃ g : GL (Fin 2) R, (cartan a b).map (MulAut.conj g).toMonoidHom = cartan a' b' ∧
       (extendedCartan a b).map (MulAut.conj g).toMonoidHom = extendedCartan a' b' := by
@@ -389,26 +426,7 @@ theorem exists_map_conj_cartan_eq (e : QuadraticAlgebra R a b ≃ₐ[R] Quadrati
     congr 1
     exact LinearMap.ext fun y ↦ by simp
   let g : GL (Fin 2) R := ⟨M, M', mul_eq_one_comm.mp hM'M, hM'M⟩
-  have hconj := TauCeti.conj_unitsLeftMulMatrix (basis a b) (basis a' b') e (g := g) rfl
-  have hcartan : (cartan a b).map (MulAut.conj g).toMonoidHom = cartan a' b' := by
-    rw [cartan, MonoidHom.map_range, cartan]
-    refine le_antisymm ?_ ?_
-    · rintro _ ⟨u, rfl⟩
-      exact ⟨_, (hconj u).symm⟩
-    · rintro _ ⟨v, rfl⟩
-      refine ⟨Units.map (e.symm : QuadraticAlgebra R a' b' →* QuadraticAlgebra R a b) v, ?_⟩
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj]
-      congr 1
-      ext : 1
-      simp
-  have hinv : MulAut.conj g (starMatrix b) = starMatrix b' := by
-    ext : 1
-    rw [MulAut.conj_apply, Units.val_mul, Units.val_mul]
-    exact (congrArg (· * M') (toMatrix_algEquiv_mul_starMatrix e)).trans
-      (by rw [mul_assoc, mul_eq_one_comm.mp hM'M, mul_one])
-  refine ⟨g, hcartan, ?_⟩
-  rw [extendedCartan_eq_sup, extendedCartan_eq_sup, Subgroup.map_sup, hcartan,
-    MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, hinv]
+  exact ⟨g, map_conj_cartan e (g := g) rfl, map_conj_extendedCartan e (g := g) rfl⟩
 
 end Conjugate
 
