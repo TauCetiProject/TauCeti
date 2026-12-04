@@ -111,23 +111,22 @@ private theorem exists_homotopies_basedCyclicDistanceCutBrokenGeodesic (hpos : 0
     MooreLoopSpace.basepoint_toFreeLoop _
   -- The tuples of `K` with their first vertex repeated lie in a based distance cut of stage `m`,
   -- whose broken geodesics are short enough to slide their vertices into `𝓛ᵐ_x M`.
-  let δ'' : Fin (j + (N + 1) + 1) → ℝ := fun i ↦ δ j ⟨i - (N + 1), by omega⟩
-  have hδ'' : ∀ i, δ'' i < r := fun i ↦ hlt j _
-  have hδ''δ : ∀ i : Fin (j + (N + 1) + 0 + 1), δ'' ⟨i - 0, by omega⟩ ≤ δ (j + (N + 1)) i :=
-    fun i ↦ cutoff_le_of_forall_le_succ_of_lt hδ (by omega) _ _
-  have hm : ∀ i, ∑ l, δ'' l ≤ ((j + (N + 1) + 0 + 1 : ℕ) : ℝ) * δ (j + (N + 1)) i :=
-    sum_cutoff_sub_le_mul_cutoff hδ N.succ_pos
+  let δ'' := repeatFirstCutoff (N + 1) (δ j)
+  have hδ'' := repeatFirstCutoff_lt (N + 1) (hlt j)
+  have hδ''δ := repeatFirstCutoff_le hδ j (N + 1)
+  have hm := sum_repeatFirstCutoff_le_mul_cutoff hδ (n := j) N.succ_pos
   let ρ : C(K, basedCyclicDistanceCut (X := M) δ'' x) :=
-    (basedCyclicDistanceCutRepeatFirstIterate (N + 1) (δ' := δ'') (fun _ ↦ le_rfl) x).comp
+    (basedCyclicDistanceCutRepeatFirstIterate (N + 1) (le_repeatFirstCutoff (N + 1) (δ j)) x).comp
       (ContinuousMap.subtypeVal K)
   have hρ (z : K) : (ρ z : cyclicDistanceCut (X := M) δ'') =
-      cyclicDistanceCutRepeatFirstIterate (N + 1) (δ' := δ'') (fun _ ↦ le_rfl) z.val.val := by
+      cyclicDistanceCutRepeatFirstIterate (N + 1) (le_repeatFirstCutoff (N + 1) (δ j))
+        z.val.val := by
     rw [ContinuousMap.comp_apply, basedCyclicDistanceCutRepeatFirstIterate_eq_restrict,
       coe_basedCyclicDistanceCutRestrict_apply, ContinuousMap.subtypeVal_apply]
   have hgeo (z : K) : cyclicDistanceCutBrokenGeodesic hr hδ'' (ρ z) =
       (basedCyclicDistanceCutBrokenGeodesic hr (hlt j) x z).toFreeLoop := by
     rw [hρ, cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutRepeatFirstIterate hr (hlt j) hδ''
-      (fun _ ↦ le_rfl) z.val.val]
+      (le_repeatFirstCutoff (N + 1) (δ j)) z.val.val]
     exact (toFreeLoop_basedCyclicDistanceCutBrokenGeodesic_apply hr (hlt j) x z.val).symm
   -- The straightening of the loops of `K'`, read in the loops based at `x`.
   let G := MooreLoopSpace.codRestrictFreeLoopHomotopy (hf := hι)

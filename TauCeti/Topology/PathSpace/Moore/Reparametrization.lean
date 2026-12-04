@@ -131,9 +131,7 @@ theorem length_reparam (g : timeMaps γ.length) : (γ.reparam g).length = γ.len
 /-- A reparametrization of `γ` starts where `γ` does, since a time map starts at `0`. -/
 @[simp]
 theorem basepoint_reparam (g : timeMaps γ.length) : (γ.reparam g).basepoint = γ.basepoint := by
-  rw [← source_toMoorePath, toMoorePath_reparam, MoorePath.source_rescale,
-    MoorePath.source_ofUnitPath, ContinuousMap.comp_apply, g.property.1, MoorePath.extend_apply,
-    Real.toNNReal_zero, ← MoorePath.source_def, source_toMoorePath]
+  simp [← source_toMoorePath, toMoorePath_reparam, g.property.1, MoorePath.source_def]
 
 /-- The reparametrization of `γ` by `g`, read on the unit interval, is `γ ∘ g`. -/
 @[simp]

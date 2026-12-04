@@ -857,6 +857,9 @@ private theorem homotopic_evalAt_basedSampleBrokenGeodesicLoopHomotopy {x : M}
       simp only [ContinuousMap.Homotopy.evalAt_apply, Path.map_coe, Function.comp_apply] at h ⊢
       rw [toFreeLoop_basedSampleBrokenGeodesicLoopHomotopy_apply, h,
         MooreLoopSpace.toFreeLoop_codRestrictFreeLoop_apply]
+      -- Both sides are the reparametrization of `γ` at the same time map: `Path.cast` and
+      -- `Path.map` apply definitionally (`Path.cast_coe`, `Path.map_coe`), which the rewrite of
+      -- `h` above leaves in a form `simp` cannot rewrite type-correctly.
       rfl
     · simp only [Path.cast_coe, Path.map_coe, Function.comp_apply]
       rw [toFreeLoop_basedArcsInclusion_apply, MooreLoopSpace.toFreeLoop_codRestrictFreeLoop_apply,
@@ -966,6 +969,8 @@ theorem homotopic_map_evalAt_cyclicDistanceCutSampleBrokenGeodesicHomotopy
     exact coe_cyclicDistanceCutSampleBrokenGeodesicHomotopy_apply_zero hr (k := 0) hδ hδδ' hm (t, q)
   · exact (basepoint_sampleBrokenGeodesicLoopHomotopy hr m (t, ⟨_, hγ⟩)).trans hq
   · simp
+  -- `Path.cast` and `evalAt` apply definitionally (`Path.cast_coe`,
+  -- `ContinuousMap.Homotopy.evalAt_apply`), and `cyclicDistanceCutBrokenGeodesic_apply` is `rfl`.
   · rfl
 
 end TimeMap
@@ -1001,19 +1006,17 @@ theorem isCoherentCompactApprox_cyclicDistanceCutCocone (hpos : 0 < δ 0 0)
       ((MooreFreeLoopSpace.continuous_sample _).comp continuous_subtypeVal).subtype_mk _⟩
   -- The tuples of `K` with their first vertex repeated lie in a distance cut of stage `m`, whose
   -- broken geodesics are short enough to slide their vertices into `𝓛ᵐM`.
-  let δ'' : Fin (j + (N + 1) + 1) → ℝ := fun i ↦ δ j ⟨i - (N + 1), by omega⟩
-  have hδ'' : ∀ i, δ'' i < r := fun i ↦ hlt j _
-  have hδ''δ : ∀ i : Fin (j + (N + 1) + 0 + 1), δ'' ⟨i - 0, by omega⟩ ≤ δ (j + (N + 1)) i :=
-    fun i ↦ cutoff_le_of_forall_le_succ_of_lt hδ (by omega) _ _
-  have hm : ∀ i, ∑ l, δ'' l ≤ ((j + (N + 1) + 0 + 1 : ℕ) : ℝ) * δ (j + (N + 1)) i :=
-    sum_cutoff_sub_le_mul_cutoff hδ N.succ_pos
+  let δ'' := repeatFirstCutoff (N + 1) (δ j)
+  have hδ'' := repeatFirstCutoff_lt (N + 1) (hlt j)
+  have hδ''δ := repeatFirstCutoff_le hδ j (N + 1)
+  have hm := sum_repeatFirstCutoff_le_mul_cutoff hδ (n := j) N.succ_pos
   let ρ : C(K, cyclicDistanceCut (X := M) δ'') :=
-    (cyclicDistanceCutRepeatFirstIterate (N + 1) (δ' := δ'') fun _ ↦ le_rfl).comp
+    (cyclicDistanceCutRepeatFirstIterate (N + 1) (le_repeatFirstCutoff (N + 1) (δ j))).comp
       (ContinuousMap.subtypeVal K)
   have hgeo : ∀ x : K, cyclicDistanceCutBrokenGeodesic hr hδ'' (ρ x) =
       (cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j x :=
     fun x ↦ cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutRepeatFirstIterate hr (hlt j) hδ''
-      (fun _ ↦ le_rfl) x.val
+      (le_repeatFirstCutoff (N + 1) (δ j)) x.val
   refine ⟨j + (N + 1), homOfLE (Nat.le_add_right j (N + 1)), e,
     ((sampleBrokenGeodesicLoopHomotopy hr (j + (N + 1))).compContinuousMap ι).symm.cast
       (ContinuousMap.ext fun γ ↦ ?_) (ContinuousMap.ext fun γ ↦ rfl),

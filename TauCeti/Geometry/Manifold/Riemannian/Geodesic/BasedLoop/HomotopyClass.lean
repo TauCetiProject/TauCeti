@@ -27,9 +27,9 @@ at `x` (`TauCeti.Manifold.basedCyclicDistanceCutCocone`). This file is the based
   based distance cut `𝓛ᵏ_x M`, after repeating their first vertices
   (`TauCeti.Manifold.exists_basedCyclicDistanceCutFunctor_map_comp_homotopic`).
 
-The homotopies are free homotopies of maps into `Ω_x M`, in which every loop is based at `x`; the
-loop space itself carries no chosen loop as basepoint, and no topology is put on a colimit of the
-spaces `𝓛ⁿ_x M`.
+For these homotopy classes, the homotopies are free homotopies of maps into `Ω_x M`, in which
+every loop is based at `x`, with no chosen loop as basepoint; no topology is put on a colimit of
+the spaces `𝓛ⁿ_x M`.
 
 The homotopy groups at a based broken geodesic `geoⁿ(q)` are seen as well, which makes the map
 `colimₙ 𝓛ⁿ_x M → Ω_x M` induced by the based broken geodesics a weak homotopy equivalence, read on
