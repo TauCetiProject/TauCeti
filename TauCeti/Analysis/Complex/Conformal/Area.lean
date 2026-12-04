@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.EvenReflection
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
 import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Field.Inversion

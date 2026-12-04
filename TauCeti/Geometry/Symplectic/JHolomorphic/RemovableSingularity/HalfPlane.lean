@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
 
 /-!
 # Removal of the singularity at the end of a half-plane
@@ -184,15 +184,8 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy {ℓ : ℕ�
       hJL hJLperp hLω (by simp) hv hCRv hvL hvK hvtame hvenergy
   refine ⟨q, hq, ?_, hmaps, hf, hCRf⟩
   -- `u z = v (-z⁻¹)` for `z ≠ 0`, and `z ↦ -z⁻¹` tends to `0` within the punctured half-plane.
-  have hφ : Tendsto (fun z : ℂ ↦ -z⁻¹) (cocompact ℂ ⊓ 𝓟 {z | 0 ≤ z.im})
-      (𝓝[{z | 0 ≤ z.im} \ {0}] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · rw [← Metric.cobounded_eq_cocompact]
-      simpa using ((tendsto_inv₀_cobounded (α := ℂ)).neg).mono_left inf_le_left
-    · filter_upwards [mem_inf_of_left (isCompact_singleton (x := (0 : ℂ)).compl_mem_cocompact),
-        mem_inf_of_right (mem_principal_self {z : ℂ | 0 ≤ z.im})] with z hz0 hz
-      exact ⟨im_neg_inv_nonneg.2 hz, by simpa using hz0⟩
-  refine (hlim.comp hφ).congr fun z ↦ ?_
+  rw [← Metric.cobounded_eq_cocompact]
+  refine (hlim.comp tendsto_neg_inv_cobounded).congr fun z ↦ ?_
   simp
 
 open Classical in
