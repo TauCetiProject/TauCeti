@@ -264,28 +264,6 @@ theorem isManifold_of_forall_mem_atlas_halfSpaceChart {m : ℕ∞ω} {n : ℕ} {
 
 variable {m : ℕ∞ω} {n : ℕ} {s : Set M} [ChartedSpace (EuclideanHalfSpace (n + 1)) s]
 
-/-- Near a point `x` of `s`, the ambient chart `e` whose half-space restriction is the preferred
-chart at `x` reads the points of `s` through the extended preferred chart. -/
-private theorem exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart
-    (h : ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
-      ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
-        (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
-        e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) (x : s) :
-    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))),
-      e.IsExtendTransChart I m ∧ (x : M) ∈ e.source ∧
-        (e ∘ Subtype.val : s → EuclideanSpace ℝ (Fin (n + 1))) =ᶠ[nhds x]
-          extChartAt (𝓡∂ (n + 1)) x := by
-  obtain ⟨e, he, y, hc, hx⟩ := h _ (chart_mem_atlas _ x)
-  have hsource (w : s) (hw : w ∈ (chartAt (EuclideanHalfSpace (n + 1)) x).source) :
-      (w : M) ∈ e.source := by
-    rw [hx, halfSpaceChart_source] at hw
-    exact hw
-  refine ⟨e, hc, hsource x (mem_chart_source _ x),
-    Filter.eventually_of_mem (chart_source_mem_nhds (EuclideanHalfSpace (n + 1)) x)
-      fun w hw ↦ ?_⟩
-  simp only [extChartAt_coe, Function.comp_apply, modelWithCornersEuclideanHalfSpace_toFun, hx]
-  rw [coe_halfSpaceChart_apply he y (hsource w hw)]
-
 /-- **The inclusion of a regular domain is smooth.** If every chart of a charted space on a subset
 `s` of `M`, modelled on the half-space `EuclideanHalfSpace (n + 1)`, is a half-space restriction of
 a chart satisfying `OpenPartialHomeomorph.IsExtendTransChart` for `C^m`, then the inclusion
@@ -311,16 +289,14 @@ theorem isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart
         (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) (x : s) :
     (mfderiv (𝓡∂ (n + 1)) I (Subtype.val : s → M) x).IsInvertible := by
-  obtain ⟨e, hce, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart h x
-  obtain ⟨c, Ψ, hc, hΨ, -, rfl⟩ := isExtendTransChart_iff.1 hce
+  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart
+    (forall_mem_atlas_rangeChart_of_halfSpaceChart h) x
   -- The ambient chart `e` composed with the inclusion is the extended chart of `s` near `x`,
   -- whose derivative at `x` is the identity.
-  have he : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) (c.extendTrans I Ψ)
-      (x : M) :=
-    ((contMDiffOn_extendTrans c hc hΨ.contDiffOn).contMDiffAt
-      ((c.extendTrans I Ψ).open_source.mem_nhds hx)).mdifferentiableAt hm
+  have he : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) e (x : M) :=
+    (hc.contMDiffAt (e.open_source.mem_nhds hx)).mdifferentiableAt hm
   have hcomp : (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)))
-      ((c.extendTrans I Ψ) ∘ Subtype.val) x).IsInvertible := by
+      (e ∘ Subtype.val) x).IsInvertible := by
     have : IsManifold (𝓡∂ (n + 1)) 1 s :=
       have := isManifold_of_forall_mem_atlas_halfSpaceChart h
       IsManifold.of_le (ENat.one_le_iff_ne_zero_withTop.2 hm)

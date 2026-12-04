@@ -39,6 +39,8 @@ charts with an atlas of `M` is needed beyond their smoothness.
   that are `C^m` with `C^m` inverses makes `s` a `C^m` manifold modelled on `J`.
 * `TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart`: for such an atlas the inclusion
   `s → M` is `C^m`.
+* `TauCeti.exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart`: near a point of `s`,
+  an ambient chart reads `s` through the extended chart of `s` there.
 
 ## References
 
@@ -159,6 +161,23 @@ theorem isManifold_of_forall_mem_atlas_rangeChart
   obtain ⟨_, he₂, x₂, hc₂, -, rfl⟩ := h e₂ h₂
   exact contDiffOn_rangeChart_symm_trans he₁ he₂ x₁ x₂ (contDiffOn_comp_symm_of_contMDiffOn hs₁ hc₂)
 
+/-- Near a point `x` of `s`, the chart `e` whose range restriction is the preferred chart at `x`
+reads the points of `s` through the extended preferred chart. -/
+theorem exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart
+    (h : ∀ e ∈ atlas H' s, ∃ (e' : OpenPartialHomeomorph M E')
+      (he' : ∀ w ∈ e'.source, w ∈ s ↔ e' w ∈ range J) (x : s),
+      ContMDiffOn I 𝓘(𝕜, E') m e' e'.source ∧ ContMDiffOn 𝓘(𝕜, E') I m e'.symm e'.target ∧
+        e = e'.rangeChart J he' x) (x : s) :
+    ∃ e : OpenPartialHomeomorph M E',
+      ContMDiffOn I 𝓘(𝕜, E') m e e.source ∧ ContMDiffOn 𝓘(𝕜, E') I m e.symm e.target ∧
+        (x : M) ∈ e.source ∧ (e ∘ Subtype.val : s → E') =ᶠ[nhds x] extChartAt J x := by
+  obtain ⟨e, he, y, hc, hs, hx⟩ := h _ (chart_mem_atlas H' x)
+  have hsource (w : s) (hw : w ∈ (chartAt H' x).source) : (w : M) ∈ e.source := by
+    rwa [hx, rangeChart_source] at hw
+  refine ⟨e, hc, hs, hsource x (mem_chart_source H' x), ?_⟩
+  filter_upwards [chart_source_mem_nhds H' x] with w hw
+  rw [comp_apply, extChartAt_coe, comp_apply, hx, rangeChart_apply he y (hsource w hw)]
+
 /-- **The inclusion of a domain cut out by the range of a model is smooth.** Under the hypotheses
 of `TauCeti.isManifold_of_forall_mem_atlas_rangeChart`, the inclusion `s → M` is `C^m`. -/
 theorem contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart
@@ -168,17 +187,15 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart
         e = e'.rangeChart J he' x) :
     ContMDiff J I m (Subtype.val : s → M) := by
   intro x
-  obtain ⟨e, he, y, -, hs, hx⟩ := h _ (chart_mem_atlas H' x)
-  have hsource (w : s) (hw : w ∈ (chartAt H' x).source) : (w : M) ∈ e.source := by
-    rwa [hx, rangeChart_source] at hw
+  obtain ⟨e, -, hs, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart h x
   -- Near `x`, the inclusion is the inverse of `e` after the extended chart of `s` at `x`.
   have hval : (Subtype.val : s → M) =ᶠ[nhds x] e.symm ∘ extChartAt J x := by
-    filter_upwards [chart_source_mem_nhds H' x] with w hw
-    rw [comp_apply, extChartAt_coe, comp_apply, hx, rangeChart_apply he y (hsource w hw),
-      e.left_inv (hsource w hw)]
+    filter_upwards [heq, continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (e.open_source.mem_nhds hx)] with w hw hw'
+    rw [comp_apply, ← hw, comp_apply, e.left_inv hw']
   have hxt : extChartAt J x x ∈ e.target := by
-    rw [extChartAt_coe, comp_apply, hx, rangeChart_apply he y (hsource x (mem_chart_source H' x))]
-    exact e.map_source (hsource x (mem_chart_source H' x))
+    rw [← heq.eq_of_nhds]
+    exact e.map_source hx
   exact ((hs.contMDiffAt (e.open_target.mem_nhds hxt)).comp x
     (contMDiffAt_extChartAt (I := J))).congr_of_eventuallyEq hval
 
