@@ -15,6 +15,8 @@ import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
+import TauCeti.Analysis.Distribution.TestFunction.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -60,6 +62,9 @@ identities of weak derivatives. For a general measure these are adjoint identiti
   divergence of a weakly differentiable vector field is the trace of its weak derivative.
 * `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_trace`: the Laplacian
   pairing of a twice weakly differentiable function is given by the trace of its weak Hessian.
+* `TauCeti.integral_inner_gradient_sum_eq_neg_integral_trace`: integration by parts for the
+  divergence `∑ₖ ∂ₖ(F eₖ)` of a matrix field `F` with weak derivatives in the directions of an
+  orthonormal basis.
 * `TauCeti.HasWeakFDerivOn.integral_divergenceCLM_smul_eq_neg_integral`: a weakly differentiable
   function pairs with the divergence of a test vector field through its weak derivative.
 * `TestFunction.integral_divergenceCLM_eq_zero`: the divergence of a test vector field has
@@ -140,6 +145,34 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_trace [OpensMea
     ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (G x) ∂μ := by
   rw [hu.integral_laplacian_smul_eq_neg_integral_inner φ,
     hg.integral_inner_gradient_eq_neg_integral_smul_trace φ, neg_neg]
+
+/-- **Integration by parts for the divergence of a matrix field.** If `F` has weak derivatives
+`F' k` on `Ω` in the directions `eₖ` of an orthonormal basis, then
+`∫ ⟪∇χ, div F⟫ ∂μ = -∫ tr (D(∇χ) F) ∂μ` for every test function `χ` on `Ω`, where
+`div F = ∑ₖ F' k eₖ` is the divergence of `F` in its second index. -/
+theorem integral_inner_gradient_sum_eq_neg_integral_trace [OpensMeasurableSpace E] {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι ℝ E) {F : E → E →L[ℝ] E} {F' : ι → E → E →L[ℝ] E}
+    (hF : ∀ k, HasWeakLineDerivOn μ Ω F (F' k) (b k)) (χ : 𝓓(Ω, ℝ)) :
+    ∫ x, ⟪∇ (χ : E → ℝ) x, ∑ k, F' k x (b k)⟫_ℝ ∂μ =
+      -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (χ : E → ℝ)) x ∘L F x : E →L[ℝ] E) ∂μ := by
+  -- The column `F eₖ` has weak derivative `F' k eₖ` in the direction `eₖ`.
+  have hcol (k : ι) : HasWeakLineDerivOn μ Ω (fun x ↦ F x (b k)) (fun x ↦ F' k x (b k)) (b k) :=
+    (hF k).clm_comp (ContinuousLinearMap.apply ℝ E (b k))
+  have hk (k : ι) := (hcol k).integral_inner_lineDeriv_eq_neg (TestFunction.gradientCLM χ)
+  have hl (x w : E) : lineDeriv ℝ (∇ (χ : E → ℝ)) x w = fderiv ℝ (∇ (χ : E → ℝ)) x w := by
+    rw [← TestFunction.gradientCLM_apply, TestFunction.lineDeriv_eq_fderiv _ le_top]
+  simp only [TestFunction.gradientCLM_apply, hl] at hk
+  have hint (k : ι) : Integrable (fun x ↦ ⟪∇ (χ : E → ℝ) x, F' k x (b k)⟫_ℝ) μ := by
+    simpa using TestFunction.integrable_inner (hcol k).locallyIntegrableOn_deriv
+      (TestFunction.gradientCLM χ)
+  have hint' (k : ι) :
+      Integrable (fun x ↦ ⟪fderiv ℝ (∇ (χ : E → ℝ)) x (b k), F x (b k)⟫_ℝ) μ := by
+    simpa using TestFunction.integrable_inner_fderiv (hcol k).locallyIntegrableOn
+      (TestFunction.gradientCLM χ) (b k)
+  simp_rw [TestFunction.trace_fderiv_gradient_comp_eq_sum_inner b, inner_sum]
+  rw [integral_finsetSum _ fun k _ ↦ hint k, integral_finsetSum _ fun k _ ↦ hint' k,
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [hk k, neg_neg]
 
 end InnerProductSpace
 

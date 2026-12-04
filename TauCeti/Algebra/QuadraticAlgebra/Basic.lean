@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Basic facts about quadratic algebras
@@ -17,7 +18,8 @@ exponents. These formulas include exponent zero and do not require finite-field 
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
 quadratic algebra.
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
-The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`.
+The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
+`omega_one_pow_three` computes the cube of the generator at `b = 1`.
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
@@ -77,6 +79,12 @@ def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :
     (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
   rw [omega_pow_two_eq_add]
   simp [sub_eq_add_neg, add_comm]
+
+/-- In the Eisenstein coordinate model, the generator cubes to `-1`. -/
+theorem omega_one_pow_three {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 3 = -1 := by
+  linear_combination ((ω : QuadraticAlgebra R (-1) 1) + 1) *
+    (omega_sq_eq_omega_sub_one_neg_one_one (R := R))
 
 /-- Coordinate evaluation of any `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A`:
 `σ z = algebraMap R A z.re + z.im • σ ω`. -/
