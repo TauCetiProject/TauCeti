@@ -308,7 +308,7 @@ theorem exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff (hfs : ContDi
   · have hev : perturb f h s =ᶠ[𝓝 x] f :=
       perturb_eventuallyEq_of_forall_notMem_tsupport s fun i hmem ↦
         Set.disjoint_left.1 (hdisj i) hmem hx
-    exact ⟨fun hp ↦ hp.congr_of_eventuallyEq hev, fun hp ↦ hp.congr_of_eventuallyEq hev.symm⟩
+    exact hev.isNondegenerateCriticalPoint_iff
   · exact iff_of_false (fun hp ↦ hx ((hcrit s hs x).1 hp.fderiv_eq_zero))
       fun hp ↦ hx hp.fderiv_eq_zero
 
