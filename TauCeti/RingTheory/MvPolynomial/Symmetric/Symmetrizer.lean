@@ -128,7 +128,7 @@ theorem alternant_mul_symmetrizer (p : MvPolynomial (Fin n) R) :
   (staircaseAlternant_dvd p).choose_spec.symm
 
 /-- A polynomial is the symmetrizer's value exactly when it solves the exact-division equation. -/
-theorem symmetrizer_eq_iff {p q : MvPolynomial (Fin n) R} :
+theorem _root_.TauCeti.symmetrizer_eq_iff {p q : MvPolynomial (Fin n) R} :
     symmetrizer n R p = q ↔
       alternant (Fin n) R (fun i => (Fin.rev i).val) * q =
         antisymmetrization (Fin n) R p := by
@@ -155,14 +155,14 @@ theorem isSymmetric_symmetrizer (p : MvPolynomial (Fin n) R) :
   exact smul_left_cancel (Perm.sign w) h
 
 /-- Antisymmetrization is linear with respect to symmetric polynomial factors. -/
-theorem antisymmetrization_mul_of_isSymmetric {a : MvPolynomial σ R}
+theorem _root_.TauCeti.antisymmetrization_mul_of_isSymmetric {a : MvPolynomial σ R}
     (ha : a.IsSymmetric) (p : MvPolynomial σ R) :
     antisymmetrization σ R (a * p) = a * antisymmetrization σ R p := by
   simp only [antisymmetrization_apply, map_mul, mul_sum, mul_smul_comm]
   exact sum_congr rfl fun w _ => by rw [ha w]
 
 /-- The polynomial symmetrizer is linear with respect to symmetric polynomial factors. -/
-theorem symmetrizer_mul_of_isSymmetric {a : MvPolynomial (Fin n) R}
+theorem _root_.TauCeti.symmetrizer_mul_of_isSymmetric {a : MvPolynomial (Fin n) R}
     (ha : a.IsSymmetric) (p : MvPolynomial (Fin n) R) :
     symmetrizer n R (a * p) = a * symmetrizer n R p := by
   apply symmetrizer_eq_iff.mpr
@@ -171,7 +171,7 @@ theorem symmetrizer_mul_of_isSymmetric {a : MvPolynomial (Fin n) R}
 
 /-- The descending staircase monomial has symmetrizer equal to one, over every coefficient ring. -/
 @[simp]
-theorem symmetrizer_staircase :
+theorem _root_.TauCeti.symmetrizer_staircase :
     symmetrizer n R (∏ i : Fin n, X i ^ (n - (i.val + 1))) = 1 := by
   apply symmetrizer_eq_iff.mpr
   simp only [mul_one, antisymmetrization_apply, map_prod, map_pow, rename_X]
@@ -179,7 +179,7 @@ theorem symmetrizer_staircase :
     (alternant_eq_sum (R := R) (fun i : Fin n => i.rev.val))
 
 /-- Every symmetric polynomial is in the image of the polynomial symmetrizer. -/
-theorem symmetrizer_mul_staircase {a : MvPolynomial (Fin n) R}
+theorem _root_.TauCeti.symmetrizer_mul_staircase {a : MvPolynomial (Fin n) R}
     (ha : a.IsSymmetric) :
     symmetrizer n R (a * ∏ i : Fin n, X i ^ (n - (i.val + 1))) = a := by
   rw [symmetrizer_mul_of_isSymmetric ha, symmetrizer_staircase, mul_one]
@@ -208,7 +208,7 @@ theorem _root_.TauCeti.symmetrizerLinear_surjective :
 
 /-- A polynomial lies in the image of the symmetrizer precisely when it is symmetric. -/
 @[simp]
-theorem exists_symmetrizer_eq_iff {p : MvPolynomial (Fin n) R} :
+theorem _root_.TauCeti.exists_symmetrizer_eq_iff {p : MvPolynomial (Fin n) R} :
     (∃ q, symmetrizer n R q = p) ↔ p.IsSymmetric := by
   constructor
   · rintro ⟨q, rfl⟩
