@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 # One neighbour step lowers the index of the standard lattice
 
 Let `E` be a CM field, `L = Ôⁱ` the standard lattice
-(`NumberField.FiniteAdeleRing.piIntegralAdeles`) in the finite adeles `𝔸_fⁱ`, and
+(`IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`) in the finite adeles `𝔸_fⁱ`, and
 `γ ∈ G_f` an element of the finite adelic unitary group
 (`TauCeti.finiteAdelicUnitaryGroup`). The *lattice index* of `γ` is
 `[L : L ∩ γ⁻¹L]`, expressed here as the relative index
@@ -63,7 +63,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-- The **lattice index** `[L : L ∩ g⁻¹L]` of an element `g` of the finite adelic
 unitary group, where `L = Ôⁱ` is the standard lattice
-(`NumberField.FiniteAdeleRing.piIntegralAdeles`): the relative index in `L` of
+(`IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`): the relative index in `L` of
 the preimage of `L` under the action of `g`. -/
 def relIndexLattice (g : finiteAdelicUnitaryGroup E ι) : ℕ :=
   ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
