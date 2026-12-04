@@ -42,9 +42,14 @@ given by Burgos's formulas: with `l = n + m` and `t = p + q`,
 * `x • y = π_PP (ρ(x) y) + 2 π_t π_PP d π_Q (x y)` if `n < 2p`, `2q ≤ m` and `2t ≤ l`, where
   `π_PP` and `π_Q` project onto the types with `t ≤ r, s` and with `r < t ≤ s`
   (`TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_lt_of_le_of_le`);
-* `x • y = x y` if `2p ≤ n` and `2q ≤ m` (`TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_le_of_le`);
+* `x • y = (-1) ^ n π_L (x y)` if `2p ≤ n`, `m < 2q` and `l < 2t`
+  (`TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_le_of_lt_of_lt`);
+* `x • y = π_PP (x ρ(y)) + (-1) ^ n 2 π_t π_PP d π_Q (x y)` if `2p ≤ n`, `m < 2q` and `2t ≤ l`
+  (`TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_le_of_lt_of_le`);
+* `x • y = x y` if `2p ≤ n` and `2q ≤ m` (`TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_le_of_le`).
 
-and the remaining case follows by graded commutativity. In the critical degrees `n = 2p - 1` and
+The two formulas with `2p ≤ n` and `m < 2q` follow from the two before them by graded
+commutativity. In the critical degrees `n = 2p - 1` and
 `m = 2q - 1` the first formula reads `x • y = -∂x y + ∂bar x y + x ∂y - x ∂bar y`.
 
 As for the Deligne complex and cone, the product is the restriction of a real-bilinear map on the
@@ -429,6 +434,66 @@ theorem deligneMul_of_lt_of_le_of_le {p q n m : ℤ} (x y : A) (hn : n < 2 * p) 
     DolbeaultComplex.coneToDeligneMap_of_le hnm]
   simp only [mul_zero, smul_zero, add_zero, inv_two_smul_mul_add_self]
 
+omit [SetLike.GradedMul 𝒜] in
+/-- Burgos's formula in the swapped mixed case below the critical degree of the product: for
+`x ∈ Dⁿ(A, p)` and `y ∈ Dᵐ(A, q)` with `2p ≤ n`, `m < 2q` and `n + m < 2(p + q)`,
+`x • y = (-1) ^ n π_L (x y)`, where `π_L` projects onto the types `(r, s)` with `r, s < p + q`.
+It follows from `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_lt_of_le_of_lt` by graded
+commutativity. -/
+theorem deligneMul_of_le_of_lt_of_lt {p q n m : ℤ} {x y : A} (hn : 2 * p ≤ n) (hm : m < 2 * q)
+    (hnm : n + m < 2 * (p + q)) (hx : x ∈ X.delignePiece p n) (hy : y ∈ X.delignePiece q m) :
+    X.deligneMul p q n m x y =
+      n.negOnePow • supportedProj 𝒜 {i | i.1 < p + q ∧ i.2 < p + q} (x * y) := by
+  have hx' : x ∈ DolbeaultComplex.totalPiece 𝒜 n := DolbeaultComplex.mem_totalPiece.2
+    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
+      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_le hn).1 hx).1)
+  have hy' : y ∈ DolbeaultComplex.totalPiece 𝒜 (m - 1) := DolbeaultComplex.mem_totalPiece.2
+    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q})
+      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_lt hm).1 hy).1)
+  have hs : (m * n).negOnePow * (n * (m - 1)).negOnePow = n.negOnePow := by
+    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+    exact ⟨n * m - n, by ring⟩
+  rw [deligneMul_comm hy hx, deligneMul_of_lt_of_le_of_lt hm hn (by omega) hy hx, add_comm q p,
+    X.mul_comm_of_mem_totalPiece hx' hy', map_zsmul_unit, smul_smul, hs]
+
+omit [SetLike.GradedMul 𝒜] in
+/-- Burgos's formula in the swapped mixed case from the critical degree of the product on: for
+`x ∈ Dⁿ(A, p)` and `y ∈ Dᵐ(A, q)` with `2p ≤ n`, `m < 2q` and `2(p + q) ≤ n + m`,
+`x • y = π_PP (x ρ(y)) + (-1) ^ n 2 π_t π_PP d π_Q (x y)`, where `t = p + q`,
+`ρ(y) = π_Qbar d y - π_Q d y` is as in `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_lt_of_lt`,
+and `π_PP` and `π_Q` project onto the types `(r, s)` with `t ≤ r, s` and with `r < t ≤ s`. It
+follows from `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_of_lt_of_le_of_le` by graded
+commutativity. -/
+theorem deligneMul_of_le_of_lt_of_le {p q n m : ℤ} {x y : A} (hn : 2 * p ≤ n) (hm : m < 2 * q)
+    (hnm : 2 * (p + q) ≤ n + m) (hx : x ∈ X.delignePiece p n) (hy : y ∈ X.delignePiece q m) :
+    X.deligneMul p q n m x y =
+      supportedProj 𝒜 {i | p + q ≤ i.1 ∧ p + q ≤ i.2}
+          (x * (supportedProj 𝒜 {i | q ≤ i.1 ∧ i.2 < q} (X.d y) -
+            supportedProj 𝒜 {i | i.1 < q ∧ q ≤ i.2} (X.d y))) +
+        n.negOnePow • 2 • X.conj.twistProj (p + q) (supportedProj 𝒜
+          {i | p + q ≤ i.1 ∧ p + q ≤ i.2}
+          (X.d (supportedProj 𝒜 {i | i.1 < p + q ∧ p + q ≤ i.2} (x * y)))) := by
+  have hx' : x ∈ DolbeaultComplex.totalPiece 𝒜 n := DolbeaultComplex.mem_totalPiece.2
+    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
+      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_le hn).1 hx).1)
+  have hy' : y ∈ DolbeaultComplex.totalPiece 𝒜 (m - 1) := DolbeaultComplex.mem_totalPiece.2
+    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q})
+      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_lt hm).1 hy).1)
+  have hdy := DolbeaultComplex.d_mem_totalPiece (X := X.toDolbeaultComplex) hy'
+  rw [sub_add_cancel, DolbeaultComplex.mem_totalPiece] at hdy
+  have hρ : supportedProj 𝒜 {i | q ≤ i.1 ∧ i.2 < q} (X.d y) -
+      supportedProj 𝒜 {i | i.1 < q ∧ q ≤ i.2} (X.d y) ∈ DolbeaultComplex.totalPiece 𝒜 m :=
+    DolbeaultComplex.mem_totalPiece.2
+      (sub_mem (supportedProj_mem_iSup_of_mem hdy) (supportedProj_mem_iSup_of_mem hdy))
+  have hs : (m * n).negOnePow * (n * (m - 1)).negOnePow = n.negOnePow := by
+    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+    exact ⟨n * m - n, by ring⟩
+  have hs' : (m * n).negOnePow * (n * m).negOnePow = 1 := by
+    rw [mul_comm m n, ← Int.negOnePow_add, ← two_mul, Int.negOnePow_two_mul]
+  rw [deligneMul_comm hy hx, deligneMul_of_lt_of_le_of_le y x hm hn (by omega), add_comm q p,
+    X.mul_comm_of_mem_totalPiece hx' hρ, X.mul_comm_of_mem_totalPiece hx' hy']
+  simp only [map_zsmul_unit, smul_add, smul_smul, hs, hs', one_smul, smul_comm _ (2 : ℕ)]
+
 end Formulas
 
 /-! ### Units -/
@@ -447,7 +512,8 @@ theorem mem_delignePiece_zero_zero (he : e ∈ 𝒜 (0, 0)) (he' : X.conj.toEqui
   rw [Conjugation.mem_twist, Int.negOnePow_zero, one_smul, he']
 
 omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
-/-- A left multiplicative identity `e` of type `(0, 0)` is a cocycle of `D(A, 0)`. -/
+/-- The Deligne differential of `D(A, 0)` in degree `0` vanishes on a left multiplicative
+identity `e` of type `(0, 0)`. -/
 theorem deligneDiff_eq_zero_of_mul_eq (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
     X.deligneDiff 0 0 e = 0 := by
   have hd := X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.d_mem_totalPiece

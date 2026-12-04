@@ -19,10 +19,11 @@ divisor are another. Burgos's product on the Deligne complexes `D(A, p)` of a re
 algebra is built from this structure in
 `TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Product`.
 
-The multiplication is a `NonUnitalRing` structure on `A` with complex scalars in the centre. That
-the product of types `(r, s)` and `(r', s')` has type `(r + r', s + s')` is recorded, as in
-Mathlib's internally graded algebras, by the class `SetLike.GradedMul 𝒜`, assumed by the results
-that need it.
+The multiplication is a `NonUnitalRing` structure on `A`. The structure does not require the
+complex scalars to be central; the results that need it assume `IsScalarTower ℂ A A` or
+`SMulCommClass ℂ A A`. That the product of types `(r, s)` and `(r', s')` has type
+`(r + r', s + s')` is recorded, as in Mathlib's internally graded algebras, by the class
+`SetLike.GradedMul 𝒜`, assumed by the results that need it.
 
 ## Main definitions
 
