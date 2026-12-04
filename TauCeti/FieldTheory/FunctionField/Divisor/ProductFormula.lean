@@ -54,6 +54,8 @@ also cover algebraic functions, where the degree is `0` by convention.
   degree bound to any surjection that kills the place class.
 * `TauCeti.Divisor.finite_quotient_zmultiples_divisorClass_ofPoint` proves that quotienting the
   divisor class group by the class of a place gives a finite group when `Cl⁰(F)` is finite.
+* `finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero`:
+  when `Cl⁰(F)` is finite, so is any quotient of `Cl(F)` that kills a place class.
 * `TauCeti.riemannRochSpace_eq_bot_of_degree_neg` and
   `TauCeti.Divisor.dim_eq_zero_of_degree_neg` are the negative-degree consequence, and
   `TauCeti.Divisor.dim_le_degree_add_finrank_of_riemannRochSpace_ne_bot` bounds `ℓ(D)` by
@@ -373,6 +375,20 @@ theorem finite_quotient_zmultiples_divisorClass_ofPoint (hF : IsFunctionField k 
   apply (degreeClass hF).finite_quotient_zmultiples_of_finite_ker hker
   rw [degreeClass_divisorClass, degree_ofPoint]
   exact_mod_cast (Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF))
+
+/-- A surjective class-group homomorphism killing a place class has finite target when the
+kernel of the degree map is finite. -/
+theorem finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero
+    (hF : IsFunctionField k F)
+    (hker : Finite (degreeClass hF).ker) {P : Place k F} {G : Type*} [AddMonoid G]
+    {f : (Place.orderSystem hF).ClassGroup →+ G} (hf : Function.Surjective f)
+    (hP : f ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) = 0) :
+    Finite G := by
+  have := finite_quotient_zmultiples_divisorClass_ofPoint hF P hker
+  have hle : AddSubgroup.zmultiples
+      ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) ≤ f.ker :=
+    AddSubgroup.zmultiples_le.mpr (AddMonoidHom.mem_ker.mpr hP)
+  exact Finite.of_surjective _ (QuotientAddGroup.lift_surjective_of_surjective _ f hf hle)
 
 /-- **`Cl⁰(F)` is the abstract `Pic⁰` of the function-field order system**: the kernel of the
 degree map on divisor classes is the weighted-degree-zero part of the class group, for the
