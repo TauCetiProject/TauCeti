@@ -134,9 +134,8 @@ variable (A : Type*) [CommRing A] [IsLocalRing A]
 private theorem map_refl_origin :
     (RingHom.ker (origin k).toRingHom).map
       (AlgEquiv.refl : NodeAlgebra k 0 ≃ₐ[k] NodeAlgebra k 0) = jacobianIdeal (0 : k) := by
-  -- The ring map of the identity algebra equivalence is the identity.
-  change (RingHom.ker (origin k).toRingHom).map (RingHom.id _) = _
-  rw [Ideal.map_id, ker_origin]
+  rw [← Ideal.map_coe (f := (AlgEquiv.refl : NodeAlgebra k 0 ≃ₐ[k] NodeAlgebra k 0)),
+    AlgEquiv.refl_toRingHom, Ideal.map_id, ker_origin]
 
 /-- The completed local ring at the origin of the split node is the power series quotient
 `k⟦x,y⟧ / (xy)`. The comparison applies to any localization at the origin, including the
