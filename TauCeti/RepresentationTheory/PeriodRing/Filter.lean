@@ -27,8 +27,8 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
 ## Main definitions and results
 
 * `Representation.periodInvariantsFilter`, `Representation.mem_periodInvariantsFilter_iff`,
-  `Representation.periodInvariantsFilter_top`, `Representation.periodInvariantsFilter_antitone`,
-  `Representation.periodInvariantsFilter_sup`
+  `Representation.coe_periodInvariantsFilter`, `Representation.periodInvariantsFilter_top`,
+  `Representation.periodInvariantsFilter_antitone`, `Representation.periodInvariantsFilter_sup`
 * `Representation.periodComparisonFilter`, `Representation.periodComparisonFilter_tmul`,
   `Representation.range_periodComparisonFilter`,
   `Representation.periodComparisonFilter_surjective_iff_span_eq_top`
@@ -76,6 +76,11 @@ variable {B E}
     {x : B ⊗[F] V} :
     x ∈ ρ.periodInvariantsFilter B E l ↔ ∀ᶠ g in l, ρ.periodAction B g x = x := Iff.rfl
 
+/-- The underlying set of `periodInvariantsFilter B E l`. -/
+@[simp] theorem coe_periodInvariantsFilter (ρ : Representation F G V) (l : Filter G) :
+    (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) =
+      {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} := by rfl
+
 /-- At `⊤`, `periodInvariantsFilter` recovers `periodInvariants`. -/
 @[simp] theorem periodInvariantsFilter_top (ρ : Representation F G V) :
     ρ.periodInvariantsFilter B E ⊤ = ρ.periodInvariants B E := by ext x; simp
@@ -111,11 +116,7 @@ theorem range_periodComparisonFilter (ρ : Representation F G V) (l : Filter G) 
 theorem periodComparisonFilter_surjective_iff_span_eq_top (ρ : Representation F G V)
     (l : Filter G) : Function.Surjective (ρ.periodComparisonFilter B E l) ↔
       Submodule.span B {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} = ⊤ := by
-  rw [← LinearMap.range_eq_top, range_periodComparisonFilter]
-  have hcoe : (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) =
-      {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} := by
-    ext x; exact ρ.mem_periodInvariantsFilter_iff l
-  rw [hcoe]
+  rw [← LinearMap.range_eq_top, range_periodComparisonFilter, coe_periodInvariantsFilter]
 
 /-- Admissibility along `l` implies admissibility along every finer filter `l' ≤ l`. -/
 theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l' : Filter G}
