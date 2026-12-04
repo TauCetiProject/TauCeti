@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.RingTheory.Complex
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewHermitian
@@ -89,10 +90,7 @@ theorem isAlt_traceW : traceW.IsAlt := fun x ↦ by
 
 /-- The trace form of `w` is nondegenerate. -/
 theorem nondegenerate_traceW : traceW.Nondegenerate :=
-  w.nondegenerate_traceForm _ _ (fun b ↦ by simp [Algebra.trace_complex_apply]) fun b hb ↦ by
-    have h₁ := hb 1
-    have h₂ := hb I
-    simp only [Algebra.trace_complex_apply, one_mul, mul_re, I_re, I_im] at h₁ h₂
-    exact Complex.ext (by simp; linarith) (by simp; linarith)
+  w.nondegenerate_traceForm _ _ (fun b ↦ by simp [Algebra.trace_complex_apply]) fun b hb ↦
+    (traceForm_nondegenerate ℝ ℂ).2 b fun a ↦ by simpa using hb a
 
 end TauCeti.SkewHermitianLineExamples
