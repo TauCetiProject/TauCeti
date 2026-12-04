@@ -20,7 +20,7 @@ completes the inverse construction from `E` to a projection-valued measure.
 
 Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`: both complex
 measures take the value `⟪ψ, E(min t s) ξ⟫` on `(-∞, t]`
-(`TauCeti.SpectralFamily.polarizedComplexMeasure_right_eq_restrict`). So
+(`TauCeti.SpectralFamily.polarizedComplexMeasure_apply_right_eq_restrict_Iic`). So
 `P(B) E(s) = P(B ∩ (-∞, s])`, and the Dynkin π-λ theorem on the half-lines extends this to
 multiplicativity `P(B) P(C) = P(B ∩ C)` for all Borel sets
 (`TauCeti.SpectralFamily.proj_mul_proj`): complements use finite additivity, and countable
@@ -52,7 +52,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   (E : SpectralFamily H)
 
 /-- Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`. -/
-theorem polarizedComplexMeasure_right_eq_restrict (ψ ξ : H) (s : ℝ) :
+theorem polarizedComplexMeasure_apply_right_eq_restrict_Iic (ψ ξ : H) (s : ℝ) :
     E.polarizedComplexMeasure ψ (E s ξ) = (E.polarizedComplexMeasure ψ ξ).restrict (Iic s) := by
   refine VectorMeasure.ext_of_Iic (fun t ↦ ?_) ?_
   · rw [polarizedComplexMeasure_Iic, apply_apply,
@@ -65,7 +65,7 @@ theorem polarizedComplexMeasure_right_eq_restrict (ψ ξ : H) (s : ℝ) :
 theorem proj_mul_eq_proj_inter_Iic {B : Set ℝ} (hB : MeasurableSet B) (s : ℝ) :
     E.proj B * E s = E.proj (B ∩ Iic s) :=
   (E.eq_proj_iff _ _).2 fun ψ ξ ↦ by
-    rw [mul_apply_eq_comp, inner_proj, polarizedComplexMeasure_right_eq_restrict,
+    rw [mul_apply_eq_comp, inner_proj, polarizedComplexMeasure_apply_right_eq_restrict_Iic,
       VectorMeasure.restrict_apply _ measurableSet_Iic hB]
 
 /-- `P(Cᶜ) = 1 - P(C)`. -/
