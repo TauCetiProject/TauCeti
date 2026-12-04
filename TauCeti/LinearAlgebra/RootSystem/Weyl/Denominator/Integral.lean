@@ -145,7 +145,8 @@ private lemma rhoShift_ofIdx {i : ι} (hi : i ∈ b.support) :
 private lemma dotReindex_ofIdx {i : ι} (hi : i ∈ b.support) (f : AddMonoidAlgebra ℤ M) :
     dotReindex P b (weylGroup.ofIdx P i) f =
       single (-P.root i) 1 * mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv f := by
-  rw [twistedWeylReindex_apply, rhoShift_ofIdx P b hi, weylGroup_ofIdx_smul]
+  rw [twistedWeylReindex_apply, rhoShift_ofIdx P b hi,
+    weylGroup_ofIdx_smul_eq_mapDomainRingEquiv]
 
 /-- The Weyl denominator is alternating for the twisted action: `T_w Δ = sgn(w) Δ`. -/
 private lemma dotReindex_weylDenominator (w : P.weylGroup) :
@@ -156,7 +157,7 @@ private lemma dotReindex_weylDenominator (w : P.weylGroup) :
       (weylSign P b w : ℤ) • single (rhoShift P b w) 1 := by
     rw [smul_single', mul_one, card_inversionsFinset, ncard_inversions_inv, weylSign_apply]
     simp
-  rw [twistedWeylReindex_apply, weylGroup_smul_eq_mapDomain, mapDomain_smul_weylDenominator, hsign,
+  rw [twistedWeylReindex_apply, comapSMul_eq_mapDomain, mapDomain_smul_weylDenominator, hsign,
     smul_mul_assoc, mul_smul_comm, ← mul_assoc, hcancel, one_mul]
 
 /-- The coefficient form of alternation for the twisted action. -/
@@ -218,7 +219,7 @@ theorem dotAlternatization_apply (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b f = ∑ w : P.weylGroup, (weylSign P b w : ℤ) •
       (single (-∑ i ∈ inversionsFinset P b w⁻¹, P.root i) 1 * mapDomain (w • ·) f) := by
   simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply,
-    weylGroup_smul_eq_mapDomain]
+    comapSMul_eq_mapDomain]
 
 /-- The dot alternatization of a basis element `e^x` is `∑_w sgn(w) e^{w x - (ρ - w ρ)}`, the
 alternating sum over the dot orbit of `x`. -/
@@ -248,7 +249,8 @@ private lemma dotReindex_dotAlternatization (v : P.weylGroup) (f : AddMonoidAlge
 theorem dotAlternatization_mul_of_isWeylInvariant {g : AddMonoidAlgebra ℤ M}
     (hg : IsWeylInvariant P g) (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b (g * f) = g * dotAlternatization P b f := by
-  simp only [dotAlternatization_eq_sum, Finset.mul_sum, mul_smul_comm, hg.twistedWeylReindex_mul]
+  simp only [dotAlternatization_eq_sum, Finset.mul_sum, mul_smul_comm,
+    twistedWeylReindex_mul_of_smul_eq (FixedPoints.mem_subring.mp hg _)]
 
 /-- **The dot alternatization is antisymmetric for a twisted simple reflection**:
 `J(e^{-αᵢ} sᵢ(f)) = -J(f)`. -/
