@@ -104,21 +104,17 @@ theorem exists_activeSet_simplex_eq_iff [Nonempty κ] (ha : 0 < a) {S : Set (Opt
       exact ⟨a • ContinuousLinearMap.proj p,
         (mem_extremePoints_facetPolyhedron_simplex_iff ha).2 (Or.inr ⟨p, rfl⟩),
         fun o' ho' ↦ (mem_activeSet_simplex_smul_proj_iff ha.ne').2 ho'⟩
-  -- The face dictionary needs the standard lattice `ℤ^κ` to be integral.
-  have hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
-    isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
-      ext k
-      simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
-  refine (isDelzant_simplex ha).exists_activeSet_eq hi ⟨v, ?_⟩
+  refine (isDelzant_simplex ha).exists_activeSet_eq (isIntegralLattice_intCast_compLeft κ)
+    ⟨v, ?_⟩
   rw [facetFace_def]
   exact ⟨extremePoints_subset hv, fun o' ho' ↦ hvo o' fun h ↦ ho (h ▸ ho')⟩
 
 /-- **The normal fan of the simplex.** The normal fan of the standard simplex of size `a > 0` in
 `ℝ^κ`, the moment polytope of complex projective space, is the fan of projective space for the
 standard basis of `ℤ^κ`. -/
-theorem normalFan_simplex [Nonempty κ] (ha : 0 < a)
-    (hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ)) :
-    (isDelzant_simplex ha).normalFan hi = Fan.projectiveSpace (Pi.basisFun ℤ κ) hi := by
+theorem normalFan_simplex [Nonempty κ] (ha : 0 < a) :
+    (isDelzant_simplex ha).normalFan (isIntegralLattice_intCast_compLeft κ) =
+      Fan.projectiveSpace (Pi.basisFun ℤ κ) (isIntegralLattice_intCast_compLeft κ) := by
   ext σ
   rw [IsDelzant.mem_normalFan_cones_iff, Fan.mem_projectiveSpace_cones]
   constructor
