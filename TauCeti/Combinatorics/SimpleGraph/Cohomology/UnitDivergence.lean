@@ -36,8 +36,11 @@ def unitDivergence [AddCommGroup A] [G.LocallyFinite]
     (c : G.oneCochains (Multiplicative A)) (v : V) : A :=
   ∑ w : G.neighborSet v, ((c : G.Dart → Multiplicative A) (G.dartOfNeighborSet v w)).toAdd
 
-/-- At `v`, unit divergence sums `c` on the darts from `v` to each of its neighbors. -/
-@[simp] theorem unitDivergence_apply [AddCommGroup A] [G.LocallyFinite]
+/-- At `v`, unit divergence sums `c` on the darts from `v` to each of its neighbors.
+
+Deliberately not `@[simp]`: expanding the neighbor sum would prevent simplification by the
+structural divergence rules. -/
+theorem unitDivergence_apply [AddCommGroup A] [G.LocallyFinite]
     (c : G.oneCochains (Multiplicative A)) (v : V) :
     G.unitDivergence c v =
       ∑ w : G.neighborSet v, ((c : G.Dart → Multiplicative A) (G.dartOfNeighborSet v w)).toAdd := by
@@ -68,19 +71,24 @@ def unitDivergence [AddCommGroup A] [G.LocallyFinite]
 
 /-- Taking unit divergence after changing coefficients applies the coefficient homomorphism
 to the original divergence. -/
-theorem unitDivergence_oneCochainsMap {B : Type*}
+@[simp] theorem unitDivergence_oneCochainsMap {B : Type*}
     [AddCommGroup A] [AddCommGroup B] [G.LocallyFinite] (f : A →+ B)
-    (c : G.oneCochains (Multiplicative A)) (v : V) :
-    G.unitDivergence (G.oneCochainsMap f.toMultiplicative c) v = f (G.unitDivergence c v) := by
+    (c : G.oneCochains (Multiplicative A)) :
+    G.unitDivergence (G.oneCochainsMap f.toMultiplicative c) = f ∘ G.unitDivergence c := by
+  funext v
   simp only [unitDivergence_apply, oneCochainsMap_apply, map_sum,
     AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd]
 
-/-- The divergence of a relabelled cochain at the image vertex is the original divergence. -/
-theorem unitDivergence_oneCochainsRelabel {W : Type*} {H : SimpleGraph W}
+/-- The divergence of a relabelled cochain is the original divergence composed with the
+inverse vertex relabelling. -/
+@[simp] theorem unitDivergence_oneCochainsRelabel {W : Type*} {H : SimpleGraph W}
     [AddCommGroup A] [G.LocallyFinite] [H.LocallyFinite] (e : G ≃g H)
-    (c : G.oneCochains (Multiplicative A)) (v : V) :
-    H.unitDivergence (oneCochainsRelabel (Multiplicative A) e c) (e v) =
-      G.unitDivergence c v := by
+    (c : G.oneCochains (Multiplicative A)) :
+    H.unitDivergence (oneCochainsRelabel (Multiplicative A) e c) =
+      G.unitDivergence c ∘ e.symm := by
+  funext x
+  obtain ⟨v, rfl⟩ := e.surjective x
+  simp only [Function.comp_apply, RelIso.symm_apply_apply]
   symm
   simp only [unitDivergence_apply, oneCochainsRelabel_apply]
   refine Fintype.sum_equiv (e.mapNeighborSet v) _ _ ?_
