@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Base change of bilinear maps along algebra maps
@@ -183,22 +183,21 @@ theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Free F B]
     (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ v₁, (∀ v₂, Φ v₁ v₂ = 0) → v₁ = 0) {x : B ⊗[F] V₁}
     (hx : ∀ v₂ : V₂, (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x (1 ⊗ₜ[F] v₂) = 0) :
     x = 0 := by
-  classical
-  let b := Module.Free.chooseBasis F B
-  let e₁ := (b.repr.rTensor V₁).trans (TensorProduct.finsuppLeft F F F V₁ _)
-  let e₃ := (b.repr.rTensor V₃).trans (TensorProduct.finsuppLeft F F F V₃ _)
-  have hmap : ∀ (z : B ⊗[F] V₁) (v₂ : V₂) (i : _),
-      TensorProduct.lid F V₃
-        (e₃ ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B z (1 ⊗ₜ[F] v₂)) i) =
-      Φ (TensorProduct.lid F V₁ (e₁ z i)) v₂ := fun z v₂ i ↦ by
+  apply (TensorProduct.comm F B V₁).injective
+  rw [map_zero]
+  refine TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero (fun v₂ ↦ Φ.flip v₂) hΦ _ fun v₂ ↦ ?_
+  have hcomm (z : B ⊗[F] V₁) :
+      (Φ.flip v₂).rTensor B (TensorProduct.comm F B V₁ z) =
+        TensorProduct.comm F B V₃
+          ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B z (1 ⊗ₜ[F] v₂)) := by
     induction z using TensorProduct.inductionOn with
-    | tmul a v₁ => simp [e₁, e₃, LinearMap.liftBaseChange_tmul, LinearMap.baseChangeHom_apply,
-        LinearMap.baseChange_tmul, smul_tmul', map_smul]
-    | add z₁ z₂ hz₁ hz₂ => simp [hz₁, hz₂]
-  apply e₁.injective; ext i; apply (TensorProduct.lid F V₁).injective
-  simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-  refine hΦ (TensorProduct.lid F V₁ (e₁ x i)) fun v₂ ↦ ?_
-  rw [← hmap x v₂ i, hx v₂, map_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero]
+    | tmul a v₁ =>
+      simp only [TensorProduct.comm_tmul, LinearMap.rTensor_tmul, LinearMap.flip_apply,
+        LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
+        LinearMap.smul_apply, LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, mul_one]
+    | add z₁ z₂ hz₁ hz₂ =>
+      simp only [map_add, LinearMap.add_apply, hz₁, hz₂]
+  rw [hcomm x, hx v₂, map_zero]
 
 end ScalarExtension
 
