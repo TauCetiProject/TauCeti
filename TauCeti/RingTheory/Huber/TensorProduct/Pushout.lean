@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackCone
+public import TauCeti.CategoryTheory.Adjunction.PushoutCocone
 public import TauCeti.RingTheory.Huber.Completion.Category
 
 /-!
@@ -56,53 +56,6 @@ variable {A B C E : Type u}
   [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
   {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
 
-section CategoryTheory
-
-open CategoryTheory CategoryTheory.Limits TauCeti.HuberPairCat
-
-variable {X₀ X₁ X₂ X₃ : HuberPairCat.{u}} {f : X₀ ⟶ X₁} {g : X₀ ⟶ X₂} {i : X₁ ⟶ X₃}
-  {j : X₂ ⟶ X₃}
-
-/-- The completion of a commuting square of Huber pairs is a pushout of complete Hausdorff Huber
-pairs exactly when compatible morphisms into complete Hausdorff Huber pairs factor uniquely
-through the original square: `completionAdjunction` translates one into the other. -/
-private theorem nonempty_isColimit_completion_iff (w : f ≫ i = g ≫ j) :
-    Nonempty (IsColimit (PushoutCocone.mk (completion.map i) (completion.map j)
-        (by rw [← completion.map_comp, w, completion.map_comp]))) ↔
-      ∀ (Y : CompleteSeparated.{u}) (a : X₁ ⟶ Y.obj) (b : X₂ ⟶ Y.obj), f ≫ a = g ≫ b →
-        ∃! h : X₃ ⟶ Y.obj, i ≫ h = a ∧ j ≫ h = b := by
-  let adj := completionAdjunction.{u}
-  refine ⟨fun ⟨hc⟩ Y a b hab ↦ ?_, fun H ↦ ?_⟩
-  · have hab' : completion.map f ≫ (adj.homEquiv _ _).symm a =
-        completion.map g ≫ (adj.homEquiv _ _).symm b := by
-      rw [← adj.homEquiv_naturality_left_symm, ← adj.homEquiv_naturality_left_symm, hab]
-    have hl := PushoutCocone.IsColimit.inl_desc hc _ _ hab'
-    have hr := PushoutCocone.IsColimit.inr_desc hc _ _ hab'
-    simp only [PushoutCocone.mk_inl, PushoutCocone.mk_inr] at hl hr
-    refine ⟨adj.homEquiv _ _ (PushoutCocone.IsColimit.desc hc _ _ hab'),
-      ⟨?_, ?_⟩, fun k ⟨hk₁, hk₂⟩ ↦ ?_⟩
-    · rw [← adj.homEquiv_naturality_left, hl, Equiv.apply_symm_apply]
-    · rw [← adj.homEquiv_naturality_left, hr, Equiv.apply_symm_apply]
-    rw [← (adj.homEquiv _ _).apply_symm_apply k]
-    refine congrArg _ (PushoutCocone.IsColimit.hom_ext hc ?_ ?_)
-    · simp only [PushoutCocone.mk_inl]
-      rw [hl, ← adj.homEquiv_naturality_left_symm, hk₁]
-    · simp only [PushoutCocone.mk_inr]
-      rw [hr, ← adj.homEquiv_naturality_left_symm, hk₂]
-  have H' (s : PushoutCocone (completion.map f) (completion.map g)) :=
-    H s.pt (adj.homEquiv _ _ s.inl) (adj.homEquiv _ _ s.inr) (by
-      rw [← adj.homEquiv_naturality_left, ← adj.homEquiv_naturality_left, s.condition])
-  refine ⟨PushoutCocone.IsColimit.mk _ (fun s ↦ (adj.homEquiv _ _).symm (H' s).choose)
-    (fun s ↦ ?_) (fun s ↦ ?_) (fun s m hl hr ↦ ?_)⟩
-  · rw [← adj.homEquiv_naturality_left_symm, (H' s).choose_spec.1.1, Equiv.symm_apply_apply]
-  · rw [← adj.homEquiv_naturality_left_symm, (H' s).choose_spec.1.2, Equiv.symm_apply_apply]
-  rw [← (adj.homEquiv _ _).symm_apply_apply m]
-  refine congrArg _ ((H' s).choose_spec.2 _ ⟨?_, ?_⟩)
-  · rw [← adj.homEquiv_naturality_left, hl]
-  · rw [← adj.homEquiv_naturality_left, hr]
-
-end CategoryTheory
-
 /-- A commuting square of Huber pairs is a *completed pushout* if its completion is a pushout of
 complete Hausdorff Huber pairs: compatible morphisms into any complete Hausdorff Huber pair
 factor uniquely through its bottom-right vertex (`IsCompletedPushout.existsUnique_desc`).
@@ -113,6 +66,17 @@ def IsCompletedPushout (f : Pair.Hom S T) (g : Pair.Hom S U)
   ∃ w : ofHom f ≫ ofHom i = ofHom g ≫ ofHom j,
     Nonempty (IsColimit (PushoutCocone.mk (completion.map (ofHom i)) (completion.map (ofHom j))
       (by rw [← Functor.map_comp, w, Functor.map_comp])))
+
+open CategoryTheory Limits HuberPairCat in
+/-- **A completed pushout is a pushout after completion**: the square commutes and its image
+under the reflector `HuberPairCat.completion` is a pushout of complete Hausdorff Huber pairs. -/
+theorem isCompletedPushout_iff {f : Pair.Hom S T} {g : Pair.Hom S U} {i : Pair.Hom T W}
+    {j : Pair.Hom U W} :
+    IsCompletedPushout f g i j ↔ ∃ w : ofHom f ≫ ofHom i = ofHom g ≫ ofHom j,
+      Nonempty (IsColimit (PushoutCocone.mk (f := completion.map (ofHom f))
+        (g := completion.map (ofHom g)) (completion.map (ofHom i)) (completion.map (ofHom j))
+        (by rw [← Functor.map_comp, w, Functor.map_comp]))) :=
+  Iff.rfl
 
 namespace IsCompletedPushout
 
@@ -128,18 +92,20 @@ theorem of_existsUnique_desc (condition : i.comp f = j.comp g)
       (V : Pair D) (a : Pair.Hom T V) (b : Pair.Hom U V), a.comp f = b.comp g →
         ∃! h : Pair.Hom W V, h.comp i = a ∧ h.comp j = b) :
     IsCompletedPushout f g i j := by
-  have w : ofHom f ≫ ofHom i = ofHom g ≫ ofHom j := ConcreteCategory.ext (by simpa using condition)
-  refine ⟨w, (nonempty_isColimit_completion_iff w).mpr fun Y a b hab ↦ ?_⟩
+  have w := ofHom_comp_eq_ofHom_comp_iff.mpr condition
+  refine ⟨w, (completionAdjunction.nonempty_isColimit_pushoutCocone_map_iff w).mpr
+    fun Y a b hab ↦ ?_⟩
   obtain ⟨k, hk, hk'⟩ := existsUnique_desc Y.obj Y.obj.pair a.hom b.hom
-    (by simpa using congrArg Hom.hom hab)
-  refine ⟨ofHom k, ⟨ConcreteCategory.ext (by simpa using hk.1),
-    ConcreteCategory.ext (by simpa using hk.2)⟩, fun k' hk'' ↦ ConcreteCategory.ext ?_⟩
-  exact hk' k'.hom
-    ⟨by simpa using congrArg Hom.hom hk''.1, by simpa using congrArg Hom.hom hk''.2⟩
+    (ofHom_comp_eq_ofHom_comp_iff.mp hab)
+  refine ⟨ofHom k, ⟨by rw [← ofHom_comp, hk.1, ofHom_hom], by rw [← ofHom_comp, hk.2, ofHom_hom]⟩,
+    fun k' hk'' ↦ ?_⟩
+  rw [← ofHom_hom k', ofHom_inj]
+  exact hk' k'.hom ⟨ofHom_inj.mp (by rw [ofHom_comp, ofHom_hom, ofHom_hom, hk''.1]),
+    ofHom_inj.mp (by rw [ofHom_comp, ofHom_hom, ofHom_hom, hk''.2])⟩
 
 /-- The two composites from the base agree. -/
-theorem condition (h : IsCompletedPushout f g i j) : i.comp f = j.comp g := by
-  simpa using congrArg Hom.hom h.1
+theorem condition (h : IsCompletedPushout f g i j) : i.comp f = j.comp g :=
+  ofHom_comp_eq_ofHom_comp_iff.mp h.1
 
 /-- Compatible maps into a complete pair have a unique common extension. -/
 theorem existsUnique_desc (h : IsCompletedPushout f g i j) (D : Type u) [CommRing D]
@@ -148,14 +114,14 @@ theorem existsUnique_desc (h : IsCompletedPushout f g i j) (D : Type u) [CommRin
     (V : Pair D) (a : Pair.Hom T V) (b : Pair.Hom U V) (hab : a.comp f = b.comp g) :
     ∃! k : Pair.Hom W V, k.comp i = a ∧ k.comp j = b := by
   obtain ⟨w, hc⟩ := h
-  let Y : CompleteSeparated.{u} := ⟨of V, (TopCommRingCat.isCompleteSeparated_iff _).mpr
-    (TopCommRingCat.isCompleteSeparated_of_completeSpace_of_t0Space D)⟩
-  obtain ⟨k, hk, hk'⟩ := (nonempty_isColimit_completion_iff w).mp hc Y (ofHom a) (ofHom b)
-    (ConcreteCategory.ext (by simpa using hab))
-  refine ⟨k.hom, ⟨by simpa using congrArg Hom.hom hk.1, by simpa using congrArg Hom.hom hk.2⟩,
-    fun k' hk'' ↦ ?_⟩
-  exact congrArg Hom.hom (hk' (ofHom k') ⟨ConcreteCategory.ext (by simpa using hk''.1),
-    ConcreteCategory.ext (by simpa using hk''.2)⟩)
+  obtain ⟨k, hk, hk'⟩ := (completionAdjunction.nonempty_isColimit_pushoutCocone_map_iff w).mp hc
+    (CompleteSeparatedHuberPairCat.of V) (ofHom a) (ofHom b)
+    (ofHom_comp_eq_ofHom_comp_iff.mpr hab)
+  refine ⟨k.hom, ⟨ofHom_inj.mp ?_, ofHom_inj.mp ?_⟩, fun k' hk'' ↦ ofHom_inj.mp ?_⟩
+  · rw [ofHom_comp, ofHom_hom, hk.1]
+  · rw [ofHom_comp, ofHom_hom, hk.2]
+  rw [ofHom_hom]
+  exact hk' (ofHom k') ⟨by rw [← ofHom_comp, hk''.1], by rw [← ofHom_comp, hk''.2]⟩
 
 variable (h : IsCompletedPushout f g i j)
   {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
