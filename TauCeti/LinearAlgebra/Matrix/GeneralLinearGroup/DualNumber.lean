@@ -30,6 +30,8 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
 * `TauCeti.det_firstOrderMatrix`: `det((1 + εQ) P) = det P + ε tr(Q) det P`.
+* `TauCeti.snd_det_eq_trace_of_fst_eq_one`: the first-order part of the determinant of a matrix
+  congruent to `1` modulo `ε` is the trace of its first-order part.
 -/
 
 public section
@@ -83,7 +85,8 @@ theorem dualNumberMatrix_mul (P Q P' Q' : Matrix n n A) :
   ext1 <;> simp
 
 /-- The invertible matrix `(1 + εQ) P` over the dual numbers, for `P ∈ GL n A`: the unit
-`1 + εQ` of `A[ε]`-valued matrices, transported along `Matrix.dualNumberEquiv`, times `P`. -/
+`1 + εQ` of the dual numbers over `Matrix n n A` (`TauCeti.dualNumberUnit Q`), transported to
+`A[ε]`-valued matrices along `Matrix.dualNumberEquiv.symm`, times `P`. -/
 def firstOrderMatrix (P : GL n A) (Q : Matrix n n A) : GL n (DualNumber A) :=
   Units.map (dualNumberEquiv (R := A) (n := n)).symm.toMonoidHom (dualNumberUnit Q) *
     GeneralLinearGroup.map (inlHom A A) P
@@ -197,5 +200,18 @@ theorem det_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
   rw [hM, det_mul, det_one_add_smul, ← RingHom.map_det, pow_two, DualNumber.eps_mul_eps,
     mul_zero, add_zero, ht]
   ext1 <;> simp
+
+/-- A dual-number matrix whose classical part is the identity has determinant with first-order
+part equal to the trace of its infinitesimal part. -/
+theorem snd_det_eq_trace_of_fst_eq_one (M : Matrix n n (DualNumber A)) (hM : M.map fst = 1) :
+    snd (det M) = trace (M.map snd) := by
+  have hmatrix : M = (firstOrderMatrix 1 (M.map snd) : Matrix n n (DualNumber A)) := by
+    rw [coe_firstOrderMatrix, Units.val_one, mul_one]
+    ext i j : 1
+    ext1
+    · simpa using congr_fun (congr_fun hM i) j
+    · simp
+  conv_lhs => rw [hmatrix, det_firstOrderMatrix]
+  simp
 
 end TauCeti

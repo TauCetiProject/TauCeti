@@ -72,7 +72,8 @@ variable {A G G' n : Type u} [CommRing A] [Group G] [Group G'] [Fintype n] [Deci
 /-- The identification of the restriction of `ad ρ` along `f : G' →* G` with `ad (ρ ∘ f)`. -/
 def adRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
     Rep.res f (Rep.of (adRepresentation ρ)) ⟶ Rep.of (adRepresentation (ρ.comp f)) :=
-  Rep.ofHom ⟨LinearMap.id, fun _ ↦ by rw [adRepresentation_comp]; rfl⟩
+  Rep.ofHom ⟨LinearMap.id, fun _ ↦ by
+    simp only [adRepresentation_comp, LinearMap.id_comp, LinearMap.comp_id]⟩
 
 @[simp]
 theorem adRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G) (X : Matrix n n A) :
@@ -257,8 +258,7 @@ theorem det_eq_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
   have h₂ : σ.cocycleFun g = X g - ((Rep.of (adRepresentation ρ)).ρ g Y - Y) := by
     rw [h]
     exact (sub_sub_cancel _ _).symm
-  rw [h₂, trace_sub, hX, trace_sub, zero_sub, neg_eq_zero, sub_eq_zero, Rep.of_ρ]
-  exact trace_adRepresentation ρ g Y
+  simp only [h₂, trace_sub, hX, trace_adRepresentation, sub_self]
 
 end DualNumberLift
 
@@ -283,10 +283,9 @@ private theorem toH1_bijective : Function.Bijective (toH1 ρ) := by
   · induction x using Quotient.inductionOn
     induction y using Quotient.inductionOn
     exact Quotient.sound ((orbitRel_iff _ _).2 ((H1π_eq_iff _ _).1 h))
-  · obtain ⟨X, rfl⟩ := (ModuleCat.epi_iff_surjective (H1π (Rep.of (adRepresentation ρ)))).1
-      inferInstance c
-    exact ⟨Quotient.mk'' (cocycleEquiv ρ X), 
-      congr_arg (H1π _) ((cocycleEquiv ρ).symm_apply_apply X)⟩
+  · induction c using H1_induction_on with
+    | h X => exact ⟨Quotient.mk'' (cocycleEquiv ρ X),
+        congr_arg (H1π _) ((cocycleEquiv ρ).symm_apply_apply X)⟩
 
 /-- **First-order deformations and `H¹`.** The first-order deformations of `ρ : G →* GL n A`
 are in bijection with `H¹(G, ad ρ)`, the class of `g ↦ (1 + ε X(g)) ρ(g)` going to the class

@@ -158,22 +158,6 @@ private theorem tangentPoint_matrix_fst (d : Derivation R (H (R := R) n)
       (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j
   exact hij
 
-/-- A dual-number matrix whose classical part is the identity has determinant with first-order
-part equal to the trace of its infinitesimal part. -/
-private theorem snd_det_eq_trace_of_fst_eq_one {C : Type*} [CommRing C] {n : ℕ}
-    (M : Matrix (Fin n) (Fin n) (DualNumber C))
-    (hM : M.map fst = 1) :
-    snd (Matrix.det M) = Matrix.trace (M.map snd) := by
-  have hmatrix :
-      M = (firstOrderMatrix 1 (M.map snd) : Matrix (Fin n) (Fin n) (DualNumber C)) := by
-    rw [coe_firstOrderMatrix, Units.val_one, mul_one]
-    ext i j : 1
-    ext1
-    · simpa using congr_fun (congr_fun hM i) j
-    · simp
-  conv_lhs => rw [hmatrix, det_firstOrderMatrix]
-  simp
-
 /-- **The differential of the determinant on `GLₙ` is matrix trace.** Evaluating a tangent
 derivation on the generic determinant, then identifying its counit-valued coefficient with `B`,
 equals the trace of its tangent matrix. -/
