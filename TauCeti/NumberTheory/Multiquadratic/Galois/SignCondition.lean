@@ -60,33 +60,15 @@ theorem prod_eq_one_of_aut_gen_eq [NeZero (2 : K)] (hroot : ∀ i, root i ^ 2 = 
   have hσP : σ P = ((∏ i ∈ S, ε i : ℤˣ) : ℤ) • P := by
     simp only [P, map_prod, hσ, zsmul_eq_mul, Finset.prod_mul_distrib, Units.coe_prod,
       Int.cast_prod]
-  have hP0 : P ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ h ↦ (d i).ne_zero <| by
-    have := gen_sq (K := K) hroot i
-    rw [h, zero_pow two_ne_zero, eq_comm, map_eq_zero_iff _ (algebraMap K _).injective] at this
-    exact this
+  have hP0 : P ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ gen_ne_zero hroot i (d i).ne_zero
   rcases Int.units_eq_one_or (∏ i ∈ S, ε i) with h | h
   · exact h
   -- A sign `-1` would give `P = -P`, impossible as `2 ≠ 0` and `P ≠ 0`.
-  exfalso
-  rw [hfix, h, Units.val_neg, Units.val_one, neg_smul, one_smul, eq_neg_iff_add_eq_zero,
-    ← two_mul] at hσP
   have h2 : (2 : adjoin K (Set.range root)) ≠ 0 := by
     rw [← map_ofNat (algebraMap K (adjoin K (Set.range root))) 2]
     exact (map_ne_zero_iff _ (algebraMap K _).injective).2 two_ne_zero
-  exact mul_ne_zero h2 hP0 hσP
-
-/-- Every automorphism of `K(rootᵢ : i)` acts on the generators by some signs. -/
-private theorem exists_sign (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
-    (σ : adjoin K (Set.range root) ≃ₐ[K] adjoin K (Set.range root)) :
-    ∃ η : ι → ℤˣ, ∀ i, σ (gen root i) = (η i : ℤ) • gen root i := by
-  classical
-  refine ⟨fun i ↦ if σ (gen root i) = gen root i then 1 else -1, fun i ↦ ?_⟩
-  dsimp only
-  split_ifs with h
-  · simp [h]
-  · rcases aut_gen_eq_self_or_eq_neg hroot σ i with h' | h'
-    · exact absurd h' h
-    · simp [h']
+  have hneg : P = -P := by simpa [hfix, h] using hσP
+  exact absurd (by linear_combination hneg) (mul_ne_zero h2 hP0)
 
 /-- On a square-class independent subfamily indexed by `s` whose roots generate `M`, any signs are
 realised by an automorphism of `M`. -/
@@ -104,14 +86,12 @@ private theorem exists_aut_gen_eq_on [Finite ι] [NeZero (2 : K)]
   let τ := (galoisGroupEquiv hroot' hindep).symm
     (Multiplicative.ofAdd fun j ↦ if ε j = 1 then 0 else 1)
   let e := equivOfEq hfield
-  refine ⟨(e.trans τ).trans e.symm, fun j hj ↦ ?_⟩
-  have he : e (gen root j) = gen (fun j : s ↦ root j) ⟨j, hj⟩ := Subtype.ext rfl
+  refine ⟨(e.trans τ).trans e.symm, fun j hj ↦ Subtype.ext ?_⟩
+  have he : e (gen root j) = gen (fun j : s ↦ root j) ⟨j, hj⟩ := Subtype.ext (by simp [e])
   have hτ := galoisGroupEquiv_symm_apply_gen hroot' hindep
     (fun j ↦ if ε j = 1 then 0 else 1) ⟨j, hj⟩
-  apply Subtype.ext
-  change ((τ (e (gen root j)) : adjoin K (Set.range fun j : s ↦ root j)) : L) = _
-  rw [he, hτ]
-  rcases Int.units_eq_one_or (ε j) with h | h <;> simp [h, ZMod.val_one]
+  rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, he, hτ]
+  rcases Int.units_eq_one_or (ε j) with h | h <;> simp [e, h, ZMod.val_one]
 
 /-- **Automorphisms with prescribed signs.** Let `2 ≠ 0` in `K` and `ε₁, …, εᵣ` be signs. An
 automorphism `σ` of `M = K(rootᵢ : i)` with `σ(rootᵢ) = εᵢ • rootᵢ` for all `i` exists exactly when
@@ -124,30 +104,19 @@ theorem exists_aut_gen_eq_iff [Finite ι] [NeZero (2 : K)]
       ∀ S : Finset ι, IsSquare (∏ i ∈ S, (d i : K)) → ∏ i ∈ S, ε i = 1 := by
   classical
   refine ⟨fun ⟨σ, hσ⟩ S hS ↦ prod_eq_one_of_aut_gen_eq hroot hσ hS, fun hε ↦ ?_⟩
-  -- A maximal independent subfamily `s` of the square classes spans all of them.
-  have h0 := linearIndepOn_empty (ZMod 2) fun i ↦ squareClass (d i)
-  set s := h0.extend (Set.subset_univ _)
-  have hs := h0.linearIndepOn_extend (Set.subset_univ _)
-  have hmem (i : ι) : squareClass (d i) ∈
-      Submodule.span (ZMod 2) ((fun j ↦ squareClass (d j)) '' s) :=
-    h0.image_subset_span_image_extend (Set.subset_univ _) ⟨i, trivial, rfl⟩
-  -- So the roots indexed by `s` generate `M`.
-  have hfield : adjoin K (Set.range root) = adjoin K (Set.range fun j : s ↦ root j) := by
-    refine le_antisymm (adjoin_le_iff.2 ?_) (adjoin_le_iff.2 ?_)
-    · rintro _ ⟨i, rfl⟩
-      exact mem_adjoin_of_squareClass_mem_span hroot (hmem i)
-    · rintro _ ⟨j, rfl⟩
-      exact subset_adjoin _ _ ⟨(j : ι), rfl⟩
+  -- A maximal independent subfamily `s` of the square classes spans all of them, and the roots it
+  -- indexes generate `M`; realise the signs `ε` on `s`.
+  obtain ⟨s, hs, hmem, hfield⟩ := exists_linearIndepOn_squareClass_adjoin_eq hroot
   obtain ⟨σ, hσ⟩ := exists_aut_gen_eq_on hroot hs hfield ε
-  obtain ⟨η, hη⟩ := exists_sign hroot σ
-  -- The signs `η` of `σ` agree with `ε` on `s`, since `rootᵢ ≠ -rootᵢ`.
+  -- The signs `η` by which `σ` acts on the generators agree with `ε` on `s`.
+  let η i : ℤˣ := (-1) ^ (signPattern root σ i).val
+  have hη (i : ι) : σ (gen root i) = (η i : ℤ) • gen root i := by
+    simp [η, aut_gen_eq_signPattern hroot σ i]
   have hs_eq : ∀ j ∈ s, η j = ε j := by
     intro j hj
-    have h := (hη j).symm.trans (hσ j hj)
-    have hne := gen_ne_neg (K := K) (d := fun i ↦ (d i : K)) hroot j (d j).ne_zero
-    rcases Int.units_eq_one_or (η j) with h1 | h1 <;>
-      rcases Int.units_eq_one_or (ε j) with h2 | h2 <;>
-      simp_all [eq_comm (a := gen root j)]
+    have hsign := signPattern_eq_ite_of_zsmul_gen hroot σ
+      (Int.isUnit_iff.1 (ε j).isUnit) (d j).ne_zero (hσ j hj)
+    rcases Int.units_eq_one_or (ε j) with h | h <;> simp [η, hsign, h, ZMod.val_one]
   refine ⟨σ, fun i ↦ ?_⟩
   -- Off `s`, `dᵢ` times a subproduct over `s` is a square, and both sign patterns satisfy the sign
   -- condition there.
