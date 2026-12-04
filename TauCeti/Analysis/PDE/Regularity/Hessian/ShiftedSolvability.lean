@@ -156,7 +156,7 @@ private theorem surjective_trace_sub_mul (hp : 1 < p) (hp_top : p ≠ ⊤) {μ :
   refine ⟨w, W1p.mem_w1p0Submodule_top hp_top _, Lp.ext ?_⟩
   have hf := Lp.coeFn_neg g
   rw [← hw] at hf
-  filter_upwards [hf, ae_restrict_of_ae (Wkp.smul_valueL_sub_laplacianL_ae μ w), hL₀ w]
+  filter_upwards [hf, Wkp.smul_valueL_sub_laplacianL_ae μ w, hL₀ w]
     with x h₁ h₂ h₃
   rw [h₂, Pi.neg_apply] at h₁
   rw [h₃]

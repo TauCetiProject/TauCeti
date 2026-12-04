@@ -67,7 +67,7 @@ lemma sum_zsmul_weightedPointBaseDifference (w : X → ℤ) (x₀ : X) (D : Weil
   | zero => simp
   | add f g hf hg =>
     rw [Finsupp.sum_add_index' (fun a => by simp) (fun a b₁ b₂ => add_smul b₁ b₂ _),
-      hf, hg, weightedDegree_add, add_smul]
+      hf, hg, map_add, add_smul]
     abel
   | single a b =>
     rw [Finsupp.sum_single_index (by simp), weightedPointBaseDifference_eq_ofPoint_sub_zsmul,

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -51,6 +52,12 @@ original function is needed only in a neighbourhood, not continuity of its secon
   convexity, for a line derivative.
 * `StrongConvexOn.add_add_le_of_hasFDerivWithinAt`: the first-order condition for strong convexity,
   for a Fréchet derivative.
+* `StrongConvexOn.le_sub_apply_of_hasFDerivWithinAt`: for derivatives within the domain at two
+  points, the difference of derivatives evaluated on their displacement is at least
+  `m * ‖x - y‖ ^ 2`.
+* `StrongConvexOn.le_inner_gradient_sub_of_differentiableAt`: at two differentiable points of the
+  domain, the inner product of the gradient difference with their displacement is at least
+  `m * ‖x - y‖ ^ 2`.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
@@ -63,7 +70,7 @@ original function is needed only in a neighbourhood, not continuity of its secon
 public section
 
 open Filter Set
-open scoped Topology
+open scoped Gradient InnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m d : ℝ} {f : E → ℝ}
   {f' : E →L[ℝ] ℝ} {x y : E}
@@ -131,6 +138,33 @@ theorem StrongConvexOn.add_add_le_of_hasFDerivWithinAt (hf : StrongConvexOn s m 
     (hy : y ∈ s) (hd : HasFDerivWithinAt f f' s x) :
     f x + f' (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y :=
   hf.add_add_le_of_hasLineDerivWithinAt hx hy (hd.hasLineDerivWithinAt _)
+
+/-- Applying the difference of two derivatives of a strongly convex function to
+`x - y` bounds `m * ‖x - y‖ ^ 2` from below. Both derivatives may be taken within `s`. -/
+theorem StrongConvexOn.le_sub_apply_of_hasFDerivWithinAt {g' : E →L[ℝ] ℝ}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : HasFDerivWithinAt f f' s x) (hdy : HasFDerivWithinAt f g' s y) :
+    m * ‖x - y‖ ^ 2 ≤ (f' - g') (x - y) := by
+  have hxy : f x + f' (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y :=
+    hf.add_add_le_of_hasFDerivWithinAt hx hy hdx
+  have hyx : f y + g' (x - y) + m / 2 * ‖x - y‖ ^ 2 ≤ f x :=
+    hf.add_add_le_of_hasFDerivWithinAt hy hx hdy
+  rw [← neg_sub x y, map_neg, norm_neg] at hxy
+  simp only [sub_apply]
+  linarith only [hxy, hyx]
+
+/-- At two differentiable points in the domain, the inner product of the gradient difference with
+their displacement is at least `m * ‖x - y‖ ^ 2`. -/
+theorem StrongConvexOn.le_inner_gradient_sub_of_differentiableAt {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} {x y : H}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : DifferentiableAt ℝ f x) (hdy : DifferentiableAt ℝ f y) :
+    m * ‖x - y‖ ^ 2 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
+  have h : m * ‖x - y‖ ^ 2 ≤ (fderiv ℝ f x - fderiv ℝ f y) (x - y) :=
+    hf.le_sub_apply_of_hasFDerivWithinAt hx hy hdx.hasFDerivAt.hasFDerivWithinAt
+      hdy.hasFDerivAt.hasFDerivWithinAt
+  rw [← InnerProductSpace.toDual_apply_apply]
+  simpa only [map_sub, toDual_gradient] using h
 
 /-- The squared dual norm of a derivative within the domain bounds the value gap
 of a strongly convex function to any comparison point in the domain. -/

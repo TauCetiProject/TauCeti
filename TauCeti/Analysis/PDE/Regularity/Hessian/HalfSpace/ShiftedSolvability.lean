@@ -58,15 +58,14 @@ The exponents are restricted to `p > 2` because the half-space a priori estimate
   constant `2 C`, and by compactness one threshold serves the whole segment
   (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`, for the family of half-spaces).
 * **Solvability.** At `t = 0` the operator is `Δ - μ`, which maps the functions vanishing on `∂H`
-  onto `Lᵖ(H)`: the solution is the restriction of the whole-space solution with the odd extension
-  of the datum
-  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt`).
+  onto `Lᵖ(H)`
+  (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt`).
   The method of continuity on `W^{2,p}(H) ∩ W^{1,p}_0(H)`
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap`)
   carries surjectivity to `t = 1`, and the estimate gives injectivity.
-* **Agreement across exponents.** At `t = 0`, solutions in `W^{2,p}(H)` and in `W^{2,r}(H)` are
-  both the convolution of the heat resolvent kernel with the odd extension of the datum, since they
-  are unique. Along the segment, agreement passes from one parameter to the next by a contraction
+* **Agreement across exponents.** At `t = 0`, solutions in `W^{2,p}(H)` and in `W^{2,r}(H)` of
+  the same equation agree
+  (`TauCeti.Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt`). Along the segment, agreement passes from one parameter to the next by a contraction
   whose iterates agree in both spaces
   (`TauCeti.Wkp.value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap`).
 
@@ -83,7 +82,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Filter
-open scoped ENNReal NNReal InnerProductSpace Convolution
+open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -140,93 +139,12 @@ private theorem surjective_trace_sub_mul_of_inner_lt (hp : 1 < p) (hp_top : p �
       L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
         (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) (g) :
     ∃ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p ∧ L₀ u = g := by
-  obtain ⟨u, hu0, hu, -⟩ :=
-    Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt hp hp_top
-      hμ hν hH (Lp.memLp (-g))
+  obtain ⟨u, ⟨hu0, hu⟩, -⟩ :=
+    Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt hp hp_top
+      hμ hν hH g
   refine ⟨u, hu0, Lp.ext ?_⟩
-  filter_upwards [hu, hL₀ u, Lp.coeFn_neg g] with x h₁ h₂ h₃
-  rw [h₃, Pi.neg_apply] at h₁
-  rw [h₂]
-  linarith
-
-/-- **Agreement across exponents for `Δ - μ` on a half-space.** Let `L₀ u = tr D²u - μ u` on
-`W^{2,p}(H)` and `L₀' w = tr D²w - μ w` on `W^{2,r}(H)`, `μ > 0`, both injective on the functions
-vanishing on `∂H`. If `L₀ v = L₀' w` almost everywhere on `H` for such `v` and `w`, then `v = w`
-almost everywhere on `H`: both are the convolution of the heat resolvent kernel with the odd
-extension of the common right-hand side. -/
-private theorem value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {μ : ℝ} (hμ : 0 < μ)
-    {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}
-    (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    {L₀ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2 →L[ℝ]
-      Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)}
-    {L₀' : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H r 2 →L[ℝ]
-      Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)}
-    (hL₀ : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H,
-      L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-        (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x)
-    (hL₀' : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H,
-      L₀' u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-        (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x)
-    (hinj : ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p → L₀ u = 0 → u = 0)
-    (hinj' : ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H r → L₀' u = 0 → u = 0)
-    {v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2}
-    {w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H r 2}
-    (hv : Wkp.firstOrder 1 v ∈ w1p0Submodule volume H p)
-    (hw : Wkp.firstOrder 1 w ∈ w1p0Submodule volume H r)
-    (h : (L₀ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H] L₀' w) :
-    (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H] Wkp.value 2 w := by
-  -- The solution in `W^{2,q}` with datum `L₀ u` is `u` itself, with the explicit value.
-  have hsol : ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)], 1 < q → q ≠ ⊤ →
-      ∀ {L : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H q 2 →L[ℝ]
-        Lp ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)},
-      (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H,
-        L u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-          (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) →
-      (∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H q → L u = 0 → u = 0) →
-      ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H q →
-        (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-          =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H]
-          heatResolventKernel μ ⋆ fun x => (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-            (⇑(-L u)) x - (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (⇑(-L u))
-              (hyperplaneReflection ν c₀ x) := by
-    intro q _ hq hq_top L hL hLinj u hu
-    obtain ⟨u', hu'0, hu', hval⟩ :=
-      Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt hq hq_top
-        hμ hν hH (Lp.memLp (-L u))
-    have hLu : L (u' - u) = 0 := by
-      refine Lp.ext ?_
-      filter_upwards [Lp.coeFn_sub (L u') (L u), hL u', hu', Lp.coeFn_neg (L u),
-        Lp.coeFn_zero ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)]
-        with x h₁ h₂ h₃ h₄ h₅
-      rw [map_sub, h₁, Pi.sub_apply, h₂, h₅, Pi.zero_apply]
-      rw [h₄, Pi.neg_apply] at h₃
-      linarith
-    have hm : Wkp.firstOrder 1 (u' - u) ∈ w1p0Submodule volume H q := by
-      rw [Wkp.firstOrder_sub, ← ClosedSubmodule.mem_toSubmodule_iff]
-      exact Submodule.sub_mem _ hu'0 hu
-    rw [sub_eq_zero.1 (hLinj _ hm hLu)] at hval
-    exact hval
-  have hHm : MeasurableSet (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) := H.isOpen.measurableSet
-  have hρm : MeasurePreserving (hyperplaneReflection ν c₀) volume volume :=
-    measurePreserving_hyperplaneReflection volume ν c₀
-  -- The odd extensions of the two data agree almost everywhere.
-  have hI := (ae_eq_restrict_iff_indicator_ae_eq hHm).1
-    (((Lp.coeFn_neg (L₀ v)).trans (h.neg)).trans (Lp.coeFn_neg (L₀' w)).symm)
-  have hF : (fun x => (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (⇑(-L₀ v)) x -
-      (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (⇑(-L₀ v))
-        (hyperplaneReflection ν c₀ x)) =ᵐ[volume]
-      fun x => (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (⇑(-L₀' w)) x -
-        (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (⇑(-L₀' w))
-          (hyperplaneReflection ν c₀ x) := by
-    filter_upwards [hI, hρm.quasiMeasurePreserving.ae_eq_comp hI] with x h₁ h₂
-    simp only [Function.comp_apply] at h₂
-    rw [h₁, h₂]
-  refine (hsol hp hp_top hL₀ hinj v hv).trans ?_
-  rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hF]
-  exact (hsol hr hr_top hL₀' hinj' w hw).symm
+  filter_upwards [hu, hL₀ u] with x h₁ h₂
+  rw [h₂, h₁]
 
 /-! ### Solvability -/
 
@@ -291,20 +209,6 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_l
 
 /-! ### Agreement of solutions across exponents -/
 
-/-- An operator `T₀` at the start of a segment along which `‖u‖ ≤ C ‖T_t u‖` on the functions
-vanishing on `∂H` is injective on them. -/
-private theorem eq_zero_of_lineMap_zero {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {T₀ T₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H q 2 →L[ℝ]
-      Lp ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)} {C : ℝ}
-    (hn : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H q →
-      ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖) :
-    ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H q → T₀ u = 0 → u = 0 := by
-  intro u hu hT
-  have h0 := hn 0 (left_mem_Icc.2 zero_le_one) u hu
-  rw [AffineMap.lineMap_apply_zero, hT, norm_zero, mul_zero] at h0
-  exact norm_le_zero_iff.1 h0
-
 /-- **Solutions of Krylov's shifted equation on a half-space agree across exponents.** Let
 `2 < p, r < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
 constants `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0`
@@ -357,15 +261,15 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_in
         coeFn_sub_ae_eq_contraction_sub_one hL₀' hL₁' z',
         Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hz] with x h₁ h₂ h₃
       rw [h₁, h₂, h₃]
-  have h₀ := fun v w hv hw h₀ => value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt
-    (ENNReal.one_lt_two.trans hp) hp_top (ENNReal.one_lt_two.trans hr) hr_top hμ0 hν hH hL₀ hL₀'
-    (eq_zero_of_lineMap_zero hn) (eq_zero_of_lineMap_zero hn') (v := v) (w := w) hv hw h₀
   refine Wkp.value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap (add_nonneg hC₁ hC₂)
     (add_nonneg hK₁ hK₂) hn hn'
     (surjective_trace_sub_mul_of_inner_lt (ENNReal.one_lt_two.trans hp) hp_top hμ0 hν hH hL₀)
     (surjective_trace_sub_mul_of_inner_lt (ENNReal.one_lt_two.trans hr) hr_top hμ0 hν hH hL₀')
     (fun z => (hLK z).trans (by gcongr; linarith)) (fun z => (hLK' z).trans (by gcongr; linarith))
-    hcompat h₀ hu hw ?_
+    hcompat (fun v w hv hw h₀ => Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt hp_top hr_top
+      hμ0 hν hH hv hw (by
+        filter_upwards [hL₀ v, hL₀' w, h₀] with x h₁ h₂ h₃
+        rw [← h₁, ← h₂, h₃])) hu hw ?_
   filter_upwards [h, hL₁ u, hL₁' w] with x hx h₁ h₂
   rw [h₁, h₂, contraction_apply, contraction_apply, hx]
 

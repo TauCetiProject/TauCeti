@@ -32,8 +32,8 @@ radical `J` of Lusztig's form, `I_S ≤ J`, and `T / I_S` maps onto the half qua
 ## Main definitions
 
 * `TauCeti.halfSerreIdeal D q`: the quantum Serre ideal `I_S` of the free algebra.
-* `TauCeti.HalfSerre D q`: the quotient `T / I_S`, with `halfSerreMk`, `halfSerreGenerator` and
-  the universal property `halfSerreLift`.
+* `TauCeti.HalfSerre D q`: the quotient `T / I_S`, with `halfSerreMk`, `halfSerreGenerator`,
+  the universal property `halfSerreLift` and the augmentation `halfSerreAugmentation`.
 * `TauCeti.halfSerreToHalf D q hfac`: the surjection `T / I_S → f`.
 
 ## Main results
@@ -283,6 +283,23 @@ theorem halfSerreLift_generator {A : Type*} [Semiring A] [Algebra K A] (x : I �
     (hx : ∀ i j, i ≠ j → serreSum D q x i j = 0) (i : I) :
     halfSerreLift D q x hx (halfSerreGenerator D q i) = x i := by
   rw [← halfSerreMk_ι, halfSerreLift_halfSerreMk, lift_ι_apply]
+
+/-- The augmentation `T / I_S → K`, `θᵢ ↦ 0`: the quantum Serre elements have no constant term. -/
+def halfSerreAugmentation : HalfSerre D q →ₐ[K] K :=
+  halfSerreLift D q (fun _ => 0) fun _ _ _ => by simp [serreSum_def]
+
+/-- The augmentation of `T / I_S` is the constant term of a free representative. -/
+@[simp]
+theorem halfSerreAugmentation_halfSerreMk (x : FreeAlgebra K I) :
+    halfSerreAugmentation D q (halfSerreMk D q x) = algebraMapInv x := by
+  rw [halfSerreAugmentation, halfSerreLift_halfSerreMk]
+  rfl
+
+/-- The augmentation of `T / I_S` kills the simple generators. -/
+@[simp]
+theorem halfSerreAugmentation_generator (i : I) :
+    halfSerreAugmentation D q (halfSerreGenerator D q i) = 0 :=
+  halfSerreLift_generator _ _ _ _ i
 
 /-! ### The surjection onto the half quantum algebra -/
 
