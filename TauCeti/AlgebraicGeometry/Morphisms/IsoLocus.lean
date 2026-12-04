@@ -42,6 +42,9 @@ isomorphism over none of its open neighbourhoods.
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section

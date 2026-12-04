@@ -42,6 +42,9 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup` adapts
+  `QPainleve/AlgebraicGeometry/Blowup/Integral.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section

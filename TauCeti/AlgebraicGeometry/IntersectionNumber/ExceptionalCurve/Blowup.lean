@@ -24,10 +24,11 @@ Let `f : X ⟶ Y` be a proper morphism and `I` an ideal sheaf on `Y` whose inver
 `E = f⁻¹(I)` is an exceptional curve of the first kind on `X`, with `f` an isomorphism over the
 complement of `V(I)`. Since `E` is an effective Cartier divisor, the universal property of the
 blowup lifts `f` to a morphism `g : X ⟶ Bl_I Y` over `Y`
-(`AlgebraicGeometry.Scheme.IdealSheafData.blowupLift`). This file shows that `g` is finite, and
-that it is an isomorphism when `f` is a modification of a locally Noetherian integral scheme by a
-reduced scheme and `Bl_I Y` is normal. So a contraction of an exceptional curve onto a point is the
-blowup of that point as soon as this blowup is normal.
+(`AlgebraicGeometry.Scheme.IdealSheafData.blowupLift`). This file shows that `g` is finite
+(`IsExceptionalCurveOfFirstKind.isFinite_blowupLift`), and that it is an isomorphism when `f` is a
+modification of a locally Noetherian integral scheme `Y` by a reduced scheme `X` and `Bl_I Y` is
+normal (`IsExceptionalCurveOfFirstKind.isIso_blowupLift`): under these hypotheses, `X` is the
+blowup `Bl_I Y` along `I`.
 
 The finiteness is the heart of the argument. Over the complement of `V(I)` the lift is injective.
 Over `V(I)` its fibres lie in `E`, and `g` cannot contract `E` to a point: the exceptional divisor
@@ -46,8 +47,8 @@ of `E`, because `g` is a closed map. A proper morphism with finite fibres is fin
 
 ## References
 
-* The Stacks Project, Lemma 54.16.4 (tag 0C2L), on the blowup along the image of an exceptional
-  curve.
+* [The Stacks Project, Lemma 54.16.4](https://stacks.math.columbia.edu/tag/0C2L) (identification
+  step; normality of the blowup is assumed).
 * This file adapts `QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Blowup.lean`
   of [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
@@ -88,22 +89,19 @@ private theorem not_subsingleton_range_blowupLift (hE : E.IsExceptionalCurveOfFi
   let hF := I.isEffectiveCartier_comap_blowupToBase
   have hc : F.comap g = E := by
     rw [← comap_comp, blowupLift_blowupToBase, hI]
-  have hp : pullback g (LineBundleClass.mk hF.toInvertibleSheaf) =
-      LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf :=
+  let L := LineBundleClass.mk hF.toInvertibleSheaf
+  have hp : pullback g L = LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf :=
     (hF.pullback_mk_toInvertibleSheaf (hc.symm ▸ hE.isEffectiveCartier)).trans
       (mk_toInvertibleSheaf_congr _ _ hc)
-  have ht : pullback r (LineBundleClass.mk hF.toInvertibleSheaf) = 1 := by
-    rw [← r.toImage_imageι, ← pullback_comp,
-      eq_one_of_forall_specializes hspec
-        (pullback r.imageι (LineBundleClass.mk hF.toInvertibleSheaf)), pullback_one]
   obtain ⟨κ, _, e, he⟩ := hE.exists_iso
-  have hd : intersectionNumber κ (e.hom ≫ E.subschemeι)
-      (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf) = 1 := by
-    rw [intersectionNumber_mk]
+  have hd : intersectionNumber κ (e.hom ≫ E.subschemeι) (pullback g L) = 1 := by
+    rw [hp, intersectionNumber_mk]
     exact (projectiveLine.nonempty_iso_twistingSheaf_iff κ _ 1).mp he
-  rw [← hp, intersectionNumber_pullback, Category.assoc, ← intersectionNumber_pullback,
-    intersectionNumber_def, ht, pullback_one, eulerDegree_one] at hd
-  exact zero_ne_one hd
+  have h0 : intersectionNumber κ (e.hom ≫ E.subschemeι) (pullback g L) = 0 := by
+    rw [intersectionNumber_pullback]
+    exact intersectionNumber_eq_zero_of_eq_comp κ _ (e.hom ≫ r.toImage) r.imageι
+      (by rw [Category.assoc, Category.assoc, r.toImage_imageι]) hspec L
+  exact zero_ne_one (h0.symm.trans hd)
 
 /-- The lift of `f` to the blowup has finite fibres inside an exceptional curve `E = f⁻¹(I)`:
 the fibre over a closed point misses the generic point of `E`, since otherwise the whole curve
@@ -145,34 +143,35 @@ theorem isFinite_blowupLift (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y)
   have hcomp : g ≫ I.blowupToBase = f := I.blowupLift_blowupToBase f H
   have : IsProper (g ≫ I.blowupToBase) := hcomp.symm ▸ ‹IsProper f›
   have : IsProper g := IsProper.of_comp g I.blowupToBase
-  -- A proper morphism with finite fibres is finite.
-  have : LocallyQuasiFinite g := .of_finite_preimage_singleton g fun y ↦ ?_
-  · exact .of_isProper_of_locallyQuasiFinite g
   have hpoint (x : X) : I.blowupToBase (g x) = f x := by
     rw [← Scheme.Hom.comp_apply, hcomp]
-  by_cases hyI : I.blowupToBase y ∈ I.support.compl
-  · -- Over the complement of the centre, `f` is injective.
-    refine Set.Subsingleton.finite fun x hx x' hx' ↦ ?_
-    have hbase (a : X) (ha : a ∈ g ⁻¹' {y}) : f a = I.blowupToBase y := by
-      rw [← hpoint, Set.mem_singleton_iff.mp ha]
-    exact f.injOn_preimage_isoLocus (hU (hbase x hx ▸ hyI)) (hU (hbase x' hx' ▸ hyI))
-      ((hbase x hx).trans (hbase x' hx').symm)
-  · -- Over the centre, the fibre lies in `E`.
-    refine ((hE.finite_preimage_singleton_blowupLift f hI H y).image E.subschemeι).subset
-      fun x hx ↦ ?_
-    have hxE : x ∈ (E.support : Set X) := by
-      rw [← hI, support_comap, Closeds.coe_preimage, Set.mem_preimage, ← hpoint,
-        Set.mem_singleton_iff.mp hx]
-      exact not_not.mp hyI
-    obtain ⟨z, rfl⟩ := E.range_subschemeι.symm ▸ hxE
-    exact ⟨z, hx, rfl⟩
+  -- Every fibre of `g` is finite, by injectivity off `V(I)` and the degree argument on `E`.
+  have hfib (y : I.blowup) : (g ⁻¹' {y}).Finite := by
+    by_cases hyI : I.blowupToBase y ∈ I.support.compl
+    · -- Over the complement of the centre, `f` is injective.
+      refine Set.Subsingleton.finite fun x hx x' hx' ↦ ?_
+      have hbase (a : X) (ha : a ∈ g ⁻¹' {y}) : f a = I.blowupToBase y := by
+        rw [← hpoint, Set.mem_singleton_iff.mp ha]
+      exact f.injOn_preimage_isoLocus (hU (hbase x hx ▸ hyI)) (hU (hbase x' hx' ▸ hyI))
+        ((hbase x hx).trans (hbase x' hx').symm)
+    · -- Over the centre, the fibre lies in `E`.
+      refine ((hE.finite_preimage_singleton_blowupLift f hI H y).image E.subschemeι).subset
+        fun x hx ↦ ?_
+      have hxE : x ∈ (E.support : Set X) := by
+        rw [← hI, support_comap, Closeds.coe_preimage, Set.mem_preimage, ← hpoint,
+          Set.mem_singleton_iff.mp hx]
+        exact not_not.mp hyI
+      obtain ⟨z, rfl⟩ := E.range_subschemeι.symm ▸ hxE
+      exact ⟨z, hx, rfl⟩
+  have : LocallyQuasiFinite g := .of_finite_preimage_singleton g hfib
+  exact .of_isProper_of_locallyQuasiFinite g
 
-/-- **A contraction of an exceptional curve is the blowup of its image when that is normal.** Let
-`f : X ⟶ Y` be a modification of a locally Noetherian integral scheme `Y` by a reduced scheme `X`,
-and `I` an ideal sheaf on `Y` whose inverse image is an exceptional curve of the first kind `E` on
-`X`, with `f` an isomorphism over the complement of `V(I)`. If the blowup `Bl_I Y` is normal, the
-lift of `f` to it is an isomorphism: `X` is the blowup of `Y` along `I`. Stacks,
-Lemma 54.16.4. -/
+/-- **A contraction of an exceptional curve is the blowup along `I` when that blowup is normal.**
+Let `f : X ⟶ Y` be a modification of a locally Noetherian integral scheme `Y` by a reduced scheme
+`X`, and `I` an ideal sheaf on `Y` whose inverse image is an exceptional curve of the first kind
+`E` on `X`, with `f` an isomorphism over the complement of `V(I)`. If the blowup `Bl_I Y` is
+normal, the lift of `f` to it is an isomorphism: `X` is the blowup of `Y` along `I` (cf. Stacks,
+Lemma 54.16.4, identification step; normality of the blowup is assumed). -/
 theorem isIso_blowupLift [IsReduced X] [IsIntegral Y] [IsLocallyNoetherian Y]
     [IsNormalScheme I.blowup] (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y)
     [IsModification f] (hI : I.comap f = E) (hU : I.support.compl ≤ f.isoLocus) :
