@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # The space `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)`
@@ -141,13 +142,6 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineM
   exact ⟨u, ⟨mem_firstOrderW1p0Submodule.1 hu0, hu⟩, fun v ⟨hv0, hv⟩ =>
     huniq v ⟨mem_firstOrderW1p0Submodule.2 hv0, hv⟩⟩
 
-/-- The operators `T_s = (1 - s) T₀ + s T₁` of a segment differ by `(s - t) (T₁ - T₀)`. -/
-private theorem lineMap_sub_lineMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (T₀ T₁ : X →L[ℝ] Y) (s t : ℝ) :
-    AffineMap.lineMap T₀ T₁ s - AffineMap.lineMap T₀ T₁ t = (s - t) • (T₁ - T₀) := by
-  simp only [AffineMap.lineMap_apply_module, sub_smul, smul_sub, one_smul]
-  abel
-
 /-- **The iteration along a segment is a contraction.** If `T_s = (1 - s) T₀ + s T₁` is bounded
 below by `C⁻¹` on the functions vanishing on the boundary, `T₁ - T₀` is bounded by `K` and
 `C K |s - t| ≤ 1 / 2`, then a map `Ψ` into those functions with
@@ -186,7 +180,9 @@ private theorem isFixedPt_of_lineMap_eq {k : ℕ} {L₀ L₁ : Wkp mu U p (k + 1
     (hΨ : AffineMap.lineMap L₀ L₁ s (Ψ z) = AffineMap.lineMap L₀ L₁ t z + (s - t) • (L₁ - L₀) z) :
     Function.IsFixedPt Ψ z := by
   have hd : AffineMap.lineMap L₀ L₁ s z - AffineMap.lineMap L₀ L₁ t z = (s - t) • (L₁ - L₀) z := by
-    rw [← _root_.sub_apply, lineMap_sub_lineMap, _root_.smul_apply]
+    rw [← _root_.sub_apply, ← vsub_eq_sub,
+      AffineMap.lineMap_vsub_lineMap_eq_vsub_add_smul_sub_smul, vsub_self, zero_add, vsub_eq_sub,
+      ← sub_smul, _root_.smul_apply]
   have hL : AffineMap.lineMap L₀ L₁ s (Ψ z - z) = 0 := by
     rw [map_sub, hΨ, ← hd]
     abel
@@ -294,11 +290,8 @@ theorem value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap {r : ℝ≥0∞} [F
         rw [AffineMap.lineMap_lineMap_right]
         exact hn _ ⟨mul_nonneg hτ.1 hs.1, (mul_le_of_le_one_left hs.1 hτ.2).trans hs.2⟩ u hu⟩) h₀ g
     exact ⟨u, hu⟩
-  set ε : ℝ := (2 * (C * K + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : C * (K * ε) ≤ 1 / 2 := by
-    rw [← mul_assoc, hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hC hK]
+  obtain ⟨ε, hε0, hCKε⟩ := exists_pos_mul_lt one_half_pos (C * K)
+  rw [mul_assoc] at hCKε
   have hU : ∀ N : ℕ, ∀ t ∈ Icc (0 : ℝ) 1, t ≤ N * ε → ∀ v w,
       firstOrder k v ∈ w1p0Submodule mu U p → firstOrder k w ∈ w1p0Submodule mu U r →
       (AffineMap.lineMap T₀ T₁ t v : F → ℝ) =ᵐ[mu.restrict U] AffineMap.lineMap T₀' T₁' t w →
@@ -322,7 +315,7 @@ theorem value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap {r : ℝ≥0∞} [F
           by linarith [max_le (by linarith : t - ε ≤ t) ht.1]⟩
       exact fun v w hv hw h => value_ae_eq_of_coeFn_lineMap_ae_eq_of_le hC
         (hnorm _ hs) (hnorm' _ hs) (hsurj hnorm hT₀ _ hs) (hsurj hnorm' hT₀' _ hs) hKT hKT'
-        hcompat (hCKε.trans' (by gcongr)) (ih _ hs hsN) hv hw h
+        hcompat (hCKε.le.trans' (by gcongr)) (ih _ hs hsN) hv hw h
   obtain ⟨N, hN⟩ := exists_nat_ge ε⁻¹
   refine hU N 1 (right_mem_Icc.2 zero_le_one)
     (by rw [← div_le_iff₀ hε0, one_div]; exact hN) v w hv hw ?_

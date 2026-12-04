@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 public import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
-import TauCeti.Analysis.Matrix.Contraction.LpNorm
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Resolvent
-import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSolvability
+import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSegment
 import TauCeti.Analysis.Sobolev.Wkp.Chain
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Trace
 
 /-!
@@ -53,13 +50,13 @@ The exponents are restricted to `p > 2` because the half-space a priori estimate
 ## The argument
 
 * **The segment.** The coefficients `aₜ = t a + (1 - t) I`, `t ∈ [0, 1]`, are uniformly elliptic
-  with the constants `min λ 1` and `max Λ 1` and have vanishing mean oscillation
-  (`TauCeti.PDE.uniformlyEllipticOn_smul_add_one_sub_smul_one`,
-  `TauCeti.PDE.memVMO_smul_add_one_sub_smul_one`), so the half-space estimate holds for each of
-  them with one constant `C`, above a threshold `λ₀(t)`. The operators `Lₜ u - μ u` differ by
+  with the constants `min λ 1` and `max Λ 1` and have vanishing mean oscillation, so the
+  half-space estimate holds for each of them with one constant `C`, above a threshold `λ₀(t)`
+  that does not depend on the half-space. The operators `Lₜ u - μ u` differ by
   `(t - s) ∑ᵢⱼ (aᵢⱼ - δᵢⱼ) ∂ᵢ∂ⱼu`, which is at most `K |t - s| ‖D²u‖`, and the estimate controls
   `‖D²u‖` with no factor of `μ`; so the estimate passes from `t` to its neighbours with the
-  constant `2 C`, and by compactness one threshold serves the whole segment.
+  constant `2 C`, and by compactness one threshold serves the whole segment
+  (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`, for the family of half-spaces).
 * **Solvability.** At `t = 0` the operator is `Δ - μ`, which maps the functions vanishing on `∂H`
   onto `Lᵖ(H)`: the solution is the restriction of the whole-space solution with the odd extension
   of the datum
@@ -97,202 +94,7 @@ open Matrix
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
 
-/-! ### The operators of the segment on an open set -/
-
-/-- **The shifted operator is bounded.** For a uniformly elliptic, almost everywhere strongly
-measurable coefficient field `a`, an open set `Ω` and `μ ∈ ℝ`,
-`u ↦ ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` is a bounded operator from `W^{2,p}(Ω)` to `Lᵖ(Ω)`. -/
-private theorem exists_continuousLinearMap_contraction_sub_mul {lam Lam : ℝ}
-    (ha : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam)
-    (Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))) (μ : ℝ) :
-    ∃ L : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2 →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
-      ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
-        L u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x := by
-  obtain ⟨R, hR⟩ := exists_continuousLinearMap_traceCLM_comp (p := p)
-    (μ := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω)
-    (A := fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) (Λ := Lam)
-    (aestronglyMeasurable_toEuclideanCLM_iff.2 ha).restrict
-    (ae_of_all _ fun x => by
-      rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-      exact hell.opNorm_matrixBilinearForm_le (mem_univ x))
-  refine ⟨R.comp (Wkp.iteratedGradientL 1) - μ • Wkp.valueL 2, fun u => ?_⟩
-  have hL : (R.comp (Wkp.iteratedGradientL 1) - μ • Wkp.valueL 2 :
-      Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2 →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω)) u =
-      R (Wkp.iteratedGradient 1 u) - μ • Wkp.value 2 u := by
-    rw [_root_.sub_apply, ContinuousLinearMap.comp_apply, _root_.smul_apply,
-      Wkp.iteratedGradientL_apply, Wkp.valueL_apply]
-  filter_upwards [hR (Wkp.iteratedGradient 1 u),
-    Lp.coeFn_sub (R (Wkp.iteratedGradient 1 u)) (μ • Wkp.value 2 u),
-    Lp.coeFn_smul μ (Wkp.value 2 u)] with x h₁ h₂ h₃
-  rw [hL, h₂, Pi.sub_apply, h₁, h₃, Pi.smul_apply, smul_eq_mul, contraction_apply_eq_traceCLM]
-
-/-- **The perturbation of the segment.** For a uniformly elliptic coefficient field `a` with upper
-constant `Λ`, the contraction of the weak Hessian of `u ∈ W^{2,p}(Ω)` with `a - I` is an `Lᵖ(Ω)`
-function of norm at most `(n + 1)² (Λ + 1) ‖D²u‖`. -/
-private theorem exists_lp_contraction_sub_one {lam Lam : ℝ} (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2) :
-    ∃ g : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
-      (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-        =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω]
-          (fun x => contraction (a x - 1) (Wkp.iteratedGradient 1 u x)) ∧
-      ‖g‖ ≤ ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1) * ‖Wkp.iteratedGradient 1 u‖ := by
-  have hbd : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
-      ∀ i j, |(a x - 1) i j| ≤ Lam + 1 := ae_of_all _ fun x i j => by
-    rw [Matrix.sub_apply]
-    refine (abs_sub _ _).trans (add_le_add (hell.abs_apply_le (mem_univ x) i j) ?_)
-    rw [Matrix.one_apply]
-    split_ifs <;> simp
-  have ha' : AEStronglyMeasurable (fun x => a x - 1)
-      ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω) :=
-    (ha.sub aestronglyMeasurable_const).restrict
-  obtain ⟨hm, hle⟩ := Matrix.memLp_contraction_and_lpNorm_le ha' hbd
-    (Lp.memLp (Wkp.iteratedGradient 1 u))
-  refine ⟨hm.toLp _, hm.coeFn_toLp, ?_⟩
-  rw [Lp.norm_eq_lpNorm_of_ae_eq hm.coeFn_toLp,
-    Lp.norm_eq_lpNorm_of_ae_eq EventuallyEq.rfl]
-  exact hle
-
-/-- Along the segment, `t a + (1 - t) I = (s a + (1 - s) I) + (t - s) (a - I)`. -/
-private theorem contraction_smul_add_one_sub_smul_one (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
-    (s t : ℝ) (G : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) :
-    contraction (t • A + (1 - t) • 1) G =
-      contraction (s • A + (1 - s) • 1) G + (t - s) * contraction (A - 1) G := by
-  have h : t • A + (1 - t) • 1 = (s • A + (1 - s) • 1) + (t - s) • (A - 1) := by
-    simp only [smul_sub, sub_smul, one_smul]
-    abel
-  rw [h, contraction_add, contraction_smul]
-  rfl
-
-/-- **The estimate passes along the segment.** Suppose that `u ∈ W^{2,p}(Ω)` satisfies the shifted
-estimate `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖ ≤ C ‖f'‖` whenever `∑ᵢⱼ (aₜ)ᵢⱼ ∂ᵢ∂ⱼu - μ u = f'`, for the
-coefficients `aₜ = t a + (1 - t) I`. If the contraction of `D²u` with `a - I` has norm at most
-`K ‖D²u‖` and `C K |t - s| ≤ 1 / 2`, then the estimate holds for `aₛ` with the constant `2 C`: the
-change of coefficients is absorbed by the Hessian term. -/
-private theorem mul_norm_add_le_two_mul_of_abs_sub_le {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2} {μ C K s t : ℝ}
-    (hμ : 0 ≤ μ) (hC : 0 ≤ C)
-    {g : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω)}
-    (hg : (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω]
-        (fun x => contraction (a x - 1) (Wkp.iteratedGradient 1 u x)))
-    (hgK : ‖g‖ ≤ K * ‖Wkp.iteratedGradient 1 u‖) (hst : C * K * |t - s| ≤ 1 / 2)
-    (hest : ∀ f' : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
-      (∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
-        contraction (t • a x + (1 - t) • 1) (Wkp.iteratedGradient 1 u x) -
-          μ * Wkp.value 2 u x = f' x) →
-      μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-        ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f'‖)
-    {f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω)}
-    (heq : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
-      contraction (s • a x + (1 - s) • 1) (Wkp.iteratedGradient 1 u x) -
-        μ * Wkp.value 2 u x = f x) :
-    μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-      ‖Wkp.iteratedGradient 1 u‖ ≤ 2 * C * ‖f‖ := by
-  set X := μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-    ‖Wkp.iteratedGradient 1 u‖
-  have hDX : ‖Wkp.iteratedGradient 1 u‖ ≤ X := by
-    have := mul_nonneg hμ (norm_nonneg (Wkp.value 2 u))
-    have := mul_nonneg (Real.sqrt_nonneg μ)
-      (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)))
-    linarith
-  -- At `t` the right-hand side is `f + (t - s) g`.
-  have hX := hest (f + (t - s) • g) (by
-    filter_upwards [heq, hg, Lp.coeFn_add f ((t - s) • g), Lp.coeFn_smul (t - s) g]
-      with x hx h₁ h₂ h₃
-    rw [h₂, Pi.add_apply, h₃, Pi.smul_apply, h₁, ← hx, smul_eq_mul,
-      contraction_smul_add_one_sub_smul_one (a x) s t]
-    ring)
-  have htri : ‖f + (t - s) • g‖ ≤ ‖f‖ + |t - s| * (K * ‖Wkp.iteratedGradient 1 u‖) := by
-    refine (norm_add_le _ _).trans (add_le_add_right ?_ _)
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left hgK (abs_nonneg _)
-  have hsmall : C * (|t - s| * (K * ‖Wkp.iteratedGradient 1 u‖)) ≤ X / 2 := by
-    calc C * (|t - s| * (K * ‖Wkp.iteratedGradient 1 u‖))
-        = C * K * |t - s| * ‖Wkp.iteratedGradient 1 u‖ := by ring
-      _ ≤ 1 / 2 * X := mul_le_mul hst hDX (norm_nonneg _) (by norm_num)
-      _ = X / 2 := by ring
-  have := hX.trans (mul_le_mul_of_nonneg_left htri hC)
-  linarith
-
-/-! ### One threshold for the whole segment -/
-
-/-- **The estimate along the segment with one threshold.** Let `C` be the constant of the
-half-space estimate for the ellipticity constants `min λ 1` and `max Λ 1`. Then one threshold
-`λ₀` serves every coefficient field `t a + (1 - t) I`, `t ∈ [0, 1]`, with the constant `2 C`. -/
-private theorem exists_forall_mul_norm_add_le_of_memVMO_of_inner_lt {lam Lam : ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {C : ℝ≥0}
-    (hC : ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
-      MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-      UniformlyEllipticOn univ a (min lam 1) (max Lam 1) →
-      ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
-      ∀ {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-        {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
-      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
-        Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
-      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
-        (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
-        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖) :
-    ∃ lam₀ : ℝ, ∀ t ∈ Icc (0 : ℝ) 1, ∀ μ : ℝ, lam₀ ≤ μ →
-      ∀ {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-        {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
-      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
-        Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
-      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
-        (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          contraction (t • a x + (1 - t) • 1) (Wkp.iteratedGradient 1 u x) -
-            μ * Wkp.value 2 u x = f x) →
-        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.iteratedGradient 1 u‖ ≤ 2 * C * ‖f‖ := by
-  have ha : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  set K : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1)
-  have hK0 : 0 ≤ K := by
-    have := hell.pos.le.trans hell.le
-    positivity
-  refine isCompact_Icc.induction_on (p := fun S => ∃ lam₀ : ℝ, ∀ t ∈ S, ∀ μ : ℝ, lam₀ ≤ μ →
-      ∀ {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-        {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
-      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
-        Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
-      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
-        (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          contraction (t • a x + (1 - t) • 1) (Wkp.iteratedGradient 1 u x) -
-            μ * Wkp.value 2 u x = f x) →
-        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.iteratedGradient 1 u‖ ≤ 2 * C * ‖f‖)
-    ⟨0, fun _ h => h.elim⟩ (fun _ _ hST ⟨lam₀, h⟩ => ⟨lam₀, fun t ht => h t (hST ht)⟩)
-    (fun _ _ ⟨lam₁, h₁⟩ ⟨lam₂, h₂⟩ => ⟨max lam₁ lam₂, fun t ht μ hμ => ht.elim
-      (fun ht => h₁ t ht μ ((le_max_left _ _).trans hμ))
-      (fun ht => h₂ t ht μ ((le_max_right _ _).trans hμ))⟩) fun t ht => ?_
-  obtain ⟨lam₁, -, hest⟩ := hC (memVMO_smul_add_one_sub_smul_one hvmo t)
-    (uniformlyEllipticOn_smul_add_one_sub_smul_one hell ht)
-  -- Within `1 / (2 (C K + 1))` of `t`, the change of coefficients is absorbed by the Hessian term.
-  set ε := (2 * (C * K + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : C * K * ε ≤ 1 / 2 := by
-    rw [hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg C.coe_nonneg hK0]
-  refine ⟨Metric.ball t ε, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hε0), max lam₁ 0,
-    fun s hs μ hμ H ν c₀ hν hH u hu f heq => ?_⟩
-  obtain ⟨g, hg, hgK⟩ := exists_lp_contraction_sub_one ha hell u
-  have hst : C * K * |t - s| ≤ 1 / 2 := by
-    refine hCKε.trans' (mul_le_mul_of_nonneg_left ?_ (mul_nonneg C.coe_nonneg hK0))
-    rw [abs_sub_comm]
-    exact (Metric.mem_ball.1 hs).le
-  exact mul_norm_add_le_two_mul_of_abs_sub_le ((le_max_right _ _).trans hμ) C.coe_nonneg hg hgK
-    hst (fun f' hf' => hest μ ((le_max_left _ _).trans hμ) hν hH u hu f' (by
-      filter_upwards [hf'] with x hx
-      rwa [← contraction_apply])) heq
+/-! ### The segment from `Δ - μ` -/
 
 /-- **The segment with one bound.** For `2 < p < ∞` and `a` uniformly elliptic with vanishing mean
 oscillation there are constants `K, C ≥ 0` and `λ₀ ≥ 1` such that for every `μ ≥ λ₀` and every
@@ -316,42 +118,14 @@ private theorem exists_segment_of_memVMO_of_inner_lt (hp : 2 < p) (hp_top : p �
         (∀ u, ‖(L₁ - L₀) u‖ ≤ K * ‖u‖) ∧
         ∀ t ∈ Icc (0 : ℝ) 1, ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
           ‖u‖ ≤ C * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
-  have ha : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
   obtain ⟨C, hC⟩ :=
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt
       (n := n) hp hp_top (min lam 1) (max Lam 1)
-  obtain ⟨lam₁, hest⟩ := exists_forall_mul_norm_add_le_of_memVMO_of_inner_lt hvmo hell hC
-  have hLam : 0 ≤ Lam + 1 := by linarith [hell.pos.le.trans hell.le]
-  refine ⟨((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1), 2 * C, max lam₁ 1, by positivity, by positivity,
-    le_max_right _ _, fun μ hμ H ν c₀ hν hH => ?_⟩
-  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p)
-    aestronglyMeasurable_const
-    (uniformlyEllipticOn_const_one_one (n := Fin (n + 1)) univ) H μ
-  obtain ⟨L₁, hL₁⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p) ha hell H μ
-  refine ⟨L₀, L₁, fun u => ?_, hL₁, fun u => ?_, fun t ht u hu => ?_⟩
-  · filter_upwards [hL₀ u] with x hx
-    rw [hx, contraction_one, traceCLM_apply]
-  · obtain ⟨g, hg, hgK⟩ := exists_lp_contraction_sub_one ha hell u
-    have hgL : (L₁ - L₀) u = g := by
-      refine Lp.ext ?_
-      filter_upwards [Lp.coeFn_sub (L₁ u) (L₀ u), hL₀ u, hL₁ u, hg] with x h₁ h₂ h₃ h₄
-      rw [_root_.sub_apply, h₁, Pi.sub_apply, h₂, h₃, h₄, contraction_sub]
-      simp only [_root_.sub_apply]
-      ring
-    rw [hgL]
-    exact hgK.trans (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 u) (by positivity))
-  · -- `(1 - t) L₀ + t L₁` is the shifted operator with the coefficients `t a + (1 - t) I`.
-    refine (norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ)
-      u).trans (hest t ht μ ((le_max_left _ _).trans hμ) hν hH u hu _ ?_)
-    rw [AffineMap.lineMap_apply_module]
-    filter_upwards [Lp.coeFn_add (((1 - t) • L₀) u) ((t • L₁) u),
-      Lp.coeFn_smul (1 - t) (L₀ u), Lp.coeFn_smul t (L₁ u), hL₀ u, hL₁ u] with x h₁ h₂ h₃ h₄ h₅
-    rw [_root_.add_apply, h₁, Pi.add_apply, _root_.smul_apply, _root_.smul_apply, h₂, h₃,
-      Pi.smul_apply, Pi.smul_apply, h₄, h₅, smul_eq_mul, smul_eq_mul, contraction_add,
-      contraction_smul, contraction_smul]
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-    ring
+  obtain ⟨K, C', lam₀, hK, hC', hlam₀, hseg⟩ := exists_forall_norm_le_lineMap_of_memVMO
+    (𝒪 := fun H => ∃ ν c₀, ν ≠ 0 ∧ ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) hvmo hell fun hb hbell => by
+      obtain ⟨lam₁, -, h⟩ := hC hb hbell
+      exact ⟨lam₁, fun μ hμ _ ⟨_, _, hν, hH⟩ => h μ hμ hν hH⟩
+  exact ⟨K, C', lam₀, hK, hC', hlam₀, fun μ hμ H ν c₀ hν hH => hseg μ hμ H ⟨ν, c₀, hν, hH⟩⟩
 
 /-! ### The operator `Δ - μ` at the start of the segment -/
 
@@ -516,26 +290,6 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_l
   exact ⟨u, ⟨hu0, (hiff u).2 hu⟩, fun v ⟨hv0, hv⟩ => huniq v ⟨hv0, (hiff v).1 hv⟩⟩
 
 /-! ### Agreement of solutions across exponents -/
-
-/-- `(L₁ - L₀) z` is the contraction of `D²z` with `a - I`, for `L₀ = Δ - μ` and
-`L₁ = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`. -/
-private theorem coeFn_sub_ae_eq_contraction_sub_one {q : ℝ≥0∞} [Fact (1 ≤ q)] {μ : ℝ}
-    {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {L₀ L₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H q 2 →L[ℝ]
-      Lp ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H)}
-    (hL₀ : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H,
-      L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-        (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x)
-    (hL₁ : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H,
-      L₁ u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x)
-    (z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H q 2) :
-    ((L₁ - L₀) z : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H]
-        fun x => contraction (a x - 1) (Wkp.iteratedGradient 1 z x) := by
-  filter_upwards [Lp.coeFn_sub (L₁ z) (L₀ z), hL₀ z, hL₁ z] with x h₁ h₂ h₃
-  rw [_root_.sub_apply, h₁, Pi.sub_apply, h₂, h₃, contraction_sub, _root_.sub_apply,
-    contraction_one, traceCLM_apply]
-  ring
 
 /-- An operator `T₀` at the start of a segment along which `‖u‖ ≤ C ‖T_t u‖` on the functions
 vanishing on `∂H` is injective on them. -/

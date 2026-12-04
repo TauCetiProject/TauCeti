@@ -736,6 +736,20 @@ theorem norm_le_norm_lowerOrder_add_norm_iteratedGradient (k : ℕ)
       exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv
         (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL u
 
+/-- For `μ ≥ 1`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a priori
+estimates for second-order equations, bounds the `W^{2,p}(Ω)` norm of `u`. -/
+theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖ := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
+    (Real.one_le_sqrt.2 hμ)
+  linarith
+
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
 norm of the lower-order component and the squared norm of the highest weak derivative.  The
 exponent matters only at order one, where the norm is that of `TauCeti.W1p`; from order two on the

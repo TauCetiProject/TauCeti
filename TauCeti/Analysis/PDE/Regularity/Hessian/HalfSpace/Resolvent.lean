@@ -102,28 +102,6 @@ private theorem sub_comp_normalReflection_odd (a : ℝ) (g : WithLp 2 (ℝ × E)
   rw [normalReflection_normalReflection]
   ring
 
-/-- **Convolution with the heat resolvent kernel preserves oddness across a hyperplane.** If `g`
-is odd with respect to the reflection `ρ` in the hyperplane `{x | ⟪x, ν⟫ = c}`, so is `G_λ ⋆ g`. -/
-theorem heatResolventKernel_convolution_hyperplaneReflection (lam : ℝ) (ν : E) (c : ℝ)
-    {g : E → ℝ} (hg : ∀ x, g (hyperplaneReflection ν c x) = -g x) (x : E) :
-    (heatResolventKernel lam ⋆ g) (hyperplaneReflection ν c x) =
-      -(heatResolventKernel lam ⋆ g) x := by
-  set R := (ℝ ∙ ν)ᗮ.reflection
-  -- `ρ x - t = ρ (x - R t)`, because `ρ = R + 2 (c / ‖ν‖²) ν` and `R` is an involution.
-  have hρ (t : E) : hyperplaneReflection ν c x - t = hyperplaneReflection ν c (x - R t) := by
-    simp only [hyperplaneReflection_eq_reflection_add, map_sub, R, Submodule.reflection_reflection]
-    abel
-  simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-  calc ∫ t, heatResolventKernel lam t * g (hyperplaneReflection ν c x - t)
-      = ∫ t, -(heatResolventKernel lam (R t) * g (x - R t)) := by
-        refine integral_congr_ae (.of_forall fun t => ?_)
-        dsimp only
-        rw [hρ, hg, heatResolventKernel_eq_of_norm_eq lam (R.norm_map t).symm]
-        ring
-    _ = -∫ s, heatResolventKernel lam s * g (x - s) := by
-        rw [integral_neg, R.measurePreserving.integral_comp R.toHomeomorph.measurableEmbedding
-          fun s => heatResolventKernel lam s * g (x - s)]
-
 /-- The odd extension `f ↦ F` from `Lᵖ(H)` to `Lᵖ(ℝ × E)`, `F = f` on `H` and `F = -f ∘ ρ` on
 the other side. -/
 private def oddExtensionL (a : ℝ) :
