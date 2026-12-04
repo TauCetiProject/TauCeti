@@ -109,6 +109,10 @@ theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite :=
 /-- The closed region covered by the mesh. -/
 noncomputable def domain : Set (EuclideanSpace ℝ (Fin d)) := ⋃ i, (M.cell i).closedInterior
 
+/-- The mesh region is the union of its closed cells. -/
+theorem domain_eq_iUnion : M.domain = ⋃ i, (M.cell i).closedInterior :=
+  (rfl)
+
 @[simp]
 theorem mem_domain {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ M.domain ↔ ∃ i, x ∈ (M.cell i).closedInterior := by rw [domain, mem_iUnion]
