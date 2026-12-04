@@ -25,6 +25,9 @@ vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
 (`ModuleCat.trace_hom_conj`).
 
+On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a unique integer
+(`CategoryTheory.Iso.existsUnique_eq_zsmul_id_of_uliftInt`).
+
 `TauCeti.rightRegularEnd` is the ring homomorphism from a ring to the endomorphisms of its
 lifted right regular module. `TauCeti.rightRegularEnd_asHom` computes it as left multiplication.
 
@@ -100,6 +103,33 @@ theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ 
 end ModuleCat
 
 universe w
+
+namespace CategoryTheory.Iso
+
+/-- On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by an integer, and
+the integer is unique. -/
+theorem existsUnique_eq_zsmul_id_of_uliftInt {Q : ModuleCat.{w} ℤ}
+    (i : Q ≅ ModuleCat.of ℤ (ULift.{w} ℤ)) (f : Q ⟶ Q) : ∃! c : ℤ, f = c • 𝟙 Q := by
+  -- Transport `f` to `ULift ℤ`, where it is multiplication by its value at `1`.
+  set g := i.inv ≫ f ≫ i.hom
+  have hg : g = (g.hom ⟨1⟩).down • 𝟙 _ := by
+    ext ⟨n⟩
+    have : (⟨n⟩ : ULift.{w} ℤ) = n • (⟨1⟩ : ULift.{w} ℤ) := by ext; simp
+    rw [this, map_zsmul]
+    simp [mul_comm]
+  have key : ∀ c : ℤ, f = c • 𝟙 Q ↔ g = c • 𝟙 _ := fun c ↦ by
+    constructor
+    · rintro rfl
+      simp [g]
+    · intro h
+      have : f = i.hom ≫ g ≫ i.inv := by simp [g]
+      rw [this, h]
+      simp
+  refine ⟨(g.hom ⟨1⟩).down, (key _).2 hg, fun c hc ↦ ?_⟩
+  have h1 := congrArg (fun φ : _ ⟶ _ ↦ (φ.hom ⟨1⟩).down) ((key c).1 hc)
+  simpa using h1.symm
+
+end CategoryTheory.Iso
 
 open scoped ModuleCat.Algebra
 

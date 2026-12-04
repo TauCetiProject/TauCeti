@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClas
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
@@ -73,6 +74,9 @@ of themselves. If `f` acts on `Hₘ(X, X ∖ {x}; k)` as multiplication by `a` a
 `x` and `y` the scalars are signs, and this is the multiplicativity of local orientation signs
 under products. With integral coefficients it may be read with coefficients `ULift ℤ`, the
 coefficients of local orientations (`TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul`).
+Conversely, an identity factor cancels: if `id_V × g` acts on the integral local homology of
+`V × Y` at `(0, y)` as multiplication by `ε`, where `V` is a real normed space of finite dimension,
+so does `g` on that of `Y` at `y` (`TauCeti.localHomologyMap_uliftInt_eq_smul_of_prodMap_id`).
 
 ## Manifolds with boundary
 
@@ -471,6 +475,35 @@ theorem localHomologyMap_uliftInt_prodMap_eq_smul {X Y E F : Type} [TopologicalS
   convert localHomologyMap_prodMap_eq_smul (k := ℤ) φ hx ψ hy hm hn hf hg hfg (ha.trans ?_)
     (hb.trans ?_) using 1
   all_goals exact ModuleCat.hom_ext (LinearMap.ext fun v ↦ (int_smul_eq_zsmul _ _ v).symm)
+
+/-- **Cancelling the identity of a vector space from a product map.** Let `y ∈ Y` have a chart to
+a real normed space of finite dimension `b`, and let `g : Y → Y` have no preimage of `y` other
+than `y`. If `id_V × g` acts on `H_(a+b)(V × Y, V × Y ∖ {(0, y)}; ℤ)`, where `a = dim V`, as
+multiplication by an integer `ε`, then `g` acts on `H_b(Y, Y ∖ {y}; ℤ)` as multiplication by `ε`.
+This is the converse of the product rule `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for
+a factor acting by the identity. -/
+theorem localHomologyMap_uliftInt_eq_smul_of_prodMap_id {V Y F : Type} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace Y] [T1Space Y]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (ψ : OpenPartialHomeomorph Y F) {y : Y} (hy : y ∈ ψ.source) {g : C(Y, Y)} (hg : g ⁻¹' {y} ⊆ {y})
+    (hP : (ContinuousMap.id V).prodMap g ⁻¹' {((0 : V), y)} ⊆ {((0 : V), y)}) {a b : ℕ}
+    (ha : finrank ℝ V = a) (hb : finrank ℝ F = b) {ε : ℤ}
+    (h : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id V).prodMap g) hP
+      (a + b) = ε • 𝟙 _) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg b = ε • 𝟙 _ := by
+  subst ha hb
+  -- `g` acts on the local homology of `Y` at `y`, free of rank one, by an integer `c`; by the
+  -- product rule `id × g` acts by `1 * c`, and the integer by which it acts is unique.
+  obtain ⟨c, hc, -⟩ := Iso.existsUnique_eq_zsmul_id_of_uliftInt
+    (singularHomologyComplSingletonFinrankIso _ ψ hy) (localHomologyMap _ g hg (finrank ℝ F))
+  have hiso := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+    ((OpenPartialHomeomorph.refl V).prod ψ) (x := ((0 : V), y)) (by simp [hy])
+  rw [Module.finrank_prod] at hiso
+  have hprod := localHomologyMap_uliftInt_prodMap_eq_smul (OpenPartialHomeomorph.refl V)
+    (mem_univ 0) ψ hy rfl rfl (f := ContinuousMap.id V) (g := g) (fun _ hv ↦ hv) hg hP
+    (a := 1) (by rw [one_smul]; exact localHomologyMap_eq_id _ rfl _ _) hc
+  obtain ⟨c', -, hc'⟩ := hiso.existsUnique_eq_zsmul_id_of_uliftInt _
+  rw [hc, ← one_mul c, hc' _ hprod, hc' _ h]
 
 end ProdPair
 
