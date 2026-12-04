@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreser
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.Order.Filter.SmallSets
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+public import TauCeti.MeasureTheory.Integral.OperatorFamily
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
@@ -133,20 +134,6 @@ private theorem integrable_smul_apply (hcont : ∀ v, Continuous fun g : G ↦ �
     Integrable (fun g ↦ f g • π (.ofAdd g) v) μ :=
   hf.smul_bdd_of_continuous (C * ‖v‖) (hcont v) (.of_forall fun _ ↦ (π _).le_of_opNorm_le (hC _) v)
 
-omit [TopologicalSpace G] [R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
-  [SMulCommClass ℝ 𝕜 E] in
-/-- The integral of the integrand of the integrated form is bounded by the `L¹` norm of the
-weight. -/
-private theorem norm_integral_smul_apply_le {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) {f : G → 𝕜}
-    (hf : Integrable f μ) (v : E) :
-    ‖∫ g, f g • π (.ofAdd g) v ∂μ‖ ≤ C * (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by
-  calc ‖∫ g, f g • π (.ofAdd g) v ∂μ‖ ≤ ∫ g, ‖f g‖ * (C * ‖v‖) ∂μ := by
-        refine norm_integral_le_of_norm_le (hf.norm.mul_const _) (.of_forall fun g ↦ ?_)
-        rw [norm_smul]
-        gcongr
-        exact (π _).le_of_opNorm_le (hC _) v
-    _ = C * (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by rw [integral_mul_const]; ring
-
 variable (π) in
 /-- The **integrated form** of a strongly continuous, uniformly bounded representation `π` of an
 additive monoid `G` (written multiplicatively as `Multiplicative G`): the bounded operator
@@ -156,37 +143,19 @@ noncomputable def _root_.ContRepresentation.integratedOperatorL1
     (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
     (hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C) (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     (G →₁[μ] 𝕜) →L[𝕜] E →L[𝕜] E :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 (fun (f : G →₁[μ] 𝕜) v ↦ ∫ g, f g • π (.ofAdd g) v ∂μ)
-      (fun f₁ f₂ v ↦ by
-        rw [← integral_add (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)
-          (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add f₁ f₂] with g hg
-        rw [hg, Pi.add_apply, add_smul])
-      (fun c f v ↦ by
-        rw [← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c f] with g hg
-        rw [hg, Pi.smul_apply, smul_eq_mul, mul_smul])
-      (fun f v w ↦ by
-        rw [← integral_add (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)
-          (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) w)]
-        simp_rw [map_add, smul_add])
-      (fun c f v ↦ by
-        rw [← integral_smul]
-        simp_rw [map_smul, smul_comm c]))
-    hbdd.choose fun f v ↦ by
-      simpa [L1.norm_eq_integral_norm] using norm_integral_smul_apply_le hbdd.choose_spec
-        (L1.integrable_coeFn f) v
+  TauCeti.weightedStrongIntegralL1 (fun g => π (.ofAdd g)) μ
+    (fun f v => integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
+    ⟨hbdd.choose, .of_forall fun g => hbdd.choose_spec (.ofAdd g)⟩
 
 variable {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- The integrated form acts on a vector by integrating its orbit against the weight. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_apply (f : G →₁[μ] 𝕜) (v : E) :
     π.integratedOperatorL1 hcont hbdd μ f v = ∫ g, f g • π (.ofAdd g) v ∂μ :=
   (rfl)
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- The integrated form of the class of an integrable function. -/
 @[simp]
 theorem _root_.ContRepresentation.integratedOperatorL1_toL1 {f : G → 𝕜} (hf : Integrable f μ)
@@ -197,6 +166,7 @@ theorem _root_.ContRepresentation.integratedOperatorL1_toL1 {f : G → 𝕜} (hf
   filter_upwards [hf.coeFn_toL1] with g hg
   rw [hg]
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- On an incomplete space every Bochner integral is the junk value `0`, so the integrated form
 vanishes. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_of_not_completeSpace
@@ -204,15 +174,16 @@ theorem _root_.ContRepresentation.integratedOperatorL1_of_not_completeSpace
   ext v
   simp [ContRepresentation.integratedOperatorL1_apply, integral_of_not_completeSpace hE]
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- The integrated form is bounded by the uniform bound of the representation times the `L¹`
 norm of the weight. -/
 theorem _root_.ContRepresentation.norm_integratedOperatorL1_le {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C)
     (f : G →₁[μ] 𝕜) :
     ‖π.integratedOperatorL1 hcont hbdd μ f‖ ≤ C * ‖f‖ := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 1)
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  simpa [ContRepresentation.integratedOperatorL1_apply, L1.norm_eq_integral_norm] using
-    norm_integral_smul_apply_le hC (L1.integrable_coeFn f) v
+  exact TauCeti.norm_weightedStrongIntegralL1_le (fun g => π (.ofAdd g)) μ
+    (fun f v => integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
+    ⟨hbdd.choose, .of_forall fun g => hbdd.choose_spec (.ofAdd g)⟩
+    (.of_forall fun g => hC (.ofAdd g)) f
 
 end Normed
 
@@ -224,6 +195,7 @@ variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [Topolog
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- Translating the weight on the left by `h` amounts to composing the integrated form with
 `π h`. -/
 theorem _root_.ContRepresentation.comp_integratedOperatorL1 [MeasurableAdd G]
@@ -252,6 +224,7 @@ theorem _root_.ContRepresentation.comp_integratedOperatorL1 [MeasurableAdd G]
   rw [hcomp, ← integral_add_left_eq_self (fun g ↦ f (-h + g) • π (.ofAdd g) v) h]
   simp [ofAdd_add]
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- Although `π` is only strongly continuous, `h ↦ π h ∘L π(f)` is continuous in the operator norm:
 by `comp_integratedOperatorL1` it is the integrated form of the left translates of `f`, which
 depend continuously on `h` in `L¹`. -/
@@ -275,6 +248,7 @@ variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid G] [To
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- Every action operator of a representation of a commutative monoid commutes with its
 integrated operators. No invariance hypothesis on the measure is needed. -/
 theorem _root_.ContRepresentation.commute_integratedOperatorL1
@@ -298,6 +272,7 @@ theorem _root_.ContRepresentation.commute_integratedOperatorL1
     (congrArg (fun T : E →L[𝕜] E => T v)
       ((Commute.all g (.ofAdd t)).map π.toMonoidHom).eq)
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- Integrated operators of a commutative-monoid representation commute for any measure. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_commute (f₁ f₂ : G →₁[μ] 𝕜) :
     Commute (π.integratedOperatorL1 hcont hbdd μ f₁)
@@ -387,6 +362,7 @@ variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [Me
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- Matrix coefficients of the integrated form are the integrals of the matrix coefficients of the
 representation against the weight. -/
 theorem _root_.ContRepresentation.inner_integratedOperatorL1_apply (f : G →₁[μ] 𝕜) (w v : E) :
@@ -406,6 +382,7 @@ variable {𝕜 G E : Type*} [RCLike 𝕜] [AddGroup G] [TopologicalSpace G] [Mea
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- The adjoint of the integrated form of a unitary representation is the integrated form of the
 involuted weight `g ↦ conj (f (-g))`. -/
 theorem _root_.ContRepresentation.adjoint_integratedOperatorL1 [MeasurableNeg G]
@@ -437,6 +414,7 @@ variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G]
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v}
   {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- The integrated operators of a unitary abelian-group representation are normal. -/
 theorem _root_.ContRepresentation.isStarNormal_integratedOperatorL1
     (hπ : ContRepresentation.IsUnitary π) (f : G →₁[μ] 𝕜) :
@@ -458,6 +436,7 @@ variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [Me
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- **Approximate identities for the integrated form.** If the weights `f i` eventually have unit
 integral and `L¹` norm at most `C`, and concentrate at `0` (for every neighbourhood `U` of `0`,
 eventually `f i` vanishes almost everywhere outside `U`), then `π(f i)` tends strongly to the
@@ -472,6 +451,7 @@ theorem _root_.ContRepresentation.tendsto_integratedOperatorL1_apply {ι : Type*
     (L1.integrable_coeFn (f i)).aefinStronglyMeasurable.aestronglyMeasurable_smul (hcont v)) ?_
   simpa using (hcont v).tendsto 0
 
+omit [SMulCommClass ℝ 𝕜 E] in
 /-- **The integrated form is nondegenerate.** For a measure positive on nonempty open sets and
 finite on some neighbourhood of each point, such as a Haar measure on a locally compact group, every
 vector `v` is a limit of vectors `π(f) v`. -/
