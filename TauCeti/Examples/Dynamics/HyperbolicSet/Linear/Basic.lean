@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.HyperbolicSet.Linear
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # The linear maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²`
@@ -25,8 +24,8 @@ public section
 
 noncomputable section
 
-open Bundle Filter Function Set
-open scoped Manifold ContDiff
+open Filter Function Set
+open scoped Manifold
 
 namespace TauCeti.Examples
 
@@ -150,27 +149,12 @@ theorem diagTwoHalfSplitting_C : diagTwoHalfSplitting.C = 1 := by
 theorem diagTwoHalfSplitting_rate : diagTwoHalfSplitting.rate = 1 / 2 := by
   rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_rate]
 
-@[simp]
-theorem diagTwoHalfSplitting_stable (x : ({0} : Set (EuclideanSpace ℝ (Fin 2)))) :
-    diagTwoHalfSplitting.stable x = axisKer 0 := by
-  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_stable]
-
-@[simp]
-theorem diagTwoHalfSplitting_unstable (x : ({0} : Set (EuclideanSpace ℝ (Fin 2)))) :
-    diagTwoHalfSplitting.unstable x = axisKer 1 := by
-  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_unstable]
-
 /-- For `diag(2, 1/2)` on `ℝ²` the fixed point `0` is a hyperbolic set, with `E^s` the
 second axis, `E^u` the first, `C = 1` and `λ = 1/2` (`TauCeti.Examples.diagTwoHalfSplitting`). -/
 theorem isHyperbolicSet_diag_two_half :
     IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
       ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} :=
-  -- The canonical metric of `ℝ²` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) (n := ω) (F := EuclideanSpace ℝ (Fin 2))
-    (V := fun x : EuclideanSpace ℝ (Fin 2) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) x)
-  .mk isCompact_singleton (by simp) diagTwoHalfSplitting
+  (diagCLE _ _).isHyperbolicSet_singleton_zero_of_hyperbolicSplitting diagTwoHalfSplitting
 
 /-- For `diag(2, 1)` on `ℝ²` the fixed point `0` is not a hyperbolic set: the second
 basis vector is fixed. -/

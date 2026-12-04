@@ -134,6 +134,16 @@ def hyperbolicSplittingSingletonZero (A : F ≃L[ℝ] F) {S U : Submodule ℝ F}
       NormedSpace.fromTangentSpace_apply]
     exact hu n v hv
 
+/-- A hyperbolic splitting of the fixed point `0` of `A` makes `{0}` a hyperbolic set of `A`. -/
+theorem isHyperbolicSet_singleton_zero_of_hyperbolicSplitting (A : F ≃L[ℝ] F)
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0}) :
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
+  -- continuous.
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
+    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
+  .mk isCompact_singleton (by simp) S
+
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
 `C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`.
@@ -143,12 +153,8 @@ theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
     (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C) (hr0 : 0 < r) (hr1 : r < 1)
     (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
     (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
-    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} := by
-  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
-    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
-  exact .mk isCompact_singleton (by simp)
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  A.isHyperbolicSet_singleton_zero_of_hyperbolicSplitting
     (A.hyperbolicSplittingSingletonZero hSU hS hU hC hr0 hr1 hs hu)
 
 /-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has

@@ -12,7 +12,6 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Analysis.Normed.Module.EigenlineIterate
 import TauCeti.Dynamics.CatMap
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Inverses and iterates of hyperbolic linear fixed points
@@ -47,9 +46,9 @@ public section
 
 noncomputable section
 
-open Bundle Function Set
+open Function Set
 open Real
-open scoped Manifold ContDiff goldenRatio
+open scoped Manifold goldenRatio
 
 namespace TauCeti.Examples
 
@@ -77,7 +76,7 @@ theorem diagTwoHalfSplitting_iterate_two_stable :
     (diagTwoHalfSplitting.iterate two_ne_zero diagCLE_four_quarter_eq_iterate_two).stable =
       fun _ ↦ axisKer 0 := by
   funext x
-  rw [HyperbolicSplitting.iterate_stable, diagTwoHalfSplitting_stable]
+  rw [HyperbolicSplitting.iterate_stable, stable_diagTwoHalf]
 
 /-- **Check: the square of `diag(2, 1/2)`.** The splitting of `f² = diag(4, 1/4)` obtained from
 that of `f` has the same unstable subspace, the first axis. -/
@@ -85,7 +84,7 @@ theorem diagTwoHalfSplitting_iterate_two_unstable :
     (diagTwoHalfSplitting.iterate two_ne_zero diagCLE_four_quarter_eq_iterate_two).unstable =
       fun _ ↦ axisKer 1 := by
   funext x
-  rw [HyperbolicSplitting.iterate_unstable, diagTwoHalfSplitting_unstable]
+  rw [HyperbolicSplitting.iterate_unstable, unstable_diagTwoHalf]
 
 /-! ### The cat map -/
 
@@ -226,11 +225,6 @@ theorem catSplitting_symm_rate : (catSplitting.symm (by simp [MapsTo])).rate = �
 /-- The fixed point `0` is a hyperbolic set of the inverse of the cat map. -/
 theorem isHyperbolicSet_catCLE_symm :
     IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) (catCLE.toContDiffDiffeomorph 1).symm {0} :=
-  -- The canonical metric of `ℝ²` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) (n := ω) (F := EuclideanSpace ℝ (Fin 2))
-    (V := fun x : EuclideanSpace ℝ (Fin 2) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) x)
-  IsHyperbolicSet.symm (.mk isCompact_singleton (by simp) catSplitting)
+  (catCLE.isHyperbolicSet_singleton_zero_of_hyperbolicSplitting catSplitting).symm
 
 end TauCeti.Examples
