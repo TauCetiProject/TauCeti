@@ -172,9 +172,8 @@ theorem regret_regretMatchingStrategy_regretMatchingRegret_le_of_ranges (u : ℕ
   -- Each instantaneous regret of a mixed strategy is bounded by the range at its time.
   have hr {t : ℕ} (ht : t < T) (b : ι) :
       (u t b - regretMatchingStrategy (regretMatchingRegret u t) ⬝ᵥ u t) ^ 2 ≤ Δ t ^ 2 :=
-    sq_le_sq.2 ((abs_instRegret_le
-      (p := fun t ↦ regretMatchingStrategy (regretMatchingRegret u t))
-      (regretMatchingStrategy_mem_simplex _) (hu t ht) b).trans (le_abs_self _))
+    sq_le_sq.2 ((abs_sub_dotProduct_le (regretMatchingStrategy_mem_simplex _) (hu t ht) b).trans
+      (le_abs_self _))
   rw [regret_eq_regretMatchingRegret]
   refine (le_max_left _ 0).trans (Real.le_sqrt_of_sq_le ?_)
   calc max (regretMatchingRegret u T a) 0 ^ 2 ≤ ∑ b, max (regretMatchingRegret u T b) 0 ^ 2 :=
