@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Ring.QInteger
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.PowerSeries.QInteger
+import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
 # Checks for the ideal of the `q`-de Rham prism
@@ -37,15 +38,11 @@ namespace TauCeti.Examples.QDeRham
 variable (p : ℕ) [hp : Fact p.Prime]
 
 /-- In `ℤ[X]` with `q = X`, `[p]_q` is the `p`-th cyclotomic polynomial. -/
-example : qInteger (Polynomial.X : ℤ[X]) p = cyclotomic p ℤ := by
-  rw [cyclotomic_prime, qInteger_eq_sum]
+example : qInteger (Polynomial.X : ℤ[X]) p = cyclotomic p ℤ :=
+  qInteger_X_eq_cyclotomic p
 
 /-- The element `q = 1 + t` of `ℤ_[p]⟦t⟧`, so that `t = q - 1`. -/
 noncomputable abbrev q : PowerSeries ℤ_[p] := 1 + PowerSeries.X
-
-/-- `[p]_q` has constant coefficient `[p]_1 = p`. -/
-theorem constantCoeff_qInteger : constantCoeff (qInteger (q p) p) = p := by
-  simp [q]
 
 /-- `p` is not a multiple of `t = q - 1` in `ℤ_[p]⟦t⟧`. -/
 theorem natCast_notMem_span_X : (p : PowerSeries ℤ_[p]) ∉ Ideal.span {PowerSeries.X} := by
@@ -59,7 +56,7 @@ theorem span_qInteger_ne_span_sub_one :
   have hmem : qInteger (q p) p ∈ Ideal.span {PowerSeries.X} := by
     rw [show (PowerSeries.X : PowerSeries ℤ_[p]) = q p - 1 by simp [q], ← h]
     exact Ideal.mem_span_singleton_self _
-  rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff, constantCoeff_qInteger] at hmem
+  rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff, constantCoeff_qInteger_one_add_X] at hmem
   exact hp.out.ne_zero (by exact_mod_cast hmem)
 
 /-- **`p ∈ ([p]_q, [p]_{q ^ p})`** in `ℤ_[p]⟦q - 1⟧`: the condition `p ∈ I + φ(I) A` for
