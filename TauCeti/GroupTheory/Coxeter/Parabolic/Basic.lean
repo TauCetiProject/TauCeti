@@ -40,6 +40,11 @@ The same factorization is also available on the other side: `ℓ (x * v) = ℓ x
 (`CoxeterSystem.length_mul_of_forall_not_isLeftDescent`), and every `w : W` factors uniquely as
 such a product (`CoxeterSystem.existsUnique_mem_parabolic_mul`).
 
+Combining the two factorizations gives a length-additive double-coset factorization
+`w = x * d * y`, with `x ∈ cs.parabolic J`, `y ∈ cs.parabolic K`, and `d` minimal on the left
+for `J` and on the right for `K`
+(`CoxeterSystem.exists_length_additive_parabolic_double_factorization`).
+
 The development rests only on the exchange condition of
 `TauCeti/GroupTheory/Coxeter/StrongExchange.lean`: there is no geometric representation, no
 finiteness hypothesis, and no appeal to Matsumoto's theorem, which these results are meant to feed.
@@ -614,6 +619,30 @@ theorem existsUnique_mem_parabolic_mul (J : Set B) (w : W) :
   rw [Prod.mk.injEq] at h
   rw [Prod.mk.injEq]
   exact ⟨by rw [← h.2, inv_inv], by rw [← h.1, inv_inv]⟩
+
+/-- Every element has a length-additive parabolic double-coset factorization `w = x * d * y`.
+The middle factor is minimal on the right for `K` and on the left for `J`, expressed by
+minimality of `d⁻¹` on the right for `J`. Neither the Coxeter group nor its parabolics need be
+finite. -/
+theorem exists_length_additive_parabolic_double_factorization (J K : Set B) (w : W) :
+    ∃ x d y : W, x ∈ cs.parabolic J ∧ y ∈ cs.parabolic K ∧
+      cs.IsMinimalCosetRep J d⁻¹ ∧ cs.IsMinimalCosetRep K d ∧
+      w = x * d * y ∧ cs.length w = cs.length x + cs.length d + cs.length y := by
+  obtain ⟨⟨u, y⟩, ⟨hu, hy, hw⟩, -⟩ := cs.existsUnique_isMinimalCosetRep_mul K w
+  obtain ⟨⟨x, d⟩, ⟨hx, hd, hxd⟩, -⟩ := cs.existsUnique_mem_parabolic_mul J u
+  dsimp only at hu hy hw hx hd hxd
+  have hlen := cs.length_mul_of_forall_not_isLeftDescent hx hd
+  have hmin : cs.IsMinimalCosetRep K d := by
+    refine cs.isMinimalCosetRep_iff.mpr fun i hi hdesc => ?_
+    have hshort := cs.isRightDescent_iff.mp hdesc
+    have hlong := cs.not_isRightDescent_iff.mp (cs.isMinimalCosetRep_iff.mp hu i hi)
+    have hle := cs.length_mul_le x (d * cs.simple i)
+    rw [hxd, mul_assoc] at hlong
+    omega
+  refine ⟨x, d, y, hx, hy, ?_, hmin, by rw [hw, hxd], ?_⟩
+  · exact cs.isMinimalCosetRep_iff.mpr fun i hi hdesc =>
+      hd i hi (cs.isRightDescent_inv_iff.mp hdesc)
+  · rw [hw, cs.length_mul_of_isMinimalCosetRep hu hy, hxd, hlen]
 
 /-- **The factorization on the other side, as an equivalence.** Multiplication `(x, v) ↦ x * v`
 identifies pairs of an element `x` of `cs.parabolic J` and an element `v` with no left descent in
