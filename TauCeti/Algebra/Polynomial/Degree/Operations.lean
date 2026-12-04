@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
 # Degrees of polynomial sums and products
@@ -31,6 +33,8 @@ linear factors by `card s` over any commutative ring, without the nontriviality 
 `X ^ n + C a * X + C b` for `2 ≤ n`, and `Polynomial.natDegree_comp_C_mul_X_add_C` shows
 that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, while
 `Polynomial.natDegree_comp_C_mul_X_le` shows that a rescaling `X ↦ a X` never increases it.
+Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
+`a` and `b` (`Polynomial.natDegree_sq_add_sq`).
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
@@ -145,5 +149,35 @@ theorem _root_.Polynomial.natDegree_comp_C_mul_X_le (a : R) (p : R[X]) :
     (p.comp (C a * X)).natDegree ≤ p.natDegree :=
   natDegree_comp_le.trans
     ((Nat.mul_le_mul_left _ ((natDegree_C_mul_le a X).trans natDegree_X_le)).trans_eq (mul_one _))
+
+/-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
+larger of their degrees. -/
+theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
+    (a ^ 2 + b ^ 2).natDegree = 2 * max a.natDegree b.natDegree := by
+  -- The leading coefficient of a nonzero polynomial has a nonzero square.
+  have hsq (p : R[X]) :
+      (p ^ 2).natDegree = 2 * p.natDegree ∧ (p ^ 2).leadingCoeff = p.leadingCoeff ^ 2 := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · simp
+    have h : p.leadingCoeff ^ 2 ≠ 0 := by
+      rw [sq]
+      exact fun h ↦ hp (leadingCoeff_eq_zero.1 (IsFormallyReal.eq_zero_of_mul_self_eq_zero h))
+    exact ⟨natDegree_pow' h, leadingCoeff_pow' h⟩
+  -- The leading coefficients of `a ^ 2` and `b ^ 2` cancel only if `a = b = 0`.
+  rcases eq_or_ne (a.leadingCoeff ^ 2 + b.leadingCoeff ^ 2) 0 with h | h
+  · rw [sq, sq] at h
+    have ha := IsFormallyReal.eq_zero_of_mul_self_eq_zero
+      (IsFormallyReal.eq_zero_of_add_right (.mul_self _) (.mul_self _) h)
+    have hb := IsFormallyReal.eq_zero_of_mul_self_eq_zero
+      (IsFormallyReal.eq_zero_of_add_left (.mul_self _) (.mul_self _) h)
+    simp [leadingCoeff_eq_zero.1 ha, leadingCoeff_eq_zero.1 hb]
+  have hdeg := degree_add_eq_of_leadingCoeff_add_ne_zero (p := a ^ 2) (q := b ^ 2)
+    (by rwa [(hsq a).2, (hsq b).2])
+  have h₁ := natDegree_le_natDegree ((le_max_left _ _).trans hdeg.ge)
+  have h₂ := natDegree_le_natDegree ((le_max_right _ _).trans hdeg.ge)
+  have h₃ := natDegree_add_le (a ^ 2) (b ^ 2)
+  have h₄ := (hsq a).1
+  have h₅ := (hsq b).1
+  omega
 
 end TauCeti

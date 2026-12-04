@@ -54,6 +54,11 @@ noncomputable def principalLocalizationMap (A : CommAlgCat.{u} R) (f : A) :
 theorem principalLocalizationMap_apply (A : CommAlgCat.{u} R) (f a : A) :
     principalLocalizationMap A f a = algebraMap A (Localization.Away f) a := (rfl)
 
+/-- The underlying algebra map of the principal localization map is the algebra map. -/
+@[simp]
+theorem principalLocalizationMap_hom_apply (A : CommAlgCat.{u} R) (f a : A) :
+    (principalLocalizationMap A f).hom a = algebraMap A (Localization.Away f) a := (rfl)
+
 /-- Two maps out of a principal localization agree if they agree on `A`. -/
 theorem away_hom_ext {A B : CommAlgCat.{u} R} {f : A} {g₁ g₂ : of R (Localization.Away f) ⟶ B}
     (h : principalLocalizationMap A f ≫ g₁ = principalLocalizationMap A f ≫ g₂) : g₁ = g₂ := by

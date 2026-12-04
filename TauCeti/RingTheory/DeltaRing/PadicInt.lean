@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
 

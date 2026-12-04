@@ -73,6 +73,8 @@ representation need neither.
   nondegeneracy of the trace pairing tested on the spanning operators.
 * `Representation.invariants_charTwist_trivial_eq_bot`: if `χ g - 1` acts injectively on `V` for
   some `g`, then `G` acting on `V` through `χ` has no nonzero invariant vector.
+* `Representation.isEmpty_equiv_charTwist_trivial`: under the same hypothesis on a nonzero `V`,
+  `G` acting on `V` through `χ` is not equivalent to the trivial representation.
 * `Representation.ker_inf_stabilizer_le_stabilizer_charTwist`: the kernel of `χ` meets the
   stabilizer of `v` for `ρ` inside the stabilizer of `v` for the twist, and
   `Representation.ker_inf_ker_le_ker_charTwist` does the same for kernels.
@@ -446,6 +448,27 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
   simp only [smul_zero, sub_smul, one_smul, hv', sub_self]
 
 end Invariants
+
+section NotEquiv
+
+variable [CommRing k] [Monoid G] [AddCommGroup V] [Module k V] (χ : G →* kˣ)
+
+/-- **A character moving every vector is not the trivial action.** If `χ g - 1` acts injectively
+on a nonzero module `V` for some `g`, then `G` acting on `V` through `χ` is not equivalent to the
+trivial representation: an equivalence `φ` would give `φ ((χ g - 1) • v) = 0` for every `v`. Over
+a field the hypothesis is just `χ g ≠ 1`. -/
+theorem isEmpty_equiv_charTwist_trivial [Nontrivial V] {g : G}
+    (hg : IsSMulRegular V ((χ g : k) - 1)) :
+    IsEmpty ((charTwist χ (trivial k G V)).Equiv (trivial k G V)) := by
+  refine ⟨fun φ ↦ ?_⟩
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have h := IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap g v
+  rw [trivial_apply, Equiv.coe_toIntertwiningMap, charTwist_apply_apply, trivial_apply] at h
+  refine hv (hg (?_ : ((χ g : k) - 1) • v = ((χ g : k) - 1) • 0))
+  rw [smul_zero, sub_smul, one_smul, sub_eq_zero]
+  exact φ.toLinearEquiv.injective (by simpa using h)
+
+end NotEquiv
 
 section Field
 

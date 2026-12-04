@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Subtype
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -48,13 +49,15 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `HasCompactSupport.exists_testFunction_eLpNorm_sub_le`: a continuous compactly supported
   function on `Ω` is an `Lᵖ(μ)` limit of test functions for `p < ∞`.
 * `TestFunction.denseRange_toLp`: test functions are dense in `Lᵖ(μ)` for `p < ∞`.
+* `TestFunction.denseRange_ambientToLp_restrict`: test functions on `Ω` are dense in `Lᵖ(μ|_Ω)`
+  for a regular measure `μ` on the ambient space and `p < ∞`.
 * `TestFunction.integrable_bilin_of_memLp`: a continuous bilinear map applied to a test function
   and an `Lᵖ` function is integrable.
 * `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
   function and an `Lᵖ` function, as a continuous bilinear map.
 * `TestFunction.integrable_smul_of_memLp`: a test function times an `Lᵖ` function is integrable.
-* `TestFunction.integrable_laplacian_smul_of_memLp`: so is the Laplacian of a test function
-  times an `Lᵖ` function.
+* `TestFunction.integrable_laplacian_smul_of_memLp`: the Laplacian of a `C^n` test function,
+  `2 ≤ n`, times an `Lᵖ` function, `1 ≤ p`, is integrable.
 * `MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero`: an `Lᵖ` function on a
   finite-dimensional space whose pairings with all test functions vanish is zero.
 
@@ -373,6 +376,27 @@ theorem denseRange_toLp [FiniteDimensional ℝ E] [CompleteSpace F] [μ.Regular]
     ← ENNReal.add_halves ε, ← sub_add_sub_cancel (⇑f) g]
   exact (eLpNorm_add_le Fact.out).trans (add_le_add hfg hφ)
 
+/-- **Density of test functions in `Lᵖ(μ|_Ω)`.** For `1 ≤ p < ∞` and a regular measure `μ` on a
+finite-dimensional space, the classes of test functions on an open set `Ω` are dense in
+`Lᵖ(μ|_Ω; F)`. -/
+theorem denseRange_ambientToLp_restrict [FiniteDimensional ℝ E] [CompleteSpace F] {μ : Measure E}
+    [μ.Regular] (hp : p ≠ ∞) :
+    DenseRange (ambientToLp ℝ p (μ.restrict Ω) : 𝓓^{n}(Ω, F) →L[ℝ] Lp F p (μ.restrict Ω)) := by
+  let ν : Measure Ω := μ.comap Subtype.val
+  have : ν.Regular := Measure.Regular.comap' μ Ω.isOpen.isOpenEmbedding_subtypeVal
+  let e : Lp F p (μ.restrict Ω) ≃ₗᵢ[ℝ] Lp F p ν :=
+    Lp.comapSubtypeEquivₗᵢ ℝ μ Ω.isOpen.measurableSet
+  have he (φ : 𝓓^{n}(Ω, F)) : e (ambientToLp ℝ p (μ.restrict Ω) φ) = toLp p ν φ := by
+    apply Lp.ext
+    exact (Lp.coeFn_comapSubtypeEquivₗᵢ Ω.isOpen.measurableSet _).trans
+      ((MeasurePreserving.quasiMeasurePreserving (measurePreserving_subtypeVal (μa := μ)
+        Ω.isOpen.measurableSet)).ae_eq_comp (coeFn_ambientToLp φ) |>.trans (coeFn_toLp φ).symm)
+  have h := e.symm.surjective.denseRange.comp (denseRange_toLp (n := n) (μ := ν) hp)
+    e.symm.continuous
+  convert h using 1
+  ext φ
+  rw [Function.comp_apply, ← he, e.symm_apply_apply]
+
 /-- A continuous bilinear map applied to a test function and an `Lᵖ` function, `1 ≤ p`, is
 integrable, for a measure that is finite on compact sets. -/
 theorem integrable_bilin_of_memLp {𝕜 F₁ F₂ F₃ : Type*} [NontriviallyNormedField 𝕜]
@@ -442,12 +466,12 @@ theorem _root_.MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_
   exact h ⟨ψ, hψ, hψc, by simp⟩
 
 open Laplacian in
-/-- The Laplacian of a test function multiplied by an `Lᵖ` function, `1 ≤ p`, is integrable. -/
+/-- The Laplacian of a `C^n` test function, `2 ≤ n`, multiplied by an `Lᵖ` function, `1 ≤ p`, is
+integrable. -/
 theorem integrable_laplacian_smul_of_memLp {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓(Ω, ℝ)) {f : E → F}
-    (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν := by
-  simpa only [laplacianCLM_apply] using
-    (LineDeriv.laplacianCLM ℝ E (𝓓(Ω, ℝ)) φ).integrable_smul_of_memLp hf
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, ℝ)) (hn : 2 ≤ n)
+    {f : E → F} (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν :=
+  φ.integrable_laplacian_smul hn ((hf.locallyIntegrable Fact.out).locallyIntegrableOn Ω)
 
 end TestFunction

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Transpose
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -43,10 +45,18 @@ symbol is the transpose of that of `P` at the opposite covector: for every covec
 (`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). This is the
 bundle form of the scalar `TauCeti.classicalPrincipalSymbol_eq_neg_of_forall_integral_mul_eq`.
 
-On a compact manifold of positive dimension, with `μ` finite, transposes exist and are unique:
-every classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` has a transpose
-`Q : Γ(F') → Γ(E')`, a classical pseudodifferential operator of order `m`, for which the identity
-holds for all smooth sections
+Transposes exist on every σ-compact manifold of positive dimension, compact or not, with `μ`
+finite on compact sets: every classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+has a transpose `Q : Γ(F') → Γ(E')`, a classical pseudodifferential operator of order `m`, for
+which the identity holds for all smooth sections `u` and compactly supported smooth sections `v`
+(`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq`).
+This is the bundle form of
+`exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_mul_eq`, in the
+namespace `TauCeti`.
+For properly supported `P` and `Q`, the identity on compactly supported `u` and `v` already gives
+it for all `u` (`TauCeti.integral_eq_of_forall_isCompact_integral_eq`).
+
+On a compact manifold, with `μ` finite, the identity holds for all smooth sections
 (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_eq`), and an
 operator has at most one transpose when `μ` is positive on nonempty open sets
 (`TauCeti.eq_of_forall_integral_eq_of_forall_integral_eq`). These are the bundle forms of
@@ -59,7 +69,9 @@ functionals `T` on the tests of `E'` by `T ↦ T ∘ Q`
 (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`). When `Q` is a transpose of `P`, tested
 against compactly supported sections of `F'`, this extends `P`: if `T` is integration against a
 smooth section `f` of `E`, `T φ = ∫ βE f φ dμ`, then `T ∘ Q` is integration against `P f`
-(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`).
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`). Since every
+classical pseudodifferential operator has such a transpose, every one extends in this way from
+smooth sections of `E` to the continuous real-linear functionals on the tests of `E'`.
 
 ## The argument
 
@@ -78,13 +90,21 @@ and `e k` of `E'` with `y = ∑ₖ βE (r k) y • e k` for the sections `y` of 
 of such scalar transposes there
 (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
-For the existence, take dual frames of `βE` on the compact manifold, sections `r k` of `E` and
-`e k` of `E'` with `u = ∑ₖ βE u (e k) • r k` (`IsCompact.exists_sum_pairing_smul_eq`), and a
-cut-off frame expansion `v = ∑ₚ gₚ(v) • σₚ` of the sections of `F'`. Then
-`β (P u) v = ∑ₖ ∑ₚ Aₚₖ (βE u (e k)) · gₚ(v)` for the scalar operators
+For the existence, take a locally finite partition of unity `gᵢ` in charts, with compact
+supports, and split `P` into the pieces `u ↦ gᵢ P (gⱼ u)`. Over the compact set `supp gⱼ`, take
+dual frames of `βE`, sections `r k` of `E` and `e k` of `E'` with
+`gⱼ u = ∑ₖ βE (gⱼ u) (e k) • r k` (`IsCompact.exists_sum_pairing_smul_eq`), and over `supp gᵢ` a
+cut-off frame expansion `gᵢ v = ∑ₚ cₚ(gᵢ v) • σₚ` of the sections of `F'`. Then
+`β (P (gⱼ u)) (gᵢ v) = ∑ₖ ∑ₚ Aₚₖ (βE (gⱼ u) (e k)) · cₚ(gᵢ v)` for the scalar operators
 `Aₚₖ f = β (P (f • r k)) σₚ`, which are classical of order `m`. With scalar transposes `Bₚₖ` of
-`Aₚₖ` (`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq`),
-`Q v = ∑ₖ ∑ₚ Bₚₖ (gₚ(v)) • e k` is a transpose of `P`, and it is pseudodifferential of order `m`
+`Aₚₖ` (`exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_mul_eq`,
+in the namespace `TauCeti`),
+`v ↦ gⱼ ∑ₖ ∑ₚ Bₚₖ (cₚ(gᵢ v)) • e k` is a transpose of the piece, with output in `supp gⱼ` and
+only depending on `v` over `supp gᵢ`. Proper support of `P` leaves only finitely many nonzero
+pieces near each compact set
+(`IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`),
+so the locally finite sum `Q` of these transposes is properly supported
+(`TauCeti.isSectionProperlySupported_locallyFiniteSum`), and it is pseudodifferential of order `m`
 by the first result. Uniqueness tests the transpose identity on the sections `conj φ • r k`, where
 `φ = βE (r k) (Q₁ v - Q₂ v)`, so that `∫ |φ|² dμ = 0`.
 
@@ -317,7 +337,7 @@ theorem apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq
     classicalPrincipalSymbol_sectionPairing_comp_comp_toSpanSingleton hP s hσ x (-ξ)] at h
   simpa only [LinearMap.flip_apply] using h
 
-/-! ### Existence and uniqueness on a compact manifold -/
+/-! ### Uniqueness on a compact manifold -/
 
 omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
@@ -363,42 +383,49 @@ theorem eq_of_forall_integral_eq_of_forall_integral_eq [CompactSpace M] [FiniteD
       rw [← sectionPairing_apply (hβ := hβE), hφ k, Pi.zero_apply, zero_smul]
   simpa [w, sub_eq_zero] using hw
 
+/-! ### Existence on a σ-compact manifold -/
+
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
 include hβE in
-/-- An operator assembled from scalar transposes is a transpose. Let `(r k, e k)` be dual frames of
-`βE`, with `u = ∑ₖ βE u (e k) • r k`, let `v = ∑ₚ gₚ(v) • σₚ` for all sections `v` of `F'`, and let
-`B p k` be a transpose for `μ` of the scalar operator `f ↦ β (P (f • r k)) σₚ`. Then
-`Q v = ∑ₖ ∑ₚ B p k (gₚ(v)) • e k` is a transpose of `P`. -/
-private theorem integral_eq_integral_sum_sum [CompactSpace M] [OpensMeasurableSpace M]
-    [IsFiniteMeasure μ] {N : ℕ} {ι : Type*} [Fintype ι]
+/-- An operator assembled from scalar transposes is a transpose. Let `u` be a compactly supported
+section of `E` and `v` a section of `F'`, let `(r k, e k)` be sections of `E` and `E'` with
+`u = ∑ₖ βE u (e k) • r k`, let `v = ∑ₚ gₚ(v) • σₚ` with compactly supported coefficients `gₚ(v)`,
+and let `B p k` be a transpose for `μ` of the scalar operator `f ↦ β (P (f • r k)) σₚ` on compactly
+supported functions. Then `∫ β (P u) v dμ = ∫ βE u (Q v) dμ` for
+`Q v = ∑ₖ ∑ₚ B p k (gₚ(v)) • e k`. -/
+private theorem integral_eq_integral_sum_sum [OpensMeasurableSpace M]
+    [IsFiniteMeasureOnCompacts μ] {N : ℕ} {ι : Type*} [Fintype ι]
     (r : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (e : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯)
-    (hre : ∀ x (y : E x), ∑ k, βE x y (e k x) • r k x = y)
     (g : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (σ : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) (hv : ∀ v x, ∑ p, g p v x • σ p x = v x)
+    (σ : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯)
     (B : ι → Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hAB : ∀ p k (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
-      ∫ x, (sectionPairing β hβ (σ p) ∘ₗ P ∘ₗ
-        (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-          (r k)).restrictScalars ℂ) a x * b x ∂μ = ∫ x, a x * B p k b x ∂μ)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
+    (hAB : ∀ p k (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯), HasCompactSupport a →
+      HasCompactSupport b →
+        ∫ x, (sectionPairing β hβ (σ p) ∘ₗ P ∘ₗ
+          (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
+            (r k)).restrictScalars ℂ) a x * b x ∂μ = ∫ x, a x * B p k b x ∂μ)
+    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯}
+    (hu : IsCompact u.tsupport) (hgv : ∀ p, HasCompactSupport (g p v))
+    (hre : ∀ x, ∑ k, βE x (u x) (e k x) • r k x = u x) (hv : ∀ x, ∑ p, g p v x • σ p x = v x) :
     ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) ((∑ k, ∑ p,
       (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
         (e k)).restrictScalars ℂ ∘ₗ B p k ∘ₗ g p) v x) ∂μ := by
   set f := fun k ↦ sectionPairing βE hβE (e k) u
+  have hf (k : Fin N) : HasCompactSupport (f k) := hasCompactSupport_sectionPairing (.inl hu)
   -- Pointwise, both pairings are sums of products of scalar functions.
-  have hu : u = ∑ k, f k • r k :=
+  have hu' : u = ∑ k, f k • r k :=
     ContMDiffSection.ext fun x ↦ by simp [f, ContMDiffSection.smul_apply_of_normedAlgebra, hre x]
   have hl (x : M) : β x (P u x) (v x) = ∑ k, ∑ p, (sectionPairing β hβ (σ p) ∘ₗ P ∘ₗ
       (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
         (r k)).restrictScalars ℂ) (f k) x * g p v x := by
-    conv_lhs => rw [← hv v x, hu]
+    conv_lhs => rw [← hv x, hu']
     simp only [map_sum, map_smul, ContMDiffSection.coe_sum, Finset.sum_apply,
       LinearMap.sum_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -409,16 +436,368 @@ private theorem integral_eq_integral_sum_sum [CompactSpace M] [OpensMeasurableSp
         (e k)).restrictScalars ℂ ∘ₗ B p k ∘ₗ g p) v x) =
       ∑ k, ∑ p, f k x * B p k (g p v) x := by
     simp [f, ContMDiffSection.smul_apply_of_normedAlgebra, mul_comm]
-  have hint (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+  have hint {a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+      (hab : HasCompactSupport a ∨ HasCompactSupport b) :
       Integrable (fun x ↦ a x * b x) μ :=
     (a.contMDiff.continuous.mul b.contMDiff.continuous).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
+      (hab.elim (·.mul_right) (·.mul_left))
   simp only [hl, hr]
-  rw [integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun p _ ↦ hint _ _,
-    integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun p _ ↦ hint _ _]
+  rw [integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun p _ ↦ hint (.inr (hgv p)),
+    integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun p _ ↦ hint (.inl (hf k))]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [integral_finsetSum _ fun p _ ↦ hint _ _, integral_finsetSum _ fun p _ ↦ hint _ _]
-  exact Finset.sum_congr rfl fun p _ ↦ hAB p k _ _
+  rw [integral_finsetSum _ fun p _ ↦ hint (.inr (hgv p)),
+    integral_finsetSum _ fun p _ ↦ hint (.inl (hf k))]
+  exact Finset.sum_congr rfl fun p _ ↦ hAB p k _ _ (hf k) (hgv p)
+
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Transposes of properly supported operators.** If `P : Γ(E) → Γ(F)` and `Q : Γ(F') → Γ(E')`
+are properly supported and `∫ β (P u) v dμ = ∫ βE u (Q v) dμ` for all compactly supported smooth
+sections `u` and `v`, then the identity holds for every smooth section `u` and every compactly
+supported `v`. -/
+theorem integral_eq_of_forall_isCompact_integral_eq (hP : IsSectionProperlySupported P)
+    (hQ : IsSectionProperlySupported Q)
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯}
+    (hv : IsCompact v.tsupport) :
+    ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  -- `P u` on `supp v` only depends on `u` near `K₁`, and `Q v` is supported in `K₂`.
+  obtain ⟨K₁, hK₁, -, hP₂⟩ := isSectionProperlySupported_iff.1 hP _ hv
+  obtain ⟨K₂, hK₂, hQ₁, -⟩ := isSectionProperlySupported_iff.1 hQ _ hv
+  -- A compactly supported cutoff `h`, equal to `1` near `K₁ ∪ K₂`, and `u' = h u`.
+  obtain ⟨σ, hσc, hσ1⟩ :=
+    (hK₁.union hK₂).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  set h := ContMDiffMap.ofReal σ
+  have hh : HasCompactSupport h := ContMDiffMap.hasCompactSupport_ofReal.2 hσc
+  have hhx {x : M} (hx : σ x = 1) : (h • u) x = u x := by
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply, hx,
+      Complex.ofReal_one, one_smul]
+  have hP' (x : M) : β x (P u x) (v x) = β x (P (h • u) x) (v x) := by
+    by_cases hx : x ∈ v.tsupport
+    · have h0 := hP₂ (u - h • u) ((hσ1.filter_mono (nhdsSet_mono subset_union_left)).mono
+        fun y hy ↦ by rw [ContMDiffSection.coe_sub, Pi.sub_apply, hhx hy, sub_self]) x hx
+      rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
+      rw [h0]
+    · simp [v.eq_zero_of_notMem_tsupport hx]
+  have hQ' (x : M) : βE x (u x) (Q v x) = βE x ((h • u) x) (Q v x) := by
+    by_cases hx : x ∈ K₂
+    · rw [hhx ((hσ1.filter_mono (nhdsSet_mono subset_union_right)).self_of_nhdsSet x hx)]
+    · simp [(Q v).eq_zero_of_notMem_tsupport fun h ↦ hx (hQ₁ v subset_rfl h)]
+  simp_rw [hP', hQ']
+  exact hPQ _ v
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hh u)
+    hv
+
+section SigmaCompact
+
+variable [BorelSpace M] [IsFiniteMeasureOnCompacts μ]
+
+variable (hβ hβE) in
+include hβ hβE in
+/-- **Transposes of localized operators.** Let `g₁`, `g₂` and `h₁` be compactly supported smooth
+functions with `h₁ = 1` on the support of `g₁`. If `P` is a classical pseudodifferential operator
+of order `m` between bundles, then the operator `u ↦ g₁ P (g₂ u)` has a transpose `Q` on compactly
+supported sections whose outputs are supported in `supp g₂` and which only depends on `g₁ v`.
+
+Over `supp g₂`, dual frames `(r k, e k)` of `βE` give `g₂ u = ∑ₖ βE (g₂ u) (e k) • r k`, and over
+`supp g₁` a cut-off frame expansion gives `g₁ v = ∑ₚ cₚ(g₁ v) • h₁ σₚ` with compactly supported
+sections `h₁ σₚ`. So `Q v = g₂ ∑ₖ ∑ₚ Bₚₖ (cₚ(g₁ v)) • e k` for scalar transposes `Bₚₖ` of the
+classical operators `f ↦ β (P (f • r k)) (h₁ σₚ)`. -/
+private theorem exists_forall_integral_smul_comp_comp_smul_eq [SigmaCompactSpace M] [NeZero n]
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ V']
+    [FiniteDimensional ℂ W']
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hβEb : ∀ x, Function.Bijective (βE x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {g₁ g₂ h₁ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg₁ : HasCompactSupport g₁)
+    (hg₂ : HasCompactSupport g₂) (hh₁ : HasCompactSupport h₁) (hgh : g₁ * h₁ = g₁) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      (∀ v, (Q v).tsupport ⊆ tsupport g₂) ∧ (∀ v, g₁ • v = 0 → Q v = 0) ∧
+        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact u.tsupport → IsCompact v.tsupport →
+            ∫ x, β x ((g₁ • (P ∘ₗ (g₂ • LinearMap.id))) u x) (v x) ∂μ =
+              ∫ x, βE x (u x) (Q v x) ∂μ := by
+  -- Dual frames `(r k, e k)` of `βE` over `supp g₂`, and a cut-off frame expansion of the sections
+  -- of `F'` over `supp g₁`, with frame sections cut off by `h₁`.
+  obtain ⟨N, r, e, -, hre⟩ := hg₂.isCompact.exists_sum_pairing_smul_eq hβE hβEb
+  set b := Module.finBasis ℂ W'
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hg₁.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F') b
+  set g : ι × Fin (Module.finrank ℂ W') → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun p ↦
+    (trivializationAt W' F' (c p.1)).cutoffFrameCoeff (ρ p.1) (hρ p.1)
+      (b.coord p.2).toContinuousLinearMap
+  set σ : ι × Fin (Module.finrank ℂ W') → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ := fun p ↦
+    h₁ • (trivializationAt W' F' (c p.1)).cutoffFrameSection (ψ p.1) (hψ p.1) (b p.2)
+  -- The expansions of `g₂ u` and `g₁ v` hold everywhere: off the supports both sides vanish.
+  have hu (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+      ∑ k, βE x ((g₂ • u) x) (e k x) • r k x = (g₂ • u) x := by
+    by_cases hx : g₂ x = 0
+    · simp [hx]
+    · exact hre x (subset_tsupport _ hx) _
+  have hv (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) (x : M) :
+      ∑ p, g p (g₁ • v) x • σ p x = (g₁ • v) x := by
+    by_cases hx : g₁ x = 0
+    · simp [g, hx]
+    have hhx : h₁ x = 1 := mul_left_cancel₀ hx <| by
+      simpa only [ContMDiffMap.coe_mul, Pi.mul_apply, mul_one] using congrFun (congrArg (⇑) hgh) x
+    rw [← hsum (g₁ • v) x (subset_tsupport _ hx)]
+    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
+      ContMDiffSection.smul_apply_of_normedAlgebra, Fintype.sum_prod_type, g, σ, hhx, one_smul]
+  have hgv (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) (p) : HasCompactSupport (g p (g₁ • v)) :=
+    .intro' hg₁.isCompact (isClosed_tsupport _) fun x hx ↦ by
+      simp [g, image_eq_zero_of_notMem_tsupport hx]
+  -- Transposes `B p k` of the scalar operators `f ↦ β (P (f • r k)) (σ p)`.
+  choose B _ hAB using fun p k ↦
+    exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_mul_eq hμ
+      (sectionPairing_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators
+        (hβ := hβ) hP (r k)
+        (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+          hh₁ _ : IsCompact (σ p).tsupport))
+  set Q₀ := ∑ k, ∑ p, (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
+    (e k)).restrictScalars ℂ ∘ₗ B p k ∘ₗ g p
+  refine ⟨g₂ • (Q₀ ∘ₗ (g₁ • LinearMap.id)), fun v ↦
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans inter_subset_left,
+    fun v hv ↦ by simp [hv], fun u v _ _ ↦ ?_⟩
+  calc _ = ∫ x, β x (P (g₂ • u) x) ((g₁ • v) x) ∂μ := integral_congr_ae (.of_forall fun x ↦ by simp)
+    _ = ∫ x, βE x ((g₂ • u) x) (Q₀ (g₁ • v) x) ∂μ :=
+      integral_eq_integral_sum_sum (hβE := hβE) r e g σ B (fun p k ↦ (hAB p k).1)
+      (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+        hg₂ u) (hgv v) (hu u) (hv v)
+    _ = _ := integral_congr_ae (.of_forall fun x ↦ by simp)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] [∀ x, Module ℝ (F' x)]
+  [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F'] in
+include hβ in
+/-- **Splitting a pairing along a partition of unity.** If the functions `gᵢ` add up to `1` and the
+compactly supported sections `u`, `v` are met only by the supports of the `gⱼ` with `j ∈ Fᵤ` and of
+the `gᵢ` with `i ∈ Fᵥ`, then `∫ β (P u) v dμ = ∑_{i ∈ Fᵥ} ∑_{j ∈ Fᵤ} ∫ β (gᵢ P (gⱼ u)) v dμ`. -/
+private theorem integral_eq_sum_sum_smul_comp_comp_smul {ι : Type*}
+    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg1 : ∀ x, ∑ᶠ i, g i x = 1)
+    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯}
+    (hv : IsCompact v.tsupport) {Fu Fv : Finset ι}
+    (hFu : ∀ i, ∀ x ∈ u.tsupport, g i x ≠ 0 → i ∈ Fu)
+    (hFv : ∀ i, ∀ x ∈ v.tsupport, g i x ≠ 0 → i ∈ Fv) :
+    ∫ x, β x (P u x) (v x) ∂μ = ∑ i ∈ Fv, ∑ j ∈ Fu,
+      ∫ x, β x ((g i • (P ∘ₗ (g j • LinearMap.id))) u x) (v x) ∂μ := by
+  -- On a compact set `K`, the `gᵢ` with `i` in a finite set containing all those not vanishing on
+  -- `K` add up to `1`.
+  have hsum {F : Finset ι} {K : Set M} (hF : ∀ i, ∀ x ∈ K, g i x ≠ 0 → i ∈ F) {x : M}
+      (hx : x ∈ K) : ∑ i ∈ F, g i x = 1 := by
+    rw [← finsum_eq_sum_of_support_subset _ fun i hi ↦ hF i x hx hi, hg1 x]
+  -- `u = ∑_{j ∈ Fᵤ} gⱼ u` and, pointwise, `β (P u) v = ∑_{i ∈ Fᵥ} β (gᵢ P u) v`.
+  have hu : u = ∑ j ∈ Fu, g j • u := ContMDiffSection.ext fun x ↦ by
+    by_cases hx : x ∈ u.tsupport
+    · simp [← Finset.sum_smul, hsum hFu hx]
+    · simp [u.eq_zero_of_notMem_tsupport hx]
+  have hPu (x : M) : β x (P u x) (v x) = ∑ i ∈ Fv, β x ((g i • P u) x) (v x) := by
+    by_cases hx : x ∈ v.tsupport
+    · simp [← Finset.sum_mul, hsum hFv hx]
+    · simp [v.eq_zero_of_notMem_tsupport hx]
+  have hint (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+      Integrable (fun x ↦ β x (w x) (v x)) μ :=
+    (hβ w v).continuous.integrable_of_hasCompactSupport (hasCompactSupport_pairing (.inr hv))
+  rw [integral_congr_ae (.of_forall hPu), integral_finsetSum _ fun i _ ↦ hint _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hPgu : g i • P u = ∑ j ∈ Fu, (g i • (P ∘ₗ (g j • LinearMap.id))) u := by
+    conv_lhs => rw [hu]
+    simp [Finset.smul_sum]
+  rw [hPgu]
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, LinearMap.sum_apply]
+  rw [integral_finsetSum _ fun j _ ↦ hint _]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
+include hβ hβE in
+/-- **Assembling transposes of pieces.** Let `gᵢ` add up to `1`, with supports in sets `Bᵢ`
+forming a locally finite family, and let `Q'ᵢⱼ` be transposes, on compactly supported sections, of
+the pieces `u ↦ gᵢ P (gⱼ u)` whose outputs lie in `Bⱼ` and which only see their inputs on `Bᵢ`.
+Then the locally finite sum of the `Q'ᵢⱼ` is a transpose of `P` on compactly supported sections. -/
+private theorem integral_eq_integral_locallyFiniteSum {ι : Type*}
+    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M} (hB : LocallyFinite B)
+    (hgB : ∀ i, tsupport (g i) ⊆ B i) (hg1 : ∀ x, ∑ᶠ i, g i x = 1)
+    {Q' : ι × ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
+    {hQ' : ∀ v, LocallyFinite fun p ↦ {x | Q' p v x ≠ 0}}
+    (hadj : ∀ i j (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x ((g i • (P ∘ₗ (g j • LinearMap.id))) u x) (v x) ∂μ =
+          ∫ x, βE x (u x) (Q' (i, j) v x) ∂μ)
+    (hQ'B : ∀ p v x, Q' p v x ≠ 0 → x ∈ B p.2 ∧ ∃ y ∈ B p.1, v y ≠ 0)
+    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯}
+    (hu : IsCompact u.tsupport) (hv : IsCompact v.tsupport) :
+    ∫ x, β x (P u x) (v x) ∂μ =
+      ∫ x, βE x (u x) (ContMDiffSection.locallyFiniteSum Q' hQ' v x) ∂μ := by
+  -- Only the pieces with `Bᵢ` meeting the support of `v` and `Bⱼ` meeting that of `u` contribute.
+  have hmem {K : Set M} (hK : IsCompact K) {i : ι} {x : M} (hxB : x ∈ B i) (hxK : x ∈ K) :
+      i ∈ (hB.finite_nonempty_inter_compact hK).toFinset :=
+    (hB.finite_nonempty_inter_compact hK).mem_toFinset.2 ⟨x, hxB, hxK⟩
+  set Fu := (hB.finite_nonempty_inter_compact hu).toFinset
+  set Fv := (hB.finite_nonempty_inter_compact hv).toFinset
+  have hF (p : ι × ι) (x : M) (hx : x ∈ u.tsupport) (hp : Q' p v x ≠ 0) : p ∈ Fv ×ˢ Fu := by
+    obtain ⟨hxB, y, hyB, hy⟩ := hQ'B p v x hp
+    exact Finset.mem_product.2 ⟨hmem hv hyB (v.mem_tsupport_of_ne_zero hy), hmem hu hxB hx⟩
+  -- At the points of the support of `u`, the locally finite sum is the sum over `Fᵥ × Fᵤ`.
+  have hR : ∫ x, βE x (u x) (ContMDiffSection.locallyFiniteSum Q' hQ' v x) ∂μ =
+      ∑ p ∈ Fv ×ˢ Fu, ∫ x, βE x (u x) (Q' p v x) ∂μ := by
+    rw [← integral_finsetSum _ fun p _ ↦ (hβE u _).continuous.integrable_of_hasCompactSupport
+      (hasCompactSupport_pairing (.inl hu))]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    by_cases hx : x ∈ u.tsupport
+    · rw [ContMDiffSection.locallyFiniteSum_apply,
+        finsum_eq_sum_of_support_subset _ fun p hp ↦ hF p x hx hp, map_sum]
+    · simp [u.eq_zero_of_notMem_tsupport hx]
+  rw [hR, Finset.sum_product, integral_eq_sum_sum_smul_comp_comp_smul (hβ := hβ) hg1 hv
+    (fun i x hx hgx ↦ hmem hu (hgB i (subset_tsupport _ hgx)) hx)
+    (fun i x hx hgx ↦ hmem hv (hgB i (subset_tsupport _ hgx)) hx)]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ hadj i j u v hu hv
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
+include hβ hβE in
+/-- **Transposes from a partition of unity.** Let `gᵢ` add up to `1`, with supports in compact sets
+`Bᵢ` forming a locally finite family. If every piece `u ↦ gᵢ P (gⱼ u)` of a properly supported
+operator `P` has a transpose on compactly supported sections with outputs in `supp gⱼ` and only
+depending on `gᵢ v`, zero when the piece is, then `P` has a properly supported transpose on
+compactly supported sections: the locally finite sum of the transposes of the pieces. -/
+private theorem exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition
+    {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M}
+    (hB : LocallyFinite B) (hBc : ∀ i, IsCompact (B i)) (hgB : ∀ i, tsupport (g i) ⊆ B i)
+    (hg1 : ∀ x, ∑ᶠ i, g i x = 1) (hP : IsSectionProperlySupported P)
+    (hpair : ∀ i j, ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      (∀ v, (Q v).tsupport ⊆ tsupport (g j)) ∧ (∀ v, g i • v = 0 → Q v = 0) ∧
+        (∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact u.tsupport → IsCompact v.tsupport →
+            ∫ x, β x ((g i • (P ∘ₗ (g j • LinearMap.id))) u x) (v x) ∂μ =
+              ∫ x, βE x (u x) (Q v x) ∂μ) ∧
+        (g i • (P ∘ₗ (g j • LinearMap.id)) = 0 → Q = 0)) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      IsSectionProperlySupported Q ∧
+        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact u.tsupport → IsCompact v.tsupport →
+            ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair
+  set T := fun i j ↦ g i • (P ∘ₗ (g j • LinearMap.id))
+  -- The nonzero pieces sit over the sets `Bᵢ ∪ Bⱼ`, which form a locally finite family.
+  set S := fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧ T p.1 p.2 ≠ 0}
+  have hS : LocallyFinite S := hP.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
+    hB hgB fun i ↦ (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
+  have hsupp (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
+      (Q' p.1 p.2 v).tsupport ⊆ S p := by
+    by_cases hT : T p.1 p.2 = 0
+    · simp [hQ'0 _ _ hT, ContMDiffSection.tsupport_zero]
+    · exact fun x hx ↦ ⟨Or.inr (hgB _ (hQ'supp _ _ v hx)), hT⟩
+  -- `Q'ᵢⱼ v` vanishes when `v` vanishes on `Bᵢ`.
+  have hvanish (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯)
+      (hv : ∀ y ∈ B p.1, v y = 0) : Q' p.1 p.2 v = 0 :=
+    hQ'loc _ _ v <| ContMDiffSection.ext fun x ↦ by
+      by_cases hx : x ∈ tsupport (g p.1)
+      · simp [hv x (hgB _ hx)]
+      · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hQ' (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
+      LocallyFinite fun p : ι × ι ↦ {x | Q' p.1 p.2 v x ≠ 0} :=
+    hS.subset fun p x hx ↦ hsupp p v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)
+  refine ⟨ContMDiffSection.locallyFiniteSum (fun p : ι × ι ↦ Q' p.1 p.2) hQ',
+    isSectionProperlySupported_locallyFiniteSum hS (fun p ↦ ?_) hsupp fun p v hv ↦ ?_,
+    fun u v hu hv ↦ integral_eq_integral_locallyFiniteSum (hβ := hβ) (hβE := hβE) hB hgB hg1
+      hQ'adj (fun p v x hx ↦ ⟨hgB _ (hQ'supp _ _ v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)),
+        by_contra fun h ↦ hx <| by
+          rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩,
+            ContMDiffSection.coe_zero, Pi.zero_apply]⟩) hu hv⟩
+  · by_cases hT : T p.1 p.2 = 0
+    · simp [S, hT]
+    · simpa [S, hT] using (hBc p.1).union (hBc p.2)
+  · by_cases hT : T p.1 p.2 = 0
+    · simp [hQ'0 _ _ hT]
+    · exact hvanish p v fun y hy ↦ hv.self_of_nhdsSet y ⟨Or.inl hy, hT⟩
+
+variable (hβ hβE) in
+include hβ hβE in
+/-- **Pseudodifferential operators between bundles on a σ-compact manifold have transposes.** Let
+`E`, `F`, `E'` and `F'` be smooth complex vector bundles of finite rank over a σ-compact manifold
+`M` modelled on `ℝⁿ` with `n ≠ 0`, compact or not, with fibrewise complex-bilinear pairings `βE` of
+`E` with `E'` and `β` of `F` with `F'`, smooth on smooth sections, `βE` being nondegenerate: every
+`βE x` is a bijection of `E x` onto the functionals on `E' x`. Let `μ` be a measure on `M`, finite
+on compact sets, with a smooth positive density. Every classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m` has a transpose `Q : Γ(F') → Γ(E')`,
+
+`∫ β (P u) v dμ = ∫ βE u (Q v) dμ`
+
+for all smooth sections `u` of `E` and compactly supported smooth sections `v` of `F'`, which is a
+classical pseudodifferential operator of order `m`, in particular properly supported. Its principal
+symbol is the transpose of that of `P` at the opposite covector
+(`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`), and through `Q` the
+operator `P` acts on distributional sections
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`). -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq
+    [SigmaCompactSpace M] [NeZero n] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    [FiniteDimensional ℂ V'] [FiniteDimensional ℂ W']
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hβEb : ∀ x, Function.Bijective (βE x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators m ∧
+        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact v.tsupport → ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  classical
+  -- A locally finite partition of unity `gᵢ = ρᵢ ∘ eᵢ` in charts, and cutoffs `hᵢ = χᵢ ∘ eᵢ` equal
+  -- to `1` near the supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
+  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
+    exists_locallyFinite_finsum_cutoffPullback_eq_one (E := CoordinateSpace n) (M := M)
+  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
+  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
+    IsManifold.chart_mem_maximalAtlas (c i)
+  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
+    (hW i).2.1 (hW i).2.2
+  set g := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
+  set h := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
+  set B := fun i ↦ (e i).symm '' tsupport (χ i)
+  have hBc (i : ι) : IsCompact (B i) := (e i).isCompact_symm_image_tsupport (χ i)
+  have hB : LocallyFinite B := hWf.subset fun i ↦ image_mono (hχW i)
+  have hhg (i : ι) : g i * h i = g i :=
+    (e i).complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset (he i)
+      fun y hy ↦ (hχ i).self_of_nhdsSet y hy
+  have hhB (i : ι) : tsupport (h i) ⊆ B i := (e i).tsupport_complexCutoffPullback_subset (he i) _ _
+  have hgB (i : ι) : tsupport (g i) ⊆ B i := by
+    rw [← hhg i, ContMDiffMap.coe_mul]
+    exact tsupport_mul_subset_right.trans (hhB i)
+  have hgc (i : ι) : HasCompactSupport (g i) :=
+    (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
+  have hhc (i : ι) : HasCompactSupport (h i) :=
+    (hBc i).of_isClosed_subset (isClosed_tsupport _) (hhB i)
+  have hg1 (x : M) : ∑ᶠ i, g i x = 1 := by
+    rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]
+  -- Transposes of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to `Q`.
+  obtain ⟨Q, hprop, hPQ⟩ :=
+    exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition (hβ := hβ)
+      (hβE := hβE) hB hBc hgB hg1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
+      fun i j ↦ by
+      by_cases hT : g i • (P ∘ₗ (g j • LinearMap.id)) = 0
+      · exact ⟨0, fun v ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ ↦ rfl,
+          fun u v _ _ ↦ by simp [hT], fun _ ↦ rfl⟩
+      · obtain ⟨Q, hQ₁, hQ₂, hQ₃⟩ := exists_forall_integral_smul_comp_comp_smul_eq hβ hβE hμ hβEb
+          hP (hgc i) (hgc j) (hhc i) (hhg i)
+        exact ⟨Q, hQ₁, hQ₂, hQ₃, fun h ↦ (hT h).elim⟩
+  exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq hβ hβE hμ hβEb hP
+    hprop hPQ, fun u v hv ↦ integral_eq_of_forall_isCompact_integral_eq
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hprop hPQ u hv⟩
+
+end SigmaCompact
 
 variable (hβ hβE) in
 include hβ hβE in
@@ -435,7 +814,9 @@ transpose `Q : Γ(F') → Γ(E')`,
 for all smooth sections `u` of `E` and `v` of `F'`, which is a classical pseudodifferential operator
 of order `m`. It is unique (`TauCeti.eq_of_forall_integral_eq_of_forall_integral_eq`), and its
 principal symbol is the transpose of that of `P` at the opposite covector
-(`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). -/
+(`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). This is the compact
+case of
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_eq [CompactSpace M]
     [NeZero n] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ V']
     [FiniteDimensional ℂ W'] [BorelSpace M] [IsFiniteMeasure μ]
@@ -445,32 +826,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_e
       Q ∈ sectionClassicalPseudodifferentialOperators m ∧
         ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
           ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
-  -- Dual frames `(r k, e k)` of `βE`, so that `u = ∑ₖ βE u (e k) • r k`, and a cut-off frame
-  -- expansion `v = ∑ₚ g p v • σ p` of the sections of `F'`.
-  obtain ⟨N, r, e, -, hre⟩ := isCompact_univ.exists_sum_pairing_smul_eq hβE hβEb
-  set b := Module.finBasis ℂ W'
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F') b
-  set g : ι × Fin (Module.finrank ℂ W') → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun p ↦
-    (trivializationAt W' F' (c p.1)).cutoffFrameCoeff (ρ p.1) (hρ p.1)
-      (b.coord p.2).toContinuousLinearMap
-  set σ : ι × Fin (Module.finrank ℂ W') → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ := fun p ↦
-    (trivializationAt W' F' (c p.1)).cutoffFrameSection (ψ p.1) (hψ p.1) (b p.2)
-  have hv (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) (x : M) : ∑ p, g p v x • σ p x = v x := by
-    rw [← hsum v x (mem_univ x)]
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra, Fintype.sum_prod_type, g, σ]
-  -- Transposes `B p k` of the scalar operators `f ↦ β (P (f • r k)) (σ p)` assemble to `Q`.
-  choose B _ hAB using fun p k ↦
-    exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq hμ
-      (sectionPairing_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators
-        (hβ := hβ) hP (r k) (σ p).isClosed_tsupport.isCompact)
-  have hPQ := integral_eq_integral_sum_sum (hβE := hβE) (μ := μ) r e (fun x ↦ hre x (mem_univ x))
-    g σ hv B fun p k ↦ (hAB p k).1
-  exact ⟨_, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq hβ hβE hμ hβEb hP
-    (.of_compactSpace _) fun u v _ _ ↦ hPQ u v, hPQ⟩
+  obtain ⟨Q, hQ, hPQ⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq hβ hβE hμ
+      hβEb hP
+  exact ⟨Q, hQ, fun u v ↦ hPQ u v v.isClosed_tsupport.isCompact⟩
 
 /-! ### Pseudodifferential operators on distributional sections -/
 
