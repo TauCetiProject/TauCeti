@@ -120,6 +120,7 @@ theorem measurePreserving_toLp_gaussianProjectiveFamily {T : Type*} [DecidableEq
 
 /-- Coordinate covariances of a finite Gaussian family recover the positive-semidefinite
 covariance kernel. -/
+@[simp]
 theorem covariance_eval_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
     (m : T → ℝ) {C : T → T → ℝ} (hC : (Matrix.of C).PosSemidef)
     {I : Finset T} (i j : I) :
