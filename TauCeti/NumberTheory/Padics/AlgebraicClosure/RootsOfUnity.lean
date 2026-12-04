@@ -11,6 +11,7 @@ public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import TauCeti.FieldTheory.Minpoly.MultisetProd
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -154,22 +155,12 @@ theorem exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_
     (hS : ∀ y ∈ S, ∃ a ∈ Finset.Icc 1 r, y ^ (p ^ a - 1) = 1) :
     ∃ q : ℤ_[p][X], q.Monic ∧ q.natDegree ≤ S.card * r ∧
       ∀ y ∈ S, Polynomial.aeval y q = 0 := by
-  refine ⟨∏ y ∈ S, minpoly ℤ_[p] y, ?_, ?_, ?_⟩
-  · refine Polynomial.monic_prod_of_monic S _ fun y hy ↦ ?_
-    obtain ⟨a, ha, hy_pow⟩ := hS y hy
-    have ha0 : a ≠ 0 := by have := (Finset.mem_Icc.mp ha).1; omega
-    exact minpoly.monic (isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one ha0 hy_pow)
-  · calc (∏ y ∈ S, minpoly ℤ_[p] y).natDegree
-        ≤ ∑ y ∈ S, (minpoly ℤ_[p] y).natDegree := Polynomial.natDegree_prod_le S _
-      _ ≤ ∑ _y ∈ S, r := Finset.sum_le_sum fun y hy ↦ by
-          obtain ⟨a, ha, hy_pow⟩ := hS y hy
-          have ha_mem := Finset.mem_Icc.mp ha
-          have hdvd := natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one hy_pow
-          exact (Nat.le_of_dvd (by omega) hdvd).trans ha_mem.2
-      _ = S.card * r := by simp
-  · intro y hy
-    rw [map_prod]
-    exact Finset.prod_eq_zero hy (minpoly.aeval ℤ_[p] y)
+  refine minpoly.exists_monic_natDegree_le_mul_aeval_eq_zero (M := S.val) le_rfl
+    (fun y hy ↦ ?_) (fun y hy ↦ ?_) <;> obtain ⟨a, ha, hy_pow⟩ := hS y hy <;>
+    have ha_mem := Finset.mem_Icc.mp ha
+  · exact isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one (by omega) hy_pow
+  · exact (Nat.le_of_dvd (by omega)
+      (natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one hy_pow)).trans ha_mem.2
 
 end IntegralMinpoly
 

@@ -66,6 +66,8 @@ estimates that describe a Cauchy-type integral far from its data.
 * `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall` and
   `TauCeti.mapsTo_inv_compl_closedBall_ball_diff_singleton`: the inversion maps the punctured ball
   of radius `R⁻¹` about `0` outside the closed ball of radius `R`, and, for `R > 0`, back.
+* `TauCeti.setOf_le_norm_div_sub_one_subset_closedBall`: a closed ball containing the superlevel
+  set of `‖z / (z - 1)‖` at every threshold strictly above one.
 * `TauCeti.norm_inv_sub_le_of_mem_closedBall`, `TauCeti.norm_inv_sub_pow_le_of_mem_closedBall`
   and `TauCeti.norm_inv_sub_sub_inv_sub_le_of_mem_closedBall`: on a closed ball `closedBall c r`
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
@@ -188,6 +190,23 @@ theorem mapsTo_inv_compl_closedBall_ball_diff_singleton {R : ℝ} (hR : 0 < R) :
   simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hw
   have hw0 : w ≠ 0 := norm_pos_iff.1 (hR.trans hw)
   simpa [norm_inv, hw0] using inv_strictAnti₀ hR hw
+
+/-- If `a > 1` and `‖z / (z - 1)‖ ≥ a`, then `z` lies in the closed ball of radius
+`1 / (a - 1)` around `1`. -/
+theorem setOf_le_norm_div_sub_one_subset_closedBall {a : ℝ} (ha : 1 < a) :
+    {z : 𝕜 | a ≤ ‖z / (z - 1)‖} ⊆ closedBall 1 (1 / (a - 1)) := by
+  intro z hz
+  have hza : a ≤ ‖z / (z - 1)‖ := hz
+  have hz1 : z ≠ 1 := by
+    rintro rfl
+    simp only [sub_self, div_zero, norm_zero] at hza
+    linarith
+  have hmul : a * ‖z - 1‖ ≤ ‖z‖ := by
+    rwa [norm_div, le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hz1))] at hza
+  have htriangle : ‖z‖ ≤ ‖z - 1‖ + 1 := by
+    simpa only [sub_add_cancel, norm_one] using norm_add_le (z - 1) (1 : 𝕜)
+  rw [mem_closedBall, dist_eq_norm, le_div_iff₀ (sub_pos.mpr ha)]
+  linarith
 
 /-- On a closed ball `closedBall c r` not containing `w`, the inversion about `w` is bounded:
 `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`. -/
