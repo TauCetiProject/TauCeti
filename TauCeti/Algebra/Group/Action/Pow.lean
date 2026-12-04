@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import Mathlib.Data.Nat.Find
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Powers of an element acting on strings and on translated families
@@ -116,18 +117,17 @@ theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction
   | succ l ih => rw [pow_succ', mul_smul, ih, smul_comm, hg, smul_smul, pow_succ]
 
 /-- A map intertwining the actions of group elements `a` and `b`, `f (a • x) = b • f x`,
-intertwines the actions of their integer powers. For natural powers this is
-`Function.Semiconj.iterate_right` read through `smul_iterate`. -/
+intertwines the actions of their integer powers. This is `Function.Semiconj.perm_zpow_right`
+read through `MulAction.toPermHom`. -/
 theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α] [MulAction H β]
     {f : α → β} {a : G} {b : H} (h : ∀ x, f (a • x) = b • f x) (z : ℤ) (x : α) :
     f (a ^ z • x) = b ^ z • f x := by
-  -- `Function.Semiconj f ga gb` is by definition `∀ x, f (ga x) = gb (f x)`.
-  have hpow (n : ℕ) (x : α) : f (a ^ n • x) = b ^ n • f x := by
-    simpa only [smul_iterate] using
-      (show Function.Semiconj f (a • ·) (b • ·) from h).iterate_right n x
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z
-  · rw [zpow_natCast, zpow_natCast, hpow]
-  · rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, eq_inv_smul_iff, ← hpow, smul_inv_smul]
+  have := Function.Semiconj.perm_zpow_right (σ := MulAction.toPermHom G α a)
+    (τ := MulAction.toPermHom H β b) h z x
+  -- `MulAction.toPermHom` is a group hom, so the powers of the permutations are the actions of
+  -- the powers.
+  rwa [← map_zpow, ← map_zpow, MulAction.toPermHom_apply, MulAction.toPermHom_apply,
+    MulAction.toPerm_apply, MulAction.toPerm_apply] at this
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,
