@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Finite
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Infinite
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Components
-import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Star
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Star.Basic
 
 /-!
 # The finite and infinite idelic reflex norms of a CM type and of its complementary type
