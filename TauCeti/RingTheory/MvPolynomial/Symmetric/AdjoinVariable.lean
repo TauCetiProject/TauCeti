@@ -38,7 +38,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- The first `n` powers of any variable are linearly independent over the symmetric
 polynomials in `n` variables, over every commutative coefficient ring. -/
-theorem linearIndependent_pow_X_over_symmetric (a : Fin n) :
+theorem linearIndependent_X_pow_symmetricSubalgebra (a : Fin n) :
     LinearIndependent (symmetricSubalgebra (Fin n) R)
       (fun i : Fin n ↦ (X a : MvPolynomial (Fin n) R) ^ (i : ℕ)) := by
   classical
@@ -68,14 +68,25 @@ noncomputable def symmetricRootPolynomial :
     (-1) ^ j * (Polynomial.C ⟨esymm (Fin n) R j, esymm_isSymmetric _ _ _⟩ *
       Polynomial.X ^ (n - j))
 
+/-- The symmetric root polynomial is the signed sum of elementary symmetric polynomials. -/
+theorem symmetricRootPolynomial_def :
+    symmetricRootPolynomial R n = ∑ j ∈ range (n + 1),
+      (-1) ^ j * (Polynomial.C ⟨esymm (Fin n) R j, esymm_isSymmetric _ _ _⟩ *
+        Polynomial.X ^ (n - j)) :=
+  (rfl)
+
 /-- Including the coefficients into the polynomial ring splits the equation into its
 linear factors. -/
+@[simp]
 theorem map_symmetricRootPolynomial :
     (symmetricRootPolynomial R n).map
       (algebraMap (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R)) =
       ∏ j : Fin n, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R)) := by
   classical
-  simpa [symmetricRootPolynomial, Polynomial.map_sum, esymm_eq_multiset_esymm,
+  -- Map the defining sum coefficientwise; the remaining rewrites identify the included
+  -- elementary symmetric polynomials and the finite product with Vieta's multiset formula.
+  rw [symmetricRootPolynomial_def]
+  simpa [Polynomial.map_sum, esymm_eq_multiset_esymm,
     Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def,
     Subalgebra.algebraMap_eq, AlgHom.coe_toRingHom, Subalgebra.val_apply] using
     (Multiset.prod_X_sub_X_eq_sum_esymm
@@ -107,6 +118,14 @@ theorem natDegree_symmetricRootPolynomial [Nontrivial R] :
     Polynomial.natDegree_prod_of_monic _ _ fun _ _ ↦ Polynomial.monic_X_sub_C _]
   simp
 
+/-- Reduction by the symmetric root polynomial leaves a remainder of degree below `n`. -/
+theorem degree_modByMonic_symmetricRootPolynomial_lt
+    (p : Polynomial (symmetricSubalgebra (Fin n) R)) :
+    (p %ₘ symmetricRootPolynomial R n).degree < n := by
+  nontriviality R
+  simpa [Polynomial.degree_eq_natDegree monic_symmetricRootPolynomial.ne_zero] using
+    Polynomial.degree_modByMonic_lt p (monic_symmetricRootPolynomial (R := R) (n := n))
+
 /-- A polynomial with symmetric coefficients vanishes at a variable precisely when
 it is divisible by the symmetric root polynomial. -/
 theorem aeval_X_eq_zero_iff_dvd_symmetricRootPolynomial (a : Fin n)
@@ -118,9 +137,7 @@ theorem aeval_X_eq_zero_iff_dvd_symmetricRootPolynomial (a : Fin n)
   refine ⟨fun hp ↦ ?_, fun ⟨q, hq⟩ ↦ by simp [hq]⟩
   apply (Polynomial.modByMonic_eq_zero_iff_dvd monic_symmetricRootPolynomial).mp
   let r := p %ₘ symmetricRootPolynomial R n
-  have hdeg : r.degree < n := by
-    simpa [Polynomial.degree_eq_natDegree monic_symmetricRootPolynomial.ne_zero] using
-      Polynomial.degree_modByMonic_lt p (monic_symmetricRootPolynomial (R := R) (n := n))
+  have hdeg : r.degree < n := degree_modByMonic_symmetricRootPolynomial_lt p
   have heval : Polynomial.aeval (X a : MvPolynomial (Fin n) R) r = 0 :=
     (Polynomial.aeval_modByMonic_eq_self_of_root (aeval_X_symmetricRootPolynomial a)).trans hp
   have hsum : ∑ i : Fin n, r.coeff i • (X a : MvPolynomial (Fin n) R) ^ (i : ℕ) = 0 := by
@@ -129,19 +146,20 @@ theorem aeval_X_eq_zero_iff_dvd_symmetricRootPolynomial (a : Fin n)
       Polynomial.sum_fin (fun i c ↦
         algebraMap (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R) c * X a ^ i)
         (by simp) hdeg
-  have hc := Fintype.linearIndependent_iff.mp (linearIndependent_pow_X_over_symmetric a)
+  have hc := Fintype.linearIndependent_iff.mp (linearIndependent_X_pow_symmetricSubalgebra a)
     (fun i ↦ r.coeff i) hsum
-  apply AddMonoidAlgebra.ext
+  apply AddMonoidAlgebra.coeff_eq_zero.mp
   apply Finsupp.ext
   intro i
+  simp only [Finsupp.zero_apply]
   by_cases hi : i < n
-  · simpa using hc ⟨i, hi⟩
-  · rw [Polynomial.coeff_eq_zero_of_degree_lt
-      (hdeg.trans_le (WithBot.coe_le_coe.mpr (Nat.le_of_not_gt hi))), Polynomial.coeff_zero]
+  · exact hc ⟨i, hi⟩
+  · exact Polynomial.coeff_eq_zero_of_degree_lt
+      (hdeg.trans_le (WithBot.coe_le_coe.mpr (Nat.le_of_not_gt hi)))
 
 /-- The bounded powers of a variable span precisely the algebra obtained by adjoining
 that variable to the symmetric polynomials. -/
-theorem span_pow_X_eq_adjoin (a : Fin n) :
+theorem span_X_pow_eq_adjoin (a : Fin n) :
     Submodule.span (symmetricSubalgebra (Fin n) R)
         (Set.range fun i : Fin n ↦ (X a : MvPolynomial (Fin n) R) ^ (i : ℕ)) =
       (Algebra.adjoin (symmetricSubalgebra (Fin n) R)
@@ -157,8 +175,7 @@ theorem span_pow_X_eq_adjoin (a : Fin n) :
     obtain ⟨p, rfl⟩ := hy
     apply PowerBasis.mem_span_pow'.mpr
     refine ⟨p %ₘ symmetricRootPolynomial R n, ?_, ?_⟩
-    · simpa [Polynomial.degree_eq_natDegree monic_symmetricRootPolynomial.ne_zero] using
-        Polynomial.degree_modByMonic_lt p (monic_symmetricRootPolynomial (R := R) (n := n))
+    · exact degree_modByMonic_symmetricRootPolynomial_lt p
     · exact (Polynomial.aeval_modByMonic_eq_self_of_root
         (aeval_X_symmetricRootPolynomial a)).symm
 
@@ -201,8 +218,8 @@ noncomputable def symmetricVariablePowerBasis (a : Fin n) :
       (Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) where
   gen := ⟨X a, Algebra.self_mem_adjoin_singleton _ _⟩
   dim := n
-  basis := (Basis.span (linearIndependent_pow_X_over_symmetric a)).map
-    (LinearEquiv.ofEq _ _ (span_pow_X_eq_adjoin a)) |>.map (Subalgebra.toSubmoduleEquiv _)
+  basis := (Basis.span (linearIndependent_X_pow_symmetricSubalgebra a)).map
+    (LinearEquiv.ofEq _ _ (span_X_pow_eq_adjoin a)) |>.map (Subalgebra.toSubmoduleEquiv _)
   basis_eq_pow i := by
     apply Subtype.ext
     simp [Basis.map_apply, Basis.span_apply, Subalgebra.toSubmoduleEquiv,
@@ -231,7 +248,7 @@ instance (a : Fin n) : Module.Finite (symmetricSubalgebra (Fin n) R)
 
 /-- Adjoining one variable has rank equal to the number of variables. -/
 @[simp]
-theorem finrank_symmetric_adjoin_variable [Nontrivial R] (a : Fin n) :
+theorem finrank_symmetricSubalgebra_adjoin_X [Nontrivial R] (a : Fin n) :
     Module.finrank (symmetricSubalgebra (Fin n) R)
       (Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) = n := by
   rw [(symmetricVariablePowerBasis R a).finrank, symmetricVariablePowerBasis_dim]
