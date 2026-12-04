@@ -142,8 +142,8 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
     · rw [← Finsupp.single_add, hhom.coeff_single_eq_eval]
       exact (hS a hjS).1
     · have h := (hS j hjS).2 a
-      rwa [hhom.eval_single_one_pderiv, Finsupp.single_eq_of_ne haj, Nat.cast_zero, zero_add,
-        mul_one, add_comm] at h
+      simpa [hhom.eval_single_one_pderiv, Finsupp.single_eq_of_ne haj,
+        add_comm (Finsupp.single j 1)] using h
   · intro hf
     have hz {s : σ →₀ ℕ} (hs : ¬(↑s.support ⊆ Sᶜ ∧ s.degree = 2)) :
         (f : MvPolynomial σ R).coeff s = 0 :=
@@ -191,10 +191,14 @@ theorem rank_firstJetMatrix_originAndBasisVectors [Fintype σ] [DecidableEq σ] 
     rw [restrictTotalDegree_eq_restrictSupport]
     exact fun f hf ↦ (mem_restrictSupport_iff _).2
       (((mem_restrictSupport_iff _).1 hf).trans fun s hs ↦ hs.2.le)
+  have hker : Module.finrank k (LinearMap.ker (firstJetMap (originAndBasisVectors k S) 2)) =
+      Sᶜ.ncard.multichoose 2 := by
+    rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
+      finrank_restrictSupport, Nat.card_coe_set_eq, Finsupp.ncard_setOf_support_subset_degree_eq]
+  have hdom : Module.finrank k (restrictTotalDegree σ k 2) = (Fintype.card σ + 2).choose 2 := by
+    rw [finrank_restrictTotalDegree, Nat.add_comm 2 (Fintype.card σ)]
+    exact Nat.choose_symm_add
   have h := (firstJetMap (originAndBasisVectors k S) 2).finrank_range_add_finrank_ker
-  rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
-    finrank_restrictSupport, Nat.card_coe_set_eq, Finsupp.ncard_setOf_support_subset_degree_eq,
-    finrank_restrictTotalDegree, add_comm 2, Nat.choose_symm_add] at h
   rw [rank_firstJetMatrix_eq_finrank_range]
   omega
 
@@ -260,9 +264,10 @@ theorem exists_injective_rank_firstJetMatrix_two_eq [Infinite k] [Fintype ι] [F
   · obtain ⟨P, hP, hinj⟩ := exists_injective_firstJetMap_two_injective (k := k) hι.le
     refine ⟨P, hP, ?_⟩
     rw [rank_firstJetMatrix_eq_finrank_range, LinearMap.finrank_range_of_inj hinj,
-      finrank_restrictTotalDegree, add_comm 2, Nat.choose_symm_add, min_eq_right hι.le,
+      finrank_restrictTotalDegree, min_eq_right hι.le,
       Nat.choose_eq_zero_of_lt (by omega : Fintype.card σ + 2 - (Fintype.card σ + 1) < 2),
-      Nat.sub_zero]
+      Nat.sub_zero, Nat.add_comm 2 (Fintype.card σ)]
+    exact Nat.choose_symm_add
 
 end Field
 

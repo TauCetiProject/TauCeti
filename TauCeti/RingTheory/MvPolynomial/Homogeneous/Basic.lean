@@ -38,8 +38,9 @@ algebra that may differ from the coefficient algebra; Mathlib supplies `hp.aeval
 even degree; without zero divisors, `hp.eval_smul_ne_zero_iff` records that scaling the point by a
 nonzero scalar does not change whether the value vanishes. In the same way
 `hp.coeff_single_eq_eval` reads the coefficient of `X_j ^ n` off the value at the `j`-th basis
-vector, `hp.eval_single_one_pderiv` reads the coefficient of `X_j ^ n X_a` off the value of
-`∂ₐ p` there, `hp.aeval_eq_sum_finsuppAntidiag` expands a value as a sum over the exponent
+vector, `hp.eval_single_one_pderiv` expresses the value of `∂ₐ p` there as the coefficient of
+`X_j ^ n X_a` times the exponent of `X_a` in that monomial (so it equals the coefficient for
+`a ≠ j`), `hp.aeval_eq_sum_finsuppAntidiag` expands a value as a sum over the exponent
 vectors of degree `n`, `hp.constantCoeff_eq_zero` records that the constant coefficient vanishes in
 positive degree, `hp.natDegree_aeval_le` bounds by `n` the degree of a substitution of
 polynomials of degree at most one (for a binary form, `hp.natDegree_aeval_X_one_le` specializes
@@ -197,7 +198,8 @@ theorem coeff_single_eq_eval {σ R : Type*} [CommSemiring R] [DecidableEq σ]
     simp [_root_.MvPolynomial.notMem_support_iff.mp h]
 
 /-- The partial derivative `∂ₐ p` of a homogeneous polynomial `p` of degree `n + 1` at the `j`-th
-basis vector is read off the coefficient of `X_j ^ n X_a`. -/
+basis vector is the coefficient of `X_j ^ n X_a` times the exponent `single j n a + 1` of `X_a` in
+that monomial. For `a ≠ j` this is the coefficient itself; for `a = j` the factor is `n + 1`. -/
 theorem eval_single_one_pderiv {σ R : Type*} [CommSemiring R] [DecidableEq σ]
     {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous (n + 1)) (j a : σ) :
     _root_.MvPolynomial.eval (Pi.single j 1) (_root_.MvPolynomial.pderiv a p) =
