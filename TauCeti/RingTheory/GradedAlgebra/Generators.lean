@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.Data.Finsupp.Multiset
 public import Mathlib.RingTheory.Finiteness.Basic
 
 import Mathlib.Data.Set.Finite.List
@@ -207,14 +208,12 @@ and only uses letters in the support of `ν`. -/
 theorem length_eq_degree_and_mem_support_of_sum_map_single {ν : I →₀ ℕ} {l : List I}
     (hl : (l.map fun i => Finsupp.single i 1).sum = ν) :
     l.length = ν.degree ∧ ∀ i ∈ l, i ∈ ν.support := by
-  subst hl
+  classical
   refine ⟨?_, fun i hi => ?_⟩
-  · simp [map_list_sum, List.map_map, Function.comp_def, Finsupp.degree_single]
-  · have hle : Finsupp.single i 1 ≤ (l.map fun i => Finsupp.single i (1 : ℕ)).sum :=
-      List.le_sum_of_mem (List.mem_map_of_mem hi)
-    have h1 := hle i
-    simp only [Finsupp.single_eq_same] at h1
-    exact Finsupp.mem_support_iff.2 (by omega)
+  · subst hl
+    simp [map_list_sum, List.map_map, Function.comp_def, Finsupp.degree_single]
+  · rw [Finsupp.mem_support_iff, ← hl, List.sum_map_single_one_apply]
+    exact (List.count_pos_iff.2 hi).ne'
 
 /-- Only finitely many words have a given multidegree. -/
 theorem finite_setOf_sum_map_single (ν : I →₀ ℕ) :
