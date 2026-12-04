@@ -75,8 +75,8 @@ have a kernel: nothing here claims it is injective.
   its cusp-form counterpart: **the composition law** `𝒲_Q ∘ 𝒲_R = 𝒲_{Q R / gcd (Q, R) ²}`.
 * `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_comm` and its cusp-form counterpart:
   consequently the family is commutative.
-* `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_two` and its cusp-form counterpart:
-  in weight `2`, `𝒲_Q` is the raw slash `W_Q`.
+* `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_weight_two` and its cusp-form
+  counterpart: in weight `2`, `𝒲_Q` is the raw slash `W_Q`.
 * `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_one`: `𝒲_1` is the identity, and
   `TauCeti.Nat.IsExactDivisor.coe_normalizedAtkinLehnerOperator_self`: `𝒲_N` is the normalized
   Fricke slash, so the two endpoints of the family are the expected ones.
@@ -180,14 +180,14 @@ theorem normalizedAtkinLehnerOperatorCusp_congr {Q Q' : ℕ} (h : Q ∥ N)
 
 /-- **In weight `2`, `𝒲_Q` is the raw operator `W_Q`** on `M_2(Γ₀(N))`, since the normalizer is
 `1` there. -/
-theorem normalizedAtkinLehnerOperator_two (h : Q ∥ N) :
+theorem normalizedAtkinLehnerOperator_weight_two (h : Q ∥ N) :
     h.normalizedAtkinLehnerOperator 2 = h.atkinLehnerOperator 2 := by
-  rw [h.normalizedAtkinLehnerOperator_def, atkinLehnerNormalizer_two, one_smul]
+  rw [h.normalizedAtkinLehnerOperator_def, atkinLehnerNormalizer_weight_two, one_smul]
 
 /-- **In weight `2`, `𝒲_Q` is the raw operator `W_Q`** on `S_2(Γ₀(N))`. -/
-theorem normalizedAtkinLehnerOperatorCusp_two (h : Q ∥ N) :
+theorem normalizedAtkinLehnerOperatorCusp_weight_two (h : Q ∥ N) :
     h.normalizedAtkinLehnerOperatorCusp 2 = h.atkinLehnerOperatorCusp 2 := by
-  rw [h.normalizedAtkinLehnerOperatorCusp_def, atkinLehnerNormalizer_two, one_smul]
+  rw [h.normalizedAtkinLehnerOperatorCusp_def, atkinLehnerNormalizer_weight_two, one_smul]
 
 /-! ### The involution -/
 
