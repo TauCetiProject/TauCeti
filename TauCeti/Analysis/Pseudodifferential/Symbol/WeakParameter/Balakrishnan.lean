@@ -792,15 +792,15 @@ theorem exists_isDecayingAsymptoticSum (hms : Antitone ms)
     ∃ b : WeakParameterSymbol n R V W d (ms 0), b.IsDecayingAsymptoticSum a := by
   -- Sum the `aₖ` and the `r aₖ` simultaneously: `r` times a remainder of the first sum is the
   -- corresponding remainder of the second.
-  choose c hc using ha
+  choose c hc using fun k ↦ hasParameterDecay_iff.1 (ha k)
   obtain ⟨b, b', hb, hb', hbb'⟩ := exists_isAsymptoticSum_and_coefficient_eq_smul hms hms'
     (m' := fun k ↦ ms k - d) (fun _ _ h ↦ sub_le_sub_right (hms h) d)
     (by simpa only [sub_eq_add_neg] using Filter.tendsto_atBot_add_const_right _ (-d) hms') a c
-    id hc
+    (fun r ↦ r) hc
   refine ⟨b, isDecayingAsymptoticSum_iff.2 fun N ↦ ?_⟩
   obtain ⟨e, he⟩ := isAsymptoticSum_iff.1 hb N
   obtain ⟨e', he'⟩ := isAsymptoticSum_iff.1 hb' N
-  refine ⟨e, ⟨e', fun p r ↦ ?_⟩, he⟩
+  refine ⟨e, hasParameterDecay_iff.2 ⟨e', fun p r ↦ ?_⟩, he⟩
   rw [← he', ← he]
   simp [hbb', hc, smul_sub, Finset.smul_sum]
 

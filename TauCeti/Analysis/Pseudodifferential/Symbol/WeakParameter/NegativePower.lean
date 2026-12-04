@@ -90,8 +90,9 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
 * `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_left` and
   `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_right`, in the namespace
   `TauCeti.WeakParameterSymbol`: for `p` homogeneous at large frequencies, the Balakrishnan
-  integral of a full parametrix is a classical symbol of order `-d σ` with principal symbol
-  `p ^ (-σ)`.
+  integral of a full parametrix is a classical symbol of order `-d σ` whose principal symbol is
+  `p ^ (-σ)` at nonzero frequencies above the radius of homogeneity where `p(x, ξ)` is strictly
+  positive.
 
 ## References
 

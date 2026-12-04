@@ -276,6 +276,16 @@ theorem isAsymptoticSum_iff {b : WeakParameterSymbol n R V W d (m 0)}
       b.coefficient - ∑ k ∈ range N, (a k).coefficient = c.coefficient :=
   Iff.rfl
 
+/-- The Borel sum `borelRemainderSymbol χ hm hm' a ht hsmall 0` is an asymptotic sum of the `aₖ`:
+its remainders are the symbols `borelRemainderSymbol χ hm hm' a ht hsmall N`. -/
+private theorem isAsymptoticSum_borelRemainderSymbol (χ : FrequencyCutoff (CoordinateSpace n))
+    (hm : Antitone m) (hm' : Tendsto m atTop atBot) (a : ∀ k, WeakParameterSymbol n R V W d (m k))
+    {t : ℕ → ℝ} (ht : ∀ k : ℕ, (k : ℝ) + 1 ≤ t k) (hsmall : IsSmallCutoff χ a t) :
+    (borelRemainderSymbol χ hm hm' a ht hsmall 0).IsAsymptoticSum a := fun N ↦ by
+  refine ⟨borelRemainderSymbol χ hm hm' a ht hsmall N, ?_⟩
+  funext p r
+  simp [coefficient_borelRemainderSymbol, borelRemainder]
+
 /-- **Uniqueness of asymptotic sums.** If `b` is an asymptotic sum of symbols `aₖ` whose orders
 tend to `-∞`, then `b'` is one exactly when `b' - b` is a weakly parameter-dependent symbol of every
 order `μ`. -/
@@ -308,10 +318,7 @@ theorem exists_asymptoticSum (hm : Antitone m) (hm' : Tendsto m atTop atBot)
     ∃ b : WeakParameterSymbol n R V W d (m 0), b.IsAsymptoticSum a := by
   let χ : FrequencyCutoff (CoordinateSpace n) := default
   choose t ht hsmall using fun k ↦ (eventually_radius χ a k).exists
-  refine ⟨borelRemainderSymbol χ hm hm' a ht hsmall 0, fun N =>
-    ⟨borelRemainderSymbol χ hm hm' a ht hsmall N, ?_⟩⟩
-  funext p r
-  simp [coefficient_borelRemainderSymbol, borelRemainder]
+  exact ⟨_, isAsymptoticSum_borelRemainderSymbol χ hm hm' a ht hsmall⟩
 
 /-- **Asymptotic sums of proportional expansions.** Let `aₖ` and `cₖ` be weakly
 parameter-dependent symbols of orders `mₖ` and `m'ₖ`, both decreasing to `-∞`, with
@@ -332,17 +339,12 @@ theorem exists_isAsymptoticSum_and_coefficient_eq_smul {m' : ℕ → ℝ} (hm : 
   have ht₁ : ∀ k : ℕ, (k : ℝ) + 1 ≤ t k := fun k ↦ (ht k).1.1
   have ha : IsSmallCutoff χ a t := fun k ↦ (ht k).1.2
   have hc' : IsSmallCutoff χ c t := fun k ↦ (ht k).2.2
-  refine ⟨borelRemainderSymbol χ hm hm' a ht₁ ha 0, borelRemainderSymbol χ hn hn' c ht₁ hc' 0,
-    fun N ↦ ⟨borelRemainderSymbol χ hm hm' a ht₁ ha N, ?_⟩,
-    fun N ↦ ⟨borelRemainderSymbol χ hn hn' c ht₁ hc' N, ?_⟩, fun p r ↦ ?_⟩
-  · funext p r
-    simp [coefficient_borelRemainderSymbol, borelRemainder]
-  · funext p r
-    simp [coefficient_borelRemainderSymbol, borelRemainder]
-  · obtain ⟨J, hJ⟩ := exists_nat_gt ‖p.2‖
-    rw [coefficient_borelRemainderSymbol, coefficient_borelRemainderSymbol,
-      borelRemainder_eq_sum χ ht₁ c 0 hJ, borelRemainder_eq_sum χ ht₁ a 0 hJ]
-    simp [hc, smul_comm _ (g r), Finset.smul_sum]
+  refine ⟨_, _, isAsymptoticSum_borelRemainderSymbol χ hm hm' a ht₁ ha,
+    isAsymptoticSum_borelRemainderSymbol χ hn hn' c ht₁ hc', fun p r ↦ ?_⟩
+  obtain ⟨J, hJ⟩ := exists_nat_gt ‖p.2‖
+  rw [coefficient_borelRemainderSymbol, coefficient_borelRemainderSymbol,
+    borelRemainder_eq_sum χ ht₁ c 0 hJ, borelRemainder_eq_sum χ ht₁ a 0 hJ]
+  simp [hc, smul_comm _ (g r), Finset.smul_sum]
 
 /-- **Parameter derivatives of asymptotic sums.** If `b ∼ ∑ₖ aₖ`, then at every parameter `r ∈ R`
 the `j`-th parameter derivative `∂_r^j b(·, ·, r)`, a symbol of order `m₀ + d j`, is an asymptotic
