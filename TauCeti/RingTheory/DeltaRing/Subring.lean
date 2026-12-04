@@ -22,6 +22,8 @@ injective.
 
 * `TauCeti.DeltaRing.coe_delta_subring`: `δ` on `S` is the restriction of `δ` on `A`.
 * `TauCeti.DeltaRing.isDeltaMap_subtype_subring`: the inclusion is a `δ`-map.
+* `TauCeti.DeltaRing.IsDeltaMap.codRestrict`: a `δ`-map landing in a `δ`-stable subring is a
+  `δ`-map into it.
 -/
 
 public section
@@ -55,5 +57,14 @@ theorem isDeltaMap_subtype_subring :
     IsDeltaMap p S.subtype :=
   letI := subring S hS
   ⟨fun _ ↦ rfl⟩
+
+/-- A `δ`-map landing in a `δ`-stable subring, with its codomain restricted to that subring, is a
+`δ`-map. -/
+theorem IsDeltaMap.codRestrict {C : Type*} [CommRing C] [DeltaRing p C] {f : C →+* A}
+    (hf : IsDeltaMap p f) (h : ∀ x, f x ∈ S) :
+    letI := subring S hS
+    IsDeltaMap p (f.codRestrict S h) :=
+  letI := subring S hS
+  ⟨fun x ↦ Subtype.ext (hf.map_delta x)⟩
 
 end TauCeti.DeltaRing

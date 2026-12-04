@@ -38,6 +38,8 @@ perfect `δ`-ring `P`, composing with the zeroth coefficient is a bijection from
 * `TauCeti.DeltaRing.limPerfection.isDeltaMap_coeff`: the coefficients are `δ`-maps.
 * `TauCeti.DeltaRing.limPerfection.coeff_frobenius`: the Frobenius lift is coordinatewise.
 * `TauCeti.DeltaRing.limPerfection.isPerfect`: `lim_φ A` is perfect.
+* `TauCeti.DeltaRing.limPerfection.coeff_frobeniusEquiv_symm`: the inverse of its Frobenius lift
+  is the shift.
 
 ## References
 
@@ -135,6 +137,13 @@ theorem isPerfect : IsPerfect p (limPerfection p A) := by
     rw [coeff_frobenius]
     exact frobenius_coeff_succ b n
 
+/-- The inverse of the Frobenius lift of `lim_φ A` is the shift `(a_n) ↦ (a_(n+1))`. -/
+@[simp]
+theorem coeff_frobeniusEquiv_symm (a : limPerfection p A) (n : ℕ) :
+    coeff p A n ((isPerfect p A).frobeniusEquiv.symm a) = coeff p A (n + 1) a := by
+  conv_rhs => rw [← (isPerfect p A).frobenius_frobeniusEquiv_symm a]
+  rw [coeff_succ_frobenius]
+
 section Lift
 
 variable {P : Type*} [CommRing P] [DeltaRing p P] (hP : IsPerfect p P)
@@ -153,9 +162,9 @@ private theorem coeff_liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) (x : P) 
 
 private theorem isDeltaMap_liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) :
     IsDeltaMap p (liftRingHom hP g hg) :=
-  ⟨fun x ↦ ext fun n ↦ by
-    rw [coeff_delta, coeff_liftRingHom, coeff_liftRingHom, ← hg.map_delta,
-      Function.Commute.iterate_right (f := delta p) hP.delta_frobeniusEquiv_symm n x]⟩
+  IsDeltaMap.codRestrict _ _ (IsDeltaMap.pi fun n ↦ hg.comp ⟨fun x ↦ by
+    rw [RingHom.coe_pow, RingEquiv.coe_toRingHom,
+      Function.Commute.iterate_right (f := delta p) hP.delta_frobeniusEquiv_symm n x]⟩) _
 
 /-- The coefficients of a `δ`-map `f : P → lim_φ A` out of a perfect `δ`-ring are determined by
 its zeroth coefficient: `f(x)_n = f(φ⁻ⁿ x)_0`. -/
