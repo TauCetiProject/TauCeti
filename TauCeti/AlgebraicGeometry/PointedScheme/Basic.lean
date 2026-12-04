@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Comma.Groupoid
 
 /-!
 # Pointed schemes and their modifications
@@ -176,14 +177,13 @@ theorem isIso_tightHullι_iff : IsIso E.tightHullι ↔ IsSchemeTheoreticallyDom
     rw [← E.hom.toImage_imageι]
     infer_instance
   · intro _
-    -- Retype the instance so that it applies to `E.hom.imageι : E.tightHull.right ⟶ E.right`.
-    have : IsIso (X := E.tightHull.right) (Y := E.right) E.hom.imageι :=
-      IsSchemeTheoreticallyDominant.isIso_imageι E.hom
-    have h : (Comma.isoMk (X := E.tightHull) (Y := E) (Iso.refl E.left)
-        (asIso E.hom.imageι) E.tightHullι.w).hom = E.tightHullι :=
-      Comma.hom_ext _ _ ((Comma.isoMk_hom_left _ _ E.tightHullι.w).trans (tightHullι_left E).symm)
-        ((Comma.isoMk_hom_right _ _ E.tightHullι.w).trans (tightHullι_right E).symm)
-    exact h ▸ inferInstance
+    have : IsIso E.tightHullι.left := by
+      rw [tightHullι_left]
+      exact IsIso.id E.left
+    have : IsIso E.tightHullι.right := by
+      rw [tightHullι_right]
+      exact IsSchemeTheoreticallyDominant.isIso_imageι E.hom
+    exact Comma.isIso_of_isIso_left_of_isIso_right _
 
 /-- The inclusion of the tight hull is a modification. -/
 theorem modification_tightHullι : modification E.tightHullι := by
