@@ -52,14 +52,16 @@ theorem Directed.exists_eq_iInf {α : Type*} [PartialOrder α] [OrderInfSet α] 
   -- By directedness, a minimal member of the range is its least element, hence its infimum.
   exact ⟨i, (hf.directedOn_range.minimal_iff_isLeast.mp hmin).isGLB.iInf_eq.symm⟩
 
-/-- **A downward-directed family of sets with a finite member attains its intersection.** A
-member with the fewest elements is finite, and directedness puts a member inside both it and any
-other member; having no fewer elements, that member equals it, so it lies inside every member.
+/-- **A downward-directed family of sets with a finite member attains its intersection**: some
+member equals the intersection of all members.
 
 The finite member is needed: the sets `Set.Ici n` of natural numbers form a downward-directed
 family with empty intersection and no empty member. -/
 theorem Directed.exists_eq_iInter_of_finite {ι α : Type*} {S : ι → Set α}
     (hS : Directed (· ⊇ ·) S) {i₀ : ι} (h₀ : (S i₀).Finite) : ∃ i, S i = ⋂ j, S j := by
+  -- A member with the fewest elements is finite, and directedness puts a member inside both it
+  -- and any other member; having no fewer elements, that member equals it, so it lies inside
+  -- every member.
   have : Nonempty ι := ⟨i₀⟩
   have hdir : Directed (· ≥ ·) fun j ↦ (S j).encard := fun j k ↦
     (hS j k).imp fun _ h ↦ ⟨Set.encard_le_encard h.1, Set.encard_le_encard h.2⟩

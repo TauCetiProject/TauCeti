@@ -50,7 +50,8 @@ their barcodes.
   across a positive gap.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
   `q`-tame module, the multiplicity of `(p, q)` is the number of intervals of any interval
-  decomposition with lower endpoint `p` and upper endpoint `q`.
+  decomposition with lower endpoint `p` and upper endpoint `q` (Chazal–de Silva–Glisse–Oudot,
+  *The Structure and Stability of Persistence Modules*, Cor 3.27).
 
 The coefficient ring is any ring; the results on decompositions assume the strong rank condition,
 as the rank count of intervals `TauCeti.rankInv_eq_encard_of_decomposition` does. The usual
@@ -78,6 +79,32 @@ theorem lowerEnd_def (I : Set ℝ) : lowerEnd I = sInf (Real.toEReal '' I) := (r
 
 /-- Unfolding `upperEnd`. -/
 theorem upperEnd_def (I : Set ℝ) : upperEnd I = sSup (Real.toEReal '' I) := (rfl)
+
+/-- A lower bound of `lowerEnd I` is a lower bound of every point of `I`, and conversely. -/
+theorem le_lowerEnd_iff {I : Set ℝ} {e : EReal} : e ≤ lowerEnd I ↔ ∀ x ∈ I, e ≤ x := by
+  simp [lowerEnd_def, le_sInf_iff]
+
+/-- An upper bound of `upperEnd I` is an upper bound of every point of `I`, and conversely. -/
+theorem upperEnd_le_iff {I : Set ℝ} {e : EReal} : upperEnd I ≤ e ↔ ∀ x ∈ I, (x : EReal) ≤ e := by
+  simp [upperEnd_def, sSup_le_iff]
+
+/-- The lower endpoint of `I` lies at or below every point of `I`. -/
+theorem lowerEnd_le {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : lowerEnd I ≤ x :=
+  sInf_le (Set.mem_image_of_mem _ hx)
+
+/-- The upper endpoint of `I` lies at or above every point of `I`. -/
+theorem le_upperEnd {I : Set ℝ} {x : ℝ} (hx : x ∈ I) : (x : EReal) ≤ upperEnd I :=
+  le_sSup (Set.mem_image_of_mem _ hx)
+
+/-- The lower endpoint of the empty set is the junk value `⊤`. -/
+@[simp]
+theorem lowerEnd_empty : lowerEnd ∅ = ⊤ := by
+  simp [lowerEnd_def]
+
+/-- The upper endpoint of the empty set is the junk value `⊥`. -/
+@[simp]
+theorem upperEnd_empty : upperEnd ∅ = ⊥ := by
+  simp [upperEnd_def]
 
 /-- The points `(p, q)` of the extended plane strictly above the diagonal, `p < q`. The point
 `(p, q)` stands for a bar born at `p` and dying at `q`. -/
@@ -280,32 +307,6 @@ private theorem forall_across_iff {S : Set EReal} (hS : S.OrdConnected) (hbot : 
 
 end Rect
 
-/-- Inclusion–exclusion for a rectangle: for order-connected sets and `a ≤ b ≤ c ≤ d`, the sets
-containing `b` and `c` split into those containing `a` and `c`, those containing `b` and `d`, and
-those containing neither `a` nor `d`; the first two kinds overlap in the sets containing `a` and
-`d`. -/
-private theorem encard_across_add {ι : Type*} {J : ι → Set EReal}
-    (hJ : ∀ j, (J j).OrdConnected) {a b c d : EReal} (hab : a ≤ b) (hbc : b ≤ c) (hcd : c ≤ d) :
-    {j | b ∈ J j ∧ c ∈ J j ∧ a ∉ J j ∧ d ∉ J j}.encard +
-        ({j | a ∈ J j ∧ c ∈ J j}.encard + {j | b ∈ J j ∧ d ∈ J j}.encard) =
-      {j | b ∈ J j ∧ c ∈ J j}.encard + {j | a ∈ J j ∧ d ∈ J j}.encard := by
-  have hsub : {j | a ∈ J j ∧ c ∈ J j} ∪ {j | b ∈ J j ∧ d ∈ J j} ⊆ {j | b ∈ J j ∧ c ∈ J j} := by
-    rintro j (⟨ha, hc⟩ | ⟨hb, hd⟩)
-    · exact ⟨(hJ j).out ha hc ⟨hab, hbc⟩, hc⟩
-    · exact ⟨hb, (hJ j).out hb hd ⟨hbc, hcd⟩⟩
-  have hdiff : {j | b ∈ J j ∧ c ∈ J j} \ ({j | a ∈ J j ∧ c ∈ J j} ∪ {j | b ∈ J j ∧ d ∈ J j}) =
-      {j | b ∈ J j ∧ c ∈ J j ∧ a ∉ J j ∧ d ∉ J j} := by
-    ext j
-    simp only [Set.mem_sdiff, Set.mem_union, Set.mem_ofPred_eq]
-    tauto
-  have hinter : {j | a ∈ J j ∧ c ∈ J j} ∩ {j | b ∈ J j ∧ d ∈ J j} = {j | a ∈ J j ∧ d ∈ J j} := by
-    ext j
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-    exact ⟨fun h ↦ ⟨h.1.1, h.2.2⟩, fun h ↦ ⟨⟨h.1, (hJ j).out h.1 h.2 ⟨hab.trans hbc, hcd⟩⟩,
-      (hJ j).out h.1 h.2 ⟨hab, hbc.trans hcd⟩, h.2⟩⟩
-  rw [← Set.encard_union_add_encard_inter, hinter, ← add_assoc, ← hdiff,
-    Set.encard_sdiff_add_encard_of_subset hsub]
-
 section Decomposition
 
 variable {R : Type} [Ring R] [StrongRankCondition R] {V : PersistenceModule R}
@@ -333,7 +334,7 @@ private theorem rectangle_measure_eq_encard (hV : IsQTame V) (D : IntervalDecomp
     (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) =
       {j | b ∈ Real.toEReal '' D.I j ∧ c ∈ Real.toEReal '' D.I j ∧
         a ∉ Real.toEReal '' D.I j ∧ d ∉ Real.toEReal '' D.I j}.encard := by
-  have h := encard_across_add hJ hab hbc.le hcd
+  have h := Set.encard_mem_mem_notMem_notMem_add hJ hab hbc.le hcd
   rw [← rankE_eq_encard D hbc.le, ← rankE_eq_encard D (hab.trans (hbc.le.trans hcd)),
     ← rankE_eq_encard D (hab.trans hbc.le), ← rankE_eq_encard D (hbc.le.trans hcd)] at h
   have hfin : rankE V a c + rankE V b d ≠ ⊤ := (ENat.add_lt_top.2
@@ -342,7 +343,8 @@ private theorem rectangle_measure_eq_encard (hV : IsQTame V) (D : IntervalDecomp
 
 /-- **The diagram of a decomposition.** For a `q`-tame module and any interval decomposition of it,
 the multiplicity of a point `(p, q)` of the diagram is the number of intervals with lower endpoint
-`p` and upper endpoint `q`. -/
+`p` and upper endpoint `q` (Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of
+Persistence Modules*, Cor 3.27). -/
 theorem rankDiagram_eq_encard_of_decomposition (hV : IsQTame V) (D : IntervalDecomposition R V)
     (x : OffDiag) :
     rankDiagram V x = {j | lowerEnd (D.I j) = x.val.1 ∧ upperEnd (D.I j) = x.val.2}.encard := by
