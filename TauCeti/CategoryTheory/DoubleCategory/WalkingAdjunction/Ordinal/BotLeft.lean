@@ -60,6 +60,7 @@ theorem precomp_comp_botOrdinal (r : plus ⟶ plus) :
   change botOrdinal.map (r ◁ α) = eqToHom (heq p) ≫
     BotPreserving.ordinalSum.map ((botOrdinal.map α) ×ₘ 𝟙 (plusOrdinal.obj r)) ≫
       eqToHom (heq q).symm
+  -- forgetBot is the composite of the two faithful inclusions.
   let : forgetBot.Faithful :=
     inferInstanceAs (wideSubcategoryInclusion _ ⋙ inclusion).Faithful
   apply forgetBot.map_injective
@@ -71,18 +72,17 @@ theorem precomp_comp_botOrdinal (r : plus ⟶ plus) :
       ((botOrdinal.map α) ×ₘ 𝟙 (plusOrdinal.obj r))) =
       eqToHom (inclusion_obj_ordinalSumRightObj (botOrdinal.obj p).obj _) ≫
         (forgetBot.map (botOrdinal.map α) ⊗ₘ 𝟙 (plusOrdinal.obj r)) ≫
-          eqToHom (inclusion_obj_ordinalSumRightObj (botOrdinal.obj q).obj _).symm :=
-    inclusion_map_ordinalSumRight (botOrdinal.map α).hom (𝟙 (plusOrdinal.obj r))
-  -- Forgetting the endpoint condition identifies the desired maps with the
-  -- augmented ordinal maps above; all boundary changes are equality transports.
+          eqToHom (inclusion_obj_ordinalSumRightObj (botOrdinal.obj q).obj _).symm := by
+    simp only [forgetBot, Functor.comp_map, wideSubcategoryInclusion.map,
+      BotPreserving.ordinalSum_map_hom]
+    exact inclusion_map_ordinalSumRight (botOrdinal.map α).hom (𝟙 (plusOrdinal.obj r))
+  -- Forget bottom preservation using the public ordinal-sum map formula.
   simp only [Functor.map_comp, eqToHom_map]
   rw [hs]
-  -- The ordinal-sum comparison uses inclusion.obj while forgetBot uses the
-  -- same ordinal through a wide-subcategory wrapper.
+  -- Extended rewriting identifies inclusion.obj with forgetBot.obj.
   erw [MonoidalCategory.tensorHom_id]
   apply eq_of_heq
-  -- The comparison's tensor endpoints use inclusion; normalize them to
-  -- forgetBot before eliminating their equality transports.
+  -- Transport elimination needs the same endpoint normalization.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff,
     heq_comp_eqToHom_iff]
   simp only [MonoidalCategory.comp_whiskerRight, MonoidalCategory.eqToHom_whiskerRight,
