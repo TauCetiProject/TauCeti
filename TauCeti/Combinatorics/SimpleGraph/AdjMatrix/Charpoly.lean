@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.SparseExpansion
 
@@ -66,8 +67,9 @@ theorem charpoly_adjMatrix_of_degree_eq_zero (R : Type*) [CommRing R] {v : V}
   -- The block of `A` off `v`, reindexed by `e`, is the adjacency matrix of the induced graph.
   have hblock : reindex e e ((G.adjMatrix R).toBlock (· ≠ v) (· ≠ v)) =
       (G.induce ({v}ᶜ : Set V)).adjMatrix R := by
+    rw [← submatrix_adjMatrix_induce]
     ext i j
-    simp [e, reindex_apply, adjMatrix_apply]
+    simp [e, reindex_apply]
   rw [charpoly_eq_X_sub_C_mul_charpoly_toBlock hcol, ← charpoly_reindex e, hblock]
   simp [adjMatrix_apply]
 
@@ -88,14 +90,9 @@ theorem charpoly_adjMatrix_of_leaf (R : Type*) [CommRing R] {u v : V} (huv : G.A
     simp [charmatrix_apply_ne _ _ _ (Ne.symm hxv), hadj x hxu]
   have hcol (x : V) (hxu : x ≠ u) (hxv : x ≠ v) : (G.adjMatrix R).charmatrix x v = 0 := by
     simp [charmatrix_apply_ne _ _ _ hxv, G.adj_comm x v, hadj x hxu]
-  -- A principal submatrix of `A` is the adjacency matrix of an induced graph, as the embedding
-  -- `Embedding.induce s` of the induced graph is the inclusion of `s`.
-  have hsub (s : Set V) [DecidableRel (G.induce s).Adj] :
-      (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
-    (Embedding.induce s).submatrix_adjMatrix R
   rw [charpoly, det_eq_of_row_column_eq_zero _ huv.ne hrow hcol,
     ← charmatrix_submatrix _ Subtype.val_injective, ← charmatrix_submatrix _ Subtype.val_injective,
-    ← charpoly, ← charpoly, hsub, hsub,
+    ← charpoly, ← charpoly, submatrix_adjMatrix_induce, submatrix_adjMatrix_induce,
     charmatrix_apply_eq, charmatrix_apply_ne _ _ _ huv.ne.symm, charmatrix_apply_ne _ _ _ huv.ne]
   simp [huv, huv.symm]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # Expanding a determinant along a sparse row and column
@@ -22,9 +23,8 @@ over an arbitrary finite index type it is `Matrix.det_eq_of_row_column_eq_zero`.
 characteristic matrix of the adjacency matrix of a graph at a vertex of degree one, it gives the
 recursion of the characteristic polynomial at a pendant vertex.
 
-A principal minor along an injective map of index types depends only on the image of that map
-(`Matrix.det_submatrix_eq_of_range_eq`); this identifies the minors of a reindexed matrix with
-those of the original one.
+The general expansion reindexes `M` so that `v` and `u` come first, and identifies the minors of
+the reindexed matrix with those of `M` through `Matrix.det_submatrix_eq_of_range_eq`.
 
 ## References
 
@@ -59,18 +59,6 @@ theorem det_succ_succ_eq_of_row_column_eq_zero {k : ℕ} (A : Matrix (Fin (k + 2
     funext Fin.one_succAbove_succ
   rw [hcomp]
   ring
-
-/-- The principal minor of a matrix along an injective map of index types depends only on the
-range of the map: it is the principal minor on that range. -/
-theorem det_submatrix_eq_of_range_eq {ι n : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq n]
-    {f : ι → n} (hf : f.Injective) {s : Set n} [Fintype s] (hs : Set.range f = s)
-    (M : Matrix n n R) :
-    (M.submatrix f f).det = (M.submatrix ((↑) : s → n) (↑)).det := by
-  let e : ι ≃ s := (Equiv.ofInjective f hf).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
-  have he : M.submatrix f f = (M.submatrix ((↑) : s → n) (↑)).submatrix e e := by
-    ext i j
-    simp [e]
-  rw [he, det_submatrix_equiv_self]
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
