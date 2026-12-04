@@ -10,17 +10,17 @@ public import TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot
 /-!
 # The algebra of a binary quadratic form
 
-`RootAlgebra` presents the algebra of `ax² + bxy + cy²` by adjoining a root of
-`X² + bX + ac`. The `basis` and `powerBasis` specialize the corresponding constructions
-for an arbitrary quadratic relation in `TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot`.
-`discr_basis` computes its discriminant without a nonvanishing hypothesis on the coefficients.
+`TauCeti.BinaryQuadraticForm.RootAlgebra` presents the algebra of `ax² + bxy + cy²` by
+adjoining a root of `X² + bX + ac`. The `basis` and `powerBasis` specialize the corresponding
+constructions in `TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot`. The `discr_basis` theorem
+computes its discriminant without a nonvanishing hypothesis on the coefficients.
 -/
 
 public section
 
 open Polynomial
 
-namespace TauCeti.BinaryQuadratic
+namespace TauCeti.BinaryQuadraticForm
 
 variable {R : Type*} [CommRing R]
 
@@ -40,4 +40,4 @@ noncomputable abbrev powerBasis (a b c : R) : PowerBasis R (RootAlgebra a b c) :
 theorem discr_basis (a b c : R) : Algebra.discr R (basis a b c) = b ^ 2 - 4 * a * c := by
   rw [TauCeti.QuadraticAlgebra.discr_adjoinRootBasis, mul_assoc]
 
-end TauCeti.BinaryQuadratic
+end TauCeti.BinaryQuadraticForm
