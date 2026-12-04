@@ -38,17 +38,24 @@ universe u
 
 variable (k : Type u) [CommRing k]
 
-/-- The projective line over a commutative ring with no markings, as a pointed prestable family. -/
-def projectiveLinePointedPrestableFamily : PointedPrestableFamily (Spec (.of k)) 0 :=
+/-- The projective line over a commutative ring with no markings, as a pointed prestable family.
+Its body is exposed so that its total space unfolds to `ℙ¹_k` in importing modules. -/
+@[expose] def projectiveLinePointedPrestableFamily : PointedPrestableFamily (Spec (.of k)) 0 :=
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
     (fun i ↦ i.elim0) fun i ↦ i.elim0
 
 /-- The identity of the projective line over a commutative ring, as a prestable map to `ℙ¹_k` over
 `Spec k` with no markings. -/
-def projectiveLineIdPrestableMap : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
+@[expose] def projectiveLineIdPrestableMap : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
   curve := projectiveLinePointedPrestableFamily k
   map := 𝟙 (projectiveLine k)
   w := Category.id_comp _
+
+/-- The map of `projectiveLineIdPrestableMap` is the identity of `ℙ¹_k`. -/
+@[simp]
+theorem projectiveLineIdPrestableMap_map :
+    (projectiveLineIdPrestableMap k).map = 𝟙 (projectiveLine k) :=
+  rfl
 
 /-- The map of `projectiveLineIdPrestableMap` is the identity, hence a monomorphism. -/
 instance : Mono (projectiveLineIdPrestableMap k).map :=
@@ -70,7 +77,8 @@ variable {k : Type u} [Field k]
 
 /-- **The identity `ℙ¹_k → ℙ¹_k` with no markings is a stable map**, although its source is not a
 stable pointed curve: it contracts no component. -/
-example : (projectiveLineIdPrestableMap k).IsStableMap := by
+theorem isStableMap_projectiveLineIdPrestableMap :
+    (projectiveLineIdPrestableMap k).IsStableMap := by
   refine PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton _ (Iso.refl _)
     (Category.id_comp _) ?_
   -- The points `∞` and `0` of `ℙ¹_k` are distinct, so the identity is not constant.
