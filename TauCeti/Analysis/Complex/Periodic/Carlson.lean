@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.Periodic
 import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.ReProdIm
-import TauCeti.Analysis.SpecialFunctions.Pow.ExpDecay
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # A periodic form of Carlson's theorem
