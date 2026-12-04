@@ -73,6 +73,10 @@ def mulLeftIso (S : Set Γ) (g : Γ) : mulCayley S ≃g mulCayley S where
 @[simp]
 theorem mulLeftIso_apply (S : Set Γ) (g x : Γ) : mulLeftIso S g x = g * x := (rfl)
 
+@[simp]
+theorem mulLeftIso_symm_apply (S : Set Γ) (g x : Γ) :
+    (mulLeftIso S g).symm x = g⁻¹ * x := (rfl)
+
 /-- Left multiplication as a homomorphism from `Γ` into the automorphism group of the Cayley
 graph `mulCayley S`. -/
 def mulLeftHom (S : Set Γ) : Γ →* (mulCayley S ≃g mulCayley S) where
