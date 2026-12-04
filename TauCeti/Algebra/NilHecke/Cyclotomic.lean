@@ -22,7 +22,7 @@ single-generator ideal.
 Every dot in the quotient has `ℓ`-th power zero. The universal property is expressed by
 `CyclotomicNilHeckeAlgebra.lift`: a nilHecke representation factors through the quotient
 exactly when its dots satisfy the power relation. On positive strands it suffices to check
-one dot. This transports the cyclotomic relation along a block of equal-colour strands.
+one dot.
 
 ## References
 
@@ -138,9 +138,11 @@ theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (R := R) (n := n) (�
 /-- An element vanishes in the quotient exactly when it belongs to the cyclotomic ideal. -/
 @[simp]
 theorem mkAlgHom_eq_zero_iff (a : NilHeckeAlgebra R n) :
-    mkAlgHom (ℓ := ℓ) a = 0 ↔ a ∈ NilHeckeAlgebra.cyclotomicIdeal R n ℓ := by
-  exact (RingCon.eq _).trans (((NilHeckeAlgebra.cyclotomicIdeal R n ℓ).rel_iff a 0).trans
-    (by simp))
+    mkAlgHom (ℓ := ℓ) a = 0 ↔ a ∈ NilHeckeAlgebra.cyclotomicIdeal R n ℓ :=
+  -- The wrapper's mkAlgHom and zero are definitionally the RingCon quotient map and zero,
+  -- so RingCon.eq applies directly to the representatives a and 0.
+  (RingCon.eq _).trans (((NilHeckeAlgebra.cyclotomicIdeal R n ℓ).rel_iff a 0).trans
+    (by simp only [sub_zero]))
 
 /-- Every dot satisfies the same cyclotomic power relation. -/
 @[simp]
