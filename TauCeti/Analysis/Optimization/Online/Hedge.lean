@@ -21,9 +21,9 @@ linear losses `q ↦ g s ⬝ᵥ q` plays at round `t` a minimizer over the simpl
 This file shows that this minimizer is unique and is the strategy that Hedge,
 `TauCeti.hedge η`, plays at round `t` against the payoffs `-g`: the exponential weights
 `exp (-(η * ∑_{s < t} g s a))` normalized by their sum `Z`. The minimum value is `-log Z`, the
-convex conjugate of the negative entropy on the simplex evaluated at `-η * ∑_{s < t} g s`. So
-the iterates of follow the regularized leader with this regularizer are the strategies of Hedge,
-which maximizes payoffs, run on the negated losses.
+negative of the convex conjugate of the negative entropy on the simplex evaluated at
+`-η * ∑_{s < t} g s`. So the iterates of follow the regularized leader with this regularizer are
+the strategies of Hedge, which maximizes payoffs, run on the negated losses.
 
 The lower bound is the log-sum inequality `TauCeti.sum_mul_log_div_le` for the weights `q a`
 against the exponential weights, and its equality case `TauCeti.sum_mul_log_div_eq_iff` forces
@@ -114,6 +114,18 @@ theorem neg_log_sum_exp_le_entropicObjective (η : ℝ) (g : ℕ → ι → ℝ)
   rw [← hl, ← hr]
   exact sum_mul_log_div_le (fun a _ ↦ (mem_simplex_iff.1 hq).1 a) fun a _ ↦ exp_pos _
 
+/-- The equality case of the log-sum inequality on the simplex: the objective takes the value
+`-log ∑ a, exp (-(η * ∑_{s < t} g s a))` exactly when `q` is proportional to the exponential
+weights. -/
+private theorem entropicObjective_eq_neg_log_sum_exp_iff_exists (η : ℝ) (g : ℕ → ι → ℝ)
+    (t : ℕ) {q : ι → ℝ} (hq : q ∈ simplex ι) :
+    entropicObjective η g t q = -log (∑ a, exp (-(η * ∑ s ∈ range t, g s a))) ↔
+      ∃ c : ℝ, ∀ a, q a = c * exp (-(η * ∑ s ∈ range t, g s a)) := by
+  obtain ⟨hl, hr⟩ := log_sum_inequality_eq η g t hq
+  rw [← hl, ← hr, eq_comm, sum_mul_log_div_eq_iff (fun a _ ↦ (mem_simplex_iff.1 hq).1 a)
+    fun a _ ↦ exp_pos _]
+  simp only [mem_univ, forall_const]
+
 /-- The strategy that Hedge plays at round `t` against the payoffs `-g` attains the value
 `-log ∑ a, exp (-(η * ∑_{s < t} g s a))` of the objective. -/
 theorem entropicObjective_hedge_play_neg (η : ℝ) (g : ℕ → ι → ℝ) (t : ℕ) :
@@ -121,12 +133,9 @@ theorem entropicObjective_hedge_play_neg (η : ℝ) (g : ℕ → ι → ℝ) (t 
       -log (∑ a, exp (-(η * ∑ s ∈ range t, g s a))) := by
   cases isEmpty_or_nonempty ι
   · simp [entropicObjective_def, dotProduct]
-  have hp := hedge_play_mem_simplex η (fun s ↦ -g s) t
-  obtain ⟨hl, hr⟩ := log_sum_inequality_eq η g t hp
-  rw [← hl, ← hr, eq_comm, sum_mul_log_div_eq_iff (fun a _ ↦ (mem_simplex_iff.1 hp).1 a)
-    fun a _ ↦ exp_pos _]
-  exact ⟨(∑ b, exp (-(η * ∑ s ∈ range t, g s b)))⁻¹, fun a _ ↦ by
-    rw [hedge_play_neg_apply, div_eq_inv_mul]⟩
+  exact (entropicObjective_eq_neg_log_sum_exp_iff_exists η g t (hedge_play_mem_simplex η _ t)).2
+    ⟨(∑ b, exp (-(η * ∑ s ∈ range t, g s b)))⁻¹, fun a ↦ by
+      rw [hedge_play_neg_apply, div_eq_inv_mul]⟩
 
 /-- On the simplex, the objective takes the value `-log ∑ a, exp (-(η * ∑_{s < t} g s a))` only
 at the strategy that Hedge plays at round `t` against the payoffs `-g`. -/
@@ -135,17 +144,14 @@ theorem entropicObjective_eq_neg_log_sum_exp_iff (η : ℝ) (g : ℕ → ι → 
     entropicObjective η g t q = -log (∑ a, exp (-(η * ∑ s ∈ range t, g s a))) ↔
       q = (hedge η).play (fun s ↦ -g s) t := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ entropicObjective_hedge_play_neg η g t⟩
-  obtain ⟨hl, hr⟩ := log_sum_inequality_eq η g t hq
-  rw [← hl, ← hr, eq_comm, sum_mul_log_div_eq_iff (fun a _ ↦ (mem_simplex_iff.1 hq).1 a)
-    fun a _ ↦ exp_pos _] at h
-  obtain ⟨c, hc⟩ := h
+  obtain ⟨c, hc⟩ := (entropicObjective_eq_neg_log_sum_exp_iff_exists η g t hq).1 h
   -- Summing `q a = c * exp (-(η * ∑_{s < t} g s a))` over `a` gives `c = 1 / Z`.
   have hc' : c * ∑ a, exp (-(η * ∑ s ∈ range t, g s a)) = 1 := by
     rw [mul_sum, ← (mem_simplex_iff.1 hq).2]
-    exact sum_congr rfl fun a _ ↦ (hc a (mem_univ a)).symm
+    exact sum_congr rfl fun a _ ↦ (hc a).symm
   funext a
-  rw [hedge_play_neg_apply, hc a (mem_univ a), eq_div_iff (right_ne_zero_of_mul_eq_one hc'),
-    mul_assoc, mul_comm (exp _), ← mul_assoc, hc', one_mul]
+  rw [hedge_play_neg_apply, hc a, eq_div_iff (right_ne_zero_of_mul_eq_one hc')]
+  linear_combination exp (-(η * ∑ s ∈ range t, g s a)) * hc'
 
 /-- **Hedge is follow the regularized leader with the entropic regularizer.** The strategy that
 Hedge with rate `η` plays at round `t` against the payoffs `-g` minimizes
