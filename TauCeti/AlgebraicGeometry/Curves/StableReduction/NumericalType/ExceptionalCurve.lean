@@ -62,7 +62,7 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
   [TauCeti.AlgebraicGeometry.IsRegular X] [IsProper toBase] [Flat toBase]
   (hX : ∀ x : X, coheight x ≤ 2) (hη : toBase (genericPoint X) ≠ closedPoint R)
   (hC : toBase.HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne)
-  {π : R} (hπ : maximalIdeal R = Ideal.span {π}) (hreg : IsSMulRegular R π)
+  {π : R} (hπ : maximalIdeal R = Ideal.span {π})
   (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
 
 /-- **Exceptional components are `(-1)`-indices.** If a component `Cᵢ` of the special fibre of a
@@ -73,7 +73,7 @@ theorem isMinusOneIndex_specialFiberNumericalType
       (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset)
     (hi : (vanishingIdeal
       ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).IsExceptionalCurve) :
-    (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).IsMinusOneIndex i := by
+    (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinusOneIndex i := by
   have hc := (Set.Finite.mem_toFinset _).mp i.property
   let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
   refine (NumericalType.isMinusOneIndex_iff _).mpr ⟨?_, ?_⟩
@@ -90,13 +90,13 @@ theorem isMinusOneIndex_specialFiberNumericalType
 regular model is minimal, then no component of its special fibre, with its reduced structure, is
 an exceptional curve of the first kind. -/
 theorem not_isExceptionalCurve_of_isMinimal
-    (hmin : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).IsMinimal)
+    (hmin : (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinimal)
     (i : (toBase.finite_setOf_base_eq_closedPoint
       (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
     ¬ (vanishingIdeal
       ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).IsExceptionalCurve :=
   fun hi ↦ (NumericalType.isMinimal_iff _).mp hmin i
-    (toBase.isMinusOneIndex_specialFiberNumericalType hX hη hC hπ hreg hconn i hi)
+    (toBase.isMinusOneIndex_specialFiberNumericalType hX hη hC hπ hconn i hi)
 
 end AlgebraicGeometry.Scheme.Hom
 
