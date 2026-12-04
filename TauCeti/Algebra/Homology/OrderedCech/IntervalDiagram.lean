@@ -708,19 +708,35 @@ private def cone (hT : T.OrdConnected) (hm : IsGreatest T m) : IntervalDiagram S
     simp only [propCoprodι_propCoprodDesc, propCoprodι_propCoprodDesc_assoc, Category.assoc,
       ← A.map_comp_assoc, ← op_comp, homOfLE_comp]
 
+/-- The values of the cone diagram, stated so that proofs rewrite with it instead of unfolding
+`cone`. -/
+private lemma cone_obj (hT : T.OrdConnected) (hm : IsGreatest T m) (I : (NonemptyInterval S)ᵒᵖ) :
+    (cone A hT hm).obj I = coneObj A hm I.unop :=
+  rfl
+
+/-- The arrows of the cone diagram, stated so that proofs rewrite with it instead of unfolding
+`cone`. -/
+private lemma cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {I J : (NonemptyInterval S)ᵒᵖ} (f : I ⟶ J) :
+    (cone A hT hm).map f = propCoprodDesc fun hI ↦
+      A.map (homOfLE (coneInterval_mono hm (leOfHom f.unop) (hI.mono hT (leOfHom f.unop)) hI)).op ≫
+        coneObjι A hm (hI.mono hT (leOfHom f.unop)) :=
+  rfl
+
 private lemma coneObjι_cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
     {I J : NonemptyInterval S} (h : I ≤ J) (hJ : IsIn T J) :
     coneObjι A hm hJ ≫ (cone A hT hm).map (homOfLE h).op =
       A.map (homOfLE (coneInterval_mono hm h (hJ.mono hT h) hJ)).op ≫
         coneObjι A hm (hJ.mono hT h) := by
-  simp [cone]
+  rw [cone_map]
+  exact propCoprodι_propCoprodDesc _ _
 
 /-- The map `A[s, m] ⟶ A[s, t]` from the cone diagram to `A`, which is zero on the intervals not
 in `T`. -/
 private def coneπ (hT : T.OrdConnected) (hm : IsGreatest T m) : cone A hT hm ⟶ A where
   app I := propCoprodDesc fun hI ↦ A.map (homOfLE (le_coneInterval hm hI)).op
   naturality I J f := by
-    dsimp only [cone]
+    dsimp only [cone_obj, cone_map]
     exact propCoprod_hom_ext fun hI ↦ by
       simp only [propCoprodι_propCoprodDesc_assoc, propCoprodι_propCoprodDesc, Category.assoc,
         ← A.map_comp]
@@ -749,7 +765,7 @@ private lemma isZero_cone_flagObj [HasZeroMorphisms C] (hT : T.OrdConnected)
     (hm : IsGreatest T m) {τ : Finset (LinearExtension S)}
     (hτ : ∀ hτ : IsFlag τ, ¬ IsIn T (flagInterval hτ)) : IsZero ((cone A hT hm).flagObj τ) :=
   (IsZero.iff_id_eq_zero _).2 (flagObj_hom_ext _ fun h ↦
-    (show IsZero (coneObj A hm (flagInterval h)) from isZero_propCoprod (hτ h)).eq_of_src _ _)
+    IsZero.eq_of_src (by rw [cone_obj]; exact isZero_propCoprod (hτ h)) _ _)
 
 /-- Adjoining `m` to a flag `σ` in `T` does not lower its least vertex. -/
 private lemma flagInterval_insert_fst (hm : IsGreatest T m) {σ : Finset (LinearExtension S)}
@@ -792,12 +808,9 @@ private lemma isIso_cone_flagFunctor_map (hT : T.OrdConnected) (hm : IsGreatest 
       homOfLE_isIso_of_eq _ (NonemptyInterval.ext (Prod.ext hfst.symm rfl))
     have : IsIso (coneObjι A hm hI') := isIso_propCoprodι _ hI'
     have : IsIso (coneObjι A hm (hI'.mono hT hle)) := isIso_propCoprodι _ _
-    -- Instance search does not unfold the values of the cone diagram to `coneObj`, so the arrow
-    -- is first shown to be an isomorphism between the latter.
-    have h : IsIso (X := coneObj A hm (flagInterval hins)) (Y := coneObj A hm (flagInterval hσ'))
-        ((cone A hT hm).map (homOfLE hle).op) :=
-      IsIso.of_isIso_fac_left (coneObjι_cone_map A hT hm hle hI')
-    have : IsIso ((cone A hT hm).map (homOfLE hle).op) := h
+    have : IsIso ((cone A hT hm).map (homOfLE hle).op) := by
+      dsimp only [cone_obj]
+      exact IsIso.of_isIso_fac_left (coneObjι_cone_map A hT hm hle hI')
     have w : (cone A hT hm).flagObjι hins ≫
         (cone A hT hm).flagFunctor.map (homOfLE (subset_insert (toLinearExtension m) σ)).op =
           (cone A hT hm).map (homOfLE hle).op ≫ (cone A hT hm).flagObjι hσ' := by
@@ -975,8 +988,8 @@ private lemma quasiIso_coneπ_app (A : IntervalDiagram S (ChainComplex D ℕ))
     refine (quasiIso_iff_comp_left (coneObjι A hm hI) ((coneπ A hT hm).app I)).1 ?_
     rw [coneObjι_coneπ_app]
     infer_instance
-  · have h₀ := HomologicalComplex.acyclic_of_isZero _
-      (show IsZero (coneObj A hm I.unop) from isZero_propCoprod hI)
+  · have h₀ := HomologicalComplex.acyclic_of_isZero ((cone A hT hm).obj I)
+      (by rw [cone_obj]; exact isZero_propCoprod hI)
     exact ⟨fun i ↦ (quasiIsoAt_iff_exactAt _ i (h₀ i)).2 (hA₀ I.unop hI i)⟩
 
 omit [Finite S] in
