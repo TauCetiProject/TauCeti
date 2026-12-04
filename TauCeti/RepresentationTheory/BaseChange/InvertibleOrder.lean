@@ -226,7 +226,7 @@ every field `k` is irreducible. When `K` is an algebraic closure of the fraction
 domain, this applies to `k` the residue field and every extension of it. -/
 theorem isIrreducible_baseChange_of_isUnit (hG : IsUnit (Nat.card G : R))
     (ρ : Representation R G V) {K : Type*} [Field K] [IsAlgClosed K] [Algebra R K]
-    [(baseChange K ρ).IsIrreducible] (k : Type*) [Field k] [Algebra R k] :
+    (hK : (baseChange K ρ).IsIrreducible) (k : Type*) [Field k] [Algebra R k] :
     (baseChange k ρ).IsIrreducible := by
   -- By Maschke's theorem `k ⊗_R V` is semisimple, so it suffices that its equivariant
   -- endomorphisms form a line, as they do over `K` by Schur's lemma.
@@ -234,6 +234,7 @@ theorem isIrreducible_baseChange_of_isUnit (hG : IsUnit (Nat.card G : R))
   refine isIrreducible_of_finrank_intertwiningMap_self_eq_one ?_
   rw [finrank_intertwiningMap_baseChange_of_isUnit hG,
     ← finrank_intertwiningMap_baseChange_of_isUnit (A := K) hG]
+  have := hK
   exact IsIrreducible.finrank_intertwiningMap_self _
 
 end Intertwiner
