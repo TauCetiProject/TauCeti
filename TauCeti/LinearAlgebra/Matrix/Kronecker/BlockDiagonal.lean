@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
@@ -18,11 +17,12 @@ Identities for matrices of the form `Matrix.blockDiagonal u ⊗ₖ A`, mapping v
 
 ## Main results
 
+* `Matrix.blockDiagonal_kronecker_mulVec`: over any nonunital commutative semiring, the slice of
+  `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at `x = (h', k)` is
+  `A *ᵥ ∑ h, u k h' h • (fun l ↦ ψ ((h, k), l))`.
 * `Matrix.blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one`: when
   `∀ k, u k * u' k = 1`, `(blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A')` cancels the
   block-diagonal factors and simplifies to `1 ⊗ₖ (A * A')`.
-* `Matrix.blockDiagonal_kronecker_mulVec`: the slice of `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at
-  `x = (h', k)` is `A *ᵥ ∑ h, u k h' h • (fun l ↦ ψ ((h, k), l))`.
 * `Matrix.mul_blockDiagonal_kronecker_mul_apply`: when `∀ k, u k * u' k = 1`, the `(i, j)` entry
   of `(P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)` cancels `u` and `u'` and
   reduces to the blockwise pairing
@@ -34,8 +34,9 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, 
 Copyright 2026 Anthropic, PBC),
 `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean` (`section Edgewise`:
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
-`CommRing` and `GL H O` to arbitrary `[CommSemiring R]`, rectangular block matrices, arbitrary
-one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types `E`, `E'`.
+`CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
+matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
+`E`, `E'`.
 -/
 
 public section
@@ -43,6 +44,22 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+section NonUnitalCommSemiring
+
+variable {R o : Type*} [NonUnitalCommSemiring R] [DecidableEq o]
+
+/-- The slice of `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at `x = (h', k)` is `A` applied to the linear
+combination of the slices `ψ ((h, k), ·)` with coefficients `u k h' h`. -/
+theorem blockDiagonal_kronecker_mulVec {m m' n n' : Type*} [Fintype m'] [Fintype o] [Fintype n']
+    (u : o → Matrix m m' R) (A : Matrix n n' R) (ψ : (m' × o) × n' → R) (x : m × o) :
+    (fun l : n ↦ ((blockDiagonal u ⊗ₖ A) *ᵥ ψ) (x, l)) =
+      A *ᵥ ∑ h : m', u x.2 x.1 h • fun l : n' ↦ ψ ((h, x.2), l) := by
+  ext l
+  simp [mulVec, dotProduct, Fintype.sum_prod_type, blockDiagonal_apply, Finset.mul_sum,
+    Finset.sum_comm (γ := n'), mul_left_comm, mul_assoc]
+
+end NonUnitalCommSemiring
 
 section CommSemiring
 
@@ -58,16 +75,6 @@ theorem blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one
       (1 : Matrix (m × o) (m × o) R) ⊗ₖ (A * A') := by
   rw [← mul_kronecker_mul, ← blockDiagonal_mul]
   simp only [hu, ← Pi.one_def, blockDiagonal_one]
-
-/-- The slice of `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at `x = (h', k)` is `A` applied to the linear
-combination of the slices `ψ ((h, k), ·)` with coefficients `u k h' h`. -/
-theorem blockDiagonal_kronecker_mulVec {m m' n n' : Type*} [Fintype m'] [Fintype o] [Fintype n']
-    (u : o → Matrix m m' R) (A : Matrix n n' R) (ψ : (m' × o) × n' → R) (x : m × o) :
-    (fun l : n ↦ ((blockDiagonal u ⊗ₖ A) *ᵥ ψ) (x, l)) =
-      A *ᵥ ∑ h : m', u x.2 x.1 h • fun l : n' ↦ ψ ((h, x.2), l) := by
-  ext l
-  simp [mulVec, dotProduct, Fintype.sum_prod_type, blockDiagonal_apply, Finset.mul_sum,
-    Finset.sum_comm (γ := n'), mul_left_comm, mul_assoc]
 
 /-- When `u k * u' k = 1` for every block `k : o`, the `(i, j)` entry of
 `(P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)` cancels the block-diagonal
