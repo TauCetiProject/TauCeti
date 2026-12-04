@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
-import TauCeti.Data.Finset.Basic
+import TauCeti.Order.Disjoint
 
 /-!
 # Strong boundary monotonicity of sequences of Reeb chords
@@ -61,7 +61,8 @@ strand diagram without horizontal strands, a chord from `i` up to `j` being a st
   chord of `ρᵢ` starts
   (`TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.disjoint_image_source_image_target`), and
   the two occupancies stay disjoint along the sequence, so they stay complementary when `t = sᶜ`
-  (`TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.chordsOccupancy_map_reverse_compl`).
+  (`TauCeti.StrandsAlgebra.chordOccupancy_reverse_compl` for one set of chords,
+  `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.chordsOccupancy_map_reverse_compl`).
 
 ## Main definitions
 
@@ -166,7 +167,7 @@ theorem matchedIdem_mul_chordElement (hρ : IsMatchedGenerator M ρ ∅) (s : Fi
     intro h hh
     have hAB := (mem_filter.1 hh).2
     rw [matchedIdem_mul_horizontalCompletion s (hρ.of_disjoint hAB)]
-    exact if_congr (Finset.eq_union_iff_of_disjoint (disjoint_union_left.1 hAB).1) rfl rfl
+    exact if_congr (disjoint_union_left.1 hAB).1.eq_sup_iff rfl rfl
   rw [sum_congr rfl hsum]
   by_cases hA : A ⊆ s
   · have hmem : s \ A ∈ ({h | Disjoint (A ∪ B) h} : Finset (Finset β)) ↔
@@ -207,6 +208,13 @@ def chordOccupancy (s : Finset β) (ρ : StrandDiagram α) : Finset β :=
 theorem chordOccupancy_def (s : Finset β) (ρ : StrandDiagram α) :
     chordOccupancy M s ρ = (s \ ρ.source.image M) ∪ ρ.target.image M :=
   (rfl)
+
+/-- A pair is occupied after `ρ` when it was occupied and no chord starts there, or a chord ends
+there. -/
+@[simp]
+theorem mem_chordOccupancy {s : Finset β} {ρ : StrandDiagram α} {b : β} :
+    b ∈ chordOccupancy M s ρ ↔ (b ∈ s ∧ b ∉ ρ.source.image M) ∨ b ∈ ρ.target.image M := by
+  rw [chordOccupancy_def, mem_union, mem_sdiff]
 
 /-- The occupancy `o(s, ρs)` after a sequence `ρs = (ρ₁, …, ρₙ)` of sets of Reeb chords: the
 occupancy after each set in turn. -/
@@ -388,6 +396,20 @@ theorem image_target_reverse (ρ : StrandDiagram α) :
     ρ.reverse.target.image (M ∘ ofDual) = ρ.source.image M := by
   simp [map_eq_image, image_image, Function.comp_def]
 
+omit [DecidableEq β] in
+/-- The chords of `-ρ` start at distinct pairs exactly when those of `ρ` end at distinct pairs. -/
+theorem injOn_source_reverse (ρ : StrandDiagram α) :
+    Set.InjOn (M ∘ ofDual) ρ.reverse.source ↔ Set.InjOn M ρ.target := by
+  rw [source_reverse, coe_map, ← toDual.toEmbedding.injective.injOn.comp_iff]
+  simp [Function.comp_def]
+
+omit [DecidableEq β] in
+/-- The chords of `-ρ` end at distinct pairs exactly when those of `ρ` start at distinct pairs. -/
+theorem injOn_target_reverse (ρ : StrandDiagram α) :
+    Set.InjOn (M ∘ ofDual) ρ.reverse.target ↔ Set.InjOn M ρ.source := by
+  rw [target_reverse, coe_map, ← toDual.toEmbedding.injective.injOn.comp_iff]
+  simp [Function.comp_def]
+
 /-- The occupancy after the reversed chords `-ρ` vacates the pairs where `ρ` ends and enters those
 where it starts. -/
 theorem chordOccupancy_reverse (t : Finset β) (ρ : StrandDiagram α) :
@@ -401,10 +423,8 @@ theorem isBoundaryMonotoneStep_reverse_iff {t : Finset β} {ρ : StrandDiagram �
     IsBoundaryMonotoneStep (M ∘ ofDual) t ρ.reverse ↔
       Set.InjOn M ρ.target ∧ Set.InjOn M ρ.source ∧ ρ.target.image M ⊆ t ∧
         Disjoint (ρ.source.image M) (t \ ρ.target.image M) := by
-  rw [isBoundaryMonotoneStep_iff, image_source_reverse, image_target_reverse, source_reverse,
-    target_reverse, coe_map, coe_map, ← toDual.toEmbedding.injective.injOn.comp_iff,
-    ← toDual.toEmbedding.injective.injOn.comp_iff]
-  simp [Function.comp_def]
+  rw [isBoundaryMonotoneStep_iff, injOn_source_reverse, injOn_target_reverse,
+    image_source_reverse, image_target_reverse]
 
 /-- **Starting at occupied pairs on both sides is enough.** If the chords of `ρ` start at distinct
 pairs of `s`, end at distinct pairs of `t`, and `s` and `t` are disjoint, then `ρ` is a boundary
@@ -438,6 +458,17 @@ theorem IsBoundaryMonotoneStep.disjoint_of_reverse {s t : Finset β} {ρ : Stran
     disjoint_union_right.2 ⟨disjoint_sdiff_self_right, disjoint_comm.1 hAB⟩⟩
   exact disjoint_of_subset_left sdiff_subset (disjoint_of_subset_right sdiff_subset hst)
 
+/-- **The reversed chords vacate the complement.** When no chord of `ρ` ends at a pair where a
+chord of `ρ` starts, the occupancy after `-ρ` from the complement `sᶜ` is the complement of the
+occupancy after `ρ` from `s`. -/
+theorem chordOccupancy_reverse_compl [Fintype β] {ρ : StrandDiagram α}
+    (hAB : Disjoint (ρ.source.image M) (ρ.target.image M)) (s : Finset β) :
+    chordOccupancy (M ∘ ofDual) sᶜ ρ.reverse = (chordOccupancy M s ρ)ᶜ := by
+  ext b
+  have hb : b ∈ ρ.source.image M → b ∉ ρ.target.image M := fun hb ↦ disjoint_left.1 hAB hb
+  simp only [chordOccupancy_reverse, mem_union, mem_sdiff, mem_compl, mem_chordOccupancy]
+  tauto
+
 /-- **Chords monotone for `Z` and for `-Z` do not end where they start.** If `(s, ρs)` is strongly
 boundary monotone for `Z` and `(t, -ρs)` for `-Z`, with `s` and `t` disjoint, then no chord of a
 set `ρᵢ` ends at a pair where a chord of `ρᵢ` starts. For `s = o(x)` and `t = o(x)ᶜ` these are the
@@ -466,16 +497,9 @@ theorem IsStronglyBoundaryMonotone.chordsOccupancy_map_reverse_compl [Fintype β
   | nil => rfl
   | cons ρ ρs ih =>
     obtain ⟨hAB, -⟩ := h.1.disjoint_of_reverse h'.1 disjoint_compl_right
-    have hocc : chordOccupancy (M ∘ ofDual) sᶜ ρ.reverse = (chordOccupancy M s ρ)ᶜ := by
-      rw [chordOccupancy_reverse, chordOccupancy_def]
-      ext b
-      simp only [mem_union, mem_sdiff, mem_compl, not_or, not_and, not_not]
-      have hb : b ∈ ρ.source.image M → b ∉ ρ.target.image M := fun hb ↦ disjoint_left.1 hAB hb
-      tauto
-    have h'₂ := h'.2
-    rw [hocc] at h'₂
+    have hocc := chordOccupancy_reverse_compl hAB s
     rw [List.map_cons, chordsOccupancy_cons, chordsOccupancy_cons, hocc]
-    exact ih h.2 h'₂
+    exact ih h.2 (hocc ▸ h'.2)
 
 end Reverse
 
