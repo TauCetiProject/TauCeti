@@ -21,7 +21,7 @@ assembles these functors into a strong transformation
 cleavage. Its naturality isomorphisms `CoGrothendieck.toFiberPullbackIso` compare the image of
 `f^* b` with the chosen pullback of the image of `b`; both are domains of cartesian lifts of `f`
 ([Stacks, Tag 02XJ](https://stacks.math.columbia.edu/tag/02XJ)). With the converse direction
-`Cleavage.fromCoGrothendieck` of `TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck`, this
+`Cleavage.fromCoGrothendieck` of `TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Basic`, this
 compares pseudofunctors with fibred categories in both directions.
 
 Since its components are equivalences, `F` is a prestack (resp. stack) for a topology `J` if and
@@ -80,8 +80,10 @@ noncomputable def toFiberPullbackIso {R S : 𝒮} (f : R ⟶ S) :
       simp only [Functor.comp_obj, Functor.comp_map, Functor.map_comp, Category.assoc]
       rw [isoOfIsCartesian_hom_fac, Cleavage.pullback_map_fac, isoOfIsCartesian_hom_fac_assoc]
       ext
-      · exact (show 𝟙 R ≫ f = f ≫ 𝟙 S by simp)
+      · -- The bases are `𝟙 R ≫ f` and `f ≫ 𝟙 S`, by the composition in `∫ᶜ F`.
+        exact (show 𝟙 R ≫ f = f ≫ 𝟙 S by simp)
       · erw [categoryStruct_comp_fiber, categoryStruct_comp_fiber]
+        -- Unfold the fibre components of `ι`, `cartesianLift` and the composition of `∫ᶜ F`.
         change ((F.map f.op.toLoc).toFunctor.map φ ≫
             (F.mapId ⟨op R⟩).inv.toNatTrans.app ((F.map f.op.toLoc).toFunctor.obj b')) ≫
             (F.map (𝟙 R).op.toLoc).toFunctor.map (𝟙 _) ≫
@@ -119,8 +121,10 @@ lemma toFiberPullbackIso_hom_app_pullbackComp'_hom_app {R S T : 𝒮} (f : R ⟶
   erw [Cleavage.pullback_map_fac_assoc, toFiberPullbackIso_hom_app_fac_assoc,
     toFiberPullbackIso_hom_app_fac]
   ext
-  · exact (show f ≫ g = 𝟙 R ≫ f ≫ g by simp)
-  · change 𝟙 _ = (((F.mapComp' g.op.toLoc f.op.toLoc (g.op.toLoc ≫ f.op.toLoc)).hom.toNatTrans.app
+  · -- The bases are `f ≫ g` and `𝟙 R ≫ f ≫ g`, by the composition in `∫ᶜ F`.
+    exact (show f ≫ g = 𝟙 R ≫ f ≫ g by simp)
+  · -- Unfold the fibre components of `ι`, `cartesianLift` and the composition of `∫ᶜ F`.
+    change 𝟙 _ = (((F.mapComp' g.op.toLoc f.op.toLoc (g.op.toLoc ≫ f.op.toLoc)).hom.toNatTrans.app
         b ≫
         (F.mapId ⟨op R⟩).inv.toNatTrans.app _) ≫
         (F.map (𝟙 R).op.toLoc).toFunctor.map (𝟙 _ ≫
@@ -132,6 +136,8 @@ lemma toFiberPullbackIso_hom_app_pullbackComp'_hom_app {R S T : 𝒮} (f : R ⟶
 
 /-- The strong transformation from `F` to the pseudofunctor of a cleavage of `forget F`, with
 components `toFiber F S` and naturality isomorphisms `toFiberPullbackIso`. -/
+-- The body is exposed so that the naturality isomorphisms can be stated: their endpoints are the
+-- components only by definition.
 @[expose]
 noncomputable def toPseudofunctorStrongTrans : F ⟶ L.pseudofunctor where
   app S := (toFiber F S.as.unop).toCatHom
@@ -142,6 +148,8 @@ noncomputable def toPseudofunctorStrongTrans : F ⟶ L.pseudofunctor where
       (fun f ↦ Cat.Hom.isoMk (toFiberPullbackIso L f.as.unop)) η
   naturality_id S := by
     refine Cat.Hom₂.ext (NatTrans.ext (funext fun (b : F.obj S) ↦ ?_))
+    -- Componentwise: whiskerings, unitors and associators of `Cat` are images, components and
+    -- identities, and the values of `L.pseudofunctor` are fibres only after unfolding.
     change (toFiberPullbackIso L (𝟙 S.as.unop)).hom.app b ≫
         (L.pullbackId S.as.unop).hom.app ((toFiber F S.as.unop).obj b) =
       (toFiber F S.as.unop).map ((F.mapId S).hom.toNatTrans.app b) ≫ 𝟙 _ ≫ 𝟙 _
@@ -151,11 +159,13 @@ noncomputable def toPseudofunctorStrongTrans : F ⟶ L.pseudofunctor where
       toFiberPullbackIso_hom_app_fac]
     ext
     · rfl
-    · change 𝟙 _ = ((F.mapId S).hom.toNatTrans.app b ≫
+    · -- Unfold the fibre components of `ι` and of `toFiberLift`.
+      change 𝟙 _ = ((F.mapId S).hom.toNatTrans.app b ≫
         (F.mapId ⟨op S.as.unop⟩).inv.toNatTrans.app b) ≫ eqToHom _
       simp
   naturality_comp f g := by
     refine Cat.Hom₂.ext (NatTrans.ext (funext fun (b : F.obj _) ↦ ?_))
+    -- Componentwise, as in `naturality_id`.
     change (toFiberPullbackIso L (f ≫ g).as.unop).hom.app b ≫
         (L.pullbackComp' g.as.unop f.as.unop _ rfl).hom.app ((toFiber F _).obj b) =
       (toFiber F _).map ((F.mapComp f g).hom.toNatTrans.app b) ≫ 𝟙 _ ≫
