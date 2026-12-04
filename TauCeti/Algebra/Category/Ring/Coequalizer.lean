@@ -47,11 +47,8 @@ def coequalizerCon : RingCon B :=
 /-- The quotient of `B` by `coequalizerCon f g` with its quotient projection is a cofork. -/
 def coequalizerCofork : Cofork f g :=
   Cofork.ofπ (ofHom (coequalizerCon f g).mk') (by
-    apply hom_ext
-    apply RingHom.ext
-    intro a
-    simpa only [hom_comp, hom_ofHom, RingHom.comp_apply, RingCon.coe_mk'] using
-      (RingCon.eq (coequalizerCon f g)).mpr (coequalizerCon_apply f g a))
+    ext a
+    simp)
 
 /-- The point of the coequalizer cofork is the bundled congruence quotient. -/
 @[simp] theorem coequalizerCofork_pt :
@@ -63,8 +60,25 @@ quotient projection. -/
 @[simp] theorem coequalizerCofork_π :
     (coequalizerCofork f g).π ≫ eqToHom (coequalizerCofork_pt f g) =
       ofHom (coequalizerCon f g).mk' := by
-  have h := Category.comp_id (ofHom (coequalizerCon f g).mk')
-  exact h
+  have h : eqToHom (coequalizerCofork_pt f g) = 𝟙 (of (coequalizerCon f g).Quotient) :=
+    eqToHom_refl _ (coequalizerCofork_pt f g)
+  rw [h]
+  exact (Category.comp_id _).trans (Cofork.π_ofπ _ _)
+
+/-- The cofork projection identifies exactly the pairs related by `coequalizerCon f g`. -/
+@[simp] theorem coequalizerCofork_π_eq_iff {x y : B} :
+    (coequalizerCofork f g).π x = (coequalizerCofork f g).π y ↔
+      coequalizerCon f g x y := by
+  have hinj := (ConcreteCategory.bijective_of_isIso
+    (eqToHom (coequalizerCofork_pt f g))).injective
+  calc
+    _ ↔ ((coequalizerCofork f g).π ≫ eqToHom (coequalizerCofork_pt f g)) x =
+        ((coequalizerCofork f g).π ≫ eqToHom (coequalizerCofork_pt f g)) y := by
+      rw [ConcreteCategory.coe_comp]
+      exact hinj.eq_iff.symm
+    _ ↔ _ := by
+      rw [coequalizerCofork_π]
+      exact (coequalizerCon f g).eq
 
 /-- The congruence quotient projection of the coequalizer cofork is surjective. -/
 theorem coequalizerCofork_π_surjective : Function.Surjective (coequalizerCofork f g).π := by
@@ -82,6 +96,14 @@ theorem coequalizerCon_le_ker_cofork_π (s : Cofork f g) :
   refine (coequalizerCon_le_iff f g).mpr fun a ↦ ?_
   simpa only [RingCon.ker_apply, comp_apply] using ConcreteCategory.congr_hom s.condition a
 
+/-- Composing the cofork projection with the congruence lift recovers the original morphism. -/
+@[simp] theorem coequalizerCofork_π_lift {X : CommSemiRingCat.{u}} {k : B ⟶ X}
+    (h : coequalizerCon f g ≤ RingCon.ker k.hom) :
+    (coequalizerCofork f g).π ≫ (eqToHom (coequalizerCofork_pt f g) ≫
+      ofHom ((coequalizerCon f g).lift k.hom h)) = k := by
+  simp only [← Category.assoc, coequalizerCofork_π, ← ofHom_comp,
+    RingCon.lift_comp_mk', ofHom_hom]
+
 /-- The congruence quotient cofork is a colimit: a cofork on `f, g` descends through the
 quotient by `coequalizerCon f g`. -/
 def coequalizerCoforkIsColimit : IsColimit (CommSemiRingCat.coequalizerCofork f g) :=
@@ -89,14 +111,7 @@ def coequalizerCoforkIsColimit : IsColimit (CommSemiRingCat.coequalizerCofork f 
     let l := eqToHom (coequalizerCofork_pt f g) ≫
       ofHom ((coequalizerCon f g).lift s.π.hom (coequalizerCon_le_ker_cofork_π f g s))
     have fac : (coequalizerCofork f g).π ≫ l = s.π :=
-      calc
-        _ = ofHom (coequalizerCon f g).mk' ≫
-            ofHom ((coequalizerCon f g).lift s.π.hom (coequalizerCon_le_ker_cofork_π f g s)) :=
-          (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) (coequalizerCofork_π f g))
-        _ = s.π :=
-          (ofHom_comp _ _).symm.trans
-            ((congrArg (fun t ↦ ofHom t)
-              (RingCon.lift_comp_mk' (coequalizerCon_le_ker_cofork_π f g s))).trans (ofHom_hom _))
+      coequalizerCofork_π_lift f g (coequalizerCon_le_ker_cofork_π f g s)
     let _ : Epi (coequalizerCofork f g).π :=
       ConcreteCategory.epi_of_surjective _ (coequalizerCofork_π_surjective f g)
     ⟨l, fac, fun hm ↦ (cancel_epi (coequalizerCofork f g).π).mp (hm.trans fac.symm)⟩
@@ -104,8 +119,9 @@ def coequalizerCoforkIsColimit : IsColimit (CommSemiRingCat.coequalizerCofork f 
 /-- The universal map out of the coequalizer cofork is induced by `RingCon.lift`. -/
 @[simp] theorem coequalizerCoforkIsColimit_desc (s : Cofork f g) :
     (coequalizerCoforkIsColimit f g).desc s = eqToHom (coequalizerCofork_pt f g) ≫
-      ofHom ((coequalizerCon f g).lift s.π.hom (coequalizerCon_le_ker_cofork_π f g s)) :=
-  (rfl)
+      ofHom ((coequalizerCon f g).lift s.π.hom (coequalizerCon_le_ker_cofork_π f g s)) := by
+  apply Cofork.IsColimit.hom_ext (coequalizerCoforkIsColimit f g)
+  rw [Cofork.IsColimit.π_desc, coequalizerCofork_π_lift]
 
 /-- The congruence quotient cofork bundled with its colimit witness. -/
 def coequalizerColimitCocone : ColimitCocone (parallelPair f g) where
