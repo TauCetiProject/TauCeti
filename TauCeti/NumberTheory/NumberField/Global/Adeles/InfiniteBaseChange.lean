@@ -179,6 +179,11 @@ theorem infiniteAdeleBaseChangeAlgEquiv_toAlgHom :
     (infiniteAdeleBaseChangeAlgEquiv K L).toAlgHom = infiniteAdeleBaseChangeHom K L :=
   (rfl)
 
+/-- As a function, the algebraic comparison is the canonical base-change homomorphism. -/
+theorem coe_infiniteAdeleBaseChangeAlgEquiv :
+    ⇑(infiniteAdeleBaseChangeAlgEquiv K L) = infiniteAdeleBaseChangeHom K L :=
+  (rfl)
+
 /-- The algebraic comparison sends a pure tensor to the extended adele times the diagonal
 field element. -/
 @[simp]
