@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.ReesAlgebra.Grading
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.RingTheory.ReesAlgebra.AffineBlowup
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -110,43 +111,52 @@ private theorem isUnit_evalAtOne (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R) 
   simpa [evalAtOne, coe_monomialDegreeOne] using
     IsLocalization.map_units (FractionRing R) (⟨a, ha'⟩ : nonZeroDivisors R)
 
+/-- The chart `R[It]_(a t) ≅ R[I/a] ⊆ R_a` of a non-zero-divisor, followed by `R_a → Frac R`. -/
 private noncomputable abbrev chartToFractionRing (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R) :
     Away 𝒜 (A ha) →+* FractionRing R :=
-  Away.lift 𝒜 (evalAtOne I) (isUnit_evalAtOne ha ha')
+  (IsLocalization.Away.lift a (IsLocalization.map_units (FractionRing R) ⟨a, ha'⟩)).comp
+    ((I.affineBlowup a (Localization.Away a)).val.comp
+      (awayEquivAffineBlowup (Localization.Away a) ha).toAlgHom).toRingHom
 
 private theorem chartToFractionRing_algebraMap (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R)
     (r : R) : chartToFractionRing ha ha' (coeffMap(ha) r) =
       algebraMap R (FractionRing R) r := by
-  simp [HomogeneousLocalization.algebraMap_eq_comp, ← HomogeneousLocalization.algebraMap_eq,
-    ← gradeZeroEquiv_apply, evalAtOne, coe_gradeZeroEquiv]
+  rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+    IsLocalization.Away.lift_eq]
 
 private theorem chartToFractionRing_mk (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R)
     {n : ℕ} {x : reesAlgebra I} (hx : x ∈ 𝒜 (n • 1)) :
     algebraMap R (FractionRing R) (a ^ n) *
         chartToFractionRing ha ha' (Away.mk 𝒜 (monomialDegreeOne_mem_grade ha) n x hx) =
       algebraMap R (FractionRing R) ((x : R[X]).coeff n) := by
-  have hₐ : evalAtOne I (A ha) = algebraMap R (FractionRing R) a := by
-    simp [evalAtOne, coe_monomialDegreeOne]
-  have hr : evalAtOne I x = algebraMap R (FractionRing R) ((x : R[X]).coeff n) := by
-    have hx' : x ∈ 𝒜 n := by simpa using hx
-    -- Use the degree of the numerator to evaluate it as a single monomial.
-    have he := congrArg (aeval (1 : FractionRing R)) (mem_grade_iff_monomial_coeff.mp hx')
-    simpa [evalAtOne] using he.symm
-  have hu : ↑((isUnit_evalAtOne ha ha').unit ^ n) = algebraMap R (FractionRing R) (a ^ n) := by
-    rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec, hₐ, map_pow]
-  rw [Away.lift_mk, hr, ← hu, mul_left_comm, Units.mul_inv, mul_one]
+  have h := congrArg (IsLocalization.Away.lift a
+    (IsLocalization.map_units (FractionRing R) ⟨a, ha'⟩))
+    (algebraMap_pow_mul_awayEquivAffineBlowup_mk (Localization.Away a) ha hx)
+  rwa [map_mul, map_pow, IsLocalization.Away.lift_eq, IsLocalization.Away.lift_eq,
+    ← map_pow] at h
 
 private theorem chartToFractionRing_injective (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R) :
     Function.Injective (chartToFractionRing ha ha') := by
-  refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ ?_
+  have hloc : Function.Injective (algebraMap R (Localization.Away a)) :=
+    IsLocalization.injective _ (Submonoid.powers_le.mpr ha')
+  refine (((IsLocalization.lift_injective_iff _).mpr fun x y ↦ ?_).comp Subtype.val_injective).comp
+    (awayEquivAffineBlowup (Localization.Away a) ha).injective
+  rw [hloc.eq_iff, (IsFractionRing.injective R (FractionRing R)).eq_iff]
+
+/-- On the chart of a non-zero-divisor, `chartToFractionRing` is evaluation at `t = 1`. -/
+private theorem chartToFractionRing_eq_lift (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R) :
+    chartToFractionRing ha ha' = Away.lift 𝒜 (evalAtOne I) (isUnit_evalAtOne ha ha') := by
+  ext w
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective 𝒜 (monomialDegreeOne_mem_grade ha) w
-  have he := chartToFractionRing_mk ha ha' hx
-  rw [hw, mul_zero, eq_comm, map_eq_zero_iff _ (IsFractionRing.injective R _)] at he
-  have hx' : x ∈ 𝒜 n := by simpa using hx
-  have hx0 : x = 0 := Subtype.ext (by
-    simpa [he] using (mem_grade_iff_monomial_coeff.mp hx').symm)
-  apply HomogeneousLocalization.val_injective
-  simp [Away.val_mk, Localization.mk_eq_mk', hx0, IsLocalization.mk'_zero]
+  have hr : evalAtOne I x = algebraMap R (FractionRing R) ((x : R[X]).coeff n) := by
+    have hx' : x ∈ 𝒜 n := by simpa using hx
+    simpa [evalAtOne] using
+      (congrArg (aeval (1 : FractionRing R)) (mem_grade_iff_monomial_coeff.mp hx')).symm
+  have hu : ↑((isUnit_evalAtOne ha ha').unit ^ n) = algebraMap R (FractionRing R) (a ^ n) := by
+    simp [evalAtOne, coe_monomialDegreeOne]
+  refine (IsLocalization.map_units (FractionRing R) ⟨a ^ n, pow_mem ha' n⟩).mul_left_cancel
+    ((chartToFractionRing_mk ha ha' hx).trans ?_)
+  rw [Away.lift_mk, hr, mul_left_comm, ← hu, Units.mul_inv, mul_one]
 
 /-- Constants embed in the standard chart of a non-zero-divisor. -/
 theorem injective_algebraMap_away_monomialDegreeOne (ha : a ∈ I) (ha' : a ∈ nonZeroDivisors R) :
@@ -173,7 +183,8 @@ theorem awayMap_eq_iff_exists_eq_algebraMap (ha : a ∈ I) (hb : b ∈ I)
       exact (isUnit_evalAtOne ha ha').mul (isUnit_evalAtOne hb hb')
     have huv := congrArg (Away.lift 𝒜 (evalAtOne I) hunit) h
     rw [← RingHom.comp_apply, Away.lift_comp_awayMap _ _ _ _ (isUnit_evalAtOne ha ha'),
-      ← RingHom.comp_apply, Away.lift_comp_awayMap _ _ _ _ (isUnit_evalAtOne hb hb')] at huv
+      ← RingHom.comp_apply, Away.lift_comp_awayMap _ _ _ _ (isUnit_evalAtOne hb hb'),
+      ← chartToFractionRing_eq_lift ha ha', ← chartToFractionRing_eq_lift hb hb'] at huv
     obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective 𝒜 (monomialDegreeOne_mem_grade ha) u
     obtain ⟨m, y, hy, rfl⟩ := Away.mk_surjective 𝒜 (monomialDegreeOne_mem_grade hb) v
     obtain ⟨r, hr⟩ := hab.mem_range_algebraMap_of_pow_mul_mem
