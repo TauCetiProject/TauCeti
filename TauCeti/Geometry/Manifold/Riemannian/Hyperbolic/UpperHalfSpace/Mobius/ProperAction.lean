@@ -133,8 +133,8 @@ theorem isProperMap_smul_basePoint :
   rw [cosh_dist_smul_basePoint] at hcosh
   rw [Metric.mem_closedBall, dist_zero_right]
   refine le_sqrt_of_sq_le ?_
-  fin_cases i <;> fin_cases k <;> simp <;> nlinarith [sq_nonneg ‖A 0 0‖, sq_nonneg ‖A 0 1‖,
-    sq_nonneg ‖A 1 0‖, sq_nonneg ‖A 1 1‖]
+  fin_cases i <;> fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue] <;>
+    nlinarith [sq_nonneg ‖A 0 0‖, sq_nonneg ‖A 0 1‖, sq_nonneg ‖A 1 0‖, sq_nonneg ‖A 1 1‖]
 
 /-- The Möbius action of `SL(2, ℂ)` on `ℍ³` is proper. -/
 instance : ProperSMul SL(2, ℂ) (UpperHalfSpace ℂ) :=
