@@ -17,7 +17,6 @@ import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.Finite.Stepanov.AuxiliaryPolynomial
 import TauCeti.FieldTheory.Finite.Stepanov.Interpolation
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 import TauCeti.RingTheory.Polynomial.PowerReduction
 
 /-!
