@@ -120,6 +120,19 @@ theorem nonempty_retract_truncGEX (n i : ℤ) [IsSplitEpi (K.pOpcycles n)] :
       ⟨section_ (K.pOpcycles i), K.pOpcycles i, IsSplitEpi.id _⟩⟩
   · exact ⟨.ofIso (K.truncGEXIso n i hi)⟩
 
+/-- The first map of `K.shortComplexTruncLE n` is the inclusion `K.ιTruncLE n`, which is a
+quasi-isomorphism when `K` is exact in degrees `> n`. -/
+private instance quasiIso_shortComplexTruncLE_f (n : ℤ) [K.IsLE n] :
+    QuasiIso (K.shortComplexTruncLE n).f := by
+  dsimp [HomologicalComplex.shortComplexTruncLE]
+  exact (K.quasiIso_ιTruncLE_iff n).2 inferInstance
+
+/-- The cokernel of the inclusion `K.truncLE n ⟶ K` is a quotient of `K`, so it vanishes where `K`
+does. -/
+private instance isStrictlyLE_shortComplexTruncLE_X₃ (n b : ℤ) [K.IsStrictlyLE b] :
+    (K.shortComplexTruncLE n).X₃.IsStrictlyLE b :=
+  isStrictlyLE_of_epi (K := K) (K.shortComplexTruncLE n).g b
+
 /-- The cokernel of the inclusion `K.truncLE n ⟶ K` has projective terms when `K` is strictly
 bounded above, exact in degrees `> n` and projective in degrees `> n`. -/
 private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
@@ -128,7 +141,6 @@ private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE 
   let T := (K.shortComplexTruncLE n).X₃
   have hS (i : ℤ) := (shortExact_iff_degreewise_shortExact _).1
     (K.shortComplexTruncLE_shortExact n) i
-  have : QuasiIso (K.shortComplexTruncLE n).f := inferInstanceAs (QuasiIso (K.ιTruncLE n))
   have hT : T.Acyclic := (K.shortComplexTruncLE_shortExact n).acyclic_X₃ inferInstance
   have hlow (i : ℤ) (hi : i < n) : IsZero (T.X i) := (hS i).isIso_f_iff.1
     (isIso_ιTruncLE_f K _ (i := (n - i).toNat) (by simp; lia)
@@ -140,9 +152,7 @@ private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE 
   obtain hi | rfl | hi := lt_trichotomy i n
   · exact (hlow i hi).projective
   · -- In degree `n` the term of `T` is its object of cycles in degree `n + 1`, since `T` is
-    -- acyclic and vanishes below `n`; it is a quotient of `K`, so it vanishes above `b`.
-    have := (K.shortComplexTruncLE_shortExact i).epi_g
-    have := isStrictlyLE_of_epi (K := K) (K.shortComplexTruncLE i).g b
+    -- acyclic and vanishes below `n`.
     have : T.IsLE i := (T.isLE_iff i).2 fun j _ ↦ hT j
     have := T.projective_cycles_of_isLE i b hP' (lt_add_one i)
     have := T.isIso_homologyπ (i - 1) i (by simp) ((hlow (i - 1) (by lia)).eq_of_src _ _)
@@ -162,13 +172,9 @@ theorem homotopyEquivalences_ιTruncLE_of_projective (n b : ℤ) [K.IsStrictlyLE
     (K.shortComplexTruncLE_shortExact n) i
   have hP₃ (i : ℤ) : Projective (S.map (eval C (.up ℤ) i)).X₃ :=
     K.projective_shortComplexTruncLE_X₃_X n b hP i
-  -- The cokernel is a quotient of `K`, so a bounded above complex of projectives, hence
-  -- K-projective.
-  have := (K.shortComplexTruncLE_shortExact n).epi_g
-  have := isStrictlyLE_of_epi (K := K) S.g b
+  -- The cokernel is a bounded above complex of projectives, hence K-projective.
   have : ∀ i, Projective (S.X₃.X i) := hP₃
   have := isKProjective_of_projective S.X₃ b
-  have : QuasiIso S.f := inferInstanceAs (QuasiIso (K.ιTruncLE n))
   exact (homotopyEquivalences_shortComplexF_iff_of_splitting S
     fun i ↦ (hS i).splittingOfProjective).2
       (IsKProjective.nonempty_homotopy_zero _ ((K.shortComplexTruncLE_shortExact n).acyclic_X₃
