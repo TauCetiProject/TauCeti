@@ -26,7 +26,8 @@ hermitian line `E` with the form `star x * a * y` (`TauCeti.SignedHermitianSpace
 * and their trace forms `x² + y²` and `3x² + 3y²` are not equivalent over `ℚ`, since the second
   represents `3` and the first does not.
 
-This is the negative half of the `ℚ(i)` Check of Jacobson's theorem.
+This illustrates Jacobson's theorem that hermitian forms over a quadratic extension are classified
+by their trace forms: here both the lines and their trace forms are inequivalent.
 -/
 
 public section
@@ -35,15 +36,15 @@ open TauCeti SignedHermitianSpace
 
 namespace TauCeti.GaussianJacobsonExamples
 
+/-- `-1` is not a square in `ℚ`, so `QuadraticAlgebra ℚ (-1) 0` is the field `ℚ(i)`. -/
+local instance instFactNotIsSquareNegOneRat : Fact (¬ IsSquare (-1 : ℚ)) :=
+  ⟨fun ⟨r, hr⟩ ↦ by nlinarith [mul_self_nonneg r]⟩
+
 /-- The Gaussian rationals `ℚ(i)`. -/
 abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 
-/-- `ℚ(i)` is a field: `-1` is not a rational square. -/
-instance instFactNegOneNotSqJacobson : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
-  ⟨fun r h ↦ by nlinarith [sq_nonneg r]⟩
-
 /-- No integers satisfy `p² + q² = 3 d²` with `d ≠ 0`. -/
-theorem sq_add_sq_ne_three_mul_sq (p q : ℤ) {d : ℕ} (hd : d ≠ 0) :
+private theorem sq_add_sq_ne_three_mul_sq (p q : ℤ) {d : ℕ} (hd : d ≠ 0) :
     p ^ 2 + q ^ 2 ≠ 3 * (d : ℤ) ^ 2 := by
   intro h
   have hn : 3 * d ^ 2 = p.natAbs ^ 2 + q.natAbs ^ 2 := by
@@ -59,7 +60,7 @@ theorem sq_add_sq_ne_three_mul_sq (p q : ℤ) {d : ℕ} (hd : d ≠ 0) :
   exact Nat.not_even_iff_odd.mpr ⟨multiplicity 3 d, by ring⟩ heven
 
 /-- `3` is not a sum of two rational squares. -/
-theorem sq_add_sq_ne_three (a b : ℚ) : a ^ 2 + b ^ 2 ≠ 3 := by
+private theorem sq_add_sq_ne_three (a b : ℚ) : a ^ 2 + b ^ 2 ≠ 3 := by
   intro h
   refine sq_add_sq_ne_three_mul_sq (a.num * b.den) (b.num * a.den)
     (d := a.den * b.den) (by positivity) ?_
@@ -74,17 +75,11 @@ theorem sq_add_sq_ne_three (a b : ℚ) : a ^ 2 + b ^ 2 ≠ 3 := by
     ring
   exact_mod_cast h'
 
-/-- The norm `star x * x` of `x = a + bi` has real part `a² + b²`. -/
-theorem re_star_mul_self (x : E) : (star x * x).re = x.re ^ 2 + x.im ^ 2 := by
-  simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.re_star, QuadraticAlgebra.im_star]
-  ring
-
 /-- `3` is not a norm from `ℚ(i)`. -/
-theorem star_mul_self_ne_three (x : E) : star x * x ≠ 3 := by
+theorem norm_ne_three (x : E) : QuadraticAlgebra.norm x ≠ 3 := by
   intro h
-  have h' := congrArg QuadraticAlgebra.re h
-  rw [re_star_mul_self] at h'
-  exact sq_add_sq_ne_three _ _ (by rw [h', QuadraticAlgebra.re_ofNat])
+  rw [QuadraticAlgebra.norm_def] at h
+  exact sq_add_sq_ne_three x.re x.im (by linear_combination h)
 
 /-- The hermitian line `⟨a⟩` over `ℚ(i)`, for a nonzero rational `a`. -/
 noncomputable abbrev lineQ (a : ℚ) (ha : a ≠ 0) : SignedHermitianSpace E E (starRingEnd E) 1 :=
@@ -104,8 +99,9 @@ theorem not_equivalent_lineQ_one_three :
   have h3 : ((3 : ℚ) : E) = 3 := by norm_num
   rw [h3] at h
   simp only [star_one, mul_one, Rat.cast_one] at h
-  apply star_mul_self_ne_three (3 * c)
-  rw [star_mul', hs]
+  apply norm_ne_three (3 * c)
+  apply (algebraMap ℚ E).injective
+  rw [QuadraticAlgebra.algebraMap_norm_eq_mul_star, star_mul', hs, map_ofNat]
   linear_combination 3 * h
 
 /-- **The trace forms `x² + y²` and `3x² + 3y²` are not equivalent over `ℚ`**: the second
