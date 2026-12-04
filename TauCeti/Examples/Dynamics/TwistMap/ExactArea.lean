@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.TwistMap.ExactArea
 public import TauCeti.Examples.Dynamics.TwistMap.Exact
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Exact maps preserve area: checks
@@ -52,7 +53,7 @@ theorem det_fderiv_standardMap (ε : ℝ) (p : ℝ × ℝ) : (fderiv ℝ (standa
 /-- The shifted shear has Jacobian determinant `1` for every shift `c`, though it is exact only
 for `c = 0`. -/
 example (c : ℝ) (p : ℝ × ℝ) : (fderiv ℝ (shiftedShear c) p).det = 1 := by
-  rw [(hasFDerivAt_shiftedShear c p).fderiv, ContinuousLinearMap.det_prod_real]
+  rw [(hasFDerivAt_shiftedShear c p).fderiv, ContinuousLinearMap.det, LinearMap.det_finTwoProd]
   simp
 
 end TauCeti.Examples.TwistMapExactArea

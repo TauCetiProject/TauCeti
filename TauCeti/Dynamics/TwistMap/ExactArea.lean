@@ -9,8 +9,7 @@ public import TauCeti.Dynamics.TwistMap.Exact
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.LinearAlgebra.Basis.Fin
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Exact maps of the strip preserve area
@@ -41,21 +40,6 @@ public section
 open Set Filter Topology
 
 namespace TauCeti
-
-/-- The determinant of a linear endomorphism `L` of `ℝ × ℝ` is
-`(L e₁)₁ (L e₂)₂ − (L e₁)₂ (L e₂)₁`. -/
-theorem _root_.ContinuousLinearMap.det_prod_real (L : ℝ × ℝ →L[ℝ] ℝ × ℝ) :
-    L.det = (L (1, 0)).1 * (L (0, 1)).2 - (L (1, 0)).2 * (L (0, 1)).1 := by
-  rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (Module.Basis.finTwoProd ℝ),
-    Matrix.det_fin_two]
-  simp [LinearMap.toMatrix_apply, Module.Basis.finTwoProd_zero, Module.Basis.finTwoProd_one]
-  ring
-
-/-- A linear form `L` on `ℝ × ℝ` is `u ↦ u₁ L(e₁) + u₂ L(e₂)`. -/
-theorem _root_.ContinuousLinearMap.apply_prod_real (L : ℝ × ℝ →L[ℝ] ℝ) (u : ℝ × ℝ) :
-    L u = u.1 * L (1, 0) + u.2 * L (0, 1) := by
-  conv_lhs => rw [show u = u.1 • ((1 : ℝ), (0 : ℝ)) + u.2 • ((0 : ℝ), (1 : ℝ)) by ext <;> simp]
-  rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
 
 /-- **Exact maps preserve area.** Let `F` be exact for the primitive `λ = g dx` on the open strip
 `ℝ × J`, of class `C²` at every point of the strip, mapping the strip into itself, with `g`
@@ -89,9 +73,11 @@ theorem IsExactForPrimitive.fderiv_snd_mul_det {ℓ : ℝ} {J : Set ℝ} {F : �
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.compL_apply,
     smul_eq_mul, fst, ContinuousLinearMap.coe_fst', zero_apply, mul_zero, zero_add, add_zero,
     mul_one] at hsymm
-  rw [hF2sym, ContinuousLinearMap.apply_prod_real (fderiv ℝ g (F p)) (fderiv ℝ F p (1, 0)),
-    ContinuousLinearMap.apply_prod_real (fderiv ℝ g (F p)) (fderiv ℝ F p (0, 1))] at hsymm
-  rw [ContinuousLinearMap.det_prod_real]
-  linear_combination -hsymm
+  rw [hF2sym] at hsymm
+  have hw := LinearMap.det_mul_wedge_finTwoProd (fderiv ℝ F p : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ)
+    (fst : (ℝ × ℝ) →ₗ[ℝ] ℝ) (fderiv ℝ g (F p) : (ℝ × ℝ) →ₗ[ℝ] ℝ)
+  simp only [ContinuousLinearMap.coe_coe, fst, ContinuousLinearMap.coe_fst'] at hw
+  rw [ContinuousLinearMap.det]
+  linear_combination -hsymm + hw
 
 end TauCeti
