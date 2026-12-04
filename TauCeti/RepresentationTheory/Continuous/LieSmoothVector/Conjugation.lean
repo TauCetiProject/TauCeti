@@ -44,8 +44,6 @@ theorem IsLieSmoothVector.map_of_contMDiff_conjugation {v : V}
   funext g
   have hinv : π g⁻¹ (π g v) = v := by
     simpa only [inv_inv] using ContRepresentation.apply_inv_apply 𝕜 V π g⁻¹ v
-  -- Scalar restriction preserves evaluations; multiplication is composition.
-  change π g (B v) = π g (B (π g⁻¹ (π g v)))
-  rw [hinv]
+  simp [R, hinv]
 
 end ContRepresentation
