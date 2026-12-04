@@ -34,7 +34,8 @@ open scoped ENNReal NNReal ProbabilityTheory unitInterval
 
 namespace TauCeti.Probability
 
-/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`. -/
+/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`.
+This is the zero-field Ising single-site law. -/
 noncomputable def rademacherMeasure : Measure ℝ :=
   Ber((-1 : ℝ), 1, ⟨(1 / 2 : ℝ), by constructor <;> norm_num⟩)
 
@@ -46,6 +47,14 @@ theorem rademacherMeasure_eq :
   congr 2
   · ext
     norm_num
+
+/-- The mass of a set is the sum of the half-masses of the spins it contains. -/
+@[simp low] theorem rademacherMeasure_apply {s : Set ℝ} :
+    rademacherMeasure s = s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) (-1) +
+      s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) 1 := by
+  rw [rademacherMeasure_eq]
+  simp only [_root_.add_apply, _root_.smul_apply, Measure.dirac_apply, ENNReal.smul_def]
+  by_cases hn : (-1 : ℝ) ∈ s <;> by_cases hp : (1 : ℝ) ∈ s <;> simp [hn, hp, one_div]
 
 /-- The Rademacher law is a probability measure. -/
 instance : IsProbabilityMeasure rademacherMeasure := by
