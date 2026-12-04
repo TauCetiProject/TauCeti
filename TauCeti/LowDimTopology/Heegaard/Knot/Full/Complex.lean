@@ -340,6 +340,16 @@ theorem fullGradedComplexIsoOfLinearEquiv_hom_f
         eqToHom (hX m).symm :=
   (rfl)
 
+/-- The inverse of the isomorphism with `C` is `(e m).symm` in degree `m`. -/
+@[simp]
+theorem fullGradedComplexIsoOfLinearEquiv_inv_f
+    (e : ∀ m : ℤ, H.fullGradedPiece gr (m : ℚ) ≃ₗ[ZMod 2] V m)
+    (he : ∀ m c, e m (fullGradedDifferential hgr m c) = δ m (e (m + 1) c)) (m : ℤ) :
+    (fullGradedComplexIsoOfLinearEquiv hgr hsq hX hd e he).inv.f m =
+      eqToHom (hX m) ≫ ModuleCat.ofHom (e m).symm.toLinearMap ≫
+        eqToHom (fullGradedComplex_X hgr hsq m).symm :=
+  (rfl)
+
 include hd in
 /-- The isomorphism of the subcomplex cut out by `F` with a chain complex `C` whose term in degree
 `m` is `V m`, with differentials `δ`, given by `𝔽₂`-linear equivalences `e m` of the chains of `F`
@@ -368,6 +378,17 @@ theorem fullGradedSubcomplexIsoOfLinearEquiv_hom_f (hF : ∀ c ∈ F, H.fullDiff
     (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).hom.f m =
       eqToHom (fullGradedSubcomplex_X hgr hsq hF m) ≫ ModuleCat.ofHom (e m).toLinearMap ≫
         eqToHom (hX m).symm :=
+  (rfl)
+
+/-- The inverse of the isomorphism of the subcomplex with `C` is `(e m).symm` in degree `m`. -/
+@[simp]
+theorem fullGradedSubcomplexIsoOfLinearEquiv_inv_f (hF : ∀ c ∈ F, H.fullDifferential χ c ∈ F)
+    (e : ∀ m : ℤ, ↥(H.fullGradedPiece gr (m : ℚ) ⊓ F) ≃ₗ[ZMod 2] V m)
+    (he : ∀ m c, e m (fullGradedSubcomplexDifferential hgr hF m c) = δ m (e (m + 1) c))
+    (m : ℤ) :
+    (fullGradedSubcomplexIsoOfLinearEquiv hgr hsq hX hd hF e he).inv.f m =
+      eqToHom (hX m) ≫ ModuleCat.ofHom (e m).symm.toLinearMap ≫
+        eqToHom (fullGradedSubcomplex_X hgr hsq hF m).symm :=
   (rfl)
 
 end IsoOfLinearEquiv

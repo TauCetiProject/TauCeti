@@ -369,7 +369,8 @@ split as `B₁ ⊕ B₂`, keeping the variables of the basepoints in `B₁` and 
 `1` in the full differential gives the full differential of the same diagram pointed at the
 basepoints in `B₁` alone: both count the same domains, recording only their multiplicities at the
 basepoints in `B₁`. For a grid diagram, with the `O`-markings in `B₁` and the `X`-markings in
-`B₂`, this is the filtered link Floer differential. -/
+`B₂`, this is the filtered grid differential
+(`TauCeti.GridDiagram.fullDifferential_withBasepoints_comp_domLCongr`). -/
 theorem aevalFullDifferential_sumElim_X_one {χ : Region → ℤ}
     (H : HeegaardRegionSystem n Point Region (B₁ ⊕ B₂)) :
     H.aevalFullDifferential χ (Sum.elim X 1 : B₁ ⊕ B₂ → MvPolynomial B₁ (ZMod 2)) =
