@@ -1,0 +1,304 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+
+/-!
+# One neighbour step lowers the index of the standard lattice
+
+Let `E` be a CM field, `L = Ôⁱ` the standard lattice
+(`NumberField.FiniteAdeleRing.piIntegralAdeles`) in the finite adeles `𝔸_fⁱ`, and
+`γ ∈ G_f` an element of the finite adelic unitary group
+(`TauCeti.finiteAdelicUnitaryGroup`). The *lattice index* of `γ` is
+`[L : L ∩ γ⁻¹L]`, expressed here as the relative index
+(`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice`) of the preimage of `L` under
+`γ` in `L`.
+
+The main result is the neighbour index-drop inequality: if `z ∈ L`, if `γ z` is
+a neighbour vector at a finite place `w`, and if `ρ ∈ G_f` maps the neighbour of
+`γ z` into `L` (`TauCeti.finiteAdelicUnitaryGroup.MapsNeighbor`), then one
+neighbour step divides the index by at least the norm `q_w` of the place:
+`q_w · [L : L ∩ (ργ)⁻¹L] ≤ [L : L ∩ γ⁻¹L]`
+(`TauCeti.finiteAdelicUnitaryGroup.absNorm_mul_relIndexLattice_le`). The proof
+counts cosets: the `q_w` multiples of `z` by representatives of the residue
+field `k_w` at `w` lie in `L ∩ (ργ)⁻¹L` and are pairwise distinct modulo
+`L ∩ γ⁻¹L`. The neighbour step itself is the one of Kneser's neighbour method, as
+presented by Greenberg and Voight.
+
+## References
+
+* M. Kneser, *Klassenzahlen definiter quadratischer Formen*, Arch. Math. 8 (1957), 241–250.
+* M. Greenberg, J. Voight, *Lattice methods for algebraic modular forms on classical groups*, in
+  *Computations with Modular Forms*, Contrib. Math. Comput. Sci. 6, Springer (2014), 147–179, §5.
+
+## Attribution
+
+Adapted from `New.SiegelWeil.q_mul_norm_finMultiplier_mul_sq_le` in
+`src/Lib/SiegelWeil/NeighbourLattices.lean` of [ShortProof]
+(https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+Anthropic, PBC): the coset-counting argument, the use of residue-field
+representatives and the tower law for relative indices follow that proof, with
+`|Δ_f(g)|²` replaced throughout by the relative index
+`[L : L ∩ g⁻¹L]`.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField NumberField.IsCMField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti.finiteAdelicUnitaryGroup
+
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+
+/-- The **lattice index** `[L : L ∩ g⁻¹L]` of an element `g` of the finite adelic
+unitary group, where `L = Ôⁱ` is the standard lattice
+(`NumberField.FiniteAdeleRing.piIntegralAdeles`): the relative index in `L` of
+the preimage of `L` under the action of `g`. -/
+def relIndexLattice (g : finiteAdelicUnitaryGroup E ι) : ℕ :=
+  ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+    (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)
+
+/-- The lattice index of `g` is the relative index in `L` of the preimage of
+`L` under `g`. -/
+theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
+    relIndexLattice g =
+      ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
+        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
+  rfl
+
+/-- A vector lies in the preimage of the standard lattice under `g` exactly when
+its image under `g` is integral in every coordinate. -/
+theorem mem_comap_piIntegralAdeles {g : finiteAdelicUnitaryGroup E ι} {a : ι → 𝔸ᶠ[E]} :
+    a ∈ (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ↔
+      ∀ i, (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ a) i ∈
+        FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
+    FiniteAdeleRing.mem_piIntegralAdeles]
+
+/-- The lattice index of `g` is `1` exactly when `g` lies in the integral
+subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
+integral entries, equivalently when `g` maps `L` into itself. -/
+theorem relIndexLattice_eq_one_iff {g : finiteAdelicUnitaryGroup E ι} :
+    relIndexLattice g = 1 ↔ g ∈ integralAdelicUnitaryGroup E ι := by
+  rw [relIndexLattice_def, AddSubgroup.relIndex_eq_one, mem_integralAdelicUnitaryGroup_iff]
+  constructor
+  · intro h i j
+    have hs : (Pi.single j 1 : ι → 𝔸ᶠ[E]) ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+      rw [FiniteAdeleRing.mem_piIntegralAdeles]
+      intro k
+      by_cases hk : k = j <;> simp [hk]
+    simpa [Matrix.mulVec_single_one] using mem_comap_piIntegralAdeles.1 (h hs) i
+  · intro h a ha
+    rw [mem_comap_piIntegralAdeles]
+    intro i
+    rw [Matrix.mulVec, dotProduct]
+    exact sum_mem fun j _ ↦ mul_mem (h i j) (FiniteAdeleRing.mem_piIntegralAdeles.1 ha j)
+
+/-- The lattice index of the identity is `1`: the identity lies in `K₀`. -/
+@[simp]
+theorem relIndexLattice_one : relIndexLattice (1 : finiteAdelicUnitaryGroup E ι) = 1 :=
+  relIndexLattice_eq_one_iff.2 (one_mem _)
+
+/-! ### Finiteness of the lattice index -/
+
+/-- **The lattice index is finite.** For every `g ∈ G_f`, the index
+`[L : L ∩ g⁻¹L]` is nonzero: the preimage of the open lattice `L` under the
+continuous map `v ↦ g v` is open, and an open additive subgroup has finite
+index in the compact additive subgroup `L`. -/
+theorem relIndexLattice_ne_zero (g : finiteAdelicUnitaryGroup E ι) :
+    relIndexLattice g ≠ 0 := by
+  rw [relIndexLattice_def]
+  refine AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact
+    ((FiniteAdeleRing.isOpen_piIntegralAdeles _ _ _).preimage
+      (continuous_const.matrix_mulVec continuous_id)) ?_
+  rw [FiniteAdeleRing.coe_piIntegralAdeles]
+  exact isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
+
+/-! ### The neighbour index drop -/
+
+omit [DecidableEq ι] in
+/-- If a local integer `d` at `w` multiplies a neighbour vector `x` at `w` into
+the standard lattice `L`, then `d` lies in the maximal ideal: its residue is
+`0`. -/
+private theorem residue_eq_zero_of_single_smul_mem
+    {w : HeightOneSpectrum (𝓞 E)} {x : ι → 𝔸ᶠ[E]} (hx : w.IsNeighborVector x)
+    {d : w.adicCompletion E} (hd : d ∈ w.adicCompletionIntegers E)
+    (h : FiniteAdeleRing.single E w d • x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) :
+    IsLocalRing.residue (w.adicCompletionIntegers E) ⟨d, hd⟩ = 0 := by
+  obtain ⟨k, hk⟩ := hx.exists_valued_eq
+  have hval : Valued.v (((FiniteAdeleRing.single E w d • x) k) w) ≤ 1 :=
+    (mem_adicCompletionIntegers _ _ _).1
+      ((FiniteAdeleRing.mem_integralAdeles.1
+        ((FiniteAdeleRing.mem_piIntegralAdeles.1 h) k)) w)
+  have happly : ((FiniteAdeleRing.single E w d • x) k) w = d * x k w := by
+    simp [Pi.smul_apply, smul_eq_mul, FiniteAdeleRing.mul_apply]
+  rw [happly, Valuation.map_mul, hk] at hval
+  have hle : Valued.v d ≤ WithZero.exp (-1 : ℤ) := by
+    rw [← WithZero.inv_exp, ← one_mul (WithZero.exp (1 : ℤ))⁻¹]
+    exact (le_mul_inv_iff₀ WithZero.exp_pos).2 hval
+  have hd1 : Valued.v d < 1 :=
+    hle.trans_lt (WithZero.exp_lt_one_iff.2 (by norm_num))
+  rw [IsLocalRing.residue_eq_zero_iff]
+  exact (Valuation.mem_maximalIdeal_iff _ _).2 hd1
+
+/-- If `ρ` maps the neighbour of `γ z` into `L`, then `L ∩ γ⁻¹L ⊆ L ∩ (ργ)⁻¹L`:
+the neighbour condition on `γ z` transports along `ρ`. -/
+private theorem comap_inf_le_of_mapsNeighbor {γ ρ : finiteAdelicUnitaryGroup E ι}
+    {z : ι → 𝔸ᶠ[E]} (hz : z ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)
+    (hρ : MapsNeighbor ρ (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z)) :
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ⊓
+      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι ≤
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        ((((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
+          ((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])).mulVecLin.toAddMonoidHom) ⊓
+      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  intro a ha
+  obtain ⟨hγa, haL⟩ := AddSubgroup.mem_inf.1 ha
+  refine AddSubgroup.mem_inf.2 ⟨?_, haL⟩
+  rw [AddSubgroup.mem_comap] at hγa ⊢
+  simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply] at hγa ⊢
+  rw [FiniteAdeleRing.mem_piIntegralAdeles] at hγa ⊢
+  intro i
+  rw [← Matrix.mulVec_mulVec]
+  refine hρ.mulVec_mem_of_star_dotProduct_mem _ hγa ?_ i
+  rw [Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
+    (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp γ.property) z a]
+  exact TauCeti.dotProduct_mem
+    (forall_star_apply_mem_integralAdeles_iff.2 (FiniteAdeleRing.mem_piIntegralAdeles.1 hz))
+    (FiniteAdeleRing.mem_piIntegralAdeles.1 haL)
+
+/-- The residue representatives `single w (σ a) • z` lie in `L ∩ (ργ)⁻¹L`:
+they are integral multiples of `z`, and `ρ` maps the neighbour of `γ z` into
+`L`. -/
+private theorem single_smul_mem_comap_inf {w : HeightOneSpectrum (𝓞 E)}
+    {γ ρ : finiteAdelicUnitaryGroup E ι} {z : ι → 𝔸ᶠ[E]}
+    (hz : z ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)
+    (hρ : MapsNeighbor ρ (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z))
+    (σ : IsLocalRing.ResidueField (w.adicCompletionIntegers E) → w.adicCompletionIntegers E)
+    (a : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :
+    FiniteAdeleRing.single E w ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E) • z ∈
+      (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+          ((((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
+            ((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])).mulVecLin.toAddMonoidHom) ⊓
+        FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  have hcÔ : FiniteAdeleRing.single E w
+        ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E) ∈
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+    FiniteAdeleRing.single_mem_integralAdeles w (SetLike.coe_mem (σ a))
+  refine AddSubgroup.mem_inf.2 ⟨?_, ?_⟩
+  · rw [AddSubgroup.mem_comap]
+    simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply, Matrix.mulVec_smul]
+    rw [FiniteAdeleRing.mem_piIntegralAdeles]
+    intro i
+    rw [← Matrix.mulVec_mulVec, Pi.smul_apply, smul_eq_mul]
+    exact mul_mem hcÔ (hρ.mulVec_mem i)
+  · rw [FiniteAdeleRing.mem_piIntegralAdeles]
+    intro i
+    rw [Pi.smul_apply, smul_eq_mul]
+    exact mul_mem hcÔ ((FiniteAdeleRing.mem_piIntegralAdeles.1 hz) i)
+
+/-- Two residue representatives whose difference lies in `L ∩ γ⁻¹L` have the
+same residue: their difference is a multiple of the neighbour vector `γ z` by
+a local integer, which forces the residue of that integer to vanish. -/
+private theorem residue_eq_of_sub_mem_comap_inf {w : HeightOneSpectrum (𝓞 E)}
+    {γ : finiteAdelicUnitaryGroup E ι} {z : ι → 𝔸ᶠ[E]}
+    (hx : w.IsNeighborVector (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z))
+    {σ : IsLocalRing.ResidueField (w.adicCompletionIntegers E) → w.adicCompletionIntegers E}
+    (hσ : Function.RightInverse σ (IsLocalRing.residue (w.adicCompletionIntegers E)))
+    {a a' : IsLocalRing.ResidueField (w.adicCompletionIntegers E)}
+    (h : -(FiniteAdeleRing.single E w
+          ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E) • z) +
+        FiniteAdeleRing.single E w
+          ((σ a' : w.adicCompletionIntegers E) : w.adicCompletion E) • z ∈
+      (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+          (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ⊓
+        FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) : a = a' := by
+  set c : w.adicCompletion E := ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E)
+  set c' : w.adicCompletion E := ((σ a' : w.adicCompletionIntegers E) : w.adicCompletion E)
+  set A : Matrix ι ι 𝔸ᶠ[E] := ((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])
+  obtain ⟨hγdiff, -⟩ := AddSubgroup.mem_inf.1 h
+  rw [AddSubgroup.mem_comap] at hγdiff
+  simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply] at hγdiff
+  have h1 : A *ᵥ (-(FiniteAdeleRing.single E w c • z) + FiniteAdeleRing.single E w c' • z) =
+      FiniteAdeleRing.single E w (c' - c) • (A *ᵥ z) := by
+    rw [map_sub, Matrix.mulVec_add, Matrix.mulVec_neg, Matrix.mulVec_smul, Matrix.mulVec_smul,
+      sub_smul, sub_eq_add_neg, add_comm]
+  rw [h1] at hγdiff
+  have hres := residue_eq_zero_of_single_smul_mem hx
+    (sub_mem (SetLike.coe_mem (σ a')) (SetLike.coe_mem (σ a))) hγdiff
+  have hsub : (⟨c' - c, sub_mem (SetLike.coe_mem (σ a')) (SetLike.coe_mem (σ a))⟩ :
+      w.adicCompletionIntegers E) = σ a' - σ a := by
+    ext
+    simp [c, c']
+  rw [hsub, map_sub, hσ, hσ, sub_eq_zero] at hres
+  exact hres.symm
+
+/-- **One neighbour step lowers the index.** Let `z ∈ L`, let
+`γ z` be a neighbour vector at a finite place `w`, and let `ρ ∈ G_f` map the
+neighbour of `γ z` into `L`. Then
+`q_w · [L : L ∩ (ργ)⁻¹L] ≤ [L : L ∩ γ⁻¹L]`, where `q_w` is the absolute norm
+of `w`, the order of its residue field. -/
+theorem absNorm_mul_relIndexLattice_le {w : HeightOneSpectrum (𝓞 E)}
+    {γ ρ : finiteAdelicUnitaryGroup E ι} {z : ι → 𝔸ᶠ[E]}
+    (hz : z ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)
+    (hx : w.IsNeighborVector (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z))
+    (hρ : MapsNeighbor ρ (((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z)) :
+    w.asIdeal.absNorm * relIndexLattice (ρ * γ) ≤ relIndexLattice γ := by
+  classical
+  set L := FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι
+  set Aγ : Matrix ι ι 𝔸ᶠ[E] := ((γ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) with hAγ
+  set Aρ : Matrix ι ι 𝔸ᶠ[E] := ((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) with hAρ
+  set H : AddSubgroup (ι → 𝔸ᶠ[E]) := L.comap Aγ.mulVecLin.toAddMonoidHom ⊓ L with hH
+  set K : AddSubgroup (ι → 𝔸ᶠ[E]) := L.comap (Aρ * Aγ).mulVecLin.toAddMonoidHom ⊓ L with hK
+  have hAργ : (((ρ * γ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+      Aρ * Aγ := by
+    rw [hAρ, hAγ, Subgroup.coe_mul, Units.val_mul]
+  have hHrel : H.relIndex L = relIndexLattice γ := by
+    rw [hH, AddSubgroup.inf_relIndex_right, relIndexLattice_def]
+  have hKrel : K.relIndex L = relIndexLattice (ρ * γ) := by
+    have h1 : K.relIndex L = (L.comap
+        (((ρ * γ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) :
+          Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex L := by
+      rw [hK, AddSubgroup.inf_relIndex_right, hAργ]
+    rw [h1, relIndexLattice_def]
+  have h_le : H ≤ K := comap_inf_le_of_mapsNeighbor (E := E) hz hρ
+  have h_tower : H.relIndex K * K.relIndex L = H.relIndex L :=
+    AddSubgroup.relIndex_mul_relIndex H K L h_le inf_le_right
+  have h_fin : Finite (K ⧸ H.addSubgroupOf K) :=
+    Nat.finite_of_card_ne_zero (left_ne_zero_of_mul (h_tower.trans_ne (by
+      rw [hHrel]; exact relIndexLattice_ne_zero γ)))
+  obtain ⟨σ, hσ⟩ := (IsLocalRing.residue_surjective
+    (R := w.adicCompletionIntegers E)).hasRightInverse
+  have h_mem (a : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :
+      FiniteAdeleRing.single E w ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E) • z ∈
+        K := single_smul_mem_comap_inf (E := E) hz hρ σ a
+  let classOf (a : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :
+      K ⧸ H.addSubgroupOf K :=
+    QuotientAddGroup.mk ⟨FiniteAdeleRing.single E w
+      ((σ a : w.adicCompletionIntegers E) : w.adicCompletion E) • z, h_mem a⟩
+  have h_inj : Function.Injective classOf := by
+    intro a a' h_eq
+    exact residue_eq_of_sub_mem_comap_inf (E := E) hx hσ
+      (AddSubgroup.mem_addSubgroupOf.1 (QuotientAddGroup.eq.1 h_eq))
+  have h_card : w.asIdeal.absNorm ≤ H.relIndex K := by
+    rw [← w.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := E)]
+    exact Nat.card_le_card_of_injective classOf h_inj
+  rw [← hHrel, ← hKrel, ← h_tower]
+  exact Nat.mul_le_mul_right _ h_card
+
+end TauCeti.finiteAdelicUnitaryGroup
