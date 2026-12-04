@@ -32,6 +32,8 @@ fixing `v_i`.
   representations is finitely generated.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
+* `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
+  if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.directSumToModule_surjective_of_span_eq_top`: intertwining
   maps whose ranges contain a generating family of `V` give a surjection from their direct sum.
 * `Representation.exists_surjective_of_finite_asModule`: a finitely generated representation
@@ -96,7 +98,7 @@ instance finite_asModule_ofMulAction_quotient {G : Type*} [Group G] (U : Subgrou
   inferInstance
 
 /-- An intertwiner is surjective if its range contains a set of group algebra generators. -/
-theorem IntertwiningMap.span_eq_top_surjective {ι : Type*} (f : IntertwiningMap σ ρ)
+theorem IntertwiningMap.surjective_of_span_eq_top {ι : Type*} (f : IntertwiningMap σ ρ)
     {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
     (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
   refine (equivLinearMapAsModule_surjective_iff f).1 ?_
@@ -116,7 +118,7 @@ theorem IntertwiningMap.directSumToModule_surjective_of_span_eq_top {ι : Type*}
     {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
     (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range (f i)) :
     Function.Surjective (directSumToModule f) := by
-  apply (directSumToModule f).span_eq_top_surjective hs
+  apply (directSumToModule f).surjective_of_span_eq_top hs
   intro i
   obtain ⟨v, hv⟩ := hf i
   exact ⟨DirectSum.lof A ι V' i v, (directSumToModule_lof ..).trans hv⟩

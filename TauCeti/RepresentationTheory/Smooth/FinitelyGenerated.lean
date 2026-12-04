@@ -40,10 +40,10 @@ generation passes to finite direct sums and quotients.
 * `OpenSubgroup.exists_compactInduction_surjective_of_finite`: given a compact open subgroup,
   a finitely generated smooth representation is a quotient of compact induction from a compact
   open subgroup contained in it, with finitely generated trivial coefficients.
-* `Representation.exists_compactInduction_surjective_of_finite`: when the group
-  has a compact open subgroup and the representation is torsion over a Noetherian ring of dimension
-  at most one, the coefficients can be taken of finite length. These quotients supply finite-length
-  inducing data for finiteness and presentation arguments.
+* `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`:
+  when the group has a compact open subgroup and the representation is torsion over a Noetherian
+  ring of dimension at most one, the coefficients can be taken of finite length. These quotients
+  supply finite-length inducing data for finiteness and presentation arguments.
 
 ## References
 
@@ -130,7 +130,7 @@ theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
       ((mem_invariants _ _).1 (hS x.property) g).symm
   let F := f.compactInductionLift U.isOpen
   refine ⟨U, inf_le_left, hU, S, Module.Finite.span_of_finite A (Set.finite_range v),
-    F, F.span_eq_top_surjective hs fun i ↦ ?_⟩
+    F, F.surjective_of_span_eq_top hs fun i ↦ ?_⟩
   exact f.mem_range_compactInductionLift U.isOpen
     (IsSmooth.isOpen_stabilizer (ρ := trivial A (U : Subgroup G) S)
       ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩)
@@ -138,7 +138,8 @@ theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
 /-- If `G` admits a compact open subgroup, a smooth torsion representation of finite type
 over the group algebra of a Noetherian ring of dimension at most one is a quotient of
 compact induction from a compact open subgroup acting trivially on a finite-length module. -/
-theorem exists_compactInduction_surjective_of_finite [IsNoetherianRing A]
+theorem exists_compactInduction_surjective_isFiniteLength_of_isTorsion
+    [IsNoetherianRing A]
     [Ring.KrullDimLE 1 A] [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
     (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (ht : Module.IsTorsion A V) :
     ∃ (U : OpenSubgroup G) (S : Submodule A V), IsCompact (U : Set G) ∧ IsFiniteLength A S ∧
