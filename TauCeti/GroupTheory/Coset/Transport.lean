@@ -12,8 +12,9 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 /-!
 # Transport of coset representatives under translations
 
-This file provides two basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`:
+This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`:
 
+* `QuotientGroup.mk_mul_left_eq`: left multiplication preserves equality of left cosets.
 * `QuotientGroup.exists_mk_mul_eq_mk_mul_of_commute`: transports a coset equality `(y : G ⧸ K) = x`
   along right translations by `β : A →* G` when every `κ ∈ K` factors as `β c * κ'` with
   `β c ∈ K` and `κ'` centralizing `β(A)`.
@@ -30,6 +31,12 @@ This file provides two basic lemmas on left cosets `G ⧸ K` of a subgroup `K �
 -/
 
 public section
+
+/-- Left multiplication on `G` preserves equality of left cosets in `G ⧸ K`. -/
+theorem QuotientGroup.mk_mul_left_eq {G : Type*} [Group G] {K : Subgroup G}
+    (g : G) {a b : G} (h : (a : G ⧸ K) = b) :
+    ((g * a : G) : G ⧸ K) = (g * b : G) := by
+  simpa [← MulAction.Quotient.smul_coe, smul_eq_mul] using congrArg (g • ·) h
 
 /-- Transport of a coset representative `(y : G ⧸ K) = x` along right translations by
 `β : A →* G` when every `κ ∈ K` factors as `β c * κ'` with `β c ∈ K` and `κ'` commuting with the
@@ -56,9 +63,7 @@ theorem QuotientGroup.exists_mk_mul_eq_mul_left_iff
   constructor
   · rintro ⟨γ₁, h₁, hx⟩
     refine ⟨γ⁻¹ * γ₁, h₁, ?_⟩
-    simpa [← MulAction.Quotient.smul_coe, smul_eq_mul, mul_assoc] using
-      congrArg ((i γ)⁻¹ • ·) hx
+    simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ)⁻¹ hx
   · rintro ⟨γ₀, h₀, hx⟩
     refine ⟨γ * γ₀, h₀, ?_⟩
-    simpa [← MulAction.Quotient.smul_coe, smul_eq_mul, mul_assoc] using
-      congrArg (i γ • ·) hx
+    simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ) hx

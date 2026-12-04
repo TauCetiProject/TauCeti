@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.RepresentationTheory.Basic
 import Mathlib.GroupTheory.Coset.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.GroupTheory.Coset.Transport
 
@@ -93,29 +92,25 @@ noncomputable def cosetExtension (f : ι → W) (x : G) : W :=
 @[simp]
 theorem cosetExtension_zero (x : G) :
     ξ.cosetExtension i j K 0 x = 0 := by
-  simp only [cosetExtension, Pi.zero_apply, map_zero, ← Pi.zero_def]
-  exact congrFun
-    (map_zero (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K)))
-    (x : G ⧸ K)
+  simp only [cosetExtension, Pi.zero_apply, map_zero]
+  exact congrFun (Function.extend_zero _) _
 
 /-- `cosetExtension` is additive in `f`. -/
 @[simp]
 theorem cosetExtension_add (f g : ι → W) (x : G) :
     ξ.cosetExtension i j K (f + g) x =
       ξ.cosetExtension i j K f x + ξ.cosetExtension i j K g x := by
-  simpa [cosetExtension, Pi.add_def, map_add] using congrFun
-    (map_add (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
-      (fun p ↦ ξ p.fst (f p.snd)) (fun p ↦ ξ p.fst (g p.snd)))
-    (x : G ⧸ K)
+  simpa [cosetExtension, Pi.add_def, map_add] using
+    congrFun (Function.extend_add (fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
+      (fun p ↦ ξ p.fst (f p.snd)) (fun p ↦ ξ p.fst (g p.snd)) 0 0) (x : G ⧸ K)
 
 /-- `cosetExtension` is `R`-homogeneous in `f`. -/
 @[simp]
 theorem cosetExtension_smul (r : R) (f : ι → W) (x : G) :
     ξ.cosetExtension i j K (r • f) x = r • ξ.cosetExtension i j K f x := by
-  simpa [cosetExtension, Pi.smul_def, map_smul] using congrFun
-    (map_smul (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
-      r (fun p ↦ ξ p.fst (f p.snd)))
-    (x : G ⧸ K)
+  simpa [cosetExtension, Pi.smul_def, map_smul] using
+    congrFun (Function.extend_smul r (fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
+      (fun p ↦ ξ p.fst (f p.snd)) 0) (x : G ⧸ K)
 
 /-- `cosetExtension` is right `K`-invariant. -/
 @[simp]
@@ -156,8 +151,7 @@ theorem cosetExtension_mul_left (f : ι → W) (hcompat : ξ.CosetCompatible i j
   by_cases hx : ∃ (γ₀ : Γ) (h₀ : ι), ((i γ₀ * j h₀ : G) : G ⧸ K) = x
   · obtain ⟨γ₀, h₀, hx₀⟩ := hx
     have hmul : ((i (γ * γ₀) * j h₀ : G) : G ⧸ K) = (i γ * x : G) := by
-      simpa [← MulAction.Quotient.smul_coe, smul_eq_mul, mul_assoc] using
-        congrArg (i γ • ·) hx₀
+      simpa [mul_assoc] using QuotientGroup.mk_mul_left_eq (i γ) hx₀
     rw [ξ.cosetExtension_eq_of_mk_eq i j K f hcompat hmul,
       ξ.cosetExtension_eq_of_mk_eq i j K f hcompat hx₀]
     simp [map_mul]
