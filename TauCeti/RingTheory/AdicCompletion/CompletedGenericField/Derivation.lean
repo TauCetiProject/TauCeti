@@ -239,6 +239,13 @@ noncomputable def completedGenericFieldDerivation
     (((Algebra.linearMap (genericLocalRing π) (completedGenericIntegers π)).compDer
       D).compAlgebraMap A)
 
+/-- The extension of a derivation of the generic local ring maps the valuation ring into itself. -/
+theorem valuation_completedGenericFieldDerivation_le_one
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+    {x : completedGenericField π hπ} (hx : Valued.v x ≤ 1) :
+    Valued.v (completedGenericFieldDerivation π hπ D x) ≤ 1 :=
+  valuation_completedGenericFieldDerivationLift_le_one π hπ _ hx
+
 /-- On the valuation ring, the derivation of the completed generic field is the derivation of the
 completed generic ring. -/
 @[simp]
