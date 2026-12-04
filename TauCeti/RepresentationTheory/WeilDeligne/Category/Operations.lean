@@ -95,42 +95,23 @@ instance : HasBinaryBiproducts (WeilDeligneCat.{u} E W deg q) where
 
 variable {X Y}
 
-/-- The morphism into the direct sum given by a pair of morphisms acts componentwise. -/
+/-- The morphism into the direct sum given by a pair of morphisms is their pairing
+`WeilDeligneParameter.Hom.prod`. -/
 @[simp]
-theorem isBilimitProdBicone_lift_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : Z ⟶ X)
-    (g : Z ⟶ Y) (z : Z) :
-    Hom.hom (X := Z) (Y := (prodBicone X Y).pt)
-      ((isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g)) z = (f.hom z, g.hom z) := by
-  have h₁ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.left⟩) z
-  have h₂ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.right⟩) z
-  rw [CategoryTheory.comp_apply] at h₁ h₂
-  simp only [BinaryBicone.toCone_π_app_left, BinaryBicone.toCone_π_app_right, BinaryFan.mk_fst,
-    BinaryFan.mk_snd] at h₁ h₂
-  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cone point's carrier.
-  exact Prod.ext ((prodBicone_fst_hom_apply X Y _).symm.trans h₁)
-    ((prodBicone_snd_hom_apply X Y _).symm.trans h₂)
+theorem isBilimitProdBicone_lift {Z : WeilDeligneCat.{u} E W deg q} (f : Z ⟶ X) (g : Z ⟶ Y) :
+    (isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g) = ofHom (f.hom.prod g.hom) :=
+  ((isBilimitProdBicone X Y).isLimit.uniq (BinaryFan.mk f g) _ fun
+    | ⟨.left⟩ => hom_ext (WeilDeligneParameter.Hom.fst_comp_prod f.hom g.hom)
+    | ⟨.right⟩ => hom_ext (WeilDeligneParameter.Hom.snd_comp_prod f.hom g.hom)).symm
 
-/-- The morphism out of the direct sum given by a pair of morphisms adds the images of the two
-components. -/
+/-- The morphism out of the direct sum given by a pair of morphisms is their copairing
+`WeilDeligneParameter.Hom.coprod`. -/
 @[simp]
-theorem isBilimitProdBicone_desc_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Z)
-    (g : Y ⟶ Z) (x : X × Y) :
-    Hom.hom (X := (prodBicone X Y).pt) (Y := Z)
-      ((isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)) x =
-        f.hom x.1 + g.hom x.2 := by
-  have h₁ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.left⟩) x.1
-  have h₂ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.right⟩) x.2
-  rw [CategoryTheory.comp_apply] at h₁ h₂
-  simp only [BinaryBicone.toCocone_ι_app_left, BinaryBicone.toCocone_ι_app_right,
-    BinaryCofan.mk_inl, BinaryCofan.mk_inr] at h₁ h₂
-  rw [← h₁, ← h₂, ← map_add]
-  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cocone point's carrier.
-  exact congrArg _ ((congrArg₂ (· + ·) (prodBicone_inl_hom_apply X Y x.1)
-    (prodBicone_inr_hom_apply X Y x.2)).trans (Prod.ext (add_zero x.1) (zero_add x.2))).symm
+theorem isBilimitProdBicone_desc {Z : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g) = ofHom (f.hom.coprod g.hom) :=
+  ((isBilimitProdBicone X Y).isColimit.uniq (BinaryCofan.mk f g) _ fun
+    | ⟨.left⟩ => hom_ext (WeilDeligneParameter.Hom.coprod_comp_inl f.hom g.hom)
+    | ⟨.right⟩ => hom_ext (WeilDeligneParameter.Hom.coprod_comp_inr f.hom g.hom)).symm
 
 variable (X Y)
 
@@ -183,11 +164,9 @@ variable [SeparatelyContinuousMul W] (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : S
 Weil action of each parameter by `χ` and keeps the underlying linear maps of morphisms. -/
 def twist : WeilDeligneCat.{u} E W deg q ⥤ WeilDeligneCat.{u} E W deg q where
   obj X := of (X.param.twist χ hχ)
-  map {X Y} f := ofHom
-    { toLinearMap := f.hom.toLinearMap
-      isIntertwining' w := LinearMap.ext fun v ↦ by
-        simp [WeilDeligneParameter.Hom.map_r_apply]
-      comp_N := by simpa only [WeilDeligneParameter.twist_N] using f.hom.comp_N }
+  map f := ofHom (f.hom.twist χ hχ)
+  map_id _ := hom_ext (WeilDeligneParameter.Hom.twist_id χ hχ)
+  map_comp f g := hom_ext (WeilDeligneParameter.Hom.twist_comp χ hχ g.hom f.hom)
 
 @[simp]
 theorem twist_obj_param (X : WeilDeligneCat.{u} E W deg q) :
@@ -195,14 +174,15 @@ theorem twist_obj_param (X : WeilDeligneCat.{u} E W deg q) :
   rfl
 
 @[simp]
-theorem twist_map_hom_apply {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) (v : X) :
-    ((twist χ hχ).map f).hom v = f.hom v :=
+theorem twist_map {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) :
+    (twist χ hχ).map f = ofHom (f.hom.twist χ hχ) :=
   rfl
 
 -- The naturality and triangle proofs below close by `rfl`: the evaluation lemmas
--- `isoMk_hom_hom_apply` and `twist_map_hom_apply` are stated on `X.carrier`, which is not reducibly
--- the carrier of the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` occurring here, so
--- they do not fire. The `rfl` unfolds only `isoMk`, `twist` and `LinearEquiv.refl`.
+-- `isoMk_hom_hom_apply` and `WeilDeligneParameter.Hom.twist_apply` are stated on `X.carrier`,
+-- which is not reducibly the carrier of the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X`
+-- occurring here, so they do not fire. The `rfl` unfolds only `isoMk`, `twist`, `Hom.twist` and
+-- `LinearEquiv.refl`.
 /-- **Twisting is an auto-equivalence**: the twist by `χ` has inverse the twist by `χ⁻¹`, and
 the unit and counit act as the identity on underlying spaces. -/
 def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W deg q where

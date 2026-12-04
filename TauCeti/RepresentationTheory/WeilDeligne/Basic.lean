@@ -303,6 +303,27 @@ theorem add_comp (f f' : Hom D' D'') (g : Hom D D') : (f + f').comp g = f.comp g
 theorem comp_add (f : Hom D' D'') (g g' : Hom D D') : f.comp (g + g') = f.comp g + f.comp g' :=
   DFunLike.coe_injective (funext fun v ↦ map_add f (g v) (g' v))
 
+instance instSMul : SMul E (Hom D D') :=
+  ⟨fun c f ↦ ⟨⟨c • f.toLinearMap, fun w ↦ by ext; simp [map_r_apply]⟩, by ext; simp [map_N_apply]⟩⟩
+
+@[simp]
+theorem coe_smul (c : E) (f : Hom D D') : ⇑(c • f) = c • ⇑f :=
+  rfl
+
+/-- Morphisms of parameters form an `E`-vector space under pointwise operations. -/
+instance instModule : Module E (Hom D D') :=
+  Function.Injective.module E
+    { toFun := (⇑), map_zero' := coe_zero, map_add' := coe_add : Hom D D' →+ V → V' }
+    DFunLike.coe_injective coe_smul
+
+/-- Precomposition is `E`-linear. -/
+theorem smul_comp (c : E) (f : Hom D' D'') (g : Hom D D') : (c • f).comp g = c • f.comp g :=
+  DFunLike.coe_injective rfl
+
+/-- Postcomposition is `E`-linear. -/
+theorem comp_smul (c : E) (f : Hom D' D'') (g : Hom D D') : f.comp (c • g) = c • f.comp g :=
+  DFunLike.coe_injective (funext fun v ↦ map_smul f c (g v))
+
 end Hom
 
 /-! ### Transport along an equality of Frobenius scalings -/
