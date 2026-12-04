@@ -15,6 +15,7 @@ import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
 # Classical pseudodifferential operators on a manifold
@@ -437,20 +438,10 @@ theorem IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_
     (hP : IsProperlySupported P) {B : ι → Set M} (hB : LocallyFinite B)
     (hgB : ∀ i, tsupport (g i) ⊆ B i) (hgc : ∀ i, HasCompactSupport (g i)) :
     LocallyFinite fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧
-      LinearMap.mulLeft ℂ (g p.1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g p.2) ≠ 0} := by
-  have hgf : LocallyFinite fun i ↦ tsupport (g i) := hB.subset hgB
-  intro x
-  obtain ⟨U, hU, hUf⟩ := hB x
-  -- A pair whose set meets `U` has a first or second index among the finitely many with `Bᵢ`
-  -- meeting `U`, and then finitely many choices of the other index.
-  refine ⟨U, hU, ((hUf.biUnion fun i _ ↦
-    ((hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left hgf (hgc i)).image
-      fun j ↦ (i, j))).union (hUf.biUnion fun j _ ↦
-    ((hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right hgf (hgc j)).image
-      fun i ↦ (i, j)))).subset ?_⟩
-  rintro ⟨i, j⟩ ⟨y, ⟨hyB | hyB, hT⟩, hyU⟩
-  · exact Or.inl (mem_biUnion ⟨y, hyB, hyU⟩ ⟨j, hT, rfl⟩)
-  · exact Or.inr (mem_biUnion ⟨y, hyB, hyU⟩ ⟨i, hT, rfl⟩)
+      LinearMap.mulLeft ℂ (g p.1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g p.2) ≠ 0} :=
+  hB.setOf_mem_union_and
+    (fun i ↦ hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left (hB.subset hgB) (hgc i))
+    fun j ↦ hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right (hB.subset hgB) (hgc j)
 
 end ProperSupport
 

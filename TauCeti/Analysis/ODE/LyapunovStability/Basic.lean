@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.ODE.Transform
+import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
 # Forward solutions and Lyapunov stability
@@ -24,6 +26,9 @@ stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an
 of forward solutions from nearby initial points and from all initial points, respectively.
 `TauCeti.IsGloballyAsymptoticallyStable.isAsymptoticallyStable` derives local asymptotic
 stability from the global condition.
+`TauCeti.IsExponentiallyStable` asks instead for a bound `C e^(-α t) dist x x₀` with `α > 0` on
+the distance of every forward solution from a nearby initial point `x`, and
+`TauCeti.IsExponentiallyStable.isAsymptoticallyStable` shows that it implies asymptotic stability.
 -/
 
 public section
@@ -174,5 +179,60 @@ theorem IsGloballyAsymptoticallyStable.isAsymptoticallyStable
   isAsymptoticallyStable_iff.mpr
     ⟨h.isLyapunovStable, 1, zero_lt_one, fun y _ ↦
       (isGloballyAsymptoticallyStable_iff.mp h).2 y⟩
+
+/-- A point `x₀` is exponentially stable for `f` if there are a radius `δ > 0`, a constant `C`
+and a rate `α > 0` such that from every initial point `x` within `δ` of `x₀` a forward solution
+exists and every forward solution `γ` satisfies `dist (γ t) x₀ ≤ C * exp (-(α * t)) * dist x x₀`
+at all nonnegative times `t`. No sign is imposed on `C`. See Teschl, *Ordinary Differential
+Equations and Dynamical Systems*, §6.5. -/
+def IsExponentiallyStable (f : E → E) (x₀ : E) : Prop :=
+  ∃ δ > 0, ∃ C α : ℝ, 0 < α ∧ ∀ x, dist x x₀ < δ →
+    (forwardSolutions f x).Nonempty ∧
+      ∀ γ ∈ forwardSolutions f x, ∀ t ≥ 0, dist (γ t) x₀ ≤ C * Real.exp (-(α * t)) * dist x x₀
+
+-- Keep this out of the simp set so simplification does not expand stability into quantifiers.
+/-- Exponential stability means that, from every initial point `y` in some ball about `x`,
+forward solutions exist and all of them satisfy one exponential bound
+`C * exp (-(α * t)) * dist y x` with `α > 0`. -/
+theorem isExponentiallyStable_iff :
+    IsExponentiallyStable f x ↔ ∃ δ > 0, ∃ C α : ℝ, 0 < α ∧ ∀ y, dist y x < δ →
+      (forwardSolutions f y).Nonempty ∧
+        ∀ γ ∈ forwardSolutions f y, ∀ t ≥ 0, dist (γ t) x ≤ C * Real.exp (-(α * t)) * dist y x :=
+  Iff.rfl
+
+/-- An exponentially stable point is Lyapunov stable. -/
+theorem IsExponentiallyStable.isLyapunovStable (h : IsExponentiallyStable f x) :
+    IsLyapunovStable f x := by
+  obtain ⟨δ, hδ, C, α, hα, hsol⟩ := isExponentiallyStable_iff.mp h
+  refine isLyapunovStable_iff.mpr fun ε hε ↦
+    ⟨min δ (ε / (|C| + 1)), lt_min hδ (by positivity), fun y hy ↦ ?_⟩
+  obtain ⟨hne, hbound⟩ := hsol y (hy.trans_le (min_le_left _ _))
+  refine ⟨hne, fun γ hγ t ht ↦ ?_⟩
+  have hexp : Real.exp (-(α * t)) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hα.le ht))
+  have hC : C * Real.exp (-(α * t)) ≤ |C| + 1 :=
+    calc C * Real.exp (-(α * t)) ≤ |C| * Real.exp (-(α * t)) :=
+          mul_le_mul_of_nonneg_right (le_abs_self C) (Real.exp_pos _).le
+      _ ≤ |C| * 1 := mul_le_mul_of_nonneg_left hexp (abs_nonneg C)
+      _ ≤ |C| + 1 := by linarith
+  have hd : (|C| + 1) * dist y x < ε :=
+    (lt_div_iff₀' (by positivity)).mp (hy.trans_le (min_le_right _ _))
+  calc dist (γ t) x ≤ C * Real.exp (-(α * t)) * dist y x := hbound γ hγ t ht
+    _ ≤ (|C| + 1) * dist y x := mul_le_mul_of_nonneg_right hC dist_nonneg
+    _ < ε := hd
+
+/-- An exponentially stable point is asymptotically stable. -/
+theorem IsExponentiallyStable.isAsymptoticallyStable (h : IsExponentiallyStable f x) :
+    IsAsymptoticallyStable f x := by
+  obtain ⟨δ, hδ, C, α, hα, hsol⟩ := isExponentiallyStable_iff.mp h
+  refine isAsymptoticallyStable_iff.mpr ⟨h.isLyapunovStable, δ, hδ, fun y hy ↦ ?_⟩
+  obtain ⟨hne, hbound⟩ := hsol y hy
+  refine ⟨hne, fun γ hγ ↦ tendsto_iff_dist_tendsto_zero.mpr ?_⟩
+  have hlim : Tendsto (fun t : ℝ ↦ C * Real.exp (-(α * t)) * dist y x) atTop (𝓝 0) := by
+    have hexp := Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hα)
+    simpa only [Function.comp_def, id, mul_zero, zero_mul] using
+      (hexp.const_mul C).mul_const (dist y x)
+  exact squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg)
+    ((eventually_ge_atTop 0).mono fun t ht ↦ hbound γ hγ t ht) hlim
 
 end TauCeti

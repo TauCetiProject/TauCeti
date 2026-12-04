@@ -78,19 +78,8 @@ theorem basisTw_repr_parabolicEigenSum (a : R) (w : W) :
       if w ∈ cs.parabolic J then a ^ cs.length w else 0 := by
   classical
   let _ := Fintype.ofFinite (cs.parabolic J)
-  have hrepr (v : W) : (basisTw q cs).repr (Tw q cs v) w = if v = w then 1 else 0 := by
-    rw [← coe_basisTw, Module.Basis.repr_self_apply]
   rw [parabolicEigenSum_eq_sum]
-  simp only [map_sum, map_smul]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply, hrepr, smul_eq_mul]
-  by_cases hw : w ∈ cs.parabolic J
-  · rw [ite_eq_left hw, Finset.sum_eq_single (⟨w, hw⟩ : cs.parabolic J)]
-    · simp
-    · intro v _ hv
-      have : (v : W) ≠ w := fun h ↦ hv (Subtype.ext h)
-      simp [this]
-    · simp
-  · simp [hw, show ∀ v : cs.parabolic J, (v : W) ≠ w from fun v h ↦ hw (h ▸ v.property)]
+  exact basisTw_repr_sum_subtype cs (cs.parabolic J : Set W) a w
 
 variable {cs J} in
 /-- The identity PBW coefficient recovers the scalar multiplying a parabolic weighted sum.
