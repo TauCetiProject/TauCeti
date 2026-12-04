@@ -72,6 +72,17 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
 
+/-- The lattice index of the identity is `1`: its preimage of `L` is `L`
+itself. -/
+@[simp]
+theorem relIndexLattice_one : relIndexLattice (1 : finiteAdelicUnitaryGroup E ι) = 1 := by
+  have h1 : (((1 : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    simp
+  rw [relIndexLattice_def, h1]
+  convert AddSubgroup.relIndex_self (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) using 2
+  ext x
+  simp [AddSubgroup.mem_comap]
+
 /-- A vector lies in the preimage of the standard lattice under `g` exactly when
 its image under `g` is integral in every coordinate. -/
 theorem mem_comap_piIntegralAdeles {g : finiteAdelicUnitaryGroup E ι} {a : ι → 𝔸ᶠ[E]} :
