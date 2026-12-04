@@ -284,7 +284,38 @@ theorem signedMorseDiagonalDefect_def (p : criticalPoints 𝓘(ℝ, E) f₀)
             hX₂.signedMorseBoundaryCoeff 𝔬₂ r' r :=
   (rfl)
 
-variable {hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂} (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+variable {hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂}
+
+/-- **The defect vanishes for index reasons** unless `ind p = ind q + ind r + 1`: each of its terms
+composes a boundary coefficient, which vanishes unless it lowers the index by one, with a diagonal
+coefficient, which vanishes unless it preserves the total index. -/
+theorem signedMorseDiagonalDefect_eq_zero_of_morseIndex_ne {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
+    (h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≠
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1) :
+    hX₀.signedMorseDiagonalDefect hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r = 0 := by
+  have hA (p' : criticalPoints 𝓘(ℝ, E) f₀) : hX₀.signedMorseBoundaryCoeff 𝔬₀ p p' *
+      hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p' q r = 0 := by
+    by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ p' + 1
+    · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne (by omega), mul_zero]
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hp, zero_mul]
+  have hB (q' : criticalPoints 𝓘(ℝ, E) f₁) :
+      hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q' r *
+        hX₁.signedMorseBoundaryCoeff 𝔬₁ q' q = 0 := by
+    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f₁ q' = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1
+    · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne (by omega), zero_mul]
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hq, mul_zero]
+  have hC (r' : criticalPoints 𝓘(ℝ, E) f₂) :
+      hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r' *
+        hX₂.signedMorseBoundaryCoeff 𝔬₂ r' r = 0 := by
+    by_cases hr : manifoldMorseIndex 𝓘(ℝ, E) f₂ r' = manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1
+    · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne (by omega), zero_mul]
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hr, mul_zero]
+  rw [signedMorseDiagonalDefect_def, finsum_eq_zero_of_forall_eq_zero hA,
+    finsum_eq_zero_of_forall_eq_zero hB, finsum_eq_zero_of_forall_eq_zero hC]
+  ring
+
+variable (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
   (hf₂ : IsMorse 𝓘(ℝ, E) f₂) {R : Type*} [CommRing R]
 
 /-- The coefficient of `q ⊗ r` in `Δ (∂₀ p)` minus that in `(∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) (Δ p)` is the
