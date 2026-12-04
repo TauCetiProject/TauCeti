@@ -107,14 +107,11 @@ theorem linearIndependent_nilCoxeterOperator : LinearIndependent R (cs.nilCoxete
   exact Finsupp.basisSingleOne.linearIndependent
 
 /-- The nilCoxeter algebra, realized faithfully as the span of its regular operators. -/
-noncomputable def nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) where
-  carrier := Submodule.span R (Set.range (cs.nilCoxeterOperator R))
-  zero_mem' := Submodule.zero_mem _
-  add_mem' := Submodule.add_mem _
-  one_mem' := by
+noncomputable def nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) :=
+  (Submodule.span R (Set.range (cs.nilCoxeterOperator R))).toSubalgebra (by
     rw [← cs.nilCoxeterOperator_one R]
-    exact Submodule.subset_span ⟨1, rfl⟩
-  mul_mem' {x y} hx hy := by
+    exact Submodule.subset_span ⟨1, rfl⟩) (by
+    intro x y hx hy
     classical
     induction hx, hy using Submodule.span_induction₂ with
     | mem_mem x y hx hy =>
@@ -129,16 +126,14 @@ noncomputable def nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) w
     | add_left x y z _ _ _ hx hy => simpa [add_mul] using add_mem hx hy
     | add_right x y z _ _ _ hx hy => simpa [mul_add] using add_mem hx hy
     | smul_left r x y _ _ h => simpa [smul_mul_assoc] using Submodule.smul_mem _ r h
-    | smul_right r x y _ _ h => simpa [mul_smul_comm] using Submodule.smul_mem _ r h
-  algebraMap_mem' r := by
-    rw [Algebra.algebraMap_eq_smul_one, ← cs.nilCoxeterOperator_one R]
-    exact Submodule.smul_mem _ r (Submodule.subset_span ⟨1, rfl⟩)
+    | smul_right r x y _ _ h => simpa [mul_smul_comm] using Submodule.smul_mem _ r h)
 
 /-- Membership in the nilCoxeter algebra is membership in the span of regular operators. -/
 @[simp]
 theorem mem_nilCoxeterAlgebra_iff {x : Module.End R (W →₀ R)} :
     x ∈ cs.nilCoxeterAlgebra R ↔
-      x ∈ Submodule.span R (Set.range (cs.nilCoxeterOperator R)) := (Iff.rfl)
+      x ∈ Submodule.span R (Set.range (cs.nilCoxeterOperator R)) :=
+  Submodule.mem_toSubalgebra
 
 /-- The standard element `T_w` of the nilCoxeter algebra. -/
 noncomputable def nilCoxeterT (w : W) : cs.nilCoxeterAlgebra R :=
@@ -203,28 +198,20 @@ theorem nilCoxeterT_mul_simple (w : W) (i : B) :
   · rw [cs.not_isRightDescent_iff.mp h]
     simp [h]
 
-/-- The underlying module of the nilCoxeter algebra is the span of the regular operators. -/
-theorem nilCoxeterAlgebra_toSubmodule :
-    (cs.nilCoxeterAlgebra R).toSubmodule =
-      Submodule.span R (Set.range (cs.nilCoxeterOperator R)) := (rfl)
-
-/-- Linear combinations of standard elements give coordinates on the nilCoxeter algebra. -/
-private noncomputable def nilCoxeterLinearEquiv : (W →₀ R) ≃ₗ[R] cs.nilCoxeterAlgebra R :=
-  (cs.linearIndependent_nilCoxeterOperator R).linearCombinationEquiv.trans
-    (LinearEquiv.ofEq _ _ (cs.nilCoxeterAlgebra_toSubmodule R).symm) |>.trans
-    (Subalgebra.toSubmoduleEquiv _)
-
 /-- The standard nilCoxeter basis, indexed by all elements of the Coxeter group. -/
 noncomputable def nilCoxeterBasis : Module.Basis W R (cs.nilCoxeterAlgebra R) :=
-  (Finsupp.basisSingleOne : Module.Basis W R (W →₀ R)).map (cs.nilCoxeterLinearEquiv R)
+  (Module.Basis.span (cs.linearIndependent_nilCoxeterOperator R)).map
+    (Subalgebra.toSubmoduleEquiv (cs.nilCoxeterAlgebra R))
 
 /-- The basis vectors are the elements `T_w`. -/
 @[simp]
 theorem nilCoxeterBasis_apply (w : W) : cs.nilCoxeterBasis R w = cs.nilCoxeterT R w := by
-  rw [nilCoxeterBasis, Module.Basis.map_apply]
-  apply Subtype.ext
-  simp [nilCoxeterLinearEquiv, Subalgebra.toSubmoduleEquiv,
-    Finsupp.coe_basisSingleOne, LinearEquiv.trans_apply]
+  calc
+    cs.nilCoxeterBasis R w = (Subalgebra.toSubmoduleEquiv (cs.nilCoxeterAlgebra R))
+        (Module.Basis.span (cs.linearIndependent_nilCoxeterOperator R) w) :=
+      Module.Basis.map_apply _ _ w
+    _ = cs.nilCoxeterT R w :=
+      Subtype.ext (Module.Basis.coe_span_apply (cs.linearIndependent_nilCoxeterOperator R) w)
 
 /-- Basis coordinates can be read off by applying an element to the identity basis vector. -/
 @[simp]
