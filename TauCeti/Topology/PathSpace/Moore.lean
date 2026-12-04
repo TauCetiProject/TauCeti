@@ -789,7 +789,8 @@ instance : Monoid (MooreLoopSpace X x) where
 instance : IsLeftCancelMul (MooreLoopSpace X x) where
   mul_left_cancel γ δ δ' h := by
     have h' : γ.toMoorePath.trans δ.toMoorePath (by simp) =
-        γ.toMoorePath.trans δ'.toMoorePath (by simp) := congrArg toMoorePath h
+        γ.toMoorePath.trans δ'.toMoorePath (by simp) := by
+      simpa only [toMoorePath_mul] using congrArg toMoorePath h
     have hL := congrArg MoorePath.length h'
     rw [MoorePath.length_trans, MoorePath.length_trans] at hL
     refine ext (MoorePath.ext (add_left_cancel hL) fun t ↦ ?_)
@@ -824,8 +825,9 @@ theorem toMoorePath_apply_length (γ : MooreLoopSpace X x) : γ.toMoorePath γ.l
 
 /-- Up to the length of `γ`, the loop `γ * δ` runs through `γ`. -/
 theorem toMoorePath_mul_apply_of_le (γ δ : MooreLoopSpace X x) {t : ℝ≥0} (ht : t ≤ γ.length) :
-    (γ * δ).toMoorePath t = γ.toMoorePath t :=
-  MoorePath.trans_apply_of_le _ _ (by simp) ht
+    (γ * δ).toMoorePath t = γ.toMoorePath t := by
+  rw [toMoorePath_mul]
+  exact MoorePath.trans_apply_of_le _ _ (by simp) ht
 
 @[simp]
 theorem length_one : (1 : MooreLoopSpace X x).length = 0 :=
