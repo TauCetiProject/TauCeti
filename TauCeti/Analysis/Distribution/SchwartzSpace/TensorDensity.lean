@@ -31,8 +31,6 @@ determined by its values on the tensor products.
   dense spans.
 * `SchwartzMap.dense_span_range_piProd`: the products `∏ᵢ φ i (v i)` span a dense subspace of
   `𝓢(ι → E, ℂ)`.
-* `SchwartzMap.dense_span_image_compCLMOfContinuousLinearEquiv`: linear changes of variables
-  preserve the density of a span.
 * `SchwartzMap.ext_prodSMul`: a continuous linear map on `𝓢(D × E, ℂ)` is determined by its
   values on tensor products.
 
@@ -130,19 +128,6 @@ theorem ext_prodSMul {G : Type*} [AddCommMonoid G] [Module ℂ G] [TopologicalSp
     (h : ∀ (ψ : 𝓢(D, ℂ)) (u : 𝓢(E, ℂ)), T₁ (prodSMul ψ u) = T₂ (prodSMul ψ u)) : T₁ = T₂ :=
   ContinuousLinearMap.ext_on dense_span_prodSMul <| by rintro _ ⟨p, rfl⟩; exact h p.1 p.2
 
-/-- **Linear changes of variables preserve dense spans.** If `A ⊆ 𝓢(Y, ℂ)` has a dense span, so
-does its image under `f ↦ f ∘ e` for a continuous linear equivalence `e : X ≃L[ℝ] Y`. -/
-theorem dense_span_image_compCLMOfContinuousLinearEquiv {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] (e : X ≃L[ℝ] Y)
-    {A : Set 𝓢(Y, ℂ)} (hA : Dense (Submodule.span ℂ A : Set 𝓢(Y, ℂ))) :
-    Dense (Submodule.span ℂ (compCLMOfContinuousLinearEquiv ℂ e '' A) : Set 𝓢(X, ℂ)) := by
-  set T := compCLMOfContinuousLinearEquiv (F := ℂ) ℂ e
-  have hT : Surjective T := fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ e.symm f, by ext; simp [T]⟩
-  have hTA : (Submodule.span ℂ (T '' A) : Set 𝓢(X, ℂ)) = T '' Submodule.span ℂ A :=
-    congrArg SetLike.coe (Submodule.span_image (T : 𝓢(Y, ℂ) →ₗ[ℂ] 𝓢(X, ℂ)))
-  rw [hTA]
-  exact hT.denseRange.dense_image T.continuous hA
-
 variable (E) in
 /-- **Density of products over a finite type.** For a finite type `ι`, the products
 `v ↦ ∏ᵢ φ i (v i)` of complex Schwartz functions on `E` span a dense subspace of
@@ -155,14 +140,16 @@ theorem dense_span_range_piProd (ι : Type*) [Fintype ι] :
       Set 𝓢(ι → E, ℂ))) ?_ ?_ ?_ ι
   · intro α β e h _
     have : Fintype α := Fintype.ofEquiv β e.symm
-    refine (dense_span_image_compCLMOfContinuousLinearEquiv
-      (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm h).mono
+    set g := (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm
+    have hg : Surjective (compCLMOfContinuousLinearEquiv (F := ℂ) ℂ g : 𝓢(α → E, ℂ) →ₗ[ℂ] _) :=
+      fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ g.symm f, by ext; simp⟩
+    refine (hg.denseRange.dense_span_range_comp (ContinuousLinearMap.continuous _) h).mono
       (Submodule.span_mono ?_)
-    rintro _ ⟨_, ⟨φ, rfl⟩, rfl⟩
+    rintro _ ⟨φ, rfl⟩
     refine ⟨φ ∘ e.symm, ?_⟩
     ext u
-    simp only [piProd_apply, compCLMOfContinuousLinearEquiv_apply, comp_apply,
-      ContinuousLinearEquiv.piCongrLeft_symm_apply]
+    simp only [piProd_apply, ContinuousLinearMap.coe_coe, comp_apply,
+      compCLMOfContinuousLinearEquiv_apply, g, ContinuousLinearEquiv.piCongrLeft_symm_apply]
     rw [← e.prod_comp]
     simp
   · intro _
@@ -174,14 +161,19 @@ theorem dense_span_range_piProd (ι : Type*) [Fintype ι] :
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
   · intro α _ h inst
     obtain rfl := Subsingleton.elim inst instFintypeOption
-    have hU : Dense (Submodule.span ℂ (univ : Set 𝓢(E, ℂ)) : Set 𝓢(E, ℂ)) := by
+    set g := ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E)
+    have hg : Surjective
+        (compCLMOfContinuousLinearEquiv (F := ℂ) ℂ g : 𝓢(E × (α → E), ℂ) →ₗ[ℂ] _) :=
+      fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ g.symm f, by ext; simp⟩
+    have hU : Dense (Submodule.span ℂ (range (id : 𝓢(E, ℂ) → 𝓢(E, ℂ))) : Set 𝓢(E, ℂ)) := by
       simp [dense_univ]
-    refine (dense_span_image_compCLMOfContinuousLinearEquiv
-      (ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E))
-      (dense_span_image2_prodSMul hU h)).mono (Submodule.span_mono ?_)
-    rintro _ ⟨_, ⟨a, -, _, ⟨ψ, rfl⟩, rfl⟩, rfl⟩
-    refine ⟨fun o ↦ o.elim a ψ, ?_⟩
+    have hv := dense_span_image2_prodSMul hU h
+    rw [image2_range] at hv
+    refine (hg.denseRange.dense_span_range_comp (ContinuousLinearMap.continuous _) hv).mono
+      (Submodule.span_mono ?_)
+    rintro _ ⟨⟨ψ, φ⟩, rfl⟩
+    refine ⟨fun o ↦ o.elim ψ φ, ?_⟩
     ext u
-    simp [Fintype.prod_option]
+    simp [g, Fintype.prod_option]
 
 end SchwartzMap

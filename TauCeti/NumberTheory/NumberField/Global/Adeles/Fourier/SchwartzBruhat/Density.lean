@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
 import TauCeti.Analysis.Distribution.SchwartzSpace.TensorDensity
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Density of products over the infinite places in `S(𝔸_K^ι)`
@@ -95,11 +96,15 @@ theorem dense_span_mixedPiPlaceProd :
     Dense (Submodule.span ℂ (range fun p : ({w : InfinitePlace K // IsReal w} → 𝓢(ι → ℝ, ℂ)) ×
       ({w : InfinitePlace K // IsComplex w} → 𝓢(ι → ℂ, ℂ)) ↦ mixedPiPlaceProd p.1 p.2) :
         Set 𝓢(ι → mixedSpace K, ℂ)) := by
-  refine (dense_span_image_compCLMOfContinuousLinearEquiv (mixedPiEquiv K ι)
-    (dense_span_image2_prodSMul (dense_span_range_piProd _ _)
-      (dense_span_range_piProd _ _))).mono (Submodule.span_mono ?_)
-  rintro _ ⟨_, ⟨_, ⟨f, rfl⟩, _, ⟨g, rfl⟩, rfl⟩, rfl⟩
-  exact ⟨(f, g), rfl⟩
+  have hg : Surjective (compCLMOfContinuousLinearEquiv (F := ℂ) ℂ (mixedPiEquiv K ι) :
+      𝓢(({w : InfinitePlace K // IsReal w} → ι → ℝ) × ({w : InfinitePlace K // IsComplex w} →
+        ι → ℂ), ℂ) →ₗ[ℂ] _) :=
+    fun f ↦ ⟨compCLMOfContinuousLinearEquiv ℂ (mixedPiEquiv K ι).symm f, by ext; simp⟩
+  have hv := dense_span_image2_prodSMul
+    (dense_span_range_piProd (ι → ℝ) {w : InfinitePlace K // IsReal w})
+    (dense_span_range_piProd (ι → ℂ) {w : InfinitePlace K // IsComplex w})
+  rw [image2_range] at hv
+  exact hg.denseRange.dense_span_range_comp (ContinuousLinearMap.continuous _) hv
 
 open scoped Classical in
 /-- The tensor `φ ⊗ g` with a fixed function `g` on `𝔸_f^ι`, as a linear map of `φ`. -/

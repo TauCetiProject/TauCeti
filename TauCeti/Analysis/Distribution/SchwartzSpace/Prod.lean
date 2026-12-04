@@ -32,9 +32,9 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.prodSMulCLM`: `u ↦ ψ ⊗ u` for a fixed `ψ`, as a continuous linear map.
+* `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
 * `SchwartzMap.prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm`: `ψ ⊗ u` is `u ⊗ ψ` composed
   with the swap `D × E ≃ E × D`.
-* `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
 * `SchwartzMap.piProd`: the Schwartz function `u ↦ ∏ᵢ φ i (u i)` on `ι → E`.
 -/
@@ -158,31 +158,61 @@ theorem prodSMul_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] 
   ext z
   simp [smul_comm (ψ z.1) c]
 
+/-- The Leibniz bound for the tensor product `(t, x) ↦ ψ t • u x`, in terms of the supremum of
+finitely many Schwartz seminorms of each factor. -/
+private theorem norm_pow_mul_norm_iteratedFDeriv_smul_le_sup (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F))
+    (n : ℕ × ℕ) (z : D × E) :
+    ‖z‖ ^ n.1 * ‖iteratedFDeriv ℝ n.2 (fun z : D × E => ψ z.1 • u z.2) z‖ ≤
+      2 ^ (n.2 + 1) * ((Finset.Iic n).sup (schwartzSeminormFamily 𝕜 D 𝕜) ψ *
+        (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 E F) u) := by
+  set Sψ := (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 D 𝕜) ψ
+  set Su := (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 E F) u
+  have hψ (j l : ℕ) (hj : j ≤ n.1) (hl : l ≤ n.2) : SchwartzMap.seminorm 𝕜 j l ψ ≤ Sψ :=
+    Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily 𝕜 D 𝕜) (i := (j, l))
+      (Finset.mem_Iic.2 (Prod.mk_le_mk.2 ⟨hj, hl⟩))
+  have hu (j l : ℕ) (hj : j ≤ n.1) (hl : l ≤ n.2) : SchwartzMap.seminorm 𝕜 j l u ≤ Su :=
+    Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily 𝕜 E F) (i := (j, l))
+      (Finset.mem_Iic.2 (Prod.mk_le_mk.2 ⟨hj, hl⟩))
+  refine (norm_pow_mul_norm_iteratedFDeriv_smul_le ψ u n.1 n.2 z).trans ?_
+  calc ∑ i ∈ Finset.range (n.2 + 1), (n.2.choose i : ℝ) *
+        (SchwartzMap.seminorm 𝕜 n.1 i ψ * SchwartzMap.seminorm 𝕜 0 (n.2 - i) u +
+          SchwartzMap.seminorm 𝕜 0 i ψ * SchwartzMap.seminorm 𝕜 n.1 (n.2 - i) u)
+      ≤ ∑ i ∈ Finset.range (n.2 + 1), (n.2.choose i : ℝ) * (Sψ * Su + Sψ * Su) := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        have hi : i ≤ n.2 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+        gcongr
+        exacts [hψ _ _ le_rfl hi, hu _ _ (Nat.zero_le _) (Nat.sub_le _ _),
+          hψ _ _ (Nat.zero_le _) hi, hu _ _ le_rfl (Nat.sub_le _ _)]
+    _ = 2 ^ (n.2 + 1) * (Sψ * Su) := by
+        rw [← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose, pow_succ]
+        push_cast
+        ring
+
 /-- The tensor product `u ↦ ψ ⊗ u` with a fixed `𝕜`-valued Schwartz function `ψ` on `D`, as a
 continuous linear map `𝓢(E, F) → 𝓢(D × E, F)`. -/
 def prodSMulCLM (ψ : 𝓢(D, 𝕜)) : 𝓢(E, F) →L[𝕜] 𝓢(D × E, F) :=
   mkCLM (fun u z ↦ ψ z.1 • u z.2) (fun u v z ↦ by simp [smul_add])
-    (fun a u z ↦ by simp [smul_smul, mul_comm]) (fun u ↦ (prodSMul ψ u).smooth ⊤) fun n ↦ by
-    refine ⟨Finset.Iic n, ∑ i ∈ Finset.range (n.2 + 1), (n.2.choose i : ℝ) *
-      (SchwartzMap.seminorm 𝕜 n.1 i ψ + SchwartzMap.seminorm 𝕜 0 i ψ), by positivity,
-      fun u z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le ψ u n.1 n.2 z).trans ?_⟩
-    set S := (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 E F) u
-    have hS (j l : ℕ) (hj : j ≤ n.1) (hl : l ≤ n.2) : SchwartzMap.seminorm 𝕜 j l u ≤ S :=
-      Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily 𝕜 E F) (i := (j, l))
-        (Finset.mem_Iic.2 (Prod.mk_le_mk.2 ⟨hj, hl⟩))
-    rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    calc (n.2.choose i : ℝ) *
-          (SchwartzMap.seminorm 𝕜 n.1 i ψ * SchwartzMap.seminorm 𝕜 0 (n.2 - i) u +
-            SchwartzMap.seminorm 𝕜 0 i ψ * SchwartzMap.seminorm 𝕜 n.1 (n.2 - i) u)
-        ≤ (n.2.choose i : ℝ) *
-          (SchwartzMap.seminorm 𝕜 n.1 i ψ * S + SchwartzMap.seminorm 𝕜 0 i ψ * S) := by
-          gcongr
-          exacts [hS _ _ (Nat.zero_le _) (Nat.sub_le _ _), hS _ _ le_rfl (Nat.sub_le _ _)]
-      _ = _ := by ring
+    (fun a u z ↦ by simp [smul_smul, mul_comm]) (fun u ↦ (prodSMul ψ u).smooth ⊤) fun n ↦
+    ⟨Finset.Iic n, 2 ^ (n.2 + 1) * (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 D 𝕜) ψ,
+      mul_nonneg (by positivity) (apply_nonneg _ _),
+      fun u z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le_sup ψ u n z).trans_eq (by ring)⟩
 
 @[simp]
 theorem prodSMulCLM_apply (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) : prodSMulCLM ψ u = prodSMul ψ u :=
+  (rfl)
+
+/-- The tensor product `ψ ↦ ψ ⊗ u` with a fixed Schwartz function `u` on `E`, as a continuous
+linear map `𝓢(D, 𝕜) → 𝓢(D × E, F)`. -/
+def prodSMulRightCLM (u : 𝓢(E, F)) : 𝓢(D, 𝕜) →L[𝕜] 𝓢(D × E, F) :=
+  mkCLM (fun ψ z ↦ ψ z.1 • u z.2) (fun ψ φ z ↦ by simp [add_smul])
+    (fun a ψ z ↦ by simp [mul_smul]) (fun ψ ↦ (prodSMul ψ u).smooth ⊤) fun n ↦
+    ⟨Finset.Iic n, 2 ^ (n.2 + 1) * (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 E F) u,
+      mul_nonneg (by positivity) (apply_nonneg _ _),
+      fun ψ z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le_sup ψ u n z).trans_eq (by ring)⟩
+
+@[simp]
+theorem prodSMulRightCLM_apply (u : 𝓢(E, F)) (ψ : 𝓢(D, 𝕜)) :
+    prodSMulRightCLM u ψ = prodSMul ψ u :=
   (rfl)
 
 section RCLike
@@ -196,18 +226,6 @@ theorem prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm (ψ : 𝓢(D, 𝕂))
       (prodSMul u ψ) := by
   ext z
   simp [mul_comm]
-
-/-- The tensor product `ψ ↦ ψ ⊗ u` with a fixed `𝕂`-valued Schwartz function `u` on `E`, as a
-continuous linear map `𝓢(D, 𝕂) → 𝓢(D × E, 𝕂)`. It is `prodSMulCLM u` followed by the swap
-`D × E ≃ E × D`. -/
-def prodSMulRightCLM (u : 𝓢(E, 𝕂)) : 𝓢(D, 𝕂) →L[𝕂] 𝓢(D × E, 𝕂) :=
-  (compCLMOfContinuousLinearEquiv 𝕂 (ContinuousLinearEquiv.prodComm ℝ D E)).comp (prodSMulCLM u)
-
-@[simp]
-theorem prodSMulRightCLM_apply (u : 𝓢(E, 𝕂)) (ψ : 𝓢(D, 𝕂)) :
-    prodSMulRightCLM u ψ = prodSMul ψ u := by
-  rw [prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm, prodSMulRightCLM,
-    ContinuousLinearMap.comp_apply, prodSMulCLM_apply]
 
 end RCLike
 
