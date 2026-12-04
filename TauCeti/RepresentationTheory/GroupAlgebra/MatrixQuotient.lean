@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Data.Matrix.Finite
 import TauCeti.Data.Matrix.Torsion
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -44,7 +45,7 @@ open scoped Matrix
 namespace TauCeti.RepresentationTheory
 
 section GroupRingPiHom
-variable (O : Type*) [CommRing O] {K G κ : Type*} [CommRing K] [Algebra O K] [Monoid G]
+variable (O : Type*) [CommSemiring O] {K G κ : Type*} [CommSemiring K] [Algebra O K] [Monoid G]
   {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
 
 /-- The `O`-algebra homomorphism from `MonoidAlgebra O G` into `∀ s, Matrix (m s) (m s) K`
@@ -64,6 +65,12 @@ theorem rangeRestrict_groupRingPiHom_eq_zero_iff (τ : ∀ s : κ, G →* Matrix
     (groupRingPiHom O τ).rangeRestrict y = 0 ↔
       ∀ s : κ, MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y = 0 := by
   simp [Subtype.ext_iff, funext_iff, groupRingPiHom_apply]
+
+end GroupRingPiHom
+
+section FiniteRange
+variable (O : Type*) [CommRing O] {K G κ : Type*} [CommRing K] [Algebra O K] [Monoid G]
+  {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
 
 /-- If `O` is Noetherian, `κ` is finite, and each `τ s` takes values in a finitely generated
 `O`-submodule of `Matrix (m s) (m s) K`, then `(groupRingPiHom O τ).range` is finite over `O`. -/
@@ -93,7 +100,6 @@ theorem finite_range_groupRingPiHom_of_conj [IsNoetherianRing O] [Finite κ]
   refine finite_range_groupRingPiHom O fun s ↦ ?_
   obtain ⟨A, P, hA_fg, hA_mem⟩ := hτ s
   have : Module.Finite O A := Module.Finite.iff_fg.mpr hA_fg
-  have : Module.Finite O (Matrix (m s) (m s) A) := inferInstanceAs (Module.Finite O (m s → m s → A))
   let L : Matrix (m s) (m s) A →ₗ[O] Matrix (m s) (m s) K :=
     LinearMap.mulLeftRight O (P.val, P.inv) ∘ₗ A.subtype.mapMatrix
   refine ⟨LinearMap.range L, by rw [← Submodule.map_top]; exact Module.Finite.fg_top.map L,
@@ -112,10 +118,10 @@ example [IsDomain O] [IsPrincipalIdealRing O] [Module.IsTorsionFree O K]
     Module.Free O (groupRingPiHom O τ).range :=
   inferInstance
 
-end GroupRingPiHom
+end FiniteRange
 
 section PullbackAndColumns
-variable (O : Type*) [CommRing O] {K G Δ κ : Type*} [CommRing K] [Algebra O K]
+variable (O : Type*) [CommSemiring O] {K G Δ κ : Type*} [CommSemiring K] [Algebra O K]
   [Monoid G] [Monoid Δ] {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
 
 /-- Pullback of `σ : G →* Matrix n n K` along `w : Δ →* MonoidAlgebra O G`, acting on `n → K`
