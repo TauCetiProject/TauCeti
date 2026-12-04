@@ -64,7 +64,7 @@ theorem comap_ker_blowupMap_subschemeι_eq_map_comap (J : X.IdealSheafData)
     using D.comap_map_of_isPullback_of_flat g (isPullback_morphismRestrict g W).flip
 
 /-- The strict and total transforms agree on the complement of the exceptional divisor. -/
-theorem comap_ker_blowupMap_subschemeι_exceptionalCompl (J : X.IdealSheafData)
+theorem comap_ker_blowupMap_subschemeι_compl_support_eq_comap (J : X.IdealSheafData)
     [IsLocallyNoetherian X] :
     let W : I.blowup.Opens := (I.comap I.blowupToBase).support.compl
     (I.blowupMap J.subschemeι).ker.comap W.ι = (J.comap I.blowupToBase).comap W.ι := by
