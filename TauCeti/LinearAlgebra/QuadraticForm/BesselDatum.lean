@@ -677,12 +677,10 @@ theorem add_wittIndex_formClass_restrict_besselSpace_add_one_eq_iff :
   rw [← D.add_wittIndex_formClass_restrict_besselSpace_eq_iff hQ]
   have h := D.add_wittIndex_formClass_restrict_middleSpace hQ
   rw [D.formClass_restrict_middleSpace hQ] at h
-  have h₁ := wittIndex_le_wittIndex_mk_rankOne_add (Units.mk0 (Q D.w) D.apply_w_ne_zero)
-    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
-          (.of_ne_zero D.apply_w_ne_zero)))
-  have h₂ := wittIndex_mk_rankOne_add_le_add_one (Units.mk0 (Q D.w) D.apply_w_ne_zero)
-    (formClass (Q.restrict D.besselSpace) (D.nondegenerate_restrict_besselSpace hQ
-          (.of_ne_zero D.apply_w_ne_zero)))
+  -- Adjoining the line `⟨Q w⟩` to the Bessel class `B` raises its Witt index by at most one.
+  generalize formClass (Q.restrict D.besselSpace) _ = B at h ⊢
+  have h₁ := wittIndex_le_wittIndex_mk_rankOne_add (Units.mk0 (Q D.w) D.apply_w_ne_zero) B
+  have h₂ := wittIndex_mk_rankOne_add_le_add_one (Units.mk0 (Q D.w) D.apply_w_ne_zero) B
   omega
 
 end WittIndex

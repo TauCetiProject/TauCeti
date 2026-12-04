@@ -274,8 +274,7 @@ theorem RegularFormClass.mk_rankOne_add_mk_rankOne_neg (a : Kˣ) :
   refine Eq.trans ?_ (RegularFormClass.mk_succ_eq_mk_rankOne_add ![a, -a]).symm
   congr 3
   funext i
-  fin_cases i
-  rfl
+  simp
 
 end HyperbolicClass
 

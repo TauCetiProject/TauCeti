@@ -782,8 +782,7 @@ theorem _root_.QuadraticForm.formClass_restrict_span_singleton (Q : QuadraticFor
         (LinearEquiv.toSpanNonzeroSingleton K V v fun h ↦ hv (by rw [h, map_zero]))
       map_app' := fun x ↦ ?_ }⟩
   rw [presentedForm_apply]
-  simp [QuadraticMap.map_smul]
-  ring
+  simp [QuadraticMap.map_smul, mul_comm]
 
 /-- **Splitting off a line.** A vector `v` with `Q v ≠ 0` splits the class of a regular form as
 the line `⟨Q v⟩` plus the class of the orthogonal complement of `v`. -/
