@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive
 public import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
@@ -39,7 +40,9 @@ of similitudes with positive multiplier, this is a `MulAction` on `H_g`; the sym
 
 The three families of generators act by the familiar formulas: the translation `[[1, B], [0, 1]]`
 by `Ω ↦ Ω + B`, the involution `J = [[0, -1], [1, 0]]` by `Ω ↦ -Ω⁻¹`, and the block-diagonal
-matrix `[[A, 0], [0, D]]` by `Ω ↦ A Ω D⁻¹`; nonzero scalar matrices act trivially.
+matrix `[[A, 0], [0, D]]` by `Ω ↦ A Ω D⁻¹`, in particular the Levi element `diag(U, U⁻ᵀ)` by
+`Ω ↦ U Ω Uᵀ`; nonzero scalar matrices act trivially. The same laws are stated for the action of
+`GSp⁺_{2g}(ℝ)`.
 
 This is the period domain and its symplectic action, in the column convention for the lattice
 `ℤ^g + Ω ℤ^g`. Mathlib's `Matrix.J` is `[[0, -1], [1, 0]]`; its symplectic group is the usual one.
@@ -62,8 +65,13 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.SiegelUpperHalfSpace.det_im_ne_zero`: a period matrix with singular imaginary part is
   not in `H_g`.
 * `TauCeti.siegelAction_one`, `TauCeti.siegelAction_translation`, `TauCeti.siegelAction_J`,
-  `TauCeti.siegelAction_fromBlocks_zero₁₂_zero₂₁` and `TauCeti.siegelAction_smul_one`: the
-  action of the identity, the translations, `J`, the block-diagonal matrices and the scalars.
+  `TauCeti.siegelAction_fromBlocks_zero₁₂_zero₂₁`, `TauCeti.siegelAction_leviHom` and
+  `TauCeti.siegelAction_smul_one`: the action of the identity, the translations, `J`, the
+  block-diagonal matrices, the Levi elements and the scalars.
+* `TauCeti.SiegelUpperHalfSpace.coe_smul_of_coe_eq_translation`,
+  `TauCeti.SiegelUpperHalfSpace.coe_symJ_smul`, `TauCeti.SiegelUpperHalfSpace.coe_leviHom_smul`
+  and `TauCeti.SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_smul_one`: the same generator laws for
+  the action of `GSp⁺_{2g}(ℝ)`.
 * `TauCeti.transpose_siegelNumerator_mul_siegelFactor` and
   `TauCeti.conjTranspose_siegelFactor_mul_siegelNumerator_sub`: for `M` with `Mᵀ J M = μ J` and
   symmetric `Ω`, `Pᵀ Q = Qᵀ P` and `Qᴴ P - Pᴴ Q = μ (Ω - Ωᴴ)`.
@@ -271,6 +279,18 @@ theorem siegelAction_fromBlocks_zero₁₂_zero₂₁ (A D : Matrix (Fin g) (Fin
       A.map ((↑) : ℝ → ℂ) * Ω * (D.map ((↑) : ℝ → ℂ))⁻¹ := by
   rw [siegelAction_def, siegelNumerator_fromBlocks_zero₁₂_zero₂₁,
     siegelFactor_fromBlocks_zero₁₂_zero₂₁]
+
+/-- **Levi elements.** The Levi element `diag(U, U⁻ᵀ)` (`TauCeti.GLSymplectic.leviHom`) sends `Ω`
+to `U Ω Uᵀ`. -/
+theorem siegelAction_leviHom (U : GL (Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelAction (GLSymplectic.leviHom U : GL (Fin g ⊕ Fin g) ℝ) Ω =
+      (U : Matrix (Fin g) (Fin g) ℝ).map ((↑) : ℝ → ℂ) * Ω *
+        ((U : Matrix (Fin g) (Fin g) ℝ).map ((↑) : ℝ → ℂ))ᵀ := by
+  rw [GLSymplectic.coe_leviHom, siegelAction_fromBlocks_zero₁₂_zero₂₁]
+  congr 1
+  refine Matrix.inv_eq_left_inv ?_
+  rw [transpose_map, ← transpose_mul, ← map_ofReal_mul, ← Units.val_mul, inv_mul_cancel,
+    Units.val_one, Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one, transpose_one]
 
 /-- **Nonzero scalars act trivially**: `c • 1` sends `Ω` to `Ω` for `c ≠ 0`. -/
 theorem siegelAction_smul_one {c : ℝ} (hc : c ≠ 0) (Ω : Matrix (Fin g) (Fin g) ℂ) :
@@ -512,6 +532,37 @@ theorem coe_smul (γ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
       siegelAction (γ : GL (Fin g ⊕ Fin g) ℝ) Ω :=
   (rfl)
 
+/-- **Translations** act on the Siegel space by `Ω ↦ Ω + B`: if `γ ∈ GSp⁺_{2g}(ℝ)` has underlying
+matrix `[[1, B], [0, 1]]`, then `γ · Ω = Ω + B`. -/
+theorem coe_smul_of_coe_eq_translation {γ : GSpPos (Fin g) ℝ} {B : Matrix (Fin g) (Fin g) ℝ}
+    (hγ : (((γ : GL (Fin g ⊕ Fin g) ℝ)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) =
+      fromBlocks 1 B 0 1) (Ω : SiegelUpperHalfSpace g) :
+    ((γ • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
+      Ω + B.map ((↑) : ℝ → ℂ) := by
+  rw [coe_smul, hγ, siegelAction_translation]
+
+/-- **The involution `J`** acts on the Siegel space by `Ω ↦ -Ω⁻¹`. -/
+theorem coe_symJ_smul (Ω : SiegelUpperHalfSpace g) :
+    ((Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) (GLSymplectic.symJ (Fin g) ℝ) •
+        Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
+      -(Ω : Matrix (Fin g) (Fin g) ℂ)⁻¹ := by
+  rw [coe_smul, Subgroup.coe_inclusion, GLSymplectic.coe_symJ, siegelAction_J]
+
+/-- **Levi elements** act on the Siegel space by `Ω ↦ U Ω Uᵀ`. -/
+theorem coe_leviHom_smul (U : GL (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
+    ((Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) (GLSymplectic.leviHom U) •
+        Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
+      (U : Matrix (Fin g) (Fin g) ℝ).map ((↑) : ℝ → ℂ) * Ω *
+        ((U : Matrix (Fin g) (Fin g) ℝ).map ((↑) : ℝ → ℂ))ᵀ := by
+  rw [coe_smul, Subgroup.coe_inclusion, siegelAction_leviHom]
+
+/-- **Scalars act trivially**: if `γ ∈ GSp⁺_{2g}(ℝ)` has underlying matrix `c • 1` with `c ≠ 0`,
+then `γ · Ω = Ω`. -/
+theorem smul_eq_self_of_coe_eq_smul_one {γ : GSpPos (Fin g) ℝ} {c : ℝ} (hc : c ≠ 0)
+    (hγ : (((γ : GL (Fin g ⊕ Fin g) ℝ)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) = c • 1)
+    (Ω : SiegelUpperHalfSpace g) : γ • Ω = Ω :=
+  Subtype.ext <| by rw [coe_smul, hγ, siegelAction_smul_one hc]
+
 /-- **The action of `GSp⁺_{2g}(ℝ)` on the Siegel upper half space** is a group action. -/
 noncomputable instance : MulAction (GSpPos (Fin g) ℝ) (SiegelUpperHalfSpace g) where
   one_smul Ω := Subtype.ext <| by
@@ -529,6 +580,7 @@ theorem siegelFactor_mul_smul (γ δ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalf
           ((δ • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) *
         siegelFactor (δ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) := by
   obtain ⟨c, hc, hδc⟩ := GSpPos.mem_iff'.1 δ.property
+  rw [coe_smul, Subgroup.coe_mul, Units.val_mul]
   exact siegelFactor_mul hδc hc.ne' Ω.property
 
 /-- For `γ ∈ GSp⁺_{2g}(ℝ)` and `Ω` in the Siegel space, the automorphy factor `C Ω + D` is
