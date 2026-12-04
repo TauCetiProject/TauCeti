@@ -285,8 +285,7 @@ private lemma length_cohomology_zero_pullback_tensorProduct_pow (d n : ℕ) :
     (LineBundleClass.mk_tensorProduct_pow hE.isEffectiveCartier d n)
   rw [(cohomologyBaseLinearEquivOfIso R t 0).length_eq,
     hE.length_cohomology_zero_pullback_pow R (d + n)]
-  push_cast
-  rfl
+  simp only [Nat.cast_add, Nat.cast_one]
 
 /-- Vanishing of higher cohomology and the length formula for the sections on thickenings, proved
 together by induction on the thickening. -/
