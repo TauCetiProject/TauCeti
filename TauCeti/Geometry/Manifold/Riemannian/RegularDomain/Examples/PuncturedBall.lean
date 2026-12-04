@@ -28,8 +28,7 @@ level sets of `x` are strictly concave from the superlevel sets on `U`, so the b
 punctured ball, with the metric pulled back from `U`, is strictly convex at every point
 (`TauCeti.isStrictlyConvexAt_puncturedBallSublevel`).
 
-This is the punctured-ball Check of Section 3.2 of the RiemannianManifoldsWithConvexBoundary
-roadmap: a regular domain need not be compact.
+This example shows that a regular domain need not be compact.
 -/
 
 public section
@@ -66,33 +65,17 @@ theorem image_subtypeVal_puncturedBallSublevel (hc : 0 ≤ c) :
   rw [Real.le_sqrt (norm_nonneg x) hc]
   tauto
 
-/-- `0` lies in the closure of the punctured closed ball `closedBall 0 √c ∖ {0}` for `c > 0` and
-`E ≠ 0`. -/
-theorem zero_mem_closure_closedBall_sqrt_diff_zero [Nontrivial E] (hc : 0 < c) :
-    (0 : E) ∈ closure (Metric.closedBall 0 √c \ {0}) := by
-  obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  set t : ℝ := min (ε / 2) √c
-  have ht : 0 < t := lt_min (half_pos hε) (Real.sqrt_pos.2 hc)
-  refine ⟨t • v, ⟨?_, ?_⟩, ?_⟩
-  · rw [Metric.mem_closedBall, dist_zero_right, norm_smul, hv, mul_one, Real.norm_of_nonneg ht.le]
-    exact min_le_right _ _
-  · rw [mem_singleton_iff, smul_eq_zero, not_or]
-    exact ⟨ht.ne', fun h ↦ by simp [h] at hv⟩
-  · rw [dist_zero_left, norm_smul, hv, mul_one, Real.norm_of_nonneg ht.le]
-    exact (min_le_left _ _).trans_lt (half_lt_self hε)
-
 /-- **The punctured ball is not compact.** For `c > 0` and `E ≠ 0`, the sublevel set
-`{‖z‖² ≤ c}` of the punctured space is not compact: its image in `E` would be closed, but `0` is
-in its closure. -/
+`{‖z‖² ≤ c}` of the punctured space is not compact: as a subset of `E` it is
+`closedBall 0 √c ∖ {0}`, which is not closed. -/
 theorem not_isCompact_puncturedBallSublevel [Nontrivial E] (hc : 0 < c) :
     ¬ IsCompact {z : puncturedSpace E | ‖(z : E)‖ ^ (2 : ℕ) ≤ c} := by
   intro hK
   have hcl := (hK.image continuous_subtypeVal).isClosed
   rw [image_subtypeVal_puncturedBallSublevel hc.le] at hcl
-  have h0 := hcl.closure_subset (zero_mem_closure_closedBall_sqrt_diff_zero hc)
-  exact h0.2 rfl
+  exact (hcl.closure_subset (mem_closure_ne_iff_frequently_within.2
+    (Filter.Eventually.frequently (f := nhdsWithin (0 : E) {0}ᶜ)
+      (mem_nhdsWithin_of_mem_nhds (Metric.closedBall_mem_nhds 0 (Real.sqrt_pos.2 hc)))))).2 rfl
 
 /-- **The punctured ball is a non-compact manifold.** For `c > 0` and `E ≠ 0`, the regular
 domain `{‖z‖² ≤ c}` of the punctured space is a non-compact space. -/
