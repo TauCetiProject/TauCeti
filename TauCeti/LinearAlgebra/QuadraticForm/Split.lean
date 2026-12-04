@@ -14,9 +14,9 @@ For `l : ℕ` and a commutative ring `R`, the standard split quadratic form on `
 
 `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}`,
 
-that is `x₀ x_{l-1} + ⋯ + x_{n-1} x_n` for `l = 2n` and the same sum plus `x_n²` for `l = 2n + 1`.
-It is defined over every commutative ring, with no assumption on `2`, and its coefficients are
-integers, so base change carries `q_l` over `R` to `q_l` over every `R`-algebra.
+that is `x₀ x_{2n-1} + ⋯ + x_{n-1} x_n` for `l = 2n` and `x₀ x_{2n} + ⋯ + x_{n-1} x_{n+1} + x_n²`
+for `l = 2n + 1`. It is defined over every commutative ring, with no assumption on `2`, and its
+coefficients are integers, so base change carries `q_l` over `R` to `q_l` over every `R`-algebra.
 
 ## Main declarations
 

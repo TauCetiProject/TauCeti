@@ -191,7 +191,8 @@ end FormMatrixRing
 theorem formMatrix_mulVec {R : Type*} [CommRing R] {l : ℕ} (y : Fin l → R) :
     formMatrix R l *ᵥ y = fun i ↦ y i.rev := by
   rw [formMatrix, permMatrix_mulVec]
-  rfl
+  ext i
+  simp [Fin.revPerm_apply]
 
 /-- **A matrix preserves `J_l` exactly when its antitranspose is a right inverse**:
 `g J_l gᵀ = J_l ↔ g * gᴬ = 1`. -/

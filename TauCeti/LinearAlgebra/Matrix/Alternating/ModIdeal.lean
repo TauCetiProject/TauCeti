@@ -262,11 +262,11 @@ theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
 
-/-- A symmetric matrix alternating modulo `⊥` is zero when `2` is invertible: each entry satisfies
-`2 N i j = N i j + N j i = 0`. -/
+/-- A symmetric matrix alternating modulo `⊥` is zero when `2` is invertible. -/
 theorem IsAltMod.eq_zero_of_transpose_eq [Invertible (2 : S)] {N : Matrix ι ι S}
     (h : IsAltMod ⊥ N) (hN : Nᵀ = N) : N = 0 := by
   ext i j
+  -- Each entry satisfies `2 N i j = N i j + N j i = 0`.
   have hij := h.add_transpose_mem i j
   rw [Ideal.mem_bot, ← transpose_apply N i j, hN, ← two_mul] at hij
   have h2 := congrArg (⅟2 * ·) hij
