@@ -30,9 +30,9 @@ norm and congruence conditions control the local splitting at the remaining plac
 
 ## Main results
 
-* `IsPrimitiveRoot.exists_mul_ringOfIntegersComplexConj_eq`: every integer `1 + b * (2 + 8 * b)`
-  for `b : ℤ` is an integral relative norm `z * conj z` when `E` contains a primitive seventh root
-  of unity.
+* `IsPrimitiveRoot.exists_mul_ringOfIntegersComplexConj_eq`: every integer
+  `x ^ 2 + x * y + 2 * y ^ 2` for `x, y : ℤ` is an integral relative norm `z * conj z` when `E`
+  contains a primitive seventh root of unity.
 * `IsPrimitiveRoot.exists_norm_uniformizer`: existence of `D`, `α`, and `P` with `R ∣ D + 1`,
   `α * conj α = D`, `(n : 𝓞 E) ∉ P.asIdeal`, and `P.valuation E (-D) = exp (-1)`.
 
@@ -51,18 +51,18 @@ open Ideal IsDedekindDomain NumberField NumberField.IsCMField
 namespace IsPrimitiveRoot
 
 /-- In a CM field containing a primitive seventh root of unity, every integer of the form
-`1 + b * (2 + 8 * b)` for `b : ℤ` is an integral relative norm `z * conj z`. -/
+`x ^ 2 + x * y + 2 * y ^ 2` for `x, y : ℤ` is an integral relative norm `z * conj z`. -/
 theorem exists_mul_ringOfIntegersComplexConj_eq {E : Type*} [Field E]
     [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ζ₇ : E} (h₇ : IsPrimitiveRoot ζ₇ 7)
-    (b : ℤ) :
-    ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = ((1 + b * (2 + 8 * b) : ℤ) : 𝓞 E) := by
+    (x y : ℤ) :
+    ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = ((x ^ 2 + x * y + 2 * y ^ 2 : ℤ) : 𝓞 E) := by
   let η : 𝓞 E := h₇.toInteger
   have hη : IsPrimitiveRoot η 7 := h₇.toInteger_isPrimitiveRoot
   obtain ⟨hadd, hmul⟩ := add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven hη
-  refine ⟨1 + 2 * (b : 𝓞 E) * -(η + η ^ 2 + η ^ 4), ?_⟩
-  rw [map_add, map_one, map_mul, map_mul, map_ofNat, map_intCast]
+  refine ⟨(x : 𝓞 E) + (y : 𝓞 E) * -(η + η ^ 2 + η ^ 4), ?_⟩
+  rw [map_add, map_mul, map_intCast, map_intCast]
   push_cast
-  linear_combination 2 * (b : 𝓞 E) * hadd + 4 * (b : 𝓞 E) ^ 2 * hmul
+  linear_combination (x : 𝓞 E) * (y : 𝓞 E) * hadd + (y : 𝓞 E) ^ 2 * hmul
 
 /-- Given nonzero `R, n : ℕ` in a CM number field `E` containing primitive fourth and seventh roots
 of unity, there exist `D : ℕ`, `α : 𝓞 E`, and a finite place `P` of `E` with `R ∣ D + 1`,
@@ -89,7 +89,7 @@ theorem exists_norm_uniformizer {E : Type*} [Field E] [NumberField E]
   have hq_mod4 : q % 4 ≠ 3 := by
     have h4D : (C * q + 1) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp ((Nat.dvd_lcm_left 4 R).trans hD')
     rw [Nat.add_mod, Nat.mul_mod, hC_mod4] at h4D; omega
-  obtain ⟨β, hβ⟩ := h₇.exists_mul_ringOfIntegersComplexConj_eq (b : ℤ)
+  obtain ⟨β, hβ⟩ := h₇.exists_mul_ringOfIntegersComplexConj_eq 1 (2 * b)
   obtain ⟨γ, hγ⟩ := hq.exists_mul_ringOfIntegersComplexConj_eq hq_mod4 h₄
   obtain ⟨M, hM_prime, hM_ne, hMq⟩ := NumberField.exists_prime_ne_zero_liesOver (K := E) q hq
   let P : HeightOneSpectrum (𝓞 E) := ⟨M, hM_prime, hM_ne⟩
@@ -108,15 +108,14 @@ theorem exists_norm_uniformizer {E : Type*} [Field E] [NumberField E]
   have : Algebra.IsUnramifiedAt ℤ P.asIdeal := not_dvd_differentIdeal_iff.mp hP_ndvd
   refine ⟨C * q, β * γ, P, (Nat.dvd_lcm_right 4 R).trans hD', ?_,
     (Ideal.natCast_mem_iff_dvd_of_liesOver P.asIdeal).not.mpr hq_n, ?_⟩
-  · rw [map_mul, mul_mul_mul_comm, hβ, hγ]
-    push_cast [C]
-    ring
-  · rw [Valuation.map_neg, Nat.cast_mul, map_mul,
-      ← map_natCast (algebraMap (𝓞 E) E) C, ← map_natCast (algebraMap (𝓞 E) E) q,
-      P.valuation_of_algebraMap, P.valuation_of_algebraMap,
-      P.intValuation_eq_one_iff.mpr
-        ((Ideal.natCast_mem_iff_dvd_of_liesOver P.asIdeal).not.mpr hq_C),
-      one_mul, P.intValuation_natCast_eq_exp_neg_ramificationIdx,
-      Ideal.ramificationIdx_eq_one_of_isUnramifiedAt, Nat.cast_one]
+  · rw [map_mul, mul_mul_mul_comm, hβ, hγ]; push_cast [C]; ring
+  · have hC_val : P.valuation E (C : E) = 1 := by
+      rw [← map_natCast (algebraMap (𝓞 E) E) C, P.valuation_of_algebraMap]
+      exact P.intValuation_eq_one_iff.mpr
+        ((Ideal.natCast_mem_iff_dvd_of_liesOver P.asIdeal).not.mpr hq_C)
+    have hq_val : P.valuation E (q : E) = WithZero.exp (-1) := by
+      rw [← map_natCast (algebraMap (𝓞 E) E) q, P.valuation_of_algebraMap]
+      exact P.intValuation_natCast_of_isUnramifiedAt
+    simp [Nat.cast_mul, map_mul, hC_val, hq_val]
 
 end IsPrimitiveRoot
