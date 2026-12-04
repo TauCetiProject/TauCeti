@@ -159,14 +159,17 @@ theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
   simp only [symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
 
-/-- At an admissible state the symbol is symmetric. -/
-theorem isHermitian_symbol {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain)
+/-- The symbol is symmetric at every state: the coefficients are symmetric at admissible states
+and vanish elsewhere. -/
+theorem isHermitian_symbol (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : (Q.symbol U ζ).IsHermitian := by
-  have hi (i : Fin n) :
-      (ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U).IsHermitian :=
-    (Q.isHermitian_spaceCoefficient i U hU).smul (IsSelfAdjoint.all _)
-  exact ((Q.posDef_timeCoefficient U hU).isHermitian.smul (IsSelfAdjoint.all _)).add
-    (isSelfAdjoint_sum Finset.univ fun i _ ↦ hi i)
+  by_cases hU : U ∈ Q.domain
+  · have hi (i : Fin n) :
+        (ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U).IsHermitian :=
+      (Q.isHermitian_spaceCoefficient i U hU).smul (IsSelfAdjoint.all _)
+    exact ((Q.posDef_timeCoefficient U hU).isHermitian.smul (IsSelfAdjoint.all _)).add
+      (isSelfAdjoint_sum Finset.univ fun i _ ↦ hi i)
+  · simp [symbol_apply, Q.timeCoefficient_of_notMem U hU, Q.spaceCoefficient_of_notMem _ U hU]
 
 /-- The quadratic form of the symbol pairs the covector with the quadratic forms of the
 coefficients. -/

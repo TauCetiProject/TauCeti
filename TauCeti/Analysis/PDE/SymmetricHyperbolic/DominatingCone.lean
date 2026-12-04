@@ -31,7 +31,7 @@ bounded, so a single round cone with any prescribed centre dominates at all of t
 
 * `TauCeti.QuasilinearSystem.dominatingSpeed`: the speed `1 + tr (A⁰(U)⁻¹) · Σᵢ ‖Aⁱ(U)‖`.
 * `TauCeti.QuasilinearSystem.dominates_dominatingSpeed`: the cone with this speed centred at zero
-  dominates at every admissible state.
+  dominates at every state.
 * `TauCeti.QuasilinearSystem.continuousOn_dominatingSpeed`: the speed is continuous on the
   admissible states.
 * `TauCeti.QuasilinearSystem.exists_continuousOn_dominates`: a continuous dominating cone map
@@ -99,10 +99,14 @@ theorem continuousOn_dominatingSpeed : ContinuousOn Q.dominatingSpeed Q.domain :
   exact continuousOn_const.add (hinv.mul hspace)
 
 /-- The round cone centred at zero with speed `dominatingSpeed` dominates the system at every
-admissible state. -/
-theorem dominates_dominatingSpeed {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain) :
+state. Outside the admissible region the symbol vanishes, so domination there is trivial. -/
+theorem dominates_dominatingSpeed (U : EuclideanSpace ℝ (Fin N)) :
     Q.Dominates U (Q.dominatingSpeed U) 0 := by
   refine (Q.dominates_iff _ _ _).2 ⟨Q.dominatingSpeed_pos U, fun ζ hζ ↦ ?_⟩
+  by_cases hU : U ∈ Q.domain
+  swap
+  · simpa [symbol_apply, Q.timeCoefficient_of_notMem U hU,
+      Q.spaceCoefficient_of_notMem _ U hU] using PosSemidef.zero
   set ζ' := ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))
   set T := (Q.timeCoefficient U)⁻¹.trace
   set S := ∑ i, ‖Q.spaceCoefficient i U‖
@@ -110,20 +114,12 @@ theorem dominates_dominatingSpeed {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q
   have hζ₀ : (1 + T * S) * ‖ζ'‖ ≤ ζ (1, 0) := by
     simpa only [dominatingSpeed_def] using hζ
   refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · exact Q.isHermitian_symbol hU ζ
+  · exact Q.isHermitian_symbol U ζ
   rw [star_trivial, dotProduct_symbol_mulVec]
   have hq : 0 ≤ x ⬝ᵥ Q.timeCoefficient U *ᵥ x := by
     simpa only [star_trivial] using hA.posSemidef.dotProduct_mulVec_nonneg x
   have hs : x ⬝ᵥ x ≤ (x ⬝ᵥ Q.timeCoefficient U *ᵥ x) * T :=
     hA.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv x
-  -- The Frobenius norm bounds each spatial quadratic form by `‖Aⁱ‖ |x|²`.
-  have hform (B : Matrix (Fin N) (Fin N) ℝ) : |x ⬝ᵥ B *ᵥ x| ≤ ‖B‖ * (x ⬝ᵥ x) := by
-    have h := norm_star_dotProduct_mulVec_le B x x
-    have hx : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
-      rw [EuclideanSpace.norm_sq_eq]
-      simp [dotProduct, sq]
-    simp only [star_trivial, Real.norm_eq_abs] at h
-    exact h.trans_eq (by rw [← hx]; ring)
   -- Each spatial term is at least `-‖ζ'‖ ‖Aⁱ‖ |x|²`.
   have hterm (i : Fin n) : -(‖ζ'‖ * ‖Q.spaceCoefficient i U‖ * (x ⬝ᵥ x)) ≤
       ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) := by
@@ -131,7 +127,8 @@ theorem dominates_dominatingSpeed {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q
       simpa [ζ', Real.norm_eq_abs] using ζ'.le_opNorm (EuclideanSpace.single i 1)
     refine neg_le_of_abs_le ?_
     rw [abs_mul, mul_assoc]
-    exact mul_le_mul hζi (hform _) (abs_nonneg _) (norm_nonneg _)
+    exact mul_le_mul hζi (abs_dotProduct_mulVec_le_frobenius_norm_mul _ x) (abs_nonneg _)
+      (norm_nonneg _)
   have hsum : -(‖ζ'‖ * S * (x ⬝ᵥ x)) ≤
       ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) := by
     simp only [S, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_neg_distrib]
@@ -140,13 +137,14 @@ theorem dominates_dominatingSpeed {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q
   nlinarith [mul_le_mul_of_nonneg_right hζ₀ hq, mul_le_mul_of_nonneg_left hs
     (mul_nonneg (norm_nonneg ζ') hS), norm_nonneg ζ', mul_nonneg (norm_nonneg ζ') hq]
 
-/-- Every quasilinear symmetric hyperbolic system has a continuous dominating cone map: a
-continuous choice of a round cone that dominates the system at each admissible state. -/
+/-- Every quasilinear symmetric hyperbolic system has a continuous dominating cone map: a choice
+of a round cone that dominates the system at each state and is continuous on the admissible
+states. -/
 theorem exists_continuousOn_dominates :
     ∃ κ : EuclideanSpace ℝ (Fin N) → ℝ × EuclideanSpace ℝ (Fin n),
-      ContinuousOn κ Q.domain ∧ ∀ U ∈ Q.domain, Q.Dominates U (κ U).1 (κ U).2 :=
+      ContinuousOn κ Q.domain ∧ ∀ U, Q.Dominates U (κ U).1 (κ U).2 :=
   ⟨fun U ↦ (Q.dominatingSpeed U, 0), Q.continuousOn_dominatingSpeed.prodMk continuousOn_const,
-    fun _ hU ↦ Q.dominates_dominatingSpeed hU⟩
+    Q.dominates_dominatingSpeed⟩
 
 /-- **Maximal speed.** On a compact set of admissible states, a single round cone with any
 prescribed centre dominates the system at every state. -/
@@ -155,7 +153,7 @@ theorem exists_forall_dominates_of_isCompact {K : Set (EuclideanSpace ℝ (Fin N
     ∃ M, 0 < M ∧ ∀ U ∈ K, Q.Dominates U M w := by
   obtain ⟨B, hB⟩ := hK.bddAbove_image (Q.continuousOn_dominatingSpeed.mono hKQ)
   refine ⟨max B 1 + ‖w‖, by positivity, fun U hU ↦
-    Dominates.mono Q (Q.dominates_dominatingSpeed (hKQ hU)) ?_⟩
+    Dominates.mono Q (Q.dominates_dominatingSpeed U) ?_⟩
   rw [sub_zero]
   exact add_le_add_left ((hB (mem_image_of_mem _ hU)).trans (le_max_left B 1)) ‖w‖
 
