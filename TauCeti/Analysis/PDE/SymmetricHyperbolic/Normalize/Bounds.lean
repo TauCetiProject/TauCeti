@@ -64,7 +64,7 @@ private theorem invSqrtA0_mem_smoothBoundedDerivatives (hS : S.IsSymmetricHyperb
     ⟨contDiff_pi.2 fun a ↦ contDiff_pi.2 fun b ↦ ?_, fun m ↦ ?_⟩
   · simpa [LinearSystem.invSqrtA0_def] using
       S.contDiff_invSqrtA0_apply (fun t x ↦ hS.posDef_A0 t x) hA0 a b
-  · obtain ⟨C, hC⟩ := exists_bound_iteratedFDeriv_of_forall_exists_bound hA0b m
+  · obtain ⟨C, hC⟩ := exists_bound_iteratedFDeriv_of_forall_exists_bound m fun i _ ↦ hA0b i
     obtain ⟨C', hC'⟩ := ContDiff.exists_bound_iteratedFDeriv_sqrt_comp
       (contDiff_infty.1 hA0 m) hc hlower hC
     refine ⟨C', fun p ↦ ?_⟩
