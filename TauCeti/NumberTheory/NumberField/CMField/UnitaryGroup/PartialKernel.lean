@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -49,10 +51,28 @@ def kernelTerm (k : infiniteAdelicUnitaryGroup E s → ℂ) (φ : finiteAdelicUn
   a γ * (k (adelicUnitaryGroup.infinitePart E s (g⁻¹ * V.rationalEmbedding γ * x)) *
     φ (adelicUnitaryGroup.finitePart E s (g⁻¹ * V.rationalEmbedding γ * x)))
 
+/-- Unfolding lemma for `TauCeti.FramedHermitianSpace.kernelTerm`. -/
+theorem kernelTerm_def (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a : unitaryGroupOf V.gram → ℂ)
+    (g : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram)
+    (x : adelicUnitaryGroup E s) :
+    V.kernelTerm k φ a g γ x =
+      a γ * (k (adelicUnitaryGroup.infinitePart E s (g⁻¹ * V.rationalEmbedding γ * x)) *
+        φ (adelicUnitaryGroup.finitePart E s (g⁻¹ * V.rationalEmbedding γ * x))) :=
+  (rfl)
+
 /-- The partial kernel of `k ⊗ φ` at `(g, x)` summed over the rational points in `Z`. -/
 def partialKernel (k : infiniteAdelicUnitaryGroup E s → ℂ) (φ : finiteAdelicUnitaryGroup E ι → ℂ)
     (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s) : ℂ :=
   ∑' γ : unitaryGroupOf V.gram, V.kernelTerm k φ (Z.indicator 1) g γ x
+
+/-- Unfolding lemma for `TauCeti.FramedHermitianSpace.partialKernel`. -/
+theorem partialKernel_def (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
+    (g x : adelicUnitaryGroup E s) :
+    V.partialKernel k φ Z g x =
+      ∑' γ : unitaryGroupOf V.gram, V.kernelTerm k φ (Z.indicator 1) g γ x :=
+  (rfl)
 
 /-- The partial kernel summed over `Z` is left invariant in `g` under every rational point `ν`
 whose left multiplication preserves `Z`. -/
@@ -122,23 +142,21 @@ theorem integral_mul_kernelTerm {μ : Measure (infiniteAdelicUnitaryGroup E s)}
   ring
 
 /-- If `k` is measurable, has finite integral for `μ`, and is idempotent under convolution, and
-the `enorm`-sum of the terms in `V.partialKernel k φ Z g' x` is bounded uniformly in `g'` by some
-`C ≠ ⊤`, then `V.partialKernel k φ Z · x` is fixed by right convolution with `k`. -/
+the `enorm`-sum of the terms in `V.partialKernel k φ Z (g * ofInfinite h) x` is bounded uniformly
+in `h` by some `C ≠ ⊤`, then `V.partialKernel k φ Z · x` is fixed at `g` by right convolution
+with `k`. -/
 theorem integral_mul_partialKernel [MeasurableMul (infiniteAdelicUnitaryGroup E s)]
     [MeasurableInv (infiniteAdelicUnitaryGroup E s)]
     {μ : Measure (infiniteAdelicUnitaryGroup E s)} {k : infiniteAdelicUnitaryGroup E s → ℂ}
     (hk_meas : Measurable k) (hk_int : HasFiniteIntegral k μ)
     (hk_conv : ∀ y : infiniteAdelicUnitaryGroup E s, ∫ h, k h * k (h⁻¹ * y) ∂μ = k y)
     (φ : finiteAdelicUnitaryGroup E ι → ℂ) {Z : Set (unitaryGroupOf V.gram)}
-    {x : adelicUnitaryGroup E s} {C : ℝ≥0∞} (hC : C ≠ ⊤)
-    (hbound : ∀ g' : adelicUnitaryGroup E s,
-      ∑' γ : unitaryGroupOf V.gram, ‖V.kernelTerm k φ (Z.indicator 1) g' γ x‖ₑ ≤ C)
-    (g : adelicUnitaryGroup E s) :
+    {g x : adelicUnitaryGroup E s} {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hbound : ∀ h : infiniteAdelicUnitaryGroup E s,
+      ∑' γ : unitaryGroupOf V.gram,
+        ‖V.kernelTerm k φ (Z.indicator 1) (g * adelicUnitaryGroup.ofInfinite E s h) γ x‖ₑ ≤ C) :
     ∫ h, k h * V.partialKernel k φ Z (g * adelicUnitaryGroup.ofInfinite E s h) x ∂μ =
       V.partialKernel k φ Z g x := by
-  have : Countable (Matrix ι ι E) := Matrix.of.symm.injective.countable
-  have : Countable (GL ι E) := Units.val_injective.countable
-  have : Countable (unitaryGroupOf V.gram) := Subtype.countable
   let term (γ : unitaryGroupOf V.gram) (h : infiniteAdelicUnitaryGroup E s) : ℂ :=
     k h * V.kernelTerm k φ (Z.indicator 1) (g * adelicUnitaryGroup.ofInfinite E s h) γ x
   have hmeas (γ : unitaryGroupOf V.gram) : Measurable (term γ) := by
@@ -150,7 +168,7 @@ theorem integral_mul_partialKernel [MeasurableMul (infiniteAdelicUnitaryGroup E 
     calc ∫⁻ h, ∑' γ, ‖term γ h‖ₑ ∂μ
         ≤ ∫⁻ h, ‖k h‖ₑ * C ∂μ := by
           simp only [term, eNorm_mul, ENNReal.tsum_mul_left]
-          exact lintegral_mono fun h ↦ mul_le_mul_right (hbound _) _
+          exact lintegral_mono fun h ↦ mul_le_mul_right (hbound h) _
       _ = (∫⁻ h, ‖k h‖ₑ ∂μ) * C := lintegral_mul_const' _ _ hC
   simp only [partialKernel, ← tsum_mul_left]
   rw [integral_tsum (fun γ ↦ (hmeas γ).aestronglyMeasurable) hsum_ne_top]
