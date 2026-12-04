@@ -29,6 +29,9 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
 
 ## Main results
 
+* `IsPrecomplete.exists_eventually_sub_mem`, `IsHausdorff.eq_of_eventually_sub_mem`: a sequence
+  that is eventually constant modulo each `I ^ n • M` has an `I`-adic limit in a precomplete
+  module, and this limit is unique in a Hausdorff module.
 * `IsHausdorff.map_eq_of_forall_sub_mem`: an `R`-linear endomorphism of an `I`-adically Hausdorff
   module that fixes every term of a sequence fixes its `I`-adic limit.
 * `AdicCompletion.transitionMap_mk`: the transition maps send the class of an element to its
@@ -50,6 +53,36 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
 public section
 
 variable {R : Type*} [CommRing R] (I : Ideal R) {M : Type*} [AddCommGroup M] [Module R M]
+
+variable {I} in
+/-- In an `I`-adically precomplete module, a sequence which is eventually constant modulo each
+`I ^ n • M` has an `I`-adic limit. -/
+theorem IsPrecomplete.exists_eventually_sub_mem [IsPrecomplete I M] {u : ℕ → M}
+    (hu : ∀ n, ∃ b, ∀ k, b ≤ k → u k - u b ∈ I ^ n • (⊤ : Submodule R M)) :
+    ∃ L : M, ∀ n, ∀ᶠ k in Filter.atTop, u k - L ∈ I ^ n • (⊤ : Submodule R M) := by
+  choose b hb using hu
+  -- a monotone choice of thresholds `B n ≥ b m` for all `m ≤ n`
+  let B (n : ℕ) : ℕ := (Finset.range (n + 1)).sup b
+  have hbB {m n : ℕ} (h : m ≤ n) : b m ≤ B n :=
+    Finset.le_sup (f := b) (Finset.mem_range.2 (Nat.lt_succ_of_le h))
+  have hB : Monotone B := fun m n h ↦ Finset.sup_mono (Finset.range_mono (by omega))
+  obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› (f := fun n ↦ u (B n)) fun {m n} hmn ↦ by
+    have := sub_mem (hb m (B m) (hbB le_rfl)) (hb m (B n) ((hbB le_rfl).trans (hB hmn)))
+    rwa [sub_sub_sub_cancel_right, ← SModEq.sub_mem] at this
+  refine ⟨L, fun n ↦ Filter.eventually_atTop.2 ⟨B n, fun k hk ↦ ?_⟩⟩
+  have := add_mem (sub_mem (hb n k ((hbB le_rfl).trans hk)) (hb n (B n) (hbB le_rfl)))
+    (SModEq.sub_mem.1 (hL n))
+  rwa [sub_sub_sub_cancel_right, sub_add_sub_cancel] at this
+
+variable {I} in
+/-- In an `I`-adically Hausdorff module, a sequence has at most one `I`-adic limit. -/
+theorem IsHausdorff.eq_of_eventually_sub_mem [IsHausdorff I M] {u : ℕ → M} {L L' : M}
+    (hL : ∀ n, ∀ᶠ k in Filter.atTop, u k - L ∈ I ^ n • (⊤ : Submodule R M))
+    (hL' : ∀ n, ∀ᶠ k in Filter.atTop, u k - L' ∈ I ^ n • (⊤ : Submodule R M)) : L = L' := by
+  refine (IsHausdorff.eq_iff_smodEq (I := I)).2 fun n ↦ SModEq.sub_mem.2 ?_
+  obtain ⟨k, hk, hk'⟩ := ((hL n).and (hL' n)).exists
+  have := sub_mem hk' hk
+  rwa [sub_sub_sub_cancel_left] at this
 
 /-- In an `I`-adically Hausdorff module, an `R`-linear endomorphism that fixes every term of a
 sequence fixes its `I`-adic limit. -/

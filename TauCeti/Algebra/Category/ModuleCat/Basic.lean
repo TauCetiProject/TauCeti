@@ -15,6 +15,9 @@ The standard equivalence retains the underlying linear map in the forward direct
 A submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
 
+An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
+the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
+
 Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
 `S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
 `Φ ⋙ forget₂ (ModuleCat S) AddCommGrpCat`.
@@ -38,6 +41,16 @@ theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddComm
     [Module R M] {p : Submodule R M} (h : ∀ x ∈ p, x = 0) : IsZero (ModuleCat.of R p) :=
   have : Subsingleton p := Submodule.subsingleton_iff_eq_bot.2 ((Submodule.eq_bot_iff p).2 h)
   isZero_of_subsingleton _
+
+/-- If an isomorphism `e : M ≅ N` intertwines an endomorphism `f` of `M` with an endomorphism `g`
+of `N` that acts as multiplication by `r`, then `f` also acts as multiplication by `r`. -/
+theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : M ≅ N)
+    {f : M ⟶ M} {g : N ⟶ N} {r : R} (hnat : f ≫ e.hom = e.hom ≫ g)
+    (hg : ∀ y : N, g y = r • y) (z : M) : f z = r • z :=
+  calc
+    f z = e.inv ((f ≫ e.hom) z) := (e.hom_inv_id_apply (f z)).symm
+    _ = e.inv (g (e.hom z)) := by rw [hnat, comp_apply]
+    _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
 
 end ModuleCat
 

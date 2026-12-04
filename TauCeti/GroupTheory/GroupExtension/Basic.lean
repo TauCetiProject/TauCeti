@@ -35,8 +35,8 @@ This file provides operations on an existing group extension.
   action is central exactly when that action is trivial.
 
 The relabelling and homomorphism constructions are mirrored for additive groups by `to_additive`.
-Central extensions also admit character twists, preserved by equivalences of extensions. When the
-kernel is commutative, twisting is multiplicative in the character (`characterTwist_mul`).
+Central extensions with commutative kernel also admit character twists, a homomorphism
+`GroupExtension.characterTwist : (G →* M) →* MulAut E` preserved by equivalences of extensions.
 -/
 
 public section
@@ -263,63 +263,43 @@ end Hom
 
 section Central
 
-variable (S : GroupExtension N E G) (hcentral : S.inl.range ≤ Subgroup.center E)
+variable {M : Type*} [CommGroup M] (S : GroupExtension M E G)
+  (hcentral : S.inl.range ≤ Subgroup.center E)
 
-/-- The automorphism obtained by multiplying each element by its character value. -/
-def characterTwist (χ : G →* N) : MulAut E where
-  toFun e := S.inl (χ (S.rightHom e)) * e
-  invFun e := S.inl (χ (S.rightHom e))⁻¹ * e
-  left_inv e := by simp
-  right_inv e := by simp
-  map_mul' e f := by
-    simp only [map_mul]
-    -- the kernel element `S.inl (χ (S.rightHom f))` is central, so it commutes past `e`
-    exact ((hcentral ⟨χ (S.rightHom f), rfl⟩).comm e).mul_mul_mul_comm _ _
+/-- Twisting by a character: `χ` acts on `E` by multiplying each element by its character
+value. -/
+def characterTwist : (G →* M) →* MulAut E where
+  toFun χ :=
+    { toFun e := S.inl (χ (S.rightHom e)) * e
+      invFun e := S.inl (χ (S.rightHom e))⁻¹ * e
+      left_inv e := by simp
+      right_inv e := by simp
+      map_mul' e f := by
+        simp only [map_mul]
+        -- the kernel element `S.inl (χ (S.rightHom f))` is central, so it commutes past `e`
+        exact ((hcentral ⟨χ (S.rightHom f), rfl⟩).comm e).mul_mul_mul_comm _ _ }
+  map_one' := by ext e; simp
+  map_mul' χ ψ := by ext e; simp [mul_assoc]
 
 @[simp]
-theorem characterTwist_apply (χ : G →* N) (e : E) :
+theorem characterTwist_apply (χ : G →* M) (e : E) :
     characterTwist S hcentral χ e = S.inl (χ (S.rightHom e)) * e :=
   (rfl)
 
 @[simp]
-theorem characterTwist_symm_apply (χ : G →* N) (e : E) :
+theorem characterTwist_symm_apply (χ : G →* M) (e : E) :
     (characterTwist S hcentral χ).symm e = S.inl (χ (S.rightHom e))⁻¹ * e :=
   (rfl)
 
-theorem characterTwist_inl (χ : G →* N) (n : N) :
+theorem characterTwist_inl (χ : G →* M) (n : M) :
     characterTwist S hcentral χ (S.inl n) = S.inl n := by
   simp
 
-theorem rightHom_characterTwist (χ : G →* N) (e : E) :
+theorem rightHom_characterTwist (χ : G →* M) (e : E) :
     S.rightHom (characterTwist S hcentral χ e) = S.rightHom e := by
   simp
 
-@[simp]
-theorem characterTwist_one : characterTwist S hcentral 1 = 1 := by
-  ext e
-  simp
-
 end Central
-
-section CommCentral
-
-variable {M : Type*} [CommGroup M] (S : GroupExtension M E G)
-  (hcentral : S.inl.range ≤ Subgroup.center E)
-
-/-- Twisting by a product of characters composes the two twists. -/
-@[simp]
-theorem characterTwist_mul (χ ψ : G →* M) :
-    characterTwist S hcentral (χ * ψ) =
-      characterTwist S hcentral χ * characterTwist S hcentral ψ := by
-  ext e
-  simp [mul_assoc]
-
-@[simp]
-theorem characterTwist_inv (χ : G →* M) :
-    characterTwist S hcentral χ⁻¹ = (characterTwist S hcentral χ)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← characterTwist_mul, inv_mul_cancel, characterTwist_one]
-
-end CommCentral
 
 namespace Equiv
 
@@ -347,8 +327,9 @@ theorem symm_symm (F : S.Equiv S') : F.symm.symm = F :=
   rfl
 
 /-- Transport through an extension equivalence preserves each character twist. -/
-theorem mulAutCongr_characterTwist (F : S.Equiv S') (hcentral : S.inl.range ≤ Subgroup.center E)
-    (χ : G →* N) :
+theorem mulAutCongr_characterTwist {M : Type*} [CommGroup M] {S : GroupExtension M E G}
+    {S' : GroupExtension M E' G} (F : S.Equiv S') (hcentral : S.inl.range ≤ Subgroup.center E)
+    (χ : G →* M) :
     MulAut.congr F.toMulEquiv (characterTwist S hcentral χ) =
       characterTwist S' (F.inl_range_le_center hcentral) χ := by
   ext e
