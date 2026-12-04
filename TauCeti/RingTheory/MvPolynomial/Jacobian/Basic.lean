@@ -79,6 +79,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.jacobiMatrixAt_sumElim`, `TauCeti.jacobiMatrixAt_toMvPolynomial`: the Jacobian
   matrix of a joined family is stacked, and that of a family of linear forms is its matrix
   by `Matrix.pderiv_toMvPolynomial`.
+* `TauCeti.jacobiMatrixAt_aeval_toMvPolynomial`: the chain rule `J_{p ∘ A}(v) = J_p(A v) A` for a
+  linear substitution.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_of_sumElim`: if a joined family has full rank, so
   does its first part.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_sumElim_toMvPolynomial_iff`: adding the equation of
@@ -130,6 +132,17 @@ theorem jacobiMatrixAt_toMvPolynomial [Fintype σ] (M : Matrix ι σ R) (v : σ 
     jacobiMatrixAt M.toMvPolynomial v = M := by
   ext i j
   simp only [jacobiMatrixAt_apply, Matrix.pderiv_toMvPolynomial, eval_C]
+
+/-- **The chain rule for a linear substitution.** Substituting for the variables of `p` the linear
+forms given by the rows of a matrix `A` multiplies the Jacobian matrix on the right by `A`: the
+Jacobian matrix of `x ↦ p (A x)` at `v` is `J_p(A v) A`. -/
+theorem jacobiMatrixAt_aeval_toMvPolynomial {τ : Type*} [Fintype σ] [Fintype τ]
+    (p : ι → MvPolynomial σ R) (A : Matrix σ τ R) (v : τ → R) :
+    jacobiMatrixAt (fun k ↦ aeval A.toMvPolynomial (p k)) v = jacobiMatrixAt p (A *ᵥ v) * A := by
+  ext k j
+  rw [jacobiMatrixAt_apply, pderiv_aeval, map_sum, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_mul, pderiv_toMvPolynomial, eval_C, eval_aeval_toMvPolynomial, jacobiMatrixAt_apply]
 
 /-- If the Jacobian matrix of the joined family `Sum.elim p q` is onto at `v`, then so is the
 Jacobian matrix of `p`: its rows are among the rows of the joined family. -/

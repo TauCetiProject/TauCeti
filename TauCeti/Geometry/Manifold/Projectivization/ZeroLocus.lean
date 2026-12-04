@@ -69,6 +69,8 @@ applied to the inclusion bundled as `TauCeti.complexProjectiveZeroLocusEmbedding
 
 ## Main declarations
 
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial`: surjectivity of the cone
+  Jacobian on the whole zero locus is invariant under linear changes of coordinates.
 * `TauCeti.card_le_of_surjective_jacobiMatrixAt`: surjectivity of the cone Jacobian at a point of
   the zero locus forces at most `n` equations.
 * `TauCeti.complexProjectiveZeroLocusSliceChart`: the ambient analytic chart of `ℂℙⁿ` flattening
@@ -211,6 +213,38 @@ private theorem coordEquiv_apply_snd (hp : ∀ k, (p k).IsHomogeneous (d k))
 end ComplexProjectiveZeroLocus
 
 open ComplexProjectiveZeroLocus
+
+/-- **The Jacobian test is invariant under linear changes of coordinates.** If the cone Jacobian
+of a homogeneous family `p` is surjective at every point of its zero locus, then so is the cone
+Jacobian of the family `x ↦ p (e x)` obtained by substituting a linear automorphism `e` of
+`ℂⁿ⁺¹`, at every point of its zero locus, which is the preimage of that of `p` under `e`
+(`TauCeti.preimage_map_complexProjectiveZeroLocus`). -/
+theorem mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial
+    (hp : ∀ k, (p k).IsHomogeneous (d k)) (e : (Fin (n + 1) → ℂ) ≃ₗ[ℂ] Fin (n + 1) → ℂ)
+    (hrank : ∀ L ∈ complexProjectiveZeroLocus p,
+      Function.Surjective (jacobiMatrixAt p L.rep).mulVec)
+    {L : ℙ ℂ (Fin (n + 1) → ℂ)} (hL : L ∈ complexProjectiveZeroLocus fun k ↦
+      aeval (LinearMap.toMatrix' (e : (Fin (n + 1) → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ)).toMvPolynomial
+        (p k)) :
+    Function.Surjective (jacobiMatrixAt (fun k ↦
+      aeval (LinearMap.toMatrix' (e : (Fin (n + 1) → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ)).toMvPolynomial
+        (p k)) L.rep).mulVec := by
+  rw [← preimage_map_complexProjectiveZeroLocus _ e.injective, mem_preimage] at hL
+  -- The cone Jacobian of `p` is surjective at `e L.rep`, a representative of `map e L`.
+  have hmk : mk ℂ (e L.rep) ((map_ne_zero_iff e e.injective).2 L.rep_ne_zero) =
+      mk ℂ (map (e : (Fin (n + 1) → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ) e.injective L).rep
+        (rep_ne_zero _) := by
+    rw [mk_rep]
+    conv_rhs => rw [← L.mk_rep]
+    simp only [map_mk, LinearEquiv.coe_toLinearMap]
+  have h := (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp _ _ hmk).2 (hrank _ hL)
+  -- By the chain rule the cone Jacobian of `p ∘ e` at `L.rep` is that of `p` at `e L.rep`,
+  -- composed with the bijection `e`.
+  intro y
+  obtain ⟨w, hw⟩ := h y
+  refine ⟨e.symm w, ?_⟩
+  rw [jacobiMatrixAt_aeval_toMvPolynomial, ← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec,
+    LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hw]
 
 variable [Fintype ι] {i : Fin (n + 1)} {L : ℙ ℂ (Fin (n + 1) → ℂ)}
 

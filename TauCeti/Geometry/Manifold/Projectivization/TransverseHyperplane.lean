@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
+public import TauCeti.Geometry.Manifold.Projectivization.GenericHyperplane
 public import TauCeti.Geometry.Manifold.Projectivization.Lefschetz
 public import TauCeti.Geometry.Manifold.Projectivization.ZeroLocus
 
@@ -15,10 +16,11 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
+import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
-# Lefschetz hyperplane theorems for a transverse coordinate hyperplane
+# Lefschetz hyperplane theorems for a transverse hyperplane
 
 Let `X = complexProjectiveZeroLocus p ⊆ ℂℙⁿ` be the zero locus of a finite family of homogeneous
 polynomials and `H = {x_i = 0}` a coordinate hyperplane, so that `X ∩ H` is the zero locus of the
@@ -47,6 +49,21 @@ and the same holds for singular homology with coefficients in any abelian catego
 coproducts, together with the vanishing of `H_k(X, X ∩ H)` for `k < n - |ι|`. The smoothness of
 `X` along `H`, needed for the tubular neighbourhood, follows from the transversality of `H`.
 
+The same theorems hold for an arbitrary hyperplane `H = {ℓ = 0}`, the zero locus of the
+linear form `(Matrix.replicateRow Unit ℓ).toMvPolynomial`, when `X` is smooth off `H` and `H` is
+transverse to `X`: the transversality condition is that `Sum.elim p (replicateRow Unit ℓ)` has
+surjective cone Jacobian at every point of `X ∩ H`. A linear automorphism `φ` of `ℂⁿ⁺¹` whose
+`i`-th coordinate is `ℓ` carries `H` onto the coordinate hyperplane `{x_i = 0}`, and pulling `p`
+back along `φ⁻¹` gives a smooth zero locus `φ X` with `φ X ∩ {x_i = 0} = φ (X ∩ H)`
+(`TauCeti.mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial`). The high-index Morse
+function on the affine part of `φ X`
+(`TauCeti.exists_openEmbedding_isMorse_affineChartInvOneAddDistSq`), transported back along `φ`,
+together with the tubular neighbourhood of the transverse section `X ∩ H`, gives the Lefschetz
+theorems for `(X, X ∩ H)`. Since almost every hyperplane is
+transverse to a smooth `X` (`TauCeti.ae_forall_mem_mulVec_surjective_jacobiMatrixAt_sumElim`),
+the relative homotopy and homology of `(X, X ∩ {ℓ = 0})` vanish below the dimension of `X` for
+almost every linear form `ℓ`.
+
 ## Main results
 
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X`: transversality of `H` and smoothness
@@ -70,6 +87,22 @@ coproducts, together with the vanishing of `H_k(X, X ∩ H)` for `k < n - |ι|`.
 * `TauCeti.exists_joined_complexProjectiveZeroLocus_notMem_affineOpen_of_sumElim_X`,
   `TauCeti.joined_complexProjectiveZeroLocus_notMem_affineOpen_iff_of_sumElim_X`: the statements
   on path components.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_sumElim`: smoothness of `X` off a section
+  `X ∩ Z(q)` transverse to `X` makes `X` smooth.
+* `TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.surjective_homotopyGroupMap_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.bijective_homotopyGroupMap_complexProjectiveZeroLocus_replicateRow`: Milnor's relative
+  homotopy Lefschetz theorem for an arbitrary transverse hyperplane `H = {ℓ = 0}`.
+* `TauCeti.isZero_singularHomology_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.epi_homologyMap_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.isIso_homologyMap_complexProjectiveZeroLocus_replicateRow`: the homological Lefschetz
+  theorem for an arbitrary transverse hyperplane.
+* `TauCeti.exists_joined_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.joined_complexProjectiveZeroLocus_replicateRow_iff`: the statements on path components.
+* `TauCeti.ae_subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`,
+  `TauCeti.ae_isZero_singularHomology_complexProjectiveZeroLocus_replicateRow`: the relative
+  homotopy and homology of `(X, X ∩ {ℓ = 0})` vanish below the dimension of a smooth `X` for
+  almost every linear form `ℓ`.
 
 ## References
 
@@ -82,7 +115,7 @@ coproducts, together with the vanishing of `H_k(X, X ∩ H)` for `k < n - |ι|`.
 public section
 
 open CategoryTheory Limits Function MvPolynomial Set Topology
-open scoped ContDiff ContinuousMap LinearAlgebra.Projectivization Manifold Topology.Homotopy
+open scoped ContDiff ContinuousMap LinearAlgebra.Projectivization Manifold Matrix Topology.Homotopy
 
 universe v w
 
@@ -383,5 +416,373 @@ theorem isZero_singularHomology_complexProjectiveZeroLocus_notMem_affineOpen_of_
     (fun m _ ↦ hφ ▸ φ.isIso_homologyMap R m) (hW.mem_nhdsSet.2 hAW) hk
 
 end Lefschetz
+
+/-! ### An arbitrary transverse hyperplane -/
+
+section LinearHyperplane
+
+variable {ℓ : Fin (n + 1) → ℂ}
+
+/-- A nonzero linear form `ℓ` becomes a coordinate after a linear change of coordinates: some
+continuous linear automorphism `φ` of `ℂⁿ⁺¹` has `ℓ` as its `i`-th coordinate. -/
+private theorem exists_continuousLinearEquiv_apply_eq_dotProduct (hℓ : ℓ ≠ 0) :
+    ∃ (i : Fin (n + 1)) (φ : (Fin (n + 1) → ℂ) ≃L[ℂ] Fin (n + 1) → ℂ), ∀ v, φ v i = ℓ ⬝ᵥ v := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hℓ
+  -- Replacing the `i`-th coordinate by `ℓ` is injective since `ℓ i ≠ 0`, hence invertible.
+  let f : (Fin (n + 1) → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ :=
+    { toFun := fun v ↦ Function.update v i (ℓ ⬝ᵥ v)
+      map_add' := fun v w ↦ by
+        ext k
+        by_cases hk : k = i <;> simp [hk, dotProduct_add]
+      map_smul' := fun c v ↦ by
+        ext k
+        by_cases hk : k = i <;> simp [hk, dotProduct_smul] }
+  have hf : Injective f := by
+    refine (injective_iff_map_eq_zero f).2 fun v hv ↦ funext fun k ↦ ?_
+    have hk (k : Fin (n + 1)) (hk : k ≠ i) : v k = 0 := by
+      simpa [f, hk] using congr_fun hv k
+    have hvi : ℓ ⬝ᵥ v = 0 := by simpa [f] using congr_fun hv i
+    rw [dotProduct, Finset.sum_eq_single i (fun k _ hki ↦ by simp [hk k hki]) (by simp)] at hvi
+    by_cases hki : k = i
+    · subst hki
+      exact (mul_eq_zero.1 hvi).resolve_left (by simpa using hi)
+    · exact hk k hki
+  exact ⟨i, (LinearEquiv.ofInjectiveEndo f hf).toContinuousLinearEquiv, fun v ↦ by simp [f]⟩
+
+/-- If the `i`-th coordinate of a linear automorphism `φ` is the linear form `ℓ`, then `φ` maps
+the hyperplane `{ℓ = 0}` onto the coordinate hyperplane `{x_i = 0}`, the complement of the
+standard affine open `U_i`. -/
+private theorem mapProjectivization_notMem_affineOpen_iff {i : Fin (n + 1)}
+    {φ : (Fin (n + 1) → ℂ) ≃L[ℂ] Fin (n + 1) → ℂ} (hφ : ∀ v, φ v i = ℓ ⬝ᵥ v)
+    (L : ℙ ℂ (Fin (n + 1) → ℂ)) :
+    φ.mapProjectivization L ∉ Projectivization.affineOpen i ↔
+      L ∈ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial := by
+  rw [mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff, ← hφ]
+  conv_lhs => rw [← L.mk_rep, φ.mapProjectivization_mk, Projectivization.mk_mem_affineOpen_iff,
+    not_not]
+
+/-- **Smoothness of a zero locus along a transverse section.** If the cone Jacobian of `p` is
+onto at every point of its zero locus `X` off the zero locus `Z(q)` of a family `q`, and `Z(q)` is
+transverse to `X`, that is the joined family `Sum.elim p q` has onto cone Jacobian at every point
+of `X ∩ Z(q)`, then the cone Jacobian of `p` is onto at every point of `X`. -/
+theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim
+    (hX : ∀ L ∈ complexProjectiveZeroLocus p, L ∉ complexProjectiveZeroLocus q →
+      Surjective (jacobiMatrixAt p L.rep).mulVec)
+    (htrans : ∀ L ∈ complexProjectiveZeroLocus (Sum.elim p q),
+      Surjective (jacobiMatrixAt (Sum.elim p q) L.rep).mulVec)
+    {L : ℙ ℂ (Fin (n + 1) → ℂ)} (hL : L ∈ complexProjectiveZeroLocus p) :
+    Surjective (jacobiMatrixAt p L.rep).mulVec := by
+  by_cases hq : L ∈ complexProjectiveZeroLocus q
+  · refine mulVec_surjective_jacobiMatrixAt_of_sumElim (htrans L ?_)
+    rw [complexProjectiveZeroLocus_sumElim]
+    exact ⟨hL, hq⟩
+  · exact hX L hL hq
+
+/-- **A high-index Morse function off a hyperplane section.** Let `X` be the zero locus of a
+homogeneous family `p` whose cone Jacobian is onto at every point, and let `ℓ ≠ 0` be a linear
+form. After a linear change of coordinates making `ℓ` the coordinate `x_i`, the Morse function of
+`TauCeti.exists_openEmbedding_isMorse_affineChartInvOneAddDistSq` on the transformed zero locus
+gives a Morse function on `X \ {ℓ = 0}`, extended by `0` across `X ∩ {ℓ = 0}`, whose critical
+points have index at least `n - |ι|`. -/
+private theorem exists_isMorse_of_ne_zero [Fintype ι] (hp : ∀ m, (p m).IsHomogeneous (d m))
+    (hℓ : ℓ ≠ 0)
+    (hX : ∀ L ∈ complexProjectiveZeroLocus p, Surjective (jacobiMatrixAt p L.rep).mulVec) :
+    ∃ (M : Set (Fin n → ℂ)) (_ : ChartedSpace (Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) M)
+      (_ : IsManifold 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) ∞ M)
+      (j : M → complexProjectiveZeroLocus p) (F : complexProjectiveZeroLocus p → ℝ),
+      IsOpenEmbedding j ∧ Continuous F ∧
+      IsMorse 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j) ∧
+      BddAbove (range F) ∧ (∀ x ∉ range j, F x ≤ 0) ∧
+      (∀ x ∈ {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}, F x ≤ 0) ∧
+      (∀ x ∉ {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}, 0 < F x) ∧
+      (∀ a b, 0 < a → a ≤ b → IsCompact (F ⁻¹' Icc a b)) ∧
+      ∀ q ∈ criticalPoints 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j),
+        n - Fintype.card ι ≤
+          manifoldMorseIndex 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j) q := by
+  -- Step 1: change coordinates by `φ` so that `ℓ` becomes the coordinate `x_i`, and pull `p`
+  -- back along `e = φ⁻¹` to a family `p'` with zero locus `e⁻¹ X`.
+  obtain ⟨i, φ, hφ⟩ := exists_continuousLinearEquiv_apply_eq_dotProduct hℓ
+  set e := φ.symm
+  set A := LinearMap.toMatrix' (e.toLinearEquiv : (Fin (n + 1) → ℂ) →ₗ[ℂ] Fin (n + 1) → ℂ)
+  set p' : ι → MvPolynomial (Fin (n + 1)) ℂ := fun m ↦ aeval A.toMvPolynomial (p m)
+  have hp' : ∀ m, (p' m).IsHomogeneous (d m) := fun m ↦ by
+    simpa only [one_mul] using (hp m).aeval _ fun k ↦ Matrix.toMvPolynomial_isHomogeneous A k
+  have hZ' : complexProjectiveZeroLocus p' =
+      e.mapProjectivization ⁻¹' complexProjectiveZeroLocus p := by
+    rw [ContinuousLinearEquiv.coe_mapProjectivization]
+    exact (preimage_map_complexProjectiveZeroLocus _ e.injective p).symm
+  -- Step 2: the transformed zero locus is smooth, so its affine part in chart `i` is a complex
+  -- manifold carrying the Morse function of the coordinate case.
+  have hX' (L : ℙ ℂ (Fin (n + 1) → ℂ)) (hL : L ∈ complexProjectiveZeroLocus p') :=
+    mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial hp e.toLinearEquiv hX hL
+  have hrank' (z : Fin n → ℂ) (hz : z ∈ affineZeroLocus fun m ↦ dehomogenize i (p' m)) :=
+    mulVec_surjective_jacobiMatrixAt_dehomogenize hp' hX' i hz
+  let _ := affineZeroLocusChartedSpace hrank'
+  have := isManifold_affineZeroLocus hrank' ∞
+  obtain ⟨j', F', hj', hF', hf', hbdd', hA', hAF', hpos', hcpt', hindex'⟩ :=
+    exists_openEmbedding_isMorse_affineChartInvOneAddDistSq (isClosed_complexProjectiveZeroLocus p')
+      i (image_affineChart_complexProjectiveZeroLocus_inter_affineOpen hp' i)
+      (contMDiff_coe_affineZeroLocus hrank' ∞) (injective_mfderiv_coe_affineZeroLocus hrank')
+  -- Step 3: transport the Morse function back to `X` along the homeomorphism `e⁻¹ X ≃ X`, which
+  -- carries `e⁻¹ X ∩ {x_i = 0}` onto `X ∩ {ℓ = 0}`.
+  let h : complexProjectiveZeroLocus p' ≃ₜ complexProjectiveZeroLocus p :=
+    e.mapProjectivization.sets hZ'
+  have hH (x : complexProjectiveZeroLocus p) :
+      ((h.symm x : complexProjectiveZeroLocus p') : ℙ ℂ (Fin (n + 1) → ℂ)) ∉
+          Projectivization.affineOpen i ↔
+        (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+          complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial := by
+    have hx : ((h.symm x : complexProjectiveZeroLocus p') : ℙ ℂ (Fin (n + 1) → ℂ)) =
+        φ.mapProjectivization x := by
+      simp [h, e]
+    rw [hx]
+    exact mapProjectivization_notMem_affineOpen_iff hφ _
+  have hcomp : (F' ∘ h.symm) ∘ (h ∘ j') = F' ∘ j' := funext fun y ↦ by simp
+  refine ⟨_, _, (isManifold_affineZeroLocus hrank' ∞).restrictScalars ℝ, h ∘ j', F' ∘ h.symm,
+    h.isOpenEmbedding.comp hj', hF'.comp h.symm.continuous, hcomp ▸ hf', ?_,
+    fun x hx ↦ hA' _ fun ⟨y, hy⟩ ↦ hx ⟨y, by simp [hy]⟩, fun x hx ↦ hAF' _ ((hH x).2 hx),
+    fun x hx ↦ hpos' _ fun hx' ↦ hx ((hH x).1 hx'), fun a b ha hab ↦ ?_, fun q hq ↦ ?_⟩
+  · rwa [h.symm.surjective.range_comp]
+  · rw [preimage_comp, ← h.image_eq_preimage_symm]
+    exact (hcpt' a b ha hab).image h.continuous
+  · rw [hcomp] at hq ⊢
+    simpa [Module.finrank_fin_fun] using hindex' q hq
+
+/-- **The Morse function and the tubular neighbourhood of a transverse hyperplane section.** If
+`X` is smooth off the hyperplane `{ℓ = 0}` and the hyperplane is transverse to `X`, then `X` is
+smooth and carries the Morse function of `TauCeti.exists_isMorse_of_ne_zero`, and the tubular
+neighbourhood of the transverse section supplies a neighbourhood `W` of `X ∩ {ℓ = 0}` homotopy
+equivalent to it, containing a positive sublevel of that function. The zero form is transverse
+to `X` only when `X` is empty, where everything is vacuous. -/
+private theorem exists_isMorse_of_sumElim_toMvPolynomial [Fintype ι]
+    (hp : ∀ m, (p m).IsHomogeneous (d m))
+    (hX : ∀ L ∈ complexProjectiveZeroLocus p,
+      L ∉ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial →
+        Surjective (jacobiMatrixAt p L.rep).mulVec)
+    (htrans : ∀ L ∈ complexProjectiveZeroLocus
+        (Sum.elim p (Matrix.replicateRow Unit ℓ).toMvPolynomial),
+      Surjective (jacobiMatrixAt (Sum.elim p (Matrix.replicateRow Unit ℓ).toMvPolynomial)
+        L.rep).mulVec) :
+    ∃ (M : Set (Fin n → ℂ)) (_ : ChartedSpace (Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) M)
+      (_ : IsManifold 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) ∞ M)
+      (j : M → complexProjectiveZeroLocus p) (F : complexProjectiveZeroLocus p → ℝ)
+      (W : Set (complexProjectiveZeroLocus p))
+      (hAW : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial} ⊆ W)
+      (φ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial} ≃ₕ W),
+      φ.toFun = ContinuousMap.inclusion hAW ∧ (∃ δ > 0, {x | F x ≤ δ} ⊆ W) ∧
+      IsOpenEmbedding j ∧ Continuous F ∧
+      IsMorse 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j) ∧
+      BddAbove (range F) ∧ (∀ x ∉ range j, F x ≤ 0) ∧
+      (∀ x ∈ {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}, F x ≤ 0) ∧
+      (∀ a b, 0 < a → a ≤ b → IsCompact (F ⁻¹' Icc a b)) ∧
+      ∀ q ∈ criticalPoints 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j),
+        n - Fintype.card ι ≤
+          manifoldMorseIndex 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) (F ∘ j) q := by
+  replace hX (L) (hL : L ∈ complexProjectiveZeroLocus p) :=
+    mulVec_surjective_jacobiMatrixAt_rep_of_sumElim hX htrans hL
+  have : CompactSpace (complexProjectiveZeroLocus p) :=
+    isCompact_iff_compactSpace.1 (isClosed_complexProjectiveZeroLocus p).isCompact
+  obtain ⟨W, hW, hAW, ψ, hψ⟩ :=
+    exists_isOpen_homotopyEquiv_complexProjectiveZeroLocus_mem_complexProjectiveZeroLocus hp
+      (fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _) hX htrans
+  rcases eq_or_ne ℓ 0 with rfl | hℓ
+  · -- The zero form vanishes on all of `ℂℙⁿ`, and is transverse to `X` only if `X` is empty.
+    have : IsEmpty (complexProjectiveZeroLocus p) := ⟨fun ⟨L, hL⟩ ↦ by
+      have h := htrans L (by
+        rw [complexProjectiveZeroLocus_sumElim]
+        exact ⟨hL, by simp⟩)
+      exact (mulVec_surjective_jacobiMatrixAt_sumElim_toMvPolynomial_iff
+        (mulVec_surjective_jacobiMatrixAt_of_sumElim h) 0).1 h ⟨0, Matrix.zero_vecMul _⟩⟩
+    obtain ⟨M, hMc, hMm, j, F, hj, hF, hf, hbdd, hA, -, -, hcpt, hindex⟩ :=
+      exists_isMorse_of_ne_zero (ℓ := Pi.single 0 1) hp (by simp) hX
+    exact ⟨M, hMc, hMm, j, F, W, hAW, ψ, hψ, ⟨1, one_pos, fun x _ ↦ isEmptyElim x⟩, hj, hF, hf,
+      hbdd, hA, fun x ↦ isEmptyElim x, hcpt, hindex⟩
+  obtain ⟨M, hMc, hMm, j, F, hj, hF, hf, hbdd, hA, hAF, hpos, hcpt, hindex⟩ :=
+    exists_isMorse_of_ne_zero hp hℓ hX
+  exact ⟨M, hMc, hMm, j, F, W, hAW, ψ, hψ,
+    exists_pos_sublevel_subset_of_mem_nhdsSet hF hpos (hW.mem_nhdsSet.2 hAW), hj, hF, hf, hbdd,
+    hA, hAF, hcpt, hindex⟩
+
+section Lefschetz
+
+variable (hp : ∀ m, (p m).IsHomogeneous (d m))
+  (hX : ∀ L ∈ complexProjectiveZeroLocus p,
+    L ∉ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial →
+      Surjective (jacobiMatrixAt p L.rep).mulVec)
+  (htrans : ∀ L ∈ complexProjectiveZeroLocus
+      (Sum.elim p (Matrix.replicateRow Unit ℓ).toMvPolynomial),
+    Surjective (jacobiMatrixAt (Sum.elim p (Matrix.replicateRow Unit ℓ).toMvPolynomial)
+      L.rep).mulVec)
+include hp hX htrans
+
+variable [Fintype ι]
+
+/-- **Path-component surjectivity for a transverse hyperplane section.** Let `X ⊆ ℂℙⁿ` be the
+zero locus of a homogeneous family `p` and `H = {ℓ = 0}` a hyperplane such that `X` is smooth off
+`H` and `H` is transverse to `X`. If `X` has positive dimension `n - |ι|`, then
+every point of `X` is joined by a path in `X` to a point of `X ∩ H`. -/
+theorem exists_joined_complexProjectiveZeroLocus_replicateRow (hd : 0 < n - Fintype.card ι)
+    (x : complexProjectiveZeroLocus p) :
+    ∃ a : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial},
+      Joined (a : complexProjectiveZeroLocus p) x := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.exists_joined_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex
+    (hφ ▸ φ.isWeakHomotopyEquivalence) hδ hd x
+
+/-- **Path-component injectivity for a transverse hyperplane section.** Under the hypotheses of
+`TauCeti.exists_joined_complexProjectiveZeroLocus_replicateRow`, if `X` has dimension at least
+`2`, then two points of `X ∩ H` are joined by a path in `X` if and only if they are joined by a
+path in `X ∩ H`. -/
+theorem joined_complexProjectiveZeroLocus_replicateRow_iff (hd : 1 < n - Fintype.card ι)
+    {a₀ a₁ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+      complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}} :
+    Joined (a₀ : complexProjectiveZeroLocus p) (a₁ : complexProjectiveZeroLocus p) ↔
+      Joined a₀ a₁ := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.joined_subtypeVal_iff_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex
+    (hφ ▸ φ.isWeakHomotopyEquivalence) hδ hd
+
+/-- **Relative homotopy Lefschetz theorem for a transverse hyperplane section (Milnor,
+Theorem 7.4).** Let `X ⊆ ℂℙⁿ` be the zero locus of a homogeneous family `p` and `H = {ℓ = 0}`
+a hyperplane such that `X` is smooth off `H` and `H` is transverse to `X`, so that `X` is a smooth
+complete intersection of dimension `n - |ι|`. Then
+`π_{k+1}(X, X ∩ H, a₀) = 0` for `k + 1 < n - |ι|`. -/
+theorem subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow
+    {J : Type v} [Finite J] (hJ : Nat.card J + 1 < n - Fintype.card ι)
+    (a₀ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+      complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}) :
+    Subsingleton (RelHomotopyGroup J
+      ⟨TopPair.ofSubset (X := TopCat.of (complexProjectiveZeroLocus p))
+        {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+          complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}, a₀⟩) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.subsingleton_relHomotopyGroup_ofSubset_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex
+    (hφ ▸ φ.isWeakHomotopyEquivalence) hδ hJ a₀
+
+/-- **Homotopy-group surjectivity for a transverse hyperplane section.** Under the hypotheses of
+`TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`, the inclusion
+`X ∩ H ↪ X` induces a surjection `π_k(X ∩ H, a₀) → π_k(X, a₀)` for `k < n - |ι|`. -/
+theorem surjective_homotopyGroupMap_complexProjectiveZeroLocus_replicateRow
+    {J : Type v} [Finite J] (hJ : Nat.card J < n - Fintype.card ι)
+    (a₀ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+      complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}) :
+    Surjective (HomotopyGroup.map (N := J) (x := a₀)
+      (ContinuousMap.subtypeVal {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial})
+      (rfl : (a₀ : complexProjectiveZeroLocus p) = (a₀ : complexProjectiveZeroLocus p))) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.surjective_homotopyGroupMap_subtypeVal_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex
+    (hφ ▸ φ.isWeakHomotopyEquivalence) hδ hJ a₀
+
+/-- **Homotopy-group bijectivity for a transverse hyperplane section.** Under the hypotheses of
+`TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`, the inclusion
+`X ∩ H ↪ X` induces a bijection `π_k(X ∩ H, a₀) → π_k(X, a₀)` for `k + 1 < n - |ι|`. -/
+theorem bijective_homotopyGroupMap_complexProjectiveZeroLocus_replicateRow
+    {J : Type v} [Finite J] (hJ : Nat.card J + 1 < n - Fintype.card ι)
+    (a₀ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+      complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}) :
+    Bijective (HomotopyGroup.map (N := J) (x := a₀)
+      (ContinuousMap.subtypeVal {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial})
+      (rfl : (a₀ : complexProjectiveZeroLocus p) = (a₀ : complexProjectiveZeroLocus p))) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.bijective_homotopyGroupMap_subtypeVal_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex
+    (hφ ▸ φ.isWeakHomotopyEquivalence) hδ hJ a₀
+
+variable {A_cat : Type v} [Category.{w} A_cat] [Abelian A_cat] [HasCoproducts.{0} A_cat]
+
+/-- **Homological Lefschetz epimorphism for a transverse hyperplane section.** Under the
+hypotheses of `TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`,
+the inclusion `X ∩ H ↪ X` induces an epimorphism `H_k(X ∩ H; R) ⟶ H_k(X; R)` for
+`k < n - |ι|`. -/
+theorem epi_homologyMap_complexProjectiveZeroLocus_replicateRow (R : A_cat) {k : ℕ}
+    (hk : k < n - Fintype.card ι) :
+    Epi (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal
+      {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}))) R k) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.epi_homologyMap_subtypeVal_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex R
+    (hφ ▸ φ.isIso_homologyMap R k) hδ hk
+
+/-- **Homological Lefschetz isomorphism for a transverse hyperplane section.** Under the
+hypotheses of `TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`,
+the inclusion `X ∩ H ↪ X` induces an isomorphism `H_k(X ∩ H; R) ≅ H_k(X; R)` for
+`k + 1 < n - |ι|`. -/
+theorem isIso_homologyMap_complexProjectiveZeroLocus_replicateRow (R : A_cat) {k : ℕ}
+    (hk : k + 1 < n - Fintype.card ι) :
+    IsIso (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal
+      {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}))) R k) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.isIso_homologyMap_subtypeVal_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex R
+    (hφ ▸ φ.isIso_homologyMap R k) hδ hk
+
+/-- **Homological weak Lefschetz theorem for a transverse hyperplane section.** Under the
+hypotheses of `TauCeti.subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow`,
+the relative singular homology `H_k(X, X ∩ H; R)` vanishes for `k < n - |ι|`. -/
+theorem isZero_singularHomology_complexProjectiveZeroLocus_replicateRow (R : A_cat) {k : ℕ}
+    (hk : k < n - Fintype.card ι) :
+    IsZero ((TopPair.ofSubset (X := TopCat.of (complexProjectiveZeroLocus p))
+      {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}).singularHomology
+      R k) := by
+  obtain ⟨M, _, _, j, F, W, hAW, φ, hφ, hδ, hj, hF, hf, hbdd, hA, hAF, hcpt, hindex⟩ :=
+    exists_isMorse_of_sumElim_toMvPolynomial hp hX htrans
+  exact hf.isZero_singularHomology_ofSubset_of_isOpenEmbedding hj hF hbdd hA hAF hcpt hindex R
+    (fun m _ ↦ hφ ▸ φ.isIso_homologyMap R m) hδ hk
+
+end Lefschetz
+
+/-! ### Almost every hyperplane -/
+
+variable [Fintype ι] (hp : ∀ m, (p m).IsHomogeneous (d m))
+  (hX : ∀ L ∈ complexProjectiveZeroLocus p, Surjective (jacobiMatrixAt p L.rep).mulVec)
+include hp hX
+
+/-- **Relative homotopy Lefschetz theorem for almost every hyperplane.** Let `X ⊆ ℂℙⁿ` be the zero
+locus of a homogeneous family `p` whose cone Jacobian is onto at every point, a smooth complete
+intersection of dimension `n - |ι|`. For almost every linear form `ℓ`, the relative homotopy sets
+`π_{k+1}(X, X ∩ {ℓ = 0}, a₀)` vanish for `k + 1 < n - |ι|` and every basepoint `a₀`. -/
+theorem ae_subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow {J : Type v}
+    [Finite J] (hJ : Nat.card J + 1 < n - Fintype.card ι) :
+    ∀ᵐ ℓ : Fin (n + 1) → ℂ, ∀ a₀ : {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+        complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial},
+      Subsingleton (RelHomotopyGroup J
+        ⟨TopPair.ofSubset (X := TopCat.of (complexProjectiveZeroLocus p))
+          {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+            complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}, a₀⟩) := by
+  filter_upwards [ae_forall_mem_mulVec_surjective_jacobiMatrixAt_sumElim hp hX] with ℓ htrans a₀
+  exact subsingleton_relHomotopyGroup_complexProjectiveZeroLocus_replicateRow hp
+    (fun L hL _ ↦ hX L hL) htrans hJ a₀
+
+/-- **Homological weak Lefschetz theorem for almost every hyperplane.** Let `X ⊆ ℂℙⁿ` be the zero
+locus of a homogeneous family `p` whose cone Jacobian is onto at every point, a smooth complete
+intersection of dimension `n - |ι|`. For almost every linear form `ℓ`, the relative singular
+homology `H_k(X, X ∩ {ℓ = 0}; R)` vanishes for every `k < n - |ι|`. -/
+theorem ae_isZero_singularHomology_complexProjectiveZeroLocus_replicateRow {A_cat : Type v}
+    [Category.{w} A_cat] [Abelian A_cat] [HasCoproducts.{0} A_cat] (R : A_cat) :
+    ∀ᵐ ℓ : Fin (n + 1) → ℂ, ∀ k < n - Fintype.card ι,
+      IsZero ((TopPair.ofSubset (X := TopCat.of (complexProjectiveZeroLocus p))
+        {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
+          complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial}).singularHomology
+      R k) := by
+  filter_upwards [ae_forall_mem_mulVec_surjective_jacobiMatrixAt_sumElim hp hX] with ℓ htrans k hk
+  exact isZero_singularHomology_complexProjectiveZeroLocus_replicateRow hp
+    (fun L hL _ ↦ hX L hL) htrans R hk
+
+end LinearHyperplane
 
 end TauCeti
