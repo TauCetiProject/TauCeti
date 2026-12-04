@@ -40,7 +40,11 @@ since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after
 Composing the pullback `Č(U, f_* Q) ≅ Č(f⁻¹ U, Q)` with the inverse of such a refinement gives,
 for every cover of `X`, a map from its Čech cohomology to that of `f_* Q`. Any two splittings
 have a common refinement, and all refinement maps induce the same map on cohomology, so these
-maps are independent of the splitting and assemble to the inverse of the pullback.
+maps are independent of the splitting and assemble to the inverse of the pullback. This
+construction of the inverse, with one leg per point-neighborhood cover glued by
+`TauCeti.CategoryTheory.cechCohomologyDesc`, follows the proof of
+`TopCat.Hom.isIso_cechCohomologyPullback_of_isInducing_of_isClosed_range` in
+`TauCeti.Topology.Sheaves.Cech.ClosedEmbedding`.
 
 Finiteness of the fibres and the Hausdorff property are used only to separate the points of a
 fibre. The sheaf condition cannot be dropped: for the fold map of two points onto one point and a
