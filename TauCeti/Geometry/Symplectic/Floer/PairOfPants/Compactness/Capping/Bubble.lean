@@ -90,8 +90,8 @@ Whitney embedding; and beyond `T₀` let the structures be structures `J_q(t, x)
 and quanta `κ (L, z) > 0` for `L ∈ C` and `z ∈ S₀` with the following property. Let `uₖ` be smooth
 maps from `S₀` to `M` solving `(du - X_{K_{Lₖ}})^{0,1} = 0` there for `J_{Lₖ}(z, u)`, with `Lₖ ∈ C`,
 whose loops in the coordinates `(s, t)` of the end at `0` converge pointwise to `x₀ₖ` as `s → ∞` and
-to `x_infₖ` as `s → -∞`, with energy, area and curvature densities in these coordinates integrable
-over the strip `ℝ × [0, 1]` and change of capped action
+to `x_infₖ` as `s → -∞`, with area density in these coordinates integrable over the strip
+`ℝ × [0, 1]` and change of capped action
 `∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` at most `A`. Then there are
 a subsequence `φ`, a limit `L₀ ∈ C` of the neck lengths `L_{φ n}`, a finite set `Z ⊆ S₀`, a map `v`
 and masses `m` such that, along `φ`, the conclusions of the energy theorem
@@ -142,14 +142,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
             (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -246,9 +241,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
   have hCW' {L : ℝ} (hL : L ∈ C) {z : ℝ × ℝ} (hz : z ∈ S₀) : (L, z) ∈ W' :=
     ⟨hCW ⟨hL, hz⟩, hC₄ hL, hz⟩
   refine ⟨δ, hδ, κ, fun L hL z hz ↦ hκ _ (hCW' hL hz),
-    fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
+    fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hAr hA ↦ ?_⟩
   obtain ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hLC hu hfl hx₀ hx_inf hE hAr hR hA
+    hmE⟩ := hacc hLC hu hfl hx₀ hx_inf hAr hA
   refine ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ ?_⟩
   -- Each solution has integrable, nonnegative energy density on `S₀`, so the bubble theorem with
@@ -256,8 +251,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
   exact hbub (hCW' hL₀ (hZ hz)) hLφ hδ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n))
     (fun n ↦ (integrableOn_and_setIntegral_floerEnergyDensity_capping_le hω hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC (φ n))) hBb ((hu _).of_le (by norm_cast))
-      (fun z hz ↦ hJt (L (φ n), z) (hCW ⟨hLC _, hz⟩) _) (hfl _) (hx₀ _) (hx_inf _) (hE _)
-      (hAr _) (hR _) (hA _) hS₀.measurableSet subset_rfl).1)
+      (fun z hz ↦ hJt (L (φ n), z) (hCW ⟨hLC _, hz⟩) _) (hfl _) (hx₀ _) (hx_inf _) (hAr _) (hA _)
+      hS₀.measurableSet subset_rfl).1)
     (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt (L (φ n), y) (hCW ⟨hLC _, hy⟩) _)
       (hfl _ y hy)) (hconc z hz) hint_v (hm z hz)
 

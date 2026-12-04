@@ -111,25 +111,25 @@ private theorem hasDerivAt_boostFactor_cpow (p : ℝ → ℝ × ℝ) (c : ℂ) {
     cpow_one] using hd
 
 /-- The boost derivative of the integrand shifts the second index. -/
-theorem hasDerivAt_integrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    HasDerivAt (fun t => integrand τ n k t θ)
-      (((τ + n) / 2) * integrand τ (n - 1) (k + 1) t θ +
-        ((τ - n) / 2) * integrand τ (n + 1) (k - 1) t θ) t := by
+theorem hasDerivAt_boostIntegrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    HasDerivAt (fun t => boostIntegrand τ n k t θ)
+      (((τ + n) / 2) * boostIntegrand τ (n - 1) (k + 1) t θ +
+        ((τ - n) / 2) * boostIntegrand τ (n + 1) (k - 1) t θ) t := by
   have hp := hasDerivAt_boostFactor_cpow (fun s => (s, θ)) (τ + n)
     (hasDerivAt_boostFactor_left t θ)
   have hm := hasDerivAt_boostFactor_cpow (fun s => (s, -θ)) (τ - n)
     (hasDerivAt_boostFactor_left t (-θ))
   convert (hp.mul hm).mul_const (phase k θ) using 1
   · ext x
-    simp only [integrand_def, Pi.mul_apply, phase]
-  · rw [integrand_lower, integrand_raise]
-    simp only [integrand_def, phase, neg_mul, ofReal_neg, neg_neg]
+    simp only [boostIntegrand_def, Pi.mul_apply, phase]
+  · rw [boostIntegrand_lower, boostIntegrand_raise]
+    simp only [boostIntegrand_def, phase, neg_mul, ofReal_neg, neg_neg]
     ring
 
 /-- The angular derivative of the Fourier integrand. -/
-theorem hasDerivAt_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    HasDerivAt (integrand τ n k t)
-      (I * (integrand τ n k t θ * ((k : ℂ) +
+theorem hasDerivAt_boostIntegrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    HasDerivAt (boostIntegrand τ n k t)
+      (I * (boostIntegrand τ n k t θ * ((k : ℂ) +
         ((τ + n) * (Real.sinh (t / 2) : ℂ) * exp (θ * I) / boostFactor t θ -
           (τ - n) * (Real.sinh (t / 2) : ℂ) * exp (-(θ * I)) / boostFactor t (-θ))))) θ := by
   have hp := hasDerivAt_boostFactor_cpow (fun φ => (t, φ)) (τ + n)
@@ -138,8 +138,8 @@ theorem hasDerivAt_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
   have hm := hasDerivAt_boostFactor_cpow (fun φ => (t, -φ)) (τ - n) hminus
   convert (hp.mul hm).mul (hasDerivAt_phase k θ) using 1
   · ext x
-    simp only [integrand_def, Pi.mul_apply, phase]
-  · simp only [integrand_def, phase, neg_mul, ofReal_neg, neg_smul, one_smul, Pi.mul_apply]
+    simp only [boostIntegrand_def, Pi.mul_apply, phase]
+  · simp only [boostIntegrand_def, phase, neg_mul, ofReal_neg, neg_smul, one_smul, Pi.mul_apply]
     ring
 
 /-- Integration of continuous functions against normalized angle measure. -/
@@ -155,7 +155,7 @@ private noncomputable def normalizedIntegral : C(ℝ, ℂ) →ₗ[ℂ] ℂ where
 
 /-- The Fourier integrand as a continuous function of the angle. -/
 private noncomputable def fourierIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) : C(ℝ, ℂ) :=
-  ⟨integrand τ n k t, continuous_integrand_angle τ n k t⟩
+  ⟨boostIntegrand τ n k t, continuous_boostIntegrand_angle τ n k t⟩
 
 /-- The Fourier integrand multiplied by the angular logarithmic derivative. -/
 private noncomputable def weightedIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) : C(ℝ, ℂ) :=
@@ -168,34 +168,34 @@ private theorem normalizedIntegral_apply (f : C(ℝ, ℂ)) :
 
 /-- Evaluates the Fourier integrand. -/
 private theorem fourierIntegrand_apply (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    fourierIntegrand τ n k t θ = integrand τ n k t θ :=
+    fourierIntegrand τ n k t θ = boostIntegrand τ n k t θ :=
   rfl
 
 /-- Evaluates the weighted integrand. -/
 private theorem weightedIntegrand_apply (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    weightedIntegrand τ n k t θ = integrand τ n k t θ * angularWeight τ n t θ :=
+    weightedIntegrand τ n k t θ = boostIntegrand τ n k t θ * angularWeight τ n t θ :=
   rfl
 
 /-- Evaluation of the normalized Fourier integral. -/
 private theorem normalizedIntegral_fourierIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     normalizedIntegral (fourierIntegrand τ n k t) = boostMatrixElement τ (n + k) n t :=
-  (boostMatrixElement_eq_integrand τ n k t).symm
+  (boostMatrixElement_eq_boostIntegrand τ n k t).symm
 
 /-- The integral of the angular derivative vanishes by periodicity. -/
 private theorem normalizedIntegral_weightedIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     normalizedIntegral (weightedIntegrand τ n k t) =
       -(k : ℂ) * boostMatrixElement τ (n + k) n t := by
   let H : C(ℝ, ℂ) := I • ((k : ℂ) • fourierIntegrand τ n k t + weightedIntegrand τ n k t)
-  have hderiv (θ : ℝ) : HasDerivAt (integrand τ n k t) (H θ) θ := by
-    have he : H θ = I * (integrand τ n k t θ * ((k : ℂ) + angularWeight τ n t θ)) := by
+  have hderiv (θ : ℝ) : HasDerivAt (boostIntegrand τ n k t) (H θ) θ := by
+    have he : H θ = I * (boostIntegrand τ n k t θ * ((k : ℂ) + angularWeight τ n t θ)) := by
       simp only [H, ContinuousMap.smul_apply, ContinuousMap.add_apply, fourierIntegrand_apply,
         weightedIntegrand_apply, smul_eq_mul]
       ring
     rw [he]
     simpa only [angularWeight, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul] using
-      hasDerivAt_integrand_angle τ n k t θ
-  have hperiod : integrand τ n k t (2 * π) = integrand τ n k t 0 := by
-    simpa only [zero_add] using periodic_integrand τ n k t 0
+      hasDerivAt_boostIntegrand_angle τ n k t θ
+  have hperiod : boostIntegrand τ n k t (2 * π) = boostIntegrand τ n k t 0 := by
+    simpa only [zero_add] using periodic_boostIntegrand τ n k t 0
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hderiv θ)
     (H.continuous.intervalIntegrable 0 (2 * π))
   rw [hperiod, sub_self] at h
@@ -212,18 +212,18 @@ private theorem hasDerivAt_normalizedIntegral (τ : ℂ) (n : ℝ) (k : ℤ) (t 
     HasDerivAt (fun t => boostMatrixElement τ (n + k) n t)
       (((τ + n) / 2) * boostMatrixElement τ ((n - 1) + (k + 1 : ℤ)) (n - 1) t +
         ((τ - n) / 2) * boostMatrixElement τ ((n + 1) + (k - 1 : ℤ)) (n + 1) t) t := by
-  let F := integrand τ n k
+  let F := boostIntegrand τ n k
   let D : ℝ → ℝ → ℂ := fun t θ =>
-    ((τ + n) / 2) * integrand τ (n - 1) (k + 1) t θ +
-      ((τ - n) / 2) * integrand τ (n + 1) (k - 1) t θ
+    ((τ + n) / 2) * boostIntegrand τ (n - 1) (k + 1) t θ +
+      ((τ - n) / 2) * boostIntegrand τ (n + 1) (k - 1) t θ
   have hcD : Continuous (fun p : ℝ × ℝ => D p.1 p.2) :=
-    ((continuous_integrand τ (n - 1) (k + 1)).const_mul _).add
-      ((continuous_integrand τ (n + 1) (k - 1)).const_mul _)
+    ((continuous_boostIntegrand τ (n - 1) (k + 1)).const_mul _).add
+      ((continuous_boostIntegrand τ (n + 1) (k - 1)).const_mul _)
   have hcompact : IsCompact (Icc (t - 1) (t + 1) ×ˢ Icc 0 (2 * π)) :=
     isCompact_Icc.prod isCompact_Icc
   obtain ⟨M, hM⟩ := hcompact.exists_bound_of_continuousOn hcD.continuousOn
   have hnhds : Icc (t - 1) (t + 1) ∈ 𝓝 t := Icc_mem_nhds (by linarith) (by linarith)
-  have hFc (x : ℝ) : Continuous (F x) := continuous_integrand_angle τ n k x
+  have hFc (x : ℝ) : Continuous (F x) := continuous_boostIntegrand_angle τ n k x
   have hDc : Continuous (D t) := hcD.comp (continuous_const.prodMk continuous_id)
   have hd := (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := volume) (F := F) (F' := D) (bound := fun _ => M) hnhds
@@ -232,7 +232,7 @@ private theorem hasDerivAt_normalizedIntegral (τ : ℂ) (n : ℝ) (k : ℤ) (t 
     (ae_of_all _ fun θ hθ x hx =>
       hM (x, θ) ⟨hx, Ioc_subset_Icc_self (by simpa only [uIoc_of_le Real.two_pi_pos.le]
         using hθ)⟩) intervalIntegrable_const
-    (ae_of_all _ fun θ _ x _ => hasDerivAt_integrand_time τ n k x θ)).2
+    (ae_of_all _ fun θ _ x _ => hasDerivAt_boostIntegrand_time τ n k x θ)).2
   let H : C(ℝ, ℂ) := ((τ + n : ℂ) / 2) • fourierIntegrand τ (n - 1) (k + 1) t +
     ((τ - n : ℂ) / 2) • fourierIntegrand τ (n + 1) (k - 1) t
   have hh : normalizedIntegral H =
@@ -242,21 +242,21 @@ private theorem hasDerivAt_normalizedIntegral (τ : ℂ) (n : ℝ) (k : ℤ) (t 
   have hd' := hd.const_mul (((2 * π : ℝ) : ℂ)⁻¹)
   rw [← hh]
   convert hd' using 1
-  · exact funext fun x => boostMatrixElement_eq_integrand τ n k x
+  · exact funext fun x => boostMatrixElement_eq_boostIntegrand τ n k x
   · rw [normalizedIntegral_apply]
     simp only [H, ContinuousMap.add_apply, ContinuousMap.smul_apply, fourierIntegrand_apply,
       smul_eq_mul, D]
 
 /-- Shifting the Fourier index multiplies the integrand by a character. -/
 private theorem fourierIntegrand_add_index (τ : ℂ) (n : ℝ) (k j : ℤ) (t θ : ℝ) :
-    fourierIntegrand τ n (k + j) t θ = phase j θ * integrand τ n k t θ := by
-  rw [fourierIntegrand_apply, integrand_def, integrand_def, ← phase, ← phase, phase_add]
+    fourierIntegrand τ n (k + j) t θ = phase j θ * boostIntegrand τ n k t θ := by
+  rw [fourierIntegrand_apply, boostIntegrand_def, boostIntegrand_def, ← phase, ← phase, phase_add]
   ring
 
 /-- The weighted integrand transforms by the same character. -/
 private theorem weightedIntegrand_add_index (τ : ℂ) (n : ℝ) (k j : ℤ) (t θ : ℝ) :
     weightedIntegrand τ n (k + j) t θ =
-      phase j θ * integrand τ n k t θ * angularWeight τ n t θ := by
+      phase j θ * boostIntegrand τ n k t θ * angularWeight τ n t θ := by
   rw [weightedIntegrand_apply, ← fourierIntegrand_apply,
     fourierIntegrand_add_index]
 
@@ -270,7 +270,7 @@ private theorem add_fourierIntegrand_shift (τ : ℂ) (n : ℝ) (k : ℤ) (t : �
   ext θ
   simp only [ContinuousMap.add_apply, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
     smul_eq_mul]
-  rw [fourierIntegrand_apply, fourierIntegrand_apply, integrand_lower, integrand_raise,
+  rw [fourierIntegrand_apply, fourierIntegrand_apply, boostIntegrand_lower, boostIntegrand_raise,
     sub_eq_add_neg k,
     fourierIntegrand_add_index, fourierIntegrand_add_index,
     weightedIntegrand_add_index, weightedIntegrand_add_index, angularWeight]
@@ -288,7 +288,7 @@ private theorem sub_fourierIntegrand_shift_right (τ : ℂ) (n : ℝ) (k : ℤ) 
   ext θ
   simp only [ContinuousMap.smul_apply, ContinuousMap.sub_apply, ContinuousMap.add_apply,
     fourierIntegrand_apply, weightedIntegrand_apply, smul_eq_mul]
-  rw [integrand_lower, integrand_raise, angularWeight]
+  rw [boostIntegrand_lower, boostIntegrand_raise, angularWeight]
   field_simp [boostFactor_ne_zero t θ, boostFactor_ne_zero t (-θ)]
   simp only [boostFactor_def, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul, ofReal_neg]
   have hc := Complex.cosh_sq_sub_sinh_sq ((t / 2 : ℝ) : ℂ)

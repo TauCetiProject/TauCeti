@@ -650,7 +650,7 @@ theorem mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
   have hΔ : ⟪e, ∫ x, Δ (φ : E → ℝ) x • (toLpL E 2 volume u : Lp E 2 volume) x⟫_ℝ =
       -∫ x, ⟪e, weakFDerivL E 2 volume u x (∇ (φ : E → ℝ) x)⟫_ℝ := by
     have he := hu.clm_comp (innerSL ℝ e)
-    rw [← integral_inner (TestFunction.integrable_laplacian_smul φ hu.locallyIntegrableOn)]
+    rw [← integral_inner (TestFunction.integrable_laplacian_smul φ le_top hu.locallyIntegrableOn)]
     simpa only [real_inner_smul_right, smul_eq_mul, comp_apply, innerSL_apply_apply] using
       he.integral_laplacian_smul_eq_neg_integral_apply_gradient φ
   rw [hΔ, ← integral_inner (φ.integrable_smul

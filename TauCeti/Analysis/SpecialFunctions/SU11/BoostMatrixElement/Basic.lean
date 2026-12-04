@@ -228,39 +228,39 @@ theorem boostMatrixElement_def (τ : ℂ) (m n t : ℝ) :
   (rfl)
 
 /-- The integrand of `boostMatrixElement τ (n + k) n t`. -/
-def integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) : ℂ :=
+def boostIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) : ℂ :=
   boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) * exp (k * θ * I)
 
 /-- Unfolds the integrand at an integer weight shift to its two powers and character. -/
-theorem integrand_def (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    integrand τ n k t θ =
+theorem boostIntegrand_def (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    boostIntegrand τ n k t θ =
       boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) * exp (k * θ * I) :=
   (rfl)
 
 /-- Joint continuity of the Fourier integrand in the boost and angle. -/
-theorem continuous_integrand (τ : ℂ) (n : ℝ) (k : ℤ) :
-    Continuous (fun p : ℝ × ℝ => integrand τ n k p.1 p.2) := by
+theorem continuous_boostIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) :
+    Continuous (fun p : ℝ × ℝ => boostIntegrand τ n k p.1 p.2) := by
   have hp : Continuous (fun p : ℝ × ℝ => boostFactor p.1 p.2) := by
     simp only [boostFactor_def]
     fun_prop
   have hm := hp.comp (continuous_fst.prodMk continuous_snd.neg)
-  simp only [integrand_def]
+  simp only [boostIntegrand_def]
   exact ((hp.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 p.2).mul
     (hm.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 (-p.2))).mul
       (by fun_prop)
 
 /-- Continuity of the angular integrand for a fixed boost. -/
-theorem continuous_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
-    Continuous (integrand τ n k t) :=
-  (continuous_integrand τ n k).comp (f := fun θ : ℝ => (t, θ))
+theorem continuous_boostIntegrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+    Continuous (boostIntegrand τ n k t) :=
+  (continuous_boostIntegrand τ n k).comp (f := fun θ : ℝ => (t, θ))
     (continuous_const.prodMk continuous_id)
 
 /-- The multiplicative change from lowering the second index by one. -/
-theorem integrand_lower (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    integrand τ (n - 1) (k + 1) t θ =
-      integrand τ n k t θ * (exp (θ * I) * boostFactor t (-θ) / boostFactor t θ) := by
+theorem boostIntegrand_lower (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    boostIntegrand τ (n - 1) (k + 1) t θ =
+      boostIntegrand τ n k t θ * (exp (θ * I) * boostFactor t (-θ) / boostFactor t θ) := by
   -- Power addition and subtraction require the integer shift outside the cast sum.
-  rw [integrand_def, integrand_def, ofReal_sub, ofReal_one,
+  rw [boostIntegrand_def, boostIntegrand_def, ofReal_sub, ofReal_one,
     ← show τ + (n : ℂ) - 1 = τ + ((n : ℂ) - 1) by ring,
     show τ - ((n : ℂ) - 1) = τ - n + 1 by ring]
   rw [cpow_sub _ _ (boostFactor_ne_zero t θ), cpow_add _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
@@ -269,11 +269,11 @@ theorem integrand_lower (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
   ring
 
 /-- The multiplicative change from raising the second index by one. -/
-theorem integrand_raise (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    integrand τ (n + 1) (k - 1) t θ =
-      integrand τ n k t θ * (exp (-(θ * I)) * boostFactor t θ / boostFactor t (-θ)) := by
+theorem boostIntegrand_raise (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    boostIntegrand τ (n + 1) (k - 1) t θ =
+      boostIntegrand τ n k t θ * (exp (-(θ * I)) * boostFactor t θ / boostFactor t (-θ)) := by
   -- Power addition and subtraction require the integer shift outside the cast sum.
-  rw [integrand_def, integrand_def, ofReal_add, ofReal_one,
+  rw [boostIntegrand_def, boostIntegrand_def, ofReal_add, ofReal_one,
     ← show τ + (n : ℂ) + 1 = τ + ((n : ℂ) + 1) by ring,
     ← show τ - (n : ℂ) - 1 = τ - ((n : ℂ) + 1) by ring]
   rw [cpow_add _ _ (boostFactor_ne_zero t θ), cpow_sub _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
@@ -282,34 +282,35 @@ theorem integrand_raise (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
   ring
 
 /-- Expresses the matrix element at an integer weight shift using its integrand. -/
-theorem boostMatrixElement_eq_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+theorem boostMatrixElement_eq_boostIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (n + k) n t =
-      ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t θ := by
-  simp only [boostMatrixElement_def, integrand, add_sub_cancel_left, ofReal_intCast]
+      ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, boostIntegrand τ n k t θ := by
+  simp only [boostMatrixElement_def, boostIntegrand, add_sub_cancel_left, ofReal_intCast]
 
 /-- The integrand at an integer weight shift is periodic in the angle. -/
-theorem periodic_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
-    Function.Periodic (integrand τ n k t) (2 * π) := fun θ => by
+theorem periodic_boostIntegrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+    Function.Periodic (boostIntegrand τ n k t) (2 * π) := fun θ => by
   have h : exp ((k : ℂ) * ((θ + 2 * π : ℝ) : ℂ) * I) = exp (k * θ * I) := by
     rw [show (k : ℂ) * ((θ + 2 * π : ℝ) : ℂ) * I = k * θ * I + k * (2 * π * I) by
       push_cast; ring, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
-  simp only [integrand, h, periodic_boostFactor t θ,
+  simp only [boostIntegrand, h, periodic_boostFactor t θ,
     show -(θ + 2 * π) = -θ - 2 * π by ring, (periodic_boostFactor t).sub_eq]
 
 /-- The substitution `θ ↦ θ + π` on a period of the integrand. -/
-private theorem integral_integrand_comp_add_pi (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
-    ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t (θ + π) =
-      ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t θ := by
+private theorem integral_boostIntegrand_comp_add_pi (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+    ∫ θ in (0 : ℝ)..2 * π, boostIntegrand τ n k t (θ + π) =
+      ∫ θ in (0 : ℝ)..2 * π, boostIntegrand τ n k t θ := by
   rw [integral_comp_add_right, zero_add, add_comm (2 * π),
-    (periodic_integrand τ n k t).intervalIntegral_add_eq π 0, zero_add]
+    (periodic_boostIntegrand τ n k t).intervalIntegral_add_eq π 0, zero_add]
 
 /-- **Value at the identity.** `𝔓^τ_{n+k,n}(1) = δ_{k0}`. -/
 theorem boostMatrixElement_zero (τ : ℂ) (n : ℝ) (k : ℤ) :
     boostMatrixElement τ (n + k) n 0 = if k = 0 then 1 else 0 := by
-  have h := (periodic_integrand τ n k 0).intervalIntegral_add_eq 0 (-π)
+  have h := (periodic_boostIntegrand τ n k 0).intervalIntegral_add_eq 0 (-π)
   rw [zero_add, show -π + 2 * π = π by ring] at h
-  rw [boostMatrixElement_eq_integrand, h]
-  simp only [integrand, boostFactor_zero_left, one_cpow, one_mul, integral_cexp_intCast_mul_mul_I]
+  rw [boostMatrixElement_eq_boostIntegrand, h]
+  simp only [boostIntegrand, boostFactor_zero_left, one_cpow, one_mul,
+    integral_cexp_intCast_mul_mul_I]
   split_ifs
   · push_cast
     field_simp
@@ -322,12 +323,12 @@ theorem fourierCoeffOn_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) (k : ℤ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) k =
       boostMatrixElement τ (n + k) n t := by
-  rw [AddCircle.fourierCoeffOn_eq_integral, boostMatrixElement_eq_integrand,
-    ← (periodic_integrand τ n k t).intervalIntegral_comp_neg, sub_zero, real_smul, one_div,
+  rw [AddCircle.fourierCoeffOn_eq_integral, boostMatrixElement_eq_boostIntegrand,
+    ← (periodic_boostIntegrand τ n k t).intervalIntegral_comp_neg, sub_zero, real_smul, one_div,
     ofReal_inv]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [integrand, neg_neg, AddCircle.fourier_coe_apply, smul_eq_mul, Int.cast_neg,
+  simp only [boostIntegrand, neg_neg, AddCircle.fourier_coe_apply, smul_eq_mul, Int.cast_neg,
     ofReal_neg]
   rw [show 2 * π * I * -(k : ℂ) * θ / ((2 * π : ℝ) : ℂ) = k * -θ * I by
     push_cast; field_simp]
@@ -336,28 +337,29 @@ theorem fourierCoeffOn_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) (k : ℤ) :
 /-- **Parity.** The value of `𝔓^τ_{n+k,n}` at `-t` is `(-1)^k` times its value at `t`. -/
 theorem boostMatrixElement_neg (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (n + k) n (-t) = (-1 : ℂ) ^ k * boostMatrixElement τ (n + k) n t := by
-  have h : ∀ θ, integrand τ n k (-t) θ = (-1 : ℂ) ^ k * integrand τ n k t (θ + π) := fun θ => by
+  have h : ∀ θ, boostIntegrand τ n k (-t) θ =
+      (-1 : ℂ) ^ k * boostIntegrand τ n k t (θ + π) := fun θ => by
     have hneg : boostFactor (-t) (-θ) = boostFactor t (-(θ + π)) := by
       rw [boostFactor_neg_left, show -θ + π = -(θ + π) + 2 * π by ring, periodic_boostFactor]
     have hexp : exp ((k : ℂ) * θ * I) = (-1 : ℂ) ^ k * exp (k * ((θ + π : ℝ) : ℂ) * I) := by
       rw [show (k : ℂ) * ((θ + π : ℝ) : ℂ) * I = k * θ * I + k * (π * I) by push_cast; ring,
         exp_add, exp_intCast_mul k (π * I), exp_pi_mul_I, mul_left_comm, ← mul_zpow]
       norm_num
-    simp only [integrand, boostFactor_neg_left t θ, hneg, hexp]
+    simp only [boostIntegrand, boostFactor_neg_left t θ, hneg, hexp]
     ring
-  simp only [boostMatrixElement_eq_integrand, h, intervalIntegral.integral_const_mul,
-    integral_integrand_comp_add_pi τ n k t]
+  simp only [boostMatrixElement_eq_boostIntegrand, h, intervalIntegral.integral_const_mul,
+    integral_boostIntegrand_comp_add_pi τ n k t]
   ring
 
 /-- **Sign reversal.** `𝔓^τ_{-m,-n} = 𝔓^τ_{mn}` for `m = n + k`, `k ∈ ℤ`. -/
 theorem boostMatrixElement_neg_neg (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (-(n + k)) (-n) t = boostMatrixElement τ (n + k) n t := by
   have h : -(n + k) = -n + (-k : ℤ) := by push_cast; ring
-  rw [h, boostMatrixElement_eq_integrand, boostMatrixElement_eq_integrand,
-    ← (periodic_integrand τ n k t).intervalIntegral_comp_neg]
+  rw [h, boostMatrixElement_eq_boostIntegrand, boostMatrixElement_eq_boostIntegrand,
+    ← (periodic_boostIntegrand τ n k t).intervalIntegral_comp_neg]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [integrand, neg_neg, ofReal_neg, Int.cast_neg]
+  simp only [boostIntegrand, neg_neg, ofReal_neg, Int.cast_neg]
   rw [show τ + -(n : ℂ) = τ - n by ring, show τ - -(n : ℂ) = τ + n by ring,
     show -(k : ℂ) * θ * I = k * -θ * I by ring]
   ring
@@ -365,12 +367,12 @@ theorem boostMatrixElement_neg_neg (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
 /-- **Conjugation.** `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}` for `m = n + k`, `k ∈ ℤ`. -/
 theorem conj_boostMatrixElement (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     conj (boostMatrixElement τ (n + k) n t) = boostMatrixElement (conj τ) (n + k) n t := by
-  rw [boostMatrixElement_eq_integrand, boostMatrixElement_eq_integrand, map_mul, map_inv₀,
+  rw [boostMatrixElement_eq_boostIntegrand, boostMatrixElement_eq_boostIntegrand, map_mul, map_inv₀,
     conj_ofReal, ← intervalIntegral_conj,
-    ← (periodic_integrand (conj τ) n k t).intervalIntegral_comp_neg]
+    ← (periodic_boostIntegrand (conj τ) n k t).intervalIntegral_comp_neg]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [integrand, map_mul, conj_boostFactor_cpow, map_add, map_sub, conj_ofReal, neg_neg,
+  simp only [boostIntegrand, map_mul, conj_boostFactor_cpow, map_add, map_sub, conj_ofReal, neg_neg,
     ← exp_conj, map_intCast, conj_I, ofReal_neg]
   rw [show (k : ℂ) * θ * -I = k * -θ * I by ring]
 
