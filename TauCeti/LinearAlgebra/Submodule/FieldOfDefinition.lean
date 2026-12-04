@@ -118,9 +118,7 @@ theorem top_isDefinedOver [Finite ι] (F : Subfield K) :
   classical
   refine ⟨range (Pi.basisFun K ι), ?_, (Pi.basisFun K ι).span_eq⟩
   rintro _ ⟨j, rfl⟩ i -
-  rw [Pi.basisFun_apply, Pi.single_apply]
-  split_ifs
-  exacts [F.one_mem, F.zero_mem]
+  by_cases h : i = j <;> simp [h, F.one_mem]
 
 /-- The sum of two subspaces defined over `F` is defined over `F`. -/
 theorem IsDefinedOver.sup {W₁ W₂ : Submodule K (ι → K)} (h₁ : W₁.IsDefinedOver F)
@@ -128,6 +126,16 @@ theorem IsDefinedOver.sup {W₁ W₂ : Submodule K (ι → K)} (h₁ : W₁.IsDe
   obtain ⟨t₁, ht₁, rfl⟩ := h₁
   obtain ⟨t₂, ht₂, rfl⟩ := h₂
   exact ⟨t₁ ∪ t₂, union_subset ht₁ ht₂, span_union t₁ t₂⟩
+
+/-- The `F`-span of vectors with coordinates in `F` consists of vectors with coordinates in `F`. -/
+theorem span_subset_pi_of_subset_pi {t : Set (ι → K)} (ht : t ⊆ univ.pi fun _ ↦ (F : Set K)) :
+    (span F t : Set (ι → K)) ⊆ univ.pi fun _ ↦ (F : Set K) := by
+  intro u hu i _
+  induction hu using span_induction with
+  | mem x hx => exact ht hx i trivial
+  | zero => exact F.zero_mem
+  | add x y _ _ hx hy => exact F.add_mem hx hy
+  | smul a x _ hx => exact F.mul_mem a.property hx
 
 /-- **Rationality is detected on an information set.** If `W` is defined over `F` and `s` is an
 information set of `W`, then a vector of `W` whose coordinates in `s` lie in `F` has all its
@@ -148,18 +156,10 @@ theorem IsDefinedOver.apply_mem_of_isInformationSet (h : W.IsDefinedOver F) {s :
   -- restriction to `s` is injective on `W`.
   rw [← LinearMap.coe_restrictScalars F, ← map_span] at hρ
   obtain ⟨u, hu, hρu⟩ := mem_map.1 hρ
-  -- The `F`-span of vectors with coordinates in `F` consists of such vectors.
-  have huF : u i ∈ F := by
-    clear hρu
-    induction hu using span_induction with
-    | mem x hx => exact ht hx i trivial
-    | zero => exact F.zero_mem
-    | add x y _ _ hx hy => exact F.add_mem hx hy
-    | smul a x _ hx => exact F.mul_mem a.property hx
   obtain rfl : u = w := congrArg Subtype.val <|
     hs.ext (x := ⟨u, span_le_restrictScalars F K t hu⟩) (y := ⟨w, hw⟩) fun j ↦ by
       simpa [ρ, LinearMap.funLeft_apply] using congrFun hρu j
-  exact huF
+  exact span_subset_pi_of_subset_pi ht hu i trivial
 
 /-- **The field of definition is read off a reduced basis.** Let `s` be a finite information set
 of `W`. Then `W` is defined over `F` exactly when each vector of `W` whose restriction to `s` is a
@@ -170,9 +170,8 @@ theorem isDefinedOver_iff_of_isInformationSet [DecidableEq ι] {s : Set ι} [Fin
   classical
   refine ⟨fun h j ↦ h.apply_mem_of_isInformationSet hs (hs.equiv.symm _).property fun i hi ↦ ?_,
     fun h ↦ ?_⟩
-  · rw [TauCeti.IsInformationSet.equiv_symm_apply hs _ ⟨i, hi⟩, Pi.single_apply]
-    split_ifs
-    exacts [F.one_mem, F.zero_mem]
+  · rw [TauCeti.IsInformationSet.equiv_symm_apply hs _ ⟨i, hi⟩]
+    by_cases h : (⟨i, hi⟩ : s) = j <;> simp [h, F.one_mem]
   · -- The vectors `w_j` are the image of the standard basis under `hs.equiv.symm`.
     let b := (Pi.basisFun K s).map hs.equiv.symm
     refine ⟨range fun j ↦ (b j : ι → K), ?_, ?_⟩
