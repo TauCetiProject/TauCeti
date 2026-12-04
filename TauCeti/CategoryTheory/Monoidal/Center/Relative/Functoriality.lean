@@ -202,24 +202,12 @@ end ofCenter
 
 section id
 
--- In the centre of `𝟭 C` the objects `U` appear as `(𝟭 C).obj U`, which agrees with `U` only up to
--- unfolding `𝟭 C`, and `simp` does not see through this. The two lemmas below state the
--- commutation conditions for the unit and counit of `centerEquiv C` in terms of `C`, and are
--- applied by `exact`, which unfolds `𝟭 C`.
-
-private lemma id_whiskerRight_comp_map_id_β {X : C} (b : HalfBraiding X) (U : C) :
-    𝟙 X ▷ U ≫ ((b.map (𝟭 C)).β U).hom = (b.β U).hom ≫ U ◁ 𝟙 X := by
-  rw [HalfBraiding.map_id_β_hom]
-  simp
-
-private lemma id_whiskerRight_comp_β {X : C} (b : HalfBraiding X) (U : C) :
-    𝟙 X ▷ U ≫ (b.β U).hom = ((b.map (𝟭 C)).β U).hom ≫ U ◁ 𝟙 X := by
-  rw [HalfBraiding.map_id_β_hom]
-  simp
-
--- Similarly, the objects of `Center C` and of the centre of `𝟭 C` related by `toCenter C` agree
--- only up to unfolding `toCenter C`. The four lemmas below state the conditions on the identity
--- unit and tensorator of `toCenter C` in terms of `C`, and are applied by `exact`.
+-- In the centre of `𝟭 C` the objects `U` appear as `(𝟭 C).obj U`, and the objects of `Center C`
+-- and of the centre of `𝟭 C` related by `toCenter C` appear as `((toCenter C).obj _).1`; these
+-- agree with objects of `C` only up to unfolding `𝟭 C` and `toCenter C`, which `simp` does not see
+-- through. The lemmas below state, in terms of `C`, the commutation conditions for the identity
+-- components of the unit and counit of `centerEquiv C` and of the unit and tensorator of
+-- `toCenter C`, and are applied by `exact`, which unfolds these definitions.
 
 private lemma id_whiskerRight_comp_eq {X U : C} {f g : X ⊗ U ⟶ U ⊗ X} (h : f = g) :
     𝟙 X ▷ U ≫ f = g ≫ U ◁ 𝟙 X := by
@@ -262,14 +250,16 @@ def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
   inverse := toCenter C
   unitIso := NatIso.ofComponents
     (fun X ↦
-      { hom := ⟨𝟙 X.1, fun U ↦ by exact id_whiskerRight_comp_map_id_β X.2 U⟩
-        inv := ⟨𝟙 X.1, fun U ↦ by exact id_whiskerRight_comp_β X.2 U⟩
+      { hom := ⟨𝟙 X.1, fun U ↦ by
+          exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom X.2 U)⟩
+        inv := ⟨𝟙 X.1, fun U ↦ by
+          exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom X.2 U).symm⟩
         hom_inv_id := by ext; exact Category.id_comp _
         inv_hom_id := by ext; exact Category.id_comp _ })
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents
     (fun X ↦ isoMk (Iso.refl X.obj) fun U ↦ by
-      exact id_whiskerRight_comp_β ((toCenter C).obj X).2 U)
+      exact id_whiskerRight_comp_eq (HalfBraiding.map_id_β_hom ((toCenter C).obj X).2 U).symm)
     fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
   functor_unitIso_comp X := by ext; exact Category.id_comp _
 
