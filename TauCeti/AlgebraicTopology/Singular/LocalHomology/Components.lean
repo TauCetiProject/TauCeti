@@ -323,6 +323,8 @@ theorem IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_ze
     rw [G.map_comp, G.map_comp] at h
     exact h.trans (singularHomologyFunctor_map_sumElim_id_id_map_hom_apply
       (fun x ↦ by cases b <;> rfl) ν)
+  -- Refold the goal through the local abbreviations `G` and `fold`, so that the rewrites by
+  -- `hterm` below match syntactically.
   change (G.map (TopCat.ofHom fold)).hom μ = 0
   rw [hμ.singularHomologyFunctor_map_eq_sum hE (fun b ↦ (hg b).isOpen_range) hs hU
     (fun b ↦ hν.map_homeomorph (e b)), Fintype.sum_bool, hterm, hterm]
