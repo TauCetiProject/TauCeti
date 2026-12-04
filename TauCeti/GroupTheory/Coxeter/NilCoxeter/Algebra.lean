@@ -29,6 +29,12 @@ provides the crossing part of the associated graded of a quiver Hecke algebra.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.2, for the nilCoxeter multiplication and its role in the nilHecke algebra.
 * A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, §3.3, for reduced expressions.
+* N. Iwahori, *On the structure of a Hecke ring of a Chevalley group over a finite field*,
+  J. Fac. Sci. Univ. Tokyo Sect. I 10 (1964), 215–236. The independence and coordinate proofs
+  by evaluating regular operators at `single 1 1` follow Iwahori's argument as formalized in
+  `CoxeterMatrix.HeckeAlgebra.linearIndependent_Tw` and
+  `CoxeterMatrix.HeckeAlgebra.basisTw_repr_apply` in
+  `TauCeti.GroupTheory.Coxeter.Hecke.Basis`.
 * The extension of a basis assignment to an algebra map follows
   `TauCeti.BrauerAlgebra.lift`.
 -/
@@ -96,7 +102,7 @@ theorem linearIndependent_nilCoxeterOperator : LinearIndependent R (cs.nilCoxete
   have h : (⇑(LinearMap.applyₗ (single 1 1)) ∘ cs.nilCoxeterOperator R) =
       ⇑(Finsupp.basisSingleOne : Module.Basis W R (W →₀ R)) := by
     funext w
-    exact cs.nilCoxeterOperator_single_one R w
+    simp [Finsupp.coe_basisSingleOne]
   rw [h]
   exact Finsupp.basisSingleOne.linearIndependent
 
@@ -128,6 +134,12 @@ noncomputable def nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) w
     rw [Algebra.algebraMap_eq_smul_one, ← cs.nilCoxeterOperator_one R]
     exact Submodule.smul_mem _ r (Submodule.subset_span ⟨1, rfl⟩)
 
+/-- Membership in the nilCoxeter algebra is membership in the span of regular operators. -/
+@[simp]
+theorem mem_nilCoxeterAlgebra_iff {x : Module.End R (W →₀ R)} :
+    x ∈ cs.nilCoxeterAlgebra R ↔
+      x ∈ Submodule.span R (Set.range (cs.nilCoxeterOperator R)) := (Iff.rfl)
+
 /-- The standard element `T_w` of the nilCoxeter algebra. -/
 noncomputable def nilCoxeterT (w : W) : cs.nilCoxeterAlgebra R :=
   ⟨cs.nilCoxeterOperator R w, Submodule.subset_span ⟨w, rfl⟩⟩
@@ -149,7 +161,47 @@ theorem nilCoxeterT_mul (u v : W) :
       if cs.length (u * v) = cs.length u + cs.length v then cs.nilCoxeterT R (u * v) else 0 := by
   apply Subtype.ext
   simp only [Subalgebra.coe_mul, coe_nilCoxeterT, nilCoxeterOperator_mul]
-  split_ifs <;> rfl
+  split_ifs <;> simp
+
+/-- Standard elements multiply to the element of the product when lengths add. -/
+@[simp]
+theorem nilCoxeterT_mul_of_length_eq {u v : W}
+    (h : cs.length (u * v) = cs.length u + cs.length v) :
+    cs.nilCoxeterT R u * cs.nilCoxeterT R v = cs.nilCoxeterT R (u * v) := by
+  simp [nilCoxeterT_mul, h]
+
+/-- Standard elements multiply to zero when lengths do not add. -/
+@[simp]
+theorem nilCoxeterT_mul_of_length_ne {u v : W}
+    (h : cs.length (u * v) ≠ cs.length u + cs.length v) :
+    cs.nilCoxeterT R u * cs.nilCoxeterT R v = 0 := by
+  simp [nilCoxeterT_mul, h]
+
+open scoped Classical in
+/-- Left multiplication by a simple generator is zero in the descent case. -/
+theorem nilCoxeterT_simple_mul (i : B) (w : W) :
+    cs.nilCoxeterT R (cs.simple i) * cs.nilCoxeterT R w =
+      if cs.IsLeftDescent w i then 0 else cs.nilCoxeterT R (cs.simple i * w) := by
+  rw [nilCoxeterT_mul, cs.length_simple]
+  by_cases h : cs.IsLeftDescent w i
+  · have := cs.isLeftDescent_iff.mp h
+    have hlen : cs.length (cs.simple i * w) ≠ 1 + cs.length w := by omega
+    simp [h, hlen]
+  · rw [cs.not_isLeftDescent_iff.mp h]
+    simp [h, Nat.add_comm]
+
+open scoped Classical in
+/-- Right multiplication by a simple generator is zero in the descent case. -/
+theorem nilCoxeterT_mul_simple (w : W) (i : B) :
+    cs.nilCoxeterT R w * cs.nilCoxeterT R (cs.simple i) =
+      if cs.IsRightDescent w i then 0 else cs.nilCoxeterT R (w * cs.simple i) := by
+  rw [nilCoxeterT_mul, cs.length_simple]
+  by_cases h : cs.IsRightDescent w i
+  · have := cs.isRightDescent_iff.mp h
+    have hlen : cs.length (w * cs.simple i) ≠ cs.length w + 1 := by omega
+    simp [h, hlen]
+  · rw [cs.not_isRightDescent_iff.mp h]
+    simp [h]
 
 /-- The underlying module of the nilCoxeter algebra is the span of the regular operators. -/
 theorem nilCoxeterAlgebra_toSubmodule :
@@ -184,7 +236,7 @@ theorem nilCoxeterBasis_repr (x : cs.nilCoxeterAlgebra R) :
     intro w
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, LinearMap.comp_apply,
       nilCoxeterBasis_apply]
-    exact (cs.nilCoxeterOperator_single_one R w).symm
+    simp
   exact LinearMap.congr_fun h x
 
 /-- The nilCoxeter algebra is free over the coefficient semiring. -/
@@ -213,13 +265,12 @@ theorem nilCoxeterT_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     have hlen : cs.length (cs.simple i * cs.wordProd ω) =
         cs.length (cs.simple i) + cs.length (cs.wordProd ω) := by
       rw [← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons, cs.length_simple, Nat.add_comm]
-    simp [cs.wordProd_cons, ← ih hω', nilCoxeterT_mul, hlen]
+    simp [cs.wordProd_cons, ← ih hω', hlen]
 
 /-- The simple generators of the nilCoxeter algebra square to zero. -/
-@[simp]
 theorem nilCoxeterT_simple_mul_self (i : B) :
     cs.nilCoxeterT R (cs.simple i) * cs.nilCoxeterT R (cs.simple i) = 0 := by
-  simp [nilCoxeterT_mul]
+  simp
 
 /-- The simple generators of the nilCoxeter algebra satisfy the braid relations. -/
 theorem prod_map_nilCoxeterT_braidWord (i j : B) :
@@ -234,10 +285,10 @@ theorem nilCoxeterAlgebra_eq_adjoin :
       Algebra.adjoin R (Set.range fun i => cs.nilCoxeterOperator R (cs.simple i)) := by
   apply le_antisymm
   · intro x hx
-    have hx' : x ∈ Submodule.span R (Set.range (cs.nilCoxeterOperator R)) := hx
+    rw [mem_nilCoxeterAlgebra_iff] at hx
     suffices h : Submodule.span R (Set.range (cs.nilCoxeterOperator R)) ≤
         (Algebra.adjoin R (Set.range fun i => cs.nilCoxeterOperator R (cs.simple i))).toSubmodule
-        from h hx'
+        from h hx
     apply Submodule.span_le.mpr
     rintro _ ⟨w, rfl⟩
     obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
@@ -253,9 +304,34 @@ theorem nilCoxeterAlgebra_eq_adjoin :
     rintro _ ⟨i, rfl⟩
     exact (cs.nilCoxeterT R (cs.simple i)).property
 
+/-- The simple standard elements generate the nilCoxeter algebra. -/
+@[simp]
+theorem adjoin_range_nilCoxeterT_simple :
+    Algebra.adjoin R (Set.range fun i => cs.nilCoxeterT R (cs.simple i)) = ⊤ := by
+  apply Subalgebra.map_injective (f := (cs.nilCoxeterAlgebra R).val) Subtype.val_injective
+  rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val]
+  simp only [← Set.range_comp, Function.comp_def, Subalgebra.val_apply, coe_nilCoxeterT]
+  exact (cs.nilCoxeterAlgebra_eq_adjoin R).symm
+
 section Lift
 
 variable {A : Type*} [Semiring A] [Algebra R A]
+
+open scoped Classical in
+private theorem nilCoxeterBasis_constr_mul (F : W → A)
+    (h_mul : ∀ u v, F u * F v =
+      if cs.length (u * v) = cs.length u + cs.length v then F (u * v) else 0)
+    (x y : cs.nilCoxeterAlgebra R) :
+    (cs.nilCoxeterBasis R).constr R F (x * y) =
+      (cs.nilCoxeterBasis R).constr R F x * (cs.nilCoxeterBasis R).constr R F y := by
+  exact LinearMap.congr_fun₂
+    (f := (LinearMap.mul R _).compr₂ ((cs.nilCoxeterBasis R).constr R F))
+    (g := (LinearMap.mul R A).compl₁₂
+      ((cs.nilCoxeterBasis R).constr R F) ((cs.nilCoxeterBasis R).constr R F))
+    ((cs.nilCoxeterBasis R).ext fun u => (cs.nilCoxeterBasis R).ext fun v => by
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        nilCoxeterBasis_apply, nilCoxeterT_mul]
+      split_ifs <;> simp_all [← nilCoxeterBasis_apply]) x y
 
 open scoped Classical in
 /-- An assignment to the standard basis extends to an algebra map if it preserves the unit
@@ -264,30 +340,30 @@ noncomputable def nilCoxeterLift (F : W → A) (h_one : F 1 = 1)
     (h_mul : ∀ u v, F u * F v =
       if cs.length (u * v) = cs.length u + cs.length v then F (u * v) else 0) :
     cs.nilCoxeterAlgebra R →ₐ[R] A :=
-  have hF (w : W) : (cs.nilCoxeterBasis R).constr R F (cs.nilCoxeterT R w) = F w := by
-    rw [← cs.nilCoxeterBasis_apply R]
-    exact (cs.nilCoxeterBasis R).constr_basis R F w
   AlgHom.ofLinearMap ((cs.nilCoxeterBasis R).constr R F)
-    (by rw [← cs.nilCoxeterT_one R, hF, h_one]) fun x y =>
-      LinearMap.congr_fun₂
-        (f := (LinearMap.mul R _).compr₂ ((cs.nilCoxeterBasis R).constr R F))
-        (g := (LinearMap.mul R A).compl₁₂
-          ((cs.nilCoxeterBasis R).constr R F) ((cs.nilCoxeterBasis R).constr R F))
-        ((cs.nilCoxeterBasis R).ext fun u => (cs.nilCoxeterBasis R).ext fun v => by
-          simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
-            nilCoxeterBasis_apply, nilCoxeterT_mul, hF, h_mul]
-          split_ifs <;> simp [hF]) x y
+    (by rw [← cs.nilCoxeterT_one R]; simp [← nilCoxeterBasis_apply, h_one])
+    (cs.nilCoxeterBasis_constr_mul R F h_mul)
 
 /-- A lift has the prescribed value on every standard element. -/
 @[simp]
-theorem nilCoxeterLift_T (F : W → A) (h_one) (h_mul) (w : W) :
+theorem nilCoxeterLift_nilCoxeterT (F : W → A) (h_one) (h_mul) (w : W) :
     cs.nilCoxeterLift R F h_one h_mul (cs.nilCoxeterT R w) = F w := by
-  exact (cs.nilCoxeterBasis_apply R w) ▸ (cs.nilCoxeterBasis R).constr_basis R F w
+  rw [nilCoxeterLift, AlgHom.ofLinearMap_apply,
+    ← nilCoxeterBasis_apply, Module.Basis.constr_basis]
 
 /-- Algebra maps from the nilCoxeter algebra are determined by the standard basis. -/
-theorem nilCoxeter_hom_ext {f g : cs.nilCoxeterAlgebra R →ₐ[R] A}
+theorem nilCoxeterAlgebra_hom_ext {f g : cs.nilCoxeterAlgebra R →ₐ[R] A}
     (h : ∀ w, f (cs.nilCoxeterT R w) = g (cs.nilCoxeterT R w)) : f = g :=
   AlgHom.toLinearMap_injective ((cs.nilCoxeterBasis R).ext fun w => by simpa using h w)
+
+/-- Algebra maps from the nilCoxeter algebra are determined by the simple generators. -/
+@[ext]
+theorem nilCoxeterAlgebra_hom_ext_simple {f g : cs.nilCoxeterAlgebra R →ₐ[R] A}
+    (h : ∀ i, f (cs.nilCoxeterT R (cs.simple i)) = g (cs.nilCoxeterT R (cs.simple i))) :
+    f = g := by
+  apply AlgHom.ext_of_adjoin_eq_top (cs.adjoin_range_nilCoxeterT_simple R)
+  rintro _ ⟨i, rfl⟩
+  exact h i
 
 end Lift
 
