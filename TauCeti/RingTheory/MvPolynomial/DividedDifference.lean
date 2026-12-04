@@ -73,7 +73,7 @@ theorem firstDividedDifference_X_zero_pow (n : ℕ) :
   rw [X_pow_eq_monomial, firstDividedDifference_monomial]
   simp
 
-/-- Polynomials depending only on the second variable have zero first divided difference. -/
+/-- Pure powers of the second variable have zero first divided difference. -/
 @[simp]
 theorem firstDividedDifference_X_one_pow (n : ℕ) :
     firstDividedDifference (X 1 ^ n : MvPolynomial (Fin 2) R) = 0 := by
@@ -100,6 +100,40 @@ theorem firstDividedDifference_map (f : R →+* S) (Q : MvPolynomial (Fin 2) R) 
   | add p q hp hq => simp [hp, hq]
   | monomial m c => simp [firstDividedDifference_monomial]
 
+/-- The product rule for divided differences in the first variable. -/
+theorem firstDividedDifference_mul (Q T : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (Q * T) =
+      firstDividedDifference Q * rename ![1, 2] T +
+        rename ![0, 2] Q * firstDividedDifference T := by
+  have hsum (m n : ℕ) :
+      (∑ a ∈ Finset.range (m + n), (X 1 : MvPolynomial (Fin 3) R) ^ a *
+        X 0 ^ (m + n - 1 - a)) =
+      (∑ a ∈ Finset.range m, X 1 ^ a * X 0 ^ (m - 1 - a)) * X 1 ^ n +
+        X 0 ^ m * ∑ a ∈ Finset.range n, X 1 ^ a * X 0 ^ (n - 1 - a) := by
+    rw [Nat.add_comm m n, Finset.sum_range_add, Finset.sum_mul, Finset.mul_sum, add_comm]
+    congr 1
+    · apply Finset.sum_congr rfl
+      intro a _
+      have he : n + m - 1 - (n + a) = m - 1 - a := by omega
+      rw [he, pow_add]
+      ring
+    · apply Finset.sum_congr rfl
+      intro a ha
+      have he : n + m - 1 - a = m + (n - 1 - a) := by
+        have := Finset.mem_range.mp ha
+        omega
+      rw [he, pow_add]
+      ring
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [add_mul, map_add, hp, hq]; ring
+  | monomial m c =>
+    induction T using induction_on' with
+    | add p q hp hq => simp only [mul_add, map_add, hp, hq]; ring
+    | monomial n d =>
+      simp [monomial_mul_monomial, firstDividedDifference_monomial, rename_eq_aeval,
+        aeval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two, hsum, pow_add]
+      ring
+
 section CommRing
 
 variable {R S : Type*} [CommRing R] [CommRing S]
@@ -125,15 +159,6 @@ theorem firstDividedDifference_eq_iff {Q : MvPolynomial (Fin 2) R}
   refine ⟨fun h => h ▸ sub_mul_firstDividedDifference Q, fun h => ?_⟩
   apply (TauCeti.isRegular_X_sub_X (R := R) (by decide : (1 : Fin 3) ≠ 0)).left
   exact (sub_mul_firstDividedDifference Q).trans h.symm
-
-/-- The product rule for divided differences in the first variable. -/
-theorem firstDividedDifference_mul (Q T : MvPolynomial (Fin 2) R) :
-    firstDividedDifference (Q * T) =
-      firstDividedDifference Q * rename ![1, 2] T +
-        rename ![0, 2] Q * firstDividedDifference T := by
-  rw [firstDividedDifference_eq_iff, mul_add, ← mul_assoc, sub_mul_firstDividedDifference,
-    mul_left_comm, sub_mul_firstDividedDifference, map_mul, map_mul]
-  ring
 
 /-- Exactness survives arbitrary specialization of all three variables. -/
 theorem sub_mul_eval₂_firstDividedDifference (Q : MvPolynomial (Fin 2) R)
