@@ -13,14 +13,18 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Reduce
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
-# Examples: reducing `T*U(n)` by `SU(n)` and then by `U(1)`
+# Examples: reducing `T*U(n)` by `SU(n)`, and `T*U(1)` by `U(1)`
 
 The unitary group `U(n) = Matrix.unitaryGroup n ℂ` acts on itself by left multiplication, and
 the cotangent lift of this action to `T*U(n)` has the moment map
-`⟨μ(q, p), ξ⟩ = p(ξ_{U(n)}(q))` (`TauCeti.CotangentBundle.momentMap`). This file checks reduction
-in stages at zero on this example, for the normal subgroup `SU(n)`, the kernel of the determinant
-`det : U(n) → U(1)`, and the residual group `U(n) ⧸ SU(n) ≅ U(1)`. For `n = 2` the cotangent bundle
-has dimension `8`, and `SU(2)` has dimension `3`.
+`⟨μ(q, p), ξ⟩ = p(ξ_{U(n)}(q))` (`TauCeti.CotangentBundle.momentMap`). This file computes the
+reduced spaces at zero that appear when this example is reduced in stages, for the normal subgroup
+`SU(n)`, the kernel of the determinant `det : U(n) → U(1)`, and the circle `U(1) ≅ U(n) ⧸ SU(n)`.
+Each stage is computed separately: the file does not prove that the residual action of
+`U(n) ⧸ SU(n)` on `T*U(n) //₀ SU(n)`, transported along the first-stage symplectomorphism, is the
+cotangent lift of left multiplication of `U(1)` on `T*U(1)`, so it does not verify the reduction
+by stages theorem itself. For `n = 2` the cotangent bundle has dimension `8`, and `SU(2)` has
+dimension `3`.
 
 * **First stage, by `SU(n)` at zero.** The special unitary group acts on `U(n)` by left
   multiplication through its inclusion, freely and properly. The determinant is a surjective
@@ -39,16 +43,17 @@ has dimension `8`, and `SU(2)` has dimension `3`.
   (`mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm`, in the namespace
   `TauCeti.Examples.UnitaryStages`). For `n = 2` the reduced space has dimension `2`, which is
   `8 - 2 · 3`.
-* **Second stage, by `U(1)` at zero.** The residual group `U(1)` acts on `T*U(1)` by the cotangent
-  lift of left multiplication, and its reduced space `T*U(1) //₀ U(1)` is a single point. It has
+* **Second stage, by `U(1)` at zero, computed on `T*U(1)`.** The circle `U(1)` acts on `T*U(1)` by
+  the cotangent lift of left multiplication, and its reduced space `T*U(1) //₀ U(1)` is a single
+  point. (That this action is the residual action of `U(n) ⧸ SU(n)` on `T*U(n) //₀ SU(n)`,
+  transported along the first-stage symplectomorphism, is not proved here.) It has
   at most one point, as has every reduced space `T*G //₀ G` of the cotangent lift of left
   multiplication of a Lie group on itself
   (`TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`, with the
   coadjoint stabilizer of `0` the whole group), and it contains the orbit of the zero covector at
   the identity.
-* **Direct reduction, by `U(n)` at zero.** In the same way, `T*U(n) //₀ U(n)` is a single point.
-  So reducing first by `SU(n)` and then by `U(1)` gives a point, as does reducing directly by
-  `U(n)`.
+* **Direct reduction, by `U(n)` at zero.** In the same way, `T*U(n) //₀ U(n)` is a single point,
+  as is `T*U(1) //₀ U(1)` above, in line with what reduction by stages predicts.
 
 ## Main results
 
@@ -252,8 +257,9 @@ theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm :
 /-! ### The second stage and the direct reduction are points -/
 
 /-- **The second stage `T*U(1) //₀ U(1)` is a point**: the reduced space at zero of the cotangent
-lift of left multiplication of the residual circle on itself is nonempty, containing the orbit of
-the zero covector at the identity, and has at most one point. -/
+lift of left multiplication of the circle `U(1)` on itself is nonempty, containing the orbit of
+the zero covector at the identity, and has at most one point. Its identification with the residual
+action of `U(n) ⧸ SU(n)` on `T*U(n) //₀ SU(n)` is not proved here. -/
 example {h₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle)} :
     Nonempty (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer 0) (h₁.levelSubMulAction 0)) ∧
