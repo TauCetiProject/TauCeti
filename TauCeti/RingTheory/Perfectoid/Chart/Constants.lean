@@ -70,23 +70,8 @@ theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ} (h
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c := by
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
-  refine ⟨fun hroots c ↦ WittVector.ext fun n ↦ ?_, fun hfix ζ hζ ↦ ?_⟩
-  · have hteich (a : 𝔽_[A, p, f]) : WittVector.map τ
-        (WittVector.map 𝔽_[A, p, f].subtype (teichmuller p a)) =
-        WittVector.map 𝔽_[A, p, f].subtype (teichmuller p a) := (hcomm _).mpr <| by
-      rcases eq_or_ne a 0 with rfl | ha
-      · simp
-      · refine hroots _ ?_
-        have hpow : a ^ (p ^ f - 1) = 1 := mul_left_cancel₀ ha <| by
-          have ha1 : a ^ p ^ f = a := Subtype.ext (mem_frobeniusFixedSubring.mp a.property)
-          rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow f p (Fact.out : p.Prime).pos), ha1,
-            mul_one]
-        rw [← map_pow, ← map_pow, hpow, map_one, map_one]
-    simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
-      congrArg (fun w : 𝕎 (PreTilt A p) ↦ w.coeff 0) (hteich (c.coeff n))
-  · rw [← hcard] at hζ
-    obtain ⟨u, rfl⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller φ ζ).mp hζ
-    exact (hcomm (teichmuller p (u : 𝔽_[A, p, f]))).mp (hfix _)
+  rw [← hcard]
+  exact TauCeti.WittVector.fixes_roots_iff_map_map_eq 𝔽_[A, p, f].subtype τ φ g hcomm
 
 variable [IsAdicComplete (span {(p : A)}) A]
 

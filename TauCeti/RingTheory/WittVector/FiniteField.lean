@@ -54,6 +54,10 @@ roots, and there are at most `q - 1` roots.
 * `RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller`: for a finite field `k` and a ring
   homomorphism `φ` from `𝕎 k` to a domain, `y ^ (#k - 1) = 1` if and only if `y` is `φ [x]` for a
   unit `x` of `k`.
+* `TauCeti.WittVector.fixes_roots_iff_map_map_eq`: for a finite field `k`, a ring homomorphism
+  `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and compatible endomorphisms
+  `τ : S →+* S` and `g : R →+* R`, `g` fixes `(#k - 1)`-th roots of unity in `R` if and only if
+  `WittVector.map τ` fixes `WittVector.map s (𝕎 k)` pointwise.
 
 ## References
 
@@ -173,3 +177,38 @@ theorem pow_natCard_sub_one_eq_one_iff_exists_teichmuller [_root_.Finite k] [Com
   exact ⟨x, by simpa [f] using congrArg (fun u : rootsOfUnity _ K ↦ ((u : Kˣ) : K)) hx⟩
 
 end RingHom
+
+namespace TauCeti.WittVector
+
+open _root_.WittVector
+
+/-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k` of
+characteristic `p`, a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a
+domain, and endomorphisms `τ : S →+* S` and `g : R →+* R` such that `WittVector.map τ` fixes
+`WittVector.map s c` iff `g` fixes `φ c`, `g` fixes all `(#k - 1)`-th roots of unity in `R` iff
+`WittVector.map τ` fixes `WittVector.map s c` for every `c : 𝕎 k`. -/
+theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Field k] [CharP k p]
+    [Finite k] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S) (τ : S →+* S)
+    (φ : WittVector p k →+* R) (g : R →+* R)
+    (hcomm : ∀ c : WittVector p k,
+      WittVector.map τ (WittVector.map s c) = WittVector.map s c ↔ g (φ c) = φ c) :
+    (∀ ζ : R, ζ ^ (Nat.card k - 1) = 1 → g ζ = ζ) ↔
+      ∀ c : WittVector p k, WittVector.map τ (WittVector.map s c) = WittVector.map s c := by
+  refine ⟨fun hroots c ↦ WittVector.ext fun n ↦ ?_, fun hfix ζ hζ ↦ ?_⟩
+  · have hteich (a : k) :
+        WittVector.map τ (WittVector.map s (teichmuller p a)) =
+          WittVector.map s (teichmuller p a) := (hcomm _).mpr <| by
+      rcases eq_or_ne a 0 with rfl | ha
+      · simp
+      · refine hroots _ ?_
+        have hpow : a ^ (Nat.card k - 1) = 1 := by
+          have hu : (Units.mk0 a ha) ^ (Nat.card k - 1) = 1 := by
+            rw [← Nat.card_units, pow_card_eq_one']
+          exact congrArg Units.val hu
+        rw [← map_pow, ← map_pow, hpow, map_one, map_one]
+    simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
+      congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
+  · obtain ⟨u, rfl⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller φ ζ).mp hζ
+    exact (hcomm (teichmuller p (u : k))).mp (hfix _)
+
+end TauCeti.WittVector
