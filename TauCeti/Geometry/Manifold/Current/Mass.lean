@@ -68,14 +68,8 @@ theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M �
 @[simp]
 theorem norm_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
     ‖formEquiv (ofFunction χ hχ) x‖ = |χ x| := by
-  -- `norm_smul` does not apply: `NormSMulClass` is not found for this Riemannian norm.
-  let c := ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I x) (Fin 0) (1 : ℝ)
-  have hc : ‖c‖ = 1 := by rw [ContinuousAlternatingMap.norm_constOfIsEmpty, norm_one]
-  rw [formEquiv_ofFunction]
-  rcases le_total 0 (χ x) with h | h
-  · rw [norm_smul_of_nonneg h c, hc, mul_one, abs_of_nonneg h]
-  · rw [← norm_neg (χ x • c), ← neg_smul (χ x) c, norm_smul_of_nonneg (neg_nonneg.2 h) c, hc,
-      mul_one, abs_of_nonpos h]
+  rw [coe_formEquiv_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty,
+    ContinuousAlternatingMap.norm_constOfIsEmpty, Real.norm_eq_abs]
 
 end TestForm
 
