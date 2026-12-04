@@ -31,7 +31,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 complexification is less than one if and only if `1 - B` is a unit with entrywise nonnegative
 inverse. This is the nonsingular M-matrix criterion for `1 - B` (Saad, *Iterative Methods for
 Sparse Linear Systems*, Theorem 1.29). -/
-theorem spectralRadius_map_lt_one_iff (B : Matrix n n ℝ) (hB : ∀ i j, 0 ≤ B i j) :
+theorem spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg
+    (B : Matrix n n ℝ) (hB : ∀ i j, 0 ≤ B i j) :
     spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) < 1 ↔
       IsUnit (1 - B) ∧ ∀ i j, 0 ≤ ((1 - B)⁻¹) i j := by
   constructor
