@@ -27,8 +27,9 @@ accompanied by a nonzero period `y : ℂ_[p]` satisfying
   by `(· + v)`.
 * `PadicComplex.hodgeTateJump_twist_of_cyclotomic`: the period-free cyclotomic specialization
   (`y = 1`) when `γ (a g) = twist c (j g).toRingEquiv` near `1`, shifting jumps by `-c`.
-* `PadicComplex.mem_Icc_of_hodgeTateJump_ne_zero_of_cyclotomic_twist`: twisting by `twist (-d)`
-  shifts Hodge–Tate jumps bounded by `d` in absolute value into `[0, 2d]`.
+* `PadicComplex.mem_Icc_of_hodgeTateJump_ne_zero_of_cyclotomic_twist`: when
+  `γ (a g) = twist (-d) (j g).toRingEquiv` near `1`, twisting by `a` shifts Hodge–Tate jumps at `γ`
+  bounded by `d` in absolute value into `[0, 2d]`.
 * `PadicComplex.hasHodgeTateJumps_of_cyclotomic`: when `Set.range j ∈ 𝓝 1`, `T` is a finite free
   `R`-module with eventually fixed scalars `γ r`, and `Γ` acts via `a g` with
   `γ (a g) = twist c (j g).toRingEquiv` near `1`, the jump multiset is
@@ -155,9 +156,9 @@ theorem hodgeTateJump_twist_of_cyclotomic (a : Γ → R) (c : ℤ)
   exact hodgeTateJump_twist_of_period a one_ne_zero
     (h_char.mono fun g hg ↦ by simp [hg]) h_twist u
 
-/-- If `ρ'` is the twist of `ρ` by `a`, which matches `twist (-d)` near `1`, and every
-Hodge–Tate jump of `ρ` has `k.natAbs ≤ d`, then every Hodge–Tate jump of `ρ'` lies in
-`[0, 2d]`. -/
+/-- If `ρ'` is the twist of `ρ` by `a` near `1`, `γ (a g)` agrees with
+`twist (-d) (j g).toRingEquiv` near `1`, and every Hodge–Tate jump of `ρ` at `γ` has
+`k.natAbs ≤ d`, then every Hodge–Tate jump of `ρ'` at that same `γ` lies in `[0, 2d]`. -/
 theorem mem_Icc_of_hodgeTateJump_ne_zero_of_cyclotomic_twist {d : ℕ} (a : Γ → R)
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist (-d : ℤ) (j g).toRingEquiv)
     (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x)
