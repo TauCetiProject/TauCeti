@@ -10,14 +10,16 @@ public import Mathlib.Data.Matrix.Mul
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Transition matrices and scaled period matrices over period rings
 
 For a ring homomorphism `ι : A →+* B` (such as `B⁺ → B_max`) and a subsemiring `S : Subsemiring A`
 (such as `S_B`), we establish the algebraic identities for transition matrices and scaled period
-matrices of crystalline lattices: fixed-element lifting (`exists_mem_subsemiring_of_pow_mul_eq`),
-`σ`-invariance and invertible lifting of `M⁻¹ * N` (`map_inv_mul_eq_self_of_mul_map_eq`,
+matrices of crystalline lattices: fixed-element lifting
+(`RingHom.exists_mem_subsemiring_of_pow_mul_eq`), `σ`-invariance and invertible lifting of
+`M⁻¹ * N` (`RingHom.map_inv_mul_eq_self_of_mul_map_eq`,
 `exists_transition_matrix_inv_of_mul_map_eq`, `exists_transition_matrix_of_isRegularPeriodRing`),
 Frobenius-twist invariance (`mul_map_map_eq_of_commute`), height product
 (`mul_eq_pow_smul_one_of_map_eq_pow_smul`), Galois scaling (`smul_mul_map_eq_of_map_eq_pow_smul`),
@@ -35,9 +37,7 @@ the height product in `exists_isPeriodMatrixOf`).
 
 public section
 
-namespace TauCeti.PeriodMatrix
-
-section Semiring
+namespace RingHom
 
 variable {κ A B : Type*} [Semiring A] [Semiring B]
 
@@ -60,6 +60,14 @@ theorem map_inv_mul_eq_self_of_mul_map_eq [Fintype κ] [DecidableEq κ] (σ : B 
     _ = N := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
     _ = M.val * (M⁻¹.val * N) := by rw [← mul_assoc, M.mul_inv, one_mul]
 
+end RingHom
+
+namespace TauCeti.PeriodMatrix
+
+section Semiring
+
+variable {κ A B : Type*} [Semiring A] [Semiring B]
+
 /-- If `M, N` satisfy `R g * M.map (σ g) = M` and `R g * N.map (σ g) = N`, and `σ`-fixed elements
 lift to `S ⊆ A` along injective `ι`, then `M⁻¹ * N` and `N⁻¹ * M` lift to mutual inverses over
 `S`. -/
@@ -71,9 +79,9 @@ theorem exists_transition_matrix_inv_of_mul_map_eq [Fintype κ] [DecidableEq κ]
     ∃ X X' : Matrix κ κ A, (∀ i j, X i j ∈ S) ∧ (∀ i j, X' i j ∈ S) ∧
       X.map ι = M⁻¹.val * N.val ∧ X'.map ι = N⁻¹.val * M.val ∧ X' * X = 1 ∧ X * X' = 1 := by
   choose X hX_mem hX using fun i j ↦ hlift ((M⁻¹.val * N.val) i j) fun g ↦
-    congrFun (congrFun (map_inv_mul_eq_self_of_mul_map_eq (σ g) (hM g) (hN g)) i) j
+    congrFun (congrFun ((σ g).map_inv_mul_eq_self_of_mul_map_eq (hM g) (hN g)) i) j
   choose X' hX'_mem hX' using fun i j ↦ hlift ((N⁻¹.val * M.val) i j) fun g ↦
-    congrFun (congrFun (map_inv_mul_eq_self_of_mul_map_eq (σ g) (hN g) (hM g)) i) j
+    congrFun (congrFun ((σ g).map_inv_mul_eq_self_of_mul_map_eq (hN g) (hM g)) i) j
   have hXm : (Matrix.of X).map ι = M⁻¹.val * N.val := Matrix.ext hX
   have hX'm : (Matrix.of X').map ι = N⁻¹.val * M.val := Matrix.ext hX'
   refine ⟨Matrix.of X, Matrix.of X', hX_mem, hX'_mem, hXm, hX'm, Matrix.map_injective hι ?_,
@@ -135,7 +143,7 @@ theorem smul_mul_map_eq_of_map_eq_pow_smul {ι : A →+* B} (hι : Function.Inje
   rw [Matrix.map_mul, hR, hUg, smul_mul_smul, ← mul_pow, mul_comm (ι r), hcr, hM, hU]
 
 /-- If `U` lifts `(e * τ) ^ a • M`, `φ(ι τ) = ι(e * τ * v)`, `φA e ∈ S` has inverse `w ∈ S`, and
-`X, X'` over `S` are mutual inverses with `X.map ι = M⁻¹ * φ(M)`, then the Frobenius transition
+`X, X'` over `S` satisfy `X' * X = 1` and `X.map ι = M⁻¹ * φ(M)`, then the Frobenius transition
 matrices `F = (φA e) ^ a • X` and `F' = w ^ a • X'` lie over `S`, satisfy `F' * F = F * F' = 1`,
 and give `U.map φA = v ^ a • (U * F)`. -/
 theorem exists_map_eq_pow_smul_mul_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
@@ -144,9 +152,10 @@ theorem exists_map_eq_pow_smul_mul_of_map_eq_pow_smul [DecidableEq κ] {ι : A �
     {M : (Matrix κ κ B)ˣ} {U : Matrix κ κ A} (hU : U.map ι = ι (e * τ) ^ a • M.val)
     (hφτ : φ (ι τ) = ι (e * τ * v)) (hφe : φA e ∈ S) (hw : w ∈ S) (hwe : w * φA e = 1)
     {X X' : Matrix κ κ A} (hX_mem : ∀ i j, X i j ∈ S) (hX'_mem : ∀ i j, X' i j ∈ S)
-    (hX : X.map ι = M⁻¹.val * M.val.map φ) (hX'X : X' * X = 1) (hXX' : X * X' = 1) :
+    (hX : X.map ι = M⁻¹.val * M.val.map φ) (hX'X : X' * X = 1) :
     ∃ F F' : Matrix κ κ A, (∀ i j, F i j ∈ S) ∧ (∀ i j, F' i j ∈ S) ∧
       F' * F = 1 ∧ F * F' = 1 ∧ U.map φA = v ^ a • (U * F) := by
+  have hXX' : X * X' = 1 := mul_eq_one_comm.mp hX'X
   refine ⟨φA e ^ a • X, w ^ a • X', fun i j ↦ S.mul_mem (S.pow_mem hφe a) (hX_mem i j),
     fun i j ↦ S.mul_mem (S.pow_mem hw a) (hX'_mem i j),
     by rw [smul_mul_smul, ← mul_pow, hwe, one_pow, one_smul, hX'X],
