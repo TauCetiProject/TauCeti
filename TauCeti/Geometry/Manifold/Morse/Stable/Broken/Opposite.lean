@@ -79,6 +79,18 @@ theorem neg_apply_ne_of_forall_criticalPoints_ne {E H M : Type*} [NormedAddCommG
     (-c) i ≠ (-f) x :=
   neg_injective.ne (hc i ⟨x, by simpa using x.property⟩)
 
+/-- If the levels `c` are dense between the values of `f` at any two critical points, the levels
+`-c` are dense between the values of `-f` at a critical point `x` of `f` and at any critical point
+of `-f`, as these are the critical points of `f` (`criticalPoints_neg`). This is the density
+hypothesis of the Latour paths of `-f` leaving `x`. -/
+theorem Ioo_neg_apply_subset_closure_range_neg {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {f : M → ℝ} {ι : Type*} {c : ι → ℝ}
+    (hdense : ∀ x y : criticalPoints I f, Ioo (f y) (f x) ⊆ closure (range c))
+    (x : criticalPoints I f) (y : criticalPoints I (-f)) :
+    Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c)) :=
+  Ioo_neg_neg_subset_closure_range_neg (hdense (Set.equivOfEq criticalPoints_neg y) x)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -268,14 +280,20 @@ theorem morseLevelPoint_morseBrokenTrajectorySpaceNegHomeomorph
     rintro _ ⟨i, rfl⟩
     have hi : -(c ⁻¹' Ioo (f y) (f x)).domRestrict c i =
         ((-c) ⁻¹' Ioo ((-f) x) ((-f) y)).domRestrict (-c) ((Set.equivOfEq h).symm i) :=
+      -- Both sides are `-c i`: `domRestrict` evaluates at the underlying index, which
+      -- `Set.equivOfEq` does not change, and `-c` is evaluated pointwise.
       (rfl)
     simp only
     rw [hi, (hX.neg hf).morseLevelPoint_apply_level hf.neg hd' hw',
       hX.morseLevelPoint_apply_level hf hd hw, coe_morseBrokenTrajectorySpaceNegHomeomorph_apply,
       comp_apply, Equiv.apply_symm_apply]
   have hcont := ((hX.neg hf).continuous_morseLevelPoint hf.neg hd' hw').comp continuous_neg
-  simpa using heq.closure hcont (hX.continuous_morseLevelPoint hf hd hw)
+  -- The agreement extends to the closure of the recorded levels, which contains `-a`; there the
+  -- left side is the point of the backward reading on the level `-(-a) = a`.
+  have h := heq.closure hcont (hX.continuous_morseLevelPoint hf hd hw)
     (hd ⟨not_le.1 hay, not_le.1 hxa⟩)
+  simp only [neg_neg] at h
+  exact h
 
 /-- **A broken trajectory read backwards runs along the reversed Moore path.** For records on
 levels dense between `f y` and `f x`, the Moore path of the backward reading of a broken trajectory
