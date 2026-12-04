@@ -47,7 +47,7 @@ What is *not* in this file: the transitivity of the Galois action on the places 
 by an embedding into a `p`-adic field, with its extension to completions and finite
 adeles, is in `TauCeti/NumberTheory/NumberField/` (the `placeOfEmb` theory); the
 finiteness of the ramification set (an open subgroup contains almost all inertia
-groups) needs the profinite Galois vocabulary of the next layer.
+groups) needs the profinite topology and open subgroups of the Galois group.
 
 ## Provenance
 
@@ -84,9 +84,18 @@ in `v`: `𝓞 K ∩ 𝔪_A = v`. -/
 def IsPlaceOver (v : HeightOneSpectrum (𝓞 K)) : Prop :=
   ∀ x : 𝓞 K, algebraMap K Ω (x : K) ∈ A.nonunits ↔ x ∈ v.asIdeal
 
+/-- Introduction rule for `IsPlaceOver`: `A` lies over `v` exactly when the nonunit
+condition of the definition holds for every integer of `K`. This is the definition,
+packaged so consumers never unfold `IsPlaceOver` themselves. -/
+theorem isPlaceOver_def :
+    A.IsPlaceOver v ↔
+      ∀ x : 𝓞 K, algebraMap K Ω (x : K) ∈ A.nonunits ↔ x ∈ v.asIdeal :=
+  Iff.rfl
+
 namespace IsPlaceOver
 
 /-- The defining property of `IsPlaceOver`, restated. -/
+@[simp]
 theorem mem_nonunits_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     algebraMap K Ω (x : K) ∈ A.nonunits ↔ x ∈ v.asIdeal :=
   h x
@@ -99,6 +108,7 @@ theorem unique (h : A.IsPlaceOver v) (h' : A.IsPlaceOver w) : v = w := by
   exact HeightOneSpectrum.ext hvw
 
 /-- The `A`-valuation of an integer of `K` is `< 1` exactly on `v`. -/
+@[simp]
 theorem valuation_lt_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     A.valuation (algebraMap K Ω (x : K)) < 1 ↔ x ∈ v.asIdeal := by
   rw [← ValuationSubring.mem_nonunits_iff]
@@ -106,6 +116,7 @@ theorem valuation_lt_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
 
 /-- The `A`-valuation of an integer of `K` is `1` exactly off `v`: the integers that are
 units at `A` are the integers of valuation `0` at `v`. -/
+@[simp]
 theorem valuation_eq_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     A.valuation (algebraMap K Ω (x : K)) = 1 ↔ x ∉ v.asIdeal := by
   have hle : A.valuation (algebraMap K Ω (x : K)) ≤ 1 :=
@@ -140,6 +151,8 @@ theorem exists_isPlaceOver [NumberField K]
       exact hx0 ((IsLocalization.map_units K b).mul_left_eq_zero.mp (hab.trans (map_zero _)))
   refine ⟨⟨A.valuation.comap (algebraMap K Ω) |>.centerIdeal (𝓞 K) hR,
     Valuation.isPrime_centerIdeal hR, hne⟩, fun b ↦ ?_⟩
+  -- The `asIdeal` of the bundled spectrum point constructed above is, by definition,
+  -- the centre ideal of the comap valuation, so the goal is that membership statement.
   change algebraMap K Ω (b : K) ∈ A.nonunits ↔
     b ∈ (A.valuation.comap (algebraMap K Ω)).centerIdeal (𝓞 K) hR
   rw [ValuationSubring.mem_nonunits_iff, Valuation.mem_centerIdeal, Valuation.comap_apply]
@@ -188,6 +201,24 @@ section Tower
 variable {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L Ω]
   {u : HeightOneSpectrum (𝓞 L)}
 
+/-- The map of `𝓞 K` into `Ω` factors through `𝓞 L`: an integer of `K`, read in `Ω`
+directly, agrees with its image in `𝓞 L` read in `Ω`. The `change` step is the
+definitional identification of the coercion `𝓞 K → 𝓞 L → L` with the algebra map
+`𝓞 K → L` supplied by the scalar tower. -/
+private theorem algebraMap_ringOfIntegers_under (b : 𝓞 K) :
+    algebraMap (𝓞 K) Ω b = algebraMap (𝓞 L) Ω (algebraMap (𝓞 K) (𝓞 L) b) := by
+  have key (y : 𝓞 L) : algebraMap (𝓞 L) Ω y = algebraMap L Ω (y : L) :=
+    IsScalarTower.algebraMap_apply (𝓞 L) L Ω y
+  rw [key]
+  change algebraMap (𝓞 K) Ω b =
+    algebraMap L Ω (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) b))
+  rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L]
+  have h : ∀ x : 𝓞 K, algebraMap (𝓞 K) Ω x = algebraMap L Ω (algebraMap (𝓞 K) L x) := by
+    intro x
+    rw [IsScalarTower.algebraMap_apply (𝓞 K) K Ω, IsScalarTower.algebraMap_apply (𝓞 K) K L,
+      ← IsScalarTower.algebraMap_apply K L Ω]
+  exact h b
+
 /-- **A place over a prime of an extension lies over the prime below it.** If `A` lies
 over the prime `u` of `L`, then `A` is centred at the prime of `𝓞 K` below `u`. -/
 theorem IsPlaceOver.isCenteredAt_under (h : A.IsPlaceOver u) :
@@ -195,32 +226,12 @@ theorem IsPlaceOver.isCenteredAt_under (h : A.IsPlaceOver u) :
   algebraMap_mem b := by
     have key (y : 𝓞 L) : algebraMap (𝓞 L) Ω y = algebraMap L Ω (y : L) :=
       IsScalarTower.algebraMap_apply (𝓞 L) L Ω y
-    have e : algebraMap (𝓞 K) Ω b = algebraMap (𝓞 L) Ω (algebraMap (𝓞 K) (𝓞 L) b) := by
-      rw [key]
-      change algebraMap (𝓞 K) Ω b =
-        algebraMap L Ω (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) b))
-      rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L]
-      have h : ∀ x : 𝓞 K, algebraMap (𝓞 K) Ω x = algebraMap L Ω (algebraMap (𝓞 K) L x) := by
-        intro x
-        rw [IsScalarTower.algebraMap_apply (𝓞 K) K Ω, IsScalarTower.algebraMap_apply (𝓞 K) K L,
-          ← IsScalarTower.algebraMap_apply K L Ω]
-      exact h b
-    rw [e, key]
+    rw [algebraMap_ringOfIntegers_under (L := L), key]
     exact A.algebraMap_ringOfIntegers_mem _
   algebraMap_mem_nonunits_iff b := by
     have key (y : 𝓞 L) : algebraMap (𝓞 L) Ω y = algebraMap L Ω (y : L) :=
       IsScalarTower.algebraMap_apply (𝓞 L) L Ω y
-    have e : algebraMap (𝓞 K) Ω b = algebraMap (𝓞 L) Ω (algebraMap (𝓞 K) (𝓞 L) b) := by
-      rw [key]
-      change algebraMap (𝓞 K) Ω b =
-        algebraMap L Ω (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) b))
-      rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L]
-      have h : ∀ x : 𝓞 K, algebraMap (𝓞 K) Ω x = algebraMap L Ω (algebraMap (𝓞 K) L x) := by
-        intro x
-        rw [IsScalarTower.algebraMap_apply (𝓞 K) K Ω, IsScalarTower.algebraMap_apply (𝓞 K) K L,
-          ← IsScalarTower.algebraMap_apply K L Ω]
-      exact h b
-    rw [e, key]
+    rw [algebraMap_ringOfIntegers_under (L := L), key]
     exact h _
 
 end Tower
