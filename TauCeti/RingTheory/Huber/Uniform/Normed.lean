@@ -23,7 +23,8 @@ Kedlaya and Liu call a Banach ring *uniform* when the following equivalent condi
 * the *square bound* `c * ‖x‖ ^ 2 ≤ ‖x ^ 2‖` holds for some `c > 0`.
 
 The square bound is iterated along the powers `x ^ 2 ^ k`, whose norms compute the spectral
-seminorm in the limit; the power-multiplicative seminorm is the smoothing of the norm itself.
+seminorm in the limit (`TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`); the
+power-multiplicative seminorm is the smoothing of the norm itself.
 Neither completeness, nor the ultrametric inequality, nor a topologically nilpotent unit is used.
 
 These metric conditions are then compared with the topological condition
@@ -76,33 +77,6 @@ section SeminormedCommRing
 
 variable {A : Type*} [SeminormedCommRing A]
 
-/-- Iterating the square bound `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` along `x, x ^ 2, x ^ 4, …` gives
-`(c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖`. -/
-private theorem mul_norm_pow_two_pow_le {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ y : A, c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖) (x : A) (k : ℕ) :
-    (c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    calc (c * ‖x‖) ^ 2 ^ (k + 1) = ((c * ‖x‖) ^ 2 ^ k) ^ 2 := by rw [pow_succ, pow_mul]
-      _ ≤ (c * ‖x ^ 2 ^ k‖) ^ 2 := by gcongr
-      _ = c * (c * ‖x ^ 2 ^ k‖ ^ 2) := by ring
-      _ ≤ c * ‖(x ^ 2 ^ k) ^ 2‖ := by gcongr; exact h _
-      _ = c * ‖x ^ 2 ^ (k + 1)‖ := by rw [← pow_mul, ← pow_succ]
-
-/-- A square bound with constant `c ≤ 1` gives `c * ‖x‖ ≤ gelfandRadius x`. -/
-private theorem mul_norm_le_gelfandRadius_of_mul_norm_sq_le {c : ℝ} (hc : 0 ≤ c) (hc1 : c ≤ 1)
-    (h : ∀ y : A, c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖) (x : A) : c * ‖x‖ ≤ gelfandRadius x := by
-  refine ge_of_tendsto' ((tendsto_gelfandRadius x).comp
-    (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)) fun k ↦ ?_
-  have hk : 2 ^ k ≠ 0 := pow_ne_zero k two_ne_zero
-  calc c * ‖x‖ = ((c * ‖x‖) ^ 2 ^ k) ^ ((2 ^ k : ℕ) : ℝ)⁻¹ :=
-        (Real.pow_rpow_inv_natCast (by positivity) hk).symm
-    _ ≤ ‖x ^ 2 ^ k‖ ^ ((2 ^ k : ℕ) : ℝ)⁻¹ := by
-        gcongr
-        exact (mul_norm_pow_two_pow_le hc h x k).trans
-          (mul_le_of_le_one_left (norm_nonneg _) hc1)
-
 /-- **Uniform normed rings** (Kedlaya–Liu 2015, Definition 2.8.1, as corrected in Kedlaya–Liu
 2016, Appendix A). For a seminormed commutative ring the following are equivalent:
 
@@ -129,9 +103,7 @@ theorem isUniform_tfae :
       _ = ‖x ^ 2‖ * C := mul_comm _ _
   tfae_have 3 → 2 := by
     rintro ⟨c, hc, h⟩
-    refine ⟨min c 1, lt_min hc one_pos, mul_norm_le_gelfandRadius_of_mul_norm_sq_le
-      (le_min hc.le zero_le_one) (min_le_right c 1) fun y ↦ ?_⟩
-    exact (mul_le_mul_of_nonneg_right (min_le_left c 1) (by positivity)).trans (h y)
+    exact ⟨min c 1, lt_min hc one_pos, min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le h⟩
   tfae_have 2 → 1 := by
     rintro ⟨c, hc, h⟩
     refine ⟨(normRingSeminorm A).smoothing, (normRingSeminorm A).isPowMul_smoothing, c, hc, 1,
