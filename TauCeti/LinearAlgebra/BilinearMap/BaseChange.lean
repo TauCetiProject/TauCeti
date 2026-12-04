@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
-public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
@@ -39,8 +39,8 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
 * `LinearMap.liftBaseChange_baseChange_adjoint`: adjoint endomorphisms under an `F`-bilinear map
   remain adjoint after scalar extension to `B`.
 * `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative semiring `F`
-  with `Module.Free F B`, the `B`-bilinear scalar extension of a left-nondegenerate `F`-bilinear
-  map is left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
+  with `Module.Projective F B`, the `B`-bilinear scalar extension of a left-nondegenerate
+  `F`-bilinear map is left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
 -/
 
 public section
@@ -176,10 +176,10 @@ theorem liftBaseChange_baseChange_adjoint (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V�
     | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
   | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
 
-/-- Over a commutative semiring `F` with `B` free over `F`, the `B`-bilinear scalar extension of a
-left-nondegenerate `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is left-nondegenerate on
+/-- Over a commutative semiring `F` with `B` projective over `F`, the `B`-bilinear scalar extension
+of a left-nondegenerate `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is left-nondegenerate on
 `B ⊗[F] V₁`, even when tested only against elements of the form `1 ⊗ₜ[F] v₂`. -/
-theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Free F B]
+theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Projective F B]
     (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ v₁, (∀ v₂, Φ v₁ v₂ = 0) → v₁ = 0) {x : B ⊗[F] V₁}
     (hx : ∀ v₂ : V₂, (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x (1 ⊗ₜ[F] v₂) = 0) :
     x = 0 := by
