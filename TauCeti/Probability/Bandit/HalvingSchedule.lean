@@ -42,6 +42,7 @@ the phase, then every arm of `A` is played exactly `T` times in the phase
   arms with `T j` plays per arm in phase `j`.
 * `TauCeti.Bandit.phaseSum a u v ω`, `TauCeti.Bandit.phaseCount a u t ω`: the sum of the rewards
   of arm `a`, and its number of plays, in a range of rounds of the trajectory `ω`.
+* `TauCeti.Bandit.IsSequentialHalving`: the pathwise survivor and recommendation conditions.
 
 ## Main results
 
@@ -50,6 +51,8 @@ the phase, then every arm of `A` is played exactly `T` times in the phase
 * `TauCeti.Bandit.halvingSize_le_two_pow_sub`, `TauCeti.Bandit.halvingSize_two_pow`: for at most
   `2 ^ L` arms, at most `2 ^ (L - ℓ)` are left after `ℓ` halvings, with equality for `2 ^ L`.
 * `TauCeti.Bandit.phaseCount_eq_of_forall_mem`: the exact number of plays of each arm in a phase.
+* `TauCeti.Bandit.card_survivors_eq_halvingSize`: the cardinality of each survivor set in
+  `IsSequentialHalving`, by `eq_halvingSize`.
 
 ## References
 
@@ -261,5 +264,36 @@ theorem phaseCount_eq_of_forall_mem {A : Finset ι} {u T : ℕ} {ω : ℕ → ι
     rw [sum_phaseCount_of_forall_mem fun s hs hs' ↦ (h s hs hs').1, sum_const, smul_eq_mul]
     omega
   exact (sum_eq_sum_iff_of_le fun b _ ↦ hle b _ le_rfl).1 hsum a ha
+
+/-! ### Survivor sets and recommendations -/
+
+/-- On a trajectory `ω`, sequential halving with `L` phases of `T ℓ` plays per arm starts
+with all arms. Each phase retains half the current arms, rounded up, choosing those with
+the largest `phaseSum` (ties may be broken arbitrarily). The recommendation `ψ` belongs to
+the last set. This is the survivor rule of Karnin, Koren and Somekh (2013, Algorithm 2),
+stated on a fixed trajectory without specifying the sampling policy. -/
+structure IsSequentialHalving [Fintype ι] (L : ℕ) (T : ℕ → ℕ) (A : ℕ → Finset ι)
+    (ω : ℕ → ι × ℝ) (ψ : ι) : Prop where
+  /-- All arms survive before phase zero. -/
+  first_eq : A 0 = univ
+  /-- A discarded arm cannot return in the next phase. -/
+  subset : ∀ ℓ < L, A (ℓ + 1) ⊆ A ℓ
+  /-- Each phase keeps half the preceding arms, rounded up. -/
+  card_succ : ∀ ℓ < L, #(A (ℓ + 1)) = (#(A ℓ) + 1) / 2
+  /-- In each phase, every kept arm scores at least as much as every discarded arm. -/
+  top : ∀ ℓ < L, ∀ a ∈ A (ℓ + 1), ∀ b ∈ A ℓ \ A (ℓ + 1),
+    phaseSum b (phaseStart (Fintype.card ι) T ℓ) (phaseStart (Fintype.card ι) T (ℓ + 1)) ω ≤
+      phaseSum a (phaseStart (Fintype.card ι) T ℓ) (phaseStart (Fintype.card ι) T (ℓ + 1)) ω
+  /-- The recommendation is one of the final survivors. -/
+  mem_last : ψ ∈ A L
+
+/-- After `ℓ ≤ L` halvings in an `IsSequentialHalving` schedule, exactly
+`halvingSize (Fintype.card ι) ℓ` arms survive. -/
+theorem card_survivors_eq_halvingSize [Fintype ι] {L : ℕ} {T : ℕ → ℕ} {A : ℕ → Finset ι} {ψ : ι}
+    (h : IsSequentialHalving L T A ω ψ) {ℓ : ℕ} (hℓ : ℓ ≤ L) :
+    #(A ℓ) = halvingSize (Fintype.card ι) ℓ := by
+  have hcard : #(A ℓ) = halvingSize (#(A 0)) ℓ :=
+    eq_halvingSize (m := fun j ↦ #(A j)) h.card_succ hℓ
+  simpa only [h.first_eq, card_univ] using hcard
 
 end TauCeti.Bandit
