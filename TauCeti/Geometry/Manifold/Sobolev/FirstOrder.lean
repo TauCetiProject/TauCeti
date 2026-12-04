@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
-import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -22,7 +21,8 @@ its preferred chart representatives `u ∘ (extChartAt I x).symm` is in the Eucl
 On a manifold without boundary the chart targets are open, and the interior is the target itself.
 The definition uses neither a metric nor a measure on `M`, and members need not be continuous.
 
-The class depends on no choice made in its definition.
+The class does not depend on the Haar measure, and on a boundaryless `C¹` manifold it does not
+depend on the atlas.
 
 * It does not depend on the additive Haar measure on the model
   (`TauCeti.memW1pLocM_iff_of_isAddHaarMeasure`).
@@ -34,10 +34,10 @@ The class depends on no choice made in its definition.
   membership is local (`TauCeti.memW1pLoc_iff_locally`).
 
 On a normed space seen as a manifold over itself, the class is the Euclidean class of the whole
-space (`TauCeti.memW1pLocM_modelWithCornersSelf_iff`). A member is locally `Lᵖ`
-(`TauCeti.MemW1pLocM.memLpLocM`). The class is closed under the vector space operations and
-continuous linear maps `F → G`, decreases in the exponent, and contains the `C¹` functions
-(`TauCeti.memW1pLocM_of_contMDiff`).
+space (`TauCeti.memW1pLocM_modelWithCornersSelf_iff`). On a manifold without boundary, a member
+is locally `Lᵖ` (`TauCeti.MemW1pLocM.memLpLocM`). The class is closed under the vector space
+operations and continuous linear maps `F → G`, decreases in the exponent, and contains the `C¹`
+functions (`ContMDiff.memW1pLocM`).
 
 ## References
 
@@ -73,10 +73,12 @@ theorem memW1pLocM_iff :
   Iff.rfl
 
 /-- The zero function is in `W^{1,p}_loc` on a manifold with Banach values. -/
+@[simp]
 theorem memW1pLocM_zero [CompleteSpace F] : MemW1pLocM I p (0 : M → F) :=
   fun _ ↦ memW1pLoc_zero
 
 /-- Constant functions are in `W^{1,p}_loc` on a manifold with Banach values. -/
+@[simp]
 theorem memW1pLocM_const [FiniteDimensional ℝ E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F] (c : F) :
     MemW1pLocM I p (fun _ : M ↦ c) :=
@@ -127,6 +129,14 @@ theorem memW1pLocM_iff_of_isAddHaarMeasure [FiniteDimensional ℝ E] [BorelSpace
       (u ∘ (extChartAt I x).symm) ν :=
   forall_congr' fun _ ↦ memW1pLoc_iff_of_isAddHaarMeasure _ _
 
+/-- A `C¹` function on a manifold is in `W^{1,p}_loc` for every exponent. -/
+theorem _root_.ContMDiff.memW1pLocM [FiniteDimensional ℝ E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F] [IsManifold I 1 M]
+    (hu : ContMDiff I 𝓘(ℝ, F) 1 u) : MemW1pLocM I p u := by
+  refine fun x ↦ ContDiffOn.memW1pLoc (ContDiffOn.mono ?_ interior_subset)
+  have h := (contMDiff_iff.1 hu).2 x 0
+  simpa [extChartAt_model_space_eq_id] using h
+
 /-! ### Boundaryless manifolds -/
 
 section Boundaryless
@@ -146,14 +156,6 @@ theorem memW1pLocM_iff_of_boundaryless :
 /-- On a manifold without boundary, a member of `W^{1,p}_loc` is locally `Lᵖ`. -/
 theorem MemW1pLocM.memLpLocM (hu : MemW1pLocM I p u) : MemLpLocM I p u :=
   memLpLocM_iff.2 fun x ↦ (memW1pLocM_iff_of_boundaryless.1 hu x).memLpLoc
-
-/-- A `C¹` function on a manifold without boundary is in `W^{1,p}_loc` for every exponent. -/
-theorem memW1pLocM_of_contMDiff [FiniteDimensional ℝ E] [BorelSpace E]
-    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F] [IsManifold I 1 M]
-    (hu : ContMDiff I 𝓘(ℝ, F) 1 u) : MemW1pLocM I p u := by
-  refine memW1pLocM_iff_of_boundaryless.2 fun x ↦ ContDiffOn.memW1pLoc ?_
-  have h := (contMDiff_iff.1 hu).2 x 0
-  simpa [extChartAt_model_space_eq_id] using h
 
 end Boundaryless
 
@@ -175,11 +177,7 @@ theorem memW1pLoc_extend_target_inter_of_mem_maximalAtlas
       e'.isOpen_extend_target_inter_preimage e.open_source⟩ (u ∘ (e'.extend I).symm) := by
   have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
   -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
-  have hΦ : ContDiffOn ℝ 1 (e.extend I ∘ (e'.extend I).symm)
-      ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) := by
-    have := I.contDiffOn_extendCoordChange he' he
-    rwa [I.extendCoordChange_source_eq_target_inter_preimage, ModelWithCorners.extendCoordChange,
-      PartialEquiv.coe_trans] at this
+  have hΦ := I.contDiffOn_extend_comp_extend_symm he' he
   refine (hu.comp_contDiffOn_diffeo (Ω' := ⟨_, hΩ⟩) hΦ (fun y hy ↦ ?_) fun y hy ↦ ?_).congr
     fun y hy ↦ ?_
   · exact I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he' he (hΩ.interior_eq.symm ▸ hy)
