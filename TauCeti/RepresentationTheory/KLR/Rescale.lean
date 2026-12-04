@@ -128,11 +128,26 @@ theorem Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
   · simp [Q_of_cartan_eq_zero _ h hz, (edgeDegree_eq_zero_iff A h).2 hz,
       C_mul, mul_assoc]
   rw [Q_of_cartan_ne_zero _ h hz, Q_of_cartan_ne_zero _ h hz]
-  simp [rescale_t, rescale_s, map_add, map_mul, map_pow, map_sum,
-    algHom_C, rescale_X, mul_pow, Finset.mul_sum, mul_add]
-  ring_nf
-  congr 1
-  exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+  have hsum :
+      (∑ p : Fin (edgeDegree A i j), ∑ q : Fin (edgeDegree A j i),
+        C ((P.rescale μ κ).s i j h p q) * X 0 ^ (p : ℕ) * X 1 ^ (q : ℕ)) =
+      C ((κ i j h : k) * (κ j i h.symm : k)) *
+        MvPolynomial.rescale ![(↑((μ i)⁻¹) : k), ↑((μ j)⁻¹)]
+          (∑ p : Fin (edgeDegree A i j), ∑ q : Fin (edgeDegree A j i),
+            C (P.s i j h p q) * X 0 ^ (p : ℕ) * X 1 ^ (q : ℕ)) := by
+    simp only [map_sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro p _
+    apply Finset.sum_congr rfl
+    intro q _
+    simp only [rescale_s, map_mul, map_pow, algHom_C, algebraMap_eq, rescale_X,
+      Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
+    ring
+  rw [hsum]
+  simp only [rescale_t, Units.val_mul, Units.val_pow_eq_pow_val, map_add, map_mul,
+    map_pow, algHom_C, algebraMap_eq, rescale_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
+  ring
 
 /-- Rescaling the new dot coordinates recovers the required multiple of `Q`.
 This is the quadratic-relation identity for changing KLR generators. -/
