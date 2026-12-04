@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Injectivity of the complex exponential on horizontal strips
@@ -13,7 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 The complex exponential has period `2π i`, so it is injective on every horizontal strip
 `{x | x.im ∈ [a, b)}` of height `b - a ≤ 2π`. Mathlib's `Complex.exp_inj_of_neg_pi_lt_of_le_pi`
 is the case of the strip `-π < im ≤ π`, and `Circle.exp_injOn_Ico` is the real version for
-`t ↦ exp (t i)`.
+`t ↦ exp (t i)`. The strip version follows from `Complex.eq_of_exp_eq_of_abs_im_sub_lt`.
 
 ## Main results
 
@@ -36,22 +37,11 @@ namespace Complex
 /-- The complex exponential is injective on the horizontal strip `{x | x.im ∈ [a, b)}` of height
 `b - a ≤ 2π`. -/
 theorem exp_injOn_im_mem_Ico {a b : ℝ} (h : b - a ≤ 2 * π) :
-    Set.InjOn _root_.Complex.exp {x : ℂ | x.im ∈ Set.Ico a b} := by
-  intro x hx y hy hxy
-  obtain ⟨k, hk⟩ := _root_.Complex.exp_eq_exp_iff_exists_int.mp hxy
-  have him : x.im = y.im + k * (2 * π) := by simpa using congrArg _root_.Complex.im hk
-  -- The imaginary parts differ by less than `2π` in absolute value, so `k = 0`.
-  have hk1 : (k : ℝ) < 1 := by
-    have : (k : ℝ) * (2 * π) < 1 * (2 * π) := by linarith [hx.2, hy.1]
-    exact lt_of_mul_lt_mul_right this two_pi_pos.le
-  have hk2 : (-1 : ℝ) < k := by
-    have : -1 * (2 * π) < (k : ℝ) * (2 * π) := by linarith [hx.1, hy.2]
-    exact lt_of_mul_lt_mul_right this two_pi_pos.le
-  obtain rfl : k = 0 := by
-    have : k < 1 := by exact_mod_cast hk1
-    have : -1 < k := by exact_mod_cast hk2
-    omega
-  simpa using hk
+    Set.InjOn _root_.Complex.exp {x : ℂ | x.im ∈ Set.Ico a b} := fun x hx y hy hxy ↦
+  -- The imaginary parts differ by less than `b - a ≤ 2π`.
+  _root_.Complex.eq_of_exp_eq_of_abs_im_sub_lt hxy (by
+    rw [_root_.Complex.sub_im, abs_lt]
+    constructor <;> linarith [hx.1, hx.2, hy.1, hy.2])
 
 end Complex
 
