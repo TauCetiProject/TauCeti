@@ -113,7 +113,7 @@ include hf in
 every critical point of `f'` to `y₀`, then `θ ∘ σ` sends every critical point of `f` to `y₀`. -/
 theorem comp_apply_eq_of_comp {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f', θ x = y₀) (x : criticalPoints 𝓘(ℝ, E) f) :
-    θ.comp (σ : C(M, M')) x = y₀ := by
+    θ.comp σ.toHomeomorph.toContinuousMap x = y₀ := by
   subst hf
   exact hθ (criticalPointsEquivOfComp rfl x)
 

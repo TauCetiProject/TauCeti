@@ -178,7 +178,7 @@ theorem weylRelabelRepEquiv_apply_coe (σ : Equiv.Perm (Fin μ.card)) (t : Young
     ((weylRelabelRepEquiv σ t x : (weylModule k n (relabel σ t)).toSubmodule) :
         ⨂[k]^μ.card (Fin n → k)) = permTensorAction k n μ.card σ x := by
   rw [weylRelabelRepEquiv, tensorPowerReindexEquiv_apply_coe, permTensorAction_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The Weyl modules of two tableaux of the same shape are isomorphic representations of
 `GL n k`: up to isomorphism the Weyl module depends only on the shape. -/

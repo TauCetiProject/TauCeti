@@ -59,10 +59,17 @@ pullback of `T*(M ⧸ G)`
 * `Subgroup.balancedProductQuotientDiffeomorph_mk`,
   `Subgroup.balancedProductQuotientDiffeomorph_symm_mk`: the formulas for the diffeomorphism and
   its inverse.
-* `Subgroup.orbitRelQuotientMap_balancedProductQuotientDiffeomorph`: the diffeomorphism lies over
-  `M ⧸ G`.
-* `Subgroup.isSubmersion_proj_balancedProductQuotient`: the projection `M ×_G (G ⧸ K) → M ⧸ G` is
-  a smooth submersion.
+* `Subgroup.orbitRelQuotientMap_balancedProductQuotientDiffeomorph`,
+  `Subgroup.orbitRelQuotientContinuousMap_balancedProductQuotientDiffeomorph`: the diffeomorphism
+  lies over `M ⧸ G`.
+* `Subgroup.isSubmersion_proj_balancedProductQuotient`,
+  `Subgroup.isSubmersion_projContinuousMap_balancedProductQuotient`: the projection
+  `M ×_G (G ⧸ K) → M ⧸ G` is a smooth submersion.
+* `Subgroup.contMDiff_balancedProductMk_one`: the map `x ↦ [x, K]` from `M` to `M ×_G (G ⧸ K)` is
+  smooth.
+* `Subgroup.existsUnique_mpullback_balancedProductMk_eq_mextDerivₗ`: descent of `dα` to
+  `M ×_G (G ⧸ K)` along `x ↦ [x, K]`, for a `K`-invariant one-form `α` pairing the fundamental
+  vector fields with a constant.
 
 ## References
 
@@ -140,6 +147,16 @@ theorem isSubmersion_quotientMk_balancedProductQuotient :
   exact BalancedProduct.isSubmersion_quotientMk (IK := I) (IP := I')
     (IZ := 𝓘(ℝ, QuotientModelSpace I K))
 
+/-- The map `x ↦ [x, K]` from `M` to the associated bundle `M ×_G (G ⧸ K)` is smooth. -/
+theorem contMDiff_balancedProductMk_one :
+    letI := balancedProductQuotientChartedSpace I I' M K
+    ContMDiff I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E (E' × QuotientModelSpace I K)) ∞
+      (fun x : M ↦ BalancedProduct.mk G x ((1 : G) : G ⧸ K)) := by
+  let _ := quotientChartedSpaceOfIsClosed I hK
+  let _ := balancedProductQuotientChartedSpace I I' M K
+  exact (isSubmersion_quotientMk_balancedProductQuotient (I := I) (I' := I') (M := M)
+    (K := K)).contMDiff.comp (contMDiff_id.prodMk (contMDiff_const (c := ((1 : G) : G ⧸ K))))
+
 /-- The map `(x, g) ↦ [g⁻¹ • x]` from `M × G` to `M ⧸ K` is smooth. -/
 private theorem contMDiff_orbitRelQuotientMk_inv_smul :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
@@ -183,11 +200,10 @@ def balancedProductQuotientDiffeomorph :
         fun p ↦ MulAction.orbitRelQuotientEquivProdQuotient_symm_mk K p.1 p.2
     -- On representatives `x` of `M`, the inverse is `x ↦ [x, K]`.
     contMDiff_invFun := (hρ.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 <|
-      (hπ.contMDiff.comp (contMDiff_id.prodMk (contMDiff_const (c := ((1 : G) : G ⧸ K))))).congr
+      (contMDiff_balancedProductMk_one (I := I) (I' := I') (M := M) (K := K)).congr
         fun x ↦ by
-          rw [Function.comp_apply, Function.comp_apply, Equiv.symm_symm,
-            MulAction.orbitRelQuotientEquivProdQuotient_mk]
-          rfl }
+          rw [Function.comp_apply, Equiv.symm_symm,
+            MulAction.orbitRelQuotientEquivProdQuotient_mk] }
 
 /-- The diffeomorphism `M ×_G (G ⧸ K) ≃ M ⧸ K` is the bijection
 `TauCeti.MulAction.orbitRelQuotientEquivProdQuotient`, read backwards. -/
@@ -268,5 +284,75 @@ theorem isSubmersion_proj_balancedProductQuotient :
   rw [hproj]
   exact (isSubmersion_orbitRelQuotientMap (I := I) (I' := I') (M := M) (K := K)).comp_diffeomorph
     (balancedProductQuotientDiffeomorph I I' M K) (by simp)
+
+/-- **Descent of the exterior derivative to the associated bundle.** Let `α` be a one-form on `M`
+invariant under the closed subgroup `K` and pairing every fundamental vector field of `G` with a
+constant, `α(ξ_M) = a(ξ)`. Then `dα` is the pullback along `x ↦ [x, K]` of a unique two-form on
+`M ×_G (G ⧸ K)`: the pullback along `M ×_G (G ⧸ K) ≃ M ⧸ K` of the two-form on `M ⧸ K` that
+`Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ` descends from `dα`. -/
+theorem existsUnique_mpullback_balancedProductMk_eq_mextDerivₗ
+    {α : SmoothForm I' M ℝ 1} {a : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hαinv : ∀ g ∈ K, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = a ξ) :
+    letI := balancedProductQuotientChartedSpace I I' M K
+    haveI := isManifold_balancedProductQuotient (I := I) (I' := I') (M := M) (K := K)
+    ∃! β : SmoothForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E (E' × QuotientModelSpace I K))
+        (BalancedProduct G M (G ⧸ K)) ℝ 2,
+      SmoothForm.mpullback (fun x : M ↦ BalancedProduct.mk G x ((1 : G) : G ⧸ K))
+          (contMDiff_balancedProductMk_one (I := I) (I' := I') (M := M) (K := K)) β =
+        mextDerivₗ I' 1 α := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := balancedProductQuotientChartedSpace I I' M K
+  have := isManifold_balancedProductQuotient (I := I) (I' := I') (M := M) (K := K)
+  let _ := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
+  have := isManifold_orbitRelQuotientOfIsClosed (I := I) (I' := I') (M := M) hK
+  have hρ := (isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := I') (M := M) hK).contMDiff
+  have hmk := contMDiff_balancedProductMk_one (I := I) (I' := I') (M := M) (K := K)
+  obtain ⟨β₀, hβ₀, huniq⟩ := existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ hαinv hα
+  -- Transport `β₀` along `Ψ : M ×_G (G ⧸ K) ≃ M ⧸ K`, which carries `[x, K]` to `[x]`.
+  let Ψ := balancedProductQuotientDiffeomorph I I' M K
+  have hΨ : ⇑Ψ ∘ (fun x : M ↦ BalancedProduct.mk G x ((1 : G) : G ⧸ K)) =
+      Quotient.mk (MulAction.orbitRel K M) :=
+    funext fun x ↦ by rw [comp_apply, balancedProductQuotientDiffeomorph_mk, inv_one, one_smul]
+  have hΨ' : ⇑Ψ.symm ∘ Quotient.mk (MulAction.orbitRel K M) =
+      fun x : M ↦ BalancedProduct.mk G x ((1 : G) : G ⧸ K) :=
+    funext fun x ↦ balancedProductQuotientDiffeomorph_symm_mk x
+  refine ⟨SmoothForm.mpullback Ψ Ψ.contMDiff β₀, ?_, fun β hβ ↦ ?_⟩
+  · beta_reduce
+    rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ hρ hΨ, hβ₀]
+  · rw [← huniq (SmoothForm.mpullback Ψ.symm Ψ.symm.contMDiff β) (by
+      beta_reduce
+      rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ hmk hΨ', hβ]),
+      SmoothForm.mpullback_mpullback_symm]
+
+/-- **The diffeomorphism lies over `M ⧸ G`**, stated for the bundled projections
+`Subgroup.orbitRelQuotientContinuousMap` and `TauCeti.BalancedProduct.projContinuousMap`: followed
+by the projection `M ⧸ K → M ⧸ G`, the diffeomorphism `M ×_G (G ⧸ K) ≃ M ⧸ K` is the projection of
+the associated bundle. -/
+theorem orbitRelQuotientContinuousMap_balancedProductQuotientDiffeomorph
+    (z : BalancedProduct G M (G ⧸ K)) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := balancedProductQuotientChartedSpace I I' M K
+    letI := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
+    K.orbitRelQuotientContinuousMap M (balancedProductQuotientDiffeomorph I I' M K z) =
+      BalancedProduct.projContinuousMap (G ⧸ K) (q := Quotient.mk (MulAction.orbitRel G M))
+        (fun g _ ↦ Quotient.sound ⟨g, rfl⟩) continuous_quotient_mk' z := by
+  rw [coe_orbitRelQuotientContinuousMap, BalancedProduct.coe_projContinuousMap]
+  exact orbitRelQuotientMap_balancedProductQuotientDiffeomorph z
+
+/-- **The projection of the associated bundle is a smooth submersion**, stated for its bundled
+form `TauCeti.BalancedProduct.projContinuousMap`, the base map along which bundles over `M ⧸ G`
+pull back to `M ×_G (G ⧸ K)`. -/
+theorem isSubmersion_projContinuousMap_balancedProductQuotient :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := balancedProductQuotientChartedSpace I I' M K
+    letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
+    IsSubmersion 𝓘(ℝ, ProperSMul.QuotientModelSpace E (E' × QuotientModelSpace I K))
+      𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞
+      (BalancedProduct.projContinuousMap (G ⧸ K) (q := Quotient.mk (MulAction.orbitRel G M))
+        (fun g _ ↦ Quotient.sound ⟨g, rfl⟩) continuous_quotient_mk') := by
+  rw [BalancedProduct.coe_projContinuousMap]
+  exact isSubmersion_proj_balancedProductQuotient
 
 end Subgroup

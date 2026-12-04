@@ -96,6 +96,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.differentiable_deriv`: the derivative is differentiable.
 * `Real.smoothTransition.abs_deriv_mul_mul_le`: `|ψ'(a t) (a y)| ≤ M C` when `M` bounds `ψ'`,
   `0 ≤ C` and `|y| ≤ C |t|`.
+* `Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le`: for the derivative `β'` in
+  `s` of the cutoff `ψ((s - a) / (b - a))` of a neck and the supremum `M` of `ψ'`, if `0 < D` and
+  `ρ ≤ D` then `D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`.
 * `Real.smoothTransition.integral_deriv`: the derivative has integral one.
 * `Real.smoothTransition.setIntegral_Icc_deriv`, `Real.smoothTransition.setIntegral_deriv_le_one`:
   its integral over an interval containing `[0, 1]` is one, and over any set at most one.
@@ -463,6 +466,32 @@ theorem abs_deriv_mul_mul_le {M C a t y : ℝ} (hM : ∀ t, ‖deriv smoothTrans
     _ = C * |a * t| := by rw [abs_mul]; ring
     _ ≤ C * 1 := by rw [abs_of_nonneg ht]; gcongr
     _ = C := mul_one _
+
+/-- **The derivative of a neck cutoff, against a Jacobian.** Let
+`β' = ψ'((s - a) / (b - a)) / (b - a)` be the derivative in `s` of the cutoff
+`ψ((s - a) / (b - a))` of a neck `a ≤ s ≤ b`, for the smooth transition function `ψ`, and let `M`
+be the supremum of `ψ'`. If `0 < D` and `ρ ≤ D`, then `D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`.
+When `D` is the Jacobian of a chart and `ρ` a weight bounded by it, the weight absorbs one factor
+of the Jacobian. -/
+theorem mul_mul_norm_neg_inv_mul_deriv_smul_sq_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b s D ρ : ℝ} (hab : a < b) (hD : 0 < D) (hρ : ρ ≤ D) (θ : E) :
+    D * (ρ * ‖-(D⁻¹ * (deriv smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹)) • θ‖ ^ 2) ≤
+      ((⨆ s, deriv smoothTransition s) / (b - a)) ^ 2 * ‖θ‖ ^ 2 := by
+  set β' := deriv smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹
+  set M := ⨆ s, deriv smoothTransition s
+  -- The derivative of the cutoff: `0 ≤ β' ≤ M / (b - a)`.
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hβ0 : 0 ≤ β' := mul_nonneg (deriv_nonneg _) (inv_nonneg.2 hba.le)
+  have hβ : β' ≤ M / (b - a) := by
+    rw [div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right (deriv_le_iSup _) (inv_nonneg.2 hba.le)
+  rw [norm_smul, norm_neg, Real.norm_eq_abs, mul_pow, sq_abs]
+  calc D * (ρ * ((D⁻¹ * β') ^ 2 * ‖θ‖ ^ 2)) = (ρ / D) * (β' ^ 2 * ‖θ‖ ^ 2) := by
+        field_simp
+    _ ≤ 1 * ((M / (b - a)) ^ 2 * ‖θ‖ ^ 2) := by
+        gcongr
+        exact (div_le_one hD).2 hρ
+    _ = (M / (b - a)) ^ 2 * ‖θ‖ ^ 2 := one_mul _
 
 /-- The derivative of the smooth transition function is integrable. -/
 theorem integrable_deriv : Integrable (deriv smoothTransition) :=

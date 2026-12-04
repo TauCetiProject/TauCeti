@@ -25,6 +25,8 @@ When `f` is closed and `E`, `F` are Hilbert spaces, the graph space is a Hilbert
 
 * `LinearPMap.inner_toGraphSpace`: the graph inner product.
 * `LinearPMap.inner_graphSpace`: the inner product of the graph space in coordinates.
+* `LinearPMap.inner_graphFst_add_inner_graphSnd`: the same through the two projections
+  `LinearPMap.graphFst` and `LinearPMap.graphSnd`.
 
 ## References
 
@@ -52,5 +54,11 @@ theorem inner_graphSpace (z w : f.graphSpace) :
     ⟪z, w⟫_𝕜 = ⟪(z : WithLp 2 (E × F)).fst, (w : WithLp 2 (E × F)).fst⟫_𝕜 +
       ⟪(z : WithLp 2 (E × F)).snd, (w : WithLp 2 (E × F)).snd⟫_𝕜 := by
   simp [Submodule.coe_inner, WithLp.prod_inner_apply]
+
+/-- The graph inner product through the two projections of the graph space:
+`⟪f_fst z, f_fst w⟫ + ⟪f_snd z, f_snd w⟫ = ⟪z, w⟫`. -/
+theorem inner_graphFst_add_inner_graphSnd (z w : f.graphSpace) :
+    ⟪f.graphFst z, f.graphFst w⟫_𝕜 + ⟪f.graphSnd z, f.graphSnd w⟫_𝕜 = ⟪z, w⟫_𝕜 := by
+  rw [graphFst_apply, graphFst_apply, graphSnd_apply, graphSnd_apply, inner_graphSpace]
 
 end LinearPMap

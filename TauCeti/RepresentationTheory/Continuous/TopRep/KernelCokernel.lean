@@ -147,7 +147,7 @@ variable {k G : Type*} [CommRing k] [TopologicalSpace k] [Monoid G] (A : TopRep 
 `a ↦ ℓ • a`. -/
 @[simp]
 theorem natCast_smul_id_apply (a : A.V) : ((ℓ : k) • 𝟙 A : A ⟶ A).hom a = ℓ • a := by
-  rw [hom_smul, ContIntertwiningMap.smul_apply, Nat.cast_smul_eq_nsmul]
+  rw [hom_smul, _root_.smul_apply, Nat.cast_smul_eq_nsmul]
   -- the underlying map of `𝟙 A` is the identity of the carrier
   rfl
 

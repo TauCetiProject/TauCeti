@@ -92,6 +92,8 @@ reflection comparing the Floer theory of a symplectomorphism with that of its in
 
 * `TauCeti.cylinderAction σ H u`: the action of the loop `t ↦ u (0, t)` measured against the map
   `u`.
+* `TauCeti.cylinderFluxAction σ θ u`: the action of the path `t ↦ u (0, t)` measured against the
+  map `u`, for a time-dependent family `θ` of one-forms in place of a Hamiltonian.
 * `TauCeti.SmoothTwoForm.contractibleAction σ H γ`: the action of a loop measured against a smooth
   cap, when one exists.
 * `TauCeti.SmoothTwoForm.referenceAction σ H γ₀ γ`: the action of a loop measured against a smooth
@@ -111,6 +113,8 @@ reflection comparing the Floer theory of a symplectomorphism with that of its in
   action is unchanged along a `C²` homotopy of `f`-seamed cylinders relative to their ends.
 * `TauCeti.cylinderAction_comp_prodMap_id_one_sub`: reversing time negates the action for the
   reversed Hamiltonian.
+* `TauCeti.cylinderFluxAction_mextDeriv_ofFunction`: for a Hamiltonian family `θ_t = d H_t`, the
+  action with a flux term is the Hamiltonian action up to a term depending on the far end.
 * `TauCeti.SmoothTwoForm.seamedReferenceAction_comp_one_sub`: reversing time negates the action of
   seamed paths, replacing the seam by its inverse;
   `TauCeti.SmoothTwoForm.referenceAction_comp_one_sub` and
@@ -188,6 +192,55 @@ theorem cylinderAction_comp_prodMap_id_one_sub (σ : RoughForm I M ℝ 2) (H : �
   simp only [sub_self, sub_zero] at h
   simp only [cylinderAction_def, rectangleIntegral_comp_prodMap_id_one_sub σ hu,
     Function.comp_apply, Prod.map_apply, id_eq, intervalIntegral.integral_neg, h]
+  ring
+
+/-! ### The action with a flux term -/
+
+/-- The action of the path `t ↦ u (0, t)` measured against the map `u`, for a two-form `σ` and a
+time-dependent family `θ` of one-forms, such as the forms `θ_t = ι_(X_t) σ` of a time-dependent
+symplectic vector field `X`:
+
+`∫ u^* σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`,
+
+the area term being the integral over the unit square oriented by the coordinates `(s, t)`. It is
+the integral, along the curves `u (s, ·)` from `u (0, ·)` to `u (1, ·)`, of the action one-form
+`γ ↦ -∫₀¹ σ(∂_t γ, ·) dt + ∫₀¹ θ_t(·) dt`, whose second term is the flux of `X`. For a Hamiltonian
+family `θ_t = d H_t` it is the Hamiltonian action `TauCeti.cylinderAction σ H u` plus a term that
+only depends on the far end `u (1, ·)` (`TauCeti.cylinderFluxAction_mextDeriv_ofFunction`). -/
+def cylinderFluxAction (σ : RoughForm I M ℝ 2) (θ : ℝ → RoughForm I M ℝ 1) (u : ℝ × ℝ → M) : ℝ :=
+  rectangleIntegral σ u (0, 0) (1, 1) + ∫ t in 0..1, pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1
+
+/-- Unfolding `TauCeti.cylinderFluxAction`. -/
+theorem cylinderFluxAction_def (σ : RoughForm I M ℝ 2) (θ : ℝ → RoughForm I M ℝ 1)
+    (u : ℝ × ℝ → M) :
+    cylinderFluxAction σ θ u = rectangleIntegral σ u (0, 0) (1, 1) +
+      ∫ t in 0..1, pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1 :=
+  (rfl)
+
+/-- Without one-forms the action with a flux term is the area `∫ u^* σ`, the Hamiltonian action
+for the zero Hamiltonian. -/
+@[simp]
+theorem cylinderFluxAction_zero (σ : RoughForm I M ℝ 2) (u : ℝ × ℝ → M) :
+    cylinderFluxAction σ 0 u = rectangleIntegral σ u (0, 0) (1, 1) := by
+  simp [cylinderFluxAction_def]
+
+/-- **The action with a flux term of a Hamiltonian family.** If `θ_t = d H_t` for `C¹` functions
+`H_t`, then for a `C¹` map `u` the action `cylinderFluxAction σ θ u` is the Hamiltonian action
+`cylinderAction σ H u` of the path `u (0, ·)` plus `∫₀¹ H(t, u (1, t)) dt`, which only depends on
+the far end `u (1, ·)`. -/
+theorem cylinderFluxAction_mextDeriv_ofFunction (σ : RoughForm I M ℝ 2) {H : ℝ → M → ℝ}
+    (hH : ∀ t, ContMDiff I 𝓘(ℝ, ℝ) 1 (H t)) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hH₀ : IntervalIntegrable (fun t ↦ H t (u (0, t))) MeasureTheory.volume 0 1)
+    (hH₁ : IntervalIntegrable (fun t ↦ H t (u (1, t))) MeasureTheory.volume 0 1) :
+    cylinderFluxAction σ (fun t ↦ mextDeriv (RoughForm.ofFunction I (H t))) u =
+      cylinderAction σ H u + ∫ t in 0..1, H t (u (1, t)) := by
+  -- Along each curve `s ↦ u (s, t)` the line integral of `d H_t` is the change of `H_t`.
+  have hftc (t : ℝ) : pathIntegral (mextDeriv (RoughForm.ofFunction I (H t)))
+      (fun s ↦ u (s, t)) 0 1 = H t (u (1, t)) - H t (u (0, t)) :=
+    pathIntegral_mextDeriv_ofFunction (hH t)
+      (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff) 0 1
+  rw [cylinderFluxAction_def, cylinderAction_def]
+  simp only [hftc, intervalIntegral.integral_sub hH₁ hH₀]
   ring
 
 section Continuous

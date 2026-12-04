@@ -65,15 +65,18 @@ private def matrixProdReverse
     (Matrix n n K × Matrix n n K) →ₗ[K] (Matrix n n K × Matrix n n K) :=
   e.toLinearMap.comp ((reverseEven Q).comp e.symm.toLinearMap)
 
+omit [DecidableEq n] in
 private theorem matrixProdReverse_apply
     (e : even Q ≃ₐ[K] Matrix n n K × Matrix n n K) (x : Matrix n n K × Matrix n n K) :
     matrixProdReverse e x = e (reverseEven Q (e.symm x)) := (rfl)
 
+omit [DecidableEq n] in
 private theorem matrixProdReverse_mul
     (e : even Q ≃ₐ[K] Matrix n n K × Matrix n n K) (x y : Matrix n n K × Matrix n n K) :
     matrixProdReverse e (x * y) = matrixProdReverse e y * matrixProdReverse e x := by
   simp [matrixProdReverse_apply]
 
+omit [DecidableEq n] in
 private theorem matrixProdReverse_involutive
     (e : even Q ≃ₐ[K] Matrix n n K × Matrix n n K) :
     Function.Involutive (matrixProdReverse e) := by
@@ -118,19 +121,23 @@ private theorem matrixProdReverse_one_zero
   · simpa using hr
   · simp [hr, Prod.mk_zero_zero, Prod.ext_iff] at hinv
 
+omit [DecidableEq n] in
 private theorem matrixProdReverse_fst_one_zero
     [Nonempty n] [Invertible (2 : K)] (hQ : Q.Nondegenerate) (hV : finrank K V = 6)
     (e : even Q ≃ₐ[K] Matrix n n K × Matrix n n K) (a : Matrix n n K) :
     (matrixProdReverse e (a, 0)).1 = 0 := by
+  classical
   have h := matrixProdReverse_mul e (a, 0) (1, 0)
   rw [matrixProdReverse_one_zero hQ hV] at h
   have h' := congrArg (fun z : Matrix n n K × Matrix n n K => z.1) h
   simpa using h'
 
+omit [DecidableEq n] in
 private theorem matrixProdReverse_fst_recovery
     [Nonempty n] [Invertible (2 : K)] (hQ : Q.Nondegenerate) (hV : finrank K V = 6)
     (e : even Q ≃ₐ[K] Matrix n n K × Matrix n n K) (x : Matrix n n K × Matrix n n K) :
     matrixProdReverse e ((matrixProdReverse e x).1, 0) = (0, x.2) := by
+  classical
   have h := matrixProdReverse_mul e (matrixProdReverse e x) (1, 0)
   have hleft : matrixProdReverse e x * (1, 0) = ((matrixProdReverse e x).1, 0) := by
     apply Prod.ext <;> simp

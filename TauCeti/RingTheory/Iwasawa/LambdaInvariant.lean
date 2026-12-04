@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
 import TauCeti.RingTheory.Polynomial.Distinguished
+import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
 # The characteristic polynomial and the `λ`-invariant of an Iwasawa module
@@ -59,6 +60,9 @@ of any elementary module pseudo-isomorphic to `M`, independently of the choice. 
   pseudo-isomorphic to an elementary module.
 * `TauCeti.Iwasawa.charIdeal_eq_span_C_pow_mul_charPoly`: `char_Λ(M) = (ϖ ^ μ(M) F_M)` for a
   torsion module `M`.
+* `TauCeti.Iwasawa.finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero`: when `O` has finite
+  residue field, a finitely generated torsion module over `Λ` is finite exactly when its `μ`- and
+  `λ`-invariants both vanish.
 
 The example at the end of the file is over `Λ = ℤ_p⟦T⟧`: `Λ ⧸ (p)` and the finite module
 `Λ ⧸ (p, T)` have `F_M = 1` and `λ = 0`.
@@ -387,6 +391,23 @@ theorem charIdeal_eq_span_C_pow_mul_charPoly (hϖ : Irreducible ϖ)
     prod_erase_verticalPrime_asIdeal_pow_eq_span hd, ← charPoly_eq_prod_erase_verticalPrime hM,
     ← muInvariant_eq_charDivisor hM, verticalPrime_asIdeal_eq_span hϖ, Ideal.span_singleton_pow,
     Ideal.span_singleton_mul_span_singleton, map_pow]
+
+/-- A finitely generated torsion module over `O⟦X⟧`, with `O` a complete discrete valuation
+ring with finite residue field, is finite exactly when its `μ`- and `λ`-invariants both vanish
+(NSW, (5.3.9)). -/
+theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
+    [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M]
+    (hM : Module.IsTorsion O⟦X⟧ M) :
+    Finite M ↔ muInvariant O M = 0 ∧ lambdaInvariant O M = 0 := by
+  rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
+  refine ⟨fun h ↦ ⟨?_, h.lambdaInvariant_eq_zero⟩,
+    fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
+  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
+  · have hpoly : charPoly O M = 1 :=
+      (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
+        ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)
+    obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+    simp [charIdeal_eq_span_C_pow_mul_charPoly hϖ hM, hmu, hpoly]
 
 end Elementary
 

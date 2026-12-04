@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.RingTheory.Depth.Basic
-public import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 public import Mathlib.RingTheory.KrullDimension.Regular
 public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
@@ -42,6 +41,8 @@ The regular-sequence transfer lemmas for linear maps live in
 
 ## Main results
 
+* `Ideal.depth_self_le_depth_of_projective`: the depth along an ideal of a finite projective
+  module is at least the depth of the ring along that ideal.
 * `RingTheory.Sequence.IsRegular.mem_maximalIdeal`: over a local ring, every element of an
   `M`-regular sequence lies in the maximal ideal.
 * `IsLocalRing.depth_le_supportDim`: the depth of a finite nonzero module over a Noetherian local
@@ -104,7 +105,7 @@ The regular-sequence transfer lemmas for linear maps live in
 * `TauCeti.depth_localizedModule_eq_zero_iff`: `M_p` has depth zero exactly when `p` is an
   associated prime of `M`, and `TauCeti.one_le_depth_localizedModule_iff` is its negation. This
   combines the depth-zero criterion with
-  `TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff` from
+  `LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule` from
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
@@ -267,6 +268,22 @@ theorem depth_min_fst_trd_le_snd_of_exact (first : M →ₗ[R] N) (second : N �
   (depth_bounds_of_exact I first second exactness injective surjective).2.2
 
 end Exact
+
+/-- A finitely generated projective module has depth along `I` at least that of the ring. -/
+theorem depth_self_le_depth_of_projective {R : Type u} [CommRing R] [Small.{v} R]
+    (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
+    [Module.Finite R M] [Module.Projective R M] :
+    I.depth (ModuleCat.of R R) ≤ I.depth (ModuleCat.of R M) := by
+  rw [← I.depth_shrink]
+  have : TauCeti.Module.IsGenerator R (ModuleCat.of R (Shrink.{v} R)) :=
+    TauCeti.Module.IsGenerator.of_linearEquiv (Shrink.linearEquiv R R)
+  -- Transfer Ext vanishing below the depth of the shrunk regular module.
+  simp only [Ideal.depth]
+  conv_rhs => rw [ModuleCat.depth]
+  apply le_sSup
+  intro i hi
+  exact TauCeti.subsingleton_ext_of_subsingleton_ext_generator
+    (ModuleCat.subsingleton_ext_of_lt_depth hi)
 
 end Ideal
 
@@ -678,7 +695,7 @@ theorem depth_eq_depth_of_bijective {T : Type*} [CommRing T] [IsLocalRing T] [Al
     congr 1
     ext n
     exact forall₂_congr fun i _ ↦ (E.extAddEquiv X Y i).toEquiv.subsingleton_congr
-  let eR : R ≃ₐ[R] T := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let eR : R ≃ₐ[R] T := AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl
   let k := (Ideal.quotientEquivAlg (maximalIdeal R) (maximalIdeal T) eR
     (map_ringEquiv_maximalIdeal e).symm).toLinearEquiv
   -- Transfer the quotient's scalar tower to the small model used in the definition of depth.
@@ -801,7 +818,7 @@ variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsLocalRing R] [Is
 theorem depth_self_eq (e : R ≃+* S) :
     depth (ModuleCat.of R R) = depth (ModuleCat.of S S) := by
   let : Algebra R S := e.toRingHom.toAlgebra
-  let eR : R ≃ₐ[R] S := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let eR : R ≃ₐ[R] S := AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl
   -- Lift the regular module to a universe containing both scalar rings.
   let N := ULift.{u} S
   calc
@@ -828,15 +845,16 @@ namespace TauCeti
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
-open Module
+open _root_.Module
 
 /-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
 zero over `R_p` exactly when `p` is an associated prime of `M`. -/
 theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] :
     depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
       p ∈ associatedPrimes R M :=
-  depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.trans
-    maximalIdeal_mem_associatedPrimes_localizedModule_iff
+  depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.trans <|
+    LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
+      (LocalizedModule.mkLinearMap p.primeCompl M) (IsNoetherian.noetherian p)
 
 /-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
 at least one over `R_p` exactly when `p` is not an associated prime of `M`. -/

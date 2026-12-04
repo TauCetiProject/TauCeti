@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -39,11 +40,16 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`, applies:
   the pair-of-pants data of `G` and `J₁`
   (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_le`,
   and `pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le` in the
-  namespace `TauCeti.SmoothTwoForm.Compatible`), as are the data with every neck at `T` there.
+  namespace `TauCeti.SmoothTwoForm.Compatible`), as are the data with every neck at `T` there. So
+  there a solution of the family is a Floer pair of pants of `G` and `J₁`
+  (`isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation` in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`).
 * **The necks.** Let `χ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (L_q - c)` be the
-  translation along the end `q` which moves the neck at `L_q` to a fixed position `c ≤ L_q`. At the
-  points whose signed longitudinal coordinate on `q` is at least `2`, the pullback of `K_L` along
-  `χ` is the datum with every neck at `c`
+  translation along the end `q` which moves the neck at `L_q` to a fixed position `c ≤ L_q`; it
+  keeps the points of positive signed longitudinal coordinate on `q` in `S`
+  (`TauCeti.ThricePuncturedSphere.Puncture.realChart_endShift_mem_thricePuncturedSphereReal`). At
+  the points whose signed longitudinal coordinate on `q` is at least `2`, the pullback of `K_L`
+  along `χ` is the datum with every neck at `c`
   (`TauCeti.Floer.perturbationPullback_pairOfPantsContinuationPerturbation_endShift`, from
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_endShift`), and so is the structure
   (`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_endShift`). There it is
@@ -51,7 +57,10 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`, applies:
   solves the Floer equation of these fixed data
   (`isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation` in the namespace
   `TauCeti.SmoothTwoForm`), and its energy over a region `Ω` is the energy of `u` over `χ(Ω)`
-  (`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_endShift_pantsContinuation`).
+  (`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_endShift_pantsContinuation`); on a
+  compact window there its energy density is integrable
+  (`integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation` in the namespace
+  `TauCeti.SmoothTwoForm`).
 
 If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, the Floer energy of a solution over any part of `S`
 is at most its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions
@@ -165,10 +174,8 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinu
         (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
             (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (L q - c))) w).toLinearMap := by
-  have hχ : realChart (q.endShift (L q - c)) w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 hc)
-      (two_pos.trans_le hw)
+  have hχ := q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 hc)
+    (two_pos.trans_le hw)
   have h' := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
     ((q.contDiff_realChart_endShift (L q - c) (n := 1)).differentiable one_ne_zero w) hu
     (mdifferentiableAt_pairOfPantsContinuationPerturbation_target hG hH hGs hHs L hχ _ 1)
@@ -210,10 +217,8 @@ theorem integral_floerEnergyDensity_image_endShift_pantsContinuation (ω : Smoot
         (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
             (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (L q - c))) w := by
-  have hχ (w : ℝ × ℝ) (hw : w ∈ Ω) :
-      realChart (q.endShift (L q - c)) w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 hc)
+  have hχ (w : ℝ × ℝ) (hw : w ∈ Ω) :=
+    q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 hc)
       (two_pos.trans_le (hΩ w hw))
   rw [ω.integral_floerEnergyDensity_image hΩm (realChart_injective (q.endShift_injective _)).injOn
     (fun w _ ↦ (q.contDiff_realChart_endShift (L q - c) (n := 1)).differentiable one_ne_zero w)
@@ -249,9 +254,9 @@ theorem floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncat
 /-- On a compact window `D` of points whose signed longitudinal coordinate on the end `q` is at
 least `2`, the energy density of `u ∘ χ`, for the translation `χ` by `ℓ ≥ 0` along `q`, for the
 datum with every neck at `c` is integrable, for a map `u` of class `C¹` on `S`. -/
-private theorem integrableOn_floerEnergyDensity_comp_realChart_endShift [I.Boundaryless]
-    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1)
-    (hH : ∀ q, Periodic (H q) 1)
+theorem integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
+    [I.Boundaryless] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (c : ℝ) {q : Puncture}
     {ℓ : ℝ} (hℓ : 0 ≤ ℓ) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
@@ -278,9 +283,7 @@ private theorem integrableOn_floerEnergyDensity_comp_realChart_endShift [I.Bound
     (hu.comp hχ.contMDiff.contMDiffOn fun _ hw ↦ hw.1)
     (fun α ↦ (hX 1 α).mono (prod_mono inter_subset_right subset_rfl))
     (fun α ↦ (hX Complex.I α).mono (prod_mono inter_subset_right subset_rfl))).mono
-      fun w hw ↦ ⟨by
-        rw [mem_preimage, mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-        exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hℓ
+      fun w hw ↦ ⟨q.realChart_endShift_mem_thricePuncturedSphereReal hℓ
           (two_pos.trans_le (hDq w hw)),
         q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w hw))⟩
     ).integrableOn_compact hD
@@ -307,6 +310,36 @@ theorem pairOfPantsContinuationAlmostComplex_realChart_endShift (h₀ : σ.Compa
     (w := ⟨equivRealProdCLM.symm w, hwS⟩) hw
     (by simpa only [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart] using hχ)]
   exact congrArg _ (Subtype.ext (equivRealProdCLM_symm_realChart _ _))
+
+/-- **On a truncation, the continuation family is the pair of pants of the inner data.** At a point
+`z` of the truncation `S_T`, once every neck is at `T` or beyond, a map `u : ℝ × ℝ → M` solves the
+Floer equation of the continuation family at `z` if and only if it solves there the Floer equation
+of the pair-of-pants datum of the inner Hamiltonians `G` for the pair-of-pants structure of `J₁`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {T : ℝ} (hL : ∀ q, T ≤ L q)
+    (u : ℝ × ℝ → M) {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ∈ truncation T)
+    (hzS : z ∈ thricePuncturedSphereReal) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hzS⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+          ⟨equivRealProdCLM.symm z, hzS⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap := by
+  rw [h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁
+    hJ₂ fun q ↦ ((mem_truncation.1 hz).2.2 q).trans (hL q),
+    σ.perturbedMFDeriv_congr_perturbation u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+      (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz 1)
+      (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz Complex.I)]
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
@@ -408,6 +441,10 @@ theorem
   have hρ {L : Puncture → ℝ} (hL : ∀ q, T ≤ L q) (w : ℝ × ℝ → M) {z : ℝ × ℝ} (hz : z ∈ D) :=
     σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
       (H := H) hL w (hDT hz)
+  have hfl' {L : Puncture → ℝ} (hL : ∀ q, T ≤ L q) {z : ℝ × ℝ} (hz : z ∈ D)
+      (hz' : z ∈ thricePuncturedSphereReal) (w : ℝ × ℝ → M) :=
+    h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation (G := G)
+      (H := H) J₁ J₂ hJ₁ hJ₂ hL w (hDT hz) hz'
   have hT : ∀ q : Puncture, T ≤ (fun _ ↦ T : Puncture → ℝ) q := fun _ ↦ le_rfl
   -- Compactness for the fixed data with every neck at `T`, which agree with the family on `D`.
   obtain ⟨δ, hδ, hconv⟩ :=
@@ -421,15 +458,8 @@ theorem
   have hΩS := hΩD.trans hDS
   obtain ⟨φ, hφ, -, -, -, Z, hZΩ, hcard, hZ, hbd, v, hv, hconv', hpt⟩ :=
     hconv (p := fun _ ↦ fun _ ↦ T) (E₀ := A + ∑ q, (B q + Δ q)) hΩ hΩD (fun _ ↦ mem_singleton _)
-      (fun k ↦ (hu k).mono hΩS) (fun k z hz hzΩ ↦ by
-        have h := hfl k z hz
-        rwa [hJ (hL k) (hΩD hzΩ) hz, ← hJ hT (hΩD hzΩ) hz, σ.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x Complex.I)
-          ((hK (hL k) (hΩD hzΩ) 1).trans (hK hT (hΩD hzΩ) 1).symm)
-          ((hK (hL k) (hΩD hzΩ) Complex.I).trans (hK hT (hΩD hzΩ) Complex.I).symm)] at h)
+      (fun k ↦ (hu k).mono hΩS) (fun k z hz hzΩ ↦
+        (hfl' hT (hΩD hzΩ) hz (u k)).2 ((hfl' (hL k) (hΩD hzΩ) hz (u k)).1 (hfl k z hz)))
       (fun k ↦ ((hint k).mono_set hΩS).congr_fun
         (fun z hz ↦ (hρ (hL k) _ (hΩD hz)).trans (hρ hT _ (hΩD hz)).symm) hΩ.measurableSet)
       (fun k ↦ by
@@ -554,10 +584,8 @@ theorem
       (by rintro _ rfl; exact hJc) (by rintro _ rfl; exact hLs) (by rintro _ rfl; exact hLt)
   refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hcL hu hfl hx hint harea htop ↦ ?_⟩
   -- The translations `χₖ` carry `D` into `S`.
-  have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :
-      realChart (q.endShift (L k q - c)) w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 (hcL k))
+  have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :=
+    q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hcL k))
       (two_pos.trans_le (hDq w hw))
   have hud (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) (realChart (q.endShift (L k q - c)) w) :=
@@ -586,8 +614,9 @@ theorem
         (hDq w (hΩD hwΩ)) hwS] at h
       exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
         hGs1 hHs1 (hcL k) (hDq w (hΩD hwΩ)) (hud k (hΩD hwΩ)) h)
-    (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift h₀.isNondegenerate hG hH
-      hGs1 hHs1 c (sub_nonneg.2 (hcL k)) hD hDq ((hu k).of_le (by norm_num))).mono_set hΩD) hE
+    (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
+      h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hcL k)) hD hDq
+      ((hu k).of_le (by norm_num))).mono_set hΩD) hE
   exact ⟨φ, hφ, h⟩
 
 /-- **Compactness at the long-neck end of the continuation family in a closed manifold.** Let `σ`,

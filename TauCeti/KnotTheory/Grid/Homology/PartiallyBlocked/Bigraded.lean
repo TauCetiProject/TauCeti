@@ -168,7 +168,7 @@ theorem isHomogeneous_partiallyBlockedHomologyUnivEquiv :
       G.bigradedFullyBlockedHomologyGrading.piece 0 :=
   InternalGrading.isHomogeneous_of_quotientHomologyClass _ _ _ _ _ fun _ c hcp hc => by
     rw [bigradedChainMinusGrading_piece] at hcp
-    rw [add_zero, LinearEquiv.coe_coe, LinearMap.quotientHomologyClass_def,
+    rw [add_zero, LinearEquiv.coe_toLinearMap, LinearMap.quotientHomologyClass_def,
       GridDiagram.partiallyBlockedHomologyUnivEquiv_mk _ c hc,
       bigradedFullyBlockedHomologyGrading_piece]
     exact G.mem_bigradedFullyBlockedHomologyPiece_iff_exists.2
@@ -193,7 +193,7 @@ theorem isHomogeneous_partiallyBlockedHomologySingletonEquiv (i : Fin n) :
       (hG.toOddComponentGridDiagram.bigradedHatHomologyGrading F i).piece 0 :=
   InternalGrading.isHomogeneous_of_quotientHomologyClass _ _ _ _ _ fun _ c hcp hc => by
     rw [bigradedChainMinusGrading_piece] at hcp
-    rw [add_zero, LinearEquiv.coe_coe, LinearMap.quotientHomologyClass_def,
+    rw [add_zero, LinearEquiv.coe_toLinearMap, LinearMap.quotientHomologyClass_def,
       hG.partiallyBlockedHomologySingletonEquiv_mk i c hc,
       bigradedHatHomologyGrading_piece]
     refine oneVariableSpecializationHomologyClass_mem_bigradedHatHomologyPiece _ F i ?_

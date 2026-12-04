@@ -41,8 +41,9 @@ These are the comparisons behind the order of growth of an entire function.
 ## Positive powers near zero
 
 As `h → 0⁺`, a positive power `h ^ θ` tends to zero, so every function `f = O(h ^ θ)`, in
-particular every multiple `A * h ^ θ`, falls below any positive constant. This is how polynomial
-rates in a small scale `h` become inequalities for all small `h`. Power laws multiply: if
+particular every multiple `A * h ^ θ`, falls below any positive constant, and every quotient
+`h ^ θ / a` tends to zero as `h → 0` (`TauCeti.tendsto_rpow_div_const_nhds_zero`). This is how
+polynomial rates in a small scale `h` become inequalities for all small `h`. Power laws multiply: if
 `f = O(h ^ a)` and `g = O(h ^ b)` as `h → 0⁺`, then `f * g = O(h ^ (a + b))`, and a bound
 `f = O(h ^ a)` weakens to `f = O(h ^ c)` for every `c ≤ a`; at `+∞` it weakens to
 `f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
@@ -72,7 +73,10 @@ tends to zero. This is how valuation bounds on coefficients give convergence of 
 
 For every real `B` and every `s > 0`, the rounded-up orders `⌈B * log x⌉₊` are `o(x ^ s)`, and so
 are the shifted orders `⌈B * log (x + c)⌉₊` for every real `c`. This is how orders of logarithmic
-size are chosen in the moment method for the largest eigenvalue of a random matrix.
+size are chosen in the moment method for the largest eigenvalue of a random matrix. Along the
+natural numbers, if `log (n + 1) ^ 2 * K n` tends to zero, so does
+`⌈B * log (n + 1)⌉₊ * √(max (K n) 0)`
+(`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`).
 
 ## Powers of a fixed base tending to one
 
@@ -192,6 +196,11 @@ theorem eventually_lt_of_isBigO_rpow {f : ℝ → ℝ} {θ : ℝ} (hθ : 0 < θ)
 theorem eventually_mul_rpow_lt_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) (A : ℝ) {c : ℝ} (hc : 0 < c) :
     ∀ᶠ h in 𝓝[>] (0 : ℝ), A * h ^ θ < c :=
   eventually_lt_of_isBigO_rpow hθ (isBigO_const_mul_self A _ _) hc
+
+/-- A positive power of `x`, divided by any constant, tends to `0` as `x → 0`. -/
+theorem tendsto_rpow_div_const_nhds_zero {θ : ℝ} (hθ : 0 < θ) (a : ℝ) :
+    Tendsto (fun x : ℝ ↦ x ^ θ / a) (𝓝 0) (𝓝 0) := by
+  simpa using (tendsto_id.rpow_const_nhds_zero hθ).div_const a
 
 /-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` is `O(t ^ Re w)`. -/
 theorem isBigO_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
@@ -763,6 +772,45 @@ theorem tendsto_natCeil_mul_log_add_div_rpow_atTop_nhds_zero (B c : ℝ) {s : �
   simp only [Function.comp_apply, id, add_zero]
   rw [div_rpow hx'.le hx.le]
   field_simp [(rpow_pos_of_pos hx' s).ne']
+
+/-- If `log (n + 1) ^ 2 * K n` tends to zero along the natural numbers, so does
+`⌈B * log (n + 1)⌉₊ * √(max (K n) 0)` for every real `B`. -/
+theorem tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero {K : ℕ → ℝ}
+    (hK : Tendsto (fun n : ℕ ↦ log (n + 1) ^ 2 * K n) atTop (𝓝 0)) (B : ℝ) :
+    Tendsto (fun n : ℕ ↦ (⌈B * log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)) atTop (𝓝 0) := by
+  have hlog (n : ℕ) : 0 ≤ log (n + 1) := Real.log_nonneg (by linarith [n.cast_nonneg (α := ℝ)])
+  -- `log (n + 1) * √(max (K n) 0) = √(max (log (n + 1) ^ 2 * K n) 0)` tends to zero.
+  have h₁ : Tendsto (fun n : ℕ ↦ log (n + 1) * √(max (K n) 0)) atTop (𝓝 0) := by
+    have h := (hK.max (tendsto_const_nhds (x := (0 : ℝ)))).sqrt
+    rw [max_self, Real.sqrt_zero] at h
+    refine h.congr fun n ↦ ?_
+    have hmax : max (log (n + 1) ^ 2 * K n) 0 = log (n + 1) ^ 2 * max (K n) 0 := by
+      rw [mul_max_of_nonneg _ _ (sq_nonneg _), mul_zero]
+    rw [hmax, Real.sqrt_mul' _ (le_max_right _ _), Real.sqrt_sq (hlog n)]
+  -- Since `log (n + 1) ≥ log 2 > 0` for `n ≥ 1`, also `√(max (K n) 0)` tends to zero.
+  have h₂ : Tendsto (fun n : ℕ ↦ √(max (K n) 0)) atTop (𝓝 0) := by
+    have hlog₂ : 0 < log 2 := Real.log_pos one_lt_two
+    have h := h₁.const_mul (log 2)⁻¹
+    rw [mul_zero] at h
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
+      (.of_forall fun _ ↦ Real.sqrt_nonneg _) ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    have : log 2 ≤ log (n + 1) := Real.log_le_log two_pos (by linarith)
+    rw [← mul_assoc]
+    exact le_mul_of_one_le_left (Real.sqrt_nonneg _)
+      (by rwa [inv_mul_eq_div, one_le_div hlog₂])
+  -- `⌈B * log (n + 1)⌉₊ ≤ |B| * log (n + 1) + 1`.
+  have h₃ := (h₁.const_mul |B|).add h₂
+  rw [mul_zero, zero_add] at h₃
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₃
+    (fun _ ↦ by positivity) fun n ↦ ?_
+  have hceil : (⌈B * log (n + 1)⌉₊ : ℝ) ≤ |B| * log (n + 1) + 1 :=
+    (Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_right (le_abs_self B) (hlog n)))).trans
+      (Nat.ceil_lt_add_one (by positivity [hlog n])).le
+  calc (⌈B * log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)
+      ≤ (|B| * log (n + 1) + 1) * √(max (K n) 0) := by gcongr
+    _ = _ := by ring
 
 /-- For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. -/
 theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :

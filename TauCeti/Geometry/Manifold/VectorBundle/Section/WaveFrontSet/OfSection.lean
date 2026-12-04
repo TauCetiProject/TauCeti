@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 /-!
 # Smooth sections and the singular support of distributional sections
@@ -22,7 +22,10 @@ representative of `T` are smooth functions near the chart image of `x`. This fil
 is the intrinsic notion: `x` lies outside the singular support of `T` exactly when, near `x`, `T`
 is the distributional section of a smooth section of `W`
 (`TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`),
-that is, when `T - ofSection u` vanishes near `x` for a smooth section `u`.
+that is, when `T - ofSection u` vanishes near `x` for a smooth section `u`. On a σ-compact base,
+gluing these local smooth representatives with a smooth partition of unity shows that `T` has empty
+singular support exactly when `T = ofSection u` for a smooth section `u`
+(`TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`).
 
 In particular a smooth section `u` has empty singular support and empty wave front set
 (`TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
@@ -66,6 +69,9 @@ extension of its chart localization along a cutoff equal to `1` on its support.
 * `TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`:
   `x` lies outside the singular support of `T` exactly when `T` agrees near `x` with the
   distributional section of a smooth section.
+* `TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`: on a
+  σ-compact base, `T` has empty singular support exactly when `T = ofSection u` for a smooth
+  section `u`, obtained by gluing local representatives with a smooth partition of unity.
 
 ## References
 
@@ -293,5 +299,75 @@ theorem notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
     (by rwa [sub_add_cancel])
   · exact hx (singularSupport_subset_dsupport _ h)
   · rwa [singularSupport_ofSection_eq_empty hu] at h
+
+omit [FiniteDimensional ℝ G] in
+/-- Smooth local representatives with respect to a subordinate partition give a smooth
+representative of the distributional section. -/
+private theorem exists_ofSection_eq_of_isVanishingOn_partition {ι : Type*}
+    (ρ : SmoothPartitionOfUnity ι I M univ) {U : ι → Set M} (hρ : ρ.IsSubordinate U)
+    {T : BundleDistribution I M G W} (u : ι → Cₛ^∞⟮I; G, W⟯)
+    (hu : ∀ i, IsVanishingOn ⇑(T - ofSection I G (u i)) (U i)) :
+    ∃ w : Cₛ^∞⟮I; G, W⟯, T = ofSection I G w := by
+  classical
+  let v (i : ι) (x : M) : W x := ρ i x • u i x
+  have hv (i : ι) : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (v i x)) :=
+    (ρ i).contMDiff.smul_section (u i).contMDiff
+  have hloc : LocallyFinite (fun i ↦ {x | v i x ≠ 0}) :=
+    ρ.locallyFinite.subset fun _ _ hx ↦ left_ne_zero_of_smul hx
+  let w (x : M) : W x := ∑ᶠ i, v i x
+  have hw : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (w x)) :=
+    ContMDiff.finsum_section_of_locallyFinite hloc hv
+  refine ⟨⟨w, hw⟩, ContinuousLinearMap.ext fun φ ↦ ?_⟩
+  -- Only the parts that meet the test's compact support occur in its evaluation.
+  let F := (ρ.locallyFinite.finite_nonempty_inter_compact φ.isCompact_tsupport).toFinset
+  have hF {x : M} (hx : x ∈ closure {y | φ y ≠ 0}) {i : ι} (hi : ρ i x ≠ 0) : i ∈ F := by
+    rw [Set.Finite.mem_toFinset]
+    exact ⟨x, hi, hx⟩
+  have hsum : φ = ∑ i ∈ F, smulLeftCLM (ρ i) φ :=
+    (sum_smulLeftCLM_eq_self F fun x hx ↦ by
+      rw [← finsum_eq_sum_of_support_subset _ (fun _ hi ↦ hF hx hi),
+        ρ.sum_eq_one (mem_univ x)]).symm
+  have hpair (i : ι) : T (smulLeftCLM (ρ i) φ) =
+      integralDensity (fun x ↦ φ x (v i x)) := by
+    have hvan := isVanishingOn_iff.1 (hu i) (smulLeftCLM (ρ i) φ)
+      ((tsupport_smulLeftCLM_subset (ρ i) φ).trans (inter_subset_left.trans (hρ i)))
+    rw [_root_.sub_apply, sub_eq_zero] at hvan
+    rw [hvan, ofSection_apply ((u i).contMDiff.continuous.locallyIntegrableSection I)]
+    congr 1
+    funext x
+    simp only [smulLeftCLM_apply, map_smul, v, _root_.smul_apply]
+  calc
+    T φ = ∑ i ∈ F, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
+    _ = ∑ i ∈ F, integralDensity (fun x ↦ φ x (v i x)) :=
+      Finset.sum_congr rfl fun i _ ↦ hpair i
+    _ = ofSection I G w φ := by
+      rw [ofSection_apply (hw.continuous.locallyIntegrableSection I),
+        ← integralDensity_sum (fun i x ↦ φ x (v i x)) F
+          (fun i _ ↦ ((hv i).continuous.locallyIntegrableSection I).integrableDensity φ)]
+      congr 1
+      funext x
+      rw [Finset.sum_apply]
+      by_cases hx : x ∈ closure {y | φ y ≠ 0}
+      · have hread : w x = ∑ i ∈ F, v i x :=
+          finsum_eq_sum_of_support_subset _ fun _ hi ↦ hF hx (left_ne_zero_of_smul hi)
+        rw [hread, map_sum]
+      · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
+
+/-- A distributional section has empty singular support exactly when it is the distributional
+section of a smooth section. -/
+theorem singularSupport_eq_empty_iff_exists_contMDiffSection
+    {T : BundleDistribution I M G W} :
+    singularSupport I T = ∅ ↔ ∃ u : Cₛ^∞⟮I; G, W⟯, T = ofSection I G u := by
+  constructor
+  · intro h
+    have hloc (x : M) := (notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
+      (T := T) (x := x)).1 (by simp [h])
+    choose u hu hzero using hloc
+    choose U hU hxU hvan using fun x ↦ notMem_dsupport_iff.1 (hzero x)
+    obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U hU
+      fun x _ ↦ mem_iUnion.2 ⟨x, hxU x⟩
+    exact exists_ofSection_eq_of_isVanishingOn_partition ρ hρ (fun i ↦ ⟨u i, hu i⟩) hvan
+  · rintro ⟨u, rfl⟩
+    exact singularSupport_ofSection_eq_empty u.contMDiff
 
 end TauCeti.BundleDistribution

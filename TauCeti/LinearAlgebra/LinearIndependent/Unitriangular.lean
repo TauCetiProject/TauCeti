@@ -21,7 +21,8 @@ families `f + ∑ l, f l • d l` and `g + ∑ l, g l • d l`. At a maximal ind
 differ, the two sums have the same coefficient at `j`, so cancelling it gives `f j = g j`.
 
 These corrections occur in Evertse's lemma. Over a ring and a well-founded order they also
-preserve the span of the family (`Submodule.span_range_eq_span_range_of_sub_mem_span`).
+preserve the span over every lower set of indices, in particular of the whole family
+(`TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet`).
 
 ## Main results
 

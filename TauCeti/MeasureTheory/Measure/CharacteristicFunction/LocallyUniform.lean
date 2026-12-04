@@ -112,7 +112,7 @@ theorem tendstoLocallyUniformly_charFun {ι : Type*} {l : Filter ι} {μ : ι �
   -- The tail of `μ i` outside the ball of radius `R`, and the modulus of continuity at `t₀`.
   have htail : (μ i : Measure E).real {x | (R : ℝ) < ‖x‖} ≤ η := by
     refine (measureReal_mono fun x hx ↦ ?_).trans (ENNReal.toReal_le_of_le_ofReal hη0.le hi)
-    simp only [mem_ofPred_eq, ← NNReal.coe_le_coe, coe_nndist, dist_zero_left] at hx ⊢
+    simp only [mem_ofPred_eq, ← NNReal.coe_le_coe, coe_nnDist, dist_zero_left] at hx ⊢
     exact hx.le
   have hRy : (R : ℝ) * ‖y - t₀‖ < η := by
     rw [Metric.mem_ball, dist_eq_norm, lt_div_iff₀ (by positivity)] at hy

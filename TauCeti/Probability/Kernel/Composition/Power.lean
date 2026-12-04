@@ -18,7 +18,9 @@ transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
 Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
 measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
-mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps.
+mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
+measurable map `f` under each transition `η s` is `κ (f s)`, the same holds for all powers of `η`
+and `κ`.
 
 The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
 that one step keeps fixed is kept fixed by every power. Restricting
@@ -142,6 +144,18 @@ theorem comp_pow_eq_pow_comp_of_comp_eq {β : Type*} [MeasurableSpace β]
     -- Use the composition form of powers; the monoid instance does not expose multiplication.
     simp only [Nat.add_comm n 1, pow_add, pow_one]
     rw [← comp_assoc, h, comp_assoc, ih, comp_assoc]
+
+/-- If the law of `f` under every transition `η s` is `κ (f s)`, then the law of `f` under every
+`n`-step transition `(η ^ n) s` is `(κ ^ n) (f s)`: the map `f` intertwines `η` with `κ`, hence
+also their powers. -/
+theorem map_pow_apply_of_map_apply {β : Type*} [MeasurableSpace β] {η : Kernel β β}
+    {κ : Kernel α α} {f : β → α} (hf : Measurable f) (h : ∀ s, (η s).map f = κ (f s)) (n : ℕ)
+    (s : β) : ((η ^ n) s).map f = (κ ^ n) (f s) := by
+  have hiff (θ : Kernel β β) (ρ : Kernel α α) :
+      deterministic f hf ∘ₖ θ = ρ ∘ₖ deterministic f hf ↔ ∀ s, (θ s).map f = ρ (f s) := by
+    simp only [Kernel.ext_iff, deterministic_comp_eq_map, comp_deterministic_eq_comap,
+      map_apply _ hf, comap_apply]
+  exact (hiff _ _).1 (comp_pow_eq_pow_comp_of_comp_eq ((hiff η κ).2 h) n) s
 
 /-- A measure invariant under a kernel is invariant under every natural power of it. -/
 theorem Invariant.pow {κ : Kernel α α} {μ : Measure α} (hκ : κ.Invariant μ) (n : ℕ) :

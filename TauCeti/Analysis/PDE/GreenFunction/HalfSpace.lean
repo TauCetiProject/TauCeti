@@ -60,7 +60,7 @@ theorem halfSpaceGreenKernel_comm (v : U) (x y : E) :
   rw [halfSpaceGreenKernel_def, halfSpaceGreenKernel_def,
     newtonianKernel_sub_comm n y x]
   have hnorm : ‖y - (ℝ ∙ (v : E))ᗮ.reflection x‖ = ‖x - (ℝ ∙ (v : E))ᗮ.reflection y‖ := by
-    rw [norm_sub_reflection_orthogonal_singleton, norm_sub_rev]
+    rw [Submodule.norm_sub_reflection, norm_sub_rev]
   simp only [newtonianKernel_def, hnorm]
 
 /-- The Green kernel vanishes when its variable is on the bounding hyperplane. -/
@@ -76,7 +76,7 @@ theorem halfSpaceGreenKernel_comm (v : U) (x y : E) :
     {x : E} (hx : ⟪(v : E), x⟫_ℝ = 0) (y : E) :
     halfSpaceGreenKernel n v x y = 0 := by
   rw [halfSpaceGreenKernel_def,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hx, sub_self]
+    reflection_orthogonal_singleton_eq_self_iff.2 hx, sub_self]
 
 /-- Outside dimension two, the half-space Green kernel is positive at distinct
 interior points. -/
@@ -142,6 +142,21 @@ theorem halfSpacePoissonKernel_eq_div (v : {w : E // ‖w‖ = 1}) (x y : E) :
     Real.rpow_natCast]
   simp only [div_eq_mul_inv, mul_inv_rev]
   ring
+
+/-- **The half-space Poisson kernel through the Gamma function.** The normalizing factor
+`2 / (n ωₙ)` is `Γ(n / 2) / π ^ (n / 2)`, since `n ωₙ = 2 π ^ (n / 2) / Γ(n / 2)` is the area of
+the unit sphere, so `K(x, y) = Γ(n / 2) / π ^ (n / 2) · ⟪v, x⟫ ‖y - x‖ ^ (-n)`. -/
+theorem halfSpacePoissonKernel_eq_Gamma (v : U) (x y : E) :
+    halfSpacePoissonKernel n v x y =
+      Real.Gamma (n / 2) / Real.pi ^ ((n : ℝ) / 2) * ⟪(v : E), x⟫_ℝ * ‖y - x‖ ^ (-(n : ℝ)) := by
+  rw [halfSpacePoissonKernel_def, volume_real_unitBall, finrank_euclideanSpace_fin]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [Real.Gamma_zero]
+  have hn' : (0 : ℝ) < n / 2 := by positivity
+  rw [Real.Gamma_add_one hn'.ne']
+  have hΓ := (Real.Gamma_pos_of_pos hn').ne'
+  have hπ := (Real.rpow_pos_of_pos Real.pi_pos ((n : ℝ) / 2)).ne'
+  field_simp
 
 /-- The half-space Poisson kernel is positive for an interior pole and a distinct point. -/
 theorem halfSpacePoissonKernel_pos {v : {w : E // ‖w‖ = 1}} {x y : E}
@@ -267,7 +282,7 @@ theorem fderiv_halfSpaceGreenKernel_normal (hn : n ≠ 2) {v : U} {x y : E}
       -halfSpacePoissonKernel n v x y := by
   have hyref : y ≠ (ℝ ∙ (v : E))ᗮ.reflection x := by
     by_cases hx : ⟪(v : E), x⟫_ℝ = 0
-    · rw [reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hx]
+    · rw [reflection_orthogonal_singleton_eq_self_iff.2 hx]
       exact hxy
     · exact ne_reflection_orthogonal_singleton_of_inner_ne_neg (by
         rw [hy]
@@ -284,7 +299,7 @@ theorem fderiv_halfSpaceGreenKernel_normal (hn : n ≠ 2) {v : U} {x y : E}
     rw [inner_sub_left, inner_neg_right, inner_neg_right]
     linarith [real_inner_comm y v,
       real_inner_comm ((ℝ ∙ (v : E))ᗮ.reflection x) v, hy,
-      inner_reflection_orthogonal_singleton (v := (v : E)) x]
+      inner_reflection_orthogonal_singleton (𝕜 := ℝ) (v := (v : E)) x]
   rw [hinner₁, hinner₂]
   ring
 

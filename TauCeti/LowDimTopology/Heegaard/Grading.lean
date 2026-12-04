@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
-public import TauCeti.Algebra.Module.GradedModule.MonomialFinsupp
+public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 import Mathlib.Tactic.Linarith
@@ -593,6 +593,14 @@ theorem mem_minusGradedPiece_iff {q : ℚ} {c : H.Generator →₀ (ZMod 2)[X]} 
 theorem mem_infinityGradedPiece_iff {q : ℚ} {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} :
     c ∈ H.infinityGradedPiece gr q ↔ ∀ x (k : ℤ), (c x).coeff k ≠ 0 → gr x - 2 * k = q := by
   simpa using mem_coarsenGrading_infinityGradedPiece_iff (f := id) (k := q) (c := c)
+
+/-- Shifting a grading of the generators by `c` shifts the pieces of `CF^∞` by `c`: a chain has
+degree `q` for `gr + c` exactly when it has degree `q - c` for `gr`. -/
+theorem infinityGradedPiece_add_const (c q : ℚ) :
+    H.infinityGradedPiece (fun x => gr x + c) q = H.infinityGradedPiece gr (q - c) := by
+  ext y
+  simp only [mem_infinityGradedPiece_iff]
+  exact forall₃_congr fun x k _ => ⟨fun h => by linarith, fun h => by linarith⟩
 
 variable (H gr) in
 /-- The grading of `CF⁻` by a grading `gr` of the generators, in which `U ^ k x` has degree

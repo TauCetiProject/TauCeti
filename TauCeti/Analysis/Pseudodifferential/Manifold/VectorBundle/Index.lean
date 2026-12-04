@@ -353,21 +353,11 @@ theorem isLocallyConstant_index_sectionChartSobolevExtension_sum_smul {Y N : Typ
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
     IsLocallyConstant fun y ↦
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ k, f k y • A k) s
-        (s - m)).index := by
-  -- The extension of `∑ₖ fₖ(y) Aₖ` is `∑ₖ fₖ(y) • (extension of Aₖ)`, continuous in `y`.
-  have hext : ∀ y, sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
-      (∑ k, f k y • A k) s (s - m) =
-        ∑ k, f k y • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A k) s
-          (s - m) := fun y ↦ by
-    rw [sectionChartSobolevExtension_sum_of_mem _
-      (fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ le_rfl]
-    exact Finset.sum_congr rfl fun k _ ↦
-      sectionChartSobolevExtension_smul_of_mem _ (hA k) hψ hρψ le_rfl
-  have hmem : ∀ y, ∑ k, f k y • A k ∈ sectionClassicalPseudodifferentialOperators m := fun y ↦
-    Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hA k)
-  simp_rw [hext]
-  exact Continuous.isLocallyConstant_index (by fun_prop) fun y ↦
-    hext y ▸ (hAe y).isFredholm_sectionChartSobolevExtension (hmem y) hψ hρψ hφ hχφ s
+        (s - m)).index :=
+  Continuous.isLocallyConstant_index
+    (continuous_sectionChartSobolevExtension_sum_smul hA hf hψ hρψ le_rfl) fun y ↦
+      (hAe y).isFredholm_sectionChartSobolevExtension
+        (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ hφ hχφ s
 
 /-- **Homotopy invariance of the index along a segment.** On a compact manifold, let
 `P, R : Γ(E) → Γ(F)` be classical pseudodifferential operators of order `m` whose principal symbols

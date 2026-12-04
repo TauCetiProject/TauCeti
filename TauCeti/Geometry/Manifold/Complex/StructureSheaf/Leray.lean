@@ -144,7 +144,7 @@ private def pushforwardIso : (holomorphicStructureSheafModules J Y).obj ≅
     apply holomorphicStructureSheafModules.ext
     intro x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-      ModuleCat.hom_ofHom, LinearEquiv.coe_coe, TopCat.Presheaf.pushforward_obj_map,
+      ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, TopCat.Presheaf.pushforward_obj_map,
       Functor.comp_map, Functor.op_map]
     -- both sides evaluate `g` at the image of `x` under `φ`
     exact (sectionsEquiv_apply hφ hφ' _ _ x).trans <| (map_apply J Y _ g _).trans <|

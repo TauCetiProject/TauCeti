@@ -393,11 +393,12 @@ viewed as a continuous complex-valued function through the coercion `ℂˣ → �
 @[simp]
 theorem character_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).character =
-      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp (χ : C(_, ℂˣ)) :=
+      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp χ.toContinuousMap :=
   ContinuousMap.ext fun g ↦ by
     simp only [ContRepresentation.coe_character, toRepresentation_ofLinearCharacter,
       Representation.char_ofLinearCharacter, MonoidHom.coe_ofClass, ContinuousMap.comp_apply,
       ContinuousMap.coe_mk]
+    rfl
 
 /-- The value of the character of `ofLinearCharacter χ` at `g` is `χ g`. -/
 theorem character_ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)

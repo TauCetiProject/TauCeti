@@ -105,6 +105,7 @@ variable {P P' : ChainComplex (Rep.{u} k G) ℕ} {Q Q' : ChainComplex (Rep.{u} k
 /-- The cochain map sends `g : Q ⟶ A` to `φ ∘ g ∘ α`. -/
 @[simp]
 theorem linearYonedaObjMap_f_apply (n : ℕ) (g : Q.X n ⟶ A) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (f.linearYonedaObjMap φ α).f n g = α.f n ≫ (resFunctor f).map g ≫ φ :=
   (rfl)
 

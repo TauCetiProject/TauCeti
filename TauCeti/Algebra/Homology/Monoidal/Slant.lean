@@ -256,7 +256,7 @@ private def slantCyclesLeft (p q n : ℕ) (h : p + q = n) (z : K.cycles p) :
 
 private lemma iCycles_slantCyclesLeft (p q n : ℕ) (h : p + q = n) (z : K.cycles p)
     (φ : (T.linearYonedaObj k P).cycles n) :
-    (L.linearYonedaObj k P).iCycles q (slantCyclesLeft k D p q n h z φ) =
+    (L.linearYonedaObj k P).iCycles q ((slantCyclesLeft k D p q n h z).hom φ) =
       slantCochainHom k D p q n h (K.iCycles p z) ((T.linearYonedaObj k P).iCycles n φ) :=
   ConcreteCategory.congr_hom ((L.linearYonedaObj k P).liftCycles_i _ _ _ _) φ
 
@@ -270,15 +270,19 @@ def slantCycles (p q n : ℕ) (h : p + q = n) :
   map_add' z z' := by
     ext φ
     apply HomologicalComplex.moduleCat_iCycles_injective
-    simp [iCycles_slantCyclesLeft]
+    rw [LinearMap.add_apply, map_add, iCycles_slantCyclesLeft, iCycles_slantCyclesLeft,
+      iCycles_slantCyclesLeft]
+    simp
   map_smul' r z := by
     ext φ
     apply HomologicalComplex.moduleCat_iCycles_injective
-    simp [iCycles_slantCyclesLeft]
+    rw [LinearMap.smul_apply, map_smul, iCycles_slantCyclesLeft, iCycles_slantCyclesLeft]
+    simp
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- On underlying chains and cochains, the slant product of a cycle and a cocycle is the slant
 product of the chain and the cochain. -/
-@[simp]
 lemma iCycles_slantCycles (p q n : ℕ) (h : p + q = n) (z : K.cycles p)
     (φ : (T.linearYonedaObj k P).cycles n) :
     (L.linearYonedaObj k P).iCycles q (slantCycles k D p q n h z φ) =
@@ -640,10 +644,11 @@ private lemma exists_d_comp_eq_slantCochain (hK : ∀ i j, K.d i j = 0) {p s n :
   refine ⟨E, fun z ↦ ?_⟩
   have hEz := congrArg Subtype.val (LinearMap.congr_fun hE z)
   simp only [LinearMap.comp_apply, LinearMap.rangeRestrict, LinearMap.codRestrict_apply] at hEz
-  have hz : K.iCycles p (inv (K.iCycles p) z) = z := by
+  have hz : K.iCycles p ((inv (K.iCycles p)).hom z) = z := by
     rw [← ModuleCat.comp_apply, IsIso.inv_hom_id, ModuleCat.id_apply]
   rw [← linearYonedaObj_iCycles_toCycles_apply, hEz]
-  simp [G, hz]
+  simp only [G, LinearMap.comp_apply, LinearMap.flip_apply]
+  rw [iCycles_slantCycles, hz]
 
 /-- If `K` has zero differentials, a cocycle `c` of `Hom(K ⊗ L, P)` of degree `m + 1` is a
 coboundary as soon as it vanishes on `K_{m+1} ⊗ L_0` and its slant products by the elements

@@ -158,7 +158,7 @@ theorem unipotentVarietyIdeal_le_comap {H' : Type w} [CommRing H'] [_root_.HopfA
 theorem comap_unipotentVarietyIdeal_bialgEquiv {H' : Type w} [CommRing H']
     [_root_.HopfAlgebra k H'] (e : H ≃ₐc[k] H') :
     (unipotentVarietyIdeal k H').comap (e : H →ₐ[k] H') = unipotentVarietyIdeal k H := by
-  refine le_antisymm (fun x hx ↦ ?_) (unipotentVarietyIdeal_le_comap (e : H →ₐc[k] H'))
+  refine le_antisymm (fun x hx ↦ ?_) (unipotentVarietyIdeal_le_comap e.toBialgHom)
   rw [Ideal.mem_comap, mem_unipotentVarietyIdeal_iff] at hx
   rw [mem_unipotentVarietyIdeal_iff]
   intro g hg

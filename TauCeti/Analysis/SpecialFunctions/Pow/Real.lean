@@ -69,6 +69,8 @@ off-diagonal decay `2 ^ (-M |j - k|)` between dyadic indices `j` and `k`.
 
 The geometric weight `(b ^ (-s)) ^ d` cancels the excess of the dyadic weight `b ^ (s (d + k))`
 over `b ^ (s k)`, which is how the pieces of higher index are summed against a geometric series.
+For `0 ≤ x`, the real powers `((x ^ n)⁻¹) ^ r = (x ^ (-r)) ^ n` of the dyadic weights `2^{-n}`
+are likewise geometric in `n`.
 
 If `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`, then `x ^ a ≤ R ^ |a|` for every real `a`. This bounds
 powers of a level confined to an interval bounded away from zero. At `x = 0`, where `0⁻¹ = 0`,
@@ -159,6 +161,7 @@ with the corresponding integral of `q`-th powers.
   the natural number `k` lies in the window `j - L ≤ k < j + L`.
 * `Real.rpow_neg_pow_mul_rpow_mul_natCast_add`: `(b ^ (-s)) ^ d b ^ (s (d + k)) = b ^ (s k)` for
   `0 < b` and natural numbers `d`, `k`.
+* `Real.inv_pow_rpow`: `((x ^ n)⁻¹) ^ r = (x ^ (-r)) ^ n` for `0 ≤ x`.
 * `Real.le_mul_rpow_neg_pow_of_rpow_mul_le`: `x ≤ K (b ^ (-s)) ^ j` when `b ^ (s j) x ≤ K` and
   `0 < b`.
 * `Real.rpow_le_rpow_abs`: `x ^ a ≤ R ^ |a|` for `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`.
@@ -183,6 +186,8 @@ with the corresponding integral of `q`-th powers.
   `y a + z b = w ≠ 0`.
 * `Real.le_rpow_mul_rpow_of_le_of_le`: `P ≤ A` and `P ≤ B` give `P ≤ A ^ δ B ^ (1 - δ)` for
   `0 ≤ P` and `0 ≤ δ ≤ 1`.
+* `Real.le_mul_rpow_mul_rpow_of_le_of_le`: `P ≤ K a ^ e` and `P ≤ K a ^ (e - c) r` give
+  `P ≤ K a ^ (e - c θ) r ^ θ` for `0 ≤ P`, `0 ≤ K`, `0 < a`, `0 ≤ r` and `0 ≤ θ ≤ 1`.
 * `Real.rpow_mul_mul_le_rpow_mul_rpow`: `s ^ p u ≤ M` gives `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for
   `0 ≤ s`, `0 ≤ u` and `0 ≤ θ`.
 * `Real.rpow_le_mul_of_mul_le_of_inv_le`: from `a * b ≤ K` and `t⁻¹ ≤ c * b ^ q`, deduce
@@ -413,6 +418,11 @@ theorem rpow_neg_pow_mul_rpow_mul_natCast_add {b : ℝ} (hb : 0 < b) (s : ℝ) (
   push_cast
   ring_nf
 
+/-- For `0 ≤ x`, the `r`-th power of `(x ^ n)⁻¹` is the geometric term `(x ^ (-r)) ^ n`. -/
+theorem inv_pow_rpow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) (r : ℝ) :
+    (x ^ n)⁻¹ ^ r = (x ^ (-r)) ^ n := by
+  rw [inv_rpow (by positivity), rpow_neg hx, inv_pow, rpow_pow_comm hx]
+
 /-- For `0 < b`, a weighted bound `b ^ (s j) x ≤ K` gives the geometric bound
 `x ≤ K (b ^ (-s)) ^ j`. -/
 theorem le_mul_rpow_neg_pow_of_rpow_mul_le {b : ℝ} (hb : 0 < b) {s x K : ℝ} {j : ℕ}
@@ -589,6 +599,22 @@ theorem le_rpow_mul_rpow_of_le_of_le {P A B δ : ℝ} (hP : 0 ≤ P) (hA : P ≤
     _ ≤ A ^ δ * B ^ (1 - δ) := mul_le_mul (rpow_le_rpow hP hA hδ0)
         (rpow_le_rpow hP hB (by linarith)) (by positivity)
         (rpow_nonneg (hP.trans hA) _)
+
+/-- **Interpolating a size bound with a Lipschitz-type bound.** If `0 ≤ P ≤ K a ^ e` and
+`P ≤ K a ^ (e - c) r`, then `P ≤ K a ^ (e - c θ) r ^ θ` for every `0 ≤ θ ≤ 1`. -/
+theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (hK : 0 ≤ K)
+    (ha : 0 < a) (hr : 0 ≤ r) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (h₁ : P ≤ K * a ^ e)
+    (h₂ : P ≤ K * a ^ (e - c) * r) : P ≤ K * a ^ (e - c * θ) * r ^ θ := by
+  calc P ≤ (K * a ^ e) ^ (1 - θ) * (K * (a ^ (e - c) * r)) ^ θ := by
+        simpa [sub_sub_cancel, mul_assoc] using
+          le_rpow_mul_rpow_of_le_of_le hP h₁ h₂ (sub_nonneg.2 hθ₁) (by linarith)
+    _ = K * ((a ^ e) ^ (1 - θ) * (a ^ (e - c)) ^ θ) * r ^ θ := by
+        rw [mul_rpow_mul_mul_rpow_of_add_eq_one hK (sub_add_cancel 1 θ),
+          mul_rpow (rpow_nonneg ha.le _) hr]
+        ring
+    _ = K * a ^ (e - c * θ) * r ^ θ := by
+        rw [← rpow_mul ha.le, ← rpow_mul ha.le, ← rpow_add ha]
+        ring_nf
 
 /-- **Splitting a power bound.** If `s ^ p u ≤ M` with `s, u ≥ 0`, then
 `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for every `θ ≥ 0`: write `s ^ (p θ) u` as
@@ -775,6 +801,15 @@ theorem le_rpow_inv_mul_of_rpow_le {r x y z n : ℝ} (hr : 1 ≤ r) (hy : 0 ≤ 
   rw [← rpow_le_rpow_iff hx (by positivity) hr0, mul_rpow (by positivity) hn,
     rpow_inv_rpow hr0.le hr0.ne']
   nlinarith [sub_nonneg.2 hr]
+
+/-- Move a positive power from a nonnegative left side to the right while keeping a
+nonnegative coefficient `c` outside the power. -/
+theorem rpow_inv_le_mul_iff {x c y r : ℝ} (hx : 0 ≤ x) (hc : 0 ≤ c) (hy : 0 ≤ y)
+    (hr : 0 < r) : x ^ r⁻¹ ≤ c ^ r⁻¹ * y ↔ x ≤ c * y ^ r := by
+  calc
+    x ^ r⁻¹ ≤ c ^ r⁻¹ * y ↔ x ≤ (c ^ r⁻¹ * y) ^ r :=
+      rpow_inv_le_iff_of_pos hx (mul_nonneg (rpow_nonneg hc _) hy) hr
+    _ ↔ x ≤ c * y ^ r := by rw [mul_rpow (rpow_nonneg hc _) hy, rpow_inv_rpow hc hr.ne']
 
 /-- On `(0, ∞)`, every real power `u ↦ u ^ t` is quasiconvex: monotone for `t ≥ 0` and antitone
 for `t ≤ 0`. -/

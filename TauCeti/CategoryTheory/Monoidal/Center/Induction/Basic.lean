@@ -91,7 +91,7 @@ against `Aᘁ`. -/
 theorem inductionMate_apply {Y A B : C} (g : Y ⊗ B ⟶ A) :
     inductionMate k Y g =
       𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ η_ B Bᘁ ⊗≫ Aᘁ ◁ g ▷ Bᘁ ⊗≫ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
-  simp only [inductionMate, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, tensorRightHomEquiv,
     tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
   monoidal

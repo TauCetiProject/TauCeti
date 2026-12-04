@@ -49,10 +49,10 @@ For operations requiring synthesis of the source algebra action, such as taking 
 use `letI := ULift.algebra' K (ULift E)` locally. -/
 def uliftSeparableClosureEquiv :
     letI := ULift.algebra' K (ULift.{w} E)
-    ULift.{w} E ≃ₐ[ULift.{w} K] uliftSeparableClosure.{u, w} E where
-  toRingEquiv := ULift.ringEquiv.trans
-    (E.separableClosureCongrEquiv (ULift.ringEquiv.symm : K ≃+* ULift.{w} K))
-  commutes' r := by
+    ULift.{w} E ≃ₐ[ULift.{w} K] uliftSeparableClosure.{u, w} E :=
+  letI := ULift.algebra' K (ULift.{w} E)
+  .ofCommutes (ULift.ringEquiv.trans
+    (E.separableClosureCongrEquiv (ULift.ringEquiv.symm : K ≃+* ULift.{w} K))) fun r ↦ by
     simp only [ULift.algebraMap_apply', ULift.algebraMap_eq]
     exact
       E.separableClosureCongrEquiv_algebraMap

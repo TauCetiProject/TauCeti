@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import TauCeti.Combinatorics.SimpleGraph.Density
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic forms of the adjacency, degree and Laplacian matrices
@@ -20,13 +23,16 @@ matrix `A`, the degree matrix `D` and the Laplacian `L = D - A` are sums over th
 
 Each edge is counted once. Mathlib's `SimpleGraph.lapMatrix_toLinearMap₂'` gives the Laplacian
 form over a field of characteristic zero as half of a double sum over the ordered adjacent pairs;
-the form here holds over every ring.
+the form here holds over every ring. At the indicator vector of a vertex set `S` the Laplacian
+form counts the edges from `S` to its complement.
 
 ## Main results
 
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_self`: the quadratic form of `A`.
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
+* `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
+  indicator vector of `S` is the number of edges from `S` to its complement.
 
 ## References
 
@@ -70,5 +76,25 @@ theorem dotProduct_mulVec_lapMatrix_self {R : Type*} [Ring R] (u : V → R) :
     dotProduct_mulVec_adjMatrix, sum_sum_ite_adj_eq_sum_edgeFinset, ← sum_sub_distrib]
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
+
+/-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
+Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its
+complement. -/
+theorem dotProduct_mulVec_lapMatrix_indicator {R : Type*} [NonAssocRing R] (S : Finset V) :
+    (S : Set V).indicator 1 ⬝ᵥ (G.lapMatrix R *ᵥ (S : Set V).indicator 1) =
+      (#(G.interedges S Sᶜ) : R) := by
+  have hrow (x : V) (hx : x ∈ S) :
+      (G.lapMatrix R *ᵥ (S : Set V).indicator 1) x = (#{y ∈ Sᶜ | G.Adj x y} : R) := by
+    rw [lapMatrix_mulVec_apply']
+    calc ∑ y ∈ G.neighborFinset x, ((S : Set V).indicator 1 x - (S : Set V).indicator 1 y : R)
+        = ∑ y ∈ G.neighborFinset x, if y ∉ S then (1 : R) else 0 :=
+          sum_congr rfl fun y _ ↦ by by_cases hy : y ∈ S <;> simp [hx, hy]
+      _ = _ := by
+        rw [sum_boole]
+        congr 2
+        ext y
+        simp [and_comm]
+  rw [indicator_one_dotProduct, card_interedges_eq_sum, Nat.cast_sum]
+  exact sum_congr rfl hrow
 
 end SimpleGraph

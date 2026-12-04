@@ -260,6 +260,12 @@ noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
 /-- The Riemann form of `D` is the Riemann form `ContinuousLinearMap.riemannForm` of `D.form`. -/
 theorem riemannForm_eq_form_riemannForm : D.riemannForm = D.form.riemannForm := (rfl)
 
+/-- The Riemann form only depends on the form: data on two lattices with the same form have the
+same Riemann form. -/
+theorem riemannForm_eq_of_form_eq {L' : Submodule ℤ V} {D' : AppellHumbertData L'}
+    (h : D.form = D'.form) : D.riemannForm = D'.riemannForm := by
+  rw [riemannForm_eq_form_riemannForm, riemannForm_eq_form_riemannForm, h]
+
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
 theorem riemannForm_apply (u v : V) :
     D.riemannForm u v = (D.form v u - D.form u v).im / (2 * π) :=

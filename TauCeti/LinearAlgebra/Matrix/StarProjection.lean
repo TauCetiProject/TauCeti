@@ -34,6 +34,12 @@ isometry, `v * vᴴ * v = v`.
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
   is self-adjoint, then rectangular matrices with columns (respectively rows) in the ranges of
   `a` and `b` are orthogonal.
+* `Matrix.isStarProjection_diagonal_iff` and `Matrix.isStarProjection_diagonal_indicator_one`: a
+  diagonal matrix is a star projection iff every diagonal entry is a star projection, and the
+  coordinate projector `diagonal (s.indicator 1)` is a star projection. (The coordinate-projection
+  statement is adapted from `isStarProjection_coordProj` in
+  `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
@@ -54,6 +60,21 @@ theorem _root_.IsStarProjection.matrix_map {S F : Type*} [NonUnitalNonAssocSemir
     IsStarProjection (p.map f) :=
   ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.isIdempotentElem.eq],
     (IsHermitian.map hp.isSelfAdjoint f fun _ ↦ map_star f _).isSelfAdjoint⟩
+
+/-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
+projection. -/
+@[simp]
+theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarRing R] [DecidableEq m]
+    {d : m → R} : IsStarProjection (diagonal d) ↔ ∀ i, IsStarProjection (d i) := by
+  simp [isStarProjection_iff, IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose,
+    diagonal_conjTranspose, Pi.star_def, diagonal_mul_diagonal, diagonal_eq_diagonal_iff,
+    forall_and]
+
+/-- The coordinate projector onto the coordinates in a set of indices is a star projection. -/
+theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R] [DecidableEq m]
+    (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
+  isStarProjection_diagonal_iff.2 fun i ↦ by
+    by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
 
 section NonUnitalSemiring
 

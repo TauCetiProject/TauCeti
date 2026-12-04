@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.Algebra.AutomorphismGroup
 public import TauCeti.Algebra.Octonion.Basic
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
@@ -46,11 +47,18 @@ The corresponding action of `𝔰𝔩₃` by derivations is `TauCeti.Octonion.sl
 
 ## Main definitions
 
+* `TauCeti.Octonion.octonionRep`: the representation of an automorphism-valued parameter on the
+  split octonions.
+* `TauCeti.Octonion.octonionRepConjEquiv`: an octonion automorphism as an equivalence between
+  the actions of a parameter and its conjugate. Its forward and inverse maps compute by
+  `octonionRepConjEquiv_apply` and `octonionRepConjEquiv_symm_apply`.
 * `TauCeti.Octonion.restrictImaginary`: restriction of automorphisms to the imaginary octonions.
 * `TauCeti.Octonion.specialLinearAut`: the long-root homomorphism `SL₃(R) → Aut(𝕆)`.
 
 ## Main results
 
+* `TauCeti.Octonion.octonionRep_conj`: the action of the conjugate parameter is the transport
+  of `octonionRep` along the octonion automorphism.
 * `TauCeti.Octonion.trace_map_of_mem_automorphismGroup` and
   `TauCeti.Octonion.norm_map_of_mem_automorphismGroup`: automorphisms preserve the trace and the
   norm.
@@ -78,6 +86,67 @@ namespace Octonion
 open Matrix
 
 variable {R : Type*} [CommRing R]
+
+section Representation
+
+variable {Γ : Type*} [Monoid Γ]
+
+/-- A monoid homomorphism `ρ` into the split octonion automorphism group defines a
+representation on the split octonion module. -/
+def octonionRep (ρ : Γ →* automorphismGroup R (Octonion R)) : Representation R Γ (Octonion R) :=
+  LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+    ((automorphismGroup R (Octonion R)).subtype.comp ρ)
+
+/-- The action of `octonionRep ρ` at `γ` evaluates the automorphism `ρ γ`. -/
+@[simp] theorem octonionRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ)
+    (x : Octonion R) : octonionRep ρ γ x = (ρ γ).val x := by
+  rw [octonionRep]
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply,
+    LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap]
+
+/-- Conjugating an octonion automorphism-valued parameter by `g` gives the same action as
+transporting its representation along the underlying linear equivalence of `g`. -/
+theorem octonionRep_conj (ρ : Γ →* automorphismGroup R (Octonion R))
+    (g : automorphismGroup R (Octonion R)) :
+    octonionRep ((MulAut.conj g).toMonoidHom.comp ρ) = (octonionRep ρ).transport g.val := by
+  rw [octonionRep, octonionRep, Representation.transport_toLinearMapMonoidHom_comp]
+  apply MonoidHom.ext
+  intro γ
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, Subgroup.coe_mul, Subgroup.coe_inv]
+
+/-- An octonion automorphism `g` intertwines the action of `ρ` with the action of the
+parameter conjugated by `g`. -/
+def octonionRepConjEquiv (ρ : Γ →* automorphismGroup R (Octonion R))
+    (g : automorphismGroup R (Octonion R)) :
+    (octonionRep ρ).Equiv (octonionRep ((MulAut.conj g : _ →* _).comp ρ)) :=
+  Representation.Equiv.mk g.val (by
+    rw [← MulEquiv.toMonoidHom_eq_coe, octonionRep_conj]
+    intro γ
+    apply LinearMap.ext
+    intro x
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.transport_apply,
+      LinearEquiv.symm_apply_apply])
+
+/-- The linear equivalence underlying `octonionRepConjEquiv ρ g` is `g.val`. -/
+@[simp] theorem toLinearEquiv_octonionRepConjEquiv (ρ : Γ →* automorphismGroup R (Octonion R))
+    (g : automorphismGroup R (Octonion R)) :
+    (octonionRepConjEquiv ρ g).toLinearEquiv = g.val := by
+  rw [octonionRepConjEquiv, Representation.Equiv.toLinearEquiv_mk']
+
+/-- The forward map of `octonionRepConjEquiv ρ g` acts by the automorphism `g`. -/
+@[simp] theorem octonionRepConjEquiv_apply (ρ : Γ →* automorphismGroup R (Octonion R))
+    (g : automorphismGroup R (Octonion R)) (x : Octonion R) :
+    octonionRepConjEquiv ρ g x = g.val x := by
+  rw [octonionRepConjEquiv, Representation.Equiv.mk_apply]
+
+/-- The inverse of `octonionRepConjEquiv ρ g` acts by the inverse of `g`. -/
+@[simp] theorem octonionRepConjEquiv_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
+    (g : automorphismGroup R (Octonion R)) (x : Octonion R) :
+    (octonionRepConjEquiv ρ g).symm x = g.val.symm x := by
+  rw [← Representation.Equiv.coe_symm, toLinearEquiv_octonionRepConjEquiv]
+
+end Representation
 
 variable {g : Octonion R ≃ₗ[R] Octonion R}
 
@@ -284,7 +353,7 @@ example [Nontrivial R] (hg : g ∈ automorphismGroup R (Octonion R)) :
   set u : Octonion R := ⟨0, 0, Pi.single 0 1, 0⟩
   set v : Octonion R := ⟨0, 0, 0, Pi.single 0 1⟩
   have h := map_mul_of_mem_automorphismGroup hg u v
-  simp only [← LinearEquiv.coe_coe, hconj, conj_mul] at h
+  simp only [← LinearEquiv.coe_toLinearMap, hconj, conj_mul] at h
   have ha := congrArg Octonion.a h
   simp [u, v] at ha
 

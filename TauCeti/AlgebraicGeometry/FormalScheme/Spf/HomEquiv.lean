@@ -287,7 +287,8 @@ private theorem c_app_basicOpen_eq_map_sectionsHom (g : Spf B ⟶ Spf A) (a : A)
     let _ : Algebra A Rn := (γ₂.comp (algebraMap A (AdicRing.CompletedAway A a))).toAlgebra
     obtain ⟨k, hk⟩ := exists_pow_map_quotient_eq_bot_of_map φ hφ W n
     exact congr($(AdicRing.CompletedAway.algHom_ext_of_map_pow_eq_bot (hA₂ ▸ hk)
-      (⟨γ₁, fun r ↦ congr($(hA₁.trans hA₂.symm) r)⟩ : _ →ₐ[A] Rn) ⟨γ₂, fun _ ↦ rfl⟩) x)
+      ({ toRingHom := γ₁, commutes' r := congr($(hA₁.trans hA₂.symm) r) } : _ →ₐ[A] Rn)
+      { toRingHom := γ₂, commutes' _ := rfl }) x)
   exact ((congrArg (g.c.app (op U) ≫ (Spf B).presheaf.map ·)
     (Quiver.Hom.unop_inj (Subsingleton.elim _ _))).trans <|
     (PresheafedSpace.Hom.appLE_def g.toHom U W hWg).symm.trans happ).trans

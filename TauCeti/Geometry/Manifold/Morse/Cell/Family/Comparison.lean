@@ -40,9 +40,11 @@ The characteristic maps of the two families are homotopic as maps of pairs, cont
 to the polar factors `g i p` of the negative blocks of the derivatives of the transitions at the
 origin (`TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`). Since these are
 linear isometries, the reattachment map along such a homotopy is a fibre homotopy equivalence
-(`TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellAttachment_of_homotopy`); unlike the comparison at
-a single parameter (`TauCeti.exists_homotopicRel_morseCellReattachment_comp`), this needs no
-deformation of `M_{c+ε}` onto the attached cells.
+(`TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellAttachment_of_homotopy`). As at a single
+parameter (`TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv`), and
+unlike the comparison for arbitrary self-maps of the discs
+(`TauCeti.exists_homotopicRel_morseCellReattachment_comp`), this needs no deformation of `M_{c+ε}`
+onto the attached cells.
 
 The comparison map `Φ : (P × M_{c-ε}) ∪_α ⨆ᵢ (P × D^{k i}) → P × M_{c+ε}` of a family `ψ` is itself
 a fibre homotopy equivalence over `P`, relative to `P × M_{c-ε}`, when `P` is moreover locally
@@ -195,7 +197,7 @@ private def constInclFamily : TopCat.of {x : M | f x ≤ c - ε} ⟶
     TopCat.of C(P, fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hball hf)) :=
   TopCat.ofHom (ContinuousMap.curry ((fiberwiseCellAttachmentIncl _).hom.comp
     ((ContinuousMap.snd : C({x : M | f x ≤ c - ε} × P, P)).prodMk
-      ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith) : C(_, _)).comp
+      ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).toContinuousMap.comp
         ContinuousMap.fst))))
 
 /-- The map sending a point `w` of the `i`-th disc to `p ↦ (p, w)`. -/

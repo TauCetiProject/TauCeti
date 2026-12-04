@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
@@ -32,7 +33,11 @@ compact open subgroup of `G(E)` for the point topology.
   the integral points of a Hopf algebra over `𝒪[E]` are compact, and open for finite type.
 * `TauCeti.IntegralModel.SmoothModel.isCompact_integralPoints`,
   `TauCeti.IntegralModel.SmoothModel.isOpen_integralPoints`: the integral points of a smooth model
-  form a compact open subgroup of `G(E)`.
+  are compact and open in `G(E)`.
+* `TauCeti.IntegralModel.SmoothModel.integralPointsCompactOpenSubgroup`: the integral points
+  bundled as a `TauCeti.CompactOpenSubgroup` of `G(E)`.
+* `TauCeti.IntegralModel.SmoothModel.integralPointsCompactOpenSubgroup_toSubgroup`:
+  the underlying subgroup is `𝒢.integralPoints`.
 -/
 
 public section
@@ -112,9 +117,35 @@ theorem isCompact_integralPoints :
     IsCompact (𝒢.integralPoints : Set (WithConv (H →ₐ[E] E))) := by
   let i := CommHopfAlgCat.ofIso ((CategoryTheory.ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
   rw [integralPoints_def, Subgroup.coe_comap, ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso,
-    BialgEquiv.toBialgHom_eq_coe, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
+    ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
   exact (i.mapDomainContinuousMulEquiv.toHomeomorph.isCompact_preimage).2
     (IntegralModel.isCompact_integralPoints 𝒢.coord)
+
+/-- The compact open subgroup of generic-fibre points of a smooth model `𝒢` over the valuation
+ring `𝒪[E]` of a nonarchimedean local field `E` that extend to `𝒪[E]`. -/
+noncomputable def integralPointsCompactOpenSubgroup : CompactOpenSubgroup (WithConv (H →ₐ[E] E)) :=
+  { toSubgroup := 𝒢.integralPoints
+    isOpen' := 𝒢.isOpen_integralPoints
+    isCompact' := 𝒢.isCompact_integralPoints }
+
+/-- The underlying subgroup of the compact open bundle is `𝒢.integralPoints`. -/
+@[simp]
+theorem integralPointsCompactOpenSubgroup_toSubgroup :
+    𝒢.integralPointsCompactOpenSubgroup.toSubgroup = 𝒢.integralPoints :=
+  (rfl)
+
+/-- Membership in the compact open bundle is membership in `𝒢.integralPoints`. -/
+@[simp]
+theorem mem_integralPointsCompactOpenSubgroup {x : WithConv (H →ₐ[E] E)} :
+    x ∈ 𝒢.integralPointsCompactOpenSubgroup ↔ x ∈ 𝒢.integralPoints :=
+  Iff.rfl
+
+/-- The compact open bundle and `𝒢.integralPoints` have the same carrier. -/
+@[simp]
+theorem coe_integralPointsCompactOpenSubgroup :
+    (𝒢.integralPointsCompactOpenSubgroup : Set (WithConv (H →ₐ[E] E))) = 𝒢.integralPoints := by
+  rw [← 𝒢.integralPointsCompactOpenSubgroup_toSubgroup, OpenSubgroup.coe_toSubgroup,
+    CompactOpenSubgroup.coe_toOpenSubgroup]
 
 end LocalField
 

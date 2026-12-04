@@ -284,7 +284,7 @@ noncomputable def parabolicConjugacyClassEquiv :
   left_inv := parabolicType_standardWeight
   right_inv := by
     rintro ⟨O, hO⟩
-    induction O using Quotient.inductionOn' with | h I => ?_
+    induction O using Quotient.inductionOn with | h I => ?_
     obtain ⟨g, hg⟩ := exists_conjugate_standardWeight_parabolicType_eq
       (hO I (MulAction.orbitRel.Quotient.mem_orbit.mpr rfl))
     have hP := HopfIdeal.conjugate_inv_conjugate

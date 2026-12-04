@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 
 /-!
 # Local finite order of distributions
@@ -55,9 +56,8 @@ theorem exists_norm_apply_le (T : 𝓓'^{n}(Ω, F)) {K : Compacts E} (hK : (K : 
       (fun a ha b hb ↦ by rw [Nat.mono_cast.map_max]; exact max_le ha hb)
       fun i hi ↦ (Finset.mem_filter.1 hi).2
   let ψ : 𝓓^{n}_{K}(E, ℝ) := .of_support_subset φ.contDiff ((subset_tsupport _).trans hφ)
-  have hψ : ofSupportedInCLM ℝ hK ψ = φ := by
-    ext y
-    simp [ψ]
+  have hψ : ofSupportedInCLM ℝ hK ψ = φ :=
+    ofSupportedInCLM_of_support_subset ℝ hK φ _
   calc ‖T φ‖ = ‖T (ofSupportedInCLM ℝ hK ψ)‖ := by rw [hψ]
     -- `T'` is by definition `T` precomposed with the inclusion `ofSupportedInCLM ℝ hK`.
     _ = (normSeminorm ℝ F).comp T'.toLinearMap ψ := rfl

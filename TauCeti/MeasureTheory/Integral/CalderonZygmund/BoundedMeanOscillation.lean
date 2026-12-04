@@ -188,7 +188,6 @@ theorem setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_l
     ⨍⁻ x in closedBall c r, ‖T f x - ⨍ z in closedBall c r, T f z ∂μ‖ₑ ∂μ ≤
       2 * (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * eLpNorm f ∞ μ := by
   set M := eLpNorm (f : X → E) ∞ μ
-  have h5 : MeasurableSet (closedBall c (5 * r)) := measurableSet_closedBall
   -- A ball of measure `0` or `∞` has mean oscillation `0`.
   rcases eq_or_ne (μ (closedBall c r)) 0 with h0 | h0
   · simp [Measure.restrict_eq_zero.2 h0]
@@ -197,7 +196,7 @@ theorem setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_l
   -- Split `f = f₁ + f₂`, with `f₁ = f - f₂` supported on the enlarged ball and `f₂` vanishing
   -- there.
   obtain ⟨f₂, hf₂⟩ : ∃ f₂ : Lp E 2 μ, f₂ =ᵐ[μ] (closedBall c (5 * r))ᶜ.indicator f :=
-    ⟨_, ((Lp.memLp f).indicator h5.compl.nullMeasurableSet).coeFn_toLp⟩
+    ⟨_, ((Lp.memLp f).indicator measurableSet_closedBall.compl.nullMeasurableSet).coeFn_toLp⟩
   have hf₁ : ⇑(f - f₂) =ᵐ[μ] (closedBall c (5 * r)).indicator f := by
     filter_upwards [Lp.coeFn_sub f f₂, hf₂] with x h1 h2
     rw [h1, Pi.sub_apply, h2]
@@ -206,19 +205,18 @@ theorem setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_l
     have h := Lp.coeFn_add (T (f - f₂)) (T f₂)
     rwa [← map_add, sub_add_cancel] at h
   have hM₂ : ∀ᵐ y ∂μ, ‖f₂ y‖ₑ ≤ M := by
-    have hfM : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ M := by
-      rw [show M = eLpNormEssSup f μ from eLpNorm_exponent_top (Lp.aestronglyMeasurable f)]
-      exact ae_le_eLpNormEssSup
-    filter_upwards [hf₂, hfM] with y h1 h2
+    filter_upwards [hf₂, ae_le_eLpNormEssSup (f := f) (μ := μ)] with y h1 h2
     rw [h1]
-    exact (eNorm_indicator_le_eNorm_self _ _).trans h2
+    exact (eNorm_indicator_le_eNorm_self _ _).trans (h2.trans eLpNormEssSup_le_eLpNorm_top)
   have hvan : ∀ᵐ y ∂μ, y ∈ closedBall c (5 * r) → f₂ y = 0 := by
-    filter_upwards [hf₂] with y h hy
-    rw [h, indicator_of_notMem (notMem_compl_iff.2 hy)]
+    filter_upwards [hf₂] with y h hy using by rw [h, indicator_of_notMem (notMem_compl_iff.2 hy)]
   obtain ⟨a, ha⟩ := exists_ae_enorm_apply_sub_le_of_hormander T hK hB hrep hM₂ hr hvan h0
   have hloc : ∫⁻ x in closedBall c r, ‖T (f - f₂) x‖ₑ ∂μ ≤
-      D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ (closedBall c r) :=
-    by simpa using T.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le h5 hf₁ hD htop
+      D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ (closedBall c r) := by
+    refine (T.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le hf₁ hD).trans ?_
+    rw [ENNReal.toReal_ofNat]
+    gcongr
+    exact eLpNorm_mono_measure _ Measure.restrict_le_self
   -- Comparing `T f = T f₁ + T f₂` with the constant `a` bounds its mean oscillation.
   have hconst : ⨍⁻ x in closedBall c r, ‖T f x - a‖ₑ ∂μ ≤ (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M := by
     rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
@@ -233,9 +231,8 @@ theorem setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_l
       _ ≤ D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ (closedBall c r) + B * M * μ (closedBall c r) := by
           gcongr
       _ = (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M * μ (closedBall c r) := by ring
-  have : IsFiniteMeasure (μ.restrict (closedBall c r)) := isFiniteMeasure_restrict.2 htop
   have hint : IntegrableOn (T f) (closedBall c r) μ :=
-    ((Lp.memLp (T f)).restrict _).integrable one_le_two
+    have := isFiniteMeasure_restrict.2 htop; ((Lp.memLp (T f)).restrict _).integrable one_le_two
   calc ⨍⁻ x in closedBall c r, ‖T f x - ⨍ z in closedBall c r, T f z ∂μ‖ₑ ∂μ
       ≤ 2 * ⨍⁻ x in closedBall c r, ‖T f x - a‖ₑ ∂μ :=
         setLAverage_enorm_sub_setAverage_le hint _

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 public import Mathlib.CategoryTheory.EssentiallySmall
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi

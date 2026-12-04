@@ -176,7 +176,7 @@ theorem exists_isPretransitive_orbitRelQuotientSubgroupEquiv_iff (e : α ≃ β)
     (∃ H : Subgroup (Perm β),
       Quotient.mk'' H = e.permCongrHom.orbitRelQuotientSubgroupEquiv c ∧ IsPretransitive H β) ↔
       ∃ G : Subgroup (Perm α), Quotient.mk'' G = c ∧ IsPretransitive G α := by
-  induction c using Quotient.inductionOn' with
+  induction c using Quotient.inductionOn with
   | h G =>
     rw [MulEquiv.orbitRelQuotientSubgroupEquiv_mk, exists_isPretransitive_mk_iff,
       exists_isPretransitive_mk_iff, ← MulEquiv.toMonoidHom_eq_coe,

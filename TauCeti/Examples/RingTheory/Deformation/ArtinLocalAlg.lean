@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.ZMod.LocalRing
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 public import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Checks for the Artinian coefficient category

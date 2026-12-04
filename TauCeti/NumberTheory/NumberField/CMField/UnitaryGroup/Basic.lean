@@ -76,7 +76,8 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
-  place and at its conjugate.
+  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
+  one of them is integral exactly when the other is.
 * `TauCeti.finiteAdelicUnitaryGroup.ext_proj`: an element of `G_f` is determined by its
   components at the finite places.
 * `TauCeti.mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL`: `K₀ = G_f ∩ GL_n(Ô)`;
@@ -233,6 +234,25 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_apply (g : finiteAdelicUnitaryGr
         ((↑(finiteAdelicUnitaryGroup.proj E ι w g)⁻¹ : Matrix ι ι (w.adicCompletion E)) j i) := by
   rw [proj_conjPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply, ← map_inv,
     GeneralLinearGroup.map_apply, RingHom.coe_coe]
+
+/-- **Integrality at conjugate places.** For `g ∈ G_f` and a finite place `w`, the component
+`g_{conj w}` lies in `GL_n(𝒪_{conj w})` exactly when `g_w` lies in `GL_n(𝒪_w)`. -/
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g ∈
+        (GeneralLinearGroup.map (n := ι) (w.conjPlace.adicCompletionIntegers E).subtype).range ↔
+      finiteAdelicUnitaryGroup.proj E ι w g ∈
+        (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`.
+  have h := GeneralLinearGroup.map_mem_range_map_subtype_iff (n := ι)
+    (r := (w.adicCompletionIntegers E).toSubring)
+    (s := (w.conjPlace.adicCompletionIntegers E).toSubring)
+    (f := (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
+      w.adicCompletion E →+* w.conjPlace.adicCompletion E))
+    (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff _)
+    (g := finiteAdelicUnitaryGroup.proj E ι w g)
+  rw [proj_conjPlace]
+  exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
 
 /-- An element of `G_f` is determined by its components at the finite places. -/
 theorem finiteAdelicUnitaryGroup.ext_proj {g h : finiteAdelicUnitaryGroup E ι}
