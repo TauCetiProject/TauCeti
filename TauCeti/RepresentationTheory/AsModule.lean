@@ -175,6 +175,16 @@ instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
     IsArtinian k[G] ρ.asModule :=
   isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
 
+/-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
+`Representation.asModuleEquiv`. -/
+theorem _root_.Representation.asAlgebraHom_eq_conj_lsmul (ρ : _root_.Representation k G V)
+    (x : k[G]) :
+    ρ.asAlgebraHom x = ρ.asModuleEquiv.conj (Algebra.lsmul k k ρ.asModule x) := by
+  ext v
+  obtain ⟨y, rfl⟩ := ρ.asModuleEquiv.surjective v
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
+    _root_.Representation.asModuleEquiv_map_smul]
+
 /-- **Evaluation of the intertwining map attached to a `k[G]`-linear map.** This is the inverse
 direction of `Representation.IntertwiningMap.equivLinearMapAsModule_apply`, with the changes of
 underlying type made explicit by `Representation.asModuleEquiv`. -/
