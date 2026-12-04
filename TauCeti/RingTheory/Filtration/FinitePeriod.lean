@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.Filtration
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.RingTheory.Filtration
+import TauCeti.LinearAlgebra.End.ReduceModIdeal
 
 /-!
 # Endomorphisms of invertible finite period and the ideal-adic filtration
@@ -20,6 +21,11 @@ identity modulo an ideal `I`, `n - (1 + T + ⋯ + T ^ (n - 1))` raises the `I`-a
 On the image of `T - 1` this endomorphism is multiplication by `n`, so if `n` is invertible,
 the image belongs to every step of the filtration. In particular any scalar-valued evaluation
 over a Noetherian local ring is fixed by `T` if `T` is the identity modulo the maximal ideal.
+
+## References
+
+* J. S. Milne, *Abelian Varieties*, proof of Theorem IV.3.5,
+  for the related torsion reduction result.
 -/
 
 public section
@@ -37,29 +43,23 @@ lies in every step of the ideal-adic filtration if the period is a unit. -/
 theorem sub_mem_pow_smul_top_of_pow_eq_one (I : Ideal R) (T : Module.End R M) {n : ℕ}
     (hn : IsUnit (n : R)) (hper : T ^ n = 1)
     (hmod : ∀ x, T x - x ∈ I • (⊤ : Submodule R M)) (x : M) (k : ℕ) :
-    T x - x ∈ I ^ k • (⊤ : Submodule R M) := by
+    T x - x ∈ (I.stableFiltration (⊤ : Submodule R M)).N k := by
   let S : Module.End R M := ∑ i ∈ Finset.range n, T ^ i
   let D : Module.End R M := (n : R) • 1 - S
   have hS : S * (T - 1) = 0 := by
-    change (∑ i ∈ Finset.range n, T ^ i) * (T - 1) = 0
-    rw [geom_sum_mul, hper, sub_self]
-  have hpow (i : ℕ) (y : M) : (T ^ i) y - y ∈ I • (⊤ : Submodule R M) := by
-    induction i with
-    | zero => simp
-    | succ i hi =>
-      rw [pow_succ', mul_apply_eq_comp, ← sub_add_sub_cancel (T ((T ^ i) y)) ((T ^ i) y) y]
-      exact Submodule.add_mem _ (hmod _) hi
+    simp only [S, geom_sum_mul, hper, sub_self]
+  have hf : LinearMap.range (T - 1) ≤ I • ⊤ := by
+    rintro _ ⟨y, rfl⟩
+    simpa only [LinearMap.sub_apply, one_apply_eq_self] using hmod y
   have hD (y : M) : D y ∈ I • (⊤ : Submodule R M) := by
-    have heq : D y = ∑ i ∈ Finset.range n, (y - (T ^ i) y) := by
-      simp [D, S, Finset.sum_sub_distrib, nsmul_eq_mul, Nat.cast_smul_eq_nsmul]
-    rw [heq]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    simpa only [neg_sub] using Submodule.neg_mem _ (hpow i y)
+    simpa only [D, S, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, neg_sub]
+      using Submodule.neg_mem _ (T.geom_sum_apply_sub_smul_mem I n hf y)
   have hDy : D (T x - x) = (n : R) • (T x - x) := by
     have hsx := congrArg (fun F : Module.End R M ↦ F x) hS
-    change S ((T - 1) x) = 0 at hsx
-    change S (T x - x) = 0 at hsx
+    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
+      LinearMap.zero_apply] at hsx
     simp [D, hsx]
+  simp only [Ideal.stableFiltration_N]
   induction k with
   | zero => simp
   | succ k hk =>
@@ -88,7 +88,7 @@ theorem comp_eq_of_pow_eq_one_of_sub_mem_maximalIdeal_smul_top
     have hk : T x - x ∈ I ^ k • (⊤ : Submodule R M) :=
       sub_mem_pow_smul_top_of_pow_eq_one I T hn hper hmod x k
     have hk' := Submodule.smul_top_le_comap_smul_top (I ^ k) e hk
-    change e (T x - x) ∈ I ^ k • (⊤ : Submodule R R) at hk'
+    rw [Submodule.mem_comap] at hk'
     rwa [← Ideal.one_eq_top, Ideal.smul_eq_mul, mul_one] at hk'
   rw [I.iInf_pow_eq_bot_of_isLocalRing (IsLocalRing.maximalIdeal.isMaximal R).ne_top] at hx
   simpa only [comp_apply, map_sub, Submodule.mem_bot, sub_eq_zero] using hx

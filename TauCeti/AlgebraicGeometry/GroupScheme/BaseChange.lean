@@ -181,11 +181,13 @@ noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
   (baseChangePointMulEquiv s G _).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
 
 /-- The section equivalence projects the point along the first pullback projection. -/
+@[simp]
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
   have h := baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P
   unfold baseChangeSectionMulEquiv
+  -- The Yoneda group isomorphism precomposes by the identity on the underlying scheme.
   change 𝟙 Y ≫ (baseChangePointMulEquiv s G (𝟙_ (Over Y)) P).left = _
   simpa only [Category.id_comp] using h
 

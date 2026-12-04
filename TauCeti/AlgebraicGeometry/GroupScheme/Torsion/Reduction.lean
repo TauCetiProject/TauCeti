@@ -49,19 +49,16 @@ private theorem translationEnd_asHom (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
 private theorem translationEnd_periodic (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) (n : ℕ)
     (hx : x ^ n = 1) : translationEnd x ^ n = 1 := by
   have hone : translationEnd (G := G) 1 = 1 := by
-    apply (End.homEquiv (X := G.left)).injective
-    change (translationEnd (G := G) 1).asHom = 𝟙 _
-    simp [translationEnd_asHom, leftTranslation_hom, MonObj.comp_one]
+    apply End.ext
+    rw [translationEnd_asHom, End.one_asHom, leftTranslation_one_hom, Over.id_left]
   have h (k : ℕ) : translationEnd x ^ k = translationEnd (x ^ k) := by
     induction k with
     | zero => simp [hone]
     | succ k ih =>
       rw [pow_succ, ih, pow_succ]
-      apply (End.homEquiv (X := G.left)).injective
-      change ((leftTranslation x).hom ≫ (leftTranslation (x ^ k)).hom).left =
-        (leftTranslation (x ^ k * x)).hom.left
-      rw [comp_leftTranslation_hom]
-      simp [leftTranslation_hom, MonObj.comp_mul, mul_assoc]
+      apply End.ext
+      rw [End.mul_asHom, translationEnd_asHom, translationEnd_asHom, translationEnd_asHom,
+        ← Over.comp_left, leftTranslation_hom_comp_leftTranslation_hom]
   rw [h, hx, hone]
 
 section LocalRing
@@ -104,7 +101,7 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one [IsNoetherianRing R]
 
 /-- The order of a torsion point reducing to the identity is a power of the residue characteristic
 exponent. Exponent one gives triviality of the torsion in residue characteristic zero. -/
-theorem torsionReductionKernel_pPrimary (G : Over (Spec (.of R))) [GrpObj G]
+theorem exists_orderOf_eq_pow_of_reductionHom_eq_one (G : Over (Spec (.of R))) [GrpObj G]
     [IsNoetherianRing R] (p : ℕ) [hκ : ExpChar (IsLocalRing.ResidueField R) p]
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) (hP : IsOfFinOrder P) (hred : reductionHom G P = 1) :
     ∃ m : ℕ, orderOf P = p ^ m := by
@@ -123,8 +120,7 @@ theorem torsionReductionKernel_pPrimary (G : Over (Spec (.of R))) [GrpObj G]
   let Q := P ^ (orderOf P / q)
   have hQ : orderOf Q = q := orderOf_pow_orderOf_div hpos hqd
   have hQred : reductionHom G Q = 1 := by
-    change reductionHom G (P ^ (orderOf P / q)) = 1
-    rw [map_pow, hred, one_pow]
+    simp only [Q, map_pow, hred, one_pow]
   have hQpow : Q ^ q = 1 := hQ ▸ pow_orderOf_eq_one Q
   have hQone := eq_one_of_reductionHom_eq_one_of_pow_eq_one hu hQred hQpow
   exact hq.ne_one (hQ.symm.trans (orderOf_eq_one_iff.mpr hQone))

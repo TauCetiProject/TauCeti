@@ -91,6 +91,18 @@ theorem comp_leftTranslation_hom {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
     f ≫ (leftTranslation x).hom = (toUnit Y ≫ x) * f := by
   simp [leftTranslation_hom, MonObj.comp_mul]
 
+/-- Left translation by the identity point is the identity morphism. -/
+@[simp]
+theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G := by
+  simp [leftTranslation_hom, MonObj.comp_one]
+
+/-- Translating first by `x` and then by `y` is translation by `y * x`. -/
+@[reassoc]
+theorem leftTranslation_hom_comp_leftTranslation_hom (x y : 𝟙_ C ⟶ G) :
+    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom := by
+  rw [comp_leftTranslation_hom]
+  simp [leftTranslation_hom, MonObj.comp_mul, _root_.mul_assoc]
+
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :

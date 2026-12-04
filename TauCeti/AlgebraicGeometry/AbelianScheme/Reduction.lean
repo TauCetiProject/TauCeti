@@ -18,6 +18,12 @@ integral points by properness. Restricting the extension to the special fibre de
 homomorphism between the point groups of the two base-changed abelian schemes. Over a
 Noetherian valuation ring, this homomorphism is injective on the torsion killed by an
 invertible integer.
+
+## References
+
+* AxiomMath, *Mordell*, `Mordell/AbelianVariety/Reduction/Basic.lean` and
+  `Mordell/AbelianVariety/Reduction/Torsion.lean` at commit
+  `5678849972bbad0fb58362c61b553f413a33c86a`, for the reduction map and torsion statement.
 -/
 
 public section
@@ -68,16 +74,11 @@ theorem fractionRingReductionHom_injOn_torsion [IsNoetherianRing R] {n : ℕ}
     Set.InjOn (A.fractionRingReductionHom K) {P | P ^ n = 1} := by
   let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let Aη := A.baseChange s
   let e := sectionEquiv A s
-  let : IsCommMonObj Aη.toOver :=
-    inferInstanceAs (IsCommMonObj Aη.toAbelianVariety.toOver)
+  let := (A.baseChange s).isCommMonObj_toOver
   intro P hP Q hQ hred
-  change P ^ n = 1 at hP
-  change Q ^ n = 1 at hQ
-  have hc : Commute P Q := by
-    change Commute (M := 𝟙_ (Over (Spec (.of K))) ⟶ Aη.toOver) P Q
-    exact Commute.all _ _
+  simp only [Set.mem_ofPred_eq] at hP hQ
+  have hc : Commute P Q := Commute.all _ _
   have heP : e P ^ n = 1 := (map_pow e P n).symm.trans
     ((congrArg e hP).trans (map_one e))
   have heQ : e Q ^ n = 1 := (map_pow e Q n).symm.trans
