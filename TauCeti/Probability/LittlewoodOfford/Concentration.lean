@@ -9,7 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Probability.Independence.CharacteristicFunction
-import TauCeti.Analysis.Bochner.Gaussian.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.GaussianSmoothing
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
@@ -142,15 +143,8 @@ theorem isProbabilityMeasure_lazySymmetrization (ν : Measure ℂ) [IsProbabilit
 theorem charFun_lazySymmetrization (ν : Measure ℂ) [IsFiniteMeasure ν] {μ : ℝ≥0}
     (hμ : μ ≤ 2) (t : ℂ) :
     charFun (lazySymmetrization ν μ) t = ((1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 : ℝ) : ℂ) := by
-  have hint (m : Measure ℂ) [IsFiniteMeasure m] :
-      Integrable (fun x : ℂ ↦ cexp (⟪x, t⟫ * I)) m :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop)
-      (ae_of_all _ fun x ↦ (norm_exp_ofReal_mul_I _).le)
-  rw [lazySymmetrization, charFun_apply, integral_add_measure (hint _) (hint _),
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure, integral_dirac, ← charFun_apply,
-    charFun_map_sub_prod, mul_conj, normSq_eq_norm_sq, NNReal.smul_def, NNReal.smul_def,
+  simp [lazySymmetrization_def, charFun_map_sub_prod, mul_conj, normSq_eq_norm_sq,
     NNReal.coe_sub ((div_le_one two_pos).2 hμ)]
-  simp
 
 /-- The small ball probability `p_{r,x}(v) = sup_z P(W_x(v) ∈ B(z, r))` of the random walk with
 weights `v` and steps of law `ν`, at radius `r`. -/
@@ -231,7 +225,9 @@ private theorem integrable_prod_factor_mul (ν : Measure ℂ) [IsProbabilityMeas
     (hμ : μ ≤ 2) (v : ι → ℂ) : Integrable fun ξ : ℂ ↦
       (∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *
         rexp (-π * ‖ξ‖ ^ 2) := by
-  refine (integrable_exp_neg_mul_sq_norm pi_pos).bdd_mul (c := 1)
+  have hG : Integrable fun ξ : ℂ ↦ rexp (-π * ‖ξ‖ ^ 2) := by
+    simpa using integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := ℂ) pi_pos 0
+  refine hG.bdd_mul (c := 1)
     (Finset.measurable_prod _ fun _ _ ↦ measurable_const.add (measurable_const.mul
       ((measurable_charFun.comp (measurable_const_mul _)).norm.pow_const 2))).aestronglyMeasurable
     (ae_of_all _ fun ξ ↦ ?_)

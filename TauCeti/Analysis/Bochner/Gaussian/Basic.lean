@@ -45,8 +45,7 @@ form then follows on that same generality through
 * `TauCeti.continuous_cexp_neg_mul_sq_norm`: `a ↦ exp (-c‖a‖²)` is continuous.
 * `TauCeti.tendsto_cexp_neg_mul_sq_norm`: `exp (-c‖a‖²) → 1` as `c → 0`.
 * `TauCeti.integrable_cexp_neg_mul_sq_norm`: on a finite-dimensional space,
-  `a ↦ exp (-c‖a‖²)` is integrable for `c > 0`; `TauCeti.integrable_exp_neg_mul_sq_norm` is
-  its real-valued form.
+  `a ↦ exp (-c‖a‖²)` is integrable for `c > 0`.
 * `TauCeti.isPositiveDefinite_cexp_neg_sq_norm`: `a ↦ exp (-‖a‖²)` is positive definite.
 * `TauCeti.posSemidef_cexp_neg_sq_norm`: `(a, b) ↦ exp (-‖a - b‖²)` is a positive-definite
   kernel.
@@ -103,13 +102,6 @@ theorem integrable_cexp_neg_mul_sq_norm {c : ℝ} (hc : 0 < c) :
     ← Complex.ofReal_neg, neg_mul] using
     GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := V) (b := (c : ℂ))
       (by simpa using hc) 0 (0 : V)
-
-/-- The real Gaussian `a ↦ exp (-c‖a‖²)` is integrable on a finite-dimensional real
-inner-product space for every `c > 0`: the real part of `integrable_cexp_neg_mul_sq_norm`. -/
-theorem integrable_exp_neg_mul_sq_norm {c : ℝ} (hc : 0 < c) :
-    Integrable fun a : V => Real.exp (-c * ‖a‖ ^ 2) := by
-  simpa only [← Complex.ofReal_neg, RCLike.re_to_complex, Complex.exp_ofReal_re, neg_mul] using
-    (integrable_cexp_neg_mul_sq_norm (V := V) hc).re
 
 /-- The characteristic function of the standard Gaussian measure on `V`, with its argument
 rescaled by `√(2c)`, is the Gaussian `a ↦ exp (-c‖a‖²)`. -/

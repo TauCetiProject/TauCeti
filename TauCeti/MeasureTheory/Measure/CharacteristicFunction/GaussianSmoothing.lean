@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import TauCeti.Analysis.Bochner.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 
 /-!
 # Gaussian smoothing of a finite measure through its characteristic function
@@ -85,8 +85,9 @@ theorem ofReal_integral_exp_neg_pi_mul_sq_norm_sub (ρ : Measure V) [IsFiniteMea
         rexp (-π * ‖ξ‖ ^ 2) := by
   have hF : Integrable (Function.uncurry fun (w ξ : V) ↦
       cexp ((2 * π * ⟪w - z, ξ⟫ : ℝ) * I) * rexp (-π * ‖ξ‖ ^ 2)) (ρ.prod volume) := by
-    refine ((integrable_const (1 : ℝ)).mul_prod
-      (TauCeti.integrable_exp_neg_mul_sq_norm pi_pos)).mono' (by fun_prop) (ae_of_all _ fun p ↦ ?_)
+    have hG : Integrable fun ξ : V ↦ rexp (-π * ‖ξ‖ ^ 2) := by
+      simpa using TauCeti.integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := V) pi_pos 0
+    refine ((integrable_const (1 : ℝ)).mul_prod hG).mono' (by fun_prop) (ae_of_all _ fun p ↦ ?_)
     rw [Function.uncurry_apply_pair, norm_mul, norm_exp_ofReal_mul_I, norm_real,
       Real.norm_of_nonneg (exp_pos _).le, one_mul]
   calc ((∫ w, rexp (-π * ‖w - z‖ ^ 2) ∂ρ : ℝ) : ℂ)
