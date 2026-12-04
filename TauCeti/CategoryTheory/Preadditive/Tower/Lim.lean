@@ -200,6 +200,7 @@ lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDiff
 
 /-- The morphism induced on `lim` by an integer multiple of a morphism of towers is that multiple
 of the induced morphism. -/
+@[simp]
 lemma towerLimMap_zsmul [HasKernel F.towerDifference] [HasKernel G.towerDifference]
     (k : ℤ) (α : F ⟶ G) : towerLimMap (k • α) = k • towerLimMap α := by
   ext
@@ -207,6 +208,7 @@ lemma towerLimMap_zsmul [HasKernel F.towerDifference] [HasKernel G.towerDifferen
 
 /-- The morphism induced on `lim¹` by an integer multiple of a morphism of towers is that multiple
 of the induced morphism. -/
+@[simp]
 lemma towerLimOneMap_zsmul [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
     (k : ℤ) (α : F ⟶ G) : towerLimOneMap (k • α) = k • towerLimOneMap α := by
   refine coequalizer.hom_ext ?_
