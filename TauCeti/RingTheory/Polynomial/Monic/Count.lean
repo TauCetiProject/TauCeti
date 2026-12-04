@@ -42,6 +42,10 @@ their values.
   polynomials of degree `r` over a finite field are not squarefree.
 * `TauCeti.Polynomial.toFinset_setOf_monic_natDegree_eq_zero`: `1` is the only monic polynomial
   of degree `0`.
+* `TauCeti.Polynomial.sum_comp_monic_natDegree_eq_smul_sum`: if translating by polynomials of
+  degree `< n` moves a statistic `f` of the monic polynomials of degree `n` over a finite ring
+  with `q` elements by every element of a group with `q ^ m` elements, then a sum of a function
+  of `f` is `q ^ (n - m)` times the sum over the group.
 * `TauCeti.Polynomial.sum_comp_eval_monic_natDegree_eq_smul_sum`,
   `TauCeti.Polynomial.sum_comp_eval_eval_monic_natDegree_eq_smul_sum`: over a finite commutative
   ring with `q` elements, a sum over the monic polynomials `g` of degree `n` of a function of
@@ -145,13 +149,15 @@ theorem toFinset_setOf_monic_natDegree_eq_zero (R : Type*) [Semiring R] [Finite 
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_singleton]
   exact ⟨fun h ↦ h.1.natDegree_eq_zero.1 h.2, by rintro rfl; simp⟩
 
-variable {R : Type*} [CommRing R] [Nontrivial R] [Fintype R]
+section Ring
+
+variable {R : Type*} [Ring R] [Nontrivial R] [Fintype R]
 
 /-- Let `f` map the monic polynomials of degree `n` to a group `β` with `q ^ m` elements, and
 suppose that translating by `ℓ b`, of degree `< n`, moves the values of `f` by `b`. Then every
 fibre of `f` has `q ^ (n - m)` elements, so a sum over the monic polynomials of a function of `f`
 is `q ^ (n - m)` times the sum over `β`. -/
-private theorem sum_comp_monic_natDegree_eq_smul_sum {β M : Type*} [Fintype β] [AddCommGroup β]
+theorem sum_comp_monic_natDegree_eq_smul_sum {β M : Type*} [Fintype β] [AddCommGroup β]
     [AddCommMonoid M] {n m : ℕ} (hm : Fintype.card β = Fintype.card R ^ m)
     (hmn : m ≤ n) (f : R[X] → β) (ℓ : β → R[X]) (hℓ : ∀ b, (ℓ b).degree < n)
     (hf : ∀ b g, f (g + ℓ b) = f g + b) (hℓneg : ∀ b, ℓ (-b) = -ℓ b) (φ : β → M) :
@@ -184,6 +190,10 @@ private theorem sum_comp_monic_natDegree_eq_smul_sum {β M : Type*} [Fintype β]
   rw [← sum_fiberwise S f (fun g ↦ φ (f g)), smul_sum]
   refine sum_congr rfl fun b _ ↦ ?_
   rw [sum_congr rfl fun g hg ↦ by rw [(mem_filter.1 hg).2], sum_const, hfib, hk]
+
+end Ring
+
+variable {R : Type*} [CommRing R] [Nontrivial R] [Fintype R]
 
 /-- **Equidistribution of the value at a point.** For `n ≥ 1`, as `g` runs over the `q ^ n` monic
 polynomials of degree `n` over a finite commutative ring with `q` elements, the value `g(x)` takes

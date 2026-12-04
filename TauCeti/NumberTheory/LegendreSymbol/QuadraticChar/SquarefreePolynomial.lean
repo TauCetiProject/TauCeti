@@ -45,6 +45,8 @@ language of generating functions, `∑ S_n u ^ n` is `(1 - q u²) / (1 - u²)` f
 
 ## Main results
 
+* `TauCeti.Polynomial.sum_quadraticChar_eval_sq_monic`: the sums of `χ(g(x)) ^ 2` over all monic
+  polynomials `g` of a positive degree.
 * `TauCeti.Polynomial.sum_quadraticChar_eval_monicSquarefree_of_even`,
   `TauCeti.Polynomial.sum_quadraticChar_eval_monicSquarefree_of_odd`: the sums of `χ(d(x))`, in
   odd characteristic.
@@ -68,9 +70,10 @@ namespace TauCeti.Polynomial
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
-/-- The squares `χ(g(x)) ^ 2` sum to `q ^ n (q - 1)` over the monic polynomials `g` of degree
-`n + 1`, by equidistribution of `g(x)`. -/
-private theorem sum_quadraticChar_eval_sq_monic (x : K) (n : ℕ) :
+/-- **Monic polynomials not vanishing at a point.** Over a finite field `K` with `q` elements, the
+squares `χ(g(x)) ^ 2` sum to `q ^ n (q - 1)` over the monic polynomials `g` of degree `n + 1`, by
+equidistribution of `g(x)`. -/
+theorem sum_quadraticChar_eval_sq_monic (x : K) (n : ℕ) :
     ∑ g ∈ (finite_setOf_monic_natDegree_eq K (n + 1)).toFinset, quadraticChar K (g.eval x) ^ 2 =
       (Fintype.card K : ℤ) ^ n * (Fintype.card K - 1) := by
   rw [sum_comp_eval_monic_natDegree_eq_smul_sum (by omega) x (quadraticChar K · ^ 2),
