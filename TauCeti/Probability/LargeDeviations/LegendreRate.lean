@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.Conjugate
 public import TauCeti.Probability.LargeDeviations.Basic
 import Mathlib.Analysis.Convex.Integral
@@ -52,6 +53,8 @@ vanishes at the mean, by Jensen's inequality.
 * `MeasureTheory.Measure.lowerSemicontinuous_legendreRate_logMGF`,
   `MeasureTheory.Measure.isGoodRateFunction_legendreRate_logMGF`: these facts for the Cramér rate
   `legendreRate ν.logMGF`.
+* `MeasureTheory.Measure.logMGF_lt_top_iff`, `MeasureTheory.Measure.logMGF_eq_cgf`: `ν.logMGF t`
+  is finite exactly when `exp ⟪t, ·⟫` is integrable, and is then Mathlib's real `cgf`.
 * `MeasureTheory.Measure.inner_integral_le_logMGF`,
   `MeasureTheory.Measure.legendreRate_logMGF_integral`: Jensen's inequality
   `⟪t, m⟫ ≤ ν.logMGF t` at the mean `m` of an integrable probability law, so that its Cramér
@@ -236,6 +239,40 @@ theorem logMGF_ne_bot [NeZero ν] (t : E) : ν.logMGF t ≠ ⊥ := by
     exact (Real.exp_pos _).not_ge hx
   exact NeZero.ne ν (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 hfalse))
 
+/-- The logarithmic moment generating function is finite at `t` exactly when `exp ⟪t, ·⟫` is
+integrable. -/
+theorem logMGF_lt_top_iff {t : E} :
+    ν.logMGF t < ⊤ ↔ Integrable (fun x ↦ Real.exp ⟪t, x⟫) ν := by
+  rw [Integrable, and_iff_right (by fun_prop),
+    hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), lt_top_iff_ne_top,
+    lt_top_iff_ne_top, logMGF_def, Ne, ENNReal.log_eq_top_iff]
+
+/-- The logarithmic moment generating function is `⊤` at `t` exactly when `exp ⟪t, ·⟫` is not
+integrable. -/
+theorem logMGF_eq_top_iff {t : E} :
+    ν.logMGF t = ⊤ ↔ ¬Integrable (fun x ↦ Real.exp ⟪t, x⟫) ν := by
+  rw [← logMGF_lt_top_iff, lt_top_iff_ne_top, not_not]
+
+omit [OpensMeasurableSpace E] in
+/-- Where `exp ⟪t, ·⟫` is integrable for a nonzero measure, the logarithmic moment generating
+function is Mathlib's real cumulant generating function of `⟪t, ·⟫` at `1`. -/
+theorem logMGF_eq_cgf [NeZero ν] {t : E} (ht : Integrable (fun x ↦ Real.exp ⟪t, x⟫) ν) :
+    ν.logMGF t = ProbabilityTheory.cgf (fun x ↦ ⟪t, x⟫) ν 1 := by
+  have ht' : Integrable (fun x ↦ Real.exp (1 * ⟪t, x⟫)) ν := by simpa using ht
+  rw [logMGF_def, ← ofReal_integral_eq_lintegral_ofReal ht
+    (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), ProbabilityTheory.cgf,
+    ← ENNReal.log_ofReal_of_pos (ProbabilityTheory.mgf_pos' (NeZero.ne ν) ht'),
+    ProbabilityTheory.mgf]
+  simp only [one_mul]
+
+/-- On the real line, where `exp (t * ·)` is integrable for a nonzero measure, the logarithmic
+moment generating function is Mathlib's cumulant generating function `cgf id μ t`. -/
+theorem logMGF_eq_cgf_id {μ : Measure ℝ} [NeZero μ] {t : ℝ}
+    (ht : Integrable (fun x ↦ Real.exp (t * x)) μ) :
+    μ.logMGF t = ProbabilityTheory.cgf id μ t := by
+  rw [logMGF_eq_cgf (by simpa [RCLike.inner_apply, mul_comm] using ht)]
+  simp [ProbabilityTheory.cgf, ProbabilityTheory.mgf, RCLike.inner_apply, mul_comm]
+
 variable (ν) in
 /-- The logarithmic moment generating function has a convex real epigraph: by Hölder's
 inequality, `∫ exp ⟪a t + b s, x⟫ ≤ (∫ exp ⟪t, x⟫)^a (∫ exp ⟪s, x⟫)^b` for `a + b = 1`. -/
@@ -288,7 +325,7 @@ theorem isGoodRateFunction_legendreRate_logMGF [FiniteDimensional ℝ E] (ν : M
     IsGoodRateFunction (legendreRate ν.logMGF) :=
   isGoodRateFunction_legendreRate h0
 
-variable [OpensMeasurableSpace E] [CompleteSpace E] {ν : Measure E} [IsProbabilityMeasure ν]
+variable [CompleteSpace E] {ν : Measure E} [IsProbabilityMeasure ν]
 
 /-- **Jensen's inequality** for the logarithmic moment generating function: for an integrable
 probability law with mean `m`, `⟪t, m⟫ ≤ ν.logMGF t`. -/
@@ -297,8 +334,10 @@ theorem inner_integral_le_logMGF (hν : Integrable id ν) (t : E) :
   rw [coe_le_logMGF_iff]
   by_cases htop : ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν = ⊤
   · simp [htop]
+  -- `exp ⟪t, ·⟫` is a.e. strongly measurable since `id` is, and has finite integral.
   have hint : Integrable (fun x ↦ Real.exp ⟪t, x⟫) ν :=
-    ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2
+    ⟨(Real.continuous_exp.comp (continuous_const.inner continuous_id)).comp_aestronglyMeasurable
+      hν.1, (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2
       (lt_top_iff_ne_top.2 htop)⟩
   have hJ : Real.exp (∫ x, ⟪t, x⟫ ∂ν) ≤ ∫ x, Real.exp ⟪t, x⟫ ∂ν :=
     convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ

@@ -10,11 +10,14 @@ public import TauCeti.Probability.LargeDeviations.LegendreRate
 /-!
 # Chernoff's bound for sample means
 
-For an integrable probability law `ν` on the real line, the exponential Markov inequality
-`MeasureTheory.Measure.sampleMeanLaw_Ici_mul_le` gives Chernoff's bound
-`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le`: for `x` above the mean and every `n`,
-`(n+1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x`, where `M_n` is the mean of `n + 1`
-independent observations.
+For a probability law `ν` on the real line, let `M_n` be the mean of `n + 1` independent
+observations. The exponential Markov inequality `MeasureTheory.Measure.sampleMeanLaw_Ici_mul_le`
+gives Chernoff's bound at a fixed slope,
+`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le_of_logMGF_le`: for `t ≥ 0` with
+`ν.logMGF t ≤ r`, `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. Optimizing over `t`, with Jensen's
+inequality for negative slopes, gives Chernoff's bound
+`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le`: for an integrable `ν`, `x` above the mean and
+every `n`, `(n+1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x`.
 
 The Chernoff argument follows `CKMA.logProbabilityRate_Ici_le` in lean-CKMA
 (<https://github.com/bjbraams/lean-CKMA>), file `CKMA/Probability/LargeDeviations/Cramer.lean`,
@@ -59,6 +62,28 @@ theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t
         rw [← logMGF_def, Nat.cast_add_one, logMGF_sampleMeanLaw_smul, ENNReal.log_pow]
         simp [logMGF_def, RCLike.inner_apply, mul_comm]
 
+/-- **Chernoff's bound at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then the mean `M_n`
+of `n + 1` independent observations from `ν` satisfies `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/
+theorem log_sampleMeanLaw_Ici_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    {t r : ℝ} (ht : 0 ≤ t) (hr : ν.logMGF t ≤ r) (x : ℝ) (n : ℕ) :
+    ENNReal.log (ν.sampleMeanLaw n (Ici x)) ≤ ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) := by
+  have hM : ∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν ≤ ENNReal.ofReal (Real.exp r) := by
+    simpa [RCLike.inner_apply, mul_comm] using (logMGF_le_coe_iff t r).1 hr
+  -- The exponential Markov inequality: `P(M_n ≥ x) ≤ exp ((n + 1) r - t (n + 1) x)`.
+  have hP : ν.sampleMeanLaw n (Ici x) ≤
+      ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x))) := by
+    rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos _),
+      ENNReal.le_div_iff_mul_le (by simp [Real.exp_pos]) (by simp)]
+    refine (sampleMeanLaw_Ici_mul_le ν ht x n).trans ?_
+    calc (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1)
+        ≤ ENNReal.ofReal (Real.exp r) ^ (n + 1) := by gcongr
+      _ = ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r)) := by
+        rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+  refine (ENNReal.log_monotone hP).trans_eq ?_
+  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
+  congr 1
+  ring
+
 /-- **Chernoff's bound.** For an integrable probability law `ν` on `ℝ` and `x` at least its mean,
 the mean `M_n` of `n + 1` independent observations satisfies
 `(n + 1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x` for every `n`. -/
@@ -86,30 +111,12 @@ theorem log_sampleMeanLaw_Ici_le (ν : Measure ℝ) [IsProbabilityMeasure ν] (h
       exact le_top
     set r := (ν.logMGF t).toReal
     have hr : ν.logMGF t = r := (EReal.coe_toReal hlt.ne (logMGF_ne_bot t)).symm
-    have hM : ∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν ≤ ENNReal.ofReal (Real.exp r) := by
-      simpa [RCLike.inner_apply, mul_comm] using (logMGF_le_coe_iff t r).1 hr.le
-    -- Chernoff: `P(M_n ≥ x) ≤ exp ((n + 1) r - t (n + 1) x)`.
-    have hP : sampleMeanLaw ν n (Ici x) ≤
-        ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x))) := by
-      rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos _),
-        ENNReal.le_div_iff_mul_le (by simp [Real.exp_pos]) (by simp)]
-      refine (sampleMeanLaw_Ici_mul_le ν ht x n).trans ?_
-      calc (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1)
-          ≤ ENNReal.ofReal (Real.exp r) ^ (n + 1) := by gcongr
-        _ = ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r)) := by
-          rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-    have hlog : ENNReal.log (sampleMeanLaw ν n (Ici x)) ≤
-        ((((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x) : ℝ) : EReal) :=
-      (ENNReal.log_monotone hP).trans_eq (by
-        rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp])
     rw [hr, ← EReal.coe_sub, ← EReal.coe_neg, neg_sub]
     calc ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (sampleMeanLaw ν n (Ici x))
-        ≤ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
-            ((((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x) : ℝ) : EReal) :=
-          mul_le_mul_of_nonneg_left hlog (EReal.coe_nonneg.2 (by positivity))
+        ≤ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) :=
+          mul_le_mul_of_nonneg_left (log_sampleMeanLaw_Ici_le_of_logMGF_le ν ht hr.le x n)
+            (EReal.coe_nonneg.2 (by positivity))
       _ = ((r - x * t : ℝ) : EReal) := by
-          rw [← EReal.coe_mul]
-          congr 1
-          field_simp
+          rw [← EReal.coe_mul, inv_mul_cancel_left₀ (by positivity), mul_comm x t]
 
 end MeasureTheory.Measure
