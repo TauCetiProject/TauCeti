@@ -116,8 +116,8 @@ theorem exists_volume_lt_maximalFunction_inter_ball_le_of_forall_energyFormH1_in
   have hball2 : ball x (2 * r) ⊆ ball x₀ R := ball_subset_ball' (by linarith)
   have hyR : y ∈ ball x₀ R := hball2 (ball_subset_ball (by linarith) hy)
   have hgv : MemLp (fun z => W1p.gradient v z) 2 (volume.restrict (ball x₀ R)) := Lp.memLp _
-  have hvavg := setAverage_norm_sq_le_of_maximalFunction_le volume (s := univ) (subset_univ _)
-    hyR ht hF hgv (by simpa only [indicator_univ] using hFy) hη1 hcomp
+  have hvavg := setAverage_norm_sq_le_of_maximalFunction_le volume (η := 1) (subset_univ _) hyR
+    ht hF hgv (by simpa only [indicator_univ] using hFy) (hcomp.trans (by gcongr))
   rw [finrank_euclideanSpace] at hvavg
   -- On the balls `B(z, ρ)`, `z ∈ B(x, r)`, `ρ < r`, the decay estimate controls `‖∇v‖²`.
   have hsmall : ∀ z ∈ ball x r, ∀ ρ, 0 < ρ → ρ < r →
@@ -128,10 +128,11 @@ theorem exists_volume_lt_maximalFunction_inter_ball_le_of_forall_energyFormH1_in
     have hsub : ball z ρ ⊆ ball x₀ R := ball_subset_ball' (by linarith [mem_ball.1 hz4])
     have hzρ := (hdec (U := ⟨ball x₀ R, isOpen_ball⟩) hA hA' hν hH subset_rfl hv0 hv hz4 hρ
       (hρr.le.trans hrR)).trans (mul_le_mul_of_nonneg_left hvavg hC.le)
-    exact setLIntegral_enorm_rpow_le_of_setAverage_le zero_le_two measure_ball_lt_top.ne
+    refine (setLIntegral_enorm_rpow_le_of_setAverage_le zero_le_two measure_ball_lt_top.ne
       (by simpa only [Real.rpow_two] using
         IntegrableOn.mono_set (hgv.integrable_norm_pow two_ne_zero) hsub)
-      ht (by simpa only [Real.rpow_two, mul_assoc] using hzρ)
+      (by simpa only [Real.rpow_two] using hzρ)).trans_eq ?_
+    rw [← mul_assoc C, ENNReal.ofReal_mul' ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ht]
   -- Where `f > N t`, the maximal function of the comparison error exceeds `t`.
   have hS := setOf_lt_maximalFunction_inter_ball_subset volume
     (g := fun z => W1p.gradient v z) one_le_two hball2 (Lp.aestronglyMeasurable _) hy hFy hsmall

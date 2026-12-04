@@ -18,8 +18,8 @@ otherwise. This passes pointwise estimates to averages.
 In particular `⨍_s ‖g‖² ≤ 2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)` for `f` and `g` in `L²` on `s`
 (`TauCeti.setAverage_norm_sq_le_two_mul_add`).
 
-A bound `a t` on the average of `‖h‖ ^ k`, `k ≥ 0`, over a set of finite measure, with `t` finite,
-bounds the integral of `‖h‖ₑ ^ k` there by `μ s · a t`
+A bound `b` on the average of `‖h‖ ^ k`, `k ≥ 0`, over a set of finite measure bounds the integral
+of `‖h‖ₑ ^ k` there by `μ s · b`
 (`TauCeti.setLIntegral_enorm_rpow_le_of_setAverage_le`).
 
 The average of a nonnegative function integrable on `t` over a subset `s ⊆ t` is at most
@@ -64,18 +64,15 @@ theorem setAverage_norm_sq_le_two_mul_add {X E : Type*} [MeasurableSpace X] [Nor
     (ae_of_all _ fun x =>
       (pow_le_pow_left₀ (norm_nonneg _) (norm_le_norm_add_norm_sub (f x) (g x)) 2).trans add_sq_le)
 
-/-- A bound `⨍_s ‖h‖ᵏ ≤ a t` on the mean of `‖h‖ ^ k`, for `k ≥ 0`, `‖h‖ ^ k` integrable on a set
-`s` of finite measure, and `t` finite, bounds the integral of `‖h‖ₑ ^ k` over `s` by
-`μ s · a t`. -/
+/-- A bound `⨍_s ‖h‖ᵏ ≤ b` on the mean of `‖h‖ ^ k`, for `k ≥ 0` and `‖h‖ ^ k` integrable on a
+set `s` of finite measure, bounds the integral of `‖h‖ₑ ^ k` over `s` by `μ s · b`. -/
 theorem setLIntegral_enorm_rpow_le_of_setAverage_le {X E : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup E] {μ : Measure X} {s : Set X} {h : X → E} {k a : ℝ} {t : ℝ≥0∞}
-    (hk : 0 ≤ k) (hs : μ s ≠ ∞) (hi : IntegrableOn (fun x => ‖h x‖ ^ k) s μ) (ht : t ≠ ∞)
-    (ha : ⨍ x in s, ‖h x‖ ^ k ∂μ ≤ a * t.toReal) :
-    ∫⁻ x in s, ‖h x‖ₑ ^ k ∂μ ≤ μ s * (ENNReal.ofReal a * t) := by
+    [NormedAddCommGroup E] {μ : Measure X} {s : Set X} {h : X → E} {k b : ℝ}
+    (hk : 0 ≤ k) (hs : μ s ≠ ∞) (hi : IntegrableOn (fun x => ‖h x‖ ^ k) s μ)
+    (hb : ⨍ x in s, ‖h x‖ ^ k ∂μ ≤ b) :
+    ∫⁻ x in s, ‖h x‖ₑ ^ k ∂μ ≤ μ s * ENNReal.ofReal b := by
   rw [← measure_mul_setLAverage _ hs, ← ofReal_setAverage_norm_rpow hk hi]
   gcongr
-  rw [← ENNReal.ofReal_toReal ht, ← ENNReal.ofReal_mul' ENNReal.toReal_nonneg]
-  exact ENNReal.ofReal_le_ofReal ha
 
 /-- The average of a nonnegative function integrable on `t` over a subset `s` of `t` is at most
 `μ t / μ s` times its average over `t`. This is the real-valued form of

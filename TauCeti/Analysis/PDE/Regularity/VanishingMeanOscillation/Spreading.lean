@@ -147,8 +147,9 @@ private theorem setLIntegral_ball_enorm_gradient_sq_le {K lam Lam W : ℝ}
       _ = _ := by ring
   -- The integral is the measure of the ball times the average.
   exact (setLIntegral_enorm_rpow_le_of_setAverage_le zero_le_two measure_ball_lt_top.ne
-    (by simpa only [Real.rpow_two] using hwint.mono_set hsub) ht
-    (by simpa only [Real.rpow_two] using hdecay)).trans_eq (mul_assoc _ _ _).symm
+    (by simpa only [Real.rpow_two] using hwint.mono_set hsub)
+    (by simpa only [Real.rpow_two] using hdecay)).trans_eq
+      (by rw [ENNReal.ofReal_mul' ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ht, ← mul_assoc])
 
 /-- **Off the level set of the comparison error.** Let `y ∈ B(x, r)` with
 `M(‖1_Ω ∇u‖²)(y) ≤ t`, `t` finite, let `B(x, 2r) ⊆ Ω`, and let `w ∈ H¹(B(x, 2r))` solve
@@ -251,9 +252,9 @@ private theorem setAverage_norm_gradient_sub_sq_le_and_setAverage_norm_gradient_
   have hw := setAverage_norm_sq_le_of_maximalFunction_le volume hball2
     (ball_subset_ball (by linarith) hy) ht
     ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hball2 le_rfl))
-    (Lp.memLp (W1p.gradient w)) hMu hη1 hdiff
+    (Lp.memLp (W1p.gradient w)) hMu hdiff
   rw [finrank_euclideanSpace_fin] at hw
-  linarith
+  linarith [mul_le_mul_of_nonneg_right hη1 (ENNReal.toReal_nonneg (a := t))]
 
 /-- **Spreading of the level sets of the gradient's maximal function, in the interior.** For a
 bound `K` on the ellipticity ratio there is `N > 1`, depending only on `n` and `K`, such that for

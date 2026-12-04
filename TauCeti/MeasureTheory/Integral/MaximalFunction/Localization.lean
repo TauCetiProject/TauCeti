@@ -33,7 +33,7 @@ the maximal function of `1_s ‖f - g‖ᵏ` exceeds `t`
 Three further facts of the same argument are recorded here. A bound `M(‖1_s f‖ᵏ)(y) ≤ t` at a point
 `y` of a ball inside `s` bounds the average of `‖f‖ᵏ` over the ball by `2ⁿ t`
 (`TauCeti.setAverage_norm_rpow_le_of_maximalFunction_le`). If moreover `⨍ ‖f - g‖² ≤ η t` over the
-ball with `η ≤ 1`, then the average of `‖g‖²` is at most `2 (2ⁿ + 1) t`
+ball, then the average of `‖g‖²` is at most `2 (2ⁿ + η) t`
 (`TauCeti.setAverage_norm_sq_le_of_maximalFunction_le`). A bound `η t` on the average of
 `‖g‖ᵏ` over `B(x, 2r)` bounds the measure of `{M(1_{B(x, 2r)} ‖g‖ᵏ) > t}` by `8ⁿ η |B(x, r)|`, by
 the maximal inequality (`TauCeti.measure_lt_maximalFunction_indicator_ball_le`).
@@ -102,19 +102,18 @@ theorem setAverage_norm_rpow_le_of_maximalFunction_le (μ : Measure E) [μ.IsAdd
 
 /-- **Averages of a nearby function from a bound on the maximal function.** Let `B(c, ρ) ⊆ s`
 contain `y`, let `M(‖1_s f‖²)(y) ≤ t` with `t` finite, and let `f` and `g` be in `L²` on
-`B(c, ρ)` with `⨍_{B(c, ρ)} ‖f - g‖² ≤ η t` and `η ≤ 1`. Then the average of `‖g‖²` over
-`B(c, ρ)` is at most `2 (2ⁿ + 1) t`, in dimension `n`. -/
+`B(c, ρ)` with `⨍_{B(c, ρ)} ‖f - g‖² ≤ η t`. Then the average of `‖g‖²` over `B(c, ρ)` is at most
+`2 (2ⁿ + η) t`, in dimension `n`. -/
 theorem setAverage_norm_sq_le_of_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
     {G : Type*} [NormedAddCommGroup G] {s : Set E} {f g : E → G} {c y : E} {ρ η : ℝ} {t : ℝ≥0∞}
     (hs : ball c ρ ⊆ s) (hy : y ∈ ball c ρ) (ht : t ≠ ∞) (hf : MemLp f 2 (μ.restrict (ball c ρ)))
     (hg : MemLp g 2 (μ.restrict (ball c ρ)))
-    (hM : maximalFunction μ (fun z => ‖s.indicator f z‖ₑ ^ (2 : ℝ)) y ≤ t) (hη : η ≤ 1)
+    (hM : maximalFunction μ (fun z => ‖s.indicator f z‖ₑ ^ (2 : ℝ)) y ≤ t)
     (hfg : ⨍ z in ball c ρ, ‖f z - g z‖ ^ 2 ∂μ ≤ η * t.toReal) :
-    ⨍ z in ball c ρ, ‖g z‖ ^ 2 ∂μ ≤ 2 * (2 ^ finrank ℝ E + 1) * t.toReal := by
+    ⨍ z in ball c ρ, ‖g z‖ ^ 2 ∂μ ≤ 2 * (2 ^ finrank ℝ E + η) * t.toReal := by
   have hf' : ⨍ z in ball c ρ, ‖f z‖ ^ 2 ∂μ ≤ 2 ^ finrank ℝ E * t.toReal := by
     simpa only [Real.rpow_two] using
       setAverage_norm_rpow_le_of_maximalFunction_le μ zero_le_two hs hy ht hM
-  have hηt := mul_le_mul_of_nonneg_right hη (ENNReal.toReal_nonneg (a := t))
   linarith [setAverage_norm_sq_le_two_mul_add hf hg]
 
 /-- **The measure of a level set of a localized maximal function.** If the average of `‖g‖ᵏ`,
@@ -130,8 +129,9 @@ theorem measure_lt_maximalFunction_indicator_ball_le (μ : Measure E) [μ.IsAddH
   have hI : ∫⁻ z, ‖(ball x (2 * r)).indicator (fun z => ‖g z‖ₑ ^ k) z‖ₑ ∂μ ≤
       μ (ball x (2 * r)) * (ENNReal.ofReal η * t) := by
     simp only [eNorm_eq_self]
-    rw [lintegral_indicator measurableSet_ball]
-    exact setLIntegral_enorm_rpow_le_of_setAverage_le hk measure_ball_lt_top.ne hg ht hη
+    rw [lintegral_indicator measurableSet_ball, ← ENNReal.ofReal_toReal ht,
+      ← ENNReal.ofReal_mul' ENNReal.toReal_nonneg]
+    exact setLIntegral_enorm_rpow_le_of_setAverage_le hk measure_ball_lt_top.ne hg hη
   calc μ {z | t < maximalFunction μ ((ball x (2 * r)).indicator fun z => ‖g z‖ₑ ^ k) z}
       ≤ 4 ^ finrank ℝ E * (μ (ball x (2 * r)) * ENNReal.ofReal η * t) / t := by
         refine (measure_lt_maximalFunction_le μ _).trans (ENNReal.div_le_div_right ?_ _)
