@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 /-!
 # The signless Laplacian of a graph
@@ -63,6 +64,10 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
+
+The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
 
 ## References
 
@@ -160,6 +165,15 @@ def signlessLapMatrix (R : Type*) [AddMonoidWithOne R] : Matrix V V R :=
 theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj] in
+/-- An isomorphism carries the signless Laplacian to the signless Laplacian. -/
+theorem Iso.reindex_signlessLapMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
+    (G.signlessLapMatrix R).reindex e e = H.signlessLapMatrix R := by
+  rw [signlessLapMatrix_def, signlessLapMatrix_def, ← e.reindex_degMatrix,
+    ← e.reindex_adjMatrix R]
+  ext i j
+  simp
 
 /-- The trace of the signless Laplacian is twice the number of edges of `G`. -/
 theorem trace_signlessLapMatrix_eq_twice_card_edges (R : Type*) [NonAssocSemiring R] :
@@ -370,5 +384,25 @@ theorem signlessLapSpectrum_eq_map_signlessLapEigenvalues :
 theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
     0 ≤ G.signlessLapEigenvalues i :=
   (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
+
+/-- The sum of the squares of the signless Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is
+the number of edges. -/
+@[simp]
+theorem sum_map_sq_signlessLapSpectrum :
+    (G.signlessLapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix 1
+  rw [one_smul, ← signlessLapMatrix_def, one_pow, one_mul] at h
+  rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, Multiset.map_map,
+    signlessLapEigenvalues_def, ← h]
+  exact ((G.isHermitian_signlessLapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
+    RCLike.re_to_real
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Isomorphic graphs have the same signless Laplacian spectrum. -/
+theorem Iso.signlessLapSpectrum_eq (e : G ≃g H) :
+    G.signlessLapSpectrum = H.signlessLapSpectrum := by
+  rw [signlessLapSpectrum_eq_roots_charpoly, signlessLapSpectrum_eq_roots_charpoly,
+    ← e.reindex_signlessLapMatrix, charpoly_reindex]
 
 end SimpleGraph

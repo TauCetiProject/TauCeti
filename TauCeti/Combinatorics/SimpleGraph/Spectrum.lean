@@ -49,15 +49,10 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
-* `SimpleGraph.sum_map_sq_adjSpectrum`, `SimpleGraph.sum_map_sq_lapSpectrum`,
-  `SimpleGraph.sum_map_sq_signlessLapSpectrum`: `∑ θᵢ² = 2m` and `∑ νᵢ² = ∑ qᵢ² = ∑ᵥ dᵥ² + 2m`.
-* `SimpleGraph.IsRegularOfDegree.largestEigenvalue_eq`: a `k`-regular graph on a nonempty vertex
-  type has `θ₁ = k`; `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined
-  by the adjacency spectrum.
-* `SimpleGraph.Iso.reindex_degMatrix`, `SimpleGraph.Iso.reindex_lapMatrix`,
-  `SimpleGraph.Iso.reindex_signlessLapMatrix`: an isomorphism carries `D`, `L` and `Q` to `D`, `L`
-  and `Q`; `SimpleGraph.Iso.adjSpectrum_eq`, `SimpleGraph.Iso.lapSpectrum_eq`,
-  `SimpleGraph.Iso.signlessLapSpectrum_eq`: isomorphic graphs have the same spectra.
+* `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
+* `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
+  spectrum.
+* `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
 
 ## References
 
@@ -156,48 +151,10 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
 
 /-- The sum of the squares of the adjacency eigenvalues, over the adjacency spectrum, is twice
 the number of edges. -/
+@[simp]
 theorem sum_map_sq_adjSpectrum : (G.adjSpectrum.map (· ^ 2)).sum = 2 * (#G.edgeFinset : ℝ) := by
   rw [adjSpectrum_def, Multiset.map_map]
   exact G.sum_adjEigenvalues_sq
-
-/-- The trace of `(D + bA)²`, for the degree matrix `D` and the adjacency matrix `A`, is
-`∑ᵥ dᵥ² + 2b²m`, where `m` is the number of edges. -/
-theorem trace_sq_degMatrix_add_smul_adjMatrix (b : ℝ) :
-    ((G.degMatrix ℝ + b • G.adjMatrix ℝ) ^ 2).trace =
-      ∑ v, (G.degree v : ℝ) ^ 2 + b ^ 2 * (2 * #G.edgeFinset) := by
-  have hd : (G.degMatrix ℝ * G.degMatrix ℝ).trace = ∑ v, (G.degree v : ℝ) ^ 2 := by
-    simp [degMatrix, diagonal_mul_diagonal, trace_diagonal, sq]
-  have hda : (G.degMatrix ℝ * G.adjMatrix ℝ).trace = 0 := by
-    simp only [degMatrix, Matrix.trace, diag_apply, diagonal_mul]
-    simp
-  have had : (G.adjMatrix ℝ * G.degMatrix ℝ).trace = 0 := (trace_mul_comm _ _).trans hda
-  have ha : (G.adjMatrix ℝ * G.adjMatrix ℝ).trace = 2 * #G.edgeFinset := by
-    simp only [Matrix.trace, diag_apply, adjMatrix_mul_self_apply_self]
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  simp only [sq, add_mul, mul_add, mul_smul_comm, smul_mul_assoc, trace_add,
-    trace_smul, hd, hda, had, ha, smul_eq_mul]
-  ring
-
-/-- The sum of the squares of the Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is the
-number of edges. -/
-theorem sum_map_sq_lapSpectrum :
-    (G.lapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
-  have h := G.trace_sq_degMatrix_add_smul_adjMatrix (-1)
-  rw [neg_one_smul, ← sub_eq_add_neg, ← lapMatrix, neg_one_sq, one_mul] at h
-  rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map, lapEigenvalues_def, ← h]
-  exact ((G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
-    RCLike.re_to_real
-
-/-- The sum of the squares of the signless Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is
-the number of edges. -/
-theorem sum_map_sq_signlessLapSpectrum :
-    (G.signlessLapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
-  have h := G.trace_sq_degMatrix_add_smul_adjMatrix 1
-  rw [one_smul, ← signlessLapMatrix_def, one_pow, one_mul] at h
-  rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, Multiset.map_map,
-    signlessLapEigenvalues_def, ← h]
-  exact ((G.isHermitian_signlessLapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
-    RCLike.re_to_real
 
 /-! ### The largest eigenvalue -/
 
@@ -211,17 +168,6 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
     θ ≤ G.largestEigenvalue := by
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
-
-variable {G} in
-/-- A `k`-regular graph on a nonempty vertex type has largest adjacency eigenvalue `k`. -/
-theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.IsRegularOfDegree k) :
-    G.largestEigenvalue = k := by
-  have hsum : (Fintype.card V : ℝ) * k = 2 * #G.edgeFinset := by
-    exact_mod_cast hG.two_mul_card_edgeFinset.symm
-  refine le_antisymm (G.largestEigenvalue_le_maxDegree.trans_eq (by rw [hG.maxDegree_eq])) ?_
-  have h := G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
-  rw [← hsum] at h
-  exact le_of_mul_le_mul_left h (Nat.cast_pos.2 Fintype.card_pos)
 
 /-! ### Two graphs with the same spectrum -/
 
@@ -237,41 +183,5 @@ theorem largestEigenvalue_eq_of_adjSpectrum_eq [Nonempty V] [Nonempty W]
 theorem Iso.adjSpectrum_eq (e : G ≃g H) : G.adjSpectrum = H.adjSpectrum := by
   rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly, ← e.reindex_adjMatrix ℝ,
     charpoly_reindex]
-
-/-- An isomorphism carries the degree matrix to the degree matrix. -/
-theorem Iso.reindex_degMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
-    (G.degMatrix R).reindex e e = H.degMatrix R := by
-  have hdeg (i : W) : G.degree ((e : V ≃ W).symm i) = H.degree i := by
-    have h := e.degree_eq ((e : V ≃ W).symm i)
-    rw [show e ((e : V ≃ W).symm i) = i from (e : V ≃ W).apply_symm_apply i] at h
-    exact h.symm
-  ext i j
-  simp [degMatrix, diagonal_apply, hdeg]
-
-/-- An isomorphism carries the Laplacian to the Laplacian. -/
-theorem Iso.reindex_lapMatrix {R : Type*} [AddGroupWithOne R] (e : G ≃g H) :
-    (G.lapMatrix R).reindex e e = H.lapMatrix R := by
-  rw [lapMatrix, lapMatrix, ← e.reindex_degMatrix, ← e.reindex_adjMatrix R]
-  ext i j
-  simp
-
-/-- An isomorphism carries the signless Laplacian to the signless Laplacian. -/
-theorem Iso.reindex_signlessLapMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
-    (G.signlessLapMatrix R).reindex e e = H.signlessLapMatrix R := by
-  rw [signlessLapMatrix_def, signlessLapMatrix_def, ← e.reindex_degMatrix,
-    ← e.reindex_adjMatrix R]
-  ext i j
-  simp
-
-/-- Isomorphic graphs have the same Laplacian spectrum. -/
-theorem Iso.lapSpectrum_eq (e : G ≃g H) : G.lapSpectrum = H.lapSpectrum := by
-  rw [lapSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly, ← e.reindex_lapMatrix,
-    charpoly_reindex]
-
-/-- Isomorphic graphs have the same signless Laplacian spectrum. -/
-theorem Iso.signlessLapSpectrum_eq (e : G ≃g H) :
-    G.signlessLapSpectrum = H.signlessLapSpectrum := by
-  rw [signlessLapSpectrum_eq_roots_charpoly, signlessLapSpectrum_eq_roots_charpoly,
-    ← e.reindex_signlessLapMatrix, charpoly_reindex]
 
 end SimpleGraph

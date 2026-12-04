@@ -35,8 +35,8 @@ through `n θ₁ = 2m` for regular graphs, the Laplacian and signless Laplacian 
 
 * `SimpleGraph.Iso.isDeterminedByAdjSpectrum_iff` and its Laplacian and signless Laplacian
   analogues: the predicates are invariant under isomorphism.
-* `SimpleGraph.card_edgeFinset_eq_of_adjSpectrum_eq`: the adjacency spectrum determines the
-  number of edges.
+* `SimpleGraph.card_edgeFinset_eq_of_adjSpectrum_eq` and its Laplacian and signless Laplacian
+  analogues: each spectrum determines the number of edges.
 * `SimpleGraph.IsRegularOfDegree.of_sum_degree_sq_eq`: a graph with as many vertices and edges
   as a `k`-regular graph and the same sum of squared degrees is `k`-regular.
 * `SimpleGraph.IsRegularOfDegree.of_spectrum_eq`: each of the three spectra recognizes
@@ -136,6 +136,21 @@ theorem card_edgeFinset_eq_of_adjSpectrum_eq (h : G.adjSpectrum = H.adjSpectrum)
   rw [h, H.sum_map_sq_adjSpectrum] at hG
   exact_mod_cast (mul_left_cancel₀ two_ne_zero hG).symm
 
+/-- The Laplacian spectrum determines the number of edges, since `∑ νᵢ = 2m`. -/
+theorem card_edgeFinset_eq_of_lapSpectrum_eq (h : G.lapSpectrum = H.lapSpectrum) :
+    #G.edgeFinset = #H.edgeFinset := by
+  have he := congrArg Multiset.sum h
+  rw [sum_lapSpectrum, sum_lapSpectrum] at he
+  exact_mod_cast mul_left_cancel₀ two_ne_zero he
+
+/-- The signless Laplacian spectrum determines the number of edges, since `∑ qᵢ = 2m`. -/
+theorem card_edgeFinset_eq_of_signlessLapSpectrum_eq
+    (h : G.signlessLapSpectrum = H.signlessLapSpectrum) :
+    #G.edgeFinset = #H.edgeFinset := by
+  have he := congrArg Multiset.sum h
+  rw [sum_signlessLapSpectrum, sum_signlessLapSpectrum] at he
+  exact_mod_cast mul_left_cancel₀ two_ne_zero he
+
 omit [DecidableEq V] [DecidableEq W] in
 /-- A graph with as many vertices and edges as a `k`-regular graph, and the same sum of squared
 degrees, is `k`-regular: equal degrees are the equality case of `(∑ dᵥ)² ≤ n ∑ dᵥ²`. -/
@@ -158,9 +173,7 @@ theorem IsRegularOfDegree.of_sum_degree_sq_eq {k : ℕ} (hG : G.IsRegularOfDegre
           ring
       _ = 0 := by rw [hsum, hsq']; ring
   intro w
-  have hw := (sum_eq_zero_iff_of_nonneg fun x _ ↦ sq_nonneg ((H.degree x : ℝ) - k)).1 h0 w
-    (mem_univ w)
-  exact_mod_cast sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hw)
+  exact_mod_cast sub_eq_zero.1 ((Finset.sum_sq_eq_zero_iff _ _).1 h0 w (mem_univ w))
 
 /-- **The adjacency spectrum recognizes `k`-regularity**: a graph with the same adjacency spectrum
 as a `k`-regular graph is `k`-regular. -/
@@ -184,10 +197,7 @@ theorem IsRegularOfDegree.of_adjSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree 
 number of edges (`∑ νᵢ = 2m`) and the sum of squared degrees (`∑ νᵢ² = ∑ᵥ dᵥ² + 2m`). -/
 theorem IsRegularOfDegree.of_lapSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
     (h : G.lapSpectrum = H.lapSpectrum) : H.IsRegularOfDegree k := by
-  have hE : #G.edgeFinset = #H.edgeFinset := by
-    have he := congrArg Multiset.sum h
-    rw [sum_lapSpectrum, sum_lapSpectrum] at he
-    exact_mod_cast mul_left_cancel₀ two_ne_zero he
+  have hE := card_edgeFinset_eq_of_lapSpectrum_eq h
   have hsq := congrArg (fun s : Multiset ℝ ↦ (s.map (· ^ 2)).sum) h
   simp only [sum_map_sq_lapSpectrum, hE] at hsq
   exact hG.of_sum_degree_sq_eq (by simpa using congrArg Multiset.card h) hE (add_right_cancel hsq)
@@ -197,10 +207,7 @@ vertices, the number of edges (`∑ qᵢ = 2m`) and the sum of squared degrees
 (`∑ qᵢ² = ∑ᵥ dᵥ² + 2m`). -/
 theorem IsRegularOfDegree.of_signlessLapSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
     (h : G.signlessLapSpectrum = H.signlessLapSpectrum) : H.IsRegularOfDegree k := by
-  have hE : #G.edgeFinset = #H.edgeFinset := by
-    have he := congrArg Multiset.sum h
-    rw [sum_signlessLapSpectrum, sum_signlessLapSpectrum] at he
-    exact_mod_cast mul_left_cancel₀ two_ne_zero he
+  have hE := card_edgeFinset_eq_of_signlessLapSpectrum_eq h
   have hsq := congrArg (fun s : Multiset ℝ ↦ (s.map (· ^ 2)).sum) h
   simp only [sum_map_sq_signlessLapSpectrum, hE] at hsq
   exact hG.of_sum_degree_sq_eq (by simpa using congrArg Multiset.card h) hE (add_right_cancel hsq)
