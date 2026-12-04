@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionMap
+public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Map
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -56,7 +56,7 @@ theorem collisionMap_headOn (he : ‖e‖ = 1) : collisionMap 1 ((2 : ℝ) • e
     rw [map_neg, Submodule.reflection_orthogonalComplement_singleton_eq_neg, neg_neg]
   rw [collisionMap_def]
   simp only [collisionPoint_headOn he, collisionTime_headOn he, hR, one_smul]
-  ext <;> simp
+  refine Prod.ext ?_ rfl
   module
 
 /-- **Check: `B_3 = S_3 ∘ C` at the head-on collision**: `B_3(2e, −e) = (3e, e)`. -/

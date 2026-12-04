@@ -131,8 +131,17 @@ theorem det_fderiv_collisionMap {ε : ℝ} {p : E × E}
   have hqu : ⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ ≠ 0 :=
     ((inner_collisionPoint_velocity_lt_zero_iff hu).2 hD).ne
   have hn : ‖collisionPoint ε p.1 p.2‖ ^ 2 = ε ^ 2 := norm_sq_collisionPoint hu hD.le
+  -- `G w` is the derivative `dq` of the contact point along `v`, as a function of
+  -- `w = v₁ + τ v₂` alone (`fderiv_collisionPoint_apply`).
   let G : E →ₗ[ℝ] E := LinearMap.id +
     ((-(⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ)⁻¹) • innerₛₗ ℝ (collisionPoint ε p.1 p.2)).smulRight p.2
+  have hG (v : E × E) : fderiv ℝ (fun z : E × E ↦ collisionPoint ε z.1 z.2) p v =
+      G (v.1 + collisionTime ε p.1 p.2 • v.2) := by
+    rw [fderiv_collisionPoint_apply hD]
+    simp only [G, LinearMap.add_apply, LinearMap.id_coe, id_eq, LinearMap.coe_smulRight,
+      LinearMap.smul_apply, LinearMap.neg_apply, innerₛₗ_apply_apply, smul_eq_mul, div_eq_inv_mul,
+      mul_neg, neg_smul]
+  -- `K w` is the part of `dU` depending on `w`: `dU = R_q v₂ + K w`, using `‖q‖ = ε`.
   let K : E →ₗ[ℝ] E :=
     -(((2 / ε ^ 2) • (innerₛₗ ℝ p.2 ∘ₗ G)).smulRight (collisionPoint ε p.1 p.2) +
       (2 / ε ^ 2 * ⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ) • G)
@@ -140,16 +149,22 @@ theorem det_fderiv_collisionMap {ε : ℝ} {p : E × E}
     (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection.toLinearEquiv
     (fun x ↦ Submodule.reflection_reflection _ x) (collisionTime ε p.1 p.2) K _
     (fun v ↦ ?_) (fun v ↦ ?_) <;>
-  · simp only [coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, fderiv_collisionMap_apply hD,
-      fderiv_collisionPoint_apply hD, fderiv_collisionTime_apply hD, collisionMap_def,
-      reflection_orthogonal_singleton_apply_div_norm_sq, hn, inner_add_left, inner_add_right,
-      inner_smul_left, inner_smul_right, inner_neg_right, real_inner_comm p.2 v.1,
-      real_inner_comm p.2 v.2, conj_trivial, map_div₀, inner_self_eq_norm_sq_to_K,
-      RCLike.ofReal_real_eq_id, id_eq, smul_add, smul_neg, neg_smul, neg_neg, neg_add_rev,
-      sub_sub_cancel, sub_add_cancel, smul_eq_mul, Function.comp_apply, Pi.add_apply,
-      LinearMap.add_apply, LinearMap.neg_apply, LinearMap.smul_apply, LinearMap.coe_smulRight,
-      LinearMap.id_coe, LinearMap.coe_comp, LinearMap.coe_add, innerₛₗ_apply_apply,
-      coe_innerₛₗ_apply, K, G]
-    match_scalars <;> field_simp <;> ring
+  simp only [coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, fderiv_collisionMap_apply hD, hG,
+    reflection_orthogonal_singleton_apply_div_norm_sq, hn]
+  · -- `dq - dτ R_q u = R_q w`, with `dq = w + dτ u`
+    rw [sub_add_cancel, fderiv_collisionTime_apply hD, collisionMap_def,
+      reflection_orthogonal_singleton_apply_div_norm_sq, hn]
+    generalize v.1 + collisionTime ε p.1 p.2 • v.2 = w
+    simp only [G, LinearMap.add_apply, LinearMap.id_apply, LinearMap.smulRight_apply,
+      LinearMap.smul_apply, innerₛₗ_apply_apply, smul_eq_mul]
+    match_scalars
+    · rfl
+    · ring
+    · field_simp
+  · -- `dU = R_q v₂ + K w`
+    generalize v.1 + collisionTime ε p.1 p.2 • v.2 = w
+    simp only [K, LinearMap.neg_apply, LinearMap.add_apply, LinearMap.smulRight_apply,
+      LinearMap.smul_apply, LinearMap.comp_apply, innerₛₗ_apply_apply, real_inner_comm p.2]
+    module
 
 end TauCeti.HardSphere
