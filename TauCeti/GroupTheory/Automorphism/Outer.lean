@@ -57,6 +57,7 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
 * `MulAut.congr_inv'`: transport along the inversion `G ≃* Gᵐᵒᵖ` is `MulEquiv.op`.
 * `TauCeti.OuterAut.mk_eq_one_iff` and `TauCeti.OuterAut.mk_eq_mk_iff`: two automorphisms have the
   same outer class exactly when they differ by an inner automorphism.
+* `TauCeti.OuterAut.instSubsingleton`: the outer automorphism group of a trivial group is trivial.
 
 ## References
 
@@ -150,6 +151,11 @@ abbrev mk : MulAut G →* OuterAut G :=
 @[simp]
 theorem mk_conj (g : G) : ((MulAut.conj g : MulAut G) : OuterAut G) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr ⟨g, rfl⟩
+
+/-- The outer automorphism group of a trivial group is trivial. -/
+instance instSubsingleton [Subsingleton G] : Subsingleton (OuterAut G) :=
+  have : Subsingleton (MulAut G) := DFunLike.subsingleton_cod
+  QuotientGroup.mk_surjective.subsingleton
 
 /-- The outer class of an automorphism is trivial exactly when the automorphism is inner. -/
 theorem mk_eq_one_iff {φ : MulAut G} : (φ : OuterAut G) = 1 ↔ ∃ g : G, MulAut.conj g = φ :=
