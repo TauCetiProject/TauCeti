@@ -10,7 +10,7 @@ import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Determinant.Dual
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
