@@ -64,6 +64,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
   on the circle, `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
   `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
+* `Circle.star_diagonal_mul_diagonal` and `Circle.diagonal_mul_star_diagonal`: the diagonal
+  matrix of a circle-valued function is unitary.
 * `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
@@ -319,6 +321,29 @@ theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
   rw [mul_comm, coe_mul_conj_self]
+
+/-- The star of the diagonal matrix `diag(t)` times `diag(t)` is the identity, for
+`t : ι → Circle`: on each diagonal entry, `star (t i) * t i = 1`, so the diagonal
+matrix of a circle-valued function is unitary. -/
+theorem star_diagonal_mul_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (t : ι → Circle) :
+    star (Matrix.diagonal fun i ↦ (t i : ℂ)) * Matrix.diagonal (fun i ↦ (t i : ℂ)) = 1 := by
+  rw [Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose,
+    Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  refine congrArg Matrix.diagonal (funext fun i ↦ ?_)
+  simp only [Pi.star_apply]
+  rw [RCLike.star_def]
+  exact conj_coe_mul_self _
+
+/-- The diagonal matrix `diag(t)` times its star is the identity, for `t : ι → Circle`:
+on each diagonal entry, `t i * star (t i) = 1`. -/
+theorem diagonal_mul_star_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (t : ι → Circle) :
+    Matrix.diagonal (fun i ↦ (t i : ℂ)) * star (Matrix.diagonal fun i ↦ (t i : ℂ)) = 1 := by
+  rw [Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose,
+    Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  refine congrArg Matrix.diagonal (funext fun i ↦ ?_)
+  simp only [Pi.star_apply]
+  rw [RCLike.star_def]
+  exact coe_mul_conj_self _
 
 /-- For a point `u` of the unit circle, `p + t u = u (conj u · p + t)`: the point `p + t u` of the
 line through `p` with direction `u`, in coordinates rotated by `u`. -/
