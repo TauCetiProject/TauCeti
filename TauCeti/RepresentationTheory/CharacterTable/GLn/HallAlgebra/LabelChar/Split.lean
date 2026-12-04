@@ -11,22 +11,19 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Twist
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Twist
 
 /-!
 # Linear-factor decomposition for Green's `labelChar`
 
-Let `k` be a finite field, `K` an extension of `k`, and `T : MulChar K ℂ`. This file evaluates
-`TauCeti.HallAlgebra.labelChar T` on products of linear factors `X - C (a i)` and decomposes
-`labelChar T c` for a split monic polynomial `c ∈ k[X]` with nonzero constant term into a
-Hall-algebra product of rank-one determinant characters `rankPart 1 (χ i).detChar` (with distinct
-unit roots and characters when `c` is squarefree and `T` is injective on `(|k| - 1)`-th roots of
-unity).
+Let `k` be a finite field, `K` an extension of `k`, and `T : MulChar K ℂ`. This file decomposes
+`TauCeti.HallAlgebra.labelChar T c` for a split monic polynomial `c ∈ k[X]` with nonzero constant
+term into a Hall-algebra product of rank-one determinant characters `rankPart 1 (χ i).detChar`
+(with distinct unit roots and characters when `c` is squarefree and `T` is injective on
+`(|k| - 1)`-th roots of unity).
 
 ## Main results
 
-* `TauCeti.HallAlgebra.labelChar_prod_X_sub_C`: evaluates `labelChar T (∏ i ∈ s, (X - C (a i)))` as
-  the product of rank-one determinant characters obtained by restricting `T.thetaChar` to `k`.
 * `TauCeti.HallAlgebra.exists_labelChar_eq_prod_rankPart_detChar_of_splits`: decomposes
   `labelChar T c` as `∏ i, rankPart 1 (χ i).detChar` for any split monic `c ∈ k[X]` with
   `c.coeff 0 ≠ 0`.
@@ -55,19 +52,6 @@ namespace TauCeti.HallAlgebra
 
 variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
 
-/-- On a product of linear factors `X - C (a i)`, Green's class function `labelChar T` equals the
-Hall-algebra product of rank-one determinant characters obtained by restricting
-`T.thetaChar (|k| - 1) (algebraMap k K (a i))` to `k`. -/
-theorem labelChar_prod_X_sub_C {ι : Type*} (s : Finset ι) (T : MulChar K ℂ) (a : ι → k) :
-    labelChar T (∏ i ∈ s, (X - C (a i))) =
-      ∏ i ∈ s, rankPart 1
-        ((T.thetaChar (Nat.card k - 1) (algebraMap k K (a i))).compLocalHom
-          (algebraMap k K)).detChar := by
-  rw [map_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [labelChar_eq_greenTau T (irreducible_X_sub_C (a i)) (monic_X_sub_C (a i)),
-    MulChar.greenTau_X_sub_C T (a i) _ fun _ ↦ MulChar.compLocalHom_apply ..]
-
 /-- If `c ∈ k[X]` is monic, splits over `k`, and has nonzero constant term, then `c` factors as
 `∏ i, (X - C (a i))` with `a i : kˣ` and `labelChar T c = ∏ i, rankPart 1 (χ i).detChar`. -/
 theorem exists_labelChar_eq_prod_rankPart_detChar_of_splits (T : MulChar K ℂ) {c : k[X]}
@@ -79,10 +63,9 @@ theorem exists_labelChar_eq_prod_rankPart_detChar_of_splits (T : MulChar K ℂ) 
       labelChar T c = ∏ i, rankPart 1 (χ i).detChar := by
   obtain ⟨a, ha⟩ := hc_splits.exists_eq_prod_X_sub_C_units hc_monic hc_coeff.isUnit
   refine ⟨a, fun i ↦ T.thetaCharHom (a i), ha, fun i x ↦ T.thetaCharHom_apply (a i) x, ?_⟩
-  conv_lhs => rw [ha, labelChar_prod_X_sub_C]
-  refine Finset.prod_congr rfl fun i _ ↦ congrArg (rankPart 1) (congrArg MulChar.detChar ?_)
-  ext x
-  rw [MulChar.compLocalHom_apply, MulChar.thetaCharHom_apply]
+  conv_lhs => rw [ha]
+  exact T.labelChar_prod_X_sub_C Finset.univ (fun i ↦ (a i : k)) (fun i ↦ T.thetaCharHom (a i))
+    (fun i _ x ↦ T.thetaCharHom_apply (a i) x)
 
 /-- If `c ∈ k[X]` is monic, splits over `k`, is squarefree, and has nonzero constant term, and `T`
 is injective on `(|k| - 1)`-th roots of unity, then `c` factors into distinct linear factors
@@ -105,10 +88,8 @@ theorem exists_injective_labelChar_eq_prod_rankPart_detChar_of_splits
       χ i x = T.thetaChar (Nat.card k - 1) (algebraMap k K (a i : k)) (algebraMap k K x) :=
     fun i x ↦ T.thetaCharHom_apply (a i) x
   have hlabel : labelChar T c = ∏ i, rankPart 1 (χ i).detChar := by
-    conv_lhs => rw [ha, labelChar_prod_X_sub_C]
-    refine Finset.prod_congr rfl fun i _ ↦ congrArg (rankPart 1) (congrArg MulChar.detChar ?_)
-    ext x
-    rw [MulChar.compLocalHom_apply, MulChar.thetaCharHom_apply]
+    conv_lhs => rw [ha]
+    exact T.labelChar_prod_X_sub_C Finset.univ (fun i ↦ (a i : k)) χ fun i _ x ↦ hχ i x
   have hT' : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1 := fun x hx ↦
     Units.ext <| (algebraMap k K).injective <|
       (hT (TauCeti.FiniteField.map_pow_card_sub_one_eq_one (algebraMap k K) x.ne_zero)

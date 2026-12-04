@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.MulChar.Basic
-import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
 
 /-!
@@ -103,28 +103,26 @@ theorem injOn_pow_natCard_units_eq_one {k K R : Type*} [CommRing k] [Finite k]
     [CommRing K] [IsDomain K] [Algebra k K] [CommMonoidWithZero R] (T : MulChar K R)
     (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
     Set.InjOn T {x : K | x ^ Nat.card kˣ = 1} := by
-  classical
-  let _ := Fintype.ofFinite kˣ
   let f : kˣ →* R := (T.toMonoidHom.comp (algebraMap k K).toMonoidHom).comp (Units.coeHom k)
   have hf : Function.Injective f := (injective_iff_map_eq_one f).mpr hT
-  have hg : Function.Injective (fun u : kˣ ↦ algebraMap k K u) :=
-    fun _ _ huv ↦ hf (by simp [f, huv])
-  let s : Finset K := Finset.univ.image (fun u : kˣ ↦ algebraMap k K u)
-  let r : Finset K := (Polynomial.nthRoots (Nat.card kˣ) (1 : K)).toFinset
-  have hsub : s ⊆ r := by
-    intro x hx
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-    rw [Multiset.mem_toFinset, Polynomial.mem_nthRoots Nat.card_pos]
-    simp [← map_pow, ← Units.val_pow_eq_pow_val, Nat.card_eq_fintype_card]
-  have hsr : s = r := Finset.eq_of_subset_of_card_le hsub <|
-    (Multiset.toFinset_card_le _).trans <| (Polynomial.card_nthRoots _ _).trans_eq <| by
-      rw [Finset.card_image_of_injective _ hg, Finset.card_univ, Nat.card_eq_fintype_card]
+  let g : kˣ →* Kˣ := Units.map (algebraMap k K).toMonoidHom
+  have hg : Function.Injective g := fun _ _ huv ↦
+    hf (by simpa [f, g] using congrArg (fun w : Kˣ ↦ T w) huv)
+  have : Finite g.range := .of_surjective _ g.rangeRestrict_surjective
+  have hrange : g.range = rootsOfUnity (Nat.card kˣ) K := by
+    rw [g.range.eq_rootsOfUnity_natCard, show Nat.card g.range = Nat.card (Set.range g) from rfl,
+      Nat.card_range_of_injective hg]
+  have hmem {z : K} (hz : z ^ Nat.card kˣ = 1) : ∃ u : kˣ, algebraMap k K u = z := by
+    have : NeZero (Nat.card kˣ) := ⟨Nat.card_pos.ne'⟩
+    have hz' : z ∈ Units.val '' (rootsOfUnity (Nat.card kˣ) K : Set Kˣ) := by
+      rwa [Units.val_set_image_rootsOfUnity]
+    obtain ⟨w, hw, rfl⟩ := hz'
+    rw [← hrange] at hw
+    obtain ⟨u, rfl⟩ := hw
+    exact ⟨u, rfl⟩
   intro x hx y hy hxy
-  have mem_s {z : K} (hz : z ^ Nat.card kˣ = 1) : z ∈ s := by
-    rw [hsr]
-    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_nthRoots Nat.card_pos).mpr hz)
-  obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (mem_s hx)
-  obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (mem_s hy)
+  obtain ⟨u, rfl⟩ := hmem hx
+  obtain ⟨v, rfl⟩ := hmem hy
   exact congrArg (fun w : kˣ ↦ algebraMap k K w) (hf hxy)
 
 end MulChar

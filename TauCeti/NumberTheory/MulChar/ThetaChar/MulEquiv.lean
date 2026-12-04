@@ -47,8 +47,6 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
-* `MulChar.thetaCharMulEquiv_pow_eq_one`: if `χ ^ m = 1`, then
-  `(T.thetaCharMulEquiv hT χ : k) ^ m = 1`.
 
 ## References
 
@@ -166,13 +164,6 @@ theorem thetaChar_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 
     T.thetaChar (Nat.card k - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) =
       χ y := by
   rw [← T.thetaCharHom_apply, T.thetaCharHom_thetaCharMulEquiv hT]
-
-/-- If `χ ^ m = 1`, then `(T.thetaCharMulEquiv hT χ : k) ^ m = 1`. -/
-theorem thetaCharMulEquiv_pow_eq_one {T : MulChar K ℂ}
-    (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) {χ : MulChar k ℂ} {m : ℕ}
-    (hχ : χ ^ m = 1) :
-    ((T.thetaCharMulEquiv hT χ : kˣ) : k) ^ m = 1 := by
-  simp [← Units.val_pow_eq_pow_val, ← map_pow, hχ]
 
 end Nontrivial
 
