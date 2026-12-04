@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 
@@ -44,8 +45,11 @@ apply to `e ∘ R`.
 * `IsLocalDiffeomorph.comp_contMDiff_iff`: global cancellation.
 * `IsLocalDiffeomorphAt.contMDiffAt_comp_iff`: pointwise cancellation on the source side.
 * `IsLocalDiffeomorphAt.mdifferentiableAt_comp_iff`, `IsLocalDiffeomorphAt.mfderiv_comp`,
-  `IsLocalDiffeomorphAt.isInvertible_mfderiv_comp_iff`: differentiability, chain rule, and
-  invertibility of the manifold derivative under precomposition with a local diffeomorphism.
+  `IsLocalDiffeomorphAt.mvfderiv_comp`, `IsLocalDiffeomorphAt.range_mfderiv_comp`,
+  `IsLocalDiffeomorphAt.range_mvfderiv_comp`, `IsLocalDiffeomorphAt.injective_mfderiv_comp_iff`,
+  `IsLocalDiffeomorphAt.isInvertible_mfderiv_comp_iff`: differentiability, chain rule, range,
+  injectivity, and invertibility of the manifold derivative under precomposition with a local
+  diffeomorphism.
 * `IsLocalDiffeomorphAt.ker_mfderiv_comp`: postcomposing with a local diffeomorphism does not
   change the kernel of the differential.
 * `IsLocalDiffeomorphAt.contMDiffAt_of_forall_eq`: a sufficient condition for `C^m` maps out of
@@ -159,6 +163,41 @@ theorem _root_.IsLocalDiffeomorphAt.mfderiv_comp {x : M}
   · have hgp : ¬MDifferentiableAt I I' (g ∘ p) x := (hp.mdifferentiableAt_comp_iff hn).not.mpr hg
     rw [mfderiv_zero_of_not_mdifferentiableAt hg, mfderiv_zero_of_not_mdifferentiableAt hgp,
       ContinuousLinearMap.zero_comp]
+
+/-- **Unconditional chain rule on the right for a local diffeomorphism, for vector-valued
+functions.** Precomposing an arbitrary map `g : B → E'` with a `C^n` local diffeomorphism `p` at
+`x` (`n ≠ 0`) composes its manifold derivative with `mfderiv p`. -/
+theorem _root_.IsLocalDiffeomorphAt.mvfderiv_comp {x : M}
+    (hp : IsLocalDiffeomorphAt I J n p x) (hn : n ≠ 0) (g : B → E') :
+    mvfderiv I (g ∘ p) x = (mvfderiv J g (p x)).comp (mfderiv I J p x) := by
+  rw [mvfderiv, mvfderiv, hp.mfderiv_comp hn, ContinuousLinearMap.comp_assoc, Function.comp_apply]
+
+/-- Precomposing an arbitrary map `g` with a `C^n` local diffeomorphism `p` at `x` (`n ≠ 0`) does
+not change the range of its differential: where `g` is not differentiable at `p x`, neither is
+`g ∘ p` at `x`, and both differentials vanish. -/
+theorem _root_.IsLocalDiffeomorphAt.range_mfderiv_comp {x : M} {g : B → N}
+    (hp : IsLocalDiffeomorphAt I J n p x) (hn : n ≠ 0) :
+    (mfderiv I I' (g ∘ p) x).range = (mfderiv J I' g (p x)).range := by
+  rw [hp.mfderiv_comp hn, ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.range_comp_of_range_eq_top]
+  exact LinearMap.range_eq_top.mpr (hp.isInvertible_mfderiv hn).surjective
+
+/-- Precomposing an arbitrary vector-valued map `g : B → E'` with a `C^n` local diffeomorphism `p`
+at `x` (`n ≠ 0`) does not change the range of its differential. -/
+theorem _root_.IsLocalDiffeomorphAt.range_mvfderiv_comp {x : M} {g : B → E'}
+    (hp : IsLocalDiffeomorphAt I J n p x) (hn : n ≠ 0) :
+    (mvfderiv I (g ∘ p) x).range = (mvfderiv J g (p x)).range := by
+  rw [hp.mvfderiv_comp hn, ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.range_comp_of_range_eq_top]
+  exact LinearMap.range_eq_top.mpr (hp.isInvertible_mfderiv hn).surjective
+
+/-- Precomposing an arbitrary map `g` with a `C^n` local diffeomorphism `p` at `x` (`n ≠ 0`)
+preserves injectivity of the manifold derivative. -/
+theorem _root_.IsLocalDiffeomorphAt.injective_mfderiv_comp_iff {x : M} {g : B → N}
+    (hp : IsLocalDiffeomorphAt I J n p x) (hn : n ≠ 0) :
+    Function.Injective (mfderiv I I' (g ∘ p) x) ↔ Function.Injective (mfderiv J I' g (p x)) := by
+  rw [hp.mfderiv_comp hn, ContinuousLinearMap.coe_comp]
+  exact Function.Injective.of_comp_iff' _ (hp.isInvertible_mfderiv hn).bijective
 
 /-- Precomposing an arbitrary map `g` with a `C^n` local diffeomorphism `p` at `x` (`n ≠ 0`)
 preserves invertibility of the manifold derivative. -/
