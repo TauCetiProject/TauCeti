@@ -31,6 +31,8 @@ in particular for a constant tower. None of this uses exactness of products.
   `CategoryTheory.Functor.towerLimIsoLimit`: `towerLim F` with its projections is a limit of `F`.
 * `CategoryTheory.Functor.towerLimMap`, `CategoryTheory.Functor.towerLimOneMap`: the morphisms
   induced by a morphism of towers, with their identity and composition laws.
+* `CategoryTheory.Functor.towerLimMapIso`, `CategoryTheory.Functor.towerLimOneMapIso`: the
+  isomorphisms induced by an isomorphism of towers.
 * `CategoryTheory.Functor.IsProZero.isZero_towerLim`,
   `CategoryTheory.Functor.IsProZero.isZero_towerLimOne`: pro-zero towers have `lim = lim¹ = 0`.
 * `CategoryTheory.Functor.isSplitEpi_towerDifference`,
@@ -183,6 +185,24 @@ lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDiff
     cokernel.π F.towerDifference ≫ towerLimOneMap α =
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ cokernel.π G.towerDifference := by
   simp [towerLimOneMap]
+
+/-- The isomorphism `lim F ≅ lim G` induced by an isomorphism of towers. -/
+@[expose, simps]
+def towerLimMapIso [HasKernel F.towerDifference] [HasKernel G.towerDifference] (e : F ≅ G) :
+    F.towerLim ≅ G.towerLim where
+  hom := towerLimMap e.hom
+  inv := towerLimMap e.inv
+  hom_inv_id := by rw [← towerLimMap_comp, e.hom_inv_id, towerLimMap_id]
+  inv_hom_id := by rw [← towerLimMap_comp, e.inv_hom_id, towerLimMap_id]
+
+/-- The isomorphism `lim¹ F ≅ lim¹ G` induced by an isomorphism of towers. -/
+@[expose, simps]
+def towerLimOneMapIso [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    (e : F ≅ G) : F.towerLimOne ≅ G.towerLimOne where
+  hom := towerLimOneMap e.hom
+  inv := towerLimOneMap e.inv
+  hom_inv_id := by rw [← towerLimOneMap_comp, e.hom_inv_id, towerLimOneMap_id]
+  inv_hom_id := by rw [← towerLimOneMap_comp, e.inv_hom_id, towerLimOneMap_id]
 
 end Map
 
