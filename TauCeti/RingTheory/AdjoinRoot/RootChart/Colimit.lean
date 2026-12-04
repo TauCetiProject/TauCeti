@@ -61,12 +61,12 @@ for them. Again nothing is assumed of `A` or `f`.
 * `TauCeti.factorialRootChart.coaction_comp_of`: `ρ_f` restricts to the root-chart coaction on
   every finite chart.
 * `TauCeti.factorialRootChart.lid_comp_map_counit_comp_coaction`,
-  `TauCeti.factorialRootChart.rid_comp_map_counit_comp_coaction`: counitality of `ρ_f` and of
+  `TauCeti.factorialRootChart.rid_comp_map_id_counit_comp_coaction`: counitality of `ρ_f` and of
   `Δ_A`.
 * `TauCeti.factorialRootChart.assoc_comp_map_coaction_comp_coaction`: coassociativity,
   `(Δ_A ⊗ id) ∘ ρ_f = (id ⊗ ρ_f) ∘ ρ_f`.
 * `TauCeti.factorialRootChart.coaction_injective`: `ρ_f` is injective.
-* `TauCeti.factorialRootChart.lmul'_comp_map_antipode_comp_coaction`,
+* `TauCeti.factorialRootChart.lmul'_comp_map_antipode_id_comp_coaction`,
   `TauCeti.factorialRootChart.lmul'_comp_map_id_antipode_comp_coaction`: the antipode laws.
 * `TauCeti.factorialRootChart.antipode_comp_antipode`: `S_A` is an involution.
 
@@ -302,11 +302,6 @@ variable {A f}
 theorem coaction_root (i : ℕ) : coaction A f (root A f i) = root A 1 i ⊗ₜ root A f i :=
   lift_root _ _ i
 
-/-- The universal coaction sends `uᵢ ^ k` to `hᵢ ^ k ⊗ uᵢ ^ k`. -/
-theorem coaction_root_pow (i k : ℕ) :
-    coaction A f (root A f i ^ k) = (root A 1 i ^ k) ⊗ₜ (root A f i ^ k) := by
-  rw [map_pow, coaction_root, Algebra.TensorProduct.tmul_pow]
-
 /-- The universal coaction fixes constants: `ρ_f(a) = 1 ⊗ a`. -/
 theorem coaction_algebraMap (a : A) :
     coaction A f (algebraMap A _ a) = 1 ⊗ₜ algebraMap A _ a := by
@@ -360,7 +355,7 @@ variable (A) in
 /-- **Right counitality** of the comultiplication `Δ_A = ρ_1` of the unity-root colimit: the
 composite `C_A(1) → C_A(1) ⊗[A] C_A(1) → C_A(1) ⊗[A] A ≃ C_A(1)` of `Δ_A`, `id ⊗ ε_A` and the
 right unitor is the identity. -/
-theorem rid_comp_map_counit_comp_coaction :
+theorem rid_comp_map_id_counit_comp_coaction :
     (Algebra.TensorProduct.rid A A (factorialRootChart A (1 : A))).toAlgHom.comp
         ((Algebra.TensorProduct.map (AlgHom.id A _) (counit A)).comp (coaction A 1)) =
       AlgHom.id A _ :=
@@ -425,7 +420,7 @@ theorem root_mul_antipode_root (i : ℕ) : root A 1 i * antipode A (root A 1 i) 
 variable (A) in
 /-- **Left antipode law.** Multiplication after `(S_A ⊗ id) ∘ Δ_A` is the coefficient map after
 the augmentation: `m ∘ (S_A ⊗ id) ∘ Δ_A = η ∘ ε_A` as `A`-algebra maps `C_A(1) → C_A(1)`. -/
-theorem lmul'_comp_map_antipode_comp_coaction :
+theorem lmul'_comp_map_antipode_id_comp_coaction :
     (Algebra.TensorProduct.lmul' A).comp
         ((Algebra.TensorProduct.map (antipode A) (AlgHom.id A _)).comp (coaction A 1)) =
       (Algebra.ofId A (factorialRootChart A (1 : A))).comp (counit A) :=
