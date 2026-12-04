@@ -12,7 +12,8 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 The fill distance `fillDistance domain centres` takes the supremum of `Metric.infEDist`
 over the domain. The bound lemmas `infEDist_le_fillDistance` and `fillDistance_le_iff`
-relate it to pointwise distances. The fill distance is zero exactly when the closure of
+relate it to pointwise distances. Taking the closure of the centres preserves the fill
+distance (`fillDistance_closure_right`). The fill distance is zero exactly when the closure of
 the centres contains the domain (`fillDistance_eq_zero_iff`).
 
 ## References
@@ -37,8 +38,7 @@ noncomputable def fillDistance (domain centres : Set α) : ℝ≥0∞ :=
 `simp` can apply the fill-distance normal forms without unfolding the definition. -/
 theorem fillDistance_def (domain centres : Set α) :
     fillDistance domain centres = ⨆ x ∈ domain, Metric.infEDist x centres := by
-  delta fillDistance
-  rfl
+  rw [fillDistance]
 
 /-- The point-to-set extended distance at a point in the domain is at most the fill distance. -/
 theorem infEDist_le_fillDistance {domain centres : Set α} {x : α} (hx : x ∈ domain) :
@@ -69,11 +69,19 @@ theorem fillDistance_empty_left {centres : Set α} : fillDistance ∅ centres = 
   nonpos_iff_eq_zero.mp (fillDistance_le_iff.mpr fun _ hx => (Set.notMem_empty _ hx).elim)
 
 /-- The fill distance on a nonempty `domain` is infinite when the set of centres is empty. -/
-theorem fillDistance_empty {domain : Set α} (h : domain.Nonempty) : fillDistance domain ∅ = ∞ := by
+@[simp]
+theorem fillDistance_empty_right {domain : Set α} (h : domain.Nonempty) :
+    fillDistance domain ∅ = ∞ := by
   obtain ⟨x, hx⟩ := h
   have hxle : Metric.infEDist x ∅ ≤ fillDistance domain ∅ := infEDist_le_fillDistance hx
   rw [Metric.infEDist_empty] at hxle
   exact top_le_iff.mp hxle
+
+/-- Taking the closure of the centres does not change the fill distance. -/
+@[simp]
+theorem fillDistance_closure_right {domain centres : Set α} :
+    fillDistance domain (closure centres) = fillDistance domain centres := by
+  simp only [fillDistance_def, Metric.infEDist_closure]
 
 /-- The fill distance vanishes exactly when the domain lies in the closure of the centres. -/
 @[simp]
