@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Basic.Real.Sign
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
@@ -53,7 +54,8 @@ continuity of `g`. This file records examples showing what this does and does no
   the family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_sin_inner_iff`). With
   unbounded frequencies, `sup_k ‖S(t) gₖ - gₖ‖_∞ = 1` for every `t > 0`
   (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one`). On `ℝ` the family
-  `sin (x / i)`, `i ≥ 1`, of `1`-Lipschitz waves is attained uniformly
+  `sin (x / i)`, `i ≥ 1`, of `1`-Lipschitz waves
+  (`TauCeti.lipschitzWith_sin_div_natCast_add_one`) is attained uniformly
   (`TauCeti.tendsto_iSup_eLpNorm_heatKernel_convolution_sin_div_natCast_add_one_sub`), while for
   `sin (i x)` the supremum is `1` at every `t > 0`
   (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_natCast_add_one_mul_sub_eq_one`).
@@ -437,12 +439,15 @@ theorem tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff {κ : Type
 
 /-! #### Plane waves on the line -/
 
+/-- The frequency `1 / i`, `i ≥ 1`, of the wave `sin (x / i)` has norm at most `1`. -/
+private theorem norm_inv_natCast_add_one_le_one (i : ℕ) : ‖((i : ℝ) + 1)⁻¹‖ ≤ 1 := by
+  rw [norm_inv, Real.norm_of_nonneg (by positivity)]
+  exact inv_le_one_of_one_le₀ (by simp)
+
 /-- The frequencies `1 / i`, `i ≥ 1`, of the waves `sin (x / i)` are bounded. -/
 private theorem bddAbove_range_norm_inv_natCast_add_one :
     BddAbove (range fun i : ℕ ↦ ‖((i : ℝ) + 1)⁻¹‖) :=
-  ⟨1, forall_mem_range.2 fun i ↦ by
-    rw [norm_inv, Real.norm_of_nonneg (by positivity)]
-    exact inv_le_one_of_one_le₀ (by simp)⟩
+  ⟨1, forall_mem_range.2 norm_inv_natCast_add_one_le_one⟩
 
 /-- The frequencies `i ≥ 1` of the waves `sin (i x)` are unbounded. -/
 private theorem not_bddAbove_range_norm_natCast_add_one :
@@ -451,12 +456,21 @@ private theorem not_bddAbove_range_norm_natCast_add_one :
     obtain ⟨i, hi⟩ := exists_nat_gt M
     exact ⟨_, mem_range_self i, by rw [Real.norm_of_nonneg (by positivity)]; linarith⟩
 
+/-- **The waves `sin (x / i)` have the common modulus `ω(r) = r`.** On `ℝ`, for every `i ≥ 1`,
+the wave `x ↦ sin (x / i)` is `1`-Lipschitz. -/
+theorem lipschitzWith_sin_div_natCast_add_one (i : ℕ) :
+    LipschitzWith 1 fun x : ℝ ↦ Real.sin (x / (i + 1)) := by
+  have h := (lipschitzWith_sin_inner ((i : ℝ) + 1)⁻¹).weaken (K' := 1)
+    (by rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
+        exact norm_inv_natCast_add_one_le_one i)
+  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using h
+
 /-- **The waves `sin (x / i)` are uniformly equicontinuous.** On `ℝ`, the family
-`x ↦ sin (x / i)`, `i ≥ 1`, is uniformly equicontinuous: each member is `1`-Lipschitz. -/
+`x ↦ sin (x / i)`, `i ≥ 1`, is uniformly equicontinuous, since each member is `1`-Lipschitz
+(`TauCeti.lipschitzWith_sin_div_natCast_add_one`). -/
 theorem uniformEquicontinuous_sin_div_natCast_add_one :
-    UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ Real.sin (x / (i + 1)) := by
-  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using
-    uniformEquicontinuous_sin_inner_iff.2 bddAbove_range_norm_inv_natCast_add_one
+    UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ Real.sin (x / (i + 1)) :=
+  LipschitzWith.uniformEquicontinuous _ 1 lipschitzWith_sin_div_natCast_add_one
 
 /-- **The waves `sin (i x)` are not uniformly equicontinuous.** On `ℝ`, the family
 `x ↦ sin (i x)`, `i ≥ 1`, all bounded by `1`, is not uniformly equicontinuous. -/
