@@ -124,7 +124,9 @@ theorem map_residue_iterate_frobenius_galoisEquiv {K : Type*} [Field K] [Algebra
         (WittVector.map
           (PreTilt.map p (TauCeti.PadicComplexInt.galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) w)) =
       WittVector.map (PreTilt.residue 𝓞_ℂ_[p] p) w :=
-  TauCeti.WittVector.map_residue_iterate_frobenius_map
-    (TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal hg) w
+  TauCeti.WittVector.map_residue_iterate_frobenius_map (fun a ↦ by
+    simpa only [RingEquiv.symm_apply_apply, RingEquiv.coe_toRingHom] using
+      TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal hg
+        (TauCeti.PadicComplexInt.galoisEquiv g a)) w
 
 end TauCeti.Perfectoid

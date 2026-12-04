@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Valuation.DecompGroup
 public import TauCeti.Topology.Algebra.UniformMulAction
 
-import TauCeti.Analysis.Normed.Field.Ultra
+import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
@@ -206,9 +206,11 @@ theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] P
         (ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx')
       have hv : ‖σ⁻¹ x - x ^ p ^ n‖ < 1 :=
         TauCeti.NormedField.mem_maximalIdeal_valuationSubring_iff_norm_lt_one.mp hmax
-      rw [PadicComplex.algEquiv_smul_coe, PadicComplex.coe_eq, PadicComplex.coe_eq, ← map_pow,
-        ← map_sub, ← PadicComplex.coe_eq, PadicComplex.norm_extends]
-      exact hv
+      have hcoe : σ⁻¹ • (x : ℂ_[p]) - (x : ℂ_[p]) ^ p ^ n =
+          ((σ⁻¹ x - x ^ p ^ n : PadicAlgCl p) : ℂ_[p]) := by
+        rw [PadicComplex.algEquiv_smul_coe]
+        simp [PadicComplex.coe_eq]
+      rwa [hcoe, UniformSpace.Completion.norm_coe]
   rw [TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one]
   simpa [AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow] using
     hclosed (a : ℂ_[p]) (PadicComplexInt.mem_iff_norm_le_one.mp a.property)
