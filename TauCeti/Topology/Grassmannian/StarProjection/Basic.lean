@@ -216,8 +216,7 @@ theorem exists_norm_eq_one_eq_spanLine (P : grassmannian 𝕜 E 1) :
       exact zero_ne_one hP
   have hnx : (‖x‖ : 𝕜) ≠ 0 := by simpa using hx0
   refine ⟨(‖x‖⁻¹ : 𝕜) • x, smul_ne_zero (inv_ne_zero hnx) hx0, ?_, ext_range ?_⟩
-  · rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.2 hx0)]
+  · exact norm_smul_inv_norm hx0
   · rw [range_coe_spanLine, Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (inv_ne_zero hnx))]
     exact eq_span_singleton_of_mem_of_finrank_eq_one hP hx hx0
 
