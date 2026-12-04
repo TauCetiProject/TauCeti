@@ -68,7 +68,8 @@ domination of the derivative near `t`. The same coupling, with dominated converg
 continuity of `Φ` on the closed interval, and the comparison principle follows from the mean value
 theorem. For the quantitative form, Mathlib's Lipschitz form of the mean value theorem on `(0, 1)`
 (`Convex.lipschitzOnWith_of_nnNorm_deriv_le`) extends to `[0, 1]` by this continuity
-(`LipschitzOnWith.closure`), and a common mean `m` is removed by translating `f` by `m`.
+(`LipschitzOnWith.closure`), and a common mean `m` is removed by translating `f` by `m`
+(`TauCeti.Probability.integral_multivariateGaussian_eq_integral_add`).
 
 ## References
 
@@ -412,14 +413,7 @@ theorem lipschitzOnWith_integral_multivariateGaussian_interpolate (m : Euclidean
     LipschitzOnWith (M / 2).toNNReal
       (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian m (s • S + (1 - s) • T)) (Set.Icc 0 1) := by
   -- Translating by `m` reduces to the centred laws and the function `f (m + ·)`.
-  have hΦ : (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian m (s • S + (1 - s) • T)) =
-      fun s ↦ ∫ x, f (m + x) ∂multivariateGaussian 0 (s • S + (1 - s) • T) := by
-    funext s
-    by_cases hV : (s • S + (1 - s) • T).PosSemidef
-    · have h := map_add_smul_multivariateGaussian 0 hV m 1
-      simp only [one_smul, smul_zero, add_zero, one_pow] at h
-      rw [← h, integral_map (by fun_prop) hf.continuous.aestronglyMeasurable]
-    · simp [multivariateGaussian_of_not_posSemidef _ hV]
+  simp_rw [integral_multivariateGaussian_eq_integral_add m _ f]
   obtain ⟨C, hC⟩ := hf₂
   have hg : ContDiff ℝ 2 fun x ↦ f (m + x) := hf.comp (contDiff_const.add contDiff_id)
   have hgC (x : EuclideanSpace ℝ ι) : ‖iteratedFDeriv ℝ 2 (fun x ↦ f (m + x)) x‖ ≤ C := by
@@ -428,7 +422,7 @@ theorem lipschitzOnWith_integral_multivariateGaussian_interpolate (m : Euclidean
   have hd (t : ℝ) (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
     hasDerivAt_integral_multivariateGaussian_interpolate_integral_sum hS hT hg hgC ht
   -- The mean value theorem on `(0, 1)`, extended to `[0, 1]` by continuity.
-  rw [hΦ, ← closure_Ioo (zero_ne_one' ℝ)]
+  rw [← closure_Ioo (zero_ne_one' ℝ)]
   refine LipschitzOnWith.closure ?_ ((convex_Ioo 0 1).lipschitzOnWith_of_nnNorm_deriv_le
     (fun t ht ↦ (hd t ht).differentiableAt) fun t ht ↦ ?_)
   · rw [closure_Ioo (zero_ne_one' ℝ)]
@@ -436,9 +430,10 @@ theorem lipschitzOnWith_integral_multivariateGaussian_interpolate (m : Euclidean
       (hg.norm_le_of_norm_iteratedFDeriv_two_le hgC)
   -- The derivative is half the integral, against a probability measure, of a function bounded
   -- by `M` in absolute value.
-  rw [(hd t ht).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal', norm_mul,
-    Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), one_div_mul_eq_div]
-  refine le_max_of_le_left (div_le_div_of_nonneg_right ?_ zero_le_two)
+  rw [(hd t ht).deriv, ← norm_toNNReal]
+  refine Real.toNNReal_le_toNNReal ?_
+  rw [norm_mul, Real.norm_of_nonneg (by norm_num), one_div_mul_eq_div]
+  gcongr
   refine (norm_integral_le_of_norm_le_const (C := M) (ae_of_all _ fun x ↦ ?_)).trans_eq
     (by simp)
   simpa only [Real.norm_eq_abs, iteratedFDeriv_comp_add_left] using hM (m + x)
