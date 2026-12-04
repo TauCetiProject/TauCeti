@@ -425,8 +425,8 @@ theorem prod_qTheta_pow_mul {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1) (hζ : Is
   have h₂ : ∏ j ∈ Finset.range n, (1 - q ^ (k + 1) * (ζ ^ j * w)⁻¹) =
       ∏ j ∈ Finset.range n, (1 - ζ⁻¹ ^ j * (q ^ (k + 1) * w⁻¹)) :=
     Finset.prod_congr rfl fun j _ ↦ by rw [mul_inv, inv_pow]; ring
-  rw [h₁, h₂, hζ.prod_one_sub_pow_mul hn, hζ.inv.prod_one_sub_pow_mul hn, mul_pow, mul_pow,
-    ← pow_mul, ← pow_mul, mul_comm (k + 1) n, pow_mul, inv_pow]
+  rw [h₁, h₂, hζ.prod_one_sub_pow_mul hn, hζ.inv.prod_one_sub_pow_mul hn]
+  simp only [mul_pow, ← pow_mul, inv_pow, mul_comm (k + 1) n]
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :

@@ -65,6 +65,11 @@ open scoped Real Topology
 
 namespace TauCeti.ModularForm
 
+/-- `e^{2π i n x} = (e^{2π i x})ⁿ` for a natural number `n`. -/
+private theorem cexp_two_pi_I_natCast_mul (n : ℕ) (x : ℂ) :
+    cexp (2 * π * I * (n * x)) = cexp (2 * π * I * x) ^ n := by
+  rw [← Complex.exp_natCast_mul, mul_left_comm]
+
 /-- **Kato's smoothed theta function**
 `c-θ(τ, z) = q^{(c² - 1)/12} θ_q(t)^{c²} / ((-t)^{c(c-1)/2} θ_q(t^c))`, with `q = e^{2π i τ}`,
 `t = e^{2π i z}`, `q^{(c² - 1)/12} = e^{2π i τ (c² - 1)/12}` and the theta product
@@ -96,8 +101,8 @@ theorem smoothedTheta_eq_siegelFunction (c : ℕ) (r : Fin 2 → ℝ) (τ : ℂ)
         siegelFunction ((c : ℝ) • r) τ := by
   set w := cexp (2 * π * I * (r 0 * τ + r 1)) with hw_def
   have hw : cexp (2 * π * I * ((((c : ℝ) • r) 0 : ℝ) * τ + (((c : ℝ) • r) 1 : ℝ))) = w ^ c := by
-    rw [hw_def, ← Complex.exp_natCast_mul]
-    congr 1
+    rw [hw_def, ← cexp_two_pi_I_natCast_mul]
+    congr 2
     simp only [Pi.smul_apply, smul_eq_mul]
     push_cast
     ring
@@ -187,14 +192,6 @@ theorem prod_smoothedTheta_add_div (c : ℕ) {τ : ℂ} (hτ : 0 < τ.im) {A : �
     congr 1
     ring
   have hwc (j : ℕ) : (ζ ^ j * w) ^ c = (ζ ^ c) ^ j * w ^ c := by ring
-  have hqA : cexp (2 * π * I * (A * τ)) = q ^ A := by
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    ring
-  have hwA : cexp (2 * π * I * (A * z)) = w ^ A := by
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    ring
   have hQ : ∏ _j ∈ Finset.range A, cexp (π * I * ((c : ℂ) ^ 2 - 1) * τ / 6) =
       cexp (π * I * ((c : ℂ) ^ 2 - 1) * (A * τ) / 6) := by
     rw [Finset.prod_const, Finset.card_range, ← Complex.exp_natCast_mul]
@@ -205,9 +202,10 @@ theorem prod_smoothedTheta_add_div (c : ℕ) {τ : ℂ} (hτ : 0 < τ.im) {A : �
       hζ.prod_range_pow_eq_neg_one_pow hA]
     linear_combination (-w ^ A) * (Even.neg_one_pow ⟨A, rfl⟩ : (-1 : ℂ) ^ (A + A) = 1)
   simp_rw [hw, hwc]
-  rw [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_pow,
-    Finset.prod_pow, prod_qTheta_pow_mul hq hζ hA,
-    prod_qTheta_pow_mul hq (hζ.pow_of_coprime c hcA) hA, hQ, hneg, hqA, hwA, pow_right_comm]
+  simp only [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow,
+    prod_qTheta_pow_mul hq hζ hA, prod_qTheta_pow_mul hq (hζ.pow_of_coprime c hcA) hA, hQ, hneg,
+    cexp_two_pi_I_natCast_mul]
+  rw [pow_right_comm w c A]
 
 /-- **The degeneracy product of the smoothed Siegel units** (Kato, Lemma 2.12). For `τ` in the
 upper half-plane, `A ≥ 1` prime to `c` and the point `z = x (A τ) + y` of `ℂ / (ℤ A τ + ℤ)`,
@@ -280,9 +278,10 @@ theorem tendsto_log_norm_smoothedTheta_div_log_norm_q {c : ℕ} {r : Fin 2 → �
   refine h.congr fun τ ↦ ?_
   have hg := norm_ne_zero_iff.mpr (siegelFunction_ne_zero hr₀ τ.im_pos)
   have hg' := norm_ne_zero_iff.mpr (siegelFunction_ne_zero hr' τ.im_pos)
-  rw [smoothedTheta_eq_siegelFunction, norm_div, norm_mul, norm_pow, norm_pow, norm_neg, norm_one,
-    one_pow, one_mul, norm_siegelFunction_fract ((c : ℝ) • r) τ.im_pos,
-    Real.log_div (pow_ne_zero _ hg) hg', Real.log_pow]
+  rw [smoothedTheta_eq_siegelFunction]
+  simp only [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  rw [norm_siegelFunction_fract ((c : ℝ) • r) τ.im_pos, Real.log_div (pow_ne_zero _ hg) hg',
+    Real.log_pow]
   push_cast
   ring
 
