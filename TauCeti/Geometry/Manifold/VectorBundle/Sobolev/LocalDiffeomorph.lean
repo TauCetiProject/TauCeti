@@ -109,9 +109,9 @@ of chart `i` of `A` onto that of the image atlas. -/
 theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     ∃ e : OpenPartialHomeomorph M E,
       (∀ x ∈ A.dom i, ((A.chart i).symm ≫ₕ e) (A.chart i x) =
-        (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x)) ∧
+        (A.mapLocalDiffeomorph hf hfs hA).chart i (f x)) ∧
       ∃ L c, Wkp.IsChangeOfVariables k (A.image i)
-        ((A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).image i)
+        ((A.mapLocalDiffeomorph hf hfs hA).image i)
         ((A.chart i).symm ≫ₕ e) L c := by
   have : Nonempty M := ⟨A.center i⟩
   -- Near the closure of the chart domain, `f` is an injective local diffeomorphism.
@@ -123,7 +123,7 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     (hUloc.partialDiffeomorphOfInjOn hUo hUinj).trans_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas _)
   have hΦ {x : M} (hx : x ∈ A.dom i) : ((A.chart i).symm ≫ₕ e) (A.chart i x) =
-      (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).chart i (f x) := by
+      (A.mapLocalDiffeomorph hf hfs hA).chart i (f x) := by
     simp only [e, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
       (A.chart i).left_inv (A.dom_subset_chart_source i hx),
       PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
@@ -145,14 +145,14 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
     exact ⟨(A.chart i).map_source hxs, by simpa [(A.chart i).left_inv hxs] using hesrc hx⟩
   · obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
-    exact (A.map f _ _ hfs hA).mem_image.2 ⟨f x, mem_image_of_mem f hx, (hΦ hx).symm⟩
+    exact (A.mapLocalDiffeomorph hf hfs hA).mem_image.2 ⟨f x, mem_image_of_mem f hx, (hΦ hx).symm⟩
 
 include hAi in
 /-- The coordinate expression of `f` chosen in chart `i` by
 `TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_map` is a change of variables. -/
 private theorem isChangeOfVariables_choose (k : ℕ) (i : Fin A.n) :
     ∃ L c, Wkp.IsChangeOfVariables k (A.image i)
-      ((A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).image i)
+      ((A.mapLocalDiffeomorph hf hfs hA).image i)
       ((A.chart i).symm ≫ₕ (A.exists_isChangeOfVariables_map hf hfs hA hAi k i).choose)
       L c :=
   (A.exists_isChangeOfVariables_map hf hfs hA hAi k i).choose_spec.2
@@ -175,22 +175,20 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 /-- Chartwise precomposition with the coordinate expressions of `f`, from tuples of Sobolev
 functions on the chart images of the image atlas to tuples on the chart images of `A`. -/
 private def compLocalMapData :
-    (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).sectionChartData.SobolevData
-      μ p k →L[ℝ] A.sectionChartData.SobolevData μ p k :=
+    (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.SobolevData μ p k →L[ℝ]
+      A.sectionChartData.SobolevData μ p k :=
   ContinuousLinearMap.pi fun i ↦
     (ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ F) ↦
       Wkp.compL (isChangeOfVariables_choose A hf hfs hA hAi k i).choose_spec.choose_spec).comp
     (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun i : Fin (A.map f hf.contMDiff.continuous hf.isOpenMap hfs
-          hA).sectionChartData.n ↦
-        ∀ _ : Fin (finrank ℝ F), Wkp μ ((A.map f hf.contMDiff.continuous
-          hf.isOpenMap hfs hA).sectionChartData.image i) p k)
+      (φ := fun i : Fin (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.n ↦
+        ∀ _ : Fin (finrank ℝ F),
+          Wkp μ ((A.mapLocalDiffeomorph hf hfs hA).sectionChartData.image i) p k)
       i)
 
 omit [FiniteDimensional ℝ F] in
 private theorem compLocalMapData_apply
-    (w : (A.map f hf.contMDiff.continuous hf.isOpenMap hfs
-      hA).sectionChartData.SobolevData μ p k)
+    (w : (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.SobolevData μ p k)
     (i : Fin A.n) (j : Fin (finrank ℝ F)) :
     compLocalMapData A hf hfs hA hAi μ p k w i j =
       Wkp.compL (isChangeOfVariables_choose A hf hfs hA hAi k i).choose_spec.choose_spec (w i j) :=
@@ -199,12 +197,10 @@ private theorem compLocalMapData_apply
 /-- If the chart data of `w` for the image atlas are the readings of `s`, the chart data of its
 chartwise precomposition are the readings of `s ∘ f` in the charts of `A`. -/
 private theorem chartValueL_compLocalMapData_ae
-    {w : (A.map f hf.contMDiff.continuous hf.isOpenMap hfs
-      hA).sectionChartData.SobolevData μ p k} {s : N → F}
-    (hs : ∀ i, (A.map f hf.contMDiff.continuous hf.isOpenMap hfs
-        hA).sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict ((A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).image i)]
-        (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).coord i s)
+    {w : (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.SobolevData μ p k} {s : N → F}
+    (hs : ∀ i, (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.chartValueL μ p k i w
+      =ᵐ[μ.restrict ((A.mapLocalDiffeomorph hf hfs hA).image i)]
+        (A.mapLocalDiffeomorph hf hfs hA).coord i s)
     (i : Fin A.n) :
     A.sectionChartData.chartValueL μ p k i (compLocalMapData A hf hfs hA hAi μ p k w)
       =ᵐ[μ.restrict (A.image i)] A.coord i (s ∘ f) := by
@@ -214,16 +210,15 @@ private theorem chartValueL_compLocalMapData_ae
   filter_upwards [A.sectionChartData.chartValueL_apply_ae μ p k i
       (compLocalMapData A hf hfs hA hAi μ p k w),
     ae_all_iff.2 fun j ↦ Wkp.value_compL_ae h (w i j),
-    h.ae_comp ((A.map f hf.contMDiff.continuous hf.isOpenMap hfs
-      hA).sectionChartData.chartValueL_apply_ae μ p k i w),
+    h.ae_comp ((A.mapLocalDiffeomorph hf hfs hA).sectionChartData.chartValueL_apply_ae μ p k i w),
     h.ae_comp (hs i), ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ h₃ h₄ hy
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   -- The coordinate expression of `f` sends the reading of `x` in chart `i` of `A` to the reading
   -- of `f x` in chart `i` of the image atlas.
   have hsum : A.sectionChartData.chartValueL μ p k i (compLocalMapData A hf hfs hA hAi μ p k w)
       (A.chart i x) =
-      (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA).sectionChartData.chartValueL
-        μ p k i w (((A.chart i).symm ≫ₕ e) (A.chart i x)) := by
+      (A.mapLocalDiffeomorph hf hfs hA).sectionChartData.chartValueL μ p k i w
+        (((A.chart i).symm ≫ₕ e) (A.chart i x)) := by
     rw [h₁, h₃]
     simp only [compLocalMapData_apply]
     exact Finset.sum_congr rfl fun j _ ↦ congrArg (· • finBasis ℝ F j) (h₂ j)
@@ -233,8 +228,7 @@ private theorem chartValueL_compLocalMapData_ae
 /-- Precomposition with `f`, from Sobolev sections for the image atlas of `A` to Sobolev sections
 for `A`. -/
 private def compLocalMapL :
-    SobolevSection (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA) μ p k →L[ℝ]
-      SobolevSection A μ p k :=
+    SobolevSection (A.mapLocalDiffeomorph hf hfs hA) μ p k →L[ℝ] SobolevSection A μ p k :=
   ((compLocalMapData A hf hfs hA hAi μ p k).comp (Submodule.subtypeL _)).codRestrict _
     fun w ↦ by
       obtain ⟨s, hs⟩ := SobolevSection.exists_ae_eq_coord w
@@ -243,7 +237,7 @@ private def compLocalMapL :
           (A.sectionChartData_coord_ae_eq μ i _).symm⟩
 
 private theorem represents_compLocalMapL
-    {w : SobolevSection (A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA) μ p k}
+    {w : SobolevSection (A.mapLocalDiffeomorph hf hfs hA) μ p k}
     {s : N → F} (hs : w.Represents s) :
     (compLocalMapL A hf hfs hA hAi μ p k w).Represents (s ∘ f) := by
   intro i

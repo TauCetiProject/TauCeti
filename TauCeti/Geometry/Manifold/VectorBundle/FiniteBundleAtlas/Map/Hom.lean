@@ -51,24 +51,19 @@ theorem coord_tangentHom_comp_mfderiv
     (θ : ∀ y : N, TangentSpace 𝓘(ℝ, E) y →L[ℝ] Trivial N F y) {i : Fin A.n} {y : E}
     (hy : y ∈ A.image i) :
     A.tangentHom.coord i (fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x)) y =
-      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).tangentHom.coord i θ
-          ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i
-            (φ ((A.chart i).symm y)))).comp
-        (fderiv ℝ (fun y ↦
-          (A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i
-            (φ ((A.chart i).symm y))) y) := by
+      ((A.mapDiffeomorph φ hφ).tangentHom.coord i θ
+          ((A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y)))).comp
+        (fderiv ℝ (fun y ↦ (A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y))) y) := by
   have hx : (A.chart i).symm y ∈ A.dom i := A.symm_mem_dom hy
   have hxs : (A.chart i).symm y ∈ (A.chart i).source := A.dom_subset_chart_source i hx
   have hyt : y ∈ (A.chart i).target := by
     obtain ⟨x, hx', rfl⟩ := A.mem_image.1 hy
     exact (A.chart i).map_source (A.dom_subset_chart_source i hx')
-  have hφx : φ ((A.chart i).symm y) ∈
-      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i).source :=
+  have hφx : φ ((A.chart i).symm y) ∈ ((A.mapDiffeomorph φ hφ).chart i).source :=
     hφ i (subset_closure (mem_image_of_mem φ hx))
   -- The coordinate expression of `φ` is its expression in the extended charts at the centres,
   -- whose derivative is the derivative of `φ` in the tangent coordinates at the centres.
-  have hW : (fun y ↦ (A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i
-      (φ ((A.chart i).symm y))) =
+  have hW : (fun y ↦ (A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y))) =
       writtenInExtChartAt 𝓘(ℝ, E) 𝓘(ℝ, E) (A.center i) φ := by
     funext y
     simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
@@ -81,10 +76,10 @@ theorem coord_tangentHom_comp_mfderiv
     at key
   rw [coord_tangentHom]
   -- `rw` cannot see through the instance arguments of the tangent bundle of `N` here.
-  erw [coord_tangentHom (A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ)]
+  erw [coord_tangentHom (A.mapDiffeomorph φ hφ)]
   rw [hW, key]
   simp only [ContinuousLinearMap.inCoordinates, inTangentCoordinates, id]
-  rw [((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i).left_inv hφx]
+  rw [((A.mapDiffeomorph φ hφ).chart i).left_inv hφx]
   ext v
   simp only [ContinuousLinearMap.comp_apply, Trivial.fiberBundle_trivializationAt',
     Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_apply]

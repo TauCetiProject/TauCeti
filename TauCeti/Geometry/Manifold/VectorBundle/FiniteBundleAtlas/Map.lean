@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 
 /-!
@@ -32,6 +33,8 @@ then related by the coordinate expressions of `f` alone.
 
 * `TauCeti.FiniteBundleAtlas.map`: the image of a finite bundle atlas of a trivial bundle under a
   continuous open surjection, when it is one.
+* `TauCeti.FiniteBundleAtlas.mapLocalDiffeomorph`, `TauCeti.FiniteBundleAtlas.mapDiffeomorph`: the
+  same for a surjective local diffeomorphism and for a diffeomorphism.
 
 ## Main results
 
@@ -45,7 +48,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Topology
+open scoped ContDiff Manifold Topology
 
 universe u
 
@@ -104,6 +107,27 @@ theorem coord_map_chart (s : N → F) {i : Fin A.n} {x : M} (hx : x ∈ A.dom i)
   simp
 
 end Map
+
+section LocalDiffeomorph
+
+variable [NormedSpace ℝ E] [T2Space N] (A : FiniteBundleAtlas E M F (Trivial M F))
+
+/-- The image atlas `A.map f` (`TauCeti.FiniteBundleAtlas.map`) of `A` under a smooth surjective
+local diffeomorphism `f`, which is continuous and open. -/
+abbrev mapLocalDiffeomorph {f : M → N} (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f)
+    (hfs : Function.Surjective f)
+    (hA : ∀ i, closure (f '' A.dom i) ⊆ (chartAt E (f (A.center i))).source) :
+    FiniteBundleAtlas E N F (Trivial N F) :=
+  A.map f hf.contMDiff.continuous hf.isOpenMap hfs hA
+
+/-- The image atlas `A.map φ` (`TauCeti.FiniteBundleAtlas.map`) of `A` under a smooth
+diffeomorphism `φ`, which is a surjective local diffeomorphism. -/
+abbrev mapDiffeomorph (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
+    (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source) :
+    FiniteBundleAtlas E N F (Trivial N F) :=
+  A.mapLocalDiffeomorph φ.isLocalDiffeomorph φ.surjective hφ
+
+end LocalDiffeomorph
 
 /-- **Atlases with an image atlas under a locally injective map.** On a compact Hausdorff manifold
 `M` modelled on a locally compact space, for every continuous map `f : M → N` to a Hausdorff space

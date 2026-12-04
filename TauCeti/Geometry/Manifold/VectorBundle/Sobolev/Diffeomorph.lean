@@ -90,12 +90,11 @@ variable [NormedSpace ℝ E] [T2Space N] (A : FiniteBundleAtlas E M F (Trivial M
 of `φ` from chart `i` of `A` to chart `i` of its image atlas. -/
 theorem closure_image_subset_source_map (i : Fin A.n) :
     closure (A.image i : Set E) ⊆ ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
-      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i)).source := by
+      ((A.mapDiffeomorph φ hφ).chart i)).source := by
   intro y hy
   obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
   have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
-  have hφx : φ x ∈
-      ((A.map φ φ.continuous φ.isLocalDiffeomorph.isOpenMap φ.surjective hφ).chart i).source :=
+  have hφx : φ x ∈ ((A.mapDiffeomorph φ hφ).chart i).source :=
     hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
   refine ⟨(A.chart i).map_source hxs, ?_⟩
   simpa [(A.chart i).left_inv hxs] using hφx
@@ -133,15 +132,17 @@ variable {A B φ μ p k}
 /-- **The pullback of a Sobolev section is represented by the pulled-back section**: if `s`
 represents `w`, then `s ∘ φ` represents `compDiffeomorphL A B φ μ p k w`. -/
 theorem Represents.compDiffeomorphL {w : SobolevSection B μ p k} {s : N → F}
-    (hs : w.Represents s) : (compDiffeomorphL A B φ μ p k w).Represents (s ∘ φ) :=
-  Represents.compLocalDiffeomorphL hs
+    (hs : w.Represents s) : (compDiffeomorphL A B φ μ p k w).Represents (s ∘ φ) := by
+  rw [compDiffeomorphL_eq_compLocalDiffeomorphL]
+  exact Represents.compLocalDiffeomorphL hs
 
 /-- The pullback of `w` is the Sobolev section represented by the pullback of any section
 representing `w`. -/
 theorem compDiffeomorphL_apply_eq_iff {w : SobolevSection B μ p k} {s : N → F}
     (hs : w.Represents s) {w' : SobolevSection A μ p k} :
-    compDiffeomorphL A B φ μ p k w = w' ↔ w'.Represents (s ∘ φ) :=
-  compLocalDiffeomorphL_apply_eq_iff hs
+    compDiffeomorphL A B φ μ p k w = w' ↔ w'.Represents (s ∘ φ) := by
+  rw [compDiffeomorphL_eq_compLocalDiffeomorphL]
+  exact compLocalDiffeomorphL_apply_eq_iff hs
 
 /-- Precomposition with the identity, from the Sobolev space for one atlas of `M` to that for
 another, is the change of atlas. -/
@@ -159,16 +160,18 @@ Sobolev space for the new atlas. -/
 @[simp]
 theorem changeAtlas_comp_compDiffeomorphL {A' : FiniteBundleAtlas E M F (Trivial M F)}
     (h : TransfersTo A A' μ p k) :
-    (changeAtlas h).comp (compDiffeomorphL A B φ μ p k) = compDiffeomorphL A' B φ μ p k :=
-  changeAtlas_comp_compLocalDiffeomorphL h
+    (changeAtlas h).comp (compDiffeomorphL A B φ μ p k) = compDiffeomorphL A' B φ μ p k := by
+  simp only [compDiffeomorphL_eq_compLocalDiffeomorphL]
+  exact changeAtlas_comp_compLocalDiffeomorphL h
 
 /-- Precomposition with `φ` after changing the atlas of `N` is precomposition with `φ` from the
 Sobolev space for the old atlas. -/
 @[simp]
 theorem compDiffeomorphL_comp_changeAtlas {B' : FiniteBundleAtlas E N F (Trivial N F)}
     (h : TransfersTo B' B μ p k) :
-    (compDiffeomorphL A B φ μ p k).comp (changeAtlas h) = compDiffeomorphL A B' φ μ p k :=
-  compLocalDiffeomorphL_comp_changeAtlas h
+    (compDiffeomorphL A B φ μ p k).comp (changeAtlas h) = compDiffeomorphL A B' φ μ p k := by
+  simp only [compDiffeomorphL_eq_compLocalDiffeomorphL]
+  exact compLocalDiffeomorphL_comp_changeAtlas h
 
 /-- Precomposition with the identity is the identity. -/
 @[simp]
@@ -185,8 +188,9 @@ theorem compDiffeomorphL_trans {P : Type*} [TopologicalSpace P] [ChartedSpace E 
     [IsManifold 𝓘(ℝ, E) ∞ P] [T2Space P]
     (C : FiniteBundleAtlas E P F (Trivial P F)) (ψ : N ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ P) :
     compDiffeomorphL A C (φ.trans ψ) μ p k =
-      (compDiffeomorphL A B φ μ p k).comp (compDiffeomorphL B C ψ μ p k) :=
-  (compLocalDiffeomorphL_comp C ψ.isLocalDiffeomorph ψ.surjective).symm
+      (compDiffeomorphL A B φ μ p k).comp (compDiffeomorphL B C ψ μ p k) := by
+  simp only [compDiffeomorphL_eq_compLocalDiffeomorphL, compLocalDiffeomorphL_comp,
+    Diffeomorph.coe_trans]
 
 /-- **Involutions.** Precomposition with an involutive diffeomorphism, such as the deck
 transformation of a double cover, is an involution of the Sobolev space. -/
