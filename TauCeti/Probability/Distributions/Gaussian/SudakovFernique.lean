@@ -65,7 +65,7 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
   let β := (Real.log (Fintype.card ι : ℝ) + 1) / ε
   have hβ : 0 < β := div_pos (add_pos_of_nonneg_of_pos hlog zero_lt_one) hε
   have hd := norm_iteratedFDeriv_two_softMaximum_le (ι := ι) hβ.le
-  have hf := contDiff_softMaximum (ι := ι) β
+  have hf := contDiff_softMaximum (ι := ι) (n := 2) β
   have hi (A : Matrix ι ι ℝ) : Integrable (softMaximum β) (multivariateGaussian 0 A) :=
     IsGaussian.integrable_of_norm_le_quadratic
       (differentiable_softMaximum β).continuous.aestronglyMeasurable _ _ _

@@ -83,12 +83,13 @@ lemma sum_softWeight [Nonempty ι] (β : ℝ) (x : EuclideanSpace ℝ ι) : ∑ 
   simp only [softMaximum_def, expPartition_def, Finset.univ_eq_empty, Finset.sum_empty,
     Real.log_zero, zero_div, Pi.zero_apply]
 
-/-- The soft maximum is twice continuously differentiable, including for an empty index type. -/
-lemma contDiff_softMaximum (β : ℝ) : ContDiff ℝ 2 (softMaximum (ι := ι) β) := by
+/-- The soft maximum is continuously differentiable to every order, including for an empty
+index type. -/
+lemma contDiff_softMaximum {n : WithTop ℕ∞} (β : ℝ) : ContDiff ℝ n (softMaximum (ι := ι) β) := by
   rcases isEmpty_or_nonempty ι with h | h
   · rw [softMaximum_eq_zero_of_isEmpty]
     exact contDiff_const
-  have hp : ContDiff ℝ 2 (expPartition β : EuclideanSpace ℝ ι → ℝ) := by
+  have hp : ContDiff ℝ n (expPartition β : EuclideanSpace ℝ ι → ℝ) := by
     rw [funext (expPartition_def β)]
     exact ContDiff.sum fun i _ ↦ (contDiff_const.mul (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff).exp
   rw [funext (softMaximum_def β)]
@@ -200,7 +201,8 @@ under the normalized exponential weights. -/
       β * ((∑ i, softWeight β x i * v 0 i * v 1 i) -
         (∑ i, softWeight β x i * v 0 i) * (∑ i, softWeight β x i * v 1 i)) := by
   have hdiff : DifferentiableAt ℝ (fderiv ℝ (softMaximum β)) x :=
-    ((contDiff_softMaximum β).fderiv_right (m := 1) (by norm_num)).differentiable (by simp) x
+    ((contDiff_softMaximum (n := 2) β).fderiv_right (m := 1) (by norm_num)).differentiable
+      (by simp) x
   -- Identify the derivative of the evaluated gradient by uniqueness.
   have heval := hdiff.hasFDerivAt.clm_apply (hasFDerivAt_const (v 1) x)
   have heq := congrArg (fun l : EuclideanSpace ℝ ι →L[ℝ] ℝ ↦ l (v 0))
