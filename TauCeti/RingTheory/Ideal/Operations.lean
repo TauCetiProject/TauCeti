@@ -39,8 +39,6 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   is a singleton.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
-* `Ideal.sup_pow_add_eq_pow_mul_sup_pow_mul`: splits a power of a sum of ideals while preserving
-  the total degree, as needed to split homogeneous Rees numerators.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
   whole of the target of any surjective linear map out of it, for instance of every factor of a
@@ -746,39 +744,6 @@ theorem Ideal.sup_pow_le_sup_pow_right {R : Type*} [Semiring R] (I J : Ideal R)
         (sup_le (Ideal.mul_le_left.trans le_sup_left)
           (Ideal.mul_le_left.trans le_sup_left))
         (sup_le (Ideal.mul_le_right.trans le_sup_left) le_sup_right)
-
-/-- In a product of `m + n` factors from `I ⊔ J`, one can take `m` factors from `I` or `n` factors
-from `J`, leaving the other factors in `I ⊔ J`. Adapted from
-[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
-`QPainleve/RingTheory/Ideal/Operations.lean`. -/
-theorem Ideal.sup_pow_add_eq_pow_mul_sup_pow_mul {R : Type*} [CommSemiring R]
-    (I J : Ideal R) (m n : ℕ) :
-    (I ⊔ J) ^ (m + n) = I ^ m * (I ⊔ J) ^ n ⊔ J ^ n * (I ⊔ J) ^ m := by
-  have split (P Q : Ideal R) {i j a b : ℕ} (hi : a ≤ i) (hij : i + j = a + b) :
-      P ^ i * Q ^ j ≤ P ^ a * (P ⊔ Q) ^ b := by
-    have he : i - a + j = b := by omega
-    calc
-      _ = P ^ a * (P ^ (i - a) * Q ^ j) := by
-        rw [← mul_assoc, ← pow_add, Nat.add_sub_of_le hi]
-      _ ≤ _ := Ideal.mul_mono le_rfl (by
-        simpa only [← pow_add, he] using
-          Ideal.mul_mono (Ideal.pow_right_mono (le_sup_left : P ≤ P ⊔ Q) (i - a))
-            (Ideal.pow_right_mono (le_sup_right : Q ≤ P ⊔ Q) j))
-  refine le_antisymm ?_ (sup_le ?_ ?_)
-  · -- Expand binomially and sort each term by the number of factors from `I`.
-    rw [← Ideal.add_eq_sup, add_pow, Ideal.sum_eq_sup]
-    refine Finset.sup_le fun i hi ↦ Ideal.mul_le_left.trans ?_
-    rw [Ideal.add_eq_sup]
-    by_cases hm : m ≤ i
-    · exact (split I J hm (by have := Finset.mem_range.mp hi; omega)).trans le_sup_left
-    · rw [mul_comm (I ^ i)]
-      exact (split J I (a := n) (b := m) (by have := Finset.mem_range.mp hi; omega)
-        (by have := Finset.mem_range.mp hi; omega)).trans
-        (by rw [sup_comm J I]; exact le_sup_right)
-  · rw [pow_add]
-    exact Ideal.mul_mono (Ideal.pow_right_mono le_sup_left m) le_rfl
-  · rw [Nat.add_comm, pow_add]
-    exact Ideal.mul_mono (Ideal.pow_right_mono le_sup_right n) le_rfl
 
 /-- **A pair generating a power of one of its members.** If the left ideals `(x, z)` and
 `(z)` are two-sided and `z (1 - t) = x ^ n` for some `t` in `(x, z)`, then `(x, z) ^ n = (z)`.

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.ReesAlgebra.Grading
-import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -60,9 +60,19 @@ private theorem exists_split_numerator (ha : a ∈ I) (hb : b ∈ I)
   have hx' : x ∈ 𝒜 (n + n) := by simpa [Nat.mul_two] using hx
   obtain ⟨r, hr, hrx⟩ := mem_grade_iff.mp hx'
   have hsup : Ideal.span {a} ⊔ Ideal.span {b} = I := by rw [← Ideal.span_insert, hI]
-  rw [← hsup, Ideal.sup_pow_add_eq_pow_mul_sup_pow_mul, hsup,
-    Ideal.span_singleton_pow, Ideal.span_singleton_pow] at hr
-  obtain ⟨rₐ, hₐ, rᵦ, hᵦ, hr⟩ := Submodule.mem_sup.mp hr
+  -- a product of `2n` factors from `(a, b)` has `n` factors `a` or `n` factors `b`
+  have hle : I ^ (n + n) ≤ Ideal.span {a ^ n} * I ^ n ⊔ Ideal.span {b ^ n} * I ^ n := by
+    rcases n with _ | k
+    · simp
+    have h := Submodule.sup_pow_add_add_one_le (Ideal.span {a}) (Ideal.span {b}) k (k + 1)
+    rw [hsup, show k + (k + 1) + 1 = k + 1 + (k + 1) by omega, Ideal.span_singleton_pow,
+      Ideal.span_singleton_pow, pow_succ b (k + 1), ← Ideal.span_singleton_mul_span_singleton,
+      mul_assoc] at h
+    refine h.trans (sup_le_sup le_rfl ?_)
+    rw [pow_succ' I k]
+    gcongr
+    exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hb)
+  obtain ⟨rₐ, hₐ, rᵦ, hᵦ, hr⟩ := Submodule.mem_sup.mp (hle hr)
   obtain ⟨s, hs, rfl⟩ := Ideal.mem_span_singleton_mul.mp hₐ
   obtain ⟨t, ht, rfl⟩ := Ideal.mem_span_singleton_mul.mp hᵦ
   refine ⟨⟨monomial n t, monomial_mem.mpr ht⟩, by simpa using monomial_mem_grade ht,
