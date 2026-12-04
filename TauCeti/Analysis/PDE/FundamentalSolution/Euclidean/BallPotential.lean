@@ -291,10 +291,7 @@ theorem laplacian_setIntegral_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n �
   have hq : ContDiff ℝ 2 fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y - c‖ ^ 2 :=
     (contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)
   have hΔq : Δ (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y - c‖ ^ 2) x = 2 * n := by
-    have h := congrFun (laplacian_comp_add_right (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ 2)
-      (-c)) x
-    simp only [← sub_eq_add_neg] at h
-    rw [h, laplacian_norm_sq, finrank_euclideanSpace_fin]
+    rw [laplacian_norm_sub_sq, finrank_euclideanSpace_fin]
   have heq : (fun x ↦ ∫ y in ball c R, newtonianKernel n (x - y)) =ᶠ[nhds x]
       fun y ↦ a + b * ‖y - c‖ ^ 2 :=
     Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy ↦ by

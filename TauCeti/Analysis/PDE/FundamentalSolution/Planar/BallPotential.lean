@@ -217,9 +217,7 @@ theorem laplacian_setIntegral_ball_planarNewtonianKernel_sub {x c : ℂ} {R : �
   set q : ℂ → ℝ := fun y ↦ ‖y - c‖ ^ 2 with hq_def
   have hq : ContDiff ℝ 2 q := (contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)
   have hΔq : Δ q x = 4 := by
-    have h := congrFun (laplacian_comp_add_right (fun y : ℂ ↦ ‖y‖ ^ 2) (-c)) x
-    simp only [← sub_eq_add_neg] at h
-    rw [hq_def, h, laplacian_norm_sq, Complex.finrank_real_complex]
+    rw [hq_def, laplacian_norm_sub_sq, Complex.finrank_real_complex]
     norm_num
   have heq : (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) =ᶠ[nhds x]
       (fun _ ↦ R ^ 2 / 4 - R ^ 2 * log R / 2) + (-4⁻¹ : ℝ) • q :=
