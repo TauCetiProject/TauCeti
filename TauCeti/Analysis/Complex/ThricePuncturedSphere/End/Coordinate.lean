@@ -232,6 +232,13 @@ theorem ne_endCenter {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) (q : Puncture) : w ≠
   rcases q.endCenter_eq_zero_or_eq_one with h | h <;> rw [h]
   exacts [hw.1, hw.2]
 
+/-- A point at distance less than `1` from the center of a finite end, other than the center, lies
+in the thrice-punctured sphere: it is neither `0` nor `1`. -/
+theorem ne_zero_and_ne_one_of_norm_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (hc : w ≠ q.endCenter) (h : ‖w - q.endCenter‖ < 1) : w ≠ 0 ∧ w ≠ 1 := by
+  refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩ <;> [rw [h0] at hc h; rw [h1] at hc h] <;>
+    cases q <;> simp_all
+
 /-- Every end lift is a scaled exponential about its center. -/
 theorem cylindricalEndLift_eq (q : Puncture) (z : ℂ) :
     q.cylindricalEndLift z = q.endCenter + q.endScale * Complex.exp (-(2 * (π : ℂ)) * z) := by

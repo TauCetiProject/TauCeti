@@ -156,6 +156,23 @@ theorem halfSerreRemoveRight_halfSerreScale (i : I) (c : I → K) (x : HalfSerre
       c i • halfSerreScale D q c (halfSerreRemoveRight D q hfac i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
 
+/-- The kernel of `Rᵢ` is closed under multiplication. -/
+theorem halfSerreRemoveRight_mul_eq_zero {i : I} {x y : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) (hy : halfSerreRemoveRight D q hfac i y = 0) :
+    halfSerreRemoveRight D q hfac i (x * y) = 0 := by
+  rw [halfSerreRemoveRight_mul, hx, hy, mul_zero, zero_mul, add_zero]
+
+/-- The kernel of `Rᵢ` is stable under every diagonal scaling. -/
+theorem halfSerreRemoveRight_halfSerreScale_eq_zero {i : I} (c : I → K) {x : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) :
+    halfSerreRemoveRight D q hfac i (halfSerreScale D q c x) = 0 := by
+  rw [halfSerreRemoveRight_halfSerreScale, hx, map_zero, smul_zero]
+
+/-- A generator `θⱼ`, `j ≠ i`, lies in the kernel of `Rᵢ`. -/
+theorem halfSerreRemoveRight_generator_of_ne {i j : I} (hij : i ≠ j) :
+    halfSerreRemoveRight D q hfac i (halfSerreGenerator D q j) = 0 := by
+  simp [hij]
+
 end SkewDerivative
 
 /-! ### The surjection onto the half quantum algebra -/

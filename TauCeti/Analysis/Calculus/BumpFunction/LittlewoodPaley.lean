@@ -136,8 +136,12 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   on `φ`, `Ψⱼ` is `1` on a neighbourhood of the annulus carrying `ψⱼ`.
 * `ContDiffBump.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le`: the uniform rescaled
   derivative bounds for the enlarged cutoffs.
-* `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
+* `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley` and
+  `ContDiffBump.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
   support of `Ψⱼ`, `1 + ‖ξ‖ ^ 2` is comparable to `4^j` uniformly in `j`.
+* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one` and
+  `ContDiffBump.exists_sum_sq_enlargedLittlewoodPaley_le`: the enlarged cutoffs take values in
+  `[-1, 1]` and have bounded sums of squares.
 
 ## References
 
@@ -1106,6 +1110,34 @@ theorem exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley (L : �
           rw [pow_add]
           ring
 
+/-- On the support of the enlarged cutoff `Ψⱼ`, every power `(1 + ‖ξ‖ ^ 2) ^ (t / 2)` is bounded by
+a constant independent of `j` times `(2^j) ^ t`, as on the support of `ψⱼ`
+(`exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley`). -/
+theorem exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley (L : ℕ) (t : ℝ) :
+    ∃ c, 0 ≤ c ∧ ∀ (j : ℕ) (ξ : E), ξ ∈ tsupport (φ.enlargedLittlewoodPaley L j) →
+      (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ c * ((2 : ℝ) ^ j) ^ t := by
+  obtain ⟨a, b, ha, hab⟩ := φ.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley L
+  refine ⟨max (a ^ (t / 2)) (b ^ (t / 2)), le_max_of_le_left (Real.rpow_nonneg ha.le _),
+    fun j ξ hξ ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hab j ξ hξ
+  have hN : (0 : ℝ) < (2 ^ j) ^ 2 := by positivity
+  have hb : 0 < b := pos_of_mul_pos_left ((mul_pos ha hN).trans_le (h1.trans h2)) hN.le
+  -- `((2^j)^2)^{t/2} = (2^j)^t`.
+  have hpow : ((2 : ℝ) ^ j) ^ t = (((2 : ℝ) ^ j) ^ 2) ^ (t / 2) := by
+    rw [← Real.rpow_natCast (_ ^ j), ← Real.rpow_mul (by positivity)]
+    congr 1
+    ring
+  rw [hpow]
+  rcases le_total 0 t with ht | ht
+  · calc (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ (b * (2 ^ j) ^ 2) ^ (t / 2) :=
+          Real.rpow_le_rpow (by positivity) h2 (by linarith)
+      _ = b ^ (t / 2) * ((2 ^ j) ^ 2) ^ (t / 2) := Real.mul_rpow hb.le hN.le
+      _ ≤ _ := by gcongr; exact le_max_right _ _
+  · calc (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ (a * (2 ^ j) ^ 2) ^ (t / 2) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) h1 (by linarith)
+      _ = a ^ (t / 2) * ((2 ^ j) ^ 2) ^ (t / 2) := Real.mul_rpow ha.le hN.le
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+
 /-- Every piece of the inhomogeneous partition takes values in `[-1, 1]`. -/
 theorem abs_inhomogeneousLittlewoodPaley_le_one (j : ℕ) (ξ : E) :
     |φ.inhomogeneousLittlewoodPaley j ξ| ≤ 1 := by
@@ -1132,6 +1164,41 @@ theorem exists_sum_sq_inhomogeneousLittlewoodPaley_le :
   obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
   exact ⟨L, fun s ξ ↦ sum_sq_le_of_mul_eq_zero Nat.cast_injective
     (fun j k h ↦ hL j k (by exact_mod_cast h) ξ) (φ.abs_inhomogeneousLittlewoodPaley_le_one · ξ) s⟩
+
+/-- Every enlarged cutoff `Ψⱼ` takes values in `[-1, 1]`: it is the difference
+`φ (2^{1-j-L} ξ) - φ (2^{L-j} ξ)` of two values of `φ`, the second one absent for `j < L`. -/
+theorem abs_enlargedLittlewoodPaley_le_one (L j : ℕ) (ξ : E) :
+    |φ.enlargedLittlewoodPaley L j ξ| ≤ 1 := by
+  -- The partial sums `∑_{k < N} ψₖ` of the partition take values in `[0, 1]`.
+  have hrange : ∀ N, 0 ≤ ∑ k ∈ Finset.range N, φ.inhomogeneousLittlewoodPaley k ξ ∧
+      ∑ k ∈ Finset.range N, φ.inhomogeneousLittlewoodPaley k ξ ≤ 1 := by
+    rintro (_ | N)
+    · simp
+    · rw [φ.sum_inhomogeneousLittlewoodPaley_range]
+      exact ⟨φ.nonneg, φ.le_one⟩
+  rw [enlargedLittlewoodPaley_apply]
+  by_cases hL : j + 1 - L ≤ j + L
+  · rw [Finset.sum_Ico_eq_sub _ hL, abs_sub_le_iff]
+    obtain ⟨h₁, h₂⟩ := hrange (j + L)
+    obtain ⟨h₃, h₄⟩ := hrange (j + 1 - L)
+    constructor <;> linarith
+  · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty, abs_zero]
+    exact zero_le_one
+
+/-- **Bounded sum of squares of the enlarged cutoffs.** For every width `L` there is `L'` with
+`∑ⱼ Ψⱼ ξ ² ≤ L'` for every `ξ`, over any finite set of indices: if the pieces whose indices differ
+by at least `L₀` have disjoint supports, then `Ψⱼ Ψₖ = 0` for `k ≥ j + 2L + L₀`, and every `Ψⱼ`
+lies in `[-1, 1]`. -/
+theorem exists_sum_sq_enlargedLittlewoodPaley_le (L : ℕ) :
+    ∃ L' : ℕ, ∀ (s : Finset ℕ) (ξ : E), ∑ j ∈ s, φ.enlargedLittlewoodPaley L j ξ ^ 2 ≤ L' := by
+  obtain ⟨L₀, hL₀⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
+  refine ⟨2 * L + L₀, fun s ξ ↦ sum_sq_le_of_mul_eq_zero (e := Nat.cast) Nat.cast_injective
+    (fun j k hjk ↦ ?_) (φ.abs_enlargedLittlewoodPaley_le_one L · ξ) s⟩
+  simp only [enlargedLittlewoodPaley_apply, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun a ha ↦ Finset.sum_eq_zero fun b hb ↦ hL₀ a b ?_ ξ
+  rw [Finset.mem_Ico] at ha hb
+  have : (j : ℤ) + (2 * L + L₀ : ℕ) ≤ k := hjk
+  omega
 
 /-- At every `ξ` the squares `ψⱼ ξ ²` of the pieces are summable over `j`. -/
 theorem summable_inhomogeneousLittlewoodPaley_sq (ξ : E) :

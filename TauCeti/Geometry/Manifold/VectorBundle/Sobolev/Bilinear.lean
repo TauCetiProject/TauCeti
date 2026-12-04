@@ -28,15 +28,26 @@ multiplication theorem for Sobolev sections is only that the products lie in the
 The charts of `C₃` are matched with those of `C₁` and `C₂` by maps of indices `e₁` and `e₂`, with
 the image of each chart of `C₃` inside the images of the matching charts.
 
+More generally the factors and the product may lie in Banach spaces `X`, `Y` and `Z` mapped
+continuously into the Sobolev sections, the map from `Z` being injective, as smaller Sobolev
+spaces embed in larger ones (`TauCeti.SectionChartData.bilinOfAeEqOfInjective`). The
+construction follows its Lᵖ version `ContinuousLinearMap.bilinOfAeEq`, with chart data in place of
+the functions themselves.
+
 ## Main definitions
 
-* `TauCeti.SectionChartData.bilinOfAeEq`: the product as a continuous bilinear map.
+* `TauCeti.SectionChartData.bilinOfAeEqOfInjective`: the product of factors embedded in the
+  Sobolev sections, as a continuous bilinear map.
+* `TauCeti.SectionChartData.bilinOfAeEq`: the product of Sobolev sections, as a continuous bilinear
+  map.
 
 ## Main results
 
 * `TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`: chart data of limits are limits of chart
   data, almost everywhere.
-* `TauCeti.SectionChartData.chartValueL_bilinOfAeEq_ae`,
+* `TauCeti.SectionChartData.chartValueL_bilinOfAeEqOfInjective_ae`,
+  `TauCeti.SectionChartData.eq_bilinOfAeEqOfInjective_iff`,
+  `TauCeti.SectionChartData.chartValueL_bilinOfAeEq_ae`,
   `TauCeti.SectionChartData.eq_bilinOfAeEq_iff`: the chart data of the product, which determine it.
 -/
 
@@ -110,7 +121,6 @@ def HasAeProducts (μ : Measure E) [μ.IsAddHaarMeasure] (p₁ p₂ p₃ : ℝ�
 variable {C₃ C₁ C₂ b e₁ e₂}
   (h₁ : ∀ i, (C₃.image i : Set E) ⊆ C₁.image (e₁ i))
   (h₂ : ∀ i, (C₃.image i : Set E) ⊆ C₂.image (e₂ i))
-  (hb : C₃.HasAeProducts C₁ C₂ b e₁ e₂ μ p₁ p₂ p₃ k₁ k₂ k₃)
 
 omit [FiniteDimensional ℝ F₃] in
 @[simp]
@@ -125,41 +135,6 @@ theorem hasAeProducts_iff : C₃.HasAeProducts C₁ C₂ b e₁ e₂ μ p₁ p�
         =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i :=
   Iff.rfl
 
-/-- The product chosen by `TauCeti.SectionChartData.HasAeProducts`. -/
-private def mulAux (x : C₁.sobolevSections μ p₁ k₁) (y : C₂.sobolevSections μ p₂ k₂) :
-    C₃.sobolevSections μ p₃ k₃ :=
-  (hb x y).choose
-
-private theorem chartValueL_mulAux (x : C₁.sobolevSections μ p₁ k₁)
-    (y : C₂.sobolevSections μ p₂ k₂) (i : Fin C₃.n) :
-    C₃.chartValueL μ p₃ k₃ i (mulAux hb x y)
-      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i :=
-  (hb x y).choose_spec i
-
-/-- A Sobolev section of `C₃` with chart data the pointwise product is the chosen product. -/
-private theorem eq_mulAux {x : C₁.sobolevSections μ p₁ k₁} {y : C₂.sobolevSections μ p₂ k₂}
-    {z : C₃.sobolevSections μ p₃ k₃}
-    (hz : ∀ i, C₃.chartValueL μ p₃ k₃ i z
-      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i) :
-    z = mulAux hb x y :=
-  eq_of_chartValueL_ae_eq fun i ↦ (hz i).trans (chartValueL_mulAux hb x y i).symm
-
-/-- **Linearity of the chosen product.** If the chart products of `x` and `y` are the combination
-`c • (x₁ ⬝ y₁) + d • (x₂ ⬝ y₂)` of two chart products, the chosen products combine in the same
-way. -/
-private theorem mulAux_eq_smul_add_smul {x x₁ x₂ : C₁.sobolevSections μ p₁ k₁}
-    {y y₁ y₂ : C₂.sobolevSections μ p₂ k₂} (c d : ℝ)
-    (h : ∀ i, C₃.chartProduct C₁ C₂ b e₁ e₂ x y i =ᵐ[μ.restrict (C₃.image i)]
-      c • C₃.chartProduct C₁ C₂ b e₁ e₂ x₁ y₁ i + d • C₃.chartProduct C₁ C₂ b e₁ e₂ x₂ y₂ i) :
-    mulAux hb x y = c • mulAux hb x₁ y₁ + d • mulAux hb x₂ y₂ :=
-  (eq_mulAux hb fun i ↦ by
-    filter_upwards [h i, chartValueL_mulAux hb x₁ y₁ i, chartValueL_mulAux hb x₂ y₂ i,
-      Lp.coeFn_add (c • C₃.chartValueL μ p₃ k₃ i (mulAux hb x₁ y₁))
-        (d • C₃.chartValueL μ p₃ k₃ i (mulAux hb x₂ y₂)),
-      Lp.coeFn_smul c (C₃.chartValueL μ p₃ k₃ i (mulAux hb x₁ y₁)),
-      Lp.coeFn_smul d (C₃.chartValueL μ p₃ k₃ i (mulAux hb x₂ y₂))] with t ht h₁ h₂ hadd hs₁ hs₂
-    simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, hadd, Pi.add_apply, hs₁,
-      hs₂, Pi.smul_apply, h₁, h₂, ht]).symm
 
 omit [FiniteDimensional ℝ F₃] in
 include h₁ in
@@ -205,126 +180,203 @@ theorem chartProduct_smul_right_ae (c : ℝ) (x : C₁.sobolevSections μ p₁ k
     (Lp.coeFn_smul c (C₂.chartValueL μ p₂ k₂ (e₂ i) y))] with t ht
   simp only [chartProduct_apply, Submodule.coe_smul, map_smul, ht, Pi.smul_apply]
 
+
+/-! ### Factors embedded in the Sobolev sections -/
+
+section Embedded
+
+variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+  {iX : X →L[ℝ] C₁.sobolevSections μ p₁ k₁} {iY : Y →L[ℝ] C₂.sobolevSections μ p₂ k₂}
+  {iZ : Z →L[ℝ] C₃.sobolevSections μ p₃ k₃} (hiZ : Function.Injective iZ)
+  (hm : ∀ x y, ∃ z, ∀ i, C₃.chartValueL μ p₃ k₃ i (iZ z)
+    =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i)
+
+/-- The product chosen by the existence hypothesis `hm`. -/
+private def mulAux (x : X) (y : Y) : Z :=
+  (hm x y).choose
+
+private theorem chartValueL_mulAux (x : X) (y : Y) (i : Fin C₃.n) :
+    C₃.chartValueL μ p₃ k₃ i (iZ (mulAux hm x y))
+      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i :=
+  (hm x y).choose_spec i
+
+include hiZ in
+/-- The chosen product is the only `z` whose image under `iZ` has chart data the pointwise
+product. -/
+private theorem eq_mulAux_iff {x : X} {y : Y} {z : Z} :
+    z = mulAux hm x y ↔ ∀ i, C₃.chartValueL μ p₃ k₃ i (iZ z)
+      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i :=
+  ⟨fun hz ↦ hz ▸ chartValueL_mulAux hm x y, fun hz ↦ hiZ <| eq_of_chartValueL_ae_eq fun i ↦
+    (hz i).trans (chartValueL_mulAux hm x y i).symm⟩
+
+include hiZ in
+/-- **Linearity of the chosen product.** If the chart products of `x` and `y` are the combination
+`c • (x₁ ⬝ y₁) + d • (x₂ ⬝ y₂)` of two chart products, the chosen products combine in the same
+way. -/
+private theorem mulAux_eq_smul_add_smul {x x₁ x₂ : X} {y y₁ y₂ : Y} (c d : ℝ)
+    (h : ∀ i, C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i =ᵐ[μ.restrict (C₃.image i)]
+      c • C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x₁) (iY y₁) i +
+        d • C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x₂) (iY y₂) i) :
+    mulAux hm x y = c • mulAux hm x₁ y₁ + d • mulAux hm x₂ y₂ :=
+  ((eq_mulAux_iff hiZ hm).2 fun i ↦ by
+    filter_upwards [h i, chartValueL_mulAux hm x₁ y₁ i, chartValueL_mulAux hm x₂ y₂ i,
+      Lp.coeFn_add (c • C₃.chartValueL μ p₃ k₃ i (iZ (mulAux hm x₁ y₁)))
+        (d • C₃.chartValueL μ p₃ k₃ i (iZ (mulAux hm x₂ y₂))),
+      Lp.coeFn_smul c (C₃.chartValueL μ p₃ k₃ i (iZ (mulAux hm x₁ y₁))),
+      Lp.coeFn_smul d (C₃.chartValueL μ p₃ k₃ i (iZ (mulAux hm x₂ y₂)))]
+      with t ht h₁ h₂ hadd hs₁ hs₂
+    simp only [map_add, map_smul, Submodule.coe_add, Submodule.coe_smul, hadd, Pi.add_apply, hs₁,
+      hs₂, Pi.smul_apply, h₁, h₂, ht]).symm
+
 include h₁ h₂
 
 /-- The chosen product, as a bilinear map: each linearity law is `mulAux_eq_smul_add_smul` applied
 to the corresponding law of the chart products. -/
-private def mulₗ : C₁.sobolevSections μ p₁ k₁ →ₗ[ℝ] C₂.sobolevSections μ p₂ k₂ →ₗ[ℝ]
-    C₃.sobolevSections μ p₃ k₃ :=
-  LinearMap.mk₂ ℝ (mulAux hb)
-    (fun x x' y ↦ by simpa using mulAux_eq_smul_add_smul hb 1 1 fun i ↦
-      (chartProduct_add_left_ae h₁ x x' y i).trans (by simp))
-    (fun c x y ↦ by simpa using mulAux_eq_smul_add_smul hb c 0 (x₂ := x) (y₂ := y) fun i ↦
-      (chartProduct_smul_left_ae h₁ c x y i).trans (by simp))
-    (fun x y y' ↦ by simpa using mulAux_eq_smul_add_smul hb 1 1 fun i ↦
-      (chartProduct_add_right_ae h₂ x y y' i).trans (by simp))
-    (fun c x y ↦ by simpa using mulAux_eq_smul_add_smul hb c 0 (x₂ := x) (y₂ := y) fun i ↦
-      (chartProduct_smul_right_ae h₂ c x y i).trans (by simp))
+private def mulₗ : X →ₗ[ℝ] Y →ₗ[ℝ] Z :=
+  LinearMap.mk₂ ℝ (mulAux hm)
+    (fun x x' y ↦ by
+      simpa using mulAux_eq_smul_add_smul hiZ hm (x := x + x') (x₁ := x) (x₂ := x') (y := y)
+        (y₁ := y) (y₂ := y) 1 1 fun i ↦ by
+          simpa only [map_add, one_smul] using chartProduct_add_left_ae h₁ (iX x) (iX x') (iY y) i)
+    (fun c x y ↦ by
+      simpa using mulAux_eq_smul_add_smul hiZ hm (x := c • x) (x₁ := x) (x₂ := x) (y := y)
+        (y₁ := y) (y₂ := y) c 0 fun i ↦ by
+          simpa only [map_smul, zero_smul, add_zero] using
+            chartProduct_smul_left_ae h₁ c (iX x) (iY y) i)
+    (fun x y y' ↦ by
+      simpa using mulAux_eq_smul_add_smul hiZ hm (x := x) (x₁ := x) (x₂ := x) (y := y + y')
+        (y₁ := y) (y₂ := y') 1 1 fun i ↦ by
+          simpa only [map_add, one_smul] using
+            chartProduct_add_right_ae h₂ (iX x) (iY y) (iY y') i)
+    (fun c x y ↦ by
+      simpa using mulAux_eq_smul_add_smul hiZ hm (x := x) (x₁ := x) (x₂ := x) (y := c • y)
+        (y₁ := y) (y₂ := y) c 0 fun i ↦ by
+          simpa only [map_smul, zero_smul, add_zero] using
+            chartProduct_smul_right_ae h₂ c (iX x) (iY y) i)
 
-private theorem mulₗ_apply (x : C₁.sobolevSections μ p₁ k₁) (y : C₂.sobolevSections μ p₂ k₂) :
-    mulₗ h₁ h₂ hb x y = mulAux hb x y :=
+private theorem mulₗ_apply (x : X) (y : Y) : mulₗ h₁ h₂ hiZ hm x y = mulAux hm x y :=
   (rfl)
+
+variable [CompleteSpace Y] [CompleteSpace Z]
+
+/-- For fixed `x`, the product is continuous in `y`, by the closed graph theorem. -/
+private def mulRightL (x : X) : Y →L[ℝ] Z :=
+  ContinuousLinearMap.ofSeqClosedGraph (g := mulₗ h₁ h₂ hiZ hm x) fun u y z hu hz ↦
+    (eq_mulAux_iff hiZ hm).2 fun i ↦
+      chartValueL_ae_eq_of_tendsto (h₂ i) (fun t ↦ b (C₁.chartValueL μ p₁ k₁ (e₁ i) (iX x) t))
+        ((iY.continuous.tendsto y).comp hu) ((iZ.continuous.tendsto z).comp hz)
+        fun n ↦ chartValueL_mulAux hm x (u n) i
+
+private theorem mulRightL_apply (x : X) (y : Y) :
+    mulRightL h₁ h₂ hiZ hm x y = mulAux hm x y :=
+  (congrFun (ContinuousLinearMap.coeFn_ofSeqClosedGraph (g := mulₗ h₁ h₂ hiZ hm x) _) y).trans
+    (mulₗ_apply h₁ h₂ hiZ hm x y)
+
+/-- `x ↦ mulRightL x`, as a linear map into the continuous linear maps. -/
+private def mulRightₗ : X →ₗ[ℝ] Y →L[ℝ] Z where
+  toFun := mulRightL h₁ h₂ hiZ hm
+  map_add' x x' := ContinuousLinearMap.ext fun y ↦ by
+    simpa only [add_apply, mulRightL_apply, mulₗ_apply] using
+      LinearMap.map_add₂ (mulₗ h₁ h₂ hiZ hm) x x' y
+  map_smul' c x := ContinuousLinearMap.ext fun y ↦ by
+    simpa only [smul_apply, mulRightL_apply, mulₗ_apply, RingHom.id_apply] using
+      LinearMap.map_smul₂ (mulₗ h₁ h₂ hiZ hm) c x y
+
+variable [CompleteSpace X]
+
+/-- **Products of embedded Sobolev sections as a bounded bilinear map.** Let `iX`, `iY` and an
+injective `iZ` be continuous linear maps of Banach spaces `X`, `Y`, `Z` into the Sobolev sections
+of `C₁`, `C₂` and `C₃`, and suppose that for all `x` and `y` some `z` has, under `iZ`, chart data
+equal almost everywhere to the pointwise products `b (iX x t) (iY y t)` of the chart data of
+`iX x` and `iY y` (`hm`). This `z` is unique, and `x, y ↦ z` is a continuous bilinear map.
+Continuity in each variable is the closed graph theorem: a limit of products is the product of
+the limits, by `TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`. This follows the Lᵖ
+construction `ContinuousLinearMap.bilinOfAeEq`. -/
+def bilinOfAeEqOfInjective : X →L[ℝ] Y →L[ℝ] Z :=
+  ContinuousLinearMap.ofSeqClosedGraph (g := mulRightₗ h₁ h₂ hiZ hm) fun u x T hu hT ↦
+    ContinuousLinearMap.ext fun y ↦ by
+      refine ((eq_mulAux_iff hiZ hm).2 fun i ↦ ?_).trans (mulRightL_apply h₁ h₂ hiZ hm x y).symm
+      refine (chartValueL_ae_eq_of_tendsto (h₁ i)
+        (fun t ↦ b.flip (C₂.chartValueL μ p₂ k₂ (e₂ i) (iY y) t))
+        ((iX.continuous.tendsto x).comp hu)
+        ((iZ.continuous.tendsto (T y)).comp
+          (((ContinuousLinearMap.apply ℝ Z y).continuous.tendsto T).comp hT)) fun n ↦ ?_).trans ?_
+      · filter_upwards [chartValueL_mulAux hm (u n) y i] with t ht
+        simp only [Function.comp_apply, ContinuousLinearMap.apply_apply, mulRightₗ,
+          LinearMap.coe_mk, AddHom.coe_mk, mulRightL_apply, ht, chartProduct_apply,
+          ContinuousLinearMap.flip_apply]
+      · exact Eventually.of_forall fun t ↦ by
+          simp only [chartProduct_apply, ContinuousLinearMap.flip_apply]
+
+private theorem bilinOfAeEqOfInjective_apply (x : X) (y : Y) :
+    bilinOfAeEqOfInjective h₁ h₂ hiZ hm x y = mulAux hm x y := by
+  rw [bilinOfAeEqOfInjective, ContinuousLinearMap.coeFn_ofSeqClosedGraph]
+  exact mulRightL_apply h₁ h₂ hiZ hm x y
+
+/-- The chart data of the image under `iZ` of the product are the pointwise products of the chart
+data. -/
+theorem chartValueL_bilinOfAeEqOfInjective_ae (x : X) (y : Y) (i : Fin C₃.n) :
+    C₃.chartValueL μ p₃ k₃ i (iZ (bilinOfAeEqOfInjective h₁ h₂ hiZ hm x y))
+      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i := by
+  rw [bilinOfAeEqOfInjective_apply]
+  exact chartValueL_mulAux hm x y i
+
+/-- **Uniqueness.** The product is the only `z` whose image under `iZ` has chart data the
+pointwise products of the chart data. -/
+theorem eq_bilinOfAeEqOfInjective_iff {x : X} {y : Y} {z : Z} :
+    z = bilinOfAeEqOfInjective h₁ h₂ hiZ hm x y ↔ ∀ i, C₃.chartValueL μ p₃ k₃ i (iZ z)
+      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ (iX x) (iY y) i := by
+  rw [bilinOfAeEqOfInjective_apply]
+  exact eq_mulAux_iff hiZ hm
+
+end Embedded
+
+/-! ### Products of Sobolev sections -/
+
+variable (hb : C₃.HasAeProducts C₁ C₂ b e₁ e₂ μ p₁ p₂ p₃ k₁ k₂ k₃)
+
+include hb in
+/-- `TauCeti.SectionChartData.HasAeProducts`, for the identity embeddings. -/
+private theorem hasAeProducts_id : ∀ (x : C₁.sobolevSections μ p₁ k₁)
+    (y : C₂.sobolevSections μ p₂ k₂), ∃ z : C₃.sobolevSections μ p₃ k₃, ∀ i,
+      C₃.chartValueL μ p₃ k₃ i (ContinuousLinearMap.id ℝ (C₃.sobolevSections μ p₃ k₃) z)
+        =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂
+          (ContinuousLinearMap.id ℝ (C₁.sobolevSections μ p₁ k₁) x)
+          (ContinuousLinearMap.id ℝ (C₂.sobolevSections μ p₂ k₂) y) i := by
+  simpa only [ContinuousLinearMap.id_apply] using hasAeProducts_iff.1 hb
 
 variable [CompleteSpace (C₁.sobolevSections μ p₁ k₁)] [CompleteSpace (C₂.sobolevSections μ p₂ k₂)]
   [CompleteSpace (C₃.sobolevSections μ p₃ k₃)]
 
-/-- For fixed `x`, the product is continuous in `y`, by the closed graph theorem. -/
-private def mulRightL (x : C₁.sobolevSections μ p₁ k₁) :
-    C₂.sobolevSections μ p₂ k₂ →L[ℝ] C₃.sobolevSections μ p₃ k₃ :=
-  ContinuousLinearMap.ofSeqClosedGraph (g := mulₗ h₁ h₂ hb x) fun u y z hu hz ↦
-    eq_of_chartValueL_ae_eq fun i ↦ by
-      refine (chartValueL_ae_eq_of_tendsto (h₂ i)
-        (fun t ↦ b (C₁.chartValueL μ p₁ k₁ (e₁ i) x t)) hu hz fun n ↦ ?_).trans
-          (chartValueL_mulAux hb x y i).symm
-      exact chartValueL_mulAux hb x (u n) i
-
-omit [CompleteSpace (C₁.sobolevSections μ p₁ k₁)] in
-private theorem mulRightL_apply (x : C₁.sobolevSections μ p₁ k₁)
-    (y : C₂.sobolevSections μ p₂ k₂) : mulRightL h₁ h₂ hb x y = mulAux hb x y := by
-  rw [mulRightL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, mulₗ_apply]
-
-/-- `x ↦ mulRightL x`, followed by the inclusion of the Sobolev sections into the tuples of
-Sobolev functions, as a linear map into the continuous linear maps. -/
-private def mulRightₗ : C₁.sobolevSections μ p₁ k₁ →ₗ[ℝ]
-    C₂.sobolevSections μ p₂ k₂ →L[ℝ] C₃.SobolevData μ p₃ k₃ where
-  toFun x := (C₃.sobolevSections μ p₃ k₃).subtypeL.comp (mulRightL h₁ h₂ hb x)
-  map_add' x x' := ContinuousLinearMap.ext fun y ↦ by
-    simp only [add_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      mulRightL_apply, ← mulₗ_apply h₁ h₂, map_add, LinearMap.add_apply]
-  map_smul' c x := ContinuousLinearMap.ext fun y ↦ by
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      mulRightL_apply, ← mulₗ_apply h₁ h₂, map_smul, LinearMap.smul_apply, RingHom.id_apply]
-
-omit [CompleteSpace (C₁.sobolevSections μ p₁ k₁)] in
-private theorem mulRightₗ_apply (x : C₁.sobolevSections μ p₁ k₁)
-    (y : C₂.sobolevSections μ p₂ k₂) :
-    mulRightₗ h₁ h₂ hb x y = (mulAux hb x y : C₃.SobolevData μ p₃ k₃) := by
-  simp only [mulRightₗ, LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, mulRightL_apply]
-
-/-- The product, as a continuous bilinear map into the tuples of Sobolev functions. Continuity in
-the first variable is the closed graph theorem: a limit of products is the product of the limits,
-by `TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`. -/
-private def mulData : C₁.sobolevSections μ p₁ k₁ →L[ℝ] C₂.sobolevSections μ p₂ k₂ →L[ℝ]
-    C₃.SobolevData μ p₃ k₃ := by
-  -- Naming the normed structures of the Sobolev sections keeps the instances of the space of
-  -- continuous linear maps those of the statement.
-  letI : NormedAddCommGroup (C₁.sobolevSections μ p₁ k₁) := inferInstance
-  letI : NormedSpace ℝ (C₁.sobolevSections μ p₁ k₁) := inferInstance
-  letI : NormedAddCommGroup (C₂.sobolevSections μ p₂ k₂) := inferInstance
-  letI : NormedSpace ℝ (C₂.sobolevSections μ p₂ k₂) := inferInstance
-  exact ContinuousLinearMap.ofSeqClosedGraph (g := mulRightₗ h₁ h₂ hb) fun u x T hu hT ↦
-    ContinuousLinearMap.ext fun y ↦ by
-      have hTy : Tendsto (fun n ↦ (mulAux hb (u n) y : C₃.SobolevData μ p₃ k₃)) atTop
-          (𝓝 (T y)) :=
-        (((ContinuousLinearMap.apply ℝ (C₃.SobolevData μ p₃ k₃) y).continuous.tendsto
-          T).comp hT).congr fun n ↦ mulRightₗ_apply h₁ h₂ hb (u n) y
-      -- The limit lies in the closed subspace of Sobolev sections.
-      have hmem : T y ∈ C₃.sobolevSections μ p₃ k₃ :=
-        (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed.mem_of_tendsto hTy
-          (Eventually.of_forall fun n ↦ (mulAux hb (u n) y).property)
-      have hz : Tendsto (fun n ↦ mulAux hb (u n) y) atTop (𝓝 ⟨T y, hmem⟩) :=
-        tendsto_subtype_rng.2 hTy
-      rw [mulRightₗ_apply]
-      refine congrArg Subtype.val (eq_of_chartValueL_ae_eq (w := ⟨T y, hmem⟩) fun i ↦ ?_)
-      refine (chartValueL_ae_eq_of_tendsto (h₁ i)
-        (fun t ↦ b.flip (C₂.chartValueL μ p₂ k₂ (e₂ i) y t)) hu hz fun n ↦ ?_).trans ?_
-      · filter_upwards [chartValueL_mulAux hb (u n) y i] with t ht
-        rw [ht, chartProduct_apply, ContinuousLinearMap.flip_apply]
-      · filter_upwards [chartValueL_mulAux hb x y i] with t ht
-        rw [ht, chartProduct_apply, ContinuousLinearMap.flip_apply]
+include h₁ h₂ hb
 
 /-- **Products of Sobolev sections as a bounded bilinear map.** Under
 `TauCeti.SectionChartData.HasAeProducts`, the product of Sobolev sections of `C₁` and `C₂`, whose
 chart data are the pointwise products `b (x t) (y t)` of their chart data, is a continuous bilinear
-map into the Sobolev sections of `C₃`. Continuity in each variable is the closed graph theorem. -/
+map into the Sobolev sections of `C₃`. This is
+`TauCeti.SectionChartData.bilinOfAeEqOfInjective` with the identity embeddings. -/
 def bilinOfAeEq : C₁.sobolevSections μ p₁ k₁ →L[ℝ] C₂.sobolevSections μ p₂ k₂ →L[ℝ]
     C₃.sobolevSections μ p₃ k₃ :=
-  (mulData h₁ h₂ hb).codRestrictBilin (C₃.sobolevSections μ p₃ k₃) fun x y ↦ by
-    rw [mulData, ContinuousLinearMap.coeFn_ofSeqClosedGraph, mulRightₗ_apply]
-    exact (mulAux hb x y).property
-
-private theorem bilinOfAeEq_apply (x : C₁.sobolevSections μ p₁ k₁)
-    (y : C₂.sobolevSections μ p₂ k₂) : bilinOfAeEq h₁ h₂ hb x y = mulAux hb x y := by
-  refine Subtype.ext ?_
-  rw [bilinOfAeEq, ContinuousLinearMap.coe_codRestrictBilin_apply, mulData,
-    ContinuousLinearMap.coeFn_ofSeqClosedGraph, mulRightₗ_apply]
+  bilinOfAeEqOfInjective h₁ h₂ Function.injective_id (hasAeProducts_id hb)
 
 /-- The chart data of the product are the pointwise products of the chart data. -/
 theorem chartValueL_bilinOfAeEq_ae (x : C₁.sobolevSections μ p₁ k₁)
     (y : C₂.sobolevSections μ p₂ k₂) (i : Fin C₃.n) :
     C₃.chartValueL μ p₃ k₃ i (bilinOfAeEq h₁ h₂ hb x y)
       =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i := by
-  rw [bilinOfAeEq_apply]
-  exact chartValueL_mulAux hb x y i
+  have hm := hasAeProducts_id hb
+  rw [bilinOfAeEq]
+  exact chartValueL_bilinOfAeEqOfInjective_ae h₁ h₂ Function.injective_id hm x y i
 
 /-- **Uniqueness.** The product is the only Sobolev section of `C₃` whose chart data are the
 pointwise products of the chart data. -/
 theorem eq_bilinOfAeEq_iff {x : C₁.sobolevSections μ p₁ k₁} {y : C₂.sobolevSections μ p₂ k₂}
     {z : C₃.sobolevSections μ p₃ k₃} :
     z = bilinOfAeEq h₁ h₂ hb x y ↔ ∀ i, C₃.chartValueL μ p₃ k₃ i z
-      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i :=
-  ⟨fun h ↦ h ▸ chartValueL_bilinOfAeEq_ae h₁ h₂ hb x y, fun h ↦ eq_of_chartValueL_ae_eq fun i ↦
-    (h i).trans (chartValueL_bilinOfAeEq_ae h₁ h₂ hb x y i).symm⟩
+      =ᵐ[μ.restrict (C₃.image i)] C₃.chartProduct C₁ C₂ b e₁ e₂ x y i := by
+  have hm := hasAeProducts_id hb
+  rw [bilinOfAeEq]
+  exact eq_bilinOfAeEqOfInjective_iff h₁ h₂ Function.injective_id hm
 
 end TauCeti.SectionChartData
