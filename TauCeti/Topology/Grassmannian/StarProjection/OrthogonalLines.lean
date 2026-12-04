@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Grassmannian.StarProjection.Action
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Orthogonal families of lines in the projection-form Grassmannian
@@ -110,13 +111,6 @@ theorem exists_orthonormal_eq_spanLine {L : ι → grassmannian 𝕜 E 1}
 
 variable [Fintype ι] [FiniteDimensional 𝕜 E]
 
-omit [CompleteSpace E] in
-/-- An orthonormal family of `dim E` vectors is the family of vectors of an orthonormal basis. -/
-private theorem exists_orthonormalBasis_coe_eq {v : ι → E} (hv : Orthonormal 𝕜 v)
-    (hι : Fintype.card ι = finrank 𝕜 E) : ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v :=
-  ⟨.mk hv (hv.linearIndependent.span_eq_top_of_card_eq_finrank' hι).ge,
-    OrthonormalBasis.coe_mk _ _⟩
-
 /-- **The unitary group acts transitively on the orthogonal decompositions of `E` into `dim E`
 lines**: a unitary carries an orthonormal basis spanning the lines of one decomposition onto one
 spanning the lines of the other. -/
@@ -127,8 +121,8 @@ theorem exists_unitary_smul_eq_of_mem_orthogonalLines (hι : Fintype.card ι = f
   obtain ⟨v', hv', rfl⟩ := exists_orthonormal_eq_spanLine hL'
   -- The orthonormal families `v` and `v'` of `dim E` vectors are orthonormal bases, and the
   -- unitary sending `b i = v i` to `b' i = v' i` moves `L` to `L'`.
-  obtain ⟨b, rfl⟩ := exists_orthonormalBasis_coe_eq hv hι
-  obtain ⟨b', rfl⟩ := exists_orthonormalBasis_coe_eq hv' hι
+  obtain ⟨b, rfl⟩ := hv.exists_orthonormalBasis_coe_eq hι.symm
+  obtain ⟨b', rfl⟩ := hv'.exists_orthonormalBasis_coe_eq hι.symm
   refine ⟨Unitary.linearIsometryEquiv.symm (b.equiv b' (Equiv.refl ι)), funext fun i ↦ ?_⟩
   rw [Pi.smul_apply, smul_spanLine]
   congr 1
@@ -152,7 +146,7 @@ private theorem mem_span_singleton_of_sum_smul_eq {v w : ι → E} (hv : Orthono
       inner_sum, inner_smul_right, orthonormal_iff_ite.1 hv, orthonormal_iff_ite.1 hw] at h'
     exact h'.resolve_left (hc.ne hk.symm)
   -- Expanding `vⱼ` in the basis `w`, only the `j`-th coefficient survives.
-  obtain ⟨b, hb⟩ := exists_orthonormalBasis_coe_eq hw hι
+  obtain ⟨b, hb⟩ := hw.exists_orthonormalBasis_coe_eq hι.symm
   have hexp := b.sum_repr' (v j)
   rw [hb, Finset.sum_eq_single j (fun k _ hkj ↦ by rw [hk k hkj, zero_smul])
     (by simp)] at hexp
