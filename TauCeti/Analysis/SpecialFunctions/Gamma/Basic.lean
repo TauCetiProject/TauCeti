@@ -204,7 +204,7 @@ theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
       ((ℓ : ℂ) + 1 + η * I) * Gamma ((ℓ : ℂ) + 1 + η * I) := by
   -- Align the cast successor with the argument of the Gamma recurrence.
   rw [show ((ℓ + 1 : ℕ) : ℂ) + 1 + η * I = ((ℓ : ℂ) + 1 + η * I) + 1 by push_cast; ring]
-  exact Gamma_add_one _ (fun h => by simpa [h] using re_natCast_add_one_add_mul_I_pos ℓ η)
+  exact Gamma_add_one _ (ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η))
 
 end TauCeti
 

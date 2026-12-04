@@ -31,7 +31,8 @@ separately is not stated there.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
   Taylor approximation `arctan x ≈ x`, with constant `1`.
 * `Real.norm_div_add_one_sub_arctan_le`, `Real.summable_div_add_one_sub_arctan`: a cubic bound
-  and summability for `η/(n + 1) − arctan(η/(n + 1))`.
+  and summability for `η/(n + 1) − arctan(η/(n + 1))`, with the cubic majorant
+  `Real.summable_div_natCast_add_one_pow_three`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
 * `Real.sin_two_mul_arctan`: `sin (2 arctan x) = 2 x / (1 + x²)`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
@@ -111,13 +112,15 @@ theorem norm_div_add_one_sub_arctan_le (η : ℝ) (n : ℕ) :
   refine (Real.abs_arctan_sub_self_le _).trans_eq ?_
   rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), div_pow]
 
+/-- The cubic majorant of the arctangent remainders: `∑_{n≥1} c / n³` converges. -/
+theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
+    Summable fun n : ℕ => c / ((n : ℝ) + 1) ^ 3 := by
+  simpa only [Nat.cast_one] using (summable_pow_div_add (α := ℝ) c 3 1 (by norm_num)).of_norm
+
 /-- The series `∑_{n≥1} (η/n − arctan(η/n))` converges. -/
 theorem summable_div_add_one_sub_arctan (η : ℝ) :
-    Summable fun n : ℕ => η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1)) := by
-  exact Summable.of_norm_bounded
-    (by simpa only [Nat.cast_one] using
-      (summable_pow_div_add (α := ℝ) (|η| ^ 3) 3 1 (by norm_num)).of_norm)
-    (norm_div_add_one_sub_arctan_le η)
+    Summable fun n : ℕ => η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1)) :=
+  .of_norm_bounded (summable_div_natCast_add_one_pow_three _) (norm_div_add_one_sub_arctan_le η)
 
 /-- **Complementary angles, in quotient form.**  When `u / v` is positive (for instance when `u`
 and `v` are both positive) the angles `arctan (u / v)` and `arctan (v / u)` are complementary. -/

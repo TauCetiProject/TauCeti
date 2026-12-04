@@ -9,12 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.EulerSequencePhase
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The Coulomb phase shift and the Coulomb normalising constant
@@ -87,13 +88,11 @@ theorem continuous_coulombPhase (ℓ : ℕ) : Continuous (coulombPhase ℓ) := b
   have hT : Continuous fun η : ℝ =>
       ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))) := by
     refine continuous_iff_continuousAt.2 fun x => ?_
-    have h : Summable fun n : ℕ => (|x| + 1) ^ 3 / ((n : ℝ) + 1) ^ 3 := by
-      simpa only [Nat.cast_one] using
-        (summable_pow_div_add (α := ℝ) ((|x| + 1) ^ 3) 3 1 (by norm_num)).of_norm
     have hc : ContinuousOn (fun η : ℝ =>
         ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))))
         (Set.Icc (-(|x| + 1)) (|x| + 1)) := by
-      refine continuousOn_tsum (fun n => by fun_prop) h fun n η hη => ?_
+      refine continuousOn_tsum (fun n => by fun_prop)
+        (Real.summable_div_natCast_add_one_pow_three ((|x| + 1) ^ 3)) fun n η hη => ?_
       refine (Real.norm_div_add_one_sub_arctan_le η n).trans ?_
       have : |η| ≤ |x| + 1 := abs_le.2 ⟨hη.1, hη.2⟩
       gcongr
