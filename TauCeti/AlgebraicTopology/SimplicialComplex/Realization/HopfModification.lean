@@ -198,6 +198,7 @@ def hopfCompression (K : AbstractSimplicialComplex ι) (hε₀ : 0 < ε)
 variable (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1)
 
 /-- The barycentric coordinates of Hopf's compression. -/
+@[simp]
 theorem hopfCompression_apply (x : Realization K) (v : ι) :
     (hopfCompression K hε₀ hε x).val v =
       max (x.val v - ε) 0 / ∑ w ∈ x.val.support, max (x.val w - ε) 0 :=
@@ -268,6 +269,7 @@ def hopfModificationHomotopy [DecidableEq ι] : g.Homotopy (hopfModification hε
 
 /-- The values of the homotopy from `g` to its Hopf modification: the point at parameter `t` on the
 segment from `g x` to its Hopf modification. -/
+@[simp]
 theorem coe_hopfModificationHomotopy_apply [DecidableEq ι] (t : unitInterval) (x : Realization K) :
     (hopfModificationHomotopy hε₀ hε g (t, x)).val =
       AffineMap.lineMap (g x).val (hopfModification hε₀ hε g x).val (t : ℝ) :=
