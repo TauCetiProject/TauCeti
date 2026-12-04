@@ -77,7 +77,7 @@ deformation applies.
 ## Main results
 
 * `TauCeti.contDiff_stripCollarStraightening`: the family is jointly `C^n` in the time and the
-  point.
+  point, also when the map and the time depend `C^n` on a parameter.
 * `TauCeti.mapsTo_stripCollarStraightening`: it maps the strip into itself when `h` does.
 * `TauCeti.exists_pos_forall_injOn_stripCollarStraightening`: for every small width the maps
   `H_t`, `t ∈ [0, 1]`, are injective on the strip, with invertible differential wherever `h` has
@@ -147,13 +147,16 @@ theorem stripCollarStraightening_add_int
     add_sub_add_right_eq_sub]
   abel
 
-/-- The collar straightening is `C^n` jointly in the time and the point when the map and the
-profile are. -/
-theorem contDiff_stripCollarStraightening {n : WithTop ℕ∞} (hh : ContDiff ℝ n h)
-    (hχ : ContDiff ℝ n χ) (ε : ℝ) :
-    ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripCollarStraightening h χ ε q.1 q.2 := by
-  simp only [stripCollarStraightening_apply, div_eq_mul_inv]
-  fun_prop
+/-- The collar straightening of a jointly `C^n` family of maps `F s`, at times given by a `C^n`
+function `σ`, is `C^n` jointly in the parameter and the point when the profile is. For `F`
+constant and `σ = id`, it is `C^n` jointly in the time and the point. -/
+theorem contDiff_stripCollarStraightening {n : WithTop ℕ∞} {F : ℝ → ℝ × ℝ → ℝ × ℝ}
+    {σ : ℝ → ℝ} (hF : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ F q.1 q.2) (hχ : ContDiff ℝ n χ)
+    (hσ : ContDiff ℝ n σ) (ε : ℝ) :
+    ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripCollarStraightening (F q.1) χ ε (σ q.1) q.2 := by
+  simp only [stripCollarStraightening_apply]
+  exact contDiff_snd.add ((contDiff_const.sub ((hσ.comp contDiff_fst).mul
+    (hχ.comp (contDiff_snd.snd.div_const ε)))).smul (hF.sub contDiff_snd))
 
 /-- For `t ∈ [0, 1]` and a profile with values in `[0, 1]`, the collar straightening of a map of
 the strip `ℝ × [0, 1]` into itself maps the strip into itself: its values are convex combinations

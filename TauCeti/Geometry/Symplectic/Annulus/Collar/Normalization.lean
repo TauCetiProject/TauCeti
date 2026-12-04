@@ -12,12 +12,10 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
-import TauCeti.Topology.Instances.Real.Periodic
+import TauCeti.Topology.Instances.Real.Strip
 
 /-!
 # Normalizing a diffeomorphism of the strip near both boundary lines
@@ -61,11 +59,6 @@ the square equal to the identity near the boundary, to which Smale's theorem app
 
 ## Main results
 
-* `TauCeti.isClosed_image_univ_prod_Icc_of_add_int`: a continuous map commuting with the deck
-  translations maps the strip onto a closed set.
-* `TauCeti.bijOn_univ_prod_Icc_of_add_int_of_injOn`: a continuous map commuting with the deck
-  translations, fixing both boundary lines and injective on the strip maps the strip bijectively
-  onto itself.
 * `TauCeti.exists_isotopy_eq_self_on_strip_collars`: the deformation of a diffeomorphism of the
   strip fixing both boundary lines into one equal to the identity near them.
 
@@ -86,85 +79,6 @@ open Set Filter Function
 open scoped Topology ContDiff
 
 namespace TauCeti
-
-/-! ### Maps of the strip onto itself -/
-
-/-- A continuous map of the plane commuting with the deck translations `(x, y) ↦ (x + k, y)`,
-`k ∈ ℤ`, maps the strip `ℝ × [0, 1]` onto a closed set. -/
-theorem isClosed_image_univ_prod_Icc_of_add_int {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
-    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0)) :
-    IsClosed (f '' (univ ×ˢ Icc 0 1)) := by
-  -- The horizontal displacement `(f p).1 - p.1` is bounded on the strip.
-  obtain ⟨C, hC⟩ : ∃ C, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, |(f p).1 - p.1| ≤ C := by
-    obtain ⟨C, hC⟩ := Function.Periodic.exists_bound_of_continuous_uncurry
-      (f := fun (x : ℝ) (y : Icc (0 : ℝ) 1) ↦ (f (x, y)).1 - x)
-      (fun x ↦ funext fun y ↦ by
-        have h := congrArg Prod.fst (hper (x, y) 1)
-        simp only [Int.cast_one, Prod.mk_add_mk, add_zero, Prod.fst_add] at h
-        simp only [h]
-        ring) one_ne_zero (by fun_prop)
-    exact ⟨C, fun p hp ↦ by simpa [Real.norm_eq_abs] using hC p.1 ⟨p.2, hp.2⟩⟩
-  refine isClosed_of_closure_subset fun q hq ↦ ?_
-  -- Near `q`, the image of the strip is the image of a compact piece of it.
-  set K := Icc (q.1 - C - 1) (q.1 + C + 1) ×ˢ Icc (0 : ℝ) 1
-  have hsub : Metric.ball q 1 ∩ f '' (univ ×ˢ Icc 0 1) ⊆ f '' K := by
-    rintro _ ⟨hb, p, hp, rfl⟩
-    have hd : |(f p).1 - q.1| < 1 := by
-      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq] at hb
-      exact hb.1
-    have := abs_le.1 (hC p hp)
-    have := abs_lt.1 hd
-    exact ⟨p, mem_prod.2 ⟨⟨by linarith, by linarith⟩, hp.2⟩, rfl⟩
-  have hq' := closure_mono hsub
-    (Metric.isOpen_ball.inter_closure ⟨Metric.mem_ball_self one_pos, hq⟩)
-  rw [((isCompact_Icc.prod isCompact_Icc).image hf).isClosed.closure_eq] at hq'
-  exact image_mono (fun p (hp : p ∈ K) ↦ (⟨mem_univ _, hp.2⟩ : p ∈ univ ×ˢ Icc (0 : ℝ) 1)) hq'
-
-/-- **Maps of the strip onto itself.** A continuous map of the plane commuting with the deck
-translations, fixing both boundary lines `y = 0` and `y = 1` of the strip `ℝ × [0, 1]` pointwise
-and mapping the strip injectively into itself, maps the strip bijectively onto itself. -/
-theorem bijOn_univ_prod_Icc_of_add_int_of_injOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
-    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
-    (h₀ : ∀ x : ℝ, f (x, 0) = (x, 0)) (h₁ : ∀ x : ℝ, f (x, 1) = (x, 1))
-    (hmaps : MapsTo f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (hinj : InjOn f (univ ×ˢ Icc 0 1)) :
-    BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := by
-  set S := univ ×ˢ Icc (0 : ℝ) 1
-  set U := univ ×ˢ Ioo (0 : ℝ) 1
-  have hUS : U ⊆ S := prod_mono subset_rfl Ioo_subset_Icc_self
-  -- The points of the strip off the open strip lie on a boundary line, so are fixed.
-  have hfix : ∀ p ∈ S, p ∉ U → f p = p := by
-    rintro ⟨x, y⟩ hp hpU
-    simp only [S, U, mem_prod, mem_univ, true_and, mem_Ioo, mem_Icc, not_and_or,
-      not_lt] at hp hpU
-    rcases hpU with hy | hy
-    · rw [le_antisymm hy hp.1, h₀]
-    · rw [le_antisymm hp.2 hy, h₁]
-  -- By injectivity, `f` maps the open strip into itself.
-  have hmapsU : MapsTo f U U := fun p hp ↦ by
-    by_contra hfp
-    have := hinj (hmaps (hUS hp)) (hUS hp) (hfix _ (hmaps (hUS hp)) hfp)
-    rw [this] at hfp
-    exact hfp hp
-  -- By invariance of domain, the image of the open strip is open.
-  have hopen : IsOpen (f '' U) := (isOpen_univ.prod isOpen_Ioo).image_of_continuousOn_of_injOn
-    (E := ℝ × ℝ) (F := ℝ × ℝ) hf.continuousOn (hinj.mono hUS) rfl
-  -- It is also closed in the open strip, since the image of the strip is closed.
-  have hclosed : closure (f '' U) ∩ U ⊆ f '' U := by
-    rintro q ⟨hq, hqU⟩
-    obtain ⟨p, hp, rfl⟩ := (isClosed_image_univ_prod_Icc_of_add_int hf hper).closure_subset
-      (closure_mono (image_mono hUS) hq)
-    by_cases hpU : p ∈ U
-    · exact mem_image_of_mem f hpU
-    · rw [hfix p hp hpU] at hqU
-      exact absurd hqU hpU
-  have hmid : ((0 : ℝ), (1 / 2 : ℝ)) ∈ U := ⟨mem_univ _, by norm_num, by norm_num⟩
-  have hsurjU : U ⊆ f '' U :=
-    (convex_univ.prod (convex_Ioo (0 : ℝ) 1)).isPreconnected.subset_of_closure_inter_subset hopen
-      ⟨_, hmapsU hmid, mem_image_of_mem f hmid⟩ hclosed
-  refine ⟨hmaps, hinj, fun q hq ↦ ?_⟩
-  by_cases hqU : q ∈ U
-  · exact image_mono hUS (hsurjU hqU)
-  · exact ⟨q, hq, hfix q hq hqU⟩
 
 /-! ### The reflection of the strip -/
 
@@ -389,17 +303,6 @@ private theorem collarProfile_div_eq_zero {ε y : ℝ} (hε : 0 < ε) (hy : 2 * 
     rw [dist_zero_right, Real.norm_eq_abs, abs_div, abs_of_pos hε, le_div_iff₀ hε]
     simpa [collarProfile] using hy)
 
-/-- The collar straightening of a jointly `C^n` family of maps, with times given by a `C^n`
-function, is a jointly `C^n` family. -/
-private theorem contDiff_stripCollarStraightening_family {n : ℕ∞} {F : ℝ → ℝ × ℝ → ℝ × ℝ}
-    {σ : ℝ → ℝ} (hF : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ F q.1 q.2) (hσ : ContDiff ℝ n σ)
-    (ε : ℝ) :
-    ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦
-      stripCollarStraightening (F q.1) collarProfile ε (σ q.1) q.2 := by
-  simp only [stripCollarStraightening_apply]
-  exact contDiff_snd.add ((contDiff_const.sub ((hσ.comp contDiff_fst).mul
-    (collarProfile.contDiff.comp (contDiff_snd.snd.div_const ε)))).smul (hF.sub contDiff_snd))
-
 /-- Straightening near the line `y = 0` a map tangent to the identity along it, through maps of
 the kind `IsStripMap`, within the collar `y < η`. -/
 private theorem exists_pos_forall_isStripMap_stripCollarStraightening {g : ℝ × ℝ → ℝ × ℝ}
@@ -483,11 +386,12 @@ private theorem contDiff_stripCollarsStraightening {n : ℕ∞} {ε₁ ε₂ : �
   contDiff_stripFlip_comp_comp (F := fun t ↦ stripCollarStraightening
       (stripFlip ∘ stripCollarStraightening (F t) collarProfile ε₁ (σ₁ t) ∘ stripFlip)
       collarProfile ε₂ (σ₂ t))
-    (contDiff_stripCollarStraightening_family
+    (contDiff_stripCollarStraightening
       (F := fun t ↦ stripFlip ∘ stripCollarStraightening (F t) collarProfile ε₁ (σ₁ t) ∘ stripFlip)
       (contDiff_stripFlip_comp_comp
       (F := fun t ↦ stripCollarStraightening (F t) collarProfile ε₁ (σ₁ t))
-      (contDiff_stripCollarStraightening_family hF hσ₁ ε₁)) hσ₂ ε₂)
+      (contDiff_stripCollarStraightening hF collarProfile.contDiff hσ₁ ε₁))
+      collarProfile.contDiff hσ₂ ε₂)
 
 /-- Straightening near both lines a map tangent to the identity along both: for suitable widths,
 the straightenings near `y = 0` at times `s ∈ [0, 1]`, and then near `y = 1` at times
@@ -506,7 +410,8 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   -- The straightened map `g₁` agrees with `g` near `y = 1`, so it is tangent to the identity there.
   set g₁ := stripCollarStraightening g collarProfile ε₁ 1
   have hg₁c : ContDiff ℝ n g₁ :=
-    contDiff_slice (contDiff_stripCollarStraightening hg collarProfile.contDiff ε₁) 1
+    contDiff_slice (contDiff_stripCollarStraightening (F := fun _ ↦ g) (σ := id)
+      (hg.comp contDiff_snd) collarProfile.contDiff contDiff_id ε₁) 1
   have hg₁ (x : ℝ) : HasFDerivAt g₁ (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 1) := by
     refine (h₁ x).congr_of_eventuallyEq ?_
     have hx : (1 / 2 : ℝ) < ((x, 1) : ℝ × ℝ).2 := by norm_num
@@ -527,8 +432,9 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   refine ⟨ε₁, hε₁, ε₂, hε₂, h2ε₁, h2ε₂, fun s hs ↦ ⟨?_, ?_⟩⟩
   · rw [stripCollarsStraightening_right_zero]
     exact H₁ s hs
-  · exact (H₂ s hs).stripFlip_comp_comp ((contDiff_slice (contDiff_stripCollarStraightening hg₂c
-      collarProfile.contDiff ε₂) s).differentiable (by positivity))
+  · exact (H₂ s hs).stripFlip_comp_comp ((contDiff_slice (contDiff_stripCollarStraightening
+      (F := fun _ ↦ stripFlip ∘ g₁ ∘ stripFlip) (σ := id) (hg₂c.comp contDiff_snd)
+      collarProfile.contDiff contDiff_id ε₂) s).differentiable (by positivity))
 
 /-! ### The deformation -/
 
