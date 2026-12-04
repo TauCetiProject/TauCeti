@@ -222,8 +222,8 @@ private theorem integral_moebiusSum_sqrt_div_eq_mul_tsum {x : ℝ} (hx : 0 ≤ x
   have indicator_integral (n : ℕ) (c : ℝ) :
       ∫ u in Set.Ioc 0 x, (Set.Ioc 0 (cutoff n)).indicator (fun _ ↦ c) u = cutoff n * c := by
     rw [setIntegral_indicator measurableSet_Ioc,
-      Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right (cutoff_le n)), setIntegral_const,
-      Measure.real, Real.volume_Ioc, sub_zero, ENNReal.toReal_ofReal (cutoff_nonneg n), smul_eq_mul]
+      Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right (cutoff_le n))]
+    simp [Measure.real, Real.volume_Ioc, cutoff_nonneg n]
   have integral_norm (n : ℕ) :
       ∫ u in Set.Ioc 0 x, ‖term n u‖ = cutoff n * |(μ n : ℝ)| := by
     simpa only [term, norm_indicator_eq_indicator_norm, Real.norm_eq_abs] using
@@ -263,10 +263,8 @@ theorem integral_moebiusSum_sqrt_div (x : ℝ) :
     · simp [LSeries.term]
     · simp [LSeries.term, hn]
   rw [hsum] at h
-  have hreal := congrArg Complex.re h
-  rw [← Complex.ofReal_pow, ← Complex.ofReal_ofNat, ← Complex.ofReal_div,
-    ← Complex.ofReal_mul] at hreal
-  simp only [Complex.ofReal_re, Complex.one_re] at hreal
+  have hreal : (Real.pi ^ 2 / 6) * (∑' n : ℕ, (μ n : ℝ) / (n : ℝ) ^ 2) = 1 := by
+    exact_mod_cast h
   have hζ : (∑' n : ℕ, (μ n : ℝ) / (n : ℝ) ^ 2) = 6 / Real.pi ^ 2 :=
     (eq_div_iff (pow_ne_zero _ Real.pi_ne_zero)).2 (by linarith)
   have hnonneg (y : ℝ) (hy : 0 ≤ y) :
