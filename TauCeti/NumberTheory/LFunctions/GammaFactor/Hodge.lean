@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Algebra.Order.Ring.Multiset
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
+import TauCeti.Data.Multiset.Filter
 
 /-!
 # Archimedean factors and root numbers of pure Hodge data
@@ -530,14 +531,12 @@ private theorem hodge_embedding_eq
     (hH : ∀ φ, H (NumberField.ComplexEmbedding.conjugate φ) = (H φ).map (w - ·)) (φ : K →+* ℂ) :
     H (InfinitePlace.mk φ).embedding = H φ ∨
       (¬(InfinitePlace.mk φ).IsReal ∧ H (InfinitePlace.mk φ).embedding = (H φ).map (w - ·)) := by
-  rcases InfinitePlace.mk_eq_iff.1 (InfinitePlace.mk_embedding (InfinitePlace.mk φ)) with h | h
+  rcases InfinitePlace.embedding_mk_eq φ with h | h
   · exact .inl (congrArg H h)
-  · have hemb := congrArg NumberField.ComplexEmbedding.conjugate h
-    rw [NumberField.ComplexEmbedding.involutive_conjugate] at hemb
-    by_cases hφ : (InfinitePlace.mk φ).IsReal
-    · rw [NumberField.ComplexEmbedding.isReal_iff.1 (InfinitePlace.isReal_of_mk_isReal hφ)] at hemb
-      exact .inl (congrArg H hemb)
-    · exact .inr ⟨hφ, by rw [hemb, hH]⟩
+  · by_cases hφ : (InfinitePlace.mk φ).IsReal
+    · exact .inl (by rw [InfinitePlace.embedding_mk_eq_of_isReal
+        (InfinitePlace.isReal_of_mk_isReal hφ)])
+    · exact .inr ⟨hφ, by rw [h, hH]⟩
 
 open Classical in
 /-- **Independence of the chosen embeddings.** For pure Hodge data, `H (conj φ) = w - H φ`, the
