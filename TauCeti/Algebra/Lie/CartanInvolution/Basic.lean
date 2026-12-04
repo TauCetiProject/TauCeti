@@ -21,8 +21,7 @@ A *Cartan involution* of a Lie algebra `L` over an ordered field is an involutiv
 automorphism `θ` whose twisted Killing form `B_θ(x, y) = -B(x, θ y)` is positive definite, `B`
 being the Killing form. Over `ℝ` these are the Cartan involutions of real semisimple Lie
 algebras, and `L = 𝔨 ⊕ 𝔭` (`LieEquiv.isCompl_fixedSubalgebra_cartanP`) is the Cartan
-decomposition. The identity is a Cartan involution exactly when the Killing form is negative
-definite.
+decomposition.
 
 For a Cartan involution, `B_θ` is an inner product on `L` for which `θ` is orthogonal, `ad x` is
 skew-adjoint for `x ∈ 𝔨` and self-adjoint for `x ∈ 𝔭` (see
@@ -39,9 +38,6 @@ form.
 * `LieEquiv.IsCartanInvolution`: the predicate that `θ` is a Cartan involution.
 
 ## Main results
-
-* `LieEquiv.isCartanInvolution_one_iff_killingForm_neg`: the identity is a Cartan involution
-  exactly when the Killing form is negative definite.
 
 * `LieEquiv.IsCartanInvolution.killingForm_apply_self_neg_of_mem_fixedSubalgebra`,
   `LieEquiv.IsCartanInvolution.killingForm_apply_self_pos_of_mem_cartanP`: the Killing form is
@@ -104,20 +100,15 @@ private theorem lieInvariant_negKillingFormFixed {θ : L ≃ₗ⁅K⁆ L} :
   intro x y z
   simp only [negKillingFormFixed_apply, LieSubalgebra.coe_bracket, traceForm_apply_lie_apply']
 
-variable [LinearOrder K]
+variable [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- A *Cartan involution* of a Lie algebra `L` over a field with a linear order is an involutive
-Lie algebra automorphism `θ` whose twisted Killing form `B_θ(x, y) = -B(x, θ y)` is positive
-definite. -/
+/-- A *Cartan involution* of a Lie algebra `L` over an ordered field: an involutive Lie algebra
+automorphism `θ` whose twisted Killing form `B_θ(x, y) = -B(x, θ y)` is positive definite. -/
 structure IsCartanInvolution (θ : L ≃ₗ⁅K⁆ L) : Prop where
   /-- A Cartan involution is an involution. -/
   involutive : Function.Involutive θ
   /-- The twisted Killing form `B_θ` of a Cartan involution is positive definite. -/
   posDef_twistedKillingForm : θ.twistedKillingForm.toQuadraticMap.PosDef
-
-section
-
-variable [AddLeftStrictMono K]
 
 /-- An involution is a Cartan involution exactly when `B(x, θ x) < 0` for every `x ≠ 0`. -/
 theorem isCartanInvolution_iff {θ : L ≃ₗ⁅K⁆ L} :
@@ -128,18 +119,6 @@ theorem isCartanInvolution_iff {θ : L ≃ₗ⁅K⁆ L} :
     rwa [LinearMap.BilinMap.toQuadraticMap_apply, twistedKillingForm_apply, neg_pos] at this
   · rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedKillingForm_apply, neg_pos]
     exact h.2 x hx
-
-/-- The identity is a Cartan involution exactly when `killingForm K L` is negative definite,
-provided addition preserves strict inequalities. -/
-theorem isCartanInvolution_one_iff_killingForm_neg :
-    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
-  rw [isCartanInvolution_iff]
-  have h : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ rfl
-  simp only [one_apply_eq_self, h, true_and]
-
-end
-
-variable [IsStrictOrderedRing K]
 
 omit [IsStrictOrderedRing K] in
 /-- Transport of `IsCartanInvolution` along an intertwining Lie equivalence. -/
@@ -301,11 +280,8 @@ theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInv
 theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     θ.cartanP = ⊥ ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
-  · -- `x - θ x ∈ 𝔭 = 0`, so `θ x = x` and `B(x, x) = B(x, θ x) < 0`.
-    have hmem : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ.involutive x
-    rw [h, Submodule.mem_bot, sub_eq_zero] at hmem
-    have := hθ.killingForm_apply_apply_neg hx
-    rwa [← hmem] at this
+  · have hrefl : θ = LieEquiv.refl := eq_refl_of_cartanP_eq_bot hθ.involutive h
+    simpa only [hrefl, refl_apply] using hθ.killingForm_apply_apply_neg hx
   · by_contra hx₀
     exact (hθ.killingForm_apply_self_pos_of_mem_cartanP hx hx₀).not_gt (h x hx₀)
 
