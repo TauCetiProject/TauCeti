@@ -68,6 +68,7 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
 * `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
   isomorphisms between them.
@@ -118,6 +119,18 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- **The order of `GL n` over a finite field, cast into a commutative ring**:
+`(Nat.card (GL n F) : R) = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)` where
+`q = (Nat.card F : R)`. -/
+theorem natCast_natCard_GL [Finite F] {n : Type*} [Fintype n] [DecidableEq n]
+    {R : Type*} [CommRing R] :
+    (Nat.card (GL n F) : R) = (Nat.card F : R) ^ (Fintype.card n).choose 2 *
+      ∏ i ∈ Finset.range (Fintype.card n), ((Nat.card F : R) ^ (i + 1) - 1) := by
+  rw [natCard_GL F]
+  push_cast
+  exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ by
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow, Nat.cast_one])
 
 /-- **The recursion for the order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
 `|GLₙ₊₁(𝔽)| = |GLₙ(𝔽)| · q ^ n · (q ^ (n + 1) - 1)`. -/

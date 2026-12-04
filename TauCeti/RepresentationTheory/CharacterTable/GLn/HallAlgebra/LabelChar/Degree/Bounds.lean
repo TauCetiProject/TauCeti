@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
 import TauCeti.Analysis.Real.Inequalities
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -55,12 +56,8 @@ theorem toClassFunction_labelChar_one_eq_div :
       (∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1)) /
         ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod := by
   have hden : ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod ≠ 0 := by
-    refine Multiset.prod_ne_zero fun h0 ↦ ?_
-    rcases Multiset.mem_map.mp h0 with ⟨P, hP, hPz⟩
-    have hne : (Nat.card k : ℂ) ^ P.natDegree - 1 ≠ 0 := sub_ne_zero.mpr <| by
-      exact_mod_cast (one_lt_pow₀ (Nat.one_lt_cast.mpr (Finite.one_lt_card (α := k)) : (1 : ℝ) < _)
-        (irreducible_of_normalized_factor P hP).natDegree_pos.ne').ne'
-    exact hne hPz
+    simpa [← Complex.coe_algebraMap, map_multiset_prod, Multiset.map_map] using
+      Complex.ofReal_ne_zero.mpr (Polynomial.prod_map_pow_natDegree_sub_one_pos c).ne'
   exact eq_div_of_mul_eq hden (toClassFunction_labelChar_one_mul_prod T hc hsplits hn)
 
 open scoped Classical in
@@ -113,11 +110,8 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans hq
   have hN_pos : 0 < ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
     Real.prod_range_pow_succ_sub_one_pos hq r
-  have hGL : (Nat.card (GL n k) : ℝ) = q ^ r.choose 2 * ∏ i ∈ range r, (q ^ (i + 1) - 1) := by
-    rw [natCard_GL]
-    push_cast [q, r]
-    exact congrArg _ (prod_congr rfl fun i _ ↦ by
-      rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow, Nat.cast_one])
+  have hGL : (Nat.card (GL n k) : ℝ) = q ^ r.choose 2 * ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
+    natCast_natCard_GL k
   have hlow : (1 - (r : ℝ) / q) / q ^ r ≤
       ((∏ i ∈ range r, (q ^ (i + 1) - 1)) / q ^ r) ^ 2 / (Nat.card (GL n k) : ℝ) := by
     set N := ∏ i ∈ range r, (q ^ (i + 1) - 1)
@@ -158,13 +152,10 @@ theorem toClassFunction_labelChar_one_of_irreducible (T : MulChar K ℂ) {P : k[
       ∏ i ∈ range (Fintype.card n - 1), ((Nat.card k : ℂ) ^ (i + 1) - 1) := by
   classical
   have hpos : 0 < Fintype.card n := hn ▸ hP.natDegree_pos
-  have hne : (Nat.card k : ℂ) ^ Fintype.card n - 1 ≠ 0 := sub_ne_zero.mpr <| by
-    exact_mod_cast (one_lt_pow₀ (Nat.one_lt_cast.mpr (Finite.one_lt_card (α := k)) : (1 : ℝ) < _)
-      hpos.ne').ne'
   rw [toClassFunction_labelChar_one_eq_div T hP.ne_zero hsplits hn,
     normalizedFactors_irreducible hP, Multiset.map_singleton, Multiset.prod_singleton,
     natDegree_normalize, ← hn]
   conv_lhs => rw [← Nat.sub_add_cancel hpos, prod_range_succ, Nat.sub_add_cancel hpos]
-  exact mul_div_cancel_right₀ _ hne
+  exact mul_div_cancel_right₀ _ (Nat.cast_pow_sub_one_ne_zero Finite.one_lt_card hpos.ne')
 
 end TauCeti.HallAlgebra
