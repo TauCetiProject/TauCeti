@@ -300,11 +300,6 @@ namespace IsHermitianAction
 variable {S : Type*} [CommRing S] [StarRing S] {F : S →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ}
   {β : S}
 
-omit [StarRing S] in
-/-- The multiplications of a commutative ring commute. -/
-theorem apply_apply_comm (a b : S) (x : V) : F a (F b x) = F b (F a x) := by
-  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ((Commute.all a b).map F).eq]
-
 /-- **The pull-back of a Hermitian action form along an injective multiplication.** If `F c` is
 injective, the form `c^* B (u, w) = B (F c u, F c w)` is again a Hermitian form for the action `F`,
 with the same `β`. -/
@@ -317,8 +312,10 @@ theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Inj
   exists_riemannForm_eq_intCast hl hm := by
     simpa using h.exists_riemannForm_eq_intCast (h.map_mem c hl) (h.map_mem c hm)
   apply_map a u v := by
-    simp only [ContinuousLinearMap.pullbackForm_apply]
-    rw [apply_apply_comm, h.apply_map, apply_apply_comm]
+    -- the multiplications `F a` and `F c` commute, as `S` is commutative
+    simp only [ContinuousLinearMap.pullbackForm_apply, ← mul_apply_eq_comp,
+      ((Commute.all c _).map F).eq]
+    simp only [mul_apply_eq_comp, h.apply_map]
   star_eq := h.star_eq
 
 end IsHermitianAction

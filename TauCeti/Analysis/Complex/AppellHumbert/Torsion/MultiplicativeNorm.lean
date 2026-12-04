@@ -148,7 +148,9 @@ private theorem normalizedTranslate_map_comp_symm (hc : Injective (F c)) {e : V 
   have hz' : F c (e.symm z) = z := by rw [← he, e.apply_symm_apply]
   simp only [normalizedTranslate_apply, riemannForm_appellHumbertData_apply, Pi.smul_apply,
     twistedTranslate_apply, form_appellHumbertData, ContinuousLinearMap.pullbackForm_apply,
-    comp_apply, hz, hz', apply_apply_comm β c]
+    comp_apply, hz, hz']
+  -- the multiplications `F β` and `F c` commute, as `R` is commutative
+  rw [← mul_apply_eq_comp (F β) (F c), ((Commute.all β c).map F).eq, mul_apply_eq_comp]
 
 /-- **The eigensums are theta functions.** Let `g` be entire and fixed by the normalised
 translations `N_{F c l}` of `B`, `l ∈ L`, and let `ξ` be a character of `c⁻¹ L ⧸ L`. Then the
@@ -355,6 +357,12 @@ section Constant
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] {v : Valuation ℂ ℝ≥0}
 
+omit [StarRing R] h [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- A multiplication `F c` with a right inverse `e` is injective, as `V` is finite-dimensional. -/
+private theorem injective_of_rightInverse {e : V → V} (hce : ∀ x, F c (e x) = x) :
+    Injective (F c) :=
+  (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
+
 /-- If arbitrarily close to `0` there are right inverses `e` of multiplications `F c` such that
 the torsion points killed by `F c` modulo `L` have the constant `1` in degree `B + B`, then a
 continuous function vanishing at every torsion point `y` such that `y + y - w` has the constant `1`
@@ -374,8 +382,7 @@ private theorem apply_zero_eq_zero_of_vanishes
       (ht.frequently (h_frequently.mono fun e ⟨c, hce, h_one⟩ ↦
         ⟨(F c).restrictScalars ℝ, hce, fun z hz ↦ ?_⟩))
     have hz' : z ∈ L.torsionPoints :=
-      h.mem_torsionPoints_of_map_mem
-        ((F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩)
+      h.mem_torsionPoints_of_map_mem (injective_of_rightInverse hce)
         (L.mem_torsionPoints_of_mem hz)
     obtain ⟨n, hn, hwz⟩ := Submodule.mem_torsionPoints_iff.mp (add_mem w.property hz')
     have hm : (2 : ℂ)⁻¹ • ((w : V) + z) ∈ L.torsionPoints := by
@@ -473,8 +480,7 @@ private theorem hasPositiveRiemannForm_pullbackForm_nsmul_sub {e : V →L[ℂ] V
     (hce : ∀ x, F c (e x) = x)
     (h_pos : (B - (B + B).pullbackForm e).HasPositiveRiemannForm) {a : ℕ} (ha : a ≠ 0) :
     ((a • B).pullbackForm (F c) - (a • B + a • B)).HasPositiveRiemannForm := by
-  have hinj : Injective (F c) :=
-    (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
+  have hinj : Injective (F c) := injective_of_rightInverse hce
   -- `e ∘ F c = id`, so pulling `B - e^* (B + B)` back along `F c` gives `c^* B - (B + B)`
   have hec : e.comp (F c) = .id ℂ V := ContinuousLinearMap.ext fun z ↦ hinj (hce _)
   have h := (h_pos.pullbackForm hinj).nsmul ha
@@ -500,8 +506,7 @@ private theorem hasShiftBound_inv_sq
     (h_pos : (B - (B + B).pullbackForm e).HasPositiveRiemannForm)
     (A : V →L[ℝ] V →L[ℂ] ℂ) (w : L.torsionPoints) :
     HasShiftBound L v A w ((v (Nat.card (Λ⧸L) : ℂ))⁻¹ ^ 2) := by
-  have hinj : Injective (F c) :=
-    (F c : V →ₗ[ℂ] V).injective_iff_surjective.mpr fun y ↦ ⟨e y, hce y⟩
+  have hinj : Injective (F c) := injective_of_rightInverse hce
   have : HasUniqueDiv V := .of_isTorsionFree ℂ V
   obtain ⟨m, hm, hmw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
   obtain ⟨a, ha, h_exceeds⟩ := (h.hasPositiveRiemannForm.eventually_nsmul_sub A).exists
