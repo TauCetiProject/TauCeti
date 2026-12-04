@@ -54,6 +54,20 @@ theorem seminormalBlockRep_apply (μ : n.Partition) (a : TypeAHeckeAlgebra K q n
     seminormalBlockRep hn μ a v = seminormalPiEquiv hn a μ *ᵥ v :=
   (rfl)
 
+/-- The block action agrees with the seminormal representation after the cardinality cast. -/
+theorem seminormalBlockRep_apply_eq_seminormalRep
+    (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
+    seminormalBlockRep hn μ a =
+      seminormalRep q (YoungDiagram.ofPartition μ)
+        (fun d hd hdμ => hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition μ)))
+        ((AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm :
+          TypeAHeckeAlgebra K q n ≃ₐ[K]
+            TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card) a) := by
+  apply LinearMap.ext
+  intro v
+  rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
+    ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
+
 /-- The seminormal shape-block action is simple. -/
 theorem isSimpleModule_seminormalBlockRep (μ : n.Partition) :
     let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
@@ -79,8 +93,7 @@ theorem isSimpleModule_seminormalBlockRep (μ : n.Partition) :
         intro a v
         -- Express the two compHom scalar actions as evaluations before comparing matrices.
         change seminormalBlockRep hn μ a v = seminormalRep q _ _ (σ a) v
-        rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
-          ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv'] }
+        rw [seminormalBlockRep_apply_eq_seminormalRep] }
   exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr
     (isSimpleModule_seminormalRep hnμ)
 
@@ -245,6 +258,23 @@ noncomputable def seminormalPathIdealBasis :
     Module.Basis (StandardYoungTableau (YoungDiagram.ofPartition t.1)) K
       (Ideal.span {seminormalPathIdempotent hn t}) :=
   (Pi.basisFun K _).map (seminormalPathIdealEquiv hn t).symm
+
+/-- The path-ideal basis maps to the standard coordinate vectors. -/
+@[simp]
+theorem seminormalPathIdealEquiv_seminormalPathIdealBasis
+    (W : StandardYoungTableau (YoungDiagram.ofPartition t.1)) :
+    seminormalPathIdealEquiv hn t (seminormalPathIdealBasis hn t W) = Pi.single W 1 := by
+  classical
+  rw [seminormalPathIdealBasis, Module.Basis.map_apply, Pi.basisFun_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- Basis coordinates in the path ideal are the column coordinates of its equivalence. -/
+@[simp]
+theorem seminormalPathIdealBasis_repr_apply
+    (x : Ideal.span {seminormalPathIdempotent hn t})
+    (W : StandardYoungTableau (YoungDiagram.ofPartition t.1)) :
+    (seminormalPathIdealBasis hn t).repr x W = seminormalPathIdealEquiv hn t x W := by
+  simp [seminormalPathIdealBasis, Module.Basis.map_repr, Pi.basisFun_repr]
 
 /-- In split coordinates, a path-ideal basis vector is the corresponding matrix unit. -/
 @[simp high]
