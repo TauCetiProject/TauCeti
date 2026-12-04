@@ -123,4 +123,37 @@ theorem homEquiv_comp_val (e : G.toFunctor.RepresentableBy Y) {X X' : C}
     (e.homEquiv (f ≫ g)).val = F.map f.op (e.homEquiv g).val := by
   simpa only [Subfunctor.toFunctor_map_val] using congrArg Subtype.val (e.homEquiv_comp f g)
 
+section Yoneda
+
+variable {D : Type u} [Category.{v} D] {A : D} {G : Subfunctor (yoneda.obj (Opposite.op A))}
+  {Y : Dᵒᵖ} (e : G.toFunctor.RepresentableBy Y)
+
+/-- The universal point `A ⟶ Y.unop` of a representation of a subfunctor of `yoneda.obj (op A)`.
+-/
+abbrev universalPoint : A ⟶ Y.unop := (e.homEquiv (𝟙 Y)).val.unop
+
+/-- A representation of a subfunctor of `yoneda.obj (op A)` sends `v.op` to the point
+`universalPoint e ≫ v`. -/
+theorem homEquiv_op_val {B : D} (v : Y.unop ⟶ B) :
+    (e.homEquiv v.op).val = (e.universalPoint ≫ v).op := by
+  rw [← Category.comp_id v.op, homEquiv_comp_val]
+  exact Subfunctor.yoneda_obj_map_op_op e.universalPoint v
+
+/-- Morphisms out of the representing object are determined by their composite with the universal
+point. -/
+theorem ext_of_universalPoint_comp {B : D} {v w : Y.unop ⟶ B}
+    (h : e.universalPoint ≫ v = e.universalPoint ≫ w) : v = w :=
+  Quiver.Hom.op_inj <| e.homEquiv.injective <| Subtype.ext <| by
+    rw [homEquiv_op_val, homEquiv_op_val, h]
+
+/-- Every point of the subfunctor factors through the universal point. -/
+theorem exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B)
+    (hφ : φ.op ∈ G.obj (Opposite.op (Opposite.op B))) :
+    ∃ v : Y.unop ⟶ B, e.universalPoint ≫ v = φ :=
+  ⟨(e.homEquiv.symm ⟨φ.op, hφ⟩).unop, Quiver.Hom.op_inj (by
+    rw [← homEquiv_op_val]
+    exact congrArg Subtype.val (e.homEquiv.apply_symm_apply _))⟩
+
+end Yoneda
+
 end CategoryTheory.Functor.RepresentableBy

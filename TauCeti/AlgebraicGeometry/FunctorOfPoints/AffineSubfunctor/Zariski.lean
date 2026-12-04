@@ -101,29 +101,16 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   -- `A ⟶ A[1/f]` and `A ⟶ A[1/g]` as maps `α`, `β`; these agree in `A[1/(f g)]`, so they glue to
   -- `γ : C ⟶ A` with `ψ₀ ≫ γ = 𝟙 A`. Then the identity point of `h_A` lies in `D(f, g)`.
   obtain ⟨Y, ⟨e⟩⟩ := h.has_representation
-  set ψ := e.homEquiv (𝟙 Y)
-  set ψ₀ : A ⟶ Y.unop := ψ.val.unop
-  have key {B : CommAlgCat.{u} R} (v : Y.unop ⟶ B) : (e.homEquiv v.op).val = (ψ₀ ≫ v).op := by
-    have := e.homEquiv_comp_val v.op (𝟙 Y)
-    rw [Category.comp_id] at this
-    rw [this]
-    exact yoneda_obj_map_op_op ψ₀ v
-  have uniq {B : CommAlgCat.{u} R} (v w : Y.unop ⟶ B) (hvw : ψ₀ ≫ v = ψ₀ ≫ w) : v = w :=
-    Quiver.Hom.op_inj (e.homEquiv.injective (Subtype.ext (by rw [key, key, hvw])))
-  have lift {B : CommAlgCat.{u} R} (φ : A ⟶ B)
-      (hφ : φ.op ∈ (openSubfunctor A (Ideal.span {f, g})).obj (op (op B))) :
-      ∃ v : Y.unop ⟶ B, ψ₀ ≫ v = φ :=
-    ⟨(e.homEquiv.symm ⟨φ.op, hφ⟩).unop, Quiver.Hom.op_inj (by
-      rw [← key]
-      exact congrArg Subtype.val (e.homEquiv.apply_symm_apply _))⟩
+  set ψ₀ := e.universalPoint
   have hp (x : A) (hx : x ∈ Ideal.span {f, g}) :
       (principalLocalizationMap A x).op ∈ (openSubfunctor A (Ideal.span {f, g})).obj _ :=
     le_iff_forall_op_mem.1 (openSubfunctor_mono ((Ideal.span_singleton_le_iff_mem _).2 hx)) _ _
       ((mem_openSubfunctor_span_singleton_iff _).2
         (isUnit_principalLocalizationMap_comp_apply x (𝟙 _)))
-  obtain ⟨α, hα⟩ := lift _ (hp f (Ideal.subset_span (by simp)))
-  obtain ⟨β, hβ⟩ := lift _ (hp g (Ideal.subset_span (by simp)))
-  have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f := uniq _ _ (by
+  obtain ⟨α, hα⟩ := e.exists_universalPoint_comp_eq _ (hp f (Ideal.subset_span (by simp)))
+  obtain ⟨β, hβ⟩ := e.exists_universalPoint_comp_eq _ (hp g (Ideal.subset_span (by simp)))
+  have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f :=
+    e.ext_of_universalPoint_comp (by
     rw [← Category.assoc, hα, ← Category.assoc, hβ, principalLocalizationMap_awayToAwayRight,
       principalLocalizationMap_awayToAwayLeft])
   obtain ⟨γ, ⟨hγ, -⟩, -⟩ :=
@@ -137,7 +124,7 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
       rw [hγ, hα, Category.id_comp]
     exact ConcreteCategory.congr_hom hcomp a
   have hmem := (e.homEquiv γ.op).property
-  rw [key, hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
+  rw [e.homEquiv_op_val, hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
   simpa using hmem
 
 /-- The ideal `(2, x)` of `ℤ[x]` is proper: it is killed by `ℤ[x] → 𝔽₂`, `x ↦ 0`. -/
