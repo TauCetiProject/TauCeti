@@ -81,9 +81,11 @@ The scalar Cayley expression `1 + (z - conj z) / (r - z)` has unit norm for real
 When `z ≠ r`, it is the quotient `(r - conj z) / (r - z)` of a complex number's conjugate
 by itself; at `z = r`, Lean's totalized inverse gives value one.
 
-Two integers whose images in `ℂ` are at distance less than `1` are equal, and on any compact
-subset of `ℂ` avoiding the nonpositive integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a
-positive uniform lower bound (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
+Two integers whose images in `ℂ` are at distance less than `1` are equal
+(`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
+integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
+(`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
 `x + y * I` reflects both real coordinates (`Complex.neg_ofReal_add_mul_I`).
 
@@ -383,6 +385,12 @@ theorem eq_of_dist_intCast_lt_one {m n : ℤ} (h : dist (m : ℂ) (n : ℂ) < 1)
   have : (1 : ℝ) ≤ dist (m : ℂ) (n : ℂ) := by
     rw [Complex.isometry_intCast.dist_eq]; exact Int.pairwise_one_le_dist hne
   linarith
+
+/-- The unit ball around an integer `n` contains no integer other than `n`. -/
+theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : ℂ) 1) (hne : z ≠ n)
+    (m : ℤ) : z ≠ m := by
+  rintro rfl
+  exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
 
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/

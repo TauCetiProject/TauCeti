@@ -56,8 +56,9 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `Quiver.Path.exists_nodup_addWeight_le` and `TauCeti.IsConservative.exists_isPath_walkWeight_le`:
   when the closed walks at the vertices of a walk have nonnegative weight, some path with the
   same ends weighs at most as much as the walk.
-* `TauCeti.ArrowWalk.finite_walkWeight_isPath`: finitely many arrows give finitely many path
-  weights between any two vertices.
+* `TauCeti.ArrowWalk.finite_walkWeight_isPath` and
+  `TauCeti.ArrowWalk.finite_walkWeight_isPath_target`: finitely many arrows give finitely many
+  path weights between any two vertices, and into any vertex from all starts together.
 * `TauCeti.exists_isPath_isShortest`: with finitely many arrows and linearly ordered weights
   with monotone addition on both sides, if a walk exists and all closed walks on routes between
   its ends have nonnegative weight, there is a shortest path.
@@ -112,9 +113,10 @@ theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q
   | cons p e ih => simp only [walkWeight_cons, ArrowWalk.arrows_cons, List.map_append,
       List.sum_append, ih, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
 
-/-- Path weights form a finite set when there are finitely many arrows. -/
-theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
-    (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite := by
+/-- The weights of the paths ending at a given vertex, from any start, form a finite set when
+there are finitely many arrows. -/
+theorem ArrowWalk.finite_walkWeight_isPath_target [Finite (Σ x y, Q x y)] (w : Assignment Q R)
+    (t : V) : {r | ∃ (s : V) (q : ArrowWalk Q s t), q.IsPath ∧ walkWeight w q = r}.Finite := by
   classical
   let : Fintype (Σ x y, Q x y) := Fintype.ofFinite _
   let n := Fintype.card (Σ x y, Q x y)
@@ -122,9 +124,14 @@ theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignm
   have hbounded : ({l : List (Σ x y, Q x y) | l.length ≤ n}).Finite :=
     List.finite_length_le _ _
   refine (hbounded.image weightOf).subset ?_
-  rintro _ ⟨r, hr, rfl⟩
+  rintro _ ⟨s, r, hr, rfl⟩
   have hlength : r.arrows.length ≤ n := ArrowWalk.IsPath.nodup_arrows hr |>.length_le_card
   exact ⟨r.arrows, hlength, (walkWeight_eq_sum_arrows w r).symm⟩
+
+/-- Path weights form a finite set when there are finitely many arrows. -/
+theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
+    (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite :=
+  (finite_walkWeight_isPath_target w t).subset fun _ ⟨q, hq, hr⟩ ↦ ⟨s, q, hq, hr⟩
 
 section LE
 

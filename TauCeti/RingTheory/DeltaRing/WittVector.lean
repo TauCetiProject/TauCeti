@@ -40,9 +40,6 @@ a unit (Bhatt and Scholze, Lemma 2.33).
   distinguished Witt vectors agree.
 * `TauCeti.DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one`: `x` is distinguished
   exactly when its first Teichmüller coordinate `a₁` is a unit.
-* `TauCeti.DeltaRing.isDistinguished_natCast_wittVector`,
-  `TauCeti.DeltaRing.not_isDistinguished_natCast_sq_wittVector`: `p` is distinguished, `p ^ 2` is
-  not.
 
 ## References
 
@@ -103,20 +100,5 @@ theorem DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one (x : WittVecto
     IsDistinguished p x ↔ IsUnit (x.teichmullerCoeff 1) := by
   rw [isDistinguished_iff_isDistinguished_wittVector, WittVector.isDistinguished_iff,
     ← WittVector.teichmullerCoeff_pow, pow_one, isUnit_pow_iff (Fact.out : p.Prime).ne_zero]
-
-/-- `p` is distinguished in `W(k)` for a perfect ring `k` of characteristic `p`: its first
-Teichmüller coordinate is `1`. -/
-theorem DeltaRing.isDistinguished_natCast_wittVector :
-    IsDistinguished p (p : WittVector p k) := by
-  rw [isDistinguished_iff_isUnit_teichmullerCoeff_one, ← pow_one (p : WittVector p k),
-    WittVector.teichmullerCoeff_natCast_pow]
-  simp
-
-/-- `p ^ 2` is not distinguished in `W(k)` for a nonzero perfect ring `k` of characteristic `p`:
-its first Teichmüller coordinate is `0`. -/
-theorem DeltaRing.not_isDistinguished_natCast_sq_wittVector [Nontrivial k] :
-    ¬ IsDistinguished p ((p : WittVector p k) ^ 2) := by
-  rw [isDistinguished_iff_isUnit_teichmullerCoeff_one, WittVector.teichmullerCoeff_natCast_pow]
-  simp
 
 end TauCeti

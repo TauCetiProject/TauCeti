@@ -41,8 +41,8 @@ theorem isIso_extendScalarsHomEquivSemilinearMap_symm_iff (g : M →ₛₗ[(e : 
   let η := (extendRestrictScalarsAdj (e : R →+* S)).unit.app M
   have h (m : M) : L (η m) = g m := by
     simp only [η, extendRestrictScalarsAdj_unit_app_apply]
-    exact (extendScalarsHomEquivSemilinearMap_symm_apply_tmul e g 1 m).trans
-      (one_smul S _)
+    exact extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul (e : R →+* S)
+      (M := M) (N := N) g m
   rw [ConcreteCategory.isIso_iff_bijective]
   exact (Function.Bijective.of_comp_iff L (ConcreteCategory.bijective_of_isIso η)).symm.trans
     (iff_of_eq (congrArg Function.Bijective (funext h)))
