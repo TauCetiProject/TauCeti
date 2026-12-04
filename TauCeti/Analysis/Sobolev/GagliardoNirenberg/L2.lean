@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
+import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
@@ -21,17 +22,19 @@ Let `E` be a real inner product space of dimension `d ≥ 3` with its Lebesgue m
 
 `‖u‖_q ≤ C(d) ^ θ ‖u‖₂ ^ (1 - θ) ‖∇u‖₂ ^ θ`.
 
-It holds in two settings, with the constant `C(d) = TauCeti.sobolevConst d 2` depending on the
+It holds in three settings, with the constant `C(d) = TauCeti.sobolevConst d 2` depending on the
 dimension alone.
 
 * For compactly supported `C¹` maps `u : E → F` into a real inner product space; here `‖∇u‖₂` is
   the `L²` norm of the pointwise operator norm of the derivative `Du(x) : E →L[ℝ] F`. Since the
   operator norm is at most the Hilbert–Schmidt norm, the same bound holds with the Hilbert–Schmidt
   norm of `Du`, the usual norm of the gradient of a vector field.
+* For `u ∈ L²(E, F)`, with `F` a real Hilbert space, that has a weak derivative in `L²`, again with
+  the pointwise operator norm of the derivative.
 * For real-valued `u` in the zero-boundary Sobolev space `W^{1,2}_0(Ω)` of any open set `Ω ⊆ E`,
   with the norms taken over `Ω` and `∇u` the weak gradient. Every `u ∈ W^{1,2}(E)` lies in
   `W^{1,2}_0(E)` (`TauCeti.W1p.mem_w1p0Submodule_top`), so the case `Ω = E` is the inequality on
-  `W^{1,2}(E)`; a vector field is handled componentwise.
+  `W^{1,2}(E)`.
 
 In dimension three with `q = 4` and `θ = 3 / 4` this is Ladyzhenskaya's inequality
 `‖u‖₄ ≤ C ‖u‖₂ ^ (1 / 4) ‖∇u‖₂ ^ (3 / 4)` with an absolute constant `C`.
@@ -57,13 +60,17 @@ The inequality interpolates between the trivial endpoint `θ = 0` and the Sobole
 norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`) gives
 `‖u‖_q ≤ ‖u‖₂ ^ (1 - θ) ‖u‖_{2⋆} ^ θ`. The Sobolev inequality with the dimensional constant is
 `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for test functions and
-`TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`.
+`TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`. For vector-valued
+fields with a weak derivative the inequality follows from the smooth case by density
+(`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`).
 
 ## Main results
 
 * `TauCeti.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow`: the Gagliardo–Nirenberg
   inequality for compactly supported `C¹` maps, and `TauCeti.eLpNorm_four_le_of_finrank_eq_three`
   its case `d = 3`, `q = 4`.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow`: the inequality for
+  vector-valued fields with a weak derivative in `L²`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow`: the inequality on
   `W^{1,2}_0(Ω)`, with `TauCeti.W1p.eLpNorm_value_four_le_of_finrank_eq_three` its case `d = 3`,
   `q = 4`.
@@ -202,6 +209,27 @@ theorem eLpNorm_four_le_of_finrank_eq_three (hE : finrank ℝ E = 3) {u : E → 
   rw [hE] at h
   norm_num at h ⊢
   exact h
+
+/-- **The Gagliardo–Nirenberg inequality for weak derivatives**, `L²` form, in dimension `d ≥ 3`.
+For `0 ≤ θ ≤ 1` and `1 / q = 1 / 2 - θ / d`, a field `u ∈ L²` with values in a real Hilbert space
+and with a weak derivative `U ∈ L²` satisfies
+
+`‖u‖_q ≤ C(d) ^ θ ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ`
+
+with `C(d) = TauCeti.sobolevConst d 2`, where `‖U‖₂` is the `L²` norm of the pointwise operator
+norm. -/
+theorem HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow (hd : 3 ≤ finrank ℝ E)
+    {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {q : ℝ≥0} (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / finrank ℝ E)
+    {u : E → F} {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn volume ⊤ u U)
+    (hu2 : MemLp u 2) (hU : MemLp U 2) :
+    eLpNorm u q volume ≤ (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ *
+      eLpNorm u 2 volume ^ (1 - θ) * eLpNorm U 2 volume ^ θ := by
+  rw [← ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  refine hu.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff one_le_two ENNReal.ofNat_ne_top hθ
+    (fun φ hφ hφc ↦ ?_) hu2 hU
+  rw [ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  exact eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow hd
+    (hφ.of_le (by exact_mod_cast le_top)) hφc hθ hq
 
 /-! ### The inequality on `W^{1,2}_0(Ω)` -/
 

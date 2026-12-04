@@ -556,6 +556,11 @@ theorem W1p.value_finsetSum_ae {ι : Type*} (s : Finset ι) (u : ι → W1p mu O
   filter_upwards [Lp.coeFn_fun_finsetSum s fun j => W1p.value (u j)] with x hx
   rw [W1p.value_sum, hx]
 
+/-- The value of the zero Sobolev function is zero almost everywhere. -/
+theorem W1p.value_zero_ae : ⇑(W1p.value (0 : W1p mu Omega p)) =ᵐ[mu.restrict Omega] 0 := by
+  rw [W1p.value_zero]
+  exact Lp.coeFn_zero ℝ p _
+
 /-- The value of the negation of a Sobolev function is almost everywhere the negation of its
 value. -/
 theorem W1p.value_neg_ae (u : W1p mu Omega p) :

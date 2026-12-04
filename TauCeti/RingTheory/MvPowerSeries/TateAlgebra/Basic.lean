@@ -45,16 +45,15 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
 * `MvPowerSeries.uniformContinuous_coeff_isRestrictedSubring`: coefficient maps are uniformly
   continuous for the Gauss norm at arbitrary positive polyradii.
 * `MvPowerSeries.norm_eq_gaussNorm`: the norm is the Gauss norm at the chosen polyradii.
-* `Finsupp.prod_pow_le_prod_pow_mul`: shrinking a polyradius from `c` to `c'` divides the
-  monomial weight `∏ cⱼ ^ νⱼ` at least by `(cᵢ / c'ᵢ) ^ νᵢ`.
 * `MvPowerSeries.norm_le_iff`: a norm bound is equivalent to bounds on every weighted coefficient.
 * `MvPowerSeries.IsRestricted.of_norm_coeff_le` and
   `TauCeti.MvPowerSeries.norm_le_mul_of_norm_coeff_le`: a coefficientwise norm bound against a
   restricted series preserves restrictedness and gives the same Gauss-norm bound, even across
   different coefficient rings; `TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq`: equal coefficient
   norms give equal Gauss norms.
-* `MvPowerSeries.IsRestricted.of_X_mul`: dividing a restricted series by a variable of nonzero
-  radius keeps it restricted.
+* `MvPowerSeries.IsRestricted.X_mul`: multiplying a restricted series by a variable keeps it
+  restricted, without ultrametricity, and `MvPowerSeries.isRestricted_X_mul_iff`: at a variable of
+  nonzero radius, the converse holds too.
 * `MvPowerSeries.norm_lt_iff`: since the norm is attained, the same holds for strict bounds.
 * `MvPowerSeries.norm_coeff_le_norm` and `MvPowerSeries.exists_norm_coeff_eq_norm`: at unit
   polyradius the norm is the largest coefficient norm, and it is attained.
@@ -147,43 +146,49 @@ theorem IsRestricted.of_norm_coeff_le {S : Type*} [NormedRing S] {c : σ → ℝ
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_right (h t) (prod_abs_pow_nonneg t)
 
-/-- Dividing a restricted series by a variable whose radius is nonzero keeps it restricted: the
-weighted coefficients of `f` are those of `Xᵢ f`, shifted by `Xᵢ` and divided by `c i`. -/
-theorem IsRestricted.of_X_mul {c : σ → ℝ} {i : σ} (hc : c i ≠ 0) {f : MvPowerSeries σ R}
-    (h : IsRestricted c (X i * f)) : IsRestricted c f := by
+/-- At an exponent `eᵢ + t` divisible by `Xᵢ`, the weighted coefficient of `Xᵢ f` is `c i` times
+the weighted coefficient of `f` at `t`. -/
+private theorem norm_coeff_single_add_X_mul_mul_prod (c : σ → ℝ) (i : σ) (f : MvPowerSeries σ R)
+    (t : σ →₀ ℕ) : ‖coeff (Finsupp.single i 1 + t) (X i * f)‖ *
+      (Finsupp.single i 1 + t).prod (c · ^ ·) = c i * (‖coeff t f‖ * t.prod (c · ^ ·)) := by
+  classical
+  rw [X, coeff_add_monomial_mul, one_mul,
+    Finsupp.prod_add_index' (h := fun j n ↦ c j ^ n) (fun _ ↦ pow_zero _)
+      fun _ _ _ ↦ pow_add _ _ _, Finsupp.prod_single_index (h := fun j n ↦ c j ^ n) (pow_zero _),
+    pow_one]
+  ring
+
+/-- Multiplying a restricted series by a variable keeps it restricted, at every polyradius and
+without ultrametricity (which Mathlib's `MvPowerSeries.IsRestricted.mul` needs): the weighted
+coefficients of `Xᵢ f` vanish at the exponents not divisible by `Xᵢ`, and at the others they are
+those of `f`, shifted by `Xᵢ` and multiplied by `c i`. -/
+theorem IsRestricted.X_mul {c : σ → ℝ} {f : MvPowerSeries σ R} (hf : IsRestricted c f) (i : σ) :
+    IsRestricted c (X i * f) := by
+  classical
+  intro s hs
+  -- Off the shifted exponents the weighted coefficients of `Xᵢ f` vanish, so only the finitely
+  -- many shifts of exponents with a large weighted coefficient of `f` can leave `s`.
+  have hs' : s ∈ 𝓝 (c i * 0) := by rwa [mul_zero]
+  refine eventually_cofinite.mpr <|
+    ((eventually_cofinite.mp ((hf.const_mul (c i)).eventually hs')).image
+      (Finsupp.single i 1 + ·)).subset fun t ht ↦ ?_
+  by_cases hle : Finsupp.single i 1 ≤ t
+  · refine ⟨t - Finsupp.single i 1, fun hu ↦ ht ?_, add_tsub_cancel_of_le hle⟩
+    rw [← norm_coeff_single_add_X_mul_mul_prod, add_tsub_cancel_of_le hle] at hu
+    exact hu
+  · exact (ht (by simpa [X, coeff_monomial_mul, hle] using mem_of_mem_nhds hs)).elim
+
+/-- Multiplying by a variable whose radius is nonzero neither creates nor destroys restrictedness:
+the weighted coefficients of `f` are those of `Xᵢ f`, shifted by `Xᵢ` and divided by `c i`. The
+direction from `f` to `Xᵢ f` needs no hypothesis on `c i` (`MvPowerSeries.IsRestricted.X_mul`). -/
+theorem isRestricted_X_mul_iff {c : σ → ℝ} {i : σ} (hc : c i ≠ 0) {f : MvPowerSeries σ R} :
+    IsRestricted c (X i * f) ↔ IsRestricted c f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.X_mul i⟩
   have h' := (h.comp (add_right_injective (Finsupp.single i 1)).tendsto_cofinite).const_mul
     (c i)⁻¹
   rw [mul_zero] at h'
-  refine h'.congr fun t ↦ ?_
-  simp only [Function.comp_apply, X, coeff_add_monomial_mul, one_mul,
-    Finsupp.prod_add_index' (h := fun j n ↦ c j ^ n) (fun _ ↦ pow_zero _)
-      fun _ _ _ ↦ pow_add _ _ _,
-    pow_zero, Finsupp.prod_single_index, pow_one]
-  field_simp
-
-/-- Decreasing the polyradius `c` to `c'`, the weight of an exponent drops at least by the factor
-`(c'ᵢ / cᵢ) ^ νᵢ` coming from the variable `Xᵢ`. -/
-theorem _root_.Finsupp.prod_pow_le_prod_pow_mul {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {c c' : σ → K} {i : σ} (hc' : ∀ j, 0 ≤ c' j)
-    (hle : ∀ j, c' j ≤ c j) (hi : 0 < c i) (n : σ →₀ ℕ) :
-    n.prod (c' · ^ ·) ≤ n.prod (c · ^ ·) * (c' i / c i) ^ n i := by
-  classical
-  calc n.prod (c' · ^ ·)
-      ≤ n.prod fun j k ↦ c j ^ k * (if j = i then (c' i / c i) ^ k else 1) := by
-        refine Finset.prod_le_prod₀ (fun j _ ↦ pow_nonneg (hc' j) _) fun j _ ↦ ?_
-        dsimp only
-        split_ifs with h
-        · subst h
-          rw [← mul_pow, mul_div_cancel₀ _ hi.ne']
-        · rw [mul_one]
-          exact pow_le_pow_left₀ (hc' j) (hle j) _
-    _ = n.prod (c · ^ ·) * (c' i / c i) ^ n i := by
-        rw [Finsupp.prod_mul]
-        congr 1
-        simp only [Finsupp.prod, Finset.prod_ite_eq', Finsupp.mem_support_iff]
-        split_ifs with h
-        · rfl
-        · rw [not_not.1 h, pow_zero]
+  exact h'.congr fun t ↦ by
+    rw [Function.comp_apply, norm_coeff_single_add_X_mul_mul_prod, inv_mul_cancel_left₀ hc]
 
 /-- Restricted series at a polyradius and at its absolute value coincide. -/
 @[simp]

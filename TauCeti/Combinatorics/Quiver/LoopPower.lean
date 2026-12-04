@@ -73,6 +73,12 @@ theorem loopPow_succ (p : Quiver.Path a a) (n : ℕ) :
     p.loopPow (n + 1) = (p.loopPow n).comp p :=
   (rfl)
 
+/-- Traversing a closed path once gives the path itself. -/
+-- Prefer this direct normalization to expanding loopPow_succ at one.
+@[simp high]
+theorem loopPow_one (p : Quiver.Path a a) : p.loopPow 1 = p := by
+  simp only [loopPow_succ, loopPow_zero, nil_comp]
+
 /-- **Every power of the trivial path is trivial**: running around a path of no arrows changes
 nothing. -/
 @[simp]

@@ -56,7 +56,7 @@ private lemma imageιOver_ker_le_mul (f : G ⟶ H) [IsMonHom f]
   simpa only [imageιOver_left, Scheme.IdealSheafData.ker_subschemeι, Over.comp_left, hker] using
     μ[G].left.le_ker_comp f.left
 
-private lemma imageιOver_ker_le_inv (f : G ⟶ H) [IsMonHom f] [QuasiCompact f.left] :
+private lemma imageιOver_ker_le_inv (f : G ⟶ H) [IsMonHom f] :
     f.imageιOver.left.ker ≤ (f.imageιOver ≫ ι[H]).left.ker := by
   have h : f.toImageOver ≫ f.imageιOver ≫ ι[H] = ι[G] ≫ f := by
     rw [toImageOver_imageιOver_assoc, GrpObj.inv_hom]
