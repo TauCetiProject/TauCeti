@@ -16,13 +16,13 @@ import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 # Winding numbers under absolutely continuous reparametrizations
 
 Monotone or antitone absolutely continuous changes of parameter preserve the winding number of an
-absolutely continuous curve with its oriented image interval, about every point, on the trace or
-off it: the winding number is a principal value, which such changes of parameter preserve
-(`TauCeti.Contour.cauchyPVAt_comp`). Increasing parameters onto a given interval preserve the
-winding number; decreasing parameters onto that interval negate it, where the principal value
-exists. Constant pieces and unbounded speeds are allowed. In particular, passing from an absolutely
-continuous curve to its arclength parametrization `naturalParameterization γ (Icc a b) a` preserves
-its winding number.
+absolutely continuous curve with its oriented image interval, about every point, on the trace or off
+it: the winding number is a principal value, which such changes of parameter preserve
+(`AbsolutelyContinuousOnInterval.cauchyPVAt_comp`). Increasing parameters onto a given interval
+preserve the winding number; decreasing parameters onto that interval negate it, where the principal
+value exists. Constant pieces and unbounded speeds are allowed. In particular, passing from an
+absolutely continuous curve to its arclength parametrization `naturalParameterization γ (Icc a b) a`
+preserves its winding number.
 -/
 
 public section
@@ -42,7 +42,7 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_comp
     windingNumber (γ ∘ θ) a b z = windingNumber γ (θ a) (θ b) z := by
   -- Off the `ε`-ball about `z` the winding integrand is at most `‖γ'‖ / ε`, so it is integrable.
   rw [windingNumber_eq_cauchyPVAt, windingNumber_eq_cauchyPVAt,
-    cauchyPVAt_comp hγ hθ hab horder (eventually_mem_nhdsWithin.mono fun _ hε ↦
+    hγ.cauchyPVAt_comp hθ hab horder (eventually_mem_nhdsWithin.mono fun _ hε ↦
       intervalIntegrable_inv_sub_truncated hγ.intervalIntegrable_deriv_of_finiteDimensional hε)]
 
 /-- An increasing absolutely continuous parameter onto the original interval preserves the
