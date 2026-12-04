@@ -417,16 +417,10 @@ def divisorBundleHomeomorph : FlatLineSym ψ m ≃ₜ DivisorBundle ψ m where
     obtain ⟨⟨z, d⟩, rfl⟩ := Quotient.mk_surjective x
     rw [AddActionHom.orbitRelQuotientMap_mk, AddActionHom.orbitRelQuotientMap_mk]
     exact congrArg (Quotient.mk _) (Prod.ext rfl (funext (Sym.esymm_ofEsymm d)))
-  continuous_toFun := by
-    have h : Continuous (esymmCoord (ψ := ψ) (m := m)) :=
-      continuous_fst.prodMk (continuous_pi fun j ↦ (Sym.continuous_esymm _).comp continuous_snd)
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact (continuous_quot_mk.comp h).congr fun p ↦ (AddActionHom.orbitRelQuotientMap_mk _ p).symm
-  continuous_invFun := by
-    have h : Continuous (ofEsymmCoord (ψ := ψ) (m := m)) :=
-      continuous_fst.prodMk (Sym.continuous_ofEsymm.comp continuous_snd)
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact (continuous_quot_mk.comp h).congr fun p ↦ (AddActionHom.orbitRelQuotientMap_mk _ p).symm
+  continuous_toFun := AddActionHom.continuous_orbitRelQuotientMap <|
+    continuous_fst.prodMk (continuous_pi fun j ↦ (Sym.continuous_esymm _).comp continuous_snd)
+  continuous_invFun := AddActionHom.continuous_orbitRelQuotientMap <|
+    continuous_fst.prodMk (Sym.continuous_ofEsymm.comp continuous_snd)
 
 @[simp]
 theorem divisorBundleHomeomorph_mk (z : ℂ) (D : Sym ℂ m) :
