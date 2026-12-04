@@ -12,6 +12,7 @@ import Mathlib.Tactic.Common
 
 * `Nat.exists_dvd_between_of_pos`: rounding `M` up to a multiple of a positive `q` overshoots by
   less than `q`.
+* `Nat.mul_sub_one_div`: the floor quotient just below a multiple of a positive divisor.
 -/
 
 public section
@@ -27,5 +28,12 @@ theorem exists_dvd_between_of_pos {q : ℕ} (hq : 0 < q) (M : ℕ) :
     omega
   · have := Nat.mul_div_le (M + q - 1) q
     omega
+
+/-- For positive `n`, the floor quotient of `i * n - 1` by `n` is `i - 1`. -/
+theorem mul_sub_one_div {n i : ℕ} (hn : 0 < n) : (i * n - 1) / n = i - 1 := by
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · simp
+  simpa only [Nat.zero_add, Nat.zero_div, Nat.mul_comm n i] using
+    Nat.mul_sub_div 0 n i (Nat.mul_pos hn hi)
 
 end Nat
