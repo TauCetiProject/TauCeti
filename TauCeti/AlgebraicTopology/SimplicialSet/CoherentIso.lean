@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.CoherentIso
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveCodiscrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
+public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
+public import TauCeti.CategoryTheory.Codiscrete
 
 /-!
 # The standard edge in the coherent isomorphism
@@ -17,7 +20,9 @@ The inclusion of the forward edge into Mathlib's coherent isomorphism is a left 
 extension. Compatible contractions to the initial vertex give the lifting property by
 `SSet.exists_lift_cylinder_ι₀_of_mono`. This supplies extensions of edges into Kan
 complexes and supports the characterization of equivalence edges in quasicategories by
-extensions from the coherent isomorphism.
+extensions from the coherent isomorphism. The contraction also shows that the coherent
+isomorphism, a Kan complex as the nerve of a groupoid, maps to the point by a trivial
+fibration (`SSet.coherentIso.rlp_monomorphisms_of_isTerminal`).
 
 ## References
 
@@ -138,5 +143,14 @@ theorem leftAnodyneExtensions_edgeInclusion : leftAnodyneExtensions edgeInclusio
 /-- The standard edge is an anodyne subcomplex of the coherent isomorphism. -/
 theorem anodyneExtensions_edgeInclusion : anodyneExtensions edgeInclusion.{u} :=
   leftAnodyneExtensions_le_anodyneExtensions _ leftAnodyneExtensions_edgeInclusion
+
+/-- The coherent isomorphism is a contractible Kan complex: its map to the point has the right
+lifting property with respect to all monomorphisms. -/
+theorem rlp_monomorphisms_of_isTerminal {T : SSet.{u}} (p : coherentIso.{u} ⟶ T)
+    (hT : IsTerminal T) : (MorphismProperty.monomorphisms SSet.{u}).rlp p := by
+  have : Fibration p := (isFibrant_iff_of_isTerminal p hT).1 inferInstance
+  exact (Shrinking.ofHomotopy (const x₀) (hT.hom_ext _ _)
+    (Homotopy.mk' contraction.h (by rw [comp_const, contraction.h₀])
+      contraction.h₁)).rlp_monomorphisms
 
 end SSet.coherentIso
