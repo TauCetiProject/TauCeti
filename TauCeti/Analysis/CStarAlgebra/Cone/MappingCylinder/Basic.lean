@@ -24,8 +24,8 @@ the exactness of `K_*(C_φ) → K_*(A) → K_*(B)`, in `Cone/MappingCone/Exact.l
 
 * `TauCeti.CStarMappingCylinder φ`: the mapping cylinder, a C⋆-algebra.
 * `TauCeti.CStarMappingCylinder.evalZero`, `ofCone`: evaluation at `0` and the inclusion of the
-  mapping cone, with `ofCone_injective`, `evalZero_surjective` and the exactness
-  `exact_ofCone_evalZero`.
+  mapping cone, with `ofCone_injective`, `evalZero_surjective`, the exactness
+  `exact_ofCone_evalZero` and `mem_range_ofCone_iff`.
 * `TauCeti.CStarMappingCylinder.const`: the section `a ↦ (a, φ a)` of the first projection.
 * `TauCeti.CStarMappingCylinder.homotopy`, `fstHomotopyEquiv`: the first projection is a
   `⋆`-homotopy equivalence.
@@ -126,6 +126,11 @@ theorem exact_ofCone_evalZero : Function.Exact (ofCone φ) (evalZero φ) := by
     exact ⟨CStarPullback.mk _ _ x.fst g hc, CStarPullback.ext (by simp) (by simpa using hg)⟩
   · rintro ⟨y, rfl⟩
     simp
+
+/-- An element of `Z_φ` comes from the mapping cone exactly when its path vanishes at `0`. -/
+theorem mem_range_ofCone_iff {x : CStarMappingCylinder φ} :
+    x ∈ range (ofCone φ) ↔ x.snd 0 = 0 := by
+  rw [← exact_ofCone_evalZero φ x, evalZero_apply]
 
 /-- The reparametrization `(r, t) ↦ (1 - r) + r t` of the unit interval, which contracts every path
 to its endpoint at `1` as `r` decreases to `0`. -/

@@ -38,6 +38,17 @@ under which evaluation at `0` becomes `φ` (`TauCeti.CStarMappingCylinder.fstHom
 
 public section
 
+/-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'` (`range g =
+ker h'`) gives exactness of `f, h`. -/
+@[to_additive /-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'`
+(`range g = ker h'`) gives exactness of `f, h`. -/]
+private theorem MonoidHom.range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K]
+    [Group L] {f : G →* K} {g : G →* H} {e : H →* K} {h : K →* L} {h' : H →* L}
+    (hf : f = e.comp g) (hh : h' = h.comp e) (hg : g.range = h'.ker)
+    (he : Function.Surjective e) : f.range = h.ker := by
+  rw [hf, MonoidHom.range_comp, hg, hh, ← MonoidHom.comap_ker,
+    Subgroup.map_comap_eq_self_of_surjective he]
+
 namespace TauCeti
 
 namespace CStarMappingCone
@@ -73,10 +84,9 @@ theorem range_unitizationKZero_map_fstHom_eq_ker :
       (UnitizationKZero.map φ).comp (UnitizationKZero.map e.toFun) := by
     rw [← UnitizationKZero.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun]
     exact (CStarMappingCylinder.evalHomotopy φ).homotopic.unitizationKZero_map_eq
-  rw [hcomp, AddMonoidHom.range_comp, UnitizationKZero.range_map_eq_ker_map
+  exact AddMonoidHom.range_eq_ker_of_comp_eq hcomp heval (UnitizationKZero.range_map_eq_ker_map
     (CStarMappingCylinder.ofCone_injective φ) (CStarMappingCylinder.evalZero_surjective φ)
-    (CStarMappingCylinder.exact_ofCone_evalZero φ), heval, ← AddMonoidHom.comap_ker,
-    AddSubgroup.map_comap_eq_self_of_surjective e.unitizationKZero_map_toFun_bijective.2]
+    (CStarMappingCylinder.exact_ofCone_evalZero φ)) e.unitizationKZero_map_toFun_bijective.2
 
 /-- **Exactness at `K₁(A)`.** `K₁(C_φ) → K₁(A) → K₁(B)` is exact: a class of `K₁(A)` killed by
 `φ` comes from the mapping cone. -/
@@ -93,10 +103,9 @@ theorem range_unitizationKOne_map_fstHom_eq_ker :
       (UnitizationKOne.map φ).comp (UnitizationKOne.map e.toFun) := by
     rw [← UnitizationKOne.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun]
     exact (CStarMappingCylinder.evalHomotopy φ).homotopic.unitizationKOne_map_eq
-  rw [hcomp, MonoidHom.range_comp, UnitizationKOne.range_map_eq_ker_map
+  exact MonoidHom.range_eq_ker_of_comp_eq hcomp heval (UnitizationKOne.range_map_eq_ker_map
     (CStarMappingCylinder.ofCone_injective φ) (CStarMappingCylinder.evalZero_surjective φ)
-    (CStarMappingCylinder.exact_ofCone_evalZero φ), heval, ← MonoidHom.comap_ker,
-    Subgroup.map_comap_eq_self_of_surjective e.unitizationKOne_map_toFun_bijective.2]
+    (CStarMappingCylinder.exact_ofCone_evalZero φ)) e.unitizationKOne_map_toFun_bijective.2
 
 end CStarMappingCone
 
