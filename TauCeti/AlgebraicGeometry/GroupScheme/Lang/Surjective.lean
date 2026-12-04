@@ -7,9 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Etale
-public import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.AlgClosed
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Lang's theorem for commutative group schemes over a finite field
@@ -27,11 +28,10 @@ connected group scheme `G_K`. Such a homomorphism is surjective
 because its translates by the `K`-points of `G_K` cover `G_K`. Surjectivity descends from `K`
 to `k`.
 
-The torsor structure is the cartesian square
-`G(k) × G ⟶ G`, `(x, g) ↦ x · g`, over `L`, `L`: two points of `G` with the same image under `L`
-differ by a unique point of its kernel. So `G ×_{L, G, L} G ≅ G(k) × G`, and `L` is a torsor under
-the constant group `G(k)`, the kernel of `L`, which is the disjoint union of copies of `Spec k`
-indexed by the `k`-rational points of `G` (`TauCeti.GroupScheme.isIso_sigmaDesc_langKernelLift`).
+With the cartesian square `G ×_{L, G, L} G ≅ ker L × G`
+(`TauCeti.GroupScheme.isPullback_langMap`), this makes `L` a torsor under the constant group
+`G(k)`, the kernel of `L`, which is the disjoint union of copies of `Spec k` indexed by the
+`k`-rational points of `G` (`TauCeti.GroupScheme.isIso_sigmaDesc_langKernelLift`).
 
 Connectedness is needed: for the constant group `ℤ/2` over `k`, Frobenius is the identity and the
 Lang map is zero.
@@ -40,8 +40,6 @@ Lang map is zero.
 
 * `TauCeti.GroupScheme.surjective_langMap`: **Lang's theorem**, the Lang map of a geometrically
   connected commutative group scheme locally of finite presentation over `k` is surjective.
-* `TauCeti.GroupScheme.isPullback_langMap`: the kernel pair of the Lang map is the product of the
-  kernel with `G`, through `(x, g) ↦ (x · g, g)`.
 
 ## References
 
@@ -77,20 +75,16 @@ theorem surjective_langMap [LocallyOfFinitePresentation G.X.hom]
     Spec.map (CommRingCat.ofHom (algebraMap k K))
   let GK := (Over.pullback s).mapGrp.obj ((CommGrp.forget₂Grp _).obj G)
   let LK : GK ⟶ GK := (Over.pullback s).mapGrp.map ((CommGrp.forget₂Grp _).map (langMap k a ha G))
-  let φ : pullback G.X.hom s ⟶ pullback G.X.hom s := LK.hom.hom.left
-  have hφ₁ : φ ≫ pullback.fst G.X.hom s = pullback.fst G.X.hom s ≫ L.left :=
-    pullback.lift_fst _ _ _
-  have hφ₂ : φ ≫ pullback.snd G.X.hom s = pullback.snd G.X.hom s :=
-    pullback.lift_snd _ _ _
+  -- `LK` is `(Over.pullback s).map L` on the underlying objects of `Over (Spec K)`, by
+  -- definition of `Functor.mapGrp`, so its underlying morphism of schemes is `φ`.
+  let φ : pullback G.X.hom s ⟶ pullback G.X.hom s := ((Over.pullback s).map L).left
   -- The base change of `L` is a base change of `L` as a morphism of schemes.
-  have hsq : IsPullback φ (pullback.fst G.X.hom s) (pullback.fst G.X.hom s) L.left := by
-    refine (IsPullback.of_bot (h₁₁ := pullback.fst G.X.hom s) (v₁₁ := φ)
-      (v₂₁ := pullback.snd G.X.hom s) (v₂₂ := G.X.hom) ?_ hφ₁.symm
-      (IsPullback.of_hasPullback G.X.hom s)).flip
-    rw [hφ₂, Over.w L]
-    exact IsPullback.of_hasPullback G.X.hom s
+  have hsq : IsPullback φ (pullback.fst G.X.hom s) (pullback.fst G.X.hom s) L.left :=
+    Over.isPullback_pullback_map_left s L
   have : UniversallyOpen L.left := UniversallyOpen.of_flat L.left
   have hopen : IsOpenMap φ := UniversallyOpen.universally_isOpenMap (f := L.left) _ _ _ hsq
+  -- `GK.X` is `(Over.pullback s).obj G.X = Over.mk (pullback.snd G.X.hom s)`, by definition of
+  -- `Functor.mapGrp` and `Over.pullback_obj`; the next two instances are stated for the latter.
   have : LocallyOfFiniteType GK.X.hom :=
     inferInstanceAs (LocallyOfFiniteType (pullback.snd G.X.hom s))
   have : ConnectedSpace GK.X.left :=
@@ -100,20 +94,7 @@ theorem surjective_langMap [LocallyOfFinitePresentation G.X.hom]
   -- Surjectivity descends along the surjective base change `G_K ⟶ G`.
   have : Surjective s := ⟨fun x ↦ ⟨IsLocalRing.closedPoint K, Subsingleton.elim _ _⟩⟩
   have : Surjective (φ ≫ pullback.fst G.X.hom s) := inferInstance
-  rw [hφ₁] at this
+  rw [hsq.w] at this
   exact Surjective.of_comp (pullback.fst G.X.hom s) L.left
-
-/-- **The Lang map is a torsor under its kernel.** The square with upper map
-`(x, g) ↦ x · g` from the product of the kernel of the Lang map with `G`, left map the second
-projection, and right and lower maps the Lang map, is cartesian: `G ×_{L, G, L} G ≅ ker L × G`.
-With `TauCeti.GroupScheme.surjective_langMap` and `TauCeti.GroupScheme.etale_langMap`, the Lang
-map is an étale torsor under its kernel, the constant group `G(k)`
-(`TauCeti.GroupScheme.isIso_sigmaDesc_langKernelLift`), which is finite when `G` is of finite
-type (`TauCeti.GroupScheme.isFinite_langKernel`). -/
-theorem isPullback_langMap :
-    IsPullback ((fst (langKernel k a ha G).X G.X ≫ langKernelι k a ha G) * snd _ G.X)
-      (snd (langKernel k a ha G).X G.X) (langMap k a ha G).hom.hom.hom
-      (langMap k a ha G).hom.hom.hom :=
-  isPullback_mul_of_isPullback_one _ _ (isPullback_langKernelι k a ha G)
 
 end TauCeti.GroupScheme

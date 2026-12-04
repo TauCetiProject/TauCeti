@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -69,17 +69,22 @@ private theorem isOpen_range_mul (hf : IsOpenMap f.left)
   rw [h]
   exact (leftTranslation a).hom.left.isOpenMap _ hf.isOpen_range
 
+omit [IsAlgClosed K] [GrpObj G] [LocallyOfFiniteType G.hom] [LocallyOfFiniteType H.hom]
+  [IsMonHom f] in
+/-- On a `K`-point `x` of `G`, the translate `x ↦ c * f x` of `f` by a `K`-point `c` of `H` is
+`c * f x`. -/
+private theorem comp_mul_eq (c : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H)
+    (x : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ G) :
+    x ≫ ((toUnit G ≫ c) * f) = c * (x ≫ f) := by
+  simp only [MonObj.comp_mul, ← Category.assoc, toUnit_unique (x ≫ toUnit G) (𝟙 _),
+    Category.id_comp]
+
 /-- Two translates of the open image of `f` by `K`-points of `H` which meet are equal. -/
 private theorem range_mul_eq_of_nonempty_inter (hf : IsOpenMap f.left)
     {a b : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H}
     (hab : (Set.range ((toUnit G ≫ a) * f).left ∩
       Set.range ((toUnit G ≫ b) * f).left).Nonempty) :
     Set.range ((toUnit G ≫ a) * f).left = Set.range ((toUnit G ≫ b) * f).left := by
-  -- On a `K`-point `x` of `G`, the translate by `c` is `c * f x`.
-  have hpoint (c) (x : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ G) :
-      x ≫ ((toUnit G ≫ c) * f) = c * (x ≫ f) := by
-    simp only [MonObj.comp_mul, ← Category.assoc, toUnit_unique (x ≫ toUnit G) (𝟙 _),
-      Category.id_comp]
   -- A `K`-point of `H` in the image of a translate is the image of a `K`-point of `G`.
   have hlift (c) (z : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H)
       (hz : z.left (IsLocalRing.closedPoint K) ∈ Set.range ((toUnit G ≫ c) * f).left) :
@@ -96,7 +101,7 @@ private theorem range_mul_eq_of_nonempty_inter (hf : IsOpenMap f.left)
     (isOpen_range_mul f hf b)).isLocallyClosed.exists_rationalPoint_mem H.hom hab
   obtain ⟨x, hx⟩ := hlift a (Over.homMk z hz) hza
   obtain ⟨y, hy⟩ := hlift b (Over.homMk z hz) hzb
-  have hxy : a * (x ≫ f) = b * (y ≫ f) := by rw [← hpoint, ← hpoint, hx, hy]
+  have hxy : a * (x ≫ f) = b * (y ≫ f) := by rw [← comp_mul_eq, ← comp_mul_eq, hx, hy]
   -- So `a = b * f c` for `c = y * x⁻¹`, and `x ↦ a * f x` is `x ↦ b * f (c * x)`.
   have hc : (toUnit G ≫ a) * f = (leftTranslation (y * x⁻¹)).hom ≫ ((toUnit G ≫ b) * f) := by
     have ha : a = b * ((y * x⁻¹) ≫ f) := by
@@ -124,8 +129,7 @@ theorem surjective_of_isOpenMap [ConnectedSpace H.left] (hf : IsOpenMap f.left) 
   have hT_mem (a : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H) :
       a.left (IsLocalRing.closedPoint K) ∈ T a := by
     have h : (1 : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ G) ≫ ((toUnit G ≫ a) * f) = a := by
-      rw [MonObj.comp_mul, ← Category.assoc, toUnit_unique (_ ≫ toUnit G) (𝟙 _),
-        Category.id_comp, MonObj.one_comp, _root_.mul_one]
+      rw [comp_mul_eq, MonObj.one_comp, _root_.mul_one]
     exact ⟨_, congrArg (fun g : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H ↦
       g.left (IsLocalRing.closedPoint K)) h⟩
   -- The translates disjoint from the image `T 1` of `f` cover its complement, since every
