@@ -24,6 +24,9 @@ analytic by Osgood's lemma.
 
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow`: analyticity of a double power series on a
   polydisc of absolute convergence.
+* `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_div`: the criterion in quotient form, with
+  summability of the norms at nonnegative real radii.
+* `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
 -/
 
 public section
@@ -59,19 +62,65 @@ theorem analyticOnNhd_tsum_mul_pow_mul_pow {c : ℕ × ℕ → ℂ} {r₁ r₂ :
           (Metric.ball 0 r₁) :=
         differentiableOn_tsum_of_summable_norm h (fun p => by fun_prop) Metric.isOpen_ball
           fun p x hx => hle p _ _ (mem_ball_zero_iff.1 hx).le hv.2.le
-      simpa [f, E] using h₁.differentiableAt (Metric.isOpen_ball.mem_nhds
-        (mem_ball_zero_iff.2 hv.1))
+      -- The updated coordinate becomes the corresponding component of the pair.
+      have hupdate : (fun x => (f ∘ E) (Function.update v 0 x)) =
+          fun x => f (x, v 1) := by
+        funext x
+        simp [E, Function.update]
+      convert h₁.differentiableAt (Metric.isOpen_ball.mem_nhds
+        (mem_ball_zero_iff.2 hv.1)) using 1
+      · exact hupdate
+      · simp [E]
     · have h₂ : DifferentiableOn ℂ (fun y : ℂ => ∑' p : ℕ × ℕ, c p * v 0 ^ p.1 * y ^ p.2)
           (Metric.ball 0 r₂) :=
         differentiableOn_tsum_of_summable_norm h (fun p => by fun_prop) Metric.isOpen_ball
           fun p y hy => hle p _ _ hv.1.le (mem_ball_zero_iff.1 hy).le
-      simpa [f, E] using h₂.differentiableAt (Metric.isOpen_ball.mem_nhds
-        (mem_ball_zero_iff.2 hv.2))
+      -- The updated coordinate becomes the corresponding component of the pair.
+      have hupdate : (fun y => (f ∘ E) (Function.update v 1 y)) =
+          fun y => f (v 0, y) := by
+        funext y
+        simp [E, Function.update]
+      convert h₂.differentiableAt (Metric.isOpen_ball.mem_nhds
+        (mem_ball_zero_iff.2 hv.2)) using 1
+      · exact hupdate
+      · simp [E]
   intro q hq
   have hF : AnalyticAt ℂ (f ∘ E) (E.symm q) :=
     hc.analyticAt_of_differentiableAt_update
       ((hD.preimage E.continuous).mem_nhds (by simpa using hq)) hd
   have hfE : (f ∘ E) ∘ E.symm = f := funext fun x => congrArg f (E.apply_symm_apply x)
   exact hfE ▸ hF.comp (E.symm.analyticAt q)
+
+/-- At the origin only the constant term of the double series survives. -/
+theorem tsum_mul_pow_mul_pow_div_zero_zero (c d : ℕ × ℕ → ℂ) :
+    (∑' p : ℕ × ℕ, c p * (0 : ℂ) ^ p.1 * (0 : ℂ) ^ p.2 / d p) =
+      c (0, 0) / d (0, 0) := by
+  rw [tsum_eq_single (0, 0)]
+  · simp
+  · rintro ⟨m, n⟩ hp
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · have hn : n ≠ 0 := fun hn => hp (by rw [hn])
+      simp [zero_pow hn]
+    · simp [zero_pow hm.ne']
+
+/-- A double power series in quotient form is analytic on a polydisc if its terms have
+summable norms at the nonnegative real radii. -/
+theorem analyticOnNhd_tsum_mul_pow_mul_pow_div {c d : ℕ × ℕ → ℂ} {r₁ r₂ : ℝ}
+    (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂)
+    (h : Summable fun p : ℕ × ℕ => ‖c p * (r₁ : ℂ) ^ p.1 * (r₂ : ℂ) ^ p.2 / d p‖) :
+    AnalyticOnNhd ℂ (fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2 / d p)
+      {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂} := by
+  have hc := analyticOnNhd_tsum_mul_pow_mul_pow (c := fun p => c p / d p)
+    (r₁ := r₁) (r₂ := r₂)
+    (h.congr fun p => by
+      simp only [norm_div, norm_mul, norm_pow, Complex.norm_of_nonneg hr₁,
+        Complex.norm_of_nonneg hr₂]
+      ring)
+  have he : (fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2 / d p) =
+      fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p / d p * q.1 ^ p.1 * q.2 ^ p.2 := by
+    funext q
+    exact tsum_congr fun p => by ring
+  rw [he]
+  exact hc
 
 end Complex

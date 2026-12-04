@@ -46,9 +46,10 @@ Adapted from `lean-DLMF` (https://github.com/bjbraams/lean-DLMF),
 ## Main definitions
 
 * `Complex.pochZ`: the Pochhammer symbol `Γ(a + k) / Γ(a)` at an integer index `k`.
-* `Complex.appellBidisc`, `Complex.hornG3Domain`: the domains `max(‖x‖, ‖y‖) < 1` and
-  `‖x‖ + ‖y‖ < 1/4`.
+* `Complex.hornG3Domain`: the domain `‖x‖ + ‖y‖ < 1/4`.
 * `Complex.hornG2`, `Complex.hornG3`: Horn's series.
+
+The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.Appell.Domains`.
 
 ## Main results
 
@@ -77,6 +78,11 @@ theorem pochZ_def (a : ℂ) (k : ℤ) : pochZ a k = Gamma (a + k) / Gamma a := (
 /-- The integer-index Gamma quotient vanishes when its parameter is a nonpositive integer. -/
 @[simp] theorem pochZ_neg_natCast_left (m : ℕ) (k : ℤ) : pochZ (-m) k = 0 := by
   simp [pochZ_def, Gamma_neg_nat_eq_zero]
+
+/-- The integer-index Gamma quotient vanishes when its shifted parameter is a pole. -/
+theorem pochZ_eq_zero_of_add_eq_neg_natCast {a : ℂ} {k : ℤ} {j : ℕ}
+    (h : a + k = -j) : pochZ a k = 0 := by
+  simp [pochZ_def, h, Gamma_neg_nat_eq_zero]
 
 /-- At index zero the Gamma quotient is `1` away from the nonpositive integers. -/
 @[simp] theorem pochZ_zero {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) : pochZ a 0 = 1 := by
@@ -118,8 +124,7 @@ theorem pochZ_neg_natCast {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) :
       (ascPochhammer_eval_eq_zero_iff n (1 - a)).2 ⟨n - 1 - m, by omega, by
         rw [Nat.cast_sub (by omega : m ≤ n - 1), Nat.cast_sub (by omega : 1 ≤ n)]
         push_cast; linear_combination -hm⟩
-    rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hm, Gamma_neg_nat_eq_zero,
-      h0, zero_div, div_zero]
+    rw [pochZ_eq_zero_of_add_eq_neg_natCast (by simpa [sub_eq_add_neg] using hm), h0, div_zero]
 
 /-- For every `σ > 1`, `‖(a)₋ₙ‖ n! ≤ C σⁿ`. -/
 theorem exists_norm_pochZ_neg_natCast_mul_factorial_le (a : ℂ) {σ : ℝ} (hσ : 1 < σ) :
@@ -149,7 +154,7 @@ theorem exists_norm_pochZ_neg_natCast_mul_factorial_le (a : ℂ) {σ : ℝ} (hσ
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hn
       have : a + ((-((m + j + 1 : ℕ) : ℤ) : ℤ) : ℂ) = -(j : ℂ) := by
         push_cast; linear_combination -hm
-      rw [pochZ_def, this, Gamma_neg_nat_eq_zero, zero_div, norm_zero, zero_mul]
+      rw [pochZ_eq_zero_of_add_eq_neg_natCast this, norm_zero, zero_mul]
       positivity
 
 /-- For every `σ > 1`, `‖(a)ₙ‖ ≤ C σⁿ n!` and `‖(a)₋ₙ‖ n! ≤ C σⁿ`. -/
@@ -313,13 +318,8 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
 /-- At the origin, `G₂ = 1`. -/
 theorem hornG2_zero_zero (a a' : ℂ) {b b' : ℂ} (hb : ∀ m : ℕ, b ≠ -m)
     (hb' : ∀ m : ℕ, b' ≠ -m) : hornG2 a a' b b' 0 0 = 1 := by
-  rw [hornG2_def, tsum_eq_single (0, 0)]
-  · simp [pochZ_zero hb, pochZ_zero hb']
-  · rintro ⟨m, n⟩ hp
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · have hn : n ≠ 0 := fun hn => hp (by rw [hn])
-      simp [zero_pow hn]
-    · simp [zero_pow hm.ne']
+  rw [hornG2_def, tsum_mul_pow_mul_pow_div_zero_zero]
+  simp [pochZ_zero hb, pochZ_zero hb']
 
 /-- `G₂` is analytic on the bidisc. -/
 theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
@@ -333,21 +333,8 @@ theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
   have hr0 : 0 ≤ r := by rw [hr]; positivity
   have hs := summable_hornG2 (a := a) (a' := a') (b := b) (b' := b') (x := r) (y := r)
     (by rw [mem_appellBidisc, Complex.norm_of_nonneg hr0]; constructor <;> linarith)
-  have hc := analyticOnNhd_tsum_mul_pow_mul_pow
-    (c := fun p : ℕ × ℕ => (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' *
-      pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ))
-    (r₁ := r) (r₂ := r) (hs.congr fun p => by
-      simp only [norm_div, norm_mul, norm_pow, Complex.norm_of_nonneg hr0]
-      ring)
-  have he : (fun p : ℂ × ℂ => hornG2 a a' b b' p.1 p.2) = fun q : ℂ × ℂ =>
-      ∑' p : ℕ × ℕ, (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' *
-        pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ) *
-          q.1 ^ p.1 * q.2 ^ p.2 := by
-    funext q
-    rw [hornG2_def]
-    exact tsum_congr fun p => by ring
-  rw [he]
-  exact hc q ⟨by linarith, by linarith⟩
+  simp_rw [hornG2_def]
+  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hr0 hr0 hs q ⟨by linarith, by linarith⟩
 
 /-! ### Horn's `G₃` -/
 
@@ -395,13 +382,8 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
 /-- At the origin, `G₃ = 1`. -/
 theorem hornG3_zero_zero {a a' : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (ha' : ∀ m : ℕ, a' ≠ -m) :
     hornG3 a a' 0 0 = 1 := by
-  rw [hornG3_def, tsum_eq_single (0, 0)]
-  · simp [pochZ_zero ha, pochZ_zero ha']
-  · rintro ⟨m, n⟩ hp
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · have hn : n ≠ 0 := fun hn => hp (by rw [hn])
-      simp [zero_pow hn]
-    · simp [zero_pow hm.ne']
+  rw [hornG3_def, tsum_mul_pow_mul_pow_div_zero_zero]
+  simp [pochZ_zero ha, pochZ_zero ha']
 
 /-- `G₃` is analytic on `‖x‖ + ‖y‖ < 1/4`. -/
 theorem analyticOnNhd_hornG3 (a a' : ℂ) :
@@ -415,20 +397,7 @@ theorem analyticOnNhd_hornG3 (a a' : ℂ) :
   have hs := summable_hornG3 (a := a) (a' := a') (x := (‖q.1‖ + d : ℝ)) (y := (‖q.2‖ + d : ℝ))
     (by rw [mem_hornG3Domain, Complex.norm_of_nonneg hr₁, Complex.norm_of_nonneg hr₂]
         linarith)
-  have hc := analyticOnNhd_tsum_mul_pow_mul_pow
-    (c := fun p : ℕ × ℕ => pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) /
-      (p.1 ! * p.2 ! : ℂ)) (r₁ := ‖q.1‖ + d) (r₂ := ‖q.2‖ + d)
-    (hs.congr fun p => by
-      simp only [norm_div, norm_mul, norm_pow, Complex.norm_of_nonneg hr₁,
-        Complex.norm_of_nonneg hr₂]
-      ring)
-  have he : (fun p : ℂ × ℂ => hornG3 a a' p.1 p.2) = fun q : ℂ × ℂ =>
-      ∑' p : ℕ × ℕ, pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) /
-        (p.1 ! * p.2 ! : ℂ) * q.1 ^ p.1 * q.2 ^ p.2 := by
-    funext q
-    rw [hornG3_def]
-    exact tsum_congr fun p => by ring
-  rw [he]
-  exact hc q ⟨by linarith, by linarith⟩
+  simp_rw [hornG3_def]
+  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hr₁ hr₂ hs q ⟨by linarith, by linarith⟩
 
 end Complex
