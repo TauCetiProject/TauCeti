@@ -201,6 +201,14 @@ theorem not_hasRankBound_range_of_tendsto {u : ℕ → ℂ} {z : ℂ} (hu : ∀�
 
 /-! ### Counting points in disks -/
 
+/-- If `Λ` has finitely many points in the closed disk of radius `R`, then finitely many nonzero
+points of `Λ` have norm at most `R`. -/
+private theorem finite_setOf_norm_le {R : ℝ} (hfin : (Λ ∩ closedBall 0 R).Finite) :
+    {w : ↥(Λ \ {0}) | ‖(w : ℂ)‖ ≤ R}.Finite :=
+  Finite.of_finite_image (hfin.subset
+    (by rintro _ ⟨w, hw, rfl⟩; exact ⟨w.property.1, mem_closedBall_zero_iff.mpr hw⟩))
+    Subtype.val_injective.injOn
+
 /-- A set with rank bound `p` has at most `1 + S * R ^ (p + 1)` points in the closed disk of
 radius `R ≥ 0`, where `S = ∑ λ ∈ Λ \ {0}, ‖λ‖ ^ -(p + 1)`; the `1` accounts for the origin. -/
 theorem HasRankBound.ncard_inter_closedBall_le (h : Λ.HasRankBound p) {R : ℝ} (hR : 0 ≤ R) :
@@ -213,26 +221,22 @@ theorem HasRankBound.ncard_inter_closedBall_le (h : Λ.HasRankBound p) {R : ℝ}
     by_cases hz : z = 0
     · exact Or.inl hz
     · exact Or.inr ⟨⟨z, hzΛ, hz⟩, mem_closedBall_zero_iff.mp hzR, rfl⟩
-  have hN : N.Finite := Finite.of_finite_image ((h.finite_inter_closedBall R).subset
-    (by rintro _ ⟨w, hw, rfl⟩; exact ⟨w.property.1, mem_closedBall_zero_iff.mpr hw⟩))
-    Subtype.val_injective.injOn
+  have hN : N.Finite := finite_setOf_norm_le (h.finite_inter_closedBall R)
   have hcard : (Λ ∩ closedBall 0 R).ncard ≤ N.ncard + 1 := by
     refine (ncard_le_ncard hsub ((hN.image _).insert 0)).trans ?_
     exact (ncard_insert_le _ _).trans_eq (by rw [ncard_image_of_injective _ Subtype.val_injective])
   -- Each nonzero point of the disk contributes at least `R ^ -(p + 1)` to the series.
   have hN' : (N.ncard : ℝ) ≤ (∑' w : ↥(Λ \ {0}), (‖(w : ℂ)‖ ^ (p + 1))⁻¹) * R ^ (p + 1) := by
-    rw [ncard_eq_toFinset_card N hN, mul_comm, Finset.card_eq_sum_ones, Nat.cast_sum,
-      Nat.cast_one]
-    calc ∑ _w ∈ hN.toFinset, (1 : ℝ)
-        ≤ ∑ w ∈ hN.toFinset, R ^ (p + 1) * (‖(w : ℂ)‖ ^ (p + 1))⁻¹ := by
-          refine Finset.sum_le_sum fun w hw ↦ ?_
-          have hw0 : 0 < ‖(w : ℂ)‖ ^ (p + 1) := pow_pos (norm_pos_iff.mpr w.property.2) _
-          rw [le_mul_inv_iff₀ hw0, one_mul]
-          exact pow_le_pow_left₀ (norm_nonneg _) (hN.mem_toFinset.mp hw) _
-      _ = R ^ (p + 1) * ∑ w ∈ hN.toFinset, (‖(w : ℂ)‖ ^ (p + 1))⁻¹ := by rw [Finset.mul_sum]
-      _ ≤ R ^ (p + 1) * ∑' w : ↥(Λ \ {0}), (‖(w : ℂ)‖ ^ (p + 1))⁻¹ := by
-          gcongr
-          exact h.sum_le_tsum _ fun _ _ ↦ by positivity
+    have hle := Finset.card_nsmul_le_sum hN.toFinset
+      (fun w ↦ R ^ (p + 1) * (‖(w : ℂ)‖ ^ (p + 1))⁻¹) 1 fun w hw ↦ by
+        have hw0 : 0 < ‖(w : ℂ)‖ ^ (p + 1) := pow_pos (norm_pos_iff.mpr w.property.2) _
+        rw [le_mul_inv_iff₀ hw0, one_mul]
+        exact pow_le_pow_left₀ (norm_nonneg _) (hN.mem_toFinset.mp hw) _
+    rw [nsmul_eq_mul, mul_one, ← Finset.mul_sum] at hle
+    rw [ncard_eq_toFinset_card N hN, mul_comm]
+    refine hle.trans ?_
+    gcongr
+    exact h.sum_le_tsum _ fun _ _ ↦ by positivity
   have hcard' : ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ N.ncard + 1 := by exact_mod_cast hcard
   linarith
 
@@ -249,7 +253,7 @@ theorem hasRankBound_of_ncard_inter_closedBall_le {C B : ℝ}
     rintro _ ⟨w, hw, rfl⟩
     exact ⟨w.property.1, mem_closedBall_zero_iff.mpr ((le_max_right _ _).trans hw)⟩
   have hfinite (R : ℝ) : {w | r w ≤ R}.Finite :=
-    Finite.of_finite_image ((hfin R).subset (hsub R)) Subtype.val_injective.injOn
+    (finite_setOf_norm_le (hfin R)).subset fun _ (hw : max 1 _ ≤ R) ↦ (le_max_right _ _).trans hw
   have hs := TauCeti.summable_mul_rpow_of_count_growth r (fun _ ↦ 1) (fun _ ↦ le_max_left _ _)
     (fun _ ↦ zero_le_one) hfinite (p := (p + 1 : ℝ)) (by positivity) hB
     (hcount.mono fun R hR ↦ by
@@ -266,7 +270,8 @@ theorem hasRankBound_of_ncard_inter_closedBall_le {C B : ℝ}
     by_contra! hlt
     exact hw (max_le le_rfl hlt.le)
   simp only [r, max_eq_right h1, one_mul]
-  rw [Real.rpow_neg (norm_nonneg _), ← Nat.cast_one, ← Nat.cast_add, Real.rpow_natCast]
+  rw [Real.rpow_neg (norm_nonneg _)]
+  norm_cast
 
 /-- A set with finitely many points in each closed disk about the origin has finite rank exactly
 when the number of its points in the disk of radius `R` is bounded by a polynomial in `R`. -/
