@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.RingTheory.QCalculus.Series
 
 /-!
@@ -79,14 +78,14 @@ theorem hasSum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
     (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ => qPochhammer a q n * z ^ n / qPochhammer q q n)
       ((∏' n : ℕ, (1 - (a * z) * q ^ n)) / ∏' n : ℕ, (1 - z * q ^ n)) := by
-  have h := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
+  have h := hasSum_sum_range_mul_of_summable_norm
     (summable_norm_euler_qPochhammer_term hq (a * z))
     (summable_norm_pow_div_qPochhammer hq hz)
   rw [(hasSum_tprod_one_sub_mul_pow hq (a * z)).tsum_eq,
     (hasSum_inv_tprod_one_sub_mul_pow hq hz).tsum_eq, ← div_eq_mul_inv] at h
-  simp_rw [sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer a hq z] at h
-  rw [h]
-  exact (summable_norm_qPochhammer_mul_pow_div_qPochhammer a hq hz).of_norm.hasSum
+  refine h.congr_fun fun n => ?_
+  rw [← sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer a hq z n,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
 
 /-- The analytic q-binomial theorem for `‖q‖ < 1` and `‖z‖ < 1`. -/
 theorem tsum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
