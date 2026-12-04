@@ -82,7 +82,7 @@ theorem IsPoissonRandomMeasure.acceptance_univ_prod_singleton_of_bernoulliMeasur
   have hb : ((bernoulliMeasure true false p) {b}).toNNReal =
       if b then unitInterval.toNNReal p else 1 - unitInterval.toNNReal p := by
     cases b
-    · simp [unitInterval.toNNReal_symm, -unitInterval.coe_toNNReal_symm]
+    · simpa using unitInterval.toNNReal_symm p
     · simp
   simpa only [← hb, ENNReal.coe_toNNReal (measure_ne_top _ _)] using
     h.acceptance_univ_prod (measurableSet_singleton b)

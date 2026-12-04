@@ -37,8 +37,8 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
   eq_tsub_of_add_eq (toNNReal_symm_add_toNNReal s)
 
-/-- The reversal `σ s`, read in `ℝ≥0∞`, is `ENNReal.ofReal (1 - (s : ℝ))`. -/
-@[simp]
+/-- The reversal `σ s`, read in `ℝ≥0∞`, is `ENNReal.ofReal (1 - (s : ℝ))`.
+Not a simp rule: keeping the coercion lets `ENNReal.toNNReal_coe` simplify Bernoulli atom masses. -/
 theorem coe_toNNReal_symm (s : I) : (toNNReal (σ s) : ℝ≥0∞) = ENNReal.ofReal (1 - (s : ℝ)) := by
   rw [← ENNReal.ofReal_coe_nnreal, coe_toNNReal, coe_symm_eq]
 
