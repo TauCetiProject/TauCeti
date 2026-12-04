@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 /-!
 # Cores under relatively bounded perturbations
 
-More generally, suppose that `T` is closed and relatively bounded with respect to `A`, a core
+Suppose that `T` is closed and relatively bounded with respect to `A`, a core
 `C` of `T` lies in the domain of `A`, and `D` is a core of `A`. Then `D` is a core of `T`
 (`LinearPMap.HasCore.transfer_of_isRelativelyBounded`). The target spaces of `A` and `T` need
 not agree. Approximation from `D` first recovers the graph over `C`; taking its closure then
@@ -20,7 +20,8 @@ recovers the whole graph of `T`. The seminormed groups are modules over a commut
 continuous scalar multiplication. No density, completeness, norm separation or inner product
 assumption is needed, and the scalar ring need not be a normed field.
 
-Let `V` be relatively bounded with respect to a partial linear map `A` between normed spaces:
+As a special case, let `V` be relatively bounded with respect to a partial linear map `A`
+between seminormed modules:
 `dom A ⊆ dom V` and `‖V x‖ ≤ a ‖x‖ + b ‖A x‖` on `dom A`. If `S` is a core of `A` and `A + V`
 is closed, then `S` is a core of `A + V`
 (`LinearPMap.HasCore.add_of_isRelativelyBounded`). No condition on the constants is needed: if
