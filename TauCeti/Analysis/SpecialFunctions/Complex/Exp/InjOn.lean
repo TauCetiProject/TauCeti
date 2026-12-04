@@ -18,7 +18,7 @@ is the case of the strip `-π < im ≤ π`, and `Circle.exp_injOn_Ico` is the re
 
 ## Main results
 
-* `TauCeti.Complex.exp_injOn_im_mem_Ico`: `exp` is injective on `{x | x.im ∈ Set.Ico a b}` when
+* `Complex.exp_injOn_im_mem_Ico`: `exp` is injective on `{x | x.im ∈ Set.Ico a b}` when
   `b - a ≤ 2π`.
 
 The statement for the strip `-π ≤ im < π` is adapted from the Lean project `lean-NASC`
@@ -30,19 +30,15 @@ public section
 
 open Real
 
-namespace TauCeti
-
 namespace Complex
 
 /-- The complex exponential is injective on the horizontal strip `{x | x.im ∈ [a, b)}` of height
 `b - a ≤ 2π`. -/
 theorem exp_injOn_im_mem_Ico {a b : ℝ} (h : b - a ≤ 2 * π) :
-    Set.InjOn _root_.Complex.exp {x : ℂ | x.im ∈ Set.Ico a b} := fun x hx y hy hxy ↦
+    Set.InjOn exp {x : ℂ | x.im ∈ Set.Ico a b} := fun x hx y hy hxy ↦
   -- The imaginary parts differ by less than `b - a ≤ 2π`.
-  _root_.Complex.eq_of_exp_eq_of_abs_im_sub_lt hxy (by
-    rw [_root_.Complex.sub_im, abs_lt]
+  eq_of_exp_eq_of_abs_im_sub_lt hxy (by
+    rw [sub_im, abs_lt]
     constructor <;> linarith [hx.1, hx.2, hy.1, hy.2])
 
 end Complex
-
-end TauCeti

@@ -41,7 +41,7 @@ The Hankel factorization and the Prony polynomial are adapted from lean-NASC
 (https://github.com/bjbraams/lean-NASC), file `NASC/DiscreteFourier/SamplingAndTransforms.lean`
 (`existsUnique_prony_annihilator`); the uniqueness of the parameters is proved here by testing the
 samples against products of linear factors, and for exponential sums it uses the injectivity of
-`exp` on a strip, `TauCeti.Complex.exp_injOn_im_mem_Ico`.
+`exp` on a strip, `Complex.exp_injOn_im_mem_Ico`.
 
 ## References
 
