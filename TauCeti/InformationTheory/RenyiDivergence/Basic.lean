@@ -150,7 +150,8 @@ When the divergence is `∞` both sides are `0`. -/
 theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα : 0 ≤ α) :
     (renyiDiv α P Q).toReal = Real.log (hellingerIntegral α P Q).toReal / (α - 1) := by
   by_cases h : hellingerIntegral α P Q = 0 ∨ hellingerIntegral α P Q = ∞
-  · rcases h with h | h <;> simp [renyiDiv, h]
+  · rw [renyiDiv_eq_top_iff.mpr h, ENNReal.toReal_top]
+    rcases h with h | h <;> simp [h]
   obtain ⟨h0, htop⟩ := not_or.mp h
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
     ENNReal.toReal_ofReal (log_toReal_hellingerIntegral_div_nonneg hα)]
@@ -169,7 +170,8 @@ theorem hellingerIntegral_eq_ofReal_exp [IsProbabilityMeasure P] [IsProbabilityM
 /-- The Rényi divergence of a probability measure from itself is `0`, for every order. -/
 @[simp]
 theorem renyiDiv_self (α : ℝ) (P : Measure X) [IsProbabilityMeasure P] : renyiDiv α P P = 0 := by
-  simp [renyiDiv]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp) (by simp)]
+  simp
 
 /-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is `-log Q(A)`
 for every order `α`, when `A` is measurable with `Q(A) ≠ 0`: the Hellinger integral is
@@ -198,8 +200,11 @@ theorem renyiDiv_eq_top_of_not_absolutelyContinuous [SigmaFinite P] [SigmaFinite
 Hellinger integral is `1`. -/
 theorem renyiDiv_eq_zero_iff_hellingerIntegral_eq_one [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (hα : 0 ≤ α) : renyiDiv α P Q = 0 ↔ hellingerIntegral α P Q = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [renyiDiv, h]⟩
-  rw [hellingerIntegral_eq_ofReal_exp hα (by simp [h]), h]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [hellingerIntegral_eq_ofReal_exp hα (h ▸ ENNReal.zero_ne_top), h]
+    simp
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (h ▸ one_ne_zero) (h ▸ ENNReal.one_ne_top),
+    h]
   simp
 
 /-- Positivity of the Rényi divergence: for probability measures and an order `α`

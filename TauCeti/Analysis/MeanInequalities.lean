@@ -349,8 +349,8 @@ theorem geom_mean_eq_arith_mean2_weighted_ofReal_iff {θ : ℝ} (hθ₀ : 0 < θ
     a ^ (1 - θ) * b ^ θ = ENNReal.ofReal (1 - θ) * a + ENNReal.ofReal θ * b ↔ a = b := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have h' := congrArg ENNReal.toReal h
-    rw [toReal_add (mul_ne_top ofReal_ne_top ha) (mul_ne_top ofReal_ne_top hb), toReal_mul,
-      toReal_mul, toReal_mul, ← toReal_rpow, ← toReal_rpow, toReal_ofReal (sub_pos.2 hθ₁).le,
+    simp only [toReal_add (mul_ne_top ofReal_ne_top ha) (mul_ne_top ofReal_ne_top hb),
+      toReal_mul, ← toReal_rpow, toReal_ofReal (sub_pos.2 hθ₁).le,
       toReal_ofReal hθ₀.le] at h'
     exact (toReal_eq_toReal_iff' ha hb).mp
       ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 hθ₁) hθ₀ toReal_nonneg

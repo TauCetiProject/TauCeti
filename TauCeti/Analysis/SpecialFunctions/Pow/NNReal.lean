@@ -334,9 +334,9 @@ theorem ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff {α : ℝ} (hα : 1 < α) {p
       exact mul_ne_top ofReal_ne_top hp h
     by_contra hpq
     have h' := congrArg ENNReal.toReal h
-    rw [toReal_add (mul_ne_top (rpow_ne_top_of_nonneg hα0.le hp)
+    simp only [toReal_add (mul_ne_top (rpow_ne_top_of_nonneg hα0.le hp)
         (rpow_ne_top_of_ne_zero hq0 hq)) (mul_ne_top ofReal_ne_top hq),
-      toReal_mul, toReal_mul, toReal_mul, ← toReal_rpow, ← toReal_rpow, toReal_ofReal hα0.le,
+      toReal_mul, ← toReal_rpow, toReal_ofReal hα0.le,
       toReal_ofReal (sub_nonneg.mpr hα.le)] at h'
     have hb : 0 < q.toReal := toReal_pos hq0 hq
     -- Multiplying `q ^ α + α q ^ (α - 1) (p - q) < p ^ α` by `q ^ (1 - α)` contradicts `h'`.
