@@ -47,6 +47,7 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
   `Ψ ∘ D_P = D_Q ∘ Ψ`, for a differential graded right module.
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
+* `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -175,6 +176,14 @@ theorem continuationMap_kronecker [DecidableEq P] :
   refine LinearMap.ext fun f ↦ funext fun y ↦ (continuationMap_apply _ f y).trans ?_
   rw [LinearMap.id_apply]
   simp only [Matrix.one_apply, apply_ite op, op_one, op_zero, ite_smul, one_smul, zero_smul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+/-- A diagonal matrix acts on each generator separately: `α ⊗ x ↦ (α · v x) ⊗ x`. -/
+@[simp]
+theorem continuationMap_diagonal [DecidableEq P] (v : P → A) (f : P → M) (y : P) :
+    continuationMap R M (Matrix.diagonal v) f y = op (v y) • f y := by
+  refine (continuationMap_apply _ f y).trans ?_
+  simp only [Matrix.diagonal_apply, apply_ite op, op_zero, ite_smul, zero_smul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- The matrix product induces the composite of the continuation maps. -/

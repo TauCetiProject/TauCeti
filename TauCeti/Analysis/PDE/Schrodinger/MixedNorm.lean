@@ -72,14 +72,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {q q₁ p₁ r r₁ r₁' : ℝ≥0∞}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The endpoint condition `n ≥ 3` in terms of the decay rate `n / 2`. -/
-private theorem one_lt_half_finrank_of_eq_two (hn : q = 2 → 2 < Module.finrank ℝ E) :
-    q = 2 → 1 < (Module.finrank ℝ E : ℝ) / 2 :=
-  fun h ↦ by
-    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
-    linarith
-
 /-- **The Strichartz estimate for the Schrödinger equation** at every admissible pair, in every
 dimension `n ≥ 1`: `2 ≤ q ≤ ∞` and `2 / q + n / r = n / 2`, with `n ≥ 3` when `q = 2`. There is `C`
 such that for every `f ∈ L²(E)`,
@@ -95,12 +87,8 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_le (hE : 0 < Module.finrank
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) r volume) q volume ≤ C * ‖f‖ₑ := by
   rcases eq_or_ne r 0 with rfl | hr0
   · exact ⟨0, fun f ↦ by simp [eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]⟩
-  have hr2 := two_le_of_admissible_of_finrank_pos hE hr0 hqr
   -- Test against `L^p_t L^{r'}_x` with `p` and `r'` the Hölder conjugates of `q` and `r`.
-  have hq' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hq)
-  have hr' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
-  have := hq'.symm
-  have := hr'.symm
+  obtain ⟨_, _⟩ := holderConjugate_inv_one_sub_inv_of_admissible hE hq hr0 hqr
   obtain ⟨hM, hD, hUm⟩ := schrodingerPropagator_dispersive (E := E)
   obtain ⟨C, hC⟩ := exists_enorm_integral_inner_apply_le_of_dispersive
     (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E))
@@ -147,28 +135,20 @@ theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_schrodingerPropagator_sub_le
         C * eLpNorm (fun s ↦ eLpNorm (F s) r₁' volume) p₁ volume := by
   rcases eq_or_ne r 0 with rfl | hr0
   · exact ⟨0, fun F _ ↦ by simp [eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]⟩
-  have hr2 := two_le_of_admissible_of_finrank_pos hE hr0 hqr
   -- Test against `L^p_t L^{r'}_x` with `p` and `r'` the Hölder conjugates of `q` and `r`.
-  have hq' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hq)
-  have hr' := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
-  have := hq'.symm
-  have := hr'.symm
-  obtain ⟨hM, hD, hUm⟩ := schrodingerPropagator_dispersive (E := E)
-  obtain ⟨C, hC⟩ := exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_dispersive
-    (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E))
-    (σ := (Module.finrank ℝ E : ℝ) / 2) (p := (1 - q⁻¹)⁻¹) (q := q) (r := r)
-    (r' := (1 - r⁻¹)⁻¹) (p₁ := p₁) (q₁ := q₁) (r₁ := r₁) (r₁' := r₁') (by positivity) hq
-    (one_lt_half_finrank_of_eq_two hn) (by linear_combination hqr / 2) hq₁
-    (one_lt_half_finrank_of_eq_two hn₁) (by linear_combination hqr₁ / 2) _ 1
+  obtain ⟨_, _⟩ := holderConjugate_inv_one_sub_inv_of_admissible hE hq hr0 hqr
+  obtain ⟨C, hC⟩ :=
+    exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le_of_integrable
+      (p := (1 - q⁻¹)⁻¹) (r' := (1 - r⁻¹)⁻¹) (p₁ := p₁) (r₁' := r₁') hE hq hn hqr hq₁ hn₁ hqr₁
   refine ⟨C, fun F hF ↦ (aestronglyMeasurable_setIntegral_Iio_phasePropagator_sub laplacianSymbol
     hF.aestronglyMeasurable
     |>.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ) (p' := (1 - q⁻¹)⁻¹)
       (q' := (1 - r⁻¹)⁻¹) fun G hG _ ↦ ?_)⟩
-  -- Move the pairing with `G t` inside the integral over `s < t`, and pull both factors back to
-  -- time zero.
-  simp_rw [inner_setIntegral_Iio_phasePropagator_sub _ hF, ← schrodingerPropagator_def,
-    inner_schrodingerPropagator_sub_apply, ← adjoint_schrodingerPropagator]
-  exact hC _ hM hD hUm F G hF hG
+  -- Move the pairing with `G t` inside the integral over `s < t`.
+  simp_rw [inner_setIntegral_Iio_phasePropagator_sub _ hF, ← schrodingerPropagator_def]
+  exact hC F G hF.aestronglyMeasurable hG.aestronglyMeasurable
+    (integrable_phasePropagator_apply _ continuous_neg.aestronglyMeasurable hF)
+    (integrable_phasePropagator_apply _ continuous_neg.aestronglyMeasurable hG)
 
 /-- **The Strichartz estimate for the inhomogeneous Schrödinger equation** for any two admissible
 pairs, in every dimension `n ≥ 1`: `2 ≤ q, q₁ ≤ ∞` with `2 / q + n / r = n / 2` and

@@ -5,25 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Images
 public import Mathlib.Algebra.Category.ModuleCat.Subobject
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 
 /-!
 # Submodules as categorical subobjects
 
-The inverse of `ModuleCat.subobjectModule` represents a submodule by its subtype inclusion.
-We identify the underlying object with the submodule and characterize factorization through
-its arrow by pointwise membership.
+The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range of its arrow,
+and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
+with the submodule and characterize factorization through its arrow by pointwise membership.
+Under this correspondence the image subobject of a linear map is its range.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe v u
 
 namespace ModuleCat
 
-variable {R : Type u} [Ring R] (M : ModuleCat.{v} R) (S : Submodule R M)
+variable {R : Type u} [Ring R] (M : ModuleCat.{v} R)
+
+/-- The submodule associated to a subobject is the range of its arrow. -/
+theorem subobjectModule_apply (S : Subobject M) :
+    M.subobjectModule S = LinearMap.range S.arrow.hom :=
+  (rfl)
+
+/-- Under the order isomorphism between subobjects and submodules of a module, the image subobject
+of a linear map is its range. -/
+@[simp]
+theorem subobjectModule_imageSubobject {N : ModuleCat.{v} R} (f : N ⟶ M) :
+    M.subobjectModule (imageSubobject f) = LinearMap.range f.hom := by
+  rw [subobjectModule_apply]
+  conv_rhs => rw [← imageSubobject_arrow_comp f, hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (range_eq_top_of_epi _)]
+
+/-- Two linear maps into the same module have the same image subobject exactly when they have the
+same range. -/
+theorem imageSubobject_eq_iff_range_eq {N N' : ModuleCat.{v} R} (f : N ⟶ M) (f' : N' ⟶ M) :
+    imageSubobject f = imageSubobject f' ↔ LinearMap.range f.hom = LinearMap.range f'.hom := by
+  rw [← subobjectModule_imageSubobject, ← subobjectModule_imageSubobject,
+    (subobjectModule M).injective.eq_iff]
+
+variable (S : Submodule R M)
 
 /-- The subobject associated to a submodule is represented by its subtype inclusion. -/
 theorem subobjectModule_symm_apply :

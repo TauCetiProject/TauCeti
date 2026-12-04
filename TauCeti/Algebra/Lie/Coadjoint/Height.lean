@@ -88,6 +88,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlane.heightHessian_apply`: the Hessian on a root plane.
 * `TauCeti.IsRootPlaneDecomposition.heightHessian_add_sum_add_sum`: the Hessian is diagonal in a
   root-plane decomposition.
+* `TauCeti.IsRootPlaneDecomposition.map`: a root-plane decomposition transports along a Lie
+  algebra isomorphism.
 * `TauCeti.IsRootPlaneDecomposition.sigNeg_toQuadraticMap_heightHessian`,
   `TauCeti.IsRootPlaneDecomposition.sigPos_toQuadraticMap_heightHessian`: the Morse index and the
   positive index.
@@ -241,6 +243,32 @@ theorem eq_zero_of_apply_self_eq_zero (hD : IsRootPlaneDecomposition B t α E J)
 theorem iSupIndep (hD : IsRootPlaneDecomposition B t α E J) : iSupIndep E :=
   B.iSupIndep_of_restrict_separatingRight (fun _ _ hij _ hv _ hw ↦ hD.apply_eq_zero hij hv hw)
     fun _ v hv ↦ Subtype.ext (hD.eq_zero_of_apply_self_eq_zero v.property (hv v))
+
+/-- **Transport of a root-plane decomposition along a Lie algebra isomorphism.** If `e : L ≃ L'`
+carries the form `B` to `B'`, then the images `e(t)` and `e(E_i)` form a root-plane decomposition
+of `L'` for `B'`, with roots `α_i ∘ e⁻¹` and rotations `e ∘ J_i ∘ e⁻¹`. -/
+protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (hD : IsRootPlaneDecomposition B t α E J) (e : L ≃ₗ⁅R⁆ L') {B' : LinearMap.BilinForm R L'}
+    (hB : ∀ x y, B' (e x) (e y) = B x y) :
+    IsRootPlaneDecomposition B' (t.map e.toLinearEquiv.toLinearMap)
+      (fun i ↦ α i ∘ₗ (e.toLinearEquiv.submoduleMap t).symm.toLinearMap)
+      (fun i ↦ (E i).map e.toLinearEquiv.toLinearMap)
+      (fun i ↦ (e.toLinearEquiv.submoduleMap (E i)).conj (J i)) where
+  isRootPlane i := (hD.isRootPlane i).map e hB _ (LinearEquiv.submoduleMap_apply _ _) _
+    (LinearEquiv.submoduleMap_apply _ _)
+  le_orthogonal {i j} hij := by
+    rintro _ ⟨w, hw, rfl⟩ _ ⟨v, hv, rfl⟩
+    exact (hB v w).trans (hD.apply_eq_zero hij hv hw)
+  pos i := by
+    rintro _ ⟨v, hv, rfl⟩ hv0
+    exact (hB v v).symm ▸ hD.pos i hv fun h ↦ hv0 (by simp [h])
+  lie_eq_zero := by
+    rintro _ _ ⟨H, hH, rfl⟩ ⟨H', hH', rfl⟩
+    simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← LieEquiv.map_lie,
+      hD.lie_eq_zero hH hH', map_zero]
+  sup_eq_top := by
+    rw [← Submodule.map_iSup, ← Submodule.map_sup, hD.sup_eq_top, Submodule.map_top,
+      LinearEquiv.range]
 
 /-- For `p, X ∈ t` and vectors `v ∈ E_i`, `w ∈ E_j` of a root-plane decomposition,
 `B(⁅v, p⁆, ⁅w, X⁆)` is `α_i(p) α_i(X) B(v, w)` when `i = j` and zero otherwise. -/

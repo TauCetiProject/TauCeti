@@ -21,8 +21,9 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 # Reflections in inner product spaces
 
 For a submodule `K` admitting an orthogonal projection, `Submodule.coe_reflection` expresses the
-reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry mapping `K`
-onto itself commutes with that reflection (`Submodule.reflection_apply_of_map_eq`).
+reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry fixing `K`
+pointwise commutes with that reflection (`Submodule.reflection_apply_of_eqOn`).
+Reflecting either of two points gives the same distance (`Submodule.norm_sub_reflection`).
 Equal-norm vectors with the same inner product against a fixed vector are related by a linear
 isometry fixing that vector (`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
 This fixed-vector isometry theorem is adapted from Giada Franz's local formalization and builds on
@@ -34,15 +35,17 @@ negates the others (`EuclideanSpace.reflection_singleton_single_apply`), and the
 hyperplane orthogonal to `eᵢ` negates the `i`-th coordinate and keeps the others
 (`EuclideanSpace.reflection_orthogonal_singleton_single_apply`).
 
-Over `ℝ`, reflecting `x` across `K` changes its squared distance to `y` by `4 ⟪P x, y⟫`, where `P`
-is the orthogonal projection onto `Kᗮ` (`Submodule.norm_reflection_sub_sq`). In finite dimension,
-a linear map preserving the inner product whose fixed vectors form a hyperplane is the reflection in
-that hyperplane (`LinearMap.reflection_fixedSubmodule_apply`).
+Reflecting `x` across `K` changes its squared distance to `y` by `4 re ⟪P x, y⟫`, where `P` is the
+orthogonal projection onto `Kᗮ` (`Submodule.norm_reflection_sub_sq`). A real linear map preserving
+the inner product whose fixed vectors form a hyperplane admitting an orthogonal projection (for
+instance in finite dimension) is the reflection in that hyperplane
+(`LinearMap.reflection_fixedSubmodule_apply`).
 
-The remaining lemmas describe reflection across the hyperplane perpendicular to a vector in a real
-inner product space. They supply the reflection identities used by the half-space Green kernel,
-and the splitting of the squared distance from a point of the hyperplane into the squared distance
-to the foot of a point and its squared height (`TauCeti.norm_sub_sq_eq_of_inner_eq_zero`). For a
+The remaining lemmas describe reflection across the hyperplane perpendicular to a vector; the
+half-space comparisons among them need a real inner product space. They supply the reflection
+identities used by the half-space Green kernel, and the splitting of the squared distance from a
+point of the hyperplane into the squared distance to the foot of a point and its squared height
+(`TauCeti.norm_sub_sq_eq_of_inner_eq_zero`). For a
 linear isometry `ι : ℂ → F`, the reflection in the hyperplane perpendicular to `ι i` is complex
 conjugation on the plane `ι ℂ` (`LinearIsometry.reflection_orthogonal_singleton_map_I`).
 
@@ -52,8 +55,8 @@ reflections in the hyperplanes orthogonal to `v` and to a nonzero vector orthogo
 The second reflection alone is a linear isometry of determinant `-1` fixing `v`
 (`TauCeti.exists_det_eq_neg_one_apply_eq_self`).
 In every nonzero finite dimension, the reflection in the hyperplane orthogonal to a nonzero vector
-is a linear isometry of determinant `-1` (`TauCeti.exists_det_eq_neg_one`), so of negative
-determinant as a continuous linear map (`TauCeti.exists_det_neg`).
+is a linear isometry of determinant `-1` (`TauCeti.exists_det_eq_neg_one`), so, over `ℝ`, of
+negative determinant as a continuous linear map (`TauCeti.exists_det_neg`).
 
 `LinearIsometry.exists_contDiff_path_reflection_orthogonal_range` gives a smooth path from the
 identity to a half-turn in any distinguished complex plane, by composing two hyperplane
@@ -101,27 +104,13 @@ theorem coe_reflection (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] :
   ext x
   simp [reflection_apply]
 
-/-- A linear isometry equivalence mapping `K` onto itself commutes with the reflection across
-`K`. -/
-theorem reflection_apply_of_map_eq (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
-    {e : E ≃ₗᵢ[𝕜] E} (he : K.map (e.toLinearEquiv : E →ₗ[𝕜] E) = K) (x : E) :
-    K.reflection (e x) = e (K.reflection x) := by
-  have h := reflection_map_apply e K (e x)
-  simp only [he, LinearIsometryEquiv.symm_apply_apply] at h
-  exact h
-
 /-- A linear isometry equivalence fixing `K` pointwise commutes with reflection across `K`. -/
 theorem reflection_apply_of_eqOn (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
     {e : E ≃ₗᵢ[𝕜] E} (he : Set.EqOn e id K) (x : E) :
     K.reflection (e x) = e (K.reflection x) := by
-  refine reflection_apply_of_map_eq K ?_ x
-  ext v
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, he hw]
-    exact hw
-  · intro hv
-    exact ⟨v, hv, he hv⟩
+  have hK : K.map (e.toLinearEquiv : E →ₗ[𝕜] E) = K :=
+    SetLike.coe_injective (by simpa using he.image_eq_self)
+  simpa [hK] using reflection_map_apply e K (e x)
 
 /-- A linear isometry equivalence fixing `K` pointwise commutes with reflection across `Kᗮ`. -/
 theorem reflection_orthogonal_apply_of_eqOn (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
@@ -137,6 +126,11 @@ theorem inner_reflection_orthogonal_of_mem (K : Submodule 𝕜 E) [K.HasOrthogon
   conv_lhs => rw [← neg_neg v,
     ← reflection_mem_subspace_orthogonal_precomplement_eq_neg hv, inner_neg_right,
     LinearIsometryEquiv.inner_map_map]
+
+/-- Reflecting the second point gives the same distance as reflecting the first. -/
+theorem norm_sub_reflection (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] (x y : E) :
+    ‖y - K.reflection x‖ = ‖K.reflection y - x‖ := by
+  rw [← K.reflection.norm_map, map_sub, reflection_reflection]
 
 /-- The reflection in the hyperplane orthogonal to `v - w` sends `v` to `w` when `v` and `w` have
 the same norm and a real inner product. This generalizes Mathlib's `Submodule.reflection_sub` from
@@ -156,27 +150,18 @@ theorem reflection_sub_of_inner_comm {v w : E} (h : ‖v‖ = ‖w‖)
   · simp
   · abel
 
-end Submodule
-
-namespace Submodule
-
-open scoped InnerProductSpace
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- Reflecting `x` across `K` changes its squared distance to `y` by four times the inner product
-of the `Kᗮ`-component of `x` with `y`, so the reflection brings `x` nearer to `y` exactly when that
-inner product is negative. -/
-theorem norm_reflection_sub_sq (K : Submodule ℝ F) [K.HasOrthogonalProjection] (x y : F) :
-    ‖K.reflection x - y‖ ^ 2 = ‖x - y‖ ^ 2 + 4 * ⟪Kᗮ.starProjection x, y⟫_ℝ := by
-  have hx : K.reflection x - y = (x - y) - (2 : ℝ) • Kᗮ.starProjection x := by
+/-- Reflecting `x` across `K` changes its squared distance to `y` by four times the real part of
+the inner product of the `Kᗮ`-component of `x` with `y`, so the reflection brings `x` nearer to `y`
+exactly when that real part is negative. -/
+theorem norm_reflection_sub_sq (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] (x y : E) :
+    ‖K.reflection x - y‖ ^ 2 =
+      ‖x - y‖ ^ 2 + 4 * RCLike.re (inner 𝕜 (Kᗮ.starProjection x) y) := by
+  have hx : K.reflection x = x - (Kᗮ.starProjection x + Kᗮ.starProjection x) := by
     rw [reflection_apply, starProjection_orthogonal_val]
     module
-  have hpx : ⟪Kᗮ.starProjection x, x⟫_ℝ = ‖Kᗮ.starProjection x‖ ^ 2 := by
-    simpa using Kᗮ.re_inner_starProjection_eq_normSq x
-  rw [hx, norm_sub_sq_real, inner_smul_right, norm_smul, inner_sub_left,
-    real_inner_comm (Kᗮ.starProjection x) x, real_inner_comm (Kᗮ.starProjection x) y, hpx]
-  norm_num
+  -- The reflection preserves the norm of `x`, so only the cross term `re ⟪·, y⟫` changes.
+  rw [norm_sub_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜), K.reflection.norm_map, hx]
+  simp only [inner_sub_left, inner_add_left, map_sub, map_add]
   ring
 
 end Submodule
@@ -185,11 +170,12 @@ namespace LinearMap
 
 open scoped InnerProductSpace
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- A linear map preserving the inner product whose fixed vectors form a hyperplane is the
-orthogonal reflection in that hyperplane. -/
-theorem reflection_fixedSubmodule_apply {f : F →ₗ[ℝ] F} (hf : ∀ v w, ⟪f v, f w⟫_ℝ = ⟪v, w⟫_ℝ)
+/-- A linear map preserving the inner product whose fixed vectors form a hyperplane admitting an
+orthogonal projection is the orthogonal reflection in that hyperplane. -/
+theorem reflection_fixedSubmodule_apply {f : F →ₗ[ℝ] F} [f.fixedSubmodule.HasOrthogonalProjection]
+    (hf : ∀ v w, ⟪f v, f w⟫_ℝ = ⟪v, w⟫_ℝ)
     (hfix : Module.finrank ℝ (F ⧸ f.fixedSubmodule) = 1) (x : F) :
     f.fixedSubmodule.reflection x = f x := by
   set H := f.fixedSubmodule
@@ -226,9 +212,9 @@ namespace EuclideanSpace
 /-- The reflection of Euclidean space in the coordinate axis spanned by the basis vector `eᵢ`
 keeps the `i`-th coordinate and negates all the others. -/
 @[simp]
-theorem reflection_singleton_single_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
-    (w : EuclideanSpace ℝ ι) (j : ι) :
-    (ℝ ∙ EuclideanSpace.single i (1 : ℝ)).reflection w j = if j = i then w j else -w j := by
+theorem reflection_singleton_single_apply {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    (i : ι) (w : EuclideanSpace 𝕜 ι) (j : ι) :
+    (𝕜 ∙ EuclideanSpace.single i (1 : 𝕜)).reflection w j = if j = i then w j else -w j := by
   rw [Submodule.reflection_singleton_apply]
   by_cases h : j = i
   · subst h
@@ -239,9 +225,9 @@ theorem reflection_singleton_single_apply {ι : Type*} [Fintype ι] [DecidableEq
 /-- The reflection of Euclidean space in the coordinate hyperplane orthogonal to the basis vector
 `eᵢ` negates the `i`-th coordinate and keeps all the others. -/
 @[simp]
-theorem reflection_orthogonal_singleton_single_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (i : ι) (w : EuclideanSpace ℝ ι) (j : ι) :
-    (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ.reflection w j = if j = i then -w j else w j := by
+theorem reflection_orthogonal_singleton_single_apply {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] (i : ι) (w : EuclideanSpace 𝕜 ι) (j : ι) :
+    (𝕜 ∙ EuclideanSpace.single i (1 : 𝕜))ᗮ.reflection w j = if j = i then -w j else w j := by
   rw [Submodule.reflection_orthogonal_apply, PiLp.neg_apply, reflection_singleton_single_apply]
   split_ifs <;> simp
 
@@ -251,16 +237,90 @@ namespace TauCeti
 
 open InnerProductSpace
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- Reflection through the hyperplane perpendicular to a unit normal `v` has this explicit
 formula. -/
-theorem reflection_orthogonal_singleton_apply {v : F} (hv : ‖v‖ = 1) (x : F) :
-    (ℝ ∙ v)ᗮ.reflection x = x - (2 * ⟪v, x⟫_ℝ) • v := by
-  rw [Submodule.reflection_orthogonal_apply,
-    Submodule.reflection_singleton_apply]
-  simp only [RCLike.ofReal_real_eq_id, id_eq, neg_sub,
-    hv, one_pow, div_one, two_smul, two_mul, add_smul]
+theorem reflection_orthogonal_singleton_apply {v : E} (hv : ‖v‖ = 1) (x : E) :
+    (𝕜 ∙ v)ᗮ.reflection x = x - (2 * ⟪v, x⟫_𝕜) • v := by
+  rw [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, hv]
+  simp only [RCLike.ofReal_one, one_pow, div_one, neg_sub, two_smul, two_mul, add_smul]
+
+/-- Reflection negates the component in the normal direction. -/
+@[simp] theorem inner_reflection_orthogonal_singleton {v : E} (x : E) :
+    ⟪v, (𝕜 ∙ v)ᗮ.reflection x⟫_𝕜 = -⟪v, x⟫_𝕜 := by
+  rw [← LinearIsometryEquiv.inner_map_map (𝕜 ∙ v)ᗮ.reflection,
+    Submodule.reflection_reflection,
+    Submodule.reflection_orthogonalComplement_singleton_eq_neg, inner_neg_left]
+
+/-- A point is fixed by the reflection in the hyperplane perpendicular to `v` exactly when it lies
+on that hyperplane. -/
+theorem reflection_orthogonal_singleton_eq_self_iff {v x : E} :
+    (𝕜 ∙ v)ᗮ.reflection x = x ↔ ⟪v, x⟫_𝕜 = 0 := by
+  rw [Submodule.reflection_eq_self_iff, Submodule.mem_orthogonal_singleton_iff_inner_right]
+
+/-- At the boundary, the pole and its image are equidistant from the variable point. -/
+theorem norm_sub_reflection_orthogonal_singleton_eq_of_inner_eq_zero {v : E}
+    (x : E) {y : E} (hy : ⟪v, y⟫_𝕜 = 0) :
+    ‖y - (𝕜 ∙ v)ᗮ.reflection x‖ = ‖y - x‖ := by
+  rw [Submodule.norm_sub_reflection, reflection_orthogonal_singleton_eq_self_iff.2 hy]
+
+/-- A point whose normal component differs from the negated component of `x` is not its
+reflection. -/
+theorem ne_reflection_orthogonal_singleton_of_inner_ne_neg {v x y : E}
+    (hinner : ⟪v, y⟫_𝕜 ≠ -⟪v, x⟫_𝕜) :
+    y ≠ (𝕜 ∙ v)ᗮ.reflection x := by
+  rintro rfl
+  exact hinner (inner_reflection_orthogonal_singleton x)
+
+/-- Reflection in the hyperplane orthogonal to a nonzero vector has determinant `-1`. -/
+theorem linearEquiv_det_reflection_orthogonal_singleton [FiniteDimensional 𝕜 E] {v : E}
+    (hv : v ≠ 0) : (LinearEquiv.det (𝕜 ∙ v)ᗮ.reflection.toLinearEquiv : 𝕜) = -1 := by
+  rw [Submodule.linearEquiv_det_reflection, Submodule.orthogonal_orthogonal,
+    finrank_span_singleton hv]
+  simp
+
+/-- In dimension at least two, every vector `v` is sent to `-v` by a linear isometry of
+determinant `1`. For nonzero `v`, take the product of the reflections in the hyperplanes
+orthogonal to `v` and to a nonzero vector orthogonal to `v`. -/
+theorem exists_det_eq_one_apply_eq_neg (hE : 2 ≤ Module.finrank 𝕜 E) (v : E) :
+    ∃ r : E ≃ₗᵢ[𝕜] E, (LinearEquiv.det r.toLinearEquiv : 𝕜) = 1 ∧ r v = -v := by
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (by omega)
+  by_cases hv : v = 0
+  · exact ⟨LinearIsometryEquiv.refl 𝕜 E, by simp, by simp [hv]⟩
+  obtain ⟨w, hw, hw0⟩ := exists_ne_zero_mem_orthogonal_singleton hE v
+  refine ⟨(𝕜 ∙ v)ᗮ.reflection.trans (𝕜 ∙ w)ᗮ.reflection, ?_, ?_⟩
+  · rw [LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.det_trans, Units.val_mul,
+      linearEquiv_det_reflection_orthogonal_singleton hw0,
+      linearEquiv_det_reflection_orthogonal_singleton hv]
+    norm_num
+  · rw [LinearIsometryEquiv.trans_apply, Submodule.reflection_orthogonalComplement_singleton_eq_neg,
+      map_neg, reflection_orthogonal_singleton_eq_self_iff.2
+        (Submodule.mem_orthogonal_singleton_iff_inner_left.1 hw)]
+
+/-- In dimension at least two, every vector `v` is fixed by a linear isometry of determinant
+`-1`: the reflection in the hyperplane orthogonal to a nonzero vector orthogonal to `v`. -/
+theorem exists_det_eq_neg_one_apply_eq_self (hE : 2 ≤ Module.finrank 𝕜 E) (v : E) :
+    ∃ r : E ≃ₗᵢ[𝕜] E, (LinearEquiv.det r.toLinearEquiv : 𝕜) = -1 ∧ r v = v := by
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨w, hw, hw0⟩ := exists_ne_zero_mem_orthogonal_singleton hE v
+  exact ⟨(𝕜 ∙ w)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hw0,
+    reflection_orthogonal_singleton_eq_self_iff.2
+      (Submodule.mem_orthogonal_singleton_iff_inner_left.1 hw)⟩
+
+variable (𝕜 E) in
+/-- A nontrivial finite-dimensional inner product space has a linear isometry of determinant `-1`:
+the reflection in the hyperplane orthogonal to a nonzero vector. -/
+theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
+    ∃ r : E ≃ₗᵢ[𝕜] E, (LinearEquiv.det r.toLinearEquiv : 𝕜) = -1 := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  exact ⟨(𝕜 ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
+
+end RCLike
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- Reflection through the hyperplane perpendicular to an arbitrary normal `u` has this explicit
 formula; for `u = 0` both sides are `x`. -/
@@ -269,44 +329,6 @@ theorem reflection_orthogonal_singleton_apply_div_norm_sq (u x : F) :
   rw [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply]
   simp only [RCLike.ofReal_real_eq_id, id_eq, two_smul, neg_sub, two_mul, add_smul]
 
-/-- Reflection negates the component in the normal direction. -/
-@[simp] theorem inner_reflection_orthogonal_singleton {v : F} (x : F) :
-    ⟪v, (ℝ ∙ v)ᗮ.reflection x⟫_ℝ = -⟪v, x⟫_ℝ := by
-  rw [← LinearIsometryEquiv.inner_map_map (ℝ ∙ v)ᗮ.reflection,
-    Submodule.reflection_reflection,
-    Submodule.reflection_orthogonalComplement_singleton_eq_neg, inner_neg_left]
-
-/-- A point on the bounding hyperplane is fixed by reflection. -/
-theorem reflection_orthogonal_singleton_eq_self_of_inner_eq_zero {v x : F}
-    (hx : ⟪v, x⟫_ℝ = 0) : (ℝ ∙ v)ᗮ.reflection x = x := by
-  exact Submodule.reflection_mem_subspace_eq_self
-    (Submodule.mem_orthogonal_singleton_iff_inner_right.mpr hx)
-
-/-- Reflection moves across a distance to the image point. -/
-theorem norm_sub_reflection_orthogonal_singleton (v x y : F) :
-    ‖y - (ℝ ∙ v)ᗮ.reflection x‖ = ‖(ℝ ∙ v)ᗮ.reflection y - x‖ := by
-  calc
-    ‖y - (ℝ ∙ v)ᗮ.reflection x‖ =
-        ‖(ℝ ∙ v)ᗮ.reflection (y - (ℝ ∙ v)ᗮ.reflection x)‖ :=
-      (((ℝ ∙ v)ᗮ.reflection).norm_map _).symm
-    _ = ‖(ℝ ∙ v)ᗮ.reflection y - x‖ := by simp [map_sub]
-
-/-- At the boundary, the pole and its image are equidistant from the variable point. -/
-theorem norm_sub_reflection_orthogonal_singleton_eq_of_inner_eq_zero {v : F}
-    (x : F) {y : F} (hy : ⟪v, y⟫_ℝ = 0) :
-    ‖y - (ℝ ∙ v)ᗮ.reflection x‖ = ‖y - x‖ := by
-  rw [norm_sub_reflection_orthogonal_singleton,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hy]
-
-/-- A point whose normal component differs from the negated component of `x` is not its
-reflection. -/
-theorem ne_reflection_orthogonal_singleton_of_inner_ne_neg {v x y : F}
-    (hinner : ⟪v, y⟫_ℝ ≠ -⟪v, x⟫_ℝ) :
-    y ≠ (ℝ ∙ v)ᗮ.reflection x := by
-  intro h
-  rw [h, inner_reflection_orthogonal_singleton] at hinner
-  exact hinner rfl
-
 /-- The squared distance to the image pole exceeds the squared distance to the pole by
 four times the product of the two signed distances to the boundary. -/
 theorem norm_sub_reflection_orthogonal_singleton_sq {v : F} (hv : ‖v‖ = 1) (x y : F) :
@@ -314,7 +336,7 @@ theorem norm_sub_reflection_orthogonal_singleton_sq {v : F} (hv : ‖v‖ = 1) (
       ‖y - x‖ ^ 2 + 4 * ⟪v, x⟫_ℝ * ⟪v, y⟫_ℝ := by
   rw [norm_sub_rev y, norm_sub_rev y, (ℝ ∙ v)ᗮ.norm_reflection_sub_sq]
   simp only [Submodule.orthogonal_orthogonal, Submodule.starProjection_singleton, hv,
-    real_inner_smul_left, RCLike.ofReal_real_eq_id, id_eq, one_pow, div_one]
+    real_inner_smul_left, RCLike.ofReal_real_eq_id, RCLike.re_to_real, id_eq, one_pow, div_one]
   ring
 
 /-- For a point `y` of the hyperplane perpendicular to a unit vector `v`, the squared distance
@@ -364,59 +386,17 @@ theorem norm_sub_le_norm_sub_reflection_orthogonal_singleton {v x y : F}
     (hx : 0 ≤ ⟪v, x⟫_ℝ) (hy : 0 ≤ ⟪v, y⟫_ℝ) :
     ‖y - x‖ ≤ ‖y - (ℝ ∙ v)ᗮ.reflection x‖ := by
   rcases hx.eq_or_lt with hx | hx
-  · rw [reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hx.symm]
+  · rw [reflection_orthogonal_singleton_eq_self_iff.2 hx.symm]
   rcases hy.eq_or_lt with hy | hy
   · rw [norm_sub_reflection_orthogonal_singleton_eq_of_inner_eq_zero x hy.symm]
   · exact (norm_sub_lt_norm_sub_reflection_orthogonal_singleton hx hy).le
-
-/-- Reflection in the hyperplane orthogonal to a nonzero vector has determinant `-1`. -/
-theorem linearEquiv_det_reflection_orthogonal_singleton [FiniteDimensional ℝ F] {v : F}
-    (hv : v ≠ 0) : (LinearEquiv.det (ℝ ∙ v)ᗮ.reflection.toLinearEquiv : ℝ) = -1 := by
-  rw [Submodule.linearEquiv_det_reflection, Submodule.orthogonal_orthogonal,
-    finrank_span_singleton hv]
-  simp
-
-/-- In dimension at least two, every vector `v` is sent to `-v` by a linear isometry of
-determinant `1`. For nonzero `v`, take the product of the reflections in the hyperplanes
-orthogonal to `v` and to a nonzero vector orthogonal to `v`. -/
-theorem exists_det_eq_one_apply_eq_neg (hF : 2 ≤ Module.finrank ℝ F) (v : F) :
-    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 ∧ r v = -v := by
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
-  by_cases hv : v = 0
-  · exact ⟨LinearIsometryEquiv.refl ℝ F, by simp, by simp [hv]⟩
-  obtain ⟨w, hw, hw0⟩ := exists_ne_zero_mem_orthogonal_singleton hF v
-  refine ⟨(ℝ ∙ v)ᗮ.reflection.trans (ℝ ∙ w)ᗮ.reflection, ?_, ?_⟩
-  · rw [LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.det_trans, Units.val_mul,
-      linearEquiv_det_reflection_orthogonal_singleton hw0,
-      linearEquiv_det_reflection_orthogonal_singleton hv]
-    norm_num
-  · rw [LinearIsometryEquiv.trans_apply, Submodule.reflection_orthogonalComplement_singleton_eq_neg,
-      map_neg, reflection_orthogonal_singleton_eq_self_of_inner_eq_zero
-        (Submodule.mem_orthogonal_singleton_iff_inner_left.1 hw)]
-
-/-- In dimension at least two, every vector `v` is fixed by a linear isometry of determinant
-`-1`: the reflection in the hyperplane orthogonal to a nonzero vector orthogonal to `v`. -/
-theorem exists_det_eq_neg_one_apply_eq_self (hF : 2 ≤ Module.finrank ℝ F) (v : F) :
-    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = -1 ∧ r v = v := by
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨w, hw, hw0⟩ := exists_ne_zero_mem_orthogonal_singleton hF v
-  refine ⟨(ℝ ∙ w)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hw0,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero
-      (Submodule.mem_orthogonal_singleton_iff_inner_left.1 hw)⟩
-
-/-- A nontrivial finite-dimensional real inner product space has a linear isometry of
-determinant `-1`: the reflection in the hyperplane orthogonal to a nonzero vector. -/
-theorem exists_det_eq_neg_one [Nontrivial F] [FiniteDimensional ℝ F] :
-    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = -1 := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : F)
-  exact ⟨(ℝ ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
 
 /-- A nontrivial finite-dimensional real inner product space has a linear isometry whose
 underlying continuous linear map has negative determinant, the form taken by the
 orientation-reversal lemmas for linear automorphisms. -/
 theorem exists_det_neg [Nontrivial F] [FiniteDimensional ℝ F] :
     ∃ r : F ≃ₗᵢ[ℝ] F, LinearMap.det (r.toContinuousLinearEquiv : F →ₗ[ℝ] F) < 0 := by
-  obtain ⟨r, hr⟩ := exists_det_eq_neg_one (F := F)
+  obtain ⟨r, hr⟩ := exists_det_eq_neg_one ℝ F
   refine ⟨r, ?_⟩
   rw [← LinearEquiv.coe_det]
   exact hr.trans_lt (by norm_num)
@@ -482,12 +462,12 @@ private theorem turningIsometry_one (x : E) :
   simp only [turningIsometry, LinearIsometryEquiv.trans_apply, turningNormal_one,
     LinearIsometry.coe_toLinearMap]
   rw [map_add, map_add, map_add,
-    TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hz1,
-    TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hzi,
+    TauCeti.reflection_orthogonal_singleton_eq_self_iff.2 hz1,
+    TauCeti.reflection_orthogonal_singleton_eq_self_iff.2 hzi,
     Submodule.reflection_mem_subspace_eq_self hz, ι.reflection_orthogonal_range_apply, hw]
   simp only [map_add, map_smul, map_neg, Submodule.reflection_orthogonalComplement_singleton_eq_neg,
-    TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero h1i,
-    TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hi1]
+    TauCeti.reflection_orthogonal_singleton_eq_self_iff.2 h1i,
+    TauCeti.reflection_orthogonal_singleton_eq_self_iff.2 hi1]
   module
 
 private theorem contDiff_turningIsometry :
@@ -595,8 +575,8 @@ theorem pairRotation_apply_self {a b : F} (h : ‖a‖ = ‖b‖) : pairRotation
 /-- The rotation carrying `a` to `b` fixes every vector orthogonal to both `a` and `b`. -/
 theorem pairRotation_apply_of_inner_eq_zero {a b x : F} (hax : ⟪a, x⟫ = 0) (hbx : ⟪b, x⟫ = 0) :
     pairRotation a b x = x := by
-  rw [pairRotation_apply, reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hax,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero (by rw [inner_add_left, hax, hbx,
+  rw [pairRotation_apply, reflection_orthogonal_singleton_eq_self_iff.2 hax,
+    reflection_orthogonal_singleton_eq_self_iff.2 (by rw [inner_add_left, hax, hbx,
       add_zero])]
 
 /-- The rotation carrying `a` to itself is the identity. -/
@@ -705,7 +685,7 @@ theorem exists_contDiff_linearIsometryEquiv_apply_eq {k : ℕ∞ω}
     have h₃ := contDiff_reflection_orthogonal_singleton_apply contDiff_const h₂ fun _ => hup s₀
     exact contDiff_reflection_orthogonal_singleton_apply contDiff_const h₃ fun _ => hu₀ s₀
   · have hfix {c : F} (hc : ⟪c, v⟫ = 0) : ρ c v = v :=
-      reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hc
+      reflection_orthogonal_singleton_eq_self_iff.2 hc
     have hadd (s' : ℝ) : ⟪u s' + p, v⟫ = 0 := by rw [inner_add_left, hv, hpv, add_zero]
     simp only [LinearIsometryEquiv.trans_apply, hfix (hv s), hfix (hadd s), hfix (hadd s₀),
       hfix (hv s₀)]
