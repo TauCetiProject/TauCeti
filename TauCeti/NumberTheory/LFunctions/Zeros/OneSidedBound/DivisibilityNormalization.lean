@@ -9,8 +9,9 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.NormalizationBudget
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # Divisibility normalization on admissible theta-lift data
@@ -18,12 +19,16 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 The gains from the long rows and the direction rows vanish outside the small nonsplit
 primes. A single positive rational factor removes the guaranteed gains after losses, with
 the level prime included in the product to allow loss even there. The sum of logarithms of
-these primes bounds the cost of rounding the net gains to integers.
+these primes bounds the cost of rounding the net gains to integers. At the level prime the
+net gain is just the negative of the loss, and the full allowed loss needs no rounding.
 
 The normalization follows `New.Data.gain`, `New.Data.invGainFactor` and its estimates in
-[lsernau/grh-lean, `New/Reduction/ShortAndEnough.lean`][short-proof].
+[lsernau/grh-lean, `New/Reduction/ShortAndEnough.lean`][short-proof]. The level-prime case
+follows `New.Data.exists_colengthDvd_gaugeLe_compositeLift` in
+[`New/UpperBound/Divisibility/LocalDivisibility.lean`][local-divisibility].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/ShortAndEnough.lean
+[local-divisibility]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/LocalDivisibility.lean
 -/
 
 public section
@@ -106,6 +111,69 @@ At all other primes the scalar is a unit. -/
         (p.val : ℚ) ^ ⌊D.primeGain p - loss p⌋ else 1 := by
   rw [D.inverseGainFactor_def, p.padicNorm_inverseGainFactor]
   exact if_congr (mem_insert.trans (or_congr_left Subtype.ext_iff)) rfl rfl
+
+/-- The level prime does not occur among the small nonsplit primes, since it is beyond
+the second cutoff. -/
+@[simp] theorem levelPrime_notMem_smallNonsplitPrimes :
+    (⟨D.N, D.prime_N⟩ : Nat.Primes) ∉ smallNonsplitPrimes P.d D.x₁ := by
+  intro h
+  exact D.x₁_lt_levelPrime.not_gt (mem_smallNonsplitPrimes.mp h).1
+
+/-- The local prime-sum gain is zero at the selected level prime. -/
+@[simp] theorem primeGain_levelPrime : D.primeGain ⟨D.N, D.prime_N⟩ = 0 :=
+  D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes D.levelPrime_notMem_smallNonsplitPrimes
+
+/-- Separate the level-prime denominator clearing from the product at the small nonsplit
+primes. If the level loss is an integer, the first factor is exactly that power of `N`. -/
+theorem inverseGainFactor_eq_levelPrime_mul (loss : Nat.Primes → ℝ) :
+    D.inverseGainFactor loss =
+      (D.N : ℚ) ^ ⌈loss ⟨D.N, D.prime_N⟩⌉ *
+        (smallNonsplitPrimes P.d D.x₁).inverseGainFactor D.primeGain loss := by
+  let N : Nat.Primes := ⟨D.N, D.prime_N⟩
+  let S := smallNonsplitPrimes P.d D.x₁
+  let f (p : Nat.Primes) : ℚ := (p.val : ℚ) ^ (-⌊D.primeGain p - loss p⌋)
+  have h := Finset.prod_insert (f := f) (s := S) (a := N)
+    D.levelPrime_notMem_smallNonsplitPrimes
+  rw [D.inverseGainFactor_def, Finset.inverseGainFactor_def]
+  refine h.trans ?_
+  simp only [f, N, S, D.primeGain_levelPrime, zero_sub, Int.floor_neg, neg_neg,
+    Finset.inverseGainFactor_def]
+
+/-- A normalized coefficient is integral at the level prime exactly when its local norm
+is bounded by that prime raised to the ceiling of its loss. No loss at another prime
+enters this test. -/
+theorem inverseGainFactor_mul_mem_integers_iff_of_levelPrime
+    (ι : PrimePadicIso) (hι : ι.prime = D.N) (loss : Nat.Primes → ℝ) {z : ℂ} :
+    ((D.inverseGainFactor loss : ℚ) : ℂ) * z ∈ ι.integers ↔
+      ‖ι.iso z‖ ≤ (D.N : ℝ) ^ ⌈loss ⟨D.N, D.prime_N⟩⌉ := by
+  let p : Nat.Primes := ⟨ι.prime, ι.fact_prime.out⟩
+  let S := insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁)
+  have hindex : p = ⟨D.N, D.prime_N⟩ := Subtype.ext hι
+  have hmem : p ∈ S := hindex ▸ Finset.mem_insert_self _ _
+  rw [D.inverseGainFactor_def]
+  refine (ι.inverseGainFactor_mul_mem_integers_iff S D.primeGain loss (z := z)).trans ?_
+  -- Substitute the let-bound prime while retaining the `Nat.Primes` type.
+  change (‖ι.iso z‖ ≤ if p ∈ S then (ι.prime : ℝ) ^ (-⌊D.primeGain p - loss p⌋) else 1) ↔ _
+  rw [ite_eq_left hmem, hindex, D.primeGain_levelPrime]
+  simp only [zero_sub, Int.floor_neg, neg_neg, hι]
+
+/-- The full allowed loss `2 * m * f * b` is already integral, so the exact level-prime
+norm threshold has that natural exponent, with `m = 2 ^ D.e` and `f` the place count. -/
+theorem inverseGainFactor_allowedLoss_mul_mem_integers_iff_of_levelPrime
+    (ι : PrimePadicIso) (hι : ι.prime = D.N) {z : ℂ} :
+    let f := Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ
+    let loss (p : Nat.Primes) := allowedLoss P.d D.x₁ (2 ^ D.e) D.N f (x * D.b) D.b p.val
+    ((D.inverseGainFactor loss : ℚ) : ℂ) * z ∈ ι.integers ↔
+      ‖ι.iso z‖ ≤ (D.N : ℝ) ^ (2 * 2 ^ D.e * f * D.b) := by
+  dsimp only
+  rw [D.inverseGainFactor_mul_mem_integers_iff_of_levelPrime ι hι]
+  have hcast :
+      allowedLoss P.d D.x₁ (2 ^ D.e) D.N (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ)
+        (x * D.b) D.b D.N =
+          ((2 * 2 ^ D.e * Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ * D.b : ℕ) : ℝ) := by
+    rw [allowedLoss_levelPrime _ _ _ _ _ D.prime_N (Or.inr D.x₁_lt_levelPrime.le)]
+    simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  rw [hcast, Int.ceil_natCast, zpow_natCast]
 
 /-- Chebyshev's theta bound and the level window pay for all the primes at which the gain
 is rounded. -/
