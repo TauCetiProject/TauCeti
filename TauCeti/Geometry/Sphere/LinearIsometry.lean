@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Analysis.Normed.Module.Ball.Action
@@ -19,8 +18,6 @@ import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 A linear isometry equivalence preserves norms, so it restricts to an equivalence of unit spheres.
 This file develops that restriction independently of the manifold structure on spheres.
-It also shows that a linear isometric endomorphism of a finite-dimensional normed space maps
-any sphere onto the sphere of the same radius centered at the image of its center.
 
 ## Main definitions
 
@@ -40,10 +37,6 @@ any sphere onto the sphere of the same radius centered at the image of its cente
   with the action of the unit scalars of `𝕜` on the unit sphere.
 
 ## Main results
-
-* `LinearIsometry.image_sphere_of_finiteDimensional`: a linear isometric endomorphism of a
-  finite-dimensional space maps spheres onto spheres of the same radius.
-* `LinearIsometry.image_sphere_zero`: the simplification rule for spheres centered at zero.
 
 * `LinearIsometry.isometry_unitSphereMap`, `LinearIsometry.isEmbedding_unitSphereMap`: the
   restriction of a linear isometry is an isometry, hence (for a normed source) a topological
@@ -144,25 +137,6 @@ theorem exists_unitSphereMap_eq_of_inner_eq_zero (j : F →ₗᵢ[ℝ] E) (hF : 
   exact ⟨⟨z, hz1⟩, Subtype.ext ((j.coe_unitSphereMap_apply _).trans hz)⟩
 
 end InnerProduct
-
-/-- A linear isometric endomorphism of a finite-dimensional space maps a sphere onto the sphere
-of the same radius centered at the image of its center. -/
-theorem image_sphere_of_finiteDimensional {𝕜 E : Type*} [DivisionRing 𝕜]
-    [NormedAddCommGroup E] [Module 𝕜 E] [FiniteDimensional 𝕜 E]
-    (f : E →ₗᵢ[𝕜] E) (x : E) (r : ℝ) :
-    f '' sphere x r = sphere (f x) r := by
-  have hf : Function.Surjective f :=
-    LinearMap.surjective_of_injective (f := f.toLinearMap) f.injective
-  rw [← f.isometry.preimage_sphere x r, Set.image_preimage_eq _ hf]
-
-/-- A linear isometric endomorphism of a finite-dimensional space preserves every sphere
-centered at zero. -/
-@[simp]
-theorem image_sphere_zero {𝕜 E : Type*} [DivisionRing 𝕜]
-    [NormedAddCommGroup E] [Module 𝕜 E] [FiniteDimensional 𝕜 E]
-    (f : E →ₗᵢ[𝕜] E) (r : ℝ) :
-    f '' (sphere (0 : E) r) = sphere 0 r := by
-  simpa only [map_zero] using f.image_sphere_of_finiteDimensional 0 r
 
 end LinearIsometry
 
