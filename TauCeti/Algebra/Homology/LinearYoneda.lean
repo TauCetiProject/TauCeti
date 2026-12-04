@@ -74,7 +74,8 @@ singular cohomology is obtained from the one of chain complexes.
   Ceti pull request https://github.com/TauCetiProject/TauCeti/pull/20882.
 * `ChainComplex.exactAt_linearYonedaObj_zero_iff` and
   `ChainComplex.exactAt_linearYonedaObj_succ_iff`: exactness of `Hom(K, Y)` for a chain complex
-  `K` indexed by `ℕ`, in terms of morphisms out of the terms of `K`.
+  `K` indexed by `ℕ`, in terms of morphisms out of the terms of `K`;
+  `ChainComplex.exactAt_linearYonedaObj_iff` is the same for `K` indexed by `ℤ`.
 * `ChainComplex.bijective_smul_homology_linearYonedaObj`: multiplication by a scalar `r` on the
   cohomology of `Hom(X, Y)` is bijective when `r • 𝟙 Y` is an isomorphism, and
   `ChainComplex.eq_zero_of_isOfFinAddOrder_homology_linearYonedaObj`: so this cohomology has no
@@ -574,6 +575,23 @@ theorem _root_.ChainComplex.exactAt_linearYonedaObj_succ_iff (n : ℕ) :
   rfl
 
 end Exactness
+
+section ExactnessInt
+
+variable [Abelian C] [Linear k C] (K : _root_.ChainComplex C ℤ) (Y : C)
+
+/-- The complex `Hom(K, Y)` of a chain complex `K` indexed by `ℤ` is exact in degree `i` exactly
+when every morphism `Kᵢ ⟶ Y` killed by the differential `Kᵢ₊₁ ⟶ Kᵢ` factors through the
+differential `Kᵢ ⟶ Kᵢ₋₁`. -/
+theorem _root_.ChainComplex.exactAt_linearYonedaObj_iff (i : ℤ) :
+    (K.linearYonedaObj k Y).ExactAt i ↔
+      ∀ f : K.X i ⟶ Y, K.d (i + 1) i ≫ f = 0 → ∃ g : K.X (i - 1) ⟶ Y, K.d i (i - 1) ≫ g = f := by
+  rw [HomologicalComplex.exactAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  -- The differentials of `Hom(K, Y)` are precomposition with those of `K`.
+  rfl
+
+end ExactnessInt
 
 section Scalar
 
