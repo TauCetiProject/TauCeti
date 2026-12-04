@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -50,6 +51,8 @@ group orbits in projective and quasi-projective quotients.
 * `AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt`:
   a Noetherian scheme of dimension below `n` mapping to `Proj` is covered by the preimages of `n`
   positive-degree homogeneous basic opens.
+* `AlgebraicGeometry.Scheme.Hom.exists_finite_homogeneous_cover_of_finite_fibers`: finitely many
+  pullbacks of same-degree homogeneous basic opens whose fibre-containment loci cover the base.
 
 ## References
 
@@ -278,3 +281,49 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_to
       obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (Set.mem_univ z))
       exact TopologicalSpace.Opens.mem_iSup.mpr ⟨j.succ, by
         simpa only [Fin.cons_succ, Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply] using hj⟩
+
+universe u v
+
+/-- Let `Y ⟶ X` be closed with finite fibres and compact target. For an affine morphism
+`Y ⟶ Proj 𝒜`, finitely many homogeneous elements of one positive degree give affine
+opens of `Y` that contain every fibre in one member. The loci of fibres contained in
+these opens form an open cover of `X`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_finite_homogeneous_cover_of_finite_fibers
+    {A : Type u} {σ : Type v} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+    {𝒜 : ℕ → σ} [GradedRing 𝒜]
+    {X Y : Scheme.{u}} [CompactSpace X] (π : Y ⟶ X) (hπ : IsClosedMap π)
+    (hfin : ∀ x : X, (π ⁻¹' {x}).Finite) (f : Y ⟶ Proj 𝒜) [IsAffineHom f] :
+    ∃ (I : Type u) (_ : Finite I) (d : ℕ) (_ : 0 < d) (s : I → A) (W : I → X.Opens),
+      (∀ i, s i ∈ 𝒜 d) ∧
+      (∀ i, IsAffineOpen (f ⁻¹ᵁ Proj.basicOpen 𝒜 (s i))) ∧
+      (∀ i, (W i : Set X) = Set.kernImage π (f ⁻¹ᵁ Proj.basicOpen 𝒜 (s i))) ∧
+      ⨆ i, W i = ⊤ := by
+  classical
+  let W (U : (Proj 𝒜).Opens) : X.Opens :=
+    ⟨Set.kernImage π (f ⁻¹ᵁ U), by
+      rw [Set.kernImage_eq_compl]
+      exact (hπ _ (f ⁻¹ᵁ U).isOpen.isClosed_compl).isOpen_compl⟩
+  have exists_open (x : X) : ∃ n > 0, ∃ a ∈ 𝒜 n, x ∈ W (Proj.basicOpen 𝒜 a) := by
+    obtain ⟨n, hn, a, ha, hcontain, _⟩ := Proj.exists_homogeneous_basicOpen_superset_le
+      ((hfin x).image f) (W := ⊤) (fun _ _ ↦ TopologicalSpace.Opens.mem_top _)
+    refine ⟨n, hn, a, ha, fun {y} hy ↦ ?_⟩
+    exact hcontain ⟨y, Set.mem_singleton_iff.mpr hy, rfl⟩
+  choose deg hdeg a ha hx using exists_open
+  obtain ⟨points, hcover⟩ := CompactSpace.elim_nhds_subcover
+    (fun x ↦ (W (Proj.basicOpen 𝒜 (a x)) : Set X))
+    (fun x ↦ (W (Proj.basicOpen 𝒜 (a x))).isOpen.mem_nhds (hx x))
+  let d := ∏ x ∈ points, deg x
+  have hd : 0 < d := Finset.prod_pos fun x _ ↦ hdeg x
+  have hdvd (x : points) : deg x ∣ d := Finset.dvd_prod_of_mem deg x.property
+  let s (x : points) := a x ^ (d / deg x)
+  have hs (x : points) : s x ∈ 𝒜 d := by
+    simpa only [smul_eq_mul, Nat.div_mul_cancel (hdvd x)] using
+      SetLike.pow_mem_graded (d / deg x) (ha x)
+  have hW (x : points) : W (Proj.basicOpen 𝒜 (s x)) = W (Proj.basicOpen 𝒜 (a x)) := by
+    have hpow := Nat.div_pos (Nat.le_of_dvd hd (hdvd x)) (hdeg x)
+    exact congrArg W (Proj.basicOpen_pow 𝒜 (a x) _ hpow)
+  refine ⟨points, inferInstance, d, hd, s, fun i ↦ W (Proj.basicOpen 𝒜 (s i)), hs,
+    fun i ↦ (Proj.isAffineOpen_basicOpen 𝒜 (s i) (hs i) hd).preimage f, fun _ ↦ rfl, ?_⟩
+  refine top_unique fun x _ ↦ ?_
+  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hcover.ge (Set.mem_univ x))
+  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨y, hy⟩, (hW ⟨y, hy⟩).ge hxy⟩
