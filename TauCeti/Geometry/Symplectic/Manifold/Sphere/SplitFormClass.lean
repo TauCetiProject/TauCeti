@@ -114,10 +114,9 @@ theorem sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq (p : OnePoint �
           τ.val := by
   -- Every two-form on `S²` is closed, being of top degree, so `σ ⊕ τ` is closed.
   have hστ : σ.prod τ ∈ closedForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2 :=
-    (SmoothTwoForm.isClosed_prod (SmoothForm.mem_closedForms_iff_isClosed.1
-      (mem_closedForms_of_finrank_le 𝓘(ℝ, ℂ) Complex.finrank_real_complex.le σ))
-      (SmoothForm.mem_closedForms_iff_isClosed.1
-        (mem_closedForms_of_finrank_le 𝓘(ℝ, ℂ) Complex.finrank_real_complex.le τ))).mem_closedForms
+    (SmoothTwoForm.isClosed_prod
+      (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le σ)
+      (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le τ)).mem_closedForms
   have h := (rulingPeriods_mk p ⟨σ.prod τ, hστ⟩).symm.trans (rulingPeriods_mk_prod p σ τ hστ)
   rw [Prod.mk.injEq] at h
   rw [← h.1, ← h.2]
@@ -183,8 +182,7 @@ theorem mpullback_sub_prod_mem_exactForms (p : OnePoint ℂ × OnePoint ℂ)
       IsCompact (_root_.tsupport (α := ℂ [⋀^Fin 2]→L[ℝ] ℝ) ρ.val) :=
     isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)
   have hcl (ρ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)) : ρ.IsClosed :=
-    SmoothForm.mem_closedForms_iff_isClosed.1
-      (mem_closedForms_of_finrank_le 𝓘(ℝ, ℂ) Complex.finrank_real_complex.le ρ)
+    SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le ρ
   rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p
     ((SmoothTwoForm.isClosed_prod (hcl σ) (hcl τ)).mpullback F hF)]
   -- Each ruling period of `F^* (σ ⊕ τ)` is given by the degree formula for areas.
