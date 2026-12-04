@@ -30,16 +30,25 @@ This file records general properties of quadratic-map isometries.
 * `QuadraticMap.IsometryEquiv.polar_apply`: an isometric equivalence preserves polarization.
 * `QuadraticMap.IsometryEquiv.polarBilin_compl₁₂`: an isometric equivalence pulls the polar
   bilinear form of the target back to that of the source.
+* `QuadraticMap.Isometry.equivRestrictRange`,
+  `QuadraticMap.Isometry.coe_equivRestrictRange_apply`,
+  `QuadraticMap.Isometry.equivRestrictRange_symm_apply`: an injective isometry identifies its
+  domain with the restriction of its target to its range.
 * `QuadraticMap.IsometryEquiv.map_orthogonal_polarBilin`: an isometric equivalence maps polar
   orthogonal complements to polar orthogonal complements.
 * `QuadraticMap.Isometry.equivalent_restrict_map`,
   `QuadraticMap.IsometryEquiv.equivalent_restrict_map`: an injective isometry identifies the
   restriction to a submodule with the restriction to its image.
+* `QuadraticMap.IsometryEquiv.ofSubmodules`, `QuadraticMap.IsometryEquiv.restrictOfEq`,
+  `QuadraticMap.IsometryEquiv.orthogonalRangeCompEquiv`: restricting an isometric equivalence to
+  matching submodules, transporting restrictions along submodule equalities, and restricting to
+  the orthogonal complements of transported embeddings.
 * `QuadraticMap.IsometryEquiv.polarKernelEquiv`: an isometric equivalence restricts to an
   equivalence of the kernels of polarization against corresponding vectors.
-* `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.symm_symm`, and
-  `QuadraticMap.IsometryEquiv.trans_apply`: basic evaluation and involution lemmas for isometric
-  equivalences.
+* `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.refl_symm`,
+  `QuadraticMap.IsometryEquiv.symm_symm`, `QuadraticMap.IsometryEquiv.trans_apply`, and
+  `QuadraticMap.IsometryEquiv.symm_trans_apply`: basic evaluation and involution lemmas for
+  isometric equivalences.
 * `QuadraticMap.IsometryEquiv.ofEq`: the identity isometric equivalence between equal quadratic
   maps, with `QuadraticMap.IsometryEquiv.ofEq_apply`, `QuadraticMap.IsometryEquiv.ofEq_rfl` and
   `QuadraticMap.IsometryEquiv.ofEq_symm`.
@@ -128,6 +137,16 @@ theorem _root_.QuadraticMap.apply_eq_zero_of_apply_eq_smul {R : Type u} {M : Typ
   rw [hv, QuadraticMap.map_smul] at h
   exact hμ.right_eq_zero_of_smul (by rw [sub_smul, h, one_smul, sub_self])
 
+/-- Viewing an isometric equivalence as an isometry preserves its underlying linear map. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.toIsometry_toLinearMap
+    {R : Type u} {M₁ : Type v} {M₂ : Type*} {N : Type w} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (e : Q₁.IsometryEquiv Q₂) :
+    e.toIsometry.toLinearMap = e.toLinearMap :=
+  rfl
+
 /-- An isometric equivalence preserves the polarization of a quadratic map. -/
 @[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.polar_apply {R : Type u} {M₁ : Type v} {M₂ : Type*}
@@ -200,6 +219,176 @@ theorem _root_.QuadraticMap.IsometryEquiv.equivalent_restrict_map {R : Type u} {
     (Q₁.restrict W).Equivalent (Q₂.restrict (W.map e.toLinearMap)) :=
   e.toIsometry.equivalent_restrict_map e.injective W
 
+/-- An injective isometry identifies its source with the restriction of its target to its range. -/
+noncomputable def _root_.QuadraticMap.Isometry.equivRestrictRange {R : Type u} {M₁ : Type v}
+    {M₂ : Type*} {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N}
+    {Q₂ : QuadraticMap R M₂ N} (f : Q₁ →qᵢ Q₂) (hf : Function.Injective f) :
+    Q₁.IsometryEquiv (Q₂.restrict (LinearMap.range f.toLinearMap)) where
+  toLinearEquiv := LinearEquiv.ofInjective f.toLinearMap hf
+  map_app' x := by
+    rw [QuadraticMap.restrict_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofInjective_apply, Isometry.coe_toLinearMap]
+    exact f.map_app x
+
+/-- The range equivalence `equivRestrictRange` acts as `f` on ambient vectors. -/
+@[simp]
+theorem _root_.QuadraticMap.Isometry.coe_equivRestrictRange_apply {R : Type u} {M₁ : Type v}
+    {M₂ : Type*} {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N}
+    {Q₂ : QuadraticMap R M₂ N} (f : Q₁ →qᵢ Q₂) (hf : Function.Injective f) (x : M₁) :
+    (f.equivRestrictRange hf x : M₂) = f x :=
+  LinearEquiv.ofInjective_apply (f := f.toLinearMap) (h := hf) x
+
+/-- Applying the inverse of `equivRestrictRange` to a range element recovers its preimage. -/
+@[simp]
+theorem _root_.QuadraticMap.Isometry.equivRestrictRange_symm_apply {R : Type u} {M₁ : Type v}
+    {M₂ : Type*} {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N}
+    {Q₂ : QuadraticMap R M₂ N} (f : Q₁ →qᵢ Q₂) (hf : Function.Injective f) (x : M₁)
+    (hx : f x ∈ LinearMap.range f.toLinearMap := ⟨x, rfl⟩) :
+    (f.equivRestrictRange hf).symm ⟨f x, hx⟩ = x :=
+  (f.equivRestrictRange hf).symm_apply_eq.mpr
+    (Subtype.ext (f.coe_equivRestrictRange_apply hf x).symm)
+
+/-- Restrict an isometric equivalence to submodules identified by `S₁.map e = S₂`. -/
+def _root_.QuadraticMap.IsometryEquiv.ofSubmodules
+    {R M₁ M₂ N : Type*} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N]
+    {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (e : Q₁.IsometryEquiv Q₂) (S₁ : Submodule R M₁) (S₂ : Submodule R M₂)
+    (h : S₁.map e.toLinearMap = S₂) :
+    (Q₁.restrict S₁).IsometryEquiv (Q₂.restrict S₂) where
+  toLinearEquiv := e.toLinearEquiv.ofSubmodules S₁ S₂ h
+  map_app' u := by
+    rw [QuadraticMap.restrict_apply, QuadraticMap.restrict_apply, LinearMap.toFun_eq_coe,
+      LinearEquiv.coe_toLinearMap, e.toLinearEquiv.ofSubmodules_apply h u]
+    exact e.map_app (u : M₁)
+
+/-- The restricted isometric equivalence acts as `e` on underlying vectors. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_ofSubmodules_apply
+    {R M₁ M₂ N : Type*} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N]
+    {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (e : Q₁.IsometryEquiv Q₂) {S₁ : Submodule R M₁} {S₂ : Submodule R M₂}
+    (h : S₁.map e.toLinearMap = S₂) (u : S₁) :
+    ((e.ofSubmodules S₁ S₂ h u : S₂) : M₂) = e (u : M₁) :=
+  e.toLinearEquiv.ofSubmodules_apply h u
+
+/-- The inverse of the restricted isometric equivalence acts as `e.symm` on underlying vectors. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_ofSubmodules_symm_apply
+    {R M₁ M₂ N : Type*} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N]
+    {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (e : Q₁.IsometryEquiv Q₂) {S₁ : Submodule R M₁} {S₂ : Submodule R M₂}
+    (h : S₁.map e.toLinearMap = S₂) (u : S₂) :
+    (((e.ofSubmodules S₁ S₂ h).symm u : S₁) : M₁) = e.symm (u : M₂) :=
+  e.toLinearEquiv.ofSubmodules_symm_apply h u
+
+/-- Transport the restriction of a quadratic map across an equality of submodules. -/
+def _root_.QuadraticMap.IsometryEquiv.restrictOfEq
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) :
+    (Q.restrict S₁).IsometryEquiv (Q.restrict S₂) :=
+  (IsometryEquiv.refl Q).ofSubmodules S₁ S₂ (by
+    simp only [IsometryEquiv.refl, LinearEquiv.refl_toLinearMap, Submodule.map_id, h])
+
+/-- Transporting a restriction across a submodule equality preserves ambient coordinates. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_restrictOfEq_apply
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) (u : S₁) :
+    ((IsometryEquiv.restrictOfEq Q h u : S₂) : M) = (u : M) :=
+  (IsometryEquiv.refl Q).coe_ofSubmodules_apply _ u
+
+/-- The inverse of `restrictOfEq` preserves ambient coordinates. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_restrictOfEq_symm_apply
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) (u : S₂) :
+    (((IsometryEquiv.restrictOfEq Q h).symm u : S₁) : M) = (u : M) :=
+  ((congrArg Subtype.val ((IsometryEquiv.restrictOfEq Q h).apply_symm_apply u)).symm.trans
+    (IsometryEquiv.coe_restrictOfEq_apply Q h _)).symm
+
+/-- Transporting an isometry on both sides maps the orthogonal complement of its range by the
+codomain equivalence. -/
+theorem _root_.QuadraticMap.Isometry.map_orthogonal_comp_isometryEquiv
+    {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂'] [Module R M₂']
+    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+    {Q₁' : QuadraticForm R M₁'} {Q₂' : QuadraticForm R M₂'}
+    (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁') (e₂ : Q₂.IsometryEquiv Q₂') :
+    (LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)).map
+        e₂.toLinearMap =
+      LinearMap.BilinForm.orthogonal Q₂'.polarBilin
+        (LinearMap.range (e₂.toIsometry.comp (f.comp e₁.symm.toIsometry)).toLinearMap) := by
+  rw [Isometry.toLinearMap_comp, Isometry.toLinearMap_comp,
+    IsometryEquiv.toIsometry_toLinearMap, IsometryEquiv.toIsometry_toLinearMap,
+    LinearMap.range_comp, LinearEquiv.range_comp]
+  exact e₂.map_orthogonal_polarBilin (LinearMap.range f.toLinearMap)
+
+/-- Restrict an isometric equivalence `e₂ : Q₂ ≃qᵢ Q₂'` to an isometric equivalence between the
+orthogonal complements of `range f` and of `range (e₂ ∘ f ∘ e₁⁻¹)`. -/
+def _root_.QuadraticMap.IsometryEquiv.orthogonalRangeCompEquiv
+    {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂'] [Module R M₂']
+    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+    {Q₁' : QuadraticForm R M₁'} {Q₂' : QuadraticForm R M₂'}
+    (e₂ : Q₂.IsometryEquiv Q₂') (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁') :
+    (Q₂.restrict
+        (LinearMap.BilinForm.orthogonal Q₂.polarBilin
+          (LinearMap.range f.toLinearMap))).IsometryEquiv
+      (Q₂'.restrict
+        (LinearMap.BilinForm.orthogonal Q₂'.polarBilin
+          (LinearMap.range
+            (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap)))) :=
+  e₂.ofSubmodules _ _ (f.map_orthogonal_comp_isometryEquiv e₁ e₂)
+
+/-- Evaluation of `orthogonalRangeCompEquiv` on underlying vectors. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_apply
+    {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂'] [Module R M₂']
+    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+    {Q₁' : QuadraticForm R M₁'} {Q₂' : QuadraticForm R M₂'}
+    (e₂ : Q₂.IsometryEquiv Q₂') (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁')
+    (u : LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)) :
+    ((e₂.orthogonalRangeCompEquiv f e₁ u :
+        LinearMap.BilinForm.orthogonal Q₂'.polarBilin
+          (LinearMap.range
+            (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap))) :
+        M₂') =
+      e₂ (u : M₂) :=
+  e₂.coe_ofSubmodules_apply (f.map_orthogonal_comp_isometryEquiv e₁ e₂) u
+
+/-- Evaluation of the inverse of `orthogonalRangeCompEquiv` on underlying vectors. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_symm_apply
+    {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂'] [Module R M₂']
+    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+    {Q₁' : QuadraticForm R M₁'} {Q₂' : QuadraticForm R M₂'}
+    (e₂ : Q₂.IsometryEquiv Q₂') (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁')
+    (u : LinearMap.BilinForm.orthogonal Q₂'.polarBilin
+      (LinearMap.range
+        (e₂.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toLinearMap))) :
+    (((e₂.orthogonalRangeCompEquiv f e₁).symm u :
+        LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)) : M₂) =
+      e₂.symm (u : M₂') :=
+  e₂.coe_ofSubmodules_symm_apply (f.map_orthogonal_comp_isometryEquiv e₁ e₂) u
+
 /-- The restriction of an isometric equivalence to the kernels of polarization against
 corresponding vectors. -/
 def _root_.QuadraticMap.IsometryEquiv.polarKernelEquiv
@@ -238,6 +427,14 @@ theorem _root_.QuadraticMap.IsometryEquiv.refl_apply {R : Type u} {M : Type v} {
     IsometryEquiv.refl Q x = x :=
   (rfl)
 
+/-- The inverse of the identity isometric equivalence is itself. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.refl_symm {R : Type u} {M : Type v} {N : Type w}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) :
+    (IsometryEquiv.refl Q).symm = IsometryEquiv.refl Q :=
+  DFunLike.ext _ _ fun _ ↦ (rfl)
+
 /-- Taking the inverse of an isometric equivalence twice recovers the original equivalence. -/
 @[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.symm_symm {R : Type u} {M₁ : Type v} {M₂ : Type*}
@@ -255,6 +452,17 @@ theorem _root_.QuadraticMap.IsometryEquiv.trans_apply {R : Type u} {M₁ : Type 
     [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
     {Q₃ : QuadraticMap R M₃ N} (f : Q₁.IsometryEquiv Q₂) (g : Q₂.IsometryEquiv Q₃) (x : M₁) :
     f.trans g x = g (f x) :=
+  rfl
+
+/-- Applying the inverse of a composition of isometric equivalences applies the inverses in
+reverse order. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.symm_trans_apply {R : Type u} {M₁ : Type v} {M₂ : Type*}
+    {M₃ : Type*} {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid N]
+    [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    {Q₃ : QuadraticMap R M₃ N} (f : Q₁.IsometryEquiv Q₂) (g : Q₂.IsometryEquiv Q₃) (x : M₃) :
+    (f.trans g).symm x = f.symm (g.symm x) :=
   rfl
 
 /-- The isometry equivalence between equal quadratic maps: the identity of the underlying module.

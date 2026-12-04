@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -17,6 +19,7 @@ public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Bilinear forms and base change
@@ -56,6 +59,8 @@ compared with its real extension.
   algebra maps of the scalars.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
+* `LinearMap.BilinForm.baseChange_orthogonal`: the orthogonal complement of any submodule commutes
+  with a free scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange`: a free scalar extension preserves
   nondegeneracy, without a finite-dimensionality assumption.
@@ -142,25 +147,35 @@ finiteness assumption on the module carrying the form. In particular this holds 
 extension of fields, even in infinite dimension. -/
 theorem ker_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M) :
     LinearMap.ker (B.baseChange A) = (LinearMap.ker B).baseChange A := by
-  classical
-  refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
-  · let b := Module.Free.chooseBasis R A
-    let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    -- Evaluating the extended form and then taking a scalar coordinate is the same as evaluating
-    -- the original form on the corresponding tensor coordinate.
-    have hcoord (z : A ⊗[R] M) (i) (w : M) :
-        B (e z i) w = b.repr (B.baseChange A z (1 ⊗ₜ[R] w)) i := by
-      induction z with
-      | tmul a m => simp [e, mul_comm]
-      | add z z' hz hz' => simp [hz, hz']
-    have hmem (i) : e x i ∈ LinearMap.ker B :=
-      LinearMap.ext fun w => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i w
-    rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
-      Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
-  · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker]
-    ext y
-    simp [LinearMap.mem_ker.1 hm]
+  rw [LinearMap.BilinForm.baseChange_eq_baseChangePairing, LinearMap.ker_baseChangePairing]
+
+variable (A) in
+/-- **The orthogonal complement of any submodule commutes with free scalar extension.** For any
+bilinear form `B` and submodule `S`, extending scalars to a free `R`-algebra `A` carries
+`B.orthogonal S` to `(B.baseChange A).orthogonal (S.baseChange A)`, with no finiteness or
+nondegeneracy assumptions. -/
+theorem baseChange_orthogonal [Module.Free R A] (B : LinearMap.BilinForm R M)
+    (S : Submodule R M) :
+    (LinearMap.BilinForm.orthogonal B S).baseChange A =
+      LinearMap.BilinForm.orthogonal (B.baseChange A) (S.baseChange A) := by
+  let B_S : M →ₗ[R] S →ₗ[R] R := B.flip.compl₂ S.subtype
+  let B_A_S : A ⊗[R] M →ₗ[A] A ⊗[R] S →ₗ[A] A :=
+    (B.baseChange A).flip.compl₂ (S.subtype.baseChange A)
+  have hkerS : LinearMap.ker B_S = LinearMap.BilinForm.orthogonal B S := by
+    ext m
+    simp [B_S, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.BilinForm.mem_orthogonal_iff]
+  have hkerAS :
+      LinearMap.ker B_A_S = LinearMap.BilinForm.orthogonal (B.baseChange A) (S.baseChange A) := by
+    ext x
+    have hcomp : B_A_S x = ((B.baseChange A).flip x).comp (S.subtype.baseChange A) := rfl
+    rw [LinearMap.mem_ker, hcomp, ← LinearMap.range_le_ker_iff, ← LinearMap.baseChange_range,
+      Submodule.range_subtype, LinearMap.BilinForm.mem_orthogonal_iff]
+    simp only [IsConcreteLE.le_iff, LinearMap.mem_ker, LinearMap.BilinForm.flip_apply]
+  have hpair : B_A_S = B_S.baseChangePairing A := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m =>
+      TensorProduct.AlgebraTensorModule.ext fun a' s => ?_
+    simp [B_A_S, B_S, Algebra.smul_def, mul_comm, mul_assoc]
+  rw [← hkerS, ← hkerAS, hpair, LinearMap.ker_baseChangePairing]
 
 variable (A) in
 /-- A free scalar extension preserves left separation of a bilinear form, with no finiteness

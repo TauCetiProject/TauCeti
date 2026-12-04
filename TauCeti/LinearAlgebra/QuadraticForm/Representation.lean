@@ -92,11 +92,7 @@ image. -/
 theorem Isometry.equivalent_restrict_range {M' : Type*} [AddCommMonoid M'] [Module R M']
     {Q : QuadraticMap R M N} {Q' : QuadraticMap R M' N} (f : Q →qᵢ Q')
     (hf : Function.Injective f) : Q.Equivalent (Q'.restrict (LinearMap.range f.toLinearMap)) :=
-  ⟨{ toLinearEquiv := LinearEquiv.ofInjective f.toLinearMap hf
-     map_app' x := by
-       simpa only [QuadraticMap.restrict_apply, LinearEquiv.coe_toLinearMap,
-         LinearMap.toFun_eq_coe, LinearEquiv.ofInjective_apply, Isometry.coe_toLinearMap] using
-         f.map_app x }⟩
+  ⟨f.equivRestrictRange hf⟩
 
 /-- The left factor of an orthogonal product is represented by the product. -/
 theorem isRepresentedBy_prod_left (Q₁ : QuadraticMap R M N)
@@ -380,11 +376,8 @@ theorem Isometry.equivalent_prod_restrict_orthogonal [Invertible (2 : K)]
     {V₁ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
     {Q : QuadraticForm K V} {Q₁ : QuadraticForm K V₁} (f : Q₁ →qᵢ Q) (hQ₁ : Q₁.Nondegenerate) :
     Q.Equivalent (Q₁.prod (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (LinearMap.range f.toLinearMap)))) := by
-  obtain ⟨e⟩ := f.equivalent_restrict_range (f.injective_of_radical_eq_bot hQ₁.radical_eq_bot)
-  exact ⟨(IsometryEquiv.prodRestrictOrthogonal Q _
-    (e.nondegenerate_iff.mp hQ₁).isCompl_orthogonal).symm.trans
-      (e.symm.prod (IsometryEquiv.refl _))⟩
+      (LinearMap.BilinForm.orthogonal Q.polarBilin (LinearMap.range f.toLinearMap)))) :=
+  ⟨(f.prodOrthogonalEquiv hQ₁).symm⟩
 
 /-- **A represented finite-dimensional regular form splits off.** Over a field in which `2` is
 invertible, if a finite-dimensional regular form `Q₁` is represented by a regular form `Q`, then
