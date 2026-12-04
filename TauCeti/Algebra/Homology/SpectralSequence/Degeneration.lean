@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
+public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.SerreClass
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 
@@ -41,7 +42,8 @@ in two adjacent columns, it degenerates at the page `2` with no condition on the
 
 ## Main results
 
-* `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages.
+* `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages,
+  so finite support propagates (`CategoryTheory.SpectralSequence.finite_not_isZero_page_X_of_le`).
 * `CategoryTheory.SpectralSequence.isZero_page_X_add_one_of_epi`,
   `CategoryTheory.SpectralSequence.isZero_page_X_add_one_of_mono`: an object reached by an
   epimorphism, or left by a monomorphism, with zero differential at the other end, vanishes on the
@@ -86,6 +88,13 @@ every later page `r' ≥ r`, since each page is the homology of the previous one
 lemma isZero_page_X_of_le {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (h : IsZero ((E.page r).X pq))
     (r' : ℤ) (hrr' : r ≤ r') : IsZero ((E.page r' (hr.trans hrr')).X pq) :=
   E.prop_page_X_of_le IsZero hr h r' hrr'
+
+/-- If `E_r` is nonzero at only finitely many positions, then so is every later page `E_{r'}` with
+`r ≤ r'`. -/
+theorem finite_not_isZero_page_X_of_le {r : ℤ} (hr : r₀ ≤ r)
+    (h : {pq : κ | ¬ IsZero ((E.page r).X pq)}.Finite) (r' : ℤ) (hrr' : r ≤ r') :
+    {pq : κ | ¬ IsZero ((E.page r' (hr.trans hrr')).X pq)}.Finite :=
+  h.subset fun _ hpq hpq₀ ↦ hpq (E.isZero_page_X_of_le hr hpq₀ r' hrr')
 
 /-- **An object hit by an epimorphism vanishes on the next page.** If on the page `r` the
 differential into the position `pq` is an epimorphism and the differential out of it is zero, the

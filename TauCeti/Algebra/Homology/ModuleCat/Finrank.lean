@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Algebra.FiniteSupport.Defs
@@ -25,10 +26,15 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 In a homological complex of vector spaces, a homology group has dimension at most that of the
 finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality, even for complexes of modules over any ring, when the differentials into and out of
-that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). In general,
-the dimension of a finite-dimensional term is the sum of the dimensions of the boundaries, of the
-homology and of the image of the outgoing differential
-(`HomologicalComplex.finrank_X_eq_finrank_range_add_finrank_homology_add`).
+that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). Over any ring
+satisfying rank--nullity (`HasRankNullity`), the finrank of a finite-rank term `K.X i`
+(`Module.rank R (K.X i) < Cardinal.aleph0`) equals the finrank of `K.homology i` plus the finranks
+of the incoming and outgoing boundary submodules
+(`HomologicalComplex.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range`).
+When the incoming or outgoing differential from outside a finite index set `s` vanishes, the rank
+of the incoming or outgoing boundary submodule equals the sum of the differential ranks over `s`
+(`HomologicalComplex.finrank_range_d_prev_eq_sum`,
+`HomologicalComplex.finrank_range_d_next_eq_sum`).
 For a based homological complex over a nontrivial ring whose chain bases have finitely supported
 ranks, the homology bases also have finitely supported ranks
 (`HomologicalComplex.finite_homology_of_finite`).
@@ -90,20 +96,64 @@ theorem finrank_homology_eq_finrank_X_of_d_eq_zero {R : Type*} [Ring R] {ι : Ty
     finrank R (K.homology i) = finrank R (K.X i) :=
   (K.XIsoHomologyOfDEqZero i h₁ h₂).toLinearEquiv.finrank_eq.symm
 
-/-- In a degree `j` with `i = c.prev j` and `l = c.next j`, the dimension of a finite-dimensional
-term `Cⱼ` of a complex of vector spaces is the sum of the dimensions of the boundaries `Bⱼ` (the
-image of `Cᵢ` in `Cⱼ`), of the homology `Hⱼ` and of the image of `Cⱼ` in `Cₗ`. -/
-theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [DivisionRing k]
-    {ι : Type*} {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) {i j l : ι}
-    (hi : c.prev j = i) (hl : c.next j = l) [Module.Finite k (C.X j)] :
-    finrank k (C.X j) = finrank k (LinearMap.range (C.d i j).hom) + finrank k (C.homology j) +
-      finrank k (LinearMap.range (C.d j l).hom) := by
-  have h₁ := (C.d j l).hom.finrank_range_add_finrank_ker
-  have h₂ := (C.exact_inclusion_moduleCatKerHomologyClass hl hi).finrank_eq_add
-    (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective hl)
-  omega
+/-- **Rank--nullity at one index of a homological complex.** Over a ring satisfying rank--nullity,
+if `K.X i` has finite rank, its rank is the rank of `K.homology i` plus the ranks of the incoming
+and outgoing boundary submodules. -/
+theorem finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range
+    {R : Type*} [Ring R] {ι : Type*}
+    {c : ComplexShape ι} (K : HomologicalComplex (ModuleCat.{v} R) c) [HasRankNullity.{v} R]
+    (i : ι) (hX : Module.rank R (K.X i) < Cardinal.aleph0) :
+    finrank R (K.X i) = finrank R (K.homology i) +
+      finrank R (LinearMap.range (K.d (c.prev i) i).hom) +
+      finrank R (LinearMap.range (K.d i (c.next i)).hom) := by
+  -- The middle term of `K.sc i` is `K.X i` by construction.
+  have hH : finrank R (K.homology i) +
+      finrank R (LinearMap.range (K.d (c.prev i) i).hom) =
+        finrank R (LinearMap.ker (K.d i (c.next i)).hom) :=
+    (K.sc i).finrank_homology_add_finrank_range_f hX
+  have hker := LinearMap.rank_range_add_rank_ker (K.d i (c.next i)).hom
+  have hlt : Module.rank R (LinearMap.range (K.d i (c.next i)).hom) +
+      Module.rank R (LinearMap.ker (K.d i (c.next i)).hom) < Cardinal.aleph0 := by
+    rw [hker]
+    exact hX
+  rw [Cardinal.add_lt_aleph0_iff] at hlt
+  have hfin : finrank R (K.X i) =
+      finrank R (LinearMap.range (K.d i (c.next i)).hom) +
+        finrank R (LinearMap.ker (K.d i (c.next i)).hom) := by
+    simp only [finrank, ← hker, Cardinal.toNat_add hlt.1 hlt.2]
+  lia
 
-/-- For a bounded based homological complex of modules over a nontrivial ring, only finitely many
+/-- For an index `i`, if the incoming differential from `c.prev i` vanishes whenever
+`c.prev i ∉ s`, then the rank of `im (K.d (c.prev i) i)` equals the sum over `j ∈ s` of the ranks
+of `im (K.d j i)`. -/
+theorem finrank_range_d_prev_eq_sum {R : Type*} [Ring R] [Nontrivial R] {ι : Type*}
+    {c : ComplexShape ι} (K : HomologicalComplex (ModuleCat.{v} R) c) {s : Finset ι} {i : ι}
+    (hprev : c.prev i ∉ s → K.d (c.prev i) i = 0) :
+    finrank R (LinearMap.range (K.d (c.prev i) i).hom) =
+      ∑ j ∈ s, finrank R (LinearMap.range (K.d j i).hom) := by
+  symm
+  refine Finset.sum_eq_single (c.prev i) (fun j _ hj ↦ ?_) (fun hmem ↦ ?_)
+  · rw [K.shape j i (fun h ↦ hj (c.prev_eq' h).symm), ModuleCat.hom_zero, LinearMap.range_zero]
+    exact finrank_zero_of_subsingleton
+  · rw [hprev hmem, ModuleCat.hom_zero, LinearMap.range_zero]
+    exact finrank_zero_of_subsingleton
+
+/-- For an index `i`, if the outgoing differential to `c.next i` vanishes whenever
+`c.next i ∉ s`, then the rank of `im (K.d i (c.next i))` equals the sum over `j ∈ s` of the ranks
+of `im (K.d i j)`. -/
+theorem finrank_range_d_next_eq_sum {R : Type*} [Ring R] [Nontrivial R] {ι : Type*}
+    {c : ComplexShape ι} (K : HomologicalComplex (ModuleCat.{v} R) c) {s : Finset ι} {i : ι}
+    (hnext : c.next i ∉ s → K.d i (c.next i) = 0) :
+    finrank R (LinearMap.range (K.d i (c.next i)).hom) =
+      ∑ j ∈ s, finrank R (LinearMap.range (K.d i j).hom) := by
+  symm
+  refine Finset.sum_eq_single (c.next i) (fun j _ hj ↦ ?_) (fun hmem ↦ ?_)
+  · rw [K.shape i j (fun h ↦ hj (c.next_eq' h).symm), ModuleCat.hom_zero, LinearMap.range_zero]
+    exact finrank_zero_of_subsingleton
+  · rw [hnext hmem, ModuleCat.hom_zero, LinearMap.range_zero]
+    exact finrank_zero_of_subsingleton
+
+/-- For a based homological complex of modules over a nontrivial ring, only finitely many
 homology bases are nonempty: homology vanishes in every degree where the complex vanishes. -/
 theorem finite_homology_of_finite {R : Type*} [Ring R] [Nontrivial R] {ι : Type*}
     {s : ComplexShape ι} {C : HomologicalComplex (ModuleCat R) s} {n m : ι → ℕ}
@@ -218,8 +268,10 @@ theorem finrank_homology_eq_of_toMatrix_eq
     finrank K (D.homology j) = finrank F (C.homology j) := by
   have : Module.Finite F (C.X j) := .of_basis (c j)
   have : Module.Finite K (D.X j) := .of_basis (e j)
-  have hC := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
-  have hD := D.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
+  have hC := C.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range j
+    (Module.rank_lt_aleph0 _ _)
+  have hD := D.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range j
+    (Module.rank_lt_aleph0 _ _)
   rw [finrank_eq_card_basis (c j)] at hC
   rw [finrank_eq_card_basis (e j), finrank_range_d_eq_of_forall_toMatrix_eq φ hd,
     finrank_range_d_eq_of_forall_toMatrix_eq φ hd] at hD

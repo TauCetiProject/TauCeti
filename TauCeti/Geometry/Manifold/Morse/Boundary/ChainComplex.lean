@@ -308,7 +308,7 @@ theorem sum_range_neg_one_pow_mul_finrank_homology_morseComplex :
         (-1 : ℤ) ^ i * finrank (ZMod 2) ((h.morseComplex hf).homology i) =
       ∑ i ∈ Finset.range (finrank ℝ E + 1), (-1 : ℤ) ^ i * (criticalCount 𝓘(ℝ, E) f i).toNat := by
   rw [← (h.morseComplex hf).sum_range_finrank_X_eq_sum_range_finrank_homology
-    (fun i _ ↦ h.finite_morseComplex_X hf i)
+    (fun i _ ↦ have := h.finite_morseComplex_X hf i; Module.rank_lt_aleph0 _ _)
     ((h.isZero_morseComplex_X_of_finrank_lt hf (Nat.lt_succ_self _)).eq_of_src _ _)]
   simp_rw [h.finrank_morseComplex_X hf]
 
@@ -337,9 +337,11 @@ characteristic: it is the signed count `∑ᵢ (-1)ⁱ cᵢ` of critical points.
 theorem homologyEulerChar_morseComplex :
     (h.morseComplex hf).homologyEulerChar =
       ∑ i ∈ Finset.range (finrank ℝ E + 1), (-1 : ℤ) ^ i * (criticalCount 𝓘(ℝ, E) f i).toNat := by
-  rw [← ChainComplex.eulerChar_eq_homologyEulerChar _
-      (Filter.eventually_atTop.2 ⟨finrank ℝ E + 1, fun _ hn ↦
-        h.isZero_morseComplex_X_of_finrank_lt hf hn⟩),
+  rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar _
+      (fun i ↦ have := h.finite_morseComplex_X hf i; Module.rank_lt_aleph0 _ _)
+      ((h.morseComplex hf).finite_not_isZero_X_of_eventually_isZero
+        (Filter.eventually_atTop.2 ⟨finrank ℝ E + 1, fun _ hn ↦
+          h.isZero_morseComplex_X_of_finrank_lt hf hn⟩)),
     h.eulerChar_morseComplex hf]
 
 /-- For a compact boundaryless manifold `M` of finite CW type, the Euler characteristic of the

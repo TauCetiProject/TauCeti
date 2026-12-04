@@ -182,14 +182,16 @@ dimensions of the cellular homology groups is `r` times the alternating count of
 theorem homologyEulerChar_twistedCellularChainComplex [RelCWComplex.Finite C]
     (hL : ∀ x, finrank k (L.obj x) = r) :
     (twistedCellularChainComplex C L).homologyEulerChar = r * cwEulerChar C := by
-  have (i : ℕ) : Module.Finite k ((twistedCellularChainComplex C L).X i) :=
-    have := FiniteType.finite_cell (C := C) (D := D) i
-    finite_twistedCellularChainComplex_X C L i
   have hzero : ∀ᶠ n in Filter.atTop, IsZero ((twistedCellularChainComplex C L).X n) :=
     FiniteDimensional.eventually_isEmpty_cell.mono fun n hn ↦
       have : IsEmpty (cell C n) := hn
       isZero_twistedCellularChainComplex_X C L n
-  rw [← ChainComplex.eulerChar_eq_homologyEulerChar _ hzero,
+  rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar _
+      (fun i ↦
+        have := FiniteType.finite_cell (C := C) (D := D) i
+        have := finite_twistedCellularChainComplex_X C L i
+        Module.rank_lt_aleph0 _ _)
+      ((twistedCellularChainComplex C L).finite_not_isZero_X_of_eventually_isZero hzero),
     ChainComplex.eulerChar_eq_finsum_finrank, cwEulerChar_def, mul_finsum]
   refine finsum_congr fun i ↦ ?_
   have := FiniteType.finite_cell (C := C) (D := D) i

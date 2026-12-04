@@ -14,6 +14,7 @@ public import TauCeti.Topology.CWComplex.Classical.ULift
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 import TauCeti.RingTheory.Noetherian.ULift
 
@@ -21,24 +22,27 @@ import TauCeti.RingTheory.Noetherian.ULift
 # The Euler characteristic of a space of finite CW type
 
 The Euler characteristic of a finite CW complex is the alternating count of its cells
-(`TauCeti.cwEulerChar`).  By singular Euler--Poincaré it is the alternating sum of the dimensions
-of the singular homology over any division ring, and singular homology is a homotopy invariant, so
-it depends only on the homotopy type of the complex.  This file transports it to spaces of finite
-CW type.
+(`TauCeti.cwEulerChar`).  By singular Euler--Poincaré it is the alternating sum of the finranks
+of the singular homology over any ring satisfying the strong rank condition and rank--nullity
+(such as a division ring or a commutative domain), and singular homology is a homotopy invariant,
+so it depends only on the homotopy type of the complex.  This file transports it to spaces of
+finite CW type.
 
-* `TauCeti.finite_singularHomology_of_finiteCWType` and
+* `TauCeti.finite_singularHomology_of_finiteCWType`,
+  `TauCeti.rank_singularHomology_lt_aleph0_of_finiteCWType`, and
   `TauCeti.eventually_isZero_singularHomology_of_finiteCWType`: the singular homology of a space of
-  finite CW type is finitely generated in every degree over a noetherian ring, and vanishes in all
-  large degrees; over a field it is finite-dimensional
-  (`TauCeti.finiteDimensional_singularChains_homology`). Integral homology, with the integers lifted
-  to the universe of the space, is finitely generated
+  finite CW type is finitely generated in every degree over a noetherian ring, has finite rank over
+  any ring satisfying the strong rank condition, and vanishes in all large degrees; over a field it
+  is finite-dimensional (`TauCeti.finiteDimensional_singularChains_homology`). Integral homology,
+  with the integers lifted to the universe of the space, is finitely generated
   (`TauCeti.finite_singularHomology_int_of_finiteCWType`).
 * `TauCeti.eulerChar X`: the Euler characteristic of a space `X` of finite CW type, the
   alternating cell count of a finite CW complex homotopy equivalent to `X`.
 * `TauCeti.eulerChar_eq_cwEulerChar`: **independence of the model**; every finite CW complex
   homotopy equivalent to `X` has alternating cell count `eulerChar X`.
 * `TauCeti.eulerChar_eq_finsum_finrank_singularHomology`: `eulerChar X` is the alternating sum of
-  the dimensions of the singular homology of `X` over any division ring.
+  the finranks of the singular homology of `X` over any ring satisfying the strong rank condition
+  and rank--nullity.
 * `ContinuousMap.HomotopyEquiv.eulerChar_eq`: **homotopy invariance** of the Euler characteristic.
 * `TauCeti.eulerChar_ulift`: the Euler characteristic does not change under `ULift`, so it is the
   same for homeomorphic spaces in different universes.
@@ -67,19 +71,21 @@ section CWComplex
 variable {Y : Type w} [TopologicalSpace Y] [T2Space Y] (C : Set Y) [CWComplex C]
   [RelCWComplex.Finite C]
 
-/-- The alternating cell count of a finite CW complex is the alternating sum of the dimensions of
-the singular homology, over any division ring, of any space homotopy equivalent to the complex. -/
+/-- The alternating cell count of a finite CW complex is the alternating sum of the finranks of
+the singular homology, over any ring satisfying the strong rank condition and rank--nullity, of
+any space homotopy equivalent to the complex. -/
 theorem cwEulerChar_eq_finsum_finrank_singularHomology {X : Type w} [TopologicalSpace X]
-    (e : ContinuousMap.HomotopyEquiv X C) (k : Type w) [DivisionRing k] :
-    cwEulerChar C = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
-      (((singularHomologyFunctor (ModuleCat.{w} k) i).obj (ModuleCat.of k k)).obj (TopCat.of X)) :=
+    (e : ContinuousMap.HomotopyEquiv X C) (R : Type w) [Ring R] [StrongRankCondition R]
+    [HasRankNullity.{w} R] :
+    cwEulerChar C = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R
+      (((singularHomologyFunctor (ModuleCat.{w} R) i).obj (ModuleCat.of R R)).obj (TopCat.of X)) :=
   calc
-    _ = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
-        (((singularHomologyFunctor (ModuleCat.{w} k) i).obj (ModuleCat.of k k)).obj
+    _ = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R
+        (((singularHomologyFunctor (ModuleCat.{w} R) i).obj (ModuleCat.of R R)).obj
           (TopCat.of C)) := by
-      simp [finsum_finrank_singularHomology_of_finite_cwComplex C (ModuleCat.of k k)]
+      simp [finsum_finrank_singularHomology_of_finite_cwComplex C (ModuleCat.of R R)]
     _ = _ := finsum_congr fun i ↦ by
-      rw [(e.singularHomologyIso (ModuleCat.of k k) i).toLinearEquiv.finrank_eq]
+      rw [(e.singularHomologyIso (ModuleCat.of R R) i).toLinearEquiv.finrank_eq]
 
 /-- The discrete CW structure on a finite discrete space has Euler characteristic the number of
 points. -/
@@ -107,6 +113,24 @@ theorem finite_singularHomology_of_finiteCWType [IsNoetherianRing k] [Module.Fin
   have : _root_.Finite (cell C n) := FiniteType.finite_cell n
   have := finite_singularHomology_of_cwComplex C M n
   exact Module.Finite.equiv (e.singularHomologyIso M n).symm.toLinearEquiv
+
+/-- Over a ring satisfying the strong rank condition, the singular homology of a space of finite CW
+type with finitely generated coefficients has finite rank (`Module.rank k _ < Cardinal.aleph0`) in
+every degree. -/
+theorem rank_singularHomology_lt_aleph0_of_finiteCWType [StrongRankCondition k] [Module.Finite k M]
+    (n : ℕ) :
+    Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj (TopCat.of X)) <
+      Cardinal.aleph0 := by
+  obtain ⟨Y, _, _, C, _, _, ⟨e⟩⟩ := h.exists_homotopyEquiv
+  have : _root_.Finite (cell C n) := FiniteType.finite_cell n
+  have := finite_cellularChainComplex_X C M n
+  have hrank : Module.rank k ((cellularChainComplex C M).homology n) < Cardinal.aleph0 :=
+    ((cellularChainComplex C M).sc n).rank_homology_le_rank_X₂.trans_lt
+      (Module.rank_lt_aleph0 k ((cellularChainComplex C M).X n))
+  let iso1 := asIso ((complexBasePair C).singularHomologyπ M n)
+  rw [(e.singularHomologyIso M n ≪≫ iso1 ≪≫
+    (cellularSingularHomologyIso C M n).symm).toLinearEquiv.rank_eq]
+  exact hrank
 
 /-- The singular homology of a space of finite CW type vanishes in all sufficiently large
 degrees. -/
@@ -178,14 +202,16 @@ variable {X : Type w} [TopologicalSpace X] [FiniteCWType X]
 
 variable (X) in
 /-- **Euler--Poincaré** for a space of finite CW type: its Euler characteristic is the alternating
-sum of the dimensions of its singular homology over any division ring. -/
-theorem eulerChar_eq_finsum_finrank_singularHomology (k : Type w) [DivisionRing k] :
-    eulerChar X = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
-      (((singularHomologyFunctor (ModuleCat.{w} k) i).obj (ModuleCat.of k k)).obj
+sum of the finranks of its singular homology over any ring satisfying the strong rank condition
+and rank--nullity. -/
+theorem eulerChar_eq_finsum_finrank_singularHomology (R : Type w) [Ring R] [StrongRankCondition R]
+    [HasRankNullity.{w} R] :
+    eulerChar X = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R
+      (((singularHomologyFunctor (ModuleCat.{w} R) i).obj (ModuleCat.of R R)).obj
         (TopCat.of X)) := by
   obtain ⟨Y, _, _, C, _, _, ⟨e⟩, h⟩ := (exists_cwEulerChar_eq X).choose_spec
   rw [eulerChar, ← h]
-  exact cwEulerChar_eq_finsum_finrank_singularHomology C e k
+  exact cwEulerChar_eq_finsum_finrank_singularHomology C e R
 
 /-- **Independence of the model.**  Every finite CW complex homotopy equivalent to a space has
 alternating cell count equal to the Euler characteristic of the space. -/

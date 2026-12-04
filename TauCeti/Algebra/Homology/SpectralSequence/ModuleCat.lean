@@ -7,27 +7,42 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.SpectralSequence.Basic
+public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 
 import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Homology.SpectralSequence.SerreClass
 
 /-!
 # Spectral sequences of modules
 
 This file records lightweight persistence results for spectral sequences in `ModuleCat R`,
-independent of Euler characteristics.
+independent of Euler characteristics:
 
 * `CategoryTheory.SpectralSequence.finite_page_X_of_le`: over a Noetherian ring `R`, finite
   generation of an object on page `r` persists to every later page `r' ≥ r`.
+* `CategoryTheory.SpectralSequence.rank_page_X_lt_aleph0_of_le`: over any ring `R`, finite rank
+  (`Module.rank R _ < Cardinal.aleph0`) persists to every later page `r' ≥ r`.
+
+## References
+
+* Jean-Pierre Serre, *Homologie singulière des espaces fibrés. Applications*, Ann. of Math. 54
+  (1951), 425--505, Chapter II, Section 4.
+* John McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
+  Section 1.2.
 -/
 
 public section
 
+open CategoryTheory
+
 namespace CategoryTheory.SpectralSequence
 
-universe v u
+universe u v
+
+section NoetherianRing
 
 variable {R : Type u} [Ring R] [IsNoetherianRing R] {κ : Type*} {c : ℤ → ComplexShape κ}
   {r₀ : ℤ}
@@ -40,5 +55,27 @@ lemma finite_page_X_of_le (E : SpectralSequence (ModuleCat.{v} R) c r₀)
     Module.Finite R ((E.page r' (hr.trans hrr')).X pq) :=
   (ModuleCat.isFG_iff _).1
     (E.prop_page_X_of_le (ModuleCat.isFG R) hr ((ModuleCat.isFG_iff _).2 h) r' hrr')
+
+end NoetherianRing
+
+section Ring
+
+variable {R : Type u} [Ring R] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
+  (E : SpectralSequence (ModuleCat.{v} R) c r₀)
+
+/-- **Finite rank propagates to later pages.** Over any ring `R`, if `(E.page r).X pq` has finite
+rank (`Module.rank R ((E.page r).X pq) < Cardinal.aleph0`), then `(E.page r').X pq` has finite rank
+for every `r' ≥ r`. -/
+theorem rank_page_X_lt_aleph0_of_le {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
+    (hrank : Module.rank R ((E.page r).X pq) < Cardinal.aleph0)
+    (r' : ℤ) (hrr' : r ≤ r') :
+    Module.rank R ((E.page r' (hr.trans hrr')).X pq) < Cardinal.aleph0 := by
+  induction r', hrr' using Int.leInduction with
+  | base => exact hrank
+  | succ s hrs ih =>
+    rw [(E.iso s (s + 1) pq rfl (hr.trans hrs)).symm.toLinearEquiv.rank_eq]
+    exact (((E.page s (hr.trans hrs)).sc pq).rank_homology_le_rank_X₂).trans_lt ih
+
+end Ring
 
 end CategoryTheory.SpectralSequence

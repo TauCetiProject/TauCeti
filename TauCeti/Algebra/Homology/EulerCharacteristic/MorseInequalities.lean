@@ -212,7 +212,8 @@ theorem sum_range_neg_one_pow_mul_finrank_homology_le (n : ℕ)
       ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * finrank k (K.X i) := by
   -- Pull the sign `(-1) ^ n` out of both sums.
   rw [TauCeti.sum_range_neg_one_pow_sub_mul, TauCeti.sum_range_neg_one_pow_sub_mul,
-    K.sum_range_finrank_X_eq_sum_range_finrank_homology_add n hfinite]
+    K.sum_range_finrank_X_eq_sum_range_finrank_homology_add n
+      fun i hi ↦ have := hfinite i hi; Module.rank_lt_aleph0 _ _]
   -- The two sides now differ by `((-1) ^ n) ^ 2 * dim im (Kₙ₊₁ ⟶ Kₙ) ≥ 0`.
   have hsq : ((-1 : ℤ) ^ n) ^ 2 = 1 := by rw [pow_right_comm, neg_one_sq, one_pow]
   have hq : (0 : ℤ) ≤ finrank k (LinearMap.range (K.d (n + 1) n).hom) := Nat.cast_nonneg _
@@ -231,9 +232,10 @@ theorem sum_range_monomial_finrank_X_add_monomial_eq (n : ℕ)
           monomial i (finrank k (LinearMap.range (K.d (i + 1) i).hom)) := by
   have := hfinite 0 (Nat.zero_le n)
   exact TauCeti.sum_range_monomial_add_monomial_eq_of_eq_add
-    (q := fun i ↦ finrank k (LinearMap.range (K.d (i + 1) i).hom)) K.finrank_X_zero fun i hi ↦
+    (q := fun i ↦ finrank k (LinearMap.range (K.d (i + 1) i).hom))
+    (K.finrank_X_zero (Module.rank_lt_aleph0 _ _)) fun i hi ↦
       have := hfinite (i + 1) hi
-      K.finrank_X_succ i
+      K.finrank_X_succ i (Module.rank_lt_aleph0 _ _)
 
 /-- **The Morse polynomial identity.**  If the terms of `K` through degree `n` are
 finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then in `ℕ[X]`
