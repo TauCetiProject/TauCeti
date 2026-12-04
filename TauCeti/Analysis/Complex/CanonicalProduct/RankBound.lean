@@ -236,7 +236,7 @@ theorem HasRankBound.ncard_inter_closedBall_le (h : Λ.HasRankBound p) {R : ℝ}
     rw [ncard_eq_toFinset_card N hN, mul_comm]
     refine hle.trans ?_
     gcongr
-    exact h.sum_le_tsum _ fun _ _ ↦ by positivity
+    exact (hasRankBound_def.mp h).sum_le_tsum _ fun _ _ ↦ by positivity
   have hcard' : ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ N.ncard + 1 := by exact_mod_cast hcard
   linarith
 
