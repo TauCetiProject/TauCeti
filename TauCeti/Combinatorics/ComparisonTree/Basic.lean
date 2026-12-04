@@ -230,6 +230,7 @@ theorem bind_leaf_right (t : CompTree n α) : t.bind leaf = t := by
   induction t <;> simp_all
 
 /-- Tree composition is associative. -/
+@[simp]
 theorem bind_assoc {δ ε : Type*} (t : CompTree n α) (f : α → CompTree n δ)
     (g : δ → CompTree n ε) : (t.bind f).bind g = t.bind (fun a => (f a).bind g) := by
   induction t <;> simp_all
