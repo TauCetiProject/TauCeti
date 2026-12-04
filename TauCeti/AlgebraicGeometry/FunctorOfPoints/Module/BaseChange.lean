@@ -35,7 +35,7 @@ This is the input needed to read descent data for modules as coalgebras.
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory Opposite Bicategory ModuleCat
 open scoped ChangeOfRings TensorProduct
@@ -109,7 +109,7 @@ variable {R : Type u} [CommRing R]
 /-- The composition isomorphisms of `moduleAdjFamily R` at an arbitrary factorization
 `f ≫ g = fg` are `ModuleCat.extendScalarsComp'` (hom part). -/
 lemma moduleAdjFamily_comp_forget₁_mapComp'_hom_app
-    {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
     (h : f ≫ g = fg) (N : ((moduleAdjFamily R).comp Adj.forget₁).obj S) :
     (((moduleAdjFamily R).comp Adj.forget₁).mapComp' f g fg h).hom.toNatTrans.app N =
       (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
@@ -122,7 +122,7 @@ lemma moduleAdjFamily_comp_forget₁_mapComp'_hom_app
 /-- The composition isomorphisms of `moduleAdjFamily R` at an arbitrary factorization
 `f ≫ g = fg` are `ModuleCat.extendScalarsComp'` (inv part). -/
 lemma moduleAdjFamily_comp_forget₁_mapComp'_inv_app
-    {S T U : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
     (h : f ≫ g = fg) (N : ((moduleAdjFamily R).comp Adj.forget₁).obj S) :
     (((moduleAdjFamily R).comp Adj.forget₁).mapComp' f g fg h).inv.toNatTrans.app N =
       (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
@@ -134,8 +134,8 @@ lemma moduleAdjFamily_comp_forget₁_mapComp'_inv_app
 
 section
 
-variable {P X Y S : (CommAlgCat.{u} R)ᵒᵖ} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S) (g : Y ⟶ S)
-    (hw : p ≫ f = q ≫ g) (M : ModuleCat.{u} Y.unop)
+variable {P X Y S : (CommAlgCat.{v} R)ᵒᵖ} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S) (g : Y ⟶ S)
+    (hw : p ≫ f = q ≫ g) (M : ModuleCat.{v} Y.unop)
 
 /-- The base change map of `moduleAdjFamily R` at a commutative square, as a morphism of
 `ModuleCat`. -/

@@ -22,7 +22,7 @@ tensor products in the sense of `Algebra.IsPushout`.
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory
 
@@ -30,7 +30,7 @@ namespace CommAlgCat
 
 open Limits
 
-variable {R : Type u} [CommRing R] {A B C D : CommAlgCat.{u} R} {φ : A ⟶ B} {ψ : A ⟶ C}
+variable {R : Type u} [CommRing R] {A B C D : CommAlgCat.{v} R} {φ : A ⟶ B} {ψ : A ⟶ C}
   {φ' : B ⟶ D} {ψ' : C ⟶ D}
 
 /-- An `R`-algebra structure on the vertex of a pushout cocone of commutative rings over a span
