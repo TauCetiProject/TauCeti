@@ -16,9 +16,9 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Support.Stieltjes
-import TauCeti.MeasureTheory.Measure.Support.SumDirac
 
 /-!
 # Orthogonality measures and their monic orthogonal polynomials

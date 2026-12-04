@@ -11,9 +11,10 @@ public import Mathlib.MeasureTheory.Measure.Support
 /-!
 # Topological support of a Stieltjes measure
 
-A point `x` is a point of increase of a monotone function `f` on `ℝ` if `f a < f b` whenever
-`a < x < b`. The topological support of the Stieltjes measure of a Stieltjes function `f` is the
-set of points of increase of `f` (Andrews–Askey–Roy, *Special Functions*, §5.2, p. 244).
+A point `x` is a point of increase of a monotone function `f` on a linear order if `f a < f b`
+whenever `a < x < b`. Over a densely ordered order topology without endpoints (for instance `ℝ`),
+the topological support of the Stieltjes measure of a Stieltjes function `f` is the set of points
+of increase of `f` (Andrews–Askey–Roy, *Special Functions*, §5.2, p. 244).
 
 ## Main results
 
@@ -29,11 +30,13 @@ open Set MeasureTheory
 
 namespace StieltjesFunction
 
-variable (f : StieltjesFunction ℝ)
+variable {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
+  [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] [DenselyOrdered R]
+  [NoMinOrder R] [NoMaxOrder R] (f : StieltjesFunction R)
 
 /-- A point lies in the support of the Stieltjes measure of `f` exactly when it is a point of
 increase of `f`: `f a < f b` whenever `a < x < b`. -/
-theorem mem_support_measure_iff {x : ℝ} :
+theorem mem_support_measure_iff {x : R} :
     x ∈ f.measure.support ↔ ∀ a b, a < x → x < b → f a < f b := by
   refine ⟨fun hx a b hax hxb ↦ ?_, fun h ↦ (Measure.mem_support_iff_forall x).2 fun U hU ↦ ?_⟩
   · have hpos := (Measure.mem_support_iff_forall x).1 hx _ (Ioo_mem_nhds hax hxb)
