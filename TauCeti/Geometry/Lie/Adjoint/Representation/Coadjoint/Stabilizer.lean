@@ -161,21 +161,13 @@ theorem exists_stabilizer_coadjointRepresentation_eq [CompactSpace G]
     ∃ X : GroupLieAlgebra I G, (coadjointRepresentation ℝ I G).stabilizer ν =
       (adjointRepresentation ℝ I G).stabilizer X := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨b, hsymm, hpos, hinv⟩ :=
-    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
-  have hb (a : GroupLieAlgebra I G) (ha : ∀ c, b a c = 0) : a = 0 := by
-    by_contra h
-    exact (hpos a h).ne' (ha a)
+  obtain ⟨B, hBinv, hBs, -, hsep⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
   -- The invariant inner product identifies the Lie algebra with its dual.
-  let B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) := b.toLinearMap₁₂
-  have hB : B.Nondegenerate := ⟨hb, fun a ha ↦ hb a fun c ↦ (hsymm a c).trans (ha c)⟩
+  have hB : B.Nondegenerate := ⟨hsep, fun a ha ↦ hsep a fun c ↦ (hBs.eq a c).trans (ha c)⟩
   refine ⟨(B.toDual hB).symm ν, ?_⟩
   have hν : B ((B.toDual hB).symm ν) = ν := (B.toDual hB).apply_symm_apply ν
-  have hBinv : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B :=
-    Representation.isInvariantForm_iff.2 fun g x y ↦ by
-      rw [adjointRepresentation_apply, adjointRepresentation_apply]
-      exact hinv g x y
-  rw [← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hB.1, hν]
+  rw [← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hsep, hν]
 
 variable (I) in
 /-- **The coadjoint stabilizer is closed.** For a smooth real Lie group with finite-dimensional

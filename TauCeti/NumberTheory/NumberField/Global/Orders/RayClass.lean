@@ -54,6 +54,10 @@ whose kernel is the image of `P_{K,O}(𝔣)`. Since the ray class group is finit
 * G. S. Kopp and J. C. Lagarias, *Class Field Theory for Orders of Number Fields*, §2.
 * D. A. Cox, *Primes of the Form x² + ny²*, §7, Propositions 7.20 and 7.22 (the quadratic case).
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §12.
+* SmwYin/XYin, [ring class field normality](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/ClassField.lean#L114-L122)
+  and [conjugation of the ring-class kernel](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/RingClassConjugation.lean#L235-L295).
+  The order and conductor invariance argument under rational automorphisms adapts the
+  conjugation argument there.
 -/
 
 public section
@@ -183,6 +187,33 @@ theorem mem_ker_rayClassToPic {c : RayClassGroup O.conductorModulus} :
       idealClass O.conductorModulus J = c ∧
         ∃ β ∈ O.toRingOfIntegers, (J : Ideal (𝓞 K)) = Ideal.span {β} := by
   simp only [rayClassToPic, mem_ker_idealClassLift, picClass_eq_one_iff]
+
+/-! ### Automorphisms preserving the order -/
+
+open scoped Pointwise
+
+private theorem exists_generator_smul (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, x ∈ O.toSubalgebra → σ x ∈ O.toSubalgebra)
+    {J : Ideal (𝓞 K)} (h : ∃ β ∈ O.toRingOfIntegers, J = Ideal.span {β}) :
+    ∃ β ∈ O.toRingOfIntegers, σ • J = Ideal.span {β} := by
+  obtain ⟨β, hβ, rfl⟩ := h
+  refine ⟨σ • β, O.mem_toRingOfIntegers.mpr (hσ _ (O.mem_toRingOfIntegers.mp hβ)), ?_⟩
+  simp only [Ideal.pointwise_smul_def, Ideal.map_span, Set.image_singleton,
+    MulSemiringAction.toRingHom_apply]
+
+/-- The kernel of the map from ray classes to Picard classes is invariant on integral ideal
+representatives under any rational automorphism preserving the order. -/
+theorem idealClass_smul_mem_ker_rayClassToPic_iff (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra)
+    (I : integralIdealsPrimeTo O.conductorModulus) :
+    idealClass O.conductorModulus
+        ⟨σ • (I : Ideal (𝓞 K)), O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ I⟩ ∈
+          O.rayClassToPic.ker ↔ idealClass O.conductorModulus I ∈ O.rayClassToPic.ker := by
+  have hinv (x : K) (hx : x ∈ O.toSubalgebra) : σ.symm x ∈ O.toSubalgebra :=
+    (hσ _).mp (by simpa using hx)
+  simp only [MonoidHom.mem_ker, rayClassToPic_idealClass, picClass_eq_one_iff]
+  exact ⟨fun h ↦ by simpa only [inv_smul_smul] using O.exists_generator_smul σ⁻¹ hinv h,
+    O.exists_generator_smul σ (fun x ↦ (hσ x).mpr)⟩
 
 /-- **The Picard group of an order is finite**, being a quotient of the finite ray class group of
 its conductor. -/

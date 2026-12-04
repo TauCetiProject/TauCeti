@@ -161,35 +161,17 @@ theorem integral_riemannianVolume_eq_integralDensity {f : M → ℝ} (hf : Conti
     (hc : HasCompactSupport f) :
     ∫ x, f x ∂riemannianVolume I M =
       integralDensity (fun x ↦ f x • riemannianDensity I M m x) := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
   let σ : Fin (finrank ℝ E) ≃ Fin m := finCongr Fact.out
-  set b := (finBasis ℝ E).reindex σ
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
-  have hi := integrableDensity_smul_riemannianDensity (I := I) (m := m) hf hc
-  -- Compute both integrals on the disjointed pieces of a chart cover of the support of `f`.
-  obtain ⟨n, α, u, _, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hc
-  have hpiece (i : Fin n) : disjointed u i ⊆ (extChartAt I (α i)).source :=
-    (disjointed_subset u i).trans (hu i).2.1
-  have hmeas (i : Fin n) : MeasurableSet (disjointed u i) := by
-    rw [disjointed_apply, Finset.sup_set_eq_biUnion]
-    exact (hu i).1.measurableSet.diff
-      (Finset.measurableSet_biUnion _ fun j _ ↦ (hu j).1.measurableSet)
-  have hsupp : {x | f x • riemannianDensity I M m x ≠ 0} ⊆ ⋃ i, u i := fun x hx ↦
-    hcover (subset_tsupport _ fun h ↦ hx (by simp [h]))
-  rw [integralDensity_eq_sum_disjointed_chart_integrals hi b α u
-      (fun i ↦ (hu i).1.isChartMeasurable) (fun i ↦ (hu i).2.1) hsupp,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ⋃ i, disjointed u i) fun x hx ↦
-      image_eq_zero_of_notMem_tsupport fun h ↦ hx (by rw [iUnion_disjointed]; exact hcover h),
-    integral_iUnion_fintype hmeas (disjoint_disjointed u)
-      fun i ↦ (hf.integrable_of_hasCompactSupport hc).integrableOn]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [setIntegral_riemannianVolume_of_subset (by simpa only [extChartAt_source] using hpiece i)
-    (hmeas i), Basis.addHaar_reindex]
-  refine setIntegral_congr_fun ((hmeas i).image_extChartAt (α i) (hpiece i)) ?_
+  refine integral_eq_integralDensity_of_forall_setIntegral_eq ((finBasis ℝ E).reindex σ) hf hc
+    (integrableDensity_smul_riemannianDensity hf hc) fun α s hs hsub ↦ ?_
+  rw [setIntegral_riemannianVolume_of_subset (by simpa only [extChartAt_source] using hsub) hs,
+    Basis.addHaar_reindex]
+  refine setIntegral_congr_fun (hs.image_extChartAt α hsub) ?_
   rintro _ ⟨x, hx, rfl⟩
-  rw [RoughDensity.inChartAt_fun_smul,
-    inChartAt_riemannianDensity σ (α i) ((extChartAt I (α i)).map_source (hpiece i hx))]
+  dsimp only
+  rw [inChartAt_riemannianDensity σ α ((extChartAt I α).map_source (hsub hx))]
   exact mul_comm _ _
 
 end Integral

@@ -79,6 +79,12 @@ manifold modelled on a finite-dimensional space:
   (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`),
   since an invariant compatible almost complex structure preserves the Hessian of `μ^ξ`
   (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`);
+* hence Bott's attachment across a critical level holds with coefficients in every commutative
+  ring `K`, for instance `ℤ`: if `c` is the only critical value of `μ^ξ` in `[a, b]`, `a < c < b`
+  and the band `(μ^ξ)⁻¹[a, b]` is compact, then `Hₙ({μ^ξ ≤ b}, {μ^ξ ≤ a}; K)` is the direct sum of
+  the groups `H_{n - λ_j}(S j; K)` over the pieces `S j` on the level `c` of index `λ_j ≤ n`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_sublevelPair_iso_sigma`), with no
+  orientability hypothesis on the critical submanifolds;
 * consequently, if every piece has vanishing odd Betti numbers over a field `K`, such as `ℚ` or
   `𝔽₂`, then `μ^ξ` is perfect over `K`:
   `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)` over the pieces of index `λ_a ≤ n`
@@ -336,6 +342,48 @@ theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) �
       (hi₀.mem_criticalPoints s) u v) hr
 
 end Index
+
+section Level
+
+open AlgebraicTopology CategoryTheory Limits
+
+variable [SecondCountableTopology M] [∀ a, FiniteDimensional ℝ (F a)] [∀ a, (J a).Boundaryless]
+  [∀ a, IsManifold (J a) ∞ (S a)] {i : ∀ a, SmoothEmbedding (J a) I' ∞ (S a) M}
+  (hi : IsMorseBottFamily i fun y ↦ μ y ξ)
+
+include hi
+
+/-- **The homology across a critical level of a moment map component.** For a compact Lie group
+acting smoothly by symplectomorphisms of a Hausdorff second-countable manifold, with moment map `μ`,
+let `i j : S j → M` be a Morse–Bott family of a component `μ^ξ`, the piece `S j` having index
+`λ_j`. Let `a < c < b` be such that the band `(μ^ξ)⁻¹[a, b]` is compact and `c` is its only
+critical value. Then for every commutative ring `K`, for instance `ℤ`,
+`Hₙ({μ^ξ ≤ b}, {μ^ξ ≤ a}; K)` is isomorphic to `∐ H_{n - λ_j}(S j; K)`, the coproduct running over
+the pieces on the level `μ^ξ = c` with `λ_j ≤ n`, in every degree `n`.
+
+No orientability hypothesis on the critical submanifolds is needed: the negative normal bundles are
+complex for an invariant compatible almost complex structure, so they are oriented
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`), and their
+Thom classes exist over every commutative ring. -/
+theorem nonempty_singularHomology_sublevelPair_iso_sigma (K : Type u) [CommRing K] {a b c : ℝ}
+    (hac : a < c) (hcb : c < b) (hcompact : IsCompact ((fun y ↦ μ y ξ) ⁻¹' Icc a b))
+    (hcrit : ∀ x ∈ criticalPoints I' (fun y ↦ μ y ξ), μ x ξ ∈ Icc a b → μ x ξ = c) (n : ℕ) :
+    haveI : Finite {j // (∀ s, μ (i j s) ξ = c) ∧ hi.index j ≤ n} :=
+      hi.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ And.left
+    Nonempty ((sublevelPair (fun y ↦ μ y ξ) (hac.trans hcb).le).singularHomology
+        (ModuleCat.of K K) n ≅
+      ∐ fun j : {j // (∀ s, μ (i j s) ξ = c) ∧ hi.index j ≤ n} ↦
+        ((singularHomologyFunctor (ModuleCat.{u} K) (n - hi.index j)).obj (ModuleCat.of K K)).obj
+          (TopCat.of (S j))) := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I'
+  have hr (j : ι) (s : S j) := hi.manifoldMorseIndex_eq_index (by simp) j s
+  -- The negative normal bundles of the pieces are oriented, so no orientation is assumed.
+  choose g o using fun j ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
+    (hi.isNondegenerateCriticalSubmanifold j) finrank_euclideanSpace_fin (hr j)
+  exact hi.nonempty_singularHomology_sublevelPair_iso_sigma_of_orientation (by simp)
+    (fun _ ↦ finrank_euclideanSpace_fin) g hr (fun j ↦ (o j).some) K hac hcb hcompact hcrit n
+
+end Level
 
 variable [SecondCountableTopology M] [CompactSpace M] [Fintype ι] [∀ a, FiniteDimensional ℝ (F a)]
   [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) ∞ (S a)]

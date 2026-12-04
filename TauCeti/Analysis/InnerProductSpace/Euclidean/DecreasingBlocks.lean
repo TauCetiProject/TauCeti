@@ -107,12 +107,9 @@ theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ
     omega
   · -- The first block is everything, so `‖x_S‖₁ ≤ √#S ‖x_S‖ ≤ √s ‖x‖`.
     push Not at h
-    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
-    refine (x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S).trans ?_
-    gcongr
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toLp_indicator,
-      norm_sq_toLp_indicator]
-    exact sum_le_sum_of_subset_of_nonneg (subset_univ S) fun _ _ _ ↦ sq_nonneg _
+    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j), coe_univ, Set.indicator_univ,
+      WithLp.toLp_ofLp]
+    exact (x.restrictedL1Norm_le_sqrt_card_mul_norm S).trans (by gcongr)
 
 /-- **Blocks of decreasing coordinates.** For `s > 0` there is a map `ℓ : ι → ℕ`, the index of
 the block of each coordinate, such that the coordinates of `|x|` decrease from block to block,
@@ -165,12 +162,10 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
             Nat.div_eq_of_lt t.isLt, zero_add]
         · simpa [Fin.ext_iff] using congrArg Fin.val (σ.injective (e.symm.injective h))
 
-/-- **The later blocks, sharpened** (Foucart–Rauhut, proof of Thm 6.13). Let `ℓ` cut the
-coordinates of `x` into blocks decreasing in `|x|`, every block followed by a nonempty block
+/-- **The later blocks, sharpened** (Foucart–Rauhut, proof of Thm 6.13). For `s > 0`, let `ℓ` cut
+the coordinates of `x` into blocks decreasing in `|x|`, every block followed by a nonempty block
 having exactly `s` coordinates. Then the truncations of `x` to the blocks `1, …, N` have norms
-summing to at most `‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, where `B₀` is the first block: square-root
-lifting bounds each block by its `ℓ¹` norm over `√s` plus `√s / 4` times the drop of the largest
-coordinate from this block to the next, and these drops telescope. -/
+summing to at most `‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, where `B₀` is the first block. -/
 theorem sum_norm_toLp_indicator_succ_le_add (x : EuclideanSpace ℝ ι) [Fintype ι] {s : ℕ}
     (hs : 0 < s) {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|)
     (hfull : ∀ k, (∃ i, k < ℓ i) → #{j | ℓ j = k} = s) (N : ℕ) :

@@ -14,8 +14,8 @@ import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
 
 A matrix `A` has the `ℓ²`-robust nullspace property of order `s` with constants `ρ` and `τ` when
 `‖v_S‖ ≤ ρ ‖v_{Sᶜ}‖₁ / √s + τ ‖A v‖` for every vector `v` and every set `S` of at most `s`
-coordinates (Foucart–Rauhut, Def 4.21). Under this property with `0 ≤ ρ < 1` and `τ ≥ 0`, every
-feasible `ℓ¹` minimizer `β♯` on the set `{b | ‖A b - y‖ ≤ η}` recovers every `β` with
+coordinates (Foucart–Rauhut, Def 4.21). Under this property of order `s > 0` with `0 ≤ ρ < 1` and
+`τ ≥ 0`, every feasible `ℓ¹` minimizer `β♯` on the set `{b | ‖A b - y‖ ≤ η}` recovers every `β` with
 `‖A β - y‖ ≤ η` up to `‖β♯ - β‖₁ ≤ C σₛ(β)₁ + D √s η` and `‖β♯ - β‖ ≤ C σₛ(β)₁ / √s + D η`,
 with `C = 2 (1 + ρ)² / (1 - ρ)` and `D = 2 (3 + ρ) τ / (1 - ρ)` (Foucart–Rauhut, Thm 4.22 with
 the constants of Thm 4.25).
