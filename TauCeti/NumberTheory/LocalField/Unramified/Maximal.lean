@@ -55,6 +55,8 @@ Frobenius corresponding to `1`.
 * `TauCeti.mem_maximalUnramifiedExtension_of_pow_eq`: for `p ∤ m`, the `m`-th roots of a unit of
   `𝒪[K]` are unramified.
 * `TauCeti.isGalois_maximalUnramifiedExtension`: `K^{ur}` is Galois over `K`.
+* `TauCeti.not_finiteDimensional_maximalUnramifiedExtension`: for `Ω` separably closed, `K^{ur}` is
+  infinite over `K`.
 * `AlgHom.map_maximalUnramifiedExtension_le`: for an extension `L/K` of local fields, a
   `K`-algebra map from an extension of `K` to an extension of `L` sends `K^{ur}` into `L^{ur}`.
 * `IntermediateField.le_maximalUnramifiedExtension_iff`: for `Ω` separably closed, a finite
@@ -289,6 +291,18 @@ private theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [
 section IsSepClosed
 
 variable [IsSepClosed Ω]
+
+variable {K Ω} in
+/-- **The maximal unramified extension is infinite.** For `Ω` separably closed, `K^{ur}` contains
+the unramified extension `K_f` of degree `f` for every `f`, so it is not finite-dimensional over
+`K`. -/
+theorem not_finiteDimensional_maximalUnramifiedExtension :
+    ¬ FiniteDimensional K (maximalUnramifiedExtension K Ω) := fun _ ↦ by
+  have h := IntermediateField.finrank_le_of_le_right
+    (unramifiedExtension_le_maximalUnramifiedExtension K Ω
+      (Module.finrank K (maximalUnramifiedExtension K Ω) + 1))
+  rw [finrank_unramifiedExtension (Nat.succ_ne_zero _)] at h
+  omega
 
 variable {K Ω} in
 /-- **The finite subextensions of the maximal unramified extension are its unramified

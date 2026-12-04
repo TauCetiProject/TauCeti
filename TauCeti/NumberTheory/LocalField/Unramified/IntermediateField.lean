@@ -42,7 +42,9 @@ automorphisms of `K_{f(L/K)} / K` that extend to `L`.
 * `IntermediateField.finrank_div_inertiaDegree_pos`: on a finite subextension, `[L : K] / f(L/K)`
   is positive.
 * `IntermediateField.unramifiedExtension_inertiaDegree_le`: `K_{f(L/K)} ≤ L` for finite `L`.
-* `IntermediateField.inf_maximalUnramifiedExtension`: `L ∩ K^{ur} = K_{f(L/K)}` for finite `L`.
+* `IntermediateField.inf_maximalUnramifiedExtension`: `L ∩ K^{ur} = K_{f(L/K)}` for finite `L`;
+  `IntermediateField.inf_maximalUnramifiedExtension_eq_bot_iff`: it is `K` exactly when `L` is
+  totally ramified.
 * `IntermediateField.inertiaDegree_eq_finrank_iff`: a finite `L` has `f(L/K) = [L : K]` exactly
   when it is `K_{[L : K]}`; `IntermediateField.inertiaDegree_unramifiedExtension`: `f(K_f/K) = f`.
 * `TauCeti.setOf_finrank_eq_of_prime`: for a prime `p`, the subextensions of degree `p` are
@@ -227,6 +229,13 @@ theorem inertiaDegree_bot :
   rw [IntermediateField.finrank_bot] at h
   exact Nat.eq_one_of_mul_eq_one_left h
 
+/-- The maximal unramified extension is infinite over `K`, so its totalized residue degree is
+zero. -/
+@[simp]
+theorem inertiaDegree_maximalUnramifiedExtension :
+    (maximalUnramifiedExtension K (SeparableClosure K)).inertiaDegree = 0 :=
+  inertiaDegree_of_not_finite not_finiteDimensional_maximalUnramifiedExtension
+
 /-- The canonical unramified extension of degree `f(L/K)` is contained in every finite
 subextension `L`. -/
 theorem unramifiedExtension_inertiaDegree_le (L : IntermediateField K (SeparableClosure K))
@@ -276,6 +285,17 @@ theorem inf_maximalUnramifiedExtension (L : IntermediateField K (SeparableClosur
           (Dvd.intro _ (TauCeti.inertiaDegree_tower (K := K) (L := E) L).symm)
   · exact le_inf (unramifiedExtension_inertiaDegree_le L)
       (unramifiedExtension_le_maximalUnramifiedExtension K (SeparableClosure K) _)
+
+/-- A finite subextension meets the maximal unramified extension only in `K` exactly when it is
+totally ramified. -/
+theorem inf_maximalUnramifiedExtension_eq_bot_iff (L : IntermediateField K (SeparableClosure K))
+    [Module.Finite K L] :
+    L ⊓ maximalUnramifiedExtension K (SeparableClosure K) = ⊥ ↔ L.IsTotallyRamified := by
+  rw [inf_maximalUnramifiedExtension, isTotallyRamified_iff_inertiaDegree_eq_one]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, unramifiedExtension_one]⟩
+  have hrank := finrank_unramifiedExtension (K := K) (Ω := SeparableClosure K)
+    L.inertiaDegree_pos.ne'
+  rwa [h, IntermediateField.finrank_bot, eq_comm] at hrank
 
 /-- A finite subextension has residue degree equal to its degree exactly when it is the unramified
 extension of that degree. -/
