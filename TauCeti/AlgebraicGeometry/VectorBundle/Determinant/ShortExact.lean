@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
@@ -29,11 +30,10 @@ satisfy
 
 through the isomorphism sending `(e₁ ∧ ⋯ ∧ eₙ) ⊗ (g₁ ∧ ⋯ ∧ gᵣ)` to `e₁ ∧ ⋯ ∧ eₙ ∧ z₁ ∧ ⋯ ∧ zᵣ`
 for any local lifts `zⱼ` of the `gⱼ` to `M`; the subsheaf factor comes first. This holds on every
-open of `X`. The middle term `M` is itself finite locally free of constant rank `n + r`
-(`Scheme.Modules.isClosedUnderExtensions_isFiniteLocallyFree`,
-`FiniteLocallyFreeSheaf.rank_apply_of_shortExact`). For a vector bundle `F` of constant rank `n + r`
-in the middle, this is an isomorphism `det E ⊗ det G ≅ det F` of invertible sheaves, and the class
-of `det F` in the Picard group is the product of the classes of `det E` and `det G`.
+open of `X`. The middle term `M` is itself finite locally free of constant rank `n + r`, and
+`FixedRank.ofShortExact` bundles it as a vector bundle `F` of that rank. The comparison gives an
+isomorphism `det E ⊗ det G ≅ det F` of invertible sheaves, and the class of `det F` in the Picard
+group is the product of the classes of `det E` and `det G`.
 
 The isomorphism is glued from the determinant comparison
 `TauCeti.exteriorPower.shortExactEquivOfBasis` of short exact sequences of finite free modules,
@@ -117,20 +117,13 @@ private lemma map_tensorWedge {U V : X.Opens} (j : V ⟶ U) (v : Fin n → Γ(E.
       tensorWedge E G (E.obj.obj.presheaf.map j.op ∘ v) (G.obj.obj.presheaf.map j.op ∘ w) := by
   simp only [tensorWedge, map_tmulRight, map_wedgeSection]
 
-private lemma isQuasicoherent_exteriorPower (A : FiniteLocallyFreeSheaf X) (d : ℕ) :
-    D[d,A.obj].IsQuasicoherent :=
-  FiniteLocallyFreeSheaf.exteriorPower_obj_obj d A ▸
-    (inferInstance : ((FiniteLocallyFreeSheaf.exteriorPower X d).obj A).obj.IsQuasicoherent)
-
 /-- On an affine open, the sections of `⋀ⁿ E ⊗ ⋀ʳ G` are the tensor product of the exterior powers
 of the sections. -/
 private def tensorWedgeEquiv (E : FixedRank X n) (G : FixedRank X r) {U : X.Opens}
     (hU : IsAffineOpen U) :
     ((⋀[Γ(X, U)]^n Γ(E.obj.obj, U)) ⊗[Γ(X, U)] (⋀[Γ(X, U)]^r Γ(G.obj.obj, U))) ≃ₗ[Γ(X, U)]
-      Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U) := by
-  have : D[n,E.obj.obj].IsQuasicoherent := isQuasicoherent_exteriorPower E.obj n
-  have : D[r,G.obj.obj].IsQuasicoherent := isQuasicoherent_exteriorPower G.obj r
-  exact (TensorProduct.congr (E.obj.obj.exteriorPowerSectionsEquiv hU n)
+      Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U) :=
+  (TensorProduct.congr (E.obj.obj.exteriorPowerSectionsEquiv hU n)
     (G.obj.obj.exteriorPowerSectionsEquiv hU r)).trans
     (LinearEquiv.ofBijective _ (bijective_μ_sectionsFunctor D[n,E.obj.obj] D[r,G.obj.obj] hU))
 

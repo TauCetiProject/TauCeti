@@ -67,6 +67,12 @@ lemma exteriorPower_obj_obj (n : ℕ) (E : FiniteLocallyFreeSheaf X) :
     ((exteriorPower X n).obj E).obj = (SheafOfModules.exteriorPower X.sheaf n).obj E.obj :=
   (rfl)
 
+/-- The exterior power of a finite locally free sheaf is quasi-coherent. -/
+instance isQuasicoherent_exteriorPower (n : ℕ) (E : FiniteLocallyFreeSheaf X) :
+    ((SheafOfModules.exteriorPower X.sheaf n).obj E.obj : X.Modules).IsQuasicoherent :=
+  exteriorPower_obj_obj n E ▸
+    (inferInstance : ((exteriorPower X n).obj E).obj.IsQuasicoherent)
+
 /-- The exterior power of a free sheaf, expressed in the finite locally free category. -/
 noncomputable def exteriorPowerFreeIso (X : Scheme.{u}) (I : Type u) [LinearOrder I] [Finite I]
     (n : ℕ) :
