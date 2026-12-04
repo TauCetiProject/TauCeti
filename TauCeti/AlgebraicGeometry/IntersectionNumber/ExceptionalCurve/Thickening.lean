@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.RingTheory.Length.Free
 
 /-!
 # The thickenings of an exceptional curve
@@ -265,9 +266,8 @@ theorem length_cohomology_zero_pullback_pow (d : ℕ) :
     have : IsScalarTower R K (Cohomology M 0) :=
       .of_algebraMap_smul fun r x ↦ by
         rw [RingHom.algebraMap_toAlgebra, Scheme.Modules.base_smul_cohomology]
-    rw [((Module.finBasis K (Cohomology M 0)).equivFun.restrictScalars R).length_eq,
-      Module.length_pi_of_fintype]
-    simp [nsmul_eq_mul]
+    rw [Module.length_eq_rank_mul_length_of_free R K, ← Module.finrank_eq_rank,
+      Cardinal.toENat_nat]
   have hdim := hE.finrank_globalSections_cohomology_zero_pullback_pow d
   have := hE.isIntegral_subscheme
   rw [hlength _ (hdim.symm ▸ Nat.succ_pos d), hlength _ (by simp [K]),
