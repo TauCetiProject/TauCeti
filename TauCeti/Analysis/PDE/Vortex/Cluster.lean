@@ -101,8 +101,9 @@ overlap, so for clusters at distance at least `δ` both terms on the left are at
 `K exp (-(c δ))`, uniformly over all divisors of given degrees
 (`TauCeti.Vortex.exists_four_mul_integral_norm_gradient_sq_div_add_integral_le_mul_exp`).
 
-**Uniform pointwise comparison.** The same holds pointwise, near the zeros included. Write
-`α_x = h α_{y₁} α_{y₂}` with `|h| ≤ 1`, so that `u = -log |h|² ≥ 0` satisfies
+**Uniform pointwise comparison.** The overlap bound and the `L¹` comparison above also hold
+pointwise, near the zeros included. Write `α_x = h α_{y₁} α_{y₂}` with `|h| ≤ 1`, so that
+`u = -log |h|² ≥ 0` satisfies
 `4 Δ u = (1 - |h|²) s₁ s₂ - (1 - s₁) (1 - s₂)`. The overlap `(1 - s₁) (1 - s₂)` is at most
 `K exp (-(c δ))` at every point, by the triangle inequality between the two clusters
 (`TauCeti.Vortex.exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp`), so `Δ u` is bounded
