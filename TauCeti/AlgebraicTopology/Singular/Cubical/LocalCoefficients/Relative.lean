@@ -568,6 +568,14 @@ def twistedCubicalChainOfCube {m : ℕ} (c : SingularCube P.fst m)
     (a : L.obj (FundamentalGroupoid.mk (c 0))) : (P.twistedCubicalChainComplex L).X m :=
   (P.twistedCubicalChainComplexπ L).f m (NormalizedTwistedCubicalChain.ofCube L c a)
 
+/-- The relative chain of a cube with a coefficient is the projection to the relative chains of
+the normalized chain of the cube with that coefficient. -/
+theorem twistedCubicalChainOfCube_def {m : ℕ} (c : SingularCube P.fst m)
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    twistedCubicalChainOfCube L c a =
+      (P.twistedCubicalChainComplexπ L).f m (NormalizedTwistedCubicalChain.ofCube L c a) :=
+  (rfl)
+
 variable {L}
 
 /-- A singular cube of the subspace, with any coefficient, vanishes in the relative chains. -/
@@ -588,7 +596,7 @@ theorem twistedCubicalChainOfCube_eq_zero {m : ℕ} {c : SingularCube P.fst m}
     (P.normalizedTwistedCubicalChainComplexMap_comp_twistedCubicalChainComplexπ L))
   simp only [HomologicalComplex.comp_f, normalizedTwistedCubicalChainComplexMap_f,
     HomologicalComplex.zero_f] at hπ
-  rw [twistedCubicalChainOfCube, h]
+  rw [twistedCubicalChainOfCube_def, h]
   exact hπ _
 
 /-- A singular cube sending the boundary of the cube into the subspace is, with any coefficient, a

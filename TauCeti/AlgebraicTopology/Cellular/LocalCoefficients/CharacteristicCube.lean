@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Comparison.Cube
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # The characteristic cube of a cell with a coefficient
@@ -20,7 +21,8 @@ characteristic map of an `(m + 1)`-cell `j`, read on the cube, is the characteri
 cubical chains of `(Xᵐ⁺¹, Xᵐ)` with coefficients in `L` (`TopPair.twistedCubicalCycleOfCube`).
 
 The cellular chain group with local coefficients `Hₘ₊₁(Xᵐ⁺¹, Xᵐ; L)` is the coproduct of the
-fibres of `L` over the centres `χⱼ(0)` of the cells (`TauCeti.twistedCellularChainGroupIso`). Read
+fibres of `L` over the centres `Φⱼ(0)` of the cells, where `Φⱼ` is the characteristic map of `j`
+on the disk (`TauCeti.twistedCellularChainGroupIso`). Read
 in relative singular homology with local coefficients, the class of `χⱼ` with coefficient `a` is
 `(-1) ^ ((m + 1) choose 2)` times `a`, transported to the centre of the cell along the image of a
 path of the cube (`TauCeti.characteristicCubeCenterPath`), in the summand of `j`
@@ -70,19 +72,6 @@ namespace TauCeti
 
 variable {R : Type u} [Ring R] {m : ℕ} {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X}
   {C : Set X} [RelCWComplex C D]
-
-/-- The change of coefficients along `θ` of the class `TauCeti.twistedHomologyDiskBoundaryPairIso`
-attaches to `x` is the class it attaches to `θ x`: the elementwise form of
-`TauCeti.twistedHomologyDiskBoundaryPairIso_inv_naturality`, in the direction used below. -/
-private lemma twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply {n : ℕ}
-    {K K' : LocalCoefficientSystem.{u, u, u} R (diskBoundaryPair.{u} n).fst} (θ : K ⟶ K')
-    (x : K.obj (FundamentalGroupoid.mk (diskCenter n))) :
-    (diskBoundaryPair.{u} n).twistedHomologyCoefficientMap θ n
-        ((twistedHomologyDiskBoundaryPairIso n K).inv x) =
-      (twistedHomologyDiskBoundaryPairIso n K').inv (θ.app _ x) := by
-  have h := ConcreteCategory.congr_hom (twistedHomologyDiskBoundaryPairIso_inv_naturality n θ) x
-  simp only [ConcreteCategory.comp_apply] at h
-  exact h.symm
 
 /-- The fibre of `L` over the image of the origin of the characteristic cube of `j`, read through
 the characteristic cube as a map of pairs `(Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ (Xᵐ⁺¹, Xᵐ)`. -/
@@ -176,12 +165,6 @@ private lemma map_default_heq_pathClass_characteristicCube (j : cell C (m + 1)) 
       (diskCenter (m + 1))) = FundamentalGroupoid.mk (upCube.{u} (m + 1) c₀) :=
     congrArg FundamentalGroupoid.mk (ULift.ext (diskBoundaryPairToCube_fst_apply_down _))
   -- The cube is simply connected, and the characteristic cube is the image of the identity cube.
-  have hthin {y y' : FundamentalGroupoid (cubeModel.{u} (m + 1))} (h : y = y')
-      (p : FundamentalGroupoid.mk (upCube.{u} (m + 1) 0) ⟶ y)
-      (p' : FundamentalGroupoid.mk (upCube.{u} (m + 1) 0) ⟶ y') :
-      (FundamentalGroupoid.map f.hom).map p ≍ (FundamentalGroupoid.map f.hom).map p' := by
-    subst h
-    exact heq_of_eq (congrArg _ (Subsingleton.elim p p'))
   have hcid : f.hom.comp (upCube.{u} (m + 1)) = characteristicCube C (m + 1) j :=
     ContinuousMap.ext fun _ ↦ cubeBoundaryPairHom_fst_apply _ _ _
   have key (g : C(Fin (m + 1) → unitInterval, (skeletonPair C (m + 1)).fst))
@@ -189,7 +172,8 @@ private lemma map_default_heq_pathClass_characteristicCube (j : cell C (m + 1)) 
       g.pathClass 0 c₀ ≍ (characteristicCube C (m + 1) j).pathClass 0 c₀ := by
     subst hg
     rfl
-  exact (hthin hy default ((upCube.{u} (m + 1)).pathClass 0 c₀)).trans
+  exact (Functor.map_heq _ rfl hy (Subsingleton.helim (congrArg _ hy) default
+      ((upCube.{u} (m + 1)).pathClass 0 c₀))).trans
     ((heq_of_eq (ContinuousMap.map_pathClass f.hom (upCube.{u} (m + 1)) 0 c₀)).trans (key _ hcid))
 
 /-- Transporting a coefficient of the characteristic cube along the image of the path class of the
@@ -209,15 +193,6 @@ private lemma pullback_map_default_heq (L : LocalCoefficientSystem.{u, u, u} R (
         ((characteristicCube C (m + 1) j).pathClass 0
           (diskHomeomorphCube.{u} (m + 1) (diskCenter.{u} (m + 1))))) a := by
   -- Both paths are images of the same path class of the cube, between equal points.
-  have hmap {x x' y y' : FundamentalGroupoid (skeletonPair C (m + 1)).fst} (hx : x = x')
-      (hy : y = y') {p : x ⟶ y} {p' : x' ⟶ y'} (hp : p ≍ p') :
-      (FundamentalGroupoid.map (ContinuousMap.inclusion
-        (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).map p ≍
-      (FundamentalGroupoid.map (ContinuousMap.inclusion
-        (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).map p' := by
-    subst hx hy
-    cases hp
-    rfl
   have happ {x x' y y' : FundamentalGroupoid (TopCat.of C)} (hx : x = x') (hy : y = y')
       {p : x ⟶ y} {p' : x' ⟶ y'} (hp : p ≍ p') {b : L.obj x} {b' : L.obj x'} (hb : b ≍ b') :
       L.map p b ≍ L.map p' b' := by
@@ -240,22 +215,16 @@ private lemma pullback_map_default_heq (L : LocalCoefficientSystem.{u, u, u} R (
       (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).obj hx)
     (congrArg (FundamentalGroupoid.map (ContinuousMap.inclusion
       (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞)).subset_complex)).obj hy)
-    (hmap hx hy (map_default_heq_pathClass_characteristicCube j)) (eqToHom_apply_heq _ a)
-
-/-- The characteristic cube of a cell sends the point of the cube over the centre of the disk to
-the centre `χⱼ(0)` of the cell. -/
-lemma coe_characteristicCube_diskHomeomorphCube_diskCenter (n : ℕ) (j : cell C n) :
-    (characteristicCube C n j (diskHomeomorphCube.{u} n (diskCenter.{u} n))).val = map n j 0 := by
-  rw [coe_characteristicCube_apply, diskHomeomorphCube_apply, Homeomorph.apply_symm_apply,
-    coe_diskHomeomorphClosedBall_diskCenter]
+    (Functor.map_heq _ hx hy (map_default_heq_pathClass_characteristicCube j))
+    (eqToHom_apply_heq _ a)
 
 variable (C) in
 /-- The **path class from the origin of the characteristic cube to the centre of the cell**: the
 image in `C` of the path class of the cube `Iⁿ` from its origin to the point over the centre of
 the disk, under the characteristic cube of the `n`-cell `j`. It transports a coefficient of the
 characteristic cube, which lies over the image of the origin of the cube, to the fibre over the
-centre `χⱼ(0)` of the cell, where `TauCeti.twistedCellularChainGroupIso` reads the cellular chains
-with local coefficients. -/
+centre `map n j 0` of the cell, where `TauCeti.twistedCellularChainGroupIso` reads the cellular
+chains with local coefficients. -/
 def characteristicCubeCenterPath (n : ℕ) (j : cell C n) :
     (FundamentalGroupoid.map (ContinuousMap.inclusion
         (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).obj
@@ -267,6 +236,24 @@ def characteristicCubeCenterPath (n : ℕ) (j : cell C n) :
     ((characteristicCube C n j).pathClass 0 (diskHomeomorphCube.{u} n (diskCenter.{u} n))) ≫
   eqToHom (congrArg FundamentalGroupoid.mk
     (Subtype.ext (coe_characteristicCube_diskHomeomorphCube_diskCenter n j)))
+
+variable (C) in
+/-- The path class `TauCeti.characteristicCubeCenterPath` is the image in `C` of the path class of
+the characteristic cube from the origin to the point over the centre of the disk, followed by the
+identification of its end point with the centre of the cell. -/
+theorem characteristicCubeCenterPath_def (n : ℕ) (j : cell C n) :
+    characteristicCubeCenterPath C n j =
+      ((FundamentalGroupoid.map (ContinuousMap.inclusion
+          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).map
+        ((characteristicCube C n j).pathClass 0 (diskHomeomorphCube.{u} n (diskCenter.{u} n))) ≫
+      eqToHom (congrArg FundamentalGroupoid.mk
+        (Subtype.ext (coe_characteristicCube_diskHomeomorphCube_diskCenter n j))) :
+        (FundamentalGroupoid.map (ContinuousMap.inclusion
+            (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).obj
+          (FundamentalGroupoid.mk (characteristicCube C n j 0)) ⟶
+        FundamentalGroupoid.mk (X := TopCat.of C)
+          ⟨map n j 0, openCell_subset_complex n j (map_zero_mem_openCell n j)⟩) :=
+  (rfl)
 
 /-- **The characteristic cube with a coefficient is a signed cellular chain.** Let `L` be a local
 coefficient system on a relative CW complex `C` and `a` a coefficient at the image of the origin
@@ -307,34 +294,26 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
   refine congrArg (TopPair.twistedHomologyMap (characteristicCellPairMap C j)
     (skeletonSystem C L (m + 1 + 1)) (m + 1)) ?_
   -- Move both changes of coefficients past the disk identification.
-  refine (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply _ _).trans
+  refine (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply _ _ _).trans
     (Eq.trans ?_
-      (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply _ _).symm)
+      (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply _ _ _).symm)
   refine congrArg (twistedHomologyDiskBoundaryPairIso (m + 1) _).inv ?_
   simp only [NatTrans.comp_app, eqToHom_app]
-  -- Every remaining coefficient map is an identity or a transport `eqToHom` between fibres over
-  -- equal points, so both sides are `a` transported along the image of the path in the cube.
-  refine eq_of_heq ((heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
-    ((eqToHom_apply_heq _ _).trans ?_))
-  refine HEq.trans (heq_of_eq (ConcreteCategory.congr_hom
-    (TopPair.fstPullbackCompIso_inv_app _ _ _ _) _)) ?_
-  refine (heq_of_eq (ConcreteCategory.id_apply _)).trans ?_
-  refine HEq.trans ?_ ((heq_of_eq (ConcreteCategory.congr_hom (Category.assoc _ _ _).symm _)).trans
-    (((heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans (eqToHom_apply_heq _ _)).trans
-      (heq_of_eq (ConcreteCategory.comp_apply _ _ _)))).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.congr_hom
-    (TopPair.fstPullbackCompIso_inv_app _ _ _ _) _)).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.id_apply _)).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.congr_hom
-    (LocalCoefficientSystem.pullback_map_app _ _ _) _)).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.congr_hom
-    (TopPair.fstPullbackCompIso_inv_app _ _ _ _) _)).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.id_apply _)).symm
+  -- Every remaining coefficient map is the identity comparison `TopPair.fstPullbackCompIso` or a
+  -- transport `eqToHom` between fibres over equal points, so both sides are `a` transported along
+  -- the image of the path in the cube.
+  refine eq_of_heq ((heq_of_eq ((ConcreteCategory.comp_apply _ _ _).trans
+    (congrArg _ (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))).trans ?_)
+  refine (eqToHom_apply_heq _ _).trans ?_
+  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).symm
+  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).symm
   refine HEq.trans ?_ (eqToHom_apply_heq _ _).symm
-  rw [characteristicCubeCenterPath, L.map_comp]
-  refine HEq.trans ?_ ((heq_of_eq (ConcreteCategory.congr_hom
+  refine HEq.trans ?_ (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)).symm
+  refine HEq.trans ?_ (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)).symm
+  refine HEq.trans ?_ (eqToHom_apply_heq _ _).symm
+  rw [characteristicCubeCenterPath_def, L.map_comp]
+  exact (pullback_map_default_heq L j a).trans ((heq_of_eq (ConcreteCategory.congr_hom
     (congrArg (_ ≫ ·) (eqToHom_map L _)) a)).trans
       ((heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans (eqToHom_apply_heq _ _))).symm
-  exact pullback_map_default_heq L j a
 
 end TauCeti

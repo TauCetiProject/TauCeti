@@ -92,12 +92,8 @@ private lemma homologyπ_twistedCubicalCycleOfCube_upCube_eq
       HomologicalComplex.homologyMap φ (m + 1) (A.homologyπ (m + 1) x) =
         B.homologyπ (m + 1) (HomologicalComplex.cyclesMap φ (m + 1) x) :=
     ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality φ (m + 1)) x
-  have hinv {A B : ChainComplex (ModuleCat.{u} R) ℕ} (e : A ≅ B) (x : A.cycles (m + 1)) :
-      HomologicalComplex.cyclesMap e.inv (m + 1) (HomologicalComplex.cyclesMap e.hom (m + 1) x) =
-        x := by
-    rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.cyclesMap_comp, Iso.hom_inv_id,
-      HomologicalComplex.cyclesMap_id, ConcreteCategory.id_apply]
-  rw [hnat, hnat, ← hconst, hinv, hcyc]
+  rw [hnat, hnat, ← hconst, ← HomologicalComplex.cyclesMapIso_hom,
+    ← HomologicalComplex.cyclesMapIso_inv, Iso.hom_inv_id_apply, hcyc]
 
 /-- On the disk, the class of `1` with constant coefficients, carried to the pullback of `L` by
 the change of coefficients along `η`, is the class of `η (1)`, which is `a` transported along `q`
@@ -124,19 +120,17 @@ private lemma twistedHomologyCoefficientMap_singularHomologyDiskBoundaryPairIso_
       (twistedHomologyDiskBoundaryPairIso (m + 1) ((constantFunctor
         (diskBoundaryPair.{u} (m + 1)).fst).obj (ModuleCat.of R R))).inv (1 : R) := by
     rw [twistedHomologyDiskBoundaryPairIso_constantFunctor_inv]
-    rfl
+    -- The fibre of the constant system over the centre is `ModuleCat.of R R` by
+    -- `constantFunctor_obj_obj`, which holds by `rfl`, so both sides apply the same composite
+    -- to `1`.
+    exact (ConcreteCategory.comp_apply _ _ _).symm
   rw [h₃, ← ConcreteCategory.comp_apply
       ((diskBoundaryPair.{u} (m + 1)).twistedHomologyCoefficientMap
         (pullbackConstantIso (Hom.fst (diskBoundaryPairToCube.{u} (m + 1))).hom _).inv (m + 1)),
     ← TopPair.twistedHomologyCoefficientMap_comp]
   -- Move the change of coefficients past the disk identification.
-  have hnat := twistedHomologyDiskBoundaryPairIso_inv_naturality.{u, u, u} (m + 1)
-    ((pullbackConstantIso (Hom.fst (diskBoundaryPairToCube.{u} (m + 1))).hom
-      (ModuleCat.of R R)).inv ≫ (LocalCoefficientSystem.pullback
-        (Hom.fst (diskBoundaryPairToCube.{u} (m + 1))).hom).map η)
-  refine ((ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom hnat.symm (1 : R)).trans
-      (ConcreteCategory.comp_apply _ _ _))).trans (congrArg _ ?_)
+  refine (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply.{u, u, u}
+    (m + 1) _ _).trans (congrArg _ ?_)
   -- The constant system has identity transports, so naturality of `η` along `q` reads
   -- `η (1) = L.map q (η 1)` at the centre of the disk.
   rw [NatTrans.comp_app, pullbackConstantIso_inv_app]

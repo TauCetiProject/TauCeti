@@ -331,6 +331,14 @@ lemma fstPullbackCompIso_inv_app (x : FundamentalGroupoid P.fst) :
     LocalCoefficientSystem.pullbackCompIso_inv_app_app, eqToIso.inv, eqToHom_app]
   rfl
 
+/-- Elementwise, the inverse of the comparison `TopPair.fstPullbackCompIso` is the identity. -/
+lemma fstPullbackCompIso_inv_app_apply (x : FundamentalGroupoid P.fst)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    (fstPullbackCompIso f g K).inv.app x y = y :=
+  (ConcreteCategory.congr_hom (fstPullbackCompIso_inv_app f g K x) y).trans
+    (ConcreteCategory.id_apply y)
+
 /-- Maps of relative twisted chain complexes respect composition of maps of pairs, after the
 canonical comparison between pullback along a composite and iterated pullback. -/
 @[simp, reassoc]

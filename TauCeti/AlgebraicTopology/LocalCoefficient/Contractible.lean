@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Contractible
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.AlgebraicTopology.LocalCoefficient
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 
 /-!
@@ -38,7 +37,7 @@ pairs with contractible ambient space, to homology with constant coefficients.
 
 * `TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy_hom_naturality`: the identification of a
   local system on a contractible space with a constant system is natural in the system.
-* `TauCeti.LocalCoefficientSystem.exists_constantFunctor_hom_app_eq`: on a contractible space,
+* `TauCeti.LocalCoefficientSystem.exists_constantFunctor_hom_app_eq`: on a simply connected space,
   every coefficient is the value at `1` of a morphism from the constant system with fibre `R`.
 
 ## References
@@ -159,25 +158,30 @@ theorem isoConstantOfHomotopy_constantFunctor_inv
   rw [Iso.app_hom, isoConstantOfHomotopy_constantFunctor_hom]
   exact Category.comp_id _
 
-/-- **A coefficient over a point of a contractible space comes from the constant system**: for
+/-- **A coefficient over a point of a simply connected space comes from the constant system**: for
 every `a` in the fibre of `L` over `x`, some morphism from the constant system with fibre `R` to
-`L` sends `1` over `x` to `a`. At another point it sends `1` to the transport of `a`. -/
-theorem exists_constantFunctor_hom_app_eq [ContractibleSpace X]
+`L` sends `1` over `x` to `a`. At another point `y` it sends `1` to the transport of `a` along the
+unique path class from `x` to `y`. -/
+theorem exists_constantFunctor_hom_app_eq [SimplyConnectedSpace X]
     (L : LocalCoefficientSystem.{u, v, u} R X) (a : L.obj (FundamentalGroupoid.mk x)) :
     ∃ η : (constantFunctor X).obj (ModuleCat.of R R) ⟶ L,
       η.app (FundamentalGroupoid.mk x)
         ((eqToIso (constantFunctor_obj_obj X (ModuleCat.of R R)
           (FundamentalGroupoid.mk x))).inv (1 : R)) = a := by
-  obtain ⟨x₀, ⟨H⟩⟩ := id_nullhomotopic X
-  -- Send `1` to the transport of `a` to `x₀`, and identify the constant system with `L`.
-  refine ⟨(constantFunctor X).map (ModuleCat.ofHom (LinearMap.toSpanSingleton R _
-    (L.map (default : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk x₀) a))) ≫
-      (isoConstantOfHomotopy H L).inv, ?_⟩
-  rw [NatTrans.comp_app, isoConstantOfHomotopy_inv_app H L default, constantFunctor_map_app]
-  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  -- The coefficient `1` of the constant fibre is `1 : R` by definition.
-  refine (congrArg (L.map default) (LinearMap.toSpanSingleton_apply_one R _ _)).trans ?_
-  rw [← ConcreteCategory.comp_apply, ← L.map_comp, Subsingleton.elim (_ ≫ _) (𝟙 _), L.map_id,
-    ConcreteCategory.id_apply]
+  -- Send `1` over `y` to the transport of `a` along the unique path class from `x` to `y`.
+  refine ⟨{ app y := ModuleCat.ofHom (LinearMap.toSpanSingleton R _
+              (L.map (default : FundamentalGroupoid.mk x ⟶ y) a))
+            naturality y y' p := ?_ }, ?_⟩
+  · -- Transport in the constant system is the identity, so the value at `1` of either side is a
+    -- transport of `a`, and path classes are unique.
+    refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
+    simp only [constantFunctor_obj_obj, constantFunctor_obj_map, Category.id_comp,
+      ConcreteCategory.hom_ofHom, LinearMap.toSpanSingleton_apply, one_smul, ModuleCat.hom_comp,
+      LinearMap.coe_comp, Function.comp_apply]
+    rw [Subsingleton.elim (default : _ ⟶ y') (default ≫ p), L.map_comp]
+    exact ConcreteCategory.comp_apply _ _ _
+  · -- The coefficient `1` of the constant fibre is `1 : R` by definition.
+    refine (LinearMap.toSpanSingleton_apply_one R _ _).trans ?_
+    rw [Subsingleton.elim default (𝟙 _), L.map_id, ConcreteCategory.id_apply]
 
 end TauCeti.LocalCoefficientSystem

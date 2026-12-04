@@ -89,6 +89,14 @@ lemma coe_characteristicCube_apply (n : ℕ) (j : cell C n) (d : Fin n → I) :
   (rfl)
 
 variable {C} in
+/-- The characteristic cube of a cell sends the point of the cube over the centre of the disk to
+the centre `map n j 0` of the cell. -/
+lemma coe_characteristicCube_diskHomeomorphCube_diskCenter (n : ℕ) (j : cell C n) :
+    (characteristicCube C n j (diskHomeomorphCube.{w} n (diskCenter.{w} n))).val = map n j 0 := by
+  rw [coe_characteristicCube_apply, diskHomeomorphCube_apply, Homeomorph.apply_symm_apply,
+    coe_diskHomeomorphClosedBall_diskCenter]
+
+variable {C} in
 /-- The characteristic cube of an `n`-cell sends the boundary of the cube into the
 `(n - 1)`-skeleton, the subspace of the skeletal pair. -/
 lemma mapsTo_characteristicCube_boundary (n : ℕ) (j : cell C n) :
