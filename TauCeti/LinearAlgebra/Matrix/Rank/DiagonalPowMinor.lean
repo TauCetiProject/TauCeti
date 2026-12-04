@@ -183,7 +183,6 @@ theorem inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero [Finite ι] [NoZero
     (hα : (p.coeff 0).coeff (Finsupp.equivFunOnFinite.symm 1) ≠ 0)
     {a b : N} (hab : c a = c b) (hne : a ≠ b) :
     x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
-  -- Expand `aeval` twice via `divX`, right-multiply by `x⁻¹`, and take the `∏ X i` coefficient.
   let _ := Classical.decEq ι
   set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C with hy
   set α : ι →₀ ℕ := Finsupp.equivFunOnFinite.symm 1
@@ -207,26 +206,26 @@ theorem inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero [Finite ι] [NoZero
       _ = diagonal (X ∘ c) * z * diagonal (X ∘ c) +
             (p.divX.coeff 0) • diagonal (X ∘ c) + (p.coeff 0) • (x : Matrix N N R)⁻¹.map C := by
           rw [h_yx]; simp only [hy, z, mul_assoc]
-  -- On any block `c u = c v`, `X (c u) * z u v * X (c v)` is divisible by `X (c u) ^ 2`.
   have h_sq {u v : N} (huv : c u = c v) : (X (c u) * z u v * X (c v)).coeff α = 0 := by
-    rw [huv, coeff_mul_X']
-    simp [coeff_X_mul', hα_one]
+    rw [huv, coeff_mul_X']; simp [coeff_X_mul', hα_one]
   have h_entry {u v : N} (huv : c u = c v) :
       (if u = v then (p.coeff 1 * X (c u)).coeff α else 0) +
         x⁻¹ u v * (p.coeff 0).coeff α = 0 := by
     have h0 : (diagonal (X ∘ c) * z * diagonal (X ∘ c) + (p.divX.coeff 0) • diagonal (X ∘ c) +
         (p.coeff 0) • (x : Matrix N N R)⁻¹.map C : Matrix N N _) u v = 0 := by
       rw [← h_prod, hp_root, zero_mul, Matrix.zero_apply]
-    have h1 := congr_arg (fun q : MvPolynomial ι R ↦ q.coeff α) h0
-    simpa [h_sq huv, diagonal_apply, ← coe_units_inv, Polynomial.coeff_divX,
-      mul_comm (p.coeff 0), coeff_C_mul, apply_ite (fun q : MvPolynomial ι R ↦ q.coeff α)] using h1
+    rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul, Matrix.smul_apply,
+      Matrix.smul_apply, diagonal_apply, map_apply, Function.comp_apply, Function.comp_apply,
+      smul_eq_mul, smul_eq_mul] at h0
+    have h1 := congr_arg (lcoeff R α) h0
+    rw [map_add, map_add, map_zero (lcoeff R α), mul_ite, mul_zero, apply_ite (lcoeff R α),
+      map_zero (lcoeff R α), lcoeff_apply, lcoeff_apply, lcoeff_apply, h_sq huv, zero_add,
+      Polynomial.coeff_divX, mul_comm (p.coeff 0), coeff_C_mul, ← coe_units_inv] at h1; exact h1
   have h_ab : x⁻¹ a b = 0 :=
     Or.resolve_right (mul_eq_zero.mp (by simpa [hne] using h_entry hab)) hα
   have h_diag : x⁻¹ a a * (p.coeff 0).coeff α = x⁻¹ b b * (p.coeff 0).coeff α := by
-    have ha := h_entry (rfl : c a = c a)
-    have hb := h_entry (rfl : c b = c b)
-    simp only [↓reduceIte, hab] at ha hb
-    linear_combination ha - hb
+    have ha := h_entry (rfl : c a = c a); have hb := h_entry (rfl : c b = c b)
+    simp only [↓reduceIte, hab] at ha hb; linear_combination ha - hb
   exact ⟨h_ab, mul_right_cancel₀ hα h_diag⟩
 
 end CommRing
@@ -273,7 +272,7 @@ theorem natDegree_eq_card_and_coeff_coeff_zero_ne_zero_of_dvd_charpoly_diagonal_
     p.natDegree = Fintype.card ι ∧
       (p.coeff 0).coeff (Finsupp.equivFunOnFinite.symm 1) ≠ 0 := by
   let _ := Classical.decEq ι
-  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C
+  set y : Matrix N N (MvPolynomial ι R) := diagonal (X ∘ c) * (x : Matrix N N R).map C with hy
   obtain ⟨q, hq⟩ := hdvd
   have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map C).det_ne_zero
   obtain ⟨hp_const, _⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
@@ -290,11 +289,17 @@ theorem natDegree_eq_card_and_coeff_coeff_zero_ne_zero_of_dvd_charpoly_diagonal_
           totalDegree_optionEquivLeft_symm_le_natDegree_of_dvd_charpoly_diagonal_X_mul ⟨q, hq⟩
   have hα_pos : 1 ≤ ⇑α := by
     refine hc.forall.mpr fun a ↦ Nat.pos_of_ne_zero fun hα_zero ↦ hα ?_
+    have h_entry : (y * Polynomial.aeval y p.divX) a a =
+        X (c a) * (((x : Matrix N N R).map C * Polynomial.aeval y p.divX : Matrix N N _) a a) := by
+      rw [hy, mul_assoc, diagonal_mul, Function.comp_apply]
+    have h_first : ((y * Polynomial.aeval y p.divX) a a).coeff α = 0 := by
+      rw [h_entry, coeff_X_mul']; simp [hα_zero]
     have h_coeff : ((y * Polynomial.aeval y p.divX +
         algebraMap _ _ (p.coeff 0)) a a).coeff α = 0 := by
       rw [← Polynomial.aeval_eq_mul_aeval_divX_add, hp_root]; simp
-    simpa [y, Function.comp_def, mul_assoc, Algebra.algebraMap_eq_smul_one,
-      coeff_X_mul', hα_zero] using h_coeff
+    rw [Matrix.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h_first,
+      zero_add] at h_coeff
+    simpa [Algebra.algebraMap_eq_smul_one] using h_coeff
   have h_card : Fintype.card ι ≤ ∑ i, α i := by
     simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hα_pos i
   have hα_one : α = Finsupp.equivFunOnFinite.symm 1 := by
