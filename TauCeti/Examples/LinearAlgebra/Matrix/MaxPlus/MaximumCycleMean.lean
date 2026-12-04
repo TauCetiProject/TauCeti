@@ -17,6 +17,10 @@ import Mathlib.Tactic.NormNum
 For the matrix with a zero loop at the first vertex and both off-diagonal weights one,
 the maximum cycle mean is one. A maximizing simple cycle has length two: the zero loop
 cannot attain it, and the loop at the second vertex has bottom weight.
+
+The matrix is from J. van der Woude and G. J. Olsder, *On a proof of the general version of
+the spectral theorem in max-plus algebra* (2005), Example 4.1,
+[doi:10.1109/CDC.2005.1583423](https://doi.org/10.1109/CDC.2005.1583423).
 -/
 
 open Matrix

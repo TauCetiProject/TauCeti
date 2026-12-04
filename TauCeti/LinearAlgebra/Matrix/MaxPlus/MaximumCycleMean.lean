@@ -38,10 +38,12 @@ section Extraction
 variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
 
 /-- If a closed walk has nonnegative weight, so does a cycle without repeated vertices.
-This includes matrices with entries `⊥`. -/
-theorem exists_injective_cycleWeight_nonneg (A : Matrix n n (WithBot R)) {k : ℕ}
+The coefficient monoid may, in particular, have an absorbing bottom element. -/
+theorem exists_injective_cycleWeight_nonneg (A : Matrix n n R) {k : ℕ}
     (c : Fin (k + 1) → n) (hc : 0 ≤ A.cycleWeight c) :
     ∃ (l : ℕ) (d : Fin (l + 1) → n), Function.Injective d ∧ 0 ≤ A.cycleWeight d := by
+  -- This quiver is exactly the explicit arrow family used by `ArrowWalk` below.
+  -- Thus its `Quiver.Path` and `addWeight` are `ArrowWalk` and `TauCeti.walkWeight`.
   let : Quiver n := ⟨fun _ _ ↦ Unit⟩
   obtain ⟨i, j, p, hfirst, hlast, hl, -, hw⟩ :=
     A.exists_path_length_eq_addWeight_eq_walkWeight (Fin.snoc c (c 0))
@@ -54,15 +56,16 @@ theorem exists_injective_cycleWeight_nonneg (A : Matrix n n (WithBot R)) {k : �
     exact hc
   obtain ⟨b, e, q, a, hq, hweight, -⟩ :=
     TauCeti.ArrowWalk.exists_isPath_cons_walkWeight_nonneg (Q := fun _ _ : n ↦ Unit)
-      (R := WithBot R)
+      (R := R)
       (fun {i j} _ ↦ A i j) p hp hwp
   obtain ⟨d, hd0, hdlast, hdvertices, hdweight⟩ := A.exists_walkWeight_eq_addWeight q
   refine ⟨q.length, d, ?_, ?_⟩
   · apply List.nodup_ofFn.mp
     rw [hdvertices]
     exact (TauCeti.ArrowWalk.isPath_def q).mp hq
-  · simpa only [cycleWeight_eq_walkWeight, walkWeight_snoc, hdweight, hd0, hdlast,
-      TauCeti.walkWeight, Quiver.Path.addWeight_cons] using hweight
+  · rw [TauCeti.walkWeight_cons, TauCeti.walkWeight] at hweight
+    simpa only [cycleWeight_eq_walkWeight, walkWeight_snoc, hdweight, hd0, hdlast]
+      using hweight
 
 end Extraction
 
@@ -170,23 +173,33 @@ theorem mpPow_apply_self_le_nsmul [Fintype n] [DecidableEq n]
   rw [← A.cycleWeight_init w (hlast.trans hfirst.symm)]
   exact (A.mem_upperBounds_cycleMeans_iff μ).mp hμ k _
 
-/-- The maximum cycle mean is attained by a diagonal entry of a positive max-plus power
-whose exponent is at most the number of indices. Together with `mpPow_apply_self_le_nsmul`,
-this identifies it as the largest normalized diagonal entry of those powers. -/
+/-- The maximum cycle mean is attained by a diagonal entry divided by the exponent of a
+positive max-plus power, with exponent at most the number of indices. The equality is
+expressed without division by multiplying the mean by that positive exponent. -/
 theorem exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans [Fintype n] [DecidableEq n]
     (A : Matrix n n (WithBot R)) {μ : R} (hμ : IsGreatest A.cycleMeans μ) :
     ∃ (k : ℕ) (i : n), k + 1 ≤ Fintype.card n ∧
       A.mpPow (k + 1) i i = ↑((k + 1) • μ) := by
-  obtain ⟨ν, k, c, hinj, hc, hle⟩ := A.exists_injective_cycleMean_ge hμ.1
-  have hν : ν ∈ A.cycleMeans := (A.mem_cycleMeans_iff ν).mpr ⟨k, c, hc⟩
-  obtain rfl : ν = μ := le_antisymm (hμ.2 hν) hle
-  have hcard : k + 1 ≤ Fintype.card n := by
-    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective c hinj
+  obtain ⟨ν, hν, k, c, hcard, -, hc⟩ := A.exists_isGreatest_cycleMeans ⟨μ, hμ.1⟩
+  obtain rfl : ν = μ := le_antisymm (hμ.2 hν.1) (hν.2 hμ.1)
   refine ⟨k, c 0, hcard, le_antisymm (A.mpPow_apply_self_le_nsmul hμ.2 k (c 0)) ?_⟩
   rw [mpPow_apply]
   apply Finset.le_sup_of_le (b := Fin.snoc c (c 0)) (by
     simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
       Fin.snoc_last, and_self])
   exact hc ▸ (A.cycleWeight_eq_walkWeight c).le
+
+/-- The maximum cycle mean is the greatest normalized diagonal entry among the positive
+max-plus powers with exponent at most the number of indices. Normalization is expressed
+without division: an entry represents `m` when it equals the exponent times `m`. -/
+theorem isGreatest_normalized_mpPow_diagonal [Fintype n] [DecidableEq n]
+    (A : Matrix n n (WithBot R)) {μ : R} (hμ : IsGreatest A.cycleMeans μ) :
+    IsGreatest {m : R | ∃ (k : ℕ) (i : n), k + 1 ≤ Fintype.card n ∧
+      A.mpPow (k + 1) i i = ↑((k + 1) • m)} μ := by
+  refine ⟨A.exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans hμ, ?_⟩
+  rintro ν ⟨k, i, _, hi⟩
+  have hle := A.mpPow_apply_self_le_nsmul hμ.2 k i
+  rw [hi, WithBot.coe_le_coe] at hle
+  exact (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k)).mp hle
 
 end Matrix
