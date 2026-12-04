@@ -23,7 +23,8 @@ every finite `p`.
 
 * **Bounded support.** If every element of a finite-dimensional space of `Lᵖ` sections vanishes
   for `|s|` large, they all vanish beyond a common bound `T`
-  (`TauCeti.StripSobolev.exists_forall_ae_eq_zero_of_finiteDimensional`), so beyond any `T' ≥ T`
+  (`TauCeti.StripSobolev.exists_forall_ae_eq_zero_of_finiteDimensional`, an instance of the
+  general `Submodule.FG.exists_forall_ae_eq_zero_of_antitone`), so beyond any `T' ≥ T`
   they vanish on either side (`TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt`,
   `TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt_neg`).
 * **Stabilizers.** For `p ≠ ∞`, a Fredholm operator `D` from a Banach space into `Lᵖ` has a
@@ -55,52 +56,14 @@ namespace TauCeti.StripSobolev
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞}
 
-variable (W p) in
-/-- The `Lᵖ` sections vanishing almost everywhere on `|s| > T`. -/
-private def vanishingLp (T : ℝ) : Submodule ℝ (Lp W p stripMeasure) where
-  carrier := {η | ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0}
-  zero_mem' := by
-    rw [mem_ofPred_eq]
-    filter_upwards [Lp.coeFn_zero W p stripMeasure] with z hz _ using hz
-  add_mem' := by
-    rintro η η' hη hη'
-    rw [mem_ofPred_eq] at hη hη' ⊢
-    filter_upwards [Lp.coeFn_add η η', hη, hη'] with z hz h h' hT
-    exact hz.trans (by simp [h hT, h' hT])
-  smul_mem' := by
-    rintro c η hη
-    rw [mem_ofPred_eq] at hη ⊢
-    filter_upwards [Lp.coeFn_smul c η, hη] with z hz h hT
-    exact hz.trans (by simp [h hT])
-
-private theorem mem_vanishingLp_iff {T : ℝ} {η : Lp W p stripMeasure} :
-    η ∈ vanishingLp W p T ↔ ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
-  Iff.rfl
-
-private theorem vanishingLp_mono : Monotone (vanishingLp W p) := fun _ _ h _ hη ↦ by
-  rw [mem_vanishingLp_iff] at hη ⊢
-  filter_upwards [hη] with z hz hT using hz (h.trans_lt hT)
-
-/-- A finite-dimensional space of sections vanishing for `|s|` large lies in one
-`vanishingLp W p T`: it is a compact element of the lattice of submodules, below the supremum of
-the directed family `vanishingLp W p T`. -/
-private theorem exists_le_vanishingLp {S : Submodule ℝ (Lp W p stripMeasure)}
-    [FiniteDimensional ℝ S] (hS : S ≤ ⨆ T, vanishingLp W p T) : ∃ T, S ≤ vanishingLp W p T := by
-  obtain ⟨_, ⟨T, rfl⟩, hT⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
-    ((Submodule.fg_iff_compact S).1 ((Submodule.fg_iff_finiteDimensional S).2 inferInstance))
-    (range (vanishingLp W p)) (range_nonempty _)
-    vanishingLp_mono.directed_le.directedOn_range (by rwa [sSup_range])
-  exact ⟨T, hT⟩
-
 /-- **Bounded support of finitely many sections.** If every section of a finite-dimensional space
 of `Lᵖ` sections vanishes for `|s|` large, they all vanish for `|s|` beyond a common bound `T`. -/
 theorem exists_forall_ae_eq_zero_of_finiteDimensional {S : Submodule ℝ (Lp W p stripMeasure)}
     [FiniteDimensional ℝ S] (hS : ∀ η ∈ S, ∃ T : ℝ, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) :
-    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 := by
-  obtain ⟨T, hT⟩ := exists_le_vanishingLp fun η hη ↦
-    have ⟨T, hT⟩ := hS η hη
-    Submodule.mem_iSup_of_mem T (mem_vanishingLp_iff.2 hT)
-  exact ⟨T, fun η hη ↦ mem_vanishingLp_iff.1 (hT hη)⟩
+    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
+  Submodule.FG.exists_forall_ae_eq_zero_of_antitone (s := fun T ↦ {z : ℝ × ℝ | T < |z.1|})
+    ((Submodule.fg_iff_finiteDimensional S).2 inferInstance)
+    (fun _ _ hTT' _ hz ↦ hTT'.trans_lt hz) hS
 
 variable [Fact (1 ≤ p)]
 

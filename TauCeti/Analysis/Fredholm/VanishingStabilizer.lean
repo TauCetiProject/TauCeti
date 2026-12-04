@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
-import Mathlib.Order.CompactlyGenerated.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
@@ -28,7 +28,9 @@ off to the complement of `s i` approximates it
 (`MeasureTheory.Lp.tendsto_indicatorMultiplication_compl`). So a stabilizer can be chosen among
 them (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense`), and,
 being finite-dimensional, it vanishes on one common `s i`
-(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`).
+(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`). The last step
+holds for every finitely generated space of `Lᵖ` sections, each vanishing on some `s i`
+(`Submodule.FG.exists_forall_ae_eq_zero_of_antitone`).
 
 ## References
 
@@ -41,6 +43,32 @@ public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal
+
+/-- **Common vanishing set of finitely many sections.** Let `s i` be a decreasing family of sets.
+If every section of a finitely generated space `S` of `Lᵖ` sections vanishes almost everywhere on
+some `s i`, they all vanish almost everywhere on one common `s i`. -/
+theorem Submodule.FG.exists_forall_ae_eq_zero_of_antitone {𝕜 F α ι : Type*} [NormedRing 𝕜]
+    [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ≥0∞} [Preorder ι] [IsDirected ι (· ≤ ·)] [Nonempty ι] {s : ι → Set α}
+    {S : Submodule 𝕜 (Lp F p μ)} (hS : S.FG) (hanti : Antitone s)
+    (h : ∀ η ∈ S, ∃ i, ∀ᵐ x ∂μ, x ∈ s i → η x = 0) :
+    ∃ i, ∀ η ∈ S, ∀ᵐ x ∂μ, x ∈ s i → η x = 0 := by
+  -- The sections vanishing on `s i` form an increasing family of submodules.
+  let V : ι → Submodule 𝕜 (Lp F p μ) := fun i ↦
+    { carrier := {η | ∀ᵐ x ∂μ, x ∈ s i → η x = 0}
+      zero_mem' := by filter_upwards [Lp.coeFn_zero F p μ] with x hx _ using hx
+      add_mem' := fun {η η'} (hη : ∀ᵐ x ∂μ, _) (hη' : ∀ᵐ x ∂μ, _) ↦ by
+        filter_upwards [Lp.coeFn_add η η', hη, hη'] with x hx h h' hxs
+        rw [hx, Pi.add_apply, h hxs, h' hxs, add_zero]
+      smul_mem' := fun c η (hη : ∀ᵐ x ∂μ, _) ↦ by
+        filter_upwards [Lp.coeFn_smul c η, hη] with x hx h hxs
+        rw [hx, Pi.smul_apply, h hxs, smul_zero] }
+  have hV : Monotone V := fun i j hij η (hη : ∀ᵐ x ∂μ, _) ↦ by
+    filter_upwards [hη] with x hx hxs using hx (hanti hij hxs)
+  obtain ⟨i, hi⟩ := hS.exists_le_of_le_iSup hV.directed_le fun η hη ↦
+    have ⟨i, hi⟩ := h η hη
+    Submodule.mem_iSup_of_mem (p := V) i hi
+  exact ⟨i, fun η hη ↦ hi hη⟩
 
 namespace ContinuousLinearMap
 
@@ -86,10 +114,10 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone {s : ι → S
         filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := 𝕜) (hs i).compl f] with x hx hxs
         rw [hx, indicator_of_notMem (notMem_compl_iff.2 hxs)])))
   obtain ⟨S, hSV, hS, hfin, Q, hQ⟩ := hD.exists_le_isTopCompl_rightInverse_coprod_of_dense hdense
-  -- A finite-dimensional submodule below the directed supremum lies below one of the `V i`.
-  obtain ⟨_, ⟨i, rfl⟩, hi⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
-    ((Submodule.fg_iff_compact S).1 ((Submodule.fg_iff_finiteDimensional S).2 hfin))
-    (range V) (range_nonempty _) hmono.directed_le.directedOn_range (by rwa [sSup_range])
-  exact ⟨S, hS, hfin, ⟨i, fun η hη ↦ (hmem i η).1 (hi hη)⟩, Q, hQ⟩
+  -- Each section of `S` lies in one of the directed `V i`, so all of them vanish on one `s i`.
+  refine ⟨S, hS, hfin, Submodule.FG.exists_forall_ae_eq_zero_of_antitone
+    ((Submodule.fg_iff_finiteDimensional S).2 hfin) hanti fun η hη ↦ ?_, Q, hQ⟩
+  obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed V hmono.directed_le).1 (hSV hη)
+  exact ⟨i, (hmem i η).1 hi⟩
 
 end ContinuousLinearMap
