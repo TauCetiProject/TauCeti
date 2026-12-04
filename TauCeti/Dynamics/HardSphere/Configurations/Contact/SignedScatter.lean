@@ -66,7 +66,8 @@ theorem mapsTo_contactScatter_signedContact (ε sign : ℝ) (i j : Fin N) :
   intro Z hZ
   obtain ⟨-, hpairs, hsign⟩ := mem_signedContact_iff.1 hZ
   refine mem_signedContact_of_fst_eq (fun k ↦ (contactScatter_fst ε Z k).symm) hZ ?_
-  rw [normalVelocity_contactScatter (isContactMatching_of_contactPairs_eq_singleton hpairs)
+  rw [normalVelocity_contactScatter
+    (isContactMatching_of_subsingleton (hpairs ▸ subsingleton_singleton))
     (hpairs ▸ mem_singleton _)]
   linarith
 

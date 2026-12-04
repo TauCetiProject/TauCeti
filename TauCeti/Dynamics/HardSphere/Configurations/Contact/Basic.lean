@@ -112,17 +112,10 @@ theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
   induction q using Sym2.ind with
   | h i j => simp only [mk_mem_contactPairs, dist_eq_norm, add_sub_add_left_eq_sub]
 
-/-- A configuration with no contacts has a contact matching. -/
-theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V}
-    (h : contactPairs ε Z = ∅) : IsContactMatching ε Z := by
-  rw [IsContactMatching, h]
-  exact Set.pairwise_empty _
-
-/-- A phase point whose only contact pair is `{i, j}` has a contact matching. -/
-theorem isContactMatching_of_contactPairs_eq_singleton {ε : ℝ} {Z : Fin N → X × V} {i j : Fin N}
-    (h : contactPairs ε Z = {s(i, j)}) : IsContactMatching ε Z := by
-  rw [IsContactMatching, h]
-  exact Set.pairwise_singleton _ _
+/-- A configuration with at most one contact pair has a contact matching. -/
+theorem isContactMatching_of_subsingleton {ε : ℝ} {Z : Fin N → X × V}
+    (h : (contactPairs ε Z).Subsingleton) : IsContactMatching ε Z :=
+  h.pairwise _
 
 /-! ### Contact partners -/
 
