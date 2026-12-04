@@ -22,6 +22,8 @@ terms is, since the inverses of its terms are again compatible.
 ## Main definitions
 
 * `PreTilt.equivPerfection`: the ring isomorphism `PreTilt O p ≃+* Perfection (ModP O p) p`.
+* `Perfection.powIndexEquiv`: resampling at multiples of a positive index identifies compatible
+  `p`-power systems with compatible `p^f`-power systems.
 
 ## Main results
 
@@ -57,6 +59,40 @@ namespace Perfection
 
 variable {M : Type*} [CommMonoid M] {p : ℕ}
 
+/-- Restrict a compatible system of `p`-power roots to every `f`-th coordinate. For positive `f`,
+the omitted coordinates are recovered by taking powers of later coordinates. -/
+def powIndexEquiv {f : ℕ} (hf : f ≠ 0) : Perfection M p ≃* Perfection M (p ^ f) := by
+  have hidx (n : ℕ) : n * f = n + n * (f - 1) := by
+    calc
+      n * f = n * (1 + (f - 1)) := by rw [Nat.add_sub_cancel' (Nat.pos_of_ne_zero hf)]
+      _ = n + n * (f - 1) := by rw [Nat.mul_add, mul_one]
+  exact
+    { toFun := fun x ↦ ⟨fun n ↦ coeffMonoidHom M p (n * f) x, fun n ↦ by
+        simp only [Nat.add_mul, one_mul, coeffMonoidHom_pow_p_pow']⟩
+      invFun := fun y ↦ ⟨fun n ↦ coeffMonoidHom M (p ^ f) n y ^ p ^ (n * (f - 1)), fun n ↦ by
+        have h : (n + 1) * (f - 1) + 1 = f + n * (f - 1) := by
+          rw [Nat.add_mul, one_mul, add_assoc, Nat.sub_add_cancel (Nat.pos_of_ne_zero hf), add_comm]
+        simp only
+        rw [← pow_mul, ← pow_succ, h, pow_add, pow_mul, coeffMonoidHom_pow_p']⟩
+      left_inv := fun x ↦ extMonoid fun n ↦ by
+        simp only [coeffMonoidHom_mk, hidx, coeffMonoidHom_pow_p_pow']
+      right_inv := fun y ↦ extMonoid fun n ↦ by
+        simp only [coeffMonoidHom_mk]
+        rw [mul_assoc, mul_comm f (f - 1), ← mul_assoc, pow_mul, hidx, ← pow_mul,
+          mul_comm (n * (f - 1)) f, pow_mul, coeffMonoidHom_pow_p_pow']
+      map_mul' := fun x y ↦ extMonoid fun n ↦ map_mul (coeffMonoidHom M p (n * f)) x y }
+
+@[simp]
+theorem coeffMonoidHom_powIndexEquiv {f : ℕ} (hf : f ≠ 0) (x : Perfection M p) (n : ℕ) :
+    coeffMonoidHom M (p ^ f) n (powIndexEquiv hf x) = coeffMonoidHom M p (n * f) x :=
+  (rfl)
+
+/-- The inverse resampling map recovers each coordinate as a power of a retained coordinate. -/
+theorem coeffMonoidHom_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
+    (x : Perfection M (p ^ f)) (n : ℕ) :
+    coeffMonoidHom M p n ((powIndexEquiv hf).symm x) =
+      coeffMonoidHom M (p ^ f) n x ^ p ^ (n * (f - 1)) :=
+  (rfl)
 /-- **If every element of `M` has a `p`-th root, every coordinate of `Perfection M p` is
 surjective.** -/
 theorem coeffMonoidHom_surjective (h : Function.Surjective fun x : M ↦ x ^ p) (n : ℕ) :
