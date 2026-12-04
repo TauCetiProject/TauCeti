@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.ENNReal.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The weighted Hardy operator and the Muckenhoupt constant
@@ -25,19 +27,29 @@ For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugat
 The constant characterizes the boundedness of the operator: for `1 < p ≤ q < ∞`, `T` is bounded
 from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1).
 
+Every bound `‖T f‖_q ≤ C ‖f‖_p` of the operator dominates the Muckenhoupt constant. For `x > X`,
+`T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so `‖v 1_{(X, ∞)}‖_q ∫ u 1_{(-∞, X]} f ≤ C ‖f‖_p` for every `f`.
+By the duality of `L^p` and `L^{p'}`
+(`AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`), when `C < ∞` and
+`‖v 1_{(X, ∞)}‖_q ≠ 0` this bounds `‖u 1_{(-∞, X]}‖_{p'}` by `C / ‖v 1_{(X, ∞)}‖_q`, which is the
+product bound `‖u 1_{(-∞, X]}‖_{p'} ‖v 1_{(X, ∞)}‖_q ≤ C`. The product bound holds trivially when
+`C = ∞`, and when `‖v 1_{(X, ∞)}‖_q = 0`, where the product is `0`.
+
 ## Main results
 
 * `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def`.
 * `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
   `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
+* `TauCeti.muckenhouptConst_le`: necessity of the Muckenhoupt condition, `A ≤ C` for every bound
+  `‖T f‖_q ≤ C ‖f‖_p` of the operator.
 
 ## References
 
 * D. E. Edmunds, W. D. Evans, *Hardy Operators, Function Spaces and Embeddings*, Springer, 2004,
-  (2.1.5) and Theorem 2.2.1, (2.2.3), p. 12.
+  (2.1.5) and Theorem 2.2.1, (2.2.3), pp. 12–14.
 * A. A. Balinsky, W. D. Evans, R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
-  Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6.
+  Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6, and p. 8.
 -/
 
 public section
@@ -166,5 +178,61 @@ theorem muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q) (hε : 
       exact zero_le
     · rw [hU X hX, hV X hX, hprod X hX]
   · rw [hU 1 one_pos, hV 1 one_pos, hprod 1 one_pos]
+
+/-- For `x > X`, the weighted Hardy operator at `x` is at least `v x ∫_{t ≤ X} u f`; so
+`1_{(X, ∞)} v · ∫ 1_{(-∞, X]} u f ≤ T f` everywhere. -/
+private theorem indicator_mul_lintegral_le_weightedHardyOp (u v f : ℝ → ℝ≥0∞) (X x : ℝ) :
+    (Ioi X).indicator v x * ∫⁻ t, (Iic X).indicator u t * f t ≤ weightedHardyOp u v f x := by
+  by_cases hx : x ∈ Ioi X
+  · have hI : ∫⁻ t, (Iic X).indicator u t * f t = ∫⁻ t in Iic X, u t * f t := by
+      simp_rw [← indicator_mul_left]
+      exact lintegral_indicator measurableSet_Iic _
+    rw [indicator_of_mem hx, weightedHardyOp_def, hI]
+    gcongr
+    exact (mem_Ioi.1 hx).le
+  · rw [indicator_of_notMem hx, zero_mul]
+    exact zero_le
+
+/-- Testing a bound of the weighted Hardy operator on `f`:
+`‖1_{(X, ∞)} v‖_q ∫ 1_{(-∞, X]} u f ≤ C ‖f‖_p`. -/
+private theorem eLpNorm_mul_lintegral_le {u v : ℝ → ℝ≥0∞} (hv : AEMeasurable v) {p q C : ℝ≥0∞}
+    (hC : ∀ f : ℝ → ℝ≥0∞, AEMeasurable f →
+      eLpNorm (weightedHardyOp u v f) q ≤ C * eLpNorm f p)
+    (X : ℝ) {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
+    eLpNorm ((Ioi X).indicator v) q * ∫⁻ t, (Iic X).indicator u t * f t ≤ C * eLpNorm f p := by
+  have hV := (hv.indicator (measurableSet_Ioi (a := X))).aestronglyMeasurable
+  calc eLpNorm ((Ioi X).indicator v) q * ∫⁻ t, (Iic X).indicator u t * f t
+      = eLpNorm (fun x ↦ (∫⁻ t, (Iic X).indicator u t * f t) * (Ioi X).indicator v x) q := by
+        rw [eLpNorm_const_mul_ennreal hV, mul_comm]
+    _ ≤ eLpNorm (weightedHardyOp u v f) q := by
+        refine eLpNorm_mono_eNorm ((hV.aemeasurable.const_mul _).aestronglyMeasurable) fun x ↦ ?_
+        simp only [eNorm_eq_self]
+        rw [mul_comm]
+        exact indicator_mul_lintegral_le_weightedHardyOp u v f X x
+    _ ≤ C * eLpNorm f p := hC f hf
+
+/-- **Necessity of the Muckenhoupt condition**: every bound `‖T f‖_q ≤ C ‖f‖_p` of the weighted
+Hardy operator dominates the Muckenhoupt constant. -/
+theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv : AEMeasurable v)
+    {p p' q : ℝ≥0∞} [p.HolderConjugate p'] {C : ℝ≥0∞}
+    (hC : ∀ f : ℝ → ℝ≥0∞, AEMeasurable f →
+      eLpNorm (weightedHardyOp u v f) q ≤ C * eLpNorm f p) :
+    muckenhouptConst u v p' q ≤ C := by
+  refine muckenhouptConst_le_iff.2 fun X ↦ ?_
+  set U := (Iic X).indicator u
+  set V := (Ioi X).indicator v
+  rcases eq_or_ne C ⊤ with rfl | hCtop
+  · exact le_top
+  rcases eq_or_ne (eLpNorm V q) 0 with hV0 | hV0
+  · rw [hV0, mul_zero]
+    exact zero_le
+  -- Testing the bound gives `∫ U f ≤ (C / ‖V‖_q) ‖f‖_p`; duality turns it into `‖U‖_{p'}`.
+  have hdual : eLpNorm U p' ≤ C / eLpNorm V q := by
+    refine (hu.indicator measurableSet_Iic).eLpNorm_le_of_forall_lintegral_mul_le (p := p)
+      fun f hf hfp ↦ ?_
+    rw [← ENNReal.mul_div_right_comm,
+      ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr (ENNReal.mul_ne_top hCtop hfp)), mul_comm]
+    exact eLpNorm_mul_lintegral_le hv hC X hf
+  rwa [← ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr hCtop)]
 
 end TauCeti

@@ -48,8 +48,9 @@ through the edges of weights `2` and `3` omits the strictly lightest edge leavin
 * `SimpleGraph.totalWeight_deleteEdges_add`, `SimpleGraph.totalWeight_sup_edge`: the weight after
   deleting or adding a single edge.
 * `SimpleGraph.totalWeight_deleteEdges_sup_edge_le`,
-  `SimpleGraph.totalWeight_deleteEdges_sup_edge_lt`: exchanging an edge of a graph for a lighter
-  one does not raise its weight, and lowers it when addition is strictly monotone.
+  `SimpleGraph.totalWeight_deleteEdges_sup_edge_lt`,
+  `SimpleGraph.le_of_totalWeight_le_deleteEdges_sup_edge`: comparing the weights before and after
+  an edge exchange in a finite-edge graph.
 * `SimpleGraph.exists_isMinSpanningForest`: every graph on a finite vertex type has a minimum
   spanning forest.
 * `SimpleGraph.exists_isMinSpanningForest_adj_of_cut`, `SimpleGraph.IsMinSpanningForest.adj_of_cut`:
@@ -93,27 +94,29 @@ theorem totalWeight_eq_sum_edgeFinset (F : SimpleGraph V) [Fintype F.edgeSet] :
 theorem totalWeight_bot : totalWeight w (⊥ : SimpleGraph V) = 0 := by
   simp [totalWeight_def]
 
-variable [Finite V]
-
-/-- Deleting an edge `f` of `F` lowers the weight of `F` by `w f`. -/
-theorem totalWeight_deleteEdges_add {f : Sym2 V} (hf : f ∈ F.edgeSet) :
+/-- Deleting an edge `f` from a finite-edge graph `F` reduces its weight by `w f`. -/
+theorem totalWeight_deleteEdges_add [Finite F.edgeSet] {f : Sym2 V} (hf : f ∈ F.edgeSet) :
     totalWeight w (F.deleteEdges {f}) + w f = totalWeight w F := by
   rw [totalWeight_def, totalWeight_def, edgeSet_deleteEdges, add_comm,
-    ← finsum_mem_insert w (s := F.edgeSet \ {f}) (fun h ↦ h.2 rfl) (Set.toFinite _),
+    ← finsum_mem_insert w (s := F.edgeSet \ {f}) (fun h ↦ h.2 rfl)
+      ((Set.toFinite F.edgeSet).subset Set.sdiff_subset),
     Set.insert_sdiff_singleton, Set.insert_eq_of_mem hf]
 
-/-- Adding the edge `uv` to a graph `H` that does not contain it raises the weight of `H` by
-`w s(u, v)`. -/
-theorem totalWeight_sup_edge (huv : u ≠ v) (h : ¬H.Adj u v) :
+/-- Adding a new edge `uv` to a finite-edge graph `H` adds `w s(u, v)` to its weight. -/
+theorem totalWeight_sup_edge [Finite H.edgeSet] (huv : u ≠ v) (h : ¬H.Adj u v) :
     totalWeight w (H ⊔ edge u v) = totalWeight w H + w s(u, v) := by
   rw [totalWeight_def, totalWeight_def, edgeSet_sup, edgeSet_edge_of_ne huv, Set.union_singleton,
     finsum_mem_insert w ((mem_edgeSet H).not.mpr h) (Set.toFinite _), add_comm]
 
 variable {w}
 
+local instance [Finite F.edgeSet] (s : Set (Sym2 V)) : Finite (F.deleteEdges s).edgeSet :=
+  (Set.toFinite F.edgeSet).subset (edgeSet_mono (deleteEdges_le _))
+
 /-- Exchanging an edge `f` of `F` for an edge `uv` of weight at most `w f` does not raise the weight
 of `F`. -/
-theorem totalWeight_deleteEdges_sup_edge_le [Preorder R] [AddLeftMono R] {f : Sym2 V}
+theorem totalWeight_deleteEdges_sup_edge_le [Finite F.edgeSet] [LE R] [AddLeftMono R]
+    {f : Sym2 V}
     (hf : f ∈ F.edgeSet) (huv : u ≠ v) (h : ¬(F.deleteEdges {f}).Adj u v)
     (hw : w s(u, v) ≤ w f) : totalWeight w (F.deleteEdges {f} ⊔ edge u v) ≤ totalWeight w F := by
   rw [totalWeight_sup_edge w huv h, ← totalWeight_deleteEdges_add w hf]
@@ -121,11 +124,21 @@ theorem totalWeight_deleteEdges_sup_edge_le [Preorder R] [AddLeftMono R] {f : Sy
 
 /-- Exchanging an edge `f` of `F` for an edge `uv` of weight less than `w f` lowers the weight of
 `F`, when addition is strictly monotone. -/
-theorem totalWeight_deleteEdges_sup_edge_lt [Preorder R] [AddLeftStrictMono R] {f : Sym2 V}
+theorem totalWeight_deleteEdges_sup_edge_lt [Finite F.edgeSet] [LT R] [AddLeftStrictMono R]
+    {f : Sym2 V}
     (hf : f ∈ F.edgeSet) (huv : u ≠ v) (h : ¬(F.deleteEdges {f}).Adj u v)
     (hw : w s(u, v) < w f) : totalWeight w (F.deleteEdges {f} ⊔ edge u v) < totalWeight w F := by
   rw [totalWeight_sup_edge w huv h, ← totalWeight_deleteEdges_add w hf]
   exact add_lt_add_right hw _
+
+/-- If addition reflects order and an edge exchange in a finite-edge graph does not lower its
+total weight, the inserted edge weighs at least as much as the deleted edge. -/
+theorem le_of_totalWeight_le_deleteEdges_sup_edge [Finite F.edgeSet] [LE R] [AddLeftReflectLE R]
+    {f : Sym2 V} (hf : f ∈ F.edgeSet) (huv : u ≠ v) (h : ¬(F.deleteEdges {f}).Adj u v)
+    (hw : totalWeight w F ≤ totalWeight w (F.deleteEdges {f} ⊔ edge u v)) :
+    w f ≤ w s(u, v) := by
+  rw [totalWeight_sup_edge w huv h, ← totalWeight_deleteEdges_add w hf] at hw
+  exact le_of_add_le_add_left hw
 
 end Weight
 

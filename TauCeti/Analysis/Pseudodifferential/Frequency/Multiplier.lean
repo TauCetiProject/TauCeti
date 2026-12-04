@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
 
 /-!
@@ -54,6 +55,8 @@ Fourier multiplier `(1 + ‖ζ‖²) ^ (s / 2)`, the Schwartz-space form of
   `TauCeti.quantizeSchwartzValue_fourierMultiplierCLM` for Mathlib's scalar multipliers, which
   are frequency multipliers by `TauCeti.fourierMultiplierCLM_eq_quantizeFrequencyCLM`.
 * `TauCeti.quantizeFrequencyCLM_comp`: frequency multipliers compose by the pointwise product.
+* `TauCeti.quantizeFrequencyCLM_compSubConstCLM`: frequency multipliers commute with translations.
+* `TauCeti.quantizeFrequencyCLM_eq_zero_iff`: `b(D) = 0` exactly when `b = 0`.
 * `TauCeti.quantizeFrequencyCLM_besselWeight`,
   `TauCeti.toTemperedDistribution_quantizeFrequencyCLM_besselPotential`: the Bessel weight
   quantizes to Mathlib's Bessel multiplier and Bessel potential.
@@ -63,6 +66,8 @@ Fourier multiplier `(1 + ‖ζ‖²) ^ (s / 2)`, the Schwartz-space form of
 * `TauCeti.Symbol.quantizeSchwartzValue_ofFrequency_sharp`,
   `TauCeti.Symbol.quantizeSchwartzValue_besselPotential_sharp`: `c(D) ∘ Op(a) = Op(c # a)` and
   `J^s ∘ Op(a) = Op(⟨ξ / 2π⟩ ^ s # a)` for a symbol `a` with compact spatial support.
+* `TauCeti.Symbol.quantizeUniformCLM_ofSchwartzFrequency`: a Schwartz frequency coefficient
+  `f(ξ)` quantizes to `f(D)`.
 * `TauCeti.Symbol.quantizeSchwartzValue_besselPotential` and
   `TauCeti.Symbol.quantizeSchwartzValue_ofInner`: the quantizations of the example symbols.
 * `TauCeti.Symbol.quantizeUniformCLM_comp_quantizeFrequencyCLM`,
@@ -155,6 +160,36 @@ theorem quantizeFrequencyCLM_comp [CompleteSpace U] {c : E → W →L[ℂ] U}
   ext u x
   rw [ContinuousLinearMap.comp_apply, ← quantizeSchwartzValue_comp_snd hc,
     quantizeSchwartzValue_quantizeFrequencyCLM hb, ← quantizeSchwartzValue_comp_snd hcb]
+
+/-- **Frequency multipliers commute with translations**: `b(D)` of the translate `u (· - a)` is
+the translate of `b(D) u`. -/
+theorem quantizeFrequencyCLM_compSubConstCLM (u : 𝓢(E, V)) (a : E) :
+    quantizeFrequencyCLM b (u.compSubConstCLM ℂ a) =
+      (quantizeFrequencyCLM b u).compSubConstCLM ℂ a := by
+  by_cases hb : b.HasTemperateGrowth
+  · apply (fourierEquiv ℂ 𝓢(E, W)).injective
+    ext ζ
+    simp [hb, SchwartzMap.fourier_compSubConstCLM_apply, Circle.smul_def]
+  · simp [quantizeFrequencyCLM_of_not_hasTemperateGrowth hb]
+
+/-- For a coefficient `b` of temperate growth, the frequency multiplier `b(D)` vanishes exactly
+when `b` does. -/
+theorem quantizeFrequencyCLM_eq_zero_iff [CompleteSpace V] (hb : b.HasTemperateGrowth) :
+    quantizeFrequencyCLM b = 0 ↔ b = 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · ext ζ v
+    obtain ⟨c, rfl⟩ : ∃ c, ζ = (2 * π) • c :=
+      ⟨(2 * π)⁻¹ • ζ, (smul_inv_smul₀ (by positivity : (2 * π) ≠ 0) ζ).symm⟩
+    -- Testing on a Schwartz function whose Fourier transform equals `v` at the frequency `c`
+    -- recovers `b(2π c) v`.
+    obtain ⟨ψ, hψ⟩ := SchwartzMap.exists_apply_eq c v
+    have h0 : 𝓕 (quantizeFrequencyCLM b (𝓕⁻ ψ)) c = 0 := by simp [h]
+    rwa [fourier_quantizeFrequencyCLM_apply hb, fourier_fourierInv_eq, hψ] at h0
+  · rintro rfl
+    ext1 u
+    apply (fourierEquiv ℂ 𝓢(E, W)).injective
+    ext ζ
+    simp [hb]
 
 /-- For a scalar coefficient `g(ξ)`, the multiplier `g(D)` is Mathlib's Fourier multiplier with
 the frequency rescaled by `2π`. -/
@@ -291,6 +326,18 @@ theorem quantizeSchwartzValue_ofInner [CompleteSpace V] (v : CoordinateSpace n)
       -Complex.I • ∂_{v} u x := by
   rw [funext (coefficient_ofInner (V := V) v)]
   exact quantizeSchwartzValue_inner_eq_lineDerivOp v u x
+
+/-- The quantization of a Schwartz frequency coefficient `f(ξ)` is the Fourier multiplier `f(D)`,
+as a continuous linear map of Schwartz spaces. -/
+theorem quantizeUniformCLM_ofSchwartzFrequency [CompleteSpace W] (m : ℝ)
+    (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
+    quantizeUniformCLM (ofSchwartzFrequency m f) (isUniform_ofSchwartzFrequency m f) =
+      quantizeFrequencyCLM f := by
+  ext u x
+  rw [quantizeUniformCLM_apply, ← quantizeSchwartzValue_comp_snd f.hasTemperateGrowth]
+  congr 1
+  funext ⟨y, ξ⟩
+  exact coefficient_ofSchwartzFrequency m f y ξ
 
 end Examples
 

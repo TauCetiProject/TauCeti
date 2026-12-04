@@ -32,6 +32,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 
 ## Main results
 
+* `Finset.restrict₂_pair_injective`: a function on a finite set is determined by its
+  restrictions to two subsets that cover it.
 * `Finset.restrict₂_union_ext`: a function on `s ∪ t` is determined by its restrictions.
 * `Finset.restrict₂_extendByZero₂` and `Finset.extendByZero₂_restrict₂`: extension by zero and
   restriction are inverse on the functions vanishing off `s`.
@@ -58,14 +60,21 @@ theorem restrict₂_restrict₂ (hst : s ⊆ t) (htu : t ⊆ u) (f : ∀ i : u, 
     restrict₂ hst (restrict₂ htu f) = restrict₂ (hst.trans htu) f :=
   (rfl)
 
+/-- Restricting to two subsets that cover `u` determines a dependent function on `u`. -/
+theorem restrict₂_pair_injective [DecidableEq ι] (hs : s ⊆ u) (ht : t ⊆ u)
+    (hu : u ⊆ s ∪ t) :
+    Function.Injective (fun f : (i : u) → π i ↦ (restrict₂ hs f, restrict₂ ht f)) := by
+  intro f g h
+  funext i
+  rcases mem_union.mp (hu i.property) with hi | hi
+  · exact congrFun (congrArg Prod.fst h) ⟨i, hi⟩
+  · exact congrFun (congrArg Prod.snd h) ⟨i, hi⟩
+
 /-- A dependent function on `s ∪ t` is determined by its restrictions to `s` and to `t`. -/
 theorem restrict₂_union_ext [DecidableEq ι] {f g : ∀ i : (s ∪ t : Finset ι), π i}
     (hs : restrict₂ subset_union_left f = restrict₂ subset_union_left g)
-    (ht : restrict₂ subset_union_right f = restrict₂ subset_union_right g) : f = g := by
-  funext ⟨i, hi⟩
-  rcases mem_union.1 hi with h | h
-  · exact congr_fun hs ⟨i, h⟩
-  · exact congr_fun ht ⟨i, h⟩
+    (ht : restrict₂ subset_union_right f = restrict₂ subset_union_right g) : f = g :=
+  restrict₂_pair_injective subset_union_left subset_union_right subset_rfl (Prod.ext hs ht)
 
 section ExtendByZero
 

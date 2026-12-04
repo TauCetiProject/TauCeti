@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
 # The signless Laplacian of a graph
@@ -25,9 +28,18 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 ## Main definitions
 
 * `SimpleGraph.signlessLapMatrix`: the signless Laplacian `Q = D + A`.
+* `Sym2.edgeSignlessLapMatrix`: the endpoint indicator outer product over a semiring,
+  with zero contribution on diagonal pairs; see `Sym2.edgeSignlessLapMatrix_mk` for the
+  coordinate-sum formula.
+* `SimpleGraph.signlessLapSpectrum`: the real eigenvalues of `Q` with multiplicity.
 
 ## Main results
 
+* `SimpleGraph.trace_signlessLapMatrix_eq_twice_card_edges`:
+  the trace of `Q` is twice the edge count.
+* `SimpleGraph.card_signlessLapSpectrum`: the spectrum has one entry per vertex.
+* `SimpleGraph.mem_signlessLapSpectrum_iff`: its support is the real matrix spectrum.
+* `SimpleGraph.sum_signlessLapSpectrum`: its sum is twice the edge count.
 * `SimpleGraph.signlessLapMatrix_apply_self`, `SimpleGraph.signlessLapMatrix_apply_of_ne`: the
   entries of `Q`.
 * `SimpleGraph.isSymm_signlessLapMatrix`, `SimpleGraph.isHermitian_signlessLapMatrix`: `Q` is
@@ -41,13 +53,17 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
+* `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the signless Laplacian
+  over an additive commutative monoid with one is the sum of its edge contributions.
+* `Sym2.posSemidef_edgeSignlessLapMatrix`: the signless edge contribution is positive
+  semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.1, p. 1,
-  and the proof of Proposition 1.3.10, p. 8.
+  and §1.3, including the proof of Proposition 1.3.10, p. 8.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer Universitext (2014), introduction to
   Chapter 7, p. 87, and Lemma 7.7, p. 93.
 * D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
@@ -58,9 +74,78 @@ public section
 
 open Finset Matrix
 
+namespace Sym2
+
+variable {V : Type*}
+
+/-- The signless edge contribution is zero on diagonal pairs and has entry one exactly
+ when both indices are endpoints of a nondiagonal pair. -/
+noncomputable def edgeSignlessLapMatrix (e : Sym2 V) (R : Type*) [Zero R] [One R] : Matrix V V R :=
+  open scoped Classical in
+  Matrix.of fun i j ↦ if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then 1 else 0
+
+/-- Entries of the signless edge contribution are guarded endpoint indicators. -/
+@[simp]
+theorem edgeSignlessLapMatrix_apply (e : Sym2 V) (R : Type*) [Zero R] [One R] (i j : V) :
+    e.edgeSignlessLapMatrix R i j =
+      (open scoped Classical in if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then 1 else 0) := by
+  rfl
+
+/-- The signless edge contribution vanishes on diagonal pairs. -/
+@[simp]
+theorem edgeSignlessLapMatrix_of_isDiag {e : Sym2 V} (R : Type*) [Zero R] [One R]
+    (he : e.IsDiag) : e.edgeSignlessLapMatrix R = 0 := by
+  ext i j
+  simp [he]
+
+/-- On a nondiagonal pair, the signless contribution is the outer product of its endpoint
+indicator vector over a multiplicative type with zero and one. -/
+theorem edgeSignlessLapMatrix_of_not_isDiag {e : Sym2 V} (R : Type*) [MulZeroOneClass R]
+    (he : ¬ e.IsDiag) :
+    e.edgeSignlessLapMatrix R =
+      vecMulVec ((e : Set V).indicator (1 : V → R)) ((e : Set V).indicator (1 : V → R)) := by
+  classical
+  ext i j
+  by_cases hi : i ∈ e <;> by_cases hj : j ∈ e <;>
+    simp [he, hi, hj, vecMulVec_apply, SetLike.mem_coe]
+
+/-- At distinct endpoints, the signless edge contribution is the outer product of
+`eₓ + eᵧ` with itself. -/
+@[simp]
+theorem edgeSignlessLapMatrix_mk [DecidableEq V] (R : Type*) [MulZeroOneClass R] [Add R]
+    [Std.LawfulIdentity (· + · : R → R → R) 0]
+    {x y : V} (hxy : x ≠ y) :
+    (s(x, y) : Sym2 V).edgeSignlessLapMatrix R =
+      vecMulVec (Pi.single x 1 + Pi.single y 1) (Pi.single x 1 + Pi.single y 1) := by
+  let : AddZeroClass R :=
+    { zero_add := Std.LawfulLeftIdentity.left_id
+      add_zero := Std.LawfulRightIdentity.right_id }
+  rw [edgeSignlessLapMatrix_of_not_isDiag R (mk_isDiag_iff.not.mpr hxy)]
+  have hind : (s(x, y) : Set V).indicator (1 : V → R) = Pi.single x 1 + Pi.single y 1 := by
+    rw [Sym2.coe_mk, Set.insert_eq]
+    exact (Set.indicator_union_of_disjoint (Set.disjoint_singleton.mpr hxy) (1 : V → R)).trans
+      (by rw [Set.indicator_singleton, Set.indicator_singleton]; rfl)
+  rw [hind]
+
+/-- Every signless edge contribution is positive semidefinite over a star-ordered ring. -/
+theorem posSemidef_edgeSignlessLapMatrix (e : Sym2 V) (R : Type*) [Ring R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] : (e.edgeSignlessLapMatrix R).PosSemidef := by
+  classical
+  induction e using Sym2.ind with | _ x y =>
+    rcases eq_or_ne x y with rfl | hxy
+    · rw [edgeSignlessLapMatrix_of_isDiag R (mk_isDiag_iff.mpr rfl)]
+      exact Matrix.PosSemidef.zero
+    · rw [edgeSignlessLapMatrix_mk R hxy]
+      have h := posSemidef_vecMulVec_self_star (Pi.single x 1 + Pi.single y 1 : V → R)
+      simpa only [star_add, Pi.star_single, star_one] using h
+
+end Sym2
+
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*}
+
+variable [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The signless Laplacian `Q = D + A` of a simple graph: the sum of the degree matrix and the
 adjacency matrix. -/
@@ -71,6 +156,16 @@ def signlessLapMatrix (R : Type*) [AddMonoidWithOne R] : Matrix V V R :=
 theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
+
+/-- The trace of the signless Laplacian is twice the number of edges of `G`. -/
+theorem trace_signlessLapMatrix_eq_twice_card_edges (R : Type*) [NonAssocSemiring R] :
+    (G.signlessLapMatrix R).trace = 2 * (G.edgeFinset.card : R) := by
+  calc
+    (G.signlessLapMatrix R).trace = ((∑ v, G.degree v : ℕ) : R) := by
+      rw [signlessLapMatrix_def, trace_add, trace_adjMatrix, add_zero]
+      rw [degMatrix, trace_diagonal, Nat.cast_sum]
+    _ = 2 * (G.edgeFinset.card : R) := by
+      rw [G.sum_degrees_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
 
 /-- The diagonal of the signless Laplacian is the degree sequence. -/
 @[simp]
@@ -169,6 +264,32 @@ theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
     simp
   · exact sum_eq_zero fun e _ ↦ G.incMatrix_apply_mul_incMatrix_apply_of_not_adj hij ha
 
+/-- The signless Laplacian is the sum of its edge contributions over `G.edgeFinset`. -/
+theorem signlessLapMatrix_eq_sum_edgeSignlessLapMatrix (R : Type*) [AddCommMonoidWithOne R] :
+    G.signlessLapMatrix R = ∑ e ∈ G.edgeFinset, e.edgeSignlessLapMatrix R := by
+  classical
+  have h : G.signlessLapMatrix ℕ = ∑ e ∈ G.edgeFinset, e.edgeSignlessLapMatrix ℕ := by
+    rw [← G.unsignedIncMatrix_mul_transpose]
+    ext i j
+    simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply, Matrix.sum_apply]
+    rw [← sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
+      (fun e ↦ (if i ∈ e then 1 else 0 : ℕ) * (if j ∈ e then 1 else 0))]
+    refine sum_congr rfl fun e he ↦ ?_
+    rw [Sym2.edgeSignlessLapMatrix_of_not_isDiag ℕ (G.not_isDiag_of_mem_edgeFinset he)]
+    simp only [vecMulVec_apply, Set.indicator_apply, Pi.one_apply, SetLike.mem_coe]
+  ext i j
+  calc
+    G.signlessLapMatrix R i j = (G.signlessLapMatrix ℕ i j : R) := by
+      rcases eq_or_ne i j with rfl | hn
+      · simp only [signlessLapMatrix_apply_self, Nat.cast_id]
+      · simp only [signlessLapMatrix_apply_of_ne _ hn, adjMatrix_apply]
+        split_ifs <;> simp
+    _ = _ := by
+      rw [h, Matrix.sum_apply, Matrix.sum_apply, Nat.cast_sum]
+      refine sum_congr rfl fun e _ ↦ ?_
+      simp only [Sym2.edgeSignlessLapMatrix_apply]
+      split_ifs <;> simp
+
 /-- **Sign conjugation.** For a proper `2`-colouring `c` with sign matrix
 `S = diag(if c x then -1 else 1)`, the conjugate `S L S` of the Laplacian is the signless
 Laplacian. -/
@@ -190,5 +311,33 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
       revert hc
       cases c i <;> cases c j <;> simp
     · simp [adjMatrix_apply, ha]
+
+/-- The eigenvalues of the real signless Laplacian of `G`, counted with multiplicity. -/
+noncomputable def signlessLapSpectrum : Multiset ℝ :=
+  (G.signlessLapMatrix ℝ).charpoly.roots
+
+/-- The signless Laplacian spectrum consists of the roots of its characteristic polynomial. -/
+@[simp ←] theorem signlessLapSpectrum_eq_roots_charpoly :
+    G.signlessLapSpectrum = (G.signlessLapMatrix ℝ).charpoly.roots := (rfl)
+
+/-- The signless Laplacian spectrum has one entry for each vertex, counting multiplicity. -/
+@[simp] theorem card_signlessLapSpectrum : G.signlessLapSpectrum.card = Fintype.card V := by
+  rw [G.signlessLapSpectrum_eq_roots_charpoly,
+    ← (G.isHermitian_signlessLapMatrix ℝ).splits_charpoly.natDegree_eq_card_roots,
+    charpoly_natDegree_eq_dim]
+
+/-- Membership in the signless Laplacian eigenvalue multiset is membership in the real matrix
+spectrum. -/
+@[simp] theorem mem_signlessLapSpectrum_iff {μ : ℝ} :
+    μ ∈ G.signlessLapSpectrum ↔ μ ∈ spectrum ℝ (G.signlessLapMatrix ℝ) := by
+  rw [G.signlessLapSpectrum_eq_roots_charpoly, Polynomial.mem_roots (charpoly_monic _).ne_zero,
+    mem_spectrum_iff_isRoot_charpoly]
+
+/-- The signless Laplacian eigenvalues sum to twice the number of edges of `G`. -/
+@[simp] theorem sum_signlessLapSpectrum :
+    G.signlessLapSpectrum.sum = 2 * (G.edgeFinset.card : ℝ) := by
+  rw [G.signlessLapSpectrum_eq_roots_charpoly,
+    ← trace_eq_sum_roots_charpoly_of_splits (G.isHermitian_signlessLapMatrix ℝ).splits_charpoly,
+    G.trace_signlessLapMatrix_eq_twice_card_edges ℝ]
 
 end SimpleGraph

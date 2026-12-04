@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
@@ -130,6 +131,29 @@ theorem linearTensor_flip_map_hom_apply (F : ModCat.{w} C) {G G' : ModCat.{w} C�
     (((additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
       (fun G ↦ (additiveFunctor_iff (tensor.obj G)).2 inferInstance)).map α) F z
 
+/-- For a fixed right module, a map of left modules acts on elements of the tensor product as
+the additive tensor map. -/
+@[simp↓]
+theorem linearTensor_obj_map_hom_apply (G : ModCat.{w} Cᵒᵖ) {F F' : ModCat.{w} C}
+    (f : F ⟶ F') (z : ((linearTensor R).obj G).obj F) :
+    (((linearTensor R).obj G).map f).hom z = (tensor.obj G).map f z := by
+  have h := ConcreteCategory.congr_hom (((linearTensorForgetIso R).hom.app G).naturality f) z
+  have hl : ((linearTensorForgetIso R).hom.app G).app F' (((linearTensor R).obj G).map f z) =
+      (((linearTensor R).obj G).map f).hom z :=
+    linearTensorForgetIso_hom_app_app_apply R G F' _
+  have hr : (tensor.obj G).map f (((linearTensorForgetIso R).hom.app G).app F z) =
+      (tensor.obj G).map f z :=
+    congrArg ((tensor.obj G).map f) (linearTensorForgetIso_hom_app_app_apply R G F z)
+  exact hl.symm.trans (h.trans hr)
+
+/-- On a pure tensor, `(linearTensor R).obj G` maps a morphism of left modules on the second
+factor. -/
+@[simp]
+theorem linearTensor_obj_map_tmul (G : ModCat.{w} Cᵒᵖ) {F F' : ModCat.{w} C}
+    (f : F ⟶ F') (X : C) (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
+    ((linearTensor R).obj G).map f (tmul X x y) = tmul X x (f.hom.app (op X) y) :=
+  (linearTensor_obj_map_hom_apply R G f (tmul X x y)).trans (tensor_obj_map_tmul G f X x y)
+
 /-- A tensor map is monic on the underlying abelian groups exactly when it is monic
 on the scalar-linear tensor products. -/
 theorem mono_tensor_map_iff_mono_linearTensor_map
@@ -197,12 +221,9 @@ instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S :=
     exact (linearTensor_smul S G F r z).symm
 
 /-- The curried tensor bifunctor is linear for the scalar action induced by `C` on its
-right modules. -/
-instance : (linearTensor S (C := C)).Linear S where
-  map_smul α r := by
-    apply NatTrans.ext
-    funext F
-    exact ((linearTensor S).flip.obj F).map_smul r α
+right modules. The flipped bifunctor is linear by `Functor.flip_linear`. -/
+instance : (linearTensor S (C := C)).Linear S :=
+  Functor.flip_linear S (linearTensor S).flip
 
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} {M : ModuleCat.{w} S}
 
