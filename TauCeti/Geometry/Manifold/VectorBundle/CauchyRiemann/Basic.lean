@@ -793,6 +793,20 @@ theorem SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartA
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V _)]
   module
 
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so a one-form is a `(0,1)`-form exactly when `η (i • v) = -(i • η v)` for all `v`. -/
+theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
+    {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} :
+    (ofComplexManifold ℂ M).IsZeroOneForm η ↔ ∀ v : ℂ, η (Complex.I • v) = -(Complex.I • η v) :=
+  isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
+    -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
+    obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
+    have hJ : (ofComplexManifold ℂ M).toEndomorphism x w = Complex.I • w :=
+      ofComplexManifold_apply x w
+    beta_reduce
+    rw [hJ])
+
 namespace SmoothAlmostComplexStructure.IsZeroOneForm
 
 omit [∀ x, IsScalarTower ℝ ℂ (V x)] in

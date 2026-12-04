@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -562,6 +563,25 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+namespace UnitaryGroup
+
+/-- Unitary matrices act isometrically on Euclidean space. This instance is scoped to avoid
+changing the existing action on the unit sphere when importing this module. -/
+scoped instance instIsIsometricSMulEuclideanSpace :
+    IsIsometricSMul (unitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- Both maps act by matrix-vector multiplication, as in `toLinearIsometryEquiv_apply`.
+  isometry_smul A := (toLinearIsometryEquiv A).isometry
+
+/-- Special unitary matrices act isometrically on Euclidean space. Like the unitary instance,
+this is enabled by `open scoped Matrix.UnitaryGroup`. -/
+scoped instance instIsIsometricSMulSpecialEuclideanSpace :
+    IsIsometricSMul (specialUnitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- The subgroup action is the same matrix-vector multiplication as the unitary action.
+  isometry_smul A := (toLinearIsometryEquiv
+    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A)).isometry
+
+end UnitaryGroup
 
 /-- The linear isometry of a unitary matrix sends the standard basis vector `e_j` to the column
 `j` of the matrix. -/

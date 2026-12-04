@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -322,13 +323,22 @@ theorem contDiff_endAnnulusChart (q : Puncture) (a b : ℝ) {n : ℕ∞} :
 private theorem endSign_mul_endAnnulusHeight_mem (q : Puncture) {a b : ℝ} (s : ℝ) :
     q.endSign * endAnnulusHeight q a b s ∈ uIcc a b := by
   rw [endAnnulusHeight, Puncture.endSign_mul_endSign_mul]
-  have h₀ := smoothTransition.nonneg s
-  have h₁ := smoothTransition.le_one s
-  rcases le_total a b with h | h
-  · rw [uIcc_of_le h]
-    constructor <;> nlinarith
-  · rw [uIcc_of_ge h]
-    constructor <;> nlinarith
+  exact add_sub_mul_smoothTransition_mem_uIcc a b s
+
+/-- The end annulus chart of `q` between the heights `a` and `b` lies at heights between `a` and
+`b` on the end `q`. -/
+theorem fst_positiveEndCoord_endAnnulusChart_mem_uIcc (q : Puncture) (a b : ℝ) (y : ℝ × ℝ) :
+    (positiveEndCoord q (endAnnulusChart q a b y)).1 ∈ uIcc a b := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply',
+    fst_positiveEndCoord_endChart]
+  exact endSign_mul_endAnnulusHeight_mem q y.1
+
+/-- The end annulus chart of `q` between heights `a, b ≥ 0` takes values in `S`. -/
+theorem endAnnulusChart_mem_thricePuncturedSphereReal (q : Puncture) {a b : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (y : ℝ × ℝ) : endAnnulusChart q a b y ∈ thricePuncturedSphereReal := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply']
+  exact endChart_mem_thricePuncturedSphereReal
+    ((le_min ha hb).trans (endSign_mul_endAnnulusHeight_mem q y.1).1)
 
 /-- The end annulus chart is the clamped end chart reparametrized in its first variable. -/
 private theorem endAnnulusChart_eq_endClampChart_comp {q : Puncture} {a b : ℝ} (ha : 0 ≤ a)

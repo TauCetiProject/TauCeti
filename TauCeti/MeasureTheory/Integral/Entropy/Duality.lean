@@ -5,93 +5,97 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Bounds.Defs
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # Duality and variational formulas for entropy
 
-For an a.e. nonnegative function `g` with `g` and `g log g` integrable, the entropy
-`Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)` has two variational descriptions.
+For an a.e. nonnegative function `g` such that `g` and `g log g` are integrable, this file
+proves the two variational descriptions of the entropy
+`Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`:
 
-* **Duality.** For a finite nonzero measure, `Ent_μ(g)` is the least upper bound of `∫ U g dμ`
-  over the functions `U` with `∫ exp U dμ = 1` and `U g` integrable. The upper bound is the
-  Fenchel–Young inequality
-  `x U ≤ x log x - x log m - x + m exp U` for `x ≥ 0` and `m > 0`, integrated with
-  `x = g` and `m = ∫ g`; the supremum is approached by `U = log ((g + s) / (∫ g + s μ(univ)))`
-  as `s → 0⁺`, which comes within `s μ(univ)` of `Ent_μ(g)`.
-* **Variational formula.** Under a probability measure, `Ent_μ(g)` is the infimum over `u > 0` of
-  the expected Bregman divergence `∫ (g (log g - log u) - (g - u)) dμ` of `x log x`, attained at
-  `u = ∫ g` when `∫ g > 0`. This file proves the lower bound `Ent_μ(g) ≤ …`, the nonnegativity
-  of the Bregman divergence from `u` to `∫ g`.
+* the **duality formula**: for a finite nonzero measure, `Ent_μ(g)` is the least upper bound of
+  `∫ U g dμ` over the functions `U` with `exp U` and `U g` integrable and `∫ exp U dμ = 1`, and
+  more generally `∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ` for every `W` with `exp W` and
+  `W g` integrable (this inequality only needs `μ ≠ 0`). The supremum is approached by
+  `U = log ((g + s) / (∫ g dμ + s μ(univ)))` as `s → 0⁺`, which comes within `s μ(univ)` of
+  `Ent_μ(g)`;
+* the **variational formula**: for a probability measure,
+  `Ent_μ(g) ≤ ∫ (g (log g - log u) - (g - u)) dμ` for every constant `u > 0`, which is sharp: at
+  `u = ∫ g dμ > 0` the right side equals `Ent_μ(g)`.
 
-## Main results
+Both are the steps through which the entropy method turns bounds on entropies into bounds on
+moment generating functions: the duality formula decouples `∫ W g dμ` into an entropy and a
+logarithmic moment generating function, and the variational formula bounds an entropy by the
+integral of a pointwise nonnegative quantity.
 
-* `MeasureTheory.Measure.integral_mul_le_entropy`: `∫ U g dμ ≤ Ent_μ(g)` whenever
-  `∫ exp U dμ = 1` and `U g` is integrable, for every measure `μ`.
+## Main statements
+
+* `MeasureTheory.Measure.integral_mul_le_entropy_add_mul_log_integral_exp`: the entropy
+  inequality `∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ`.
 * `MeasureTheory.Measure.isLUB_entropy`: the duality formula, for a finite nonzero measure.
-* `MeasureTheory.Measure.entropy_le_integral_mul_log_sub`: the variational formula
-  `Ent_μ(g) ≤ ∫ (g (log g - log u) - (g - u)) dμ` for `u > 0` and a probability measure `μ`.
+* `MeasureTheory.Measure.entropy_le_integral_mul_log_sub`: the variational formula.
 
 ## References
 
-* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
-  Independence*, Oxford University Press, 2013, Theorem 4.13, p. 97, Remark 4.3, p. 98, and
-  Theorem 4.16 and Corollary 4.17, p. 100.
-* R. van Handel, *Probability in High Dimension*, lecture notes, 2016, Lemma 3.15, p. 57.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Theorem 4.13 (p. 97)
+  and Corollary 4.17 (p. 100).
+* R. van Handel, *Probability in High Dimension*, Lemma 3.15 (p. 57).
 -/
 
 public section
 
-open Real
+open MeasureTheory Real
 
 namespace MeasureTheory.Measure
 
-variable {α : Type*} {mα : MeasurableSpace α}
+variable {α : Type*} [MeasurableSpace α]
 
-private theorem integral_mul_log_sub_mul_log_sub (μ : Measure α) {g : α → ℝ}
-    (hgi : Integrable g μ) (hgl : Integrable (fun x ↦ g x * log (g x)) μ) (c : ℝ) :
-    ∫ x, (g x * log (g x) - g x * log c - g x) ∂μ =
-      ∫ x, g x * log (g x) ∂μ - (∫ x, g x ∂μ) * log c - ∫ x, g x ∂μ := by
-  have hi : Integrable (fun x ↦ g x * log (g x) - g x * log c) μ :=
-    hgl.sub (hgi.mul_const _)
-  rw [integral_sub hi hgi, integral_sub hgl (hgi.mul_const _), integral_mul_const]
-
-/-- **Entropy dominates the dual pairing.** If `g` is a.e. nonnegative with `g` and `g log g`
-integrable, then `∫ U g dμ ≤ Ent_μ(g)` for every `U` with `∫ exp U dμ = 1` and `U g` integrable.
-No finiteness of `μ` is needed. -/
-theorem integral_mul_le_entropy (μ : Measure α) {g U : α → ℝ} (hg : 0 ≤ᵐ[μ] g)
-    (hgi : Integrable g μ) (hgl : Integrable (fun x ↦ g x * log (g x)) μ)
-    (hU : ∫ x, exp (U x) ∂μ = 1) (hUg : Integrable (fun x ↦ U x * g x) μ) :
-    ∫ x, U x * g x ∂μ ≤ entropy μ g := by
-  have hUi : Integrable (fun x ↦ exp (U x)) μ :=
-    Integrable.of_integral_ne_zero (by rw [hU]; exact one_ne_zero)
+/-- **The entropy inequality.** For an a.e. nonnegative `g` with `g` and `g log g` integrable
+under a nonzero measure, and every `W` with `exp W` and `W g` integrable,
+`∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ`. -/
+theorem integral_mul_le_entropy_add_mul_log_integral_exp (μ : Measure α) [NeZero μ]
+    {g W : α → ℝ} (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g μ)
+    (hgl : Integrable (fun x ↦ g x * log (g x)) μ)
+    (hW : Integrable (fun x ↦ exp (W x)) μ) (hWg : Integrable (fun x ↦ W x * g x) μ) :
+    ∫ x, W x * g x ∂μ ≤
+      entropy μ g + (∫ x, g x ∂μ) * log (∫ x, exp (W x) ∂μ) := by
   set m := ∫ x, g x ∂μ with hm_def
+  set Z := ∫ x, exp (W x) ∂μ with hZ_def
+  have hZ : 0 < Z := integral_exp_pos hW
   rcases (integral_nonneg_of_ae hg).eq_or_lt with hm | hm
-  · -- If `∫ g = 0`, then `g = 0` almost everywhere and both sides vanish.
-    have hg0 : g =ᵐ[μ] fun _ ↦ 0 := (integral_eq_zero_iff_of_nonneg_ae hg hgi).1 hm.symm
-    rw [entropy_congr_ae μ hg0, entropy_zero, integral_eq_zero_of_ae]
-    filter_upwards [hg0] with x hx
-    simp [hx]
-  -- The Fenchel–Young inequality `g U ≤ g log g - g log m - g + m exp U`.
-  have hpt : ∀ᵐ x ∂μ, U x * g x ≤ g x * log (g x) - g x * log m - g x + m * exp (U x) := by
+  · -- A function with zero mean vanishes a.e., and then both sides are `0`.
+    have h0 : g =ᵐ[μ] 0 := (integral_eq_zero_iff_of_nonneg_ae hg hgi).1 hm.symm
+    have hint : ∫ x, W x * g x ∂μ = 0 :=
+      integral_eq_zero_of_ae (by filter_upwards [h0] with x hx; simp [hx])
+    have hent : entropy μ g = 0 := by rw [entropy_congr_ae μ h0]; exact entropy_zero μ
+    rw [hint, hent, hm_def, ← hm]
+    simp
+  -- The supporting line of `x log x` at `a = (m / Z) exp W` gives
+  -- `W g ≤ g log g + (log Z - log m - 1) g + (m / Z) exp W`.
+  have hpt : ∀ᵐ x ∂μ, W x * g x ≤
+      (g x * log (g x) + (log Z - log m - 1) * g x) + m / Z * exp (W x) := by
     filter_upwards [hg] with x hx
-    have h := mul_log_sub_mul_log_ge (mul_pos hm (exp_pos (U x))) hx
-    rw [log_mul hm.ne' (exp_pos _).ne', log_exp] at h
-    linarith
-  have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x) μ :=
-    (hgl.sub (hgi.mul_const _)).sub hgi
-  have hint : Integrable (fun x ↦ g x * log (g x) - g x * log m - g x + m * exp (U x)) μ :=
-    i₂.add (hUi.const_mul m)
-  refine (integral_mono_ae hUg hint hpt).trans_eq ?_
-  rw [integral_add i₂ (hUi.const_mul m), integral_mul_log_sub_mul_log_sub μ hgi hgl,
-    integral_const_mul, hU, ← hm_def, entropy_def]
+    have ha : 0 < m / Z * exp (W x) := by positivity
+    have h := mul_log_sub_mul_log_ge ha hx
+    rw [log_mul (div_pos hm hZ).ne' (exp_pos _).ne', log_div hm.ne' hZ.ne', log_exp] at h
+    linarith [h]
+  have h1 : Integrable (fun x ↦ (log Z - log m - 1) * g x) μ := hgi.const_mul _
+  have h2 : Integrable (fun x ↦ m / Z * exp (W x)) μ := hW.const_mul _
+  have h12 : Integrable (fun x ↦ g x * log (g x) + (log Z - log m - 1) * g x) μ := hgl.add h1
+  have hb : Integrable (fun x ↦
+      (g x * log (g x) + (log Z - log m - 1) * g x) + m / Z * exp (W x)) μ := h12.add h2
+  refine (integral_mono_ae hWg hb hpt).trans_eq ?_
+  rw [integral_add h12 h2, integral_add hgl h1, integral_const_mul, integral_const_mul, ← hm_def,
+    ← hZ_def, entropy_def, ← hm_def]
+  field_simp
   ring
 
 /-- **The duality formula for entropy.** For a finite nonzero measure `μ` and an a.e. nonnegative
 `g` with `g` and `g log g` integrable, `Ent_μ(g)` is the least upper bound of `∫ U g dμ` over the
-`U` with `exp U` integrable, `∫ exp U dμ = 1` and `U g` integrable. -/
+functions `U` with `exp U` integrable, `∫ exp U dμ = 1` and `U g` integrable. -/
 theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α → ℝ}
     (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g μ) (hgl : Integrable (fun x ↦ g x * log (g x)) μ) :
     IsLUB {r | ∃ U : α → ℝ, Integrable (fun x ↦ exp (U x)) μ ∧
@@ -99,14 +103,14 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
           r = ∫ x, U x * g x ∂μ}
       (entropy μ g) := by
   refine ⟨?_, fun b hb ↦ ?_⟩
-  · rintro r ⟨U, -, hU, hUg, rfl⟩
-    exact integral_mul_le_entropy μ hg hgi hgl hU hUg
+  · rintro _ ⟨U, hU, hU1, hUg, rfl⟩
+    simpa [hU1] using integral_mul_le_entropy_add_mul_log_integral_exp μ hg hgi hgl hU hUg
   set m := ∫ x, g x ∂μ with hm_def
   set c := μ.real Set.univ
   have hm : 0 ≤ m := integral_nonneg_of_ae hg
   have hc : 0 < c := measureReal_univ_pos
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  -- The function `U = log ((g + s) / (m + s c))` with `s c = ε`.
+  -- The admissible function `U = log ((g + s) / (m + s c))` with `s c = ε`.
   set s := ε / c
   have hs : 0 < s := div_pos hε hc
   have hmsc : 0 < m + s * c := by positivity
@@ -136,6 +140,7 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
     (hgs.sub (hgi.mul_const _)).congr hUg.symm, rfl⟩
   rw [integral_congr_ae hUg, integral_sub hgs (hgi.mul_const _), integral_mul_const,
     ← hm_def] at hval
+  -- `Ent_μ(g)` exceeds `∫ U g dμ` by at most `s c = ε`.
   have h₁ := integral_mono_ae hgl hgs
     (by filter_upwards [hg] with x hx using mul_log_le_mul_log_add hx hs.le)
   have h₂ := mul_log_add_le_mul_log_add hm (mul_nonneg hs.le hc.le)
@@ -143,29 +148,24 @@ theorem isLUB_entropy (μ : Measure α) [IsFiniteMeasure μ] [NeZero μ] {g : α
   rw [entropy_def, ← hm_def]
   linarith
 
-/-- **The variational formula for entropy.** For a probability measure `μ`, an a.e. nonnegative
-`g` with `g` and `g log g` integrable, and `u > 0`,
-`Ent_μ(g) ≤ ∫ (g (log g - log u) - (g - u)) dμ`, the expected Bregman divergence of `x log x`
-from `u` to `g`. At `u = ∫ g > 0` the right side is `Ent_μ(g)`. -/
+/-- **The variational formula for entropy.** For an a.e. nonnegative `g` with `g` and `g log g`
+integrable under a probability measure, and every constant `u > 0`,
+`Ent_μ(g) ≤ ∫ (g (log g - log u) - (g - u)) dμ`, the integral of the Bregman divergence of
+`x log x` from `u` to `g`. At `u = ∫ g dμ > 0` the right side is `Ent_μ(g)`. -/
 theorem entropy_le_integral_mul_log_sub (μ : Measure α) [IsProbabilityMeasure μ] {g : α → ℝ}
     (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g μ) (hgl : Integrable (fun x ↦ g x * log (g x)) μ)
     {u : ℝ} (hu : 0 < u) :
     entropy μ g ≤ ∫ x, (g x * (log (g x) - log u) - (g x - u)) ∂μ := by
-  set m := ∫ x, g x ∂μ with hm_def
-  have hm : 0 ≤ m := integral_nonneg_of_ae hg
-  have hrhs : ∫ x, (g x * (log (g x) - log u) - (g x - u)) ∂μ =
-      ∫ x, g x * log (g x) ∂μ - m * log u - m + u := by
-    have i₂ : Integrable (fun x ↦ g x * log (g x) - g x * log u - g x) μ :=
-      (hgl.sub (hgi.mul_const _)).sub hgi
-    have hpt : (fun x ↦ g x * (log (g x) - log u) - (g x - u)) =
-        fun x ↦ g x * log (g x) - g x * log u - g x + u := by
-      ext x
-      ring
-    rw [hpt, integral_add i₂ (integrable_const u), integral_mul_log_sub_mul_log_sub μ hgi hgl,
-      integral_const, probReal_univ, one_smul]
-  -- The Bregman divergence `m log m - m log u - m + u` from `u` to `m` is nonnegative.
-  have hbreg := sub_le_mul_log_sub_mul_log hm hu.le (fun h ↦ absurd h hu.ne')
-  rw [hrhs, entropy_def, ← hm_def]
-  linarith
+  have hfun : (fun x ↦ g x * (log (g x) - log u) - (g x - u)) =
+      fun x ↦ g x * log (g x) - (log u + 1) * g x + u := by
+    ext x
+    ring
+  have h1 : Integrable (fun x ↦ (log u + 1) * g x) μ := hgi.const_mul _
+  have h2 : Integrable (fun x ↦ g x * log (g x) - (log u + 1) * g x) μ := hgl.sub h1
+  rw [hfun, integral_add h2 (integrable_const u), integral_sub hgl h1, integral_const_mul,
+    integral_const, probReal_univ, one_smul, entropy_def]
+  -- The supporting line of `x log x` at `u`, evaluated at the mean.
+  have h := mul_log_sub_mul_log_ge hu (integral_nonneg_of_ae hg)
+  linarith [h]
 
 end MeasureTheory.Measure
