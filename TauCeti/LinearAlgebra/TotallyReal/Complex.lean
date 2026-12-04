@@ -47,6 +47,8 @@ conjugate-linear involution.
   transitively on maximal totally real subspaces.
 * `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_prod`: a direct sum of maximal totally real
   subspaces is maximal totally real in the product of the ambient complex modules.
+* `TauCeti.isMaximalTotallyReal_pi`: the same for the product of a family of maximal totally real
+  subspaces.
 * `LinearMap.isBaseChange_complex_of_isMaximalTotallyReal`: an injective real-linear map onto a
   maximal totally real subspace is a complexification.
 * `LinearMap.conjugationOfMaximalTotallyReal`: the conjugate-linear involution whose fixed locus
@@ -531,6 +533,23 @@ theorem isMaximalTotallyReal_prod
   exact hL.prod hM
 
 end IsMaximalTotallyReal
+
+/-- **A product of maximal totally real subspaces is maximal totally real.** The product
+`Submodule.pi Set.univ L` of a family of maximal totally real subspaces `L i` of complex modules
+`E i` is maximal totally real for multiplication by `i` on `∀ i, E i`. -/
+theorem isMaximalTotallyReal_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] [∀ i, Module ℂ (E i)] [∀ i, IsScalarTower ℝ ℂ (E i)]
+    {L : (i : ι) → Submodule ℝ (E i)}
+    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L i)) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ (∀ i, E i) Complex.I).restrictScalars ℝ)
+      (Submodule.pi Set.univ L) := by
+  -- multiplication by `i` on the product is carried out coordinatewise
+  have h : (LinearMap.lsmul ℂ (∀ i, E i) Complex.I).restrictScalars ℝ =
+      LinearMap.piMap fun i => (LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ := by
+    ext x i
+    simp
+  rw [h]
+  exact IsMaximalTotallyReal.pi hL
 
 variable (E) in
 /-- Multiplication by `i` on a complex module squares to `-1`. -/

@@ -18,7 +18,8 @@ A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f`
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
-(`LinearMap.ker_piMap`, `LinearMap.range_piMap`). This gives the kernel splitting
+(`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
+product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
 `ker (piMap f) ≃ ∀ i, ker (f i)` (`LinearMap.kerPiMapEquiv`) and, over a ring, the cokernel
 splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`LinearMap.cokerPiMapEquiv`),
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
@@ -77,6 +78,14 @@ variable {R : Type*} [Semiring R] {ι : Type*} {M N : ι → Type*} [∀ i, AddC
 
 theorem mem_ker_piMap {x : ∀ i, M i} : x ∈ ker (piMap f) ↔ ∀ i, x i ∈ ker (f i) := by
   simp [funext_iff, Pi.map_apply]
+
+/-- The image of a product of submodules under a coordinatewise map is the product of the
+images. -/
+theorem piMap_map_pi (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map (piMap f) = Submodule.pi Set.univ fun i ↦ (p i).map (f i) :=
+  SetLike.coe_injective <| by
+    simpa only [Submodule.map_coe, coe_piMap, Submodule.coe_pi] using
+      Set.piMap_image_univ_pi (fun i ↦ ⇑(f i)) fun i ↦ (p i : Set (M i))
 
 /-- The kernel of a coordinatewise map is the product of the kernels. -/
 @[simp]
