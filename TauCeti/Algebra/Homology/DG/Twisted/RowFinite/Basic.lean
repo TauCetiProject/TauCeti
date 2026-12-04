@@ -913,6 +913,17 @@ theorem mem_indexRowSupport_iff (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q :
     {y : {y : P // ind y = q}} : y ∈ m.indexRowSupport q x ↔ m.m x y ≠ 0 := by
   simp [indexRowSupport]
 
+/-- An entry outside the row support of a generator vanishes. -/
+theorem m_eq_zero_of_notMem_indexRowSupport (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ}
+    {x : P} {y : {y : P // ind y = q}} (hy : y ∉ m.indexRowSupport q x) : m.m x y = 0 :=
+  not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)
+
+/-- The row support of a generator is contained in any finite set outside which its row
+vanishes. -/
+theorem indexRowSupport_subset (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ} {x : P}
+    {T : Finset {y : P // ind y = q}} (hT : ∀ y ∉ T, m.m x y = 0) : m.indexRowSupport q x ⊆ T :=
+  fun y hy ↦ Classical.byContradiction fun hyT ↦ m.mem_indexRowSupport_iff.1 hy (hT y hyT)
+
 end Basic
 
 section Differential
