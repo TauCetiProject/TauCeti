@@ -11,13 +11,15 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 /-!
 # Parameters for quiver Hecke algebras
 
-For a symmetrizable Cartan datum, `TauCeti.KLR.Parameters` records Rouquier's units and
-bounded lower coefficients over an arbitrary commutative ring. Its polynomial `Q i j`
-vanishes on the diagonal and satisfies `Q i j (u,v) = Q j i (v,u)`. For disconnected
-colours it is the single constant unit, rather than the sum of two copies of that unit.
+For a symmetrizable Cartan datum, `TauCeti.KLR.Parameters` records Rouquier-style units and
+bounded lower coefficients over an arbitrary commutative ring, without imposing homogeneity.
+Its polynomial `Q i j` vanishes on the diagonal and satisfies `Q i j (u,v) = Q j i (v,u)`.
+For disconnected colours it is the single constant unit, rather than the sum of two copies
+of that unit.
 
 The coefficients are indexed only where they occur in the polynomial, so the parameter
-structure carries no unused diagonal or out-of-range data. `Parameters.map` changes the
+structure carries no unused diagonal or out-of-range data. The lower coefficients are ungraded:
+no condition involving the symmetrizer is imposed. `Parameters.map` changes the
 coefficient ring, and `Parameters.ofUnits` gives the family with no lower terms.
 
 ## References
@@ -41,8 +43,21 @@ def edgeDegree (A : SymmetrizableDatum I) (i j : I) : ℕ :=
 theorem edgeDegree_def (A : SymmetrizableDatum I) (i j : I) :
     edgeDegree A i j = (-A.cartan i j).toNat := (rfl)
 
-/-- Rouquier parameters for a fixed Cartan datum: off-diagonal units and bounded lower
-coefficients, symmetric under simultaneous exchange of colours and exponents. -/
+/-- For distinct colours the leading exponent is the negative Cartan entry. -/
+theorem natCast_edgeDegree (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
+    (edgeDegree A i j : ℤ) = -A.cartan i j := by
+  rw [edgeDegree_def]
+  exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.offDiag_nonpos i j h))
+
+@[simp]
+theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
+    edgeDegree A i j = 0 ↔ A.cartan i j = 0 := by
+  have := natCast_edgeDegree A h
+  omega
+
+/-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
+lower coefficients, symmetric under simultaneous exchange of colours and exponents.
+No homogeneity condition is imposed on the lower coefficients. -/
 @[ext]
 structure Parameters (A : SymmetrizableDatum I) (k : Type*) [CommRing k] where
   /-- The leading unit, indexed only by distinct colours. -/
@@ -59,7 +74,7 @@ namespace Parameters
 variable {A : SymmetrizableDatum I} (P : Parameters A k)
 
 /-- The polynomial controlling the square of a crossing of colours `i,j`.
-The variables `0,1` are respectively `u,v`. -/
+The variables `0,1` are respectively `u,v`; the polynomial need not be homogeneous. -/
 noncomputable def Q (i j : I) : MvPolynomial (Fin 2) k := by
   classical
   exact if h : i = j then 0 else
@@ -121,11 +136,9 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
     (P.Q i j).coeff (Finsupp.single 0 (edgeDegree A i j)) = (P.t i j h : k) := by
   classical
   by_cases hz : A.cartan i j = 0
-  · simp [Q_of_cartan_eq_zero P h hz, edgeDegree, hz]
-  have hm : 0 < edgeDegree A i j := by
-    unfold edgeDegree
-    have := A.offDiag_nonpos i j h
-    omega
+  · simp [Q_of_cartan_eq_zero P h hz, (edgeDegree_eq_zero_iff A h).mpr hz]
+  have hm : 0 < edgeDegree A i j :=
+    Nat.pos_of_ne_zero (fun he => hz ((edgeDegree_eq_zero_iff A h).mp he))
   have hleft (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
       Finsupp.single (0 : Fin 2) (edgeDegree A i j) ≠
         Finsupp.single 0 (p : ℕ) + Finsupp.single 1 (q : ℕ) := by
@@ -147,7 +160,7 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
 theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by
   intro hQ
   have hc := P.coeff_Q_leading h
-  simp only [hQ, AddMonoidAlgebra.coeff_zero] at hc
+  simp [hQ] at hc
   exact (Units.ne_zero (P.t i j h)) hc.symm
 
 /-- Change the coefficient ring of a parameter family. -/

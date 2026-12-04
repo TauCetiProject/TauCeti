@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 `(Q i j (u',v) - Q i j (u,v))/(u' - u)` in the three independent variables `u,u',v`.
 It is defined without division, over every commutative ring. To use it on three adjacent
 strands, substitute `u = y_r`, `u' = y_(r+2)`, and `v = y_(r+1)`.
+The parameters are ungraded: the construction does not require `Q` to be homogeneous.
 
 The polynomial vanishes for equal or disconnected colours. If the Cartan entry is `-1`,
 it is the leading scalar `t i j`. In particular this gives braid defects `1` and `-1` for
@@ -37,6 +38,17 @@ variable {I k k' : Type*} [CommRing k] [CommRing k']
 /-- The divided difference of `Q i j` entering the braid defect, in variables `u,u',v`. -/
 noncomputable def braidPolynomial (i j : I) : MvPolynomial (Fin 3) k :=
   firstDividedDifference (P.Q i j)
+
+/-- The braid polynomial is the first divided difference of the parameter polynomial. -/
+theorem braidPolynomial_def (i j : I) :
+    P.braidPolynomial i j = firstDividedDifference (P.Q i j) := (rfl)
+
+/-- The braid polynomial is characterized by its exact-quotient identity. -/
+theorem braidPolynomial_eq_iff (i j : I) {D : MvPolynomial (Fin 3) k} :
+    P.braidPolynomial i j = D ↔
+      (X 1 - X 0) * D = rename ![1, 2] (P.Q i j) - rename ![0, 2] (P.Q i j) := by
+  rw [braidPolynomial_def]
+  exact firstDividedDifference_eq_iff
 
 /-- The defining exact-quotient identity for the braid polynomial. -/
 theorem sub_mul_braidPolynomial (i j : I) :
@@ -80,11 +92,13 @@ theorem braidPolynomial_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
     P.braidPolynomial i j = C (P.t i j (by rintro rfl; simp at hij) : k) := by
   have h : i ≠ j := by rintro rfl; simp at hij
   rw [braidPolynomial_of_cartan_ne_zero P h (by omega)]
+  have hdeg : edgeDegree A i j = 1 := by
+    have := natCast_edgeDegree A h
+    omega
   have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := by
-    have hdeg : edgeDegree A i j = 1 := by simp [edgeDegree_def, hij]
     have := lt_of_lt_of_eq p.isLt hdeg
     omega
-  simp [edgeDegree_def, hij, hp]
+  simp [hdeg, hp]
 
 /-- Braid polynomials commute with change of coefficient ring. -/
 @[simp]
