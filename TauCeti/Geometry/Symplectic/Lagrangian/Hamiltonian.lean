@@ -174,21 +174,21 @@ theorem exists_forall_isExactLagrangianMap_timeSlice_comp_iff_of_hasHamiltonian
   -- The slice of `g` at time `t`, as a `0`-form on `M`, is the function `x ↦ g (x, t)`.
   have hslice : (SmoothForm.mpullback (fun x ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const)
       g).val = RoughForm.ofFunction I fun x ↦ g.val (x, t) 0 := by
-    rw [RoughForm.eq_ofFunction (SmoothForm.mpullback _ _ g).val]
-    congr 1
-    funext x
-    rw [SmoothForm.mpullback_apply]
-    exact congrArg _ (Subsingleton.elim _ _)
+    rw [SmoothForm.coe_mpullback]
+    nth_rw 1 [RoughForm.eq_ofFunction g.val]
+    rw [mpullback_ofFunction]
+    rfl
   have hψθ : mpullback I I ψ θ.val =
       θ.val + mextDeriv (RoughForm.ofFunction I fun x ↦ g.val (x, t) 0) := by
     rw [← SmoothForm.coe_mpullback ψ ψ.contMDiff, hg t, Submodule.coe_add, mextDerivₗ_apply,
       hslice]
   -- `φ_t` changes `θ` by an exact form, so it preserves `σ = -dθ`.
   have hψσ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ := by
+    have hdd : mextDerivₗ I 1 (mextDerivₗ I 0
+        (SmoothForm.mpullback (fun x ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const) g)) = 0 :=
+      LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 0) _
     have hdθ := congrArg (mextDerivₗ I 1) (hg t)
-    rw [SmoothForm.mextDerivₗ_mpullback, map_add, show mextDerivₗ I 1 (mextDerivₗ I 0
-      (SmoothForm.mpullback (fun x ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const) g)) = 0 from
-        LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 0) _, add_zero] at hdθ
+    rw [SmoothForm.mextDerivₗ_mpullback, map_add, hdd, add_zero] at hdθ
     rw [hθ, map_neg, hdθ]
   exact ψ.isExactLagrangianMap_comp_iff hψσ hgt hψθ hf
 
