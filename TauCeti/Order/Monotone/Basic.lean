@@ -38,6 +38,9 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
 
+A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -58,6 +61,8 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
+  with a common lower bound to elements whose infimum is nonzero.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -155,6 +160,14 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
     (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
+
+/-- A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet. -/
+theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [SemilatticeInf β]
+    [OrderBot β] {f : α → β} (hf : Monotone f) (hf₀ : ∀ a, f a ≠ ⊥) {a b : α}
+    (h : ∃ c, c ≤ a ∧ c ≤ b) : f a ⊓ f b ≠ ⊥ := by
+  obtain ⟨c, hca, hcb⟩ := h
+  exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
 
 namespace TauCeti
 

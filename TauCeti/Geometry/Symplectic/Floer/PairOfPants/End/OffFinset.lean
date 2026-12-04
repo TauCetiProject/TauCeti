@@ -37,7 +37,9 @@ such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
   `C^n` in the charts over a set containing an end read through an affine map, and cylindrical on
   that end, have end structures `C^n` in the charts.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart`: structures `C^n` in the charts
-  over `S` and cylindrical on an end have end structures `C^n` in the charts.
+  over `S` and cylindrical on an end have end structures `C^n` in the charts;
+  `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart_add` is the same for a translated
+  end, for structures `C^n` over any set containing one circle of it.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -58,7 +60,7 @@ public section
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
-open TauCeti.Complex (realChart realChart_zero_add_one_mul)
+open TauCeti.Complex (realChart)
 
 namespace TauCeti
 
@@ -119,6 +121,31 @@ theorem contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart {E HM M 
   simp only [comp_apply, endChart_eq_positiveEndChart]
   exact hUq _ (by simp)
 
+/-- **Structures cylindrical on a translated end are as regular as the structures nearby.** Let
+`J(z, x)` be structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M`
+over a set `D₀ ⊆ ℝ × ℝ`. If beyond `T₀` on the end `q` translated by `o` they are end structures
+`J_q(t, x)`, and the circle of that end at some height `s₀ ≥ T₀` lies in `D₀`, then the end
+structures are `C^n` in the charts of `M`. The end structures are those of that circle. -/
+theorem contDiffOn_almostComplexInChartAt_of_endChart_add {E HM M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
+    [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] {n : WithTop ℕ∞}
+    {D₀ : Set (ℝ × ℝ)} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (D₀ ×ˢ (extChartAt I α).target))
+    (q : Puncture) (o : ℝ × ℝ) {T₀ s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
+    (hD₀ : ∀ t, endChart q (q.endSign * s₀, t) + o ∈ D₀)
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target) := by
+  set f : ℝ × ℝ → ℝ × ℝ := fun z ↦ endChart q (q.endSign * s₀, z.2) + o
+  have hfJ : (fun z ↦ J (f z)) = fun z : ℝ × ℝ ↦ Jq z.2 :=
+    funext fun z ↦ funext fun x ↦ hJe _ z.2 x hs₀
+  rw [← hfJ]
+  refine ((hJ α).comp ((((contDiff_endChart q n).comp (contDiff_const.prodMk
+    (contDiff_snd.comp contDiff_fst))).add contDiff_const).prodMk contDiff_snd).contDiffOn
+    (s := univ ×ˢ (extChartAt I α).target) fun w hw ↦ ⟨hD₀ w.1.2, hw.2⟩).congr fun w _ ↦ ?_
+  exact almostComplexInChartAt_comp f w
+
 /-- **Structures cylindrical on an end are as regular as the structures on `S`.** Let `J(z, x)` be
 structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over
 `S = ℂ ∖ {0, 1}` (read in real coordinates). If beyond `T₀` on the end `q` they are end structures
@@ -134,15 +161,12 @@ theorem contDiffOn_almostComplexInChartAt_of_endChart {E HM M : Type*} [NormedAd
     (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x) (α : M) :
     ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
       (univ ×ˢ (extChartAt I α).target) :=
-  -- The end `q` is read through the identity `w ↦ 0 + 1 w`, and lies in `S` beyond the height `0`.
-  contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart (q := q) (c := 0) (a := 1)
-    (T := max T₀ 0) hJ
-    (fun ζ hζ ↦ by
-      rw [realChart_zero_add_one_mul]
-      exact positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right T₀ 0).trans_lt hζ))
-    (fun s t x hs ↦ by
-      rw [realChart_zero_add_one_mul]
-      exact hJe s t x ((le_max_left T₀ 0).trans hs)) α
+  -- The end structures are the structures on the circle `s = max T₀ 0` of the end.
+  contDiffOn_almostComplexInChartAt_of_endChart_add hJ q 0 (le_max_left T₀ 0)
+    (fun t ↦ by
+      rw [add_zero]
+      exact endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc]))
+    (fun s t x hs ↦ by rw [add_zero]; exact hJe s t x hs) α
 
 end Floer
 

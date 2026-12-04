@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
-# Laplacian of a graph complement
+# Basic identities for graph Laplacians
 
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+The trace of the Laplacian is twice the number of edges
+(`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 
@@ -23,6 +26,15 @@ open Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
+theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (G.lapMatrix R).trace = 2 * (G.edgeFinset.card : R) := by
+  rw [lapMatrix, trace_sub, trace_adjMatrix, sub_zero]
+  rw [degMatrix, trace_diagonal, ← Nat.cast_sum]
+  simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+    congrArg (fun n : ℕ => (n : R)) G.sum_degrees_eq_twice_card_edges
 
 /-- The Laplacians of a graph and its complement sum to the vertex count times the identity
 minus the all-ones matrix. -/

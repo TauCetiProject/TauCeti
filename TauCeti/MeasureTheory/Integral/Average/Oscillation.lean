@@ -315,7 +315,7 @@ theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGro
     ((hg.restrict (ball c t)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
       measure_ball_lt_top.ne 0)).trans ?_
   simp only [sub_zero]
-  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity) ht
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x => by positivity) ht.le
     (ball_subset_ball htR)
     (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
       measure_ball_lt_top.ne 0))
@@ -340,7 +340,7 @@ theorem setAverage_norm_sub_setAverage_rpow_le_mul {Y : Type*} [NormedAddCommGro
       subset_rfl measure_ball_lt_top.ne) hγ (c := 0) (by simpa using hrpow t)).trans ?_
   simp only [sub_zero, mul_assoc]
   gcongr
-  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x ↦ by positivity) ht
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x ↦ by positivity) ht.le
     (ball_subset_ball htR) (hrpow R)
 
 open Metric Module in
@@ -385,8 +385,8 @@ theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedA
             _ ≤ _ := norm_add_le _ _
         exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
           (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
-  have hC1 := μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity) hρ hρsub
-    (hrp hHw)
+  have hC1 := μ.setAverage_ball_le_div_pow_mul_setAverage_ball (.of_forall fun x => by positivity)
+    hρ.le hρsub (hrp hHw)
   refine ⟨hA1.trans (by gcongr; exact hB1.trans (by gcongr)),
     setAverage_le_mul_add_of_ae_le (hrp hH) (hrp hHw) (ae_of_all _ fun x => by positivity) ?_⟩
   filter_upwards [hsplit] with x hx
