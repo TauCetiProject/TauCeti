@@ -5,7 +5,10 @@ Authors: Tau Ceti
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuation
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
 
 /-!
@@ -15,6 +18,9 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
 expression on the nonpositive real axis using `Complex.regularizedGaussHGFun` inside the unit disc.
 `Complex.jacobiFunction_eq_Gamma_mul_regularizedGaussHGFun` recovers the untransformed series
 using `Complex.regularizedGaussHGFun_pfaff`.
+`Complex.jacobiFunction_eq_Gamma_mul_mellinBarnesRegularizedGaussHGFun` recovers the
+principal-branch expression (using the Gauss value at the origin) via
+`Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff`.
 `Complex.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
 poles.
 -/
@@ -57,11 +63,36 @@ theorem jacobiFunction_eq_Gamma_mul_regularizedGaussHGFun (α β lam : ℂ) {t :
   have hz : ‖-Real.sinh t ^ 2‖ < 1 := by
     simpa only [norm_neg, ← ofReal_pow, norm_real] using ht
   have htHalf : -Real.sinh t ^ 2 < 1 / 2 := by linarith [sq_nonneg (Real.sinh t)]
-  have hw := Real.norm_div_sub_one_lt_one_of_lt_half htHalf
+  have hw : ‖(-Real.sinh t ^ 2) / ((-Real.sinh t ^ 2) - 1)‖ < 1 := by
+    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using
+      norm_div_sub_one_lt_one_of_re_lt_half (z := ((-Real.sinh t ^ 2 : ℝ) : ℂ))
+        (by rwa [ofReal_re])
   have hpf := regularizedGaussHGFun_pfaff ((α + β + 1 + I * lam) / 2)
     ((α + β + 1 - I * lam) / 2) (α + 1) hz hw
   simp only [ofReal_neg, ofReal_pow] at hpf
   rw [hpf, jacobiFunction_def, mul_left_comm]
+
+/-- The principal-branch expression of DLMF 15.9.11 at any real radius when neither
+upper parameter is a Gamma pole. Use the Gauss value at zero, where the Mellin–Barnes
+contour formula does not apply. -/
+theorem jacobiFunction_eq_Gamma_mul_mellinBarnesRegularizedGaussHGFun
+    (α β lam : ℂ) (t : ℝ)
+    (ha : ∀ k : ℕ, (α + β + 1 + I * lam) / 2 ≠ -k)
+    (hb : ∀ k : ℕ, (α + β + 1 - I * lam) / 2 ≠ -k) :
+    jacobiFunction α β lam t = Gamma (α + 1) *
+      (if t = 0 then (Gamma (α + 1))⁻¹ else mellinBarnesRegularizedGaussHGFun
+        ((α + β + 1 + I * lam) / 2) ((α + β + 1 - I * lam) / 2) (α + 1)
+        (-(Real.sinh t : ℂ) ^ 2)) := by
+  by_cases ht : t = 0
+  · subst t
+    simp only [jacobiFunction_def, Real.sinh_zero, ofReal_zero, zero_pow (by decide : 2 ≠ 0),
+      neg_zero, sub_zero, one_cpow, zero_div, regularizedGaussHGFun_zero, one_mul, ite_true]
+  rw [ite_eq_right ht]
+  have hs : Real.sinh t ≠ 0 := Iff.mpr Real.sinh_ne_zero ht
+  have hz : (-(Real.sinh t : ℂ) ^ 2).re < 0 := by
+    simpa only [← ofReal_pow, ← ofReal_neg, ofReal_re, neg_lt_zero] using sq_pos_of_ne_zero hs
+  rw [mellinBarnesRegularizedGaussHGFun_eq_pfaff (α + 1) ha hb hz, jacobiFunction_def,
+    mul_left_comm]
 
 /-- The Jacobi function is normalized to `1` at the origin when `α + 1` is not a Gamma pole.
 The proof adapts lean-SFVK’s `SFVK.RankOne.jacobiFunction_zero`. -/

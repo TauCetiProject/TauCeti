@@ -5,29 +5,26 @@ Authors: Tau Ceti
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuation
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
 # Pfaff’s transformation
 
-`Real.norm_div_sub_one_lt_one_of_lt_half` bounds the transformed argument.
 `Complex.integral_eulerIntegrand_pfaff` reflects the variable in the Euler integral, and
 `Complex.eulerIntegral_pfaff` gives the normalized identity.
 `Complex.regularizedGaussHGFun_pfaff` transfers this identity to the Gauss series using
 analyticity in its parameters.
+`Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff` continues the identity to the left half-plane.
 -/
 
 public section
 
-open Set
+open Filter Set
 open scoped Topology
-
-/-- The real Pfaff argument belongs to the unit disc when `z < 1 / 2`. -/
-theorem Real.norm_div_sub_one_lt_one_of_lt_half {z : ℝ} (hz : z < 1 / 2) : ‖z / (z - 1)‖ < 1 := by
-  have hsub : z - 1 < 0 := by linarith
-  rw [Real.norm_eq_abs, abs_div, abs_of_neg hsub, div_lt_one (neg_pos.mpr hsub), abs_lt]
-  constructor <;> linarith
 
 namespace Complex
 
@@ -102,5 +99,43 @@ theorem regularizedGaussHGFun_pfaff (a b c : ℂ) {z : ℝ} (hz : ‖z‖ < 1)
       regularizedGaussHGFun_eq_eulerIntegral a hcb hbc hwC] using
       eulerIntegral_pfaff a p.1 p.2 (abs_lt.mp (Real.norm_eq_abs z ▸ hz)).2)
   exact congrFun heq (b, c)
+
+/-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Barnes continuation in the
+left half-plane, away from the upper-parameter Gamma poles. -/
+theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : ℂ}
+    (ha : ∀ k : ℕ, a ≠ -k) (hb : ∀ k : ℕ, b ≠ -k) (hz : z.re < 0) :
+    mellinBarnesRegularizedGaussHGFun a b c z =
+      (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) := by
+  let U : Set ℂ := {w | w.re < 0}
+  have hslit {w : ℂ} (hw : w.re < 0) : -w ∈ slitPlane :=
+    .inl (by simpa only [neg_re, neg_pos] using hw)
+  have hF : AnalyticOnNhd ℂ (mellinBarnesRegularizedGaussHGFun a b c) U :=
+    fun w hw => analyticAt_const.mellinBarnesRegularizedGaussHGFun
+      analyticAt_const analyticAt_const analyticAt_id ha hb (hslit hw)
+  have hG : DifferentiableOn ℂ (fun w : ℂ => (1 - w) ^ (-a) *
+      regularizedGaussHGFun a (c - b) c (w / (w - 1))) U := by
+    intro w (hw : w.re < 0)
+    have hne : w ≠ 1 := by rintro rfl; norm_num at hw
+    have hp : 1 - w ∈ slitPlane := .inl (by rw [sub_re, one_re]; linarith)
+    have hnorm := norm_div_sub_one_lt_one_of_re_lt_half (z := w) (by linarith)
+    have hbase : DifferentiableAt ℂ (fun x : ℂ => 1 - x) w := by fun_prop
+    exact (hbase.cpow_const hp).differentiableWithinAt.mul
+      ((analyticAt_const.regularizedGaussHGFun analyticAt_const analyticAt_const
+        (analyticAt_id.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hne))
+        hnorm).differentiableAt.differentiableWithinAt)
+  refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG
+    (isOpen_lt continuous_re continuous_const) (convex_halfSpace_re_lt 0).isPreconnected
+    (t₀ := (-1 / 2 : ℝ)) (by norm_num [U]) ?_ hz
+  have hI : ∀ᶠ x : ℝ in 𝓝 (-1 / 2), x ∈ Ioo (-1 : ℝ) 0 :=
+    Ioo_mem_nhds (by norm_num) (by norm_num)
+  refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
+  have hx₁ : ‖x‖ < 1 := by rw [Real.norm_eq_abs, abs_of_neg hx.2]; linarith [hx.1]
+  have hwC := norm_div_sub_one_lt_one_of_re_lt_half (z := (x : ℂ))
+    (by rw [ofReal_re]; linarith [hx.2])
+  have hw : ‖x / (x - 1)‖ < 1 := by
+    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using hwC
+  rw [← regularizedGaussHGFun_eq_mellinBarnesRegularizedGaussHGFun c ha hb
+    (by simpa only [norm_real] using hx₁) (hslit (by rw [ofReal_re]; exact hx.2))]
+  exact regularizedGaussHGFun_pfaff a b c hx₁ hw
 
 end Complex
