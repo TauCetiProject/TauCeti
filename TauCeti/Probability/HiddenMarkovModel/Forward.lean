@@ -38,11 +38,14 @@ space the recursion is a product of matrices (`forward_eq_vecMul`, `likelihood_e
   state paths ending in the given state.
 * `TauCeti.HMM.likelihood_eq_tsum`: the likelihood is the sum of the joint density over all state
   paths.
+* `TauCeti.HMM.forward_le_likelihood`: the forward variable at a time is at most the likelihood
+  at that time.
 * `TauCeti.HMM.forward_succ_le`: the forward variable at time `t + 1` is at most the likelihood at
   time `t` times the emission density, so it is finite wherever that likelihood is.
 * `TauCeti.HMM.likelihood_ne_top_of_bddAbove`, `TauCeti.HMM.likelihood_ne_top`: the likelihood is
   finite when the emission densities at the observations are bounded over the states, in
-  particular on a finite state space.
+  particular on a finite state space, where the forward variable is finite too
+  (`TauCeti.HMM.forward_ne_top`).
 * `TauCeti.HMM.likelihood_eq_matrix`: on a finite state space the likelihood is the product of the
   row vector of initial weights, one matrix `A * D (y (t + 1))` per time step, and the all-ones
   column vector, where `A` is the transition matrix and `D v` the diagonal matrix of the emission
@@ -146,6 +149,11 @@ theorem likelihood_eq_tsum (y : ℕ → Y) (n : ℕ) :
 theorem forward_zero_le (y : ℕ → Y) (s : S) : M.forward y 0 s ≤ M.dens s (y 0) := by
   simpa using mul_le_of_le_one_left (by positivity) (M.init.coe_le_one s)
 
+/-- The forward variable at time `t` is at most the likelihood at time `t`. -/
+theorem forward_le_likelihood (y : ℕ → Y) (t : ℕ) (s : S) :
+    M.forward y t s ≤ M.likelihood y t :=
+  le_tsum _ s
+
 /-- The forward variable at time `t + 1` is at most the likelihood at time `t` times the emission
 density at the observation at time `t + 1`. -/
 theorem forward_succ_le (y : ℕ → Y) (t : ℕ) (s' : S) :
@@ -191,8 +199,14 @@ theorem likelihood_ne_top_of_bddAbove {y : ℕ → Y} {n : ℕ}
           simp_rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one, likelihood]
 
 /-- On a finite state space the likelihood is finite. -/
+@[aesop (rule_sets := [finiteness]) safe apply]
 theorem likelihood_ne_top [Finite S] (y : ℕ → Y) (n : ℕ) : M.likelihood y n ≠ ∞ :=
   M.likelihood_ne_top_of_bddAbove fun _ _ ↦ (Set.finite_range _).bddAbove
+
+/-- On a finite state space the forward variable is finite. -/
+@[aesop (rule_sets := [finiteness]) safe apply]
+theorem forward_ne_top [Finite S] (y : ℕ → Y) (t : ℕ) (s : S) : M.forward y t s ≠ ∞ :=
+  ne_top_of_le_ne_top (M.likelihood_ne_top y t) (M.forward_le_likelihood y t s)
 
 /-! ### Measurability -/
 
