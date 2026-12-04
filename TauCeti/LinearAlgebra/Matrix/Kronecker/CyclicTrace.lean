@@ -112,11 +112,11 @@ theorem trace_permMatrixHom_finRotate_mul_kroneckerPi {k : ℕ} [NeZero k]
   rw [diag_apply, mul_permMatrixHom_apply, kroneckerPi_apply]
   rfl
 
-/-- If `ω : H → H` satisfies `ω^[k] δ = δ` (`k ≠ 0`), then for any matrix-valued function
+/-- If `ω : H → H` satisfies `ω^[k] δ = δ`, then for any matrix-valued function
 `G : H → Matrix κ κ R`, the cyclic-shift permutation matrix intertwines
 `kroneckerPi (fun t : Fin k ↦ G (ω^[t] δ))` with
 `kroneckerPi (fun t : Fin k ↦ G (ω^[t] (ω δ)))`. -/
-theorem permMatrixHom_finRotate_mul_kroneckerPi_iterate {H : Type*} {k : ℕ} [NeZero k]
+theorem permMatrixHom_finRotate_mul_kroneckerPi_iterate {H : Type*} {k : ℕ}
     (ω : H → H) (G : H → Matrix κ κ R) {δ : H} (hω : ω^[k] δ = δ) :
     permMatrixHom (R := R) (Equiv.piCongrLeft' (fun _ ↦ κ) (finRotate k).symm) *
         kroneckerPi (fun t : Fin k ↦ G (ω^[t] δ)) =
@@ -125,12 +125,14 @@ theorem permMatrixHom_finRotate_mul_kroneckerPi_iterate {H : Type*} {k : ℕ} [N
   rw [permMatrixHom_piCongrLeft'_mul_kroneckerPi]
   congr 2
   funext t
-  simp only [Function.comp_apply]
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne k)
-  refine Fin.lastCases ?_ (fun i ↦ ?_) t
-  · simp only [finRotate_last, Fin.val_zero, Function.iterate_zero_apply, Fin.val_last,
-      ← Function.iterate_succ_apply, hω]
-  · simp [Function.iterate_succ_apply]
+  cases k with
+  | zero => exact t.elim0
+  | succ m =>
+    simp only [Function.comp_apply]
+    refine Fin.lastCases ?_ (fun i ↦ ?_) t
+    · simp only [finRotate_last, Fin.val_zero, Function.iterate_zero_apply, Fin.val_last,
+        ← Function.iterate_succ_apply, hω]
+    · simp [Function.iterate_succ_apply]
 
 /-- **Twisted-norm Kronecker trace identity.** For `k ≠ 0`, a monoid endomorphism `ω : H →* H`,
 and a monoid homomorphism `G` into `Matrix κ κ R`, the trace of the cyclic-shift permutation
