@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.Algebra.Order.Ring.Multiset
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 /-!
@@ -165,54 +166,23 @@ theorem div_two_le_realPlaceMultiplicityNeg (n : ℕ) (w : ℤ) (δ : ℤˣ) :
     n / 2 ≤ realPlaceMultiplicityNeg n w δ :=
   Nat.le_add_right _ _
 
-end Multiplicity
-
-/-! ### Hodge multisets symmetric about `w / 2` -/
-
-section Symmetric
-
 variable {w : ℤ} {H : Multiset ℤ}
 
-/-- In a multiset symmetric under `h ↦ w - h`, reflection in `w / 2` maps the elements below
-`w / 2` onto those above it. -/
-private theorem filter_lt_two_mul_of_map_sub_eq (hH : H.map (w - ·) = H) :
-    H.filter (w < 2 * ·) = (H.filter (2 * · < w)).map (w - ·) := by
-  conv_lhs => rw [← hH]
-  rw [Multiset.filter_map]
-  congr 1
-  exact Multiset.filter_congr fun h _ ↦ ⟨fun _ ↦ by simp only [Function.comp_apply] at *; omega,
-    fun _ ↦ by simp only [Function.comp_apply] at *; omega⟩
+/-- If `H` is symmetric under `h ↦ w - h`, as purity forces at a real place, the number of
+`h ∈ H` below `w / 2` is at most `d_+`. -/
+theorem countP_lt_le_realPlaceMultiplicityPos (δ : ℤˣ) (hH : H.map (w - ·) = H) :
+    H.countP (2 * · < w) ≤ realPlaceMultiplicityPos (Multiset.card H) w δ :=
+  le_trans (by have := H.two_mul_countP_lt_le_card_of_map_sub_eq hH; omega)
+    (div_two_le_realPlaceMultiplicityPos _ w δ)
 
-/-- A multiset symmetric under `h ↦ w - h` has as many elements below `w / 2` as above it. -/
-private theorem countP_lt_two_mul_eq_of_map_sub_eq (hH : H.map (w - ·) = H) :
-    H.countP (w < 2 * ·) = H.countP (2 * · < w) := by
-  rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter,
-    filter_lt_two_mul_of_map_sub_eq hH, Multiset.card_map]
+/-- If `H` is symmetric under `h ↦ w - h`, as purity forces at a real place, the number of
+`h ∈ H` below `w / 2` is at most `d_-`. -/
+theorem countP_lt_le_realPlaceMultiplicityNeg (δ : ℤˣ) (hH : H.map (w - ·) = H) :
+    H.countP (2 * · < w) ≤ realPlaceMultiplicityNeg (Multiset.card H) w δ :=
+  le_trans (by have := H.two_mul_countP_lt_le_card_of_map_sub_eq hH; omega)
+    (div_two_le_realPlaceMultiplicityNeg _ w δ)
 
-/-- A multiset symmetric under `h ↦ w - h` has at most half of its elements below `w / 2`. -/
-private theorem two_mul_countP_lt_le_card_of_map_sub_eq (hH : H.map (w - ·) = H) :
-    2 * H.countP (2 * · < w) ≤ Multiset.card H := by
-  have hle : H.countP (w < 2 * ·) ≤ H.countP (fun h ↦ ¬2 * h < w) := by
-    simp only [Multiset.countP_eq_card_filter]
-    exact Multiset.card_le_card (Multiset.monotone_filter_right H fun h (hh : w < 2 * h) ↦ by
-      omega)
-  have := Multiset.card_eq_countP_add_countP (2 * · < w) H
-  rw [countP_lt_two_mul_eq_of_map_sub_eq hH] at hle
-  omega
-
-/-- Over a multiset, a function vanishing at `w / 2` sums to its sums below and above `w / 2`. -/
-private theorem sum_map_eq_filter_lt_add_filter_lt {M : Type*} [AddCommMonoid M] (w : ℤ)
-    {f : ℤ → M} (hf : ∀ h, 2 * h = w → f h = 0) (H : Multiset ℤ) :
-    (H.map f).sum = ((H.filter (2 * · < w)).map f).sum + ((H.filter (w < 2 * ·)).map f).sum := by
-  induction H using Multiset.induction_on with
-  | empty => simp
-  | cons h H ih =>
-    rcases lt_trichotomy (2 * h) w with hh | hh | hh
-    · simp [hh, hh.not_gt, ih, add_assoc]
-    · simp [hh, hf h hh, ih]
-    · simp [hh, hh.not_gt, ih, add_left_comm]
-
-end Symmetric
+end Multiplicity
 
 /-! ### The archimedean factors -/
 
@@ -233,7 +203,9 @@ and complex conjugation of determinant `δ`:
 where `d_±` are `realPlaceMultiplicityPos` and `realPlaceMultiplicityNeg` and `a` is the number
 of `h ∈ H` with `2h < w`.
 
-By purity `H` is symmetric under `h ↦ w - h`, so `a ≤ d_±`, and this is the cancelled form of the
+By purity `H` is symmetric under `h ↦ w - h`, so `a ≤ d_±`
+(`TauCeti.LFunctions.countP_lt_le_realPlaceMultiplicityPos` and
+`TauCeti.LFunctions.countP_lt_le_realPlaceMultiplicityNeg`), and this is the cancelled form of the
 quotient of BLGGT §5.1 (`TauCeti.LFunctions.realPlaceGammaFactor_eq_mul_prod_div`). -/
 def realPlaceGammaFactor (w : ℤ) (δ : ℤˣ) (H : Multiset ℤ) (s : ℂ) : ℂ :=
   Gammaℝ (s - w / 2) ^ (realPlaceMultiplicityPos (Multiset.card H) w δ - H.countP (2 * · < w)) *
@@ -326,23 +298,22 @@ theorem realPlaceGammaFactor_eq_mul_prod_div {w : ℤ} (δ : ℤˣ) (hH : H.map 
       Gammaℝ (s - w / 2) ^ realPlaceMultiplicityPos (Multiset.card H) w δ *
         Gammaℝ (s + 1 - w / 2) ^ realPlaceMultiplicityNeg (Multiset.card H) w δ *
         ((H.filter (2 * · < w)).map fun h : ℤ ↦ Gammaℂ (s - h) / Gammaℂ (s - w / 2)).prod := by
-  have ha := two_mul_countP_lt_le_card_of_map_sub_eq hH
-  have hpos : H.countP (2 * · < w) ≤ realPlaceMultiplicityPos (Multiset.card H) w δ :=
-    le_trans (by omega) (div_two_le_realPlaceMultiplicityPos _ w δ)
-  have hneg : H.countP (2 * · < w) ≤ realPlaceMultiplicityNeg (Multiset.card H) w δ :=
-    le_trans (by omega) (div_two_le_realPlaceMultiplicityNeg _ w δ)
+  -- The quotient product is `P / Γ_ℂ(s - w/2) ^ a`, with `P` the product of the `Γ_ℂ(s - h)`.
+  have hq : ((H.filter (2 * · < w)).map fun h : ℤ ↦ Gammaℂ (s - h) / Gammaℂ (s - w / 2)).prod =
+      ((H.filter (2 * · < w)).map fun h : ℤ ↦ Gammaℂ (s - h)).prod /
+        Gammaℂ (s - w / 2) ^ H.countP (2 * · < w) := by
+    simp only [Multiset.prod_map_div, Multiset.map_const', Multiset.prod_replicate,
+      Multiset.countP_eq_card_filter]
   -- `Γ_ℂ(s - w/2) = Γ_ℝ(s - w/2) Γ_ℝ(s + 1 - w/2)` cancels against `a` copies of each factor.
-  obtain ⟨A, hA⟩ : ∃ A, Gammaℝ (s - w / 2) = A := ⟨_, rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B, Gammaℝ (s + 1 - w / 2) = B := ⟨_, rfl⟩
-  have hG : Gammaℂ (s - w / 2) = A * B := by
-    rw [← hA, ← hB, ← Gammaℝ_mul_Gammaℝ_add_one, add_sub_right_comm]
+  have hG : Gammaℂ (s - w / 2) = Gammaℝ (s - w / 2) * Gammaℝ (s + 1 - w / 2) := by
+    rw [← Gammaℝ_mul_Gammaℝ_add_one, add_sub_right_comm]
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (countP_lt_le_realPlaceMultiplicityPos δ hH)
+  obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_le (countP_lt_le_realPlaceMultiplicityNeg δ hH)
   rw [hG] at hs
-  rw [Multiset.prod_map_div, Multiset.map_const', Multiset.prod_replicate,
-    ← Multiset.countP_eq_card_filter, realPlaceGammaFactor_def, hA, hB, hG,
-    ← pow_sub_mul_pow A hpos, ← pow_sub_mul_pow B hneg]
-  generalize ((H.filter (2 * · < w)).map fun h : ℤ ↦ Gammaℂ (s - h)).prod = P
-  have hA0 : A ≠ 0 := left_ne_zero_of_mul hs
-  have hB0 : B ≠ 0 := right_ne_zero_of_mul hs
+  rw [realPlaceGammaFactor_def, hq, hG, hk, hl, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
+  generalize Gammaℝ (s - w / 2) = A, Gammaℝ (s + 1 - w / 2) = B at hs ⊢
+  have hA0 := left_ne_zero_of_mul hs
+  have hB0 := right_ne_zero_of_mul hs
   field_simp
   ring
 
@@ -363,11 +334,9 @@ theorem realPlaceGammaFactor_ne_zero {w : ℤ} (δ : ℤˣ) (H : Multiset ℤ)
   rw [realPlaceGammaFactor_def]
   refine mul_ne_zero (mul_ne_zero (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos ?_))
     (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos ?_))) (Multiset.prod_ne_zero fun h0 ↦ ?_)
-  · simp only [sub_re, div_re]
-    norm_num
+  · rw [sub_re, div_ofNat_re, intCast_re]
     linarith
-  · simp only [sub_re, add_re, one_re, div_re]
-    norm_num
+  · rw [sub_re, add_re, one_re, div_ofNat_re, intCast_re]
     linarith
   · obtain ⟨h, hmem, hh⟩ := Multiset.mem_map.1 h0
     refine Gammaℂ_ne_zero_of_re_pos ?_ hh
@@ -421,6 +390,44 @@ theorem realPlaceRootNumber_def (w : ℤ) (δ : ℤˣ) (H : Multiset ℤ) :
     realPlaceRootNumber w δ H = I ^ realPlaceRootExponent w δ H :=
   (rfl)
 
+@[simp]
+theorem complexPlaceRootExponent_zero (w : ℤ) : complexPlaceRootExponent w 0 = 0 := by
+  simp [complexPlaceRootExponent_def]
+
+@[simp]
+theorem complexPlaceRootExponent_cons (w h : ℤ) (H : Multiset ℤ) :
+    complexPlaceRootExponent w (h ::ₘ H) = (2 * h - w).natAbs + complexPlaceRootExponent w H := by
+  simp [complexPlaceRootExponent_def]
+
+/-- The root-number exponent of a direct sum of systems is the sum of their exponents. -/
+theorem complexPlaceRootExponent_add (w : ℤ) (H₁ H₂ : Multiset ℤ) :
+    complexPlaceRootExponent w (H₁ + H₂) =
+      complexPlaceRootExponent w H₁ + complexPlaceRootExponent w H₂ := by
+  simp [complexPlaceRootExponent_def]
+
+@[simp]
+theorem complexPlaceRootNumber_zero (w : ℤ) : complexPlaceRootNumber w 0 = 1 := by
+  simp [complexPlaceRootNumber_def]
+
+@[simp]
+theorem complexPlaceRootNumber_cons (w h : ℤ) (H : Multiset ℤ) :
+    complexPlaceRootNumber w (h ::ₘ H) = I ^ (2 * h - w).natAbs * complexPlaceRootNumber w H := by
+  simp [complexPlaceRootNumber_def, pow_add]
+
+/-- The root number of a direct sum of systems is the product of their root numbers. -/
+theorem complexPlaceRootNumber_add (w : ℤ) (H₁ H₂ : Multiset ℤ) :
+    complexPlaceRootNumber w (H₁ + H₂) =
+      complexPlaceRootNumber w H₁ * complexPlaceRootNumber w H₂ := by
+  simp [complexPlaceRootNumber_def, complexPlaceRootExponent_add, pow_add]
+
+@[simp]
+theorem realPlaceRootExponent_zero (w : ℤ) (δ : ℤˣ) : realPlaceRootExponent w δ 0 = 0 := by
+  simp [realPlaceRootExponent_def, realPlaceMultiplicityNeg_def]
+
+@[simp]
+theorem realPlaceRootNumber_zero (w : ℤ) (δ : ℤˣ) : realPlaceRootNumber w δ 0 = 1 := by
+  simp [realPlaceRootNumber_def]
+
 /-- The exponent of the root number at a complex place is BLGGT's
 `Σ_{h ∈ H} |h - w/2| + Σ_{h ∈ w - H} |h - w/2|`. -/
 theorem cast_complexPlaceRootExponent (w : ℤ) (H : Multiset ℤ) :
@@ -441,10 +448,11 @@ BLGGT's `d_- + Σ_{h ∈ H} |h - w/2|`. -/
 theorem cast_realPlaceRootExponent {w : ℤ} (δ : ℤˣ) (hH : H.map (w - ·) = H) :
     (realPlaceRootExponent w δ H : ℚ) = realPlaceMultiplicityNeg (Multiset.card H) w δ +
       (H.map fun h : ℤ ↦ |(h : ℚ) - w / 2|).sum := by
-  rw [realPlaceRootExponent_def, Nat.cast_add, sum_map_eq_filter_lt_add_filter_lt w
-    (fun h hh ↦ by rw [← hh]; push_cast; simp) H, filter_lt_two_mul_of_map_sub_eq hH,
-    Multiset.map_map, Nat.cast_multiset_sum, Multiset.map_map, ← Multiset.sum_map_add]
-  refine congrArg _ (congrArg Multiset.sum (Multiset.map_congr rfl fun h hmem ↦ ?_))
+  rw [realPlaceRootExponent_def, Nat.cast_add, Multiset.sum_map_eq_filter_lt_add_filter_lt (2 * ·) w
+    (fun h hh ↦ by rw [← hh]; push_cast; simp) H, Multiset.filter_lt_two_mul_of_map_sub_eq hH]
+  simp only [Nat.cast_multiset_sum, Multiset.map_map, ← Multiset.sum_map_add]
+  congr 2
+  refine Multiset.map_congr rfl fun h hmem ↦ ?_
   have : (2 * h : ℚ) < w := by exact_mod_cast (Multiset.of_mem_filter hmem)
   simp only [Function.comp_apply, Nat.cast_natAbs, Int.cast_abs, Int.cast_sub, Int.cast_mul,
     Int.cast_ofNat]
@@ -654,8 +662,7 @@ example : complexPlaceGammaFactor 0 {0} = Gammaℂ ∧ complexPlaceRootNumber 0 
 example (w : ℤ) (δ : ℤˣ) (s : ℂ) :
     complexPlaceGammaFactor w 0 s = 1 ∧ complexPlaceRootNumber w 0 = 1 ∧
       realPlaceGammaFactor w δ 0 s = 1 ∧ realPlaceRootNumber w δ 0 = 1 := by
-  simp [complexPlaceRootNumber_def, complexPlaceRootExponent_def, realPlaceRootNumber_def,
-    realPlaceRootExponent_def, realPlaceMultiplicityNeg_def]
+  simp
 
 end Checks
 
