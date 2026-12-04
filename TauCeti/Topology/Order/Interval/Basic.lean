@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Topology.Order.Rolle
 
 /-!
 # Intervals in order topologies
@@ -155,7 +156,7 @@ injective on `I`: two points with the same value would leave a strict local extr
 between them. -/
 theorem _root_.Set.OrdConnected.injOn_of_forall_lt_or_lt {α β : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {h : α → β} {I : Set α}
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {h : α → β} {I : Set α}
     (hI : I.OrdConnected) (hc : ContinuousOn h I)
     (hloc : ∀ t ∈ I, ((∀ᶠ s in 𝓝[<] t, h s < h t) ∧ ∀ᶠ s in 𝓝[>] t, h t < h s) ∨
       ((∀ᶠ s in 𝓝[<] t, h t < h s) ∧ ∀ᶠ s in 𝓝[>] t, h s < h t)) :
@@ -184,21 +185,9 @@ theorem _root_.Set.OrdConnected.injOn_of_forall_lt_or_lt {α β : Type*}
       exact (isMinOn_iff.1 hmin s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
     · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
       exact (isMinOn_iff.1 hmin s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
-  -- So the maximum and the minimum are attained at the ends, where `h` takes the same value, and
-  -- `h` is constant on `[a, b]`: every point is a maximum.
-  obtain ⟨c, hcI, hcmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hlt.le) (hc.mono hsub)
-  obtain ⟨m, hmI, hmmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hlt.le) (hc.mono hsub)
-  have hc' : h c = h a := by
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hcI with rfl | rfl | hc
-    exacts [rfl, hab.symm, (hmax c hc hcmax).elim]
-  have hm' : h m = h a := by
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hmI with rfl | rfl | hm
-    exacts [rfl, hab.symm, (hmin m hm hmmin).elim]
-  obtain ⟨t, ht⟩ := exists_between hlt
-  refine hmax t ht (isMaxOn_iff.2 fun s hs ↦ ?_)
-  calc h s ≤ h c := isMaxOn_iff.1 hcmax s hs
-    _ = h m := hc'.trans hm'.symm
-    _ ≤ h t := isMinOn_iff.1 hmmin _ (Ioo_subset_Icc_self ht)
+  -- But by Rolle's theorem `h` has an extremum on `[a, b]` strictly between `a` and `b`.
+  obtain ⟨t, ht, hext⟩ := exists_Ioo_extr_on_Icc hlt (hc.mono hsub) hab
+  exact hext.elim (hmin t ht) (hmax t ht)
 
 /-- Below the upper endpoint `b`, the closed interval `Icc a b` eventually agrees with the ray
 `Ici a` around `t`. -/
