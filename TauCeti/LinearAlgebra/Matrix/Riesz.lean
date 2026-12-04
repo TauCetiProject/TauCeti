@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Riesz representation for a coordinate sesquilinear form
@@ -70,6 +69,7 @@ variable {J : Matrix n n R} {L : (n → R) →ₗ[R] R}
 
 /-- **Right-slot Riesz representation**: for invertible `J`,
 `star x ⬝ᵥ J *ᵥ rieszVector J L = star (L x)` for every `x : n → R`. -/
+@[simp]
 theorem star_dotProduct_mulVec_rieszVector (hJ : IsUnit J.det) (L : (n → R) →ₗ[R] R) (x : n → R) :
     star x ⬝ᵥ J *ᵥ rieszVector J L = star (L x) := by
   calc star x ⬝ᵥ J *ᵥ rieszVector J L
@@ -91,6 +91,7 @@ theorem rieszVector_eq_iff_forall_star_dotProduct_mulVec (hJ : IsUnit J.det) {v 
 
 /-- **Left-slot Riesz representation**: for invertible Hermitian `J`,
 `star (rieszVector J L) ⬝ᵥ J *ᵥ x = L x` for every `x : n → R`. -/
+@[simp]
 theorem IsHermitian.star_rieszVector_dotProduct_mulVec (hJ : J.IsHermitian) (hdet : IsUnit J.det)
     (L : (n → R) →ₗ[R] R) (x : n → R) :
     star (rieszVector J L) ⬝ᵥ J *ᵥ x = L x := by
@@ -105,26 +106,6 @@ theorem IsHermitian.rieszVector_eq_iff_forall_star_dotProduct_mulVec (hJ : J.IsH
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · rw [← hJ.star_dotProduct_mulVec_comm, h x, star_star]
   · rw [← star_star (star x ⬝ᵥ J *ᵥ v), hJ.star_dotProduct_mulVec_comm, h x]
-
-private theorem surjective_of_isometry (hJ : IsUnit J.det) {T : (n → R) → (n → R)}
-    (hiso : ∀ u v, star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v) : Function.Surjective T := by
-  let M : Matrix n n R := of fun i j ↦ T (Pi.single j 1) i
-  have hM : ∀ v, (Mᴴ * J) *ᵥ T v = J *ᵥ v := fun v ↦ by
-    ext i; rw [← mulVec_mulVec]
-    simpa [M, dotProduct, mulVec, Pi.single_apply, apply_ite star] using hiso (Pi.single i 1) v
-  have hMJM : Mᴴ * J * M = J := by
-    ext i j; rw [Matrix.mul_apply]
-    simpa [M, mulVec, dotProduct, Pi.single_apply] using congrFun (hM (Pi.single j 1)) i
-  have hdetM : IsUnit M.det ∧ IsUnit Mᴴ.det := by
-    have h1 : Mᴴ.det * M.det = 1 := hJ.mul_left_cancel <| by
-      simpa [det_mul, mul_assoc, mul_left_comm, mul_comm] using congrArg det hMJM
-    exact ⟨isUnit_iff_exists_inv'.mpr ⟨Mᴴ.det, h1⟩, isUnit_iff_exists_inv.mpr ⟨M.det, h1⟩⟩
-  have hMJ : IsUnit (Mᴴ * J).det := by rw [det_mul]; exact hdetM.2.mul hJ
-  have hT : ∀ v, T v = M *ᵥ v := fun v ↦ by
-    have h : (Mᴴ * J) *ᵥ T v = (Mᴴ * J) *ᵥ (M *ᵥ v) := by rw [hM, mulVec_mulVec, hMJM]
-    simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
-      congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
-  intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
 
 /-- **Equivariance of the Riesz vector under a form-preserving map**: if `J` is invertible,
 `T : (n → R) → (n → R)` preserves `⟨u, v⟩_J = star u ⬝ᵥ J *ᵥ v`, and `L' (T x) = L x` for all
