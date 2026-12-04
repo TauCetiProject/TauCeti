@@ -46,6 +46,10 @@ forces `H` to be complete (`HilbertBasis.completeSpace`), so the statements carr
 The matrix elements are the functions whose identities, for the models of `SU(1, 1)` and other
 noncompact groups on spaces of functions, become identities between special functions.
 
+The theorems `matrixElement_trivial` and `IsUnitary.hasSum_norm_sq_matrixElement` are adapted
+from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>), file
+`SFVKMathlib/RepresentationTheory/Continuous/MatrixElement.lean`.
+
 ## References
 
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
