@@ -15,10 +15,10 @@ import TauCeti.LinearAlgebra.Complex.Module
 # Right derivatives along the unitary Lie algebra of a Hermitian form
 
 Let `J` be a complex matrix, the Gram matrix of a Hermitian form, and let `𝔲(J)` be its unitary
-Lie algebra `TauCeti.unitaryLieAlgebraOf J`. This file builds the analytic foundation layer
+Lie algebra `Matrix.unitaryLieAlgebraOf J`. This file builds the analytic foundation layer
 for the holomorphic discrete series of the unitary group `U(J)`:
 
-* `TauCeti.smoothMatrixFunctions` and `TauCeti.smoothUnitaryFunctions`: the smooth
+* `TauCeti.smoothMatrixFunctions` and `Matrix.smoothUnitaryFunctions`: the smooth
   `V`-valued functions on the matrix space, and their restrictions to `U(J)`.
 * `TauCeti.rightDerivMatrix` and `TauCeti.rightDeriv`: for a Hermitian involution `J`, the
   action of `𝔤𝔩_n(ℂ)` on these function spaces by right derivatives along `𝔲(J)`, extended
@@ -126,11 +126,9 @@ theorem smoothMatrixFunctions.mulRightDeriv_apply_commutator (P Q : Matrix n n �
   have key := VectorField.fderiv_apply_lieBracket (𝕜 := ℝ) (n := ∞)
     (smoothMatrixFunctions.contDiffAt_coe f x) hmin hV hW
   -- The derivative of the linear map `y ↦ y * R` is itself.
-  have hmul (R v : Matrix n n ℂ) : fderiv ℝ (fun y : Matrix n n ℂ ↦ y * R) x v = v * R := by
-    have h : HasFDerivAt (fun y : Matrix n n ℂ ↦ y * R)
-        ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip R) x :=
-      ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip R).hasFDerivAt
-    exact (DFunLike.congr_fun h.fderiv v).trans (by simp)
+  have hmul (R v : Matrix n n ℂ) : fderiv ℝ (fun y : Matrix n n ℂ ↦ y * R) x v = v * R :=
+    (DFunLike.congr_fun ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).flip R).fderiv v).trans
+      (by simp)
   have hD (R : Matrix n n ℂ) : (smoothMatrixFunctions.mulRightDeriv R f).val
       = fun y ↦ fderiv ℝ f.val y (y * R) :=
     funext (smoothMatrixFunctions.mulRightDeriv_apply R f)
@@ -235,11 +233,19 @@ theorem smoothMatrixFunctions.restrictUnitary_apply (f : smoothMatrixFunctions n
     smoothMatrixFunctions.restrictUnitary f g = f.val g.val.val :=
   (rfl)
 
+end TauCeti
+
 /-- Smooth functions on `U(J)`: the restrictions to the group of the smooth functions on
 all matrices. -/
-noncomputable abbrev smoothUnitaryFunctions (J : Matrix n n ℂ) (V : Type*) [NormedAddCommGroup V]
-    [NormedSpace ℂ V] : Submodule ℂ (Matrix.unitaryGroupOf J → V) :=
-  LinearMap.range (smoothMatrixFunctions.restrictUnitary (n := n) (V := V))
+noncomputable abbrev Matrix.smoothUnitaryFunctions {n : Type*} [Fintype n] [DecidableEq n]
+    (J : Matrix n n ℂ) (V : Type*) [NormedAddCommGroup V] [NormedSpace ℂ V] :
+    Submodule ℂ (Matrix.unitaryGroupOf J → V) :=
+  LinearMap.range (TauCeti.smoothMatrixFunctions.restrictUnitary (n := n) (V := V))
+
+namespace TauCeti
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- If a smooth function `f` on matrices vanishes on the group `U(J)`, then its derivative at
 `g ∈ U(J)` vanishes in every tangent direction `g * Y` with `Y ∈ 𝔲(J)`. -/
@@ -253,7 +259,7 @@ theorem smoothMatrixFunctions.fderiv_mul_eq_zero_of_restrictUnitary_eq_zero
   have h_chain : HasDerivAt (fun t : ℝ ↦ f.val (g * expU (t • Y)).val.val)
       (fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ))) 0 := by
     have hcomp := (smoothMatrixFunctions.differentiable_coe f _).hasFDerivAt.comp_hasDerivAt 0
-      (hasDerivAt_expU Y g 0)
+      (hasDerivAt_const_mul_expU_smul_const Y g 0)
     rwa [h0] at hcomp
   exact h_chain.unique ((hasDerivAt_const 0 (0 : V)).congr_of_eventuallyEq
     (.of_forall fun t ↦ (smoothMatrixFunctions.restrictUnitary_apply f _).symm.trans

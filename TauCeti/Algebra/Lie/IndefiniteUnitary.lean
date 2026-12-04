@@ -89,12 +89,12 @@ variable (p q : Type*) [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
 
 /-- The **indefinite unitary Lie algebra** `𝔲(p, q)`: the real Lie subalgebra of the complex
 matrices `X` with `Xᴴ J = -(J X)`, for `J = diag(1, …, 1, -1, …, -1)` the Gram matrix of the
-Hermitian form of signature `(p, q)`, that is, `TauCeti.unitaryLieAlgebraOf J`. It is the Lie
+Hermitian form of signature `(p, q)`, that is, `Matrix.unitaryLieAlgebraOf J`. It is the Lie
 algebra of the indefinite unitary group `TauCeti.Matrix.indefiniteUnitaryGroup p q ℂ`. -/
 def indefiniteUnitaryLieAlgebra : LieSubalgebra ℝ (Matrix (p ⊕ q) (p ⊕ q) ℂ) :=
   unitaryLieAlgebraOf (indefiniteDiagonal p q ℂ)
 
-/-- `𝔲(p, q)` is the unitary Lie algebra `TauCeti.unitaryLieAlgebraOf J` of the indefinite
+/-- `𝔲(p, q)` is the unitary Lie algebra `Matrix.unitaryLieAlgebraOf J` of the indefinite
 diagonal matrix `J`, so the general `𝔲(J)` API applies to it. -/
 theorem indefiniteUnitaryLieAlgebra_def :
     indefiniteUnitaryLieAlgebra p q = unitaryLieAlgebraOf (indefiniteDiagonal p q ℂ) :=

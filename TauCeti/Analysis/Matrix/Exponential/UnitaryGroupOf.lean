@@ -18,7 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 # The exponential of the unitary Lie algebra of a Hermitian form
 
 Let `J` be a complex matrix, the Gram matrix of a Hermitian form, and let `𝔲(J)` be its unitary
-Lie algebra `TauCeti.unitaryLieAlgebraOf J`. The matrix exponential maps `𝔲(J)` into the unitary
+Lie algebra `Matrix.unitaryLieAlgebraOf J`. The matrix exponential maps `𝔲(J)` into the unitary
 group `Matrix.unitaryGroupOf J`.
 
 ## Main definitions
@@ -28,7 +28,8 @@ group `Matrix.unitaryGroupOf J`.
 
 ## Main results
 
-* `TauCeti.hasDerivAt_expU`: the derivative of the curve `s ↦ g * expU (s • Y)`.
+* `TauCeti.hasDerivAt_const_mul_expU_smul_const`: the derivative of the curve
+  `s ↦ g * expU (s • Y)`.
 
 ## Provenance
 
@@ -78,7 +79,8 @@ theorem expU_zero : expU (0 : unitaryLieAlgebraOf J) = 1 := by
 
 /-- The derivative of the curve `s ↦ g * expU (s • Y)` in `U(J)`: at time `t` it is the
 value of the curve times `Y`. -/
-theorem hasDerivAt_expU (Y : unitaryLieAlgebraOf J) (g : Matrix.unitaryGroupOf J) (t : ℝ) :
+theorem hasDerivAt_const_mul_expU_smul_const (Y : unitaryLieAlgebraOf J)
+    (g : Matrix.unitaryGroupOf J) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ (g * expU (s • Y)).val.val)
       ((g * expU (t • Y)).val.val * (Y : Matrix n n ℂ)) t := by
   have key : HasDerivAt (fun s : ℝ ↦ g.val.val * NormedSpace.exp (s • (Y : Matrix n n ℂ)))

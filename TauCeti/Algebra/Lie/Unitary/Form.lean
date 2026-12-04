@@ -26,14 +26,14 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
 
 ## Main definitions
 
-* `TauCeti.unitaryLieAlgebraOf J`: the real Lie algebra `𝔲(J)`.
+* `Matrix.unitaryLieAlgebraOf J`: the real Lie algebra `𝔲(J)`.
 * `TauCeti.unitaryLiePart`: the projection of a complex matrix onto `𝔲(J)`, for a Hermitian
   involution `J`.
 
 ## Main results
 
-* `TauCeti.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
-* `TauCeti.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
+* `Matrix.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
+* `Matrix.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
 * `TauCeti.eq_unitaryLiePart_add_I_smul`: the complexification splitting
   `X = Y₁ + i • Y₂`, with `Y₁ = unitaryLiePart X` and `Y₂ = unitaryLiePart (-i • X)`.
 * `TauCeti.lie_eq_unitaryLiePart`, `TauCeti.coe_unitaryLiePart_lie`,
@@ -54,9 +54,9 @@ open Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace TauCeti
-
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+
+namespace Matrix
 
 /-! ### The unitary Lie algebra of a Hermitian form -/
 
@@ -98,7 +98,7 @@ theorem conjTranspose_coe_unitaryLieAlgebraOf (X : unitaryLieAlgebraOf J) :
 
 /-- For `J = 1`, the unitary Lie algebra `𝔲(1)` is the compact unitary Lie algebra. -/
 theorem unitaryLieAlgebraOf_one :
-    unitaryLieAlgebraOf (1 : Matrix n n ℂ) = unitaryLieAlgebra n := by
+    unitaryLieAlgebraOf (1 : Matrix n n ℂ) = TauCeti.unitaryLieAlgebra n := by
   ext X
   simp
 
@@ -113,6 +113,10 @@ theorem mem_unitaryLieAlgebraOf_iff' (hJJ : J * J = 1) {X : Matrix n n ℂ} :
     calc Xᴴ * J = J * (J * Xᴴ * J) := by
           rw [Matrix.mul_assoc J Xᴴ J, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
       _ = -(J * X) := by rw [h, Matrix.mul_neg]
+
+end Matrix
+
+namespace TauCeti
 
 /-! ### The unitary part of a matrix -/
 
@@ -175,10 +179,10 @@ theorem coe_unitaryLiePart_add (hJ : Jᴴ = J) (hJJ : J * J = 1) (X Y : Matrix n
 theorem coe_unitaryLiePart_add_I_smul_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {A B : Matrix n n ℂ} (hA : A ∈ unitaryLieAlgebraOf J) (hB : B ∈ unitaryLieAlgebraOf J) :
     (unitaryLiePart hJ hJJ (A + Complex.I • B) : Matrix n n ℂ) = A := by
-  rw [coe_unitaryLiePart, conjTranspose_add, conjTranspose_smul, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_smul, Matrix.smul_mul, (mem_unitaryLieAlgebraOf_iff' hJJ).1 hA,
-    (mem_unitaryLieAlgebraOf_iff' hJJ).1 hB, Complex.star_def, Complex.conj_I]
-  module
+  have h := unitaryLiePart_neg_I_smul_of_mem hJ hJJ ((unitaryLieAlgebraOf J).neg_mem hB)
+  rw [smul_neg, neg_smul, neg_neg] at h
+  rw [coe_unitaryLiePart_add, coe_unitaryLiePart_of_mem hJ hJJ hA, h,
+    ZeroMemClass.coe_zero, add_zero]
 
 /-- The Lie bracket of two matrices along the complexification splitting. With
 `X = Y₁ + i • Y₂` and `Y = Z₁ + i • Z₂`, where `Y₁ = unitaryLiePart X`,

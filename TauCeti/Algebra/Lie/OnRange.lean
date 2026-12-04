@@ -63,8 +63,8 @@ noncomputable def onRange (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M �
     simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
       LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict, map_sub, LieHom.map_lie]
 
-/-- The homomorphism induced on the range, applied to an element in the range: it is the
-restriction of the original action. -/
+/-- The homomorphism induced on the range, applied to an element in the range: the induced
+action of `X` sends `ι x` to `ι (ρ X x)`. -/
 @[simp]
 theorem onRange_apply (ρ : L →ₗ⁅𝕜⁆ Module.End 𝕜 M) (ι : M →ₗ[𝕜] N)
     (h_ker : ∀ X : L, ι.ker ≤ ι.ker.comap (ρ X)) (X : L) (x : M) :
