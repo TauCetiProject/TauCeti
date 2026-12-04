@@ -52,7 +52,7 @@ types agree only up to unfolding, so these comparisons use `erw` and close an `e
 equality of definitionally equal objects.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite Bicategory Pseudofunctor.StrongTrans
 
@@ -109,6 +109,9 @@ lemma baseChange_inv_comp_extendScalarsComp (M : Module F) {A B C : CommAlgCat.{
 
 /-- The component at `X` of the strong transformation of a module `M`: the functor on the
 discrete category of points of `F` at `X` sending `x` to `M_x`. -/
+-- The body is exposed so that the characterising lemmas below, and those of the definitions
+-- built from it, can state the values of its components.
+@[expose]
 noncomputable def strongTransApp (M : Module F) (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
     (Pseudofunctor.ofPresheaf.{u + 1} F).obj X ⟶ (CommAlgCat.moduleFamily R).obj X :=
   (ULift.downFunctor ⋙ Discrete.functor (fun x ↦ M.obj x)).toCatHom
@@ -130,6 +133,9 @@ noncomputable def strongTransNaturality (M : Module F)
 /-- The strong transformation from `Pseudofunctor.ofPresheaf F` to the module pseudofunctor given
 by a module over `F`; its naturality isomorphisms are the inverses of the base change
 isomorphisms. -/
+-- The body is exposed so that the characterising lemmas below, and those of the definitions
+-- built from it, can state the values of its components.
+@[expose]
 noncomputable def toStrongTrans (M : Module F) :
     Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R where
   app := M.strongTransApp
@@ -176,6 +182,9 @@ lemma toStrongTrans_naturality_inv_app (M : Module F)
 /-- The module over `F` given by a strong transformation from `Pseudofunctor.ofPresheaf F` to the
 module pseudofunctor: its module at `x` is the value of the component functor at `x`, and its
 base change isomorphisms are the inverses of the naturality isomorphisms. -/
+-- The body is exposed so that the characterising lemmas below, and those of the definitions
+-- built from it, can state the values of its components.
+@[expose]
 noncomputable def ofStrongTrans
     (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :
     Module F where
@@ -252,7 +261,9 @@ lemma toStrongTransMap_as_app_toNatTrans_app {M N : Module F} (f : M ⟶ N)
 variable (F) in
 /-- Modules over `F` as strong transformations from `Pseudofunctor.ofPresheaf F` to the module
 pseudofunctor. -/
-@[simps]
+-- The body is exposed so that its object and morphism maps can be stated, for instance in the
+-- components of `strongTransUnitIso`.
+@[expose, simps]
 noncomputable def toStrongTransFunctor :
     Module F ⥤ (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) where
   obj := toStrongTrans
@@ -282,7 +293,8 @@ lemma ofStrongTransMap_app {η θ : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommA
 
 variable (F) in
 /-- The functor from strong transformations to modules over `F`. -/
-@[simps]
+-- The body is exposed for the same reason as that of `toStrongTransFunctor`.
+@[expose, simps]
 noncomputable def ofStrongTransFunctor :
     (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) ⥤ Module F where
   obj := ofStrongTrans
@@ -290,7 +302,6 @@ noncomputable def ofStrongTransFunctor :
 
 variable (F) in
 /-- The unit isomorphism: a module is recovered from its strong transformation. -/
-@[simps! hom_app_app inv_app_app]
 noncomputable def strongTransUnitIso :
     𝟭 (Module F) ≅ toStrongTransFunctor F ⋙ ofStrongTransFunctor F :=
   NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl _) (fun _ _ ↦ by
@@ -300,7 +311,6 @@ noncomputable def strongTransUnitIso :
 
 variable (F) in
 /-- The counit isomorphism: a strong transformation is recovered from its module. -/
-@[simps! hom_app_as_app inv_app_as_app]
 noncomputable def strongTransCounitIso :
     ofStrongTransFunctor F ⋙ toStrongTransFunctor F ≅
       𝟭 (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :=
@@ -319,11 +329,48 @@ noncomputable def strongTransCounitIso :
 variable (F) in
 /-- Modules over `F` are equivalent to strong transformations from `F`, viewed as a pseudofunctor
 to discrete categories, to the module pseudofunctor. -/
-@[simps! functor inverse]
 noncomputable def moduleEquivStrongTrans :
     Module F ≌ (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :=
   .mk (toStrongTransFunctor F) (ofStrongTransFunctor F) (strongTransUnitIso F)
     (strongTransCounitIso F)
+
+@[simp]
+lemma strongTransUnitIso_hom_app_app (M : Module F) {A : CommAlgCat.{u} R}
+    (x : F.obj (op (op A))) : ((strongTransUnitIso F).hom.app M).app x = 𝟙 (M.obj x) :=
+  (rfl)
+
+@[simp]
+lemma strongTransUnitIso_inv_app_app (M : Module F) {A : CommAlgCat.{u} R}
+    (x : F.obj (op (op A))) : ((strongTransUnitIso F).inv.app M).app x = 𝟙 (M.obj x) :=
+  (rfl)
+
+@[simp]
+lemma strongTransCounitIso_hom_app_as_app_toNatTrans_app
+    (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R)
+    (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
+    (((strongTransCounitIso F).hom.app η).as.app X).toNatTrans.app x =
+      𝟙 ((η.app X).toFunctor.obj x) :=
+  (rfl)
+
+@[simp]
+lemma strongTransCounitIso_inv_app_as_app_toNatTrans_app
+    (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R)
+    (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
+    (((strongTransCounitIso F).inv.app η).as.app X).toNatTrans.app x =
+      𝟙 ((η.app X).toFunctor.obj x) :=
+  (rfl)
+
+@[simp]
+lemma moduleEquivStrongTrans_functor :
+    (moduleEquivStrongTrans F).functor = toStrongTransFunctor F :=
+  (rfl)
+
+@[simp]
+lemma moduleEquivStrongTrans_inverse :
+    (moduleEquivStrongTrans F).inverse = ofStrongTransFunctor F :=
+  (rfl)
 
 end Module
 
