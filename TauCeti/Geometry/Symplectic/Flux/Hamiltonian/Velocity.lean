@@ -140,9 +140,7 @@ theorem HasHamiltonian.isHamiltonianVectorField_velocity {F : M × unitInterval 
   have h₂ : SmoothBundleForm.eval₂ σ (Φ (t, x)) (Φ.velocity t (Φ (t, x)))
       (mfderiv J J (Φ.timeSlice t) x v) = mvfderiv J (fun x ↦ F (x, t)) x v :=
     (mpullback_cylinderMap_apply_eq_eval₂_velocity (x, t) v).symm.trans
-      ((hF.mpullback_cylinderMap_apply (x, t) v).trans
-        ((hF.contMDiff.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
-          (v := (v, 0)) rfl))
+      (hF.mvfderiv_slice_apply x t v).symm
   rw [h₁, ← h₂, hy]
   exact congrArg (SmoothBundleForm.eval₂ σ y (Φ.velocity t y)) hw.symm
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.CategoryTheory.Action.Restriction
@@ -38,8 +38,9 @@ restriction of an intertwiner, the functor laws, naturality — is used straight
 
 * `MulEquiv.resFunctorEquiv`: restriction along a monoid isomorphism, as an equivalence of
   categories.
-* `MonoidHom.resSubrepresentationOrderIso`: restriction along a surjective monoid homomorphism
-  identifies the lattices of invariant subspaces.
+* `MonoidHom.resSubrepresentationOrderIso`: restriction along a monoid homomorphism that keeps
+  the image of the representation, for instance a surjective one, identifies the lattices of
+  invariant subspaces.
 * `Subgroup.resFDRep`: restriction of a finitely generated representation to a subgroup.
 
 ## Main statements

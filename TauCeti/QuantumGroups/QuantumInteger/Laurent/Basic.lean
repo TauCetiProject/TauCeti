@@ -201,6 +201,14 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
 
 variable {K}
 
+/-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
+theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K p =
+      laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) p :=
+  DFunLike.congr_fun (laurentEval_unique (Units.mk0 (laurentParameter K)
+    (laurentParameter_ne_zero K)) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (laurentParameter_def K).symm) p
+
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
     [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)

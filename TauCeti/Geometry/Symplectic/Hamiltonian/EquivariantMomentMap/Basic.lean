@@ -325,7 +325,7 @@ private theorem isMomentMap_comp_smul
     rw [InfinitesimalAction.comp_apply, InfinitesimalAction.fundamental_apply,
       InfinitesimalAction.fundamental_apply, mfderiv_smul_fundamentalVectorField]
     congr 1
-    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, Lie.tangentAd_inv,
+    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, map_inv, LieEquiv.coe_inv,
       LieEquiv.apply_symm_apply]
   simpa only [hg, Function.comp_def] using
     h.mpullback (ContMDiffSMul.contMDiff_const_smul (I := I) g) hrel

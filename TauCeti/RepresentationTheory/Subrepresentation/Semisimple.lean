@@ -37,8 +37,9 @@ Every subrepresentation `S` of a semisimple representation has an equivariant pr
 A representation spanned by subrepresentations that carry semisimple representations is semisimple
 (`Representation.isSemisimpleRepresentation_of_iSup_eq_top`). This is Mathlib's statement for the
 modules over the group algebra, carried across the supremum by
-`Subrepresentation.mem_iSup_asSubmodule_iff`. Restriction along a surjective homomorphism does not
-change semisimplicity (`MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`).
+`Subrepresentation.mem_iSup_asSubmodule_iff`. Restriction along a homomorphism `f` with
+`ρ ∘ f` and `ρ` having the same image, for instance a surjective one, does not change semisimplicity
+(`MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset`).
 
 ## Main results
 
@@ -56,8 +57,10 @@ change semisimplicity (`MonoidHom.isSemisimpleRepresentation_comp_surjective_iff
   semisimple exactly when it is the sum of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
   representation has an equivariant projection onto it.
-* `MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`: restriction along a surjective
-  homomorphism preserves and reflects semisimplicity.
+* `MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset` and
+  `MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`: restriction along a homomorphism that
+  does not shrink the image of the representation, for instance a surjective one, preserves and
+  reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_of_iSup_eq_top`: a representation spanned by
   semisimple subrepresentations is semisimple.
 -/
@@ -170,6 +173,16 @@ theorem exists_equivariant_projection [ρ.IsSemisimpleRepresentation] (S : Subre
 
 end Subrepresentation
 
+/-- **Semisimplicity depends only on the image of the representation.** If every operator `ρ y`
+is some `ρ (f x)`, then `ρ.comp f` is semisimple if and only if `ρ` is: the two representations have
+the same invariant subspaces. -/
+theorem MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset {H K : Type*} [Monoid H]
+    [Monoid K] (f : H →* K) (ρ : Representation k K W)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
+    Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
+      Representation.IsSemisimpleRepresentation ρ :=
+  OrderIso.complementedLattice_iff (f.resSubrepresentationOrderIso ρ hf)
+
 /-- **Restriction along a surjective homomorphism preserves and reflects semisimplicity.** For
 surjective `f`, the representation `ρ.comp f` is semisimple if and only if `ρ` is. -/
 @[simp]
@@ -177,7 +190,7 @@ theorem MonoidHom.isSemisimpleRepresentation_comp_surjective_iff {H K : Type*} [
     [Monoid K] (f : H →* K) (hf : Function.Surjective f) (ρ : Representation k K W) :
     Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
       Representation.IsSemisimpleRepresentation ρ :=
-  OrderIso.complementedLattice_iff (f.resSubrepresentationOrderIso hf ρ)
+  f.isSemisimpleRepresentation_comp_iff_of_range_subset ρ (hf.range_comp ρ).ge
 
 /-- **Semisimplicity from a spanning family.** A representation spanned by a family of
 subrepresentations, each of which carries a semisimple representation, is semisimple. -/

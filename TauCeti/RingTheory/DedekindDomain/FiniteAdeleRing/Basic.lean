@@ -368,6 +368,21 @@ theorem algebraMap_mem_sIntegralAdeles_iff (S : Set (HeightOneSpectrum R)) (x : 
   simp only [mem_sIntegralAdeles, algebraMap_apply, mem_adicCompletionIntegers,
     valuedAdicCompletion_eq_valuation', Set.mem_integer_iff]
 
+/-- The diagonal reciprocal of `a ≠ 0` is integral outside `S` exactly when every height-one
+prime containing `a` belongs to `S`. -/
+theorem algebraMap_inv_mem_sIntegralAdeles_iff {a : R} (ha : a ≠ 0)
+    {S : Set (HeightOneSpectrum R)} :
+    algebraMap K (FiniteAdeleRing R K) (algebraMap R K a)⁻¹ ∈ sIntegralAdeles R K S ↔
+      {v : HeightOneSpectrum R | a ∈ v.asIdeal} ⊆ S := by
+  rw [algebraMap_mem_sIntegralAdeles_iff, Set.mem_integer_iff]
+  have hv (v : HeightOneSpectrum R) :
+      v.valuation K (algebraMap R K a)⁻¹ ≤ 1 ↔ a ∉ v.asIdeal := by
+    simpa only [map_one, one_div] using
+      v.valuation_div_le_one_iff K 1 ha (fun _ ↦ v.asIdeal.ne_top_iff_one.mp v.isPrime.ne_top)
+  simp only [hv, Set.subset_def, Set.mem_ofPred_eq]
+  exact ⟨fun h v hmem ↦ by_contra fun hvS ↦ h v hvS hmem,
+    fun h v hvS hmem ↦ hvS (h v hmem)⟩
+
 /-- The diagonal image of an element of `K` in the finite adele ring is integral exactly when the
 element lies in `R`: the integral finite adeles meet `K` in `R`. It takes priority over the
 place-by-place unfolding `mem_integralAdeles` as a `simp` lemma. -/
