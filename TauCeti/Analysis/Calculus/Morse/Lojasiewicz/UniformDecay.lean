@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
 public import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Analysis.Calculus.Morse.Linearization
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -109,17 +109,13 @@ include hγ hf hL
 trajectory on `[T, ∞)` on which `lam * (f - b) ≤ ‖∇ f‖ ^ 2`, the energy above the level `b`
 satisfies `f (γ t) - b ≤ (f (γ T) - b) * exp (-(lam * (t - T)))` for every `t ≥ T`. -/
 theorem sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq {t : ℝ} (ht : T ≤ t) :
-    f (γ t) - b ≤ (f (γ T) - b) * Real.exp (-(lam * (t - T))) := by
-  have hsub : Icc T t ⊆ Ici T := Icc_subset_Ici_self
-  have h := le_gronwallBound_of_liminf_deriv_right_le (f := fun s ↦ f (γ s) - b)
-    (f' := fun s ↦ -‖∇ f (γ s)‖ ^ 2) (δ := f (γ T) - b) (K := -lam) (ε := 0)
-    (fun s hs ↦ (((hf s (hsub hs)).continuousAt.comp_continuousWithinAt
-      (hγ.continuousWithinAt (hsub hs))).sub continuousWithinAt_const).mono hsub)
-    (fun s hs r hr ↦ (((hγ.hasDerivWithinAt_comp_neg_gradient (hsub (Ico_subset_Icc_self hs))
-      (hf s (hsub (Ico_subset_Icc_self hs)))).sub_const b).mono
-        (Ici_subset_Ici.2 hs.1)).liminf_right_slope_le hr)
-    le_rfl (fun s hs ↦ by linarith [hL s (hsub (Ico_subset_Icc_self hs))]) t ⟨ht, le_rfl⟩
-  simpa only [gronwallBound_ε0, neg_mul] using h
+    f (γ t) - b ≤ (f (γ T) - b) * Real.exp (-(lam * (t - T))) :=
+  TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := fun s ↦ f (γ s) - b)
+    (fun s hs ↦ ((hf s hs).continuousAt.comp_continuousWithinAt
+      (hγ.continuousWithinAt hs)).sub continuousWithinAt_const)
+    (fun s hs ↦ ((hγ.hasDerivWithinAt_comp_neg_gradient hs (hf s hs)).sub_const b).mono
+      (Ici_subset_Ici.2 hs))
+    (fun s hs ↦ by linarith [hL s hs]) ht
 
 /-- **Exponential convergence with explicit constants.** A negative gradient trajectory on
 `[T, ∞)` along which `f ≥ b` and `lam * (f - b) ≤ ‖∇ f‖ ^ 2`, with `lam > 0`, converges to a point
