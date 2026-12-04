@@ -69,6 +69,7 @@ product in elementary symmetric polynomials.
 * `TauCeti.eval_add_smul_single_esymm_succ`: on the line `μ + t eᵢ`, `σ_{k+1}` is affine with
   slope `σ_{k;i}(μ)`.
 * `TauCeti.sum_eval_update_zero_esymm`: `∑_i σ_{k;i}(μ) = (n - k) σ_k(μ)` in `n` variables.
+* `TauCeti.esymm_option_succ`: separating a distinguished variable from an alphabet.
 * `TauCeti.esymm_fin_four`: the four elementary symmetric polynomials in four variables.
 
 ## References
@@ -595,5 +596,14 @@ theorem esymm_fin_four {R : Type*} [CommSemiring R] :
     · simp (config := { decide := true }) only [MvPolynomial.esymm, h1, h2, h3, h4,
         Finset.sum_insert, Finset.prod_insert, Finset.sum_singleton, Finset.prod_singleton,
         Finset.mem_insert, Finset.mem_singleton, add_assoc, mul_assoc]
+
+open MvPolynomial in
+/-- The elementary-symmetric recursion after separating one variable. -/
+theorem esymm_option_succ (R σ : Type*) [CommSemiring R] [Fintype σ] (k : ℕ) :
+    MvPolynomial.esymm (Option σ) R (k + 1) =
+      rename some (esymm σ R (k + 1)) + X none * rename some (esymm σ R k) := by
+  classical
+  simp only [esymm_eq_multiset_esymm, ← Multiset.esymm_map (rename some)]
+  simp [univ_option, Finset.insertNone, Multiset.esymm_cons, add_comm]
 
 end TauCeti
