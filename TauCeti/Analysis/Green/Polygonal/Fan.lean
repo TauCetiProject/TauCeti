@@ -63,7 +63,8 @@ theorem windingNumber_eq_sum_polygon_segments {γ : ℝ → ℂ} {a b : ℝ} {N 
   apply Finset.sum_congr rfl
   intro i _
   rw [hcast i, hsucc i]
-  exact Contour.windingNumber_eq_of_affine_cell (hs i.castSucc_lt_succ) (hsegments i)
+  exact Contour.windingNumber_eq_of_affine_cell (hs i.castSucc_lt_succ).ne
+    (by simpa only [uIcc_of_le (hs i.castSucc_lt_succ).le] using hsegments i)
 
 /-- Away from the polygon trace and all fan edges, the actual complex winding number of a
 closed raw polygon is the sum of the actual triangle winding numbers. -/
