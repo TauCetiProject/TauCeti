@@ -9,12 +9,13 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Derivation
 import Mathlib.Algebra.Polynomial.Derivation
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Kaehler.TensorProduct
-import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.FormallyEtale
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Coordinate derivations of the completed generic field
@@ -31,6 +32,9 @@ ring of integers and to `E`. We construct the resulting operator `d/dx`, show th
 the unique continuous derivation sending `x` to one when the uniformizer comes from the coefficient
 ring, and give the change-of-coordinate formula. These derivations are used in generic
 differential equations and their Taylor expansions.
+
+`completedGenericFieldCoordinateDerivation_algebraMap_genericLocalRing` computes the completed
+derivation on the image of the generic local ring.
 
 ## References
 
@@ -59,7 +63,6 @@ variable [IsLocalRing R]
 local notation "k" => ResidueField R
 local notation "F" => ResidueField L
 
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 private theorem genericLocalRing_residue_isPushout [IsLocalHom (algebraMap R L)] (ϖ : R)
     (hϖ : algebraMap R A ϖ = π) (hmax : maximalIdeal R = Ideal.span {ϖ}) :
     Algebra.IsPushout R k L F := by
@@ -70,17 +73,20 @@ private theorem genericLocalRing_residue_isPushout [IsLocalHom (algebraMap R L)]
       rw [IsScalarTower.algebraMap_apply R A L, hϖ, maximalIdeal_genericLocalRing]
   let : Algebra k (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
     Ideal.Quotient.algebraQuotientOfLEComap Ideal.le_comap_map
+  have : IsScalarTower R k (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
+    inferInstanceAs (IsScalarTower R (R ⧸ maximalIdeal R) _)
+  have : Algebra.IsPushout R k L (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
+    (quotient_map_isPushout L (maximalIdeal R)).symm
   let e : (L ⧸ (maximalIdeal R).map (algebraMap R L)) ≃ₐ[k] F :=
-    .ofCommutes (Ideal.quotEquivOfEq heq) fun z ↦ by
-      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
-      rfl
-  let q : (L ⧸ (maximalIdeal R).map (algebraMap R L)) ≃ₐ[k] k ⊗[R] L :=
-    Algebra.TensorProduct.quotIdealMapEquivQuotTensor L (maximalIdeal R)
-  refine Algebra.IsPushout.of_equiv (R := R) (R' := k) (S := L) (S' := k ⊗[R] L)
-    (q.symm.trans e) ?_
+    AlgEquiv.extendScalarsOfSurjective (residue_surjective (R := R))
+      (Ideal.quotientEquivAlgOfEq R heq)
+  refine Algebra.IsPushout.of_equiv e ?_
   ext1 a
-  exact (congrArg e (q.symm_apply_eq.mpr
-    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk L (maximalIdeal R) a).symm)).trans rfl
+  -- The algebra maps from `L` are the canonical projections to the two quotients.
+  -- Scalar extension to `k` uses the same underlying quotient equivalence.
+  change Ideal.quotientEquivAlgOfEq R heq (Ideal.Quotient.mk _ a) =
+    Ideal.Quotient.mk (maximalIdeal L) a
+  exact Ideal.quotientEquivAlgOfEq_mk R heq a
 
 /-- If the generic local ring of a smooth affine lift has the same uniformizer as the base,
 a coordinate with nonzero differential in the one-dimensional space of residue differentials
@@ -105,43 +111,38 @@ theorem formallyEtale_genericLocalRing_aeval_of_residue
   have hspan :=
     (TauCeti.IsLocalRing.span_singleton_eq_top_iff_one_tmul_ne_zero hdim' (D R L x)).mpr hx'
   rw [Module.finrank_baseChange] at hdim'
-  obtain ⟨g⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one hdim'
-  have hg : IsUnit (g.symm (D R L x)) := by
-    obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hspan (g 1)
-    have h := congrArg g.symm ha
-    simp only [map_smul, LinearEquiv.symm_apply_apply, smul_eq_mul] at h
-    exact IsUnit.of_mul_eq_one_right a h
-  let b := (Module.Basis.singleton Unit L).map ((LinearEquiv.smulOfUnit hg.unit).trans g)
-  exact formallyEtale_polynomial_aeval_of_basis (R := R) x b fun i ↦ by
-    simp [b, LinearEquiv.smulOfUnit]
+  let b := basisOfTopLeSpanOfCardEqFinrank (R := L) (fun _ : Unit ↦ D R L x)
+    (by simpa only [Set.range_const] using hspan.ge)
+    (by simpa only [Fintype.card_unit] using hdim'.symm)
+  exact formallyEtale_polynomial_aeval_of_basis (R := R) x b fun i ↦ by simp [b]
 
 end ResidueCoordinate
 
-/-- The extension of polynomial differentiation to the generic local ring for the coordinate
-`x`. -/
-private noncomputable def coordinateDerivation (x : L)
-    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) : Derivation R L L := by
+private noncomputable def coordinateDerivationWithValue (x : L)
+    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) :
+    {D : Derivation R L L // D x = 1} := by
   let f := aeval (R := R) x
   letI : Algebra R[X] L := f.toRingHom.toAlgebra
   letI : IsScalarTower R R[X] L := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
   letI : Algebra.FormallyEtale R[X] L := hx
-  exact (mkDerivation R (1 : L)).extendOfFormallyEtale L
+  let D := mkDerivation R (1 : L)
+  refine ⟨D.extendOfFormallyEtale L, ?_⟩
+  -- The `R[X]`-algebra map of the extension evaluates `X` at `x`.
+  have hX : algebraMap R[X] L X = x := aeval_X x
+  rw [← hX, Derivation.extendOfFormallyEtale_algebraMap, mkDerivation_X]
 
-private theorem coordinateDerivation_self (x : L)
+/-- The extension of polynomial differentiation to the generic local ring for the coordinate
+`x`. -/
+noncomputable def genericLocalRingCoordinateDerivation (x : L)
+    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) : Derivation R L L :=
+  (coordinateDerivationWithValue π x hx).val
+
+/-- The derivation on the generic local ring sends its coordinate to one. -/
+@[simp]
+theorem genericLocalRingCoordinateDerivation_self (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyEtale) :
-    coordinateDerivation π x hx x = 1 := by
-  let f := aeval (R := R) x
-  let : Algebra R[X] L := f.toRingHom.toAlgebra
-  let : IsScalarTower R R[X] L := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  let : Algebra.FormallyEtale R[X] L := hx
-  have hf : algebraMap R[X] L X = x := aeval_X x
-  calc
-    coordinateDerivation π x hx x =
-        coordinateDerivation π x hx (algebraMap R[X] L X) :=
-      congrArg (coordinateDerivation π x hx) hf.symm
-    _ = 1 := by
-      simpa only [coordinateDerivation, mkDerivation_X] using
-        (Derivation.extendOfFormallyEtale_algebraMap (T := L) (mkDerivation R (1 : L)) (X : R[X]))
+    genericLocalRingCoordinateDerivation π x hx x = 1 :=
+  (coordinateDerivationWithValue π x hx).property
 
 variable [IsNoetherianRing A] (hπ : π ∈ nonZeroDivisors A)
 
@@ -152,15 +153,22 @@ local notation "C" => completedGenericIntegers π
 `x` makes the generic local ring formally étale over `R[X]` via `X ↦ x`. -/
 noncomputable def completedGenericFieldCoordinateDerivation (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyEtale) : Derivation R E E :=
-  completedGenericFieldDerivation π hπ (coordinateDerivation π x hx)
+  completedGenericFieldDerivation π hπ (genericLocalRingCoordinateDerivation π x hx)
+
+/-- The coordinate derivation of the completed field extends the derivation of the generic
+local ring. -/
+@[simp]
+theorem completedGenericFieldCoordinateDerivation_algebraMap_genericLocalRing (x : L)
+    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) (a : L) :
+    completedGenericFieldCoordinateDerivation π hπ x hx (algebraMap L E a) =
+      algebraMap L E (genericLocalRingCoordinateDerivation π x hx a) :=
+  completedGenericFieldDerivation_algebraMap_genericLocalRing π hπ _ a
 
 /-- The coordinate derivation sends its coordinate to one. -/
-@[simp]
 theorem completedGenericFieldCoordinateDerivation_self (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyEtale) :
     completedGenericFieldCoordinateDerivation π hπ x hx (algebraMap L E x) = 1 := by
-  rw [completedGenericFieldCoordinateDerivation,
-    completedGenericFieldDerivation_algebraMap_genericLocalRing, coordinateDerivation_self, map_one]
+  simp
 
 /-- The coordinate derivation maps the valuation ring into itself. -/
 theorem valuation_completedGenericFieldCoordinateDerivation_le_one (x : L)
@@ -168,63 +176,28 @@ theorem valuation_completedGenericFieldCoordinateDerivation_le_one (x : L)
     Valued.v (completedGenericFieldCoordinateDerivation π hπ x hx a) ≤ 1 :=
   valuation_completedGenericFieldDerivation_le_one π hπ _ ha
 
-open scoped WithZero in
 /-- If the uniformizer comes from the coefficient ring, the coordinate derivation does not
 increase the valuation of any element of the completed generic field. -/
 theorem valuation_completedGenericFieldCoordinateDerivation_le (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyEtale) (ϖ : R)
     (hϖ : algebraMap R A ϖ = π) (a : E) :
-    Valued.v (completedGenericFieldCoordinateDerivation π hπ x hx a) ≤ Valued.v a := by
-  let D := completedGenericFieldCoordinateDerivation π hπ x hx
-  let v : Valuation E ℤᵐ⁰ := Valued.v
-  let t := algebraMap A E π
-  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
-  have ht_coeff : t = algebraMap R E ϖ := by
-    have : IsScalarTower R A E := .to₁₂₄ R A C E
-    rw [IsScalarTower.algebraMap_apply R A E, hϖ]
-  have hDt : D t = 0 := by rw [ht_coeff, D.map_algebraMap]
-  by_cases ha : a = 0
-  · simp [ha]
-  -- Divide by a power of the uniformizer with the same valuation as `a`.
-  have hva : v a ≠ 0 := by simpa [v] using ha
-  let n := -WithZero.log (v a)
-  have hn : v (t ^ n) = v a := by
-    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
-    simpa [n] using WithZero.exp_log hva
-  have huv : v (a / t ^ n) ≤ 1 := by rw [map_div₀, hn, div_self hva]
-  have hDu : v (D (a / t ^ n)) ≤ 1 :=
-    valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx huv
-  have hDpow : D (t ^ n) = 0 := by rw [D.leibniz_zpow, hDt, smul_zero, smul_zero]
-  have hne : t ^ n ≠ 0 := by
-    intro hz
-    exact hva (by simpa [hz] using hn.symm)
-  have hmul : t ^ n * (a / t ^ n) = a := by rw [mul_comm, div_mul_cancel₀ _ hne]
-  have hcalc : D a = t ^ n * D (a / t ^ n) := calc
-    D a = D (t ^ n * (a / t ^ n)) := congrArg D hmul.symm
-    _ = _ := by simp [D.leibniz, hDpow, smul_eq_mul]
-  calc
-    v (D a) = v (t ^ n) * v (D (a / t ^ n)) := by rw [hcalc, map_mul]
-    _ ≤ v a := hn ▸ mul_le_of_le_one_right zero_le hDu
+    Valued.v (completedGenericFieldCoordinateDerivation π hπ x hx a) ≤ Valued.v a :=
+  valuation_completedGenericField_derivation_le π hπ _
+    (completedGenericField_derivation_uniformizer_eq_zero π hπ ϖ hϖ _)
+    (fun _ ↦ valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx) a
 
-open scoped WithZero in
 /-- The coordinate derivation is continuous in the valuation topology when the uniformizer
 comes from the coefficient ring. -/
 theorem continuous_completedGenericFieldCoordinateDerivation (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyEtale) (ϖ : R)
     (hϖ : algebraMap R A ϖ = π) :
-    Continuous (completedGenericFieldCoordinateDerivation π hπ x hx) := by
-  let D := completedGenericFieldCoordinateDerivation π hπ x hx
-  let v : Valuation E ℤᵐ⁰ := Valued.v
-  refine (uniformContinuous_of_continuousAt_zero D ?_).continuous
-  have hb := Valued.hasBasis_nhds_zero E ℤᵐ⁰
-  rw [ContinuousAt, map_zero, hb.tendsto_iff hb]
-  simp only [true_and, forall_const]
-  exact fun γ ↦ ⟨γ, fun a ha ↦
-    (v.restrict_le_iff.mpr (valuation_completedGenericFieldCoordinateDerivation_le
-      π hπ x hx ϖ hϖ a)).trans_lt ha⟩
+    Continuous (completedGenericFieldCoordinateDerivation π hπ x hx) :=
+  continuous_completedGenericField_derivation_of_le_one π hπ _
+    (completedGenericField_derivation_uniformizer_eq_zero π hπ ϖ hϖ _)
+    (fun _ ↦ valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx)
 
-/-- Two derivations preserving the valuation ring agree if they agree at one formally
-étale coordinate of the generic local ring. -/
+/-- Two derivations preserving the valuation ring agree if they agree at a coordinate `x` for
+which the generic local ring is formally unramified over `R[X]` via `X ↦ x`. -/
 theorem completedGenericField_derivation_ext_of_coordinate (x : L)
     (hx : (aeval (R := R) x).toRingHom.FormallyUnramified) {D₁ D₂ : Derivation R E E}
     (hD₁ : ∀ a, Valued.v a ≤ 1 → Valued.v (D₁ a) ≤ 1)
@@ -246,18 +219,6 @@ theorem completedGenericField_derivation_ext_of_coordinate (x : L)
   simpa only [Derivation.compAlgebraMap_apply, ← IsScalarTower.algebraMap_apply] using
     DFunLike.congr_fun hloc (algebraMap A L a)
 
-/-- The coordinate derivation is the unique derivation preserving the valuation ring that
-sends the chosen coordinate to one. -/
-theorem eq_completedGenericFieldCoordinateDerivation (x : L)
-    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) {D : Derivation R E E}
-    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (h : D (algebraMap L E x) = 1) :
-    D = completedGenericFieldCoordinateDerivation π hπ x hx :=
-  completedGenericField_derivation_ext_of_coordinate π hπ x
-    ((@Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth
-      R[X] L _ _ (aeval (R := R) x).toRingHom.toAlgebra).mp hx).1 hD
-    (fun _ ↦ valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx)
-    (h.trans (completedGenericFieldCoordinateDerivation_self π hπ x hx).symm)
-
 /-- In an étale coordinate `x`, every derivation preserving the valuation ring equals its value
 on `x` times `d/dx`. In particular, applying this to `d/dy` gives the chain rule between
 two coordinates. -/
@@ -268,13 +229,23 @@ theorem completedGenericField_derivation_eq_smul_coordinateDerivation (x : L)
   have hxint : Valued.v (algebraMap L E x) ≤ 1 := by
     rw [IsScalarTower.algebraMap_apply L C E]
     exact (completedGenericField_integers π hπ).map_le_one _
-  refine completedGenericField_derivation_ext_of_coordinate π hπ x
-    ((@Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth
-      R[X] L _ _ (aeval (R := R) x).toRingHom.toAlgebra).mp hx).1 hD
+  have hx' : (aeval (R := R) x).toRingHom.FormallyUnramified := by
+    algebraize [(aeval (R := R) x).toRingHom]
+    exact (inferInstance : Algebra.FormallyUnramified R[X] L)
+  refine completedGenericField_derivation_ext_of_coordinate π hπ x hx' hD
     (fun a ha ↦ ?_) (by simp)
   rw [smul_apply, smul_eq_mul, map_mul]
   exact (mul_le_of_le_one_right zero_le
     (valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx ha)).trans (hD _ hxint)
+
+/-- The coordinate derivation is the unique derivation preserving the valuation ring that
+sends the chosen coordinate to one. -/
+theorem eq_completedGenericFieldCoordinateDerivation (x : L)
+    (hx : (aeval (R := R) x).toRingHom.FormallyEtale) {D : Derivation R E E}
+    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (h : D (algebraMap L E x) = 1) :
+    D = completedGenericFieldCoordinateDerivation π hπ x hx :=
+  (completedGenericField_derivation_eq_smul_coordinateDerivation π hπ x hx D hD).trans
+    (by rw [h, one_smul])
 
 open scoped WithZero in
 /-- If the uniformizer comes from the coefficient ring, every continuous derivation is determined
@@ -287,10 +258,7 @@ theorem completedGenericField_derivation_eq_smul_coordinateDerivation_of_continu
   let v : Valuation E ℤᵐ⁰ := Valued.v
   let t := algebraMap A E π
   have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
-  have hDt : D t = 0 := by
-    have : IsScalarTower R A E := .to₁₂₄ R A C E
-    have he : t = algebraMap R E ϖ := by rw [IsScalarTower.algebraMap_apply R A E, hϖ]
-    rw [he, D.map_algebraMap]
+  have hDt : D t = 0 := completedGenericField_derivation_uniformizer_eq_zero π hπ ϖ hϖ D
   have hb := Valued.hasBasis_nhds_zero E ℤᵐ⁰
   have hD₀ : Filter.Tendsto D (nhds (0 : E)) (nhds 0) := by
     simpa only [ContinuousAt, map_zero] using hD.continuousAt (x := 0)
