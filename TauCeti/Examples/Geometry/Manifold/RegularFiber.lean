@@ -36,9 +36,9 @@ the transverse fibre-product theorem
 The obstruction to an immersed structure on the crossing lines is
 `TauCeti.RegularFiberExamples.not_isImmersion_coe_of_crossing`. Both lines through the origin are
 smooth curves in any such structure, by the smooth lifting property of immersions
-(`ContMDiff.iff_comp_isImmersion`), so their velocities lie in the image of the differential of
+(`ContMDiffAt.iff_comp_isImmersionAt`), so their velocities lie in the image of the differential of
 the inclusion at the origin
-(`Manifold.IsImmersion.range_le_range_mfderiv_of_hasMFDerivAt_comp`). That differential is
+(`Manifold.IsImmersionAt.range_le_range_mfderiv_of_hasMFDerivAt_comp`). That differential is
 therefore surjective as well as injective, and the model has dimension two. Invariance of domain
 (`Continuous.isOpenEmbedding_of_injective`) then makes the crossing lines open in the plane,
 which they are not.
@@ -107,11 +107,12 @@ theorem not_isImmersion_coe_of_crossing {P : ℝ × ℝ → Prop} (hdiag : ∀ t
   have hγ₂ : γ₂ 0 = γ₁ 0 := Subtype.ext (by simp [γ₁, γ₂])
   -- Lifting both curves, the differential of the inclusion at the origin `γ₁ 0 = γ₂ 0` hits
   -- their velocities `(1, 1)` and `(1, -1)`.
-  obtain ⟨u₁, hu₁⟩ := hi.range_le_range_mfderiv_of_hasMFDerivAt_comp hn (γ := γ₁) (by fun_prop)
-    (contMDiff_id.prodMk contMDiff_id) ((hasMFDerivAt_id 0).prodMk (hasMFDerivAt_id 0))
+  obtain ⟨u₁, hu₁⟩ := (hi.isImmersionAt (γ₁ 0)).range_le_range_mfderiv_of_hasMFDerivAt_comp hn
+    (γ := γ₁) (by fun_prop) (contMDiff_id.prodMk contMDiff_id).contMDiffAt
+    ((hasMFDerivAt_id 0).prodMk (hasMFDerivAt_id 0))
     (LinearMap.mem_range_self _ (1 : ℝ))
-  obtain ⟨u₂, hu₂⟩ := hi.range_le_range_mfderiv_of_hasMFDerivAt_comp hn (γ := γ₂) (by fun_prop)
-    (contMDiff_id.prodMk contDiff_neg.contMDiff)
+  obtain ⟨u₂, hu₂⟩ := (hi.isImmersionAt (γ₂ 0)).range_le_range_mfderiv_of_hasMFDerivAt_comp hn
+    (γ := γ₂) (by fun_prop) (contMDiff_id.prodMk contDiff_neg.contMDiff).contMDiffAt
     ((hasMFDerivAt_id 0).prodMk (-ContinuousLinearMap.id ℝ ℝ).hasFDerivAt.hasMFDerivAt)
     (LinearMap.mem_range_self _ (1 : ℝ))
   rw [hγ₂] at hu₂
