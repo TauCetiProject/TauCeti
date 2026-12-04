@@ -93,9 +93,9 @@ theorem leftTranslationAlgEquiv_comp_orbitCoordinates
 /-- Right translation of a matrix coefficient acts on its vector by the base-point
 representation. -/
 @[simp]
-theorem rightTranslationAlgAut_matrixCoefficient (g : WithConv (H →ₐ[R] R))
+theorem rightTranslationAlgHom_matrixCoefficient (g : WithConv (H →ₐ[R] R))
     (φ : Module.Dual R M) (m : M) :
-    HopfAlgebra.rightTranslationAlgAut g (matrixCoefficient (C := H) φ m) =
+    HopfAlgebra.rightTranslationAlgHom g (matrixCoefficient (C := H) φ m) =
       matrixCoefficient (C := H) φ (basePointsRepresentation M g m) := by
   let c := AlgHom.mapValue (H := H) (Algebra.ofId R H) g
   have h := LinearMap.congr_fun (endOfPoint_convMul M (toConv (AlgHom.id R H)) c)
@@ -105,17 +105,7 @@ theorem rightTranslationAlgAut_matrixCoefficient (g : WithConv (H →ₐ[R] R))
   have heval := congrArg (fun z ↦ TauCeti.Module.Dual.baseChangeEvaluation
     (R := R) (M := M) (A := H) ((1 : H) ⊗ₜ[R] φ) z) h
   simpa only [ofConv_toConv, baseChangeEvaluation_endOfPoint_tmul, one_mul,
-    AlgHom.id_apply, AlgEquiv.coe_toAlgHom] using heval
-
-/-- Right translation as an algebra endomorphism acts on a matrix coefficient through the
-base-point representation on the vector. -/
-@[simp]
-theorem rightTranslationAlgHom_matrixCoefficient (g : WithConv (H →ₐ[R] R))
-    (φ : Module.Dual R M) (m : M) :
-    HopfAlgebra.rightTranslationAlgHom g (matrixCoefficient (C := H) φ m) =
-      matrixCoefficient (C := H) φ (basePointsRepresentation M g m) := by
-  rw [← HopfAlgebra.rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_apply,
-    rightTranslationAlgAut_matrixCoefficient]
+    AlgHom.id_apply, HopfAlgebra.rightTranslationAlgAut_toAlgHom] using heval
 
 /-- Right translation of the homogeneous orbit coordinates of `m` produces the homogeneous orbit
 coordinates of `g • m`. -/

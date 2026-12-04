@@ -179,13 +179,6 @@ theorem toConv_rightTranslationAlgAut (g : WithConv (H →ₐ[k] k)) :
       WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
   rw [rightTranslationAlgAut_toAlgHom, rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
 
-/-- Right translation as an algebra equivalence has the expected evaluation formula. -/
-theorem rightTranslationAlgAut_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
-    rightTranslationAlgAut g x =
-      TensorProduct.rid k H
-        (TensorProduct.map LinearMap.id g.ofConv.toLinearMap (Coalgebra.comul x)) := by
-  rw [coe_rightTranslationAlgAut, rightTranslationAlgHom_apply]
-
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/
 @[simp]
