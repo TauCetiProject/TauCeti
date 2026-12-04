@@ -73,18 +73,26 @@ theorem parabolic_levelParabolicSet_inf_comap_conj_eq (hf : Monotone f) (hg : Mo
     (monotone_lex_blocks_of_isMinimalCosetRep hf hg hd)]
   exact (fiberSubgroup_comp_of_injective toLex.injective _).symm
 
-/-- In a distinguished double-coset representative, an adjacent pair contained in one block
-on both sides has adjacent images. Minimality of the inverse rules out an intervening label. -/
+/-- If the inverse is minimal on the target blocks, an adjacent pair whose images lie
+in one target block has adjacent images in increasing order. -/
 private theorem val_apply_strandSucc_eq_succ_of_isMinimalCosetRep
-    (hf : Monotone f) (hg : Monotone g)
-    (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d)
+    (hg : Monotone g)
     (hdi : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet g) d⁻¹)
-    {i : Fin (n - 1)} (hi : i ∈ levelParabolicSet f)
+    {i : Fin (n - 1)}
     (hgi : g (d (strand i)) = g (d (strandSucc i))) :
     (d (strandSucc i) : ℕ) = (d (strand i) : ℕ) + 1 := by
-  have hlt : d (strand i) < d (strandSucc i) :=
-    (isMinimalCosetRep_levelParabolicSet_iff hf).mp hd
-      (Fin.lt_def.mpr (by simp)) (mem_levelParabolicSet.mp hi)
+  have hlt : d (strand i) < d (strandSucc i) := by
+    rcases lt_trichotomy (d (strand i)) (d (strandSucc i)) with hlt | heq | hgt
+    · exact hlt
+    · have := d.injective heq
+      have := val_strand i
+      have := val_strandSucc i
+      omega
+    · have hrev := (isMinimalCosetRep_levelParabolicSet_iff hg).mp hdi hgt hgi.symm
+      simp only [Equiv.Perm.inv_def, Equiv.symm_apply_apply] at hrev
+      have := val_strand i
+      have := val_strandSucc i
+      omega
   by_contra hgap
   let z : Fin n := ⟨(d (strand i) : ℕ) + 1, by have := (d (strandSucc i)).isLt; omega⟩
   have haz : d (strand i) < z := by simp [Fin.lt_def, z]
@@ -98,17 +106,16 @@ private theorem val_apply_strandSucc_eq_succ_of_isMinimalCosetRep
   have := val_strandSucc i
   omega
 
-/-- **A shared adjacent block pair gives intertwining simple generators.** Without inverse
-minimality the conjugate transposition need not be adjacent. Forward minimality is used in the
-collision theorem below to turn an arbitrary block collision into an adjacent pair. -/
+/-- **An adjacent pair mapping into one block gives intertwining simple generators.** If
+`d⁻¹` is minimal on the `g`-blocks and the images of `i, i+1` lie in one `g`-block, then
+`d * s_i = s_j * d` for some `j ∈ levelParabolicSet g`. -/
 theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep
-    (hf : Monotone f) (hg : Monotone g)
-    (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d)
+    (hg : Monotone g)
     (hdi : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet g) d⁻¹)
-    {i : Fin (n - 1)} (hi : i ∈ levelParabolicSet f)
+    {i : Fin (n - 1)}
     (hgi : i ∈ levelParabolicSet (g ∘ d)) :
     ∃ j ∈ levelParabolicSet g, d * transposition i = transposition j * d := by
-  have hsucc := val_apply_strandSucc_eq_succ_of_isMinimalCosetRep hf hg hd hdi hi
+  have hsucc := val_apply_strandSucc_eq_succ_of_isMinimalCosetRep hg hdi
     (mem_levelParabolicSet.mp hgi)
   let j : Fin (n - 1) := ⟨d (strand i), by have := (d (strandSucc i)).isLt; omega⟩
   have hj₀ : strand j = d (strand i) := Fin.ext (by simp [j])
@@ -145,7 +152,7 @@ theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep_of_no
       simpa only [F, OrderHom.coe_mk, toLex_inj, Prod.mk.injEq, ha, hb] using hi
     have hif : i ∈ levelParabolicSet f := mem_levelParabolicSet.mpr heq.1
     obtain ⟨j, hj, hij⟩ := exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep
-      hf hg hd hdi hif (mem_levelParabolicSet.mpr heq.2)
+      hg hdi (mem_levelParabolicSet.mpr heq.2)
     exact ⟨i, hif, j, hj, hij⟩
 
 end TauCeti
