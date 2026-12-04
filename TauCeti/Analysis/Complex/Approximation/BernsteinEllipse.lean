@@ -10,9 +10,11 @@ public import Mathlib.Analysis.Complex.Basic
 /-!
 # Bernstein ellipses
 
-We define `bernsteinEllipse` by the sum of distances to its foci. Using the complex norm and
-the real square root, we give parameter bounds on the real and imaginary axes in
-`ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff`.
+We define `bernsteinEllipse` by the sum of distances to its foci. For `1 ≤ ρ`,
+`ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
+membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
+`0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
+coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
 
 ## References
 
@@ -23,7 +25,10 @@ public section
 
 namespace TauCeti
 
-/-- The open Bernstein ellipse with parameter `ρ` and foci `1` and `-1` in `ℂ`.
+/-- For `1 < ρ`, the open Bernstein ellipse with foci `1` and `-1` in `ℂ` is the region
+bounded by the image of the circle `|w| = ρ` under the Joukowski map `w ↦ (w + w⁻¹) / 2`.
+The set is empty for `ρ ≤ 0` or `ρ = 1`. For `0 < ρ < 1`, it coincides with
+`bernsteinEllipse ρ⁻¹`.
 Use `mem_bernsteinEllipse_iff` to simplify membership without unfolding the set itself. -/
 def bernsteinEllipse (ρ : ℝ) : Set ℂ :=
   {z | ‖z - 1‖ + ‖z + 1‖ < ρ + ρ⁻¹}
