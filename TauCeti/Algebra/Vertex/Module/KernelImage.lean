@@ -6,7 +6,6 @@ Authors: Leonardo Rastelli, Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.Vertex.Module.Quotient
 public import Mathlib.LinearAlgebra.Isomorphisms
 
