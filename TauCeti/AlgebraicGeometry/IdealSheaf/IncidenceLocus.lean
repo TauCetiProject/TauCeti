@@ -13,24 +13,17 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 /-!
 # Incidence and equality loci of closed subschemes
 
-Let `f : X ⟶ S` be a morphism of schemes and let `I`, `J` be ideal sheaves on `X` whose closed
-subscheme `V(J)` is finite locally free over `S` (finite, flat and locally of finite presentation).
-For a base change `X' = X ×_S S'` along `t : S' ⟶ S`, the inverse image of `V(J)` may or may not
-be contained in the inverse image of `V(I)`. This file shows that the condition is closed on the
-base: there is an ideal sheaf `incidenceLocus f I J` on `S` such that `V(J)_{S'} ⊆ V(I)_{S'}`,
-that is `I.comap g ≤ J.comap g`, exactly when `t` factors through its closed subscheme
-(`AlgebraicGeometry.Scheme.IdealSheafData.incidenceLocus_le_ker_iff_of_isPullback`). It is the
-Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in `V(J)`.
+For a morphism of schemes `f : X ⟶ S` and ideal sheaves `I`, `J` on `X`, the ideal
+`incidenceLocus f I J` is the Weil restriction along `V(J) ⟶ S` of the inverse image of
+`V(I)` in `V(J)`. The ideal `equalityLocus f I J` is the supremum of the two incidence ideals.
+Both ideal sheaves are defined for every morphism.
 
-When both `V(I)` and `V(J)` are finite locally free over `S`, the **equality locus**
-`equalityLocus f I J`, the supremum of the two incidence loci, is the closed subscheme of `S` over
-which the two closed subschemes agree (`equalityLocus_le_ker_iff_of_isPullback`). Both loci are
-compatible with arbitrary base change (`comap_incidenceLocus`, `comap_equalityLocus`).
-
-The methods in `IsWeilRestriction` give the factorization tests and base-change formulas
-whenever the corresponding incidence functors are represented. For equality both directional
-incidences must be represented. For finite locally free families this follows from projectivity
-of sections on affine opens. The finite locally free specializations retain their rewrite rules.
+A witness in `IsWeilRestriction` identifies the closed incidence subscheme by its universal
+property. A map `T ⟶ S` factors through it exactly when the pullback of `V(J)` lies in the
+pullback of `V(I)`. The witness pulls back along every base change. A witness in each direction
+gives the corresponding equality test. When `V(J) ⟶ S` is affine with projective sections on
+affine opens of `S`, the incidence witness exists in every projective rank. For finite locally
+free families, `incidenceLocus_eq_bot_iff` and `equalityLocus_eq_bot_iff` are simp lemmas.
 
 The main application is to relative effective Cartier divisors `D`, `D'` on a proper relative
 curve `C ⟶ S`, which are finite locally free over `S`
@@ -43,21 +36,22 @@ geometric fibres.
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.incidenceLocus f I J`: the ideal sheaf on `S` of the
-  locus over which `V(J)` is contained in `V(I)`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.equalityLocus f I J`: the ideal sheaf on `S` of the
-  locus over which `V(I)` and `V(J)` agree.
+* `incidenceLocus f I J` is the closed envelope of the condition that the pullback of
+  `V(J)` lies in the pullback of `V(I)`.
+* `equalityLocus f I J` is the sum of the two incidence ideals, corresponding to the
+  intersection of their closed subschemes.
 
 ## Main results
 
-* `incidenceLocus_le_ker_iff_of_isPullback`, `incidenceLocus_le_ker_iff`: the universal property
-  of the incidence locus; `incidenceLocus_eq_bot_iff` is its value over `S` itself.
-* `comap_le_comap_pullback_snd_subschemeι_incidenceLocus`: the universal family of the incidence
-  locus.
-* `comap_incidenceLocus`: the incidence locus commutes with arbitrary base change.
-* `equalityLocus_le_ker_iff_of_isPullback`, `equalityLocus_le_ker_iff`, `equalityLocus_eq_bot_iff`,
-  `comap_eq_comap_pullback_snd_subschemeι_equalityLocus` and `comap_equalityLocus`: the
-  corresponding statements for the equality locus.
+* `isWeilRestriction_incidenceLocus` supplies the representing witness for an affine family
+  with projective sections over each affine open of the base.
+* `IsWeilRestriction.incidenceLocus_le_ker_iff_of_isPullback` tests containment in a pullback.
+  The corresponding equality test is `IsWeilRestriction.equalityLocus_le_ker_iff_of_isPullback`.
+* `IsWeilRestriction.isWeilRestriction_incidenceLocus_of_isPullback` transports the witness.
+  The ideal identities are `IsWeilRestriction.comap_incidenceLocus` and
+  `IsWeilRestriction.comap_equalityLocus`.
+* `incidenceLocus_eq_bot_of_le` gives the whole base whenever the original containment holds.
+  In particular, `equalityLocus_self` gives the whole base for equality with the same subscheme.
 
 ## References
 
@@ -80,12 +74,9 @@ section Incidence
 
 variable (I J : X.IdealSheafData)
 
-/-- The ideal sheaf on `S` of the **incidence locus** of the closed subschemes `V(J) ⊆ X` and
-`V(I) ⊆ X`. When `V(J)` is finite locally free over `S`, a morphism `S' ⟶ S`
-factors through its closed subscheme exactly when the inverse image of `V(J)` in the base change
-`X ×_S S'` is contained in that of `V(I)`
-(`AlgebraicGeometry.Scheme.IdealSheafData.incidenceLocus_le_ker_iff_of_isPullback`). It is the
-Weil restriction along `V(J) ⟶ S` of the inverse image of `V(I)` in `V(J)`. -/
+/-- The ideal of the **incidence locus** is the Weil restriction along `V(J) ⟶ S` of the
+inverse image of `V(I)` in `V(J)`. When this Weil restriction is represented, a base map
+factors through the locus exactly when the pullback of `V(J)` lies in the pullback of `V(I)`. -/
 noncomputable def incidenceLocus : S.IdealSheafData :=
   (I.comap J.subschemeι).weilRestriction (J.subschemeι ≫ f)
 
@@ -114,31 +105,35 @@ theorem incidenceLocus_self : incidenceLocus f J J = ⊥ :=
 theorem incidenceLocus_bot : incidenceLocus f ⊥ J = ⊥ :=
   incidenceLocus_eq_bot_of_le f ⊥ J bot_le
 
-/-- Finite locally free families have a represented incidence locus. -/
-theorem isWeilRestriction_incidenceLocus [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
-    [LocallyOfFinitePresentation (J.subschemeι ≫ f)] :
+/-- An affine family with projective sections on affine opens has a represented incidence locus. -/
+theorem isWeilRestriction_incidenceLocus [IsAffineHom (J.subschemeι ≫ f)]
+    (hp : ∀ U : S.affineOpens, letI := ((J.subschemeι ≫ f).app U).hom.toAlgebra
+      Module.Projective Γ(S, U) Γ(J.subscheme, (J.subschemeι ≫ f) ⁻¹ᵁ U)) :
     (incidenceLocus f I J).IsWeilRestriction (J.subschemeι ≫ f) (I.comap J.subschemeι) :=
-  isWeilRestriction_weilRestriction _ (J.subschemeι ≫ f).projective_app _
+  isWeilRestriction_weilRestriction _ hp _
 
 namespace IsWeilRestriction
 
-variable {f} in
+variable {f I J}
+
 /-- A map factors through a represented incidence locus exactly when the pullback of
 the closed subscheme of `J` is contained in the pullback of the closed subscheme of `I`. -/
-theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
-    {t : S' ⟶ S} (H : IsPullback g f' f t)
+theorem incidenceLocus_le_ker_iff_of_isPullback
     (hJ : (incidenceLocus f I J).IsWeilRestriction
-      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+      (J.subschemeι ≫ f) (I.comap J.subschemeι))
+    {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
+    {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g :=
   (hJ.comap_le_ker_iff_of_isPullback (J.isPullback_subschemeMap_comap f H).flip
     (subschemeMap_subschemeι _ _ _ _).symm).trans (by rw [ker_subschemeι])
 
 /-- The factorization test for the incidence locus in the canonical pullback. -/
-theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S)
+theorem incidenceLocus_le_ker_iff
     (hJ : (incidenceLocus f I J).IsWeilRestriction
-      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+      (J.subschemeι ≫ f) (I.comap J.subschemeι))
+    {T : Scheme.{u}} (t : T ⟶ S) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) ≤ J.comap (pullback.snd t f) :=
-  incidenceLocus_le_ker_iff_of_isPullback I J (IsPullback.of_hasPullback t f).flip hJ
+  hJ.incidenceLocus_le_ker_iff_of_isPullback (IsPullback.of_hasPullback t f).flip
 
 /-- A represented incidence locus is the whole base exactly when containment already holds. -/
 theorem incidenceLocus_eq_bot_iff
@@ -146,7 +141,7 @@ theorem incidenceLocus_eq_bot_iff
       (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
     incidenceLocus f I J = ⊥ ↔ I ≤ J := by
   rw [← le_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 S),
-    incidenceLocus_le_ker_iff_of_isPullback I J (.id_horiz f) hJ, comap_id, comap_id]
+    hJ.incidenceLocus_le_ker_iff_of_isPullback (.id_horiz f), comap_id, comap_id]
 
 /-- Containment holds over the closed subscheme of a represented incidence locus. -/
 theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus
@@ -154,41 +149,40 @@ theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus
       (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
     I.comap (pullback.snd (incidenceLocus f I J).subschemeι f) ≤
       J.comap (pullback.snd (incidenceLocus f I J).subschemeι f) :=
-  (incidenceLocus_le_ker_iff f I J _ hJ).1 (ker_subschemeι _).ge
+  (hJ.incidenceLocus_le_ker_iff _).1 (ker_subschemeι _).ge
 
-variable {f} in
 /-- The inverse image of a represented incidence locus represents the pulled-back family. -/
-theorem isWeilRestriction_comap_incidenceLocus {X' S' : Scheme.{u}}
-    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
-    (H : IsPullback g f' f t)
+theorem isWeilRestriction_comap_incidenceLocus
     (hJ : (incidenceLocus f I J).IsWeilRestriction
-      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+      (J.subschemeι ≫ f) (I.comap J.subschemeι))
+    {X' S' : Scheme.{u}}
+    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t) :
     ((incidenceLocus f I J).comap t).IsWeilRestriction ((J.comap g).subschemeι ≫ f')
       ((I.comap g).comap (J.comap g).subschemeι) := by
   have hb := hJ.comap_of_isPullback (J.isPullback_subschemeMap_comap f H).flip
   rwa [← comap_comp, subschemeMap_subschemeι, comap_comp] at hb
 
-variable {f} in
 /-- A represented incidence locus commutes with every base change. -/
-theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
-    (H : IsPullback g f' f t)
+theorem comap_incidenceLocus
     (hJ : (incidenceLocus f I J).IsWeilRestriction
-      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+      (J.subschemeι ≫ f) (I.comap J.subschemeι))
+    {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t) :
     (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) :=
-  (isWeilRestriction_comap_incidenceLocus I J H hJ).weilRestriction_eq.symm
+  (hJ.isWeilRestriction_comap_incidenceLocus H).weilRestriction_eq.symm
 
-variable {f} in
 /-- The incidence locus of the pulled-back family represents incidence after any base change. -/
-theorem isWeilRestriction_incidenceLocus_of_isPullback {X' S' : Scheme.{u}}
-    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
-    (H : IsPullback g f' f t)
+theorem isWeilRestriction_incidenceLocus_of_isPullback
     (hJ : (incidenceLocus f I J).IsWeilRestriction
-      (J.subschemeι ≫ f) (I.comap J.subschemeι)) :
+      (J.subschemeι ≫ f) (I.comap J.subschemeι))
+    {X' S' : Scheme.{u}}
+    {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t) :
     (incidenceLocus f' (I.comap g) (J.comap g)).IsWeilRestriction
       ((J.comap g).subschemeι ≫ f') ((I.comap g).comap (J.comap g).subschemeι) := by
-  rw [← comap_incidenceLocus I J H hJ]
-  exact isWeilRestriction_comap_incidenceLocus I J H hJ
-
+  rw [← hJ.comap_incidenceLocus H]
+  exact hJ.isWeilRestriction_comap_incidenceLocus H
 
 end IsWeilRestriction
 
@@ -200,28 +194,28 @@ variable {f} in
 theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g :=
-  IsWeilRestriction.incidenceLocus_le_ker_iff_of_isPullback I J H
-    (isWeilRestriction_incidenceLocus f I J)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.incidenceLocus_le_ker_iff_of_isPullback H
 
 /-- Test inclusion in the canonical pullback for finite locally free closed subschemes. -/
 theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) ≤ J.comap (pullback.snd t f) :=
-  IsWeilRestriction.incidenceLocus_le_ker_iff f I J t
-    (isWeilRestriction_incidenceLocus f I J)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.incidenceLocus_le_ker_iff t
 
 /-- Test inclusion over the base for finite locally free closed subschemes. -/
 @[simp]
 theorem incidenceLocus_eq_bot_iff :
     incidenceLocus f I J = ⊥ ↔ I ≤ J :=
-  IsWeilRestriction.incidenceLocus_eq_bot_iff f I J
-    (isWeilRestriction_incidenceLocus f I J)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.incidenceLocus_eq_bot_iff
 
 /-- Apply inclusion to the universal family for finite locally free closed subschemes. -/
 theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus :
     I.comap (pullback.snd (incidenceLocus f I J).subschemeι f) ≤
       J.comap (pullback.snd (incidenceLocus f I J).subschemeι f) :=
-  IsWeilRestriction.comap_le_comap_pullback_snd_subschemeι_incidenceLocus f I J
-    (isWeilRestriction_incidenceLocus f I J)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.comap_le_comap_pullback_snd_subschemeι_incidenceLocus
 
 variable {f} in
 /-- For finite locally free `V(J)`, the inverse image of the incidence locus is the incidence
@@ -229,8 +223,8 @@ locus of the pulled-back subschemes. -/
 theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t) :
     (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) :=
-  IsWeilRestriction.comap_incidenceLocus I J H
-    (isWeilRestriction_incidenceLocus f I J)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.comap_incidenceLocus H
 
 end Incidence
 
@@ -238,12 +232,9 @@ section Equality
 
 variable (I J : X.IdealSheafData)
 
-/-- The ideal sheaf on `S` of the **equality locus** of the closed subschemes `V(I)` and `V(J)` of
-`X`. When both subschemes are finite locally free over `S`, a morphism `S' ⟶ S` factors through
-its closed subscheme exactly when the inverse images of `V(I)` and `V(J)` in the base change
-`X ×_S S'` agree
-(`AlgebraicGeometry.Scheme.IdealSheafData.equalityLocus_le_ker_iff_of_isPullback`). It is the
-supremum of the two incidence loci, so its closed subscheme is their intersection. -/
+/-- The ideal of the **equality locus** is the supremum of the two incidence ideals. When
+both incidence functors are represented, a base map factors through its closed subscheme
+exactly when the pullbacks of `V(I)` and `V(J)` agree. -/
 noncomputable def equalityLocus : S.IdealSheafData :=
   incidenceLocus f I J ⊔ incidenceLocus f J I
 
@@ -262,27 +253,30 @@ theorem equalityLocus_self : equalityLocus f I I = ⊥ := by
 
 namespace IsWeilRestriction
 
-variable {f} in
+variable {f I J}
+
 /-- A map factors through the equality locus exactly when the two pulled-back closed
 subschemes agree, provided both incidence functors are represented. -/
-theorem equalityLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
-    {t : S' ⟶ S} (H : IsPullback g f' f t)
+theorem equalityLocus_le_ker_iff_of_isPullback
     (hJ : (incidenceLocus f I J).IsWeilRestriction
       (J.subschemeι ≫ f) (I.comap J.subschemeι))
     (hI : (incidenceLocus f J I).IsWeilRestriction
-      (I.subschemeι ≫ f) (J.comap I.subschemeι)) :
+      (I.subschemeι ≫ f) (J.comap I.subschemeι))
+    {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
+    {t : S' ⟶ S} (H : IsPullback g f' f t) :
     equalityLocus f I J ≤ t.ker ↔ I.comap g = J.comap g := by
-  rw [equalityLocus_eq_sup, sup_le_iff, incidenceLocus_le_ker_iff_of_isPullback I J H hJ,
-    incidenceLocus_le_ker_iff_of_isPullback J I H hI, le_antisymm_iff]
+  rw [equalityLocus_eq_sup, sup_le_iff, hJ.incidenceLocus_le_ker_iff_of_isPullback H,
+    hI.incidenceLocus_le_ker_iff_of_isPullback H, le_antisymm_iff]
 
 /-- The factorization test for the equality locus in the canonical pullback. -/
-theorem equalityLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S)
+theorem equalityLocus_le_ker_iff
     (hJ : (incidenceLocus f I J).IsWeilRestriction
       (J.subschemeι ≫ f) (I.comap J.subschemeι))
     (hI : (incidenceLocus f J I).IsWeilRestriction
-      (I.subschemeι ≫ f) (J.comap I.subschemeι)) :
+      (I.subschemeι ≫ f) (J.comap I.subschemeι))
+    {T : Scheme.{u}} (t : T ⟶ S) :
     equalityLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) = J.comap (pullback.snd t f) :=
-  equalityLocus_le_ker_iff_of_isPullback I J (IsPullback.of_hasPullback t f).flip hJ hI
+  hJ.equalityLocus_le_ker_iff_of_isPullback hI (IsPullback.of_hasPullback t f).flip
 
 /-- The equality locus is all of the base exactly when the two closed subschemes agree. -/
 theorem equalityLocus_eq_bot_iff
@@ -291,8 +285,8 @@ theorem equalityLocus_eq_bot_iff
     (hI : (incidenceLocus f J I).IsWeilRestriction
       (I.subschemeι ≫ f) (J.comap I.subschemeι)) :
     equalityLocus f I J = ⊥ ↔ I = J := by
-  rw [equalityLocus_eq_sup, sup_eq_bot_iff, incidenceLocus_eq_bot_iff f I J hJ,
-    incidenceLocus_eq_bot_iff f J I hI, le_antisymm_iff]
+  rw [equalityLocus_eq_sup, sup_eq_bot_iff, hJ.incidenceLocus_eq_bot_iff,
+    hI.incidenceLocus_eq_bot_iff, le_antisymm_iff]
 
 /-- The two closed subschemes agree over their represented equality locus. -/
 theorem comap_eq_comap_pullback_snd_subschemeι_equalityLocus
@@ -302,19 +296,19 @@ theorem comap_eq_comap_pullback_snd_subschemeι_equalityLocus
       (I.subschemeι ≫ f) (J.comap I.subschemeι)) :
     I.comap (pullback.snd (equalityLocus f I J).subschemeι f) =
       J.comap (pullback.snd (equalityLocus f I J).subschemeι f) :=
-  (equalityLocus_le_ker_iff f I J _ hJ hI).1 (ker_subschemeι _).ge
+  (hJ.equalityLocus_le_ker_iff hI _).1 (ker_subschemeι _).ge
 
-variable {f} in
 /-- A represented equality locus commutes with every base change. -/
-theorem comap_equalityLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
-    (H : IsPullback g f' f t)
+theorem comap_equalityLocus
     (hJ : (incidenceLocus f I J).IsWeilRestriction
       (J.subschemeι ≫ f) (I.comap J.subschemeι))
     (hI : (incidenceLocus f J I).IsWeilRestriction
-      (I.subschemeι ≫ f) (J.comap I.subschemeι)) :
+      (I.subschemeι ≫ f) (J.comap I.subschemeι))
+    {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
+    (H : IsPullback g f' f t) :
     (equalityLocus f I J).comap t = equalityLocus f' (I.comap g) (J.comap g) := by
-  rw [equalityLocus_eq_sup, equalityLocus_eq_sup, comap_sup, comap_incidenceLocus I J H hJ,
-    comap_incidenceLocus J I H hI]
+  rw [equalityLocus_eq_sup, equalityLocus_eq_sup, comap_sup, hJ.comap_incidenceLocus H,
+    hI.comap_incidenceLocus H]
 
 end IsWeilRestriction
 
@@ -327,36 +321,41 @@ variable {f} in
 theorem equalityLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     equalityLocus f I J ≤ t.ker ↔ I.comap g = J.comap g :=
-  IsWeilRestriction.equalityLocus_le_ker_iff_of_isPullback I J H
-    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.equalityLocus_le_ker_iff_of_isPullback
+    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) H
 
 /-- Test equality in the canonical pullback for finite locally free closed subschemes. -/
 theorem equalityLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     equalityLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) = J.comap (pullback.snd t f) :=
-  IsWeilRestriction.equalityLocus_le_ker_iff f I J t
-    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.equalityLocus_le_ker_iff
+    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) t
 
 /-- Test equality over the base for finite locally free closed subschemes. -/
 @[simp]
 theorem equalityLocus_eq_bot_iff :
     equalityLocus f I J = ⊥ ↔ I = J :=
-  IsWeilRestriction.equalityLocus_eq_bot_iff f I J
-    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.equalityLocus_eq_bot_iff
+    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app)
 
 /-- Apply equality to the universal family for finite locally free closed subschemes. -/
 theorem comap_eq_comap_pullback_snd_subschemeι_equalityLocus :
     I.comap (pullback.snd (equalityLocus f I J).subschemeι f) =
       J.comap (pullback.snd (equalityLocus f I J).subschemeι f) :=
-  IsWeilRestriction.comap_eq_comap_pullback_snd_subschemeι_equalityLocus f I J
-    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.comap_eq_comap_pullback_snd_subschemeι_equalityLocus
+    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app)
 
 variable {f} in
 /-- Base-change equality for finite locally free closed subschemes. -/
 theorem comap_equalityLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t) :
     (equalityLocus f I J).comap t = equalityLocus f' (I.comap g) (J.comap g) :=
-  IsWeilRestriction.comap_equalityLocus I J H
-    (isWeilRestriction_incidenceLocus f I J) (isWeilRestriction_incidenceLocus f J I)
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+    |>.comap_equalityLocus
+    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) H
 
 end Equality
 

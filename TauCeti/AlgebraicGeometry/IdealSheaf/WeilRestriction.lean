@@ -38,8 +38,18 @@ The construction allows arbitrary projective rank. A finite locally free morphis
 the hypothesis by `AlgebraicGeometry.Scheme.Hom.projective_app`. In this case the construction
 gives the incidence and subgroup loci of Katz and Mazur.
 
+## Main definitions
+
+* `weilRestriction` is the infimum of the kernels of all base maps whose pullback family
+  factors through the given closed subscheme.
+* `IsWeilRestriction` is the universal property of an ideal representing these base maps.
+
 ## Main results
 
+* `isWeilRestriction_weilRestriction` proves representability for affine morphisms whose
+  sections over affine opens are projective modules.
+* `weilRestriction_ideal` computes the representing ideal on an affine open as the content
+  of the given ideal of sections.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsWeilRestriction.comap` transports a representing
   closed subscheme through any base change, using only its universal property.
 * `AlgebraicGeometry.Scheme.IdealSheafData.weilRestriction_le_ker_iff` gives the universal
