@@ -95,6 +95,18 @@ instance finite_asModule_ofMulAction_quotient {G : Type*} [Group G] (U : Subgrou
   have := (MulAction.pretransitive_iff_subsingleton_quotient G (G ⧸ U)).1 inferInstance
   inferInstance
 
+/-- An intertwiner is surjective if its range contains a set of group algebra generators. -/
+theorem IntertwiningMap.span_eq_top_surjective {ι : Type*} (f : IntertwiningMap σ ρ)
+    {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
+    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
+  refine (equivLinearMapAsModule_surjective_iff f).1 ?_
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨v, hv⟩ := hf i
+  refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
+  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
+  exact hv
+
 /-- **Maps hitting generators give a surjection from a direct sum.** If the vectors `s i` generate
 `V` over `A[G]` and each `s i` lies in the range of an intertwining map `f i : V_i → V`, then the
 sum map `⊕_i V_i → V` is surjective. -/
@@ -104,14 +116,10 @@ theorem IntertwiningMap.directSumToModule_surjective_of_span_eq_top {ι : Type*}
     {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
     (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range (f i)) :
     Function.Surjective (directSumToModule f) := by
-  refine (equivLinearMapAsModule_surjective_iff _).1 ?_
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
+  apply (directSumToModule f).span_eq_top_surjective hs
+  intro i
   obtain ⟨v, hv⟩ := hf i
-  refine ⟨(directSum ρ').asModuleEquiv.symm (DirectSum.lof A ι V' i v), ?_⟩
-  apply ρ.asModuleEquiv.injective
-  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply,
-    directSumToModule_lof, hv]
+  exact ⟨DirectSum.lof A ι V' i v, (directSumToModule_lof ..).trans hv⟩
 
 /-- **Generators give a surjection from permutation representations.** If `V` is finitely
 generated and every vector is fixed by a subgroup satisfying `P`, then `V` is a quotient of
