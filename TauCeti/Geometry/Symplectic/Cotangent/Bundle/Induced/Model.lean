@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Marle–Guillemin–Sternberg local model
@@ -379,22 +380,6 @@ section Tangent
 
 variable {𝔮 : Submodule ℝ (GroupLieAlgebra I G)} {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [FiniteDimensional ℝ 𝔪] [LieGroup I ∞ G]
-  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [I.Boundaryless] [IsClosed (K : Set G)] in
-/-- If `P ∘ j` is the identity of `𝔪` and `P` vanishes on `𝔮`, then `(m, q) ↦ j m + q` is
-injective. -/
-theorem injective_coprod_of_forall_apply_eq (hj : ∀ m, P (j m) = m)
-    (hP𝔮 : ∀ q ∈ 𝔮, P q = 0) : Injective (j.coprod 𝔮.subtype) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  rw [LinearMap.coprod_apply, Submodule.subtype_apply] at hx
-  have h1 : x.1 = 0 := by
-    have h := congrArg P hx
-    -- `P` is a map on `E`, to which `GroupLieAlgebra I G` reduces definitionally.
-    erw [map_add, hj, hP𝔮 _ x.2.property, add_zero, map_zero] at h
-    exact h
-  have h2 : (x.2 : GroupLieAlgebra I G) = 0 := by rwa [h1, map_zero, zero_add] at hx
-  exact Prod.ext h1 (Subtype.ext h2)
-
 variable (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
   (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
     (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -421,9 +406,12 @@ def localModelTangentEquiv :
     (LinearEquiv.refl ℝ (𝔪 × 𝔮)).prodCongr
       (LinearMap.toContinuousLinearMap.prodCongr (LinearEquiv.refl ℝ V))) ≪≫ₗ
     BalancedProduct.tangentEquivOfIsCompl F (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-      (fun k ↦ smul_zero k) (injective_coprod_of_forall_apply_eq P hj hP𝔮) hC
+      (fun k ↦ smul_zero k)
+      (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
 
 omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+@[simp]
 theorem localModelTangentEquiv_apply (x : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
     letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
       𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
@@ -437,7 +425,9 @@ theorem localModelTangentEquiv_apply (x : (𝔪 × Module.Dual ℝ 𝔪) × (�
             (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V))) := by
   -- The reassociation and the identification `𝔪* ≃ StrongDual ℝ 𝔪` act by definition.
   exact BalancedProduct.tangentEquivOfIsCompl_apply (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-    (fun k ↦ smul_zero k) (injective_coprod_of_forall_apply_eq P hj hP𝔮) hC
+    (fun k ↦ smul_zero k)
+    (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
     ((x.1.1, x.2.1), (LinearMap.toContinuousLinearMap x.1.2, x.2.2))
 
 /-- **The form of the local model at its base point is the linear normal form.** Read through
@@ -471,21 +461,26 @@ theorem eval₂_balancedProductInducedForm_localModelTangentEquiv
     ((j y.1.1 + (y.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap y.1.2, y.2.2) :
       TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
         (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V)))).trans ?_
-  -- `P (j m + q) = m`, read on `E`, to which `GroupLieAlgebra I G` reduces definitionally.
+  -- `P (j m + q) = m`; the addition of `GroupLieAlgebra I G` is that of `E` by definition.
   have hP (z : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
       P (j z.1.1 + (z.2.1 : GroupLieAlgebra I G)) = z.1.1 := by
-    erw [map_add, hj, hP𝔮 _ z.2.1.property, add_zero]
+    have h := map_add (M := E) P (j z.1.1) (z.2.1 : GroupLieAlgebra I G)
+    rw [hj, hP𝔮 _ z.2.1.property, add_zero] at h
+    exact h
+  -- `j(𝔪)` lies in the kernel of the Kirillov form of `ν`, read on `GroupLieAlgebra I G`.
+  have hjB (m : 𝔪) (ζ : GroupLieAlgebra I G) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) (j m) ζ = 0 :=
+    (Module.Dual.kirillovForm_apply _ _ _).trans (hjν m ζ)
+  have hBj (ζ : GroupLieAlgebra I G) (m : 𝔪) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) ζ (j m) = 0 :=
+    ((Module.Dual.isAlt_kirillovForm _).neg_eq (j m) ζ).symm.trans
+      (neg_eq_zero.2 (hjB m ζ))
+  -- By bilinearity only `ν ⁅q, q'⁆` survives; it is the Kirillov form of `ν` by definition.
   have hν : Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ)
       (j x.1.1 + (x.2.1 : GroupLieAlgebra I G)) (j y.1.1 + (y.2.1 : GroupLieAlgebra I G)) =
         ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) := by
-    refine (Module.Dual.kirillovForm_apply (L := GroupLieAlgebra I G) _ _ _).trans ?_
-    have hb : ν (⁅(x.2.1 : GroupLieAlgebra I G), j y.1.1⁆ : GroupLieAlgebra I G) = 0 := by
-      rw [← lie_skew]
-      erw [map_neg, hjν, neg_zero]
-    rw [add_lie, lie_add, lie_add]
-    -- `ν` is a functional on `E`, to which `GroupLieAlgebra I G` reduces definitionally.
-    erw [map_add, map_add, map_add, hjν, hjν, hb, zero_add, zero_add, zero_add]
-    rfl
+    rw [LinearMap.map_add₂, hjB, zero_add, map_add, hBj, zero_add]
+    exact Module.Dual.kirillovForm_apply _ _ _
   dsimp only
   rw [hP x, hP y, hν, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_toContinuousLinearMap']
 

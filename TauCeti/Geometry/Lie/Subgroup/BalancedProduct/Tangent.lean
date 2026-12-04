@@ -177,12 +177,12 @@ theorem tangentEquivOfIsCompl_apply {z₀ : Z} (hz₀ : ∀ k : K, k • z₀ = 
         ((φ v.1, v.2) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z₀)) :=
   (rfl)
 
-/-- **The isotropy action on the tangent space at `[1, z₀]`.** For a point `z₀` fixed by `K`, an
-element `k ∈ K` fixes `[1, z₀]`, and its differential there sends the image `dq(ξ, u)` of a tangent
-vector of `G × Z` at `(1, z₀)` to `dq(Ad_k ξ, dk_{z₀} u)`: the projection intertwines the
-conjugation `(g, z) ↦ (k g k⁻¹, k • z)` of `G × Z` with the action of `k` on `G ×_K Z`. -/
-theorem mfderiv_smul_mfderiv_quotientMk_rightTranslation_one {z₀ : Z}
-    (hz₀ : ∀ k : K, k • z₀ = z₀) (k : K)
+/-- **The isotropy action on the tangent space at `[1, z₀]`.** An element `k ∈ K` fixing `z₀`
+fixes `[1, z₀]`, and its differential there sends the image `dq(ξ, u)` of a tangent vector of
+`G × Z` at `(1, z₀)` to `dq(Ad_k ξ, dk_{z₀} u)`: the projection intertwines the conjugation
+`(g, z) ↦ (k g k⁻¹, k • z)` of `G × Z` with the action of `k` on `G ×_K Z`. -/
+theorem mfderiv_smul_mfderiv_quotientMk_rightTranslation_one {z₀ : Z} (k : K)
+    (hk : k • z₀ = z₀)
     (v : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z₀)) :
     letI := rightTranslationChartedSpace K Z I IZ F
     mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
@@ -220,7 +220,7 @@ theorem mfderiv_smul_mfderiv_quotientMk_rightTranslation_one {z₀ : Z}
     funext (smul_quotientMk_rightTranslation k)
   have hfix : Prod.map c (fun z : Z ↦ k • z) (K.toRightTranslation 1, z₀) =
       (K.toRightTranslation 1, z₀) := by
-    simp [hc, hz₀]
+    simp [hc, hk]
   have h1 := mfderiv_comp_apply_of_eq (K.toRightTranslation 1, z₀)
     ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) (k : G)).mdifferentiableAt
       (by simp) : MDifferentiableAt _ _ (fun y : BalancedProduct K K.RightTranslation Z ↦
@@ -260,7 +260,8 @@ theorem mfderiv_smul_tangentEquivOfIsCompl {z₀ : Z} (hz₀ : ∀ k : K, k • 
       tangentEquivOfIsCompl F (IZ := IZ) hz₀ hφ hC
         (A v.1, mfderiv IZ IZ (fun z : Z ↦ k • z) z₀ v.2) := by
   rw [tangentEquivOfIsCompl_apply, tangentEquivOfIsCompl_apply]
-  refine (mfderiv_smul_mfderiv_quotientMk_rightTranslation_one (I := I) (IZ := IZ) (F := F) hz₀ k
+  refine (mfderiv_smul_mfderiv_quotientMk_rightTranslation_one (I := I) (IZ := IZ) (F := F) k
+    (hz₀ k)
     ((φ v.1, v.2) : TangentSpace (I.prod IZ) (K.toRightTranslation 1, z₀))).trans ?_
   rw [hA]
 
