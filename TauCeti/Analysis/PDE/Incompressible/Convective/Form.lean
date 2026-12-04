@@ -60,6 +60,8 @@ Navier–Stokes equations in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H�
 * `TauCeti.norm_convectiveForm_le_of_isSolenoidalOn`,
   `TauCeti.norm_convectiveForm_self_le_of_isSolenoidalOn`: the bounds on the functionals
   `b(u, v, ·)` and `b(u, u, ·)` for a divergence-free field `u`.
+* `TauCeti.SolenoidalW1p.convectiveForm_eq_integral`: `b(v, φ, v) = ∫ ⟪v, (v · ∇) φ⟫` for fields
+  `v` and `φ` of `H¹_σ(E)` with `φ` a test field.
 * `TauCeti.eLpNorm_convectiveForm_comp_le`, `TauCeti.memLp_convectiveForm_comp`: integrability in
   time of `b(u(t), v(t), ·)`.
 * `TauCeti.SolenoidalW1p.convectiveFormL`: the convective term `B(u, v) = ℙ (u · ∇) v` from
@@ -233,6 +235,26 @@ theorem norm_convectiveForm_self_le_of_isSolenoidalOn
   grw [WeakDerivStep.norm_toLpFourL_apply_le hd u]
   rw [mul_pow, mul_pow, hsq (norm_nonneg _), hsq (norm_nonneg _)]
   exact le_of_eq (by ring_nf)
+
+/-! ### Solenoidal fields against test fields -/
+
+open scoped Distributions in
+/-- Against an element `φ'` of `H¹_σ(E)` whose weak derivative is the class of the derivative of a
+test field `φ`, the convective form `b(v, φ', v)` is `∫ ⟪v, (v · ∇) φ⟫`. -/
+theorem SolenoidalW1p.convectiveForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)}
+    {φ' : SolenoidalW1p E 2 (volume : Measure E)}
+    (h : weakFDerivL E 2 volume φ' =
+      TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    (v : SolenoidalW1p E 2 (volume : Measure E)) :
+    convectiveForm E hd (subtypeₗᵢ E 2 volume v) (subtypeₗᵢ E 2 volume φ')
+        (subtypeₗᵢ E 2 volume v) =
+      ∫ x, ⟪(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x,
+        fderiv ℝ (φ : E → E) x ((toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x)⟫_ℝ := by
+  rw [convectiveForm_apply, coeFn_weakFDeriv_subtypeₗᵢ, coeFn_prev_subtypeₗᵢ, h]
+  refine integral_congr_ae ?_
+  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := volume) (k := ⊤) le_top
+    φ] with x hx
+  rw [hx, real_inner_comm]
 
 /-! ### Time-dependent fields -/
 

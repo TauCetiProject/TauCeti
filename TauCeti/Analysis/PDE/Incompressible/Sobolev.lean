@@ -57,6 +57,8 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
   derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`). For
   finite-dimensional `E` and `p < ∞`, it follows that `W^{1,p}_σ(E)` is separable
   (`TauCeti.SolenoidalW1p.separableSpace`).
+* `TauCeti.SolenoidalW1p.weakFDerivL_ae_eq_fderiv`: the weak derivative of a field represented by
+  a `C¹` field `W` is `∇W`.
 * `TauCeti.SolenoidalW1p.gelfandDual_toLpL_apply` and
   `TauCeti.SolenoidalW1p.gelfandDual_toLpL_injective`: the second embedding of the Gelfand triple.
 * `TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two`: on
@@ -214,6 +216,17 @@ theorem castLpₗᵢ_symm_weakFDerivL (u : SolenoidalW1p E p μ) :
       WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E p μ u) := by
   rw [weakFDerivL_apply, WeakDerivStep.topWeakFDerivL_apply, LinearIsometryEquiv.symm_apply_apply]
 
+/-- The field in `W^{1,p}(E; E)` of an element of `W^{1,p}_σ(E)` is its field in `Lᵖ_σ(E)`. -/
+theorem coeFn_prev_subtypeₗᵢ (u : SolenoidalW1p E p μ) :
+    ⇑(WeakDerivStep.prev _ (subtypeₗᵢ E p μ u)) = ⇑(toLpL E p μ u : Lp E p μ) := by
+  rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
+
+/-- The weak derivative in `W^{1,p}(E; E)` of an element of `W^{1,p}_σ(E)` is
+`TauCeti.SolenoidalW1p.weakFDerivL`. -/
+theorem coeFn_weakFDeriv_subtypeₗᵢ (u : SolenoidalW1p E p μ) :
+    ⇑(WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E p μ u)) = ⇑(weakFDerivL E p μ u) := by
+  rw [weakFDerivL_apply, WeakDerivStep.coeFn_topWeakFDerivL]
+
 /-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
 whole space. -/
 theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
@@ -338,6 +351,16 @@ theorem denseRange_toLpL [μ.IsAddHaarMeasure] (hp : p ≠ ∞) : DenseRange (to
   rw [← normedBumpLp_eq_convolutionLp] at hw
   refine ⟨mk w (mem_solenoidalW1pSubmodule_iff.2 (hw ▸ hmem n)), Subtype.ext ?_⟩
   rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
+
+/-- **The weak derivative of a classical field.** If a field of `W^{1,p}_σ(E)` is represented by a
+`C¹` field `W`, then its weak derivative is `∇W`. -/
+theorem weakFDerivL_ae_eq_fderiv [μ.IsAddHaarMeasure] {u : SolenoidalW1p E p μ} {W : E → E}
+    (hW : ContDiff ℝ 1 W) (hu : (toLpL E p μ u : E → E) =ᵐ[μ] W) :
+    (weakFDerivL E p μ u : E → E →L[ℝ] E) =ᵐ[μ] fderiv ℝ W := by
+  have h := ((hasWeakFDerivOn u).congr_ae (ae_restrict_of_ae hu)).ae_eq_fderiv
+    ((hW.continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn _)
+    fun x _ ↦ hW.differentiable one_ne_zero x
+  rwa [Opens.coe_top, Measure.restrict_univ] at h
 
 /-! ### The Gelfand triple -/
 
