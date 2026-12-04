@@ -287,6 +287,14 @@ theorem IsSectionProperlySupported.of_compactSpace [CompactSpace M]
 
 /-! #### Pieces of a properly supported operator along a locally finite family -/
 
+/-- The piece `s ↦ f Q (g s)` of an operator `Q` between bundles, evaluated at a point. -/
+theorem smul_comp_comp_smul_apply (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    (f • (Q ∘ₗ (g • LinearMap.id))) s x = f x • Q (g • s) x := by
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra]
+
 variable {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
 /-- **Only finitely many pieces `gᵢ Q gⱼ` with `j` fixed are nonzero.** If `Q` is properly
@@ -304,9 +312,7 @@ theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_righ
   by_contra hiK
   refine hi (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
   -- At a point of `supp gᵢ`, which misses `K'`, the output `Q (gⱼ s)` vanishes.
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.zero_apply,
-    ContMDiffSection.coe_zero, Pi.zero_apply]
+  rw [smul_comp_comp_smul_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
   by_cases hx : x ∈ tsupport (g i)
   · rw [(Q (g j • s)).eq_zero_of_notMem_tsupport fun h ↦ hiK ⟨x, hx, hsupp _
       ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
@@ -329,9 +335,7 @@ theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_left
   refine (hg.finite_nonempty_inter_compact hL).subset fun j hj ↦ ?_
   by_contra hjL
   refine hj (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.zero_apply,
-    ContMDiffSection.coe_zero, Pi.zero_apply]
+  rw [smul_comp_comp_smul_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
   by_cases hx : x ∈ tsupport (g i)
   · -- `gⱼ s` vanishes on `interior L`, a neighbourhood of `K'` which misses `supp gⱼ`.
     rw [hloc _ (mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK'L) fun y hy ↦ ?_) x hx,

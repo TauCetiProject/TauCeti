@@ -469,14 +469,13 @@ theorem integral_eq_of_forall_isCompact_integral_eq (hP : IsSectionProperlySuppo
   obtain ⟨K₁, hK₁, -, hP₂⟩ := isSectionProperlySupported_iff.1 hP _ hv
   obtain ⟨K₂, hK₂, hQ₁, -⟩ := isSectionProperlySupported_iff.1 hQ _ hv
   -- A compactly supported cutoff `h`, equal to `1` near `K₁ ∪ K₂`, and `u' = h u`.
-  obtain ⟨σ, hσ, hσ1, hσc, -, -⟩ := (hK₁.union hK₂).exists_contMDiff_one_nhds_tsupport_subset
-    𝓘(ℝ, CoordinateSpace n) isOpen_univ (subset_univ _)
-  obtain ⟨h, hh_apply⟩ : ∃ h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, ∀ x, h x = σ x :=
-    ⟨⟨fun x ↦ (σ x : ℂ), Complex.ofRealCLM.contDiff.comp_contMDiff hσ⟩, fun _ ↦ rfl⟩
-  have hh : HasCompactSupport h := .intro' hσc (isClosed_tsupport σ) fun x hx ↦ by
-    rw [hh_apply, image_eq_zero_of_notMem_tsupport hx, Complex.ofReal_zero]
+  obtain ⟨σ, hσc, hσ1⟩ :=
+    (hK₁.union hK₂).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  set h := ContMDiffMap.ofReal σ
+  have hh : HasCompactSupport h := ContMDiffMap.hasCompactSupport_ofReal.2 hσc
   have hhx {x : M} (hx : σ x = 1) : (h • u) x = u x := by
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra, hh_apply, hx, Complex.ofReal_one, one_smul]
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply, hx,
+      Complex.ofReal_one, one_smul]
   have hP' (x : M) : β x (P u x) (v x) = β x (P (h • u) x) (v x) := by
     by_cases hx : x ∈ v.tsupport
     · have h0 := hP₂ (u - h • u) ((hσ1.filter_mono (nhdsSet_mono subset_union_left)).mono
