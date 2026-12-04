@@ -20,6 +20,8 @@ equal for almost everywhere strongly measurable `f` and `∞` otherwise), the sa
 
 ## Main results
 
+* `TauCeti.measure_eq_zero_of_forall_inter_Iic`: a set `S ⊆ ℝ` whose truncations `S ∩ (-∞, t]`,
+  `t ∈ S`, are all null is null.
 * `TauCeti.ae_le_eLpNormEssSup_indicator_Iic`: `u t ≤ eLpNormEssSup ((Iic t).indicator u) μ` for
   `μ`-almost every `t`.
 * `TauCeti.ae_le_eLpNorm_top_indicator_Iic`: `u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ` for
@@ -46,7 +48,7 @@ namespace TauCeti
 variable {μ : Measure ℝ}
 
 /-- A set `S ⊆ ℝ` whose truncations `S ∩ (-∞, t]`, `t ∈ S`, are all null is null. -/
-private theorem measure_eq_zero_of_forall_inter_Iic {S : Set ℝ}
+theorem measure_eq_zero_of_forall_inter_Iic {S : Set ℝ}
     (h : ∀ t ∈ S, μ (S ∩ Iic t) = 0) : μ S = 0 := by
   rcases S.eq_empty_or_nonempty with rfl | hne
   · exact measure_empty
