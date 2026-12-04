@@ -14,10 +14,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Normalizing a diffeomorphism of the strip near both boundary lines
@@ -48,10 +48,11 @@ The deformation runs in three stages, joined by smooth changes of time
 
 Every stage consists of maps commuting with the deck translations, fixing both lines pointwise,
 injective on the strip, with invertible differential there. Such a continuous map maps the strip
-onto itself (`TauCeti.bijOn_univ_prod_Icc_of_injOn`): it maps the open strip `ℝ × (0, 1)` onto a
-subset of itself which is open, by invariance of domain, and closed in it, since modulo the deck
-translations the strip is compact (`TauCeti.isClosed_image_univ_prod_Icc`). So the family runs
-through diffeomorphisms of the strip.
+onto itself (`TauCeti.bijOn_univ_prod_Icc_of_add_int_of_injOn`): it maps the open strip
+`ℝ × (0, 1)` onto a subset of itself which is open, by invariance of domain, and closed in it,
+since modulo the deck translations the strip is compact
+(`TauCeti.isClosed_image_univ_prod_Icc_of_add_int`). So the family runs through diffeomorphisms of
+the strip.
 
 In the proof that a diffeomorphism of the closed annulus preserving orientation and each boundary
 component is isotopic to the identity, this makes the map the identity near both boundary circles.
@@ -60,10 +61,11 @@ the square equal to the identity near the boundary, to which Smale's theorem app
 
 ## Main results
 
-* `TauCeti.isClosed_image_univ_prod_Icc`: a continuous map commuting with the deck translations
-  maps the strip onto a closed set.
-* `TauCeti.bijOn_univ_prod_Icc_of_injOn`: a continuous map commuting with the deck translations,
-  fixing both boundary lines and injective on the strip maps the strip bijectively onto itself.
+* `TauCeti.isClosed_image_univ_prod_Icc_of_add_int`: a continuous map commuting with the deck
+  translations maps the strip onto a closed set.
+* `TauCeti.bijOn_univ_prod_Icc_of_add_int_of_injOn`: a continuous map commuting with the deck
+  translations, fixing both boundary lines and injective on the strip maps the strip bijectively
+  onto itself.
 * `TauCeti.exists_isotopy_eq_self_on_strip_collars`: the deformation of a diffeomorphism of the
   strip fixing both boundary lines into one equal to the identity near them.
 
@@ -89,23 +91,19 @@ namespace TauCeti
 
 /-- A continuous map of the plane commuting with the deck translations `(x, y) ↦ (x + k, y)`,
 `k ∈ ℤ`, maps the strip `ℝ × [0, 1]` onto a closed set. -/
-theorem isClosed_image_univ_prod_Icc {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+theorem isClosed_image_univ_prod_Icc_of_add_int {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0)) :
     IsClosed (f '' (univ ×ˢ Icc 0 1)) := by
   -- The horizontal displacement `(f p).1 - p.1` is bounded on the strip.
   obtain ⟨C, hC⟩ : ∃ C, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, |(f p).1 - p.1| ≤ C := by
-    obtain ⟨C, hC⟩ := ((isCompact_Icc.prod isCompact_Icc).image
-      (continuous_fst.comp hf)).isBounded.exists_norm_le
-    refine ⟨C + 1, fun p hp ↦ ?_⟩
-    have hK : p + (((-⌊p.1⌋ : ℤ) : ℝ), 0) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
-      ⟨fst_add_neg_floor_mem p, by simpa using hp.2⟩
-    have h₁ := abs_le.1 (hC _ (mem_image_of_mem _ hK))
-    have h₂ := fst_add_neg_floor_mem p
-    have h₃ := congrArg Prod.fst (hper (p + (((-⌊p.1⌋ : ℤ) : ℝ), 0)) ⌊p.1⌋)
-    rw [show p + (((-⌊p.1⌋ : ℤ) : ℝ), 0) + ((⌊p.1⌋ : ℝ), 0) = p by ext <;> simp] at h₃
-    simp only [comp_apply, Prod.fst_add, Int.cast_neg, mem_Icc] at h₁ h₂ h₃
-    rw [abs_le]
-    constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+    obtain ⟨C, hC⟩ := Function.Periodic.exists_bound_of_continuous_uncurry
+      (f := fun (x : ℝ) (y : Icc (0 : ℝ) 1) ↦ (f (x, y)).1 - x)
+      (fun x ↦ funext fun y ↦ by
+        have h := congrArg Prod.fst (hper (x, y) 1)
+        simp only [Int.cast_one, Prod.mk_add_mk, add_zero, Prod.fst_add] at h
+        simp only [h]
+        ring) one_ne_zero (by fun_prop)
+    exact ⟨C, fun p hp ↦ by simpa [Real.norm_eq_abs] using hC p.1 ⟨p.2, hp.2⟩⟩
   refine isClosed_of_closure_subset fun q hq ↦ ?_
   -- Near `q`, the image of the strip is the image of a compact piece of it.
   set K := Icc (q.1 - C - 1) (q.1 + C + 1) ×ˢ Icc (0 : ℝ) 1
@@ -125,7 +123,7 @@ theorem isClosed_image_univ_prod_Icc {f : ℝ × ℝ → ℝ × ℝ} (hf : Conti
 /-- **Maps of the strip onto itself.** A continuous map of the plane commuting with the deck
 translations, fixing both boundary lines `y = 0` and `y = 1` of the strip `ℝ × [0, 1]` pointwise
 and mapping the strip injectively into itself, maps the strip bijectively onto itself. -/
-theorem bijOn_univ_prod_Icc_of_injOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+theorem bijOn_univ_prod_Icc_of_add_int_of_injOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
     (h₀ : ∀ x : ℝ, f (x, 0) = (x, 0)) (h₁ : ∀ x : ℝ, f (x, 1) = (x, 1))
     (hmaps : MapsTo f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (hinj : InjOn f (univ ×ˢ Icc 0 1)) :
@@ -153,7 +151,7 @@ theorem bijOn_univ_prod_Icc_of_injOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Conti
   -- It is also closed in the open strip, since the image of the strip is closed.
   have hclosed : closure (f '' U) ∩ U ⊆ f '' U := by
     rintro q ⟨hq, hqU⟩
-    obtain ⟨p, hp, rfl⟩ := (isClosed_image_univ_prod_Icc hf hper).closure_subset
+    obtain ⟨p, hp, rfl⟩ := (isClosed_image_univ_prod_Icc_of_add_int hf hper).closure_subset
       (closure_mono (image_mono hUS) hq)
     by_cases hpU : p ∈ U
     · exact mem_image_of_mem f hpU
@@ -273,7 +271,7 @@ private theorem IsStripMap.stripFlip_comp_comp {f : ℝ × ℝ → ℝ × ℝ} (
 /-- A continuous map with the properties of `IsStripMap` maps the strip onto itself. -/
 private theorem IsStripMap.bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : IsStripMap f) (hfc : Continuous f) :
     BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) :=
-  bijOn_univ_prod_Icc_of_injOn hfc hf.add_int hf.mk_zero hf.mk_one hf.mapsTo hf.injOn
+  bijOn_univ_prod_Icc_of_add_int_of_injOn hfc hf.add_int hf.mk_zero hf.mk_one hf.mapsTo hf.injOn
 
 /-! ### Jet removal along both lines -/
 
@@ -591,10 +589,10 @@ private theorem isStripMap_stripCollarsStraightening_stageTime {ε₁ ε₂ : �
 `(x, y) ↦ (x + k, y)`, fixing both boundary lines `y = 0` and `y = 1` of the strip `ℝ × [0, 1]`
 pointwise, mapping the strip injectively into itself, with invertible differential at every
 point of the strip. For every `η > 0` there is a family `H_t` of maps, jointly `C^n` in the time
-and the point, from `H_0 = h` to a map `H_1` equal to the identity on the collars `y ≤ δ` and
-`y ≥ 1 - δ` of the two lines, for some `δ > 0`, such that every `H_t`, `t ∈ [0, 1]`, commutes
-with the deck translations, fixes both lines pointwise, maps the strip bijectively onto itself
-with invertible differential at every point of the strip, and agrees with `h` on the band
+and the point, from `H_0 = h` to a map `H_1` equal to the identity on the collars `ℝ × [0, δ]`
+and `ℝ × [1 - δ, 1]` of the two lines, for some `δ > 0`, such that every `H_t`, `t ∈ [0, 1]`,
+commutes with the deck translations, fixes both lines pointwise, maps the strip bijectively onto
+itself with invertible differential at every point of the strip, and agrees with `h` on the band
 `η ≤ y ≤ 1 - η`. -/
 theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h : ℝ × ℝ → ℝ × ℝ}
     (hh : ContDiff ℝ (n + 1) h)
