@@ -42,8 +42,8 @@ space `E'`, the extended chart is the chart of `M` on the first factor and the i
 (`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
-`TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the last coordinate
-passes to coordinate expressions (`TauCeti.eventually_comp_extChartAt_symm_eq`).
+`TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
+(second factor) passes to coordinate expressions (`TauCeti.eventually_comp_extChartAt_symm_eq`).
 
 Coordinate changes transport images of subsets of chart overlaps and are injective there,
 without differentiability assumptions, and they take values in the range of the model; for a
@@ -249,7 +249,7 @@ theorem comp_extChartAt_symm_prodMk_left {E' : Type*} [NormedAddCommGroup E'] [N
     (extChartAt I z.1).left_inv hx]
 
 /-- The slice of the coordinate expression of `f : M × E' → α` in the preferred chart at `z`
-at a fixed last coordinate `s` is the coordinate expression of the slice of `f` at `s`. -/
+at a fixed second component `s : E'` is the coordinate expression of the slice of `f` at `s`. -/
 theorem comp_extChartAt_symm_prodMk_right {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {α : Type*} {f : M × E' → α} (z : M × E') (s : E') :
     (fun v ↦ (f ∘ (extChartAt (I.prod 𝓘(𝕜, E')) z).symm) (v, s)) =
@@ -257,8 +257,8 @@ theorem comp_extChartAt_symm_prodMk_right {E' : Type*} [NormedAddCommGroup E'] [
   funext v
   simp only [Function.comp_apply, extChartAt_prod_modelSpace_symm_apply]
 
-/-- A function on `M × E'` independent of the last coordinate near `(p, t₀)` has a coordinate
-expression in the preferred chart at `(p, t₀)` independent of the last coordinate near the chart
+/-- A function on `M × E'` independent of the `E'` component near `(p, t₀)` has a coordinate
+expression in the preferred chart at `(p, t₀)` independent of the `E'` component near the chart
 image of `(p, t₀)`. -/
 theorem eventually_comp_extChartAt_symm_eq {E' : Type*} [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] {α : Type*} {f : M × E' → α} {p : M} {t₀ : E'}
