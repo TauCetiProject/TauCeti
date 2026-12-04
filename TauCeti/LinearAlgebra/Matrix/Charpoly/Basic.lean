@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.LinearFactor
 
 /-!
 # Evaluation of the characteristic matrix
@@ -18,6 +19,10 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
+
+`Matrix.charmatrix_mul_charmatrix_eq_iff`: two products `(z I - S) (z I - T)` and
+`(z I - S') (z I - T')` of monic linear matrix factors agree if and only if `S + T = S' + T'` and
+`S * T = S' * T'`.
 
 `Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
 index type over a nontrivial commutative ring is not a unit.
@@ -43,6 +48,16 @@ theorem Matrix.charpoly_eq_of_map_eq_conj {R K n : Type*} [CommRing R] [CommRing
     {P : (Matrix n n K)ˣ} (h : A.map f = P * B.map f * P⁻¹) : A.charpoly = B.charpoly := by
   refine Polynomial.map_injective f hf ?_
   rw [← charpoly_map, ← charpoly_map, h, coe_units_inv, charpoly_units_conj]
+
+/-- Two products of monic linear matrix factors agree if and only if the sums and the products
+of their constant terms agree. -/
+theorem Matrix.charmatrix_mul_charmatrix_eq_iff {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {S T S' T' : Matrix n n R} :
+    charmatrix S * charmatrix T = charmatrix S' * charmatrix T' ↔
+      S + T = S' + T' ∧ S * T = S' * T' := by
+  rw [← matPolyEquiv.injective.eq_iff, map_mul, map_mul, matPolyEquiv_charmatrix,
+    matPolyEquiv_charmatrix, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
+    X_sub_C_mul_X_sub_C_eq_iff]
 
 /-- The characteristic polynomial of a square matrix with nonempty index type over a nontrivial
 commutative ring is not a unit. -/
