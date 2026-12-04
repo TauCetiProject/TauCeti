@@ -13,18 +13,18 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 # Perfect sets in an association scheme
 
 For a class function `rel : X → X → Fin (d + 1)` and a set `I` of classes, a set `Y` of points is
-`I`-perfect (`TauCeti.Scheme.IsPerfectSet`) when every point lies in a class of `I` with exactly
+`I`-perfect (`TauCeti.IsPerfectSet`) when every point lies in a class of `I` with exactly
 one point of `Y`; that is, the `I`-spheres `{x | rel y x ∈ I}` about the points `y ∈ Y` partition
 `X`. On an association scheme the `I`-sphere about every point has `∑_(i ∈ I) v_i` points, which
 gives the sphere-packing identity.
 
 ## Main definitions
 
-* `TauCeti.Scheme.IsPerfectSet`: `Y` is `I`-perfect for `rel`.
+* `TauCeti.IsPerfectSet`: `Y` is `I`-perfect for `rel`.
 
 ## Main results
 
-* `TauCeti.Scheme.IsPerfectSet.card_mul_sum_valency`: on an association scheme an `I`-perfect
+* `TauCeti.IsPerfectSet.card_mul_sum_valency`: on an association scheme an `I`-perfect
   set `Y` has `|Y| ∑_(i ∈ I) v_i = |X|`.
 
 ## References
@@ -42,7 +42,7 @@ public section
 
 open Finset
 
-namespace TauCeti.Scheme
+namespace TauCeti
 
 variable {X : Type*} {d : ℕ}
 
@@ -76,4 +76,4 @@ theorem IsPerfectSet.card_mul_sum_valency [Fintype X] {rel : X → X → Fin (d 
       (r := fun y x ↦ rel y x ∈ I) fun x _ ↦ hY x, Nat.cast_sum,
     sum_congr rfl fun y _ ↦ hsphere y, sum_const, nsmul_eq_mul]
 
-end TauCeti.Scheme
+end TauCeti
