@@ -54,32 +54,24 @@ variable {X : Over (Spec (CommRingCat.of R))} {B : CommAlgCat.{u} R}
 /-- If `X` is isomorphic over `Spec R` to the relative spectrum of `B`, then the `A`-valued points
 `Spec A ⟶ X` of `X` (see `pointsFunctor_obj_obj`) are the `R`-algebra maps `B →ₐ[R] A`. -/
 noncomputable def pointsFunctorObjEquivAlgHomOfIso (A : CommAlgCat.{u} R) :
-    ((algSpec (CommRingCat.of R)).obj (op A) ⟶ X) ≃ (B →ₐ[R] A) where
-  toFun x := AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R) B A (x ≫ e.hom)
-  invFun f := (algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom f).op ≫ e.inv
-  left_inv x := by
-    dsimp only
-    rw [AlgebraicGeometry.algSpec_map_algSpecHomEquivAlgHom, Category.assoc, e.hom_inv_id,
-      Category.comp_id]
-  right_inv f := by
-    dsimp only
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [← AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply, Equiv.apply_symm_apply]
+    ((algSpec (CommRingCat.of R)).obj (op A) ⟶ X) ≃ (B →ₐ[R] A) :=
+  e.homToEquiv.trans (AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R) B A)
 
 /-- The algebra map of a point `x` is that of `x ≫ e.hom`. -/
 @[simp]
 theorem pointsFunctorObjEquivAlgHomOfIso_apply (A : CommAlgCat.{u} R)
     (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶ X) :
     pointsFunctorObjEquivAlgHomOfIso e A x =
-      AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R) B A (x ≫ e.hom) :=
-  (rfl)
+      AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R) B A (x ≫ e.hom) := by
+  rw [pointsFunctorObjEquivAlgHomOfIso, Equiv.trans_apply, Iso.homToEquiv_apply]
 
 /-- The point attached to an algebra map `f` is its relative spectrum composed with `e.inv`. -/
 @[simp]
 theorem pointsFunctorObjEquivAlgHomOfIso_symm_apply (A : CommAlgCat.{u} R) (f : B →ₐ[R] A) :
     (pointsFunctorObjEquivAlgHomOfIso e A).symm f =
-      (algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom f).op ≫ e.inv :=
-  (rfl)
+      (algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom f).op ≫ e.inv := by
+  rw [pointsFunctorObjEquivAlgHomOfIso, Equiv.symm_trans_apply, Iso.homToEquiv_symm_apply,
+    AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply]
 
 /-- `pointsFunctorObjEquivAlgHomOfIso` is natural in the value algebra: changing the value algebra
 along `φ`, which acts on points by precomposition (`pointsFunctor_obj_map_apply`), postcomposes
