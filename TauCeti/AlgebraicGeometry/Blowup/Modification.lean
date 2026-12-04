@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+import Mathlib.RingTheory.Polynomial.Nilpotent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 
 /-!
 # Blowups are modifications
@@ -37,8 +39,8 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
   sheaf of finite type whose support has empty interior is a modification.
 * `AlgebraicGeometry.Scheme.IdealSheafData.centre_blowupToBase_subset`: its centre lies in the
   support of `I`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of a locally Noetherian
-  integral scheme along an ideal sheaf whose support is not everything is integral.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
+  along an ideal sheaf whose support is not everything is integral.
 
 ## References
 
@@ -98,28 +100,36 @@ theorem isModification_blowupToBase_of_irreducibleSpace [IrreducibleSpace X]
   simpa using I.support.isClosed.dense_iff.1
     ((isOpen_interior.dense ⟨x, hx⟩).mono interior_subset)
 
-/-- **Blowups of integral schemes are integral.** The blowup of a locally Noetherian integral scheme
-along an ideal sheaf whose support is not everything is integral: the complement of the exceptional
-divisor is scheme-theoretically dense in the blowup and isomorphic to the integral open
-`X ∖ V(I)`. -/
-theorem isIntegral_blowup [IsIntegral X] [IsLocallyNoetherian X] (hI : I.support ≠ ⊤) :
-    IsIntegral I.blowup := by
+/-- **Blowups of integral schemes are integral.** The blowup of an integral scheme along an ideal
+sheaf whose support is not everything is integral. -/
+theorem isIntegral_blowup [IsIntegral X] (hI : I.support ≠ ⊤) : IsIntegral I.blowup := by
   have hU : Nonempty I.support.compl := by
     by_contra h
     refine hI (eq_top_iff.mpr fun x _ ↦ ?_)
     by_contra hx
     exact h ⟨⟨x, hx⟩⟩
-  have : IsLocallyNoetherian I.blowup := LocallyOfFiniteType.isLocallyNoetherian I.blowupToBase
   let U : X.Opens := I.support.compl
   let j := (I.blowupToBase ⁻¹ᵁ U).ι
   have : IsIntegral U.toScheme := isIntegral_of_isOpenImmersion U.ι
   have : IsIntegral (I.blowupToBase ⁻¹ᵁ U).toScheme :=
     IsIntegral.of_isIso (asIso (I.blowupToBase ∣_ U)).inv
-  have : IsSchemeTheoreticallyDominant j := by
-    have hj :=
-      I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
-    rwa [compl_support_comap] at hj
-  have : IsReduced I.blowup := IsSchemeTheoreticallyDominant.isReduced j
+  have : IsReduced I.blowup := by
+    let A := I.reesAlgebra.obj
+    refine @IsReduced.of_openCover _ A.relativeProjCover fun V ↦ ?_
+    let W : X.AffineZariskiSite := V
+    rw [A.relativeProjCover_X W]
+    have : _root_.IsReduced (Polynomial Γ(X, W.toOpens)) :=
+      ⟨fun p hp ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
+        simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] using
+          (Polynomial.isNilpotent_iff.mp hp n).eq_zero⟩
+    let B := _root_.reesAlgebra (I.ideal ⟨W.toOpens, W.property⟩)
+    have : _root_.IsReduced B := isReduced_of_injective B.val Subtype.val_injective
+    let e := I.reesAlgebraSectionsEquiv W.property
+    have := isReduced_of_injective e.toRingHom e.injective
+    infer_instance
+  have : IsDominant j := by
+    rw [isDominant_iff, DenseRange, Scheme.Opens.range_ι, ← compl_support_comap]
+    exact I.isEffectiveCartier_comap_blowupToBase.dense_support_compl
   have : IrreducibleSpace I.blowup := j.irreducibleSpace_of_isDominant
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
