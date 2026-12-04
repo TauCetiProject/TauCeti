@@ -25,13 +25,14 @@ traces of matrix representations `ρ η i` to a scalar multiple of the trace of 
 to `MonoidAlgebra O G` (`eventually_trace_sub_sum_mem_closedBall`).
 
 When `r` has nondegenerate trace pairing on `Submodule.span K (Set.range r)` (in particular for any
-semisimple representation in characteristic zero via
+semisimple matrix representation over a characteristic-zero field via
 `TauCeti.RepresentationTheory.Semisimple.TraceForm` and
 `Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`), `K`-linear relations among the images of
 elements of `MonoidAlgebra O G` in each `ρ θ i`, with coefficients whose weighted traces converge
 uniformly and whose limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
-(`matrix_eq_zero_of_trace_limit_relation`). As a consequence, annihilating polynomials of bounded
-degree pass to uniform trace limits (`aeval_eq_zero_of_trace_limit`,
+(`matrix_eq_zero_of_trace_limit_relation`). Directly from uniform trace convergence (with no
+coefficient ring or ultrametric assumption), annihilating polynomials of bounded degree pass to
+uniform trace limits (`aeval_eq_zero_of_trace_limit`,
 `aeval_eq_zero_of_trace_limit_semisimple`).
 
 ## References
@@ -71,10 +72,7 @@ theorem eventually_trace_sub_sum_mem_closedBall
         closedBall 0 ε := by
   filter_upwards [tendstoUniformly_iff.mp h_conv ε hε] with η hη y
   rw [mem_closedBall_zero_iff]
-  let reg : Representation O G (MonoidAlgebra O G) :=
-    { toFun := fun g ↦ LinearMap.mulLeft O (MonoidAlgebra.single g 1)
-      map_one' := by ext; simp
-      map_mul' := fun g h ↦ by ext; simp [mul_assoc] }
+  let reg : Representation O G (MonoidAlgebra O G) := Representation.ofModule' (MonoidAlgebra O G)
   let D : MonoidAlgebra O G →ₛₗ[algebraMap O K] K :=
     { toFun := fun z ↦ b * (MonoidAlgebra.lift O (Matrix m m K) G r z).trace -
         ∑ i : ι η, a η i * (MonoidAlgebra.lift O (Matrix (n η i) (n η i) K) G (ρ η i) z).trace
@@ -85,10 +83,11 @@ theorem eventually_trace_sub_sum_mem_closedBall
         simp only [Algebra.smul_def, Algebra.algebraMap_self, RingHom.id_apply, mul_sub, mul_sum]
         exact congrArg₂ _ (by ring) (Finset.sum_congr rfl fun i _ ↦ by ring) }
   have hact : reg.asAlgebraHom y 1 = y := by
-    simp [Representation.asAlgebraHom_apply, reg, MonoidAlgebra.smul_single]
+    simp [reg, Representation.asAlgebraHom_def, Representation.ofModule']
   have hbound := Representation.norm_map_asAlgebraHom_apply_le_of_isUltrametricDist reg y 1 D
     (fun g _ ↦ hO _) (fun g ↦ by
-      simpa [D, reg, MonoidAlgebra.lift_single, ← dist_eq_norm] using (hη g).le)
+      simpa [D, reg, Representation.ofModule', MonoidAlgebra.lift_single, ← dist_eq_norm] using
+        (hη g).le)
   simpa [D, hact] using hbound
 
 /-- If `∑ l ∈ S, c l θ i • ρ θ i (y θ l) = 0` in every approximating representation, the
@@ -130,12 +129,17 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
     rw [h_exp, h_rel, sub_zero]
   exact (tendsto_const_nhds_iff.mp (h_lim.congr h_const)).trans Finset.sum_const_zero
 
+end UltrametricTraceLimit
+
 /-- Annihilating polynomials of bounded degree pass to uniform trace limits: if `Q θ i` annihilates
-`ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and the traces weighted by
-`a η i * (Q η i).coeff l` converge uniformly to `P.coeff l • tr r`, then `P` annihilates `r s`,
-provided `r` has nondegenerate trace pairing on the `K`-span of its image. -/
-theorem aeval_eq_zero_of_trace_limit
-    (hO : ∀ c : O, ‖algebraMap O K c‖ ≤ 1) [F.NeBot]
+`ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N` the traces
+weighted by `a η i * (Q η i).coeff l` converge uniformly to `P.coeff l * (r ·).trace`, then `P`
+annihilates `r s`, provided `r` has nondegenerate trace pairing on the `K`-span of its image. -/
+theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [NormedCommRing K] [Monoid G] [Fintype m]
+    [DecidableEq m] {ι : I → Type*} [∀ η, Fintype (ι η)]
+    {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
+    {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
+    {ρ : (η : I) → (i : ι η) → G →* Matrix (n η i) (n η i) K} {a : (η : I) → ι η → K}
     (hr_nondeg : ∀ M ∈ Submodule.span K (Set.range r), (∀ g : G, (M * r g).trace = 0) → M = 0)
     (s : G) {N : ℕ} {P : K[X]} {Q : (η : I) → ι η → K[X]}
     (hP : P.natDegree < N) (hQ : ∀ θ i, (Q θ i).natDegree < N)
@@ -144,15 +148,34 @@ theorem aeval_eq_zero_of_trace_limit
       (fun η g ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
       (fun g ↦ P.coeff l * (r g).trace) F) :
     Polynomial.aeval (r s) P = 0 := by
-  refine matrix_eq_zero_of_trace_limit_relation hO hr_nondeg (Finset.range N)
-    (b := fun l ↦ P.coeff l) (c := fun l θ i ↦ (Q θ i).coeff l)
-    (fun l hl ↦ h_conv l (Finset.mem_range.mp hl)) (fun _ l ↦ MonoidAlgebra.single (s ^ l) 1) ?_ ?_
-  · exact fun θ i ↦ by simpa [MonoidAlgebra.lift_single, map_pow,
-      Polynomial.aeval_eq_sum_range' (hQ θ i), Algebra.smul_def] using h_kill θ i
-  · exact fun _ ↦ by
-      simp [MonoidAlgebra.lift_single, map_pow, Polynomial.aeval_eq_sum_range' hP, Algebra.smul_def]
-
-end UltrametricTraceLimit
+  refine hr_nondeg _ ?_ fun g ↦ ?_
+  · rw [Polynomial.aeval_eq_sum_range' hP]
+    refine Submodule.sum_mem _ fun l _ ↦ ?_
+    rw [← map_pow]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨s ^ l, rfl⟩)
+  · have h_lim : Tendsto
+        (fun η ↦ ∑ l ∈ Finset.range N,
+          ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace)
+        F (nhds (∑ l ∈ Finset.range N, P.coeff l * (r (s ^ l * g)).trace)) :=
+      tendsto_finsetSum (Finset.range N) fun l hl ↦
+        (h_conv l (Finset.mem_range.mp hl)).tendsto_at (s ^ l * g)
+    have h_lhs (η : I) :
+        ∑ l ∈ Finset.range N,
+          ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace = 0 := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_eq_zero fun i _ ↦ ?_
+      have hsum : ∑ l ∈ Finset.range N, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace =
+          a η i * (Polynomial.aeval (ρ η i s) (Q η i) * ρ η i g).trace := by
+        rw [Polynomial.aeval_eq_sum_range' (hQ η i)]
+        simp [Finset.sum_mul, Matrix.trace_sum, Finset.mul_sum, Matrix.trace_smul,
+          map_mul, map_pow, mul_assoc]
+      rw [hsum, h_kill η i, zero_mul, Matrix.trace_zero, mul_zero]
+    have h_rhs : ∑ l ∈ Finset.range N, P.coeff l * (r (s ^ l * g)).trace =
+        (Polynomial.aeval (r s) P * r g).trace := by
+      rw [Polynomial.aeval_eq_sum_range' hP]
+      simp [Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, map_mul, map_pow]
+    rw [h_rhs] at h_lim
+    exact (tendsto_const_nhds_iff.mp (h_lim.congr h_lhs)).symm
 
 /-- Over a field of characteristic zero, the trace pairing on `Submodule.span K (Set.range r)` is
 nondegenerate for any semisimple matrix representation `r : G →* Matrix m m K`. -/
@@ -166,18 +189,19 @@ theorem _root_.Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : T
   refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
     (e.toMonoidHom.comp r) ?_ fun g ↦ ?_)
   · simpa [Set.range_comp] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
-  · have he (X : Matrix m m K) : e X = X.mulVecLin := LinearMap.ext (Matrix.toLinAlgEquiv'_apply X)
-    have hcomp : (e.toMonoidHom.comp r) g = e (r g) := by simp
-    rw [hcomp, ← map_mul, he, Matrix.trace_mulVecLin_eq]
-    exact htr g
+  · have hcomp : (e.toMonoidHom.comp r) g = e (r g) := rfl
+    rw [hcomp, ← map_mul]
+    exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
 
-/-- Over a characteristic-zero ultrametric normed field `K`, annihilating polynomials of bounded
-degree pass to uniform trace limits for any semisimple matrix representation `r`. -/
-theorem aeval_eq_zero_of_trace_limit_semisimple {O K G I m : Type*} [CommRing O] [NormedField K]
-    [CharZero K] [IsUltrametricDist K] [Algebra O K] [Monoid G] [Fintype m] [DecidableEq m]
-    {ι : I → Type*} [∀ η, Fintype (ι η)]
+/-- Over a characteristic-zero normed field `K`, annihilating polynomials of bounded degree pass to
+uniform trace limits for any semisimple matrix representation `r`: if `Q θ i` annihilates `ρ θ i s`
+with `deg (Q θ i) < N`, `deg P < N`, and for each `l < N` the traces weighted by
+`a η i * (Q η i).coeff l` converge uniformly to `P.coeff l * (r ·).trace`, then `P` annihilates
+`r s`. -/
+theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [NormedField K] [CharZero K]
+    [Monoid G] [Fintype m] [DecidableEq m] {ι : I → Type*} [∀ η, Fintype (ι η)]
     {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
-    (hO : ∀ c : O, ‖algebraMap O K c‖ ≤ 1) {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
+    {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
     [Representation.IsSemisimpleRepresentation
       ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r)]
     {ρ : (η : I) → (i : ι η) → G →* Matrix (n η i) (n η i) K} {a : (η : I) → ι η → K}
@@ -188,7 +212,7 @@ theorem aeval_eq_zero_of_trace_limit_semisimple {O K G I m : Type*} [CommRing O]
       (fun η g ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
       (fun g ↦ P.coeff l * (r g).trace) F) :
     Polynomial.aeval (r s) P = 0 :=
-  aeval_eq_zero_of_trace_limit hO
+  aeval_eq_zero_of_trace_limit
     (fun _ hM htr ↦ Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero r hM htr)
     s hP hQ h_kill h_conv
 
