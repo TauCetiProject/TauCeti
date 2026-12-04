@@ -419,7 +419,8 @@ universe u
 
 variable {X : Scheme.{u}} {p : X}
 
-local notation "Iₚ" => vanishingIdeal (Closeds.mk (closure (Set.singleton p)) isClosed_closure)
+local notation "Iₚ" =>
+  vanishingIdeal (Closeds.mk (closure (Singleton.singleton p)) isClosed_closure)
 local notation "π" => blowupToBase Iₚ
 
 /-- Locally at every point of an affine open, the ideal of a closed point with regular
