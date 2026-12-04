@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.LinearAlgebra.Matrix.Spanning
+public import TauCeti.LinearAlgebra.Matrix.Spanning.Basic
 public import TauCeti.RepresentationTheory.Irreducible
 
 /-!
