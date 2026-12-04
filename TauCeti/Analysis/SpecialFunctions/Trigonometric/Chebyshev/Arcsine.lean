@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.RootMeasure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Roots
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Moments.WeakConvergence
 import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 
@@ -50,7 +51,8 @@ open scoped BoundedContinuousFunction
 namespace Polynomial.Chebyshev
 
 open TauCeti (chebyshevRoot chebyshevRoot_mem_Icc roots_T_real_eq_map_chebyshevRoot
-  sum_range_eval_T_real_chebyshevRoot integrable_eval_measureT)
+  sum_range_eval_T_real_chebyshevRoot integrable_eval_measureT
+  integrable_of_continuousOn_of_measure_compl_eq_zero)
 
 /-- The root-counting measure of `T ℝ n` is carried by `[-1, 1]`. -/
 theorem rootMeasure_T_compl_Icc_eq_zero (n : ℕ) :
@@ -78,12 +80,11 @@ theorem integral_eval_rootMeasure_T {n : ℕ} (hn : n ≠ 0) {P : ℝ[X]} (hP : 
     -- directly on `T k`, `k < 2 n`, by discrete orthogonality.
     obtain ⟨k, hk, rfl⟩ := hP
     simp only [chebyshevTSequence]
-    rw [Multiset.map_map, ← Finset.range_val, ← Finset.sum_eq_multiset_sum]
+    rw [Multiset.map_map, ← Finset.range_val, ← Finset.sum_eq_multiset_sum,
+      pi_inv_mul_integral_eval_T_real_measureT]
     rcases eq_or_ne k 0 with rfl | hk₀
-    · rw [Nat.cast_zero, integral_eval_T_real_measureT_zero, inv_mul_cancel₀ pi_ne_zero]
-      simp [hn]
-    · rw [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk₀), mul_zero]
-      simp only [Function.comp_apply]
+    · simp [hn]
+    · simp only [Function.comp_apply, hk₀, ↓reduceIte]
       rw [sum_range_eval_T_real_chebyshevRoot hk₀ (Set.mem_Iio.mp hk), zero_div]
   | zero => simp
   | add P Q _ _ hP hQ =>
@@ -93,26 +94,6 @@ theorem integral_eval_rootMeasure_T {n : ℕ} (hn : n ≠ 0) {P : ℝ[X]} (hP : 
     simp only [eval_smul, smul_eq_mul, Multiset.sum_map_mul_left, mul_div_assoc,
       integral_const_mul, hP]
     ring
-
-/-- The arcsine law `π⁻¹ • measureT` on `[-1, 1]` is a probability measure. -/
-instance isProbabilityMeasure_inv_smul_measureT :
-    IsProbabilityMeasure ((ENNReal.ofReal π)⁻¹ • measureT) := by
-  constructor
-  rw [smul_apply, TauCeti.chebyshevMeasureT_univ, smul_eq_mul,
-    ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr pi_pos).ne' ENNReal.ofReal_ne_top]
-
-/-- Integrals against the arcsine law `π⁻¹ • measureT` are `π⁻¹` times integrals against
-`measureT`. -/
-theorem integral_inv_smul_measureT (f : ℝ → ℝ) :
-    ∫ x, f x ∂((ENNReal.ofReal π)⁻¹ • measureT) = π⁻¹ * ∫ x, f x ∂measureT := by
-  rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal pi_pos.le, smul_eq_mul]
-
-/-- A polynomial is integrable against a finite measure carried by `[-1, 1]`. -/
-private lemma integrable_eval_of_compl_Icc_eq_zero {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : μ (Set.Icc (-1 : ℝ) 1)ᶜ = 0) (Q : ℝ[X]) : Integrable (fun x ↦ Q.eval x) μ := by
-  have := Q.continuous.continuousOn.integrableOn_compact (μ := μ)
-    (isCompact_Icc (a := -1) (b := 1))
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hμ)] at this
 
 /-- If the integrals of `T ℝ k`, `k ≠ 0`, against probability measures carried by `[-1, 1]` tend
 to zero, then the integral of every polynomial tends to its integral against the arcsine law. -/
@@ -128,17 +109,17 @@ private lemma tendsto_integral_eval_of_tendsto_integral_eval_T {ι : Type*} {l :
   induction hP using Submodule.span_induction with
   | mem P hP =>
     obtain ⟨k, rfl⟩ := hP
-    rw [chebyshevTBasis_apply]
+    rw [chebyshevTBasis_apply, pi_inv_mul_integral_eval_T_real_measureT]
     rcases eq_or_ne k 0 with rfl | hk
-    · rw [Nat.cast_zero, integral_eval_T_real_measureT_zero, inv_mul_cancel₀ pi_ne_zero]
-      simpa using tendsto_const_nhds
-    · rw [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
-      exact h k hk
+    · simpa using tendsto_const_nhds
+    · simpa only [hk, ↓reduceIte] using h k hk
   | zero => simpa using tendsto_const_nhds
   | add P Q _ _ hP hQ =>
     simp only [eval_add]
-    simp_rw [integral_add (integrable_eval_of_compl_Icc_eq_zero (hμ _) P)
-      (integrable_eval_of_compl_Icc_eq_zero (hμ _) Q)]
+    have hint (R : ℝ[X]) (i : ι) : Integrable (fun x ↦ R.eval x) (μ i) :=
+      integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (hμ i)
+        R.continuous.continuousOn
+    simp_rw [integral_add (hint P _) (hint Q _)]
     rw [integral_add (integrable_eval_measureT P) (integrable_eval_measureT Q), mul_add]
     exact hP.add hQ
   | smul c P _ hP =>
@@ -155,10 +136,10 @@ theorem tendsto_integral_measureT_iff {ι : Type*} {l : Filter ι} {μ : ι → 
       ∀ k : ℕ, k ≠ 0 → Tendsto (fun i ↦ ∫ x, (T ℝ k).eval x ∂μ i) l (𝓝 0) := by
   refine ⟨fun h k hk ↦ ?_, fun h f hf ↦ ?_⟩
   · have := h _ (T ℝ k).continuous.continuousOn
-    rwa [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
-      at this
+    simpa only [pi_inv_mul_integral_eval_T_real_measureT, hk, ↓reduceIte] using this
   have hint (Q : ℝ[X]) (i : ι) : Integrable (fun x ↦ Q.eval x) (μ i) :=
-    integrable_eval_of_compl_Icc_eq_zero (hμ i) Q
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (hμ i)
+      Q.continuous.continuousOn
   have hpoly (P : ℝ[X]) := tendsto_integral_eval_of_tendsto_integral_eval_T hμ h P
   -- The method of moments upgrades this to weak convergence of probability measures.
   let ν : ProbabilityMeasure ℝ := ⟨_, isProbabilityMeasure_inv_smul_measureT⟩
@@ -198,6 +179,7 @@ theorem tendsto_integral_rootMeasure_T {f : ℝ → ℝ} (hf : ContinuousOn f (S
   refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨k, fun n hn ↦ ?_⟩)
   dsimp only
   rw [integral_eval_rootMeasure_T (n := n + 1) (by omega) (by rw [degree_T]; norm_cast; omega),
-    integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
+    pi_inv_mul_integral_eval_T_real_measureT]
+  simp only [hk, ↓reduceIte]
 
 end Polynomial.Chebyshev
