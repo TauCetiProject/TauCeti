@@ -134,8 +134,8 @@ theorem bimoduleHomotopyMap_single_apply [DecidableEq P] (x : P) {q : ℤ} {α :
     (hα : α ∈ M.grading q) (y : Q) :
     bimoduleHomotopyMap M N h (Pi.single x α) y = q.negOnePow • tmul R A α (h x y) := by
   rw [bimoduleHomotopyMap_apply, Finset.sum_eq_single x (fun x' _ hx' ↦ by simp [hx'])
-    (by simp), Pi.single_eq_same, koszulTwist_one_eq_negOnePow_smul (R := R) hα, ← mk_apply,
-    ← LinearMap.flip_apply, map_zsmul_unit, LinearMap.flip_apply, mk_apply]
+    (by simp), Pi.single_eq_same, koszulTwist_one_eq_negOnePow_smul (R := R) hα,
+    units_smul_tmul]
 
 /-- The homotopy map of a matrix with homogeneous entries of degree `indQ y - ind x - 1` lowers the
 total degree by one. -/
