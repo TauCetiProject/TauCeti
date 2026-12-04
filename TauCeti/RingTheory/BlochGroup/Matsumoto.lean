@@ -86,7 +86,7 @@ variable {F}
 @[simp]
 theorem toSymbolGroup_mk (a b : Fˣ) :
     toSymbolGroup F (mk ℤ _ (ofMul a) (ofMul b)) = SymbolGroup.symbol a b := by
-  rw [toSymbolGroup, lift_mk, LinearMap.mk₂_apply, toMul_ofMul, toMul_ofMul]
+  simp [toSymbolGroup]
 
 /-- Every element of the symbol group is the image of an element of the antisymmetric tensor
 cokernel. -/
@@ -196,8 +196,7 @@ antisymmetric tensor cokernel of the units of a field is a Bloch boundary exactl
 in `K₂(F)` vanishes. -/
 theorem exact_boundary_toSymbolGroup :
     Function.Exact (boundary F) (antisymSquare.toSymbolGroup F) := fun z => by
-  rw [← quotientRangeBoundaryEquiv_mk, AddEquiv.map_eq_zero_iff, QuotientAddGroup.eq_zero_iff,
-    AddMonoidHom.mem_range, Set.mem_range]
+  simp [← quotientRangeBoundaryEquiv_mk, QuotientAddGroup.eq_zero_iff]
 
 /-- Over a finite field the Bloch boundary is surjective, since `K₂` of a finite field vanishes. -/
 theorem boundary_surjective [Finite F] : Function.Surjective (boundary F) := fun z =>
