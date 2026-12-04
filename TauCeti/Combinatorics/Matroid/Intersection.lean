@@ -58,8 +58,9 @@ namespace Matroid
 
 variable {α : Type*} {M M₁ M₂ : Matroid α} {I : Set α} {e : α}
 
-/-- Contracting a set `C` lowers the rank of every set by the rank of `C`:
-`(M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C)`. -/
+/-- The rank of `X` in the contraction `M ／ C`, plus the rank of `C` in `M`, is the rank of
+`X ∪ C` in `M`: `(M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C)`. So when `C` has finite rank,
+contracting `C` lowers the rank of every set containing `C` by the rank of `C`. -/
 theorem eRk_contract_add_eRk (M : Matroid α) (C X : Set α) :
     (M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C) := by
   obtain ⟨J, hJ⟩ := M.exists_isBasis' C
