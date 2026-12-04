@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The modified Bessel function of the first kind
@@ -43,6 +45,8 @@ von Mises–Fisher laws.
 * `Real.besselI_pos` — `I_ν(x) > 0` for `ν > -1` and `x > 0`.
 * `Real.one_le_besselI_zero_left` — `I_0(x) ≥ 1` for every real `x`.
 * `Real.besselI_zero_left_pos` — `I_0(x) > 0` for every real `x`.
+* `Real.besselI_one_half` — the half-order formula from the real Bessel and hyperbolic sine
+  series and the half-integer values of `Real.Gamma`.
 * `Real.besselI_zero` — `I_0(0) = 1` and `I_ν(0) = 0` for `ν ≠ 0`.
 * `Real.tendsto_rpow_neg_mul_besselI_nhdsGT_zero` — `(x / 2) ^ (-ν) I_ν(x) → 1 / Γ(ν + 1)` as
   `x → 0⁺`.

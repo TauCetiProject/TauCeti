@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -45,8 +47,6 @@ integer orders.
 * `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
   `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
   principal argument `arg z ± π / 2`;
-* `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
-  `Complex.besselI ν x`.
 
 ## References
 
@@ -303,3 +303,4 @@ end Complex
 `Complex.besselI ν x`. -/
 theorem Real.besselI_eq_re_besselI (ν x : ℝ) : Real.besselI ν x = (Complex.besselI ν x).re := by
   rw [Real.besselI_def, Complex.besselI_def]
+
