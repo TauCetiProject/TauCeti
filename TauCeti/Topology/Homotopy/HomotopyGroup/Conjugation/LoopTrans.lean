@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.HSpace
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Basic
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Map
 import TauCeti.Topology.PathSpace.Loop
 
 /-!
@@ -212,29 +213,6 @@ the given path at one point. -/
 
 variable {Z : Type*} [TopologicalSpace Z] (f : Z → X)
 
-/-- If two paths are pointwise the images under `f` of two paths, their concatenation is pointwise
-the image of the concatenation. -/
-theorem trans_apply_of_apply {a b c : X} {a' b' c' : Z} {γ : Path a b} {γ' : Path b c}
-    {δ : Path a' b'} {δ' : Path b' c'} (h : ∀ t, γ t = f (δ t)) (h' : ∀ t, γ' t = f (δ' t))
-    (t : I) : (γ.trans γ') t = f ((δ.trans δ') t) := by
-  rw [trans_apply, trans_apply]
-  split_ifs
-  exacts [h _, h' _]
-
-/-- If a path is pointwise the image under `f` of a path, its reverse is pointwise the image of the
-reverse. -/
-theorem symm_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
-    (h : ∀ t, γ t = f (δ t)) (t : I) : γ.symm t = f (δ.symm t) := by
-  rw [symm_apply, symm_apply]
-  exact h _
-
-/-- A constant path at the image under `f` of a point is pointwise the image of the constant path
-at that point. -/
-theorem refl_apply_of_apply {a : X} {a' : Z} (h : a = f a') (t : I) :
-    refl a t = f (refl a' t) := by
-  rw [refl_apply, refl_apply]
-  exact h
-
 private theorem extend_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
     (h : ∀ t, γ t = f (δ t)) (u : ℝ) : γ.extend u = f (δ.extend u) :=
   h _
@@ -259,44 +237,6 @@ private theorem delayReflLeft_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a 
     delayReflLeft θ γ t = f (delayReflLeft θ δ t) := by
   rw [delayReflLeft_apply, delayReflLeft_apply]
   exact h _
-
-/-- If a path `p` is pointwise the image under `f` of a path `p'`, the tail of `p` from time `a` is
-pointwise the image of the tail of `p'`. -/
-private theorem cast_subpath_apply_of_apply {a b c : X} {a' b' c' : Z} {p : Path a b}
-    {p' : Path a' b'} (h : ∀ t, p t = f (p' t)) (r : I) {hc : c = p 1} {hc' : c' = p' 1} (t : I) :
-    (p.subpath r 1).cast rfl hc t = f ((p'.subpath r 1).cast rfl hc' t) := by
-  simp [h]
-
-/-- If a path `p` is pointwise the image under `f` of a path `p'`, every loop of the contraction
-`Path.conjLoopContraction p` is pointwise the image of the corresponding loop for `p'`. -/
-theorem conjLoopContraction_apply_of_apply {a b : X} {a' b' : Z} {p : Path a b} {p' : Path a' b'}
-    (h : ∀ t, p t = f (p' t)) (r t : I) :
-    p.conjLoopContraction r t = f (p'.conjLoopContraction r t) := by
-  rw [conjLoopContraction_apply, conjLoopContraction_apply]
-  exact trans_apply_of_apply f (symm_apply_of_apply f (cast_subpath_apply_of_apply f h r))
-    (trans_apply_of_apply f (refl_apply_of_apply f (h r)) (cast_subpath_apply_of_apply f h r)) t
-
-/-- If a path `p` and a loop `ℓ` are pointwise the images under `f` of a path `p'` and a loop `ℓ'`,
-the conjugate of `ℓ` by `p` is pointwise the image of the conjugate of `ℓ'` by `p'`. -/
-theorem conjLoop_apply_of_apply {a b : X} {a' b' : Z} {p : Path a b} {p' : Path a' b'}
-    {ℓ : Ω X a} {ℓ' : Ω Z a'} (h : ∀ t, p t = f (p' t)) (hℓ : ∀ t, ℓ t = f (ℓ' t)) (t : I) :
-    p.conjLoop ℓ t = f (p'.conjLoop ℓ' t) := by
-  rw [conjLoop_apply, conjLoop_apply]
-  exact trans_apply_of_apply f (symm_apply_of_apply f h) (trans_apply_of_apply f hℓ h) t
-
-/-- If a free homotopy of loops `F` is pointwise the image under `f` of a free homotopy of loops
-`G`, every loop of the conjugated homotopy `F.conjLoopPath` is pointwise the image of the
-corresponding loop of `G.conjLoopPath`. -/
-theorem _root_.ContinuousMap.HomotopyWith.conjLoopPath_apply_of_apply {a b : X} {a' b' : Z}
-    {γ₀ : Ω X a} {γ₁ : Ω X b} {γ₀' : Ω Z a'} {γ₁' : Ω Z b'}
-    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
-    {G : ContinuousMap.HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g => g 0 = g 1}
-    (h : ∀ q, F q = f (G q)) (r t : I) : F.conjLoopPath r t = f (G.conjLoopPath r t) := by
-  have hσ (s : I) : F.basepointPath s = f (G.basepointPath s) := by
-    simp [h]
-  rw [ContinuousMap.HomotopyWith.conjLoopPath_apply, ContinuousMap.HomotopyWith.conjLoopPath_apply]
-  exact trans_apply_of_apply f (symm_apply_of_apply f (cast_subpath_apply_of_apply f hσ r))
-    (trans_apply_of_apply f (fun t ↦ by simp [h]) (cast_subpath_apply_of_apply f hσ r)) t
 
 end Transfer
 
@@ -359,37 +299,12 @@ private theorem conjLoopHmulHomotopy_refl_apply (p : Path x y) (w t : I) :
   exacts [conjLoopHomotopy₁_refl_apply p _ t, conjLoopHomotopy₂_refl_apply p _ t,
     conjLoopHomotopy₃_refl_apply p _ t, conjLoopHomotopy₄_refl_apply p _ t]
 
-private theorem conjLoopContraction_apply_eq_apply_id (p : Path x y) (a t : I) :
-    p.conjLoopContraction a t = p (Path.id.conjLoopContraction a t) := by
-  rw [conjLoopContraction_apply, conjLoopContraction_apply]
-  exact trans_apply_of_apply p (symm_apply_of_apply p fun _ => rfl)
-    (trans_apply_of_apply p (fun _ => rfl) fun _ => rfl) t
-
-/-- A loop at `y` that is pointwise the image under `p` of a loop in `[0, 1]` is its image under
-the induced map of loop spaces. -/
-private theorem eq_loopMap_of_apply (p : Path x y) {ℓ : Ω X y} {m : Ω I 1}
-    (h : ∀ t, ℓ t = p (m t)) : ℓ = p.toContinuousMap.loopMap p.target m :=
-  Path.ext (funext fun t => (h t).trans (ContinuousMap.loopMap_apply _ _ m t).symm)
-
-/-- **Images of homotopic paths are homotopic.** Two paths `A` and `B` in `Y` with common ends are
-homotopic once they are pointwise the images under a continuous map `Φ` of two homotopic paths
-`A'` and `B'` in `Z` with common ends. -/
-theorem homotopic_of_apply_of_homotopic {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
-    (Φ : C(Z, Y)) {ℓ₀ ℓ₁ : Y} {A B : Path ℓ₀ ℓ₁} {m₀ m₁ : Z} {A' B' : Path m₀ m₁}
-    (hA : ∀ a, A a = Φ (A' a)) (hB : ∀ a, B a = Φ (B' a)) (h : A'.Homotopic B') :
-    A.Homotopic B := by
-  obtain rfl : ℓ₀ = Φ m₀ := by rw [← A.source, hA, A'.source]
-  obtain rfl : ℓ₁ = Φ m₁ := by rw [← A.target, hA, A'.target]
-  obtain rfl : A = A'.map Φ.continuous := Path.ext (funext hA)
-  obtain rfl : B = B'.map Φ.continuous := Path.ext (funext hB)
-  exact h.map Φ
-
 /-- Two paths between the same two loops at `y` are homotopic once they are the images under `p`
 of two paths between the same two loops in `[0, 1]`. -/
 private theorem homotopic_of_apply_eq_apply (p : Path x y) {ℓ₀ ℓ₁ : Ω X y} (A B : Path ℓ₀ ℓ₁)
     {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = p.toContinuousMap.loopMap p.target (A' a))
     (hB : ∀ a, B a = p.toContinuousMap.loopMap p.target (B' a)) : A.Homotopic B :=
-  homotopic_of_apply_of_homotopic _ hA hB (homotopic_of_unitInterval A' B')
+  Homotopic.of_coe_eq (funext hA) (funext hB) ((homotopic_of_unitInterval A' B').map _)
 
 /-- The constant path at `ℓ`, ending at a loop `ℓ'` equal to `ℓ`. -/
 private def constPath {Y : Type*} [TopologicalSpace Y] {ℓ ℓ' : Y} (h : ℓ = ℓ') : Path ℓ ℓ' :=
@@ -426,6 +341,9 @@ theorem conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom (p : Path x y) :
   -- the H-space structure of the loop space, `refl ⋀ refl = refl ⬝ refl`
   erw [h₁, h₂]
   -- every path of loops in the goal is the image under `p` of the same path for `Path.id`
+  have hΦ {ℓ : Ω X y} {m : Ω I 1} (h : ∀ t, ℓ t = p (m t)) :=
+    p.toContinuousMap.eq_loopMap_of_apply p.target h
+  have hc (a : I) := conjLoopContraction_apply_of_apply p (p' := Path.id) (fun _ => rfl) a
   refine Path.Homotopic.Quotient.eq.2 (homotopic_of_apply_eq_apply p _ _
     (((conjLoopHmulHomotopy Path.id).evalAt (refl 0, refl 0)).trans
       (((Path.id.conjLoopContraction.prod Path.id.conjLoopContraction).map
@@ -433,16 +351,14 @@ theorem conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom (p : Path x y) :
     ((constPath (congrArg Path.id.conjLoop (HSpace.hmul_e_e (X := Ω I 0)))).trans
       Path.id.conjLoopContraction) ?_ ?_)
   · refine trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
-      (fun a => eq_loopMap_of_apply p (conjLoopHmulHomotopy_refl_apply p a))
+      (fun a => hΦ (conjLoopHmulHomotopy_refl_apply p a))
       (trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
-        (fun a => eq_loopMap_of_apply p fun t => ?_) (fun _ => eq_loopMap_of_apply p fun t => ?_))
-    · exact trans_apply_of_apply p (conjLoopContraction_apply_eq_apply_id p a)
-        (conjLoopContraction_apply_eq_apply_id p a) t
+        (fun a => hΦ fun t => ?_) (fun _ => hΦ fun t => ?_))
+    · exact trans_apply_of_apply p (hc a) (hc a) t
     · exact trans_apply_of_apply p (refl_apply_of_apply p p.target.symm)
         (refl_apply_of_apply p p.target.symm) t
   · refine trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
-      (fun a => eq_loopMap_of_apply p fun t => ?_)
-      (fun a => eq_loopMap_of_apply p (conjLoopContraction_apply_eq_apply_id p a))
+      (fun a => hΦ fun t => ?_) (fun a => hΦ (hc a))
     refine (congrArg (fun ℓ : Ω X y => ℓ t) (constPath_apply _ a)).trans ?_
     rw [constPath_apply, conjLoop_apply, conjLoop_apply]
     exact trans_apply_of_apply p (symm_apply_of_apply p fun _ => rfl)

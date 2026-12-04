@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
 public import TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 import TauCeti.Topology.Homotopy.GenLoop.Contractible
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Map
+import TauCeti.Topology.PathSpace.Loop
 
 /-!
 # The area of the cap swept out by a smooth disc
@@ -114,6 +117,8 @@ theorem transportAlong_id_eq_mk_of_forall_apply_eq {X Z : Type*} [TopologicalSpa
         Groupoid.inv ((FundamentalGroupoid.map (Path.refl y).conjLoop).map
           (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk Q))) := by
     rw [← Category.assoc, ← key]
+    -- `simp` and `rw` cannot cancel here: the composite is type-correct only after unfolding
+    -- `Path.conjLoop`, whose definition is not exposed, so the cancellation is a term.
     exact ((Category.assoc _ _ _).trans
       (congrArg (_ ≫ ·) (Groupoid.comp_inv _)) |>.trans (Category.comp_id _)).symm
   rw [key', ← Groupoid.inv_eq_inv]
@@ -125,22 +130,21 @@ theorem transportAlong_id_eq_mk_of_forall_apply_eq {X Z : Type*} [TopologicalSpa
     (Q'.map (Path.refl b).conjLoop.continuous).symm |>.trans G.conjLoopPath.symm).trans
       G.basepointPath.conjLoopContraction
   -- Every loop of `L` is the image under `v` of the corresponding loop of `L'`.
-  have hσ (s : unitInterval) : F.basepointPath s = v (G.basepointPath s) := by
-    simp [hF]
   have hrefl (t : unitInterval) : Path.refl y t = v (Path.refl b t) := hb.symm
   have hΦ {ℓ : Path y y} {ℓ' : Path b b} (h : ∀ t, ℓ t = v (ℓ' t)) : ℓ = Φ ℓ' :=
-    Path.ext <| funext fun t ↦ (h t).trans (ContinuousMap.loopMap_apply _ _ _ _).symm
+    v.eq_loopMap_of_apply hb h
   have hLL' (a : unitInterval) : L a = Φ (L' a) :=
     Path.trans_apply_of_apply Φ (Path.trans_apply_of_apply Φ (Path.trans_apply_of_apply Φ
       (Path.symm_apply_of_apply Φ fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v hrefl r))
       (Path.symm_apply_of_apply Φ fun r ↦ hΦ (Path.conjLoop_apply_of_apply v hrefl (hQ r))))
-      (Path.symm_apply_of_apply Φ fun r ↦ hΦ (HomotopyWith.conjLoopPath_apply_of_apply v hF r)))
-      (fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v hσ r)) a
+      (Path.symm_apply_of_apply Φ fun r ↦ hΦ (F.conjLoopPath_apply_of_apply v hF r)))
+      (fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v
+        (F.basepointPath_apply_of_apply v hF) r)) a
   -- In `Z` every loop of loops at the constant loop is trivial, so `L` is trivial.
   have hL' : L'.Homotopic (Path.refl _) := Path.Homotopic.Quotient.eq.1
     (Subsingleton.elim (α := RawCap (Path.refl b)) _ _)
-  have hL : L.Homotopic (Path.refl _) := Path.homotopic_of_apply_of_homotopic Φ hLL'
-    (fun a ↦ by simp [Φ]) hL'
+  have hL : L.Homotopic (Path.refl _) :=
+    Path.Homotopic.of_coe_eq (funext hLL') (funext fun a ↦ by simp [Φ]) (hL'.map Φ)
   exact Path.Homotopic.Quotient.eq.2 <| Path.Homotopic.trans
     ⟨(Path.Homotopy.transAssoc _ _ _).hcomp (Path.Homotopy.refl _)⟩ <| Path.Homotopic.trans
       ⟨Path.Homotopy.transAssoc _ _ _⟩ <| ((Path.Homotopic.refl Q).hcomp hL).trans
