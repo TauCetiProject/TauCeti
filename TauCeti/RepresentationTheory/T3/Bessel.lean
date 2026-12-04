@@ -36,11 +36,11 @@ arguments, since for integer order every term is entire.
 
 * `TauCeti.T3.millerMatrix_eq_besselJ`: the Bessel form of Miller's matrix elements
   (Miller (3.14)).
-* `TauCeti.hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ`: the addition theorem of the matrix
+* `Complex.hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ`: the addition theorem of the matrix
   elements in the coordinates `(r, v)`.
-* `TauCeti.hasSum_besselJ_intCast_mul_besselJ_mul_exp`: Graf's addition theorem for integer
+* `Complex.hasSum_besselJ_intCast_mul_besselJ_mul_exp`: Graf's addition theorem for integer
   order (DLMF 10.23.7).
-* `TauCeti.hasSum_besselJ_intCast_add`: Neumann's addition theorem for integer order (DLMF 10.23.2).
+* `Complex.hasSum_besselJ_intCast_add`: Neumann's addition theorem for integer order (DLMF 10.23.2).
 
 ## References
 
@@ -71,6 +71,12 @@ theorem millerMatrix_eq_besselJ (ω m₀ : ℂ) (l k : ℤ) (r v τ : ℂ) (hv :
     add_comm m₀, mul_assoc]
 
 end T3
+
+end TauCeti
+
+namespace Complex
+
+open TauCeti
 
 /-- **Addition theorem in Bessel coordinates**: if `v, v₁, v₂ ≠ 0`,
 `r v = r₁ v₁ + r₂ v₂` and `r / v = r₁ / v₁ + r₂ / v₂`, then for every integer `n`,
@@ -115,8 +121,6 @@ theorem hasSum_besselJ_intCast_mul_besselJ_mul_exp {u s w α χ : ℂ}
     (hcos : u - s * cos α = w * cos χ) (hsin : s * sin α = w * sin χ) (n : ℤ) :
     HasSum (fun k : ℤ => besselJ (n + k : ℤ) u * besselJ k s * exp (k * α * I))
       (besselJ n w * exp (n * χ * I)) := by
-  have hexp (z : ℂ) : exp (-(z * I)) = cos z - sin z * I := by
-    rw [← neg_mul, exp_mul_I, cos_neg, sin_neg, neg_mul, ← sub_eq_add_neg]
   have h := hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ (r := w) (v := exp (χ * I))
     (r₁ := u) (v₁ := 1) (r₂ := s) (v₂ := -exp (-(α * I))) (exp_ne_zero _) one_ne_zero
     (neg_ne_zero.2 (exp_ne_zero _)) ?_ ?_ n
@@ -132,10 +136,11 @@ theorem hasSum_besselJ_intCast_mul_besselJ_mul_exp {u s w α χ : ℂ}
         Int.cast_neg, besselJ_neg_int]
       linear_combination (-(besselJ (n + k : ℤ) u * besselJ k s * exp (k * α * I))) * hpow
     · rw [mul_comm, ← exp_intCast_mul, mul_assoc]
-  · rw [exp_mul_I, hexp]
+  · rw [exp_mul_I, ← neg_mul, ← cos_sub_sin_I]
     linear_combination -hcos - I * hsin
   · simp only [div_eq_mul_inv, inv_one, mul_one, inv_neg, ← exp_neg, neg_neg]
-    simp only [exp_mul_I, hexp]
+    simp only [← neg_mul, ← cos_sub_sin_I]
+    simp only [exp_mul_I]
     linear_combination -hcos + I * hsin
 
 /-- **Neumann's addition theorem for integer order** (DLMF 10.23.2 at `𝒞 = J`, `ν = n`):
@@ -145,4 +150,4 @@ theorem hasSum_besselJ_intCast_add (u s : ℂ) (n : ℤ) :
   simpa using hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ (r := u + s) (r₁ := u) (r₂ := s)
     one_ne_zero one_ne_zero one_ne_zero (by ring) (by ring) n
 
-end TauCeti
+end Complex
