@@ -155,20 +155,20 @@ theorem _root_.Matrix.dynkinType_cases_of_equiv (A : Matrix B B ℤ) {t : Dynkin
     (t = .A 2 ∧ A x y * A y x = 1) ∨ (t = .B 2 ∧ A x y * A y x = 2) ∨
       (t = .G2 ∧ A x y * A y x = 3) := by
   have hrank : t.rank = 2 := by rw [← Nat.card_fin t.rank, ← Nat.card_congr e, hB]
-  let f := finCongr hrank
-  have hmatch (i j : B) : A i j =
-      (t.cartanMatrix.submatrix f.symm f.symm) ((e.trans f) i) ((e.trans f) j) := by
-    simpa only [_root_.Matrix.submatrix_apply, Equiv.trans_apply, Equiv.symm_apply_apply]
-      using he i j
-  rw [TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two (e.trans f) hmatch hxy]
-  simp only [_root_.Matrix.submatrix_apply]
-  have hlabel (h : (2 : ℕ) = 2) (i : Fin 2) : (finCongr h).symm i = i :=
-    Fin.ext (finCongr_symm_apply_coe h i)
-  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl <;>
-    rw [show f.symm 0 = (0 : Fin 2) from hlabel hrank 0,
-      show f.symm 1 = (1 : Fin 2) from hlabel hrank 1] <;>
-    norm_num [DynkinType.cartanMatrix_A_two_eq, DynkinType.cartanMatrix_B_two_eq,
-      DynkinType.cartanMatrix_G2_eq] <;> decide
+  -- The three explicit Cartan matrices are indexed by `Fin 2`, so after the type split
+  -- the product lemma applies to the given relabelling without an index cast.
+  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
+  · rw [DynkinType.cartanMatrix_A_two_eq] at he
+    refine Or.inl ⟨rfl, (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩
+    decide
+  · rw [DynkinType.cartanMatrix_B_two_eq] at he
+    refine Or.inr (Or.inl ⟨rfl,
+      (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩)
+    decide
+  · rw [DynkinType.cartanMatrix_G2_eq] at he
+    refine Or.inr (Or.inr ⟨rfl,
+      (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩)
+    decide
 
 end Matrix
 
