@@ -11,28 +11,26 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.Topology.Algebra.Group.Defs
-public import Mathlib.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Finsupp.Span
-import Mathlib.Topology.Algebra.Monoid
-import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Topology.Algebra.Module.OpenIdeal
 
 /-!
 # Open-ideal membership from trace bounds on finite group-ring quotients
 
-Let `O` be a commutative ring with a compact topology and continuous subtraction, `G` a compact
-topological monoid, `K` a normed commutative `O`-algebra with continuous `O`-action, and
-`R : G →* Matrix m m K` a continuous matrix representation whose trace form is non-degenerate.
-For any finite quotient `q : MonoidAlgebra O G →ₐ[O] T` factoring `R` through
-`u : T →ₐ[O] Matrix m m K`, applying `LinearMap.exists_pos_mem_smul_top_of_forall_norm_le` to
+Let `O` be a commutative ring with a compact topology and continuous subtraction, `G` a monoid,
+`K` a normed commutative `O`-algebra with continuous `O`-action, and `R : G →* Matrix m m K` a
+matrix representation whose trace form is non-degenerate. For any finite quotient
+`q : MonoidAlgebra O G →ₐ[O] T` factoring `R` through an injective `O`-algebra homomorphism
+`u : T →ₐ[O] Matrix m m K` (equivalently, `q` and `MonoidAlgebra.lift O (Matrix m m K) G R` have
+the same kernel), applying `LinearMap.exists_pos_mem_smul_top_of_forall_norm_le` to
 `t ↦ (g ↦ (u t * R g).trace)` shows that uniformly small traces force `t ∈ I • ⊤` for every open
 ideal `I` of `O` (and `∃ s : T, a • s = t` for every open principal ideal `Ideal.span {a}`).
 
 ## Main results
 
 * `TauCeti.RepresentationTheory.exists_pos_mem_smul_top_of_forall_norm_trace_le`: uniform trace
-  bound forcing `t ∈ I • ⊤` for finite quotients of `MonoidAlgebra O G` (trace non-degeneracy on
-  `Submodule.span O (Set.range R)`).
+  bound forcing `t ∈ I • ⊤` for faithful finite quotients of `MonoidAlgebra O G` (trace
+  non-degeneracy on `Submodule.span O (Set.range R)`).
 * `TauCeti.RepresentationTheory.exists_pos_mem_smul_top_of_forall_norm_trace_le_of_span`: the same
   with trace non-degeneracy assumed on `Submodule.span K (Set.range R)`.
 * `TauCeti.RepresentationTheory.exists_pos_exists_smul_eq_of_forall_norm_trace_le`: principal-ideal
@@ -53,18 +51,18 @@ namespace TauCeti.RepresentationTheory
 section Trace
 
 variable {O G K m T : Type*} [CommRing O] [TopologicalSpace O] [CompactSpace O] [ContinuousSub O]
-  [Monoid G] [TopologicalSpace G] [CompactSpace G]
+  [Monoid G]
   [NormedCommRing K] [Algebra O K] [ContinuousSMul O K]
   [Fintype m] [DecidableEq m]
   [Ring T] [Algebra O T] [Module.Finite O T]
   {R : G →* Matrix m m K} {q : MonoidAlgebra O G →ₐ[O] T} {u : T →ₐ[O] Matrix m m K}
 
-/-- For a finite quotient `q : MonoidAlgebra O G →ₐ[O] T` and a continuous matrix representation
+/-- For a finite quotient `q : MonoidAlgebra O G →ₐ[O] T` and a matrix representation
 `R : G →* Matrix m m K` whose trace form is non-degenerate on `Submodule.span O (Set.range R)`,
-every open ideal `I : Ideal O` admits `ε > 0` such that `‖(u t * R g).trace‖ ≤ ε` for all `g : G`
-implies `t ∈ I • ⊤`. -/
+assuming `q` factors `MonoidAlgebra.lift O (Matrix m m K) G R` through an injective `u` (i.e., `q`
+and the lifted representation have the same kernel), every open ideal `I : Ideal O` admits `ε > 0`
+such that `‖(u t * R g).trace‖ ≤ ε` for all `g : G` implies `t ∈ I • ⊤`. -/
 theorem exists_pos_mem_smul_top_of_forall_norm_trace_le
-    (hR : Continuous R)
     (hR_nondeg : ∀ x ∈ Submodule.span O (Set.range R), (∀ g : G, (x * R g).trace = 0) → x = 0)
     (hq : Function.Surjective q)
     (hu : ∀ y : MonoidAlgebra O G, u (q y) = MonoidAlgebra.lift O (Matrix m m K) G R y)
@@ -76,18 +74,16 @@ theorem exists_pos_mem_smul_top_of_forall_norm_trace_le
     { toFun := fun t g ↦ (u t * R g).trace
       map_add' := fun t₁ t₂ ↦ by ext g; simp [add_mul]
       map_smul' := fun r t ↦ by ext g; simp }
-  have hcont : ∀ t : T, Continuous (Φ t) := fun t ↦ (continuous_const.matrix_mul hR).matrix_trace
   have hker : ∀ t : T, (∀ g : G, Φ t g = 0) → t = 0 := fun t ht ↦ by
     obtain ⟨y, rfl⟩ := hq t
     refine hq_ker y (hR_nondeg _ ?_ fun g ↦ by simpa [Φ, hu] using ht g)
     rw [MonoidAlgebra.lift_apply]
     exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
-  exact Φ.exists_pos_mem_smul_top_of_forall_norm_le hcont hker hI
+  exact Φ.exists_pos_mem_smul_top_of_forall_norm_le hker hI
 
 /-- Variant of `exists_pos_mem_smul_top_of_forall_norm_trace_le` with trace non-degeneracy assumed
 on `Submodule.span K (Set.range R)`. -/
 theorem exists_pos_mem_smul_top_of_forall_norm_trace_le_of_span
-    (hR : Continuous R)
     (hR_nondeg : ∀ x ∈ Submodule.span K (Set.range R), (∀ g : G, (x * R g).trace = 0) → x = 0)
     (hq : Function.Surjective q)
     (hu : ∀ y : MonoidAlgebra O G, u (q y) = MonoidAlgebra.lift O (Matrix m m K) G R y)
@@ -95,13 +91,14 @@ theorem exists_pos_mem_smul_top_of_forall_norm_trace_le_of_span
     {I : Ideal O} (hI : IsOpen (I : Set O)) :
     ∃ ε > (0 : ℝ), ∀ t : T, (∀ g : G, ‖(u t * R g).trace‖ ≤ ε) →
       t ∈ I • (⊤ : Submodule O T) :=
-  exists_pos_mem_smul_top_of_forall_norm_trace_le hR
+  exists_pos_mem_smul_top_of_forall_norm_trace_le
     (fun x hx ↦ hR_nondeg x (Submodule.span_subset_span O K _ hx)) hq hu hq_ker hI
 
-/-- Principal-ideal specialization: when `Ideal.span {a}` is open in `O`, uniformly small traces
-force divisibility by `a` in `T`. -/
+/-- Principal-ideal specialization of `exists_pos_mem_smul_top_of_forall_norm_trace_le`: under the
+same faithful quotient setup (`q` surjective, factoring `MonoidAlgebra.lift O (Matrix m m K) G R`
+through an injective `u` with equal kernels), when `Ideal.span {a}` is open in `O`, uniformly small
+traces force divisibility by `a` in `T`. -/
 theorem exists_pos_exists_smul_eq_of_forall_norm_trace_le
-    (hR : Continuous R)
     (hR_nondeg : ∀ x ∈ Submodule.span O (Set.range R), (∀ g : G, (x * R g).trace = 0) → x = 0)
     (hq : Function.Surjective q)
     (hu : ∀ y : MonoidAlgebra O G, u (q y) = MonoidAlgebra.lift O (Matrix m m K) G R y)
@@ -109,7 +106,7 @@ theorem exists_pos_exists_smul_eq_of_forall_norm_trace_le
     {a : O} (ha : IsOpen (Ideal.span {a} : Set O)) :
     ∃ ε > (0 : ℝ), ∀ t : T, (∀ g : G, ‖(u t * R g).trace‖ ≤ ε) → ∃ s : T, a • s = t := by
   obtain ⟨ε, hε, hmem⟩ :=
-    exists_pos_mem_smul_top_of_forall_norm_trace_le hR hR_nondeg hq hu hq_ker ha
+    exists_pos_mem_smul_top_of_forall_norm_trace_le hR_nondeg hq hu hq_ker ha
   refine ⟨ε, hε, fun t ht ↦ ?_⟩
   have h := hmem t ht
   rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at h
