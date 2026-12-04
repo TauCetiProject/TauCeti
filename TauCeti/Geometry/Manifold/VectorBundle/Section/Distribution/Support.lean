@@ -42,8 +42,10 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
 * `TauCeti.BundleTest.dsupport_eq_empty_iff`, `TauCeti.BundleTest.dsupport_add_subset`,
-  `TauCeti.BundleTest.dsupport_smul_subset`, `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`,
-  `TauCeti.BundleTest.dsupport_delta_subset` and `TauCeti.BundleTest.dsupport_delta`.
+  `TauCeti.BundleTest.dsupport_neg`, `TauCeti.BundleTest.dsupport_smul_subset`,
+  `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
+  `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
+  and `TauCeti.BundleTest.dsupport_delta`.
 * `TauCeti.BundleTest.exists_eventually_eq_one_smulLeftDualCLM_eq_zero`: a smooth cutoff equal to
   one near a compact set off the support of a functional kills the functional.
 
@@ -155,6 +157,19 @@ theorem dsupport_add_subset [AddZeroClass W] (T T' : BundleTest I F V → W) :
 theorem dsupport_smul_subset {R : Type*} [Zero W] [SMulZeroClass R W] (c : R)
     (T : BundleTest I F V → W) : dsupport (c • T) ⊆ dsupport T :=
   dsupport_subset_dsupport fun _ _ hT s hs ↦ by simp [hT s hs]
+
+/-- Negating a map on bundle tests does not change its support. -/
+@[simp]
+theorem dsupport_neg [SubtractionMonoid W] (T : BundleTest I F V → W) :
+    dsupport (-T) = dsupport T :=
+  (dsupport_subset_dsupport fun _ _ hT s hs ↦ by simp [hT s hs]).antisymm
+    (dsupport_subset_dsupport fun _ _ hT s hs ↦ by simpa using hT s hs)
+
+/-- A nonzero scalar multiple of a map on bundle tests has the same support as the map. -/
+theorem dsupport_smul_of_ne_zero {R : Type*} [GroupWithZero R] [Zero W] [MulActionWithZero R W]
+    {c : R} (hc : c ≠ 0) (T : BundleTest I F V → W) : dsupport (c • T) = dsupport T :=
+  (dsupport_smul_subset c T).antisymm <| dsupport_subset_dsupport fun _ _ hT s hs ↦ by
+    simpa [inv_smul_smul₀ hc] using congrArg (c⁻¹ • ·) (hT s hs)
 
 /-! ### The localization principle -/
 
