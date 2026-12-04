@@ -11,20 +11,20 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 /-!
 # The boundary function of the non-linear Fourier transform
 
-For a potential `q` square-integrable on `[0, ∞)`, the non-linear Fourier transform `q⌃` is the
+For a potential `q` square-integrable on `[0, ∞)`, the non-linear Fourier transform `q^` is the
 infinite-time reflection coefficient `ρ(∞, ·) = TauCeti.diracScatteringRhoLimit q`, holomorphic on
-the upper half-plane `ℂ₊` with `|q⌃| ≤ 1` there. Its **boundary function**
-`q⌃* = TauCeti.diracNonlinearFourierBoundary q` is the nontangential boundary function of `q⌃` on
+the upper half-plane `ℂ₊` with `|q^| ≤ 1` there. Its **boundary function**
+`q^* = TauCeti.diracNonlinearFourierBoundary q` is the nontangential boundary function of `q^` on
 `ℝ` (`TauCeti.upperHalfPlaneBoundaryFun`). By Fatou's theorem for bounded holomorphic functions,
 
-* `q⌃ → q⌃*(x)` nontangentially through cones of every aperture for almost every `x`
+* `q^ → q^*(x)` nontangentially through cones of every aperture for almost every `x`
   (`TauCeti.ae_tendsto_nontangentialFilter_diracNonlinearFourierBoundary`);
-* `|q⌃*| ≤ 1` almost everywhere and `q⌃ = P[q⌃*]` on `ℂ₊`.
+* `|q^*| ≤ 1` almost everywhere and `q^ = P[q^*]` on `ℂ₊`.
 
 For a truncated potential, vanishing almost everywhere after a time `T ≥ 0`, the transform
-`q⌃ = ρ(T, ·)` extends continuously to the closed half-plane, and its boundary function is
+`q^ = ρ(T, ·)` extends continuously to the closed half-plane, and its boundary function is
 `x ↦ b(T, x) / a(T, x)` (`TauCeti.diracNonlinearFourierBoundary_eq_of_ae_eq_zero`). For a potential
-integrable on `[0, ∞)`, `q⌃*` is the restriction of `q⌃` to `ℝ`, it is the uniform limit on `ℝ` of
+integrable on `[0, ∞)`, `q^*` is the restriction of `q^` to `ℝ`, it is the uniform limit on `ℝ` of
 the reflection ratios `ρ(t, ·)`, and it tends to zero at infinity.
 
 ## References
@@ -44,7 +44,7 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ}
 
-/-- The **boundary function** `q⌃*` of the non-linear Fourier transform `q⌃ = ρ(∞, ·)` of a
+/-- The **boundary function** `q^*` of the non-linear Fourier transform `q^ = ρ(∞, ·)` of a
 potential `q`: the nontangential boundary function on `ℝ` of `TauCeti.diracScatteringRhoLimit q`. -/
 def diracNonlinearFourierBoundary (q : ℝ → ℂ) (x : ℝ) : ℂ :=
   upperHalfPlaneBoundaryFun (diracScatteringRhoLimit q) x
@@ -74,18 +74,37 @@ private theorem norm_diracScatteringRhoLimit_le_one' :
   fun _ hz ↦ norm_diracScatteringRhoLimit_le_one hq hz
 
 /-- **Boundary values of the non-linear Fourier transform.** For a square-integrable potential,
-`q⌃ → q⌃*(x)` nontangentially, through cones of every aperture, for almost every `x`. -/
+`q^ → q^*(x)` nontangentially, through cones of every aperture, for almost every `x`. -/
 theorem ae_tendsto_nontangentialFilter_diracNonlinearFourierBoundary :
     ∀ᵐ x, ∀ α : ℝ, Tendsto (diracScatteringRhoLimit q) (nontangentialFilter α x)
       (𝓝 (diracNonlinearFourierBoundary q x)) :=
   ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun
     (differentiableOn_diracScatteringRhoLimit hq) (norm_diracScatteringRhoLimit_le_one' hq)
 
-/-- For a square-integrable potential, `|q⌃*| ≤ 1` almost everywhere. -/
+/-- For a square-integrable potential, `q^*` is almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_diracNonlinearFourierBoundary :
+    AEStronglyMeasurable (diracNonlinearFourierBoundary q) :=
+  aestronglyMeasurable_upperHalfPlaneBoundaryFun (differentiableOn_diracScatteringRhoLimit hq)
+    (norm_diracScatteringRhoLimit_le_one' hq)
+
+/-- For a square-integrable potential, `|q^*| ≤ 1` almost everywhere. -/
 theorem ae_norm_diracNonlinearFourierBoundary_le_one :
     ∀ᵐ x, ‖diracNonlinearFourierBoundary q x‖ ≤ 1 :=
   ae_norm_upperHalfPlaneBoundaryFun_le (differentiableOn_diracScatteringRhoLimit hq)
     (norm_diracScatteringRhoLimit_le_one' hq)
+
+/-- For a square-integrable potential, `q^* ∈ L^∞(ℝ)`. -/
+theorem memLp_top_diracNonlinearFourierBoundary :
+    MemLp (diracNonlinearFourierBoundary q) ⊤ :=
+  memLp_top_upperHalfPlaneBoundaryFun (differentiableOn_diracScatteringRhoLimit hq)
+    (norm_diracScatteringRhoLimit_le_one' hq)
+
+/-- For a square-integrable potential, `q^*` is integrable for the Poisson measure
+`dx / (1 + x ^ 2)`. -/
+theorem integrable_upperHalfPlanePoissonMeasure_diracNonlinearFourierBoundary :
+    Integrable (diracNonlinearFourierBoundary q) upperHalfPlanePoissonMeasure :=
+  integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun
+    (differentiableOn_diracScatteringRhoLimit hq) (norm_diracScatteringRhoLimit_le_one' hq)
 
 /-- For a square-integrable potential, the non-linear Fourier transform is the Poisson integral
 of its boundary function on `ℂ₊`. -/
@@ -98,15 +117,7 @@ theorem diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun {z : ℂ} (h
 end SquareIntegrable
 
 /-- **Truncations.** If `q` is integrable on `[0, T]` and vanishes almost everywhere after
-`T ≥ 0`, then `q⌃ = ρ(T, ·)` is continuous on the closed upper half-plane. -/
-theorem continuousOn_diracScatteringRhoLimit_of_ae_eq_zero {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
-    (hT : 0 ≤ T) (h0 : ∀ᵐ u ∂volume.restrict (Ioi T), q u = 0) :
-    ContinuousOn (diracScatteringRhoLimit q) {z | 0 ≤ z.im} :=
-  (continuousOn_diracScatteringRho hq hT).congr fun _ hz ↦
-    diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero hq hT hz h0
-
-/-- **Truncations.** If `q` is integrable on `[0, T]` and vanishes almost everywhere after
-`T ≥ 0`, then the boundary function of `q⌃` is `x ↦ b(T, x) / a(T, x)`. -/
+`T ≥ 0`, then the boundary function of `q^` is `x ↦ b(T, x) / a(T, x)`. -/
 theorem diracNonlinearFourierBoundary_eq_of_ae_eq_zero {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     (hT : 0 ≤ T) (h0 : ∀ᵐ u ∂volume.restrict (Ioi T), q u = 0) (x : ℝ) :
     diracNonlinearFourierBoundary q x = diracScatteringB q T x / diracScatteringA q T x := by
@@ -120,21 +131,21 @@ section Integrable
 variable (hq : IntegrableOn q (Ici 0))
 include hq
 
-/-- For a potential integrable on `[0, ∞)`, the boundary function of `q⌃` is its restriction
+/-- For a potential integrable on `[0, ∞)`, the boundary function of `q^` is its restriction
 to `ℝ`. -/
 theorem diracNonlinearFourierBoundary_eq_of_integrable (x : ℝ) :
     diracNonlinearFourierBoundary q x = diracScatteringRhoLimit q x :=
   upperHalfPlaneBoundaryFun_eq_of_continuousOn
     (continuousOn_diracScatteringRhoLimit_of_integrable hq) x
 
-/-- For a potential integrable on `[0, ∞)`, `q⌃*` is continuous. -/
+/-- For a potential integrable on `[0, ∞)`, `q^*` is continuous. -/
 theorem continuous_diracNonlinearFourierBoundary :
     Continuous (diracNonlinearFourierBoundary q) := by
   rw [funext (diracNonlinearFourierBoundary_eq_of_integrable hq)]
   exact (continuousOn_diracScatteringRhoLimit_of_integrable hq).comp_continuous
     continuous_ofReal fun _ ↦ by simp
 
-/-- For a potential integrable on `[0, ∞)`, `q⌃*` is the uniform limit on `ℝ` of the reflection
+/-- For a potential integrable on `[0, ∞)`, `q^*` is the uniform limit on `ℝ` of the reflection
 ratios `ρ(t, x) = b(t, x) / a(t, x)` as `t → ∞`. -/
 theorem tendstoUniformly_diracScatteringRho_diracNonlinearFourierBoundary :
     TendstoUniformly (fun t (x : ℝ) ↦ diracScatteringRho q t x)
@@ -145,7 +156,7 @@ theorem tendstoUniformly_diracScatteringRho_diracNonlinearFourierBoundary :
   rw [funext (diracNonlinearFourierBoundary_eq_of_integrable hq)]
   exact h
 
-/-- For a potential integrable on `[0, ∞)`, `q⌃*(x) → 0` as `|x| → ∞`. -/
+/-- For a potential integrable on `[0, ∞)`, `q^*(x) → 0` as `|x| → ∞`. -/
 theorem tendsto_diracNonlinearFourierBoundary_cocompact :
     Tendsto (diracNonlinearFourierBoundary q) (cocompact ℝ) (𝓝 0) := by
   rw [funext (diracNonlinearFourierBoundary_eq_of_integrable hq)]
