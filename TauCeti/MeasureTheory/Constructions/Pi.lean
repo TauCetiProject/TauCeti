@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -691,6 +692,16 @@ end FinArrow
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- Taking absolute values coordinatewise sends an i.i.d. sample to an i.i.d. sample from the
+law of the absolute value. -/
+theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] [MeasurableNeg α] (μ : Measure α)
+    [SigmaFinite (μ.map fun t ↦ |t|)] :
+    MeasurePreserving (fun (x : ι → α) i ↦ |x i|) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ.map fun t ↦ |t|) :=
+  measurePreserving_pi _ _ fun _ ↦ TauCeti.measurable_abs_of_measurableNeg.measurePreserving μ
 
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/
