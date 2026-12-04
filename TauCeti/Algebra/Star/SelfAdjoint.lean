@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Involution
+import TauCeti.Algebra.Ring.Polarization
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -251,11 +252,6 @@ theorem map_mul_add_mul_of_isSelfAdjoint
     (hf : ∀ x, IsSelfAdjoint x → f (x * x) = f x * f x)
     {x y : A} (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
     f (x * y + y * x) = f x * f y + f y * f x := by
-  have h := hf (x + y) (hx.add hy)
-  simp only [add_mul, mul_add, map_add, hf x hx, hf y hy] at h
-  rw [map_add]
-  -- Collect the two common square terms on the left before cancelling them.
-  apply add_left_cancel (a := f x * f x + f y * f y)
-  convert h using 1 <;> ac_rfl
+  exact TauCeti.map_mul_add_mul_of_map_mul_self f (hf x hx) (hf y hy) (hf _ (hx.add hy))
 
 end AddMonoidHom
