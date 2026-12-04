@@ -11,7 +11,8 @@ public import TauCeti.Topology.ImplicitAtlas.VirtualComplex
 /-!
 # The global relative trace of an implicit atlas
 
-Let `𝒜` be an implicit atlas of virtual dimension `d` on a compact space `X`, let `B` be a finite
+Let `𝒜` be an implicit atlas of virtual dimension `d` on a compact space `X`, with or without
+boundary, through its core `TauCeti.ImplicitAtlas.Core`, let `B` be a finite
 set of indices and `m_B = dim E_B`. Pardon's **global relative trace** (Pardon, equation (4.2.12))
 is a chain map from the virtual cochain complex of the whole space to the invariant chains of the
 obstruction space,
@@ -21,33 +22,36 @@ obstruction space,
 It pushes chains on the deformation spaces forward to `E_B` along the projection
 `(e, t, x) ↦ e`. Since the support of `X` in a deformation space is exactly the zero set of `e`,
 this projection is a map of pairs `(D_(I,J,B), D_(I,J,B) ∖ Z_X) ⟶ (E_B, E_B ∖ 0)`
-(`TauCeti.ImplicitAtlas.deformationPairToObstructionPair`). For a proper compact subset `K ⊆ X`
+(`TauCeti.ImplicitAtlas.Core.deformationPairToObstructionPair`). For a proper compact subset `K ⊆ X`
 a point with `e = 0` over `X ∖ K` lies outside `Z_K` but goes to `0`, so the trace exists only on
 the virtual complex of `X` itself.
 
 On the partial complex of an interval `I ⊆ J` the trace is the weighted pushforward
-`|Γ_J|⁻¹ · pr_e*` (`TauCeti.ImplicitAtlas.partialVirtualTrace`). The interval arrows
+`|Γ_J|⁻¹ · pr_e*` (`TauCeti.ImplicitAtlas.Core.partialVirtualTrace`). The interval arrows
 `R_IJ ⟶ R_I'J'` carry the weights `|Γ_(J ∖ J')|⁻¹`, and since
 `|Γ_J'|⁻¹ · |Γ_(J ∖ J')|⁻¹ = |Γ_J|⁻¹`, the weighted pushforwards form a cocone over the interval
 diagram of partial complexes
-(`TauCeti.ImplicitAtlas.partialVirtualComplexArrow_app_comp_partialVirtualTrace`). Pardon takes
+(`TauCeti.ImplicitAtlas.Core.partialVirtualComplexArrow_app_comp_partialVirtualTrace`). Pardon takes
 the unweighted pushforward, which is not compatible with the weighted arrows; the weights here
 repair this. A cocone over an interval diagram induces a chain map on its flag total, equal to the
 legs on the flags with one vertex and to zero on the longer flags
 (`TauCeti.IntervalDiagram.totalDesc`); this is the global trace
-`TauCeti.ImplicitAtlas.globalTrace`. On the top partial complex `R_BB` it is `|Γ_B|⁻¹ · pr_e*`
-(`TauCeti.ImplicitAtlas.virtualComplexTopι_app_globalTrace`).
+`TauCeti.ImplicitAtlas.Core.globalTrace`. On the top partial complex `R_BB` it is `|Γ_B|⁻¹ · pr_e*`
+(`TauCeti.ImplicitAtlas.Core.virtualComplexTopι_app_globalTrace`).
 
 In degree `d` the trace and the identification of the cohomology of `T_B` in degree `d` with the
 top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)`, which is also the cohomology of the
 obstruction complex `B_B` in degree `0`, give the map
 `τ_B : H_vir^d(X; B) ⟶ H^0(B_B)` from which the virtual class of the atlas is read off
-(`TauCeti.ImplicitAtlas.globalTraceHomology`, Pardon, Definition 5.1.1). It is the map on
+(`TauCeti.ImplicitAtlas.Core.globalTraceHomology`, Pardon, Definition 5.1.1). It is the map on
 cohomology of the trace followed by the reindexing `T_B ≅ B_B[-d]`, whose sign `(-1)^(d(q - d))`
 is `+1` in degree `q = d`.
 
-The atlases here have no boundary, so the relative and absolute virtual complexes of Pardon
-coincide.
+The trace is built from the core of an atlas (`TauCeti.ImplicitAtlas.Core`), with the virtual
+dimension `d` as a parameter. For an implicit atlas without boundary the relative and absolute
+virtual complexes of Pardon coincide. For an atlas with boundary
+(`TauCeti.ImplicitAtlasWithBoundary`) the trace is defined on the relative virtual complex
+`C_vir(X rel ∂; B)`.
 
 ## References
 
@@ -71,7 +75,20 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
   {T : Finset A → Type u} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-  {X : Type u} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d)
+  {X : Type u} [TopologicalSpace X]
+
+omit [DecidableEq A] in
+/-- The degree equation behind `τ_B`: since `m_B = dim (∏_(α ∈ B) E_α) = ∑_(α ∈ B) dim E_α`, the
+shift `n + m_B` minus `m_B` is `n`. For `n = d` it identifies the cohomology of `T_B` in degree `d`
+with the top local homology of `E_B` (`TauCeti.ImplicitAtlas.Core.globalTraceHomology`). -/
+lemma add_sum_finrank_sub_finrank_pi (n : ℤ) (B : Finset A) :
+    n + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) - finrank ℝ ((α : B) → E α) = n := by
+  rw [Module.finrank_pi_fintype, Nat.cast_sum,
+    Finset.sum_coe_sort B fun α ↦ (finrank ℝ (E α) : ℤ), add_sub_cancel_right]
+
+namespace Core
+
+variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
 /-! ### The projection to the obstruction space -/
 
@@ -132,7 +149,7 @@ theorem deformationPairArrow_comp_deformationPairToObstructionPair {I I' J J' B 
 /-! ### The weighted pushforward on the partial complexes -/
 
 variable (𝒜)
-variable (k : Type u) [CommRing k] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
+variable (k : Type u) [CommRing k] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k)) (d : ℤ)
 
 /-- **The trace on a partial virtual complex** `R_IJ(X) ⟶ T_B`, for `I ⊆ J ⊆ B` (Pardon,
 equation (4.2.12)): the weighted pushforward `|Γ_J|⁻¹ · pr_e*` of invariant relative chains along
@@ -141,18 +158,18 @@ pair `(E_B, E_B ∖ 0)`, with `|Γ_J|⁻¹ = ∏_(α ∈ J) |Γ_α|⁻¹`. The t
 `T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` is the complex of invariant chains of the
 obstruction pair in the cochain degrees of the partial complexes. -/
 def partialVirtualTrace (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    (𝒜.partialVirtualComplex k I hJB).obj (op ⊤) ⟶
+    (𝒜.partialVirtualComplex k d I hJB).obj (op ⊤) ⟶
       (invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).obj
         (obstructionPair ρ B) :=
   (↑(∏ α ∈ J, (hΓ α).unit)⁻¹ : k) •
     (invariantChainsFunctor ρ k B _).map (𝒜.deformationPairToObstructionPair I hJB)
 
-variable {𝒜 k}
+variable {𝒜 k d}
 
 /-- The trace on a partial virtual complex is the pushforward along the projection to the
 obstruction pair, weighted by `|Γ_J|⁻¹`. -/
 theorem partialVirtualTrace_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    𝒜.partialVirtualTrace k hΓ I hJB = (↑(∏ α ∈ J, (hΓ α).unit)⁻¹ : k) •
+    𝒜.partialVirtualTrace k hΓ d I hJB = (↑(∏ α ∈ J, (hΓ α).unit)⁻¹ : k) •
       (invariantChainsFunctor ρ k B _).map (𝒜.deformationPairToObstructionPair I hJB) :=
   (rfl)
 
@@ -163,15 +180,15 @@ maps preserve the obstruction coordinate, and `|Γ_J'| · |Γ_(J ∖ J')| = |Γ_
 @[reassoc (attr := simp)]
 theorem partialVirtualComplexArrow_app_comp_partialVirtualTrace {I I' J J' B : Finset A}
     (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
-    (𝒜.partialVirtualComplexArrow k hΓ hII' hI'J' hJ'J hJB).app (op ⊤) ≫
-        𝒜.partialVirtualTrace k hΓ I' (hJ'J.trans hJB) =
-      𝒜.partialVirtualTrace k hΓ I hJB := by
+    (𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB).app (op ⊤) ≫
+        𝒜.partialVirtualTrace k hΓ d I' (hJ'J.trans hJB) =
+      𝒜.partialVirtualTrace k hΓ d I hJB := by
   have h := congrArg (invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
     (𝒜.deformationPairArrow_comp_deformationPairToObstructionPair hII' hI'J' hJ'J hJB)
   rw [Functor.map_comp] at h
   -- the comparison followed by the trace of `R_I'J'` is the pushforward weighted by `|Γ_J'|⁻¹`
-  have h₁ : (𝒜.partialVirtualComplexMap k hII' hI'J' hJ'J hJB).app (op ⊤) ≫
-      𝒜.partialVirtualTrace k hΓ I' (hJ'J.trans hJB) = (↑(∏ α ∈ J', (hΓ α).unit)⁻¹ : k) •
+  have h₁ : (𝒜.partialVirtualComplexMap k d hII' hI'J' hJ'J hJB).app (op ⊤) ≫
+      𝒜.partialVirtualTrace k hΓ d I' (hJ'J.trans hJB) = (↑(∏ α ∈ J', (hΓ α).unit)⁻¹ : k) •
         (invariantChainsFunctor ρ k B _).map (𝒜.deformationPairToObstructionPair I hJB) := by
     rw [partialVirtualComplexMap_app, partialVirtualTrace_def, ← h]
     exact Linear.comp_smul _ _ _ _ _ _
@@ -185,21 +202,21 @@ theorem partialVirtualComplexArrow_app_comp_partialVirtualTrace {I I' J J' B : F
 
 /-! ### The global trace -/
 
-variable (𝒜 k) in
+variable (𝒜 k d) in
 /-- **The cocone of traces** over the interval diagram of partial virtual complexes of the whole
 space `X` in chain degrees: its point is `T_B` in the chain degrees `d + m_B - •`, and its leg at
 an interval `I ⊆ J` is the trace `|Γ_J|⁻¹ · pr_e*` of `R_IJ(X)`
-(`TauCeti.ImplicitAtlas.partialVirtualTrace`). -/
+(`TauCeti.ImplicitAtlas.Core.partialVirtualTrace`). -/
 -- The body is exposed so that the point and the legs are definitionally the restricted traces:
 -- the statement of `partialVirtualTraceCocone_ι_app` typechecks only then.
 @[expose]
 def partialVirtualTraceCocone (B : Finset A) :
-    Cocone ((𝒜.partialVirtualChainDiagram k hΓ B).obj (op ⊤)) where
+    Cocone ((𝒜.partialVirtualChainDiagram k hΓ d B).obj (op ⊤)) where
   pt := ((invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).obj
     (obstructionPair ρ B)).restriction
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))
   ι.app x := HomologicalComplex.restrictionMap
-    (𝒜.partialVirtualTrace k hΓ x.unop.fst.val x.unop.snd.property)
+    (𝒜.partialVirtualTrace k hΓ d x.unop.fst.val x.unop.snd.property)
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))
   -- The arrows of the diagram are the restrictions of the weighted interval arrows
   -- (`partialVirtualChainDiagram_obj_map`, `partialVirtualDiagram_map`), which the traces absorb.
@@ -212,12 +229,12 @@ def partialVirtualTraceCocone (B : Finset A) :
 degrees. -/
 @[simp]
 theorem partialVirtualTraceCocone_ι_app (B : Finset A) (x : (NonemptyInterval (Set.Iic B))ᵒᵖ) :
-    (𝒜.partialVirtualTraceCocone k hΓ B).ι.app x = HomologicalComplex.restrictionMap
-      (𝒜.partialVirtualTrace k hΓ x.unop.fst.val x.unop.snd.property)
+    (𝒜.partialVirtualTraceCocone k hΓ d B).ι.app x = HomologicalComplex.restrictionMap
+      (𝒜.partialVirtualTrace k hΓ d x.unop.fst.val x.unop.snd.property)
         (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) :=
   (rfl)
 
-variable (𝒜 k) in
+variable (𝒜 k d) in
 /-- **The global relative trace** `C_vir(X; B) ⟶ T_B` of an implicit atlas on a compact space `X`
 (Pardon, equation (4.2.12)), for a finite set `B` of indices: the chain map from the virtual
 cochain complex of `X` to the invariant chains
@@ -226,10 +243,10 @@ partial complex `R_II(X)` of each one-vertex flag `(I)` by the trace `|Γ_I|⁻�
 the longer flags. It is induced on the flag total by the cocone of traces
 (`TauCeti.IntervalDiagram.totalDesc`), in chain degrees and extended to cochain degrees. -/
 def globalTrace (B : Finset A) :
-    (𝒜.virtualComplex k hΓ B).obj (op ⊤) ⟶
+    (𝒜.virtualComplex k hΓ d B).obj (op ⊤) ⟶
       (invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).obj
         (obstructionPair ρ B) :=
-  HomologicalComplex.extendMap (IntervalDiagram.totalDesc (𝒜.partialVirtualTraceCocone k hΓ B))
+  HomologicalComplex.extendMap (IntervalDiagram.totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B))
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) ≫
     (asIso (((invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).obj
       (obstructionPair ρ B)).πStupidTrunc
@@ -239,8 +256,9 @@ def globalTrace (B : Finset A) :
 by the cocone of traces, read in `T_B` through its isomorphism with the extension of its
 restriction to chain degrees. -/
 theorem globalTrace_def (B : Finset A) :
-    𝒜.globalTrace k hΓ B =
-      HomologicalComplex.extendMap (IntervalDiagram.totalDesc (𝒜.partialVirtualTraceCocone k hΓ B))
+    𝒜.globalTrace k hΓ d B =
+      HomologicalComplex.extendMap
+          (IntervalDiagram.totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B))
           (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) ≫
         (asIso (((invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).obj
           (obstructionPair ρ B)).πStupidTrunc
@@ -251,17 +269,17 @@ theorem globalTrace_def (B : Finset A) :
 flag `(B)`, the global trace is the trace `|Γ_B|⁻¹ · pr_e*` of `R_BB(X)`. -/
 @[reassoc (attr := simp)]
 theorem virtualComplexTopι_app_globalTrace (B : Finset A) :
-    (𝒜.virtualComplexTopι k hΓ B).app (op ⊤) ≫ 𝒜.globalTrace k hΓ B =
-      𝒜.partialVirtualTrace k hΓ B (subset_refl B) := by
+    (𝒜.virtualComplexTopι k hΓ d B).app (op ⊤) ≫ 𝒜.globalTrace k hΓ d B =
+      𝒜.partialVirtualTrace k hΓ d B (subset_refl B) := by
   rw [virtualComplexTopι_app, globalTrace_def]
   -- On the top value the chain map induced by the cocone is its leg, the restricted trace.
   have h := congrArg (HomologicalComplex.extendMap · (ComplexShape.embeddingUpIntLE
     (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))))
-    (IntervalDiagram.topι_totalDesc (𝒜.partialVirtualTraceCocone k hΓ B))
+    (IntervalDiagram.topι_totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B))
   simp only [HomologicalComplex.extendMap_comp] at h
   -- `πStupidTrunc` is natural, so the extended restricted trace is the trace read in `T_B`.
   have hN := HomologicalComplex.πStupidTrunc_naturality
-    (𝒜.partialVirtualTrace k hΓ B (subset_refl B))
+    (𝒜.partialVirtualTrace k hΓ d B (subset_refl B))
     (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))
   -- The intermediate complexes agree only up to unfolding the truncations and the diagram, so
   -- `rw` cannot reassociate; the two squares are pasted by unification instead.
@@ -274,16 +292,7 @@ theorem virtualComplexTopι_app_globalTrace (B : Finset A) :
 
 /-! ### The trace on cohomology in the virtual dimension -/
 
-omit [DecidableEq A] in
-/-- The degree equation behind `τ_B`: since `m_B = dim (∏_(α ∈ B) E_α) = ∑_(α ∈ B) dim E_α`, the
-shift `n + m_B` minus `m_B` is `n`. For `n = d` it identifies the cohomology of `T_B` in degree `d`
-with the top local homology of `E_B` (`TauCeti.ImplicitAtlas.globalTraceHomology`). -/
-lemma add_sum_finrank_sub_finrank_pi (n : ℤ) (B : Finset A) :
-    n + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) - finrank ℝ ((α : B) → E α) = n := by
-  rw [Module.finrank_pi_fintype, Nat.cast_sum,
-    Finset.sum_coe_sort B fun α ↦ (finrank ℝ (E α) : ℤ), add_sub_cancel_right]
-
-variable (𝒜 k) in
+variable (𝒜 k d) in
 /-- **The trace on cohomology in the virtual dimension** `τ_B : H_vir^d(X; B) ⟶ H^0(B_B)`, for an
 implicit atlas of virtual dimension `d` on a compact space `X` and a finite set `B` of indices
 (Pardon, Definition 5.1.1): the map induced in degree `d` by the global trace
@@ -293,8 +302,8 @@ complexes `T_B` and `B_B` are the same invariant chains in the cochain degrees `
 `m_B - •`, so this is the map induced by the trace and the reindexing `T_B ≅ B_B[-d]`, whose sign
 is `+1` in degree `d`. -/
 def globalTraceHomology (B : Finset A) :
-    ((𝒜.virtualComplex k hΓ B).obj (op ⊤)).homology d ⟶ (obstructionComplex ρ k B).homology 0 :=
-  HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ B) d ≫
+    ((𝒜.virtualComplex k hΓ d B).obj (op ⊤)).homology d ⟶ (obstructionComplex ρ k B).homology 0 :=
+  HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ d B) d ≫
     (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _
       (add_sum_finrank_sub_finrank_pi (E := E) d B)).hom ≫
     (obstructionComplexHomologyZeroIso ρ hΓ B).inv
@@ -303,11 +312,13 @@ def globalTraceHomology (B : Finset A) :
 followed by the identifications of `H^d(T_B)` and `H^0(B_B)` with the top local homology of `E_B`.
 -/
 theorem globalTraceHomology_def (B : Finset A) :
-    𝒜.globalTraceHomology k hΓ B =
-      HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ B) d ≫
+    𝒜.globalTraceHomology k hΓ d B =
+      HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ d B) d ≫
         (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _
           (add_sum_finrank_sub_finrank_pi (E := E) d B)).hom ≫
         (obstructionComplexHomologyZeroIso ρ hΓ B).inv :=
   (rfl)
+
+end Core
 
 end TauCeti.ImplicitAtlas

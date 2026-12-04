@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AlongCurve
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Maximal
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 
 /-!
@@ -28,6 +29,11 @@ and its metric consequence
 Hence a hypothesis about all differentiable curves implies the geodesic one, and the converse
 proved here is the stronger one.
 
+A third characterization compares endpoints along arbitrary differentiable paths: parallel
+transport, expressed by parallel fields, carries the curvature of the transported vectors at
+one endpoint to their curvature at the other. Its converse uses radial parallel transport on
+normal balls.
+
 For the converse, the derivative of `R(U, V) W` along a curve is
 `(∇_γ' R)(U, V) W` plus the terms with a covariant derivative of `U`, `V` or `W`.
 Given a point `x`, a direction `v` and three vectors at `x`, take the geodesic leaving `x` with
@@ -43,10 +49,15 @@ vanishes for every `u₄`.
   parallel.
 * `TauCeti.Manifold.hasParallelCurvature_iff_forall_isGeodesicCurveOn_inner_curvatureTensor_eq`:
   `∇R = 0` exactly when parallel transport along geodesics preserves the curvature pairing.
+* `CovariantDerivative.hasParallelCurvature_iff_forall_curvatureTensor_eq_of_alongCurve_eq_zero`:
+  `∇R = 0` exactly when parallel transport intertwines curvature at the endpoints of every
+  differentiable path.
 
 ## References
 
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, third edition, §3.3.2.
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, third edition, §3.3.2,
+  equation (3.3.7), pp. 103–104 (parallel transport as the unique solution of the
+  parallel-field equation).
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapters 4 and 7.
 -/
 
@@ -57,13 +68,13 @@ open scoped ContDiff Manifold
 
 noncomputable section
 
-namespace TauCeti.Manifold
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+namespace TauCeti.Manifold
 
 /-- Through every tangent vector `(x, v)` passes a geodesic on an open interval around `0`
 along which every tangent vector at `x` extends to a parallel field. -/
@@ -207,3 +218,75 @@ theorem hasParallelCurvature_iff_forall_isGeodesicCurveOn_inner_curvatureTensor_
   simpa using hiff.2 hzero
 
 end TauCeti.Manifold
+
+namespace CovariantDerivative
+
+open FiberBundle Filter TauCeti.Manifold
+open scoped Topology
+
+local notation "∇" => leviCivitaConnection I M
+local notation "R" => curvatureTensor (leviCivitaConnection I M)
+
+/-- The Levi-Civita connection has parallel curvature exactly when parallel transport
+intertwines curvature at the endpoints of every differentiable path. Transport is expressed
+by parallel fields: if `Z` starts with the curvature of `U`, `V` and `W`, it ends with
+their curvature as well. -/
+theorem hasParallelCurvature_iff_forall_curvatureTensor_eq_of_alongCurve_eq_zero :
+    ∇.HasParallelCurvature ↔
+      ∀ {γ : ℝ → M} {a b : ℝ} {U V W Z : ∀ t, TangentSpace I (γ t)},
+        (∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ) I.tangent
+          (fun r ↦ TotalSpace.mk' E (γ r) (U r)) t ∧ alongCurve ∇ γ U t = 0) →
+        (∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ) I.tangent
+          (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t ∧ alongCurve ∇ γ V t = 0) →
+        (∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ) I.tangent
+          (fun r ↦ TotalSpace.mk' E (γ r) (W r)) t ∧ alongCurve ∇ γ W t = 0) →
+        (∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ) I.tangent
+          (fun r ↦ TotalSpace.mk' E (γ r) (Z r)) t ∧ alongCurve ∇ γ Z t = 0) →
+        R (γ a) (U a) (V a) (W a) = Z a → R (γ b) (U b) (V b) (W b) = Z b := by
+  constructor
+  · intro h γ a b U V W Z hU hV hW hZ hinit
+    exact h.curvatureTensor_eq_of_alongCurve_eq_zero
+      (isMetricCompatible_leviCivitaConnection I (M := M)) isPreconnected_uIcc
+      hU hV hW hZ left_mem_uIcc right_mem_uIcc hinit
+  · intro h
+    refine ∇.hasParallelCurvature_iff.mpr fun p ↦ ?_
+    ext x u v w : 4
+    -- Realize the test vector and the curvature inputs by radial parallel fields.
+    obtain ⟨r, hr, hn⟩ := exists_isNormalDomain_ball (I := I) p
+    have hx : Continuous (fun t : ℝ ↦ t • x) := continuous_id.smul continuous_const
+    have hnear : ∀ᶠ t : ℝ in 𝓝 0, t • x ∈ Metric.ball 0 r :=
+      hx.continuousAt (by simpa only [zero_smul] using
+        Metric.ball_mem_nhds (0 : TangentSpace I p) hr)
+    obtain ⟨l, r', h0, hI, hs⟩ := exists_Icc_mem_subset_of_mem_nhds hnear
+    let γ : ℝ → M := fun t ↦ riemannianExp I M p (t • x)
+    let e := stdOrthonormalBasis ℝ (TangentSpace I p)
+    let P (z : TangentSpace I p) (t : ℝ) : TangentSpace I (γ t) :=
+      hn.radialParallelLinearMap e x (h0.1.trans h0.2) hs t z
+    have hp (z : TangentSpace I p) (t : ℝ) (ht : t ∈ Icc l r') :
+        MDifferentiableAt 𝓘(ℝ) I.tangent (fun s ↦ TotalSpace.mk' E (γ s) (P z s)) t ∧
+          alongCurve ∇ γ (P z) t = 0 :=
+      hn.mdifferentiableAt_radialParallelLinearMap_apply_and_alongCurve_eq_zero
+        e x (h0.1.trans h0.2) hs z ht
+    have hγ0 : γ 0 = p := by simp only [γ, zero_smul, riemannianExp_zero]
+    have hP0 (z : TangentSpace I p) : P z 0 = z :=
+      hn.radialParallelLinearMap_apply_zero e x _ hs z
+    have heq : ∀ᶠ t in 𝓝 (0 : ℝ),
+        R (γ t) (P u t) (P v t) (P w t) = P (R p u v w) t := by
+      filter_upwards [hI] with t ht
+      have hi z y (hy : y ∈ uIcc 0 t) := hp z y (uIcc_subset_Icc h0 ht hy)
+      exact h (γ := γ) (U := P u) (V := P v) (W := P w) (Z := P (R p u v w))
+        (hi u) (hi v) (hi w) (hi (R p u v w))
+        (by simp only [hP0]
+            -- Compare in `E`: each `TangentSpace I q` is definitionally `E`.
+            exact congrArg (fun q ↦ (R q u v w : E)) hγ0)
+    have hd := alongCurve_congr ∇ γ (fun t ↦ R (γ t) (P u t) (P v t) (P w t)) heq
+    rw [(hp (R p u v w) 0 h0).2] at hd
+    have hprod := ∇.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
+      (hp u 0 h0).1 (hp v 0 h0).1 (hp w 0 h0).1 (hp u 0 h0).2 (hp v 0 h0).2 (hp w 0 h0).2
+    have hvel : curveVelocity I γ 0 = x := curveVelocity_riemannianExp_smul_zero p x
+    simp only [hprod, hP0, hvel] at hd
+    simp only [LinearMap.zero_apply]
+    -- Compare derivative values in `E`, again using `TangentSpace I q` definitionally.
+    exact (congrArg (fun q ↦ (∇.derivCurvatureTensor ∇ q x u v w : E)) hγ0).symm.trans hd
+
+end CovariantDerivative
