@@ -61,6 +61,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `topologicalKrullDimAt_eq_iSup_toNat_trdeg_residueField`: `dim_x X` is the supremum of
   `trdeg_k κ(ξ)` over the generic points `ξ` of the irreducible components through `x`.
 * `coheight_add_height_eq_topologicalKrullDim`: for `X` irreducible, `codim x + dim {x}⁻ = dim X`.
+* `exists_coheight_height`: on an irreducible scheme of finite dimension `n`, every point has
+  finite codimension `c` and finite height `d` with `c + d = n`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
@@ -213,6 +215,21 @@ theorem coheight_add_height_eq_topologicalKrullDim [IrreducibleSpace X] (x : X) 
     (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq, ringKrullDim_stalk_eq_coheight,
     ← height_eq_topologicalKrullDim_closure_singleton] at hx
   exact hx.symm
+
+include k in
+/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
+has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
+theorem exists_coheight_height [IrreducibleSpace X] {n : ℕ}
+    (hn : topologicalKrullDim X = n) (x : X) :
+    ∃ c d : ℕ, Order.coheight x = c ∧ Order.height x = d ∧ c + d = n := by
+  have h' := coheight_add_height_eq_topologicalKrullDim k x
+  rw [hn] at h'
+  have h : Order.coheight x + Order.height x = n := by exact_mod_cast h'
+  have hc : Order.coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
+  have hd : Order.height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
+  lift Order.coheight x to ℕ using hc with c hc
+  lift Order.height x to ℕ using hd with d hd
+  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
 
 attribute [local instance] specializationOrder in
 /-- A closed generalizing morphism to an irreducible scheme locally of finite type over a field
