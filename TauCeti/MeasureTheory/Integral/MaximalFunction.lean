@@ -31,7 +31,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 -- the translation and dilation invariance of the maximal function, and
 -- `TauCeti.setLAverage_smul_measure` only inside the proof of
 -- `TauCeti.maximalFunction_smul_measure`.
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
