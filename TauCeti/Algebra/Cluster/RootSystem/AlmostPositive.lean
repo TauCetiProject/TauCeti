@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.TruncatedReflection
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+import Mathlib.Data.Set.Restrict
 import Mathlib.Logic.Equiv.Set
 
 /-!
@@ -18,6 +19,7 @@ An independent finite set of simple indices therefore gives an involutive permut
 the actual almost-positive roots via the simultaneous truncated coefficient update.
 On a negative simple root it exchanges the root with its positive counterpart if selected
 and fixes it otherwise.
+On positive roots a singleton class acts by the ordinary simple reflection.
 
 ## References
 
@@ -39,10 +41,10 @@ def almostPosRoots : Set ι :=
   posRoots P b ∪ Set.range fun i : b.support ↦ P.reflectionPerm i i
 
 /-- An almost-positive root is positive or the negative of a simple root. -/
+@[simp]
 theorem mem_almostPosRoots {i : ι} :
     i ∈ b.almostPosRoots ↔ b.IsPos i ∨ ∃ j : b.support, P.reflectionPerm j j = i := by
-  rw [almostPosRoots, Set.mem_union, mem_posRoots]
-  rfl
+  rw [almostPosRoots, Set.mem_union, mem_posRoots, Set.mem_range]
 
 /-- The negative of a simple root, as an almost-positive root. -/
 def almostPosNegativeSimple (i : b.support) : b.almostPosRoots :=
@@ -52,8 +54,15 @@ def almostPosNegativeSimple (i : b.support) : b.almostPosRoots :=
 theorem coe_almostPosNegativeSimple (i : b.support) :
     (b.almostPosNegativeSimple i : ι) = P.reflectionPerm i i := (rfl)
 
-/-- The simple-root coefficient columns of the almost-positive roots. -/
-def almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
+/-- The simple-root coefficient columns of the almost-positive roots, written as an image so
+`Equiv.Set.image` can be used directly on the carrier. -/
+abbrev almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
+
+/-- A column belongs to the coefficient image exactly when it is the column of an almost-positive
+root. -/
+theorem mem_almostPosCoefficients {c : b.support → ℤ} :
+    c ∈ b.almostPosCoefficients ↔ ∃ i ∈ b.almostPosRoots, b.rootCoefficients i = c := by
+  rw [almostPosCoefficients, Set.mem_image]
 
 variable [DecidableEq ι] [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -101,30 +110,53 @@ theorem mapsTo_truncatedColumnReflections_almostPosCoefficients (s : Finset b.su
       (ih (fun _ hj _ hk hjk ↦
         hs (Finset.mem_insert_of_mem hj) (Finset.mem_insert_of_mem hk) hjk) hc)
 
+private theorem truncatedColumnReflections_restrict_involutive (s : Finset b.support)
+    (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0) :
+    Function.Involutive
+      ((b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs).restrict _ _ _) := by
+  intro c
+  apply Subtype.ext
+  simp only [Set.MapsTo.val_restrict_apply,
+    Matrix.truncatedColumnReflections_truncatedColumnReflections _ _ hs]
+
 /-- The action of an independent finite colour class on almost-positive roots, obtained by
 transporting the simultaneous truncated update through the coefficient equivalence. -/
 def almostPosRootReflection (s : Finset b.support)
     (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0) :
     Equiv.Perm b.almostPosRoots :=
-  let f (c : b.almostPosCoefficients) : b.almostPosCoefficients :=
-    ⟨b.cartanMatrix.truncatedColumnReflections s c,
-      b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs c.property⟩
-  let hf : Function.Involutive f := fun c ↦
-    Subtype.ext (b.cartanMatrix.truncatedColumnReflections_involutive s hs c)
-  (Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective).symm.permCongr
-    (hf.toPerm f)
+  let f := (b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs).restrict _ _ _
+  let e := Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective
+  e.symm.permCongr ((b.truncatedColumnReflections_restrict_involutive s hs).toPerm f)
 
 /-- The coefficients of the image root are given by the simultaneous truncated update. -/
+@[simp]
 theorem rootCoefficients_almostPosRootReflection_apply (s : Finset b.support)
     (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0)
     (r : b.almostPosRoots) :
     b.rootCoefficients (b.almostPosRootReflection s hs r : ι) =
       b.cartanMatrix.truncatedColumnReflections s (b.rootCoefficients r) := by
-  change ((Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective
-    (b.almostPosRootReflection s hs r) : b.almostPosCoefficients) : b.support → ℤ) = _
-  simp only [almostPosRootReflection, Equiv.permCongr_apply, Equiv.symm_symm,
-    Equiv.apply_symm_apply, Equiv.Set.image_apply]
-  rfl
+  let e := Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective
+  have toPerm_apply (f : b.almostPosCoefficients → b.almostPosCoefficients)
+      (hf : Function.Involutive f) (c : b.almostPosCoefficients) :
+      hf.toPerm f c = f c := congrFun hf.coe_toPerm c
+  calc
+    _ = (e (b.almostPosRootReflection s hs r)).val :=
+      (congrArg Subtype.val (Equiv.Set.image_apply _ _ _ _)).symm
+    _ = _ := by
+      simp only [e, almostPosRootReflection, Equiv.permCongr_apply, Equiv.symm_symm,
+        Equiv.apply_symm_apply]
+      rw [toPerm_apply, Set.MapsTo.val_restrict_apply]
+      simp only [Equiv.Set.image_apply]
+
+/-- On every positive root a singleton class acts by its ordinary simple reflection. -/
+theorem coe_almostPosRootReflection_singleton_of_isPos (i : b.support)
+    (r : b.almostPosRoots) (hr : b.IsPos (r : ι)) :
+    (b.almostPosRootReflection {i} (by simp) r : ι) = P.reflectionPerm i r := by
+  apply b.rootCoefficients_injective
+  rw [rootCoefficients_almostPosRootReflection_apply, Matrix.truncatedColumnReflections_singleton,
+    b.cartanMatrix.truncatedColumnReflection_eq_columnReflection b.cartanMatrix_apply_same i _
+      (fun j _ _ ↦ (b.zero_le_rootCoefficients_iff.mpr hr) j),
+    b.coefficientReflection_rootCoefficients i (r : ι)]
 
 /-- The colour-class action is an involution on almost-positive roots. -/
 theorem almostPosRootReflection_involutive (s : Finset b.support)
@@ -137,7 +169,7 @@ theorem almostPosRootReflection_involutive (s : Finset b.support)
     Matrix.truncatedColumnReflections_truncatedColumnReflections _ _ hs]
 
 /-- A selected negative simple root is sent to its positive simple root. -/
-theorem coe_almostPosRootReflection_negativeSimple_of_mem {s : Finset b.support}
+theorem coe_almostPosRootReflection_almostPosNegativeSimple_of_mem {s : Finset b.support}
     (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0)
     {i : b.support} (hi : i ∈ s) :
     (b.almostPosRootReflection s hs (b.almostPosNegativeSimple i) : ι) = i := by
@@ -147,7 +179,7 @@ theorem coe_almostPosRootReflection_negativeSimple_of_mem {s : Finset b.support}
     Matrix.truncatedColumnReflections_neg_single_of_mem _ hi]
 
 /-- A negative simple root outside the selected class is fixed. -/
-theorem almostPosRootReflection_negativeSimple_of_notMem {s : Finset b.support}
+theorem almostPosRootReflection_almostPosNegativeSimple_of_notMem {s : Finset b.support}
     (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0)
     {i : b.support} (hi : i ∉ s) :
     b.almostPosRootReflection s hs (b.almostPosNegativeSimple i) = b.almostPosNegativeSimple i := by
@@ -156,5 +188,18 @@ theorem almostPosRootReflection_negativeSimple_of_notMem {s : Finset b.support}
   simp only [rootCoefficients_almostPosRootReflection_apply, coe_almostPosNegativeSimple,
     rootCoefficients_reflectionPerm_self, rootCoefficients_coe,
     Matrix.truncatedColumnReflections_neg_single_of_notMem _ hi]
+
+/-- A selected positive simple root is sent to its negative simple root. -/
+theorem almostPosRootReflection_simple_of_mem {s : Finset b.support}
+    (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0)
+    {i : b.support} (hi : i ∈ s) :
+    b.almostPosRootReflection s hs
+      ⟨(i : ι), b.mem_almostPosRoots.mpr (Or.inl (b.isPos_of_mem_support i.property))⟩ =
+        b.almostPosNegativeSimple i := by
+  apply Subtype.ext
+  apply b.rootCoefficients_injective
+  simp only [rootCoefficients_almostPosRootReflection_apply, coe_almostPosNegativeSimple,
+    rootCoefficients_reflectionPerm_self, rootCoefficients_coe,
+    Matrix.truncatedColumnReflections_single_of_mem _ hs hi]
 
 end RootPairing.Base
