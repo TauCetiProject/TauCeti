@@ -66,6 +66,16 @@ namespace TauCeti
 
 open BraidGroup
 
+/-- The adjacent row generators of the row-reading tableau are exactly the Young generators. -/
+@[simp]
+theorem _root_.YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard (μ : YoungDiagram) :
+    levelParabolicSet (YoungTableau.rowIndex
+      (StandardYoungTableau.rowSuperstandard μ).toTableau) =
+      youngParabolicSet (shapePartition μ) := by
+  ext i
+  simp only [mem_levelParabolicSet, YoungTableau.rowIndex_rowSuperstandard,
+    mem_youngParabolicSet_iff, Fin.ext_iff]
+
 namespace RowStandardTableau
 
 variable {μ : YoungDiagram}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
 
 /-!
@@ -114,6 +114,19 @@ noncomputable def basisTw : Module.Basis W R (TypeAHeckeAlgebra R q n) :=
 theorem coe_basisTw : ⇑(basisTw q cs) = (Tw q cs : W → TypeAHeckeAlgebra R q n) := by
   ext w
   simp [basisTw]
+
+/-- Reversal inverts the permutation indexing each PBW coordinate. -/
+@[simp]
+theorem basisTw_repr_reverse (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q cs).repr (reverse q x) w = (basisTw q cs).repr x w⁻¹ := by
+  classical
+  have h : ((basisTw q cs).coord w).comp (reverse q) = (basisTw q cs).coord w⁻¹ := by
+    apply (basisTw q cs).ext
+    intro v
+    simp only [LinearMap.comp_apply, Module.Basis.coord_apply, coe_basisTw, reverse_Tw]
+    rw [← coe_basisTw, Module.Basis.repr_self_apply, Module.Basis.repr_self_apply]
+    simp only [inv_eq_iff_eq_inv]
+  exact LinearMap.congr_fun h x
 
 /-- A length-weighted PBW sum over a finite set has the prescribed coefficients on that set
 and zero coefficients elsewhere, with any enumeration and membership decision. -/
