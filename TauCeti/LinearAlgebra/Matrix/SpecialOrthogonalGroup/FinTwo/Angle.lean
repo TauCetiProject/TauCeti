@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.FinTwo.RealRotation
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
+
+/-!
+# The angle of a plane rotation
+
+The first column of a matrix in `SO(2)` determines its counterclockwise rotation angle
+`Matrix.SpecialOrthogonalGroup.rotAngle` modulo `2π`. Its principal representative
+reconstructs the matrix via `Matrix.SpecialOrthogonalGroup.planeRotation`. Composition of
+rotations therefore acts by addition on angular coordinates.
+
+See Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, vol. 1,
+§4.1.1, p. 165. For a prior formalization see B. Braams, *lean-SFVK*,
+`SFVK/MotionGroups/Polar.lean`.
+-/
+
+public section
+
+namespace Matrix.SpecialOrthogonalGroup
+
+/-- The counterclockwise angle of a plane rotation, modulo `2π`. -/
+noncomputable def rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) : Real.Angle :=
+  (Complex.arg ⟨k.val 0 0, k.val 1 0⟩ : Real.Angle)
+
+/-- The rotation angle is the argument of the complex first column. -/
+theorem rotAngle_def (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    rotAngle k = (Complex.arg ⟨k.val 0 0, k.val 1 0⟩ : Real.Angle) :=
+  (rfl)
+
+/-- Reading the angle of a rotation recovers its parameter modulo `2π`. -/
+@[simp]
+theorem rotAngle_planeRotation (θ : ℝ) : rotAngle (planeRotation θ) = θ := by
+  simpa [rotAngle_def, coe_planeRotation, Complex.mk_eq_add_mul_I] using
+    Complex.arg_cos_add_sin_mul_I_coe_angle (θ : Real.Angle)
+
+/-- The principal representative of the angle reconstructs the original rotation. -/
+@[simp]
+theorem planeRotation_toReal_rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    planeRotation (rotAngle k).toReal = k := by
+  let z : ℂ := ⟨k.val 0 0, k.val 1 0⟩
+  obtain ⟨hk, hdet⟩ := mem_specialOrthogonalGroup_iff.mp k.property
+  have hz : ‖z‖ = 1 := by
+    rw [Complex.norm_eq_sqrt_sq_add_sq, sq_add_sq_of_mem_orthogonalGroup_fin_two hk, Real.sqrt_one]
+  have hz₀ : z ≠ 0 := norm_pos_iff.mp (hz ▸ zero_lt_one)
+  apply Subtype.ext
+  rw [coe_planeRotation, rotAngle_def, Complex.arg_coe_angle_toReal_eq_arg,
+    Complex.cos_arg hz₀, Complex.sin_arg z, hz, div_one, div_one]
+  exact (eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one hk hdet).symm
+
+/-- Every real special orthogonal matrix of size two is a counterclockwise rotation. -/
+theorem planeRotation_surjective : Function.Surjective planeRotation :=
+  fun k ↦ ⟨(rotAngle k).toReal, planeRotation_toReal_rotAngle k⟩
+
+/-- The angle of a product is the sum of the angles modulo `2π`. -/
+@[simp]
+theorem rotAngle_mul (k l : specialOrthogonalGroup (Fin 2) ℝ) :
+    rotAngle (k * l) = rotAngle k + rotAngle l := by
+  obtain ⟨θ, rfl⟩ := planeRotation_surjective k
+  obtain ⟨φ, rfl⟩ := planeRotation_surjective l
+  simp only [← planeRotation_add, rotAngle_planeRotation, Real.Angle.coe_add]
+
+/-- The identity rotation has angle zero. -/
+@[simp]
+theorem rotAngle_one : rotAngle 1 = 0 := by
+  rw [← planeRotation_zero, rotAngle_planeRotation, Real.Angle.coe_zero]
+
+/-- Inverting a rotation negates its angle. -/
+@[simp]
+theorem rotAngle_inv (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    rotAngle k⁻¹ = -rotAngle k := by
+  obtain ⟨θ, rfl⟩ := planeRotation_surjective k
+  simp only [← planeRotation_neg, rotAngle_planeRotation, Real.Angle.coe_neg]
+
+end Matrix.SpecialOrthogonalGroup
