@@ -37,6 +37,11 @@ theorem smoothRadius_def (ε : ℝ) (a x : E) :
     smoothRadius ε a x = √(ε ^ 2 + ‖x - a‖ ^ 2) := by
   rw [smoothRadius]
 
+/-- The regularization never decreases the distance from the center. -/
+theorem norm_sub_le_smoothRadius (ε : ℝ) (a x : E) : ‖x - a‖ ≤ smoothRadius ε a x := by
+  rw [smoothRadius_def]
+  exact Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg ε))
+
 /-- Nonzero regularization strictly increases the distance from the center. -/
 theorem norm_sub_lt_smoothRadius {ε : ℝ} (hε : ε ≠ 0) (a x : E) :
     ‖x - a‖ < smoothRadius ε a x := by

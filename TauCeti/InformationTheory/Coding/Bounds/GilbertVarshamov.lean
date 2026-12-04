@@ -14,36 +14,41 @@ import TauCeti.InformationTheory.Hamming
 /-!
 # The Gilbert–Varshamov bounds
 
-Codes with a prescribed separation exist as long as the Hamming balls of the separation radius
-cannot yet cover the whole word space. Write `V_q(n, r)` for `Nat.hammingBallVolume q n r`, the
-number of words within distance `r` of a fixed word of length `n` over `q` letters.
+Consider codes of words of length `n` over an alphabet of `q` letters, and write `V_q(n, r)` for
+the volume of a Hamming ball of radius `r` (`Nat.hammingBallVolume`). For every `r` there is a code
+whose distinct words are at Hamming distance more than `r` and which has at least `q^n / V_q(n, r)`
+words. A code that is maximal among those with this separation covers with radius `r`: every word
+is within distance `r` of one of its words, since otherwise the word could be added. The balls of
+radius `r` about its words then cover all `q^n` words, so `q^n ≤ |C| · V_q(n, r)`; this counting
+step is the sphere-covering bound.
 
-* For every radius `r` some code `C` has its distinct words at distance more than `r` and
-  `q^n ≤ |C| · V_q(n, r)`: a maximal such code leaves no word outside the balls of radius `r`
-  about its words, and these balls have `V_q(n, r)` words each.
-* Over a finite field with `q` elements, if `(q^k - 1) · V_q(n, r) < q^n`, some linear code of
-  dimension `k` has all its nonzero words of weight more than `r`. For a fixed nonzero message
-  `m`, the word `m ᵥ* G` is equidistributed as `G` runs over the `k × n` matrices, so at most
-  `(q^k - 1) q^((k - 1) n) V_q(n, r)` matrices send some nonzero message to a word of weight at
-  most `r`. That is fewer than all `q^(k n)` matrices, and any other matrix generates a code
-  as required.
-
-Both bounds are non-asymptotic: the first holds for every finite alphabet, length and radius,
-the second for every finite field.
-`TauCeti.exists_finset_varshamovGilbert` is a binary packing with an estimate of the ball, of a
-different form.
+Over a finite field with `q` elements, if `(q^k - 1) · V_q(n, r) < q^n`, some linear code of
+dimension `k` has all its nonzero words of weight more than `r`. For a fixed nonzero message `m`,
+the word `m ᵥ* G` is equidistributed as `G` runs over the `k × n` matrices, so at most
+`(q^k - 1) q^((k - 1) n) V_q(n, r)` matrices send some nonzero message to a word of weight at
+most `r`. That is fewer than all `q^(k n)` matrices, and any other matrix generates a code as
+required.
 
 ## Main results
 
-* `TauCeti.exists_card_mul_hammingBallVolume_ge`: **the Gilbert–Varshamov bound**.
+* `Finset.card_pow_card_le_card_mul_hammingBallVolume`: the sphere-covering bound. If every word
+  is within distance `r` of a word of a code `C`, then `q^n ≤ |C| · V_q(n, r)`.
+* `TauCeti.exists_card_mul_hammingBallVolume_ge`: the Gilbert–Varshamov bound. For every `r` there
+  is a code `C` whose distinct words are at distance more than `r` and with
+  `q^n ≤ |C| · V_q(n, r)`.
 * `TauCeti.card_filter_vecMul_mem`: for a nonzero `m : κ → F` and a set `s` of words, exactly
   `q^((|κ| - 1) n) |s|` matrices `G` give `m ᵥ* G ∈ s`.
-* `TauCeti.exists_linearCode_finrank_eq`: **the Gilbert–Varshamov bound for linear codes**.
+* `TauCeti.exists_linearCode_finrank_eq`: the Gilbert–Varshamov bound for linear codes. Over a
+  finite field with `q` elements, if `(q^k - 1) · V_q(n, r) < q^n`, some linear code of dimension
+  `k` has all its nonzero words of weight more than `r`.
+
+The binary bound for lengths `m ≥ 8` and radius `⌊m / 8⌋` used in nonparametric estimation is
+`TauCeti.exists_finset_varshamovGilbert`, in `TauCeti.InformationTheory.Hamming.VarshamovGilbert`.
 
 ## References
 
-* V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*, Lemma 4.2.2 and its proof in
-  §4.2.1; the proof of Theorem 4.2.1 in §4.2.2.
+* V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*, Lemma 4.2.2 and §4.2.1; the
+  proof of Theorem 4.2.1 in §4.2.2.
 * E. N. Gilbert, *A comparison of signalling alphabets*, Bell System Technical Journal 31 (1952).
 * R. R. Varshamov, *Estimate of the number of signals in error correcting codes*, Doklady
   Akademii Nauk SSSR 117 (1957).
@@ -51,45 +56,51 @@ different form.
 
 public section
 
-open Finset Matrix
-
-namespace TauCeti
-
-section General
+open Finset
 
 variable {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
 
-/-- **The Gilbert–Varshamov bound.** For every radius `r` some code `C` of words of length `n`
-over an alphabet of `q` letters has its distinct words at distance more than `r` and
-`q^n ≤ |C| · V_q(n, r)`. -/
-theorem exists_card_mul_hammingBallVolume_ge (r : ℕ) :
-    ∃ C : Finset (ι → α), (C : Set (ι → α)).Pairwise (fun x y ↦ r < hammingDist x y) ∧
-      Fintype.card α ^ Fintype.card ι ≤
-        #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) r := by
-  classical
-  rcases isEmpty_or_nonempty (ι → α) with h | h
-  · -- With no word at all, `q^n = 0` and the empty code serves.
-    refine ⟨∅, by simp, ?_⟩
-    rw [← Fintype.card_fun, Fintype.card_eq_zero]
-    exact Nat.zero_le _
-  obtain ⟨a⟩ := h
-  -- A greedy code: separated, and meeting the ball of radius `r` about every word.
-  obtain ⟨C, -, hsep, hcov⟩ := exists_finset_pairwise_lt_hammingDist_forall_exists r a
-  refine ⟨C, hsep, ?_⟩
-  have hsub : (univ : Finset (ι → α)) ⊆ C.biUnion fun x ↦ {y | hammingDist x y ≤ r} :=
-    fun y _ ↦ by
-      obtain ⟨x, hx, hxy⟩ := hcov y
-      exact mem_biUnion.2 ⟨x, hx, by simpa [hammingDist_comm] using hxy⟩
-  calc Fintype.card α ^ Fintype.card ι = #(univ : Finset (ι → α)) := by simp
-    _ ≤ ∑ x ∈ C, #{y | hammingDist x y ≤ r} := (card_le_card hsub).trans card_biUnion_le
-    _ = #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) r := by
-      simp [card_hammingBall]
+namespace Finset
 
-end General
+/-- **The sphere-covering bound.** If every word of length `n` over an alphabet of `q` letters is
+within Hamming distance `r` of a word of `C`, then `q^n ≤ |C| · V_q(n, r)`. -/
+theorem card_pow_card_le_card_mul_hammingBallVolume (C : Finset (ι → α)) (r : ℕ)
+    (hC : ∀ y, ∃ x ∈ C, hammingDist y x ≤ r) :
+    Fintype.card α ^ Fintype.card ι ≤
+      #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) r := by
+  classical
+  calc Fintype.card α ^ Fintype.card ι = #(univ : Finset (ι → α)) := by
+        rw [card_univ, Fintype.card_fun]
+    _ ≤ #(C.biUnion fun x ↦ {y | hammingDist x y ≤ r}) := card_le_card fun y _ ↦ by
+        obtain ⟨x, hx, hxy⟩ := hC y
+        exact mem_biUnion.2 ⟨x, hx, mem_filter.2 ⟨mem_univ y, (hammingDist_comm x y).trans_le hxy⟩⟩
+    _ ≤ #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) r :=
+        card_biUnion_le_card_mul _ _ _ fun x _ ↦ (TauCeti.card_hammingBall x r).le
+
+end Finset
+
+namespace TauCeti
+
+/-- **The Gilbert–Varshamov bound.** For every radius `r` there is a code of words of length `n`
+over an alphabet of `q` letters whose distinct words are at Hamming distance more than `r` and
+which has `q^n ≤ |C| · V_q(n, r)`. -/
+theorem exists_card_mul_hammingBallVolume_ge (r : ℕ) :
+    ∃ C : Finset (ι → α),
+      Fintype.card α ^ Fintype.card ι ≤
+          #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) r ∧
+        ∀ x ∈ C, ∀ y ∈ C, x ≠ y → r < hammingDist x y := by
+  cases isEmpty_or_nonempty (ι → α) with
+  | inl _ => exact ⟨∅, card_pow_card_le_card_mul_hammingBallVolume ∅ r isEmptyElim, by simp⟩
+  | inr h =>
+    obtain ⟨C, -, hsep, hcover⟩ := exists_finset_pairwise_lt_hammingDist_forall_exists r h.some
+    exact ⟨C, card_pow_card_le_card_mul_hammingBallVolume C r hcover,
+      fun x hx y hy hxy ↦ hsep (mem_coe.2 hx) (mem_coe.2 hy) hxy⟩
 
 section Linear
 
-variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq F]
+open Matrix
+
+variable {F : Type*} [Field F] [DecidableEq F]
 
 /-- For a nonzero `m : κ → F`, the words `m ᵥ* G` with `G` running over the matrices `κ × ι`
 are equidistributed: for every set `s` of words, exactly `q^((|κ| - 1) n) |s|` matrices `G` give
@@ -185,14 +196,13 @@ end Linear
 
 /-! ### Checks -/
 
-/-- A binary code of length `7` with minimum distance at least `3` and at least `5` words, since
-`V_2(7, 2) = 29` and `4 · 29 < 2^7`. -/
-example : ∃ C : Finset (Fin 7 → Bool),
-    (C : Set (Fin 7 → Bool)).Pairwise (fun x y ↦ 2 < hammingDist x y) ∧ 5 ≤ #C := by
-  obtain ⟨C, hC, hcard⟩ := exists_card_mul_hammingBallVolume_ge (ι := Fin 7) (α := Bool) 2
+/-- `V_2(7, 2) = 29` and `4 · 29 < 2^7`, so there is a binary code of length `7` with at least
+`5` words at pairwise distance at least `3`. -/
+example : ∃ C : Finset (Fin 7 → Bool), 5 ≤ #C ∧ ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 < hammingDist x y := by
+  obtain ⟨C, hC, hsep⟩ := exists_card_mul_hammingBallVolume_ge (ι := Fin 7) (α := Bool) 2
   have hV : Nat.hammingBallVolume 2 7 2 = 29 := by rw [Nat.hammingBallVolume_def]; decide
-  simp only [Fintype.card_bool, Fintype.card_fin, hV] at hcard
-  exact ⟨C, hC, by omega⟩
+  rw [Fintype.card_bool, Fintype.card_fin, hV] at hC
+  exact ⟨C, by omega, hsep⟩
 
 /-- A binary `[7, 2]` linear code with nonzero words of weight at least `3`, since
 `3 · V_2(7, 2) = 87 < 2^7`. -/

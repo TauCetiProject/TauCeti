@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.TrivialIntersection
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 

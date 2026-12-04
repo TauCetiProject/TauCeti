@@ -806,6 +806,14 @@ theorem memBesov_iff_forall_isLocallyMemBesovAt {T : BundleTest I F V →L_c[ℝ
     fun _ _ _ ↦ Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt).trans <|
     forall_congr' fun _ ↦ BundleTest.isLocallyMemBesovAt_def.symm
 
+/-- **Smooth functionals are Besov of every order.** On a manifold without boundary, a real
+functional on bundle tests with empty singular support is `B^s_{p,q}` with respect to `A` for
+every real `s` and all `1 ≤ p, q ≤ ∞`. -/
+theorem memBesov_of_singularSupport_eq_empty [I.Boundaryless] {T : BundleTest I F V →L_c[ℝ] ℝ}
+    (hT : BundleTest.singularSupport I T = ∅) : A.MemBesov φ s p q T :=
+  (A.memBesov_iff_forall_isLocallyMemBesovAt φ).2 fun _ ↦
+    BundleTest.isLocallyMemBesovAt_of_notMem_singularSupport <| by simp [hT]
+
 /-- **Independence of the partition.** A real functional on bundle tests is `B^s_{p,q}` with
 respect to one square chart partition of `V` exactly when it is `B^s_{p,q}` with respect to any
 other. -/

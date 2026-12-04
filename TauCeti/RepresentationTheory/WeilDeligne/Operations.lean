@@ -36,13 +36,14 @@ The conjugation relation `r(w) N r(w)⁻¹ = q ^ deg w • N` holds for each bec
 `w`, and is unchanged by a scalar. The kernel of the sum is the intersection of the two kernels,
 and over a field the dual has the same kernel as the parameter. For the twist and the tensor
 product the kernel only contains an open subgroup, so these need multiplication on `W` to be
-separately continuous. Each operation is functorial on morphisms and isomorphisms of parameters
-(the dual contravariantly), compatibly with inverses of isomorphisms, and the sum and the twist
-commute with transport. The direct sum comes with its inclusions, projections, the pairing of
-two morphisms into it and the copairing of two morphisms out of it, and twisting by characters
-is an action of the character group. For finite-dimensional `V` the double dual is isomorphic
-to the parameter through the canonical evaluation map
-(`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
+separately continuous. The sum, the dual (contravariantly) and the tensor product are
+functorial on morphisms and isomorphisms of parameters, compatibly with inverses of isomorphisms,
+and the sum and the twist commute with transport. The direct sum comes with its inclusions and
+projections, and twisting by characters is an action of the character group. The universal
+property of the direct sum (a binary biproduct) and the functoriality of the twist are stated
+in the category of parameters, in `TauCeti.RepresentationTheory.WeilDeligne.Category.Operations`.
+For finite-dimensional `V` the double dual is isomorphic to the parameter through the canonical
+evaluation map (`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
 
 ## References
 
@@ -148,12 +149,6 @@ def Hom.snd : Hom (D.prod D') D' where
   isIntertwining' _ := LinearMap.ext fun _ ↦ by simp
   comp_N := LinearMap.ext fun _ ↦ by simp
 
-/-- The morphism into a direct sum of parameters given by a pair of morphisms. -/
-def Hom.prod (f : Hom D₃ D₁) (g : Hom D₃ D₁') : Hom D₃ (D₁.prod D₁') where
-  toLinearMap := f.toLinearMap.prod g.toLinearMap
-  isIntertwining' w := LinearMap.ext fun x ↦ Prod.ext (f.map_r_apply w x) (g.map_r_apply w x)
-  comp_N := LinearMap.ext fun x ↦ Prod.ext (f.map_N_apply x) (g.map_N_apply x)
-
 @[simp]
 theorem Hom.inl_apply (v : V) : Hom.inl D D' v = (v, 0) :=
   (rfl)
@@ -170,54 +165,11 @@ theorem Hom.fst_apply (x : V × V') : Hom.fst D D' x = x.1 :=
 theorem Hom.snd_apply (x : V × V') : Hom.snd D D' x = x.2 :=
   (rfl)
 
-@[simp]
-theorem Hom.prod_apply (f : Hom D₃ D₁) (g : Hom D₃ D₁') (x : V₃) : f.prod g x = (f x, g x) :=
-  (rfl)
-
-@[simp]
-theorem Hom.fst_comp_prod (f : Hom D₃ D₁) (g : Hom D₃ D₁') : (Hom.fst D₁ D₁').comp (f.prod g) = f :=
+/-- The projections of a direct sum of parameters followed by the inclusions sum to the
+identity. -/
+theorem Hom.inl_comp_fst_add_inr_comp_snd :
+    (Hom.inl D D').comp (Hom.fst D D') + (Hom.inr D D').comp (Hom.snd D D') = Hom.id (D.prod D') :=
   Hom.ext (LinearMap.ext fun x ↦ by simp)
-
-@[simp]
-theorem Hom.snd_comp_prod (f : Hom D₃ D₁) (g : Hom D₃ D₁') :
-    (Hom.snd D₁ D₁').comp (f.prod g) = g :=
-  Hom.ext (LinearMap.ext fun x ↦ by simp)
-
-/-- A morphism into a direct sum of parameters is the pairing of its two components. -/
-@[simp]
-theorem Hom.prod_unique (h : Hom D₃ (D₁.prod D₁')) :
-    ((Hom.fst D₁ D₁').comp h).prod ((Hom.snd D₁ D₁').comp h) = h :=
-  Hom.ext (LinearMap.ext fun x ↦ by simp)
-
-/-- The morphism out of a direct sum of parameters given by a pair of morphisms. -/
-def Hom.coprod (f : Hom D₁ D₃) (g : Hom D₁' D₃) : Hom (D₁.prod D₁') D₃ where
-  toLinearMap := f.toLinearMap.coprod g.toLinearMap
-  isIntertwining' w := LinearMap.ext fun x ↦ by
-    simp [f.map_r_apply, g.map_r_apply]
-  comp_N := LinearMap.ext fun x ↦ by
-    simp [f.map_N_apply, g.map_N_apply]
-
-@[simp]
-theorem Hom.coprod_apply (f : Hom D₁ D₃) (g : Hom D₁' D₃) (x : V₁ × V₁') :
-    f.coprod g x = f x.1 + g x.2 :=
-  (rfl)
-
-@[simp]
-theorem Hom.coprod_comp_inl (f : Hom D₁ D₃) (g : Hom D₁' D₃) :
-    (f.coprod g).comp (Hom.inl D₁ D₁') = f :=
-  Hom.ext (LinearMap.ext fun x ↦ by simp)
-
-@[simp]
-theorem Hom.coprod_comp_inr (f : Hom D₁ D₃) (g : Hom D₁' D₃) :
-    (f.coprod g).comp (Hom.inr D₁ D₁') = g :=
-  Hom.ext (LinearMap.ext fun x ↦ by simp)
-
-/-- A morphism out of a direct sum of parameters is the copairing of its restrictions to the two
-summands. -/
-@[simp]
-theorem Hom.coprod_unique (h : Hom (D₁.prod D₁') D₃) :
-    (h.comp (Hom.inl D₁ D₁')).coprod (h.comp (Hom.inr D₁ D₁')) = h :=
-  Hom.ext (LinearMap.ext fun x ↦ by simp [← map_add])
 
 /-- The direct sum of two isomorphisms of parameters. -/
 def Iso.prodCongr (f : Iso D₁ D₂) (g : Iso D₁' D₂') : Iso (D₁.prod D₁') (D₂.prod D₂') :=
@@ -388,52 +340,23 @@ theorem twist_twist (ψ : W →* Eˣ) (hψ : IsOpen (ψ.ker : Set W)) :
       D.twist (ψ * χ) (Subgroup.isOpen_mono (ψ.ker_inf_ker_le_ker_mul χ) (hψ.inter hχ)) := by
   ext w v <;> simp [Representation.charTwist_charTwist]
 
-/-- The twist of a morphism of parameters by a common character. -/
-def Hom.twist (f : Hom D₁ D₂) : Hom (D₁.twist χ hχ) (D₂.twist χ hχ) where
-  toLinearMap := f.toLinearMap
-  isIntertwining' w := LinearMap.ext fun v ↦ by
-    simp [f.map_r_apply]
-  comp_N := f.comp_N
+/-- The twist depends only on the character, not on the proof that its kernel is open. -/
+theorem twist_congr {ψ : W →* Eˣ} (h : χ = ψ) (hψ : IsOpen (ψ.ker : Set W)) :
+    D.twist χ hχ = D.twist ψ hψ := by
+  subst h
+  rfl
 
-@[simp]
-theorem Hom.twist_apply (f : Hom D₁ D₂) (v : V₁) : f.twist χ hχ v = f v :=
-  (rfl)
+/-- Twisting by `χ` and then by `χ⁻¹` recovers the parameter. Its priority is high so that simp
+uses it before `twist_twist`, after which `twist_one` cannot fire on `χ⁻¹ * χ`. -/
+@[simp high]
+theorem twist_twist_inv (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ hχ).twist χ⁻¹ hχ' = D := by
+  rw [twist_twist, twist_congr (h := inv_mul_cancel χ) (hψ := by simp), twist_one]
 
-@[simp]
-theorem Hom.twist_id : (Hom.id D₁).twist χ hχ = Hom.id (D₁.twist χ hχ) :=
-  Hom.ext (LinearMap.ext fun v ↦ by simp)
-
-@[simp]
-theorem Hom.twist_comp (f : Hom D₂ D₃) (g : Hom D₁ D₂) :
-    (f.comp g).twist χ hχ = (f.twist χ hχ).comp (g.twist χ hχ) :=
-  Hom.ext (LinearMap.ext fun v ↦ by simp)
-
-/-- The twist of an isomorphism of parameters by a common character. -/
-def Iso.twist (f : Iso D₁ D₂) : Iso (D₁.twist χ hχ) (D₂.twist χ hχ) :=
-  Iso.ofBijective (f.toHom.twist χ hχ) (by
-    rw [show ⇑(f.toHom.twist χ hχ) = f from funext fun v ↦ by simp]
-    exact f.bijective)
-
-@[simp]
-theorem Iso.twist_apply (f : Iso D₁ D₂) (v : V₁) : f.twist χ hχ v = f v := by
-  simp [Iso.twist]
-
-@[simp]
-theorem Iso.toHom_twist (f : Iso D₁ D₂) : (f.twist χ hχ).toHom = f.toHom.twist χ hχ :=
-  Hom.ext (LinearMap.ext fun v ↦ by simp)
-
-@[simp]
-theorem Iso.twist_refl : (Iso.refl D₁).twist χ hχ = Iso.refl (D₁.twist χ hχ) :=
-  Iso.ext (LinearEquiv.ext fun v ↦ by simp)
-
-@[simp]
-theorem Iso.twist_trans (f : Iso D₁ D₂) (g : Iso D₂ D₃) :
-    (f.trans g).twist χ hχ = (f.twist χ hχ).trans (g.twist χ hχ) :=
-  Iso.ext (LinearEquiv.ext fun v ↦ by simp)
-
-@[simp]
-theorem Iso.twist_symm (f : Iso D₁ D₂) : (f.twist χ hχ).symm = f.symm.twist χ hχ :=
-  Iso.ext (LinearEquiv.ext fun v ↦ (f.twist χ hχ).injective (by simp))
+/-- Twisting by `χ⁻¹` and then by `χ` recovers the parameter (high priority, as for
+`twist_twist_inv`). -/
+@[simp high]
+theorem twist_inv_twist (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ⁻¹ hχ').twist χ hχ = D := by
+  rw [twist_twist, twist_congr (h := mul_inv_cancel χ) (hψ := by simp), twist_one]
 
 /-- The twist commutes with transport. -/
 theorem twist_transport (e : V ≃ₗ[E] V₁) :

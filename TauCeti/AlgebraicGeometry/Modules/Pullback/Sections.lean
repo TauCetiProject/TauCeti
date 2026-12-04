@@ -25,10 +25,22 @@ Along the inclusion `U.ι` of an open, pulling back sections over `U` is a bijec
 sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). More generally, along
 an open immersion the comparison of restriction with pullback sends a restricted section to the
 pulled-back section (`Scheme.Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv`).
+Along an open immersion `g`, pulling back sections over an open in the image of `g` is bijective
+(`Scheme.Hom.bijective_pullbackSections_of_le_opensRange`), so products of sections generate the
+sections of a tensor product there exactly when they do after pullback
+(`Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback`).
 A morphism out of a pullback is determined by its values on pulled-back sections
 (`Scheme.Modules.pullback_hom_ext`), with its adjunction transpose evaluated by
 `Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
 iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
+
+## References
+
+* `Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback` and
+  `Scheme.Hom.bijective_pullbackSections_of_le_opensRange` are adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Modules/Pullback/SectionProducts.lean` and
+  `QPainleve/AlgebraicGeometry/Modules/Pullback/Sections.lean`.
 -/
 
 public section
@@ -98,6 +110,67 @@ lemma pullbackSections_id (s : Γ(M, U)) :
     Modules.pushforwardId_inv_app_app] at h'
   rw [pullbackSections_apply]
   exact h'.symm
+/-- **Pullback of sections along an open immersion.** Along an open immersion `g`, pulling back
+sections over an open `U` contained in the image of `g` is a bijection
+`Γ(M, U) → Γ(g^* M, g⁻¹ U)`. -/
+theorem bijective_pullbackSections_of_le_opensRange [IsOpenImmersion g]
+    (hU : U ≤ g.opensRange) : Function.Bijective (pullbackSections g M U) := by
+  have := Modules.isIso_unit_app_app_of_le_opensRange g M hU
+  rw [funext (pullbackSections_apply g M U)]
+  exact ConcreteCategory.bijective_of_isIso (((pullbackPushforwardAdjunction g).unit.app M).app U)
+
+open Functor.LaxMonoidal in
+/-- Over an open `U` contained in the image of an open immersion `g`, products of sections of `M`
+and `N` generate the sections of `M ⊗ N` exactly when products of sections of `g^* M` and `g^* N`
+generate the sections of `g^* M ⊗ g^* N` over `g⁻¹ U`. -/
+theorem surjective_sectionsFunctor_μ_iff_pullback [IsOpenImmersion g] (hU : U ≤ g.opensRange)
+    (N : X.Modules) :
+    Function.Surjective (μ (sectionsFunctor U) M N) ↔
+      Function.Surjective
+        (μ (sectionsFunctor (g ⁻¹ᵁ U)) ((pullback g).obj M) ((pullback g).obj N)) := by
+  let μ₀ := μ (sectionsFunctor U) M N
+  let μ₁ := μ (sectionsFunctor (g ⁻¹ᵁ U)) ((pullback g).obj M) ((pullback g).obj N)
+  have hpb (P : X.Modules) := bijective_pullbackSections_of_le_opensRange g P U hU
+  -- Pullback identifies the sections of `M ⊗ N` over `U` with those of `g^* M ⊗ g^* N`, and it
+  -- sends the product of `x` and `y` to the product of their pullbacks.
+  let δ := (Functor.OplaxMonoidal.δ (pullback g) M N).app (g ⁻¹ᵁ U)
+  let a := δ.hom.comp (pullbackSections g (M ⊗ N) U).toAddMonoidHom
+  have ha : Function.Bijective a := (ConcreteCategory.bijective_of_isIso δ).comp (hpb (M ⊗ N))
+  have ht (x : Γ(M, U)) (y : Γ(N, U)) :
+      a (μ₀ (x ⊗ₜ y)) = μ₁ (pullbackSections g M U x ⊗ₜ pullbackSections g N U y) := calc
+    _ = δ ((pullbackSections g (M ⊗ N) U).toAddMonoidHom (μ₀ (x ⊗ₜ y))) :=
+      AddMonoidHom.comp_apply _ _ _
+    _ = _ := by
+      rw [LinearMap.toAddMonoidHom_coe]
+      exact δ_app_pullbackSections_μ g M U N x y
+  constructor
+  · intro h t
+    obtain ⟨s, rfl⟩ := ha.surjective t
+    obtain ⟨v, rfl⟩ := h s
+    induction v using TensorProduct.inductionOn with
+    | tmul x y => exact ⟨_, (ht x y).symm⟩
+    | add x y hx hy =>
+      obtain ⟨r, hr⟩ := hx
+      obtain ⟨s, hs⟩ := hy
+      refine ⟨r + s, ?_⟩
+      rw [map_add μ₁.hom, hr, hs, map_add μ₀.hom]
+      exact (map_add a (μ₀ x) (μ₀ y)).symm
+  · intro h t
+    obtain ⟨s, hs⟩ := h (a t)
+    suffices ∃ v, a (μ₀ v) = μ₁ s from this.imp fun v hv ↦ ha.injective (hv.trans hs)
+    clear hs
+    induction s using TensorProduct.inductionOn with
+    | tmul x y =>
+      obtain ⟨x, rfl⟩ := (hpb M).surjective x
+      obtain ⟨y, rfl⟩ := (hpb N).surjective y
+      exact ⟨_, ht x y⟩
+    | add x y hx hy =>
+      obtain ⟨r, hr⟩ := hx
+      obtain ⟨s, hs⟩ := hy
+      refine ⟨r + s, ?_⟩
+      rw [map_add μ₀.hom, map_add μ₁.hom, ← hr, ← hs]
+      exact map_add a (μ₀ r) (μ₀ s)
+
 variable {Z : Scheme.{u}} (f : Z ⟶ Y)
 /-- The composition comparison carries the pullback of a section to its iterated pullback. -/
 lemma pullbackSections_comp (s : Γ(M, U)) :

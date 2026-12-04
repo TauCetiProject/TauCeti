@@ -49,7 +49,8 @@ induced by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF�
   basis the classes of `U⁻¹, U⁻², …`, and `U` sends the class of `U⁻ᵏ⁻¹` to that of `U⁻ᵏ` and
   kills the class of `U⁻¹`; multiplication by `U` identifies it with the tower
   `𝒯⁺ = (ZMod 2)[U, U⁻¹] ⧸ U (ZMod 2)[U]` of Ozsváth and Szabó. The `U`-torsion of `HF⁻` does not
-  contribute to this image.
+  contribute to this image, which therefore vanishes exactly when `HF⁻` has rank zero
+  (`TauCeti.HeegaardRegionSystem.range_infinityToPlus_eq_bot_iff`).
 * **Finite generation.** `HF⁻` is a finitely generated `(ZMod 2)[X]`-module, since `CF⁻` is free
   of finite rank over the noetherian ring `(ZMod 2)[X]`; Mathlib's instances for submodules and
   quotients of finite modules over noetherian rings provide `Module.Finite` for it.
@@ -64,8 +65,8 @@ When the minus differential vanishes, as for the genus-one diagrams of lens spac
 As in `TauCeti.LowDimTopology.Heegaard.MinusDifferential`, these are homologies of counts of
 domains, which agree with the holomorphic complexes only for diagrams in which every counted
 domain carries exactly one holomorphic disk; `∂⁻ ∘ ∂⁻ = 0` is a hypothesis throughout. The
-modules carry no grading here: the absolute grading of the tower, and the correction term it
-defines for a rational homology sphere, are not part of this file.
+modules carry no grading here; they are graded by a Maslov grading, and the least degree of the
+image of `HF^∞` in `HF⁺` is located, in `TauCeti.LowDimTopology.Heegaard.Flavor.Tower`.
 
 ## Main definitions
 
@@ -90,6 +91,8 @@ defines for a rational homology sphere, are not part of this file.
   is `U`-power torsion and `U`-divisible.
 * `TauCeti.HeegaardRegionSystem.nonempty_range_infinityToPlus_linearEquiv_pi`: the image of
   `HF^∞` in `HF⁺` is a direct sum of towers, one for each unit of rank of `HF⁻`.
+* `TauCeti.HeegaardRegionSystem.range_infinityToPlus_eq_bot_iff`: this image vanishes exactly when
+  `HF⁻` has rank zero.
 
 ## References
 
@@ -294,6 +297,24 @@ theorem nonempty_range_infinityToPlus_linearEquiv_pi :
     (H.minusToInfinity h) (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
   rw [← (exact_minusToInfinity_infinityToPlus h).linearMap_ker_eq] at e
   exact ⟨(H.infinityToPlus h).quotKerEquivRange.symm.trans e⟩
+
+/-- **The image of `HF^∞` in `HF⁺` vanishes exactly when `HF⁻` has rank zero** over
+`(ZMod 2)[U]`: the image is a sum of one tower `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]` for each unit of
+rank of `HF⁻`, and the tower is nonzero, as it contains the class of `U⁻¹`. -/
+theorem range_infinityToPlus_eq_bot_iff :
+    LinearMap.range (H.infinityToPlus h) = ⊥ ↔
+      Module.finrank (ZMod 2)[X] (H.minusHomology χ h) = 0 := by
+  obtain ⟨e⟩ := nonempty_range_infinityToPlus_linearEquiv_pi h
+  have hT : Nontrivial ((ZMod 2)[T;T⁻¹] ⧸
+      LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])) := by
+    refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
+    obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
+    exact T_notMem_range_toLaurent (n := -1) (by norm_num)
+      ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
+  rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
+  refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
+  rw [hr] at hne
+  exact not_nontrivial _ hne
 
 end Tower
 

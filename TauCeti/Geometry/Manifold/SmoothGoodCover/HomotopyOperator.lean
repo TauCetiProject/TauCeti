@@ -89,7 +89,7 @@ theorem homotopyOperator_def (θ : RoughForm I ↥(s.inf C.openSet) F (k + 1)) :
 @[simp]
 theorem homotopyOperator_zero :
     C.homotopyOperator s hs hW (0 : RoughForm I ↥(s.inf C.openSet) F (k + 1)) = 0 := by
-  rw [homotopyOperator_def, mpullback_zero, TauCeti.homotopyOperator_zero]
+  rw [homotopyOperator_def, map_zero, TauCeti.homotopyOperator_zero]
 
 /-- The homotopy operator of a smooth good cover commutes with real scalar multiplication of
 forms. -/
@@ -106,7 +106,7 @@ theorem homotopyOperator_add [IsManifold I 1 M]
       C.homotopyOperator s hs hW θ + C.homotopyOperator s hs hW η := by
   have hΦ : ContMDiff (I.prod (𝓡∂ 1)) I ((0 : ℕ∞) + 1) (C.cylinderContract s hs hW) :=
     (C.contMDiff_cylinderContract s hs hW).of_le (by exact_mod_cast le_top)
-  simp only [homotopyOperator_def, mpullback_add]
+  simp only [homotopyOperator_def, map_add]
   exact TauCeti.homotopyOperator_add (hθ.mpullback hΦ) (hη.mpullback hΦ)
 
 /-- The homotopy operator of a smooth good cover commutes with subtraction of continuous forms. -/
@@ -117,7 +117,7 @@ theorem homotopyOperator_sub [IsManifold I 1 M]
       C.homotopyOperator s hs hW θ - C.homotopyOperator s hs hW η := by
   have hΦ : ContMDiff (I.prod (𝓡∂ 1)) I ((0 : ℕ∞) + 1) (C.cylinderContract s hs hW) :=
     (C.contMDiff_cylinderContract s hs hW).of_le (by exact_mod_cast le_top)
-  simp only [homotopyOperator_def, mpullback_sub]
+  simp only [homotopyOperator_def, map_sub]
   exact TauCeti.homotopyOperator_sub (hθ.mpullback hΦ) (hη.mpullback hΦ)
 
 /-- The homotopy operator of a smooth good cover preserves `C^r` regularity of forms. -/

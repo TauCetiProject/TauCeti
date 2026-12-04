@@ -8,7 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Basic
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
 import TauCeti.ModelTheory.RelationalConfiguration.Observables
-import TauCeti.ModelTheory.Scott.Isomorphism
+import TauCeti.ModelTheory.RelationalConfiguration.LevelSentence
 import TauCeti.SetTheory.Descriptive.Silver
 
 /-!
@@ -108,9 +108,9 @@ theorem countable_quotient_comap_isoSetoid_iff_isThinOn_and_isSmooth
     refine Setoid.isSmooth_of_countable_quotient fun x => ?_
     have horbit : {y : C | (isoSetoid L V).comap Subtype.val x y} =
         Subtype.val ⁻¹' modelsOf (@scottSentence L _ V x.val.toStructure _ _) := by
+      rw [modelsOf_scottSentence]
       ext y
-      rw [Set.mem_ofPred_eq, Setoid.comap_rel, isoSetoid_apply, Set.mem_preimage, mem_modelsOf]
-      exact (@realize_scottSentence_iff L _ _ V x.val.toStructure _ V y.val.toStructure _).symm
+      rw [Set.mem_ofPred_eq, Setoid.comap_rel, Set.mem_preimage, Set.mem_ofPred_eq]
     rw [horbit]
     exact (measurableSet_modelsOf _).preimage measurable_subtypeVal
 

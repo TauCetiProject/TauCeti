@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.KnotTheory.Foam.ClosedWeb.Faces
+public import TauCeti.KnotTheory.Foam.ClosedWeb.Faces.Basic
 import TauCeti.Dynamics.PeriodicPts.FinRotate
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
