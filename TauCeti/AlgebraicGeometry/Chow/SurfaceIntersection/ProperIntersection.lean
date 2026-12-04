@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Local lengths of proper intersections on surfaces
@@ -32,7 +34,8 @@ on a locally factorial surface meet properly. Then the surface intersection numb
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length`);
 * where `C` and `D` meet transversally, that is `I_P + J_P` is the maximal ideal at each common
   point `P`, `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`
-  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`);
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`).
+  Over an algebraically closed field this counts the common points;
 * in particular `C · D > 0` exactly when `C` and `D` meet
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty`).
 
@@ -155,6 +158,42 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal
       exact hx (SetLike.mem_coe.mpr (((I ⊔ J).mem_support_iff_stalkIdeal_ne_top x).mpr hne))
     rw [htop]
     simp only [hx, ↓reduceIte, Module.length_eq_zero, ENat.toNat_zero, Nat.cast_zero, mul_zero]
+
+/-- Over an algebraically closed field, the intersection number of two properly meeting effective
+Cartier divisors that cut out the maximal ideal at each common point counts those points. -/
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal
+    [IsAlgClosed k] (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
+    (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    (h : ∀ x ∈ (I ⊔ J).support,
+      I.stalkIdeal x ⊔ J.stalkIdeal x = IsLocalRing.maximalIdeal (X.presheaf.stalk x)) :
+    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+        (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
+      (((I ⊔ J).support : Set X).ncard : ℤ) := by
+  let Z := I.comap J.subschemeι
+  let ι := Z.subschemeι ≫ J.subschemeι
+  have : IsLocallyNoetherian J.subscheme :=
+    LocallyOfFiniteType.isLocallyNoetherian (J.subscheme ↘ Spec (.of k))
+  have := hIJ.isLocallyArtinian_subscheme hJdim
+  have hker : ι.ker = I ⊔ J := by
+    rw [← map, map_comap_of_isClosedImmersion, J.ker_subschemeι]
+  have hrange : Set.range ι = ((I ⊔ J).support : Set X) := by
+    rw [← hker, Scheme.Hom.support_ker, ι.isClosedEmbedding.isClosed_range.closure_eq]
+  let f := X ↘ Spec (.of k)
+  have : CompactSpace Z.subscheme := QuasiCompact.compactSpace_of_compactSpace (ι ≫ f)
+  have : Finite Z.subscheme := finite_of_compact_of_discrete
+  have hs : ((I ⊔ J).support : Set X).Finite := hrange ▸ Set.finite_range ι
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
+    k hI hJ hJdim hIJ h, finsum_mem_eq_finite_toFinset_sum _ hs, Set.ncard_eq_toFinset_card _ hs]
+  trans ∑ _ ∈ hs.toFinset, (1 : ℤ)
+  · refine Finset.sum_congr rfl fun x hx ↦ ?_
+    obtain ⟨z, rfl⟩ := hrange.ge (hs.mem_toFinset.mp hx)
+    have hz : IsClosed ({ι z} : Set X) := by
+      rw [← Set.image_singleton]
+      exact ι.isClosedMap _ (isClosed_discrete _)
+    have he := residueDegree_eq_one_of_section
+      (pointOfClosedPoint_comp f (ι z) hz) (default : Spec (.of k))
+    simpa only [pointOfClosedPoint_apply, Nat.cast_one] using congrArg (Nat.cast : ℕ → ℤ) he
+  · simp
 
 /-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/
