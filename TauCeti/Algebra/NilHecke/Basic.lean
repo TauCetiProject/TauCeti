@@ -58,14 +58,14 @@ inductive Rel : FreeAlgebra R (Fin n ⊕ Fin (n - 1)) →
   | braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) :
       Rel (FreeAlgebra.ι R (.inr r) * FreeAlgebra.ι R (.inr s) * FreeAlgebra.ι R (.inr r))
         (FreeAlgebra.ι R (.inr s) * FreeAlgebra.ι R (.inr r) * FreeAlgebra.ι R (.inr s))
-  | cross_dot (r : Fin (n - 1)) (i : Fin n) (h₀ : (i : ℕ) ≠ r)
+  | commute_d_x (r : Fin (n - 1)) (i : Fin n) (h₀ : (i : ℕ) ≠ r)
       (h₁ : (i : ℕ) ≠ r + 1) :
       Rel (FreeAlgebra.ι R (.inr r) * FreeAlgebra.ι R (.inl i))
         (FreeAlgebra.ι R (.inl i) * FreeAlgebra.ι R (.inr r))
-  | dot_cross (r : Fin (n - 1)) :
+  | x_mul_d (r : Fin (n - 1)) :
       Rel (FreeAlgebra.ι R (.inl ⟨r, by omega⟩) * FreeAlgebra.ι R (.inr r))
         (FreeAlgebra.ι R (.inr r) * FreeAlgebra.ι R (.inl ⟨r + 1, by omega⟩) + 1)
-  | cross_dot_left (r : Fin (n - 1)) :
+  | d_mul_x (r : Fin (n - 1)) :
       Rel (FreeAlgebra.ι R (.inr r) * FreeAlgebra.ι R (.inl ⟨r, by omega⟩))
         (FreeAlgebra.ι R (.inl ⟨r + 1, by omega⟩) * FreeAlgebra.ι R (.inr r) + 1)
 
@@ -144,19 +144,19 @@ theorem d_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s ∨ (s : ℕ) + 1 = r
 theorem commute_d_x (r : Fin (n - 1)) (i : Fin n) (h₀ : (i : ℕ) ≠ r)
     (h₁ : (i : ℕ) ≠ r + 1) : Commute (d (R := R) r) (x i) := by
   simpa only [commute_iff_eq, map_mul, mkAlgHom_ι_inl, mkAlgHom_ι_inr] using
-    mkAlgHom_rel (Rel.cross_dot (R := R) r i h₀ h₁)
+    mkAlgHom_rel (Rel.commute_d_x (R := R) r i h₀ h₁)
 
 /-- Moving the left dot down through a crossing produces the identity term. -/
 theorem x_mul_d (r : Fin (n - 1)) :
     x (R := R) ⟨r, by omega⟩ * d r = d r * x ⟨r + 1, by omega⟩ + 1 := by
   simpa only [map_mul, map_add, map_one, mkAlgHom_ι_inl, mkAlgHom_ι_inr] using
-    mkAlgHom_rel (Rel.dot_cross (R := R) r)
+    mkAlgHom_rel (Rel.x_mul_d (R := R) r)
 
 /-- Moving the left dot up through a crossing produces the identity term. -/
 theorem d_mul_x (r : Fin (n - 1)) :
     d (R := R) r * x ⟨r, by omega⟩ = x ⟨r + 1, by omega⟩ * d r + 1 := by
   simpa only [map_mul, map_add, map_one, mkAlgHom_ι_inl, mkAlgHom_ι_inr] using
-    mkAlgHom_rel (Rel.cross_dot_left (R := R) r)
+    mkAlgHom_rel (Rel.d_mul_x (R := R) r)
 
 section UniversalProperty
 
@@ -174,11 +174,24 @@ structure Relations (X : Fin n → A) (D : Fin (n - 1) → A) : Prop where
   /-- Adjacent crossings satisfy the braid relation. -/
   braid : ∀ {r s : Fin (n - 1)}, (r : ℕ) + 1 = s → D r * D s * D r = D s * D r * D s
   /-- Crossings commute with dots outside their two strands. -/
-  cross_dot : ∀ (r : Fin (n - 1)) (i : Fin n), (i : ℕ) ≠ r → (i : ℕ) ≠ r + 1 → Commute (D r) (X i)
+  commute_d_x : ∀ (r : Fin (n - 1)) (i : Fin n), (i : ℕ) ≠ r → (i : ℕ) ≠ r + 1 → Commute (D r) (X i)
   /-- The first dot-crossing relation. -/
-  dot_cross : ∀ (r : Fin (n - 1)), X ⟨r, by omega⟩ * D r = D r * X ⟨r + 1, by omega⟩ + 1
+  x_mul_d : ∀ (r : Fin (n - 1)), X ⟨r, by omega⟩ * D r = D r * X ⟨r + 1, by omega⟩ + 1
   /-- The second dot-crossing relation. -/
-  cross_dot_left : ∀ (r : Fin (n - 1)), D r * X ⟨r, by omega⟩ = X ⟨r + 1, by omega⟩ * D r + 1
+  d_mul_x : ∀ (r : Fin (n - 1)), D r * X ⟨r, by omega⟩ = X ⟨r + 1, by omega⟩ * D r + 1
+
+/-- With at most one strand, commuting dots satisfy all nilHecke relations. -/
+theorem Relations.of_le_one {X : Fin n → A} {D : Fin (n - 1) → A}
+    (hn : n ≤ 1) (hX : ∀ i j, Commute (X i) (X j)) : Relations X D := by
+  have hempty : Fin (n - 1) → False := fun r ↦ by have := r.isLt; omega
+  exact
+    { dots := hX
+      square := fun r ↦ (hempty r).elim
+      distant := fun {r} ↦ (hempty r).elim
+      braid := fun {r} ↦ (hempty r).elim
+      commute_d_x := fun r ↦ (hempty r).elim
+      x_mul_d := fun r ↦ (hempty r).elim
+      d_mul_x := fun r ↦ (hempty r).elim }
 
 /-- The canonical generators satisfy the nilHecke relations. -/
 theorem relations : Relations (x (R := R) (n := n)) d where
@@ -186,9 +199,9 @@ theorem relations : Relations (x (R := R) (n := n)) d where
   square := d_mul_self
   distant h := commute_d (.inl h)
   braid h := d_braid (.inl h)
-  cross_dot := commute_d_x
-  dot_cross := x_mul_d
-  cross_dot_left := d_mul_x
+  commute_d_x := commute_d_x
+  x_mul_d := x_mul_d
+  d_mul_x := d_mul_x
 
 variable [Algebra R A] {X : Fin n → A} {D : Fin (n - 1) → A}
 
@@ -202,9 +215,9 @@ def lift (X : Fin n → A) (D : Fin (n - 1) → A) (h : Relations X D) :
     | square r => simpa using h.square r
     | distant hr => simpa using (h.distant hr).eq
     | braid hr => simpa using h.braid hr
-    | cross_dot r i h₀ h₁ => simpa using (h.cross_dot r i h₀ h₁).eq
-    | dot_cross r => simpa using h.dot_cross r
-    | cross_dot_left r => simpa using h.cross_dot_left r⟩
+    | commute_d_x r i h₀ h₁ => simpa using (h.commute_d_x r i h₀ h₁).eq
+    | x_mul_d r => simpa using h.x_mul_d r
+    | d_mul_x r => simpa using h.d_mul_x r⟩
 
 /-- The universal map takes each dot to its specified value. -/
 @[simp]
@@ -236,9 +249,9 @@ theorem Relations.map (h : Relations X D) {B : Type*} [Semiring B]
   square r := by simpa using congrArg f (h.square r)
   distant hr := (h.distant hr).map f
   braid hr := by simpa using congrArg f (h.braid hr)
-  cross_dot r i h₀ h₁ := (h.cross_dot r i h₀ h₁).map f
-  dot_cross r := by simpa using congrArg f (h.dot_cross r)
-  cross_dot_left r := by simpa using congrArg f (h.cross_dot_left r)
+  commute_d_x r i h₀ h₁ := (h.commute_d_x r i h₀ h₁).map f
+  x_mul_d r := by simpa using congrArg f (h.x_mul_d r)
+  d_mul_x r := by simpa using congrArg f (h.d_mul_x r)
 
 /-- Every map is the universal map for its generator images. -/
 theorem lift_comp_generators (f : NilHeckeAlgebra R n →ₐ[R] A) :
@@ -262,43 +275,41 @@ section Small
 
 variable (R)
 
+/-- The algebra map from the zero-strand nilHecke algebra to its coefficient ring. -/
+def zeroHom : NilHeckeAlgebra R 0 →ₐ[R] R :=
+  lift Fin.elim0 Fin.elim0 (Relations.of_le_one (by decide) (fun i ↦ Fin.elim0 i))
+
 /-- The nilHecke algebra on zero strands is the coefficient ring. -/
-def zeroEquiv : NilHeckeAlgebra R 0 ≃ₐ[R] R := by
-  let f : NilHeckeAlgebra R 0 →ₐ[R] R := lift Fin.elim0 Fin.elim0
-    { dots := fun i ↦ Fin.elim0 i
-      square := fun r ↦ Fin.elim0 r
-      distant := fun {r} ↦ Fin.elim0 r
-      braid := fun {r} ↦ Fin.elim0 r
-      cross_dot := fun r ↦ Fin.elim0 r
-      dot_cross := fun r ↦ Fin.elim0 r
-      cross_dot_left := fun r ↦ Fin.elim0 r }
-  exact AlgEquiv.ofAlgHom f (Algebra.ofId R _)
+def zeroEquiv : NilHeckeAlgebra R 0 ≃ₐ[R] R :=
+  AlgEquiv.ofAlgHom (zeroHom R) (Algebra.ofId R _)
     (by ext) (hom_ext (fun i ↦ Fin.elim0 i) (fun r ↦ Fin.elim0 r))
 
+/-- The algebra map sending the unique dot to the polynomial variable. -/
+def oneHom : NilHeckeAlgebra R 1 →ₐ[R] Polynomial R :=
+  lift (fun _ ↦ Polynomial.X) Fin.elim0
+    (Relations.of_le_one (by decide) (fun _ _ ↦ Commute.refl _))
+
+/-- The unique dot maps to the polynomial variable. -/
+@[simp]
+theorem oneHom_x (i : Fin 1) : oneHom R (x i) = Polynomial.X :=
+  lift_x _ i
+
 /-- The nilHecke algebra on one strand is the polynomial ring, with its dot mapping to `X`. -/
-def oneEquiv : NilHeckeAlgebra R 1 ≃ₐ[R] Polynomial R := by
-  let f : NilHeckeAlgebra R 1 →ₐ[R] Polynomial R := lift (fun _ ↦ Polynomial.X) Fin.elim0
-    { dots := fun _ _ ↦ Commute.refl _
-      square := fun r ↦ Fin.elim0 r
-      distant := fun {r} ↦ Fin.elim0 r
-      braid := fun {r} ↦ Fin.elim0 r
-      cross_dot := fun r ↦ Fin.elim0 r
-      dot_cross := fun r ↦ Fin.elim0 r
-      cross_dot_left := fun r ↦ Fin.elim0 r }
-  exact AlgEquiv.ofAlgHom f (Polynomial.aeval (x 0))
-    (Polynomial.algHom_ext (by simp [f]))
-    (hom_ext (fun i ↦ by have : i = 0 := Subsingleton.elim _ _; subst i; simp [f])
+def oneEquiv : NilHeckeAlgebra R 1 ≃ₐ[R] Polynomial R :=
+  AlgEquiv.ofAlgHom (oneHom R) (Polynomial.aeval (x 0))
+    (Polynomial.algHom_ext (by simp))
+    (hom_ext (fun i ↦ by have : i = 0 := Subsingleton.elim _ _; subst i; simp)
       (fun r ↦ Fin.elim0 r))
 
 /-- The unique dot corresponds to the polynomial variable. -/
 @[simp]
 theorem oneEquiv_x (i : Fin 1) : oneEquiv R (x i) = Polynomial.X := by
-  simp [oneEquiv]
+  simpa only [oneEquiv, AlgEquiv.ofAlgHom_apply] using oneHom_x R i
 
 /-- The inverse identification sends the polynomial variable to the unique dot. -/
 @[simp]
 theorem oneEquiv_symm_X : (oneEquiv R).symm Polynomial.X = x 0 := by
-  simp [oneEquiv]
+  simp only [oneEquiv, AlgEquiv.ofAlgHom_symm_apply, Polynomial.aeval_X]
 
 end Small
 
