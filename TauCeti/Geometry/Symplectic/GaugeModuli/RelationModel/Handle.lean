@@ -21,8 +21,8 @@ Lemma 3.4.5). Since `⁅C, 1⁆ = 1`, the twisted relation is unchanged.
 
 The representation model of the handle is therefore the orbit space
 `TauCeti.GaugeModuli.handleModuli r ζ g` of `relationSet r ζ g × SU(r)` under simultaneous
-conjugation, the associated bundle `R_g ×_conj SU(r)` over `relationModuli r ζ g`. It carries the
-two end maps
+conjugation, which maps to `relationModuli r ζ g` by forgetting the handle holonomy. It carries
+the two end maps
 
 * `TauCeti.GaugeModuli.handleModuliIncoming : handleModuli r ζ g → relationModuli r ζ g`,
   `[x, C] ↦ [x]`, and
