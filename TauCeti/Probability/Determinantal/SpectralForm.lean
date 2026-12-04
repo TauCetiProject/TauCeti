@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Probability.Determinantal.Kernel
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Spectral forms of kernels on windows
@@ -55,11 +56,6 @@ open scoped ENNReal ComplexOrder
 namespace TauCeti
 
 variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
-
-/-- The integral of `conj (f x) * f x` is the real integral of `‖f x‖²`. -/
-private theorem integral_conj_mul_self (f : S → 𝕜) (μ : Measure S) :
-    ∫ x, conj (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
-  simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
 
 /-- A spectral form of the kernel `K` on the set `W`: nonnegative summable eigenvalues,
 measurable eigenfunctions in `L²(μ|W)` that are orthonormal where the eigenvalue is nonzero, and
