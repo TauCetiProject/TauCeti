@@ -34,20 +34,18 @@ Fitting ideal of the relative differentials is the extension of the center ideal
 theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map
     (I : Ideal A) (hI : span {a, b} = I) (h : IsWeaklyRegular A [a, b]) :
     let B := I.affineBlowup a S
-    letI : Algebra.FiniteType A B := I.finiteType_affineBlowup
-      (hI ▸ Submodule.fg_span (by simp))
+    letI : Algebra.FiniteType A B := finiteType_affineBlowup_of_span_eq (Set.toFinite _) hI
     TauCeti.fittingIdeal B Ω[B⁄A] 0 = I.map (algebraMap A B) := by
   subst I
   have : Algebra.FiniteType A ((span {a, b} : Ideal A).affineBlowup a S) :=
-    Ideal.finiteType_affineBlowup _ (Submodule.fg_span (by simp))
+    finiteType_affineBlowup_of_span_eq (Set.toFinite _) rfl
   let e := adjoinRootEquivAffineBlowup S h
   have ha : a ∈ (span {a, b} : Ideal A) := subset_span (by simp)
   dsimp only
+  have hd : derivative (C a * X - C b) = C a := by
+    rw [derivative_sub, derivative_C_mul, derivative_X, mul_one, derivative_C, sub_zero]
   rw [TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv e 0,
     TauCeti.fittingIdeal_kaehlerDifferential_adjoinRoot, map_algebraMap_affineBlowup (S := S) ha,
-    map_span, Set.image_singleton]
-  simpa only [derivative_sub, derivative_C_mul, derivative_X, mul_one, derivative_C, sub_zero,
-    AdjoinRoot.algebraMap_eq, AdjoinRoot.of, RingHom.comp_apply] using
-    congrArg (fun z ↦ Ideal.span {z}) (e.commutes a)
+    map_span, Set.image_singleton, hd, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq, e.commutes]
 
 end Ideal

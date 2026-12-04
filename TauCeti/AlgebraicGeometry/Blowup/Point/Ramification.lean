@@ -46,6 +46,19 @@ universe u
 
 variable {X : Scheme.{u}} {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
 
+/-- For a scheme locally of finite type over a Noetherian ring `R`, the cokernel of the
+cotangent map of its blowup morphism is of finite type, so the ramification ideal of the blowup
+morphism is defined. -/
+instance isFiniteType_cokernel_cotangentMap_blowupToBase [IsNoetherianRing R]
+    [LocallyOfFiniteType (X ↘ Spec (.of R))] (I : X.IdealSheafData)
+    [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))] :
+    (cokernel (cotangentMap R I.blowupToBase)).IsFiniteType := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  have : LocallyOfFiniteType (I.blowup ↘ Spec (.of R)) := by
+    rw [← comp_over I.blowupToBase (Spec (.of R))]
+    infer_instance
+  infer_instance
+
 variable (I : X.IdealSheafData)
   [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
   [(cokernel (cotangentMap R I.blowupToBase)).IsFiniteType]
@@ -63,12 +76,12 @@ theorem comap_ramificationIdealSheaf_affineBlowupι_blowupChart {U : X.Opens}
   let j := affineBlowupι S ha ≫ I.blowupChart hU
   have : IsOpenImmersion j := IsOpenImmersion.comp _ _
   have : Algebra.FiniteType Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S) :=
-    (I.ideal ⟨U, hU⟩).finiteType_affineBlowup (hI ▸ Submodule.fg_span (by simp))
+    Ideal.finiteType_affineBlowup_of_span_eq (Set.toFinite _) hI
   have hj : j ≫ I.blowupToBase = Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S))) ≫ hU.fromSpec := by
     rw [Category.assoc, blowupChart_blowupToBase, ← Category.assoc, toSpecCoeff_reesAlgebra,
       affineBlowupι_toSpecZero]
-  rw [ramificationIdealSheaf_comap_of_isOpenImmersion R I.blowupToBase ⟨U, hU⟩ j hj,
+  rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R I.blowupToBase ⟨U, hU⟩ j hj,
     (I.ideal ⟨U, hU⟩).fittingIdeal_kaehlerDifferential_affineBlowup_eq_map S hI h,
     comap_affineBlowupι_blowupChart]
 
@@ -86,19 +99,28 @@ private theorem comap_ramificationIdealSheaf_of_subset_compl_support
   have : IsOpenImmersion (j ≫ I.blowupToBase) := by
     rw [← IsOpenImmersion.lift_fac W.ι j hRange, Category.assoc, ← morphismRestrict_ι]
     exact IsOpenImmersion.comp _ _
-  rw [ramificationIdealSheaf_comap_eq_top_of_isOpenImmersion_comp R I.blowupToBase j]
+  rw [comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp R I.blowupToBase j]
   symm
   exact (comap_eq_top_iff _ _).mpr (by
     rw [compl_support_comap]
     exact top_unique (j.preimage_opensRange.symm.le.trans (j.preimage_mono hj)))
 
-variable {p : X}
+end AlgebraicGeometry.Scheme.IdealSheafData
+
+open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {X : Scheme.{u}} {p : X}
 
 local notation "Iₚ" => vanishingIdeal (Closeds.mk (closure (Set.singleton p)) isClosed_closure)
 
 /-- The ramification ideal of the blowup of a closed point with a two-dimensional regular
 local ring is the pullback of the ideal of the point. -/
-theorem ramificationIdealSheaf_blowup_vanishingIdeal_closure_singleton [IsLocallyNoetherian X]
+theorem ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton
+    {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
     [(Iₚ).blowup.Over (Spec (.of R))] [(Iₚ).blowupToBase.IsOver (Spec (.of R))]
@@ -152,29 +174,18 @@ theorem ramificationIdealSheaf_blowup_vanishingIdeal_closure_singleton [IsLocall
 
 /-- The ramification ideal of the blowup of a closed point of a smooth surface over a
 field is the exceptional ideal. -/
-theorem ramificationIdealSheaf_blowup_of_smoothSurface
+theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
     (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (hp : IsClosed ({p} : Set X)) :
-    let I := Iₚ
-    letI : I.blowup.Over (Spec (.of k)) := ⟨I.blowupToBase ≫ X ↘ Spec (.of k)⟩
-    haveI : I.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
-    haveI : (cokernel (cotangentMap k I.blowupToBase)).IsFiniteType := by
-      have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-      have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-      have : LocallyOfFiniteType (I.blowup ↘ Spec (.of k)) := inferInstanceAs
-        (LocallyOfFiniteType (I.blowupToBase ≫ X ↘ Spec (.of k)))
-      infer_instance
-    ramificationIdealSheaf k I.blowupToBase = I.comap I.blowupToBase := by
-  dsimp only
-  let I := Iₚ
-  let : I.blowup.Over (Spec (.of k)) := ⟨I.blowupToBase ≫ X ↘ Spec (.of k)⟩
-  have : I.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (hp : IsClosed ({p} : Set X))
+    [(Iₚ).blowup.Over (Spec (.of k))] [(Iₚ).blowupToBase.IsOver (Spec (.of k))] :
+    haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+    ramificationIdealSheaf k (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase := by
+  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
   have h := (smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq
     (X ↘ Spec (.of k)) 2).mp inferInstance
   have := h.1
   have : IsRegular X := IsRegular.of_smooth (X ↘ Spec (.of k))
-  have : LocallyOfFiniteType (I.blowup ↘ Spec (.of k)) := inferInstanceAs
-    (LocallyOfFiniteType (I.blowupToBase ≫ X ↘ Spec (.of k)))
-  exact ramificationIdealSheaf_blowup_vanishingIdeal_closure_singleton hp (h.2 p hp)
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton hp (h.2 p hp)
 
-end AlgebraicGeometry.Scheme.IdealSheafData
+end TauCeti.AlgebraicGeometry

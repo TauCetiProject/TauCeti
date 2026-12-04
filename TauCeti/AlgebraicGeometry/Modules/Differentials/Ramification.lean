@@ -59,7 +59,12 @@ function-field extension is formally smooth and whose target has nontrivial rati
 The Euler-characteristic degree specialization for proper integral curves over a field lives in
 `TauCeti.AlgebraicGeometry.Curves.Degree.RiemannHurwitz`.
 
-The affine coordinate comparison is adapted from [QPainleve (Apache-2.0)][QPainleve].
+On an affine chart `j : Spec B ⟶ X` whose composite with `f` factors through
+`Spec B ⟶ Spec Γ(Y, V)` for an affine open `V ⊆ Y`, the pullback of the ramification ideal sheaf
+along `j` is the ideal sheaf of `Fitt₀(Ω[B⁄Γ(Y, V)])`
+(`comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal`). In particular it is the unit ideal
+when `j ≫ f` is an open immersion (`comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp`).
+This affine coordinate comparison is adapted from [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/Differentials/Ramification.lean
 
@@ -293,7 +298,7 @@ open Scheme.IdealSheafData in
 /-- On a specified affine chart `Spec B` mapping into an affine open `V` of the target, the
 ramification ideal is the zeroth Fitting ideal of the relative differentials of `B` over
 `Γ(Y, V)`, transported to the global sections of `Spec B`. -/
-theorem ramificationIdealSheaf_comap_of_isOpenImmersion
+theorem comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal
     (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
     [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     [(cokernel (cotangentMap R f)).IsFiniteType]
@@ -327,9 +332,10 @@ theorem ramificationIdealSheaf_comap_of_isOpenImmersion
     rw [hv, Category.id_comp] at hnat
     simpa only [g, Iso.trans_hom, ← Category.assoc, j.appIso_hom', ←
       Scheme.Hom.appLE_comp_appLE j f V.val U.val ⊤ e ej] using hnat
-  let a : Γ(X, U) ≃ₐ[Γ(Y, V)] B :=
-    AlgEquiv.ofCommutes (g.commRingCatIsoToRingEquiv) fun x ↦
-      DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) x
+  have hcomm (x : Γ(Y, V)) :
+      g.commRingCatIsoToRingEquiv (algebraMap Γ(Y, V) Γ(X, U) x) = algebraMap Γ(Y, V) B x :=
+    DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) x
+  let a : Γ(X, U) ≃ₐ[Γ(Y, V)] B := AlgEquiv.ofCommutes g.commRingCatIsoToRingEquiv hcomm
   apply Scheme.IdealSheafData.ext_of_isAffine
   rw [ideal_comap_of_le _ j U ⟨⊤, isAffineOpen_top _⟩ ej,
     ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential R f V U e]
@@ -337,7 +343,9 @@ theorem ramificationIdealSheaf_comap_of_isOpenImmersion
   have hmap : (a : Γ(X, U) →+* B) = (Scheme.ΓSpecIso (.of B)).hom.hom.comp
       (j.appLE U.val ⊤ ej).hom := by
     rw [← CommRingCat.hom_comp, ← j.appIso_hom']
-    rfl
+    ext x
+    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingEquiv.coe_toRingHom,
+      Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom]
   rw [← Ideal.map_coe a, hmap, ← Ideal.map_map] at ha
   simp only [ofIdealTop_ideal, homOfLE_refl, op_id, (Spec (.of B)).presheaf.map_id,
     Ideal.map_id, CommRingCat.hom_id]
@@ -348,7 +356,7 @@ open Scheme.IdealSheafData in
 /-- The ramification ideal is the unit ideal on an affine chart whose composite
 with the morphism is an open immersion. -/
 @[simp]
-theorem ramificationIdealSheaf_comap_eq_top_of_isOpenImmersion_comp
+theorem comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp
     (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
     [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     [(cokernel (cotangentMap R f)).IsFiniteType] {B : Type u} [CommRing B]
@@ -369,7 +377,7 @@ theorem ramificationIdealSheaf_comap_eq_top_of_isOpenImmersion_comp
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Iso.trans_hom,
       Spec.map_comp, Category.assoc, hV]
     simp
-  rw [ramificationIdealSheaf_comap_of_isOpenImmersion R f V j hg,
+  rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R f V j hg,
     (fittingIdeal_zero_eq_top_iff).mpr inferInstance, Ideal.map_top]
   exact (equivOfIsAffine (X := Spec (.of B))).symm.toOrderIso.map_top
 
