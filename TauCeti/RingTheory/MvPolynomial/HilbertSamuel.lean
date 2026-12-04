@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.LocalRing.HilbertSamuel
 public import TauCeti.RingTheory.MvPolynomial.LocalOrder
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.MvPolynomial.Ideal.Point
 
 /-!
 # The Hilbert–Samuel function at a rational point in Taylor jets
@@ -57,9 +58,8 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
   set B := Localization.AtPrime p
   -- The residue field of `B` is `K`, since `p` is the kernel of evaluation at `x`.
   have hker : RingHom.ker (aeval (R := K) x) = p := by
-    rw [hp, pointToPoint_asIdeal]
-    ext f
-    exact (mem_vanishingIdeal_singleton_iff x f).symm
+    rw [hp, pointToPoint_asIdeal, vanishingIdeal_singleton_eq_ker_eval, ← coe_aeval_eq_eval,
+      RingHom.ker_coe_toRingHom]
   have hres : Module.finrank K (IsLocalRing.ResidueField B) = 1 := by
     let e : K ≃ₐ[K] IsLocalRing.ResidueField B :=
       ((Ideal.quotientKerAlgEquivOfRightInverse (f := aeval (R := K) x)

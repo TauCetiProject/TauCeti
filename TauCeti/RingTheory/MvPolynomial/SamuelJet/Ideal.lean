@@ -92,9 +92,8 @@ theorem samuelMinors_span_range [Finite σ] [Finite ι] (f : ι → MvPolynomial
           (Fin p → ι × {d : σ →₀ ℕ // d.degree ≤ k}) ↦
         ((samuelJetMatrix (fun i ↦ MvPolynomial.map C (f i)) X k).submatrix rc.1 rc.2).det) := by
   let := Fintype.ofFinite (ι × {d : σ →₀ ℕ // d.degree ≤ k})
-  rw [samuelMinors_def, map_span, ← Set.range_comp, Function.comp_def,
-    ← Matrix.minorsIdeal_range_eq_span_det_submatrix, Matrix.range_mulVecLin,
-    span_cols_samuelJetMatrix]
+  rw [samuelMinors_def, ← range_mulVecLin_samuelJetMatrix_map_C_X,
+    Matrix.minorsIdeal_range_eq_span_det_submatrix]
 
 /-- **Evaluating Samuel minors.** For a finitely generated ideal `I`, the ideal of `p × p` minors
 of the generic Samuel matrix of `I`, evaluated at `x`, is the ideal of `p × p` minors of the image
@@ -103,10 +102,9 @@ theorem map_eval_samuelMinors [Finite σ] {I : Ideal (MvPolynomial σ R)} (hI : 
     (k p : ℕ) : (I.samuelMinors k p).map (eval x) = (jetImage I x k).minorsIdeal p := by
   obtain ⟨n, f, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
   let := Fintype.ofFinite (Fin n × {d : σ →₀ ℕ // d.degree ≤ k})
-  rw [samuelMinors_def, map_span, ← Set.range_comp, Function.comp_def,
-    ← span_cols_samuelJetMatrix, ← span_cols_samuelJetMatrix, ← Matrix.range_mulVecLin,
-    ← Matrix.range_mulVecLin, ← Matrix.minorsIdeal_range_map_mulVecLin,
-    map_eval_samuelJetMatrix_map_C_X]
+  rw [samuelMinors_def, ← range_mulVecLin_samuelJetMatrix_map_C_X,
+    ← Matrix.minorsIdeal_range_map_mulVecLin, map_eval_samuelJetMatrix_map_C_X,
+    Matrix.range_mulVecLin, span_cols_samuelJetMatrix]
 
 /-- The zero ideal has no nonzero Samuel minors of positive size. -/
 @[simp]
