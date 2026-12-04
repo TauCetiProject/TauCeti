@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Ring.Periodic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
 # Monodromy and Floquet theory for Hill's equation
