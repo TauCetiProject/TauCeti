@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # The coordinates of an alternating form in an orthonormal frame
@@ -136,15 +137,10 @@ contraction operator `ιᵢ` applied to the coordinates of `α`. -/
 theorem alternatingFormCoeffs_curryLeft (i : ι) {k : ℕ} (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
     b.alternatingFormCoeffs k (α.curryLeft (b i)) =
       b.toBasis.exteriorContraction i (b.alternatingFormCoeffs (k + 1) α) := by
-  -- The coordinate functional of `b i` is the inner product with `b i`.
-  have hcoord : b.toBasis.coord i = innerₗ V (b i) := by
-    ext v
-    rw [Basis.coord_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-      OrthonormalBasis.repr_apply_apply, innerₗ_apply_apply]
   obtain ⟨x, rfl⟩ := (alternatingFormEquiv V (k + 1)).surjective α
   rw [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, curryLeftFlipL_alternatingFormEquiv,
     alternatingFormCoeffs_alternatingFormEquiv, alternatingFormCoeffs_alternatingFormEquiv,
-    Basis.exteriorContraction_equivFun, coe_koszulDifferential_apply, hcoord]
+    Basis.exteriorContraction_equivFun, coe_koszulDifferential_apply, b.toBasis_coord_real i]
 
 /-- **Contraction kills `0`-forms in coordinates**: the coordinate contraction operator `ιᵢ`
 vanishes on the coordinates of a `0`-form, which are supported on the empty index set. -/

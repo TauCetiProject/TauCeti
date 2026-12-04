@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.WittenLaplacian.DifferentialForm
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Coordinates
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 
 /-!
 # The Witten operators on forms, read in the coordinates of an orthonormal frame
@@ -53,13 +54,13 @@ derivative whether or not it exists, and both sides are the same frame sums
 (`TauCeti.wittenExtDeriv_eq_sum`, `Orientation.wittenCodifferential_eq_sum`). Since the coordinates
 also carry the pointwise inner product of forms to the standard pairing of coordinate vectors
 (`OrthonormalBasis.sum_alternatingFormCoeffs_mul`), the quadratic form `⟨Δ_t ω, ω⟩` of the Witten
-Laplacian on forms is that of the coordinate Witten Laplacian on the coordinate form of `ω`
-(`OrthonormalBasis.sum_euclideanWittenLaplacian_alternatingFormCoeffs_mul`). This is the pointwise
-identification through which the estimates proved for the coordinate operators, such as the
-harmonic-oscillator gap of `TauCeti.Analysis.Calculus.WittenLaplacian.Gap` and the low-energy
-dimension bound of `TauCeti.Analysis.Calculus.WittenLaplacian.LowEnergy`, are read on forms on `V`;
-integrating it also needs the change of variables along the linear coordinates, which is not done
-here.
+Laplacian on forms of intermediate degree is that of the coordinate Witten Laplacian on the
+coordinate form of `ω` (`OrthonormalBasis.sum_euclideanWittenLaplacian_alternatingFormCoeffs_mul`).
+This is the pointwise identification through which the estimates proved for the coordinate
+operators, such as the harmonic-oscillator gap of `TauCeti.Analysis.Calculus.WittenLaplacian.Gap`
+and the low-energy dimension bound of `TauCeti.Analysis.Calculus.WittenLaplacian.LowEnergy`, are
+read on forms on `V`; integrating it also needs the change of variables along the linear
+coordinates, which is not done here.
 
 ## References
 
@@ -95,22 +96,6 @@ private theorem fderiv_alternatingFormCoeffs_comp {E : Type*} [NormedAddCommGrou
     (f := Φ) (b.alternatingFormCoeffs_injective k)
   exact congr($(Φ.fderiv_comp_left_of_leftInverse Ψ hΨ ω x) v)
 
-omit [FiniteDimensional ℝ V] in
-/-- The partial derivative in the `i`-th linear coordinate of `b` is the derivative in the
-direction `b i`. -/
-private theorem fderiv_comp_equivFunL_symm_single {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (g : V → F) (x : ι → ℝ) (i : ι) :
-    fderiv ℝ (fun y ↦ g (b.toBasis.equivFunL.symm y)) x (Pi.single i 1) =
-      fderiv ℝ g (b.toBasis.equivFunL.symm x) (b i) := by
-  classical
-  have h := b.toBasis.equivFunL.symm.comp_right_fderiv (f := g) (x := x)
-  rw [Function.comp_def] at h
-  have hi : b.toBasis.equivFunL.symm (Pi.single i 1) = b i := by
-    rw [ContinuousLinearEquiv.symm_apply_eq, ← OrthonormalBasis.coe_toBasis]
-    funext j
-    simp [Pi.single_apply, eq_comm]
-  rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hi]
-
 /-- **The Witten differential in coordinates**: the coordinate form of `d_t ω` is the coordinate
 Witten differential `TauCeti.euclideanWittenExtDeriv` of the coordinate form of `ω`, for the
 coordinate function of `f`. -/
@@ -124,7 +109,8 @@ theorem alternatingFormCoeffs_wittenExtDeriv (f : V → ℝ) (t : ℝ) (ω : V �
   rw [alternatingFormCoeffs_wedgeCovector,
     b.toBasis.exteriorCreation_eq_exteriorCreation (Pi.basisFun ℝ ι),
     b.fderiv_alternatingFormCoeffs_comp (fun y ↦ ω (b.toBasis.equivFunL.symm y)),
-    b.fderiv_comp_equivFunL_symm_single, b.fderiv_comp_equivFunL_symm_single, map_add, map_smul]
+    b.toBasis.fderiv_comp_equivFunL_symm_single, b.toBasis.fderiv_comp_equivFunL_symm_single,
+    OrthonormalBasis.coe_toBasis, map_add, map_smul]
 
 /-- **The Witten codifferential in coordinates**: the coordinate form of `δ_t ω` is the coordinate
 Witten codifferential `TauCeti.euclideanWittenCodifferential` of the coordinate form of `ω`, for
@@ -140,8 +126,28 @@ theorem alternatingFormCoeffs_wittenCodifferential {n : ℕ} [Fact (finrank ℝ 
   rw [alternatingFormCoeffs_curryLeft,
     b.toBasis.exteriorContraction_eq_exteriorContraction (Pi.basisFun ℝ ι),
     b.fderiv_alternatingFormCoeffs_comp (fun y ↦ ω (b.toBasis.equivFunL.symm y)),
-    b.fderiv_comp_equivFunL_symm_single, b.fderiv_comp_equivFunL_symm_single, map_add, map_neg,
-    map_smul]
+    b.toBasis.fderiv_comp_equivFunL_symm_single, b.toBasis.fderiv_comp_equivFunL_symm_single,
+    OrthonormalBasis.coe_toBasis, map_add, map_neg, map_smul]
+
+/-- The coordinate form of `d_t ω` is the coordinate Witten differential of the coordinate form of
+`ω`, as functions on `ℝ^ι` (`OrthonormalBasis.alternatingFormCoeffs_wittenExtDeriv`). -/
+theorem alternatingFormCoeffs_comp_wittenExtDeriv (f : V → ℝ) (t : ℝ)
+    (ω : V → V [⋀^Fin k]→L[ℝ] ℝ) :
+    (fun y ↦ b.alternatingFormCoeffs (k + 1) (wittenExtDeriv f t ω (b.toBasis.equivFunL.symm y))) =
+      euclideanWittenExtDeriv (fun y ↦ f (b.toBasis.equivFunL.symm y)) t
+        (fun y ↦ b.alternatingFormCoeffs k (ω (b.toBasis.equivFunL.symm y))) :=
+  funext (b.alternatingFormCoeffs_wittenExtDeriv f t ω)
+
+/-- The coordinate form of `δ_t ω` is the coordinate Witten codifferential of the coordinate form
+of `ω`, as functions on `ℝ^ι` (`OrthonormalBasis.alternatingFormCoeffs_wittenCodifferential`). -/
+theorem alternatingFormCoeffs_comp_wittenCodifferential {n : ℕ} [Fact (finrank ℝ V = n)]
+    (o : Orientation ℝ V (Fin n)) {l : ℕ} (hkl : k + 1 + l = finrank ℝ V) (f : V → ℝ) (t : ℝ)
+    (ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    (fun y ↦ b.alternatingFormCoeffs k
+        (o.wittenCodifferential hkl f t ω (b.toBasis.equivFunL.symm y))) =
+      euclideanWittenCodifferential (fun y ↦ f (b.toBasis.equivFunL.symm y)) t
+        (fun y ↦ b.alternatingFormCoeffs (k + 1) (ω (b.toBasis.equivFunL.symm y))) :=
+  funext (b.alternatingFormCoeffs_wittenCodifferential o hkl f t ω)
 
 /-- **The Witten codifferential of a function vanishes in coordinates**: the coordinate Witten
 codifferential of the coordinate form of a `0`-form is zero, as the codifferential of functions
@@ -169,11 +175,10 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs {n : ℕ} [Fact (finrank 
       b.alternatingFormCoeffs (k + 1)
         (o.wittenCodifferential hkl' f t (wittenExtDeriv f t ω) (b.toBasis.equivFunL.symm x) +
           wittenExtDeriv f t (o.wittenCodifferential hkl f t ω) (b.toBasis.equivFunL.symm x)) := by
-  rw [map_add, b.alternatingFormCoeffs_wittenCodifferential, b.alternatingFormCoeffs_wittenExtDeriv,
-    euclideanWittenLaplacian_def, Pi.add_apply, add_comm]
-  congr 2 <;> funext y
-  · exact (b.alternatingFormCoeffs_wittenExtDeriv f t ω y).symm
-  · exact (b.alternatingFormCoeffs_wittenCodifferential o hkl f t ω y).symm
+  rw [euclideanWittenLaplacian_def, Pi.add_apply, ← b.alternatingFormCoeffs_comp_wittenExtDeriv,
+    ← b.alternatingFormCoeffs_comp_wittenCodifferential o hkl,
+    ← b.alternatingFormCoeffs_wittenCodifferential o hkl', ← b.alternatingFormCoeffs_wittenExtDeriv,
+    map_add, add_comm]
 
 /-- **The Witten Laplacian in coordinates**, in degree zero: the coordinate Witten Laplacian of the
 coordinate form of a function `ω` is the coordinate form of `Δ_t ω = δ_t d_t ω`. -/
@@ -184,15 +189,11 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs_of_degree_zero {n : ℕ}
         (fun y ↦ b.alternatingFormCoeffs 0 (ω (b.toBasis.equivFunL.symm y))) x =
       b.alternatingFormCoeffs 0
         (o.wittenCodifferential hkl f t (wittenExtDeriv f t ω) (b.toBasis.equivFunL.symm x)) := by
-  rw [b.alternatingFormCoeffs_wittenCodifferential, euclideanWittenLaplacian_def, Pi.add_apply,
-    euclideanWittenCodifferential_alternatingFormCoeffs_zero]
   have h₀ : euclideanWittenExtDeriv (fun y ↦ f (b.toBasis.equivFunL.symm y)) t 0 x = 0 := by
     simp [euclideanWittenExtDeriv_apply]
-  rw [h₀]
-  refine (zero_add _).trans ?_
-  congr 1
-  funext y
-  exact (b.alternatingFormCoeffs_wittenExtDeriv f t ω y).symm
+  rw [euclideanWittenLaplacian_def, Pi.add_apply,
+    euclideanWittenCodifferential_alternatingFormCoeffs_zero, h₀, zero_add,
+    ← b.alternatingFormCoeffs_comp_wittenExtDeriv, ← b.alternatingFormCoeffs_wittenCodifferential o]
 
 /-- **The Witten Laplacian in coordinates**, in the top degree: the coordinate Witten Laplacian of
 the coordinate form of a form `ω` of degree `dim V` is the coordinate form of
@@ -205,19 +206,15 @@ theorem euclideanWittenLaplacian_alternatingFormCoeffs_of_eq_finrank {n : ℕ}
       b.alternatingFormCoeffs (k + 1)
         (wittenExtDeriv f t (o.wittenCodifferential hkl f t ω) (b.toBasis.equivFunL.symm x)) := by
   -- `d_t ω` is a form of degree `k + 2 > dim V`, so it vanishes.
-  have h₀ : euclideanWittenExtDeriv (fun y ↦ f (b.toBasis.equivFunL.symm y)) t
-      (fun y ↦ b.alternatingFormCoeffs (k + 1) (ω (b.toBasis.equivFunL.symm y))) = 0 := by
-    funext y
-    rw [← b.alternatingFormCoeffs_wittenExtDeriv,
-      (wittenExtDeriv f t ω _).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega), map_zero,
-      Pi.zero_apply]
+  have h₀ : wittenExtDeriv f t ω = 0 := funext fun y ↦
+    (wittenExtDeriv f t ω y).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega)
   have h₁ : euclideanWittenCodifferential (fun y ↦ f (b.toBasis.equivFunL.symm y)) t 0 x = 0 := by
     simp [euclideanWittenCodifferential_apply]
-  rw [b.alternatingFormCoeffs_wittenExtDeriv, euclideanWittenLaplacian_def, Pi.add_apply, h₀, h₁,
-    add_zero]
-  congr 1
-  funext y
-  exact (b.alternatingFormCoeffs_wittenCodifferential o hkl f t ω y).symm
+  rw [euclideanWittenLaplacian_def, Pi.add_apply, ← b.alternatingFormCoeffs_comp_wittenExtDeriv,
+    h₀]
+  simp only [Pi.zero_apply, map_zero]
+  rw [← Pi.zero_def, h₁, add_zero, ← b.alternatingFormCoeffs_comp_wittenCodifferential o hkl,
+    ← b.alternatingFormCoeffs_wittenExtDeriv]
 
 /-- **The quadratic form of the Witten Laplacian in coordinates**, in intermediate degree: the
 pointwise pairing `⟨Δ_t ω, ω⟩` of forms, for the inner product `TauCeti.alternatingFormInner`, is
