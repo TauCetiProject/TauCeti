@@ -269,8 +269,8 @@ theorem isBasic_mapCoeff (hη : IsAdTensorialForm η)
   · rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
       hη.apply_eq_zero_of_mfderiv_proj_eq_zero v hj, map_zero]
   · refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [mpullback_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      RoughForm.mapCoeff_apply, hη.apply_mfderiv_op_smul]
+    simp only [mpullback_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+      hη.apply_mfderiv_op_smul]
     exact hL g⁻¹ (η.val x v)
 
 variable [IB.Boundaryless] [IG.Boundaryless]
@@ -367,7 +367,7 @@ theorem isBasic (hη : IsAdTensorialForm η) : RoughForm.IsBasic (V := EG) IB (p
   simpa only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_id] using
     hη.isBasic_mapCoeff (L := ContinuousLinearMap.id ℝ EG) fun g X ↦ by
       rw [Lie.adjointContinuousLinearMap_eq_id]
-      rfl
+      exact ContinuousLinearMap.id_apply (R₁ := ℝ) X
 
 end IsAdTensorialForm
 

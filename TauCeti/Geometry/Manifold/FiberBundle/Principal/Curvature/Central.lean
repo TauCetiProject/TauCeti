@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
@@ -188,10 +189,9 @@ theorem curvaturePairing_add {a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G 
       hA.curvaturePairing hβ hν + mextDerivₗ IB 1
         (ha.descendedPairing (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)) := by
   symm
-  rw [eq_curvaturePairing_iff, map_add, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
-    ← SmoothForm.mextDerivₗ_mpullback, IsAdTensorialForm.mpullback_proj_descendedPairing,
-    ← map_add, ← map_add]
-  exact (Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν (A + a)).symm
+  simp only [eq_curvaturePairing_iff, map_add, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
+    ← SmoothForm.mextDerivₗ_mpullback, IsAdTensorialForm.mpullback_proj_descendedPairing]
+  simpa only [map_add] using (Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν (A + a)).symm
 
 /-- **Two connections.** The central curvature forms of two connection forms `A` and `A'` differ
 by the exterior derivative of the pairing with `ν` of the tensorial one-form `A - A'`:
@@ -243,8 +243,7 @@ theorem curvaturePairing_mpullback_gaugeMap (hA : IsConnectionForm A)
     (hA.mpullback_gaugeMap hu).curvaturePairing hβ hν = hA.curvaturePairing hβ hν := by
   rw [eq_curvaturePairing_iff, mpullback_proj_curvaturePairing]
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothForm.coe_mapCoeff,
-    SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
+  simp only [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     hA.gaugeCurvature_mpullback_gaugeMap_apply hβ (contMDiff_of_mem_gaugeGroup hu)]
   exact Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν (u x)⁻¹
     ((gaugeCurvature β A).val x ![v, w])
