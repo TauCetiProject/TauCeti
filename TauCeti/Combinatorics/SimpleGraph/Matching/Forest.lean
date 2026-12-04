@@ -11,10 +11,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Matching
 /-!
 # Perfect matchings in forests
 
-`SimpleGraph.IsAcyclic.eq_of_isPerfectMatching` combines
-`SimpleGraph.Subgraph.IsPerfectMatching.symmDiff_isCycles` with
-`SimpleGraph.isAcyclic_iff_forall_adj_isBridge` to show that forests have at most one perfect
-matching.
+- `SimpleGraph.IsAcyclic.eq_bot_of_isCycles`: a finite acyclic graph satisfying `IsCycles`
+  has no edges.
+- `SimpleGraph.IsAcyclic.eq_of_isPerfectMatching`: a finite forest has at most one perfect
+  matching.
 -/
 
 public section
