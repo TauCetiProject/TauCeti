@@ -50,7 +50,8 @@ theorem prod_primesOverFinset_one_sub_X_pow_eq_finprod_inertia_le_ker
   have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
   rw [Subgroup.finprod_le_ker_one_sub_C_monoidHom_mul_X,
     Ideal.orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt W.asIdeal hσ,
-    W.asIdeal.card_quotient_inertia_eq_card_primesOverFinset_mul_inertiaDeg p,
+    W.asIdeal.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg p.asIdeal (L ≃ₐ[K] L),
+    ← IsDedekindDomain.coe_primesOverFinset p.ne_bot (𝓞 L), Set.ncard_coe_finset,
     Nat.mul_div_cancel _ (Ideal.inertiaDeg_pos W.asIdeal (𝓞 K)), ← Finset.prod_const]
   apply Finset.prod_congr rfl
   intro Q hQ
