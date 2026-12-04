@@ -69,6 +69,8 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   splits into the product of their same-position commutators when the cross terms commute and
   `c * a` commutes with `⁅b, d⁆`; `TauCeti.commutatorElement_mul_mul_of_mem_center` is the case of
   central right factors, which do not change the commutator.
+* `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
+  commutes with `⁅b, c⁆`.
 * `TauCeti.commutatorElement_assoc_of_commute`: associativity `⁅x, ⁅y, z⁆⁆ = ⁅⁅x, y⁆, z⁆` of
   nested commutators deduced from the Hall–Witt identity.
 * `Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two`: the binomial formula
@@ -116,6 +118,11 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
     commutatorElement_mul_left_eq_conj_mul, had.commutator_eq]
   simpa only [mul_one, one_mul, mul_inv_cancel, mul_inv_rev, mul_assoc] using
     congrArg (⁅a, c⁆ * ·) hcabd.mul_inv_cancel
+
+/-- If `a` commutes with `⁅b, c⁆`, then `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆`. -/
+theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
+    ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
+  rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
 
 /-- If `⁅a, b⁆ = e` and `e`, `b`, `c` commute pairwise, then conjugating `b` by `a` and multiplying
 by `c` gives `c * b * e`. -/
