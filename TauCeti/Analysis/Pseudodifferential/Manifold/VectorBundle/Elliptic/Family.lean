@@ -54,6 +54,8 @@ the equivariant index is shown to be locally constant along such families
 
 * `TauCeti.eventually_forall_bijective_of_continuous_chartHomogeneousSymbol`: ellipticity of a
   continuous family of principal symbols is open in the parameter and the point.
+* `TauCeti.continuous_chartHomogeneousSymbol_smul_add_smul`: the straight-line homotopy
+  `(y, τ) ↦ (1 - τ) a y₀ + τ a y` of a continuous family is a continuous family.
 * `TauCeti.eventually_forall_bijective_smul_add_smul_of_isCompact`: over a compact set, the
   straight-line homotopy from an elliptic member of a continuous family to every nearby member is
   elliptic.
@@ -256,9 +258,11 @@ theorem eventually_forall_bijective_of_continuous_chartHomogeneousSymbol
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace ℂ V]
   [FiniteDimensional ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ W] in
-/-- The readings of the family `(y, τ) ↦ (1 - τ) a y₀ + τ a y` are continuous in `(y, τ)` when
-those of `a` are continuous in `y`. -/
-private theorem continuous_chartHomogeneousSymbol_smul_add_smul
+/-- **Straight-line homotopies of continuous families are continuous.** The readings of the family
+`(y, τ) ↦ (1 - τ) a y₀ + τ a y` are continuous in `(y, τ)` when those of `a` are continuous in
+`y`, since the readings are linear in the symbol (`TauCeti.chartHomogeneousSymbol_add`,
+`TauCeti.chartHomogeneousSymbol_smul`). -/
+theorem continuous_chartHomogeneousSymbol_smul_add_smul
     (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
       (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
       (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
@@ -279,21 +283,7 @@ private theorem continuous_chartHomogeneousSymbol_smul_add_smul
     Continuous fun q : X × ℝ ↦ e₀.chartHomogeneousSymbol he₀ θ₀
       (mem_sectionHomogeneousCotangentSymbols_iff.1
         ((1 - (q.2 : ℂ)) • a y₀ + (q.2 : ℂ) • a q.1).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) := by
-  -- The reading is linear in the symbol.
-  have hlin (q : X × ℝ) : e₀.chartHomogeneousSymbol he₀ θ₀
-      (mem_sectionHomogeneousCotangentSymbols_iff.1
-        ((1 - (q.2 : ℂ)) • a y₀ + (q.2 : ℂ) • a q.1).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) =
-      (1 - (q.2 : ℂ)) • e₀.chartHomogeneousSymbol he₀ θ₀
-          (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y₀).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) +
-        (q.2 : ℂ) • e₀.chartHomogeneousSymbol he₀ θ₀
-          (mem_sectionHomogeneousCotangentSymbols_iff.1 (a q.1).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
-            ℓ) := by
-    ext1
-    funext ⟨z, η⟩
-    refine ContinuousLinearMap.ext_ring ?_
-    simp [chartCotangentSymbol_apply, -Complex.coe_smul]
-    ring
-  simp_rw [hlin]
+  simp only [chartHomogeneousSymbol_add, chartHomogeneousSymbol_smul, hψ₀, hχ₀]
   exact ((continuous_const.sub (Complex.continuous_ofReal.comp continuous_snd)).smul
     continuous_const).add ((Complex.continuous_ofReal.comp continuous_snd).smul
       ((ha t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ θ₀).comp continuous_fst))
@@ -335,8 +325,8 @@ theorem eventually_forall_bijective_smul_add_smul_of_isCompact
               x ξ +
           (q.2 : ℂ) •
             (a q.1 : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
-              x ξ :=
-    (rfl)
+              x ξ := by
+    simp only [c, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply]
   -- At `y = y₀` the family is `a y₀` for every `τ`, so it is elliptic near each `(y₀, τ, x)`.
   have hloc : ∀ z ∈ Icc (0 : ℝ) 1 ×ˢ K, ∀ᶠ q : X × (ℝ × M) in 𝓝 (y₀, z), ∀ ξ, ξ ≠ 0 →
       Function.Bijective
