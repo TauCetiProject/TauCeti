@@ -172,15 +172,53 @@ lemma pullFunctorIso_inv_app_hom {β : ι' → ι} {p'' : ∀ j, X' j ⟶ X (β 
       ((DescentData.pullFunctorIso (F.comp Adj.forget₁) w w').inv.app
         ((coalgebraToDescent F f).obj K)).hom j := (rfl)
 
+/-- An isomorphism `e` from a descent datum `D` to the descent datum of a coalgebra `K` gives an
+isomorphism from the coalgebra of `D` to `K` with the same components. -/
+noncomputable def descentToCoalgebraObjIsoOfIso {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) :
+    (descentToCoalgebra F hBC f₀).obj D ≅ K :=
+  DescentDataAsCoalgebra.isoMk (fun i ↦
+    { hom := e.hom.hom i
+      inv := e.inv.hom i
+      hom_inv_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.hom_inv_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h
+      inv_hom_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.inv_hom_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h }) fun i j ↦ by
+    have h := descentCoalgebraHom_naturality F hBC f₀ e.hom i j
+    rw [descentCoalgebraHom_coalgebraToDescent_obj] at h
+    exact h
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_hom_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).hom.hom i = e.hom.hom i := (rfl)
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_inv_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).inv.hom i = e.inv.hom i := (rfl)
+
 variable (S f) in
 /-- Pullback of coalgebras along identities is isomorphic to the identity. Transported from
-`DescentData.pullFunctorIdIso`. -/
+`DescentData.pullFunctorIdIso`, whose components it has. -/
 noncomputable def pullFunctorIdIso :
     pullFunctor F hBC (p := 𝟙 S) (p' := fun _ ↦ 𝟙 _) (f' := f) (w := by simp) ≅
       𝟭 (F.DescentDataAsCoalgebra f) :=
-  Functor.isoWhiskerLeft _ (Functor.isoWhiskerRight
-      (DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S) _ ≪≫ Functor.leftUnitor _) ≪≫
-    (descentToCoalgebraEquivalence F hBC f).counitIso
+  NatIso.ofComponents
+    (fun K ↦ descentToCoalgebraObjIsoOfIso F hBC
+      ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).app ((coalgebraToDescent F f).obj K)))
+    fun φ ↦ by
+      ext i
+      exact congrArg (fun ψ ↦ ψ.hom i)
+        ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).hom.naturality
+          ((coalgebraToDescent F f).map φ))
 
 /-- The composition of two pullbacks of coalgebras is isomorphic to the pullback along the
 composite squares. Transported from `DescentData.pullFunctorCompIso`. -/
@@ -203,12 +241,7 @@ noncomputable def pullFunctorCompIso
 lemma pullFunctorIdIso_hom_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
     ((pullFunctorIdIso F hBC S f).hom.app K).hom i =
       ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).hom.app
-        ((coalgebraToDescent F f).obj K)).hom i := by
-  dsimp [pullFunctorIdIso]
-  erw [Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, NatTrans.comp_app, comp_hom, comp_hom,
-    descentToCoalgebraEquivalence_counitIso_hom_app_hom, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    descentToCoalgebra_map_hom, Category.comp_id, Category.comp_id]
+        ((coalgebraToDescent F f).obj K)).hom i := (rfl)
 
 /-- The components of the inverse of `pullFunctorIdIso` are those of
 `DescentData.pullFunctorIdIso`. -/
@@ -216,14 +249,7 @@ lemma pullFunctorIdIso_hom_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
 lemma pullFunctorIdIso_inv_app_hom (K : F.DescentDataAsCoalgebra f) (i : ι) :
     ((pullFunctorIdIso F hBC S f).inv.app K).hom i =
       ((DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S).inv.app
-        ((coalgebraToDescent F f).obj K)).hom i := by
-  dsimp [pullFunctorIdIso]
-  erw [Iso.trans_inv, Iso.trans_inv, NatTrans.comp_app, NatTrans.comp_app, comp_hom, comp_hom,
-    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Functor.isoWhiskerLeft_inv,
-    Functor.whiskerLeft_app, Functor.isoWhiskerRight_inv, Functor.whiskerRight_app,
-    descentToCoalgebra_map_hom]
-  -- The counit and the left unitor have identity components.
-  exact (Category.id_comp _).trans (Category.id_comp _)
+        ((coalgebraToDescent F f).obj K)).hom i := (rfl)
 
 section
 
