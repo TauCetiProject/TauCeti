@@ -88,15 +88,17 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
   rw [lintegral_finsetSum _ fun i hi ↦ measurable_const.indicator (hA i hi)]
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
 
-/-- The `p`-th power of the indicator of a measurable set integrates to the set's measure: for
-`p > 0`, `∫ |1_s|ᵖ = μ s`, since `|1_s|ᵖ = 1_s`. -/
-theorem lintegral_enorm_rpow_indicator_one {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    {s : Set α} (hs : MeasurableSet s) {p : ℝ} (hp : 0 < p) :
-    ∫⁻ x, ‖s.indicator (1 : α → ℝ) x‖ₑ ^ p ∂μ = μ s := by
-  have : (fun x => ‖s.indicator (1 : α → ℝ) x‖ₑ ^ p) = s.indicator 1 := by
+/-- The `p`-th power of the indicator of a null-measurable set integrates to the set's measure:
+for `p > 0`, `∫ |1_s|ᵖ = μ s`, since `|1_s|ᵖ = 1_s`. The indicator may take values in any
+seminormed group with `‖1‖ = 1`. -/
+theorem lintegral_enorm_rpow_indicator_one {α E : Type*} [MeasurableSpace α] (μ : Measure α)
+    [SeminormedAddCommGroup E] [One E] [NormOneClass E] {s : Set α} (hs : NullMeasurableSet s μ)
+    {p : ℝ} (hp : 0 < p) :
+    ∫⁻ x, ‖s.indicator (1 : α → E) x‖ₑ ^ p ∂μ = μ s := by
+  have : (fun x => ‖s.indicator (1 : α → E) x‖ₑ ^ p) = s.indicator 1 := by
     ext x
     by_cases hx : x ∈ s <;> simp [hx, ENNReal.zero_rpow_of_pos hp]
-  rw [this, lintegral_indicator_one hs]
+  rw [this, lintegral_indicator_one₀ hs]
 
 end MeasureTheory
 

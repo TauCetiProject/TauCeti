@@ -406,7 +406,8 @@ theorem ofReal_le_of_forall_lintegral_rpow_maximalFunction_le {p : ℝ} (hp : 1 
       ∫⁻ x, maximalFunction volume f x ^ p ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p) :
     ENNReal.ofReal (1 + 2 ^ (1 - p) / (p - 1)) ≤ C := by
   have h := hC _ (measurable_one.indicator measurableSet_Icc (s := Icc (0 : ℝ) 1))
-  rwa [lintegral_enorm_rpow_indicator_one volume measurableSet_Icc (zero_lt_one.trans hp),
+  rwa [lintegral_enorm_rpow_indicator_one volume measurableSet_Icc.nullMeasurableSet
+    (zero_lt_one.trans hp),
     Real.volume_Icc, lintegral_rpow_maximalFunction_indicator_Icc hp, sub_zero,
     ENNReal.ofReal_one, mul_one, mul_one] at h
 

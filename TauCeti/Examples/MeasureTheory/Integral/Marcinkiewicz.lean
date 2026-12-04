@@ -178,7 +178,8 @@ private theorem not_exists_of_lintegral_indicator_eq_top {S : (ℝ → ℝ) → 
   rintro ⟨C, hC, h⟩
   have hv := h ((Icc 0 1).indicator 1)
     ((aemeasurable_const (b := (1 : ℝ))).indicator measurableSet_Icc)
-  rw [hS, lintegral_enorm_rpow_indicator_one volume measurableSet_Icc (by norm_num),
+  rw [hS,
+    lintegral_enorm_rpow_indicator_one volume measurableSet_Icc.nullMeasurableSet (by norm_num),
     Real.volume_Icc, sub_zero, ENNReal.ofReal_one, ENNReal.one_rpow, mul_one] at hv
   exact hC (top_unique hv)
 
