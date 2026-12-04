@@ -48,8 +48,6 @@ weight under `Γ₀(N)`.
   single-residue series.
 * `TauCeti.EisensteinSeries.weightedEisensteinSeries_comp_castHom`: a weight of level `M` gives
   the same series at every level `N` divisible by `M`.
-* `TauCeti.EisensteinSeries.weightedEisensteinSeries_comp_neg`: reversing the sign of the residues
-  multiplies the series by `(-1)^k`.
 
 ## References
 
@@ -133,27 +131,6 @@ lemma weightedEisensteinSeries_comp_castHom {M : ℕ} (h : M ∣ N) (W : (Fin 2 
     ext i
     simp
   simp only [hv]
-
-/-- Reversing the sign of the residues multiplies the series by `(-1) ^ k`. -/
-lemma weightedEisensteinSeries_comp_neg :
-    weightedEisensteinSeries (fun a ↦ W (-a)) k = (-1 : ℂ) ^ k • weightedEisensteinSeries W k := by
-  ext z
-  rw [Pi.smul_apply, smul_eq_mul, weightedEisensteinSeries, ← (Equiv.neg _).tsum_eq,
-    weightedEisensteinSeries, ← tsum_mul_left]
-  refine tsum_congr fun v ↦ ?_
-  have hv : ((↑) ∘ (-v) : Fin 2 → ZMod N) = -((↑) ∘ v) := by
-    ext i
-    simp
-  have hs : eisSummand k (-v) z = (-1 : ℂ) ^ k * eisSummand k v z := by
-    have h : (((-v) 0 : ℤ) : ℂ) * z + (((-v) 1 : ℤ) : ℂ) = -((v 0 : ℂ) * z + v 1) := by
-      push_cast [Pi.neg_apply]
-      ring
-    rw [eisSummand, eisSummand, h]
-    rcases Int.even_or_odd k with hk | hk
-    · rw [hk.neg.neg_zpow, hk.neg_one_zpow, one_mul]
-    · rw [hk.neg.neg_zpow, hk.neg_one_zpow, neg_one_mul]
-  simp only [Equiv.neg_apply, hv, neg_neg, hs]
-  ring
 
 /-- Reduction modulo `N` commutes with right multiplication by `γ ∈ SL(2, ℤ)`. -/
 lemma intCast_comp_vecMul (v : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
