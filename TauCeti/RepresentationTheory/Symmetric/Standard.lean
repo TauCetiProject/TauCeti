@@ -144,6 +144,14 @@ theorem coe_standardRepresentation_apply (g : Equiv.Perm α)
   -- be inferred `@[defeq]`.
   (rfl)
 
+/-- The coordinates of a vector moved by a permutation `g` are those of the vector at
+`g⁻¹ • x`. -/
+theorem coeff_standardRepresentation_apply (g : Equiv.Perm α)
+    (v : (augmentationSubrepresentation k (Equiv.Perm α) α).toSubmodule) (x : α) :
+    (standardRepresentation k α g v : MonoidAlgebra k α).coeff x =
+      (v : MonoidAlgebra k α).coeff (g⁻¹ • x) := by
+  rw [coe_standardRepresentation_apply, Representation.coeff_ofMulAction]
+
 end Defn
 
 section Character

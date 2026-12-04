@@ -30,8 +30,7 @@ twice the sum of the Brauer characters of these two simple modules at every elem
 
 Over `𝔽₂`, which splits `S₃` without containing a primitive cube root of unity, the standard
 representation is a simple module whose endomorphism ring is `𝔽₂`
-(`TauCeti.bijective_algebraMap_intertwiningMap_standardRepresentation_fin_three`), as the §2.2
-Check on `S₃` over `𝔽₂` records.
+(`TauCeti.endAlgEquivStandardRepresentationFinThree`).
 -/
 
 public section
@@ -145,13 +144,11 @@ theorem brauerCharacter_regular_eq (g : Equiv.Perm (Fin 3)) :
     ring
   · simp [brauerCharacter_of_not_coprime 2 τ _ hg]
 
-/-- **The endomorphism ring of the standard representation of `S₃` is `F`**, in particular `𝔽₂`
-over `𝔽₂`, which splits `S₃` although it contains no primitive cube root of unity. -/
-noncomputable def standardEndAlgEquiv (F : Type*) [Field F] :
-    F ≃ₐ[F] IntertwiningMap (TauCeti.standardRepresentation F (Fin 3))
-      (TauCeti.standardRepresentation F (Fin 3)) :=
-  AlgEquiv.ofBijective (Algebra.ofId _ _)
-    TauCeti.bijective_algebraMap_intertwiningMap_standardRepresentation_fin_three
+-- Over `𝔽₂` the endomorphism ring of the standard representation of `S₃` is `𝔽₂`.
+noncomputable example :
+    ZMod 2 ≃ₐ[ZMod 2] IntertwiningMap (TauCeti.standardRepresentation (ZMod 2) (Fin 3))
+      (TauCeti.standardRepresentation (ZMod 2) (Fin 3)) :=
+  TauCeti.endAlgEquivStandardRepresentationFinThree (ZMod 2)
 
 -- Over `𝔽₂` the endomorphisms of the standard representation of `S₃` form a line.
 example := TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three (k := ZMod 2)
