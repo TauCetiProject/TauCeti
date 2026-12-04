@@ -124,4 +124,68 @@ theorem brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one
       Nat.card (MulAction.fixedBy Ω g) - 1 := by
   rw [brauerCharacter_augmentationSubrepresentation p τ hg, brauerCharacter_ofMulAction p τ hg hgm]
 
+
+section BaseChange
+
+variable {K : Type*} [Field K] [Algebra k K]
+
+/-- The characteristic polynomial of `g` on the permutation module `k[Ω]`, mapped to an extension
+`K` of `k`, is its characteristic polynomial on `K[Ω]`: both are `∏ (X ^ d - 1)` over the cycle
+lengths `d` of `g` on `Ω`. -/
+theorem charpoly_ofMulAction_map (g : G) :
+    (ofMulAction k G Ω g).charpoly.map (algebraMap k K) = (ofMulAction K G Ω g).charpoly := by
+  classical
+  let := Fintype.ofFinite Ω
+  rw [charpoly_ofMulAction, charpoly_ofMulAction, Polynomial.map_multiset_prod, Multiset.map_map]
+  simp
+
+/-- Over an empty `Ω` the augmentation subrepresentation is zero, with characteristic polynomial
+`1`. -/
+private theorem charpoly_augmentationSubrepresentation_of_isEmpty {F : Type*} [Field F]
+    [IsEmpty Ω] (g : G) :
+    ((augmentationSubrepresentation F G Ω).toRepresentation g).charpoly = 1 := by
+  have : Module.Finite F (MonoidAlgebra F Ω) := Module.Finite.of_basis (MonoidAlgebra.basis Ω F)
+  refine Polynomial.eq_one_of_monic_natDegree_zero (LinearMap.charpoly_monic _) ?_
+  have := Fintype.ofFinite Ω
+  rw [LinearMap.charpoly_natDegree, ← Nat.le_zero]
+  calc _ ≤ Module.finrank F (MonoidAlgebra F Ω) := Submodule.finrank_le _
+    _ = 0 := by rw [Module.finrank_eq_card_basis (MonoidAlgebra.basis Ω F), Fintype.card_eq_zero]
+
+/-- The characteristic polynomial of `g` on the augmentation subrepresentation of `k[Ω]`, mapped
+to an extension `K` of `k`, is its characteristic polynomial on the augmentation
+subrepresentation of `K[Ω]`. -/
+theorem charpoly_augmentationSubrepresentation_map (g : G) :
+    ((augmentationSubrepresentation k G Ω).toRepresentation g).charpoly.map (algebraMap k K) =
+      ((augmentationSubrepresentation K G Ω).toRepresentation g).charpoly := by
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · rw [charpoly_augmentationSubrepresentation_of_isEmpty,
+      charpoly_augmentationSubrepresentation_of_isEmpty, Polynomial.map_one]
+  have h := congrArg (Polynomial.map (algebraMap k K))
+    (charpoly_augmentationSubrepresentation_mul_X_sub_one (k := k) (X := Ω) g)
+  rw [Polynomial.map_mul, charpoly_ofMulAction_map,
+    ← charpoly_augmentationSubrepresentation_mul_X_sub_one (k := K) (X := Ω) g] at h
+  simpa using mul_right_cancel₀ (X_sub_C_ne_zero (1 : K)) (by simpa using h)
+
+omit [IsDomain L] in
+/-- **The Brauer character of `K ⊗ k[Ω]`** is that of the permutation module `K[Ω]`, at every
+element, for every field extension `K` of `k`: `k` need not contain any root of unity. -/
+theorem brauerCharacter_baseChange_ofMulAction (τ' : rootsOfUnity m K ≃* rootsOfUnity m L)
+    (g : G) :
+    ((ofMulAction k G Ω).baseChange K).brauerCharacter p τ' g =
+      (ofMulAction K G Ω).brauerCharacter p τ' g :=
+  brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ' (charpoly_ofMulAction_map g).symm
+
+omit [IsDomain L] in
+/-- **The Brauer character of the scalar extension of the augmentation subrepresentation** of
+`k[Ω]` to a field extension `K` of `k` is that of the augmentation subrepresentation of `K[Ω]`,
+at every element: `k` need not contain any root of unity. -/
+theorem brauerCharacter_baseChange_augmentationSubrepresentation
+    (τ' : rootsOfUnity m K ≃* rootsOfUnity m L) (g : G) :
+    ((augmentationSubrepresentation k G Ω).toRepresentation.baseChange K).brauerCharacter p τ' g =
+      (augmentationSubrepresentation K G Ω).toRepresentation.brauerCharacter p τ' g :=
+  brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ'
+    (charpoly_augmentationSubrepresentation_map g).symm
+
+end BaseChange
+
 end Representation
