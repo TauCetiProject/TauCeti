@@ -20,17 +20,17 @@ In particular, if the target is an `I`-adically Hausdorff commutative ring `S` a
 
 Similarly, for an `S`-algebra homomorphism `ev : S⟦X⟧ →ₐ[S] B` with
 `algebraMap S B z = algebraMap S B q * ev X`, repeated truncation expresses `q ^ D * ev G` as an
-element of `S` plus `z ^ D * ev G'` (`TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul`),
+element of `S` plus `z ^ D * ev G'` (`AlgHom.exists_pow_mul_eval_eq_add_pow_mul`),
 implying that every `S`-linear endomorphism of `B` fixing `1` fixes `ev G` when `q` is a unit in `B`
-and `B` is `z`-adically Hausdorff (`TauCeti.PowerSeries.map_eval_eq_of_isUnit_of_isHausdorff`).
+and `B` is `z`-adically Hausdorff (`AlgHom.map_eval_eq_of_isUnit_of_isHausdorff`).
 
 ## Main results
 
 * `RingHom.powerSeries_sub_eq_pow_mul_shift`: truncation-tail factorization of `φ g - ψ g`.
 * `RingHom.ext_powerSeries_of_isHausdorff`: adic uniqueness of ring homomorphisms `R⟦X⟧ →+* S`.
-* `TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul`: denominator-clearing truncation of
+* `AlgHom.exists_pow_mul_eval_eq_add_pow_mul`: denominator-clearing truncation of
   `ev G` at `algebraMap S B z = algebraMap S B q * ev X`.
-* `TauCeti.PowerSeries.map_eval_eq_of_isUnit_of_isHausdorff`: every `S`-linear endomorphism of `B`
+* `AlgHom.map_eval_eq_of_isUnit_of_isHausdorff`: every `S`-linear endomorphism of `B`
   fixing `1` fixes `ev G` when `q` is a unit in `B` and `B` is `z`-adically Hausdorff.
 
 ## References
@@ -81,13 +81,13 @@ theorem ext_powerSeries_of_isHausdorff {R S : Type*} [Semiring R] [CommRing S] {
 
 end RingHom
 
-namespace TauCeti.PowerSeries
+namespace AlgHom
 
 /-- Repeated denominator-clearing truncation of `ev : S⟦X⟧ →ₐ[S] B` when
 `algebraMap S B z = algebraMap S B q * ev X`: at order `D`, `q ^ D * ev G` equals an element of
 `S` plus `z ^ D * ev G'`. -/
 theorem exists_pow_mul_eval_eq_add_pow_mul {S B : Type*} [CommSemiring S] [CommSemiring B]
-    [Algebra S B] {ev : S⟦X⟧ →ₐ[S] B} {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
+    [Algebra S B] (ev : S⟦X⟧ →ₐ[S] B) {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
     (D : ℕ) (G : S⟦X⟧) :
     ∃ (s : S) (G' : S⟦X⟧),
       algebraMap S B q ^ D * ev G = algebraMap S B s + algebraMap S B z ^ D * ev G' := by
@@ -108,14 +108,14 @@ theorem exists_pow_mul_eval_eq_add_pow_mul {S B : Type*} [CommSemiring S] [CommS
 `algebraMap S B q` is a unit in `B` and `B` is `(algebraMap S B z)`-adically Hausdorff, then every
 `S`-linear endomorphism `π : B →ₗ[S] B` with `π 1 = 1` fixes `ev G` for all `G : S⟦X⟧`. -/
 theorem map_eval_eq_of_isUnit_of_isHausdorff {S B : Type*} [CommSemiring S] [CommRing B]
-    [Algebra S B] {ev : S⟦X⟧ →ₐ[S] B} {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
+    [Algebra S B] (ev : S⟦X⟧ →ₐ[S] B) {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
     (hq : IsUnit (algebraMap S B q)) [IsHausdorff (Ideal.span {algebraMap S B z}) B]
     (π : B →ₗ[S] B) (hπ1 : π 1 = 1) (G : S⟦X⟧) :
     π (ev G) = ev G := by
   refine (IsHausdorff.eq_iff_smodEq (I := Ideal.span {algebraMap S B z})).mpr fun n ↦ ?_
   rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton]
-  obtain ⟨s, G', hs⟩ := exists_pow_mul_eval_eq_add_pow_mul hX n G
+  obtain ⟨s, G', hs⟩ := ev.exists_pow_mul_eval_eq_add_pow_mul hX n G
   have hπ_alg (a : S) : π (algebraMap S B a) = algebraMap S B a := by
     rw [Algebra.algebraMap_eq_smul_one, map_smul, hπ1]
   have hπ_lhs : π (algebraMap S B q ^ n * ev G) = algebraMap S B q ^ n * π (ev G) := by
@@ -131,4 +131,4 @@ theorem map_eval_eq_of_isUnit_of_isHausdorff {S B : Type*} [CommSemiring S] [Com
   rw [← (hq.pow n).dvd_mul_left, hdiff]
   exact dvd_mul_right _ _
 
-end TauCeti.PowerSeries
+end AlgHom

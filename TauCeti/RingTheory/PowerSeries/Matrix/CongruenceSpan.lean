@@ -13,7 +13,7 @@ import Mathlib.Tactic.LinearCombination
 # Power-Series Matrix Congruence Spans
 
 Combines denominator-clearing power-series truncation
-(`TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul`) with matrix congruence spanning
+(`AlgHom.exists_pow_mul_eval_eq_add_pow_mul`) with matrix congruence spanning
 (`AlgHom.sq_nsmul_mem_span_natCongruentSet`) for invertible matrices over `S⟦X⟧` evaluated
 along `ev : S⟦X⟧ →ₐ[S] B` with `algebraMap S B z = (q : B) * ev X`.
 
@@ -54,7 +54,7 @@ theorem pow_nsmul_mem_span_natCongruentSet_of_eval {S B : Type*} [CommRing S] [C
     q ^ (2 * D) • x ∈ Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I) := by
   have happrox (G : S⟦X⟧) : ∃ s : S, algebraMap S B s - (q ^ D) • ev G ∈ I := by
     have hX' : algebraMap S B z = algebraMap S B (q : S) * ev X := by simpa using hX
-    obtain ⟨s, G', hs⟩ := TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul hX' D G
+    obtain ⟨s, G', hs⟩ := ev.exists_pow_mul_eval_eq_add_pow_mul hX' D G
     obtain ⟨a, ha⟩ := htail G'
     refine ⟨s + a, ?_⟩
     have hs' : (q : B) ^ D * ev G = algebraMap S B s + algebraMap S B z ^ D * ev G' := by
