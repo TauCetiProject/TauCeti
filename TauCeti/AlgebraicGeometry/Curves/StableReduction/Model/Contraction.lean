@@ -65,19 +65,12 @@ theorem isPullback_genericι_comp_of_centre_subset_specialFiber (w : f ≫ g = M
   have hY := isPullback_genericFiber R K g
   -- The induced map of generic fibres is a base change of the isomorphism over the generic open.
   have h := hM.of_bot' hY
-  have ht : IsIso (h.flip.isoPullback.hom ≫ pullback.fst ι f) := inferInstance
-  rw [h.flip.isoPullback_hom_fst] at ht
-  let e := asIso (hY.lift (M.genericι ≫ f) toK (Category.assoc _ _ _ |>.trans hM.w))
-  exact hY.of_iso e.symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (by
-      symm
-      rw [Iso.symm_hom, Iso.refl_hom, Category.comp_id, Iso.inv_comp_eq]
-      exact h.w)
-    (by
-      symm
-      rw [Iso.symm_hom, Iso.refl_hom, Category.comp_id, Iso.inv_comp_eq]
-      exact (hY.lift_snd _ _ _).symm)
-    (by simp) (by simp)
+  -- So the lift into the generic fibre of `Y` is an isomorphism; `asIso` below uses this.
+  have : IsIso (hY.lift (M.genericι ≫ f) toK (Category.assoc _ _ _ |>.trans hM.w)) := by
+    rw [← h.flip.isoPullback_hom_fst]
+    infer_instance
+  exact hY.of_iso' (asIso (hY.lift (M.genericι ≫ f) toK _)) (Iso.refl _) (Iso.refl _)
+    (Iso.refl _) (by simp) (by simp) (by simp) (by simp)
 
 variable (w : f ≫ g = M.toBase)
 variable (hc : f.centre ⊆ g ⁻¹' {IsLocalRing.closedPoint R})
