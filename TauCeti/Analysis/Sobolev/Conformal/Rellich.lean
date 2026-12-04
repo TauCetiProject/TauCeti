@@ -264,25 +264,18 @@ section Peetre
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- An estimate on the jets of test sections extends to `W1p`, with a compact error term. -/
-private theorem compact_estimate [FiniteDimensional ℝ V] (hρ : IsWeight U ρ) (hp : p ≠ ∞)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (D : W1p V U ρ p →L[ℝ] F) {C : ℝ}
+/-- An estimate on the jets of test sections extends to `W1p`. -/
+private theorem norm_le_of_estimate (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)}
+    (D : W1p V U ρ p →L[ℝ] F) {C : ℝ}
     (hest : ∀ ξ : testSection V U, ‖toW1p p hρ ξ‖ ≤
-      C * (‖D (toW1p p hρ ξ)‖ + ‖restrictValue V U ρ p K (jetLp p hρ ξ)‖)) :
-    IsCompactOperator (C • (restrictValue V U ρ p K).comp (W1p V U ρ p).subtypeL) ∧
-      ∀ x, ‖x‖ ≤ C * ‖D x‖ + ‖(C • (restrictValue V U ρ p K).comp (W1p V U ρ p).subtypeL) x‖ := by
-  refine ⟨(isCompactOperator_restrictValue_comp_subtypeL hρ hp hK hKU).smul C, fun x ↦ ?_⟩
+      C * (‖D (toW1p p hρ ξ)‖ + ‖restrictValue V U ρ p K (jetLp p hρ ξ)‖)) (x : W1p V U ρ p) :
+    ‖x‖ ≤ C * (‖D x‖ + ‖(restrictValue V U ρ p K).comp (W1p V U ρ p).subtypeL x‖) := by
   set R := (restrictValue V U ρ p K).comp (W1p V U ρ p).subtypeL
   -- The estimate holds on a closed set containing the dense set of jets of test sections.
-  have hx : ‖x‖ ≤ C * (‖D x‖ + ‖R x‖) :=
-    W1p_induction p hρ (P := fun x ↦ ‖x‖ ≤ C * (‖D x‖ + ‖R x‖))
-      (isClosed_le continuous_norm (continuous_const.mul
-        ((continuous_norm.comp D.continuous).add (continuous_norm.comp R.continuous))))
-      (fun ξ ↦ by simpa [R] using hest ξ) x
-  have hCR : ‖(C • R) x‖ = |C| * ‖R x‖ := by simp [norm_smul]
-  rw [hCR]
-  calc ‖x‖ ≤ C * ‖D x‖ + C * ‖R x‖ := by linarith
-    _ ≤ C * ‖D x‖ + |C| * ‖R x‖ := by gcongr; exact le_abs_self C
+  exact W1p_induction p hρ (P := fun x ↦ ‖x‖ ≤ C * (‖D x‖ + ‖R x‖))
+    (isClosed_le continuous_norm (continuous_const.mul
+      ((continuous_norm.comp D.continuous).add (continuous_norm.comp R.continuous))))
+    (fun ξ ↦ by simpa [R] using hest ξ) x
 
 /-- **Peetre's argument on `W^{1,p}`: finite-dimensional kernel.** Let `V` be finite-dimensional,
 let `1 ≤ p < ∞`, let `K ⊆ U` be compact and let `D` be a continuous linear map on
@@ -293,18 +286,22 @@ theorem finiteDimensional_ker_of_estimate [FiniteDimensional ℝ V] (hρ : IsWei
     {C : ℝ} (hest : ∀ ξ : testSection V U, ‖toW1p p hρ ξ‖ ≤
       C * (‖D (toW1p p hρ ξ)‖ + ‖restrictValue V U ρ p K (jetLp p hρ ξ)‖)) :
     FiniteDimensional ℝ D.ker := by
-  obtain ⟨hc, hb⟩ := compact_estimate hρ hp hK hKU D hest
+  obtain ⟨_, _, hc, hb⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
+    (T := D) (isCompactOperator_restrictValue_comp_subtypeL hρ hp hK hKU)
+    (norm_le_of_estimate hρ D hest)
   exact ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate D hc hb
 
-/-- **Peetre's argument on `W^{1,p}`: closed range.** Under the estimate of
-`TauCeti.ConformalSobolev.W1p.finiteDimensional_ker_of_estimate`, in particular for
-finite-dimensional `V`, `D` has closed range. -/
+/-- **Peetre's argument on `W^{1,p}`: closed range.** Let `V` be finite-dimensional. Under the
+estimate of `TauCeti.ConformalSobolev.W1p.finiteDimensional_ker_of_estimate`, `D` has closed
+range. -/
 theorem isClosed_range_of_estimate [FiniteDimensional ℝ V] (hρ : IsWeight U ρ) (hp : p ≠ ∞)
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (D : W1p V U ρ p →L[ℝ] F) {C : ℝ}
     (hest : ∀ ξ : testSection V U, ‖toW1p p hρ ξ‖ ≤
       C * (‖D (toW1p p hρ ξ)‖ + ‖restrictValue V U ρ p K (jetLp p hρ ξ)‖)) :
     IsClosed (D.range : Set F) := by
-  obtain ⟨hc, hb⟩ := compact_estimate hρ hp hK hKU D hest
+  obtain ⟨_, _, hc, hb⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
+    (T := D) (isCompactOperator_restrictValue_comp_subtypeL hρ hp hK hKU)
+    (norm_le_of_estimate hρ D hest)
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate D hc hb
 
 end Peetre
