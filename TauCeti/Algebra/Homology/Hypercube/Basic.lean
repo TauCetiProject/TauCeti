@@ -269,6 +269,10 @@ differential. -/
 def vertexDifferential : Module.End R ((S : Finset ι) → C S) :=
   LinearMap.piMap fun S ↦ H.arrow S S
 
+/-- The vertex differential is the coordinatewise map of the diagonal arrows. -/
+theorem vertexDifferential_def : H.vertexDifferential = LinearMap.piMap fun S ↦ H.arrow S S :=
+  (rfl)
+
 @[simp]
 theorem vertexDifferential_apply (x : (S : Finset ι) → C S) (S : Finset ι) :
     H.vertexDifferential x S = H.arrow S S (x S) := by
