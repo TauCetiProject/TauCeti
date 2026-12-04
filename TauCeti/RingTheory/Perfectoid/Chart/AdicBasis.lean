@@ -52,22 +52,7 @@ namespace TauCeti.Perfectoid.Chart
 universe u
 
 variable {p : ℕ} [Fact p.Prime] {A : Type u} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
-
-/-- The image of the chart generator `⟨c.z, c.z_mem_S⟩ : c.S` in `A_inf = W(A♭)` is the
-Teichmüller lift `[c.uniformizer]`. -/
-@[simp]
-theorem algebraMap_z_S :
-    algebraMap c.S (WittVector p (PreTilt A p)) ⟨c.z, c.z_mem_S⟩ = teichmuller p c.uniformizer := by
-  simp [Algebra.algebraMap_eq_smul_one, Subring.smul_def, c.z_def]
-
-variable [IsDomain (PreTilt A p)]
-
-/-- The maximal ideal of `c.S` maps to `Ideal.span {p, [c.uniformizer]}` in `A_inf = W(A♭)`. -/
-theorem map_maximalIdeal_S :
-    (maximalIdeal c.S).map (algebraMap c.S (WittVector p (PreTilt A p))) =
-      Ideal.span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer} := by
-  rw [c.maximalIdeal_S, Ideal.map_span, Set.image_pair, map_natCast, c.algebraMap_z_S]
+  [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f) [IsDomain (PreTilt A p)]
 
 /-- `A_inf = W(A♭)` is separated for the maximal ideal `(p, z)` of the chart ring `c.S`. -/
 instance isHausdorff_maximalIdeal_S :
