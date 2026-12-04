@@ -23,8 +23,8 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
-* `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
-  injective tuple `b` is the number of entries below `b k`.
+* `Tuple.val_sort_symm_apply`: the position of an entry `b k` that occurs only once in the
+  increasing rearrangement of `b` is the number of entries below `b k`.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
 -/
@@ -67,15 +67,21 @@ theorem comp_sort_eq_orderEmbOfFin {b : Fin m → β} (hb : Function.Injective b
     b ∘ sort b = (univ.image b).orderEmbOfFin (by rw [card_image_of_injective _ hb, card_fin]) :=
   orderEmbOfFin_unique _ (fun _ ↦ mem_image_of_mem _ (mem_univ _)) (strictMono_comp_sort hb)
 
-/-- The position of the entry `b k` in the increasing rearrangement of an injective tuple `b` is
-the number of entries smaller than `b k`. -/
-theorem val_sort_symm_apply {b : Fin m → β} (hb : Function.Injective b) (k : Fin m) :
+/-- The position of an entry `b k` that occurs only once in a tuple `b`, for instance an entry of
+an injective tuple, in the increasing rearrangement of `b` is the number of entries smaller than
+`b k`. -/
+theorem val_sort_symm_apply {b : Fin m → β} {k : Fin m} (hk : ∀ i, b i = b k → i = k) :
     ((sort b).symm k : ℕ) = #{i | b i < b k} := by
-  have h := card_filter_lt_orderEmbOfFin (univ.image b)
-    (by rw [card_image_of_injective _ hb, card_fin]) ((sort b).symm k)
-  rw [← comp_sort_eq_orderEmbOfFin hb, Function.comp_apply, Equiv.apply_symm_apply,
-    filter_image, card_image_of_injective _ hb] at h
-  exact h.symm
+  set p := (sort b).symm k
+  have hp : sort b p = k := (sort b).apply_symm_apply k
+  -- The increasing rearrangement puts the entries below `b k` exactly at the positions before `p`.
+  have hlt (q : Fin m) : b (sort b q) < b k ↔ q < p := by
+    refine ⟨fun h ↦ lt_of_not_ge fun hpq ↦ h.not_ge ?_, fun hqp ↦ ?_⟩
+    · simpa [hp] using monotone_sort b hpq
+    · refine lt_of_le_of_ne (by simpa [hp] using monotone_sort b hqp.le) fun h ↦ hqp.ne ?_
+      exact (sort b).injective ((hk _ h).trans hp.symm)
+  rw [← Fin.card_Iio p]
+  exact card_equiv (sort b) fun q ↦ by simp [hlt]
 
 /-- Deleting the entry at `k` from a tuple `b` deletes the entry at `(sort b).symm k` from its
 increasing rearrangement. -/
