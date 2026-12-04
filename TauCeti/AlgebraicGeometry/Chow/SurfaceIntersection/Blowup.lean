@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.CartierTwist
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Pullback
 
+import TauCeti.AlgebraicGeometry.Blowup.Projective
 import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
@@ -43,7 +45,7 @@ open LineBundleClass
 
 noncomputable section
 
-variable {X : Scheme.{u}} [IsLocallyNoetherian X] {p : X}
+variable {X : Scheme.{u}} {p : X}
   (k : Type u) [Field k] [X.Over (Spec (.of k))]
 
 local notation "I[" p "]" => Scheme.Hom.ker (Scheme.fromSpecResidueField _ p)
@@ -54,7 +56,6 @@ local notation "eClass[" p "]" => blowupExceptionalClass I[p]
 variable [I[p].blowup.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))]
   [IsRegularLocalRing (X.presheaf.stalk p)]
 
-omit [IsLocallyNoetherian X] in
 /-- The dimension of the constant field of the exceptional projective line is the residue
 degree of the closed centre. -/
 theorem finrank_cohomology_zero_blowupExceptional
@@ -83,12 +84,8 @@ theorem finrank_cohomology_zero_blowupExceptional
     Scheme.Modules.finrank_cohomology_eq_finrank_mul htower,
     projectiveLine.finrank_cohomology_zero_trivial, mul_one, hdeg]
 
-section Projective
-
-variable [I[p].blowup.IsProjectiveOver k]
-
-omit [IsLocallyNoetherian X] [X.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))]
-  [IsRegularLocalRing (X.presheaf.stalk p)] [I[p].blowup.IsProjectiveOver k] in
+omit [X.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))]
+  [IsRegularLocalRing (X.presheaf.stalk p)] in
 private theorem intersectionNumber_exceptional_pullback (hp : IsClosed ({p} : Set X))
     (a : LineBundleClass X) :
     LineBundleClass.intersectionNumber k E[p].subschemeι (pullback π[p] a) = 0 := by
@@ -97,25 +94,34 @@ private theorem intersectionNumber_exceptional_pullback (hp : IsClosed ({p} : Se
   rw [LineBundleClass.intersectionNumber_def, pullback_comp,
     pullback_exceptionalSubschemeι_comp_blowupToBase I[p] hs, eulerDegree_one]
 
-omit [IsLocallyNoetherian X] [X.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))] in
+section Projective
+
+variable [X.IsProjectiveOver k]
+
+omit [IsRegularLocalRing (X.presheaf.stalk p)] in
+private theorem isProjectiveOver_blowup : I[p].blowup.IsProjectiveOver k := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  exact I[p].isProjectiveOver_blowup k
+
 /-- The exceptional divisor of a point blowup is orthogonal to line bundles pulled back
 from the base. -/
 theorem classIntersectionNumber_exceptional_pullback_blowupToBase
     (hp : IsClosed ({p} : Set X)) (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
     (a : LineBundleClass X) :
     classIntersectionNumber k I[p].blowup eClass[p] (pullback π[p] a) = 0 := by
+  have : I[p].blowup.IsProjectiveOver k := isProjectiveOver_blowup k
   have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
   have := hE.isIntegral_subscheme
   rw [blowupExceptionalClass_def, classIntersectionNumber_inv_mk_toInvertibleSheaf k E[p] _
     hE.topologicalKrullDim_subscheme.le, intersectionNumber_exceptional_pullback k hp]
 
-omit [IsLocallyNoetherian X] in
 /-- The exceptional divisor of the blowup of a regular closed point of dimension two
 has square minus the residue degree of the centre. -/
 theorem classIntersectionNumber_exceptional_self_blowupToBase
     (hp : IsClosed ({p} : Set X)) (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
     classIntersectionNumber k I[p].blowup eClass[p] eClass[p] =
       -((X ↘ Spec (.of k)).residueDegree p : ℤ) := by
+  have : I[p].blowup.IsProjectiveOver k := isProjectiveOver_blowup k
   have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
   have := hE.isIntegral_subscheme
   rw [blowupExceptionalClass_def, classIntersectionNumber_inv_mk_toInvertibleSheaf k E[p] _
@@ -131,6 +137,8 @@ theorem classIntersectionNumber_pointBlowup
     classIntersectionNumber k I[p].blowup (pullback π[p] a * eClass[p] ^ m)
         (pullback π[p] b * eClass[p] ^ n) =
       classIntersectionNumber k X a b - m * n * ((X ↘ Spec (.of k)).residueDegree p : ℤ) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : I[p].blowup.IsProjectiveOver k := isProjectiveOver_blowup k
   have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
   have := hE.isIntegral_subscheme
   have hdimE := hE.topologicalKrullDim_subscheme.le
@@ -161,7 +169,7 @@ theorem classIntersectionNumber_pointBlowup
   simp only [intersectionNumber_exceptional_pullback k hp, mul_zero, add_zero, zero_add]
   ring
 
-omit [IsLocallyNoetherian X] [IsRegularLocalRing (X.presheaf.stalk p)] in
+omit [IsRegularLocalRing (X.presheaf.stalk p)] in
 /-- The Picard equivalence for a point blowup of a regular surface identifies the surface pairing
 with the base pairing and a rank-one summand of square minus the residue degree. -/
 theorem classIntersectionNumber_picardPointBlowupEquiv [IsIntegral X] [IsNoetherian X]

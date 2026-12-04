@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+import TauCeti.AlgebraicGeometry.Blowup.Ample
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 
 /-!
 # Projectivity of blowups
@@ -38,6 +40,8 @@ projective locally over `X`. For affine `X` the whole blowup is projective over 
 * `AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_blowup_of_isAffine`: the blowup of an
   affine scheme along an ideal sheaf with finitely generated global ideal is projective over the
   ring of global sections.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_blowup`: the blowup of a projective
+  scheme along a proper blowup morphism is projective over the base ring.
 
 ## References
 
@@ -120,5 +124,14 @@ theorem isProjectiveOver_blowup_of_isAffine [IsAffine X]
     refine ⟨?_⟩
     rw [hrestrict, htop, morphismRestrict_ι_assoc, h, ← he, Iso.inv_hom_id_assoc]
   exact Scheme.IsProjectiveOver.of_isClosedImmersion _ e.inv
+
+/-- **The blowup of a projective scheme along a proper blowup morphism is projective.**
+In particular, this applies when the ideal sheaf is of finite type or the base scheme is
+locally Noetherian. -/
+theorem isProjectiveOver_blowup (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [X.IsProjectiveOver R] [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
+    [IsProper I.blowupToBase] : I.blowup.IsProjectiveOver R :=
+  Scheme.IsProjectiveOver.of_isRelativelyAmple R I.blowupToBase
+    (I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

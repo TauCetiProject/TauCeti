@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
-import TauCeti.AlgebraicGeometry.Blowup.Projective
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
 # Relative ampleness of the exceptional ideal
@@ -67,6 +68,12 @@ the original scheme. -/
 theorem isRelativelyAmple_comap_blowupToBase [I.sheaf.IsFiniteType] :
     (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).IsRelativelyAmple
       I.blowupToBase := by
+  have : I.sheaf.IsQuasicoherent := I.isQuasicoherent_sheaf
+  have : IsProper I.blowupToBase := I.isProper_blowupToBase fun U ↦ by
+    have := I.sheaf.finite_sections_of_isAffineOpen U.val U.property
+    exact Module.Finite.iff_fg.mp
+      (Module.Finite.equiv ((I.sheafSectionsEquiv U).trans (LinearEquiv.ofEq _ _
+        (I.sections_eq_ideal U))))
   exact I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance
 
 end AlgebraicGeometry.Scheme.IdealSheafData
