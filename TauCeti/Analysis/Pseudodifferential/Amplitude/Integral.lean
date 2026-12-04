@@ -40,7 +40,9 @@ amplitudes must have jointly continuous jets, the homogeneous terms jointly cont
 from the zero frequency, and the remainders after `N` terms, for one frequency cutoff, amplitude
 estimates independent of the parameter for every `N`. The integral is classical of order `m`,
 with homogeneous terms the integrals of the homogeneous terms
-(`TauCeti.ClassicalAmplitude.term_integral`). Its left symbol is therefore a classical symbol,
+(`TauCeti.ClassicalAmplitude.term_integral`) and remainders the integrals of the remainders
+(`TauCeti.ClassicalAmplitude.coefficient_remainder_integral`,
+`TauCeti.ClassicalAmplitude.remainder_integral`). Its left symbol is therefore a classical symbol,
 whose quantization is the average of the operators
 (`TauCeti.ClassicalAmplitude.quantizeSchwartzValue_leftSymbol_integral`) and whose principal
 symbol is the average of the restrictions `c_{y,m}(x, x, ξ)` of the leading terms to the diagonal
@@ -66,9 +68,10 @@ under the integral sign over a compact parameter space
 `Op(a) u (x) = ∫ exp(2πi ⟪ζ, x⟫) 𝓕(z ↦ a(x, z, 2πζ) u(z))(ζ) dζ`. The functions
 `z ↦ a_y(x, z, 2πζ) u(z)` vanish outside a compact set `L` independent of `y` and `ζ`, and their
 derivatives up to any order `N` are bounded by `B ⟨2πζ⟩ ^ m` with `B` independent of `y`, by the
-Leibniz rule. Integration by parts then bounds their Fourier transforms at `ζ` by
-`C ⟨ζ⟩ ^ (|m| - N)` (`TauCeti.norm_fourier_le_of_tsupport_subset`), which is integrable on
-`Y × ℝⁿ` for `N > n + |m|`. Fubini's theorem exchanges the parameter integral first with the
+Leibniz rule (`TauCeti.Amplitude.exists_norm_iteratedFDeriv_slice_apply_le`). Integration by
+parts then bounds their Fourier transforms at `ζ` by `C ⟨ζ⟩ ^ (|m| - N)`
+(`TauCeti.exists_norm_fourier_le_of_tsupport_subset`), which is integrable on `Y × ℝⁿ` for
+`N > n + |m|`. Fubini's theorem exchanges the parameter integral first with the
 Fourier transform and then with the frequency integral.
 
 ## References
@@ -189,71 +192,6 @@ theorem hasProperInputSupport_integral : (integral μ a hjets hbound).HasProperI
 
 omit [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] hjets in
 include hbound in
-/-- The derivatives of the input slices of the family are bounded by `D ⟨ξ⟩ ^ m` on a compact set
-of input positions, uniformly in the parameter. -/
-private theorem exists_norm_iteratedFDeriv_slice_le {x : CoordinateSpace n}
-    {L : Set (CoordinateSpace n)} (hL : IsCompact L) (k : ℕ) :
-    ∃ D, 0 ≤ D ∧ ∀ y, ∀ z ∈ L, ∀ ξ,
-      ‖iteratedFDeriv ℝ k (fun z ↦ (a y).coefficient (x, z, ξ)) z‖ ≤
-        D * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  choose C hC0 hC using fun r : Fin k → Fin n ↦
-    hbound ({x} ×ˢ L) (isCompact_singleton.prod hL) [] (List.ofFn r) []
-  refine ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun y z hz ξ ↦ ?_⟩
-  have hsmooth : ContDiff ℝ ∞ fun z ↦ (a y).coefficient (x, z, ξ) :=
-    (a y).contDiff_coefficient.comp (by fun_prop)
-  rw [Finset.sum_mul]
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) z).trans
-    (Finset.sum_le_sum fun r _ ↦ ?_)
-  rw [coordinateDeriv_slice_snd]
-  simpa using hC r y x z ⟨mem_singleton x, hz⟩ ξ
-
-omit [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] hjets in
-include hbound in
-/-- The derivatives of the slices `z ↦ a_y(x, z, ξ) (u z)` are bounded by `G ⟨ξ⟩ ^ m` on a compact
-set of input positions, uniformly in the parameter. -/
-private theorem exists_norm_iteratedFDeriv_slice_apply_le {x : CoordinateSpace n}
-    {L : Set (CoordinateSpace n)} (hL : IsCompact L) (u : 𝓢(CoordinateSpace n, V)) (k : ℕ) :
-    ∃ G, 0 ≤ G ∧ ∀ y, ∀ z ∈ L, ∀ ξ,
-      ‖iteratedFDeriv ℝ k (fun z ↦ (a y).coefficient (x, z, ξ) (u z)) z‖ ≤
-        G * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  choose D hD0 hD using fun l ↦ exists_norm_iteratedFDeriv_slice_le a hbound (x := x) hL l
-  set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
-  set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
-  refine ⟨‖P‖ * ∑ l ∈ range (k + 1), (k.choose l : ℝ) * D l * S (k - l),
-    mul_nonneg P.opNorm_nonneg (Finset.sum_nonneg fun l _ ↦
-      mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hD0 l)) (apply_nonneg _ _)),
-    fun y z hz ξ ↦ ?_⟩
-  have hcs : ContDiff ℝ ∞ fun z ↦ (a y).coefficient (x, z, ξ) :=
-    (a y).contDiff_coefficient.comp (by fun_prop)
-  have hP : (fun z ↦ (a y).coefficient (x, z, ξ) (u z)) =
-      fun z ↦ P ((a y).coefficient (x, z, ξ)) (u z) := funext fun z ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.id_apply]
-  rw [hP]
-  refine (P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' z (n := k) (by simp)).trans ?_
-  have hterm : ∀ l ∈ range (k + 1), (k.choose l : ℝ) *
-      ‖iteratedFDeriv ℝ l (fun z ↦ (a y).coefficient (x, z, ξ)) z‖ *
-        ‖iteratedFDeriv ℝ (k - l) u z‖ ≤
-      (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-    intro l _
-    have h3 : 0 ≤ D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := mul_nonneg (hD0 l) (by positivity)
-    have h1 := hD l y z hz ξ
-    have h2 := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u (k - l) z
-    calc (k.choose l : ℝ) * ‖iteratedFDeriv ℝ l (fun z ↦ (a y).coefficient (x, z, ξ)) z‖ *
-          ‖iteratedFDeriv ℝ (k - l) u z‖
-        ≤ (k.choose l : ℝ) * (D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) * S (k - l) := by gcongr
-      _ = _ := by ring
-  calc ‖P‖ * ∑ l ∈ range (k + 1), (k.choose l : ℝ) *
-        ‖iteratedFDeriv ℝ l (fun z ↦ (a y).coefficient (x, z, ξ)) z‖ *
-          ‖iteratedFDeriv ℝ (k - l) u z‖
-      ≤ ‖P‖ * ∑ l ∈ range (k + 1),
-          (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
-        mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) P.opNorm_nonneg
-    _ = _ := by simp only [Finset.sum_mul, mul_assoc]
-
-omit [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] hjets in
-include hbound in
 /-- If the family vanishes for input positions outside a compact set `L`, the Fourier transforms
 at `ζ` of the slices `z ↦ a_y(x, z, 2πζ) (u z)` decay like `⟨ζ⟩ ^ (-r)` for some `r > n`,
 uniformly in the parameter. -/
@@ -263,25 +201,18 @@ private theorem exists_norm_fourier_slice_apply_le {x : CoordinateSpace n}
     ∃ C r : ℝ, (Module.finrank ℝ (CoordinateSpace n) : ℝ) < r ∧ ∀ y ζ,
       ‖𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ‖ ≤
         C * (1 + ‖ζ‖ ^ 2) ^ (-r / 2) := by
-  set N : ℕ := ⌈|m|⌉₊ + n + 1
-  choose G hG0 hG using fun p ↦ exists_norm_iteratedFDeriv_slice_apply_le a hbound (x := x) hL u p
-  set B := ∑ p ∈ range (N + 1), G p
-  refine ⟨2 ^ N * B * volume.real L * (2 * π) ^ |m|, N - |m|, ?_, fun y ζ ↦ ?_⟩
-  · simp only [finrank_euclideanSpace, Fintype.card_fin, N]
-    push_cast
-    linarith [Nat.le_ceil |m|]
-  have hT : tsupport (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ⊆ L :=
-    closure_minimal (Function.support_subset_iff'.2 fun z hz ↦ by simp [hLa y z hz]) hL.isClosed
-  -- The derivatives up to order `N` are bounded by `B ⟨2πζ⟩ ^ m`.
-  refine norm_fourier_le_of_tsupport_subset
-    (((a y).contDiff_coefficient_slice_apply x _ u).of_le (by exact_mod_cast le_top))
-    hL.measure_lt_top.ne hT ζ fun p hp z ↦ ?_
-  by_cases hz : z ∈ L
-  · exact (hG p y z hz _).trans (mul_le_mul_of_nonneg_right (Finset.single_le_sum
-      (fun i _ ↦ hG0 i) (mem_range.2 (Nat.lt_succ_of_le hp))) (by positivity))
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hT (tsupport_iteratedFDeriv_subset p h)),
-      norm_zero]
-    exact mul_nonneg (Finset.sum_nonneg fun i _ ↦ hG0 i) (by positivity)
+  -- Parameter-uniform bounds on the derivatives of the slices, then of the applied slices.
+  choose C hC0 hC using fun (l : ℕ) (r : Fin l → Fin n) ↦
+    hbound ({x} ×ˢ L) (isCompact_singleton.prod hL) [] (List.ofFn r) []
+  choose G _ hG using fun p ↦ exists_norm_iteratedFDeriv_slice_apply_le (W := W) (m := m) u p
+    (D := fun l ↦ ∑ r, C l r) fun l ↦ Finset.sum_nonneg fun r _ ↦ hC0 l r
+  exact exists_norm_fourier_le_of_tsupport_subset
+    (f := fun y ζ z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z))
+    (fun y ζ ↦ (a y).contDiff_coefficient_slice_apply x _ u) hL.measure_lt_top.ne
+    (fun y ζ ↦ closure_minimal (Function.support_subset_iff'.2 fun z hz ↦ by simp [hLa y z hz])
+      hL.isClosed)
+    fun p ↦ ⟨G p, fun y ζ z hz ↦ hG p (a y) x z _ fun l _ ↦ (a y).norm_iteratedFDeriv_slice_le
+      fun r ↦ by simpa using hC l r y x z ⟨mem_singleton x, hz⟩ _⟩
 
 /-- If the family vanishes for input positions outside a compact set, the parameter integral
 commutes with the Fourier transform of the slices `z ↦ a_y(x, z, 2πζ) (u z)`. -/
@@ -528,6 +459,27 @@ theorem term_integral (j : ℕ) :
     (integral μ a hjets htjets hbound).term j =
       HomogeneousSymbol.integral μ (fun y ↦ (a y).term j) (htjets j) :=
   (rfl)
+
+/-- The remainder of the integral of classical amplitudes after `N` terms, for any frequency
+cutoff, is the integral of the remainders. -/
+theorem coefficient_remainder_integral (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
+    (p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
+    ((integral μ a hjets htjets hbound).remainder χ N).coefficient p =
+      ∫ y, ((a y).remainder χ N).coefficient p ∂μ := by
+  rw [coefficient_remainder, integral_coefficient_remainder μ a hjets htjets]
+  simp
+
+/-- The remainder of the integral of classical amplitudes after `N` terms, for any frequency
+cutoff, is the amplitude integral of the remainders, given parameter-uniform estimates on them. -/
+theorem remainder_integral (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
+    (hb : ∀ K : Set (CoordinateSpace n × CoordinateSpace n), IsCompact K →
+      ∀ α γ β : List (Fin n), ∃ C : ℝ, 0 ≤ C ∧ ∀ y : Y, ∀ x z, (x, z) ∈ K → ∀ ξ,
+        ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β) ((a y).remainder χ N).coefficient
+            (x, z, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2)) :
+    (integral μ a hjets htjets hbound).remainder χ N =
+      Amplitude.integral μ (fun y ↦ (a y).remainder χ N)
+        (continuous_iteratedFDeriv_remainder a hjets htjets χ N) hb :=
+  Amplitude.ext (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N))
 
 variable (hsupp : ∀ K : Set (CoordinateSpace n), IsCompact K →
   ∃ L : Set (CoordinateSpace n), IsCompact L ∧
