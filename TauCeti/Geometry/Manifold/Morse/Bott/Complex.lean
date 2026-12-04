@@ -102,7 +102,10 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
-  (`TauCeti.BottChainData.differential_ofBoundary_apply`).
+  (`TauCeti.BottChainData.differential_ofBoundary_apply`). More generally the Bott differential is
+  the internal boundary on a component into which every pushforward vanishes, and the boundary
+  itself when moreover its negative-normal rank is even
+  (`TauCeti.BottChainData.differential_apply_of_forall_pushforward_eq_zero_of_even`).
 * `TauCeti.BottChainData.ofDifferential`: the Bott data of a square-zero endomorphism of
   `∏_C M C` of the shape of a Bott differential, whose Bott differential it is
   (`TauCeti.BottChainData.differential_ofDifferential`).
@@ -1036,6 +1039,22 @@ theorem differential_ofBoundary_apply (rank dim : ι → ℕ) (boundary : ∀ C,
     (ofBoundary rank dim boundary hboundary).differential x D =
       (rank D : ℤ).negOnePow • boundary D (x D) := by
   simp
+
+/-- If every pushforward into `D` vanishes, the `D`-component of the Bott differential is the
+internal boundary `(-1)^λ_D ∂` of `D`. -/
+theorem differential_apply_of_forall_pushforward_eq_zero {D : ι}
+    (h : ∀ C, B.pushforward C D = 0) (x : ∀ C, M C) :
+    B.differential x D = (B.rank D : ℤ).negOnePow • B.boundary D (x D) := by
+  simp [correspondence_apply, h]
+
+/-- If every pushforward into `D` vanishes and the negative-normal rank of `D` is even, the
+`D`-component of the Bott differential is the boundary `∂` of `D`: the internal sign `(-1)^λ_D` is
+`1`. -/
+theorem differential_apply_of_forall_pushforward_eq_zero_of_even {D : ι}
+    (h : ∀ C, B.pushforward C D = 0) (heven : Even (B.rank D)) (x : ∀ C, M C) :
+    B.differential x D = B.boundary D (x D) := by
+  rw [B.differential_apply_of_forall_pushforward_eq_zero h,
+    Int.negOnePow_even _ (by exact_mod_cast heven), one_smul]
 
 end BottChainData
 

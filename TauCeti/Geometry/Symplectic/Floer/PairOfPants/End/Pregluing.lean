@@ -284,10 +284,8 @@ the positive end chart of `q` agrees with `y ↦ v(y - (2R, 0))` near every poin
 `ζ.1 > R + 1`. -/
 theorem preglueEnd_comp_positiveEndChart_eventuallyEq (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) := by
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ⟨s, t⟩ hy
-  simp only [comp_apply, Prod.mk_sub_mk, sub_zero]
-  exact preglueEnd_positiveEndChart_of_add_one_le hx hv hR hy.le t
+    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
+  preglueEndChart_comp_chart_eventuallyEq (isEndChart_positiveEndChart q) hx hv hR hζ
 
 /-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
 charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
