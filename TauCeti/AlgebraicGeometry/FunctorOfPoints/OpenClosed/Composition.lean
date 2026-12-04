@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
 import Mathlib.RingTheory.Localization.Ideal
-import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.CategoryTheory.Subfunctor.Comp
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.Localization.Away.Gluing
 
