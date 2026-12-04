@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import TauCeti.NumberTheory.LSeries.GaussianTheta.Poisson
 
@@ -102,19 +103,12 @@ theorem IsPrimitive.gaussianThetaSeries_one_div {N : ℕ} [NeZero N]
   rw [tsum_mul_left, ← gaussianTheta_def j (fun n ↦ χ⁻¹ n) t] at hP
   classical
   have hI : I ^ (if χ.Even then 0 else 1) = I ^ j.val := by
-    fin_cases j
-    · have he : χ.Even := by
-        rw [DirichletCharacter.Even, hpar]
-        simp
-      simp [he]
-    · have hodd : ¬χ.Even := fun he ↦ by
-        rw [DirichletCharacter.Even, hpar] at he
-        norm_num at he
-      simp [hodd]
+    rcases val_eq_zero_and_even_or_val_eq_one_and_odd hpar with ⟨h0, he⟩ | ⟨h1, ho⟩
+    · simp [h0, he]
+    · simp [h1, ho.not_even]
   have hsqrt : (N : ℂ) ^ (1 / 2 : ℂ) = ((√(N : ℝ) : ℝ) : ℂ) := by
     rw [ofReal_sqrt_eq_cpow (Nat.cast_nonneg N), ofReal_natCast]
-  have hnegI : (-I) ^ j.val = (I ^ j.val)⁻¹ :=
-    eq_inv_of_mul_eq_one_left (by rw [← mul_pow, neg_mul, I_mul_I, neg_neg, one_pow])
+  have hnegI : (-I) ^ j.val = (I ^ j.val)⁻¹ := by rw [← inv_I, inv_pow]
   -- The real scalars: `√(1 / (N t)) / (1 / (N t)) / N = √t / √N`.
   have hr : √(1 / ((N : ℝ) * t)) / (1 / (N * t)) / N = √t / √(N : ℝ) := by
     rw [Real.sqrt_div' _ (mul_pos hN ht).le, Real.sqrt_one, Real.sqrt_mul hN.le]
