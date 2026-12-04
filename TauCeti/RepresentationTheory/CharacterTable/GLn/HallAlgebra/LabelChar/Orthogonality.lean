@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Twist
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
+import TauCeti.Algebra.Polynomial.Coeff.Basic
+
 /-!
 # Adjoint action and orthonormality for Green's class functions `Ξ_c`
 
@@ -26,14 +28,16 @@ class functions `Ξ_c = TauCeti.HallAlgebra.labelChar T c` in `TauCeti.HallAlgeb
   `T` injective on the `(|k| - 1)`-th roots of unity, and a character `χ : MulChar k ℂ` agreeing
   with `T.thetaChar (|k| - 1) (algebraMap k K a)` on `k`, if `c(a) ≠ 0` and `c(0) ≠ 0`, then
   `∂_{1, (detChar χ)|_1} Ξ_c = 0`.
-* `TauCeti.HallAlgebra.rankInner_labelChar_mul_constOne`: if `T` is injective on `Kˣ`, every
-  irreducible factor of `c` has a root in `K`, `c(0) ≠ 0`, and `c(1) ≠ 0`, then
-  `⟨Ξ_c, A ∗ 𝟙⟩_r = ⟨Ξ_c, A⟩_r` for every `r : ℕ` and `A ∈ HallAlgebra k`.
+* `TauCeti.HallAlgebra.rankInner_labelChar_mul_constOne`: if for every irreducible factor `P` of
+  `c`, `T` is injective on the `(|k|^{deg P} - 1)`-th roots of unity and `P` has a root in `K`,
+  and `c(0) ≠ 0`, `c(1) ≠ 0`, then `⟨Ξ_c, A ∗ 𝟙⟩_r = ⟨Ξ_c, A⟩_r` for every `r : ℕ` and
+  `A ∈ HallAlgebra k`.
 * `TauCeti.HallAlgebra.rankInner_labelChar_eq_ite_normalize`,
-  `TauCeti.HallAlgebra.rankInner_labelChar`: **orthonormality of `Ξ_c`** — if `T` is injective on
-  `Kˣ`, `c, c' ∈ k[X]` have nonzero constant terms, `c` is squarefree, and every irreducible factor
-  of `c` has a root in `K`, then `⟨Ξ_c, Ξ_{c'}⟩_{deg c}` is `1` if `normalize c = normalize c'`
-  (or `c = c'` when `c, c'` are monic) and `0` otherwise.
+  `TauCeti.HallAlgebra.rankInner_labelChar`: **orthonormality of `Ξ_c`** — if for every
+  irreducible factor `P` of `c`, `T` is injective on the `(|k|^{deg P} - 1)`-th roots of unity and
+  `P` has a root in `K`, `c, c' ∈ k[X]` have nonzero constant terms, and `c` is squarefree, then
+  `⟨Ξ_c, Ξ_{c'}⟩_{deg c}` is `1` if `normalize c = normalize c'` (or `c = c'` when `c, c'` are
+  monic) and `0` otherwise.
 
 ## References
 
@@ -58,25 +62,6 @@ namespace TauCeti.HallAlgebra
 
 open TauCeti.SimilarityClass
 
-section Helpers
-
-private theorem coeff_zero_ne_zero_of_dvd {k : Type*} [Field k] {Q c : k[X]} (hdvd : Q ∣ c)
-    (hc0 : c.coeff 0 ≠ 0) : Q.coeff 0 ≠ 0 := by
-  obtain ⟨r, rfl⟩ := hdvd
-  exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
-
-private theorem injOn_of_injOn_ne_zero {K : Type*} [Field K] {T : MulChar K ℂ}
-    (hT : Set.InjOn T {x : K | x ≠ 0}) (s : Set K) : Set.InjOn T s := by
-  have hne : ∀ {x : K}, x ≠ 0 → T x ≠ 0 := fun hx ↦ (hx.isUnit.map T).ne_zero
-  intro x _ y _ hxy
-  rcases eq_or_ne x 0 with rfl | hx <;> rcases eq_or_ne y 0 with rfl | hy
-  · rfl
-  · exact absurd (MulChar.map_zero T ▸ hxy.symm) (hne hy)
-  · exact absurd (MulChar.map_zero T ▸ hxy) (hne hx)
-  · exact hT hx hy hxy
-
-end Helpers
-
 variable {k : Type*} [Field k] [Fintype k] [DecidableEq k] {K : Type*} [Field K] [Algebra k K]
   (T : MulChar K ℂ)
 
@@ -88,7 +73,7 @@ theorem mulAdjoint_greenTau_labelChar_eq_zero {P c : k[X]}
     (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0)
     (hPK : ∃ x : K, aeval x P = 0) (hc0 : c.coeff 0 ≠ 0) (hnd : ¬ P ∣ c) :
     mulAdjoint P.natDegree (greenTau T P) (labelChar T c) = 0 := by
-  have hc : c ≠ 0 := by rintro rfl; exact hc0 (by simp)
+  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
   rw [labelChar_apply_of_ne_zero T hc]
   suffices ∀ s : Multiset k[X],
       (∀ Q ∈ s, Irreducible Q ∧ Q.coeff 0 ≠ 0 ∧ normalize P ≠ normalize Q) →
@@ -162,19 +147,23 @@ theorem mulAdjoint_rankPart_detChar_labelChar_eq_zero {a : k} (ha : a ≠ 0) (χ
   exact mulAdjoint_greenTau_labelChar_eq_zero T (by simpa using hT) (irreducible_X_sub_C a)
     (by simp [ha]) ⟨algebraMap k K a, by simp⟩ hc0 (mt dvd_iff_isRoot.mp h_eval)
 
-/-- If `T` is injective on `Kˣ` and `c ∈ k[X]` has `c(0) ≠ 0`, `c(1) ≠ 0`, and every irreducible
-factor of `c` has a root in `K` (for instance, `K` algebraically closed), then
-`⟨Ξ_c, A ∗ 𝟙⟩_r = ⟨Ξ_c, A⟩_r` for every `r : ℕ` and `A ∈ HallAlgebra k`. -/
-theorem rankInner_labelChar_mul_constOne (hT : Set.InjOn T {x : K | x ≠ 0})
-    {c : k[X]} (hc0 : c.coeff 0 ≠ 0) (hc1 : c.eval 1 ≠ 0)
+/-- If `c ∈ k[X]` has `c(0) ≠ 0`, `c(1) ≠ 0`, and for every irreducible factor `P` of `c`, `T` is
+injective on `{x | x ^ (|k| ^ deg P - 1) = 1}` and `P` has a root in `K` (for instance, `T` is
+injective on `Kˣ` and `K` is algebraically closed), then `⟨Ξ_c, A ∗ 𝟙⟩_r = ⟨Ξ_c, A⟩_r` for every
+`r : ℕ` and `A ∈ HallAlgebra k`. -/
+theorem rankInner_labelChar_mul_constOne {c : k[X]}
+    (hT : ∀ P : k[X], Irreducible P → P ∣ c →
+      Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hc0 : c.coeff 0 ≠ 0) (hc1 : c.eval 1 ≠ 0)
     (hcK : ∀ P : k[X], Irreducible P → P ∣ c → ∃ x : K, aeval x P = 0) (r : ℕ)
     (A : HallAlgebra k) :
     rankInner r (labelChar T c) (A * constOne) = rankInner r (labelChar T c) A := by
-  have hc : c ≠ 0 := by rintro rfl; exact hc0 (by simp)
+  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
   rw [labelChar_apply_of_ne_zero T hc]
   -- `labelChar_apply_of_ne_zero` uses `Classical.propDecidable` inside `normalizedFactors c`,
   -- whereas the ambient section supplies `[DecidableEq k]`.
-  convert rankInner_prod_greenTau_mul_constOne T (fun P _ ↦ injOn_of_injOn_ne_zero hT _)
+  convert rankInner_prod_greenTau_mul_constOne T
+    (fun P hP ↦ hT P (irreducible_of_normalized_factor P hP) (dvd_of_mem_normalizedFactors hP))
     (fun P hP ↦ irreducible_of_normalized_factor P hP)
     (fun P hP ↦ coeff_zero_ne_zero_of_dvd (dvd_of_mem_normalizedFactors hP) hc0)
     (fun P hP h1 ↦ by
@@ -183,35 +172,35 @@ theorem rankInner_labelChar_mul_constOne (hT : Set.InjOn T {x : K | x ≠ 0})
     (fun P hP ↦ hcK P (irreducible_of_normalized_factor P hP) (dvd_of_mem_normalizedFactors hP))
     r A
 
-/-- **Orthonormality of Green's class functions `Ξ_c`.** Let `T : MulChar K ℂ` be injective on
-`Kˣ`, let `c, c' ∈ k[X]` be monic polynomials with nonzero constant terms, and assume `c` is
-squarefree and every irreducible factor of `c` has a root in `K` (for instance, `K` algebraically
-closed). Then `⟨Ξ_c, Ξ_{c'}⟩_{deg c} = 1` if `c = c'` and `0` otherwise. -/
-theorem rankInner_labelChar (hT : Set.InjOn T {x : K | x ≠ 0})
-    {c c' : k[X]} (hc_monic : c.Monic) (hc_sq : Squarefree c) (hc0 : c.coeff 0 ≠ 0)
+/-- **Orthonormality of Green's class functions `Ξ_c`.** Let `c, c' ∈ k[X]` be monic polynomials
+with nonzero constant terms, and assume `c` is squarefree and for every irreducible factor `P` of
+`c`, `T` is injective on `{x | x ^ (|k| ^ deg P - 1) = 1}` and `P` has a root in `K`. Then
+`⟨Ξ_c, Ξ_{c'}⟩_{deg c} = 1` if `c = c'` and `0` otherwise. -/
+theorem rankInner_labelChar {c c' : k[X]}
+    (hT : ∀ P : k[X], Irreducible P → P ∣ c →
+      Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hc_monic : c.Monic) (hc_sq : Squarefree c) (hc0 : c.coeff 0 ≠ 0)
     (hcK : ∀ P : k[X], Irreducible P → P ∣ c → ∃ x : K, aeval x P = 0)
     (hc'_monic : c'.Monic) (hc'0 : c'.coeff 0 ≠ 0) :
     rankInner c.natDegree (labelChar T c) (labelChar T c') = if c = c' then 1 else 0 := by
   induction h_deg : c.natDegree using Nat.strong_induction_on generalizing c c' with
   | ind n ih =>
     by_cases hn : n = 0
-    · -- Base case: `c = 1`.
-      obtain rfl : c = 1 := hc_monic.natDegree_eq_zero.mp (h_deg.trans hn)
+    · obtain rfl : c = 1 := hc_monic.natDegree_eq_zero.mp (h_deg.trans hn)
       rcases eq_or_ne c' 1 with rfl | hc'1
       · simp [hn, rankInner_zero _ _ (by simp : (ofEnd (0 : Module.End k (Fin 0 → k))).dim = 0)]
       · rw [hn, map_one, ite_eq_right (Ne.symm hc'1)]
         exact rankInner_eq_zero_of_right _ fun x hx ↦ labelChar_eq_zero_of_dim_ne T c'
           (hx.trans_ne (Ne.symm (mt hc'_monic.natDegree_eq_zero.mp hc'1)))
     · -- Inductive step: peel off a monic irreducible factor `P` of `c = P * d`.
-      obtain ⟨P, hP_mem⟩ := Multiset.exists_mem_of_ne_zero
-        ((normalizedFactors_eq_zero_iff hc_monic.ne_zero).not.mpr fun hu ↦
-          hn (h_deg.symm.trans (natDegree_eq_zero_of_isUnit hu)))
-      have hP : Irreducible P := irreducible_of_normalized_factor P hP_mem
-      have hPm : P.Monic := normalize_normalized_factor P hP_mem ▸ monic_normalize hP.ne_zero
+      obtain ⟨P, hP_mem⟩ := Multiset.exists_mem_of_ne_zero <| (normalizedFactors_eq_zero_iff
+        hc_monic.ne_zero).not.mpr fun hu ↦ hn (h_deg.symm.trans (natDegree_eq_zero_of_isUnit hu))
+      have hP := irreducible_of_normalized_factor P hP_mem
+      have hPm := normalize_normalized_factor P hP_mem ▸ monic_normalize hP.ne_zero
       obtain ⟨d, rfl⟩ := dvd_of_mem_normalizedFactors hP_mem
-      have hd_monic : d.Monic := hPm.of_mul_monic_left hc_monic
-      have hP0 : P.coeff 0 ≠ 0 := coeff_zero_ne_zero_of_dvd (dvd_mul_right P d) hc0
-      have hTP := injOn_of_injOn_ne_zero hT {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1}
+      have hd_monic := hPm.of_mul_monic_left hc_monic
+      have hP0 := coeff_zero_ne_zero_of_dvd (dvd_mul_right P d) hc0
+      have hTP := hT P hP (dvd_mul_right P d)
       -- Transfer `τ_P = Ξ_P` to the right via `∂_{deg P, τ_P}` and split on `P ∣ c'`.
       rw [← h_deg, hPm.natDegree_mul hd_monic, map_mul, labelChar_eq_greenTau T hP,
         rankInner_mul_eq_rankInner_mulAdjoint _ (fun _ hx ↦ greenTau_eq_zero_of_dim_ne T P hx)]
@@ -221,13 +210,14 @@ theorem rankInner_labelChar (hT : Set.InjOn T {x : K | x ≠ 0})
         rw [mulAdjoint_greenTau_labelChar_pow_mul T hTP hP hP0 (hcK P hP (dvd_mul_right P d))
             (coeff_zero_ne_zero_of_dvd (dvd_mul_left d' _) hc'0) hnd' m, rankInner_smul_right,
           ih _ (by have := hPm.natDegree_mul hd_monic; have := hP.natDegree_pos; omega)
-            hd_monic hc_sq.of_mul_right (coeff_zero_ne_zero_of_dvd (dvd_mul_left d P) hc0)
+            (fun Q hQ hQd ↦ hT Q hQ (hQd.mul_left P)) hd_monic hc_sq.of_mul_right
+            (coeff_zero_ne_zero_of_dvd (dvd_mul_left d P) hc0)
             (fun Q hQ hQd ↦ hcK Q hQ (hQd.mul_left P))
             ((hPm.pow m).mul ((hPm.pow _).of_mul_monic_left hc'_monic))
             (coeff_zero_ne_zero_of_dvd (mul_dvd_mul_right (pow_dvd_pow P m.le_succ) d') hc'0) rfl]
         cases m with
         | zero => simp [hP.ne_zero]
-        | succ m => -- `c = P * d` is squarefree, so `¬ P ∣ d` and both sides vanish.
+        | succ m =>
           have hne : d ≠ P ^ (m + 1) * d' := fun h ↦
             (hP.isRelPrime_iff_not_dvd.mp (squarefree_mul_iff.mp hc_sq).left)
               (h ▸ dvd_mul_of_dvd_left (dvd_pow_self P (Nat.succ_ne_zero m)) d')
@@ -235,22 +225,25 @@ theorem rankInner_labelChar (hT : Set.InjOn T {x : K | x ≠ 0})
             hne (mul_left_cancel₀ hP.ne_zero (by simpa [pow_succ', mul_assoc] using h))]
       · -- `¬ P ∣ c'`: `∂_{deg P, τ_P} Ξ_{c'} = 0` and `P * d ≠ c'`.
         rw [mulAdjoint_greenTau_labelChar_eq_zero T hTP hP hP0 (hcK P hP (dvd_mul_right P d))
-            hc'0 hPdvd, ite_eq_right (fun h : P * d = c' ↦ hPdvd (h ▸ dvd_mul_right P d))]
+            hc'0 hPdvd, ite_eq_right fun h : P * d = c' ↦ hPdvd (h ▸ dvd_mul_right P d)]
         exact rankInner_eq_zero_of_right _ fun _ _ ↦ zero_apply _
-/-- **Orthonormality of Green's class functions `Ξ_c` up to associates.** Let `T : MulChar K ℂ`
-be injective on `Kˣ`, let `c, c' ∈ k[X]` have nonzero constant terms, and assume `c` is squarefree
-and every irreducible factor of `c` has a root in `K` (for instance, `K` algebraically closed).
-Then `⟨Ξ_c, Ξ_{c'}⟩_{deg c} = 1` if `normalize c = normalize c'` and `0` otherwise. -/
-theorem rankInner_labelChar_eq_ite_normalize (hT : Set.InjOn T {x : K | x ≠ 0})
-    {c c' : k[X]} (hc_sq : Squarefree c) (hc0 : c.coeff 0 ≠ 0)
+/-- **Orthonormality of Green's class functions `Ξ_c` up to associates.** Let `c, c' ∈ k[X]` have
+nonzero constant terms, and assume `c` is squarefree and for every irreducible factor `P` of `c`,
+`T` is injective on `{x | x ^ (|k| ^ deg P - 1) = 1}` and `P` has a root in `K`. Then
+`⟨Ξ_c, Ξ_{c'}⟩_{deg c} = 1` if `normalize c = normalize c'` and `0` otherwise. -/
+theorem rankInner_labelChar_eq_ite_normalize {c c' : k[X]}
+    (hT : ∀ P : k[X], Irreducible P → P ∣ c →
+      Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hc_sq : Squarefree c) (hc0 : c.coeff 0 ≠ 0)
     (hcK : ∀ P : k[X], Irreducible P → P ∣ c → ∃ x : K, aeval x P = 0)
     (hc'0 : c'.coeff 0 ≠ 0) :
     rankInner c.natDegree (labelChar T c) (labelChar T c') =
       if normalize c = normalize c' then 1 else 0 := by
-  have hc : c ≠ 0 := by rintro rfl; exact hc0 (by simp)
-  have hc' : c' ≠ 0 := by rintro rfl; exact hc'0 (by simp)
+  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
+  have hc' : c' ≠ 0 := ne_zero_of_coeff_ne_zero hc'0
   rw [← natDegree_normalize (p := c), ← labelChar_normalize T c, ← labelChar_normalize T c']
-  exact rankInner_labelChar T hT (monic_normalize hc)
+  exact rankInner_labelChar T
+    (fun P hP hPd ↦ hT P hP (hPd.trans (associated_normalize c).symm.dvd)) (monic_normalize hc)
     (fun x hx ↦ hc_sq x (hx.trans (associated_normalize c).symm.dvd))
     (coeff_zero_ne_zero_of_dvd (associated_normalize c).symm.dvd hc0)
     (fun P hP hPd ↦ hcK P hP (hPd.trans (associated_normalize c).symm.dvd))

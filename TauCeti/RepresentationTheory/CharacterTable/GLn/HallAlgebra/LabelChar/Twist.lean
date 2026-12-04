@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenT
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -92,7 +93,7 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
     {c : k[X]} (hc0 : c.coeff 0 ≠ 0) (hcK : (c.map (algebraMap k K)).Splits) :
     labelChar T (c.scaleRoots (a : k)) = χ.detTwist (labelChar T c) := by
   classical
-  have hc : c ≠ 0 := fun h ↦ hc0 (by simp [h])
+  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
   obtain ⟨u, hu⟩ := prod_normalizedFactors hc
   have hunit : ∀ v : k[X], IsUnit v → labelChar T v = 1 := fun v hv ↦ by
     obtain ⟨r, hr, rfl⟩ := Polynomial.isUnit_iff.mp hv
@@ -101,10 +102,7 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
       labelChar T (P.scaleRoots (a : k)) = χ.detTwist (labelChar T P) := fun P hP ↦ by
     have hP_irred : Irreducible P := irreducible_of_normalized_factor P hP
     have hP_dvd : P ∣ c := dvd_of_mem_normalizedFactors hP
-    have hP0 : P.coeff 0 ≠ 0 := by
-      obtain ⟨Q, rfl⟩ := hP_dvd
-      intro h0
-      exact hc0 (by simp [h0])
+    have hP0 : P.coeff 0 ≠ 0 := coeff_zero_ne_zero_of_dvd hP_dvd hc0
     have hP_splits : (P.map (algebraMap k K)).Splits :=
       hcK.of_dvd (Polynomial.map_ne_zero hc) (Polynomial.map_dvd _ hP_dvd)
     have hP_deg : (P.map (algebraMap k K)).degree ≠ 0 := by
