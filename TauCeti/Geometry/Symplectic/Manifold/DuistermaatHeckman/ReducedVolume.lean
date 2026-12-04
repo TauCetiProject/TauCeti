@@ -16,11 +16,13 @@ Let a compact Lie group `G` act smoothly on a manifold `M`, preserving a closed 
 `G`-invariant moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, as
 for a Hamiltonian torus action. Suppose that `μ` is proper, read in a basis `b` of `𝔤`, and let `U`
 be a convex set of values over which every point is a regular point of `μ`, such as a chamber of
-regular values of a torus moment map. Fix `c₀ ∈ U` and a presentation `i₀ : P₀ → M` of the level
-`μ⁻¹(c₀)` on which `G` acts freely and properly, so that the reduced space `B₀ = P₀ ⧸ G` is a
-compact manifold, oriented by `o` in dimension `2 n`, with reduced form `ω₀`. Let `A` be a
-connection form of the principal bundle `P₀ → B₀`, and let `F₁, …, F_r` be closed two-forms on `B₀`
-whose pullbacks to `P₀` are the components `⟨b_i^*, F_A⟩` of its curvature in the basis `b`.
+regular values of a torus moment map. Fix `c₀ ∈ U`, and assume that `c - c₀` is fixed by the
+coadjoint action of `G` for every `c ∈ U` (automatic for a torus). Fix a presentation
+`i₀ : P₀ → M` of the level `μ⁻¹(c₀)` on which `G` acts freely and properly, so that the reduced
+space `B₀ = P₀ ⧸ G` is a compact manifold, oriented by `o` in dimension `2 n`, with reduced form
+`ω₀`. Let `A` be a connection form of the principal bundle `P₀ → B₀`, and let `F₁, …, F_r` be
+closed two-forms on `B₀` whose pullbacks to `P₀` are the components `⟨b_i^*, F_A⟩` of its
+curvature in the basis `b`.
 
 The Duistermaat–Heckman variation
 (`TauCeti.SmoothTwoForm.IsMomentMap.equivOfDiffeomorph_mk_eq_add_of_isConnectionForm`) identifies,
