@@ -28,6 +28,8 @@ say that it preserves products, the unit ideal, the zero ideal and inverses.
 
 ## Main results
 
+* `TauCeti.NumberField.IsCMField.ringEquivOfRingEquiv_ringOfIntegersComplexConj`: complex
+  conjugation of `𝓞 K` extends to complex conjugation of `K`.
 * `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_spanSingleton`: the principal
   fractional ideal `(a)` is sent to `(conj a)`.
 * `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_conjugateFractionalIdeal`:
@@ -54,6 +56,17 @@ open _root_.NumberField.IsCMField
 
 variable (K : Type*) [Field K] [NumberField K] [IsCMField K]
 
+/-- Complex conjugation of `𝓞 K`, extended to its fraction field `K`, is complex conjugation of
+`K`. -/
+@[simp]
+theorem ringEquivOfRingEquiv_ringOfIntegersComplexConj :
+    IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K)
+      (ringOfIntegersComplexConj K).toRingEquiv = (complexConj K).toRingEquiv := by
+  have h : (ringOfIntegersComplexConj K).toRingEquiv =
+      RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv :=
+    RingEquiv.ext fun _ ↦ RingOfIntegers.ext (by simp)
+  rw [h, RingOfIntegers.ringEquivOfRingEquiv_mapRingEquiv]
+
 /-- Complex conjugation of the fractional ideals of a CM field `K`: the transport of fractional
 ideals of `𝓞 K` in `K` along complex conjugation of `𝓞 K`. It sends `B` to
 `{conj x | x ∈ B}` (`TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff`). -/
@@ -68,11 +81,8 @@ variable {K}
 theorem conjugateFractionalIdeal_spanSingleton (a : K) :
     conjugateFractionalIdeal K (spanSingleton (𝓞 K)⁰ a) =
       spanSingleton (𝓞 K)⁰ (complexConj K a) := by
-  have h : (ringOfIntegersComplexConj K).toRingEquiv =
-      RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv :=
-    RingEquiv.ext fun _ ↦ RingOfIntegers.ext (by simp)
-  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_spanSingleton, h,
-    RingOfIntegers.ringEquivOfRingEquiv_mapRingEquiv, AlgEquiv.coe_toRingEquiv]
+  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_spanSingleton,
+    ringEquivOfRingEquiv_ringOfIntegersComplexConj, AlgEquiv.coe_toRingEquiv]
 
 /-- Conjugation of fractional ideals is an involution. -/
 @[simp]
@@ -95,19 +105,20 @@ theorem conjugateFractionalIdeal_symm :
 @[simp]
 theorem conjugateFractionalIdeal_le_conjugateFractionalIdeal_iff
     {I J : FractionalIdeal (𝓞 K)⁰ K} :
-    conjugateFractionalIdeal K I ≤ conjugateFractionalIdeal K J ↔ I ≤ J := by
-  -- `I ≤ J` means `I + J = J`, which an injective additive map preserves and reflects.
-  rw [← sup_eq_right, ← sup_eq_right (a := I), sup_eq_add, sup_eq_add, ← map_add,
-    (conjugateFractionalIdeal K).injective.eq_iff]
+    conjugateFractionalIdeal K I ≤ conjugateFractionalIdeal K J ↔ I ≤ J :=
+  ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff
 
 /-- An element lies in the conjugate of a fractional ideal `B` if and only if its conjugate lies
 in `B`. -/
 @[simp]
 theorem mem_conjugateFractionalIdeal_iff {B : FractionalIdeal (𝓞 K)⁰ K} {x : K} :
     x ∈ conjugateFractionalIdeal K B ↔ complexConj K x ∈ B := by
-  rw [← spanSingleton_le_iff_mem, ← spanSingleton_le_iff_mem,
-    ← conjugateFractionalIdeal_le_conjugateFractionalIdeal_iff,
-    conjugateFractionalIdeal_spanSingleton, conjugateFractionalIdeal_conjugateFractionalIdeal]
+  -- Conjugation is an involution, so the inverse of its extension to `K` is conjugation.
+  have hx : (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K)
+      (ringOfIntegersComplexConj K).toRingEquiv).symm x = complexConj K x := by
+    rw [RingEquiv.symm_apply_eq, ringEquivOfRingEquiv_ringOfIntegersComplexConj,
+      AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
+  rw [conjugateFractionalIdeal, mem_ringEquivOfRingEquiv_iff, hx]
 
 /-- On integral ideals, conjugation of fractional ideals is the image under complex conjugation
 of the ring of integers. -/
