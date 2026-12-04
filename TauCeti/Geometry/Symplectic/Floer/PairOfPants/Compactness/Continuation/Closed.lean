@@ -144,18 +144,10 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation {n : ℕ∞
     {L : P → Puncture → ℝ} (hL : ContDiff ℝ (n + 1) L) (w : ℂ) (α : M) :
     ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
         pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x w))
-      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) := by
-  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I))
-      (n + 1)
-      (fun p : (P × (ℝ × ℝ)) × M ↦ (L p.1.1, (equivRealProdCLM.symm p.1.2, p.2))) :=
-    ((hL.comp contDiff_fst).contMDiff.comp contMDiff_fst).prodMk
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)
-  exact hω.contDiffOn_hamiltonianVectorFieldInChartAt
-    (U := univ ×ˢ thricePuncturedSphereReal) (fun p hp x ↦
-    ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L p.1)
-      ⟨equivRealProdCLM.symm p.2, hp.2⟩ x).comp (p, x) hg.contMDiffAt).clm_apply
-        contMDiffAt_const) α
+      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (U := univ ×ˢ thricePuncturedSphereReal)
+    (fun _ hp x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
+      hL.contDiffAt hp.2 x w) α
 
 omit [I.Boundaryless] [FiniteDimensional ℝ P] in
 /-- Over a compact set `D` of pairs `(p, z)` of a parameter and a point of `S = ℂ ∖ {0, 1}`, the
@@ -174,17 +166,11 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le
       ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦
         pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y Complex.I)
           x)‖ ≤ L' := by
-  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I)) 1
-      (fun p : (P × (ℝ × ℝ)) × M ↦ (L p.1.1, (equivRealProdCLM.symm p.1.2, p.2))) :=
-    ((hL.comp contDiff_fst).contMDiff.comp contMDiff_fst).prodMk
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)
   have hb (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
     (f := fun (q : P × (ℝ × ℝ)) y ↦
       pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y w)
-    fun q hq x ↦ ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L q.1)
-      ⟨equivRealProdCLM.symm q.2, hDS q hq⟩ x).comp (q, x) hg.contMDiffAt).clm_apply
-        contMDiffAt_const
+    fun q hq x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
+      hL.contDiffAt (hDS q hq) x w
   obtain ⟨b₁, hb₁⟩ := hb 1
   obtain ⟨b₂, hb₂⟩ := hb Complex.I
   exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
