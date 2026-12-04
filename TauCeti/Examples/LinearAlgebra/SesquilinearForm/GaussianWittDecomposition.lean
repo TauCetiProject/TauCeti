@@ -13,52 +13,48 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.D
 
 Over `E = ℚ(i)`, modelled as `QuadraticAlgebra ℚ (-1) 0` with its conjugation, and `F = ℚ`:
 
-* the norm of `x = a + bi` is `N(x) = star x * x = a² + b²`, so `N(i) = 1` and `-1` is not a norm
-  from `ℚ(i)`;
+* the norm of `x = a + bi` is `N(x) = a² + b²` (`QuadraticAlgebra.norm`), so `N(i) = 1` and `-1`
+  is not a norm from `ℚ(i)`;
 * the plane `⟨1, 1⟩` (form `star x₀ * y₀ + star x₁ * y₁`) is anisotropic, because
   `N(x₀) + N(x₁) = 0` forces `x₀ = x₁ = 0`, so its Witt index is `0`;
-* the plane `⟨1, -1⟩` is the hyperbolic plane, of Witt index `1`.
+* the plane `⟨1, -1⟩` has Witt index `1`, since it is equivalent to the hyperbolic plane.
 -/
 
 public section
 
 open TauCeti SignedHermitianSpace
 
+/-- `ℚ(i)` is a field: `-1` is not a rational square. -/
+local instance TauCeti.GaussianWittExamples.instFactNotIsSquareNegOne :
+    Fact (¬ IsSquare (-1 : ℚ)) :=
+  ⟨not_isSquare_of_neg (by norm_num)⟩
+
 namespace TauCeti.GaussianWittExamples
 
 /-- The Gaussian rationals `ℚ(i)`. -/
 abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 
-/-- `ℚ(i)` is a field: `-1` is not a rational square. -/
-instance instFactNegOneNotSq : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
-  ⟨fun r h ↦ by nlinarith [sq_nonneg r]⟩
-
-/-- The norm `star x * x` of `x = a + bi` has real part `a² + b²`. -/
-theorem re_star_mul_self (x : E) : (star x * x).re = x.re ^ 2 + x.im ^ 2 := by
-  simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.re_star, QuadraticAlgebra.im_star]
-  ring
-
 /-- `N(i) = 1`. -/
-theorem star_mul_self_i : star (⟨0, 1⟩ : E) * ⟨0, 1⟩ = 1 := by
-  ext <;> simp
+theorem norm_i : QuadraticAlgebra.norm (⟨0, 1⟩ : E) = 1 := by
+  simp [QuadraticAlgebra.norm_def]
 
 /-- `-1` is not a norm from `ℚ(i)`. -/
-theorem star_mul_self_ne_neg_one (x : E) : star x * x ≠ -1 := by
-  intro h
-  have h' := congrArg QuadraticAlgebra.re h
-  rw [re_star_mul_self] at h'
-  simp only [QuadraticAlgebra.re_neg, QuadraticAlgebra.re_one] at h'
+theorem norm_ne_neg_one (x : E) : QuadraticAlgebra.norm x ≠ -1 := by
+  rw [QuadraticAlgebra.norm_def]
   nlinarith [sq_nonneg x.re, sq_nonneg x.im]
 
 /-- If `N(x) + N(y) = 0` in `ℚ(i)` then `x = y = 0`. -/
 theorem eq_zero_of_star_mul_self_add_eq_zero {x y : E} (h : star x * x + star y * y = 0) :
     x = 0 ∧ y = 0 := by
-  have h' := congrArg QuadraticAlgebra.re h
-  rw [QuadraticAlgebra.re_add, re_star_mul_self, re_star_mul_self, QuadraticAlgebra.re_zero] at h'
-  have h0 : x.re = 0 ∧ x.im = 0 ∧ y.re = 0 ∧ y.im = 0 := by
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith [sq_nonneg x.re, sq_nonneg x.im, sq_nonneg y.re,
-      sq_nonneg y.im]
-  exact ⟨QuadraticAlgebra.ext h0.1 h0.2.1, QuadraticAlgebra.ext h0.2.2.1 h0.2.2.2⟩
+  have hnn (z : E) : 0 ≤ QuadraticAlgebra.norm z := by
+    rw [QuadraticAlgebra.norm_def]
+    nlinarith [sq_nonneg z.re, sq_nonneg z.im]
+  rw [mul_comm (star x), mul_comm (star y), ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
+    ← QuadraticAlgebra.algebraMap_norm_eq_mul_star, ← map_add,
+    map_eq_zero_iff _ (algebraMap ℚ E).injective] at h
+  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg (hnn x) (hnn y)).1 h
+  exact ⟨QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hx,
+    QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hy⟩
 
 /-- The conjugation of `ℚ(i)` is nontrivial. -/
 theorem exists_starRingEnd_ne : ∃ z : E, starRingEnd E z ≠ z :=
@@ -86,7 +82,8 @@ theorem anisotropic_planeOneOne : planeOneOne.Anisotropic := by
 theorem wittIndex_planeOneOne : planeOneOne.wittIndex = 0 :=
   (wittIndex_eq_zero_iff exists_starRingEnd_ne).2 anisotropic_planeOneOne
 
-/-- **`⟨1, -1⟩` is the hyperbolic plane over `ℚ(i)`**, of Witt index `1`. -/
+/-- **`⟨1, -1⟩` has Witt index `1` over `ℚ(i)`**, being equivalent to the hyperbolic plane by
+`equivalent_hyperbolic_diagonal`. -/
 theorem wittIndex_planeOneNegOne :
     (diagonal (starRingEnd E) 1 ![1, -1] (fun i ↦ by fin_cases i <;> simp)
       (fun i ↦ by fin_cases i <;> simp)).wittIndex = 1 := by
