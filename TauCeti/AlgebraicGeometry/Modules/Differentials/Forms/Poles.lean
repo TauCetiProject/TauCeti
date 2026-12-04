@@ -22,7 +22,7 @@ This specializes the Cartier-denominator construction in
 (Apache-2.0).
 -/
 
-public section
+public noncomputable section
 
 open CategoryTheory
 open TauCeti.AlgebraicGeometry (InvertibleSheaf LineBundleClass differentialForms
@@ -35,25 +35,43 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] {I : X.IdealSheafData}
 
+/-- The rational top form on `X` over `Spec R` with pole divisor given by an effective
+Cartier ideal `I`, associated to an isomorphism `e : I.sheaf ≅ Ωⁿ_{X/R}`. As an abbreviation
+for `IsEffectiveCartier.rationalSection`, the nonvanishing, pole-clearing, regularity, and
+local frame lemmas (`rationalSection_ne_zero`,
+`mem_sections_iff_exists_germ_eq_smul_rationalSection`, `rationalSection_mem_range_germ_iff`,
+`rationalSection_eq_inv_smul_germ_sectionMk`, and `bijective_smul_hom_app_sectionMk`) apply
+directly. -/
+abbrev rationalTopForm (hI : I.IsEffectiveCartier) {R : Type u} [CommRing R]
+    {f : X ⟶ Spec (.of R)} {n : ℕ} (e : I.sheaf ≅ differentialForms R f n) :
+    (differentialForms R f n).presheaf.stalk (genericPoint X) :=
+  hI.rationalSection e
+
 /-- An effective anticanonical divisor on a smooth integral scheme determines a nonzero
 rational top form with precisely that pole divisor. On an affine open where the divisor has
 equation `a`, multiplying the form by `a` yields a regular frame of the top differential
-sheaf. The existence statement leaves the normalization of the form free. -/
+sheaf. The existence statement leaves the normalization of the form free; when an explicit
+isomorphism `e : I.sheaf ≅ Ωⁿ_{X/R}` is given, use `rationalTopForm`. -/
 theorem exists_rationalTopForm (hI : I.IsEffectiveCartier) (R : Type u) [CommRing R]
     [X.Over (Spec (.of R))] (n : ℕ) [SmoothOfRelativeDimension n (X ↘ Spec (.of R))]
     (hK : LineBundleClass.mk hI.toInvertibleSheaf =
       LineBundleClass.mk (⟨differentialForms R (X ↘ Spec (.of R)) n,
         isInvertible_differentialForms R X n⟩ : InvertibleSheaf X)) :
-    let K := differentialForms R (X ↘ Spec (.of R)) n
-    ∃ ω : K.presheaf.stalk (genericPoint X), ω ≠ 0 ∧
+    ∃ ω : (differentialForms R (X ↘ Spec (.of R)) n).presheaf.stalk (genericPoint X),
+      ω ≠ 0 ∧
       ∀ (U : X.affineOpens) [Nonempty U.val] {a : Γ(X, U)}, a ≠ 0 →
         I.ideal U = Ideal.span {a} →
-        ∃ s : Γ(K, U), (Function.Bijective fun r : Γ(X, U) ↦ r • s) ∧
+        ∃ s : Γ(differentialForms R (X ↘ Spec (.of R)) n, U),
+          (Function.Bijective fun r : Γ(X, U) ↦ r • s) ∧
           ω = (X.germToFunctionField U.val a)⁻¹ •
-            K.presheaf.germ U.val (genericPoint X) (genericPoint_mem U.val) s := by
+            (differentialForms R (X ↘ Spec (.of R)) n).presheaf.germ U.val
+              (genericPoint X) (genericPoint_mem U.val) s := by
   obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp hK
   rw [hI.toInvertibleSheaf_obj] at e
-  exact ⟨hI.rationalSection e, hI.rationalSection_ne_zero e,
-    fun U _ _ ha hIa ↦ hI.exists_generator_rationalSection_eq_inv_smul_germ e U ha hIa⟩
+  exact ⟨hI.rationalTopForm e, hI.rationalSection_ne_zero e,
+    fun U _ _ ha hIa ↦ ⟨_,
+      I.bijective_smul_hom_app_sectionMk e U (IsSMulRegular.of_ne_zero ha) hIa,
+      hI.rationalSection_eq_inv_smul_germ_sectionMk e U.val ha
+        (I.mem_sections_of_ideal_eq_span hIa)⟩⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier

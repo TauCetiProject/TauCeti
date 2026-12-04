@@ -78,6 +78,7 @@ lemma mem_sections_iff {U : X.Opens} {s : Γ(X, U)} :
 
 /-- The unit function belongs to an ideal sheaf on an open exactly when the open misses its
 support. -/
+@[simp]
 theorem one_mem_sections_iff_le_support_compl (U : X.Opens) :
     (1 : Γ(X, U)) ∈ I.sections U ↔ U ≤ I.support.compl := by
   rw [I.mem_sections_iff, map_one]
