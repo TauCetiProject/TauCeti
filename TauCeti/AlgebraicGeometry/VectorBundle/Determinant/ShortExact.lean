@@ -106,16 +106,13 @@ private def tensorWedge (E : FixedRank X n) (G : FixedRank X r) {U : X.Opens}
     Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U) :=
   tmulRight D[n,E.obj.obj] (wedgeSection w) (wedgeSection v)
 
-private lemma map_wedgeSection {A : X.Modules} {U V : X.Opens} (j : V ⟶ U)
-    {d : ℕ} (v : Fin d → Γ(A, U)) :
-    D[d,A].presheaf.map j.op (wedgeSection v) = wedgeSection (A.presheaf.map j.op ∘ v) :=
-  A.exteriorPowerSections_restrict_mk j d v
-
 private lemma map_tensorWedge {U V : X.Opens} (j : V ⟶ U) (v : Fin n → Γ(E.obj.obj, U))
     (w : Fin r → Γ(G.obj.obj, U)) :
     (D[n,E.obj.obj] ⊗ D[r,G.obj.obj]).presheaf.map j.op (tensorWedge E G v w) =
       tensorWedge E G (E.obj.obj.presheaf.map j.op ∘ v) (G.obj.obj.presheaf.map j.op ∘ w) := by
-  simp only [tensorWedge, map_tmulRight, map_wedgeSection]
+  simp only [tensorWedge, map_tmulRight]
+  simp only [wedgeSection, exteriorPowerSections_restrict_mk]
+  rfl
 
 /-- On an affine open, the sections of `⋀ⁿ E ⊗ ⋀ʳ G` are the tensor product of the exterior powers
 of the sections. -/
@@ -215,14 +212,17 @@ private lemma equivOnFrame_restrict {U : X.Opens} {V : FrameOpens E G} (j : V.va
     equivOnFrame h V
         ((D[n,E.obj.obj] ⊗ D[r,G.obj.obj]).presheaf.map j.op (tensorWedge E G v (g.app U ∘ z))) =
       D[n + r,M].presheaf.map j.op (wedgeSection (Fin.append (f.app U ∘ v) z)) := by
-  rw [map_tensorWedge, map_wedgeSection]
+  rw [map_tensorWedge]
+  simp only [wedgeSection, exteriorPowerSections_restrict_mk]
   have hg : G.obj.obj.presheaf.map j.op ∘ (g.app U ∘ z) =
       g.app V.val ∘ (M.presheaf.map j.op ∘ z) :=
     funext fun i ↦ (Hom.naturality_apply g j (z i)).symm
   have hf : f.app V.val ∘ (E.obj.obj.presheaf.map j.op ∘ v) =
       M.presheaf.map j.op ∘ (f.app U ∘ v) :=
     funext fun i ↦ Hom.naturality_apply f j (v i)
-  rw [hg, equivOnFrame_apply, Fin.comp_append, hf]
+  rw [hg, equivOnFrame_apply]
+  erw [Fin.comp_append, hf]
+  rfl
 
 private lemma equivOnFrame_naturality {U V : FrameOpens E G} (j : V.val ⟶ U.val)
     (s : Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U.val)) :

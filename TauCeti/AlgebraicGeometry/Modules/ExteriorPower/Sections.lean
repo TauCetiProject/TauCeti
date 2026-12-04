@@ -20,10 +20,10 @@ defining identification `SheafOfModules.exteriorPowerIso`, is a `Γ(X, U)`-linea
 `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)`
 
 on every open `U`, sending a wedge of sections of `M` to the corresponding section of the exterior
-power sheaf. It commutes with restriction, and for quasi-coherent `M` it is bijective on every
-affine open `U`, since the restrictions of the sectionwise exterior powers from `U` to its basic
-opens are localizations (`Scheme.Modules.isLocalizedModule_exteriorPower_map_basicOpen`). This is
-the exterior counterpart of `Scheme.Modules.symmetricPowerSectionsIso`.
+power sheaf. It is natural in `M` and commutes with restriction. For quasi-coherent `M` it is
+bijective on every affine open `U`, since the restrictions from `U` to basic opens are localizations
+(`Scheme.Modules.isLocalizedModule_exteriorPower_map_basicOpen`). This is the exterior counterpart
+of `Scheme.Modules.symmetricPowerSectionsIso`.
 
 ## Main declarations
 
@@ -65,6 +65,29 @@ def exteriorPowerSections (U : X.Opens) (n : ℕ) :
       ((PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) n).obj M.val)).app' (op U) ≫
     (sectionsFunctor U).map (SheafOfModules.exteriorPowerIso n M).inv
 
+private lemma exteriorPowerSections_mk (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) :
+    M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m) =
+      M.exteriorPowerMk (R := X.sheaf) (op U) m :=
+  (SheafOfModules.exteriorPowerMk_def (R := X.sheaf) M (op U) m).symm
+
+/-- The exterior-power sections comparison intertwines the exterior power of the map on sections
+with the map on sections of the exterior power of a sheaf morphism. -/
+@[reassoc]
+lemma exteriorPowerSections_naturality {N : X.Modules} (φ : M ⟶ N) (U : X.Opens) (n : ℕ) :
+    ModuleCat.exteriorPower.map ((sectionsFunctor U).map φ) n ≫ N.exteriorPowerSections U n =
+      M.exteriorPowerSections U n ≫
+        (sectionsFunctor U).map ((SheafOfModules.exteriorPower X.sheaf n).map φ) := by
+  apply ModuleCat.exteriorPower.hom_ext
+  refine AlternatingMap.ext fun m ↦ ?_
+  -- Write the evaluation of the two composites explicitly so `map_mk` sees the wedge.
+  change N.exteriorPowerSections U n
+      (ModuleCat.exteriorPower.map ((sectionsFunctor U).map φ) n (ModuleCat.exteriorPower.mk m)) =
+    (sectionsFunctor U).map ((SheafOfModules.exteriorPower X.sheaf n).map φ)
+      (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m))
+  rw [ModuleCat.exteriorPower.map_mk]
+  erw [N.exteriorPowerSections_mk U, M.exteriorPowerSections_mk U]
+  exact (SheafOfModules.exteriorPower_map_val_app_mk n φ (op U) m).symm
+
 /-- **Sections of exterior powers over affine opens.** For a quasi-coherent `M` and an affine open
 `U`, the map `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)` is bijective. -/
 theorem bijective_exteriorPowerSections [M.IsQuasicoherent] (hU : IsAffineOpen U) (n : ℕ) :
@@ -92,19 +115,12 @@ lemma exteriorPowerSectionsEquiv_apply [M.IsQuasicoherent] (hU : IsAffineOpen U)
 
 /-- Restriction to a smaller open sends the section of `⋀ⁿ M` determined by a wedge of sections
 `m₁ ∧ ⋯ ∧ mₙ` to the section determined by the wedge of the restrictions. -/
+@[simp]
 theorem exteriorPowerSections_restrict_mk (i : V ⟶ U) (n : ℕ) (m : Fin n → Γ(M, U)) :
-    ((SheafOfModules.exteriorPower X.sheaf n).obj M).val.map i.op
+    (presheaf (X := X) ((SheafOfModules.exteriorPower X.sheaf n).obj M)).map i.op
         (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) =
-      M.exteriorPowerSections V n
-        (ModuleCat.exteriorPower.mk (fun j ↦ M.val.map i.op (m j))) := by
-  simp only [exteriorPowerSections]
-  -- naturality of `exteriorPowerIso.inv`, then of the sheafification unit, then the restriction
-  -- of a wedge in the sectionwise exterior power
-  erw [← PresheafOfModules.naturality_apply (SheafOfModules.exteriorPowerIso n M).inv.val,
-    ← PresheafOfModules.naturality_apply
-      ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-        ((PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) n).obj M.val)),
-    PresheafOfModulesOfCommRing.exteriorPower_obj_map_mk]
-  rfl
+      M.exteriorPowerSections V n (ModuleCat.exteriorPower.mk (M.presheaf.map i.op ∘ m)) := by
+  erw [M.exteriorPowerSections_mk U, M.exteriorPowerSections_mk V]
+  exact SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf) M i.op m
 
 end AlgebraicGeometry.Scheme.Modules
