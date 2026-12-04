@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorPower.Basic
-public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
-import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
@@ -101,19 +99,19 @@ private theorem exists_factorization_fin_succ [Flat R M] {n : ℕ}
   let eF := PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ Fin k → R)
   let eM := PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ M)
   let s : Fin k → ⨂[R]^n (Fin k → R) := TensorProduct.piScalarRight R R _ (Fin k) (eF.symm t)
-  have ht_eq : t = eF (∑ i : Fin k, s i ⊗ₜ[R] Pi.single i (1 : R)) := by
+  have ht_eq : t = PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ Fin k → R)
+      (∑ i : Fin k, s i ⊗ₜ[R] Pi.single i (1 : R)) := by
     apply eF.symm.injective
     apply (TensorProduct.piScalarRight R R _ (Fin k)).injective
     ext i
-    simp [s, Pi.single_apply]
+    simp [s, eF, Pi.single_apply]
   -- Apply the equational criterion for vanishing to obtain a first factorization `f = f₁ ∘ g₁`.
   have hsum : ∑ i : Fin k,
       PiTensorProduct.map (fun _ : Fin n ↦ f) (s i) ⊗ₜ[R] f (Pi.single i (1 : R)) = 0 := by
     apply eM.injective
     have hmap := PiTensorProduct.map_finSnocEquiv R (fun _ : Fin (n + 1) ↦ f)
       (∑ i : Fin k, s i ⊗ₜ[R] Pi.single i (1 : R))
-    rw [show PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ Fin k → R) _ = t from ht_eq.symm,
-      ht] at hmap
+    rw [← ht_eq, ht] at hmap
     simpa only [eM, map_sum, TensorProduct.map_tmul, map_zero] using hmap.symm
   obtain ⟨l, a, y, hay, has⟩ :=
     TensorProduct.vanishesTrivially_of_sum_tmul_eq_zero_of_rTensor_injective R
@@ -140,7 +138,7 @@ private theorem exists_factorization_fin_succ [Flat R M] {n : ℕ}
   have hg := LinearMap.congr_fun
     (PiTensorProduct.map_comp (fun _ : Fin (n + 1) ↦ g₂) (fun _ : Fin (n + 1) ↦ g₁)) t
   rw [hg, LinearMap.comp_apply, ht_eq]
-  dsimp only [eF, g₁]
+  dsimp only [g₁]
   rw [PiTensorProduct.map_finSnocEquiv, tensorMap_sum_tmul_single,
     PiTensorProduct.map_finSnocEquiv, map_sum, Finset.sum_eq_zero]
   · exact map_zero _

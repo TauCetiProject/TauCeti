@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Padics.Distribution.Dilation
 public import TauCeti.NumberTheory.Padics.Distribution.Residue
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
 import TauCeti.Data.ZMod.MulCastHom
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The operator `ψ` on locally analytic distributions on `ℤ_p`

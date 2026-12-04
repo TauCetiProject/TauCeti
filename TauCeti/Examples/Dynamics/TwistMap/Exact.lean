@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.TwistMap.Exact
-public import TauCeti.Dynamics.TwistMap.OpenStrip
+public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 public import Mathlib.MeasureTheory.Group.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip
+public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip.Basic
 
 /-!
 # Checks for exact maps of the strip

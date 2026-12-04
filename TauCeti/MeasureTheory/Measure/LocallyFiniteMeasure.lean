@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -14,8 +15,9 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 A locally finite measure on a topological space `S` is a measure that is finite on every compact
 set. Random measures and point processes on a locally compact Polish space take values in the
 type `TauCeti.LocallyFiniteMeasure S` of such measures, as in Kallenberg and Last–Penrose; this
-file sets up the type, its coercion to `Measure S` and its additive structure (superposition),
-and does the same for the marked measures below.
+file sets up the type, its coercion to `Measure S`, its additive structure (superposition) and
+its measurable structure (inherited from measure evaluation), and does the same, apart from the
+measurable structure, for the marked measures below.
 
 A marked locally finite measure on `S × E` is a measure whose projection to `S` is finite on
 compact sets, so the marks in `E` need no topology. On an `R1Space` with measurable open sets
@@ -110,6 +112,20 @@ theorem toMeasure_nsmul (n : ℕ) (μ : LocallyFiniteMeasure S) :
 /-- Locally finite measures form an additive commutative monoid under superposition. -/
 instance : AddCommMonoid (LocallyFiniteMeasure S) :=
   toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
+/-- Locally finite measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (LocallyFiniteMeasure S) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of measures finite on compact sets is tested on its measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → LocallyFiniteMeasure S} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
+  measurable_comap_iff
+
+/-- Forgetting finiteness on compact sets is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure : Measurable (fun μ : LocallyFiniteMeasure S ↦ (μ : Measure S)) :=
+  comap_measurable toMeasure
 
 end LocallyFiniteMeasure
 

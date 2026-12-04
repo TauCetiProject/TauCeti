@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.TensorPower.Flat
 
@@ -71,6 +72,12 @@ by vectors of that submodule does not change the product.
   exterior powers.
 * `exteriorPower.exists_finite_mem_range_map`: every element of an exterior power comes from
   the exterior power of a finitely generated submodule.
+* `exteriorPower.range_map_le_range_map` and `exteriorPower.exists_mem_range_map_of_directed`:
+  the range of an induced map grows with the range of the linear map, so every element of an
+  exterior power comes from one member of a directed family of maps whose ranges cover the module.
+* `exteriorPower.exists_map_subtype_eq_of_directed`: for a directed family of subgroups covering a
+  commutative group, every element of an exterior power of the group comes from an exterior power
+  of one of the subgroups.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
@@ -392,6 +399,57 @@ theorem exists_finite_mem_range_map {n : ℕ} (X : ⋀[R]^n M) :
   | smul r x _ hx =>
     obtain ⟨W, hW, x₀, rfl⟩ := hx
     exact ⟨W, hW, r • x₀, map_smul _ _ _⟩
+
+/-- The range of the map induced on `n`th exterior powers grows with the range of the linear map:
+if `range f ≤ range g`, then `range (⋀ⁿ f) ≤ range (⋀ⁿ g)`. -/
+theorem range_map_le_range_map {n : ℕ} {P : Type*} [AddCommGroup P] [Module R P]
+    {f : M →ₗ[R] N} {g : P →ₗ[R] N} (h : LinearMap.range f ≤ LinearMap.range g) :
+    LinearMap.range (map n f) ≤ LinearMap.range (map n g) := by
+  rw [LinearMap.range_eq_map, ← ιMulti_span, Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  choose u hu using fun i ↦ h (LinearMap.mem_range_self f (v i))
+  refine LinearMap.mem_range.2 ⟨ιMulti R n u, ?_⟩
+  rw [map_apply_ιMulti, map_apply_ιMulti]
+  exact congrArg (ιMulti R n) (funext hu)
+
+/-- If the ranges of a directed family of linear maps `fᵢ : Mᵢ →ₗ[R] N` cover `N`, then every
+element of `⋀ⁿ N` comes from `⋀ⁿ Mᵢ` for some `i`. -/
+theorem exists_mem_range_map_of_directed {n : ℕ} {ι : Type*} [Nonempty ι] {M' : ι → Type*}
+    [∀ i, AddCommGroup (M' i)] [∀ i, Module R (M' i)] {f : ∀ i, M' i →ₗ[R] N}
+    (hf : Directed (· ≤ ·) fun i ↦ LinearMap.range (f i))
+    (htop : ⨆ i, LinearMap.range (f i) = ⊤) (x : ⋀[R]^n N) :
+    ∃ i, x ∈ LinearMap.range (map n (f i)) := by
+  have hR : Directed (· ≤ ·) fun i ↦ LinearMap.range (map n (f i)) :=
+    fun i j ↦ (hf i j).imp fun _ hk ↦ ⟨range_map_le_range_map hk.1, range_map_le_range_map hk.2⟩
+  refine (Submodule.mem_iSup_of_directed _ hR).1 ?_
+  suffices h : ⨆ i, LinearMap.range (map n (f i)) = ⊤ from h ▸ Submodule.mem_top
+  rw [eq_top_iff, ← ιMulti_span, Submodule.span_le]
+  rintro _ ⟨v, rfl⟩
+  -- the finitely many factors of `v` all lie in the range of a single `f j`
+  choose i hi using fun k ↦
+    (Submodule.mem_iSup_of_directed _ hf).1 (htop ▸ Submodule.mem_top (x := v k))
+  obtain ⟨j, hj⟩ := hf.finite_le i
+  choose u hu using fun k ↦ hj k (hi k)
+  refine Submodule.mem_iSup_of_mem j (LinearMap.mem_range.2 ⟨ιMulti R n u, ?_⟩)
+  rw [map_apply_ιMulti]
+  exact congrArg (ιMulti R n) (funext hu)
+
+/-- If `S` is a directed family of subgroups of a commutative group `A` whose union is `A`, then
+every element of `⋀ⁿ A`, for `A` viewed as a `ℤ`-module, comes from `⋀ⁿ (S i)` for some `i`. -/
+theorem exists_map_subtype_eq_of_directed {n : ℕ} {A : Type*} [CommGroup A] {ι : Type*}
+    [Nonempty ι] {S : ι → Subgroup A} (hS : Directed (· ≤ ·) S) (hA : ⨆ i, S i = ⊤)
+    (x : ⋀[ℤ]^n (Additive A)) :
+    ∃ i y, map n (S i).subtype.toAdditive.toIntLinearMap y = x := by
+  have hmono {i j : ι} (hij : S i ≤ S j) :
+      LinearMap.range (S i).subtype.toAdditive.toIntLinearMap ≤
+        LinearMap.range (S j).subtype.toAdditive.toIntLinearMap := by
+    rw [← Subgroup.toIntLinearMap_subtype_comp_inclusion _ _ hij]
+    exact LinearMap.range_comp_le_range _ _
+  refine exists_mem_range_map_of_directed
+    (fun i j ↦ (hS i j).imp fun _ hk ↦ ⟨hmono hk.1, hmono hk.2⟩) (eq_top_iff.2 fun a _ ↦ ?_) x
+  have ha : a.toMul ∈ ⨆ i, S i := hA ▸ Subgroup.mem_top a.toMul
+  obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hS).1 ha
+  exact Submodule.mem_iSup_of_mem i ⟨Additive.ofMul ⟨a.toMul, hi⟩, by simp⟩
 
 /-- Scaling a linear map by `c` scales the induced map on the `n`th exterior power by `c ^ n`. -/
 @[simp] theorem map_smul_eq_pow_smul (n : ℕ) (c : R) (f : M →ₗ[R] N) :

@@ -10,29 +10,89 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 
 /-!
-# Heisenberg elements of the floor unipotent subgroups
+# The Heisenberg groups of the floors of the split unitary group
 
 Let `R` be a commutative star ring with a fixed element `τ` satisfying `τ + star τ = 1` (for
 example `τ = 1 / 2` when `2` is invertible), and let `h(v, w) = star v ⬝ᵥ splitGram ϱ T *ᵥ w` be
-the hermitian form defined by `TauCeti.splitGram ϱ T` for a hermitian middle block `T`. For a floor
-`a : Fin ϱ`, a vector `v` with `v (e*_a) = 0`, and a skew-adjoint scalar `β` (`star β = -β`), the
-choice of `τ` makes `β - τ * h(v, v)` admissible for every skew-adjoint `β`, so the Siegel
-transformation `ν_a(v, β) = S(e_a, v, β - τ * h(v, v))` (`TauCeti.floorHeisenbergElement`) lies in
-`Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`.
+the hermitian form defined by `TauCeti.splitGram ϱ T` for a hermitian middle block `T`, on the
+basis `e₀, …, e_{ϱ-1}, (middle), e*₀, …, e*_{ϱ-1}`. Write `V_l` for the span of the basis vectors of
+floor at least `l`, `w(e*_a)` for the entry of a vector `w` at `e*_a`, and `H_l`, `𝒩_{<l}`, `𝒩_l`,
+`Q_l`, `U`, `H` and `S` for the subgroups of the unitary group defined in
+`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic` and
+`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor`.
 
-These Heisenberg elements lie in the floor unipotent subgroup
-`𝒩_a = TauCeti.floorUnipotent ϱ T a` when `v` vanishes on floors `< a`. We prove their vector
-action (`TauCeti.floorHeisenbergElement_mulVec`,
-`TauCeti.floorHeisenbergElement_mulVec_single_eStar`), matrix entries
-(`TauCeti.floorHeisenbergElement_apply`), identity, multiplication, and inverse laws
-(`TauCeti.floorHeisenbergElement_zero`, `TauCeti.floorHeisenbergElement_mul_floorHeisenbergElement`,
-`TauCeti.floorHeisenbergElement_inv`), and membership in `TauCeti.floorUnipotent ϱ T a`
-(`TauCeti.floorHeisenbergElement_mem_floorUnipotent`).
+For a floor `a : Fin ϱ`, a vector `v` with `v (e*_a) = 0`, and a skew-adjoint scalar `β`
+(`star β = -β`), the choice of `τ` makes `β - τ * h(v, v)` admissible for every skew-adjoint `β`,
+so the Siegel transformation `ν_a(v, β) = S(e_a, v, β - τ * h(v, v))`
+(`TauCeti.floorHeisenbergElement`) lies in `Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`. It is
+the isometry `w ↦ w + w(e*_a) v + ((β - τ h(v, v)) w(e*_a) - h(v, w)) e_a`. This file shows that
+these elements make up the floor group `𝒩_a = TauCeti.floorUnipotent ϱ T a`, and that the floor
+groups factor `𝒩_{<j}`, the unipotent Bessel group `U` and the Bessel subgroup `S`:
+
+* `ν_a(v, β) ∈ 𝒩_a` when `v ∈ V_{a+1}`, and every element of `𝒩_a` is some such `ν_a(v, β)`,
+  with unique parameters;
+* `ν_a(0, 0) = 1`, `ν_a(v, β) ν_a(v', β') = ν_a(v + v', β + β' + τ h(v', v) - star (τ h(v', v)))`
+  and the inverse formula;
+* `u ↦ u e*_a` is a bijection from `𝒩_a` onto the vectors `y ∈ V_a` with `h(y, y) = 0` and
+  `h(e_a, y) = 1`;
+* every `u ∈ 𝒩_{<j}` is a product `u₀ u₁ ⋯ u_{j-1}` with `u_l ∈ 𝒩_l` and unique factors; in
+  particular `U = 𝒩₀ ⋯ 𝒩_{ϱ-1}` with unique factors;
+* `S = U H`.
+
+The split form need not be invertible. Only the parametrisation by `β` needs `τ`: the structural
+results use the Siegel transformations `S(e_a, v, c)` with `c + star c + h(v, v) = 0`, which lie in
+`𝒩_a` as well. These factorisations are the induction along the floors on which the big cell of
+the unitary group and the invariant measures on `U` are built; that `S` normalises `U⁰` is
+`TauCeti.besselS_le_normalizer_besselU0`.
+
+## Main definitions
+
+* `TauCeti.floorHeisenbergElement`: the Heisenberg element `ν_a(v, β)`.
+
+## Main results
+
+* `TauCeti.floorHeisenbergElement_mulVec`, `TauCeti.floorHeisenbergElement_mulVec_single_eStar`,
+  `TauCeti.floorHeisenbergElement_apply`: the action and the entries of `ν_a(v, β)`.
+* `TauCeti.floorHeisenbergElement_zero`,
+  `TauCeti.floorHeisenbergElement_mul_floorHeisenbergElement`,
+  `TauCeti.floorHeisenbergElement_inv`: the group law in the parameters;
+  `TauCeti.floorHeisenbergElement_inj`: the parameters are unique when `v (e_a) = 0`.
+* `TauCeti.siegelTransvection_single_inl_mulVec`,
+  `TauCeti.siegelTransvection_single_inl_mulVec_single_eStar`,
+  `TauCeti.siegelTransvection_single_inl_apply`,
+  `TauCeti.siegelTransvection_single_inl_mem_floorUnipotent`: the action and the entries of the
+  Siegel transformation `S(e_a, v, c)`, which lies in `𝒩_a` when `v` vanishes on the floors below
+  `a` and at `e*_a`.
+* `TauCeti.floorHeisenbergElement_mem_floorUnipotent`,
+  `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement`: `𝒩_a` is the set of the
+  `ν_a(v, β)` with `v ∈ V_{a+1}`.
+* `TauCeti.bijOn_mulVec_eStar_floorUnipotent`: `u ↦ u e*_a` maps `𝒩_a` bijectively onto the
+  isotropic `y ∈ V_a` with `h(e_a, y) = 1`.
+* `TauCeti.exists_mem_floorFixingSubgroup_mul_mem_floorUnipotent`,
+  `TauCeti.exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow`: an element of `Q_j` is `γ ν`
+  with `γ ∈ H_j` and `ν ∈ 𝒩_{<j}`, obtained by peeling off one floor at a time.
+* `TauCeti.existsUnique_prod_ofFn_of_mem_unipotentBelow`,
+  `TauCeti.existsUnique_prod_ofFn_of_mem_besselU`: `𝒩_{<j} = 𝒩₀ ⋯ 𝒩_{j-1}` and
+  `U = 𝒩₀ ⋯ 𝒩_{ϱ-1}`, with unique factors.
+* `TauCeti.mem_besselS_iff_exists_mul`: `S = U H`.
 
 ## References
 
-* lsernau/grh-lean (`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0),
-  `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`: `New.Floors.TraceOne.heisenbergElem`.
+The definition of `ν_a(v, β)` and the plan of the proofs follow the Lean project grh-lean
+(https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`
+(declarations `New.Floors.TraceOne.heisenbergElem`, `New.Floors.FloorGroups.heisenbergElem_mulVec`,
+`New.Floors.FloorGroups.heisenbergElem_mem_floorUnipotent`,
+`New.Floors.FloorGroups.exists_heisenbergElem_mulVec_eq`,
+`New.Floors.FloorGroups.exists_eq_heisenbergElem_of_mem`,
+`New.Floors.FloorGroups.bijOn_mulVec_eStar`,
+`New.Floors.FloorGroups.exists_heisenbergElem_mem_floorGroup`,
+`New.Floors.FloorGroups.exists_floorGroup_mul_floorUnipotent`,
+`New.Floors.FloorGroups.exists_floorGroup_mul_unipotentBelow`,
+`New.Floors.FloorGroups.existsUnique_prod_of_mem_unipotentBelow`,
+`New.Floors.FloorGroups.existsUnique_prod_of_mem_besselU`, `New.mem_besselS`).
+* M. Eichler, *Quadratische Formen und orthogonale Gruppen*, Grundlehren der mathematischen
+  Wissenschaften 63, Springer (1952), for Eichler transformations.
 -/
 
 public section
@@ -40,6 +100,53 @@ public section
 open Matrix
 
 namespace TauCeti
+
+/-! ### The Siegel transformations `S(e_a, v, c)` -/
+
+section SiegelAction
+
+variable {R μ : Type*} [CommRing R] [StarRing R] [Fintype μ] [DecidableEq μ]
+  {ϱ : ℕ} {T : Matrix μ μ R} {a : Fin ϱ}
+
+/-- The Siegel transformation `S(e_a, v, c)` of the split form sends `w` to
+`w + w(e*_a) v + (c w(e*_a) - h(v, w)) e_a`. -/
+theorem siegelTransvection_single_inl_mulVec (v : SplitIndex ϱ μ → R) (c : R)
+    (w : SplitIndex ϱ μ → R) :
+    (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) v c *ᵥ w =
+      w + w (.inr (.inr a)) • v +
+        (c * w (.inr (.inr a)) - star v ⬝ᵥ splitGram ϱ T *ᵥ w) • Pi.single (.inl a) 1 := by
+  rw [siegelTransvection_mulVec, starRingEnd_comp_eq_star, starRingEnd_comp_eq_star,
+    star_single_inl_dotProduct_splitGram_mulVec]
+  module
+
+/-- The Siegel transformation `S(e_a, v, c)` of the split form sends `e*_a` to
+`e*_a + v + (c - star v(e_a)) e_a`. -/
+theorem siegelTransvection_single_inl_mulVec_single_eStar (v : SplitIndex ϱ μ → R) (c : R) :
+    (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) v c *ᵥ
+        Pi.single (.inr (.inr a)) 1 =
+      Pi.single (.inr (.inr a)) 1 + v + (c - star (v (.inl a))) • Pi.single (.inl a) 1 := by
+  rw [siegelTransvection_single_inl_mulVec, Pi.single_eq_same, one_smul, mul_one,
+    dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_eStar, Pi.star_apply]
+
+/-- The entry `(i, j)` of the Siegel transformation `S(e_a, v, c)` of the split form is
+`δ_{ij} + δ_{e*_a, j} (v_i + c δ_{i, e_a}) - (star v J)_j δ_{i, e_a}`, where `J` is the Gram
+matrix of the split form. -/
+theorem siegelTransvection_single_inl_apply (v : SplitIndex ϱ μ → R) (c : R)
+    (i j : SplitIndex ϱ μ) :
+    (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) v c i j =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i j +
+        (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inr (.inr a)) j *
+          (v i + c * (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i (.inl a)) -
+        (star v ᵥ* splitGram ϱ T) j *
+          (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i (.inl a) := by
+  have h := congrFun (siegelTransvection_single_inl_mulVec (T := T) (a := a) v c (Pi.single j 1)) i
+  rw [mulVec_single_one, col_apply] at h
+  rw [h, dotProduct_mulVec (star v) _ (Pi.single j 1), dotProduct_single_one]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
+  rw [Matrix.one_apply, Matrix.one_apply, Matrix.one_apply]
+  ring
+
+end SiegelAction
 
 section SplitIndex
 
@@ -72,11 +179,8 @@ theorem floorHeisenbergElement_mulVec (hT : T.IsHermitian) {τ : R} (hτ : τ + 
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ w =
       w + w (.inr (.inr a)) • v + ((β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) * w (.inr (.inr a)) -
         star v ⬝ᵥ splitGram ϱ T *ᵥ w) • Pi.single (.inl a) 1 := by
-  rw [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection, siegelTransvection_mulVec,
-    starRingEnd_comp_eq_star, starRingEnd_comp_eq_star, one_mul,
-    star_single_inl_dotProduct_splitGram_mulVec, smul_add, smul_smul,
-    mul_comm (w (.inr (.inr a)))]
-  module
+  rw [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection,
+    siegelTransvection_single_inl_mulVec]
 
 /-- Action of `TauCeti.floorHeisenbergElement` on the basis vector `e*_a`. -/
 theorem floorHeisenbergElement_mulVec_single_eStar (hT : T.IsHermitian) {τ : R}
@@ -86,9 +190,8 @@ theorem floorHeisenbergElement_mulVec_single_eStar (hT : T.IsHermitian) {τ : R}
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ Pi.single (.inr (.inr a)) 1 =
       Pi.single (.inr (.inr a)) 1 + v +
         (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v) - star (v (.inl a))) • Pi.single (.inl a) 1 := by
-  rw [floorHeisenbergElement_mulVec, Pi.single_eq_same, one_smul, mul_one,
-    ← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm (Pi.single (.inr (.inr a)) 1) v,
-    star_single_eStar_dotProduct_splitGram_mulVec]
+  rw [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection,
+    siegelTransvection_single_inl_mulVec_single_eStar]
 
 /-- Explicit matrix entries of `TauCeti.floorHeisenbergElement`. -/
 theorem floorHeisenbergElement_apply (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
@@ -162,7 +265,151 @@ theorem floorHeisenbergElement_inv (hT : T.IsHermitian) {τ : R} (hτ : τ + sta
   · simp only [star_neg, neg_dotProduct, mul_neg, star_neg]
     abel
 
+/-- **The parameters of a floor Heisenberg element are unique** when `v` and `v'` vanish at `e_a`:
+`ν_a(v, β) = ν_a(v', β')` exactly when `v = v'` and `β = β'`. -/
+@[simp]
+theorem floorHeisenbergElement_inj (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1) (a : Fin ϱ)
+    {v v' : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0) (hv' : v' (.inr (.inr a)) = 0)
+    (hva : v (.inl a) = 0) (hva' : v' (.inl a) = 0) {β β' : R} (hβ : star β = -β)
+    (hβ' : star β' = -β') :
+    floorHeisenbergElement hT hτ a hv hβ = floorHeisenbergElement hT hτ a hv' hβ' ↔
+      v = v' ∧ β = β' := by
+  refine ⟨fun h ↦ ?_, fun ⟨hvv, hββ⟩ ↦ by subst hvv hββ; rfl⟩
+  -- Compare the images of `e*_a`: `v` is their part off `e*_a` and `e_a`, and `β - τ h(v, v)`
+  -- their entry at `e_a`.
+  have he := floorHeisenbergElement_mulVec_single_eStar hT hτ a hv hβ
+  rw [h, floorHeisenbergElement_mulVec_single_eStar, hva, hva', star_zero, sub_zero,
+    sub_zero] at he
+  obtain rfl : v = v' := by
+    ext i
+    by_cases hi : i = .inl a
+    · rw [hi, hva, hva']
+    · simpa [Pi.single_apply, hi] using (congrFun he i).symm
+  have hea := congrFun he (.inl a)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
+    Pi.single_eq_of_ne (show (.inl a : SplitIndex ϱ μ) ≠ .inr (.inr a) by simp), hva, add_zero,
+    zero_add, mul_one, sub_left_inj] at hea
+  exact ⟨rfl, hea.symm⟩
+
 end SplitIndex
+
+/-! ### The Siegel transformations `S(e_a, v, c)` in `𝒩_a` -/
+
+section Siegel
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {a : Fin ϱ}
+
+/-- **The Siegel transformation `S(e_a, v, c)` lies in `𝒩_a`** for a vector `v` vanishing on the
+floors below `a` (and at `e*_a`, as `h(e_a, v) = v(e*_a) = 0`). -/
+theorem siegelTransvection_single_inl_mem_floorUnipotent (hJ : (splitGram ϱ T).IsHermitian)
+    (hx : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ
+      splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = 0) {v : BesselIndex ϱ κ → R}
+    (hxv : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ v = 0) {c : R}
+    (hc : c + star c + star v ⬝ᵥ splitGram ϱ T *ᵥ v = 0) (hv : ∀ i, besselFloor i < a → v i = 0) :
+    unitaryGroupOf.siegelTransvection hJ hx hxv hc ∈ floorUnipotent ϱ T a := by
+  have hva : v (.inr (.inr a)) = 0 := by rwa [star_single_inl_dotProduct_splitGram_mulVec] at hxv
+  -- The entries of `v` at the `e*_b`, `b ≤ a`, vanish.
+  have hv_le {b : Fin ϱ} (hb : b ≤ a) : v (.inr (.inr b)) = 0 :=
+    (eq_or_lt_of_le hb).elim (by rintro rfl; exact hva) fun hb ↦ hv _ (by simpa using hb)
+  -- The entries of `star v J` vanish on the floors at most `a`, except at `e*_a`.
+  have hvJ {j : BesselIndex ϱ κ} (hj : besselFloor j ≤ a) (hja : j ≠ .inr (.inr a)) :
+      (star v ᵥ* splitGram ϱ T) j = 0 := by
+    rcases j with b | (k | ⟨⟩) | b
+    · rw [vecMul_splitGram_apply_inl, Pi.star_apply, hv_le (by simpa using hj), star_zero]
+    · simp at hj; omega
+    · simp at hj; omega
+    · have hb : b < a := lt_of_le_of_ne (by simpa using hj) fun h ↦ hja (by rw [h])
+      rw [vecMul_splitGram_apply_eStar, Pi.star_apply, hv _ (by simpa using hb), star_zero]
+  refine mem_floorUnipotent.2 ⟨(mem_floorFixingSubgroup ϱ T).2 fun i j hj ↦ ?_,
+    mem_unipotentBelow.2 fun i j hij ↦ ?_⟩
+  · have hj' : (.inr (.inr a) : BesselIndex ϱ κ) ≠ j := by rintro rfl; simp at hj
+    rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_single_inl_apply,
+      one_apply_ne hj', hvJ hj.le hj'.symm]
+    ring
+  · rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_single_inl_apply]
+    by_cases hj : j = .inr (.inr a)
+    · -- The column `e*_a` has level `2ϱ - a`, so the row `i` is some `e*_b` with `b ≤ a`.
+      subst hj
+      obtain ⟨b, rfl⟩ : ∃ b : Fin ϱ, i = .inr (.inr b) := by
+        rcases i with b | (k | ⟨⟩) | b
+        on_goal 4 => exact ⟨b, rfl⟩
+        all_goals
+          simp only [besselFloor_inl, besselFloor_x, besselFloor_z, besselFloor_eStar,
+            splitLevel_inl, splitLevel_middle, splitLevel_eStar] at hij
+          split_ifs at hij <;> omega
+      have hb : b ≤ a := by
+        simp only [besselFloor_eStar, splitLevel_eStar] at hij
+        rw [Fin.le_iff_val_le_val]
+        split_ifs at hij <;> omega
+      rw [hv_le hb, one_apply_ne (by simp : (.inr (.inr b) : BesselIndex ϱ κ) ≠ .inl a)]
+      ring
+    · rw [one_apply_ne (Ne.symm hj)]
+      by_cases hi : i = .inl a
+      · -- The row `e_a` has level `a`, so the column `j` has floor at most `a`.
+        subst hi
+        have hj' : besselFloor j ≤ a := by
+          rcases j with b | (k | ⟨⟩) | b <;>
+            simp only [besselFloor_inl, besselFloor_x, besselFloor_z, besselFloor_eStar,
+              splitLevel_inl, splitLevel_middle, splitLevel_eStar] at hij ⊢ <;>
+            split_ifs at hij <;> omega
+        rw [hvJ hj' hj]
+        ring
+      · rw [one_apply_ne hi]
+        ring
+
+/-- An isotropic vector `y` supported on the floors at least `a` with `h(e_a, y) = 1` is the
+image of `e*_a` under the Siegel transformation `S(e_a, v, y(e_a))`, where `v` is the part of `y`
+on the floors above `a`, and `y(e_a) + star y(e_a) + h(v, v) = 0`. -/
+theorem exists_siegelTransvection_single_inl_mulVec_eStar_eq (hT : T.IsHermitian)
+    {y : BesselIndex ϱ κ → R} (h₀ : ∀ j, besselFloor j < a → y j = 0)
+    (h₁ : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ y = 1)
+    (h₂ : star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0) :
+    ∃ v : BesselIndex ϱ κ → R, (∀ i, besselFloor i ≤ a → v i = 0) ∧
+      y (.inl a) + star (y (.inl a)) + star v ⬝ᵥ splitGram ϱ T *ᵥ v = 0 ∧
+      (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) v (y (.inl a)) *ᵥ
+        Pi.single (.inr (.inr a)) 1 = y := by
+  rw [star_single_inl_dotProduct_splitGram_mulVec] at h₁
+  -- Write `y = x + v` with `x = e*_a + y(e_a) e_a` on the floor `a` and `v` on the floors above.
+  set x : BesselIndex ϱ κ → R :=
+    Pi.single (.inr (.inr a)) 1 + y (.inl a) • Pi.single (.inl a) 1 with hx_def
+  have hx (i : BesselIndex ϱ κ) (hi : (a : ℕ) < besselFloor i) : x i = 0 := by
+    have h₁ : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
+    have h₂ : i ≠ .inl a := by rintro rfl; simp at hi
+    simp [x, h₁, h₂]
+  have hv (i : BesselIndex ϱ κ) (hi : besselFloor i ≤ a) : (y - x) i = 0 := by
+    rcases lt_or_eq_of_le hi with hi | hi
+    · have h₁ : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
+      have h₂ : i ≠ .inl a := by rintro rfl; simp at hi
+      simp [x, h₀ i hi, h₁, h₂]
+    · rcases i with b | (k | ⟨⟩) | b
+      · obtain rfl : b = a := Fin.ext (by simpa using hi)
+        simp [x]
+      · simp only [besselFloor_x] at hi
+        omega
+      · simp only [besselFloor_z] at hi
+        omega
+      · obtain rfl : b = a := Fin.ext (by simpa using hi)
+        simp [x, h₁]
+  set v := y - x
+  have hy : y = x + v := (add_sub_cancel x y).symm
+  clear_value v x
+  -- Isotropy of `y` gives `y(e_a) + star y(e_a) + h(v, v) = 0`, as `v` is orthogonal to `x`.
+  have hvx : star v ⬝ᵥ splitGram ϱ T *ᵥ x = 0 :=
+    star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor T a.is_lt hv hx
+  have hxv : star x ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
+    rw [← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm, hvx, star_zero]
+  have hxx : star x ⬝ᵥ splitGram ϱ T *ᵥ x = y (.inl a) + star (y (.inl a)) := by
+    simp [hx_def, splitGram_mulVec_apply_inl, splitGram_mulVec_apply_eStar]
+  refine ⟨v, hv, ?_, ?_⟩
+  · rw [← h₂, ← hxx, hy]
+    simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add, hxv, hvx]
+    ring
+  · rw [siegelTransvection_single_inl_mulVec_single_eStar, hv _ (by simp), star_zero, sub_zero]
+    conv_rhs => rw [hy, hx_def]
+    module
+
+end Siegel
 
 section FloorUnipotent
 
@@ -174,47 +421,200 @@ vanishes on floors `< a` (as well as at `e*_a`). -/
 theorem floorHeisenbergElement_mem_floorUnipotent (hT : T.IsHermitian) {τ : R}
     (hτ : τ + star τ = 1) (a : Fin ϱ) {v : BesselIndex ϱ κ → R} (hv : v (.inr (.inr a)) = 0)
     (hv_lt : ∀ i, besselFloor i < a → v i = 0) {β : R} (hβ : star β = -β) :
-    floorHeisenbergElement hT hτ a hv hβ ∈ floorUnipotent ϱ T a := by
-  have hv_le (c : Fin ϱ) (hc : (c : ℕ) ≤ a) : v (.inr (.inr c)) = 0 := by
-    rcases eq_or_lt_of_le hc with h | h
-    · rw [Fin.ext h, hv]
-    · exact hv_lt _ (by simpa only [besselFloor_eStar] using h)
-  have horth {j : BesselIndex ϱ κ} (hj : besselFloor j ≤ a) (hje : j ≠ .inr (.inr a)) :
-      star v ⬝ᵥ splitGram ϱ T *ᵥ Pi.single j 1 = 0 := by
-    rw [← (isHermitian_splitGram hT).star_dotProduct_mulVec_comm]
-    rcases j with c | ((m | u) | c)
-    · rw [star_single_inl_dotProduct_splitGram_mulVec,
-        hv_le c (by simpa only [besselFloor_inl] using hj), star_zero]
-    · simp only [besselFloor_x] at hj; omega
-    · simp only [besselFloor_z] at hj; omega
-    · have hne : (c : ℕ) ≠ a := fun h ↦ hje (by rw [Fin.ext h])
-      rw [star_single_eStar_dotProduct_splitGram_mulVec,
-        hv_lt (.inl c) (by simp only [besselFloor_inl, besselFloor_eStar] at hj ⊢; omega),
-        star_zero]
-  rw [mem_floorUnipotent, mem_floorFixingSubgroup, mem_unipotentBelow]
-  refine ⟨fun i j hj ↦ ?_, fun i j hij ↦ ?_⟩
-  · have hje : j ≠ .inr (.inr a) := by rintro rfl; simp only [besselFloor_eStar] at hj; omega
-    simp only [floorHeisenbergElement_apply, hje, ↓reduceIte, horth (le_of_lt hj) hje, sub_self,
-      ite_self, add_zero]
-  · by_cases hje : j = .inr (.inr a)
-    · subst hje
-      rcases i with c | ((m | u) | c) <;>
-        simp only [besselFloor_inl, besselFloor_x, besselFloor_z, besselFloor_eStar,
-          splitLevel_inl, splitLevel_middle, splitLevel_eStar, Nat.lt_succ_self, ↓reduceIte] at hij
-      · split_ifs at hij <;> omega
-      · split_ifs at hij <;> omega
-      · split_ifs at hij <;> omega
-      · simp only [floorHeisenbergElement_apply, reduceCtorEq, ↓reduceIte,
-          hv_le c (by split_ifs at hij <;> omega), add_zero]
-    · by_cases hia : i = .inl a
-      · subst hia
-        have hjle : besselFloor j ≤ a := by
-          simp only [besselFloor_inl, splitLevel_inl, Nat.lt_succ_self, ↓reduceIte] at hij
-          split_ifs at hij <;> omega
-        simp only [floorHeisenbergElement_apply, hje, ↓reduceIte, horth hjle hje, sub_self,
-          add_zero]
-      · simp only [floorHeisenbergElement_apply, hje, hia, ↓reduceIte, add_zero]
+    floorHeisenbergElement hT hτ a hv hβ ∈ floorUnipotent ϱ T a :=
+  siegelTransvection_single_inl_mem_floorUnipotent _ _ _ _ hv_lt
 
 end FloorUnipotent
+
+/-! ### `𝒩_a` is the group of the Heisenberg elements -/
+
+section Parametrisation
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {τ : R} (hT : T.IsHermitian) (hτ : τ + star τ = 1)
+  {a : Fin ϱ}
+
+/-- An isotropic vector `y` supported on the floors at least `a` with `h(e_a, y) = 1` is the
+image of `e*_a` under a Heisenberg element `ν_a(v, β)`: `v` is the part of `y` on the floors above
+`a`, and `β = y(e_a) + τ h(v, v)`. -/
+theorem exists_floorHeisenbergElement_mulVec_single_eStar_eq {y : BesselIndex ϱ κ → R}
+    (h₀ : ∀ j, besselFloor j < a → y j = 0)
+    (h₁ : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ y = 1)
+    (h₂ : star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0) :
+    ∃ (v : BesselIndex ϱ κ → R) (hv : ∀ i, besselFloor i ≤ a → v i = 0) (β : R)
+      (hβ : star β = -β),
+      ((floorHeisenbergElement hT hτ a (hv _ (besselFloor_eStar a).le) hβ :
+          GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+        Pi.single (.inr (.inr a)) 1 = y := by
+  obtain ⟨v, hv, hiso, hy⟩ := exists_siegelTransvection_single_inl_mulVec_eStar_eq hT h₀ h₁ h₂
+  have hvv := (isHermitian_splitGram (ϱ := ϱ) hT).star_dotProduct_mulVec_comm v v
+  refine ⟨v, hv, y (.inl a) + τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v), ?_, ?_⟩
+  · rw [star_add, star_mul', hvv]
+    linear_combination hiso + (star v ⬝ᵥ splitGram ϱ T *ᵥ v) * hτ
+  · rwa [floorHeisenbergElement, unitaryGroupOf.val_siegelTransvection, add_sub_cancel_right]
+
+include hT in
+/-- **`𝒩_a` is parametrised by the image of `e*_a`.** Let `T` be hermitian. For `a < ϱ`, the map
+`u ↦ u e*_a` is a bijection from `𝒩_a` onto the isotropic vectors `y` supported on the floors at
+least `a` with `h(e_a, y) = 1`. -/
+theorem bijOn_mulVec_eStar_floorUnipotent (a : Fin ϱ) :
+    Set.BijOn (fun u : unitaryGroupOf (splitGram ϱ T) ↦
+        ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+          Pi.single (.inr (.inr a)) 1)
+      (floorUnipotent ϱ T a)
+      {y | (∀ j, besselFloor j < a → y j = 0) ∧ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧
+        star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ y = 1} := by
+  refine ⟨fun u hu ↦ ?_, fun u hu u' hu' huu' ↦ ?_, fun y ⟨h₀, h₂, h₁⟩ ↦ ?_⟩
+  · obtain ⟨hH, hN⟩ := mem_floorUnipotent.1 hu
+    exact mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup
+      (unipotentBelow_le_partialUnitriangularSubgroup _ _ hN) hH
+  · -- `u⁻¹ u'` lies in `H_{a+1} ∩ 𝒩_{<a+1}`, which is trivial.
+    dsimp only at huu'
+    obtain ⟨hH', hN'⟩ := mem_floorUnipotent.1 hu'
+    refine inv_mul_eq_one.1 (Subgroup.disjoint_def.1
+      (disjoint_floorFixingSubgroup_unipotentBelow (a + 1))
+      (inv_mul_mem_floorFixingSubgroup_succ
+        (unipotentBelow_le_partialUnitriangularSubgroup _ _ hN') hH' hu huu')
+      (mul_mem (inv_mem (mem_floorUnipotent.1 hu).2) hN'))
+  · obtain ⟨v, hv, hc, hy⟩ := exists_siegelTransvection_single_inl_mulVec_eStar_eq hT h₀ h₁ h₂
+    have hx : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ
+        splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = 0 := by
+      rw [star_single_inl_dotProduct_splitGram_mulVec]; simp
+    have hxv : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
+      rw [star_single_inl_dotProduct_splitGram_mulVec]; exact hv _ (besselFloor_eStar a).le
+    exact ⟨_, siegelTransvection_single_inl_mem_floorUnipotent (isHermitian_splitGram hT) hx hxv
+      hc fun i hi ↦ hv i hi.le, by dsimp only; rwa [unitaryGroupOf.val_siegelTransvection]⟩
+
+/-- **`𝒩_a` is the group of the Heisenberg elements of the floor `a`.** Let `T` be hermitian and
+`τ + star τ = 1`. For `a < ϱ`, an isometry lies in `𝒩_a` exactly when it is `ν_a(v, β)` for a
+vector `v` supported on the floors above `a` and some `β` with `star β = -β`. -/
+theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement
+    {u : unitaryGroupOf (splitGram ϱ T)} :
+    u ∈ floorUnipotent ϱ T a ↔ ∃ (v : BesselIndex ϱ κ → R) (hv : ∀ i, besselFloor i ≤ a → v i = 0)
+      (β : R) (hβ : star β = -β),
+        u = floorHeisenbergElement hT hτ a (hv _ (besselFloor_eStar a).le) hβ := by
+  refine ⟨fun hu ↦ ?_, ?_⟩
+  · obtain ⟨h₀, h₂, h₁⟩ := (bijOn_mulVec_eStar_floorUnipotent hT a).mapsTo hu
+    obtain ⟨v, hv, β, hβ, hy⟩ := exists_floorHeisenbergElement_mulVec_single_eStar_eq hT hτ h₀ h₁ h₂
+    exact ⟨v, hv, β, hβ, (bijOn_mulVec_eStar_floorUnipotent hT a).injOn hu
+      (floorHeisenbergElement_mem_floorUnipotent hT hτ a _ (fun i hi ↦ hv i hi.le) hβ) hy.symm⟩
+  · rintro ⟨v, hv, β, hβ, rfl⟩
+    exact floorHeisenbergElement_mem_floorUnipotent hT hτ a _ (fun i hi ↦ hv i hi.le) hβ
+
+end Parametrisation
+
+/-! ### The factorisation of `𝒩_{<j}`, and the Bessel subgroup -/
+
+section Factorisation
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (hT : T.IsHermitian)
+
+include hT in
+/-- **Peeling off the floor `l`.** An element of `Q_{l+1} ∩ H_l` is `γ ν` with `γ ∈ H_{l+1}` and
+`ν ∈ 𝒩_l`. -/
+theorem exists_mem_floorFixingSubgroup_mul_mem_floorUnipotent {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hQ : s ∈ partialUnitriangularSubgroup ϱ T (l + 1))
+    (hH : s ∈ floorFixingSubgroup ϱ T l) :
+    ∃ γ ∈ floorFixingSubgroup ϱ T (l + 1), ∃ ν ∈ floorUnipotent ϱ T l, s = γ * ν := by
+  by_cases hl : l < ϱ
+  swap
+  · -- The floor `l` has no hyperbolic pair.
+    exact ⟨s, mem_floorFixingSubgroup_succ hQ hH fun b hb ↦ absurd (hb ▸ b.is_lt) hl, 1,
+      one_mem _, (mul_one s).symm⟩
+  obtain ⟨a, rfl⟩ : ∃ a : Fin ϱ, (a : ℕ) = l := ⟨⟨l, hl⟩, rfl⟩
+  have hQ' := inv_mem hQ
+  have hH' := inv_mem hH
+  -- The vector `s⁻¹ e*_a` is `ν e*_a` for some `ν ∈ 𝒩_a`; then `ν⁻¹ s⁻¹ ∈ H_{a+1}`.
+  obtain ⟨ν, hν, hνs⟩ := (bijOn_mulVec_eStar_floorUnipotent hT a).surjOn
+    (mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup hQ' hH')
+  refine ⟨s * ν, ?_, ν⁻¹, inv_mem hν, (mul_inv_cancel_right s ν).symm⟩
+  rw [← Subgroup.inv_mem_iff, _root_.mul_inv_rev]
+  exact inv_mul_mem_floorFixingSubgroup_succ hQ' hH' hν hνs
+
+include hT in
+/-- Every element of `Q_j` is `γ ν` with `γ ∈ H_j` and `ν ∈ 𝒩_{<j}`. -/
+theorem exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow {j : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T j) :
+    ∃ γ ∈ floorFixingSubgroup ϱ T j, ∃ ν ∈ unipotentBelow ϱ T j, s = γ * ν := by
+  induction j generalizing s with
+  | zero => exact ⟨s, by simp, 1, one_mem _, (mul_one s).symm⟩
+  | succ j ih =>
+    obtain ⟨γ, hγ, ν, hν, rfl⟩ := ih (partialUnitriangularSubgroup_antitone j.le_succ hs)
+    have hν' : ν ∈ unipotentBelow ϱ T (j + 1) := unipotentBelow_monotone j.le_succ hν
+    have hγQ : γ ∈ partialUnitriangularSubgroup ϱ T (j + 1) :=
+      (Subgroup.mul_mem_cancel_right _ (unipotentBelow_le_partialUnitriangularSubgroup _ _ hν)).1 hs
+    obtain ⟨γ', hγ', μ, hμ, rfl⟩ :=
+      exists_mem_floorFixingSubgroup_mul_mem_floorUnipotent hT hγQ hγ
+    exact ⟨γ', hγ', μ * ν, mul_mem (mem_floorUnipotent.1 hμ).2 hν', mul_assoc _ _ _⟩
+
+include hT in
+/-- **`𝒩_{<j} = 𝒩_0 ⋯ 𝒩_{j-1}` with unique factors.** Let `T` be hermitian. Every element `u` of
+`𝒩_{<j}` is a product `u₀ u₁ ⋯ u_{j-1}` with `u_l ∈ 𝒩_l`, and the factors are unique. -/
+theorem existsUnique_prod_ofFn_of_mem_unipotentBelow {j : ℕ} {u : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ unipotentBelow ϱ T j) :
+    ∃! x : Fin j → unitaryGroupOf (splitGram ϱ T),
+      (∀ l : Fin j, x l ∈ floorUnipotent ϱ T l) ∧ u = (List.ofFn x).prod := by
+  induction j generalizing u with
+  | zero =>
+    have h₁ : u = 1 := Subgroup.disjoint_def.1
+      (disjoint_floorFixingSubgroup_unipotentBelow 0) (by simp) hu
+    exact ⟨Fin.elim0, ⟨fun l ↦ l.elim0, by simp [h₁]⟩, fun x _ ↦ funext fun l ↦ l.elim0⟩
+  | succ j ih =>
+    -- Write `u⁻¹ = γ ν` with `γ ∈ H_j` and `ν ∈ 𝒩_{<j}`. As `H_j ∩ 𝒩_{<j}` is trivial, the last
+    -- factor of `u = ν⁻¹ γ⁻¹` is `γ⁻¹` and the others are the factors of `ν⁻¹`.
+    obtain ⟨γ, hγ, ν, hν, h_inv⟩ := exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow hT
+      (unipotentBelow_le_partialUnitriangularSubgroup _ _ (inv_mem hu))
+    have h_eq : u = ν⁻¹ * γ⁻¹ := by rw [← _root_.mul_inv_rev, ← h_inv, inv_inv]
+    have hγN : γ⁻¹ ∈ unipotentBelow ϱ T (j + 1) :=
+      (Subgroup.mul_mem_cancel_left _ (inv_mem (unipotentBelow_monotone j.le_succ hν))).1
+        (h_eq ▸ hu)
+    obtain ⟨y, ⟨hy_mem, hy_prod⟩, hy_unique⟩ := ih (inv_mem hν)
+    refine ⟨Fin.snoc y γ⁻¹, ⟨fun l ↦ ?_, ?_⟩, fun x ⟨hx_mem, hx_prod⟩ ↦ ?_⟩
+    · cases l using Fin.lastCases with
+      | last =>
+        rw [Fin.snoc_last]
+        exact mem_floorUnipotent.2 ⟨inv_mem hγ, hγN⟩
+      | cast l =>
+        rw [Fin.snoc_castSucc]
+        exact hy_mem l
+    · rw [List.ofFn_succ', List.prod_concat]
+      simp only [Fin.snoc_castSucc, Fin.snoc_last]
+      rw [h_eq, hy_prod]
+    · rw [List.ofFn_succ', List.prod_concat] at hx_prod
+      -- Both factorisations of `u` are through `𝒩_{<j}` and `H_j`, which intersect trivially.
+      have h := ((Subgroup.mul_injective_of_disjoint
+        (disjoint_floorFixingSubgroup_unipotentBelow j).symm).eq_iff
+          (a := (⟨_, prod_ofFn_mem_unipotentBelow fun l : Fin j ↦ hx_mem l.castSucc⟩,
+            ⟨_, (mem_floorUnipotent.1 (hx_mem (Fin.last j))).1⟩))
+          (b := (⟨_, inv_mem hν⟩, ⟨_, inv_mem hγ⟩))).1 (hx_prod.symm.trans h_eq)
+      simp only [Prod.mk.injEq, Subtype.mk.injEq] at h
+      -- `Fin.init x l` is `x l.castSucc` by definition.
+      have h_init : Fin.init x = y := hy_unique _ ⟨fun l ↦ hx_mem l.castSucc, h.1.symm⟩
+      rw [← h_init, ← h.2, Fin.snoc_init_self]
+
+include hT in
+/-- **`U = 𝒩_0 ⋯ 𝒩_{ϱ-1}` with unique factors.** -/
+theorem existsUnique_prod_ofFn_of_mem_besselU {u : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ besselU ϱ T) :
+    ∃! x : Fin ϱ → unitaryGroupOf (splitGram ϱ T),
+      (∀ l : Fin ϱ, x l ∈ floorUnipotent ϱ T l) ∧ u = (List.ofFn x).prod :=
+  existsUnique_prod_ofFn_of_mem_unipotentBelow hT ((unipotentBelow_eq_besselU le_rfl).ge hu)
+
+include hT in
+/-- **`S = U H`.** Let `T` be hermitian. The Bessel subgroup `S` consists of the products `u h`
+with `u ∈ U` and `h ∈ H`. -/
+theorem mem_besselS_iff_exists_mul {s : unitaryGroupOf (splitGram ϱ T)} :
+    s ∈ besselS ϱ T ↔ ∃ u ∈ besselU ϱ T, ∃ h ∈ besselH ϱ T, s = u * h := by
+  refine ⟨fun hs ↦ ?_, ?_⟩
+  · -- `s = h ν = (h ν h⁻¹) h`, and `H ⊆ S` normalises `U`.
+    obtain ⟨h, hh, ν, hν, rfl⟩ := exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow hT hs
+    have hνU : ν ∈ besselU ϱ T := unipotentBelow_le_besselU _ hν
+    exact ⟨h * ν * h⁻¹, conj_mem_besselU_of_mem_besselS (besselH_le_besselS hh) hνU, h, hh,
+      (inv_mul_cancel_right (h * ν) h).symm⟩
+  · rintro ⟨u, hu, h, hh, rfl⟩
+    exact mul_mem (besselU_le_partialUnitriangularSubgroup _ hu) (besselH_le_besselS hh)
+
+end Factorisation
 
 end TauCeti
