@@ -122,50 +122,6 @@ variable {C D E F E' F' H K H' K' : Type*}
   [IsManifold J' ∞ (Quiver.Total D)]
   [IsProperEtaleGroupoid I J C]
 
-/-- A functor into a proper étale Lie groupoid gives its domain a proper étale Lie groupoid
-structure if it is a diffeomorphism on objects and on total arrows. -/
-theorem isProperEtaleGroupoid_of_diffeomorphisms
-    (F : D ⥤ C) (e₀ : D ≃ₘ^∞⟮I', I⟯ C) (e₁ : Quiver.Total D ≃ₘ^∞⟮J', J⟯ Quiver.Total C)
-    (h₀ : ⇑e₀ = F.obj) (h₁ : ⇑e₁ = F.toPrefunctor.mapTotal) :
-    IsProperEtaleGroupoid I' J' D := by
-  have hsource (a : Quiver.Total D) : (e₁ a).left = e₀ a.left := by
-    simp [h₀, h₁]
-  have htarget (a : Quiver.Total D) : (e₁ a).right = e₀ a.right := by
-    simp [h₀, h₁]
-  have hs : (Quiver.Total.left : Quiver.Total D → D) =
-      e₀.symm ∘ Quiver.Total.left ∘ e₁ := by
-    funext a
-    simp [Function.comp_apply, hsource]
-  have ht : (Quiver.Total.right : Quiver.Total D → D) =
-      e₀.symm ∘ Quiver.Total.right ∘ e₁ := by
-    funext a
-    simp [Function.comp_apply, htarget]
-  have hp : (fun a : Quiver.Total D ↦ (a.left, a.right)) =
-      (e₀.symm.toHomeomorph.prodCongr e₀.symm.toHomeomorph) ∘
-        (fun a : Quiver.Total C ↦ (a.left, a.right)) ∘ e₁ := by
-    funext a
-    simp [hsource, htarget]
-  let := IsLieGroupoid.isTopologicalGroupoid I J C
-  let := F.isTopologicalGroupoid_of_isInducing
-    (h₀ ▸ e₀.toHomeomorph.isInducing) (h₁ ▸ e₁.toHomeomorph.isInducing)
-  let := IsLieGroupoid.secondCountableTopology_arrows (I := I) (J := J) (C := C)
-  let := IsProperEtaleGroupoid.t2Space_arrows (I := I) (J := J) (C := C)
-  let := e₁.toHomeomorph.secondCountableTopology
-  let := e₁.toHomeomorph.isEmbedding.t2Space
-  refine IsProperEtaleGroupoid.of_isTopologicalGroupoid ?_ ?_ ?_
-  · rw [hs]
-    exact fun a ↦ ((e₁.isLocalDiffeomorph a).comp
-      (hg := IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (e₁ a))).comp
-        (hg := e₀.symm.isLocalDiffeomorph (e₁ a).left)
-  · rw [ht]
-    exact fun a ↦ ((e₁.isLocalDiffeomorph a).comp
-      (hg := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := I) (J := J) (e₁ a))).comp
-        (hg := e₀.symm.isLocalDiffeomorph (e₁ a).right)
-  · rw [hp]
-    exact (e₀.symm.toHomeomorph.prodCongr e₀.symm.toHomeomorph).isProperMap.comp
-      ((IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)).comp
-        e₁.toHomeomorph.isProperMap)
-
 /-- A functor into a proper étale Lie groupoid that is a local diffeomorphism on objects and on
 total arrows makes its domain a proper étale Lie groupoid, provided the domain is a topological
 groupoid with Hausdorff second-countable total arrows and a proper source-target map. -/
@@ -187,6 +143,31 @@ theorem isProperEtaleGroupoid_of_isLocalDiffeomorph (F : D ⥤ C)
       IsTopologicalGroupoid.continuous_source (Prefunctor.mapTotal_left F.toPrefunctor))
     (key (IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := I) (J := J))
       IsTopologicalGroupoid.continuous_target (Prefunctor.mapTotal_right F.toPrefunctor)) hp
+
+/-- A functor into a proper étale Lie groupoid gives its domain a proper étale Lie groupoid
+structure if it is a diffeomorphism on objects and on total arrows. -/
+theorem isProperEtaleGroupoid_of_diffeomorphisms
+    (F : D ⥤ C) (e₀ : D ≃ₘ^∞⟮I', I⟯ C) (e₁ : Quiver.Total D ≃ₘ^∞⟮J', J⟯ Quiver.Total C)
+    (h₀ : ⇑e₀ = F.obj) (h₁ : ⇑e₁ = F.toPrefunctor.mapTotal) :
+    IsProperEtaleGroupoid I' J' D := by
+  have hp : (fun a : Quiver.Total D ↦ (a.left, a.right)) =
+      (e₀.symm.toHomeomorph.prodCongr e₀.symm.toHomeomorph) ∘
+        (fun a : Quiver.Total C ↦ (a.left, a.right)) ∘ e₁ := by
+    funext a
+    simp [h₁, ← h₀]
+  let := IsLieGroupoid.isTopologicalGroupoid I J C
+  let := F.isTopologicalGroupoid_of_isInducing
+    (h₀ ▸ e₀.toHomeomorph.isInducing) (h₁ ▸ e₁.toHomeomorph.isInducing)
+  let := IsLieGroupoid.secondCountableTopology_arrows (I := I) (J := J) (C := C)
+  let := IsProperEtaleGroupoid.t2Space_arrows (I := I) (J := J) (C := C)
+  let := e₁.toHomeomorph.secondCountableTopology
+  let := e₁.toHomeomorph.isEmbedding.t2Space
+  refine F.isProperEtaleGroupoid_of_isLocalDiffeomorph (h₀ ▸ e₀.isLocalDiffeomorph)
+    (h₁ ▸ e₁.isLocalDiffeomorph) ?_
+  rw [hp]
+  exact (e₀.symm.toHomeomorph.prodCongr e₀.symm.toHomeomorph).isProperMap.comp
+    ((IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)).comp
+      e₁.toHomeomorph.isProperMap)
 
 include I J in
 /-- **Proper étaleness pulls back along a topologically full functor.** An étale Lie groupoid `D`

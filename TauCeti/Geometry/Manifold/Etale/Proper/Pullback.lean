@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.ProperEtale
 public import TauCeti.Geometry.Manifold.InducedCategory
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # Pullbacks of proper étale groupoids along local diffeomorphisms
