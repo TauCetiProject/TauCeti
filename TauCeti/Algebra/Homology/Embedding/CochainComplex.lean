@@ -91,10 +91,10 @@ lemma isZero_truncLE_X_of_ne (n : ℤ) [K.IsStrictlyGE n] (i : ℤ) (hi : i ≠ 
   · exact (K.truncLE n).isZero_of_isStrictlyLE n i hi
 
 /-- The cycles of the canonical truncation `K.truncLE n` in degree `n` are its whole degree `n`
-term when `K` is strictly bounded below by `n`, since its degree `n + 1` term vanishes. -/
-instance isIso_truncLE_iCycles (n : ℤ) [K.IsStrictlyGE n] : IsIso ((K.truncLE n).iCycles n) :=
+term, since its degree `n + 1` term vanishes. -/
+instance isIso_truncLE_iCycles (n : ℤ) : IsIso ((K.truncLE n).iCycles n) :=
   (K.truncLE n).isIso_iCycles n (n + 1) (by simp)
-    ((K.isZero_truncLE_X_of_ne n (n + 1) (by omega)).eq_of_tgt _ _)
+    (((K.truncLE n).isZero_of_isStrictlyLE n (n + 1) (by omega)).eq_of_tgt _ _)
 
 /-- The degree `n` term of the canonical truncation `K.truncLE n` of a complex strictly bounded
 below by `n` is the cohomology `K.homology n`: it is concentrated in degree `n`, and the
