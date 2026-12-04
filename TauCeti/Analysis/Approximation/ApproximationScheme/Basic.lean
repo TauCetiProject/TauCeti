@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import TauCeti.Analysis.Approximation.QuasiENorm.Basic
+public import TauCeti.Data.ENat.LeastBound
 
 /-!
 # Approximation schemes
@@ -14,7 +15,7 @@ public import TauCeti.Analysis.Approximation.QuasiENorm.Basic
 Given a `QuasiENorm`, an `ApproximationScheme` specifies nested sets of approximants.
 The `ApproximationScheme.IsLinear` predicate singles out schemes whose levels are submodules.
 The `ApproximationScheme.complexity` of an element records the least level containing it,
-or infinity if it belongs to no level.
+or infinity if it belongs to no level, using `leastENatBound`.
 
 ## References
 
@@ -84,40 +85,32 @@ theorem isLinear_iff :
 
 /-- The least level containing `x`, or `⊤` if no level contains it. -/
 def complexity (x : X) : ℕ∞ :=
-  ⨅ n : {n : ℕ // x ∈ A.level n}, (n.val : ℕ∞)
+  leastENatBound fun n ↦ x ∈ A.level n
 
-/-- An element has finite complexity exactly when it belongs to some level.
-This is not a simp lemma: order reasoning can use the complexity bound directly. -/
-theorem complexity_lt_top_iff {x : X} : A.complexity x < ⊤ ↔ ∃ n, x ∈ A.level n :=
-  ENat.iInf_natCast_lt_top.trans nonempty_subtype
+-- Not a simp lemma: keep the equality to `⊤` available for arithmetic on complexities,
+-- rather than expanding it into a quantified nonmembership condition.
+/-- An element has infinite complexity exactly when it belongs to no level. -/
+theorem complexity_eq_top_iff {x : X} : A.complexity x = ⊤ ↔ ∀ n, x ∉ A.level n :=
+  leastENatBound_eq_top_iff
 
-/-- An element has infinite complexity exactly when it belongs to no level.
-This is not a simp lemma: the equality is useful for rewriting in complexity bounds. -/
-theorem complexity_eq_top_iff {x : X} : A.complexity x = ⊤ ↔ ∀ n, x ∉ A.level n := by
-  rw [← not_lt_top_iff, A.complexity_lt_top_iff, not_exists]
+-- Not a simp lemma: order reasoning can use the complexity bound directly.
+/-- An element has finite complexity exactly when it belongs to some level. -/
+theorem complexity_lt_top_iff {x : X} : A.complexity x < ⊤ ↔ ∃ n, x ∈ A.level n := by
+  rw [lt_top_iff_ne_top, ne_eq, A.complexity_eq_top_iff, not_forall_not]
 
 /-- The complexity is at most `n` exactly when `x` belongs to level `n`. -/
 @[simp]
-theorem complexity_le_iff {x : X} {n : ℕ} : A.complexity x ≤ (n : ℕ∞) ↔ x ∈ A.level n := by
-  refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
-  · have hfin : A.complexity x < ⊤ := h.trans_lt (ENat.natCast_lt_top n)
-    have : Nonempty {k : ℕ // x ∈ A.level k} := ENat.iInf_natCast_lt_top.mp hfin
-    obtain ⟨k, hk⟩ := ENat.exists_eq_iInf (fun k : {k : ℕ // x ∈ A.level k} ↦ (k.val : ℕ∞))
-    have hkn : (k.val : ℕ∞) ≤ (n : ℕ∞) := hk.le.trans h
-    exact A.monotone_level (by exact_mod_cast hkn) k.property
-  · exact iInf_le (fun k : {k : ℕ // x ∈ A.level k} ↦ (k.val : ℕ∞)) ⟨n, hx⟩
+theorem complexity_le_iff {x : X} {n : ℕ} : A.complexity x ≤ (n : ℕ∞) ↔ x ∈ A.level n :=
+  leastENatBound_le_iff_of_monotone (fun _ _ h hx ↦ A.monotone_level h hx) n
 
 /-- Only zero has complexity zero. -/
 @[simp]
-theorem complexity_eq_zero_iff {x : X} : A.complexity x = 0 ↔ x = 0 := by
-  rw [← nonpos_iff_eq_zero]
-  simpa only [Nat.cast_zero, A.level_zero, Set.mem_singleton_iff] using
-    (A.complexity_le_iff (x := x) (n := 0))
+theorem complexity_eq_zero_iff {x : X} : A.complexity x = 0 ↔ x = 0 :=
+  leastENatBound_eq_zero_iff.trans (by rw [A.level_zero, Set.mem_singleton_iff])
 
 /-- Scalar multiplication does not increase complexity. -/
-theorem complexity_smul_le (c : 𝕜) (x : X) : A.complexity (c • x) ≤ A.complexity x := by
-  refine le_iInf fun n : {n : ℕ // x ∈ A.level n} ↦ ?_
-  exact A.complexity_le_iff.mpr (A.smul_mem c n.property)
+theorem complexity_smul_le (c : 𝕜) (x : X) : A.complexity (c • x) ≤ A.complexity x :=
+  leastENatBound_antitone fun _ ↦ A.smul_mem c
 
 /-- Multiplication by a nonzero scalar preserves complexity. -/
 @[simp]
@@ -134,10 +127,10 @@ theorem complexity_neg (x : X) : A.complexity (-x) = A.complexity x := by
 
 /-- The complexity of a sum is at most the sum of the complexities. -/
 theorem complexity_add_le (x y : X) : A.complexity (x + y) ≤ A.complexity x + A.complexity y := by
-  refine ENat.le_iInf_add_iInf
-    (f := fun m : {m : ℕ // x ∈ A.level m} ↦ (m.val : ℕ∞))
-    (g := fun n : {n : ℕ // y ∈ A.level n} ↦ (n.val : ℕ∞)) fun m n ↦ ?_
-  have hxy : x + y ∈ A.level (m.val + n.val) := A.add_mem m.property n.property
+  refine tsub_le_iff_right.mp (le_leastENatBound_iff.mpr fun m hm ↦ ?_)
+  refine tsub_le_iff_right.mpr (tsub_le_iff_left.mp (le_leastENatBound_iff.mpr fun n hn ↦ ?_))
+  have hxy : x + y ∈ A.level (m + n) := A.add_mem hm hn
+  apply tsub_le_iff_left.mpr
   simpa only [Nat.cast_add] using A.complexity_le_iff.mpr hxy
 
 end ApproximationScheme
