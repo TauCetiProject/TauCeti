@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Check: the image algebra needs the character field as its base
@@ -39,8 +40,9 @@ noncomputable def χ : Representation K (Multiplicative (ZMod 3)) K :=
   Representation.ofLinearCharacter (AddChar.zmodChar 3 hζ.pow_eq_one).toMonoidHom.toHomUnits
 
 /-- `χ(a)` is multiplication by `ζ ^ a`. -/
-theorem χ_apply (a : Multiplicative (ZMod 3)) (x : K) : χ hζ a x = ζ ^ a.toAdd.val * x :=
-  Representation.ofLinearCharacter_apply _ a x
+theorem χ_apply (a : Multiplicative (ZMod 3)) (x : K) : χ hζ a x = ζ ^ a.toAdd.val * x := by
+  rw [χ, Representation.ofLinearCharacter_apply, MonoidHom.coe_toHomUnits,
+    AddChar.toMonoidHom_apply, AddChar.zmodChar_apply]
 
 /-- Every power `ζ ^ n` is `χ(a)` applied to the vector `1 ∈ K`, for some `a ∈ ℤ/3`. -/
 private theorem exists_χ_apply_one_eq_pow (n : ℕ) : ∃ a, χ hζ a 1 = ζ ^ n :=
@@ -49,16 +51,6 @@ private theorem exists_χ_apply_one_eq_pow (n : ℕ) : ∃ a, χ hζ a 1 = ζ ^ 
       AddChar.zmodChar_apply']⟩
 
 variable [CharZero K]
-
-include hζ in
-/-- A primitive cube root of unity is not rational. -/
-private theorem ratCast_ne (q : ℚ) : (q : K) ≠ ζ := by
-  intro h1
-  have hq1 : q = 1 := by
-    have h3 : ((q ^ 3 : ℚ) : K) = ((1 ^ 3 : ℚ) : K) := by
-      rw [Rat.cast_pow, h1, hζ.pow_eq_one, one_pow, Rat.cast_one]
-    exact (Odd.pow_injective (by decide : Odd 3)) (Rat.cast_injective h3)
-  exact hζ.ne_one (by norm_num) (by rw [← h1, hq1, Rat.cast_one])
 
 /-- **The `ℚ`-span of the image of `χ` is two-dimensional.** -/
 theorem finrank_span_range_χ : finrank ℚ (Submodule.span ℚ (Set.range (χ hζ))) = 2 := by
@@ -93,7 +85,7 @@ theorem finrank_span_range_χ : finrank ℚ (Submodule.span ℚ (Set.range (χ h
       · obtain ⟨a, ha⟩ := exists_χ_apply_one_eq_pow hζ 1
         exact Submodule.subset_span ⟨a, by simpa [he] using ha⟩
   have hli : LinearIndependent ℚ ![(1 : K), ζ] :=
-    (LinearIndependent.pair_iff' one_ne_zero).2 fun q h ↦ ratCast_ne hζ q (by
+    (LinearIndependent.pair_iff' one_ne_zero).2 fun q h ↦ hζ.ratCast_ne (by norm_num) q (by
       rw [← h, Rat.smul_def, mul_one])
   rw [← LinearEquiv.finrank_map_eq e, hspan, finrank_span_eq_card hli, Fintype.card_fin]
 
@@ -115,6 +107,6 @@ theorem not_isCentral_adjoin_range_χ :
     rw [← Subalgebra.coe_algebraMap (Algebra.adjoin ℚ (Set.range (χ hζ))) q, hq]
     simp only [z, χ_apply, toAdd_ofAdd, mul_one, ZMod.val_one'' (by norm_num : 3 ≠ 1), pow_one]
   rw [Module.algebraMap_end_apply, Rat.smul_def, mul_one] at h1
-  exact ratCast_ne hζ q h1
+  exact hζ.ratCast_ne (by norm_num) q h1
 
 end TauCeti.Examples.ImageAlgebra

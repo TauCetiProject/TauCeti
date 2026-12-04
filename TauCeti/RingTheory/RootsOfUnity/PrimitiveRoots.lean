@@ -57,6 +57,8 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
   root of order greater than two.
+* `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
+  characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
@@ -121,6 +123,18 @@ theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionComm
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- A primitive root of unity of order greater than two in a field of characteristic zero is not
+rational: the only rational roots of unity are `±1`, whose squares are `1`. -/
+theorem _root_.IsPrimitiveRoot.ratCast_ne {K : Type*} [Field K] [CharZero K] {ζ : K} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) (q : ℚ) : (q : K) ≠ ζ := by
+  rintro rfl
+  have hq : q ^ 2 = 1 := by
+    have h : q ^ n = 1 := by exact_mod_cast hζ.pow_eq_one
+    rw [pow_eq_one_iff_of_ne_zero (by omega)] at h
+    rcases h with rfl | ⟨rfl, -⟩ <;> norm_num
+  have h2 := hζ.dvd_of_pow_eq_one 2 (by exact_mod_cast hq)
+  exact absurd (Nat.le_of_dvd two_pos h2) (by omega)
 
 variable {R : Type u} [CommRing R] [IsDomain R]
 
