@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -33,6 +35,10 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 ## Weights of total weight one
 
 `TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
+
+`TauCeti.sum_smul_add_sum_smul_of_sum_eq_one`: if `e` and `f` both sum to `1`, a sum of
+combinations of `e` and `f` is the combination of the products `e i * f j` with coefficients
+`c i + d j`.
 
 ## Coefficients of a Cauchy product
 
@@ -98,6 +104,23 @@ theorem sum_sum_sum_mul_sub_eq {α β γ R : Type*} [CommRing R] (a : α → β 
 theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}
     {p : ι → α} (hp : ∑ i ∈ s, p i = 1) (c : α) : ∑ i ∈ s, p i * c = c := by
   rw [← Finset.sum_mul, hp, one_mul]
+
+/-- If the families `e` and `f` both sum to `1`, the sum of the combinations `∑ i, c i • e i` and
+`∑ j, d j • f j` is the combination of the products `e i * f j` with coefficients `c i + d j`.
+For complete families of orthogonal idempotents commuting with each other, these products again
+form such a family (`CompleteOrthogonalIdempotents.mul`), so this is a simultaneous
+diagonalization. -/
+theorem sum_smul_add_sum_smul_of_sum_eq_one {R A ι κ : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Fintype ι] [Fintype κ] {e : ι → A} {f : κ → A} (he : ∑ i, e i = 1)
+    (hf : ∑ j, f j = 1) (c : ι → R) (d : κ → R) :
+    ∑ i, c i • e i + ∑ j, d j • f j = ∑ p : ι × κ, (c p.1 + d p.2) • (e p.1 * f p.2) := by
+  simp only [Fintype.sum_prod_type, add_smul, Finset.sum_add_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [← smul_mul_assoc, ← Finset.mul_sum, hf, mul_one]
+  · rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [← Algebra.mul_smul_comm, ← Finset.sum_mul, he, one_mul]
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`
