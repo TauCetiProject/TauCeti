@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Order.Interval.Set.GreedyCover
 
 /-!
 # Narrow cones and the counting argument of Vojta's method
@@ -39,15 +40,12 @@ inequality. Summing over the cones bounds the number of points by
 
 The points are counted as indices of a family of vectors, not as vectors: distinct points of `Γ`
 differing by a torsion point have the same image in `E`. This is why the growth chains here are
-extracted from bounds on gap sets of indices, rather than from the greedy cover of a set of
+extracted from bounds on gap sets of indices, with
+`Finset.exists_fin_chain_mul_le_of_card_filter_lt`, rather than from the greedy cover of a set of
 distinct reals in `Finset.card_le_mul_of_not_exists_chain`.
 
 ## Main results
 
-* `TauCeti.exists_fin_chain_mul_le_of_card_filter_lt`: in a finite set with a nonnegative weight
-  `a` whose gap sets `{j ≠ i | a i ≤ a j ≤ q a i}` have fewer than `N` elements, a point `x` with
-  at least `k M N + 1` points of weight at least `a x` starts a chain of length `k + 1` along
-  which the weight grows by a factor at least `c ≤ q ^ M`.
 * `TauCeti.exists_finset_card_le_forall_mul_norm_le_inner`: the covering of `E` by at most
   `(1 + √(8 c)) ^ n` narrow cones, given as a colouring of `E` by the points of a finite set.
 * `TauCeti.card_le_of_card_filter_lt_of_not_exists_chain`: the counting bound
@@ -70,77 +68,6 @@ open Finset Metric Module
 open scoped InnerProductSpace NNReal
 
 namespace TauCeti
-
-section Chain
-
-variable {I : Type*} [DecidableEq I] {s : Finset I} {a : I → ℝ} {q : ℝ} {N : ℕ}
-
-/-- One step of the gap argument: if fewer than `N` points `j ≠ i` of `s` have
-`a i ≤ a j ≤ q a i`, and at least `N + 1` points of `s` have weight at least `a x`, then some
-`y ∈ s` has `q a x < a y` and loses at most `N` of those points. -/
-private theorem exists_mul_lt_of_card_filter_lt
-    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) {x : I} (hx : x ∈ s)
-    (hN : N + 1 ≤ #{j ∈ s | a x ≤ a j}) :
-    ∃ y ∈ s, q * a x < a y ∧ #{j ∈ s | a x ≤ a j} ≤ #{j ∈ s | a y ≤ a j} + N := by
-  set U := {j ∈ s | a x ≤ a j}
-  -- The points of `U` of weight at most `q a x` are `x` and points of its gap set.
-  have hB : #{j ∈ U | a j ≤ q * a x} ≤ N := by
-    refine (card_le_card fun j hj ↦ ?_).trans
-      ((card_insert_le x {j ∈ s | j ≠ x ∧ a x ≤ a j ∧ a j ≤ q * a x}).trans (hgap x hx))
-    simp only [U, mem_filter] at hj
-    by_cases hjx : j = x
-    · simp [hjx]
-    · simp [hjx, hj]
-  have hsplit := card_filter_add_card_filter_not (s := U) (fun j ↦ a j ≤ q * a x)
-  -- The remaining points of `U` have weight more than `q a x`; take one of least weight.
-  obtain ⟨y, hy, hymin⟩ := exists_min_image {j ∈ U | ¬a j ≤ q * a x} a
-    (card_pos.1 (by omega))
-  simp only [U, mem_filter, not_le] at hy
-  refine ⟨y, hy.1.1, hy.2, ?_⟩
-  have hsub : {j ∈ U | ¬a j ≤ q * a x} ⊆ {j ∈ s | a y ≤ a j} := fun j hj ↦
-    mem_filter.2 ⟨(mem_filter.1 (mem_filter.1 hj).1).1, hymin j hj⟩
-  have := card_le_card hsub
-  omega
-
-/-- Iterating `exists_mul_lt_of_card_filter_lt`: `t` steps multiply the weight by `q ^ t` and
-lose at most `t N` points. -/
-private theorem exists_pow_mul_le_of_card_filter_lt (hq : 0 ≤ q)
-    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) :
-    ∀ (t : ℕ) (x : I), x ∈ s → t * N + 1 ≤ #{j ∈ s | a x ≤ a j} →
-      ∃ y ∈ s, q ^ t * a x ≤ a y ∧ #{j ∈ s | a x ≤ a j} ≤ #{j ∈ s | a y ≤ a j} + t * N
-  | 0, x, hx, _ => ⟨x, hx, by simp⟩
-  | t + 1, x, hx, h => by
-    have ht : (t + 1) * N = t * N + N := by ring
-    obtain ⟨y, hy, hxy, hU⟩ := exists_mul_lt_of_card_filter_lt hgap hx (by omega)
-    obtain ⟨z, hz, hyz, hU'⟩ :=
-      exists_pow_mul_le_of_card_filter_lt hq hgap t y hy (by omega)
-    refine ⟨z, hz, ?_, by omega⟩
-    calc q ^ (t + 1) * a x = q ^ t * (q * a x) := by ring
-      _ ≤ q ^ t * a y := mul_le_mul_of_nonneg_left hxy.le (pow_nonneg hq t)
-      _ ≤ a z := hyz
-
-/-- **Growth chains from a gap principle.** Let `a` be a nonnegative weight on a finite set `s`,
-and `q ≥ 0`, `c` with `c ≤ q ^ M`. Suppose that for every `i ∈ s` fewer than `N` points `j ≠ i`
-of `s` satisfy `a i ≤ a j ≤ q a i`. If at least `k M N + 1` points of `s` have weight at least
-`a x`, for some `x ∈ s`, then there are points `x = v 0, v 1, …, v k` of `s` with
-`c a (v l) ≤ a (v (l + 1))` for every `l < k`. -/
-theorem exists_fin_chain_mul_le_of_card_filter_lt {c : ℝ} {M : ℕ} (hq : 0 ≤ q)
-    (hcM : c ≤ q ^ M) (ha : ∀ i ∈ s, 0 ≤ a i)
-    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) :
-    ∀ (k : ℕ) {x : I}, x ∈ s → k * M * N + 1 ≤ #{j ∈ s | a x ≤ a j} →
-      ∃ v : Fin (k + 1) → I, v 0 = x ∧ (∀ l, v l ∈ s) ∧
-        ∀ l : Fin k, c * a (v l.castSucc) ≤ a (v l.succ)
-  | 0, x, hx, _ => ⟨fun _ ↦ x, rfl, fun _ ↦ hx, fun l ↦ l.elim0⟩
-  | k + 1, x, hx, h => by
-    have hk : (k + 1) * M * N = k * M * N + M * N := by ring
-    obtain ⟨y, hy, hxy, hU⟩ := exists_pow_mul_le_of_card_filter_lt hq hgap M x hx (by omega)
-    obtain ⟨v, hv0, hvs, hv⟩ :=
-      exists_fin_chain_mul_le_of_card_filter_lt hq hcM ha hgap k hy (by omega)
-    refine ⟨Fin.cons x v, rfl, Fin.cases hx hvs, Fin.cases ?_ fun l ↦ ?_⟩
-    · simpa [hv0] using (mul_le_mul_of_nonneg_right hcM (ha x hx)).trans hxy
-    · simpa [← Fin.succ_castSucc] using hv l
-
-end Chain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
