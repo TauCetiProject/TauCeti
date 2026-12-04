@@ -76,6 +76,8 @@ inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫�
   `2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` at every time of `[a, b]`.
 * `TauCeti.IsNavierStokesWeakSolution.mono` and `TauCeti.IsLerayHopfSolution.mono`: restriction
   to a shorter time interval.
+* `TauCeti.IsNavierStokesWeakSolution.mono_left`: restriction to `(s, b)` for every `s ∈ [a, b)`,
+  with the value at `s` of the weakly continuous representative as the initial value.
 
 ## References
 
@@ -284,6 +286,31 @@ theorem mono (h : IsNavierStokesWeakSolution ν f u₀ a b u) {b' : ℝ} (hb : b
   hasWeakLineDerivOn φ hφ :=
     (h.hasWeakLineDerivOn φ hφ).mono (Ω' := ⟨Ioo a b', isOpen_Ioo⟩) (Ioo_subset_Ioo_right hb)
   tendsto := h.tendsto
+
+/-- **Restriction in time, from a later initial time.** Let `w` be a representative of a weak
+solution `u` on `(a, b)` that is weakly continuous on `[a, b]`, as given by
+`TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`. Then for every
+`s ∈ [a, b)`, `u` is a weak solution on `(s, b)` with initial value `w s`. -/
+theorem mono_left (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
+    (hw : ∀ g : Lp E 2 μ, ContinuousOn (fun t ↦ ⟪(w t : Lp E 2 μ), g⟫_ℝ) (Icc a b))
+    (hwu : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {s : ℝ}
+    (hs : s ∈ Ico a b) :
+    IsNavierStokesWeakSolution ν f (w s) s b u where
+  memLp := h.memLp.mono_measure (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1) le_rfl)
+  memLp_top := h.memLp_top.mono_measure (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1) le_rfl)
+  hasWeakLineDerivOn φ hφ :=
+    (h.hasWeakLineDerivOn φ hφ).mono (Ω' := ⟨Ioo s b, isOpen_Ioo⟩) (Ioo_subset_Ioo_left hs.1)
+  tendsto φ _ := by
+    -- `⟪w t, φ⟫` is continuous at `s` from the right, and equals `∫ ⟪u t, φ⟫` for almost every `t`.
+    have hlim := ((hw (TestFunction.ambientToLp ℝ 2 μ φ) s
+      (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT_of_mem hs)).tendsto.mono_left
+        (inf_le_left (b := ae volume))
+    rw [TestFunction.inner_ambientToLp] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [(hwu.filter_mono (ae_mono (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1)
+      le_rfl))).filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hs.2)] with t ht
+    rw [← TestFunction.inner_ambientToLp, ← ht]
 
 end IsNavierStokesWeakSolution
 

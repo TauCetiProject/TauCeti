@@ -114,6 +114,21 @@ theorem isOutwardPointing_scalarRegularSublevel_iff_mfderiv (hreg : IsRegularVal
     ((contMDiff_subtypeVal_scalarRegularSublevel hreg hn le_rfl hf).mdifferentiableAt
       one_ne_zero) v))
 
+/-- A tangent vector `v` of the sublevel `{f ≤ a}` that points outward at `x` lies over the level,
+`f x = a`, and `f` increases along it, `df(dj v) > 0`, where `j` is the inclusion. -/
+theorem eq_and_pos_mvfderiv_of_isOutwardPointing_scalarRegularSublevel
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) {x : {x | f x ≤ a}}
+    {v : letI := scalarRegularSublevelChartedSpace hf hreg hn; TangentSpace (𝓡∂ (n + 1)) x}
+    (hv : letI := scalarRegularSublevelChartedSpace hf hreg hn; IsOutwardPointing x v) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    f x = a ∧
+      0 < mvfderiv I f x (mfderiv (𝓡∂ (n + 1)) I (Subtype.val : {x | f x ≤ a} → M) x v) := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  have hx : f x = a := by
+    have h := (isOutwardPointing_iff.1 hv).1
+    rwa [boundary_scalarRegularSublevel hreg hn le_rfl hf] at h
+  exact ⟨hx, (isOutwardPointing_scalarRegularSublevel_iff_mfderiv hf hn hreg hx v).1 hv⟩
+
 /-- **The tangent space of the boundary of a regular sublevel is the kernel of `df`.** At a
 boundary point `q` of the sublevel `{f ≤ a}`, a tangent vector `v` of the sublevel satisfies
 `df(dj v) = 0`, where `j` is the inclusion, exactly when `v` is tangent to the boundary. -/

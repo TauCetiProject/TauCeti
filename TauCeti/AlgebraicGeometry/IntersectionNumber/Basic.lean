@@ -82,6 +82,8 @@ off-diagonal entries of the intersection matrix.
   `g : X ⟶ Y`, `(g^* a · C) = (a · (ι ≫ g))` with `C` mapping to `Y` by `ι ≫ g`; when `C` maps
   finitely and flatly onto a curve, the projection formula with the degree of `C` over that curve
   is `LineBundleClass.intersectionNumber_pullback_of_finrank_eq`;
+* `LineBundleClass.intersectionNumber_comp_of_isIso`: invariance of the intersection number under
+  precomposition with an isomorphism of curves over `k`;
 * `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`: every class has intersection number
   zero with a curve contracted to a point; combined with `intersectionNumber_pullback` applied to
   `ι ≫ g`, so does every pullback along a morphism `g` contracting the curve;
@@ -199,6 +201,15 @@ lemma intersectionNumber_mk_eq_eulerCharBelow_sub (L : InvertibleSheaf X) :
 lemma intersectionNumber_pullback (g : X ⟶ Y) (a : LineBundleClass Y) :
     intersectionNumber k ι (pullback g a) = intersectionNumber k (ι ≫ g) a := by
   rw [intersectionNumber_def, intersectionNumber_def, pullback_comp]
+
+variable {k ι} in
+/-- **Invariance under isomorphism of the curve.** Precomposing `ι : C ⟶ X` with an isomorphism
+`e : C' ⟶ C` over `k` does not change the intersection number. -/
+theorem intersectionNumber_comp_of_isIso {C' : Scheme.{u}} [C'.Over (Spec (.of k))] (e : C' ⟶ C)
+    [IsIso e] (he : e ≫ (C ↘ Spec (.of k)) = C' ↘ Spec (.of k)) (a : LineBundleClass X) :
+    intersectionNumber k (e ≫ ι) a = intersectionNumber k ι a := by
+  rw [intersectionNumber_def, intersectionNumber_def, ← pullback_comp,
+    eulerDegree_pullback_of_isIso e he]
 
 /-- **Contracted curves.** If `ι` factors through a scheme `T` all of whose points specialize to
 one point, for instance the spectrum of a local ring or of the residue field of a point of `X`,

@@ -25,7 +25,9 @@ computed on classes of cocycles by the product of representatives
 (`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). Associativity, units and graded
 commutativity of products of cochains pass to the products on cohomology, and cochain maps which
 intertwine two such products intertwine the products on cohomology
-(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`).
+(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`). Associativity up to coboundaries
+on cocycles, as provided by an associativity homotopy, is enough for associativity on cohomology
+(`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
 
 Connecting maps of short exact sequences are derivations of compatible products
 (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`). If a product of the middle terms of three
@@ -57,6 +59,8 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   unit for the product of cochains is a unit for the product on cohomology.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc`: associativity of products of cochains gives
   associativity of the products on cohomology.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`: so does associativity up
+  to coboundaries on cocycles.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm`: two products of cochains related by
   `μ' b a = c • μ a b` induce products on cohomology related in the same way.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
@@ -314,6 +318,33 @@ variable {K₃ K₁₂ K₂₃ : CochainComplex (ModuleCat.{v} R) ℕ}
         (-1 : ℤ) ^ p • μ₁₂₃' p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
           ((K₂₃.d q (q + 1)).hom b))
 
+/-- **Associativity on cohomology, up to coboundaries.** Products of cochains
+`μ₁₂ : K₁ × K₂ → K₁₂`, `μ₂₃ : K₂ × K₃ → K₂₃`, `μ₁₂₃ : K₁₂ × K₃ → K₀` and
+`μ₁₂₃' : K₁ × K₂₃ → K₀` such that, for all cocycles `a`, `b` and `c`, the difference
+`μ₁₂₃ (μ₁₂ a b) c - μ₁₂₃' a (μ₂₃ b c)` is a coboundary `d x`, induce products on cohomology with
+`μ₁₂₃ (μ₁₂ α β) γ = μ₁₂₃' α (μ₂₃ β γ)`. This is the case when the two bracketings are related by
+a cochain homotopy `H` of degree `-1`, with
+`μ₁₂₃ (μ₁₂ a b) c - μ₁₂₃' a (μ₂₃ b c) = d H(a, b, c) ± H(d a, b, c) ± H(a, d b, c) ± H(a, b, d c)`.
+The coboundary may be taken from any degree `k`; the differential `d k n` vanishes unless
+`k + 1 = n`. -/
+theorem moduleCatHomologyMap₂_assoc_of_sub_mem_range {p q r m l n : ℕ} (k : ℕ) (h₁ : p + q = m)
+    (h₂ : m + r = n) (h₃ : q + r = l) (h₄ : p + l = n)
+    (hassoc : ∀ (a : K₁.X p) (b : K₂.X q) (c : K₃.X r), (K₁.d p (p + 1)).hom a = 0 →
+      (K₂.d q (q + 1)).hom b = 0 → (K₃.d r (r + 1)).hom c = 0 →
+      μ₁₂₃ m r n h₂ (μ₁₂ p q m h₁ a b) c - μ₁₂₃' p l n h₄ a (μ₂₃ q r l h₃ b c) ∈
+        LinearMap.range (K₀.d k n).hom)
+    (α : K₁.homology p) (β : K₂.homology q) (γ : K₃.homology r) :
+    moduleCatHomologyMap₂ μ₁₂₃ hμ₁₂₃ m r n h₂ (moduleCatHomologyMap₂ μ₁₂ hμ₁₂ p q m h₁ α β) γ =
+      moduleCatHomologyMap₂ μ₁₂₃' hμ₁₂₃' p l n h₄ α
+        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  obtain ⟨c, rfl⟩ := K₃.moduleCat_homologyπ_surjective r γ
+  obtain ⟨x, hx⟩ := hassoc ((K₁.iCycles p).hom a) ((K₂.iCycles q).hom b) ((K₃.iCycles r).hom c)
+    (by simp) (by simp) (by simp)
+  simp only [moduleCatHomologyMap₂_homologyπ]
+  exact K₀.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d x (by simp [hx])
+
 /-- **Associativity on cohomology.** Products of cochains `μ₁₂ : K₁ × K₂ → K₁₂`,
 `μ₂₃ : K₂ × K₃ → K₂₃`, `μ₁₂₃ : K₁₂ × K₃ → K₀` and `μ₁₂₃' : K₁ × K₂₃ → K₀` with
 `μ₁₂₃ (μ₁₂ a b) c = μ₁₂₃' a (μ₂₃ b c)` induce products on cohomology satisfying the same
@@ -325,14 +356,9 @@ theorem moduleCatHomologyMap₂_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h�
     (α : K₁.homology p) (β : K₂.homology q) (γ : K₃.homology r) :
     moduleCatHomologyMap₂ μ₁₂₃ hμ₁₂₃ m r n h₂ (moduleCatHomologyMap₂ μ₁₂ hμ₁₂ p q m h₁ α β) γ =
       moduleCatHomologyMap₂ μ₁₂₃' hμ₁₂₃' p l n h₄ α
-        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  obtain ⟨c, rfl⟩ := K₃.moduleCat_homologyπ_surjective r γ
-  simp only [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₀.moduleCat_iCycles_injective
-  simp [hassoc]
+        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) :=
+  moduleCatHomologyMap₂_assoc_of_sub_mem_range μ₁₂ hμ₁₂ μ₂₃ hμ₂₃ μ₁₂₃ hμ₁₂₃ μ₁₂₃' hμ₁₂₃' n h₁ h₂
+    h₃ h₄ (fun a b c _ _ _ ↦ by simp [hassoc]) α β γ
 
 end Assoc
 
