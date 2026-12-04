@@ -156,8 +156,17 @@ private theorem memLp_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) (n : ℤ) :
 private theorem integrable_smul_coeff_sliceLpₗᵢ (f : Lp F 2 stripMeasure) {φ : ℝ → ℝ}
     (hφ : Continuous φ) (hφc : HasCompactSupport φ) (n : ℤ) :
     Integrable (fun s ↦ φ s • (sliceLpₗᵢ f s).coeff n) volume :=
-  memLp_one_iff_integrable.1
-    ((hφ.memLp_of_hasCompactSupport (p := 2) hφc).smul (r := 1) (memLp_coeff_sliceLpₗᵢ f n))
+  ((memLp_coeff_sliceLpₗᵢ f n).locallyIntegrable
+    (by norm_num)).integrable_smul_left_of_hasCompactSupport hφ hφc
+
+/-- The `n`-th coefficient of `∫ φ(s) ξ(s, ·) ds` is the integral of the `n`-th coefficients. -/
+private theorem coeff_integral_smul_sliceLpₗᵢ (f : Lp F 2 stripMeasure) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hφc : HasCompactSupport φ) (n : ℤ) :
+    (∫ s, φ s • sliceLpₗᵢ f s).coeff n = ∫ s, φ s • (sliceLpₗᵢ f s).coeff n := by
+  have hint : Integrable (fun s ↦ φ s • sliceLpₗᵢ f s) volume :=
+    ((Lp.memLp _).locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport hφ hφc
+  simpa [CircleSobolev.coeff_real_smul] using
+    ((CircleSobolev.coeffCLM n).integral_comp_comm hint).symm
 
 /-- The `t`-derivative identity, paired with a function of `s`. -/
 private theorem integral_smul_coeff_sliceLpₗᵢ_derivTL (x : H1 F) {φ : ℝ → ℝ}
@@ -222,18 +231,11 @@ theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F) :
   have hl (s : ℝ) : lineDeriv ℝ (φ : ℝ → ℝ) s 1 = deriv φ s :=
     ((hφ.differentiable (by norm_num)) s).lineDeriv_eq_fderiv
   simp_rw [hl]
-  have hint {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) (f : Lp F 2 stripMeasure) :
-      Integrable (fun s ↦ ψ s • sliceLpₗᵢ f s) volume :=
-    memLp_one_iff_integrable.1
-      ((hψ.memLp_of_hasCompactSupport (p := 2) hψc).smul (r := 1) (Lp.memLp _))
-  have hd := hint (hφ.continuous_deriv (by norm_num)) φ.hasCompactSupport.deriv (valueL 2 x)
-  have hs := hint φ.contDiff.continuous φ.hasCompactSupport (derivSL 2 x)
   refine CircleSobolev.ext (funext fun n ↦ ?_)
-  rw [← CircleSobolev.coeffCLM_apply, CircleSobolev.coeff_neg, Pi.neg_apply,
-    ← CircleSobolev.coeffCLM_apply, ← (CircleSobolev.coeffCLM n).integral_comp_comm hd,
-    ← (CircleSobolev.coeffCLM n).integral_comp_comm hs]
-  simp only [CircleSobolev.coeffCLM_apply, CircleSobolev.coeff_real_smul, Pi.smul_apply]
-  rw [integral_smul_coeff_sliceLpₗᵢ_derivSL x hφ φ.hasCompactSupport n, neg_neg]
+  rw [CircleSobolev.coeff_neg, Pi.neg_apply,
+    coeff_integral_smul_sliceLpₗᵢ _ (hφ.continuous_deriv (by norm_num)) φ.hasCompactSupport.deriv,
+    coeff_integral_smul_sliceLpₗᵢ _ φ.contDiff.continuous φ.hasCompactSupport,
+    integral_smul_coeff_sliceLpₗᵢ_derivSL x hφ φ.hasCompactSupport n, neg_neg]
 
 /-! ### The slicing map -/
 
@@ -288,15 +290,12 @@ private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_
   have key (n : ℤ) : ((derivAddInclusion F).symm
       (sliceLpₗᵢ (valueL 2 x) s + sliceLpₗᵢ (derivTL 2 x) s)).coeff n =
         (sliceLpₗᵢ (valueL 2 x) s).coeff n := by
-    set c := (sliceLpₗᵢ (valueL 2 x) s).coeff n
     have hne : (1 + 2 * Real.pi * Complex.I * n : ℂ) ≠ 0 := fun h ↦ by
       simpa using congrArg Complex.re h
-    have hc : c + (2 * Real.pi * Complex.I * n : ℂ) • c =
-        (1 + 2 * Real.pi * Complex.I * n : ℂ) • c := by
-      rw [add_smul, one_smul]
-    rw [derivAddInclusion, CircleSobolev.coeff_derivativeAddInclusionEquiv_symm,
-      CircleSobolev.coeff_add, Pi.add_apply, hcoeff n, Complex.ofReal_one, div_one, hc, smul_smul,
-      inv_mul_cancel₀ hne, one_smul]
+    simp only [derivAddInclusion, CircleSobolev.coeff_derivativeAddInclusionEquiv_symm,
+      CircleSobolev.coeff_add, Pi.add_apply, hcoeff n, Complex.ofReal_one, div_one]
+    match_scalars
+    field_simp
   refine ⟨CircleSobolev.ext (funext fun n ↦ ?_), CircleSobolev.ext (funext fun n ↦ ?_)⟩
   · rw [hs, CircleSobolev.coeff_inclusion, key]
   · rw [hs, CircleSobolev.coeff_derivative, key, hcoeff n, Complex.ofReal_one, div_one]
@@ -375,32 +374,32 @@ theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F) :
 
 /-! ### `sliceH1L` is bounded below -/
 
-private theorem norm_valueL_le_norm_prev_sliceH1L (x : H1 F) :
-    ‖valueL 2 x‖ ≤ ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
-  rw [← norm_sliceL]
-  refine Lp.norm_le_norm_of_ae_le ?_
-  rw [Measure.ae_restrict_coe_opens_top volume]
-  filter_upwards [ae_inclusion_prev_sliceH1L x] with s hs
-  rw [coeFn_sliceL, ← hs]
-  exact CircleSobolev.norm_inclusion_le _ _
-
-private theorem norm_derivTL_le_norm_prev_sliceH1L (x : H1 F) :
-    ‖derivTL 2 x‖ ≤ 2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
+/-- A pointwise bound on the slices of `f` by a path `g` bounds the norm of `f` by that of `g`. -/
+private theorem norm_le_mul_norm_of_ae_norm_sliceLpₗᵢ_le {E : Type*} [NormedAddCommGroup E]
+    {f : Lp F 2 stripMeasure} {g : Lp E 2 μ₀} {c : ℝ}
+    (h : ∀ᵐ s, ‖sliceLpₗᵢ f s‖ ≤ c * ‖g s‖) : ‖f‖ ≤ c * ‖g‖ := by
   rw [← norm_sliceL]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   rw [Measure.ae_restrict_coe_opens_top volume]
-  filter_upwards [ae_derivative_prev_sliceH1L x] with s hs
-  rw [coeFn_sliceL, ← hs]
-  simpa using CircleSobolev.norm_derivative_le 1 (zero_add (1 : ℝ)).le _
+  filter_upwards [h] with s hs
+  rwa [coeFn_sliceL]
+
+private theorem norm_valueL_le_norm_prev_sliceH1L (x : H1 F) :
+    ‖valueL 2 x‖ ≤ ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by
+  simpa using norm_le_mul_norm_of_ae_norm_sliceLpₗᵢ_le (c := 1)
+    ((ae_inclusion_prev_sliceH1L x).mono fun s hs ↦ by
+      simpa [← hs] using CircleSobolev.norm_inclusion_le _ _)
+
+private theorem norm_derivTL_le_norm_prev_sliceH1L (x : H1 F) :
+    ‖derivTL 2 x‖ ≤ 2 * Real.pi * ‖WeakDerivStep.prev _ (sliceH1L F x)‖ :=
+  norm_le_mul_norm_of_ae_norm_sliceLpₗᵢ_le ((ae_derivative_prev_sliceH1L x).mono fun s hs ↦ by
+    simpa [← hs] using CircleSobolev.norm_derivative_le 1 (zero_add (1 : ℝ)).le _)
 
 private theorem norm_derivSL_le_norm_weakFDeriv_sliceH1L (x : H1 F) :
     ‖derivSL 2 x‖ ≤ ‖WeakDerivStep.weakFDeriv _ (sliceH1L F x)‖ := by
-  rw [← norm_sliceL]
-  refine Lp.norm_le_norm_of_ae_le ?_
-  rw [Measure.ae_restrict_coe_opens_top volume]
-  filter_upwards [ae_weakFDeriv_sliceH1L_apply_one x] with s hs
-  rw [coeFn_sliceL, ← hs]
-  simpa using (WeakDerivStep.weakFDeriv _ (sliceH1L F x) s).le_opNorm 1
+  simpa using norm_le_mul_norm_of_ae_norm_sliceLpₗᵢ_le (c := 1)
+    ((ae_weakFDeriv_sliceH1L_apply_one x).mono fun s hs ↦ by
+      simpa [← hs] using (WeakDerivStep.weakFDeriv _ (sliceH1L F x) s).le_opNorm 1)
 
 /-- **`sliceH1L` is bounded below**: `‖x‖ ≤ (2 + 2π) ‖sliceH1L F x‖`. -/
 theorem norm_le_mul_norm_sliceH1L (x : H1 F) :

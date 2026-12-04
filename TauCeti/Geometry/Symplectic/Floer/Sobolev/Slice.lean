@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Cylinder
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
-import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 
 /-!
 # `W^{1,2}` of the cylinder is the domain of the trajectory operators
@@ -27,8 +26,8 @@ in `L²(ℝ × S¹, F)`, and the trajectory operator `TauCeti.CircleSobolev.cyli
 operator `u ↦ (ι ∘ u)' + i (u' - S u)` on paths of loops, with values in `L²(ℝ, H⁰(S¹, F))`.
 Surjectivity is read off from one such pair. For the constant loop `S = -π i`, whose return map
 `exp (-π i) = -1` has no nonzero fixed vector, the Sobolev realization `∂s + i ∂t - π` is an
-isomorphism (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`), the trajectory
-operator is injective (`TauCeti.CircleSobolev.injective_cylinderOperator`), and slicing
+isomorphism (`TauCeti.Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule`), the
+trajectory operator is injective (`TauCeti.CircleSobolev.injective_cylinderOperator`), and slicing
 intertwines them: the trajectory operator of the path of slices of `x` is the path of slices of
 `(∂s + i ∂t - π) x`. Given a path `u`, let `x` be the section with `(∂s + i ∂t - π) x` equal to the
 section whose slices are the trajectory operator of `u`; then `u` and the path of slices of `x`
@@ -75,16 +74,6 @@ private theorem shiftLoop_apply (t : AddCircle (1 : ℝ)) :
 variable [FiniteDimensional ℂ F]
 
 local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
-/-- The return map of `ζ' = -π i ζ` is `-1`. -/
-private theorem dysonSeriesLeft_shiftLoop :
-    dysonSeriesLeft (fun t : ℝ ↦ shiftLoop (F := F) t) 1 = -1 := by
-  have h : Complex.I • ContinuousLinearMap.id ℝ F =
-      (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap := by
-    ext v
-    simp [AlmostComplexStructure.ofComplexModule_apply]
-  simp_rw [shiftLoop_apply]
-  rw [dysonSeriesLeft_const, one_smul, h, AlmostComplexStructure.exp_neg_pi_smul_ofComplexModule]
 
 /-- The stationary cylinder operator `∂s + i ∂t - π` on `W^{1,2}(ℝ × S¹, F)`. -/
 private abbrev shiftOperator : H1 F →L[ℝ] Lp F 2 stripMeasure :=
@@ -171,22 +160,17 @@ private theorem ae_cylinderOperator_shiftLoop_sliceH1L (x : H1 F) :
 slices of a section of `W^{1,2}(ℝ × S¹, F)`. -/
 theorem surjective_sliceH1L : Function.Surjective (sliceH1L F) := by
   intro J
-  have hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ shiftLoop (F := F) t := by
-    simp_rw [shiftLoop_apply]
-    exact contDiff_const
   have hS (t : AddCircle (1 : ℝ)) (v w : F) :
       (inner ℂ (shiftLoop t v) w).im + (inner ℂ v (shiftLoop t w)).im = 0 :=
     CircleSobolev.im_inner_sub_smul_const_I_add_eq_zero 1 (S := 0) (by simp) Real.pi t v w
-  have hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t : ℝ ↦ shiftLoop (F := F) t) 1 :
-      F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0 := by
-    have h : ((1 - dysonSeriesLeft (fun t : ℝ ↦ shiftLoop (F := F) t) 1 : F →L[ℝ] F) :
-        F →ₗ[ℝ] F) = (2 : ℝ) • LinearMap.id := by
-      rw [dysonSeriesLeft_shiftLoop]
-      ext v
-      simp [two_smul]
-    rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
-    exact pow_ne_zero _ two_ne_zero
-  obtain ⟨x, hx⟩ := (Floer.bijective_stationarySobolevOperator_ofComplexModule hS₁ hS hdet).2
+  have hloop : (fun t : ℝ ↦ shiftLoop (F := F) t) = fun _ ↦
+      -Real.pi • (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap := by
+    ext t v
+    simp [shiftLoop_apply, AlmostComplexStructure.ofComplexModule_apply]
+  have hbij : Function.Bijective (shiftOperator (F := F)) := by
+    rw [shiftOperator, hloop]
+    exact Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule
+  obtain ⟨x, hx⟩ := hbij.2
     (sliceLpₗᵢ.symm (castLpₗᵢ (𝕜 := ℂ) (Measure.restrict_coe_opens_top volume)
       (CircleSobolev.cylinderOperator 1 shiftLoop J)))
   refine ⟨x, CircleSobolev.injective_cylinderOperator 1 hS (Lp.ext ?_)⟩
