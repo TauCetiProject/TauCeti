@@ -33,15 +33,15 @@ relative to the base point `b`
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). That
 comparison is not made here.
 
-* **Off the poles the sweep is a homeomorphism.** Two trajectories through a common point off the
+* **Off the poles the sweep is an open embedding.** Two trajectories through a common point off the
   poles are equal (`TauCeti.IsAdaptedPseudoGradient.sphereHeightSweep_injOn`), and every point off
   the poles lies on a trajectory from the north to the south pole
   (`TauCeti.IsAdaptedPseudoGradient.exists_sphereHeightSweep_eq`). The trajectory space is a sphere,
   hence compact
   (`TauCeti.IsAdaptedPseudoGradient.compactSpace_morseBrokenTrajectorySpace_sphereHeight`), so the
   sweep is a closed map, and on `(0, 1) × L` it is an open embedding into `Sⁿ`
-  (`TauCeti.IsAdaptedPseudoGradient.isOpenEmbedding_sphereHeightSweep_comp_inclusion`), onto the
-  complement of the poles.
+  (`TauCeti.IsAdaptedPseudoGradient.isOpenEmbedding_sphereHeightSweep_comp_inclusion`), whose image
+  lies off the poles (`TauCeti.IsAdaptedPseudoGradient.sphereHeightSweep_mem_compl_iff`).
 * **The local degree of the sweep is a unit.** Let `μ` be a class of `L` generating its local
   homology at a trajectory `w`, as a fundamental class of the sphere `L` does. The cross product of
   the class of the unit interval relative to its ends (`TauCeti.cubeOneInteriorClass`) with `μ`,
@@ -204,8 +204,9 @@ theorem exists_sphereHeightSweep_eq {x : sphere (0 : E) 1} (hx : x ≠ v ∧ x �
     simp only
     ring
 
-/-- **The sweep is an open embedding off the poles.** On `(0, 1) × L(v, -v)` it is a homeomorphism
-onto the complement of the poles. -/
+/-- **The sweep is an open embedding off the poles.** On `(0, 1) × L(v, -v)` it is an open
+embedding into `Sⁿ`, whose image lies off the poles (see `sphereHeightSweep_mem_compl_iff`; every
+point off the poles is reached, by `exists_sphereHeightSweep_eq`). -/
 theorem isOpenEmbedding_sphereHeightSweep_comp_inclusion :
     IsOpenEmbedding fun r : unitIntervalInterior × hX.morseBrokenTrajectorySpace c v (-v) ↦
       hX.sphereHeightSweep hdense

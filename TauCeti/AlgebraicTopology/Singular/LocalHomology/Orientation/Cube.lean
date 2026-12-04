@@ -212,7 +212,7 @@ lemma cubeBoundaryPairToComplZero_fst_apply_ofLp (n : ℕ) (y : (cubeBoundaryPai
   simp [cubeAffineMap]
 
 /-- The ambient map `y ↦ 2y - 1` of `TauCeti.cubeBoundaryPairToComplZero` is injective. -/
-theorem injective_cubeBoundaryPairToComplZero_fst (n : ℕ) :
+theorem cubeBoundaryPairToComplZero_fst_injective (n : ℕ) :
     Function.Injective (TopPair.Hom.fst (cubeBoundaryPairToComplZero.{w} n)) := by
   intro y y' h
   have h' := congrArg (fun z : EuclideanSpace ℝ (ULift.{w} (Fin n)) ↦ z.ofLp) h

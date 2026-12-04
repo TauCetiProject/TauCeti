@@ -172,7 +172,7 @@ theorem span_localHomologyRestriction_cubeOneInteriorClass_eq_top :
     simp
   set x := cubeOneInteriorEmbedding unitIntervalInteriorHalf
   have hpre : A ⁻¹' {0} ⊆ {x} := fun y hy ↦
-    injective_cubeBoundaryPairToComplZero_fst 1 (hy.trans hA0.symm)
+    cubeBoundaryPairToComplZero_fst_injective 1 (hy.trans hA0.symm)
   -- `A` induces an isomorphism from the local homology at the midpoint to that of `ℝ` at `0`.
   have hiso : IsIso (localHomologyMap (ModuleCat.of k k) A hpre 1) := by
     have key : ∀ z (_ : A x = z) (h : A ⁻¹' {z} ⊆ {x}),
