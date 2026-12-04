@@ -55,15 +55,6 @@ theorem comp_mem_equivariantFunctionals {X' L' G : Type*} [AddCommMonoid X'] [Mo
     μ.comp f ∈ equivariantFunctionals G ι := fun t g ↦ by
   simp only [LinearMap.comp_apply, hf, hF]; exact hμ (F t) g
 
-/-- Pullback of a linear map `μ : X' →ₗ[R] Y` along `f : X →ₗ[R] X'` preserves membership of
-`μ (e (ι t))` in `W`, provided `f` intertwines `ι` with `ι'` (via `F`) and `e` with `e'`. -/
-theorem comp_apply_mem_of_intertwine {X' L' : Type*} [AddCommMonoid X'] [Module R X']
-    {ι : L → X} {ι' : L' → X'} {F : L → L'} {f : X →ₗ[R] X'} (hf : ∀ t : L, f (ι t) = ι' (F t))
-    {e : X → X} {e' : X' → X'} (he : ∀ x : X, f (e x) = e' (f x)) {W : Set Y}
-    {μ : X' →ₗ[R] Y} (hW : ∀ t' : L', μ (e' (ι' t')) ∈ W) (t : L) :
-    (μ.comp f) (e (ι t)) ∈ W := by
-  simp only [LinearMap.comp_apply, he, hf]; exact hW (F t)
-
 end EquivariantFunctionals
 
 end LinearMap

@@ -155,15 +155,6 @@ theorem map_mem_saturation_of_dvd {R₂ X₂ : Type*} [CommSemiring R₂] [AddCo
   rw [← map_smulₛₗ]
   exact hf _ hrx
 
-/-- If `f : X →ₗ[R] X₂` maps `P` into `P₂`, then it maps `saturation M P` into
-`saturation M P₂`. -/
-theorem map_saturation_le {X₂ : Type*} [AddCommMonoid X₂] [Module R X₂]
-    {P : Submodule R X} {P₂ : Submodule R X₂} {M : Submonoid R} {f : X →ₗ[R] X₂}
-    (hP : P.map f ≤ P₂) :
-    (saturation M P).map f ≤ saturation M P₂ := by
-  rintro _ ⟨x, hx, rfl⟩
-  exact map_mem_saturation_of_dvd f (fun y hy ↦ hP ⟨y, hy, rfl⟩) (fun r hr ↦ ⟨r, hr, dvd_rfl⟩) hx
-
 /-- If `x ∈ saturation M P`, every element of `M` acts regularly on `X`, a family `F` of `R`-linear
 functionals detects `M`-divisibility in `P` after scaling by `c`, and `c • μ x` lies in the image
 of `algebraMap B Y` for all `μ ∈ F`, then `x ∈ P`. -/
