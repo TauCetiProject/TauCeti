@@ -17,7 +17,7 @@ public import TauCeti.GroupTheory.PGroup.Basic
 public import TauCeti.LinearAlgebra.FreeModule.ModN
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import TauCeti.Algebra.Module.ZMod.PrimePowerSurjective
+import TauCeti.Algebra.Group.Submonoid.Membership
 
 /-!
 # Generator rank of groups and abelian groups

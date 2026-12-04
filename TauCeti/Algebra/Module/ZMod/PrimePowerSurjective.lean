@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Group.Submonoid.Membership
 import TauCeti.Data.ZMod.Cast
 
 /-!
@@ -19,7 +20,8 @@ In `ZMod (p ^ ν)`, the element `(p : ZMod (p ^ ν))` is nilpotent (`p ^ ν = 0`
 any index type `ι` (not necessarily finite) and any `p ν : ℕ`, if an additive submonoid `S` of
 `ι → ZMod (p ^ ν)` surjects onto `ι → ZMod p` under coordinatewise `ZMod.cast`, then every
 `v : ι → ZMod (p ^ ν)` is congruent modulo `p ^ k` to an element of `S` for all `k` by induction
-on `k`, and taking `k = ν` gives `S = ⊤` (`AddSubmonoid.eq_top_of_surjective_cast`).
+on `k`, and taking `k = ν` gives `S = ⊤` (`AddSubmonoid.eq_top_of_surjective_cast`, via the
+general nilpotent lifting lemma `AddSubmonoid.eq_top_of_forall_exists_add_nsmul`).
 
 It follows immediately that an additive homomorphism `f : A →+ ι → ZMod (p ^ ν)` is surjective as
 soon as its reduction modulo `p` is surjective (`AddMonoidHom.surjective_of_surjective_cast`).
@@ -29,8 +31,6 @@ When `p` is prime and `ι` is finite, a family `ψ : ι → A →+ ZMod (p ^ ν)
 
 ## Main results
 
-* `AddSubmonoid.eq_top_of_forall_exists_add_nsmul`: an additive submonoid of an additive
-  commutative monoid that hits every element modulo `p • M` equals `⊤` whenever `p ^ k • M = 0`.
 * `AddSubmonoid.eq_top_of_surjective_cast`: an additive submonoid of `ι → ZMod (p ^ ν)` surjecting
   onto `ι → ZMod p` under coordinatewise `ZMod.cast` equals `⊤`.
 * `AddMonoidHom.surjective_of_surjective_cast`: an additive homomorphism `A →+ ι → ZMod (p ^ ν)`
@@ -52,24 +52,6 @@ linear-independence corollary.
 
 public section
 
-/-- **Nilpotent additive lifting.** In an additive commutative monoid `M`, if an additive submonoid
-`S` hits every element modulo `p • M` and `p ^ k • M = 0`, then `S = ⊤`. -/
-theorem AddSubmonoid.eq_top_of_forall_exists_add_nsmul {M : Type*} [AddCommMonoid M] {p k : ℕ}
-    (S : AddSubmonoid M) (hstep : ∀ v : M, ∃ w ∈ S, ∃ t : M, v = w + p • t)
-    (hkill : ∀ t : M, p ^ k • t = 0) : S = ⊤ := by
-  have hind (n : ℕ) (v : M) : ∃ w ∈ S, ∃ t : M, v = w + p ^ n • t := by
-    induction n with
-    | zero => exact ⟨0, S.zero_mem, v, by simp⟩
-    | succ n ih =>
-      obtain ⟨w, hw, t, rfl⟩ := ih
-      obtain ⟨w', hw', t', rfl⟩ := hstep t
-      refine ⟨w + p ^ n • w', S.add_mem hw (S.nsmul_mem hw' _), t', ?_⟩
-      rw [smul_add, ← add_assoc, smul_smul, pow_succ]
-  rw [eq_top_iff]
-  intro v _
-  obtain ⟨w, hw, t, rfl⟩ := hind k v
-  simpa [hkill t] using hw
-
 /-- An additive submonoid `S` of `ι → ZMod (p ^ ν)` that surjects onto `ι → ZMod p` under
 coordinatewise `ZMod.cast` is all of `ι → ZMod (p ^ ν)`. -/
 theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
@@ -79,7 +61,7 @@ theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
   rcases Nat.eq_zero_or_pos ν with rfl | hν
   · have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
     exact Subsingleton.elim S ⊤
-  rcases Nat.eq_zero_or_pos p with rfl | hp
+  rcases Nat.eq_zero_or_pos p with rfl | -
   · generalize hm : (0 : ℕ) ^ ν = m at S hsurj
     obtain rfl : m = 0 := hm.symm.trans (zero_pow hν.ne')
     rw [eq_top_iff]

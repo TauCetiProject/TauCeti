@@ -53,7 +53,7 @@ theorem cast_eq_cast_iff_natCast_dvd_sub {m n : ℕ} (hmn : m ∣ n) (a b : ZMod
       simpa [ZMod.natCast_zmod_val] using
         Nat.cast_dvd_cast (α := ZMod n) ((ZMod.natCast_eq_zero_iff _ _).mp h0)
   · rintro ⟨c, hc⟩
-    rw [← sub_eq_zero, ← ZMod.cast_sub hmn, hc, ZMod.cast_mul hmn, ZMod.cast_natCast hmn,
-      ZMod.natCast_self, zero_mul]
+    rw [← sub_eq_zero, ← ZMod.cast_sub hmn, hc]
+    simp [ZMod.cast_mul hmn, ZMod.cast_natCast hmn]
 
 end ZMod
