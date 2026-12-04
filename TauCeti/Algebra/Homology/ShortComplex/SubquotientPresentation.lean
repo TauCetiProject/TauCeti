@@ -168,10 +168,61 @@ subobjects of `S.X₃`. This is the correspondence theorem for the presentation 
 `S.X₂` by `kernelSubobject S.g ≤ ⊤` with projection `S.g`. -/
 noncomputable def subobjectIciOrderIso : Set.Ici (kernelSubobject S.g) ≃o Subobject S.X₃ :=
   haveI := hS.epi_g
-  ((TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
-    ((⊤ : Subobject S.X₂).arrow ≫ S.g)
-    (by rw [← pullback_bot, pullback_comp, pullback_bot])).orderIso.trans
-      (Set.orderIsoOfEq _ _ Set.Icc_top)).symm
+  (Set.orderIsoOfEq _ _ (by
+    rw [TauCeti.SubquotientPresentation.ofEpi_B, TauCeti.SubquotientPresentation.ofEpi_Z,
+      Set.Icc_top])).trans
+    (TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
+      ((⊤ : Subobject S.X₂).arrow ≫ S.g)
+      (by rw [← pullback_bot, pullback_comp, pullback_bot])).orderIso.symm
+
+/-- A subobject `T` of `S.X₁` corresponds to its image `(Subobject.map S.f).obj T` in `S.X₂`. -/
+@[simp]
+lemma coe_subobjectIicOrderIso_symm_apply (T : Subobject S.X₁) :
+    (hS.subobjectIicOrderIso.symm T : Subobject S.X₂) =
+      haveI := hS.mono_f
+      (Subobject.map S.f).obj T := by
+  have := hS.mono_f
+  rw [subobjectIicOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
+  -- Unfold `subobjectOrderIso` and the inverse of `mapIsoToOrderIso`, which are images under
+  -- `(kernelSubobject S.g).arrow` and under the inverse of the isomorphism onto `S.X₁`.
+  change Subobject.mk (_ ≫ _) = _
+  rw [← Subobject.map_mk, mk_arrow]
+  change (Subobject.map _).obj ((Subobject.map _).obj T) = _
+  rw [← Subobject.map_comp]
+  simp only [isoOfEqMk_inv, ofMkLE_arrow]
+
+/-- A subobject `T` of `S.X₂` below the kernel of `S.g` corresponds to its pullback along `S.f`. -/
+@[simp]
+lemma subobjectIicOrderIso_apply (T : Set.Iic (kernelSubobject S.g)) :
+    hS.subobjectIicOrderIso T = (Subobject.pullback S.f).obj T := by
+  have := hS.mono_f
+  conv_rhs => rw [← hS.subobjectIicOrderIso.symm_apply_apply T,
+    coe_subobjectIicOrderIso_symm_apply, pullback_map_self]
+
+/-- A subobject `T` of `S.X₃` corresponds to its pullback `(Subobject.pullback S.g).obj T` in
+`S.X₂`. -/
+@[simp]
+lemma coe_subobjectIciOrderIso_symm_apply (T : Subobject S.X₃) :
+    (hS.subobjectIciOrderIso.symm T : Subobject S.X₂) = (Subobject.pullback S.g).obj T := by
+  have := hS.epi_g
+  rw [subobjectIciOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
+  -- `Set.orderIsoOfEq` does not change the underlying subobject.
+  change ((TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
+    ((⊤ : Subobject S.X₂).arrow ≫ S.g) _).orderIso T).val = _
+  rw [TauCeti.SubquotientPresentation.coe_orderIso_apply,
+    ← map_pullback_arrow_of_le (TauCeti.SubquotientPresentation.preimage_le_Z _ T),
+    TauCeti.SubquotientPresentation.pullback_Z_arrow_preimage,
+    TauCeti.SubquotientPresentation.π_ofEpi', pullback_comp, pullback_comp, ← pullback_comp,
+    ofLE_arrow]
+  exact map_pullback_arrow_of_le le_top
+
+/-- A subobject `T` of `S.X₂` above the kernel of `S.g` corresponds to its image along `S.g`. -/
+@[simp]
+lemma subobjectIciOrderIso_apply (T : Set.Ici (kernelSubobject S.g)) :
+    hS.subobjectIciOrderIso T = («exists» S.g).obj T := by
+  have := hS.epi_g
+  conv_rhs => rw [← hS.subobjectIciOrderIso.symm_apply_apply T,
+    coe_subobjectIciOrderIso_symm_apply, exists_pullback_eq_self_of_epi]
 
 end ShortExact
 
