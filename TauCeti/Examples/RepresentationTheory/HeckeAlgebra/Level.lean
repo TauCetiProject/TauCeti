@@ -51,6 +51,6 @@ example {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A (GL (Fi
     (v : Representation.invariants (ρ.comp (integralGL 𝒪[L] L (Fin n)).subtype)) :
     (HeckeAlgebraLevel.rightAction ρ (MulOpposite.op
         (Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv _ A
-          ⟨_, f.isHeckeFunction.comp_inv⟩)) v : V) =
+          (Subgroup.HeckeFunctionAlgebra.compInv _ A f))) v : V) =
       ρ.heckeOp (integralGL 𝒪[L] L (Fin n)) f v :=
-  f.coe_rightAction_toLevelAlgEquiv_comp_inv ρ v
+  f.coe_rightAction_toLevelAlgEquiv_compInv ρ v

@@ -31,21 +31,23 @@ instance for `GL_n(O)` in `GL_n(F)` over a nonarchimedean local field `F` with r
 Under this finiteness the Hecke functions are exactly the `K`-bi-invariant functions supported on
 finitely many double cosets (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`); in particular the
 indicator of a double coset is a Hecke function (`Subgroup.isHeckeFunction_indicator_doubleCoset`),
-and so is `x ↦ f x⁻¹` for every Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`).
+and so is `x ↦ f x⁻¹` for every Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which
+gives an `A`-linear involution `f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
 `h ↦ (x ↦ h (K, x K))`. It sends the indicator of `K g K` to the basis element `[K g K]` of
 `H(G, K; A)`, the indicator of the diagonal orbit of `(K, g K)`
 (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_indicator_doubleCoset`), and the function
-`x ↦ f x⁻¹` to the transpose of `h_f` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_comp_inv`).
+`f^ι` to the transpose of `h_f` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_compInv`).
 
 On the `K`-invariants of a representation `ρ` of `G`, the Hecke operator
 `T_f v = ∑_{gK ∈ G/K} f g • ρ g v` is the right action `v * h_{f^ι}` of `H(G, K; A)`
 (`TauCeti.HeckeAlgebraLevel.rightAction`), where `f^ι x = f x⁻¹`
-(`Subgroup.HeckeFunctionAlgebra.coe_rightAction_toLevelAlgEquiv_comp_inv`). So `f ↦ T_f` is the
-action of `H(G, K; A)` on invariants, read as a left action through the transpose anti-involution
-`[K g K] ↦ [K g⁻¹ K]` (`TauCeti.PermutationHecke.transposeAlgEquiv`).
+(`Subgroup.HeckeFunctionAlgebra.coe_rightAction_toLevelAlgEquiv_compInv`). So `f ↦ T_f` is the
+action of `H(G, K; A)` on invariants, read as a left action through the transpose
+`TauCeti.PermutationHecke.transpose`, an involution reversing products
+(`TauCeti.PermutationHecke.transpose_mul`) that sends `[K g K]` to `[K g⁻¹ K]`.
 
 ## References
 
@@ -89,7 +91,8 @@ theorem Subgroup.isHeckeFunction_iff_finite_doubleCoset {f : G → A} :
       ((1 : G) : G ⧸ K) (d.out : G ⧸ K)).subset fun q hq ↦ ?_
     obtain ⟨a, ha, b, hb, hd⟩ := DoubleCoset.mk_out_eq_mul K K q.out
     refine Set.mem_biUnion (x := DoubleCoset.mk K K q.out) ?_ ⟨⟨a⁻¹, ?_⟩, ?_⟩
-    · rwa [Set.mem_ofPred_eq, hd, (hinv _ b hb).2, (hinv _ a ha).1]
+    · rwa [Set.mem_ofPred_eq, DoubleCoset.apply_out_mk (fun k hk g ↦ (hinv g k hk).1)
+        fun g k hk ↦ (hinv g k hk).2]
     · rw [mem_stabilizer_iff, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
       exact QuotientGroup.eq.2 (by simpa using ha)
     · refine (congrArg (fun y : G ↦ a⁻¹ • (y : G ⧸ K)) hd).trans ?_
@@ -126,9 +129,28 @@ theorem Subgroup.IsHeckeFunction.comp_inv {f : G → A} (hf : K.IsHeckeFunction 
     refine (hfin.image fun e ↦ DoubleCoset.mk K K e.out⁻¹).subset fun d hd ↦ ?_
     obtain ⟨a, ha, b, hb, h⟩ := DoubleCoset.mk_out_eq_mul K K d.out⁻¹
     refine ⟨DoubleCoset.mk K K d.out⁻¹, ?_, ?_⟩
-    · rwa [Set.mem_ofPred_eq, h, (hinv _ b hb).2, (hinv _ a ha).1]
+    · rwa [Set.mem_ofPred_eq, DoubleCoset.apply_out_mk (fun k hk g ↦ (hinv g k hk).1)
+        fun g k hk ↦ (hinv g k hk).2]
     · exact (congrArg (fun y ↦ DoubleCoset.mk K K y⁻¹) h).trans
         ((DoubleCoset.eq.2 ⟨b, hb, a, ha, by group⟩).trans (DoubleCoset.out_eq' d))
+
+variable (K A) in
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, of the algebra of Hecke functions, when every
+double coset is a finite union of left cosets. It is `A`-linear. -/
+def Subgroup.HeckeFunctionAlgebra.compInv : K.HeckeFunctionAlgebra A ≃ₗ[A] K.HeckeFunctionAlgebra A
+    where
+  toFun f := ⟨_, f.isHeckeFunction.comp_inv⟩
+  invFun f := ⟨_, f.isHeckeFunction.comp_inv⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv f := ext fun x ↦ by simp
+  right_inv f := ext fun x ↦ by simp
+
+/-- `f^ι x = f x⁻¹`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_apply (f : K.HeckeFunctionAlgebra A) (x : G) :
+    compInv K A f x = f x⁻¹ :=
+  (rfl)
 
 end Semiring
 
@@ -138,29 +160,13 @@ namespace Subgroup.HeckeFunctionAlgebra
 
 variable {A : Type*} [CommRing A]
 
-/-- The value of a Hecke function at `(x K).out⁻¹ * y` does not depend on the representative. -/
-private theorem apply_out_inv_mul (f : K.HeckeFunctionAlgebra A) (x y : G) :
-    f ((x : G ⧸ K).out⁻¹ * y) = f (x⁻¹ * y) := by
-  obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K x
-  rw [hout, mul_inv_rev, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
-
-/-- The value of a Hecke function at `x * (y K).out` does not depend on the representative. -/
-private theorem apply_mul_out (f : K.HeckeFunctionAlgebra A) (x y : G) :
-    f (x * (y : G ⧸ K).out) = f (x * y) := by
-  obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K y
-  rw [hout, ← mul_assoc, f.isHeckeFunction.mul_right _ hk]
-
-/-- The value of a Hecke function at `(x K).out` does not depend on the representative. -/
-private theorem apply_out_mk (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
-  simpa only [one_mul] using apply_mul_out f 1 x
-
 /-- The kernel `h_f (x K, y K) = f (x⁻¹ y)` of a Hecke function, computed at representatives. -/
 private def levelFun (f : K.HeckeFunctionAlgebra A) (p : (G ⧸ K) × (G ⧸ K)) : A :=
   f (p.1.out⁻¹ * p.2.out)
 
 private theorem levelFun_mk (f : K.HeckeFunctionAlgebra A) (x y : G) :
     levelFun f ((x : G ⧸ K), (y : G ⧸ K)) = f (x⁻¹ * y) := by
-  rw [levelFun, apply_out_inv_mul, apply_mul_out]
+  rw [levelFun, f.isHeckeFunction.apply_out_inv_mul, f.isHeckeFunction.apply_mul_out]
 
 /-- The kernel of a Hecke function is invariant under the diagonal action of `G`, and its support
 lies in the orbits of the pairs `(K, q)` with `q` in the support of `f`. -/
@@ -169,8 +175,7 @@ private theorem levelFun_mem (f : K.HeckeFunctionAlgebra A) :
   refine PermutationHecke.mem_iff.2 ⟨fun g ⟨x, y⟩ ↦ ?_, ?_⟩
   · induction x using QuotientGroup.induction_on with | H x => ?_
     induction y using QuotientGroup.induction_on with | H y => ?_
-    rw [Prod.smul_mk, MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk, smul_eq_mul,
-      smul_eq_mul, levelFun_mk, levelFun_mk, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    simp [Prod.smul_mk, MulAction.Quotient.smul_mk, levelFun_mk, mul_assoc]
   · refine (f.isHeckeFunction.finite_support.image fun q ↦
       Quotient.mk (orbitRel G ((G ⧸ K) × (G ⧸ K))) (((1 : G) : G ⧸ K), q)).subset ?_
     rintro _ ⟨⟨x, y⟩, hxy, rfl⟩
@@ -178,7 +183,7 @@ private theorem levelFun_mem (f : K.HeckeFunctionAlgebra A) :
     induction y using QuotientGroup.induction_on with | H y => ?_
     refine ⟨((x⁻¹ * y : G) : G ⧸ K), ?_, Quotient.sound ⟨x⁻¹, ?_⟩⟩
     · rw [Function.mem_support, levelFun_mk] at hxy
-      rwa [Set.mem_ofPred_eq, apply_out_mk]
+      rwa [Set.mem_ofPred_eq, apply_out]
     · simp [Prod.smul_mk, MulAction.Quotient.smul_mk]
 
 private theorem levelFun_mul (f f' : K.HeckeFunctionAlgebra A) (x z : G) :
@@ -188,8 +193,8 @@ private theorem levelFun_mul (f f' : K.HeckeFunctionAlgebra A) (x z : G) :
   rw [levelFun_mk, mul_apply, ← finsum_comp_equiv (MulAction.toPerm x⁻¹ : Equiv.Perm (G ⧸ K))]
   refine finsum_congr fun q ↦ ?_
   induction q using QuotientGroup.induction_on with | H w => ?_
-  rw [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul, apply_out_mk,
-    apply_out_inv_mul, levelFun_mk, levelFun_mk]
+  rw [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul, apply_out,
+    f'.isHeckeFunction.apply_out_inv_mul, levelFun_mk, levelFun_mk]
   simp only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left]
 
 /-- A kernel `h` in `H(G, K; A)` restricted to `x ↦ h (K, x K)` is a Hecke function. -/
@@ -200,9 +205,8 @@ private theorem isHeckeFunction_apply_one_mk [FiniteStabilizerOrbits G (G ⧸ K)
     ⟨(PermutationHecke.finite_support_row h ((1 : G) : G ⧸ K)).subset fun q hq ↦ ?_,
       fun g k hk ↦ ⟨?_, by rw [QuotientGroup.mk_mul_of_mem _ hk]⟩⟩
   · rwa [Set.mem_ofPred_eq, QuotientGroup.out_eq'] at hq
-  · rw [← PermutationHecke.apply_smul h k⁻¹, MulAction.Quotient.smul_mk,
-      MulAction.Quotient.smul_mk, smul_eq_mul, smul_eq_mul, inv_mul_cancel_left, mul_one,
-      QuotientGroup.eq.2 (by simpa using hk : (k⁻¹)⁻¹ * 1 ∈ K)]
+  · rw [← PermutationHecke.apply_smul h k⁻¹]
+    simp [MulAction.Quotient.smul_mk, QuotientGroup.eq.2 (by simpa using hk : (k⁻¹)⁻¹ * 1 ∈ K)]
 
 variable [FiniteStabilizerOrbits G (G ⧸ K)]
 
@@ -219,16 +223,10 @@ def toLevelAlgEquiv : K.HeckeFunctionAlgebra A ≃ₐ[A] HeckeAlgebraLevel G K A
       map_add' f f' := Subtype.ext (funext fun p ↦ by simp [levelFun])
       map_smul' c f := Subtype.ext (funext fun p ↦ by simp [levelFun])
       left_inv f := ext fun x ↦ by simp [levelFun_mk]
-      right_inv h := Subtype.ext (funext fun ⟨x, y⟩ ↦ by
-        induction x using QuotientGroup.induction_on with | H x => ?_
-        induction y using QuotientGroup.induction_on with | H y => ?_
-        simp only [levelFun_mk, coe_mk]
-        rw [← PermutationHecke.apply_smul h x, MulAction.Quotient.smul_mk,
-          MulAction.Quotient.smul_mk, smul_eq_mul, smul_eq_mul, mul_one, mul_inv_cancel_left]) }
-    fun f f' ↦ Subtype.ext (funext fun ⟨x, z⟩ ↦ by
-      induction x using QuotientGroup.induction_on with | H x => ?_
-      induction z using QuotientGroup.induction_on with | H z => ?_
-      exact levelFun_mul f f' x z)
+      right_inv h := HeckeAlgebraLevel.ext_mk fun x y ↦ by
+        simpa [levelFun_mk, MulAction.Quotient.smul_mk] using
+          PermutationHecke.apply_smul h x⁻¹ x y }
+    fun f f' ↦ HeckeAlgebraLevel.ext_mk (levelFun_mul f f')
 
 /-- The kernel of a Hecke function `f` at `(x K, y K)` is `f` at the quotient of the chosen
 representatives. -/
@@ -241,8 +239,8 @@ theorem toLevelAlgEquiv_apply (f : K.HeckeFunctionAlgebra A) (p : (G ⧸ K) × (
 /-- **The kernel of a Hecke function**: `h_f (x K, y K) = f (x⁻¹ y)`. -/
 @[simp]
 theorem toLevelAlgEquiv_apply_mk (f : K.HeckeFunctionAlgebra A) (x y : G) :
-    (toLevelAlgEquiv K A f : (G ⧸ K) × (G ⧸ K) → A) ((x : G ⧸ K), (y : G ⧸ K)) = f (x⁻¹ * y) := by
-  rw [toLevelAlgEquiv_apply, apply_out_inv_mul, apply_mul_out]
+    (toLevelAlgEquiv K A f : (G ⧸ K) × (G ⧸ K) → A) ((x : G ⧸ K), (y : G ⧸ K)) = f (x⁻¹ * y) :=
+  levelFun_mk f x y
 
 /-- The Hecke function of a kernel `h` is `x ↦ h (K, x K)`. -/
 @[simp]
@@ -259,22 +257,19 @@ theorem toLevelAlgEquiv_indicator_doubleCoset (g : G) :
     toLevelAlgEquiv K A ⟨_, K.isHeckeFunction_indicator_doubleCoset g⟩ =
       ⟨_, PermutationHecke.indicator_orbit_mem (((1 : G) : G ⧸ K), (g : G ⧸ K))⟩ := by
   classical
-  refine Subtype.ext (funext fun ⟨x, y⟩ ↦ ?_)
-  induction x using QuotientGroup.induction_on with | H x => ?_
-  induction y using QuotientGroup.induction_on with | H y => ?_
-  simp only [toLevelAlgEquiv_apply_mk, coe_mk, Set.indicator_apply,
-    mk_mem_orbit_iff_inv_mul_mem_doubleCoset, Pi.one_apply]
+  exact HeckeAlgebraLevel.ext_mk fun x y ↦ by
+    simp only [toLevelAlgEquiv_apply_mk, coe_mk, Set.indicator_apply,
+      mk_mem_orbit_iff_inv_mul_mem_doubleCoset, Pi.one_apply]
 
-/-- **Inversion is the transpose.** The isomorphism sends `x ↦ f x⁻¹` to the transpose of the
-kernel of `f`. -/
-theorem toLevelAlgEquiv_comp_inv (f : K.HeckeFunctionAlgebra A) :
-    toLevelAlgEquiv K A ⟨_, f.isHeckeFunction.comp_inv⟩ =
-      PermutationHecke.transpose G (G ⧸ K) A (toLevelAlgEquiv K A f) := by
-  refine Subtype.ext (funext fun ⟨x, y⟩ ↦ ?_)
-  induction x using QuotientGroup.induction_on with | H x => ?_
-  induction y using QuotientGroup.induction_on with | H y => ?_
-  rw [PermutationHecke.transpose_apply, toLevelAlgEquiv_apply_mk, toLevelAlgEquiv_apply_mk, coe_mk,
-    mul_inv_rev, inv_inv]
+/-- **Inversion is the transpose.** The isomorphism sends `f^ι`, `f^ι x = f x⁻¹`, to the transpose
+of the kernel of `f`. -/
+@[simp]
+theorem toLevelAlgEquiv_compInv (f : K.HeckeFunctionAlgebra A) :
+    toLevelAlgEquiv K A (compInv K A f) =
+      PermutationHecke.transpose G (G ⧸ K) A (toLevelAlgEquiv K A f) :=
+  HeckeAlgebraLevel.ext_mk fun x y ↦ by
+    rw [PermutationHecke.transpose_apply, toLevelAlgEquiv_apply_mk, toLevelAlgEquiv_apply_mk,
+      compInv_apply, mul_inv_rev, inv_inv]
 
 section RightAction
 
@@ -283,19 +278,19 @@ variable {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
 /-- **Hecke operators are the right action of the Hecke algebra of level `K`.** On a
 `K`-invariant vector `v`, the Hecke operator `T_f v = ∑_{gK ∈ G/K} f g • ρ g v` is
 `v * h_{f^ι}`, the right action of the kernel of `f^ι x = f x⁻¹`. -/
-theorem coe_rightAction_toLevelAlgEquiv_comp_inv (f : K.HeckeFunctionAlgebra A)
+theorem coe_rightAction_toLevelAlgEquiv_compInv (f : K.HeckeFunctionAlgebra A)
     (v : Representation.invariants (ρ.comp K.subtype)) :
     (HeckeAlgebraLevel.rightAction ρ
-        (MulOpposite.op (toLevelAlgEquiv K A ⟨_, f.isHeckeFunction.comp_inv⟩)) v : V) =
+        (MulOpposite.op (toLevelAlgEquiv K A (compInv K A f))) v : V) =
       ρ.heckeOp K f v := by
   -- The column of the kernel of `f^ι` at the coset `K` is `q ↦ f q.out`.
   have hcol (q : G ⧸ K) : PermutationHecke.column
-      (toLevelAlgEquiv K A ⟨_, f.isHeckeFunction.comp_inv⟩) ((1 : G) : G ⧸ K) q = f q.out := by
-    rw [PermutationHecke.column_apply, toLevelAlgEquiv_comp_inv, PermutationHecke.transpose_apply,
+      (toLevelAlgEquiv K A (compInv K A f)) ((1 : G) : G ⧸ K) q = f q.out := by
+    rw [PermutationHecke.column_apply, toLevelAlgEquiv_compInv, PermutationHecke.transpose_apply,
       ← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk, inv_one, one_mul, QuotientGroup.out_eq']
   rw [HeckeAlgebraLevel.coe_rightAction_apply, Representation.heckeOp_def,
     finsum_eq_sum_of_support_subset _ (s := (PermutationHecke.column
-      (toLevelAlgEquiv K A ⟨_, f.isHeckeFunction.comp_inv⟩) ((1 : G) : G ⧸ K)).support)
+      (toLevelAlgEquiv K A (compInv K A f)) ((1 : G) : G ⧸ K)).support)
       fun q hq ↦ Finsupp.mem_support_iff.2 ((hcol q).symm ▸ left_ne_zero_of_smul hq)]
   exact Finset.sum_congr rfl fun q _ ↦ by rw [hcol]
 
