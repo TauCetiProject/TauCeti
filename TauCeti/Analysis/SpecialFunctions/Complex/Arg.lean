@@ -157,14 +157,45 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
 
+/-- Every point in the open upper half-plane is nonzero. -/
+theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
+  rintro rfl
+  simp at hz
+
 /-- The argument of the quotient of two points of the open upper half-plane is the difference of
 their arguments. -/
 theorem arg_div_of_im_pos {x y : ℂ} (hx : 0 < x.im) (hy : 0 < y.im) :
     arg (x / y) = arg x - arg y :=
-  (arg_div_eq_sub_arg_iff (fun h ↦ hx.ne' (by rw [h, zero_im]))
-    (fun h ↦ hy.ne' (by rw [h, zero_im]))).2
+  (arg_div_eq_sub_arg_iff (ne_zero_of_im_pos hx) (ne_zero_of_im_pos hy)).2
     ⟨by linarith [arg_nonneg_iff.2 hx.le, arg_lt_pi_iff.2 (Or.inr hy.ne')],
       by linarith [arg_nonneg_iff.2 hy.le, arg_le_pi x]⟩
+
+/-- Dividing an upper-half-plane point by its left translate gives negative imaginary part. -/
+theorem im_div_sub_ofReal_neg {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) :
+    (z / (z - (r : ℂ))).im < 0 := by
+  have hw : 0 < (z - (r : ℂ)).im := by simpa using hz
+  rw [div_im, sub_re, sub_im, ofReal_re, ofReal_im, sub_zero, ← sub_div]
+  refine div_neg_of_neg_of_pos ?_ (normSq_pos.mpr (ne_zero_of_im_pos hw))
+  calc
+    z.im * (z.re - r) - z.re * z.im = -(z.im * r) := by ring
+    _ < 0 := neg_neg_of_pos (mul_pos hz hr)
+
+/-- Negating the quotient by a left translate adds `π` to its argument in the upper half-plane. -/
+theorem arg_neg_div_sub_ofReal {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) :
+    (-(z / (z - (r : ℂ)))).arg = Real.pi + z.arg - (z - (r : ℂ)).arg := by
+  have hw : 0 < (z - (r : ℂ)).im := by simpa using hz
+  rw [arg_neg_eq_arg_add_pi_of_im_neg (im_div_sub_ofReal_neg hz hr), arg_div_of_im_pos hz hw]
+  ring
+
+/-- The argument of the negative reciprocal of an upper-half-plane point is supplementary. -/
+theorem arg_neg_inv_of_im_pos {z : ℂ} (hz : 0 < z.im) :
+    (-z⁻¹).arg = Real.pi - z.arg := by
+  have him : z⁻¹.im < 0 := by
+    rw [inv_im]
+    exact div_neg_of_neg_of_pos (neg_neg_of_pos hz) (normSq_pos.mpr (ne_zero_of_im_pos hz))
+  have hπ := (arg_lt_pi_iff.mpr (Or.inr hz.ne')).ne
+  rw [arg_neg_eq_arg_add_pi_of_im_neg him, arg_inv]
+  simp [hπ, sub_eq_add_neg, add_comm]
 
 /-- The argument of the quotient of two points of the open lower half-plane is the difference of
 their arguments. -/

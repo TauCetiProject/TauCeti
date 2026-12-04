@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Density
 public import TauCeti.Geometry.Manifold.Density.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Geometry.Manifold.Density.Regularity
 
 /-!
@@ -98,6 +99,19 @@ theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
   have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   rw [riemannianVolumeForm_apply]
   exact volumeDensity_apply_eq_abs_volumeForm _ v
+
+omit [Fact (finrank ℝ E = m)] in
+/-- The Riemannian Jacobian is the oriented volume of the image of the basis when this
+volume is nonnegative. -/
+theorem riemannianJacobian_eq_riemannianVolumeForm_of_nonneg
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (o : Manifold.Orientation I M (Fin m)) (b : Basis (Fin m) ℝ F) (f : F → M) (x : F)
+    (hx : 0 ≤ riemannianVolumeForm o (f x) (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))) :
+    riemannianJacobian (I := I) b f x =
+      riemannianVolumeForm o (f x) (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) := by
+  let : Fact (finrank ℝ E = m) := ⟨o.card_eq.symm.trans (Fintype.card_fin m)⟩
+  rw [← abs_of_nonneg hx, ← riemannianDensity_apply_eq_abs_riemannianVolumeForm o,
+    riemannianDensity_apply, riemannianJacobian_eq_sqrt_det_gram]
 
 /-- On an oriented manifold the Riemannian density is the density of the Riemannian volume
 form. -/

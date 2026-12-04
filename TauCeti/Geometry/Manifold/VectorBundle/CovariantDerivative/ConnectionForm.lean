@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
 # Connection one-forms and Cartan's second structure equation
@@ -174,5 +176,38 @@ theorem coeff_curvatureOperator_eq_mextDeriv_add_wedge {x : M} (hx : x ∈ u)
     Matrix.cons_val_zero]
   simp only [mul_comm]
   abel
+
+end IsLocalFrameOn
+
+namespace IsLocalFrameOn
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I ∞ M] {s : Fin 2 → Π x : M, TangentSpace I x} {u : Set M}
+  {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+  [ContMDiffCovariantDerivative cov 1]
+
+/-- The connection one-form `A¹₀` of a C² frame for a C¹ connection is C¹ on the open
+frame domain. -/
+theorem contMDiffAt_connectionForm_zero_one {n : ℕ∞ω} (hs : IsLocalFrameOn I E n s u)
+    (hn : 2 ≤ n) (hu : IsOpen u) {x : M} (hx : x ∈ u) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (hs.connectionForm cov 0 1 y)) x :=
+  have : ContMDiffCovariantDerivativeOn E 1 cov.toFun u :=
+    cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 1) hu
+  hs.contMDiffAt_connectionForm cov hn hu hx 0 1
+
+/-- Pulling back the connection one-form `A¹₀` along a C² map gives a C¹ form
+on the map's open domain. -/
+theorem contDiffOn_mpullback_connectionForm
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → M} {v : Set F}
+    {n : ℕ∞ω} (hs : IsLocalFrameOn I E n s u) (hn : 2 ≤ n) (hu : IsOpen u)
+    (hv : IsOpen v) (hf : ContMDiffOn 𝓘(ℝ, F) I 2 f v) (hfu : MapsTo f v u) :
+    ContDiffOn ℝ (F := F [⋀^Fin 1]→L[ℝ] ℝ) 1
+      (TauCeti.mpullback 𝓘(ℝ, F) I f (hs.connectionForm cov 0 1)) v := by
+  intro x hx
+  exact TauCeti.RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace
+    (((hs.contMDiffAt_connectionForm_zero_one (cov := cov) hn hu (hfu hx)).mpullback_form
+      (hf.contMDiffAt (hv.mem_nhds hx)) (by decide)).contMDiffWithinAt)
 
 end IsLocalFrameOn
