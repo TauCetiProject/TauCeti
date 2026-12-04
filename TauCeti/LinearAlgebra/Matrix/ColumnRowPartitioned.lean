@@ -45,6 +45,7 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.setOf_fromRows_neg_one_mulVec_le`: appending the negative identity imposes nonnegativity.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
   column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
@@ -58,6 +59,16 @@ a combination of the gradients of the equations.
 public section
 
 namespace Matrix
+
+/-- Appending the rows of the negative identity to `A` and zeros to `b` adds precisely
+the nonnegativity constraints to the system `A *ᵥ x ≤ b`. -/
+theorem setOf_fromRows_neg_one_mulVec_le {R m n : Type*} [Ring R] [Preorder R] [AddLeftMono R]
+    [Fintype n] [DecidableEq n] (A : Matrix m n R) (b : m → R) :
+    {x | fromRows A (-1 : Matrix n n R) *ᵥ x ≤ Sum.elim b 0} =
+      {x | 0 ≤ x ∧ A *ᵥ x ≤ b} := by
+  ext x
+  simp only [Set.mem_ofPred_eq, fromRows_mulVec, neg_mulVec, one_mulVec, Pi.le_def,
+    Sum.forall, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, neg_nonpos, and_comm]
 
 /-- The row indexed by `Sum.inr j` in `A.fromRows (a • 1)` is the scaled standard basis vector. -/
 @[simp]
