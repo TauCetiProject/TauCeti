@@ -10,11 +10,14 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.MeanInequalities
 
 /-!
-# Young's inequality for series
+# Strict series comparison from Young's inequality
 
-`Real.summable_rpow_and_tsum_lt_of_sum_range_le_mul_rpow` uses
-`Real.young_inequality_of_nonneg` and `Real.young_inequality_eq_iff_of_nonneg` to turn a
-comparison of partial sums into a strict comparison of series.
+Let `p > 1` and let `a`, `b` be distinct nonnegative real sequences with summable `p`-th
+powers of `a`. If each partial sum of `b ^ p` is at most the corresponding partial sum of
+`a * b ^ (p - 1)`, then the `p`-th powers of `b` are summable and their sum is strictly less
+than that of the `p`-th powers of `a`. This is
+`Real.summable_rpow_and_tsum_lt_of_sum_range_le_mul_rpow`, used in the strict Hardy inequality
+for series.
 -/
 
 public section

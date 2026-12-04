@@ -20,8 +20,11 @@ satisfy
 
 `∑_{n < N} αₙ ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`.
 
-Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for them. This file does
-not prove that the constant `(p / (p - 1)) ^ p` is best possible.
+Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for them.
+For a nonzero nonnegative sequence with finite `∑ₙ aₙ ^ p`, the series `∑ₙ αₙ ^ p` is finite
+and strictly less than `(p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. The real form is
+`TauCeti.tsum_hardy_lt_real` and the extended nonnegative real form is `TauCeti.tsum_hardy_lt`.
+This file does not prove that the constant `(p / (p - 1)) ^ p` is best possible.
 
 ## Main results
 
@@ -238,12 +241,12 @@ theorem tsum_hardy_lt_real {p : ℝ} (hp : 1 < p)
 finite sum of `p`-th powers satisfies the strict Hardy bound. See Hardy–Littlewood–Pólya,
 *Inequalities*, Theorem 326. -/
 theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a ≠ 0)
-    (hs : (∑' n, a n ^ p) < ⊤) :
+    (hs : (∑' n, a n ^ p) ≠ ⊤) :
     (∑' n : ℕ, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p) <
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∑' n, a n ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hterm (n : ℕ) : a n ^ p ≠ ⊤ :=
-    ((le_tsum (fun n ↦ a n ^ p) n).trans_lt hs).ne
+    ((le_tsum (fun n ↦ a n ^ p) n).trans_lt hs.lt_top).ne
   have ha (n : ℕ) : a n ≠ ⊤ := by
     exact fun hn ↦ hterm n ((ENNReal.rpow_eq_top_iff_of_pos hp0).2 hn)
   let b (n : ℕ) : ℝ := (a n).toReal
@@ -252,7 +255,7 @@ theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a �
     obtain ⟨n, hn⟩ : ∃ n, a n ≠ 0 := Function.ne_iff.mp hne
     exact Function.ne_iff.mpr ⟨n, (ENNReal.toReal_pos hn (ha n)).ne'⟩
   have hsb : Summable (fun n ↦ b n ^ p) := by
-    simpa only [← ENNReal.toReal_rpow] using ENNReal.summable_toReal hs.ne
+    simpa only [← ENNReal.toReal_rpow] using ENNReal.summable_toReal hs
   obtain ⟨hsα, hlt⟩ := tsum_hardy_lt_real hp hb hbne hsb
   let α (n : ℕ) : ℝ := (∑ k ∈ range (n + 1), b k) / ((n : ℝ) + 1)
   have hα (n : ℕ) : 0 ≤ α n := div_nonneg (sum_nonneg fun k _ ↦ hb k) (by positivity)
