@@ -8,15 +8,19 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
 /-!
-# Characteristic functions: kernel integrability, vanishing and continuity
+# Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
 measure (`TauCeti.integrable_exp_inner_mul_I`). The characteristic function of a measure that is
-not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). On a real inner product space whose
-open sets are measurable (`[OpensMeasurableSpace E]`), the characteristic function of every
-measure is continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the
-integral of `cos ⟪x, t⟫` against a finite measure is the real part of its characteristic function
-at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
+not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is
+linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure`,
+`TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
+(`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
+the characteristic functions. On a real inner product space whose open sets are measurable
+(`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
+(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the integral of `cos ⟪x, t⟫`
+against a finite measure is the real part of its characteristic function at `t`
+(`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
 `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the
 integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
 rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
@@ -27,6 +31,7 @@ proofs.
 public section
 
 open MeasureTheory BoundedContinuousFunction RealInnerProductSpace Complex
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -42,6 +47,19 @@ theorem charFun_of_not_isFiniteMeasure (hμ : ¬ IsFiniteMeasure μ) : charFun �
   have h1 : Integrable (fun _ : E => (1 : ℝ)) μ := by
     simpa [Complex.norm_exp_ofReal_mul_I] using h.norm
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp h1
+
+/-- The characteristic function is homogeneous in the measure: scaling the measure by
+`c : ℝ≥0∞` scales its characteristic function by `c.toReal`. -/
+@[simp]
+theorem charFun_smul_measure (c : ℝ≥0∞) (t : E) : charFun (c • μ) t = c.toReal * charFun μ t := by
+  simp [charFun_apply, Complex.real_smul]
+
+/-- The characteristic function is homogeneous in the measure: scaling the measure by
+`c : ℝ≥0` scales its characteristic function by `c`. -/
+@[simp]
+theorem charFun_smul_nnreal_measure (c : ℝ≥0) (t : E) :
+    charFun (c • μ) t = (c : ℝ) * charFun μ t := by
+  simp [charFun_apply, NNReal.smul_def, Complex.real_smul]
 
 end Inner
 
@@ -74,6 +92,14 @@ variable [IsFiniteMeasure μ]
 theorem integrable_exp_inner_mul_I (a : E) :
     Integrable (fun y => exp (⟪y, a⟫ * I)) μ :=
   ((innerProbChar a).integrable μ).congr (.of_forall (innerProbChar_apply a))
+
+/-- The characteristic function is additive in the measure: the characteristic function of the
+sum of two finite measures is the sum of their characteristic functions. -/
+@[simp]
+theorem charFun_add_measure (ν : Measure E) [IsFiniteMeasure ν] (t : E) :
+    charFun (μ + ν) t = charFun μ t + charFun ν t := by
+  simp only [charFun_apply]
+  exact integral_add_measure (integrable_exp_inner_mul_I t) (integrable_exp_inner_mul_I t)
 
 /-- The integral of `cos ⟪x, t⟫` against a finite measure `μ` is the real part of the
 characteristic function of `μ` at `t`. -/

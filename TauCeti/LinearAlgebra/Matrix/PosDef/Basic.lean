@@ -32,9 +32,10 @@ Cartan families need; and over an ordered star ring, a block-diagonal matrix is 
 exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a nontrivial
 star-ordered ring without zero divisors is positive definite exactly when its single entry is
 positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
-star, such as `ℝ`. On at most two indices over a linearly ordered ring with trivial star, a
-symmetric matrix is positive definite if its diagonal entries and order-two principal minors are
-positive.
+star, such as `ℝ`, and the positive definiteness of a two-block diagonal matrix
+`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite. On at most two
+indices over a linearly ordered ring with trivial star, a symmetric matrix is positive definite if
+its diagonal entries and order-two principal minors are positive.
 
 ## Main results
 
@@ -49,6 +50,8 @@ positive.
   ring with a proper star.
 * `Matrix.posDef_one_sub_conjTranspose_mul_iff`: `1 - Zᴴ * Z` and `1 - Z * Zᴴ` are positive
   definite simultaneously.
+* `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
+  exactly when both diagonal blocks are.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `Matrix.PosDef.one_of_star_mul_self_pos` and
@@ -106,6 +109,38 @@ theorem posDef_one_sub_conjTranspose_mul_iff {m n 𝕜 : Type*}
   simpa only [conjTranspose_conjTranspose] using
     (posDef_one_sub_conjTranspose_mul (Z := Zᴴ)
       (by simpa only [conjTranspose_conjTranspose] using h))
+
+/-- A block diagonal matrix `fromBlocks A 0 0 D` is positive definite if and only if both
+diagonal blocks `A` and `D` are. -/
+@[simp]
+theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [AddLeftMono R] {A : Matrix m m R} {D : Matrix n n R} :
+    (fromBlocks A 0 0 D).PosDef ↔ A.PosDef ∧ D.PosDef := by
+  refine ⟨fun h ↦ ⟨h.submatrix Sum.inl_injective, h.submatrix Sum.inr_injective⟩,
+    fun ⟨hA, hD⟩ ↦ ?_⟩
+  -- Every finite principal submatrix sits inside the block diagonal matrix of two finite
+  -- principal submatrices of `A` and `D`, where the quadratic form splits into two parts.
+  refine (posDef_iff_submatrix_of_forall_finset
+    (fun p : Finset m × Finset n ↦ Sum.map ((↑) : p.1 → m) ((↑) : p.2 → n))
+    (fun p ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Subtype.coe_injective⟩)
+    (fun t ↦ ⟨(t.toLeft, t.toRight), by rintro (_ | _) h <;> simp_all⟩)).2 fun p ↦ ?_
+  simp only [fromBlocks_submatrix_sumMap, submatrix_zero, Pi.zero_apply]
+  have hA' := posDef_iff_dotProduct_mulVec.1 (hA.submatrix (Subtype.coe_injective (p := (· ∈ p.1))))
+  have hD' := posDef_iff_dotProduct_mulVec.1 (hD.submatrix (Subtype.coe_injective (p := (· ∈ p.2))))
+  refine posDef_iff_dotProduct_mulVec.2 ⟨?_, fun x hx ↦ ?_⟩
+  · simp [IsHermitian, fromBlocks_conjTranspose, hA'.1.eq, hD'.1.eq]
+  have hsplit : star x ⬝ᵥ (fromBlocks (A.submatrix (↑) (↑)) 0 0 (D.submatrix (↑) (↑)) *ᵥ x) =
+      star (x ∘ Sum.inl) ⬝ᵥ (A.submatrix (↑) (↑) *ᵥ (x ∘ Sum.inl)) +
+        star (x ∘ Sum.inr) ⬝ᵥ (D.submatrix (↑) (↑) *ᵥ (x ∘ Sum.inr)) := by
+    simp [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type]
+  rw [hsplit]
+  by_cases hl : x ∘ Sum.inl = 0
+  · have hr : x ∘ Sum.inr ≠ 0 := fun hr ↦ hx <| funext fun
+      | .inl i => congrFun hl i
+      | .inr j => congrFun hr j
+    exact add_pos_of_nonneg_of_pos (by simp [hl]) (hD'.2 hr)
+  · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
+      ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
 
 end Matrix
 
