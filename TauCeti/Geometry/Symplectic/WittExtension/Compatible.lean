@@ -120,7 +120,9 @@ theorem finrank_symplecticNormal_range_add_two_mul_finrank [FiniteDimensional �
   rw [← LinearMap.finrank_range_of_inj hι]
   exact LinearMap.finrank_symplecticNormal_add_two_mul_finrank
     (LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 ω.separatingLeft))
-    (Module.finrank_self ℝ) (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact hιω b a)
+    (Module.finrank_self ℝ) (by
+      rintro _ ⟨b, rfl⟩
+      exact Submodule.mem_orthogonalBilin_range.2 fun a ↦ hιω a b)
 
 namespace Tames
 
@@ -230,8 +232,7 @@ theorem sub_add_normalPart_eq_self (v : V) :
 theorem normalPart_apply_of_mem {u : V}
     (hu : u ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
     hJ.normalPart hι u = u - ι (hJ.projCoeff hι u) := by
-  rw [normalPart_apply, projCoeff_apply_J_of_mem hJ hι hu, map_zero,
-    AlmostComplexStructure.apply_zero, add_zero]
+  simp [normalPart_apply, projCoeff_apply_J_of_mem hJ hι hu]
 
 variable (hιω : ∀ a b, ω (ι a) (ι b) = 0)
 include hιω
@@ -239,8 +240,7 @@ include hιω
 /-- The normal part vanishes on the image of `ι`. -/
 @[simp]
 theorem normalPart_apply_self (a : E) : hJ.normalPart hι (ι a) = 0 := by
-  rw [normalPart_apply, projCoeff_apply_self, projCoeff_apply_J hJ hι hιω, map_zero,
-    AlmostComplexStructure.apply_zero, sub_self, add_zero]
+  simp [normalPart_apply, projCoeff_apply_J hJ hι hιω]
 
 /-- The normal part vanishes on the image of `J ∘ ι`. -/
 @[simp]
@@ -250,8 +250,7 @@ theorem normalPart_apply_J (a : E) : hJ.normalPart hι (J (ι a)) = 0 := by
 /-- The normal part is `g`-orthogonal to the image of `ι`: `τ (ν v) = 0`. -/
 @[simp]
 theorem projCoeff_normalPart (v : V) : hJ.projCoeff hι (hJ.normalPart hι v) = 0 := by
-  rw [normalPart_apply, map_add, map_sub, projCoeff_apply_self, projCoeff_apply_J hJ hι hιω,
-    sub_self, add_zero]
+  simp [normalPart_apply, projCoeff_apply_J hJ hι hιω]
 
 /-- `J` of the normal part is `g`-orthogonal to the image of `ι`: `τ (J (ν v)) = 0`. -/
 @[simp]
@@ -297,8 +296,7 @@ def normalLift :
 @[simp]
 theorem coe_normalLift_mk (u : (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
     (hJ.normalLift hι hιω (Submodule.Quotient.mk u) : V) = hJ.normalPart hι u := by
-  rw [normalLift, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearMap.codRestrict_apply]
+  simp [normalLift]
 
 /-- The normal lift is `g`-orthogonal to the image of `ι`: `τ (normalLift x) = 0`. -/
 @[simp]
@@ -342,13 +340,15 @@ theorem normalClass_apply (v : V) :
 
 @[simp]
 theorem normalLift_normalClass (v : V) :
-    (hJ.normalLift hι hιω (hJ.normalClass hι hιω v) : V) = hJ.normalPart hι v :=
-  hJ.normalPart_normalPart hι hιω v
+    (hJ.normalLift hι hιω (hJ.normalClass hι hιω v) : V) = hJ.normalPart hι v := by
+  rw [normalClass_apply, coe_normalLift_mk]
+  exact hJ.normalPart_normalPart hι hιω v
 
 theorem normalClass_apply_of_mem {u : V}
     (hu : u ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
     hJ.normalClass hι hιω u = Submodule.Quotient.mk ⟨u, hu⟩ := by
-  rw [← hJ.mk_normalLift hι hιω (Submodule.Quotient.mk ⟨u, hu⟩)]
+  rw [normalClass_apply]
+  conv_rhs => rw [← hJ.mk_normalLift hι hιω (Submodule.Quotient.mk ⟨u, hu⟩)]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   simp
 
@@ -464,11 +464,9 @@ theorem isotropicExtension_mem_orthogonalBilin {u : V}
     (hu : u ∈ (LinearMap.range ι).orthogonalBilin ω.toBilinForm) :
     isotropicExtension hJ hJ' hι hι' f c hιω hιω' S u ∈
       (LinearMap.range ι').orthogonalBilin ω'.toBilinForm := by
-  rw [isotropicExtension_apply, projCoeff_apply_J_of_mem hJ hι hu, map_zero,
-    map_zero, map_zero, sub_zero]
-  refine add_mem ?_ (hJ'.normalLift hι' hιω' _).property
-  rintro _ ⟨e, rfl⟩
-  exact hιω' e _
+  simp only [isotropicExtension_apply, projCoeff_apply_J_of_mem hJ hι hu, map_zero, sub_zero]
+  exact add_mem (Submodule.mem_orthogonalBilin_range.2 fun e ↦ hιω' e _)
+    (hJ'.normalLift hι' hιω' _).property
 
 /-- **The isotropic extension induces `S` on symplectic normal spaces**: for `u ∈ W^ω`, the class
 of `A u` in `W'^ω ⧸ W'` is `S [u]`. -/
@@ -572,9 +570,9 @@ private theorem apply_isotropicExtension_eq (u v : V) :
           (hJ'.tames.normalLift hι' hιω' (S (hJ.tames.normalClass hι hιω v))) := by
   rw [Tames.isotropicExtension_apply, Tames.isotropicExtension_apply]
   exact apply_sub_add hJ'.invariant hιω'
-    (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
+    (Submodule.mem_orthogonalBilin_range.1 (hJ'.tames.normalLift hι' hιω' _).property)
     (fun e ↦ hJ'.apply_J_normalLift_eq_zero hι' hιω' e _)
-    (fun e ↦ (hJ'.tames.normalLift hι' hιω' _).property _ ⟨e, rfl⟩)
+    (Submodule.mem_orthogonalBilin_range.1 (hJ'.tames.normalLift hι' hιω' _).property)
     (fun e ↦ hJ'.apply_J_normalLift_eq_zero hι' hιω' e _)
 
 /-- **The isotropic extension is conformally symplectic.** If `S` multiplies the forms induced
