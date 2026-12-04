@@ -15,8 +15,9 @@ An inverse system indexed by a preorder `ι` is a functor `F : ιᵒᵖ ⥤ C`; 
 is `F.map (homOfLE h).op : F.obj (op j) ⟶ F.obj (op i)`. Towers are the case `ι = ℕ`. This file
 records two facts used to manipulate transitions without unfolding the index category: composite
 transitions compose, and the transitions out of two equal terms of a product agree, which absorbs
-index arithmetic such as `n + 1 + k = n + (k + 1)`. For towers, it also records that composite
-transitions of a tower with epimorphic transitions are epimorphisms.
+index arithmetic such as `n + 1 + k = n + (k + 1)`. For towers, it also names the composite
+transitions `F^{n+k} ⟶ F^n` and records that composite transitions of a tower with epimorphic
+transitions are epimorphisms.
 
 ## Main declarations
 
@@ -24,6 +25,7 @@ transitions of a tower with epimorphic transitions are epimorphisms.
 * `CategoryTheory.Functor.π_comp_map_homOfLE_op_congr`: a projection from the product of the
   terms followed by a transition depends only on the index of the projection, not on how it is
   written.
+* `CategoryTheory.Functor.towerIter`: the composite transition `F^{n+k} ⟶ F^n` of a tower.
 * `CategoryTheory.Functor.epi_map_homOfLE_op`: the composite transitions of a tower with
   epimorphic transitions are epimorphisms.
 -/
@@ -64,6 +66,15 @@ lemma epi_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, Epi (F.map (homOfLE 
     rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
     have := hF k
     exact epi_comp _ _
+
+/-- The composite transition `i^r : A^{s+r} ⟶ A^s` of a tower. -/
+abbrev towerIter (A : ℕᵒᵖ ⥤ C) (s r : ℕ) : A.obj (op (s + r)) ⟶ A.obj (op s) :=
+  A.map (homOfLE (Nat.le_add_right s r)).op
+
+/-- The composite `A^{s+r+1} ⟶ A^{s+r} ⟶ A^s` is `i^{r+1}`. -/
+lemma towerIter_succ (A : ℕᵒᵖ ⥤ C) (s r : ℕ) :
+    A.map (homOfLE (Nat.le_succ (s + r))).op ≫ A.towerIter s r = A.towerIter s (r + 1) :=
+  A.map_homOfLE_op_comp_map_homOfLE_op _ _
 
 end Functor
 
