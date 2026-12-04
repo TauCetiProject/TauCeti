@@ -71,6 +71,28 @@ theorem coe_youngPermutationModuleBaseChangeEquiv_tmul {n : ℕ} (ν : n.Partiti
     LinearEquiv.coe_ofEq_apply, permutationModuleBaseChangeEquiv_tmul,
     Submodule.coe_smul_of_tower, coe_permutationModuleMap]
 
+/-- The Young specialization equivalence commutes with the inclusions into the ambient Hecke
+algebras and the algebra base-change equivalence. -/
+theorem coe_youngPermutationModuleBaseChangeEquiv {n : ℕ} (ν : n.Partition)
+    (x : S ⊗[R] youngPermutationModule (R := R) q ν) :
+    (youngPermutationModuleBaseChangeEquiv h ν x : TypeAHeckeAlgebra S q' n) =
+      algebraTensorAlgEquiv n h
+        (((youngPermutationModule (R := R) q ν).subtype.restrictScalars R).baseChange S x) := by
+  induction x with
+  | tmul s x =>
+    simp only [coe_youngPermutationModuleBaseChangeEquiv_tmul, LinearMap.baseChange_tmul,
+      LinearMap.restrictScalars_apply, Submodule.subtype_apply, algebraTensorAlgEquiv_tmul]
+  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+
+/-- The inclusion of a Young permutation ideal remains injective after every scalar extension,
+including nonflat coefficient extensions. -/
+theorem baseChange_youngPermutationModule_subtype_injective {n : ℕ} (ν : n.Partition) :
+    Function.Injective
+      (((youngPermutationModule (R := R) q ν).subtype.restrictScalars R).baseChange S) := by
+  rw [youngPermutationModule_def q ν]
+  exact baseChange_permutationModule_subtype_injective (R := R) (S := S) (q := q)
+    (permCoxeterSystem n) (youngParabolicSet ν)
+
 /-- Scalar extension preserves the row-standard tableau basis of a Young permutation module. -/
 @[simp]
 theorem youngPermutationModuleBaseChangeEquiv_tmul_basis (μ : YoungDiagram)
