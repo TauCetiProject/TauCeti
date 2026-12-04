@@ -92,5 +92,6 @@ theorem Fin.exists_lt_and_le_of_forall_card_le {s t : ℕ} {e : Fin s → α} {e
     by_contra hij
     push Not at hij
     have hit : (i : ℕ) < t := hij.trans_lt j.isLt
-    exact (hj.trans (he' (show (⟨i, hit⟩ : Fin t) ≤ j from hij))).not_gt (hcon hit)
+    exact (hj.trans (he' (Fin.le_iff_val_le_val.mpr hij : (⟨i, hit⟩ : Fin t) ≤ j))).not_gt
+      (hcon hit)
   omega
