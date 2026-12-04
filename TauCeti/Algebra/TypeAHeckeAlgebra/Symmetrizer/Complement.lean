@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenspace
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.PermutationModule
 
 /-!
 # Complement symmetry of parabolic symmetrizer ideals
@@ -42,7 +42,6 @@ variable (J : Set (Fin (n - 1))) [Finite (cs.parabolic J)]
 
 /-- The complement exchanges the principal left ideals of complementary parabolic
 weighted sums, including at singular parameters. -/
-@[simp]
 theorem complementEquiv_mem_ideal_span_parabolicEigenSum_iff {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) (x : TypeAHeckeAlgebra R q n) :
     complementEquiv q n x ∈
@@ -110,17 +109,22 @@ theorem coe_parabolicEigenSumComplementEquiv_apply {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     (x : Ideal.span {parabolicEigenSum (q := q) cs J a}) :
     (parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha x : TypeAHeckeAlgebra R q n) =
-      complementEquiv q n x := (rfl)
+      complementEquiv q n x := by
+  unfold parabolicEigenSumComplementEquiv
+  -- Match the ideal subtype with its restriction of scalars to R.
+  erw [LinearEquiv.ofSubmodules_apply]
+  rw [AlgEquiv.coe_toLinearEquiv]
 
 /-- The inverse parabolic ideal equivalence is also ambient complementation. -/
 @[simp]
 theorem coe_parabolicEigenSumComplementEquiv_symm_apply {a : R}
-    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
-    ∀ x, ((parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha).symm x :
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) (x) :
+    ((parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha).symm x :
       TypeAHeckeAlgebra R q n) = complementEquiv q n x := by
-  intro x
-  rw [← complementEquiv_symm]
-  rfl
+  unfold parabolicEigenSumComplementEquiv
+  -- Match the ideal subtype with its restriction of scalars to R.
+  erw [LinearEquiv.ofSubmodules_symm_apply]
+  rw [AlgEquiv.coe_symm_toLinearEquiv, complementEquiv_symm]
 
 /-- The parabolic ideal equivalence intertwines left multiplication with its complement
 twist. The equivalence is semilinear for the Hecke action along `complementEquiv`. -/
@@ -131,6 +135,71 @@ theorem parabolicEigenSumComplementEquiv_smul {a : R}
       complementEquiv q n h • parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha x := by
   apply Subtype.ext
   simp only [coe_parabolicEigenSumComplementEquiv_apply, Submodule.coe_smul,
+    smul_eq_mul, map_mul]
+
+/-- A complement belongs to the sign ideal exactly when its argument belongs to the
+row permutation module. -/
+@[simp]
+theorem complementEquiv_mem_ideal_span_parabolicEigenSum_neg_inv_iff
+    (x : TypeAHeckeAlgebra R q n) :
+    complementEquiv q n x ∈ Ideal.span {parabolicEigenSum (q := q) cs J (-↑q⁻¹)} ↔
+      x ∈ permutationModule cs J := by
+  simpa only [sub_sub_cancel_left, permutationModule_def] using
+    (complementEquiv_mem_ideal_span_parabolicEigenSum_iff (q := q) cs J
+      (a := (q : R)) (by simp [sub_mul]) x)
+
+/-- A complement belongs to the row permutation module exactly when its argument
+belongs to the sign ideal. -/
+@[simp]
+theorem complementEquiv_mem_permutationModule_iff (x : TypeAHeckeAlgebra R q n) :
+    complementEquiv q n x ∈ permutationModule cs J ↔
+      x ∈ Ideal.span {parabolicEigenSum (q := q) cs J (-↑q⁻¹)} := by
+  simpa only [complementEquiv_complementEquiv] using
+    (complementEquiv_mem_ideal_span_parabolicEigenSum_neg_inv_iff cs J
+      (complementEquiv q n x)).symm
+
+/-- Complementation identifies the row permutation module with the sign permutation
+ideal as coefficient modules, intertwining the Hecke actions along `complementEquiv`. -/
+noncomputable def permutationModuleComplementEquiv :
+    permutationModule (q := q) cs J ≃ₗ[R]
+      Ideal.span {parabolicEigenSum (q := q) cs J (-↑q⁻¹)} := by
+  refine (complementEquiv q n).toLinearEquiv.ofSubmodules
+    ((permutationModule (q := q) cs J).restrictScalars R)
+    ((Ideal.span {parabolicEigenSum (q := q) cs J (-↑q⁻¹)}).restrictScalars R) ?_
+  apply Submodule.ext
+  intro x
+  simpa only [Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv,
+    complementEquiv_symm, Submodule.restrictScalars_mem] using
+    (complementEquiv_mem_permutationModule_iff cs J x)
+
+/-- The row-to-sign ideal equivalence is the ambient complement automorphism. -/
+@[simp]
+theorem coe_permutationModuleComplementEquiv_apply (x : permutationModule (q := q) cs J) :
+    (permutationModuleComplementEquiv (q := q) cs J x : TypeAHeckeAlgebra R q n) =
+      complementEquiv q n x := by
+  unfold permutationModuleComplementEquiv
+  -- Match the ideal subtype with its restriction of scalars to R.
+  erw [LinearEquiv.ofSubmodules_apply]
+  rw [AlgEquiv.coe_toLinearEquiv]
+
+/-- The inverse row-to-sign ideal equivalence is also ambient complementation. -/
+@[simp]
+theorem coe_permutationModuleComplementEquiv_symm_apply (x) :
+    ((permutationModuleComplementEquiv (q := q) cs J).symm x : TypeAHeckeAlgebra R q n) =
+      complementEquiv q n x := by
+  unfold permutationModuleComplementEquiv
+  -- Match the ideal subtype with its restriction of scalars to R.
+  erw [LinearEquiv.ofSubmodules_symm_apply]
+  rw [AlgEquiv.coe_symm_toLinearEquiv, complementEquiv_symm]
+
+/-- The row-to-sign ideal equivalence intertwines left multiplication with its
+complement twist. -/
+theorem permutationModuleComplementEquiv_smul (h : TypeAHeckeAlgebra R q n)
+    (x : permutationModule (q := q) cs J) :
+    permutationModuleComplementEquiv (q := q) cs J (h • x) =
+      complementEquiv q n h • permutationModuleComplementEquiv (q := q) cs J x := by
+  apply Subtype.ext
+  simp only [coe_permutationModuleComplementEquiv_apply, Submodule.coe_smul,
     smul_eq_mul, map_mul]
 
 end TauCeti.TypeAHeckeAlgebra
