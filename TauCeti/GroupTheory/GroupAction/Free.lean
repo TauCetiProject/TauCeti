@@ -28,8 +28,9 @@ some point must return to itself under a product `e * p ≠ 1`, which freeness f
 
 ## Transport
 
-Freeness pulls back along an injective monoid homomorphism into the acting monoid, and descends
-from a subobject of the acting monoid to any smaller one.
+Freeness pulls back along an injective monoid homomorphism into the acting monoid, and along an
+equivariant map over an injective map of acting types, and descends from a subobject of the acting
+monoid to any smaller one.
 
 ## Counting
 
@@ -58,6 +59,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
 * `MulAction.isCancelSMul_of_subsingleton`: a monoid with at most one element acts freely.
 * `MulAction.isCancelSMul_compHom`, `IsCancelSMul.of_le`: freeness pulls back along an injective
   homomorphism and descends to smaller subobjects of the acting monoid.
+* `MulActionHom.isCancelSMul`: freeness pulls back along a map equivariant along an injective map
+  of acting types.
 * `MulAction.natCard_dvd_natCard_of_isCancelSMul`: the order of a group acting freely divides
   the number of points.
 * `MulAction.selfEquivOrbitsQuotientProd_symm_apply`: the inverse of the orbit decomposition of a
@@ -134,6 +137,21 @@ theorem _root_.IsCancelSMul.of_le {G X S : Type*} [SMul G X] [SetLike S G] [LE S
   { left_cancel' := fun g _ _ ↦ IsCancelSMul.left_cancel (⟨g, hK g⟩ : K) _ _
     right_cancel' := fun g g' x e ↦ Subtype.ext <| Subtype.mk.inj <|
       IsCancelSMul.right_cancel (⟨g, hK g⟩ : K) ⟨g', hK g'⟩ x e }
+
+/-- **Freeness pulls back along equivariant maps over injective maps of acting types.** If
+`φ : H → K` is injective, `f (h • x) = φ h • f x`, and `K` acts freely on `Y`, then `H` acts
+freely on `X` as soon as it acts by injective maps, which holds for every group action. -/
+@[to_additive
+/-- **Freeness pulls back along equivariant maps over injective maps of acting types.** If
+`φ : H → K` is injective, `f (h +ᵥ x) = φ h +ᵥ f x`, and `K` acts freely on `Y`, then `H` acts
+freely on `X` as soon as it acts by injective maps, which holds for every additive group
+action. -/]
+theorem _root_.MulActionHom.isCancelSMul {H K X Y : Type*} [SMul H X] [IsLeftCancelSMul H X]
+    [SMul K Y] [IsCancelSMul K Y] {φ : H → K} (hφ : Function.Injective φ) (f : X →ₑ[φ] Y) :
+    IsCancelSMul H X where
+  left_cancel' := IsLeftCancelSMul.left_cancel
+  right_cancel' h h' x e := hφ <| IsCancelSMul.right_cancel _ _ (f x) <| by
+    rw [← map_smulₛₗ f, ← map_smulₛₗ f, e]
 
 variable {G X : Type*} [Group G] [MulAction G X]
 

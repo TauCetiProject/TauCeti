@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Analysis.Complex.QuasiPeriodic.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.Topology.Discrete
 
@@ -117,8 +118,8 @@ theorem vadd_def (ω : FlatLineLattice ψ) (p : ℂ × ℂ) :
 
 /-- The action is free: already its first coordinate, a translation by `ω`, determines `ω`. -/
 instance : IsCancelVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
-  isCancelVAdd_iff_eq_zero_of_vadd_eq.2 fun ω p h ↦ (toLattice ψ).injective <| by
-    simpa [Prod.ext_iff] using congrArg Prod.fst h
+  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × ℂ →ₑ[toLattice ψ] ℂ).isCancelVAdd
+    (toLattice ψ).injective
 
 instance : ContinuousConstVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
   ⟨fun ω ↦ by
@@ -141,15 +142,9 @@ instance (n : WithTop ℕ∞) : ContMDiffConstVAdd 𝓘(ℝ, ℂ × ℂ) n (Flat
 
 /-- The action is properly discontinuous because its first coordinate is the translation action
 of the discrete lattice `L` on `ℂ`. -/
-instance [DiscreteTopology L] : ProperlyDiscontinuousVAdd (FlatLineLattice ψ) (ℂ × ℂ) := by
-  refine ⟨fun {K₁ K₂} hK₁ hK₂ ↦ ?_⟩
-  refine ((ProperlyDiscontinuousVAdd.finite_disjoint_inter_image (Γ := L)
-    (hK₁.image continuous_fst) (hK₂.image continuous_fst)).preimage
-    (toLattice ψ).injective.injOn).subset ?_
-  rintro ω hω
-  obtain ⟨_, ⟨p, hp, rfl⟩, hq⟩ := hω
-  refine ⟨p.1 + (toLattice ψ ω : ℂ), ⟨p.1, mem_image_of_mem _ hp, ?_⟩, ⟨_, hq, rfl⟩⟩
-  simp [Submodule.vadd_def, add_comm]
+instance [DiscreteTopology L] : ProperlyDiscontinuousVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
+  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × ℂ →ₑ[toLattice ψ] ℂ).properlyDiscontinuousVAdd
+    (toLattice ψ).injective continuous_fst
 
 end FlatLineLattice
 

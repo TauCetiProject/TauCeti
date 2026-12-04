@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -146,8 +147,8 @@ theorem vadd_def (ω : DivisorBundleLattice ψ m) (p : ℂ × (Fin m → ℂ)) :
 
 /-- The action is free: already its first coordinate, a translation by `ω`, determines `ω`. -/
 instance : IsCancelVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
-  isCancelVAdd_iff_eq_zero_of_vadd_eq.2 fun ω p h ↦ (toLattice ψ m).injective <| by
-    simpa [Prod.ext_iff] using congrArg Prod.fst h
+  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × (Fin m → ℂ) →ₑ[toLattice ψ m] ℂ).isCancelVAdd
+    (toLattice ψ m).injective
 
 instance : ContinuousConstVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
   ⟨fun ω ↦ by
@@ -175,15 +176,10 @@ instance (n : WithTop ℕ∞) :
 /-- The action is properly discontinuous because its first coordinate is the translation action
 of the discrete lattice `L` on `ℂ`. -/
 instance [DiscreteTopology L] :
-    ProperlyDiscontinuousVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) := by
-  refine ⟨fun {K₁ K₂} hK₁ hK₂ ↦ ?_⟩
-  refine ((ProperlyDiscontinuousVAdd.finite_disjoint_inter_image (Γ := L)
-    (hK₁.image continuous_fst) (hK₂.image continuous_fst)).preimage
-    (toLattice ψ m).injective.injOn).subset ?_
-  rintro ω hω
-  obtain ⟨_, ⟨p, hp, rfl⟩, hq⟩ := hω
-  refine ⟨p.1 + (toLattice ψ m ω : ℂ), ⟨p.1, mem_image_of_mem _ hp, ?_⟩, ⟨_, hq, rfl⟩⟩
-  simp [Submodule.vadd_def, add_comm]
+    ProperlyDiscontinuousVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
+  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ :
+      ℂ × (Fin m → ℂ) →ₑ[toLattice ψ m] ℂ).properlyDiscontinuousVAdd
+    (toLattice ψ m).injective continuous_fst
 
 end DivisorBundleLattice
 

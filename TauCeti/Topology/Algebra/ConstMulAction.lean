@@ -59,6 +59,8 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
   every invariant subspace.
 * `Function.Injective.properlyDiscontinuousSMul`: proper discontinuity pulls back along an
   injective map of acting types that is compatible with the actions.
+* `MulActionHom.properlyDiscontinuousSMul`: both at once, proper discontinuity pulls back along a
+  continuous map equivariant along an injective map of acting types.
 * `Function.Surjective.properlyDiscontinuousSMul`: proper discontinuity pushes forward along a
   surjective map of acting types that is compatible with the actions.
 * `TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq`: a conjugate `g H g⁻¹` of a
@@ -503,6 +505,26 @@ theorem Function.Injective.properlyDiscontinuousSMul {M N X : Type*} [Topologica
       hf.injOn).subset ?_
     rintro m ⟨_, ⟨x, hx, rfl⟩, hxL⟩
     exact ⟨m • x, ⟨x, hx, hsmul m x⟩, hxL⟩
+
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m • x) = φ m • f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. This combines `Continuous.properlyDiscontinuousSMul` (where `φ = id`) and
+`Function.Injective.properlyDiscontinuousSMul` (where `f = id`). -/
+@[to_additive
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m +ᵥ x) = φ m +ᵥ f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. -/]
+theorem MulActionHom.properlyDiscontinuousSMul {M N X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SMul M X] [SMul N Y] [ProperlyDiscontinuousSMul N Y] {φ : M → N}
+    (hφ : Function.Injective φ) (f : X →ₑ[φ] Y) (hf : Continuous f) :
+    ProperlyDiscontinuousSMul M X where
+  finite_disjoint_inter_image {K L} hK hL := by
+    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := N) (hK.image hf)
+      (hL.image hf)).preimage hφ.injOn).subset ?_
+    rintro m ⟨_, ⟨x, hx, rfl⟩, hxL⟩
+    exact ⟨f (m • x), ⟨f x, ⟨x, hx, rfl⟩, (map_smulₛₗ f m x).symm⟩, ⟨m • x, hxL, rfl⟩⟩
 
 /-- **Proper discontinuity pushes forward along surjective maps of acting types.** If
 `f : M → N` is surjective, each `f m` acts as `m` does, and `M` acts properly discontinuously on
