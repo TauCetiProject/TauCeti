@@ -15,13 +15,14 @@ import TauCeti.Topology.Homotopy.Path
 /-!
 # Smooth representatives of paths of seamed paths
 
-Let `ψ` be a homeomorphism of a Hausdorff boundaryless manifold `M`, `C^n` with a `C^n` inverse,
-and let `γ`, `γ₀` be `ψ`-seamed paths, `γ 1 = ψ (γ 0)` (`TauCeti.SeamedPath`), which are the
-restrictions to `[0, 1]` of `C^n` maps `g g₀ : ℝ → M` with the seam relation
-`g (t + 1) = ψ (g t)` for every `t`. This file shows that every path `P` of seamed paths from `γ`
-to `γ₀` is homotopic, relative to its endpoints, to the path of seamed paths `s ↦ u (s, ·)` of a
-`C^n` map `u : ℝ × ℝ → M` with `u (s, t + 1) = ψ (u (s, t))` for all `s` and `t`, `u (0, ·) = g`
-and `u (1, ·) = g₀` (`TauCeti.exists_contMDiff_seamed_homotopic`). The target need not be compact.
+Let `ψ` be a homeomorphism of a Hausdorff boundaryless manifold `M` modelled on a
+finite-dimensional space, `C^n` with a `C^n` inverse, and let `γ`, `γ₀` be `ψ`-seamed paths,
+`γ 1 = ψ (γ 0)` (`TauCeti.SeamedPath`), which are the restrictions to `[0, 1]` of `C^n` maps
+`g g₀ : ℝ → M` with the seam relation `g (t + 1) = ψ (g t)` for every `t`. This file shows that
+every path `P` of seamed paths from `γ` to `γ₀` is homotopic, relative to its endpoints, to the
+path of seamed paths `s ↦ u (s, ·)` of a `C^n` map `u : ℝ × ℝ → M` with
+`u (s, t + 1) = ψ (u (s, t))` for all `s` and `t`, `u (0, ·) = g` and `u (1, ·) = g₀`
+(`TauCeti.exists_contMDiff_seamed_homotopic`). The target need not be compact.
 It is the seamed form of `TauCeti.exists_contMDiff_periodic_homotopic`, for loops at a fixed base
 point, which is the case `ψ = id` with a constant seam.
 
@@ -663,11 +664,12 @@ private theorem exists_seamSmoothing (hψ : ContMDiff J J n ψ) (hg : ContMDiff 
   exact (R.apply_zero _).trans (hf ⟨by linarith [t.property.1], by linarith [t.property.2]⟩)
 
 /-- **Smooth representatives of paths of seamed paths.** Let `ψ` be a homeomorphism of a Hausdorff
-boundaryless manifold, `C^n` with a `C^n` inverse, and let `γ` and `γ₀` be `ψ`-seamed paths, the
-restrictions of `C^n` maps `g g₀ : ℝ → M` with the seam relation `g (t + 1) = ψ (g t)`. Every path
-of seamed paths `P` from `γ` to `γ₀` is homotopic, relative to its endpoints, to the path of seamed
-paths `s ↦ u (s, ·)` of a `C^n` map `u : ℝ × ℝ → M` with `u (s, t + 1) = ψ (u (s, t))` for all `s`
-and `t`, `u (0, ·) = g` and `u (1, ·) = g₀`. -/
+boundaryless manifold modelled on a finite-dimensional space, `C^n` with a `C^n` inverse, and let
+`γ` and `γ₀` be `ψ`-seamed paths, the restrictions of `C^n` maps `g g₀ : ℝ → M` with the seam
+relation `g (t + 1) = ψ (g t)`. Every path of seamed paths `P` from `γ` to `γ₀` is homotopic,
+relative to its endpoints, to the path of seamed paths `s ↦ u (s, ·)` of a `C^n` map
+`u : ℝ × ℝ → M` with `u (s, t + 1) = ψ (u (s, t))` for all `s` and `t`, `u (0, ·) = g` and
+`u (1, ·) = g₀`. -/
 theorem exists_contMDiff_seamed_homotopic (hψ : ContMDiff J J n ψ)
     (hψ' : ContMDiff J J n ψ.symm) (hg : ContMDiff 𝓘(ℝ, ℝ) J n g)
     (hgψ : ∀ t, g (t + 1) = ψ (g t)) (hγ : ∀ t : I, γ.val t = g t)
