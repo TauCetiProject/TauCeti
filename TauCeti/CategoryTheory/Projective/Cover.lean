@@ -192,8 +192,8 @@ theorem exists_comp_eq_and_isSplitEpi {P M : C} [Projective P] {π : P ⟶ M}
 end IsEssentialEpi
 
 /-- **Projective covers lift along essential epimorphisms.** If `π : M ⟶ N` is an essential
-epimorphism and `N` has a projective cover `p : P ⟶ N`, then any lift of `p` along `π` is a
-projective cover of `M`. -/
+epimorphism and `N` has a projective cover, then `M` has a projective cover: a lift
+`P ⟶ M` along `π` of a projective cover `p : P ⟶ N` is one. -/
 theorem HasProjectiveCover.of_isEssentialEpi {M N : C} {π : M ⟶ N} (hπ : IsEssentialEpi π)
     (h : HasProjectiveCover N) : HasProjectiveCover M := by
   obtain ⟨P, p, hP, hp⟩ := h

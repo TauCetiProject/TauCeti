@@ -74,11 +74,16 @@ family of subgroups of the values of `G` is stable under the morphisms of `C` ex
 stable under those of `C ⧸ I`. -/
 noncomputable def submoduleRestrictModCatOrderIso (G : ModCat.{w} I.Quotient) :
     ModCat.Submodule (I.restrictModCat.obj G) ≃o ModCat.Submodule G where
+  -- By definition (`additiveWhiskeringLeft_obj_obj`), `I.restrictModCat.obj G` is
+  -- `I.quotientFunctor.op ⋙ G.obj`, so its value at `X` is `G.obj.obj (op ⟨X.unop⟩)` and its map
+  -- on `f` is `G.obj.map (I.quotientFunctor.map f.unop).op`. Both `map_mem` fields use this
+  -- definitional unfolding, and objects of `I.Quotient` are a one-field structure wrapper
+  -- around those of `C`, which makes `left_inv` and `right_inv` hold by `rfl`.
   toFun S :=
     { carrier Y := S.carrier (Opposite.op Y.unop.as)
       map_mem {Y Y'} f x hx := by
         obtain ⟨g, hg⟩ := I.quotientFunctor.map_surjective f.unop
-        have hf : f = (I.quotientFunctor.map g).op := by rw [hg]; rfl
+        have hf : f = (I.quotientFunctor.map g).op := by rw [hg, Quiver.Hom.op_unop]
         subst hf
         exact S.map_mem g.op hx }
   invFun T :=

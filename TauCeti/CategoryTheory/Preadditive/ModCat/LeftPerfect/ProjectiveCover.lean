@@ -100,7 +100,7 @@ theorem isEssentialEpi_sigmaMap_of_isTNilpotent
   have hι (i : ι) : (J.smul (P i)).ι ≫ Sigma.ι P i = Sigma.ι _ i ≫ g :=
     (Sigma.ι_map (fun i ↦ (J.smul (P i)).ι) i).symm
   have hgι : (J.sigmaSmulIso P).hom ≫ (J.smul (∐ P)).ι = g := J.sigmaSmulIso_hom_comp_ι P
-  have : Mono g := hgι ▸ inferInstance
+  have : Mono g := by rw [← hgι]; infer_instance
   have hg : IsEssentialEpi (cokernel.π g) := by
     rw [isEssentialEpi_cokernel_π_iff, Subobject.mk_eq_mk_of_comm g _ _ hgι,
       ← Submodule.orderIsoSubobject_apply, OrderIso.isSuperfluous_iff]
