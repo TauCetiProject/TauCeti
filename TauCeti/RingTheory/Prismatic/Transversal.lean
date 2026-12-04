@@ -69,22 +69,6 @@ section Chain
 
 variable {R : Type*} [CommRing R] {p : ℕ}
 
-/-- If `a` is a nonzerodivisor and `b` is a nonzerodivisor modulo `a`, then `a` is a
-nonzerodivisor modulo `b`: the swap of the weakly regular pair `(a, b)`. -/
-private theorem mem_span_singleton_of_mul_mem_swap {a b : R} (ha : ∀ z, a * z = 0 → z = 0)
-    (hb : ∀ z, b * z ∈ span {a} → z ∈ span {a}) {z : R} (hz : a * z ∈ span {b}) :
-    z ∈ span {b} := by
-  have h : RingTheory.Sequence.IsWeaklyRegular R [a, b] := by
-    rw [RingTheory.Sequence.isWeaklyRegular_cons_iff,
-      RingTheory.Sequence.isWeaklyRegular_singleton_iff]
-    refine ⟨isSMulRegular_iff_right_eq_zero_of_smul.mpr ha,
-      (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mpr fun y hy => ?_⟩
-    rw [← Submodule.ideal_span_singleton_smul, smul_eq_mul, mul_top] at hy ⊢
-    exact hb y hy
-  have := h.isSMulRegular_quotient_pow_smul_top 1
-  rw [pow_one, smul_eq_mul, mul_top, isSMulRegular_quotient_iff_mem_of_smul_mem] at this
-  exact this z hz
-
 /-- If `p` is a nonzerodivisor modulo an element `d` of the Jacobson radical, then
 `p ∈ (d, d ^ p + p v)` forces `v` to be a unit. This is how transversality makes a local
 generator of the ideal of a prism distinguished. -/
@@ -134,7 +118,8 @@ private theorem mk_eq (h : IsTransversalChain p e v) (k : ℕ) :
 private theorem mem_span_natCast_of_mul_mem (h : IsTransversalChain p e v) {z : R}
     (hz : e 0 * z ∈ span {(p : R)}) :
     z ∈ span {(p : R)} :=
-  mem_span_singleton_of_mul_mem_swap h.mul_eq_zero h.mem_of_natCast_mul_mem hz
+  mem_span_singleton_of_mul_mem_swap (isLeftRegular_iff_right_eq_zero_of_mul.mpr h.mul_eq_zero)
+    h.mem_of_natCast_mul_mem hz
 
 /-- Each `e k` is a nonzerodivisor modulo `p`. -/
 private theorem mem_span_natCast_of_mul_mem' (h : IsTransversalChain p e v) (k : ℕ) {z : R}
@@ -155,7 +140,8 @@ private theorem mem_span_natCast_of_mul_mem' (h : IsTransversalChain p e v) (k :
 private theorem mem_of_natCast_mul_mem' (h : IsTransversalChain p e v) (k : ℕ) {z : R}
     (hz : (p : R) * z ∈ span {e k}) :
     z ∈ span {e k} :=
-  mem_span_singleton_of_mul_mem_swap h.natCast_mul_eq_zero
+  mem_span_singleton_of_mul_mem_swap
+    (isLeftRegular_iff_right_eq_zero_of_mul.mpr h.natCast_mul_eq_zero)
     (fun _ => h.mem_span_natCast_of_mul_mem' k) hz
 
 /-- For `s < r`, `e r ≡ p u` modulo `e s` for a unit `u`. -/
