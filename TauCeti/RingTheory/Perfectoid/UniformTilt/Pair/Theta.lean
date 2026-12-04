@@ -47,7 +47,7 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
 variable (p) in
 /-- **Fontaine's map of a Huber pair** `θ : W(B♭⁺) → B⁺`, on the plus ring of the tilted pair
 `(B♭, B♭⁺)`: it is `TauCeti.Perfectoid.uniformTilt.theta` read through the equality
-`TauCeti.Huber.Pair.tilt_plus` of `B♭⁺` with the integral tilt (`tiltTheta_eq`), so that its
+`TauCeti.Huber.Pair.tilt_plus` of `B♭⁺` with the integral tilt (`tiltTheta_def`), so that its
 kernel is an ideal of the Witt vectors of the plus ring of `P.tilt`. It is characterised by
 `θ [x] = x♯` (`coe_tiltTheta_teichmuller`, `tiltTheta_unique`). -/
 noncomputable def tiltTheta : WittVector p (P.tilt (p := p)).plus →+* P.plus :=
@@ -56,7 +56,7 @@ noncomputable def tiltTheta : WittVector p (P.tilt (p := p)).plus →+* P.plus :
 
 /-- `θ` of a Huber pair is `TauCeti.Perfectoid.uniformTilt.theta` composed with the identification
 of `W(B♭⁺)` with the Witt vectors of the integral tilt. -/
-theorem tiltTheta_eq : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralElements).comp
+theorem tiltTheta_def : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralElements).comp
     (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom) :=
   (rfl)
 
@@ -65,7 +65,7 @@ sharp, the zeroth coordinate `x⁽⁰⁾`. -/
 @[simp]
 theorem coe_tiltTheta_teichmuller (x : (P.tilt (p := p)).plus) :
     (P.tiltTheta p (teichmuller p x) : B) = uniformTilt.coeff p B 0 x := by
-  simp [tiltTheta_eq, WittVector.map_teichmuller]
+  simp [tiltTheta_def, WittVector.map_teichmuller]
 
 /-- **Uniqueness of Fontaine's map of a Huber pair**: `θ` is the only ring homomorphism
 `W(B♭⁺) → B⁺` sending the Teichmüller representative `[x]` to `x♯ = x⁽⁰⁾` for every `x ∈ B♭⁺`. -/
@@ -80,7 +80,7 @@ theorem tiltTheta_unique (f : WittVector p (P.tilt (p := p)).plus →+* P.plus)
     fun x ↦ Subtype.ext <| by
       rw [RingHom.comp_apply, WittVector.map_teichmuller, uniformTilt.coe_plusSharp]
       exact hf (e.symm x)
-  rw [tiltTheta_eq, ← hg, RingHom.comp_assoc, he, RingHom.comp_id]
+  rw [tiltTheta_def, ← hg, RingHom.comp_assoc, he, RingHom.comp_id]
 
 /-- Fontaine's map of a Huber pair is surjective when Frobenius is surjective on `B⁺ ⧸ p`, for
 instance when `B` is perfectoid. -/

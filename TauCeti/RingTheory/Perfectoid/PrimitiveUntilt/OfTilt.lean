@@ -168,9 +168,7 @@ theorem mem_untiltPlus_iff_untiltTiltEquiv_mem
       rw [untiltTiltEquiv_algebraMap, hw]
     exact hwx ▸ untilt.algebraMap_mem_untiltPlus _ w
 
-/-- **`untiltTiltEquiv` is a homeomorphism.** For a pseudouniformiser `ϖ ∈ B♭⁺`, it carries
-the basic neighbourhood `[ϖ]ⁿ (W(B♭⁺) ⧸ ker θ)` of zero in the untilt onto the basic neighbourhood
-`(ϖ♯)ⁿ B⁺` of zero in `B`. -/
+/-- **`untiltTiltEquiv` is a homeomorphism** from the untilt of the tilt onto `B`. -/
 theorem isHomeomorph_untiltTiltEquiv : IsHomeomorph (P.untiltTiltEquiv hF) := by
   let J := RingHom.ker (P.tiltTheta p)
   let e := P.untiltTiltEquiv hF
