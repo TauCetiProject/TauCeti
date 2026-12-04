@@ -116,7 +116,7 @@ theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
 `Φ^i e_0 = e_i` for `i < r`. -/
 theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
     (standardBlockFrobenius σ π s r)^[i] (Pi.single 0 1) = Pi.single i 1 := by
-  obtain ⟨n, rfl⟩ : ∃ n, r = n + 1 := ⟨r - 1, (Nat.succ_pred_eq_of_ne_zero (NeZero.ne r)).symm⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
   induction i using Fin.induction with
   | zero => rfl
   | succ i ih =>
@@ -126,7 +126,7 @@ theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
 /-- The `r`-th iterate of the Frobenius of `D(s, r)` sends `e_0` to `π ^ s • e_0`. -/
 theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
     (standardBlockFrobenius σ π s r)^[r] (Pi.single 0 1) = Pi.single 0 (π ^ s) := by
-  obtain ⟨n, rfl⟩ : ∃ n, r = n + 1 := ⟨r - 1, (Nat.succ_pred_eq_of_ne_zero (NeZero.ne r)).symm⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
   have h := standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) (Fin.last n)
   rw [Fin.val_last] at h
   rw [iterate_succ_apply', h, standardBlockFrobenius_single_last, map_one, mul_one]
