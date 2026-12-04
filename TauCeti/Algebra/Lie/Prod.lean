@@ -320,14 +320,13 @@ theorem mem_range_prod_iff_exists_mem_ker {R D L₁ L₂ : Type*} [CommRing R] [
   rw [LieHom.mem_range]
   constructor
   · rintro ⟨y, hy⟩
-    have ha : f y = f x := congrArg Prod.fst hy
-    have hb : g y = b := congrArg Prod.snd hy
+    rw [LieHom.prod_apply, Prod.mk.injEq] at hy
+    obtain ⟨ha, hb⟩ := hy
     refine ⟨⟨y - x, f.mem_ker.mpr (by rw [map_sub, ha, sub_self])⟩, ?_⟩
     exact (map_sub g y x).trans (congrArg (· - g x) hb)
   · rintro ⟨k, hk⟩
-    refine ⟨k + x, Prod.ext ?_ ?_⟩
-    · exact (map_add f (k : D) x).trans (by rw [f.mem_ker.mp k.property, zero_add])
-    · exact (map_add g (k : D) x).trans (by rw [hk, sub_add_cancel])
+    refine ⟨k + x, ?_⟩
+    rw [LieHom.prod_apply, map_add, map_add, f.mem_ker.mp k.property, zero_add, hk, sub_add_cancel]
 
 /-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
 and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
@@ -338,15 +337,15 @@ theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [Li
       Function.Surjective f ∧ Function.Surjective g ∧ f.ker.map g = ⊤ := by
   constructor
   · intro hp
+    have preimage (a : L₁) (b : L₂) : ∃ x, f x = a ∧ g x = b := by
+      simpa only [LieHom.prod_apply, Prod.mk.injEq] using hp (a, b)
     refine ⟨fun a ↦ ?_, fun b ↦ ?_, top_unique fun b _ ↦ ?_⟩
-    · obtain ⟨x, hx⟩ := hp (a, 0)
-      exact ⟨x, congrArg Prod.fst hx⟩
-    · obtain ⟨x, hx⟩ := hp (0, b)
-      exact ⟨x, congrArg Prod.snd hx⟩
-    · obtain ⟨x, hx⟩ := hp (0, b)
-      have hker := f.mem_ker.mpr (congrArg Prod.fst hx)
-      have hxb : g x = b := congrArg Prod.snd hx
-      exact hxb ▸ LieIdeal.mem_map (f := g) hker
+    · obtain ⟨x, hx⟩ := preimage a 0
+      exact ⟨x, hx.1⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact ⟨x, hx.2⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact hx.2 ▸ LieIdeal.mem_map (f := g) (f.mem_ker.mpr hx.1)
   · rintro ⟨hf, hg, h⟩ ⟨a, b⟩
     obtain ⟨x, rfl⟩ := hf a
     apply ((f.prod g).mem_range _).mp
