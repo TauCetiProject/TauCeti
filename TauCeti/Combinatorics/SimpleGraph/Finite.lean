@@ -39,6 +39,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   neighbours.
 * `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
   the vertices satisfying `p` that are adjacent to `v`.
+* `SimpleGraph.card_filter_xor_adj_add_two_mul_card_commonNeighbors` — the vertices adjacent to
+  exactly one of `v` and `w`, with twice the common neighbours, number `deg v + deg w`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
@@ -128,6 +130,18 @@ theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [Dec
     {w ∈ G.neighborFinset v | p w} = ({w | p w} : Finset V).filter (G.Adj v) := by
   rw [neighborFinset_eq_filter, filter_filter, filter_filter]
   simp_rw [and_comm]
+
+/-- In a finite graph, the vertices adjacent to exactly one of `v` and `w`, together with twice
+the common neighbours of `v` and `w`, number `deg v + deg w`. -/
+theorem card_filter_xor_adj_add_two_mul_card_commonNeighbors (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] (v w : V) :
+    #{u | Xor (G.Adj v u) (G.Adj w u)} + 2 * Fintype.card (G.commonNeighbors v w) =
+      G.degree v + G.degree w := by
+  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
+    neighborFinset_eq_filter, Fintype.card_subtype]
+  simp only [card_filter, mem_commonNeighbors, two_mul, ← sum_add_distrib]
+  refine sum_congr rfl fun u _ ↦ ?_
+  by_cases hv : G.Adj v u <;> by_cases hw : G.Adj w u <;> simp [hv, hw, xor_def]
 
 /-- For a locally finite graph, only finitely many edges share a vertex with an edge of a finite
 set `F`. -/
