@@ -43,7 +43,7 @@ the inclusion of `CF̂` is only `ZMod 2`-linear, so it is taken on `CF⁺` regar
 whose homology is `HF⁺` again (`LinearMap.homologyRestrictScalarsEquiv`); then `U` is semilinear
 from `ZMod 2` to `(ZMod 2)[X]`. As a consequence of either triangle, `HF̂` vanishes exactly when `U`
 acts bijectively on `HF⁻`, and exactly when it acts bijectively on `HF⁺`
-(`Function.Exact.subsingleton_iff_bijective`).
+(`Function.Exact.subsingleton_iff_bijective_smul`).
 
 As throughout `TauCeti.LowDimTopology.Heegaard.MinusDifferential`, these are homologies of counts of
 domains. The minus differential squaring to zero is a hypothesis, and the sequences through `HF̂`
@@ -178,29 +178,17 @@ theorem exact_hatToMinus_X_smul :
 /-- **`HF̂` vanishes exactly when `U` acts bijectively on `HF⁻`.** -/
 theorem subsingleton_hatHomology_iff_bijective_X_smul_minusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
-      Function.Bijective fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a := by
-  -- the five-term lemma takes `U` bundled as an additive map
-  have hU : ⇑(DistribSMul.toAddMonoidHom (H.minusHomology χ h) (X : (ZMod 2)[X])) =
-      fun a => (X : (ZMod 2)[X]) • a :=
-    funext (DistribSMul.toAddMonoidHom_apply _ X)
-  have h₁ := exact_X_smul_minusToHat hfin h
-  have h₃ := exact_hatToMinus_X_smul hfin h
-  rw [← hU] at h₁ h₃ ⊢
-  exact h₁.subsingleton_iff_bijective (exact_minusToHat_hatToMinus hfin h) h₃
+      Function.Bijective fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a :=
+  (exact_X_smul_minusToHat hfin h).subsingleton_iff_bijective_smul
+    (exact_minusToHat_hatToMinus hfin h) (exact_hatToMinus_X_smul hfin h)
 
 /-- **`HF⁻ → HF̂` is onto exactly when `HF⁻` has no `U`-torsion**: by exactness, the Bockstein map
 vanishes exactly when `U` is injective on `HF⁻`. -/
 theorem minusToHat_surjective_iff :
     Function.Surjective (H.minusToHat hfin h) ↔
-      IsSMulRegular (H.minusHomology χ h) (X : (ZMod 2)[X]) := by
-  have h₂ := exact_minusToHat_hatToMinus hfin h
-  have h₃ := exact_hatToMinus_X_smul hfin h
-  refine ⟨fun hs a b hab => ?_, fun hr x => (h₂ x).mp (hr ?_)⟩
-  · rw [← sub_eq_zero]
-    obtain ⟨x, hx⟩ := (h₃ (a - b)).mp (by simpa [smul_sub, sub_eq_zero] using hab)
-    obtain ⟨c, rfl⟩ := hs x
-    rw [← hx, h₂.apply_apply_eq_zero]
-  · exact (h₃.apply_apply_eq_zero x).trans (smul_zero _).symm
+      IsSMulRegular (H.minusHomology χ h) (X : (ZMod 2)[X]) :=
+  LinearMap.homologyMap_surjective_iff_isSMulRegular h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
 
 end MinusHat
 
@@ -324,15 +312,9 @@ theorem exact_plusToHat_hatToPlusHomology :
 /-- **`HF̂` vanishes exactly when `U` acts bijectively on `HF⁺`.** -/
 theorem subsingleton_hatHomology_iff_bijective_X_smul_plusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
-      Function.Bijective fun y : H.plusHomology χ h => (X : (ZMod 2)[X]) • y := by
-  -- the five-term lemma takes `U` bundled as an additive map
-  have hU : ⇑(DistribSMul.toAddMonoidHom (H.plusHomology χ h) (X : (ZMod 2)[X])) =
-      fun y => (X : (ZMod 2)[X]) • y :=
-    funext (DistribSMul.toAddMonoidHom_apply _ X)
-  have h₁ := exact_X_smul_plusToHat hfin h
-  have h₃ := exact_hatToPlusHomology_X_smul hfin h
-  rw [← hU] at h₁ h₃ ⊢
-  exact h₁.subsingleton_iff_bijective (exact_plusToHat_hatToPlusHomology hfin h) h₃
+      Function.Bijective fun y : H.plusHomology χ h => (X : (ZMod 2)[X]) • y :=
+  (exact_X_smul_plusToHat hfin h).subsingleton_iff_bijective_smul
+    (exact_plusToHat_hatToPlusHomology hfin h) (exact_hatToPlusHomology_X_smul hfin h)
 
 end HatPlus
 

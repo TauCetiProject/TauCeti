@@ -17,7 +17,8 @@ of `Q` has a boundary `δ q` killed by `r`, hence zero, so it is the image `g a 
 
 The main case is `N = M`: an exact triangle `M --r--> M --g--> Q --δ--> M`, such as the long exact
 homology sequence of a short exact sequence `0 → C --r--> C → C ⧸ r C → 0` of differential
-modules, or of `0 → K → C --r--> C → 0` read from the other side.
+modules, or of `0 → K → C --r--> C → 0` read from the other side. When `r` is multiplication by a
+scalar `c`, `Function.Exact.subsingleton_iff_bijective_smul` states this for `c • ·` directly.
 -/
 
 public section
@@ -46,5 +47,17 @@ theorem subsingleton_iff_bijective (h₁ : Exact r g) (h₂ : Exact g δ) (h₃ 
     obtain ⟨a, rfl⟩ := (h₂ q).mp (hinj (by rw [h₃.apply_apply_eq_zero, map_zero]))
     obtain ⟨b, rfl⟩ := hsurj a
     exact h₁.apply_apply_eq_zero b
+
+/-- **The middle term of an exact triangle of a scalar multiplication vanishes exactly when the
+scalar acts bijectively.** For an exact triangle `M --c•--> M --g--> Q --δ--> M`, the term `Q` is
+trivial exactly when `c • ·` is bijective on `M`. This is
+`Function.Exact.subsingleton_iff_bijective` for `r = c • ·`. -/
+theorem subsingleton_iff_bijective_smul {R : Type*} [DistribSMul R M] {c : R} {g : M → Q}
+    (h₁ : Exact (c • · : M → M) g) (h₂ : Exact g δ) (h₃ : Exact δ (c • · : M → M)) :
+    Subsingleton Q ↔ Bijective (c • · : M → M) := by
+  have hc : ⇑(DistribSMul.toAddMonoidHom M c) = (c • · : M → M) :=
+    funext (DistribSMul.toAddMonoidHom_apply _ c)
+  rw [← hc] at h₁ h₃ ⊢
+  exact h₁.subsingleton_iff_bijective h₂ h₃
 
 end Function.Exact
