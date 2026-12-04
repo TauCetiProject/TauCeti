@@ -142,7 +142,6 @@ of `x - y` and `y - x = -(x - y)` is a square. -/
 theorem paleyGraph_eq_top (h : ¬IsSquare (-1 : F)) : paleyGraph F = ⊤ := by
   classical
   have := Fintype.ofFinite F
-  have hF : ringChar F ≠ 2 := fun h2 ↦ h (FiniteField.isSquare_of_char_two h2 _)
   ext x y
   simp only [paleyGraph_adj, top_adj, and_iff_left_iff_imp]
   intro hxy
@@ -266,8 +265,7 @@ private theorem four_mul_card_commonNeighbors (hsq : IsSquare (-1 : F)) (hF2 : r
     simpa [sub_eq_add_neg, hxy] using sum_quadraticChar_add_mul_add hF2 (-x) (-y)
   push_cast [card_filter, mul_sum, four_mul_ite_adj_and_adj hsq hxy]
   simp only [sum_sub_distrib, sum_add_distrib, sum_quadraticChar_sub hF2, hcorr, sum_ite_eq',
-    mem_univ, ite_true]
-  simp
+    mem_univ, ite_true, sum_const, card_univ, nsmul_eq_mul, mul_one, Nat.card_eq_fintype_card]
   ring
 
 /-- **The Paley graph is strongly regular.** For a finite field with `q ≡ 1 (mod 4)` elements,
