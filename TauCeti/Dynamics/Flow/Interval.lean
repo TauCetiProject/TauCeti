@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.ODE.Gronwall.Forcing
 public import TauCeti.Dynamics.Flow.TimeDependent
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.VariationalEquation
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -28,7 +32,15 @@ continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is conti
 at time `t` is at most `∫ s in a..t, exp (K (t - s)) ‖u s (φ s x) - w s (φ s x)‖`, the difference
 of the fields being measured along the trajectory of the flow `φ` of `u`
 (`TauCeti.IsFlowOn.dist_le_integral`). This is the pathwise sampling error of replacing an exact
-field by an approximate one.
+field by an approximate one. Without a Lipschitz condition on either field, the distance is still
+at most the integral of the difference of the two velocities, each taken along its own
+trajectory (`TauCeti.IsFlowOn.dist_le_integral_norm_sub`). Averaging this pathwise bound against
+a weight `|f|` bounds the mean distance `∫ |f x| ‖φ t x - ψ t x‖ dμ` of the two flows by the time
+integral of the weighted mean difference of the velocities
+(`TauCeti.IsFlowOn.ofReal_integral_norm_mul_dist_le`). For fields bounded by `V`, each trajectory
+moves by at most `V (t - a)` (`TauCeti.IsFlowOn.norm_sub_le_mul`), so this mean distance is finite
+(`TauCeti.IsFlowOn.integrable_norm_mul_dist`) and continuous in time
+(`TauCeti.IsFlowOn.continuousOn_integral_norm_mul_dist`).
 
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
@@ -158,6 +170,118 @@ theorem dist_le_integral {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b) (hψ 
     (fun s hs ↦ hLip s (Ico_subset_Icc_self hs)) (hu.sub hwφ).norm
     (fun s _ ↦ (dist_eq_norm _ _).le) ht
   simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, zero_add, Pi.sub_apply] using h
+
+/-- The distance between the trajectories from `x` of a flow `φ` of `u` and a flow `ψ` of `w` on
+`[a, b]` is at most the integral of the difference of the two velocities, each taken along its own
+trajectory, provided that this difference is continuous in time. No regularity in space is
+placed on `u` or on `w`. -/
+theorem dist_le_integral_norm_sub {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b)
+    (hψ : IsFlowOn w ψ a b) {x : E}
+    (hc : ContinuousOn (fun s ↦ u s (φ s x) - w s (ψ s x)) (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (φ t x) (ψ t x) ≤ ∫ s in a..t, ‖u s (φ s x) - w s (ψ s x)‖ := by
+  -- Each trajectory is an integral curve of its velocity along it, a field constant in space.
+  have h₁ : IsIntegralCurveOn (φ · x) (fun s _ ↦ u s (φ s x)) (Icc a b) :=
+    fun s hs ↦ hφ.isIntegralCurveOn x s hs
+  have h₂ : IsIntegralCurveOn (ψ · x) (fun s _ ↦ w s (ψ s x)) (Icc a b) :=
+    fun s hs ↦ hψ.isIntegralCurveOn x s hs
+  have h := h₁.dist_le_mul_exp_add_integral h₂ (K := 0) (fun _ _ ↦ LipschitzWith.const _)
+    hc.norm (fun s _ ↦ (dist_eq_norm _ _).le) ht
+  simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, NNReal.coe_zero, Real.exp_zero,
+    one_mul, zero_add] using h
+
+/-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V (t - a)` by
+time `t ∈ [a, b]`. -/
+theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
+    {t : ℝ} (ht : t ∈ Icc a b) (x : E) : ‖φ t x - x‖ ≤ V * (t - a) := by
+  have h := norm_image_sub_le_of_norm_deriv_le_segment' (hφ.isIntegralCurveOn x)
+    (fun s hs ↦ hV s (Ico_subset_Icc_self hs) _) t ht
+  rwa [hφ.initial] at h
+
+section Measure
+
+open _root_.MeasureTheory
+
+variable {f : E → ℝ} {u w : ℝ → E → E} {V : ℝ}
+
+/-- Along flows of two fields bounded by `V` on `[a, b]`, the weighted distance of the
+trajectories from `x` is at most `|f x| 2 V (b - a)`. -/
+private theorem norm_norm_mul_dist_le (hφ : IsFlowOn u φ a b) (hψ : IsFlowOn w ψ a b)
+    (hu : ∀ s ∈ Icc a b, ∀ y, ‖u s y‖ ≤ V) (hw : ∀ s ∈ Icc a b, ∀ y, ‖w s y‖ ≤ V) {t : ℝ}
+    (ht : t ∈ Icc a b) (x : E) :
+    ‖‖f x‖ * dist (φ t x) (ψ t x)‖ ≤ ‖f x‖ * (2 * (V * (b - a))) := by
+  have hV : 0 ≤ V := (norm_nonneg _).trans (hu t ht x)
+  have hle : V * (t - a) ≤ V * (b - a) := mul_le_mul_of_nonneg_left (by linarith [ht.2]) hV
+  rw [Real.norm_of_nonneg (by positivity), dist_eq_norm, ← sub_sub_sub_cancel_right _ _ x]
+  refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
+  linarith [hφ.norm_sub_le_mul hu ht x, hψ.norm_sub_le_mul hw ht x]
+
+variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+
+/-- Along flows `φ` of `u` and `ψ` of `w`, two fields bounded by `V` on `[a, b]`, the distance
+`x ↦ ‖φ t x - ψ t x‖` of the trajectories is integrable against `|f|` for an integrable `f`,
+provided that the time maps at `t ∈ [a, b]` are measurable. -/
+theorem integrable_norm_mul_dist [SecondCountableTopology E] (hφ : IsFlowOn u φ a b)
+    (hψ : IsFlowOn w ψ a b) (hf : Integrable f μ) (hu : ∀ s ∈ Icc a b, ∀ y, ‖u s y‖ ≤ V)
+    (hw : ∀ s ∈ Icc a b, ∀ y, ‖w s y‖ ≤ V) {t : ℝ} (ht : t ∈ Icc a b) (hmφ : Measurable (φ t))
+    (hmψ : Measurable (ψ t)) :
+    Integrable (fun x ↦ ‖f x‖ * dist (φ t x) (ψ t x)) μ :=
+  (hf.norm.mul_const _).mono'
+    (hf.aestronglyMeasurable.norm.mul (hmφ.dist hmψ).aestronglyMeasurable)
+    (.of_forall (hφ.norm_norm_mul_dist_le hψ hu hw ht))
+
+/-- Along flows `φ` of `u` and `ψ` of `w`, two fields bounded by `V` on `[a, b]`, the mean
+distance `∫ |f x| ‖φ t x - ψ t x‖ dμ` of the trajectories, weighted by an integrable `|f|`, is
+continuous in time on `[a, b]`, provided that the time maps are measurable. -/
+theorem continuousOn_integral_norm_mul_dist [SecondCountableTopology E] (hφ : IsFlowOn u φ a b)
+    (hψ : IsFlowOn w ψ a b) (hf : Integrable f μ) (hu : ∀ s ∈ Icc a b, ∀ y, ‖u s y‖ ≤ V)
+    (hw : ∀ s ∈ Icc a b, ∀ y, ‖w s y‖ ≤ V) (hmφ : ∀ t ∈ Icc a b, Measurable (φ t))
+    (hmψ : ∀ t ∈ Icc a b, Measurable (ψ t)) :
+    ContinuousOn (fun t ↦ ∫ x, ‖f x‖ * dist (φ t x) (ψ t x) ∂μ) (Icc a b) :=
+  continuousOn_of_dominated
+    (fun t ht ↦ hf.aestronglyMeasurable.norm.mul ((hmφ t ht).dist (hmψ t ht)).aestronglyMeasurable)
+    (fun _ ht ↦ .of_forall (hφ.norm_norm_mul_dist_le hψ hu hw ht)) (hf.norm.mul_const _)
+    (.of_forall fun x ↦ continuousOn_const.mul (continuous_dist.comp_continuousOn
+      ((hφ.isIntegralCurveOn x).continuousOn.prodMk (hψ.isIntegralCurveOn x).continuousOn)))
+
+/-- Along flows `φ` of `u` and `ψ` of `w` on `[a, b]`, with a velocity difference
+`(s, x) ↦ u s (φ s x) - w s (ψ s x)` jointly continuous on `[a, b] × E`, the mean distance at time
+`t` of the trajectories, weighted by `|f|`, is at most the time integral of the weighted mean
+difference `∫ |f x| ‖u s (φ s x) - w s (ψ s x)‖ dμ` of the velocities. -/
+theorem ofReal_integral_norm_mul_dist_le [SFinite μ] (hφ : IsFlowOn u φ a b)
+    (hψ : IsFlowOn w ψ a b) (hf : AEStronglyMeasurable f μ)
+    (hg : ContinuousOn (fun q : ℝ × E ↦ u q.1 (φ q.1 q.2) - w q.1 (ψ q.1 q.2)) (Icc a b ×ˢ univ))
+    {t : ℝ} (hint : Integrable (fun x ↦ ‖f x‖ * dist (φ t x) (ψ t x)) μ) (ht : t ∈ Icc a b) :
+    ENNReal.ofReal (∫ x, ‖f x‖ * dist (φ t x) (ψ t x) ∂μ) ≤
+      ∫⁻ s in Ioc a t, ∫⁻ x, ‖f x‖ₑ * ‖u s (φ s x) - w s (ψ s x)‖ₑ ∂μ := by
+  set g : ℝ → E → E := fun s x ↦ u s (φ s x) - w s (ψ s x)
+  have hIoc : Ioc a t ⊆ Icc a b := fun s hs ↦ ⟨hs.1.le, hs.2.trans ht.2⟩
+  have hgx (x : E) : ContinuousOn (fun s ↦ g s x) (Icc a b) :=
+    hg.comp (continuousOn_id.prodMk continuousOn_const) fun s hs ↦ ⟨hs, mem_univ _⟩
+  -- Along each trajectory, the distance at time `t` is at most the integral of `‖g s x‖`.
+  have hpt (x : E) : ENNReal.ofReal (dist (φ t x) (ψ t x)) ≤ ∫⁻ s in Ioc a t, ‖g s x‖ₑ := by
+    refine (ENNReal.ofReal_le_ofReal (hφ.dist_le_integral_norm_sub hψ (hgx x) ht)).trans
+      (le_of_eq ?_)
+    rw [intervalIntegral.integral_of_le ht.1, ofReal_integral_eq_lintegral_ofReal
+      (((hgx x).norm.mono (Icc_subset_Icc_right ht.2)).integrableOn_Icc.mono_set
+        Ioc_subset_Icc_self) (.of_forall fun _ ↦ norm_nonneg _)]
+    simp_rw [ofReal_norm]
+  have hgm : AEMeasurable (fun q : E × ℝ ↦ ‖g q.2 q.1‖ₑ) (μ.prod (volume.restrict (Ioc a t))) := by
+    have hc : ContinuousOn (fun q : E × ℝ ↦ ‖g q.2 q.1‖ₑ) (univ ×ˢ Ioc a t) :=
+      continuous_eNorm.comp_continuousOn (hg.comp (continuousOn_snd.prodMk continuousOn_fst)
+        fun q hq ↦ ⟨hIoc hq.2, mem_univ _⟩)
+    rw [← Measure.restrict_univ (μ := μ), Measure.prod_restrict]
+    exact hc.aemeasurable (MeasurableSet.univ.prod measurableSet_Ioc)
+  calc ENNReal.ofReal (∫ x, ‖f x‖ * dist (φ t x) (ψ t x) ∂μ)
+      = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (dist (φ t x) (ψ t x)) ∂μ :=
+        MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+          (.of_forall fun _ ↦ dist_nonneg)
+    _ ≤ ∫⁻ x, ‖f x‖ₑ * (∫⁻ s in Ioc a t, ‖g s x‖ₑ) ∂μ :=
+        lintegral_mono fun x ↦ mul_le_mul_right (hpt x) _
+    _ = ∫⁻ s in Ioc a t, ∫⁻ x, ‖f x‖ₑ * ‖g s x‖ₑ ∂μ := by
+        rw [lintegral_congr fun x ↦ (lintegral_const_mul' _ _ eNorm_ne_top).symm]
+        exact lintegral_lintegral_swap (hf.eNorm.comp_fst.mul hgm)
+
+end Measure
 
 end IsFlowOn
 

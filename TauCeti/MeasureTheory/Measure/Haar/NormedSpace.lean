@@ -89,6 +89,8 @@ gives a set of measure one.
   `μ (ball x (R / 2)) ^ e ≤ 2ⁿ μ (ball x R) ^ e` for `e ≥ -1` in dimension `n`.
 * `MeasureTheory.Measure.addHaar_ball_rpow_le_of_half_le`: its extended form
   `μ (ball x ρ) ^ e ≤ 2ⁿ μ (ball x R) ^ e` for `R / 2 ≤ ρ` and `-1 ≤ e ≤ 0`.
+* `MeasureTheory.Measure.toReal_eLpNorm_const_ball`: the `L^q` norm of a constant `c` on a ball
+  of radius `r > 0` is `‖c‖ (rⁿ μ (ball 0 1))^{1/q}` in dimension `n`.
 * `MeasureTheory.Measure.finrank_div_mul_addHaar_real_ball`:
   `(n / r) μ (ball x r) = n rⁿ⁻¹ μ (ball 0 1)` in dimension `n`.
 * `MeasureTheory.Measure.hasDerivAt_measureReal_ball`: `ρ ↦ μ (ball x ρ)` has derivative
@@ -416,6 +418,19 @@ theorem eLpNorm_ball_le_mul_rpow
   have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (ENNReal.ofReal_le_ofReal hp₀p) hf
   rwa [hvol, ENNReal.toReal_ofReal hp₀0.le, ENNReal.toReal_ofReal (hp₀0.le.trans hp₀p),
     ENNReal.ofReal_rpow_of_nonneg (by positivity) he] at h
+
+/-- The `L^q` norm of a constant `c` on a ball of radius `r > 0` is `‖c‖ |B(x, r)|^{1/q}`, that is
+`‖c‖ (rⁿ |B(0, 1)|)^{1/q}`, where `n` is the dimension. For `q = ∞` the factor is `1`. -/
+theorem toReal_eLpNorm_const_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    {F : Type*} [NormedAddCommGroup F] (c : F) {q : ENNReal} (hq : q ≠ 0) (x : E) {r : ℝ}
+    (hr : 0 < r) :
+    (eLpNorm (fun _ : E => c) q (mu.restrict (ball x r))).toReal =
+      ‖c‖ * (r ^ finrank ℝ E * mu.real (ball (0 : E) 1)) ^ (1 / q.toReal) := by
+  rw [eLpNorm_const _ hq (Measure.restrict_eq_zero.not.2 (measure_ball_pos mu x hr).ne'),
+    ENNReal.toReal_mul, Measure.restrict_apply_univ, ← ENNReal.toReal_rpow, ← measureReal_def,
+    mu.addHaar_real_ball_of_pos x hr, toReal_eNorm]
 
 /-- Hölder's inequality on a ball, in scale-invariant form: for `0 < p₀ ≤ p`, `R > 0` and `f` in
 `L^p` on `B = B(x₀, R)` in dimension `n`, `R^(-n/p₀) ‖f‖_{L^{p₀}(B)}` is at most

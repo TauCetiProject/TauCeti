@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.PotentialEnergy
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Internal energy and the signed Boltzmann entropy
@@ -29,6 +30,8 @@ separately in `ℝ≥0∞`, and the energy is `⊤` when the positive sum is inf
 otherwise (`TauCeti.internalEnergy`). For an absolutely continuous measure it is the potential
 energy of `U(ρ)` against `m` (`TauCeti.internalEnergy_of_absolutelyContinuous`), and it does not
 depend on the chosen density (`TauCeti.internalEnergy_withDensity`).
+Transporting the Lebesgue decomposition by a measurable equivalence gives
+`MeasurableEquiv.internalEnergy_map`.
 
 The formula needs a Lebesgue decomposition of `μ` whose density `ρ` is finite `m`-almost
 everywhere. Both hold when `μ` and `m` are σ-finite (`Measure.rnDeriv_ne_top`), in particular for
@@ -121,6 +124,23 @@ theorem internalEnergy_def (U : ℝ → ℝ) (m μ : Measure X) :
           + (recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal)
         - ((∫⁻ x, ENNReal.ofReal (-U (μ.rnDeriv m x).toReal) ∂m
           + (-recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal) := (rfl)
+
+/-- A measurable equivalence preserves internal energy when both measures are pushed forward
+and the reference measure is σ-finite. -/
+theorem _root_.MeasurableEquiv.internalEnergy_map {Y : Type*} [MeasurableSpace Y]
+    (e : X ≃ᵐ Y) [SigmaFinite m] :
+    internalEnergy U (m.map e) (μ.map e) = internalEnergy U m μ := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have hmass : (μ.map e).singularPart (m.map e) univ = μ.singularPart m univ := by
+    rw [e.singularPart_map, he.map_apply, preimage_univ]
+  have hIntegral (φ : ℝ≥0∞ → ℝ≥0∞) :
+      ∫⁻ y, φ ((μ.map e).rnDeriv (m.map e) y) ∂m.map e =
+        ∫⁻ x, φ (μ.rnDeriv m x) ∂m := by
+    rw [he.lintegral_map]
+    exact lintegral_congr_ae ((e.rnDeriv_map μ m).fun_comp φ)
+  rw [internalEnergy_def, internalEnergy_def, hmass,
+    hIntegral (fun r ↦ ENNReal.ofReal (U r.toReal)),
+    hIntegral (fun r ↦ ENNReal.ofReal (-U r.toReal))]
 
 /-- Without singular part, the internal energy is the potential energy of `U(ρ)` against `m`. -/
 theorem internalEnergy_of_singularPart_eq_zero (h : μ.singularPart m = 0) :
