@@ -90,6 +90,10 @@ theorem isAlt_traceW : traceW.IsAlt := fun x ↦ by
 
 /-- The trace form of `w` is nondegenerate. -/
 theorem nondegenerate_traceW : traceW.Nondegenerate :=
+  -- The Galois lemma is stated for the twist `(τ : ℂ →+* ℂ)`, while `w` and `traceW` use
+  -- `starRingEnd ℂ`. Unifying them relies on the definitional equality
+  -- `((conjAe : ℂ ≃ₐ[ℝ] ℂ) : ℂ →+* ℂ) = starRingEnd ℂ`, since `conjAe` is built from
+  -- `conj` (compare Mathlib's `Complex.conjAe_coe`, proved by `rfl`).
   w.nondegenerate_traceForm_trace (τ := conjAe)
 
 end TauCeti.SkewHermitianLineExamples
