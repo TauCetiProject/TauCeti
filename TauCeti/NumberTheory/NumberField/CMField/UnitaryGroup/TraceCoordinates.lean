@@ -53,8 +53,6 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
     w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
       inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
   let f := algebraMap E (InfiniteAdeleRing E)
-  let φ : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
   let A := V.frame.1
   let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
   let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
@@ -70,16 +68,13 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
       funext fun i ↦ f.map_mulVec V.gram y i
     rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
       ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA]
-  have hφ_apply (a : InfiniteAdeleRing E) :
-      φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
-    congrArg (InfinitePlace.Completion.extensionEmbedding w) (Pi.evalRingHom_apply _ w a)
-  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w, ← hφ_apply, hpair,
-    RingHom.map_dotProduct, dotProduct, PiLp.inner_apply]
+  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w, hpair, dotProduct,
+    Finset.sum_apply, map_sum, PiLp.inner_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, mulVec_diagonal, map_mul, map_intCast]
-  simp only [Pi.star_apply, hφ_apply, InfiniteAdeleRing.extensionEmbedding_star_apply,
-    RCLike.inner_apply, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul, archCoordsAt_apply,
-    archCoords_apply, u, v, A, f]
+  rw [Pi.star_apply, mulVec_diagonal, InfiniteAdeleRing.mul_apply, map_mul,
+    InfiniteAdeleRing.mul_apply, map_mul, Pi.intCast_apply, map_intCast]
+  simp only [InfiniteAdeleRing.extensionEmbedding_star_apply, RCLike.inner_apply, PiLp.sign_apply,
+    Units.smul_def, zsmul_eq_mul, archCoordsAt_apply, archCoords_apply, u, v, A, f]
   ring
 
 /-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/

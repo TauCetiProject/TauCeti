@@ -53,14 +53,9 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
 
-/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`. -/
-private def archMatrixAt (w : InfinitePlace E) (g : adelicUnitaryGroup E s) : Matrix ι ι ℂ :=
-  ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
-    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
-
 /-- At an infinite place `w`, a rational point `γ` acts on `V.archCoordsAt w` by
 `archMatrixAt w (V.rationalEmbedding γ)`. -/
-private theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
+theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
     (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
     ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y)‖ ≤
       ‖archMatrixAt w (V.rationalEmbedding γ)‖ * ‖V.archCoordsAt w y‖ := by
@@ -70,8 +65,8 @@ private theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
     simp only [archCoordsAt_apply]
     rw [V.archCoords_apply_eq_sum_mul_archCoords_smul (V.rationalEmbedding γ), mulVec_apply_eq_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [archMatrixAt, Matrix.map_apply, RingHom.comp_apply, Pi.evalRingHom_apply,
-      V.archCoords_smul_rationalEmbedding_mulVec γ y, archCoordsAt_apply]
+    simp only [archMatrixAt_apply, V.archCoords_smul_rationalEmbedding_mulVec γ y,
+      archCoordsAt_apply]
   rw [hvec]
   exact Matrix.l2_opNorm_mulVec _ _
 
@@ -113,10 +108,7 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (finiteAdelicUnitaryGroup E ι
       adelicUnitaryGroup.finitePart E s (x⁻¹ * V.rationalEmbedding γ * x) ∈ Ω →
       star y' ⬝ᵥ V.gram *ᵥ (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) ≠ 0 →
       1 ≤ (c * δ) ^ Fintype.card (InfinitePlace E) *
-        ∏ w : InfinitePlace E,
-          ‖(((x⁻¹ * V.rationalEmbedding γ * x :
-              GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
-            ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)))‖ := by
+        ∏ w : InfinitePlace E, ‖archMatrixAt w (x⁻¹ * V.rationalEmbedding γ * x)‖ := by
   obtain ⟨N, hN0, hN⟩ := exists_nsmul_mem_lattice_of_mem_lattice_smul
     (hΩ.image (adelicUnitaryGroup.continuous_ofFinite s))
   refine ⟨(N : ℝ), Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0),

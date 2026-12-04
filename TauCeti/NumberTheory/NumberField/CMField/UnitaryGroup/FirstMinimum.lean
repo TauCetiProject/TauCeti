@@ -114,6 +114,40 @@ theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := b
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
 
+/-- The zero vector has zero local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_zero (w : InfinitePlace E) : V.archCoordsAt w 0 = 0 := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- The local archimedean coordinates at an infinite place `w` are additive. -/
+@[simp]
+theorem archCoordsAt_add (w : InfinitePlace E) (y z : ι → E) :
+    V.archCoordsAt w (y + z) = V.archCoordsAt w y + V.archCoordsAt w z := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- Negating a vector negates its local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
+    V.archCoordsAt w (-y) = -V.archCoordsAt w y := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`. -/
+def archMatrixAt (w : InfinitePlace E) (g : adelicUnitaryGroup E s) : Matrix ι ι ℂ :=
+  ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
+    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
+
+/-- Entrywise formula for `TauCeti.FramedHermitianSpace.archMatrixAt`. -/
+@[simp]
+theorem archMatrixAt_apply (w : InfinitePlace E) (g : adelicUnitaryGroup E s) (i j : ι) :
+    archMatrixAt w g i j =
+      InfinitePlace.Completion.extensionEmbedding w
+        (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
+          Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
+  (rfl)
+
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
   intro y z h
@@ -424,6 +458,12 @@ private theorem vectorLength_le_entryNormSum_mul (h : adelicUnitaryGroup E s) (y
 /-- Scaling a vector by a natural number scales its archimedean coordinates. -/
 theorem archCoords_nsmul (N : ℕ) (y : ι → E) : V.archCoords (N • y) = N • V.archCoords y :=
   map_nsmul (AddMonoidHom.mk' V.archCoords V.archCoords_add) N y
+
+-- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
+/-- Scaling a vector by a natural number scales its local archimedean coordinates. -/
+theorem archCoordsAt_nsmul (w : InfinitePlace E) (N : ℕ) (y : ι → E) :
+    V.archCoordsAt w (N • y) = N • V.archCoordsAt w y :=
+  map_nsmul (AddMonoidHom.mk' (V.archCoordsAt w) (V.archCoordsAt_add w)) N y
 
 -- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
 /-- Scaling a vector by a natural number scales its length. -/
