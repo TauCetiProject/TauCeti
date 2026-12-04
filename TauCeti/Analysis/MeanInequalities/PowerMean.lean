@@ -37,8 +37,9 @@ project `lean-DLMF` (https://github.com/bjbraams/lean-DLMF).
 * `TauCeti.powerMean_eq_powerMean_iff`: equality exactly for constant supported entries.
 * `TauCeti.continuous_powerMean`: continuity across the geometric-mean case.
 * `TauCeti.tendsto_powerMean_atTop`, `TauCeti.tendsto_powerMean_atBot`,
-  `TauCeti.tendsto_powerMean_atTop_atBot`: for positive weights the power mean tends to the
-  largest entry at `∞` and to the smallest entry at `-∞`.
+  `TauCeti.tendsto_powerMean_atTop_atBot`: for positive weights, the power mean of nonnegative
+  entries tends to the largest entry at `∞`, and that of positive entries tends to the smallest
+  entry at `-∞`.
 
 ## References
 
