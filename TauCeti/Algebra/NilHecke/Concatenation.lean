@@ -79,7 +79,7 @@ theorem blockMap_comp (a b n m l : ℕ) (h : a + n ≤ m) (h' : b + m ≤ l) :
 
 /-- A block with no strands acts through the coefficient ring, independently of its position. -/
 @[simp]
-theorem blockMap_zero_strands (a m : ℕ) (h : a + 0 ≤ m) :
+theorem blockMap_zeroStrand (a m : ℕ) (h : a + 0 ≤ m) :
     blockMap (R := R) a 0 m h = (Algebra.ofId R _).comp (zeroStrandAlgHom R) := by
   exact hom_ext (fun i ↦ Fin.elim0 i) (fun r ↦ Fin.elim0 r)
 
@@ -88,19 +88,13 @@ between them, and either block may be empty. -/
 theorem commute_blockMap {a b n m l : ℕ} (h : a + n ≤ l) (h' : b + m ≤ l)
     (hab : a + n ≤ b) (z : NilHeckeAlgebra R n) (w : NilHeckeAlgebra R m) :
     Commute (blockMap a n l h z) (blockMap b m l h' w) := by
-  have hz : blockMap a n l h z ∈ Algebra.adjoin R
-      (blockMap a n l h '' (Set.range (x (R := R)) ∪ Set.range d)) := by
-    rw [_root_.Algebra.adjoin_image_eq_range _ adjoin_range_x_union_range_d]
-    exact ⟨z, rfl⟩
-  have hw : blockMap b m l h' w ∈ Algebra.adjoin R
-      (blockMap b m l h' '' (Set.range (x (R := R)) ∪ Set.range d)) := by
-    rw [_root_.Algebra.adjoin_image_eq_range _ adjoin_range_x_union_range_d]
-    exact ⟨w, rfl⟩
   apply Commute.symm
-  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_
+  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (map_mem_adjoin_image z (blockMap a n l h)) ?_
   rintro _ ⟨z, hz, rfl⟩
   apply Commute.symm
-  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute hw ?_
+  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (map_mem_adjoin_image w (blockMap b m l h')) ?_
   rintro _ ⟨w, hw, rfl⟩
   rcases hz with ⟨i, rfl⟩ | ⟨r, rfl⟩ <;>
     rcases hw with ⟨j, rfl⟩ | ⟨s, rfl⟩ <;> simp only [blockMap_x, blockMap_d]
@@ -179,7 +173,8 @@ theorem concat_assoc (n m k : ℕ) :
 
 /-- Concatenation with an empty block on the left is scalar multiplication, after identifying
 the equal total strand counts. -/
-theorem concat_zero_left (n : ℕ) (z : NilHeckeAlgebra R 0) (w : NilHeckeAlgebra R n) :
+theorem concat_zeroStrand_tmul_left (n : ℕ) (z : NilHeckeAlgebra R 0)
+    (w : NilHeckeAlgebra R n) :
     blockMap 0 (0 + n) n (by omega) (concat 0 n (z ⊗ₜ[R] w)) =
       algebraMap R _ (zeroStrandAlgHom R z) * w := by
   rw [blockMap_concat_tmul]
@@ -187,7 +182,8 @@ theorem concat_zero_left (n : ℕ) (z : NilHeckeAlgebra R 0) (w : NilHeckeAlgebr
 
 /-- Concatenation with an empty block on the right is scalar multiplication. -/
 @[simp]
-theorem concat_zero_right (n : ℕ) (z : NilHeckeAlgebra R n) (w : NilHeckeAlgebra R 0) :
+theorem concat_zeroStrand_tmul_right (n : ℕ) (z : NilHeckeAlgebra R n)
+    (w : NilHeckeAlgebra R 0) :
     concat n 0 (z ⊗ₜ[R] w) = z * algebraMap R _ (zeroStrandAlgHom R w) := by
   rw [concat_tmul]
   simp only [Nat.add_zero]
