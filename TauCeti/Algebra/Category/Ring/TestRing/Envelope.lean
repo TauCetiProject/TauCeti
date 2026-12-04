@@ -101,7 +101,7 @@ theorem envelopeFunctor_map_apply (R : J → CommRingCat.{u}) {S T : CommRingCat
 
 /-- The canonical natural transformation from the identity functor on `CommRingCat.{u}` to the
 test-ring envelope `envelopeFunctor R`, evaluating each coordinate homomorphism. -/
-@[expose] noncomputable def envelopeUnit (R : J → CommRingCat.{u}) :
+noncomputable def envelopeUnit (R : J → CommRingCat.{u}) :
     𝟭 CommRingCat.{u} ⟶ envelopeFunctor R ⋙ CommRingCat.isTestRing.ι where
   app S := CommRingCat.ofHom <| RingHom.pi fun x : EnvelopeIndex R S ↦ x.snd
   naturality _ _ _ := rfl
@@ -111,7 +111,7 @@ test-ring envelope `envelopeFunctor R`, evaluating each coordinate homomorphism.
 theorem envelopeUnit_app_apply (R : J → CommRingCat.{u}) (S : CommRingCat.{u}) (s : S)
     (x : EnvelopeIndex R S) :
     (envelopeUnit R).app S s x = x.snd s :=
-  rfl
+  (rfl)
 
 /-- Every ring homomorphism `φ : R o →+* A` from a member of the family `R` to a test ring `A`
 (in an arbitrary universe `v`) factors through `(envelopeUnit R).app (R o)`. -/
@@ -124,7 +124,13 @@ theorem exists_ringHom_comp_envelopeUnit (R : J → CommRingCat.{u}) (o : J)
   let f : R o →+* q.Ring := (Ideal.Quotient.mk (RingHom.ker g)).comp MvPolynomial.C
   refine ⟨g.kerLift.comp (Pi.evalRingHom (fun x : EnvelopeIndex R (R o) ↦ x.fst.Ring) ⟨q, f⟩), ?_⟩
   ext r
-  exact RingHom.congr_fun hg_comp r
+  calc
+    (g.kerLift.comp (Pi.evalRingHom (fun x : EnvelopeIndex R (R o) ↦ x.fst.Ring) ⟨q, f⟩)).comp
+        ((envelopeUnit R).app (R o)).hom r
+      = g.kerLift ((envelopeUnit R).app (R o) r ⟨q, f⟩) := rfl
+    _ = g.kerLift (f r) := by rw [envelopeUnit_app_apply]
+    _ = g (MvPolynomial.C r) := RingHom.kerLift_mk g (MvPolynomial.C r)
+    _ = φ r := RingHom.congr_fun hg_comp r
 
 /-- If a ring homomorphism `φ : S →+* A` into a test ring `A` factors through some member `R o` of
 the family `R`, then `φ` also factors through `(envelopeUnit R).app S`. -/
@@ -134,8 +140,10 @@ theorem exists_ringHom_comp_envelopeUnit_of_comp (R : J → CommRingCat.{u}) {S 
       ψ.comp ((envelopeUnit R).app S).hom = φ.comp f.hom := by
   obtain ⟨ψ, hψ⟩ := exists_ringHom_comp_envelopeUnit R o φ
   refine ⟨ψ.comp ((envelopeFunctor R).map f).hom.hom, ?_⟩
-  ext s
-  exact RingHom.congr_fun hψ (f.hom s)
+  have hnat : ((envelopeFunctor R).map f).hom.hom.comp ((envelopeUnit R).app S).hom =
+      ((envelopeUnit R).app (R o)).hom.comp f.hom :=
+    congrArg CommRingCat.Hom.hom ((envelopeUnit R).naturality f).symm
+  rw [RingHom.comp_assoc, hnat, ← RingHom.comp_assoc, hψ]
 
 /-- Every morphism `φ : R o ⟶ A.obj` in `CommRingCat.{u}` to a test ring `A : TestRingCat.{u}`
 factors through `(envelopeUnit R).app (R o)`. -/
