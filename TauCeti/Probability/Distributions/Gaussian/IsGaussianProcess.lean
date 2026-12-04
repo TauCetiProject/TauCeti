@@ -25,6 +25,8 @@ Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Indepe
 independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
 `IsGaussianProcess` is preserved by finite continuous linear combinations and measure completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
+`IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
+maps without requiring the source measurable space to be Borel.
 The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
 means and covariances of the process
 (`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`).
@@ -41,6 +43,45 @@ open MeasureTheory Finset InnerProductSpace
 open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory
+
+/-- Applying a measurable continuous linear map at each index preserves Gaussianity of a process.
+The source space need not have its Borel measurable structure. -/
+theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [MeasurableSpace Ω]
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E]
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F]
+    [OpensMeasurableSpace F] {X : T → Ω → E} {P : Measure Ω}
+    (hX : IsGaussianProcess X P) (L : T → E →L[ℝ] F) (hL : ∀ t, Measurable (L t)) :
+    IsGaussianProcess (fun t ω ↦ L t (X t ω)) P where
+  hasGaussianLaw I := by
+    let K : (I → E) →L[ℝ] (I → F) :=
+      ContinuousLinearMap.pi fun i ↦ (L i).comp (ContinuousLinearMap.proj i)
+    have hK : Measurable K :=
+      Measurable.of_eval fun i ↦ (hL i).comp (measurable_pi_apply i)
+    have heq : K ∘ (fun ω ↦ I.restrict (X · ω)) =
+        (fun ω ↦ I.restrict (fun t ↦ L t (X t ω))) := by
+      funext ω i
+      simp only [Function.comp_apply, K, ContinuousLinearMap.pi_apply,
+        ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Finset.restrict_def]
+    rw [← heq]
+    have hZ := hX.hasGaussianLaw I
+    refine { aemeasurable := hK.comp_aemeasurable hZ.aemeasurable, isGaussian_map := ?_ }
+    rw [← hK.aemeasurable.map_map_of_aemeasurable hZ.aemeasurable]
+    let := hZ.isGaussian_map
+    constructor
+    intro D
+    classical
+    have hD : Measurable D := by
+      have hsum : (D : (I → F) → ℝ) =
+          fun x ↦ ∑ i, D.comp (.single ℝ (fun _ : I ↦ F) i) (x i) :=
+        funext fun x ↦ (ContinuousLinearMap.sum_comp_single (R := ℝ) (φ := fun _ : I ↦ F) D x).symm
+      rw [hsum]
+      exact Finset.measurable_sum _ fun i _ ↦
+        (D.comp (.single ℝ (fun _ : I ↦ F) i)).continuous.measurable.comp
+          (measurable_pi_apply i)
+    rw [Measure.map_map hD hK, integral_map hK.aemeasurable hD.aestronglyMeasurable,
+      variance_map hD.aemeasurable hK.aemeasurable, ← ContinuousLinearMap.coe_comp,
+      IsGaussian.map_eq_gaussianReal]
+    simp only [ContinuousLinearMap.comp_apply]
 
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}

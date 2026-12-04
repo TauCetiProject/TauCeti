@@ -279,15 +279,11 @@ theorem isPreBrownianReal_norm_inv_mul_inner [OpensMeasurableSpace E]
     (hW : IsPreBrownian W P) {u : E} (hu : u ≠ 0) :
     IsPreBrownianReal (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P := by
   have := hW.isProbabilityMeasure
+  let L : E →L[ℝ] ℝ := ‖u‖⁻¹ • innerSL ℝ u
   have hG : IsGaussianProcess (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P := by
-    refine ⟨fun I ↦ ?_⟩
-    let L : (I → E) →L[ℝ] (I → ℝ) :=
-      ContinuousLinearMap.pi fun i ↦
-        (‖u‖⁻¹ • innerSL ℝ u).comp (ContinuousLinearMap.proj i)
-    have hL : Measurable L :=
-      Measurable.of_eval fun i ↦
-        (‖u‖⁻¹ • innerSL ℝ u).continuous.measurable.comp (measurable_pi_apply i)
-    exact (hW.isGaussianProcess.hasGaussianLaw I).map_of_measurable L hL
+    simpa only [L, smul_apply, innerSL_apply_apply, smul_eq_mul] using
+      hW.isGaussianProcess.comp_left_of_measurable (fun _ ↦ L)
+        (fun _ ↦ L.continuous.measurable)
   refine hG.isPreBrownianReal_of_covariance
     (fun t ↦ by rw [integral_const_mul, hW.integral_inner, mul_zero]) fun s t hst ↦ ?_
   have hnorm : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu
