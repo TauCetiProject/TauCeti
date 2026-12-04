@@ -17,7 +17,8 @@ Let `R → S` be a map of commutative semirings, `K` a field with an `S`-algebra
 `S`-module (hence an `R`-module), `M` an `R`-module, and `N` a `K`-module. Any `S`-linear map
 `μ : A ⊗[R] M →ₗ[S] N` corresponds by adjunction to `A →ₗ[S] (M →ₗ[R] N)`, which extends uniquely
 to `K ⊗[S] A →ₗ[K] (M →ₗ[R] N)`. Since `K` is a field, `K`-linear maps out of `K ⊗[S] A` can be
-prescribed freely on a `K`-linearly independent family or outside a subspace. Pulling back along
+prescribed freely on a `K`-linearly independent family, or given any prescribed value at a
+single vector outside a subspace while vanishing on that subspace. Pulling back along
 `a ↦ 1 ⊗ₜ a` yields `S`-linear extensions `μ : A ⊗[R] M →ₗ[S] N` of arbitrary `f : M →ₗ[R] N`
 whenever `(1 : K) ⊗ₜ[S] a ≠ 0` (or `Nontrivial (K ⊗[S] A)` when `A` is an `S`-algebra and `a = 1`);
 when `M →ₗ[R] N` is nontrivial, this condition is also necessary.
@@ -85,12 +86,19 @@ theorem extendOfBaseChange_tmul [Module R N] [IsScalarTower R S N] [SMulCommClas
 
 end Semiring
 
+private theorem smulCommClass_of_tower {R S K N : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [CommSemiring K] [Algebra S K] [AddCommMonoid N] [Module R N] [Module S N]
+    [Module K N] [IsScalarTower R S N] [IsScalarTower S K N] : SMulCommClass R K N where
+  smul_comm r k n := by
+    rw [← algebraMap_smul S r, ← algebraMap_smul K (algebraMap R S r), smul_smul, mul_comm,
+      mul_smul, algebraMap_smul, algebraMap_smul]
+
 section Field
 
 variable {R S K A M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Field K]
   [Algebra S K] [AddCommMonoid A] [Module R A] [Module S A] [IsScalarTower R S A] [AddCommMonoid M]
   [Module R M] [AddCommMonoid N] [Module R N] [Module S N] [Module K N] [IsScalarTower R S N]
-  [IsScalarTower S K N] [SMulCommClass R K N]
+  [IsScalarTower S K N]
 
 /-- If `(1 : K) ⊗ₜ[S] a ∉ P.baseChange K` for a submodule `P : Submodule S A`, then every
 `f : M →ₗ[R] N` extends to `μ : A ⊗[R] M →ₗ[S] N` with `μ (a ⊗ₜ m) = f m` and vanishing on
@@ -100,6 +108,7 @@ theorem _root_.Submodule.exists_linearMap_tmul_eq_and_eq_zero_of_notMem (P : Sub
     ∃ μ : A ⊗[R] M →ₗ[S] N,
       (∀ m : M, μ (a ⊗ₜ[R] m) = f m) ∧ ∀ b ∈ P, ∀ m : M, μ (b ⊗ₜ[R] m) = 0 := by
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup K
+  let : SMulCommClass R K N := smulCommClass_of_tower (S := S)
   obtain ⟨Ψ, hΨ_zero, hΨ_a⟩ :=
     LinearMap.exists_extend_of_notMem (K := K) (p := P.baseChange K)
       (v := (1 : K) ⊗ₜ[S] a) (0 : P.baseChange K →ₗ[K] (M →ₗ[R] N)) ha f
@@ -134,6 +143,7 @@ theorem exists_linearMap_tmul_eq_of_linearIndependent {ι : Type*} {a : ι → A
     (ha : LinearIndependent K fun i ↦ (1 : K) ⊗ₜ[S] a i) (f : ι → (M →ₗ[R] N)) :
     ∃ μ : A ⊗[R] M →ₗ[S] N, ∀ (i : ι) (m : M), μ (a i ⊗ₜ[R] m) = f i m := by
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup K
+  let : SMulCommClass R K N := smulCommClass_of_tower (S := S)
   obtain ⟨Ψ, hΨ⟩ := LinearMap.exists_extend ((Module.Basis.span ha).constr K f)
   refine ⟨extendOfBaseChange Ψ, fun i m ↦ ?_⟩
   have hΨi : Ψ ((1 : K) ⊗ₜ[S] a i) = f i := by
@@ -146,15 +156,16 @@ end Field
 section Algebra
 
 variable {R S K A M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Field K]
-  [Algebra S K] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [AddCommMonoid M]
+  [Algebra S K] [Semiring A] [Module R A] [Algebra S A] [IsScalarTower R S A] [AddCommMonoid M]
   [Module R M] [AddCommMonoid N] [Module R N] [Module S N] [Module K N] [IsScalarTower R S N]
-  [IsScalarTower S K N] [SMulCommClass R K N]
+  [IsScalarTower S K N]
 
 /-- If `K ⊗[S] A` is nontrivial, then every `f : M →ₗ[R] N` extends to an `S`-linear map
 `μ : A ⊗[R] M →ₗ[S] N` satisfying `μ (1 ⊗ₜ m) = f m` for all `m : M`. -/
 theorem _root_.LinearMap.exists_linearMap_one_tmul_eq [Nontrivial (K ⊗[S] A)] (f : M →ₗ[R] N) :
     ∃ μ : A ⊗[R] M →ₗ[S] N, ∀ m : M, μ ((1 : A) ⊗ₜ[R] m) = f m :=
-  exists_linearMap_tmul_eq_of_tmul_ne_zero (one_ne_zero : (1 : K ⊗[S] A) ≠ 0) f
+  exists_linearMap_tmul_eq_of_tmul_ne_zero
+    (by simpa only [Algebra.TensorProduct.one_def] using (one_ne_zero : (1 : K ⊗[S] A) ≠ 0)) f
 
 /-- When `M →ₗ[R] N` is nontrivial, every `f : M →ₗ[R] N` extends to `μ : A ⊗[R] M →ₗ[S] N` with
 `μ (1 ⊗ₜ m) = f m` if and only if `K ⊗[S] A` is nontrivial. -/
