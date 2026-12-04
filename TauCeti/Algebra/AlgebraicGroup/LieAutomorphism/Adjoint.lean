@@ -88,10 +88,10 @@ theorem toLinearMap_pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommA
     AlgHom.comp_apply, BialgHom.coe_toAlgHom, Derivation.adjointCoordinateBialgHom_X,
     Matrix.map_apply]
 
-/-- On coefficient algebras in the universe of the point representation, the adjoint morphism
-recovers the existing adjoint Lie automorphism. -/
-@[simp]
-theorem pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{u} R)
+/-- Evaluating the adjoint morphism recovers the adjoint Lie automorphism over every
+coefficient algebra, in any universe. -/
+@[simp↓]
+theorem pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{v} R)
     (g : HopfAlgebra.points (H := H) A) :
     pointsEquiv b A ((adjointCoordinateMap H b).mapPointsFunctor.app A g) =
       Derivation.adjointLieEquiv A g := by
@@ -100,7 +100,7 @@ theorem pointsEquiv_mapPointsFunctor_adjointCoordinateMap (A : CommAlgCat.{u} R)
   have h := LinearMap.congr_fun
     (toLinearMap_pointsEquiv_mapPointsFunctor_adjointCoordinateMap H b A g) x
   exact h.trans
-    ((Derivation.adjointComodule_endOfPoint_eq_adjointAction A g x).trans
-      (Derivation.adjointLieEquiv_apply A g x).symm)
+    ((Derivation.adjointComodule_endOfPoint_eq_adjointActionHom A g x).trans
+      (Derivation.adjointLieEquiv_apply_eq_adjointActionHom A g x).symm)
 
 end TauCeti.LieAutomorphism

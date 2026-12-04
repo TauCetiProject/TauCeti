@@ -128,6 +128,12 @@ noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMo
   (Units.mapEquiv (Matrix.toLinAlgEquiv b).toMulEquiv).trans
     (LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
 
+/-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
+@[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] : (Pi.basisFun R ι).matrixLinearEquiv = TauCeti.matrixLinearEquiv := by
+  ext g v i
+  rfl
+
 /-- The linear automorphism defined by an invertible matrix acts by its basis linear map. -/
 @[simp] theorem matrixLinearEquiv_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)

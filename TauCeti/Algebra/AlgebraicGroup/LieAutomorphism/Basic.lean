@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.BaseChange
+public import TauCeti.Algebra.Lie.BaseChange.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Basic
@@ -171,19 +171,14 @@ theorem pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
       (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) x)) i
   rw [toMatrix_pointsEquiv_mapPoints] at h₂
   simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at h₁ h₂
-  have map_tensor (z : S ⊗[R] L) :
-      LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z =
-        TensorProduct.map φ.hom.toLinearMap (LinearMap.id : L →ₗ[R] L) z := by
-    refine z.inductionOn (fun a l ↦ ?_) (fun x y hx hy ↦ ?_)
-    · simp
-    · simp only [map_add, hx, hy]
-  have hr (z : S ⊗[R] L) (j : Fin n) :
+  have coord (z : S ⊗[R] L) (j : Fin n) :
       (b.baseChange T).repr (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z) j =
         φ ((b.baseChange S).repr z j) := by
-    rw [map_tensor, b.baseChange_repr_map_coeff]
-  rw [hr, ← h₁, ← h₂]
+    rw [LieAlgebra.ExtendScalars.map_apply]
+    exact (b.map_baseChange_repr φ.hom.toLinearMap z j).symm
+  rw [coord, ← h₁, ← h₂]
   refine Eq.trans ?_ (φ.hom.toRingHom.map_mulVec _ _ i).symm
-  exact congrArg (fun v ↦ Matrix.mulVec _ v i) (funext (hr x))
+  exact congrArg (fun v ↦ Matrix.mulVec _ v i) (funext (coord x))
 
 /-- A group isomorphism to automorphisms of the Lie algebra object. -/
 def pointsMulEquiv (S : CommAlgCat.{w} R) :
