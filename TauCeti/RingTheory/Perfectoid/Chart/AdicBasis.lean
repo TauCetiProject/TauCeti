@@ -23,7 +23,7 @@ retraction `c.coord₀` whenever `c.uniformizer ≠ 0`, deduces `dvd_iff_coe_dvd
 `p_dvd_of_forall_constantCoeff_coord_eq_zero`.
 
 Mathematically, `c.coord₀` exhibits `c.S` as a `c.S`-direct summand of `A_inf`, allowing
-`c.S`-linear maps to be extended to `A_inf` (and hence to period rings) and enabling
+`c.S`-linear maps to be extended to `A_inf` and enabling
 `p`-divisibility in `A_inf` to be detected through basis coordinates.
 
 ## Provenance
@@ -58,8 +58,8 @@ variable {p : ℕ} [Fact p.Prime] {A : Type u} [CommRing A] [Fact ¬IsUnit (p : 
 Teichmüller lift `[c.uniformizer]`. -/
 @[simp]
 theorem algebraMap_z_S :
-    algebraMap c.S (WittVector p (PreTilt A p)) ⟨c.z, c.z_mem_S⟩ = teichmuller p c.uniformizer :=
-  c.z_def
+    algebraMap c.S (WittVector p (PreTilt A p)) ⟨c.z, c.z_mem_S⟩ = teichmuller p c.uniformizer := by
+  simp [Algebra.algebraMap_eq_smul_one, Subring.smul_def, c.z_def]
 
 variable [IsDomain (PreTilt A p)]
 
@@ -161,7 +161,7 @@ theorem dvd_iff_coe_dvd (hϖ : c.uniformizer ≠ 0) {a b : c.S} :
     a ∣ b ↔ (a : WittVector p (PreTilt A p)) ∣ (b : WittVector p (PreTilt A p)) := by
   refine ⟨map_dvd c.S.subtype, fun ⟨x, hx⟩ ↦ ⟨c.coord₀ hϖ x, ?_⟩⟩
   rw [← c.coord₀_coe hϖ b, hx]
-  exact map_smul (c.coord₀ hϖ) a x
+  simpa [Subring.smul_def, smul_eq_mul] using map_smul (c.coord₀ hϖ) a x
 
 /-- If every coordinate of `a ∈ A_inf` with respect to a `(p, z)`-adic topological basis over `c.S`
 has zero constant Witt coefficient (i.e. vanishes modulo `p`), then `p ∣ a` in `A_inf`. -/
