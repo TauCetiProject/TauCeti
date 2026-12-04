@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMa
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pushforward
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Continuity of the pushforward of distribution densities in the normal topology
@@ -255,8 +256,8 @@ private theorem exists_continuous_restrictCLM_densityReading_cutoffPushforwardCL
     (scalarDensityChart J α).open_source.preimage f.contMDiff.continuous
   -- Split `χ` by finitely many functions `ρ i` supported in preferred charts of `X`, with a
   -- remainder `(1 - ∑ ρ) χ` whose support `f` maps away from `y = c_α⁻¹ z`, to a closed set.
-  obtain ⟨n, c, ρ, hρ, hyZ⟩ := exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
-    (I := I) f.contMDiff.continuous hχ (scalarDensityChart J α).open_source
+  obtain ⟨n, c, ρ, hρ, hyZ⟩ := hχ.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
+    f.contMDiff.continuous (scalarDensityChart J α).open_source
     ((scalarDensityChart J α).map_target hz)
     (U := fun x ↦ (scalarDensityChart I x).source ∩ f ⁻¹' (scalarDensityChart J α).source)
     fun x hx ↦ inter_mem ((scalarDensityChart I x).open_source.mem_nhds
