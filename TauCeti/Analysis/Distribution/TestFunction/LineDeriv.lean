@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # Directional derivatives of test functions
@@ -330,7 +331,7 @@ theorem lineDerivOp_laplacianCLM (φ : 𝓓(Ω, F)) (v : E) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [lineDerivOp_comm, lineDerivOp_comm φ v]
 
-open InnerProductSpace Laplacian in
+open Laplacian in
 /-- Summing the second directional derivatives of a `C^n` test function along an orthonormal basis,
 taken through `C^k` and `C^l` test functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise
 to its classical Laplacian. -/
@@ -339,10 +340,8 @@ theorem sum_lineDerivCLM_lineDerivCLM_apply {𝕜 ι : Type*} [NontriviallyNorme
     (φ : 𝓓^{n}(Ω, F)) (hk : k + 1 ≤ n) (hl : l + 1 ≤ k) (b : OrthonormalBasis ι ℝ E) (x : E) :
     (∑ i, (lineDerivCLM 𝕜 (b i) (lineDerivCLM 𝕜 (b i) φ : 𝓓^{k}(Ω, F)) : 𝓓^{l}(Ω, F))) x =
       Δ (φ : E → F) x := by
-  simp only [sum_apply, laplacian_eq_iteratedFDeriv_orthonormalBasis _ b, iteratedFDeriv_two_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lineDerivCLM_lineDerivCLM_apply φ hk hl]
-  simp
+  simpa only [sum_apply, lineDerivCLM_lineDerivCLM_apply φ hk hl] using
+    (TauCeti.laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b (φ : E → F) x).symm
 
 open InnerProductSpace Laplacian in
 /-- The test-function Laplacian agrees pointwise with the classical Laplacian. -/

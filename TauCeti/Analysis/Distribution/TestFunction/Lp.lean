@@ -53,8 +53,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
   function and an `Lᵖ` function, as a continuous bilinear map.
 * `TestFunction.integrable_smul_of_memLp`: a test function times an `Lᵖ` function is integrable.
-* `TestFunction.integrable_laplacian_smul_of_memLp`: so is the Laplacian of a `C^n` test function,
-  `2 ≤ n`, times an `Lᵖ` function.
+* `TestFunction.integrable_laplacian_smul_of_memLp`: the Laplacian of a `C^n` test function,
+  `2 ≤ n`, times an `Lᵖ` function, `1 ≤ p`, is integrable.
 * `MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero`: an `Lᵖ` function on a
   finite-dimensional space whose pairings with all test functions vanish is zero.
 
