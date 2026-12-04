@@ -43,11 +43,6 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s t : ℝ}
 
-/-- The cut-off potential `q 1_{(s, t)}` is integrable on `[0, ∞)`. -/
-private theorem integrableOn_Ici_indicator_Ioo (hq : IntegrableOn q (Icc s t)) :
-    IntegrableOn ((Ioo s t).indicator q) (Ici 0) :=
-  ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
-
 /-- **The boundary function of a cut-off potential.** For `0 ≤ s ≤ t` and real `x`,
 `(q 1_{(s, t)})^*(x) = e^{2isx} b_{s→t}(x) / a_{s→t}(x)`, where `a_{s→t}`, `b_{s→t}` are the
 scattering functions of `q(s + ·)` at time `t - s`. -/
@@ -57,7 +52,7 @@ theorem diracNonlinearFourierBoundary_indicator_Ioo (hq : IntegrableOn q (Icc s 
       exp (2 * I * (s * x)) *
         (diracScatteringB (fun u ↦ q (s + u)) (t - s) x /
           diracScatteringA (fun u ↦ q (s + u)) (t - s) x) := by
-  rw [diracNonlinearFourierBoundary_eq_of_integrable (integrableOn_Ici_indicator_Ioo hq) x,
+  rw [diracNonlinearFourierBoundary_eq_of_integrable (integrable_indicator_Ioo hq).integrableOn x,
     diracScatteringRhoLimit_indicator_Ioo hq hs hst (by simp)]
 
 /-- **The boundary function of a cut-off potential, from the endpoints.** If `q` is integrable
