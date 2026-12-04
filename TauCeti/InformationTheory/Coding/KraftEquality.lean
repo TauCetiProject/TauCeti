@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Data.Finset.Preimage
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Stream.Init
+import TauCeti.Algebra.BigOperators.Finset.List
 
 /-!
 # Kraft's equality for complete prefix codes
@@ -59,19 +58,6 @@ private theorem eq_singleton_nil_of_existsUnique_prefix [Nonempty ι] {P : Finse
     (hnil : [] ∈ P) : P = {[]} := by
   refine eq_singleton_iff_unique_mem.2 ⟨hnil, fun w hw ↦ ?_⟩
   exact (hP fun k ↦ w.getD k (Classical.arbitrary ι)).unique ⟨hw, by simp⟩ ⟨hnil, by simp⟩
-
-/-- A sum over a finite set of nonempty words splits according to the first letter of the words:
-the words beginning with `i` are the words `i :: v` with `v` in the preimage of the set under
-`List.cons i`. -/
-theorem sum_eq_sum_sum_preimage_cons {M : Type*} [Fintype ι] [AddCommMonoid M]
-    {P : Finset (List ι)} (hnil : [] ∉ P) (g : List ι → M) :
-    ∑ w ∈ P, g w = ∑ i, ∑ v ∈ P.preimage (List.cons i) List.cons_injective.injOn, g (i :: v) := by
-  rw [← sum_sigma univ _ fun x : (_ : ι) × List ι ↦ g (x.1 :: x.2)]
-  refine (sum_bij (fun x _ ↦ x.1 :: x.2) (fun x hx ↦ by simpa using hx) (fun x _ y _ h ↦ ?_)
-    (fun w hw ↦ ?_) fun _ _ ↦ rfl).symm
-  · simpa [Sigma.ext_iff] using h
-  · obtain ⟨i, v, rfl⟩ := List.exists_cons_of_ne_nil (ne_of_mem_of_not_mem hw hnil)
-    exact ⟨⟨i, v⟩, by simpa using hw, rfl⟩
 
 /-- **Kraft's equality.** Let `P` be a finite set of words such that every sequence `ω : ℕ → ι` has
 exactly one prefix in `P`. If the weights `p i` sum to `1`, then the products of the weights along
