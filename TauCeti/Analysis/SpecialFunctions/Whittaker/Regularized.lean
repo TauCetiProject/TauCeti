@@ -286,8 +286,9 @@ theorem regularizedWhittakerMLog_add_pi_mul_I (κ μ w : ℂ) :
       I * cexp (μ * π * I) * regularizedWhittakerMLog (-κ) μ w := by
   have he : cexp (w + π * I) = -cexp w := by rw [Complex.exp_add, exp_pi_mul_I, mul_neg_one]
   have hc : cexp ((1 / 2 + μ) * (π * I)) = I * cexp (μ * π * I) := by
-    rw [show (1 / 2 + μ) * (π * I) = π / 2 * I + μ * π * I by ring, Complex.exp_add,
-      show (π : ℂ) / 2 * I = ((π / 2 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I]
+    have harg : (1 / 2 + μ) * (π * I) = π / 2 * I + μ * π * I := by ring
+    have hangle : (π : ℂ) / 2 * I = ((π / 2 : ℝ) : ℂ) * I := by push_cast; ring
+    rw [harg, Complex.exp_add, hangle, exp_mul_I]
     simp
   have hk : (1 + 2 * μ) - (1 / 2 + μ - κ) = 1 / 2 + μ - -κ := by ring
   have hexp : cexp (cexp w / 2) * cexp (-cexp w) = cexp (-cexp w / 2) := by
@@ -319,8 +320,8 @@ theorem regularizedWhittakerMLog_add_int_mul_two_pi_mul_I (κ μ w : ℂ) (m : �
   have he : cexp (w + m * (2 * π * I)) = cexp w := by
     rw [Complex.exp_add, exp_int_mul_two_pi_mul_I, mul_one]
   have hc : cexp ((1 / 2 + μ) * (m * (2 * π * I))) = (-1 : ℂ) ^ m * cexp (2 * m * μ * π * I) := by
-    rw [show (1 / 2 + μ) * (m * (2 * π * I)) = m * (π * I) + 2 * m * μ * π * I by ring,
-      Complex.exp_add, exp_intCast_mul, exp_pi_mul_I]
+    have harg : (1 / 2 + μ) * (m * (2 * π * I)) = m * (π * I) + 2 * m * μ * π * I := by ring
+    rw [harg, Complex.exp_add, exp_intCast_mul, exp_pi_mul_I]
   rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, exp_mul_add, hc]
   ring
 
