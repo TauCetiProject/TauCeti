@@ -12,6 +12,7 @@ public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -358,9 +359,9 @@ theorem coe_decompose_peirceGrading {c : J} (hc : c * c = c) (y : J) (i : Fin 3)
       ![peirceOne R c, peirceHalf R c, peirceZero R c] j y ∈ (peirceGrading (R := R) hc).piece j :=
     (peirceGrading_piece (R := R) hc).symm ▸ apply_mem_peirceSpaces hc y j
   conv_lhs => rw [← sum_apply_peirceProjections (R := R) c y]
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, Submodule.coe_sum,
-    Finset.sum_eq_single i (fun j _ hj ↦ DirectSum.decompose_of_mem_ne _ (hmem j) hj)
-      (by simp), DirectSum.decompose_of_mem_same _ (hmem i)]
+  rw [DirectSum.coe_decompose_sum,
+    Finset.sum_eq_single i (fun j _ hj ↦ DirectSum.decompose_of_mem_ne _ (hmem j) hj) (by simp),
+    DirectSum.decompose_of_mem_same _ (hmem i)]
 
 /-- The homogeneous components of the Peirce grading are the Peirce projections. -/
 theorem homogeneousComponent_peirceGrading {c : J} (hc : c * c = c) (i : Fin 3) :
