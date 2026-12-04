@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.SetBernoulli
+public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
 
 /-!
@@ -19,6 +21,12 @@ element of `F` belongs to the random set, `p ^ #F`, and the probability that non
 belong to it with probability `p ^ #A * (1 - p) ^ #B`. These are the cylinder events read off
 finitely many coordinates of the product measure behind `setBer(u, p)`.
 
+The random sets `setBer(u, p)` for all parameters `p` are coupled monotonically: if `U` is a family
+of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i ∈ u | U i < p}` has law
+`setBer(u, p)`, and these sets grow with `p`. Consequently `setBer(u, p)` is nondecreasing in `p`
+for the stochastic order `TauCeti.StochasticLE`: the probability of every measurable increasing
+event, an upper set of `Set ι`, is nondecreasing in `p`.
+
 ## Main results
 
 * `ProbabilityTheory.map_preimage_setBernoulli` — preimages under embeddings preserve the
@@ -29,7 +37,19 @@ finitely many coordinates of the product measure behind `setBer(u, p)`.
   with probability `(1 - p) ^ #F`;
 * `ProbabilityTheory.setBernoulli_setOf_subset_and_disjoint` — for disjoint `A, B ⊆ u`, every
   element of `A` and no element of `B` belongs to the random set with probability
-  `p ^ #A * (1 - p) ^ #B`.
+  `p ^ #A * (1 - p) ^ #B`;
+* `ProbabilityTheory.map_infinitePi_volume_eq_setBernoulli` — the monotone coupling: the image of
+  the product of uniform laws on `[0, 1]` under `U ↦ {i | i ∈ u ∧ U i < p}` is `setBer(u, p)`;
+* `ProbabilityTheory.stochasticLE_setBernoulli` — for `p ≤ q`, `setBer(u, p)` is stochastically
+  dominated by `setBer(u, q)`: a measurable upper set of `Set ι` has probability nondecreasing in
+  `p`.
+
+## References
+
+* G. Grimmett, *Probability on Graphs*, 2nd ed., Cambridge University Press, 2018, Section 3.4,
+  Theorem 3.27.
+* H. Duminil-Copin, *Introduction to Bernoulli percolation*, lecture notes, IHÉS, 2018,
+  Proposition 2.1 and Corollary 2.2.
 -/
 
 public section
@@ -143,5 +163,72 @@ theorem setBernoulli_real_setOf_subset_and_disjoint (p : I) {A B : Finset ι}
     setBer(u, p).real {s | (A : Set ι) ⊆ s ∧ Disjoint (B : Set ι) s} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, setBernoulli_setOf_subset_and_disjoint p hA hB hAB]
+
+/-! ### The monotone coupling -/
+
+/-- The indicator of the event `U < p`, for `U` uniform on `[0, 1]`, is a Bernoulli variable
+with parameter `p`. -/
+theorem map_volume_lt_eq_bernoulliMeasure (p : I) :
+    (volume : Measure I).map (· < p) = Ber(True, False, p) := by
+  have hm : Measurable fun x : I => x < p := measurableSet_setOfPred.1 measurableSet_Iio
+  refine eq_bernoulliMeasure ?_ ?_ ?_ ?_ <;> intro s hs hT hF <;> rw [map_apply hm hs]
+  · have : (· < p) ⁻¹' s = Set.univ := by
+      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
+    simp [this]
+  · have : (· < p) ⁻¹' s = Set.Iio p := by
+      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
+    rw [this, volume_Iio, ENNReal.ofReal_eq_coe_nnreal (nonneg p)]
+    rfl
+  · have : (· < p) ⁻¹' s = Set.Ici p := by
+      ext x
+      by_cases hx : x < p
+      · simp [hx, hT, hx.not_ge]
+      · simp [hx, hF, not_lt.1 hx]
+    rw [this, volume_Ici, ← coe_symm_eq, ENNReal.ofReal_eq_coe_nnreal (nonneg (σ p))]
+    rfl
+  · have : (· < p) ⁻¹' s = ∅ := by
+      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
+    simp [this]
+
+/-- The set of indices `i ∈ u` whose coordinate lies below `p` depends measurably on the family of
+coordinates. -/
+private theorem measurable_setOf_mem_and_lt (u : Set ι) (p : I) :
+    Measurable fun U : ι → I => {i | i ∈ u ∧ U i < p} :=
+  measurable_set_iff.2 fun i =>
+    measurable_const.and ((measurableSet_setOfPred.1 measurableSet_Iio).comp
+      (measurable_pi_apply i))
+
+variable (u) in
+/-- **The monotone coupling.** If `U` is a family of independent uniform random variables on
+`[0, 1]`, then the random set `{i | i ∈ u ∧ U i < p}` has law `setBer(u, p)`. As these sets grow
+with `p`, this realises all the measures `setBer(u, p)` on one probability space, monotonically
+in `p`. -/
+theorem map_infinitePi_volume_eq_setBernoulli (p : I) :
+    (infinitePi fun _ : ι => (volume : Measure I)).map (fun U => {i | i ∈ u ∧ U i < p}) =
+      setBer(u, p) := by
+  have hf (i : ι) : Measurable fun x : I => i ∈ u ∧ x < p :=
+    measurable_const.and (measurableSet_setOfPred.1 measurableSet_Iio)
+  have hU : Measurable fun (U : ι → I) (i : ι) => i ∈ u ∧ U i < p :=
+    .of_eval fun i => (hf i).comp (measurable_pi_apply i)
+  have hP : Measurable fun P : ι → Prop => {i | P i} := MeasurableEquiv.setOfPred.measurable
+  have hcomp : (fun U : ι → I => {i | i ∈ u ∧ U i < p}) =
+      (fun P : ι → Prop => {i | P i}) ∘ fun U i => i ∈ u ∧ U i < p := rfl
+  rw [hcomp, ← map_map hP hU, infinitePi_map_pi (μ := fun _ : ι => (volume : Measure I)) hf,
+    setBernoulli_eq_map]
+  congr 2
+  funext i
+  by_cases hi : i ∈ u
+  · simp [hi, map_volume_lt_eq_bernoulliMeasure]
+  · simp [hi]
+
+/-- **Increasing events are monotone in the parameter.** For `p ≤ q`, the Bernoulli random set
+with parameter `p` is stochastically dominated by the one with parameter `q`: every measurable
+upper set `S` of `Set ι` has `setBer(u, p) S ≤ setBer(u, q) S`. -/
+theorem stochasticLE_setBernoulli {p q : I} (hpq : p ≤ q) :
+    TauCeti.StochasticLE setBer(u, p) setBer(u, q) := by
+  rw [← map_infinitePi_volume_eq_setBernoulli u p, ← map_infinitePi_volume_eq_setBernoulli u q]
+  exact TauCeti.stochasticLE_map_of_ae_le (measurable_setOf_mem_and_lt u p).aemeasurable
+    (measurable_setOf_mem_and_lt u q).aemeasurable
+    (.of_forall fun _ _ hi => ⟨hi.1, hi.2.trans_le hpq⟩)
 
 end ProbabilityTheory
