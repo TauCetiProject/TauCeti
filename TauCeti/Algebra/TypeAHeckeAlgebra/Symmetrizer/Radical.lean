@@ -120,25 +120,10 @@ theorem nonempty_quotient_jacobson_algEquiv_of_sq_eq_neg_one (q : Kˣ)
     Nonempty ((TypeAHeckeAlgebra K q 2 ⧸
       Ring.jacobson (TypeAHeckeAlgebra K q 2)) ≃ₐ[K] K) := by
   classical
-  have hsum : parabolicEigenSum (q := q) (permCoxeterSystem 2) Set.univ (q : K) =
-      1 + (q : K) • T q (0 : Fin (2 - 1)) := by
-    let cs := permCoxeterSystem 2
-    have hu : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, cs.simple 0} := by
-      symm
-      apply Finset.eq_univ_of_card
-      rw [Finset.card_pair (cs.simple_ne_one 0).symm, Fintype.card_perm,
-        Fintype.card_fin, Nat.factorial_two]
-    let := Fintype.ofFinite (cs.parabolic Set.univ)
-    rw [parabolicEigenSum_eq_sum,
-      cs.sum_parabolic_univ (fun w ↦ (q : K) ^ cs.length w • Tw q cs w), hu]
-    rw [Finset.sum_insert (Finset.notMem_singleton.mpr (cs.simple_ne_one 0).symm),
-      Finset.sum_singleton]
-    simp only [CoxeterSystem.length_one, pow_zero, Tw_one, one_smul,
-      CoxeterSystem.length_simple, pow_one, Tw_simple]
   let J := Ring.jacobson (TypeAHeckeAlgebra K q 2)
   let π := Ideal.Quotient.mkₐ K J
   have hrow : 1 + (q : K) • T q (0 : Fin (2 - 1)) ∈ J := by
-    rw [← hsum]
+    rw [← parabolicEigenSum_univ_two]
     exact (parabolicEigenSum_univ_q_mem_jacobson_iff q 2).mpr (by
       norm_num [Finset.prod_Icc_succ_top, Finset.sum_range_succ, hq])
   have hi : (↑q⁻¹ : K) = -(q : K) := by
@@ -148,8 +133,10 @@ theorem nonempty_quotient_jacobson_algEquiv_of_sq_eq_neg_one (q : Kˣ)
     apply Ideal.Quotient.eq.mpr
     have hm := (J.restrictScalars K).smul_mem (↑q⁻¹ : K) hrow
     rw [smul_add, smul_smul, Units.inv_mul, one_smul] at hm
-    simpa only [Submodule.restrictScalars_mem, hi, neg_smul,
-      ← Algebra.algebraMap_eq_smul_one, map_neg, sub_eq_add_neg, add_comm] using hm
+    rw [Submodule.restrictScalars_mem, hi, neg_smul,
+      ← Algebra.algebraMap_eq_smul_one] at hm
+    convert hm using 1
+    abel
   let χ := (InfiniteTypeAHeckeAlgebra.indexCharacter K q).comp (toInfinite K q 2)
   have hπ : (Algebra.ofId K _).comp χ = π := by
     apply hom_ext
