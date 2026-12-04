@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
+import TauCeti.Analysis.Distribution.SchwartzSpace.LinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.TensorDensity
 import TauCeti.Topology.Algebra.Module.Span
 

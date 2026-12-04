@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
+import TauCeti.Analysis.Distribution.SchwartzSpace.LinearEquiv
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 import TauCeti.Topology.Algebra.Module.Span
@@ -33,8 +34,6 @@ determined by its values on the tensor products.
   `𝓢(ι → E, ℂ)`.
 * `SchwartzMap.ext_prodSMul`: a continuous linear map on `𝓢(D × E, ℂ)` is determined by its
   values on tensor products.
-* `SchwartzMap.compCLMOfContinuousLinearEquiv_surjective`: composition with a continuous linear
-  equivalence is surjective on Schwartz spaces. The change-of-variables steps use it.
 
 ## References
 
@@ -51,21 +50,6 @@ open Set Function TopologicalSpace
 open scoped SchwartzMap Distributions
 
 namespace SchwartzMap
-
-section ChangeOfVariables
-
-variable {𝕜 D E F : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace ℝ D]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedSpace 𝕜 F]
-
-variable (𝕜) in
-/-- Composition with a continuous linear equivalence `g : D ≃L[ℝ] E` maps `𝓢(E, F)` onto
-`𝓢(D, F)`: a Schwartz function `f` on `D` is the image of `f ∘ g.symm`. -/
-theorem compCLMOfContinuousLinearEquiv_surjective (g : D ≃L[ℝ] E) :
-    Surjective (compCLMOfContinuousLinearEquiv 𝕜 g : 𝓢(E, F) →L[𝕜] 𝓢(D, F)) :=
-  fun f ↦ ⟨compCLMOfContinuousLinearEquiv 𝕜 g.symm f, by ext; simp⟩
-
-end ChangeOfVariables
 
 variable {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
