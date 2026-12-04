@@ -80,8 +80,7 @@ and Boltzmann Machines*, LPAR-26, EPiC Series in Computing **112** (2026), 250�
 doi:10.29007/25fj, arXiv:2512.07766, with the Lean 4 repository `mkaratarakis/HNBM`. That
 development treats fully connected Boltzmann machines; its parameter space
 `Θ U = EuclideanSpace ℝ (U × U ⊕ U)` has the shape of `Params ι κ` here, a Euclidean space indexed
-by a sum type of weights and biases. It was not used in writing this file, and it contains neither
-the block conditional laws `hiddenKernel` and `visibleKernel` nor the free energy.
+by a sum type of weights and biases.
 -/
 
 public section
