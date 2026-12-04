@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -64,12 +66,22 @@ if `a i = c * b i` on `s` for some `c`. For nonempty `s` the constant is then ne
 Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality is from equality:
 the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
 
+`Finset.prod_range_pow_succ_sub_one_pos` and
+`Finset.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one` give positivity and a
+Bernoulli-type lower bound for `∏_{i < r} (q ^ (i + 1) - 1)` in an ordered commutative ring.
+
 ## References
 
 For the equality case of Bergström's inequality, the Cauchy-Schwarz equality case
 `DLMF.AlgebraicAnalytic.sq_sum_mul_eq_iff` of lean-DLMF
 (<https://github.com/bjbraams/lean-DLMF>, `DLMF/AlgebraicAnalytic/Calculus/Inequalities.lean`)
 was consulted.
+
+The product positivity and Bernoulli-type lower bound for `∏_{i < r} (q ^ (i + 1) - 1)` are
+adapted from `New.labelChar_degree_bounds` in `src/Lib/LocalGL/Green/TauFunctions.lean` of
+grh-lean (https://github.com/lsernau/grh-lean, commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from `ℝ` to ordered commutative rings.
 -/
 
 public section
@@ -284,3 +296,37 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
     zero_mul, zero_sub]
 
 end TauCeti
+
+namespace Finset
+
+/-- For any `q > 1` in a strict ordered commutative ring and `r : ℕ`, the product
+`∏_{i < r} (q ^ (i + 1) - 1)` is strictly positive. -/
+theorem prod_range_pow_succ_sub_one_pos {R : Type*} [CommRing R] [PartialOrder R]
+    [IsStrictOrderedRing R] {q : R} (hq : 1 < q) (r : ℕ) :
+    0 < ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
+  Finset.prod_pos fun i _ ↦ sub_pos.mpr (one_lt_pow₀ hq i.succ_ne_zero)
+
+/-- Finite-product Bernoulli-type lower bound: for `1 ≤ q` in a strict ordered commutative ring
+and `r : ℕ`, `(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`. -/
+theorem sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one {R : Type*} [CommRing R]
+    [PartialOrder R] [IsStrictOrderedRing R] {q : R} (hq : 1 ≤ q) (r : ℕ) :
+    (q - (r : R)) * q ^ r * q ^ r.choose 2 ≤ q * ∏ i ∈ range r, (q ^ (i + 1) - 1) := by
+  induction r with
+  | zero => simp
+  | succ m ih =>
+    have hstep : (q - ((m : R) + 1)) * q ^ (m + 1) ≤ (q - (m : R)) * (q ^ (m + 1) - 1) := by
+      have hdiff : (0 : R) ≤ (q ^ (m + 1) - q) + (m : R) :=
+        add_nonneg (sub_nonneg.mpr (le_self_pow₀ hq m.add_one_ne_zero)) (Nat.cast_nonneg m)
+      have heq : (q - (m : R)) * (q ^ (m + 1) - 1) - (q - ((m : R) + 1)) * q ^ (m + 1) =
+          (q ^ (m + 1) - q) + (m : R) := by ring
+      exact sub_nonneg.mp (heq ▸ hdiff)
+    have hfac : 0 ≤ q ^ (m + 1) - 1 := sub_nonneg.mpr (one_le_pow₀ hq)
+    rw [Nat.cast_succ, Finset.prod_range_succ, Nat.choose_succ_succ', Nat.choose_one_right]
+    calc (q - ((m : R) + 1)) * q ^ (m + 1) * q ^ (m + m.choose 2)
+        = (q - ((m : R) + 1)) * q ^ (m + 1) * (q ^ m.choose 2 * q ^ m) := by rw [pow_add]; ring
+      _ ≤ (q - (m : R)) * (q ^ (m + 1) - 1) * (q ^ m.choose 2 * q ^ m) := by gcongr
+      _ = (q - (m : R)) * q ^ m * q ^ m.choose 2 * (q ^ (m + 1) - 1) := by ring
+      _ ≤ q * (∏ i ∈ range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1) := by gcongr
+      _ = q * ((∏ i ∈ range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
+
+end Finset

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -136,14 +137,13 @@ theorem toClassFunction_labelChar_one_mul_prod {K : Type*} [Field K] [Algebra k 
         (LinearEquiv.funCongrLeft k k (Fintype.equivFin n).symm) fun x ↦ by simp)
     rw [Matrix.toLin'_coe_eq_one_iff.2 rfl, idMoebius, ite_eq_left (rep_ofEnd_eq_one_iff.2 rfl),
       moebius_ofEnd_one, finrank_fin_fun, NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast,
-      ← Nat.card_eq_fintype_card, natCard_GL_fin] at h1; replace h1 := congrArg star h1
+      ← Nat.card_eq_fintype_card, natCast_natCard_GL, Fintype.card_fin] at h1
+    replace h1 := congrArg star h1
     simp only [map_mul, map_inv₀, map_pow, map_neg, map_one, Complex.star_def, Complex.conj_conj,
       Complex.conj_natCast, map_prod, map_multiset_prod, Multiset.map_map, Function.comp_def,
-      map_sub, Nat.cast_mul, Nat.cast_pow, Nat.cast_prod, Nat.cast_one,
-      Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos)] at h1
+      map_sub] at h1
     have hN0 : ∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1) ≠ 0 :=
-      prod_ne_zero_iff.2 fun i _ ↦ sub_ne_zero.2 <| by exact_mod_cast (one_lt_pow₀
-        (Nat.one_lt_cast.2 (Finite.one_lt_card (α := k)) : (1 : ℝ) < _) i.succ_ne_zero).ne'
+      prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_pow_sub_one_ne_zero Finite.one_lt_card i.succ_ne_zero
     rw [hval]; field_simp [Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne', hN0] at h1; exact h1
   · exact fun g _ hg ↦ by rw [idMoebius,
       ite_eq_right (rep_ofEnd_eq_one_iff.not.2 (Matrix.toLin'_coe_eq_one_iff.not.2 hg)), mul_zero]
