@@ -9,19 +9,22 @@ public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Automorphism
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
 
 /-!
-# The relative Frobenius of the projective line is stable with infinitesimal automorphisms
+# The relative Frobenius of the projective line: stable, rigid, with infinitesimal automorphisms
 
 Let `k` be a field of prime characteristic `p`. The relative Frobenius `ℙ¹_k → ℙ¹_k`,
 `[x₀ : x₁] ↦ [x₀ ^ p : x₁ ^ p]` (in the affine coordinate, `t ↦ t ^ p`), with no markings, is a
-stable map: it is not constant, so it contracts no component. It is not generically separable,
-and it has a nonzero infinitesimal automorphism. On the trivial first-order deformation
-`ℙ¹_{k[ε]}` of the source, the translation `t ↦ t + ε`, the first-order flow of the vector field
-`∂/∂t`, reduces to the identity modulo `ε`, is not the identity, and commutes with the Frobenius,
-since `(t + ε) ^ p = t ^ p + ε ^ p = t ^ p`. So without generic separability, a stable map can have
-nonzero infinitesimal automorphisms.
+stable map: it is not constant, so it contracts no component. Its automorphism group is trivial:
+an automorphism `σ` of `ℙ¹_k` with `F ∘ σ = F` is the identity
+(`TauCeti.AlgebraicGeometry.projectiveLine.eq_id_of_comp_coordinatePower_eq`). But it is not
+generically separable, and it has a nonzero infinitesimal automorphism. On the trivial first-order
+deformation `ℙ¹_{k[ε]}` of the source, the translation `t ↦ t + ε`, the first-order flow of the
+vector field `∂/∂t`, reduces to the identity modulo `ε`, is not the identity, and commutes with the
+Frobenius, since `(t + ε) ^ p = t ^ p + ε ^ p = t ^ p`. So without generic separability, a stable
+map with finite automorphism group can have nonzero infinitesimal automorphisms.
 -/
 
 @[expose] public section
@@ -186,11 +189,22 @@ theorem frobeniusTranslationAut_ne_one : frobeniusTranslationAut k p ≠ 1 := fu
   rw [frobeniusTranslationAut_asIso_hom_curve] at h'
   exact translationAut_ne_one k (Aut.ext (Iso.ext h'))
 
-/-- **The relative Frobenius of `ℙ¹_k` is stable but has nontrivial infinitesimal automorphisms.**
-It is not generically separable, so the vanishing of infinitesimal automorphisms of stable maps
-needs generic separability. -/
-example : (frobenius k p).IsStableMap ∧ Nontrivial (frobenius k p).infinitesimalAut :=
-  ⟨isStableMap_frobenius k (Fact.out : p.Prime).pos,
+/-- **The relative Frobenius of `ℙ¹_k` has trivial automorphism group**: an automorphism `σ` of
+the source with `F ∘ σ = F` is the identity. -/
+theorem subsingleton_aut_frobenius : Subsingleton (Aut (frobenius k p)) := by
+  have : ExpChar k p := ExpChar.prime Fact.out
+  -- Every automorphism of `F` is the identity on the source curve.
+  have h (e : Aut (frobenius k p)) : e.asIso.hom.curve.hom = 𝟙 (projectiveLine k) :=
+    eq_id_of_comp_coordinatePower_eq k p _ e.asIso.hom.hom_comp_map
+  exact ⟨fun e e' ↦ Aut.ext <| Iso.ext <| PrestableMap.hom_ext <|
+    PointedPrestableFamily.hom_ext <| (h e).trans (h e').symm⟩
+
+/-- **The relative Frobenius of `ℙ¹_k` is stable with trivial automorphism group, but has
+nontrivial infinitesimal automorphisms.** It is not generically separable, so the vanishing of
+infinitesimal automorphisms of stable maps needs generic separability. -/
+example : (frobenius k p).IsStableMap ∧ Subsingleton (Aut (frobenius k p)) ∧
+    Nontrivial (frobenius k p).infinitesimalAut :=
+  ⟨isStableMap_frobenius k (Fact.out : p.Prime).pos, subsingleton_aut_frobenius k p,
     ⟨⟨⟨_, frobeniusTranslationAut_mem_infinitesimalAut k p⟩, 1, fun h ↦
       frobeniusTranslationAut_ne_one k p congr(Subtype.val $h)⟩⟩⟩
 
