@@ -122,20 +122,19 @@ theorem stringPlumbing_mulVec_apply {R : Type*} [CommRing R] (L : List ℕ) {f :
   rw [hA, Matrix.add_mulVec, Pi.add_apply, Matrix.mulVec_diagonal,
     SimpleGraph.adjMatrix_mulVec_apply, sum_neighborFinset_pathGraph]
   have hj := j.isLt
+  have hlo : ¬ 0 < (j : ℕ) → f j = 0 := fun h => by rw [show (j : ℕ) = 0 by omega, h₀]
+  have hhi : ¬ (j : ℕ) + 1 < L.length → f (j + 2) = 0 := fun h => by
+    rw [show (j : ℕ) + 2 = L.length + 1 by omega, hℓ]
   split_ifs with h₁ h₂ h₂
   · rw [Nat.sub_add_cancel h₁]
     push_cast
     ring
-  · have h₃ : f ((j : ℕ) + 2) = 0 := by rw [show (j : ℕ) + 2 = L.length + 1 by omega, hℓ]
-    rw [Nat.sub_add_cancel h₁, h₃]
+  · rw [Nat.sub_add_cancel h₁, hhi h₂]
     ring
-  · have h₃ : f (j : ℕ) = 0 := by rw [show (j : ℕ) = 0 by omega, h₀]
-    rw [h₃]
+  · rw [hlo h₁]
     push_cast
     ring
-  · have h₃ : f (j : ℕ) = 0 := by rw [show (j : ℕ) = 0 by omega, h₀]
-    have h₄ : f ((j : ℕ) + 2) = 0 := by rw [show (j : ℕ) + 2 = L.length + 1 by omega, hℓ]
-    rw [h₃, h₄]
+  · rw [hlo h₁, hhi h₂]
     ring
 
 /-- The reindexing `i ↦ ℓ - 1 - i` from the spheres of the string of `L.reverse` to those of the

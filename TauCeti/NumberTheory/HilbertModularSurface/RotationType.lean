@@ -293,8 +293,8 @@ theorem exists_isSwap : ∃ t' : RotationType, t.IsSwap t' := by
   set u : (ZMod t.q)ˣ := (ZMod.unitOfCoprime t.r t.coprime)⁻¹
   refine ⟨⟨t.q, (u : ZMod t.q).val, t.two_le_q, ZMod.val_lt _, ZMod.val_coe_unit_coprime u⟩,
     isSwap_iff.mpr ⟨rfl, ?_⟩⟩
-  rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_mul, ZMod.natCast_zmod_val, Nat.cast_one,
-    ← ZMod.coe_unitOfCoprime t.r t.coprime, ← Units.val_mul, mul_inv_cancel, Units.val_one]
+  rw [← ZMod.natCast_eq_natCast_iff]
+  simp [u]
 
 /-- A swap reverses the Hirzebruch–Jung string. -/
 theorem IsSwap.hjString_eq {t' : RotationType} (h : t.IsSwap t') :
@@ -395,8 +395,8 @@ private theorem isSwap_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) 
 theorem hjString_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
     t.hjString = [2, 3] := by
   rw [(isSwap_of_q_eq_five_of_r_eq_three hq hr).hjString_eq,
-    hjString_of_q_eq_five_of_r_eq_two rfl rfl, List.reverse_cons,
-    List.reverse_singleton, List.singleton_append]
+    hjString_of_q_eq_five_of_r_eq_two rfl rfl]
+  rfl
 
 /-- `c(5; 1, 3) = -2/5`, as for its swap `(5; 1, 2)`. -/
 theorem localChernSelfIntersection_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
