@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.GroupTheory.GroupExtension.LiftObstruction
+import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 
@@ -21,22 +21,23 @@ For a commutative ring `R`, a finite index type `ι` with `r = |ι|` and a subgr
 `ζ ^ r ∈ D`, the group `μ_D` (`TauCeti.detSubgroupKernel ι D`), and `μ_D` is central in `G_D`.
 Two lifts of a homomorphism `G →* PGL_ι(R)` to `G_D` therefore differ by multiplication by a
 unique homomorphism `G →* μ_D` (`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`).
-Over an algebraically closed field `K` the projection is surjective, since every matrix can be
-rescaled to determinant one. So, for `ι` nonempty, `1 → μ_D → G_D → PGL_ι(K) → 1` is a central
-extension (`TauCeti.detSubgroupExtension ι D`). For finite `D` the kernel `μ_D` is finite, so this
-is a finite central isogeny onto `PGL_ι(K)`.
+When every unit of `R` has an `n`-th root for each `n ≠ 0` (`RootableBy Rˣ ℕ`, for instance over
+an algebraically closed field) the projection is surjective, since every matrix can be rescaled to
+determinant one. So, for `ι` nonempty, `1 → μ_D → G_D → PGL_ι(R) → 1` is a central extension
+(`TauCeti.detSubgroupExtension ι D`). For finite `D` the kernel `μ_D` is finite, so this is a
+finite central isogeny onto `PGL_ι(R)`.
 
 ## Main definitions
 
 * `TauCeti.detSubgroup ι D`: the matrices whose determinant lies in `D`.
 * `TauCeti.detSubgroupKernel ι D`: the units `ζ` with `ζ ^ |ι| ∈ D`.
 * `TauCeti.detSubgroupToPGL ι D`: the projection `G_D →* PGL_ι(R)`.
-* `TauCeti.detSubgroupExtension ι D`: the central extension `1 → μ_D → G_D → PGL_ι(K) → 1`.
+* `TauCeti.detSubgroupExtension ι D`: the central extension `1 → μ_D → G_D → PGL_ι(R) → 1`.
 
 ## Main results
 
-* `TauCeti.detSubgroupToPGL_surjective`: the projection is surjective over an algebraically closed
-  field.
+* `TauCeti.detSubgroupToPGL_surjective`: the projection is surjective when the units of `R` have
+  all roots.
 * `TauCeti.ker_detSubgroupToPGL`: its kernel consists of the scalar matrices in `μ_D`.
 * `TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`: two lifts differ by a unique
   homomorphism to `μ_D`.
@@ -132,32 +133,33 @@ theorem existsUnique_monoidHom_of_lifts_detSubgroupToPGL [Nonempty ι] {G : Type
 
 end Subgroups
 
-section AlgClosed
+section Rootable
 
-variable (ι : Type*) [Fintype ι] [DecidableEq ι] {K : Type*} [Field K] [IsAlgClosed K]
-  (D : Subgroup Kˣ)
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [RootableBy Rˣ ℕ]
+  (D : Subgroup Rˣ)
 
-/-- **The projection `G_D → PGL_ι(K)` is surjective** over an algebraically closed field. -/
+/-- **The projection `G_D → PGL_ι(R)` is surjective** when every unit of `R` has all roots, for
+instance over an algebraically closed field. -/
 theorem detSubgroupToPGL_surjective :
     Function.Surjective (detSubgroupToPGL ι D) := by
   intro x
   cases isEmpty_or_nonempty ι with
   | inl _ =>
-    have : Subsingleton PGL(ι, K) := ProjGenLinGroup.mk_surjective.subsingleton
+    have : Subsingleton PGL(ι, R) := ProjGenLinGroup.mk_surjective.subsingleton
     exact ⟨1, Subsingleton.elim _ _⟩
   | inr _ =>
-    -- Every unit of `K` has a `|ι|`-th root, so `PSL → PGL` is onto: every class has a
+    -- Every unit of `R` has a `|ι|`-th root, so `PSL → PGL` is onto: every class has a
     -- representative of determinant one.
     obtain ⟨y, rfl⟩ := ProjectiveSpecialLinearGroup.toPGL_surj_of_roots
-      (RootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) x
+      (RootableBy.surjective_pow Rˣ ℕ Fintype.card_ne_zero) x
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
     refine ⟨⟨SpecialLinearGroup.toGL g, by simp [D.one_mem]⟩, ?_⟩
     rw [detSubgroupToPGL_apply, ProjectiveSpecialLinearGroup.toPGL_mk]
 
-/-- **The central extension `1 → μ_D → G_D → PGL_ι(K) → 1`**, over an algebraically closed field
-and for nonempty `ι`. For finite `D` it is a finite central isogeny. -/
+/-- **The central extension `1 → μ_D → G_D → PGL_ι(R) → 1`**, when every unit of `R` has all
+roots and `ι` is nonempty. For finite `D` it is a finite central isogeny. -/
 noncomputable def detSubgroupExtension [Nonempty ι] :
-    GroupExtension (detSubgroupKernel ι D) (detSubgroup ι D) PGL(ι, K) where
+    GroupExtension (detSubgroupKernel ι D) (detSubgroup ι D) PGL(ι, R) where
   inl := detSubgroupKernelToDetSubgroup ι D
   rightHom := detSubgroupToPGL ι D
   inl_injective := detSubgroupKernelToDetSubgroup_injective ι D
@@ -178,6 +180,6 @@ theorem range_detSubgroupExtension_inl_le_center [Nonempty ι] :
     (detSubgroupExtension ι D).inl.range ≤ Subgroup.center (detSubgroup ι D) :=
   range_detSubgroupKernelToDetSubgroup_le_center ι D
 
-end AlgClosed
+end Rootable
 
 end TauCeti

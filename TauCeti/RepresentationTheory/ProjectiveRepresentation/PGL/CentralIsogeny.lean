@@ -12,13 +12,15 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Un
 /-!
 # Lifting projective representations through a finite central isogeny
 
-Let `K` be an algebraically closed field, `ι` a nonempty finite index type and `D ⊆ Kˣ` a
-subgroup. The group `G_D = {A ∈ GL_ι(K) | det A ∈ D}` (`TauCeti.detSubgroup ι D`) is a central
-extension `1 → μ_D → G_D → PGL_ι(K) → 1` (`TauCeti.detSubgroupExtension ι D`), where `μ_D` is the
+Let `R` be a commutative ring in which every unit has an `n`-th root for each `n ≠ 0`
+(`RootableBy Rˣ ℕ`; for instance an algebraically closed field such as `ℂ`, by
+`TauCeti.IsAlgClosed.unitsRootableByNat`), `ι` a nonempty finite index type and `D ⊆ Rˣ` a
+subgroup. The group `G_D = {A ∈ GL_ι(R) | det A ∈ D}` (`TauCeti.detSubgroup ι D`) is a central
+extension `1 → μ_D → G_D → PGL_ι(R) → 1` (`TauCeti.detSubgroupExtension ι D`), where `μ_D` is the
 group of scalars `ζ` with `ζ ^ |ι| ∈ D` (`TauCeti.detSubgroupKernel ι D`). For finite `D` this is a
-finite central isogeny onto `PGL_ι(K)`.
+finite central isogeny onto `PGL_ι(R)`.
 
-For a group `G` and a homomorphism `q : G →* PGL_ι(K)`, the obstruction to lifting `q` to
+For a group `G` and a homomorphism `q : G →* PGL_ι(R)`, the obstruction to lifting `q` to
 `G →* G_D` is the class `o_D(q) ∈ H²(G, μ_D)` (trivial action) of the pullback of this extension
 along `q` (`TauCeti.detLiftObstruction`, an instance of `GroupExtension.liftObstruction`). It
 vanishes exactly when `q` lifts (`TauCeti.detLiftObstruction_eq_zero_iff`), and two lifts differ by
@@ -53,10 +55,10 @@ attribute [local instance] trivialMulDistribMulAction
 
 section Obstruction
 
-variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {K : Type} [Field K] [IsAlgClosed K]
-  (D : Subgroup Kˣ) {G : Type} [Group G] (q : G →* PGL(ι, K))
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {R : Type} [CommRing R]
+  [RootableBy Rˣ ℕ] (D : Subgroup Rˣ) {G : Type} [Group G] (q : G →* PGL(ι, R))
 
-/-- **The obstruction `o_D(q) ∈ H²(G, μ_D)`** to lifting `q : G →* PGL_ι(K)` to `G →* G_D`: the
+/-- **The obstruction `o_D(q) ∈ H²(G, μ_D)`** to lifting `q : G →* PGL_ι(R)` to `G →* G_D`: the
 class, for the trivial action of `G` on `μ_D`, of the pullback of the central extension
 `TauCeti.detSubgroupExtension ι D` along `q`. -/
 noncomputable def detLiftObstruction : H2 (Rep.ofMulDistribMulAction G (detSubgroupKernel ι D)) :=
