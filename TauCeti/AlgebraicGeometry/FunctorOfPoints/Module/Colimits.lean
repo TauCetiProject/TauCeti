@@ -20,7 +20,8 @@ Kernels are not pointwise, since extension of scalars is not left exact.
 
 ## Main declarations
 
-* `TauCeti.FunctorOfPoints.Module.evalAt x`: evaluation at a point `x`.
+* `TauCeti.FunctorOfPoints.Module.evalAt x`: evaluation at a point `x`, an additive functor
+  (`additive_evalAt`).
 * `TauCeti.FunctorOfPoints.Module.colimitObj K`: the pointwise colimit of a diagram `K`, with
   its cocone `colimitCocone K` and `isColimitColimitCocone K`.
 * `TauCeti.FunctorOfPoints.Module.hasColimitsOfShape`: `Module F` has colimits of every shape
@@ -50,6 +51,10 @@ def evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) : Module F ⥤ ModuleC
   obj M := M.obj x
   map f := f.app x
 
+instance additive_evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (evalAt (F := F) x).Additive where
+  map_add := rfl
+
 variable {J : Type*} [Category* J] (K : J ⥤ Module F)
   [∀ A : CommAlgCat.{u} R, HasColimitsOfShape J (ModuleCat.{u} A)]
 
@@ -61,7 +66,7 @@ noncomputable def diagramBaseChange {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     (K ⋙ evalAt x) ⋙ ModuleCat.extendScalars (φ.hom : A →+* B) ≅ K ⋙ evalAt (F.map φ.op.op x) :=
   NatIso.ofComponents (fun j ↦ (K.obj j).baseChange φ x) fun f ↦ (K.map f).naturality φ x
 
-lemma ι_eqToHom {A : CommAlgCat.{u} R} {x y : F.obj (op (op A))} (h : x = y) (j : J)
+private lemma ι_eqToHom {A : CommAlgCat.{u} R} {x y : F.obj (op (op A))} (h : x = y) (j : J)
     (h' : colimit (K ⋙ evalAt x) = colimit (K ⋙ evalAt y)) :
     colimit.ι (K ⋙ evalAt x) j ≫ eqToHom h' =
       eqToHom (by rw [h]) ≫ colimit.ι (K ⋙ evalAt y) j := by
@@ -82,8 +87,7 @@ lemma map_ι_colimitBaseChange_hom {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
         (colimitBaseChange K φ x).hom =
       ((K.obj j).baseChange φ x).hom ≫ colimit.ι (K ⋙ evalAt (F.map φ.op.op x)) j := by
   simp only [colimitBaseChange, Iso.trans_hom, ι_preservesColimitIso_hom_assoc,
-    HasColimit.ι_isoOfNatIso_hom]
-  rfl
+    HasColimit.ι_isoOfNatIso_hom, diagramBaseChange_hom_app, Functor.comp_obj, evalAt_obj]
 
 /-- The pointwise colimit of a diagram of modules over `F`. -/
 @[simps obj baseChange, implicit_reducible]
@@ -98,8 +102,11 @@ noncomputable def colimitObj : Module F where
     -- Abstract the unitor, whose statement only typechecks up to unfolding.
     generalize ModuleCat.extendScalarsId'
       (rfl : ((𝟙 A : A ⟶ A).hom : A →+* A) = RingHom.id A) = e
-    erw [e.hom.naturality_assoc]
-    rw [Functor.id_map, Category.assoc, ι_eqToHom K (by simp)]
+    have hn := e.hom.naturality (colimit.ι (K ⋙ evalAt x) j)
+    simp only [Functor.id_map] at hn
+    simp only [reassoc_of% hn, Category.assoc]
+    rw [ι_eqToHom K (by simp)]
+    -- The two sides differ only in writing `(evalAt x).obj (K.obj j)` for `(K.obj j).obj x`.
     rfl
   baseChange_comp {A B C} φ ψ x := by
     apply (isColimitOfPreserves (ModuleCat.extendScalars _) (colimit.isColimit _)).hom_ext
@@ -116,8 +123,9 @@ noncomputable def colimitObj : Module F where
     rw [← Functor.map_comp_assoc,
       map_ι_colimitBaseChange_hom, Functor.map_comp_assoc, map_ι_colimitBaseChange_hom_assoc]
     simp only [Category.assoc]
-    exact congrArg (_ ≫ _ ≫ _ ≫ ·) (ι_eqToHom K
-      (by simp : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x) j _).symm
+    rw [ι_eqToHom K (by simp : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x)]
+    -- The two sides differ only in writing `(evalAt x).obj (K.obj j)` for `(K.obj j).obj x`.
+    rfl
 
 @[reassoc]
 lemma map_ι_colimitObj_baseChange_hom {A B : CommAlgCat.{u} R} (φ : A ⟶ B)

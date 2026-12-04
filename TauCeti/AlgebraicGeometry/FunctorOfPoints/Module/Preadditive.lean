@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
 
 /-!
@@ -14,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
 
 Morphisms of modules over a presheaf `F` on the algebraic affine site are added pointwise: the
 sum of two families of linear maps commuting with base change again commutes with base change,
-because extension of scalars is an additive functor. This makes `Module F` a preadditive
+because extension of scalars is an additive functor (the instance in
+`TauCeti.Algebra.Category.ModuleCat.ChangeOfRings`). This makes `Module F` a preadditive
 category.
 
 ## Main declarations
@@ -36,13 +36,6 @@ variable {R : Type u} [CommRing R]
 namespace Module
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
-
-/-- Extension of scalars is additive, being a left adjoint. -/
-instance additive_extendScalars {A B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    (ModuleCat.extendScalars.{u, u, u} (φ.hom : A →+* B)).Additive :=
-  have := Limits.preservesBinaryBiproducts_of_preservesBinaryCoproducts
-    (ModuleCat.extendScalars.{u, u, u} (φ.hom : A →+* B))
-  Functor.additive_of_preservesBinaryBiproducts _
 
 variable {M N : Module F}
 
@@ -93,18 +86,14 @@ lemma zsmul_app (n : ℤ) (f : M ⟶ N) {A : CommAlgCat.{u} R} (x : F.obj (op (o
     (n • f).app x = n • f.app x :=
   rfl
 
-/-- The morphisms of modules over `F` as families of morphisms at the points. -/
-@[expose]
-def homToPi (f : M ⟶ N) :
-    ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x ⟶ N.obj x :=
-  fun _ x ↦ f.app x
-
-lemma homToPi_injective : Function.Injective (homToPi (M := M) (N := N)) :=
-  fun _ _ h ↦ hom_ext fun x ↦ congrFun (congrFun h _) x
-
+/-- Morphisms of modules over `F` form an abelian group under pointwise addition, transported
+along the injection into families of morphisms at the points. -/
 instance : AddCommGroup (M ⟶ N) :=
-  homToPi_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  Function.Injective.addCommGroup
+    (fun f ↦ (fun _ x ↦ f.app x : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
+      M.obj x ⟶ N.obj x))
+    (fun _ _ h ↦ hom_ext fun x ↦ congrFun (congrFun h _) x) rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 instance instPreadditive : Preadditive (Module F) where
   homGroup _ _ := inferInstance
