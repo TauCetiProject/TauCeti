@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Analysis.Calculus.Morse.Linearization
--- Private: Grönwall's inequality and the uniform convergence rate near a compact critical set are
--- used only inside proofs; no declaration below exposes their APIs.
+-- Private: Grönwall's inequality, the uniform convergence rate near a compact critical set and
+-- eventual differentiability of `C^n` functions are used only inside proofs; no declaration below
+-- exposes their APIs.
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.Morse.Lojasiewicz.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall
 
@@ -107,7 +109,8 @@ private theorem hasDerivAt_energy {t : ℝ} (hderiv : HasDerivAt γ (-∇ f (γ 
 trajectory is confined to a neighbourhood of `p` on which Łojasiewicz's inequality holds and `f`
 is differentiable. -/
 private theorem exists_time_of_tendsto
-    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici a)) (hf : ContDiffAt ℝ 2 f p)
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici a))
+    (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ lam > 0, ∃ T,
@@ -118,23 +121,22 @@ private theorem exists_time_of_tendsto
   have hloj' : ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
     filter_upwards [hloj] with x hx
     exact (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx
-  have hC2 : ∀ᶠ x in 𝓝 p, ContDiffAt ℝ 2 f x := hf.eventually (by simp)
   have hev : ∀ᶠ t in atTop,
-      (lam * (f (γ t) - f p) ≤ ‖∇ f (γ t)‖ ^ 2 ∧ ContDiffAt ℝ 2 f (γ t)) ∧ a < t :=
-    (hconv.eventually (hloj'.and hC2)).and (eventually_gt_atTop a)
+      (lam * (f (γ t) - f p) ≤ ‖∇ f (γ t)‖ ^ 2 ∧ DifferentiableAt ℝ f (γ t)) ∧ a < t :=
+    (hconv.eventually (hloj'.and hdiff)).and (eventually_gt_atTop a)
   obtain ⟨T, hT⟩ := eventually_atTop.1 hev
   have hderiv : ∀ t ∈ Ici T, HasDerivAt γ (-∇ f (γ t)) t := fun t ht ↦
     (hγ t (hT t ht).2.le).hasDerivAt (Ici_mem_nhds (hT t ht).2)
-  exact ⟨lam, hlam, T, hderiv, fun t ht ↦ ((hT t ht).1.2).differentiableAt (by simp),
-    fun t ht ↦ (hT t ht).1.1⟩
+  exact ⟨lam, hlam, T, hderiv, fun t ht ↦ (hT t ht).1.2, fun t ht ↦ (hT t ht).1.1⟩
 
 /-- **The energy along a trajectory converging to a critical point with a Łojasiewicz inequality
 decays exponentially.** -/
 theorem exists_sub_le_mul_exp_atTop (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici a))
-    (hf : ContDiffAt ℝ 2 f p) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
+    (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
+    (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, f (γ t) - f p ≤ C * Real.exp (-(μ * t)) := by
-  obtain ⟨lam, hlam, T, hderiv, hdiff, hloj⟩ := exists_time_of_tendsto hγ hf hloj hconv
+  obtain ⟨lam, hlam, T, hderiv, hdiff, hloj⟩ := exists_time_of_tendsto hγ hdiff hloj hconv
   exact ⟨lam, hlam, exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul (lam := lam)
     (fun s hs ↦ hasDerivAt_energy (hderiv s hs) (hdiff s hs)) fun s hs ↦ by linarith [hloj s hs]⟩
 
@@ -143,15 +145,12 @@ converges to it exponentially fast.** This is the case `K = {p}` of
 `IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atTop`; the rate is half a Łojasiewicz constant
 valid near `p`. -/
 theorem exists_norm_sub_le_mul_exp_atTop (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici a))
-    (hf : ContDiffAt ℝ 2 f p) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
+    (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
+    (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖γ t - p‖ ≤ C * Real.exp (-(μ * t)) := by
-  have hdiff : ∀ᶠ x in 𝓝ˢ {p}, DifferentiableAt ℝ f x := by
-    rw [nhdsSet_singleton]
-    filter_upwards [hf.eventually (by simp)] with x hx
-    exact hx.differentiableAt (by simp)
   obtain ⟨μ, hμ, h⟩ := isCompact_singleton.exists_pos_forall_norm_sub_le_mul_exp_atTop
-    (b := f p) (fun _ hq ↦ by rw [hq]) hdiff fun _ hq ↦ by rwa [hq]
+    (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by rwa [hq]
   exact ⟨μ, hμ, h hγ rfl hconv⟩
 
 /-- **The gradient along a trajectory converging to a critical point with a Łojasiewicz
@@ -161,7 +160,8 @@ theorem exists_norm_gradient_le_mul_exp_atTop
     (hcrit : ∇ f p = 0) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖∇ f (γ t)‖ ≤ C * Real.exp (-(μ * t)) := by
-  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atTop hγ hf hloj hconv
+  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atTop hγ
+    (hf.eventually_differentiableAt one_le_two) hloj hconv
   obtain ⟨D, hD, hgrad⟩ := hf.exists_norm_gradient_le_mul_norm_sub hcrit
   refine ⟨μ, hμ, D * C, mul_pos hD hC, ?_⟩
   filter_upwards [hpos, hconv.eventually hgrad] with t ht hgradt
@@ -187,14 +187,15 @@ theorem exists_norm_deriv_le_mul_exp_atTop
 /-- **The energy along a backward trajectory converging to a critical point with a Łojasiewicz
 inequality decays exponentially.** -/
 theorem exists_sub_le_mul_exp_atBot (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iic a))
-    (hf : ContDiffAt ℝ 2 f p) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
+    (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
+    (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot, f p - f (γ t) ≤ C * Real.exp (μ * t) := by
   have hrev : IsIntegralCurveOn (fun t ↦ γ (-t)) (fun _ x ↦ -∇ (-f) x) (Ici (-a)) := by
     simpa using hγ.comp_neg_neg_gradient
   have hconv' : Tendsto (fun t ↦ γ (-t)) atTop (𝓝 p) := hconv.comp tendsto_neg_atTop_atBot
-  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_sub_le_mul_exp_atTop hrev hf.neg
-    (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
+  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_sub_le_mul_exp_atTop hrev
+    (hdiff.mono fun _ hx ↦ hx.neg) (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa [sub_eq_add_neg, add_comm] using ht
@@ -204,14 +205,15 @@ critical point with a Łojasiewicz inequality converges to it exponentially fast
 turns the trajectory into a negative gradient trajectory of `-f`, which satisfies the same
 inequality at `p`. -/
 theorem exists_norm_sub_le_mul_exp_atBot (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iic a))
-    (hf : ContDiffAt ℝ 2 f p) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
+    (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
+    (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot, ‖γ t - p‖ ≤ C * Real.exp (μ * t) := by
   have hrev : IsIntegralCurveOn (fun t ↦ γ (-t)) (fun _ x ↦ -∇ (-f) x) (Ici (-a)) := by
     simpa using hγ.comp_neg_neg_gradient
   have hconv' : Tendsto (fun t ↦ γ (-t)) atTop (𝓝 p) := hconv.comp tendsto_neg_atTop_atBot
-  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_norm_sub_le_mul_exp_atTop hrev hf.neg
-    (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
+  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_norm_sub_le_mul_exp_atTop hrev
+    (hdiff.mono fun _ hx ↦ hx.neg) (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa using ht
@@ -223,7 +225,8 @@ theorem exists_norm_gradient_le_mul_exp_atBot
     (hcrit : ∇ f p = 0) (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot, ‖∇ f (γ t)‖ ≤ C * Real.exp (μ * t) := by
-  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atBot hγ hf hloj hconv
+  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atBot hγ
+    (hf.eventually_differentiableAt one_le_two) hloj hconv
   obtain ⟨D, hD, hgrad⟩ := hf.exists_norm_gradient_le_mul_norm_sub hcrit
   refine ⟨μ, hμ, D * C, mul_pos hD hC, ?_⟩
   filter_upwards [hpos, hconv.eventually hgrad] with t ht hgradt
@@ -255,8 +258,8 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atTop
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (-(μ * t)) := by
-  obtain ⟨μ, hμ, C, hC, hpos⟩ :=
-    exists_norm_sub_le_mul_exp_atTop hγ (hf.of_le (by norm_num)) hloj hconv
+  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atTop hγ
+    (hf.eventually_differentiableAt (by norm_num)) hloj hconv
   obtain ⟨K, hK, hbound⟩ := hf.exists_norm_hessianOperator_sub_le_of_norm_sub_le hconv hpos
   refine ⟨μ, hμ, K * C, by positivity, ?_⟩
   simpa only [mul_assoc] using hbound
@@ -269,8 +272,8 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atBot
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot,
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (μ * t) := by
-  obtain ⟨μ, hμ, C, hC, hpos⟩ :=
-    exists_norm_sub_le_mul_exp_atBot hγ (hf.of_le (by norm_num)) hloj hconv
+  obtain ⟨μ, hμ, C, hC, hpos⟩ := exists_norm_sub_le_mul_exp_atBot hγ
+    (hf.eventually_differentiableAt (by norm_num)) hloj hconv
   obtain ⟨K, hK, hbound⟩ := hf.exists_norm_hessianOperator_sub_le_of_norm_sub_le hconv hpos
   refine ⟨μ, hμ, K * C, by positivity, ?_⟩
   simpa only [mul_assoc] using hbound
