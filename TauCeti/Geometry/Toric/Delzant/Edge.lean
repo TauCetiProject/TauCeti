@@ -245,7 +245,8 @@ private theorem exists_edge (v : (facetPolyhedron i u c).extremePoints ℝ)
   obtain ⟨w, hwext, hwmax⟩ :=
     hFc.exists_mem_extremePoints_isMaxOn ⟨_, hyF⟩ (ContinuousLinearMap.apply ℝ ℝ (i (u j)))
   have hwF := extremePoints_subset hwext
-  have hwmax' : ∀ y ∈ facetFace i u c s, y (i (u j)) ≤ w (i (u j)) := fun y hy ↦ hwmax hy
+  have hwmax' : ∀ y ∈ facetFace i u c s, y (i (u j)) ≤ w (i (u j)) := fun y hy ↦ by
+    simpa only [ContinuousLinearMap.apply_apply] using isMaxOn_iff.1 hwmax y hy
   have hjw : c j < w (i (u j)) := by
     have hy := hwmax' _ hyF
     simp only [add_apply, smul_apply, hv.edgeBasis_apply hi, smul_eq_mul, ↓reduceIte, mul_one,
