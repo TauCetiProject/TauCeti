@@ -182,6 +182,24 @@ theorem observedReference_def (ν : Measure X) (ρ : Measure ℝ) :
         (Measure.dirac false).prod (ν.prod (Measure.dirac 0)) := by
   rw [observedReference]
 
+/-- The reference measure of the observed data is s-finite when `ν` and `ρ` are. -/
+instance {ν : Measure X} {ρ : Measure ℝ} [SFinite ν] [SFinite ρ] :
+    SFinite (observedReference ν ρ) := by
+  rw [observedReference_def]
+  infer_instance
+
+/-- The reference measure of the observed data is σ-finite when `ν` and `ρ` are. -/
+instance {ν : Measure X} {ρ : Measure ℝ} [SigmaFinite ν] [SigmaFinite ρ] :
+    SigmaFinite (observedReference ν ρ) := by
+  rw [observedReference_def]
+  infer_instance
+
+/-- The reference measure of the observed data is finite when `ν` and `ρ` are. -/
+instance {ν : Measure X} {ρ : Measure ℝ} [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
+    IsFiniteMeasure (observedReference ν ρ) := by
+  rw [observedReference_def]
+  infer_instance
+
 variable (ν : Measure X) [SFinite ν] (ρ : Measure ℝ) [SFinite ρ]
 
 /-- The mass that `observedReference ν ρ` gives to a set of observed data: `ν ⊗ ρ` of its
