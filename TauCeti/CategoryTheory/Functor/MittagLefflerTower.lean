@@ -7,8 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
+public import Mathlib.Order.SuccPred.Nat
 public import TauCeti.CategoryTheory.Functor.InverseSystem
 public import TauCeti.CategoryTheory.Functor.ProZero
+public import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import TauCeti.CategoryTheory.Subobject.Image
 public import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -130,7 +132,12 @@ theorem isMittagLefflerTower_of_isIso_of_le [HasEqualizers C] (N : ℕ)
     (h : ∀ n, N ≤ n → IsIso (F.map (homOfLE (Nat.le_add_right n 1)).op)) :
     F.IsMittagLefflerTower := fun n ↦ by
   refine ⟨max n N, le_max_left n N, fun k hmk ↦ ?_⟩
-  have := isIso_map_homOfLE_op_of_le h (le_max_right n N) hmk
+  have hF : F.rightOp.IsEventuallyConstantFrom N :=
+    isEventuallyConstantFrom_of_isIso_map_succ fun j hj ↦ by
+      have := h j hj
+      -- On `ℕ`, `Order.succ j` is `j + 1` by definition.
+      exact (inferInstance : IsIso (F.map (homOfLE (Nat.le_add_right j 1)).op).op)
+  have := (isIso_op_iff _).1 (hF.isIso_map (homOfLE hmk) (homOfLE (le_max_right n N)))
   exact (imageSubobject_congr
     (F.map_homOfLE_op_comp_map_homOfLE_op (le_max_left n N) hmk).symm).trans
     (imageSubobject_iso_comp _ _)

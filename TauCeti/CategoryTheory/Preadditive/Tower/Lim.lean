@@ -190,7 +190,8 @@ section SplitEpi
 variable {F : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
 
 /-- Given sections `t n` of the transitions for `n ≥ N`, the part of a section of the
-product–difference map above `N`: `0` up to `N`, and `(u n - πₙ) ≫ t n` from `N` on. -/
+product–difference map above `N`: `0` up to `N`, and
+`eventualComponent (n + 1) = (eventualComponent n - πₙ) ≫ t n` from `N` on. -/
 private def eventualComponent (N : ℕ)
     (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1)))) :
     ∀ n : ℕ, (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n)
