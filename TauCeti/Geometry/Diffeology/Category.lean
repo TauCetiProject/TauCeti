@@ -276,6 +276,14 @@ theorem hom_apply_eq_of_fst_snd {g : W ⟶ X ⊗ Y} {a : W ⟶ X} {b : W ⟶ Y}
   · rw [← h₂, ConcreteCategory.comp_apply]
     exact (snd_hom_apply (g.hom w)).symm
 
+/-- A morphism after the first projection acts on the first component. -/
+theorem comp_fst_hom_apply (f : X ⟶ W) (p : X × Y) : (fst X Y ≫ f).hom p = f.hom p.1 :=
+  (ConcreteCategory.comp_apply (fst X Y) f p).trans (congrArg _ (fst_hom_apply p))
+
+/-- A morphism after the second projection acts on the second component. -/
+theorem comp_snd_hom_apply (f : Y ⟶ W) (p : X × Y) : (snd X Y ≫ f).hom p = f.hom p.2 :=
+  (ConcreteCategory.comp_apply (snd X Y) f p).trans (congrArg _ (snd_hom_apply p))
+
 /-- The pairing of two morphisms is the pairing of the underlying maps. -/
 @[simp]
 theorem lift_hom_apply (f : W ⟶ X) (g : W ⟶ Y) (w : W) :
@@ -286,25 +294,20 @@ theorem lift_hom_apply (f : W ⟶ X) (g : W ⟶ Y) (w : W) :
 @[simp]
 theorem whiskerLeft_hom_apply (f : Y ⟶ Z) (p : X × Y) : (X ◁ f).hom p = (p.1, f.hom p.2) :=
   (hom_apply_eq_of_fst_snd (whiskerLeft_fst X f) (whiskerLeft_snd X f) p).trans
-    (congrArg₂ Prod.mk (fst_hom_apply p)
-      ((ConcreteCategory.comp_apply (snd X Y) f p).trans (congrArg _ (snd_hom_apply p))))
+    (congrArg₂ Prod.mk (fst_hom_apply p) (comp_snd_hom_apply f p))
 
 /-- Whiskering on the right by `Z` applies the morphism to the first component. -/
 @[simp]
 theorem whiskerRight_hom_apply (f : X ⟶ Y) (p : X × Z) : (f ▷ Z).hom p = (f.hom p.1, p.2) :=
   (hom_apply_eq_of_fst_snd (whiskerRight_fst f Z) (whiskerRight_snd f Z) p).trans
-    (congrArg₂ Prod.mk
-      ((ConcreteCategory.comp_apply (fst X Z) f p).trans (congrArg _ (fst_hom_apply p)))
-      (snd_hom_apply p))
+    (congrArg₂ Prod.mk (comp_fst_hom_apply f p) (snd_hom_apply p))
 
 /-- The tensor product of two morphisms acts componentwise. -/
 @[simp]
 theorem tensorHom_hom_apply (f : W ⟶ X) (g : Y ⟶ Z) (p : W × Y) :
     (f ⊗ₘ g).hom p = (f.hom p.1, g.hom p.2) :=
   (hom_apply_eq_of_fst_snd (tensorHom_fst f g) (tensorHom_snd f g) p).trans
-    (congrArg₂ Prod.mk
-      ((ConcreteCategory.comp_apply (fst W Y) f p).trans (congrArg _ (fst_hom_apply p)))
-      ((ConcreteCategory.comp_apply (snd W Y) g p).trans (congrArg _ (snd_hom_apply p))))
+    (congrArg₂ Prod.mk (comp_fst_hom_apply f p) (comp_snd_hom_apply g p))
 
 /-! ### Cartesian closedness -/
 
@@ -415,6 +418,14 @@ theorem ihom_coev_app_hom_apply_apply (y : Y) (x : X) :
   rw [← curry_id_eq_coev, curry_hom_apply_apply]
   exact ConcreteCategory.id_apply _
 
+/-- Uncurried precomposition evaluates `g` at `f w`. -/
+theorem uncurry_pre_app_hom_apply (f : W ⟶ X) (w : W) (g : DSmoothMap X Y) :
+    (uncurry ((pre f).app Y)).hom (w, g) = g (f.hom w) :=
+  (ConcreteCategory.congr_hom (uncurry_pre f Y) (w, g)).trans <|
+    (ConcreteCategory.comp_apply (f ▷ (ihom X).obj Y) ((ihom.ev X).app Y) (w, g)).trans <|
+      (congrArg _ (whiskerRight_hom_apply (Z := (ihom X).obj Y) f (w, g))).trans
+        (ihom_ev_app_hom_apply (f.hom w) g)
+
 /-- Mathlib's precomposition `MonoidalClosed.pre f` is
 `TauCeti.Diffeology.DSmoothMap.precomp`. -/
 @[simp]
@@ -423,12 +434,7 @@ theorem pre_app_hom (f : W ⟶ X) :
       DSmoothMap.precomp f.hom :=
   DSmoothMap.ext fun g ↦ DSmoothMap.ext fun w ↦
     (uncurry_hom_apply ((pre f).app Y) w g).symm.trans <|
-    (ConcreteCategory.congr_hom (uncurry_pre f Y) (w, g)).trans <|
-      (ConcreteCategory.comp_apply (f ▷ (ihom X).obj Y) ((ihom.ev X).app Y) (w, g)).trans <|
-        (congrArg _ (whiskerRight_hom_apply (Z := (ihom X).obj Y) f (w, g))).trans <|
-          (ihom_ev_app_hom_apply (f.hom w) g).trans <|
-            (DSmoothMap.comp_apply g f.hom w).symm.trans
-              (congrArg (fun φ : DSmoothMap W Y ↦ φ w) (DSmoothMap.precomp_apply f.hom g).symm)
+      (uncurry_pre_app_hom_apply f w g).trans (by simp)
 
 /-! ### Manifolds -/
 
@@ -464,14 +470,15 @@ manifold diffeologies is manifold smoothness (`TauCeti.dSmooth_iff_contMDiff`). 
 def fullyFaithfulOfMfld : (ofMfld.{u} E).FullyFaithful where
   preimage {M N} f :=
     letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
-    -- `f.hom` has domain and codomain `(ofMfld E).obj M` and `(ofMfld E).obj N`; `id (α := N)`
-    -- restates it as a map `M → N`, so that the charted-space instances on `M` and `N` apply.
-    have hf : DSmooth (fun x : M ↦ id (α := N) (f.hom x)) := f.hom.dSmooth
-    ModelWithCorners.MfldCat.ofHom ⟨fun x : M ↦ id (α := N) (f.hom x), hf.contMDiff (E := E)⟩
-  map_preimage {M N} _ := by
-    let := manifoldDiffeology E M; let := manifoldDiffeology E N
-    exact Hom.ext (DSmoothMap.ext fun x : M ↦
-      ContMDiffMap.toDSmoothMap_apply (E := E) (F := E) (M := M) (N := N) _ x)
+    ModelWithCorners.MfldCat.ofHom (DSmoothMap.toContMDiffMap (M := M) (N := N) f.hom)
+  map_preimage {M N} f :=
+    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+    -- `show` presents `f.hom` with the manifold diffeologies, for `IsContMDiffCompatible`.
+    Hom.ext (DSmoothMap.toDSmoothMap_toContMDiffMap (show DSmoothMap M N from f.hom))
+  preimage_map {M N} f :=
+    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+    (congrArg ModelWithCorners.MfldCat.ofHom (DSmoothMap.toContMDiffMap_toDSmoothMap f.hom)).trans
+      (ModelWithCorners.MfldCat.ofHom_hom f)
 
 instance : (ofMfld.{u} E).Full :=
   (fullyFaithfulOfMfld E).full
