@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
+public import TauCeti.Topology.PathSpace.CollaredTrans
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -136,6 +137,8 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
 * `TauCeti.loopwiseTrans_congr`, `TauCeti.loopwiseTrans_mem`, `TauCeti.apply_loopwiseTrans`: a
   loopwise concatenation only depends on its maps over `t ∈ [0, 1]`, lies in every set containing
   their values there, and commutes with composition.
+* `TauCeti.loopwiseTrans_eq_collaredTrans`: at each height, a loopwise concatenation runs along
+  the collared concatenation of the two loops it is built from.
 * `TauCeti.contMDiff_loopwiseTrans`, `TauCeti.rectangleIntegral_loopwiseTrans`: smoothness of and
   the integral over a loopwise concatenation.
 * `TauCeti.IsSmoothSeamedCylinder.trans`, `TauCeti.IsSmoothCylinder.trans`: the concatenation of
@@ -614,6 +617,29 @@ theorem loopwiseTrans_of_lt (u₁ u₂ : ℝ × ℝ → M) {z : ℝ × ℝ} (h :
   rw [loopwiseTrans, Int.fract_eq_self.2 ⟨by linarith, h₁⟩, curveConcat_of_lt (by linarith),
     mul_sub, ← mul_assoc]
   norm_num
+
+/-- **The loopwise concatenation runs along the collared concatenation.** At a height `s`, the
+loopwise concatenation of two maps `u₁` and `u₂` of the plane runs along the collared
+concatenation of two loops `p₁` and `p₂` based at the same point, if these take the values of
+`u₁` and `u₂` at `(s, t)` for `t ∈ [0, 1]`. -/
+theorem loopwiseTrans_eq_collaredTrans {X : Type*} [TopologicalSpace X] {y : X}
+    {u₁ u₂ : ℝ × ℝ → X} {p₁ p₂ : Path y y} {s : ℝ} (h₁ : ∀ t : unitInterval, p₁ t = u₁ (s, t))
+    (h₂ : ∀ t : unitInterval, p₂ t = u₂ (s, t)) (t : unitInterval) :
+    loopwiseTrans u₁ u₂ (s, t) = p₁.collaredTrans p₂ t := by
+  have hβ (r : ℝ) : Real.smoothTransition r ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg r, Real.smoothTransition.le_one r⟩
+  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
+  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
+      Path.extend_apply _ (hβ _), h₁]
+  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
+  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
+      Path.extend_apply _ (hβ _), h₂]
+  · -- At `t = 1` both rest at the base point.
+    have h := loopwiseTrans_apply_add_one u₁ u₂ s 0
+    rw [zero_add] at h
+    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
+      Real.smoothTransition.zero_of_nonpos (by norm_num)]
+    simpa [show t = 1 from Subtype.ext ht₁] using (h₁ 0).symm
 
 omit [TopologicalSpace M] in
 /-- From `t = 1/3` up to `t = 1` the loopwise concatenation is a reparametrization of the second
