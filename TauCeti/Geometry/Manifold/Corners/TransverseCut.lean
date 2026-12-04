@@ -227,7 +227,7 @@ constraints active at `x` (`TauCeti.exists_transverseCutChart`), restricted to t
 noncomputable def transverseCutChartAt (x : {x | ∀ i, 0 ≤ f i x}) :
     OpenPartialHomeomorph {x | ∀ i, 0 ≤ f i x} (EuclideanQuadrant n) :=
   (ambientChart hm hn hU hf hXU hreg x).rangeChart (𝓡c n)
-    (mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x) x
+    (mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x) ⟨x⟩
 
 /-- **The coordinates of the preferred chart.** In the preferred chart at `x`, the constraints
 active at `x` are coordinates, placed injectively by some `σ`, and the other coordinates are
@@ -244,7 +244,7 @@ theorem exists_transverseCutChartAt_apply (x : {x | ∀ i, 0 ≤ f i x}) :
   have hval : (transverseCutChartAt hm hn hU hf hXU hreg x w).val =
       ambientChart hm hn hU hf hXU hreg x w := by
     simpa [transverseCutChartAt] using OpenPartialHomeomorph.rangeChart_apply (J := 𝓡c n)
-      (mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x) x hw
+      (mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x) ⟨x⟩ hw
   rw [hval]
   exact ⟨(hσ w hw).1, (hσ w hw).2.1⟩
 
@@ -291,15 +291,15 @@ private theorem forall_mem_atlas_transverseCut :
     ∀ e ∈ atlas (EuclideanQuadrant n) {x | ∀ i, 0 ≤ f i x},
       ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
         (he' : ∀ w ∈ e'.source, w ∈ {x | ∀ i, 0 ≤ f i x} ↔ e' w ∈ range (𝓡c n))
-        (x : {x | ∀ i, 0 ≤ f i x}),
+        (hs : Nonempty {x | ∀ i, 0 ≤ f i x}),
         ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m e' e'.source ∧
           ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I m e'.symm e'.target ∧
-            e = e'.rangeChart (𝓡c n) he' x := by
+            e = e'.rangeChart (𝓡c n) he' hs := by
   intro e he
   rw [transverseCutChartedSpace_atlas] at he
   obtain ⟨x, rfl⟩ := he
   have h := ambientChart_spec hm hn hU hf hXU hreg x
-  exact ⟨_, mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x, x, h.contMDiffOn,
+  exact ⟨_, mem_iff_ambientChart_mem_range hm hn hU hf hXU hreg x, ⟨x⟩, h.contMDiffOn,
     h.contMDiffOn_symm, rfl⟩
 
 /-- **A domain cut out by transverse inequalities is a manifold with corners.** Let `f` be a finite

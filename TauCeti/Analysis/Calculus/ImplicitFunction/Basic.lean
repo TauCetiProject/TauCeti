@@ -883,13 +883,12 @@ theorem exists_openPartialHomeomorph_apply_eq_of_linearIndependent {F : E → S 
         ∀ j, j ∉ range σ → Θ' a j = b j := by
   classical
   obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_pi_apply_eq hn
-  -- The derivative of `F` is surjective, since the `D i` are coordinates of `A`.
+  -- The derivative of `F` is surjective, since the `D i` are linearly independent.
   have hsurj : (fderiv ℝ F a).range = ⊤ := by
     rw [hD.fderiv, LinearMap.range_eq_top]
     intro y
-    refine ⟨A.symm (Function.extend σ y 0), funext fun i ↦ ?_⟩
-    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.pi_apply]
-    rw [← ContinuousLinearMap.coe_coe (D i), ← hA, A.apply_symm_apply, hσ.extend_apply]
+    obtain ⟨v, hv⟩ := hli.pi_surjective y
+    exact ⟨v, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hv⟩
   obtain ⟨Θ, haΘ, -, hΘ, hΘsymm, hFΘ⟩ := hF.exists_openPartialHomeomorph_eqOn_fderiv_comp hs ha
     hm hsurj ((fderiv ℝ F a).ker_closedComplemented_of_finiteDimensional_range)
   -- Translate the coordinates outside the image of `σ` so that they are `b` at `a`.

@@ -90,7 +90,7 @@ variable (e) in
 witnesses that `s` is nonempty. -/
 noncomputable def halfSpaceChart (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0) (x : s) :
     OpenPartialHomeomorph s (EuclideanHalfSpace (n + 1)) :=
-  e.rangeChart (𝓡∂ (n + 1)) (mem_iff_mem_range_of_halfSpace he) x
+  e.rangeChart (𝓡∂ (n + 1)) (mem_iff_mem_range_of_halfSpace he) ⟨x⟩
 
 variable (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0)
 
@@ -98,7 +98,7 @@ variable (he : ∀ w ∈ e.source, w ∈ s ↔ 0 ≤ e w 0)
 `he'` that `e` reads the points of `s` in its range. -/
 theorem halfSpaceChart_eq_rangeChart (x : s)
     (he' : ∀ w ∈ e.source, w ∈ s ↔ e w ∈ range (𝓡∂ (n + 1))) :
-    e.halfSpaceChart he x = e.rangeChart (𝓡∂ (n + 1)) he' x := by
+    e.halfSpaceChart he x = e.rangeChart (𝓡∂ (n + 1)) he' ⟨x⟩ := by
   unfold halfSpaceChart
   rfl
 
@@ -119,14 +119,14 @@ theorem coe_halfSpaceChart_apply (x : s) {w : s} (hw : (w : M) ∈ e.source) :
     (e.halfSpaceChart he x w).val = e w := by
   rw [halfSpaceChart_eq_rangeChart he x (mem_iff_mem_range_of_halfSpace he),
     ← modelWithCornersEuclideanHalfSpace_toFun]
-  exact rangeChart_apply _ x hw
+  exact rangeChart_apply _ ⟨x⟩ hw
 
 /-- On its target, the inverse half-space chart is the inverse of `e`. -/
 theorem coe_halfSpaceChart_symm_apply (x : s) {z : EuclideanHalfSpace (n + 1)}
     (hz : z.val ∈ e.target) : ((e.halfSpaceChart he x).symm z : M) = e.symm z.val := by
   rw [← modelWithCornersEuclideanHalfSpace_toFun] at hz ⊢
   rw [halfSpaceChart_eq_rangeChart he x (mem_iff_mem_range_of_halfSpace he)]
-  exact coe_rangeChart_symm_apply _ x hz
+  exact coe_rangeChart_symm_apply _ ⟨x⟩ hz
 
 /-- The transition maps between half-space charts are those of the ambient charts, restricted to
 the half-space. In particular they are `C^m` when the ambient transition maps are. -/
@@ -140,7 +140,7 @@ theorem contDiffOn_halfSpaceChart_symm_trans {m : ℕ∞ω}
         e₂.halfSpaceChart he₂ x₂).source ∩ range (𝓡∂ (n + 1))) := by
   rw [halfSpaceChart_eq_rangeChart he₁ x₁ (mem_iff_mem_range_of_halfSpace he₁),
     halfSpaceChart_eq_rangeChart he₂ x₂ (mem_iff_mem_range_of_halfSpace he₂)]
-  exact contDiffOn_rangeChart_symm_trans _ _ x₁ x₂ h
+  exact contDiffOn_rangeChart_symm_trans _ _ ⟨x₁⟩ ⟨x₂⟩ h
 
 end HalfSpaceChart
 
@@ -239,14 +239,14 @@ private theorem forall_mem_atlas_rangeChart_of_halfSpaceChart {m : ℕ∞ω} {n 
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) :
     ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
       ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
-        (he' : ∀ w ∈ e'.source, w ∈ s ↔ e' w ∈ range (𝓡∂ (n + 1))) (x : s),
+        (he' : ∀ w ∈ e'.source, w ∈ s ↔ e' w ∈ range (𝓡∂ (n + 1))) (hs : Nonempty s),
         ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) m e' e'.source ∧
           ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) I m e'.symm e'.target ∧
-            e = e'.rangeChart (𝓡∂ (n + 1)) he' x := by
+            e = e'.rangeChart (𝓡∂ (n + 1)) he' hs := by
   intro e he
   obtain ⟨e', he', x, hce, rfl⟩ := h e he
   obtain ⟨c, Ψ, hc, hΨ, hΨ', rfl⟩ := isExtendTransChart_iff.1 hce
-  exact ⟨_, mem_iff_mem_range_of_halfSpace he', x, contMDiffOn_extendTrans c hc hΨ.contDiffOn,
+  exact ⟨_, mem_iff_mem_range_of_halfSpace he', ⟨x⟩, contMDiffOn_extendTrans c hc hΨ.contDiffOn,
     contMDiffOn_extendTrans_symm c hc hΨ'.contDiffOn, halfSpaceChart_eq_rangeChart he' x _⟩
 
 /-- **Regular domains from half-space charts.** A charted space on a subset `s` of `M`, modelled on
