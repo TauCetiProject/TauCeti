@@ -59,6 +59,8 @@ private theorem binary_hansel_same_last {n : ℕ} {x y z : Fin (n + 1) → Fin 2
     (hj : (deBruijnTengbergenKruyswijk n fun _ ↦ 1).hookIndex
         (Fin.init z, z (Fin.last n)) =
       (deBruijnTengbergenKruyswijk n fun _ ↦ 1).hookIndex (Fin.init x, x (Fin.last n)))
+    (hzsup : grade ℕ (Fin.init z) ≤
+      ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x)).sup (grade ℕ))
     (ih : #((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part
         (binaryAlternate (Fin.init x) (Fin.init y) (Fin.init z))) + 2 =
       #((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x))) :
@@ -76,20 +78,13 @@ private theorem binary_hansel_same_last {n : ℕ} {x y z : Fin (n + 1) → Fin 2
   have hsw := hP.card_add_rank_eq_two_mul_sup_grade_add_one
     ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part_mem.2
       (mem_univ (Fin.init (binaryAlternate x y z))))
-  have hgz := Pi.grade_eq_init_add_last z
-  have hgy := Pi.grade_eq_init_add_last y
-  have hgx := Pi.grade_eq_init_add_last x
-  have hgw := Pi.grade_eq_init_add_last (binaryAlternate x y z)
-  simp only [Fin.grade_eq_val] at hgz hgy hgx hgw
   have hw := grade_binaryAlternate hxy hyz
-  have hzsup := le_sup (f := grade ℕ)
-    ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).mem_part_self.2 (mem_univ (Fin.init z)))
-  rw [hz] at hzsup
+  simp only [Pi.grade_eq_init_add_last, Fin.grade_eq_val] at hxyg hyzg hw
   simp only [Finpartition.hookIndex_apply, hz, hwlast] at hj hcx hcw
   rw [hwinit] at hsw hcw
-  rw [hwinit, hwlast] at hgw
-  rw [hxl, hyl] at hgx hcx hj hcw hgw
-  rw [hyl] at hgy
+  rw [hwinit, hwlast] at hw
+  rw [hxl, hyl] at hxyg hcx hj hcw hw
+  rw [hyl] at hyzg
   have := (z (Fin.last n)).isLt
   omega
 
@@ -99,14 +94,13 @@ private theorem binary_hansel_corner {n : ℕ} {x y z : Fin (n + 1) → Fin 2}
       (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x))
     (hz : (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init z) =
       (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x))
+    (hzsup : grade ℕ (Fin.init z) ≤
+      ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x)).sup (grade ℕ))
     (hxl : (x (Fin.last n) : ℕ) = 0) (hyl : (y (Fin.last n) : ℕ) = 0)
     (hzl : (z (Fin.last n) : ℕ) = 1) :
     #((deBruijnTengbergenKruyswijk (n + 1) fun _ ↦ 1).part (binaryAlternate x y z)) + 2 =
       #((deBruijnTengbergenKruyswijk (n + 1) fun _ ↦ 1).part x) := by
-  have hgz := Pi.grade_eq_init_add_last z
-  have hgy := Pi.grade_eq_init_add_last y
-  have hgx := Pi.grade_eq_init_add_last x
-  simp only [Fin.grade_eq_val] at hgz hgy hgx
+  simp only [Pi.grade_eq_init_add_last, Fin.grade_eq_val] at hxyg hyzg
   have hyz' : Fin.init y = Fin.init z :=
     (isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk n fun _ ↦ 1).injOn_grade
       ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part_mem.2 (mem_univ (Fin.init x)))
@@ -121,9 +115,6 @@ private theorem binary_hansel_corner {n : ℕ} {x y z : Fin (n + 1) → Fin 2}
     simp [binaryAlternate, hne, hzl]
   have hcx := card_part_deBruijnTengbergenKruyswijk_succ (t := fun _ ↦ 1) x
   have hcw := card_part_deBruijnTengbergenKruyswijk_succ (t := fun _ ↦ 1) (binaryAlternate x y z)
-  have hzsup := le_sup (f := grade ℕ)
-    ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).mem_part_self.2 (mem_univ (Fin.init z)))
-  rw [hz] at hzsup
   simp only [Finpartition.hookIndex_apply, hxl, hwinit, hwlast] at hcx hcw
   omega
 
@@ -132,8 +123,8 @@ private theorem binary_triple_first_last_eq {n : ℕ} {x y z : Fin (n + 1) → F
     (hxyg : grade ℕ y = grade ℕ x + 1) (hyzg : grade ℕ z = grade ℕ y + 1)
     (hy : (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init y) =
       (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x))
-    (hz : (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init z) =
-      (deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x))
+    (hzsup : grade ℕ (Fin.init z) ≤
+      ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (Fin.init x)).sup (grade ℕ))
     (hj : (deBruijnTengbergenKruyswijk n fun _ ↦ 1).hookIndex
         (Fin.init y, y (Fin.last n)) =
       (deBruijnTengbergenKruyswijk n fun _ ↦ 1).hookIndex (Fin.init x, x (Fin.last n))) :
@@ -144,13 +135,7 @@ private theorem binary_triple_first_last_eq {n : ℕ} {x y z : Fin (n + 1) → F
   have := (x (Fin.last n)).isLt
   have := (y (Fin.last n)).isLt
   have := (z (Fin.last n)).isLt
-  have hgz := Pi.grade_eq_init_add_last z
-  have hgy := Pi.grade_eq_init_add_last y
-  have hgx := Pi.grade_eq_init_add_last x
-  simp only [Fin.grade_eq_val] at hgz hgy hgx
-  have hzsup := le_sup (f := grade ℕ)
-    ((deBruijnTengbergenKruyswijk n fun _ ↦ 1).mem_part_self.2 (mem_univ (Fin.init z)))
-  rw [hz] at hzsup
+  simp only [Pi.grade_eq_init_add_last, Fin.grade_eq_val] at hxyg hyzg
   simp only [Finpartition.hookIndex_apply, hy] at hj
   omega
 
@@ -173,16 +158,17 @@ private theorem binary_hansel (n : ℕ) {x y z : Fin n → Fin 2}
       Finpartition.mem_part_hookDecomposition] at hym hzm
     obtain ⟨hy', hjy⟩ := hym
     obtain ⟨hz', hjz⟩ := hzm
-    have hxl := binary_triple_first_last_eq hxy hyz hxyg hyzg hy' hz' hjy
+    have hzsup := le_sup (f := grade ℕ) (hz' ▸
+      (deBruijnTengbergenKruyswijk n fun _ ↦ 1).mem_part_self.2 (mem_univ (Fin.init z)))
+    have hxl := binary_triple_first_last_eq hxy hyz hxyg hyzg hy' hzsup hjy
     by_cases hyl : y (Fin.last n) = z (Fin.last n)
-    · have hgy := Pi.grade_eq_init_add_last y
-      have hgx := Pi.grade_eq_init_add_last x
-      have hgz := Pi.grade_eq_init_add_last z
-      simp only [Fin.grade_eq_val] at hgy hgx hgz
-      have hi := ih (x := Fin.init x) (y := Fin.init y) (z := Fin.init z)
+    · have hi := ih (x := Fin.init x) (y := Fin.init y) (z := Fin.init z)
         (fun i ↦ hxy i.castSucc) (fun i ↦ hyz i.castSucc)
-        (by rw [hxl] at hgx; omega) (by rw [hyl] at hgy; omega) hy' hz'
-      exact binary_hansel_same_last hxy hyz hxyg hyzg hxl hyl hz' hjz hi
+        (by simpa only [Pi.grade_eq_init_add_last, hxl, add_right_comm _ _ 1,
+          Nat.add_right_cancel_iff] using hxyg)
+        (by simpa only [Pi.grade_eq_init_add_last, hyl, add_right_comm _ _ 1,
+          Nat.add_right_cancel_iff] using hyzg) hy' hz'
+      exact binary_hansel_same_last hxy hyz hxyg hyzg hxl hyl hz' hjz hzsup hi
     · have := Fin.le_iff_val_le_val.1 (hyz (Fin.last n))
       have := (y (Fin.last n)).isLt
       have := (z (Fin.last n)).isLt
@@ -191,7 +177,7 @@ private theorem binary_hansel (n : ℕ) {x y z : Fin n → Fin 2}
       have hyl0 : (y (Fin.last n) : ℕ) = 0 := by omega
       have hxl0 : (x (Fin.last n) : ℕ) = 0 := by rw [hxl, hyl0]
       have hzl1 : (z (Fin.last n) : ℕ) = 1 := by omega
-      exact binary_hansel_corner hxyg hyzg hy' hz' hxl0 hyl0 hzl1
+      exact binary_hansel_corner hxyg hyzg hy' hz' hzsup hxl0 hyl0 hzl1
 
 /-- **Hansel's complement property.** For three consecutive elements `A ⋖ B ⋖ C` of a part
 of the fixed Boolean decomposition, the alternate middle subset `A ∪ (C \ B)` lies in a part
