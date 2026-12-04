@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
-import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
@@ -22,7 +21,8 @@ us recover its projection onto the input coordinates.
 This file gives the graph predicate its basic API.  It proves restriction, congruence, and
 piecewise-gluing laws and shows that polynomial maps, affine maps on finite-dimensional coordinate
 spaces (`AffineMap.isSemialgebraicOn`, `AffineMap.isSemialgebraicMap`,
-`TauCeti.IsSemialgebraic.preimage_affineMap`, `AffineMap.isSemialgebraic_pos`), coordinatewise
+`TauCeti.IsSemialgebraic.preimage_affineMap`, `TauCeti.IsSemialgebraic.image_affineEquiv`,
+`AffineMap.isSemialgebraic_pos`), coordinatewise
 rational maps over a linearly ordered field (`TauCeti.isSemialgebraicOn_eval_div`,
 `TauCeti.isSemialgebraicMap_eval_div`), and more generally functions whose graph over a
 semialgebraic domain is cut out by polynomial equations
@@ -298,6 +298,14 @@ theorem IsSemialgebraic.preimage_affineMap [Finite σ] {s : Set (τ → R)}
   have hfun : (A : (σ → R) → τ → R) = fun x i => eval x (p i) := funext hp
   rw [hfun]
   exact hs.preimage_eval p
+
+/-- The image of a semialgebraic set under an affine equivalence of finite-dimensional coordinate
+spaces is semialgebraic, without assuming projection closure. -/
+theorem IsSemialgebraic.image_affineEquiv [Finite τ] {s : Set (σ → R)}
+    (hs : IsSemialgebraic s) (e : (σ → R) ≃ᵃ[R] (τ → R)) :
+    IsSemialgebraic (e '' s) := by
+  rw [← e.preimage_symm, ← e.symm.coe_toAffineMap]
+  exact hs.preimage_affineMap e.symm.toAffineMap
 
 /-- Strict scalar affine positivity conditions on `σ → R` (`Finite σ`) cut out semialgebraic open
 half-spaces. -/

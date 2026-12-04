@@ -65,10 +65,10 @@ private theorem chartField_extendTrans_apply (hψ : ψ ∈ IsManifold.maximalAtl
   let ψE := ψ.extendTrans I (Homeomorph.refl E)
   have hy' : y ∈ ψE.source := by simpa [ψE] using hy
   have hψd := ((ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
+    contDiff_id.contDiffOn).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
   have hψs := ((ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt
-      (by simp)
+    contDiff_id.contDiffOn).contMDiffAt
+      (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt (by simp)
   have hm : mvfderiv I ψE y = mvfderiv I (ψ.extend I) y := by rw [ψ.coe_extendTrans_refl I]
   have h := (J.chartField_apply_mvfderiv φ ψE z hy' hψd hψs w).symm
   rwa [hm] at h

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 
 /-!
 # Dynamic parabolics in characteristic zero
@@ -16,8 +16,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 Let `λ : 𝔾ₘ → G` be a cocharacter of a connected affine group of finite type over an
 algebraically closed field of characteristic zero. The Lie algebra of the dynamic parabolic
 `P(λ)` is the sum of the nonnegative weight spaces of `λ`. If `λ` has no negative weights, then
-`Lie P(λ) = Lie G`. Cartier's theorem makes both `G` and `P(λ)` smooth, and a smooth closed
-subgroup of a smooth connected group with the full Lie algebra is the whole group. Hence
+`Lie P(λ) = Lie G`. Cartier's theorem makes `P(λ)` smooth, and a smooth closed subgroup of a
+geometrically connected finite-type group with the full Lie algebra is the whole group. Hence
 `P(λ) = G`.
 
 ## Main declarations
@@ -52,15 +52,10 @@ theorem parabolicDefiningHopfIdeal_eq_bot_of_adjointWeightSpace_neg_eq_bot
         (Multiplicative.ofAdd n) = ⊥) :
     parabolicDefiningHopfIdeal l = ⊥ := by
   set π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l
-  -- Cartier's theorem makes the group and its dynamic parabolic smooth.
-  have : Algebra.Smooth k H :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj)
-  have : Algebra.Smooth k (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
-      (CommHopfAlgCat.quotient H.obj (parabolicDefiningHopfIdeal l)))
   -- The weight decomposition was stated with classical decidable equality on the characters.
   let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top
+  apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero
+    ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance)
   apply LieSubalgebra.toSubmodule_injective
   rw [lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule,
     LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, eq_top_iff,

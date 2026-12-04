@@ -84,7 +84,10 @@ on `J`, and so defines the first Chern number of `σ` on spheres.
   not depend on the tame almost complex structure
   (`TauCeti.SmoothTwoForm.Tames.torusClutchingNumber_eq`), and it vanishes on every map of the
   torus when an anti-symplectic diffeomorphism is homotopic to the identity
-  (`TauCeti.SmoothTwoForm.Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg`). Its vanishing,
+  (`TauCeti.SmoothTwoForm.Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg`). So it defines
+  the first Chern number of `σ` on tori (`TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber`),
+  which on a sphere is the first Chern number of its class
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_firstChernHom`). Its vanishing,
   together with that of the symplectic area of tori, is symplectic atoroidality.
 
 The first Chern number on spheres and the symplectic area of spheres
@@ -97,6 +100,8 @@ with a cohomological first Chern class is made.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom`: the first Chern number
   `π₂(M, x) → ℤ` of a fiberwise nondegenerate two-form.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber`: the first Chern number of a
+  fiberwise nondegenerate two-form on a map of the torus.
 
 ## Main results
 
@@ -118,6 +123,10 @@ with a cohomological first Chern class is made.
 * `TauCeti.SmoothTwoForm.Tames.torusClutchingNumber_eq`,
   `TauCeti.SmoothTwoForm.Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg`: the same for the
   clutching numbers of maps of the torus.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_torusClutchingNumber`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_firstChernHom`: the first Chern number
+  of a torus is its clutching number for any tame almost complex structure, and on spheres it is
+  the first Chern number of their classes.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_eq_clutchingNumberHom_tangentSpace`: on a
   complex manifold, for a two-form taming the complex structure, it is the clutching number
   homomorphism of the holomorphic tangent bundle.
@@ -551,3 +560,62 @@ theorem Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg (hJ : σ.Tames J)
   omega
 
 end TauCeti.SmoothTwoForm
+
+/-! ### The first Chern number of a torus -/
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] {σ : SmoothTwoForm I M}
+  {J : SmoothAlmostComplexStructure I M}
+  (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+
+/-- The **first Chern number of a torus** `c₁(u^* TM)[T²]` for a fiberwise nondegenerate two-form
+`σ` on a Hausdorff σ-compact manifold: the torus clutching number of the tangent bundle along a map
+`u` of the square agreeing on opposite edges, made a complex vector bundle by an almost complex
+structure compatible with `σ`. It does not depend on that structure, nor on the complex model fibre
+(`TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_torusClutchingNumber`). On a sphere it
+is the first Chern number of its class in `π₂(M, x)`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_firstChernHom`). On a map of the
+square that is not a map of the torus it is `0`. -/
+def torusChernNumber (h : σ.IsNondegenerate) (u : C(Fin 2 → unitInterval, M)) : ℤ :=
+  haveI : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
+  torusClutchingNumber (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))
+    ((exists_compatible h).choose.toContMDiff ⊤).toContinuousComplexStructure.Fiber u
+
+/-- **The first Chern number of a torus from any tame almost complex structure.** It is the torus
+clutching number of the tangent bundle `(TM, J)`, for every almost complex structure `J` tamed by
+`σ`, every complex model fibre `G` and every smoothness level `n` at which `J` is regarded. -/
+theorem torusChernNumber_eq_torusClutchingNumber (h : σ.IsNondegenerate) (hJ : σ.Tames J)
+    (n : ℕ∞) (u : C(Fin 2 → unitInterval, M)) :
+    h.torusChernNumber u =
+      torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u := by
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
+  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
+  · exact Tames.torusClutchingNumber_eq G (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hJ
+      (exists_compatible h).choose_spec.tames n ⊤ u hu.1 hu.2
+  · rw [torusChernNumber, torusClutchingNumber_eq_zero_of_not_periodic hu,
+      torusClutchingNumber_eq_zero_of_not_periodic hu]
+
+/-- The first Chern number of a map of the square that does not agree on opposite edges, and so is
+not a map of the torus, is `0`. -/
+theorem torusChernNumber_eq_zero_of_not_periodic (h : σ.IsNondegenerate)
+    {u : C(Fin 2 → unitInterval, M)}
+    (hu : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
+    h.torusChernNumber u = 0 := by
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
+  exact torusClutchingNumber_eq_zero_of_not_periodic hu
+
+/-- **Comparison with spheres.** A sphere `p` based at `x` is a map of the torus, and its first
+Chern number as a torus is the first Chern number of its class in `π₂(M, x)`. -/
+theorem torusChernNumber_eq_firstChernHom (h : σ.IsNondegenerate) {x : M} (p : Ω^ (Fin 2) M x) :
+    h.torusChernNumber p.val = h.firstChernHom x (Additive.ofMul (Quotient.mk _ p)) := by
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace x⟩
+  obtain ⟨J, hJ⟩ := exists_compatible h
+  rw [torusChernNumber_eq_torusClutchingNumber (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) h
+      hJ.tames ⊤, torusClutchingNumber_eq_clutchingNumber,
+    firstChernHom_apply_mk (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) h hJ.tames ⊤]
+
+end TauCeti.SmoothTwoForm.IsNondegenerate

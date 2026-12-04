@@ -137,8 +137,12 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   direct sum are the product of the invariants.
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
-* `Representation.map_subtype_invariants_subrepresentation`: the invariants of the restriction to
-  a `G`-stable submodule `W` are `ρ.invariants ⊓ W`.
+* `Representation.map_subtype_invariants_subrepresentation`,
+  `Representation.map_subtype_invariants_toRepresentation`: the invariants of the restriction to a
+  `G`-stable submodule `W` (or a `Subrepresentation` `S`) are `ρ.invariants ⊓ W` (or
+  `ρ.invariants ⊓ S.toSubmodule`); after restricting along `φ : H →* G`
+  (`Representation.map_subtype_invariants_toRepresentation_comp`), they are
+  `(ρ.comp φ).invariants ⊓ S.toSubmodule`.
 * `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
   which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
   `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
@@ -371,6 +375,28 @@ theorem map_subtype_invariants_subrepresentation :
   refine ⟨?_, fun hv ↦ ⟨⟨v, hv.2⟩, (ρ.mem_invariants_subrepresentation hW).2 hv.1, rfl⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨(ρ.mem_invariants_subrepresentation hW).1 hx, x.property⟩
+
+variable {ρ} in
+/-- The invariants of `S.toRepresentation` for a subrepresentation `S` are, as a subspace of `V`,
+the invariant vectors of `ρ` lying in `S`. -/
+theorem map_subtype_invariants_toRepresentation (S : Subrepresentation ρ) :
+    S.toRepresentation.invariants.map S.toSubmodule.subtype = ρ.invariants ⊓ S.toSubmodule := by
+  have h : S.toRepresentation =
+      ρ.subrepresentation S.toSubmodule (fun g _ hv ↦ S.apply_mem_toSubmodule g hv) := by
+    ext g x
+    simp
+  rw [h]
+  exact ρ.map_subtype_invariants_subrepresentation _
+
+variable {ρ} in
+/-- The invariants of `S.toRepresentation.comp φ` for a subrepresentation `S` and a group
+homomorphism `φ` are, as a subspace of `V`, the invariant vectors of `ρ.comp φ` lying in `S`. -/
+theorem map_subtype_invariants_toRepresentation_comp {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    (invariants (S.toRepresentation.comp φ)).map S.toSubmodule.subtype =
+      invariants (ρ.comp φ) ⊓ S.toSubmodule := by
+  rw [← Subrepresentation.toRepresentation_res]
+  exact map_subtype_invariants_toRepresentation (S.res φ)
 
 /-- The invariants `V^G` as a subrepresentation. -/
 noncomputable def invariantsSubrepresentation : Subrepresentation ρ where
