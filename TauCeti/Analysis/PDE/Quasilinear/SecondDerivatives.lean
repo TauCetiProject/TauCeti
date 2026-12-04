@@ -8,12 +8,14 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Bounded
@@ -161,10 +163,6 @@ private theorem exists_holderOnWith_and_lipschitzWith_truncation (hα1 : α ≤ 
         (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) (closedBall x₀ ε)) ∧
       ∀ x ∈ closedBall x₀ ε, LipschitzWith L
         fun s => matrixBilinearForm (A x (max (-M) (min M s))) := by
-  have hcK : ∀ s, max (-M) (min M s) ∈ Icc (-M) M := fun s =>
-    ⟨le_max_left _ _, max_le (by linarith) (min_le_left M s)⟩
-  have hcLip : LipschitzWith 1 fun s => max (-M) (min M s) :=
-    (LipschitzWith.id.const_min M).const_max (-M)
   choose L hL using fun i j => ContDiffOn.exists_lipschitzOnWith
     ((hAC i j).mono (prod_mono hεΩ (subset_univ (Icc (-M) M)))) one_ne_zero
     ((convex_closedBall x₀ ε).prod (convex_Icc _ _))
@@ -173,10 +171,10 @@ private theorem exists_holderOnWith_and_lipschitzWith_truncation (hα1 : α ≤ 
     ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem isBounded_closedBall hx hy⟩
   refine ⟨_, _, fun s => holderOnWith_matrixBilinearForm_of_forall fun i j =>
       ((hL i j).comp (LipschitzWith.prodMk_right _).lipschitzOnWith
-        fun _ hx => ⟨hx, hcK s⟩).holderOnWith.of_le hD hα1,
-    fun x hx => lipschitzWith_matrixBilinearForm_of_forall fun i j => lipschitzOnWith_univ.1
-      ((hL i j).comp ((LipschitzWith.prodMk_left x).comp hcLip).lipschitzOnWith
-        fun s _ => ⟨hx, hcK s⟩)⟩
+        fun _ hx => ⟨hx, max_neg_min_mem_Icc hM0 s⟩).holderOnWith.of_le hD hα1,
+    fun x hx => lipschitzWith_matrixBilinearForm_of_forall fun i j =>
+      ((hL i j).comp (LipschitzWith.prodMk_left x).lipschitzOnWith
+        fun _ hs => ⟨hx, hs⟩).lipschitzWith_comp_max_min (neg_le_self hM0)⟩
 
 /-- **The gradient is `α`-Hölder near each point.** Near every point of `Ω`, the precise
 representative of the gradient of a weak solution is `α`-Hölder. On a ball whose closure lies in

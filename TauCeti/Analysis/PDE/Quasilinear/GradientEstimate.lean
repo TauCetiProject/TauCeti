@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Holder.Superposition
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
@@ -54,9 +54,10 @@ a maximum principle.
 ## The argument
 
 Outside `[-M, M]` the coefficient is replaced by `A(x, max (-M) (min M s))`, which is uniformly
-elliptic, `α`-Hölder in `x` and Lipschitz in `s` for every `s`, and gives the same equation since
-`|u| ≤ M`. Every constant below is chosen before the coefficient, which is what makes the estimate
-uniform.
+elliptic, `α`-Hölder in `x` and Lipschitz in `s` for every `s`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and gives the
+same equation since `|u| ≤ M` (`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`). Every
+constant below is chosen before the coefficient, which is what makes the estimate uniform.
 
 * **De Giorgi up to the boundary.** The global Hölder estimate for quasilinear equations
   (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`), whose exponent `γ₀` and
@@ -100,47 +101,6 @@ namespace PDE
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-! ### Truncating the coefficient outside the range of the solution -/
-
-/-- **Truncation.** If `A(x, s)` is uniformly elliptic, `α`-Hölder in `x ∈ S` with constant `K_x`
-for `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]` with constant `L`, then
-`A(x, max (-M) (min M s))` has these properties for every `s`, and is `L`-Lipschitz in `s` on the
-whole line. -/
-private theorem truncation {S : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
-    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
-    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
-    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
-    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
-      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
-      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) := by
-  have hc : ∀ s, max (-M) (min M s) ∈ Icc (-M) M := fun s =>
-    ⟨le_max_left _ _, max_le (by linarith) (min_le_left M s)⟩
-  have hcL : LipschitzWith 1 fun s => max (-M) (min M s) :=
-    (LipschitzWith.id.const_min M).const_max (-M)
-  refine ⟨fun s => hA _ (hc s), fun s => hAx _ (hc s), fun x hx => ?_⟩
-  simpa [Function.comp_def] using
-    lipschitzOnWith_univ.1 ((hAs x hx).comp hcL.lipschitzOnWith fun s _ => hc s)
-
-/-- If `|u| ≤ M` almost everywhere on `Ω`, then a weak solution of the quasilinear equation with
-coefficient `A(x, u)` is also one with the truncated coefficient `A(x, max (-M) (min M u))`. -/
-private theorem energyFormH1_truncation_eq {u : W1p volume Ω 2}
-    {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {M : ℝ}
-    (huM : ∀ᵐ x ∂volume.restrict Ω, |W1p.value u x| ≤ M)
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
-        (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * φ x)
-    (φ : 𝓓(Ω, ℝ)) :
-    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) 0 0 u
-        (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * φ x := by
-  rw [← hu φ]
-  refine energyFormH1_congr_ae (huM.mono fun x hx => ?_) .rfl .rfl _ _
-  rw [min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
-
 /-! ### De Giorgi up to the boundary, with constants -/
 
 /-- **Shifting the divergence datum by a constant.** On a bounded open set, let `A(x, s)` be
@@ -167,18 +127,8 @@ private theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_su
         ∫ x in Ω, ⟪-(G x - c), W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ ∂volume := by
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  -- The coefficient frozen at `u` is bounded and measurable.
-  have hell := UniformlyEllipticOn.apply_of_forall hA (W1p.value u)
-  have ha : MemLp (fun x => energyIntegrand (A x (W1p.value u x)) 0 0) ⊤ (volume.restrict Ω) :=
-    memLp_energyIntegrand_of_bounds hell.upper_nonneg
-      ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
-        (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
-      aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
-      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
-  have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu
-    (hG.mono_exponent le_top) hf φ
-  rw [W1p.restrictL_self] at h
-  rw [h]
+  rw [energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hA hAm hAc
+    (hG.mono_exponent le_top) hf hu φ]
   congr 1
   have hG2 : MemLp (fun x => -G x) 2 (volume.restrict Ω) := (hG.mono_exponent le_top).neg
   have h1 : Integrable (fun x => ⟪-G x, W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ)
@@ -225,17 +175,11 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
         W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v ∧ HolderOnWith K γ₀ v Ω := by
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
-  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
-  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  have : (0 : ℝ) ≤ n := n.cast_nonneg
-  obtain ⟨γ₀, C₀, hγ₀, hγ₀1, hC₀, hDG⟩ := hΩL.exists_ae_eq_and_holderOnWith_quasilinear
-    (mu := volume) hΩ (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
-    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+  obtain ⟨r, γ₀, C₀, hrq, hγ₀, hγ₀1, hC₀, hDG⟩ :=
+    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam hqn
   set μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))
   set d := diam (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-  obtain ⟨cf, hcf⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) (E := ℝ) hrq.le
+  obtain ⟨cf, hcf⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) (E := ℝ) hrq
   set BG := (μ univ ^ (((n + 3 : ℝ≥0) : ℝ≥0∞).toReal⁻¹) * ENNReal.ofReal (D * d ^ (α : ℝ))).toReal
   refine ⟨γ₀, (C₀ * (cf * D / lam + BG / lam)).toNNReal, hγ₀, by exact_mod_cast hγ₀1,
     fun {u A G f Kx L KG} hA hAx hAs hG hKG hf hfD hu => ?_⟩
@@ -254,7 +198,7 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
   have hGtop : MemLp G ⊤ μ := hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
   have hFtop : MemLp (fun x => -(G x - c)) ⊤ μ := (hGtop.sub (memLp_const c)).neg
   obtain ⟨v, huv, hv⟩ := hDG (u := u) (g := 0) (G := fun _ => 0) (K₀ := 0) (K₁ := 0)
-    (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq.le) (hFtop.mono_exponent le_top)
+    (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq) (hFtop.mono_exponent le_top)
     (by rw [sub_zero]; exact u.property)
     (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_inner_sub_const hΩ hAΩ hAm hAc
       hGtop (hf.mono_exponent hq) hu c)
@@ -419,9 +363,10 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
     le_rfl (min_le_right _ _) hβ hβ1 (le_min hβα hβ1.le) hq hβq hΩ hbdry lam Lam Kx L
     (CL * (C₁.toNNReal + M.toNNReal)) D
   refine ⟨C₂, hC₂, fun {u A G f KG} hA hAx hAs hG hKG hf hfD huD huM hu => ?_⟩
-  obtain ⟨hA', hAx', hAs'⟩ := truncation hM hA hAx hAs
+  obtain ⟨hA', hAx', hAs'⟩ :=
+    uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min hM hA hAx hAs
   -- `u` solves the equation with the coefficient truncated outside `[-M, M]`.
-  have hu' := energyFormH1_truncation_eq huM hu
+  have hu' := fun φ => (energyFormH1_max_neg_min_eq_of_ae_abs_le huM 0 0 _).trans (hu φ)
   -- De Giorgi, then the first Schauder step.
   obtain ⟨v, huv, hv⟩ := hDG hA' hAx' hAs' hG hKG hf hfD hu'
   obtain ⟨w₁, hw₁v, hw₁⟩ := hv.exists_eqOn_holderOnWith_closure hγ₀
@@ -434,7 +379,7 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
   have hvc : ContinuousOn v Ω := hv.continuousOn hγ₀
   have hvae : v =ᵐ[volume.restrict Ω] fun x => max (-M) (min M (v x)) := by
     filter_upwards [huv, huM] with x h1 h2
-    rw [← h1, min_eq_right (abs_le.1 h2).2, max_eq_right (abs_le.1 h2).1]
+    rw [← h1, max_neg_min_eq_self_of_abs_le h2]
   have hvM : EqOn v (fun x => max (-M) (min M (v x))) Ω := Measure.eqOn_open_of_ae_eq hvae
     Ω.isOpen hvc ((continuous_const.max (continuous_const.min continuous_id)).comp_continuousOn hvc)
   -- `v` is `min α 1`-Hölder on `Ω`, by its derivative bound on the Lipschitz domain `Ω`.
@@ -442,7 +387,7 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
     (fun x hx => (hder x hx).differentiableAt)
     (fun x hx => by
       rw [hvM hx, Real.norm_eq_abs, Real.coe_toNNReal _ hM]
-      exact abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩)
+      exact (abs_max_min_le M _).trans_eq (abs_of_nonneg hM))
     (fun x hx => by
       rw [(hder x hx).fderiv, innerSL_apply_norm]
       exact (hsup₁ x (subset_closure hx)).trans (Real.le_coe_toNNReal _))

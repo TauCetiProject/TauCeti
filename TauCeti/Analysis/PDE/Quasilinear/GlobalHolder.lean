@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.Existence
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GeneralData
+import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -43,6 +46,19 @@ uniformly elliptic on `closure Ω`, and on each bounded range of `s` Hölder in 
 `s`, is a Carathéodory coefficient satisfying these hypotheses
 (`TauCeti.PDE.caratheodory_of_holderOnWith`).
 
+Two adapters feed the estimate. On `ℝⁿ⁺¹`, for `f ∈ L^q(Ω)` with `q > n + 1`, it applies with an
+exponent `r ≤ q` (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_quasilinear`). A
+weak solution tested against test functions solves the equation against all of `H¹₀(Ω)`, in the
+form the estimate uses
+(`TauCeti.PDE.energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner`).
+
+Only the values of `A(x, s)` for `s` in the range `[-M, M]` of a solution matter. Truncating the
+coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lipschitz constants on
+that range and makes them hold for every `s`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
+`|u| ≤ M` it does not change the equation
+(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`).
+
 ## The argument
 
 A weak solution `u` solves the linear problem with the frozen coefficient `a(x) = A(x, u(x))`,
@@ -71,7 +87,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Set TopologicalSpace
-open scoped ENNReal NNReal RealInnerProductSpace
+open scoped Distributions ENNReal Gradient NNReal RealInnerProductSpace
 
 namespace Set.IsLipschitzDomain
 
@@ -127,6 +143,51 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
       (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
+
+/-- **The global Hölder estimate for `f ∈ L^q(Ω)` with `q > n + 1`.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded
+Lipschitz domain and `n + 1 < q ≤ ∞`. Then the estimate of
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear` holds with an exponent `r ≤ q` for
+the right-hand side `f`, so that it applies to every `f ∈ L^q(Ω)`, and with the exponent `n + 3`
+for the divergence datum `F`. As there, `α ∈ (0, 1]` and `C > 0` depend only on `Ω`, `λ`, `Λ`, `n`
+and `q`. -/
+theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {n : ℕ}
+    {mu : Measure (EuclideanSpace ℝ (Fin (n + 1)))} [mu.IsAddHaarMeasure]
+    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) (lam Lam : ℝ)
+    {q : ℝ≥0∞} (hqn : (n : ℝ≥0∞) + 1 < q) :
+    ∃ (r α : ℝ≥0) (C : ℝ), (r : ℝ≥0∞) ≤ q ∧ 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧
+      ∀ {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+        {F : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₀ K₁ : ℝ≥0},
+        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
+          lam Lam) →
+        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
+        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
+        MemLp f r (mu.restrict Omega) →
+        MemLp F ((n + 3 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega) →
+        u - g ∈ w1p0Submodule mu Omega 2 →
+        (∀ φ : W1p0 mu Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
+              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
+        W1p.value g =ᵐ[mu.restrict Omega] G →
+        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →
+        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) →
+        ∃ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+          HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+              (eLpNorm F ((n + 3 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega)).toReal / lam + K₀ +
+                K₁)).toNNReal α v Omega := by
+  obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
+  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
+  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
+  have : (0 : ℝ) ≤ n := n.cast_nonneg
+  obtain ⟨α, C, hα, hα1, hC, H⟩ := hΩ.exists_ae_eq_and_holderOnWith_quasilinear (mu := mu) hb
+    (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
+    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
+    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+  exact ⟨r, α, C, hrq.le, hα, hα1, hC, H⟩
 
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems.** Let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain, let `r > 1` with `r > (n + 1)/2`, and let `q > 2` with
@@ -231,5 +292,68 @@ theorem caratheodory_of_holderOnWith {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (
   obtain ⟨L, hL⟩ := hAs (|s| + 1)
   exact (hL x (subset_closure hx)).continuousOn.continuousAt
     (Icc_mem_nhds (by linarith [neg_abs_le s]) (by linarith [le_abs_self s]))
+
+/-- **The weak form against `H¹₀(Ω)`.** Let `A(x, s)` be a Carathéodory coefficient on `Ω` with
+every `A(·, s)` uniformly elliptic with constants `λ, Λ`, and let `G, f ∈ L²(Ω)`. If `u ∈ H¹(Ω)`
+solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` against test functions, then it solves it against every
+`φ ∈ H¹₀(Ω)`, in the form `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨-G, ∇φ⟩` of the global Hölder
+estimate `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`. -/
+theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {Ω : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Ω))
+    (hAc : ∀ᵐ x ∂mu.restrict Ω, Continuous (A x)) {u : W1p mu Ω 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
+    (hG : MemLp G 2 (mu.restrict Ω)) (hf : MemLp f 2 (mu.restrict Ω))
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+        (W1p.ofTestFunctionₗ mu Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫ ∂mu + ∫ x in Ω, f x * φ x ∂mu)
+    (φ : W1p0 mu Ω 2) :
+    energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Ω 2) =
+      ∫ x in Ω, f x * W1p.value (φ : W1p mu Ω 2) x ∂mu -
+        ∫ x in Ω, ⟪-G x, W1p.gradient (φ : W1p mu Ω 2) x⟫ ∂mu := by
+  -- The coefficient frozen at `u` is bounded and measurable.
+  have hell := UniformlyEllipticOn.apply_of_forall hA (W1p.value u)
+  have ha : MemLp (fun x => energyIntegrand (A x (W1p.value u x)) 0 0) ⊤ (mu.restrict Ω) :=
+    memLp_energyIntegrand_of_bounds hell.upper_nonneg
+      ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
+        (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
+      aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
+      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
+  simpa only [W1p.restrictL_self] using
+    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu hG hf φ
+
+/-! ### Truncating the coefficient outside a bounded range -/
+
+/-- **Truncating the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
+constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
+`s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
+every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {S : Set (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ}
+    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
+    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
+    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
+      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
+      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
+  ⟨fun s => hA _ (max_neg_min_mem_Icc hM s), fun s => hAx _ (max_neg_min_mem_Icc hM s),
+    fun x hx => (hAs x hx).lipschitzWith_comp_max_min (neg_le_self hM)⟩
+
+/-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
+`u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
+these coefficients is a weak solution with the other. -/
+theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {u : W1p mu Ω 2} {M : ℝ}
+    (huM : ∀ᵐ x ∂mu.restrict Ω, |W1p.value u x| ≤ M) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
+    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
+      energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
+    u v
 
 end TauCeti.PDE

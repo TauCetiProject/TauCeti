@@ -34,7 +34,9 @@ locally Lipschitz on that set.
 
 `LipschitzOnWith.closure_of_continuousWithinAt` extends a Lipschitz bound to the closure when
 continuity is supplied only at the added points. `LipschitzOnWith.Icc_of_Ico` specializes this
-to a half-open real interval. `LipschitzOnWith.edist_apply_min_le` controls a backward time clamp.
+to a half-open real interval. `LipschitzOnWith.edist_apply_min_le` controls a backward time clamp,
+and `LipschitzOnWith.lipschitzWith_comp_max_min` makes a map Lipschitz on `[a, b]` Lipschitz on the
+whole line after clamping to `[a, b]`.
 
 The declaration `TauCeti.lipschitzWith_toReal_edist` and its proof follow
 [Mathlib pull request #41839](https://github.com/leanprover-community/mathlib4/pull/41839),
@@ -116,6 +118,15 @@ theorem LipschitzOnWith.edist_apply_min_le {Y : Type*} [PseudoEMetricSpace Y]
     rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hat),
       abs_of_nonpos (sub_nonpos.mpr hab)]
     linarith
+
+/-- A map Lipschitz on `[a, b]`, composed with the clamp `x ↦ max a (min b x)` to `[a, b]`, is
+Lipschitz on the whole line with the same constant. -/
+theorem LipschitzOnWith.lipschitzWith_comp_max_min {Y : Type*} [PseudoEMetricSpace Y]
+    {f : ℝ → Y} {a b : ℝ} {L : ℝ≥0} (hf : LipschitzOnWith L f (Icc a b)) (hab : a ≤ b) :
+    LipschitzWith L fun x => f (max a (min b x)) := by
+  simpa [Function.comp_def] using lipschitzOnWith_univ.1
+    (hf.comp ((LipschitzWith.id.const_min b).const_max a).lipschitzOnWith
+      fun x _ => ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩)
 
 /-- The inclusion of a subset into a larger subset is `1`-Lipschitz. -/
 protected theorem LipschitzWith.inclusion {α : Type*} [PseudoEMetricSpace α] {s t : Set α}
