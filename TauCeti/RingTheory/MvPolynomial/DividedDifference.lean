@@ -184,9 +184,8 @@ theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :
     have he : m 0 = 1 + r + (m 0 - 1 - r) := by
       have := Finset.mem_range.mp hr
       omega
-    have hepow := congrArg (fun n ↦ (C a : MvPolynomial (Fin 3) R) ^ n) he
-    rw [pow_add, pow_add, pow_one] at hepow
-    rw [hepow]
+    nth_rw 1 [he]
+    rw [pow_add, pow_add, pow_one]
     ring
 
 section CommRing

@@ -128,29 +128,19 @@ theorem Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
   · simp [Q_of_cartan_eq_zero _ h hz, (edgeDegree_eq_zero_iff A h).2 hz,
       C_mul, mul_assoc]
   rw [Q_of_cartan_ne_zero _ h hz, Q_of_cartan_ne_zero _ h hz]
-  simp only [MvPolynomial.rescale_eq_aeval, map_add, map_mul, map_pow, map_sum, aeval_C,
-    algebraMap_eq, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    rescale_t, rescale_s, Units.val_mul, Units.val_pow_eq_pow_val, mul_pow, map_mul, map_pow]
-  simp only [Finset.mul_sum, mul_add]
+  simp [rescale_t, rescale_s, map_add, map_mul, map_pow, map_sum,
+    algHom_C, rescale_X, mul_pow, Finset.mul_sum, mul_add]
+  ring_nf
   congr 1
-  · congr 1
-    · ring
-    · apply Finset.sum_congr rfl
-      intro p _
-      apply Finset.sum_congr rfl
-      intro q _
-      ring
-  · ring
+  exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
 
 /-- Rescaling the new dot coordinates recovers the required multiple of `Q`.
 This is the quadratic-relation identity for changing KLR generators. -/
-theorem rescale_Q (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
+theorem mvPolynomialRescale_Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
     {i j : I} (h : i ≠ j) :
     MvPolynomial.rescale ![(μ i : k), (μ j : k)] ((P.rescale μ κ).Q i j) =
       C ((κ i j h : k) * (κ j i h.symm : k)) * P.Q i j := by
-  rw [Q_rescale P μ κ h, map_mul, MvPolynomial.rescale_eq_aeval, aeval_C,
-    algebraMap_eq]
-  rw [← MvPolynomial.rescale_eq_aeval]
+  rw [Q_rescale P μ κ h, map_mul, algHom_C]
   congr 1
   apply MvPolynomial.rescale_rescale_of_mul_eq_one
   intro r
@@ -170,13 +160,12 @@ theorem braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → 
 
 /-- The braid-relation identity in the new dot coordinates, with the necessary
 inverse scale of the outside colour. -/
-theorem rescale_braidPolynomial (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
+theorem mvPolynomialRescale_braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
     {i j : I} (h : i ≠ j) :
     MvPolynomial.rescale ![(μ i : k), (μ i : k), (μ j : k)]
         ((P.rescale μ κ).braidPolynomial i j) =
       C ((κ i j h : k) * (κ j i h.symm : k) * ↑((μ i)⁻¹)) * P.braidPolynomial i j := by
-  rw [braidPolynomial_rescale P μ κ h, map_mul, MvPolynomial.rescale_eq_aeval,
-    aeval_C, algebraMap_eq, ← MvPolynomial.rescale_eq_aeval]
+  rw [braidPolynomial_rescale P μ κ h, map_mul, algHom_C]
   congr 1
   apply MvPolynomial.rescale_rescale_of_mul_eq_one
   intro r
