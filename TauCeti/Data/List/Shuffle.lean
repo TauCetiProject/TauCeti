@@ -96,8 +96,7 @@ theorem length_shuffles (u v : List α) :
   | case2 a u => simp
   | case3 a u b v ih₁ ih₂ =>
     simp only [shuffles_cons_cons, length_append, length_map, ih₁, ih₂, length_cons]
-    rw [show u.length + 1 + (v.length + 1) = u.length + (v.length + 1) + 1 by omega,
-      Nat.choose_succ_succ, show u.length + 1 + v.length = u.length + (v.length + 1) by omega]
+    grind
 
 /-- The shuffle product is commutative, with multiplicities: `u sh v` and `v sh u` agree up to
 order. -/

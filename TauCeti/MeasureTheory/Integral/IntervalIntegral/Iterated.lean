@@ -215,11 +215,16 @@ theorem iteratedIntegral_mul (hκ : ∀ c, ContinuousOn (κ c) (uIcc a b)) (u v 
       ((List.shuffles u v).map (iteratedIntegral κ a b)).sum := by
   -- Composing with the projection onto `[[a, b]]` extends the kernels continuously to `ℝ`
   -- without changing the iterated integrals.
+  -- `uIcc a b` is by definition `Icc (a ⊓ b) (a ⊔ b)`, the codomain of `projIcc`.
+  have huIcc : uIcc a b = Icc (a ⊓ b) (a ⊔ b) := rfl
   let κ' c t := κ c (projIcc (a ⊓ b) (a ⊔ b) inf_le_sup t)
   have hκ' : iteratedIntegral κ a b = iteratedIntegral κ' a b :=
-    funext <| iteratedIntegral_congr fun c t ht ↦ by simp [κ', projIcc_of_mem _ ht]
+    funext <| iteratedIntegral_congr fun c t ht ↦ by
+      rw [huIcc] at ht
+      simp [κ', projIcc_of_mem _ ht]
   rw [hκ']
   exact iteratedIntegral_mul_of_continuous (fun c ↦ (hκ c).comp_continuous
-    (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ (projIcc _ _ _ t).property) u v
+    (continuous_subtypeVal.comp continuous_projIcc)
+    fun t ↦ huIcc.symm ▸ (projIcc _ _ _ t).property) u v
 
 end TauCeti
