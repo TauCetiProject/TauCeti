@@ -53,14 +53,9 @@ theorem prod_map_eq_zero_of_not_isReduced {ω : List B} (hω : ¬cs.IsReduced ω
     · have hd : cs.IsLeftDescent (cs.wordProd ω) i := by
         by_contra hn
         exact hω (cs.isReduced_cons_of_not_isLeftDescent hn hred rfl)
-      obtain ⟨τ, hτ, hprod⟩ := cs.exists_isReduced (cs.simple i * cs.wordProd ω)
-      have hcons : cs.IsReduced (i :: τ) :=
-        cs.isReduced_cons_of_isLeftDescent hd hτ hprod.symm
-      have heq : cs.wordProd ω = cs.wordProd (i :: τ) := by
-        rw [cs.wordProd_cons, ← hprod, cs.simple_mul_simple_cancel_left]
-      have hev := TauCeti.matsumoto cs f hbraid hred hcons heq
-      simp only [List.map_cons, List.prod_cons] at hev ⊢
-      rw [hev, ← mul_assoc, hself, zero_mul]
+      obtain ⟨τ, _, h⟩ := cs.exists_isReduced_prod_map_eq_mul_of_isLeftDescent f hbraid hred hd
+      simp only [List.map_cons, List.prod_cons]
+      rw [h, ← mul_assoc, hself, zero_mul]
     · simp [ih hred]
 
 /-- If a family indexed by a Coxeter group agrees with evaluation on reduced words, its
