@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreser
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.Order.Filter.SmallSets
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-public import TauCeti.MeasureTheory.Integral.Bochner.OperatorFamily
+public import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
