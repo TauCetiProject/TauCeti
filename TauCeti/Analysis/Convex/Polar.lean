@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Concept
 
 /-!
 # One-sided convex polars
 
 For a real bilinear pairing `B`, `convexPolar B C` consists of points `y` satisfying
 `B x y ≤ 1` for all `x ∈ C`, with no absolute value. The module gives membership, empty-set,
-and inclusion rules for this polar. The input need not satisfy `Convex ℝ C`.
+and inclusion rules for this specialization of `upperPolar`. The input need not satisfy
+`Convex ℝ C`.
 -/
 
 public section
@@ -25,25 +27,22 @@ variable {E F : Type*} [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Modul
 /-- The one-sided polar of `C` under `B` consists of all `y` for which `B x y ≤ 1`
 for every `x ∈ C` (Borwein–Lewis, §4.1). -/
 def convexPolar (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E) : Set F :=
-  {y | ∀ x ∈ C, B x y ≤ 1}
+  upperPolar (fun x y ↦ B x y ≤ 1) C
 
-variable {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {C D : Set E} {y : F}
+variable {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {C : Set E} {y : F}
 
 /-- Membership in `convexPolar B C` is the pointwise upper bound on the pairing over `C`. -/
 @[simp]
 theorem mem_convexPolar : y ∈ convexPolar B C ↔ ∀ x ∈ C, B x y ≤ 1 :=
-  Iff.rfl
+  mem_upperPolar_iff
 
 /-- The one-sided polar of the empty set is the whole space. -/
 @[simp]
-theorem convexPolar_empty (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) : convexPolar B ∅ = Set.univ := by
-  ext y
-  simp
+theorem convexPolar_empty (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) : convexPolar B ∅ = Set.univ :=
+  upperPolar_empty _
 
 /-- Taking the one-sided polar reverses set inclusion. -/
-theorem convexPolar_antitone (h : C ⊆ D) : convexPolar B D ⊆ convexPolar B C := by
-  intro y hy
-  have hD : ∀ x ∈ D, B x y ≤ 1 := mem_convexPolar.mp hy
-  exact mem_convexPolar.mpr fun x hx ↦ hD x (h hx)
+theorem convexPolar_antitone : Antitone (convexPolar B) :=
+  upperPolar_anti _
 
 end TauCeti
