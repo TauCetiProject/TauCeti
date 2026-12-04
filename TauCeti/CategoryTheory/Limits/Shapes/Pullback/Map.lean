@@ -24,6 +24,9 @@ products over the base. The first step needs only `Y' ⟶ S'` to be a base chang
 `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
 in both objects over the base.
 
+The map of pullbacks induced by monomorphisms on the two factors is a monomorphism
+(`CategoryTheory.Limits.pullback.map_mono`).
+
 Fibre products over a common base also commute with each other: if `T` is the fibre product of
 `T₁` and `T₂` over `S`, and `X` that of `X₁` and `X₂`, then `T ×_S X` is the fibre product of
 `T₁ ×_S X₁` and `T₂ ×_S X₂` over `S`, through the morphisms `pullback.map` induced by the
@@ -43,6 +46,24 @@ with `F ⋙ e.functor` replaced by an isomorphic functor `F'`
 -/
 
 public section
+
+namespace CategoryTheory.Limits
+
+/-- The map of pullbacks induced by monomorphisms on the two factors is a monomorphism. -/
+theorem pullback.map_mono {C : Type*} [Category* C] {S T X Y X' Y' : C}
+    {f : X ⟶ S} {g : Y ⟶ S} {f' : X' ⟶ T} {g' : Y' ⟶ T}
+    [HasPullback f g] [HasPullback f' g'] {a : X ⟶ X'} {b : Y ⟶ Y'} (c : S ⟶ T)
+    [Mono a] [Mono b] (hf : f ≫ c = a ≫ f') (hg : g ≫ c = b ≫ g') :
+    Mono (pullback.map f g f' g' a b c hf hg) := by
+  constructor
+  intro W l r h
+  apply pullback.hom_ext
+  · apply (cancel_mono a).mp
+    simpa [pullback.map, Category.assoc] using congrArg (· ≫ pullback.fst f' g') h
+  · apply (cancel_mono b).mp
+    simpa [pullback.map, Category.assoc] using congrArg (· ≫ pullback.snd f' g') h
+
+end CategoryTheory.Limits
 
 namespace CategoryTheory.IsPullback
 
