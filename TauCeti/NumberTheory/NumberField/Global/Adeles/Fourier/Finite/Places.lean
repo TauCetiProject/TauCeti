@@ -36,7 +36,7 @@ so the local transforms `𝓕_v f_v` are again `1_{𝒪_v}` for all but finitely
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.integrable_finprod_finiteAdeleSelfDualHaar`: products of integrable
+* `TauCeti.GlobalNumberFields.integrable_finiteAdeleSelfDualHaar_finprod`: products of integrable
   local functions, almost all equal to `1_{𝒪_v}`, are integrable on `𝔸_f`.
 * `TauCeti.GlobalNumberFields.fourierIntegral_finiteAdeleSelfDualHaar_finprod`: the self-dual
   transform of `∏ᶠ v, f_v` is `∏ᶠ v, 𝓕_v f_v`.
@@ -128,7 +128,7 @@ theorem eventually_adicCompletionSelfDualFourier_eq_indicator
 /-- **Products over the places are integrable**: if every `f_v` is integrable for the self-dual
 measure of `ψ_v` and `f_v = 1_{𝒪_v}` for all but finitely many `v`, then `x ↦ ∏ᶠ v, f_v (x_v)` is
 integrable on `𝔸_f` for the finite self-dual measure. -/
-theorem integrable_finprod_finiteAdeleSelfDualHaar {𝕜 : Type*} [RCLike 𝕜]
+theorem integrable_finiteAdeleSelfDualHaar_finprod {𝕜 : Type*} [RCLike 𝕜]
     {f : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCompletion K → 𝕜}
     (hfi : ∀ v, Integrable (f v) (adicCompletionAddChar K v).selfDualMeasure)
     (hf : ∀ᶠ v in cofinite, f v = (v.adicCompletionIntegers K : Set _).indicator 1) :
