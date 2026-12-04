@@ -30,7 +30,7 @@ Each half-weight function is the average of the step function and its left limit
 `F - F₀` is half the jump of `F` at `x`, and a bound `|F(y) - G(y)| ≤ B(y)` on a range `(a, x]`,
 with `G` and `B` continuous from the left at `x`, also holds for `F₀(x)`: every bound on an open
 range for `ψ`, `θ`, `π` or `π*` holds for its half-weight version. Abel summation for `π*` gives
-`π*₀(x) = ψ₀(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt` for `x ≥ 2`.
+`π*₀(x) = ψ₀(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt` for every real `x`.
 
 ## Main definitions
 
@@ -369,17 +369,17 @@ theorem abs_riemannPrimeCountHalf_sub_le {G B : ℝ → ℝ} {a x : ℝ} (ha : a
   rw [riemannPrimeCount_eq_fun_sum] at h
   exact abs_halfWeightSum_sub_le _ ha h hG hB
 
-/-- **Abel summation for the half-weight Riemann prime count**: for `x ≥ 2`,
+/-- **Abel summation for the half-weight Riemann prime count**: for every real `x`,
 `π*₀(x) = ψ₀(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt`. At `x = p ^ k` both `π*` and `ψ / log`
 jump by `1 / k`, so halving the jumps preserves the identity for `π*` and `ψ`. -/
-theorem riemannPrimeCountHalf_eq_psiHalf_div_log_add_integral {x : ℝ} (hx : 2 ≤ x) :
+theorem riemannPrimeCountHalf_eq_psiHalf_div_log_add_integral (x : ℝ) :
     riemannPrimeCountHalf x = psiHalf x / log x + ∫ t in 2..x, ψ t / (t * log t ^ 2) := by
   have hJ : ∑ n ∈ Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) = x, Λ n / log n =
       (∑ n ∈ Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) = x, Λ n) / log x := by
     rw [sum_div]
     exact sum_congr rfl fun n hn ↦ by rw [(mem_filter.mp hn).2]
   rw [riemannPrimeCountHalf_def, psiHalf_def, halfWeightSum_eq_sum_sub, halfWeightSum_eq_sum_sub,
-    ← riemannPrimeCount_def, riemannPrimeCount_eq_psi_div_log_add_integral hx, ← Chebyshev.psi, hJ]
+    ← riemannPrimeCount_def, riemannPrimeCount_eq_psi_div_log_add_integral x, ← Chebyshev.psi, hJ]
   ring
 
 end TauCeti

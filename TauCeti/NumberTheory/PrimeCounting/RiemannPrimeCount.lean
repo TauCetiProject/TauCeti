@@ -7,8 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 
 /-!
@@ -20,7 +19,7 @@ Since `Λ(p ^ k) / log (p ^ k) = 1 / k`, it counts each prime power `p ^ k ≤ x
 `1 / k`, so that `π*(x) = ∑_{k ≥ 1} π(x ^ (1 / k)) / k` for `x ≥ 0`, a sum with finitely many
 nonzero terms. It is the prime count to which the explicit formula for `ψ` transfers with no
 `ψ - θ` correction: Abel summation against `ψ` gives
-`π*(x) = ψ(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt` for `x ≥ 2`, the analogue of
+`π*(x) = ψ(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt` for every real `x`, the analogue of
 `Chebyshev.primeCounting_eq_theta_div_log_add_integral` for `π` and `θ`.
 
 ## Main results
@@ -37,7 +36,7 @@ nonzero terms. It is the prime count to which the explicit formula for `ψ` tran
   `f(x)` is the half-weight version `π*₀` (`TauCeti.riemannPrimeCountHalf`), which takes the
   average of the left and right limits at a jump; `π*` is its right-continuous counterpart.
 * The grouping by exponent uses Mathlib's `Chebyshev.sum_PrimePow_eq_sum_sum`, and the Abel
-  summation follows Mathlib's proof of `Chebyshev.primeCounting_eq_theta_div_log_add_integral`.
+  summation is the instance `c = Λ` of `TauCeti.sum_Icc_div_log_eq`.
 -/
 
 public section
@@ -112,32 +111,34 @@ theorem riemannPrimeCount_eq_tsum {x : ℝ} (hx : 0 ≤ x) :
     range_eq_Ico, ← sum_Ico_add' (a := 0) (c := 1)]
   simp [g, K]
 
-/-- **Abel summation for Riemann's weighted count**: for `x ≥ 2`,
-`π*(x) = ψ(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt`. -/
-theorem riemannPrimeCount_eq_psi_div_log_add_integral {x : ℝ} (hx : 2 ≤ x) :
+/-- **Abel summation for Riemann's weighted count**: for every real `x`,
+`π*(x) = ψ(x) / log x + ∫₂ˣ ψ(t) / (t log² t) dt`. For `x < 2` all three terms vanish. -/
+theorem riemannPrimeCount_eq_psi_div_log_add_integral (x : ℝ) :
     riemannPrimeCount x = ψ x / log x + ∫ t in 2..x, ψ t / (t * log t ^ 2) := by
-  let a : ℕ → ℝ := fun n ↦ Λ n
-  have hsum : riemannPrimeCount x = ∑ n ∈ Icc 0 ⌊x⌋₊, (log n)⁻¹ * a n := by
-    rw [riemannPrimeCount_def, ← add_sum_Ioc_eq_sum_Icc (Nat.zero_le _)]
-    simp [a, div_eq_inv_mul]
-  rw [hsum, sum_mul_eq_sub_integral_mul₁ a (f := fun n ↦ (log n)⁻¹) (by simp [a]) (by simp [a]),
-    ← intervalIntegral.integral_of_le hx]
-  · have int_deriv (f : ℝ → ℝ) :
-        ∫ u in 2..x, deriv (fun x ↦ (log x)⁻¹) u * f u =
-        ∫ u in 2..x, f u * -(u * log u ^ 2)⁻¹ :=
-      intervalIntegral.integral_congr fun u _ ↦ by simp [field]
-    rw [int_deriv]
-    simp only [a, ← Chebyshev.psi_eq_sum_Icc, mul_neg, intervalIntegral.integral_neg,
-      sub_neg_eq_add, div_eq_mul_inv, mul_comm (ψ x)]
-  · intro z ⟨hz, _⟩
-    have : z ≠ 0 := by linarith
-    have : log z ≠ 0 := by apply log_ne_zero_of_pos_of_ne_one <;> linarith
-    fun_prop
-  · refine ContinuousOn.integrableOn_Icc fun z ⟨hz, _⟩ ↦ ContinuousWithinAt.congr ?_
-      (fun _ _ ↦ deriv_inv_log_apply) deriv_inv_log_apply
-    have : z ≠ 0 := by linarith
-    have : log z ^ 2 ≠ 0 := by
-      refine pow_ne_zero 2 <| log_ne_zero_of_pos_of_ne_one ?_ ?_ <;> linarith
-    exact ContinuousAt.continuousWithinAt <| by fun_prop
+  have hψ (t : ℝ) : ∑ k ∈ Icc 2 ⌊t⌋₊, Λ k = ψ t := by
+    rw [Chebyshev.psi_eq_sum_Icc]
+    refine sum_subset (Icc_subset_Icc_left (by norm_num)) fun k hk hk2 ↦ ?_
+    obtain rfl | rfl : k = 0 ∨ k = 1 := by simp only [mem_Icc] at hk hk2; omega
+    all_goals simp
+  have hsum : riemannPrimeCount x = ∑ k ∈ Icc 2 ⌊x⌋₊, Λ k / log k := by
+    rw [riemannPrimeCount_def]
+    refine (sum_subset (fun k hk ↦ ?_) fun k hk hk2 ↦ ?_).symm
+    · simp only [mem_Icc, mem_Ioc] at hk ⊢; omega
+    · obtain rfl : k = 1 := by simp only [mem_Icc, mem_Ioc] at hk hk2; omega
+      simp
+  -- For `x < 2` the oriented integral sees `ψ` only below `2` (up to the null set `{2}`).
+  have hint : ∫ t in Set.Ioc 2 x, ψ t * (t⁻¹ / log t ^ 2) =
+      ∫ t in 2..x, ψ t / (t * log t ^ 2) := by
+    rcases le_or_gt 2 x with hx | hx
+    · rw [intervalIntegral.integral_of_le hx]
+      exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun t _ ↦ by ring
+    · rw [Set.Ioc_eq_empty_of_le hx.le, MeasureTheory.setIntegral_empty,
+        intervalIntegral.integral_congr_ae (g := fun _ ↦ (0 : ℝ)), intervalIntegral.integral_zero]
+      filter_upwards [MeasureTheory.volume.ae_ne 2] with t ht htI
+      rw [Set.uIoc_of_ge hx.le] at htI
+      rw [Chebyshev.psi_eq_zero_of_lt_two (lt_of_le_of_ne htI.2 ht), zero_div]
+  rw [hsum, sum_Icc_div_log_eq Λ x]
+  simp_rw [hψ]
+  rw [hint]
 
 end TauCeti
