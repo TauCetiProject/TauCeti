@@ -234,7 +234,6 @@ def prodFan (X Y : DiffCat.{u}) : BinaryFan X Y :=
 
 /-- The product diffeology is a categorical product: a map into `X × Y` is smooth exactly when
 both components are (`TauCeti.Diffeology.dSmooth_prodMk_iff`). -/
-@[expose]
 def isLimitProdFan (X Y : DiffCat.{u}) : IsLimit (prodFan X Y) :=
   BinaryFan.isLimitMk (fun s ↦ ofHom ⟨fun z ↦ (s.fst.hom z, s.snd.hom z),
       s.fst.hom.dSmooth.prodMk s.snd.hom.dSmooth⟩)
@@ -320,10 +319,11 @@ abbrev ihomFunctor (X : DiffCat.{u}) : DiffCat.{u} ⥤ DiffCat.{u} where
 
 /-- Currying `X ⊗ Y ⟶ Z` into `Y ⟶ X ⟹ Z`: `TauCeti.Diffeology.DSmoothMap.curry` after
 swapping the factors, since `MonoidalClosed` curries out the right factor of `X ⊗ Y`. -/
-@[expose]
 def curryHomEquiv (X Y Z : DiffCat.{u}) : (X ⊗ Y ⟶ Z) ≃ (Y ⟶ of (DSmoothMap X Z)) where
   toFun f := ofHom (DSmoothMap.curry ⟨fun p ↦ f.hom (p.2, p.1), f.hom.dSmooth.comp dSmooth_swap⟩)
   invFun g := ofHom ⟨fun p ↦ g.hom.uncurry (p.2, p.1), g.hom.uncurry.dSmooth.comp dSmooth_swap⟩
+  -- After `simp`, the goal is `f (p.1, p.2) = f p` for `p` in the carrier of `X ⊗ Y`, which is
+  -- only semireducibly `X × Y`, so `Prod.mk.eta` does not fire; `rfl` closes it by eta for `Prod`.
   left_inv _ := by ext; simp; rfl
   right_inv _ := by ext; simp
 
@@ -340,24 +340,22 @@ theorem curryHomEquiv_symm_apply_hom_apply (g : Y ⟶ of (DSmoothMap X Z)) (x : 
   simp [curryHomEquiv]
 
 /-- The currying bijection is natural, so it presents the adjunction `tensorLeft X ⊣ X ⟹ -`. -/
-@[expose]
 def curryCoreHomEquiv (X : DiffCat.{u}) :
     Adjunction.CoreHomEquiv (tensorLeft X) (ihomFunctor X) where
       homEquiv := curryHomEquiv X
       homEquiv_naturality_left_symm := fun f g ↦ by
         ext ⟨x, y⟩
-        refine (curryHomEquiv_symm_apply_hom_apply (f ≫ g) x y).trans <|
-          (congrArg (fun h ↦ h x) (ConcreteCategory.comp_apply f g y)).trans <|
-            Eq.trans ?_ (ConcreteCategory.comp_apply _ _ _).symm
-        exact (curryHomEquiv_symm_apply_hom_apply g x (f.hom y)).symm.trans
-          (congrArg _ (whiskerLeft_hom_apply f (x, y))).symm
+        simp only [curryHomEquiv, Equiv.coe_fn_symm_mk, hom_comp, hom_ofHom, DSmoothMap.coe_comp,
+          DSmoothMap.coe_mk, Function.comp_apply, DSmoothMap.uncurry_apply]
+        -- `whiskerLeft_hom_apply` is stated for `p : X × Y`; simp cannot apply it to a point of
+        -- the carrier of `(tensorLeft X).obj X'`, which is only semireducibly `X × X'`.
+        exact congrArg (fun p ↦ g.hom p.2 p.1) (whiskerLeft_hom_apply f (x, y)).symm
       homEquiv_naturality_right := fun f g ↦ by
         ext y x
-        simp only [ConcreteCategory.comp_apply, hom_ofHom, DSmoothMap.postcomp_apply,
-          DSmoothMap.comp_apply]
-        exact (curryHomEquiv_apply_hom_apply_apply (f ≫ g) y x).trans
-          ((ConcreteCategory.comp_apply f g (x, y)).trans
-            (congrArg _ (curryHomEquiv_apply_hom_apply_apply f y x).symm))
+        simp [curryHomEquiv]
+        -- `Function.comp_apply` cannot fire for the same reason: the argument `(x, y)` lives in
+        -- `X × X'`, the composite in the carrier of `X ⊗ X'`. Both sides agree by `Function.comp`.
+        rfl
 
 /-- `DiffCat` is Cartesian closed, with internal hom the functional diffeology. -/
 instance instMonoidalClosed : MonoidalClosed DiffCat.{u} where
