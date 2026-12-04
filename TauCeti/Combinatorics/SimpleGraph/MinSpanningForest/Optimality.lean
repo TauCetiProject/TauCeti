@@ -124,13 +124,8 @@ theorem IsMinSpanningForest.le_of_mem_path (hF : IsMinSpanningForest w F G)
     (hp.mem_edges_iff_not_reachable_deleteEdges hF.isSpanningForest.isAcyclic).mp hf
   have hswap : (F.deleteEdges {f} ⊔ edge u v).IsSpanningForest G :=
     (isSpanningForest_exchange_iff hF.isSpanningForest huv hfF hp).mpr hf
-  have : Finite (F.deleteEdges {f}).edgeSet :=
-    (Set.toFinite F.edgeSet).subset (edgeSet_mono (deleteEdges_le _))
-  have hweight : totalWeight w F ≤ totalWeight w (F.deleteEdges {f} ⊔ edge u v) :=
-    hF.totalWeight_le hswap
-  rw [totalWeight_sup_edge w huv.ne (fun h ↦ hsep h.reachable),
-    ← totalWeight_deleteEdges_add w hfF] at hweight
-  exact le_of_add_le_add_left hweight
+  exact le_of_totalWeight_le_deleteEdges_sup_edge hfF huv.ne (fun h ↦ hsep h.reachable)
+    (hF.totalWeight_le hswap)
 
 end WeightReflection
 

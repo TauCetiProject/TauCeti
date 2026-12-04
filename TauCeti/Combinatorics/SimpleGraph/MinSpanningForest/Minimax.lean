@@ -10,9 +10,16 @@ public import TauCeti.Combinatorics.SimpleGraph.MinSpanningForest.Optimality
 /-!
 # Minimax paths in minimum spanning forests
 
-`SimpleGraph.IsMinSpanningForest.exists_le_of_mem_edges` uses the fundamental cut of a forest
-edge and `SimpleGraph.IsMinSpanningForest.le_of_mem_path` to compare a forest path with any ambient
-walk between its ends.
+`SimpleGraph.IsMinSpanningForest.exists_le_of_mem_edges` states that each edge of a path in a
+finite-edge minimum spanning forest weighs at most as much as some edge of any ambient walk
+between the same ends, provided addition reflects weight comparisons. If the weights are also
+linearly ordered, a nonempty forest path thus minimizes the maximum edge weight among such walks.
+
+## References
+
+* Alexander Schrijver, *A Course in Combinatorial Optimization*, lecture notes, 2017,
+  Application 1.7, equation (24), p. 21, for the dual maximum-spanning-tree formulation,
+  which maximizes the smallest edge weight along a path.
 -/
 
 public section
