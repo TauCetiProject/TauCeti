@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.RepresentationTheory.Irreducible.RootsOfUnity
+import TauCeti.FieldTheory.Finite.RootsOfUnity
 
 /-!
 # Examples: the infinite field `𝔽₄(T)` splits the cyclic group of order `3`
@@ -19,9 +20,8 @@ A Check for ModularCharactersAndBlocks §2.3. At `p = 2` the cyclic group `C₃`
 `k` itself; here the splitting comes from the diagonalizability of the generator over `k`
 (`TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`).
 
-* `hasEnoughRootsOfUnity_galoisField_two_two`: `𝔽₄` contains a primitive cube root of unity, since
-  its three units are cube roots of unity.
-* `hasEnoughRootsOfUnity_ratFunc_galoisField_two_two`: so does `𝔽₄(T)`.
+* `hasEnoughRootsOfUnity_ratFunc_galoisField_two_two`: `𝔽₄(T)` contains a primitive cube root of
+  unity, the image of one of `𝔽₄` (`TauCeti.hasEnoughRootsOfUnity_of_dvd_natCard_sub_one`).
 * `scalarSchur_ratFunc_galoisField_two_two`: `𝔽₄(T)` splits `C₃`.
 -/
 
@@ -34,22 +34,11 @@ namespace TauCeti.Examples.CyclicThreeSplit
 /-- The cyclic group of order `3`. -/
 abbrev C₃ := Multiplicative (ZMod 3)
 
-/-- `𝔽₄` contains a primitive cube root of unity: its three units are cube roots of unity. -/
-theorem hasEnoughRootsOfUnity_galoisField_two_two : HasEnoughRootsOfUnity (GaloisField 2 2) 3 := by
-  have hcard : Nat.card (GaloisField 2 2)ˣ = 3 := by
-    rw [Nat.card_units, GaloisField.card 2 2 two_ne_zero]
-    rfl
-  refine HasEnoughRootsOfUnity.of_card_le (le_of_eq ?_)
-  have htop : rootsOfUnity 3 (GaloisField 2 2) = ⊤ := by
-    refine eq_top_iff.2 fun u _ ↦ (mem_rootsOfUnity 3 u).2 ?_
-    rw [← hcard]
-    exact pow_card_eq_one'
-  rw [htop, Subgroup.card_top, hcard]
-
-attribute [local instance] hasEnoughRootsOfUnity_galoisField_two_two in
 /-- `𝔽₄(T)` contains a primitive cube root of unity, the image of one of `𝔽₄`. -/
 theorem hasEnoughRootsOfUnity_ratFunc_galoisField_two_two :
     HasEnoughRootsOfUnity (RatFunc (GaloisField 2 2)) 3 := by
+  have : HasEnoughRootsOfUnity (GaloisField 2 2) 3 :=
+    hasEnoughRootsOfUnity_of_dvd_natCard_sub_one (by rw [GaloisField.card 2 2 two_ne_zero]; rfl)
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (GaloisField 2 2) 3
   exact ⟨⟨_, hζ.map_of_injective
     (algebraMap (GaloisField 2 2) (RatFunc (GaloisField 2 2))).injective⟩,
