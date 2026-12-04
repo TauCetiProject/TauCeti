@@ -71,6 +71,7 @@ open Nat Finset
 namespace Polynomial
 
 /-- The second Bernoulli polynomial is `B₂ = X² - X + 1/6`. -/
+@[simp]
 theorem bernoulli_two : bernoulli 2 = X ^ 2 - X + C 6⁻¹ := by
   norm_num [bernoulli, sum_range_succ, monomial_one_right_eq_X_pow, monomial_one_one_eq_X]
   ring
