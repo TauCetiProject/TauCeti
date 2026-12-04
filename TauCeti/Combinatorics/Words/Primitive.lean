@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Vector.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.SetTheory.Cardinal.Finite
-public import Mathlib.Algebra.FreeMonoid.Basic
+public import TauCeti.Algebra.FreeMonoid.Basic
 public import TauCeti.Algebra.Group.ProperPower
 public import TauCeti.Data.List.Commutation
 
@@ -75,17 +75,12 @@ Words are lists here, and powers are written `(replicate n u).flatten`, as in th
 combinatorics of words. -/
 theorem isPrimitive_iff_not_isProperPower {w : List α} :
     w.IsPrimitive ↔ ¬TauCeti.IsProperPower (FreeMonoid.ofList w) := by
-  have hpow (u : FreeMonoid α) (n : ℕ) : (u ^ n).toList = (replicate n u.toList).flatten := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, FreeMonoid.toList_mul, ih, replicate_succ', flatten_append,
-        flatten_singleton]
   rw [isPrimitive_iff, TauCeti.isProperPower_iff]
   refine not_congr ⟨fun ⟨u, n, hn, hu⟩ ↦ ⟨.ofList u, n, hn, ?_⟩, fun ⟨u, n, hn, hu⟩ ↦
     ⟨u.toList, n, hn, ?_⟩⟩
   · ext1
-    rw [hpow, hu, FreeMonoid.toList_ofList, FreeMonoid.toList_ofList]
-  · rw [← hpow, ← hu, FreeMonoid.toList_ofList]
+    rw [FreeMonoid.toList_pow, hu, FreeMonoid.toList_ofList, FreeMonoid.toList_ofList]
+  · rw [← FreeMonoid.toList_pow, ← hu, FreeMonoid.toList_ofList]
 
 /-- A primitive word is nonempty. -/
 theorem IsPrimitive.ne_nil {w : List α} (h : w.IsPrimitive) : w ≠ [] :=
@@ -100,11 +95,8 @@ theorem not_isPrimitive_nil : ¬(([] : List α).IsPrimitive) :=
 theorem isPrimitive_singleton (a : α) : [a].IsPrimitive := by
   rintro ⟨u, n, hn, hu⟩
   have := congrArg length hu
-  rcases u with _ | ⟨b, u⟩
-  · simp at this
-  · simp at this
-    have := Nat.le_mul_of_pos_right n (Nat.succ_pos u.length)
-    lia
+  simp only [length_singleton, length_flatten, map_replicate, sum_replicate, smul_eq_mul] at this
+  exact absurd (mul_eq_one.1 this.symm).1 (by lia)
 
 /-- A power `uᵐ` is primitive exactly when `m = 1` and `u` is primitive. -/
 @[simp]
@@ -186,6 +178,24 @@ theorem primitiveRoot_eq_nil_iff {w : List α} : w.primitiveRoot = [] ↔ w = []
   by_contra hw
   exact (isPrimitive_primitiveRoot hw).ne_nil h
 
+/-- A nonempty word is its own primitive root exactly when it is primitive. -/
+@[simp]
+theorem primitiveRoot_eq_self_iff {w : List α} (hw : w ≠ []) :
+    w.primitiveRoot = w ↔ w.IsPrimitive :=
+  ⟨fun h ↦ h ▸ isPrimitive_primitiveRoot hw, IsPrimitive.primitiveRoot_eq⟩
+
+/-- A nonzero power of a word has the same primitive root as the word. -/
+@[simp]
+theorem primitiveRoot_flatten_replicate {u : List α} {k : ℕ} (hk : k ≠ 0) :
+    ((replicate k u).flatten).primitiveRoot = u.primitiveRoot := by
+  by_cases hu : u = []
+  · simp [hu]
+  obtain ⟨m, hm⟩ := exists_eq_flatten_replicate_primitiveRoot u
+  refine (primitiveRoot_eq_iff (by simpa [hk] using hu)).2
+    ⟨isPrimitive_primitiveRoot hu, k * m, ?_⟩
+  conv_lhs => rw [hm]
+  exact flatten_replicate_flatten_replicate _ _ _
+
 @[simp]
 theorem primitiveRoot_primitiveRoot (w : List α) :
     w.primitiveRoot.primitiveRoot = w.primitiveRoot := by
@@ -201,6 +211,7 @@ theorem length_primitiveRoot_dvd (w : List α) : w.primitiveRoot.length ∣ w.le
   simp [Nat.mul_comm]
 
 /-- A word is the power of its primitive root with exponent the ratio of the two lengths. -/
+@[simp]
 theorem flatten_replicate_primitiveRoot (w : List α) :
     (replicate (w.length / w.primitiveRoot.length) w.primitiveRoot).flatten = w := by
   by_cases hw : w = []
@@ -213,6 +224,7 @@ theorem flatten_replicate_primitiveRoot (w : List α) :
   rw [hlen, Nat.mul_div_cancel _ hpos, ← hk]
 
 /-- Rotating a word rotates its primitive root by the same amount. -/
+@[simp]
 theorem primitiveRoot_rotate (w : List α) (k : ℕ) :
     (w.rotate k).primitiveRoot = w.primitiveRoot.rotate k := by
   by_cases hw : w = []
@@ -243,6 +255,12 @@ noncomputable def lengthEqEquivSigmaIsPrimitive {n : ℕ} (hn : n ≠ 0) :
     have hroot : ((replicate (n / t.fst) t.snd.val).flatten).primitiveRoot = t.snd.val :=
       t.snd.property.2.primitiveRoot_flatten_replicate hd
     exact Sigma.subtype_ext (Subtype.ext (by simp only [hroot, t.snd.property.1])) hroot
+
+@[simp]
+theorem coe_lengthEqEquivSigmaIsPrimitive_apply_fst {n : ℕ} (hn : n ≠ 0)
+    (w : {w : List α // w.length = n}) :
+    ((lengthEqEquivSigmaIsPrimitive hn w).fst : ℕ) = w.val.primitiveRoot.length :=
+  (rfl)
 
 @[simp]
 theorem coe_lengthEqEquivSigmaIsPrimitive_apply_snd {n : ℕ} (hn : n ≠ 0)
