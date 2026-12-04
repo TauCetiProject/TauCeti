@@ -17,10 +17,10 @@ Let `K` be a finite field with `q` elements and quadratic character `χ`. This f
 sums of `χ(d(x))`, of `χ(d(x)) ^ 2` and of `χ(d(x)) χ(d(y))` over the monic squarefree polynomials
 `d` of a given degree, at points `x ≠ y` of `K`:
 
-* `∑_{deg d = n} χ(d(x))` is `1 - q` for even `n ≥ 2` and `0` for odd `n`;
+* in odd characteristic, `∑_{deg d = n} χ(d(x))` is `1 - q` for even `n ≥ 2` and `0` for odd `n`;
 * `∑_{deg d = n + 2} χ(d(x)) ^ 2 + ∑_{deg d = n + 1} χ(d(x)) ^ 2 = q ^ (n + 2) - q ^ (n + 1)`,
   in every characteristic;
-* `∑_{deg d = 2k} χ(d(x)) χ(d(y)) = k + 1 - qk` and
+* in odd characteristic, `∑_{deg d = 2k} χ(d(x)) χ(d(y)) = k + 1 - qk` and
   `∑_{deg d = 2k + 1} χ(d(x)) χ(d(y)) = qk - (k + 1)`.
 
 These are the correlations of the values of a squarefree binary form at the points of `ℙ¹(K)`
@@ -28,24 +28,29 @@ which the moments of the Frobenius traces of hyperelliptic curves are made of
 (`TauCeti.sum_hyperellipticTrace_sq`).
 
 Each weight `w(d)` above is multiplicative in `d`. Sorting the monic polynomials of degree `n` as
-`e ^ 2 * d` with `d` squarefree (`Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree`) gives
+`e ^ 2 * d` with `d` squarefree (`TauCeti.Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree`)
+gives
 `A_n = ∑_{j ≤ n/2} B_j S_{n - 2j}`, where `S`, `A` and `B` sum `w` over the squarefree monic and
 over all monic polynomials, and `w ^ 2` over all monic polynomials. The sums `A_n` and `B_j` are
 explicit, because the values of a monic polynomial of degree `n` at one point (`n ≥ 1`) or at two
-points (`n ≥ 2`) are equidistributed (`Polynomial.sum_monic_natDegree_eq_comp_eval`,
-`Polynomial.sum_monic_natDegree_eq_comp_eval_eval`). Since `B` is geometric with ratio `q` from a
-small index on, `A_{n+2} - q A_n` involves only two or three values of `S`, which gives a short
-recursion for `S`. In the language of generating functions, `∑ S_n u ^ n` is
-`(1 - q u²) / (1 - u²)` for the first sum and `(1 - q u²) / ((1 + u) (1 - u²))` for the third.
+points (`n ≥ 2`) are equidistributed
+(`TauCeti.Polynomial.sum_comp_eval_monic_natDegree_eq_smul_sum`,
+`TauCeti.Polynomial.sum_comp_eval_eval_monic_natDegree_eq_smul_sum`). Since `B` is geometric with
+ratio `q` from a small index on, `A_{n+2} - q A_n` involves only two or three values of `S`, which
+gives a short recursion for `S`. In odd characteristic, in the language of generating functions,
+`∑ S_n u ^ n` is `(1 - q u²) / (1 - u²)` for the first sum and `(1 - q u²) / ((1 + u) (1 - u²))`
+for the third.
 
 ## Main results
 
-* `Polynomial.sum_quadraticChar_eval_monicSquarefree_of_even`,
-  `Polynomial.sum_quadraticChar_eval_monicSquarefree_of_odd`: the sums of `χ(d(x))`.
-* `Polynomial.sum_quadraticChar_eval_sq_monicSquarefree_add`: the sums of `χ(d(x)) ^ 2`.
-* `Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul`,
-  `Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul_add_one`: the sums of
-  `χ(d(x)) χ(d(y))`.
+* `TauCeti.Polynomial.sum_quadraticChar_eval_monicSquarefree_of_even`,
+  `TauCeti.Polynomial.sum_quadraticChar_eval_monicSquarefree_of_odd`: the sums of `χ(d(x))`, in
+  odd characteristic.
+* `TauCeti.Polynomial.sum_quadraticChar_eval_sq_monicSquarefree_add`: the sums of `χ(d(x)) ^ 2`,
+  in every characteristic.
+* `TauCeti.Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul`,
+  `TauCeti.Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul_add_one`: the sums of
+  `χ(d(x)) χ(d(y))`, in odd characteristic.
 
 ## References
 
@@ -55,9 +60,9 @@ recursion for `S`. In the language of generating functions, `∑ S_n u ^ n` is
 
 public section
 
-open Finset
+open Finset Polynomial
 
-namespace Polynomial
+namespace TauCeti.Polynomial
 
 /-- Inverting the weighted square times squarefree decomposition two degrees at a time. If
 `A n = ∑_{j ≤ n/2} B j * S (n - 2j)` for all `n` and `B` is geometric with ratio `q` from the index
@@ -77,26 +82,29 @@ private theorem sub_mul_eq_of_eq_sum {R : Type*} [CommRing R] {A B S : ℕ → R
   · rw [show n + 2 - 2 * (j + 1) = n - 2 * j by omega]
     ring
 
-section Finite
-
-variable {K : Type*} [Field K] [Finite K] {M : Type*} [AddCommMonoid M]
-
-/-- The only monic polynomial of degree `0` is `1`. -/
-private theorem sum_monic_natDegree_zero (φ : K[X] → M) :
-    ∑ g ∈ (finite_setOf_monic_natDegree_eq K 0).toFinset, φ g = φ 1 := by
-  rw [show (finite_setOf_monic_natDegree_eq K 0).toFinset = {1} by
-    ext g
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_singleton]
-    exact ⟨fun h ↦ h.1.natDegree_eq_zero.1 h.2, by rintro rfl; simp⟩, sum_singleton]
-
-/-- The only monic squarefree polynomial of degree `0` is `1`. -/
-private theorem sum_monicSquarefree_zero (φ : K[X] → M) :
-    ∑ d ∈ (finite_monicSquarefreePolysOfDegree K 0).toFinset, φ d = φ 1 := by
-  rw [show (finite_monicSquarefreePolysOfDegree K 0).toFinset = {1} by ext; simp, sum_singleton]
-
-end Finite
+/-- The case `B = 1, q - 1, q (q - 1), q ^ 2 (q - 1), …` of `sub_mul_eq_of_eq_sum`: then
+`S (n + 2) - S n = A (n + 2) - q A n`. -/
+private theorem eq_add_sub_of_eq_sum {R : Type*} [CommRing R] {A B S : ℕ → R} {q : R}
+    (hA : ∀ n, A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j)) (hB0 : B 0 = 1)
+    (hB : ∀ n, B (n + 1) = q ^ n * (q - 1)) (n : ℕ) :
+    S (n + 2) = S n + A (n + 2) - q * A n := by
+  have h := sub_mul_eq_of_eq_sum (m := 1) hA (fun j hj ↦ by
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
+    rw [hB, hB]
+    ring) (n := n) (by omega)
+  rw [sum_range_one, hB0, hB] at h
+  simp only [Nat.mul_zero, Nat.sub_zero, pow_zero, one_mul] at h
+  linear_combination -h
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
+
+/-- The squares `χ(g(x)) ^ 2` sum to `q ^ n (q - 1)` over the monic polynomials `g` of degree
+`n + 1`, by equidistribution of `g(x)`. -/
+private theorem sum_quadraticChar_eval_sq_monic (x : K) (n : ℕ) :
+    ∑ g ∈ (finite_setOf_monic_natDegree_eq K (n + 1)).toFinset, quadraticChar K (g.eval x) ^ 2 =
+      (Fintype.card K : ℤ) ^ n * (Fintype.card K - 1) := by
+  rw [sum_comp_eval_monic_natDegree_eq_smul_sum (by omega) x (quadraticChar K · ^ 2),
+    TauCeti.sum_quadraticChar_sq, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_pow]
 
 /-- The multiplicative weight `g ↦ χ(g(x))` on `K[X]`, for `χ` the quadratic character. -/
 private noncomputable def quadraticCharEval (x : K) : K[X] →* ℤ :=
@@ -122,24 +130,16 @@ private theorem sum_quadraticChar_eval_monicSquarefree_aux (hK : ringChar K ≠ 
   have hdec (n : ℕ) : A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j) := by
     simpa only [quadraticCharEval_apply, hA, hB, hS] using
       sum_monic_natDegree_eq_sum_mul_sum_squarefree (quadraticCharEval x) n
-  have hA0 : A 0 = 1 := by rw [← hA, sum_monic_natDegree_zero, eval_one, map_one]
+  have hA0 : A 0 = 1 := by simp [← hA, toFinset_setOf_monic_natDegree_eq_zero]
   have hA1 (n : ℕ) : A (n + 1) = 0 := by
-    rw [← hA, sum_monic_natDegree_eq_comp_eval (by omega) x (quadraticChar K ·),
+    rw [← hA, sum_comp_eval_monic_natDegree_eq_smul_sum (by omega) x (quadraticChar K ·),
       quadraticChar_sum_zero hK, smul_zero]
-  have hB0 : B 0 = 1 := by rw [← hB, sum_monic_natDegree_zero, eval_one, map_one, one_pow]
+  have hB0 : B 0 = 1 := by simp [← hB, toFinset_setOf_monic_natDegree_eq_zero]
   have hB1 (n : ℕ) : B (n + 1) = Fintype.card K ^ n * (Fintype.card K - 1) := by
-    rw [← hB, sum_monic_natDegree_eq_comp_eval (by omega) x (quadraticChar K · ^ 2),
-      TauCeti.sum_quadraticChar_sq, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_pow]
+    rw [← hB, sum_quadraticChar_eval_sq_monic]
   -- `B` is geometric from the index `1` on, so `S (n + 2) - S n = A (n + 2) - q A n`.
-  have hrec (n : ℕ) : S (n + 2) = S n + A (n + 2) - Fintype.card K * A n := by
-    have h := sub_mul_eq_of_eq_sum (q := (Fintype.card K : ℤ)) (m := 1) hdec (fun j hj ↦ by
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-      rw [hB1, hB1]
-      ring) (n := n) (by omega)
-    rw [sum_range_one, hB0, hB1] at h
-    simp only [Nat.mul_zero, Nat.sub_zero, pow_zero, one_mul] at h
-    linear_combination -h
-  have hS0 : S 0 = 1 := by rw [← hS, sum_monicSquarefree_zero, eval_one, map_one]
+  have hrec := eq_add_sub_of_eq_sum hdec hB0 hB1
+  have hS0 : S 0 = 1 := by simp [← hS, monicSquarefreePolysOfDegree_zero, -Set.Finite.toFinset_one]
   have hS1 : S 1 = 0 := by simpa [hA1, hB0] using (hdec 1).symm
   rw [hS, hS]
   induction k with
@@ -191,29 +191,20 @@ theorem sum_quadraticChar_eval_sq_monicSquarefree_add (x : K) (n : ℕ) :
       sum_monic_natDegree_eq_sum_mul_sum_squarefree (quadraticCharEval x * quadraticCharEval x) n
     simp only [MonoidHom.mul_apply, quadraticCharEval_apply] at h
     simpa only [← sq, hA, hB, hS] using h
-  have hA0 : A 0 = 1 := by rw [← hA, sum_monic_natDegree_zero, eval_one, map_one, one_pow]
+  have hA0 : A 0 = 1 := by simp [← hA, toFinset_setOf_monic_natDegree_eq_zero]
   have hA1 (n : ℕ) : A (n + 1) = Fintype.card K ^ n * (Fintype.card K - 1) := by
-    rw [← hA, sum_monic_natDegree_eq_comp_eval (by omega) x (quadraticChar K · ^ 2),
-      TauCeti.sum_quadraticChar_sq, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_pow]
-  have hB0 : B 0 = 1 := by rw [← hB, sum_monic_natDegree_zero, eval_one, map_one]; norm_num
+    rw [← hA, sum_quadraticChar_eval_sq_monic]
+  have hB0 : B 0 = 1 := by simp [← hB, toFinset_setOf_monic_natDegree_eq_zero]
   have hB1 (n : ℕ) : B (n + 1) = Fintype.card K ^ n * (Fintype.card K - 1) := by
-    rw [← hB, sum_monic_natDegree_eq_comp_eval (by omega) x fun s ↦ (quadraticChar K s ^ 2) ^ 2]
     -- `χ(s) ^ 2` is `0` or `1`, so it is idempotent.
-    simp_rw [fun s : K ↦ show (quadraticChar K s ^ 2) ^ 2 = quadraticChar K s ^ 2 by
+    simp_rw [← hB, fun s : K ↦ show (quadraticChar K s ^ 2) ^ 2 = quadraticChar K s ^ 2 by
       rcases eq_or_ne s 0 with rfl | hs
       · simp
       · rw [quadraticChar_sq_one hs, one_pow]]
-    rw [TauCeti.sum_quadraticChar_sq, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_pow]
+    exact sum_quadraticChar_eval_sq_monic x n
   -- As for the sums of `χ(d(x))`, `S (n + 2) - S n = A (n + 2) - q A n`.
-  have hrec (n : ℕ) : S (n + 2) = S n + A (n + 2) - Fintype.card K * A n := by
-    have h := sub_mul_eq_of_eq_sum (q := (Fintype.card K : ℤ)) (m := 1) hdec (fun j hj ↦ by
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-      rw [hB1, hB1]
-      ring) (n := n) (by omega)
-    rw [sum_range_one, hB0, hB1] at h
-    simp only [Nat.mul_zero, Nat.sub_zero, pow_zero, one_mul] at h
-    linear_combination -h
-  have hS0 : S 0 = 1 := by rw [← hS, sum_monicSquarefree_zero, eval_one, map_one, one_pow]
+  have hrec := eq_add_sub_of_eq_sum hdec hB0 hB1
+  have hS0 : S 0 = 1 := by simp [← hS, monicSquarefreePolysOfDegree_zero, -Set.Finite.toFinset_one]
   have hS1 : S 1 = Fintype.card K - 1 := by simpa [hA1, hB0] using (hdec 1).symm
   rw [hS, hS]
   -- Induct on `n` two degrees at a time.
@@ -229,39 +220,6 @@ theorem sum_quadraticChar_eval_sq_monicSquarefree_add (x : K) (n : ℕ) :
     refine ⟨ih.2, ?_⟩
     rw [hrec (n + 2), hrec (n + 1), hA1, hA1, hA1, hA1]
     linear_combination ih.1
-
-/-- The sum of `(χ(s) χ(s + c)) ^ 2` over `s`, which counts the `s ∉ {0, -c}`, is `q - 2` for
-`c ≠ 0`. -/
-private theorem sum_sq_quadraticChar_mul_quadraticChar_add {c : K} (hc : c ≠ 0) :
-    ∑ s : K, (quadraticChar K s * quadraticChar K (s + c)) ^ 2 = Fintype.card K - 2 := by
-  have h (s : K) : (quadraticChar K s * quadraticChar K (s + c)) ^ 2 =
-      1 - (if s = 0 then 1 else 0) - (if s = -c then 1 else 0) := by
-    rcases eq_or_ne s 0 with rfl | hs
-    · simp [hc]
-    rcases eq_or_ne s (-c) with rfl | hs'
-    · simp [hc]
-    rw [mul_pow, quadraticChar_sq_one hs,
-      quadraticChar_sq_one (by rwa [ne_eq, add_eq_zero_iff_eq_neg])]
-    simp [hs, hs']
-  simp only [h, sum_sub_distrib, sum_ite_eq', mem_univ, sum_const, card_univ, nsmul_eq_mul,
-    mul_one]
-  simp only [ite_true]
-  ring
-
-omit [DecidableEq K] in
-/-- A monic linear polynomial takes at `y` its value at `x` plus `y - x`, and its value at `x` runs
-once through `K`. -/
-private theorem sum_monic_natDegree_one_comp_eval_eval {M : Type*} [AddCommMonoid M] (x y : K)
-    (φ : K → K → M) :
-    ∑ g ∈ (finite_setOf_monic_natDegree_eq K 1).toFinset, φ (g.eval x) (g.eval y) =
-      ∑ s, φ s (s + (y - x)) := by
-  rw [← one_smul ℕ (∑ s, φ s (s + (y - x))), ← pow_zero (Fintype.card K),
-    ← sum_monic_natDegree_eq_comp_eval le_rfl x fun s ↦ φ s (s + (y - x))]
-  refine sum_congr rfl fun g hg ↦ ?_
-  obtain ⟨hm, hd⟩ := (Set.Finite.mem_toFinset _).1 hg
-  rw [hm.eq_X_add_C hd]
-  simp only [eval_add, eval_X, eval_C]
-  ring_nf
 
 /-- The solution of `S (n + 4) = 2 S (n + 2) - S n` with initial values `1, -1, 2 - q, q - 2`:
 `S (2k) = k + 1 - qk` and `S (2k + 1) = qk - (k + 1)`. -/
@@ -301,21 +259,22 @@ private theorem sum_quadraticChar_eval_mul_eval_monicSquarefree_aux (hK : ringCh
   have hdec (n : ℕ) : A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j) := by
     simpa only [MonoidHom.mul_apply, quadraticCharEval_apply, hA, hB, hS] using
       sum_monic_natDegree_eq_sum_mul_sum_squarefree (quadraticCharEval x * quadraticCharEval y) n
+  have hyx : IsUnit (y - x) := (sub_ne_zero.2 hxy.symm).isUnit
   have hA1 : A 1 = -1 := by
-    rw [← hA, sum_monic_natDegree_one_comp_eval_eval x y
+    rw [← hA, sum_comp_eval_eval_monic_natDegree_one x y
       fun s t ↦ quadraticChar K s * quadraticChar K t]
     simpa [sub_eq_zero, eq_comm, hxy] using TauCeti.sum_quadraticChar_add_mul_add hK 0 (y - x)
   have hA2 (n : ℕ) : A (n + 2) = 0 := by
-    rw [← hA, sum_monic_natDegree_eq_comp_eval_eval (by omega) hxy
+    rw [← hA, sum_comp_eval_eval_monic_natDegree_eq_smul_sum (by omega) hyx
       fun s t ↦ quadraticChar K s * quadraticChar K t]
     simp only [← mul_sum, ← sum_mul, quadraticChar_sum_zero hK, zero_mul, smul_zero]
-  have hB0 : B 0 = 1 := by rw [← hB, sum_monic_natDegree_zero, eval_one, map_one]; norm_num
+  have hB0 : B 0 = 1 := by simp [← hB, toFinset_setOf_monic_natDegree_eq_zero]
   have hB1 : B 1 = q - 2 := by
-    rw [← hB, sum_monic_natDegree_one_comp_eval_eval x y
+    rw [← hB, sum_comp_eval_eval_monic_natDegree_one x y
       fun s t ↦ (quadraticChar K s * quadraticChar K t) ^ 2]
-    exact sum_sq_quadraticChar_mul_quadraticChar_add (sub_ne_zero.2 hxy.symm)
+    exact TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add (sub_ne_zero.2 hxy.symm)
   have hB2 (n : ℕ) : B (n + 2) = q ^ n * (q - 1) ^ 2 := by
-    rw [← hB, sum_monic_natDegree_eq_comp_eval_eval (by omega) hxy
+    rw [← hB, sum_comp_eval_eval_monic_natDegree_eq_smul_sum (by omega) hyx
       fun s t ↦ (quadraticChar K s * quadraticChar K t) ^ 2]
     simp only [mul_pow, ← mul_sum, ← sum_mul, TauCeti.sum_quadraticChar_sq, Nat.add_sub_cancel,
       nsmul_eq_mul, Nat.cast_pow, hq]
@@ -326,11 +285,10 @@ private theorem sum_quadraticChar_eval_mul_eval_monicSquarefree_aux (hK : ringCh
       obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
       rw [show i + 2 + 1 = i + 1 + 2 by ring, hB2, hB2]
       ring) (n := n + 2) (by omega)
-    rw [hA2, hA2, sum_range_succ, sum_range_one, hB0, zero_add, hB1, show 1 + 1 = 0 + 2 from rfl,
-      hB2] at h
+    rw [hA2, hA2, sum_range_succ, sum_range_one, hB0, zero_add, hB1, hB2 0] at h
     simp only [Nat.mul_zero, Nat.sub_zero, Nat.mul_one, Nat.add_sub_cancel] at h
     linear_combination -h
-  have hS0 : S 0 = 1 := by rw [← hS, sum_monicSquarefree_zero]; simp
+  have hS0 : S 0 = 1 := by simp [← hS, monicSquarefreePolysOfDegree_zero, -Set.Finite.toFinset_one]
   have hS1 : S 1 = -1 := by simpa [hA1, hB0] using (hdec 1).symm
   have hS2 : S 2 = 2 - q := by
     have h : 0 = S 2 + (q - 2) := by
@@ -362,4 +320,4 @@ theorem sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul_add_one (hK : ri
       Fintype.card K * k - (k + 1) :=
   (sum_quadraticChar_eval_mul_eval_monicSquarefree_aux hK hxy k).2
 
-end Polynomial
+end TauCeti.Polynomial

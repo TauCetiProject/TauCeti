@@ -27,8 +27,8 @@ coefficient of `x ^ (2g + 2)`.
 This file computes the first moments of `a_f` over `P_g`:
 
 * `#P_g = (q - 1)(q ^ (2g + 2) - q ^ (2g))` for `g ≥ 1`, in every characteristic;
-* `∑_{f ∈ P_g} a_f ^ k = 0` for odd `k`;
-* `∑_{f ∈ P_g} a_f ^ 2 = (q² - 1)(q² - q)(q ^ (2g) - 1)`.
+* `∑_{f ∈ P_g} a_f ^ k = 0` for odd `k`, in odd characteristic;
+* `∑_{f ∈ P_g} a_f ^ 2 = (q² - 1)(q² - q)(q ^ (2g) - 1)`, in odd characteristic.
 
 Here `(q² - 1)(q² - q) = #GL₂(K)`. For odd `q` and `g ≥ 2`, the groupoid of hyperelliptic curves
 of genus `g` over `K` is the quotient of `P_g` by a connected group with that many points
@@ -36,13 +36,13 @@ of genus `g` over `K` is the quotient of `P_g` by a connected group with that ma
 `0` and `q ^ (2g) - 1` of the Frobenius traces of those curves, each weighted by the inverse order
 of its automorphism group; this file does not construct that groupoid.
 
-The scaling `f ↦ c f` multiplies `a_f` by `χ(c)`, which reduces the sums to monic `f`. Expanding
-`a_f ^ 2` gives the sum over pairs `s, t ∈ ℙ¹(K)` of `χ(F(s)) χ(F(t))`. The diagonal terms count the
-forms not vanishing at `s`; the terms with `t = ∞ ≠ s` are the sums of `χ(f(s))` over monic
-squarefree `f` of degree `2g + 2`, equal to `1 - q`
-(`Polynomial.sum_quadraticChar_eval_monicSquarefree_of_even`), and those with `s ≠ t` both finite
-are the correlations of `χ(f(s))` and `χ(f(t))`, which also total `1 - q` over the two degrees
-(`Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul`).
+The scaling `f ↦ c f` by `c ≠ 0` multiplies `a_f` by `χ(c)`, which reduces the sums to monic `f`.
+Expanding `a_f ^ 2` gives the sum over pairs `s, t ∈ ℙ¹(K)` of `χ(F(s)) χ(F(t))`. The diagonal
+terms count the forms not vanishing at `s`; in odd characteristic, the terms with `t = ∞ ≠ s` are
+the sums of `χ(f(s))` over monic squarefree `f` of degree `2g + 2`, equal to `1 - q`
+(`TauCeti.Polynomial.sum_quadraticChar_eval_monicSquarefree_of_even`), and those with `s ≠ t` both
+finite are the correlations of `χ(f(s))` and `χ(f(t))`, which also total `1 - q` over the two
+degrees (`TauCeti.Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two_mul`).
 
 ## Main definitions
 
@@ -53,8 +53,9 @@ are the correlations of `χ(f(s))` and `χ(f(t))`, which also total `1 - q` over
 ## Main results
 
 * `TauCeti.card_hyperellipticPolynomials`: `#P_g = (q - 1)(q ^ (2g + 2) - q ^ (2g))` for `g ≥ 1`.
-* `TauCeti.sum_hyperellipticTrace_pow_of_odd`: the odd moments vanish.
-* `TauCeti.sum_hyperellipticTrace_sq`: the second moment is `(q² - 1)(q² - q)(q ^ (2g) - 1)`.
+* `TauCeti.sum_hyperellipticTrace_pow_of_odd`: in odd characteristic, the odd moments vanish.
+* `TauCeti.sum_hyperellipticTrace_sq`: in odd characteristic, the second moment is
+  `(q² - 1)(q² - q)(q ^ (2g) - 1)`.
 
 ## References
 
@@ -64,7 +65,7 @@ are the correlations of `χ(f(s))` and `χ(f(t))`, which also total `1 - q` over
 
 public section
 
-open Finset Polynomial
+open Finset Polynomial TauCeti.Polynomial
 
 namespace TauCeti
 
@@ -82,7 +83,8 @@ theorem finite_setOf_squarefree_natDegree_eq_or (g : ℕ) :
 
 /-- The **squarefree binary forms of degree `2g + 2`** over a finite field `K`, read through
 their dehomogenizations `f(x) = F(x, 1)`: the squarefree polynomials of degree `2g + 2` or
-`2g + 1`. These are the equations `y² = f(x)` of the hyperelliptic curves of genus `g` over `K`. -/
+`2g + 1`. In odd characteristic these are the equations `y² = f(x)` of the smooth curves of genus
+`g` (hyperelliptic for `g ≥ 2`) over `K`. -/
 noncomputable def hyperellipticPolynomials (g : ℕ) : Finset K[X] :=
   (finite_setOf_squarefree_natDegree_eq_or K g).toFinset
 
@@ -121,13 +123,13 @@ end Finite
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
-/-- The **Frobenius trace** of the hyperelliptic curve `y² = f(x)` of genus `g`,
+/-- The **Frobenius trace** attached to the equation `y² = f(x)` in genus `g`,
 `a_f = -(∑_{x ∈ K} χ(f(x)) + χ(f_{2g+2}))` with `χ` the quadratic character of `K` and `f_{2g+2}`
 the coefficient of `x ^ (2g + 2)`: minus the sum of `χ` over the values at the points of `ℙ¹(K)`
 of the binary form of degree `2g + 2` with dehomogenization `f`. In odd characteristic, for `f`
-squarefree of degree `2g + 2` or `2g + 1`, the smooth projective model `C` of `y² = f(x)` has
-`1 + χ(f(x))` points above each `x ∈ K` and `1 + χ(f_{2g+2})` points at infinity, so that
-`#C(K) = q + 1 - a_f`. -/
+squarefree of degree `2g + 2` or `2g + 1`, the smooth projective model `C` of `y² = f(x)`, a curve
+of genus `g` (hyperelliptic for `g ≥ 2`), has `1 + χ(f(x))` points above each `x ∈ K` and
+`1 + χ(f_{2g+2})` points at infinity, so that `#C(K) = q + 1 - a_f`. -/
 noncomputable def hyperellipticTrace (g : ℕ) (f : K[X]) : ℤ :=
   -(∑ x, quadraticChar K (f.eval x) + quadraticChar K (f.coeff (2 * g + 2)))
 
@@ -136,7 +138,8 @@ theorem hyperellipticTrace_def (g : ℕ) (f : K[X]) :
     hyperellipticTrace g f =
       -(∑ x, quadraticChar K (f.eval x) + quadraticChar K (f.coeff (2 * g + 2))) := (rfl)
 
-/-- Scaling the equation by `c` twists the curve by `c`, multiplying its trace by `χ(c)`. -/
+/-- Scaling the equation by `c` multiplies the trace by `χ(c)`; for `c ≠ 0` this is the quadratic
+twist of the curve by `c`. -/
 theorem hyperellipticTrace_C_mul (g : ℕ) (c : K) (f : K[X]) :
     hyperellipticTrace g (C c * f) = quadraticChar K c * hyperellipticTrace g f := by
   simp only [hyperellipticTrace_def, eval_mul, eval_C, coeff_C_mul, map_mul, ← mul_sum]
@@ -181,10 +184,7 @@ odd characteristic, `∑_{f ∈ P_g} a_f ^ k = 0` for every odd `k`. -/
 theorem sum_hyperellipticTrace_pow_of_odd (hK : ringChar K ≠ 2) (g : ℕ) {k : ℕ} (hk : Odd k) :
     ∑ f ∈ hyperellipticPolynomials K g, hyperellipticTrace g f ^ k = 0 := by
   have hχ (c : K) : quadraticChar K c ^ k = quadraticChar K c := by
-    obtain ⟨m, rfl⟩ := hk
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    · rw [pow_succ, pow_mul, quadraticChar_sq_one hc, one_pow, one_mul]
+    rw [← MulChar.pow_apply' _ hk.pos.ne', (quadraticChar_isQuadratic K).pow_odd hk]
   simp only [sum_hyperellipticPolynomials, hyperellipticTrace_C_mul, mul_pow, hχ, ← mul_sum,
     ← sum_mul]
   rw [sum_erase _ (quadraticChar K).map_zero, quadraticChar_sum_zero hK, zero_mul]
