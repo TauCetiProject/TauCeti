@@ -69,13 +69,12 @@ variable (L : PeriodPair) {t : ℂ}
 /-- Translating `σ` by the period `2 t` of a half-period `t ∉ Λ`. -/
 private theorem reducedSigma_add_two_mul (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
     L.reducedSigma (z + 2 * t) =
-      -exp (2 * ((ZLattice.sigmaSignData L.lattice).form t z +
-        (ZLattice.sigmaSignData L.lattice).form t t)) * L.reducedSigma z := by
+      -(exp ((ZLattice.sigmaSignData L.lattice).form t z) *
+        exp ((ZLattice.sigmaSignData L.lattice).form t t)) ^ 2 * L.reducedSigma z := by
   have h := L.reducedSigma_add_coe_of_div_two_notMem z (l := ⟨2 * t, h2t⟩) (by simpa using ht)
-  simp only [ZLattice.form_sigmaSignData_apply] at h ⊢
-  rw [h]
+  rw [h, ← exp_add, ← exp_natCast_mul]
+  simp only [ZLattice.form_sigmaSignData_apply, map_mul, map_ofNat]
   congr 3
-  simp only [map_mul, map_ofNat]
   push_cast
   ring
 
@@ -87,33 +86,35 @@ private theorem reducedSigma_add_eq_mul_translatedTheta (ht : t ∉ L.lattice) (
   rw [translatedTheta_def, exp_neg]
   field_simp
 
-/-- `θ (z + t) = -exp ((π / A) conj(t) (z + t)) σ (z) / σ (t)` at a half-period `t ∉ Λ`. -/
+/-- `θ (z + t) = -exp ((π / A) conj(t) z) exp ((π / A) |t|²) σ (z) / σ (t)` at a half-period
+`t ∉ Λ`. -/
 private theorem translatedTheta_add_self (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
     L.translatedTheta t (z + t) =
-      -(exp ((ZLattice.sigmaSignData L.lattice).form t z +
-        (ZLattice.sigmaSignData L.lattice).form t t) * L.reducedSigma z / L.reducedSigma t) := by
+      -(exp ((ZLattice.sigmaSignData L.lattice).form t z) *
+        exp ((ZLattice.sigmaSignData L.lattice).form t t) * L.reducedSigma z /
+          L.reducedSigma t) := by
+  have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   rw [translatedTheta_def, show z + t + t = z + 2 * t by ring, L.reducedSigma_add_two_mul ht h2t,
-    map_add, two_mul, exp_add, exp_neg]
+    map_add, exp_neg, exp_add]
   field_simp
 
 /-- **`c₀ T_t θ = -σ`.** At a half-period `t ∉ Λ`, the twisted translate by `t` of the translated
-theta function is `-σ`, up to the factor `c₀ = (T_t σ) (0)`. -/
+theta function is `-σ`, up to the factor `c₀ = (T_t σ) (0)`: indeed `c₀ T_t θ = T_t (T_t σ)` is
+the twisted translate of `σ` by the period `2 t`, on which `σ` has the sign `-1`. -/
 theorem smul_twistedTranslate_translatedTheta (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) :
     (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 •
         (ZLattice.sigmaSignData L.lattice).twistedTranslate t (L.translatedTheta t) =
       -L.reducedSigma := by
-  have hinv := mul_inv_cancel₀ (mt L.reducedSigma_eq_zero_iff.mp ht)
-  ext z
-  have hexp : exp (-((ZLattice.sigmaSignData L.lattice).form t t / 2)) *
-      exp (-((ZLattice.sigmaSignData L.lattice).form t z +
-        (ZLattice.sigmaSignData L.lattice).form t t / 2)) *
-      exp ((ZLattice.sigmaSignData L.lattice).form t z +
-        (ZLattice.sigmaSignData L.lattice).form t t) = 1 := by
-    rw [← exp_add, ← exp_add, ← exp_zero]; congr 1; ring
-  simp only [Pi.smul_apply, smul_eq_mul, Pi.neg_apply, AppellHumbertData.twistedTranslate_apply,
-    map_zero, zero_add, L.translatedTheta_add_self ht h2t]
-  linear_combination
-    (-(L.reducedSigma z * L.reducedSigma t * (L.reducedSigma t)⁻¹)) * hexp - L.reducedSigma z * hinv
+  have hsign : (ZLattice.sigmaSignData L.lattice).semichar ⟨2 * t, h2t⟩ = -1 := by
+    rw [ZLattice.semichar_sigmaSignData]
+    exact ZLattice.sigmaSign_of_div_two_notMem (by simpa using ht)
+  have h := AppellHumbertData.twistedTranslate_eq_smul_of_mem_thetaSpace
+    L.reducedSigma_mem_thetaSpace_sigmaSignData ⟨2 * t, h2t⟩
+  rw [hsign] at h
+  rw [← map_smul, ← L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht,
+    AppellHumbertData.twistedTranslate_twistedTranslate, AppellHumbertData.riemannForm_self,
+    ← two_mul]
+  simpa using h
 
 /-! ### The squares of `θ` and `σ` -/
 
@@ -122,50 +123,33 @@ every `z ∉ Λ`. This is the addition formula of `σ` at the pair `(z, t)`. -/
 theorem translatedTheta_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) {z : ℂ}
     (hz : z ∉ L.lattice) :
     L.translatedTheta t z ^ 2 = (℘[L] z - ℘[L] t) * L.reducedSigma z ^ 2 := by
-  have hinv := mul_inv_cancel₀ (mt L.reducedSigma_eq_zero_iff.mp ht)
+  have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   have hadd := L.reducedSigma_add_mul_reducedSigma_sub hz ht
   have hshift := L.reducedSigma_add_two_mul ht h2t (z - t)
-  rw [show z - t + 2 * t = z + t by ring, map_sub, sub_add_cancel] at hshift
-  have hexp : exp (-(ZLattice.sigmaSignData L.lattice).form t z) ^ 2 *
-      exp (2 * (ZLattice.sigmaSignData L.lattice).form t z) = 1 := by
-    rw [← exp_natCast_mul, ← exp_add, ← exp_zero]; congr 1; push_cast; ring
-  rw [translatedTheta_def]
-  linear_combination
-    exp (-(ZLattice.sigmaSignData L.lattice).form t z) ^ 2 * (L.reducedSigma t)⁻¹ ^ 2 *
-        L.reducedSigma (z + t) * hshift -
-      exp (-(ZLattice.sigmaSignData L.lattice).form t z) ^ 2 * (L.reducedSigma t)⁻¹ ^ 2 *
-        exp (2 * (ZLattice.sigmaSignData L.lattice).form t z) * hadd +
-      (℘[L] z - ℘[L] t) * L.reducedSigma z ^ 2 * L.reducedSigma t ^ 2 * (L.reducedSigma t)⁻¹ ^ 2 *
-        hexp +
-      (℘[L] z - ℘[L] t) * L.reducedSigma z ^ 2 * (L.reducedSigma t * (L.reducedSigma t)⁻¹ + 1) *
-        hinv
+  rw [show z - t + 2 * t = z + t by ring, map_sub, exp_sub,
+    div_mul_cancel₀ _ (exp_ne_zero _)] at hshift
+  rw [translatedTheta_def, exp_neg]
+  field_simp
+  linear_combination L.reducedSigma (z + t) * hshift -
+    exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 * hadd
 
-/-- The relation `(℘ (z + t) - ℘ (t)) θ (z)² σ (t)⁴ = exp (2 (π / A) |t|²) σ (z)²`, the square of
+/-- The relation `(℘ (z + t) - ℘ (t)) θ (z)² σ (t)⁴ = exp ((π / A) |t|²)² σ (z)²`, the square of
 `θ` at `z + t` rewritten through the translation by `t`. -/
 private theorem weierstrassP_add_sub_mul_translatedTheta_sq_mul (ht : t ∉ L.lattice)
     (h2t : 2 * t ∈ L.lattice) {z : ℂ} (hzt : z + t ∉ L.lattice) :
     (℘[L] (z + t) - ℘[L] t) * L.translatedTheta t z ^ 2 * L.reducedSigma t ^ 4 =
-      exp (2 * (ZLattice.sigmaSignData L.lattice).form t t) * L.reducedSigma z ^ 2 := by
-  have hinv := mul_inv_cancel₀ (mt L.reducedSigma_eq_zero_iff.mp ht)
+      exp ((ZLattice.sigmaSignData L.lattice).form t t) ^ 2 * L.reducedSigma z ^ 2 := by
+  have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   have h := L.translatedTheta_sq ht h2t hzt
   rw [L.translatedTheta_add_self ht h2t, L.reducedSigma_add_eq_mul_translatedTheta ht] at h
-  have hexp : exp ((ZLattice.sigmaSignData L.lattice).form t z +
-      (ZLattice.sigmaSignData L.lattice).form t t) ^ 2 =
-      exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 *
-        exp (2 * (ZLattice.sigmaSignData L.lattice).form t t) := by
-    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]; congr 1; push_cast; ring
-  apply mul_left_cancel₀ (pow_ne_zero 2 (exp_ne_zero ((ZLattice.sigmaSignData L.lattice).form t z)))
-  linear_combination -L.reducedSigma t ^ 2 * h +
-    L.reducedSigma z ^ 2 * L.reducedSigma t ^ 2 * (L.reducedSigma t)⁻¹ ^ 2 * hexp +
-    L.reducedSigma z ^ 2 * exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 *
-      exp (2 * (ZLattice.sigmaSignData L.lattice).form t t) *
-      (L.reducedSigma t * (L.reducedSigma t)⁻¹ + 1) * hinv
+  field_simp at h
+  linear_combination -h
 
-/-- The constant `exp (2 (π / A) |t|²)` is `(3 ℘ (t)² - g₂ / 4) σ (t)⁴`: evaluate the previous
+/-- The constant `exp ((π / A) |t|²)²` is `(3 ℘ (t)² - g₂ / 4) σ (t)⁴`: evaluate the previous
 relation at a second point of order two `u`, where `℘ (u + t)` is the third root of
 `4 X³ - g₂ X - g₃`. -/
-private theorem exp_two_mul_form_self (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) :
-    exp (2 * (ZLattice.sigmaSignData L.lattice).form t t) =
+private theorem exp_form_self_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) :
+    exp ((ZLattice.sigmaSignData L.lattice).form t t) ^ 2 =
       (3 * ℘[L] t ^ 2 - L.g₂ / 4) * L.reducedSigma t ^ 4 := by
   obtain ⟨u, hu, h2u, hut⟩ := L.exists_notMem_two_mul_mem_sub_notMem t
   have hσu : L.reducedSigma u ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp hu
@@ -188,12 +172,11 @@ theorem twistedTranslate_reducedSigma_zero_pow_four_mul_eq_one (ht : t ∉ L.lat
     (h2t : 2 * t ∈ L.lattice) :
     (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 ^ 4 *
       (3 * ℘[L] t ^ 2 - L.g₂ / 4) = 1 := by
-  have h := L.exp_two_mul_form_self ht h2t
-  have hexp : exp (-((ZLattice.sigmaSignData L.lattice).form t t / 2)) ^ 4 *
-      exp (2 * (ZLattice.sigmaSignData L.lattice).form t t) = 1 := by
-    rw [← exp_natCast_mul, ← exp_add, ← exp_zero]; congr 1; push_cast; ring
-  simp only [AppellHumbertData.twistedTranslate_apply, map_zero, zero_add]
-  linear_combination -exp (-((ZLattice.sigmaSignData L.lattice).form t t / 2)) ^ 4 * h + hexp
+  have h := L.exp_form_self_sq ht h2t
+  rw [← add_halves ((ZLattice.sigmaSignData L.lattice).form t t), exp_add] at h
+  simp only [AppellHumbertData.twistedTranslate_apply, map_zero, zero_add, exp_neg]
+  field_simp
+  linear_combination -4 * h
 
 /-- **`(℘ (z + t) - ℘ (t)) θ² = (3 ℘ (t)² - g₂ / 4) σ²`.** At a half-period `t ∉ Λ`, the
 coordinate `x (z) = ℘ (z + t) - ℘ (t)` satisfies `x (z) θ (z)² = (3 ℘ (t)² - g₂ / 4) σ (z)²` for
@@ -205,7 +188,7 @@ theorem weierstrassP_add_sub_mul_translatedTheta_sq (ht : t ∉ L.lattice) (h2t 
   have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   apply mul_left_cancel₀ (pow_ne_zero 4 hσ)
   linear_combination L.weierstrassP_add_sub_mul_translatedTheta_sq_mul ht h2t hzt +
-    L.reducedSigma z ^ 2 * L.exp_two_mul_form_self ht h2t
+    L.reducedSigma z ^ 2 * L.exp_form_self_sq ht h2t
 
 /-! ### Addition and duplication -/
 
@@ -216,26 +199,17 @@ private theorem translatedTheta_add_mul_translatedTheta_sub_of_notMem (ht : t �
     L.translatedTheta t (z + w) * L.translatedTheta t (z - w) =
       L.translatedTheta t z ^ 2 * L.translatedTheta t w ^ 2 -
         (3 * ℘[L] t ^ 2 - L.g₂ / 4) * L.reducedSigma z ^ 2 * L.reducedSigma w ^ 2 := by
-  have hinv := mul_inv_cancel₀ (mt L.reducedSigma_eq_zero_iff.mp ht)
+  have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   have hadd := L.reducedSigma_add_mul_reducedSigma_sub hzt hw
   rw [L.reducedSigma_add_eq_mul_translatedTheta ht] at hadd
   have hθw := L.translatedTheta_sq ht h2t hw
   have hx := L.weierstrassP_add_sub_mul_translatedTheta_sq ht h2t hzt
-  have hexp : exp (-(ZLattice.sigmaSignData L.lattice).form t (z + w)) *
-      exp (-(ZLattice.sigmaSignData L.lattice).form t (z - w)) *
-        exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 = 1 := by
-    rw [← exp_natCast_mul, ← exp_add, ← exp_add, ← exp_zero]; congr 1
-    simp only [map_add, map_sub]; push_cast; ring
   rw [translatedTheta_def, translatedTheta_def, show z + w + t = z + t + w by ring,
-    show z - w + t = z + t - w by ring]
-  linear_combination
-    exp (-(ZLattice.sigmaSignData L.lattice).form t (z + w)) *
-        exp (-(ZLattice.sigmaSignData L.lattice).form t (z - w)) * (L.reducedSigma t)⁻¹ ^ 2 * hadd +
-      (℘[L] w - ℘[L] (z + t)) * L.translatedTheta t z ^ 2 * L.reducedSigma w ^ 2 *
-        L.reducedSigma t ^ 2 * (L.reducedSigma t)⁻¹ ^ 2 * hexp +
-      (℘[L] w - ℘[L] (z + t)) * L.translatedTheta t z ^ 2 * L.reducedSigma w ^ 2 *
-        (L.reducedSigma t * (L.reducedSigma t)⁻¹ + 1) * hinv -
-      L.translatedTheta t z ^ 2 * hθw - L.reducedSigma w ^ 2 * hx
+    show z - w + t = z + t - w by ring, map_add, map_sub, exp_neg, exp_neg, exp_add, exp_sub]
+  field_simp
+  linear_combination 4 * hadd - 4 *
+    exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 * L.reducedSigma t ^ 2 *
+      (L.translatedTheta t z ^ 2 * hθw + L.reducedSigma w ^ 2 * hx)
 
 /-- **The addition formula of the translated theta function.** At a half-period `t ∉ Λ`,
 `θ (z + w) θ (z - w) = θ (z)² θ (w)² - (3 ℘ (t)² - g₂ / 4) σ (z)² σ (w)²` for all `z`, `w`. -/
