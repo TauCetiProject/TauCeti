@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Kernel
 public import TauCeti.Analysis.Pseudodifferential.SchwartzKernel
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
 # The displacement kernel of a pseudodifferential operator
@@ -73,27 +73,6 @@ namespace Symbol
 variable {n : ℕ} {m : ℝ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-- The frequency slice `ξ ↦ a(x, ξ)` of a symbol at a single position `x` has temperate growth:
-its `k`-th derivative is bounded by `C ⟨ξ⟩ ^ (m - k)`. -/
-theorem hasTemperateGrowth_coefficient_frequency (a : Symbol n V W m) (x : CoordinateSpace n) :
-    (fun ξ ↦ a.coefficient (x, ξ)).HasTemperateGrowth := by
-  have hc : ContDiff ℝ ∞ fun ξ ↦ a.coefficient (x, ξ) :=
-    a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)
-  refine .of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow (m := m) hc fun p ↦ ?_
-  choose C _ hC using fun β : List (Fin n) ↦ a.exists_bound {x} isCompact_singleton [] β
-  refine ⟨∑ r : Fin p → Fin n, C (List.ofFn r), fun ξ ↦ ?_⟩
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (contDiff_infty.1 hc p) ξ).trans ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun r _ ↦ ?_
-  simpa only [mixedDeriv_def, coordinateDeriv_nil, List.length_ofFn] using
-    hC (List.ofFn r) x rfl ξ
-
-/-- The angular-frequency slice `ζ ↦ a(x, 2πζ)` of a symbol has temperate growth. -/
-theorem hasTemperateGrowth_coefficient_two_pi_smul (a : Symbol n V W m) (x : CoordinateSpace n) :
-    (fun ζ : CoordinateSpace n ↦ a.coefficient (x, (2 * π) • ζ)).HasTemperateGrowth :=
-  (a.hasTemperateGrowth_coefficient_frequency x).comp
-    ((2 * π) • ContinuousLinearMap.id ℝ (CoordinateSpace n)).hasTemperateGrowth
-
 /-- The **displacement kernel** `k_x` of a symbol `a` at the position `x`: the inverse Fourier
 transform of the angular-frequency slice `ζ ↦ a(x, 2πζ)`, a tempered distribution with values in
 `V →L[ℂ] W`. In the displacement variable `z = x - y`, it is the Schwartz kernel of `Op(a)`:
@@ -107,8 +86,9 @@ def displacementKernel (a : Symbol n V W m) (x : CoordinateSpace n) :
 angular-frequency slice. -/
 theorem displacementKernel_apply (a : Symbol n V W m) (x : CoordinateSpace n)
     (φ : 𝓢(CoordinateSpace n, ℂ)) :
-    a.displacementKernel x φ = ∫ ζ, 𝓕⁻ φ ζ • a.coefficient (x, (2 * π) • ζ) :=
-  (rfl)
+    a.displacementKernel x φ = ∫ ζ, 𝓕⁻ φ ζ • a.coefficient (x, (2 * π) • ζ) := by
+  rw [displacementKernel, TemperedDistribution.fourierInv_apply]
+  exact Function.HasTemperateGrowth.toTemperedDistribution_apply _ _ _
 
 /-- **The Fourier transform of the displacement kernel** is the function `ζ ↦ a(x, 2πζ)`, which is
 the symbol `a(x, ξ)` in the angular frequency `ξ = 2πζ`. -/
@@ -200,24 +180,6 @@ theorem displacementKernel_apply_apply (a : Symbol n V W m) (x : CoordinateSpace
 
 variable [CompleteSpace V]
 
-/-- The inverse Fourier transform of `z ↦ ψ(x - z)` is `ζ ↦ exp(2πi ⟪ζ, x⟫) 𝓕ψ(ζ)`. -/
-private theorem fourierInv_apply_eq_fourierChar_smul_fourier {x : CoordinateSpace n}
-    {ψ φ : 𝓢(CoordinateSpace n, ℂ)} (hφ : ∀ z, φ z = ψ (x - z)) (ζ : CoordinateSpace n) :
-    𝓕⁻ φ ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 ψ ζ := by
-  -- `φ` is the reflection `z ↦ ψ(-z)` translated by `x`, and translation becomes modulation.
-  set ψ' := compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) ψ
-  have hφ' : φ = compSubConstCLM ℂ x ψ' := by
-    ext z
-    simp [ψ', hφ]
-  have hψ' : 𝓕 ψ' (-ζ) = 𝓕 ψ ζ := by
-    have h : ⇑ψ' = fun z ↦ ψ (-z) := by
-      ext z
-      simp [ψ']
-    rw [SchwartzMap.fourier_coe, h, ← Real.fourierInv_eq_fourier_comp_neg,
-      Real.fourierInv_eq_fourier_neg, neg_neg, SchwartzMap.fourier_coe]
-  rw [hφ', fourierInv_apply_eq_fourier_neg, fourier_compSubConstCLM_apply, hψ', inner_neg_right,
-    neg_neg, real_inner_comm]
-
 /-- **The displacement kernel is the kernel of `Op(a)` in the displacement variable.** For a
 Schwartz function `ψ`, a vector `v ∈ V` and the Schwartz function `u = ψ v`, the quantization
 `Op(a) u (x)` is `k_x` tested on `z ↦ ψ(x - z)`, applied to `v`. -/
@@ -225,14 +187,30 @@ theorem quantizeSchwartzValue_eq_displacementKernel_apply (a : Symbol n V W m)
     (x : CoordinateSpace n) {ψ φ : 𝓢(CoordinateSpace n, ℂ)} (hφ : ∀ z, φ z = ψ (x - z)) (v : V)
     {u : 𝓢(CoordinateSpace n, V)} (hu : ∀ y, u y = ψ y • v) :
     quantizeSchwartzValue a.coefficient u x = a.displacementKernel x φ v := by
+  -- `φ` is the reflection `z ↦ ψ(-z)` translated by `x`, and translation becomes modulation.
+  have hφ' : φ = compSubConstCLM ℂ x
+      (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv ψ) := by
+    ext z
+    simp [hφ]
   have hfu (ζ : CoordinateSpace n) : 𝓕 u ζ = 𝓕 ψ ζ • v := by
-    simp only [SchwartzMap.fourier_coe, Real.fourier_eq, hu, Circle.smul_def, ← smul_assoc]
-    exact integral_smul_const _ v
+    rw [SchwartzMap.fourier_coe, show ⇑u = fun y ↦ ψ y • v from funext hu,
+      TauCeti.fourier_smul_const, SchwartzMap.fourier_coe]
   rw [displacementKernel_apply_apply, quantizeSchwartzValue_def]
   congr 1 with ζ
-  rw [hfu, fourierInv_apply_eq_fourierChar_smul_fourier hφ, ContinuousLinearMap.map_smul,
+  rw [hfu, hφ', fourierInv_compSubConstCLM_compNeg_apply, ContinuousLinearMap.map_smul,
     Circle.smul_def, Circle.smul_def, smul_eq_mul]
   exact (mul_smul _ _ _).symm
+
+/-- `Op(a)(ψ v)(x) = k_x(φ) v` for the Schwartz function `ψ(y) = φ(x - y)`, written as the
+reflected translate of `φ`. -/
+theorem quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply
+    (a : Symbol n V W m) (x : CoordinateSpace n) (φ : 𝓢(CoordinateSpace n, ℂ)) (v : V) :
+    quantizeSchwartzValue a.coefficient ((compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ)).postcompCLM
+        (ContinuousLinearMap.toSpanSingleton ℂ v)) x = a.displacementKernel x φ v :=
+  a.quantizeSchwartzValue_eq_displacementKernel_apply x (ψ := compSubConstCLM ℂ x
+    (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ))
+    (fun z ↦ by simp) v (fun y ↦ by simp)
 
 /-- **Uniqueness of the displacement kernel.** A tempered distribution `T` with
 `Op(a)(ψ v)(x) = T(z ↦ ψ(x - z)) v` for every Schwartz function `ψ` and every `v ∈ V` is the
@@ -245,13 +223,10 @@ theorem eq_displacementKernel_of_forall {a : Symbol n V W m} {x : CoordinateSpac
     T = a.displacementKernel x := by
   ext φ v
   -- Test on `ψ(y) = φ(x - y)`, so that `φ(z) = ψ(x - z)`.
-  set ψ := compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) φ)
-  have hφ (z : CoordinateSpace n) : φ z = ψ (x - z) := by
-    simp [ψ]
-  have hu (y : CoordinateSpace n) :
-      ψ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v) y = ψ y • v := by
-    simp
-  rw [← h ψ φ hφ v _ hu, a.quantizeSchwartzValue_eq_displacementKernel_apply x hφ v hu]
+  rw [← a.quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply x φ v]
+  exact (h (compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
+    (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ)) φ (fun z ↦ by simp) v _
+      fun y ↦ by simp).symm
 
 variable [CompleteSpace W]
 
@@ -264,8 +239,8 @@ theorem schwartzKernel_prodSMulCLM_apply_eq_integral_displacementKernel (a : Sym
     (hψ : ∀ y, ψ' y = ψ y) :
     a.schwartzKernel (prodSMulCLM ψ (Set.subset_univ _) φ) v =
       ∫ x, φ x • a.displacementKernel x
-        (compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) ψ'))
-        v := by
+        (compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
+          (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv ψ')) v := by
   have hu (y : CoordinateSpace n) :
       ψ'.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v) y = ψ y • v := by
     simp [hψ, Complex.coe_smul]
@@ -296,14 +271,8 @@ theorem displacementKernel_apply_eq_integral_quantizationKernel (a : Symbol n V 
   ext v
   -- Write `k_x(φ) v` as `Op(a)(ψ v)(x)` for `ψ(y) = φ(x - y)`, use the kernel representation of
   -- `Op(a)`, and substitute `y = x - z`.
-  set ψ := compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) φ)
-  have hψ (y : CoordinateSpace n) : ψ y = φ (x - y) := by
-    simp [ψ]
-  have hu (y : CoordinateSpace n) :
-      ψ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v) y = ψ y • v := by
-    simp
-  rw [← a.quantizeSchwartzValue_eq_displacementKernel_apply x (fun z ↦ by rw [hψ, sub_sub_cancel])
-    v hu, quantizeSchwartzValue_eq_integral_quantizationKernel ha,
+  rw [← a.quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply x φ v,
+    quantizeSchwartzValue_eq_integral_quantizationKernel ha,
     ContinuousLinearMap.integral_apply hint]
   have h := integral_sub_left_eq_self
     (fun z ↦ φ z • quantizationKernel a.coefficient x (x - z) v) volume x
@@ -311,7 +280,7 @@ theorem displacementKernel_apply_eq_integral_quantizationKernel (a : Symbol n V 
   simp only [smul_apply]
   rw [← h]
   congr 1 with y
-  rw [hu, map_smul, hψ]
+  simp
 
 end Symbol
 

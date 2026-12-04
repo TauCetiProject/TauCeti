@@ -97,6 +97,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   `SchwartzMap.fourier_compCLMOfContinuousLinearEquiv`,
   `SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv`: composition with a linear isometry
   equivalence commutes with the Fourier transform and its inverse, `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`.
+* `SchwartzMap.fourierInv_compSubConstCLM_compNeg_apply`: the inverse Fourier transform of the
+  reflected translate `z ↦ u (x - z)` is `𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`.
 * `SchwartzMap.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv`:
   composition with a linear isometry equivalence `A` carries the Fourier multiplier with symbol `g`
   to the one with symbol `g ∘ A`, `T_{g ∘ A} (f ∘ A) = (T_g f) ∘ A`.
@@ -451,6 +453,17 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCo
     𝓕⁻ (compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv u) ξ = 𝓕⁻ u (A ξ) := by
   rw [fourierInv_coe, fourierInv_coe, compCLMOfContinuousLinearEquiv_apply]
   exact Real.fourierInv_comp_linearIsometry A u ξ
+
+/-- The inverse Fourier transform of the reflected translate `z ↦ u (x - z)` is the modulated
+Fourier transform: `𝓕⁻ (u (x - ·)) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`. -/
+theorem fourierInv_compSubConstCLM_compNeg_apply (u : 𝓢(E, F)) (x ζ : E) :
+    𝓕⁻ (compSubConstCLM ℂ x
+        (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv u))
+      ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ := by
+  rw [fourierInv_apply_eq_fourier_neg, fourier_compSubConstCLM_apply,
+    fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg, inner_neg_right,
+    real_inner_comm]
+  simp only [neg_neg]
 
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) = (𝓕 u) ∘ A`. -/
