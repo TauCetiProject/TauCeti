@@ -12,6 +12,7 @@ import Mathlib.Dynamics.Ergodic.Function
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -31,6 +32,10 @@ of `f ∘ T` at `Aᵀ *ᵥ n` is the coefficient of `f` at `n`. Hence the Fourie
   `∑ m ∈ O, mFourier m` is invariant and has Fourier coefficient `1` at `n ≠ 0`, so it is not
   almost everywhere constant, and `T` is not ergodic.
 
+Measure preservation alone forces `det A ≠ 0`: a nonzero kernel vector `n` of `Aᵀ` would pull
+`mFourier n`, of integral `0`, back to the constant `1`
+(`TauCeti.det_ne_zero_of_measurePreserving`). So neither direction needs a determinant hypothesis.
+
 Together: `T` is ergodic iff every nonzero frequency has an infinite orbit under `Aᵀ`
 (`TauCeti.ergodic_toralEndomorphism_iff`). This is the Fourier criterion of the statement that a
 toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
@@ -40,9 +45,10 @@ toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
 * `TauCeti.mFourierCoeff_comp_toralEndomorphism`: the Fourier coefficients of `f ∘ T` along the
   frequency map, with the invariant forms `TauCeti.mFourierCoeff_transpose_mulVec_of_comp_eq` and
   `TauCeti.mFourierCoeff_iterate_transpose_mulVec_of_comp_eq`.
-* `TauCeti.ergodic_toralEndomorphism_of_forall_infinite` (no determinant hypothesis: infinite
-  orbits force `det A ≠ 0`), `TauCeti.not_ergodic_toralEndomorphism_of_finite`,
-  `TauCeti.ergodic_toralEndomorphism_iff`.
+* `TauCeti.det_ne_zero_of_measurePreserving`: a measure-preserving toral endomorphism has
+  `det A ≠ 0`.
+* `TauCeti.ergodic_toralEndomorphism_of_forall_infinite`,
+  `TauCeti.not_ergodic_toralEndomorphism_of_finite`, `TauCeti.ergodic_toralEndomorphism_iff`.
 
 ## References
 
@@ -93,19 +99,18 @@ theorem mFourierCoeff_iterate_transpose_mulVec_of_comp_eq (hA : A.det ≠ 0)
   | succ k ih =>
     rw [Function.iterate_succ_apply', mFourierCoeff_transpose_mulVec_of_comp_eq hA hf hinv, ih]
 
-/-- If every nonzero frequency has an infinite orbit under `n ↦ Aᵀ *ᵥ n`, then `det A ≠ 0`: a
-nonzero kernel vector `n` of `Aᵀ` has orbit `{n, 0}`. -/
-private theorem det_ne_zero_of_forall_infinite
-    (h : ∀ n : ι → ℤ, n ≠ 0 → (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Infinite) : A.det ≠ 0 := by
+/-- **Measure preservation forces `det A ≠ 0`.** If the toral endomorphism of `A` preserves the
+Haar probability, then `det A ≠ 0`: a nonzero kernel vector `n` of `Aᵀ` would pull `mFourier n`,
+of integral `0`, back to the constant `1`. -/
+theorem det_ne_zero_of_measurePreserving
+    (hT : MeasurePreserving (toralEndomorphism A) volume volume) : A.det ≠ 0 := by
   intro hA
   obtain ⟨n, hn, hker⟩ := exists_mulVec_eq_zero_iff.2 (show Aᵀ.det = 0 by rwa [det_transpose])
-  refine h n hn (((Set.finite_singleton 0).insert n).subset ?_)
-  rintro _ ⟨k, rfl⟩
-  rcases k with _ | k
-  · exact mem_insert _ _
-  · refine mem_insert_of_mem _ (mem_singleton_iff.2 ?_)
-    simp only [Function.iterate_succ_apply, hker]
-    exact Function.iterate_fixed (mulVec_zero _) k
+  have h := integral_map (μ := volume) hT.measurable.aemeasurable
+    (mFourier n).continuous.aestronglyMeasurable
+  rw [hT.map_eq, ← UnitAddTorus.mFourierCoeff_zero_eq_integral,
+    UnitAddTorus.mFourierCoeff_mFourier, Pi.single_eq_of_ne' hn] at h
+  simp [toralEndomorphism_def, mFourier_smulVecHom, hker, mFourier_zero] at h
 
 omit [DecidableEq ι] in
 /-- **Ergodicity from infinite frequency orbits.** If every nonzero frequency `n : ι → ℤ` has an
@@ -115,7 +120,8 @@ theorem ergodic_toralEndomorphism_of_forall_infinite
     (h : ∀ n : ι → ℤ, n ≠ 0 → (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Infinite) :
     Ergodic (toralEndomorphism A) volume := by
   classical
-  have hA : A.det ≠ 0 := det_ne_zero_of_forall_infinite h
+  have hA : A.det ≠ 0 := by
+    simpa using Matrix.det_ne_zero_of_forall_infinite_orbit h
   refine Ergodic.of_preimage_eq (measurePreserving_toralEndomorphism hA) fun s hs hinv ↦ ?_
   rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
   have hP := UnitAddTorus.hasSum_sq_mFourierCoeff_indicator hs
@@ -134,29 +140,25 @@ theorem ergodic_toralEndomorphism_of_forall_infinite
     rintro _ ⟨k, rfl⟩
     simp [c, mFourierCoeff_iterate_transpose_mulVec_of_comp_eq hA hfm hfinv]
   have hc0 : c 0 = volume.real s := by
-    simp only [c, UnitAddTorus.mFourierCoeff_eq_integral_volume, neg_zero, mFourier_zero,
-      ContinuousMap.one_apply, one_smul]
-    rw [integral_indicator hs, Pi.one_def, setIntegral_const]
-    simp
+    simp [c, UnitAddTorus.mFourierCoeff_zero_eq_integral, integral_indicator hs]
   have heq := hP.unique (hasSum_single 0 fun n hn ↦ by simp [hzero n hn])
   rw [hc0, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at heq
-  rcases (show volume.real s = 0 ∨ volume.real s = 1 by
-      rcases mul_eq_zero.1 (show volume.real s * (volume.real s - 1) = 0 by nlinarith)
-        with h0 | h1
-      · exact .inl h0
-      · exact .inr (by linarith)) with h0 | h1
+  have h01 : volume.real s = 0 ∨ volume.real s = 1 :=
+    IsIdempotentElem.iff_eq_zero_or_one.1 (by rw [IsIdempotentElem, ← sq, ← heq])
+  rcases h01 with h0 | h1
   · exact .inl ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0)
-  · refine .inr ((prob_compl_eq_zero_iff hs).2 ?_)
-    rw [← ENNReal.ofReal_toReal (measure_ne_top volume s)]
-    simp [← measureReal_def, h1]
+  · exact .inr ((prob_compl_eq_zero_iff hs).2 ((ENNReal.toReal_eq_one_iff _).1 h1))
 
-/-- **Non-ergodicity from a finite frequency orbit.** If `det A ≠ 0` and some nonzero frequency has
-a finite orbit under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is not ergodic: the sum of the
-monomials over the orbit is an invariant function that is not almost everywhere constant. -/
-theorem not_ergodic_toralEndomorphism_of_finite (hA : A.det ≠ 0) {n : ι → ℤ} (hn : n ≠ 0)
+omit [DecidableEq ι] in
+/-- **Non-ergodicity from a finite frequency orbit.** If some nonzero frequency has a finite orbit
+under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is not ergodic: the sum of the monomials over
+the orbit is an invariant function that is not almost everywhere constant. -/
+theorem not_ergodic_toralEndomorphism_of_finite {n : ι → ℤ} (hn : n ≠ 0)
     (hfin : (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Finite) :
     ¬ Ergodic (toralEndomorphism A) volume := by
+  classical
   intro herg
+  have hA := det_ne_zero_of_measurePreserving herg.toMeasurePreserving
   set F : (ι → ℤ) → ι → ℤ := (Aᵀ *ᵥ ·)
   have hinj : Function.Injective F := mulVec_injective_of_det_ne_zero (by rwa [det_transpose])
   set O := hfin.toFinset
@@ -180,23 +182,21 @@ theorem not_ergodic_toralEndomorphism_of_finite (hA : A.det ≠ 0) {n : ι → �
   obtain ⟨c, hc⟩ := herg.ae_eq_const_of_ae_eq_comp_ae hgm (by rw [hg])
   rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hc
   have h1 := congrFun (UnitAddTorus.mFourierCoeff_congr_ae hc) n
-  have hconst : (Function.const (UnitAddTorus ι) c) =
-      fun x ↦ ∑ m ∈ ({0} : Finset (ι → ℤ)), mFourier m x • c := by
-    funext x
-    simp [mFourier_zero]
-  rw [hconst, UnitAddTorus.mFourierCoeff_sum_mFourier_smul,
-    UnitAddTorus.mFourierCoeff_sum_mFourier_smul] at h1
   have hn0 : n ∈ O := hmem 0
-  simp only [Finset.mem_singleton, hn, ite_false, hn0, ite_true] at h1
+  rw [UnitAddTorus.mFourierCoeff_sum_mFourier_smul,
+    show Function.const (UnitAddTorus ι) c = fun _ ↦ c from rfl,
+    UnitAddTorus.mFourierCoeff_const, Pi.single_eq_of_ne hn] at h1
+  simp only [hn0, ite_true] at h1
   exact one_ne_zero h1
 
-/-- **Fourier criterion for ergodicity of toral endomorphisms.** For `det A ≠ 0`, the toral
-endomorphism of `A` is ergodic for the Haar probability iff every nonzero frequency `n : ι → ℤ`
-has an infinite orbit under `n ↦ Aᵀ *ᵥ n`. -/
-theorem ergodic_toralEndomorphism_iff (hA : A.det ≠ 0) :
+omit [DecidableEq ι] in
+/-- **Fourier criterion for ergodicity of toral endomorphisms.** The toral endomorphism of an
+integer matrix `A` is ergodic for the Haar probability iff every nonzero frequency `n : ι → ℤ` has
+an infinite orbit under `n ↦ Aᵀ *ᵥ n`. -/
+theorem ergodic_toralEndomorphism_iff :
     Ergodic (toralEndomorphism A) volume ↔
       ∀ n : ι → ℤ, n ≠ 0 → (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Infinite :=
-  ⟨fun h _ hn hfin ↦ not_ergodic_toralEndomorphism_of_finite hA hn hfin h,
+  ⟨fun h _ hn hfin ↦ not_ergodic_toralEndomorphism_of_finite hn hfin h,
     ergodic_toralEndomorphism_of_forall_infinite⟩
 
 end TauCeti
