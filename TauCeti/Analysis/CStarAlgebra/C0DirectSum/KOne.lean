@@ -11,9 +11,10 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Sum
 /-!
 # `K₁` of `c₀` direct sums
 
-For a family of C⋆-algebras `A i` over an arbitrary index type, `K₁` of the `c₀` direct sum
-`lp.c0Sum A` is the direct sum of the groups `K₁(A i)`: every class is a finite product of
-classes coming from the factors through the inclusions `single_i`
+For a family of C⋆-algebras `A i` over an arbitrary index type, this file proves the two facts
+behind the additivity of `K₁` on the `c₀` direct sum `lp.c0Sum A`: every class of
+`K₁(lp.c0Sum A)` is a finite product of classes coming from the factors through the inclusions
+`single_i`
 (`TauCeti.UnitizationKOne.exists_finset_prod_map_c0SumSingle_eq`), and a class is determined by
 its images under the coordinate projections `eval_i`
 (`TauCeti.UnitizationKOne.eq_one_of_forall_map_c0SumEval_eq_one`), with

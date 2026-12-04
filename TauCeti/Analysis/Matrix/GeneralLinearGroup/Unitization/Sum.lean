@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 /-!
 # Orthogonal sums and point-norm limits of star homomorphisms on `K₁`
 
-For star homomorphisms of C⋆-algebras `φ, ψ : A → B` with `φ(a) ψ(b) = 0` for all `a, b`, the
-sum `χ = φ + ψ` is a star homomorphism and `χ_* = φ_* · ψ_*` on `K₁`
+For star homomorphisms of C⋆-algebras `φ, ψ : A → B` with `φ(a) ψ(b) = 0` for all `a, b`, if a
+star homomorphism `χ` satisfies `χ a = φ a + ψ a`, then `χ_* = φ_* · ψ_*` on `K₁`
 (`TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`): on an invertible matrix `1 + N` over `A⁺`
 with scalar part `1`, `(1 + φ(N)) (1 + ψ(N)) = 1 + φ(N) + ψ(N) = 1 + χ(N)`.
 
