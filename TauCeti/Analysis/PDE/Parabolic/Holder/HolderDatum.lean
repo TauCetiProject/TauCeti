@@ -294,11 +294,13 @@ theorem exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm
     _ = C * √δ := by
         rw [← Real.rpow_add hδ, Real.sqrt_eq_rpow]; ring_nf
 
-/-- **The Hessian seminorm of the heat flow of `min ‖x‖ 1` on `E × [δ, T]` is of order
+/-- **The Hessian seminorm of the heat flow of `min ‖x‖ 1` on `E × [δ, T]` is at least of order
 `δ^(-(1 + α)/2)`.** On a nontrivial space, for small `δ > 0` and every `T > δ`, the restriction `v`
 of the heat flow of `min ‖x‖ 1` to `E × [δ, T]` has parabolic `α`-Hölder seminorm of its spatial
-Hessian `[D²v]_{α,par} ≥ c δ^(-(1 + α)/2)`. It is already attained in space at the initial time
-`δ` of the slab. -/
+Hessian `[D²v]_{α,par} ≥ c δ^(-(1 + α)/2)`. Together with
+`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`, which bounds the whole
+norm `‖v‖` by `C δ^(-(1 + α)/2)`, for `α ≤ 1` this seminorm is of order exactly
+`δ^(-(1 + α)/2)`. -/
 theorem exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one
     [Nontrivial E] (α : ℝ≥0) :
     ∃ c > 0, ∃ δ₀ > 0, ∀ {δ T : ℝ}, 0 < δ → δ ≤ δ₀ → ∀ (hδT : δ < T)
@@ -319,8 +321,8 @@ theorem exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm
 /-- **The weighted norm of the heat flow of `min ‖x‖ 1` is of order exactly `√δ`.** On a
 nontrivial space, for small `δ > 0` and every `T > δ`, the restriction `v` of the heat flow of
 `min ‖x‖ 1` to `E × [δ, T]` satisfies `δ^(1 + α/2) ‖v‖ ≥ c √δ`. Together with
-`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`, the
-weighted norm is bounded above and below by multiples of `√δ`. -/
+`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`, for
+`α ≤ 1` the weighted norm is bounded above and below by multiples of `√δ`. -/
 theorem exists_le_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one
     [Nontrivial E] (α : ℝ≥0) :
     ∃ c > 0, ∃ δ₀ > 0, ∀ {δ T : ℝ}, 0 < δ → δ ≤ δ₀ → ∀ (hδT : δ < T)
