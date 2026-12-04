@@ -602,6 +602,15 @@ section Lp
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- **Approximation by `L²` functions.** For `p < ∞`, every `f ∈ Lᵖ(𝕋ᵈ)` lies within any positive
+distance `δ` of some `g ∈ Lᵖ(𝕋ᵈ)` that is also a function `g₂ ∈ L²(𝕋ᵈ)`. -/
+private theorem exists_ae_eq_L2_eNorm_sub_le (hp_top : p ≠ ∞)
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) {δ : ℝ≥0∞} (hδ : 0 < δ) :
+    ∃ (g : Lp ℂ p (volume : Measure (UnitAddTorus d))) (g₂ : L²(UnitAddTorus d)),
+      g =ᵐ[volume] g₂ ∧ ‖f - g‖ₑ ≤ δ := by
+  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) δ hδ
+  exact ⟨g, hg₂.toLp g, hg₂.coeFn_toLp.symm, ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le⟩
+
 /-- **The triangle inequality for the blocks.** At almost every point, every block of the Fourier
 coefficients of `f + g ∈ Lᵖ(𝕋ᵈ)` is at most the sum of those of `f` and of `g`. -/
 private theorem ae_forall_enorm_littlewoodPaleyBlockLp_add_le
@@ -712,11 +721,8 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
   -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C + J * ENNReal.ofReal C₁
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) (ε / K)
+  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
     (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  replace hfg : ‖f - g‖ₑ ≤ ε / K := ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le
-  obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
-    ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   calc _ ≤ C * eLpNorm g₂ p volume + J * (ENNReal.ofReal C₁ * ‖f - g‖ₑ) :=
         (eLpNorm_sum_littlewoodPaleyBlockLp_le φ J f g hg).trans (add_le_add (hC g₂)
           ((Finset.sum_le_sum fun j _ ↦ hB j (f - g)).trans_eq (by simp)))
@@ -750,11 +756,8 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
   -- `(C C' + 1) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C * C' + 1
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) (ε / K)
+  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
     (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  replace hfg : ‖f - g‖ₑ ≤ ε / K := ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le
-  obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
-    ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   -- The square function of `g₂` is at most that of `f` plus that of `g - f`, and the latter is at
   -- most `C' ‖g - f‖_p ≤ C' ε / K`.
   have hS₁ := eLpNorm_tsum_littlewoodPaleyBlock_le φ f g hg
