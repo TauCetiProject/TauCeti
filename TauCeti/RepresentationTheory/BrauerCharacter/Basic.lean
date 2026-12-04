@@ -137,6 +137,32 @@ theorem rootsOfUnityLift_mul {x y : k} (hx : x ^ m = 1) (hy : y ^ m = 1) :
   ext
   simp
 
+/-- The lift of a power of an `m`-th root of unity is the power of its lift. -/
+theorem rootsOfUnityLift_pow {x : k} (hx : x ^ m = 1) (j : ℕ) :
+    rootsOfUnityLift τ (x ^ j) = rootsOfUnityLift τ x ^ j := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hxj : (x ^ j) ^ m = 1 := by rw [← pow_mul, mul_comm, pow_mul, hx, one_pow]
+    rw [pow_succ, rootsOfUnityLift_mul τ hxj hx, ih, pow_succ]
+
+/-- The lift is injective on multisets of `m`-th roots of unity. -/
+theorem eq_of_map_rootsOfUnityLift_eq {s t : Multiset k} (hs : ∀ x ∈ s, x ^ m = 1)
+    (ht : ∀ x ∈ t, x ^ m = 1) (h : s.map (rootsOfUnityLift τ) = t.map (rootsOfUnityLift τ)) :
+    s = t := by
+  have hinj : Set.InjOn (rootsOfUnityLift τ) {x | x ^ m = 1} := fun x hx y hy hxy ↦ by
+    rw [rootsOfUnityLift_of_pow_eq_one τ hx, rootsOfUnityLift_of_pow_eq_one τ hy] at hxy
+    simpa using congrArg (fun ζ : rootsOfUnity m k ↦ ((ζ : kˣ) : k))
+      (τ.injective (Subtype.ext (Units.ext hxy)))
+  -- Mapping back along a left inverse on the `m`-th roots of unity recovers each multiset.
+  have hback (u : Multiset k) (hu : ∀ x ∈ u, x ^ m = 1) :
+      (u.map (rootsOfUnityLift τ)).map (Function.invFunOn (rootsOfUnityLift τ) {x | x ^ m = 1}) =
+        u := by
+    rw [Multiset.map_map]
+    exact (Multiset.map_congr rfl fun x hx ↦ hinj.leftInvOn_invFunOn (hu x hx)).trans
+      (Multiset.map_id u)
+  rw [← hback s hs, ← hback t ht, h]
+
 end TauCeti
 
 namespace TauCeti
