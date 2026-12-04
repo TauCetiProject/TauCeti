@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 -- Unfold the non-exposed `NonabelianH1` and `mk` locally: `equivOfTrivial` applies
 -- `Quotient.congr` to the underlying quotient so that its `mk` lemmas hold by `rfl`.
 import all TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
@@ -17,7 +18,8 @@ When `G` acts trivially on `A`, a continuous cocycle `f : G → A` satisfies
 `f (g * h) = f g * f h`, so cocycles are continuous homomorphisms, and the cohomology relation
 `f' g = a⁻¹ * f g * a` is conjugacy by `A`. Hence `H¹(G, A)` is the set of continuous
 homomorphisms `G → A` modulo conjugation by `A`, and for commutative `A` the set of continuous
-homomorphisms `G → A`.
+homomorphisms `G → A`. A topological isomorphism `A ≃ₜ* B` identifies the conjugacy classes of
+continuous homomorphisms into `A` and into `B`.
 
 ## Main definitions
 
@@ -28,6 +30,8 @@ homomorphisms `G → A`.
   continuous homomorphisms modulo conjugacy.
 * `TauCeti.NonabelianH1.quotientConjSetoidEquiv`: for commutative `A`, conjugacy is equality, so
   this quotient is the set of continuous homomorphisms.
+* `TauCeti.NonabelianH1.quotientConjSetoidCongr`: conjugacy classes of continuous homomorphisms
+  `G → A` and `G → B` correspond under a topological isomorphism `A ≃ₜ* B`.
 
 ## References
 
@@ -121,6 +125,31 @@ theorem quotientConjSetoidEquiv_mk (φ : G →ₜ* A) :
   (rfl)
 
 end Comm
+
+section Congr
+
+variable {G A B : Type*} [Group G] [TopologicalSpace G] [Group A] [TopologicalSpace A] [Group B]
+  [TopologicalSpace B]
+
+/-- A topological isomorphism `e : A ≃ₜ* B` identifies conjugacy classes of continuous
+homomorphisms `G → A` with conjugacy classes of continuous homomorphisms `G → B`, by
+postcomposition with `e`. -/
+def quotientConjSetoidCongr (e : A ≃ₜ* B) :
+    Quotient (conjSetoid G A) ≃ Quotient (conjSetoid G B) :=
+  Quotient.congr e.continuousMonoidHomCongrRightEquiv fun φ φ' ↦ by
+    simp only [conjSetoid_apply, ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply]
+    refine ⟨fun ⟨a, ha⟩ ↦ ⟨e a, fun g ↦ ?_⟩, fun ⟨b, hb⟩ ↦ ⟨e.symm b, fun g ↦ ?_⟩⟩
+    · rw [ha, map_mul, map_mul, map_inv]
+    · apply e.injective
+      rw [hb, map_mul, map_mul, map_inv, e.apply_symm_apply]
+
+@[simp]
+theorem quotientConjSetoidCongr_mk (e : A ≃ₜ* B) (φ : G →ₜ* A) :
+    quotientConjSetoidCongr e (Quotient.mk _ φ) =
+      Quotient.mk _ (e.continuousMonoidHomCongrRightEquiv φ) :=
+  (rfl)
+
+end Congr
 
 end NonabelianH1
 

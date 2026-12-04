@@ -30,7 +30,7 @@ open CategoryTheory AlgebraicGeometry TauCeti.FiniteEtaleScheme
 namespace TauCeti.Examples.RealZModTwoTorsor
 
 /-- There are exactly two group homomorphisms from `ℤ/2` to itself. -/
-theorem natCard_addMonoidHom_zmod_two : Nat.card (ZMod 2 →+ ZMod 2) = 2 := by
+private theorem natCard_addMonoidHom_zmod_two : Nat.card (ZMod 2 →+ ZMod 2) = 2 := by
   rw [← Nat.card_congr (ZMod.lift 2), Nat.card_congr (Equiv.subtypeUnivEquiv fun f ↦ ?_),
     ← Nat.card_congr (zmultiplesHom (ZMod 2)), Nat.card_zmod]
   rw [show ((2 : ℕ) : ℤ) = 1 + 1 from rfl, map_add, CharTwo.add_self_eq_zero]

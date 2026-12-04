@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Torsor
-public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantGrpSheaf
+public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantSheaf
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Trivial
 
 /-!
@@ -39,6 +38,8 @@ on it stay distinct.
 
 * `TauCeti.FiniteEtaleScheme.constantStalkMulEquiv K Ω M`: the stalk of the constant sheaf of
   groups with value `M`, restricted to the Galois site, is `M`.
+* `TauCeti.FiniteEtaleScheme.constantStalkContinuousMulEquiv K Ω M`: the same isomorphism as a
+  topological isomorphism, for the discrete topologies on `M` and on the stalk.
 * `TauCeti.FiniteEtaleScheme.constantNonabelianH1Equiv K Ω M`: étale torsors under the constant
   group `M` over `K` are classified by continuous homomorphisms `Gal(Ω/K) → M` up to conjugacy.
 * `TauCeti.FiniteEtaleScheme.constantNonabelianH1EquivOfComm K Ω M`: for commutative `M`, they are
@@ -60,19 +61,6 @@ namespace TauCeti.FiniteEtaleScheme
 
 variable (K : Type u) [Field K] (Ω : Type u) [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
   [IsGalois K Ω]
-
-/-- The finite étale `K`-scheme attached to a finite continuous `Gal(Ω/K)`-set with a point is
-nonempty: an empty one would be initial, and so would the `Gal(Ω/K)`-set. -/
-theorem nonempty_galoisSiteFunctor_obj_left {T : ContAction FintypeCat.{u} Gal(Ω/K)}
-    (t : (ContAction.fiberFunctor Gal(Ω/K)).obj T) :
-    Nonempty ((galoisSiteFunctor K Ω).obj T).left := by
-  rw [← not_isEmpty_iff]
-  intro h
-  obtain ⟨hi⟩ := (isInitial_iff_isEmpty (X := (galoisEquivalence K Ω).inverse.obj T)).2 h
-  exact PreGaloisCategory.not_initial_of_inhabited
-    (forget₂ (ContAction FintypeCat.{u} Gal(Ω/K)) FintypeCat.{u}) t
-    ((hi.isInitialObj (galoisEquivalence K Ω).functor).ofIso
-      ((galoisEquivalence K Ω).counitIso.app T))
 
 variable (M : Type u) [Group M]
 
@@ -147,10 +135,10 @@ theorem constantStalkHom_injective : Function.Injective (constantStalkHom K Ω M
   rw [constantStalkHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
     GrothendieckTopology.Point.grpGerm_eq_iff'] at h
   obtain ⟨W, f, w, -, hf⟩ := h
+  rw [map_constantSection, map_constantSection] at hf
   obtain ⟨y⟩ := nonempty_galoisSiteFunctor_obj_left K Ω w
-  have hf' : LocallyConstant.const ((galoisSiteFunctor K Ω).obj W).left m =
-      LocallyConstant.const ((galoisSiteFunctor K Ω).obj W).left m' := hf
-  simpa using congr($hf' y)
+  -- The constant sections with values `m` and `m'` take these values at `y`.
+  exact LocallyConstant.congr_fun hf y
 
 /-- **The stalk of the constant sheaf of groups at the Galois point.** The stalk at the point of
 finite continuous `Gal(Ω/K)`-sets of the restriction of the constant étale sheaf of groups with
@@ -160,9 +148,15 @@ noncomputable def constantStalkMulEquiv :
   MulEquiv.ofBijective (constantStalkHom K Ω M)
     ⟨constantStalkHom_injective K Ω M, constantStalkHom_surjective K Ω M⟩
 
+@[simp]
 theorem constantStalkMulEquiv_apply (m : M) :
     constantStalkMulEquiv K Ω M m = constantStalkHom K Ω M m :=
   (rfl)
+
+@[simp]
+theorem constantStalkMulEquiv_symm_apply (m : M) :
+    (constantStalkMulEquiv K Ω M).symm (constantStalkHom K Ω M m) = m :=
+  (constantStalkMulEquiv K Ω M).symm_apply_apply m
 
 /-- **`Gal(Ω/K)` acts trivially on the stalk of the constant sheaf of groups.** It acts on germs by
 moving the point, and constant germs do not depend on the point. -/
@@ -172,22 +166,34 @@ theorem smul_constantStalk (g : Gal(Ω/K))
   rw [constantStalkHom, MonoidHom.comp_apply, ContAction.smul_grpGerm,
     ← constantStalkHom_apply_eq, ← constantStalkHom_apply_eq]
 
+/-- The discrete topology on the stalk of `constantGaloisSheaf K Ω M`, the topology for which
+`nonabelianH1EquivGalois` classifies its torsors by continuous Galois cohomology. -/
+noncomputable instance :
+    TopologicalSpace ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) :=
+  ⊥
+
+instance :
+    DiscreteTopology ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) :=
+  ⟨rfl⟩
+
 variable [TopologicalSpace M] [DiscreteTopology M]
 
-/-- Continuous homomorphisms into the stalk of the constant sheaf of groups, with the discrete
-topology, are continuous homomorphisms into `M`. -/
-noncomputable def constantStalkContinuousMonoidHomEquiv
-    [TopologicalSpace ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj)]
-    [DiscreteTopology ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj)] :
-    (Gal(Ω/K) →ₜ*
-      (ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) ≃
-      (Gal(Ω/K) →ₜ* M) where
-  toFun φ := ContinuousMonoidHom.comp
-    ⟨(constantStalkMulEquiv K Ω M).symm.toMonoidHom, continuous_of_discreteTopology⟩ φ
-  invFun φ := ContinuousMonoidHom.comp
-    ⟨(constantStalkMulEquiv K Ω M).toMonoidHom, continuous_of_discreteTopology⟩ φ
-  left_inv φ := ContinuousMonoidHom.ext fun g ↦ by simp
-  right_inv φ := ContinuousMonoidHom.ext fun g ↦ by simp
+/-- `constantStalkMulEquiv K Ω M` as a topological isomorphism, for the discrete topologies. -/
+noncomputable def constantStalkContinuousMulEquiv :
+    M ≃ₜ* (ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj where
+  toMulEquiv := constantStalkMulEquiv K Ω M
+  continuous_toFun := continuous_of_discreteTopology
+  continuous_invFun := continuous_of_discreteTopology
+
+@[simp]
+theorem constantStalkContinuousMulEquiv_apply (m : M) :
+    constantStalkContinuousMulEquiv K Ω M m = constantStalkHom K Ω M m :=
+  (rfl)
+
+@[simp]
+theorem constantStalkContinuousMulEquiv_symm_apply (m : M) :
+    (constantStalkContinuousMulEquiv K Ω M).symm (constantStalkHom K Ω M m) = m :=
+  (constantStalkMulEquiv K Ω M).symm_apply_apply m
 
 /-- **Étale torsors under a constant group over a field.** For a field `K` with separable closure
 `Ω` and a group `M`, the classes of étale torsors over `Spec K` under the constant sheaf of groups
@@ -196,20 +202,35 @@ discrete topology on `M`. -/
 noncomputable def constantNonabelianH1Equiv :
     Sheaf.NonabelianH1 (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M) ≃
       Quotient (NonabelianH1.conjSetoid Gal(Ω/K) M) :=
-  letI : TopologicalSpace
-      ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) := ⊥
-  haveI : DiscreteTopology
-      ((ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) := ⟨rfl⟩
   (nonabelianH1EquivGalois K Ω _).trans <|
     (NonabelianH1.equivOfTrivial (smul_constantStalk K Ω M)).trans <|
-      Quotient.congr (constantStalkContinuousMonoidHomEquiv K Ω M) fun φ φ' ↦ by
-        simp only [NonabelianH1.conjSetoid_apply, constantStalkContinuousMonoidHomEquiv,
-          Equiv.coe_fn_mk, ContinuousMonoidHom.comp_toFun]
-        refine ⟨fun ⟨a, ha⟩ ↦ ⟨(constantStalkMulEquiv K Ω M).symm a, fun g ↦ ?_⟩,
-          fun ⟨a, ha⟩ ↦ ⟨constantStalkMulEquiv K Ω M a, fun g ↦ ?_⟩⟩
-        · simp [ha]
-        · apply (constantStalkMulEquiv K Ω M).symm.injective
-          simpa using ha g
+      NonabelianH1.quotientConjSetoidCongr (constantStalkContinuousMulEquiv K Ω M).symm
+
+/-- `constantNonabelianH1Equiv K Ω M` sends the class of a torsor to the conjugacy class of the
+homomorphism given by the class of the stalk of its restriction to the Galois site
+(`nonabelianH1EquivGalois_mk`), read in `M` through `constantStalkMulEquiv`. -/
+@[simp]
+theorem constantNonabelianH1Equiv_mk
+    (P : Sheaf.Torsor (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M)) :
+    constantNonabelianH1Equiv K Ω M (Sheaf.NonabelianH1.mk P) =
+      NonabelianH1.quotientConjSetoidCongr (constantStalkContinuousMulEquiv K Ω M).symm
+        (NonabelianH1.equivOfTrivial (smul_constantStalk K Ω M)
+          (ContAction.torsorStalkSmoothTorsor (P.restrict _ (galoisSiteFunctor K Ω))).cls) := by
+  rw [constantNonabelianH1Equiv, Equiv.trans_apply, Equiv.trans_apply, nonabelianH1EquivGalois_mk]
+
+/-- `constantNonabelianH1Equiv K Ω M` sends the class of a torsor to the conjugacy class of
+`g ↦ x /ₛ (g • x)`, read in `M` through `constantStalkMulEquiv`, for any point `x` of the stalk of
+its restriction to the Galois site. -/
+theorem constantNonabelianH1Equiv_mk_eq
+    (P : Sheaf.Torsor (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M))
+    (x : (ContAction.torsorStalkSmoothTorsor (P.restrict _ (galoisSiteFunctor K Ω))).carrier) :
+    constantNonabelianH1Equiv K Ω M (Sheaf.NonabelianH1.mk P) =
+      Quotient.mk _
+        ((constantStalkContinuousMulEquiv K Ω M).symm.continuousMonoidHomCongrRightEquiv
+          (NonabelianH1.Cocycle.equivOfTrivial (smul_constantStalk K Ω M)
+            ((ContAction.torsorStalkSmoothTorsor _).cocycle x))) := by
+  rw [constantNonabelianH1Equiv_mk, NonabelianH1.SmoothTorsor.cls_eq _ x,
+    NonabelianH1.equivOfTrivial_mk, NonabelianH1.quotientConjSetoidCongr_mk]
 
 /-- **Étale torsors under a constant commutative group over a field.** For a field `K` with
 separable closure `Ω` and a commutative group `M`, the classes of étale torsors over `Spec K` under
@@ -220,5 +241,19 @@ noncomputable def constantNonabelianH1EquivOfComm (M : Type u) [CommGroup M] [To
     Sheaf.NonabelianH1 (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M) ≃
       (Gal(Ω/K) →ₜ* M) :=
   (constantNonabelianH1Equiv K Ω M).trans NonabelianH1.quotientConjSetoidEquiv
+
+/-- `constantNonabelianH1EquivOfComm K Ω M` sends the class of a torsor to the homomorphism given by
+the class of the stalk of its restriction to the Galois site, read in `M` through
+`constantStalkMulEquiv`. -/
+@[simp]
+theorem constantNonabelianH1EquivOfComm_mk (M : Type u) [CommGroup M] [TopologicalSpace M]
+    [DiscreteTopology M]
+    (P : Sheaf.Torsor (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M)) :
+    constantNonabelianH1EquivOfComm K Ω M (Sheaf.NonabelianH1.mk P) =
+      NonabelianH1.quotientConjSetoidEquiv
+        (NonabelianH1.quotientConjSetoidCongr (constantStalkContinuousMulEquiv K Ω M).symm
+          (NonabelianH1.equivOfTrivial (smul_constantStalk K Ω M)
+            (ContAction.torsorStalkSmoothTorsor (P.restrict _ (galoisSiteFunctor K Ω))).cls)) := by
+  rw [constantNonabelianH1EquivOfComm, Equiv.trans_apply, constantNonabelianH1Equiv_mk]
 
 end TauCeti.FiniteEtaleScheme
