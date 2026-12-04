@@ -406,7 +406,7 @@ theorem continuous_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : �
     exact powerMean_of_ne_zero w y ht
 
 /-- For nonnegative weights, the power mean is monotone in the entries of nonzero weight. -/
-theorem powerMean_le_powerMean_of_le {w x y : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
+theorem powerMean_le_powerMean_of_forall_le {w x y : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     (hx : ∀ i, w i ≠ 0 → 0 < x i) (hxy : ∀ i, w i ≠ 0 → x i ≤ y i) (r : ℝ) :
     powerMean w x r ≤ powerMean w y r := by
   by_cases hsupp : ∃ j, w j ≠ 0
@@ -447,7 +447,7 @@ theorem powerMean_le_of_forall_le {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw
     (hx : ∀ i, w i ≠ 0 → 0 < x i) {c : ℝ} (hc : ∀ i, w i ≠ 0 → x i ≤ c) (r : ℝ) :
     powerMean w x r ≤ c := by
   obtain ⟨j, -, hj⟩ := exists_ne_zero_of_sum_ne_zero (s := univ) (f := w) (by simp [hw1])
-  calc powerMean w x r ≤ powerMean w (fun _ ↦ c) r := powerMean_le_powerMean_of_le hw hx hc r
+  calc powerMean w x r ≤ powerMean w (fun _ ↦ c) r := powerMean_le_powerMean_of_forall_le hw hx hc r
     _ = c := powerMean_eq_of_eq_on_support hw1 ((hx j hj).le.trans (hc j hj)) (fun _ _ ↦ rfl) r
 
 /-- A power mean with normalized nonnegative weights is at least every lower bound of the
@@ -459,7 +459,7 @@ theorem le_powerMean_of_forall_le {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw
   · exact hc0.trans (powerMean_pos hw (by simp [hw1]) (fun i hi ↦ hx i hi.ne') r).le
   · calc c = powerMean w (fun _ ↦ c) r :=
           (powerMean_eq_of_eq_on_support hw1 hc0.le (fun _ _ ↦ rfl) r).symm
-      _ ≤ powerMean w x r := powerMean_le_powerMean_of_le hw (fun _ _ ↦ hc0) hc r
+      _ ≤ powerMean w x r := powerMean_le_powerMean_of_forall_le hw (fun _ _ ↦ hc0) hc r
 
 /-- Power means with normalized nonnegative weights are positively homogeneous in the
 entries. -/
