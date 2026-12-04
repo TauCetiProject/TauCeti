@@ -95,7 +95,6 @@ theorem isPlaceOver_def :
 namespace IsPlaceOver
 
 /-- The defining property of `IsPlaceOver`, restated. -/
-@[simp]
 theorem mem_nonunits_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     algebraMap K Ω (x : K) ∈ A.nonunits ↔ x ∈ v.asIdeal :=
   h x
@@ -108,7 +107,6 @@ theorem unique (h : A.IsPlaceOver v) (h' : A.IsPlaceOver w) : v = w := by
   exact HeightOneSpectrum.ext hvw
 
 /-- The `A`-valuation of an integer of `K` is `< 1` exactly on `v`. -/
-@[simp]
 theorem valuation_lt_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     A.valuation (algebraMap K Ω (x : K)) < 1 ↔ x ∈ v.asIdeal := by
   rw [← ValuationSubring.mem_nonunits_iff]
@@ -116,7 +114,6 @@ theorem valuation_lt_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
 
 /-- The `A`-valuation of an integer of `K` is `1` exactly off `v`: the integers that are
 units at `A` are the integers of valuation `0` at `v`. -/
-@[simp]
 theorem valuation_eq_one_iff (h : A.IsPlaceOver v) (x : 𝓞 K) :
     A.valuation (algebraMap K Ω (x : K)) = 1 ↔ x ∉ v.asIdeal := by
   have hle : A.valuation (algebraMap K Ω (x : K)) ≤ 1 :=
