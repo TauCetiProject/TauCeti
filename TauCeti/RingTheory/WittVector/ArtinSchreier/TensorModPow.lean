@@ -106,15 +106,6 @@ section TensorModPow
 
 variable {R : Type*} [CommRing R] [Algebra R (_root_.WittVector p K)]
 
-/-- Every element of `W(K) ⊗[R] (R ⧸ p^m R)` is of the form `x ⊗ 1`. -/
-theorem surjective_tmul_one (m : ℕ) :
-    Function.Surjective (fun x : 𝕎 K ↦ x ⊗ₜ[R] (1 : R ⧸ Ideal.span {(p : R) ^ m})) := fun d ↦ by
-  let e := Algebra.TensorProduct.quotIdealMapEquivTensorQuot (𝕎 K) (Ideal.span {(p : R) ^ m})
-  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (e.symm d)
-  exact ⟨x, by
-    dsimp only
-    rw [← Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk, hx, e.apply_symm_apply]⟩
-
 /-- `x ⊗ 1 ∈ W(𝔪) · (1 ⊗ 1)` in `W(K) ⊗[R] (R ⧸ p^m R)` iff `x ∈ W(𝔪) + p^m W(K)`. -/
 theorem tmul_one_mem_tensorIdealModPow_iff {m : ℕ} {x : 𝕎 K} :
     x ⊗ₜ[R] (1 : R ⧸ Ideal.span {(p : R) ^ m}) ∈ tensorIdealModPow p R 𝔪 m ↔
@@ -141,9 +132,11 @@ theorem tmul_one_mem_tensorIdealModPow_iff {m : ℕ} {x : 𝕎 K} :
 /-- `p ^ m` annihilates `W(K) ⊗[R] (R ⧸ p^m R)`. -/
 theorem pow_smul_eq_zero_tensorQuot {m : ℕ}
     (d : 𝕎 K ⊗[R] (R ⧸ Ideal.span {(p : R) ^ m})) : p ^ m • d = 0 := by
-  obtain ⟨x, rfl⟩ := surjective_tmul_one (p := p) (R := R) m d
-  rw [← TensorProduct.tmul_smul, nsmul_eq_mul, mul_one, ← map_natCast (Ideal.Quotient.mk _),
-    (Ideal.Quotient.eq_zero_iff_mem).mpr (by simp), TensorProduct.tmul_zero]
+  obtain ⟨x, rfl⟩ := TensorProduct.flip_mk_surjective (𝕎 K)
+    (Ideal.Quotient.mk_surjective (I := Ideal.span {(p : R) ^ m})) d
+  rw [LinearMap.flip_apply, TensorProduct.mk_apply, ← TensorProduct.tmul_smul, nsmul_eq_mul,
+    mul_one, ← map_natCast (Ideal.Quotient.mk _), (Ideal.Quotient.eq_zero_iff_mem).mpr (by simp),
+    TensorProduct.tmul_zero]
 
 /-- When `K` is perfect, absolutely integrally closed of characteristic `p`, and Frobenius fixes
 the image of `R`, `φ - 1` is surjective on `W(K) ⊗[R] (R ⧸ p^m R)`. -/
@@ -154,11 +147,12 @@ theorem surjective_rTensor_frobenius_sub_id [CharP K p] [PerfectRing K p]
       LinearMap.rTensor (R ⧸ Ideal.span {(p : R) ^ m})
         ({ toRingHom := frobenius, commutes' := hφ } : 𝕎 K →ₐ[R] 𝕎 K).toLinearMap d - d := by
   intro d
-  obtain ⟨x, rfl⟩ := surjective_tmul_one (p := p) (R := R) m d
+  obtain ⟨x, rfl⟩ := TensorProduct.flip_mk_surjective (𝕎 K)
+    (Ideal.Quotient.mk_surjective (I := Ideal.span {(p : R) ^ m})) d
   obtain ⟨y, hy⟩ := _root_.WittVector.surjective_frobenius_sub_mul (p := p) (k := K) 1 x
   simp only [one_mul] at hy
   exact ⟨y ⊗ₜ[R] 1, by simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_mk,
-    ← TensorProduct.sub_tmul, hy]⟩
+    ← TensorProduct.sub_tmul, hy, LinearMap.flip_apply, TensorProduct.mk_apply]⟩
 
 /-- If `φ(d) - d ∈ W(𝔪) · (1 ⊗ 1)`, where `𝔪` is prime and `O` is closed under roots of
 `z ^ p - z = a` (`a ∈ O`), then `d - 1 ⊗ c ∈ W(𝔪) · (1 ⊗ 1)` for some `c : ℤ`. -/
@@ -171,12 +165,14 @@ theorem exists_sub_one_tmul_intCast_mem_tensorIdealModPow [CharP K p] [PerfectRi
       tensorIdealModPow p R 𝔪 m) :
     ∃ c : ℤ, d - (1 : 𝕎 K) ⊗ₜ[R] (c : R ⧸ Ideal.span {(p : R) ^ m}) ∈
       tensorIdealModPow p R 𝔪 m := by
-  obtain ⟨x, rfl⟩ := surjective_tmul_one (p := p) (R := R) m d
-  simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_mk,
-    ← TensorProduct.sub_tmul, tmul_one_mem_tensorIdealModPow_iff] at hd
+  obtain ⟨x, rfl⟩ := TensorProduct.flip_mk_surjective (𝕎 K)
+    (Ideal.Quotient.mk_surjective (I := Ideal.span {(p : R) ^ m})) d
+  simp only [LinearMap.flip_apply, TensorProduct.mk_apply, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, AlgHom.coe_mk, ← TensorProduct.sub_tmul,
+    tmul_one_mem_tensorIdealModPow_iff] at hd
   obtain ⟨c, hc⟩ := exists_sub_intCast_mem_idealModPow hO hd
   refine ⟨c, ?_⟩
-  dsimp only
+  simp only [LinearMap.flip_apply, TensorProduct.mk_apply]
   rw [← zsmul_one (R := R ⧸ Ideal.span {(p : R) ^ m}) c, TensorProduct.tmul_smul,
     TensorProduct.smul_tmul', zsmul_one, ← TensorProduct.sub_tmul,
     tmul_one_mem_tensorIdealModPow_iff]
@@ -216,11 +212,13 @@ theorem eventually_map_diag_sub_mem_tensorIdealModPow {G T : Type*} [AddCommGrou
             𝕎 K →ₐ[R] 𝕎 K).toLinearMap (ρ g) v - v) ∈ tensorIdealModPow p R 𝔪 m := by
   induction v using TensorProduct.inductionOn with
   | tmul a y =>
-    obtain ⟨d, hd⟩ := surjective_tmul_one (p := p) (R := R) m (L ((1 : 𝕎 K) ⊗ₜ[R] y))
+    obtain ⟨d, hd⟩ := TensorProduct.flip_mk_surjective (𝕎 K)
+      (Ideal.Quotient.mk_surjective (I := Ideal.span {(p : R) ^ m})) (L ((1 : 𝕎 K) ⊗ₜ[R] y))
     have hL (b : 𝕎 K) : L (b ⊗ₜ[R] y) = (b * d) ⊗ₜ[R] 1 := by
       have hb : b ⊗ₜ[R] y = b • ((1 : 𝕎 K) ⊗ₜ[R] y) := by
         rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-      rw [hb, map_smul, ← hd, TensorProduct.smul_tmul', smul_eq_mul]
+      rw [hb, map_smul, ← hd, LinearMap.flip_apply, TensorProduct.mk_apply,
+        TensorProduct.smul_tmul', smul_eq_mul]
     filter_upwards [hW a d, hT y] with g hg ⟨w, hw⟩
     have hsub :
         L (TensorProduct.map
