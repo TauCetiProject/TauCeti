@@ -280,8 +280,13 @@ variable {p : ℝ≥0∞}
 /-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a class `K ∈ Lᵖ(ν ⊗ μ)`, an element
 of `Lᵖ(μ ⊗ ν)`. For `p = 2` it is the kernel of the adjoint integral operator
 (`TauCeti.adjoint_integralOperatorL2`); for `p = ∞` it transposes Schur multiplier symbols. -/
-@[expose] def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
+def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
   star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K)
+
+/-- The conjugate transpose is `star` after composing with the swap `Prod.swap`. -/
+theorem adjointKernel_eq_star_compMeasurePreserving (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernel K = star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K) :=
+  (rfl)
 
 /-- The conjugate transpose computes `K⋆ q = conj (K q.swap)` almost everywhere. -/
 theorem coeFn_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # Matrix unit kernels on a two-point space
@@ -52,6 +53,12 @@ theorem smul_matrixUnitKernel_apply (c : 𝕜) (i j : Fin 2) (z : Fin 2 × Fin 2
   rw [ae_iff_of_countable.1 (Lp.coeFn_smul c (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _)) z (by simp),
     Pi.smul_apply, matrixUnitKernel_apply]
   split_ifs <;> simp
+
+/-- The kernel `1_{(i, j)}` is real: `star 1_{(i, j)} = 1_{(i, j)}`. -/
+@[simp]
+theorem star_matrixUnitKernel (i j : Fin 2) :
+    star (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _) = matrixUnitKernel 𝕜 i j := by
+  rw [matrixUnitKernel, star_indicatorConstLp, star_one]
 
 /-- **Check: the matrix unit.** On `Fin 2` with counting measure, the kernel `1_{(0, 1)}` has the
 matrix coefficients `⟪δ_i, T δ_j⟫ = 1` for `(i, j) = (0, 1)` and `0` otherwise: it gives the

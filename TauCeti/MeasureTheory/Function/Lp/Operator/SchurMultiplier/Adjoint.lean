@@ -79,8 +79,8 @@ theorem adjointKernel_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (M : Lp 𝕜 ∞ (μ.prod ν)) (K : Lp 𝕜 p (μ.prod ν)) :
     adjointKernel (multiplicationOperator M K) =
       multiplicationOperator (adjointKernel M) (adjointKernel K) := by
-  unfold adjointKernel
-  rw [compMeasurePreserving_multiplicationOperator_apply]
+  rw [adjointKernel_eq_star_compMeasurePreserving, adjointKernel_eq_star_compMeasurePreserving,
+    adjointKernel_eq_star_compMeasurePreserving, compMeasurePreserving_multiplicationOperator_apply]
   generalize compMeasurePreserving Prod.swap Measure.measurePreserving_swap M = a
   generalize compMeasurePreserving Prod.swap Measure.measurePreserving_swap K = f
   refine Lp.ext ?_

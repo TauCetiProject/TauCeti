@@ -20,7 +20,7 @@ On `Fin 2` with counting measure, let `M = 1_{(0, 1)}`, the matrix unit kernel
 * `S_M(E₀₁) = E₀₁`
   (`TauCeti.Examples.SchurMultiplierAdjoint.schurMultiplierOperator_matrixUnit`).
 * The symbol is real, `star M = M`
-  (`TauCeti.Examples.SchurMultiplierAdjoint.star_matrixUnitKernel`), so the adjoint of `S_M` for
+  (`TauCeti.Examples.star_matrixUnitKernel`), so the adjoint of `S_M` for
   the Hilbert–Schmidt pairing is `S_M` itself
   (`TauCeti.Examples.SchurMultiplierAdjoint.trace_adjoint_schurMultiplierOperator_comp_self`).
 * The conjugate transpose `M⋆` is `1_{(1, 0)}` (`TauCeti.Examples.adjointKernel_matrixUnitKernel`,
@@ -78,14 +78,6 @@ theorem schurMultiplierOperator_matrixUnitKernel_matrixUnit (a b c d : Fin 2) :
 theorem schurMultiplierOperator_matrixUnit :
     schurMultiplierOperator (matrixUnitKernel 𝕜 0 1) (matrixUnit 𝕜 0 1) = matrixUnit 𝕜 0 1 := by
   rw [schurMultiplierOperator_matrixUnitKernel_matrixUnit, ite_eq_left rfl]
-
-/-- The symbol `1_{(a, b)}` is real: `star 1_{(a, b)} = 1_{(a, b)}`, in `Lᵖ` for every
-exponent `p`. -/
-theorem star_matrixUnitKernel {p : ℝ≥0∞} (a b : Fin 2) :
-    star (matrixUnitKernel 𝕜 a b : Lp 𝕜 p _) = matrixUnitKernel 𝕜 a b := by
-  refine Lp.ext (ae_iff_of_countable.2 fun z _ ↦ ?_)
-  rw [ae_iff_of_countable.1 (coeFn_star _) z (by simp), Pi.star_apply, matrixUnitKernel_apply]
-  by_cases hz : z = (a, b) <;> simp [hz]
 
 /-- **Check: the Hilbert–Schmidt adjoint of `S_M` is `S_M`** for the real symbol
 `M = 1_{(0, 1)}`: `Tr ((S_M A)† B) = Tr (A† S_M B)`. -/
