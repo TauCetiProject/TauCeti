@@ -35,7 +35,7 @@ the property fails, since a cut may introduce an arbitrary formula.
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_imp_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_iff_of_isAtomic` and
-  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_falsum_iff`: the subformula instances
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_bot_iff`: the subformula instances
   of a union, of an insertion, of an implication, of a universal formula, of an atomic formula and
   of `⊥`.
 * `TauCeti.SequentCalculus.LKDerivation.subformula_property`: every formula occurring in a
@@ -124,7 +124,7 @@ theorem isSubformulaInstance_singleton_iff_of_isAtomic {p φ : L.Formula α} (hp
 /-- The only subformula instance of `⊥` is `⊥` itself: like an atomic formula, `⊥` is neither an
 implication nor a universal formula. -/
 @[simp]
-theorem isSubformulaInstance_singleton_falsum_iff {φ : L.Formula α} :
+theorem isSubformulaInstance_singleton_bot_iff {φ : L.Formula α} :
     IsSubformulaInstance {(⊥ : L.Formula α)} φ ↔ φ = ⊥ := by
   refine ⟨fun h => ?_, fun h => .mem h⟩
   induction h with
