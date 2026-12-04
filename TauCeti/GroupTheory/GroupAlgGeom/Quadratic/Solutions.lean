@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.Group.Commute.Hom
-import Mathlib.GroupTheory.Commutator.Basic
 import TauCeti.Data.List.Forall2
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Logic.Function.Extend

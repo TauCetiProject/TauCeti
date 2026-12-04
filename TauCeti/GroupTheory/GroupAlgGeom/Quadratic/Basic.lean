@@ -17,14 +17,14 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 An equation over a group `G` in the variables `X` is an element of `G[X] = G ∗ F(X)`. It is
 quadratic when every variable occurs in it at most twice, as `x` or as `x⁻¹`, and strictly
 quadratic when every variable occurring in it occurs exactly twice. Quadratic equations are the
-equations whose solution theory is governed by surfaces: [IFT] uses automorphisms of `G[X]` fixing
-`G` to bring strictly quadratic equations into standard forms
-(`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic`). This file does not prove that
-reduction, whose precise form has to account for words conjugate to coefficients: for instance the
-coefficients themselves and their conjugates `x c x⁻¹` are strictly quadratic but are not standard.
-It proves its first step, cyclic reduction relative to `G`: a strictly quadratic word is conjugate
-to a cyclically reduced strictly quadratic word, from which the variables of the conjugator have
-disappeared.
+equations whose solution theory is governed by surfaces: an automorphism of `G[X]` fixing `G`
+followed by a conjugation in `G[X]` brings every strictly quadratic word either to a coefficient
+or to a standard quadratic word (`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic`);
+see `TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Reduction` for the precise statement. For instance
+the coefficients themselves and their conjugates `x c x⁻¹` are strictly quadratic but are not
+standard. This file does not prove that reduction; it proves its first step, cyclic reduction
+relative to `G`: every strictly quadratic word is conjugate to a cyclically reduced strictly
+quadratic word, from which the variables of the conjugator have disappeared.
 
 This file defines quadratic and strictly quadratic finite systems using `GX.occurrences`, proves
 cyclic reduction relative to `G`, and defines the three quadratic atoms `commWord`
