@@ -56,26 +56,16 @@ theorem negFunctionFieldEquiv_smul_pointEquivDegreeOnePlace [W.IsElliptic]
       (W.pointEquivDegreeOnePlace (-P)).val := by
   classical
   let σ := W.negFunctionFieldEquiv
-  let v := W.pointEquivDegreeOnePlace P
-  have hdeg : (σ • v.val).degree = 1 := (Place.degree_smul σ v.val).trans v.property
-  let Q := W.pointEquivDegreeOnePlace.symm ⟨σ • v.val, hdeg⟩
-  have hQ : W.pointEquivDegreeOnePlace Q = ⟨σ • v.val, hdeg⟩ :=
-    W.pointEquivDegreeOnePlace.apply_symm_apply _
   have hgen : Point.map (σ : W.FunctionField →ₐ[F] W.FunctionField) (W.genericPoint) =
       -W.genericPoint := by
     have hσ : (σ : W.FunctionField →ₐ[F] W.FunctionField) = (negIsogeny W).fieldPullback :=
       AlgHom.ext (W.negFunctionFieldEquiv_apply)
     rw [hσ, ← tautologicalPoint_eq_map_genericPoint, negIsogeny_pullback,
       tautologicalPoint_negPullback]
-  have hneg : Point.map (σ : W.FunctionField →ₐ[F] W.FunctionField) (-W.genericPoint) =
-      W.genericPoint := by rw [map_neg, hgen, neg_neg]
-  have hQP : Q = -P := by
-    apply (Point.equivBaseChangeSelf W).injective
-    rw [← W.reductionOfDegreeEqOne_genericPoint Q, hQ, ← hneg,
-      W.reductionOfDegreeEqOne_smul_map σ v.property, map_neg,
-      W.reductionOfDegreeEqOne_genericPoint P, map_neg]
-  exact (congrArg Subtype.val hQ).symm.trans
-    (congrArg (fun T ↦ (W.pointEquivDegreeOnePlace T).val) hQP)
+  refine W.smul_pointEquivDegreeOnePlace_eq_of_reduction σ P (-P)
+    (A := -W.genericPoint) ?_ ?_
+  · rw [map_neg, hgen, neg_neg]
+  · rw [map_neg, W.reductionOfDegreeEqOne_genericPoint, map_neg]
 
 /-- Negation fixes the place at infinity. -/
 @[simp]

@@ -31,8 +31,6 @@ produce its functions.
   rule that fixes `divisorSum` on the divisors it is read off from.
 * `WeierstrassCurve.Affine.divisorSum_ofPoint_sub_ofPoint`: `σ((P) - (Q)) = P - Q`, read through
   the point--place dictionary.
-* `WeierstrassCurve.Affine.coeff_pushforward_pointEquivDegreeOnePlace`: pushing a formal divisor
-  on rational points to places preserves its coefficient at each rational point.
 * `WeierstrassCurve.Affine.divisorSum_eq_zero_iff`: **a degree-zero divisor is principal exactly
   when its sum is `O`.**
 * `WeierstrassCurve.Affine.exists_principal_eq_sum_zsmul_iff`: a divisor `∑ nᵢ ((Pᵢ) - (O))` on
@@ -112,16 +110,6 @@ end Dedekind
 section Dictionary
 
 variable [W.IsElliptic]
-
-/-- Pushing a formal divisor on rational points to places preserves its coefficient at each
-rational point. -/
-theorem coeff_pushforward_pointEquivDegreeOnePlace (D : WeilDivisor W.Point) (P : W.Point) :
-    (WeilDivisor.pushforward (fun Q ↦ (W.pointEquivDegreeOnePlace Q).val) D).coeff
-      (W.pointEquivDegreeOnePlace P).val = D.coeff P := by
-  have hinj : Function.Injective (fun Q ↦ (W.pointEquivDegreeOnePlace Q).val) :=
-    Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective
-  simp only [WeilDivisor.coeff_eq_apply, WeilDivisor.pushforward_apply,
-    Finsupp.mapDomain_apply_of_injective hinj]
 
 /-- The divisor `(P) - (Q)` of two points has degree zero. -/
 theorem ofPoint_sub_ofPoint_mem_ker_degree (P Q : W.Point) :

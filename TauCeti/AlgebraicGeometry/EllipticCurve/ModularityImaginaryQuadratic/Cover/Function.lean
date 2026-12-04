@@ -51,8 +51,9 @@ private theorem existsUnique_coverFunction (n : ℤ) (R : W.Point) :
       rcases eq_or_ne P 0 with rfl | hP
       · simp [WeilDivisor.pointDifference]
       · simp [WeilDivisor.pointDifference, hP.symm, Ne.symm (neg_ne_zero.mpr hP)]
-    rw [← W.coe_pointEquivDegreeOnePlace_zero, W.coeff_pushforward_pointEquivDegreeOnePlace,
-      ← Point.zero_def]
+    rw [← W.coe_pointEquivDegreeOnePlace_zero, WeilDivisor.coeff_pushforward_of_injective
+      (f := fun Q : W.Point ↦ (W.pointEquivDegreeOnePlace Q).val)
+      (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective), ← Point.zero_def]
     simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul,
       hdiff, mul_zero, sub_zero]
   · let d (P Q : W.Point) : (Divisor.degree (k := F) (F := W.FunctionField)).ker :=
@@ -105,7 +106,9 @@ theorem ord_coverFunction (n : ℤ) (R P : W.Point) :
     (W.pointEquivDegreeOnePlace P).val.ord (W.coverFunction n R : W.FunctionField) =
       (WeilDivisor.coverDivisor n R (n • R)).coeff P := by
   rw [← Divisor.coeff_principal W.isFunctionField, W.principal_coverFunction,
-    W.coeff_pushforward_pointEquivDegreeOnePlace]
+    WeilDivisor.coeff_pushforward_of_injective
+      (f := fun Q : W.Point ↦ (W.pointEquivDegreeOnePlace Q).val)
+      (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective)]
 
 /-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
 the cover function has a simple zero there. -/
