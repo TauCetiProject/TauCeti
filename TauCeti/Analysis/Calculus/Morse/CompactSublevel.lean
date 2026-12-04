@@ -32,8 +32,8 @@ The same convergence facts control the levels of an unstable set. A limit of poi
 lies in the unstable set of `p` itself or of a critical point of strictly smaller value, so the
 level `W^u(p) ∩ {f = c}` is compact when no critical value lies in `[c, f p)`. When no critical
 value lies in `[c₁, c)`, the forward orbits of a compact set of noncritical points of value at
-most `c` all descend below `c₁` after a common time. For finitely many critical points, the union
-over the critical points of one value of these compact levels is compact
+most `c` all descend below `c₁` after a common time. The union over the critical points of one
+value of these compact levels is compact
 (`TauCeti.isCompact_biUnion_unstableSet_inter_level`), and in a short time a compact part of a
 regular level descends strictly, but stays above a given lower level
 (`TauCeti.exists_pos_exists_forall_value_negativeGradientFlow_mem_Ioo`). These are the dynamical
@@ -319,16 +319,18 @@ theorem exists_pos_exists_forall_value_negativeGradientFlow_mem_Ioo (hd : Differ
   · linarith [hlt x₀ hx₀, hmax' x hx]
 
 /-- **The spheres below a critical level are compact.** For a function with nondegenerate critical
-points, finitely many of them, and a compact sublevel set at `v`, the part at a level `c₃ < v` of the
-unstable sets of the critical points of value `v` is compact, as soon as no critical value lies in
-`[c₃, v)`. -/
+points and a compact sublevel set at `v`, the part at a level `c₃ < v` of the unstable sets of the
+critical points of value `v` is compact, as soon as no critical value lies in `[c₃, v)`. -/
 theorem isCompact_biUnion_unstableSet_inter_level (hfs : ContDiff ℝ 2 f)
-    (hf : LipschitzWith K (∇ f)) (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hfin : {x | fderiv ℝ f x = 0}.Finite) {c₃ v : ℝ} (hcompact : IsCompact {z | f z ≤ v})
-    (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c₃) :
+    (hf : LipschitzWith K (∇ f)) (hM : HasNondegenerateCriticalPointsOn f univ) {c₃ v : ℝ}
+    (hcompact : IsCompact {z | f z ≤ v}) (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c₃) :
     IsCompact (⋃ p ∈ {p | fderiv ℝ f p = 0 ∧ f p = v},
       Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}) := by
-  have hsub : {p | fderiv ℝ f p = 0 ∧ f p = v} ⊆ {x | fderiv ℝ f x = 0} := fun p hp ↦ hp.1
+  have hfin : {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0}.Finite :=
+    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero hcompact
+      (hfs.continuous_fderiv two_ne_zero).continuousOn
+  have hsub : {p | fderiv ℝ f p = 0 ∧ f p = v} ⊆ {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0} :=
+    fun p hp ↦ ⟨hp.2.le, hp.1⟩
   refine (hfin.subset hsub).isCompact_biUnion fun p hp ↦ ?_
   have hpv : f p = v := hp.2
   exact isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs hf hM (hpv ▸ hcompact)
