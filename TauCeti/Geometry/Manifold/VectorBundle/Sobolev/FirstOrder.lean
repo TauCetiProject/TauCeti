@@ -40,7 +40,8 @@ with `D` on them (`TauCeti.FiniteBundleAtlas.firstOrderSobolevL_ofContMDiffSecti
 Two operators are realized this way: a smooth covariant derivative, with `L` the identity
 (`IsCovariantDerivativeOn.sobolevL`), and a smooth real Cauchy–Riemann operator on a closed
 surface, with `L` the complex antilinear part `∂bar`
-(`TauCeti.IsRealCauchyRiemannOperator.sobolevL`).
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL`). The realization from `W^{k+1,p}` to `W^{k,p}`,
+for every `k`, is `TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL`.
 
 ## Main definitions
 
@@ -55,6 +56,8 @@ surface, with `L` the complex antilinear part `∂bar`
   those of `Zᵢ uᵢ`.
 * `TauCeti.FiniteBundleAtlas.lowerOrderL_zeroOrderL`: the zeroth-order term commutes with
   forgetting the highest weak derivative.
+* `TauCeti.FiniteBundleAtlas.exists_norm_zeroOrderL_apply_le`: the zeroth-order term is bounded by
+  the norm of the tuple with its highest weak derivative forgotten.
 * `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevL_ae`: in chart `i` the realization is
   `L (Duᵢ) + Zᵢ uᵢ`, for any weak derivative `Duᵢ` of the chart data `uᵢ`.
 * `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevL_ofContMDiffSection_ae`,
@@ -154,6 +157,37 @@ theorem lowerOrderL_zeroOrderL (k : ℕ) {i : Fin A.n}
     A.zeroOrderL_apply_ae μ p k hZ (fun i j ↦ Wkp.lowerOrderL (k + 1) (w i j))] with y h₁ h₂
   rw [Wkp.lowerOrderL_apply, ← Wkp.value_succ, h₁, h₂,
     A.sectionChartData.chartValueL_lowerOrderL μ p (k + 1) i w]
+
+/-- **The zeroth-order term only sees one order less.** There is `K` such that every component of
+the zeroth-order term `Zᵢ` applied to a tuple `w` of order `k + 1` has `W^{k,p}` norm at most `K`
+times the norm of `w` with its highest weak derivative forgotten. -/
+theorem exists_norm_zeroOrderL_apply_le (k : ℕ) {i : Fin A.n}
+    (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)) :
+    ∃ K, ∀ (w : A.sectionChartData.SobolevData μ p (k + 1)) (c : Fin (finrank ℝ (E →L[ℝ] F))),
+      ‖A.zeroOrderL μ p k hZ w c‖ ≤
+        K * ‖SectionChartData.SobolevData.mapL (fun _ ↦ Wkp.lowerOrderL k) w‖ := by
+  set T := Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
+    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
+    (A.isCompact_closure_image i)
+    (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
+    (finBasis ℝ (E →L[ℝ] F)) hZ (mu := μ) (p := p)
+  refine ⟨‖T‖, fun w c ↦ ?_⟩
+  -- the zeroth-order term is the multiplier `T` applied to the chart-`i` components of `w` with
+  -- their highest weak derivative forgotten, which are those of the lowered tuple
+  have hw : A.zeroOrderL μ p k hZ w =
+      T ((SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w i) := by
+    simp only [zeroOrderL, ContinuousLinearMap.comp_apply]
+    congr 1
+    funext j
+    exact (SectionChartData.SobolevData.mapL_apply (fun _ ↦ Wkp.lowerOrderL k) w i j).symm
+  calc ‖A.zeroOrderL μ p k hZ w c‖ ≤ ‖A.zeroOrderL μ p k hZ w‖ := norm_le_pi_norm _ c
+    _ ≤ ‖T‖ * ‖(SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w i‖ := by
+        rw [hw]
+        exact T.le_opNorm _
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+        (norm_le_pi_norm ((SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w) i)
+        (norm_nonneg _)
 
 /-! ### The realization -/
 
