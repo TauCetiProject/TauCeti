@@ -63,6 +63,8 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 * [The Stacks Project, Lemma 01TB](https://stacks.math.columbia.edu/tag/01TB): morphisms locally
   of finite type into a Jacobson scheme preserve closed points.
+* The affine-image criterion is adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve)
+  (Apache-2.0), `QPainleve/AlgebraicGeometry/Scheme/Sections.lean`.
 -/
 
 public section
@@ -74,6 +76,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- If the global functions on the source form a field, a morphism with image contained in an
+affine open has at most one image point. -/
+theorem subsingleton_range_of_isField_globalSections
+    (hX : IsField Γ(X, ⊤)) {U : Y.Opens} (hU : IsAffineOpen U)
+    (hf : Set.range f ⊆ U) : (Set.range f).Subsingleton := by
+  let g := IsOpenImmersion.lift U.ι f ((Opens.range_ι U).symm ▸ hf)
+  have hg : g ≫ U.ι = f := IsOpenImmersion.lift_fac ..
+  have : IsAffine U.toScheme := hU
+  let : Field Γ(X, ⊤) := hX.toField
+  have : Subsingleton (Spec (.of Γ(X, ⊤))) := inferInstance
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+  have hxy : U.toScheme.toSpecΓ (g x) = U.toScheme.toSpecΓ (g y) := by
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Scheme.toSpecΓ_naturality]
+    exact congrArg (Spec.map g.appTop) (Subsingleton.elim (X.toSpecΓ x) (X.toSpecΓ y))
+  rw [← hg, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact congrArg U.ι ((ConcreteCategory.bijective_of_isIso U.toScheme.toSpecΓ.base).injective hxy)
 
 /-- A morphism locally of finite type into a Jacobson scheme which is constant on a nonempty
 locally closed subset `Z` maps `Z` to a closed point. -/
