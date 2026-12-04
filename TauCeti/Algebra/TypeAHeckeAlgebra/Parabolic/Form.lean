@@ -19,7 +19,9 @@ not divide by the Poincaré polynomial of the parabolic subgroup. This is the am
 permutation-module form used to compute forms on Specht submodules at singular parameters.
 
 The underlying pairing is Mathlib's `Module.Basis.toDual`; the content here is its
-compatibility with the Hecke action.
+compatibility with the Hecke action. The restricted canonical trace
+`τ(reverse(x) * y)` is the form multiplied by the parabolic Poincaré polynomial at `q²`.
+Pairing the trace with `T_{d⁻¹}` reads off the minimal-coset coordinate.
 
 ## References
 
@@ -48,37 +50,6 @@ noncomputable abbrev permutationModuleForm :
     LinearMap.BilinForm R (permutationModule (q := q) cs J) :=
   (permutationModuleBasis (q := q) cs J).toDual
 
-open Classical in
-/-- The coefficient matrix of a simple generator in the coset basis. Its off-diagonal
-entries are the symmetric adjacency relation `s_i d = e`. -/
-theorem permutationModuleBasis_repr_T_smul
-    (d e : {d : W // cs.IsMinimalCosetRep J d}) (i : Fin (n - 1)) :
-    (permutationModuleBasis (q := q) cs J).repr (T q i • permutationModuleBasis (q := q) cs J d) e =
-      (if cs.simple i * d.val = e.val then 1 else 0) +
-        if d = e then
-          if cs.IsLeftDescent d i then (q : R) - ↑q⁻¹
-          else if cs.IsMinimalCosetRep J (cs.simple i * d.val) then 0 else (q : R)
-        else 0 := by
-  classical
-  by_cases hd : cs.IsLeftDescent d i
-  · rw [T_smul_permutationModuleBasis_of_descent cs J d i hd]
-    simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply,
-      Module.Basis.repr_self_apply, hd, ite_true, smul_eq_mul]
-    have heq : (⟨cs.simple i * d.val, d.property.simple_mul_of_isLeftDescent cs hd⟩ :
-        {d : W // cs.IsMinimalCosetRep J d}) = e ↔ cs.simple i * d.val = e.val :=
-      Subtype.ext_iff
-    simp only [heq]
-    split_ifs <;> ring
-  · by_cases hm : cs.IsMinimalCosetRep J (cs.simple i * d.val)
-    · rw [T_smul_permutationModuleBasis_of_ascent cs J d i hd hm]
-      simp only [Module.Basis.repr_self_apply, hd, hm, ite_false, ite_true, ite_self,
-        add_zero, Subtype.ext_iff]
-    · have he : cs.simple i * d.val ≠ e.val := fun h => hm (h ▸ e.property)
-      rw [T_smul_permutationModuleBasis_of_not_minimal cs J d i hm]
-      simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply, he, hd, hm,
-        ite_false, smul_eq_mul, zero_add]
-      split_ifs <;> simp
-
 private theorem permutationModuleBasis_repr_T_smul_symm
     (d e : {d : W // cs.IsMinimalCosetRep J d}) (i : Fin (n - 1)) :
     (permutationModuleBasis (q := q) cs J).repr (T q i • permutationModuleBasis (q := q) cs J d) e =
@@ -103,16 +74,13 @@ theorem permutationModuleForm_T_smul (i : Fin (n - 1))
         ((Algebra.lsmul R R (permutationModule (q := q) cs J)) (T q i)) =
       (permutationModuleForm (q := q) cs J).compRight
         ((Algebra.lsmul R R (permutationModule (q := q) cs J)) (T q i)) := by
-    apply b.ext
-    intro d
-    apply b.ext
-    intro e
+    refine LinearMap.BilinForm.ext_basis b fun d e => ?_
     dsimp only [b]
     simp only [LinearMap.BilinForm.compLeft_apply, LinearMap.BilinForm.compRight_apply,
       Algebra.lsmul_apply, permutationModuleForm, Module.Basis.toDual_apply_left,
       Module.Basis.toDual_apply_right]
     exact permutationModuleBasis_repr_T_smul_symm (q := q) cs J d e i
-  exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
+  exact LinearMap.congr_fun₂ h x y
 
 /-- The adjoint of the Hecke action is the reversal anti-involution. This identity holds
 integrally, including when the two Hecke roots coincide. -/
@@ -132,38 +100,6 @@ theorem permutationModuleForm_smul (a : TypeAHeckeAlgebra R q n)
   | mul a b _ _ ha hb =>
     rw [mul_smul, ha, hb, reverse_mul, mul_smul]
 
-/-- At a minimal representative, the ambient PBW coordinate of a permutation-module
-vector is its standard coset coordinate. -/
-@[simp]
-theorem basisTw_repr_coe_permutationModule
-    (x : permutationModule (q := q) cs J) (d : {d : W // cs.IsMinimalCosetRep J d}) :
-    (basisTw q cs).repr (x : TypeAHeckeAlgebra R q n) d =
-      (permutationModuleBasis cs J).repr x d := by
-  classical
-  let _ := Fintype.ofFinite (cs.parabolic J)
-  have h : ((basisTw q cs).coord d).comp
-        ((permutationModule (q := q) cs J).subtype.restrictScalars R) =
-      (permutationModuleBasis cs J).coord d := by
-    apply (permutationModuleBasis cs J).ext
-    intro e
-    have heq (v : cs.parabolic J) : e.val * v.val = d.val ↔ e = d ∧ v = 1 := by
-      constructor
-      · intro hv
-        have hprod : cs.minimalCosetRepProdParabolicEquiv J (e, v) =
-            cs.minimalCosetRepProdParabolicEquiv J (d, 1) := by
-          simpa only [CoxeterSystem.minimalCosetRepProdParabolicEquiv_apply,
-            OneMemClass.coe_one, mul_one] using hv
-        exact Prod.mk.inj ((cs.minimalCosetRepProdParabolicEquiv J).injective hprod)
-      · rintro ⟨rfl, rfl⟩; simp
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      Submodule.subtype_apply, Module.Basis.coord_apply, coe_permutationModuleBasis,
-      parabolicEigenSum_eq_sum, Finset.mul_sum, mul_smul_comm]
-    simp_rw [Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep e.property (Subtype.mem _))]
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-      Finsupp.smul_apply, ← coe_basisTw, Module.Basis.repr_self_apply, heq, smul_eq_mul]
-    by_cases hed : e = d <;> simp [hed]
-  exact LinearMap.congr_fun h x
-
 /-- The canonical trace paired with a minimal PBW vector recovers the integral form.
 This coefficient formula requires no division by the parabolic Poincaré polynomial. -/
 theorem canonicalTrace_Tw_inv_mul_permutationModule
@@ -177,7 +113,8 @@ theorem canonicalTrace_Tw_inv_mul_permutationModule
 end
 
 /-- The restricted canonical trace is the integral permutation-module form multiplied
-by the parabolic Poincaré polynomial. The equality remains valid when that scalar vanishes. -/
+by the parabolic Poincaré polynomial evaluated at `q²`. The equality remains valid when
+that scalar vanishes. -/
 theorem canonicalTrace_reverse_mul_permutationModule [Fintype (cs.parabolic J)]
     (x y : permutationModule (q := q) cs J) :
     canonicalTrace cs (reverse q (x : TypeAHeckeAlgebra R q n) * (y : TypeAHeckeAlgebra R q n)) =

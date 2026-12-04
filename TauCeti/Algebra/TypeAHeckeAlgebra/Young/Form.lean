@@ -40,17 +40,14 @@ noncomputable abbrev youngPermutationModuleForm :
   (youngPermutationModuleBasis q μ).toDual
 
 /-- Changing from minimal coset representatives to row-standard tableaux preserves the form. -/
-theorem youngPermutationModuleForm_eq_cosetForm :
+theorem youngPermutationModuleForm_eq_toDual_youngPermutationModuleCosetBasis :
     youngPermutationModuleForm (R := R) q μ =
       (youngPermutationModuleCosetBasis q (shapePartition μ)).toDual := by
   classical
-  apply (youngPermutationModuleBasis q μ).ext
-  intro s
-  apply (youngPermutationModuleBasis q μ).ext
-  intro t
-  rw [Module.Basis.toDual_apply, youngPermutationModuleBasis_eq_cosetBasis,
-    youngPermutationModuleBasis_eq_cosetBasis, Module.Basis.toDual_apply]
-  simp
+  exact ((youngPermutationModuleBasis q μ).toDual_comp_of_basis
+    (youngPermutationModuleCosetBasis q (shapePartition μ)) (LinearEquiv.refl R _)
+    (RowStandardTableau.minimalCosetRepEquiv μ)
+    (youngPermutationModuleBasis_eq_cosetBasis q μ)).symm
 
 private noncomputable def youngParabolicEquiv :
     youngPermutationModule (R := R) q (shapePartition μ) ≃ₗ[TypeAHeckeAlgebra R q μ.card]
@@ -58,32 +55,36 @@ private noncomputable def youngParabolicEquiv :
         (youngParabolicSet (shapePartition μ)) :=
   LinearEquiv.ofEq _ _ (youngPermutationModule_def q (shapePartition μ))
 
+@[simp]
+private theorem coe_youngParabolicEquiv
+    (x : youngPermutationModule (R := R) q (shapePartition μ)) :
+    (youngParabolicEquiv q μ x : TypeAHeckeAlgebra R q μ.card) =
+      (x : TypeAHeckeAlgebra R q μ.card) := by
+  simp [youngParabolicEquiv, LinearEquiv.coe_ofEq_apply]
+
 private theorem youngPermutationModuleForm_eq_parabolic (x y :
     youngPermutationModule (R := R) q (shapePartition μ)) :
     youngPermutationModuleForm q μ x y =
       permutationModuleForm (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
         (youngParabolicEquiv q μ x) (youngParabolicEquiv q μ y) := by
   classical
+  -- Match the classical equality decision used in the general parabolic form, avoiding
+  -- reduction of decidable permutation equality through the symbolic diagram cardinality.
+  let : DecidableEq (Equiv.Perm (Fin μ.card)) := fun _ _ => Classical.propDecidable _
   let e := (youngParabolicEquiv (R := R) q μ).restrictScalars R
   have hb (t : RowStandardTableau μ) :
       e (youngPermutationModuleBasis q μ t) =
         permutationModuleBasis (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
           (RowStandardTableau.minimalCosetRepEquiv μ t) := by
     apply Subtype.ext
-    simp [e, youngParabolicEquiv, LinearEquiv.coe_ofEq_apply,
-      coe_youngPermutationModuleBasis, RowStandardTableau.minimalCosetRepEquiv_apply_coe,
-      youngRowSymmetrizer_def]
-  have h : youngPermutationModuleForm (R := R) q μ =
-      (permutationModuleForm (permCoxeterSystem μ.card)
-        (youngParabolicSet (shapePartition μ))).comp e.toLinearMap e.toLinearMap := by
-    apply (youngPermutationModuleBasis q μ).ext
-    intro s
-    apply (youngPermutationModuleBasis q μ).ext
-    intro t
-    simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, hb,
-      Module.Basis.toDual_apply]
-    simp
-  exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
+    simp only [e, LinearEquiv.restrictScalars_apply, coe_youngParabolicEquiv,
+      coe_permutationModuleBasis, coe_youngPermutationModuleBasis,
+      RowStandardTableau.minimalCosetRepEquiv_apply_coe, youngRowSymmetrizer_def]
+  have h := (youngPermutationModuleBasis (R := R) q μ).toDual_comp_of_basis (R := R)
+      (permutationModuleBasis (q := q) (permCoxeterSystem μ.card)
+        (youngParabolicSet (shapePartition μ))) e (RowStandardTableau.minimalCosetRepEquiv μ) hb
+  simpa only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.restrictScalars_apply, e] using (LinearMap.congr_fun₂ h x y).symm
 
 /-- Reversal is the adjoint of the Hecke action on the Young permutation module. -/
 theorem youngPermutationModuleForm_smul (a : TypeAHeckeAlgebra R q μ.card)
@@ -94,7 +95,7 @@ theorem youngPermutationModuleForm_smul (a : TypeAHeckeAlgebra R q μ.card)
   exact permutationModuleForm_smul _ _ a _ _
 
 /-- The canonical trace restricted to a Young permutation module is its integral form
-times the product of the quantum factorials of the row lengths. -/
+times the product of the quantum factorials of the row lengths evaluated at `q²`. -/
 theorem canonicalTrace_reverse_mul_youngPermutationModule
     (x y : youngPermutationModule (R := R) q (shapePartition μ)) :
     canonicalTrace (permCoxeterSystem μ.card)
@@ -108,12 +109,18 @@ theorem canonicalTrace_reverse_mul_youngPermutationModule
   have h := canonicalTrace_reverse_mul_permutationModule
     (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
       (youngParabolicEquiv q μ x) (youngParabolicEquiv q μ y)
-  simp_rw [pow_mul] at h
-  rw [sum_pow_length_parabolic_youngParabolicSet] at h
-  simpa only [youngParabolicEquiv, LinearEquiv.coe_ofEq_apply, ← pow_mul] using h
+  have hP : (∑ v : (permCoxeterSystem μ.card).parabolic
+        (youngParabolicSet (shapePartition μ)),
+        (q : R) ^ (2 * (permCoxeterSystem μ.card).length v)) =
+      ((shapePartition μ).parts.map fun p =>
+        ∏ d ∈ Finset.Icc 1 p, ∑ j ∈ Finset.range d, (q : R) ^ (2 * j)).prod := by
+    simpa only [pow_mul] using
+      sum_pow_length_parabolic_youngParabolicSet ((q : R) ^ 2) (shapePartition μ)
+  rw [hP] at h
+  simpa only [coe_youngParabolicEquiv] using h
 
-/-- At parameter one, the Hecke Young permutation-module equivalence preserves the
-integral form and the classical tabloid form, over every commutative coefficient ring. -/
+/-- At parameter one, `youngPermutationModuleEquiv` is an isometry from the integral Young
+permutation-module form to the classical tabloid form, over every commutative ring. -/
 @[simp]
 theorem tabloidForm_youngPermutationModuleEquiv
     (x y : youngPermutationModule (R := R) (1 : Rˣ) (shapePartition μ)) :
@@ -121,18 +128,15 @@ theorem tabloidForm_youngPermutationModuleEquiv
         (youngPermutationModuleEquiv μ y) =
       youngPermutationModuleForm 1 μ x y := by
   classical
-  let e := youngPermutationModuleEquiv (R := R) μ
-  have h : (tabloidForm (R := R) (shapePartition μ)).comp e.toLinearMap e.toLinearMap =
-      youngPermutationModuleForm 1 μ := by
-    apply (youngPermutationModuleBasis (R := R) 1 μ).ext
-    intro s
-    apply (youngPermutationModuleBasis (R := R) 1 μ).ext
-    intro t
-    dsimp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, e]
-    rw [youngPermutationModuleEquiv_basis, youngPermutationModuleEquiv_basis,
-      tabloidForm_basis_basis, Module.Basis.toDual_apply]
-    rw [← RowStandardTableau.tabloidEquiv_apply, ← RowStandardTableau.tabloidEquiv_apply]
-    simp
-  exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
+  have htab : tabloidForm (R := R) (shapePartition μ) =
+      (TauCeti.permutationModuleBasis (R := R) (shapePartition μ)).toDual := by
+    refine LinearMap.BilinForm.ext_basis (TauCeti.permutationModuleBasis _) fun i j => ?_
+    rw [tabloidForm_basis_basis, Module.Basis.toDual_apply]
+  rw [htab]
+  exact LinearMap.congr_fun₂
+    ((youngPermutationModuleBasis (R := R) 1 μ).toDual_comp_of_basis
+      (TauCeti.permutationModuleBasis (shapePartition μ)) (youngPermutationModuleEquiv μ)
+      (RowStandardTableau.tabloidEquiv μ) fun t => by
+        rw [youngPermutationModuleEquiv_basis, RowStandardTableau.tabloidEquiv_apply]) x y
 
 end TauCeti.TypeAHeckeAlgebra
