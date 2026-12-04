@@ -66,6 +66,7 @@ def imageUnitaryFrame (Ψ : GLSymplectic n ℝ) (U : unitaryGroup n ℂ) : unita
       map_im_conjTranspose_mul_self_of_mem_unitaryGroup U.property])⟩
 
 /-- `TauCeti.GLSymplectic.imageUnitaryFrame Ψ U` frames the image of `U ℝⁿ` under `Ψ`. -/
+@[simp]
 theorem realImage_imageUnitaryFrame (Ψ : GLSymplectic n ℝ) (U : unitaryGroup n ℂ) :
     (imageUnitaryFrame Ψ U : Matrix n n ℂ).realImage =
       (U : Matrix n n ℂ).realImage.map
@@ -92,10 +93,7 @@ theorem continuous_imageUnitaryFrame :
     continuous_subtypeVal.comp continuous_snd
   have hM : Continuous fun p : GLSymplectic n ℝ × unitaryGroup n ℂ ↦
       realCoordMul ((p.1 : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) p.2 :=
-    continuous_pi fun i ↦ continuous_pi fun j ↦ ((continuous_apply i).comp
-      ((complexToRealPi n).symm.continuous.comp (hP.matrix_mulVec
-        ((complexToRealPi n).continuous.comp (continuous_pi fun k ↦ hU.matrix_elem k j))))).congr
-      fun p ↦ (realCoordMul_apply _ _ i j).symm
+    hP.matrix_realCoordMul hU
   have hM' : Continuous fun p : GLSymplectic n ℝ × unitaryGroup n ℂ ↦ realCoordMulUnit p.1 p.2 :=
     (Units.isOpenEmbedding_val (R := Matrix n n ℂ)).continuous_iff.2
       (hM.congr fun p ↦ (coe_realCoordMulUnit p.1 p.2).symm)

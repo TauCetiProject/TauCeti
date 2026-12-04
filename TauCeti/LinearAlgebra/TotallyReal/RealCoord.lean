@@ -51,6 +51,19 @@ noncomputable section
 open TauCeti
 open scoped Matrix
 
+namespace EuclideanSpace
+
+variable {n : Type*} [Fintype n]
+
+/-- The coordinates of a vector in the real basis `(e, i e)` of the standard basis `e` are its
+real coordinates `(Re z, Im z)`. -/
+theorem basisFun_imInnerSymplecticBasis_reindex_sumComm_repr (v : EuclideanSpace ℂ n) :
+    ⇑(((basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)).repr v) =
+      complexToRealPi n (WithLp.ofLp v) := by
+  ext (j | j) <;> simp [complexToRealPi_apply]
+
+end EuclideanSpace
+
 namespace Matrix
 
 variable {n : Type*} [Fintype n]
@@ -70,14 +83,6 @@ def realCoordLin (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) :
   toLin ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
     ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)) P
 
-omit [DecidableEq n] in
-/-- The coordinates of a vector in the real basis `(e, i e)` are its real coordinates
-`(Re z, Im z)`. -/
-private theorem coe_repr_reindex_sumComm_imInnerSymplecticBasis (v : EuclideanSpace ℂ n) :
-    ⇑(((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)).repr v) =
-      complexToRealPi n (WithLp.ofLp v) := by
-  ext (j | j) <;> simp [complexToRealPi_apply]
-
 /-- In real coordinates, `Matrix.realCoordLin P` is multiplication by `P`. -/
 @[simp]
 theorem complexToRealPi_realCoordLin (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (v : EuclideanSpace ℂ n) :
@@ -87,8 +92,9 @@ theorem complexToRealPi_realCoordLin (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (v : E
     ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
     ((EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n))
     (realCoordLin P) v
-  rw [realCoordLin, LinearMap.toMatrix_toLin, coe_repr_reindex_sumComm_imInnerSymplecticBasis,
-    coe_repr_reindex_sumComm_imInnerSymplecticBasis] at h
+  rw [realCoordLin, LinearMap.toMatrix_toLin,
+    EuclideanSpace.basisFun_imInnerSymplecticBasis_reindex_sumComm_repr,
+    EuclideanSpace.basisFun_imInnerSymplecticBasis_reindex_sumComm_repr] at h
   exact h.symm
 
 theorem realCoordLin_apply (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (v : EuclideanSpace ℂ n) :
@@ -153,6 +159,14 @@ theorem complexToRealPi_transpose_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) �
     funext fun i ↦ (transpose_apply _ j i).trans (realCoordMul_apply P U i j)
   rw [hcol, ContinuousLinearEquiv.apply_symm_apply]
 
+/-- `Matrix.realCoordMul` is jointly continuous in the matrix and the frame. -/
+@[fun_prop]
+theorem _root_.Continuous.matrix_realCoordMul {X : Type*} [TopologicalSpace X]
+    {f : X → Matrix (n ⊕ n) (n ⊕ n) ℝ} {g : X → Matrix n n ℂ} (hf : Continuous f)
+    (hg : Continuous g) : Continuous fun x ↦ realCoordMul (f x) (g x) := by
+  unfold realCoordMul
+  fun_prop
+
 theorem realCoordMul_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U : Matrix n n ℂ) :
     realCoordMul (P * Q) U = realCoordMul P (realCoordMul Q U) := by
   ext i j
@@ -190,6 +204,7 @@ theorem toLp_realCoordMul_mulVec_ofReal (P : Matrix (n ⊕ n) (n ⊕ n) ℝ) (U 
   simp only [WithLp.toLp_smul, map_smul, toLp_transpose_realCoordMul]
 
 /-- `Matrix.realCoordMul P U` frames the image of `U ℝⁿ` under `Matrix.realCoordLin P`. -/
+@[simp]
 theorem realImage_realCoordMul (P : Matrix (n ⊕ n) (n ⊕ n) ℝ)
     (U : Matrix n n ℂ) : (realCoordMul P U).realImage = U.realImage.map (realCoordLin P) := by
   ext v

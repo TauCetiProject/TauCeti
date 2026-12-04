@@ -93,9 +93,9 @@ theorem pairMaslovIndex_eq_of_realImage_eq_map_realCoordLin {A B : GLSymplectic 
   calc pairMaslovIndex γ' δ' = pairMaslovIndex F₁ G₁ :=
         pairMaslovIndex_eq_of_souriau_eq
           (fun t ↦ souriau_eq_of_realImage_eq (by
-            simp [F₁, F, hg₁, realImage_imageUnitaryFrame, hγ]))
+            simp [F₁, F, hg₁, hγ]))
           (fun t ↦ souriau_eq_of_realImage_eq (by
-            simp [G₁, G, hg₁, realImage_imageUnitaryFrame, hδ]))
+            simp [G₁, G, hg₁, hδ]))
     _ = pairMaslovIndex F₀ G₀ :=
         (pairMaslovIndex_eq_of_homotopy_of_finrank_eq F₀ F₁ G₀ G₁ F G (fun _ ↦ rfl)
           (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (hk 0) (hk 1)).symm
