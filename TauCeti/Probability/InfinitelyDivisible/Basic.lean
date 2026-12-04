@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.DistLog
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.LevyConvergence
@@ -51,9 +52,9 @@ This gives the closure properties below, all through the uniqueness of character
 
 ## Main results
 
-* `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a probability law,
-  `iidSumLaw μ n` is the `n`-th convolution power of `μ`, with characteristic function
-  `(charFun μ)ⁿ`.
+* `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
+  `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
+  characteristic function is `(charFun μ)ⁿ`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law has no zeros.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
@@ -80,6 +81,8 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Topology Complex
 
+open scoped NNReal ENNReal
+
 namespace TauCeti
 
 section Defs
@@ -100,10 +103,21 @@ theorem iidSumLaw_def (μ : Measure α) (n : ℕ) :
 theorem iidSumLaw_zero (μ : Measure α) : iidSumLaw μ 0 = Measure.dirac 0 := by
   simp [iidSumLaw_def, Measure.pi_of_empty (fun _ : Fin 0 ↦ μ)]
 
-/-- For a probability law `μ`, `iidSumLaw μ n` is the `n`-th convolution power of `μ`. -/
-theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [IsProbabilityMeasure μ]
+/-- For a finite measure `μ`, `iidSumLaw μ n` is the `n`-th convolution power of `μ`. -/
+theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [IsFiniteMeasure μ]
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
-  rw [iidSumLaw_def, Measure.map_sum_pi_eq_convolutionPower, Fintype.card_fin]
+  -- Write `μ = c • ν` with `ν` a probability law (`ν = δ₀` when `μ = 0`); both sides scale by
+  -- `c ^ n`.
+  obtain ⟨c, ν, hν, rfl⟩ : ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν := by
+    rcases eq_zero_or_neZero μ with rfl | hμ
+    · exact ⟨0, Measure.dirac 0, inferInstance, by simp⟩
+    refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
+      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
+  rw [iidSumLaw_def, Measure.pi_smul, Measure.map_smul, Measure.map_sum_pi_eq_convolutionPower,
+    Fintype.card_fin, ENNReal.smul_def, ENNReal.smul_def, Measure.convolutionPower_smul]
+  · simp
+  · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
     IsProbabilityMeasure (iidSumLaw μ n) := by
@@ -139,13 +153,23 @@ section InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
 
-/-- The characteristic function of the law of the sum of `n` independent draws from a
-probability law `μ` is `(charFun μ)ⁿ`. -/
+/-- The characteristic function of `iidSumLaw μ n` for a σ-finite measure `μ` is
+`(charFun μ)ⁿ`. For an infinite measure both sides are `0` when `n ≥ 1`. -/
 @[simp]
-theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [IsProbabilityMeasure μ]
+theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFinite μ]
     (n : ℕ) (t : E) : charFun (iidSumLaw μ n) t = charFun μ t ^ n := by
-  rw [iidSumLaw_def, charFun_map_sum_pi_eq_prod]
-  simp
+  by_cases hμ : IsFiniteMeasure μ
+  · rw [iidSumLaw_eq_convolutionPower, Measure.charFun_convolutionPower]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  -- `iidSumLaw μ n` has total mass `(μ univ) ^ n = ∞`, so both characteristic functions are `0`.
+  have hlaw : ¬ IsFiniteMeasure (iidSumLaw μ n) := by
+    rw [not_isFiniteMeasure_iff, iidSumLaw_def,
+      Measure.map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i)
+        MeasurableSet.univ, Set.preimage_univ, Measure.pi_univ, Finset.prod_const,
+      not_isFiniteMeasure_iff.1 hμ, Finset.card_univ, Fintype.card_fin, ENNReal.top_pow hn.ne']
+  rw [charFun_of_not_isFiniteMeasure hlaw, charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply,
+    zero_pow hn.ne']
 
 /-- **Convolution.** The convolution of two infinitely divisible laws is infinitely divisible:
 the convolutions of their `n`-th roots are `n`-th roots of the convolution. -/
