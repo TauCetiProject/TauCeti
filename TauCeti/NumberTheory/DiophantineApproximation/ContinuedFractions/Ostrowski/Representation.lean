@@ -45,9 +45,8 @@ theorem IsOstrowskiRep.sum_range_div (hb : IsOstrowskiRep ξ b) (k : ℕ) :
 /-- If all higher digits vanish, division of the value recovers the last digit. -/
 theorem IsOstrowskiRep.apply_eq_weight_div (hb : IsOstrowskiRep ξ b) {k : ℕ}
     (hs : b.support ⊆ range (k + 1)) : b k = Finsupp.weight ξ.convDen b / ξ.convDen k := by
-  rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset b hs
-    (fun j d ↦ d • ξ.convDen j) (by simp)]
-  simpa only [smul_eq_mul] using (hb.sum_range_div k).symm
+  rw [weight_convDen_eq_sum_range hs]
+  exact (hb.sum_range_div k).symm
 
 /-- Adjoin a highest digit provided the resulting value is below the next place value. -/
 theorem IsOstrowskiRep.add_single (hb : IsOstrowskiRep ξ b) {k d : ℕ}
@@ -68,14 +67,10 @@ theorem IsOstrowskiRep.add_single (hb : IsOstrowskiRep ξ b) {k d : ℕ}
     simp [hik]
   · have hkj : k + 1 ≤ j + 1 := by omega
     have hs' := hsupport.trans (range_mono hkj)
-    have heq := Finsupp.sum_of_support_subset (b + Finsupp.single k d) hs'
-      (fun i a ↦ a • ξ.convDen i) (by simp)
     have hmono : ξ.convDen (k + 1) ≤ ξ.convDen (j + 1) := by
       simpa only [Real.convDen_def] using Real.monotone_den_convergent ξ hkj
-    rw [← Finsupp.weight_apply] at heq
-    have hw : Finsupp.weight ξ.convDen (b + Finsupp.single k d) < ξ.convDen (j + 1) := by
-      simpa only [map_add, Finsupp.weight_single, smul_eq_mul] using hlt.trans_le hmono
-    simpa only [smul_eq_mul] using heq ▸ hw
+    rw [← weight_convDen_eq_sum_range hs']
+    simpa only [map_add, Finsupp.weight_single, smul_eq_mul] using hlt.trans_le hmono
 
 /-- Every natural number below a convergent denominator has an admissible representation. -/
 theorem exists_isOstrowskiRep_of_lt_convDen (ξ : ℝ) (k N : ℕ) (hN : N < ξ.convDen k) :
@@ -114,10 +109,7 @@ theorem IsOstrowskiRep.eq_of_weight_eq (hb : IsOstrowskiRep ξ b)
   obtain ⟨n, hn⟩ := exists_nat_subset_range (b.support ∪ c.support)
   have hbsub := union_subset_iff.mp hn |>.1
   have hcsub := union_subset_iff.mp hn |>.2
-  rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset b hbsub
-    (fun j d ↦ d • ξ.convDen j) (by simp), Finsupp.weight_apply,
-    Finsupp.sum_of_support_subset c hcsub (fun j d ↦ d • ξ.convDen j) (by simp)] at h
-  simp only [smul_eq_mul] at h
+  rw [weight_convDen_eq_sum_range hbsub, weight_convDen_eq_sum_range hcsub] at h
   ext j
   by_cases hj : j < n
   · exact eq_on_range_of_sum_eq hb hc n h j hj
