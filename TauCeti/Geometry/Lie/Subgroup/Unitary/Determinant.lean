@@ -19,7 +19,8 @@ public import TauCeti.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The quotient `U(n) ⧸ SU(n)` is the circle group
@@ -66,16 +67,15 @@ unitary group of the matrices with the `ℓ²` operator norm. This file identifi
   `ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`), so it presents `U(1)` as the orbit
   space `SU(n) \ U(n)`.
 
-* **The kernel of the determinant as a closed subgroup.** For the kernel `SU(n)` of the
-  determinant, with its closed-subgroup Lie group structure and acting on `U(n)` by left
-  multiplication, the fibres of the determinant are again its orbits
-  (`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff_exists_smul_eq`), the vertical tangent vectors
-  at `U` are the orbit directions `𝔰𝔲(n) · U` (`Matrix.UnitaryGroup.ker_mfderiv_detCircle`), and it
-  has dimension `n² - 1`
-  (`Matrix.UnitaryGroup.finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`).
+* **The kernel of the determinant as a closed subgroup.** The kernel `SU(n)` of the determinant,
+  with its closed-subgroup Lie group structure, has dimension `n² - 1`
+  (`Matrix.UnitaryGroup.finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`): acting on `U(n)`
+  by left multiplication, its orbits are the fibres of the determinant
+  (`MonoidHom.apply_eq_apply_iff_exists_smul_eq`), so the dimension count for an orbit projection
+  (`ProperSMul.finrank_eq_add_of_isSubmersion`) gives `dim U(n) = dim U(1) + dim SU(n)`.
 
 These identify the residual group `U(n) ⧸ SU(n)`, acting on spaces reduced by `SU(n)`, with the
-circle, through the determinant, and the determinant with the projection onto it.
+circle, through the determinant.
 
 ## Main declarations
 
@@ -93,8 +93,8 @@ All declarations are in the namespace `Matrix.UnitaryGroup`.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
-* `ker_mfderiv_detCircle`: the vertical directions of the determinant are the orbit directions of
-  its kernel `SU(n)`.
+* `finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`: the kernel `SU(n)` of the determinant
+  has dimension `n² - 1`.
 
 ## References
 
@@ -321,37 +321,13 @@ theorem quotientKerDetCircleDiffeomorph_symm_detCircle (U : unitaryGroup n ℂ) 
   (congrArg _ (quotientKerDetCircleDiffeomorph_mk U).symm).trans
     (Diffeomorph.symm_apply_apply _ _)
 
-omit [Nonempty n] in
-/-- **The fibres of the determinant are the orbits of its kernel**: `det U = det V` exactly when
-`V = k U` for some `k` in the kernel of the determinant, as a subgroup of `U(n)`. This is
-`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff` for the kernel rather than for
-`Matrix.specialUnitaryGroup`. -/
-theorem detCircle_eq_detCircle_iff_exists_smul_eq (U V : unitaryGroup n ℂ) :
-    detCircle U = detCircle V ↔
-      ∃ k : (detCircle : unitaryGroup n ℂ →* Circle).ker, k • U = V := by
-  refine ⟨fun h ↦ ⟨⟨V * U⁻¹, ?_⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ?_⟩
-  · rw [MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  · rw [Subgroup.mk_smul, smul_eq_mul, inv_mul_cancel_right]
-  · rw [← hk, Subgroup.smul_def, smul_eq_mul, map_mul, MonoidHom.mem_ker.1 k.property, one_mul]
-
-/-- **The vertical directions of the determinant are the orbit directions of `SU(n)`**: for the
-closed-subgroup Lie group structure of `SU(n)`, acting on `U(n)` by left multiplication, the
-kernel of the differential of `det` at `U` is the orbit tangent space `𝔰𝔲(n) · U`. -/
-theorem ker_mfderiv_detCircle (U : unitaryGroup n ℂ) :
-    letI := (TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
-      (isClosed_ker_detCircle (n := n))).chartedSpace
-    haveI := (TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
-      (isClosed_ker_detCircle (n := n))).lieGroup
-    haveI := (TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
-      (isClosed_ker_detCircle (n := n))).contMDiffSMul (I'' := Unitary.model (Matrix n n ℂ))
-      (M := unitaryGroup n ℂ)
-    (mfderiv (Unitary.model (Matrix n n ℂ)) (𝓡 1) (detCircle : unitaryGroup n ℂ → Circle)
-        U).ker =
-      (TauCeti.InfinitesimalAction.fundamental 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup
-        (I := Unitary.model (Matrix n n ℂ))
-          (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule)
-        (detCircle : unitaryGroup n ℂ →* Circle).ker (Unitary.model (Matrix n n ℂ))
-        (unitaryGroup n ℂ)).orbitTangent U := by
+/-- **The dimension of `SU(n)`.** The Lie algebra of the kernel `SU(n)` of the determinant has
+dimension `n² - 1`: the determinant `U(n) → U(1)` is a submersion whose fibres are the orbits of
+`SU(n)`, so `dim U(n) = dim U(1) + dim SU(n)`, and `U(n)` has dimension `n²`. -/
+theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
+    Module.finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule + 1 =
+        Fintype.card n * Fintype.card n := by
   let d := TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
     (isClosed_ker_detCircle (n := n))
   let _ := d.chartedSpace
@@ -359,32 +335,15 @@ theorem ker_mfderiv_detCircle (U : unitaryGroup n ℂ) :
   have := d.contMDiffSMul (I'' := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
   have : IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
     isClosed_ker_detCircle
-  exact ProperSMul.ker_mfderiv_eq_orbitTangent_fundamental_of_isSubmersionAt
-    (isCancelSMul_iff_stabilizer_eq_bot.1 inferInstance U) (isSubmersion_detCircle.isSubmersionAt U)
-    (by simp)
-    (Filter.Eventually.of_forall fun k ↦
-      ((detCircle_eq_detCircle_iff_exists_smul_eq U _).2 ⟨k, rfl⟩).symm)
-    (Filter.Eventually.of_forall fun UV h ↦
-      (detCircle_eq_detCircle_iff_exists_smul_eq UV.2 UV.1).1 h.symm)
-
-/-- **The dimension of `SU(n)`.** The Lie algebra of the kernel `SU(n)` of the determinant has
-dimension `n² - 1`: the homogeneous space `U(n) ⧸ SU(n)` is the circle, of dimension `1`, and
-`U(n)` has dimension `n²`. -/
-theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
-    Module.finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
-      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule + 1 =
-        Fintype.card n * Fintype.card n := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix n n ℂ))
-    (isClosed_ker_detCircle (n := n))
-  have h₁ := Subgroup.finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup
-    (Unitary.model (Matrix n n ℂ)) _ (isClosed_ker_detCircle (n := n))
-  -- The homogeneous space `U(n) ⧸ SU(n)` is diffeomorphic to the circle.
-  have h₂ := ((quotientKerDetCircleDiffeomorph (n := n)).isLocalDiffeomorph
-    ((1 : unitaryGroup n ℂ) : unitaryGroup n ℂ ⧸
-      (detCircle : unitaryGroup n ℂ →* Circle).ker)).finrank_eq (by simp)
-  have h₄ : Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) = 1 := finrank_euclideanSpace_fin
-  -- The model space of `U(n)` is its Lie algebra, of dimension `n²`.
-  have h₃ : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
+  have h := ProperSMul.finrank_eq_add_of_isSubmersion
+    (I := 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule))
+    isSubmersion_detCircle
+    (detCircle : unitaryGroup n ℂ →* Circle).apply_eq_apply_iff_exists_smul_eq
+  rw [finrank_euclideanSpace_fin] at h
+  -- `GroupLieAlgebra I G` is by definition the tangent space `TangentSpace I 1`, which is the
+  -- model space of `I`: for `U(n)`, the Lie algebra `𝔲(n)`, of dimension `n²`.
+  have hU : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
       (I := 𝓘(ℝ, Matrix n n ℂ)) (unitarySubgroup (Matrix n n ℂ)ˣ))) =
         Fintype.card n * Fintype.card n :=
     TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
