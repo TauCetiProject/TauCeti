@@ -136,6 +136,7 @@ theorem isIdempotentElem_cyclicEigenProj {T : Module.End R M} {n : ℕ} [Inverti
   TauCeti.isIdempotentElem_invOf_smul_geom_sum R (inv_smul_pow_eq_one hT hζ)
 
 /-- When `T ^ n = 1` and `ζ ^ n = 1`, `T.cyclicEigenProj n ζ` satisfies `e * e = e`. -/
+@[simp]
 theorem cyclicEigenProj_mul_self {T : Module.End R M} {n : ℕ} [Invertible (n : R)]
     {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
     T.cyclicEigenProj n ζ * T.cyclicEigenProj n ζ = T.cyclicEigenProj n ζ :=
@@ -163,6 +164,7 @@ theorem cyclicEigenProj_apply_of_mem_eigenspace_ne [NoZeroDivisors R] {T : Modul
 
 /-- Over a ring without zero divisors, if `T ^ n = 1` and `ζ, μ` are distinct `n`-th roots of unity
 in `Rˣ`, then `T.cyclicEigenProj n ζ` and `T.cyclicEigenProj n μ` are orthogonal. -/
+@[simp]
 theorem cyclicEigenProj_mul_eq_zero [NoZeroDivisors R] {T : Module.End R M} {n : ℕ}
     [Invertible (n : R)] {ζ μ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) (hμ : μ ^ n = 1)
     (hne : ζ ≠ μ) :
@@ -221,16 +223,15 @@ theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Mod
     {ζ : Rˣ} {ζ' : R'ˣ} (hσ : σ (ζ : R) = (ζ' : R')) (x : M) :
     f (T.cyclicEigenProj n ζ x) = T'.cyclicEigenProj n ζ' (f x) := by
   have hσinv : σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') := by
-    calc
-      σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') * ((ζ' : R') * σ (↑ζ⁻¹ : R)) := by
-        rw [← mul_assoc, Units.inv_mul, one_mul]
-      _ = (↑ζ'⁻¹ : R') := by
-        rw [← hσ, ← map_mul, Units.mul_inv, map_one, mul_one]
+    have hζmap : Units.map σ.toMonoidHom ζ = ζ' := Units.ext hσ
+    simpa [Units.coe_map_inv] using congrArg (fun u : R'ˣ ↦ (↑u⁻¹ : R')) hζmap
   have hcomp : f.comp ((↑ζ⁻¹ : R) • T) = ((↑ζ'⁻¹ : R') • T').comp f :=
     LinearMap.ext fun y ↦ by
       simp [LinearMap.comp_apply, map_smulₛₗ, hσinv, hcomm]
-  have hinv : σ (⅟(n : R)) = ⅟(n : R') :=
-    (invOf_eq_right_inv (by rw [← map_natCast σ n, ← map_mul, mul_invOf_self, map_one])).symm
+  have hinv : σ (⅟(n : R)) = ⅟(n : R') := by
+    let : Invertible (σ (n : R)) := (map_natCast σ n).symm ▸ ‹Invertible (n : R')›
+    rw [map_invOf σ (n : R)]
+    simp only [map_natCast]
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ,
     map_sum, ← pow_apply_of_comp_eq hcomp, hinv]
 
