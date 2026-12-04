@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.GradedMatrix
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.HomotopyEquiv
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Basic
 public import TauCeti.RingTheory.NovikovSeries.TorsionClass
 import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Rescale
@@ -80,6 +81,14 @@ an acyclic complex over a field has even and odd terms of the same dimension, so
 whenever the numbers of even and odd generators differ
 (`TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`).
 
+Which components vanish is a homotopy invariant. If the parity complexes of `D` and `D'` are
+homotopy equivalent, as those before and after a bifurcation of a regular homotopy are, their
+parity torsions vanish in the same residue fields of `Q`
+(`TauCeti.NovikovSeries.mk_parityComplexTorsion_eq_zero_iff_of_homotopyEquiv`). So an identity
+`τ ζ = τ' ζ'` between products with the two parity torsions only has to be checked in the
+components where the complexes are acyclic
+(`TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`).
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.parityComplexTorsion`: the componentwise torsion of the parity complex.
@@ -111,6 +120,10 @@ whenever the numbers of even and odd generators differ
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_zero_of_card_ne`: the torsion is `0` when the
   numbers of even and odd generators differ.
+* `TauCeti.NovikovSeries.mk_parityComplexTorsion_eq_zero_iff_of_homotopyEquiv`,
+  `TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`: homotopy equivalent parity
+  complexes have parity torsions vanishing in the same components, and products with them are
+  determined by the acyclic components.
 
 ## References
 
@@ -604,5 +617,42 @@ theorem parityComplexTorsion_zero [Nonempty ι]
     ((Submodule.mem_bot _).1 (hX ▸ Submodule.mem_top))
 
 end Checks
+
+section HomotopyEquiv
+
+/-! ### Homotopy equivalent parity complexes -/
+
+variable {κ : Type v} [Fintype κ] {g' : H} {deg' : κ → ℤ} {D' : Matrix κ κ (NovikovSeries R H N)}
+  (hg' : ∀ h, ψ g' ∣ ψ h) (hD' : ∀ i k, D' i k ∈ gradeBy R N ψ (deg' i + 1 - deg' k))
+  (hDD' : D' * D' = 0)
+
+/-- **The acyclic components are a homotopy invariant.** If the parity complexes of `D` and `D'`
+are homotopy equivalent, as the complexes before and after a birth or death of a pair of generators
+are, their parity torsions vanish in the same residue fields of `Q`. -/
+theorem mk_parityComplexTorsion_eq_zero_iff_of_homotopyEquiv
+    (h : HomotopyEquiv (parityComplex ψ g deg D hg hψ hD hDD)
+      (parityComplex ψ g' deg' D' hg' hψ hD' hDD')) (m : MaximalSpectrum Q) :
+    Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) = 0 ↔
+      Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g' deg' D' hg' hψ hD' hDD' Q) = 0 :=
+  mk_componentwiseParityTorsion_eq_zero_iff_of_homotopyEquiv _ h m
+
+/-- **Products with the parity torsion are checked on the acyclic components.** If the parity
+complexes of `D` and `D'` are homotopy equivalent, and `τ * ζ` and `τ' * ζ'`, for their parity
+torsions `τ` and `τ'`, agree in every residue field of `Q` in which `τ` does not vanish, then they
+are equal. In the remaining residue fields both parity complexes are not acyclic, and both products
+vanish: for the torsion `τ` and the zeta function `ζ` of the closed orbits, `0 · ζ = 0 · ζ' = 0`
+there, with no division by a vanishing component. -/
+theorem parityComplexTorsion_mul_eq_of_homotopyEquiv
+    (h : HomotopyEquiv (parityComplex ψ g deg D hg hψ hD hDD)
+      (parityComplex ψ g' deg' D' hg' hψ hD' hDD')) {ζ ζ' : Q}
+    (hζ : ∀ m : MaximalSpectrum Q,
+      Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) ≠ 0 →
+        Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g deg D hg hψ hD hDD Q * ζ) =
+          Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g' deg' D' hg' hψ hD' hDD' Q * ζ')) :
+    parityComplexTorsion ψ g deg D hg hψ hD hDD Q * ζ =
+      parityComplexTorsion ψ g' deg' D' hg' hψ hD' hDD' Q * ζ' :=
+  componentwiseParityTorsion_mul_eq_of_homotopyEquiv _ h hζ
+
+end HomotopyEquiv
 
 end TauCeti.NovikovSeries
