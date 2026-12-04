@@ -221,17 +221,16 @@ theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Mod
     {ζ : Rˣ} {ζ' : R'ˣ} (hσ : σ (ζ : R) = (ζ' : R')) (x : M) :
     f (T.cyclicEigenProj n ζ x) = T'.cyclicEigenProj n ζ' (f x) := by
   have hσinv : σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') := by
-    have hζmap : Units.map σ.toMonoidHom ζ = ζ' := Units.ext hσ
-    rw [← hζmap, Units.coe_map_inv]
-    rfl
+    calc
+      σ (↑ζ⁻¹ : R) = (↑ζ'⁻¹ : R') * ((ζ' : R') * σ (↑ζ⁻¹ : R)) := by
+        rw [← mul_assoc, Units.inv_mul, one_mul]
+      _ = (↑ζ'⁻¹ : R') := by
+        rw [← hσ, ← map_mul, Units.mul_inv, map_one, mul_one]
   have hcomp : f.comp ((↑ζ⁻¹ : R) • T) = ((↑ζ'⁻¹ : R') • T').comp f :=
     LinearMap.ext fun y ↦ by
       simp [LinearMap.comp_apply, map_smulₛₗ, hσinv, hcomm]
-  have hinv : σ (⅟(n : R)) = ⅟(n : R') := by
-    have : Invertible (σ (n : R)) := by rw [map_natCast]; infer_instance
-    rw [map_invOf σ (n : R)]
-    convert rfl
-    exact (map_natCast σ n).symm
+  have hinv : σ (⅟(n : R)) = ⅟(n : R') :=
+    (invOf_eq_right_inv (by rw [← map_natCast σ n, ← map_mul, mul_invOf_self, map_one])).symm
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ,
     map_sum, ← pow_apply_of_comp_eq hcomp, hinv]
 
