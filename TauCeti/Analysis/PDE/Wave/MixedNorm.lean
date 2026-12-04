@@ -106,6 +106,29 @@ noncomputable section
 open scoped ENNReal NNReal FourierTransform InnerProductSpace InnerProduct SchwartzMap
 open MeasureTheory TauCeti
 
+namespace TauCeti
+
+/-- The constant `2^{-j} (2i)⁻¹` of the decomposition of `D⁻¹ sin(τD)`, counted twice, is
+`2^{-j}`. -/
+private theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two (j : ℤ) :
+    ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ₑ * 2 = ENNReal.ofReal (((2 : ℝ) ^ j)⁻¹) := by
+  have hnorm : ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ = ((2 : ℝ) ^ j)⁻¹ * 2⁻¹ := by
+    simp
+  rw [← ofReal_norm, hnorm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
+
+/-- The constant `2^{-j} (2i)⁻¹` of the frequency-localized decomposition of `D⁻¹ sin(τD)`
+(`ContDiffBump.exists_waveSinPropagator_fourierMultiplierCLM_eq`), counted twice, lowers the
+exponent of a power of `2^j` by `1`. -/
+theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two_mul_ofReal_rpow (j : ℤ) (a : ℝ) :
+    ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ₑ * 2 * ENNReal.ofReal (((2 : ℝ) ^ j) ^ a) =
+      ENNReal.ofReal (((2 : ℝ) ^ j) ^ (a - 1)) := by
+  rw [enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two, ← ENNReal.ofReal_mul (by positivity),
+    Real.rpow_sub_one (zpow_pos two_pos j).ne', div_eq_inv_mul]
+
+end TauCeti
+
 namespace ContDiffBump
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -256,34 +279,7 @@ private theorem waveSinPropagator_littlewoodPaley_eq {j : ℤ} {m : Lp ℂ ∞ (
   φ.waveSinPropagator_fourierMultiplierCLM_eq
     (hm.mono fun ξ h h0 ↦ by simp only [h, h0, Complex.ofReal_zero]) τ g
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The constant `2^{-j} (2i)⁻¹` of the decomposition of `D⁻¹ sin(τD)`, counted twice, is
-`2^{-j}`. -/
-private theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two (j : ℤ) :
-    ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ₑ * 2 = ENNReal.ofReal (((2 : ℝ) ^ j)⁻¹) := by
-  have hnorm : ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ = ((2 : ℝ) ^ j)⁻¹ * 2⁻¹ := by
-    simp
-  rw [← ofReal_norm, hnorm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  ring
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The constant `2^{-j} (2i)⁻¹` of the decomposition of `D⁻¹ sin(τD)`, counted twice, lowers the
-exponent of a power of `2^j` by `1`. -/
-private theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two_mul_ofReal_rpow (j : ℤ) (a : ℝ) :
-    ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ₑ * 2 * ENNReal.ofReal (((2 : ℝ) ^ j) ^ a) =
-      ENNReal.ofReal (((2 : ℝ) ^ j) ^ (a - 1)) := by
-  rw [enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two, ← ENNReal.ofReal_mul (by positivity),
-    Real.rpow_sub_one (zpow_pos two_pos j).ne', div_eq_inv_mul]
-
 /-! ### Reflection of time -/
-
-/-- The mixed norm of a family vanishing at every time is zero. -/
-private theorem eLpNorm_eLpNorm_eq_zero {H : ℝ → Lp ℂ 2 (volume : Measure E)}
-    (hH : ∀ t, H t = 0) {q r : ℝ≥0∞} :
-    eLpNorm (fun t ↦ eLpNorm (H t) r volume) q volume = 0 := by
-  simp_rw [hH, eLpNorm_congr_ae (Lp.coeFn_zero ℂ 2 (volume : Measure E)), eLpNorm_zero,
-    eLpNorm_fun_zero]
 
 /-- A mixed norm controlled pointwise by `a (‖u(t)‖_r + ‖u(-t)‖_r)` is at most `2 a` times the
 mixed norm of `u`, since reflecting time preserves the latter. -/
@@ -444,9 +440,9 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le (hq : 2 < q
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
   · -- In dimension `0` the blocks vanish.
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    exact ⟨0, fun j m hm f ↦ (eLpNorm_eLpNorm_eq_zero fun t ↦ by
+    exact ⟨0, fun j m hm f ↦ (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ by
       rw [ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero hm, zero_apply,
-        map_zero]).trans_le zero_le⟩
+        map_zero])).trans_le zero_le⟩
   obtain ⟨-, -, hr2⟩ := two_le_finrank_of_waveAdmissible hq hr0 hqr hE
   -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
   have hrr := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)

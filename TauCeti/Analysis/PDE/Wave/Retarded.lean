@@ -110,17 +110,6 @@ open MeasureTheory TauCeti
 
 namespace ContDiffBump
 
-/-- The constant `2^{-j} (2i)⁻¹` of the decomposition of `D⁻¹ sin(τD)`, counted twice, lowers the
-exponent of a power of `2^j` by `1`. -/
-private theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two_mul_ofReal_rpow (j : ℤ) (a : ℝ) :
-    ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ₑ * 2 * ENNReal.ofReal (((2 : ℝ) ^ j) ^ a) =
-      ENNReal.ofReal (((2 : ℝ) ^ j) ^ (a - 1)) := by
-  have hnorm : ‖(((2 : ℝ) ^ j)⁻¹ * (2 * Complex.I)⁻¹ : ℂ)‖ = ((2 : ℝ) ^ j)⁻¹ * 2⁻¹ := by simp
-  rw [← ofReal_norm, hnorm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), Real.rpow_sub_one (zpow_pos two_pos j).ne']
-  congr 1
-  ring
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   (φ : ContDiffBump (0 : E)) [MeasurableSpace E] [BorelSpace E]
 
@@ -163,13 +152,6 @@ private theorem aemeasurable_enorm_inner_halfWavePropagator {τ : ℝ × ℝ →
       (volume.prod volume) :=
   ((aestronglyMeasurable_phasePropagator_apply sqrtNegLaplacianSymbol hτ.aestronglyMeasurable
     (T.continuous.comp_aestronglyMeasurable hY.comp_snd)).inner hG.comp_fst).eNorm
-
-/-- The mixed norm of a family vanishing at every time is zero. -/
-private theorem eLpNorm_eLpNorm_eq_zero {H : ℝ → Lp ℂ 2 (volume : Measure E)}
-    (hH : ∀ t, H t = 0) {q r : ℝ≥0∞} :
-    eLpNorm (fun t ↦ eLpNorm (H t) r volume) q volume = 0 := by
-  simp_rw [hH, eLpNorm_congr_ae (Lp.coeFn_zero ℂ 2 (volume : Measure E)), eLpNorm_zero,
-    eLpNorm_fun_zero]
 
 /-- Reflecting time turns a bilinear bound for the pairings `⟪W₊(t - s) T F(s), G(t)⟫` into the
 same bound for `⟪W₊(-(t - s)) T F(s), G(t)⟫`: substitute `(t, s) ↦ (-t, -s)` and use that the
@@ -874,7 +856,8 @@ theorem
   · exact ⟨0, fun _ _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, Lp.aestronglyMeasurable]⟩
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
   · have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    refine ⟨0, fun j m hm F _ ↦ (eLpNorm_eLpNorm_eq_zero fun t ↦ ?_).trans_le zero_le⟩
+    refine ⟨0, fun j m hm F _ ↦
+      (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ ?_)).trans_le zero_le⟩
     simp_rw [ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero hm, zero_apply,
       map_zero, integral_zero]
   obtain ⟨hn, hr2⟩ :=
@@ -928,7 +911,8 @@ theorem
             eLpNorm (fun s ↦ eLpNorm (F s) r₁' volume) p₁ volume := by
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
   · have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    refine ⟨0, fun j m hm F _ ↦ (eLpNorm_eLpNorm_eq_zero fun t ↦ ?_).trans_le zero_le⟩
+    refine ⟨0, fun j m hm F _ ↦
+      (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ ?_)).trans_le zero_le⟩
     simp_rw [ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero hm, zero_apply,
       map_zero, integral_zero]
   -- Test against `L¹_t L^{r'}_x` with `r'` the Hölder conjugate of `r`.
