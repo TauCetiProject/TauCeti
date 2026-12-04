@@ -37,6 +37,7 @@ noncomputable def pottsPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(
 
 open scoped Classical in
 /-- The Potts partition function as a sum of products over all vertex colourings. -/
+@[simp]
 theorem pottsPartition_def [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) :
     G.pottsPartition q v = ∑ σ : V(G) → Fin q, ∏ e : E(G),
       (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
@@ -50,6 +51,7 @@ noncomputable def fkPartition [Fintype E(G)] (Q : R) (v : E(G) → R) : R :=
     ∏ e ∈ A, v e
 
 /-- The Fortuin–Kasteleyn partition function as a sum over all spanning edge restrictions. -/
+@[simp]
 theorem fkPartition_def [Fintype E(G)] (Q : R) (v : E(G) → R) :
     G.fkPartition Q v =
       ∑ A : Finset E(G), Q ^ (G.restrict (Subtype.val '' (A : Set E(G)))).componentCount *
@@ -65,8 +67,7 @@ theorem pottsPartition_eq_fkPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v
     if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0
   have hExpand (σ : V(G) → Fin q) :
       (∏ e : E(G), (1 + w σ e)) = ∑ A : Finset E(G), ∏ e ∈ A, w σ e := by
-    simpa only [add_comm (1 : R), Finset.prod_const_one, mul_one] using
-      (Fintype.prod_add (w σ) fun _ ↦ (1 : R))
+    rw [Finset.prod_one_add, Finset.powerset_univ]
   have hPotts : G.pottsPartition q v =
       ∑ σ : V(G) → Fin q, ∑ A : Finset E(G), ∏ e ∈ A, w σ e := by
     rw [pottsPartition_def]
