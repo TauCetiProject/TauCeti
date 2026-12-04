@@ -160,16 +160,14 @@ theorem measurePreserving_cos_sinAngleMeasure :
 
 /-- **Change of variables `y = −cos δ`.** The image of `sin δ dδ` on `(0, π)` under `−cos` is
 Lebesgue measure on `(−1, 1)`. -/
+@[simp]
 theorem map_neg_cos_sinAngleMeasure :
     sinAngleMeasure.map (fun δ => -Real.cos δ) = volume.restrict (Ioo (-1) 1) := by
   have h : (fun δ => -Real.cos δ) = Neg.neg ∘ Real.cos := rfl
   rw [h, ← Measure.map_map measurable_neg Real.continuous_cos.measurable,
     map_cos_sinAngleMeasure]
   conv_rhs => rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-  have hI : Neg.neg ⁻¹' Ioo (-1 : ℝ) 1 = Ioo (-1) 1 := by
-    ext x
-    simp only [mem_preimage, mem_Ioo]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+  have hI : Neg.neg ⁻¹' Ioo (-1 : ℝ) 1 = Ioo (-1) 1 := by simp
   rw [Measure.restrict_map measurable_neg measurableSet_Ioo, hI]
 
 /-- The map `−cos` carries `sin δ dδ` on `(0, π)` to Lebesgue measure on `(−1, 1)`. -/
@@ -179,6 +177,7 @@ theorem measurePreserving_neg_cos_sinAngleMeasure :
 
 /-- **The inverse change of variables `δ = arccos(−y)`.** The image of Lebesgue measure on
 `(−1, 1)` under `y ↦ arccos(−y)` is `sin δ dδ` on `(0, π)`. -/
+@[simp]
 theorem map_arccos_neg_volume :
     (volume.restrict (Ioo (-1) 1)).map (fun y => Real.arccos (-y)) = sinAngleMeasure := by
   have hg : Measurable fun y : ℝ => Real.arccos (-y) :=
