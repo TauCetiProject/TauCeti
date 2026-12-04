@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Coefficients of finite products of power series
@@ -205,19 +206,10 @@ of the factors. -/
 theorem coeff_prod_of_X_pow_dvd_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n : ℕ} (hn : n ≠ 0)
     (h : ∀ i ∈ s, X ^ n ∣ g i - 1) :
     coeff n (∏ i ∈ s, g i) = ∑ i ∈ s, coeff n (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [coeff_one, hn]
-  | insert a s ha ih =>
-    have hs : ∀ i ∈ s, X ^ n ∣ g i - 1 := fun i hi ↦ h i (mem_insert_of_mem hi)
-    rw [prod_insert ha, sum_insert ha, ← ih hs]
-    obtain ⟨u, hu⟩ := h a (mem_insert_self a s)
-    obtain ⟨v, hv⟩ := X_pow_dvd_prod_sub_one hs
-    rw [sub_eq_iff_eq_add.1 hu, sub_eq_iff_eq_add.1 hv]
-    have hprod : (X ^ n * u + 1) * (X ^ n * v + 1) =
-        X ^ (n + n) * (u * v) + (X ^ n * u + 1) + (X ^ n * v + 1) - 1 := by ring
-    rw [hprod, map_sub, map_add, map_add]
-    simp [coeff_X_pow_mul', coeff_one, hn]
+  obtain ⟨f, hf⟩ := Finset.sq_dvd_prod_sub_one_sub_sum_add_card s h
+  have hc := congrArg (coeff n) hf
+  rw [← pow_mul, mul_two, coeff_X_pow_mul', ← map_natCast (C (R := R)), map_add, coeff_C] at hc
+  simpa [coeff_one, hn, sub_eq_zero] using hc
 
 /-- Factors `1 - a X ^ e i` with `n < e i` do not change the `n`-th coefficient of a finite product
 of such factors. -/
