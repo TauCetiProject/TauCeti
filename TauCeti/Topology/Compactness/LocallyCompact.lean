@@ -20,7 +20,9 @@ import Mathlib.Topology.Separation.Hausdorff
 # Local compactness from local data, and lifting compact sets along open maps
 
 A space in which every point has a locally compact neighbourhood is locally compact
-(`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`).
+(`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`). A space admitting a continuous
+retraction (left inverse) from a locally compact space is locally compact
+(`TauCeti.locallyCompactSpace_of_leftInverse`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -74,6 +76,17 @@ theorem locallyCompactSpace_of_forall_exists_mem_nhds {X : Type*} [TopologicalSp
   obtain ⟨K, hKx, hKW, hKc⟩ := local_compact_nhds hW
   exact ⟨(↑) '' K, Filter.image_mem_map hKx, image_subset_iff.mpr hKW,
     hKc.image continuous_subtypeVal⟩
+
+/-- A space with a continuous left-inverse retraction from a locally compact space is locally
+compact. -/
+theorem locallyCompactSpace_of_leftInverse {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [LocallyCompactSpace Y] {f : X → Y} {r : Y → X} (hf : Continuous f) (hr : Continuous r)
+    (h : Function.LeftInverse r f) : LocallyCompactSpace X := by
+  refine ⟨fun x n hn ↦ ?_⟩
+  obtain ⟨K, hK_nhds, hKn, hK_comp⟩ := local_compact_nhds
+    ((hr.continuousAt (x := f x)).preimage_mem_nhds (by simpa [h x] using hn))
+  exact ⟨r '' K, Filter.mem_of_superset (hf.continuousAt.preimage_mem_nhds hK_nhds)
+    fun y hy ↦ ⟨f y, hy, h y⟩, image_subset_iff.mpr hKn, hK_comp.image hr⟩
 
 /-- **Local bounds from bounds on compact sets.** On an open subset `O` of a locally compact
 space, if functions `gᵢ` are eventually bounded above on every compact subset of `O` along `l`,
