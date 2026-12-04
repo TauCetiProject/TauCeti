@@ -30,10 +30,12 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). It keeps
   the `t` coordinate and, for `c ≥ 0`, moves `s` by an amount between `0` and `c`
   (`TauCeti.Floer.snd_exchangeMap`, `TauCeti.Floer.le_fst_exchangeMap`,
-  `TauCeti.Floer.fst_exchangeMap_le`). It is `C²` (`TauCeti.Floer.contDiff_exchangeMap`), and
-  for `|c| ≤ 1` the slope bound makes it
+  `TauCeti.Floer.fst_exchangeMap_le`). It is `C²` (`TauCeti.Floer.contDiff_exchangeMap`),
+  smooth jointly in `c` and the point (`TauCeti.Floer.contDiff_uncurry_exchangeMap`), and the
+  identity for `c = 0` (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
-  `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`). For
+  `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`), and it
+  preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`). For
   `0 ≤ c ≤ 1` it maps `S` onto itself
   (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`), the truncation `S_R` onto the
   truncation with recentred output end
@@ -102,8 +104,8 @@ private theorem exists_exchangeCutoff :
 private noncomputable def exchangeCutoff : ℝ → ℝ :=
   exists_exchangeCutoff.choose
 
-private theorem contDiff_exchangeCutoff : ContDiff ℝ 2 exchangeCutoff :=
-  exists_exchangeCutoff.choose_spec.1.of_le (by simp)
+private theorem contDiff_exchangeCutoff {n : ℕ∞} : ContDiff ℝ n exchangeCutoff :=
+  exists_exchangeCutoff.choose_spec.1.of_le (by exact_mod_cast le_top)
 
 end Cutoff
 
@@ -122,7 +124,8 @@ private theorem exchangeCutoff_le_one (r : ℝ) : exchangeCutoff r ≤ 1 := by
   · exact (exists_exchangeCutoff.choose_spec.2.1 hr).trans (exchangeCutoff_of_le le_rfl).le
 
 private theorem lipschitzWith_exchangeCutoff : LipschitzWith (1 / 4) exchangeCutoff := by
-  refine lipschitzWith_of_nnNorm_deriv_le (contDiff_exchangeCutoff.differentiable two_ne_zero)
+  refine lipschitzWith_of_nnNorm_deriv_le
+    ((contDiff_exchangeCutoff (n := 1)).differentiable one_ne_zero)
     fun r ↦ ?_
   rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
   exact (exists_exchangeCutoff.choose_spec.2.2.2.2.2.1 r).trans_eq (by simp)
@@ -155,6 +158,17 @@ private theorem exchangeShift_nonneg (hc : 0 ≤ c) (y : ℝ × ℝ) : 0 ≤ exc
 private theorem exchangeShift_le (hc : 0 ≤ c) (y : ℝ × ℝ) : exchangeShift c y ≤ c :=
   mul_le_of_le_one_right hc (sub_le_self _ (exchangeCutoff_nonneg _))
 
+/-- The displacement is at most `|c|`, and differs from `c` by at most `|c|`. -/
+private theorem abs_exchangeShift_le (c : ℝ) (y : ℝ × ℝ) :
+    |exchangeShift c y| ≤ |c| ∧ |exchangeShift c y - c| ≤ |c| := by
+  have h₀ := exchangeCutoff_nonneg ‖Complex.equivRealProdCLM.symm y‖
+  have h₁ := exchangeCutoff_le_one ‖Complex.equivRealProdCLM.symm y‖
+  rw [exchangeShift, show c * (1 - exchangeCutoff ‖Complex.equivRealProdCLM.symm y‖) - c =
+    -(c * exchangeCutoff ‖Complex.equivRealProdCLM.symm y‖) by ring, abs_neg, abs_mul, abs_mul,
+    abs_of_nonneg (sub_nonneg.2 h₁), abs_of_nonneg h₀]
+  exact ⟨mul_le_of_le_one_right (abs_nonneg c) (by linarith),
+    mul_le_of_le_one_right (abs_nonneg c) h₁⟩
+
 private theorem equivRealProdCLM_symm_exchangeMap (c : ℝ) (y : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (exchangeMap c y) =
       Complex.equivRealProdCLM.symm y + exchangeShift c y := by
@@ -162,8 +176,11 @@ private theorem equivRealProdCLM_symm_exchangeMap (c : ℝ) (y : ℝ × ℝ) :
   push_cast
   ring
 
-private theorem contDiff_exchangeShift (c : ℝ) : ContDiff ℝ 2 (exchangeShift c) := by
-  refine contDiff_const.mul (contDiff_const.sub (contDiff_iff_contDiffAt.2 fun y ↦ ?_))
+/-- The radial cutoff `y ↦ μ(|w|)` is smooth: near `w = 0`, where the norm is not, it is
+constant. -/
+private theorem contDiff_exchangeCutoff_norm {n : ℕ∞} :
+    ContDiff ℝ n fun y : ℝ × ℝ ↦ exchangeCutoff ‖Complex.equivRealProdCLM.symm y‖ := by
+  refine contDiff_iff_contDiffAt.2 fun y ↦ ?_
   set e := Complex.equivRealProdCLM.symm
   by_cases hy : ‖e y‖ < 3
   · -- Near the disc `|w| < 3` the cutoff is constant.
@@ -174,9 +191,23 @@ private theorem contDiff_exchangeShift (c : ℝ) : ContDiff ℝ 2 (exchangeShift
     exact contDiff_exchangeCutoff.contDiffAt.comp y
       ((contDiffAt_norm ℝ hne).comp y e.contDiff.contDiffAt)
 
+private theorem contDiff_exchangeShift (c : ℝ) : ContDiff ℝ 2 (exchangeShift c) :=
+  contDiff_const.mul (contDiff_const.sub contDiff_exchangeCutoff_norm)
+
 /-- The map `Φ_c` is `C²`. -/
 theorem contDiff_exchangeMap (c : ℝ) : ContDiff ℝ 2 (exchangeMap c) :=
   (contDiff_fst.add (contDiff_exchangeShift c)).prodMk contDiff_snd
+
+/-- The maps `Φ_c` are smooth jointly in `c` and the point. -/
+theorem contDiff_uncurry_exchangeMap {n : ℕ∞} : ContDiff ℝ n (uncurry exchangeMap) :=
+  (contDiff_snd.fst.add (contDiff_fst.mul
+    (contDiff_const.sub (contDiff_exchangeCutoff_norm.comp contDiff_snd)))).prodMk
+    contDiff_snd.snd
+
+/-- `Φ_0` is the identity. -/
+@[simp]
+theorem exchangeMap_zero : exchangeMap 0 = id :=
+  funext fun y ↦ by simp [exchangeMap, exchangeShift]
 
 /-- For `|c| ≤ 1` the displacement is `1/2`-Lipschitz, since the cutoff has slope at most `1/4`
 and `|w| ≤ |s| + |t| ≤ 2 ‖(s, t)‖`. -/
@@ -373,8 +404,8 @@ end Datum
 
 /-! ### Images of domains under `Φ_c` -/
 
-/-- Norm estimates for `Φ_c(w) = w + g`, where `0 ≤ g ≤ c ≤ 1`. -/
-private theorem norm_exchangeMap_bounds (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (y : ℝ × ℝ) :
+/-- Norm estimates for `Φ_c(w) = w + g`, where `|g| ≤ 1` and `|g - c| ≤ 1` for `|c| ≤ 1`. -/
+private theorem norm_exchangeMap_bounds (hc : |c| ≤ 1) (y : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm y‖ - 1 ≤ ‖Complex.equivRealProdCLM.symm (exchangeMap c y)‖ ∧
       ‖Complex.equivRealProdCLM.symm y‖ - 2 ≤
         ‖Complex.equivRealProdCLM.symm (exchangeMap c y) - 1‖ ∧
@@ -383,30 +414,31 @@ private theorem norm_exchangeMap_bounds (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (y :
   rw [equivRealProdCLM_symm_exchangeMap]
   set w := Complex.equivRealProdCLM.symm y
   set g := exchangeShift c y
-  have hg₀ : 0 ≤ g := exchangeShift_nonneg hc₀ y
-  have hg₁ : g ≤ c := exchangeShift_le hc₀ y
+  obtain ⟨hg, hgc⟩ := abs_exchangeShift_le c y
+  have hg₁ := hg.trans hc
+  obtain ⟨hgl, hgu⟩ := abs_le.1 hg₁
   have h₁ := norm_sub_norm_le w (-(g : ℂ))
   have h₂ := norm_sub_norm_le w (1 - (g : ℂ))
   have h₃ := norm_add_le w ((g : ℂ) - c)
-  have hn₁ : ‖(1 : ℂ) - g‖ ≤ 1 := by
+  have hn₁ : ‖(1 : ℂ) - g‖ ≤ 2 := by
     rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
     exact abs_le.2 ⟨by linarith, by linarith⟩
   have hn₃ : ‖(g : ℂ) - c‖ ≤ 1 := by
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg hg₀, sub_neg_eq_add] at h₁
+    exact hgc.trans hc
+  rw [norm_neg, Complex.norm_real, Real.norm_eq_abs, sub_neg_eq_add] at h₁
   rw [sub_sub_eq_add_sub] at h₂
   rw [show w + (g : ℂ) - c = w + ((g : ℂ) - c) by ring]
   exact ⟨by linarith, by linarith, by linarith⟩
 
-/-- `Φ_c` preserves the thrice-punctured sphere `S = ℂ ∖ {0, 1}`. -/
-theorem exchangeMap_mem_thricePuncturedSphereReal_iff (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (y : ℝ × ℝ) :
+/-- For `|c| ≤ 1`, `Φ_c` preserves the thrice-punctured sphere `S = ℂ ∖ {0, 1}`. -/
+theorem exchangeMap_mem_thricePuncturedSphereReal_iff (hc : |c| ≤ 1) (y : ℝ × ℝ) :
     exchangeMap c y ∈ thricePuncturedSphereReal ↔ y ∈ thricePuncturedSphereReal := by
   simp only [mem_thricePuncturedSphereReal_iff]
   set w := Complex.equivRealProdCLM.symm y
   rcases le_or_gt ‖w‖ 3 with h₃ | h₃
   · rw [exchangeMap_of_norm_le h₃]
-  · obtain ⟨h₁, h₂, -⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
+  · obtain ⟨h₁, h₂, -⟩ := norm_exchangeMap_bounds hc y
     have hne {z : ℂ} (hz : 1 < ‖z‖) : z ≠ 0 ∧ z ≠ 1 :=
       ⟨fun h ↦ by rw [h, norm_zero] at hz; linarith, fun h ↦ by rw [h, norm_one] at hz; linarith⟩
     have hne' {z : ℂ} (hz₀ : 1 < ‖z‖) (hz₁ : 0 < ‖z - 1‖) : z ≠ 0 ∧ z ≠ 1 :=
@@ -417,7 +449,8 @@ theorem exchangeMap_mem_thricePuncturedSphereReal_iff (hc₀ : 0 ≤ c) (hc₁ :
 theorem image_exchangeMap_thricePuncturedSphereReal (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
     exchangeMap c '' thricePuncturedSphereReal = thricePuncturedSphereReal := by
   have h : thricePuncturedSphereReal = exchangeMap c ⁻¹' thricePuncturedSphereReal :=
-    Set.ext fun y ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ y).symm
+    Set.ext fun y ↦
+      (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) y).symm
   conv_lhs => rw [h]
   exact Set.image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
 
@@ -449,7 +482,7 @@ theorem image_exchangeMap_truncation (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {R : �
         iff_of_true (by linarith) (by linarith)
     rcases le_or_gt ‖w‖ 8 with h₈ | h₈
     · -- In between every condition holds on both sides.
-      obtain ⟨h₁, h₂, h₄⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
+      obtain ⟨h₁, h₂, h₄⟩ := norm_exchangeMap_bounds (abs_le.2 ⟨by linarith, hc₁⟩) y
       have hw₁ := norm_sub_norm_le w 1
       rw [norm_one] at hw₁
       exact iff_of_true ⟨by linarith, by linarith, by linarith⟩
@@ -496,7 +529,7 @@ theorem image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoo
       mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff]
     rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
     · rw [exchangeMap_of_norm_le h₃]
-    · obtain ⟨h₁, -, -⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
+    · obtain ⟨h₁, -, -⟩ := norm_exchangeMap_bounds (abs_le.2 ⟨by linarith, hc₁⟩) y
       exact iff_of_true (by linarith) (by linarith)
   conv_lhs => rw [h]
   exact image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
@@ -596,7 +629,7 @@ theorem contMDiffOn_comp_exchangeMap (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ exchangeMap c) thricePuncturedSphereReal :=
   hu.comp ((contDiff_exchangeMap c).of_le one_le_two).contMDiff.contMDiffOn
-    fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
+    fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw
 
 /-- If `u` is `C¹` on `S`, then it is differentiable at the image under `Φ_c` of every point of
 `S`. -/
@@ -604,7 +637,7 @@ theorem mdifferentiableAt_exchangeMap (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     {w : ℝ × ℝ} (hw : w ∈ thricePuncturedSphereReal) :
     MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (exchangeMap c w) :=
-  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
+  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw
   ((hu.mdifferentiableOn one_ne_zero) _ hS).mdifferentiableAt
     (isOpen_thricePuncturedSphereReal.mem_nhds hS)
 
@@ -645,7 +678,7 @@ theorem floerEnergyDensity_comp_exchangeMap (ω : SmoothTwoForm I M)
         (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x Complex.I)
         u (exchangeMap c w) := by
-  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
+  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw
   rw [← (perturbationPullback_exchangeMap_stdComplexLine hpull).1,
     ← (perturbationPullback_exchangeMap_stdComplexLine hpull).2]
   exact ω.floerEnergyDensity_perturbationPullback
@@ -677,7 +710,7 @@ theorem integral_floerEnergyDensity_image_exchangeMap (ω : SmoothTwoForm I M)
         (u ∘ exchangeMap c) z := by
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hS {w : ℝ × ℝ} (hw : w ∈ s) : exchangeMap c w ∈ thricePuncturedSphereReal :=
-    (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 (hsS hw)
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 (hsS hw)
   rw [ω.integral_floerEnergyDensity_image hs (injective_exchangeMap hc).injOn
     (fun w _ ↦ (contDiff_exchangeMap c).differentiable two_ne_zero w)
     (fun w _ ↦ det_fderiv_exchangeMap_nonneg hc w)
@@ -728,7 +761,7 @@ theorem integral_hamiltonianCurvature_image_exchangeMap (ω : SmoothTwoForm I M)
         z ((u ∘ exchangeMap c) z) := by
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hS {w : ℝ × ℝ} (hw : w ∈ s) : exchangeMap c w ∈ thricePuncturedSphereReal :=
-    (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 (hsS hw)
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 (hsS hw)
   rw [ω.integral_hamiltonianCurvature_image hs (injective_exchangeMap hc).injOn
     (fun w _ ↦ (contDiff_exchangeMap c).contDiffAt)
     (fun w _ ↦ det_fderiv_exchangeMap_nonneg hc w)
@@ -762,7 +795,8 @@ theorem integrableOn_hamiltonianCurvature_image_exchangeMap (ω : SmoothTwoForm 
       (fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)) (exchangeMap c '' s) := by
   refine (integrableOn_image_exchangeMap_iff hc₀ hc₁ hs fun w hw ↦ ?_).2 hint
-  have hS := (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 (hsS hw)
+  have hS :=
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 (hsS hw)
   rw [← (perturbationPullback_exchangeMap_stdComplexLine hpull).1,
     ← (perturbationPullback_exchangeMap_stdComplexLine hpull).2]
   exact ω.hamiltonianCurvature_perturbationPullback (contDiff_exchangeMap c).contDiffAt

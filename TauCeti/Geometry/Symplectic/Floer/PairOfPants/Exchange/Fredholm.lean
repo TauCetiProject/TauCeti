@@ -467,6 +467,65 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_comp_add_comp_endT
       exact hF _ (by rwa [fst_positiveEndCoord_positiveEndChart]))
     (β := fun _ ↦ 1) (fun _ _ ↦ ⟨rfl, by simp⟩) hxc hux hδ hε
 
+/-- Along a continuous loop `x`, the end data of the output end, the structures
+`t ↦ J_∞(t, x(t))` of a `C¹` family and the linearizations `t ↦ dX_{H_∞(t)}(x(t))` of a jointly
+`C²` Hamiltonian, are continuous. -/
+private theorem continuous_endData (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
+    (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {x : ℝ → V} (hxc : Continuous x) :
+    (Continuous fun t ↦ (Je t (x t)).toLinearMap.toContinuousLinearMap) ∧
+      Continuous fun t ↦
+        fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) :=
+  ⟨hJe.continuous.comp (continuous_id.prodMk hxc),
+    ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian hHs hxc⟩
+
+/-- **Far out, translating by at most `1` barely changes the chart data.** Let `x` be a continuous
+loop of period one along which the structures `J_∞(t, x(t))` have period one. For every `η > 0`
+there is a height `T₀` such that, for every real `c` with `|c| ≤ 1`, every `T ≥ 0` and every `ζ`
+beyond the height `max (T + 1) T₀` of the output end, the point `z = φ'_∞(ζ)`, read as `Z` in `ℂ`,
+is `φ'_∞(ζ') + c` for some `ζ'` beyond the height `T` with `t ∈ [0, 1)`; at `Z` the translation
+by `c` changes `√(|Z|² ρ(Z))` by less than `η` and the weight by a factor within `η` of `1`,
+`|Z|² ρ(Z) ≤ 4`, and the unit tangents of the chart and the end models of `x` at `ζ` and `ζ'`
+differ by less than `η`. -/
+private theorem exists_forall_exists_positiveEndChart_inf_eq_add_and_lt (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H inf)))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
+    (hJxp : Periodic (fun t ↦ Je t (x t)) 1) {η : ℝ} (hη : 0 < η) :
+    ∃ T₀ : ℝ, ∀ c : ℝ, |c| ≤ 1 → ∀ T : ℝ, 0 ≤ T → ∀ ζ : ℝ × ℝ, max (T + 1) T₀ < ζ.1 →
+      ∀ Z : ℂ, Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z →
+      ∃ ζ' : ℝ × ℝ, T < ζ'.1 ∧ ζ'.2 ∈ Ico (0 : ℝ) 1 ∧
+        positiveEndChart inf ζ = positiveEndChart inf ζ' + (c, 0) ∧
+        |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η ∧
+        |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖| < η ∧
+        weightNormSq Z ≤ 4 ∧ ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η ∧
+        ‖endModelCoeff inf (fun t ↦ Je t (x t))
+            (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t)) ζ -
+          endModelCoeff inf (fun t ↦ Je t (x t))
+            (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t))
+            ζ'‖ < η := by
+  obtain ⟨hJxc, hSc⟩ := continuous_endData ω hHs hJe hxc
+  obtain ⟨δ, hδpos, hang⟩ := exists_pos_forall_norm_endModelCoeff_sub_lt inf hJxc hSc hJxp
+    (fun t ↦ by simp only [hxp t, periodic_positiveEndHamiltonian (hH inf) t]) hη
+  obtain ⟨R, hR⟩ := exists_forall_le_norm_weightNormSq hη hδpos
+  refine ⟨R, fun c hc T hT ζ hζ Z hZ ↦ ?_⟩
+  subst hZ
+  -- Read the point `z = φ'_∞(ζ)` in the recentred chart: `z = φ'_∞(ζ') + c`; far out
+  -- `|z| = 2 exp (2π ζ₁)` exceeds `R`.
+  obtain ⟨ζ', hζ'1, hζ'2, hζζ'⟩ := exists_positiveEndChart_inf_eq_add hc hT
+    ((le_max_left _ _).trans_lt hζ)
+  have hRZ := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := R) (ζ := ζ)
+    (max_le ((le_max_right _ _).trans hζ.le) (by linarith [(le_max_left (T + 1) R).trans hζ.le]))
+  obtain ⟨h1, h2, h3, h4, -⟩ := hR c hc _ hRZ
+  obtain ⟨he, hg⟩ := hang ζ ζ' (by
+    rw [Circle.coe_exp, Circle.coe_exp, ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
+      ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
+      equivRealProdCLM_symm_positiveEndChart_inf_eq_sub hζζ']
+    exact h3)
+  exact ⟨ζ', hζ'1, hζ'2, hζζ', h1, h2, h4, he, hg⟩
+
 /-- **The linearized operator with a recentred output end converges to the end model in the
 standard end chart.** Let `|c| ≤ 1`, and far out on the output end, beyond the height `R₁` of the
 end chart `c + φ'_∞` recentred at `c`, let the Floer data be cylindrical, `J(φ'_∞(s, t) + c) =
@@ -516,30 +575,20 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
         endModelCoeff inf (fun t ↦ Je t (x t))
           (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t))
           ζ‖ ≤ ε := by
-  set Jx : ℝ → AlmostComplexStructure V := fun t ↦ Je t (x t)
-  set S : ℝ → V →L[ℝ] V :=
-    fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) with hS_def
   -- The coefficient field is essentially bounded along the end chart, by `B ≥ 1`.
   have hMb := ae_le_lpNorm_exponent_top
     (hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart inf))
   set B := lpNorm (ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u ∘ positiveEndChart inf) ∞
       stripMeasure + 1
-  -- The data along the orbit are continuous and have period one.
-  have hJxc : Continuous fun t ↦ (Jx t).toLinearMap.toContinuousLinearMap :=
-    hJe.continuous.comp (continuous_id.prodMk hxc)
-  have hSc : Continuous S :=
-    ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian hHs hxc
-  -- Choose the tolerance `η`, then the angular tolerance `δ`, the radius `R` and the height `T₄`.
+  -- Choose the tolerance `η`, then the height `R` beyond which the charts are close and `T₄`.
   set η := min 1 (ε / (4 * (40 * B + 1)))
   have hη : 0 < η := lt_min one_pos (by positivity [show (1 : ℝ) ≤ B by simp [B]])
   have hηε : η * (40 * B + 1) ≤ ε / 4 := by
     rw [← le_div_iff₀ (by positivity [show (1 : ℝ) ≤ B by simp [B]]), div_div]
     exact min_le_right _ _
-  obtain ⟨δ, hδpos, hang⟩ := exists_pos_forall_norm_endModelCoeff_sub_lt inf hJxc hSc
-    (periodic_apply_of_forall_positiveEndChart_add_eq inf (c, 0) hJeq hxp)
-    (fun t ↦ by simp only [hS_def, hxp t, periodic_positiveEndHamiltonian (hH inf) t]) hη
-  obtain ⟨R, hR⟩ := exists_forall_le_norm_weightNormSq hη hδpos
+  obtain ⟨R, hR⟩ := exists_forall_exists_positiveEndChart_inf_eq_add_and_lt ω hH hHs hJe hxc hxp
+    (periodic_apply_of_forall_positiveEndChart_add_eq inf (c, 0) hJeq hxp) hη
   -- Far out, the translated data are those of the pair of pants in the standard chart.
   obtain ⟨T₄, hT₄⟩ := eventually_atTop.1
     (ω.eventually_forall_norm_floerConformalJetCoeff_comp_add_comp_endTransferCoeff_sub_lt hH hHs
@@ -547,19 +596,9 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
   set T₁ := max T₄ (max R₁ 0)
   refine ⟨max (T₁ + 1) R, ?_⟩
   filter_upwards [hMb] with ζ hζM hζ
-  -- Read the point `z = φ'_∞(ζ)` in the recentred chart: `z = φ'_∞(ζ') + c`; far out
-  -- `|z| = 2 exp (2π ζ₁)` exceeds `R`.
+  -- Read the point `z = φ'_∞(ζ)` in the recentred chart: `z = φ'_∞(ζ') + c`.
   have hT₁ : 0 ≤ T₁ := (le_max_right R₁ 0).trans (le_max_right _ _)
-  obtain ⟨ζ', hζ'1, hζ'2, hζζ'⟩ := exists_positiveEndChart_inf_eq_add hc hT₁
-    ((le_max_left _ _).trans_lt hζ)
-  have hRZ := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := R) (ζ := ζ)
-    (max_le ((le_max_right _ _).trans hζ.le) (by linarith [(le_max_left (T₁ + 1) R).trans hζ.le]))
-  obtain ⟨h1, h2, h3, h4, -⟩ := hR c hc _ hRZ
-  obtain ⟨he, hg⟩ := hang ζ ζ' (by
-    rw [Circle.coe_exp, Circle.coe_exp, ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
-      ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
-      equivRealProdCLM_symm_positiveEndChart_inf_eq_sub hζζ']
-    exact h3)
+  obtain ⟨ζ', hζ'1, hζ'2, hζζ', h1, h2, h4, he, hg⟩ := hR c hc T₁ hT₁ ζ hζ _ rfl
   have h5 := hT₄ ζ'.1 ((le_max_left _ _).trans hζ'1.le) ζ'.2 (Ico_subset_Icc_self hζ'2)
   rw [Prod.mk.eta] at h5
   exact norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_eq_add ω _ Ks Kt u _ hζζ' hη
@@ -670,10 +709,7 @@ private theorem exists_forall_norm_floerConformalJetCoeff_positiveEndChart_inf_l
   set S : ℝ → V →L[ℝ] V :=
     fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t)
   set G := endModelCoeff inf Jx S
-  have hJxc : Continuous fun t ↦ (Jx t).toLinearMap.toContinuousLinearMap :=
-    hJe.continuous.comp (continuous_id.prodMk hxc)
-  have hSc : Continuous S :=
-    ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian hHs hxc
+  obtain ⟨hJxc, hSc⟩ := continuous_endData ω hHs hJe hxc
   -- The end model only depends on the angle, continuously, so it is bounded.
   obtain ⟨BG, hBG⟩ := (isCompact_singleton.prod isCompact_Icc).exists_bound_of_continuousOn
     (s := {(0 : ℝ)} ×ˢ Icc (0 : ℝ) 1) (f := G) (by
@@ -785,13 +821,6 @@ theorem exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le
           (fun z ↦ Ks (z - (c, 0))) (fun z ↦ Kt (z - (c, 0))) (fun z ↦ u (z - (c, 0))) z -
         ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ ε := by
-  set Jx : ℝ → AlmostComplexStructure V := fun t ↦ Je t (x t)
-  set S : ℝ → V →L[ℝ] V :=
-    fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) with hS_def
-  have hJxc : Continuous fun t ↦ (Jx t).toLinearMap.toContinuousLinearMap :=
-    hJe.continuous.comp (continuous_id.prodMk hxc)
-  have hSc : Continuous S :=
-    ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian hHs hxc
   -- Far out the field of the data is bounded by `B₀` and within `ε / 16` of the end model.
   obtain ⟨B₀, T₂, hB₀, hMB₀⟩ := exists_forall_norm_floerConformalJetCoeff_positiveEndChart_inf_le
     ω hH hHs hJe hJeq hK hu hF hxc hux hδ
@@ -799,18 +828,16 @@ theorem exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le
     (ω.eventually_forall_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_lt hH hHs hJe
       (β := fun _ ↦ 1) hJeq hK hu hF (fun _ _ ↦ ⟨rfl, by simp⟩) hxc hux hδ
       (by positivity : 0 < ε / 4 / 4))
-  -- Choose the tolerance `η`, then the angular tolerance `δ` and the radius `R`.
+  -- Choose the tolerance `η`, then the height `R` beyond which the charts are close.
   have hB : 0 < 40 * (2 * B₀) + 1 := by positivity
   set η := min (1 / 2) (ε / 4 / (4 * (40 * (2 * B₀) + 1)))
   have hη : 0 < η := lt_min (by norm_num) (by positivity)
   have hηε : η * (40 * (2 * B₀) + 1) ≤ ε / 4 / 4 := by
     rw [← le_div_iff₀ hB, div_div]
     exact min_le_right _ _
-  obtain ⟨δ, hδpos, hang⟩ := exists_pos_forall_norm_endModelCoeff_sub_lt inf hJxc hSc
+  obtain ⟨R, hR⟩ := exists_forall_exists_positiveEndChart_inf_eq_add_and_lt ω hH hHs hJe hxc hxp
     (periodic_apply_of_forall_positiveEndChart_add_eq inf 0
-      (fun ζ hζ ↦ by rw [add_zero]; exact hJeq ζ hζ) hxp)
-    (fun t ↦ by simp only [hS_def, hxp t, periodic_positiveEndHamiltonian (hH inf) t]) hη
-  obtain ⟨R, hR⟩ := exists_forall_le_norm_weightNormSq hη hδpos
+      (fun ζ hζ ↦ by rw [add_zero]; exact hJeq ζ hζ) hxp) hη
   set T₁ := max T₄ (max T₂ (max R₁ 0))
   have hT₁ : 0 ≤ T₁ := (le_max_right R₁ 0).trans ((le_max_right _ _).trans (le_max_right _ _))
   refine ⟨max (T₁ + 1) R, fun c hc z hz ↦ ?_⟩
@@ -824,23 +851,14 @@ theorem exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le
     rwa [mul_zero, Real.exp_zero, mul_one] at h
   obtain ⟨ζ, ⟨-, hζ2⟩, rfl⟩ := mem_image_positiveEndChart_inf_of_two_lt_norm h2z
   rw [fst_positiveEndCoord_positiveEndChart] at hz
-  obtain ⟨ζ', hζ'1, hζ'2, hζζ'⟩ := exists_positiveEndChart_inf_eq_add hc hT₁
-    ((le_max_left _ _).trans_lt hz)
-  have hRZ := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := R) (ζ := ζ)
-    (max_le ((le_max_right _ _).trans hz.le) (by linarith [(le_max_left (T₁ + 1) R).trans hz.le]))
-  obtain ⟨h1, h2, h3, h4, -⟩ := hR c hc _ hRZ
-  obtain ⟨he, hg⟩ := hang ζ ζ' (by
-    rw [Circle.coe_exp, Circle.coe_exp, ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
-      ← equivRealProdCLM_symm_positiveEndChart_inf_div_norm,
-      equivRealProdCLM_symm_positiveEndChart_inf_eq_sub hζζ']
-    exact h3)
+  obtain ⟨ζ', hζ'1, hζ'2, hζζ', h1, h2, h4, he, hg⟩ := hR c hc T₁ hT₁ ζ hz _ rfl
   have hT₄T₁ : T₄ ≤ T₁ := le_max_left _ _
   have hT₂T₁ : T₂ ≤ T₁ := (le_max_left _ _).trans (le_max_right _ _)
   have hζM := hT₄ ζ.1 (by linarith [le_max_left (T₁ + 1) R]) ζ.2 (Ico_subset_Icc_self hζ2)
   have hζ'M := hT₄ ζ'.1 (by linarith) ζ'.2 (Ico_subset_Icc_self hζ'2)
   rw [Prod.mk.eta] at hζM hζ'M
   exact norm_floerConformalJetCoeff_comp_sub_sub_le_of_eq_add ω
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (endModelCoeff inf Jx S) hζζ' hη
+    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u _ hζζ' hη
     (min_le_left _ _) hε hηε (by linarith [hMB₀ ζ' (by linarith) (Ico_subset_Icc_self hζ'2)]) rfl
     h1 h2 h4 he hg hζM hζ'M
 
