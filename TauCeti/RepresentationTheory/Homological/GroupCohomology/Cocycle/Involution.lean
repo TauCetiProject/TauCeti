@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.Algebra.Group.Pi.Lemmas
 
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -19,13 +20,14 @@ of `σ`-even (`c (σ g) = c g`) and `σ`-odd (`c (σ g) = -c g`) `1`-cocycles:
 
 * `IsCocycle₁.comp_mulHom`, `IsCocycle₁.add_self_comp`, `IsCocycle₁.sub_self_comp`: precomposition
   `c ∘ σ`, `c + c ∘ σ`, and `c - c ∘ σ` preserve `IsCocycle₁`.
-* `Function.Involutive.add_comp_apply`, `Function.Involutive.sub_comp_apply`: for an involution
-  `σ`, `c + c ∘ σ` is `σ`-even and `c - c ∘ σ` is `σ`-odd.
+* `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`
+  (in `TauCeti.Algebra.Group.Pi.Lemmas`): for an involution `σ`, `c + c ∘ σ` is `σ`-even and
+  `c - c ∘ σ` is `σ`-odd.
 * `IsCoboundary₁.apply_eq_of_forall_smul_eq`, `IsCoboundary₁.add_self_comp_eq`,
   `IsCoboundary₁.sub_self_comp_eq_zero`: a `1`-coboundary takes the same value at two elements
   acting alike, so it is `σ`-even when `σ` preserves the `G`-action and its odd part vanishes.
 * `IsCoboundary₁.two_nsmul_apply_eq_zero`, `IsCoboundary₁.eq_zero_of_isSMulRegular`,
-  `two_nsmul_sub_eq_zero_of_isCoboundary₁_sub`, `eq_of_isCoboundary₁_sub_of_apply_comp_eq_neg`:
+  `two_nsmul_sub_eq_zero_of_isCoboundary₁_sub`, `eq_of_apply_eq_neg_of_isCoboundary₁_sub`:
   odd `1`-coboundaries are `2`-torsion, so two `σ`-odd functions differing by a `1`-coboundary
   coincide when `2` acts regularly on `M`.
 * `IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self`, `IsCocycle₁.apply_inv_eq_neg_of_apply_eq`,
@@ -43,26 +45,6 @@ Copyright 2026 Anthropic, PBC), `grh/src/New/Congruences/FirstOrder/TateTwistCoc
 -/
 
 public section
-
-section Involutive
-
-namespace Function.Involutive
-
-/-- For an involution `σ`, the symmetrization `c + c ∘ σ` is `σ`-even. -/
-theorem add_comp_apply {G M : Type*} [AddCommSemigroup M] {σ : G → G}
-    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
-    (c + c ∘ σ) (σ g) = (c + c ∘ σ) g := by
-  simp only [Pi.add_apply, Function.comp_apply, hσ g, add_comm]
-
-/-- For an involution `σ`, the antisymmetrization `c - c ∘ σ` is `σ`-odd. -/
-theorem sub_comp_apply {G M : Type*} [AddCommGroup M] {σ : G → G}
-    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
-    (c - c ∘ σ) (σ g) = -((c - c ∘ σ) g) := by
-  simp only [Pi.sub_apply, Function.comp_apply, hσ g, neg_sub]
-
-end Function.Involutive
-
-end Involutive
 
 namespace groupCohomology
 
@@ -141,7 +123,7 @@ theorem two_nsmul_sub_eq_zero_of_isCoboundary₁_sub {c₁ c₂ : G → M} {g g'
 
 /-- If `2` acts regularly on `M`, then two `σ`-odd functions differing by a `1`-coboundary for a
 `σ`-invariant action are equal. -/
-theorem eq_of_isCoboundary₁_sub_of_apply_comp_eq_neg {c₁ c₂ : G → M} {σ : G → G}
+theorem eq_of_apply_eq_neg_of_isCoboundary₁_sub {c₁ c₂ : G → M} {σ : G → G}
     (hreg : IsSMulRegular M (2 : ℕ)) (hσ : ∀ (g : G) (x : M), σ g • x = g • x)
     (hc₁ : ∀ g, c₁ (σ g) = -c₁ g) (hc₂ : ∀ g, c₂ (σ g) = -c₂ g)
     (hdiff : IsCoboundary₁ (c₁ - c₂)) : c₁ = c₂ :=
