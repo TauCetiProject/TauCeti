@@ -225,7 +225,7 @@ private theorem integral_energyMatrix_eq (hu : S.IsClassicalSolution F T u) {t :
   have ht' : t ∈ Icc 0 T := Ioo_subset_Icc_self ht
   have hut := hu.contDiff_space ht
   have hq (j : Fin n) : ContDiff ℝ 1 fun y ↦ u t y ⬝ᵥ (S.A j t y *ᵥ u t y) :=
-    hut.dotProduct (contDiff_pi.2 fun a ↦ (contDiff_pi.1 (hA j) a).dotProduct hut)
+    hut.dotProduct ((hA j).matrix_mulVec hut)
   have hqs (j : Fin n) : HasCompactSupport fun y ↦ u t y ⬝ᵥ (S.A j t y *ᵥ u t y) :=
     HasCompactSupport.intro (isCompact_closedBall 0 R) fun x hx ↦ by
       simp [hR t ht' x (by simpa using hx)]
