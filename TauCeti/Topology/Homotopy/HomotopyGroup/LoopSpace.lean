@@ -535,9 +535,9 @@ theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_mapOfEq_symm
     fundamentalGroupLoopSpaceMulEquiv_fromPath_mk, HomotopyGroup.inv_spec (i := 1)]
   refine congrArg _ (GenLoop.ext _ _ fun z => ?_)
   rw [GenLoop.fromDoubleLoop_apply, GenLoop.symmAt, GenLoop.coe_copy]
-  simp only [GenLoop.fromDoubleLoop_apply, Fin.isValue, ↓reduceIte]
   -- Casting and mapping a path keep its values, and `Path.symm` precomposes with `σ`.
-  rfl
+  simp only [GenLoop.fromDoubleLoop_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte, Path.cast_coe,
+    Path.map_coe, Function.comp_apply, ContinuousMap.coe_mk, Path.symm_apply]
 
 section Natural
 

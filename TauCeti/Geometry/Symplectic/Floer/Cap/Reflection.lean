@@ -31,7 +31,8 @@ The invariants of a capped orbit change sign under reflection. On a manifold wit
 two-form `σ`:
 
 * the area of the reflected raw cap is minus the area of the raw cap
-  (`TauCeti.Floer.RawCap.area_reflect`);
+  (`TauCeti.Floer.RawCap.area_reflect`), and likewise for cap classes
+  (`TauCeti.Floer.SphericalCapClass.area_reflect`);
 * for a one-periodic Hamiltonian `H`, the capped action of the reflected raw cap for the reflected
   Hamiltonian `H∨_t = -H_{-t}` is minus the capped action
   (`TauCeti.Floer.RawCap.action_reflect`), and likewise for cap classes
@@ -49,7 +50,9 @@ These are the index and action identities `CZ(H∨, reflected cap) = -CZ(H, cap)
 `A(H∨, reflected cap) = -A(H, cap)` by which the capped Floer theories of `H` and `H∨` are
 compared, read on raw caps and cap classes. Each follows from the corresponding identity for smooth
 caps (`TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_comp_prodMap_neg` for the index) and the
-behaviour of reflection under gluing spheres, without smoothing arbitrary caps.
+behaviour of reflection under gluing spheres, without smoothing arbitrary caps: a raw cap is a
+sphere glued to the raw cap of a smooth cap, and its reflection is the reversed sphere glued to the
+raw cap of the reflected smooth cap (`TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`).
 
 ## Main definitions
 
@@ -62,11 +65,12 @@ behaviour of reflection under gluing spheres, without smoothing arbitrary caps.
   reverses the glued sphere and the recapping class.
 * `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
   reflection is a bijection.
-* `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the reflected raw cap of a
-  smooth cap is the raw cap of the reflected smooth cap.
-* `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.RawCap.action_reflect`,
-  `TauCeti.Floer.SphericalCapClass.action_reflect`: reflection negates the area and the capped
-  action.
+* `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`,
+  `TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`: the reflected raw cap of a smooth cap is
+  the raw cap of the reflected smooth cap, and reflection of any raw cap is computed against it.
+* `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.SphericalCapClass.area_reflect`,
+  `TauCeti.Floer.RawCap.action_reflect`, `TauCeti.Floer.SphericalCapClass.action_reflect`:
+  reflection negates the area and the capped action.
 * `TauCeti.Floer.RawCap.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.SphericalCapClass.grading_reflect`: reflection negates the Conley–Zehnder index
@@ -139,8 +143,9 @@ theorem reflect_vadd (a : Additive (π_ 2 X x)) (D : RawCap γ) :
   rw [← hβ, FundamentalGroupoid.comp_eq, FundamentalGroupoid.comp_eq,
     ← Path.Homotopic.Quotient.mk_trans, reflect_mk, reflect_mk, ← Path.Homotopic.Quotient.mk_map,
     ← Path.Homotopic.Quotient.mk_cast, ← Path.Homotopic.Quotient.mk_trans]
-  -- Casting a path keeps its values, and `Path.map` commutes with concatenation.
-  exact congrArg _ (Path.ext (by rw [Path.cast_coe, Path.map_trans]; rfl))
+  -- Casting a path keeps its values and commutes with concatenation, and so does `Path.map`.
+  exact congrArg _ (Path.ext (by rw [Path.cast_coe, Path.map_trans, ← Path.cast_trans,
+    Path.cast_coe]))
 
 /-- **Reflection negates the sphere by which two raw caps differ.** -/
 @[simp]
@@ -151,21 +156,11 @@ theorem reflect_vsub_reflect (D' D : RawCap γ) : reflect D' -ᵥ reflect D = -(
 
 /-- **Reflection of raw caps is a bijection.** When `γ` is not contractible, neither is `γ.symm`,
 and both sets of raw caps are empty. -/
-theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) := by
-  refine ⟨fun D D' h => ?_, fun D' => ?_⟩
-  · have : Nonempty (RawCap γ) := ⟨D⟩
-    have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
-    -- reflection negates the difference `D -ᵥ D'`, which is therefore `0`
-    refine eq_of_vsub_eq_zero (neg_eq_zero.1 ?_)
-    rw [← reflect_vsub_reflect, h, vsub_self]
-  · -- a raw cap of `γ.symm` reflects to a raw cap of `γ.symm.symm = γ`
-    obtain ⟨D₀⟩ : Nonempty (RawCap γ) := by
-      rw [← Path.symm_symm γ]
-      exact ⟨reflect D'⟩
-    have : Nonempty (RawCap γ) := ⟨D₀⟩
-    have : Nonempty (RawCap γ.symm) := ⟨D'⟩
-    refine ⟨-(D' -ᵥ reflect D₀) +ᵥ D₀, ?_⟩
-    rw [reflect_vadd, neg_neg, vsub_vadd]
+theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) :=
+  -- a raw cap of `γ.symm` reflects to a raw cap of `γ.symm.symm = γ`
+  bijective_of_vadd (Equiv.neg _).bijective reflect_vadd fun ⟨D'⟩ ↦ by
+    rw [← Path.symm_symm γ]
+    exact ⟨reflect D'⟩
 
 end Topological
 
@@ -181,6 +176,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **The raw cap of the reflected cap.** For a smooth based cap `u` of `γ`, the raw cap of the
 reflected cap `(s, t) ↦ u (s, -t)` of `γ.symm` is the reflection of the raw cap of `u`. -/
+@[simp]
 theorem IsSmoothBasedCap.homotopyClass_comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
     hu.comp_prodMap_neg.homotopyClass = RawCap.reflect hu.homotopyClass := by
   rw [IsSmoothBasedHomotopy.homotopyClass_def, IsSmoothBasedHomotopy.homotopyClass_def,
@@ -190,6 +186,14 @@ theorem IsSmoothBasedCap.homotopyClass_comp_prodMap_neg (hu : IsSmoothBasedCap I
   simp only [IsSmoothBasedHomotopy.toPath_apply, Path.cast_coe, Path.map_coe,
     Function.comp_apply, Path.symm_apply, Prod.map_apply, id_eq, unitInterval.coe_symm_eq,
     hu.apply_neg]
+
+/-- **Reflecting against a smooth cap.** Writing a raw cap `D` as the sphere `D -ᵥ hu.homotopyClass`
+glued to the raw cap of a smooth based cap `u`, its reflection is the reversed sphere glued to the
+raw cap of the reflected cap `(s, t) ↦ u (s, -t)`. -/
+theorem RawCap.reflect_eq_vadd_homotopyClass (D : RawCap γ) (hu : IsSmoothBasedCap I γ u) :
+    reflect D = -(D -ᵥ hu.homotopyClass) +ᵥ hu.comp_prodMap_neg.homotopyClass := by
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  rw [hu.homotopyClass_comp_prodMap_neg, ← reflect_vadd, vsub_vadd]
 
 end Smooth
 
@@ -215,9 +219,10 @@ theorem area_reflect {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ 
   obtain ⟨u, hu⟩ := h
   have : Nonempty (RawCap γ) := ⟨D⟩
   -- Write `D` as a sphere glued to the raw cap of the smooth cap `u`.
-  rw [← vsub_vadd D hu.homotopyClass, reflect_vadd, ← hu.homotopyClass_comp_prodMap_neg,
-    RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ, RawCap.area_homotopyClass hφ hdφ,
-    RawCap.area_homotopyClass hφ hdφ, hu.rectangleIntegral_comp_prodMap_neg, map_neg, neg_add]
+  conv_rhs => rw [← vsub_vadd D hu.homotopyClass]
+  rw [reflect_eq_vadd_homotopyClass D hu, RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ,
+    RawCap.area_homotopyClass hφ hdφ, RawCap.area_homotopyClass hφ hdφ,
+    hu.rectangleIntegral_comp_prodMap_neg, map_neg, neg_add]
 
 /-- **Reflection negates the capped action.** For a closed `C¹` two-form `σ` and a one-periodic
 Hamiltonian `Ham`, the capped action of the reflected raw cap of the reversed loop `γ.symm`, for
@@ -271,9 +276,9 @@ theorem conleyZehnderIndex_reflect (h : σ.IsNondegenerate) (hcap : ∃ u, IsSmo
   obtain ⟨u, hu⟩ := hcap
   have : Nonempty (RawCap γ) := ⟨D⟩
   -- Write `D` as a sphere glued to the raw cap of the smooth cap `u`.
-  rw [← vsub_vadd D hu.homotopyClass, reflect_vadd, ← hu.homotopyClass_comp_prodMap_neg,
-    conleyZehnderIndex_vadd, conleyZehnderIndex_vadd, conleyZehnderIndex_homotopyClass,
-    conleyZehnderIndex_homotopyClass,
+  conv_rhs => rw [← vsub_vadd D hu.homotopyClass]
+  rw [reflect_eq_vadd_homotopyClass D hu, conleyZehnderIndex_vadd, conleyZehnderIndex_vadd,
+    conleyZehnderIndex_homotopyClass, conleyZehnderIndex_homotopyClass,
     hu.conleyZehnderIndex_comp_prodMap_neg h hΦ hΦσ hΦ₀ hΦ' hΦ'σ hΦ'Φ, map_neg, Int.cast_neg]
   ring
 
@@ -329,14 +334,9 @@ theorem reflect_vadd [PathConnectedSpace X] (B : SphericalPeriodGroup ω c)
 /-- **Reflection of cap classes is a bijection.** When `γ` is not contractible, neither is
 `γ.symm`, and both sets of cap classes are empty. -/
 theorem reflect_bijective :
-    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) := by
-  refine ⟨fun q q' h => ?_, fun q' => ?_⟩
-  · induction q using induction_on with | h D =>
-    induction q' using induction_on with | h D' =>
-    simpa [mk_eq_mk_iff] using h
-  · induction q' using induction_on with | h D' =>
-    obtain ⟨D, rfl⟩ := RawCap.reflect_bijective.2 D'
-    exact ⟨mk ω c D, reflect_mk D⟩
+    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) :=
+  bijective_of_vsub reflect_mk RawCap.reflect_bijective.2 (φ := Neg.neg) (fun _ ↦ neg_eq_zero.1)
+    reflect_vsub_reflect
 
 end Topological
 
@@ -361,6 +361,14 @@ theorem action_reflect (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegra
     action hσ hdσ hω (fun t y ↦ -Ham (-t) y) h' (reflect q) = -action hσ hdσ hω Ham h q := by
   induction q using induction_on with
   | h D => rw [reflect_mk, action_mk, action_mk, RawCap.action_reflect hσ hdσ hHam h h']
+
+/-- **Reflection negates the area of cap classes.** The area of the reflected cap class of the
+reversed loop `γ.symm` is minus the area of the cap class. -/
+theorem area_reflect (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
+    (h : ∃ u, IsSmoothBasedCap I γ u) (h' : ∃ u, IsSmoothBasedCap I γ.symm u)
+    (q : SphericalCapClass ω c γ) : area hσ hdσ hω h' (reflect q) = -area hσ hdσ hω h q := by
+  induction q using induction_on with
+  | h D => rw [reflect_mk, area_mk, area_mk, RawCap.area_reflect hσ hdσ h h']
 
 end Action
 
