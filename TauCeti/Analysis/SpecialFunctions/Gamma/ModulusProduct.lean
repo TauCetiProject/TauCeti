@@ -176,9 +176,9 @@ theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
       rw [ascPochhammer_succ_eval, norm_mul, mul_pow, ih,
         Finset.prod_Icc_succ_top (by omega)]
       congr 1
-      rw [Complex.sq_norm]
-      simpa [add_comm, add_left_comm, add_assoc] using
-        Complex.normSq_add_mul_I ((n : ℝ) + 1) η
+      rw [Complex.sq_norm, show 1 + η * I + n = (((n : ℝ) + 1 : ℝ) : ℂ) + η * I by push_cast; ring,
+        Complex.normSq_add_mul_I, Nat.cast_succ]
+      ring
   -- Put the Gamma argument in the order used by the vertical-line API.
   have harg : (ℓ : ℂ) + 1 + η * I = 1 + η * I + ℓ := by ring
   rw [harg, Gamma_add_natCast_eq_ascPochhammer_eval_mul

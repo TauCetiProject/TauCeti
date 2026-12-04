@@ -9,7 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import TauCeti.Analysis.Complex.ContinuousLog.Basic
+import TauCeti.Analysis.Contour.Argument.Lift
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.EulerSequencePhase
@@ -190,23 +191,15 @@ theorem coulombPhase_unique (ℓ : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
     (hphase : ∀ η : ℝ, Gamma ((ℓ : ℂ) + 1 + η * I) =
       ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ * exp ((σ η : ℂ) * I)) :
     σ = coulombPhase ℓ := by
-  let d : ℝ → ℂ := fun η => ((σ η : ℂ) - coulombPhase ℓ η) * I
-  have hd : Continuous d :=
-    ((continuous_ofReal.comp hσ).sub
-      (continuous_ofReal.comp (continuous_coulombPhase ℓ))).mul continuous_const
-  have he (η : ℝ) : exp (d η) = 1 := by
-    have hn : (‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ : ℂ) ≠ 0 :=
-      ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr
-        (Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)))
-    have hp := mul_left_cancel₀ hn
-      ((hphase η).symm.trans (Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ η))
-    simp only [d, sub_mul, exp_sub, hp, div_self (exp_ne_zero _)]
   funext η
-  have heq : d η = d 0 :=
-    eq_of_isPreconnected_of_forall_exp_eq_one (isPreconnected_range hd)
-      (by rintro _ ⟨x, rfl⟩; exact he x) ⟨η, rfl⟩ ⟨0, rfl⟩
-  have hz : d η = 0 := by simpa [d, hzero] using heq
-  exact ofReal_injective (sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_right I_ne_zero))
+  -- Two continuous phases of the nonvanishing `Γ(ℓ + 1 + iη)` differ by a constant.
+  have h := Contour.sub_eq_sub_of_eq_norm_mul_exp (f := fun p : ℝ => Gamma ((ℓ : ℂ) + 1 + p * I))
+    isPreconnected_univ (Set.mem_univ 0) (Set.mem_univ η)
+    (fun p _ => Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ p))
+    hσ.continuousOn (continuous_coulombPhase ℓ).continuousOn
+    (fun p _ => by rw [mul_comm I]; exact hphase p)
+    (fun p _ => by rw [mul_comm I]; exact Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ p)
+  rwa [hzero, coulombPhase_zero_right, sub_zero, sub_zero] at h
 
 /-! ### The Coulomb normalising constant -/
 
@@ -241,13 +234,17 @@ theorem coulombC_sq (ℓ : ℕ) {η : ℝ} (hη : η ≠ 0) :
           (∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2)) / ((2 * ℓ + 1)! : ℝ) ^ 2 := by
   have hkey : Real.exp (-(π * η) / 2) ^ 2 * (π * η / Real.sinh (π * η)) =
       2 * π * η / (Real.exp (2 * π * η) - 1) := by
-    -- Match the squared exponential and the denominator with the hyperbolic sine formula.
-    have hhalf : (2 : ℝ) * (-(π * η) / 2) = -(π * η) := by ring
-    have hdouble : 2 * π * η = π * η + π * η := by ring
-    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, hhalf, Real.sinh_eq, hdouble,
-      Real.exp_add, Real.exp_neg]
+    -- Write both exponentials through `exp (π η)`.
+    have hsq : Real.exp (-(π * η) / 2) ^ 2 = (Real.exp (π * η))⁻¹ := by
+      rw [← Real.exp_natCast_mul, ← Real.exp_neg]
+      congr 1
+      ring
+    have hdouble : Real.exp (2 * π * η) = Real.exp (π * η) ^ 2 := by
+      rw [← Real.exp_natCast_mul]
+      congr 1
+      ring
+    rw [hsq, hdouble, Real.sinh_eq, Real.exp_neg]
     field_simp
-    ring
   have h4 : ((2 : ℝ) ^ ℓ) ^ 2 = 4 ^ ℓ := by
     rw [← pow_mul, mul_comm, pow_mul]
     norm_num

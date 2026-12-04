@@ -61,8 +61,8 @@ theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
         (‖(j : ℂ) + 1 + η * I‖ : ℂ) *
           exp ((Real.arctan (η / ((j : ℝ) + 1)) : ℂ) * I) := by
       -- Euler's product orders each factor as `1 + iη + j`; align it with `j + 1 + iη`.
-      simpa only [add_comm, add_left_comm, add_assoc] using
-        (norm_mul_exp_arctan_natCast_add_one_add_mul_I j η).symm
+      rw [show (1 + η * I + j : ℂ) = j + 1 + η * I by ring]
+      exact (norm_mul_exp_arctan_natCast_add_one_add_mul_I j η).symm
     rw [GammaSeq, hpow, Finset.prod_congr rfl fun j _ => hfac j]
     rw [Finset.prod_mul_distrib, ← Complex.exp_sum]
     simp only [ofReal_sub, sub_mul, ofReal_sum, Finset.sum_mul, exp_sub]
