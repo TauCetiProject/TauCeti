@@ -14,31 +14,31 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
 
 /-!
-# The adjacency, Laplacian and signless Laplacian spectra of a graph
+# The adjacency spectrum of a graph
 
-For a finite simple graph `G` on `n` vertices, `SimpleGraph.adjEigenvalues`,
-`SimpleGraph.lapEigenvalues` and `SimpleGraph.signlessLapEigenvalues` list the eigenvalues of the
-adjacency matrix `A`, the Laplacian `L` and the signless Laplacian `Q = D + A` with multiplicity,
-in nonincreasing order. The three spectra `adjSpectrum`, `lapSpectrum` and `signlessLapSpectrum`
-are the multisets of these eigenvalues.
+For a finite simple graph `G` on `n` vertices, `SimpleGraph.adjEigenvalues` lists the eigenvalues
+of the adjacency matrix `A` with multiplicity, in nonincreasing order, and the adjacency spectrum
+`SimpleGraph.adjSpectrum` is the multiset of these eigenvalues. The Laplacian and signless
+Laplacian spectra `SimpleGraph.lapSpectrum` and `SimpleGraph.signlessLapSpectrum` are the root
+multisets of the real characteristic polynomials of `L` and of `Q = D + A`; they are the
+multisets of the sorted eigenvalues `SimpleGraph.lapEigenvalues` and
+`SimpleGraph.signlessLapEigenvalues`.
 
-Membership in a spectrum is membership in the real spectrum of the matrix, and each spectrum is
-the multiset of roots of the real characteristic polynomial. The characteristic polynomial of `A`
-is the product of `X - θ` over the adjacency spectrum, and the adjacency spectrum is the root
-multiset of the integer characteristic polynomial mapped to `ℝ`. The multiplicity of `θ` in the
-adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-regular graph,
-`L = k I - A` reverses the order of the eigenvalues and `Q = k I + A` keeps it:
-`ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+Membership in the adjacency spectrum is membership in the real spectrum of `A`, and the adjacency
+spectrum is the multiset of roots of the real characteristic polynomial. The characteristic
+polynomial of `A` is the product of `X - θ` over the adjacency spectrum, and the adjacency
+spectrum is the root multiset of the integer characteristic polynomial mapped to `ℝ`. The
+multiplicity of `θ` in the adjacency spectrum is the dimension of the eigenspace of `A` at `θ`.
+For a `k`-regular graph, `L = k I - A` reverses the order of the eigenvalues and `Q = k I + A`
+keeps it: `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 
 ## Main definitions
 
-* `SimpleGraph.adjSpectrum`, `SimpleGraph.lapSpectrum`, `SimpleGraph.signlessLapSpectrum`: the
-  three spectra, as multisets of reals.
+* `SimpleGraph.adjSpectrum`: the adjacency spectrum, as a multiset of reals.
 
 ## Main results
 
-* `SimpleGraph.mem_adjSpectrum_iff`, `SimpleGraph.mem_lapSpectrum_iff`,
-  `SimpleGraph.mem_signlessLapSpectrum_iff`: membership is membership in the real spectrum.
+* `SimpleGraph.mem_adjSpectrum_iff`: membership is membership in the real spectrum.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
@@ -65,43 +65,18 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-! ### The spectra -/
+/-! ### The adjacency spectrum -/
 
 /-- The adjacency spectrum: the multiset of the eigenvalues of the real adjacency matrix. -/
 noncomputable def adjSpectrum : Multiset ℝ := Multiset.map G.adjEigenvalues univ.val
 
-/-- The Laplacian spectrum: the multiset of the eigenvalues of the real Laplacian. -/
-noncomputable def lapSpectrum : Multiset ℝ := Multiset.map G.lapEigenvalues univ.val
-
-/-- The signless Laplacian spectrum: the multiset of the eigenvalues of the real signless
-Laplacian. -/
-noncomputable def signlessLapSpectrum : Multiset ℝ :=
-  Multiset.map G.signlessLapEigenvalues univ.val
-
 /-- The defining formula of `SimpleGraph.adjSpectrum`. -/
 theorem adjSpectrum_def : G.adjSpectrum = Multiset.map G.adjEigenvalues univ.val := (rfl)
-
-/-- The defining formula of `SimpleGraph.lapSpectrum`. -/
-theorem lapSpectrum_def : G.lapSpectrum = Multiset.map G.lapEigenvalues univ.val := (rfl)
-
-/-- The defining formula of `SimpleGraph.signlessLapSpectrum`. -/
-theorem signlessLapSpectrum_def :
-    G.signlessLapSpectrum = Multiset.map G.signlessLapEigenvalues univ.val := (rfl)
 
 /-- The adjacency spectrum has one element for each vertex. -/
 @[simp]
 theorem card_adjSpectrum : Multiset.card G.adjSpectrum = Fintype.card V := by
   simp [adjSpectrum_def]
-
-/-- The Laplacian spectrum has one element for each vertex. -/
-@[simp]
-theorem card_lapSpectrum : Multiset.card G.lapSpectrum = Fintype.card V := by
-  simp [lapSpectrum_def]
-
-/-- The signless Laplacian spectrum has one element for each vertex. -/
-@[simp]
-theorem card_signlessLapSpectrum : Multiset.card G.signlessLapSpectrum = Fintype.card V := by
-  simp [signlessLapSpectrum_def]
 
 /-! ### Spectra as roots of characteristic polynomials -/
 
@@ -111,33 +86,9 @@ theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpo
   simp [(G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues₀, adjSpectrum_def,
     adjEigenvalues_def]
 
-/-- The Laplacian spectrum is the multiset of roots of the real characteristic polynomial of
-`L`. -/
-theorem lapSpectrum_eq_roots_charpoly : G.lapSpectrum = (G.lapMatrix ℝ).charpoly.roots := by
-  simp [(G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀, lapSpectrum_def,
-    lapEigenvalues_def]
-
-/-- The signless Laplacian spectrum is the multiset of roots of the real characteristic
-polynomial of `Q`. -/
-theorem signlessLapSpectrum_eq_roots_charpoly :
-    G.signlessLapSpectrum = (G.signlessLapMatrix ℝ).charpoly.roots := by
-  simp [(G.isHermitian_signlessLapMatrix ℝ).roots_charpoly_eq_eigenvalues₀,
-    signlessLapSpectrum_def, signlessLapEigenvalues_def]
-
 /-- Membership in the adjacency spectrum is membership in the real spectrum of `A`. -/
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   rw [adjSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
-    mem_spectrum_iff_isRoot_charpoly]
-
-/-- Membership in the Laplacian spectrum is membership in the real spectrum of `L`. -/
-theorem mem_lapSpectrum_iff {ν : ℝ} : ν ∈ G.lapSpectrum ↔ ν ∈ spectrum ℝ (G.lapMatrix ℝ) := by
-  rw [lapSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
-    mem_spectrum_iff_isRoot_charpoly]
-
-/-- Membership in the signless Laplacian spectrum is membership in the real spectrum of `Q`. -/
-theorem mem_signlessLapSpectrum_iff {q : ℝ} :
-    q ∈ G.signlessLapSpectrum ↔ q ∈ spectrum ℝ (G.signlessLapMatrix ℝ) := by
-  rw [signlessLapSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
     mem_spectrum_iff_isRoot_charpoly]
 
 /-- **The characteristic polynomial factors over the spectrum**: `χ_A = ∏_{θ} (X - θ)`, over

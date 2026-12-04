@@ -56,8 +56,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
   function and an `Lᵖ` function, as a continuous bilinear map.
 * `TestFunction.integrable_smul_of_memLp`: a test function times an `Lᵖ` function is integrable.
-* `TestFunction.integrable_laplacian_smul_of_memLp`: so is the Laplacian of a test function
-  times an `Lᵖ` function.
+* `TestFunction.integrable_laplacian_smul_of_memLp`: the Laplacian of a `C^n` test function,
+  `2 ≤ n`, times an `Lᵖ` function, `1 ≤ p`, is integrable.
 * `MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero`: an `Lᵖ` function on a
   finite-dimensional space whose pairings with all test functions vanish is zero.
 
@@ -466,12 +466,12 @@ theorem _root_.MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_
   exact h ⟨ψ, hψ, hψc, by simp⟩
 
 open Laplacian in
-/-- The Laplacian of a test function multiplied by an `Lᵖ` function, `1 ≤ p`, is integrable. -/
+/-- The Laplacian of a `C^n` test function, `2 ≤ n`, multiplied by an `Lᵖ` function, `1 ≤ p`, is
+integrable. -/
 theorem integrable_laplacian_smul_of_memLp {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓(Ω, ℝ)) {f : E → F}
-    (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν := by
-  simpa only [laplacianCLM_apply] using
-    (LineDeriv.laplacianCLM ℝ E (𝓓(Ω, ℝ)) φ).integrable_smul_of_memLp hf
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, ℝ)) (hn : 2 ≤ n)
+    {f : E → F} (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν :=
+  φ.integrable_laplacian_smul hn ((hf.locallyIntegrable Fact.out).locallyIntegrableOn Ω)
 
 end TestFunction
