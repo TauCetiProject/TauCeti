@@ -13,7 +13,6 @@ import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.Ring.Pushout
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -99,19 +98,17 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
   constructor
   · rintro ⟨hflat, n, B, g, hg, hff⟩
     refine ⟨fun i ↦ hflat ⟨i⟩, ?_⟩
-    -- Each member of the finite subfamily is, up to `eqToHom`, an arrow of the family, so it has
-    -- the same image on prime spectra.
-    choose a ha using fun k ↦ (hg k).exists_range_eq (T := fun Y ↦ PrimeSpectrum Y.unop)
-      fun (Y : (CommAlgCat.{u} R)ᵒᵖ) (g : Y ⟶ S) (q : PrimeSpectrum Y.unop) ↦
-        q.comap g.unop.hom.toRingHom
+    -- Each member `g k` of the finite subfamily factors through some arrow `f (a k)` of the
+    -- family, so every prime pulled back along `g k` is pulled back along `f (a k)`.
+    choose a h hfac using fun k ↦ Sieve.ofArrows.exists (Sieve.le_generate _ _ _ (hg k))
     refine ⟨Finset.univ.image a, fun p ↦ ?_⟩
     obtain ⟨k, q, rfl⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
-    have hmem : q.comap (g k).hom.toRingHom ∈
-        Set.range fun q' : PrimeSpectrum (X (a k)).unop ↦
-          q'.comap (f (a k)).unop.hom.toRingHom := by
-      rw [← ha k]
-      exact ⟨q, rfl⟩
-    obtain ⟨q', hq'⟩ := hmem
+    have hk : (g k).hom.toRingHom = (h k).unop.hom.toRingHom.comp (f (a k)).unop.hom.toRingHom := by
+      rw [← Quiver.Hom.unop_op (g k), hfac, unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp]
+    have hq' : (q.comap (h k).unop.hom.toRingHom).comap (f (a k)).unop.hom.toRingHom =
+        q.comap (g k).hom.toRingHom := by
+      rw [hk, PrimeSpectrum.comap_comp_apply]
+    let q' := q.comap (h k).unop.hom.toRingHom
     exact ⟨a k, Finset.mem_image_of_mem a (Finset.mem_univ k), q', hq'⟩
   · rintro ⟨hflat, s, hs⟩
     refine ⟨fun _ _ hg ↦ by obtain ⟨i⟩ := hg; exact hflat i, s.card,

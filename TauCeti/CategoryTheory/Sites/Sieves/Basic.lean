@@ -23,8 +23,6 @@ This file records supplementary basic lemmas about sieves and presieves compleme
 * `CategoryTheory.Presieve.ofArrows_sigma_ι_comp_desc`: reindexing the composite coproduct
   inclusions `Sigma.ι X j ≫ Sigma.desc f` along `Σ _ : κ, ι` for nonempty `κ` gives
   `Presieve.ofArrows X f`.
-* `CategoryTheory.Presieve.ofArrows.exists_range_eq`: ranges of maps attached to the arrows of an
-  indexed presieve are ranges for some indexed arrow.
 -/
 
 public section
@@ -65,15 +63,5 @@ lemma ofArrows_sigma_ι_comp_desc {C : Type*} [Category* C] {κ ι : Type*} [Non
   obtain ⟨k₀⟩ := ‹Nonempty κ›
   exact Presieve.ofArrows_comp_eq_of_surjective (a := @Sigma.snd κ fun _ ↦ ι) f
     fun i ↦ ⟨⟨k₀, i⟩, rfl⟩
-
-/-- **Ranges along an indexed presieve.** Let `φ` assign to every arrow `g : Y ⟶ S` a function
-`T Y → Z`, for some type `T Y` attached to its source. If `g` belongs to `Presieve.ofArrows X f`,
-then the range of `φ g` is the range of `φ (f i)` for some index `i`. For example, `T Y` may be
-the prime spectrum of `Y` and `φ g` the induced map of prime spectra. -/
-lemma ofArrows.exists_range_eq {C : Type*} [Category* C] {S : C} {ι : Type*} {X : ι → C}
-    {f : ∀ i, X i ⟶ S} {T : C → Type*} {Z : Type*} (φ : ∀ ⦃Y : C⦄, (Y ⟶ S) → T Y → Z) {Y : C}
-    {g : Y ⟶ S} (hg : Presieve.ofArrows X f g) : ∃ i, Set.range (φ g) = Set.range (φ (f i)) := by
-  obtain ⟨i⟩ := hg
-  exact ⟨i, rfl⟩
 
 end CategoryTheory.Presieve
