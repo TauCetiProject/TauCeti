@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Automorphism
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.Examples.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 
 /-!
 # The relative Frobenius of the projective line: stable, rigid, with infinitesimal automorphisms
@@ -41,18 +42,11 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- The projective line over a field with no markings, as a pointed prestable family. This is
-`TauCeti.AlgebraicGeometry.projectiveLinePointedPrestableFamily`, restated here so that its total
-space unfolds to `ℙ¹_k` in this file. -/
-abbrev source : PointedPrestableFamily (Spec (.of k)) 0 :=
-  PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
-    (fun i ↦ i.elim0) fun i ↦ i.elim0
-
 /-- The coordinate power `t ↦ t ^ p` of the projective line over a field, with no markings, as a
 prestable map to `ℙ¹_k` over `Spec k`. When `p` is the characteristic of `k`, this is the relative
 Frobenius. -/
 def frobenius (p : ℕ) : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
-  curve := source k
+  curve := projectiveLinePointedPrestableFamily k
   map := coordinatePower k p
   w := comp_over (coordinatePower k p) (Spec (.of k))
 
@@ -77,30 +71,33 @@ abbrev dualNumberBase : Spec (.of (DualNumber k)) ⟶ Spec (.of k) :=
 /-- The identification of the source of the trivial first-order deformation of `ℙ¹_k` with
 `ℙ¹_{k[ε]}`. -/
 def deformationIso :
-    ((source k).pullback (dualNumberBase k)).total ≅ projectiveLine (DualNumber k) :=
-  (source k).pullbackIsoProjectiveLine (Iso.refl _) (Category.id_comp _)
+    ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).total ≅
+      projectiveLine (DualNumber k) :=
+  (projectiveLinePointedPrestableFamily k).pullbackIsoProjectiveLine (Iso.refl _)
+    (Category.id_comp _)
 
 @[reassoc]
 theorem deformationIso_hom_baseChangeProjection :
     (deformationIso k).hom ≫ baseChangeProjection k (DualNumber k) =
-      Limits.pullback.fst (source k).toBase (dualNumberBase k) :=
+      Limits.pullback.fst (projectiveLinePointedPrestableFamily k).toBase (dualNumberBase k) :=
   (PointedPrestableFamily.pullbackIsoProjectiveLine_hom_baseChangeProjection ..).trans
     (Category.comp_id _)
 
 @[reassoc]
 theorem deformationIso_hom_comp :
     (deformationIso k).hom ≫ (projectiveLine (DualNumber k) ↘ Spec (.of (DualNumber k))) =
-      ((source k).pullback (dualNumberBase k)).toBase :=
+      ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).toBase :=
   PointedPrestableFamily.pullbackIsoProjectiveLine_hom_comp ..
 
 /-- The automorphism `t ↦ t + ε` of the trivial first-order deformation of `ℙ¹_k`, the
 first-order flow of the vector field `∂/∂t`. -/
-def translationAut : Aut ((source k).pullback (dualNumberBase k)) :=
+def translationAut : Aut ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)) :=
   .of <| PointedPrestableFamily.isoMk
     (deformationIso k ≪≫ translationBy (DualNumber k) DualNumber.eps ≪≫ (deformationIso k).symm)
     (by
-      have h : (deformationIso k).inv ≫ ((source k).pullback (dualNumberBase k)).toBase =
-          (projectiveLine (DualNumber k) ↘ Spec (.of (DualNumber k))) := by
+      have h : (deformationIso k).inv ≫
+          ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).toBase =
+            (projectiveLine (DualNumber k) ↘ Spec (.of (DualNumber k))) := by
         rw [Iso.inv_comp_eq, deformationIso_hom_comp]
       simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
       rw [h, translationBy_hom_over, deformationIso_hom_comp])
@@ -113,16 +110,17 @@ theorem translationAut_asIso_hom_hom :
 
 /-- The translation automorphism reduces to the identity modulo `ε`. -/
 theorem dualNumberDeformationι_translationAut :
-    dualNumberDeformationι (source k).toBase ≫ (translationAut k).asIso.hom.hom =
-      dualNumberDeformationι (source k).toBase := by
-  -- The source `(source k).total` of `dualNumberDeformationι` is `ℙ¹_k` only by definition, so
-  -- `rw` and `simp` cannot match `Category.assoc` against these composites: the reassociations
-  -- below are explicit `Category.assoc` steps. The translation `t ↦ t + ε` fixes the special fibre
-  -- (`h`), and `deformationIso` cancels against its inverse.
+    dualNumberDeformationι (projectiveLinePointedPrestableFamily k).toBase ≫
+        (translationAut k).asIso.hom.hom =
+      dualNumberDeformationι (projectiveLinePointedPrestableFamily k).toBase := by
+  -- The source `(projectiveLinePointedPrestableFamily k).total` of `dualNumberDeformationι` is
+  -- `ℙ¹_k` only by definition, so `rw` and `simp` cannot match `Category.assoc` against these
+  -- composites: the reassociations below are explicit `Category.assoc` steps. The translation
+  -- `t ↦ t + ε` fixes the special fibre (`h`), and `deformationIso` cancels against its inverse.
   have h := comp_translationBy_eq_self (TrivSqZeroExt.fstHom k k k).toRingHom
     (by ext; simp) DualNumber.eps (by simp)
-    (dualNumberDeformationι (source k).toBase ≫ (deformationIso k).hom :
-      projectiveLine k ⟶ _)
+    (dualNumberDeformationι (projectiveLinePointedPrestableFamily k).toBase ≫
+      (deformationIso k).hom : projectiveLine k ⟶ _)
     ((Category.assoc _ _ _).trans <| (congrArg _ (deformationIso_hom_baseChangeProjection k)).trans
       (dualNumberDeformationι_fst _))
     ((Category.assoc _ _ _).trans <| (congrArg _ (deformationIso_hom_comp k)).trans
@@ -152,15 +150,18 @@ theorem translationAut_comp_map :
   have : ExpChar (DualNumber k) p := ExpChar.prime Fact.out
   have hε : (DualNumber.eps : DualNumber k) ^ p = 0 :=
     pow_eq_zero_of_le (Fact.out : p.Prime).two_le (by rw [sq, DualNumber.eps_mul_eps])
-  -- The source curve of the base-changed map is `(source k).pullback (dualNumberBase k)` only by
-  -- definition, so the map is first restated with that source.
-  obtain ⟨M, hM⟩ : ∃ M : ((source k).pullback (dualNumberBase k)).total ⟶ _,
+  -- The source curve of the base-changed map is
+  -- `(projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)` only by definition,
+  -- so the map is first restated with that source.
+  obtain ⟨M, hM⟩ :
+      ∃ M : ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).total ⟶ _,
       M = ((frobenius k p).pullback (dualNumberBase k)).map := ⟨_, rfl⟩
   have hfst : M ≫ Limits.pullback.fst _ _ = (deformationIso k).hom ≫
       baseChangeProjection k (DualNumber k) ≫ coordinatePower k p := by
     rw [hM, deformationIso_hom_baseChangeProjection_assoc]
     exact PrestableMap.pullback_map_fst _ _
-  have hsnd : M ≫ Limits.pullback.snd _ _ = ((source k).pullback (dualNumberBase k)).toBase :=
+  have hsnd : M ≫ Limits.pullback.snd _ _ =
+      ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).toBase :=
     hM ▸ PrestableMap.w _
   rw [← hM]
   apply Limits.pullback.hom_ext
