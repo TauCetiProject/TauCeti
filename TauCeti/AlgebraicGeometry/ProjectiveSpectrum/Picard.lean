@@ -200,7 +200,7 @@ two over a field `k`, the Picard group of `ℙ(V) = Proj (Sym V)` is infinite cy
 the class of `𝒪(1)`; the identification sends `[𝒪(m)]` to `m`. -/
 def picardTwistEquiv (hV : 2 ≤ Module.finrank k V) :
     Additive (LineBundleClass ℙ) ≃+ ℤ :=
-  (MulEquiv.ofBijective _ (bijective_zpowersHom hV)).toAdditive.symm
+  (MulEquiv.toAdditiveRight (MulEquiv.ofBijective _ (bijective_zpowersHom hV))).symm
 
 /-- Under the inverse identification `ℤ ≃+ Pic ℙ(V)`, an integer `m` goes to the class of
 `𝒪(m)`. -/
@@ -209,9 +209,8 @@ theorem picardTwistEquiv_symm_apply (hV : 2 ≤ Module.finrank k V) (m : ℤ) :
     (picardTwistEquiv hV).symm m =
       Additive.ofMul (LineBundleClass.mk ⟨twistingSheaf 𝒮 m, inferInstance⟩) := by
   rw [lineBundleClass_twistingSheaf_eq_zpow k V m]
-  -- The inverse is the forward `zpowersHom` under the additive type tags.
-  -- Its input type `Additive (Multiplicative ℤ)` is definitionally `ℤ`.
-  rfl
+  simp only [picardTwistEquiv, AddEquiv.symm_symm, AddEquiv.toMultiplicativeLeft_symm_apply_apply,
+    MulEquiv.ofBijective_apply, zpowersHom_apply, toAdd_ofAdd]
 
 /-- The class of `𝒪(m)` corresponds to `m` under `Pic ℙ(V) ≃+ ℤ`. -/
 @[simp]
