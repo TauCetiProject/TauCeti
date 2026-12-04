@@ -231,36 +231,35 @@ section Coherence
 
 variable {X Y : WeilDeligneCat.{u} E W deg q}
 
-/-! The following evaluation lemmas are stated on the objects `(𝟭 _).obj X` and
-`(twist _ ⋙ twist _).obj X` that occur in the coherence obligations of `twistEquivalence`. They
-are not simp lemmas, as their left-hand sides are not in simp normal form. -/
+/-! Private evaluation lemmas on the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` that
+occur in the coherence obligations of `twistEquivalence`. -/
 
 omit [SeparatelyContinuousMul W] in
-theorem id_map_hom_apply (f : X ⟶ Y) (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
+private theorem id_map_hom_apply (f : X ⟶ Y) (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
     Hom.hom (X := (𝟭 _).obj X) (Y := (𝟭 _).obj Y) ((𝟭 _).map f) x = f.hom x :=
   (rfl)
 
-theorem twist_comp_twist_inv_map_hom_apply (f : X ⟶ Y)
+private theorem twist_comp_twist_inv_map_hom_apply (f : X ⟶ Y)
     (x : ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)) :
     Hom.hom (X := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
       (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj Y)
       ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).map f) x = f.hom x :=
   (twist_map_hom_apply χ⁻¹ _ ((twist χ hχ).map f) x).trans (twist_map_hom_apply χ hχ f x)
 
-theorem twist_inv_comp_twist_map_hom_apply (f : X ⟶ Y)
+private theorem twist_inv_comp_twist_map_hom_apply (f : X ⟶ Y)
     (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
     Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)
       (Y := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj Y)
       (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).map f) x = f.hom x :=
   (twist_map_hom_apply χ hχ ((twist χ⁻¹ _).map f) x).trans (twist_map_hom_apply χ⁻¹ _ f x)
 
-theorem twistUnitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+private theorem twistUnitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
     (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
     Hom.hom (X := (𝟭 _).obj X) (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
       (twistUnitIso χ hχ X).hom x = x :=
   twistUnitIso_hom_hom_apply χ hχ X x
 
-theorem twistCounitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+private theorem twistCounitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
     (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
     Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X) (Y := (𝟭 _).obj X)
       (twistCounitIso χ hχ X).hom x = x :=
