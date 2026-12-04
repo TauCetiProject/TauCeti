@@ -49,13 +49,14 @@ abbrev reflect (z : Circle) : Circle := -z⁻¹
 theorem im_reflect (z : Circle) : (reflect z : ℂ).im = (z : ℂ).im := by
   simp [reflect]
 
+/-- A point of the circle avoids the punctures exactly when its imaginary part is nonzero. -/
+private theorem mem_compl_P_iff (z : Circle) : z ∈ Pᶜ ↔ (z : ℂ).im ≠ 0 := by
+  simp [Circle.im_coe_eq_zero_iff]
+
 /-- The map on the complement: the identity on the upper arc, the reflection on the lower arc. -/
 private noncomputable def arcReversalFun (y : (Pᶜ : Set Circle)) : (Pᶜ : Set Circle) :=
   if ((y : Circle) : ℂ).im < 0 then
-    ⟨reflect y, by
-      rw [mem_compl_iff, mem_insert_iff, mem_singleton_iff, ← Circle.im_coe_eq_zero_iff,
-        im_reflect, Circle.im_coe_eq_zero_iff]
-      exact y.property⟩
+    ⟨reflect y, (mem_compl_P_iff _).2 (by rw [im_reflect]; exact (mem_compl_P_iff _).1 y.property)⟩
   else y
 
 /-- The map reflects the lower arc and fixes the upper arc. -/
@@ -80,7 +81,7 @@ private theorem isClopen_lowerArc :
   have : {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im < 0} =
       {y : (Pᶜ : Set Circle) | ((y : Circle) : ℂ).im ≤ 0} := by
     ext y
-    have hne : ((y : Circle) : ℂ).im ≠ 0 := fun h ↦ y.property ((Circle.im_coe_eq_zero_iff _).mp h)
+    have hne : ((y : Circle) : ℂ).im ≠ 0 := (mem_compl_P_iff _).1 y.property
     simp only [Set.mem_ofPred_eq]
     exact ⟨fun h ↦ h.le, fun h ↦ lt_of_le_of_ne h hne⟩
   rw [this]
@@ -120,8 +121,8 @@ theorem not_exists_continuous_extension :
   have him : ∀ t : ℝ, ((Circle.exp t : Circle) : ℂ).im = Real.sin t := fun t ↦ by
     rw [Circle.coe_exp]
     exact exp_ofReal_mul_I_im t
-  have hmem : ∀ t : ℝ, Real.sin t ≠ 0 → Circle.exp t ∈ (Pᶜ : Set Circle) := fun t ht h ↦
-    ht (by rw [← him]; exact (Circle.im_coe_eq_zero_iff _).mpr h)
+  have hmem : ∀ t : ℝ, Real.sin t ≠ 0 → Circle.exp t ∈ (Pᶜ : Set Circle) := fun t ht ↦
+    (mem_compl_P_iff _).2 (by rwa [him])
   -- off the two punctures, `F` agrees with `arcReversal`
   have key : ∀ t : ℝ, Real.sin t ≠ 0 →
       F (Circle.exp t) = if Real.sin t < 0 then reflect (Circle.exp t) else Circle.exp t :=
