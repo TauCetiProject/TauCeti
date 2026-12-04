@@ -53,9 +53,11 @@ generators of `σ_v`, omitting at least one of the latter
   (`TauCeti.Toric.IsDelzant.exists_activeSet_eq`), some point of the chopped polytope lies on
   exactly those facets.
 
-The hypotheses on `ε` are those under which `TauCeti.Toric.IsDelzant.isDelzant_cornerChop` makes
-the chop Delzant, and the theorem assumes that the chop is Delzant. In rank at least two, every
-sufficiently small depth satisfies all of them
+The theorem assumes `0 < ε`, the smallness condition of
+`TauCeti.Toric.IsDelzant.isDelzant_cornerChop` (the constraints of `Δ` inactive at `v` stay
+inactive on the simplex of depth `ε` at `v`), and that the chop is Delzant; it does not need the
+irredundancy condition of that theorem. In rank at least two, every sufficiently small depth
+satisfies all of these hypotheses
 (`TauCeti.Toric.IsDelzant.eventually_normalFan_cornerChop`). For the corner `0` of the standard
 simplex of size `a`, the moment polytope of `ℂPⁿ`, every depth `0 < ε < a` meets the smallness
 condition, and the chop is Delzant for `n ≥ 2` (`TauCeti.Toric.isDelzant_simplex_cornerChop`):
