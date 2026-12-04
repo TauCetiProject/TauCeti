@@ -18,10 +18,12 @@ for the `L∞` operator norm, the largest absolute row sum
 not increase the sup norm (`Matrix.norm_map_mulVec_le_of_mem_rowStochastic`), so each of its real
 or complex eigenvalues has norm at most `1`
 (`Matrix.norm_le_one_of_map_mulVec_eq_smul_of_mem_rowStochastic`). The constant vectors are fixed
-by `P`, and when every entry of `P` is positive they are the only eigenvectors for eigenvalues of
-norm `1` (`Matrix.apply_eq_of_map_mulVec_eq_smul_of_pos`): at a coordinate where `‖v‖` is
-largest, `c • v` is an average of the coordinates of `v` with positive weights, which can have
-norm `‖v‖` only if all of them are equal.
+by `P`, so a nonzero constant eigenvector has eigenvalue `1`
+(`Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`). When every entry of `P` is positive, the
+constant vectors are the only eigenvectors for eigenvalues of norm `1`
+(`Matrix.apply_eq_of_map_mulVec_eq_smul_of_pos`): at a coordinate where `‖v‖` is largest,
+`c • v` is an average of the coordinates of `v` with positive weights, which can have norm `‖v‖`
+only if all of them are equal.
 
 For a discount `0 ≤ c < 1`, and more generally for `|c| < 1`, the matrix `c • P` has norm
 below `1`, and its Neumann series
@@ -95,6 +97,17 @@ theorem map_mulVec_const_of_mem_rowStochastic {𝕜 : Type*} [RCLike 𝕜] {P : 
   funext i
   simp only [mulVec, dotProduct, map_apply, ← Finset.sum_mul, ← map_sum,
     sum_row_of_mem_rowStochastic hP, map_one, one_mul]
+
+/-- A nonzero constant eigenvector of a real row-stochastic matrix over `ℝ` or `ℂ` has
+eigenvalue `1`. -/
+theorem eq_one_of_map_mulVec_eq_smul_of_apply_eq {𝕜 : Type*} [RCLike 𝕜] {P : Matrix n n ℝ}
+    (hP : P ∈ rowStochastic ℝ n) {v : n → 𝕜} (hv : v ≠ 0) {c : 𝕜}
+    (hc : P.map (algebraMap ℝ 𝕜) *ᵥ v = c • v) (hconst : ∀ i j, v i = v j) : c = 1 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
+  have hv' : v = fun _ ↦ v i := funext fun j ↦ hconst j i
+  have h := congrFun hc i
+  rw [hv', map_mulVec_const_of_mem_rowStochastic hP] at h
+  exact (mul_eq_right₀ hi).1 h.symm
 
 open ComplexConjugate RCLike in
 /-- An eigenvector of a real row-stochastic matrix with positive entries, for an eigenvalue of

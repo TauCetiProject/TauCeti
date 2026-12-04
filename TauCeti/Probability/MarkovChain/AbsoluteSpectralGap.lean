@@ -13,6 +13,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The absolute spectral gap of a finite Markov chain
@@ -129,25 +130,13 @@ theorem absSpectralGap_nonneg : 0 ≤ κ.absSpectralGap := by
   rw [absSpectralGap_def, sub_nonneg]
   exact Real.sSup_le (fun _ ⟨z, ⟨hz, _⟩, h⟩ ↦ h ▸ norm_le_one_of_mem_spectrum hz) zero_le_one
 
-omit [DecidableEq S] in
-/-- A constant eigenvector of the transition matrix of a Markov kernel has eigenvalue `1`. -/
-private theorem eq_one_of_mulVec_eq_smul_of_apply_eq {v : S → ℂ} {z : ℂ} (hv : v ≠ 0)
-    (hzv : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z • v) (hconst : ∀ x y, v x = v y) :
-    z = 1 := by
-  classical
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hv
-  have hv' : v = fun _ ↦ v x := funext fun y ↦ hconst y x
-  have h := congrFun hzv x
-  rw [hv', Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
-    at h
-  exact (mul_eq_right₀ hx).1 h.symm
-
 /-- On a single state the only eigenvalue of a Markov kernel is `1`, so `γ⋆ = 1`. -/
 @[simp]
 theorem absSpectralGap_of_subsingleton [Subsingleton S] : κ.absSpectralGap = 1 :=
   absSpectralGap_eq_one_of_subset fun z hz ↦ by
     obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-    exact eq_one_of_mulVec_eq_smul_of_apply_eq hv hzv fun x y ↦ by rw [Subsingleton.elim x y]
+    exact Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq κ.transitionMatrix_mem_rowStochastic hv
+      hzv fun x y ↦ by rw [Subsingleton.elim x y]
 
 end Markov
 
@@ -186,21 +175,15 @@ theorem mem_spectrum_of_pow_period_eq_one (x : S) {ζ : ℂ} (hζ : ζ ^ κ.peri
   -- Along a transition from `y` to `z`, the step count `n` increases by one modulo the period.
   have hstep (y z : S) (hyz : 0 < κ y {z}) : ζ ^ (n y + 1) = ζ ^ n z := by
     obtain ⟨c, hc⟩ := exists_pos_pow_apply_singleton (κ := κ) z x
-    have h₁ : κ.period x ∣ n y + 1 + c := period_dvd_of_mem_returnLengths <| mem_returnLengths.2
-      ⟨by lia, pow_add_apply_pos (pow_add_apply_pos (hn y) (by rwa [pow_one])) hc⟩
-    have h₂ : κ.period x ∣ n z + c := by
-      rcases (n z + c).eq_zero_or_pos with h | h
-      · exact h ▸ dvd_zero _
-      · exact period_dvd_of_mem_returnLengths
-          (mem_returnLengths.2 ⟨h, pow_add_apply_pos (hn z) hc⟩)
-    have hmod : n y + 1 ≡ n z [MOD κ.period x] := Nat.ModEq.add_right_cancel' c
-      ((Nat.modEq_zero_iff_dvd.2 h₁).trans (Nat.modEq_zero_iff_dvd.2 h₂).symm)
+    have hmod : n y + 1 ≡ n z [MOD κ.period x] :=
+      modEq_period_of_pos (pow_add_apply_pos (hn y) (by rwa [pow_one])) (hn z) hc
     rw [pow_eq_pow_mod _ hζ, hmod, ← pow_eq_pow_mod _ hζ]
   have hζ0 : ζ ≠ 0 := by
     rintro rfl
-    exact zero_ne_one ((zero_pow (period_ne_zero x)).symm.trans hζ)
+    exact zero_ne_one ((zero_pow (isRecurrent_of_finite (κ := κ) x).period_pos.ne').symm.trans hζ)
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨fun y ↦ ζ ^ n y, Function.ne_iff.2 ⟨x, pow_ne_zero _ hζ0⟩, funext fun y ↦ ?_⟩
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Pi.smul_apply, smul_eq_mul]
   calc ∑ z, (algebraMap ℝ ℂ) (κ.transitionMatrix y z) * ζ ^ n z
       = ∑ z, (algebraMap ℝ ℂ) (κ.transitionMatrix y z) * ζ ^ (n y + 1) := by
         refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -226,7 +209,7 @@ theorem IsAperiodic.eq_one_of_mem_spectrum_of_norm_eq_one (hκ : κ.IsAperiodic)
   have hNv : (κ ^ N).transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z ^ N • v := by
     rw [transitionMatrix_pow, Matrix.map_pow]
     exact Matrix.pow_mulVec_eq_pow_smul hzv N
-  exact eq_one_of_mulVec_eq_smul_of_apply_eq hv hzv
+  exact Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq κ.transitionMatrix_mem_rowStochastic hv hzv
     (Matrix.apply_eq_of_map_mulVec_eq_smul_of_pos (κ ^ N).transitionMatrix_mem_rowStochastic
       hpos (by rw [norm_pow, hz1, one_pow]) hNv)
 
@@ -237,11 +220,12 @@ theorem absSpectralGap_pos_iff : 0 < κ.absSpectralGap ↔ κ.IsAperiodic := by
   · -- A state of period `m ≥ 2` makes a primitive `m`-th root of unity an eigenvalue.
     by_contra hκ
     obtain ⟨x, hx⟩ := not_forall.1 (mt isAperiodic_iff.2 hκ)
-    have hm : 1 < κ.period x := by have := period_ne_zero (κ := κ) x; lia
-    have hζ := Complex.isPrimitiveRoot_exp _ (period_ne_zero (κ := κ) x)
+    have hx0 : κ.period x ≠ 0 := (isRecurrent_of_finite (κ := κ) x).period_pos.ne'
+    have hm : 1 < κ.period x := by lia
+    have hζ := Complex.isPrimitiveRoot_exp _ hx0
     have h1 := norm_le_one_sub_absSpectralGap
       (mem_spectrum_of_pow_period_eq_one x hζ.pow_eq_one) (hζ.ne_one hm)
-    rw [hζ.norm'_eq_one (period_ne_zero (κ := κ) x)] at h1
+    rw [hζ.norm'_eq_one hx0] at h1
     linarith
   · -- Every eigenvalue other than `1` has modulus less than `1`.
     by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1
