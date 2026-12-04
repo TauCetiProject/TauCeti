@@ -57,17 +57,7 @@ private lemma exists_section_of_conormalMul {m n : ℕ}
     obtain ⟨t, rfl⟩ := hn b
     let z := μ (sectionsFunctor ⊤) (I ^ m).sheaf (I ^ n).sheaf (s ⊗ₜ t)
     refine ⟨(I.reesMul m n).app ⊤ z, ?_, ?_⟩
-    · have hι := ConcreteCategory.congr_hom
-        (congrArg (Scheme.Modules.Hom.app · ⊤) (I.reesMul_sheafι m n)) z
-      have hμ := ConcreteCategory.congr_hom (μ_natural (sectionsFunctor ⊤)
-        (I ^ m).sheafι (I ^ n).sheafι) (s ⊗ₜ t)
-      have hprod :
-          (I ^ (m + n)).sheafι.app ⊤ ((I.reesMul m n).app ⊤ z) =
-            HMul.hMul (α := Γ(X, ⊤)) (β := Γ(X, ⊤))
-              ((I ^ m).sheafι.app ⊤ s) ((I ^ n).sheafι.app ⊤ t) :=
-        hι.trans ((congrArg ((λ_ (𝟙_ X.Modules)).hom.app ⊤) hμ.symm).trans
-          (Scheme.leftUnitor_hom_app_μ_tmul ⊤ _ _))
-      rw [hprod]
+    · rw [I.sheafι_app_reesMul_μ_tmul ⊤ s t]
       exact Ideal.mul_mem_mul (R := Γ(X, ⊤))
         ((I ^ m).sheafι_app_mem ⊤ s) ((I ^ n).sheafι_app_mem ⊤ t)
     · let i := I.subschemeι
@@ -95,8 +85,8 @@ variable (hE : I.IsExceptionalCurveOfFirstKind)
 include hE
 
 /-- Products of global functions vanishing to orders `m` and `n` on an exceptional curve
-of the first kind generate the layer of order `m + n`, provided that conormal sections in
-degrees `m` and `n` lift to global sections of the respective ideal powers. -/
+of the first kind generate `Γ(X, I^(m+n))` modulo `Γ(X, I^(m+n+1))`, provided that conormal
+sections in degrees `m` and `n` lift to global sections of the respective ideal powers. -/
 theorem sections_mul_sup_sections_pow_succ (m n : ℕ)
     (hm : Function.Surjective (I.subschemeι.pullbackSections (I ^ m).sheaf ⊤))
     (hn : Function.Surjective (I.subschemeι.pullbackSections (I ^ n).sheaf ⊤)) :
