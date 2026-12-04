@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Maps
-public import Mathlib.Topology.NoetherianSpace
+public import TauCeti.Topology.Irreducible
+public import TauCeti.Topology.NoetherianSpace.IrreducibleComponents
 public import TauCeti.Topology.Sober
 
 /-!
@@ -22,8 +23,8 @@ has no loops. When `X` is Noetherian, for instance a Noetherian scheme, the grap
 
 A map `f : X → Y` that sends the closure of the image of every irreducible component of `X` to
 an irreducible component of `Y` induces a map of vertices `TauCeti.componentMap`, compatible with
-identities and composites of continuous maps
-(`Set.MapsTo.closure_image_comp_irreducibleComponents`). Adjacent components go to adjacent or equal
+identities and composites of continuous maps (`TauCeti.componentMap_id`,
+`TauCeti.componentMap_comp`). Adjacent components go to adjacent or equal
 components. An injective vertex map is therefore a graph homomorphism, but even a bijective one
 need not reflect adjacency: the normalization of two lines meeting in a point is bijective on
 components, but its source, two disjoint lines, has no edge while its target has one.
@@ -69,41 +70,6 @@ public section
 
 open Set Function
 
-/-! ### Irreducible components under closure of image -/
-
-section ClosureImage
-
-variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-
-/-- The identity sends every irreducible component to itself by closure of image. -/
-theorem Set.mapsTo_closure_image_id_irreducibleComponents :
-    MapsTo (fun C ↦ closure (id '' C)) (irreducibleComponents X) (irreducibleComponents X) :=
-  fun C hC ↦ by simpa [(isClosed_of_mem_irreducibleComponents C hC).closure_eq] using hC
-
-/-- If `f` and a continuous `g` send the closure of the image of every irreducible component to an
-irreducible component, then so does `g ∘ f`. -/
-theorem Set.MapsTo.closure_image_comp_irreducibleComponents {f : X → Y} {g : Y → Z}
-    (hgc : MapsTo (fun C ↦ closure (g '' C)) (irreducibleComponents Y) (irreducibleComponents Z))
-    (hfc : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
-    (hg : Continuous g) :
-    MapsTo (fun C ↦ closure ((g ∘ f) '' C)) (irreducibleComponents X)
-      (irreducibleComponents Z) := fun C hC ↦ by
-  simpa only [image_comp, closure_image_closure hg] using hgc (hfc hC)
-
-/-- A continuous generalizing map between quasi-sober spaces, such as a flat morphism of schemes,
-sends the closure of the image of every irreducible component of its source to an irreducible
-component of its target. -/
-theorem GeneralizingMap.mapsTo_closure_image_irreducibleComponents [QuasiSober X] [QuasiSober Y]
-    {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) :
-    MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y) := by
-  intro C hC
-  have hξ := hC.1.isGenericPoint_genericPoint (isClosed_of_mem_irreducibleComponents C hC)
-  have hgen : hC.1.genericPoint ∈ genericPoints X := by
-    simpa [genericPoints, hξ.def] using hC
-  simpa [genericPoints, (hξ.image hc).def] using hf.mapsTo_genericPoints hc hgen
-
-end ClosureImage
-
 namespace TauCeti
 
 variable (X : Type*) [TopologicalSpace X]
@@ -121,12 +87,6 @@ variable {X}
 theorem componentGraph_adj {C D : irreducibleComponents X} :
     (componentGraph X).Adj C D ↔ C ≠ D ∧ ((C : Set X) ∩ D).Nonempty :=
   Iff.rfl
-
-/-- A Noetherian space has finitely many irreducible components, so its component graph is
-finite. -/
-instance _root_.TopologicalSpace.NoetherianSpace.instFiniteIrreducibleComponents
-    [TopologicalSpace.NoetherianSpace X] : Finite (irreducibleComponents X) :=
-  TopologicalSpace.NoetherianSpace.finite_irreducibleComponents.to_subtype
 
 /-- Two irreducible components that meet are equal or adjacent in the component graph. -/
 theorem componentGraph_adj_or_eq_of_nonempty_inter {C D : irreducibleComponents X}
@@ -220,10 +180,8 @@ theorem preconnectedSpace_of_preconnected_componentGraph
   refine preconnectedSpace_iff_clopen.mpr fun U hU ↦
     or_iff_not_imp_left.mpr fun hne ↦ eq_univ_of_forall fun y ↦ ?_
   obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
-  let Cx : irreducibleComponents X :=
-    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-  let Cy : irreducibleComponents X :=
-    ⟨irreducibleComponent y, irreducibleComponent_mem_irreducibleComponents y⟩
+  let Cx := irreducibleComponentOf x
+  let Cy := irreducibleComponentOf y
   -- Each irreducible component is preconnected, so it lies in the clopen set `U` as soon as it
   -- meets it; this propagates along the edges of the component graph.
   have hsub : ∀ D : irreducibleComponents X, ((D : Set X) ∩ U).Nonempty → (D : Set X) ⊆ U :=
@@ -231,12 +189,12 @@ theorem preconnectedSpace_of_preconnected_componentGraph
   have key : ∀ D, Relation.ReflTransGen (componentGraph X).Adj Cx D → (D : Set X) ⊆ U := by
     intro D hD
     induction hD with
-    | refl => exact hsub Cx ⟨x, mem_irreducibleComponent, hx⟩
+    | refl => exact hsub Cx ⟨x, mem_irreducibleComponentOf x, hx⟩
     | tail _ hadj ih =>
       obtain ⟨z, hzb, hzc⟩ := hadj.2
       exact hsub _ ⟨z, hzc, ih hzb⟩
   exact key Cy ((SimpleGraph.reachable_iff_reflTransGen Cx Cy).mp (h Cx Cy))
-    mem_irreducibleComponent
+    (mem_irreducibleComponentOf y)
 
 /-- In a preconnected space with finitely many irreducible components, the component graph is
 preconnected. -/
@@ -253,10 +211,9 @@ theorem preconnected_componentGraph [PreconnectedSpace X] [Finite (irreducibleCo
     ext x
     constructor
     · intro hx
-      let E : irreducibleComponents X :=
-        ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-      exact mem_iUnion.mpr ⟨⟨E, fun hE ↦ hx (mem_iUnion.mpr ⟨⟨E, hE⟩, mem_irreducibleComponent⟩)⟩,
-        mem_irreducibleComponent⟩
+      let E := irreducibleComponentOf x
+      exact mem_iUnion.mpr ⟨⟨E, fun hE ↦
+        hx (mem_iUnion.mpr ⟨⟨E, hE⟩, mem_irreducibleComponentOf x⟩)⟩, mem_irreducibleComponentOf x⟩
     · intro hx hxA
       obtain ⟨⟨E, hE⟩, hxE⟩ := mem_iUnion.mp hx
       obtain ⟨⟨F, hF⟩, hxF⟩ := mem_iUnion.mp hxA
@@ -285,7 +242,7 @@ theorem connected_componentGraph_iff [Finite (irreducibleComponents X)] :
     (componentGraph X).Connected ↔ ConnectedSpace X := by
   have hne : Nonempty (irreducibleComponents X) ↔ Nonempty X :=
     ⟨fun ⟨C⟩ ↦ ⟨(IsIrreducible.nonempty C.property.1).some⟩,
-      fun ⟨x⟩ ↦ ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩⟩⟩
+      fun ⟨x⟩ ↦ ⟨irreducibleComponentOf x⟩⟩
   refine ⟨fun h ↦ ?_, fun _ ↦ have := hne.mpr inferInstance; ⟨preconnected_componentGraph⟩⟩
   have := preconnectedSpace_of_preconnected_componentGraph h.preconnected
   exact { toNonempty := hne.mp h.nonempty }
@@ -302,24 +259,26 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- A surjective generalizing map `f` into a quasi-sober space that maps the irreducible
 components of its source bijectively onto those of its target by `C ↦ closure (f '' C)` induces
-an isomorphism of component graphs. This applies to the projection `X_K → X` of a base change
-along a field extension: it is flat and surjective. -/
+an isomorphism of component graphs, given by `TauCeti.componentMap`. This applies to the
+projection `X_K → X` of a field base change (flat, hence generalizing, and surjective) whenever it
+is bijective on irreducible components. -/
 noncomputable def GeneralizingMap.componentGraphIso [QuasiSober Y] {f : X → Y}
     (hf : GeneralizingMap f) (hsurj : Surjective f)
     (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
     TauCeti.componentGraph X ≃g TauCeti.componentGraph Y where
-  toEquiv := BijOn.equiv _ h
+  toEquiv := Equiv.ofBijective (TauCeti.componentMap f h.mapsTo)
+    (show Bijective (TauCeti.componentMap f h.mapsTo) from h.bijective)
   map_rel_iff' {C D} := by
-    -- The preimage of the component `closure (f '' C)` is `C`.
+    rw [Equiv.ofBijective_apply, Equiv.ofBijective_apply]
+    refine ⟨fun hCD ↦ ⟨fun hEq ↦ hCD.1 (congrArg _ hEq), ?_⟩,
+      (TauCeti.componentGraphHom f h.mapsTo h.bijective.injective).map_adj⟩
+    -- The preimage of the component `closure (f '' E)` is `E`.
     have hpre : ∀ E : irreducibleComponents X, f ⁻¹' closure (f '' E) = E :=
       fun E ↦ (hf.invOn_preimage_closure_image_irreducibleComponents h).1 E.property
-    refine and_congr (BijOn.equiv _ h).injective.ne_iff ⟨?_, ?_⟩
-    · rintro ⟨y, hyC, hyD⟩
-      obtain ⟨x, rfl⟩ := hsurj y
-      exact ⟨x, (hpre C).subset hyC, (hpre D).subset hyD⟩
-    · rintro ⟨x, hxC, hxD⟩
-      exact ⟨f x, subset_closure (mem_image_of_mem f hxC),
-        subset_closure (mem_image_of_mem f hxD)⟩
+    obtain ⟨y, hyC, hyD⟩ := hCD.2
+    obtain ⟨x, rfl⟩ := hsurj y
+    rw [TauCeti.coe_componentMap] at hyC hyD
+    exact ⟨x, (hpre C).subset hyC, (hpre D).subset hyD⟩
 
 @[simp]
 theorem GeneralizingMap.coe_componentGraphIso_apply [QuasiSober Y] {f : X → Y}
@@ -328,5 +287,17 @@ theorem GeneralizingMap.coe_componentGraphIso_apply [QuasiSober Y] {f : X → Y}
     (C : irreducibleComponents X) :
     (hf.componentGraphIso hsurj h C : Set Y) = closure (f '' C) :=
   (rfl)
+
+/-- The inverse of `GeneralizingMap.componentGraphIso` sends a component to its preimage. -/
+@[simp]
+theorem GeneralizingMap.coe_componentGraphIso_symm_apply [QuasiSober Y] {f : X → Y}
+    (hf : GeneralizingMap f) (hsurj : Surjective f)
+    (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
+    (D : irreducibleComponents Y) :
+    ((hf.componentGraphIso hsurj h).symm D : Set X) = f ⁻¹' D := by
+  have hD := congrArg Subtype.val ((hf.componentGraphIso hsurj h).apply_symm_apply D)
+  rw [coe_componentGraphIso_apply] at hD
+  conv_rhs => rw [← hD]
+  exact ((hf.invOn_preimage_closure_image_irreducibleComponents h).1 (Subtype.property _)).symm
 
 end Generalizing

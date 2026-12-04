@@ -30,9 +30,10 @@ irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
 closure of image. Bijections on component-generic points restrict along open embeddings, and
 can be checked on an open cover of the target and its inverse-image cover of the source; this
-permits component labels obtained on affine charts to be glued. For a generalizing map, such as a
-flat morphism of schemes, a bijection on irreducible components by closure of image is inverted by
-taking preimages.
+permits component labels obtained on affine charts to be glued. A continuous generalizing map
+between quasi-sober spaces, such as a flat morphism of schemes, sends irreducible components to
+irreducible components by closure of image. For a generalizing map, a bijection on irreducible
+components by closure of image is inverted by taking preimages.
 -/
 
 public section
@@ -158,6 +159,18 @@ theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
     (hx'x.closure_eq_of_mem_genericPoints hx).le
   have hfx : f x ⤳ hZ.genericPoint := hx' ▸ hxx'.map hc
   exact subset_closure.trans (hη.def ▸ hfx.closure_subset)
+
+/-- A continuous generalizing map between quasi-sober spaces, such as a flat morphism of schemes,
+sends the closure of the image of every irreducible component of its source to an irreducible
+component of its target. -/
+theorem GeneralizingMap.mapsTo_closure_image_irreducibleComponents [QuasiSober X] [QuasiSober Y]
+    {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) :
+    MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y) := by
+  intro C hC
+  have hξ := hC.1.isGenericPoint_genericPoint (isClosed_of_mem_irreducibleComponents C hC)
+  have hgen : hC.1.genericPoint ∈ genericPoints X := by
+    simpa [genericPoints, hξ.def] using hC
+  simpa [genericPoints, (hξ.image hc).def] using hf.mapsTo_genericPoints hc hgen
 
 /-- A point is component-generic if and only if its image under an open embedding is
 component-generic in the ambient space. -/

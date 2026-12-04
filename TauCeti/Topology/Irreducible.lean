@@ -15,6 +15,10 @@ taking preimages, a bijection between the irreducible components of the target a
 source. Over a field, this recognises base changes along which every irreducible component stays
 irreducible, that is, geometrically irreducible components.
 
+The maps sending the closure of the image of every irreducible component to an irreducible
+component include the identity and are closed under composition with continuous maps
+(`Set.MapsTo.closure_image_comp_irreducibleComponents`).
+
 A homeomorphism `h` induces a bijection `Homeomorph.irreducibleComponentsEquiv h` between
 irreducible components that sends a component to its image under `h`.
 
@@ -84,6 +88,22 @@ theorem Function.Surjective.bijOn_preimage_irreducibleComponents {f : X → Y}
     (closure (f '' T)) (hT.1.image f hc.continuousOn).closure
   have hle : T ⊆ f ⁻¹' Z := image_subset_iff.mp (subset_closure.trans hTZ)
   exact ⟨Z, hZ, subset_antisymm (hT.2 (hmaps hZ).1 hle) hle⟩
+
+/-- The identity sends every irreducible component to itself by closure of image. -/
+theorem TauCeti.mapsTo_closure_image_id_irreducibleComponents :
+    MapsTo (fun C ↦ closure (id '' C)) (irreducibleComponents X) (irreducibleComponents X) :=
+  fun C hC ↦ by simpa [(isClosed_of_mem_irreducibleComponents C hC).closure_eq] using hC
+
+/-- If `f` and a continuous `g` send the closure of the image of every irreducible component to an
+irreducible component, then so does `g ∘ f`. -/
+theorem Set.MapsTo.closure_image_comp_irreducibleComponents {Z : Type*} [TopologicalSpace Z]
+    {f : X → Y} {g : Y → Z}
+    (hgc : MapsTo (fun C ↦ closure (g '' C)) (irreducibleComponents Y) (irreducibleComponents Z))
+    (hfc : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
+    (hg : Continuous g) :
+    MapsTo (fun C ↦ closure ((g ∘ f) '' C)) (irreducibleComponents X)
+      (irreducibleComponents Z) := fun C hC ↦ by
+  simpa only [image_comp, closure_image_closure hg] using hgc (hfc hC)
 
 /-- A homeomorphism `h : X ≃ₜ Y` induces a bijection of irreducible components, sending a
 component to its image under `h` (`Homeomorph.coe_irreducibleComponentsEquiv_apply`). It is the

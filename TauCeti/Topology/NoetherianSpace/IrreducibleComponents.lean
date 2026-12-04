@@ -40,6 +40,11 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
+/-- A Noetherian space has finitely many irreducible components. -/
+instance _root_.TopologicalSpace.NoetherianSpace.instFiniteIrreducibleComponents
+    [NoetherianSpace X] : Finite (irreducibleComponents X) :=
+  NoetherianSpace.finite_irreducibleComponents.to_subtype
+
 /-- An irreducible component meeting an open subset supported on another component equals
 that component. -/
 theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
@@ -54,10 +59,8 @@ theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
 /-- Pairwise disjoint irreducible components of a Noetherian space are clopen. -/
 theorem isClopen_of_mem_irreducibleComponents_of_pairwiseDisjoint [NoetherianSpace X]
     (hdisj : (irreducibleComponents X).PairwiseDisjoint id) {C : Set X}
-    (hC : C ∈ irreducibleComponents X) : IsClopen C := by
-  have : Finite (irreducibleComponents X) :=
-    NoetherianSpace.finite_irreducibleComponents.to_subtype
-  exact isClopen_of_finite_pairwiseDisjoint_closed_cover
+    (hC : C ∈ irreducibleComponents X) : IsClopen C :=
+  isClopen_of_finite_pairwiseDisjoint_closed_cover
     (fun D : irreducibleComponents X ↦ isClosed_of_mem_irreducibleComponents D.val D.property)
     hdisj.subtype (sUnion_eq_iUnion ▸ sUnion_irreducibleComponents (X := X)) ⟨C, hC⟩
 
