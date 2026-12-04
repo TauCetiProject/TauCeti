@@ -616,8 +616,8 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm [Decidable
       real_inner_smul_left, hA₀]
     linarith [ht v, hM (u t) v]
   obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hv₀, -⟩ :=
-    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm
-      hinj hsymm₀ (half_pos hlam) hcoer hg h hu hu' heq₀ hw hae h₀
+    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm (β := 0)
+      hinj hsymm₀ (half_pos hlam) (fun v ↦ by simpa using hcoer v) hg h hu hu' heq₀ hw hae h₀
   refine ⟨d, hd, hdd, ?_, v, hv, huv, hv₀⟩
   filter_upwards [hu'd] with t ht φ
   exact (DFunLike.congr_fun ht φ).trans (ContinuousLinearMap.gelfandDual_apply _ _ _)
