@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Sandwich
-public import TauCeti.RepresentationTheory.Symmetric.Relabel
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
-public import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
 # The distinguished coefficient of a row-column Hecke sandwich
@@ -51,44 +49,23 @@ theorem basisTw_repr_row_column_sandwich (s t : StandardYoungTableau μ) (a b : 
           parabolicEigenSum (permCoxeterSystem μ.card)
             (levelParabolicSet (colIndex t.toTableau)) b)
       (relabelPerm t.toTableau s.toTableau) = 1 := by
-  let d := relabelPerm t.toTableau s.toTableau
-  have hJ : (permCoxeterSystem μ.card).IsMinimalCosetRep
-      (levelParabolicSet (rowIndex s.toTableau)) d⁻¹ := by
-    refine (permCoxeterSystem μ.card).isMinimalCosetRep_iff.mpr fun i hi hd => ?_
-    rw [mem_levelParabolicSet] at hi
-    have hc := (s.lt_iff_colIndex_lt hi).mp (show strand i < strandSucc i by simp [Fin.lt_def])
-    have hlt : d⁻¹ (strand i) < d⁻¹ (strandSucc i) := by
-      simp only [d, relabelPerm_inv, relabelPerm_apply]
-      apply t.lt_of_colIndex_lt
-      · simpa only [rowIndex_apply, ← rowIndex_def] using hi
-      · simpa only [colIndex_apply, ← colIndex_def] using hc
-    exact hlt.not_gt (isRightDescent_permCoxeterSystem_iff.mp hd)
-  have hK : (permCoxeterSystem μ.card).IsMinimalCosetRep
-      (levelParabolicSet (colIndex t.toTableau)) d := by
-    refine (permCoxeterSystem μ.card).isMinimalCosetRep_iff.mpr fun i hi hd => ?_
-    rw [mem_levelParabolicSet] at hi
-    have hr := (t.lt_iff_rowIndex_lt hi).mp (show strand i < strandSucc i by simp [Fin.lt_def])
-    have hlt : d (strand i) < d (strandSucc i) := by
-      simp only [d, relabelPerm_apply]
-      apply s.lt_of_rowIndex_lt
-      · simpa only [colIndex_apply, ← colIndex_def] using hi
-      · simpa only [rowIndex_apply, ← rowIndex_def] using hr
-    exact hlt.not_gt (isRightDescent_permCoxeterSystem_iff.mp hd)
-  have hconj : (colSubgroup t.toTableau).map (MulAut.conj d).toMonoidHom =
-      colSubgroup s.toTableau := by
-    rw [← colSubgroup_relabel, relabel_relabelPerm]
-  have hdis : Disjoint
-      ((permCoxeterSystem μ.card).parabolic (levelParabolicSet (rowIndex s.toTableau)))
-      (((permCoxeterSystem μ.card).parabolic (levelParabolicSet (colIndex t.toTableau))).map
-        (MulAut.conj d).toMonoidHom) := by
-    apply (disjoint_rowSubgroup_colSubgroup s.toTableau).mono
-    · rw [rowSubgroup_def]
-      exact parabolic_levelParabolicSet_le_fiberSubgroup _
-    · rw [← hconj]
-      apply Subgroup.map_mono
-      rw [colSubgroup_def]
-      exact parabolic_levelParabolicSet_le_fiberSubgroup _
   exact basisTw_repr_parabolicEigenSum_mul_Tw_mul_parabolicEigenSum_of_disjoint
-    (permCoxeterSystem μ.card) _ _ a b hJ hK hdis
+    (permCoxeterSystem μ.card) _ _ a b
+    (by simpa only [relabelPerm_inv] using s.isMinimalCosetRep_relabelPerm_rowIndex t)
+    (t.isMinimalCosetRep_relabelPerm_colIndex s)
+    (disjoint_parabolic_rowIndex_map_conj_relabelPerm s.toTableau t.toTableau)
+
+/-- The row-column sandwich of two standard tableaux is nonzero over every nontrivial
+commutative coefficient ring, including at singular Hecke parameters. -/
+theorem row_column_sandwich_ne_zero [Nontrivial R] (s t : StandardYoungTableau μ) (a b : R) :
+    parabolicEigenSum (permCoxeterSystem μ.card) (levelParabolicSet (rowIndex s.toTableau)) a *
+      Tw q (permCoxeterSystem μ.card) (relabelPerm t.toTableau s.toTableau) *
+        parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (colIndex t.toTableau)) b ≠ 0 := by
+  exact parabolicEigenSum_mul_Tw_mul_parabolicEigenSum_ne_zero
+    (permCoxeterSystem μ.card) _ _ a b
+    (by simpa only [relabelPerm_inv] using s.isMinimalCosetRep_relabelPerm_rowIndex t)
+    (t.isMinimalCosetRep_relabelPerm_colIndex s)
+    (disjoint_parabolic_rowIndex_map_conj_relabelPerm s.toTableau t.toTableau)
 
 end TauCeti.TypeAHeckeAlgebra

@@ -290,6 +290,16 @@ theorem parabolic_levelParabolicSet_le_fiberSubgroup (f : Fin n → α) :
     rw [permCoxeterSystem_simple, transposition_eq_swap]
     exact swap_mem_fiberSubgroup hi
 
+/-- A permutation increasing on every level set of `f` is minimal for its adjacent level
+parabolic. The function `f` need not be monotone. -/
+theorem isMinimalCosetRep_levelParabolicSet_of_lt {f : Fin n → α}
+    {w : Equiv.Perm (Fin n)}
+    (h : ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b) :
+    (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) w := by
+  refine (permCoxeterSystem n).isMinimalCosetRep_iff.mpr fun i hi hd => ?_
+  exact (h (Fin.lt_def.mpr (by simp)) hi).not_gt
+    (isRightDescent_permCoxeterSystem_iff.mp hd)
+
 variable {f : Fin n → α}
 
 /-- A minimal coset representative keeps in order two adjacent letters of one level set. -/
