@@ -408,7 +408,8 @@ theorem idempotentComponent_eq_openSubfunctor (b : Bool) :
       exact isUnit_one
     · simpa using (he'.mul_left_eq_zero).1 hm
   cases b
-  · exact key _ _ hsum hmul
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact key _ _ hsum hmul
   · simp only [↓reduceIte]
     exact key _ _ (by rw [add_comm, hsum]) (by rw [mul_comm, hmul])
 
@@ -444,9 +445,11 @@ theorem jointlySurjectiveZariski_idempotentComponent :
   fin_cases k
   · refine ⟨false, ?_⟩
     rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    simp only [Bool.false_eq_true, ↓reduceIte]
     exact kill _ _ (by rw [mul_comm]; exact hmul)
   · refine ⟨true, ?_⟩
     rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    simp only [↓reduceIte]
     exact kill _ _ hmul
 
 end Idempotent
