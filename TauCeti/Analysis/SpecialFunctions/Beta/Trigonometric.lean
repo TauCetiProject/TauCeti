@@ -1,0 +1,243 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+
+/-!
+# Trigonometric and hyperbolic forms of Euler's Beta integral
+
+Euler's Beta integral `∫₀¹ t^(a-1) (1 - t)^(b-1) dt = Γ(a) Γ(b) / Γ(a + b)` and its second kind
+`∫₀^∞ y^(s-1) (1 + y)^(-c) dy = Γ(s) Γ(c - s) / Γ(c)` take other classical shapes under a change
+of variables. This file proves two of them for complex parameters, with principal powers of
+positive real bases:
+
+* the trigonometric form (DLMF 5.12.2), by the substitution `t = sin² θ`: for `Re a > 0` and
+  `Re b > 0`,
+  `∫₀^{π/2} sin^(2a-1) θ cos^(2b-1) θ dθ = Γ(a) Γ(b) / (2 Γ(a + b))`;
+* the hyperbolic form (DLMF 5.12.7), by the substitution `y = e^{2t}` in the second kind: for
+  `|Re b| < Re a`,
+  `∫₀^∞ cosh (2bt) / cosh^(2a) t dt = 4^(a-1) Γ(a + b) Γ(a - b) / Γ(2a)`.
+
+The hyperbolic form is the even part of the two-sided integral
+`∫_ℝ e^{2bt} / cosh^(2a) t dt = 2^(2a-1) Γ(a + b) Γ(a - b) / Γ(2a)`, which is proved first.
+
+## Main results
+
+* `Complex.integral_sin_cpow_mul_cos_cpow`, with
+  `Complex.intervalIntegrable_sin_cpow_mul_cos_cpow`: the trigonometric form.
+* `Complex.integral_exp_div_cosh_cpow`, with `Complex.integrable_exp_div_cosh_cpow`: the
+  two-sided hyperbolic integral.
+* `Complex.integral_cosh_div_cosh_cpow`, with `Complex.integrableOn_cosh_div_cosh_cpow`: the
+  hyperbolic form.
+
+## References
+
+* G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Cambridge University Press, 1999,
+  equation (1.1.21).
+* E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, §12.42.
+* NIST Digital Library of Mathematical Functions, equations 5.12.2 and 5.12.7,
+  <https://dlmf.nist.gov/5.12>.
+-/
+
+public section
+
+open MeasureTheory Set intervalIntegral
+open scoped Interval Real
+
+namespace Complex
+
+/-- The derivative of `sin² θ` is `2 sin θ cos θ`. -/
+private lemma hasDerivAt_sin_sq (θ : ℝ) :
+    HasDerivAt (fun θ => Real.sin θ ^ 2) (2 * Real.sin θ * Real.cos θ) θ := by
+  simpa [mul_assoc] using (Real.hasDerivAt_sin θ).fun_pow 2
+
+/-- The Jacobian `2 sin θ cos θ` of `θ ↦ sin² θ` is nonnegative on `[0, π / 2]`. -/
+private lemma two_sin_mul_cos_nonneg {θ : ℝ}
+    (hθ : θ ∈ Icc (min 0 (π / 2)) (max 0 (π / 2))) :
+    0 ≤ 2 * Real.sin θ * Real.cos θ := by
+  rw [min_eq_left (by positivity), max_eq_right (by positivity)] at hθ
+  have := Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 (hθ.2.trans (by linarith [Real.pi_pos]))
+  have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+  positivity
+
+/-- The Beta integrand at `sin² θ`, times the Jacobian `2 sin θ cos θ`, is twice the
+trigonometric integrand. -/
+private lemma two_sin_mul_cos_smul_beta {a b : ℂ} {θ : ℝ} (hθ : θ ∈ Ioo 0 (π / 2)) :
+    (2 * Real.sin θ * Real.cos θ) •
+        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
+          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1)) =
+      2 * ((Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1)) := by
+  have hs : 0 < Real.sin θ :=
+    Real.sin_pos_of_pos_of_lt_pi hθ.1 (hθ.2.trans (by linarith [Real.pi_pos]))
+  have hc : 0 < Real.cos θ :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+  have hcos : 1 - ((Real.sin θ ^ 2 : ℝ) : ℂ) = ((Real.cos θ ^ 2 : ℝ) : ℂ) := by
+    rw [Real.cos_sq', ofReal_sub, ofReal_one]
+  have hs0 : (Real.sin θ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hs.ne'
+  have hc0 : (Real.cos θ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  rw [hcos, ofReal_pow, ofReal_pow, TauCeti.ofReal_pow_cpow hs.le, TauCeti.ofReal_pow_cpow hc.le,
+    Nat.cast_ofNat, real_smul,
+    show 2 * a - 1 = 1 + 2 * (a - 1) by ring, show 2 * b - 1 = 1 + 2 * (b - 1) by ring,
+    cpow_add _ _ hs0, cpow_add _ _ hc0, cpow_one, cpow_one]
+  push_cast
+  ring
+
+/-- On `(0, π / 2]` the substituted Beta integrand agrees almost everywhere with twice the
+trigonometric integrand; the two can differ only at the endpoint `π / 2`. -/
+private lemma sin_cpow_mul_cos_cpow_ae_eq (a b : ℂ) :
+    (fun θ : ℝ => (2 * Real.sin θ * Real.cos θ) •
+        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
+          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1))) =ᵐ[
+      volume.restrict (Ι 0 (π / 2))]
+      fun θ => 2 * ((Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1)) := by
+  rw [uIoc_of_le (by positivity), Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
+  exact (ae_restrict_iff' measurableSet_Ioo).2
+    (Filter.Eventually.of_forall fun θ hθ => two_sin_mul_cos_smul_beta hθ)
+
+/-- The substitution `t = sin² θ` turns Euler's Beta integral into twice the trigonometric
+integral, as an identity of interval integrals. -/
+private lemma integral_jacobian_smul_beta (a b : ℂ) :
+    ∫ θ in (0 : ℝ)..(π / 2), (2 * Real.sin θ * Real.cos θ) •
+        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
+          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1)) =
+      betaIntegral a b := by
+  have h := integral_deriv_smul_comp_of_deriv_nonneg
+    (g := fun t : ℝ => (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1))
+    (f := fun θ => Real.sin θ ^ 2) (f' := fun θ => 2 * Real.sin θ * Real.cos θ)
+    (a := 0) (b := π / 2) (by fun_prop) (fun θ _ => hasDerivAt_sin_sq θ)
+    (fun θ hθ => two_sin_mul_cos_nonneg (Ioo_subset_Icc_self hθ))
+  simpa [betaIntegral] using h
+
+/-- The integrand `sin^(2a-1) θ cos^(2b-1) θ` of the trigonometric Beta integral is
+integrable on `[0, π / 2]` when `Re a > 0` and `Re b > 0`. -/
+theorem intervalIntegrable_sin_cpow_mul_cos_cpow {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.re) :
+    IntervalIntegrable
+      (fun θ : ℝ => (Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1))
+      volume 0 (π / 2) := by
+  have h := (integrable_deriv_smul_comp_iff_of_deriv_nonneg
+    (g := fun t : ℝ => (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1))
+    (f := fun θ => Real.sin θ ^ 2) (f' := fun θ => 2 * Real.sin θ * Real.cos θ)
+    (a := 0) (b := π / 2) (by fun_prop) (fun θ _ => hasDerivAt_sin_sq θ)
+    (fun θ hθ => two_sin_mul_cos_nonneg (Ioo_subset_Icc_self hθ))).2
+    (by simpa using betaIntegral_convergent ha hb)
+  have h2 := (h.congr_ae (sin_cpow_mul_cos_cpow_ae_eq a b)).const_mul (1 / 2 : ℂ)
+  simpa only [← mul_assoc, one_div, inv_mul_cancel₀ (two_ne_zero' ℂ), one_mul] using h2
+
+/-- **The trigonometric form of Euler's Beta integral** (DLMF 5.12.2): for `Re a > 0` and
+`Re b > 0`,
+`∫₀^{π/2} sin^(2a-1) θ cos^(2b-1) θ dθ = Γ(a) Γ(b) / (2 Γ(a + b))`. -/
+theorem integral_sin_cpow_mul_cos_cpow {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.re) :
+    ∫ θ in (0 : ℝ)..(π / 2),
+        (Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1) =
+      1 / 2 * (Gamma a * Gamma b / Gamma (a + b)) := by
+  have hΓ : Gamma (a + b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [add_re]; positivity)
+  have h := integral_jacobian_smul_beta a b
+  rw [integral_congr_ae_restrict (sin_cpow_mul_cos_cpow_ae_eq a b),
+    intervalIntegral.integral_const_mul] at h
+  rw [Gamma_mul_Gamma_eq_betaIntegral ha hb, mul_div_cancel_left₀ _ hΓ, ← h]
+  ring
+
+/-! ### The hyperbolic form -/
+
+/-- `cosh t` factors as `2⁻¹ e^{-t} (1 + e^{2t})`, a product of positive reals. -/
+private lemma cosh_eq_mul_exp (t : ℝ) :
+    Real.cosh t = 2⁻¹ * (Real.exp (-t) * (1 + Real.exp (2 * t))) := by
+  rw [Real.one_add_exp_two_mul, Real.exp_neg]
+  field_simp
+
+/-- After the substitution `y = e^{2t}`, the integrand `e^{2bt} / cosh^{2a} t` is
+`2^{2a} e^{2t} y^{a + b - 1} (1 + y)^{-2a}`. -/
+private lemma exp_div_cosh_cpow_eq (a b : ℂ) (t : ℝ) :
+    cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) =
+      (2 : ℂ) ^ (2 * a) * (Real.exp (2 * t) •
+        (((Real.exp (2 * t) : ℝ) : ℂ) ^ (a + b - 1) *
+          (1 + ((Real.exp (2 * t) : ℝ) : ℂ)) ^ (-(2 * a)))) := by
+  have h2 : ((2 : ℝ) : ℂ).arg ≠ π := by
+    rw [arg_ofReal_of_nonneg zero_le_two]; exact Real.pi_ne_zero.symm
+  rw [cosh_eq_mul_exp, ofReal_mul, ofReal_mul,
+    ofReal_mul_cpow (by norm_num), ofReal_mul_cpow (Real.exp_pos _).le, ofReal_inv, inv_cpow _ _ h2,
+    TauCeti.ofReal_exp_cpow, TauCeti.ofReal_exp_cpow, real_smul, cpow_neg, ofReal_add, ofReal_one]
+  push_cast
+  field_simp
+  rw [← exp_add, ← exp_add]
+  ring_nf
+
+/-- The condition `|Re b| < Re a` places `a + b` in the strip `0 < Re s < Re (2a)` of the second
+Beta integral with parameter `2a`. -/
+private lemma re_add_pos_and_lt {a b : ℂ} (hab : |b.re| < a.re) :
+    0 < (a + b).re ∧ (a + b).re < (2 * a).re := by
+  have := abs_lt.1 hab
+  simp only [add_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
+  constructor <;> linarith
+
+/-- The integrand `e^{2bt} / cosh^{2a} t` is integrable on `ℝ` when `|Re b| < Re a`. -/
+theorem integrable_exp_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
+    Integrable fun t : ℝ => cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) := by
+  obtain ⟨h1, h2⟩ := re_add_pos_and_lt hab
+  have hG := integrableOn_cpow_mul_one_add_cpow_neg h1 h2
+  refine ((((integrable_comp_exp _).2 hG).comp_mul_left' two_ne_zero).const_mul
+    ((2 : ℂ) ^ (2 * a))).congr (Filter.Eventually.of_forall fun t => ?_)
+  exact (exp_div_cosh_cpow_eq a b t).symm
+
+/-- **The two-sided hyperbolic Beta integral**: for `|Re b| < Re a`,
+`∫_ℝ e^{2bt} / cosh^{2a} t dt = 2^{2a-1} Γ(a + b) Γ(a - b) / Γ(2a)`. -/
+theorem integral_exp_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
+    ∫ t : ℝ, cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) =
+      (2 : ℂ) ^ (2 * a - 1) * (Gamma (a + b) * Gamma (a - b) / Gamma (2 * a)) := by
+  obtain ⟨h1, h2⟩ := re_add_pos_and_lt hab
+  simp_rw [exp_div_cosh_cpow_eq a b]
+  rw [MeasureTheory.integral_const_mul, Measure.integral_comp_mul_left (fun x : ℝ =>
+      Real.exp x • (((Real.exp x : ℝ) : ℂ) ^ (a + b - 1) *
+        (1 + ((Real.exp x : ℝ) : ℂ)) ^ (-(2 * a)))) 2,
+    integral_comp_exp (fun y : ℝ => (y : ℂ) ^ (a + b - 1) * (1 + (y : ℂ)) ^ (-(2 * a))),
+    integral_cpow_mul_one_add_cpow_neg h1 h2,
+    show 2 * a - (a + b) = a - b by ring, cpow_sub _ _ two_ne_zero, cpow_one,
+    abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), real_smul]
+  push_cast
+  ring
+
+/-- `cosh (2bt)` is the average of `e^{2bt}` and `e^{-2bt}`, so the hyperbolic integrand is the
+even part of `e^{2bt} / cosh^{2a} t`. -/
+private lemma cosh_div_cosh_cpow_eq (a b : ℂ) (t : ℝ) :
+    cosh (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) =
+      2⁻¹ * (cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) +
+        cexp (2 * b * (-t : ℝ)) / (Real.cosh (-t) : ℂ) ^ (2 * a)) := by
+  rw [Real.cosh_neg, ofReal_neg, mul_neg, ← add_div, ← two_cosh]
+  ring
+
+/-- The hyperbolic integrand `cosh (2bt) / cosh^{2a} t` is integrable on `(0, ∞)` when
+`|Re b| < Re a`. -/
+theorem integrableOn_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
+    IntegrableOn (fun t : ℝ => cosh (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a)) (Ioi 0) := by
+  have hi := integrable_exp_div_cosh_cpow hab
+  simp_rw [cosh_div_cosh_cpow_eq a b]
+  exact ((hi.add hi.comp_neg).const_mul _).integrableOn
+
+/-- **The hyperbolic form of Euler's Beta integral** (DLMF 5.12.7): for `|Re b| < Re a`,
+`∫₀^∞ cosh (2bt) / cosh^{2a} t dt = 4^{a-1} Γ(a + b) Γ(a - b) / Γ(2a)`. -/
+theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
+    ∫ t in Ioi (0 : ℝ), cosh (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) =
+      (4 : ℂ) ^ (a - 1) * (Gamma (a + b) * Gamma (a - b) / Gamma (2 * a)) := by
+  have hi := integrable_exp_div_cosh_cpow hab
+  simp_rw [cosh_div_cosh_cpow_eq a b]
+  rw [MeasureTheory.integral_const_mul, integral_add hi.integrableOn hi.comp_neg.integrableOn,
+    integral_comp_neg_Ioi 0 (fun t : ℝ => cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a)),
+    neg_zero, add_comm, intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn,
+    integral_exp_div_cosh_cpow hab, show 2 * a - 1 = 2 * (a - 1) + 1 by ring,
+    cpow_add _ _ two_ne_zero, cpow_one,
+    cpow_ofNat_mul' (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])]
+  norm_num
+  ring
+
+end Complex
