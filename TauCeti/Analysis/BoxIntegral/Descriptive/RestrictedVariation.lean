@@ -60,7 +60,7 @@ open scoped ENNReal
 
 /-- The oscillation `Metric.ediam (F '' Icc c d)` of a function continuous on `[c, d]` is
 attained: it is `dist (F s) (F t)` for two points `s, t` of `[c, d]`. -/
-theorem ContinuousOn.exists_mem_Icc_ediam_image_eq {F : ℝ → ℝ} {c d : ℝ}
+theorem _root_.ContinuousOn.exists_mem_Icc_ediam_image_eq {F : ℝ → ℝ} {c d : ℝ}
     (hF : ContinuousOn F (Icc c d)) (hcd : c ≤ d) :
     ∃ s ∈ Icc c d, ∃ t ∈ Icc c d,
       Metric.ediam (F '' Icc c d) = ENNReal.ofReal (dist (F s) (F t)) := by
@@ -287,7 +287,7 @@ theorem AbsContStarOn.absolutelyContinuousOnInterval (hab : a ≤ b)
   exact (ENNReal.ofReal_lt_ofReal_iff hε).1 (hle.trans_lt (h' _ hfam hlen'))
 
 /-- A function absolutely continuous on `uIcc a b` in Mathlib's sense is `AC*` there. -/
-theorem AbsolutelyContinuousOnInterval.absContStarOn_uIcc
+theorem _root_.AbsolutelyContinuousOnInterval.absContStarOn_uIcc
     (h : AbsolutelyContinuousOnInterval F a b) : AbsContStarOn F (uIcc a b) := by
   wlog hab : a ≤ b generalizing a b
   · rw [uIcc_comm]
