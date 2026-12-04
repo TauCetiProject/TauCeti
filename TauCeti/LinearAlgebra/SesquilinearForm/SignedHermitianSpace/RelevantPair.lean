@@ -378,12 +378,10 @@ theorem form_relevantComplementMap (p q : ((Fin r → K) × (Fin r → K)) × (F
     HV.form (relevantComplementMap K f.x f.y f.e p) (relevantComplementMap K f.x f.y f.e q) =
       (relevantComplement K σ r (HV.form f.e f.e) f.apply_form_self f.isUnit_form_self).form
         p q := by
-  have hxe (j : Fin r) : HV.form f.e (f.x j) = 0 := HV.isRefl _ _ (f.form_x_e j)
-  have hye (j : Fin r) : HV.form f.e (f.y j) = 0 := HV.isRefl _ _ (f.form_y_e j)
-  have hH := f.isHyperbolicFrame.form_hyperbolicFrameMap p.1 q.1
-  simp only [hyperbolicFrameMap_apply, hyperbolic_form_apply, one_smul] at hH
-  simp [map_sum, f.form_x_e, f.form_y_e, hxe, hye, ← hH]
-  ring
+  refine form_coprod_apply f.isHyperbolicFrame.form_hyperbolicFrameMap (fun c d ↦ ?_)
+    (fun u c ↦ ?_) p q
+  · simp [diagonal_form_apply, mul_comm]
+  · simp [map_sum, f.form_x_e, f.form_y_e]
 
 /-- The map of a frame is injective. -/
 theorem injective_relevantComplementMap :
