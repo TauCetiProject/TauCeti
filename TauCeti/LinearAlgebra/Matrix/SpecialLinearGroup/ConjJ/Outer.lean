@@ -69,11 +69,11 @@ theorem outerAut_mk_conjJMulAut_eq_one_iff :
     ((conjJMulAut : MulAut (SL(2, R))) : TauCeti.OuterAut (SL(2, R))) = 1 ↔
       IsSquare (-1 : R) := by
   rw [TauCeti.OuterAut.mk_eq_one_iff]
+  let D : Matrix (Fin 2) (Fin 2) R := !![-1, 0; 0, 1]
+  have hD : D * D = 1 := reflection_mul_self
   constructor
   · rintro ⟨g, hg⟩
     -- `D g` commutes with every element of `SL₂(R)`, where `D = diag(-1, 1)`.
-    let D : Matrix (Fin 2) (Fin 2) R := !![-1, 0; 0, 1]
-    have hD : D * D = 1 := reflection_mul_self
     have hcomm (γ : SL(2, R)) : Commute (D * (g : Matrix (Fin 2) (Fin 2) R)) γ := by
       have h := congrArg (fun γ : SL(2, R) => (γ : Matrix (Fin 2) (Fin 2) R))
         (DFunLike.congr_fun hg γ)
@@ -101,9 +101,11 @@ theorem outerAut_mk_conjJMulAut_eq_one_iff :
     ext1 γ
     rw [MulAut.conj_apply, conjJMulAut_apply, mul_inv_eq_iff_eq_mul]
     ext1
-    -- `(c • D) * γ = (D * γ * D) * (c • D)`, where `D = diag(-1, 1)` and `D * D = 1`.
-    rw [coe_mul, coe_mul, coe_conjJ_eq_mul, coe_scaledReflection, Matrix.smul_mul,
-      Matrix.mul_smul, Matrix.mul_assoc (_ * _), reflection_mul_self, Matrix.mul_one]
+    -- `(c • D) * γ = (D * γ * D) * (c • D)`, where `D = diag(-1, 1)` and `D * D = 1`. Keeping `D`
+    -- opaque stops `simp` from expanding the explicit matrices entrywise.
+    have hconj : (conjJ γ : Matrix (Fin 2) (Fin 2) R) = D * γ * D := coe_conjJ_eq_mul γ
+    have hS : (scaledReflection hc : Matrix (Fin 2) (Fin 2) R) = c • D := coe_scaledReflection hc
+    simp [hconj, hS, Matrix.mul_assoc, hD, -coe_conjJ]
 
 /-- The outer class of conjugation by `diag(-1, 1)` has order two in `OuterAut SL₂(R)` exactly
 when `-1` is not a square in `R`. -/
