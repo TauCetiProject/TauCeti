@@ -140,7 +140,8 @@ theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS 
       mem_biUnion (x := (d, d')) ⟨hdD, hdD'⟩ <| mem_iUnion.2 ⟨n, by simp [F, hP, s]⟩
     have h₁ : ‖d - d'‖ - ((n : ℝ) + 1)⁻¹ < |d s - d' s| := hP.choose_spec
     have h₂ : |d s - d' s| ≤ |z s - w s| + |z s - d s| + |w s - d' s| :=
-      calc |d s - d' s| = |(z s - w s) - (z s - d s) + (w s - d' s)| := by ring_nf
+      calc |d s - d' s|
+          = |(z s - w s) - (z s - d s) + (w s - d' s)| := by congr 1; ring
         _ ≤ _ := (abs_add_le _ _).trans (by gcongr; exact abs_sub _ _)
     linarith [hzw s hs, lp.infty_abs_apply_sub_le_norm z d s,
       lp.infty_abs_apply_sub_le_norm w d' s]

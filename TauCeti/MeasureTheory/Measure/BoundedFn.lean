@@ -188,9 +188,16 @@ theorem ext_of_marginal_of_isSeparable {μ ν : Measure (BoundedFn T)} [IsFinite
   have hmap := map_coeFn_eq_of_marginal h
   ext A hA
   obtain ⟨C, hC, hCA⟩ := exists_measurableSet_preimage_inter_eq hS hA
-  rw [← measure_inter_conull (s := A) hμS, ← measure_inter_conull (s := A) hνS, ← hCA,
-    measure_inter_conull hμS, measure_inter_conull hνS, ← Measure.map_apply measurable_coeFn hC,
-    ← Measure.map_apply measurable_coeFn hC, hmap]
+  -- Up to the common conull set `S`, `A` is the preimage of the measurable set `C`.
+  calc μ A = μ (A ∩ S) := (measure_inter_conull hμS).symm
+    _ = μ ((fun z : BoundedFn T ↦ ⇑z) ⁻¹' C ∩ S) := by rw [hCA]
+    _ = μ ((fun z : BoundedFn T ↦ ⇑z) ⁻¹' C) := measure_inter_conull hμS
+    _ = μ.map (fun z : BoundedFn T ↦ ⇑z) C := (Measure.map_apply measurable_coeFn hC).symm
+    _ = ν.map (fun z : BoundedFn T ↦ ⇑z) C := by rw [hmap]
+    _ = ν ((fun z : BoundedFn T ↦ ⇑z) ⁻¹' C) := Measure.map_apply measurable_coeFn hC
+    _ = ν ((fun z : BoundedFn T ↦ ⇑z) ⁻¹' C ∩ S) := (measure_inter_conull hνS).symm
+    _ = ν (A ∩ S) := by rw [hCA]
+    _ = ν A := measure_inter_conull hνS
 
 /-- **Tight laws on `ℓ^∞(T)` are determined by their marginals.** Two tight measures on
 `ℓ^∞(T)`, the first finite, with the same image under every marginal `marginal t` with
