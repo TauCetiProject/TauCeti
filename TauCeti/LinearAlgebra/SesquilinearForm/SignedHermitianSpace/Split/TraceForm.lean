@@ -40,13 +40,6 @@ namespace TauCeti.SignedHermitianSpace
 variable {F V : Type*} [CommRing F] [AddCommGroup V] [Module (F × F) V] [Module F V]
   [IsScalarTower F (F × F) V] {σ : F × F →+* F × F} {ε : ℤˣ}
 
-/-- Over `F × F` the trace form is `(x, y) ↦ (h x y).1 + (h x y).2`. -/
-theorem traceForm_trace_split_apply (H : SignedHermitianSpace (F × F) V σ ε)
-    (hσ : ∀ x, σ x = x.swap) (x y : V) :
-    H.traceForm (Algebra.trace F (F × F)) (RingHom.map_algebraMap_of_forall_eq_swap hσ) x y =
-      (H.form x y).1 + (H.form x y).2 := by
-  simp
-
 /-- **The trace form over `F × F` is nondegenerate.** For the involution `(a, b) ↦ (b, a)` of
 `F × F`, the trace form `Tr ∘ h` of a signed hermitian space of either sign is nondegenerate. -/
 theorem nondegenerate_traceForm_trace_split (H : SignedHermitianSpace (F × F) V σ ε)
