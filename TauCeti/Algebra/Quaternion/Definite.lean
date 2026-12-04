@@ -18,7 +18,8 @@ import TauCeti.Algebra.Quaternion.BaseChange
 Using `baseChange`, `isDomain_of_algEquiv_quaternion` descends the domain property from the
 Hamilton quaternions at one real embedding, and `divisionRingOfAlgEquivQuaternion` uses finite
 dimensionality to construct a division ring. The criterion `IsHamiltonAtAllRealEmbeddings`
-gives the same consequences whenever a real embedding exists.
+is defined over any commutative ring using all ring homomorphisms to `ℝ`. Over a field
+with a real embedding, it gives the same domain and division-ring consequences.
 -/
 
 public section
@@ -27,14 +28,16 @@ open scoped Quaternion TensorProduct
 
 namespace TauCeti.QuaternionAlgebra
 
-/-- At every real embedding `σ`, the quaternion algebra with parameters `σ a`, `σ b`, and
-`σ c` is isomorphic to `ℍ[ℝ]`. This condition does not assert that there is a real embedding. -/
+/-- For every ring homomorphism `σ : R →+* ℝ`, the quaternion algebra with parameters
+`σ a`, `σ b`, and `σ c` is isomorphic to `ℍ[ℝ]` as an `ℝ`-algebra. This condition
+does not assert that any such homomorphism exists. -/
 def IsHamiltonAtAllRealEmbeddings {R : Type*} [CommRing R] (a b c : R) : Prop :=
   ∀ σ : R →+* ℝ, Nonempty (ℍ[ℝ,σ a,σ b,σ c] ≃ₐ[ℝ] ℍ[ℝ])
 
 /- Keep the named predicate in simp normal forms rather than expanding it into a quantifier. -/
-/-- The all-real Hamilton condition means that at each real embedding there exists an algebra
-equivalence with the Hamilton quaternions. -/
+/-- The all-real Hamilton condition holds if and only if, for every ring homomorphism
+`σ : R →+* ℝ`, the quaternion algebra with parameters `σ a`, `σ b`, and `σ c` is
+isomorphic to the Hamilton quaternions as an `ℝ`-algebra. -/
 theorem isHamiltonAtAllRealEmbeddings_iff {R : Type*} [CommRing R] {a b c : R} :
     IsHamiltonAtAllRealEmbeddings a b c ↔
       ∀ σ : R →+* ℝ, Nonempty (ℍ[ℝ,σ a,σ b,σ c] ≃ₐ[ℝ] ℍ[ℝ]) :=
