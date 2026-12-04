@@ -81,11 +81,9 @@ theorem isStableMap_projectiveLineIdPrestableMap :
     (projectiveLineIdPrestableMap k).IsStableMap := by
   refine PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton _ (Iso.refl _)
     (Category.id_comp _) ?_
-  -- The points `∞` and `0` of `ℙ¹_k` are distinct, so the identity is not constant.
-  intro h
-  have h' := h ⟨polynomialChartι k 0 (Classical.arbitrary _), rfl⟩
-    ⟨infinitySection k (Classical.arbitrary _), rfl⟩
-  exact infinitySection_notMem_range_polynomialChartι k _ ⟨_, h'⟩
+  -- `ℙ¹_k` has two distinct points, so the identity is not constant.
+  rw [projectiveLineIdPrestableMap_map, Set.not_subsingleton_iff]
+  exact (Set.nontrivial_univ (α := projectiveLine k)).mono fun x _ ↦ ⟨x, rfl⟩
 
 /-- **The constant map from `ℙ¹_k` with no markings is not stable**: its only component is
 contracted and has log-canonical degree `-2`. -/

@@ -68,10 +68,7 @@ example : (projectiveLineIdPrestableMap k).IsStableMap ∧
     LineBundleClass.eulerDegree k (stabilityClass k 2) = 0 ∧ ¬ (stabilityClass k 2).IsAmple := by
   refine ⟨StableMapsProjectiveLine.isStableMap_projectiveLineIdPrestableMap,
     by rw [eulerDegree_stabilityClass]; norm_num, fun h ↦ ?_⟩
-  -- `ℙ¹_k` has more than one point, `[1 : 0]` and `[0 : 1]`, so it is not affine.
-  have : Nontrivial (projectiveLine k) :=
-    ⟨⟨polynomialChartι k 0 (Classical.arbitrary _), infinity k,
-      fun h ↦ infinity_notMem_range_polynomialChartι k ⟨_, h⟩⟩⟩
+  -- `ℙ¹_k` is nontrivial (`projectiveLine.nontrivial`), as `IsAmple.eulerDegree_pos` needs.
   have := h.eulerDegree_pos k
   rw [eulerDegree_stabilityClass] at this
   norm_num at this
