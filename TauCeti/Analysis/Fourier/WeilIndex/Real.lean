@@ -188,11 +188,13 @@ theorem weilIndex_smul_proj_zero_zero {a : ℝ} (ha : a ≠ 0) :
   have hcancel : (√|2 * a| : ℂ) * (√|(2 * a)⁻¹| : ℂ) = 1 := by
     rw [← Complex.ofReal_mul, ← Real.sqrt_mul (abs_nonneg _), ← abs_mul, mul_inv_cancel₀ h2a]
     simp
+  -- The limit `(i / (2a))^{1/2}` is `√|(2a)⁻¹| exp (πi sgn(a) / 4)`.
+  have hroot : (I / (2 * a)) ^ (1 / 2 : ℂ) = √|(2 * a)⁻¹| * cexp (π * Real.sign a / 4 * I) := by
+    rw [show I / (2 * a) = (((2 * a)⁻¹ : ℝ) : ℂ) * I by push_cast; ring,
+      Complex.ofReal_mul_I_cpow_one_half (inv_ne_zero h2a), Real.sign_inv, hsign]
   rw [weilIndex_eq_of_tendsto (tendsto_integral_fourierChar_smul_proj_zero_zero_mul ha),
-    QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero,
-    show I / (2 * a) = (((2 * a)⁻¹ : ℝ) : ℂ) * I by push_cast; ring,
-    Complex.ofReal_mul_I_cpow_one_half (inv_ne_zero h2a), ← mul_assoc, hcancel, one_mul,
-    Real.sign_inv, hsign]
+    QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero, hroot, ← mul_assoc, hcancel,
+    one_mul]
 
 /-- **The real Weil index of `a x²` for `a > 0`** is `exp (πi / 4)`. -/
 theorem weilIndex_smul_proj_zero_zero_of_pos {a : ℝ} (ha : 0 < a) :

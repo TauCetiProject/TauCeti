@@ -75,19 +75,18 @@ theorem sqrt_I_eq_exp : sqrt I = exp (π * I / 4) := by
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}`. -/
 theorem ofReal_mul_I_cpow_one_half {c : ℝ} (hc : c ≠ 0) :
     ((c : ℂ) * I) ^ (1 / 2 : ℂ) = √|c| * exp (π * Real.sign c / 4 * I) := by
-  rcases hc.lt_or_gt with hc | hc
-  · rw [show (c : ℂ) * I = ((-c : ℝ) : ℂ) * -I by push_cast; ring,
-      ofReal_mul_cpow (neg_nonneg.mpr hc.le), ← ofReal_sqrt_eq_cpow (neg_nonneg.mpr hc.le),
-      cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I, abs_of_neg hc,
-      Real.sign_of_neg hc]
-    congr 2
-    push_cast
-    ring
-  · rw [ofReal_mul_cpow hc.le, ← ofReal_sqrt_eq_cpow hc.le, cpow_def_of_ne_zero I_ne_zero, log_I,
-      abs_of_pos hc, Real.sign_of_pos hc]
-    congr 2
-    push_cast
-    ring
+  -- Split `c i = |c| (sgn(c) i)`; the unit factor `sgn(c) i = ±i` has half-power `e^{±π i / 4}`.
+  have hsplit : (c : ℂ) * I = (|c| : ℝ) * ((Real.sign c : ℂ) * I) := by
+    rcases hc.lt_or_gt with hc | hc
+    · simp [abs_of_neg hc, Real.sign_of_neg hc]
+    · simp [abs_of_pos hc, Real.sign_of_pos hc]
+  have hunit : ((Real.sign c : ℂ) * I) ^ (1 / 2 : ℂ) = exp (π * Real.sign c / 4 * I) := by
+    rcases hc.lt_or_gt with hc | hc
+    · simp [Real.sign_of_neg hc, cpow_def_of_ne_zero, log_neg_I]
+      ring_nf
+    · simp [Real.sign_of_pos hc, cpow_def_of_ne_zero, log_I]
+      ring_nf
+  rw [hsplit, ofReal_mul_cpow (abs_nonneg c), ← ofReal_sqrt_eq_cpow (abs_nonneg c), hunit]
 
 /-- In the open upper half-plane, the principal root of `-i τ` is `(√i)⁻¹ √τ`: both have
 argument `(arg τ - π / 2) / 2`. -/
