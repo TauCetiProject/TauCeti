@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
+public import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
@@ -14,8 +15,8 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 A continuous map `γ : I → I` of the unit interval sending each endpoint to an endpoint induces a
 `⋆`-endomorphism `f ↦ f ∘ γ` of the suspension `SA = CStarSuspension A`, viewed as the loops
 `I → A` vanishing at `0` and `1` (`TauCeti.CStarSuspension.reparam`). Reparametrizations along a
-homotopy of such maps induce the same map on `K₁(SA)`
-(`TauCeti.CStarSuspension.unitizationKOne_map_reparam_eq`).
+homotopy of such maps are homotopic (`TauCeti.CStarSuspension.reparamHomotopy`), so they induce
+the same maps on `K₀(SA)` and `K₁(SA)`.
 
 The orientation reversal `TauCeti.CStarSuspension.symmEquiv`, `f ↦ (t ↦ f (1 - t))`, is the
 reparametrization along `t ↦ 1 - t`, and it acts on `K₁(SA)` by inversion
@@ -27,8 +28,8 @@ latter contracts to the zero map. On `K₁` the orthogonal sum is the product of
 
 ## Main declarations
 
-* `TauCeti.CStarSuspension.unitizationKOne_map_reparam_eq`: homotopy invariance of
-  reparametrizations on `K₁`.
+* `TauCeti.CStarSuspension.reparamHomotopy`: the homotopy between the reparametrizations along the
+  two ends of a homotopy of maps of the unit interval.
 * `TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`: orientation reversal acts by inversion
   on `K₁(SA)`.
 -/
@@ -47,106 +48,107 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 section Reparam
 
-/-- **Homotopy invariance of reparametrizations on `K₁`.** Reparametrizations along the two ends
-of a homotopy `Γ` of maps sending `0` and `1` to endpoints induce the same map on `K₁(SA)`. -/
-theorem unitizationKOne_map_reparam_eq (Γ : C(I × I, I))
-    (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1) (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) :
-    UnitizationKOne.map (reparam A (Γ.curry 0) (h0 0) (h1 0)) =
-      UnitizationKOne.map (reparam A (Γ.curry 1) (h0 1) (h1 1)) :=
-  UnitizationKOne.map_eq_of_continuous (φ := fun s ↦ reparam A (Γ.curry s) (h0 s) (h1 s))
-    fun f ↦ isometry_toUnitIntervalMap.isEmbedding.isInducing.continuous_iff.2 <| by
-      simpa only [Function.comp_def, toUnitIntervalMap_reparam] using
-        (ContinuousMap.continuous_postcomp (toUnitIntervalMap f)).comp Γ.curry.continuous
+variable (A) in
+/-- The homotopy of `⋆`-endomorphisms of `SA` given by reparametrizing along each stage
+`Γ.curry s` of a homotopy `Γ` of maps sending `0` and `1` to endpoints. -/
+def reparamHomotopy (Γ : C(I × I, I))
+    (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1)
+    (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) :
+    NonUnitalStarAlgHom.Homotopy (reparam A (Γ.curry 0) (h0 0) (h1 0))
+      (reparam A (Γ.curry 1) (h0 1) (h1 1)) where
+  toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
+    (fun f ↦ ⟨fun s ↦ reparam A (Γ.curry s) (h0 s) (h1 s) f,
+      isometry_toUnitIntervalMap.isEmbedding.isInducing.continuous_iff.2 <| by
+        simpa only [Function.comp_def, toUnitIntervalMap_reparam] using
+          (ContinuousMap.continuous_postcomp (toUnitIntervalMap f)).comp Γ.curry.continuous⟩)
+    fun s ↦ ⟨reparam A (Γ.curry s) (h0 s) (h1 s), fun _ ↦ rfl⟩
+  toHom_apply_zero _ := by rw [ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply]; rfl
+  toHom_apply_one _ := by rw [ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply]; rfl
 
 end Reparam
 
 section Orientation
 
-/-- Clamping a real number into the unit interval. -/
-private abbrev clamp (x : ℝ) : I := projIcc 0 1 zero_le_one x
-
-private theorem continuous_clamp : Continuous clamp := continuous_projIcc
-
-private theorem clamp_of_le_zero {x : ℝ} (hx : x ≤ 0) : clamp x = 0 :=
-  projIcc_of_le_left _ hx
-
-private theorem clamp_of_one_le {x : ℝ} (hx : 1 ≤ x) : clamp x = 1 :=
-  projIcc_of_right_le _ hx
-
-private theorem clamp_coe (t : I) : clamp t = t :=
-  projIcc_val _ t
-
 /-- The homotopy `(s, t) ↦ min(1, (2 - s) t)` from `t ↦ min(1, 2t)` to the identity. -/
 private def homotopyLeft : C(I × I, I) :=
-  ⟨fun p ↦ clamp ((2 - p.1) * p.2), continuous_clamp.comp (by fun_prop)⟩
+  ⟨fun p ↦ projIcc (0 : ℝ) 1 zero_le_one ((2 - p.1) * p.2),
+    continuous_projIcc.comp (by fun_prop)⟩
 
-/-- The homotopy `(s, t) ↦ min(1, (2 - s)(1 - t))` from `t ↦ min(1, 2 - 2t)` to `t ↦ 1 - t`. -/
+/-- The homotopy `(s, t) ↦ min(1, (2 - s)(1 - t))` from `t ↦ min(1, 2 - 2t)` to
+`t ↦ 1 - t`. -/
 private def homotopyRight : C(I × I, I) :=
-  ⟨fun p ↦ clamp ((2 - p.1) * (1 - p.2)), continuous_clamp.comp (by fun_prop)⟩
+  ⟨fun p ↦ projIcc (0 : ℝ) 1 zero_le_one ((2 - p.1) * (1 - p.2)),
+    continuous_projIcc.comp (by fun_prop)⟩
 
 /-- The homotopy `(s, t) ↦ (1 - s)(1 - |1 - 2t|)` from `t ↦ 1 - |1 - 2t|` to `0`. -/
 private def homotopyTent : C(I × I, I) :=
-  ⟨fun p ↦ clamp ((1 - (p.1 : ℝ)) * (1 - |1 - 2 * (p.2 : ℝ)|)),
-    continuous_clamp.comp (by fun_prop)⟩
+  ⟨fun p ↦ projIcc (0 : ℝ) 1 zero_le_one ((1 - (p.1 : ℝ)) * (1 - |1 - 2 * (p.2 : ℝ)|)),
+    continuous_projIcc.comp (by fun_prop)⟩
 
 private theorem homotopyLeft_apply (p : I × I) :
-    homotopyLeft p = clamp ((2 - p.1) * p.2) :=
+    homotopyLeft p = projIcc (0 : ℝ) 1 zero_le_one ((2 - p.1) * p.2) :=
   (rfl)
 
 private theorem homotopyRight_apply (p : I × I) :
-    homotopyRight p = clamp ((2 - p.1) * (1 - p.2)) :=
+    homotopyRight p = projIcc (0 : ℝ) 1 zero_le_one ((2 - p.1) * (1 - p.2)) :=
   (rfl)
 
 private theorem homotopyTent_apply (p : I × I) :
-    homotopyTent p = clamp ((1 - (p.1 : ℝ)) * (1 - |1 - 2 * (p.2 : ℝ)|)) :=
+    homotopyTent p =
+      projIcc (0 : ℝ) 1 zero_le_one ((1 - (p.1 : ℝ)) * (1 - |1 - 2 * (p.2 : ℝ)|)) :=
   (rfl)
 
 private theorem homotopyLeft_zero (s : I) :
     homotopyLeft.curry s 0 = 0 ∨ homotopyLeft.curry s 0 = 1 :=
-  .inl <| by rw [ContinuousMap.curry_apply, homotopyLeft_apply]; exact clamp_of_le_zero (by simp)
+  .inl <| by
+    rw [ContinuousMap.curry_apply, homotopyLeft_apply]
+    exact projIcc_of_le_left _ (by simp)
 
 private theorem homotopyLeft_one (s : I) :
     homotopyLeft.curry s 1 = 0 ∨ homotopyLeft.curry s 1 = 1 :=
   .inr <| by
     rw [ContinuousMap.curry_apply, homotopyLeft_apply]
-    exact clamp_of_one_le (by simp only [Icc.coe_one, mul_one]; linarith [le_one s])
+    exact projIcc_of_right_le _ (by simp only [Icc.coe_one, mul_one]; linarith [le_one s])
 
 private theorem homotopyRight_zero (s : I) :
     homotopyRight.curry s 0 = 0 ∨ homotopyRight.curry s 0 = 1 :=
   .inr <| by
     rw [ContinuousMap.curry_apply, homotopyRight_apply]
-    exact clamp_of_one_le (by simp only [Icc.coe_zero, sub_zero, mul_one]; linarith [le_one s])
+    exact projIcc_of_right_le _
+      (by simp only [Icc.coe_zero, sub_zero, mul_one]; linarith [le_one s])
 
 private theorem homotopyRight_one (s : I) :
     homotopyRight.curry s 1 = 0 ∨ homotopyRight.curry s 1 = 1 :=
-  .inl <| by rw [ContinuousMap.curry_apply, homotopyRight_apply]; exact clamp_of_le_zero (by simp)
+  .inl <| by
+    rw [ContinuousMap.curry_apply, homotopyRight_apply]
+    exact projIcc_of_le_left _ (by simp)
 
 private theorem homotopyTent_zero (s : I) :
     homotopyTent.curry s 0 = 0 ∨ homotopyTent.curry s 0 = 1 :=
   .inl <| by
     rw [ContinuousMap.curry_apply, homotopyTent_apply]
-    exact clamp_of_le_zero (by norm_num)
+    exact projIcc_of_le_left _ (by norm_num)
 
 private theorem homotopyTent_one (s : I) :
     homotopyTent.curry s 1 = 0 ∨ homotopyTent.curry s 1 = 1 :=
   .inl <| by
     rw [ContinuousMap.curry_apply, homotopyTent_apply]
-    exact clamp_of_le_zero (by norm_num)
+    exact projIcc_of_le_left _ (by norm_num)
 
 private theorem homotopyLeft_curry_one : homotopyLeft.curry 1 = .id I := by
   ext t : 1
   rw [ContinuousMap.curry_apply, homotopyLeft_apply, ContinuousMap.id_apply]
-  norm_num [clamp_coe]
+  norm_num [projIcc_val]
 
 private theorem homotopyRight_curry_one : homotopyRight.curry 1 = ⟨σ, continuous_symm⟩ := by
   ext t : 1
   rw [ContinuousMap.curry_apply, homotopyRight_apply, ContinuousMap.coe_mk]
-  norm_num [← coe_symm_eq, clamp_coe]
+  norm_num [← coe_symm_eq, projIcc_val]
 
 private theorem homotopyTent_curry_one : homotopyTent.curry 1 = 0 := by
   ext t : 1
   rw [ContinuousMap.curry_apply, homotopyTent_apply, ContinuousMap.zero_apply]
-  exact clamp_of_le_zero (by norm_num)
+  exact projIcc_of_le_left _ (by norm_num)
 
 /-- At `s = 0`, at every time one of the reparametrizations along `homotopyLeft` and
 `homotopyRight` is at the endpoint `1`, and `homotopyTent` agrees with the other one. -/
@@ -156,10 +158,10 @@ private theorem left_right_tent (t : I) :
   simp only [homotopyLeft_apply, homotopyRight_apply, homotopyTent_apply, Icc.coe_zero,
     sub_zero, one_mul]
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · refine .inr ⟨clamp_of_one_le (by linarith), ?_⟩
+  · refine .inr ⟨projIcc_of_right_le _ (by linarith), ?_⟩
     rw [abs_of_nonneg (by linarith)]
     ring_nf
-  · refine .inl ⟨clamp_of_one_le (by linarith), ?_⟩
+  · refine .inl ⟨projIcc_of_right_le _ (by linarith), ?_⟩
     rw [abs_of_nonpos (by linarith)]
     ring_nf
 
@@ -181,14 +183,18 @@ theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension 
       ContinuousMap.comp_apply, ContinuousMap.curry_apply, ContinuousMap.zero_apply]
     rcases left_right_tent t with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
   have hα : UnitizationKOne.map α = MonoidHom.id _ := by
-    rw [unitizationKOne_map_reparam_eq homotopyLeft homotopyLeft_zero homotopyLeft_one]
+    rw [NonUnitalStarAlgHom.Homotopic.unitizationKOne_map_eq
+      ⟨reparamHomotopy A homotopyLeft homotopyLeft_zero homotopyLeft_one⟩]
     simp_rw [homotopyLeft_curry_one, reparam_id, UnitizationKOne.map_id]
   have hβ : UnitizationKOne.map β = UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom := by
-    rw [unitizationKOne_map_reparam_eq homotopyRight homotopyRight_zero homotopyRight_one]
+    rw [NonUnitalStarAlgHom.Homotopic.unitizationKOne_map_eq
+      ⟨reparamHomotopy A homotopyRight homotopyRight_zero homotopyRight_one⟩]
     simp_rw [homotopyRight_curry_one, reparam_symm]
   have hτ' : UnitizationKOne.map τ = 1 := by
-    rw [unitizationKOne_map_reparam_eq homotopyTent homotopyTent_zero homotopyTent_one]
-    simp_rw [homotopyTent_curry_one, reparam_zero, UnitizationKOne.map_zero_eq_one]
+    have h : NonUnitalStarAlgHom.Homotopic τ _ :=
+      ⟨reparamHomotopy A homotopyTent homotopyTent_zero homotopyTent_one⟩
+    simp_rw [homotopyTent_curry_one, reparam_zero] at h
+    exact h.unitizationKOne_map_eq_one
   have h := UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero hτ hαβ x
   rw [hτ', hα, hβ, MonoidHom.one_apply, MonoidHom.id_apply] at h
   exact eq_inv_of_mul_eq_one_right h.symm
