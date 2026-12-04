@@ -66,6 +66,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * `PadicComplex.disjoint_hodgeTateMaps`: Hodge–Tate maps of different weights meet only in `0`.
 * `PadicComplex.linearIndependent_sigma_of_hodgeTateMaps`: `PadicAlgCl p`-linearly independent
   families in distinct weight spaces remain jointly `ℂ_p`-linearly independent.
+* `PadicComplex.linearIndependent_of_hodgeTateMaps`: a `PadicAlgCl p`-linearly independent family
+  in a single weight space remains `ℂ_p`-linearly independent.
 * `PadicComplex.mem_hodgeTateMaps_of_span`: checking the weight-`u` relation on a spanning set
   suffices whenever every scalar `γ r` is eventually fixed near `1`.
 * `PadicComplex.hasHodgeTateJumps_of_basis`: a finite `ℂ_p`-basis of Hodge–Tate maps computes the
@@ -365,6 +367,20 @@ theorem linearIndependent_sigma_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1)
     obtain rfl : v = u := hv
     exact ⟨k, by simp_all, rfl⟩
   exact linearIndependent_iff_notMem_span.mp (hli u) i (Submodule.span_mono hsub hspan)
+
+/-- Let the image of `j` be a neighbourhood of `1`. A `PadicAlgCl p`-linearly independent family of
+Hodge–Tate maps of weight `u` remains `ℂ_[p]`-linearly independent. -/
+theorem linearIndependent_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1) {u : ℤ}
+    {ι : Type*} {f : ι → T →ₛₗ[γ] ℂ_[p]}
+    (hf : ∀ i, f i ∈ hodgeTateMaps j ρ γ u)
+    (hli : LinearIndependent (PadicAlgCl p) f) :
+    LinearIndependent ℂ_[p] f := by
+  have h := linearIndependent_sigma_of_hodgeTateMaps hj
+    (ι := fun v ↦ Subtype fun _ : ι ↦ u = v)
+    (f := fun _ x ↦ f x.val)
+    (by rintro _ ⟨i, rfl⟩; exact hf i)
+    (fun _ ↦ hli.comp Subtype.val Subtype.val_injective)
+  exact h.comp (fun i ↦ ⟨u, ⟨i, rfl⟩⟩) fun _ _ h ↦ by simpa using h
 
 /-- Let the image of `j` be a neighbourhood of `1`. If a `ℂ_p`-basis `b` of the `γ`-semilinear maps
 `T → ℂ_p` consists of Hodge–Tate maps, `b i` of weight `k i`, then the Hodge–Tate maps of weight `u`

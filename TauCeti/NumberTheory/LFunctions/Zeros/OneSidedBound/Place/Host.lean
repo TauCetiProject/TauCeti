@@ -47,6 +47,11 @@ def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] 
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
 
+/-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
+theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
+  ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
+    (Normal.algHomEquivAut P.baseField ℂ (P.hostField s)).symm).bijective
+
 /-- The embedding for a label induces precisely the infinite place assigned to that label. -/
 @[simp] theorem mk_hostEmbedding (u : (ZMod (P.q₁ s))ˣ) :
     InfinitePlace.mk (P.hostEmbedding s u) = (P.hostPlaceEquiv s).symm u := by
