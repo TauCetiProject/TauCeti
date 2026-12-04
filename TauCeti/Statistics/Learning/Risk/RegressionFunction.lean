@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.Statistics.Learning.Risk.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
@@ -16,8 +17,8 @@ import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 For a finite joint measure of features and Boolean labels, a regression function gives the
 conditional probability of the label `true` as a function of the feature. Its integrals over feature
 sets recover the positive-label rectangle masses, and integrating its complement recovers the
-negative-label masses. These identities allow classification risk to be evaluated on the feature
-marginal.
+negative-label masses. `IsRegressionFunction.classificationError_eq_integral` uses these identities
+to express `classificationError` as an integral on the feature marginal.
 
 A finite joint measure admits a regression function, unique almost everywhere for its feature
 marginal. For a finite feature measure and a Markov kernel, the kernel's mass at `true` is a
@@ -116,6 +117,31 @@ theorem IsRegressionFunction.ae_eq (hη : IsRegressionFunction P η)
     (hη' : IsRegressionFunction P η') : η =ᵐ[P.map Prod.fst] η' :=
   hη.integrable.ae_eq_of_forall_setIntegral_eq η η' hη'.integrable
     (fun _ hA _ ↦ (hη.measureReal_prod_true hA).symm.trans (hη'.measureReal_prod_true hA))
+
+/-- A measurable classifier's error is the integral of its conditional error probability
+against the feature marginal (Devroye–Györfi–Lugosi, §2.1). -/
+theorem IsRegressionFunction.classificationError_eq_integral (hη : IsRegressionFunction P η)
+    {h : X → Bool} (hh : Measurable h) :
+    classificationError P h =
+      ∫ x, (if h x then 1 - η x else η x) ∂(P.map Prod.fst) := by
+  classical
+  let A : Set X := h ⁻¹' {true}
+  have hA : MeasurableSet A := hh (measurableSet_singleton true)
+  have herror : {z : X × Bool | h z.1 ≠ z.2} = A ×ˢ {false} ∪ Aᶜ ×ˢ {true} := by
+    ext ⟨x, b⟩
+    cases hx : h x <;> cases b <;> simp [A, hx]
+  have hdisj : Disjoint (A ×ˢ ({false} : Set Bool)) (Aᶜ ×ˢ {true}) :=
+    disjoint_prod.mpr (Or.inl disjoint_compl_right)
+  have hpiece (x : X) :
+      A.piecewise (fun y ↦ 1 - η y) η x = (if h x then 1 - η x else η x) := by
+    simp [A, Set.piecewise]
+  have hInt : Integrable (fun x ↦ 1 - η x) (P.map Prod.fst) :=
+    (integrable_const 1).sub' hη.integrable
+  rw [classificationError_def, herror, measureReal_union hdisj
+    (hA.compl.prod (measurableSet_singleton true)), hη.measureReal_prod_false hA,
+    hη.measureReal_prod_true hA.compl]
+  simpa only [hpiece] using (integral_piecewise hA hInt.integrableOn
+    hη.integrable.integrableOn).symm
 
 end TauCeti
 
