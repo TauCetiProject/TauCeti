@@ -79,7 +79,9 @@ For nonnegative bases and exponents, `ofReal a ^ p * ofReal b ^ q` is the image 
 `ENNReal.ofReal` of the real product `a ^ p * b ^ q`; this transfers weighted geometric means
 of nonnegative real functions to `ℝ≥0∞`. For a positive base `r`, `ofReal (r ^ (a + b))` splits
 as `ofReal (r ^ a) * ofReal (r ^ b)` for all real exponents; this rescales radii in power-law
-weights such as `r ^ (-λ)`. For `0 ≤ x` and an arbitrary real exponent `p`,
+weights such as `r ^ (-λ)`. In particular `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))`
+for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur kernel.
+For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
 
@@ -104,6 +106,9 @@ Two elementary bounds feed interpolation and absorption arguments for `Lᵖ` est
 the product; this is a form of Young's inequality with constant one. A pointwise bound
 `‖a‖ ≤ ‖b‖ + ‖c‖` between norms gives `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`,
 which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
+
+For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0∞` is at most the
+`p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family.
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
@@ -132,6 +137,8 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
+  `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
@@ -164,6 +171,8 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
+  `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -179,6 +188,11 @@ namespace ENNReal
 /-- Natural and real powers commute in `ℝ≥0∞`. -/
 theorem pow_rpow_comm (x : ℝ≥0∞) (n : ℕ) (y : ℝ) : (x ^ n) ^ y = (x ^ y) ^ n := by
   rw [← rpow_natCast_mul, mul_comm, rpow_mul_natCast]
+
+/-- Raising `x ^ y` to the power `z / y` gives `x ^ z` in `ℝ≥0∞`, for `y ≠ 0`. -/
+theorem rpow_rpow_div_cancel (x : ℝ≥0∞) {y : ℝ} (z : ℝ) (hy : y ≠ 0) :
+    (x ^ y) ^ (z / y) = x ^ z := by
+  rw [← rpow_mul, mul_div_cancel₀ z hy]
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
@@ -334,6 +348,12 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- For a positive real base, `ENNReal.ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for every
+real exponent `a`. -/
+theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
+    ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
+  rw [← ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
 
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
@@ -603,6 +623,14 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
       using ENNReal.ofReal_le_ofReal h
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+
+/-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
+the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/
+theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι) {r p : ℝ} (hr : 0 < r)
+    (hp : 0 ≤ p) : a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r) := by
+  rw [← rpow_rpow_div_cancel (a j) p hr.ne']
+  gcongr
+  exact le_tsum (fun i => a i ^ r) j
 
 end ENNReal
 

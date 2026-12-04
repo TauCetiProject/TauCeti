@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
-import Mathlib.Basic.ENNReal.Real
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -16,10 +16,13 @@ import Mathlib.Basic.ENNReal.Real
 A bound `L ≤ a * b` in `ℝ≥0∞` holds trivially when one factor is infinite and none vanishes.
 So when `L` vanishes whenever a factor does, it suffices to prove the bound for finite factors.
 This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g‖` with extended norms.
+The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`.
 
 ## Main declarations
 
 * `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
+* `ENNReal.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, for
+  exponents `p ∈ ℝ≥0`, so that `L^{2p}` and `W^{1,2p}` are normed spaces.
 * `ENNReal.le_mul_of_ne_top_imp_le`: the reduction of `L ≤ a * b` to finite `a` and `b`.
 * `ENNReal.le_mul_mul_of_ne_top_imp_le`: the reduction of `L ≤ c * a * b` to finite `c`, `a`
   and `b`.
@@ -27,6 +30,8 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
   positive factor in a natural power.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
+* `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
+  `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
@@ -36,6 +41,8 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
+  nonnegative `x`, `y` and `z`.
 
 ## References
 
@@ -54,6 +61,14 @@ theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞)
   h.trans_lt (by
     rw [two_mul]
     exact lt_add_right hp_top hp0)
+
+/-- The exponent `2 p` is at least `1` whenever `p` is: the instance that makes `L^{2p}` and
+`W^{1,2p}` normed spaces, for instance in the Sobolev embedding `W^{2,p} → W^{1,2p}`. -/
+instance fact_one_le_coe_two_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
+    Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) :=
+  ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
 
 /-- To bound `L` by `a * b`, it suffices to treat finite `a` and `b`, provided `L` vanishes when
 `a` or `b` does: otherwise the right side is infinite. -/
@@ -105,6 +120,27 @@ theorem eq_zero_of_forall_le_mul {x C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ ε
   · exact (h 1 one_ne_zero).trans (by rw [zero_mul]; exact zero_le)
   · calc x ≤ C * (δ / C) := h _ (ENNReal.div_ne_zero.2 ⟨by exact_mod_cast hδ.ne', hC⟩)
       _ = δ := ENNReal.mul_div_cancel hC0 hC
+
+/-- **Young's inequality with a parameter**: `x y ≤ k x² + k⁻¹ y²` for every `k`. -/
+theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 + k⁻¹ * y ^ 2 := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    · simp [hy]
+  rcases eq_or_ne k ∞ with rfl | hk'
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [hx]
+  rcases le_total x (k⁻¹ * y) with h | h
+  · calc x * y ≤ k⁻¹ * y * y := mul_le_mul_left h y
+      _ = k⁻¹ * y ^ 2 := by rw [mul_assoc, sq]
+      _ ≤ _ := le_add_self
+  · have hy : y ≤ k * x := by
+      calc y = k * (k⁻¹ * y) := by rw [← mul_assoc, ENNReal.mul_inv_cancel hk hk', one_mul]
+        _ ≤ k * x := mul_le_mul_right h k
+    calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
+      _ = k * x ^ 2 := by ring
+      _ ≤ _ := le_self_add
 
 /-- Adding two linear bounds `x ≤ c A` and `y ≤ d A`, with coefficients in `ℝ≥0`. -/
 theorem add_le_coe_mul {x y A : ℝ≥0∞} {c d : ℝ≥0} (hx : x ≤ c * A) (hy : y ≤ d * A) :
@@ -206,5 +242,15 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- Distribute `ENNReal.ofReal` over a scaled nonnegative affine combination `c * (x + y * z)`. -/
+theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
+    ENNReal.ofReal (c * (x + y * z)) =
+      ENNReal.ofReal c * (ENNReal.ofReal x + ENNReal.ofReal y * ENNReal.ofReal z) := by
+  by_cases hc : 0 ≤ c
+  · rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_add hx (mul_nonneg hy hz), ENNReal.ofReal_mul hy]
+  · have hle : c * (x + y * z) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hc)
+      (add_nonneg hx (mul_nonneg hy hz))
+    rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
 
 end ENNReal

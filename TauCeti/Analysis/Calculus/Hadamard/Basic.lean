@@ -25,7 +25,9 @@ map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_
 For a family `Φ : P × D → F` and a basis `b` of `D` it gives Hadamard division in the second
 variable: the difference `Φ (p, y) - Φ (p, 0)` is `∑ i, b.repr y i • G i (p, y)` with each `G i`
 jointly `C^k` when `Φ` is `C^(k + 1)` (`ContDiff.exists_contDiff_sub_eq_sum_smul`). For `D = ℝ`
-this reads `Φ (p, h) - Φ (p, 0) = h • D (p, h)` (`ContDiff.exists_contDiff_sub_eq_smul`).
+this reads `Φ (p, h) - Φ (p, 0) = h • D (p, h)` (`ContDiff.exists_contDiff_sub_eq_smul`); after
+the substitution `τ = b² - h`, a function of `(τ, b)` vanishing on the parabola `τ = b²` is
+`(b² - τ) • Q (τ, b)` (`ContDiff.exists_contDiff_eq_sq_sub_smul`).
 
 Its higher-order analogue is `TauCeti.taylorRemainderFactor n f x y`, the averaged `(n + 1)`-st
 derivative of `f` along the segment from `x` to `y` with the weight of Taylor's integral remainder.
@@ -234,6 +236,20 @@ theorem ContDiff.exists_contDiff_sub_eq_smul [CompleteSpace F]
     ∃ D : P × ℝ → F, ContDiff ℝ k D ∧ ∀ p h, Φ (p, h) - Φ (p, 0) = h • D (p, h) := by
   obtain ⟨G, hG, hΦG⟩ := hΦ.exists_contDiff_sub_eq_sum_smul (Module.Basis.singleton Unit ℝ)
   exact ⟨G (), hG (), fun p h ↦ by simpa using hΦG p h⟩
+
+/-- **Hadamard division by `b² - τ`.** A `C^(m + 1)` function of `(τ, b)` that vanishes on the
+parabola `τ = b²` for `b` near `0` is `(b² - τ) • Q(τ, b)` for `b` near `0`, with `Q` of class
+`C^m`. -/
+theorem ContDiff.exists_contDiff_eq_sq_sub_smul [CompleteSpace F] {m : ℕ} {D : ℝ × ℝ → F}
+    (hD : ContDiff ℝ (m + 1 : ℕ) D) (h0 : ∀ᶠ w in 𝓝 0, D (w ^ 2, w) = 0) :
+    ∃ Q : ℝ × ℝ → F, ContDiff ℝ m Q ∧
+      ∀ᶠ b in 𝓝 0, ∀ τ, D (τ, b) = (b ^ 2 - τ) • Q (τ, b) := by
+  obtain ⟨K, hK, hKeq⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := (m : ℕ))
+    (Φ := fun q : ℝ × ℝ ↦ D (q.1 ^ 2 - q.2, q.1)) (by exact_mod_cast hD.comp (by fun_prop))
+  refine ⟨fun p ↦ K (p.2, p.2 ^ 2 - p.1), hK.comp (by fun_prop), ?_⟩
+  filter_upwards [h0] with b hb τ
+  have h := hKeq b (b ^ 2 - τ)
+  simpa only [sub_zero, hb, sub_sub_cancel] using h
 
 /-- Near a point where the derivative of a `C¹` map `f : E → E` is invertible, the averaged
 derivative `hadamardFactor f y x` is invertible for all basepoints `y` and endpoints `x`. -/

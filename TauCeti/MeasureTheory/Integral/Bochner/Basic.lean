@@ -14,8 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Order.Interval.Set.Pi
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -83,6 +82,8 @@ for set and probability integrals.
   integral at most `E`.
 * `setIntegral_le_of_lintegral_ofReal_le` bounds every set integral of a real-valued function
   by a bound `E` on the integral of its pointwise positive part over the whole space.
+  `setIntegral_add_setIntegral_le_of_lintegral_ofReal_le` does the same for the sum of the set
+  integrals over two disjoint sets.
 * `ofReal_le_withDensity_of_le_setIntegral` and `le_setIntegral_of_ofReal_le_withDensity` compare
   the integral of `f` over a part of a set `S` with the measure `(μ.restrict S).withDensity` of
   density `ofReal ∘ f`, in both directions; `le_withDensity_of_le_setLIntegral` is the lower bound
@@ -100,6 +101,8 @@ for set and probability integrals.
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
+* `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
+  an almost everywhere nonnegative weight `g`, as the lower integral of `‖f‖ₑ * ofReal g`.
 * `toReal_lintegral_coe_eq_integral` identifies `(∫⁻ ω, (f ω : ℝ≥0∞) ∂μ).toReal` with
   `∫ ω, (f ω : ℝ) ∂μ` for any almost-everywhere measurable `f : Ω → ℝ≥0`.
 
@@ -115,7 +118,8 @@ for set and probability integrals.
 * `TauCeti.integral_norm_sq_le_of_ae_bound`: on a finite measure space, an a.e. norm bound
   `C` bounds the second moment by `C²` times the total mass, without a measurability assumption.
 * `TauCeti.setIntegral_Icc_update_add_setIntegral_Icc_update` splits a Bochner set integral over
-  `Set.Icc a b` in `ι → ℝ` along a coordinate cut `t ∈ Set.Icc (a k) (b k)`.
+  `Set.Icc a b` in `∀ i, α i` along a coordinate cut `t ∈ Set.Icc (a k) (b k)` when the two
+  sub-boxes are almost-everywhere disjoint.
 * `nonpos_nonneg_of_mem_Icc_of_integral_eq_zero`: a mean zero random variable with values in
   `[a, b]` has `a ≤ 0 ≤ b`.
 * `setIntegral_norm_add_sq_le` integrates the pointwise bound
@@ -402,21 +406,24 @@ theorem exists_forall_norm_le_of_integral_norm_sub_le {ι Ω E : Type*}
   have : ‖m n‖ - N ≤ D / p.toReal := (le_div_iff₀ hp).2 hreal
   linarith
 
-/-- Splitting a closed box `Set.Icc a b` in `ι → ℝ` along coordinate `k` at
-`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function. -/
-theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintype ι] [DecidableEq ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ι → ℝ} (k : ι) {t : ℝ}
-    (ht : t ∈ Set.Icc (a k) (b k)) {f : (ι → ℝ) → E} (hf : IntegrableOn f (Set.Icc a b)) :
-    (∫ x in Set.Icc a (Function.update b k t), f x) +
-        ∫ x in Set.Icc (Function.update a k t) b, f x =
-      ∫ x in Set.Icc a b, f x := by
-  have hunion := Set.Icc_update_union_Icc_update a b k ht
-  have hf₁ : IntegrableOn f (Set.Icc a (Function.update b k t)) :=
-    hf.mono_set (hunion ▸ Set.subset_union_left)
-  have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) :=
-    hf.mono_set (hunion ▸ Set.subset_union_right)
-  rw [← setIntegral_union₀ (aeDisjoint_Icc_update a b k t)
-    measurableSet_Icc.nullMeasurableSet hf₁ hf₂, hunion]
+/-- Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
+`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function whenever the
+two sub-boxes are almost-everywhere disjoint. -/
+theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι : Type*} {α : ι → Type*} {E : Type*}
+    [DecidableEq ι] [∀ i, MeasurableSpace (α i)] [∀ i, Preorder (α i)]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (∀ i, α i)}
+    {a b : ∀ i, α i} (k : ι) [@Std.Total (α k) (· ≤ ·)]
+    [TopologicalSpace (α k)] [ClosedIciTopology (α k)] [OpensMeasurableSpace (α k)]
+    {t : α k} (ht : t ∈ Set.Icc (a k) (b k))
+    (hd : AEDisjoint μ (Set.Icc a (Function.update b k t)) (Set.Icc (Function.update a k t) b))
+    {f : (∀ i, α i) → E} (hf : IntegrableOn f (Set.Icc a b) μ) :
+    (∫ x in Set.Icc a (Function.update b k t), f x ∂μ) +
+        ∫ x in Set.Icc (Function.update a k t) b, f x ∂μ =
+      ∫ x in Set.Icc a b, f x ∂μ := by
+  have hν := μ.restrict_Icc_update_add_restrict_Icc_update k ht hd
+  rw [← hν, integral_add_measure
+    (Integrable.mono_measure hf <| (Measure.le_add_right le_rfl).trans_eq hν)
+    (Integrable.mono_measure hf <| (Measure.le_add_left le_rfl).trans_eq hν)]
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
 moment at most `v`, has absolute moment of order `m + 2` at most `K ^ m * min v (K ^ 2)`. -/
@@ -806,6 +813,25 @@ theorem setIntegral_le_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
   (ENNReal.ofReal_le_ofReal_iff E.coe_nonneg).1 (ofReal_integral_le_lintegral_ofReal.trans
     ((setLIntegral_le_lintegral _ _).trans (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm)))
 
+/-- Two set integrals of a real function over disjoint sets, the second measurable, are together
+at most `E` once the integral of its positive part over the whole space is. Each set integral is at
+most the integral of the positive part over its set, and these add up over the union. No
+integrability or sign assumption on `f` is needed. -/
+theorem setIntegral_add_setIntegral_le_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {E : ℝ≥0} (hE : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ E)
+    {s t : Set α} (ht : MeasurableSet t) (hst : Disjoint s t) :
+    ∫ x in s, f x ∂μ + ∫ x in t, f x ∂μ ≤ E := by
+  have hfin (u : Set α) : ∫⁻ x in u, ENNReal.ofReal (f x) ∂μ ≠ ⊤ :=
+    ((setLIntegral_le_lintegral _ _).trans hE).trans_lt ENNReal.coe_lt_top |>.ne
+  have hle (u : Set α) : ∫ x in u, f x ∂μ ≤ (∫⁻ x in u, ENNReal.ofReal (f x) ∂μ).toReal :=
+    (ENNReal.ofReal_le_iff_le_toReal (hfin u)).1 ofReal_integral_le_lintegral_ofReal
+  calc _ ≤ (∫⁻ x in s, ENNReal.ofReal (f x) ∂μ).toReal +
+          (∫⁻ x in t, ENNReal.ofReal (f x) ∂μ).toReal := add_le_add (hle s) (hle t)
+    _ = (∫⁻ x in s ∪ t, ENNReal.ofReal (f x) ∂μ).toReal := by
+        rw [lintegral_union ht hst, ENNReal.toReal_add (hfin s) (hfin t)]
+    _ ≤ E := ENNReal.toReal_le_of_le_ofReal E.coe_nonneg
+        ((setLIntegral_le_lintegral _ _).trans (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm))
+
 /-- Lower integral at least `δ` over a measurable part `s` of `S ∩ N` makes the measure of `N`
 with density `f` on `S` at least `δ`. -/
 theorem le_withDensity_of_le_setLIntegral {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -917,6 +943,15 @@ theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Me
   rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
   refine lintegral_congr fun x => ?_
   rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+
+/-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
+lower integral of `‖f‖ₑ * ofReal g`. -/
+theorem ofReal_integral_norm_mul_eq_lintegral_eNorm_mul {X V : Type*} [MeasurableSpace X]
+    {μ : Measure X} [SeminormedAddGroup V] {f : X → V} {g : X → ℝ}
+    (hint : Integrable (fun x ↦ ‖f x‖ * g x) μ) (hg : 0 ≤ᵐ[μ] g) :
+    ENNReal.ofReal (∫ x, ‖f x‖ * g x ∂μ) = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (g x) ∂μ := by
+  rw [ofReal_integral_eq_lintegral_ofReal hint (hg.mono fun _ ↦ mul_nonneg (norm_nonneg _))]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
 
 /-- The real value of the extended Lebesgue integral of an almost-everywhere measurable
 `ℝ≥0`-valued function equals its Bochner integral. Neither finiteness of the measure nor

@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.MetricSpace.Antilipschitz
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Hausdorff measure
@@ -59,6 +58,8 @@ diameter at most `2 r`.
   `LipschitzOnWith.ae_hausdorffMeasure_image`: one-sided a.e. transport.
 * `LipschitzOnWith.hausdorffMeasure_image_eq_zero_iff` and
   `LipschitzOnWith.ae_hausdorffMeasure_image_iff`: bi-Lipschitz null-set and a.e. transport.
+* `LipschitzOnWith.hausdorffMeasure_image_lt_top`: a Lipschitz image of a bounded subset of a
+  finite-dimensional real normed space `E` has finite `μH[dim E]`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -148,6 +149,17 @@ theorem ae_hausdorffMeasure_image_iff (hf : LipschitzOnWith K f s)
     (∀ᵐ y ∂(μH[d] : Measure Y), y ∈ f '' s → p y) ↔
       ∀ᵐ x ∂(μH[d] : Measure X), x ∈ s → p (f x) := by
   exact ⟨hi.ae_hausdorffMeasure_of_image hd, hf.ae_hausdorffMeasure_image hd⟩
+
+/-- **Lipschitz images of bounded sets have finite Hausdorff measure in the source dimension.**
+If `f` is Lipschitz on a bounded subset `s` of a finite-dimensional real normed space `E`, then
+`f '' s` has finite `μH[dim E]`: the image measure is at most `K ^ dim E` times `μH[dim E] s`,
+which is finite since `μH[dim E]` is an additive Haar measure on `E`. -/
+theorem hausdorffMeasure_image_lt_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {f : E → Y} {s : Set E}
+    (hf : LipschitzOnWith K f s) (hs : Bornology.IsBounded s) :
+    μH[Module.finrank ℝ E] (f '' s) < ∞ :=
+  (hf.hausdorffMeasure_image_le (Nat.cast_nonneg _)).trans_lt
+    (ENNReal.mul_lt_top (by finiteness) hs.measure_lt_top)
 
 end LipschitzOnWith
 
@@ -346,14 +358,17 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
       ((le_tsum _ i).trans (hsum n))
   -- Instance argument of `hausdorffMeasure_le_liminf_tsum`.
   have : ∀ n, Countable (ι n) := hι
+  have hball : ∀ n i, ediam (closedBall (x n i) (r n i)) ≤ ENNReal.ofReal (2 * r n i) :=
+    fun n i => ediam_closedBall_le.trans_eq <| by
+      rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   calc μH[d] A ≤ liminf (fun n => ∑' i, ediam (closedBall (x n i) (r n i)) ^ d) atTop :=
         hausdorffMeasure_le_liminf_tsum d A _ hδ _
-          (Eventually.of_forall fun n i => (ediam_closedBall_le_ofReal _ _).trans
+          (Eventually.of_forall fun n i => (hball n i).trans
             (ENNReal.ofReal_le_ofReal (by linarith [hrδ n i])))
           (Eventually.of_forall hA)
     _ ≤ liminf (fun n : ℕ => M + (n : ℝ≥0∞)⁻¹) atTop :=
         liminf_le_liminf (Eventually.of_forall fun n => (_root_.tsum_le_tsum fun i =>
-          ENNReal.rpow_le_rpow (ediam_closedBall_le_ofReal _ _) hd).trans (hsum n))
+          ENNReal.rpow_le_rpow (hball n i) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
 
 end TauCeti

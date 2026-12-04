@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
@@ -38,6 +39,8 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
 
 * `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
   valuation is a continuous homomorphism with kernel `U(K,0)`.
+* `TauCeti.isLocallyConstant_normalizedAbsoluteValue_units`: consequently, the normalized
+  absolute value is locally constant on `Kˣ`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
 * `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is σ-compact.
 * `TauCeti.existsUnique_eq_zpow_mul`: every `x : Kˣ` is uniquely `ϖ ^ n * u` with `u ∈ U(K,0)`.
@@ -92,6 +95,16 @@ theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
     mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
       (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
         (normalizedValuation K).map_one.symm).symm
+
+/-- The normalized absolute value `x ↦ |x|` is locally constant on `Kˣ`: it is a function of the
+continuous normalized valuation, which takes values in the discrete group `ℤ`. -/
+theorem isLocallyConstant_normalizedAbsoluteValue_units :
+    IsLocallyConstant fun x : Kˣ ↦ normalizedAbsoluteValue K (x : K) := by
+  have hv : IsLocallyConstant (normalizedValuation K) :=
+    (IsLocallyConstant.iff_continuous (normalizedValuation K : Kˣ → Multiplicative ℤ)).2
+      (continuous_normalizedValuation K)
+  simpa only [Function.comp_def, normalizedAbsoluteValue_coe] using
+    hv.comp fun n : Multiplicative ℤ ↦ (Nat.card 𝓀[K] : ℚ≥0) ^ (-n.toAdd)
 
 /-- The normalized valuation vanishes on `U(K,0)`. -/
 @[simp]

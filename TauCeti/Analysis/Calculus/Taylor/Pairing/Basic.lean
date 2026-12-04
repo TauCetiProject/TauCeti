@@ -343,6 +343,17 @@ theorem contDiff_setIntegral_iteratedFDeriv_prod_inner_sub_mul {μ : Measure E} 
   exact contDiff_setIntegral_iteratedFDerivAlong_prod_inner_sub_mul Finset.univ a hφ hφc hφs
     (List.ofFn a) (by simp) hv
 
+/-- The pairing on `s` of a locally integrable function `w` with the Taylor kernel summand
+`TauCeti.taylorKernelTerm` is `C^m` in the target point, for every `m`. -/
+theorem contDiff_setIntegral_taylorKernelTerm_mul {ι : Type*} [Fintype ι]
+    {μ : Measure E} {s : Set E} {m : ℕ∞ω} (b : ι → E) {r : ℕ} {φ : E → 𝕜}
+    (hφ : ContDiff 𝕜 r φ) (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ s)
+    {w : E → 𝕜} (hw : LocallyIntegrableOn w s μ) :
+    ContDiff 𝕜 m (fun x => ∫ y in s, taylorKernelTerm b φ r x y * w y ∂μ) := by
+  rw [funext (setIntegral_taylorKernelTerm_mul_eq b hφ hφc hφs hw)]
+  exact contDiff_const.mul (ContDiff.sum fun I _ =>
+    contDiff_setIntegral_iteratedFDeriv_prod_inner_sub_mul (b ∘ I) hφ hφc hφs hw)
+
 /-- Spatial Fréchet derivative of a Taylor-monomial pairing (`iteratedFDerivAlong` form). -/
 theorem fderiv_setIntegral_iteratedFDerivAlong_prod_inner_sub_mul {α : Type*} [DecidableEq α]
     {μ : Measure E} {s : Set E} (t : Finset α) (a : α → E) {n : ℕ∞ω} {φ : E → 𝕜}

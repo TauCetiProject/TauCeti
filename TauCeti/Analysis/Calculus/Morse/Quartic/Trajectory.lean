@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Basic
 
 /-!
@@ -50,6 +52,12 @@ coordinate advances at unit rate, which is the rate of `U` along the flow. Conse
   unparametrized trajectories has dimension `morseIndex p - morseIndex q - 1`
   (`TauCeti.finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum`).
 
+These identifications are topological. The time shifts are continuous on the connecting set, with
+the topology of the cube, so the time-shift chart is a homeomorphism onto it
+(`TauCeti.quarticTimeShiftHomeomorph`), and the space of unparametrized trajectories, with the
+quotient topology, is homeomorphic to the time shifts modulo constants
+(`TauCeti.quarticConnectingOrbitHomeomorph`).
+
 These are the open strata of the compactified trajectory spaces of the quartic on the cube, the
 standard model for the comparison of Morse chains with cellular chains: a trajectory breaks when
 some moving coordinates reach their target long before the others, that is, when differences of
@@ -63,6 +71,8 @@ time shifts tend to infinity.
 * `TauCeti.quarticTimeShiftEquiv`: the time-shift chart as an equivalence between the connecting
   set and `{i // p i ≠ q i} → ℝ`.
 * `TauCeti.quarticConnectingOrbitSetoid p q`: lying on the same trajectory.
+* `TauCeti.quarticTimeShiftHomeomorph`, `TauCeti.quarticConnectingOrbitHomeomorph`: the time-shift
+  chart and its quotient by the flow, as homeomorphisms.
 
 ## Main results
 
@@ -76,6 +86,8 @@ time shifts tend to infinity.
   modulo constants.
 * `TauCeti.finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum`: their dimension is
   the index difference minus one.
+* `TauCeti.nonempty_homeomorph_quotient_quarticConnectingOrbitSetoid_fin`: for `p ≠ q` the space
+  of unparametrized trajectories is homeomorphic to `ℝ^(morseIndex p - morseIndex q - 1)`.
 
 ## References
 
@@ -437,6 +449,15 @@ theorem quarticTimeShiftEquiv_symm_apply (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q
     ((quarticTimeShiftEquiv hq hpq).symm τ : ι → ℝ) = quarticTrajectoryPoint p q τ :=
   (rfl)
 
+/-- The relation of lying on the same trajectory, read on the time shifts: congruence modulo the
+constant vectors. -/
+private theorem quarticConnectingOrbitSetoid_iff_quotientRel {y y' : quarticConnectingSet p q} :
+    quarticConnectingOrbitSetoid p q y y' ↔
+      (ℝ ∙ (1 : {i // p i ≠ q i} → ℝ)).quotientRel (quarticTimeShift p q y)
+        (quarticTimeShift p q y') := by
+  rw [quarticConnectingOrbitSetoid_apply, exists_quarticWellSumFlow_eq_iff y.property y'.property,
+    Submodule.quotientRel_def, ← neg_sub (quarticTimeShift p q y), Submodule.neg_mem_iff]
+
 /-- **The space of unparametrized trajectories from `p` to `q`.** The time shifts identify the
 trajectories of the Euclidean quartic from `p` to `q` in the cube, that is, the points of the
 connecting set up to the flow, with the time shifts modulo the line of constant vectors. -/
@@ -444,10 +465,8 @@ def quarticConnectingOrbitEquiv (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
     (hpq : ∀ i, p i ≠ q i → p i = 0) :
     Quotient (quarticConnectingOrbitSetoid p q) ≃
       ({i // p i ≠ q i} → ℝ) ⧸ ℝ ∙ (1 : {i // p i ≠ q i} → ℝ) :=
-  Quotient.congr (quarticTimeShiftEquiv hq hpq) fun y y' ↦ by
-    rw [quarticConnectingOrbitSetoid_apply, exists_quarticWellSumFlow_eq_iff y.property y'.property,
-      Submodule.quotientRel_def, quarticTimeShiftEquiv_apply, quarticTimeShiftEquiv_apply,
-      ← neg_sub (quarticTimeShift p q y), Submodule.neg_mem_iff]
+  Quotient.congr (quarticTimeShiftEquiv hq hpq) fun _ _ ↦
+    quarticConnectingOrbitSetoid_iff_quotientRel
 
 @[simp]
 theorem quarticConnectingOrbitEquiv_mk (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
@@ -459,6 +478,86 @@ theorem quarticConnectingOrbitEquiv_mk (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i
 theorem quarticConnectingOrbitEquiv_symm_mk (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
     (hpq : ∀ i, p i ≠ q i → p i = 0) (τ : {i // p i ≠ q i} → ℝ) :
     (quarticConnectingOrbitEquiv hq hpq).symm (Submodule.Quotient.mk τ) =
+      ⟦⟨_, quarticTrajectoryPoint_mem_quarticConnectingSet hq hpq τ⟩⟧ :=
+  (rfl)
+
+/-! ### Topology -/
+
+/-- The time-shift chart is continuous. -/
+theorem continuous_quarticTrajectoryPoint : Continuous (quarticTrajectoryPoint p q) := by
+  refine continuous_pi fun i ↦ ?_
+  by_cases h : p i = q i
+  · simp only [quarticTrajectoryPoint_apply_of_eq _ h]
+    exact continuous_const
+  · simp only [quarticTrajectoryPoint_apply_of_ne _ h]
+    exact continuous_const.mul ((continuous_intervalBaseOrbit 1).comp (continuous_apply _))
+
+/-- The time shifts are continuous on the connecting set, where every moving coordinate `|y i|`
+lies in `(0, 1)`, the domain of the time coordinate. -/
+theorem continuousOn_quarticTimeShift :
+    ContinuousOn (quarticTimeShift p q) (quarticConnectingSet p q) := by
+  refine continuousOn_pi.2 fun j ↦ ?_
+  exact continuousOn_intervalBaseTimeCoordinate.comp
+    (continuous_const.mul (continuous_apply _)).continuousOn
+    fun y hy ↦ mul_mem_Ioo_of_mem_quarticConnectingSet hy j.property
+
+/-- **The time-shift chart as a homeomorphism.** The time shifts identify the connecting set, with
+the topology of the cube, with `{i // p i ≠ q i} → ℝ`; the inverse is the time-shift chart
+`TauCeti.quarticTrajectoryPoint`. -/
+def quarticTimeShiftHomeomorph (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) :
+    quarticConnectingSet p q ≃ₜ ({i // p i ≠ q i} → ℝ) where
+  toEquiv := quarticTimeShiftEquiv hq hpq
+  continuous_toFun := continuousOn_iff_continuous_domRestrict.1 continuousOn_quarticTimeShift
+  continuous_invFun := continuous_quarticTrajectoryPoint.subtype_mk _
+
+@[simp]
+theorem quarticTimeShiftHomeomorph_apply (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (y : quarticConnectingSet p q) :
+    quarticTimeShiftHomeomorph hq hpq y = quarticTimeShift p q y :=
+  (rfl)
+
+@[simp]
+theorem coe_quarticTimeShiftHomeomorph_symm_apply (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (τ : {i // p i ≠ q i} → ℝ) :
+    ((quarticTimeShiftHomeomorph hq hpq).symm τ : ι → ℝ) = quarticTrajectoryPoint p q τ :=
+  (rfl)
+
+@[simp]
+theorem quarticTimeShiftHomeomorph_toEquiv (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) :
+    (quarticTimeShiftHomeomorph hq hpq).toEquiv = quarticTimeShiftEquiv hq hpq :=
+  (rfl)
+
+/-- **The space of unparametrized trajectories as a topological space.** With the quotient topology
+of the connecting set, the space of trajectories from `p` to `q` is homeomorphic to the time shifts
+modulo the line of constant vectors, a real vector space of dimension
+`morseIndex p - morseIndex q - 1` for `p ≠ q`
+(`TauCeti.finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum`). Its underlying
+equivalence is `TauCeti.quarticConnectingOrbitEquiv`. -/
+def quarticConnectingOrbitHomeomorph (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) :
+    Quotient (quarticConnectingOrbitSetoid p q) ≃ₜ
+      ({i // p i ≠ q i} → ℝ) ⧸ ℝ ∙ (1 : {i // p i ≠ q i} → ℝ) :=
+  Homeomorph.Quotient.congr (quarticTimeShiftHomeomorph hq hpq) fun _ _ ↦
+    quarticConnectingOrbitSetoid_iff_quotientRel
+
+@[simp]
+theorem quarticConnectingOrbitHomeomorph_toEquiv (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) :
+    (quarticConnectingOrbitHomeomorph hq hpq).toEquiv = quarticConnectingOrbitEquiv hq hpq :=
+  (rfl)
+
+@[simp]
+theorem quarticConnectingOrbitHomeomorph_mk (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (y : quarticConnectingSet p q) :
+    quarticConnectingOrbitHomeomorph hq hpq ⟦y⟧ = Submodule.Quotient.mk (quarticTimeShift p q y) :=
+  (rfl)
+
+@[simp]
+theorem quarticConnectingOrbitHomeomorph_symm_mk (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1)
+    (hpq : ∀ i, p i ≠ q i → p i = 0) (τ : {i // p i ≠ q i} → ℝ) :
+    (quarticConnectingOrbitHomeomorph hq hpq).symm (Submodule.Quotient.mk τ) =
       ⟦⟨_, quarticTrajectoryPoint_mem_quarticConnectingSet hq hpq τ⟩⟧ :=
   (rfl)
 
@@ -506,5 +605,21 @@ theorem finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum
     exact Nat.card_coe_set_eq {i | p i ≠ q i}
   have := ncard_setOf_ne_add_morseIndex_quarticWellSum hq hpq
   omega
+
+/-- **Quotient charts of the trajectory spaces.** For `p ≠ q`, the space of unparametrized
+trajectories of the Euclidean quartic from `p` to `q` in the cube, with the quotient topology, is
+homeomorphic to `ℝ^(morseIndex p - morseIndex q - 1)`. -/
+theorem nonempty_homeomorph_quotient_quarticConnectingOrbitSetoid_fin
+    (hq : ∀ i, q i = -1 ∨ q i = 0 ∨ q i = 1) (hpq : ∀ i, p i ≠ q i → p i = 0) (hne : p ≠ q) :
+    Nonempty (Quotient (quarticConnectingOrbitSetoid p q) ≃ₜ
+      (Fin (morseIndex quarticWellSum p - morseIndex quarticWellSum q - 1) → ℝ)) := by
+  have : IsClosed ((ℝ ∙ (1 : {i // p i ≠ q i} → ℝ) : Submodule ℝ _) : Set ({i // p i ≠ q i} → ℝ)) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have hdim := finrank_quotient_span_one_add_one_add_morseIndex_quarticWellSum hq hpq hne
+  obtain ⟨e⟩ := FiniteDimensional.nonempty_continuousLinearEquiv_of_finrank_eq (𝕜 := ℝ)
+    (E := ({i // p i ≠ q i} → ℝ) ⧸ ℝ ∙ (1 : {i // p i ≠ q i} → ℝ))
+    (F := Fin (morseIndex quarticWellSum p - morseIndex quarticWellSum q - 1) → ℝ)
+    (by rw [finrank_fin_fun]; omega)
+  exact ⟨(quarticConnectingOrbitHomeomorph hq hpq).trans e.toHomeomorph⟩
 
 end TauCeti

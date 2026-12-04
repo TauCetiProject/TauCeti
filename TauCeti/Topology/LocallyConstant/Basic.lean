@@ -56,6 +56,14 @@ end LocallyConstant
 
 namespace IsLocallyConstant
 
+/-- A function that is constant on the fibers of a locally constant function is locally
+constant. -/
+theorem of_factorsThrough {X Y Z : Type*} [TopologicalSpace X] {f : X → Y} {g : X → Z}
+    (hf : IsLocallyConstant f) (h : g.FactorsThrough f) : IsLocallyConstant g := by
+  refine (iff_eventually_eq _).2 fun x ↦ ?_
+  filter_upwards [hf.eventually_eq x] with y hy
+  exact h hy
+
 /-- A continuous map to a `T₁` space with finite range is locally constant. -/
 theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     [T1Space Y] {f : X → Y} (hf : Continuous f) (hfin : (Set.range f).Finite) :

@@ -57,6 +57,8 @@ Proposition 2.12); neither the shriek map nor Proposition 2.12 itself is formali
   characteristic map of the cell `j`, relative to its part over the boundary sphere.
 * `TauCeti.TopCat.cellDiskPullbackPairMap`: the projection
   `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
+* `TauCeti.TopCat.cellULiftPairMap`: the characteristic map of the cell `j` on the lifted closed
+  ball, as a map of pairs `(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`.
 * `TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonPair`: the maps it induces on
   relative homology exhibit `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` as the coproduct of the `Hₖ(Pⱼ, ∂Pⱼ)`.
 * `TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso`: `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`.
@@ -404,6 +406,53 @@ end CellDisk
 section Homology
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
+
+/-- The characteristic map of an `n`-cell on the lifted closed ball lands in `Xⁿ`. -/
+lemma cellULiftMap_mem_skeletonLT_succ {n : ℕ} (j : cell C n)
+    (x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    cellULiftMap C n j x ∈ skeletonLT C ((n + 1 : ℕ) : ℕ∞) := by
+  rw [cellULiftMap_apply]
+  exact map_mem_skeletonLT_succ j
+    (by rw [ULift.norm_down]; exact mem_closedBall_zero_iff.1 x.property)
+
+/-- The characteristic map of an `n`-cell on the lifted closed ball sends the boundary sphere to
+`Xⁿ⁻¹`. -/
+lemma cellULiftMap_mem_skeletonLT {n : ℕ} (j : cell C n)
+    {x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1}
+    (hx : (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    cellULiftMap C n j x ∈ skeletonLT C (n : ℕ∞) := by
+  rw [cellULiftMap_apply]
+  exact map_mem_skeletonLT_of_norm_eq_one j
+    (by rw [ULift.norm_down]; exact mem_sphere_zero_iff_norm.1 hx)
+
+variable (C) in
+/-- The characteristic map of the `n`-cell `j` on the lifted closed ball, as a map of pairs
+`(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`. The boundary sphere is written as its preimage under the identity of
+the ball, the form of the base pair in `TauCeti.TopCat.serreDiskFiberClassMap`; the source pair is
+`TauCeti.uliftSupBallPair n`. -/
+-- The body is exposed so that its ambient map, read in `B`, is `TauCeti.TopCat.cellULiftMap`:
+-- local systems pulled back along the two agree definitionally.
+@[expose] def cellULiftPairMap (n : ℕ) (j : cell C n) :
+    TopPair.ofSubset ((𝟙 (_root_.TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) ⁻¹'
+      {x | (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1}) ⟶
+        skeletonPair C n :=
+  TopPair.ofHom
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨cellULiftMap C n j x, cellULiftMap_mem_skeletonLT_succ j x⟩,
+      (cellULiftMap C n j).hom.continuous.subtype_mk _⟩)
+    (_root_.TopCat.ofHom
+      ⟨fun x ↦ ⟨cellULiftMap C n j x.val, cellULiftMap_mem_skeletonLT j x.property⟩,
+      ((cellULiftMap C n j).hom.continuous.comp continuous_subtypeVal).subtype_mk _⟩)
+    rfl
+
+-- Not `@[simp]`: simp rewrites the preimage under the identity in the source pair to the sphere, so
+-- the left-hand side is not in simp-normal form.
+/-- On ambient spaces, `TauCeti.TopCat.cellULiftPairMap` is the characteristic map of the cell on
+the lifted closed ball. -/
+lemma coe_cellULiftPairMap_fst_apply (n : ℕ) (j : cell C n)
+    (x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    (ConcreteCategory.hom (Y := _root_.TopCat.of (skeletonLT C ((n + 1 : ℕ) : ℕ∞)))
+      (TopPair.Hom.fst (cellULiftPairMap C n j)) x : B) = cellULiftMap C n j x :=
+  (rfl)
 
 variable (p C) in
 /-- The projection `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullback of `p` along the

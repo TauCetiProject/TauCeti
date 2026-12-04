@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.Mass.Normal
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
 
@@ -52,6 +53,14 @@ of the map on the support of `T` (`Distribution.lipschitzPushforward_congr`). It
 (`Distribution.lipschitzPushforward_zero`, `Distribution.lipschitzPushforward_smul` and, for
 currents with compact supports near which the map is Lipschitz,
 `Distribution.lipschitzPushforward_add`).
+
+Maps which are only defined and smooth on a neighbourhood of the support, such as coordinate
+changes between charts near a compact set, agree near the support with globally smooth maps of
+compact support. So the homotopy estimate holds for them with the pushforward `f_# T`
+(`Distribution.norm_lipschitzPushforward_sub_le`,
+`Distribution.norm_lipschitzPushforward_sub_le_finZero`), and the support of the pushforward
+along a map of class `C¹` near the support lies in the image of the support
+(`Distribution.dsupport_lipschitzPushforward_subset_of_contDiffOn`).
 
 Currents here are real valued, as the bounds go through the mass measure. Flat convergence of the
 approximating pushforwards and pushforwards of currents without compact support are not treated.
@@ -404,6 +413,77 @@ theorem lipschitzPushforward_congr {f' : E → E'} (h : EqOn f f' (dsupport T)) 
     exact (key h.symm hT hχ hg hgf hgL).symm
   rw [lipschitzPushforward, lipschitzPushforward, dite_eq_right hf, dite_eq_right hf']
 
+/-- A map smooth on a neighbourhood of the support of a normal current agrees near the support with
+a globally smooth map, along which the pushforward is the smooth pushforward. -/
+private theorem exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (hT : IsNormal T)
+    {χ : 𝓓(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) {U : Set E}
+    (hU : U ∈ 𝓝ˢ (dsupport T)) (hf : ContDiffOn ℝ (⊤ : ℕ∞) f U) :
+    ∃ (f' : E → E') (hf' : ContDiff ℝ (⊤ : ℕ∞) f'), (∀ x ∈ dsupport T, f' =ᶠ[𝓝 x] f) ∧
+      (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+        T ∘L cutoffPullbackCLM χ f' hf'.contDiffOn := by
+  obtain ⟨hKc, -⟩ := isCompact_dsupport_and_subset_of_eventually_eq_one hχ
+  obtain ⟨f', hf', -, -, -, hff'⟩ :=
+    (hf.mono interior_subset).exists_contDiff_eventuallyEq_on_isCompact hKc isOpen_interior
+      (subset_interior_iff_mem_nhdsSet.2 hU)
+  refine ⟨f', hf', hff', ?_⟩
+  rw [lipschitzPushforward_congr fun x hx ↦ (hff' x hx).self_of_nhds.symm,
+    lipschitzPushforward_eq_comp_cutoffPullbackCLM hT hχ hf'.contDiffOn]
+
+/-- **The homotopy estimate for maps smooth near the support**: let `T` be a normal
+`(k + 1)`-current whose support is a compact subset of `Ω`, and let `f` and `g` be smooth on a
+neighbourhood `U` of the support, which need not contain `Ω`. If `‖g - f‖ ≤ ε` and
+`‖Df‖, ‖Dg‖ ≤ L` on the support of `T`, then
+
+`|g_# T (ω) - f_# T (ω)| ≤ ε (L ^ (k + 1) M(T) sup ‖dω‖ + L ^ k M(∂T) sup ‖ω‖)`. -/
+theorem norm_lipschitzPushforward_sub_le {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
+    (hT : IsNormal T) (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) {U : Set E}
+    (hU : U ∈ 𝓝ˢ (dsupport T)) (hf : ContDiffOn ℝ (⊤ : ℕ∞) f U)
+    (hg : ContDiffOn ℝ (⊤ : ℕ∞) g U) {ε L : ℝ≥0} (hε : ∀ x ∈ dsupport T, ‖g x - f x‖ ≤ ε)
+    (hfL : ∀ x ∈ dsupport T, ‖fderiv ℝ f x‖ ≤ L) (hgL : ∀ x ∈ dsupport T, ‖fderiv ℝ g x‖ ≤ L)
+    (ω : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F)) :
+    ‖lipschitzPushforward T g ω - lipschitzPushforward T f ω‖ ≤
+      ε * (L ^ (k + 1) * (mass T).toReal *
+          ‖(extDerivCLM ω).toBoundedContinuousFunction‖ +
+        L ^ k * (mass (T ∘L extDerivCLM)).toReal *
+          ‖ω.toBoundedContinuousFunction‖) := by
+  -- Replace `f` and `g` near the support by globally smooth maps, and use the smooth estimate.
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
+  obtain ⟨f', hf', hff', hfT⟩ :=
+    exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (Ω' := Ω') hT hχ hU hf
+  obtain ⟨g', hg', hgg', hgT⟩ :=
+    exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (Ω' := Ω') hT hχ hU hg
+  rw [hfT, hgT]
+  refine norm_map_cutoffPullbackCLM_sub_le hT hχ hf'.contDiffOn hg'.contDiffOn
+    (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_) ω
+  · rw [(hff' x hx).self_of_nhds, (hgg' x hx).self_of_nhds]
+    exact hε x hx
+  · rw [(hff' x hx).fderiv_eq]
+    exact hfL x hx
+  · rw [(hgg' x hx).fderiv_eq]
+    exact hgL x hx
+
+/-- **The homotopy estimate in degree zero for maps smooth near the support**: let `T` be a
+current of finite mass whose support is a compact subset of `Ω`, and let `f` and `g` be smooth on
+a neighbourhood of the support. If `‖g - f‖ ≤ ε` on the support of `T`, then
+`|g_# T (ω) - f_# T (ω)| ≤ ε M(T) sup ‖dω‖`. No derivative bound is needed. -/
+theorem norm_lipschitzPushforward_sub_le_finZero {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ}
+    (hT : IsNormal T) (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) {U : Set E}
+    (hU : U ∈ 𝓝ˢ (dsupport T)) (hf : ContDiffOn ℝ (⊤ : ℕ∞) f U)
+    (hg : ContDiffOn ℝ (⊤ : ℕ∞) g U) {ε : ℝ≥0} (hε : ∀ x ∈ dsupport T, ‖g x - f x‖ ≤ ε)
+    (ω : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F)) :
+    ‖lipschitzPushforward T g ω - lipschitzPushforward T f ω‖ ≤
+      ε * (mass T).toReal * ‖(extDerivCLM ω).toBoundedContinuousFunction‖ := by
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
+  obtain ⟨f', hf', hff', hfT⟩ :=
+    exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (Ω' := Ω') hT hχ hU hf
+  obtain ⟨g', hg', hgg', hgT⟩ :=
+    exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (Ω' := Ω') hT hχ hU hg
+  rw [hfT, hgT]
+  refine norm_map_cutoffPullbackCLM_sub_le_finZero hT.mass_ne_top hχ hf'.contDiffOn
+    hg'.contDiffOn (fun x hx ↦ ?_) ω
+  rw [(hff' x hx).self_of_nhds, (hgg' x hx).self_of_nhds]
+  exact hε x hx
+
 /-- The pushforward of the zero current is zero. -/
 @[simp]
 theorem lipschitzPushforward_zero :
@@ -569,6 +649,23 @@ theorem dsupport_lipschitzPushforward_subset (hT : IsNormal T) (hKc : IsCompact 
       (tendsto_const_nhds.congr' (hzero.mono fun _ h ↦ h.symm))
   have h := (hvan.disjoint_dsupport hfK.isClosed.isOpen_compl).subset_compl_left
   rwa [compl_compl] at h
+
+/-- **The support of the pushforward along a map `C¹` near the support** lies in the image of the
+support: `spt (f_# T) ⊆ f (spt T)`, for `f` of class `C¹` on a neighbourhood of the compact support
+of `T`. -/
+theorem dsupport_lipschitzPushforward_subset_of_contDiffOn (hT : IsNormal T)
+    (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) (hU : U ∈ 𝓝ˢ (dsupport T))
+    (hf : ContDiffOn ℝ 1 f U) :
+    dsupport (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ⊆
+      f '' dsupport T := by
+  -- Near the support, `f` agrees with a `C¹` map of compact support, which is Lipschitz.
+  obtain ⟨f', hf', hf'c, -, -, hff'⟩ :=
+    (hf.mono interior_subset).exists_contDiff_eventuallyEq_on_isCompact hKc isOpen_interior
+      (subset_interior_iff_mem_nhdsSet.2 hU)
+  obtain ⟨C, hC⟩ := hf'.lipschitzWith_of_hasCompactSupport hf'c one_ne_zero
+  have hEq : EqOn f f' (dsupport T) := fun x hx ↦ (hff' x hx).self_of_nhds.symm
+  rw [lipschitzPushforward_congr hEq, image_congr hEq]
+  exact dsupport_lipschitzPushforward_subset hT hKc hKΩ (hC.lipschitzOnWith (s := univ)) univ_mem
 
 /-- **Lipschitz pushforwards of normal currents are normal**, when the map is Lipschitz on a
 neighbourhood of the compact support. -/

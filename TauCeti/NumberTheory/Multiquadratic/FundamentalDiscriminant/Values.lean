@@ -18,10 +18,10 @@ import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 The primitive character `fundamentalDiscriminantChar D hD` is the Kronecker character
 `TauCeti.kroneckerChar` of `D`. At an odd natural number `n` its value is `jacobiSym D n`, including
 zero when `n` is not coprime to `D`. At even arguments the Jacobi symbol need not agree with the
-character. Since `fundamentalDiscriminant d` differs from `d` by `1` or `4`, its Jacobi symbol and
-quadratic-residue status modulo odd arguments, as well as its Legendre symbol at odd primes,
-coincide with those of `d`; so for squarefree `d` the character of `fundamentalDiscriminant d`
-takes the value `legendreSym p d` at every odd prime `p`.
+character. Since `fundamentalDiscriminant d` differs from `d` by `1` or `4`, its Kronecker and
+Jacobi symbols and quadratic-residue status modulo odd arguments, as well as its Legendre symbol at
+odd primes, coincide with those of `d`; so for squarefree `d` the character of
+`fundamentalDiscriminant d` takes the value `legendreSym p d` at every odd prime `p`.
 At odd arguments `D` may likewise be replaced by its squarefree part `d`, since `D` is `d` or
 `4 * d`; so the character is the Jacobi symbol `(d / n)` of the radicand of its quadratic field.
 
@@ -53,6 +53,19 @@ theorem jacobiSym_fundamentalDiscriminant (d : ℤ) {n : ℕ} (hn : Odd n) :
     · exact isCoprime_one_left
     · exact Nat.isCoprime_iff_coprime.mpr hn.coprime_two_left
   rw [← hcd, jacobiSym_sq_mul_of_isCoprime hcop]
+
+/-- At an odd integer `n`, `fundamentalDiscriminant d` has the same Kronecker symbol as `d`,
+since the two differ by the square `1` or `4` of an integer prime to `n`. -/
+theorem kroneckerSym_fundamentalDiscriminant (d : ℤ) {n : ℤ} (hn : Odd n) :
+    kroneckerSym (fundamentalDiscriminant d) n = kroneckerSym d n := by
+  obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
+  have hc0 : c ≠ 0 := by rcases hc with rfl | rfl <;> norm_num
+  have hcn : c.gcd n = 1 := by
+    rcases hc with rfl | rfl
+    · exact Int.gcd_one_left n
+    · obtain ⟨k, rfl⟩ := hn
+      exact Int.isCoprime_iff_gcd_eq_one.mp ⟨-k, 1, by ring⟩
+  rw [← hcd, mul_comm, kroneckerSym_mul_sq hc0 hcn]
 
 /-- At an odd prime `p`, `fundamentalDiscriminant d` has the same Legendre symbol as `d`,
 including `0` at primes dividing `d`. -/
