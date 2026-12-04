@@ -450,8 +450,9 @@ variable (B) in
   map_comp _ _ := StructuredArrow.hom_ext _ _
     (Quiver.Hom.unop_inj (InducedCategory.hom_ext (Subsingleton.elim _ _)))
 
-/-- Both index categories are thin, and every member of `B` lies below `⊤`. -/
+/-- `toStructuredArrowTop B` is an equivalence of categories. -/
 instance isEquivalence_toStructuredArrowTop : (toStructuredArrowTop B).IsEquivalence where
+  -- Both index categories are thin, and every member of `B` lies below `⊤`.
   faithful := ⟨fun _ ↦ Quiver.Hom.unop_inj (Subsingleton.elim _ _)⟩
   full := ⟨fun {U V} φ ↦ ⟨(homOfLE (show V.unop ≤ U.unop from φ.right.unop.hom.le)).op,
     StructuredArrow.hom_ext _ _ (Quiver.Hom.unop_inj (InducedCategory.hom_ext

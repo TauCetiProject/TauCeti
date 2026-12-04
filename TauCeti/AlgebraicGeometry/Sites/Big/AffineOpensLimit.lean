@@ -68,12 +68,13 @@ theorem exists_overOpensFunctor_inf {Z : Over S} {U V W : X.left.Opens} (hU : U 
 
 variable (X)
 
-/-- **A big Zariski sheaf restricts to a sheaf on the opens of `X`.** A family of opens `Uᵢ` of `X`
-is a Zariski covering of `⋃ Uᵢ` in `Over S`, and sections on the `Uᵢ` that agree on the
-intersections `Uᵢ ⊓ Uⱼ` are compatible in `Over S`, since a morphism into both `Uᵢ` and `Uⱼ`
-factors through `Uᵢ ⊓ Uⱼ`. -/
+/-- **A big Zariski sheaf restricts to a sheaf on the opens of `X`.** For a Zariski sheaf `F` on
+schemes over `S`, the presheaf `U ↦ F(U)` on the topological space of `X` is a sheaf. -/
 theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Type w)) :
     TopCat.Presheaf.IsSheaf ((overOpensFunctor X).op ⋙ F.obj) := by
+  -- A family of opens `Uᵢ` is a Zariski covering of `⋃ Uᵢ` in `Over S`, and sections on the `Uᵢ`
+  -- that agree on the `Uᵢ ⊓ Uⱼ` are compatible in `Over S`, since a morphism into both `Uᵢ` and
+  -- `Uⱼ` factors through `Uᵢ ⊓ Uⱼ`.
   rw [TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types]
   intro ι U sf hsf
   have hmem : Sieve.ofArrows (fun i ↦ (overOpensFunctor X).obj (U i))
@@ -95,8 +96,9 @@ followed by `overOpensFunctor X`. -/
 noncomputable def affineOpensFunctor : X.left.affineOpens ⥤ Over S :=
   (Subtype.mono_coe (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
 
-/-- The cone exhibiting `F(X)` as the limit of the values `F(U)` on the affine opens `U` of `X`,
-with the restriction maps along the inclusions `U ⟶ X` as projections. -/
+/-- The cone over the values `F(U)` on the affine opens `U` of `X` with apex `F(X)`, whose
+projections are the restriction maps along the inclusions `U ⟶ X`. It is a limit cone when `F` is
+a Zariski sheaf (`isLimitAffineOpensCone`). -/
 @[expose, simps pt]
 noncomputable def affineOpensCone (F : (Over S)ᵒᵖ ⥤ Type w) :
     Cone ((affineOpensFunctor X).op ⋙ F) where
