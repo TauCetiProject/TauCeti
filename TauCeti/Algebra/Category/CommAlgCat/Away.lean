@@ -34,7 +34,8 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
 * `CommAlgCat.exists_comp_principalLocalizationMap_eq`: a map into `A[1/f]` with values in the
   image of an injective `A ⟶ A[1/f]` factors through it.
 * `CommAlgCat.exists_algebraMap_eq_of_awayToAwayRight_eq`: in a domain, if `f` is prime and does not
-  divide `g ≠ 0`, elements of `A[1/f]` and `A[1/g]` agreeing in `A[1/(f g)]` come from `A`.
+  divide `g ≠ 0`, an element of `A[1/f]` agreeing in `A[1/(f g)]` with an element of `A[1/g]`
+  comes from `A`.
 * `CommAlgCat.exists_principalLocalizationMap_comp_comp_eq`: an iterated principal localization
   is dominated by a single principal localization.
 -/
@@ -257,17 +258,15 @@ theorem exists_comp_principalLocalizationMap_eq {f : A}
   have hι : Function.Injective ι := fun a b hab ↦ hinj (by rwa [hιapp, hιapp] at hab)
   have hrange (c : C) : α.hom c ∈ ι.range := by
     obtain ⟨a, ha⟩ := hα c
-    exact ⟨a, show ι a = _ by rw [hιapp, ha]⟩
-  refine ⟨ofHom ((AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp
-    (α.hom.codRestrict ι.range hrange)), ?_⟩
+    exact ⟨a, (hιapp a).trans ha⟩
+  let e := AlgEquiv.ofInjective ι hι
+  refine ⟨ofHom ((e.symm : ι.range →ₐ[R] A).comp (α.hom.codRestrict ι.range hrange)), ?_⟩
   ext c
-  have := AlgEquiv.ofInjective_apply ι hι ((AlgEquiv.ofInjective ι hι).symm ⟨α.hom c, hrange c⟩)
-  rw [AlgEquiv.apply_symm_apply] at this
-  rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-  exact this.symm
+  rw [CommAlgCat.hom_comp, AlgHom.comp_apply, hom_ofHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    ← AlgEquiv.ofInjective_apply ι hι, AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict]
 
-/-- In a domain, if `f` is prime and does not divide `g ≠ 0`, then elements of `A[1/f]` and
-`A[1/g]` that agree in `A[1/(f g)]` come from `A`. -/
+/-- In a domain, if `f` is prime and does not divide `g ≠ 0`, then an element of `A[1/f]` that
+agrees in `A[1/(f g)]` with an element of `A[1/g]` comes from `A`. -/
 theorem exists_algebraMap_eq_of_awayToAwayRight_eq [IsDomain A] {f g : A} (hf : Prime f)
     (hfg : ¬ f ∣ g) (hg : g ≠ 0) (a : Localization.Away f) (b : Localization.Away g)
     (hab : awayToAwayRight f g a = awayToAwayLeft g f b) :

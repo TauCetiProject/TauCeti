@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs

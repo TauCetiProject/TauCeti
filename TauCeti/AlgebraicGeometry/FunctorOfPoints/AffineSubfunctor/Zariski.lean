@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Subsheaf
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Int.Basic
@@ -25,9 +25,9 @@ involve the algebraic Zariski topology on `(CommAlgCat R)ᵒᵖ`.
   `D(f)` is a Zariski covering sieve. Hence `D(I)` lies in the Zariski sheafification of the
   presheaf union of the `D(f)` (`openSubfunctor_le_sheafify_iSup`).
 * `eq_top_of_isRepresentable_openSubfunctor_pair`: if `A ⟶ A[1/f]` is injective, `A` glues along
-  the cover of `D(f, g)` by `D(f)` and `D(g)` (an element of `A[1/f]` and one of `A[1/g]` that
-  agree in `A[1/(f g)]` come from `A`), and `D(f, g)` is representable, then `(f, g)` is the unit
-  ideal.
+  the cover of `D(f, g)` by `D(f)` and `D(g)` (an element of `A[1/f]` that agrees in
+  `A[1/(f g)]` with an element of `A[1/g]` comes from `A`), and `D(f, g)` is representable, then
+  `(f, g)` is the unit ideal.
 * `not_isRepresentable_openSubfunctor_two_X`: `D(2, x) ⊆ h_{ℤ[x]}` is not representable.
 * `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a domain `k`, the Zariski
   sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after localizing
@@ -98,8 +98,9 @@ section Representable
 
 variable {A : CommAlgCat.{u} R}
 
-/-- If `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`, so that elements of `A[1/f]`
-and of `A[1/g]` agreeing in `A[1/(f g)]` come from `A`, and `A ⟶ A[1/f]` is injective, then
+/-- If `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`, so that an element of `A[1/f]`
+that agrees in `A[1/(f g)]` with an element of `A[1/g]` comes from `A`, and `A ⟶ A[1/f]` is
+injective, then
 `D(f, g)` is representable only if `(f, g)` is the unit ideal. -/
 theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
     (hinj : Function.Injective (algebraMap A (Localization.Away f)))
