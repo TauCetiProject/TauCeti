@@ -12,6 +12,7 @@ import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.SetFamily.Compression.Down
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
@@ -82,6 +83,7 @@ theorem isSunflower_singleton (A : Finset β) : ({A} : Finset (Finset β)).IsSun
   isSunflower_of_card_le_one (by simp)
 
 /-- Any two sets form a sunflower, whose kernel is their intersection. -/
+@[simp]
 theorem isSunflower_pair (A B : Finset β) : ({A, B} : Finset (Finset β)).IsSunflower :=
   ⟨A ∩ B, by simp [Set.pairwise_pair, inter_comm]⟩
 
@@ -105,9 +107,12 @@ private theorem exists_lt_card_filter_mem {k p : ℕ} (F : Finset (Finset β))
   obtain ⟨D, hDF, hD, hmax⟩ := F.exists_subset_pairwiseDisjoint_forall_disjoint_biUnion_mem
   have hDp := hF D hDF hD
   set U := D.biUnion id with hU
+  have hcard' : (k + 1) * ((p - 1) * (k ! * (p - 1) ^ k)) < #F := calc
+    _ = (k + 1)! * (p - 1) ^ (k + 1) := by
+      rw [Nat.factorial_succ]
+      ring
+    _ < #F := hcard
   set M := k ! * (p - 1) ^ k
-  have hcard' : (k + 1) * ((p - 1) * M) < #F := by
-    rwa [Nat.factorial_succ, pow_succ', mul_mul_mul_comm, mul_assoc] at hcard
   -- The empty set contributes nothing to the union `U`.
   have hUle : #U ≤ #(D.erase ∅) * (k + 1) := by
     have hUeq : U = (D.erase ∅).biUnion id := by
@@ -120,9 +125,8 @@ private theorem exists_lt_card_filter_mem {k p : ℕ} (F : Finset (Finset β))
   have hFU : F.erase ∅ ⊆ U.biUnion fun x ↦ {A ∈ F | x ∈ A} := by
     intro A hA
     obtain ⟨hA0, hA⟩ := mem_erase.mp hA
-    have hAU : ¬ Disjoint A U := fun hAU ↦
-      hA0 (disjoint_self.mp (hAU.mono_right (subset_biUnion_of_mem id (hmax A hA hAU))))
-    obtain ⟨x, hxA, hxU⟩ := not_disjoint_iff.mp hAU
+    obtain ⟨x, hxA, hxU⟩ := not_disjoint_iff.mp
+      (not_disjoint_biUnion_of_forall_disjoint_biUnion_mem hmax hA (nonempty_of_ne_empty hA0))
     exact mem_biUnion.mpr ⟨x, hxU, mem_filter.mpr ⟨hA, hxA⟩⟩
   have hlt : ∑ _x ∈ U, M < ∑ x ∈ U, #{A ∈ F | x ∈ A} := by
     refine lt_of_lt_of_le ?_ ((card_le_card hFU).trans card_biUnion_le)

@@ -14,9 +14,11 @@ import Mathlib.Order.Preorder.Finite
 # Maximal pairwise disjoint subfamilies of a finite family of finite sets
 
 A finite family of finite sets has a subfamily of pairwise disjoint members that is maximal:
-every member of the family that is disjoint from all members of the subfamily belongs to it.
-The union of such a subfamily meets every nonempty member of the family, which is how it is
-used in covering and pigeonhole arguments.
+every member of the family that is disjoint from all members of the subfamily belongs to it
+(`Finset.exists_subset_pairwiseDisjoint_forall_disjoint_biUnion_mem`). The union of such a
+subfamily meets every nonempty member of the family
+(`Finset.not_disjoint_biUnion_of_forall_disjoint_biUnion_mem`), which is how it is used in
+covering and pigeonhole arguments.
 -/
 
 public section
@@ -41,5 +43,14 @@ theorem exists_subset_pairwiseDisjoint_forall_disjoint_biUnion_mem (F : Finset (
   simp only [mem_filter, mem_powerset, coe_insert]
   refine ⟨insert_subset hA hD'.1, hD'.2.insert fun B hB _ ↦ ?_⟩
   exact hAD.mono_right (subset_biUnion_of_mem id hB)
+
+/-- The union of a maximal subfamily of pairwise disjoint members meets every nonempty member of
+the family: if every member of `F` that is disjoint from the union of `D` belongs to `D`, then no
+nonempty member of `F` is disjoint from the union of `D`. -/
+theorem not_disjoint_biUnion_of_forall_disjoint_biUnion_mem {F D : Finset (Finset β)}
+    (hD : ∀ A ∈ F, Disjoint A (D.biUnion id) → A ∈ D) {A : Finset β} (hA : A ∈ F)
+    (hA0 : A.Nonempty) : ¬Disjoint A (D.biUnion id) := fun hAD ↦
+  hA0.ne_empty <| (disjoint_self_iff_empty A).mp <|
+    hAD.mono_right (subset_biUnion_of_mem id (hD A hA hAD))
 
 end Finset
