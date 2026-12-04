@@ -30,6 +30,9 @@ trilinear estimate behind the Prodi–Serrin condition for the Navier–Stokes e
 
 ## Main declarations
 
+* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_hasWeakFDerivOn`: the
+  Gagliardo–Nirenberg inequality `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ` for `1 / q = 1 / 2 - θ / d` in
+  every dimension `d ≥ 2`.
 * `TauCeti.exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn`: the bound
   `∫ ‖u‖ ‖U‖ ‖v‖ ≤ C ‖v‖_p ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (1 + d / p)`.
 -/
@@ -46,6 +49,39 @@ namespace TauCeti
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [NormedAddCommGroup G]
+
+/-- **The Gagliardo–Nirenberg inequality for weak derivatives** in dimension `d ≥ 2`. For
+`0 ≤ θ ≤ 1` and `1 / q = 1 / 2 - θ / d`, there is a constant `C` such that every field `u ∈ L²`
+with values in a real inner product space and with a weak derivative `U ∈ L²` satisfies
+
+`‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ`,
+
+where `‖U‖₂` is the `L²` norm of the pointwise operator norm. This combines
+`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two` in
+dimension two with `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow` in
+dimension at least three. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_hasWeakFDerivOn
+    (hd : 2 ≤ finrank ℝ E) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {q : ℝ≥0}
+    (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ {u : E → F} {U : E → E →L[ℝ] F}, HasWeakFDerivOn volume ⊤ u U →
+      MemLp u 2 → MemLp U 2 →
+      eLpNorm u q volume ≤ C * eLpNorm u 2 volume ^ (1 - θ) * eLpNorm U 2 volume ^ θ := by
+  rcases hd.eq_or_lt with h2 | h3
+  · rcases eq_or_ne q 0 with rfl | hq0
+    · exact ⟨0, fun _ hu2 _ ↦ by simp [eLpNorm_exponent_zero hu2.aestronglyMeasurable]⟩
+    have h2q : 2 / (q : ℝ) = 1 - θ := by
+      rw [div_eq_mul_inv, hq, ← h2]
+      ring
+    have hq2 : (2 : ℝ≥0) ≤ q := by
+      have : 0 < (q : ℝ)⁻¹ := by positivity
+      rw [← NNReal.coe_le_coe, NNReal.coe_ofNat, ← div_le_one (by positivity), h2q]
+      linarith [hθ.1]
+    refine ⟨planarGagliardoNirenbergConst q, fun hu hu2 hU ↦ ?_⟩
+    have h := hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two h2.symm hq2 hu2 hU
+    rwa [h2q, sub_sub_cancel] at h
+  · refine ⟨sobolevConst (finrank ℝ E) 2 ^ θ, fun hu hu2 hU ↦ ?_⟩
+    rw [ENNReal.coe_rpow_of_nonneg _ hθ.1]
+    exact hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ hq hu2 hU
 
 /-- **Hölder and Gagliardo–Nirenberg** for fields with a weak derivative. Let `E` have
 dimension `d ≥ 2`, and let `d ≤ p ≤ ∞` with `2 < p`. There is a constant `C` such that every
@@ -75,24 +111,9 @@ theorem exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn (hd : 2
     rw [ENNReal.coe_toNNReal_eq_toReal, ← ENNReal.toReal_inv, inv_inv,
       ENNReal.toReal_sub_of_le hp2.le (by simp), ENNReal.toReal_inv, div_div_cancel_left₀ hd0]
     norm_num
-  -- The Gagliardo–Nirenberg inequality `‖u‖_r ≤ C ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ`.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ {u : E → F} {U : E → E →L[ℝ] F}, HasWeakFDerivOn volume ⊤ u U →
-      MemLp u 2 → MemLp U 2 →
-      eLpNorm u r volume ≤ C * eLpNorm u 2 volume ^ (1 - θ) * eLpNorm U 2 volume ^ θ := by
-    rcases hd.eq_or_lt with h2 | h3
-    · have h2r : 2 / (r.toNNReal : ℝ) = 1 - θ := by
-        rw [div_eq_mul_inv, hrinv, ← h2]
-        ring
-      have hr2 : (2 : ℝ≥0) ≤ r.toNNReal := by
-        have h : (2 : ℝ≥0∞) ≤ r := ENNReal.inv_le_inv.1 (by rw [inv_inv]; exact tsub_le_self)
-        simpa [ENNReal.toNNReal_ofNat] using ENNReal.toNNReal_mono hr h
-      refine ⟨planarGagliardoNirenbergConst r.toNNReal, fun hu hu2 hU ↦ ?_⟩
-      have h := hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two h2.symm hr2 hu2
-        hU
-      rwa [ENNReal.coe_toNNReal hr, h2r, sub_sub_cancel] at h
-    · refine ⟨sobolevConst d 2 ^ θ, fun hu hu2 hU ↦ ?_⟩
-      have h := hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ hrinv hu2 hU
-      rwa [ENNReal.coe_toNNReal hr, ← ENNReal.coe_rpow_of_nonneg _ hθ.1] at h
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_hasWeakFDerivOn
+    (F := F) hd hθ hrinv
+  rw [ENNReal.coe_toNNReal hr] at hC
   refine ⟨C, fun {u U v} hu hu2 hU hv ↦ ?_⟩
   calc ∫⁻ x, ‖u x‖ₑ * (‖U x‖ₑ * ‖v x‖ₑ)
       ≤ eLpNorm u r volume * (eLpNorm U 2 volume * eLpNorm v p volume) :=
