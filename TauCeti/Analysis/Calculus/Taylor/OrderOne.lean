@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -98,20 +98,18 @@ theorem eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt {a b c : ℝ �
     (hc : ContinuousOn c (uIcc t₀ t)) :
     a t = a t₀ + (t - t₀) • b t₀ + ∫ r in t₀..t, (t - r) • c r := by
   have ht₀ : t₀ ∈ uIcc t₀ t := left_mem_uIcc
-  -- A function with zero derivative within `[t₀, t]` is constant there.
-  have hconst {f : ℝ → X} (hf : ∀ τ ∈ uIcc t₀ t, HasDerivWithinAt f 0 (uIcc t₀ t) τ) {τ : ℝ}
-      (hτ : τ ∈ uIcc t₀ t) : f τ = f t₀ := by
-    simpa [sub_eq_zero] using Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hf
-      (fun _ _ ↦ norm_zero.le) (convex_uIcc t₀ t) ht₀ hτ
-  -- So `b` is the primitive `σ ↦ b t₀ + ∫_{t₀}^σ c r dr` of `c` on `[t₀, t]`.
+  -- A function with zero derivative within `[t₀, t]` is constant there, so `b` is the primitive
+  -- `σ ↦ b t₀ + ∫_{t₀}^σ c r dr` of `c` on `[t₀, t]`.
   have hbc (σ : ℝ) (hσ : σ ∈ uIcc t₀ t) : b σ = b t₀ + ∫ r in t₀..σ, c r := by
-    have h := hconst (f := fun σ ↦ b σ - ∫ r in t₀..σ, c r) (fun τ hτ ↦ by
-      have hd := (hb τ hτ).sub (hasDerivWithinAt_integral hc ht₀ hτ)
-      rwa [sub_self] at hd) hσ
+    have h := isPreconnected_uIcc.eq_of_hasDerivWithinAt_zero
+      (f := fun σ ↦ b σ - ∫ r in t₀..σ, c r) (fun τ hτ ↦ by
+        have hd := (hb τ hτ).sub (hasDerivWithinAt_integral hc ht₀ hτ)
+        rwa [sub_self] at hd) hσ ht₀
     simpa [sub_eq_iff_eq_add] using h
   -- And the difference of the two sides of the formula has zero derivative on `[t₀, t]`.
-  have h := hconst (f := fun σ ↦ a σ - ((σ - t₀) • b t₀ + ∫ r in t₀..σ, (σ - r) • c r))
-    (fun σ hσ ↦ ?_) right_mem_uIcc
+  have h := isPreconnected_uIcc.eq_of_hasDerivWithinAt_zero
+    (f := fun σ ↦ a σ - ((σ - t₀) • b t₀ + ∫ r in t₀..σ, (σ - r) • c r))
+    (fun σ hσ ↦ ?_) right_mem_uIcc ht₀
   · simpa [sub_eq_iff_eq_add, add_assoc] using h
   have hd := (ha σ hσ).sub ((((hasDerivWithinAt_id σ _).sub_const t₀).smul_const (b t₀)).add
     (hasDerivWithinAt_integral_sub_smul hc ht₀ hσ))
