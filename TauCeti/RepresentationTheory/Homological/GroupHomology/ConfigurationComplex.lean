@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.Data.Fin.Tuple.Embedding
 public import Mathlib.GroupTheory.GroupAction.Embedding
-public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.RepresentationTheory.Augmentation.Basic
-public import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.RepresentationTheory.Rep.HomologicalComplex
+import TauCeti.Algebra.Homology.Augment
 
 /-!
 # The complex of ordered configurations
@@ -61,12 +58,23 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
 * `TauCeti.configurationDifferential_single`: the differential on an injective word.
 * `TauCeti.exact_configurationDifferential`: the alternating sums of faces are exact at
   `k[Fin (n + 1) ↪ X]` when `n + 1 < |X|`.
+* `TauCeti.isZero_configurationComplex_X`, `TauCeti.isZero_augmentedConfigurationComplex_X`: the
+  term in degree `n` vanishes when `|X| < n + 1`, respectively `|X| < n`, since there are no
+  injective words of that length.
 * `TauCeti.augmentedConfigurationComplex_exactAt`: the augmented complex is exact in every degree
   `n < |X|`.
 * `TauCeti.configurationComplex.quasiIso_εToSingle₀`: for infinite `X`, the augmentation is a
   quasi-isomorphism.
 * `TauCeti.configurationComplex.map_comp_εToSingle₀`: the chain maps induced by equivariant
   injections commute with the augmentations.
+
+## Implementation notes
+
+The two complexes are not exposed. Their terms and differentials are given by the `@[simp]`
+lemmas `TauCeti.configurationComplex_X`, `TauCeti.configurationComplex_d`,
+`TauCeti.augmentedConfigurationComplex_X_zero`, `TauCeti.augmentedConfigurationComplex_X_succ`,
+`TauCeti.augmentedConfigurationComplex_d_one_zero` and
+`TauCeti.augmentedConfigurationComplex_d_succ_succ`, with `eqToHom` along the equalities of terms.
 
 ## References
 
@@ -157,6 +165,15 @@ def configurationDifferential (n : ℕ) :
     ((configurationFace G X i).toRepRes (φ := MonoidHom.id G) :
       Rep.ofMulAction k G (Fin (n + 1) ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ X))
 
+/-- The differential is the alternating sum of the maps of permutation representations induced by
+the faces. -/
+theorem configurationDifferential_def (n : ℕ) :
+    configurationDifferential k G X n =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
+        ((configurationFace G X i).toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G (Fin (n + 1) ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ X)) :=
+  (rfl)
+
 variable {k G X}
 
 -- `simp` reduces the carriers of the `abbrev` `Rep.ofMulAction` in implicit type arguments before
@@ -189,7 +206,7 @@ theorem configurationDifferential_comp_configurationDifferential (n : ℕ) :
 /-- The complex of ordered configurations of `X`, a chain complex of `k`-linear representations
 of `G`: its term in degree `n` is the permutation representation on the injective words
 `Fin (n + 1) ↪ X`, and its differential is the alternating sum of the faces. -/
-@[expose] def configurationComplex : ChainComplex (Rep k G) ℕ :=
+def configurationComplex : ChainComplex (Rep k G) ℕ :=
   ChainComplex.of (fun n ↦ Rep.ofMulAction k G (Fin (n + 1) ↪ X))
     (fun n ↦ configurationDifferential k G X (n + 1))
     fun n ↦ configurationDifferential_comp_configurationDifferential k G X (n + 1)
@@ -203,8 +220,30 @@ theorem configurationComplex_X (n : ℕ) :
 /-- The differential out of degree `n + 1` is the alternating sum of the faces. -/
 @[simp]
 theorem configurationComplex_d (n : ℕ) :
-    (configurationComplex k G X).d (n + 1) n = configurationDifferential k G X (n + 1) := by
-  simp [configurationComplex]
+    (configurationComplex k G X).d (n + 1) n =
+      eqToHom (configurationComplex_X k G X (n + 1)) ≫ configurationDifferential k G X (n + 1) ≫
+        eqToHom (configurationComplex_X k G X n).symm := by
+  -- `configurationComplex` is `ChainComplex.of` of the permutation representations and the
+  -- alternating sums of faces, so both `eqToHom`s are identities
+  exact (ChainComplex.of_d (fun n ↦ Rep.ofMulAction k G (Fin (n + 1) ↪ X))
+    (fun n ↦ configurationDifferential k G X (n + 1)) n).trans
+      ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+variable {k G X} in
+/-- The permutation representation on the injective words of length `n` vanishes when `X` has
+fewer than `n` points. -/
+private theorem isZero_ofMulAction_embedding {n : ℕ} (hn : ENat.card X < n) :
+    Limits.IsZero (Rep.ofMulAction k G (Fin n ↪ X)) := by
+  have : IsEmpty (Fin n ↪ X) :=
+    ⟨fun e ↦ (ENat.card_le_card_of_injective e.injective).not_gt (by simpa using hn)⟩
+  rw [Rep.isZero_iff]
+  exact ⟨fun a b ↦ MonoidAlgebra.ext (Subsingleton.elim _ _)⟩
+
+/-- The term in degree `n` vanishes when `X` has fewer than `n + 1` points. -/
+theorem isZero_configurationComplex_X {n : ℕ} (hn : ENat.card X < n + 1) :
+    Limits.IsZero ((configurationComplex k G X).X n) := by
+  rw [configurationComplex_X]
+  exact isZero_ofMulAction_embedding (by exact_mod_cast hn)
 
 variable {G X} {Y Z : Type w} [MulAction G Y] [MulAction G Z]
 
@@ -234,6 +273,7 @@ theorem configurationMap_id (n : ℕ) :
     exact congrArg (single · 1) (Function.Embedding.ext fun c ↦ by simp)
 
 /-- A composite of equivariant injections induces the composite of the induced maps. -/
+@[simp]
 theorem configurationMap_comp (n : ℕ) (g : Y →[G] Z) (hg : Function.Injective g) (f : X →[G] Y)
     (hf : Function.Injective f) :
     configurationMap k n (g.comp f) (hg.comp hf) =
@@ -260,15 +300,17 @@ theorem configurationMap_comp_configurationDifferential (n : ℕ) (f : X →[G] 
 configurations, sending a word `[x]` to `[f ∘ x]`. -/
 def configurationComplex.map (f : X →[G] Y) (hf : Function.Injective f) :
     configurationComplex k G X ⟶ configurationComplex k G Y :=
-  ChainComplex.ofHom (fun n ↦ configurationMap k (n + 1) f hf) fun n ↦ by
-    rw [configurationComplex_d, configurationComplex_d]
-    exact configurationMap_comp_configurationDifferential k (n + 1) f hf
+  ChainComplex.ofHom (fun n ↦ eqToHom (configurationComplex_X k G X n) ≫
+      configurationMap k (n + 1) f hf ≫ eqToHom (configurationComplex_X k G Y n).symm)
+    fun n ↦ by simp [configurationMap_comp_configurationDifferential_assoc]
 
 /-- In degree `n`, the chain map induced by an equivariant injection is the map of the words of
 length `n + 1`. -/
 @[simp]
 theorem configurationComplex.map_f (f : X →[G] Y) (hf : Function.Injective f) (n : ℕ) :
-    (configurationComplex.map k f hf).f n = configurationMap k (n + 1) f hf :=
+    (configurationComplex.map k f hf).f n =
+      eqToHom (configurationComplex_X k G X n) ≫ configurationMap k (n + 1) f hf ≫
+        eqToHom (configurationComplex_X k G Y n).symm :=
   (rfl)
 
 /-- The identity induces the identity chain map. -/
@@ -276,20 +318,16 @@ theorem configurationComplex.map_f (f : X →[G] Y) (hf : Function.Injective f) 
 theorem configurationComplex.map_id :
     configurationComplex.map k (MulActionHom.id G) Function.injective_id =
       𝟙 (configurationComplex k G X) :=
-  HomologicalComplex.hom_ext _ _ fun n ↦ by
-    rw [configurationComplex.map_f, HomologicalComplex.id_f]
-    exact configurationMap_id k (n + 1)
+  HomologicalComplex.hom_ext _ _ fun n ↦ by simp
 
 /-- The chain map induced by a composite of equivariant injections is the composite of the
 induced chain maps. -/
+@[simp]
 theorem configurationComplex.map_comp (g : Y →[G] Z) (hg : Function.Injective g)
     (f : X →[G] Y) (hf : Function.Injective f) :
     configurationComplex.map k (g.comp f) (hg.comp hf) =
       configurationComplex.map k f hf ≫ configurationComplex.map k g hg :=
-  HomologicalComplex.hom_ext _ _ fun n ↦ by
-    rw [configurationComplex.map_f, HomologicalComplex.comp_f, configurationComplex.map_f,
-      configurationComplex.map_f]
-    exact configurationMap_comp k (n + 1) g hg f hf
+  HomologicalComplex.hom_ext _ _ fun n ↦ by simp [hf, hg]
 
 end Complex
 
@@ -477,45 +515,64 @@ theorem configurationDifferential_comp_permutationAugmentation :
 
 /-- The augmentation `C_0(X) ⟶ k`, sending every point to `1`, vanishes on the boundaries. -/
 theorem configurationComplex_d_comp_permutationAugmentation :
-    (configurationComplex k G X).d 1 0 ≫ permutationAugmentation k G (Fin 1 ↪ X) = 0 := by
+    (configurationComplex k G X).d 1 0 ≫ eqToHom (configurationComplex_X k G X 0) ≫
+      permutationAugmentation k G (Fin 1 ↪ X) = 0 := by
   rw [configurationComplex_d]
-  exact configurationDifferential_comp_permutationAugmentation k G X
+  simp
 
 /-- The augmented complex of ordered configurations: the trivial representation `k` in degree
 `0`, the permutation representation on the words of length `n` in degree `n ≥ 1`, and the
 augmentation `TauCeti.permutationAugmentation`, sending every point to `1`, as the differential
 out of degree `1`. -/
-abbrev augmentedConfigurationComplex : ChainComplex (Rep k G) ℕ :=
-  (configurationComplex k G X).augment (permutationAugmentation k G (Fin 1 ↪ X))
+def augmentedConfigurationComplex : ChainComplex (Rep k G) ℕ :=
+  (configurationComplex k G X).augment
+    (eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X))
     (configurationComplex_d_comp_permutationAugmentation k G X)
 
-/-- In degree `1`, exactness of the augmented complex is exactness at `k[Fin 1 ↪ X]` of the
-alternating sum of faces and the augmentation. -/
-private theorem augmentedConfigurationComplex_exactAt_one_iff :
-    (augmentedConfigurationComplex k G X).ExactAt 1 ↔
-      Function.Exact (configurationDifferential k G X 1).hom
-        (permutationAugmentation k G (Fin 1 ↪ X)).hom := by
-  have w := configurationComplex_d_comp_permutationAugmentation k G X
-  rw [HomologicalComplex.rep_exactAt_iff_function_exact _ 2 1 0 (by simp) (by simp),
-    ChainComplex.augment_d_succ_succ _ _ w 1 0, ChainComplex.augment_d_one_zero _ _ w,
-    configurationComplex_d]
-  -- the terms of the two sides agree by `ChainComplex.augment_X_succ` and
-  -- `configurationComplex_X`, which hold by `rfl`
-  exact Iff.rfl
+/-- The term in degree `0` is the trivial representation `k`. -/
+@[simp]
+theorem augmentedConfigurationComplex_X_zero :
+    (augmentedConfigurationComplex k G X).X 0 = Rep.trivial k G k :=
+  (rfl)
 
-/-- Above degree `1`, the augmented complex is exact in degree `n + 2` exactly when the complex of
-ordered configurations is exact in degree `n + 1`. -/
-private theorem augmentedConfigurationComplex_exactAt_add_two_iff {n : ℕ} :
-    (augmentedConfigurationComplex k G X).ExactAt (n + 2) ↔
-      (configurationComplex k G X).ExactAt (n + 1) := by
-  have w := configurationComplex_d_comp_permutationAugmentation k G X
-  rw [HomologicalComplex.rep_exactAt_iff_function_exact _ (n + 3) (n + 2) (n + 1) (by simp)
-      (by simp),
-    HomologicalComplex.rep_exactAt_iff_function_exact _ (n + 2) (n + 1) n (by simp) (by simp),
-    ChainComplex.augment_d_succ_succ _ _ w (n + 2) (n + 1),
-    ChainComplex.augment_d_succ_succ _ _ w (n + 1) n]
-  -- the terms of the two sides agree by `ChainComplex.augment_X_succ`, which holds by `rfl`
-  exact Iff.rfl
+/-- The term in degree `n + 1` is the permutation representation on the words of length
+`n + 1`. -/
+@[simp]
+theorem augmentedConfigurationComplex_X_succ (n : ℕ) :
+    (augmentedConfigurationComplex k G X).X (n + 1) = Rep.ofMulAction k G (Fin (n + 1) ↪ X) :=
+  (rfl)
+
+/-- The differential out of degree `1` is the augmentation. -/
+@[simp]
+theorem augmentedConfigurationComplex_d_one_zero :
+    (augmentedConfigurationComplex k G X).d 1 0 =
+      eqToHom (augmentedConfigurationComplex_X_succ k G X 0) ≫
+        permutationAugmentation k G (Fin 1 ↪ X) ≫
+          eqToHom (augmentedConfigurationComplex_X_zero k G X).symm := by
+  rw [← Category.assoc]
+  -- the differential out of degree `1` is the augmentation by definition, and the `eqToHom`s
+  -- are identities
+  exact (Category.comp_id _).symm
+
+/-- Above degree `1`, the differential is the alternating sum of the faces. -/
+@[simp]
+theorem augmentedConfigurationComplex_d_succ_succ (n : ℕ) :
+    (augmentedConfigurationComplex k G X).d (n + 2) (n + 1) =
+      eqToHom (augmentedConfigurationComplex_X_succ k G X (n + 1)) ≫
+        configurationDifferential k G X (n + 1) ≫
+          eqToHom (augmentedConfigurationComplex_X_succ k G X n).symm :=
+  -- above degree `1`, the terms and differentials are those of the complex of ordered
+  -- configurations, shifted up by one degree, by definition
+  (ChainComplex.augment_d_succ_succ _ _ _ (n + 1) n).trans (configurationComplex_d k G X n)
+
+/-- The term in degree `n` vanishes when `X` has fewer than `n` points. -/
+theorem isZero_augmentedConfigurationComplex_X {n : ℕ} (hn : ENat.card X < n) :
+    Limits.IsZero ((augmentedConfigurationComplex k G X).X n) := by
+  cases n with
+  | zero => simp at hn
+  | succ n =>
+    rw [augmentedConfigurationComplex_X_succ]
+    exact isZero_ofMulAction_embedding hn
 
 variable {k G X} in
 /-- On words of length `1`, the alternating sum of faces is the augmentation, valued in the
@@ -545,22 +602,23 @@ theorem augmentedConfigurationComplex_exactAt {n : ℕ} (hn : (n : ℕ∞) < ENa
   match n with
   | 0 =>
     have : Nonempty X := (ENat.card_pos_iff_nonempty X).1 (by simpa using hn)
-    rw [HomologicalComplex.exactAt_iff' _ 1 0 0 (by simp) (by simp),
-      ShortComplex.exact_iff_epi _ (by simp)]
-    simp only [HomologicalComplex.shortComplexFunctor'_obj_f]
-    rw [ChainComplex.augment_d_one_zero _ _
-      (configurationComplex_d_comp_permutationAugmentation k G X)]
-    -- the source, the term in degree `1`, is `Rep.ofMulAction k G (Fin 1 ↪ X)` by
-    -- `ChainComplex.augment_X_succ` and `configurationComplex_X`, which hold by `rfl`
-    exact epi_permutationAugmentation k G X
+    have := epi_permutationAugmentation k G X
+    refine (ChainComplex.augment_exactAt_zero_iff _ _ _).2 ?_
+    infer_instance
   | 1 =>
     have h := exact_configurationDifferential k G X (n := 0) (by simpa using hn)
+    refine (ChainComplex.augment_exactAt_one_iff _ _ _).2 <|
+      (ShortComplex.exact_iff_of_iso (S₂ := ShortComplex.mk _ _
+        (configurationDifferential_comp_permutationAugmentation k G X)) ?_).2 <|
+      (Rep.exact_iff_function_exact _).2 fun c ↦ ?_
+    · exact ShortComplex.isoMk (eqToIso (configurationComplex_X k G X 1))
+        (eqToIso (configurationComplex_X k G X 0)) (Iso.refl _)
+        (by dsimp only; rw [configurationComplex_d]; simp) (by simp)
     -- exactness at `k[Fin 1 ↪ X]`, with the augmentation in place of the differential to `k[∅]`
-    exact (augmentedConfigurationComplex_exactAt_one_iff k G X).2 fun c ↦
-      (by rw [configurationDifferential_zero_hom, single_eq_zero] :
-        (configurationDifferential k G X 0).hom c = 0 ↔ _).symm.trans (h c)
+    exact (by rw [configurationDifferential_zero_hom, single_eq_zero] :
+      (configurationDifferential k G X 0).hom c = 0 ↔ _).symm.trans (h c)
   | n + 2 =>
-    exact (augmentedConfigurationComplex_exactAt_add_two_iff k G X).2
+    exact (ChainComplex.augment_exactAt_add_two_iff _ _ _ n).2
       (configurationComplex_exactAt k G X (by exact_mod_cast hn))
 
 /-- For infinite `X`, the augmented complex of ordered configurations is acyclic. -/
@@ -573,13 +631,14 @@ representation `k` placed in degree `0`. -/
 def configurationComplex.εToSingle₀ :
     configurationComplex k G X ⟶ (ChainComplex.single₀ (Rep k G)).obj (Rep.trivial k G k) :=
   (ChainComplex.toSingle₀Equiv _ _).symm
-    ⟨permutationAugmentation k G (Fin 1 ↪ X),
+    ⟨eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X),
       configurationComplex_d_comp_permutationAugmentation k G X⟩
 
 /-- In degree `0`, the augmentation chain map is the augmentation `k[Fin 1 ↪ X] ⟶ k`. -/
 @[simp]
 theorem configurationComplex.εToSingle₀_f_zero :
-    (configurationComplex.εToSingle₀ k G X).f 0 = permutationAugmentation k G (Fin 1 ↪ X) :=
+    (configurationComplex.εToSingle₀ k G X).f 0 =
+      eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X) :=
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
 
 /-- **The complex of ordered configurations of an infinite set resolves `k`.** For infinite `X`,
@@ -587,19 +646,11 @@ the augmentation is a quasi-isomorphism from the complex of ordered configuratio
 in degree `0` (Weibel, K-book, Lemma VI.5.5.1). -/
 instance configurationComplex.quasiIso_εToSingle₀ [Infinite X] :
     QuasiIso (configurationComplex.εToSingle₀ k G X) := by
-  -- stated at the term in degree `0`, where the instance is searched for below; that term is
-  -- `Rep.ofMulAction k G (Fin 1 ↪ X)` by `configurationComplex_X`, which holds by `rfl`
-  have : Epi (X := (configurationComplex k G X).X 0) (permutationAugmentation k G (Fin 1 ↪ X)) :=
-    epi_permutationAugmentation k G X
-  have h₀ : (ShortComplex.mk _ _
-      (configurationComplex_d_comp_permutationAugmentation k G X)).Exact :=
-    ChainComplex.of_exact_d_one_zero _ _
-      (fun n ↦ configurationDifferential_comp_configurationDifferential k G X (n + 1)) _
-      (configurationDifferential_comp_permutationAugmentation k G X)
-      ((Rep.exact_iff_function_exact _).2 ((augmentedConfigurationComplex_exactAt_one_iff k G X).1
-        (augmentedConfigurationComplex_acyclic k G X 1)))
-  exact ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _ h₀ fun n ↦
-    configurationComplex_exactAt k G X (by
+  have := epi_permutationAugmentation k G X
+  exact ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _
+    ((ChainComplex.augment_exactAt_one_iff _ _ _).1
+      (augmentedConfigurationComplex_acyclic k G X 1))
+    fun n ↦ configurationComplex_exactAt k G X (by
       rw [ENat.card_eq_top_of_infinite]
       exact_mod_cast ENat.natCast_lt_top (n + 2))
 
@@ -621,10 +672,7 @@ theorem configurationMap_comp_permutationAugmentation (f : X →[G] Y)
 theorem configurationComplex.map_comp_εToSingle₀ (f : X →[G] Y) (hf : Function.Injective f) :
     configurationComplex.map k f hf ≫ configurationComplex.εToSingle₀ k G Y =
       configurationComplex.εToSingle₀ k G X :=
-  HomologicalComplex.to_single_hom_ext <| by
-    rw [HomologicalComplex.comp_f, configurationComplex.εToSingle₀_f_zero,
-      configurationComplex.εToSingle₀_f_zero, configurationComplex.map_f]
-    exact configurationMap_comp_permutationAugmentation f hf
+  HomologicalComplex.to_single_hom_ext <| by simp
 
 end Augmentation
 
