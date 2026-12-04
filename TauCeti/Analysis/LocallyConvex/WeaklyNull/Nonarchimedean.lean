@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Topology.MetricSpace.SphericallyComplete
 import Mathlib.Analysis.Normed.Group.Ultra
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Analysis.LocallyConvex.HahnBanach.Nonarchimedean
 
 /-!
@@ -108,53 +106,6 @@ private theorem eventually_le_apply_sub (hq : IsNonarchimedean q) (hqc : Continu
   have hvn : q (v n) ≤ max (q (v n - z)) (q z) := by simpa using hq (v n - z) z
   exact lt_irrefl _ (hvn.trans_lt (max_lt hlt hzlt))
 
-/-- A `q`-orthogonal family `v` on `A` whose terms have seminorm at least `c > 0` admits a
-continuous functional equal to `1` at every term. -/
-private theorem exists_strongDual_apply_eq_one (hq : IsNonarchimedean q) (hqc : Continuous q)
-    {v : ℕ → V} {A : Set ℕ} (hA : q.IsOrthogonalOn v A) {c : ℝ} (hc : 0 < c)
-    (hcA : ∀ j ∈ A, c ≤ q (v j)) {j₀ : ℕ} (hj₀ : j₀ ∈ A) :
-    ∃ ℓ : StrongDual K V, ∀ j ∈ A, ℓ (v j) = 1 := by
-  -- Separate `v j₀` from the span of the differences `v j - v j₀`.
-  have hdist (u : V) (hu : u ∈ span K ((fun j ↦ v j - v j₀) '' A)) : c ≤ q (u - v j₀) := by
-    obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination K).1 hu
-    let s : K := l.sum fun _ a ↦ a
-    let m := l - Finsupp.single j₀ (1 + s)
-    have hm : m ∈ Finsupp.supported K K A :=
-      sub_mem hl (Finsupp.single_mem_supported K _ hj₀)
-    have hlc : Finsupp.linearCombination K (fun j ↦ v j - v j₀) l - v j₀ =
-        Finsupp.linearCombination K v m := by
-      have h : Finsupp.linearCombination K (fun j ↦ v j - v j₀) l =
-          Finsupp.linearCombination K v l - s • v j₀ := by
-        simp only [Finsupp.linearCombination_apply, smul_sub, Finset.sum_sub_distrib, s,
-          Finsupp.sum, Finset.sum_smul]
-      rw [h, map_sub, Finsupp.linearCombination_single, add_smul, one_smul]
-      abel
-    -- The coefficients of `m` sum to `-1`, so one of them has norm at least `1`.
-    have hsum : ∑ i ∈ m.support, m i = -1 := by
-      have h : m.sum (fun _ a ↦ a) = -1 := by
-        simp only [m, s]
-        rw [Finsupp.sum_sub_index (fun _ _ _ ↦ rfl), Finsupp.sum_single_index rfl]
-        ring
-      rwa [Finsupp.sum] at h
-    have hne : m.support.Nonempty := by
-      rw [← Finset.ne_empty_iff_nonempty]
-      intro h
-      rw [h, Finset.sum_empty] at hsum
-      exact zero_ne_one (neg_eq_zero.1 hsum.symm).symm
-    obtain ⟨i, hi, hle⟩ :=
-      (IsUltrametricDist.isNonarchimedean_norm (R := K)).finset_image_add_of_nonempty
-        (fun i ↦ m i) hne
-    rw [hsum, norm_neg, norm_one] at hle
-    rw [hlc]
-    calc c ≤ q (v i) := hcA i ((Finsupp.mem_supported _ _).1 hm (Finset.mem_coe.2 hi))
-      _ ≤ ‖m i‖ * q (v i) := le_mul_of_one_le_left (apply_nonneg q _) hle
-      _ ≤ q (Finsupp.linearCombination K v m) := isOrthogonalOn_def.1 hA m hm i
-  obtain ⟨ℓ, hℓU, hℓ1, -⟩ :=
-    exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean _ hq hqc hc hdist
-  refine ⟨ℓ, fun j hj ↦ ?_⟩
-  have h := hℓU _ (subset_span ⟨j, hj, rfl⟩)
-  rwa [map_sub, hℓ1, sub_eq_zero] at h
-
 /-- **Gliding hump.** If `c ≤ q (v n)` for infinitely many terms of a weakly null sequence, then
 some unbounded set `A` of such indices carries a `q`-orthogonal family. -/
 private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Continuous q)
@@ -175,10 +126,7 @@ private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Con
   have hS (k : ℕ) : S (k + 1) = insert (g (S k) k) (S k) := rfl
   have hgood (k : ℕ) : Good (S k) := by
     induction k with
-    | zero =>
-      refine ⟨isOrthogonalOn_def.2 fun l hl i ↦ ?_, by simp [S]⟩
-      have hl0 : l = 0 := by simpa [S] using hl
-      simp [hl0]
+    | zero => exact ⟨by simp [S], by simp [S]⟩
     | succ k ih =>
       obtain ⟨-, hck, horth⟩ := hg _ ih k
       rw [hS]
@@ -192,14 +140,12 @@ private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Con
       rw [hS, Finset.coe_insert]
       exact subset_insert _ _
   refine ⟨⋃ k, (S k : Set ℕ), fun N ↦ ⟨g (S N) N, mem_iUnion.2 ⟨N + 1, ?_⟩,
-    (hg _ (hgood N) N).1⟩, fun j hj ↦ ?_, isOrthogonalOn_def.2 fun l hl i ↦ ?_⟩
+    (hg _ (hgood N) N).1⟩, fun j hj ↦ ?_,
+    isOrthogonalOn_iUnion_of_directed hmono.directed_le fun k ↦ (hgood k).1⟩
   · rw [hS, Finset.coe_insert]
     exact mem_insert _ _
   · obtain ⟨k, hk⟩ := mem_iUnion.1 hj
     exact (hgood k).2 j hk
-  · obtain ⟨k, hk⟩ := hmono.directed_le.exists_mem_subset_of_finset_subset_biUnion
-      ((Finsupp.mem_supported _ _).1 hl)
-    exact isOrthogonalOn_def.1 (hgood k).1 l ((Finsupp.mem_supported _ _).2 hk) i
 
 /-- **Nonarchimedean Schur property**, seminorm form: over a spherically complete field, a
 continuous nonarchimedean seminorm tends to `0` along every weakly null sequence. -/
@@ -214,8 +160,7 @@ theorem tendsto_zero_of_forall_tendsto_strongDual_of_isNonarchimedean (q : Semin
     by_contra! hlt
     exact hn (hball (by simpa [abs_of_nonneg (apply_nonneg q _)] using hlt))
   obtain ⟨A, hAunb, hcA, hA⟩ := exists_orthogonal_unbounded hq_na hq_cont hv hc hfreq'
-  obtain ⟨j₀, hj₀, -⟩ := hAunb 0
-  obtain ⟨ℓ, hℓ⟩ := exists_strongDual_apply_eq_one hq_na hq_cont hA hc hcA hj₀
+  obtain ⟨ℓ, hℓ⟩ := hA.exists_strongDual_apply_eq_one_of_isNonarchimedean hq_na hq_cont hc hcA
   have hsmall : ∀ᶠ n in atTop, ‖ℓ (v n)‖ < 1 := by
     have h := (hv ℓ).norm
     rw [norm_zero] at h

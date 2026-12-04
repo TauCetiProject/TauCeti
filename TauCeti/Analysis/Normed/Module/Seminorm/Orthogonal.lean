@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.LinearAlgebra.Finsupp.Supported
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Orthogonal families for a nonarchimedean seminorm
@@ -22,6 +23,9 @@ orthogonal.
 
 * `Seminorm.IsOrthogonalOn`: orthogonality of a family on a set of indices for a seminorm.
 * `Seminorm.isOrthogonalOn_def`: the defining lower bound for finite linear combinations.
+* `Seminorm.isOrthogonalOn_empty`, `Seminorm.IsOrthogonalOn.mono`,
+  `Seminorm.isOrthogonalOn_iUnion_of_directed`: orthogonality on the empty set, on subsets, and
+  on directed unions.
 * `Seminorm.max_le_apply_smul_add_of_isNonarchimedean`: the one-step orthogonality inequality.
 * `Seminorm.IsOrthogonalOn.insert`: adjoining a vector orthogonal to the span keeps a family
   orthogonal.
@@ -55,6 +59,32 @@ theorem isOrthogonalOn_def {q : Seminorm K V} {v : ι → V} {A : Set ι} :
     q.IsOrthogonalOn v A ↔
       ∀ l ∈ Finsupp.supported K K A, ∀ i, ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l) :=
   Iff.rfl
+
+variable {q : Seminorm K V} {v : ι → V}
+
+/-- Every family is orthogonal on the empty set of indices. -/
+@[simp]
+theorem isOrthogonalOn_empty : q.IsOrthogonalOn v ∅ := fun l hl i ↦ by
+  rw [Finsupp.supported_empty, Submodule.mem_bot] at hl
+  simp [hl]
+
+/-- Orthogonality on `A` restricts to orthogonality on every subset of `A`. -/
+theorem IsOrthogonalOn.mono {A B : Set ι} (hA : q.IsOrthogonalOn v A) (hBA : B ⊆ A) :
+    q.IsOrthogonalOn v B :=
+  fun l hl ↦ hA l (Finsupp.supported_mono hBA hl)
+
+/-- A family orthogonal on each member of a directed family of index sets is orthogonal on their
+union. -/
+theorem isOrthogonalOn_iUnion_of_directed {κ : Type*} {A : κ → Set ι}
+    (hdir : Directed (· ⊆ ·) A) (hA : ∀ k, q.IsOrthogonalOn v (A k)) :
+    q.IsOrthogonalOn v (⋃ k, A k) := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · rw [Set.iUnion_of_empty]
+    exact isOrthogonalOn_empty
+  refine fun l hl ↦ ?_
+  obtain ⟨k, hk⟩ := hdir.exists_mem_subset_of_finset_subset_biUnion
+    ((Finsupp.mem_supported _ _).1 hl)
+  exact hA k l ((Finsupp.mem_supported _ _).2 hk)
 
 end Definition
 

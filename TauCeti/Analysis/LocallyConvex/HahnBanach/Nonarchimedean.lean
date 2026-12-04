@@ -10,6 +10,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Normed.Module.Seminorm.Orthogonal
 public import TauCeti.Topology.MetricSpace.SphericallyComplete
+import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.LinearAlgebra.LinearPMap
 import TauCeti.Analysis.Normed.Module.Seminorm.Nonarchimedean
 
@@ -40,6 +41,8 @@ subspace closures, and separate points in every `T₀` space.
   separation of a vector from a submodule with respect to a continuous nonarchimedean seminorm.
 * `Seminorm.IsOrthogonalOn.exists_strongDual_coordinate_of_isNonarchimedean`: coordinate
   functionals of an orthogonal family for a continuous nonarchimedean seminorm.
+* `Seminorm.IsOrthogonalOn.exists_strongDual_apply_eq_one_of_isNonarchimedean`: a continuous
+  linear functional equal to `1` on an orthogonal family bounded below by a positive constant.
 * `WithSeminorms.exists_extension_of_isNonarchimedean`: continuous extension of a linear map from
   a subspace of a nonarchimedean locally convex space into a spherically complete ultrapseudometric
   space.
@@ -245,6 +248,55 @@ theorem exists_strongDual_coordinate_of_isNonarchimedean {v : ι → V} {T : Set
   refine ⟨ℓ, fun i hi hij ↦ hℓU _ (subset_span ⟨i, ⟨hi, hij⟩, rfl⟩), hℓ1, fun x ↦ ?_⟩
   rw [mul_comm]
   exact (le_inv_mul_iff₀ hpos).1 (hℓq x)
+
+/-- A `q`-orthogonal family `v` on `A` whose terms have seminorm at least `c > 0`, for a continuous
+nonarchimedean seminorm `q`, admits a continuous linear functional equal to `1` at every term. -/
+theorem exists_strongDual_apply_eq_one_of_isNonarchimedean {v : ι → V} {A : Set ι}
+    (hA : q.IsOrthogonalOn v A) (hq : IsNonarchimedean q) (hqc : Continuous q) {c : ℝ}
+    (hc : 0 < c) (hcA : ∀ j ∈ A, c ≤ q (v j)) :
+    ∃ ℓ : StrongDual K V, ∀ j ∈ A, ℓ (v j) = 1 := by
+  rcases A.eq_empty_or_nonempty with rfl | ⟨j₀, hj₀⟩
+  · exact ⟨0, fun _ h ↦ h.elim⟩
+  -- Separate `v j₀` from the span of the differences `v j - v j₀`.
+  have hdist (u : V) (hu : u ∈ span K ((fun j ↦ v j - v j₀) '' A)) : c ≤ q (u - v j₀) := by
+    obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination K).1 hu
+    let s : K := l.sum fun _ a ↦ a
+    let m := l - Finsupp.single j₀ (1 + s)
+    have hm : m ∈ Finsupp.supported K K A :=
+      sub_mem hl (Finsupp.single_mem_supported K _ hj₀)
+    have hlc : Finsupp.linearCombination K (fun j ↦ v j - v j₀) l - v j₀ =
+        Finsupp.linearCombination K v m := by
+      have h : Finsupp.linearCombination K (fun j ↦ v j - v j₀) l =
+          Finsupp.linearCombination K v l - s • v j₀ := by
+        simp only [Finsupp.linearCombination_apply, smul_sub, Finset.sum_sub_distrib, s,
+          Finsupp.sum, Finset.sum_smul]
+      rw [h, map_sub, Finsupp.linearCombination_single, add_smul, one_smul]
+      abel
+    -- The coefficients of `m` sum to `-1`, so one of them has norm at least `1`.
+    have hsum : ∑ i ∈ m.support, m i = -1 := by
+      have h : m.sum (fun _ a ↦ a) = -1 := by
+        simp only [m, s]
+        rw [Finsupp.sum_sub_index (fun _ _ _ ↦ rfl), Finsupp.sum_single_index rfl]
+        ring
+      rwa [Finsupp.sum] at h
+    have hne : m.support.Nonempty := by
+      rw [← Finset.ne_empty_iff_nonempty]
+      intro h
+      rw [h, Finset.sum_empty] at hsum
+      exact zero_ne_one (neg_eq_zero.1 hsum.symm).symm
+    obtain ⟨i, hi, hle⟩ :=
+      (IsUltrametricDist.isNonarchimedean_norm (R := K)).finset_image_add_of_nonempty
+        (fun i ↦ m i) hne
+    rw [hsum, norm_neg, norm_one] at hle
+    rw [hlc]
+    calc c ≤ q (v i) := hcA i ((Finsupp.mem_supported _ _).1 hm (Finset.mem_coe.2 hi))
+      _ ≤ ‖m i‖ * q (v i) := le_mul_of_one_le_left (apply_nonneg q _) hle
+      _ ≤ q (Finsupp.linearCombination K v m) := isOrthogonalOn_def.1 hA m hm i
+  obtain ⟨ℓ, hℓU, hℓ1, -⟩ :=
+    exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean _ hq hqc hc hdist
+  refine ⟨ℓ, fun j hj ↦ ?_⟩
+  have h := hℓU _ (subset_span ⟨j, hj, rfl⟩)
+  rwa [map_sub, hℓ1, sub_eq_zero] at h
 
 end Seminorm.IsOrthogonalOn
 
