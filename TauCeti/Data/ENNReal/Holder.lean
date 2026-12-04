@@ -21,7 +21,8 @@ supercritical exponents of planar Sobolev and Cauchy-transform estimates, while 
 conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is greater than `2`. An
 exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
 The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
-Leibniz expansion of order `k` form a Hölder triple with `p`.
+Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the exponents `p` and
+`2p / (p - 2)` form a Hölder triple with `2`.
 
 ## Main declarations
 
@@ -35,6 +36,9 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   `1/s = 1/4 + 1/2`, as an instance.
 * `ENNReal.HolderTriple.instTwoAddFourDivNatCast`: the triple `(2 + 4 / d, 2 + 4 / d, 1 + 2 / d)`,
   as an instance.
+* `ENNReal.HolderTriple.two_mul_div_sub_two`: for `p > 2`, the triple `(p, 2p / (p - 2), 2)`;
+  `NNReal.coe_two_mul_div_sub_two` and `NNReal.inv_coe_two_mul_div_sub_two` give the real value
+  of `2p / (p - 2)` and of its reciprocal `1 / 2 - 1 / p`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -94,6 +98,23 @@ theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i
 
 end ENNReal
 
+namespace NNReal
+
+/-- For `p > 2`, the exponent `2p / (p - 2)` computed in `ℝ≥0` agrees with its real value. -/
+theorem coe_two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    ((2 * p / (p - 2) : ℝ≥0) : ℝ) = 2 * p / (p - 2) := by
+  rw [NNReal.coe_div, NNReal.coe_mul, NNReal.coe_sub hp.le]
+  norm_num
+
+/-- For `p > 2`, the reciprocal of the exponent `2p / (p - 2)` is `1 / 2 - 1 / p`. -/
+theorem inv_coe_two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    ((2 * p / (p - 2) : ℝ≥0) : ℝ)⁻¹ = 2⁻¹ - (p : ℝ)⁻¹ := by
+  have hp' : (2 : ℝ) < p := by exact_mod_cast hp
+  rw [coe_two_mul_div_sub_two hp]
+  field_simp [(by linarith : (p : ℝ) - 2 ≠ 0)]
+
+end NNReal
+
 namespace ENNReal.HolderTriple
 
 /-- For `q ≤ p`, the exponent `r = (q⁻¹ - p⁻¹)⁻¹` satisfies `1/p + 1/r = 1/q`. -/
@@ -150,6 +171,17 @@ theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} 
   rw [inv_inv, inv_inv, ENNReal.div_add_div_same, ← add_mul, ← Nat.cast_add,
     Nat.add_sub_cancel' hi, mul_comm, ENNReal.mul_div_cancel_right (by exact_mod_cast hk)
     (by simp)]
+
+/-- For `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
+reciprocals add up to `1 / 2`. -/
+theorem two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    HolderTriple p (2 * p / (p - 2) : ℝ≥0) 2 := by
+  have hp' : (2 : ℝ) < p := by exact_mod_cast hp
+  rw [← ENNReal.coe_ofNat, holderTriple_coe_iff two_ne_zero, ← NNReal.holderTriple_coe_iff,
+    NNReal.coe_two_mul_div_sub_two hp, NNReal.coe_ofNat, Real.holderTriple_iff]
+  refine ⟨?_, by linarith, div_pos (by linarith) (by linarith)⟩
+  field_simp
+  ring
 
 end ENNReal.HolderTriple
 
