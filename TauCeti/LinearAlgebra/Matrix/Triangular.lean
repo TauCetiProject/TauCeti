@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
@@ -159,15 +160,13 @@ theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrd
     [NonUnitalNonAssocSemiring R] {b c : Matrix ι ι R} {o : ι → α} (hb : b.BlockTriangular o)
     (hc : c.BlockTriangular o) (ho : Function.Injective o) (i : ι) :
     (b * c) i i = b i i * c i i := by
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun h ↦ absurd (Finset.mem_univ i) h)
-  -- in the sum `∑ k, b i k * c k i`, a term with `o k < o i` dies by the block
-  -- triangularity of `b` (its entry `b i k`), a term with `o i < o k` dies by the block
-  -- triangularity of `c` (its entry `c k i`), and injectivity leaves only `k = i`
-  rcases lt_trichotomy (o k) (o i) with h | h | h
-  · rw [hb h, zero_mul]
-  · exact absurd (ho h) hki
-  · rw [hc h, mul_zero]
+  -- the diagonal block of the product at `o i` is the product of the diagonal blocks
+  -- (`Matrix.BlockTriangular.toSquareBlock_mul`), and injectivity of `o` makes that
+  -- block a singleton, so its only entry is the claimed product
+  have hU : Unique {x // o x = o i} := ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
+  have h2 := congrFun (congrFun (hb.toSquareBlock_mul hc (o i)) ⟨i, rfl⟩) ⟨i, rfl⟩
+  rw [Matrix.mul_apply, Fintype.sum_unique, (hU.uniq ⟨i, rfl⟩).symm] at h2
+  exact h2
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
