@@ -79,15 +79,6 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
 
-omit [IsCMField E] [DecidableEq ι] in
-/-- A vector lies in the preimage of the standard lattice under a matrix `A` exactly when
-its image under `A` is integral in every coordinate. -/
-theorem mem_comap_piIntegralAdeles {A : Matrix ι ι 𝔸ᶠ[E]} {a : ι → 𝔸ᶠ[E]} :
-    a ∈ (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap A.mulVecLin.toAddMonoidHom ↔
-      ∀ i, (A *ᵥ a) i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
-    FiniteAdeleRing.mem_piIntegralAdeles]
-
 /-- The lattice index of `g` is `1` exactly when `g` lies in the integral
 subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
 integral entries, equivalently when `g` maps `L` into itself. -/
@@ -102,9 +93,9 @@ theorem relIndexLattice_eq_one_iff {g : finiteAdelicUnitaryGroup E ι} :
       rw [FiniteAdeleRing.mem_piIntegralAdeles]
       intro k
       by_cases hk : k = j <;> simp [hk]
-    simpa [Matrix.mulVec_single_one] using mem_comap_piIntegralAdeles.1 (h hs) i
+    simpa [Matrix.mulVec_single_one] using FiniteAdeleRing.mem_comap_piIntegralAdeles.1 (h hs) i
   · intro hg a ha
-    rw [mem_comap_piIntegralAdeles]
+    rw [FiniteAdeleRing.mem_comap_piIntegralAdeles]
     exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
       (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)).2
       (FiniteAdeleRing.mem_piIntegralAdeles.1 ha)
@@ -122,8 +113,9 @@ theorem comap_piIntegralAdeles_eq_of_mem {k : finiteAdelicUnitaryGroup E ι}
         (((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) =
       FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
   ext a
-  rw [mem_comap_piIntegralAdeles, FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
-    (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk),
+  rw [FiniteAdeleRing.mem_comap_piIntegralAdeles,
+    FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
+      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk),
     FiniteAdeleRing.mem_piIntegralAdeles]
 
 /-- The lattice index is invariant under left multiplication by `K₀`. -/
@@ -213,7 +205,7 @@ private theorem comap_inf_le_of_mapsNeighbor {γ ρ : finiteAdelicUnitaryGroup E
   intro a ha
   obtain ⟨hγa, haL⟩ := AddSubgroup.mem_inf.1 ha
   refine AddSubgroup.mem_inf.2 ⟨?_, haL⟩
-  rw [mem_comap_piIntegralAdeles] at hγa ⊢
+  rw [FiniteAdeleRing.mem_comap_piIntegralAdeles] at hγa ⊢
   intro i
   rw [Subgroup.coe_mul, Units.val_mul, ← Matrix.mulVec_mulVec]
   refine hρ.mulVec_mem_of_star_dotProduct_mem _ hγa ?_ i
@@ -242,7 +234,7 @@ private theorem single_smul_mem_comap_inf {w : HeightOneSpectrum (𝓞 E)}
       FiniteAdeleRing.integralAdeles (𝓞 E) E :=
     FiniteAdeleRing.single_mem_integralAdeles w (SetLike.coe_mem (σ a))
   refine AddSubgroup.mem_inf.2 ⟨?_, ?_⟩
-  · rw [mem_comap_piIntegralAdeles]
+  · rw [FiniteAdeleRing.mem_comap_piIntegralAdeles]
     intro i
     rw [Matrix.mulVec_smul, Subgroup.coe_mul, Units.val_mul, ← Matrix.mulVec_mulVec,
       Pi.smul_apply, smul_eq_mul]
@@ -276,7 +268,8 @@ private theorem residue_eq_of_sub_mem_comap_inf {w : HeightOneSpectrum (𝓞 E)}
       FiniteAdeleRing.single E w (c' - c) • (A *ᵥ z) := by
     simp only [map_sub, Matrix.mulVec_add, Matrix.mulVec_neg, Matrix.mulVec_smul, sub_smul]
     abel
-  rw [mem_comap_piIntegralAdeles, h1, ← FiniteAdeleRing.mem_piIntegralAdeles] at hγdiff
+  rw [FiniteAdeleRing.mem_comap_piIntegralAdeles, h1, ← FiniteAdeleRing.mem_piIntegralAdeles]
+    at hγdiff
   have hres := residue_eq_zero_of_single_smul_mem hx
     (sub_mem (SetLike.coe_mem (σ a')) (SetLike.coe_mem (σ a))) hγdiff
   have hsub : (⟨c' - c, sub_mem (SetLike.coe_mem (σ a')) (SetLike.coe_mem (σ a))⟩ :
