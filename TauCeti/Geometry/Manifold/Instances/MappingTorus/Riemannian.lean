@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Map
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Prod.Basic
@@ -29,10 +29,11 @@ these translate `t` and act on `M` by the isometries `Φ^(-k)`. So it descends t
 with this property (`TauCeti.SmoothMappingTorus.eq_productMetric`).
 
 **Gradients of invariant functions.** Let `h` be a `C¹` function on `M` with `h ∘ Φ = h`, and `h_Y`
-the function `[t, x] ↦ h x` it induces on `Y` (`TauCeti.SmoothMappingTorus.lift`). For any metric
-on `Y` making the quotient map a local isometry from `dt² + g`, such as `productMetric`, the
-gradient of `h_Y` at `[t, x]` is the image of `(0, grad h x)` under the differential of the quotient
-map (`TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`): it has no component along `∂_t`.
+the function `[t, x] ↦ h x` it induces on `Y` (`TauCeti.SmoothMappingTorus.liftOfInvariant`). For
+any metric on `Y` making the quotient map a local isometry from `dt² + g`, such as `productMetric`,
+the gradient of `h_Y` at `[t, x]` is the image of `(0, grad h x)` under the differential of the
+quotient map (`TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`): it has no component
+along `∂_t`.
 Hence
 
 * for every negative gradient trajectory `γ` of `h` on `M` and every `t`, the curve
@@ -222,14 +223,13 @@ theorem mfderiv_uncurry_mk_mgradient
     (hd : ContMDiff I 𝓘(ℝ) 1 h) (t : ℝ) (x : M) :
     mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((tangentSpaceProdEquiv (t, x)).symm (0, mgradient I h x)) =
-      mgradient (𝓘(ℝ).prod I) (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm) (mk φ t x) := by
-  have hl : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm) :=
-    (contMDiff_lift_iff φ _ (by simp)).2 (hd.comp contMDiff_snd)
+      mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh) (mk φ t x) := by
+  have hl := contMDiff_liftOfInvariant φ (by simp) hh hd
   have hgrad := hY.mfderiv_mgradient_comp (hl.mdifferentiableAt one_ne_zero) (x := (t, x))
-  rw [lift_comp_uncurry_mk] at hgrad
+  rw [liftOfInvariant_comp_uncurry_mk] at hgrad
   -- The function `(t, x) ↦ h x` is `0 ∘ fst + h ∘ snd`, whose gradient for the product metric is
   -- `(0, grad h)`.
-  have hsum : uncurry (fun (_ : ℝ) ↦ h) = (fun _ : ℝ ↦ (0 : ℝ)) ∘ Prod.fst + h ∘ Prod.snd := by
+  have hsum : h ∘ Prod.snd = (fun _ : ℝ ↦ (0 : ℝ)) ∘ Prod.fst + h ∘ (Prod.snd : ℝ × M → M) := by
     funext ⟨a, b⟩
     simp
   rw [hsum, mgradient_comp_fst_add_comp_snd mdifferentiable_const (hd.mdifferentiable one_ne_zero),
@@ -248,7 +248,7 @@ theorem mfderiv_proj_mgradient_lift
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) (z : SmoothMappingTorus φ) :
     mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) z
-      (mgradient (𝓘(ℝ).prod I) (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm) z) = 0 := by
+      (mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh) z) = 0 := by
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
   rw [uncurry_apply_pair, ← mfderiv_uncurry_mk_mgradient hh hY hd]
   exact mfderiv_proj_mfderiv_uncurry_mk φ t x 0 _
@@ -260,7 +260,7 @@ theorem isMIntegralCurve_mk_neg_mgradient_lift
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) (t : ℝ) {γ : ℝ → M} (hγ : IsMIntegralCurve γ (-mgradient I h)) :
     IsMIntegralCurve (fun σ ↦ mk φ t (γ σ))
-      (-mgradient (𝓘(ℝ).prod I) (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm)) := by
+      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) := by
   rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ ⊢
   refine hγ.map_of_mfderiv_eq (f := mk φ t)
     (fun σ _ ↦ (contMDiff_mk φ t (γ σ)).mdifferentiableAt (by simp)) fun σ _ ↦ ?_
@@ -274,7 +274,7 @@ theorem proj_eq_of_isMIntegralCurve_neg_mgradient_lift
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) {Γ : ℝ → SmoothMappingTorus φ}
     (hΓ : IsMIntegralCurve Γ
-      (-mgradient (𝓘(ℝ).prod I) (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm)))
+      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)))
     (σ σ' : ℝ) : proj φ (Γ σ) = proj φ (Γ σ') :=
   ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ).apply_eq_of_mfderiv_apply_eq_zero isOpen_univ
     isPreconnected_univ (fun s _ ↦ (contMDiff_proj φ (Γ s)).mdifferentiableAt (by simp))
