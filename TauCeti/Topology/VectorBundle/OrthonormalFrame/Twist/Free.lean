@@ -95,14 +95,18 @@ namespace Equiv
 
 variable (φ : (s.twist Q μ hμ hρμ hρn hρc).Equiv s)
 
+/-- The points `q` of the fibre of `Q` over `x` with `φ [(p, q), 1] = p` for every `p` in the
+fibre of `P`, among which the section of `φ` chooses its value at `x`. -/
+private def IsTwistSectionPoint {x : X} (q : Q x) : Prop :=
+  ∀ p : s.P x, φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) = p
+
 /-- The **section of an equivalence** `φ : s.twist Q ≃ s` of lifts: over `x`, the point `q` of the
 fibre of `Q` with `φ [(p, q), 1] = p` for every `p` in the fibre of `P`. Such a point exists and is
 unique when `μ (1, ·)` identifies `H` with the kernel of `ρ`
 (`TauCeti.OrthonormalFrameLift.Equiv.toEquiv_inl_mk_eq_self_iff`). -/
 def twistSection (x : X) : Q x :=
   haveI : Nonempty (Q x) := ⟨(FiberBundle.homeomorphAt H Q x).symm 1⟩
-  Classical.epsilon fun q ↦ ∀ p : s.P x,
-    φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) = p
+  Classical.epsilon (φ.IsTwistSectionPoint (x := x))
 
 /-- The point `φ [(p, q), 1]` is `p • d`, for `d` the division of `p` by it. -/
 private theorem toEquiv_inl_mk_eq_smul {x : X} (p : s.P x) (q : Q x) :
@@ -136,7 +140,10 @@ private theorem toEquiv_inl_mk_smul_left (hμ₁ : μ.comp (MonoidHom.inl G H) =
     φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk (op g • p) q)) =
       op g • φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) := by
   have h := φ.toEquiv_inl_mk_smul_smul p q g 1
-  rwa [op_one, one_smul, show μ (g, 1) = g from DFunLike.congr_fun hμ₁ g] at h
+  have hg : μ (g, 1) = g := by
+    simpa only [MonoidHom.comp_apply, MonoidHom.inl_apply, MonoidHom.id_apply] using
+      DFunLike.congr_fun hμ₁ g
+  rwa [op_one, one_smul, hg] at h
 
 /-- Replacing `q` by `q • h` in `φ [(p, q), 1]` multiplies it by `μ (1, h)` on the right. -/
 private theorem toEquiv_inl_mk_smul_right {x : X} (p : s.P x) (q : Q x) (h : H) :
@@ -154,7 +161,8 @@ private theorem toEquiv_inl_mk_smul_inv {x : X} (p : s.P x) (q : Q x) {w : H}
     φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p (op w⁻¹ • q))) =
       p := by
   have h1 : μ (1, w) * μ (1, w⁻¹) = 1 := by
-    rw [← map_mul, Prod.mk_mul_mk, mul_one, mul_inv_cancel, Prod.mk_one_one, map_one]
+    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply] using
+      map_mul_eq_one (μ.comp (MonoidHom.inr G H)) (mul_inv_cancel w)
   rw [toEquiv_inl_mk_smul_right, toEquiv_inl_mk_eq_smul, ← hw, smul_smul, ← op_mul, h1, op_one,
     one_smul]
 
@@ -177,8 +185,7 @@ theorem toEquiv_inl_mk_twistSection {x : X} (p : s.P x) :
         (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p (φ.twistSection x))) = p := by
   obtain ⟨q⟩ : Nonempty (Q x) := ⟨(FiberBundle.homeomorphAt H Q x).symm 1⟩
   obtain ⟨w, hw⟩ := hker _ (φ.map_division_toEquiv_inl_mk p q)
-  exact Classical.epsilon_spec (p := fun q ↦ ∀ p : s.P x,
-      φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) = p)
+  exact Classical.epsilon_spec (p := φ.IsTwistSectionPoint)
     ⟨op w⁻¹ • q, φ.forall_toEquiv_inl_mk_eq_self hμ₁ (φ.toEquiv_inl_mk_smul_inv p q hw)⟩ p
 
 include hμ₁ hker in
