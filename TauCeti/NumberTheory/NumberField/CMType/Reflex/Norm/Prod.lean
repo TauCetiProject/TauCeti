@@ -55,14 +55,14 @@ theorem reflexNorm_prod {E₁ E₂ : Type*} [Field E₁] [NumberField E₁] [Fie
     (Φ₁ : CMType E₁) (Φ₂ : CMType E₂) {k : IntermediateField ℚ ℂ} [FiniteDimensional ℚ k]
     (hk : (prod Φ₁ Φ₂).reflexField ≤ k) (a : k) :
     (prod Φ₁ Φ₂).reflexNorm hk a =
-      (Φ₁.reflexNorm (le_sup_left.trans ((reflexField_prod Φ₁ Φ₂).symm.trans_le hk)) a,
-        Φ₂.reflexNorm (le_sup_right.trans ((reflexField_prod Φ₁ Φ₂).symm.trans_le hk)) a) := by
-  have h₁ : Φ₁.reflexField ≤ k := le_sup_left.trans ((reflexField_prod Φ₁ Φ₂).symm.trans_le hk)
-  have h₂ : Φ₂.reflexField ≤ k := le_sup_right.trans ((reflexField_prod Φ₁ Φ₂).symm.trans_le hk)
+      (Φ₁.reflexNorm ((reflexField_le_reflexField_prod_left Φ₁ Φ₂).trans hk) a,
+        Φ₂.reflexNorm ((reflexField_le_reflexField_prod_right Φ₁ Φ₂).trans hk) a) := by
   -- Representations `V₁`, `V₂` of `E₁`, `E₂` over `k` with the type traces of `Φ₁`, `Φ₂`, on which
   -- the reflex norms are the determinants.
-  obtain ⟨V₁, _, _, _, _, _, _, _, hV₁, hfin₁, hN₁⟩ := Φ₁.exists_reflexNorm_eq_smulDet h₁
-  obtain ⟨V₂, _, _, _, _, _, _, _, hV₂, hfin₂, hN₂⟩ := Φ₂.exists_reflexNorm_eq_smulDet h₂
+  obtain ⟨V₁, _, _, _, _, _, _, _, hV₁, hfin₁, hN₁⟩ := Φ₁.exists_reflexNorm_eq_smulDet
+    ((reflexField_le_reflexField_prod_left Φ₁ Φ₂).trans hk)
+  obtain ⟨V₂, _, _, _, _, _, _, _, hV₂, hfin₂, hN₂⟩ := Φ₂.exists_reflexNorm_eq_smulDet
+    ((reflexField_le_reflexField_prod_right Φ₁ Φ₂).trans hk)
   have := hfin₁.2 ‹_›
   have := hfin₂.2 ‹_›
   -- `V₁ × V₂`, with `E₁ × E₂` acting componentwise, has the type trace of `Φ₁ × Φ₂`.

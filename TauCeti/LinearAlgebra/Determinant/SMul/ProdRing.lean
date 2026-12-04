@@ -14,8 +14,8 @@ public import TauCeti.LinearAlgebra.Determinant.SMul
 Let `V₁` be an `E₁`-module and `V₂` an `E₂`-module, both with a commuting action of a semiring `k`.
 The product ring `E₁ × E₂` acts on `V₁ × V₂` componentwise (`TauCeti.prodModule`), commuting with
 the diagonal action of `k`. If `V₁` and `V₂` are free of the same finite rank `n`, then `V₁ × V₂` is
-free of rank `n` over `E₁ × E₂` (`Module.Basis.prodModule`), and the determinant of the scalar
-action is computed componentwise:
+free over `E₁ × E₂` (`TauCeti.free_prodModule`, with basis `Module.Basis.prodModule`), and the
+determinant of the scalar action is computed componentwise:
 
 `det_{E₁ × E₂}(a | V₁ × V₂) = (det_{E₁}(a | V₁), det_{E₂}(a | V₂))`
 
