@@ -26,8 +26,13 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
-  `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
-  with the class of a composite is the composite of the precompositions;
+  `comp_assoc_of_third_deg_zero`, `CategoryTheory.Abelian.Ext.precomp_mk₀_comp` (precomposition
+  with the class of a composite is the composite of the precompositions),
+  `CategoryTheory.Abelian.Ext.mk₀_zsmul`, `CategoryTheory.Abelian.Ext.mk₀_sum_zsmul`,
+  `CategoryTheory.Abelian.Ext.precomp_mk₀_sum_zsmul` (distributivity of `Ext.mk₀` and
+  precomposition over finite `ℤ`-linear combinations), and
+  `CategoryTheory.Abelian.Ext.precomp_mk₀_eq_zero_of_comp_eq_zero` (pullback vanishing from
+  `g ≫ α = 0` when precomposition with `g` is injective);
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
@@ -38,9 +43,11 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`TauCeti.ext_mk₀_comp_eq_zero_of_projective`), so `r` annihilates `Extⁿ⁺¹(X, Z)` when
   `r • 𝟙 X` factors through a projective object (`TauCeti.ext_smul_eq_zero_of_projective`);
 * short exact cokernel sequences, the cokernel sequence of the chosen embedding into an injective
-  object, a dimension-shift criterion for vanishing of the next `Ext` group, and
-  dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
-  and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
+  object with the morphisms of such sequences extending a given morphism
+  (`TauCeti.injectiveCokernelSequenceMap`), a dimension-shift criterion for vanishing of the next
+  `Ext` group, and dimension-shifting induction on `Ext`
+  (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives` and
+  `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
   `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
@@ -220,6 +227,44 @@ omit [HasExt C] in
 lemma injectiveCokernelSequence_shortExact (Y : C) :
     (injectiveCokernelSequence Y).ShortExact :=
   cokernelSequence_shortExact _
+
+omit [HasExt C] in
+/-- A morphism `f : Y ⟶ Y'` extends to a morphism between the cokernel sequences of the chosen
+embeddings of `Y` and `Y'` into injective objects. Its middle component is a factorization of
+`f` followed by the embedding of `Y'` through the embedding of `Y`, which exists because the
+target is injective; its last component is the induced map of cokernels. The extension is a
+choice, not unique. -/
+noncomputable def injectiveCokernelSequenceMap {Y Y' : C} (f : Y ⟶ Y') :
+    injectiveCokernelSequence Y ⟶ injectiveCokernelSequence Y' where
+  τ₁ := f
+  τ₂ := Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y)
+  τ₃ := cokernel.map (Injective.ι Y) (Injective.ι Y') f
+    (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
+    (Injective.comp_factorThru _ _).symm
+  comm₁₂ := (Injective.comp_factorThru _ _).symm
+  comm₂₃ := (cokernel.π_desc _ _ _).symm
+
+omit [HasExt C] in
+@[simp]
+lemma injectiveCokernelSequenceMap_τ₁ {Y Y' : C} (f : Y ⟶ Y') :
+    (injectiveCokernelSequenceMap f).τ₁ = f :=
+  (rfl)
+
+omit [HasExt C] in
+@[simp]
+lemma injectiveCokernelSequenceMap_τ₂ {Y Y' : C} (f : Y ⟶ Y') :
+    (injectiveCokernelSequenceMap f).τ₂ =
+      Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y) :=
+  (rfl)
+
+omit [HasExt C] in
+@[simp]
+lemma injectiveCokernelSequenceMap_τ₃ {Y Y' : C} (f : Y ⟶ Y') :
+    (injectiveCokernelSequenceMap f).τ₃ =
+      cokernel.map (Injective.ι Y) (Injective.ι Y') f
+        (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
+        (Injective.comp_factorThru _ _).symm :=
+  (rfl)
 
 /-- The dimension-shift criterion specialised to the chosen embedding into an injective object. -/
 lemma subsingleton_ext_succ_of_injectiveCokernelSequence (X Y : C) (n : ℕ)
@@ -435,6 +480,42 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
       (mk₀ α').precomp Y (zero_add n) ∘ (mk₀ α).precomp Y (zero_add n) := by
   ext x
   simp [mk₀_comp_mk₀_assoc]
+
+/-- `Ext.mk₀` respects `ℤ`-scalar multiplication. -/
+@[simp]
+lemma mk₀_zsmul {X Y : C} (k : ℤ) (f : X ⟶ Y) : mk₀ (k • f) = k • mk₀ f :=
+  -- `Ext.addEquiv₀.symm` is definitionally `Ext.mk₀`.
+  map_zsmul (addEquiv₀ (C := C)).symm k f
+
+/-- `Ext.mk₀` distributes over finite integer linear combinations indexed by a `Finset`. -/
+lemma mk₀_sum_zsmul {X Y : C} {ι : Type*} (s : Finset ι) (c : ι → ℤ) (f : ι → (X ⟶ Y)) :
+    mk₀ (∑ i ∈ s, c i • f i) = ∑ i ∈ s, c i • mk₀ (f i) := by
+  -- `Ext.addEquiv₀.symm` is definitionally `Ext.mk₀` (cf. Mathlib's `Ext.mk₀_sum`).
+  have h : mk₀ (∑ i ∈ s, c i • f i) = ∑ i ∈ s, mk₀ (c i • f i) :=
+    map_sum (addEquiv₀ (C := C)).symm (fun i ↦ c i • f i) s
+  simpa only [mk₀_zsmul] using h
+
+/-- Precomposition of a fixed class `x : Extⁿ(Z, F)` with `Ext.mk₀` distributes over finite
+integer linear combinations of morphisms `X ⟶ Z`. -/
+lemma precomp_mk₀_sum_zsmul {X Z F : C} {ι : Type*} (s : Finset ι) (c : ι → ℤ)
+    (f : ι → (X ⟶ Z)) {n : ℕ} (x : Ext.{w} Z F n) :
+    (mk₀ (∑ i ∈ s, c i • f i)).precomp F (zero_add n) x =
+      ∑ i ∈ s, c i • (mk₀ (f i)).precomp F (zero_add n) x := by
+  rw [mk₀_sum_zsmul]
+  have h := map_sum (x.postcomp X (zero_add n)) (fun i ↦ c i • mk₀ (f i)) s
+  simp only [map_zsmul, postcomp, AddMonoidHom.flip_apply, bilinearComp_apply_apply] at h
+  simpa only [precomp, bilinearComp_apply_apply] using h
+
+/-- If `g ≫ α = 0` and precomposition with `Ext.mk₀ g` is injective on `Extⁿ(-, F)`, then
+precomposition with `Ext.mk₀ α` vanishes on `Extⁿ(-, F)`. -/
+lemma precomp_mk₀_eq_zero_of_comp_eq_zero {X' X Z F : C} {g : X' ⟶ X} {α : X ⟶ Z}
+    (hg : g ≫ α = 0) {n : ℕ}
+    (hinj : Function.Injective ((mk₀ g).precomp F (zero_add n))) (x : Ext.{w} Z F n) :
+    (mk₀ α).precomp F (zero_add n) x = 0 := by
+  apply hinj
+  rw [map_zero, ← Function.comp_apply (f := (mk₀ g).precomp F (zero_add n)),
+    ← precomp_mk₀_comp, hg, mk₀_zero]
+  simpa only [precomp, bilinearComp_apply_apply] using zero_comp X' 0 x n (zero_add n)
 
 end CategoryTheory.Abelian.Ext
 
