@@ -148,6 +148,15 @@ theorem tangentialDivergence_neg {X : (x : M) → TangentSpace I x} (p : G k)
     tangentialDivergence I (-X) p = -tangentialDivergence I X p := by
   simpa only [neg_one_smul, neg_one_mul] using tangentialDivergence_const_smul I (-1) p hX
 
+/-- Tangential divergence preserves subtraction at a point where both fields are differentiable. -/
+theorem tangentialDivergence_sub {X Y : (x : M) → TangentSpace I x} (p : G k)
+    (hX : MDifferentiableAt I I.tangent (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) (proj p))
+    (hY : MDifferentiableAt I I.tangent (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) (proj p)) :
+    tangentialDivergence I (X - Y) p =
+      tangentialDivergence I X p - tangentialDivergence I Y p := by
+  rw [sub_eq_add_neg, tangentialDivergence_add I p hX (mdifferentiableAt_neg_section hY),
+    tangentialDivergence_neg I p hY, sub_eq_add_neg]
+
 /-- The product rule for tangential divergence projects the vector field in the scalar
 derivative term. -/
 theorem tangentialDivergence_smul_function {f : M → ℝ} {X : (x : M) → TangentSpace I x}
@@ -256,6 +265,13 @@ theorem firstVariation_const_smul (V : Measure (G k)) (c : ℝ)
   simp_rw [firstVariation, tangentialDivergence_const_smul I c _ (hX _)]
   exact integral_const_mul c _
 
+/-- First variation commutes with negation of a differentiable ambient field. -/
+@[simp]
+theorem firstVariation_neg (V : Measure (G k)) {X : (x : M) → TangentSpace I x}
+    (hX : MDifferentiable I I.tangent (fun x ↦ (⟨x, X x⟩ : TangentBundle I M))) :
+    firstVariation I V (-X) = -firstVariation I V X := by
+  simpa only [neg_one_smul, neg_one_mul] using firstVariation_const_smul I V (-1) hX
+
 /-- First variation is homogeneous in the measure under nonnegative scaling. -/
 theorem firstVariation_smul_measure (V : Measure (G k)) (c : ℝ≥0)
     (X : (x : M) → TangentSpace I x) :
@@ -298,6 +314,18 @@ theorem firstVariation_add (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
   simp_rw [firstVariation, tangentialDivergence_add I _
     (hX.mdifferentiable one_ne_zero _) (hY.mdifferentiable one_ne_zero _)]
   exact integral_add (integrable_tangentialDivergence I V hX hXc)
+    (integrable_tangentialDivergence I V hY hYc)
+
+/-- Weak first variation preserves subtraction of compactly supported `C¹` vector fields. -/
+theorem firstVariation_sub (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
+    {X Y : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) (hYc : HasCompactSupport (β := E) Y) :
+    firstVariation I V (X - Y) = firstVariation I V X - firstVariation I V Y := by
+  simp_rw [firstVariation, tangentialDivergence_sub I _
+    (hX.mdifferentiable one_ne_zero _) (hY.mdifferentiable one_ne_zero _)]
+  exact integral_sub (integrable_tangentialDivergence I V hX hXc)
     (integrable_tangentialDivergence I V hY hYc)
 
 /-- First variation is additive in measures finite on compact sets. -/
