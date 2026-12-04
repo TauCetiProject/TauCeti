@@ -37,8 +37,8 @@ functions `f` whose Hamiltonian vector fields preserve it
   `n ≥ 2`, is an observable exactly when it is affine in the momenta,
   `f(q, α) = α(v(q)) + u(q)` for a `C^n` vector field `v` and a `C^n` function `u` on `V`
   (`TauCeti.preservesDistribution_strongDualCotangentFiber_iff`). In particular the square
-  `(α(b))²` of a nonzero momentum coordinate, on the line twice the kinetic energy `p²/2` of a
-  particle of unit mass, is not an observable
+  `(α(b))²` of a nonzero momentum coordinate is not an observable; for `V = ℝ` and `b = 1` it is
+  `p²`, twice the kinetic energy of a particle of unit mass
   (`TauCeti.not_preservesDistribution_strongDualCotangentFiber_sq`).
 
 ## References
@@ -158,21 +158,19 @@ theorem preservesDistribution_strongDualCotangentFiber_iff {n : WithTop ℕ∞} 
   · intro h
     -- The momentum part of `f` at `q` is the linear functional `α ↦ f(q, α) - f(q, 0)` on `V*`,
     -- evaluation at a unique vector `v(q)` of `V`.
-    let Φ := inclusionInDoubleDualEquiv ℝ V
     let ψ : V → StrongDual ℝ (StrongDual ℝ V) := fun q ↦
       fderiv ℝ f (q, 0) ∘L ContinuousLinearMap.inr ℝ V (StrongDual ℝ V)
     have hψ (q : V) (α : StrongDual ℝ V) : ψ q α = f (q, α) - f (q, 0) := by
       simpa [ψ, eq_sub_iff_add_eq, add_comm] using (h q 0 α).symm
-    have hΦ (q : V) (α : StrongDual ℝ V) : α (Φ.symm (ψ q)) = ψ q α := by
-      conv_rhs => rw [← Φ.apply_symm_apply (ψ q)]
-      simp [Φ]
-    refine ⟨fun q ↦ f (q, 0), fun q ↦ Φ.symm (ψ q), ?_, ?_, fun q α ↦ ?_⟩
+    refine ⟨fun q ↦ f (q, 0), fun q ↦ (inclusionInDoubleDualEquiv ℝ V).symm (ψ q), ?_, ?_,
+      fun q α ↦ ?_⟩
     · exact hf.comp (contDiff_id.prodMk contDiff_const)
-    · refine Φ.symm.contDiff.comp ((contDiff_clm_apply_iff (f := ψ)).2 fun α ↦ ?_)
+    · refine (inclusionInDoubleDualEquiv ℝ V).symm.contDiff.comp
+        ((contDiff_clm_apply_iff (f := ψ)).2 fun α ↦ ?_)
       simp_rw [hψ]
       exact (hf.comp (contDiff_id.prodMk contDiff_const)).sub
         (hf.comp (contDiff_id.prodMk contDiff_const))
-    · rw [hΦ, hψ, sub_add_cancel]
+    · rw [apply_inclusionInDoubleDualEquiv_symm, hψ, sub_add_cancel]
   · rintro ⟨u, v, -, -, hfuv⟩ q α β
     have hfd : DifferentiableAt ℝ f (q, α) := ((hf.of_le hn).differentiable (by simp)) _
     -- Along the vertical line through `(q, α)`, `f` is affine with slope `β(v(q))`.
@@ -182,8 +180,8 @@ theorem preservesDistribution_strongDualCotangentFiber_iff {n : WithTop ℕ∞} 
 
 /-- **The square of a momentum coordinate is not an observable of the vertical polarization.**
 For a nonzero vector `b`, the function `(q, α) ↦ α(b)²` on `V × V*` does not preserve the vertical
-polarization `{0} × V*`; on the line it is twice the kinetic energy `p²/2` of a particle of unit
-mass. -/
+polarization `{0} × V*`. For `V = ℝ` and `b = 1` this function is `p²`, twice the kinetic energy
+of a particle of unit mass. -/
 theorem not_preservesDistribution_strongDualCotangentFiber_sq {b : V} (hb : b ≠ 0) :
     ¬ strongDualCotangentSymplecticForm.constSmooth.PreservesDistribution
         (fun _ ↦ strongDualCotangentFiber (V := V)) (fun x : V × StrongDual ℝ V ↦ x.2 b ^ 2) := by
