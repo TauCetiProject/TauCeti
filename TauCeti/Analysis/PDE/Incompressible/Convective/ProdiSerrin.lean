@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Planar
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -92,34 +93,6 @@ theorem prodiSerrinConst_of_ne_two {d : ℕ} (hd : d ≠ 2) (p : ℝ≥0) :
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0}
 
-/-- The space exponent `2p / (p - 2)` paired with `p` by Hölder's inequality, as a real number. -/
-private theorem coe_two_mul_div_sub_two (hp : 2 < p) :
-    ((2 * p / (p - 2) : ℝ≥0) : ℝ) = 2 * p / (p - 2) := by
-  rw [NNReal.coe_div, NNReal.coe_mul, NNReal.coe_sub hp.le]
-  norm_num
-
-/-- The reciprocal of the exponent `2p / (p - 2)` is `1 / 2 - 1 / p`. -/
-private theorem inv_coe_two_mul_div_sub_two (hp : 2 < p) :
-    ((2 * p / (p - 2) : ℝ≥0) : ℝ)⁻¹ = 2⁻¹ - (p : ℝ)⁻¹ := by
-  have hp' : (2 : ℝ) < p := by exact_mod_cast hp
-  rw [coe_two_mul_div_sub_two hp]
-  field_simp [(by linarith : (p : ℝ) - 2 ≠ 0)]
-
-/-- The exponents `p` and `2p / (p - 2)` are Hölder conjugate relative to `2`. -/
-private theorem holderTriple_two_mul_div_sub_two (hp : 2 < p) :
-    ENNReal.HolderTriple p (2 * p / (p - 2) : ℝ≥0) 2 := by
-  have hp0 : p ≠ 0 := (two_pos.trans hp).ne'
-  have hs : (2 * p / (p - 2) : ℝ≥0) ≠ 0 := by
-    rw [← NNReal.coe_ne_zero, coe_two_mul_div_sub_two hp]
-    have hp' : (2 : ℝ) < p := by exact_mod_cast hp
-    exact (div_pos (by positivity) (by linarith)).ne'
-  refine ⟨?_⟩
-  rw [← ENNReal.coe_inv hp0, ← ENNReal.coe_inv hs, ← ENNReal.coe_add, ← ENNReal.coe_ofNat,
-    ← ENNReal.coe_inv two_ne_zero, ENNReal.coe_inj, ← NNReal.coe_inj]
-  rw [NNReal.coe_add, NNReal.coe_inv, NNReal.coe_inv, inv_coe_two_mul_div_sub_two hp,
-    NNReal.coe_inv, NNReal.coe_ofNat]
-  ring
-
 /-- **The Gagliardo–Nirenberg inequality at the exponent `2p / (p - 2)`** in dimension `d ≥ 2`,
 for `d < p`: `‖u‖_{2p / (p - 2)} ≤ C(d, p) ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (d / p)`. -/
 private theorem HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul (hd : 2 ≤ finrank ℝ E)
@@ -135,11 +108,11 @@ private theorem HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul (hd : 2 ≤ finr
   · -- In dimension two this is the planar inequality at the exponent `q = 2p / (p - 2)`.
     have hp2' : (2 : ℝ) < p := by exact_mod_cast hp2
     have hq : (2 : ℝ≥0) ≤ 2 * p / (p - 2) := by
-      rw [← NNReal.coe_le_coe, coe_two_mul_div_sub_two hp2, NNReal.coe_ofNat,
+      rw [← NNReal.coe_le_coe, NNReal.coe_two_mul_div_sub_two hp2, NNReal.coe_ofNat,
         le_div_iff₀ (by linarith)]
       linarith
     have h2q : (2 / (2 * p / (p - 2) : ℝ≥0) : ℝ) = 1 - 2 / p := by
-      rw [coe_two_mul_div_sub_two hp2]
+      rw [NNReal.coe_two_mul_div_sub_two hp2]
       field_simp
     have h2q' : (1 - 2 / (2 * p / (p - 2) : ℝ≥0) : ℝ) = 2 / p := by
       rw [h2q, sub_sub_cancel]
@@ -151,23 +124,8 @@ private theorem HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul (hd : 2 ≤ finr
     have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by positivity
     rw [prodiSerrinConst_of_ne_two h3.ne', ENNReal.coe_rpow_of_nonneg _ hθ.1]
     refine hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ ?_ hu2 hU
-    rw [inv_coe_two_mul_div_sub_two hp2]
+    rw [NNReal.inv_coe_two_mul_div_sub_two hp2]
     field_simp
-
-/-- **Hölder's inequality for the convective integrand** `⟪(u · ∇) u, v⟫`, for exponents with
-`1 / p + 1 / s = 1 / 2`: `|∫ ⟪U(x) (u(x)), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s`. -/
-private theorem norm_integral_inner_apply_le_of_holderTriple {p s : ℝ≥0∞}
-    [p.HolderTriple s 2] {u : E → E} {U : E → E →L[ℝ] E} {v : E → E} (hu : MemLp u s)
-    (hU : MemLp U 2) (hv : MemLp v p) :
-    ‖∫ x, ⟪U x (u x), v x⟫_ℝ‖ ≤
-      (eLpNorm v p volume).toReal * ((eLpNorm U 2 volume).toReal * (eLpNorm u s volume).toReal) :=
-  calc ‖∫ x, ⟪U x (u x), v x⟫_ℝ‖ ≤ ∫ x, ‖v x‖ * (‖U x‖ * ‖u x‖) :=
-        norm_integral_le_of_norm_le (hv.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hU hu)
-          (ae_of_all _ fun x ↦ (norm_inner_le_norm _ _).trans (by
-            rw [mul_comm]
-            gcongr
-            exact (U x).le_opNorm (u x)))
-    _ ≤ _ := integral_norm_mul_norm_mul_norm_le (r := 2) (s := 2) hv hU hu
 
 /-- **The Prodi–Serrin bound on the convective integrand.** Let `d ≥ 2` be the dimension of `E`
 and `d < p < ∞`. A field `u ∈ L²(E, E)` with a weak derivative `U ∈ L²` and a field `v ∈ Lᵖ`
@@ -188,7 +146,7 @@ theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finran
   have hθ : 0 ≤ (finrank ℝ E / p : ℝ) := by positivity
   have hθ' : 0 ≤ (1 - finrank ℝ E / p : ℝ) :=
     sub_nonneg.2 ((div_le_one (by positivity)).2 hp.le)
-  have := holderTriple_two_mul_div_sub_two hp2
+  have := ENNReal.HolderTriple.two_mul_div_sub_two hp2
   have hGN := HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul hd hp hu hu2 hU
   have hfin : (prodiSerrinConst (finrank ℝ E) p : ℝ≥0∞) *
       eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
@@ -266,7 +224,8 @@ theorem norm_convectiveForm_apply_le_add_of_memLp (hp : (finrank ℝ E : ℝ) < 
     (eLpNorm (⇑(WeakDerivStep.prev _ v)) p volume).toReal
   have hA : 0 ≤ A := by positivity
   -- Young's inequality, with `x = A ‖w‖₂ ^ (1 - d / p)` and `x ^ q = A ^ q ‖w‖₂ ^ 2`.
-  have h := Real.mul_rpow_one_add_le_mul_sq_add (by positivity) hθ1
+  have h := Real.mul_rpow_one_add_le_mul_sq_add ((neg_nonpos.2 zero_le_one).trans (by positivity))
+    hθ1
     (by positivity : 0 ≤ A * ‖WeakDerivStep.prev _ w‖ ^ (1 - finrank ℝ E / p : ℝ))
     (norm_nonneg (WeakDerivStep.weakFDeriv _ w)) hν
   rw [hq, Real.mul_rpow hA (by positivity), ← Real.rpow_mul (norm_nonneg _),

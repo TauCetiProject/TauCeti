@@ -144,19 +144,16 @@ theorem norm_convectiveForm_apply_le :
   have hu := Lp.memLp (WeakDerivStep.toLpFourL hd u)
   have hV := Lp.memLp_of_restrict_coe_opens_top (WeakDerivStep.weakFDeriv _ v)
   have hw := Lp.memLp (WeakDerivStep.toLpFourL hd w)
-  rw [convectiveForm_apply]
-  calc _ ≤ ∫ x, ‖WeakDerivStep.toLpFourL hd u x‖ *
-        (‖WeakDerivStep.weakFDeriv _ v x‖ * ‖WeakDerivStep.toLpFourL hd w x‖) := by
-        refine norm_integral_le_of_norm_le
-          (hu.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hV hw) ?_
-        filter_upwards [WeakDerivStep.coeFn_toLpFourL hd u,
-          WeakDerivStep.coeFn_toLpFourL hd w] with x hux hwx
-        rw [hux, hwx, ← mul_assoc, mul_comm ‖_‖ ‖_‖]
-        exact (norm_inner_le_norm _ _).trans (by gcongr; exact le_opNorm _ _)
-    _ ≤ _ := by
-        rw [Lp.norm_def, Lp.norm_def (WeakDerivStep.weakFDeriv _ v), Lp.norm_def,
-          eLpNorm_restrict_coe_opens_top]
-        exact integral_norm_mul_norm_mul_norm_le (s := 2) hu hV hw
+  have h : ∫ x, ⟪WeakDerivStep.weakFDeriv _ v x (WeakDerivStep.prev _ u x),
+      WeakDerivStep.prev _ w x⟫_ℝ = ∫ x, ⟪WeakDerivStep.weakFDeriv _ v x
+        (WeakDerivStep.toLpFourL hd u x), WeakDerivStep.toLpFourL hd w x⟫_ℝ := by
+    refine integral_congr_ae ?_
+    filter_upwards [WeakDerivStep.coeFn_toLpFourL hd u,
+      WeakDerivStep.coeFn_toLpFourL hd w] with x hux hwx
+    rw [hux, hwx]
+  rw [convectiveForm_apply, h, Lp.norm_def, Lp.norm_def (WeakDerivStep.weakFDeriv _ v),
+    Lp.norm_def, eLpNorm_restrict_coe_opens_top]
+  exact (norm_integral_inner_apply_le_of_holderTriple hu hV hw).trans_eq (by ring)
 
 /-- **The bound on the convective form** in dimension `d ∈ {2, 3, 4}`:
 `|b(u, v, w)| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
