@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Pullback of function fields along a dominant rational map
@@ -89,8 +90,6 @@ variable [IrreducibleSpace X] [IrreducibleSpace Y]
 sends the generic point of `X`, which lies in the domain of `f`, to the generic point of `Y`. -/
 theorem PartialMap.isDominant_hom_iff_genericPoint_eq (f : X.PartialMap Y) :
     IsDominant f.hom ↔ f.hom ⟨genericPoint X, f.genericPoint_mem_domain⟩ = genericPoint Y := by
-  have : Nonempty f.domain := f.dense_domain.nonempty.to_subtype
-  have : IrreducibleSpace f.domain := f.domain.ι.isOpenEmbedding.irreducibleSpace
   -- the generic point of `X` is the generic point of the domain
   have hη : (⟨genericPoint X, f.genericPoint_mem_domain⟩ : f.domain) = genericPoint f.domain :=
     f.domain.ι.isOpenEmbedding.injective f.domain.ι.genericPoint_eq_of_isDominant.symm

@@ -227,7 +227,7 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
 @[simp]
 theorem riemannChar_nsmul (n : ℕ) (a : V) : (n • D).riemannChar a = D.riemannChar (n • a) := by
   ext l
-  simp [riemannForm_nsmul]
+  simp [map_nsmul]
 
 /-- The character `exp (2πi E (a, ·))` is trivial exactly when `a` lies in the dual of `L` for the
 Riemann form `E`. -/
@@ -583,7 +583,7 @@ theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
   have h_char : D'.riemannChar (u₀ - t) * (D - D').riemannChar u₀ = 1 := by
     ext l
     simp only [mul_apply, riemannChar_apply, one_apply, ← Circle.exp_add, ← mul_add, map_sub,
-      LinearMap.sub_apply, riemannForm_sub]
+      LinearMap.sub_apply]
     have h0 : D'.riemannForm u₀ l - D'.riemannForm t l +
         (D.riemannForm u₀ l - D'.riemannForm u₀ l) = 0 := by
       linarith [hu₀ l]
