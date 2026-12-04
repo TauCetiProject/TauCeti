@@ -10,13 +10,17 @@ public import Mathlib.Algebra.Homology.Single
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Noetherian
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import TauCeti.Algebra.Homology.Embedding.DownFin
+import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
@@ -56,6 +60,15 @@ Since `Tor` over `Cᵒᵖ` swaps to `Tor` over `C` (`TauCeti.ModCat.forall_isZer
 right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F) = 0` for every left module
 `F` (`TauCeti.ModCat.hasFlatDimensionLE_iff_forall_isZero_tor_obj`).
 
+**The `FP_∞` lemma**: if `F` has a projective resolution whose terms are finitely generated
+projective modules (`TauCeti.ModCat.proj`), then the flat and projective dimensions of `F` agree
+(`TauCeti.ModCat.flatDimension_eq_projectiveDimension_of_projectiveResolution`). Indeed, if `F`
+has flat dimension `≤ n`, the `n`-th syzygy is flat and finitely presented, being the cokernel of
+a morphism between finitely generated projectives, hence projective. When every representable
+module `Hom(-, X)` is Noetherian, every finitely generated module has such a resolution, so its
+flat and projective dimensions agree
+(`TauCeti.ModCat.flatDimension_eq_projectiveDimension_of_isFinitelyGeneratedFunctor`).
+
 ## Proof
 
 The implications between (1), (2), (3), (5) and (6) are dimension shifting: along the syzygies of
@@ -83,7 +96,9 @@ those of `CategoryTheory.projectiveDimension_lt_iff`, `projectiveDimension_le_if
 * H. Cartan and S. Eilenberg, *Homological algebra*, Princeton University Press, 1956,
   Chapter VI: Proposition 2.1, p. 110, for the projective analogue of the syzygy
   characterization, and Exercise 3, p. 122, for the weak (flat) dimension of a module through
-  `Tor` and its bound by the projective dimension.
+  `Tor` and its bound by the projective dimension; Proposition 5.3 and the Remark after it,
+  pp. 120–121, and Exercise 3 (b), p. 122, for the equality of weak and projective dimension of a
+  module with a projective resolution by finitely generated modules.
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
   §5D, Definition (5.55), p. 183, for flat dimension through flat syzygies.
 * U. Oberst and H. Röhrl, *Flat and coherent functors*, J. Algebra 14 (1970), 91–105, §4,
@@ -406,6 +421,46 @@ theorem projectiveDimension_le_flatDimension_iff (F : ModCat.{v} C) :
       ∀ n : ℕ, F.HasFlatDimensionLT n → HasProjectiveDimensionLT F n :=
   ⟨fun h _ hF ↦ projectiveDimension_lt_iff.1 (h.trans_lt (flatDimension_lt_iff.2 hF)),
     fun h ↦ sInf_le_sInf fun _ hd i hi ↦ h i (hd i hi)⟩
+
+/-- **The `FP_∞` lemma**, degreewise: if every term of a projective resolution `P` of `F` is a
+finitely generated projective module, then `F` has flat dimension `< n` exactly when it has
+projective dimension `< n`. -/
+theorem hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution
+    {F : ModCat.{v} C} (P : ProjectiveResolution F) (hP : ∀ i, proj C (P.complex.X i)) (n : ℕ) :
+    F.HasFlatDimensionLT n ↔ HasProjectiveDimensionLT F n := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ F.hasFlatDimensionLT_of_hasProjectiveDimensionLT n⟩
+  cases n with
+  | zero =>
+    exact ((hasFlatDimensionLT_zero_iff_isZero F).1 h).hasProjectiveDimensionLT_zero
+  | succ n =>
+    -- The `n`-th syzygy is flat, and it is finitely presented as the cokernel of a morphism
+    -- between finitely generated projectives, hence it is projective.
+    have : (P.complex.opcycles n).Flat := by
+      have := (hasFlatDimensionLE_tfae F n).out 1 5
+      exact this.1 h P
+    refine (P.hasProjectiveDimensionLE_iff_projective_opcycles n).2
+      (Flat.projective_of_isFinitelyPresentedFunctor ?_)
+    exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork
+      (P.complex.opcyclesIsCokernel (n + 1) n (by simp))
+      (proj_iff.1 (hP (n + 1))).2 (proj_iff_projective_and_isFinitelyPresentedFunctor.1 (hP n)).2
+
+/-- **The `FP_∞` lemma**: a module admitting a projective resolution by finitely generated
+projective modules has equal flat and projective dimensions. -/
+theorem flatDimension_eq_projectiveDimension_of_projectiveResolution (F : ModCat.{v} C)
+    (P : ProjectiveResolution F) (hP : ∀ i, proj C (P.complex.X i)) :
+    F.flatDimension = projectiveDimension F :=
+  (flatDimension_le_projectiveDimension F).antisymm <|
+    (projectiveDimension_le_flatDimension_iff F).2 fun n ↦
+      (hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution P hP n).1
+
+/-- If every representable module is Noetherian, then a finitely generated module has equal flat
+and projective dimensions, since it has a projective resolution by finite free modules. -/
+theorem flatDimension_eq_projectiveDimension_of_isFinitelyGeneratedFunctor
+    [∀ X : C, IsNoetherianObject ((yoneda C).obj X)] (F : ModCat.{v} C)
+    (hF : IsFinitelyGeneratedFunctor F.obj) : F.flatDimension = projectiveDimension F := by
+  obtain ⟨P, hP⟩ := exists_projectiveResolution_isFiniteFree F hF
+  exact flatDimension_eq_projectiveDimension_of_projectiveResolution F P
+    fun i ↦ proj_of_isFiniteFree (hP i)
 
 end TauCeti.ModCat
 
