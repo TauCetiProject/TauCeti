@@ -17,10 +17,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 /-!
 # The canonical connection on a trivial bundle
 
-Ordinary differentiation gives a connection on the trivial bundle `M × F`. Combining it
-with a tangent connection through `CovariantDerivative.hom` gives the induced connection
-on fixed-coefficient covector fields. This allows comparison of covariant differentiation
-with the ordinary exterior derivative, without choosing a frame for the tangent bundle.
+Ordinary differentiation gives a connection on the trivial bundle `M × F`. It commutes with
+constant continuous linear maps `L : F → G` (`CovariantDerivative.trivial_comp_apply`), so, for
+instance, multiplication by `i` is parallel on `M × ℂ`. Combining it with a tangent connection
+through `CovariantDerivative.hom` gives the induced connection on fixed-coefficient covector
+fields. This allows comparison of covariant differentiation with the ordinary exterior
+derivative, without choosing a frame for the tangent bundle.
 
 On the trivial line bundle, every connection is `d + ω` for the connection form `ω = ∇ 1`
 (`CovariantDerivative.apply_eq_mvfderiv_add_smul_one`). On a Riemannian manifold, the connection
@@ -68,6 +70,20 @@ def trivial : CovariantDerivative I F (Bundle.Trivial M F) where
 theorem trivial_apply (σ : M → F) (x : M) :
     trivial (I := I) F σ x = mvfderiv I σ x := (rfl)
 
+variable {F} in
+/-- **The flat connection commutes with constant linear maps.** For a section `t : M → F` of
+`M × F` differentiable at `x` and a fixed continuous linear map `L : F → G`, the flat connections
+`d` of `M × F` and `M × G` satisfy `d (L ∘ t) = L (d t)` at `x`. For `F = G = ℂ` over `ℝ` and `L`
+multiplication by `i`, this says that the complex structure of `M × ℂ` is parallel. -/
+theorem trivial_comp_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {t : Π x : M, Bundle.Trivial M F x} {x : M}
+    (ht : MDifferentiableAt I (I.prod 𝓘(𝕜, F))
+      (fun y ↦ TotalSpace.mk' F (E := Bundle.Trivial M F) y (t y)) x)
+    (L : F →L[𝕜] G) (v : TangentSpace I x) :
+    trivial G (L ∘ t) x v = L (trivial F t x v) := by
+  rw [Bundle.Trivial.mdifferentiableAt_section_iff] at ht
+  simpa only [trivial_apply] using L.mvfderiv_comp_apply ht v
+
 end CovariantDerivative
 
 namespace CovariantDerivative
@@ -77,14 +93,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω}
 
+/-- The canonical connection on a real trivial bundle is `C^n` on every open set: it sends
+sections which are `C^(n + 1)` there to derivatives which are `C^n` there. Unlike
+`CovariantDerivative.contMDiffCovariantDerivativeOn_of_isOpen`, this needs no Hausdorff
+hypothesis, since the derivative of a section at a point only depends on the section near it. -/
+theorem contMDiffCovariantDerivativeOn_trivial {u : Set M} (hu : IsOpen u) :
+    ContMDiffCovariantDerivativeOn F n (trivial (I := I) (M := M) F).toFun u where
+  contMDiff {σ} hσ x hx := by
+    have hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) σ x := by
+      simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
+        Trivial.trivialization_apply] using hσ.contMDiffAt (hu.mem_nhds hx)
+    exact hf.contMDiffAt_totalSpaceMk_mvfderiv.contMDiffWithinAt
+
 /-- The canonical connection on a real trivial bundle is `C^n` at every regularity order. -/
 instance : ContMDiffCovariantDerivative (trivial (I := I) (M := M) F) n where
-  contMDiff.contMDiff {σ} hσ := by
-    rw [contMDiffOn_univ] at hσ ⊢
-    have hf : ContMDiff I 𝓘(ℝ, F) (n + 1) σ := fun x ↦ by
-      simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
-        Trivial.trivialization_apply] using hσ x
-    exact hf.contMDiff_totalSpaceMk_mvfderiv
+  contMDiff := contMDiffCovariantDerivativeOn_trivial isOpen_univ
 
 end CovariantDerivative
 

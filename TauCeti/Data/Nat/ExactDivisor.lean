@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.SymmDiff
+public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.Nat.Factorization.PrimePow
 
 /-!
 # Exact divisors of a natural number
@@ -65,6 +67,8 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
   prime-power generation of the family, bundled as
   `TauCeti.Nat.ExactDivisor.primeFactorsEquiv`.
 * `TauCeti.Nat.isExactDivisor_primePow`: the maximal prime powers `p ^ v_p(N)` are exact divisors.
+* `TauCeti.Nat.exists_isExactDivisor_of_not_isPrimePow`: an `N > 1` that is not a prime power
+  has an exact divisor `Q` with `1 < Q` and `1 < N / Q`.
 * `TauCeti.Nat.ordProj_dvd_ordCompl_of_ne`: for a prime `q` and `p ≠ q`, `p ^ v_p(N)` divides
   `N / q ^ v_q(N)`.
 * `TauCeti.Nat.coprime_primePow_prodPrimePow`: `p ^ v_p(N)` is prime to `∏ q ∈ s, q ^ v_q(N)` for
@@ -312,6 +316,19 @@ them (`TauCeti.Nat.IsExactDivisor.prodPrimePow_primeFactors`). -/
 theorem isExactDivisor_primePow {p : ℕ} : IsExactDivisor (p ^ N.factorization p) N := by
   have := isExactDivisor_prodPrimePow (N := N) (s := {p})
   rwa [prodPrimePow, Finset.prod_singleton] at this
+
+/-- **A number that is not a prime power splits along an exact divisor**: an `N > 1` that is
+not a prime power has an exact divisor `Q` with `1 < Q` and `1 < N / Q`, namely the largest
+power of its least prime factor. -/
+theorem exists_isExactDivisor_of_not_isPrimePow (hN : 1 < N) (hpp : ¬ IsPrimePow N) :
+    ∃ Q, IsExactDivisor Q N ∧ 1 < Q ∧ 1 < N / Q := by
+  have hp := Nat.minFac_prime hN.ne'
+  have hv := hp.factorization_pos_of_dvd (by omega) (Nat.minFac_dvd N)
+  have hAB := Nat.ordProj_mul_ordCompl_eq_self N N.minFac
+  refine ⟨_, isExactDivisor_primePow, Nat.one_lt_pow hv.ne' hp.one_lt,
+    Nat.one_lt_iff_ne_zero_and_ne_one.2 ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · rw [h, mul_zero] at hAB; omega
+  · exact hpp (isPrimePow_of_minFac_pow_factorization_eq (by rwa [h, mul_one] at hAB) hN.ne')
 
 /-- **A maximal prime power divides the complement of another**: for a prime `q` and `p ≠ q`,
 `p ^ v_p(N)` divides `N / q ^ v_q(N)`. -/

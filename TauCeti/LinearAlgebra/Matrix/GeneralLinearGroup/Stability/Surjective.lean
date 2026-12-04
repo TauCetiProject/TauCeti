@@ -23,9 +23,9 @@ and unimodular rows into finite rank:
 * **Normality of `Eₙ(R)`.** Whenever `s + 1 ≤ Fintype.card n`, the elementary subgroup
   `elementarySubgroup n R` is normal in `GL n R`.
 * **Unimodular orbits and rank-one unipotent matrices.** Whenever `s + 1 ≤ Fintype.card m`,
-  `elementarySubgroup m R` acts transitively on unimodular rows in `m → R`, and consequently every
-  rank-one unipotent matrix `1 - vecMulVec u v` with `v` unimodular and `v ⬝ᵥ u = 0` belongs to
-  `elementarySubgroup m R`.
+  `elementarySubgroup m R` acts transitively on unimodular rows and columns in `m → R`, and
+  consequently every rank-one unipotent matrix `1 - vecMulVec u v` with `v` unimodular and
+  `v ⬝ᵥ u = 0` belongs to `elementarySubgroup m R`.
 
 ## Main results
 
@@ -34,6 +34,8 @@ and unimodular rows into finite rank:
   `s + 1 ≤ Fintype.card n`.
 * `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`: transitive action of
   `E m R` on unimodular rows for `s + 1 ≤ Fintype.card m`.
+* `TauCeti.HasStableRangeLE.exists_elementarySubgroup_inv_mulVec_eq_single`: transitive action of
+  `E m R` on unimodular columns for `s + 1 ≤ Fintype.card m`.
 * `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_map_row_eq`: lift a unimodular row
   through a surjective ring map in the stable range.
 * `TauCeti.HasStableRangeLE.oneSubVecMulVecGL_mem_elementarySubgroup`: rank-one unipotent matrices
@@ -243,6 +245,38 @@ theorem HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single {R m : Type*
   rcases x with i | ⟨⟩
   · simp [φ, i.property]
   · simp [φ]
+
+/-- Over a ring of Bass stable range at most `s`, the elementary subgroup `elementarySubgroup m R`
+acts transitively on unimodular columns whenever `s + 1 ≤ Fintype.card m`: if `a ⬝ᵥ b = 1`, some
+`e ∈ elementarySubgroup m R` sends `b` under `e⁻¹ *ᵥ ·` to `Pi.single i₀ 1`. This is the column
+form of `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`. -/
+theorem HasStableRangeLE.exists_elementarySubgroup_inv_mulVec_eq_single {R m : Type*} [Ring R]
+    [Fintype m] [DecidableEq m] {s : ℕ} (hR : HasStableRangeLE R s)
+    (hm : s + 1 ≤ Fintype.card m) {a b : m → R} (hab : a ⬝ᵥ b = 1) (i₀ : m) :
+    ∃ e ∈ elementarySubgroup m R, (↑e⁻¹ : Matrix m m R) *ᵥ b = Pi.single i₀ 1 := by
+  obtain ⟨e₁, he₁, hae₁⟩ := hR.exists_vecMul_elementarySubgroup_eq_single hm
+    (TauCeti.Module.isUnimodular_pi_iff.mpr ⟨b, hab⟩) i₀
+  set b₁ : m → R := (↑e₁⁻¹ : Matrix m m R) *ᵥ b with hb₁_def
+  have hb₁0 : b₁ i₀ = 1 := by
+    calc b₁ i₀ = Pi.single i₀ (1 : R) ⬝ᵥ b₁ := by simp
+      _ = (a ᵥ* (e₁ : Matrix m m R)) ⬝ᵥ ((↑e₁⁻¹ : Matrix m m R) *ᵥ b) := by rw [← hae₁, hb₁_def]
+      _ = 1 := by rw [← dotProduct_mulVec, mulVec_mulVec, Units.mul_inv, one_mulVec, hab]
+  let φ := Equiv.subtypeNeSumPUnit.{0} i₀
+  let e₂ : GL m R :=
+    φ.reindexGL R (upperBlockGL (Matrix.of fun (i : {i : m // i ≠ i₀}) (_ : Unit) ↦ b₁ i.val))
+  refine ⟨e₁ * e₂, mul_mem he₁ ((φ.reindexGL_mem_elementarySubgroup_iff).mpr
+    (upperBlockGL_mem_elementarySubgroup _)), ?_⟩
+  rw [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, ← hb₁_def]
+  ext k; obtain ⟨p, rfl⟩ := φ.surjective k
+  have he₂_inv : e₂⁻¹ = φ.reindexGL R
+      (upperBlockGL (-Matrix.of fun (i : {i : m // i ≠ i₀}) (_ : Unit) ↦ b₁ i.val)) := by
+    rw [← map_inv, upperBlockGL_inv]
+  rw [he₂_inv]
+  simp only [Equiv.coe_reindexGL, submatrix_apply, mulVec, dotProduct]
+  rw [← φ.sum_comp]; simp only [φ.symm_apply_apply]
+  rcases p with i | ⟨⟩
+  · simp [φ, Fintype.sum_sum_type, Matrix.one_apply, hb₁0, i.property]
+  · simp [φ, Fintype.sum_sum_type, hb₁0]
 
 /-- In the stable range, every unimodular row over the target of a surjective ring map
 is the image of any prescribed row of some elementary matrix over the source. -/

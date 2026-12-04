@@ -46,7 +46,7 @@ fields then come from estimates on the potential.
 * `TauCeti.ParabolicCkHolderSpace.heatCauchyPotentialL_apply` and
   `TauCeti.ParabolicCkHolderSpace.mixedDerivL_heatCauchyPotentialL`: the values and the fields.
 * `TauCeti.ParabolicCkHolderSpace.timeDerivL_heatCauchyPotentialL_eq_laplacian` and
-  `TauCeti.ParabolicCkHolderSpace.spatialTrace_heatCauchyPotentialL_left`: the potential solves
+  `TauCeti.ParabolicCkHolderSpace.spatialTraceL_heatCauchyPotentialL_left`: the potential solves
   the heat equation `∂ₜu = Δu` and attains its datum at `t = 0`.
 * `TauCeti.ParabolicCkHolderSpace.norm_heatCauchyPotentialL_le`: the operator-norm bound
   `(k + 1)² (1 + dim E)^k (4 + M_α + M_{1+α})`, with the moments `M_γ` of
@@ -406,9 +406,9 @@ theorem timeDerivL_heatCauchyPotentialL_eq_laplacian (g : CkHolderSpace (k + 2) 
 
 /-- **Attainment of the initial datum.** On the slab `E × [0, b]`, the initial trace of the Cauchy
 potential of `g` is `g`. -/
-theorem spatialTrace_heatCauchyPotentialL_left [CompleteSpace F] (hb : 0 < b)
+theorem spatialTraceL_heatCauchyPotentialL_left [CompleteSpace F] (hb : 0 < b)
     (g : CkHolderSpace k α E F) :
-    (heatCauchyPotentialL hα hb le_rfl g).spatialTrace ⟨0, left_mem_Icc.2 hb.le⟩ = g := by
+    spatialTraceL ⟨0, left_mem_Icc.2 hb.le⟩ (heatCauchyPotentialL hα hb le_rfl g) = g := by
   ext x
   simp [heatCauchyPotential_zero]
 

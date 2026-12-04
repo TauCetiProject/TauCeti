@@ -8,8 +8,9 @@ module
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.Algebra.Polynomial.Lifts
+import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Valuation.LinearIndependent
+import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -21,7 +22,8 @@ any finitely many of them can be told apart by elements of `L` that lie in all o
 `A` there is an element that is a unit of `A` and a nonunit of every other one.
 
 Every element algebraic over `K` is a root of a polynomial over `O` with a coefficient equal to
-`1`: divide a relation over `K` by a coefficient of largest value.
+`1`: clear the denominators of a relation over `K`, then divide by a coefficient that divides all
+the others (`ValuationRing.exists_coeff_eq_one_and_eq_C_mul`).
 
 The engine is a single polynomial manipulation. Let `x ∈ A ∖ B` and put `t = x⁻¹`, a nonunit of
 `B`. Scale a nonzero polynomial relation `∑ aᵢ tⁱ = 0` over `K` so that every `aᵢ` lies in `O`
@@ -75,22 +77,15 @@ theorem exists_coeff_eq_one_and_aeval_eq_zero (O : ValuationSubring K) {E : Type
     [Algebra K E] {x : E} (hx : IsAlgebraic K x) :
     ∃ p : O[X], (∃ i, p.coeff i = 1) ∧ aeval x p = 0 := by
   obtain ⟨q, hq0, hqx⟩ := hx
-  -- divide by a coefficient `q.coeff k` of largest value
-  obtain ⟨k, -, hk, hkO⟩ := O.exists_ne_zero_and_div_mem (s := Finset.range (q.natDegree + 1))
-    (g := q.coeff) ⟨q.natDegree, Finset.self_mem_range_succ _, leadingCoeff_ne_zero.mpr hq0⟩
-  have hcoeff (i : ℕ) : (C (q.coeff k)⁻¹ * q).coeff i = q.coeff i / q.coeff k := by
-    rw [coeff_C_mul, div_eq_inv_mul]
-  obtain ⟨p, hp⟩ : C (q.coeff k)⁻¹ * q ∈ lifts (algebraMap O K) := by
-    refine (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨(C (q.coeff k)⁻¹ * q).coeff i, ?_⟩, rfl⟩
-    rw [hcoeff]
-    by_cases hi : i ∈ Finset.range (q.natDegree + 1)
-    · exact hkO i hi
-    · rw [coeff_eq_zero_of_natDegree_lt (by simpa [Nat.lt_succ_iff] using hi), zero_div]
-      exact O.zero_mem
-  rw [coe_mapRingHom] at hp
-  refine ⟨p, ⟨k, Subtype.val_injective ?_⟩, ?_⟩
-  · simpa [hcoeff, hk] using congr_arg (·.coeff k) hp
-  · rw [← aeval_map_algebraMap K, hp, map_mul, aeval_C, hqx, mul_zero]
+  -- clear the denominators of `q`, then divide by a coefficient that divides all the others
+  obtain ⟨b, -, hb⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors O) q
+  obtain ⟨c, hc, p, hp, hcp⟩ := ValuationRing.exists_coeff_eq_one_and_eq_C_mul
+    ((IsFractionRing.integerNormalization_eq_zero_iff (A := O)).not.mpr hq0)
+  refine ⟨p, hp, ?_⟩
+  have h : (c : K) • aeval x p = 0 := by
+    simpa [hcp, hqx, Algebra.smul_def, IsScalarTower.algebraMap_apply O K E] using
+      congrArg (aeval x) hb
+  exact (smul_eq_zero.mp h).resolve_left (by simpa using hc)
 
 /-- **Normalizing a polynomial relation.** An element `t` algebraic over `K` satisfies a relation
 `∑_{i ≤ n} aᵢ tⁱ = 0` whose coefficients all lie in `O`, with some `aᵢ`, `i ≤ n`, a unit of `O`:
