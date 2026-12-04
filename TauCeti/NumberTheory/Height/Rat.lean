@@ -124,8 +124,7 @@ theorem den_le_mulHeight₁ (q : ℚ) : (q.den : ℝ) ≤ mulHeight₁ q := by
 /-- The absolute value of the numerator of a rational number is at most its multiplicative
 height. -/
 theorem abs_num_le_mulHeight₁ (q : ℚ) : |(q.num : ℝ)| ≤ mulHeight₁ q := by
-  rw [mulHeight₁_eq_max, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-  exact Nat.cast_le.mpr (le_max_left _ _)
+  simp [mulHeight₁_eq_max, Nat.cast_natAbs]
 
 /-- The multiplicative height of an integer `n` is `max(|n|, 1)`. -/
 @[simp]
@@ -236,43 +235,45 @@ section IntegralForm
 
 omit [Finite ι]
 
-variable [Fintype ι] {x : ι → ℚ} {H : ℝ}
+variable {x : ι → ℚ} {H : ℝ}
 
-/-- If `N` rationals have height at most `H`, the product of their denominators is at most
-`H ^ N`. -/
-theorem prod_den_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) :
-    ((∏ i, (x i).den : ℕ) : ℝ) ≤ H ^ Fintype.card ι := by
+/-- If the rationals `x i`, `i ∈ s`, have height at most `H`, the product of their denominators
+is at most `H ^ #s`. -/
+theorem prod_den_le_pow_card {s : Finset ι} (hx : ∀ i ∈ s, mulHeight₁ (x i) ≤ H) :
+    ((∏ i ∈ s, (x i).den : ℕ) : ℝ) ≤ H ^ s.card := by
   push_cast
-  calc ∏ i, ((x i).den : ℝ) ≤ ∏ _i : ι, H := by
-        gcongr with i
-        exact (den_le_mulHeight₁ (x i)).trans (hx i)
-    _ = H ^ Fintype.card ι := by rw [Finset.prod_const, Finset.card_univ]
+  calc ∏ i ∈ s, ((x i).den : ℝ) ≤ ∏ _i ∈ s, H := by
+        gcongr with i hi
+        exact (den_le_mulHeight₁ (x i)).trans (hx i hi)
+    _ = H ^ s.card := Finset.prod_const H
+
+/-- The least common multiple of the denominators of the rationals `x i`, `i ∈ s`, is at most the
+product of these denominators. -/
+theorem lcm_den_le_prod_den (s : Finset ι) :
+    (s.lcm fun i ↦ (x i).den) ≤ ∏ i ∈ s, (x i).den :=
+  Nat.le_of_dvd (Finset.prod_pos fun i _ ↦ (x i).den_pos) (Finset.lcm_dvd_prod _ _)
+
+/-- If the rationals `x i`, `i ∈ s`, have height at most `H`, the least common multiple of their
+denominators is at most `H ^ #s`. -/
+theorem lcm_den_le_pow_card {s : Finset ι} (hx : ∀ i ∈ s, mulHeight₁ (x i) ≤ H) :
+    ((s.lcm fun i ↦ (x i).den : ℕ) : ℝ) ≤ H ^ s.card :=
+  (Nat.cast_le.mpr (lcm_den_le_prod_den s)).trans (prod_den_le_pow_card hx)
+
+variable [Fintype ι]
 
 /-- If `N` rationals have height at most `H`, then each of them times the product of all their
 denominators has absolute value at most `H ^ N`. -/
 theorem abs_prod_den_mul_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i : ι) :
     |((∏ j, (x j).den : ℕ) : ℝ) * x i| ≤ H ^ Fintype.card ι := by
   classical
-  have hH : 0 ≤ H := zero_le_one.trans ((one_le_mulHeight₁ (x i)).trans (hx i))
   -- `(∏ⱼ den xⱼ) xᵢ = num xᵢ · ∏_{j ≠ i} den xⱼ`, a product of `N` factors of size at most `H`.
-  have hprod : ((∏ j, (x j).den : ℕ) : ℝ) * x i =
-      (x i).num * ∏ j ∈ Finset.univ.erase i, ((x j).den : ℝ) := by
-    have hnum : ((x i).den : ℝ) * x i = (x i).num := by
-      exact_mod_cast congrArg (Rat.cast : ℚ → ℝ) (den_mul_eq_num (x i))
-    rw [Nat.cast_prod, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), mul_right_comm, hnum]
-  have hrest : ∏ j ∈ Finset.univ.erase i, ((x j).den : ℝ) ≤ H ^ (Fintype.card ι - 1) := by
-    calc ∏ j ∈ Finset.univ.erase i, ((x j).den : ℝ) ≤ ∏ _j ∈ Finset.univ.erase i, H := by
-          gcongr with j
-          exact (den_le_mulHeight₁ (x j)).trans (hx j)
-      _ = H ^ (Fintype.card ι - 1) := by
-          rw [Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
-  rw [hprod, abs_mul,
-    abs_of_nonneg (a := ∏ j ∈ Finset.univ.erase i, ((x j).den : ℝ)) (by positivity)]
-  calc |((x i).num : ℝ)| * ∏ j ∈ Finset.univ.erase i, ((x j).den : ℝ) ≤
-        H * H ^ (Fintype.card ι - 1) :=
-        mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i)) hrest (by positivity) hH
-    _ = H ^ Fintype.card ι := by
-        rw [← pow_succ', Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨i⟩)]
+  have hnum : ((x i).den : ℝ) * x i = (x i).num := by exact_mod_cast den_mul_eq_num (x i)
+  have hrest := prod_den_le_pow_card (s := Finset.univ.erase i) fun j _ ↦ hx j
+  rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ] at hrest
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Nat.cast_mul, mul_right_comm, hnum,
+    abs_mul, Nat.abs_cast, ← Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨i⟩), pow_succ']
+  have hH : 0 ≤ H := zero_le_one.trans ((one_le_mulHeight₁ (x i)).trans (hx i))
+  exact mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i)) hrest (by positivity) hH
 
 /-- **Height to integral form.** Let `x` be a family of `N` rationals of height at most `H`, and
 let `D` be a common denominator of the `x i` that is at most the product of their denominators,
@@ -287,8 +288,7 @@ theorem exists_natCast_mul_eq_intCast_of_le_prod_den (hx : ∀ i, mulHeight₁ (
     push_cast
     ring
   refine ⟨_, h, ?_⟩
-  have hz : (((x i).num * c : ℤ) : ℝ) = (D : ℝ) * x i := by
-    rw [← Rat.cast_intCast, ← h, Rat.cast_mul, Rat.cast_natCast]
+  have hz : (((x i).num * c : ℤ) : ℝ) = (D : ℝ) * x i := by exact_mod_cast h.symm
   rw [hz]
   refine le_trans ?_ (abs_prod_den_mul_le_pow_card hx i)
   rw [abs_mul, abs_mul, Nat.abs_cast, Nat.abs_cast]
@@ -301,13 +301,6 @@ theorem exists_prod_den_mul_eq_intCast (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i
   exists_natCast_mul_eq_intCast_of_le_prod_den hx
     (fun j ↦ Finset.dvd_prod_of_mem (fun k ↦ (x k).den) (Finset.mem_univ j)) le_rfl i
 
-/-- If `N` rationals have height at most `H`, the least common multiple of their denominators is
-at most `H ^ N`. -/
-theorem lcm_den_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) :
-    ((Finset.univ.lcm fun i ↦ (x i).den : ℕ) : ℝ) ≤ H ^ Fintype.card ι :=
-  (Nat.cast_le.mpr (Nat.le_of_dvd (Finset.prod_pos fun i _ ↦ (x i).den_pos)
-    (Finset.lcm_dvd_prod _ _))).trans (prod_den_le_pow_card hx)
-
 /-- **Height to integral form.** If `N` rationals have height at most `H` and `D` is the least
 common multiple of their denominators, every `D * x i` is an integer of absolute value at most
 `H ^ N`. -/
@@ -316,7 +309,7 @@ theorem exists_lcm_den_mul_eq_intCast (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i 
       |(z : ℝ)| ≤ H ^ Fintype.card ι :=
   exists_natCast_mul_eq_intCast_of_le_prod_den hx
     (fun j ↦ Finset.dvd_lcm (f := fun k ↦ (x k).den) (Finset.mem_univ j))
-    (Nat.le_of_dvd (Finset.prod_pos fun j _ ↦ (x j).den_pos) (Finset.lcm_dvd_prod _ _)) i
+    (lcm_den_le_prod_den Finset.univ) i
 
 end IntegralForm
 
