@@ -15,11 +15,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.Analysis.Calculus.SegmentIncrement
 
 /-!
 # A pointwise interpolation inequality for the derivative by maximal functions
@@ -32,8 +32,9 @@ proves the pointwise interpolation inequality
 
 for every `C²` map `U` from `E` to a real normed space, at every point `x` where the two maximal
 functions are finite (everywhere if `U` and `D²U` are bounded), with a constant `C` depending only
-on `μ` (`TauCeti.exists_enorm_fderiv_sq_le_maximalFunction`). Since `M` is bounded on `Lᵖ` for
-`1 < p ≤ ∞`, Hölder's inequality turns it into the one-step interpolation inequality
+on `μ` and the target space (`TauCeti.exists_enorm_fderiv_sq_le_maximalFunction`). Since `M` is
+bounded on `Lᵖ` for `1 < p ≤ ∞`, Hölder's inequality turns it into the one-step interpolation
+inequality
 
 `‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`, `2 / q = 1 / a + 1 / b`, `1 < a, b ≤ ∞`,
 
@@ -83,24 +84,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 private def scaledBump (r : ℝ) (hr : 0 < r) : ContDiffBump (0 : E) :=
   ⟨r / 4, r / 2, by positivity, by linarith⟩
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The bump of scale `r` has the ratio of radii of the reference bump, and the reference bump's
+inner radius is `r⁻¹` times its own. -/
+private theorem scaledBump_radii (r : ℝ) (hr : 0 < r) :
+    (scaledBump (E := E) r hr).rOut / (scaledBump (E := E) r hr).rIn =
+        (scaledBump (E := E) 1 one_pos).rOut / (scaledBump (E := E) 1 one_pos).rIn ∧
+      (scaledBump (E := E) 1 one_pos).rIn / (scaledBump (E := E) r hr).rIn = r⁻¹ := by
+  simp only [scaledBump]
+  constructor <;> field_simp
+
 /-- The normalized bump of scale `r` is `r⁻ⁿ` times the normalized reference bump at `r⁻¹ z`. -/
 private theorem scaledBump_normed (r : ℝ) (hr : 0 < r) (z : E) :
     (scaledBump r hr).normed μ z =
       r⁻¹ ^ finrank ℝ E * (scaledBump 1 one_pos).normed μ (r⁻¹ • z) := by
-  have hc : (scaledBump (E := E) 1 one_pos).rIn / (scaledBump (E := E) r hr).rIn = r⁻¹ := by
-    simp only [scaledBump]; field_simp
-  rw [ContDiffBump.normed_eq_mul_normed_smul_of_rOut_div_rIn_eq (scaledBump r hr)
-    (scaledBump 1 one_pos) (by simp only [scaledBump]; field_simp), hc]
+  obtain ⟨h, hc⟩ := scaledBump_radii (E := E) r hr
+  rw [ContDiffBump.normed_eq_mul_normed_smul_of_rOut_div_rIn_eq _ _ h, hc]
 
 /-- The derivative of the normalized bump of scale `r` is `r⁻ⁿ⁻¹` times that of the reference
 bump at `r⁻¹ z`. -/
 private theorem fderiv_scaledBump_normed (r : ℝ) (hr : 0 < r) (z v : E) :
     fderiv ℝ ((scaledBump r hr).normed μ) z v =
       r⁻¹ ^ (finrank ℝ E + 1) * fderiv ℝ ((scaledBump 1 one_pos).normed μ) (r⁻¹ • z) v := by
-  have hc : (scaledBump (E := E) 1 one_pos).rIn / (scaledBump (E := E) r hr).rIn = r⁻¹ := by
-    simp only [scaledBump]; field_simp
-  rw [ContDiffBump.fderiv_normed_apply_eq_of_rOut_div_rIn_eq (scaledBump r hr)
-    (scaledBump 1 one_pos) (by simp only [scaledBump]; field_simp), hc]
+  obtain ⟨h, hc⟩ := scaledBump_radii (E := E) r hr
+  rw [ContDiffBump.fderiv_normed_apply_eq_of_rOut_div_rIn_eq _ _ h, hc]
 
 /-- Uniform bounds for the reference bump and its derivative. -/
 private theorem exists_bound_scaledBump_one (μ : Measure E) [μ.IsAddHaarMeasure] :
@@ -117,62 +124,27 @@ private theorem exists_bound_scaledBump_one (μ : Measure E) [μ.IsAddHaarMeasur
 /-! ### Segments and homotheties -/
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **The fundamental theorem of calculus along a segment**, for a directional derivative:
-`‖DU(y) v - DU(x) v‖ ≤ ‖y - x‖ ‖v‖ ∫₀¹ ‖D²U(x + t (y - x))‖ dt`. -/
+/-- The segment increment estimate `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply` for a
+directional derivative: `‖DU(y) v - DU(x) v‖ ≤ ‖y - x‖ ‖v‖ ∫₀¹ ‖D²U(x + t (y - x))‖ dt`. -/
 private theorem enorm_fderiv_apply_sub_le {U : E → ℝ} (hU : ContDiff ℝ 2 U) (x y v : E) :
     ‖fderiv ℝ U y v - fderiv ℝ U x v‖ₑ ≤ ‖y - x‖ₑ * ‖v‖ₑ *
       ∫⁻ t in Ioc (0 : ℝ) 1, ‖fderiv ℝ (fderiv ℝ U) (AffineMap.homothety x t y)‖ₑ := by
   have hU1 : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
-  have hγ (t : ℝ) : HasDerivAt (fun s : ℝ ↦ AffineMap.homothety x s y) (y - x) t := by
-    simpa [AffineMap.homothety_apply] using ((hasDerivAt_id t).smul_const (y - x)).add_const x
-  set g' : ℝ → ℝ := fun t ↦ fderiv ℝ (fderiv ℝ U) (AffineMap.homothety x t y) (y - x) v
-  have hg (t : ℝ) : HasDerivAt (fun s ↦ fderiv ℝ U (AffineMap.homothety x s y) v) (g' t) t :=
-    (ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp_hasDerivAt t
-      (((hU1.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt t (hγ t))
-  have hg'c : Continuous g' := by
-    have hc : Continuous fun t : ℝ ↦ AffineMap.homothety x t y := by
-      simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
-      fun_prop
-    exact (((hU1.continuous_fderiv one_ne_zero).comp hc).clm_apply continuous_const).clm_apply
-      continuous_const
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg t)
-    (hg'c.intervalIntegrable 0 1)
-  simp only [AffineMap.homothety_one, AffineMap.homothety_zero, AffineMap.const_apply,
-    AffineMap.id_apply] at hftc
-  rw [← hftc, intervalIntegral.integral_of_le zero_le_one, ← lintegral_const_mul' _ _
-    (by finiteness)]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun t ↦ ?_)
-  calc ‖g' t‖ₑ ≤ ‖fderiv ℝ (fderiv ℝ U) (AffineMap.homothety x t y) (y - x)‖ₑ * ‖v‖ₑ :=
+  have hd (z : E) : HasFDerivAt (fun w ↦ fderiv ℝ U w v)
+      ((ContinuousLinearMap.apply ℝ ℝ v).comp (fderiv ℝ (fderiv ℝ U) z)) z :=
+    (ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp z
+      ((hU1.differentiable one_ne_zero) z).hasFDerivAt
+  have h := enorm_sub_le_lintegral_enorm_fderiv_apply x (y - x) fun t _ ↦ (hd _).differentiableAt
+  rw [add_sub_cancel] at h
+  rw [setLIntegral_congr Ioc_ae_eq_Icc, ← lintegral_const_mul' _ _ (by finiteness)]
+  refine h.trans (lintegral_mono fun t ↦ ?_)
+  rw [(hd _).fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  calc _ ≤ ‖fderiv ℝ (fderiv ℝ U) (t • (y - x) + x) (y - x)‖ₑ * ‖v‖ₑ :=
         ContinuousLinearMap.le_opENorm _ _
-    _ ≤ ‖fderiv ℝ (fderiv ℝ U) (AffineMap.homothety x t y)‖ₑ * ‖y - x‖ₑ * ‖v‖ₑ := by
+    _ ≤ ‖fderiv ℝ (fderiv ℝ U) (t • (y - x) + x)‖ₑ * ‖y - x‖ₑ * ‖v‖ₑ := by
         gcongr; exact ContinuousLinearMap.le_opENorm _ _
     _ = _ := by ring
-
-/-- The integral over `B(x, r)` of `‖f‖` along the homothety of ratio `t > 0` about `x` is at most
-`rⁿ |B(0, 1)| M f(x)`, uniformly in `t`. -/
-private theorem setLIntegral_ball_enorm_comp_homothety_le {G : Type*} [ENorm G] (f : E → G)
-    (x : E) {r t : ℝ} (hr : 0 < r) (ht : 0 < t) :
-    ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ ≤
-      ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
-  have hmem (y : E) : AffineMap.homothety x t y ∈ ball x (t * r) ↔ y ∈ ball x r := by
-    rw [mem_ball, mem_ball, dist_homothety_center, Real.norm_of_nonneg ht.le, dist_comm,
-      mul_lt_mul_iff_right₀ ht]
-  calc ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ
-      = ∫⁻ y, (ball x (t * r)).indicator (fun z ↦ ‖f z‖ₑ) (AffineMap.homothety x t y) ∂μ := by
-        rw [← lintegral_indicator measurableSet_ball]
-        refine lintegral_congr fun y ↦ ?_
-        by_cases hy : y ∈ ball x r
-        · simp [indicator_of_mem hy, indicator_of_mem ((hmem y).2 hy)]
-        · simp [indicator_of_notMem hy, indicator_of_notMem (mt (hmem y).1 hy)]
-    _ = ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * ∫⁻ z in ball x (t * r), ‖f z‖ₑ ∂μ := by
-        rw [Measure.lintegral_comp_homothety μ _ x ht.ne', lintegral_indicator measurableSet_ball]
-    _ ≤ ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * (μ (ball x (t * r)) * maximalFunction μ f x) := by
-        gcongr
-        exact setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
-    _ = ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
-        rw [Measure.addHaar_ball_of_pos μ x (mul_pos ht hr), ← mul_assoc, ← mul_assoc,
-          ← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (by positivity), mul_pow,
-          inv_mul_cancel_left₀ (by positivity)]
 
 /-! ### The mollifier at a point -/
 
@@ -370,8 +342,8 @@ section Pointwise
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- **The pointwise interpolation inequality at scale `r`.** There is a constant `C`, depending only
-on `μ`, such that every `C²` map `U` from `E` to a real normed space satisfies, at every point `x`
-and for every `r > 0`,
+on `μ` and the target space `G`, such that every `C²` map `U` from `E` to `G` satisfies, at every
+point `x` and for every `r > 0`,
 
 `‖DU(x)‖ ≤ C (r⁻¹ M U(x) + r M (D²U)(x))`,
 
@@ -412,27 +384,8 @@ theorem exists_enorm_fderiv_le_maximalFunction (μ : Measure E) [μ.IsAddHaarMea
   · refine maximalFunction_mono_ae (ae_of_all _ fun z ↦ (hd2V z).trans_eq ?_)
     rw [← ofReal_norm, ← ofReal_norm, norm_fderiv_fderiv]
 
-/-- Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for every `r > 0` gives
-`d ^ 2 ≤ 4 a b`. -/
-private theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
-  by_contra! hlt
-  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
-  rcases hb.eq_or_lt with rfl | hb'
-  · have h1 := h (2 * (a + 1) / d) (by positivity)
-    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
-    rw [le_div_iff₀ (by positivity)] at h1
-    nlinarith
-  · have h1 := h (d / (2 * b)) (by positivity)
-    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
-      field_simp
-    rw [h2] at h1
-    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
-    rw [le_div_iff₀ hd] at h3
-    nlinarith
-
-/-- **The pointwise interpolation inequality.** There is a constant `C`, depending only on `μ`,
-such that every `C²` map `U` from `E` to a real normed space satisfies
+/-- **The pointwise interpolation inequality.** There is a constant `C`, depending only on `μ` and
+the target space `G`, such that every `C²` map `U` from `E` to `G` satisfies
 
 `‖DU(x)‖ ^ 2 ≤ C M U(x) M (D²U)(x)`
 
@@ -449,25 +402,15 @@ theorem exists_enorm_fderiv_sq_le_maximalFunction (μ : Measure E) [μ.IsAddHaar
   generalize maximalFunction μ U x = A at hA hCx ⊢
   generalize maximalFunction μ (iteratedFDeriv ℝ 2 U) x = B at hB hCx ⊢
   have hreal : ‖fderiv ℝ U x‖ ^ 2 ≤ 4 * ((C : ℝ) * A.toReal) * ((C : ℝ) * B.toReal) := by
-    refine sq_le_four_mul_mul_of_forall_le (by positivity) (by positivity) (norm_nonneg _)
+    refine Real.sq_le_four_mul_mul_of_forall_le (by positivity) (by positivity) (norm_nonneg _)
       fun r hr ↦ ?_
-    have h := hCx r hr
-    rw [← ofReal_norm, ← ENNReal.ofReal_toReal hA, ← ENNReal.ofReal_toReal hB,
-      ← ENNReal.ofReal_inv_of_pos hr, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul hr.le, ← ENNReal.ofReal_add (by positivity) (by positivity),
-      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-    calc ‖fderiv ℝ U x‖ ≤ C * (r⁻¹ * A.toReal + r * B.toReal) := h
-      _ = C * A.toReal / r + r * (C * B.toReal) := by field_simp
-  calc ‖fderiv ℝ U x‖ₑ ^ 2 = ENNReal.ofReal (‖fderiv ℝ U x‖ ^ 2) := by
-        rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
-    _ ≤ ENNReal.ofReal (4 * ((C : ℝ) * A.toReal) * ((C : ℝ) * B.toReal)) :=
-        ENNReal.ofReal_le_ofReal hreal
-    _ = _ := by
-        rw [show 4 * ((C : ℝ) * A.toReal) * ((C : ℝ) * B.toReal) =
-            ((4 * C ^ 2 : ℝ≥0) : ℝ) * A.toReal * B.toReal by push_cast; ring,
-          ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-          ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hA, ENNReal.ofReal_toReal hB]
+    have h := ENNReal.toReal_mono (by finiteness) (hCx r hr)
+    simp (disch := finiteness) only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_add,
+      ENNReal.toReal_inv, ENNReal.toReal_ofReal hr.le, ENNReal.coe_toReal] at h
+    exact h.trans_eq (by field_simp)
+  refine (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).1 ?_
+  simp only [ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_mul, ENNReal.coe_toReal]
+  exact hreal.trans_eq (by push_cast; ring)
 
 end Pointwise
 
@@ -477,13 +420,15 @@ section OneStep
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- Hölder's inequality applied to the pointwise bound `‖DU‖ ^ 2 ≤ C₀ M U M (D²U)`:
+/-- Hölder's inequality applied to the pointwise bound `‖DU‖ ^ 2 ≤ C₀ M U M (D²U)` where both
+maximal functions are finite, as they are everywhere for a compactly supported `C²` map `U`:
 `‖DU‖_{2 s} ^ 2 ≤ C₀ ‖M U‖_a ‖M (D²U)‖_b` for `1 / s = 1 / a + 1 / b`. -/
 private theorem eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le {a b s : ℝ≥0∞}
     [ENNReal.HolderTriple a b s] {C₀ : ℝ≥0} {U : E → G} (hU : ContDiff ℝ 2 U)
     (hc : HasCompactSupport U)
-    (hC₀ : ∀ x, ‖fderiv ℝ U x‖ₑ ^ 2 ≤
-      C₀ * maximalFunction μ U x * maximalFunction μ (iteratedFDeriv ℝ 2 U) x) :
+    (hC₀ : ∀ x, maximalFunction μ U x ≠ ∞ → maximalFunction μ (iteratedFDeriv ℝ 2 U) x ≠ ∞ →
+      ‖fderiv ℝ U x‖ₑ ^ 2 ≤
+        C₀ * maximalFunction μ U x * maximalFunction μ (iteratedFDeriv ℝ 2 U) x) :
     eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2 ≤
       C₀ * eLpNorm (maximalFunction μ U) a μ *
         eLpNorm (maximalFunction μ (iteratedFDeriv ℝ 2 U)) b μ := by
@@ -494,23 +439,10 @@ private theorem eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le {a b s : ℝ�
   have hD2fin (x : E) : maximalFunction μ (iteratedFDeriv ℝ 2 U) x ≠ ∞ :=
     (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ
       (hD2.memLp_of_hasCompactSupport (hc.iteratedFDeriv 2)).eLpNorm_ne_top x).ne
-  -- The real values of the finite maximal functions have the same `Lᵖ` seminorms.
-  have hUr (q : ℝ≥0∞) : eLpNorm (fun x ↦ (maximalFunction μ U x).toReal) q μ =
-      eLpNorm (maximalFunction μ U) q μ :=
-    eLpNorm_congr_eNorm_ae (measurable_maximalFunction μ U).ennreal_toReal.aestronglyMeasurable
-      (measurable_maximalFunction μ U).aestronglyMeasurable (ae_of_all _ fun x ↦ by
-        rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hUfin x),
-          eNorm_eq_self])
-  have hD2r (q : ℝ≥0∞) : eLpNorm (fun x ↦ (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal)
-      q μ = eLpNorm (maximalFunction μ (iteratedFDeriv ℝ 2 U)) q μ :=
-    eLpNorm_congr_eNorm_ae (measurable_maximalFunction μ _).ennreal_toReal.aestronglyMeasurable
-      (measurable_maximalFunction μ _).aestronglyMeasurable (ae_of_all _ fun x ↦ by
-        rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hD2fin x),
-          eNorm_eq_self])
   have hpt (x : E) : ‖‖fderiv ℝ U x‖ ^ (2 : ℝ)‖ ≤ ‖(C₀ : ℝ) • ((maximalFunction μ U x).toReal *
       (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal)‖ := by
     have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (hUfin x)) (hD2fin x)) (hC₀ x)
+      (hUfin x)) (hD2fin x)) (hC₀ x (hUfin x) (hD2fin x))
     rw [ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_mul,
       ENNReal.coe_toReal] at h'
     rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), smul_eq_mul,
@@ -533,11 +465,14 @@ private theorem eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le {a b s : ℝ�
         exact eLpNorm_smul_le_mul_eLpNorm
           (measurable_maximalFunction μ U).ennreal_toReal.aestronglyMeasurable
           (measurable_maximalFunction μ _).ennreal_toReal.aestronglyMeasurable
-    _ = _ := by rw [hUr, hD2r, mul_assoc]
+    _ = _ := by
+        rw [eLpNorm_toReal_maximalFunction_of_ae_lt_top μ (.of_forall fun x ↦ (hUfin x).lt_top),
+          eLpNorm_toReal_maximalFunction_of_ae_lt_top μ (.of_forall fun x ↦ (hD2fin x).lt_top),
+          mul_assoc]
 
 /-- **The one-step interpolation inequality.** Let `1 < a, b ≤ ∞` and `1 / s = 1 / a + 1 / b`.
-There is a constant `C`, depending only on `μ`, `a` and `b`, such that every compactly supported
-`C²` map `U` from `E` to a real normed space satisfies
+There is a constant `C`, depending only on `μ`, `a`, `b` and the target space `G`, such that every
+compactly supported `C²` map `U` from `E` to `G` satisfies
 
 `‖DU‖_{2 s} ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`.
 
@@ -554,11 +489,7 @@ theorem exists_eLpNorm_fderiv_sq_le (μ : Measure E) [μ.IsAddHaarMeasure] {a b 
   refine ⟨C₀ * ca * cb, fun U hU hc ↦ ?_⟩
   have hD2 : Continuous (iteratedFDeriv ℝ 2 U) := hU.continuous_iteratedFDeriv le_rfl
   refine (eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le (a := a) (b := b) hU hc
-    fun x ↦ hC₀ U hU x
-    (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ
-      (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top x).ne
-    (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ
-      (hD2.memLp_of_hasCompactSupport (hc.iteratedFDeriv 2)).eLpNorm_ne_top x).ne).trans ?_
+    (hC₀ U hU)).trans ?_
   calc (C₀ : ℝ≥0∞) * eLpNorm (maximalFunction μ U) a μ *
         eLpNorm (maximalFunction μ (iteratedFDeriv ℝ 2 U)) b μ
       ≤ C₀ * (ca * eLpNorm U a μ) * (cb * eLpNorm (iteratedFDeriv ℝ 2 U) b μ) := by

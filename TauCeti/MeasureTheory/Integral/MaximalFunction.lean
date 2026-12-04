@@ -39,6 +39,12 @@ import TauCeti.Analysis.Normed.Module.Ball
 -- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
 -- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+-- `TauCeti.MeasureTheory.Integral.Dilation` and `Mathlib.Analysis.Normed.Affine.AddTorsor` are
+-- imported privately: the homothety scaling of the lower Lebesgue integral,
+-- `MeasureTheory.Measure.lintegral_comp_homothety`, and the distance `dist_homothety_center` are
+-- used only inside the proof of `TauCeti.setLIntegral_ball_enorm_comp_homothety_le`.
+import TauCeti.MeasureTheory.Integral.Dilation
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -151,6 +157,9 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   superlevel sets `{x | t < M f x}` are open, so `M f` is Borel measurable.
 * `TauCeti.setLIntegral_ball_le_two_pow_mul_measure_mul_maximalFunction`: the average of `‖f‖ₑ`
   over any ball containing `x` is at most `2ⁿ M f x`.
+* `TauCeti.setLIntegral_ball_enorm_comp_homothety_le`: the integral of `‖f‖ₑ` over `B(x, r)`
+  along the homothety of ratio `t > 0` about `x` is at most `rⁿ μ (B(0, 1)) M f x`, uniformly
+  in `t`.
 * `TauCeti.maximalFunction_le_ofReal_mul_maximalFunction_map`: under a linear change of variables
   `e`, the maximal functions for `μ` and for `e_* μ` are comparable, with a constant depending on
   the norms of `e` and `e⁻¹`.
@@ -182,6 +191,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   has a maximal function with finite `Lᵖ` seminorm for `1 < p ≤ ∞`, and the maximal function
   is finite almost everywhere for every `1 ≤ p ≤ ∞`.
   For `p = ∞` it is finite everywhere (`TauCeti.maximalFunction_lt_top_of_eLpNorm_top_ne_top`).
+* `TauCeti.eLpNorm_toReal_maximalFunction_of_ae_lt_top`: where the maximal function is finite
+  almost everywhere, its real values have the same `Lᵖ` seminorms.
 
 The maximal function defined here is the *centred* one, whose averages are over the balls centred
 at the point. The uncentred variant, over all balls containing the point, is comparable to it with
@@ -430,6 +441,33 @@ theorem setLIntegral_ball_le_two_pow_mul_measure_mul_maximalFunction (μ : Measu
     _ ≤ μ (ball x (2 * r)) * maximalFunction μ f x :=
         setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
     _ = 2 ^ finrank ℝ E * μ (ball c r) * maximalFunction μ f x := by rw [hμ]
+
+/-- **Averages along homotheties.** The integral over `B(x, r)` of `‖f‖ₑ` along the homothety of
+ratio `t > 0` about `x` is at most `rⁿ μ (B(0, 1)) M f x`, uniformly in `t`, with `n` the dimension
+of the space: the homothety maps `B(x, r)` onto `B(x, t r)` and rescales the measure by `t⁻ⁿ`. -/
+theorem setLIntegral_ball_enorm_comp_homothety_le (f : E → F) (x : E) {r t : ℝ} (hr : 0 < r)
+    (ht : 0 < t) :
+    ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ ≤
+      ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
+  have hmem (y : E) : AffineMap.homothety x t y ∈ ball x (t * r) ↔ y ∈ ball x r := by
+    rw [mem_ball, mem_ball, dist_homothety_center, Real.norm_of_nonneg ht.le, dist_comm,
+      mul_lt_mul_iff_right₀ ht]
+  calc ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ
+      = ∫⁻ y, (ball x (t * r)).indicator (fun z ↦ ‖f z‖ₑ) (AffineMap.homothety x t y) ∂μ := by
+        rw [← lintegral_indicator measurableSet_ball]
+        refine lintegral_congr fun y ↦ ?_
+        by_cases hy : y ∈ ball x r
+        · simp [indicator_of_mem hy, indicator_of_mem ((hmem y).2 hy)]
+        · simp [indicator_of_notMem hy, indicator_of_notMem (mt (hmem y).1 hy)]
+    _ = ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * ∫⁻ z in ball x (t * r), ‖f z‖ₑ ∂μ := by
+        rw [Measure.lintegral_comp_homothety μ _ x ht.ne', lintegral_indicator measurableSet_ball]
+    _ ≤ ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * (μ (ball x (t * r)) * maximalFunction μ f x) := by
+        gcongr
+        exact setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
+    _ = ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
+        rw [Measure.addHaar_ball_of_pos μ x (mul_pos ht hr), ← mul_assoc, ← mul_assoc,
+          ← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (by positivity), mul_pow,
+          inv_mul_cancel_left₀ (by positivity)]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Comparison under a linear change of variables.** Let `e : E ≃L[ℝ] E'` be a continuous linear
@@ -831,6 +869,17 @@ theorem eLpNorm_maximalFunction_top_le (μ : Measure E) [μ.IsAddHaarMeasure] (f
     eLpNormEssSup_le_eLpNorm_top
   rw [eNorm_eq_self]
   exact maximalFunction_le_eLpNormEssSup μ f x
+
+omit [TopologicalSpace F] in
+/-- Where the maximal function is finite almost everywhere, for instance everywhere when `f` has
+finite `L^∞` seminorm (`TauCeti.maximalFunction_lt_top_of_eLpNorm_top_ne_top`), its real values
+have the same `Lᵖ` seminorms as the maximal function itself. -/
+theorem eLpNorm_toReal_maximalFunction_of_ae_lt_top (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hf : ∀ᵐ x ∂μ, maximalFunction μ f x < ∞) :
+    eLpNorm (fun x => (maximalFunction μ f x).toReal) p μ = eLpNorm (maximalFunction μ f) p μ :=
+  eLpNorm_congr_eNorm_ae (measurable_maximalFunction μ f).ennreal_toReal.aestronglyMeasurable
+    (measurable_maximalFunction μ f).aestronglyMeasurable (hf.mono fun x hx => by
+      rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne, eNorm_eq_self])
 
 /-- **The maximal inequality for `1 < p ≤ ∞`**, with one constant `C` for all functions:
 `‖M f‖_p ≤ C ‖f‖_p`. For finite `p` this is `TauCeti.eLpNorm_maximalFunction_le`, and for `p = ∞`

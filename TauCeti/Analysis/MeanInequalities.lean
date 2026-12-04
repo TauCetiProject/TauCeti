@@ -86,6 +86,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
+  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
@@ -324,6 +326,25 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₁ hθ1
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
+
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
+every `r > 0` gives `d ^ 2 ≤ 4 a b`. -/
+theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
+  by_contra! hlt
+  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
+  rcases hb.eq_or_lt with rfl | hb'
+  · have h1 := h (2 * (a + 1) / d) (by positivity)
+    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  · have h1 := h (d / (2 * b)) (by positivity)
+    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
+      field_simp
+    rw [h2] at h1
+    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
+    rw [le_div_iff₀ hd] at h3
+    nlinarith
 
 end Real
 
