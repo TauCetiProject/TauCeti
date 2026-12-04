@@ -80,20 +80,9 @@ theorem normalCone_simplex (x : StrongDual ℝ (κ → ℝ)) :
           (simplexSupport a) x) := by
   rw [normalCone_def, projectiveSpaceCone_def, image_image, projectiveSpaceGenerator_basisFun]
 
-/-- No point lies on all the facets of the standard simplex of positive size. -/
-theorem activeSet_simplex_ne_univ (ha : a ≠ 0) (x : StrongDual ℝ (κ → ℝ)) :
-    activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
-      (simplexSupport a) x ≠ univ := by
-  intro h
-  have hsum := none_mem_activeSet_simplex_iff.1 (h ▸ mem_univ none)
-  have hk (k : κ) : x (Pi.single k 1) = 0 := some_mem_activeSet_simplex_iff.1 (h ▸ mem_univ _)
-  simp only [hk, Finset.sum_const_zero] at hsum
-  exact ha hsum.symm
-
 /-- **The faces of the simplex.** For `a > 0`, the sets of facets through the points of the
 standard simplex of size `a` are exactly the proper subsets of the facets. -/
-theorem exists_activeSet_simplex_eq_iff [Nonempty κ] (ha : 0 < a)
-    (hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ)) {S : Set (Option κ)} :
+theorem exists_activeSet_simplex_eq_iff [Nonempty κ] (ha : 0 < a) {S : Set (Option κ)} :
     (∃ x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a),
         activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
           (simplexSupport a) x = S) ↔
@@ -115,6 +104,11 @@ theorem exists_activeSet_simplex_eq_iff [Nonempty κ] (ha : 0 < a)
       exact ⟨a • ContinuousLinearMap.proj p,
         (mem_extremePoints_facetPolyhedron_simplex_iff ha).2 (Or.inr ⟨p, rfl⟩),
         fun o' ho' ↦ (mem_activeSet_simplex_smul_proj_iff ha.ne').2 ho'⟩
+  -- The face dictionary needs the standard lattice `ℤ^κ` to be integral.
+  have hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
+    isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
+      ext k
+      simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
   refine (isDelzant_simplex ha).exists_activeSet_eq hi ⟨v, ?_⟩
   rw [facetFace_def]
   exact ⟨extremePoints_subset hv, fun o' ho' ↦ hvo o' fun h ↦ ho (h ▸ ho')⟩
@@ -129,10 +123,10 @@ theorem normalFan_simplex [Nonempty κ] (ha : 0 < a)
   rw [IsDelzant.mem_normalFan_cones_iff, Fan.mem_projectiveSpace_cones]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨_, (exists_activeSet_simplex_eq_iff ha hi).1 ⟨x, hx, rfl⟩,
+    exact ⟨_, (exists_activeSet_simplex_eq_iff ha).1 ⟨x, hx, rfl⟩,
       (normalCone_simplex x).symm⟩
   · rintro ⟨S, hS, rfl⟩
-    obtain ⟨x, hx, rfl⟩ := (exists_activeSet_simplex_eq_iff ha hi).2 hS
+    obtain ⟨x, hx, rfl⟩ := (exists_activeSet_simplex_eq_iff ha).2 hS
     exact ⟨x, hx, normalCone_simplex x⟩
 
 end TauCeti.Toric

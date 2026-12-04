@@ -53,6 +53,7 @@ as `e k = -(-1) - ∑_{m ≠ k} e m`. Having `#κ = rank ℤ^κ` elements, they 
 * `TauCeti.Toric.mem_facetPolyhedron_simplex_iff`: the polyhedron is the simplex of size `a`.
 * `TauCeti.Toric.none_mem_activeSet_simplex_iff`, `TauCeti.Toric.some_mem_activeSet_simplex_iff`:
   the facets of the simplex.
+* `TauCeti.Toric.activeSet_simplex_ne_univ`: for `a ≠ 0` no point lies on all the facets.
 * `TauCeti.Toric.mem_facetPolyhedron_simplex_of_sum_le`: the simplex of size `ε ≤ a` at the
   corner `0` lies in it.
 * `TauCeti.Toric.isBounded_facetPolyhedron_simplex`: the simplex is bounded.
@@ -206,6 +207,16 @@ theorem some_mem_activeSet_simplex_iff {a : ℝ} {x : StrongDual ℝ (κ → ℝ
       (simplexSupport a) x ↔ x (Pi.single k 1) = 0 := by
   simp
 
+/-- No point lies on all the facets of the standard simplex of nonzero size. -/
+theorem activeSet_simplex_ne_univ {a : ℝ} (ha : a ≠ 0) (x : StrongDual ℝ (κ → ℝ)) :
+    activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) x ≠ univ := by
+  intro h
+  have hsum := none_mem_activeSet_simplex_iff.1 (h ▸ mem_univ none)
+  have hk (k : κ) : x (Pi.single k 1) = 0 := some_mem_activeSet_simplex_iff.1 (h ▸ mem_univ _)
+  simp only [hk, Finset.sum_const_zero] at hsum
+  exact ha hsum.symm
+
 /-- Up to the depth `a`, the simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0` of the
 simplex of size `a` lies in it. -/
 theorem mem_facetPolyhedron_simplex_of_sum_le {a ε : ℝ} (hεa : ε ≤ a) {x : StrongDual ℝ (κ → ℝ)}
@@ -252,11 +263,7 @@ private theorem exists_activeSet_eq_compl_of_mem_extremePoints {a : ℝ} (ha : a
   obtain ⟨-, hker⟩ := mem_extremePoints_facetPolyhedron_iff.1 hx
   set A := activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
     (simplexSupport a) x
-  -- Not every constraint is active: otherwise `∑ k, x (e k)` would be both `0` and `a`.
-  obtain ⟨o, ho⟩ : ∃ o, o ∉ A := by
-    by_contra! hall
-    have h₀ : ∀ k, x (Pi.single k 1) = 0 := fun k ↦ some_mem_activeSet_simplex_iff.1 (hall _)
-    exact ha (by simpa [h₀] using (none_mem_activeSet_simplex_iff.1 (hall none)).symm)
+  obtain ⟨o, ho⟩ := (ne_univ_iff_exists_notMem A).1 (activeSet_simplex_ne_univ ha x)
   -- Two inactive constraints would leave a nonzero functional vanishing on the active normals.
   refine ⟨o, Set.ext fun o' ↦ ⟨fun h₁ h₂ ↦ ho (h₂ ▸ h₁), fun h₁ ↦ ?_⟩⟩
   by_contra h₂

@@ -55,12 +55,13 @@ variable {ι ι' N N' V V' : Type*} [AddCommGroup N] [AddCommGroup N'] [NormedAd
 
 /-- **Normal cones of a product.** The normal cone of the product polytope at the point
 `y.coprod y'` is the product of the normal cones of the factors at `y` and at `y'`. -/
+@[simp]
 theorem normalCone_prod (y : StrongDual ℝ V) (y' : StrongDual ℝ V') :
     normalCone (i.prodMap i') (prodNormal u u') (Sum.elim c c') (y.coprod y') =
       (normalCone i u c y).prod (normalCone i' u' c' y') := by
   rw [normalCone_def, normalCone_def, normalCone_def, ← LinearMap.span_inl_union_inr,
-    activeSet_prod, image_union, image_image, image_image, image_image, image_image]
-  simp
+    activeSet_prod]
+  simp [image_union, image_image]
 
 namespace IsDelzant
 
