@@ -51,4 +51,18 @@ lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : S
     {A : C'} (x : F.obj (φ.obj A)) : x ∈ (U.whiskerLeft φ).obj A ↔ x ∈ U.obj (φ.obj A) :=
   Iff.rfl
 
+/-- If `F.map f x` lies in `G` and `f ≫ g = h`, then `F.map h x` lies in `G`. -/
+lemma map_mem_of_comp_eq (G : Subfunctor F) {X Y Z : C} {x : F.obj X} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (hfg : f ≫ g = h) (hx : F.map f x ∈ G.obj Y) : F.map h x ∈ G.obj Z := by
+  rw [← hfg, F.map_comp_apply]
+  exact G.map g hx
+
+/-- Mapping the element `F.map f x` of `G` along `g` gives `F.map h x`, for `f ≫ g = h`. -/
+lemma toFunctor_map_mk_of_comp_eq (G : Subfunctor F) {X Y Z : C} {x : F.obj X} {f : X ⟶ Y}
+    {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) (hx : F.map f x ∈ G.obj Y) :
+    G.toFunctor.map g ⟨F.map f x, hx⟩ = ⟨F.map h x, G.map_mem_of_comp_eq hfg hx⟩ := by
+  subst hfg
+  apply Subtype.ext
+  simp
+
 end CategoryTheory.Subfunctor

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
 import Mathlib.RingTheory.Localization.Ideal
+import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.Localization.Away.Gluing
 
@@ -68,21 +69,11 @@ theorem IsClosedSubfunctor.relativelyRepresentable {G : Subfunctor F}
   rw [Equiv.symm_apply_apply] at h
   exact ⟨_, _, fst, h⟩
 
-/-- Restricting along `φ` and then along `ψ` stays in a subfunctor, stated with the composite
-`φ ≫ ψ` of algebra maps. -/
-private theorem map_op_op_comp_mem {G : Subfunctor F} {A B C : CommAlgCat.{u} R}
-    {x : F.obj (op (op A))} {φ : A ⟶ B} (ψ : B ⟶ C) (h : F.map φ.op.op x ∈ G.obj (op (op B))) :
-    F.map (φ ≫ ψ).op.op x ∈ G.obj (op (op C)) := by
-  rw [op_comp, op_comp, Functor.map_comp_apply]
-  exact G.map ψ.op.op h
-
-/-- Mapping the element `F.map φ x` of `G` along `ψ` gives `F.map (φ ≫ ψ) x`. -/
-private theorem toFunctor_map_op_op {G : Subfunctor F} {A B C : CommAlgCat.{u} R}
-    {x : F.obj (op (op A))} {φ : A ⟶ B} (ψ : B ⟶ C) (h : F.map φ.op.op x ∈ G.obj (op (op B))) :
-    G.toFunctor.map ψ.op.op ⟨_, h⟩ = ⟨_, map_op_op_comp_mem ψ h⟩ := by
-  have e : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x := by
-    rw [op_comp, op_comp, Functor.map_comp_apply]
-  exact Subtype.ext ((Subfunctor.toFunctor_map_val G ψ.op.op _).trans e)
+/-- Restricting along `φ` and then `ψ` is restricting along `φ ≫ ψ`, in the form used for points
+on the affine site. -/
+private theorem op_op_comp {A B C : CommAlgCat.{u} R} (φ : A ⟶ B) (ψ : B ⟶ C) :
+    φ.op.op ≫ ψ.op.op = (φ ≫ ψ).op.op := by
+  rw [op_comp, op_comp]
 
 /-- A closed subfunctor of a closed subfunctor is closed: at a point `x ∈ F(A)` where `G` is
 `V(I)`, the composite is `V(J')` for the preimage `J'` in `A` of the ideal `J` of `A ⧸ I` that cuts
@@ -102,7 +93,7 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
   -- Points of `G` over `A ⧸ I` restrict along `ψ` to `F.map (q ≫ ψ) x`.
   have hval (ψ : of R (A ⧸ I) ⟶ B) :
       (G.toFunctor.map ψ.op.op ⟨_, hx⟩).val = F.map (q ≫ ψ).op.op x :=
-    congrArg Subtype.val (toFunctor_map_op_op ψ hx)
+    congrArg Subtype.val (G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _) hx)
   have hIK : I ≤ J.comap q.hom := fun a ha ↦ by
     rw [Ideal.mem_comap, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
     exact J.zero_mem
@@ -157,7 +148,7 @@ private theorem image_ι_mp
     exact Category.comp_id (principalLocalizationMap B (φ.hom f)) ▸
       isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
   have hz := H.map (principalLocalizationMap B (φ.hom f)).op.op hy
-  rw [Set.mem_preimage, toFunctor_map_op_op, hkey ⟨f, hf⟩ ψ hu] at hz
+  rw [Set.mem_preimage, G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _), hkey ⟨f, hf⟩ ψ hu] at hz
   rw [← map_principalLocalizationMap_hom, Ideal.map_mapₐ, ← CommAlgCat.hom_comp, eq_top_iff, ← hz]
   calc (J ⟨f, hf⟩).map (awayLift f ψ hu).hom
       ≤ ((Ideal.span T).map (principalLocalizationMap A f).hom).map (awayLift f ψ hu).hom := by
@@ -190,12 +181,13 @@ private theorem image_ι_mpr (hH : IsOpenSubfunctor H)
       exact Category.comp_id (principalLocalizationMap B (φ.hom (f * c))) ▸
         isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
     have hu : IsUnit (ψ.hom f) := isUnit_of_mul_isUnit_left hg
-    have hmem := (hkey f ψ hu (map_op_op_comp_mem _ hyG)).2 <|
+    have hmem := (hkey f ψ hu (G.map_mem_of_comp_eq (op_op_comp _ _) hyG)).2 <|
       Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hc) <| by
         rw [← principalLocalizationMap_apply, ← CommAlgCat.comp_apply,
           principalLocalizationMap_awayLift]
         exact isUnit_of_mul_isUnit_right hg
-    rw [← map_principalLocalizationMap_hom, ← hJy, toFunctor_map_op_op]
+    rw [← map_principalLocalizationMap_hom, ← hJy,
+      G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _)]
     exact hmem
   have := (hJy B (𝟙 B)).2 (by rw [hJytop, Ideal.map_top])
   simpa using this
@@ -227,7 +219,7 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
         (J f).map (awayLift (f : A) ψ hu).hom = ⊤ := by
     have e : (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) =
         G.toFunctor.map (awayLift (f : A) ψ hu).op.op ⟨_, hxf f⟩ := by
-      rw [toFunctor_map_op_op]
+      rw [G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _)]
       congr 2
       rw [principalLocalizationMap_awayLift]
     rw [e]
@@ -243,7 +235,7 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
     obtain rfl : z = ⟨_, hyG⟩ := Subtype.ext hzx
     exact image_ι_mp (T := T) hI hkey
       (fun f ↦ IsLocalization.Away.le_map_of_mul_mem _ fun c hc ↦
-        Ideal.subset_span (show (f : A) * c ∈ T from ⟨f, c, hc, rfl⟩))
+        Ideal.subset_span (s := T) ⟨f, c, hc, rfl⟩)
       φ hyG hz
   · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) :=
       (hI B φ).2 (top_le_iff.1 (h.ge.trans (Ideal.map_mono hTI)))
