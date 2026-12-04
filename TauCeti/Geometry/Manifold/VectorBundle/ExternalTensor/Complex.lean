@@ -19,14 +19,14 @@ operators act. Their complex external tensor product `V ⊠ W` over `M × N`, wi
 restricting scalars, is a `C^n` vector bundle
 (`ContMDiffVectorBundle.externalTensor_restrictScalars`), and the section `(x, y) ↦ s x ⊗ t y` of
 `C^n` sections `s` of `V` and `t` of `W` is `C^n`
-(`TauCeti.ExternalTensor.contMDiff_totalSpace_complexTmul`).
+(`TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex`).
 
 The `C^n` structure of `TauCeti.ExternalTensor 𝕜 V W` requires the fibres to be vector spaces
 over the field of the base models, so over real bases it covers only real external tensor
 products. The complex external tensor product is the complex tensor product of the pullbacks of `V`
 and `W` along the two projections, so both statements follow from those for complex tensor products
 over a real base (`ContMDiffVectorBundle.tensorProduct_restrictScalars`,
-`ContMDiff.complexTmul_section`). They make `V ⊠ W` a smooth complex bundle over the real manifold
+`ContMDiff.tmul_section_complex`). They make `V ⊠ W` a smooth complex bundle over the real manifold
 `M × N`, on which the external product of two complex elliptic operators acts.
 
 ## References
@@ -71,27 +71,21 @@ theorem ContMDiffVectorBundle.externalTensor_restrictScalars [∀ x, Module ℝ 
     ContMDiffVectorBundle n (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) (I.prod J) :=
   -- `V ⊠ W` is the complex tensor product of the pullbacks of `V` and `W` along the projections,
   -- which are `C^n` complex bundles over the real manifold `M × N`.
-  have : ContMDiffVectorBundle n F ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) (I.prod J) :=
-    Bundle.Pullback.contMDiffVectorBundle contMDiff_fst
-  have : ContMDiffVectorBundle n G ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) (I.prod J) :=
-    Bundle.Pullback.contMDiffVectorBundle contMDiff_snd
   ContMDiffVectorBundle.tensorProduct_restrictScalars
 
 /-- **External tensor products of `C^n` sections of complex bundles are `C^n`.** For `C^n`
 sections `s` of `V` and `t` of `W`, the section `q ↦ s q.1 ⊗ t q.2` of the complex external
 tensor product `V ⊠ W` is `C^n` as a map into its total space. -/
-theorem TauCeti.ExternalTensor.contMDiff_totalSpace_complexTmul {s : Π x : M, V x}
+theorem TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex {s : Π x : M, V x}
     {t : Π y : N, W y} (hs : CMDiff n (T% s)) (ht : CMDiff n (T% t)) :
     ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℂ F G)) n
       (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℂ F G) (E := ExternalTensor ℂ V W) q
         (s q.1 ⊗ₜ[ℂ] t q.2)) :=
-  -- The pullbacks of `s` and `t` along the projections are `q ↦ s q.1` and `q ↦ t q.2`; the
-  -- closing `rfl` unfolds `ContMDiffMap.fst q` to `q.1` and `ContMDiffMap.snd q` to `q.2`.
-  ContMDiff.complexTmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
+  -- The sections `q ↦ s q.1` and `q ↦ t q.2` of the pullbacks of `V` and `W` along the projections
+  -- lift to `T% s ∘ Prod.fst` and `T% t ∘ Prod.snd` in the original total spaces. `simp` cannot
+  -- rewrite with `Pullback.lift_mk` here, since the pullback fibre `(fst *ᵖ V) q` is only
+  -- definitionally `V q.1`, so these lifts are matched by unification.
+  ContMDiff.tmul_section_complex (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
     (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
-    ((ContMDiffSection.pullback ⟨s, hs⟩
-      (ContMDiffMap.fst : C^n⟮I.prod J, M × N; I, M⟯)).contMDiff.congr fun q ↦ by
-        erw [ContMDiffSection.pullback_apply]; rfl)
-    ((ContMDiffSection.pullback ⟨t, ht⟩
-      (ContMDiffMap.snd : C^n⟮I.prod J, M × N; J, N⟯)).contMDiff.congr fun q ↦ by
-        erw [ContMDiffSection.pullback_apply]; rfl)
+    ((Bundle.Pullback.contMDiff_iff _ contMDiff_fst).2 ⟨contMDiff_id, hs.comp contMDiff_fst⟩)
+    ((Bundle.Pullback.contMDiff_iff _ contMDiff_snd).2 ⟨contMDiff_id, ht.comp contMDiff_snd⟩)

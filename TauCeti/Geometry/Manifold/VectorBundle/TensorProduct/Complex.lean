@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 public import TauCeti.Topology.VectorBundle.RestrictScalars
-import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 
 /-!
 # Smooth complex tensor products over a real base
@@ -17,7 +17,7 @@ Let `E₁` and `E₂` be finite-rank complex vector bundles over a real manifold
 real bundles are `C^n`. Their complex tensor product `x ↦ E₁ x ⊗[ℂ] E₂ x`, with its real structure
 obtained by restricting scalars, is a `C^n` vector bundle in its usual tensor-product atlas
 (`ContMDiffVectorBundle.tensorProduct_restrictScalars`), and the pointwise pure tensor of two `C^n`
-sections is a `C^n` section of it (`ContMDiffWithinAt.complexTmul_section` and its variants).
+sections is a `C^n` section of it (`ContMDiffWithinAt.tmul_section_complex` and its variants).
 
 The `C^n` tensor-product bundle `ContMDiffVectorBundle.tensorProduct` requires the fibres to be
 vector spaces over the field of the base model, so over a real base it only covers real tensor
@@ -28,8 +28,7 @@ complex structure with complex-linear transitions, as for the complex Hom bundle
 products of such bundles.
 
 The complex coordinate changes of such a bundle are `C^n` as maps into the complex-linear
-operators of the model fibre (`contMDiffOn_coordChangeL_complex`): each is the complex-linear part
-(`ContinuousLinearMap.complexLinearPartL`) of the real coordinate change. The coordinate changes of
+operators of the model fibre (`contMDiffOn_coordChangeL_complex`). The coordinate changes of
 the tensor product are the projective tensor products of these
 (`Bundle.Pretrivialization.tensorProductCoordChange`), a bounded complex-bilinear and hence real
 analytic operation on pairs of operators
@@ -39,11 +38,10 @@ two bundles.
 
 ## Main results
 
-* `contMDiffOn_coordChangeL_complex`: the complex coordinate changes are `C^n`.
 * `ContMDiffVectorBundle.tensorProduct_restrictScalars`: the complex tensor product of two `C^n`
   complex bundles over a real base is a `C^n` vector bundle.
-* `ContMDiffWithinAt.complexTmul_section`, `ContMDiffAt.complexTmul_section`,
-  `ContMDiffOn.complexTmul_section`, `ContMDiff.complexTmul_section`: pure tensors of `C^n`
+* `ContMDiffWithinAt.tmul_section_complex`, `ContMDiffAt.tmul_section_complex`,
+  `ContMDiffOn.tmul_section_complex`, `ContMDiff.tmul_section_complex`: pure tensors of `C^n`
   sections are `C^n`.
 
 ## References
@@ -81,20 +79,6 @@ local notation "TE" => fun x : B ↦ E₁ x ⊗[ℂ] E₂ x
 section RealStructure
 
 variable [∀ x, Module ℝ (E₁ x)] [VectorBundle ℝ F₁ E₁]
-
-/-- **The complex coordinate changes of a complex bundle over a real base are `C^n`.** If the
-underlying real bundle of a complex vector bundle over a real manifold is `C^n`, then its
-coordinate changes are `C^n` as maps into the complex-linear operators of the model fibre: each is
-the complex-linear part of the corresponding real coordinate change. -/
-theorem contMDiffOn_coordChangeL_complex [ContMDiffVectorBundle n F₁ E₁ IB]
-    (e e' : Trivialization F₁ (π F₁ E₁)) [MemTrivializationAtlas e] [MemTrivializationAtlas e'] :
-    ContMDiffOn IB 𝓘(ℝ, F₁ →L[ℂ] F₁) n (fun b ↦ (e.coordChangeL ℂ e' b : F₁ →L[ℂ] F₁))
-      (e.baseSet ∩ e'.baseSet) :=
-  ((contMDiffOn_const (c := ContinuousLinearMap.complexLinearPartL)).clm_apply
-    (contMDiffOn_coordChangeL (IB := IB) e e')).congr fun b _ ↦ by
-      rw [← Trivialization.restrictScalars_coordChangeL ℝ ℂ e e',
-        ContinuousLinearMap.complexLinearPartL_apply,
-        ContinuousLinearMap.complexLinearPart_restrictScalars]
 
 variable [∀ x, Module ℝ (E₂ x)] [VectorBundle ℝ F₂ E₂]
   [FiniteDimensional ℂ F₁] [FiniteDimensional ℂ F₂]
@@ -136,23 +120,22 @@ theorem tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
       (fun b ↦ TauCeti.ProjectiveTensor.mapL (e₁.coordChangeL ℂ e₁' b : F₁ →L[ℂ] F₁)
         (e₂.coordChangeL ℂ e₂' b : F₂ →L[ℂ] F₂)) s := fun b hb ↦
     hc.comp_contMDiffWithinAt ((h₁ b hb).prodMk_space (h₂ b hb))
-  have hR : IsBoundedLinearMap ℝ fun A : PF →L[ℂ] PF ↦ (A.restrictScalars ℝ : PF →L[ℝ] PF) := by
-    simpa using (ContinuousLinearMap.restrictScalarsL ℂ PF PF ℝ ℝ).isBoundedLinearMap
-  have hR' : ContDiff ℝ n fun A : PF →L[ℂ] PF ↦ (A.restrictScalars ℝ : PF →L[ℝ] PF) :=
-    hR.contDiff
   -- On the common base set the real coordinate change of the two charts acts on the model fibre as
   -- the transition of the underlying pretrivializations, which is the tensor product of the factor
   -- coordinate changes.
   have hs (b : B) (hb : b ∈ (Pretrivialization.tensorProduct ℂ e₁ e₂).baseSet ∩
       (Pretrivialization.tensorProduct ℂ e₁' e₂').baseSet) : b ∈ s := by
     simpa only [Pretrivialization.tensorProduct_baseSet] using hb
-  refine ContMDiffOn.congr (fun b hb ↦ hR'.comp_contMDiffWithinAt ((hL b (hs b hb)).mono hs))
-    fun b hb ↦ ?_
-  refine ContinuousLinearMap.ext fun u ↦ ?_
+  refine ((ContinuousLinearMap.restrictScalarsL ℂ PF PF ℝ ℝ).contMDiff.comp_contMDiffOn
+    (hL.mono hs)).congr fun b hb ↦ ContinuousLinearMap.ext fun u ↦ ?_
   rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hb, Function.comp_apply,
-    ContinuousLinearMap.coe_restrictScalars', ← Pretrivialization.tensorProductCoordChange_eq,
+    ContinuousLinearMap.coe_restrict_scalarsL', ContinuousLinearMap.coe_restrictScalars',
+    ← Pretrivialization.tensorProductCoordChange_eq,
     Pretrivialization.tensorProductCoordChange_apply ℂ e₁ e₁' e₂ e₂' b (hs b hb) u]
-  -- The charts act on the total space as the underlying pretrivializations.
+  -- The atlas membership unpacks each chart as the raw
+  -- `FiberPrebundle.trivializationOfMemPretrivializationAtlas` of its pretrivialization, defined as
+  -- that pretrivialization with continuity fields added. Mathlib states no unfolding lemma for it,
+  -- so the two charts act on the total space as `Pretrivialization.tensorProduct` by definition.
   rfl
 
 end ContMDiffVectorBundle
@@ -170,7 +153,7 @@ variable [FiniteDimensional ℂ F₁] [FiniteDimensional ℂ F₂]
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` within `s` at `x` is `C^n` within `s` at `x`, as a section of their complex tensor
 product. -/
-theorem ContMDiffWithinAt.complexTmul_section
+theorem ContMDiffWithinAt.tmul_section_complex
     (hv : ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s x)
     (hw : ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s x) :
     ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, PF)) n
@@ -199,29 +182,29 @@ theorem ContMDiffWithinAt.complexTmul_section
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` at `x` is `C^n` at `x`. -/
-theorem ContMDiffAt.complexTmul_section
+theorem ContMDiffAt.tmul_section_complex
     (hv : ContMDiffAt IM (IB.prod 𝓘(ℝ, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) x)
     (hw : ContMDiffAt IM (IB.prod 𝓘(ℝ, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
     ContMDiffAt IM (IB.prod 𝓘(ℝ, PF)) n
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) x :=
-  ContMDiffWithinAt.complexTmul_section hv hw
+  ContMDiffWithinAt.tmul_section_complex hv hw
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` on `s` is `C^n` on `s`. -/
-theorem ContMDiffOn.complexTmul_section
+theorem ContMDiffOn.tmul_section_complex
     (hv : ContMDiffOn IM (IB.prod 𝓘(ℝ, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s)
     (hw : ContMDiffOn IM (IB.prod 𝓘(ℝ, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s) :
     ContMDiffOn IM (IB.prod 𝓘(ℝ, PF)) n
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) s :=
-  fun m hm ↦ (hv m hm).complexTmul_section (hw m hm)
+  fun m hm ↦ (hv m hm).tmul_section_complex (hw m hm)
 
 /-- The pointwise pure tensor of two `C^n` sections along `b` of complex bundles over a real base
 is `C^n`. -/
-theorem ContMDiff.complexTmul_section
+theorem ContMDiff.tmul_section_complex
     (hv : ContMDiff IM (IB.prod 𝓘(ℝ, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
     (hw : ContMDiff IM (IB.prod 𝓘(ℝ, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
     ContMDiff IM (IB.prod 𝓘(ℝ, PF)) n
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) :=
-  fun m ↦ (hv m).complexTmul_section (hw m)
+  fun m ↦ (hv m).tmul_section_complex (hw m)
 
 end PureTensor
