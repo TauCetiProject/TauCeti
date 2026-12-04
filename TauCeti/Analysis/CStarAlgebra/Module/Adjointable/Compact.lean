@@ -467,25 +467,18 @@ theorem continuousLinearMap_ext_compactOperatorIdeal {M : Type*} [AddCommGroup M
       (hS : S ∈ Submodule.span ℂ {T | ∃ (x : E) (y : E), rankOne A x y = T}) :
       S ∈ compactOperatorIdeal A E :=
     mem_compactOperatorIdeal.mpr (span_rankOne_le_compactOperator hS)
-  -- `φ` and `ψ` agree on the span of the rank-one operators
-  have hspan (S : AdjointableMap A E E)
+  -- `φ` and `ψ` agree on the span of the rank-one operators, whose elements are finite sums
+  -- of rank-one operators
+  have hspan {S : AdjointableMap A E E}
       (hS : S ∈ Submodule.span ℂ {T | ∃ (x : E) (y : E), rankOne A x y = T}) :
-      ∀ hS' : S ∈ compactOperatorIdeal A E, φ ⟨S, hS'⟩ = ψ ⟨S, hS'⟩ := by
-    induction hS using Submodule.span_induction with
-    | mem S hS =>
-      obtain ⟨x, y, rfl⟩ := hS
-      exact fun _ ↦ h x y
-    | zero =>
-      intro _
-      convert h 0 0 using 2 <;> exact Subtype.ext (rankOne_zero_left 0).symm
-    | add S S' hS hS' ihS ihS' =>
-      intro _
-      rw [← AddMemClass.mk_add_mk _ _ _ (hmem hS) (hmem hS'), map_add, map_add, ihS, ihS']
-    | smul c S hS ih =>
-      intro hcS
-      have hc : (⟨c • S, hcS⟩ : compactOperatorIdeal A E) = c • ⟨S, hmem hS⟩ :=
-        Subtype.ext (TwoSidedIdeal.coe_smul_complex _ c ⟨S, hmem hS⟩).symm
-      rw [hc, map_smul, map_smul, ih]
+      φ ⟨S, hmem hS⟩ = ψ ⟨S, hmem hS⟩ := by
+    obtain ⟨n, x, y, rfl⟩ := mem_span_rankOne_iff.mp hS
+    have hsum : (⟨_, hmem hS⟩ : compactOperatorIdeal A E) = ∑ i, rankOneIdeal A (x i) (y i) :=
+      Subtype.ext <| by simp
+    -- `map_sum` is applied to the underlying linear maps: synthesizing `AddMonoidHomClass` for
+    -- continuous linear maps on the ideal subtype times out
+    rw [hsum, ← φ.coe_coe, ← ψ.coe_coe, map_sum, map_sum]
+    simp only [ContinuousLinearMap.coe_coe, h]
   -- and hence on every module-compact operator, by density of the span
   ext T
   have hT : (T : AdjointableMap A E E) ∈
@@ -496,7 +489,7 @@ theorem continuousLinearMap_ext_compactOperatorIdeal {M : Type*} [AddCommGroup M
   have hlim : Tendsto (fun n ↦ (⟨S n, hmem (hS n)⟩ : compactOperatorIdeal A E)) atTop (𝓝 T) :=
     tendsto_subtype_rng.mpr hST
   exact (isClosed_eq φ.continuous ψ.continuous).mem_of_tendsto hlim
-    (Eventually.of_forall fun n ↦ hspan (S n) (hS n) (hmem (hS n)))
+    (Eventually.of_forall fun n ↦ hspan (hS n))
 
 end RankOneIdeal
 
