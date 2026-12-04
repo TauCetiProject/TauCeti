@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.Locus
