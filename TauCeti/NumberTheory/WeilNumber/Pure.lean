@@ -197,7 +197,7 @@ example {q : ℚ} (hq : 1 < q) :
       ¬Module.End.IsSemisimple (Matrix.toLin' !![(q : K), 1; 0, q]) := by
   refine ⟨fun α hα ↦ ?_, fun hs ↦ ?_⟩
   · have hpoly : (Matrix.toLin' !![(q : K), 1; 0, q]).charpoly = (X - C (q : K)) ^ 2 := by
-      rw [Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+      rw [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
       simp only [Matrix.trace_fin_two_of, map_add, Matrix.det_fin_two_of, mul_zero, sub_zero,
         map_mul]
       ring
@@ -223,7 +223,7 @@ example {q : ℚ} (hq : 1 < q) :
 are Weil `q`-numbers of weight `1`, so it is pure of weight `1`. -/
 example {q : ℚ} (hq : 1 < q) : IsPure (q : ℝ) 1 (Matrix.toLin' !![0, -q; 1, 0]) := by
   have hpoly : (Matrix.toLin' !![0, -q; 1, 0]).charpoly = X ^ 2 + C q := by
-    rw [Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+    rw [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
     simp
   intro α hα
   rw [hpoly, mem_aroots'] at hα
@@ -247,7 +247,8 @@ example {q : ℚ} (hq : 1 < q) (n : ℤ) : ¬IsPure (q : ℝ) n (Matrix.toLin' !
   intro h
   have hroot (a : K) (ha : a = 1 ∨ a = q) :
       a ∈ (Matrix.toLin' !![(1 : K), 0; 0, q]).charpoly.aroots K := by
-    rw [LinearMap.mem_aroots_charpoly_iff, Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+    rw [LinearMap.mem_aroots_charpoly_iff, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
+        Matrix.charpoly_fin_two]
     rcases ha with rfl | rfl
     · simp
     · simp only [Matrix.trace_fin_two_of, map_add, map_one, Matrix.det_fin_two_of, one_mul,

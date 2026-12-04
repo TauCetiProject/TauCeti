@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Curry
+import Mathlib.Algebra.Group.Action.FunLike
 import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!

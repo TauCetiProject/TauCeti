@@ -154,7 +154,7 @@ theorem spa_sup (S T : Subring A) : spa (S ⊔ T) = spa S ∩ spa T := by
   ext v
   have key (a : A) : v.toValuativeRel.vle a 1 ↔ a ∈ v.valuation.integer := by
     rw [Valuation.mem_integer_iff, ← map_one v.valuation, valuation_le_iff]
-  simp only [Set.mem_inter_iff, mem_spa_iff, key, ← IsConcreteLE.le_iff, sup_le_iff]
+  simp only [Set.mem_inter_iff, mem_spa_iff, key, ← IsMemLE.le_iff_mem_imp_mem, sup_le_iff]
   tauto
 
 /-- Replacing a subring by its integral closure does not change the sub-unit valuation locus. -/
@@ -165,7 +165,7 @@ theorem spa_integralClosure (R : Subring A) : spa (integralClosure R A).toSubrin
   -- `Valuation.integer.isIntegrallyClosedIn` makes integrally closed in `A`
   have key (y : A) : v.toValuativeRel.vle y 1 ↔ y ∈ v.valuation.integer := by
     rw [Valuation.mem_integer_iff, ← map_one v.valuation, valuation_le_iff]
-  simp only [mem_spa_iff, key, ← IsConcreteLE.le_iff]
+  simp only [mem_spa_iff, key, ← IsMemLE.le_iff_mem_imp_mem]
   exact and_congr_right fun _ ↦ Subring.integralClosure_subring_le_iff
 
 /-- Replacing a subring by its topological closure does not change the adic spectrum: every point

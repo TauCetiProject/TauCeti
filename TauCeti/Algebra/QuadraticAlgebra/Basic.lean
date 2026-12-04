@@ -7,18 +7,36 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.LinearCombination
 
 /-!
-# Powers of the generator of a quadratic algebra
+# Basic facts about quadratic algebras
 
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
+The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
+quadratic algebra.
+For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
+The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
+`omega_one_pow_three` computes the cube of the generator at `b = 1`.
+
+Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
+determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
+(`QuadraticAlgebra.algHom_apply`).
+
+Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
+the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
 -/
 
 public section
 
 namespace QuadraticAlgebra
+
+/-- Nonvanishing of `2` in the base semiring implies nonvanishing in the quadratic algebra. -/
+instance {R : Type*} [AddCommMonoidWithOne R] [NeZero (2 : R)] (a b : R) :
+    NeZero (2 : QuadraticAlgebra R a b) :=
+  ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
 
 /-- For odd `n`, the `n`-th power of the generator of `R[√r]` is `r ^ (n / 2) • ω`. -/
 theorem omega_pow_of_odd {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : Odd n) :
@@ -32,5 +50,78 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `⟨b, -1⟩`. -/
+def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
+  have h : (ω : QuadraticAlgebra R (-1) b) * ⟨b, -1⟩ = 1 := by
+    rw [omega_mul_mk]
+    ext <;> simp
+  ⟨ω, ⟨b, -1⟩, h, mul_eq_one_symm h⟩
+
+/-- The underlying element of `omegaUnit b` is `ω`. -/
+@[simp] theorem val_omegaUnit {R : Type*} [CommRing R] (b : R) :
+    ↑(omegaUnit b) = (ω : QuadraticAlgebra R (-1) b) := by
+  rw [omegaUnit]
+
+/-- The inverse of `omegaUnit b` has coordinates `⟨b, -1⟩`. -/
+@[simp] theorem val_inv_omegaUnit {R : Type*} [CommRing R] (b : R) :
+    ↑((omegaUnit b)⁻¹) = (⟨b, -1⟩ : QuadraticAlgebra R (-1) b) := by
+  rw [omegaUnit, Units.inv_mk]
+
+/-- In the Gaussian coordinate model, the generator satisfies `ω² = -1`. -/
+@[simp] theorem omega_sq_eq_neg_one_neg_one_zero {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 0) ^ 2 = -1 := by
+  rw [omega_pow_two_eq_add]
+  simp
+
+/-- In the Eisenstein coordinate model, the generator satisfies `ω² = ω - 1`. -/
+@[simp] theorem omega_sq_eq_omega_sub_one_neg_one_one {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
+  rw [omega_pow_two_eq_add]
+  simp [sub_eq_add_neg, add_comm]
+
+/-- In the Eisenstein coordinate model, the generator cubes to `-1`. -/
+theorem omega_one_pow_three {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 3 = -1 := by
+  linear_combination ((ω : QuadraticAlgebra R (-1) 1) + 1) *
+    (omega_sq_eq_omega_sub_one_neg_one_one (R := R))
+
+/-- Coordinate evaluation of any `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A`:
+`σ z = algebraMap R A z.re + z.im • σ ω`. -/
+theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {a b : R}
+    (σ : QuadraticAlgebra R a b →ₐ[R] A) (z : QuadraticAlgebra R a b) :
+    σ z = algebraMap R A z.re + z.im • σ ω := by
+  conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
+  rw [map_add, map_smul, AlgHom.commutes]
+
+/-- Bundled `R`-linear coordinate equivalence
+`(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and
+`(k, 1) ↦ (v k).im`, with inverse `f ↦ fun k ↦ ⟨f (k, 0), f (k, 1)⟩`. -/
+def famCoords {R : Type*} [Semiring R] (a b : R) (κ : Type*) :
+    (κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R) :=
+  (LinearEquiv.piCongrRight fun _ : κ ↦ QuadraticAlgebra.linearEquivTuple a b).trans
+    (LinearEquiv.curry R R κ (Fin 2)).symm
+
+/-- First-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_zero {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 0) = (v k).re := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Second-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_one {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 1) = (v k).im := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Reconstruction of a `QuadraticAlgebra R a b`-tuple from its coordinates under
+`(QuadraticAlgebra.famCoords a b κ).symm`. -/
+@[simp]
+theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
+    (f : κ × Fin 2 → R) (k : κ) :
+    (famCoords a b κ).symm f k = ⟨f (k, 0), f (k, 1)⟩ := by
+  simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra

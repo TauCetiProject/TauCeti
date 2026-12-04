@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
+public import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Analysis.Convolution.Commutator
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -64,6 +66,8 @@ are derived this way.
   function representing `T_σ f` is almost everywhere the convolution `𝓕⁻ σ ⋆ f`.
 * `TemperedDistribution.ae_eq_fourierInv_convolution_of_isVanishingOn`: the reproducing formula
   `f = 𝓕⁻ σ ⋆ f` when `σ` equals one near the spectrum of `f`.
+* `TemperedDistribution.eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq`: the commutator of `T_σ`
+  with a `K`-Lipschitz function is bounded on `Lᵖ` by `K ∫ ‖x‖ ‖𝓕⁻ σ x‖ dx`.
 
 ## References
 
@@ -79,7 +83,7 @@ noncomputable section
 namespace TemperedDistribution
 
 open MeasureTheory SchwartzMap ContinuousLinearMap
-open scoped ENNReal FourierTransform SchwartzMap Convolution RealInnerProductSpace
+open scoped ENNReal NNReal FourierTransform SchwartzMap Convolution RealInnerProductSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -277,5 +281,41 @@ theorem ae_eq_fourierInv_convolution_of_isVanishingOn {f : Lp F p (volume : Meas
     f =ᵐ[volume] 𝓕⁻ (σ : E → ℂ) ⋆[lsmul ℂ ℂ] (f : E → F) :=
   ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq
     (fourierMultiplierCLM_eq_self_of_isVanishingOn hf σ.hasTemperateGrowth hσ)
+
+/-- **The commutator of a Fourier multiplier with a Lipschitz function.** Let `σ` be a Schwartz
+symbol, let `a : E → ℂ` be `K`-Lipschitz, and let `g ∈ Lᵖ` be such that `a • g` is in `Lᵠ`,
+represented by `ag`. If the `Lʳ` and `Lˢ` functions `u` and `w` represent `T_σ g` and
+`T_σ (a • g)`, with all exponents in `[1, ∞]`, then
+`‖T_σ (a • g) - a • T_σ g‖_p ≤ K (∫ ‖x‖ ‖𝓕⁻ σ x‖ dx) ‖g‖_p`. -/
+theorem eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq {q r s : ℝ≥0∞} [hq : Fact (1 ≤ q)]
+    [Fact (1 ≤ r)] [Fact (1 ≤ s)] {σ : 𝓢(E, ℂ)} {a : E → ℂ} {K : ℝ≥0} (ha : LipschitzWith K a)
+    {g : Lp F p (volume : Measure E)} {ag : Lp F q (volume : Measure E)}
+    {u : Lp F r (volume : Measure E)} {w : Lp F s (volume : Measure E)}
+    (hag : ag =ᵐ[volume] fun x ↦ a x • g x) (hu : fourierMultiplierCLM F σ (g : 𝓢'(E, F)) = u)
+    (hw : fourierMultiplierCLM F σ (ag : 𝓢'(E, F)) = w) :
+    eLpNorm (fun x ↦ w x - a x • u x) p volume ≤
+      K * ENNReal.ofReal (∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖) * eLpNorm g p volume := by
+  set κ : 𝓢(E, ℂ) := 𝓕⁻ σ
+  have hκ : (κ : E → ℂ) = 𝓕⁻ (σ : E → ℂ) := SchwartzMap.fourierInv_coe σ
+  -- Both convolutions with `κ` exist everywhere, by Hölder's inequality, so the commutator is
+  -- the integral of `MeasureTheory.eLpNorm_integral_sub_smul_smul_le`.
+  have hex {e : ℝ≥0∞} (he : 1 ≤ e) {h : E → F} (hh : MemLp h e volume) (x : E) :
+      ConvolutionExistsAt (κ : E → ℂ) h x (lsmul ℂ ℂ) volume :=
+    have : ((1 - e⁻¹)⁻¹).HolderConjugate e := (ENNReal.HolderConjugate.inv_one_sub_inv' he).symm
+    ConvolutionExists.of_memLp_memLp _ (κ.memLp (1 - e⁻¹)⁻¹) hh x
+  have hae : (fun x ↦ w x - a x • u x) =ᵐ[volume]
+      fun x ↦ ∫ t, (a (x - t) - a x) • κ t • g (x - t) := by
+    filter_upwards [ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq hu,
+      ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq hw] with x hux hwx
+    rw [hux, hwx, ← hκ, convolution_congr (lsmul ℂ ℂ) (Filter.EventuallyEq.refl _ _) hag,
+      convolution_smul_sub_smul_convolution (hex hq.out ((Lp.memLp ag).ae_eq hag) x)
+        (hex hp.out (Lp.memLp g) x)]
+  rw [eLpNorm_congr_ae hae]
+  refine (eLpNorm_integral_sub_smul_smul_le ha κ.continuous.aestronglyMeasurable
+    (Lp.aestronglyMeasurable g) hp.out).trans_eq ?_
+  have hint : Integrable (fun x ↦ ‖x‖ * ‖κ x‖) volume := by
+    simpa only [pow_one] using κ.integrable_pow_mul volume 1
+  rw [← hκ, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
+  simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
 
 end TemperedDistribution

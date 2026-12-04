@@ -665,17 +665,21 @@ private theorem repr_nonneg_of_eventually_forall_le_imp {κ' : Type*} (b : Basis
     · rw [mul_zero]
 
 open Filter Topology in
+omit [Finite κ] in
 include h in
 /-- **The cone of a smooth vertex determines its lattice basis.** If near a point `v` of `V*` the
 simplicial cones `{y | ⟨y, i(b k)⟩ ≤ ⟨v, i(b k)⟩ for all k}` and
 `{y | ⟨y, i(b' l)⟩ ≤ ⟨v, i(b' l)⟩ for all l}` of two `ℤ`-bases `b` and `b'` of the lattice agree,
 then `b` and `b'` consist of the same vectors: `b' (e k) = b k` for an equivalence `e` of their
 index sets. -/
-theorem exists_equiv_apply_eq_of_eventually_forall_le_iff {κ' : Type*} [Finite κ']
+theorem exists_equiv_apply_eq_of_eventually_forall_le_iff {κ' : Type*}
     (b : Basis κ ℤ N) (b' : Basis κ' ℤ N) {v : StrongDual ℝ V}
     (hv : ∀ᶠ y in 𝓝 v, (∀ k, y (i (b k)) ≤ v (i (b k))) ↔ ∀ l, y (i (b' l)) ≤ v (i (b' l))) :
-    ∃ e : κ ≃ κ', ∀ k, b' (e k) = b k :=
-  Basis.exists_equiv_apply_eq_of_repr_nonneg b b'
+    ∃ e : κ ≃ κ', ∀ k, b' (e k) = b k := by
+  have := h.finite
+  have := Module.Finite.finite_basis b
+  have := Module.Finite.finite_basis b'
+  exact Basis.exists_equiv_apply_eq_of_repr_nonneg b b'
     (repr_nonneg_of_eventually_forall_le_imp h b b' (hv.mono fun _ hy ↦ hy.1))
     (repr_nonneg_of_eventually_forall_le_imp h b' b (hv.mono fun _ hy ↦ hy.2))
 
@@ -690,11 +694,18 @@ theorem isIntegralLattice_castAddHom : IsIntegralLattice (Int.castAddHom ℝ) :=
   isIntegralLattice_of_basis (Module.Basis.singleton (Fin 1) ℤ) (Module.Basis.singleton (Fin 1) ℝ)
     fun _ ↦ by simp
 
+/-- The standard lattice `ℤ^κ ⊆ ℝ^κ` given by the coordinatewise integer cast, for a finite
+index type `κ`. -/
+theorem isIntegralLattice_intCast_compLeft (κ : Type*) [Finite κ] :
+    IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
+  isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
+    classical
+    ext k
+    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+
 /-- The standard lattice `ℤ^n ⊆ ℝ^n` given by the coordinatewise integer cast. -/
 theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
-  isIntegralLattice_of_basis (Pi.basisFun ℤ (Fin n)) (Pi.basisFun ℝ (Fin n)) fun j ↦ by
-    ext k
-    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+  isIntegralLattice_intCast_compLeft (Fin n)
 
 end TauCeti.Toric

@@ -153,7 +153,7 @@ theorem orthogonalRep_lie (g : orthogonalGroup (Fin 2) ℝ) (M : Matrix (Fin 2) 
       rw [mul_assoc, orthogonalDiagonalReflection_mul_self, mul_one]⟩
     rw [Submonoid.coe_mul, det_mul, hg, det_orthogonalDiagonalReflection, neg_one_mul, neg_neg]
   simp only [map_mul, mul_apply_eq_comp, orthogonalRep_orthogonalDiagonalReflection,
-    LinearEquiv.coe_coe, reflection_lie, orthogonalRep_lie_of_det_eq_one hr,
+    LinearEquiv.coe_toLinearMap, reflection_lie, orthogonalRep_lie_of_det_eq_one hr,
     orthogonalAd_orthogonalDiagonalReflection]
 
 variable (k μ) in
@@ -201,7 +201,7 @@ theorem equivFinsupp_orthogonalRep_mem_supported {S : Set ℤ} (hS : ∀ ℓ, -�
     (fun ℓ ↦ by
       rw [← equivFinsupp_weightVector (k := k) (μ := μ),
         ← equivFinsupp_weightVector (k := k) (μ := μ)]
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.symm_apply_apply, orthogonalRep_weightVector, map_smul]) hc hv
   simpa using key
 

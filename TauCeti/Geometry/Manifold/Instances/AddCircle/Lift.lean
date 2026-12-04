@@ -117,8 +117,8 @@ theorem exists_contMDiff_lift_unitInterval_prod {g : unitInterval × M → AddCi
   refine ⟨cov.liftHomotopy ⟨g, hg.continuous⟩ ⟨f, hf⟩ h₀, ?_,
     fun q ↦ (congr_fun hlift q).symm, cov.liftHomotopy_zero _ _ h₀⟩
   -- The continuous lift is `C^n` because the projection is a `C^n` local diffeomorphism.
-  exact ContMDiff.of_comp_isLocalDiffeomorph (isLocalDiffeomorph_coe T n)
-    (ContinuousMap.continuous _) (by rw [hlift]; exact hg)
+  exact ((isLocalDiffeomorph_coe T n).comp_contMDiff_iff (ContinuousMap.continuous _)).1
+    (by rw [hlift]; exact hg)
 
 /-- **Smooth lifts of torus-valued maps on simply connected manifolds.** A `C^n` map `g` from a
 simply connected manifold to the torus `ι → AddCircle T` has a `C^n` lift `G : M → ι → ℝ`,
@@ -134,8 +134,8 @@ theorem exists_contMDiff_lift_pi_of_simplyConnectedSpace [SimplyConnectedSpace M
   obtain ⟨G, ⟨-, hG⟩, -⟩ := (isCoveringMap_coe_pi T (ι := ι)).existsUnique_continuousMap_lifts
     ⟨g, hg.continuous⟩ x₀ t₀ ht₀
   -- The continuous lift is `C^n` because the projection is a `C^n` local diffeomorphism.
-  exact ⟨G, ContMDiff.of_comp_isLocalDiffeomorph (isLocalDiffeomorph_coe_pi (fun _ : ι ↦ T) n)
-    G.continuous (by rw [hG]; exact hg), fun x ↦ congrFun hG x⟩
+  exact ⟨G, ((isLocalDiffeomorph_coe_pi (fun _ : ι ↦ T) n).comp_contMDiff_iff G.continuous).1
+    (by rw [hG]; exact hg), fun x ↦ congrFun hG x⟩
 
 end Homotopy
 

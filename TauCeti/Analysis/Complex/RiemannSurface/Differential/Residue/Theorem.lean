@@ -145,7 +145,7 @@ theorem indicator_inChartAt_smul_mapCoeff_mextDeriv (L : ℂ →L[ℝ] ℝ)
   beta_reduce
   rw [inChartAt_mextDeriv_smul_toRoughForm hψ hψω p hzt, extChartAt_model_symm_eq_chartAt_symm,
     hθXθ z hzt]
-  simp only [ContinuousAlternatingMap.smul_apply,
+  simp only [smul_apply,
     ContinuousLinearMap.compContinuousAlternatingMap_coe, comp_apply, smul_eq_mul]
   have hθ : θ.rIn < θ.rOut := θ.rIn_lt_rOut
   by_cases hzb : z ∈ ball (chartAt ℂ p p) R

@@ -191,17 +191,8 @@ theorem index_sobolevL_trivial_pi (m : ℕ)
         volume p).index := by
   induction m with
   | zero =>
-    -- The fibre `ℂ⁰` is isomorphic to `ℂ⁰ × ℂ⁰`, so the index is twice itself.
-    let e : (Fin 0 → ℂ) ≃L[ℂ] (Fin 0 → ℂ) × (Fin 0 → ℂ) :=
-      (LinearEquiv.ofSubsingleton _ _).toContinuousLinearEquiv
-    have hΦ := contMDiff_const_trivialProdHom (B := M) (IB := 𝓘(ℝ, ℂ)) (n := ∞)
-      (F₁ := Fin 0 → ℂ) (F₂ := Fin 0 → ℂ) (F₃ := Fin 0 → ℂ) (e.restrictScalars' ℝ)
-    have h := index_sobolevL_eq_add_of_bundleEquiv (V₁ := Trivial M (Fin 0 → ℂ))
-      (V₂ := Trivial M (Fin 0 → ℂ)) B B.closure_dom_subset_baseSet
-      B.closure_dom_subset_baseSet (Φ := fun _ ↦ e) hΦ hD hDs hD hDs hD hDs hp hp_top
-    rw [FiniteBundleAtlas.ofBaseSet_self] at h
-    rw [Nat.cast_zero, zero_mul]
-    omega
+    rw [hD.index_sobolevL_eq_zero_of_finrank_eq_zero B hDs volume p (by simp), Nat.cast_zero,
+      zero_mul]
   | succ m ih =>
     rw [index_sobolevL_trivial_succ B hD hDs hp hp_top, ih _ _ _ hB,
       FiniteBundleAtlas.ofBaseSet_ofBaseSet (A := B)

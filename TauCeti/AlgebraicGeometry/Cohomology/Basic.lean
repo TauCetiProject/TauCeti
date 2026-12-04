@@ -10,7 +10,8 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Topology.Sheaves.Abelian
-public import TauCeti.Topology.Sheaves.Presheaf
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+public import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import Mathlib.Algebra.Category.Grp.Zero
 
@@ -82,6 +83,13 @@ abbrev cohomologyFunctor (X : Scheme.{u}) (i : ℕ) : X.Modules ⥤ AddCommGrpCa
 instance (X : Scheme.{u}) (i : ℕ) : (cohomologyFunctor X i).Additive :=
   inferInstanceAs ((_root_.SheafOfModules.toSheaf X.ringCatSheaf ⋙
     CategoryTheory.Sheaf.functorH.{u} _ i).Additive)
+
+/-- A zero module has no cohomology: Mathlib's `CategoryTheory.Sheaf.subsingleton_H_of_isZero`
+applied to the underlying abelian sheaf. -/
+lemma subsingleton_cohomology_of_isZero {M : X.Modules} (hM : IsZero M) (n : ℕ) :
+    Subsingleton (Cohomology M n) :=
+  CategoryTheory.Sheaf.subsingleton_H_of_isZero
+    ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).map_isZero hM) n
 
 /-- Zeroth cohomology is canonically equivalent to the group of global sections.
 

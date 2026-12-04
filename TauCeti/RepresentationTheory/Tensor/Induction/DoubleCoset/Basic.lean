@@ -154,7 +154,7 @@ private theorem tensorInducedDoubleCosetLinearEquiv_comp_piTensorProduct (v : V)
         (tensorInducedDoubleCosetLinearEquiv U V r hr).toLinearMap := by
   apply PiTensorProduct.ext_sigma_tprod
   intro m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Representation.piTensorProduct_apply_tprod, tensorInducedRepresentation_apply_tprod,
     tensorInducedDoubleCosetLinearEquiv_tprod, MonoidHom.comp_apply]
   congr 1
@@ -197,8 +197,8 @@ noncomputable def tensorInducedMackey (s : U.LeftTransversal) :
       refine LinearMap.ext fun z ↦ ?_
       have h := LinearMap.congr_fun
         (tensorInducedDoubleCosetLinearEquiv_comp_piTensorProduct U V r hr t ρ v) z
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         MonoidHom.comp_apply, Subgroup.coe_subtype, h]
       simpa only [Representation.Equiv.coe_toIntertwiningMap,
         tensorInducedChangeTransversal_apply] using

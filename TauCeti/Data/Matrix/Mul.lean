@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 
 /-!
@@ -44,7 +45,9 @@ then the images of the transposes along a ring homomorphism multiply to `1` in t
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
-intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
+intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
+fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
+matrix.
 
 ## Main results
 
@@ -83,9 +86,14 @@ intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
+  of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
+* `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
+  is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
+  vector `e_j` exactly when its column `j` is that of `1`.
 -/
 
 public section
@@ -325,6 +333,15 @@ theorem map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommS
   refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun p _ ↦ ?_
   rw [mul_assoc, ← Algebra.commutes (G q j), ← mul_assoc]
 
+/-- The product of a matrix of `R`-multiples of `a` and a matrix of `R`-multiples of `b`, in an
+`R`-algebra `A`, is the matrix of `R`-multiples of `a * b` given by the product of the matrices of
+scalars. -/
+theorem map_smul_mul_map_smul {R A l m n : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Fintype m] (F : Matrix l m R) (G : Matrix m n R) (a b : A) :
+    F.map (· • a) * G.map (· • b) = (F * G).map (· • (a * b)) := by
+  ext i j
+  simp [Matrix.mul_apply, Finset.sum_smul, smul_smul, mul_comm]
+
 /-- The scalar change of basis `Pᵀ * u * Qᵀ` of a matrix `u` over an `R`-algebra, with `P` and `Q`
 over `R`, in coordinates: its `(i, j)` entry is `∑ c, ∑ d, (P c i * Q j d) • u c d`. -/
 theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o : Type*}
@@ -373,5 +390,31 @@ theorem list_prod_map_mul_eq_mul_list_prod_map (L : List α) (U : Matrix m k R)
       ← Matrix.mul_assoc, h a (.head t), Matrix.mul_assoc, ← List.prod_cons, ← List.map_cons]
 
 end Semiring
+
+section NonAssocSemiring
+
+variable {R : Type*} [NonAssocSemiring R] {A : Matrix n n R}
+
+/-- A matrix fixes a vector `w` when its columns at the indices where `w` is nonzero are those of
+the identity matrix. -/
+theorem mulVec_eq_self_of_forall {w : n → R}
+    (h : ∀ k, w k ≠ 0 → ∀ i, A i k = (1 : Matrix n n R) i k) : A *ᵥ w = w := by
+  conv_rhs => rw [← one_mulVec w]
+  ext i
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : w k = 0
+  · rw [hk, mul_zero, mul_zero]
+  · rw [h k hk i]
+
+/-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
+matrix. -/
+theorem mulVec_single_one_eq_single_one_iff {j : n} :
+    A *ᵥ Pi.single j 1 = Pi.single j 1 ↔ ∀ i, A i j = (1 : Matrix n n R) i j := by
+  rw [mulVec_single_one, funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [col_apply, Matrix.one_apply, Pi.single_apply]
+
+end NonAssocSemiring
 
 end Matrix

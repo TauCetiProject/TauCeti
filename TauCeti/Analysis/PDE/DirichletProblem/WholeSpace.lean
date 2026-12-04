@@ -28,6 +28,8 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   exactly one solution in `H¹(ℝ^ι)`. The zero-order term makes the energy form coercive on
   `H¹(ℝ^ι)`, so this is Lax–Milgram. It is the whole-space counterpart of
   `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`.
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_integral`: against a test function `φ`, the shifted
+  energy form is `∫ ⟨∇φ, a ∇u⟩ + κ u φ`.
 * `TauCeti.PDE.forall_energyFormH1_zero_zero_eq_of_shift`: tested against test functions, the
   shifted equation is the unshifted one with the scalar datum `f - κ u`.
 * `TauCeti.PDE.forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing`: a solution against
@@ -61,6 +63,21 @@ namespace TauCeti
 namespace PDE
 
 variable {ι : Type*} [Fintype ι]
+
+/-- On the whole space, the shifted energy form of `w ∈ H¹(ℝ^ι)` against a test function `φ` is
+`∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_integral (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (κ : ℝ)
+    (w : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ)) :
+    energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (W1p.gradient w x) +
+        κ * W1p.value w x * φ x) := by
+  rw [energyFormH1_def]
+  simp only [Opens.coe_top, Measure.restrict_univ]
+  refine integral_congr_ae ?_
+  filter_upwards [W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ,
+    W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
+  simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
 
 /-- The shifted equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` on `ℝ^ι`, tested against test
 functions, is the unshifted equation with the scalar datum `f - κ u`. -/

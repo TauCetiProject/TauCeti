@@ -78,6 +78,7 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
+* `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
 * `TauCeti.OrthonormalFrameLift.finrank_fiber`, `TauCeti.OrthonormalFrameLift.finrank_model`:
   a bundle whose orthonormal frame bundle of rank `n` has a lift has fibres of dimension `n`.
 * `TauCeti.OrthonormalFrameLift.pullback_map`,
@@ -221,6 +222,16 @@ theorem toFrame_smul_of_map_eq_one (s : OrthonormalFrameLift F E n G ρ) {g : G}
   OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ by
     rw [s.toFrame_smul, hg, FunLike.coe_one_eq_id, id_eq]
 
+/-- **Frames detect the kernel of `ρ`**: `p • g` and `p` have the same frame exactly when `g` lies
+in the kernel of `ρ`, since a frame is injective. -/
+theorem toFrame_smul_eq_self_iff (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) {g : G} :
+    s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ ↔ ρ g = 1 := by
+  refine ⟨fun h ↦ LinearEquiv.ext fun v ↦ ?_, fun hg ↦ s.toFrame_smul_of_map_eq_one hg x p⟩
+  rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h
+  have hv := s.frameAt_smul p g v
+  rw [h] at hv
+  exact congrArg WithLp.ofLp ((s.frameAt p).injective hv).symm
+
 /-! ### Equivalences -/
 
 /-- An **equivalence of lifts** `s ≃ t` on the same bundle: an equivalence of their principal
@@ -243,6 +254,14 @@ attribute [simp] toFrame_map
 theorem toFrame_map_symm (φ : s.Equiv t) (x : X) (p : t.P x) :
     s.toFrame ⟨x, (φ.toEquiv x).symm p⟩ = t.toFrame ⟨x, p⟩ := by
   rw [← φ.toFrame_map x ((φ.toEquiv x).symm p), _root_.Equiv.apply_symm_apply]
+
+/-- An equivalence of lifts keeps the frames: the frame of `E x` at `φ p` is the frame at `p`. -/
+@[simp]
+theorem frameAt_toEquiv (φ : s.Equiv t) {x : X} (p : s.P x) :
+    t.frameAt (φ.toEquiv x p) = s.frameAt p := by
+  have h := φ.toFrame_map x p
+  rw [toFrame_mk, toFrame_mk] at h
+  exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
 
 /-- Two equivalences of lifts are equal when their bijections agree pointwise. -/
 @[ext]

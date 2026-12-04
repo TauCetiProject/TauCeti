@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -143,6 +144,14 @@ A function on a preconnected subset of `ℝ` whose derivative within the set van
 there (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). A function `𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`,
 with zero derivative at every point is constant (`TauCeti.is_const_of_hasDerivAt_zero`).
 
+## Derivatives bounded away from zero
+
+A function on a convex subset of `ℝ` whose derivative is at least `C > 0` in absolute value
+increases with slope at least `C` throughout, or decreases with slope at least `C` throughout
+(`Convex.mul_sub_le_image_sub_or_of_le_abs_deriv`); by Darboux's theorem no continuity of the
+derivative is needed. A continuous function on `[a, b]` with slope at least `μ` is at least
+`μ |x - c|` in absolute value for some `c ∈ [a, b]` (`ContinuousOn.exists_mul_abs_sub_le_abs`).
+
 ## Open-intersected convex sets
 
 Intersecting a convex set `C` with a non-convex open set `U` destroys global convexity while
@@ -188,6 +197,10 @@ derivative `Df(y + b') - Df(y)` is at most `L ‖b'‖`, from `a'` to `a`. Both 
 mean value inequality `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`. This is the estimate
 that makes a nonlinear coefficient `x ↦ J(u(x))` Lipschitz in the map `u` for Hölder norms.
 
+The Hölder counterpart for a common increment is
+`Convex.norm_image_sub_sub_sub_le_of_holderOnWith`: the bound is
+`K * dist x y ^ α * ‖v‖` on a convex set.
+
 ## The descent lemma
 
 Let `f` be a real function with derivative `D y` within the segment from `x` to `x + h` at each
@@ -214,6 +227,12 @@ give the two-sided form: if `‖f' r‖ ≤ C |r - s| ^ n` on `[a, b]`, then
 `‖f u - f s‖ ≤ C |u - s| ^ (n + 1) / (n + 1)` for `s`, `u` in `[a, b]`
 (`TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`). These integrate the bounds on the
 derivatives of Taylor residuals.
+
+## Coordinate increments on a product
+
+On a convex subset of `U × S`, a derivative bound `δ` bounds the increment between `x` and `y` by
+`δ (‖x.1 - y.1‖ + ‖x.2 - y.2‖)` (`Convex.norm_image_sub_le_of_norm_fderivWithin_le_prod`). This
+is the form of the nonlinear increment bounds in the Hadamard–Perron cone estimates.
 -/
 
 public section
@@ -769,6 +788,53 @@ theorem eq_of_hasDerivWithinAt_zero (hs : IsPreconnected s)
 
 end IsPreconnected
 
+section SlopeBound
+
+/-- A function continuous on a convex set `D ⊆ ℝ` and differentiable on its interior, whose
+derivative is at least `C > 0` in absolute value there, increases with slope at least `C` on all of
+`D` or decreases with slope at least `C` on all of `D`. By Darboux's theorem the derivative cannot
+change sign. -/
+theorem Convex.mul_sub_le_image_sub_or_of_le_abs_deriv {D : Set ℝ} (hD : Convex ℝ D)
+    {f : ℝ → ℝ} (hf : ContinuousOn f D) (hf' : DifferentiableOn ℝ f (interior D)) {C : ℝ}
+    (hC : 0 < C) (hf'_ge : ∀ x ∈ interior D, C ≤ |deriv f x|) :
+    (∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f y - f x) ∨
+      ∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f x - f y := by
+  have hd : ∀ x ∈ interior D, HasDerivWithinAt f (deriv f x) (interior D) x := fun x hx ↦
+    (hf'.differentiableAt (isOpen_interior.mem_nhds hx)).hasDerivAt.hasDerivWithinAt
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hD.interior hd (m := 0)
+    fun x hx h ↦ (hf'_ge x hx).not_gt (by rwa [h, abs_zero]) with hneg | hpos
+  · refine .inr fun x hx y hy hxy ↦ ?_
+    have := hD.image_sub_le_mul_sub_of_deriv_le hf hf' (C := -C)
+      (fun z hz ↦ le_neg_of_le_neg ((hf'_ge z hz).trans_eq (abs_of_neg (hneg z hz)))) x hx y hy hxy
+    linarith
+  · exact .inl (hD.mul_sub_le_image_sub_of_le_deriv hf hf' fun z hz ↦
+      (hf'_ge z hz).trans_eq (abs_of_pos (hpos z hz)))
+
+/-- A continuous function on `[a, b]` with slope at least `μ` has a point `c ∈ [a, b]` with
+`μ |x - c| ≤ |u x|` throughout `[a, b]`: its zero if it has one, else an endpoint. -/
+theorem ContinuousOn.exists_mul_abs_sub_le_abs {u : ℝ → ℝ} {a b μ : ℝ}
+    (hu : ContinuousOn u (Icc a b)) (hab : a ≤ b)
+    (hinc : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, x ≤ y → μ * (y - x) ≤ u y - u x) :
+    ∃ c ∈ Icc a b, ∀ x ∈ Icc a b, μ * |x - c| ≤ |u x| := by
+  by_cases ha : 0 ≤ u a
+  · refine ⟨a, left_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
+    linarith [hinc a (left_mem_Icc.2 hab) x hx hx.1, le_abs_self (u x)]
+  by_cases hb : u b ≤ 0
+  · refine ⟨b, right_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonpos (sub_nonpos.2 hx.2)]
+    linarith [hinc x hx b (right_mem_Icc.2 hab) hx.2, neg_abs_le (u x)]
+  rw [not_le] at ha hb
+  obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hab hu ⟨ha.le, hb.le⟩
+  refine ⟨c, hc, fun x hx ↦ ?_⟩
+  rcases le_total c x with hcx | hxc
+  · rw [abs_of_nonneg (sub_nonneg.2 hcx)]
+    linarith [hinc c hc x hx hcx, le_abs_self (u x)]
+  · rw [abs_of_nonpos (sub_nonpos.2 hxc)]
+    linarith [hinc x hx c hc hxc, neg_abs_le (u x)]
+
+end SlopeBound
+
 namespace Convex
 
 variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
@@ -1043,6 +1109,36 @@ theorem Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le (hs : Convex ℝ s)
         congr 1; abel
     _ ≤ _ := (norm_add_le _ _).trans (add_le_add hfirst hsecond)
 
+open scoped NNReal in
+/-- On a convex set, a Hölder bound on the derivative controls the second difference
+obtained by translating two base points by the same vector. -/
+theorem Convex.norm_image_sub_sub_sub_le_of_holderOnWith {U : Set E}
+    (hconv : Convex ℝ U) {f : E → G} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
+    {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {x y v : E}
+    (hx : x ∈ U) (hy : y ∈ U) (hxv : x + v ∈ U) (hyv : y + v ∈ U) :
+    ‖(f (x + v) - f (y + v)) - (f x - f y)‖ ≤
+      (K : ℝ) * dist x y ^ (α : ℝ) * ‖v‖ := by
+  have hmem (z : E) (hz : z ∈ segment ℝ 0 v) : x + z ∈ U ∧ y + z ∈ U := by
+    constructor
+    · apply hconv.segment_subset hx hxv
+      simpa only [add_zero] using (mem_segment_translate ℝ x).2 hz
+    · apply hconv.segment_subset hy hyv
+      simpa only [add_zero] using (mem_segment_translate ℝ y).2 hz
+  have hder (z : E) (hz : z ∈ segment ℝ 0 v) :
+      HasFDerivWithinAt (fun w ↦ f (x + w) - f (y + w))
+        (fderiv ℝ f (x + z) - fderiv ℝ f (y + z)) (segment ℝ 0 v) z := by
+    have hfx := hf _ (hmem z hz).1
+    have hfy := hf _ (hmem z hz).2
+    exact ((hasFDerivAt_comp_add_left x).2 hfx.hasFDerivAt |>.sub
+      ((hasFDerivAt_comp_add_left y).2 hfy.hasFDerivAt)).hasFDerivWithinAt
+  have hb (z : E) (hz : z ∈ segment ℝ 0 v) :
+      ‖fderiv ℝ f (x + z) - fderiv ℝ f (y + z)‖ ≤ (K : ℝ) * dist x y ^ (α : ℝ) := by
+    simpa only [← dist_eq_norm, dist_add_right] using
+      hDf.dist_le (hmem z hz).1 (hmem z hz).2
+  simpa only [add_zero, sub_zero] using
+    (convex_segment (0 : E) v).norm_image_sub_le_of_norm_hasFDerivWithin_le hder hb
+      (left_mem_segment ℝ (0 : E) v) (right_mem_segment ℝ (0 : E) v)
+
 end SecondDifference
 
 namespace TauCeti
@@ -1170,3 +1266,24 @@ theorem norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow {f f' : ℝ → E} {a
 end PolynomialMajorant
 
 end TauCeti
+
+namespace Convex
+
+/-- A derivative bound on a convex subset of a product bounds an increment by the sum of the
+two coordinate distances. -/
+theorem norm_image_sub_le_of_norm_fderivWithin_le_prod
+    {𝕜 U S V : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedSpace 𝕜 U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedSpace 𝕜 S]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {D : Set (U × S)} (hD : Convex ℝ D) {r : U × S → V}
+    (hr : DifferentiableOn 𝕜 r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin 𝕜 r D z‖ ≤ δ)
+    {x y : U × S} (hx : x ∈ D) (hy : y ∈ D) :
+    ‖r x - r y‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖) := by
+  have hδ := (norm_nonneg _).trans (hderiv x hx)
+  refine (hD.norm_image_sub_le_of_norm_fderivWithin_le hr hderiv hy hx).trans
+    (mul_le_mul_of_nonneg_left ?_ hδ)
+  rw [Prod.norm_def]
+  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
+
+end Convex
