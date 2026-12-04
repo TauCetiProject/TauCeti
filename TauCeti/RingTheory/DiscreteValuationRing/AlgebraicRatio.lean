@@ -95,18 +95,14 @@ theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irr
     (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
     {a : D} (ha : ∀ m : ℕ, ∃ t ∈ T, ξ ^ m ∣ i t - a) {x y : B} (hxy : i x = a * i y) :
     i (f x) = a * i (f y) := by
-  rw [← sub_eq_zero, ← zero_dvd_iff, IsDiscreteValuationRing.dvd_iff_forall_pow_dvd hξ]
-  intro m _
-  obtain ⟨t, htT, ht⟩ := ha m
-  have hxty : ξ ^ m ∣ i (x - t * y) := by
-    rw [map_sub, map_mul, hxy, ← sub_mul]
-    exact (dvd_sub_comm.mp ht).mul_right _
-  have h_sub : ξ ^ m ∣ i (f x) - i t * i (f y) := by
-    have hf_sub : f (x - t * y) = f x - t * f y := by rw [map_sub, hf t htT y]
-    simpa [hf_sub, map_sub, map_mul] using pow_dvd_map_of_pow_dvd i hξE hE_dvd T hE f hf hxty
-  have h_diff : i (f x) - a * i (f y) = (i (f x) - i t * i (f y)) + (i t - a) * i (f y) := by ring
-  rw [h_diff]
-  exact dvd_add h_sub (ht.mul_right _)
+  have hdvd := sum_mul_dvd_sum_mul_of_forall_pow_dvd i hξ hξE hE_dvd T hE f hf
+    (Finset.univ : Finset Bool) (fun b ↦ if b then 1 else a) (fun m b _ ↦ by
+      cases b
+      · exact ha m
+      · exact ⟨1, T.one_mem, by simp⟩) (fun b ↦ if b then x else -y)
+  simp only [Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true, one_mul, map_neg, mul_neg] at hdvd
+  rw [← sub_eq_add_neg, hxy, sub_self, zero_dvd_iff, ← sub_eq_add_neg, sub_eq_zero] at hdvd
+  exact hdvd
 
 end DVRAccess
 
