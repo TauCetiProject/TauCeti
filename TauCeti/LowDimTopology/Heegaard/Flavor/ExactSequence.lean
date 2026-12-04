@@ -71,7 +71,8 @@ and the fact that they are chain maps.
   the other flavors.
 * `TauCeti.HeegaardRegionSystem.plusDifferential_hatToPlus`: the inclusion of `CF̂` into `CF⁺`
   intertwines the differentials.
-* `TauCeti.HeegaardRegionSystem.exact_hatToPlus_X_smul`: its image is the kernel of `U`.
+* `TauCeti.HeegaardRegionSystem.exact_hatToPlus_X_smul` and
+  `TauCeti.HeegaardRegionSystem.exact_hatToPlus_plusXSMul`: its image is the kernel of `U`.
 * `TauCeti.HeegaardRegionSystem.exact_X_smul_reduceU` and
   `TauCeti.HeegaardRegionSystem.exact_mapRange_algebraLinearMap_mkQ`: `CF̂` is the cokernel of `U`
   on `CF⁻`, and `CF⁻` is the kernel of `CF^∞ → CF⁺`.
@@ -110,7 +111,7 @@ section Reduction
 variable (H) in
 /-- Setting `U = 0`: the reduction `CF⁻ → CF̂`, taking the constant coefficient of each coefficient.
 It is semilinear along the constant coefficient `(ZMod 2)[X] → ZMod 2`. -/
-@[expose] noncomputable def reduceU :
+noncomputable def reduceU :
     (H.Generator →₀ (ZMod 2)[X]) →ₛₗ[(constantCoeff : (ZMod 2)[X] →+* ZMod 2)]
       (H.Generator →₀ ZMod 2) :=
   Finsupp.mapRange.linearMap (constantCoeff : (ZMod 2)[X] →+* ZMod 2).toSemilinearMap
@@ -118,8 +119,8 @@ It is semilinear along the constant coefficient `(ZMod 2)[X] → ZMod 2`. -/
 /-- `reduceU` takes the constant coefficient of each coefficient. -/
 @[simp]
 theorem reduceU_apply (c : H.Generator →₀ (ZMod 2)[X]) :
-    H.reduceU c = Finsupp.mapRange constantCoeff (map_zero _) c :=
-  rfl
+    H.reduceU c = Finsupp.mapRange constantCoeff (map_zero _) c := by
+  simp [reduceU]
 
 /-- Setting `U = 0` is onto: a chain of `CF̂` is the reduction of the same chain with constant
 coefficients. -/
@@ -249,7 +250,7 @@ variable (H) in
 /-- Multiplication by `U` on `CF⁺`, from its `ZMod 2`-module structure to its
 `(ZMod 2)[X]`-module structure: the map `CF⁺ --U--> CF⁺` of `0 → CF̂ → CF⁺ --U--> CF⁺ → 0`, whose
 first map `hatToPlus` is only `ZMod 2`-linear. -/
-@[expose] noncomputable def plusXSMul :
+noncomputable def plusXSMul :
     ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) →ₛₗ[(Polynomial.C : ZMod 2 →+* (ZMod 2)[X])]
       ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) where
   toFun y := (X : (ZMod 2)[X]) • y
@@ -260,8 +261,16 @@ first map `hatToPlus` is only `ZMod 2`-linear. -/
 /-- `plusXSMul` is multiplication by `U`. -/
 @[simp]
 theorem plusXSMul_apply (y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
-    H.plusXSMul y = (X : (ZMod 2)[X]) • y :=
-  rfl
+    H.plusXSMul y = (X : (ZMod 2)[X]) • y := by
+  simp [plusXSMul]
+
+/-- `plusXSMul` is onto, since `U` is onto on `CF⁺`. -/
+theorem plusXSMul_surjective : Function.Surjective H.plusXSMul :=
+  X_smul_plus_surjective
+
+/-- **`CF̂` is the kernel of `plusXSMul`**, since it is the kernel of `U` on `CF⁺`. -/
+theorem exact_hatToPlus_plusXSMul : Function.Exact H.hatToPlus H.plusXSMul :=
+  exact_hatToPlus_X_smul
 
 end HatToPlus
 

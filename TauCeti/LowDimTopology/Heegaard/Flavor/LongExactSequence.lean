@@ -120,7 +120,7 @@ noncomputable def minusToHat :
 theorem minusToHat_mk (z : LinearMap.ker (H.minusDifferential χ)) :
     H.minusToHat hfin h (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk
-        ⟨Finsupp.mapRange constantCoeff (map_zero _) (z : H.Generator →₀ (ZMod 2)[X]),
+        ⟨H.reduceU z,
           LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_minusDifferential hfin) z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
 
@@ -129,7 +129,7 @@ theorem minusToHat_mk (z : LinearMap.ker (H.minusDifferential χ)) :
 theorem minusToHat_homologyπ {c : H.Generator →₀ (ZMod 2)[X]}
     (hc : c ∈ LinearMap.ker (H.minusDifferential χ)) :
     H.minusToHat hfin h ((H.minusDifferential χ).homologyπ h ⟨c, hc⟩) =
-      (H.hatDifferential χ).homologyπ _ ⟨Finsupp.mapRange constantCoeff (map_zero _) c,
+      (H.hatDifferential χ).homologyπ _ ⟨H.reduceU c,
         LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_minusDifferential hfin) hc⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ hc
 
@@ -147,10 +147,9 @@ noncomputable def hatToMinus :
 class of the reduction of `b` modulo `U` to the class of `a`. -/
 theorem hatToMinus_homologyπ {a b : H.Generator →₀ (ZMod 2)[X]}
     (hab : H.minusDifferential χ b = (X : (ZMod 2)[X]) • a)
-    (hb : Finsupp.mapRange constantCoeff (map_zero _) b ∈ LinearMap.ker (H.hatDifferential χ))
+    (hb : H.reduceU b ∈ LinearMap.ker (H.hatDifferential χ))
     (ha : a ∈ LinearMap.ker (H.minusDifferential χ)) :
-    H.hatToMinus hfin h ((H.hatDifferential χ).homologyπ _
-        ⟨Finsupp.mapRange constantCoeff (map_zero _) b, hb⟩) =
+    H.hatToMinus hfin h ((H.hatDifferential χ).homologyπ _ ⟨H.reduceU b, hb⟩) =
       (H.minusDifferential χ).homologyπ h ⟨a, ha⟩ :=
   LinearMap.bockstein_homologyπ (π := H.reduceU) _ _ _ _ _ _ hab hb ha
 
@@ -247,17 +246,17 @@ noncomputable def plusToHat :
     H.plusHomology χ h →ₗ[ZMod 2] H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) :=
   (LinearMap.homologyδ (hatDifferential_comp_self_eq_zero hfin h)
     (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
-    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-    exact_hatToPlus_X_smul plusXSMul_comp_plusDifferential).toZModLinearMap 2
+    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective plusXSMul_surjective
+    exact_hatToPlus_plusXSMul plusXSMul_comp_plusDifferential).toZModLinearMap 2
 
 /-- **The connecting map `HF⁺ → HF̂` on classes.** If `∂⁺ b = hatToPlus a` for a cycle `a` of `CF̂`,
 the connecting map sends the class of `U b` to the class of `a`. -/
 theorem plusToHat_homologyπ {a : H.Generator →₀ ZMod 2}
     {b : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice}
     (hab : H.plusDifferential χ b = H.hatToPlus a)
-    (hb : (X : (ZMod 2)[X]) • b ∈ LinearMap.ker (H.plusDifferential χ))
+    (hb : H.plusXSMul b ∈ LinearMap.ker (H.plusDifferential χ))
     (ha : a ∈ LinearMap.ker (H.hatDifferential χ)) :
-    H.plusToHat hfin h ((H.plusDifferential χ).homologyπ _ ⟨(X : (ZMod 2)[X]) • b, hb⟩) =
+    H.plusToHat hfin h ((H.plusDifferential χ).homologyπ _ ⟨H.plusXSMul b, hb⟩) =
       (H.hatDifferential χ).homologyπ _ ⟨a, ha⟩ :=
   LinearMap.homologyδ_homologyπ (π := H.plusXSMul) _ _ _ _ _ _ _ _ hab hb ha
 
@@ -270,8 +269,8 @@ theorem exact_hatToPlusHomology_X_smul :
     (plusDifferential_comp_self_eq_zero h)
   have hE := LinearMap.exact_homologyMap_homologyMap (hatDifferential_comp_self_eq_zero hfin h)
     (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
-    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-    exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
+    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective plusXSMul_surjective
+    exact_hatToPlus_plusXSMul (plusXSMul_comp_plusDifferential (χ := χ))
   intro y
   obtain ⟨y, rfl⟩ := E.surjective y
   dsimp only
@@ -288,8 +287,8 @@ theorem exact_X_smul_plusToHat :
     (plusDifferential_comp_self_eq_zero h)
   have hδ := LinearMap.exact_homologyMap_homologyδ (hatDifferential_comp_self_eq_zero hfin h)
     (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
-    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-    exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
+    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective plusXSMul_surjective
+    exact_hatToPlus_plusXSMul (plusXSMul_comp_plusDifferential (χ := χ))
   intro y
   refine (hδ y).trans ⟨fun ⟨x, hx⟩ => ⟨E x, ?_⟩, fun ⟨x, hx⟩ => ⟨E.symm x, ?_⟩⟩
   · rw [← hx, homologyMap_plusXSMul h]
@@ -302,8 +301,8 @@ theorem exact_plusToHat_hatToPlusHomology :
     Function.Exact (H.plusToHat hfin h) (H.hatToPlusHomology hfin h) := by
   have hδ := LinearMap.exact_homologyδ_homologyMap (hatDifferential_comp_self_eq_zero hfin h)
     (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
-    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-    exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
+    (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective plusXSMul_surjective
+    exact_hatToPlus_plusXSMul (plusXSMul_comp_plusDifferential (χ := χ))
   intro x
   rw [hatToPlusHomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff]
