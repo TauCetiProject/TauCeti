@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.RingTheory.Valuation.AdicSeparated
+
 /-!
 # Ring homomorphisms out of `ℤ_[p]` and its fraction field `ℚ_[p]`
 
@@ -32,6 +34,7 @@ The interval rings `B^I` of the period domain of the Fargues–Fontaine curve ar
 
 ## Main results
 
+* `PadicInt.isLocalization_away_p`: `ℚ_[p]` is the localization `ℤ_[p][1/p]`.
 * `PadicInt.isUnit_map_of_ne_zero`: a ring homomorphism out of `ℤ_[p]` inverting `p` inverts
   every nonzero element.
 * `PadicInt.isUnit_natCast_of_isUnit`, `PadicInt.isUnit_factorial_of_isUnit`,
@@ -66,6 +69,14 @@ theorem isUnit_natCast_of_isUnit {R : Type*} [Semiring R] [Algebra ℤ_[p] R]
 theorem isUnit_factorial_of_isUnit {R : Type*} [Semiring R] [Algebra ℤ_[p] R]
     (hp : IsUnit (p : R)) (n : ℕ) : IsUnit (n.factorial : R) :=
   isUnit_natCast_of_isUnit hp n.factorial_ne_zero
+
+variable (p) in
+/-- **`ℚ_[p]` is the localization of `ℤ_[p]` away from `p`**: every nonzero `p`-adic integer is a
+power of `p` times a unit, so inverting `p` already inverts every nonzero element. -/
+instance isLocalization_away_p : IsLocalization.Away (p : ℤ_[p]) ℚ_[p] :=
+  have : IsHausdorff (Ideal.span {(p : ℤ_[p])}) ℤ_[p] :=
+    maximalIdeal_eq_span_p (p := p) ▸ inferInstance
+  TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing prime_p.ne_zero ℚ_[p]
 
 variable (p A) in
 /-- Every factorial is a unit of the localization `A[1/p]` of a `ℤ_[p]`-algebra `A`. -/
