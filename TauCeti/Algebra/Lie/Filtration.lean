@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Abelian
+public import TauCeti.Algebra.Lie.LowerCentralSeries
 
 /-!
 # Descending Lie algebra filtrations
@@ -18,6 +19,8 @@ when degree zero is full.
 For natural-number indices with a full degree-one layer, `TauCeti.LieFiltration.lie_mem_succ`
 gives the successor bound, and `TauCeti.LieFiltration.layer_le_center_of_layer_succ_eq_bot`
 puts a layer with zero successor in `LieAlgebra.center`.
+`TauCeti.LieFiltration.lowerCentral` packages `LieModule.lowerCentralSeries` as a
+filtration with full layers in degrees zero and one, using `TauCeti.lie_lowerCentralSeries_le`.
 -/
 
 public section
@@ -39,6 +42,38 @@ structure LieFiltration (I R L : Type*) [Preorder I] [Add I] [CommRing R] [LieRi
 namespace LieFiltration
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- The lower central series as a `LieFiltration`: layer `n` is the underlying submodule
+of `LieModule.lowerCentralSeries R L L (n - 1)`, so both initial layers are full. -/
+def lowerCentral (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] : LieFiltration ℕ R L where
+  layer n := (LieModule.lowerCentralSeries R L L (n - 1)).toSubmodule
+  antitone i j hij :=
+    have hindex : i - 1 ≤ j - 1 := Nat.sub_le_sub_right hij 1
+    (LieSubmodule.toSubmodule_le_toSubmodule _ _).2
+      (LieModule.antitone_lowerCentralSeries R L L hindex)
+  lie_mem {i j x y} hx hy :=
+    have hindex := (by omega : i + j - 1 ≤ (i - 1) + (j - 1) + 1)
+    have hbracket : ⁅x, y⁆ ∈ LieModule.lowerCentralSeries R L L ((i - 1) + (j - 1) + 1) :=
+      lie_lowerCentralSeries_le L (i - 1) (j - 1) (LieSubmodule.lie_mem_lie
+        ((LieSubmodule.mem_toSubmodule _).mp hx) ((LieSubmodule.mem_toSubmodule _).mp hy))
+    (LieSubmodule.mem_toSubmodule _).mpr
+      (LieModule.antitone_lowerCentralSeries R L L hindex hbracket)
+
+/-- Layer `n` of the lower central filtration is the underlying submodule of the
+`(n - 1)`-st term of `LieModule.lowerCentralSeries`. -/
+@[simp low] theorem lowerCentral_layer_eq_toSubmodule (n : ℕ) :
+    (lowerCentral R L).layer n = (LieModule.lowerCentralSeries R L L (n - 1)).toSubmodule := by
+  rfl
+
+/-- The degree-zero layer of the lower central filtration is the whole Lie algebra. -/
+@[simp] theorem lowerCentral_layer_zero : (lowerCentral R L).layer 0 = ⊤ := by
+  rw [lowerCentral_layer_eq_toSubmodule]
+  simp only [Nat.zero_sub, LieModule.lowerCentralSeries_zero, LieSubmodule.top_toSubmodule]
+
+/-- The degree-one layer of the lower central filtration is the whole Lie algebra. -/
+@[simp] theorem lowerCentral_layer_one : (lowerCentral R L).layer 1 = ⊤ := by
+  rw [lowerCentral_layer_eq_toSubmodule]
+  simp only [Nat.sub_self, LieModule.lowerCentralSeries_zero, LieSubmodule.top_toSubmodule]
 
 /-- If the degree-zero layer is the whole algebra, bracketing any `x` with an element
 of a layer stays in that layer. -/
