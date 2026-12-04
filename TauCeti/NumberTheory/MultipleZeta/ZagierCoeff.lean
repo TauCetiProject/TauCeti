@@ -38,9 +38,9 @@ is `zagierCoeff b a r`, the descending coefficient with `a` and `b` exchanged.
 
 ## Main statements
 
-* `TauCeti.MultipleZeta.reverse_oneThree`, `TauCeti.MultipleZeta.sum_oneThree`,
-  `TauCeti.MultipleZeta.admissible_oneThree`: the reversal, weight `2a + 2b + 3` and admissibility
-  of the one-three indices.
+* `TauCeti.MultipleZeta.mem_oneThree`, `TauCeti.MultipleZeta.reverse_oneThree`,
+  `TauCeti.MultipleZeta.sum_oneThree`, `TauCeti.MultipleZeta.admissible_oneThree`: the entries,
+  reversal, weight `2a + 2b + 3` and admissibility of the one-three indices.
 * `TauCeti.MultipleZeta.two_pow_mul_zagierCoeff`: `2^(2r - 1) c(a, b, r)` is the integer
   `(-1)^r (4^r (binom(2r, 2b + 2) - binom(2r, 2a + 1)) + binom(2r, 2a + 1))`.
 * `TauCeti.MultipleZeta.den_zagierCoeff_dvd`: the denominator of `c(a, b, r)` divides
@@ -99,9 +99,15 @@ theorem sum_oneThree (a b : ℕ) : (oneThree a b).sum = 2 * a + 2 * b + 3 := by
   simp [oneThree_def]
   ring
 
+/-- The entries of `{2}^a, 3, {2}^b` are `3` and, when `a + b ≠ 0`, `2`. -/
+@[simp]
+theorem mem_oneThree {a b n : ℕ} : n ∈ oneThree a b ↔ n = 3 ∨ n = 2 ∧ a + b ≠ 0 := by
+  simp only [oneThree_def, List.mem_append, List.mem_replicate, List.mem_cons]
+  omega
+
 /-- Every entry of a one-three index is at least `2`. -/
 theorem two_le_of_mem_oneThree {a b n : ℕ} (hn : n ∈ oneThree a b) : 2 ≤ n := by
-  simp only [oneThree_def, List.mem_append, List.mem_replicate, List.mem_cons] at hn
+  rw [mem_oneThree] at hn
   omega
 
 theorem admissible_oneThree (a b : ℕ) : Admissible (oneThree a b) :=
