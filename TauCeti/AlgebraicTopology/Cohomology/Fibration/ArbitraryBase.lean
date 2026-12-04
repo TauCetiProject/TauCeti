@@ -351,22 +351,13 @@ theorem arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturali
   -- `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality`, and the fibres
   -- of the pullbacks are identified with the fibres of `p` and `p'`.
   refine Pi.hom_ext _ _ fun j ↦ ?_
-  have h : (p.fiberPullbackFstIso (sigmaCWApproximationMap B) (map n j 0)).inv ≫
-      (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf).preimageMap
-        (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
-        {map n j 0} =
-      f.preimageMap hf {sigmaCWApproximationMap B (map n j 0)} ≫
-        (p'.fiberPullbackFstIso (sigmaCWApproximationMap B) (map n j 0)).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
-      TopCat.Hom.preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom]
-  have e := congrArg (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-    · q) h
-  rw [_root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp] at e
   rw [Category.assoc, arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_π,
     serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality_assoc
       (mem_serreFibrations_pullbackFst hp _) (mem_serreFibrations_pullbackFst hp' _),
     Pi.map_π_assoc, Category.assoc, Pi.map_π,
-    arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_π_assoc, e]
+    arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_π_assoc,
+    TopCat.Hom.preimageMap_pullbackMapOfCompEq]
+  simp only [← _root_.TopCat.singularCohomologyMap_comp, Iso.inv_hom_id_assoc]
 
 /-- **The comparison theorem for maps of Serre fibrations over an arbitrary base, in
 cohomology.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`, with no hypothesis
@@ -384,13 +375,9 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f (hp : se
     (mem_serreFibrations_pullbackFst hp' _) R k M _ (fun c _ q ↦ ?_) r hr st
   -- On the fibre over `c`, the map of pullbacks is the map of fibres of `f` over the image of `c`,
   -- through the identifications of the fibres of the pullbacks with fibres of `p` and `p'`.
-  have e := congrArg (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-    · q) (TopCat.Hom.preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom
-      (sigmaCWApproximationMap B) hf c)
-  rw [_root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp,
-    ← IsIso.eq_inv_comp] at e
   have := hfib (sigmaCWApproximationMap B c) q
-  rw [e]
+  rw [TopCat.Hom.preimageMap_pullbackMapOfCompEq, _root_.TopCat.singularCohomologyMap_comp,
+    _root_.TopCat.singularCohomologyMap_comp]
   infer_instance
 
 end MapOver
