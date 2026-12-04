@@ -9,10 +9,8 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
-import Mathlib.RingTheory.KrullDimension.Zero
-import TauCeti.RingTheory.MvPowerSeries.Basic
+import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
-import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
 # Multivariate power series over a regular local ring
@@ -31,8 +29,10 @@ outside its square are again regular, hence domains.
   every finite type `σ` whenever `R` is.
 * `TauCeti.MvPowerSeries.ringKrullDim_le_natCard`: over a field, `MvPowerSeries σ k` has
   dimension at most the number of variables, since its maximal ideal is spanned by the variables.
-* `TauCeti.MvPowerSeries.ringKrullDim_pos`: over a field, `MvPowerSeries σ k` has positive
-  dimension when there is at least one variable.
+* `TauCeti.MvPowerSeries.ringKrullDim_succ_le_ringKrullDim_mvPowerSeries`: with at least one
+  variable, `dim R + 1 ≤ dim R⟦X_i⟧` over any commutative ring `R`.
+* `TauCeti.MvPowerSeries.ringKrullDim_pos`: over a nontrivial ring, `MvPowerSeries σ R` has
+  positive dimension when there is at least one variable.
 
 ## References
 
@@ -70,15 +70,20 @@ theorem ringKrullDim_le_natCard (k σ : Type*) [Field k] [Finite σ] :
   exact_mod_cast (Submodule.spanFinrank_span_le_ncard_of_finite (Set.toFinite _)).trans
     ((Set.ncard_image_le Set.finite_univ).trans (by simp))
 
-/-- Power series in at least one variable over a field have positive Krull dimension: they form a
-domain, and it is not a field because a variable is a nonzero nonunit. -/
-theorem ringKrullDim_pos (k σ : Type*) [Field k] [Nonempty σ] :
-    0 < ringKrullDim (MvPowerSeries σ k) := by
-  by_contra h
-  have : Ring.KrullDimLE 0 (MvPowerSeries σ k) := Ring.krullDimLE_iff.mpr (not_lt.mp h)
-  obtain ⟨i⟩ := ‹Nonempty σ›
-  obtain ⟨f, hf⟩ := (Ring.KrullDimLE.isField_of_isDomain (R := MvPowerSeries σ k)).mul_inv_cancel
-    (_root_.MvPowerSeries.X_ne_zero i)
-  simpa using congrArg _root_.MvPowerSeries.constantCoeff hf
+/-- With at least one variable, `dim R + 1 ≤ dim R⟦X_i⟧`: the constant coefficient is a
+surjection onto `R` whose kernel contains the nonzero divisor `X i`. This is the multivariate
+analogue of Mathlib's `ringKrullDim_succ_le_ringKrullDim_powerseries`. -/
+theorem ringKrullDim_succ_le_ringKrullDim_mvPowerSeries (R σ : Type*) [CommRing R] [Nonempty σ] :
+    ringKrullDim R + 1 ≤ ringKrullDim (MvPowerSeries σ R) :=
+  ringKrullDim_succ_le_of_surjective _root_.MvPowerSeries.constantCoeff
+    (⟨_root_.MvPowerSeries.C ·, _root_.MvPowerSeries.constantCoeff_C _⟩)
+    (_root_.MvPowerSeries.X_mem_nonZeroDivisors (i := Classical.arbitrary σ))
+    (_root_.MvPowerSeries.constantCoeff_X _)
+
+/-- Power series in at least one variable over a nontrivial ring have positive Krull dimension. -/
+theorem ringKrullDim_pos (R σ : Type*) [CommRing R] [Nontrivial R] [Nonempty σ] :
+    0 < ringKrullDim (MvPowerSeries σ R) :=
+  (zero_lt_one.trans_le (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial)).trans_le
+    (ringKrullDim_succ_le_ringKrullDim_mvPowerSeries R σ)
 
 end TauCeti.MvPowerSeries

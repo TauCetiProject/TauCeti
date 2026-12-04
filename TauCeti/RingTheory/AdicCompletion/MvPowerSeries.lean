@@ -195,9 +195,9 @@ theorem adicCompletionLocalizationEquivMvPowerSeries_algebraMap (p : MvPolynomia
         (algebraMap _ _ (algebraMap _ (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) p)) =
       algebraMap (MvPolynomial σ k) (MvPowerSeries σ k) p := by
   -- Invert both isomorphisms; each fixes (the images of) polynomials.
-  rw [adicCompletionLocalizationEquivMvPowerSeries, RingEquiv.trans_apply,
-    AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_eq, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.symm_apply_eq, AlgEquiv.commutes]
+  simp only [adicCompletionLocalizationEquivMvPowerSeries, RingEquiv.trans_apply,
+    AlgEquiv.coe_toRingEquiv]
+  rw [AlgEquiv.symm_apply_eq, AlgEquiv.symm_apply_eq, AlgEquiv.commutes]
   simp [AdicCompletion.algebraMap_apply]
 
 end TauCeti
