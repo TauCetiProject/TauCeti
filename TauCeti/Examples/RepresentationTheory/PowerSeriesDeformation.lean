@@ -65,12 +65,6 @@ theorem det_comp_ρ :
   ext1
   simp [Units.ext_iff]
 
-/-- A constant invertible matrix reduces to itself modulo `t`. -/
-private theorem map_constantCoeff_map_C {n : Type*} [Fintype n] [DecidableEq n] (A : GL n K) :
-    GeneralLinearGroup.map constantCoeff (GeneralLinearGroup.map (C : K →+* K⟦X⟧) A) = A := by
-  ext
-  simp
-
 /-- **`ρ_∞` is not conjugate over `K⟦t⟧` to a constant representation.** -/
 theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
     ¬ ∃ P : GL (Fin 2) K⟦X⟧, ∀ n,
@@ -81,9 +75,10 @@ theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
   -- Reducing modulo `t`, the constant matrix `A` is the identity.
   have hA1 : A = 1 := by
     have h := congrArg (GeneralLinearGroup.map (constantCoeff : K⟦X⟧ →+* K)) hA
-    rw [map_constantCoeff_map_C] at h
-    simpa only [map_mul, map_inv, map_upperRightHom, constantCoeff_X, AddChar.map_zero_eq_one,
-      mul_one, mul_inv_cancel] using h
+    rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, constantCoeff_comp_C,
+      GeneralLinearGroup.map_id] at h
+    simpa only [MonoidHom.id_apply, map_mul, map_inv, map_upperRightHom, constantCoeff_X,
+      AddChar.map_zero_eq_one, mul_one, mul_inv_cancel] using h
   rw [hA1, map_one, eq_comm, mul_inv_eq_one, mul_eq_left] at hA
   exact X_ne_zero (injective_upperRightHom (hA.trans (AddChar.map_zero_eq_one _).symm))
 
