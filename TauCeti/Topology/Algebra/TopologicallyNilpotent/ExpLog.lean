@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Evaluation
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Exponential and logarithm of topologically nilpotent elements
@@ -64,6 +65,8 @@ logarithm series termwise, and the geometric series for `u⁻¹` gives `u * D (l
   identities.
 * `IsTopologicallyNilpotent.exp_add`, `IsTopologicallyNilpotent.log_mul`: the functional
   equations.
+* `IsTopologicallyNilpotent.inseparable_log_mul`: without separation, `log (u * v)` is
+  inseparable from `log u + log v`.
 * `IsTopologicallyNilpotent.hasSum_log_one_sub`: `log (1 - a) = -∑ aⁿ⁺¹ / (n + 1)`.
 * `IsTopologicallyNilpotent.hasSum_log_prod_one_sub`: for a finite product `∏_μ (1 - μ a)`, its
   logarithm is `-∑ₖ (∑_μ μᵏ⁺¹) aᵏ⁺¹ / (k + 1)`.
@@ -326,7 +329,10 @@ theorem map_exp {S' : Type*} [CommRing S'] [TopologicalSpace S'] [IsTopologicalR
   exact tsum_congr fun n => by simp [map_rat_smul]
 
 variable [CompleteSpace S] {u v : S} in
-private theorem inseparable_log_mul (hu : IsTopologicallyNilpotent (u - 1))
+/-- Without separation, the logarithm turns products into sums up to topological
+indistinguishability: `log (u * v)` is inseparable from `log u + log v` when `u - 1` and `v - 1`
+are topologically nilpotent. -/
+theorem inseparable_log_mul (hu : IsTopologicallyNilpotent (u - 1))
     (hv : IsTopologicallyNilpotent (v - 1)) :
     Inseparable (NormedSpace.log (u * v)) (NormedSpace.log u + NormedSpace.log v) := by
   rcases isEmpty_or_nonempty (Algebra ℚ S) with _ | ⟨⟨_⟩⟩
@@ -340,7 +346,7 @@ private theorem inseparable_log_mul (hu : IsTopologicallyNilpotent (u - 1))
   have : DiscreteTopology (S ⧸ I) := QuotientAddGroup.discreteTopology hI
   let : UniformSpace (S ⧸ I) :=
     (⊥ : UniformSpace (S ⧸ I)).replaceTopology DiscreteTopology.eq_bot
-  have : DiscreteUniformity (S ⧸ I) := ⟨UniformSpace.ext rfl⟩
+  have : DiscreteUniformity (S ⧸ I) := ⟨UniformSpace.replaceTopology_eq _ _⟩
   have hπ : Continuous (Ideal.Quotient.mk I) := continuous_quot_mk
   have hu' : IsTopologicallyNilpotent (Ideal.Quotient.mk I u - 1) := by simpa using hu.map hπ
   have hv' : IsTopologicallyNilpotent (Ideal.Quotient.mk I v - 1) := by simpa using hv.map hπ
@@ -364,8 +370,8 @@ theorem hasSum_log_prod_one_sub {K : Type*} [CommSemiring K] [Algebra K S]
   | cons μ s ih =>
     have hμ : IsTopologicallyNilpotent (algebraMap K S μ * a) := ha.mul_left _
     have h1 : IsTopologicallyNilpotent ((1 - algebraMap K S μ * a) - 1) := by simpa using hμ.neg
-    rw [Multiset.map_cons, Multiset.prod_cons, HasSum,
-      (h1.inseparable_log_mul (ha.prod_one_sub_sub_one s)).nhds_eq]
+    rw [Multiset.map_cons, Multiset.prod_cons,
+      (h1.inseparable_log_mul (ha.prod_one_sub_sub_one s)).hasSum_iff]
     refine (hμ.hasSum_log_one_sub.add ih).congr_fun fun k ↦ ?_
     simp only [Multiset.map_cons, Multiset.sum_cons, ← Algebra.smul_def, smul_pow,
       add_smul, smul_add, neg_add]
