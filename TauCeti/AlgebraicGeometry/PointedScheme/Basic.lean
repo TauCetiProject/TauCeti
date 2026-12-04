@@ -110,7 +110,7 @@ theorem modification_iff {E' E : PointedScheme.{u}} (φ : E' ⟶ E) :
 
 /-- Identities are modifications, and modifications compose. -/
 instance : modification.{u}.IsMultiplicative where
-  id_mem E := ⟨inferInstanceAs (IsIso (𝟙 E.left)), inferInstanceAs (IsProper (𝟙 E.right))⟩
+  id_mem E := ⟨by rw [Comma.id_left]; infer_instance, by rw [Comma.id_right]; infer_instance⟩
   comp_mem φ ψ hφ hψ := by
     obtain ⟨_, _⟩ := hφ
     obtain ⟨_, _⟩ := hψ
@@ -146,8 +146,9 @@ theorem tightHull_hom : E.tightHull.hom = E.hom.toImage :=
 
 /-- The point of the tight hull is scheme-theoretically dominant: the tight hull is tight. -/
 instance isSchemeTheoreticallyDominant_tightHull_hom :
-    IsSchemeTheoreticallyDominant E.tightHull.hom :=
-  Scheme.Hom.isSchemeTheoreticallyDominant_toImage E.hom
+    IsSchemeTheoreticallyDominant E.tightHull.hom := by
+  rw [tightHull_hom]
+  exact Scheme.Hom.isSchemeTheoreticallyDominant_toImage E.hom
 
 /-- The inclusion of the tight hull of `E` into `E`: the identity of the field and the closed
 immersion of the scheme-theoretic image of the point. -/
@@ -185,8 +186,14 @@ theorem isIso_tightHullι_iff : IsIso E.tightHullι ↔ IsSchemeTheoreticallyDom
     exact h ▸ inferInstance
 
 /-- The inclusion of the tight hull is a modification. -/
-theorem modification_tightHullι : modification E.tightHullι :=
-  ⟨inferInstanceAs (IsIso (𝟙 E.left)), inferInstanceAs (IsProper E.hom.imageι)⟩
+theorem modification_tightHullι : modification E.tightHullι := by
+  -- After the rewrites the instances are stated over `E.tightHull.left` and `E.tightHull.right`,
+  -- which are `E.left` and `E.hom.image` by `tightHull_left` and `tightHull_right`.
+  refine ⟨?_, ?_⟩
+  · rw [tightHullι_left]
+    exact IsIso.id E.left
+  · rw [tightHullι_right]
+    exact (inferInstance : IsProper E.hom.imageι)
 
 end TightHull
 
@@ -262,8 +269,9 @@ theorem tightHull_hom (M : Modification E) : M.tightHull.hom = M.left.tightHull�
 
 /-- The tight hull of a modification is tight: its point is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_tightHull_left_hom (M : Modification E) :
-    IsSchemeTheoreticallyDominant M.tightHull.left.hom :=
-  inferInstanceAs (IsSchemeTheoreticallyDominant M.left.tightHull.hom)
+    IsSchemeTheoreticallyDominant M.tightHull.left.hom := by
+  rw [tightHull_left]
+  infer_instance
 
 /-- Every modification is dominated by a tight one: the inclusion of its tight hull. -/
 def tightHullι (M : Modification E) : M.tightHull ⟶ M :=
@@ -306,6 +314,13 @@ private def fiberProductFstHom : fiberProductObj M₁ M₂ ⟶ M₁.left where
   right := pullback.fst _ _
   w := by simp [fiberProductObj, fiberProductPoint]
 
+private theorem fiberProductFstHom_left : (fiberProductFstHom M₁ M₂).left = 𝟙 _ :=
+  rfl
+
+private theorem fiberProductFstHom_right :
+    (fiberProductFstHom M₁ M₂).right = pullback.fst M₁.hom.right M₂.hom.right :=
+  rfl
+
 /-- The second projection from the fibre product of two modifications, as pointed schemes. -/
 private def fiberProductSndHom : fiberProductObj M₁ M₂ ⟶ M₂.left where
   left := M₁.hom.left ≫ inv M₂.hom.left
@@ -321,8 +336,9 @@ private theorem fiberProductSndHom_comp :
 /-- The fibre product of two modifications of `E`. -/
 private def fiberProduct : Modification E :=
   MorphismProperty.Over.mk ⊤ (fiberProductFstHom M₁ M₂ ≫ M₁.hom)
-    (modification.comp_mem _ _ ⟨inferInstanceAs (IsIso (𝟙 _)),
-      inferInstanceAs (IsProper (pullback.fst M₁.hom.right M₂.hom.right))⟩ M₁.prop)
+    (modification.comp_mem _ _
+      ⟨by rw [fiberProductFstHom_left]; infer_instance,
+        by rw [fiberProductFstHom_right]; infer_instance⟩ M₁.prop)
 
 /-- The first projection from the fibre product of two modifications. -/
 private def fiberProductFst : fiberProduct M₁ M₂ ⟶ M₁ :=
