@@ -25,6 +25,7 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -78,6 +79,17 @@ theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 
     Complex.sq_norm, Complex.sq_norm]
   rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
   constructor <;> intro h <;> nlinarith only [h]
+
+/-- The modulus of `z / (z - 1)` is less than one to the left of `re z = 1 / 2`. -/
+theorem norm_div_sub_one_lt_one_of_re_lt_half {z : ℂ} (hz : z.re < 1 / 2) : ‖z / (z - 1)‖ < 1 := by
+  have hne : z ≠ 1 := by rintro rfl; norm_num at hz
+  have hsq : normSq z < normSq (z - 1) := by
+    rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
+    linarith
+  have hnorm : ‖z‖ < ‖z - 1‖ := by
+    simpa only [← Complex.sq_norm, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)] using hsq
+  rw [norm_div, div_lt_one (norm_pos_iff.mpr (sub_ne_zero.mpr hne))]
+  exact hnorm
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/
