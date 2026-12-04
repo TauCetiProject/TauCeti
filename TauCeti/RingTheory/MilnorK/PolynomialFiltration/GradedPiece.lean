@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.RatFunc
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Data.List.OfFn
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
 /-!
@@ -94,30 +95,19 @@ variable {F : Type*} [Field F] {π : F[X]} {d : ℕ}
 
 /-! ### Representatives of residue classes modulo `π` -/
 
-/-- The bridge between `F[X] ⧸ Ideal.span {π}`, on which the residues and sections are stated,
-and Mathlib's `AdjoinRoot π`, which carries the representatives modulo `π` and, for irreducible
-`π`, the field structure. The two rings are equal by definition of `AdjoinRoot`; this is the only
-place in the file where that identification is used, and every `AdjoinRoot` fact is read through
-`toAdjoinRoot` and `toAdjoinRoot_mk`. -/
-private def toAdjoinRoot (π : F[X]) : (F[X] ⧸ Ideal.span {π}) ≃+* AdjoinRoot π :=
-  RingEquiv.refl _
-
-private theorem toAdjoinRoot_mk (p : F[X]) :
-    toAdjoinRoot π (Ideal.Quotient.mk (Ideal.span {π}) p) = AdjoinRoot.mk π p :=
-  rfl
-
 /-- The representative `p %ₘ π` of a residue class `p` modulo a monic `π`: Mathlib's
-`AdjoinRoot.modByMonicHom`, read through `toAdjoinRoot`. -/
+`AdjoinRoot.modByMonicHom`, read through `Polynomial.quotientSpanAlgEquivAdjoinRoot`. -/
 private def rep (hm : π.Monic) (x : F[X] ⧸ Ideal.span {π}) : F[X] :=
-  AdjoinRoot.modByMonicHom hm (toAdjoinRoot π x)
+  AdjoinRoot.modByMonicHom hm (quotientSpanAlgEquivAdjoinRoot π x)
 
 private theorem rep_mk_eq (hm : π.Monic) (p : F[X]) :
     rep hm (Ideal.Quotient.mk (Ideal.span {π}) p) = p %ₘ π := by
-  rw [rep, toAdjoinRoot_mk, AdjoinRoot.modByMonicHom_mk]
+  rw [rep, quotientSpanAlgEquivAdjoinRoot_mk, AdjoinRoot.modByMonicHom_mk]
 
 private theorem mk_rep (hm : π.Monic) (x : F[X] ⧸ Ideal.span {π}) :
     Ideal.Quotient.mk (Ideal.span {π}) (rep hm x) = x :=
-  (toAdjoinRoot π).injective (by rw [toAdjoinRoot_mk, rep, AdjoinRoot.mk_leftInverse hm])
+  (quotientSpanAlgEquivAdjoinRoot π).injective <| by
+    rw [quotientSpanAlgEquivAdjoinRoot_mk, rep, AdjoinRoot.mk_leftInverse hm]
 
 private theorem rep_add (hm : π.Monic) (x y : F[X] ⧸ Ideal.span {π}) :
     rep hm (x + y) = rep hm x + rep hm y := by
@@ -471,7 +461,8 @@ private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)
   -- The class of `a i` is nonzero in the field `AdjoinRoot π`.
   have : Fact (Irreducible π) := ⟨hi⟩
   have hg (i : Fin l.length) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (a i)) := by
-    rw [← isUnit_map_iff (toAdjoinRoot π), toAdjoinRoot_mk, isUnit_iff_ne_zero]
+    rw [← isUnit_map_iff (quotientSpanAlgEquivAdjoinRoot π), quotientSpanAlgEquivAdjoinRoot_mk,
+      isUnit_iff_ne_zero]
     exact AdjoinRoot.mk_ne_zero_of_natDegree_lt hm (ha0 i) (by have := ha i; omega)
   let g (i : Fin l.length) : (F[X] ⧸ Ideal.span {π})ˣ := (hg i).unit
   refine ⟨DirectSum.lof ℤ _
