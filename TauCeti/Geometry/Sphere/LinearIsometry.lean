@@ -19,6 +19,8 @@ import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 A linear isometry equivalence preserves norms, so it restricts to an equivalence of unit spheres.
 This file develops that restriction independently of the manifold structure on spheres.
+It also shows that a linear isometric endomorphism of a finite-dimensional normed space maps
+any sphere onto the sphere of the same radius centered at the image of its center.
 
 ## Main definitions
 

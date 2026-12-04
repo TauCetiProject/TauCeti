@@ -22,7 +22,7 @@ namespace TauCeti
 noncomputable abbrev unitSphere (s : ℕ) :=
   Metric.sphere (0 : EuclideanSpace ℝ (Fin (s + 1))) 1
 
--- Not `@[simp]`: `mem_sphere_zero_iff_norm` already simplifies membership in this abbreviation.
+-- Not `@[simp]`: `simp` already reduces membership in this abbreviation to a norm condition.
 /-- The norm-one membership criterion stated in terms of `unitSphere s`. -/
 theorem mem_unitSphere_iff {s : ℕ} {x : EuclideanSpace ℝ (Fin (s + 1))} :
     x ∈ unitSphere s ↔ ‖x‖ = 1 :=
