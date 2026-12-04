@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.SmallPartitions
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
@@ -40,15 +41,9 @@ such a ball meets at most `card ι ^ (α n)` atoms of `Pⁿ` among these points
 with small atoms and null frontiers exist in compact spaces, and their entropy rates converge to
 `h_μ(T)`.
 
-## Main definitions
-
-* `TauCeti.nearLabelBoundary a η`: the points within distance `η` of a point with another label.
-
 ## Main results
 
 * `TauCeti.measure_le_card_mul_pow_mul_of_isDynCoverOf`: the counting step.
-* `TauCeti.exists_measure_nearLabelBoundary_lt`: boundary neighbourhoods of a partition with null
-  frontiers have small measure.
 * `TauCeti.partitionEntropyRate_le_coverEntropyInf`: `h_μ(T, P) ≤ coverEntropyInf T Y` for a
   finite partition with null frontiers.
 * `TauCeti.measureEntropy_le_coverEntropyInf`: `h_μ(T) ≤ coverEntropyInf T Y`.
@@ -82,7 +77,7 @@ points lie in atoms of `Pⁿ` of measure at most `c`. Then `μ E ≤ card ι ^ m
 points of `E` agree with those of one of them outside its visits to `B`. -/
 theorem measure_le_pow_mul_of_forall_mem (hV : ∀ z w, z ∉ B → (z, w) ∈ V → a w = a z)
     {E : Set X} (hE : ∀ x ∈ E, ∀ y ∈ E, ∀ i < n, (T^[i] x, T^[i] y) ∈ V)
-    (hbad : ∀ x ∈ E, (Finset.univ.filter fun i : Fin n ↦ T^[i] x ∈ B).card ≤ m)
+    (hbad : ∀ x ∈ E, ((Finset.range n).filter fun i ↦ T^[i] x ∈ B).card ≤ m)
     (hc : ∀ x ∈ E, μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤ c) :
     μ E ≤ Fintype.card ι ^ m * c := by
   classical
@@ -93,17 +88,18 @@ theorem measure_le_pow_mul_of_forall_mem (hV : ∀ z w, z ∉ B → (z, w) ∈ V
   have hcover : E ⊆ ⋃ v ∈ S, w ⁻¹' {v} := fun x hx ↦
     mem_biUnion (Set.mem_toFinset.2 (mem_image_of_mem w hx)) rfl
   -- the labels of points of `E` agree with those of `x₀` outside the visits of `x₀` to `B`
-  set D := Finset.univ.filter fun i : Fin n ↦ T^[i] x₀ ∈ B
-  have hagree (y : X) (hy : y ∈ E) (i : Fin n) (hi : i ∉ D) : w y i = w x₀ i := by
-    simp only [D, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+  set D := (Finset.range n).filter fun i ↦ T^[i] x₀ ∈ B
+  have hagree (y : X) (hy : y ∈ E) (i : Fin n) (hi : (i : ℕ) ∉ D) : w y i = w x₀ i := by
+    simp only [D, Finset.mem_filter, Finset.mem_range, i.isLt, true_and] at hi
     simp only [w, iteratedPartitionLabel_apply]
     exact hV _ _ hi (hE x₀ hx₀ y hy i i.isLt)
-  have hinj : Set.InjOn (fun v : Fin n → ι ↦ fun i : D ↦ v i) S := by
+  have hinj : Set.InjOn (fun v : Fin n → ι ↦ fun i : D ↦
+      v ⟨i, Finset.mem_range.1 (Finset.mem_filter.1 i.property).1⟩) S := by
     intro v hv v' hv' hvv'
     obtain ⟨y, hy, rfl⟩ := Set.mem_toFinset.1 hv
     obtain ⟨y', hy', rfl⟩ := Set.mem_toFinset.1 hv'
     funext i
-    by_cases hi : i ∈ D
+    by_cases hi : (i : ℕ) ∈ D
     · exact congrFun hvv' ⟨i, hi⟩
     · rw [hagree y hy i hi, hagree y' hy' i hi]
   have hcard : S.card ≤ Fintype.card ι ^ m := by
@@ -128,7 +124,7 @@ theorem measure_le_card_mul_pow_mul_of_isDynCoverOf
     (hV : ∀ z w, z ∉ B → (z, w) ∈ V → a w = a z) {U : SetRel X X}
     (hUV : ∀ x y z, (x, z) ∈ U → (y, z) ∈ U → (x, y) ∈ V) {E : Set X} {s : Finset X}
     (hs : IsDynCoverOf T E U n s)
-    (hbad : ∀ x ∈ E, (Finset.univ.filter fun i : Fin n ↦ T^[i] x ∈ B).card ≤ m)
+    (hbad : ∀ x ∈ E, ((Finset.range n).filter fun i ↦ T^[i] x ∈ B).card ≤ m)
     (hc : ∀ x ∈ E, μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤ c) :
     μ E ≤ s.card * (Fintype.card ι ^ m * c) := by
   have hcover : E ⊆ ⋃ z ∈ s, {x | x ∈ E ∧ (x, z) ∈ dynEntourage T U n} := fun x hx ↦ by
@@ -145,104 +141,9 @@ theorem measure_le_card_mul_pow_mul_of_isDynCoverOf
 
 end Counting
 
-section Boundary
-
-variable [PseudoMetricSpace X] {a : X → ι}
-
-/-- The points within distance `η` of a point with a different label under `a`. -/
-def nearLabelBoundary (a : X → ι) (η : ℝ) : Set X :=
-  {z | ∃ w, dist z w < η ∧ a w ≠ a z}
-
-theorem nearLabelBoundary_def (a : X → ι) (η : ℝ) :
-    nearLabelBoundary a η = {z | ∃ w, dist z w < η ∧ a w ≠ a z} :=
-  (rfl)
-
-/-- Outside `nearLabelBoundary a η`, points at distance less than `η` have the same label. -/
-theorem eq_of_notMem_nearLabelBoundary {η : ℝ} {z w : X} (hz : z ∉ nearLabelBoundary a η)
-    (hw : dist z w < η) : a w = a z := by
-  by_contra h
-  exact hz ⟨w, hw, h⟩
-
-/-- `nearLabelBoundary a η` is the union over labels `i` of the points labelled `i` within `η` of
-a point not labelled `i`. -/
-theorem nearLabelBoundary_eq_iUnion (η : ℝ) :
-    nearLabelBoundary a η = ⋃ i, a ⁻¹' {i} ∩ thickening η (a ⁻¹' {i})ᶜ := by
-  ext z
-  simp only [nearLabelBoundary_def, mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_preimage,
-    mem_singleton_iff, mem_thickening_iff, mem_compl_iff]
-  exact ⟨fun ⟨w, hw, hne⟩ ↦ ⟨a z, rfl, w, hne, hw⟩, fun ⟨_, hi, w, hw, hd⟩ ↦ ⟨w, hd, hi ▸ hw⟩⟩
-
-theorem nearLabelBoundary_mono : Monotone (nearLabelBoundary a) :=
-  fun _ _ hη _ ⟨w, hw, hne⟩ ↦ ⟨w, hw.trans_le hη, hne⟩
-
-/-- A point within every distance of a point with a different label lies on the frontier of an
-atom. -/
-theorem iInter_nearLabelBoundary_subset :
-    ⋂ j : ℕ, nearLabelBoundary a (1 / (j + 1)) ⊆ ⋃ i, frontier (a ⁻¹' {i}) := by
-  intro z hz
-  refine mem_iUnion.2 ⟨a z, subset_closure (mem_preimage.2 rfl), fun hint ↦ ?_⟩
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior z hint
-  obtain ⟨j, hj⟩ := exists_nat_one_div_lt hδ
-  obtain ⟨w, hw, hne⟩ := mem_iInter.1 hz j
-  exact hne (interior_subset (hball (mem_ball'.2 (hw.trans hj))))
-
-/-- For a measurable label with countably many values, `nearLabelBoundary a η` is measurable. -/
-theorem measurableSet_nearLabelBoundary [MeasurableSpace X] [OpensMeasurableSpace X] [Countable ι]
-    [MeasurableSpace ι] [MeasurableSingletonClass ι] (ha : Measurable a) (η : ℝ) :
-    MeasurableSet (nearLabelBoundary a η) := by
-  rw [nearLabelBoundary_eq_iUnion]
-  exact .iUnion fun i ↦ (ha (measurableSet_singleton i)).inter isOpen_thickening.measurableSet
-
-/-- For a finite measure and a measurable label with countably many values whose atoms have null
-frontiers, `nearLabelBoundary a η` has arbitrarily small measure for small `η > 0`. -/
-theorem exists_measure_nearLabelBoundary_lt [MeasurableSpace X] [OpensMeasurableSpace X]
-    {μ : Measure X} [IsFiniteMeasure μ] [Countable ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (ha : Measurable a) (hnull : ∀ i, μ (frontier (a ⁻¹' {i})) = 0)
-    {α : ℝ≥0∞} (hα : 0 < α) :
-    ∃ η > 0, μ (nearLabelBoundary a η) < α := by
-  have hmeas (j : ℕ) : NullMeasurableSet (nearLabelBoundary a (1 / (j + 1))) μ :=
-    (measurableSet_nearLabelBoundary ha _).nullMeasurableSet
-  have hanti : Antitone fun j : ℕ ↦ nearLabelBoundary a (1 / (j + 1)) := fun i j hij ↦
-    nearLabelBoundary_mono (Nat.one_div_le_one_div hij)
-  have hlim := tendsto_measure_iInter_atTop hmeas hanti ⟨0, measure_ne_top μ _⟩
-  have h0 : μ (⋂ j : ℕ, nearLabelBoundary a (1 / (j + 1))) = 0 :=
-    measure_mono_null iInter_nearLabelBoundary_subset (measure_iUnion_null hnull)
-  rw [h0] at hlim
-  obtain ⟨j, hj⟩ := ((tendsto_order.1 hlim).2 α hα).exists
-  exact ⟨1 / (j + 1), Nat.one_div_pos_of_nat, hj⟩
-
-end Boundary
-
 section Bound
 
 variable [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
-
-omit [MeasurableSpace X] in
-/-- The number of visits of the orbit of `x` to `B` before time `n` is the Birkhoff sum of the
-indicator of `B`. -/
-private theorem card_filter_eq_birkhoffSum (B : Set X) [DecidablePred (· ∈ B)] (n : ℕ) (x : X) :
-    ((Finset.univ.filter fun i : Fin n ↦ T^[i] x ∈ B).card : ℝ) =
-      birkhoffSum T (B.indicator fun _ ↦ (1 : ℝ)) n x := by
-  rw [birkhoffSum, Finset.card_filter, Nat.cast_sum,
-    Fin.sum_univ_eq_sum_range (fun i ↦ ((if T^[i] x ∈ B then 1 else 0 : ℕ) : ℝ)) n]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases h : T^[i] x ∈ B <;> simp [h]
-
-/-- **Birkhoff step.** For ergodic `T` and a measurable set `B` with `μ.real B < α`, almost every
-orbit visits `B` at most `⌊α n⌋` times before `n`, for all large `n`. -/
-private theorem ae_eventually_card_filter_le (hT : Ergodic T μ) {B : Set X}
-    [DecidablePred (· ∈ B)] (hB : MeasurableSet B) {α : ℝ} (hα : μ.real B < α) :
-    ∀ᵐ x ∂μ, ∀ᶠ n in atTop,
-      (Finset.univ.filter fun i : Fin n ↦ T^[i] x ∈ B).card ≤ ⌊α * n⌋₊ := by
-  have hint : Integrable (B.indicator fun _ ↦ (1 : ℝ)) μ := (integrable_const 1).indicator hB
-  filter_upwards [hT.ae_tendsto_birkhoffAverage_integral hint] with x hx
-  rw [integral_indicator_const _ hB, smul_eq_mul, mul_one] at hx
-  filter_upwards [(tendsto_order.1 hx).2 α hα, eventually_gt_atTop 0] with n hn hn0
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
-  refine Nat.le_floor ?_
-  rw [card_filter_eq_birkhoffSum]
-  rw [birkhoffAverage, smul_eq_mul, inv_mul_lt_iff₀ hn'] at hn
-  linarith
 
 /-- **SMB step.** For ergodic `T`, a measurable label `a` with finitely many values and `γ > 0`,
 the atom of `Pⁿ` containing almost every `x` has measure at most `exp (-(h_μ(T, P) - γ) n)` for
@@ -289,21 +190,6 @@ private theorem mul_exp_le_of_le_mul {b r K : ℝ≥0∞} {h γ t : ℝ}
         gcongr
     _ = r := by rw [hone, mul_one]
 
-/-- If almost every point of `X` lies in `G n` for all large `n`, then for some `N` more than
-half of a set `Y` with `μ Y ≠ 0` consists of points lying in `G n` for every `n ≥ N`. -/
-private theorem exists_half_lt_measure_inter_forall_ge {Y : Set X}
-    (hY : μ Y ≠ 0) {G : ℕ → Set X} (hev : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ G n) :
-    ∃ N, μ Y / 2 < μ (Y ∩ {x | ∀ n ≥ N, x ∈ G n}) := by
-  have hmono : Monotone fun N ↦ Y ∩ {x | ∀ n ≥ N, x ∈ G n} :=
-    fun N N' hNN' x hx ↦ ⟨hx.1, fun n hn ↦ hx.2 n (hNN'.trans hn)⟩
-  have hYF : μ Y ≤ μ (⋃ N, Y ∩ {x | ∀ n ≥ N, x ∈ G n}) := by
-    refine measure_mono_ae ?_
-    filter_upwards [hev] with x hx hxY
-    obtain ⟨N, hN⟩ := eventually_atTop.1 hx
-    exact mem_iUnion.2 ⟨N, hxY, hN⟩
-  exact ((tendsto_order.1 (tendsto_measure_iUnion_atTop hmono)).1 _
-    ((ENNReal.half_lt_self hY (measure_ne_top μ Y)).trans_le hYF)).exists
-
 omit [MeasurableSpace X] in
 /-- `k ^ ⌊α t⌋ ≤ exp (γ t)` when `α log k ≤ γ`. -/
 private theorem natCast_pow_floor_le_ofReal_exp {k : ℕ} (hk : 0 < k) {α γ : ℝ} (hα : 0 ≤ α)
@@ -324,6 +210,33 @@ section Main
 variable [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
   [IsProbabilityMeasure μ] {T : X → X}
 
+omit [OpensMeasurableSpace X] [IsProbabilityMeasure μ] in
+/-- **The covering step.** Let `F ⊆ Y` consist of points visiting `nearLabelBoundary a η` at most
+`⌊α n⌋` times before `n` and lying in atoms of `Pⁿ` of measure at most `exp (-(h - γ) n)`, where
+`card ι ^ ⌊α n⌋ ≤ exp (γ n)`. Then `μ F * exp ((h - 2 γ) n)` is at most the least number of
+dynamical `(U, n)`-balls covering `Y`, for the entourage `U = {dist < η / 2}`. -/
+private theorem measure_mul_exp_le_coverMincard [Fintype ι] {a : X → ι} {η α γ h : ℝ} {n : ℕ}
+    [DecidablePred (· ∈ nearLabelBoundary a η)] {F Y : Set X} (hFY : F ⊆ Y)
+    (hbad : ∀ x ∈ F,
+      ((Finset.range n).filter fun i ↦ T^[i] x ∈ nearLabelBoundary a η).card ≤ ⌊α * n⌋₊)
+    (hc : ∀ x ∈ F, μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤
+      ENNReal.ofReal (Real.exp (-(h - γ) * n)))
+    (hK : (Fintype.card ι : ℝ≥0∞) ^ ⌊α * n⌋₊ ≤ ENNReal.ofReal (Real.exp (γ * n))) :
+    μ F * ENNReal.ofReal (Real.exp ((h - 2 * γ) * n)) ≤
+      coverMincard T Y {p | dist p.1 p.2 < η / 2} n := by
+  rcases eq_top_or_lt_top (coverMincard T Y {p | dist p.1 p.2 < η / 2} n) with htop | hfin
+  · simp [htop]
+  obtain ⟨s, hs, hcard⟩ := (coverMincard_finite_iff T Y _ n).1 hfin
+  rw [← hcard]
+  have hE := measure_le_card_mul_pow_mul_of_isDynCoverOf (μ := μ) (V := {p | dist p.1 p.2 < η})
+    (fun z w hz hw ↦ eq_of_notMem_nearLabelBoundary hz hw)
+    (fun x y z hx hy ↦ by
+      have := dist_triangle_right x y z
+      simp only [mem_ofPred_eq] at hx hy ⊢
+      linarith)
+    (hs.anti hFY) hbad hc
+  exact_mod_cast mul_exp_le_of_le_mul hK hE
+
 /-- **Entropy rates are bounded by the covering growth of a set of positive measure.** For an
 ergodic measure-preserving map `T` of a pseudometric space with an invariant Borel probability
 `μ`, a measurable label `a` with finitely many values whose atoms have frontiers of measure zero,
@@ -332,6 +245,9 @@ theorem partitionEntropyRate_le_coverEntropyInf [Finite ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (hT : Ergodic T μ) {a : X → ι} (ha : Measurable a)
     (hnull : ∀ i, μ (frontier (a ⁻¹' {i})) = 0) {Y : Set X} (hY : μ Y ≠ 0) :
     (partitionEntropyRate μ T a : EReal) ≤ coverEntropyInf T Y := by
+  -- For every `z < h_μ(T, P)` we choose a margin `γ`, a visit fraction `α`, a boundary
+  -- neighbourhood of radius `η` and a time `N`, and show that the minimal `(η / 2, n)`-covers of
+  -- `Y` grow at least like `exp (z n)` from `N` on.
   classical
   have := Fintype.ofFinite ι
   set h := (partitionEntropyRate μ T a).toReal with h_def
@@ -350,43 +266,31 @@ theorem partitionEntropyRate_le_coverEntropyInf [Finite ι] [MeasurableSpace ι]
     rw [hα_def, div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
     nlinarith
   obtain ⟨η, hη, hbad⟩ :=
-    exists_measure_nearLabelBoundary_lt (μ := μ) ha hnull (ENNReal.ofReal_pos.2 hα)
+    exists_measure_nearLabelBoundary_lt (μ := μ) hnull (ENNReal.ofReal_pos.2 hα)
   set B := nearLabelBoundary a η
-  have hBm : MeasurableSet B := measurableSet_nearLabelBoundary ha η
+  have hBm : MeasurableSet B := (isOpen_nearLabelBoundary a η).measurableSet
   have hBα : μ.real B < α := ENNReal.toReal_lt_of_lt_ofReal hbad
-  set U : SetRel X X := {p | dist p.1 p.2 < η / 2}
-  have hU : U ∈ 𝓤 X := dist_mem_uniformity (half_pos hη)
-  refine le_trans ?_ (coverEntropyInfEntourage_le_coverEntropyInf T Y hU)
+  refine le_trans ?_ (coverEntropyInfEntourage_le_coverEntropyInf T Y
+    (dist_mem_uniformity (half_pos hη)))
   -- the points that are good at every time from `N` on
-  set G : ℕ → Set X := fun n ↦ {x | (Finset.univ.filter fun i : Fin n ↦ T^[i] x ∈ B).card ≤
+  set G : ℕ → Set X := fun n ↦ {x | ((Finset.range n).filter fun i ↦ T^[i] x ∈ B).card ≤
       ⌊α * n⌋₊ ∧ μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤
         ENNReal.ofReal (Real.exp (-(h - γ) * n))}
   have hev : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ G n := by
-    filter_upwards [ae_eventually_card_filter_le hT hBm hBα, ae_eventually_measure_le hT ha hγ]
-      with x h1 h2
+    filter_upwards [hT.ae_eventually_card_filter_iterate_mem_le_floor hBm.nullMeasurableSet hBα,
+      ae_eventually_measure_le hT ha hγ] with x h1 h2
     filter_upwards [h1, h2] with n hn1 hn2 using ⟨hn1, hn2⟩
-  set F : ℕ → Set X := fun N ↦ Y ∩ {x | ∀ n ≥ N, x ∈ G n}
-  obtain ⟨N, hN⟩ := exists_half_lt_measure_inter_forall_ge hY hev
-  have hcover (n : ℕ) (hn : N ≤ n) :
-      μ Y / 2 * EReal.exp (((h - 2 * γ : ℝ) : EReal) * n) ≤ coverMincard T Y U n := by
-    rcases eq_top_or_lt_top (coverMincard T Y U n) with htop | hfin
-    · simp [htop]
-    obtain ⟨s, hs, hcard⟩ := (coverMincard_finite_iff T Y U n).1 hfin
-    rw [← hcard, ← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe]
-    have hE := measure_le_card_mul_pow_mul_of_isDynCoverOf (μ := μ) (a := a) (B := B)
-      (V := {p | dist p.1 p.2 < η}) (fun z w hz hw ↦ eq_of_notMem_nearLabelBoundary hz hw)
-      (fun x y z hx hy ↦ by
-        have := dist_triangle_right x y z
-        simp only [U, mem_ofPred_eq] at hx hy ⊢
-        linarith)
-      (SetRel.IsCover.anti (fun x hx ↦ hx.1) hs : IsDynCoverOf T (F N) U n s)
-      (fun x hx ↦ (hx.2 n hn).1) fun x hx ↦ (hx.2 n hn).2
-    have hk0 : 0 < k := Fintype.card_pos_iff.2 ⟨a (nonempty_of_isProbabilityMeasure μ).some⟩
-    have hK := natCast_pow_floor_le_ofReal_exp hk0 hα.le hαk n
-    have := mul_exp_le_of_le_mul hK (hN.le.trans hE)
-    simpa using this
+  obtain ⟨N, hN⟩ :=
+    exists_lt_measure_inter_setOf_forall_ge hev (ENNReal.half_lt_self hY (measure_ne_top μ Y))
+  have hk0 : 0 < k := Fintype.card_pos_iff.2 ⟨a (nonempty_of_isProbabilityMeasure μ).some⟩
   rw [hz', ← expGrowthInf_exp (a := ((h - 2 * γ : ℝ) : EReal))]
-  exact expGrowthInf_of_eventually_ge (ENNReal.half_pos hY).ne' (eventually_atTop.2 ⟨N, hcover⟩)
+  refine expGrowthInf_of_eventually_ge (ENNReal.half_pos hY).ne'
+    (eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩)
+  simp only [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe]
+  exact le_trans (by gcongr)
+    (measure_mul_exp_le_coverMincard (F := Y ∩ {x | ∀ n ≥ N, x ∈ G n}) inter_subset_left
+    (fun x hx ↦ (hx.2 n hn).1) (fun x hx ↦ (hx.2 n hn).2)
+    (natCast_pow_floor_le_ofReal_exp hk0 hα.le hαk n))
 
 /-- **Measure entropy is bounded by the covering growth of a set of positive measure.** For an
 ergodic measure-preserving map `T` of a compact pseudometric space with an invariant weakly regular
