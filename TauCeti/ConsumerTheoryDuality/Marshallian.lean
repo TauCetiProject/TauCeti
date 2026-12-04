@@ -13,9 +13,10 @@ public import TauCeti.ConsumerTheoryDuality.Budget
 # Marshallian demand and indirect utility
 
 The set `marshallianDemand` selects the maximizers of utility on `budgetSet`.
-The theorem `marshallianDemand_nonempty` uses compactness of `budgetSet` and upper
+The theorem `nonempty_marshallianDemand` uses compactness of `budgetSet` and upper
 semicontinuity to give a demanded bundle. Every demanded bundle attains the supremum
 `indirectUtility`, by `indirectUtility_eq_of_mem_marshallianDemand`.
+The lemmas `le_indirectUtility` and `indirectUtility_le` bound it without a demanded bundle.
 At strictly positive prices, `indirectUtility_zero_income` computes this value at zero income.
 The theorem `dotProduct_eq_of_mem_marshallianDemand` uses `LocallyNonsatiated` to show that
 every demanded bundle spends the entire income, without any restriction on prices.
@@ -39,13 +40,36 @@ and maximizes `u` on that set. -/
   Iff.rfl
 
 /-- The indirect utility at prices `p` and income `m` is the supremum of `u` on
-`budgetSet p m`. -/
+`budgetSet p m` when the set is nonempty and `u` is bounded above there. Otherwise it is
+`0`, the default value of `sSup` on `ℝ` in these cases. The theorem
+`indirectUtility_eq_of_mem_marshallianDemand` identifies an attained maximum. -/
 noncomputable def indirectUtility (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (m : ℝ) : ℝ :=
   sSup (u '' budgetSet p m)
 
+/-- Indirect utility is computed by applying `sSup` to the utility image of the budget set. -/
+theorem indirectUtility_def (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (m : ℝ) :
+    indirectUtility u p m = sSup (u '' budgetSet p m) := (rfl)
+
+/-- If utility is bounded above on the budget set, every affordable nonnegative bundle has
+utility at most the indirect utility. -/
+theorem le_indirectUtility {u : (ι → ℝ) → ℝ} {p x : ι → ℝ} {m : ℝ}
+    (hb : BddAbove (u '' budgetSet p m)) (hx : x ∈ budgetSet p m) :
+    u x ≤ indirectUtility u p m := by
+  rw [indirectUtility_def]
+  exact le_csSup hb (Set.mem_image_of_mem u hx)
+
+/-- Any upper bound on utility over a nonempty budget set also bounds indirect utility. -/
+theorem indirectUtility_le {u : (ι → ℝ) → ℝ} {p : ι → ℝ} {m c : ℝ}
+    (hne : (budgetSet p m).Nonempty) (h : ∀ x ∈ budgetSet p m, u x ≤ c) :
+    indirectUtility u p m ≤ c := by
+  rw [indirectUtility_def]
+  apply csSup_le (hne.image u)
+  rintro _ ⟨x, hx, rfl⟩
+  exact h x hx
+
 /-- If `u` is upper semicontinuous on the nonnegative orthant, prices are strictly positive,
 and income is nonnegative, then `marshallianDemand u p m` is nonempty. -/
-theorem marshallianDemand_nonempty {u : (ι → ℝ) → ℝ} {p : ι → ℝ} {m : ℝ}
+theorem nonempty_marshallianDemand {u : (ι → ℝ) → ℝ} {p : ι → ℝ} {m : ℝ}
     (hu : UpperSemicontinuousOn u (Set.Ici 0)) (hp : ∀ i, 0 < p i) (hm : 0 ≤ m) :
     (marshallianDemand u p m).Nonempty := by
   have hsubset : budgetSet p m ⊆ Set.Ici 0 :=
@@ -70,15 +94,7 @@ theorem indirectUtility_eq_of_mem_marshallianDemand {u : (ι → ℝ) → ℝ} {
 bundle. -/
 @[simp] theorem indirectUtility_zero_income (u : (ι → ℝ) → ℝ) {p : ι → ℝ}
     (hp : ∀ i, 0 < p i) : indirectUtility u p 0 = u 0 := by
-  have hzero : (0 : ι → ℝ) ∈ budgetSet p 0 := by
-    simp
-  have hmax : IsMaxOn u (budgetSet p 0) 0 := by
-    intro y hy
-    have hybounds : y ∈ Set.Icc 0 (fun i => 0 / p i) := budgetSet_subset_Icc hp 0 hy
-    have hyle : y ≤ 0 := fun i => (hybounds.2 i).trans_eq (zero_div (p i))
-    have hyzero : y = 0 := le_antisymm hyle hybounds.1
-    exact le_of_eq (congrArg u hyzero)
-  exact indirectUtility_eq_of_mem_marshallianDemand (mem_marshallianDemand_iff.mpr ⟨hzero, hmax⟩)
+  rw [indirectUtility_def, budgetSet_zero_income hp, Set.image_singleton, csSup_singleton]
 
 /-- Under `LocallyNonsatiated u`, a bundle `x` in `marshallianDemand u p m` costs
 exactly `m` (Border, *Traditional Derivation*, Lemma 1). -/
