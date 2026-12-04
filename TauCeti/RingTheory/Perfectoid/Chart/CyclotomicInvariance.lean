@@ -19,13 +19,13 @@ valuation ring `𝒪[C]`, tilt `𝒪[C]♭ = PreTilt 𝒪[C] p`, and `A_inf = W(
 such that `(ε ^ (1 / p))♯` is a primitive `p`-th root of unity, with cyclotomic period
 `μ = [ε] - 1` and shifted period `φ⁻¹(μ)`.
 
-Combining `PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq` (`[ϖ] * μ ∣ [ϖ'] - [ϖ]` whenever
-`ϖ'♯ = ϖ♯`), `Chart.dvd_map_sub`, and `Chart.associated_E_xi` (`c.E ~ ξ`), which together with
-`μ = ξ * φ⁻¹(μ)` gives `Chart.associated_E_mul_frobeniusEquiv_symm_mu`
-(`Associated (c.E * φ⁻¹(μ)) μ`), any endomorphism of `𝒪[C]♭` fixing `𝔽_{p^f}` and preserving
-`c.uniformizer.untilt`—in particular `PreTilt.map p τ` for `τ : 𝒪[C] →+* 𝒪[C]` whose induced map
-on the tilt fixes `𝔽_{p^f}` and fixes `θ(c.z)`—satisfies `c.z * μ ∣ σ s - s` and
-`c.z * φ⁻¹(μ) * c.E ∣ σ s - s` for all `s ∈ c.S`.
+We show that any endomorphism `g : 𝒪[C]♭ →+* 𝒪[C]♭` fixing `𝔽_{p^f}` pointwise and preserving
+`c.uniformizer.untilt` moves elements `s ∈ c.S` only modulo `c.z * μ`:
+`c.z * μ ∣ WittVector.map g s - s`. For an endomorphism `τ : 𝒪[C] →+* 𝒪[C]` whose induced tilt
+map `PreTilt.map p τ` fixes `𝔽_{p^f}` pointwise and which fixes `θ(c.z)`, both `c.z * μ` and
+`c.z * φ⁻¹(μ) * c.E` divide `WittVector.map (PreTilt.map p τ) s - s` for all `s ∈ c.S`. These
+divisibility bounds provide the Galois-action and `B_dR`-filtration estimates when comparing
+Kummer chart rings with `B_dR`.
 
 ## Main results
 

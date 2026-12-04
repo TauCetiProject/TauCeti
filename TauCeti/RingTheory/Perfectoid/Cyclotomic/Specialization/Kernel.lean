@@ -46,6 +46,8 @@ As a consequence the ideal `(μ)` does not depend on the choice of `ε`.
   if and only if `θ(φ^(j+1)(a)) = 0` for all `j`.
 * `PreTilt.span_mu_eq_span_mu`: the ideal `(μ)` is independent of `ε`.
 * `PreTilt.iInf_span_xiLevel_eq_span_mu`: `⋂_{r ≥ 1} (ξ_r) = (μ)`.
+* `PreTilt.mu_dvd_teichmuller_sub_one`: if `η♯ = 1`, then `μ ∣ [η] - 1`.
+* `PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq`: if `ϖ'♯ = ϖ♯`, then `[ϖ] * μ ∣ [ϖ'] - [ϖ]`.
 
 ## Provenance
 
