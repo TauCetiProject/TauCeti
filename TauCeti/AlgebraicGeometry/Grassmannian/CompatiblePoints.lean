@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Cover.Directed
+public import TauCeti.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 
 /-!
@@ -95,14 +95,6 @@ private lemma homOfLE_comp_isoSpec_hom_toSchemeHom (N : CompatiblePoints π M k)
     Scheme.Hom.resₐ_toRingHom, CommRingCat.ofHom_hom]
   exact (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_assoc _ _ h _).symm
 
--- Morphisms out of `Y` agree when they agree on `Spec Γ(Y, U)` for every affine open `U`.
-private lemma hom_ext_of_fromSpec {X : Scheme.{u}} {f g : Y ⟶ X}
-    (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g := by
-  refine Y.directedAffineCover.hom_ext _ _ fun U ↦ ?_
-  -- The index of `directedAffineCover` is an affine open `U`, and its map is `U.ι`.
-  change U.val.ι ≫ f = U.val.ι ≫ g
-  rw [← U.property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h U]
-
 /-- The morphism `Y ⟶ G(k, M)` glued from a compatible family of points: on each affine open `U`
 it is `U ≅ Spec Γ(Y, U)` followed by the morphism classifying `N_U`. -/
 def ofCompatiblePoints (N : CompatiblePoints π M k) : Y ⟶ scheme R M k :=
@@ -110,23 +102,27 @@ def ofCompatiblePoints (N : CompatiblePoints π M k) : Y ⟶ scheme R M k :=
     (fun U ↦ letI := π.sectionsAlgebra U.val; U.property.isoSpec.hom ≫ toSchemeHom (N.point U))
     fun hUV ↦ homOfLE_comp_isoSpec_hom_toSchemeHom N hUV.le
 
+/-- On an affine open `U` of `Y`, the glued morphism is `U ≅ Spec Γ(Y, U)` followed by the
+morphism classifying `N_U`. -/
+theorem ι_ofCompatiblePoints (N : CompatiblePoints π M k) (U : Y.affineOpens) :
+    letI := π.sectionsAlgebra U.val
+    U.val.ι ≫ ofCompatiblePoints N = U.property.isoSpec.hom ≫ toSchemeHom (N.point U) := by
+  -- The map of `directedAffineCover` at `U` is `U.ι` (`directedAffineCover_f`, true by `rfl`).
+  exact Y.directedAffineCover.map_glueMorphismsOfLocallyDirected _
+    (fun hUV ↦ homOfLE_comp_isoSpec_hom_toSchemeHom N hUV.le) U
+
 /-- On an affine open `U` of `Y`, the glued morphism is the morphism classifying `N_U`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fromSpec_ofCompatiblePoints (N : CompatiblePoints π M k) (U : Y.affineOpens) :
     letI := π.sectionsAlgebra U.val
     U.property.fromSpec ≫ ofCompatiblePoints N = toSchemeHom (N.point U) := by
-  let := π.sectionsAlgebra U.val
-  rw [← U.property.isoSpec_inv_ι, Category.assoc]
-  have h := Y.directedAffineCover.map_glueMorphismsOfLocallyDirected
-    (fun U ↦ letI := π.sectionsAlgebra U.val; U.property.isoSpec.hom ≫ toSchemeHom (N.point U))
-    (fun hUV ↦ homOfLE_comp_isoSpec_hom_toSchemeHom N hUV.le) U
-  exact (congrArg (U.property.isoSpec.inv ≫ ·) h).trans (Iso.inv_hom_id_assoc _ _)
+  rw [← U.property.isoSpec_inv_ι, Category.assoc, ι_ofCompatiblePoints, Iso.inv_hom_id_assoc]
 
 /-- **The glued morphism lies over `Spec R`.** -/
 @[reassoc (attr := simp)]
 theorem ofCompatiblePoints_toSpec (N : CompatiblePoints π M k) :
     ofCompatiblePoints N ≫ toSpec R M k = π := by
-  refine hom_ext_of_fromSpec fun U ↦ ?_
+  refine Scheme.hom_ext_of_fromSpec fun U ↦ ?_
   let := π.sectionsAlgebra U.val
   rw [fromSpec_ofCompatiblePoints_assoc, toSchemeHom_toSpec, π.fromSpec_toSpec U.property]
 
@@ -158,7 +154,7 @@ theorem compatiblePointsOf_point (f : Y ⟶ scheme R M k) (hf : f ≫ toSpec R M
 theorem ofCompatiblePoints_compatiblePointsOf (f : Y ⟶ scheme R M k)
     (hf : f ≫ toSpec R M k = π) :
     ofCompatiblePoints (compatiblePointsOf f hf) = f := by
-  refine hom_ext_of_fromSpec fun U ↦ ?_
+  refine Scheme.hom_ext_of_fromSpec fun U ↦ ?_
   let := π.sectionsAlgebra U.val
   rw [fromSpec_ofCompatiblePoints, compatiblePointsOf_point]
   exact toSchemeHom_sectionsPoint f hf U.property
