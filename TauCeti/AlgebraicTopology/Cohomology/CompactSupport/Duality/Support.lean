@@ -22,8 +22,8 @@ disjoint sets have vanishing cup pairing: disjoint cycles have intersection numb
   Indeed, by Poincaré duality for `V` with the restricted orientation, the class carried by `V` is
   the cap product of a compactly supported class of `V` with the fundamental class of `V`, and the
   duality maps commute with extending compactly supported classes from `V` to `M`
-  (`TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_dualityMap`). Capping with `[M]`
-  is injective, which identifies `α` with the extended class.
+  (`TauCeti.HomologicalOrientation.capFundamentalClassOn_comap_comp_singularHomologyMap`). Capping
+  with `[M]` is injective, which identifies `α` with the extended class.
 * **Restriction away from the support.** A relative class of `Hᵖ(X, S)` pulls back to zero along
   every map into `S`, since `Hᵖ(Y, Y) ⟶ Hᵖ(Y)` vanishes. So if `[M] ⌢ α` is carried by an open `V`,
   then `α` restricts to zero along every map whose range misses `V`
@@ -82,13 +82,13 @@ theorem exists_singularCohomologyπ_eq_of_singularCapAddHom_mem_range {p q : ℕ
     V.isOpenEmbedding'
   obtain ⟨b, rfl⟩ := ((o.comap hj).bijective_dualityMap hn L p q h).2 y
   obtain ⟨K, -, β, rfl⟩ := TopCat.exists_compactSupportCohomologyι_eq b ⊥
-  have hext := ConcreteCategory.congr_hom (o.compactSupportCohomologyExtend_dualityMap hn L hj
-    p q h) (TopCat.compactSupportCohomologyι p K β)
   rw [← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p K),
-    TopCat.compactSupportCohomologyι_comp_extend_assoc] at hext
-  rw [compactSupportCohomologyι_dualityMap, ConcreteCategory.comp_apply,
-    capFundamentalClassOn_apply, ← o.singularHomologyπ_fundamentalClass hn] at hext
-  replace hext := hext.trans hy
+    compactSupportCohomologyι_dualityMap] at hy
+  have hext := ConcreteCategory.congr_hom
+    (o.capFundamentalClassOn_comap_comp_singularHomologyMap hn L hj h K) β
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, o.capFundamentalClassOn_apply hn L,
+    ← o.singularHomologyπ_fundamentalClass hn] at hext
+  replace hext := hext.symm.trans hy
   refine ⟨K.map _ (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, M))).hom.continuous,
     (K.map _ _).isCompact, ?_,
     (TopCat.singularCohomologyComplCompactsMapIso _ ℤ L hj K p).inv β, ?_⟩
@@ -113,12 +113,12 @@ theorem singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range {p q : ℕ}
     TopCat.singularCohomologyMap f p α = 0 := by
   obtain ⟨K, -, hKV, γ, rfl⟩ :=
     o.exists_singularCohomologyπ_eq_of_singularCapAddHom_mem_range hn L h V α hα
-  -- `f` maps all of `Y` into `M ∖ K`, so it pulls the relative class `γ` back to `Hᵖ(Y, Y) = 0`.
+  -- `f` maps all of `Y` into `M ∖ K`, so it pulls the relative class `γ` back to `Hᵖ(Y, Y)`,
+  -- whose map to `Hᵖ(Y)` is the zero morphism; `exact` evaluates it at the pulled-back class.
   rw [← TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap f
     (A := (Kᶜ : Set (TopCat.of M))) (B := Set.univ)
-    fun y _ hK ↦ Set.disjoint_left.1 hf ⟨y, rfl⟩ (hKV hK),
-    TopPair.singularCohomologyπ_ofSubset_univ]
-  rfl
+    fun y _ hK ↦ Set.disjoint_left.1 hf ⟨y, rfl⟩ (hKV hK)]
+  exact ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_ofSubset_univ _ _) _
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **The integral Poincaré dual of a class carried by an open set vanishes away from it.** On a
@@ -192,10 +192,11 @@ theorem singularCupPairing_intFundamentalClass_eq_zero_of_isClosed {p q : ℕ} (
   -- A class carried by `B` is carried by the open complement of `A`, which contains `B`.
   obtain ⟨y, hy⟩ := hβ
   rw [← hy]
-  refine ⟨((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-    (TopCat.ofHom ⟨Set.inclusion (Set.subset_compl_iff_disjoint_left.2 hAB),
-      continuous_inclusion _⟩ : TopCat.of B ⟶ TopCat.of (Aᶜ : Set M)) y, ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
-  rfl
+  let i : TopCat.of B ⟶ TopCat.of (Aᶜ : Set M) := TopCat.ofHom
+    ⟨Set.inclusion (Set.subset_compl_iff_disjoint_left.2 hAB), continuous_inclusion _⟩
+  have hi : i ≫ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ =
+      TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ := TopCat.ext fun _ ↦ rfl
+  refine ⟨((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map i y, ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hi]
 
 end TauCeti.HomologicalOrientation
