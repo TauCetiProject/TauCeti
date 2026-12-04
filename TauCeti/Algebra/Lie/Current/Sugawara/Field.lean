@@ -64,14 +64,8 @@ local notation "J" => currentField (envelopingAction (M := M) Φ hΦ hΦs a)
 theorem ncoeff_normalOrder_currentField_casimir_apply_eq_limSmul (n : ℤ) (v : M) :
     ((TensorProduct.lift (normalOrderₗ.compl₁₂ J J) (killingForm K L).casimir)[[n + 1]]) v =
       ModuleTower.limSmul hM (sugawaraMode Φ hΦ hΦs a n) v := by
-  let b := Module.finBasis K L
-  rw [casimir_killingForm_eq_sum b, map_sum]
-  simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, normalOrderₗ_apply]
-  simp only [map_sum, Finset.sum_apply, LinearMap.sum_apply]
-  obtain ⟨N, hv⟩ := smoothModules_iff.1 hM v
-  rw [limSmul_sugawaraMode hM b n hv]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simpa only using ncoeff_normalOrder_currentField_apply_eq_sum Φ hΦ hΦs a hM
-    n (b i) (killingDualBasis b i) hv
+  simpa only [sugawaraMode_def] using
+    ncoeff_lift_normalOrder_currentField_apply_eq_limSmul Φ hΦ hΦs a hM
+      n (killingForm K L).casimir v
 
 end TauCeti.CurrentAlgebra

@@ -91,11 +91,13 @@ theorem ncoeff_normalOrder_currentField_apply_eq_sum (n : ℤ) (x y : L) {v : M}
   · refine sum_congr rfl fun i _ ↦ ?_
     rw [normalOrderedSummand_of_lt (by omega)]
     simp only [ncoeff_currentField, envelopingAction_apply, mul_smul]
-    rw [show n + 1 + (i : ℤ) = n - (-(i : ℤ) - 1) by omega]
+    have hindex : n + 1 + (i : ℤ) = n - (-(i : ℤ) - 1) := by omega
+    rw [hindex]
   · refine sum_congr rfl fun i _ ↦ ?_
     rw [normalOrderedSummand_of_le (by omega)]
     simp only [ncoeff_currentField, envelopingAction_apply, mul_smul]
-    rw [show n + 1 - (i : ℤ) - 1 = n - (i : ℤ) by omega]
+    have hindex : n + 1 - (i : ℤ) - 1 = n - (i : ℤ) := by omega
+    rw [hindex]
 
 /-- Coefficient `[[n+1]]` of the current normal ordering is the completed mode's action. -/
 theorem ncoeff_normalOrder_currentField_apply_eq_limSmul (n : ℤ) (x y : L) (v : M) :
@@ -104,5 +106,18 @@ theorem ncoeff_normalOrder_currentField_apply_eq_limSmul (n : ℤ) (x y : L) (v 
   obtain ⟨N, hv⟩ := smoothModules_iff.1 hM v
   rw [ncoeff_normalOrder_currentField_apply_eq_sum Φ hΦ hΦs a hM n x y hv,
     limSmul_normalOrderedMode hM n x y hv]
+
+/-- Contracting normally ordered currents with any tensor acts coefficientwise by the
+corresponding contraction of the completed normally ordered modes. -/
+theorem ncoeff_lift_normalOrder_currentField_apply_eq_limSmul
+    (n : ℤ) (t : L ⊗[R] L) (v : M) :
+    ((TensorProduct.lift (normalOrderₗ.compl₁₂ J J) t)[[n + 1]]) v =
+      ModuleTower.limSmul hM (TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) t) v := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x y =>
+      simpa only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, normalOrderₗ_apply] using
+        ncoeff_normalOrder_currentField_apply_eq_limSmul Φ hΦ hΦs a hM n x y v
+  | add t u ht hu =>
+      simp only [map_add, Pi.add_apply, LinearMap.add_apply, ModuleTower.add_limSmul, ht, hu]
 
 end TauCeti.CurrentAlgebra
