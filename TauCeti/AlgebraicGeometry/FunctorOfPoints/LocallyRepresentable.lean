@@ -130,9 +130,10 @@ instance : (toPresheaf R).Full := (fullyFaithfulToPresheaf R).full
 instance : (toPresheaf R).Faithful := (fullyFaithfulToPresheaf R).faithful
 
 variable (R) in
-/-- The affine FOP schemes: an `R`-algebra `A` gives the FOP scheme `h_A`. Exposed so that its
-underlying presheaf and its action on morphisms are definitionally the Yoneda embedding. -/
-@[expose] def affine : (CommAlgCat.{u} R)ᵒᵖ ⥤ LocallyRepresentable R :=
+/-- The affine FOP schemes: an `R`-algebra `A` gives the FOP scheme `h_A`. Its underlying presheaf
+and its action on morphisms are those of the Yoneda embedding (`affine_obj_obj_obj`,
+`affine_map_hom_hom`, `affineCompToPresheafIso`). -/
+def affine : (CommAlgCat.{u} R)ᵒᵖ ⥤ LocallyRepresentable R :=
   ObjectProperty.lift _ (zariskiTopology R).yoneda fun A ↦
     isLocallyRepresentable_of_isRepresentable (yoneda.obj A)
 
@@ -144,13 +145,16 @@ lemma affine_obj_obj_obj (A : (CommAlgCat.{u} R)ᵒᵖ) : ((affine R).obj A).obj
 /-- On morphisms, the affine FOP schemes act as the Yoneda embedding. -/
 @[simp]
 lemma affine_map_hom_hom {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : A ⟶ B) :
-    ((affine R).map f).hom.hom = yoneda.map f :=
-  (rfl)
+    ((affine R).map f).hom.hom =
+      eqToHom (affine_obj_obj_obj A) ≫ yoneda.map f ≫ eqToHom (affine_obj_obj_obj B).symm := by
+  -- Inside this file `affine` unfolds, and both `eqToHom`s are identities.
+  rfl
 
 variable (R) in
 /-- The underlying presheaves of the affine FOP schemes are the representable functors. -/
 def affineCompToPresheafIso : affine R ⋙ toPresheaf R ≅ yoneda :=
-  Iso.refl _
+  NatIso.ofComponents (fun A ↦ eqToIso (affine_obj_obj_obj A)) fun f ↦ by
+    simp [affine_map_hom_hom]
 
 variable (R) in
 /-- The affine FOP schemes form a fully faithful functor. -/
