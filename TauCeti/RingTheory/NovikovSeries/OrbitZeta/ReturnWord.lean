@@ -223,8 +223,8 @@ theorem orbitLog_shift_eq_neg_zsmul_log_one_sub (hx : ∀ i, x i ∈ periodicPts
       -(c • NormedSpace.log (1 - ∑ j, single (A j) (β j : K))) := by
   set d : ι → ℕ := fun i ↦ minimalPeriod (shift (1 : ℕ)) (x i)
   have hd (i : ι) : 0 < d i := minimalPeriod_pos_of_mem_periodicPts (hx i)
-  have hper (i : ι) : Periodic (x i) (d i) := by
-    simpa using isPeriodicPt_shift_iff.1 (isPeriodicPt_minimalPeriod (shift (1 : ℕ)) (x i))
+  have hper (i : ι) : Periodic (x i) (d i) :=
+    isPeriodicPt_shift_one_iff.1 (isPeriodicPt_minimalPeriod (shift (1 : ℕ)) (x i))
   -- The orbits are the periodic pairs `(d i, x i)`, and distinct orbits have distinct
   -- representatives.
   let e : ι → PeriodicPair J := fun i ↦ ⟨(d i, x i), hd i, isPeriodicPt_minimalPeriod _ _⟩

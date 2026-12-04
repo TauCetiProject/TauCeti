@@ -34,7 +34,8 @@ the shift by `g⁻¹`.
 * `SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp`: under the action of the iterates
   of `shift g`, `n • x = x ∘ (n • g + ·)`.
 * `SymbolicDynamics.FullShift.isPeriodicPt_shift_iff`: on a commutative additive monoid, the
-  periodic points of period `n` of `shift g` are the configurations periodic with period `n • g`.
+  periodic points of period `n` of `shift g` are the configurations periodic with period `n • g`;
+  `SymbolicDynamics.FullShift.isPeriodicPt_shift_one_iff` specialises this to `shift 1` on `ℕ → A`.
 * `SymbolicDynamics.FullShift.wordEquivPeriodicPair`: the words of positive length correspond to
   the pairs of a positive period `n` and a periodic point of period `n` of the one-sided shift
   `shift 1` on `ℕ → A`.
@@ -77,12 +78,17 @@ theorem iterateMulAct_shift_smul_eq_comp [AddMonoid G] {g : G}
   simp only [IterateMulAct.mk_smul, shift_iterate, shift_apply, Function.comp_apply]
 
 /-- On a commutative additive monoid, `x` is a periodic point of period `n` of the shift by `g`
-exactly when it is periodic with period `n • g`. For the one-sided shift `shift 1` on `ℕ → A`,
-the periodic points of period `n` are the `n`-periodic sequences. -/
+exactly when it is periodic with period `n • g`. -/
 theorem isPeriodicPt_shift_iff [AddCommMonoid G] {g : G} {n : ℕ} {x : G → A} :
     Function.IsPeriodicPt (shift g) n x ↔ Function.Periodic x (n • g) := by
   rw [Function.IsPeriodicPt, Function.IsFixedPt, shift_iterate, funext_iff]
   simp only [shift_apply, Function.Periodic, add_comm (n • g)]
+
+/-- The periodic points of period `n` of the one-sided shift `shift 1` on `ℕ → A` are the
+`n`-periodic sequences. -/
+theorem isPeriodicPt_shift_one_iff {n : ℕ} {x : ℕ → A} :
+    Function.IsPeriodicPt (shift (1 : ℕ)) n x ↔ Function.Periodic x n := by
+  rw [isPeriodicPt_shift_iff, smul_eq_mul, mul_one]
 
 /-- **The periodic points of the one-sided shift are the words.** A word `w` of length `n + 1`
 gives the period `n + 1` and the sequence `m ↦ w (m % (n + 1))` repeating `w`, a periodic point of
@@ -90,17 +96,15 @@ that period of `shift 1` on `ℕ → A`. This is an equivalence onto the pairs `
 `y` a periodic point of period `n`. -/
 noncomputable def wordEquivPeriodicPair :
     ((n : ℕ) × (Fin (n + 1) → A)) ≃
-      {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} :=
-  Equiv.ofBijective (fun s ↦ ⟨(s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩),
-      s.1.succ_pos, isPeriodicPt_shift_iff.2 fun m ↦ by simp⟩) <| by
-    refine ⟨fun ⟨n, w⟩ ⟨n', w'⟩ h ↦ ?_, fun ⟨⟨m, y⟩, hm, hy⟩ ↦ ?_⟩
-    · simp only [Subtype.mk.injEq, Prod.mk.injEq, add_left_inj] at h
-      obtain ⟨rfl, hw⟩ := h
-      refine Sigma.ext rfl (heq_of_eq (funext fun i ↦ ?_))
-      simpa [Nat.mod_eq_of_lt i.isLt] using congrFun hw i
-    · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-      have hper : Function.Periodic y (n + 1) := by simpa using isPeriodicPt_shift_iff.1 hy
-      exact ⟨⟨n, fun i ↦ y i⟩, Subtype.ext (Prod.ext rfl (funext fun m ↦ hper.map_mod_nat m))⟩
+      {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} where
+  toFun s := ⟨(s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩),
+    s.1.succ_pos, isPeriodicPt_shift_one_iff.2 fun m ↦ by simp⟩
+  invFun q := ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩
+  left_inv := fun ⟨n, w⟩ ↦
+    Sigma.ext rfl (heq_of_eq (funext fun i ↦ congrArg w (Fin.ext (Nat.mod_eq_of_lt i.isLt))))
+  right_inv := fun ⟨⟨m, y⟩, hm, hy⟩ ↦ by
+    obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    exact Subtype.ext (Prod.ext rfl (funext (isPeriodicPt_shift_one_iff.1 hy).map_mod_nat))
 
 /-- The pair that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a word `w` of
 length `n + 1` is `(n + 1, m ↦ w (m % (n + 1)))`. -/
@@ -121,12 +125,8 @@ consists of the first `n` letters of `y`. -/
 @[simp]
 theorem wordEquivPeriodicPair_symm_apply
     (q : {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2}) :
-    wordEquivPeriodicPair.symm q = ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩ := by
-  obtain ⟨⟨m, y⟩, hm, hy⟩ := q
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  have hper : Function.Periodic y (n + 1) := by simpa using isPeriodicPt_shift_iff.1 hy
-  rw [Equiv.symm_apply_eq]
-  exact Subtype.ext (Prod.ext rfl (funext fun m ↦ (hper.map_mod_nat m).symm))
+    wordEquivPeriodicPair.symm q = ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩ :=
+  (rfl)
 
 /-- On a finite alphabet, only finitely many pairs `(n, y)` of a period `n > 0` and a periodic
 point `y` of period `n` of the one-sided shift have `n < M`. -/
