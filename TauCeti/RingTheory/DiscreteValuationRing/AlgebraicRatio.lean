@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -18,9 +19,7 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
 
 ## Main results
 
-* `TauCeti.pow_dvd_map_of_pow_dvd`: submonoid-linear additive maps preserve `ξ ^ m`-divisibility
-  of `i`-images whenever `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`.
-* `TauCeti.sum_mul_dvd_sum_mul_of_forall_pow_dvd`, `TauCeti.map_eq_mul_of_forall_pow_dvd`:
+* `RingHom.sum_mul_dvd_sum_mul_of_forall_pow_dvd`, `RingHom.map_eq_mul_of_forall_pow_dvd`:
   submonoid-linear endomorphisms preserve DVR divisibility and proportionality under modular
   approximation.
 * `TauCeti.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing `ϖ ^ r • b = w • b'`.
@@ -37,21 +36,7 @@ and discrete valuation rings.
 
 public section
 
-namespace TauCeti
-
-/-- Under a ring homomorphism `i : B →+* D` with `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`, an
-additive map `f : B →+ B` commuting with multiplication by elements of a submonoid `T` containing
-`E` preserves `ξ ^ m`-divisibility of `i`-images. -/
-theorem pow_dvd_map_of_pow_dvd {B D : Type*} [Semiring B] [CommSemiring D]
-    (i : B →+* D) {E : B} {ξ : D} (hξE : ξ ∣ i E)
-    (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
-    (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
-    {m : ℕ} {x : B} (hx : ξ ^ m ∣ i x) :
-    ξ ^ m ∣ i (f x) := by
-  obtain ⟨u, hu⟩ := hE_dvd m x hx
-  have hfu : f x = E ^ m * f u := by rw [hu, hf _ (pow_mem hE m)]
-  rw [hfu, map_mul, map_pow]
-  exact (pow_dvd_pow_of_dvd hξE m).mul_right _
+namespace RingHom
 
 section DVRAccess
 
@@ -66,7 +51,7 @@ theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {ι : Type*} (i : B →+* D) {E : 
     (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
     (s : Finset ι) (a : ι → D) (ha : ∀ m : ℕ, ∀ l ∈ s, ∃ t ∈ T, ξ ^ m ∣ i t - a l) (y : ι → B) :
     ∑ l ∈ s, a l * i (y l) ∣ ∑ l ∈ s, a l * i (f (y l)) := by
-  refine (IsDiscreteValuationRing.dvd_iff_forall_pow_dvd hξ).mpr fun m hm ↦ ?_
+  refine hξ.dvd_iff_forall_pow_dvd.mpr fun m hm ↦ ?_
   have hex : ∀ l : ι, ∃ t : B, l ∈ s → t ∈ T ∧ ξ ^ m ∣ i t - a l := fun l ↦ by
     by_cases hl : l ∈ s
     · obtain ⟨t, htT, ht⟩ := ha m l hl; exact ⟨t, fun _ ↦ ⟨htT, ht⟩⟩
@@ -86,7 +71,7 @@ theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {ι : Type*} (i : B →+* D) {E : 
     rw [map_sum]
     exact Finset.sum_congr rfl fun l hl ↦ hf _ (ht l hl).left (y l)
   exact (h_iff fun l ↦ f (y l)).mp <| hf_sum ▸
-    pow_dvd_map_of_pow_dvd i hξE hE_dvd T hE f hf ((h_iff y).mpr hm)
+    i.pow_dvd_map_of_pow_dvd hξE hE_dvd T hE f hf ((h_iff y).mpr hm)
 
 /-- Under the hypotheses of `sum_mul_dvd_sum_mul_of_forall_pow_dvd`, if `a : D` is approximated by
 `i '' T` modulo every power of `ξ` and `i x = a * i y`, then `i (f x) = a * i (f y)`. -/
@@ -111,6 +96,10 @@ theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irr
   exact hsub
 
 end DVRAccess
+
+end RingHom
+
+namespace TauCeti
 
 /-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
 `B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/

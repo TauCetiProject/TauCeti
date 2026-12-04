@@ -45,6 +45,8 @@ of a finite extension of `ℚ_p` with normalised valuation `v`, it asks `v(s) �
 * `IsUnit.dvd_iff_of_eq_mul_add`: if `y = v * (x + a * z)` with `v` a unit, then `a ∣ y ↔ a ∣ x`.
 * `AddMonoidHom.natCast_dvd_map`: an additive homomorphism carries `M ∣ a` to `M ∣ f a` for
   `M : ℕ`.
+* `RingHom.pow_dvd_map_of_pow_dvd`: submonoid-linear additive endomorphisms preserve
+  `ξ ^ m`-divisibility of `i`-images whenever `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`.
 * `TauCeti.natCast_add_one_dvd_pow`: a sufficient condition for `n + 1 ∣ sⁿ` for every `n`.
 * `TauCeti.exists_dvd_prod_Ico_pow_sub_one`: every product of positive-order factors `q ^ m - 1`
   divides a finite product of consecutive factors starting at any index.
@@ -66,6 +68,20 @@ theorem AddMonoidHom.natCast_dvd_map {T U : Type*} [Semiring T] [Semiring U] (f 
     {M : ℕ} {a : T} (h : (M : T) ∣ a) : (M : U) ∣ f a := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, by rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]⟩
+
+/-- Under a ring homomorphism `i : B →+* D` with `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`, an
+additive map `f : B →+ B` commuting with multiplication by elements of a submonoid `T` containing
+`E` preserves `ξ ^ m`-divisibility of `i`-images. -/
+theorem RingHom.pow_dvd_map_of_pow_dvd {B D : Type*} [Semiring B] [CommSemiring D]
+    (i : B →+* D) {E : B} {ξ : D} (hξE : ξ ∣ i E)
+    (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
+    (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+    {m : ℕ} {x : B} (hx : ξ ^ m ∣ i x) :
+    ξ ^ m ∣ i (f x) := by
+  obtain ⟨u, hu⟩ := hE_dvd m x hx
+  have hfu : f x = E ^ m * f u := by rw [hu, hf _ (pow_mem hE m)]
+  rw [hfu, map_mul, map_pow]
+  exact (pow_dvd_pow_of_dvd hξE m).mul_right _
 
 namespace TauCeti
 

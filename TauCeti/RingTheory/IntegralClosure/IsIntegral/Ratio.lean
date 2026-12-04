@@ -17,10 +17,11 @@ inside a faithful `R`-algebra field `L`.
 
 ## Main results
 
-* `TauCeti.isUnit_of_isIntegral_eq_mul`: unit reflection for a nonzero integral element `x = z * v`.
-* `TauCeti.mul_eq_of_isIntegral_of_mul_eq_add_mul`,
-  `TauCeti.ne_zero_of_isIntegral_of_mul_eq_add_mul`: constant-term proportionality and nonvanishing
-  from `γ₀ = a * γ₁` and `p * γₗ = wₗ + z * uₗ`.
+* `IsIntegral.isUnit_of_isIntegral_eq_mul`: unit reflection for a nonzero integral element
+  `x = z * v`.
+* `IsIntegral.mul_eq_of_isIntegral_of_mul_eq_add_mul`,
+  `IsIntegral.ne_zero_of_isIntegral_of_mul_eq_add_mul`: constant-term proportionality and
+  nonvanishing from `γ₀ = a * γ₁` and `p * γₗ = wₗ + z * uₗ`.
 
 ## Provenance
 
@@ -33,7 +34,7 @@ commutative rings and fields.
 
 public section
 
-namespace TauCeti
+namespace IsIntegral
 
 section IntegralRatio
 
@@ -98,4 +99,4 @@ theorem ne_zero_of_isIntegral_of_mul_eq_add_mul {W : Type*} [CommSemiring W]
 
 end IntegralRatio
 
-end TauCeti
+end IsIntegral
