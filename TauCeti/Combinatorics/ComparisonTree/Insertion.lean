@@ -20,6 +20,7 @@ permutation-valued tree returns the ranking on inputs with pairwise different va
 
 ## Main definitions
 
+* `TauCeti.CompTree.binaryInsertWithHeight`: binary insertion with an explicit comparison budget.
 * `TauCeti.CompTree.binaryInsert`: insert an item into a sorted list by bisection.
 * `TauCeti.CompTree.binaryInsertionSort`: sort a list by successive binary insertions.
 
@@ -42,37 +43,40 @@ namespace TauCeti.CompTree
 
 variable {n : ℕ} {β : Type*} [LinearOrder β]
 
-/-- The bounded-height recursion used to insert an item. At height zero the item is prepended;
-with enough height the comparisons find its position in a sorted list. -/
-private def insertAux : ℕ → Fin n → List (Fin n) → CompTree n (List (Fin n))
+/-- Insert an item by bisection with a budget of `h` comparisons on every branch.
+At height zero the item is prepended. For a sorted list `l`, insertion is sorted whenever
+`l.length < 2 ^ h`. The explicit budget permits composing trees with a uniform depth bound. -/
+def binaryInsertWithHeight : ℕ → Fin n → List (Fin n) → CompTree n (List (Fin n))
   | 0, a, l => .leaf (a :: l)
   | h + 1, a, l =>
     match l.drop (l.length / 2) with
     | [] => .leaf (a :: l)
     | b :: r => .node b a
-      ((insertAux h a r).map (fun s => l.take (l.length / 2) ++ b :: s))
-      ((insertAux h a (l.take (l.length / 2))).map (fun s => s ++ b :: r))
+      ((binaryInsertWithHeight h a r).map (fun s => l.take (l.length / 2) ++ b :: s))
+      ((binaryInsertWithHeight h a (l.take (l.length / 2))).map (fun s => s ++ b :: r))
 
-private theorem depth_insertAux_le (h : ℕ) (a : Fin n) (l : List (Fin n)) :
-    (insertAux h a l).depth ≤ h := by
+/-- Bounded binary insertion uses at most its comparison budget on every branch. -/
+theorem depth_binaryInsertWithHeight_le (h : ℕ) (a : Fin n) (l : List (Fin n)) :
+    (binaryInsertWithHeight h a l).depth ≤ h := by
   induction h generalizing l with
-  | zero => simp [insertAux]
+  | zero => simp [binaryInsertWithHeight]
   | succ h ih =>
-    simp only [insertAux]
+    simp only [binaryInsertWithHeight]
     split
     · simp
     · simp only [depth_node, depth_map]
       exact Nat.succ_le_succ (max_le (ih _) (ih _))
 
-private theorem eval_insertAux_perm (h : ℕ) (a : Fin n) (l : List (Fin n))
-    (x : Fin n → β) : ((insertAux h a l).eval x).Perm (a :: l) := by
+/-- Bounded binary insertion preserves all original items and adds the new item once. -/
+theorem eval_binaryInsertWithHeight_perm (h : ℕ) (a : Fin n) (l : List (Fin n))
+    (x : Fin n → β) : ((binaryInsertWithHeight h a l).eval x).Perm (a :: l) := by
   induction h generalizing l with
-  | zero => simp [insertAux]
+  | zero => simp [binaryInsertWithHeight]
   | succ h ih =>
     cases he : l.drop (l.length / 2) with
-    | nil => simp [insertAux, he]
+    | nil => simp [binaryInsertWithHeight, he]
     | cons b r =>
-      simp only [insertAux, he]
+      simp only [binaryInsertWithHeight, he]
       have hl : l.take (l.length / 2) ++ b :: r = l := by
         rw [← he, List.take_append_drop]
       simp only [eval_node, eval_map]
@@ -83,14 +87,15 @@ private theorem eval_insertAux_perm (h : ℕ) (a : Fin n) (l : List (Fin n))
               (List.perm_middle (a := a) (l₁ := l.take (l.length / 2) ++ [b]) (l₂ := r)))
       · exact ((ih _).append_right _).trans (by rw [List.cons_append, hl])
 
-private theorem eval_insertAux_pairwise (h : ℕ) (a : Fin n) (l : List (Fin n))
+/-- Bounded binary insertion preserves sortedness when the budget covers all insertion gaps. -/
+theorem eval_binaryInsertWithHeight_pairwise (h : ℕ) (a : Fin n) (l : List (Fin n))
     (x : Fin n → β) (hl : l.Pairwise (fun i j => x i ≤ x j))
     (hlen : l.length < 2 ^ h) :
-    ((insertAux h a l).eval x).Pairwise (fun i j => x i ≤ x j) := by
+    ((binaryInsertWithHeight h a l).eval x).Pairwise (fun i j => x i ≤ x j) := by
   induction h generalizing l with
   | zero =>
     have : l = [] := List.eq_nil_of_length_eq_zero (by simpa using hlen)
-    simp [this, insertAux]
+    simp [this, binaryInsertWithHeight]
   | succ h ih =>
     cases he : l.drop (l.length / 2) with
     | nil =>
@@ -99,9 +104,9 @@ private theorem eval_insertAux_pairwise (h : ℕ) (a : Fin n) (l : List (Fin n))
         rw [he] at this
         have : l.length = 0 := by simp only [List.length_nil] at this; omega
         exact List.eq_nil_of_length_eq_zero this
-      simp [this, insertAux]
+      simp [this, binaryInsertWithHeight]
     | cons b r =>
-      simp only [insertAux, he]
+      simp only [binaryInsertWithHeight, he]
       let L := l.take (l.length / 2)
       have hsplit : L ++ b :: r = l := by rw [← he, List.take_append_drop]
       rw [← hsplit] at hl
@@ -122,49 +127,56 @@ private theorem eval_insertAux_pairwise (h : ℕ) (a : Fin n) (l : List (Fin n))
       simp only [eval_node, eval_map]
       split_ifs with hba
       · have hs := ih r hr hrlen
-        have hp := eval_insertAux_perm h a r x
+        have hp := eval_binaryInsertWithHeight_perm h a r x
         simp only [List.pairwise_append, List.pairwise_cons]
         refine ⟨hL, ⟨?_, hs⟩, ?_⟩ <;>
           grind [hp.mem_iff]
       · have hs := ih L hL hLlen
-        have hp := eval_insertAux_perm h a L x
+        have hp := eval_binaryInsertWithHeight_perm h a L x
         refine List.pairwise_append.mpr ⟨hs, hbr, ?_⟩
         grind [hp.mem_iff]
 
 /-- Insert item `a` into the sorted list `l` by bisection among its `l.length + 1` gaps. -/
 def binaryInsert (a : Fin n) (l : List (Fin n)) : CompTree n (List (Fin n)) :=
-  insertAux (Nat.clog 2 (l.length + 1)) a l
+  binaryInsertWithHeight (Nat.clog 2 (l.length + 1)) a l
 
 /-- Inserting into an empty list needs no comparison. -/
 @[simp]
 theorem binaryInsert_nil (a : Fin n) : binaryInsert a [] = .leaf [a] := by
-  simp [binaryInsert, insertAux]
+  simp [binaryInsert, binaryInsertWithHeight]
 
 /-- Binary insertion makes at most the ceiling of the base-two logarithm of the number of gaps
 comparisons, even on branches not reached by a sorted input. -/
 theorem depth_binaryInsert_le (a : Fin n) (l : List (Fin n)) :
     (binaryInsert a l).depth ≤ Nat.clog 2 (l.length + 1) :=
-  depth_insertAux_le _ _ _
+  depth_binaryInsertWithHeight_le _ _ _
 
 /-- Binary insertion preserves all original items and adds the new item once. -/
 theorem eval_binaryInsert_perm (a : Fin n) (l : List (Fin n)) (x : Fin n → β) :
     ((binaryInsert a l).eval x).Perm (a :: l) :=
-  eval_insertAux_perm _ _ _ _
+  eval_binaryInsertWithHeight_perm _ _ _ _
 
 /-- Inserting into a list sorted by the input values produces another sorted list. -/
 theorem eval_binaryInsert_pairwise (a : Fin n) (l : List (Fin n)) (x : Fin n → β)
     (hl : l.Pairwise (fun i j => x i ≤ x j)) :
     ((binaryInsert a l).eval x).Pairwise (fun i j => x i ≤ x j) := by
-  exact eval_insertAux_pairwise _ _ _ _ hl
+  exact eval_binaryInsertWithHeight_pairwise _ _ _ _ hl
     (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_pow_clog (by decide) _))
 
 /-- Sort a list of items by sorting its tail and then inserting its head by bisection. -/
 def binaryInsertionSort : List (Fin n) → CompTree n (List (Fin n))
   | [] => .leaf []
-  | a :: l => (binaryInsertionSort l).bind (insertAux (Nat.clog 2 (l.length + 1)) a)
+  | a :: l => (binaryInsertionSort l).bind (binaryInsertWithHeight (Nat.clog 2 (l.length + 1)) a)
 
 @[simp]
 theorem binaryInsertionSort_nil : binaryInsertionSort ([] : List (Fin n)) = .leaf [] := (rfl)
+
+/-- Sorting a nonempty list composes the tail's sorting tree with bounded binary insertion.
+The insertion budget depends on the original tail's length, uniformly over all leaves. -/
+@[simp]
+theorem binaryInsertionSort_cons (a : Fin n) (l : List (Fin n)) :
+    binaryInsertionSort (a :: l) =
+      (binaryInsertionSort l).bind (binaryInsertWithHeight (Nat.clog 2 (l.length + 1)) a) := (rfl)
 
 /-- Binary insertion sort rearranges the original list of items. -/
 theorem eval_binaryInsertionSort_perm (l : List (Fin n)) (x : Fin n → β) :
@@ -173,15 +185,22 @@ theorem eval_binaryInsertionSort_perm (l : List (Fin n)) (x : Fin n → β) :
   | nil => simp
   | cons a l ih =>
     simp only [binaryInsertionSort, eval_bind]
-    exact (eval_insertAux_perm _ a _ x).trans (ih.cons a)
+    exact (eval_binaryInsertWithHeight_perm _ a _ x).trans (ih.cons a)
 
 /-- On a nonempty list, sorting evaluates the tail first and inserts the head into that output. -/
-@[simp]
 theorem eval_binaryInsertionSort_cons (a : Fin n) (l : List (Fin n)) (x : Fin n → β) :
     (binaryInsertionSort (a :: l)).eval x =
       (binaryInsert a ((binaryInsertionSort l).eval x)).eval x := by
   have hp := eval_binaryInsertionSort_perm l x
   simp only [binaryInsertionSort, eval_bind, binaryInsert, hp.length_eq]
+
+/-- Sorting a nonempty list adds the tail's sorting cost and the head's insertion cost. -/
+theorem cost_binaryInsertionSort_cons (a : Fin n) (l : List (Fin n)) (x : Fin n → β) :
+    (binaryInsertionSort (a :: l)).cost x =
+      (binaryInsertionSort l).cost x +
+        (binaryInsert a ((binaryInsertionSort l).eval x)).cost x := by
+  have hp := eval_binaryInsertionSort_perm l x
+  simp only [binaryInsertionSort_cons, cost_bind, binaryInsert, hp.length_eq]
 
 /-- The output of binary insertion sort is sorted by the input values, allowing ties. -/
 theorem eval_binaryInsertionSort_pairwise (l : List (Fin n)) (x : Fin n → β) :
@@ -200,7 +219,7 @@ theorem depth_binaryInsertionSort_le (l : List (Fin n)) :
   | nil => simp
   | cons a l ih =>
     simp only [binaryInsertionSort, List.length_cons, Finset.sum_range_succ]
-    exact (depth_bind_le _ _ (fun _ => depth_insertAux_le _ _ _)).trans
+    exact (depth_bind_le _ _ (fun _ => depth_binaryInsertWithHeight_le _ _ _)).trans
       (Nat.add_le_add_right ih _)
 
 /-- **Binary insertion sorting bound.** There exists a tree that returns the ranking of every
