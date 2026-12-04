@@ -160,6 +160,46 @@ theorem rowIndex_eq_iff {t u : RowStandardTableau μ} :
     YoungTableau.rowIndex t.toTableau = YoungTableau.rowIndex u.toTableau ↔ t = u :=
   rowIndex_injective.eq_iff
 
+/-- If the column indices of a tableau are monotone in the labels, and each row of a
+row-standard tableau meets each of its columns at most once, the two column assignments agree.
+This identifies the columns of a collision-free row-standard matching of equal shapes. -/
+theorem colIndex_eq_of_monotone_of_injective (s : RowStandardTableau μ) (t : YoungTableau μ)
+    (ht : Monotone (YoungTableau.colIndex t))
+    (hinj : Function.Injective fun k =>
+      (YoungTableau.rowIndex s.toTableau k, YoungTableau.colIndex t k)) :
+    YoungTableau.colIndex t = YoungTableau.colIndex s.toTableau := by
+  open YoungTableau in
+  have hbound (k : Fin μ.card) : colIndex t k < μ.rowLen (rowIndex s.toTableau k) := by
+    let u := relabelPerm t s.toTableau
+    have hu (x : Fin μ.card) : colIndex s.toTableau (u x) = colIndex t x := by
+      simp only [u, relabelPerm_apply, colIndex_def, Equiv.symm_apply_apply]
+    simpa only [hu] using colIndex_lt_rowLen_of_injective s.toTableau u
+      (fun a b h => hinj (by simpa only [hu] using h)) k
+  open YoungTableau in
+  have hrow (i : ℕ) : ∀ j : Fin (μ.rowLen i),
+      colIndex t (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩) = j := by
+    let f (j : Fin (μ.rowLen i)) : Fin (μ.rowLen i) :=
+      ⟨colIndex t (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩), by
+        simpa only [← toTableau_apply, rowIndex_apply] using
+          hbound (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩)⟩
+    have hf : StrictMono f := by
+      intro a b hab
+      have hle := ht (s.row_strict (Fin.lt_def.mp hab)
+        (YoungDiagram.mem_iff_lt_rowLen.mpr b.isLt)).le
+      apply Fin.mk_lt_mk.mpr
+      refine lt_of_le_of_ne hle ?_
+      intro he
+      have heq := hinj (Prod.ext (by simp only [← toTableau_apply, rowIndex_apply]) he)
+      have heq' := congrArg (fun k => colIndex s.toTableau k) heq
+      simp only [← toTableau_apply, colIndex_apply] at heq'
+      exact (ne_of_lt hab) (Fin.ext heq')
+    intro j
+    exact congrArg Fin.val (congrFun hf.eq_id j)
+  funext k
+  obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := s.surjective k
+  simpa only [← toTableau_apply, YoungTableau.colIndex_apply] using
+    hrow i ⟨j, YoungDiagram.mem_iff_lt_rowLen.mp hij⟩
+
 end RowStandardTableau
 
 namespace StandardYoungTableau
