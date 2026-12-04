@@ -236,7 +236,7 @@ theorem mem_span_toralParityFamily_of_mem_gradeBy {q : ZMod 2} {f : K[T;T⁻¹]}
   rw [Submodule.span_union, Submodule.mem_sup] at hf
   obtain ⟨x, hx, y, hy, rfl⟩ := hf
   have hy0 : y = 0 := (Submodule.disjoint_def.mp
-    (AddMonoidAlgebra.disjoint_gradeBy _ (i := q) (j := q + 1) (by simp))) y
+    (AddMonoidAlgebra.disjoint_gradeBy _ _ (i := q) (j := q + 1) (by simp))) y
     (by simpa using sub_mem hq (hle q hx)) (hle (q + 1) hy)
   simpa [hy0] using hx
 

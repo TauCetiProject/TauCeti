@@ -6,35 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
-public import Mathlib.Algebra.MonoidAlgebra.Grading
+public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import Mathlib.Data.ZMod.Basic
 
 /-!
 # The parity grading of Laurent polynomials
 
 The Laurent polynomials whose exponents all have parity `q ∈ ZMod 2` form the graded piece
-`AddMonoidAlgebra.gradeBy R (Int.castAddHom (ZMod 2)) q` of `R[T;T⁻¹]`. Graded pieces of distinct
-degrees meet only in `0` (`AddMonoidAlgebra.disjoint_gradeBy`), and a product of `n` factors
+`AddMonoidAlgebra.gradeBy R (Int.castAddHom (ZMod 2)) q` of `R[T;T⁻¹]`. A product of `n` factors
 `a T^d − b T^(−d)` has parity `n d` (`LaurentPolynomial.prod_range_mem_gradeBy_castAddHom`).
 -/
 
 public section
 
 open Finset
-
-namespace AddMonoidAlgebra
-
-variable {R M ι : Type*} [CommSemiring R]
-
-/-- Graded pieces of distinct degrees meet only in `0`. -/
-theorem disjoint_gradeBy (f : M → ι) {i j : ι} (h : i ≠ j) :
-    Disjoint (gradeBy R f i) (gradeBy R f j) := by
-  refine Submodule.disjoint_def.mpr fun x hi hj => ?_
-  rw [mem_gradeBy_iff] at hi hj
-  refine coeff_injective (Finsupp.support_eq_empty.mp (Finset.coe_eq_empty.mp ?_))
-  exact Set.eq_empty_of_forall_notMem fun m hm => h ((hi hm).symm.trans (hj hm))
-
-end AddMonoidAlgebra
 
 namespace LaurentPolynomial
 

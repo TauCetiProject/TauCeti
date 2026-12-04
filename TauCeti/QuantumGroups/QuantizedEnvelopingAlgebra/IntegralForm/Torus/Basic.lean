@@ -383,8 +383,8 @@ theorem laurentEval_mem_integralFormTorus {x : K[T;T⁻¹]} (hx : x ∈ toralBin
   · rw [laurentEval_T, zpow_neg_one, val_inv_kUnitsHom]; exact k_mem_integralFormTorus D (-y)
   · rw [← toralBinomial_def]; exact toralBinomial_mem_integralFormTorus D y c m
 
-/-- For `d ∈ ℕ`, the toral binomial `[K_(d y); c choose m]` in the parameter `v^d` lies in
-`integralFormTorus D K`. -/
+/-- When `v` is not a root of unity, for every `d ∈ ℕ` the toral binomial `[K_(d y); c choose m]`
+in the parameter `v^d` lies in `integralFormTorus D K`. -/
 theorem toralBinomial_pow_mem_integralFormTorus
     (hv : IsGenericQuantumParameter (laurentParameter K)) (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c m ∈
