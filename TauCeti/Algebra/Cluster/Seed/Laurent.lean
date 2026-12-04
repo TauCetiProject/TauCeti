@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
+public import TauCeti.Algebra.Cluster.Seed.Exchange
+
+import TauCeti.RingTheory.Localization.Subalgebra.PrimeIntersection
+
+/-!
+# Laurent membership for local seed exchanges
+
+The exchange in direction `k` uses the inverse of `row k` and only nonnegative exponents in all
+other coordinates. Thus the new coordinates lie in the initial chart algebra with any choice of
+frozen inverses. After a second exchange in a different direction, the inverse needed at that
+step is still one of the initial chart's mutable inverses. A repeated direction recovers the
+initial coordinates by involutivity. For an arbitrary element of the mutated chart, a power of
+the new coordinate clears every occurrence of its inverse into the initial chart.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, J. Amer. Math. Soc. 15 (2002),
+  §2, for the exchange relation.
+* AxiomMath, *ClusterAlgebras*, commit `c597eceb9b394614005208ea9c62fd4cfff7b589`,
+  `ClusterAlgebras/LaurentPhenomenon/ThreeMutations.lean` and `StepOne.lean`, for the local
+  Laurent-membership and denominator-clearing arguments in the classical case.
+-/
+
+public section
+
+namespace TauCeti.Seed
+
+variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
+  [DecidableEq I] [Semiring B] [Algebra R B]
+  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+/-- A subalgebra containing the seed coordinates and the inverse of the exchanged coordinate
+contains the exchange element. -/
+theorem exchangeElement_mem_of_coordinate_mem (s : Seed c row u B) (k : K)
+    (A : Subalgebra R B) (hcoord : ∀ i, (s.chart.monomial (Finsupp.single i 1) : B) ∈ A)
+    (hinv : (((s.chart.monomial (Finsupp.single (row k) 1))⁻¹ : Bˣ) : B) ∈ A) :
+    s.exchangeElement k ∈ A := by
+  rw [s.exchangeElement_def]
+  refine A.sum_mem fun l _ ↦ A.smul_mem
+    (s.chart.monomial_mem_of_coordinate_mem s.isAlt A (fun i _ ↦ hcoord i) ?_) _
+  intro i hi
+  suffices i = row k by simpa only [this] using hinv
+  by_contra hne
+  rw [s.state.exchangeExponent_apply_of_ne k l hne, posPart_def, negPart_def] at hi
+  exact (not_lt_of_ge (add_nonneg
+    (mul_nonneg (Int.natCast_nonneg _) (le_max_right _ _))
+    (mul_nonneg (Int.natCast_nonneg _) (le_max_right _ _)))) hi
+
+/-- An exchange uses no frozen inverses, and hence belongs to every chart algebra of the
+original seed. -/
+theorem exchangeElement_mem_chartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    s.exchangeElement k ∈ s.chartAlgebra S :=
+  s.exchangeElement_mem_of_coordinate_mem k _ (s.coordinate_mem_chartAlgebra S)
+    (s.inv_mutable_mem_chartAlgebra S k)
+
+variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
+
+/-- Every target coordinate of a mutation lies in the source chart with the chosen frozen
+inverses. -/
+theorem IsMutation.coordinate_mem_chartAlgebra (h : s.IsMutation k t)
+    (S : Set {i : I // i ∉ Set.range row}) (i : I) :
+    (t.chart.monomial (Finsupp.single i 1) : B) ∈ s.chartAlgebra S := by
+  obtain rfl | hi := eq_or_ne i (row k)
+  · rw [h.coordinate_eq]
+    exact s.exchangeElement_mem_chartAlgebra S k
+  · rw [h.coordinate_eq_of_ne i hi]
+    exact s.coordinate_mem_chartAlgebra S i
+
+/-- The exchange element after one mutation still lies in the original chart algebra. For a
+different direction the required inverse did not change. For the same direction the second
+exchange recovers the original coordinate. -/
+theorem IsMutation.exchangeElement_mem_chartAlgebra (h : s.IsMutation k t)
+    (S : Set {i : I // i ∉ Set.range row}) (j : K) :
+    t.exchangeElement j ∈ s.chartAlgebra S := by
+  obtain rfl | hj := eq_or_ne j k
+  · rw [h.exchangeElement_eq_coordinate]
+    exact s.coordinate_mem_chartAlgebra S (row j)
+  · apply t.exchangeElement_mem_of_coordinate_mem j _ (h.coordinate_mem_chartAlgebra S)
+    rw [h.coordinate_eq_of_ne _ (fun hij ↦ hj (row.injective hij))]
+    exact s.inv_mutable_mem_chartAlgebra S j
+
+/-- Every coordinate after two mutations lies in the original Laurent chart with any chosen
+frozen inverses. -/
+theorem IsMutation.second_coordinate_mem_chartAlgebra (h : s.IsMutation k t)
+    (h' : t.IsMutation j v) (S : Set {i : I // i ∉ Set.range row}) (i : I) :
+    (v.chart.monomial (Finsupp.single i 1) : B) ∈ s.chartAlgebra S := by
+  obtain rfl | hi := eq_or_ne i (row j)
+  · rw [h'.coordinate_eq]
+    exact h.exchangeElement_mem_chartAlgebra S j
+  · rw [h'.coordinate_eq_of_ne i hi]
+    exact h.coordinate_mem_chartAlgebra S i
+
+/-- Right multiplication by a sufficiently large power of the exchanged coordinate carries an
+element of the mutated chart into the original chart with the same frozen inverses. -/
+theorem IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra (h : s.IsMutation k t)
+    (S : Set {i : I // i ∉ Set.range row}) {x : B} (hx : x ∈ t.chartAlgebra S) :
+    ∃ n : ℕ, x * s.exchangeElement k ^ n ∈ s.chartAlgebra S := by
+  classical
+  obtain ⟨p, ⟨hp, rfl⟩, _⟩ := (t.mem_chartAlgebra_iff_existsUnique_expansion S).mp hx
+  let n := p.support.sup fun a ↦ (-(a (row k))).toNat
+  refine ⟨n, ?_⟩
+  rw [← h.coordinate_eq, t.chart.val_monomial_pow t.isAlt, ← Nat.cast_smul_eq_nsmul ℤ,
+    Finsupp.smul_single_one, Finsupp.sum, Finset.sum_mul]
+  refine (s.chartAlgebra S).sum_mem fun a ha ↦ ?_
+  rw [smul_mul_assoc, t.chart.val_monomial_mul]
+  refine (s.chartAlgebra S).smul_mem ((s.chartAlgebra S).smul_mem ?_ _) _
+  refine t.chart.monomial_mem_of_coordinate_mem t.isAlt _
+    (fun i _ ↦ h.coordinate_mem_chartAlgebra S i) fun i hi ↦ ?_
+  have hik : i ≠ row k := by
+    rintro rfl
+    have hn : (-(a (row k))).toNat ≤ n := Finset.le_sup (f := fun b ↦ (-(b (row k))).toNat) ha
+    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+    omega
+  rw [h.coordinate_eq_of_ne i hik]
+  by_cases hm : i ∈ Set.range row
+  · obtain ⟨j, rfl⟩ := hm
+    exact s.inv_mutable_mem_chartAlgebra S j
+  · apply s.inv_frozen_mem_chartAlgebra S ⟨i, hm⟩
+    by_contra hS
+    have hnonneg := (mem_chartExponents S).1 (hp ha) i hm hS
+    simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hik, add_zero] at hi
+    exact (not_lt_of_ge hnonneg) hi
+
+omit [Semiring B] [Algebra R B] in
+/-- The intersection of two adjacent charts is contained in the initial chart if the first
+exchange element is prime in the initial chart and does not divide the second. -/
+theorem chartAlgebra_inf_le_of_prime_exchangeElement {D : Type*} [CommSemiring D] [Algebra R D]
+    {s t v : Seed c row u D} {k j : K} (hk : s.IsMutation k t) (hj : s.IsMutation j v)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hp : Prime (⟨s.exchangeElement k, s.exchangeElement_mem_chartAlgebra S k⟩ : s.chartAlgebra S))
+    (hn : ¬ (⟨s.exchangeElement k, s.exchangeElement_mem_chartAlgebra S k⟩ : s.chartAlgebra S) ∣
+      ⟨s.exchangeElement j, s.exchangeElement_mem_chartAlgebra S j⟩) :
+    t.chartAlgebra S ⊓ v.chartAlgebra S ≤ s.chartAlgebra S := by
+  intro x hx
+  obtain ⟨ht, hv⟩ := Algebra.mem_inf.mp hx
+  obtain ⟨n, hnmem⟩ := hk.exists_mul_exchangeElement_pow_mem_chartAlgebra S ht
+  obtain ⟨m, hmmem⟩ := hj.exists_mul_exchangeElement_pow_mem_chartAlgebra S hv
+  exact (s.chartAlgebra S).mem_of_mul_prime_pow_mem_of_mul_mem hp
+    (hk.isUnit_exchangeElement.isRegular.right) (fun hd ↦ hn (hp.dvd_of_dvd_pow hd)) hnmem hmmem
+
+end TauCeti.Seed

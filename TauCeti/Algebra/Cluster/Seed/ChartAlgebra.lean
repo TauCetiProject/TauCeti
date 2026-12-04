@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Basic
+public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Seed chart algebras with selected frozen inverses
@@ -17,9 +20,9 @@ an index outside the image of the mutable-row embedding. The ambient algebra may
 noncommutative semiring, so these inverses are the underlying elements of chart units.
 
 Increasing the selected frozen set increases the chart algebra. Injective ambient transport
-commutes with its formation. Inverting all frozen coordinates gives the full chart evaluation
-range, rather than necessarily the whole ambient algebra: a faithful chart need not generate
-its ambient algebra.
+commutes with its formation. Each element has a unique finite monomial expansion whose
+exponents are nonnegative in every frozen coordinate that is kept polynomial. Inverting all
+frozen coordinates gives the full chart evaluation range.
 -/
 
 public section
@@ -133,31 +136,100 @@ theorem chartAlgebra_le_range (s : Seed c row u B)
     exact hc (-a)
   exact ⟨fun i ↦ hc _, fun k ↦ hi _, fun j _ ↦ hi _⟩
 
+/-- A normalized monomial belongs to a chart algebra if its negative frozen exponents are only at
+coordinates selected for inversion. -/
+theorem monomial_mem_chartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {a : I →₀ ℤ}
+    (ha : ∀ i (hi : i ∉ Set.range row), a i < 0 → ⟨i, hi⟩ ∈ S) :
+    (s.chart.monomial a : B) ∈ s.chartAlgebra S := by
+  classical
+  refine s.chart.monomial_mem_of_coordinate_mem s.isAlt _
+    (fun i _ ↦ s.coordinate_mem_chartAlgebra S i) fun i h ↦ ?_
+  by_cases hi : i ∈ Set.range row
+  · obtain ⟨k, rfl⟩ := hi
+    exact s.inv_mutable_mem_chartAlgebra S k
+  · exact s.inv_frozen_mem_chartAlgebra S ⟨i, hi⟩ (ha i hi h)
+
+/-- The monomial exponents of a chart with selected frozen inverses: negative coordinates
+are allowed at mutable indices and at the selected frozen indices. -/
+def chartExponents (row : K ↪ I) (S : Set {i : I // i ∉ Set.range row}) :
+    AddSubmonoid (I →₀ ℤ) where
+  carrier := {a | ∀ i (hi : i ∉ Set.range row), ⟨i, hi⟩ ∉ S → 0 ≤ a i}
+  zero_mem' := fun _ _ _ ↦ le_rfl
+  add_mem' ha hb i hi hS := add_nonneg (ha i hi hS) (hb i hi hS)
+
+omit [Fintype I] [DecidableEq I] in
+/-- An exponent belongs to `chartExponents` exactly when it is nonnegative in each frozen
+coordinate that is kept polynomial. -/
+@[simp]
+theorem mem_chartExponents (S : Set {i : I // i ∉ Set.range row}) {a : I →₀ ℤ} :
+    a ∈ chartExponents row S ↔ ∀ i (hi : i ∉ Set.range row), ⟨i, hi⟩ ∉ S → 0 ≤ a i :=
+  (Iff.rfl)
+
+/-- The coordinate-generated chart algebra is the based-chart subalgebra on the allowed
+exponents. -/
+theorem chartAlgebra_eq_subalgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.chartAlgebra S = s.chart.subalgebra (chartExponents row S) := by
+  classical
+  have hinv (j : I) (hj : j ∈ Set.range row ∪ Subtype.val '' S) :
+      (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈
+        s.chart.subalgebra (chartExponents row S) := by
+    rw [s.chart.monomial_inv s.isAlt]
+    refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i hi hS ↦ ?_)
+    have hne : i ≠ j := by
+      rintro rfl
+      rcases hj with hj | ⟨q, hq, rfl⟩
+      · exact hi hj
+      · exact hS hq
+    simp [Finsupp.single_eq_of_ne hne]
+  refine le_antisymm ((s.chartAlgebra_le_iff S _).2 ⟨?_, ?_, ?_⟩) ?_
+  · intro j
+    refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i _ _ ↦ ?_)
+    by_cases h : i = j <;> simp [h]
+  · exact fun k ↦ hinv (row k) (Or.inl ⟨k, rfl⟩)
+  · exact fun j hj ↦ hinv j (Or.inr ⟨j, hj, rfl⟩)
+  · rw [s.chart.subalgebra_eq_adjoin]
+    refine Algebra.adjoin_le ?_
+    rintro _ ⟨a, ha, rfl⟩
+    refine s.monomial_mem_chartAlgebra S fun i hi hneg ↦ ?_
+    by_contra hS
+    exact (not_lt_of_ge ((mem_chartExponents S).1 ha i hi hS)) hneg
+
+/-- Membership in a selected chart gives a unique finitely supported expansion with allowed
+exponents. Conversely, every such expansion lies in the chart. -/
+theorem mem_chartAlgebra_iff_existsUnique_expansion (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {x : B} :
+    x ∈ s.chartAlgebra S ↔ ∃! p : (I →₀ ℤ) →₀ R,
+      ↑p.support ⊆ (chartExponents row S : Set (I →₀ ℤ)) ∧
+        p.sum (fun a r ↦ r • (s.chart.monomial a : B)) = x := by
+  rw [s.chartAlgebra_eq_subalgebra, s.chart.mem_subalgebra_iff,
+    Finsupp.mem_span_image_iff_linearCombination]
+  simp only [Finsupp.mem_supported, ← Finsupp.linearCombination_apply]
+  exact ⟨fun ⟨p, hp, he⟩ ↦ ⟨p, ⟨hp, he⟩, fun q hq ↦
+    (linearIndependent_iff_injective_finsuppLinearCombination.mp s.chart.linearIndependent)
+      (hq.2.trans he.symm)⟩, fun ⟨p, hp, _⟩ ↦ ⟨p, hp.1, hp.2⟩⟩
+
+/-- Over a nontrivial coefficient semiring, a normalized monomial belongs to a chart precisely
+when its exponent is allowed. -/
+theorem monomial_mem_chartAlgebra_iff [Nontrivial R] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {a : I →₀ ℤ} :
+    (s.chart.monomial a : B) ∈ s.chartAlgebra S ↔ a ∈ chartExponents row S := by
+  classical
+  rw [s.chartAlgebra_eq_subalgebra]
+  refine ⟨fun h ↦ ?_, s.chart.monomial_mem_subalgebra⟩
+  rw [s.chart.mem_subalgebra_iff, Finsupp.mem_span_image_iff_linearCombination] at h
+  obtain ⟨p, hp, hval⟩ := h
+  have heq : p = Finsupp.single a 1 :=
+    (linearIndependent_iff_injective_finsuppLinearCombination.mp s.chart.linearIndependent)
+      (hval.trans (by simp))
+  rw [heq, Finsupp.mem_supported, Finsupp.support_single _ one_ne_zero] at hp
+  exact hp (Finset.mem_singleton_self a)
+
 /-- With every frozen coordinate inverted, every normalized chart monomial is available. -/
 theorem monomial_mem_chartAlgebra_univ (s : Seed c row u B) (a : I →₀ ℤ) :
-    (s.chart.monomial a : B) ∈ s.chartAlgebra Set.univ := by
-  classical
-  let A := s.chartAlgebra Set.univ
-  have hinv (i : I) : (((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ A := by
-    by_cases hi : i ∈ Set.range row
-    · obtain ⟨k, rfl⟩ := hi
-      exact s.inv_mutable_mem_chartAlgebra Set.univ k
-    · exact s.inv_frozen_mem_chartAlgebra Set.univ ⟨i, hi⟩ (Set.mem_univ _)
-  have hs (i : I) (n : ℤ) : (s.chart.monomial (Finsupp.single i n) : B) ∈ A := by
-    rw [← Finsupp.smul_single_one, ← s.chart.monomial_zpow s.isAlt]
-    cases n with
-    | ofNat n =>
-      simpa only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val] using
-        A.pow_mem (s.coordinate_mem_chartAlgebra Set.univ i) n
-    | negSucc n =>
-      simpa only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val] using
-        A.pow_mem (hinv i) (n + 1)
-  induction a using Finsupp.induction with
-  | zero => simpa only [BasedChart.monomial_zero, Units.val_one] using A.one_mem
-  | single_add i n a _ _ ih =>
-    apply (A.toSubmodule.smul_mem_iff_of_isUnit (u ^ s.form (Finsupp.single i n) a).isUnit).mp
-    rw [← s.chart.val_monomial_mul]
-    exact A.mul_mem (hs i n) ih
+    (s.chart.monomial a : B) ∈ s.chartAlgebra Set.univ :=
+  s.monomial_mem_chartAlgebra _ fun _ _ _ ↦ Set.mem_univ _
 
 /-- Full frozen inversion is exactly the full chart range, without ambient generation. -/
 @[simp]
