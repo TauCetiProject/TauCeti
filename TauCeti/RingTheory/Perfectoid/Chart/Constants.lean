@@ -20,9 +20,12 @@ For a `p`-adically complete ring `A` with `¬IsUnit (p : A)` and `f ≠ 0`, rest
 `Λ = W(𝔽_{p^f})` gives an injective map `thetaConst p A f : Λ →+* A` when `A♭` is a domain and
 `(p : A)` is not nilpotent. Given `j : A →+* L` compatible on `ℤ_p` with `ι : K →+* L` for an
 algebraically closed field `K` and a domain `L` (e.g. `ℚ̄_p ↪ ℂ_p`), `θ|_Λ` lifts uniquely to
-`thetaConstLift : Λ →+* K`, which is injective when `K` has characteristic zero. When
-`#𝔽_{p^f} = p ^ f`, fixing `Λ` pointwise in `A_inf` is equivalent to fixing all `(p ^ f - 1)`-th
-roots of unity.
+`thetaConstLift : Λ →+* K`, which is injective when `K` has characteristic zero. When `A♭` is a
+domain, `f ≠ 0`, and `#𝔽_{p^f} = p ^ f`, for an endomorphism `τ` of `A` and
+endomorphisms `g` of `K` and `σ` of `L` compatible with `ι` and `j` (with `[CharZero K]`), the map
+induced by `τ` fixes `Λ` pointwise in `A_inf` if and only if `g` fixes the `(p ^ f - 1)`-th roots
+of unity in `K`; a general version holds for any `φ : Λ →+* R` into a domain under a compatibility
+hypothesis.
 
 ## Main results
 
@@ -140,7 +143,9 @@ theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZe
   exact φ.injective_of_not_isNilpotent_natCast
     fun hnil ↦ (Fact.out : p.Prime).ne_zero (Nat.cast_eq_zero.mp hnil.eq_zero)
 
-/-- Compatible endomorphisms `g, σ, τ` fix `c ∈ Λ` in `A_inf` iff `g` fixes `thetaConstLift c`. -/
+/-- For `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` compatible with `ι` and `j`
+(`σ ∘ ι = ι ∘ g`, `σ ∘ j = j ∘ τ`), the map induced by `τ` on `A_inf` fixes `c ∈ Λ` if and only if
+`g` fixes `thetaConstLift ι j h c`. -/
 theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (hf : f ≠ 0)
     [CharZero K] (g : K →+* K) (σ : L →+* L) (τ : A →+* A)
     (hι : ∀ x : K, σ (ι x) = ι (g x)) (hj : ∀ a : A, σ (j a) = j (τ a)) (c : 𝕎 𝔽_[A, p, f]) :

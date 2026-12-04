@@ -40,6 +40,10 @@ A ring equivalence `e : R ≃+* S` transports polynomial equations in both direc
 `b = x² - a y²`, which transports Hilbert symbols and local and global quadratic norm equations
 along field and completion isomorphisms.
 
+A ring homomorphism `χ : R →+* L` whose image lies in the range of an injective ring homomorphism
+`ι : K →+* L` lifts uniquely across `ι` to a ring homomorphism `R →+* K`
+(`RingHom.liftOfInjective`).
+
 ## Main results
 
 * `AddHomClass.map_mul_add_mul_of_map_mul_self`: for products distributive on both sides in
@@ -84,6 +88,9 @@ along field and completion isomorphisms.
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/HaarModulus.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to semiring sources and
 expressed via `MulHom.unitize`.
+* `RingHom.liftOfInjective`, `RingHom.apply_liftOfInjective`, `RingHom.comp_liftOfInjective`,
+  `RingHom.eq_liftOfInjective`: unique lift of a ring homomorphism across an injective ring
+  homomorphism whose range contains its image.
 -/
 
 public section

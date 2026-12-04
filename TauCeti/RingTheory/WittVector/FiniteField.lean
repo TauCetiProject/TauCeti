@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -158,23 +158,9 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p] {K : Type*}
 when `y = φ [x]` for a unit `x` of `k`. -/
 theorem pow_natCard_sub_one_eq_one_iff_exists_teichmuller [_root_.Finite k] [CommRing K]
     [IsDomain K] (φ : WittVector p k →+* K) (y : K) :
-    y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, φ (teichmuller p (x : k)) = y := by
-  have hroot (x : kˣ) : φ (teichmuller p (x : k)) ^ (Nat.card k - 1) = 1 := by
-    -- `kˣ` has `q - 1` elements
-    have hx : x ^ (Nat.card k - 1) = 1 := by rw [← Nat.card_units, pow_card_eq_one']
-    rw [← map_pow, ← map_pow, ← Units.val_pow_eq_pow_val, hx]
-    simp
-  refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ hroot x⟩
-  have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
-  -- `x ↦ φ [x]` maps `kˣ` injectively into the `q - 1`-th roots of unity, of which there are at
-  -- most `q - 1 = #kˣ`; so it is onto them.
-  let f : kˣ → rootsOfUnity (Nat.card k - 1) K := fun x ↦ rootsOfUnity.mkOfPowEq _ (hroot x)
-  have hf : f.Injective := fun x x' h ↦ Units.val_injective <| φ.injective_comp_teichmuller <| by
-    simpa [f] using congrArg (fun u : rootsOfUnity _ K ↦ ((u : Kˣ) : K)) h
-  have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) K) ≤ Nat.card kˣ := by
-    simpa [Nat.card_units] using card_rootsOfUnity K (Nat.card k - 1)
-  obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq y hy)
-  exact ⟨x, by simpa [f] using congrArg (fun u : rootsOfUnity _ K ↦ ((u : Kˣ) : K)) hx⟩
+    y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, φ (teichmuller p (x : k)) = y :=
+  (φ.toMonoidHom.comp (teichmuller p)).pow_natCard_sub_one_eq_one_iff_exists
+    φ.injective_comp_teichmuller y
 
 end RingHom
 
@@ -215,20 +201,8 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
     · have : Invertible (p : k) := invertibleOfNonzero hp
       let ψ : k →+* WittVector p k :=
         (WittVector.ghostEquiv p k).symm.toRingHom.comp (RingHom.pi fun _ ↦ RingHom.id k)
-      have hroot (x : kˣ) : (φ (ψ (x : k))) ^ (Nat.card k - 1) = 1 := by
-        have hx : x ^ (Nat.card k - 1) = 1 := by rw [← Nat.card_units, pow_card_eq_one']
-        rw [← map_pow, ← map_pow, ← Units.val_pow_eq_pow_val, hx]
-        simp
-      have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
-      let f : kˣ → rootsOfUnity (Nat.card k - 1) R := fun x ↦ rootsOfUnity.mkOfPowEq _ (hroot x)
-      have hf : f.Injective := fun x x' h ↦ Units.val_injective <| (φ.comp ψ).injective <| by
-        simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) h
-      have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
-        simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
-      obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq ζ hζ)
-      have hζ' : φ (ψ (x : k)) = ζ := by
-        simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) hx
-      rw [← hζ']
+      obtain ⟨x, rfl⟩ :=
+        ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
       exact (hcomm (ψ (x : k))).mp (hfix _)
 
 end TauCeti.WittVector
