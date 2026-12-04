@@ -176,8 +176,9 @@ def partialVirtualComplexInclusion (I : Finset A) {J B : Finset A} (hJB : J ⊆ 
     (deformationPairInclusion hR I hJB (Set.preimage_image_eq _ Subtype.val_injective).subset)
   naturality K L h := by
     let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-    refine (F.map_comp _ _).symm.trans (Eq.trans ?_ (F.map_comp _ _))
-    exact F.congr_map (deformationPairRestriction_comp_deformationPairInclusion hR I hJB
+    refine (F.map_comp _ _).symm.trans (Eq.trans (F.congr_map ?_) (F.map_comp _ _))
+    rw [deformationPairPresheaf_map, deformationPairPresheaf_map]
+    exact (deformationPairRestriction_comp_deformationPairInclusion hR I hJB
       (SetLike.coe_subset_coe.2 (leOfHom h.unop))
       (Compacts.map_mono _ (TopCat.ofHom (ContinuousMap.subtypeVal Y)).hom.continuous
         (leOfHom h.unop)) _ _)
