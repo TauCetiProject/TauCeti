@@ -91,6 +91,17 @@ theorem smul_parabolicEigenSum_univ_mem_jacobson_iff
         (x := parabolicEigenSum (q := q) cs Set.univ a)
   rw [hmem, parabolicEigenSum_univ_mem_jacobson_iff ha, mul_eq_zero, or_iff_right hr]
 
+/-- Over a field, the full weighted symmetrizer at a root of the Hecke quadratic relation
+belongs to the Jacobson radical exactly when the quantum factorial at `a²` vanishes. -/
+theorem parabolicEigenSum_univ_perm_mem_jacobson_iff
+    (ha : a * a = ((q : K) - ↑q⁻¹) * a + 1) :
+    parabolicEigenSum (q := q) (permCoxeterSystem n) Set.univ a ∈
+        Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
+      (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, a ^ (2 * j)) = 0 := by
+  rw [parabolicEigenSum_univ_mem_jacobson_iff ha]
+  simpa only [pow_mul] using
+    (congrArg (· = 0) (sum_pow_permCoxeterSystem_length (a ^ 2) n)).to_iff
+
 /-- The full row symmetrizer belongs to the Jacobson radical exactly at the singular
 quantum-factorial specializations. -/
 @[simp]
@@ -98,9 +109,7 @@ theorem parabolicEigenSum_univ_q_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
     parabolicEigenSum (q := q) (permCoxeterSystem n) Set.univ (q : K) ∈
         Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
       (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)) = 0 := by
-  rw [parabolicEigenSum_univ_mem_jacobson_iff (by simp [sub_mul])]
-  simpa only [pow_mul] using
-    (congrArg (· = 0) (sum_pow_permCoxeterSystem_length ((q : K) ^ 2) n)).to_iff
+  exact parabolicEigenSum_univ_perm_mem_jacobson_iff (by simp [sub_mul])
 
 /-- The full sign symmetrizer belongs to the Jacobson radical exactly when the quantum
 factorial at `q⁻²` vanishes. -/
@@ -109,9 +118,9 @@ theorem parabolicEigenSum_univ_neg_inv_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
     parabolicEigenSum (q := q) (permCoxeterSystem n) Set.univ (-(q : K)⁻¹) ∈
         Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
       (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, ((q : K)⁻¹) ^ (2 * j)) = 0 := by
-  rw [parabolicEigenSum_univ_mem_jacobson_iff (by simp [sub_mul])]
   simpa only [pow_mul, neg_sq] using
-    (congrArg (· = 0) (sum_pow_permCoxeterSystem_length (((q : K)⁻¹) ^ 2) n)).to_iff
+    (parabolicEigenSum_univ_perm_mem_jacobson_iff (n := n) (a := -(q : K)⁻¹)
+      (by simp [sub_mul]))
 
 /-- At the repeated-root parameter `q² = -1`, the two-strand Hecke algebra modulo its
 Jacobson radical is isomorphic as a `K`-algebra to the coefficient field. -/
