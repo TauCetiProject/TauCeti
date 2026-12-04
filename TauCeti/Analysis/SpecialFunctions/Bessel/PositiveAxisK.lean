@@ -66,15 +66,19 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
 * `Complex.differentiable_positiveAxisBesselK`, `Complex.hasDerivAt_positiveAxisBesselK`,
   `Complex.iteratedDeriv_positiveAxisBesselK`: `ν ↦ K_ν(c)` is entire, and its `j`-th
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
-
+* `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
+  `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
+* `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
+  `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
 * `Complex.positiveAxisBesselK_ode`: the modified Bessel equation in the real argument
   (DLMF 10.25.1) for arbitrary complex order at positive real arguments, and for the zero
   extension at nonpositive arguments.
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, equations 10.27.3, 10.32.9, 10.32.10 and
-  10.39.2, <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.32>,
+* NIST *Digital Library of Mathematical Functions*, equations 10.25.1, 10.27.3, 10.29.1,
+  10.29.2, 10.32.9, 10.32.10 and 10.39.2, <https://dlmf.nist.gov/10.25>,
+  <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>, <https://dlmf.nist.gov/10.32>,
   <https://dlmf.nist.gov/10.39>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §§3.7, 6.22.
