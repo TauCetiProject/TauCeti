@@ -21,8 +21,9 @@ Combined with the Ax–Sen–Tate theorem (`PadicComplex.fixedPoints_eq_closure_
 monotone directed family `B : ι → Subring ℂ_[p]` of `ℚ_p`-integral subrings whose union contains
 the image of a commutative ring `R` with `ℚ_p = Frac(R)`, every `t : ℂ_p` fixed by the pointwise
 stabilizer of `⋃ i, B i` is arbitrarily close to an algebraic `x : PadicAlgCl p` with a nonzero
-`R`-multiple eventually in `B i`. Under `R`-saturation on the closed unit ball, any `t` with
-`‖t‖ ≤ 1` is eventually approximated arbitrarily closely by `B i`.
+`R`-multiple eventually in `B i`. Under `R`-saturation on the closed unit ball, every such fixed
+`t` with `‖t‖ ≤ 1` is, for each `ε > 0`, eventually within `ε` of `B i`
+(`PadicComplex.eventually_exists_norm_sub_lt_of_forall_fixed`).
 
 ## Provenance
 
@@ -39,31 +40,6 @@ open Filter Topology
 namespace PadicComplex
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Scalar multiplication by an `R`-algebra base of `ℚ_[p]` on `PadicAlgCl p` is uniformly
-continuous. -/
-theorem uniformContinuousConstSMul_padicAlgCl (R : Type*) [CommSemiring R] [Algebra R ℚ_[p]] :
-    UniformContinuousConstSMul R (PadicAlgCl p) where
-  uniformContinuous_const_smul r := by
-    have h : (fun x : PadicAlgCl p ↦ r • x) = fun x ↦ algebraMap R ℚ_[p] r • x :=
-      funext fun x ↦ (algebraMap_smul ℚ_[p] r x).symm
-    rw [h]
-    exact uniformContinuous_const_smul (algebraMap R ℚ_[p] r)
-
-/-- Scalar multiplication by `r : R` on `ℂ_[p]` agrees with scalar multiplication by
-`algebraMap R ℚ_[p] r`. -/
-theorem smul_eq_algebraMap_smul {R : Type*} [CommSemiring R] [Algebra R ℚ_[p]]
-    (r : R) (x : ℂ_[p]) : r • x = algebraMap R ℚ_[p] r • x := by
-  rw [UniformSpace.Completion.smul_def, UniformSpace.Completion.smul_def]
-  congr 1
-  funext a
-  exact (algebraMap_smul ℚ_[p] r a).symm
-
-/-- Scalar multiplication by `r : R` on `ℂ_[p]` is multiplication by
-`algebraMap ℚ_[p] ℂ_[p] (algebraMap R ℚ_[p] r)`. -/
-theorem smul_eq_algebraMap_mul {R : Type*} [CommSemiring R] [Algebra R ℚ_[p]]
-    (r : R) (x : ℂ_[p]) : r • x = algebraMap ℚ_[p] ℂ_[p] (algebraMap R ℚ_[p] r) * x := by
-  rw [smul_eq_algebraMap_smul, Algebra.smul_def]
 
 /-- An algebraic `y : PadicAlgCl p` belongs to a `ℚ_p`-subalgebra `K` of `ℂ_p` whenever every
 `g ∈ Gal(PadicAlgCl p / ℚ_p)` fixing all `ℚ_p`-integral elements of `K` also fixes `y`. -/
@@ -102,9 +78,11 @@ theorem exists_eventually_mul_mem_of_forall_fixed (hmono : Monotone B)
       B i := by
   have : IsDomain R := (IsFractionRing.injective R ℚ_[p]).isDomain
   have : Nonempty ι := (hR 0).elim fun i _ ↦ ⟨i⟩
-  have : UniformContinuousConstSMul R (PadicAlgCl p) := uniformContinuousConstSMul_padicAlgCl R
-  have : IsScalarTower R ℚ_[p] ℂ_[p] :=
-    IsScalarTower.of_algebraMap_smul fun r x ↦ (smul_eq_algebraMap_smul r x).symm
+  have : UniformContinuousConstSMul R (PadicAlgCl p) := ⟨fun r ↦ by
+    have h : (fun x : PadicAlgCl p ↦ r • x) = fun x ↦ algebraMap R ℚ_[p] r • x :=
+      funext fun x ↦ (algebraMap_smul ℚ_[p] r x).symm
+    rw [h]
+    exact uniformContinuous_const_smul (algebraMap R ℚ_[p] r)⟩
   let S : Subring ℂ_[p] := ⨆ i, B i
   have hRS (r : R) : algebraMap ℚ_[p] ℂ_[p] (algebraMap R ℚ_[p] r) ∈ S :=
     (hR r).elim fun i hi ↦ le_iSup B i hi
@@ -122,7 +100,8 @@ theorem exists_eventually_mul_mem_of_forall_fixed (hmono : Monotone B)
       (fun _ _ _ _ ↦ S.add_mem) (fun _ _ _ _ ↦ S.mul_mem) hay_adj
   have hmem_union :
       algebraMap ℚ_[p] ℂ_[p] (algebraMap R ℚ_[p] a) * (y : ℂ_[p]) ∈ ⋃ i, (B i : Set ℂ_[p]) := by
-    rw [← Subring.coe_iSup_of_directed hmono.directed_le, ← smul_eq_algebraMap_mul a (y : ℂ_[p]),
+    rw [← Subring.coe_iSup_of_directed hmono.directed_le,
+      ← IsScalarTower.algebraMap_apply R ℚ_[p] ℂ_[p], ← Algebra.smul_def,
       ← Submonoid.smul_def (⟨a, ha⟩ : nonZeroDivisors R)]
     exact hay_S
   obtain ⟨i₀, hi₀⟩ := Set.mem_iUnion.mp hmem_union
