@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Inducing
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 
 /-!
@@ -30,8 +31,13 @@ normal topology of `𝓓'_Γ(M)` is the coarsest topology making all these readi
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.chartReadingCLM`): a net converges in `𝓓'_Γ(M)`
 exactly when its readings converge in the normal topologies of the charts
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.tendsto_nhds_iff`). This is how Hörmander
-transfers `𝓓'_Γ` to manifolds. It makes `𝓓'_Γ(M)` a Hausdorff topological group, since a scalar
-distribution is determined by its readings.
+transfers `𝓓'_Γ` to manifolds. It makes `𝓓'_Γ(M)` a topological group on which multiplication by
+each real scalar is continuous, Hausdorff since a scalar distribution is determined by its
+readings. The readings also determine the topology of uniform convergence on bounded sets of the
+continuous linear maps into `𝓓'_Γ(M)`: a family of such maps is continuous exactly when its
+compositions with all the readings are
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_clm_iff`). This is how
+hypocontinuity of a bilinear operation on manifolds is read off its Euclidean version.
 
 Continuity into `𝓓'_Γ(M)` is local: a map into `𝓓'_Γ(M)` is continuous as soon as, near each
 point of each chart target, the restrictions of its readings are continuous
@@ -58,6 +64,10 @@ result is a Euclidean operation applied to readings of the arguments.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleDistribution.ScalarWaveFrontSpace.tendsto_nhds_iff`: continuity and convergence
   are read in the charts.
+* `TauCeti.BundleDistribution.ScalarWaveFrontSpace.isInducing_chartReadingCLM`,
+  `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_clm_iff`: the readings induce the
+  normal topology, and continuity into the continuous linear maps with values in `𝓓'_Γ(M)` is read
+  in the charts.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_of_forall_exists_restrictCLM`:
   continuity into `𝓓'_Γ(M)` is local in the charts.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.inclusionCLM`: the inclusion
@@ -318,6 +328,24 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → ScalarWaveFron
 
 instance : IsTopologicalAddGroup (ScalarWaveFrontSpace Γ) :=
   isTopologicalAddGroup_induced (LinearMap.pi fun α : M ↦ chartReadingₗ (Γ := Γ) α)
+
+instance : ContinuousConstSMul ℝ (ScalarWaveFrontSpace Γ) where
+  continuous_const_smul c := continuous_iff.2 fun α ↦
+    ((chartReadingCLM α).continuous.const_smul c).congr fun u ↦ (map_smul _ c u).symm
+
+/-- The readings in all the preferred charts together induce the normal topology of `𝓓'_Γ(M)`. -/
+theorem isInducing_chartReadingCLM :
+    Topology.IsInducing fun (u : ScalarWaveFrontSpace Γ) α ↦ chartReadingCLM α u :=
+  ⟨rfl⟩
+
+/-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M)`**, for the topology of
+uniform convergence on bounded sets, is continuity of their compositions with the readings in all
+the preferred charts, into the continuous linear maps with values in the Euclidean spaces
+`𝓓'_{Γ_α}` of the chart targets. -/
+theorem continuous_clm_iff {D X : Type*} [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
+    [TopologicalSpace X] {Φ : X → D →L[ℝ] ScalarWaveFrontSpace Γ} :
+    Continuous Φ ↔ ∀ α, Continuous fun x ↦ (chartReadingCLM α).comp (Φ x) :=
+  ContinuousLinearMap.continuous_iff_forall_continuous_comp isInducing_chartReadingCLM
 
 /-- A scalar distribution is determined by its readings in the preferred charts, so `𝓓'_Γ(M)` is
 Hausdorff. -/
