@@ -133,14 +133,12 @@ theorem stalkIdeal_mul (I J : X.IdealSheafData) (x : X) :
     (I * J).stalkIdeal x = I.stalkIdeal x * J.stalkIdeal x := by
   simp [stalkIdeal, Ideal.map_mul]
 
-/-- Taking stalk ideals preserves finite sums. -/
+/-- Taking stalk ideals preserves arbitrary sums. -/
 @[simp]
-theorem stalkIdeal_biSup {ι : Type*} (s : Finset ι) (I : ι → X.IdealSheafData) (x : X) :
-    (⨆ i ∈ s, I i).stalkIdeal x = ⨆ i ∈ s, (I i).stalkIdeal x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s _ ih => rw [Finset.iSup_insert, Finset.iSup_insert, stalkIdeal_sup, ih]
+theorem stalkIdeal_iSup {ι : Sort*} (I : ι → X.IdealSheafData) (x : X) :
+    (⨆ i, I i).stalkIdeal x = ⨆ i, (I i).stalkIdeal x := by
+  rw [← iSup_plift_down I, ← iSup_plift_down (fun i ↦ (I i).stalkIdeal x)]
+  simp only [stalkIdeal, ideal_iSup, iSup_apply, Ideal.map_iSup]
 
 /-- Taking stalk ideals preserves finite products. -/
 @[simp]
@@ -344,6 +342,11 @@ theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :
     x ∈ I.support ↔ I.stalkIdeal x ≠ ⊤ := by
   rw [← I.one_le_stalkOrder_iff x, Order.one_le_iff_ne_zero, stalkOrder]
   exact not_congr (Ideal.localOrder_eq_zero_iff _)
+
+/-- Away from the support of an ideal sheaf, its stalk ideal is the unit ideal. -/
+theorem stalkIdeal_eq_top_of_notMem_support (I : X.IdealSheafData) {x : X} (hx : x ∉ I.support) :
+    I.stalkIdeal x = ⊤ :=
+  not_ne_iff.mp (mt (I.mem_support_iff_stalkIdeal_ne_top x).mpr hx)
 
 /-- Stalk order zero means that the point is outside the support. -/
 @[simp]
