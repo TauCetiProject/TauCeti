@@ -18,7 +18,7 @@ with coefficients in `M`.
 This file packages that comparison at the simplicial-module, chain-complex, and homology levels,
 and records its naturality both in the coefficient module and in the space. The relative analogue
 for topological pairs is in `TauCeti.AlgebraicTopology.Singular.Twisted.Relative` and
-`TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality`.
+`TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality`.
 
 ## Main declarations
 
@@ -66,36 +66,16 @@ def twistedChainsConstantIso (M : ModuleCat.{max v w} R) :
           (fun σ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) σ)
         inv := Sigma.desc (fun σ : (TopCat.toSSet.obj X).obj n ↦
           ιTwistedChains ((constantFunctor X).obj M) σ)
-        hom_inv_id := twistedChains_hom_ext _ fun σ ↦
-          ((Category.assoc _ _ _).symm.trans
-            ((congrArg (· ≫ _) (ιTwistedChains_twistedChainsDesc _ _ σ)).trans
-              (Sigma.ι_comp_desc _ σ))).trans (Category.comp_id _).symm
-        inv_hom_id := Sigma.hom_ext _ _ fun σ ↦
-          ((Category.assoc _ _ _).symm.trans
-            ((congrArg (· ≫ _) (Sigma.ι_comp_desc _ σ)).trans
-              (ιTwistedChains_twistedChainsDesc _ _ σ))).trans (Category.comp_id _).symm })
+        hom_inv_id := twistedChains_hom_ext _ fun σ ↦ by
+          rw [← Category.assoc]
+          erw [ιTwistedChains_twistedChainsDesc, Sigma.ι_comp_desc, Category.comp_id]
+        inv_hom_id := Sigma.hom_ext _ _ fun σ ↦ by
+          erw [← Category.assoc, Sigma.ι_comp_desc, ιTwistedChains_twistedChainsDesc,
+            Category.comp_id] })
     (fun {m n} α ↦ twistedChains_hom_ext _ fun σ ↦ by
       dsimp only [Functor.comp_obj, Functor.comp_map, sigmaConst_obj_obj, sigmaConst_obj_map]
-      have hl :
-          ιTwistedChains ((constantFunctor X).obj M) σ ≫
-            ((twistedChains ((constantFunctor X).obj M)).map α ≫
-              twistedChainsDesc ((constantFunctor X).obj M)
-                (fun τ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) τ)) =
-            Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) ((TopCat.toSSet.obj X).map α σ) :=
-        ((ιTwistedChains_map_assoc _ α σ _).trans (Category.id_comp _)).trans
-          (ιTwistedChains_twistedChainsDesc _ _ _)
-      have hr :
-          ιTwistedChains ((constantFunctor X).obj M) σ ≫
-            (twistedChainsDesc ((constantFunctor X).obj M)
-                (fun τ : (TopCat.toSSet.obj X).obj m ↦ Sigma.ι (fun _ ↦ M) τ) ≫
-              Sigma.map' ((TopCat.toSSet.obj X).map α) (fun _ ↦ 𝟙 M)) =
-            Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) ((TopCat.toSSet.obj X).map α σ) :=
-        ((Category.assoc _ _ _).symm.trans
-          (congrArg (· ≫ _) (ιTwistedChains_twistedChainsDesc _ _ σ))).trans
-          ((Sigma.ι_comp_map' (f := fun _ : (TopCat.toSSet.obj X).obj n ↦ M)
-            (g := fun _ : (TopCat.toSSet.obj X).obj m ↦ M)
-            ((TopCat.toSSet.obj X).map α) (fun _ ↦ 𝟙 M) σ).trans (Category.id_comp _))
-      exact hl.trans hr.symm)
+      erw [ιTwistedChains_map_assoc, Category.id_comp, ιTwistedChains_twistedChainsDesc,
+        ← Category.assoc, ιTwistedChains_twistedChainsDesc, Sigma.ι_comp_map', Category.id_comp])
 
 variable (X) in
 /-- In each degree, the comparison of twisted chains with ordinary singular chains carries the
@@ -188,16 +168,34 @@ lemma twistedChainComplexConstantIso_hom_naturality {M N : ModuleCat.{max v w} R
     twistedChainComplexCoefficientMap ((constantFunctor X).map φ) ≫
         (twistedChainComplexConstantIso X N).hom =
       (twistedChainComplexConstantIso X M).hom ≫
-        ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).map φ).app X :=
-  (twistedChainComplexIsoAlternatingFaceMapComplex_hom_naturality_assoc
-      ((constantFunctor X).map φ)
-      ((AlgebraicTopology.alternatingFaceMapComplex _).map
-        (twistedChainsConstantIso X N).hom)).trans
-    ((congrArg ((twistedChainComplexIsoAlternatingFaceMapComplex
-          ((constantFunctor X).obj M)).hom ≫ ·)
-        ((CommSq.mk (twistedChainsConstantIso_hom_naturality X φ)).map
-          (AlgebraicTopology.alternatingFaceMapComplex _)).w).trans
-      (Category.assoc _ _ _).symm)
+        ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).map φ).app X := by
+  change twistedChainComplexCoefficientMap ((constantFunctor X).map φ) ≫
+      ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj N)).hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex _).map
+          (twistedChainsConstantIso X N).hom) =
+    ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex _).map
+          (twistedChainsConstantIso X M).hom) ≫
+      (AlgebraicTopology.alternatingFaceMapComplex _).map
+        (Functor.whiskerLeft (TopCat.toSSet.obj X) ((sigmaConst.{v}).map φ))
+  calc twistedChainComplexCoefficientMap ((constantFunctor X).map φ) ≫
+        ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj N)).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map (twistedChainsConstantIso X N).hom)
+      = (twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (twistedChainsCoefficientMap ((constantFunctor X).map φ) ≫
+              (twistedChainsConstantIso X N).hom) := by
+        rw [twistedChainComplexIsoAlternatingFaceMapComplex_hom_naturality_assoc, Functor.map_comp]
+    _ = (twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            ((twistedChainsConstantIso X M).hom ≫
+              Functor.whiskerLeft (TopCat.toSSet.obj X) ((sigmaConst.{v}).map φ)) := by
+        rw [twistedChainsConstantIso_hom_naturality]
+    _ = ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map (twistedChainsConstantIso X M).hom) ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (Functor.whiskerLeft (TopCat.toSSet.obj X) ((sigmaConst.{v}).map φ)) := by
+        simp only [Functor.map_comp, Category.assoc]
 
 variable (X) in
 /-- For a constant local coefficient system, twisted homology is ordinary singular homology. -/
@@ -280,24 +278,44 @@ lemma twistedChainComplexConstantIso_hom_space_naturality :
         (twistedChainComplexConstantIso Y M).hom =
       twistedChainComplexCoefficientMap (pullbackConstantIso f.hom M).hom ≫
         (twistedChainComplexConstantIso X M).hom ≫
-          ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).obj M).map f :=
-  (twistedChainComplexIsoAlternatingFaceMapComplex_hom_space_naturality_assoc f
-      ((constantFunctor Y).obj M)
-      ((AlgebraicTopology.alternatingFaceMapComplex _).map
-        (twistedChainsConstantIso Y M).hom)).trans
-    ((congrArg ((twistedChainComplexIsoAlternatingFaceMapComplex
-          ((pullback f.hom).obj ((constantFunctor Y).obj M))).hom ≫ ·)
-        (((AlgebraicTopology.alternatingFaceMapComplex _).map_comp _ _).symm.trans
-          ((congrArg (fun φ ↦ (AlgebraicTopology.alternatingFaceMapComplex _).map φ)
-              (twistedChainsConstantIso_hom_space_naturality f M)).trans
-            (by rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]; rfl)))).trans
-      ((Category.assoc _ _ _).symm.trans
-        ((congrArg (· ≫ _)
-            (twistedChainComplexIsoAlternatingFaceMapComplex_hom_naturality
-              (pullbackConstantIso f.hom M).hom).symm).trans
-          ((Category.assoc _ _ _).trans
-            (congrArg (twistedChainComplexCoefficientMap (pullbackConstantIso f.hom M).hom ≫ ·)
-              (Category.assoc _ _ _).symm)))))
+          ((AlgebraicTopology.singularChainComplexFunctor
+            (ModuleCat.{max v w} R)).obj M).map f := by
+  change twistedChainComplexMap f ((constantFunctor Y).obj M) ≫
+      ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor Y).obj M)).hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex _).map
+          (twistedChainsConstantIso Y M).hom) =
+    twistedChainComplexCoefficientMap (pullbackConstantIso f.hom M).hom ≫
+      ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex _).map
+          (twistedChainsConstantIso X M).hom) ≫
+      (AlgebraicTopology.alternatingFaceMapComplex _).map
+        (Functor.whiskerRight (TopCat.toSSet.map f) ((sigmaConst.{v}).obj M))
+  calc twistedChainComplexMap f ((constantFunctor Y).obj M) ≫
+        ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor Y).obj M)).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (twistedChainsConstantIso Y M).hom)
+      = (twistedChainComplexIsoAlternatingFaceMapComplex
+          ((pullback f.hom).obj ((constantFunctor Y).obj M))).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (twistedChainsMap f ((constantFunctor Y).obj M) ≫
+              (twistedChainsConstantIso Y M).hom) := by
+        rw [twistedChainComplexIsoAlternatingFaceMapComplex_hom_space_naturality_assoc,
+          Functor.map_comp]
+    _ = (twistedChainComplexIsoAlternatingFaceMapComplex
+          ((pullback f.hom).obj ((constantFunctor Y).obj M))).hom ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (twistedChainsCoefficientMap (pullbackConstantIso f.hom M).hom ≫
+              (twistedChainsConstantIso X M).hom ≫
+                Functor.whiskerRight (TopCat.toSSet.map f) ((sigmaConst.{v}).obj M)) := by
+        rw [twistedChainsConstantIso_hom_space_naturality]
+    _ = twistedChainComplexCoefficientMap (pullbackConstantIso f.hom M).hom ≫
+          ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj M)).hom ≫
+            (AlgebraicTopology.alternatingFaceMapComplex _).map
+              (twistedChainsConstantIso X M).hom) ≫
+          (AlgebraicTopology.alternatingFaceMapComplex _).map
+            (Functor.whiskerRight (TopCat.toSSet.map f) ((sigmaConst.{v}).obj M)) := by
+        simp only [Functor.map_comp,
+          ← twistedChainComplexIsoAlternatingFaceMapComplex_hom_naturality_assoc, Category.assoc]
 
 /-- The homology form of `twistedChainsConstantIso_hom_space_naturality`. -/
 lemma twistedHomologyConstantIso_hom_space_naturality (k : ℕ) :

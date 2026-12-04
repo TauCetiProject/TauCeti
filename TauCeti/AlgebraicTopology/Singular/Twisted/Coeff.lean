@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
-import Mathlib.Algebra.Category.ModuleCat.Products
 
 /-!
 # Simplex coefficients and support of twisted singular chains

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coeff
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
