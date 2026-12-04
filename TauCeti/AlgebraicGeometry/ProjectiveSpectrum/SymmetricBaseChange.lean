@@ -141,6 +141,13 @@ theorem toSpecCoeff_homogeneousSubmodule :
     toSpecCoeff (homogeneousSubmodule R M) = projToSpec R M := by
   rw [toSpecCoeff_def, projToSpec_def]
 
+/-- The structure morphism of the projective spectrum of a symmetric algebra is its
+coefficient projection. -/
+theorem over_eq_toSpecCoeff_homogeneousSubmodule :
+    Proj (homogeneousSubmodule R M) ↘ Spec (.of R) =
+      toSpecCoeff (homogeneousSubmodule R M) :=
+  (over_eq_projToSpec R M).trans (toSpecCoeff_homogeneousSubmodule R M).symm
+
 /-- The projective space `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along
 `Spec S ⟶ Spec R`: the square formed by the coefficient projection and the structure morphisms
 `TauCeti.SymmetricAlgebra.projToSpec` is cartesian. -/

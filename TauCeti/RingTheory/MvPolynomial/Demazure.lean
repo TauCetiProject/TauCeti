@@ -1,0 +1,309 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
+public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Polynomial Demazure operators
+
+For distinct variable indices `i` and `j`, `demazure R h` is the exact polynomial quotient
+`(f - rename (Equiv.swap i j) f) / (X i - X j)`. The construction transports
+`SymmetricAlgebra.dividedDifference` along `SymmetricAlgebra.equivMvPolynomial`. It works over
+any commutative ring, including rings with zero divisors, and any variable type, because
+differences of distinct variables are regular.
+
+The twisted Leibniz rule, square-zero relation, dot relations, commutation for disjoint pairs,
+and braid relation supply the operators in the polynomial action of the nilHecke algebra.
+For variables indexed by `Fin (n + 1)`, the adjacent operator is obtained by taking
+`i = r.castSucc` and `j = r.succ` for `r : Fin n`.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.2, for the polynomial divided differences and nilHecke relations.
+-/
+
+public section
+
+namespace TauCeti
+
+open MvPolynomial
+
+variable (R : Type*) [CommRing R] {σ : Type*} [DecidableEq σ]
+  {i j : σ}
+
+/-- The polynomial Demazure operator for an ordered pair of distinct variables, obtained from
+`SymmetricAlgebra.dividedDifference` by the polynomial presentation of the symmetric algebra. -/
+noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R :=
+  (SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))).toLinearEquiv.conj
+    (SymmetricAlgebra.dividedDifference (Finsupp.lmapDomain R R (Equiv.swap i j))
+      (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
+      (Finsupp.sub_lmapDomain_swap_mem_span · i j)
+      ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left)
+
+variable {R}
+
+/-- The defining identity of the polynomial Demazure operator. -/
+theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
+    (X i - X j) * demazure R h f = f - rename (Equiv.swap i j) f := by
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))
+  have hσ : (SymmetricAlgebra.map R (Finsupp.lmapDomain R R (Equiv.swap i j))).comp
+      e.symm.toAlgHom = e.symm.toAlgHom.comp (rename (Equiv.swap i j)) := by
+    ext l
+    simp [e, Finsupp.lmapDomain_apply]
+  have key := congrArg e (SymmetricAlgebra.ι_mul_dividedDifference
+    (σ := Finsupp.lmapDomain R R (Equiv.swap i j))
+    (ℓ := Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
+    (hσ := (Finsupp.sub_lmapDomain_swap_mem_span · i j))
+    (hℓ := ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left) (e.symm f))
+  have he := AlgHom.congr_fun hσ f
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at he
+  rw [he] at key
+  simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply,
+    AlgEquiv.apply_symm_apply, AlgEquiv.coe_symm_toLinearEquiv, demazure,
+    LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply, e] using key
+
+/-- A polynomial is the divided difference exactly when it satisfies the defining identity. -/
+theorem demazure_eq_iff (h : i ≠ j) {f g : MvPolynomial σ R} :
+    demazure R h f = g ↔ (X i - X j) * g = f - rename (Equiv.swap i j) f := by
+  rw [← X_sub_X_mul_demazure h]
+  exact ⟨fun he ↦ by rw [he], fun he ↦
+    (isRegular_X_sub_X (R := R) h).left he.symm⟩
+
+/-- The divided difference vanishes precisely on the polynomials fixed by the transposition. -/
+@[simp]
+theorem demazure_eq_zero_iff (h : i ≠ j) {f : MvPolynomial σ R} :
+    demazure R h f = 0 ↔ rename (Equiv.swap i j) f = f := by
+  rw [demazure_eq_iff, mul_zero, eq_comm, sub_eq_zero, eq_comm]
+
+/-- Constants have zero divided difference. -/
+@[simp]
+theorem demazure_C (h : i ≠ j) (r : R) : demazure R h (C r) = 0 := by
+  simp [demazure_eq_zero_iff]
+
+/-- The unit polynomial has zero divided difference. -/
+@[simp]
+theorem demazure_one (h : i ≠ j) : demazure R h 1 = 0 := by
+  simp [demazure_eq_zero_iff]
+
+/-- The divided difference of the first variable is one. -/
+@[simp]
+theorem demazure_X_left (h : i ≠ j) : demazure R h (X i) = 1 := by
+  simp [demazure_eq_iff]
+
+/-- The divided difference of the second variable is minus one. -/
+@[simp]
+theorem demazure_X_right (h : i ≠ j) : demazure R h (X j) = -1 := by
+  rw [demazure_eq_iff]
+  simp
+
+/-- A variable outside the transposed pair has zero divided difference. -/
+@[simp]
+theorem demazure_X_of_ne (h : i ≠ j) {l : σ} (hi : l ≠ i) (hj : l ≠ j) :
+    demazure R h (X l) = 0 := by
+  simp [demazure_eq_zero_iff, Equiv.swap_apply_of_ne_of_ne hi hj]
+
+/-- The twisted Leibniz rule for polynomial divided differences. -/
+theorem demazure_mul (h : i ≠ j) (f g : MvPolynomial σ R) :
+    demazure R h (f * g) = demazure R h f * g +
+      rename (Equiv.swap i j) f * demazure R h g := by
+  rw [demazure_eq_iff, mul_add, ← mul_assoc, X_sub_X_mul_demazure, mul_left_comm,
+    X_sub_X_mul_demazure, map_mul]
+  ring
+
+/-- Invariant factors pass through a divided difference. -/
+theorem demazure_mul_of_rename_eq (h : i ≠ j) {f : MvPolynomial σ R}
+    (hf : rename (Equiv.swap i j) f = f) (g : MvPolynomial σ R) :
+    demazure R h (f * g) = f * demazure R h g := by
+  rw [demazure_mul, (demazure_eq_zero_iff h).2 hf, zero_mul, zero_add, hf]
+
+/-- The output of a divided difference is fixed by its transposition. -/
+@[simp]
+theorem rename_swap_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
+    rename (Equiv.swap i j) (demazure R h f) = demazure R h f := by
+  have key := congrArg (rename (Equiv.swap i j)) (X_sub_X_mul_demazure h f)
+  simp only [map_mul, map_sub, rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right,
+    rename_leftInverse (Equiv.swap_apply_self i j) f] at key
+  apply (isRegular_X_sub_X (R := R) h).left
+  dsimp only
+  rw [X_sub_X_mul_demazure]
+  linear_combination -key
+
+/-- Polynomial divided differences square to zero. -/
+@[simp]
+theorem demazure_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure R h (demazure R h f) = 0 := by
+  simp [demazure_eq_zero_iff]
+
+/-- Square-zero as an identity of linear endomorphisms. -/
+@[simp]
+theorem demazure_sq (h : i ≠ j) : (demazure R h) ^ 2 = 0 := by
+  apply LinearMap.ext
+  intro f
+  simp [pow_two]
+
+/-- The first dot relation. -/
+theorem demazure_X_left_mul (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure R h (X i * f) = f + X j * demazure R h f := by
+  simp [demazure_mul]
+
+/-- The second dot relation. -/
+theorem demazure_X_right_mul (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure R h (X j * f) = X i * demazure R h f - f := by
+  simp [demazure_mul]
+  ring
+
+/-- Multiplication by any other variable commutes with the divided difference. -/
+theorem demazure_X_mul_of_ne (h : i ≠ j) {l : σ} (hi : l ≠ i) (hj : l ≠ j)
+    (f : MvPolynomial σ R) : demazure R h (X l * f) = X l * demazure R h f := by
+  simp [demazure_mul, demazure_X_of_ne h hi hj, Equiv.swap_apply_of_ne_of_ne hi hj]
+
+/-- Renaming variables transports a divided difference to the renamed ordered pair. -/
+theorem rename_demazure (h : i ≠ j) (w : Equiv.Perm σ) (f : MvPolynomial σ R) :
+    rename w (demazure R h f) =
+      demazure R (w.injective.ne h) (rename w f) := by
+  symm
+  apply (demazure_eq_iff (w.injective.ne h)).2
+  have key := congrArg (rename w) (X_sub_X_mul_demazure h f)
+  simpa only [map_mul, map_sub, rename_X, rename_rename, ← w.injective.swap_comp] using key
+
+/-- Reversing the ordered pair negates the divided difference. -/
+theorem demazure_reverse (h : i ≠ j) : demazure R h.symm = -demazure R h := by
+  apply LinearMap.ext
+  intro f
+  rw [LinearMap.neg_apply, demazure_eq_iff]
+  rw [Equiv.swap_comm j i]
+  linear_combination X_sub_X_mul_demazure h f
+
+/-- Divided differences for disjoint pairs commute. -/
+theorem demazure_comm {k l : σ} (h : i ≠ j) (hkl : k ≠ l)
+    (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k) (hjl : j ≠ l) :
+    Commute (demazure R h) (demazure R hkl) := by
+  apply LinearMap.ext
+  intro f
+  simp only [mul_apply_eq_comp]
+  apply (isRegular_X_sub_X (R := R) hkl).left
+  dsimp only
+  have he := congrArg (demazure R h) (X_sub_X_mul_demazure hkl f)
+  have hr := rename_demazure h (Equiv.swap k l) f
+  simp only [Equiv.swap_apply_of_ne_of_ne hik hil,
+    Equiv.swap_apply_of_ne_of_ne hjk hjl] at hr
+  simp only [map_sub, demazure_mul, demazure_X_of_ne h hik.symm hjk.symm,
+    demazure_X_of_ne h hil.symm hjl.symm, sub_self, zero_mul, zero_add, map_sub,
+    rename_X, Equiv.swap_apply_of_ne_of_ne hik.symm hjk.symm,
+    Equiv.swap_apply_of_ne_of_ne hil.symm hjl.symm] at he
+  rw [X_sub_X_mul_demazure, hr]
+  exact he
+
+/-- Clearing the remaining difference in two overlapping divided differences. -/
+private theorem X_sub_X_mul_demazure_demazure {k : σ} (hij : i ≠ j) (hjk : j ≠ k)
+    (hik : i ≠ k) (f : MvPolynomial σ R) :
+    (X i - X k) * demazure R hjk (demazure R hij f) =
+      demazure R hjk f - demazure R hjk (rename (Equiv.swap i j) f) + demazure R hij f := by
+  have he := congrArg (demazure R hjk) (X_sub_X_mul_demazure hij f)
+  simp only [demazure_mul, map_sub, demazure_X_of_ne hjk hij hik, demazure_X_left,
+    zero_sub, neg_one_mul, rename_X, Equiv.swap_apply_of_ne_of_ne hij hik,
+    Equiv.swap_apply_left] at he
+  linear_combination he
+
+/-- Multiplying a threefold divided difference by the Vandermonde product gives the
+alternating sum over the six permutations of the three variables. -/
+theorem vandermonde_mul_demazure_triple {k : σ} (hij : i ≠ j) (hjk : j ≠ k)
+    (hik : i ≠ k) (f : MvPolynomial σ R) :
+    (X i - X j) * (X i - X k) * (X j - X k) *
+        demazure R hij (demazure R hjk (demazure R hij f)) =
+      f - rename (Equiv.swap i j) f - rename (Equiv.swap j k) f +
+        rename (Equiv.swap i j) (rename (Equiv.swap j k) f) +
+        rename (Equiv.swap j k) (rename (Equiv.swap i j) f) -
+        rename (Equiv.swap i j) (rename (Equiv.swap j k) (rename (Equiv.swap i j) f)) := by
+  -- Apply the Leibniz rule twice, then clear the three variable differences.
+  have ha := X_sub_X_mul_demazure_demazure hij hjk hik f
+  have hb := congrArg (demazure R hij) ha
+  simp only [map_add, map_sub, demazure_mul, demazure_X_left,
+    demazure_X_of_ne hij hik.symm hjk.symm, sub_zero, one_mul, rename_X,
+    Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hik.symm hjk.symm,
+    demazure_demazure] at hb
+  have hc := X_sub_X_mul_demazure hij (demazure R hjk f)
+  have hd := X_sub_X_mul_demazure hij (demazure R hjk (rename (Equiv.swap i j) f))
+  have he := X_sub_X_mul_demazure hjk f
+  have hf := X_sub_X_mul_demazure hjk (rename (Equiv.swap i j) f)
+  have hg := congrArg (rename (Equiv.swap i j)) he
+  have hh := congrArg (rename (Equiv.swap i j)) hf
+  simp only [map_mul, map_sub, rename_X, Equiv.swap_apply_right,
+    Equiv.swap_apply_of_ne_of_ne hik.symm hjk.symm] at hg hh
+  rw [rename_leftInverse (Equiv.swap_apply_self i j)] at hh
+  linear_combination (X i - X j) * (X i - X k) * hb -
+    (X i - X j) * ha + (X i - X k) * hc - (X i - X k) * hd +
+    he - hf - hg + hh - X_sub_X_mul_demazure hij f
+
+/-- Divided differences on three distinct variables satisfy the braid relation. -/
+theorem demazure_braid {k : σ} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :
+    demazure R hij * demazure R hjk * demazure R hij =
+      demazure R hjk * demazure R hij * demazure R hjk := by
+  apply LinearMap.ext
+  intro f
+  simp only [mul_apply_eq_comp]
+  apply (isRegular_X_sub_X (R := R) hij).left
+  apply (isRegular_X_sub_X (R := R) hik).left
+  apply (isRegular_X_sub_X (R := R) hjk).left
+  dsimp only
+  -- Both reduced expressions have the same alternating numerator.
+  have ha := vandermonde_mul_demazure_triple hij hjk hik f
+  have hb := vandermonde_mul_demazure_triple hjk.symm hij.symm hik.symm f
+  simp only [demazure_reverse hjk, demazure_reverse hij, LinearMap.neg_apply, map_neg,
+    Equiv.swap_comm k j, Equiv.swap_comm j i] at hb
+  have hs : rename (Equiv.swap i j) (rename (Equiv.swap j k) (rename (Equiv.swap i j) f)) =
+      rename (Equiv.swap j k) (rename (Equiv.swap i j) (rename (Equiv.swap j k) f)) := by
+    have hw : Equiv.swap i j * Equiv.swap j k * Equiv.swap i j =
+        Equiv.swap j k * Equiv.swap i j * Equiv.swap j k := by
+      calc
+        _ = Equiv.swap i k := by
+          rw [Equiv.swap_comm i j, Equiv.swap_comm j k]
+          exact Equiv.swap_mul_swap_mul_swap hjk.symm hik.symm
+        _ = _ := by rw [Equiv.swap_mul_swap_mul_swap hij hik, Equiv.swap_comm k i]
+    simpa only [Equiv.Perm.coe_mul, Function.comp_def, rename_rename] using
+      congrArg (fun w : Equiv.Perm σ ↦ rename w f) hw
+  rw [hs] at ha
+  linear_combination ha - hb
+
+variable (R) in
+/-- The divided difference as a linear endomorphism over the symmetric polynomials. -/
+noncomputable def demazureSymmetric (h : i ≠ j) :
+    MvPolynomial σ R →ₗ[symmetricSubalgebra σ R] MvPolynomial σ R where
+  toFun := demazure R h
+  map_add' := map_add _
+  map_smul' a f := by
+    simp only [Subalgebra.smul_def, RingHom.id_apply]
+    exact demazure_mul_of_rename_eq h (a.property (Equiv.swap i j)) f
+
+/-- Forgetting symmetric-polynomial linearity gives the original divided difference. -/
+@[simp]
+theorem demazureSymmetric_apply (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazureSymmetric R h f = demazure R h f := (rfl)
+
+/-- Dividing the square of the first variable gives the sum of the transposed variables. -/
+@[simp]
+theorem demazure_X_left_sq (h : i ≠ j) : demazure R h (X i ^ 2) = X i + X j := by
+  simp [pow_two, demazure_mul]
+
+/-- The product of the two transposed variables has zero divided difference. -/
+@[simp]
+theorem demazure_X_left_mul_X_right (h : i ≠ j) : demazure R h (X i * X j) = 0 := by
+  simp [demazure_mul]
+
+/-- The longest divided difference on three variables sends `X i ^ 2 * X j` to one. -/
+theorem demazure_triple_X_sq_mul_X {k : σ} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :
+    demazure R hij (demazure R hjk (demazure R hij (X i ^ 2 * X j))) = 1 := by
+  simp [demazure_mul, demazure_X_of_ne hij hik.symm hjk.symm,
+    demazure_X_of_ne hjk hij hik, Equiv.swap_apply_of_ne_of_ne hij hik, pow_two]
+
+end TauCeti

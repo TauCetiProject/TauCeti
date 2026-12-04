@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.OffDiagonal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Off-diagonal Marcinkiewicz interpolation with an infinite target exponent
@@ -124,9 +125,8 @@ theorem meas_ofReal_lt_le_setLIntegral_rpow_of_ae_le (hv : AEMeasurable v μ) (h
     rw [measure_eq_zero_iff_ae_notMem]
     filter_upwards [hsmall] with y hy using not_lt.2 hy
   have hS₀ : ∫⁻ x, ‖S.indicator v x‖ₑ ^ p₀ ∂μ = ∫⁻ x in S, ‖v x‖ₑ ^ p₀ ∂μ := by
-    rw [← lintegral_indicator₀ hS]
-    refine lintegral_congr fun x => ?_
-    by_cases hx : x ∈ S <;> simp [hx, ENNReal.zero_rpow_of_pos hp₀]
+    simp_rw [eNorm_indicator_rpow S v hp₀]
+    exact lintegral_indicator₀ hS _
   calc ν {y | ENNReal.ofReal t < T v y}
       ≤ ν ({y | ENNReal.ofReal (d * t) < T (S.indicator v) y} ∪
           {y | ENNReal.ofReal (e * t) < T (Sᶜ.indicator v) y}) :=

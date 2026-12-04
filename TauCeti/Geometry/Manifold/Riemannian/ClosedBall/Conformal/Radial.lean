@@ -20,7 +20,7 @@ Euclidean metric `g` (`TauCeti.closedBallEuclideanMetric`), and for an analytic 
 `II^ĝ = e^{φ(1)} (1 + 2φ′(1)) h = b′(1) h`
 
 (`TauCeti.boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_sq`,
-`TauCeti.deriv_mul_exp_comp_sq_one`), where `h` is the induced metric of `g`. So for `n ≥ 1` the
+`TauCeti.deriv_mul_exp_comp_sq`), where `h` is the induced metric of `g`. So for `n ≥ 1` the
 sphere is strictly convex for `ĝ` exactly when `b′(1) > 0`
 (`TauCeti.isStrictlyConvexAt_closedBall_rescale_exp_two_mul_comp_norm_sq_iff`,
 `TauCeti.isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_comp_norm_sq_iff`), strictly
@@ -94,7 +94,7 @@ theorem isStrictlyConvexAt_closedBall_rescale_exp_two_mul_comp_norm_sq_iff [NeZe
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         IsContMDiffRiemannianBundle.of_le (n := ω) le_top;
       IsStrictlyConvexAt q) ↔ 0 < deriv (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) 1 := by
-  rw [deriv_mul_exp_comp_sq_one (hφ.differentiable (by simp) 1)]
+  rw [deriv_mul_exp_comp_sq (hφ.differentiable (by simp) _), one_pow, mul_one]
   -- `rw` would synthesize the Euclidean instance for the lemma instead of the rescaled one in
   -- the goal; `simp only` takes it from the goal.
   simp only [isStrictlyConvexAt_iff_of_eq_mul (fun _ ↦ boundaryInducedForm_self_pos _)
@@ -113,7 +113,7 @@ theorem isStrictlyConcaveAt_closedBall_rescale_exp_two_mul_comp_norm_sq_iff [NeZ
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         IsContMDiffRiemannianBundle.of_le (n := ω) le_top;
       IsStrictlyConcaveAt q) ↔ deriv (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) 1 < 0 := by
-  rw [deriv_mul_exp_comp_sq_one (hφ.differentiable (by simp) 1)]
+  rw [deriv_mul_exp_comp_sq (hφ.differentiable (by simp) _), one_pow, mul_one]
   simp only [isStrictlyConcaveAt_iff_of_eq_mul (fun _ ↦ boundaryInducedForm_self_pos _)
     fun u ↦ boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_sq hφ _ u u,
     ← neg_pos (a := Real.exp (φ 1) * _)]
@@ -136,7 +136,8 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
       boundarySecondFundamentalForm q u w) = 0 := by
   refine (boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_sq
     hφ q u w).trans ?_
-  rw [← deriv_mul_exp_comp_sq_one (hφ.differentiable (by simp) 1), hb, zero_mul]
+  rw [deriv_mul_exp_comp_sq (hφ.differentiable (by simp) _), one_pow, mul_one] at hb
+  rw [hb, zero_mul]
 
 /-- **The outer-boundary Herglotz test.** For `n ≥ 1`, the unit sphere is strictly convex for
 `ĝ = e^{2φ(|x|²)} g` exactly when `b′(1) > 0`, where `b(r) = r e^{φ(r²)}`. -/

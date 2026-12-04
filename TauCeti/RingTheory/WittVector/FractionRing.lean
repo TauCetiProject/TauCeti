@@ -19,6 +19,8 @@ monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal i
 
 ## Main results
 
+* `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
+  `K(p, k)` commutes with `algebraMap` from `W(k)`, acting there as the Witt vector Frobenius.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
 -/
@@ -31,6 +33,21 @@ namespace WittVector.FractionRing
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]
   [PerfectRing k p]
+
+omit [IsDomain k] in
+variable {p k} in
+/-- An iterate of the Frobenius of `K(p, k)` on the image of `x ∈ W(k)` is the image of the same
+iterate of the Witt vector Frobenius on `x`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap (m : ℕ) (x : WittVector p k) :
+    (FractionRing.frobenius p k)^[m] (algebraMap (WittVector p k) K(p, k) x) =
+      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius^[m] x) := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
+    -- The Frobenius of `K(p, k)` is the extension of `frobeniusEquiv p k` to the fraction field.
+    simp [FractionRing.frobenius]
 
 /-- In the fraction field `K(p, k)` of the Witt vectors `W(k)` of a perfect domain `k` of
 characteristic `p` (which is `W(k)[1/p]` when `k` is a field), the equation `φ(a) p ^ n = a` with
@@ -45,9 +62,8 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
     simp at ha0
   have hinj := IsFractionRing.injective (WittVector p k) K(p, k)
   have hσ (z : WittVector p k) : φ(p, k) (algebraMap (WittVector p k) K(p, k) z) =
-      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius z) := by
-    -- `φ(p, k)` is the ring map underlying the extension of `frobeniusEquiv p k` to `K(p, k)`.
-    simp [FractionRing.frobeniusRingHom, FractionRing.frobenius]
+      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius z) :=
+    iterate_frobenius_algebraMap 1 z
   have hAy : algebraMap (WittVector p k) K(p, k) y ≠ 0 := by simpa using hinj.ne hy0
   have hAFy : algebraMap (WittVector p k) K(p, k) (WittVector.frobenius y) ≠ 0 := by
     have : WittVector.frobenius y ≠ 0 := by simpa using (frobenius_bijective p k).injective.ne hy0

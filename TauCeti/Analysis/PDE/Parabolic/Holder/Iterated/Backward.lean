@@ -180,7 +180,7 @@ theorem terminalDataL_snd (hα : α ≤ 1)
     (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
     (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (terminalDataL hα A B C u).2 = u.spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ := by
+    (terminalDataL hα A B C u).2 = spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩ u := by
   simp [terminalDataL]
 
 section Coefficients
@@ -270,7 +270,7 @@ theorem initialDataL_timeReverseLIE
         (timeReverseLIE T ha hb C) (timeReverseLIE T ha hb u) =
       (-timeReverseLIE T ha hb (terminalDataL hα A B C u).1, (terminalDataL hα A B C u).2) := by
   rw [initialDataL_apply, terminalDataL_fst, terminalDataL_snd, parabolicOperatorL_timeReverseLIE,
-    spatialTrace_timeReverseLIE_left]
+    spatialTraceL_timeReverseLIE_left]
 
 /-- **Solvability of the terminal-value problem by time reversal.** With
 `R (x, s) = (x, T - s)`, the terminal-data operator `u ↦ (P_back u, u(·, b))` on `E × [a, b]` is
@@ -332,7 +332,7 @@ theorem coe_terminalDataL_inclusionOfLEL_snd (hα : α ≤ 1) {m : ℕ} (h : m �
     ⇑(terminalDataL hα (inclusionOfLEL hα h A) (inclusionOfLEL hα h B) (inclusionOfLEL hα h C)
         (inclusionOfLEL hα (Nat.add_le_add_right h 2) u)).2 =
       ⇑(terminalDataL hα A B C u).2 := by
-  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTrace_inclusionOfLEL]
+  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTraceL_inclusionOfLEL]
 
 /-! ### Time reversal of the coordinate coefficients on Euclidean space -/
 

@@ -183,6 +183,19 @@ theorem exists_norm_testSectionToBCF_le (hp : 2 < p) (hpt : p ≠ ∞) :
   rw [ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal] at h
   rwa [testSectionToBCF_apply, norm_toJetClosure]
 
+/-- **Morrey's estimate on the strip**, for `2 < p < ∞`: the test sections are bounded almost
+everywhere on the strip by a constant times the `W^{1,p}` norms of their jets. This is the
+boundedness hypothesis on the values used to bound products and compositions in `W1p F₀ F₁ p`. -/
+theorem exists_ae_norm_le_mul_norm_toW1p (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ ξ : testSection F₀ F₁, ∀ᵐ z ∂stripMeasure,
+      ‖(ξ : ℝ × ℝ → V) z‖ ≤ C * ‖toW1p F₀ F₁ p ξ‖ := by
+  obtain ⟨C, hC⟩ := exists_norm_testSectionToBCF_le (F₀ := F₀) (F₁ := F₁) hp hpt
+  refine ⟨C.toNNReal, fun ξ ↦ ?_⟩
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
+  have h := (testSectionToBCF ξ).norm_coe_le_norm (z.1, ⟨z.2, hz.2⟩)
+  rw [testSectionToBCF_apply] at h
+  exact h.trans ((hC ξ).trans (by gcongr; exact Real.le_coe_toNNReal C))
+
 variable (F₀ F₁ p) in
 /-- **The Sobolev embedding `W^{1,p} ⊂ C⁰_b` of the strip**, for `2 < p < ∞`: the continuous
 linear map from `W^{1,p}_F(ℝ × [0, 1], V)` to the bounded continuous functions on the closed strip

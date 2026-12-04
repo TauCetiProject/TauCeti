@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.Linarith
+import TauCeti.LinearAlgebra.Matrix.NegSemidef
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -36,12 +37,26 @@ stability theorem (P. D. Lax,
 `(2n)⁻¹ ± (μ/2) A`, which are positive semidefinite for symmetric `A` with
 `n μ |⟪A ξ, ξ⟫| ≤ |ξ|²`.
 
+For the McKay matrix `M` of a finite subgroup of `SU(2)`, the vector of irreducible
+dimensions satisfies `M *ᵥ δ = 2 • δ`. The resulting positive semidefiniteness of `2 • 1 - M`
+is used in the affine Dynkin classification.
+
+## References
+
+* R. Steinberg, *Finite subgroups of SU₂, Dynkin diagrams and affine Coxeter elements*,
+  Pacific J. Math. 118 (1985), §1.
+* J. McKay, *Graphs, singularities, and finite groups* (1980).
+
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
 * `Matrix.IsSymm.posSemidef_smul_one_add` and `Matrix.IsSymm.posSemidef_smul_one_sub`:
   `c ± A` is positive semidefinite when the quadratic form of the real symmetric matrix `A` is
   bounded by `c |ξ|²` from the appropriate side.
+* `Matrix.IsSymm.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector` and
+  `Matrix.IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector`: an eigenvalue with a strictly
+  positive eigenvector gives a positive semidefinite shift for a symmetric matrix with
+  nonnegative off-diagonal entries.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -65,6 +80,8 @@ stability theorem (P. D. Lax,
   when the lower-right diagonal block is zero.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
+* `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
+  matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
@@ -398,6 +415,13 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
+/-- Adding a positive multiple of the identity to a positive-semidefinite matrix gives a
+positive-definite matrix. -/
+theorem posDef_add_smul_one {R n : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] [IsStrictOrderedRing R] [IsProperStar R] [DecidableEq n] {A : Matrix n n R}
+    (hA : A.PosSemidef) {t : R} (ht : 0 < t) : (A + t • 1).PosDef :=
+  PosDef.posSemidef_add hA (PosDef.one.smul ht)
+
 end Matrix.PosSemidef
 
 namespace Matrix
@@ -487,5 +511,37 @@ theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
   simpa only [← sub_eq_add_neg] using
     hA.neg.posSemidef_smul_one_add fun ξ ↦ by
       simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
+
+/-- If `M` is symmetric with nonnegative off-diagonal entries and has a strictly positive
+eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative. -/
+theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
+    {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (x : ι → K) :
+    0 ≤ x ⬝ᵥ ((a • (1 : Matrix ι ι K) - M) *ᵥ x) := by
+  have hright : (M - a • 1) *ᵥ δ = 0 := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, heig, sub_self]
+  have hleft : δ ᵥ* (M - a • 1) = 0 := by
+    rw [← mulVec_transpose, (hM.sub (isSymm_one.smul a)).eq, hright]
+  have hoff (i j : ι) (hij : i ≠ j) : 0 ≤ (M - a • 1) i j := by
+    simpa only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hij, smul_zero, sub_zero]
+      using hn i j hij
+  have hnonpos : x ⬝ᵥ ((M - a • 1) *ᵥ x) ≤ 0 :=
+    dotProduct_mulVec_nonpos_of_mulVec_eq_zero hoff hδ hright hleft x
+  rwa [← neg_sub, neg_mulVec, dotProduct_neg, neg_nonneg]
+
+/-- For a symmetric matrix `M` with nonnegative off-diagonal entries and a strictly positive
+eigenvector `δ` with eigenvalue `a`, the shift `a • 1 - M` is positive semidefinite.
+The McKay application is the case `a = 2` in Steinberg (1985), §1. -/
+theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    [StarRing K] [TrivialStar K] {M : Matrix ι ι K} (hM : M.IsSymm)
+    (hn : ∀ i j, i ≠ j → 0 ≤ M i j) {a : K} {δ : ι → K}
+    (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) :
+    (a • (1 : Matrix ι ι K) - M).PosSemidef := by
+  refine PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((isSymm_one.smul a).sub hM)) fun x ↦ ?_
+  simpa only [star_trivial] using
+    hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
 end Matrix.IsSymm
