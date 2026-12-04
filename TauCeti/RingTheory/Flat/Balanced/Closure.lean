@@ -141,24 +141,13 @@ end DirectSum
 
 end BalancedFlat
 
-/-- The short complex `K ⟶ M ⟶ M ⧸ K` of a submodule `K` of `M`, in the universe of `M`. -/
-private abbrev quotientShortComplex (K : Submodule A M) : ShortComplex (ModuleCat.{v} A) :=
-  ShortComplex.mk (ModuleCat.ofHom K.subtype) (ModuleCat.ofHom K.mkQ)
-    (ModuleCat.hom_ext (LinearMap.ext (LinearMap.exact_subtype_mkQ K).apply_apply_eq_zero))
-
-/-- The short complex `K ⟶ M ⟶ M ⧸ K` is short exact. -/
-private theorem quotientShortComplex_shortExact (K : Submodule A M) :
-    (quotientShortComplex K).ShortExact where
-  exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
-    (LinearMap.exact_subtype_mkQ K)
-  mono_f := (ModuleCat.mono_iff_injective _).2 K.injective_subtype
-  epi_g := (ModuleCat.epi_iff_surjective _).2 K.mkQ_surjective
-
 /-- Two out of three for a submodule `K` of `M` with flat quotient, in one universe. -/
 private theorem balancedFlat_iff_of_flat_quotient (K : Submodule A M) [BalancedFlat A (M ⧸ K)] :
     BalancedFlat A M ↔ BalancedFlat A K := by
-  let S := quotientShortComplex K
-  have hS : S.ShortExact := quotientShortComplex_shortExact K
+  let S := ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ
+    (LinearMap.exact_subtype_mkQ K).linearMap_comp_eq_zero
+  have hS : S.ShortExact := ModuleCat.shortComplex_shortExact S
+    (LinearMap.exact_subtype_mkQ K) K.injective_subtype K.mkQ_surjective
   have : (S.map (moduleCatEquivModCat.{v} A).functor).X₃.Flat :=
     balancedFlat_iff_flat_singleObj.1 inferInstance
   rw [balancedFlat_iff_flat_singleObj, balancedFlat_iff_flat_singleObj]
@@ -188,8 +177,10 @@ private theorem Submodule.inf_smul_top_eq_smul_of_balancedFlat {A : Type u} [Rin
   refine le_antisymm (fun x ⟨hxK, hxI⟩ ↦ ?_)
     (le_inf Submodule.smul_le_right (Submodule.smul_mono le_rfl le_top))
   let E := (moduleCatEquivModCat.{v} A).functor
-  let S := quotientShortComplex K
-  have hS' : S.ShortExact := quotientShortComplex_shortExact K
+  let S := ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ
+    (LinearMap.exact_subtype_mkQ K).linearMap_comp_eq_zero
+  have hS' : S.ShortExact := ModuleCat.shortComplex_shortExact S
+    (LinearMap.exact_subtype_mkQ K) K.injective_subtype K.mkQ_surjective
   have hS : (S.map E).Exact := (S.exact_map_moduleCatEquivModCat_functor_iff).2 hS'.exact
   have := hS'.epi_g
   have : Epi (S.map E).g := E.map_epi S.g

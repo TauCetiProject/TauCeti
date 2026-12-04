@@ -65,6 +65,21 @@ theorem uliftFunctorObjEquiv_symm_map (F : ModCat.{w} C) {X Y : Cᵒᵖ} (f : X 
     (uliftFunctorObjEquiv F Y).symm ((uliftFunctor.{w, v, u, t}.obj F).obj.map f x) =
       F.obj.map f ((uliftFunctorObjEquiv F X).symm x) := (rfl)
 
+/-- A lifted morphism acts on lifted elements by the lift of the original morphism. -/
+@[simp]
+theorem uliftFunctor_map_hom_app_uliftFunctorObjEquiv {F G : ModCat.{w} C} (p : F ⟶ G)
+    (X : Cᵒᵖ) (x : F.obj.obj X) :
+    (uliftFunctor.{w, v, u, t}.map p).hom.app X (uliftFunctorObjEquiv F X x) =
+      uliftFunctorObjEquiv G X (p.hom.app X x) := (rfl)
+
+/-- Lowering an element after a lifted morphism is the original morphism on the lowered
+element. -/
+@[simp]
+theorem uliftFunctorObjEquiv_symm_uliftFunctor_map_hom_app {F G : ModCat.{w} C} (p : F ⟶ G)
+    (X : Cᵒᵖ) (x : (uliftFunctor.{w, v, u, t}.obj F).obj.obj X) :
+    (uliftFunctorObjEquiv G X).symm ((uliftFunctor.{w, v, u, t}.map p).hom.app X x) =
+      p.hom.app X ((uliftFunctorObjEquiv F X).symm x) := (rfl)
+
 instance : (uliftFunctor.{w, v, u, t} (C := C)).Additive := by
   unfold uliftFunctor
   infer_instance

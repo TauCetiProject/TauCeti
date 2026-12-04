@@ -139,8 +139,8 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.modCat_flat_iff
     ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj (op X))
   have hinj (X : C) : Function.Injective (S.f.hom.app (op X)) :=
     (AddCommGrpCat.mono_iff_injective _).1 (h X).mono_f
-  have hsurj (X : C) : Function.Surjective (S.g.hom.app (op X)) :=
-    (AddCommGrpCat.epi_iff_surjective _).1 (h X).epi_g
+  have := hS.epi_g
+  have hsurj (X : C) := surjective_hom_app_of_epi S.g (op X)
   have hex (X : C) := hS.exact.modCat_function_exact_app (op X)
   exact ⟨fun _ ↦ flat_left hinj hsurj hex, fun _ ↦ flat_middle hinj hsurj hex⟩
 
