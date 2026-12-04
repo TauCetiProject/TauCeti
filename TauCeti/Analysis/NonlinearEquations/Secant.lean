@@ -34,7 +34,6 @@ linear interpolation, `TauCeti.exists_sub_linear_interpolation_eq`.
 
 ## Main results
 
-* `TauCeti.derivWithin_ne_zero_of_abs_div_le`: the curvature bound keeps `f'` away from `0`.
 * `TauCeti.abs_secantStep_snd_sub_le`: the error of one secant step.
 * `TauCeti.secant_eq_of_mem_of_eq_zero`: `α` is the only zero of `f` in `I_ε`.
 * `TauCeti.secantSeq_mem_and_tendsto`: the iterates stay in `I_ε`, stop moving exactly when they
@@ -61,62 +60,6 @@ open Filter Set
 open scoped Topology goldenRatio
 
 namespace TauCeti
-
-/-- **A curvature bound keeps the derivative away from zero.** Let `f` be twice continuously
-differentiable on `[l, r]` with derivative `f'` and second derivative `f''` within `[l, r]`, let
-`f' (c) ≠ 0` at some `c` (so `c ∈ [l, r]`), and let `|f'' (s) / (2 f' (t))| ≤ M` for all
-`s, t ∈ [l, r]`, with Lean's convention that the quotient is `0` where `f' (t) = 0`. Then `f'`
-vanishes nowhere on `[l, r]`. -/
-theorem derivWithin_ne_zero_of_abs_div_le {f : ℝ → ℝ} {l r c M : ℝ}
-    (hf : ContDiffOn ℝ 2 f (Icc l r)) (hc' : derivWithin f (Icc l r) c ≠ 0)
-    (hM : ∀ s ∈ Icc l r, ∀ t ∈ Icc l r,
-      |iteratedDerivWithin 2 f (Icc l r) s / (2 * derivWithin f (Icc l r) t)| ≤ M)
-    {t : ℝ} (ht : t ∈ Icc l r) : derivWithin f (Icc l r) t ≠ 0 := by
-  -- The derivative within `[l, r]` vanishes outside its closure `[l, r]`.
-  have hc : c ∈ Icc l r := closure_Icc l r ▸ not_not.mp (mt derivWithin_zero_of_notMem_closure hc')
-  set D := derivWithin f (Icc l r)
-  have hlr : l < r := by
-    rcases (hc.1.trans hc.2).eq_or_lt with rfl | h
-    · obtain rfl : c = l := le_antisymm hc.2 hc.1
-      refine absurd (derivWithin_zero_of_not_accPt ?_) hc'
-      rw [Icc_self, accPt_principal_iff_nhdsWithin]
-      simp
-    · exact h
-  have hD : ContDiffOn ℝ 1 D (Icc l r) := hf.derivWithin (uniqueDiffOn_Icc hlr) (by norm_num)
-  have hD2 (s : ℝ) : iteratedDerivWithin 2 f (Icc l r) s = derivWithin D (Icc l r) s := by
-    rw [iteratedDerivWithin_succ, iteratedDerivWithin_one]
-  -- If `f' (t) = 0`, then `f'` takes the values `f' (c) / (n + 1)` on `[l, r]`, which forces
-  -- `|f''| ≤ 2 M |f' (c)| / (n + 1)` for all `n`, so `f'' = 0`, `f'` is constant and `f' (c) = 0`.
-  intro h0
-  have hzero (s : ℝ) (hs : s ∈ Icc l r) : iteratedDerivWithin 2 f (Icc l r) s = 0 := by
-    have hbound (n : ℕ) : |iteratedDerivWithin 2 f (Icc l r) s| ≤ 2 * M * |D c| / (n + 1) := by
-      have hn : (0 : ℝ) < n + 1 := by positivity
-      have hmem : D c / (n + 1) ∈ uIcc (D t) (D c) := by
-        rw [h0, mem_uIcc]
-        rcases le_total 0 (D c) with h | h
-        · exact Or.inl ⟨by positivity, div_le_self h (by linarith)⟩
-        · exact Or.inr ⟨(le_div_iff₀ hn).mpr (by nlinarith),
-            div_nonpos_of_nonpos_of_nonneg h hn.le⟩
-      obtain ⟨u, hu, hDu⟩ := intermediate_value_uIcc (hD.continuousOn.mono (uIcc_subset_Icc ht hc))
-        hmem
-      have h2 : 2 * D u ≠ 0 := by
-        rw [hDu]
-        exact mul_ne_zero two_ne_zero (div_ne_zero hc' hn.ne')
-      calc |iteratedDerivWithin 2 f (Icc l r) s|
-          = |iteratedDerivWithin 2 f (Icc l r) s / (2 * D u)| * |2 * D u| := by
-            rw [← abs_mul, div_mul_cancel₀ _ h2]
-        _ ≤ M * |2 * D u| := by gcongr; exact hM s hs u (uIcc_subset_Icc ht hc hu)
-        _ = 2 * M * |D c| / (n + 1) := by
-            simp only [hDu, abs_mul, abs_div, abs_of_pos hn, abs_two]
-            ring
-    have hlim : Tendsto (fun n : ℕ ↦ 2 * M * |D c| / (n + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    exact abs_nonpos_iff.mp (ge_of_tendsto' hlim hbound)
-  rcases eq_or_ne t c with rfl | htc
-  · exact hc' h0
-  obtain ⟨u, hu, hu'⟩ := exists_derivWithin_Icc_eq_slope (hD.differentiableOn one_ne_zero) ht hc htc
-  rw [← hD2, hzero u hu, h0, sub_zero, eq_comm, div_eq_zero_iff] at hu'
-  exact hu'.elim hc' (sub_ne_zero.mpr htc.symm)
 
 /-- One step of the *secant method* on the pair `(x_{n-1}, x_n)`: the new pair is `(x_n, x_{n+1})`
 with `x_{n+1} = x_n - f (x_n) (x_n - x_{n-1}) / (f (x_n) - f (x_{n-1}))`, the zero of the secant
@@ -178,8 +121,7 @@ theorem secant_eq_of_mem_of_eq_zero {f : ℝ → ℝ} {α ε M : ℝ}
       |iteratedDerivWithin 2 f (Icc (α - ε) (α + ε)) s /
         (2 * derivWithin f (Icc (α - ε) (α + ε)) t)| ≤ M)
     {x : ℝ} (hx : x ∈ Icc (α - ε) (α + ε)) (hfx : f x = 0) : x = α := by
-  have hαI : α ∈ Icc (α - ε) (α + ε) :=
-    mem_Icc_iff_abs_le.mp (by rw [sub_self, abs_zero]; linarith [hx.1, hx.2])
+  have hαI := mem_Icc_of_derivWithin_ne_zero hα'
   by_contra hxα
   obtain ⟨t, ht, h⟩ := exists_derivWithin_Icc_eq_slope (hf.differentiableOn two_ne_zero) hαI hx
     (Ne.symm hxα)
@@ -200,8 +142,7 @@ theorem abs_secantStep_snd_sub_le {f : ℝ → ℝ} {l r α M a b : ℝ}
   obtain ⟨t, ht, hte⟩ := exists_derivWithin_Icc_eq_slope (hf.differentiableOn two_ne_zero) ha hb
     hab
   have hne := derivWithin_ne_zero_of_abs_div_le hf hα' hM ht
-  -- The derivative within `[l, r]` vanishes outside its closure `[l, r]`.
-  have hαI : α ∈ Icc l r := closure_Icc l r ▸ not_not.mp (mt derivWithin_zero_of_notMem_closure hα')
+  have hαI := mem_Icc_of_derivWithin_ne_zero hα'
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
   have htd : derivWithin f (Icc l r) t * (b - a) = f b - f a := by rw [hte, div_mul_cancel₀ _ hba]
   have hfab : f a ≠ f b := fun h ↦ mul_ne_zero hne hba (by rw [htd, h, sub_self])
@@ -240,7 +181,7 @@ private theorem secantSeq_invariant {f : ℝ → ℝ} {α ε M x₀ x₁ : ℝ}
         M * |secantSeq f x₀ x₁ (n + 1) - α| * |secantSeq f x₀ x₁ n - α| := by
   set x := secantSeq f x₀ x₁ with hx
   set I := Icc (α - ε) (α + ε)
-  have hαI : α ∈ I := mem_Icc_iff_abs_le.mp (by rw [sub_self, abs_zero]; linarith [hx₀.1, hx₀.2])
+  have hαI : α ∈ I := mem_Icc_of_derivWithin_ne_zero hα'
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM α hαI α hαI)
   have habs {y : ℝ} (hy : y ∈ I) : |y - α| ≤ ε :=
     (abs_sub_comm y α).trans_le (mem_Icc_iff_abs_le.mpr hy)

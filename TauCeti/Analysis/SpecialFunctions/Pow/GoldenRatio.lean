@@ -13,8 +13,8 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 
 A nonnegative real sequence with `u (k + 2) ≤ u k * u (k + 1)` is bounded by `E ^ (φ ^ k)`, where
 `φ` is the golden ratio and `E = max (u 0) (u 1 ^ (1 / φ))`. Such recursions arise as error
-recursions of iterative methods using two previous iterates, such as the secant method, and give
-their order of convergence `φ`.
+recursions of iterative methods using two previous iterates, such as the secant method. When
+`E < 1`, the bound gives (R-)order of convergence at least `φ`.
 
 ## Main results
 

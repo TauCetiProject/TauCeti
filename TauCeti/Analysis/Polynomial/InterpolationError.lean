@@ -68,7 +68,7 @@ theorem exists_sub_linear_interpolation_eq {f : ℝ → ℝ} {l r a b x : ℝ}
     ∃ ξ ∈ Icc l r, f x - (f b + (f b - f a) / (b - a) * (x - b)) =
       iteratedDerivWithin 2 f (Icc l r) ξ / 2 * ((x - a) * (x - b)) := by
   -- The two nodes `![a, b]`, each of multiplicity one: the total multiplicity is `2`.
-  have hsum : (∑ _ : Fin 2, (1 : ℕ)) = 2 := rfl
+  have hsum : (∑ _ : Fin 2, (1 : ℕ)) = 2 := by simp
   have hv : InjOn ![a, b] (Finset.univ : Finset (Fin 2)) := by
     intro i _ j _ h
     fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
@@ -97,8 +97,6 @@ theorem exists_sub_linear_interpolation_eq {f : ℝ → ℝ} {l r a b x : ℝ}
     (by rwa [hsum]) hdeg hfit hx
   refine ⟨ξ, hξ, ?_⟩
   -- Write out the sum and product over the two nodes.
-  rw [hsum, hpeval, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, pow_one, pow_one, Nat.factorial_two, Nat.cast_ofNat] at he
-  exact he
+  simpa [hsum, hpeval, Fin.prod_univ_two] using he
 
 end TauCeti
