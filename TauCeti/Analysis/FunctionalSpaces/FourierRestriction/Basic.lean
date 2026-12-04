@@ -267,13 +267,6 @@ theorem eLpNorm_fourierRestrictionMeasure_mono {E : Type*} [NormedAddCommGroup E
 
 /-! ### Interpolation -/
 
-/-- For `0 ≤ θ ≤ 1`, the powers `1 - θ` and `θ` of `a * c` and `b * c` multiply to
-`a ^ (1 - θ) * b ^ θ * c`: the common factor `c` is recombined from its two powers. -/
-private theorem mul_rpow_one_sub_mul_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (a b c : ℝ≥0∞) :
-    (a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c := by
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), ENNReal.mul_rpow_of_nonneg _ _ hθ₀,
-    mul_mul_mul_comm, mul_comm (c ^ (1 - θ)), ENNReal.rpow_mul_rpow_one_sub c hθ₀ hθ₁]
-
 /-- **Interpolation of Fourier restriction norms.** If `|w| = |w₀|^{1-θ} |w₁|^θ` and
 `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
 `‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`. This is Hölder's inequality for the
@@ -310,7 +303,8 @@ theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAd
   have h₀ := fourierRestrictionWeight_nonneg h w₀ b₀ p
   have h₁ := fourierRestrictionWeight_nonneg h w₁ b₁ p
   rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb,
-    ← ENNReal.ofReal_rpow_mul_ofReal_rpow h₀ h₁ hθ hθ₀, mul_rpow_one_sub_mul_mul_rpow hθ₀ hθ₁]
+    ← ENNReal.ofReal_rpow_mul_ofReal_rpow h₀ h₁ hθ hθ₀,
+    ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ₀ hθ₁]
 
 /-! ### Shears: changing the dispersion relation -/
 

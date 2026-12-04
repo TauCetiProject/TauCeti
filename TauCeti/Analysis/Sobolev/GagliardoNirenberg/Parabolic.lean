@@ -60,9 +60,8 @@ theorem W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_l
       eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ θ := by
   have hC : ‖(C : ℝ)‖ₑ = C := by rw [Real.eNorm_eq_ofReal C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
-      mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
-      mul_assoc]
+    rw [mul_comm (C : ℝ≥0∞) a, mul_comm (C : ℝ≥0∞) b,
+      ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2, mul_comm, mul_assoc]
   have key := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) (p := r) hθ
     (by simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos)
     hg ((W1p0.aestronglyMeasurable_value hu).const_smul (C : ℝ))
