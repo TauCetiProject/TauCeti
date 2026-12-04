@@ -108,8 +108,11 @@ theorem one_sub_one_tmul_pow_eq_smul {R A B : Type*} [CommSemiring R]
     [Ring A] [Algebra R A] [Ring B] [Algebra R B] {c : R} {a b : B} {e : ℕ}
     (hb : (1 - a) ^ e = c • b) :
     (1 - (1 : A) ⊗ₜ[R] a) ^ e = algebraMap R A c • ((1 : A) ⊗ₜ[R] b) := by
-  rw [one_def, ← TensorProduct.tmul_sub, tmul_pow, one_pow, hb, ← TensorProduct.smul_tmul,
-    Algebra.smul_def, mul_one, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  calc (1 - (1 : A) ⊗ₜ[R] a) ^ e
+      = (1 : A) ⊗ₜ[R] ((1 - a) ^ e) := by
+        rw [one_def, ← TensorProduct.tmul_sub, tmul_pow, one_pow]
+    _ = (c • (1 : A)) ⊗ₜ[R] b := by rw [hb, ← TensorProduct.smul_tmul]
+    _ = algebraMap R A c • ((1 : A) ⊗ₜ[R] b) := by simp [Algebra.smul_def]
 
 end Algebra.TensorProduct
 
