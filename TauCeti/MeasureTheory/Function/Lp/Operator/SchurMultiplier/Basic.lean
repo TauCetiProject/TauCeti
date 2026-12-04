@@ -192,6 +192,7 @@ theorem schurMultiplier_smul (c : 𝕜) (M : Lp 𝕜 ∞ (μ.prod ν)) :
   map_smul (schurMultiplierAlgHom μ ν) c M
 
 /-- `S_{MN} = S_M S_N`. -/
+@[simp]
 theorem schurMultiplier_mul (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplier (M * N) = schurMultiplier M ∘L schurMultiplier N :=
   map_mul (schurMultiplierAlgHom μ ν) M N

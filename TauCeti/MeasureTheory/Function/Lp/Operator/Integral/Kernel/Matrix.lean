@@ -28,9 +28,10 @@ transpose.
 * `TauCeti.SchattenClass.inner_indicatorConstLp_apply`: `⟪1_s, A 1_t⟫ = ∫_{s × t} k_A` for a
   Hilbert–Schmidt operator `A`.
 * `TauCeti.SchattenClass.kernel_apply_eq_inner`: the matrix formula `k_A(i, j) = ⟪δ_i, A δ_j⟫`.
-* `TauCeti.matrixUnitKernel`,
-  `TauCeti.inner_countHilbertBasis_integralOperatorL2_matrixUnitKernel`: the Check with the
-  matrix unit.
+* `TauCeti.matrixUnitKernel`, `TauCeti.matrixUnitKernel_apply`: the matrix-unit kernels
+  `1_{(a, b)}` on `Fin 2`.
+* `TauCeti.inner_countHilbertBasis_integralOperatorL2_matrixUnitKernel`: the Check with the
+  matrix unit `E₀₁`.
 -/
 
 public section
@@ -67,21 +68,25 @@ theorem SchattenClass.kernel_apply_eq_inner {ι κ : Type*} [MeasurableSpace ι]
   rw [← integralOperatorL2_kernel, inner_countHilbertBasis_integralOperatorL2]
 
 variable (𝕜) in
-/-- The kernel `1_{(0, 1)}` on `Fin 2 × Fin 2` with counting measure. -/
-def matrixUnitKernel :
+/-- The kernel `1_{(a, b)}` on `Fin 2 × Fin 2` with counting measure. -/
+def matrixUnitKernel (a b : Fin 2) :
     Lp 𝕜 2 ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) :=
-  indicatorConstLp 2 (measurableSet_singleton ((0 : Fin 2), (1 : Fin 2))) (by simp) 1
+  indicatorConstLp 2 (measurableSet_singleton (a, b)) (by simp) 1
+
+/-- The kernel `1_{(a, b)}` takes the value `1` at `(a, b)` and `0` elsewhere. -/
+theorem matrixUnitKernel_apply (a b : Fin 2) (z : Fin 2 × Fin 2) :
+    matrixUnitKernel 𝕜 a b z = if z = (a, b) then 1 else 0 := by
+  rw [matrixUnitKernel, ae_iff_of_countable.1 indicatorConstLp_coeFn z (by simp)]
+  by_cases h : z = (a, b) <;> simp [h]
 
 /-- **Check: the matrix unit.** On `Fin 2` with counting measure, the kernel `1_{(0, 1)}` has the
 matrix coefficients `⟪δ_i, T δ_j⟫ = 1` for `(i, j) = (0, 1)` and `0` otherwise: it gives the
 matrix unit `E₀₁` (`E₀₁ δ_1 = δ_0`), while the transposed convention would give `E₁₀`. -/
 theorem inner_countHilbertBasis_integralOperatorL2_matrixUnitKernel (i j : Fin 2) :
     ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
-        integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜)
+        integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜 0 1)
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       if (i, j) = (0, 1) then 1 else 0 := by
-  rw [inner_countHilbertBasis_integralOperatorL2, matrixUnitKernel,
-    ae_iff_of_countable.1 indicatorConstLp_coeFn (i, j) (by simp)]
-  by_cases h : (i, j) = (0, 1) <;> simp [h]
+  rw [inner_countHilbertBasis_integralOperatorL2, matrixUnitKernel_apply]
 
 end TauCeti

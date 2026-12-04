@@ -20,7 +20,7 @@ These examples check the Schur multiplier `S_M(A) = T_{M · k_A}` of
 * **The diagonal symbol.** When `ν` vanishes on singletons, the indicator `1_{x = y}` of the
   diagonal is `0` almost everywhere, so its Schur multiplier is `0`: a pointwise definition on the
   diagonal would act on no Hilbert–Schmidt operator.
-* **The zero measure.** For `μ = 0`, `S_M = 0` and `‖M‖_∞ = 0`.
+* **The zero measure.** For `μ = ν = 0`, `S_M = 0` and `‖M‖_∞ = 0`.
 -/
 
 public section
@@ -87,14 +87,12 @@ theorem norm_schurMultiplier_symbolLp : ‖schurMultiplier (symbolLp 𝕜)‖ = 
 def matrixUnitOneOne :
     SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))
       (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) :=
-  kernelUnitary 𝕜 _ _
-    (indicatorConstLp 2 (measurableSet_singleton ((1 : Fin 2), (1 : Fin 2))) (by simp) 1)
+  kernelUnitary 𝕜 _ _ (matrixUnitKernel 𝕜 1 1)
 
 /-- The kernel of `E₁₁` is the indicator `1_{(1, 1)}`. -/
 @[simp]
 theorem kernel_matrixUnitOneOne :
-    SchattenClass.kernel (matrixUnitOneOne (𝕜 := 𝕜)) =
-      indicatorConstLp 2 (measurableSet_singleton ((1 : Fin 2), (1 : Fin 2))) (by simp) 1 := by
+    SchattenClass.kernel (matrixUnitOneOne (𝕜 := 𝕜)) = matrixUnitKernel 𝕜 1 1 := by
   rw [matrixUnitOneOne, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
@@ -106,8 +104,7 @@ theorem schurMultiplier_symbolLp_matrixUnitOneOne :
   rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae _ _) z (by simp),
     ae_iff_of_countable.1 (Lp.coeFn_smul _ _) z (by simp), Pi.smul_apply, smul_eq_mul]
   beta_reduce
-  rw [kernel_matrixUnitOneOne, ae_iff_of_countable.1 indicatorConstLp_coeFn z (by simp),
-    symbolLp_apply]
+  rw [kernel_matrixUnitOneOne, matrixUnitKernel_apply, symbolLp_apply]
   by_cases hz : z = (1, 1)
   · subst hz
     simp [symbol]
@@ -130,7 +127,7 @@ theorem schurMultiplier_linftyIndicator_diagonal {α : Type*} [MeasurableSpace �
 
 /-! ### The zero measure -/
 
-/-- **Check: the zero measure.** For `μ = 0`, `S_M = 0` and `‖M‖_∞ = 0`. -/
+/-- **Check: the zero measure.** For `μ = ν = 0`, `S_M = 0` and `‖M‖_∞ = 0`. -/
 theorem schurMultiplier_zero_measure {α : Type*} [MeasurableSpace α]
     (M : Lp 𝕜 ∞ ((0 : Measure α).prod (0 : Measure α))) :
     schurMultiplier M = 0 ∧ ‖M‖ = 0 := by
