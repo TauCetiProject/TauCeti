@@ -90,7 +90,10 @@ are the shifted orders `⌈B * log (x + c)⌉₊` for every real `c`. This is ho
 size are chosen in the moment method for the largest eigenvalue of a random matrix. Along the
 natural numbers, if `log (n + 1) ^ 2 * K n` tends to zero, so does
 `⌈B * log (n + 1)⌉₊ * √(max (K n) 0)`
-(`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`).
+(`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`). For every `s < 1`, the
+rounded-up powers `⌈x ^ s⌉₊` are `o(x / log x)`
+(`Real.tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero`); this is how a polynomial number of
+exceptional singular values is shown to carry a vanishing logarithmic mass.
 
 ## Powers of a fixed base tending to one
 
@@ -869,6 +872,29 @@ theorem tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero {K : ℕ → �
   calc (⌈B * log (n + 1)⌉₊ : ℝ) * √(max (K n) 0)
       ≤ (|B| * log (n + 1) + 1) * √(max (K n) 0) := by gcongr
     _ = _ := by ring
+
+/-- Rounded-up powers of exponent below one are negligible against `x / log x`: for every `s < 1`,
+`⌈x ^ s⌉₊ / x * log x` tends to zero as `x → ∞`. -/
+theorem tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero {s : ℝ} (hs : s < 1) :
+    Tendsto (fun x : ℝ ↦ (⌈x ^ s⌉₊ : ℝ) / x * log x) atTop (𝓝 0) := by
+  have hlim := (isLittleO_log_rpow_atTop (sub_pos.2 hs)).tendsto_div_nhds_zero.add
+    (isLittleO_log_rpow_atTop one_pos).tendsto_div_nhds_zero
+  rw [add_zero] at hlim
+  -- For `x ≥ 1`, `0 ≤ ⌈x ^ s⌉₊ / x * log x ≤ (x ^ s + 1) / x * log x`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_ <;>
+    filter_upwards [eventually_ge_atTop 1] with x hx
+  · have := log_nonneg hx
+    positivity
+  have hx₀ : 0 < x := one_pos.trans_le hx
+  have hceil : (⌈x ^ s⌉₊ : ℝ) ≤ x ^ s + 1 := (Nat.ceil_lt_add_one (by positivity)).le
+  have hpow : x ^ s / x = (x ^ (1 - s))⁻¹ := by
+    rw [rpow_sub hx₀, rpow_one, inv_div]
+  calc (⌈x ^ s⌉₊ : ℝ) / x * log x ≤ (x ^ s + 1) / x * log x := by
+        gcongr
+        exact log_nonneg hx
+    _ = log x / x ^ (1 - s) + log x / x ^ (1 : ℝ) := by
+        rw [rpow_one, add_div, add_mul, hpow]
+        ring
 
 /-- For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. -/
 theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
