@@ -43,6 +43,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   integer vectors, is the cast of the integer value of the form.
 * `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
+* `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
+  is the cardinality of the intersection of their finsets.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -120,6 +122,14 @@ theorem indicator_one_dotProduct_self {R : Type*} [NonAssocSemiring R] (s : Fins
     (s : Set m).indicator 1 ⬝ᵥ (s : Set m).indicator (1 : m → R) = #s := by
   classical
   simp [dotProduct, Set.indicator_apply]
+
+/-- The dot product of the characteristic vectors of `s` and `t` is the cardinality
+of `s ∩ t`. -/
+theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] [DecidableEq m]
+    (s t : Finset m) : (s : Set m).indicator 1 ⬝ᵥ (t : Set m).indicator (1 : m → R) =
+      #(s ∩ t) := by
+  rw [indicator_one_dotProduct]
+  simp [Set.indicator_apply]
 
 end Matrix
 

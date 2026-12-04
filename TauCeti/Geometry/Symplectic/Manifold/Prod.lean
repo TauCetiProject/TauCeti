@@ -45,6 +45,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
   respectively symplectic, factors give a closed, respectively symplectic, product.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
+* `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
+  of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
 
@@ -221,6 +223,16 @@ theorem mpullback_prodMap_prod {E₀ H₀ M₀ F₀ H₀' N₀ : Type*}
       prod (SmoothForm.mpullback f hf σ) (SmoothForm.mpullback g hg τ) := by
   rw [prod_def, prod_def, map_add, SmoothForm.mpullback_prodMap_mpullback_fst hf hg,
     SmoothForm.mpullback_prodMap_mpullback_snd hf hg]
+
+/-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
+`pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/
+theorem mpullback_prodComm_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    SmoothForm.mpullback (Diffeomorph.prodComm I J M N ∞)
+        (Diffeomorph.prodComm I J M N ∞).contMDiff (prod τ σ) =
+      prod σ τ := by
+  simp only [prod_def, map_add, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
+    Diffeomorph.coe_prodComm, Function.comp_def, Prod.fst_swap, Prod.snd_swap]
+  exact add_comm _ _
 
 /-- **The volume form of a product.** For two-forms `σ` on `M` and `τ` on `N`, the volume form
 `(σ ⊕ τ)^(n + m) / (n + m)!` of the product form takes the value `(σⁿ / n!)(u) · (τᵐ / m!)(w)` on

@@ -814,10 +814,10 @@ theorem ContMDiffAlmostComplexStructure.contDiffOn_chartPushforward
   set χ := (chartAt H x).extendTrans I (Homeomorph.refl E)
   have hχ : ContMDiffOn I 𝓘(ℝ, E) r χ χ.source :=
     ((chartAt H x).contMDiffOn_extendTrans (n := ∞) (IsManifold.chart_mem_maximalAtlas x)
-      contDiff_id).of_le (by exact_mod_cast le_top)
+      contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top)
   have hχs : ContMDiffOn 𝓘(ℝ, E) I r χ.symm χ.target :=
     ((chartAt H x).contMDiffOn_extendTrans_symm (n := ∞) (IsManifold.chart_mem_maximalAtlas x)
-      contDiff_id).of_le (by exact_mod_cast le_top)
+      contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top)
   set e := ψ.symm.trans χ
   have hes : e.source = ψ.target ∩ ψ.symm ⁻¹' (chartAt H x).source := by
     simp [e, χ]

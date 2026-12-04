@@ -107,7 +107,7 @@ theorem rescale_symm (c : ι → Rˣ) (hw : ∀ i, w' i = (c i : R) • w i) :
   have h : (fun i ↦ (LinearEquiv.smulOfUnit (c i) : W i ≃ₗ[R] W i).symm) =
       fun i ↦ LinearEquiv.smulOfUnit (c i)⁻¹ := by
     ext i x
-    simp [LinearEquiv.symm_apply_eq, smul_smul]
+    simp
   simp only [rescale, congr_symm, h]
 
 variable (w) in
