@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.FirstPage
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.Topology.Category.TopCat.Pullback
+public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.TopCat
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 
 /-!
@@ -466,31 +467,6 @@ theorem isIso_arbitraryBaseSerreSpectralSequenceMapOver (hp : serreFibrations p)
   rw [TopCat.Hom.preimageMap_pullbackMapOfCompEq, Functor.map_comp, Functor.map_comp]
   infer_instance
 
-/-- **The base change of a fibre homotopy equivalence in `TopCat`.** For a fibre homotopy
-equivalence `Φ` over `B` between `p` and `p'` and a map `g : B' ⟶ B`, the map
-`B' ×_B E ⟶ B' ×_B E'` of the pullbacks in `TopCat` induced by `Φ` is the forward map of a fibre
-homotopy equivalence over `B'`: the base change `TauCeti.FiberHomotopyEquiv.pullback`, read on the
-pullbacks in `TopCat`, which have the same points. -/
-theorem _root_.TauCeti.FiberHomotopyEquiv.exists_ofHom_toFun_eq_pullbackMapOfCompEq
-    {B' : _root_.TopCat.{u}} (Φ : FiberHomotopyEquiv p.hom p'.hom) (g : B' ⟶ B) :
-    ∃ Ψ : FiberHomotopyEquiv (_root_.TopCat.pullbackFst g p).hom
-        (_root_.TopCat.pullbackFst g p').hom,
-      _root_.TopCat.ofHom Ψ.toFun = _root_.TopCat.pullbackMapOfCompEq
-        (f := _root_.TopCat.ofHom Φ.toFun) g (_root_.TopCat.hom_ext Φ.comp_toFun) :=
-  -- The carrier `{x : B' × E // g x.1 = p x.2}` of the pullback `TopCat.pullbackFst g p` is by
-  -- definition the type `Function.Pullback g p` of `ContinuousMap.pullbackFst g p`, with the same
-  -- topology, so `Homeomorph.refl` converts between the two presentations of each base change.
-  ⟨(FiberHomotopyEquiv.ofHomeomorph (Homeomorph.refl _)
-        (by ext; simp [Function.Pullback.fst])).trans
-      ((Φ.pullback g).trans (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.refl _)
-        (by ext; simp [Function.Pullback.fst]))), by
-    ext x
-    -- Both sides send `(c, e)` to `(c, Φ e)`; on the shared carrier, `simpa` reads the components
-    -- of `Ψ` off `Φ.pullback g` and compares them with `TopCat.coe_pullbackMapOfCompEq_apply`.
-    · simpa using (congrArg Prod.fst (_root_.TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
-    · simpa using (congrArg Prod.snd (_root_.TopCat.coe_pullbackMapOfCompEq_apply
-        (f := _root_.TopCat.ofHom Φ.toFun) g _ x)).symm⟩
-
 /-- **A fibre homotopy equivalence induces an isomorphism of Serre spectral sequences over an
 arbitrary base.** For a fibre homotopy equivalence `Φ` over `B` between `p` and `p'`, with no
 hypothesis on `B` and no fibration hypothesis, the morphism of Serre spectral sequences over an
@@ -501,8 +477,9 @@ theorem _root_.TauCeti.FiberHomotopyEquiv.isIso_arbitraryBaseSerreSpectralSequen
     IsIso (arbitraryBaseSerreSpectralSequenceMapOver R (f := _root_.TopCat.ofHom Φ.toFun)
       (_root_.TopCat.hom_ext Φ.comp_toFun)) := by
   -- The base change of `Φ` to `ΓB` is a fibre homotopy equivalence between the pullbacks.
-  obtain ⟨Ψ, hΨ⟩ := Φ.exists_ofHom_toFun_eq_pullbackMapOfCompEq (sigmaCWApproximationMap B)
-  simpa only [hΨ] using FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver (C := univ) R Ψ
+  simpa only [Φ.ofHom_pullbackTopCat_toFun] using
+    FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver (C := univ) R
+      (Φ.pullbackTopCat (sigmaCWApproximationMap B))
 
 end MapOver
 
