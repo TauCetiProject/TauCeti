@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.Ring
 
 /-!
 # Harder–Narasimhan filtrations and slicings
@@ -212,12 +213,17 @@ lemma shift_P (φ : ℝ) (n : ℤ) : (s.P φ).shift n = s.P (φ - n) := by
   induction n using Int.induction_on generalizing φ with
   | zero => simp
   | succ n ih =>
-    rw [← ObjectProperty.shift_shift _ (n : ℤ) 1 _ rfl, h₁, ih, Int.cast_add, Int.cast_one,
-      sub_sub, add_comm (1 : ℝ)]
+    rw [← ObjectProperty.shift_shift _ (n : ℤ) 1 _ rfl, h₁, ih]
+    congr 1
+    push_cast
+    ring
   | pred n ih =>
-    rw [← add_sub_cancel_right φ 1, ← h₁,
-      ObjectProperty.shift_shift _ (-(n : ℤ) - 1) 1 (-n) (by omega), ih, add_sub_cancel_right,
-      Int.cast_sub, Int.cast_one, sub_sub_eq_add_sub]
+    -- write `φ` as `ψ - 1`, so that `s.P φ = (s.P ψ).shift 1` by `h₁`
+    obtain ⟨ψ, rfl⟩ : ∃ ψ, φ = ψ - 1 := ⟨φ + 1, by ring⟩
+    rw [← h₁ ψ, ObjectProperty.shift_shift _ (-(n : ℤ) - 1) 1 (-n) (by omega), ih]
+    congr 1
+    push_cast
+    ring
 
 /-- The shift axiom for every integer: `X⟦n⟧ ∈ P (φ + n) ↔ X ∈ P φ`. -/
 @[simp]
