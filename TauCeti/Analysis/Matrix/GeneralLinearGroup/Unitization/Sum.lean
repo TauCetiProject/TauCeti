@@ -46,44 +46,18 @@ namespace UnitizationKOne
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- On a matrix over `A⁺` with scalar part `1`, the unitization of an orthogonal sum `χ = φ + ψ`
-acts as the product of the unitizations of `φ` and `ψ`. -/
-private theorem mapMatrix_starMap_eq_mul {n : Type*} [Fintype n] [DecidableEq n]
-    {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a) (hφψ : ∀ a b, φ a * ψ b = 0)
-    {M : Matrix n n (Unitization ℂ A)} (hM : M.map (fun x ↦ x.fst) = 1) :
-    (Unitization.starMap χ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M =
-      (Unitization.starMap φ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M *
-        (Unitization.starMap ψ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M := by
-  set N := M.map fun x ↦ x.snd
-  have hN (θ : A →⋆ₙₐ[ℂ] B) :
-      (Unitization.starMap θ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M =
-        1 + (N.map θ).map ((↑) : B → Unitization ℂ B) := by
-    conv_lhs => rw [← Matrix.one_add_map_inr_map_snd hM]
-    rw [map_add, map_one]
-    ext i j : 1
-    simp [N]
-  have hsum : N.map χ = N.map φ + N.map ψ := by
-    ext i j
-    simp [hχ]
-  have hXY : N.map φ * N.map ψ = 0 := by
-    refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.mul_apply, Matrix.map_apply, hφψ, Finset.sum_const_zero, Matrix.zero_apply]
-  rw [hN χ, hN φ, hN ψ, Matrix.one_add_map_inr_mul_one_add_map_inr, hXY, add_zero,
-    add_comm (N.map ψ), hsum]
-
 /-- **`K₁` is additive on orthogonal sums.** If `φ(a) ψ(b) = 0` for all `a, b` and
 `χ(a) = φ(a) + ψ(a)`, then `χ_* = φ_* · ψ_*` on `K₁`. -/
 theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
     (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ * map ψ := by
   refine MonoidHom.ext fun x ↦ Subtype.ext ?_
   obtain ⟨n, u, hu, hx⟩ := exists_mk_eq x.property
-  rw [MonoidHom.mul_apply, Subgroup.coe_mul, coe_map, coe_map, coe_map, ← hx,
-    StableComponentGroup.map_mk, StableComponentGroup.map_mk, StableComponentGroup.map_mk,
+  simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_map, ← hx, StableComponentGroup.map_mk,
     ← map_mul]
   congr 1
   refine Units.ext ?_
   simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  exact mapMatrix_starMap_eq_mul hχ hφψ <| Matrix.ext fun i j ↦ by
+  exact Matrix.map_starMap_eq_mul_of_orthogonal hχ hφψ <| Matrix.ext fun i j ↦ by
     simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
 
 /-- Pointwise form of `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`. -/

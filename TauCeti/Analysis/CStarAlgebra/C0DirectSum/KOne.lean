@@ -28,8 +28,6 @@ of finitely many classes coming from the factors, and it is determined by its co
 
 ## Main declarations
 
-* `lp.c0SumEval`: the coordinate projections of the `c₀` direct sum, as star homomorphisms.
-* `lp.c0SumTrunc`: the truncation to a finite set of coordinates, with `tendsto_c0SumTrunc`.
 * `TauCeti.UnitizationKOne.exists_finset_prod_map_c0SumSingle_eq`: every class of
   `K₁(lp.c0Sum A)` is `∏ i ∈ s, (single_i)_* ((eval_i)_* x)` for a finite `s`.
 * `TauCeti.UnitizationKOne.eq_one_of_forall_map_c0SumEval_eq_one`: a class with trivial
@@ -47,103 +45,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
-open scoped ENNReal
-
-namespace lp
-
-variable {ι : Type*} {A : ι → Type*} [∀ i, NonUnitalCStarAlgebra (A i)]
-
-section Eval
-
-variable (A) in
-/-- The coordinate projection of the `c₀` direct sum onto its factor `A i`. -/
-def c0SumEval (i : ι) : c0Sum A →⋆ₙₐ[ℂ] A i :=
-  (evalNonUnitalStarAlgHom A i).comp (NonUnitalStarSubalgebraClass.subtype (c0Sum A))
-
-@[simp] theorem c0SumEval_apply (i : ι) (a : c0Sum A) : c0SumEval A i a = (a : lp A ∞) i := by
-  simp [c0SumEval]
-
-variable [DecidableEq ι]
-
-theorem c0SumEval_c0SumSingle (i : ι) (a : A i) :
-    c0SumEval A i (c0SumSingle A i a) = a := by
-  simp
-
-theorem c0SumEval_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) (a : A i) :
-    c0SumEval A j (c0SumSingle A i a) = 0 := by
-  simp [Pi.single_eq_of_ne h.symm]
-
-/-- The coordinate projection onto `A i` is a left inverse of the inclusion of `A i`. -/
-@[simp] theorem c0SumEval_comp_c0SumSingle (i : ι) :
-    (c0SumEval A i).comp (c0SumSingle A i) = .id ℂ (A i) := by
-  ext; simp
-
-/-- The coordinate projection onto `A j` vanishes on the factor `A i` for `i ≠ j`. -/
-theorem c0SumEval_comp_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) :
-    (c0SumEval A j).comp (c0SumSingle A i) = 0 := by
-  ext; simp [c0SumEval_c0SumSingle_of_ne h]
-
-end Eval
-
-section Trunc
-
-variable [DecidableEq ι]
-
-variable (A) in
-/-- The truncation `a ↦ (i ↦ if i ∈ s then aᵢ else 0)` of the `c₀` direct sum to the coordinates
-in a finite set `s`. -/
-def c0SumTrunc (s : Finset ι) : c0Sum A →⋆ₙₐ[ℂ] c0Sum A :=
-  liftToC0Sum (fun i ↦ if i ∈ s then c0SumEval A i else 0) fun b ↦ by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [s.finite_toSet.eventually_cofinite_notMem] with i hi
-    have hi' : i ∉ s := hi
-    simp [hi']
-
-@[simp] theorem c0SumTrunc_apply_apply (s : Finset ι) (a : c0Sum A) (i : ι) :
-    (c0SumTrunc A s a : lp A ∞) i = if i ∈ s then (a : lp A ∞) i else 0 := by
-  by_cases hi : i ∈ s <;> simp [c0SumTrunc, hi]
-
-@[simp] theorem c0SumTrunc_empty : c0SumTrunc A (∅ : Finset ι) = 0 :=
-  NonUnitalStarAlgHom.ext fun a ↦ Subtype.ext <| lp.ext <| funext fun i ↦ by
-    rw [c0SumTrunc_apply_apply]
-    simp
-
-/-- Truncating to `insert j s` adds the coordinate `j` to the truncation to `s`. -/
-theorem c0SumTrunc_insert_apply {j : ι} {s : Finset ι} (hj : j ∉ s) (a : c0Sum A) :
-    c0SumTrunc A (insert j s) a = c0SumSingle A j (c0SumEval A j a) + c0SumTrunc A s a := by
-  refine Subtype.ext <| lp.ext <| funext fun k ↦ ?_
-  by_cases hk : k = j
-  · subst hk
-    simp [hj]
-  · simp [hk]
-
-/-- The truncation to `s` is orthogonal to the factor `A j` for `j ∉ s`. -/
-theorem c0SumSingle_mul_c0SumTrunc {j : ι} {s : Finset ι} (hj : j ∉ s) (a : A j)
-    (b : c0Sum A) : c0SumSingle A j a * c0SumTrunc A s b = 0 := by
-  refine Subtype.ext <| lp.ext <| funext fun k ↦ ?_
-  by_cases hk : k = j
-  · subst hk
-    simp [lp.infty_coeFn_mul, hj]
-  · simp [lp.infty_coeFn_mul, Pi.single_eq_of_ne hk]
-
-/-- The truncation to `s` is the sum of the coordinates in `s`, placed in their factors. -/
-theorem c0SumTrunc_apply (s : Finset ι) (a : c0Sum A) :
-    c0SumTrunc A s a = ∑ i ∈ s, c0SumSingle A i (c0SumEval A i a) := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih => rw [c0SumTrunc_insert_apply hj, Finset.sum_insert hj, ih]
-
-/-- The truncations converge pointwise to the identity. -/
-theorem tendsto_c0SumTrunc (a : c0Sum A) :
-    Tendsto (fun s : Finset ι ↦ c0SumTrunc A s a) atTop (𝓝 a) := by
-  have h := hasSum_c0SumSingle a
-  rw [HasSum, SummationFilter.unconditional_filter] at h
-  simpa [c0SumTrunc_apply] using h
-
-end Trunc
-
-end lp
+open Filter
 
 namespace TauCeti
 
@@ -183,11 +85,14 @@ theorem eq_one_of_forall_map_c0SumEval_eq_one {x : UnitizationKOne ℂ (lp.c0Sum
   rw [← hs]
   simp [h]
 
+/-- On `K₁`, the coordinate projection onto `A i` undoes the inclusion of `A i`:
+`(eval_i)_* ∘ (single_i)_* = id`. -/
 @[simp] theorem map_c0SumEval_map_c0SumSingle (i : ι) (y : UnitizationKOne ℂ (A i)) :
     map (lp.c0SumEval A i) (map (lp.c0SumSingle A i) y) = y := by
   rw [← MonoidHom.comp_apply, ← map_comp, lp.c0SumEval_comp_c0SumSingle, map_id,
     MonoidHom.id_apply]
 
+/-- On `K₁`, for `i ≠ j`, a class coming from the factor `A i` has trivial coordinate in `A j`. -/
 theorem map_c0SumEval_map_c0SumSingle_of_ne {i j : ι} (h : i ≠ j)
     (y : UnitizationKOne ℂ (A i)) : map (lp.c0SumEval A j) (map (lp.c0SumSingle A i) y) = 1 := by
   rw [← MonoidHom.comp_apply, ← map_comp, lp.c0SumEval_comp_c0SumSingle_of_ne h,
