@@ -81,7 +81,6 @@ lemma tensorObj_baseChange_hom {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.ob
   rfl
 
 /-- The pointwise tensor product of two morphisms of modules over `F`. -/
-@[simps]
 noncomputable def tensorHom (f : M ⟶ M') (g : N ⟶ N') : tensorObj M N ⟶ tensorObj M' N' where
   app x := f.app x ⊗ₘ g.app x
   naturality φ x := by
@@ -90,7 +89,6 @@ noncomputable def tensorHom (f : M ⟶ M') (g : N ⟶ N') : tensorObj M N ⟶ te
       ← tensorHom_comp_tensorHom, Category.assoc]
 
 /-- The associator of the pointwise tensor product. -/
-@[simps! hom_app inv_app]
 noncomputable def associator (M N P : Module F) :
     tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
   isoMk (fun x ↦ α_ (M.obj x) (N.obj x) (P.obj x)) fun φ x ↦ by
@@ -99,7 +97,6 @@ noncomputable def associator (M N P : Module F) :
     simp only [Category.assoc, associator_naturality]
 
 /-- The left unitor of the pointwise tensor product. -/
-@[simps! hom_app inv_app]
 noncomputable def leftUnitor (M : Module F) : tensorObj (structureSheaf F) M ≅ M :=
   isoMk (fun x ↦ λ_ (M.obj x)) fun φ x ↦ by
     simp only [tensorObj_obj, tensorObj_baseChange_hom, structureSheaf_baseChange, Iso.symm_hom,
@@ -112,7 +109,6 @@ noncomputable def leftUnitor (M : Module F) : tensorObj (structureSheaf F) M ≅
     rfl
 
 /-- The right unitor of the pointwise tensor product. -/
-@[simps! hom_app inv_app]
 noncomputable def rightUnitor (M : Module F) : tensorObj M (structureSheaf F) ≅ M :=
   isoMk (fun x ↦ ρ_ (M.obj x)) fun φ x ↦ by
     simp only [tensorObj_obj, tensorObj_baseChange_hom, structureSheaf_baseChange, Iso.symm_hom,
@@ -207,7 +203,7 @@ noncomputable instance : MonoidalCategory (Module F) :=
       exact triangle (M.obj x) (N.obj x))
 
 /-- The symmetry of the pointwise tensor product. -/
-@[simps! hom_app inv_app]
+@[simps! hom_app]
 noncomputable def braiding (M N : Module F) : tensorObj M N ≅ tensorObj N M :=
   isoMk (fun x ↦ β_ (M.obj x) (N.obj x)) fun φ x ↦ by
     simp only [tensorObj_obj, tensorObj_baseChange_hom, Category.assoc,

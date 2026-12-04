@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
-# The composition isomorphisms of extension of scalars are monoidal
+# The composition and unit isomorphisms of extension of scalars are monoidal
 
 For morphisms of commutative rings `f₁₂ : R₁ →+* R₂` and `f₂₃ : R₂ →+* R₃`, Mathlib's
 `ModuleCat.extendScalarsComp f₁₂ f₂₃` identifies extension of scalars along `f₂₃.comp f₁₂` with
@@ -24,12 +24,15 @@ monoidal structures; the oplax tensor comparisons, inverse to the tensor compari
 along conjugation (`CategoryTheory.Adjunction.app_tensor_comp_δ_of_conjugateEquiv`).
 
 The same holds for the variant `ModuleCat.extendScalarsComp'` along a ring morphism only
-propositionally equal to a composite (in terms of the comonoidal maps `δ`:
-`ModuleCat.δ_extendScalarsComp'_hom_app`), and the unitor `ModuleCat.extendScalarsId'` commutes
-with `δ` (`ModuleCat.δ_extendScalarsId'_hom_app`), and hence for the comparison isomorphisms
+propositionally equal to a composite, and hence for the comparison isomorphisms
 `CategoryTheory.Functor.scalarExtensionCompIso` and
 `CategoryTheory.Functor.scalarExtensionIsoOfIso` of scalar extensions of lax monoidal
-module-valued functors (`TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp`).
+module-valued functors (`TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp`). In terms of the
+comonoidal maps `δ`, this is `ModuleCat.δ_extendScalarsComp'_hom_app`.
+
+The unitor `ModuleCat.extendScalarsId'`, identifying extension of scalars along a ring morphism
+propositionally equal to the identity with the identity functor, is also a monoidal natural
+isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
 -/
 
 public section
