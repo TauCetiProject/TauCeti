@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
-import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
-import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.MaximalAtlas
 import TauCeti.MeasureTheory.Measure.Haar.Submersion
 
 /-!
@@ -34,10 +32,12 @@ The notion depends on no choice made in its definition.
   by countably many of the open sets on which a given chart change is defined, since the model is
   second countable.
 
-Continuous maps into a space with its Borel sets are chart almost-everywhere measurable
-(`Continuous.isChartAEMeasurableMap`), the notion is preserved by composition with measurable maps
-(`Measurable.comp_isChartAEMeasurableMap`), and locally `Lᵖ` functions with values in a normed
-space with its Borel sets are chart almost-everywhere measurable
+On a normed space seen as a manifold over itself, the notion is almost everywhere measurability
+for `volume` (`TauCeti.isChartAEMeasurableMap_modelWithCornersSelf_iff`). Constant maps
+(`TauCeti.isChartAEMeasurableMap_const`) and continuous maps into a space with its Borel sets are
+chart almost-everywhere measurable (`Continuous.isChartAEMeasurableMap`), the notion is preserved
+by composition with measurable maps (`Measurable.comp_isChartAEMeasurableMap`), and locally `Lᵖ`
+functions with values in a normed space with its Borel sets are chart almost-everywhere measurable
 (`TauCeti.MemLpLocM.isChartAEMeasurableMap`).
 
 ## References
@@ -72,6 +72,11 @@ theorem isChartAEMeasurableMap_iff :
         (volume.restrict (extChartAt I x).target) :=
   Iff.rfl
 
+/-- Constant maps are chart almost-everywhere measurable. -/
+@[simp]
+theorem isChartAEMeasurableMap_const (c : N) : IsChartAEMeasurableMap I (fun _ : M ↦ c) :=
+  fun _ ↦ aemeasurable_const
+
 /-- Composition with a measurable map preserves chart almost-everywhere measurability. -/
 theorem _root_.Measurable.comp_isChartAEMeasurableMap {N' : Type*} [MeasurableSpace N']
     {g : N → N'} (hg : Measurable g) (hu : IsChartAEMeasurableMap I u) :
@@ -95,6 +100,14 @@ theorem MemLpLocM.isChartAEMeasurableMap [FiniteDimensional ℝ E] {F : Type*}
     rw [extChartAt_target]
     exact ⟨_, _, (chartAt H x).open_target.preimage I.continuous_symm, I.isClosed_range, rfl⟩
   exact ((memLpLocM_iff.1 hv x).aestronglyMeasurable_restrict hlc).aemeasurable
+
+/-- On a normed space seen as a manifold over itself, chart almost-everywhere measurability is
+almost everywhere measurability for `volume`. -/
+theorem isChartAEMeasurableMap_modelWithCornersSelf_iff {u : E → N} :
+    IsChartAEMeasurableMap 𝓘(ℝ, E) u ↔ AEMeasurable u volume := by
+  simp only [isChartAEMeasurableMap_iff, extChartAt_model_space_eq_id, PartialEquiv.refl_target,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, Function.comp_id, Measure.restrict_univ,
+    forall_const]
 
 /-- **Independence of the Haar measure.** Chart almost-everywhere measurability can be tested in
 the preferred charts with any additive Haar measure on the finite-dimensional model. -/
@@ -123,25 +136,13 @@ theorem aemeasurable_extend_target_inter_of_mem_maximalAtlas
     AEMeasurable (u ∘ (e'.extend I).symm)
       (volume.restrict ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source)) := by
   have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
-  -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
-  have hΦ : ContDiffOn ℝ 1 (e.extend I ∘ (e'.extend I).symm)
-      ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) := by
-    have := I.contDiffOn_extendCoordChange he' he
-    rwa [I.extendCoordChange_source_eq_target_inter_preimage, ModelWithCorners.extendCoordChange,
-      PartialEquiv.coe_trans] at this
-  have hsurj : ∀ y ∈ (e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source,
-      Function.Surjective (fderiv ℝ (e.extend I ∘ (e'.extend I).symm) y) := fun y hy ↦ by
-    have hdet := I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he' he
-      (hΩ.interior_eq.symm ▸ hy)
-    have hunit : IsUnit ((fderiv ℝ (e.extend I ∘ (e'.extend I).symm) y : E →L[ℝ] E) :
-        E →ₗ[ℝ] E) :=
-      (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet)
-    exact (Module.End.isUnit_iff _).1 hunit |>.2
-  have hmaps : MapsTo (e.extend I ∘ (e'.extend I).symm)
-      ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) (e.extend I).target :=
-    fun y hy ↦ (e.extend I).map_source (e.extend_source (I := I) ▸ hy.2)
-  refine (hu.comp_quasiMeasurePreserving
-    (hΦ.quasiMeasurePreserving_restrict_of_surjective_fderiv volume volume hΩ hsurj hmaps)).congr ?_
+  -- The chart change `e ∘ e'⁻¹` is `C¹` with surjective derivative on this open set.
+  have hΦ := I.contDiffOn_extend_comp_extend_symm he' he
+  refine (hu.comp_quasiMeasurePreserving (hΦ.quasiMeasurePreserving_restrict_of_surjective_fderiv
+      volume volume hΩ
+      (fun y hy ↦ I.surjective_fderiv_extend_comp_extend_symm one_ne_zero he' he
+        (hΩ.interior_eq.symm ▸ hy))
+      (e'.mapsTo_extend_comp_extend_symm I e))).congr ?_
   filter_upwards [ae_restrict_mem hΩ.measurableSet] with y hy
   simp only [Function.comp_apply, e.extend_left_inv hy.2]
 
@@ -161,29 +162,30 @@ theorem aemeasurable_extend_of_forall_exists (he' : e' ∈ IsManifold.maximalAtl
   obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable V hV
   have hcover : (e'.extend I).target = ⋃ y ∈ T, V y := by
     rw [hT]
-    refine subset_antisymm (fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, show z ∈ V ⟨z, hz⟩ from
-      ⟨hz, hye _⟩⟩) ?_
-    exact iUnion_subset fun y ↦ inter_subset_left
+    refine subset_antisymm (fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, ?_⟩)
+      (iUnion_subset fun y ↦ inter_subset_left)
+    simp only [V]
+    exact mem_inter hz (hye _)
   have : Countable T := hTc.to_subtype
   rw [hcover, biUnion_eq_iUnion, aemeasurable_iUnion_iff]
   exact fun y ↦ aemeasurable_extend_target_inter_of_mem_maximalAtlas (he y) he' (hu y)
 
 variable [IsManifold I 1 M]
 
-/-- A chart almost-everywhere measurable map is read as an almost everywhere measurable map in
-every chart of the `C¹` maximal atlas, not only in the preferred charts. -/
-theorem IsChartAEMeasurableMap.aemeasurable_extend (hu : IsChartAEMeasurableMap I u)
-    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
-    AEMeasurable (u ∘ (e.extend I).symm) (volume.restrict (e.extend I).target) :=
-  aemeasurable_extend_of_forall_exists he fun x _ ↦
-    ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, mem_chart_source H x, hu x⟩
-
 /-- Chart almost-everywhere measurability is almost everywhere measurability of the
 representatives in every chart of the `C¹` maximal atlas. -/
 theorem isChartAEMeasurableMap_iff_forall_mem_maximalAtlas :
     IsChartAEMeasurableMap I u ↔ ∀ e ∈ IsManifold.maximalAtlas I 1 M,
       AEMeasurable (u ∘ (e.extend I).symm) (volume.restrict (e.extend I).target) :=
-  ⟨fun hu _ he ↦ hu.aemeasurable_extend he, fun h x ↦ h _ (IsManifold.chart_mem_maximalAtlas x)⟩
+  (forall_mem_iff_of_iUnion_source_eq_univ (fun _ ↦ aemeasurable_extend_of_forall_exists)
+    IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H M)).symm
+
+/-- A chart almost-everywhere measurable map is read as an almost everywhere measurable map in
+every chart of the `C¹` maximal atlas, not only in the preferred charts. -/
+theorem IsChartAEMeasurableMap.aemeasurable_extend (hu : IsChartAEMeasurableMap I u)
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
+    AEMeasurable (u ∘ (e.extend I).symm) (volume.restrict (e.extend I).target) :=
+  isChartAEMeasurableMap_iff_forall_mem_maximalAtlas.1 hu e he
 
 /-- **Independence of the atlas.** If the sources of a family of charts of the `C¹` maximal atlas
 cover `M`, a map is chart almost-everywhere measurable exactly when it is read as an almost
@@ -192,11 +194,9 @@ theorem isChartAEMeasurableMap_iff_of_iUnion_source_eq_univ {ι : Sort*}
     {e : ι → OpenPartialHomeomorph M H} (he : ∀ i, e i ∈ IsManifold.maximalAtlas I 1 M)
     (hcover : ⋃ i, (e i).source = univ) :
     IsChartAEMeasurableMap I u ↔
-      ∀ i, AEMeasurable (u ∘ ((e i).extend I).symm) (volume.restrict ((e i).extend I).target) := by
-  refine ⟨fun hu i ↦ hu.aemeasurable_extend (he i), fun h x ↦ ?_⟩
-  refine aemeasurable_extend_of_forall_exists (IsManifold.chart_mem_maximalAtlas x) fun y _ ↦ ?_
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ y)
-  exact ⟨e i, he i, hi, h i⟩
+      ∀ i, AEMeasurable (u ∘ ((e i).extend I).symm) (volume.restrict ((e i).extend I).target) :=
+  isChartAEMeasurableMap_iff_forall_mem_maximalAtlas.trans <|
+    forall_mem_iff_of_iUnion_source_eq_univ (fun _ ↦ aemeasurable_extend_of_forall_exists) he hcover
 
 end Atlas
 
