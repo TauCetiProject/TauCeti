@@ -9,7 +9,6 @@ public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.ExtendFrom
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.MetricSpace.Bounded
-public import TauCeti.Topology.Continuum
 public import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -645,12 +644,11 @@ section Continuum
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {U : Set X}
   {K : Set Y} {f : X → Y} {w : X}
 
-/-- **The cluster set is a continuum**: nonempty, compact and connected. This is the classical
-statement of Collingwood–Lohwater when the approach regions in `U` at `w` are preconnected and
-`f` is continuous on `U` with values in a compact set. Here `w ∈ closure U` makes the approach
-filter `𝓝[U] w` nontrivial, so `Filter.HasBasis.isConnected_setOf_mapClusterPt` applies.
-
-Compactness is `TauCeti.isCompact_clusterSetOn` and is not repeated here. -/
+/-- The cluster set of a map into a Hausdorff space is connected if the approach regions in
+`U` at `w` are preconnected, `w ∈ closure U`, and `f` is continuous on `U` and maps it into a
+compact set. The closure hypothesis ensures the cluster set is nonempty. Together with
+`TauCeti.isCompact_clusterSetOn` this gives the classical continuum statement of
+Collingwood–Lohwater. -/
 theorem isConnected_clusterSetOn (hK : IsCompact K) (hfK : MapsTo f U K) (hfc : ContinuousOn f U)
     (hw : w ∈ closure U)
     (hconn : IsPreconnectedApproachAt U w) :

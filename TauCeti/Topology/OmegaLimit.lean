@@ -16,9 +16,10 @@ import TauCeti.Topology.Connected.TotallyDisconnected
 # The ω-limit set of a curve
 
 For a curve `u : ℝ → X`, the ω-limit set is the cluster set along `atTop`, equivalently the nested
-intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. The criterion
-`Filter.HasBasis.isConnected_setOf_mapClusterPt` applies
-if `u` is continuous on `Ici a` and maps that half-line into a compact set.
+intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. We use `MapClusterPt` because
+a curve supplies only a time parameter, whereas Mathlib’s `omegaLimit` also takes a set of initial
+points. In a Hausdorff space the ω-limit set is preconnected if `u` is continuous on `Ici a` and
+maps that half-line into a compact set.
 
 This file is written for the Morse-theoretic
 `TauCeti/Analysis/Calculus/Morse/Convergence.lean`, where the ω-limit set of a negative gradient
@@ -29,8 +30,8 @@ locus, to be a single point.
 
 * `TauCeti.setOf_mapClusterPt_atTop_eq_iInter` — the ω-limit set of a curve is the intersection of
   the closures of its tails.
-* `TauCeti.isPreconnected_setOf_mapClusterPt_atTop` — the ω-limit set of such a curve, continuous
-  on the half-line carrying that tail, is preconnected.
+* `TauCeti.isPreconnected_setOf_mapClusterPt_atTop` — the ω-limit set of a curve in a Hausdorff
+  space is preconnected if it is continuous on `Ici a` and maps `Ici a` into a compact set `K`.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected` — such a
   curve whose ω-limit set lies in a totally disconnected set converges to a point of that set.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset` — the case of a finite set.
