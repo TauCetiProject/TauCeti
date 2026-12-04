@@ -89,9 +89,12 @@ private theorem ofReal_sharpSobolevConst_ne_zero (hp : NNReal.HolderConjugate (f
     ENNReal.ofReal ((finrank ℝ E : ℝ) * volume.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) ≠ 0 :=
   (ENNReal.ofReal_pos.mpr (sharpSobolevConst_pos hp)).ne'
 
-private theorem coe_ne_zero_of_holderConjugate {q : ℝ≥0} (hp : NNReal.HolderConjugate q p) :
-    (p : ℝ≥0∞) ≠ 0 := by
-  exact_mod_cast hp.symm.pos.ne'
+/-- The `Lᵖ` norm of a constant multiple `c • 1_s` of an indicator is `‖c‖ₑ |s|^(1/p)`. -/
+private theorem eLpNorm_smul_indicator_one (hp : p ≠ 0) (c : ℝ) {s : Set E}
+    (hs : NullMeasurableSet s volume) :
+    eLpNorm (c • s.indicator (1 : E → ℝ)) p volume = ‖c‖ₑ * volume s ^ (1 / (p : ℝ)) := by
+  rw [eLpNorm_const_smul, Pi.one_def, eLpNorm_indicator_const hs (ENNReal.coe_ne_zero.2 hp)
+    ENNReal.coe_ne_top, eNorm_one, one_mul, ENNReal.coe_toReal]
 
 /-- A function attaining the sharp BV Sobolev bound with finite variation has finite `Lᵖ` norm. -/
 private theorem eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn
@@ -198,10 +201,8 @@ theorem mul_eLpNorm_smul_indicator_eq_totalVariationOn_iff
     simpa only [one_div, NNReal.coe_natCast] using hp.coe.one_sub_inv.symm
   rw [ENNReal.ofReal_mul (sharpSobolevConst_pos hp).le, ← ENNReal.ofReal_rpow_of_nonneg
     measureReal_nonneg (by rw [← hpower]; positivity), ofReal_measureReal hμs, ← hpower,
-    eLpNorm_const_smul, totalVariationOn_smul, ← perimeter_def]
-  simp only [Pi.one_def]
-  rw [eLpNorm_indicator_const hs (coe_ne_zero_of_holderConjugate hp) ENNReal.coe_ne_top, eNorm_one,
-    one_mul, ENNReal.coe_toReal, mul_left_comm]
+    eLpNorm_smul_indicator_one hp.symm.pos.ne' c hs, totalVariationOn_smul, ← perimeter_def,
+    mul_left_comm]
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   rw [ENNReal.mul_right_inj (eNorm_ne_zero.2 hc) eNorm_ne_top, or_iff_right hc]
@@ -378,13 +379,9 @@ theorem eLpNorm_eq_inv_mul_totalVariationOn_iff_exists_ae_eq_smul_indicator (hu 
   -- The set `s` has finite volume because `c • 1_s` has finite `Lᵖ` norm.
   have hμs : volume s ≠ ∞ := by
     have hnorm := eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn hp heq hfin
-    simp only [eLpNorm_const_smul, Pi.one_def,
-      eLpNorm_indicator_const hs (coe_ne_zero_of_holderConjugate hp) ENNReal.coe_ne_top,
-      eNorm_one, one_mul] at hnorm
-    have hpos : 0 < 1 / ((p : ℝ≥0∞).toReal) := by
-      simpa using hp.symm.pos
-    exact fun h ↦ hnorm (by
-      rw [h, ENNReal.top_rpow_of_pos hpos, ENNReal.mul_top (eNorm_ne_zero.2 hc)])
+    rw [eLpNorm_smul_indicator_one hp.symm.pos.ne' c hs] at hnorm
+    exact fun h ↦ hnorm (by rw [h, ENNReal.top_rpow_of_pos (one_div_pos.2
+      (NNReal.coe_pos.2 hp.symm.pos)), ENNReal.mul_top (eNorm_ne_zero.2 hc)])
   exact ⟨c, s, hs, hμs, ((mul_eLpNorm_smul_indicator_eq_totalVariationOn_iff hp c hs hμs).1
     heq).resolve_left hc, hus⟩
 
