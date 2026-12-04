@@ -71,8 +71,11 @@ normalizes `Γ₁(N)` too, and acts on the diamond labels through `Nat.IsExactDi
   the witnesses work, for every exact divisor.
 * `TauCeti.isAtkinLehnerMatrix_one_iff_mem_Gamma0`, `TauCeti.isAtkinLehnerMatrix_fricke`: the two
   degenerate members, `Q = 1` and `Q = N`.
+* `TauCeti.IsAtkinLehnerMatrix.det_ne_zero`: for `Q ≠ 0` the determinant is nonzero.
 * `TauCeti.IsAtkinLehnerMatrix.mul_left`, `TauCeti.IsAtkinLehnerMatrix.mul_right`: the family is
   stable under multiplication by `Γ₀(N)` on either side.
+* `TauCeti.IsAtkinLehnerMatrix.conjJ`: it is stable under conjugation by `diag(-1, 1)`, which
+  negates the two off-diagonal entries.
 * `TauCeti.IsAtkinLehnerMatrix.exists_mem_Gamma0_eq_mul_left`,
   `TauCeti.IsAtkinLehnerMatrix.exists_mem_Gamma0_eq_mul_right`: any two members for the same `Q`
   differ by an element of `Γ₀(N)`, on the left and on the right respectively.
@@ -127,6 +130,11 @@ structure IsAtkinLehnerMatrix (N Q : ℕ) (M : Matrix (Fin 2) (Fin 2) ℤ) : Pro
   dvd_apply_one_one : (Q : ℤ) ∣ M 1 1
   /-- The determinant is `Q`. -/
   det_eq : M.det = Q
+
+/-- For `Q ≠ 0` an Atkin–Lehner matrix has nonzero determinant, since the determinant is `Q`. -/
+theorem IsAtkinLehnerMatrix.det_ne_zero (hQ : Q ≠ 0) (h : IsAtkinLehnerMatrix N Q M) :
+    M.det ≠ 0 := by
+  simpa [h.det_eq] using hQ
 
 /-- **The entries of an Atkin–Lehner matrix, with the reduced determinant equation.** Writing the
 level as `N = Q * m`, the determinant condition `det W = Q` divides through by `Q` to
@@ -284,6 +292,16 @@ theorem IsAtkinLehnerMatrix.mul_right (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N
     exact dvd_add (Dvd.dvd.mul_right (hQN'.trans h.dvd_apply_one_zero) _)
       (Dvd.dvd.mul_right h.dvd_apply_one_one _)
   · rw [Matrix.det_mul, γ.property, mul_one, h.det_eq]
+
+/-- **Conjugating an Atkin–Lehner matrix by `diag(-1, 1)`**, which negates the two off-diagonal
+entries as `Matrix.SpecialLinearGroup.conjJ` does in `SL(2, R)`, gives an Atkin–Lehner matrix for
+the same `Q`. -/
+theorem IsAtkinLehnerMatrix.conjJ (h : IsAtkinLehnerMatrix N Q M) :
+    IsAtkinLehnerMatrix N Q !![M 0 0, -M 0 1; -M 1 0, M 1 1] where
+  dvd_apply_zero_zero := by simpa using h.dvd_apply_zero_zero
+  dvd_apply_one_zero := by simpa using h.dvd_apply_one_zero
+  dvd_apply_one_one := by simpa using h.dvd_apply_one_one
+  det_eq := by rw [Matrix.det_fin_two_of, ← h.det_eq, Matrix.det_fin_two]; ring
 
 /-- **Two Atkin–Lehner matrices for the same `Q` differ by `Γ₀(N)` on the left.** The witness is
 `W' W⁻¹`, integral because the reduced determinant equation clears the `1 / Q` in `W⁻¹`. -/
