@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.RankTwo
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ConnectionForm
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -106,19 +107,6 @@ private theorem continuous_mul_scalarCurvature_div_two (o : Manifold.Orientation
 
 variable [ContMDiffCovariantDerivative cov 1]
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-  [ContMDiffCovariantDerivative cov ∞] in
-/-- The connection one-form `A¹₀` of a smooth frame, for a `C¹` connection, is a `C¹` form on the
-open frame domain. -/
-private theorem contMDiffAt_connectionForm_zero_one (hs : IsLocalFrameOn I E ∞ s u)
-    (hu : IsOpen u) {x : M} (hx : x ∈ u) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (hs.connectionForm cov 0 1 y)) x :=
-  have : ContMDiffCovariantDerivativeOn E 1 cov.toFun u :=
-    cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 1) hu
-  hs.contMDiffAt_connectionForm cov (by simp) hu hx 0 1
-
 /-- **The structure equation of an oriented surface.** For a metric connection and a smooth local
 frame `(e₀, e₁)`, orthonormal and positively oriented on its open domain, the connection one-form
 `ω = A¹₀`, `ω(X) = ⟪e₁, ∇_X e₀⟫`, satisfies `dω = -K vol` on the frame domain, where
@@ -183,7 +171,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_connectionForm
   calc
     _ = -integralTopForm o (fun x ↦ φ x • mextDeriv (hs.connectionForm cov 0 1) x) :=
       TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
-        (fun _ hx ↦ contMDiffAt_connectionForm_zero_one (cov := cov) hs hu (hφu hx))
+        (fun _ hx ↦ hs.contMDiffAt_connectionForm_zero_one (cov := cov) (by simp) hu (hφu hx))
         hφ hφc (by rw [heq]; exact hi.neg)
     _ = _ := by
       rw [heq, ← neg_one_smul ℝ (fun x ↦

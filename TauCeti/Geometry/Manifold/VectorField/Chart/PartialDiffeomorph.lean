@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Geometry.Manifold.VectorField.Pullback
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Vector fields through partial diffeomorphisms
@@ -25,6 +29,11 @@ the source of `Φ` it is the pullback `VectorField.mpullback` of `W₀`, extende
 extended chart at a point, possibly with boundary, this is `TauCeti.chartField`; here `Φ` is any
 partial diffeomorphism onto an open subset of the normed space, such as a straightening chart.
 
+For a parametrization `Φ : F → M`, a constant vector `v` gives the coordinate field
+`dΦ_{Φ⁻¹ x} v` on the target. The field is nonzero for nonzero `v` and is `C^m` when
+`m + 1 ≤ n`. Along an affine segment the curve velocity is the coordinate field for its
+edge vector.
+
 ## Main results
 
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`: a compactly supported vector field on
@@ -34,11 +43,13 @@ partial diffeomorphism onto an open subset of the normed space, such as a straig
   linear family of vector fields, transplanted to a linear family.
 * `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
   diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
+* `PartialDiffeomorph.coordinateVectorField`: the differential applied to a constant vector.
+* `PartialDiffeomorph.contMDiffOn_coordinateVectorField`: smoothness of a coordinate field.
 -/
 
 public section
 
-open Function Set
+open Bundle Function Set TauCeti.Manifold
 open scoped ContDiff Manifold
 
 namespace PartialDiffeomorph
@@ -46,6 +57,112 @@ namespace PartialDiffeomorph
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+noncomputable section
+
+section CoordinateVectorField
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {m : ℕ∞ω}
+
+/-- The coordinate field on the target of a parametrization, obtained by applying the differential
+to a constant coordinate vector. -/
+def coordinateVectorField (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (v : F) (x : M) :
+    TangentSpace I x :=
+  mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x) v
+
+/-- The coordinate field is the differential at the inverse image applied to the direction. -/
+theorem coordinateVectorField_def (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (v : F) (x : M) :
+    Φ.coordinateVectorField v x = mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x) v :=
+  (rfl)
+
+/-- Coordinate fields add in the coordinate direction. -/
+@[simp]
+theorem coordinateVectorField_add (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (v w : F) (x : M) :
+    Φ.coordinateVectorField (v + w) x = Φ.coordinateVectorField v x +
+      Φ.coordinateVectorField w x :=
+  (mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x)).map_add v w
+
+/-- Scaling the coordinate direction scales the coordinate field. -/
+@[simp]
+theorem coordinateVectorField_smul (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (c : ℝ) (v : F) (x : M) :
+    Φ.coordinateVectorField (c • v) x = c • Φ.coordinateVectorField v x :=
+  (mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x)).map_smul c v
+
+/-- Negating the coordinate direction negates the coordinate field. -/
+@[simp]
+theorem coordinateVectorField_neg (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (v : F) (x : M) :
+    Φ.coordinateVectorField (-v) x = -Φ.coordinateVectorField v x :=
+  (mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x)).map_neg v
+
+/-- The zero coordinate direction gives the zero field. -/
+@[simp]
+theorem coordinateVectorField_zero (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (x : M) :
+    Φ.coordinateVectorField 0 x = 0 :=
+  (mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x)).map_zero
+
+/-- Coordinate fields subtract in the coordinate direction. -/
+@[simp]
+theorem coordinateVectorField_sub (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n) (v w : F) (x : M) :
+    Φ.coordinateVectorField (v - w) x =
+      Φ.coordinateVectorField v x - Φ.coordinateVectorField w x :=
+  (mfderiv 𝓘(ℝ, F) I Φ (Φ.symm x)).map_sub v w
+
+/-- At each parameter, the coordinate field is the corresponding directional derivative. -/
+@[simp]
+theorem coordinateVectorField_apply_image (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (v : F) {z : F} (hz : z ∈ Φ.source) :
+    Φ.coordinateVectorField v (Φ z) = mfderiv 𝓘(ℝ, F) I Φ z v := by
+  exact congrArg (fun z' : F ↦ (mfderiv 𝓘(ℝ, F) I Φ z' v : E)) (Φ.left_inv hz)
+
+/-- Applying the inverse differential to a coordinate field recovers its constant vector. -/
+theorem mfderiv_symm_coordinateVectorField
+    (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (hn : n ≠ 0) (v : F) {x : M} (hx : x ∈ Φ.target) :
+    mfderiv I 𝓘(ℝ, F) Φ.symm x (Φ.coordinateVectorField v x) = v := by
+  exact (congrArg (fun y : M ↦ (mfderiv I 𝓘(ℝ, F) Φ.symm y
+    (Φ.coordinateVectorField v x) : F)) (Φ.right_inv hx)).symm.trans
+      (Φ.mfderiv_symm_apply_mfderiv_apply hn (Φ.map_target hx) v)
+
+/-- A nonzero coordinate direction gives a nonzero field at each target point. -/
+theorem coordinateVectorField_ne_zero (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (hn : n ≠ 0) {v : F} (hv : v ≠ 0) {x : M} (hx : x ∈ Φ.target) :
+    Φ.coordinateVectorField v x ≠ 0 := by
+  intro h
+  apply hv
+  have h' := Φ.mfderiv_symm_coordinateVectorField hn v hx
+  rw [h, map_zero] at h'
+  exact h'.symm
+
+/-- The coordinate fields of a `C^(m+1)` parametrization are `C^m` on its target. -/
+theorem contMDiffOn_coordinateVectorField [IsManifold I 1 M]
+    (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (hmn : m + 1 ≤ n) (v : F) : CMDiff[Φ.target] m (T% (Φ.coordinateVectorField v)) := by
+  have h := (Φ.contMDiffOn.contMDiffOn_totalSpaceMk_mfderiv_apply hmn Φ.open_source v).comp
+    (Φ.symm.contMDiffOn.of_le (le_self_add.trans hmn)) (fun x hx ↦ Φ.map_target hx)
+  refine h.congr fun x hx ↦ ?_
+  exact TotalSpace.ext (Φ.right_inv hx).symm (heq_of_eq rfl)
+
+/-- A parametrization composed with an affine segment is smooth at parameters in its source. -/
+theorem contMDiffAt_comp_lineMap (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    {a b : F} {t : ℝ} (ht : AffineMap.lineMap a b t ∈ Φ.source) :
+    ContMDiffAt 𝓘(ℝ) I n (Φ ∘ AffineMap.lineMap a b) t :=
+  (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds ht)).comp t
+    (contMDiffAt_iff_contDiffAt.mpr (AffineMap.contDiff_lineMap a b).contDiffAt)
+
+/-- The velocity of a parametrized affine segment is the coordinate field of its edge vector. -/
+theorem curveVelocity_comp_lineMap (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M n)
+    (hn : n ≠ 0) {a b : F} {t : ℝ} (ht : AffineMap.lineMap a b t ∈ Φ.source) :
+    curveVelocity I (Φ ∘ AffineMap.lineMap a b) t =
+      Φ.coordinateVectorField (b - a) (Φ (AffineMap.lineMap a b t)) := by
+  rw [Φ.coordinateVectorField_apply_image (b - a) ht]
+  exact ((Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds ht)).mdifferentiableAt
+    hn).curveVelocity_comp_mfderiv AffineMap.hasDerivAt_lineMap
+
+end CoordinateVectorField
+
+end
 
 section Transplant
 

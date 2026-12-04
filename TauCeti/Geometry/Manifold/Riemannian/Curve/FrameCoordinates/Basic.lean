@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
+public import TauCeti.Analysis.InnerProductSpace.ComplexPairCoordinates
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -14,7 +15,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 For a pair of tangent fields `s = (s₀, s₁)` and a curve `γ` in a Riemannian manifold, the complex
 number `⟪s₀, γ'⟫ + i ⟪s₁, γ'⟫` packages the two inner products with the velocity `γ'(t)`
-(`TauCeti.Manifold.frameVelocityCoordinates`). When the span of `s` at `γ t` contains the
+(`TauCeti.Manifold.frameVelocityCoordinates`), via `TauCeti.innerPairCoordinates`.
+When the span of `s` at `γ t` contains the
 velocity, it vanishes exactly where the velocity does; if `s` is moreover orthonormal at `γ t`, it
 determines the velocity, `γ' = Re z • s₀ + Im z • s₁`, and has the norm of the velocity. It is
 periodic along a periodic curve, continuous along a `C¹` curve for a continuous metric and tangent
@@ -37,6 +39,7 @@ in the pair: if `θ` is a continuous angle of this loop, the unit tangent is
   stationary points when the span of the pair at the evaluation point contains the velocity.
 * `TauCeti.Manifold.periodic_frameVelocityCoordinates`: periodicity along periodic curves.
 * `TauCeti.Manifold.continuous_frameVelocityCoordinates`: continuity along `C¹` curves.
+* `TauCeti.Manifold.contDiffAt_frameVelocityCoordinates`: pointwise `C^k` regularity.
 * `TauCeti.Manifold.contDiff_frameVelocityCoordinates`: `C^k` regularity along `C^(k+1)` curves.
 
 ## References
@@ -62,19 +65,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 where the tangent fields `s = (s₀, s₁)` are evaluated at `γ t`. For an orthonormal pair whose
 span contains the velocity, these are its reconstruction coefficients. -/
 def frameVelocityCoordinates (s : Fin 2 → Π x : M, TangentSpace I x) (γ : ℝ → M) (t : ℝ) : ℂ :=
-  ⟨inner ℝ (s 0 (γ t)) (curveVelocity I γ t), inner ℝ (s 1 (γ t)) (curveVelocity I γ t)⟩
+  innerPairCoordinates (fun i ↦ s i (γ t)) (curveVelocity I γ t)
+
+/-- The frame velocity coordinates are the two inner products of the velocity. -/
+theorem frameVelocityCoordinates_def
+    (s : Fin 2 → Π x : M, TangentSpace I x) (γ : ℝ → M) (t : ℝ) :
+    frameVelocityCoordinates s γ t =
+      innerPairCoordinates (fun i ↦ s i (γ t)) (curveVelocity I γ t) :=
+  (rfl)
+
+/-- The frame coordinates of the velocity written as a real component plus an imaginary one. -/
+theorem frameVelocityCoordinates_eq_inner_add_mul_I
+    (s : Fin 2 → Π x : M, TangentSpace I x) (γ : ℝ → M) (t : ℝ) :
+    frameVelocityCoordinates s γ t =
+      (inner ℝ (s 0 (γ t)) (curveVelocity I γ t) : ℂ) +
+        (inner ℝ (s 1 (γ t)) (curveVelocity I γ t) : ℂ) * Complex.I :=
+  (frameVelocityCoordinates_def s γ t).trans (innerPairCoordinates_eq_inner_add_mul_I _ _)
 
 /-- The real part of the frame coordinates is the inner product with the first field. -/
 @[simp]
 theorem frameVelocityCoordinates_re (s : Fin 2 → Π x : M, TangentSpace I x) (γ : ℝ → M)
     (t : ℝ) : (frameVelocityCoordinates s γ t).re = inner ℝ (s 0 (γ t)) (curveVelocity I γ t) :=
-  (rfl)
+  (congrArg Complex.re (frameVelocityCoordinates_def s γ t)).trans (innerPairCoordinates_re _ _)
 
 /-- The imaginary part of the frame coordinates is the inner product with the second field. -/
 @[simp]
 theorem frameVelocityCoordinates_im (s : Fin 2 → Π x : M, TangentSpace I x) (γ : ℝ → M)
     (t : ℝ) : (frameVelocityCoordinates s γ t).im = inner ℝ (s 1 (γ t)) (curveVelocity I γ t) :=
-  (rfl)
+  (congrArg Complex.im (frameVelocityCoordinates_def s γ t)).trans (innerPairCoordinates_im _ _)
 
 /-- A pair orthonormal at `γ t` whose span contains the velocity recovers the velocity from its
 complex coordinates: `γ' = Re z • s₀ + Im z • s₁`. For a local frame, the span condition follows
@@ -95,7 +113,7 @@ theorem curveVelocity_eq_frameVelocityCoordinates {s : Fin 2 → Π x : M, Tange
 theorem frameVelocityCoordinates_eq_zero_of_curveVelocity_eq_zero
     {s : Fin 2 → Π x : M, TangentSpace I x} {γ : ℝ → M} {t : ℝ}
     (hv : curveVelocity I γ t = 0) : frameVelocityCoordinates s γ t = 0 := by
-  apply Complex.ext <;> simp [frameVelocityCoordinates, hv]
+  apply Complex.ext <;> simp [hv]
 
 /-- In a pair orthonormal at `γ t` whose span contains the velocity, the complex coordinates of
 the velocity have the norm of the velocity. -/
@@ -161,12 +179,34 @@ theorem continuous_frameVelocityCoordinates {s : Fin 2 → Π x : M, TangentSpac
       ((Complex.continuous_ofReal.comp (hi 1)).mul continuous_const)
   convert h using 1
   funext t
-  exact (Complex.re_add_im (frameVelocityCoordinates s γ t)).symm
+  exact frameVelocityCoordinates_eq_inner_add_mul_I s γ t
 
 end Continuous
 
 variable {k : ℕ∞ω} [IsManifold I 1 M]
   [IsContMDiffRiemannianBundle I k E (TangentSpace I : M → Type _)]
+
+/-- If the two fields are `C^k` along the curve at a parameter, the velocity coordinates there
+are `C^k` for a curve of regularity `C^(k+1)`. -/
+theorem contDiffAt_frameVelocityCoordinates {s : Fin 2 → Π x : M, TangentSpace I x}
+    {γ : ℝ → M} {t : ℝ}
+    (hs : ∀ i, ContMDiffAt 𝓘(ℝ) I.tangent k (fun r ↦ TotalSpace.mk' E (γ r) (s i (γ r))) t)
+    (hγ : ContMDiffAt 𝓘(ℝ) I (k + 1) γ t) :
+    ContDiffAt ℝ k (frameVelocityCoordinates s γ) t := by
+  have hv : ContMDiffAt 𝓘(ℝ) I.tangent k
+      (fun r ↦ TotalSpace.mk' E (γ r) (curveVelocity I γ r)) t := by
+    exact (hγ.contMDiffAt_curveVelocityLift (m := k) le_rfl).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun r ↦ (curveVelocityLift_apply γ r).symm)
+  have hi (i : Fin 2) :
+      ContDiffAt ℝ k (fun r ↦ inner ℝ (s i (γ r)) (curveVelocity I γ r)) t := by
+    rw [← contMDiffAt_iff_contDiffAt]
+    exact ContMDiffAt.inner_bundle (IB := I) (F := E) (E := fun x : M ↦ TangentSpace I x)
+      (b := γ) (hs i) hv
+  rw [funext (frameVelocityCoordinates_eq_inner_add_mul_I s γ)]
+  simpa only [Function.comp_apply, Complex.ofRealCLM_apply] using
+    (Complex.ofRealCLM.contDiff.contDiffAt.comp t (hi 0)).add
+      ((Complex.ofRealCLM.contDiff.contDiffAt.comp t (hi 1)).mul
+        (contDiffAt_const (c := Complex.I)))
 
 /-- For `C^k` tangent fields on a set and a `C^k` metric, the frame coordinates of the
 velocity of a `C^(k+1)` curve in that set are `C^k`. -/
@@ -174,31 +214,7 @@ theorem contDiff_frameVelocityCoordinates {s : Fin 2 → Π x : M, TangentSpace 
     {u : Set M} (hs : ∀ i, ContMDiffOn I I.tangent k (fun x ↦ TotalSpace.mk' E x (s i x)) u)
     {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ) I (k + 1) γ) (hγu : ∀ t, γ t ∈ u) :
     ContDiff ℝ k (frameVelocityCoordinates s γ) := by
-  have hw := ContMDiffOn.contMDiffOn_curveVelocityLiftWithin hγ.contMDiffOn
-    (m := k) le_rfl uniqueMDiffOn_univ
-  rw [curveVelocityLiftWithin_univ] at hw
-  have hv : ContMDiff 𝓘(ℝ) I.tangent k
-      (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) :=
-    (contMDiffOn_univ.mp hw).congr fun t ↦ (curveVelocityLift_apply γ t).symm
-  have hframe (i : Fin 2) : ContMDiff 𝓘(ℝ) I.tangent k
-      (fun t ↦ TotalSpace.mk' E (γ t) (s i (γ t))) :=
-    (hs i).comp_contMDiff (hγ.of_le le_self_add) hγu
-  have hi (i : Fin 2) : ContDiff ℝ k (fun t ↦ inner ℝ (s i (γ t)) (curveVelocity I γ t)) := by
-    have hh := @ContMDiff.inner_bundle E _ _ H _ I k M _ _ E _ _
-      (fun x : M ↦ TangentSpace I x) _
-      (fun x ↦ inferInstanceAs (NormedAddCommGroup (TangentSpace I x)))
-      (fun x ↦ inferInstanceAs (InnerProductSpace ℝ (TangentSpace I x))) _ _
-      ℝ _ _ ℝ _ 𝓘(ℝ) ℝ _ _
-      (inferInstance : IsContMDiffRiemannianBundle I k E (TangentSpace I))
-      γ (fun t ↦ s i (γ t)) (fun t ↦ curveVelocity I γ t) (hframe i) hv
-    exact contMDiff_iff_contDiff.mp hh
-  have h : ContDiff ℝ k (fun t ↦
-      (inner ℝ (s 0 (γ t)) (curveVelocity I γ t) : ℂ) +
-        (inner ℝ (s 1 (γ t)) (curveVelocity I γ t) : ℂ) * Complex.I) :=
-    (Complex.ofRealCLM.contDiff.comp (hi 0)).add
-      ((Complex.ofRealCLM.contDiff.comp (hi 1)).mul contDiff_const)
-  convert h using 1
-  funext t
-  exact (Complex.re_add_im (frameVelocityCoordinates s γ t)).symm
+  exact contDiff_iff_contDiffAt.mpr fun t ↦ contDiffAt_frameVelocityCoordinates
+    (fun i ↦ ((hs i).comp_contMDiff (hγ.of_le le_self_add) hγu).contMDiffAt) hγ.contMDiffAt
 
 end TauCeti.Manifold
