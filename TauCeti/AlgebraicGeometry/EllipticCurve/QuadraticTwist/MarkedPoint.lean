@@ -50,7 +50,8 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPoint`: its marked point `(4dt, 4d²)`.
 * `WeierstrassCurve.quadraticTwistAtPointEquiv`: over a field containing a square root of
   `Ψ₂Sq(t)`, the isomorphism of `F`-points between the twist and `E`, with
-  `quadraticTwistAtPointEquiv_some`.
+  `quadraticTwistAtPointEquiv_some` and the nonsingularity of the image point
+  `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
@@ -241,6 +242,24 @@ theorem nonsingular_baseChange_of_sq_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
   · rw [← Affine.evalEval_polynomialY, ← ψ₂, hψ]
     exact hs0
 
+/-- **Points of the twist give points of `E` over a square root of `Ψ₂Sq(t)`**: if `s² = Ψ₂Sq(t)`
+and `(x, y)` is a nonsingular point of the twist at `t` over `F`, then
+`(x / (2s)², y / (2s)³ - (a₁ x / (2s)² + a₃) / 2)` is a nonsingular point of `E` over `F`. These are
+the coordinates of the image of `(x, y)` under the change of variables
+`quadraticTwistAtVariableChange`. -/
+theorem nonsingular_baseChange_of_nonsingular_quadraticTwistAt (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) {x y : F}
+    (h : ((E.quadraticTwistAt t).baseChange F).toAffine.Nonsingular x y) :
+    (E.baseChange F).toAffine.Nonsingular (x / (2 * s) ^ 2)
+      (y / (2 * s) ^ 3 - (algebraMap K F E.a₁ * (x / (2 * s) ^ 2) + algebraMap K F E.a₃) / 2) := by
+  obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
+  obtain ⟨hu, hr, hs', ht'⟩ := E.quadraticTwistAtVariableChange_eq ht hs
+  have h' := (Affine.variableChange_nonsingular (E.baseChange F)
+    (E.quadraticTwistAtVariableChange t ht hs) x y).mpr
+      ((E.quadraticTwistAtVariableChange_smul ht hs).symm ▸ h)
+  rw [hu, hr, hs', ht'] at h'
+  convert h' using 1 <;> field_simp <;> ring
+
 section DecidableEq
 
 variable [DecidableEq F]
@@ -267,14 +286,7 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
     E.quadraticTwistAtPointEquiv t ht hs (.some x y h) =
       .some (x / (2 * s) ^ 2)
         (y / (2 * s) ^ 3 - (algebraMap K F E.a₁ * (x / (2 * s) ^ 2) + algebraMap K F E.a₃) / 2)
-        (by
-          obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
-          obtain ⟨hu, hr, hs', ht'⟩ := E.quadraticTwistAtVariableChange_eq ht hs
-          have h' := (Affine.variableChange_nonsingular (E.baseChange F)
-            (E.quadraticTwistAtVariableChange t ht hs) x y).mpr
-              ((E.quadraticTwistAtVariableChange_smul ht hs).symm ▸ h)
-          rw [hu, hr, hs', ht'] at h'
-          convert h' using 1 <;> field_simp <;> ring) := by
+        (nonsingular_baseChange_of_nonsingular_quadraticTwistAt ht hs h) := by
   obtain ⟨h2, hs0⟩ := two_ne_zero_and_ne_zero_of_sq_eq ht hs
   obtain ⟨hu, hr, hs', ht'⟩ := E.quadraticTwistAtVariableChange_eq ht hs
   rw [quadraticTwistAtPointEquiv, AddEquiv.trans_apply, AddEquiv.cast_apply,
