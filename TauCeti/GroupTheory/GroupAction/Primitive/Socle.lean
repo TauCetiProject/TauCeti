@@ -75,9 +75,9 @@ No finiteness is assumed.
 * `Subgroup.IsMinimalNormal.mulEquivOfNe_apply_smul`, `Subgroup.IsMinimalNormal.mulEquivOfNe_symm`:
   the isomorphism sends `k` to the element moving `a` to `k⁻¹ • a`, and its inverse is the
   isomorphism in the other direction.
-* `Subgroup.IsMinimalNormal.isSimpleGroup_or_natCard_eq_sq`: a minimal normal subgroup of a group
-  that acts faithfully and quasi-primitively on `Ω` is a simple group or has `(Nat.card Ω) ^ 2`
-  elements.
+* `Subgroup.IsMinimalNormal.isSimpleGroup_or_natCard_eq_sq`: a minimal normal subgroup `N` of a
+  group that itself acts faithfully and quasi-primitively on `Ω` (no action of the ambient group
+  is assumed) is a simple group or has `(Nat.card Ω) ^ 2` elements.
 
 ## References
 

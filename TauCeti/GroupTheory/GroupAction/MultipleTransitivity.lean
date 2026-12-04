@@ -162,8 +162,7 @@ theorem smul_eq_self_of_normal_of_coprime_natCard_stabilizer {G Ω : Type*} [Gro
     (Set.mem_singleton_iff.mp (hz.subset (mem_orbit _ _))).trans
       (Set.mem_singleton_iff.mp (hz.subset (mem_orbit_self _))).symm
   -- Read the equation `hk` in `Ω`: the element of `K` acts as `n` does.
-  rw [Subtype.ext_iff, smul_def, SubMulAction.val_smul, mk_smul] at hk
-  rw [smul_def, hk]
+  simpa [Subgroup.smul_def] using congrArg Subtype.val hk
 
 end Subgroup
 

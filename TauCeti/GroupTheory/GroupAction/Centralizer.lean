@@ -49,21 +49,20 @@ open MulAction
 
 variable {G Ω : Type*} [Group G] [MulAction G Ω] (K : Subgroup G)
 
-/-- The actions of a subgroup and of its centralizer commute. -/
-instance smulCommClass_centralizer_right : SMulCommClass K (centralizer (K : Set G)) Ω where
-  smul_comm k c a := by
-    simp only [Subgroup.smul_def, ← mul_smul, mem_centralizer_iff.mp c.property k k.property]
-
-/-- The actions of the centralizer of a subgroup and of the subgroup commute. -/
-instance smulCommClass_centralizer_left : SMulCommClass (centralizer (K : Set G)) K Ω :=
-  .symm K (centralizer (K : Set G)) Ω
-
 /-- The actions of a subgroup `K` and of a subgroup contained in the centralizer of `K`
 commute. -/
 theorem smulCommClass_of_le_centralizer {L : Subgroup G} (h : L ≤ centralizer (K : Set G)) :
     SMulCommClass K L Ω where
   smul_comm k l a := by
     simp only [Subgroup.smul_def, ← mul_smul, mem_centralizer_iff.mp (h l.property) k k.property]
+
+/-- The actions of a subgroup and of its centralizer commute. -/
+instance smulCommClass_centralizer_right : SMulCommClass K (centralizer (K : Set G)) Ω :=
+  smulCommClass_of_le_centralizer K le_rfl
+
+/-- The actions of the centralizer of a subgroup and of the subgroup commute. -/
+instance smulCommClass_centralizer_left : SMulCommClass (centralizer (K : Set G)) K Ω :=
+  .symm K (centralizer (K : Set G)) Ω
 
 /-- The centralizer of a transitive subgroup acts freely, if it acts faithfully. When the whole
 group acts faithfully, so does the centralizer. -/

@@ -58,7 +58,5 @@ theorem Subgroup.faithfulSMul_of_le {G α : Type*} [Group G] [MulAction G α] {H
   eq_of_smul_eq_smul {h₁ h₂} hh := by
     -- The elements `h₁` and `h₂`, seen in `K`, act in the same way, so they are equal.
     have hK : Subgroup.inclusion h h₁ = Subgroup.inclusion h h₂ :=
-      eq_of_smul_eq_smul fun a : α ↦ by
-        rw [Subgroup.smul_def, Subgroup.smul_def, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
-          ← Subgroup.smul_def, ← Subgroup.smul_def, hh a]
+      eq_of_smul_eq_smul fun a : α ↦ by simpa [Subgroup.smul_def] using hh a
     exact Subgroup.inclusion_injective h hK
