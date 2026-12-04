@@ -80,6 +80,17 @@ variable (X : Scheme.{u})
 abbrev _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree : ObjectProperty X.Modules :=
   _root_.SheafOfModules.isFiniteLocallyFree X.ringCatSheaf
 
+variable {X} in
+/-- A finite locally free `𝒪_X`-module is quasi-coherent. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree
+    {E : X.Modules} (h : Scheme.Modules.isFiniteLocallyFree X E) : E.IsQuasicoherent :=
+  -- Mathlib's instance deriving quasi-coherence from local freeness is stated for sheaves of
+  -- modules, and instance search does not unfold `X.Modules`, so `E` is rebound with the type of
+  -- sheaves of modules.
+  let F : _root_.SheafOfModules X.ringCatSheaf := E
+  have : F.IsLocallyFree := h.1
+  inferInstanceAs F.IsQuasicoherent
+
 /-- Finite local freeness of `𝒪_X`-modules is invariant under isomorphism. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderIsomorphisms_isFiniteLocallyFree :
     (Scheme.Modules.isFiniteLocallyFree X).IsClosedUnderIsomorphisms :=
@@ -127,12 +138,7 @@ instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsFiniteType :=
 
 /-- A finite locally free sheaf is quasi-coherent. -/
 instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsQuasicoherent :=
-  -- Mathlib's instance deriving quasi-coherence from local freeness is stated for sheaves of
-  -- modules, and instance search does not unfold `X.Modules`, so the underlying object is
-  -- rebound with the type of sheaves of modules.
-  let F : _root_.SheafOfModules X.ringCatSheaf := E.obj
-  have : F.IsLocallyFree := E.property.1
-  inferInstanceAs F.IsQuasicoherent
+  Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree E.property
 
 /-- The category of finite locally free sheaves has finite biproducts, computed in
 `X.Modules`; together with its preadditive structure this makes it an additive category. -/

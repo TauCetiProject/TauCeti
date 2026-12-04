@@ -45,10 +45,7 @@ namespace FiniteLocallyFreeSheaf
 /-- The fully faithful symmetric monoidal inclusion of finite locally free sheaves into
 quasicoherent sheaves. -/
 abbrev toQuasicoherent : FiniteLocallyFreeSheaf X ⥤ QuasicoherentSheaf X :=
-  ObjectProperty.ιOfLE fun E hE ↦
-    let F : _root_.SheafOfModules X.ringCatSheaf := E
-    have : F.IsLocallyFree := hE.1
-    inferInstanceAs F.IsQuasicoherent
+  ObjectProperty.ιOfLE fun _ ↦ Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree
 
 instance : (toQuasicoherent X).Full :=
   ObjectProperty.full_ιOfLE _

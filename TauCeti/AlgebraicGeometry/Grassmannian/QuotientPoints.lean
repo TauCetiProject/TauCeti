@@ -56,6 +56,11 @@ whose classified kernel is `ker q` over every affine open is the classifying mor
 * `Module.Grassmannian.classifiedQuotientπ_ofQuotientQuotientIso_hom`: under the isomorphism of
   quotients, the classified projection is `q`.
 * `Module.Grassmannian.eq_ofQuotient`: uniqueness of the classifying morphism.
+
+## References
+
+* [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
+  functor.
 -/
 
 public section
@@ -96,21 +101,13 @@ variable (hQ : Scheme.Modules.isFiniteLocallyFree Y Q)
   (hk : ∀ (U : Y.affineOpens) (p : PrimeSpectrum Γ(Y, U)),
     Module.rankAtStalk (R := Γ(Y, U)) Γ(Q, U) p = k)
 
-/-- A finite locally free `𝒪_Y`-module is quasi-coherent, through Mathlib's instance for locally
-free sheaves of modules. -/
-private theorem isQuasicoherent_of_isFiniteLocallyFree
-    (h : Scheme.Modules.isFiniteLocallyFree Y Q) : Q.IsQuasicoherent :=
-  let F : SheafOfModules Y.ringCatSheaf := Q
-  have : F.IsLocallyFree := h.1
-  inferInstanceAs F.IsQuasicoherent
-
 /-- The point of `G(k, Γ(Y, U) ⊗[R] M)` cut out by `q` over an affine open `U`: the kernel of
 `q` on sections, whose quotient `Γ(Q, U)` is finitely generated and projective of rank `k`. -/
 def quotientPoint [Epi q] (U : Y.affineOpens) :
     letI := π.sectionsAlgebra U
     G(k, Γ(Y, U) ⊗[R] M; Γ(Y, U)) :=
   letI := π.sectionsAlgebra U
-  haveI : Q.IsQuasicoherent := isQuasicoherent_of_isFiniteLocallyFree hQ
+  haveI : Q.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree hQ
   let e := LinearMap.quotKerEquivOfSurjective _ (quotientSectionsMap_surjective q U)
   haveI := ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).1
   haveI := ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).2
@@ -171,13 +168,9 @@ theorem classifiedSectionsKernel_ofQuotient [Epi q] (U : Y.affineOpens) :
   let := π.sectionsAlgebra U
   have h := classifiedSectionsKernel_map_symm (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) U
   rw [sectionsPoint_ofQuotient, quotientPoint_toSubmodule, Submodule.map_symm_eq_iff] at h
-  rw [← h]
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨(π.pullbackTildeSectionsEquiv M U.property).symm x, ?_,
-    LinearEquiv.apply_symm_apply _ x⟩⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact hy
-  · exact LinearMap.mem_ker.2 ((congrArg _ (LinearEquiv.apply_symm_apply _ x)).trans hx)
+  rw [← h, quotientSectionsMap]
+  exact (congrArg _ (LinearMap.ker_comp _ _)).trans
+    (Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _) _)
 
 /-- **Uniqueness of the classifying morphism.** A morphism `f : Y ⟶ G(k, M)` over `Spec R` whose
 classified kernel is the kernel of `q` over every affine open is the classifying morphism. -/
@@ -189,7 +182,7 @@ theorem eq_ofQuotient [Epi q] {f : Y ⟶ scheme R M k} (hf : f ≫ toSpec R M k 
     (h U).trans (classifiedSectionsKernel_ofQuotient q hQ hk U).symm
 
 /-- The classified kernel of the classifying morphism is killed by `q`. -/
-theorem classifiedKernelι_ofQuotient_comp [Epi q] :
+theorem classifiedKernelι_ofQuotient_comp_eq_zero [Epi q] :
     classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) ≫ q = 0 := by
   refine Scheme.Modules.hom_ext _ _ fun W ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun s ↦ ?_)
   refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV hVW ↦ ?_
@@ -200,7 +193,8 @@ theorem classifiedKernelι_ofQuotient_comp [Epi q] :
       ← range_sectionsFunctor_map_classifiedKernelι]
     exact ⟨_, rfl⟩
   have hzero : q.app V ((classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app V
-      ((classifiedKernel _ _).presheaf.map (homOfLE hVW).op s)) = 0 := hmem
+      ((classifiedKernel _ _).presheaf.map (homOfLE hVW).op s)) = 0 :=
+    (Scheme.Modules.sectionsFunctor_map_hom_apply V q _).symm.trans (LinearMap.mem_ker.1 hmem)
   simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.zero_app]
   rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply, hzero]
   simp
@@ -208,7 +202,7 @@ theorem classifiedKernelι_ofQuotient_comp [Epi q] :
 /-- The morphism from the quotient classified by `ofQuotient q hQ hk` to `Q` induced by `q`. -/
 def ofQuotientQuotientHom [Epi q] :
     classifiedQuotient (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) ⟶ Q :=
-  classifiedQuotientDesc _ _ q (classifiedKernelι_ofQuotient_comp q hQ hk)
+  classifiedQuotientDesc _ _ q (classifiedKernelι_ofQuotient_comp_eq_zero q hQ hk)
 
 @[reassoc (attr := simp)]
 theorem classifiedQuotientπ_ofQuotientQuotientHom [Epi q] :
@@ -217,7 +211,7 @@ theorem classifiedQuotientπ_ofQuotientQuotientHom [Epi q] :
   classifiedQuotientπ_classifiedQuotientDesc _ _ _ _
 
 instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ hk) := by
-  have : Q.IsQuasicoherent := isQuasicoherent_of_isFiniteLocallyFree hQ
+  have : Q.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree hQ
   refine Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun U : Y.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top Y) fun U ↦ ?_
   -- `q` factors as the surjection `classifiedQuotientπ` followed by the morphism, and the kernel
@@ -234,12 +228,14 @@ instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ
   · obtain ⟨s, rfl⟩ := hπ a
     obtain ⟨t, rfl⟩ := hπ b
     rw [hcomp, hcomp, ← sub_eq_zero, ← map_sub] at hab
-    have hmem : s - t ∈ LinearMap.ker ((Scheme.Modules.sectionsFunctor U.val).map q).hom := hab
+    have hmem : s - t ∈ LinearMap.ker ((Scheme.Modules.sectionsFunctor U.val).map q).hom :=
+      (LinearMap.mem_ker (f := ((Scheme.Modules.sectionsFunctor U.val).map q).hom)).2
+        ((Scheme.Modules.sectionsFunctor_map_hom_apply _ q _).trans hab)
     rw [← classifiedSectionsKernel_ofQuotient q hQ hk U,
       ← range_sectionsFunctor_map_classifiedKernelι] at hmem
     obtain ⟨c, hc⟩ := hmem
     have hc' : (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app U c =
-      s - t := hc
+      s - t := (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc
     rw [← sub_eq_zero, ← map_sub, ← hc']
     exact congrArg (fun φ ↦ Scheme.Modules.Hom.app φ U.val c)
       (classifiedKernelι_classifiedQuotientπ (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk))
