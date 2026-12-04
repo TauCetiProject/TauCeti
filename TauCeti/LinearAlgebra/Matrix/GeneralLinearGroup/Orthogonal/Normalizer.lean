@@ -67,8 +67,9 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
-* `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
-  compactness for closed `G`.
+* `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
+  `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
+  closedness and compactness for closed `G`.
 
 ## References
 
@@ -246,28 +247,25 @@ theorem orthogonalWeylRepresentation_injective (G : Subgroup (GL m ℝ))
     rw [QuotientGroup.eq_one_iff, ← ker_orthogonalNormalizerRepresentation]
     exact hw
 
-/-! ### Compactness -/
+/-! ### Closedness and compactness -/
 
-/-- For closed `G`, `M = Z_K(s)` is compact. -/
-theorem isCompact_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ)))
-    (s : Set (Matrix m m ℝ)) : IsCompact (G.orthogonalCentralizer s : Set (GL m ℝ)) := by
-  have hK := Matrix.GeneralLinearGroup.isCompact_unitarySubgroup (n := m) (𝕜 := ℝ)
+/-- For closed `G`, `M = Z_K(s)` is closed in `GL m ℝ`. -/
+theorem isClosed_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (s : Set (Matrix m m ℝ)) : IsClosed (G.orthogonalCentralizer s : Set (GL m ℝ)) := by
   have heq : (G.orthogonalCentralizer s : Set (GL m ℝ)) = (G : Set (GL m ℝ)) ∩
       (unitarySubgroup (GL m ℝ) : Set (GL m ℝ)) ∩
         ⋂ H ∈ s, {k : GL m ℝ | (k : Matrix m m ℝ) * H = H * k} := by
     ext k
     simp [mem_orthogonalCentralizer, Commute, SemiconjBy, and_assoc]
   rw [heq]
-  refine hK.of_isClosed_subset ((hG.inter hK.isClosed).inter
+  exact (hG.inter Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.isClosed).inter
     (isClosed_biInter fun H _ ↦ isClosed_eq (Units.continuous_val.mul continuous_const)
-      (continuous_const.mul Units.continuous_val))) ?_
-  exact Set.inter_subset_left.trans Set.inter_subset_right
+      (continuous_const.mul Units.continuous_val))
 
-/-- For closed `G`, `N_K(𝔞)` is compact. -/
-theorem isCompact_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
+/-- For closed `G`, `N_K(𝔞)` is closed in `GL m ℝ`. -/
+theorem isClosed_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
-    IsCompact (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) := by
-  have hK := Matrix.GeneralLinearGroup.isCompact_unitarySubgroup (n := m) (𝕜 := ℝ)
+    IsClosed (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) := by
   have heq : (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) = (G : Set (GL m ℝ)) ∩
       (unitarySubgroup (GL m ℝ) : Set (GL m ℝ)) ∩
         ⋂ H ∈ 𝔞, (fun k : GL m ℝ ↦ (k : Matrix m m ℝ) * H * (k : Matrix m m ℝ)ᵀ) ⁻¹'
@@ -275,10 +273,22 @@ theorem isCompact_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
     ext k
     simp [mem_orthogonalNormalizer, and_assoc]
   rw [heq]
-  refine hK.of_isClosed_subset ((hG.inter hK.isClosed).inter
+  exact (hG.inter Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.isClosed).inter
     (isClosed_biInter fun H _ ↦ (Submodule.isClosed_of_finiteDimensional 𝔞).preimage
       ((Units.continuous_val.mul continuous_const).mul
-        Units.continuous_val.matrix_transpose))) ?_
-  exact Set.inter_subset_left.trans Set.inter_subset_right
+        Units.continuous_val.matrix_transpose))
+
+/-- For closed `G`, `M = Z_K(s)` is compact. -/
+theorem isCompact_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (s : Set (Matrix m m ℝ)) : IsCompact (G.orthogonalCentralizer s : Set (GL m ℝ)) :=
+  Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.of_isClosed_subset
+    (isClosed_orthogonalCentralizer hG s) ((orthogonalCentralizer_le G s).trans inf_le_right)
+
+/-- For closed `G`, `N_K(𝔞)` is compact. -/
+theorem isCompact_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    IsCompact (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) :=
+  Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.of_isClosed_subset
+    (isClosed_orthogonalNormalizer hG 𝔞) ((orthogonalNormalizer_le G 𝔞).trans inf_le_right)
 
 end Subgroup
