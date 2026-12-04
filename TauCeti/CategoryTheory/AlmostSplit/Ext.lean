@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
-public import TauCeti.Algebra.Homology.Ext.Presentation
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
-import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
 
 /-!
@@ -120,7 +119,7 @@ theorem exists_postcomp_eq_extClass_of_isRightAlmostSplit (hS : S.ShortExact)
     ((Ext1.toExt_eq_zero_iff ξ).not.mp hα)
   refine ⟨a, ?_⟩
   rw [← Ext1.toExt_pushout, ha]
-  exact Ext1.toExt_mk_ofShortExact S hS
+  exact hS.toExt_mk_ofShortExact
 
 /-- Every nonzero class with the same left endpoint can be pulled back to the
 class of a short exact sequence whose first map is left almost split. -/
@@ -136,7 +135,7 @@ theorem exists_precomp_eq_extClass_of_isLeftAlmostSplit (hS : S.ShortExact)
     ((Ext1.toExt_eq_zero_iff ξ).not.mp hα)
   refine ⟨c, ?_⟩
   rw [← Ext1.toExt_pullback, hc]
-  exact Ext1.toExt_mk_ofShortExact S hS
+  exact hS.toExt_mk_ofShortExact
 
 end ShortExact
 
@@ -153,7 +152,7 @@ theorem forall_radical_postcomp_eq_zero_iff (hS : S.IsAlmostSplit) (α : Ext.{w}
   obtain ⟨ξ, rfl⟩ := Ext1.toExt_surjective _ _ α
   have he : e.shortComplex.IsAlmostSplit := by
     simpa only [e, Extension.ofShortExact_shortComplex] using hS
-  rw [← Ext1.toExt_mk_ofShortExact S hS.shortExact]
+  rw [← hS.shortExact.toExt_mk_ofShortExact]
   simpa only [← Ext1.toExt_pushout, Ext1.toExt_eq_zero_iff,
     Ext1.toExt_injective.eq_iff] using
     e.forall_radical_pushout_eq_zero_iff he ξ
@@ -167,7 +166,7 @@ theorem forall_radical_precomp_eq_zero_iff (hS : S.IsAlmostSplit) (α : Ext.{w} 
   obtain ⟨ξ, rfl⟩ := Ext1.toExt_surjective _ _ α
   have he : e.shortComplex.IsAlmostSplit := by
     simpa only [e, Extension.ofShortExact_shortComplex] using hS
-  rw [← Ext1.toExt_mk_ofShortExact S hS.shortExact]
+  rw [← hS.shortExact.toExt_mk_ofShortExact]
   simpa only [← Ext1.toExt_pullback, Ext1.toExt_eq_zero_iff,
     Ext1.toExt_injective.eq_iff] using
     e.forall_radical_pullback_eq_zero_iff he ξ

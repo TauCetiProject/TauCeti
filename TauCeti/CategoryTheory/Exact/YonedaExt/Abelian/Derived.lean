@@ -18,9 +18,8 @@ Mathlib degree-one Ext class. This comparison is injective and respects base and
 change, the Baer sum and scalar multiplication. Thus computations with derived Ext can detect
 equality and splitting of Yoneda extensions with prescribed endpoints.
 
-For the canonical abelian exact structure the comparison is surjective whenever the final
-object admits a projective presentation. In particular, in a category with enough projectives
-it is a linear equivalence.
+For the canonical abelian exact structure the comparison is a linear equivalence whenever the
+final object admits a projective presentation.
 
 The construction uses `ShortComplex.ShortExact.extClass` and the realization and equality
 criteria in `TauCeti/Algebra/Homology/Ext/Realization.lean`.
@@ -78,11 +77,13 @@ theorem toExt_mk (e : E.Extension Z X) :
   simp [toExt]
 
 /-- The Yoneda extension of a short exact sequence represents its derived extension class. -/
-theorem toExt_mk_ofShortExact (S : ShortComplex C) (hS : S.ShortExact) :
+@[simp high] -- Use the original short complex before `toExt_mk` expands the representative.
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.toExt_mk_ofShortExact
+    {S : ShortComplex C} (hS : S.ShortExact) :
     (mk (Extension.ofShortExact S hS)).toExt = hS.extClass := by
-  let e : (abelian C).Extension S.X₃ S.X₁ := ⟨_, S.f, S.g, S.zero, (abelian_conflation S).mpr hS⟩
-  change (mk (Extension.ofShortExact e.shortComplex e.shortExact)).toExt = e.shortExact.extClass
-  rw [Extension.ofShortExact_shortComplex_shortExact, toExt_mk]
+  rw [toExt_mk]
+  congr! 1
+  exact Extension.ofShortExact_shortComplex S hS
 
 /-- The derived extension class determines the Yoneda class. -/
 theorem toExt_injective : Function.Injective (toExt : E.Ext1 Z X → Ext.{w} Z X 1) := by
@@ -173,29 +174,32 @@ theorem toExt_surjective (Z X : C) [Nonempty (CategoryTheory.ProjectivePresentat
 variable (R : Type*) [Ring R] [Linear R C]
 
 /-- Yoneda extensions for the abelian exact structure agree linearly with derived degree-one Ext
-in a category with enough projectives. -/
-noncomputable def abelianLinearEquiv [EnoughProjectives C] (Z X : C) :
+when the final object `Z` admits a projective presentation. -/
+noncomputable def abelianLinearEquiv (Z X : C)
+    [Nonempty (CategoryTheory.ProjectivePresentation Z)] :
     (ExactStructure.abelian C).Ext1 Z X ≃ₗ[R] Ext.{w} Z X 1 :=
   LinearEquiv.ofBijective
     ⟨⟨toExt, toExt_add⟩, toExt_smul⟩ ⟨toExt_injective, toExt_surjective Z X⟩
 
 /-- The comparison equivalence sends an extension to its derived class. -/
 @[simp]
-theorem abelianLinearEquiv_apply [EnoughProjectives C] (ξ : (ExactStructure.abelian C).Ext1 Z X) :
+theorem abelianLinearEquiv_apply [Nonempty (CategoryTheory.ProjectivePresentation Z)]
+    (ξ : (ExactStructure.abelian C).Ext1 Z X) :
     abelianLinearEquiv R Z X ξ = ξ.toExt := by
   unfold abelianLinearEquiv
   exact LinearEquiv.ofBijective_apply ..
 
 /-- The inverse comparison recovers a Yoneda class from its derived class. -/
 @[simp]
-theorem abelianLinearEquiv_symm_toExt [EnoughProjectives C]
+theorem abelianLinearEquiv_symm_toExt [Nonempty (CategoryTheory.ProjectivePresentation Z)]
     (ξ : (ExactStructure.abelian C).Ext1 Z X) :
     (abelianLinearEquiv R Z X).symm ξ.toExt = ξ := by
   simpa only [abelianLinearEquiv_apply] using (abelianLinearEquiv R Z X).symm_apply_apply ξ
 
 /-- The inverse comparison represents the given derived extension class. -/
 @[simp]
-theorem toExt_abelianLinearEquiv_symm [EnoughProjectives C] (α : Ext.{w} Z X 1) :
+theorem toExt_abelianLinearEquiv_symm [Nonempty (CategoryTheory.ProjectivePresentation Z)]
+    (α : Ext.{w} Z X 1) :
     ((abelianLinearEquiv R Z X).symm α).toExt = α := by
   simpa only [abelianLinearEquiv_apply] using (abelianLinearEquiv R Z X).apply_symm_apply α
 
