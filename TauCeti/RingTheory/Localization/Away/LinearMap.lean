@@ -7,9 +7,8 @@ module
 
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Localization.Defs
-import TauCeti.Algebra.Module.LocalizedModule.Map
+import TauCeti.Algebra.Module.Torsion.IsomorphismCriterion
 import TauCeti.RingTheory.Localization.Module.TensorProduct
-import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Recovering an isomorphism from its reduction and its localization
@@ -65,15 +64,8 @@ theorem bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away
     (hM : IsSMulRegular M π) (hN : IsSMulRegular N π)
     (h₀ : Injective (f.lTensor (R ⧸ Ideal.span {π}))) (h₁ : Bijective (f.lTensor A)) :
     Bijective f := by
-  let S := Submonoid.powers π
-  rw [← IsLocalizedModule.map_tensorProductMk_eq_lTensor S] at h₁
-  refine ⟨IsLocalizedModule.injective_of_map_injective S _ _
-      (fun ⟨_, n, hn⟩ ↦ hn ▸ hM.pow n) h₁.1,
-    TauCeti.surjective_of_injective_quotSMulTop_map hN (fun y ↦ ?_) ?_⟩
-  · -- The cokernel of `f` is `π`-power torsion because `f` is surjective after inverting `π`.
-    obtain ⟨⟨_, n, rfl⟩, hy⟩ :=
-      IsLocalizedModule.exists_smul_mem_range_of_map_surjective S _ _ h₁.2 y
-    exact ⟨n, hy⟩
+  rw [← IsLocalizedModule.map_tensorProductMk_eq_lTensor (.powers π)] at h₁
+  refine (TauCeti.bijective_iff_injective_quotSMulTop_map _ _ hM hN h₁).2 ?_
   -- Reduction modulo `π` is `f.lTensor (R ⧸ (π))` up to the isomorphisms `equivQuotTensor`.
   have h := congr(⇑$(QuotSMulTop.equivQuotTensor_naturality π f))
   simp only [coe_comp, LinearEquiv.coe_toLinearMap] at h

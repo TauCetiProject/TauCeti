@@ -51,8 +51,8 @@ private theorem one_tmul_one_ne_zero (hπ : ¬ IsUnit π) :
 /-- In `R ⧸ (π) ⊗ M`, the tensor `1 ⊗ π • x` vanishes. -/
 private theorem one_tmul_smul_eq_zero {M : Type*} [AddCommGroup M] [Module R M] (x : M) :
     (1 : R ⧸ Ideal.span {π}) ⊗ₜ[R] (π • x) = 0 := by
-  rw [tmul_smul, smul_tmul', Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self π), zero_tmul]
+  rw [← smul_tmul]
+  simp [Algebra.smul_def]
 
 include A in
 /-- Multiplication by `π` on `R` becomes bijective after inverting `π`. -/
@@ -91,11 +91,10 @@ theorem bijective_lTensor_linearMap (hπ : π ∈ nonZeroDivisors R) :
   obtain ⟨⟨x, _, n, rfl⟩, hk⟩ := IsLocalization.surj (Submonoid.powers π) k
   obtain ⟨b, rfl⟩ : ∃ b : A, a = π ^ n • b :=
     ⟨IsLocalization.Away.invSelf π ^ n * a, by
-      rw [Algebra.smul_def, ← mul_assoc, map_pow, ← mul_pow, IsLocalization.Away.mul_invSelf,
-        one_pow, one_mul]⟩
+      simp [Algebra.smul_def, ← mul_assoc, ← mul_pow]⟩
   refine ⟨b ⊗ₜ x, ?_⟩
-  rw [LinearMap.lTensor_tmul, Algebra.linearMap_apply, ← hk, smul_tmul, Algebra.smul_def,
-    mul_comm]
+  rw [smul_tmul]
+  simp [← hk, Algebra.smul_def, mul_comm]
 
 /-- For a nonunit nonzerodivisor `π`, the inclusion `R → R[1/π]` is not surjective. -/
 theorem not_surjective_linearMap (hπ : π ∈ nonZeroDivisors R) (hπu : ¬ IsUnit π) :
@@ -110,8 +109,8 @@ theorem not_surjective_linearMap (hπ : π ∈ nonZeroDivisors R) (hπu : ¬ IsU
 theorem not_injective_lTensor_quotient_linearMap (hπ : ¬ IsUnit π) :
     ¬ Injective ((Algebra.linearMap R K).lTensor (R ⧸ Ideal.span {π})) := fun h ↦
   one_tmul_one_ne_zero hπ <| h <| by
-    rw [LinearMap.lTensor_tmul, map_zero, Algebra.linearMap_apply, map_one,
-      ← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def, one_tmul_smul_eq_zero]
+    simp only [LinearMap.lTensor_tmul, map_zero, Algebra.linearMap_apply, map_one]
+    rw [← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def, one_tmul_smul_eq_zero]
 
 end Inclusion
 
