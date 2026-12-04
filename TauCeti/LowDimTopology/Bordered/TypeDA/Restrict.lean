@@ -26,7 +26,9 @@ This file restricts homomorphisms and homotopies along with their source and tar
 * **Homomorphisms and homotopies.** Hence a homomorphism `f : P → P'` with this closure property
   restricts to a homomorphism between the restrictions (`TauCeti.TypeDAHom.restrict`), and so does
   a homotopy (`TauCeti.TypeDAHom.Homotopy.restrict`).
-* **Composites and identities.** Restricting commutes with composites, whose terms through
+* **Composites and identities.** Composites of homomorphisms with this closure property have it
+  too (`TauCeti.TypeDAHom.comp_coeff_eq_zero_of_forall`), and so does the identity, whose
+  off-diagonal coefficients vanish. Restricting commutes with composites, whose terms through
   generators not satisfying `p'` vanish (`TauCeti.TypeDAHom.restrict_comp`), and the restriction of
   the identity is the identity (`TauCeti.TypeDAHom.restrict_id`).
 
@@ -64,12 +66,6 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R
 
 namespace TypeDAStructure
 
-/-- The coefficient matrices of a restriction are submatrices of those of the bimodule. -/
-theorem restrict_coeff_eq_submatrix (n : ℕ) (a : Fin n → A) :
-    (P.restrict p hp).coeff n a = (P.coeff n a).submatrix Subtype.val Subtype.val := by
-  ext y y'
-  rw [restrict_coeff, Matrix.submatrix_apply]
-
 /-- **The differential of morphisms of a restricted family.** Let `P` and `P'` restrict to the
 generators satisfying `p` and `p'`, and let `φ` be a family of coefficient matrices from `P` to
 `P'` whose coefficients from a generator satisfying `p` to one not satisfying `p'` vanish. Then
@@ -83,23 +79,23 @@ theorem morphismDifferential_restrict
         (fun k => (Matrix.submatrixLinearMap R Subtype.val Subtype.val).compMultilinearMap (φ k))
         n a y y' =
       P.morphismDifferential P' φ n a y y' := by
-  have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R
-      (Subtype.val : {y // p y} → Y) (Subtype.val : {y' // p' y'} → Y')).compMultilinearMap
-        (φ k)) n a y y' = ungradedStasheffMul φ n a y y' := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      simp only [ungradedStasheffMul_succ, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
-        Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply]
-  simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, hmul, Matrix.map_apply,
-    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply,
-    Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply, restrict_coeff_eq_submatrix]
   -- The composite terms through generators not satisfying `p` or `p'` vanish.
-  congr 3
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [← Matrix.submatrix_val_mul_of_forall _ _ _ fun i j hi hj => hp _ _ i j hi hj,
-    ← Matrix.submatrix_val_mul_of_forall _ _ _ fun i j hi hj => hφ _ _ i j hi hj,
-    Matrix.submatrix_apply, Matrix.submatrix_apply]
+  have hP (k : ℕ) (b : Fin k → A) (k' : ℕ) (b' : Fin k' → A) :
+      (P.restrict p hp).coeff k b *
+          (φ k' b').submatrix Subtype.val (Subtype.val : {y' // p' y'} → Y') =
+        (P.coeff k b * φ k' b').submatrix Subtype.val Subtype.val := by
+    rw [restrict_coeff_eq_submatrix,
+      Matrix.submatrix_val_mul_of_forall (P.coeff k b) _ _ fun i j hi hj => hp _ _ i j hi hj]
+  have hφ' (k : ℕ) (b : Fin k → A) (k' : ℕ) (b' : Fin k' → A) :
+      (φ k b).submatrix (Subtype.val : {y // p y} → Y) Subtype.val *
+          (P'.restrict p' hp').coeff k' b' =
+        (φ k b * P'.coeff k' b').submatrix Subtype.val Subtype.val := by
+    rw [restrict_coeff_eq_submatrix,
+      Matrix.submatrix_val_mul_of_forall (φ k b) _ _ fun i j hi hj => hφ _ _ i j hi hj]
+  simp only [morphismDifferential_def, LinearMap.compMultilinearMap_apply,
+    Matrix.submatrixLinearMap_apply, hP, hφ', ungradedStasheffMul_compMultilinearMap,
+    ungradedStasheffDiff_def, Matrix.add_apply, Matrix.sum_apply, Matrix.map_apply,
+    Matrix.submatrix_apply]
 
 end TypeDAStructure
 
@@ -107,6 +103,24 @@ namespace TypeDAHom
 
 variable {U : TypeDAStructure dA dB ιB {y // p y}} {U' : TypeDAStructure dA dB ιB {y' // p' y'}}
   {U'' : TypeDAStructure dA dB ιB {y'' // p'' y''}}
+
+/-! ### Composites do not leave the restricted generators -/
+
+omit [DecidablePred p] [DecidablePred p'] [DecidablePred p''] in
+/-- **Composites do not leave the restricted generators.** If no coefficient of `f : P → P'` leads
+from a generator satisfying `p` to one not satisfying `p'`, and no coefficient of `g : P' → P''`
+from a generator satisfying `p'` to one not satisfying `p''`, then no coefficient of `g ∘ f` leads
+from a generator satisfying `p` to one not satisfying `p''`. -/
+theorem comp_coeff_eq_zero_of_forall [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
+    {f : TypeDAHom P P'} {g : TypeDAHom P' P''}
+    (hf : ∀ n a y y', p y → ¬p' y' → f.coeff n a y y' = 0)
+    (hg : ∀ n a y' y'', p' y' → ¬p'' y'' → g.coeff n a y' y'' = 0) (n : ℕ) (a : Fin n → A)
+    (y : Y) (y'' : Y'') (hy : p y) (hy'' : ¬p'' y'') : (g.comp f hdB).coeff n a y y'' = 0 := by
+  rw [comp_coeff_apply, Matrix.sum_apply]
+  refine sum_eq_zero fun k _ => Matrix.mul_apply.trans (sum_eq_zero fun y' _ => ?_)
+  by_cases hy' : p' y'
+  · rw [hg _ _ y' y'' hy' hy'', mul_zero]
+  · rw [hf _ _ y y' hy hy', zero_mul]
 
 /-! ### Restricting homomorphisms -/
 
@@ -160,12 +174,7 @@ reach them from a generator satisfying `p`. -/
 theorem restrict_comp [CharP R 2] (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
     (hg : ∀ n a y' y'', p' y' → ¬p'' y'' → g.coeff n a y' y'' = 0) :
     (g.restrict hU' hU'' hg).comp (f.restrict hU hU' hf) hdB =
-      (g.comp f hdB).restrict hU hU'' fun n a y y'' hy hy'' => by
-        rw [comp_coeff_apply, Matrix.sum_apply]
-        refine sum_eq_zero fun k _ => Matrix.mul_apply.trans (sum_eq_zero fun y' _ => ?_)
-        by_cases hy' : p' y'
-        · rw [hg _ _ y' y'' hy' hy'', mul_zero]
-        · rw [hf _ _ y y' hy hy', zero_mul] := by
+      (g.comp f hdB).restrict hU hU'' (comp_coeff_eq_zero_of_forall hdB hf hg) := by
   ext n a y y''
   rw [comp_coeff_apply, restrict_coeff, comp_coeff_apply, Matrix.sum_apply, Matrix.sum_apply]
   refine sum_congr rfl fun k _ => ?_
@@ -177,11 +186,8 @@ theorem restrict_comp [CharP R 2] (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom 
 @[simp]
 theorem restrict_id [DecidableEq Y] [CharP R 2] (hι : ∀ s, IsIdempotentElem (ιB s))
     (hdι : ∀ s, dB (ιB s) = 0) :
-    (id P hι hdι).restrict hU hU (fun n a y y' hy hy' => by
-        rw [id_coeff_apply]
-        split_ifs
-        · exact Matrix.diagonal_apply_ne _ fun h => hy' (h ▸ hy)
-        · rfl) =
+    (id P hι hdι).restrict hU hU
+        (fun _ _ _ _ hy hy' => id_coeff_apply_eq_zero_of_ne P hι hdι _ _ fun h => hy' (h ▸ hy)) =
       id U hι hdι := by
   subst hU
   ext n a y y'

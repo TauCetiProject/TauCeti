@@ -752,6 +752,14 @@ theorem id_coeff_apply (n : ℕ) (a : Fin n → A) :
 theorem id_coeff_eq_zero {n : ℕ} (hn : n ≠ 0) : (id P hι hdι).coeff n = 0 :=
   MultilinearMap.ext fun a => by simp [id_coeff_apply, hn]
 
+/-- The off-diagonal coefficients of the identity vanish. -/
+theorem id_coeff_apply_eq_zero_of_ne (n : ℕ) (a : Fin n → A) {y y' : Y} (h : y ≠ y') :
+    (id P hι hdι).coeff n a y y' = 0 := by
+  rw [id_coeff_apply]
+  split_ifs
+  · exact Matrix.diagonal_apply_ne _ h
+  · rfl
+
 /-- The coefficients of the identity vanish from arity `1` on. -/
 theorem exists_forall_ge_id_coeff_eq_zero : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0 :=
   ⟨1, fun _ hk => id_coeff_eq_zero P hι hdι (by omega)⟩

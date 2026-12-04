@@ -162,10 +162,8 @@ theorem boxTensorTypeDA_id (hι : ∀ s, IsIdempotentElem (ιB s)) (hdι : ∀ s
         (exists_forall_ge_id_coeff_eq_zero P hι hdι) (isRightIdemCompatibleFamily_id hι hdι idemA) =
       id (P.boxTensorTypeDA Q hPc hιA hdB hP) hι hdι := by
   ext n c p q
-  rw [boxTensorTypeDA_coeff, boxTypeDA_id Q hdB hP hι hdι, id_coeff_apply, id_coeff_apply]
-  split_ifs
-  · simp [Matrix.diagonal_apply, Subtype.ext_iff]
-  · rfl
+  rw [boxTensorTypeDA_coeff, boxTypeDA_id Q hdB hP hι hdι,
+    ← restrict_id (hU := (P.boxTensorTypeDA_eq_restrict Q).symm) hι hdι, restrict_coeff]
 
 /-- **Composites go to composites**: `(g ∘ f) ⊠_I Q = (g ⊠_I Q) ∘ (f ⊠_I Q)` for homomorphisms
 `f : P → P'` and `g : P' → P''` whose coefficients vanish from some arity on and are compatible
