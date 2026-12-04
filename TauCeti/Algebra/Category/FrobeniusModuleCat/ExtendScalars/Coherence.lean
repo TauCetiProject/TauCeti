@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 
 /-!
-# Scalar extension of linearized Frobenius modules
+# Coherence of scalar extension for linearized Frobenius modules
 
 The identity and composition comparisons for scalar extension are monoidal and satisfy the
-pseudofunctor coherence laws. Scalar extension also restricts to the finitely generated,
-finite projective and finite free full subcategories.
+pseudofunctor coherence laws.
 
 The dual comparison of a finite projective module evaluates on pure tensors by
 `(s ⊗ φ)(t ⊗ m) = s * t * f (φ m)`
@@ -146,67 +144,6 @@ theorem extendScalars_comp_id :
   exact hM
 
 end Coherence
-
-section Subcategories
-
-variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
-  (f : R →+* S) (h : f.comp σ = τ.comp f)
-
-/-- Scalar extension preserves finitely generated linearized Frobenius modules. -/
-theorem isFG_extendScalars :
-    isFG σ ≤ (isFG τ).inverseImage (extendScalars f h) := fun M hM ↦ by
-  have : Module.Finite R M.carrier := isFG_iff.mp hM
-  exact isFG_iff.mpr inferInstance
-
-/-- Scalar extension preserves finite projective linearized Frobenius modules. -/
-theorem isFiniteProjective_extendScalars :
-    isFiniteProjective σ ≤ (isFiniteProjective τ).inverseImage (extendScalars f h) :=
-  fun M hM ↦ by
-    have : Module.Finite R M.carrier := (isFiniteProjective_iff.mp hM).1
-    have : Module.Projective R M.carrier := (isFiniteProjective_iff.mp hM).2
-    exact isFiniteProjective_iff.mpr ⟨inferInstance, inferInstance⟩
-
-/-- Scalar extension preserves finite free linearized Frobenius modules. -/
-theorem isFiniteFree_extendScalars :
-    isFiniteFree σ ≤ (isFiniteFree τ).inverseImage (extendScalars f h) := fun M hM ↦ by
-  have : Module.Finite R M.carrier := (isFiniteFree_iff.mp hM).1
-  have : Module.Free R M.carrier := (isFiniteFree_iff.mp hM).2
-  exact isFiniteFree_iff.mpr ⟨inferInstance, inferInstance⟩
-
-/-- Scalar extension restricted to finitely generated linearized Frobenius modules. -/
-noncomputable abbrev extendScalarsFG :
-    (isFG σ).FullSubcategory ⥤ (isFG τ).FullSubcategory :=
-  (isFG τ).lift ((isFG σ).ι ⋙ extendScalars f h) fun M ↦
-    isFG_extendScalars f h M.obj M.property
-
-/-- Scalar extension restricted to finite projective linearized Frobenius modules. It is braided
-monoidal. -/
-noncomputable abbrev extendScalarsFiniteProjective :
-    (isFiniteProjective σ).FullSubcategory ⥤ (isFiniteProjective τ).FullSubcategory :=
-  (isFiniteProjective τ).lift ((isFiniteProjective σ).ι ⋙ extendScalars f h) fun M ↦
-    isFiniteProjective_extendScalars f h M.obj M.property
-
-/-- Scalar extension restricted to finite free linearized Frobenius modules. It is braided
-monoidal. -/
-noncomputable abbrev extendScalarsFiniteFree :
-    (isFiniteFree σ).FullSubcategory ⥤ (isFiniteFree τ).FullSubcategory :=
-  (isFiniteFree τ).lift ((isFiniteFree σ).ι ⋙ extendScalars f h) fun M ↦
-    isFiniteFree_extendScalars f h M.obj M.property
-
-/-- The restriction of scalar extension to finitely generated objects is braided monoidal. -/
-noncomputable instance : (extendScalarsFG f h).Braided :=
-  ObjectProperty.braidedLift (isFG τ) ((isFG σ).ι ⋙ extendScalars f h) _
-
-/-- The restriction of scalar extension to finite projective objects is braided monoidal. -/
-noncomputable instance : (extendScalarsFiniteProjective f h).Braided :=
-  ObjectProperty.braidedLift (isFiniteProjective τ)
-    ((isFiniteProjective σ).ι ⋙ extendScalars f h) _
-
-/-- The restriction of scalar extension to finite free objects is braided monoidal. -/
-noncomputable instance : (extendScalarsFiniteFree f h).Braided :=
-  ObjectProperty.braidedLift (isFiniteFree τ) ((isFiniteFree σ).ι ⋙ extendScalars f h) _
-
-end Subcategories
 
 section Dual
 

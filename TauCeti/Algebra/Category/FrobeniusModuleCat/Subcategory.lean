@@ -103,15 +103,6 @@ theorem isFiniteFree_eq_inverseImage :
 instance (M : (isFG σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
   isFG_iff.mp M.property
 
-instance (M : (isFiniteProjective σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
-  (isFiniteProjective_iff.mp M.property).1
-
-instance (M : (isFiniteProjective σ).FullSubcategory) : Module.Projective S M.obj.carrier :=
-  (isFiniteProjective_iff.mp M.property).2
-
-instance (M : (isFiniteFree σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
-  (isFiniteFree_iff.mp M.property).1
-
 instance (M : (isFiniteFree σ).FullSubcategory) : Module.Free S M.obj.carrier :=
   (isFiniteFree_iff.mp M.property).2
 
@@ -211,92 +202,85 @@ theorem isFiniteFree_dual (M : FrobeniusModuleCat σ)
     isFiniteFree σ M.dual :=
   isFiniteFree_iff.mpr ⟨Module.dual_finite, Module.dual_free⟩
 
-namespace FiniteProjective
+/-- An object property holds only on finite projective linearized Frobenius modules and
+is preserved by taking their duals. -/
+class HasDuals (P : ObjectProperty (FrobeniusModuleCat σ)) : Prop where
+  le_isFiniteProjective : P ≤ isFiniteProjective σ
+  prop_dual (M : FrobeniusModuleCat σ) [Module.Finite S M.carrier]
+    [Module.Projective S M.carrier] (hM : P M) : P M.dual
 
-/-- The dual of a finite projective linearized Frobenius module inside the finite projective
-subcategory. -/
-noncomputable abbrev dual (M : (isFiniteProjective σ).FullSubcategory) :
-    (isFiniteProjective σ).FullSubcategory :=
-  ⟨M.obj.dual, isFiniteProjective_dual M.obj⟩
+instance : HasDuals (isFiniteProjective σ) where
+  le_isFiniteProjective := le_rfl
+  prop_dual := by
+    intro M _ _ _
+    exact isFiniteProjective_dual M
 
-/-- The underlying linearized Frobenius module of `dual M` is `M.obj.dual`. -/
-@[simp] theorem dual_obj (M : (isFiniteProjective σ).FullSubcategory) :
-    (dual M).obj = M.obj.dual := (rfl)
+instance : HasDuals (isFiniteFree σ) where
+  le_isFiniteProjective := isFiniteFree_le_isFiniteProjective σ
+  prop_dual := by
+    intro M _ _ hM
+    have : Module.Free S M.carrier := (isFiniteFree_iff.mp hM).2
+    exact isFiniteFree_dual M
 
-noncomputable instance : RightRigidCategory (isFiniteProjective σ).FullSubcategory where
-  rightDual M :=
-    { rightDual := dual M
-      exact := ObjectProperty.exactPairingFullSubcategory M (dual M) }
+variable {P : ObjectProperty (FrobeniusModuleCat σ)} [HasDuals P]
 
-/-- The finite projective subcategory of linearized Frobenius modules is rigid. -/
-noncomputable instance : RigidCategory (isFiniteProjective σ).FullSubcategory :=
-  BraidedCategory.rigidCategoryOfRightRigidCategory
+instance (M : P.FullSubcategory) : Module.Finite S M.obj.carrier :=
+  (isFiniteProjective_iff.mp (HasDuals.le_isFiniteProjective M.obj M.property)).1
 
-/-- The chosen right dual in the finite projective subcategory is `dual M`. -/
-@[simp] theorem rightDual_eq (M : (isFiniteProjective σ).FullSubcategory) :
-    Mᘁ = dual M := (rfl)
-
-/-- The chosen left dual in the finite projective subcategory is `dual M`. -/
-@[simp] theorem leftDual_eq (M : (isFiniteProjective σ).FullSubcategory) :
-    (ᘁM : (isFiniteProjective σ).FullSubcategory) = dual M := (rfl)
-
-/-- The evaluation of the dual in the finite projective subcategory is the evaluation in
-`TauCeti.FrobeniusModuleCat σ`. -/
-theorem evaluation_hom (M : (isFiniteProjective σ).FullSubcategory) :
-    (ε_ M Mᘁ).hom = ε_ M.obj M.obj.dual :=
-  ObjectProperty.exactPairingFullSubcategory_evaluation_hom M (dual M)
-
-/-- The coevaluation of the dual in the finite projective subcategory is the coevaluation in
-`TauCeti.FrobeniusModuleCat σ`. -/
-theorem coevaluation_hom (M : (isFiniteProjective σ).FullSubcategory) :
-    (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
-  ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M (dual M)
-
-end FiniteProjective
-
-namespace FiniteFree
-
-/-- The dual of a finite free linearized Frobenius module inside the finite free subcategory. -/
-noncomputable abbrev dual (M : (isFiniteFree σ).FullSubcategory) :
-    (isFiniteFree σ).FullSubcategory :=
-  ⟨M.obj.dual, isFiniteFree_dual M.obj⟩
-
-/-- The underlying linearized Frobenius module of `dual M` is `M.obj.dual`. -/
-@[simp] theorem dual_obj (M : (isFiniteFree σ).FullSubcategory) :
-    (dual M).obj = M.obj.dual := (rfl)
-
-noncomputable instance : RightRigidCategory (isFiniteFree σ).FullSubcategory where
-  rightDual M :=
-    { rightDual := dual M
-      exact := ObjectProperty.exactPairingFullSubcategory M (dual M) }
-
-/-- The finite free subcategory of linearized Frobenius modules is rigid. -/
-noncomputable instance : RigidCategory (isFiniteFree σ).FullSubcategory :=
-  BraidedCategory.rigidCategoryOfRightRigidCategory
-
-/-- The chosen right dual in the finite free subcategory is `dual M`. -/
-@[simp] theorem rightDual_eq (M : (isFiniteFree σ).FullSubcategory) :
-    Mᘁ = dual M := (rfl)
-
-/-- The chosen left dual in the finite free subcategory is `dual M`. -/
-@[simp] theorem leftDual_eq (M : (isFiniteFree σ).FullSubcategory) :
-    (ᘁM : (isFiniteFree σ).FullSubcategory) = dual M := (rfl)
-
-/-- The evaluation of the dual in the finite free subcategory is the evaluation in
-`TauCeti.FrobeniusModuleCat σ`. -/
-theorem evaluation_hom (M : (isFiniteFree σ).FullSubcategory) :
-    (ε_ M Mᘁ).hom = ε_ M.obj M.obj.dual :=
-  ObjectProperty.exactPairingFullSubcategory_evaluation_hom M (dual M)
-
-/-- The coevaluation of the dual in the finite free subcategory is the coevaluation in
-`TauCeti.FrobeniusModuleCat σ`. -/
-theorem coevaluation_hom (M : (isFiniteFree σ).FullSubcategory) :
-    (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
-  ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M (dual M)
-
-end FiniteFree
+instance (M : P.FullSubcategory) : Module.Projective S M.obj.carrier :=
+  (isFiniteProjective_iff.mp (HasDuals.le_isFiniteProjective M.obj M.property)).2
 
 end Dual
+
+end TauCeti.FrobeniusModuleCat
+
+namespace CategoryTheory.ObjectProperty.FullSubcategory
+
+open TauCeti.FrobeniusModuleCat
+
+variable {S : Type u} [CommRing S] {σ : S →+* S}
+  {P : ObjectProperty (TauCeti.FrobeniusModuleCat σ)} [HasDuals P]
+
+/-- The dual of a linearized Frobenius module in a full subcategory closed under duality. -/
+noncomputable abbrev frobeniusDual (M : P.FullSubcategory) : P.FullSubcategory :=
+  ⟨M.obj.dual, HasDuals.prop_dual M.obj M.property⟩
+
+/-- The underlying object of the subcategory dual is the ambient Frobenius module dual. -/
+@[simp] theorem frobeniusDual_obj (M : P.FullSubcategory) :
+    M.frobeniusDual.obj = M.obj.dual := (rfl)
+
+variable [P.IsMonoidal]
+
+/-- A monoidal full subcategory of finite projective Frobenius modules closed under duals
+is rigid, with duals induced from the ambient category. -/
+noncomputable instance : RigidCategory P.FullSubcategory :=
+  letI : RightRigidCategory P.FullSubcategory := {
+    rightDual M :=
+      { rightDual := M.frobeniusDual
+        exact := ObjectProperty.exactPairingFullSubcategory M M.frobeniusDual } }
+  BraidedCategory.rigidCategoryOfRightRigidCategory
+
+/-- The chosen right dual in the full subcategory is induced by the ambient dual. -/
+@[simp] theorem rightDual_eq_frobeniusDual (M : P.FullSubcategory) :
+    Mᘁ = M.frobeniusDual := (rfl)
+
+/-- The chosen left dual in the full subcategory is induced by the ambient dual. -/
+@[simp] theorem leftDual_eq_frobeniusDual (M : P.FullSubcategory) :
+    (ᘁM : P.FullSubcategory) = M.frobeniusDual := (rfl)
+
+/-- The evaluation for the induced right dual is the ambient evaluation. -/
+theorem frobeniusDual_evaluation_hom (M : P.FullSubcategory) :
+    (ε_ M Mᘁ).hom = ε_ M.obj M.obj.dual :=
+  ObjectProperty.exactPairingFullSubcategory_evaluation_hom M M.frobeniusDual
+
+/-- The coevaluation for the induced right dual is the ambient coevaluation. -/
+theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
+    (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
+  ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
+
+end CategoryTheory.ObjectProperty.FullSubcategory
+
+namespace TauCeti.FrobeniusModuleCat
 
 section Forget
 
