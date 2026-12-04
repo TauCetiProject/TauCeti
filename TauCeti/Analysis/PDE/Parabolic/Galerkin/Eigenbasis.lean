@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Convergence
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The Galerkin method in an eigenbasis
@@ -39,9 +39,8 @@ holds because the eigenvector expansion of every `v : V` converges in `V`
 for the energy `B`, so the projection in `H` onto their span is also the projection in the
 energy space. The uniform convergence on `[a, b]` uses that the partial sums of the expansion in
 `e` converge to the identity of `H` uniformly on the compact set of values of the solution
-(`ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le`), since
-they are the coordinate projections `HilbertBasis.projection`, of norm at most `1`
-(`HilbertBasis.norm_projection_le`).
+(`TauCeti.tendstoUniformlyOn_of_lipschitzWith`), since they are the coordinate projections
+`HilbertBasis.projection`, of norm at most `1` (`HilbertBasis.norm_projection_le`).
 
 ## Main declarations
 
@@ -94,12 +93,6 @@ private theorem inner_projection_apply_of_mem_span (hιφ : ∀ i, ι (φ i) = e
   | smul c y _ hy => simp only [map_smul, hy]
 
 variable {K : ℕ → Finset s}
-
-/-- Along index sets tending to `atTop`, the coordinate projections converge to the identity. -/
-private theorem tendsto_projection_apply (hK : Tendsto K atTop atTop) (h : H) :
-    Tendsto (fun m ↦ e.projection (K m) h) atTop (𝓝 h) := by
-  simp only [e.projection_eq_sum, ← e.repr_apply_apply]
-  exact (e.hasSum_repr h).comp hK
 
 variable [CompleteSpace V] {B : V →L[ℝ] V →L[ℝ] ℝ} {κ : s → ℝ} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
   {a b α β Λ : ℝ} {u : ℝ → V} {u' f : ℝ → StrongDual ℝ V} {w : ℝ → H}
@@ -158,10 +151,11 @@ theorem
   refine ⟨hL2, ?_⟩
   -- `w_m = Q_m w - (Q_m w - w_m)`, and `Q_m → id` uniformly on the compact set `w([a, b])`.
   have hQ : TendstoUniformlyOn (fun m t ↦ e.projection (K m) (w t)) w atTop (Icc a b) :=
-    ((ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise_of_norm_le
-      (T₀ := ContinuousLinearMap.id ℝ H) (tendsto_projection_apply hK)
-      (fun m ↦ e.norm_projection_le _)
-      (isCompact_Icc.image_of_continuousOn hw)).comp w).mono (subset_preimage_image w _)
+    ((tendstoUniformlyOn_of_lipschitzWith (K := 1)
+      (Eventually.of_forall fun m ↦ (e.projection (K m)).lipschitzWith.weaken
+        (by exact_mod_cast e.norm_projection_le _))
+      (isCompact_Icc.image_of_continuousOn hw).totallyBounded
+      fun h _ ↦ e.tendsto_projection_apply hK h).comp w).mono (subset_preimage_image w _)
   convert hQ.sub hunif using 1 <;> ext <;> simp
 
 end TauCeti

@@ -140,13 +140,12 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     (h₀ : ∀ m, wW m t₀ = ∑ i ∈ K m, ⟪e i, w t₀⟫_ℝ • e i) :
     Tendsto (fun m ↦ ∫ t in Ioo t₀ t₁, ‖u t - uW m t‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformlyOn wW w atTop (Icc t₀ t₁) := by
-  obtain ⟨A, hα, hβ, hA_apply, hΛ, hG, heqA, -⟩ :=
-    exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq heq
-  have hι : Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)) :=
-    fun v z h ↦ Subtype.ext (W1p.valueL_injective (by simpa using h))
+  obtain ⟨A, hα, hβ, hA_apply, hΛ, hG⟩ :=
+    exists_garding_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound
+  have heqA := ae_add_apply_eq_of_energyFormH1 hA_apply heq
   refine
     HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_eigenbasis
-    (f := f) hcoercive₀ (energyFormH1L0_comm hcoeff₀ hsymm₀) hι
+    (f := f) hcoercive₀ (energyFormH1L0_comm hcoeff₀ hsymm₀) W1p0.valueL_injective
     (fun i ↦ by rw [W1p0.valueL_apply]; exact hφ i)
     (fun i v ↦ by rw [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply]; exact heig i v)
     hK hd hu hu' hα hβ hG (fun v z ↦ ?_) hΛ heqA hw hae hW huW huW' (fun m ↦ ?_) hwW haeW h₀
