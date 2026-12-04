@@ -92,6 +92,17 @@ section Elements
 private theorem eq_mk_zero_of_val_lt_one {a : Fin n} (ha : (a : ℕ) < 1) : a = ⟨0, a.pos⟩ :=
   Fin.ext (Nat.lt_one_iff.mp ha)
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- The determinant of `η γ η'` for `η = diag(π₁^{(i)}, 1^{(n - i)})`,
+`η' = diag(π₂^{(j)}, 1^{(n - j)})` and `γ ∈ GL_n(R)` is `π₁ ^ i det γ π₂ ^ j`. -/
+private theorem det_minusculeDiag_mul_map_mul_minusculeDiag (π₁ π₂ : Kˣ) {i j : ℕ} (hi : i ≤ n)
+    (hj : j ≤ n) (s : GL (Fin n) R) :
+    ((minusculeDiag π₁ n i * GeneralLinearGroup.map (algebraMap R K) s * minusculeDiag π₂ n j :
+      GL (Fin n) K) : Matrix (Fin n) (Fin n) K).det =
+        (π₁ : K) ^ i * algebraMap R K (GeneralLinearGroup.det s) * (π₂ : K) ^ j := by
+  rw [← GeneralLinearGroup.val_det_apply, map_mul, map_mul, GeneralLinearGroup.map_det]
+  simp [det_minusculeDiag _ hi, det_minusculeDiag _ hj]
+
 variable (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
 include hϖ hπ
 
@@ -188,9 +199,7 @@ private theorem inv_mul_minusculeDiag_two_mem_doubleCoset_iff (hn : 2 ≤ n) (s 
       rw [map_mul, hπ]
       ring
     · refine ⟨GeneralLinearGroup.det s⁻¹, ?_⟩
-      simp only [Units.val_mul, det_mul, GeneralLinearGroup.val_map_apply,
-        ← RingHom.mapMatrix_apply, ← RingHom.map_det, GeneralLinearGroup.val_det_apply,
-        minusculeDiag_inv, det_minusculeDiag _ (show 1 ≤ n by omega), det_minusculeDiag _ hn,
+      rw [minusculeDiag_inv, det_minusculeDiag_mul_map_mul_minusculeDiag _ _ (by omega) hn,
         Units.val_inv_eq_inv_val]
       field_simp
 
@@ -227,9 +236,7 @@ private theorem minusculeDiag_mul_map_mul_minusculeDiag_mem_two (hn : 2 ≤ n) (
           rwa [eq_mk_zero_of_val_lt_one ha, eq_mk_zero_of_val_lt_one (not_not.mp hb)]
       using 1
     split_ifs <;> simp only [Units.val_inv_eq_inv_val, Units.val_one, inv_one] <;> field_simp
-  · simp only [Units.val_mul, det_mul, GeneralLinearGroup.val_map_apply,
-      ← RingHom.mapMatrix_apply, ← RingHom.map_det, GeneralLinearGroup.val_det_apply,
-      det_minusculeDiag _ (show 1 ≤ n by omega)]
+  · rw [det_minusculeDiag_mul_map_mul_minusculeDiag _ _ (by omega) (by omega)]
     ring
 
 /-- If the first column of `α ∈ GL_n(R)` vanishes off the diagonal, then `η₁ α η₁⁻¹ ∈ GL_n(R)`:
@@ -458,13 +465,15 @@ theorem single_minusculeCoset_one_mul_single_minusculeCoset_one (hϖ : Irreducib
       GeneralLinearGroup.map (algebraMap R K) s * minusculeDiag π n 1)
         (integralGL R K (Fin n)) (integralGL R K (Fin n)) :=
     mem_doubleCoset.mpr ⟨a, ha, k, hk, by rw [hDw]; group⟩
+  -- `D` is the double coset of `η₁ γ η₁`, which is one of the two cosets excluded above
+  have key {π' : Kˣ} {j : ℕ} (h : minusculeDiag π n 1 * GeneralLinearGroup.map (algebraMap R K) s *
+      minusculeDiag π n 1 ∈
+        doubleCoset (minusculeDiag π' n j) (integralGL R K (Fin n)) (integralGL R K (Fin n))) :
+      minusculeCoset R π' n j = D := by
+    rw [← HeckeCoset.mk_rep D, minusculeCoset_def]
+    exact (HeckeCoset.mk_eq_mk_of_mem (by rwa [← doubleCoset_eq_of_mem h])).symm
   rcases minusculeDiag_mul_map_mul_minusculeDiag_mem_or_mem hϖ hπ hn s with h | h
-  · refine h1 ?_
-    rw [← HeckeCoset.mk_rep D, minusculeCoset_def]
-    exact (HeckeCoset.mk_eq_mk_of_mem (by rwa [← doubleCoset_eq_of_mem h])).symm
-  · refine h2 ?_
-    rw [← HeckeCoset.mk_rep D, minusculeCoset_def]
-    exact (HeckeCoset.mk_eq_mk_of_mem (by rwa [← doubleCoset_eq_of_mem h])).symm
+  exacts [h1 (key h), h2 (key h)]
 
 /-- **The number of left cosets in `K diag(π², 1, …, 1) K`.** For `n ≥ 2` and a residue field with
 `q` elements, the double coset of `diag(π², 1, …, 1)` under `K = GL_n(R)` is the union of
