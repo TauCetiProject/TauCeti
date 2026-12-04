@@ -27,7 +27,8 @@ obtained by eliminating the derivative from Mathlib's defining recursion. The lo
 is the algebraic content behind the weighted-pairing integration-by-parts recursion
 `∫ p · H_{n+1} · w = ∫ p' · Hₙ · w` and behind the Hermite generating function, and the three-term
 recurrence is the standard form `Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments
-consume. The parity theorem records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
+consume. The recurrence gives the closed form `hermite_two : H₂ = X ^ 2 - 1`. The parity theorem
+records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
 
 ## References
 
@@ -90,6 +91,17 @@ theorem aeval_hermite_add_two {R : Type*} [Ring R] (x : R) (n : ℕ) :
     aeval x (hermite (n + 2)) =
       x * aeval x (hermite (n + 1)) - (n + 1) * aeval x (hermite n) := by
   rw [hermite_add_two]
+  simp
+
+/-- The second probabilists' Hermite polynomial is `X ^ 2 - 1`. -/
+theorem hermite_two : hermite 2 = X ^ 2 - 1 := by
+  rw [hermite_add_two 0, hermite_one, hermite_zero]
+  simp [pow_two]
+
+/-- The second probabilists' Hermite polynomial evaluated at a point of any ring:
+`H₂(x) = x ^ 2 - 1`. -/
+theorem aeval_hermite_two {R : Type*} [Ring R] (x : R) : aeval x (hermite 2) = x ^ 2 - 1 := by
+  rw [hermite_two]
   simp
 
 /-! ## Parity -/

@@ -53,16 +53,16 @@ open MeasureTheory ProbabilityTheory Polynomial Real
 namespace TauCeti
 
 /-- The `q`-th Hermite coefficient `a_q = (1 / q!) ∫ f He_q dγ` of a real function `f` against
-the standard Gaussian measure, so that `f = ∑_q a_q He_q` in `L²(γ)`. It is `0` when
-`f He_q` is not integrable. -/
-@[expose]
+the standard Gaussian measure. For `f ∈ L²(γ)` these are the coefficients of the expansion
+`f = ∑_q a_q He_q` (`TauCeti.hasSum_gaussianHermite_expansion` writes it in the normalized
+basis). It is `0` when `f He_q` is not integrable. -/
 noncomputable def hermiteCoeff (f : ℝ → ℝ) (q : ℕ) : ℝ :=
   (∫ x, f x * aeval x (hermite q) ∂gaussianReal 0 1) / q.factorial
 
 /-- The defining formula of `hermiteCoeff`. -/
 theorem hermiteCoeff_def (f : ℝ → ℝ) (q : ℕ) :
     hermiteCoeff f q = (∫ x, f x * aeval x (hermite q) ∂gaussianReal 0 1) / q.factorial :=
-  rfl
+  (rfl)
 
 /-- The `0`-th Hermite coefficient is the Gaussian mean. -/
 theorem hermiteCoeff_zero_right (f : ℝ → ℝ) :
@@ -121,14 +121,13 @@ theorem hermiteCoeff_const (c : ℝ) (q : ℕ) :
 
 /-- The Hermite rank of a real function `f`: the least `q ≥ 1` with a nonzero Hermite coefficient
 `hermiteCoeff f q`, and `0` when every such coefficient vanishes. -/
-@[expose]
 noncomputable def hermiteRank (f : ℝ → ℝ) : ℕ :=
   sInf {q | 1 ≤ q ∧ hermiteCoeff f q ≠ 0}
 
 /-- The defining formula of `hermiteRank`. -/
 theorem hermiteRank_def (f : ℝ → ℝ) :
     hermiteRank f = sInf {q | 1 ≤ q ∧ hermiteCoeff f q ≠ 0} :=
-  rfl
+  (rfl)
 
 /-- The Hermite rank is at most every `q ≥ 1` with a nonzero coefficient. -/
 theorem hermiteRank_le {f : ℝ → ℝ} {q : ℕ} (hq : 1 ≤ q) (h : hermiteCoeff f q ≠ 0) :
@@ -181,6 +180,7 @@ theorem hermiteRank_eq_iff {f : ℝ → ℝ} {d : ℕ} (hd : 1 ≤ d) :
 
 /-- **The Hermite rank of `He_q`** is `q`; for `q = 0` this is the convention that a function
 with no nonzero coefficient of order `≥ 1` has rank `0`. -/
+@[simp]
 theorem hermiteRank_hermite (q : ℕ) : hermiteRank (fun x ↦ aeval x (hermite q)) = q := by
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · exact hermiteRank_eq_zero_iff.2 fun n hn ↦ by simp; omega
@@ -198,15 +198,15 @@ theorem hermiteCoeff_abs_sub_one : hermiteCoeff (fun x ↦ |x| - √(2 / π)) 1 
 theorem hermiteCoeff_abs_sub_two : hermiteCoeff (fun x ↦ |x| - √(2 / π)) 2 = √(2 / π) / 2 := by
   set c := √(2 / π) with hc
   have hpt (x : ℝ) : (|x| - c) * aeval x (hermite 2) = |x| ^ 3 - |x| - c * x ^ 2 + c := by
-    rw [show aeval x (hermite 2) = x ^ 2 - 1 by
-      rw [hermite_add_two 0, hermite_one, hermite_zero]; simp [pow_two], ← sq_abs x]
+    rw [aeval_hermite_two, ← sq_abs x]
     ring
   have h3 : ∫ x, |x| ^ 3 ∂gaussianReal 0 1 = 2 * c := by
     have h := Probability.integral_abs_sub_pow_gaussianReal 0 1 3
     simp only [sub_zero, NNReal.coe_one, mul_one, Nat.cast_ofNat] at h
-    rw [h, show ((3 : ℝ) + 1) / 2 = 1 + 1 by norm_num, Gamma_add_one one_ne_zero, Gamma_one,
-      mul_one, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, rpow_add two_pos, rpow_one,
-      ← sqrt_eq_rpow, hc, sqrt_div' _ pi_pos.le]
+    rw [h, show ((3 : ℝ) + 1) / 2 = 2 by norm_num, Gamma_ofNat_eq_factorial, hc,
+      show (2 : ℝ) ^ ((3 : ℝ) / 2) = 2 * √2 by
+        rw [sqrt_eq_rpow, ← rpow_one_add' zero_le_two (by norm_num)]; norm_num,
+      sqrt_div' _ pi_pos.le]
     ring
   have h1 : ∫ x, |x| ∂gaussianReal 0 1 = c := by
     have h := Probability.integral_abs_gaussianReal 1
@@ -221,8 +221,8 @@ theorem hermiteCoeff_abs_sub_two : hermiteCoeff (fun x ↦ |x| - √(2 / π)) 2 
     (integrable_pow_gaussianReal 0 1 2).const_mul c
   have i312 : Integrable (fun x : ℝ ↦ |x| ^ 3 - |x| - c * x ^ 2) (gaussianReal 0 1) := i31.sub i2
   rw [hermiteCoeff_def, funext hpt, integral_add i312 (integrable_const c), integral_sub i31 i2,
-    integral_sub i3 (Probability.integrable_abs_gaussianReal 0 1), integral_const_mul, h3, h1, h2,
-    integral_const, probReal_univ, smul_eq_mul, one_mul, Nat.factorial_two, Nat.cast_ofNat]
+    integral_sub i3 (Probability.integrable_abs_gaussianReal 0 1)]
+  simp [integral_const_mul, h1, h2, h3, Nat.factorial]
   ring
 
 /-- **The Hermite rank of `|x| - √(2/π)`** is `2`: its first coefficient vanishes and its second
