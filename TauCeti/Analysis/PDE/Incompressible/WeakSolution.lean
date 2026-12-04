@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Holder
@@ -29,7 +30,9 @@ This file defines their weak solutions in the energy class and Leray–Hopf solu
 first facts about them: for a force `f ∈ L¹(a, b; L²)`, every weak solution has a representative
 that is weakly continuous in time with values in `L²_σ(E)` and takes the initial value `u₀`; along
 it the energy inequality of a Leray–Hopf solution holds at every time, and the initial value is
-attained strongly in `L²`.
+attained strongly in `L²`. For `ν ≥ 0` the energy inequality also yields the a priori bound
+`‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂` and the bound `(‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` on the dissipation
+`2ν ∫ₐᵗ ‖∇u‖₂²`, through Ou-Iang's inequality `TauCeti.sq_add_le_add_integral_sq_of_sq_add_le`.
 
 A weak solution (`TauCeti.IsNavierStokesWeakSolution`) is a `u ∈ L²(a, b; H¹_σ(E))` that is
 essentially bounded in time with values in `L²(E; E)`, such that, for every smooth compactly
@@ -64,8 +67,17 @@ inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫�
   that representative, the energy inequality holds at every time of `[a, b]`.
 * `TauCeti.IsLerayHopfSolution.tendsto_norm_sub`: for `f ∈ L¹(a, b; L²)`, a Leray–Hopf solution
   attains its initial value strongly in `L²`.
+* `TauCeti.IsLerayHopfSolution.norm_sq_add_two_mul_integral_le_sq`: for `ν ≥ 0` and
+  `f ∈ L¹(a, b; L²)`, along that representative,
+  `‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖ + ∫ₐᵗ ‖f‖)²` at every time of `[a, b]`.
+* `TauCeti.IsLerayHopfSolution.ae_norm_le_add_integral`: the a priori bound
+  `‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂` at almost every time.
+* `TauCeti.IsLerayHopfSolution.two_mul_integral_gradientForm_le_sq`: the dissipation bound
+  `2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` at every time of `[a, b]`.
 * `TauCeti.IsNavierStokesWeakSolution.mono` and `TauCeti.IsLerayHopfSolution.mono`: restriction
   to a shorter time interval.
+* `TauCeti.IsNavierStokesWeakSolution.mono_left`: restriction to `(s, b)` for every `s ∈ [a, b)`,
+  with the value at `s` of the weakly continuous representative as the initial value.
 
 ## References
 
@@ -275,6 +287,31 @@ theorem mono (h : IsNavierStokesWeakSolution ν f u₀ a b u) {b' : ℝ} (hb : b
     (h.hasWeakLineDerivOn φ hφ).mono (Ω' := ⟨Ioo a b', isOpen_Ioo⟩) (Ioo_subset_Ioo_right hb)
   tendsto := h.tendsto
 
+/-- **Restriction in time, from a later initial time.** Let `w` be a representative of a weak
+solution `u` on `(a, b)` that is weakly continuous on `[a, b]`, as given by
+`TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`. Then for every
+`s ∈ [a, b)`, `u` is a weak solution on `(s, b)` with initial value `w s`. -/
+theorem mono_left (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
+    (hw : ∀ g : Lp E 2 μ, ContinuousOn (fun t ↦ ⟪(w t : Lp E 2 μ), g⟫_ℝ) (Icc a b))
+    (hwu : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {s : ℝ}
+    (hs : s ∈ Ico a b) :
+    IsNavierStokesWeakSolution ν f (w s) s b u where
+  memLp := h.memLp.mono_measure (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1) le_rfl)
+  memLp_top := h.memLp_top.mono_measure (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1) le_rfl)
+  hasWeakLineDerivOn φ hφ :=
+    (h.hasWeakLineDerivOn φ hφ).mono (Ω' := ⟨Ioo s b, isOpen_Ioo⟩) (Ioo_subset_Ioo_left hs.1)
+  tendsto φ _ := by
+    -- `⟪w t, φ⟫` is continuous at `s` from the right, and equals `∫ ⟪u t, φ⟫` for almost every `t`.
+    have hlim := ((hw (TestFunction.ambientToLp ℝ 2 μ φ) s
+      (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT_of_mem hs)).tendsto.mono_left
+        (inf_le_left (b := ae volume))
+    rw [TestFunction.inner_ambientToLp] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [(hwu.filter_mono (ae_mono (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1)
+      le_rfl))).filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hs.2)] with t ht
+    rw [← TestFunction.inner_ambientToLp, ← ht]
+
 end IsNavierStokesWeakSolution
 
 namespace IsLerayHopfSolution
@@ -386,6 +423,64 @@ theorem tendsto_norm_sub (h : IsLerayHopfSolution ν f u₀ a b u) (hab : a < b)
     inf_le_left).congr' ?_
   filter_upwards [hwu.filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)] with t ht
   rw [← ht]
+
+/-- **The a priori energy bound at every time.** Let `w` be a representative of a Leray–Hopf
+solution that is weakly continuous on `[a, b]` with `w a = u₀`, as given by
+`TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`. If `ν ≥ 0` and
+`f ∈ L¹(a, b; L²)`, then `‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖ + ∫ₐᵗ ‖f‖)²` for every `t ∈ [a, b]`,
+where `‖∇u‖²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal. -/
+theorem norm_sq_add_two_mul_integral_le_sq (h : IsLerayHopfSolution ν f u₀ a b u) (hν : 0 ≤ ν)
+    (hf : IntegrableOn f (Ioo a b)) {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
+    (hw : ∀ g : Lp E 2 μ, ContinuousOn (fun t ↦ ⟪(w t : Lp E 2 μ), g⟫_ℝ) (Icc a b))
+    (hwu : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) (hwa : w a = u₀)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    ‖w t‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
+      (‖u₀‖ + ∫ s in a..t, ‖f s‖) ^ 2 := by
+  -- Integrability on `(a, t]` follows from integrability on `(a, b)`.
+  have hIoc {g : ℝ → ℝ} (hg : IntegrableOn g (Ioo a b)) : IntervalIntegrable g volume a t :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1).2
+      (((integrableOn_Ioc_iff_integrableOn_Ioo eNorm_ne_top).2 hg).mono_set
+        (Ioc_subset_Ioc_right ht.2))
+  have hwu' : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioc a t)] w := by
+    refine ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) ?_
+    rwa [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  -- The force term is bounded by `‖f‖ ‖w‖`, so Ou-Iang's inequality applies to `‖w‖`.
+  refine sq_add_le_add_integral_sq_of_sq_add_le (φ := fun s ↦ ‖w s‖)
+    (ψ := fun s ↦ 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r)) ht.1 (norm_nonneg _)
+    (fun s hs ↦ mul_nonneg (mul_nonneg zero_le_two hν)
+      (intervalIntegral.integral_nonneg hs.1 fun r _ ↦ gradientForm_self_nonneg (u r)))
+    (hIoc hf.norm) (.of_forall fun _ ↦ norm_nonneg _) (hIoc (h.integrableOn_inner hf)) ?_
+    (fun s hs ↦ h.norm_sq_add_two_mul_integral_le hf hw hwu hwa (Icc_subset_Icc_right ht.2 hs))
+  filter_upwards [hwu'] with r hr
+  rw [hr, ← Submodule.norm_coe]
+  exact real_inner_le_norm _ _
+
+/-- **The a priori bound.** If `ν ≥ 0` and `f ∈ L¹(a, b; L²)`, then a Leray–Hopf solution satisfies
+`‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂` for almost every `t ∈ (a, b)`. -/
+theorem ae_norm_le_add_integral (h : IsLerayHopfSolution ν f u₀ a b u) (hν : 0 ≤ ν)
+    (hf : IntegrableOn f (Ioo a b)) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 μ (u t)‖ ≤ ‖u₀‖ + ∫ s in a..t, ‖f s‖ := by
+  obtain ⟨w, hwc, hwu, hwa⟩ :=
+    h.toIsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner hf
+  filter_upwards [hwu, ae_restrict_mem measurableSet_Ioo] with t hwt ht
+  have hE := h.norm_sq_add_two_mul_integral_le_sq hν hf hwc hwu hwa (Ioo_subset_Icc_self ht)
+  have hD : 0 ≤ 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) := mul_nonneg
+    (mul_nonneg zero_le_two hν)
+    (intervalIntegral.integral_nonneg ht.1.le fun r _ ↦ gradientForm_self_nonneg (u r))
+  have hF : 0 ≤ ∫ s in a..t, ‖f s‖ :=
+    intervalIntegral.integral_nonneg ht.1.le fun _ _ ↦ norm_nonneg _
+  rw [hwt]
+  exact (abs_le_of_sq_le_sq' (by linarith) (add_nonneg (norm_nonneg _) hF)).2
+
+/-- **The a priori bound on the dissipation.** If `ν ≥ 0` and `f ∈ L¹(a, b; L²)`, then a Leray–Hopf
+solution satisfies `2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` for every `t ∈ [a, b]`, where `‖∇u‖²` is
+`TauCeti.SolenoidalW1p.gradientForm` on the diagonal. -/
+theorem two_mul_integral_gradientForm_le_sq (h : IsLerayHopfSolution ν f u₀ a b u) (hν : 0 ≤ ν)
+    (hf : IntegrableOn f (Ioo a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+    2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤ (‖u₀‖ + ∫ s in a..t, ‖f s‖) ^ 2 := by
+  obtain ⟨w, hwc, hwu, hwa⟩ :=
+    h.toIsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner hf
+  linarith [h.norm_sq_add_two_mul_integral_le_sq hν hf hwc hwu hwa ht, sq_nonneg ‖w t‖]
 
 end IsLerayHopfSolution
 

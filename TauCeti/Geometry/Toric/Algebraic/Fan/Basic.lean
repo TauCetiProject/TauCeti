@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Order.Preorder.Finite
 public import TauCeti.Geometry.Convex.Cone.Face.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
@@ -29,7 +30,8 @@ every affine chart of a fan contains the dense torus.
 * `TauCeti.Toric.Fan.inf_mem` and `TauCeti.Toric.Fan.bot_mem`: the intersection of two cones of a
   fan is again one, and the zero cone belongs to every nonempty fan.
 * `TauCeti.Toric.Fan.support` and `TauCeti.Toric.Fan.IsComplete`: the union of the cones of a fan,
-  and the condition that it fills the ambient real vector space.
+  and the condition that it fills the ambient real vector space. A complete fan has a cone spanning
+  the ambient space, `TauCeti.Toric.Fan.IsComplete.exists_mem_cones_span_eq_top`.
 * `TauCeti.Toric.Fan.ofCone`: the faces of a single toric cone form a fan, whose support is that
   cone. This is the fan of an affine toric variety.
 * `TauCeti.Toric.Fan.ofCones`: the faces of finitely many toric cones, any two of which meet in a
@@ -183,6 +185,18 @@ not complete. -/
 theorem IsComplete.nonempty_cones (h : Φ.IsComplete) : Nonempty Φ.cones :=
   let ⟨σ, hσ, _⟩ := Φ.isComplete_iff.1 h 0
   ⟨⟨σ, hσ⟩⟩
+
+variable {Φ} in
+/-- A complete fan has a cone whose real span is the whole ambient space: a real vector space is
+not a finite union of proper subspaces. -/
+theorem IsComplete.exists_mem_cones_span_eq_top (h : Φ.IsComplete) :
+    ∃ σ ∈ Φ.cones, Submodule.span ℝ (σ : Set V) = ⊤ := by
+  have hcover : ⋃ σ : Φ.cones, (Submodule.span ℝ (σ.val : Set V) : Set V) = Set.univ := by
+    refine Set.eq_univ_of_forall fun x ↦ ?_
+    obtain ⟨σ, hσ, hx⟩ := Φ.isComplete_iff.1 h x
+    exact Set.mem_iUnion.2 ⟨⟨σ, hσ⟩, Submodule.subset_span hx⟩
+  obtain ⟨σ, hσ⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ hcover
+  exact ⟨σ.val, σ.property, hσ⟩
 
 /-! ### The fan of a single cone -/
 
