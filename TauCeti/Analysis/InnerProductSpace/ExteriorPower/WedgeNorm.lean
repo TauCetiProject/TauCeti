@@ -148,7 +148,7 @@ theorem wedgeNorm_eq_zero_iff {k : ℕ} {B : E →L[ℝ] F} :
   rw [← not_le, ← wedgeNorm_pos_iff, (wedgeNorm_nonneg k B).lt_iff_ne', not_not]
 
 /-- Beyond the dimension of the source the `k`-volume growth vanishes, since `⋀ᵏE = 0`. -/
-theorem wedgeNorm_of_finrank_lt {k : ℕ} (B : E →L[ℝ] F) (hk : finrank ℝ E < k) :
+theorem wedgeNorm_eq_zero_of_finrank_lt {k : ℕ} (B : E →L[ℝ] F) (hk : finrank ℝ E < k) :
     wedgeNorm k B = 0 :=
   wedgeNorm_eq_zero_iff.2 ((LinearMap.finrank_range_le (B : E →ₗ[ℝ] F)).trans_lt hk)
 
