@@ -36,8 +36,8 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `TauCeti.tendsto_integral_exp_sum_int_mul_I_smul_cofinite`: the Fourier integrals
   `∫ e^{i ∑ᵢ ξᵢxᵢ} f(x) dx` of any function on `ℝ^ι` tend to `0` as `ξ → ∞` in `ℝ^ι`, or in
   `ℤ^ι`.
-* `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_atTop`: Fourier integrals over an oriented
-  interval tend to `0` as the real frequency tends to positive infinity.
+* `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
+  interval tend to `0` as the absolute value of the real frequency tends to infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
   tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
@@ -164,17 +164,17 @@ theorem tendsto_integral_exp_sum_int_mul_I_smul_cofinite {ι : Type*} [Fintype �
   exact (tendsto_integral_exp_sum_mul_I_smul_cocompact f).comp
     (Topology.IsClosedEmbedding.piMap fun _ ↦ Int.isClosedEmbedding_coe_real).tendsto_cocompact
 
-/-- The Fourier integral of `f` over an oriented interval tends to `0` at positive infinite
-frequency. No integrability hypothesis is needed, as the Bochner integral vanishes on
-nonintegrable functions. -/
-theorem tendsto_intervalIntegral_exp_mul_I_smul_atTop (f : ℝ → E) (u v : ℝ) :
-    Tendsto (fun T : ℝ ↦ ∫ y in u..v, exp (I * y * T) • f y) atTop (𝓝 0) := by
+/-- The Fourier integral of `f` over an oriented interval tends to `0` as the absolute value
+of the frequency tends to infinity. No integrability hypothesis is needed, as the Bochner
+integral vanishes on nonintegrable functions. -/
+theorem tendsto_intervalIntegral_exp_mul_I_smul_cocompact (f : ℝ → E) (u v : ℝ) :
+    Tendsto (fun T : ℝ ↦ ∫ y in u..v, exp (I * y * T) • f y) (cocompact ℝ) (𝓝 0) := by
   let g : ℝ → E := (uIoc u v).indicator f
-  have hfreq : Tendsto (fun T : ℝ ↦ -(T / (2 * π))) atTop (cocompact ℝ) :=
-    (tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_div_const (by positivity))).mono_right
-      atBot_le_cocompact
+  have hfreq : Tendsto (fun T : ℝ ↦ -(T / (2 * π))) (cocompact ℝ) (cocompact ℝ) := by
+    have hc : -((2 * π)⁻¹) ≠ 0 := neg_ne_zero.mpr (by positivity)
+    simpa only [div_eq_mul_inv, mul_neg] using tendsto_cocompact_mul_right₀ hc
   have hset : Tendsto (fun T : ℝ ↦ ∫ y in uIoc u v, exp (I * y * T) • f y)
-      atTop (𝓝 0) := by
+      (cocompact ℝ) (𝓝 0) := by
     refine ((Real.tendsto_integral_exp_smul_cocompact g).comp hfreq).congr fun T ↦ ?_
     rw [Function.comp_apply, ← integral_indicator measurableSet_uIoc]
     refine integral_congr_ae (.of_forall fun y ↦ ?_)

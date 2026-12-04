@@ -48,8 +48,9 @@ theorem delangeSmoothedLimit {α : ℝ → ℝ} {F : ℂ → ℂ} {a A : ℝ} {k
   have hFourier : Tendsto (fun T : ℝ ↦ ∫ y in (-(2 * ell))..(2 * ell),
       b y * (((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T))) atTop (𝓝 0) := by
     simpa only [smul_eq_mul, mul_left_comm, mul_comm, mul_assoc] using
-      tendsto_intervalIntegral_exp_mul_I_smul_atTop
-        (fun y ↦ b y * ((1 - |y| / (2 * ell) : ℝ) : ℂ)) (-(2 * ell)) (2 * ell)
+      (tendsto_intervalIntegral_exp_mul_I_smul_cocompact
+        (fun y ↦ b y * ((1 - |y| / (2 * ell) : ℝ) : ℂ)) (-(2 * ell)) (2 * ell)).mono_left
+          atTop_le_cocompact
   have hsub : Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0,
       (delangeWeight k t * Real.exp (-a * t) * α t -
         A / k.factorial * (delangeWeight k t * t ^ k)) * squaredSinc ell (t - T))
