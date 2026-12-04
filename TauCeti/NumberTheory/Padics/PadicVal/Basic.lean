@@ -11,9 +11,9 @@ public import Mathlib.Data.Nat.PadicValNat
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
-import Mathlib.Data.Nat.Log
 import Mathlib.Tactic.Linarith
 import TauCeti.Data.Int.CardIntervalMod
+import TauCeti.Data.Int.Interval
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 
@@ -30,10 +30,8 @@ requiring primality), together with symmetric-interval specializations and small
 lemmas used to bound `p`-adic valuation sums over short integer intervals `[c - n, c + n]`:
 
 * `TauCeti.sum_Ico_sub_padicValNat_add_sum_Icc_div`: exact double-counting identity on `[1, n)`.
-* `TauCeti.multiplicity_le_card_filter_pow_dvd` and `TauCeti.padicValInt_le_card_filter_pow_dvd`:
-  for `m ≤ H` (or `k.natAbs ≤ H`), `multiplicity p m` (or `padicValInt p k`) is bounded by the
-  count of `i < p.log H` with `p ^ (i + 1) ∣ m` (or `((p ^ (i + 1) : ℕ) : ℤ) ∣ k`).
-* `TauCeti.sum_padicValInt_Icc_le_sum_div`: Legendre-type bound
+* `TauCeti.sum_padicValInt_Icc_le_sum_div`: Legendre-type bound, obtained by summing the pointwise
+  bound `TauCeti.padicValInt_le_card_filter_pow_dvd`,
   `∑ k ∈ Finset.Icc a b, padicValInt p k ≤`
   `∑ i ∈ Finset.range (p.log H), ((b - a).toNat / p ^ (i + 1) + 1)`
   whenever every `k ∈ Finset.Icc a b` satisfies `k.natAbs ≤ H`.
@@ -99,31 +97,6 @@ theorem sum_Ico_sub_padicValNat_add_sum_Icc_div (p : ℕ) {n a : ℕ} (hn : 0 < 
   rw [Finset.sum_congr rfl hinner, Finset.sum_const, Nat.card_Icc, smul_eq_mul,
     Nat.add_sub_cancel]
 
-/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
-private theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
-    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
-  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
-  have h₁ := neg_abs_le c
-  have h₂ := le_abs_self c
-  omega
-
-/-- For any `p : ℕ` and natural number `m ≤ H`, `multiplicity p m` is at most the number of
-`i < p.log H` such that `p ^ (i + 1) ∣ m`. -/
-theorem multiplicity_le_card_filter_pow_dvd {p H m : ℕ} (hm : m ≤ H) :
-    multiplicity p m ≤ #{i ∈ Finset.range (p.log H) | p ^ (i + 1) ∣ m} := by
-  have h_log : multiplicity p m ≤ p.log H :=
-    (multiplicity_le_nat_log m).trans (Nat.log_mono_right hm)
-  refine (Finset.card_range _).ge.trans
-    (Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨?_, ?_⟩)
-  · exact Finset.mem_range.2 ((Finset.mem_range.1 hi).trans_le h_log)
-  · exact pow_dvd_of_le_multiplicity (Finset.mem_range.1 hi)
-
-/-- For any `p : ℕ` and integer `k` with `k.natAbs ≤ H`, `padicValInt p k` is at most the number of
-`i < p.log H` such that `p ^ (i + 1) ∣ k`. -/
-theorem padicValInt_le_card_filter_pow_dvd {p H : ℕ} {k : ℤ} (hk : k.natAbs ≤ H) :
-    padicValInt p k ≤ #{i ∈ Finset.range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
-  simpa only [padicValInt, Int.natCast_dvd] using multiplicity_le_card_filter_pow_dvd (p := p) hk
-
 /-- Legendre-type upper bound for the sum of `padicValInt p k` over an integer interval
 `Finset.Icc a b` whose elements have absolute value at most `H`. -/
 theorem sum_padicValInt_Icc_le_sum_div {p H : ℕ} {a b : ℤ}
@@ -175,7 +148,7 @@ theorem sum_padicValInt_Icc_sub_add_le {n p m H : ℕ} {c : ℤ} (hn : n ≤ p *
     rw [this]
     linarith
   have hbound : ∀ k ∈ Finset.Icc (c - n) (c + n), k.natAbs ≤ H := fun k hk ↦ by
-    have := natAbs_le_of_mem_Icc_sub_add hk
+    have := Int.natAbs_le_of_mem_Icc_sub_add hk
     omega
   have h := sum_padicValInt_Icc_le (p := p) hlen hbound
   omega
@@ -190,7 +163,7 @@ theorem sum_padicValInt_eq_zero_of_forall_natAbs_lt {p : ℕ} {s : Finset ℤ}
 theorem sum_padicValInt_Icc_sub_add_eq_zero {n p : ℕ} {c : ℤ} (hlt : |c| + n < p) :
     ∑ k ∈ Finset.Icc (c - n) (c + n), padicValInt p k = 0 := by
   refine sum_padicValInt_eq_zero_of_forall_natAbs_lt fun k hk ↦ ?_
-  have := (natAbs_le_of_mem_Icc_sub_add hk).trans_lt hlt
+  have := (Int.natAbs_le_of_mem_Icc_sub_add hk).trans_lt hlt
   omega
 
 end TauCeti
