@@ -131,12 +131,35 @@ abbrev ProdRing : Type u := ∀ i : c.Index, c.Cell i
 /-- The `R`-algebra structure on the ring of a test is given by its structure map. -/
 instance : Algebra R c.ProdRing := c.structureMap.toAlgebra
 
+/-- The algebra map from `R` to the ring of a test is its structure map. -/
+@[simp]
+theorem algebraMap_prodRing : algebraMap R c.ProdRing = c.structureMap :=
+  (rfl)
+
 instance : Nontrivial c.ProdRing :=
   c.nonempty.elim (fun i ↦ Pi.nontrivial_at i)
 
 /-- Maps of `p`-adic tests are the `R`-algebra maps of their rings. -/
 instance : Category.{u} (PadicTest p R) :=
   { Hom := (·.ProdRing →ₐ[R] ·.ProdRing), id _ := .id .., comp f := (·.comp f) }
+
+/-- The identity map of a test is the identity algebra map of its ring. -/
+@[simp]
+theorem id_def : (𝟙 c : c.ProdRing →ₐ[R] c.ProdRing) = AlgHom.id R c.ProdRing :=
+  (rfl)
+
+/-- Composition of maps of tests is composition of algebra maps. -/
+@[simp]
+theorem comp_def {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
+    (f ≫ g : c.ProdRing →ₐ[R] e.ProdRing) = AlgHom.comp g f :=
+  (rfl)
+
+/-- Two maps of tests are equal when they agree on every element. -/
+@[ext]
+theorem hom_ext {d : PadicTest p R} {f g : c ⟶ d}
+    (h : ∀ x, DFunLike.coe (F := c.ProdRing →ₐ[R] d.ProdRing) f x =
+      DFunLike.coe (F := c.ProdRing →ₐ[R] d.ProdRing) g x) : f = g :=
+  AlgHom.ext h
 
 /-- The ring of a `p`-adic test is a test ring: a product of test rings is a test ring, and
 each cell is a test ring. -/
@@ -189,7 +212,9 @@ noncomputable def tiltAlgHom {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.Pro
     c.TiltRing →ₐ[PreTilt R p] d.TiltRing where
   __ := PreTilt.map p f.toRingHom
   commutes' x := by
-    have h2 : f.toRingHom.comp c.structureMap = d.structureMap := f.comp_algebraMap
+    have h2 : f.toRingHom.comp c.structureMap = d.structureMap := by
+      rw [← algebraMap_prodRing, ← algebraMap_prodRing (c := d)]
+      exact f.comp_algebraMap
     -- Restate the goal in terms of `algebraMap` (the coercion of `tiltAlgHom` to a ring
     -- hom is definitionally `PreTilt.map p f.toRingHom`) so that both algebra structures
     -- can be rewritten with `algebraMap_tiltRing`.
@@ -213,8 +238,9 @@ theorem tiltAlgHom_id :
 /-- The tilt of a composite of maps of tests is the composite of the tilts. -/
 theorem tiltAlgHom_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
     tiltAlgHom (c := c) (f ≫ g) =
-      (tiltAlgHom (c := d) g).comp (tiltAlgHom (c := c) f) :=
-  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_comp p _ _) x
+      (tiltAlgHom (c := d) g).comp (tiltAlgHom (c := c) f) := by
+  rw [comp_def]
+  exact AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_comp p _ _) x
 
 /-- The functor from `p`-adic tests to commutative algebras over the tilt of the base,
 sending a test `S` to its tilt `S♭`. -/
@@ -222,7 +248,7 @@ sending a test `S` to its tilt `S♭`. -/
 noncomputable def tilt : PadicTest p R ⥤ CommAlgCat (PreTilt R p) where
   obj c := CommAlgCat.of (PreTilt R p) c.TiltRing
   map {X _Y} f := CommAlgCat.ofHom (tiltAlgHom (c := X) f)
-  map_id X := CommAlgCat.hom_ext (tiltAlgHom_id (c := X))
+  map_id X := CommAlgCat.hom_ext (by rw [id_def]; exact tiltAlgHom_id (c := X))
   map_comp f g := CommAlgCat.hom_ext (tiltAlgHom_comp (c := _) f g)
 
 @[simp]
@@ -248,6 +274,7 @@ noncomputable def homTilt (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
   map_id X := by
     apply ConcreteCategory.ext_apply
     intro g
+    rw [id_def]
     exact (congrArg (·.comp g) (tiltAlgHom_id (c := X))).trans (AlgHom.id_comp g)
   map_comp {X Y Z} f g := by
     apply ConcreteCategory.ext_apply
@@ -276,13 +303,20 @@ from `p`. -/
 abbrev GenericRing : Type u := Localization.Away (p : c.ProdRing)
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
+localization of its ring away from the image of `p`. -/
+private theorem isLocalizationAway_map {d : PadicTest p R}
+    (f : c.ProdRing →ₐ[R] d.ProdRing) :
+    IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
+  rw [map_natCast]
+  infer_instance
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by a map of tests: localization at `p` is functorial,
 since a map of tests sends `p` to `p`. -/
 noncomputable def genericRingMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
     c.GenericRing →ₐ[R] d.GenericRing :=
-  have : IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
-    rw [map_natCast]
-    infer_instance
+  have := isLocalizationAway_map c f
   IsLocalization.Away.mapₐ c.GenericRing d.GenericRing f (p : c.ProdRing)
 
 omit [Fact ¬IsUnit (p : R)] in
@@ -293,9 +327,7 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
     (x : c.ProdRing) :
     genericRingMap (c := c) f (algebraMap c.ProdRing c.GenericRing x) =
       algebraMap d.ProdRing d.GenericRing (f x) := by
-  have : IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
-    rw [map_natCast]
-    infer_instance
+  have := isLocalizationAway_map c f
   simp only [genericRingMap, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map,
     IsLocalization.map_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
@@ -303,8 +335,7 @@ omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
 theorem genericRingMap_id :
     genericRingMap (c := c) (𝟙 c) = AlgHom.id R c.GenericRing := by
-  have h : (𝟙 c) = AlgHom.id R c.ProdRing := rfl
-  rw [h]
+  rw [id_def]
   refine AlgHom.toRingHom_injective <|
     IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
   simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.id_apply]
@@ -315,8 +346,7 @@ the induced maps. -/
 theorem genericRingMap_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
     genericRingMap (c := c) (f ≫ g) =
       (genericRingMap (c := d) g).comp (genericRingMap (c := c) f) := by
-  have h : (f ≫ g) = g.comp f := rfl
-  rw [h]
+  rw [comp_def]
   refine AlgHom.toRingHom_injective <|
     IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
   simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.comp_apply]
