@@ -282,19 +282,25 @@ theorem mk_toFunctional (u : ChartWaveFrontSpace R Γ) :
     mk u.toFunctional u.waveFrontSet_toFunctional_subset = u :=
   (rfl)
 
+/-- The bijection `u ↦ u.toFunctional` between `𝓓'_Γ` and the submodule of the functionals with
+wave front set in `Γ`, through which `𝓓'_Γ` inherits its linear structure. It is public and exposed
+because the instances below unfold it; use its linear version
+`TauCeti.BundleTest.ChartWaveFrontSpace.equivWaveFrontSubmodule` instead. -/
+@[expose] def equivWaveFrontSubmoduleAux :
+    ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ where
+  toFun u := ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩
+  invFun T := ⟨T, mem_waveFrontSubmodule.1 T.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 /-- `𝓓'_Γ` inherits its linear structure from the submodule of the functionals with wave front set
 in `Γ`, through the bijection `u ↦ u.toFunctional`. Its linear version is
 `TauCeti.BundleTest.ChartWaveFrontSpace.equivWaveFrontSubmodule`. -/
 instance : AddCommGroup (ChartWaveFrontSpace R Γ) :=
-  (⟨fun u ↦ ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩,
-    fun T ↦ ⟨T, mem_waveFrontSubmodule.1 T.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
-    ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ).addCommGroup
+  equivWaveFrontSubmoduleAux.addCommGroup
 
 instance : Module ℝ (ChartWaveFrontSpace R Γ) :=
-  AddEquiv.module ℝ
-    (⟨fun u ↦ ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩,
-      fun T ↦ ⟨T, mem_waveFrontSubmodule.1 T.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
-      ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ).addEquiv
+  AddEquiv.module ℝ equivWaveFrontSubmoduleAux.addEquiv
 
 @[simp]
 theorem toFunctional_zero : (0 : ChartWaveFrontSpace R Γ).toFunctional = 0 :=
@@ -321,13 +327,8 @@ theorem toFunctional_smul (a : ℝ) (u : ChartWaveFrontSpace R Γ) :
 
 /-- `𝓓'_Γ` is linearly equivalent to the submodule of the functionals with wave front set in
 `Γ`. -/
-def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ₗ[ℝ] waveFrontSubmodule I F V Γ where
-  toFun u := ⟨u.toFunctional, u.waveFrontSet_toFunctional_subset⟩
-  invFun T := ⟨T, T.property⟩
-  left_inv _ := (rfl)
-  right_inv _ := (rfl)
-  map_add' _ _ := (rfl)
-  map_smul' _ _ := (rfl)
+def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ₗ[ℝ] waveFrontSubmodule I F V Γ :=
+  equivWaveFrontSubmoduleAux.addEquiv.linearEquiv ℝ
 
 @[simp]
 theorem coe_equivWaveFrontSubmodule_apply (u : ChartWaveFrontSpace R Γ) :
