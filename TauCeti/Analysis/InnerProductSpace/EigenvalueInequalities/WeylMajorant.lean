@@ -25,8 +25,6 @@ that of a `k × k` compression of `T`, bounded by `LinearMap.norm_det_compressio
 
 ## Main results
 
-* `LinearMap.norm_det_restrict_le`: the determinant of the restriction of `T` to an invariant
-  subspace `V` has norm at most the product of the `dim V` largest singular values.
 * `LinearMap.prod_eigenvalueModuli_le_prod_singularValues`: **Weyl's majorant theorem**.
 * `LinearMap.isWeaklyLogMajorizedBy_eigenvalueModuli_singularValues`: the same as a weak
   log-majorization of `k`-tuples.
@@ -48,26 +46,6 @@ open Module Finset
 open scoped InnerProductSpace
 
 namespace LinearMap
-
-section RCLike
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [FiniteDimensional 𝕜 E] (T : E →ₗ[𝕜] E)
-
-/-- The determinant of the restriction of `T` to an invariant subspace `V` has norm at most the
-product of the `dim V` largest singular values of `T`. -/
-theorem norm_det_restrict_le {V : Submodule 𝕜 E} (hV : ∀ x ∈ V, T x ∈ V) :
-    ‖(T.restrict hV).det‖ ≤ ∏ i ∈ Finset.range (finrank 𝕜 V), T.singularValues i := by
-  set b := stdOrthonormalBasis 𝕜 V
-  have hb : Orthonormal 𝕜 fun i ↦ (b i : E) := b.orthonormal.comp_linearIsometry V.subtypeₗᵢ
-  have hdet : (T.restrict hV).det = (Matrix.of fun i j ↦ ⟪(b i : E), T (b j)⟫_𝕜).det := by
-    rw [← det_toMatrix b.toBasis]
-    congr 1
-    ext i j
-    simp [toMatrix_apply, b.repr_apply_apply]
-  exact hdet ▸ T.norm_det_compression_le hb hb
-
-end RCLike
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
   (T : E →ₗ[ℂ] E)
