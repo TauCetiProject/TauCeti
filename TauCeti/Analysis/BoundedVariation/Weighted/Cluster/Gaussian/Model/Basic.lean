@@ -294,9 +294,8 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
       (modelCellNormal_ne_zero (i.succAbove_ne 0))]
     exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) := by
-    rw [finrank_simplexTangent, Fintype.card_fin]
-    omega
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rw [Fintype.card_fin]; omega)
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
     contDiff_gaussianWeight hn ⊤ _).trans_lt ?_
