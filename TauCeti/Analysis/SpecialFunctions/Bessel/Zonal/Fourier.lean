@@ -29,10 +29,12 @@ evaluated at `r • u` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times th
 * `TauCeti.fourier_radial_finrank`: the Bessel form on a real inner product space of dimension
   `n`, for `ξ ≠ 0`.
 * `TauCeti.fourier_radial`: the Bessel form on `ℝⁿ`.
+* `TauCeti.fourier_radial_coefficient`: the real identity combining the sphere area, the radial
+  Jacobian and the Bessel normalization into `2π q^{1-n/2} r^{n/2}`.
 
 The proofs are adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
 `SFVK/MotionGroups/Hankel.lean` (`fourier_radial` and its normalization step
-`radialCoefficient`, here inlined).
+`radialCoefficient`, here `TauCeti.fourier_radial_coefficient`).
 -/
 
 public section
@@ -41,6 +43,51 @@ open Complex MeasureTheory Set
 open scoped Real InnerProductSpace FourierTransform
 
 namespace TauCeti
+
+/-- **The normalization of the radial Fourier transform.** For `n ≥ 1` and `q, r ≥ 0`, the radial
+Jacobian `r^{n-1}`, the sphere area `2π^{n/2}/Γ(n/2)` and the factor `Γ(n/2) (2/(2πqr))^{n/2-1}`
+relating `Ω_n(2π, qr)` to `J_{n/2-1}(2πqr)` combine to `2π q^{1-n/2} r^{n/2}`. -/
+theorem fourier_radial_coefficient {n : ℕ} (hn : 1 ≤ n) {q r : ℝ} (hq : 0 ≤ q) (hr : 0 ≤ r) :
+    r ^ (n - 1) * (2 * π ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2)) *
+      (Real.Gamma ((n : ℝ) / 2) * (2 / (2 * π * q * r)) ^ ((n : ℝ) / 2 - 1)) =
+        2 * π * q ^ (1 - (n : ℝ) / 2) * r ^ ((n : ℝ) / 2) := by
+  set c := (n : ℝ) / 2
+  have hc : 0 < c := by positivity
+  have hΓ : Real.Gamma c ≠ 0 := (Real.Gamma_pos_of_pos hc).ne'
+  rcases (mul_nonneg hq hr).eq_or_lt with h0 | hqr
+  · -- if `q r = 0`, both sides vanish unless `n = 2`, where both are `2πr`
+    have h2 : (2 : ℝ) / (2 * π * q * r) = 0 := by
+      rw [mul_assoc _ q, ← h0, mul_zero, div_zero]
+    rw [h2]
+    rcases eq_or_ne n 2 with rfl | hn2
+    · norm_num [c]
+      ring
+    have hc1 : c ≠ 1 := fun h ↦ hn2 <| by
+      have : (n : ℝ) = 2 := by linarith [show (n : ℝ) / 2 = 1 from h]
+      exact_mod_cast this
+    rw [Real.zero_rpow (sub_ne_zero.2 hc1), mul_zero, mul_zero]
+    rcases (mul_eq_zero.mp h0.symm) with rfl | rfl
+    · rw [Real.zero_rpow (sub_ne_zero.2 hc1.symm), mul_zero, zero_mul]
+    · rw [Real.zero_rpow hc.ne', mul_zero]
+  have hq : 0 < q := pos_of_mul_pos_left hqr hr
+  have hr : 0 < r := pos_of_mul_pos_right hqr hq.le
+  have he : (2 : ℝ) / (2 * π * q * r) = (π * q * r)⁻¹ := by
+    field_simp
+  rw [he, Real.inv_rpow (by positivity), Real.mul_rpow (by positivity) hr.le,
+    Real.mul_rpow Real.pi_pos.le hq.le, mul_inv_rev, mul_inv_rev]
+  have hp : π ^ c * (π ^ (c - 1))⁻¹ = π := by
+    rw [← div_eq_mul_inv, ← Real.rpow_sub Real.pi_pos, sub_sub_cancel, Real.rpow_one]
+  have hq' : (q ^ (c - 1))⁻¹ = q ^ (1 - c) := by
+    rw [← Real.rpow_neg hq.le, neg_sub]
+  have hr' : r ^ (n - 1) * (r ^ (c - 1))⁻¹ = r ^ c := by
+    rw [← Real.rpow_natCast, ← div_eq_mul_inv, ← Real.rpow_sub hr, Nat.cast_sub hn,
+      Nat.cast_one]
+    congr 1
+    ring
+  calc
+    _ = 2 * (π ^ c * (π ^ (c - 1))⁻¹) * (q ^ (c - 1))⁻¹ * (r ^ (n - 1) * (r ^ (c - 1))⁻¹) := by
+      field_simp
+    _ = _ := by rw [hp, hq', hr']
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -106,29 +153,7 @@ theorem fourier_radial_finrank (φ : ℝ → ℂ)
     simpa only [ofReal_div, ofReal_natCast, ofReal_ofNat] using
       Complex.Gamma_ofReal ((n : ℝ) / 2)
   -- the sphere area, the Bessel normalization and the radial Jacobian give `2π q^{1-c} r^c`
-  have hcoef : r ^ (n - 1) * (2 * π ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2)) *
-      (Real.Gamma ((n : ℝ) / 2) * (2 / (2 * π * ‖ξ‖ * r)) ^ ((n : ℝ) / 2 - 1)) =
-        2 * π * ‖ξ‖ ^ (1 - (n : ℝ) / 2) * r ^ ((n : ℝ) / 2) := by
-    set c := (n : ℝ) / 2
-    have hΓ : Real.Gamma c ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
-    have he : (2 : ℝ) / (2 * π * ‖ξ‖ * r) = (π * ‖ξ‖ * r)⁻¹ := by
-      field_simp
-    rw [he, Real.inv_rpow (by positivity), Real.mul_rpow (by positivity) hr.le,
-      Real.mul_rpow Real.pi_pos.le hq.le, mul_inv_rev, mul_inv_rev]
-    have hp : π ^ c * (π ^ (c - 1))⁻¹ = π := by
-      rw [← div_eq_mul_inv, ← Real.rpow_sub Real.pi_pos, sub_sub_cancel, Real.rpow_one]
-    have hq' : (‖ξ‖ ^ (c - 1))⁻¹ = ‖ξ‖ ^ (1 - c) := by
-      rw [← Real.rpow_neg hq.le, neg_sub]
-    have hr' : r ^ (n - 1) * (r ^ (c - 1))⁻¹ = r ^ c := by
-      rw [← Real.rpow_natCast, ← div_eq_mul_inv, ← Real.rpow_sub hr, Nat.cast_sub hn,
-        Nat.cast_one]
-      congr 1
-      ring
-    calc
-      _ = 2 * (π ^ c * (π ^ (c - 1))⁻¹) * (‖ξ‖ ^ (c - 1))⁻¹ * (r ^ (n - 1) * (r ^ (c - 1))⁻¹) := by
-        field_simp
-      _ = _ := by rw [hp, hq', hr']
-  replace hcoef := congrArg ofReal hcoef
+  have hcoef := congrArg ofReal (fourier_radial_coefficient hn hq.le hr.le)
   rw [besselZonal_eq_gamma_mul_cpow_mul_besselJ hslit, hpow, hgamma]
   push_cast at hcoef ⊢
   rw [← mul_assoc (2 * (π : ℂ))]

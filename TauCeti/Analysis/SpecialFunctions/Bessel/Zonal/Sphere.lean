@@ -115,12 +115,13 @@ theorem integral_toSphere_exp_inner (lam : ℂ) (a : E) :
     ∫ ξ : Metric.sphere (0 : E) 1, cexp (I * lam * (⟪a, (ξ : E)⟫_ℝ : ℝ))
         ∂(volume : Measure E).toSphere =
       ((volume : Measure E).toSphere univ).toReal * besselZonal (Module.finrank ℝ E) lam ‖a‖ := by
-  set σ := (volume : Measure E).toSphere
-  rcases eq_or_ne (σ univ) 0 with h | h
-  · rw [Measure.measure_univ_eq_zero.mp h, integral_zero_measure, FunLike.coe_zero, Pi.zero_apply,
-      ENNReal.toReal_zero, ofReal_zero, zero_mul]
+  rcases eq_or_ne ((volume : Measure E).toSphere univ) 0 with h | h
+  · simp [Measure.measure_univ_eq_zero.mp h]
+  have hσ : (((volume : Measure E).toSphere univ).toReal : ℂ) ≠ 0 :=
+    ofReal_ne_zero.mpr (ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top _ univ⟩)
   rw [besselZonal_finrank_eq_integral_uniformSphereMeasure, Probability.uniformSphereMeasure_def,
-    integral_smul_measure, ENNReal.toReal_inv, real_smul, ← mul_assoc, ← ofReal_mul,
-    mul_inv_cancel₀ (ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top σ univ⟩), ofReal_one, one_mul]
+    integral_smul_measure]
+  simp only [ENNReal.toReal_inv, real_smul, ofReal_inv]
+  field_simp
 
 end TauCeti
