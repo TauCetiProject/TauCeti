@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
+
+/-!
+# Corner contractions of the Sierpiński gasket
+
+`corner` gives the three vertices of a unit equilateral triangle in `Plane`.
+The half-scale similitudes `cellMap` form the iterated function system whose attractor
+is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz bound,
+injectivity, fixed corners, and agreement at shared edge midpoints.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.SierpinskiGasket
+
+/-- The Euclidean plane used for the Sierpiński gasket. -/
+abbrev Plane := EuclideanSpace ℝ (Fin 2)
+
+/-- The three corners `(0, 0)`, `(1, 0)`, and `(1 / 2, √3 / 2)` of the unit equilateral
+triangle, in that order. -/
+def corner : Fin 3 → Plane :=
+  ![WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2]]
+
+/-- The first corner is the origin. -/
+@[simp]
+theorem corner_zero : corner 0 = WithLp.toLp 2 ![0, 0] := by
+  rfl
+
+/-- The second corner has coordinates `(1, 0)`. -/
+@[simp]
+theorem corner_one : corner 1 = WithLp.toLp 2 ![1, 0] := by
+  rfl
+
+/-- The third corner has coordinates `(1 / 2, √3 / 2)`. -/
+@[simp]
+theorem corner_two : corner 2 = WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2] := by
+  rfl
+
+/-- The first coordinate of each corner, in vertex order. -/
+@[simp]
+theorem corner_apply_zero (i : Fin 3) : corner i 0 = ![0, 1, 1 / 2] i := by
+  fin_cases i <;> simp [corner, PiLp.toLp_apply]
+
+/-- The second coordinate of each corner, in vertex order. -/
+@[simp]
+theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i := by
+  fin_cases i <;> simp [corner, PiLp.toLp_apply]
+
+/-- The similarity centered at `corner i` with scale `1 / 2`. -/
+def cellMap (i : Fin 3) : Plane → Plane :=
+  AffineMap.homothety (corner i) (1 / 2 : ℝ)
+
+/-- Applying `cellMap i` takes the midpoint with `corner i`. -/
+@[simp]
+theorem cellMap_apply (i : Fin 3) (x : Plane) : cellMap i x = midpoint ℝ (corner i) x :=
+  homothety_one_half (corner i) x
+
+/-- Each `cellMap i` halves the distance between two points. -/
+theorem dist_cellMap (i : Fin 3) (x y : Plane) :
+    dist (cellMap i x) (cellMap i y) = dist x y / 2 := by
+  have h : (0 : ℝ) ≤ 1 / 2 := by positivity
+  rw [cellMap, dist_homothety, Real.norm_of_nonneg h]
+  ring
+
+/-- Each `cellMap i` is Lipschitz with constant `1 / 2`. -/
+theorem lipschitzWith_cellMap (i : Fin 3) : LipschitzWith (1 / 2) (cellMap i) := by
+  have h : ‖(1 / 2 : ℝ)‖₊ = (1 / 2 : NNReal) := by
+    apply NNReal.eq
+    norm_num [Real.norm_eq_abs]
+  rw [cellMap, ← h]
+  exact lipschitzWith_homothety (corner i) (1 / 2 : ℝ)
+
+/-- Each `cellMap i` is injective because its scale is nonzero. -/
+theorem cellMap_injective (i : Fin 3) : Function.Injective (cellMap i) :=
+  AffineMap.homothety_injective (corner i) (by norm_num)
+
+/-- The corner `corner i` is fixed by `cellMap i`. -/
+theorem isFixedPt_cellMap (i : Fin 3) : Function.IsFixedPt (cellMap i) (corner i) :=
+  (cellMap_apply i (corner i)).trans (midpoint_self ℝ (corner i))
+
+/-- The two maps send each other’s corners to the same edge midpoint. -/
+theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (corner i) := by
+  simpa only [cellMap_apply] using midpoint_comm (R := ℝ) (corner i) (corner j)
+
+end TauCeti.SierpinskiGasket
