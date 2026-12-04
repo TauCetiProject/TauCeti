@@ -20,11 +20,11 @@ complex vector bundles (`TauCeti.Bundle.ContinuousComplexStructure.prodFiberEqui
 It is continuous on total spaces as soon as `e` is continuous on the total space of the real sum
 `V₁ ×ᵇ V₂` (`TauCeti.Bundle.ContinuousComplexStructure.continuous_prodFiberEquivOfIntertwines`),
 since the total space of `J₁.Fiber ×ᵇ J₂.Fiber` is that of `V₁ ×ᵇ V₂`
-(`TauCeti.Bundle.ContinuousComplexStructure.continuous_prodTotalSpace`). This is the two-summand
-form of `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`; with the naturality of
-the first Chern class it compares `c₁(J₁.Fiber ⊕ J₂.Fiber)` with `f^* c₁(K.Fiber)`, for instance for
-the splitting of the restricted tangent bundle of an almost complex submanifold into its tangent
-and normal bundles.
+(`TauCeti.Bundle.ContinuousComplexStructure.continuous_totalSpaceMk_prod_fiberEquiv`). This is the
+two-summand form of `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`; with the
+naturality of the first Chern class it compares `c₁(J₁.Fiber ⊕ J₂.Fiber)` with `f^* c₁(K.Fiber)`,
+for instance for the splitting of the restricted tangent bundle of an almost complex submanifold
+into its tangent and normal bundles.
 -/
 
 public section
@@ -65,11 +65,8 @@ def prodFiberEquivOfIntertwines (b : B) : (J₁.Fiber b × J₂.Fiber b) ≃L[�
       ← Prod.mk_add_mk]
   map_smul' z v := by
     apply (K.fiberEquiv (f b)).injective
-    rw [RingHom.id_apply, fiberEquiv_smul, ContinuousLinearEquiv.apply_symm_apply,
-      ContinuousLinearEquiv.apply_symm_apply, Prod.smul_fst, Prod.smul_snd, fiberEquiv_smul,
-      fiberEquiv_smul, ← he, ← (e b).map_smul, ← (e b).map_smul, ← (e b).map_add]
-    -- Both sides apply `e b` to `re z • (v₁, v₂) + im z • (J₁ v₁, J₂ v₂)`, componentwise.
-    rfl
+    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, Prod.smul_fst,
+      Prod.smul_snd, fiberEquiv_smul, ← Prod.smul_mk, ← Prod.mk_add_mk, ← he, map_smul, map_add]
   left_inv v := by simp
   right_inv w := by simp
   continuous_toFun := (K.fiberEquiv (f b)).symm.continuous.comp ((e b).continuous.comp
@@ -107,7 +104,7 @@ variable [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] [FiniteDimens
 
 /-- The identity of the fibres, from the total space of `J₁.Fiber ×ᵇ J₂.Fiber` to that of
 `V₁ ×ᵇ V₂`, is continuous. -/
-theorem continuous_prodTotalSpace :
+theorem continuous_totalSpaceMk_prod_fiberEquiv :
     Continuous fun p : TotalSpace (G₁ × G₂) (J₁.Fiber ×ᵇ J₂.Fiber) ↦
       (⟨p.proj, (J₁.fiberEquiv p.proj p.snd.1, J₂.fiberEquiv p.proj p.snd.2)⟩ :
         TotalSpace (F₁ × F₂) (V₁ ×ᵇ V₂)) := by
@@ -125,7 +122,7 @@ theorem continuous_prodFiberEquivOfIntertwines
     Continuous fun p : TotalSpace (G₁ × G₂) (J₁.Fiber ×ᵇ J₂.Fiber) ↦
       TotalSpace.mk' G' (f p.proj) (J₁.prodFiberEquivOfIntertwines J₂ K e he p.proj p.snd) :=
   (((K.totalSpaceHomeomorph G').symm.continuous.comp hc).comp
-    (J₁.continuous_prodTotalSpace J₂ G₁ G₂)).congr fun p ↦ by
+    (J₁.continuous_totalSpaceMk_prod_fiberEquiv J₂ G₁ G₂)).congr fun p ↦ by
       rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_symm_apply,
         prodFiberEquivOfIntertwines_apply]
 

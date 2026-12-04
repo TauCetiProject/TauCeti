@@ -64,8 +64,6 @@ is `-κ · C`. These evaluations are not made here.
 
 ## Main definitions
 
-* `TauCeti.SmoothEmbedding.tangentProdNormalEquiv`: the orthogonal splitting
-  `T_x M × (N_f)_x ≃ T_(f x) N`.
 * `TauCeti.SmoothEmbedding.tangentProdNormalComplexEquiv`: the same splitting as a complex linear
   isomorphism of the fibres of `(TM, j) ⊕ (N_f, J_N)` and `f^* (TN, J)`.
 
@@ -97,7 +95,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothEmbedding
 
-/-! ### The orthogonal splitting of the ambient tangent space -/
+/-! ### The orthogonal splitting of the ambient tangent space is complex linear -/
 
 section Splitting
 
@@ -108,34 +106,8 @@ variable {E V H G M N : Type*}
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
   {n : ℕ∞ω} [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
-  (f : SmoothEmbedding I I' n M N) (hn : n ≠ 0)
-
-/-- **The orthogonal splitting of the ambient tangent space along an embedding**: the isomorphism
-`T_x M × (N_f)_x ≃ T_(f x) N`, `(v, ν) ↦ df_x v + r(ν)`, where `r(ν)` is the representative of the
-normal class `ν` orthogonal to the tangent range `df_x(T_x M)`. -/
-def tangentProdNormalEquiv (x : M) :
-    (TangentSpace I x × f.isImmersion.NormalSpace x hn) ≃L[ℝ] TangentSpace I' (f x) :=
-  haveI : FiniteDimensional ℝ (TangentSpace I' (f x)) := inferInstanceAs (FiniteDimensional ℝ V)
-  ((f.isImmersion.tangentSpaceEquivTangentRange x hn).prodCongr
-    (f.normalSpaceOrthogonalComplementEquiv x hn)).trans
-    (Submodule.prodEquivOfIsTopCompl _ _ (f.isImmersion.tangentRange x hn).isTopCompl_orthogonal)
-
-@[simp]
-theorem tangentProdNormalEquiv_apply (x : M)
-    (p : TangentSpace I x × f.isImmersion.NormalSpace x hn) :
-    f.tangentProdNormalEquiv hn x p = mfderiv I I' f x p.1 + f.normalRepresentative x hn p.2 := by
-  simp [tangentProdNormalEquiv, Submodule.prodEquivOfIsTopCompl_apply, normalRepresentative_apply]
-
-/-- The normal component of the inverse splitting of an ambient tangent vector is its normal
-class. -/
-@[simp]
-theorem snd_tangentProdNormalEquiv_symm_apply (x : M) (w : TangentSpace I' (f x)) :
-    ((f.tangentProdNormalEquiv hn x).symm w).2 = f.isImmersion.normalClass x hn w := by
-  obtain ⟨p, rfl⟩ := (f.tangentProdNormalEquiv hn x).surjective w
-  rw [ContinuousLinearEquiv.symm_apply_apply]
-  simp
-
-variable [IsManifold I ∞ M] [IsManifold I' ∞ N] {f hn} {j : SmoothAlmostComplexStructure I M}
+  {f : SmoothEmbedding I I' n M N} {hn : n ≠ 0}
+  [IsManifold I ∞ M] [IsManifold I' ∞ N] {j : SmoothAlmostComplexStructure I M}
   {J : SmoothAlmostComplexStructure I' N}
 
 /-- **The splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is orthogonal
