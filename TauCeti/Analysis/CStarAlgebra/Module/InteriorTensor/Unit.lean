@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
-import all TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 
 /-!
 # The right unit unitary `E ⊗_B B ≅ E`
@@ -114,19 +113,14 @@ variable (B E) in
 /-- **The right unit unitary** `E ⊗_B B ≅ E`, `x ⊗ b ↦ x b`, for a right Hilbert `B`-module `E`
 and `B` the `B`–`B` correspondence given by left multiplication. -/
 noncomputable def rightUnitor :
-    CStarModuleUnitary Bᵐᵒᵖ (InteriorTensorProduct E (AdjointableMap.mulLeftStarHom B)) E where
-  toLinearIsometryEquiv := IsPosSemidefCStarModuleAlong.equivOfInner
-    (NonUnitalStarAlgHom.id ℂ Bᵐᵒᵖ) preSMulMap inner_preSMulMap denseRange_preSMulMap
-  inner_map_map' := IsPosSemidefCStarModuleAlong.inner_equivOfInner denseRange_id _ _ _
+    CStarModuleUnitary Bᵐᵒᵖ (InteriorTensorProduct E (AdjointableMap.mulLeftStarHom B)) E :=
+  unitaryOfInner preSMulMap inner_preSMulMap denseRange_preSMulMap
 
 /-- On the algebraic tensor product, the right unit unitary is the action map
 `TauCeti.InteriorTensor.smulMap`. -/
 @[simp] theorem rightUnitor_ofTensor (t : E ⊗[ℂ] B) :
     rightUnitor B E (ofTensor E (AdjointableMap.mulLeftStarHom B) t) = smulMap E t := by
-  -- `ofTensor` is the coercion into the completion; its unfolding lemma is private to the
-  -- base module, which is imported with `import all` for this step.
-  rw [ofTensor_apply]
-  exact IsPosSemidefCStarModuleAlong.equivOfInner_coe _ _ _ _ _
+  simp [rightUnitor, preSMulMap]
 
 /-- The right unit unitary sends `x ⊗ b` to `x b`. -/
 @[simp] theorem rightUnitor_tmul (x : E) (b : B) :

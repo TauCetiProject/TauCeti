@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 /-!
 # The interior tensor product of Hilbert C⋆-modules
@@ -39,6 +40,9 @@ identified in the completion, which is Hausdorff.
   tensor product, respectively on the elementary tensors.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
   continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`.
+* `TauCeti.InteriorTensorProduct.unitaryOfInner`: an inner-product-preserving linear map with
+  dense range from `Pre E φ` to a Hilbert `A`-module `G` extends to a module unitary
+  `E ⊗_B F ≅ G`.
 
 ## References
 
@@ -420,6 +424,37 @@ theorem liftCLM_unique (f : Pre E φ →SL[σ] G) (g : InteriorTensorProduct E �
   f.fromCompletion_unique g fun t ↦ (h t.toTensor).symm
 
 end Lift
+
+section Unitary
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+  [CompleteSpace G]
+
+/-- A `ℂ`-linear map `f` from the algebraic interior tensor product `Pre E φ` to a complete
+Hilbert `A`-module `G` that preserves the `A`-valued inner product and has dense range extends to
+a module unitary `E ⊗_B F ≅ G`. -/
+noncomputable def unitaryOfInner (f : Pre E φ →ₗ[ℂ] G)
+    (hf : ∀ t t', inner A (f t) (f t') = inner A t t') (hd : DenseRange f) :
+    CStarModuleUnitary A (InteriorTensorProduct E φ) G where
+  -- `InteriorTensorProduct E φ` is `Completion (Pre E φ)`, with its instances.
+  toLinearIsometryEquiv :=
+    IsPosSemidefCStarModuleAlong.equivOfInner (NonUnitalStarAlgHom.id ℂ A) f hf hd
+  inner_map_map' := IsPosSemidefCStarModuleAlong.inner_equivOfInner denseRange_id f hf hd
+
+/-- `TauCeti.InteriorTensorProduct.unitaryOfInner f` extends `f`. -/
+@[simp] theorem unitaryOfInner_ofTensor (f : Pre E φ →ₗ[ℂ] G)
+    (hf : ∀ t t', inner A (f t) (f t') = inner A t t') (hd : DenseRange f) (t : E ⊗[ℂ] F) :
+    unitaryOfInner f hf hd (ofTensor E φ t) = f (Pre.ofTensor t) := by
+  rw [ofTensor_apply]
+  exact IsPosSemidefCStarModuleAlong.equivOfInner_coe _ f hf hd _
+
+/-- `TauCeti.InteriorTensorProduct.unitaryOfInner f` on elementary tensors. -/
+@[simp] theorem unitaryOfInner_tmul (f : Pre E φ →ₗ[ℂ] G)
+    (hf : ∀ t t', inner A (f t) (f t') = inner A t t') (hd : DenseRange f) (x : E) (y : F) :
+    unitaryOfInner f hf hd (tmul E φ x y) = f (Pre.ofTensor (x ⊗ₜ y)) :=
+  unitaryOfInner_ofTensor f hf hd _
+
+end Unitary
 
 end InteriorTensorProduct
 
