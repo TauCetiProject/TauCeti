@@ -25,7 +25,11 @@ bijection onto `ℝ` — and that it is jointly continuous there
 The Poincaré defect identity `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub` compares the
 numerator and the denominator, and yields
 `TauCeti.norm_sub_eq_of_pseudoHyperbolicExpr_eq`: between points of prescribed norms, the
-pseudo-hyperbolic expression determines the Euclidean distance.
+pseudo-hyperbolic expression determines the Euclidean distance. For `|u| = 1` it also gives the
+**pseudo-hyperbolic identity**
+`1 - |(u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)|² = (1 - |ρ₁|²)(1 - |ρ₂|²) / |1 + u ρ₂ conj ρ₁|²`
+(`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj`), with no assumption that `ρ₁`, `ρ₂` lie in
+the disc.
 
 ## References
 
@@ -198,6 +202,22 @@ lemma norm_sq_one_sub_conj_mul_sub_norm_sq_sub (z w : ℂ) :
     Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.one_re,
     Complex.one_im]
   ring
+
+/-- **The pseudo-hyperbolic identity.** If `|u| = 1` and `1 + u ρ₂ conj ρ₁ ≠ 0`, then
+`1 - |(u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)|² = (1 - |ρ₁|²)(1 - |ρ₂|²) / |1 + u ρ₂ conj ρ₁|²`. -/
+theorem one_sub_norm_sq_add_div_one_add_mul_conj {u ρ₁ ρ₂ : ℂ} (hu : ‖u‖ = 1)
+    (hd : 1 + u * ρ₂ * conj ρ₁ ≠ 0) :
+    1 - ‖(u * ρ₂ + ρ₁) / (1 + u * ρ₂ * conj ρ₁)‖ ^ 2 =
+      (1 - ‖ρ₁‖ ^ 2) * (1 - ‖ρ₂‖ ^ 2) / ‖1 + u * ρ₂ * conj ρ₁‖ ^ 2 := by
+  have h := norm_sq_one_sub_conj_mul_sub_norm_sq_sub (u * ρ₂) (-ρ₁)
+  have hD : ‖1 + u * ρ₂ * conj ρ₁‖ ≠ 0 := norm_ne_zero_iff.2 hd
+  have h1 : (1 : ℂ) - conj (-ρ₁) * (u * ρ₂) = 1 + u * ρ₂ * conj ρ₁ := by
+    rw [map_neg]
+    ring
+  rw [h1, sub_neg_eq_add, norm_neg, norm_mul, hu, one_mul] at h
+  rw [norm_div, div_pow]
+  field_simp
+  linear_combination h
 
 /-- **Equal norms plus equal pseudo-hyperbolic expression force equal distance.** For four points
 of the open unit disc with `‖z'‖ = ‖z‖` and `‖w'‖ = ‖w‖`, the pseudo-hyperbolic expression
