@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.BaseChange
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.BaseChange
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy
 
 /-!
