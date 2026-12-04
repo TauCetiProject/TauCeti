@@ -56,6 +56,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   term by the block-diagonal sum of the idempotent matrices of its outer terms.
 * `LinearMap.apply_eq_sum_apply_single_one_mul`: over a possibly noncommutative semiring, maps of
   free right modules of coordinate vectors are matrices acting on column vectors.
+* `LinearMap.sum_apply_single_one_mul_apply`: its companion over a commutative semiring, for
+  `R`-linear maps of coordinate vectors; `LinearEquiv.sum_symm_apply_single_one_mul_apply`
+  recovers `y` from `e y` through the matrix of `e⁻¹`.
 * `LinearMap.toMatrix_mulVec_eq_repr`: the coordinate vector of `φ (∑ j, x j • v j)` is the
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
@@ -259,6 +262,15 @@ namespace LinearMap
 
 open Matrix
 
+/-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
+map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
+`f (Pi.single j 1) i`. This is the `R`-linear companion of
+`LinearMap.apply_eq_sum_apply_single_one_mul`. -/
+theorem sum_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
+    [DecidableEq κ] (f : (κ → R) →ₗ[R] ι → R) (x : κ → R) (i : ι) :
+    ∑ j, f (Pi.single j 1) i * x j = f x i := by
+  simpa only [mulVec, dotProduct, toMatrix'_apply] using congrFun (toMatrix'_mulVec f x) i
+
 /-- **Coordinates through the coefficient matrix.** The coordinate vector of
 `φ (∑ j, x j • v j)` in the basis `b` is the coefficient matrix `LinearMap.toMatrix v b φ` applied
 to `x`. -/
@@ -352,6 +364,15 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
       (LinearMap.toMatrix b v T.symm.toLinearMap).map f = 1 := by
   rw [← Matrix.map_mul, ← LinearMap.toMatrix_comp, comp_symm, LinearMap.toMatrix_id,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- **Inverting a linear equivalence of coordinate vectors by its matrix.** Over a commutative
+semiring, the coordinates of `y` are recovered from `e y` by the matrix of `e⁻¹`, with entries
+`e.symm (Pi.single j 1) i`. -/
+theorem sum_symm_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
+    [DecidableEq κ] (e : (ι → R) ≃ₗ[R] (κ → R)) (y : ι → R) (i : ι) :
+    ∑ j, e.symm (Pi.single j 1) i * e y j = y i := by
+  rw [← coe_toLinearMap, LinearMap.sum_apply_single_one_mul_apply, coe_toLinearMap,
+    symm_apply_apply]
 
 end LinearEquiv
 

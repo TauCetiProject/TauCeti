@@ -321,6 +321,12 @@ theorem tensorPowMapIso_inv {X Y : C} (e : X ≅ Y) (n : ℕ) :
     (tensorPowMapIso e n).inv = tensorPowMap e.inv n :=
   (rfl)
 
+/-- The tensor powers of an identity isomorphism are identity isomorphisms. -/
+@[simp]
+theorem tensorPowMapIso_refl (X : C) (n : ℕ) :
+    tensorPowMapIso (Iso.refl X) n = Iso.refl (tensorPow X n) :=
+  Iso.ext (tensorPowMap_id X n)
+
 /-- The block decompositions are natural. -/
 @[reassoc]
 theorem tensorPowAddIso_hom_naturality {X Y : C} (f : X ⟶ Y) (m n : ℕ) :

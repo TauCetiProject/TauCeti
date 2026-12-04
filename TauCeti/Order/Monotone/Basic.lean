@@ -38,6 +38,9 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
 
+A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -58,6 +61,9 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
+* `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
+  with a common lower bound to elements whose infimum is nonzero.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -67,6 +73,12 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
 public section
 
 open Function Set
+
+/-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
+theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
+    (hs : IsCofinal s) (hp : Antitone p) (h : ∀ a ∈ s, p a) (a : α) : p a := by
+  obtain ⟨b, hb, hab⟩ := hs a
+  exact hp hab (h b hb)
 
 /-- A function is not both strictly monotone and strictly antitone on a set with two points. -/
 theorem Set.Nontrivial.not_strictMonoOn_and_strictAntiOn {α β : Type*} [LinearOrder α]
@@ -155,6 +167,14 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
     (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
+
+/-- A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet. -/
+theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [SemilatticeInf β]
+    [OrderBot β] {f : α → β} (hf : Monotone f) (hf₀ : ∀ a, f a ≠ ⊥) {a b : α}
+    (h : ∃ c, c ≤ a ∧ c ≤ b) : f a ⊓ f b ≠ ⊥ := by
+  obtain ⟨c, hca, hcb⟩ := h
+  exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
 
 namespace TauCeti
 
