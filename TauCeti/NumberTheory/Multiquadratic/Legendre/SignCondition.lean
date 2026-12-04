@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.Density
+public import TauCeti.NumberTheory.Multiquadratic.Galois.SignCondition
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
@@ -33,6 +34,10 @@ independent subfamily `B` has `m` elements, and every `dᵢ` with `i ∉ B` time
 product of the symbols over that subproduct, and the sign condition makes the prescribed symbols on
 `B` force those on all of `ι`.
 
+The sign condition is also the Galois-theoretic condition for the symbols to be those of a
+Frobenius: an automorphism of `ℚ(√d₁, …, √dᵣ)` with `σ(√dᵢ) = εᵢ √dᵢ` for all `i` exists exactly
+when it holds (`TauCeti.Multiquadratic.exists_aut_gen_eq_iff_signCondition`).
+
 ## Main results
 
 * `TauCeti.Multiquadratic.signCondition_of_jacobiSym_eq`: signs realised as the symbols `(dᵢ/n)`
@@ -43,6 +48,9 @@ product of the symbols over that subproduct, and the sign condition makes the pr
   they have Dirichlet density `1 / 2 ^ m`.
 * `TauCeti.Multiquadratic.infinite_setOf_jacobiSym_eq_iff`: infinitely many primes have the
   prescribed symbols exactly when the sign condition holds.
+* `TauCeti.Multiquadratic.exists_aut_gen_eq_iff_signCondition`: an automorphism of
+  `ℚ(√d₁, …, √dᵣ)` acting on the `√dᵢ` by the signs `εᵢ` exists exactly when the sign condition
+  holds.
 -/
 
 public section
@@ -201,5 +209,28 @@ theorem infinite_setOf_jacobiSym_eq_iff [Finite ι] (d : ι → ℤ) (hd : ∀ i
     (finite_setOf_jacobiSym_eq_of_not_signCondition d ε h), fun h ↦ ?_⟩
   exact (hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition d hd ε h).infinite
     (by positivity)
+
+section Galois
+
+variable {L : Type*} [Field L] [CharZero L] {root : ι → L}
+
+/-- The rational algebra structure on the multiquadratic intermediate field, as an intermediate
+field (the one for which `TauCeti.Multiquadratic.exists_aut_gen_eq_iff` is stated). -/
+local instance algebraRatAdjoinRangeSignCondition :
+    Algebra ℚ ↥(IntermediateField.adjoin ℚ (Set.range root)) :=
+  (IntermediateField.adjoin ℚ (Set.range root)).algebra'
+
+/-- **Automorphisms with prescribed signs on square roots of integers.** For nonzero integers
+`d₁, …, dᵣ` with square roots `rootᵢ` in a field `L` of characteristic zero, and signs
+`ε₁, …, εᵣ`, an automorphism `σ` of `ℚ(root₁, …, rootᵣ)` with `σ(rootᵢ) = εᵢ • rootᵢ` for all `i`
+exists exactly when the sign condition holds. -/
+theorem exists_aut_gen_eq_iff_signCondition [Finite ι] {d : ι → ℤ} (hd : ∀ i, d i ≠ 0)
+    (hroot : ∀ i, root i ^ 2 = algebraMap ℚ L (d i)) (ε : ι → ℤˣ) :
+    (∃ σ : IntermediateField.adjoin ℚ (Set.range root) ≃ₐ[ℚ]
+        IntermediateField.adjoin ℚ (Set.range root),
+      ∀ i, σ (gen root i) = (ε i : ℤ) • gen root i) ↔ SignCondition d ε :=
+  exists_aut_gen_eq_iff (d := ratUnits d hd) hroot ε
+
+end Galois
 
 end TauCeti.Multiquadratic
