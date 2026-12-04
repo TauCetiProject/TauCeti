@@ -14,7 +14,8 @@ Given a matrix `v : Matrix n (Fin (d + 1)) K`, `TauCeti.LowersFlag v Y σ` expre
 the flag of columns of `v` strictly downwards with superdiagonal sum `σ`. This file proves closure
 of `TauCeti.LowersFlag` under `0`, negation, addition, multiplication (with sum `0`), higher
 powers (`k ≥ 2`, sum `0`), partial geometric sums, multiplicative shifts `g * h - 1`, and
-inversion `g⁻¹ - 1` (`g : GL n K`), and defines the **position group**
+inversion `g⁻¹ - 1` (`g : GL n K`). It defines the **flag-lowering subgroup**
+`TauCeti.flagLoweringSubgroup v : Subgroup (GL n K)` and its restriction, the **position group**
 `TauCeti.positionGroup J v : Subgroup (Matrix.unitaryGroupOf J)`.
 
 For a position `(v, i₀)` of `U(J')` in `U(J)`, `TauCeti.positionGroup J v` is the group of the
@@ -30,12 +31,14 @@ flag-lowering hypotheses of `TauCeti.IsUnitaryPosition.trace_eq` and
 * `TauCeti.LowersFlag.zero`, `TauCeti.LowersFlag.neg`, `TauCeti.LowersFlag.add`: additive closure.
 * `TauCeti.LowersFlag.mul`, `TauCeti.LowersFlag.pow`: products and powers `k ≥ 2` have sum `0`.
 * `TauCeti.LowersFlag.pow_mul_eq_zero`: `Y ^ (d + 1) * v = 0` when `Y` lowers the flag of `v`.
-* `TauCeti.LowersFlag.geomSum_sub_one`: partial geometric sums `∑ k ∈ range (m + 2), Y ^ k - 1`
+* `TauCeti.LowersFlag.geom_sum_sub_one`: partial geometric sums `∑ k ∈ range (m + 2), Y ^ k - 1`
   lower the flag with sum `σ`.
 * `TauCeti.LowersFlag.mul_sub_one`, `TauCeti.LowersFlag.inv_sub_one`: closure under `g * h - 1`
   and `g⁻¹ - 1` (`g : GL n K`).
-* `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`: the position group in
-  `Matrix.unitaryGroupOf J`.
+* `TauCeti.flagLoweringSubgroup`, `TauCeti.mem_flagLoweringSubgroup_iff`: the subgroup of
+  `GL n K` of matrices `g` with `g - 1` flag-lowering.
+* `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`: its restriction to
+  `Matrix.unitaryGroupOf J`, the position group.
 
 ## References
 
@@ -126,7 +129,7 @@ theorem LowersFlag.pow_mul_eq_zero {Y : Matrix n n K} {σ : K} (h : LowersFlag v
 
 /-- If `Y` lowers the flag with sum `σ`, then the shifted partial geometric sum
 `∑ k ∈ range (m + 2), Y ^ k - 1` also lowers the flag with sum `σ`. -/
-theorem LowersFlag.geomSum_sub_one {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) (m : ℕ) :
+theorem LowersFlag.geom_sum_sub_one {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) (m : ℕ) :
     LowersFlag v (∑ k ∈ range (m + 2), Y ^ k - 1) σ := by
   induction m with
   | zero => simpa [sum_range_succ] using h
@@ -150,22 +153,33 @@ theorem LowersFlag.inv_sub_one {g : GL n K} {σ : K}
   have hT : LowersFlag v (S - 1) (-σ) := by
     rcases d with _ | d'
     · obtain ⟨_, _, _, rfl⟩ := lowersFlag_iff.mp hg; simpa [S] using LowersFlag.zero (v := v)
-    · exact hg.neg.geomSum_sub_one d'
+    · exact hg.neg.geom_sum_sub_one d'
   obtain ⟨N, hN, hSv, hσ⟩ := lowersFlag_iff.mp hT
   exact lowersFlag_iff.mpr ⟨N, hN, by rw [Matrix.sub_mul, hS, ← Matrix.sub_mul, hSv], hσ⟩
 
-/-- The **position group** of `v` in `unitaryGroupOf J`: the subgroup of `J`-unitary matrices `g`
-such that `g - 1` lowers the flag of `v`. -/
-def positionGroup [StarRing K] (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K) :
-    Subgroup (unitaryGroupOf J) where
-  carrier := {g | ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ}
+/-- The **flag-lowering subgroup** of `v` in `GL n K`: the invertible matrices `g` such that
+`g - 1` lowers the flag of `v`. -/
+def flagLoweringSubgroup (v : Matrix n (Fin (d + 1)) K) : Subgroup (GL n K) where
+  carrier := {g | ∃ σ, LowersFlag v ((g : Matrix n n K) - 1) σ}
   one_mem' := ⟨0, by simpa using LowersFlag.zero⟩
   mul_mem' := fun ⟨σ₁, h₁⟩ ⟨σ₂, h₂⟩ ↦ ⟨σ₁ + σ₂, h₁.mul_sub_one h₂⟩
   inv_mem' := fun ⟨σ, h⟩ ↦ ⟨-σ, h.inv_sub_one⟩
 
+/-- Membership in `flagLoweringSubgroup v`. -/
+@[simp] theorem mem_flagLoweringSubgroup_iff {g : GL n K} :
+    g ∈ flagLoweringSubgroup v ↔ ∃ σ, LowersFlag v ((g : Matrix n n K) - 1) σ :=
+  Iff.rfl
+
+/-- The **position group** of `v` in `unitaryGroupOf J`: the subgroup of `J`-unitary matrices `g`
+such that `g - 1` lowers the flag of `v`, i.e. `flagLoweringSubgroup v` restricted to
+`unitaryGroupOf J`. -/
+def positionGroup [StarRing K] (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K) :
+    Subgroup (unitaryGroupOf J) :=
+  (flagLoweringSubgroup v).subgroupOf (unitaryGroupOf J)
+
 /-- Membership in `positionGroup J v`. -/
 @[simp] theorem mem_positionGroup_iff [StarRing K] {J : Matrix n n K} {g : unitaryGroupOf J} :
-    g ∈ positionGroup J v ↔ ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ :=
-  Iff.rfl
+    g ∈ positionGroup J v ↔ ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ := by
+  rw [positionGroup, Subgroup.mem_subgroupOf, mem_flagLoweringSubgroup_iff]
 
 end TauCeti
