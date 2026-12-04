@@ -47,16 +47,11 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (E : SpectralSequence C c r₀) (pq : κ)
 
-/-- The inclusion `Z_{r₀ + n + 1}(pq) ≤ Z_{r₀ + n}(pq)`. -/
-lemma cyclesSubobject_succ_le (n : ℕ) :
-    E.cyclesSubobject pq (r₀ + (n + 1 : ℕ)) ≤ E.cyclesSubobject pq (r₀ + n) :=
-  E.cyclesSubobject_anti pq (by lia) (by lia)
-
 /-- The *cycle tower* `n ↦ Z_{r₀ + n}(pq)` of a spectral sequence at a position `pq`, with the
 inclusions of subobjects of the first-page object as transitions. -/
 def cycleTower : ℕᵒᵖ ⥤ C :=
   Functor.ofOpSequence (X := fun n : ℕ ↦ (E.cyclesSubobject pq (r₀ + n) : C))
-    fun n ↦ Subobject.ofLE _ _ (E.cyclesSubobject_succ_le pq n)
+    fun n ↦ Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia))
 
 @[simp]
 lemma cycleTower_obj (n : ℕ) :
@@ -66,8 +61,22 @@ lemma cycleTower_obj (n : ℕ) :
 @[simp]
 lemma cycleTower_map_succ (n : ℕ) :
     (E.cycleTower pq).map (homOfLE (Nat.le_add_right n 1)).op =
-      Subobject.ofLE _ _ (E.cyclesSubobject_succ_le pq n) :=
+      Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia)) :=
   Functor.ofOpSequence_map_homOfLE_succ _ n
+
+/-- The transition `Z_{r₀ + n}(pq) ⟶ Z_{r₀ + m}(pq)` of the cycle tower, for `m ≤ n`, is the
+inclusion of subobjects. -/
+@[simp]
+lemma cycleTower_map {m n : ℕ} (h : m ≤ n) :
+    (E.cycleTower pq).map (homOfLE h).op =
+      Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia)) := by
+  induction n, h using Nat.le_induction with
+  | base => exact ((E.cycleTower pq).map_id _).trans (Subobject.ofLE_refl _).symm
+  | succ n hmn ih =>
+    rw [show (homOfLE (hmn.trans (Nat.le_add_right n 1))).op =
+        (homOfLE (Nat.le_add_right n 1)).op ≫ (homOfLE hmn).op from rfl,
+      Functor.map_comp, cycleTower_map_succ, ih]
+    exact Subobject.ofLE_comp_ofLE _ _ _ _ _
 
 /-- At a regular position the transitions of the cycle tower are isomorphisms from some index on:
 the decreasing chain `Z_r(pq)` is eventually constant. -/
