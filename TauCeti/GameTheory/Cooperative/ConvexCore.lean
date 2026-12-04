@@ -52,17 +52,14 @@ theorem sub_le_sum_marginalVector_of_isSubmodular_neg (hv : IsSubmodular (-v))
       apply (mem_predecessors σ a b).mpr
       exact lt_of_le_of_ne (hmax b (mem_of_mem_erase hb))
         (fun h ↦ (ne_of_mem_erase hb) (σ.injective h))
-    have hbound := hv.apply (insert a (T.erase a)) (predecessors σ a)
-    have hunion : insert a (T.erase a) ∪ predecessors σ a =
-        insert a (predecessors σ a) := by grind
-    have hinter : insert a (T.erase a) ∩ predecessors σ a = T.erase a := by
+    have hbound := hv.apply T (predecessors σ a)
+    have hunion : T ∪ predecessors σ a = insert a (predecessors σ a) := by grind
+    have hinter : T ∩ predecessors σ a = T.erase a := by
       have hnot : a ∉ predecessors σ a := by simp
       grind
     simp only [Pi.neg_apply, hunion, hinter] at hbound
     have hprev := ih (T.erase a) (erase_ssubset ha)
-    rw [← insert_erase ha, sum_insert (notMem_erase a T)]
-    rw [marginalVector_apply, insert_erase ha]
-    rw [insert_erase ha] at hbound
+    rw [← add_sum_erase T _ ha, marginalVector_apply]
     linarith
 
 /-- Every marginal vector of a convex game whose empty coalition has worth zero belongs to
@@ -94,10 +91,10 @@ private theorem exists_marginalVector_tight (hzero : v ∅ = 0) (S T : Finset ι
     Prod.Lex.monotone_fst (f a) (f b) ((hle a b).mp hab)
   have htight (U : Finset ι) (n : ℕ) (hU : ∀ i, i ∈ U ↔ key i ≤ n) :
       (∑ i ∈ U, marginalVector v e.toEquiv i) = v U := by
-    have hclosed : IsLowerSet (U : Set ι) := by
-      intro b a hab hb
-      exact (hU a).mpr ((hkey hab).trans ((hU b).mp hb))
-    simpa only [hzero, sub_zero] using sum_marginalVector_of_isLowerSet v e U hclosed
+    have hclosed : ∀ i ∈ U, ∀ j, e j < e i → j ∈ U := by
+      intro i hi j hji
+      exact (hU j).mpr ((hkey (e.lt_iff_lt.mp hji).le).trans ((hU i).mp hi))
+    simpa only [hzero, sub_zero] using sum_marginalVector_of_forall_lt v e.toEquiv U hclosed
   refine ⟨e.toEquiv, htight (S ∩ T) 0 ?_, htight S 1 ?_, htight (S ∪ T) 2 ?_⟩
   all_goals
     intro i
