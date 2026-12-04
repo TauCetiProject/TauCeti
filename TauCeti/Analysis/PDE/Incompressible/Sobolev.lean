@@ -199,6 +199,21 @@ theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
     weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
   (rfl)
 
+/-- The field of `u ∈ W^{1,p}_σ(E)`, transported back to the restriction of `μ` to `⊤`, is the field
+of `u` in `W^{1,p}(E; E)`. -/
+theorem castLpₗᵢ_symm_toLpL (u : SolenoidalW1p E p μ) :
+    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ)).symm (toLpL E p μ u : Lp E p μ) =
+      WeakDerivStep.prev _ (subtypeₗᵢ E p μ u) := by
+  rw [coe_toLpL_apply, WeakDerivStep.topBaseL_apply, LinearIsometryEquiv.symm_apply_apply,
+    ContinuousLinearMap.id_apply]
+
+/-- The weak derivative of `u ∈ W^{1,p}_σ(E)`, transported back to the restriction of `μ` to `⊤`,
+is the weak derivative of `u` in `W^{1,p}(E; E)`. -/
+theorem castLpₗᵢ_symm_weakFDerivL (u : SolenoidalW1p E p μ) :
+    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ)).symm (weakFDerivL E p μ u) =
+      WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E p μ u) := by
+  rw [weakFDerivL_apply, WeakDerivStep.topWeakFDerivL_apply, LinearIsometryEquiv.symm_apply_apply]
+
 /-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
 whole space. -/
 theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
