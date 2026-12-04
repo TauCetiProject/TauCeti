@@ -22,10 +22,12 @@ coefficient ring. Over a field the converse holds: if `P(a)` is nonzero, the nor
 symmetrizer is an idempotent and its line meets the radical only at zero.
 
 Thus at a singular parameter this entire central line disappears in the quotient by the
-Jacobson radical, despite the symmetrizer itself having identity PBW coefficient one.
+Jacobson radical, despite its coefficient at `T_1` in the standard `T_w` basis being one.
 For the row symmetrizer the vanishing condition is exactly the vanishing of the quantum
 factorial at `q²`. These statements also apply to the other Hecke root `a = -q⁻¹`, and
-require neither distinct roots nor characteristic zero.
+require neither distinct roots nor characteristic zero. On two strands with `q² = -1`,
+the row criterion makes `T₀ - q` vanish modulo the radical. The resulting quotient is
+isomorphic as an algebra to the coefficient field, via the scalar map and index character.
 
 ## References
 
@@ -95,10 +97,61 @@ quantum-factorial specializations. -/
 theorem parabolicEigenSum_univ_q_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
     parabolicEigenSum (q := q) (permCoxeterSystem n) Set.univ (q : K) ∈
         Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
-      (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, ((q : K) ^ 2) ^ j) = 0 := by
+      (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)) = 0 := by
   rw [parabolicEigenSum_univ_mem_jacobson_iff (by simp [sub_mul])]
-  rw [← sum_pow_permCoxeterSystem_length ((q : K) ^ 2) n]
-  simp only [pow_mul]
+  simpa only [pow_mul] using
+    (congrArg (· = 0) (sum_pow_permCoxeterSystem_length ((q : K) ^ 2) n)).to_iff
+
+/-- At the repeated-root parameter `q² = -1`, the two-strand Hecke algebra modulo its
+Jacobson radical is isomorphic as a `K`-algebra to the coefficient field. -/
+theorem nonempty_quotient_jacobson_algEquiv_of_sq_eq_neg_one (q : Kˣ)
+    (hq : (q : K) ^ 2 = -1) :
+    Nonempty ((TypeAHeckeAlgebra K q 2 ⧸
+      Ring.jacobson (TypeAHeckeAlgebra K q 2)) ≃ₐ[K] K) := by
+  classical
+  have hsum : parabolicEigenSum (q := q) (permCoxeterSystem 2) Set.univ (q : K) =
+      1 + (q : K) • T q (0 : Fin (2 - 1)) := by
+    let cs := permCoxeterSystem 2
+    have hu : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, cs.simple 0} := by
+      symm
+      apply Finset.eq_univ_of_card
+      rw [Finset.card_pair (cs.simple_ne_one 0).symm, Fintype.card_perm,
+        Fintype.card_fin, Nat.factorial_two]
+    let := Fintype.ofFinite (cs.parabolic Set.univ)
+    rw [parabolicEigenSum_eq_sum,
+      cs.sum_parabolic_univ (fun w ↦ (q : K) ^ cs.length w • Tw q cs w), hu]
+    rw [Finset.sum_insert (Finset.notMem_singleton.mpr (cs.simple_ne_one 0).symm),
+      Finset.sum_singleton]
+    simp only [CoxeterSystem.length_one, pow_zero, Tw_one, one_smul,
+      CoxeterSystem.length_simple, pow_one, Tw_simple]
+  let J := Ring.jacobson (TypeAHeckeAlgebra K q 2)
+  let π := Ideal.Quotient.mkₐ K J
+  have hrow : 1 + (q : K) • T q (0 : Fin (2 - 1)) ∈ J := by
+    rw [← hsum]
+    exact (parabolicEigenSum_univ_q_mem_jacobson_iff q 2).mpr (by
+      norm_num [Finset.prod_Icc_succ_top, Finset.sum_range_succ, hq])
+  have hi : (↑q⁻¹ : K) = -(q : K) := by
+    apply (mul_left_inj' (Units.ne_zero q)).mp
+    rw [q.inv_mul, neg_mul, ← pow_two, hq, neg_neg]
+  have hT : π (T q 0) = algebraMap K _ (q : K) := by
+    apply Ideal.Quotient.eq.mpr
+    have hm := (J.restrictScalars K).smul_mem (↑q⁻¹ : K) hrow
+    rw [smul_add, smul_smul, Units.inv_mul, one_smul] at hm
+    simpa only [Submodule.restrictScalars_mem, hi, neg_smul,
+      ← Algebra.algebraMap_eq_smul_one, map_neg, sub_eq_add_neg, add_comm] using hm
+  let χ := (InfiniteTypeAHeckeAlgebra.indexCharacter K q).comp (toInfinite K q 2)
+  have hπ : (Algebra.ofId K _).comp χ = π := by
+    apply hom_ext
+    intro i
+    have hi : i = 0 := by
+      apply Fin.ext
+      omega
+    subst i
+    simpa [χ, π] using hT.symm
+  refine ⟨(AlgEquiv.ofBijective (Algebra.ofId K _) ⟨(algebraMap K _).injective, ?_⟩).symm⟩
+  intro x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact ⟨χ y, DFunLike.congr_fun hπ y⟩
 
 end Field
 
