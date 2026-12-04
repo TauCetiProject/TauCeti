@@ -30,8 +30,9 @@ and the equivalence is characterised by the finite part and the coordinate alone
 
 The group `Δ` is finite abelian, and its section `ω : Δ → ℤ_pˣ` embeds it into the roots of unity
 of `ℚ_p`, hence of any field `K` over `ℚ_p`. So `K` has enough roots of unity for `Δ`
-(`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`), and the characters of `Δ` with values in `Kˣ`
-form a group isomorphic to `Δ` (Mathlib's `CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity`).
+(the instance `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`, next to `ω`), and the characters
+of `Δ` with values in `Kˣ` form a group isomorphic to `Δ` (Mathlib's
+`CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity`).
 The weights with values in `K`, in particular in `ℂ_p`, are thus `|Δ|` copies of the open unit disc,
 `|Δ| = φ(q)` being `p - 1` for odd `p` and `2` for `p = 2`
 (`TauCeti.nonempty_weightSpace_equiv_prod_ball`). This identification of sets is not canonical,
@@ -46,8 +47,6 @@ space of weights is not constructed here.
 
 ## Main results
 
-* `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits`: a field over `ℚ_p` has enough roots of unity
-  for the characters of `Δ`. It is an instance.
 * `TauCeti.nonempty_weightSpace_equiv_prod_ball`: over a complete normed field over `ℚ_p`, such as
   `ℂ_p`, the weights are in bijection with `Δ` times the open unit disc.
 
@@ -61,25 +60,6 @@ public section
 namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
-
-variable (p) in
-/-- A field over `ℚ_p` has enough roots of unity for the characters of `(ℤ/qℤ)ˣ`: the section `ω`
-and the structure map `ℤ_p → K` embed `(ℤ/qℤ)ˣ` into the roots of unity of `K` of order the
-exponent of `(ℤ/qℤ)ˣ`, which is at most its cardinality. No separable closedness is needed: the
-`φ(q)`-th roots of unity already lie in `ℚ_p`. -/
-instance hasEnoughRootsOfUnity_exponent_zmodUnits (K : Type*) [Field K] [Algebra ℚ_[p] K] :
-    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) := by
-  have : NeZero (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
-    ⟨Monoid.exponent_ne_zero_of_finite⟩
-  let ι : (ZMod (p ^ padicUnitsDepth p))ˣ →*
-      rootsOfUnity (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) K :=
-    ((Units.map (padicIntAlgebraMap p K).toMonoidHom).comp (padicUnitsSection p)).codRestrict
-      _ fun δ ↦ by rw [mem_rootsOfUnity, ← map_pow, Monoid.pow_exponent_eq_one, map_one]
-  have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).2 <|
-    (Units.map_injective (padicIntAlgebraMap_injective (K := K))).comp
-      (Function.LeftInverse.injective unitsToZModPow_padicUnitsSection)
-  refine .of_card_le ((Nat.le_of_dvd Nat.card_pos Group.exponent_dvd_nat_card).trans ?_)
-  exact Nat.card_le_card_of_injective ι hι
 
 section Field
 
