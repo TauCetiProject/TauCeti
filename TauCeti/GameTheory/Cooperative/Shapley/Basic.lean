@@ -28,10 +28,10 @@ The coalition formula and its random-order interpretation follow L. S. Shapley,
 
 public noncomputable section
 
-namespace TauCeti
-
 open Finset
 open scoped Nat
+
+namespace Nat
 
 /-- The coefficient of a coalition of size `k` in the Shapley formula for `n` players. -/
 def shapleyWeight (n k : ℕ) : ℝ :=
@@ -45,6 +45,12 @@ theorem shapleyWeight_def (n k : ℕ) :
 theorem shapleyWeight_pos (n k : ℕ) : 0 < shapleyWeight n k := by
   rw [shapleyWeight_def]
   positivity
+
+end Nat
+
+namespace TauCeti
+
+open Nat (shapleyWeight shapleyWeight_def)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -68,20 +74,13 @@ theorem shapleyValue_eq_sum_marginalVector (v : Finset ι → ℝ) (i : ι) :
       predecessors σ i ∈ (univ.erase i).powerset := by
     simp only [mem_powerset, subset_erase, subset_univ, true_and]
     simp
-  rw [← sum_fiberwise_of_maps_to hmap (fun σ ↦ marginalVector v σ i),
+  simp_rw [marginalVector_apply]
+  rw [← sum_fiberwise_of_maps_to' hmap (fun S ↦ v (insert i S) - v S),
     sum_div, shapleyValue_def]
   refine sum_congr rfl fun S hS ↦ ?_
   have hi : i ∉ S := (subset_erase.mp (mem_powerset.mp hS)).2
-  have hf : ∑ σ : ι ≃ Fin (Fintype.card ι) with predecessors σ i = S,
-      marginalVector v σ i =
-        (#{σ : ι ≃ Fin (Fintype.card ι) | predecessors σ i = S} : ℝ) *
-          (v (insert i S) - v S) := by
-    rw [← nsmul_eq_mul, ← sum_const]
-    exact sum_congr rfl fun σ hσ ↦ by
-      rw [marginalVector_apply, (mem_filter.mp hσ).2]
-  rw [hf, card_filter_predecessors_eq hi, Nat.cast_mul, shapleyWeight_def]
-  have hsub : Fintype.card ι - 1 - #S = Fintype.card ι - #S - 1 := by omega
-  rw [hsub]
+  rw [sum_const, nsmul_eq_mul, card_filter_predecessors_eq hi, Nat.cast_mul,
+    shapleyWeight_def, tsub_right_comm (a := Fintype.card ι) (b := 1) (c := #S)]
   ring
 
 /-- The Shapley value of an additive worth function is its vector of singleton payoffs. -/
@@ -137,13 +136,25 @@ theorem shapleyValueLinearMap_apply (v : Finset ι → ℝ) :
 theorem shapleyValue_zero : shapleyValue (0 : Finset ι → ℝ) = 0 :=
   map_zero shapleyValueLinearMap
 
+/-- Shapley values preserve negation of worth functions. -/
+@[simp]
+theorem shapleyValue_neg (v : Finset ι → ℝ) :
+    shapleyValue (-v) = -shapleyValue v :=
+  map_neg shapleyValueLinearMap v
+
+/-- Shapley values preserve subtraction of worth functions. -/
+@[simp]
+theorem shapleyValue_sub (v w : Finset ι → ℝ) :
+    shapleyValue (v - w) = shapleyValue v - shapleyValue w :=
+  map_sub shapleyValueLinearMap v w
+
 /-- With only one player, the Shapley payoff is the difference between the singleton
 and empty worths. -/
+@[simp]
 theorem shapleyValue_of_subsingleton [Subsingleton ι] (v : Finset ι → ℝ) (i : ι) :
     shapleyValue v i = v {i} - v ∅ := by
-  have hu : (univ : Finset ι) = {i} := by ext j; simp [Subsingleton.elim j i]
-  have hn : Fintype.card ι = 1 := by rw [← card_univ, hu, card_singleton]
-  simp [shapleyValue_def, hu, hn, shapleyWeight_def]
+  let : Unique ι := uniqueOfSubsingleton i
+  simp [shapleyValue_def, univ_unique, Unique.default_eq i, shapleyWeight_def]
 
 /-- For two distinct players exhausting the player set, each of a player's two possible
 marginal contributions has weight one half. -/
@@ -159,20 +170,25 @@ theorem shapleyValue_of_pair (v : Finset ι → ℝ) {i j : ι} (hij : i ≠ j)
 
 /-! ### Examples -/
 
--- In the three-player majority game, only singleton predecessor coalitions contribute.
-example : shapleyValue (fun S : Finset (Fin 3) ↦ if 2 ≤ S.card then 1 else 0) 0 = 1 / 3 := by
+private theorem shapleyValue_fin_three_zero (v : Finset (Fin 3) → ℝ) :
+    shapleyValue v 0 = (v {0} - v ∅) / 3 + (v {0, 1} - v {1}) / 6 +
+      (v {0, 2} - v {2}) / 6 + (v {0, 1, 2} - v {1, 2}) / 3 := by
   have hp : (univ.erase (0 : Fin 3)).powerset = {∅, {1}, {2}, {1, 2}} := by decide
   rw [shapleyValue_def, hp]
   simp (disch := decide) only [sum_insert, sum_singleton]
   norm_num [shapleyWeight_def, Nat.factorial]
+  ring
+
+-- In the three-player majority game, only singleton predecessor coalitions contribute.
+example : shapleyValue (fun S : Finset (Fin 3) ↦ if 2 ≤ S.card then 1 else 0) 0 = 1 / 3 := by
+  rw [shapleyValue_fin_three_zero]
+  norm_num
 
 -- The player holding the unique left glove has value two thirds.
 example : shapleyValue (fun S : Finset (Fin 3) ↦
     if 0 ∈ S ∧ (1 ∈ S ∨ 2 ∈ S) then 1 else 0) 0 = 2 / 3 := by
-  have hp : (univ.erase (0 : Fin 3)).powerset = {∅, {1}, {2}, {1, 2}} := by decide
-  rw [shapleyValue_def, hp]
-  simp (disch := decide) only [sum_insert, sum_singleton]
-  norm_num [shapleyWeight_def, Nat.factorial]
+  rw [shapleyValue_fin_three_zero]
+  norm_num
 
 -- A nonzero empty worth is subtracted, even in the one-player case.
 example : shapleyValue (fun S : Finset (Fin 1) ↦ if S = ∅ then 1 else 3) 0 = 2 := by
