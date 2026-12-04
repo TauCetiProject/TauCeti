@@ -47,10 +47,12 @@ namespace TauCeti.UnitAddTorus
 
 -- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
 -- the product of the Haar probability measures on the circle factors, given by this instance.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
+-- It is scoped, together with the next instance, so that users of the `L²` statements below get
+-- the same measure with `open scoped TauCeti.UnitAddTorus`.
+attribute [scoped instance 2000] instMeasureSpaceUnitAddCircle
 
 -- Mathlib records that this measure is a probability measure only with a file-local instance.
-local instance torusQuantizationIsProbabilityMeasureVolume :
+scoped instance torusQuantizationIsProbabilityMeasureVolume :
     IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 

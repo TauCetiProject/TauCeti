@@ -298,16 +298,9 @@ end Torus
 
 section ToroidalQuantization
 
+-- Opening `TauCeti.UnitAddTorus` also activates its scoped measure instances, the Haar probability
+-- measure on each circle factor, for which the `L²` statements of the quantization hold.
 open MeasureTheory _root_.UnitAddTorus TauCeti.UnitAddTorus
-
--- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
--- the product of the Haar probability measures on the circle factors, given by this instance.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- Mathlib records that this measure is a probability measure only with a file-local instance.
-local instance productIndexIsProbabilityMeasureVolume :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
 /-- The inclusion `C(𝕋ᵈ, ℂ) → L²(𝕋ᵈ)`. -/
 local notation "ι" => ContinuousMap.toLp (E := ℂ) 2 volume ℂ
