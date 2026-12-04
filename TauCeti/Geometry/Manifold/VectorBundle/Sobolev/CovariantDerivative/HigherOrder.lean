@@ -55,10 +55,12 @@ order-`k` norms of its derivative components
 * `IsCovariantDerivativeOn.restrictL_sobolevSuccL_apply`: its order-`k` components in chart `i` are
   those of the weak derivative of `uᵢ` plus those of `Zᵢ uᵢ`.
 * `IsCovariantDerivativeOn.sobolevSuccL_zero`: at `k = 0` it is `IsCovariantDerivativeOn.sobolevL`.
-* `IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL`: the realizations at orders `k + 2` and `k + 1`
-  commute with forgetting the highest weak derivative.
-* `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ofContMDiffSection_ae`: on `C^{k+1}` sections
-  the realization is `∇`.
+* `IsCovariantDerivativeOn.lowerOrdersL_sobolevSuccL_add`,
+  `IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL`: the realizations at different orders commute
+  with forgetting weak derivatives.
+* `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ofContMDiffSection_ae`,
+  `IsCovariantDerivativeOn.coe_sobolevSuccL_ofContMDiffSection`: on `C^{k+1}` sections the
+  realization is `∇`.
 * `IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevSuccL`,
   `IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevSuccL_le`: the finite-chart norm
   of `W^{k+1,p}(V)` and the connection norm `‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}}` are equivalent.
@@ -108,6 +110,16 @@ def sobolevSuccL : SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection A.tang
     (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
     (fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v) k
 
+/-- The realization of `∇` at order `k + 1` is the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL` with the identity as leading part. -/
+theorem sobolevSuccL_eq_firstOrderSobolevSuccL :
+    hcov.sobolevSuccL hs A μ p k =
+      A.firstOrderSobolevSuccL μ p (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
+        (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
+        (fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v)
+        k :=
+  (rfl)
+
 /-- **The chart formula of the realization.** In chart `i`, the realization of a Sobolev section
 of order `k + 1` with chart data `uᵢ` is `Duᵢ + Zᵢ uᵢ` almost everywhere on the image of the
 chart, where `Duᵢ` is any weak derivative of `uᵢ` and `Zᵢ` is the connection form of `∇` in
@@ -118,8 +130,9 @@ theorem chartValueL_sobolevSuccL_ae (w : SobolevSection A μ p (k + 1)) {i : Fin
     A.tangentHom.sectionChartData.chartValueL μ p k i
         (hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
-        Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) :=
-  A.chartValueL_firstOrderSobolevSuccL_ae μ p _ _ _ _ k w hDu
+        Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) := by
+  rw [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  exact A.chartValueL_firstOrderSobolevSuccL_ae μ p _ _ _ _ k w hDu
 
 /-- **The components of the realization.** In chart `i`, the order-`k` components of the
 realization of a Sobolev section `w` of order `k + 1`, read on the image of chart `i` of `A`, are
@@ -131,14 +144,11 @@ theorem restrictL_sobolevSuccL_apply (w : SobolevSection A μ p (k + 1)) (i : Fi
         ((hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k) i c) =
       A.sectionChartData.chartDerivDataL μ p k i w c +
         A.zeroOrderL μ p k ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) w c := by
-  have h := A.restrictL_firstOrderSobolevSuccL_apply μ p (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
-    (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
-    (fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v) k
-    w i c
-  rw [SectionChartData.fiberMap_id, ContinuousLinearMap.coe_piMap', Pi.map_apply,
-    Wkp.restrictL_self] at h
-  -- `hcov.sobolevSuccL` is by definition the realization `firstOrderSobolevSuccL`
-  exact h
+  rw [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  refine (A.restrictL_firstOrderSobolevSuccL_apply μ p _ _ _ _ k w i c).trans ?_
+  rw [SectionChartData.fiberMap_id]
+  -- the identity acts on the components by restriction, here to the same open set
+  exact congrArg (· + _) (Wkp.restrictL_self k _)
 
 /-- **Agreement at order one.** The realization from `W^{1,p}` (the case `k = 0`) is
 `IsCovariantDerivativeOn.sobolevL`. -/
@@ -157,8 +167,19 @@ a Sobolev section of order `k + 2` gives the realization of the section regarded
 @[simp]
 theorem lowerOrderL_sobolevSuccL (w : SobolevSection A μ p (k + 1 + 1)) :
     A.tangentHom.sectionChartData.lowerOrderL μ p k (hcov.sobolevSuccL hs A μ p (k + 1) w) =
-      hcov.sobolevSuccL hs A μ p k (A.sectionChartData.lowerOrderL μ p (k + 1) w) :=
-  A.lowerOrderL_firstOrderSobolevSuccL μ p _ _ _ _ k w
+      hcov.sobolevSuccL hs A μ p k (A.sectionChartData.lowerOrderL μ p (k + 1) w) := by
+  simp only [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  exact A.lowerOrderL_firstOrderSobolevSuccL μ p _ _ _ _ k w
+
+/-- **Compatibility with the order.** Forgetting the `d` highest weak derivatives of the
+realization of a Sobolev section of order `k + d + 1` gives the realization of the section regarded
+as one of order `k + 1`. -/
+theorem lowerOrdersL_sobolevSuccL_add (d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
+    A.tangentHom.sectionChartData.lowerOrdersL μ p k d (hcov.sobolevSuccL hs A μ p (k + d) w) =
+      hcov.sobolevSuccL hs A μ p k
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) := by
+  simp only [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  exact A.lowerOrdersL_firstOrderSobolevSuccL_add μ p _ _ _ _ k d w
 
 /-- **Agreement on smooth sections.** The realization of `∇` sends the Sobolev section of a
 `C^{k+1}` section `s` to the one-form whose chart data are the readings of `∇ s`. -/
@@ -167,10 +188,25 @@ theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae
     A.tangentHom.sectionChartData.chartValueL μ p k i
         (hcov.sobolevSuccL hs A μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) :
           A.tangentHom.sectionChartData.SobolevData μ p k)
-      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (cov s) :=
-  chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (cov s) := by
+  rw [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  exact chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
     (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
       ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
+
+/-- **The realization on smooth sections.** If `∇ s` is a `Cᵏ` one-form `η` for a `C^{k+1}`
+section `s`, then the realization of `∇` at order `k + 1` sends the Sobolev section of `s` to the
+Sobolev section of `η`. -/
+theorem coe_sobolevSuccL_ofContMDiffSection {s : Cₛ^((k + 1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, E); F, V⟯}
+    {η : Cₛ^((k : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, E); E →L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x⟯}
+    (h : ∀ x, cov s x = η x) :
+    hcov.sobolevSuccL hs A μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) =
+      SobolevSection.ofContMDiffSection A.tangentHom μ p k η := by
+  rw [sobolevSuccL_eq_firstOrderSobolevSuccL]
+  exact firstOrderSobolevSuccL_ofContMDiffSection k (fun s _ _ hz ↦
+    (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) h
 
 /-! ### The connection norm -/
 

@@ -50,8 +50,9 @@ section, so they are the chart data of a one-form.
 * `TauCeti.FiniteBundleAtlas.lowerOrdersL_firstOrderSobolevSuccL_add`,
   `TauCeti.FiniteBundleAtlas.lowerOrderL_firstOrderSobolevSuccL`: the realizations at different
   orders commute with forgetting weak derivatives.
-* `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae`: on
-  `C^{k+1}` sections the realization is `D`.
+* `TauCeti.FiniteBundleAtlas.chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae`,
+  `TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL_ofContMDiffSection`: on `C^{k+1}` sections the
+  realization is `D`.
 
 ## References
 
@@ -331,6 +332,28 @@ theorem chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae
     hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y h hc' hy
   rw [h, hc']
   exact (hD ⟨s, s.contMDiff.of_le (by exact_mod_cast Nat.le_add_left 1 k)⟩ i hy).symm
+
+/-- **The realization on smooth sections.** If `D` reads in every chart as `L (d sᵢ) + Zᵢ sᵢ` on
+`C¹` sections `s`, and `D s` is a `Cᵏ` one-form `η` for a `C^{k+1}` section `s`, then the
+realization at order `k + 1` sends the Sobolev section of `s` to the Sobolev section of `η`. -/
+theorem firstOrderSobolevSuccL_ofContMDiffSection
+    (hD : ∀ (s : Cₛ^1⟮𝓘(ℝ, E); F, V⟯) (i : Fin A.n) {z : E}, z ∈ A.image i →
+      A.tangentHom.coord i (D s) z =
+        L (fderiv ℝ (A.coord i s) z) + A.chartZeroOrder D i z (A.coord i s z))
+    {s : Cₛ^((k + 1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, E); F, V⟯}
+    {η : Cₛ^((k : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, E); E →L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x⟯}
+    (h : ∀ x, D s x = η x) :
+    A.firstOrderSobolevSuccL μ p L hZ hL hZ' k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) =
+      SobolevSection.ofContMDiffSection A.tangentHom μ p k η := by
+  refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ (ae_image_tangentHom_iff A μ i).2 ?_
+  filter_upwards
+    [chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae (μ := μ) (p := p) k hD s i,
+    (SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom μ p k η i).filter_mono
+      (ae_mono (Measure.restrict_mono (by rw [A.image_tangentHom i]) le_rfl))]
+    with y h₁ h₂
+  rw [h₁, h₂]
+  exact congrArg (fun σ ↦ A.tangentHom.coord i σ y) (funext h)
 
 end FiniteBundleAtlas
 

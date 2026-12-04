@@ -114,6 +114,18 @@ def sobolevSuccL : SobolevSection A μ p (k + 1) →L[ℝ] zeroOneSobolevSection
         simp only [add_apply, complexAntilinearPartL_apply_I_smul,
           A.chartZeroOrder_apply_I_smul hD hy, smul_add, neg_add]
 
+/-- The realization of `D` at order `k + 1`, regarded as a Sobolev one-form, is the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL` with leading part `∂bar`. -/
+theorem coe_sobolevSuccL (w : SobolevSection A μ p (k + 1)) :
+    (hD.sobolevSuccL A hDs μ p k w : SobolevSection A.tangentHom μ p k) =
+      haveI : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+      A.firstOrderSobolevSuccL μ p complexAntilinearPartL
+        (A.contDiffOn_chartZeroOrder_of_univ hD hDs)
+        (fun _ _ _ hy ↦ A.complexAntilinearPartL_coordChangeL_comp hy)
+        (fun _ _ _ hy ↦ A.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder hD hy) k
+        w :=
+  (rfl)
+
 /-- **The chart formula of the realization.** In chart `i`, the realization of a Sobolev section
 of order `k + 1` with chart data `uᵢ` is `∂bar uᵢ + Zᵢ uᵢ` almost everywhere on the image of the
 chart, where `∂bar uᵢ` is the complex antilinear part of any weak derivative `Du` of `uᵢ` and `Zᵢ`
@@ -125,8 +137,9 @@ theorem chartValueL_sobolevSuccL_ae (w : SobolevSection A μ p (k + 1)) {i : Fin
         ((hD.sobolevSuccL A hDs μ p k w : SobolevSection A.tangentHom μ p k) :
           A.tangentHom.sectionChartData.SobolevData μ p k)
       =ᵐ[μ.restrict (A.image i)] fun y ↦ complexAntilinearPartL (Du y) +
-        A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) :=
-  A.chartValueL_firstOrderSobolevSuccL_ae μ p _ _ _ _ k w hDu
+        A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) := by
+  rw [coe_sobolevSuccL]
+  exact A.chartValueL_firstOrderSobolevSuccL_ae μ p _ _ _ _ k w hDu
 
 /-- **Agreement at order one.** The realization from `W^{1,p}` (the case `k = 0`) is
 `TauCeti.IsRealCauchyRiemannOperator.sobolevL`. -/
@@ -166,7 +179,7 @@ theorem zeroOneLowerOrdersL_sobolevSuccL_add (d : ℕ) (w : SobolevSection A μ 
       hD.sobolevSuccL A hDs μ p k
         (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) :=
   Subtype.ext <| by
-    rw [coe_zeroOneLowerOrdersL]
+    rw [coe_zeroOneLowerOrdersL, coe_sobolevSuccL, coe_sobolevSuccL]
     exact A.lowerOrdersL_firstOrderSobolevSuccL_add μ p complexAntilinearPartL _ _ _ k d w
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the realization of
@@ -187,9 +200,10 @@ theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae
     A.tangentHom.sectionChartData.chartValueL μ p k i
         ((hD.sobolevSuccL A hDs μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) :
           SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
-      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) :=
-  haveI : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  rw [coe_sobolevSuccL]
+  exact chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
     A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
       ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
 
