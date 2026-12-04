@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Valuation.ValuationRing
+import Mathlib.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+
+/-!
+# Reduction of group-scheme points over a valuation ring
+
+Integral points of a group scheme over a local ring reduce to points over the residue field by
+restriction. Over a valuation ring, a proper group scheme has unique integral extensions of its
+fraction-field points by the valuative criterion. The inverse of restriction is multiplicative,
+so composing it with reduction of integral points gives a reduction homomorphism on fraction-field
+points.
+
+## References
+
+* AxiomMath, *Mordell*, `Mordell/AbelianVariety/Reduction/Basic.lean` at commit
+  `5678849972bbad0fb58362c61b553f413a33c86a`.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Opposite
+open scoped CategoryTheory.MonObj
+
+namespace TauCeti.GroupScheme
+
+universe u
+
+variable {R : Type u} [CommRing R]
+  (G : Over (Spec (.of R))) [GrpObj G]
+
+section LocalRing
+
+variable [IsLocalRing R]
+
+/-- Restriction of integral points of a group scheme to the residue field of a local ring. -/
+noncomputable def reductionHom :
+    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
+      (Over.mk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⟶ G) :=
+  let i : Over.mk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⟶
+      Over.mk (𝟙 (Spec (.of R))) := Over.homMk
+    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) (by simp)
+  ((yonedaGrpObj G).map i.op).hom
+
+/-- Reduction of an integral point precomposes its scheme morphism with the residue map. -/
+theorem reductionHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (reductionHom G P).left = Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ P.left := by
+  unfold reductionHom
+  rfl
+
+/-- Restriction to the residue field commutes with morphisms of group schemes. -/
+theorem reductionHom_comp {H : Over (Spec (.of R))} [GrpObj H] (f : G ⟶ H)
+    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    reductionHom H (P ≫ f) = reductionHom G P ≫ f := by
+  apply Over.OverMorphism.ext
+  simp only [reductionHom_apply_left, Over.comp_left, Category.assoc]
+
+end LocalRing
+
+section Restriction
+
+variable (B : Type u) [CommRing B] [Algebra R B]
+
+/-- Restriction of integral points of a group scheme along the spectrum map of an `R`-algebra. -/
+noncomputable def restrictIntegralPointsHom :
+    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
+      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ G) :=
+  let i : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶
+      Over.mk (𝟙 (Spec (.of R))) := Over.homMk
+    (Spec.map (CommRingCat.ofHom (algebraMap R B))) (by simp)
+  ((yonedaGrpObj G).map i.op).hom
+
+/-- Restricting an integral point precomposes with the corresponding spectrum map. -/
+theorem restrictIntegralPointsHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (restrictIntegralPointsHom G B P).left =
+      Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ P.left := by
+  unfold restrictIntegralPointsHom
+  rfl
+
+/-- Integral points of a separated group scheme are determined by their restriction along an
+injective algebra map. -/
+theorem restrictIntegralPointsHom_injective [IsSeparated G.hom]
+    (hRK : Function.Injective (algebraMap R B)) :
+    Function.Injective (restrictIntegralPointsHom G B) := by
+  intro P Q h
+  let i := Spec.map (CommRingCat.ofHom (algebraMap R B))
+  have : IsSchemeTheoreticallyDominant i :=
+    (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr hRK
+  apply Over.OverMorphism.ext
+  refine TauCeti.ext_of_isSchemeTheoreticallyDominant i G.hom (P.w.trans Q.w.symm) ?_
+  simpa only [restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h
+
+end Restriction
+
+section FractionRing
+
+variable (K : Type u) [Field K] [Algebra R K]
+
+variable [IsDomain R] [ValuationRing R] [IsFractionRing R K]
+
+/-- Every fraction-field point of a universally closed group scheme over a valuation ring
+extends to an integral point. -/
+theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
+    Function.Surjective (restrictIntegralPointsHom G K) := by
+  intro P
+  let S : ValuativeCommSq G.hom := ⟨R, K, P.left, 𝟙 _, ⟨by simp⟩⟩
+  have h : UniversallyClosed G.hom := inferInstance
+  rw [UniversallyClosed.eq_valuativeCriterion] at h
+  obtain ⟨⟨l⟩⟩ := h.1 S
+  exact ⟨Over.homMk l.l l.fac_right, Over.OverMorphism.ext l.fac_left⟩
+
+variable [UniversallyClosed G.hom] [IsSeparated G.hom]
+
+/-- Restriction identifies the integral and fraction-field point groups of a separated,
+universally closed group scheme over a valuation ring. -/
+noncomputable def fractionRingPointsMulEquiv :
+    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) ≃*
+      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :=
+  MulEquiv.ofBijective (restrictIntegralPointsHom G K)
+    ⟨restrictIntegralPointsHom_injective G K (IsFractionRing.injective R K),
+      restrictIntegralPointsHom_surjective G K⟩
+
+/-- The point-group isomorphism is restriction in the forward direction. -/
+theorem fractionRingPointsMulEquiv_apply
+    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    fractionRingPointsMulEquiv G K P = restrictIntegralPointsHom G K P := by
+  unfold fractionRingPointsMulEquiv
+  rfl
+
+/-- Reduction of fraction-field points of a separated, universally closed group scheme over a
+valuation ring. The target is the full special fibre's point group, expressed as relative
+points over the residue field. -/
+noncomputable def fractionRingReductionHom :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) →*
+      (Over.mk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⟶ G) :=
+  (reductionHom G).comp (fractionRingPointsMulEquiv G K).symm.toMonoidHom
+
+/-- A fraction-field point reduces by first extending it and then reducing the integral point. -/
+theorem fractionRingReductionHom_apply
+    (P : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :
+    fractionRingReductionHom G K P =
+      reductionHom G ((fractionRingPointsMulEquiv G K).symm P) := by
+  unfold fractionRingReductionHom
+  rfl
+
+/-- Fraction-field reduction of an integral point agrees with its ordinary reduction. -/
+theorem fractionRingReductionHom_restrictIntegralPointsHom
+    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    fractionRingReductionHom G K (restrictIntegralPointsHom G K P) = reductionHom G P := by
+  rw [fractionRingReductionHom_apply, ← fractionRingPointsMulEquiv_apply,
+    MulEquiv.symm_apply_apply]
+
+end FractionRing
+
+end TauCeti.GroupScheme
