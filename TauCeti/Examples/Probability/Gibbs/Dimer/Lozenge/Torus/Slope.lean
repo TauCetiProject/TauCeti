@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.TorusSlope
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Torus.Slope
 public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
 
 /-!
