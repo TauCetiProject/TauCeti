@@ -64,6 +64,13 @@ theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M �
   · exact (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
       (hC (mem_image_of_mem _ (subset_closure hx))).trans (Real.le_coe_toNNReal C)
 
+/-- The comass of the test zero-form of a function `χ` at `x` is `|χ x|`. -/
+@[simp]
+theorem norm_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
+    ‖formEquiv (ofFunction χ hχ) x‖ = |χ x| := by
+  rw [coe_formEquiv_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty,
+    ContinuousAlternatingMap.norm_constOfIsEmpty, Real.norm_eq_abs]
+
 end TestForm
 
 namespace Current
