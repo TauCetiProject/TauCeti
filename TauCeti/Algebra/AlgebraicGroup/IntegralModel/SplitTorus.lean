@@ -109,6 +109,11 @@ theorem mem_integralPoints_splitTorus_iff
     g ∈ (splitTorus O K n).integralPoints ↔
       ∀ i, SplitTorus.pointsMulEquiv g i ∈ (Units.map (algebraMap O K : O →* K)).range := by
   rw [mem_integralPoints_iff_mapDomain]
+  -- The next two steps unfold the fields of `splitTorus` definitionally: `coord` is the group
+  -- algebra `O[ℤⁿ]` (`splitTorus_coord`), and `genericFiberIso` is the abbreviation
+  -- `baseChangeCoordinateRingIso`, which packages `MonoidAlgebra.scalarTensorBialgEquiv`
+  -- (`splitTorus_genericFiberIso`). Both are fixed by the definition above. Rewriting with these
+  -- lemmas instead fails: the types of `g` and of the integral points depend on the fields.
   refine (mem_integralPoints_monoidAlgebra_iff _).trans ?_
   have key : DiagonalizableGroup.baseChangePointsMulEquiv
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom
