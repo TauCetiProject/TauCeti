@@ -268,7 +268,7 @@ theorem IsKSheaf.eq_of_forall_map_eq_types (hF : F.IsKSheaf) {K : Compacts X}
     y = y' := by
   obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
   exact eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t hKL
-    fun i _ M hM hMi ↦ h M hM ⟨i, (show (M : Set X) ⊆ L i from hMi).trans (hLU i)⟩
+    fun i _ M hM hMi ↦ h M hM ⟨i, (SetLike.coe_subset_coe.2 hMi).trans (hLU i)⟩
 
 /-- **Gluing on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space, let `U` be a
 family of open sets and let `K` be a compact set covered by `U`. A family of elements of the values
@@ -283,7 +283,7 @@ theorem IsKSheaf.existsUnique_forall_map_eq_types (hF : F.IsKSheaf)
       F.map (opHomOfLE h) y = x L hL := by
   obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
   have hLU' (i : ι) (M : Compacts X) (hM : M ≤ L i) : ∃ i, (M : Set X) ⊆ U i :=
-    ⟨i, (show (M : Set X) ⊆ L i from hM).trans (hLU i)⟩
+    ⟨i, (SetLike.coe_subset_coe.2 hM).trans (hLU i)⟩
   obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L
     (fun i ↦ x (L i) (hLU' i _ le_rfl))
     (fun i j M hi hj ↦ (hx _ _ _ (hLU' i M hi) hi).trans (hx _ _ _ _ hj).symm) t hKL

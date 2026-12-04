@@ -115,9 +115,9 @@ theorem isSheafFor_ofArrows [Finite ι] {L : Compacts X} (π : ∀ i, K i ⟶ L)
     (hL : (L : Set X) ⊆ ⋃ i, (K i : Set X)) : (Presieve.ofArrows K π).IsSheafFor G := by
   classical
   let := Fintype.ofFinite ι
-  have hL' : L ≤ Finset.univ.sup K := fun p hp ↦ by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hL hp)
-    exact Finset.le_sup (f := K) (Finset.mem_univ i) hi
+  have hL' : L ≤ Finset.univ.sup K := by
+    rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion]
+    simpa using hL
   rw [Presieve.isSheafFor_arrows_iff]
   intro x hx
   -- compatibility is agreement on pairwise intersections, hence on every compact set in two members
