@@ -748,7 +748,12 @@ theorem chainComplexHom_comp_chainComplexHom (g : (∀ C, M C) →ₗ[R] ∀ C, 
         (fun k x hx ↦ hg' k _ (hg k x hx))
         (fun x ↦ by rw [LinearMap.comp_apply, LinearMap.comp_apply, hd', hd]) := by
   ext k x : 3
-  exact Subtype.ext rfl
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- evaluate both chain maps on the underlying chains with `chainComplexHom_f_apply`
+  exact Subtype.ext ((B'.chainComplexHom_f_apply B'' hboundary' hpushforward' hboundary''
+    hpushforward'' g' hg' hd' k _).trans ((congrArg g' (B.chainComplexHom_f_apply B' hboundary
+      hpushforward hboundary' hpushforward' g hg hd k x)).trans (B.chainComplexHom_f_apply B''
+        hboundary hpushforward hboundary'' hpushforward'' (g' ∘ₗ g) _ _ k x).symm))
 
 /-- The components of the null-homotopic map of a map of chains `h` raising the total degree by
 one: the restriction of `h` from total degree `i` to total degree `j = i + 1`. -/
@@ -867,12 +872,10 @@ noncomputable def chainComplexIsoOfLinearEquiv :
       rw [← hd, e.apply_symm_apply, e.apply_symm_apply]))
   hom_inv_id := by
     rw [chainComplexHom_comp_chainComplexHom]
-    ext k x : 3
-    exact Subtype.ext (e.symm_apply_apply x.val)
+    simp only [LinearEquiv.symm_comp, chainComplexHom_id]
   inv_hom_id := by
     rw [chainComplexHom_comp_chainComplexHom]
-    ext k x : 3
-    exact Subtype.ext (e.apply_symm_apply x.val)
+    simp only [LinearEquiv.comp_symm, chainComplexHom_id]
 
 /-- The isomorphism of Bott chain complexes is `e` on chains. -/
 @[simp]
