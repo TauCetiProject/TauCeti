@@ -23,20 +23,13 @@ orbits of `SO(3)` and `SU(2)`, the spheres, where the area turns out to be `4π 
 of radius `|r|`.
 
 On the unit sphere `S² ⊂ ℝ³` with area form `σ_x(v, w) = x ⬝ (v × w)` (`TauCeti.sphereAreaForm`),
-the symplectic orientation of `σ` is the outward-normal orientation of `S²`
-(`TauCeti.orientation_sphereAreaForm`). Since rescaling an area form by a constant keeps or
-reverses its orientation according to the sign of the constant
-(`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg`), the symplectic orientation of
-`r σ`, `r ≠ 0`, is the outward-normal orientation of `S²` when `r > 0` and its opposite when
-`r < 0` (`TauCeti.orientation_smul_sphereAreaForm_of_pos`,
-`TauCeti.orientation_smul_sphereAreaForm_of_neg`). So `r σ` integrates to `4π |r|` for its own
-orientation (`TauCeti.integralTopForm_orientation_smul_sphereAreaForm`), while for the
-outward-normal orientation it integrates to the signed value `4π r`
-(`TauCeti.integralTopForm_smul_sphereAreaForm`). A smooth map onto `S²` pulling `r σ` back to a
-nondegenerate form `τ` therefore preserves or reverses orientation, from the symplectic
-orientation of `τ` to the outward-normal orientation, according to the sign of `r`; when it is a
-diffeomorphism, `τ` has area `4π |r|` for its own orientation
+the symplectic orientation of `r σ`, `r ≠ 0`, is the outward-normal orientation of `S²` when
+`r > 0` and its opposite when `r < 0` (`TauCeti.orientation_smul_sphereAreaForm_of_pos`,
+`TauCeti.orientation_smul_sphereAreaForm_of_neg`), and `r σ` integrates to `4π |r|` for its own
+orientation (`TauCeti.integralTopForm_orientation_smul_sphereAreaForm`). A smooth map onto `S²`
+pulling `r σ` back to a nondegenerate form `τ` therefore preserves or reverses orientation, from
+the symplectic orientation of `τ` to the outward-normal orientation, according to the sign of `r`;
+when it is a diffeomorphism, `τ` has area `4π |r|` for its own orientation
 (`integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
@@ -65,12 +58,9 @@ same orientations and the same KKS area `4π |r|`
 
 ## Main results
 
-* `TauCeti.orientation_sphereAreaForm`: the symplectic orientation of `σ` is the outward-normal
-  orientation of `S²`.
-* `TauCeti.orientation_smul_sphereAreaForm_of_pos`,
-  `TauCeti.orientation_smul_sphereAreaForm_of_neg`: the symplectic orientation of `r σ` on `S²`.
-* `TauCeti.integralTopForm_orientation_smul_sphereAreaForm`: the area of `r σ` for its symplectic
-  orientation is `4π |r|`.
+* `integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: a nondegenerate form pulled back from `r σ` along a
+  diffeomorphism onto `S²` has area `4π |r|` for its symplectic orientation.
 * `integralTopForm_orientation_coadjointOrbitForm_specialOrthogonalThreeDualEquiv_smul`, in the
   namespace `TauCeti`: the KKS area of a coadjoint orbit of `SO(3)` for its KKS orientation is
   `4π |r|`.
@@ -107,44 +97,6 @@ local notation "S²" => sphere (0 : ℝ³) 1
 local notation "o_S²" =>
   Orientation.sphereOrientation
     (Module.Basis.orientation (OrthonormalBasis.toBasis (EuclideanSpace.basisFun (Fin 3) ℝ)))
-
-/-! ### The symplectic orientation of `r σ` -/
-
-/-- **The symplectic orientation of the area form of `S²`** is the outward-normal orientation of
-`S²`. -/
-theorem orientation_sphereAreaForm :
-    isSymplectic_sphereAreaForm.isNondegenerate.orientation finrank_euclideanSpace_fin = o_S² := by
-  rw [SmoothTwoForm.IsNondegenerate.orientation_eq_ofTopForm, Orientation.sphereOrientation_def]
-  congr 1
-  rw [sphereAreaForm_eq_sphereVolumeForm]
-
-/-- **The symplectic orientation of `r σ` for `r > 0`** is the outward-normal orientation of
-`S²`. -/
-theorem orientation_smul_sphereAreaForm_of_pos {r : ℝ} (hr : 0 < r) :
-    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr.ne').orientation
-      finrank_euclideanSpace_fin = o_S² := by
-  rw [isSymplectic_sphereAreaForm.isNondegenerate.orientation_smul_of_pos _ hr,
-    orientation_sphereAreaForm]
-
-/-- **The symplectic orientation of `r σ` for `r < 0`** is the opposite of the outward-normal
-orientation of `S²`. -/
-theorem orientation_smul_sphereAreaForm_of_neg {r : ℝ} (hr : r < 0) :
-    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr.ne).orientation
-      finrank_euclideanSpace_fin = -o_S² := by
-  rw [isSymplectic_sphereAreaForm.isNondegenerate.orientation_smul_of_neg _ hr,
-    orientation_sphereAreaForm]
-
-/-- **The area of `r σ` for its own orientation is `4π |r|`.** For `r ≠ 0`, the form `r σ` on `S²`
-integrates to `4π |r|` for its symplectic orientation, whatever the sign of `r`. -/
-theorem integralTopForm_orientation_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
-    integralTopForm ((isSymplectic_sphereAreaForm.isNondegenerate.smul r hr).orientation
-      finrank_euclideanSpace_fin) (r • sphereAreaForm).val = 4 * Real.pi * |r| := by
-  rcases hr.lt_or_gt with hr | hr
-  · rw [orientation_smul_sphereAreaForm_of_neg hr, integralTopForm_neg,
-      integralTopForm_smul_sphereAreaForm, abs_of_neg hr]
-    ring
-  · rw [orientation_smul_sphereAreaForm_of_pos hr, integralTopForm_smul_sphereAreaForm,
-      abs_of_pos hr]
 
 /-! ### Symplectic maps onto `(S², r σ)` -/
 

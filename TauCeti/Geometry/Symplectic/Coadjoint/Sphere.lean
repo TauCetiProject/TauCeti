@@ -54,8 +54,11 @@ along `x ↦ r x`. Since the unit sphere has area `4π`
 with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
 `r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
 read on that sphere, the KKS form is `1 / r` times its Euclidean area form. For `r ≤ 0` the
-integral is a signed value. Since an exact top form integrates to zero over the closed manifold
-`S²`, no nonzero multiple of `σ` is exact (`TauCeti.smul_sphereAreaForm_notMem_exactForms`).
+integral is a signed value; for its own symplectic orientation, the outward-normal orientation of
+`S²` when `r > 0` and its opposite when `r < 0`, the form `r σ`, `r ≠ 0`, integrates to `4π |r|`
+(`TauCeti.integralTopForm_orientation_smul_sphereAreaForm`). Since an exact top form integrates to
+zero over the closed manifold `S²`, no nonzero multiple of `σ` is exact
+(`TauCeti.smul_sphereAreaForm_notMem_exactForms`).
 The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 `TauCeti.Geometry.Symplectic.Manifold.Sphere.Area`
 (`Orientation.liouvilleMeasure_smul_sphereVolumeForm_univ`).
@@ -77,6 +80,8 @@ The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 * `TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`: `r σ` is the KKS form on generators.
 * `TauCeti.integralTopForm_smul_sphereAreaForm`: `r σ` integrates to `4π r` over `S²`, the KKS area
   of the coadjoint sphere of radius `r > 0`.
+* `TauCeti.integralTopForm_orientation_smul_sphereAreaForm`: for `r ≠ 0`, `r σ` integrates to
+  `4π |r|` over `S²` for its symplectic orientation.
 * `TauCeti.smul_sphereAreaForm_notMem_exactForms`: `r σ` is not exact for `r ≠ 0`.
 
 ## References
@@ -305,6 +310,18 @@ theorem integralTopForm_smul_sphereAreaForm (r : ℝ) :
       (r • sphereAreaForm).val = 4 * Real.pi * r := by
   rw [Submodule.coe_smul, integralTopForm_smul, sphereAreaForm_eq_sphereVolumeForm,
     Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, mul_comm]
+
+/-- **The area of `r σ` for its own orientation is `4π |r|`.** For `r ≠ 0`, the form `r σ` on `S²`
+integrates to `4π |r|` for its symplectic orientation, whatever the sign of `r`. -/
+theorem integralTopForm_orientation_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
+    integralTopForm ((isSymplectic_sphereAreaForm.isNondegenerate.smul r hr).orientation
+      finrank_euclideanSpace_fin) (r • sphereAreaForm).val = 4 * Real.pi * |r| := by
+  rcases hr.lt_or_gt with hr | hr
+  · rw [orientation_smul_sphereAreaForm_of_neg hr, integralTopForm_neg,
+      integralTopForm_smul_sphereAreaForm, abs_of_neg hr]
+    ring
+  · rw [orientation_smul_sphereAreaForm_of_pos hr, integralTopForm_smul_sphereAreaForm,
+      abs_of_pos hr]
 
 /-- **No nonzero multiple of the area form of `S²` is exact.** For `r ≠ 0`, the form `r σ` is not
 exact, so `σ` represents a nonzero class in the second de Rham cohomology of `S²`. -/
