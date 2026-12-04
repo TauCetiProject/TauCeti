@@ -85,8 +85,8 @@ theorem card_orbitFract_of_le_convDen {j : ℕ} (hN : N ≤ α.convDen j) :
   · exact card_orbitFract_of_irrational hα N
   obtain ⟨r, rfl⟩ : ∃ r : ℚ, (r : ℝ) = α := by simpa [Irrational] using hα
   obtain ⟨n, hn⟩ := (terminates_iff_rat (r : ℝ)).2 ⟨r, rfl⟩
-  have hconv : (r : ℝ).convergent n = r := Rat.cast_injective (α := ℝ) <| by
-    rw [← Real.convs_eq_convergent, ← of_correctness_of_terminatedAt hn]
+  have hconv : (r : ℝ).convergent n = r :=
+    Rat.cast_injective (Real.convergent_eq_self_of_terminatedAt hn)
   have hle := Real.monotone_den_convergent (r : ℝ) (le_max_left j n)
   dsimp only at hle
   rw [Real.convergent_eq_of_terminatedAt hn (le_max_right j n), hconv] at hle

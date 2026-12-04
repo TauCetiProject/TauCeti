@@ -57,30 +57,23 @@ namespace Real
 private theorem abs_den_convergent_mul_sub_num_convergent_le_of_pos (ξ : ℝ) (n : ℕ) {q : ℤ}
     (hq : 0 < q) (hq' : q < (ξ.convergent (n + 1)).den) (p : ℤ) :
     |(ξ.convergent n).den * ξ - (ξ.convergent n).num| ≤ |q * ξ - p| := by
+  rw [← convNum_def, ← convDen_def, ← convErr_def]
+  rw [← convDen_def] at hq'
   by_cases hn : (of ξ).TerminatedAt n
-  · rw [← convNum_def, ← convDen_def, ← convErr_def, convErr_eq_zero_of_terminatedAt hn, abs_zero]
+  · rw [convErr_eq_zero_of_terminatedAt hn, abs_zero]
     exact abs_nonneg _
-  -- The coordinates of `(p, q)` in the basis `(pₙ, qₙ)`, `(pₙ₊₁, qₙ₊₁)`.
+  -- The coordinates of `(q, p)` in the basis `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`.
   obtain ⟨a, b, hqab, hpab⟩ := exists_eq_mul_convDen_add_mul_convDen hn q p
-  rw [convDen_def, convDen_def] at hqab
-  rw [convNum_def, convNum_def] at hpab
   -- The signs of the errors `εₖ = qₖ ξ - pₖ` alternate; `εₙ₊₁` vanishes after termination.
   set s : ℝ := (-1) ^ n
   have hx := neg_one_pow_mul_convErr_pos hn
-  rw [convErr_def, convNum_def, convDen_def] at hx
-  have hy : s * ((ξ.convergent (n + 1)).den * ξ - (ξ.convergent (n + 1)).num) ≤ 0 := by
+  have hy : s * ξ.convErr (n + 1) ≤ 0 := by
     have := neg_one_pow_mul_convErr_nonneg ξ (n + 1)
-    rw [convErr_def, convNum_def, convDen_def, pow_succ] at this
+    rw [pow_succ] at this
     linarith
-  have hqR : (q : ℝ) = a * (ξ.convergent n).den + b * (ξ.convergent (n + 1)).den := by
-    exact_mod_cast hqab
-  have hpR : (p : ℝ) = a * (ξ.convergent n).num + b * (ξ.convergent (n + 1)).num := by
-    exact_mod_cast hpab
-  have herr : s * (q * ξ - p) =
-      a * (s * ((ξ.convergent n).den * ξ - (ξ.convergent n).num)) +
-        b * (s * ((ξ.convergent (n + 1)).den * ξ - (ξ.convergent (n + 1)).num)) := by
-    rw [hpR, hqR]; ring
-  have hQ : (0 : ℤ) < (ξ.convergent n).den := mod_cast (ξ.convergent n).pos
+  have herr : s * (q * ξ - p) = a * (s * ξ.convErr n) + b * (s * ξ.convErr (n + 1)) := by
+    rw [mul_sub_eq_mul_convErr_add_mul_convErr hqab hpab]; ring
+  have hQ : (0 : ℤ) < ξ.convDen n := mod_cast convDen_pos ξ n
   have hs : |s| = 1 := by simp [s]
   have habs : ∀ x : ℝ, |x| = |s * x| := fun x ↦ by rw [abs_mul, hs, one_mul]
   rw [habs, habs (_ - _), abs_of_pos hx]

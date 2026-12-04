@@ -243,8 +243,8 @@ theorem neg_one_pow_mul_convErr_pos (h : ¬(of ξ).TerminatedAt n) :
 
 /-- The error `qₙ ξ - pₙ` vanishes once the expansion has terminated. -/
 theorem convErr_eq_zero_of_terminatedAt (h : (of ξ).TerminatedAt n) : ξ.convErr n = 0 := by
-  rw [convErr_eq_convDen_mul_sub_convergent, ← convs_eq_convergent,
-    ← of_correctness_of_terminatedAt h, sub_self, mul_zero]
+  rw [convErr_eq_convDen_mul_sub_convergent, convergent_eq_self_of_terminatedAt h, sub_self,
+    mul_zero]
 
 /-- The error vanishes exactly when the expansion has terminated. -/
 theorem convErr_eq_zero_iff : ξ.convErr n = 0 ↔ (of ξ).TerminatedAt n :=
