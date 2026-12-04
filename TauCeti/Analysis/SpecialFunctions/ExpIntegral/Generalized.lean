@@ -102,7 +102,6 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
     div_eq_inv_mul]
 
 /-- `E₁(z) = Γ(0, z)`. -/
-@[simp]
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   simp [expIntegralE_def]
 
@@ -117,15 +116,17 @@ theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
   -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
   intro h
-  replace h : IntegrableOn (fun t : ℝ => ((0 : ℂ) + t) ^ ((0 : ℂ) - 1) * cexp (-(t : ℂ)))
-    (Ioi 0) := h
   refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine ((h.mono_set Ioc_subset_Ioi_self).norm.const_mul (Real.exp 1)).mono' (by fun_prop) ?_
+  refine ((h.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)).norm.const_mul
+    (Real.exp 1)).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
-  rw [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_inv, norm_real, norm_exp,
-    neg_re, ofReal_re, Real.norm_of_nonneg ht0.le, mul_left_comm, ← Real.exp_add]
-  exact le_mul_of_one_le_right (inv_nonneg.2 ht0.le) (Real.one_le_exp (by linarith))
+  have hexp : 1 ≤ Real.exp 1 * Real.exp (-t) := by
+    rw [← Real.exp_add]
+    exact Real.one_le_exp (by linarith)
+  simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
+    ofReal_re, Real.norm_of_nonneg ht0.le]
+  nlinarith [inv_nonneg.2 ht0.le]
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]
@@ -201,7 +202,7 @@ theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
       ((measurePreserving_add_left volume (1 : ℝ)).setIntegral_preimage_emb
         (MeasurableEquiv.addLeft (1 : ℝ)).measurableEmbedding
         (fun t : ℝ => cexp (-(z * t)) / (t : ℂ) ^ p) (Ioi 1)).symm
-  have he : cexp (-z) * cexp z = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+  have he : cexp (-z) * cexp z = 1 := by simp [← Complex.exp_add]
   rw [hshift, expIntegralE_def]
   calc z ^ (p - 1) * upperIncompleteGamma (1 - p) z
       = cexp (-z) * (z ^ (p - 1) * cexp z * upperIncompleteGamma (1 - p) z) := by
@@ -209,8 +210,8 @@ theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
     _ = _ := by
         rw [← h, ← integral_const_mul]
         refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-        rw [ofReal_add, ofReal_one, mul_one_add, neg_add, Complex.exp_add, pow_zero, mul_one,
-          cpow_neg, div_eq_mul_inv, neg_mul]
+        push_cast
+        rw [mul_one_add, neg_add, Complex.exp_add, cpow_neg, neg_mul]
         ring
 
 /-- The integrand of the double integral behind DLMF 8.19.4,
@@ -244,8 +245,9 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
   have hleft : (∫ s in Ioi (0 : ℝ), ∫ t in Ioi (0 : ℝ),
       cexp (-(s : ℂ)) * ((t : ℂ) ^ (p - 1) * cexp (-((z + s) * t)))) =
       Gamma p * (cexp z * upperIncompleteGamma (1 - p) z) := by
-    rw [upperIncompleteGamma_def, sub_sub_cancel_left, ← mul_assoc (cexp z), ← Complex.exp_add,
-      add_neg_cancel, Complex.exp_zero, one_mul, ← integral_const_mul]
+    have he : cexp z * cexp (-z) = 1 := by simp [← Complex.exp_add]
+    rw [upperIncompleteGamma_def, sub_sub_cancel_left, ← mul_assoc (cexp z), he, one_mul,
+      ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
     rw [integral_const_mul, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hp (hzs s hs)]
     ring
@@ -271,7 +273,7 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
   rw [hleft, hright] at hswap
   rw [← hswap, expIntegralE_def]
   have hΓ := Gamma_ne_zero_of_re_pos hp
-  have he : cexp (-z) * cexp z = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+  have he : cexp (-z) * cexp z = 1 := by simp [← Complex.exp_add]
   field_simp
   linear_combination (-(z ^ (p - 1) * upperIncompleteGamma (1 - p) z)) * he
 
