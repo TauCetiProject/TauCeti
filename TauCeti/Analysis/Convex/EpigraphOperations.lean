@@ -27,11 +27,11 @@ precomposition with a linear map, and by partial minimization `y ↦ ⨅ x, h (x
 
 ## References
 
-* R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Theorems 5.2, 5.7
-  and 7.2.
+* R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Theorems 5.2
+  and 5.7.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 

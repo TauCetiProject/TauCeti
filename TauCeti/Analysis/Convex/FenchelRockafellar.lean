@@ -20,8 +20,8 @@ Let `E` and `F` be real topological vector spaces, `A : E →L[ℝ] F`, and `f :
 `g : F → EReal`. The *primal value* is `⨅ x, f x + g (A x)` and the *dual objective* at
 `u : StrongDual ℝ F` is `-f⋆(-(u ∘ A)) - g⋆(u)`, with Fenchel conjugates for the evaluation
 pairings. By the Fenchel–Young inequality every dual value is at most the primal value (weak
-duality). If `f` and `g` are convex and `g` is continuous at a point `A x₀` with `f x₀` and
-`g (A x₀)` finite, then there is no duality gap and the dual supremum is attained (trivially
+duality). If `f` and `g` are convex and `g` is continuous at a point `A x₀` with `f x₀ ≠ ⊤` and
+`g (A x₀) ≠ ⊤`, then there is no duality gap and the dual supremum is attained (trivially
 so when the primal value is `⊥`).
 
 The proof perturbs the problem: the value function `v y = ⨅ x, f x + g (A x + y)` is convex and,
@@ -104,7 +104,7 @@ theorem iSup_neg_fenchelConjugate_sub_fenchelConjugate_le_iInf (f : E → EReal)
   iSup_le fun u ↦ le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A u)
 
 /-- **A lower bound for the dual objective.** If `p + u y ≤ f x + g (A x + y)` for all `x` and
-`y`, and `f x₀` and `g z₀` are finite somewhere, then `p ≤ -f⋆(-(u ∘ A)) - g⋆(u)`. -/
+`y`, and `f x₀ ≠ ⊤` and `g z₀ ≠ ⊤` for some `x₀`, `z₀`, then `p ≤ -f⋆(-(u ∘ A)) - g⋆(u)`. -/
 theorem le_neg_fenchelConjugate_sub_fenchelConjugate {f : E → EReal} {g : F → EReal}
     {A : E →L[ℝ] F} {u : StrongDual ℝ F} {p : ℝ} (h : ∀ x y, (p + u y : ℝ) ≤ f x + g (A x + y))
     {x₀ : E} {z₀ : F} (hfx₀ : f x₀ ≠ ⊤) (hgz₀ : g z₀ ≠ ⊤) :
@@ -148,7 +148,7 @@ theorem le_neg_fenchelConjugate_sub_fenchelConjugate {f : E → EReal} {g : F �
 variable [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
 
 /-- **Dual attainment under a continuity qualification.** Let `f : E → EReal` and `g : F → EReal`
-have convex real epigraphs, and `A : E →L[ℝ] F`. If `f x₀` and `g (A x₀)` are finite and `g` is
+have convex real epigraphs, and `A : E →L[ℝ] F`. If `f x₀ ≠ ⊤`, `g (A x₀) ≠ ⊤` and `g` is
 continuous at `A x₀`, then the primal value `⨅ x, f x + g (A x)` equals the dual objective
 `-f⋆(-(u ∘ A)) - g⋆(u)` at some `u : StrongDual ℝ F`. -/
 theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → EReal}
@@ -194,8 +194,8 @@ theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → E
   simpa using h.trans (iInf_le (fun x ↦ f x + g (A x + y)) x)
 
 /-- **Fenchel–Rockafellar duality under a continuity qualification.** Let `f : E → EReal` and
-`g : F → EReal` have convex real epigraphs, and `A : E →L[ℝ] F`. If `f x₀` and `g (A x₀)` are
-finite and `g` is continuous at `A x₀`, then
+`g : F → EReal` have convex real epigraphs, and `A : E →L[ℝ] F`. If `f x₀ ≠ ⊤`,
+`g (A x₀) ≠ ⊤` and `g` is continuous at `A x₀`, then
 `⨅ x, f x + g (A x) = ⨆ u, -f⋆(-(u ∘ A)) - g⋆(u)`, and if this common value is not `⊥` the
 supremum is attained. -/
 theorem fenchelRockafellar_of_continuousAt {f : E → EReal} {g : F → EReal}
