@@ -8,19 +8,22 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import TauCeti.Analysis.ODE.OneStep.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Polynomial.OfFn
 
 /-!
 # Linear multistep methods
 
 A `LinearMultistepMethod k` records two real coefficient vectors indexed from `0` to `k`.
 Its characteristic polynomials `LinearMultistepMethod.rho` and `LinearMultistepMethod.sigma`
-use Mathlib's `Polynomial.monomial`. The residual `LinearMultistepMethod.residual` uses
+use Mathlib's `Polynomial.ofFn`. The residual `LinearMultistepMethod.residual` uses
 `meshNode` with constant steps, and `LinearMultistepMethod.IsExplicit` tests whether the last
 field coefficient vanishes.
 
-The identities `LinearMultistepMethod.rho_eval_one` and
-`LinearMultistepMethod.derivative_rho_eval_one` express the value and derivative of the first
-characteristic polynomial at `1` as coefficient sums.
+The coefficient and degree formulas include `LinearMultistepMethod.coeff_rho` and
+`LinearMultistepMethod.natDegree_rho_of_ne_zero`. The evaluation formulas
+`LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval` specialize to
+`LinearMultistepMethod.rho_eval_one` and `LinearMultistepMethod.derivative_rho_eval_one`,
+which express the value and derivative at `1` as coefficient sums.
 
 ## References
 
@@ -37,7 +40,7 @@ namespace TauCeti
 
 /-- The state coefficients `α` and field coefficients `β` of a linear `k`-step method.
 No normalization or nonvanishing condition is imposed on the coefficients. -/
-structure LinearMultistepMethod (k : ℕ) where
+@[ext] structure LinearMultistepMethod (k : ℕ) where
   /-- The coefficients of the state values, from oldest to newest. -/
   α : Fin (k + 1) → ℝ
   /-- The coefficients of the field values, from oldest to newest. -/
@@ -48,30 +51,63 @@ namespace LinearMultistepMethod
 variable {k : ℕ} (m : LinearMultistepMethod k)
 
 /-- The first characteristic polynomial `ρ = ∑ j, α j X^j`. -/
-noncomputable def rho : ℝ[X] := ∑ j : Fin (k + 1), monomial (j : ℕ) (m.α j)
+noncomputable def rho : ℝ[X] := ofFn (k + 1) m.α
 
-@[simp] theorem rho_def : m.rho = ∑ j : Fin (k + 1), monomial (j : ℕ) (m.α j) := by rw [rho]
+/-- The state coefficients give the monomial expansion of `m.rho`. -/
+theorem rho_eq_sum_monomial : m.rho = ∑ j : Fin (k + 1), monomial (j : ℕ) (m.α j) :=
+  ofFn_eq_sum_monomial m.α
 
 /-- The second characteristic polynomial `σ = ∑ j, β j X^j`. -/
-noncomputable def sigma : ℝ[X] := ∑ j : Fin (k + 1), monomial (j : ℕ) (m.β j)
+noncomputable def sigma : ℝ[X] := ofFn (k + 1) m.β
 
-@[simp] theorem sigma_def : m.sigma = ∑ j : Fin (k + 1), monomial (j : ℕ) (m.β j) := by rw [sigma]
+/-- The field coefficients give the monomial expansion of `m.sigma`. -/
+theorem sigma_eq_sum_monomial : m.sigma = ∑ j : Fin (k + 1), monomial (j : ℕ) (m.β j) :=
+  ofFn_eq_sum_monomial m.β
+
+/-- At each index of the method, `m.rho` has the corresponding state coefficient. -/
+@[simp] theorem coeff_rho (j : Fin (k + 1)) : m.rho.coeff (j : ℕ) = m.α j :=
+  ofFn_coeff_eq_val_of_lt m.α j.isLt
+
+/-- At each index of the method, `m.sigma` has the corresponding field coefficient. -/
+@[simp] theorem coeff_sigma (j : Fin (k + 1)) : m.sigma.coeff (j : ℕ) = m.β j :=
+  ofFn_coeff_eq_val_of_lt m.β j.isLt
+
+/-- The coefficients of `m.rho` beyond the last state index vanish. -/
+@[simp] theorem coeff_rho_eq_zero_of_lt {j : ℕ} (hj : k < j) : m.rho.coeff j = 0 :=
+  ofFn_coeff_eq_zero_of_ge m.α hj
+
+/-- The coefficients of `m.sigma` beyond the last field index vanish. -/
+@[simp] theorem coeff_sigma_eq_zero_of_lt {j : ℕ} (hj : k < j) : m.sigma.coeff j = 0 :=
+  ofFn_coeff_eq_zero_of_ge m.β hj
+
+/-- The natural degree of `m.rho` is at most the step count. -/
+theorem natDegree_rho_le : m.rho.natDegree ≤ k :=
+  Nat.le_of_lt_succ (ofFn_natDegree_lt (Nat.succ_pos k) m.α)
+
+/-- The natural degree of `m.sigma` is at most the step count. -/
+theorem natDegree_sigma_le : m.sigma.natDegree ≤ k :=
+  Nat.le_of_lt_succ (ofFn_natDegree_lt (Nat.succ_pos k) m.β)
+
+/-- If the newest state coefficient is nonzero, the natural degree of `m.rho` is `k`. -/
+theorem natDegree_rho_of_ne_zero (h : m.α (Fin.last k) ≠ 0) : m.rho.natDegree = k := by
+  have hc : m.rho.coeff k ≠ 0 := (m.coeff_rho (Fin.last k)).trans_ne h
+  exact le_antisymm m.natDegree_rho_le (le_natDegree_of_ne_zero hc)
 
 /-- A method is explicit if the coefficient `β (Fin.last k)` of the newest field value is zero. -/
 def IsExplicit : Prop := m.β (Fin.last k) = 0
 
 /-- Explicitness is equivalent to vanishing of the newest field coefficient. -/
-@[simp] theorem IsExplicit_iff : m.IsExplicit ↔ m.β (Fin.last k) = 0 := Iff.rfl
+@[simp] theorem isExplicit_iff : m.IsExplicit ↔ m.β (Fin.last k) = 0 := Iff.rfl
 
 /-- The residual of `Y` at index `n` on the uniform mesh with initial time `t₀` and step `h`.
 It is the state sum minus `h` times the field sum for `f`, without division by `h`. -/
-noncomputable def residual {E : Type*} [AddCommMonoid E] [Sub E] [SMul ℝ E]
+noncomputable def residual {E : Type*} [AddCommGroup E] [Module ℝ E]
     (f : ℝ → E → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) : E :=
   (∑ j : Fin (k + 1), m.α j • Y (n + j)) -
     h • ∑ j : Fin (k + 1), m.β j • f (meshNode t₀ (fun _ ↦ h) (n + j)) (Y (n + j))
 
 /-- The uniform-mesh residual computed at the times `t₀ + (n + j) * h`. -/
-@[simp] theorem residual_apply {E : Type*} [AddCommMonoid E] [Sub E] [SMul ℝ E]
+@[simp] theorem residual_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
     (f : ℝ → E → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
     m.residual f t₀ h Y n =
       (∑ j : Fin (k + 1), m.α j • Y (n + j)) -
@@ -79,21 +115,33 @@ noncomputable def residual {E : Type*} [AddCommMonoid E] [Sub E] [SMul ℝ E]
   rw [residual]
   simp only [meshNode_const]
 
+/-- Evaluating `m.rho` weights each state coefficient by the corresponding power of `x`. -/
+theorem rho_eval (x : ℝ) : m.rho.eval x = ∑ j, m.α j * x ^ (j : ℕ) := by
+  simp only [rho_eq_sum_monomial, eval_finsetSum, eval_monomial]
+
+/-- Evaluating `m.sigma` weights each field coefficient by the corresponding power of `x`. -/
+theorem sigma_eval (x : ℝ) : m.sigma.eval x = ∑ j, m.β j * x ^ (j : ℕ) := by
+  simp only [sigma_eq_sum_monomial, eval_finsetSum, eval_monomial]
+
+/-- The derivative of `m.rho` at `x` is the sum of the differentiated monomials at `x`. -/
+theorem derivative_rho_eval (x : ℝ) :
+    (derivative m.rho).eval x =
+      ∑ j : Fin (k + 1), (m.α j * ((j : ℕ) : ℝ)) * x ^ ((j : ℕ) - 1) := by
+  simp only [rho_eq_sum_monomial, derivative_sum, eval_finsetSum, derivative_monomial,
+    eval_monomial]
+
 /-- The value of `m.rho` at `1` is the sum of the state coefficients. -/
-theorem rho_eval_one : m.rho.eval 1 = ∑ j, m.α j := by
-  rw [rho, eval_finsetSum]
-  simp only [eval_monomial, one_pow, mul_one]
+@[simp] theorem rho_eval_one : m.rho.eval 1 = ∑ j, m.α j := by
+  simp only [rho_eval, one_pow, mul_one]
 
 /-- The value of `m.sigma` at `1` is the sum of the field coefficients. -/
-theorem sigma_eval_one : m.sigma.eval 1 = ∑ j, m.β j := by
-  rw [sigma, eval_finsetSum]
-  simp only [eval_monomial, one_pow, mul_one]
+@[simp] theorem sigma_eval_one : m.sigma.eval 1 = ∑ j, m.β j := by
+  simp only [sigma_eval, one_pow, mul_one]
 
 /-- At `1`, the derivative of `m.rho` is the index-weighted sum of the state coefficients. -/
-theorem derivative_rho_eval_one :
+@[simp] theorem derivative_rho_eval_one :
     (derivative m.rho).eval 1 = ∑ j : Fin (k + 1), ((j : ℕ) : ℝ) * m.α j := by
-  rw [rho, derivative_sum, eval_finsetSum]
-  simp only [derivative_monomial, eval_monomial, one_pow, mul_one]
+  simp only [derivative_rho_eval, one_pow, mul_one]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm (m.α j) ((j : ℕ) : ℝ)
 
 -- Forward Euler uses the old field value, not the new one.
@@ -103,7 +151,7 @@ example {E : Type*} [AddCommGroup E] [Module ℝ E] :
         m.residual f t₀ h Y n = Y (n + 1) - Y n - h • f (t₀ + (n : ℝ) * h) (Y n) := by
   refine ⟨⟨fun j ↦ if j = 0 then -1 else 1, fun j ↦ if j = 0 then 1 else 0⟩, ?_, ?_, ?_⟩
   · have hlast : Fin.last 1 ≠ 0 := by decide
-    simp only [IsExplicit_iff, ite_eq_right hlast]
+    simp only [isExplicit_iff, ite_eq_right hlast]
   · simp only [sigma_eval_one, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   · intro f t₀ h Y n
     have hone : (1 : Fin 2) ≠ 0 := by decide
