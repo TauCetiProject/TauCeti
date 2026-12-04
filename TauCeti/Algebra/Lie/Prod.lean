@@ -326,7 +326,7 @@ theorem mem_range_prod_iff_exists_mem_ker {R D L₁ L₂ : Type*} [CommRing R] [
     exact (map_sub g y x).trans (congrArg (· - g x) hb)
   · rintro ⟨k, hk⟩
     refine ⟨k + x, ?_⟩
-    rw [LieHom.prod_apply, map_add, map_add, f.mem_ker.mp k.property, zero_add, hk, sub_add_cancel]
+    simp [f.mem_ker.mp k.property, hk]
 
 /-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
 and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
