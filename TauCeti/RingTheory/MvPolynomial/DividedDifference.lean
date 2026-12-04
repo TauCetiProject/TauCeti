@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Prime
+public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Data.Fin.VecNotation
@@ -22,7 +23,8 @@ import Mathlib.Tactic.Ring
 `MvPolynomial.firstDividedDifference` sends `Q(u,v)` to the polynomial
 `D_Q(u,u',v) = (Q(u',v) - Q(u,v))/(u' - u)`. It is defined monomial by monomial, without
 inverting a variable difference or assuming a domain. The exact-quotient identity remains
-valid after arbitrary specialization, including at `u = u'`.
+valid after arbitrary specialization, including at `u = u'`. For nonnegative variable
+weights, taking the divided difference lowers the weight bound by the weight of `u`.
 
 This is the polynomial appearing in the braid defect for quiver Hecke algebras, with the
 conventions of R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2.
@@ -133,6 +135,32 @@ theorem firstDividedDifference_mul (Q T : MvPolynomial (Fin 2) R) :
       simp [monomial_mul_monomial, firstDividedDifference_monomial, rename_eq_aeval,
         aeval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two, hsum, pow_add]
       ring
+
+/-- Dividing a first-variable difference lowers its weight bound by the weight of that
+variable. The two copies of the first variable have the same weight; zero weights and
+arbitrary commutative coefficient semirings are allowed. -/
+theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
+    {Q : MvPolynomial (Fin 2) R}
+    (hQ : Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, v] (n + u)) :
+    firstDividedDifference Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, u, v] n := by
+  classical
+  rw [Q.as_sum, map_sum]
+  apply Submodule.sum_mem
+  intro m hm
+  have hm' : m 0 * u + m 1 * v ≤ n + u := by
+    simpa [Finsupp.weight_eq_sum, Fin.sum_univ_two] using
+      TauCeti.MvPolynomial.mem_weightFiltration_iff.mp hQ m hm
+  rw [firstDividedDifference_monomial, Finset.mul_sum]
+  apply Submodule.sum_mem
+  intro a ha
+  rw [← mul_assoc, C_mul_X_pow_eq_monomial, ← monomial_add_single,
+    ← monomial_add_single]
+  simp only [TauCeti.MvPolynomial.monomial_mem_weightFiltration_iff, map_add,
+    Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, smul_eq_mul]
+  have ha' := Finset.mem_range.mp ha
+  have he : m 0 - 1 - a + a + 1 = m 0 := by omega
+  exact Or.inl (by nlinarith)
 
 section CommRing
 
