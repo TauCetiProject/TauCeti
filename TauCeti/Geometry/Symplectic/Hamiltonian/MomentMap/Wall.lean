@@ -216,16 +216,11 @@ private theorem affineSpan_image_toContinuousLinearMap_ne_top
   rcases isEmpty_or_nonempty M with hM | hM
   · rw [range_eq_empty, AffineSubspace.span_empty] at hs
     exact not_lt_bot hs
-  -- Reading a continuous covector as a linear one maps `T '' s` back onto `s`, so `s` would span
-  -- all of `𝔤^*`, which is the span of `μ(M)`.
-  -- `g` forgets continuity; both `g` and its composite with `T` are the identity on the underlying
-  -- linear maps, by definition of `LinearMap.toContinuousLinearMap`.
-  let g : StrongDual ℝ E →ₗ[ℝ] Module.Dual ℝ (GroupLieAlgebra I G) :=
-    { toFun := fun φ ↦ (φ : E →ₗ[ℝ] ℝ), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-  have hmap := AffineMap.span_eq_top_of_surjective g.toAffineMap
-    (fun ν ↦ ⟨LinearMap.toContinuousLinearMap ν, rfl⟩) htop
-  rw [image_image] at hmap
-  exact hs.ne ((image_id s ▸ hmap).trans (h.affineSpan_range_eq_top_of_faithfulSMul hσ).symm)
+  -- `LinearMap.toContinuousLinearMap` is a linear equivalence, so `s` would span all of `𝔤^*`,
+  -- which is the span of `μ(M)`.
+  have hspan := (AffineEquiv.span_eq_top_iff
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toAffineEquiv).2 htop
+  exact hs.ne (hspan.trans (h.affineSpan_range_eq_top_of_faithfulSMul hσ).symm)
 
 /-- **The critical values of an effective torus moment map are null.** Let a compact connected
 commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless
@@ -241,11 +236,8 @@ theorem addHaar_image_setOf_isotropy_ne_bot [MeasurableSpace (StrongDual ℝ E)]
     ν ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ''
       {x | (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥}) = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- `T` is `LinearMap.toContinuousLinearMap` with domain `𝔤^*`, whose module structure is not
-  -- syntactically that of `E →ₗ[ℝ] ℝ`; its laws hold by definition.
   let T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
-    { toFun := fun ν ↦ LinearMap.toContinuousLinearMap ν, map_add' := fun _ _ ↦ rfl,
-      map_smul' := fun _ _ ↦ rfl }
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
   -- Each wall `conv s` is carried into the proper affine subspace spanned by `T '' s`.
   set S := {s | s ⊆ μ '' MulAction.fixedPoints G M ∧ affineSpan ℝ s < affineSpan ℝ (range μ)}
   have hS : S.Countable :=
