@@ -37,12 +37,14 @@ oriented area is negative in some direction `ξ`
 a `J`-holomorphic disc with first jet `ξ` exists
 (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt`). Such a disc has zero
 charge `-1` (`TauCeti.exists_zeroCharge_eq_neg_one`). Contrapositively, if every
-`J`-holomorphic disc through `0` meeting `Z` in a compact set has nonnegative zero charge, as the
-integers of a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) do, then
+`J`-holomorphic disc through `0` meeting `Z` in a compact set has nonnegative zero charge, then
 `ker L` is stable under `i`: it is a complex hyperplane
-(`TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`). This is the first-order part of
-the regularity of the support of a positive cohomology assignment where it is cut out by a `C¹`
-submersion to `ℂ`, in Taubes's reconstruction of pseudoholomorphic curves from such assignments.
+(`TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`). The integers of a positive
+cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) are abstract charges, not zero
+charges of `f`; this result applies to such an assignment once its integers near a piece of its
+support cut out by a `C¹` submersion `f` to `ℂ` are identified with positive multiples of the zero
+charges of `f`. It is then the first-order part of the regularity of that support, in Taubes's
+reconstruction of pseudoholomorphic curves from such assignments.
 
 The orientation matters: replacing `f` by its conjugate `conj ∘ f` keeps the zero set but flips
 the sign of every transverse zero charge. For instance, if `L` is complex linear, every transverse
@@ -152,9 +154,9 @@ variable [FiniteDimensional ℂ F] {J : F → F →L[ℝ] F} {f : C(F, ℂ)} {L 
 
 /-- **A pseudoholomorphic disc of zero charge `-1`.** Let `J` be of class `C²` near `0` with
 `J(0) v = i v`, and let `f` vanish at `0` with real derivative `L` there, onto `ℂ`. If the kernel
-of `L`, the tangent plane of `f⁻¹(0)` at `0`, is not a complex subspace, there is a disc `u` through
-`0` solving `∂ₛu + J(u) ∂ₜu = 0` such that, for some radius `r`, the disc `σ(z) = u (r z)` meets
-`f⁻¹(0)` only at its centre and has zero charge `-1`. -/
+of `L` (the tangent space of `f⁻¹(0)` at `0` when `f` is `C¹` near `0`) is not a complex subspace,
+there is a disc `u` through `0` solving `∂ₛu + J(u) ∂ₜu = 0` such that, for some radius `r`, the
+disc `σ(z) = u (r z)` meets `f⁻¹(0)` only at its centre and has zero charge `-1`. -/
 theorem exists_zeroCharge_eq_neg_one (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hf : HasFDerivAt f L 0) (hf0 : f 0 = 0) (hL : Surjective L) {k : F} (hk : L k = 0)
     (hIk : L (I • k) ≠ 0) :
@@ -188,7 +190,8 @@ theorem exists_zeroCharge_eq_neg_one (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J
 with `J(0) v = i v`, and let `f` vanish at `0` with real derivative `L` there, onto `ℂ`. Suppose
 every disc `σ(z) = u (r z)`, for `u` solving `∂ₛu + J(u) ∂ₜu = 0` on a ball about `0` with
 `u(0) = 0` and `r` smaller than its radius, which meets `f⁻¹(0)` in a compact set, has nonnegative
-zero charge. Then the kernel of `L`, the tangent plane of `f⁻¹(0)` at `0`, is stable under `i`. -/
+zero charge. Then the kernel of `L` (the tangent space of `f⁻¹(0)` at `0` when `f` is `C¹` near
+`0`) is stable under `i`. -/
 theorem apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg (hJ : ContDiffAt ℝ 2 J 0)
     (hJ0 : ∀ v, J 0 v = I • v) (hf : HasFDerivAt f L 0) (hf0 : f 0 = 0) (hL : Surjective L)
     (hpos : ∀ ε > 0, ∀ u : ℂ → F, ContDiffOn ℝ 1 u (ball 0 ε) → u 0 = 0 →
