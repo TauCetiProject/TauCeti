@@ -102,11 +102,7 @@ theorem isContinuous_iff_cofinalValue_of_isAdic {x : A} (hx : IsAdic (Ideal.span
     (hx.isTopologicallyNilpotent_of_mem (Ideal.mem_span_singleton_self x)), fun hcof ↦ ?_⟩
   rw [isContinuous_iff_of_isAdic_span_singleton hx]
   intro b hb
-  obtain ⟨n, hn⟩ :=
-    cofinalValue_iff.mp hcof (v.restrict b) (by simpa using pos_iff_ne_zero.mpr hb)
-  have hlt : v x ^ n < v b := by
-    simpa only [map_pow, embedding_restrict] using
-      MonoidWithZeroHom.ValueGroup₀.embedding_strictMono hn
+  obtain ⟨n, hlt⟩ := hcof.exists_pow_lt hb
   exact ⟨n, fun c ↦ by
     simpa [map_mul, map_pow] using (mul_le_of_le_one_right' (hle c)).trans_lt hlt⟩
 
