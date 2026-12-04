@@ -25,7 +25,9 @@ of `(2/3)(exp(|x|/d) − 1)`, strictly at the second one. This gives DLMF 11.4.1
 `𝐇_ν(z) = 2 (z/2)^{ν+1} (√π Γ(ν + 3/2))⁻¹ (1 + ϑ)`, `|ϑ| < (2/3)(exp(|z|²/(4d)) − 1)`,
 
 for `z ≠ 0`. The printed DLMF bound `(2/3) exp(¼|z|²/|ν₀ + 3/2| − 1)` subtracts the `1` inside the
-exponential; it fails, for instance, at `ν = 1000`, `z = iy`, `y²/4 = |ν + 3/2|`.
+exponential; it fails, for instance, at `ν = 1000`, `d = ν + 3/2`, `z = iy` with
+`y²/4 = ν + 3/2`, where the printed bound is `2/3` and `ϑ = 1.0294…` (the corrected bound is
+`(2/3)(e − 1) = 1.1455…`).
 
 On other sheets (DLMF 11.4.16–11.4.17): the entire factor is even in `z`, so
 `𝐇_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐇_ν(z)` and `𝐋_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐋_ν(z)` for `m ∈ ℤ`,
@@ -58,23 +60,6 @@ open scoped Real Nat
 
 namespace Complex
 
-/-- The rising factorial `(3/2)ₙ₊₁` is at least `(3/2) (n + 1)!` in modulus. -/
-private theorem three_halves_mul_factorial_le_norm_ascPochhammer_eval (n : ℕ) :
-    3 / 2 * ((n + 1)! : ℝ) ≤ ‖(ascPochhammer ℂ (n + 1)).eval (3 / 2 : ℂ)‖ := by
-  induction n with
-  | zero => norm_num [ascPochhammer_succ_eval]
-  | succ n ih =>
-    rw [ascPochhammer_succ_eval (n + 1), norm_mul, Nat.factorial_succ, Nat.cast_mul]
-    have he : ‖(3 / 2 : ℂ) + ((n + 1 : ℕ) : ℂ)‖ = 3 / 2 + (n + 1 : ℝ) := by
-      rw [show (3 / 2 : ℂ) + ((n + 1 : ℕ) : ℂ) = ((3 / 2 + (n + 1 : ℝ) : ℝ) : ℂ) by push_cast; ring]
-      exact Complex.norm_of_nonneg (by positivity)
-    rw [he]
-    calc 3 / 2 * (((n + 1 + 1 : ℕ) : ℝ) * ((n + 1)! : ℝ))
-        ≤ 3 / 2 * ((n + 1)! : ℝ) * (3 / 2 + (n + 1 : ℝ)) := by
-          push_cast
-          nlinarith [Nat.cast_nonneg (α := ℝ) (n + 1)!]
-      _ ≤ _ := mul_le_mul_of_nonneg_right ih (by positivity)
-
 /-- The normalized Struve series: for `ν + 3/2 ∉ {0, −1, …}`,
 `Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x) = ∑ₖ xᵏ / ((3/2)ₖ (ν + 3/2)ₖ)`. -/
 private theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun {ν : ℂ}
@@ -104,7 +89,8 @@ private theorem norm_struve_term_le {ν x : ℂ} {d : ℝ} (hd : 0 < d)
   rw [norm_div, norm_pow, norm_mul]
   calc _ ≤ ‖x‖ ^ (n + 1) / (3 / 2 * ((n + 1)! : ℝ) * d ^ (n + 1)) :=
         div_le_div_of_nonneg_left (by positivity) (by positivity) (mul_le_mul
-          (three_halves_mul_factorial_le_norm_ascPochhammer_eval n)
+          (by simpa using
+            (TauCeti.mul_factorial_le_norm_ascPochhammer_eval (a := 3 / 2) (by norm_num) n))
           (TauCeti.pow_le_norm_ascPochhammer_eval hd.le fun k _ => hdν k) (by positivity)
           (norm_nonneg _))
     _ = _ := by
