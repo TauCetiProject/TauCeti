@@ -39,10 +39,9 @@ def subring : DeltaRing p S where
   delta_zero := Subtype.ext delta_zero
   delta_one := Subtype.ext delta_one
   delta_add x y := Subtype.ext <| by
-    change delta p ((x : A) + y) = delta p (x : A) + delta p (y : A) +
-      S.subtype (addCorrection p x y)
-    rw [map_addCorrection]
-    exact delta_add _ _
+    have h := map_addCorrection (p := p) S.subtype x y
+    rw [Subring.coe_subtype] at h
+    simpa [h] using delta_add (p := p) (x : A) (y : A)
   delta_mul x y := Subtype.ext (by simp [delta_mul])
 
 /-- `δ` on a `δ`-stable subring is the restriction of `δ` on the ambient ring. -/
