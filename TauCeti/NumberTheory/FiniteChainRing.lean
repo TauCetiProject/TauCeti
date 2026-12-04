@@ -32,8 +32,8 @@ def epsilon (n i j : ℕ) : ℕ :=
   if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0
 
 /-- Evaluates the exponent indicator in terms of floor and ceiling division.
-Deliberately not `@[simp]`: unfolding `epsilon` would preempt the bounded simp equations. -/
-theorem epsilon_apply (n i j : ℕ) :
+The low simp priority lets the bounded equations take precedence. -/
+@[simp low] theorem epsilon_apply (n i j : ℕ) :
     epsilon n i j = if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0 := by
   rw [epsilon]
 
