@@ -10,6 +10,9 @@ public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.Algebra.Ring.Idempotent
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Algebra maps into and out of products
@@ -41,6 +44,8 @@ an `R`-linear equivalence `R ≃ A × B`.
   projection returns `φ`.
 * `AlgHom.prodFirst_surjective_iff`: it is surjective exactly when `φ` is.
 * `AlgHom.coe_prodMap`, `AlgHom.prodMap_apply`: `f.prodMap g` acts as `Prod.map f g`.
+* `AlgHom.prodEquivIdempotent`: `R`-algebra maps `R × R →ₐ[R] A` are the idempotents of `A`, via
+  `φ ↦ φ (1, 0)`.
 * `RingHom.exists_eq_comp_fst_or_snd`: a ring homomorphism out of `E₁ × E₂` factors through a
   projection.
 * `RingHom.comp_fst_ne_comp_snd`, `RingHom.disjoint_image_comp_fst_image_comp_snd`,
@@ -124,6 +129,55 @@ theorem prodMap_apply {D : Type*} [Semiring D] [Algebra F D] (f : A →ₐ[F] B)
   (rfl)
 
 end Semiring
+
+section Idempotent
+
+variable {R : Type*} [CommSemiring R] (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **Algebra maps out of `R × R` are idempotents.** An `R`-algebra map `R × R →ₐ[R] A` is
+determined by the idempotent image `e` of `(1, 0)`, and an idempotent `e` gives the algebra map
+`(a, b) ↦ a e + b (1 - e)`. -/
+noncomputable def prodEquivIdempotent : (R × R →ₐ[R] A) ≃ {e : A // IsIdempotentElem e} where
+  toFun f := ⟨f (1, 0), by rw [IsIdempotentElem, ← map_mul, Prod.mk_mul_mk, mul_one, mul_zero]⟩
+  invFun e :=
+    { toFun p := algebraMap R A p.1 * e + algebraMap R A p.2 * (1 - e)
+      map_one' := by simp
+      map_mul' p q := by
+        simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
+        linear_combination (algebraMap R A p.1 - algebraMap R A p.2) *
+          (algebraMap R A q.2 - algebraMap R A q.1) * e.property.eq
+      map_zero' := by simp
+      map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, map_add]; ring
+      commutes' r := by
+        simp only [Prod.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        rw [← mul_add, add_sub_cancel, mul_one] }
+  left_inv f := by
+    ext ⟨a, b⟩
+    have hp : ((a, b) : R × R) =
+        algebraMap R (R × R) a * (1, 0) + algebraMap R (R × R) b * (0, 1) := by
+      ext <;> simp
+    have h01 : f (0, 1) = 1 - f (1, 0) := by
+      rw [eq_sub_iff_add_eq, ← map_add, ← map_one f]
+      congr 1
+      ext <;> simp
+    -- The round trip evaluates by the definition of the inverse map.
+    change algebraMap R A a * f (1, 0) + algebraMap R A b * (1 - f (1, 0)) = f (a, b)
+    rw [hp, map_add, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, h01]
+  right_inv e := by ext; simp
+
+/-- `AlgHom.prodEquivIdempotent` sends an algebra map to the image of `(1, 0)`. -/
+@[simp]
+theorem prodEquivIdempotent_apply_coe (f : R × R →ₐ[R] A) :
+    (prodEquivIdempotent A f : A) = f (1, 0) :=
+  (rfl)
+
+/-- The algebra map attached to an idempotent `e` sends `(a, b)` to `a e + b (1 - e)`. -/
+@[simp]
+theorem prodEquivIdempotent_symm_apply_apply (e : {e : A // IsIdempotentElem e}) (p : R × R) :
+    (prodEquivIdempotent A).symm e p = algebraMap R A p.1 * e + algebraMap R A p.2 * (1 - e) :=
+  (rfl)
+
+end Idempotent
 
 end AlgHom
 

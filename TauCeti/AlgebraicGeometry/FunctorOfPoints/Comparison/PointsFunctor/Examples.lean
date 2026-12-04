@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
-public import TauCeti.Algebra.Algebra.Prod.Idempotent
+public import TauCeti.Algebra.Algebra.Prod
 public import TauCeti.Algebra.MvPolynomial.Lift
 import Mathlib.Data.Set.Card
 
@@ -107,6 +107,19 @@ noncomputable def affineSpaceAsOverIsoAlgSpec :
       (AffineSpace.SpecIso_inv_over (n := σ) (CommRingCat.of R))).symm.trans
         ((AffineSpace.SpecIso σ (CommRingCat.of R)).hom_inv_id_assoc _))
 
+/-- The underlying scheme isomorphism of `affineSpaceAsOverIsoAlgSpec` is `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_hom_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).hom.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).hom :=
+  (rfl)
+
+/-- The underlying scheme morphism of the inverse of `affineSpaceAsOverIsoAlgSpec` is the inverse
+of `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_inv_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).inv.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).inv :=
+  (rfl)
+
 variable {R σ}
 
 /-- **Points of affine space.** The `A`-valued points `Spec A ⟶ 𝔸(σ; Spec R)` of `𝔸(σ; Spec R)`
@@ -198,6 +211,21 @@ noncomputable def specCoprodSpecOverIsoAlgSpec :
   let e : Spec (CommRingCat.of R) ⨿ Spec (CommRingCat.of R) ≅ Spec (CommRingCat.of (R × R)) :=
     asIso (coprodSpec R R)
   Over.isoMk e w
+
+variable (R) in
+/-- The underlying scheme morphism of `specCoprodSpecOverIsoAlgSpec` is Mathlib's `coprodSpec`. -/
+@[simp]
+theorem specCoprodSpecOverIsoAlgSpec_hom_left :
+    (specCoprodSpecOverIsoAlgSpec R).hom.left = coprodSpec R R :=
+  (rfl)
+
+variable (R) in
+/-- The underlying scheme morphism of the inverse of `specCoprodSpecOverIsoAlgSpec` is the inverse
+of `coprodSpec`. -/
+@[simp]
+theorem specCoprodSpecOverIsoAlgSpec_inv_left :
+    (specCoprodSpecOverIsoAlgSpec R).inv.left = inv (coprodSpec R R) :=
+  (rfl)
 
 /-- **Points of `Spec R ⊔ Spec R`.** The `A`-valued points of `Spec R ⊔ Spec R` over `Spec R`
 (see `pointsFunctor_obj_obj`) are the idempotents of `A`, not the two-element set: a point
