@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Perfectoid.Integral.PowerTorsion
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 public import TauCeti.RingTheory.Prismatic.Prism
-public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.WittVector.Complete
 
@@ -21,8 +19,9 @@ For a perfect ring `k` of characteristic `p`, the `δ`-structure on `W(k)` whose
 the Witt vector Frobenius (`TauCeti.instDeltaRingWittVector`) has `(δ x)₀ = x₁`
 (`TauCeti.coeff_zero_delta_wittVector`), so an element of `W(k)` is distinguished as an element of
 a `δ`-ring (`δ x` a unit) exactly when its first Witt coordinate is a unit
-(`TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`), the notion
-`WittVector.IsDistinguished` used for Fontaine's map.
+(`TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`, both in
+`TauCeti.RingTheory.DeltaRing.WittVector`), the notion `WittVector.IsDistinguished` used for
+Fontaine's map.
 
 For an integral perfectoid ring `A` in which `p` is not a unit, with tilt `A♭`, the pair
 `(A_inf(A), ker θ) = (W(A♭), ker θ)` is a prism (Bhatt and Scholze, Theorem 3.10 and
@@ -46,10 +45,6 @@ killed by `p`
 
 ## Main results
 
-* `TauCeti.coeff_zero_delta_wittVector`: `(δ x)₀ = x₁` in `W(k)` (in
-  `TauCeti.RingTheory.DeltaRing.WittVector`).
-* `TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`: the two notions of
-  distinguished Witt vectors agree.
 * `TauCeti.Prism.ainf_ideal`, `TauCeti.Prism.isOrientable_ainf`, `TauCeti.Prism.isBounded_ainf`:
   the ideal is `ker θ`, and the prism is orientable and bounded.
 
@@ -57,7 +52,6 @@ killed by `p`
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Theorem 3.10 and Lemma 4.8.
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Remark 3.11.
 -/
 
 public section
@@ -67,20 +61,6 @@ noncomputable section
 namespace TauCeti
 
 open DeltaRing
-
-section WittVector
-
-variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-
-/-- **The two notions of distinguished Witt vectors agree.** For a perfect ring `k` of
-characteristic `p`, `x ∈ W(k)` has `δ x` a unit exactly when its first Witt coordinate is a unit,
-since `(δ x)₀ = x₁` and a Witt vector is a unit exactly when its zeroth coordinate is. -/
-theorem DeltaRing.isDistinguished_iff_isDistinguished_wittVector (x : WittVector p k) :
-    IsDistinguished p x ↔ x.IsDistinguished := by
-  rw [isDistinguished_iff, WittVector.isUnit_iff_isUnit_coeff_zero, coeff_zero_delta_wittVector,
-    WittVector.isDistinguished_iff]
-
-end WittVector
 
 namespace Prism
 
