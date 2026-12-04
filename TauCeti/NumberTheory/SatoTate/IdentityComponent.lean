@@ -25,7 +25,10 @@ probabilities of `G` as such averages. This file sets up `G⁰`, the component g
 The identity component `TauCeti.SatoTate.identityComponent G` is the connected component of `1`
 in `G`. It is a closed, connected, normal subgroup, and even a characteristic one
 (`ClosedSubgroup.instCharacteristicConnectedComponentOfOne`); its cosets are the connected
-components of `G`. Since `G` is a Lie group by the closed-subgroup theorem, `G⁰` is open
+components of `G` (`Subgroup.smul_connectedComponentOfOne`), and `G` is connected exactly when the
+component group is trivial
+(`Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`). Since `G` is a Lie
+group by the closed-subgroup theorem, `G⁰` is open
 (`ClosedSubgroup.isOpen_connectedComponentOfOne`), so by compactness the component group
 `TauCeti.SatoTate.componentGroup G = G / G⁰` is finite
 (`ClosedSubgroup.instFiniteQuotientConnectedComponentOfOne`). Its order
@@ -41,9 +44,6 @@ of the normalized Haar measure of `G`, pulled back to `G⁰`.
 
 ## Main results
 
-* `TauCeti.SatoTate.smul_identityComponent`: the coset `g G⁰` is the connected component of `g`.
-* `TauCeti.SatoTate.connectedSpace_iff_subsingleton_componentGroup`: `G` is connected exactly when
-  its component group is trivial.
 * `TauCeti.SatoTate.numComponents_pos`, `TauCeti.SatoTate.numComponents_eq_index`: the number of
   components is positive and is the index of `G⁰`.
 * `TauCeti.SatoTate.numComponents_eq_one_iff`: `G` is connected exactly when it has one component.
@@ -87,16 +87,6 @@ def numComponents : ℕ :=
 theorem numComponents_def : numComponents G = Nat.card (componentGroup G) := by
   rw [numComponents]
 
-/-- The coset `g G⁰` is the connected component of `g` in `G`. -/
-theorem smul_identityComponent (g : G.toSubgroup) :
-    g • (identityComponent G : Set G.toSubgroup) = connectedComponent g :=
-  Subgroup.smul_connectedComponentOfOne g
-
-/-- A closed subgroup of `U(d)` is connected exactly when its component group is trivial. -/
-theorem connectedSpace_iff_subsingleton_componentGroup :
-    ConnectedSpace G.toSubgroup ↔ Subsingleton (componentGroup G) :=
-  Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne
-
 /-- The number of components is the index of the identity component. -/
 theorem numComponents_eq_index : numComponents G = (identityComponent G).index := by
   rw [numComponents_def, Subgroup.index_eq_card]
@@ -107,17 +97,15 @@ theorem numComponents_pos : 0 < numComponents G :=
 
 /-- A closed subgroup of `U(d)` has exactly one component exactly when it is connected. -/
 theorem numComponents_eq_one_iff : numComponents G = 1 ↔ ConnectedSpace G.toSubgroup := by
-  rw [connectedSpace_iff_subsingleton_componentGroup, numComponents_def, Nat.card_eq_one_iff_unique]
+  rw [Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne, numComponents_def,
+    Nat.card_eq_one_iff_unique]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, inferInstance⟩⟩
-
-/-- A finite closed subgroup of `U(d)` has trivial identity component. -/
-theorem identityComponent_eq_bot [Finite G.toSubgroup] : identityComponent G = ⊥ :=
-  Subgroup.connectedComponentOfOne_eq_bot
 
 /-- A finite closed subgroup of `U(d)` has as many components as elements. -/
 theorem numComponents_eq_natCard [Finite G.toSubgroup] :
     numComponents G = Nat.card G.toSubgroup := by
-  rw [numComponents_eq_index, identityComponent_eq_bot, Subgroup.index_bot]
+  rw [numComponents_eq_index, identityComponent, Subgroup.connectedComponentOfOne_eq_bot,
+    Subgroup.index_bot]
 
 /-- `USp(2) = SU(2)` is connected: it has a single component. -/
 @[simp]
