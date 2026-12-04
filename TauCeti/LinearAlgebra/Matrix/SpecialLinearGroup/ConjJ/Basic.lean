@@ -33,6 +33,13 @@ def conjJ (γ : SL(2, R)) : SL(2, R) :=
 @[simp] theorem coe_conjJ (γ : SL(2, R)) :
     (conjJ γ : Matrix (Fin 2) (Fin 2) R) = !![γ 0 0, -γ 0 1; -γ 1 0, γ 1 1] := (rfl)
 
+/-- `conjJ γ` is the matrix product `diag(-1, 1) * γ * diag(-1, 1)`. -/
+theorem coe_conjJ_eq_mul (γ : SL(2, R)) :
+    (conjJ γ : Matrix (Fin 2) (Fin 2) R) =
+      !![-1, 0; 0, 1] * (γ : Matrix (Fin 2) (Fin 2) R) * !![-1, 0; 0, 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, vecMul, dotProduct]
+
 /-- Coordinate conjugation preserves the identity. -/
 @[simp] theorem conjJ_one : conjJ (1 : SL(2, R)) = 1 := by
   ext i j
