@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
 public import TauCeti.RepresentationTheory.Compact.Haar
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.Integral
 
@@ -45,10 +44,21 @@ def ideleClassHaar (ν : Measure ℝ≥0ˣ) : Measure (IdeleClassGroup (𝓞 K) 
   ((haarProb (normOne K)).prod ν).map
     (normOneProdEquiv (Classical.arbitrary (InfinitePlace K))).symm
 
+variable (K) in
+/-- The defining pushforward of the product measure by the chosen norm splitting. -/
+theorem ideleClassHaar_def (ν : Measure ℝ≥0ˣ) :
+    ideleClassHaar K ν = ((haarProb (normOne K)).prod ν).map
+      (normOneProdEquiv (Classical.arbitrary (InfinitePlace K))).symm := by
+  rw [ideleClassHaar]
+
 /-- Changing the infinite place translates the compact coordinate in each fibre and so does
 not change the product measure on idele classes. -/
-theorem ideleClassHaar_eq_map_prod (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : InfinitePlace K) :
+theorem _root_.MeasureTheory.Measure.ideleClassHaar_eq_map_prod (ν : Measure ℝ≥0ˣ)
+    (w : InfinitePlace K) :
     ideleClassHaar K ν = ((haarProb (normOne K)).prod ν).map (normOneProdEquiv w).symm := by
+  by_cases hν : ¬ SFinite ν
+  · simp [ideleClassHaar_def, Measure.prod_eq_zero_of_not_sfinite hν]
+  have : SFinite ν := not_not.mp hν
   let v : InfinitePlace K := Classical.arbitrary _
   let a (t : ℝ≥0ˣ) : normOne K :=
     ⟨ideleClassNormSection K v t * (ideleClassNormSection K w t)⁻¹, mem_normOne_iff.mpr (by simp)⟩
@@ -72,40 +82,43 @@ theorem ideleClassHaar_eq_map_prod (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : In
     let z := ideleClassNormSection K w p.2
     exact ((mul_assoc x (y * z⁻¹) z).trans (congrArg (x * ·) (inv_mul_cancel_right y z))).symm
   have hm : Measurable (normOneProdEquiv w).symm := (normOneProdEquiv w).symm.continuous.measurable
-  rw [ideleClassHaar, hcomp, ← map_map hm hshift.measurable, hshift.map_eq]
+  rw [ideleClassHaar_def, hcomp, ← map_map hm hshift.measurable, hshift.map_eq]
 
 /-- A Haar measure in the norm coordinate gives a Haar measure on the idele class group. -/
-instance isHaarMeasure_ideleClassHaar (ν : Measure ℝ≥0ˣ) [ν.IsHaarMeasure] :
+instance _root_.MeasureTheory.Measure.isHaarMeasure_ideleClassHaar (ν : Measure ℝ≥0ˣ)
+    [ν.IsHaarMeasure] :
     (ideleClassHaar K ν).IsHaarMeasure := by
-  rw [ideleClassHaar_eq_map_prod ν (Classical.arbitrary (InfinitePlace K))]
+  rw [ideleClassHaar_def]
   exact ContinuousMulEquiv.isHaarMeasure_map _ _
 
 /-- The norm splitting sends the normalized class-group measure to the product of the
 compact probability measure and the measure on the norm coordinate. -/
-theorem measurePreserving_normOneProdEquiv (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : InfinitePlace K) :
+theorem _root_.MeasureTheory.Measure.measurePreserving_normOneProdEquiv (ν : Measure ℝ≥0ˣ)
+    (w : InfinitePlace K) :
     MeasurePreserving (normOneProdEquiv w) (ideleClassHaar K ν)
       ((haarProb (normOne K)).prod ν) := by
   have hm : Measurable (normOneProdEquiv w) := (normOneProdEquiv w).continuous.measurable
   have hm' : Measurable (normOneProdEquiv w).symm := (normOneProdEquiv w).symm.continuous.measurable
-  exact ⟨hm, by rw [ideleClassHaar_eq_map_prod ν w, map_map hm hm',
+  exact ⟨hm, by rw [ν.ideleClassHaar_eq_map_prod w, map_map hm hm',
     ContinuousMulEquiv.self_comp_symm, map_id]⟩
 
 /-- With probability normalization on the compact factor, the norm has pushforward `ν`. -/
-theorem measurePreserving_ideleClassNorm (ν : Measure ℝ≥0ˣ) [SFinite ν] :
+theorem _root_.MeasureTheory.Measure.measurePreserving_ideleClassNorm (ν : Measure ℝ≥0ˣ)
+    [SFinite ν] :
     MeasurePreserving (ideleClassNorm (K := K)) (ideleClassHaar K ν) ν := by
   obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
   simpa only [Function.comp_def, normOneProdEquiv_snd] using
-    measurePreserving_snd.comp (measurePreserving_normOneProdEquiv ν w)
+    measurePreserving_snd.comp (ν.measurePreserving_normOneProdEquiv w)
 
 /-- An integrable function of the idele class is integrated by first averaging on each norm
 fibre and then integrating in the norm coordinate. -/
-theorem integral_ideleClassHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : InfinitePlace K)
+theorem _root_.MeasureTheory.Measure.integral_ideleClassHaar {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : InfinitePlace K)
     {f : IdeleClassGroup (𝓞 K) K → E} (hf : Integrable f (ideleClassHaar K ν)) :
     ∫ c, f c ∂ideleClassHaar K ν =
       ∫ t, ∫ u : normOne K, f (u * ideleClassNormSection K w t) ∂haarProb (normOne K) ∂ν := by
   let e := (normOneProdEquiv w).toHomeomorph.toMeasurableEquiv
-  have h := (measurePreserving_normOneProdEquiv ν w).symm e
+  have h := (ν.measurePreserving_normOneProdEquiv w).symm e
   have he (p : normOne K × ℝ≥0ˣ) : e.symm p = p.1 * ideleClassNormSection K w p.2 :=
     normOneProdEquiv_symm_apply w p
   rw [← h.integral_comp e.symm.measurableEmbedding]
@@ -115,7 +128,8 @@ theorem integral_ideleClassHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 /-- A unitary character nontrivial on the compact norm-one group cancels the constant part of
 an average over any coset of that group. Thus a bound on the deviation of `f` from a constant on
 that fibre is also a bound on its character-weighted average. -/
-theorem norm_integral_normOne_mul_le_of_bound (χ : IdeleClassGroup (𝓞 K) K →ₜ* Circle)
+theorem _root_.ContinuousMonoidHom.norm_integral_normOne_mul_le_of_bound
+    (χ : IdeleClassGroup (𝓞 K) K →ₜ* Circle)
     (hχ : ∃ v : normOne K, χ v ≠ 1) (c : IdeleClassGroup (𝓞 K) K)
     {f : IdeleClassGroup (𝓞 K) K → ℂ} {a : ℂ} {B : ℝ}
     (hB : ∀ᵐ u : normOne K ∂haarProb (normOne K), ‖f (u * c) - a‖ ≤ B) :
