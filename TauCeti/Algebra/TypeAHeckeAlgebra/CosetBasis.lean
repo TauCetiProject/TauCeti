@@ -474,6 +474,15 @@ theorem coe_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
   classical
   simp [cosetRightBasis, Module.Basis.coe_ofEquivFun, Pi.single_apply, apply_ite]
 
+/-- A right coset basis vector has coefficient one at its index and zero elsewhere. -/
+@[simp]
+theorem cosetEquivRight_symm_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
+    (cosetEquivRight R q n).symm (cosetRightBasis n m) = Pi.single m 1 := by
+  classical
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  simp [Pi.single_apply, apply_ite]
+
 variable {n : ℕ}
 
 /-- For `m > i + 1`, left multiplication by `Tᵢ` becomes right multiplication by `Tᵢ`. -/
