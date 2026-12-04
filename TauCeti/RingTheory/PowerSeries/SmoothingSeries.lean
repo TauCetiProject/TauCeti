@@ -180,12 +180,13 @@ theorem subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A)) :
   rw [X_mul_subst_exp_sub_one_smoothingSeries]
   ext n
   rcases n with _ | n
-  · rw [coeff_zero_X_mul, map_sub, coeff_rescale, pow_zero, one_mul, sub_self]
-  · rw [coeff_succ_X_mul, coeff_mk, map_sub, coeff_rescale, bernoulliPowerSeries, coeff_mk,
-      smoothingMoment_def, ← map_natCast (algebraMap ℚ A), ← map_pow, ← map_mul, ← map_sub]
-    congr 1
-    push_cast [Nat.factorial_succ]
-    field_simp
+  · simp [coeff_rescale, coeff_zero_X_mul, -coeff_zero_eq_constantCoeff]
+  · -- Write the rational coefficient as `(1 - a ^ (n + 1))` times that of `β`, then map it.
+    have h : smoothingMoment a n / n.factorial =
+        (1 - (a : ℚ) ^ (n + 1)) * (bernoulli (n + 1) / (n + 1).factorial) := by
+      push_cast [smoothingMoment_def, Nat.factorial_succ]
+      field_simp
+    simp [h, coeff_rescale, bernoulliPowerSeries, sub_mul]
 
 /-- The `n`-th derivative at `0` of `F_a (exp X - 1)` is `smoothingMoment a n`. -/
 theorem factorial_mul_coeff_subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A))

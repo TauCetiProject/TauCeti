@@ -173,9 +173,9 @@ theorem natCast_mul_coeff_smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) (n : �
   rw [mul_comm, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
     (fun i j ↦ coeff i (smoothingSeries a ha) * coeff j (cyclotomicSeries a : R⟦X⟧)),
     sum_range_succ, coeff_mk] at h
-  simp only [coeff_cyclotomicSeries, Nat.sub_self, zero_add, Nat.choose_one_right] at h
-  rw [← h]
-  simp only [mul_comm, add_sub_cancel_left]
+  simp only [coeff_cyclotomicSeries, Nat.sub_self, zero_add, Nat.choose_one_right,
+    mul_comm (coeff _ (smoothingSeries a ha))] at h
+  linear_combination h
 
 @[simp]
 theorem smoothingSeries_one (ha : IsUnit ((1 : ℕ) : R)) : smoothingSeries 1 ha = 0 := by
