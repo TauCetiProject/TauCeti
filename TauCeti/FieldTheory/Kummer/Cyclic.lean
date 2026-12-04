@@ -38,6 +38,8 @@ sense of Stichtenoth, Proposition 3.7.3.
 * `TauCeti.isSplittingField_X_pow_sub_C_of_adjoin_eq_top`: `L = K(s)` is a splitting field of
   `Xⁿ - b`.
 * `TauCeti.isGalois_of_pow_eq_of_adjoin_eq_top`: `L/K` is Galois.
+* `TauCeti.isGalois_of_apply_eq_mul`: conversely, an extension with an automorphism sending some
+  `s ≠ 0` to `ζ • s`, for a primitive `[L : K]`-th root of unity `ζ ∈ K`, is Galois.
 * `TauCeti.exists_forall_mem_zpowers_apply_eq`: `[L : K]` divides `n`, and some `g` generating
   `Gal(L/K)` satisfies `g s = ζ ^ (n / [L : K]) • s`.
 * `TauCeti.isCyclic_of_pow_eq_of_adjoin_eq_top`: `Gal(L/K)` is cyclic.
@@ -83,6 +85,27 @@ private theorem eq_zero_and_bijective_algebraMap_of_pow_eq_zero [NeZero n]
   have hx : x ∈ K⟮s⟯ := hgen ▸ IntermediateField.mem_top
   rw [hs0, adjoin_zero] at hx
   exact IntermediateField.mem_bot.1 hx
+
+/-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity makes
+`L/K` Galois.** If `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a primitive `[L : K]`-th root of unity,
+then the powers `g ^ k`, `k < [L : K]`, are pairwise distinct, since they send `s` to the distinct
+`ζ ^ k • s`; so `L/K` has `[L : K]` automorphisms. -/
+theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
+    (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
+    IsGalois K L := by
+  have hgk (k : ℕ) : (g ^ k) s = algebraMap K L ζ ^ k * s := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, AlgEquiv.commutes, hgs]
+      ring
+  have hinj : Function.Injective fun k : Fin (finrank K L) ↦ g ^ (k : ℕ) := fun i j hij ↦
+    Fin.ext <| hζ.pow_inj i.isLt j.isLt <| (algebraMap K L).injective <| by
+      simpa [hgk, hs] using congrArg (· s) hij
+  refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
+  · rw [Nat.card_eq_fintype_card]
+    exact AlgEquiv.card_le
+  · simpa using Nat.card_le_card_of_injective _ hinj
 
 include hζ
 
