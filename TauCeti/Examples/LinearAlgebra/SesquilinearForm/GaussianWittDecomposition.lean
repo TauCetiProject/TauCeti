@@ -7,14 +7,16 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Decomposition
+import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 
 /-!
 # Hermitian planes over `ℚ(i)`: Witt index and norms
 
 Over `E = ℚ(i)`, modelled as `QuadraticAlgebra ℚ (-1) 0` with its conjugation, and `F = ℚ`:
 
-* the norm of `x = a + bi` is `N(x) = a² + b²` (`QuadraticAlgebra.norm`), so `N(i) = 1` and `-1`
-  is not a norm from `ℚ(i)`;
+* the norm of `x = a + bi` is `N(x) = a² + b²` (`QuadraticAlgebra.norm`), so `N(i) = 1` and,
+  the norm being nonnegative (`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), `-1` is not a norm
+  from `ℚ(i)`;
 * the plane `⟨1, 1⟩` (form `star x₀ * y₀ + star x₁ * y₁`) is anisotropic, because
   `N(x₀) + N(x₁) = 0` forces `x₀ = x₁ = 0`, so its Witt index is `0`;
 * the plane `⟨1, -1⟩` has Witt index `1`, since it is equivalent to the hyperbolic plane.
@@ -38,24 +40,10 @@ abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 theorem norm_i : QuadraticAlgebra.norm (⟨0, 1⟩ : E) = 1 := by
   simp [QuadraticAlgebra.norm_def]
 
-/-- The norm `N(x) = a² + b²` of `x = a + bi ∈ ℚ(i)` is nonnegative. -/
-theorem norm_nonneg (x : E) : 0 ≤ QuadraticAlgebra.norm x := by
-  rw [QuadraticAlgebra.norm_def]
-  nlinarith [sq_nonneg x.re, sq_nonneg x.im]
-
-/-- `-1` is not a norm from `ℚ(i)`. -/
-theorem norm_ne_neg_one (x : E) : QuadraticAlgebra.norm x ≠ -1 :=
-  fun h ↦ by linarith [norm_nonneg x]
-
-/-- If `N(x) + N(y) = 0` in `ℚ(i)` then `x = y = 0`. -/
-theorem eq_zero_of_star_mul_self_add_eq_zero {x y : E} (h : star x * x + star y * y = 0) :
-    x = 0 ∧ y = 0 := by
-  rw [mul_comm (star x), mul_comm (star y), ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
-    ← QuadraticAlgebra.algebraMap_norm_eq_mul_star, ← map_add,
-    map_eq_zero_iff _ (algebraMap ℚ E).injective] at h
-  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg (norm_nonneg x) (norm_nonneg y)).1 h
-  exact ⟨QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hx,
-    QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 hy⟩
+/-- `-1` is not a norm from `ℚ(i)`: norms are nonnegative, as the discriminant is `-4`. -/
+theorem norm_ne_neg_one (x : E) : QuadraticAlgebra.norm x ≠ -1 := fun h ↦ by
+  linarith [QuadraticAlgebra.norm_nonneg_of_discr_nonpos
+    (by norm_num [QuadraticAlgebra.discr_def] : QuadraticAlgebra.discr (-1 : ℚ) 0 ≤ 0) x]
 
 /-- The conjugation of `ℚ(i)` is nontrivial. -/
 theorem exists_starRingEnd_ne : ∃ z : E, starRingEnd E z ≠ z :=
@@ -76,8 +64,18 @@ theorem anisotropic_planeOneOne : planeOneOne.Anisotropic := by
   obtain ⟨hxx, hx⟩ := isIsotropic_def.1 hiso
   simp only [diagonal_form_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     mul_one, starRingEnd_apply] at hxx
-  obtain ⟨h₀, h₁⟩ := eq_zero_of_star_mul_self_add_eq_zero hxx
-  exact one_ne_zero (hx 1 (by funext i; fin_cases i <;> simp [h₀, h₁]))
+  -- `star z * z` is `N(z)`, and `N(x₀) + N(x₁) = 0` with both norms nonnegative
+  rw [mul_comm (star (x 0)), mul_comm (star (x 1)),
+    ← QuadraticAlgebra.algebraMap_norm_eq_mul_star, ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
+    ← map_add, map_eq_zero_iff _ (algebraMap ℚ E).injective] at hxx
+  have hnn := QuadraticAlgebra.norm_nonneg_of_discr_nonpos
+    (by norm_num [QuadraticAlgebra.discr_def] : QuadraticAlgebra.discr (-1 : ℚ) 0 ≤ 0)
+  obtain ⟨h₀, h₁⟩ := (add_eq_zero_iff_of_nonneg (hnn _) (hnn _)).1 hxx
+  exact one_ne_zero (hx 1 (by
+    funext i
+    fin_cases i <;>
+      simp [QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 h₀,
+        QuadraticAlgebra.norm_eq_zero_iff_eq_zero.1 h₁]))
 
 /-- **`⟨1, 1⟩` has Witt index `0` over `ℚ(i)`.** -/
 theorem wittIndex_planeOneOne : planeOneOne.wittIndex = 0 :=
