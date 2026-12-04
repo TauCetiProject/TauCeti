@@ -144,6 +144,13 @@ theorem hilbertSchmidtEnergy_smul (c : 𝕜) (T : E →L[𝕜] F) (b : HilbertBa
     (c • T).hilbertSchmidtEnergy b = ‖c‖ₑ ^ 2 * T.hilbertSchmidtEnergy b := by
   simp [hilbertSchmidtEnergy_def, eNorm_smul, mul_pow, ENNReal.tsum_mul_left]
 
+/-- Negating an operator preserves its Hilbert–Schmidt energy in any Hilbert basis. -/
+@[simp]
+theorem hilbertSchmidtEnergy_neg (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
+    (-T).hilbertSchmidtEnergy b = T.hilbertSchmidtEnergy b := by
+  rw [← neg_one_smul 𝕜 T]
+  simp only [hilbertSchmidtEnergy_smul, eNorm_neg, eNorm_one, one_pow, one_mul]
+
 /-- **Rank-one operators.** The Hilbert–Schmidt energy of `rankOne 𝕜 x y = ⟪y, ·⟫ • x` is
 `‖x‖ₑ² ‖y‖ₑ²` in every Hilbert basis of the source. -/
 @[simp]
@@ -404,6 +411,13 @@ theorem hilbertSchmidtNorm_smul (c : 𝕜) (T : E →L[𝕜] F) :
     (c • T).hilbertSchmidtNorm = ‖c‖ * T.hilbertSchmidtNorm := by
   simp [hilbertSchmidtNorm, ENNReal.toReal_mul, ENNReal.toReal_pow]
 
+/-- Negating an operator preserves its Hilbert–Schmidt norm. -/
+@[simp]
+theorem hilbertSchmidtNorm_neg (T : E →L[𝕜] F) :
+    (-T).hilbertSchmidtNorm = T.hilbertSchmidtNorm := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  rw [hilbertSchmidtNorm_eq_sqrt (-T) b, hilbertSchmidtNorm_eq_sqrt T b, hilbertSchmidtEnergy_neg]
+
 /-- **Rank-one operators.** The Hilbert–Schmidt norm of `rankOne 𝕜 x y = ⟪y, ·⟫ • x` is
 `‖x‖ ‖y‖`. -/
 @[simp]
@@ -436,8 +450,7 @@ theorem hilbertSchmidtNorm_add_le (S T : E →L[𝕜] F) (b : HilbertBasis ι �
     (absurd · hS') (not_imp_not.1 fun hST ↦ ?_)
   -- `T = (S + T) + (-S)`, so `T` has finite energy when `S + T` does.
   have h1 := rpow_hilbertSchmidtEnergy_add_le (S + T) (-S) b
-  rw [add_neg_cancel_comm, ← neg_one_smul 𝕜 S, hilbertSchmidtEnergy_smul, eNorm_neg, eNorm_one,
-    one_pow, one_mul] at h1
+  rw [add_neg_cancel_comm, hilbertSchmidtEnergy_neg] at h1
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hST, hS'⟩) h1
 
 /-- **Triangle inequality for the Hilbert–Schmidt norm** on a finite-dimensional source, where every
