@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Analysis.CStarAlgebra.Unitary.Lift
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Polar
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.LinearAlgebra.Matrix.StarProjection
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -100,7 +102,7 @@ private theorem map_mul_fromBlocks_mul_star {u : Matrix n n (Unitization ℂ Q)}
     (hWu : W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u)) :
     (W * fromBlocks 1 0 0 0 * star W).map (Unitization.starMap π) = fromBlocks 1 0 0 0 := by
   have hu' : u * uᴴ = 1 := Unitary.mul_star_self_of_mem hu
-  rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose, conjTranspose_map _ (map_star _), hWu]
+  rw [Matrix.map_mul, Matrix.map_mul, star_map, hWu]
   simp [star_eq_conjTranspose, fromBlocks_conjTranspose, fromBlocks_map, Matrix.map_one,
     fromBlocks_multiply, hu']
 
@@ -171,8 +173,7 @@ private theorem isMurrayVonNeumannEquivalent_of_lift (hι : Function.Injective �
   have hZu : Matrix.of z ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ J)) := by
     rw [Unitary.mem_iff]
     constructor <;> apply hinj <;> dsimp only <;>
-      rw [Matrix.map_mul, star_eq_conjTranspose, conjTranspose_map _ (map_star _),
-        ← star_eq_conjTranspose, hZ, Matrix.map_one _ (map_zero _) (map_one _)]
+      rw [Matrix.map_mul, star_map, hZ, Matrix.map_one _ (map_zero _) (map_one _)]
     · rw [star_mul, star_star, mul_assoc, ← mul_assoc (star W'), Unitary.star_mul_self_of_mem hW',
         one_mul, Unitary.mul_star_self_of_mem hW]
     · rw [star_mul, star_star, mul_assoc, ← mul_assoc (star W), Unitary.star_mul_self_of_mem hW,
@@ -180,8 +181,7 @@ private theorem isMurrayVonNeumannEquivalent_of_lift (hι : Function.Injective �
   have he' : e' = Matrix.of z * e * star (Matrix.of z) := by
     apply hinj
     dsimp only
-    rw [he'W, Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose (Matrix.of z),
-      conjTranspose_map _ (map_star _), ← star_eq_conjTranspose, hZ, heW, star_mul, star_star]
+    rw [he'W, Matrix.map_mul, Matrix.map_mul, star_map, hZ, heW, star_mul, star_star]
     simp only [mul_assoc]
     rw [← mul_assoc (star W) W, Unitary.star_mul_self_of_mem hW, one_mul,
       ← mul_assoc (star W) W, Unitary.star_mul_self_of_mem hW, one_mul]
@@ -218,8 +218,7 @@ private theorem map_one_sub_star_mul_self {u : Matrix n n (Unitization ℂ Q)}
     (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) {v : Matrix n n (Unitization ℂ A)}
     (hvu : v.map (Unitization.starMap π) = u) :
     (1 - star v * v).map (Unitization.starMap π) = 0 := by
-  rw [Matrix.map_sub _ (map_sub _), Matrix.map_mul, star_eq_conjTranspose,
-    conjTranspose_map _ (map_star _), ← star_eq_conjTranspose, hvu,
+  rw [Matrix.map_sub _ (map_sub _), Matrix.map_mul, star_map, hvu,
     Matrix.map_one _ (map_zero _) (map_one _), Unitary.star_mul_self_of_mem hu, sub_self]
 
 /-- For a partial isometry `v` over `A⁺` lifting a unitary `u` over `Q⁺`, the unitary
@@ -243,11 +242,9 @@ private theorem exists_mem_unitary_map_eq_fromBlocks_of_isPartialIsometry
     simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, fromBlocks_inj]
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> abel
   · have hu' := map_one_sub_star_mul_self (Unitary.star_mem hu) (v := star v)
-      (by rw [star_eq_conjTranspose v, conjTranspose_map _ (map_star _), ← star_eq_conjTranspose,
-        hvu])
+      (by rw [star_map, hvu])
     rw [star_star] at hu'
-    rw [fromBlocks_map, hu', map_one_sub_star_mul_self hu hvu, star_eq_conjTranspose v,
-      conjTranspose_map _ (map_star _), ← star_eq_conjTranspose, hvu]
+    rw [fromBlocks_map, hu', map_one_sub_star_mul_self hu hvu, star_map, hvu]
   · rw [hWs, fromBlocks_multiply, fromBlocks_multiply]
     simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, Matrix.mul_zero,
       Matrix.zero_mul, add_zero, sub_self, sub_zero]
@@ -286,6 +283,16 @@ noncomputable def unitaryIndex (hι : Function.Injective ι) (hπ : Function.Sur
   ⟨_, sub_mem_unitizationKZero hu (exists_lift hι hπ h hu).choose_spec.2.choose_spec.2.1
     (exists_lift hι hπ h hu).choose_spec.1 (exists_lift hι hπ h hu).choose_spec.2.choose_spec.2.2⟩
 
+/-- The index of `u` is computed from the projection chosen in its definition. -/
+private theorem coe_unitaryIndex (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) {u : Matrix n n (Unitization ℂ Q)}
+    (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) :
+    (unitaryIndex ι π hι hπ h u hu : ProjectionKZero (Unitization ℂ J)) =
+      GrothendieckAddGroup.of (ProjectionMonoid.mk _ (exists_lift hι hπ h hu).choose_spec.1) -
+        GrothendieckAddGroup.of
+          (ProjectionMonoid.mk (1 : Matrix n n (Unitization ℂ J)) (.one _)) :=
+  (rfl)
+
 /-- **The index does not depend on the lift.** For any unitary lift `W` over `A⁺` of `diag(u, u⋆)`
 and the projection `e` over `J⁺` with image `W diag(1, 0) W⋆`
 (`TauCeti.UnitizationKOne.exists_isStarProjection_map_eq`), the index of `u` is `[e] - [1ₙ]`. -/
@@ -302,8 +309,7 @@ theorem coe_unitaryIndex_eq (hι : Function.Injective ι) (hπ : Function.Surjec
         GrothendieckAddGroup.of
           (ProjectionMonoid.mk (1 : Matrix n n (Unitization ℂ J)) (.one _)) := by
   obtain ⟨he₀, W₀, hW₀, hW₀u, he₀W₀⟩ := (exists_lift hι hπ h hu).choose_spec
-  change GrothendieckAddGroup.of (ProjectionMonoid.mk _ he₀) - _ = _
-  rw [(ProjectionMonoid.mk_eq_mk_iff he₀ he).2
+  rw [coe_unitaryIndex, (ProjectionMonoid.mk_eq_mk_iff he₀ he).2
     (isMurrayVonNeumannEquivalent_of_lift hι h hW₀ hW hW₀u hWu he₀W₀ heW)]
 
 /-- **Relabelling.** The index of a unitary does not depend on how its rows and columns are
@@ -336,16 +342,6 @@ theorem unitaryIndex_reindex (hι : Function.Injective ι) (hπ : Function.Surje
       (he.isMurrayVonNeumannEquivalent_reindex τ).isStarProjection_right heW',
     coe_unitaryIndex_eq hι hπ h hu hW hWu he heW, ProjectionMonoid.mk_reindex he τ,
     ProjectionMonoid.mk_one (m := m), ProjectionMonoid.mk_one (m := n), Fintype.card_congr σ]
-
-/-- Regrouping the blocks of a block-diagonal matrix of block matrices along
-`(k ⊕ k) ⊕ (l ⊕ l) ≃ (k ⊕ l) ⊕ (k ⊕ l)`. -/
-private theorem reindex_sumSumSumComm_fromBlocks {R k l : Type*} [Zero R]
-    (a₁ b₁ c₁ d₁ : Matrix k k R) (a₂ b₂ c₂ d₂ : Matrix l l R) :
-    reindex (Equiv.sumSumSumComm k k l l) (Equiv.sumSumSumComm k k l l)
-        (fromBlocks (fromBlocks a₁ b₁ c₁ d₁) 0 0 (fromBlocks a₂ b₂ c₂ d₂)) =
-      fromBlocks (fromBlocks a₁ 0 0 a₂) (fromBlocks b₁ 0 0 b₂) (fromBlocks c₁ 0 0 c₂)
-        (fromBlocks d₁ 0 0 d₂) := by
-  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;> rfl
 
 /-- **Additivity.** The index of the block-diagonal unitary `diag(u, v)` is the sum of the
 indices of `u` and `v`. -/
@@ -406,8 +402,7 @@ theorem unitaryIndex_eq_zero_of_map_eq (hι : Function.Injective ι)
     fromBlocks_zero_zero_mem_unitary_iff.2 ⟨hv, Unitary.star_mem hv⟩
   have hWu : (fromBlocks v 0 0 (star v)).map (Unitization.starMap π) =
       fromBlocks u 0 0 (star u) := by
-    rw [fromBlocks_map, star_eq_conjTranspose v, conjTranspose_map _ (map_star _),
-      ← star_eq_conjTranspose, hvu, Matrix.map_zero _ (map_zero _)]
+    rw [fromBlocks_map, star_map, hvu, Matrix.map_zero _ (map_zero _)]
   have he : IsStarProjection
       (fromBlocks (1 : Matrix n n (Unitization ℂ J)) 0 0 (0 : Matrix n n (Unitization ℂ J))) :=
     (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
@@ -660,8 +655,7 @@ theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
   obtain ⟨W, hW, hWu, hP⟩ := exists_mem_unitary_map_eq_fromBlocks_of_isPartialIsometry hu hv hvu
   -- The final projection `vv⋆` lifts `uu⋆ = 1`, so it is the image of a projection `g` over `J⁺`.
   have hvv : (v * star v).map (Unitization.starMap π) = 1 := by
-    rw [Matrix.map_mul, star_eq_conjTranspose v, conjTranspose_map _ (map_star _),
-      ← star_eq_conjTranspose, hvu, Unitary.mul_star_self_of_mem hu]
+    rw [Matrix.map_mul, star_map, hvu, Unitary.mul_star_self_of_mem hu]
   obtain ⟨g, hg, hgv⟩ := hv.isStarProjection_mul_star_self.exists_isStarProjection_matrix_map_eq
     (Unitization.starMap_injective hι) fun i j ↦ Unitization.mem_range_starMap_iff.2 ((h _).1 (by
       simpa [Matrix.one_apply, apply_ite] using
@@ -720,13 +714,12 @@ theorem map_unitaryIndex (hι : Function.Injective ι) (hπ : Function.Surjectiv
       (map_star (Unitization.starMap β)) hW
   have hW'u : (W.map (Unitization.starMap β)).map (Unitization.starMap π') =
       fromBlocks (u.map (Unitization.starMap γ)) 0 0 (star (u.map (Unitization.starMap γ))) := by
-    rw [Matrix.map_map, hβγ', ← Matrix.map_map, hWu, fromBlocks_map, star_eq_conjTranspose u,
-      conjTranspose_map _ (map_star _), ← star_eq_conjTranspose, Matrix.map_zero _ (map_zero _)]
+    rw [Matrix.map_map, hβγ', ← Matrix.map_map, hWu, fromBlocks_map, star_map,
+      Matrix.map_zero _ (map_zero _)]
   have he'W : (e.map (Unitization.starMap α)).map (Unitization.starMap ι') =
       W.map (Unitization.starMap β) * fromBlocks 1 0 0 0 *
         star (W.map (Unitization.starMap β)) := by
-    rw [Matrix.map_map, hαβ', ← Matrix.map_map, heW, Matrix.map_mul, Matrix.map_mul,
-      star_eq_conjTranspose W, conjTranspose_map _ (map_star _), ← star_eq_conjTranspose,
+    rw [Matrix.map_map, hαβ', ← Matrix.map_map, heW, Matrix.map_mul, Matrix.map_mul, star_map,
       fromBlocks_map, Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_zero _ (map_zero _)]
   apply Subtype.ext
   rw [UnitizationKZero.coe_map, coe_unitaryIndex_eq hι hπ h hu hW hWu he heW,
