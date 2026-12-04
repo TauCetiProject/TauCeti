@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Space
+import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
@@ -112,8 +113,8 @@ off-diagonal entries of the intersection matrix.
 * `LineBundleClass.intersectionNumber_eq_eulerDegree_of_isClosedImmersion`: on an integral scheme
   of dimension at most one, the only integral closed curve is the scheme itself, so the
   intersection number with it is the degree;
-* `LineBundleClass.intersectionNumberHom k ι : Pic X →+ ℤ`: the intersection number with a regular
-  proper integral curve as a homomorphism;
+* `LineBundleClass.intersectionNumberHom k ι : Pic X →+ ℤ`: the intersection number with a proper
+  integral scheme of dimension at most one as a homomorphism;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_comm` and
   `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_comm`: `(-D · E) = (-E · D)` and
   `(D · E) = (E · D)` for effective Cartier divisors `D` and `E` meeting properly;
@@ -395,21 +396,14 @@ dimension at most one is the corresponding multiple. -/
 @[simp]
 theorem intersectionNumber_pow_of_isIntegral (a : LineBundleClass X) (n : ℕ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, intersectionNumber_mul_of_isIntegral, ih]; push_cast; ring
+  simp only [intersectionNumber_def, pullback_pow, eulerDegree_pow_of_isIntegral]
 
 /-- The intersection number of an integer power of a class with a proper integral scheme over `k`
 of dimension at most one is the corresponding multiple. -/
 @[simp]
 theorem intersectionNumber_zpow_of_isIntegral (a : LineBundleClass X) (n : ℤ) :
     intersectionNumber k ι (a ^ n) = n * intersectionNumber k ι a := by
-  cases n with
-  | ofNat n => simp
-  | negSucc n =>
-    rw [zpow_negSucc, intersectionNumber_inv_of_isIntegral, intersectionNumber_pow_of_isIntegral,
-      Int.negSucc_eq]
-    push_cast; ring
+  simp only [intersectionNumber_def, pullback_zpow, eulerDegree_zpow_of_isIntegral]
 
 /-- The intersection number of a finite product of classes with a proper integral scheme over `k`
 of dimension at most one is the sum of their intersection numbers. -/
@@ -422,6 +416,18 @@ theorem intersectionNumber_prod_of_isIntegral {α : Type*} (s : Finset α)
   | empty => simp
   | @insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.sum_insert hi, intersectionNumber_mul_of_isIntegral, ih]
+
+/-- The intersection number with a proper integral scheme over `k` of dimension at most one,
+as a homomorphism `Pic X →+ ℤ` on the additively written Picard group. -/
+def intersectionNumberHom : Additive (LineBundleClass X) →+ ℤ :=
+  AddMonoidHom.mk' (fun a ↦ intersectionNumber k ι a.toMul)
+    fun a b ↦ intersectionNumber_mul_of_isIntegral k ι a.toMul b.toMul
+
+/-- The intersection-number homomorphism evaluates to the intersection number. -/
+@[simp]
+lemma intersectionNumberHom_apply (a : Additive (LineBundleClass X)) :
+    intersectionNumberHom k ι a = intersectionNumber k ι a.toMul :=
+  (rfl)
 
 end Integral
 
@@ -471,30 +477,6 @@ theorem intersectionNumber_eq_eulerDegree_of_isClosedImmersion
   rw [intersectionNumber_def, eulerDegree_pullback_of_isIso ι hι.symm]
 
 end Curve
-
-section Regular
-
-variable [IsIntegral C]
-  [∀ y : CodimensionOnePoint C, IsDiscreteValuationRing (C.presheaf.stalk (y : C))]
-  [IsProper (C ↘ Spec (.of k))] [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
-  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
-
-/-- The intersection number with a proper integral curve whose codimension-one local rings are
-discrete valuation rings, as a homomorphism `Pic X →+ ℤ` on the additively written Picard
-group. -/
-def intersectionNumberHom : Additive (LineBundleClass X) →+ ℤ :=
-  have : Fact (∀ y : C, Order.coheight y ≤ 1) :=
-    ⟨coheight_le_of_relativeDimensionLE_of_field (d := 1) (C ↘ Spec (.of k))⟩
-  (eulerDegreeHom k C).comp (MonoidHom.toAdditive (pullbackHom ι))
-
-/-- The intersection-number homomorphism evaluates to the intersection number. -/
-@[simp]
-lemma intersectionNumberHom_apply (a : Additive (LineBundleClass X)) :
-    intersectionNumberHom k ι a = intersectionNumber k ι a.toMul := by
-  rw [intersectionNumberHom, AddMonoidHom.comp_apply, eulerDegreeHom_apply,
-    MonoidHom.toAdditive_apply_apply, pullbackHom_apply, toMul_ofMul, intersectionNumber_def]
-
-end Regular
 
 section Symmetric
 

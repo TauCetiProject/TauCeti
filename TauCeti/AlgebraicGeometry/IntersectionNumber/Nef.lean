@@ -195,9 +195,8 @@ theorem numericallyTrivial_iff_isNef_and_isNef_inv :
   refine ⟨fun ha ↦ ⟨ha.isNef, ha.inv.isNef⟩, fun ⟨ha, ha'⟩ ↦
     (numericallyTrivial_iff k x a).mpr fun C _ _ i _ hi hC ↦ ?_⟩
   have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   have h := ha'.intersectionNumber_nonneg i hi hC
-  rw [intersectionNumber_inv_of_isIntegral] at h
+  rw [intersectionNumber_inv_of_isClosedImmersion k i hi hC] at h
   exact le_antisymm (neg_nonneg.mp h) (ha.intersectionNumber_nonneg i hi hC)
 
 variable (k x) in
