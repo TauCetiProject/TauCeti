@@ -43,6 +43,8 @@ This file also proves that it is a line bundle.
   isomorphic sheaves over `V`;
 * `Scheme.CartierDivisor.unitIsoSheafPrincipalCartierDivisor`: the sheaf of the principal divisor
   of `f` is `f⁻¹ 𝒪_X`, trivialized by multiplication by `f`;
+* `Scheme.CartierDivisor.unitOverIsoSheafOver`: over an open subset on which `f` is an equation
+  of `D`, multiplication by `f⁻¹` identifies `𝒪_X` with `𝒪_X(D)`;
 * `Scheme.CartierDivisor.isInvertible_sheaf` and `Scheme.CartierDivisor.toInvertibleSheaf`:
   `𝒪_X(D)` is a line bundle.
 
@@ -406,19 +408,52 @@ lemma unitIsoSheafPrincipalCartierDivisor_inv_toRationalFunctions (f : X.functio
           (congrArg (· ≫ rationalFunctionsMul X ((f : X.functionFieldˣ) : X.functionField))
             (unitToSheafPrincipalCartierDivisor_ι f).symm).trans (Category.assoc _ _ _)
 
+/-- **The local chart of `𝒪_X(D)` at an equation.** Over a nonempty open `V` on which `f` is an
+equation of `D`, the sheaf `𝒪_X(D)` agrees with `𝒪_X(div f)`, so multiplication by `f⁻¹`
+identifies `𝒪_X` with `𝒪_X(D)` over `V`. -/
+def unitOverIsoSheafOver (D : CartierDivisor X) {V : X.Opens} [Nonempty V]
+    {f : X.functionFieldˣ} (hf : rationalUnitClass X V (Additive.ofMul f) = D |_ V) :
+    (SheafOfModules.unit X.ringCatSheaf).over V ≅ D.sheaf.over V :=
+  (SheafOfModules.overFunctor X.ringCatSheaf V).mapIso
+      (unitIsoSheafPrincipalCartierDivisor X f) ≪≫
+    sheafOverIsoOfRestrictEq _ D V ((principalCartierDivisor_restrict X f V).trans hf)
+
+/-- Read inside `𝒦_X`, the inverse of the chart `unitOverIsoSheafOver` is multiplication by the
+equation `f`: it sends a section `t` of `𝒪_X(D)` to the regular function `f t`. -/
+lemma toRationalFunctions_app_unitOverIsoSheafOver_inv_app (D : CartierDivisor X) {V : X.Opens}
+    [Nonempty V] {f : X.functionFieldˣ}
+    (hf : rationalUnitClass X V (Additive.ofMul f) = D |_ V) {W : X.Opens} (i : W ⟶ V)
+    (t : Γ(D.sheaf, W)) :
+    Scheme.Modules.Hom.app (toRationalFunctions X) W
+        ((D.unitOverIsoSheafOver hf).inv.val.app (op (Over.mk i)) t) =
+      Scheme.Modules.Hom.app (rationalFunctionsMul X ((f : X.functionFieldˣ) : X.functionField))
+        W (Scheme.Modules.Hom.app D.sheafι W t) := by
+  let e := sheafOverIsoOfRestrictEq _ D V ((principalCartierDivisor_restrict X f V).trans hf)
+  -- Sections of sheaves over `V` at `Over.mk i` are their sections over `W`.
+  change Scheme.Modules.Hom.app (toRationalFunctions X) W
+    (Scheme.Modules.Hom.app (unitIsoSheafPrincipalCartierDivisor X f).inv W
+      (e.inv.val.app (op (Over.mk i)) t)) = _
+  have h₁ := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · W)
+    (unitIsoSheafPrincipalCartierDivisor_inv_toRationalFunctions f))
+      (e.inv.val.app (op (Over.mk i)) t)
+  have h₂ := congrArg (fun φ ↦ φ.val.app (op (Over.mk i)))
+    (sheafOverIsoOfRestrictEq_inv_ι _ D V ((principalCartierDivisor_restrict X f V).trans hf))
+  have h₃ : Scheme.Modules.Hom.app (principalCartierDivisor X f).sheafι W
+      (e.inv.val.app (op (Over.mk i)) t) = Scheme.Modules.Hom.app D.sheafι W t :=
+    ConcreteCategory.congr_hom h₂ t
+  exact h₁.trans (congrArg (Scheme.Modules.Hom.app
+    (rationalFunctionsMul X ((f : X.functionFieldˣ) : X.functionField)) W) h₃)
+
 /-- A rank-one local trivialization atlas for `𝒪_X(D)`, indexed by the points of `X`: near `x`,
-choose an equation `f` of `D` over a neighbourhood `V`; then `𝒪_X(D)` agrees with `𝒪_X(div f)`
-over `V`, and the latter is trivialized by multiplication by `f`. -/
+choose an equation `f` of `D` over a neighbourhood `V` and use the chart
+`unitOverIsoSheafOver`. -/
 private def localTrivializations (D : CartierDivisor X) :
     TauCeti.SheafOfModules.LocalTrivializations.{u, u, u} D.sheaf := by
   choose f hf using D.exists_isLocalEquationAt
   choose V hx hV using fun x ↦ isLocalEquationAt_iff.mp (hf x)
   exact SheafOfModules.LocalTrivializations.ofForallMem X V hx fun x ↦
     haveI : Nonempty (V x) := ⟨⟨x, hx x⟩⟩
-    (SheafOfModules.overFunctor X.ringCatSheaf (V x)).mapIso
-      (unitIsoSheafPrincipalCartierDivisor X (f x)) ≪≫
-      sheafOverIsoOfRestrictEq _ D (V x)
-        ((principalCartierDivisor_restrict X (f x) (V x)).trans (hV x))
+    D.unitOverIsoSheafOver (hV x)
 
 /-- **The sheaf of a Cartier divisor is a line bundle.** On an integral scheme, `𝒪_X(D)` is
 locally free of rank one: over an open subset on which `f` is an equation of `D`, it is
