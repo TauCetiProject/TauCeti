@@ -45,7 +45,8 @@ Adapted from `lean-DLMF` (https://github.com/bjbraams/lean-DLMF),
 
 ## Main definitions
 
-* `Complex.pochZ`: the Pochhammer symbol `Γ(a + k) / Γ(a)` at an integer index `k`.
+* `Complex.pochZ`: the Gamma quotient `Γ(a + k) / Γ(a)` at an integer index `k`, the Pochhammer
+  symbol `(a)ₖ` when neither `a` nor `a + k` is a nonpositive integer.
 * `Complex.hornG3Domain`: the domain `‖x‖ + ‖y‖ < 1/4`.
 * `Complex.hornG2`, `Complex.hornG3`: Horn's series.
 
@@ -69,9 +70,13 @@ namespace Complex
 
 /-! ### The Pochhammer symbol at an integer index -/
 
-/-- The Gamma quotient `Γ(a + k) / Γ(a)` for every complex `a` and integer `k`.
-It agrees with the integer-index Pochhammer symbol away from the nonpositive integers.
-At a nonpositive integer `a` it is `0`, since Mathlib assigns `Γ(a) = 0` there. -/
+/-- The Gamma quotient `Γ(a + k) / Γ(a)` for every complex `a` and integer `k`. It agrees with
+the integer-index Pochhammer symbol `(a)ₖ` whenever neither `a` nor `a + k` is a nonpositive
+integer: then it is `a(a + 1)⋯(a + k − 1)` for `k ≥ 0` (`pochZ_natCast`) and `(−1)ⁿ / (1 − a)ₙ`
+for `k = −n` (`pochZ_neg_natCast`). Elsewhere it is `0`, since Mathlib assigns `Γ = 0` at the
+poles: at a nonpositive integer `a` (`pochZ_neg_natCast_left`), where `(a)ₖ` is classically
+finite and in general nonzero, and at a positive integer `a` with `a + k ≤ 0`
+(`pochZ_eq_zero_of_add_eq_neg_natCast`), where `(a)ₖ` classically has a pole. -/
 def pochZ (a : ℂ) (k : ℤ) : ℂ := Gamma (a + k) / Gamma a
 
 theorem pochZ_def (a : ℂ) (k : ℤ) : pochZ a k = Gamma (a + k) / Gamma a := (rfl)
@@ -118,9 +123,11 @@ theorem pochZ_neg_natCast {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) :
       exact hc (n - (k + 1)) (by
         rw [Nat.cast_sub (by omega : k + 1 ≤ n)]; push_cast; linear_combination -hk')
     have hΓ := Gamma_ne_zero hc
-    rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hG, hr]
-    field_simp
-    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    rw [pochZ_def, Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, hG, hr,
+      div_eq_div_iff (mul_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hne) hΓ)
+        hne]
+    linear_combination (-(ascPochhammer ℂ n).eval (1 - a) * Gamma (a - n)) * hsq
   · -- `a - n` is a pole of `Γ`, so `a` is a positive integer `≤ n` and both sides vanish
     push Not at hc
     obtain ⟨m, hm⟩ := hc
@@ -204,13 +211,15 @@ theorem exists_norm_pochZ_mul_pochZ_neg_le (b b' : ℂ) {σ : ℝ} (hσ : 1 < σ
       _ = _ := by ring
 
 /-- The case `m ≤ 2n` of `exists_norm_pochZ_mul_pochZ_le`. -/
-private theorem norm_pochZ_mul_pochZ_le_of_le {a a' : ℂ} {C₁ C₂ σ : ℝ} (hC₁ : 0 ≤ C₁)
-    (hC₂ : 0 ≤ C₂) (hσ : 1 ≤ σ)
+private theorem norm_pochZ_mul_pochZ_le_of_le {a a' : ℂ} {C₁ C₂ σ : ℝ} (hσ : 1 ≤ σ)
     (h₁ : ∀ n : ℕ, ‖pochZ a n‖ ≤ C₁ * σ ^ n * n ! ∧ ‖pochZ a (-n)‖ * n ! ≤ C₁ * σ ^ n)
     (h₂ : ∀ n : ℕ, ‖pochZ a' n‖ ≤ C₂ * σ ^ n * n ! ∧ ‖pochZ a' (-n)‖ * n ! ≤ C₂ * σ ^ n)
     {m n : ℕ} (hm : m ≤ 2 * n) :
     ‖pochZ a (2 * (n : ℤ) - m) * pochZ a' (2 * (m : ℤ) - n)‖ ≤
       C₁ * C₂ * (4 * σ ^ 3) ^ (m + n) * (m + n)! := by
+  -- the constants are nonnegative, by the bounds at index `0`
+  have hC₁ : 0 ≤ C₁ := by simpa using (norm_nonneg _).trans (h₁ 0).1
+  have hC₂ : 0 ≤ C₂ := by simpa using (norm_nonneg _).trans (h₂ 0).1
   obtain ⟨i, hi⟩ := Nat.exists_eq_add_of_le hm
   rw [show 2 * (n : ℤ) - m = i by omega, norm_mul]
   have h4 : (1 : ℝ) ≤ 4 ^ (m + n) := one_le_pow₀ (by norm_num)
@@ -259,8 +268,8 @@ theorem exists_norm_pochZ_mul_pochZ_le (a a' : ℂ) {σ : ℝ} (hσ : 1 < σ) :
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_pochZ_le a' hσ
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun m n => ?_⟩
   rcases le_or_gt m (2 * n) with hm | hm
-  · exact norm_pochZ_mul_pochZ_le_of_le hC₁ hC₂ hσ.le h₁ h₂ hm
-  · have := norm_pochZ_mul_pochZ_le_of_le hC₂ hC₁ hσ.le h₂ h₁ (m := n) (n := m) (by omega)
+  · exact norm_pochZ_mul_pochZ_le_of_le hσ.le h₁ h₂ hm
+  · have := norm_pochZ_mul_pochZ_le_of_le hσ.le h₂ h₁ (m := n) (n := m) (by omega)
     rwa [mul_comm (pochZ a' _), mul_comm C₂, add_comm n m] at this
 
 /-! ### Domains -/
@@ -342,7 +351,7 @@ theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
   have hs := summable_hornG2 (a := a) (a' := a') (b := b) (b' := b') (x := r) (y := r)
     (by rw [mem_appellBidisc, Complex.norm_of_nonneg hr0]; constructor <;> linarith)
   simp_rw [hornG2_def]
-  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hr0 hr0 hs q ⟨by linarith, by linarith⟩
+  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hs q ⟨by linarith, by linarith⟩
 
 /-! ### Horn's `G₃` -/
 
@@ -406,6 +415,6 @@ theorem analyticOnNhd_hornG3 (a a' : ℂ) :
     (by rw [mem_hornG3Domain, Complex.norm_of_nonneg hr₁, Complex.norm_of_nonneg hr₂]
         linarith)
   simp_rw [hornG3_def]
-  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hr₁ hr₂ hs q ⟨by linarith, by linarith⟩
+  exact analyticOnNhd_tsum_mul_pow_mul_pow_div hs q ⟨by linarith, by linarith⟩
 
 end Complex

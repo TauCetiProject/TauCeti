@@ -57,33 +57,24 @@ theorem analyticOnNhd_tsum_mul_pow_mul_pow {c : ℕ × ℕ → ℂ} {r₁ r₂ :
   have hd : ∀ v ∈ E ⁻¹' D, ∀ i : Fin 2,
       DifferentiableAt ℂ (fun x => (f ∘ E) (Function.update v i x)) (v i) := by
     intro v hv i
+    -- A coordinate slice `f ∘ g` of `f ∘ E` is a one-variable series, differentiable on a disc.
+    have hslice (g : ℂ → ℂ × ℂ) (r : ℝ)
+        (hg : ∀ p : ℕ × ℕ, Differentiable ℂ fun x => c p * (g x).1 ^ p.1 * (g x).2 ^ p.2)
+        (hb : ∀ x ∈ Metric.ball (0 : ℂ) r, ‖(g x).1‖ ≤ r₁ ∧ ‖(g x).2‖ ≤ r₂)
+        (hupd : (fun x => (f ∘ E) (Function.update v i x)) = f ∘ g) (hvi : ‖v i‖ < r) :
+        DifferentiableAt ℂ (fun x => (f ∘ E) (Function.update v i x)) (v i) := by
+      rw [hupd]
+      exact (differentiableOn_tsum_of_summable_norm h (fun p => (hg p).differentiableOn)
+        Metric.isOpen_ball fun p x hx => hle p _ _ (hb x hx).1 (hb x hx).2).differentiableAt
+        (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hvi))
+    -- In both cases `hupd` holds since the updated coordinate becomes a component of the pair.
     fin_cases i
-    · have h₁ : DifferentiableOn ℂ (fun x : ℂ => ∑' p : ℕ × ℕ, c p * x ^ p.1 * v 1 ^ p.2)
-          (Metric.ball 0 r₁) :=
-        differentiableOn_tsum_of_summable_norm h (fun p => by fun_prop) Metric.isOpen_ball
-          fun p x hx => hle p _ _ (mem_ball_zero_iff.1 hx).le hv.2.le
-      -- The updated coordinate becomes the corresponding component of the pair.
-      have hupdate : (fun x => (f ∘ E) (Function.update v 0 x)) =
-          fun x => f (x, v 1) := by
-        funext x
-        simp [E, Function.update]
-      convert h₁.differentiableAt (Metric.isOpen_ball.mem_nhds
-        (mem_ball_zero_iff.2 hv.1)) using 1
-      · exact hupdate
-      · simp [E]
-    · have h₂ : DifferentiableOn ℂ (fun y : ℂ => ∑' p : ℕ × ℕ, c p * v 0 ^ p.1 * y ^ p.2)
-          (Metric.ball 0 r₂) :=
-        differentiableOn_tsum_of_summable_norm h (fun p => by fun_prop) Metric.isOpen_ball
-          fun p y hy => hle p _ _ hv.1.le (mem_ball_zero_iff.1 hy).le
-      -- The updated coordinate becomes the corresponding component of the pair.
-      have hupdate : (fun y => (f ∘ E) (Function.update v 1 y)) =
-          fun y => f (v 0, y) := by
-        funext y
-        simp [E, Function.update]
-      convert h₂.differentiableAt (Metric.isOpen_ball.mem_nhds
-        (mem_ball_zero_iff.2 hv.2)) using 1
-      · exact hupdate
-      · simp [E]
+    · exact hslice (fun x => (x, v 1)) r₁ (fun p => by fun_prop)
+        (fun x hx => ⟨(mem_ball_zero_iff.1 hx).le, hv.2.le⟩)
+        (by funext x; simp [E, Function.update]) hv.1
+    · exact hslice (fun y => (v 0, y)) r₂ (fun p => by fun_prop)
+        (fun y hy => ⟨hv.1.le, (mem_ball_zero_iff.1 hy).le⟩)
+        (by funext y; simp [E, Function.update]) hv.2
   intro q hq
   have hF : AnalyticAt ℂ (f ∘ E) (E.symm q) :=
     hc.analyticAt_of_differentiableAt_update
@@ -104,23 +95,22 @@ theorem tsum_mul_pow_mul_pow_div_zero_zero (c d : ℕ × ℕ → ℂ) :
     · simp [zero_pow hm.ne']
 
 /-- A double power series in quotient form is analytic on a polydisc if its terms have
-summable norms at the nonnegative real radii. -/
+summable norms at the real radii. -/
 theorem analyticOnNhd_tsum_mul_pow_mul_pow_div {c d : ℕ × ℕ → ℂ} {r₁ r₂ : ℝ}
-    (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂)
     (h : Summable fun p : ℕ × ℕ => ‖c p * (r₁ : ℂ) ^ p.1 * (r₂ : ℂ) ^ p.2 / d p‖) :
     AnalyticOnNhd ℂ (fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2 / d p)
       {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂} := by
+  -- the radii enter `h` only through `|r₁|` and `|r₂|`, which bound the polydisc from outside
   have hc := analyticOnNhd_tsum_mul_pow_mul_pow (c := fun p => c p / d p)
-    (r₁ := r₁) (r₂ := r₂)
+    (r₁ := |r₁|) (r₂ := |r₂|)
     (h.congr fun p => by
-      simp only [norm_div, norm_mul, norm_pow, Complex.norm_of_nonneg hr₁,
-        Complex.norm_of_nonneg hr₂]
+      simp only [norm_div, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
       ring)
   have he : (fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2 / d p) =
       fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p / d p * q.1 ^ p.1 * q.2 ^ p.2 := by
     funext q
     exact tsum_congr fun p => by ring
   rw [he]
-  exact hc
+  exact hc.mono fun q hq => ⟨hq.1.trans_le (le_abs_self _), hq.2.trans_le (le_abs_self _)⟩
 
 end Complex
