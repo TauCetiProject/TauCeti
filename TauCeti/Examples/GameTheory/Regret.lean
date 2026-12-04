@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GameTheory.Regret
+public import TauCeti.GameTheory.Regret.Basic
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.NormNum
@@ -13,7 +13,7 @@ import Mathlib.Tactic.NormNum
 /-!
 # Examples of external and swap regret
 
-These examples test the conventions of `TauCeti.GameTheory.Regret` on two actions. The simplex
+These examples test the conventions of `TauCeti.GameTheory.Regret.Basic` on two actions. The simplex
 consists of the nonnegative vectors of sum one. A range bounds the spread of the payoffs at each
 time, not their size: the payoffs `(t, t + 1)` have range `1` although they are unbounded. Against
 the payoffs `(0, 1)`, always playing the first action has regret `T` against the second action and
