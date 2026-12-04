@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Transvection
 
 /-!
 # The left-regular representation of a Lie map into an associative algebra
@@ -228,6 +229,33 @@ theorem ad_pow_three_eq_smul_ad {K : LieSubalgebra R A} {u : K} {c : R}
     LieAlgebra.ad_pow_three_eq_smul_ad hu, LinearMap.smul_apply]
 
 end LieSubalgebra
+
+namespace LinearMap
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- For `N : x ↦ f x • u` with `f u = 0`, the bracket `⁅N, ⁅N, X⁆⁆` equals
+`(-2 * f (X u)) • N`. -/
+theorem lie_smulRight_lie_smulRight (f : M →ₗ[R] R) (u : M)
+    (hu : f u = 0) (X : Module.End R M) :
+    ⁅f.smulRight u, ⁅f.smulRight u, X⁆⁆ = (-(2 : R) * f (X u)) • f.smulRight u := by
+  let N := f.smulRight u
+  have hs : N * N = 0 := f.smulRight_mul_self_of_apply_eq_zero u hu
+  have he : ⁅N, ⁅N, X⁆⁆ = -(N * X * N + N * X * N) := by
+    calc
+      ⁅N, ⁅N, X⁆⁆ = (N * N) * X - (N * X * N + N * X * N) + X * (N * N) := by
+        simp only [LieRing.of_associative_ring_bracket]
+        noncomm_ring
+      _ = _ := by simp [hs]
+  rw [he]
+  ext x
+  simp only [N, LinearMap.neg_apply, LinearMap.add_apply, mul_apply_eq_comp, smulRight_apply,
+    map_smul, LinearMap.smul_apply]
+  module
+
+end LinearMap
 
 namespace Module.End
 

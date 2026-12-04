@@ -66,7 +66,8 @@ Both families are *dyadic*: the pieces are smooth, the `i`-th one is supported i
 `2 ^ e i` for an injective `e` with values in `ℤ`, its derivatives of order `k` are
 `O(2^{-k e i})`, and the sums of squares of the pieces are bounded. The proof works for any dyadic
 family, uniformly over its finite sets `s` of indices, and passes to the full square sum by monotone
-convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`).
+convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`). For a general dyadic family this is
+`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic`.
 
 The truncation `f ↦ (Δᵢ f)_{i ∈ s}` (`MeasureTheory.Lp.lpPi`) is a bounded operator
 `L²(V, F) → L²(V, ℓ²(F))` and the inequality is the Calderón–Zygmund theorem for it, applied
@@ -688,6 +689,43 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
         eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume ≤ C * eLpNorm f p volume := by
   obtain ⟨e, hP⟩ := isDyadic_inhomogeneousLittlewoodPaley φ
+  exact exists_eLpNorm_tsum_le hP hp hp_top
+
+open LittlewoodPaleySquare in
+/-- **The square function inequality for a dyadic family of symbols.** Let `V` be a
+finite-dimensional real inner product space, let `1 < p < ∞`, and let `ψᵢ` be real smooth symbols
+indexed by `i : ι`, with an injective labelling `a : ι → ℤ` of the indices by scales, such that
+`ψᵢ` vanishes outside the ball of radius `2 ^ a i * R`, its derivatives of order `k` are bounded by
+`B_k / (2 ^ a i) ^ k` uniformly in `i`, and the sums of squares `∑ᵢ ψᵢ ξ ²` are bounded uniformly in
+`ξ` and in the finite set of indices. Let `Δᵢ` be the `L²` Fourier multipliers with these symbols.
+For every complex Hilbert space `F` there is a constant `C` such that for every `f ∈ L²(V, F)`,
+
+`‖(∑ᵢ ‖Δᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
+
+Each symbol enters as any element of `L^∞` almost everywhere equal to `ψᵢ`. The Littlewood–Paley
+pieces are the main example (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`);
+weighted pieces such as `2^{js} ⟨ξ⟩^{-s} ψⱼ` give the Bessel-potential norms. -/
+theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
+    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] {ι : Type*} {ψ : ι → V → ℝ}
+    {a : ι → ℤ} (ha : Function.Injective a) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ}
+    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ < 2 ^ a i * R)
+    (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ i ξ, ‖iteratedFDeriv ℝ k (ψ i) ξ‖ ≤ B / (2 ^ a i) ^ k)
+    (hsum : ∃ L : ℕ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ C : ℝ≥0, ∀ m : ι → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
+      (∀ i, m i =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ)) →
+      ∀ f : Lp F 2 (volume : Measure V),
+        eLpNorm (fun x ↦ (∑' i, ‖Lp.fourierMultiplierCLM F (m i) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+          volume ≤ C * eLpNorm f p volume := by
+  -- Each symbol vanishes outside a closed ball, so it is a Schwartz function.
+  have hc : ∀ i, HasCompactSupport fun ξ ↦ (ψ i ξ : ℂ) := fun i ↦
+    HasCompactSupport.intro (isCompact_closedBall (0 : V) (2 ^ a i * R)) fun ξ hξ ↦ by
+      by_contra h
+      exact hξ (mem_closedBall_zero_iff.2 (hR i ξ (by exact_mod_cast h)).le)
+  set σ : ι → 𝓢(V, ℂ) := fun i ↦
+    (hc i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hψ i))
+  obtain ⟨e, hP⟩ := IsDyadic.of_scale ha (σ := σ)
+    (fun _ _ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ _) hψ hR hderiv hsum
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 open LittlewoodPaleySquare in
