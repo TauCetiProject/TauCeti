@@ -114,9 +114,10 @@ namespace ContinuousMap
 
 variable (k : Type u) [Field k]
 
-/-- **A map moving every point off its carrier has Lefschetz number zero.** Let `K` have finitely
-many faces and let `φ : |K| → |K|` be a continuous map such that no point `y` shares a vertex of its
-carrier with `φ y`. Then the Lefschetz number of `φ` over every field `k` is zero. -/
+/-- **A map whose values share no carrier vertex with their arguments has Lefschetz number
+zero.** Let `K` have finitely many faces and let `φ : |K| → |K|` be a continuous map such that no
+point `y` shares a vertex of its carrier with `φ y`. Then the Lefschetz number of `φ` over every
+field `k` is zero. -/
 theorem lefschetzNumber_eq_zero_of_forall_disjoint_support {α : Type u}
     {K : AbstractSimplicialComplex α} (hfin : K.faces.Finite) {φ : C(Realization K, Realization K)}
     (hφ : ∀ y, Disjoint y.val.support (φ y).val.support) : φ.lefschetzNumber k = 0 := by

@@ -155,8 +155,8 @@ theorem lefschetzNumber_homeomorph_conj (e : X ≃ₜ Y) (f : C(X, X)) :
   -- `e_*` is a linear isomorphism with inverse `(e⁻¹)_*`.
   let E : _ ≃ₗ[k] _ := LinearEquiv.ofLinearMap (singularHomologyMap k n e.toContinuousMap)
     (singularHomologyMap k n e.symm.toContinuousMap)
-    (by rw [← singularHomologyMap_comp', ← singularHomologyMap_id' (Y := Y)]; congr 1; ext; simp)
-    (by rw [← singularHomologyMap_comp', ← singularHomologyMap_id' (Y := X)]; congr 1; ext; simp)
+    (LinearMap.ext e.singularHomologyMap_apply_symm_apply)
+    (LinearMap.ext e.singularHomologyMap_symm_apply_apply)
   rw [← LinearMap.trace_conj' _ E]
   congr 1
   simp only [E, LinearEquiv.conj_apply, LinearEquiv.toLinearMap_ofLinearMap,
