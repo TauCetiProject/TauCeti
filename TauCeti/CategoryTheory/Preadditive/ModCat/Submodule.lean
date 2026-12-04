@@ -524,6 +524,13 @@ theorem surjective_hom_app_of_epi {E F : ModCat.{w} C} (p : E ⟶ F) [Epi p] (X 
     exact Submodule.mem_top y
   exact (Submodule.mem_range p).1 hy
 
+/-- An exact sequence of modules is exact at every object. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.modCat_function_exact_app
+    {S : ShortComplex (ModCat.{w} C)} (hS : S.Exact) (X : Cᵒᵖ) :
+    Function.Exact (S.f.hom.app X) (S.g.hom.app X) :=
+  (ShortComplex.ab_exact_iff_function_exact _).1 (hS.map
+    ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj X))
+
 /-- An element of an evaluated module coproduct is zero if all its projections are zero. -/
 theorem eq_zero_of_sigma_π_app_eq_zero {ι : Type*} [DecidableEq ι]
     (B : ι → ModCat.{w} C) [HasCoproduct B] (X : Cᵒᵖ) (z : (∐ B).obj.obj X)

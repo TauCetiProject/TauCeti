@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 
-import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 
@@ -132,12 +131,6 @@ private theorem flat_left [S.X₂.Flat] [S.X₃.Flat] : S.X₁.Flat where
 
 end
 
-/-- An exact sequence of modules is exact at every object. -/
-private theorem function_exact_hom_app {S : ShortComplex (ModCat.{w} C)} (hS : S.Exact) (X : C) :
-    Function.Exact (S.f.hom.app (op X)) (S.g.hom.app (op X)) :=
-  (ShortComplex.ab_exact_iff_function_exact _).1 (hS.map
-    ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj (op X)))
-
 /-- In a short exact sequence of modules over a preadditive category, if the last term is flat,
 the middle term is flat if and only if the first term is flat. -/
 theorem _root_.CategoryTheory.ShortComplex.ShortExact.modCat_flat_iff
@@ -148,7 +141,7 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.modCat_flat_iff
     (AddCommGrpCat.mono_iff_injective _).1 (h X).mono_f
   have hsurj (X : C) : Function.Surjective (S.g.hom.app (op X)) :=
     (AddCommGrpCat.epi_iff_surjective _).1 (h X).epi_g
-  have hex := function_exact_hom_app hS.exact
+  have hex (X : C) := hS.exact.modCat_function_exact_app (op X)
   exact ⟨fun _ ↦ flat_left hinj hsurj hex, fun _ ↦ flat_middle hinj hsurj hex⟩
 
 /-- **Ideal multiples and flat quotients.** Let `X₁ ⟶ X₂ ⟶ X₃` be exact, with `X₂ ⟶ X₃` an
@@ -159,7 +152,7 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.modCat_range_inf_smul_eq
     (I : LeftMorphismIdeal C) :
     Submodule.range S.f ⊓ I.smul S.X₂ = Submodule.range ((I.smul S.X₁).ι ≫ S.f) := by
   refine le_antisymm ?_ (le_inf (Submodule.range_comp_le _ _) (I.range_smul_ι_comp_le S.f))
-  have hex := function_exact_hom_app hS
+  have hex (X : C) := hS.modCat_function_exact_app (op X)
   rintro ⟨X⟩ x ⟨hfx, hx⟩
   obtain ⟨a, rfl⟩ := (Submodule.mem_range _).1 hfx
   obtain ⟨n, Y, f, y, hf, hy⟩ := (I.mem_smul_iff_exists_sum S.X₂).1 hx
