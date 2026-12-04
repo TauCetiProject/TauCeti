@@ -50,7 +50,7 @@ those of `Φ ⋆ f` on the sphere `S = ∂B`. This file writes that correction a
 ## The argument for integrable data
 
 Test functions `φₖ` on `B` converge to `f` in `L¹(B)`
-(`TestFunction.denseRange_ambientToLp_restrict`), and the identity holds for each `φₖ` at every
+(`TestFunction.exists_seq_tendsto_eLpNorm_sub`), and the identity holds for each `φₖ` at every
 point. On `B` the Newtonian potential only sees the kernel on the ball of radius `2`, so by Young's
 inequality (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`) `φ ↦ Φ ⋆ φ` and `φ ↦ DΦ ⋆ φ` are
 bounded from `L¹(B)` to `L¹(B)`, and the Green operator is bounded on `L¹(B)`
@@ -97,8 +97,8 @@ theorem integral_ballGreenKernel_mul_eq_sub_ballPoissonIntegral (hn : n ≠ 0)
   have hP := eqOn_ballPoissonIntegral_of_harmonicOnNhd hn
     (continuousOn_integral_ballGreenCorrector_mul hf hsupp)
     (harmonicOnNhd_integral_ballGreenCorrector_mul hf hsupp) hx
-  rw [integral_ballGreenKernel_mul_eq_sub hf hsupp (mem_ball_zero_iff.1 hx).le,
-    show (∫ y, ballGreenCorrector n x y * f y) = _ from hP]
+  beta_reduce at hP
+  rw [integral_ballGreenKernel_mul_eq_sub hf hsupp (mem_ball_zero_iff.1 hx).le, hP]
   congr 2
   funext y
   exact integral_ballGreenCorrector_mul_eq_convolution (norm_eq_of_mem_sphere y)
@@ -109,23 +109,24 @@ section Integrable
 
 variable {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-- Test functions on the unit ball approximate every integrable function in `L¹` of the ball. -/
-private theorem exists_testFunction_tendsto_eLpNorm
-    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball 0 1)
-    {F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hF : Integrable F) :
-    ∃ φ : ℕ → 𝓓(Omega, ℝ),
-      Tendsto (fun k ↦ eLpNorm (⇑(φ k) - F) 1 (volume.restrict (ball 0 1))) atTop (𝓝 0) := by
-  have hFΩ : MemLp F 1 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (memLp_one_iff_integrable.2 hF).restrict _
-  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1
-    (TestFunction.denseRange_ambientToLp_restrict (n := ⊤) (F := ℝ) (μ := volume)
-      ENNReal.one_ne_top (hFΩ.toLp F))
-  choose φ hφ using hu
-  refine ⟨φ, ?_⟩
-  rw [← hΩ]
-  refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim).congr fun k ↦ eLpNorm_congr_ae ?_
-  rw [← hφ k]
-  exact (TestFunction.coeFn_ambientToLp (φ k)).sub hFΩ.coeFn_toLp
+/-- The frontier of an open set equal to the unit ball is the unit sphere. -/
+private theorem frontier_eq_sphere_of_eq_ball
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball 0 1) :
+    frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = sphere 0 1 := by
+  rw [hΩ, frontier_ball 0 one_ne_zero]
+
+/-- A function vanishing off the unit ball has compact support. -/
+private theorem hasCompactSupport_of_forall_notMem_ball {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hg : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g y = 0) : HasCompactSupport g :=
+  HasCompactSupport.intro (isCompact_closedBall 0 1)
+    fun y hy ↦ hg y fun h ↦ hy (ball_subset_closedBall h)
+
+/-- The difference of two functions vanishing off the unit ball vanishes off the unit ball. -/
+private theorem forall_notMem_ball_sub_eq_zero {g₁ g₂ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hs₁ : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g₁ y = 0)
+    (hs₂ : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g₂ y = 0) :
+    ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, (g₁ - g₂) y = 0 :=
+  fun y hy ↦ by simp [hs₁ y hy, hs₂ y hy]
 
 /-- **The Newtonian potential is bounded from `L¹(B)` to `W^{1,1}(B)`.** There is a finite `C` such
 that every `v ∈ W^{1,1}(B)` whose value is the Newtonian potential `Φ ⋆ g` of an integrable `g`
@@ -138,8 +139,6 @@ private theorem exists_enorm_le_of_value_ae_eq_newtonianKernel_convolution
         W1p.value v =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
           newtonianKernel (n + 1) ⋆ g →
         ‖v‖ₑ ≤ C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  have hball : IsCompact (closedBall (0 : EuclideanSpace ℝ (Fin (n + 1))) 2) :=
-    isCompact_closedBall 0 2
   have hΦi := locallyIntegrable_newtonianKernel (n + 1)
   have hΦ'i := locallyIntegrable_fderiv_newtonianKernel (n + 1)
   refine ⟨‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
@@ -152,12 +151,11 @@ private theorem exists_enorm_le_of_value_ae_eq_newtonianKernel_convolution
     fun {g} hg hgs v hv ↦ ?_⟩
   · refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top eNorm_ne_top ?_,
       ENNReal.mul_ne_top eNorm_ne_top ?_⟩
-    · exact (memLp_one_iff_integrable.2 ((hΦi.integrableOn_isCompact hball).mono_set
-        ball_subset_closedBall |>.integrable_indicator measurableSet_ball)).eLpNorm_ne_top
-    · exact (memLp_one_iff_integrable.2 ((hΦ'i.integrableOn_isCompact hball).mono_set
-        ball_subset_closedBall |>.integrable_indicator measurableSet_ball)).eLpNorm_ne_top
-  have hgc : HasCompactSupport g := HasCompactSupport.intro (isCompact_closedBall 0 1)
-    fun y hy ↦ hgs y fun h ↦ hy (ball_subset_closedBall h)
+    · exact (memLp_one_iff_integrable.2
+        (integrable_indicator_ball_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
+    · exact (memLp_one_iff_integrable.2
+        (integrable_indicator_ball_fderiv_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
+  have hgc : HasCompactSupport g := hasCompactSupport_of_forall_notMem_ball hgs
   -- The weak gradient of `v` is the potential of `g` for the derivative of the kernel.
   obtain ⟨v₀, hv₀, hv₀'⟩ := exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution
     (memLp_one_iff_integrable.2 hg) hgc (U := Omega) (hΩ ▸ isBounded_ball)
@@ -184,14 +182,12 @@ private theorem tendsto_ballPoissonIntegral_frontierTrace
         W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb (u k) y) x) atTop
       (𝓝 (ballPoissonIntegral (fun y ↦
         W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb u₀ y) x)) := by
-  have hfront : frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = sphere 0 1 := by
-    rw [hΩ, frontier_ball 0 one_ne_zero]
   set T := W1p.frontierTraceOfIsLipschitzDomain (mu := volume) ENNReal.one_ne_top hL hb
   have hμ : (μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] :
       Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict (sphere 0 1) =
       (μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] : Measure _).restrict
         (frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
-    rw [hfront]
+    rw [frontier_eq_sphere_of_eq_ball hΩ]
   have hTi (v : W1p volume Omega 1) :
       Integrable (fun y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ T v y)
         volume.toSphere := by
@@ -202,7 +198,7 @@ private theorem tendsto_ballPoissonIntegral_frontierTrace
       fun k ↦ ?_) x
   rw [lintegral_toSphere_volume (fun y ↦ ‖T (u k) y - T u₀ y‖ₑ), hμ,
     eLpNorm_one_eq_lintegral_eNorm ((Lp.aestronglyMeasurable _).sub (Lp.aestronglyMeasurable _))]
-  rfl
+  simp only [Function.comp_apply, Pi.sub_apply]
 
 /-- **The identity for continuous data, with the trace.** For `φ` continuous with `tsupport φ`
 inside the unit ball `B` and `w ∈ W^{1,1}(B)` with value `Φ ⋆ φ`, at every `x ∈ B`
@@ -220,8 +216,6 @@ private theorem setIntegral_ballGreenKernel_mul_sub_eq_neg_ballPoissonIntegral
     (∫ y in ball 0 1, ballGreenKernel (n + 1) x y * φ y) - (newtonianKernel (n + 1) ⋆ φ) x =
       -ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
         W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb w y) x := by
-  have hfront : frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = sphere 0 1 := by
-    rw [hΩ, frontier_ball 0 one_ne_zero]
   have hc : Continuous (newtonianKernel (n + 1) ⋆ φ) :=
     (HasCompactSupport.of_tsupport_subset_ball hφB).continuous_convolution_right
       (ContinuousLinearMap.lsmul ℝ ℝ) (locallyIntegrable_newtonianKernel (n + 1)) hφ
@@ -232,7 +226,7 @@ private theorem setIntegral_ballGreenKernel_mul_sub_eq_neg_ballPoissonIntegral
         W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb w y) x := by
     rw [ballPoissonIntegral_def, ballPoissonIntegral_def]
     refine integral_congr_ae ((ae_toSphere_volume_iff.2
-      (htr.filter_mono (le_of_eq (by rw [hfront])))).mono fun y hy ↦ ?_)
+      (htr.filter_mono (le_of_eq (by rw [frontier_eq_sphere_of_eq_ball hΩ])))).mono fun y hy ↦ ?_)
     simp only [hy]
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
       rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hφB h), mul_zero],
@@ -246,14 +240,11 @@ private theorem ae_newtonianKernel_convolution_sub {g₁ g₂ : EuclideanSpace �
     (hg₂ : Integrable g₂) (hs₂ : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g₂ y = 0) :
     ∀ᵐ x, (newtonianKernel (n + 1) ⋆ (g₁ - g₂)) x =
       (newtonianKernel (n + 1) ⋆ g₁) x - (newtonianKernel (n + 1) ⋆ g₂) x := by
-  have hc {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-      (hs : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g y = 0) : HasCompactSupport g :=
-    HasCompactSupport.intro (isCompact_closedBall 0 1)
-      fun y hy ↦ hs y fun h ↦ hy (ball_subset_closedBall h)
-  filter_upwards [(hc hs₁).ae_convolutionExistsAt_right (ContinuousLinearMap.lsmul ℝ ℝ)
-      (locallyIntegrable_newtonianKernel (n + 1)) hg₁,
-    (hc hs₂).ae_convolutionExistsAt_right (ContinuousLinearMap.lsmul ℝ ℝ)
-      (locallyIntegrable_newtonianKernel (n + 1)) hg₂] with x h₁ h₂
+  filter_upwards [(hasCompactSupport_of_forall_notMem_ball hs₁).ae_convolutionExistsAt_right
+      (ContinuousLinearMap.lsmul ℝ ℝ) (locallyIntegrable_newtonianKernel (n + 1)) hg₁,
+    (hasCompactSupport_of_forall_notMem_ball hs₂).ae_convolutionExistsAt_right
+      (ContinuousLinearMap.lsmul ℝ ℝ) (locallyIntegrable_newtonianKernel (n + 1)) hg₂]
+    with x h₁ h₂
   exact h₁.distrib_sub h₂
 
 /-- **Newtonian potentials converge in `W^{1,1}(B)`.** If `hₖ → h` in `L¹(B)`, all of them
@@ -277,7 +268,7 @@ private theorem tendsto_of_value_ae_eq_newtonianKernel_convolution
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using ENNReal.Tendsto.const_mul hlim (Or.inr hC)) (fun _ ↦ bot_le) fun k ↦ ?_
   rw [eDist_eq_eNorm_sub]
-  refine hCle ((hi k).sub hi₀) (fun y hy ↦ by simp [hs k y hy, hs₀ y hy]) _ ?_
+  refine hCle ((hi k).sub hi₀) (forall_notMem_ball_sub_eq_zero (hs k) hs₀) _ ?_
   filter_upwards [W1p.value_sub_ae (u k) u₀, hu k, hu₀,
     ae_restrict_of_ae (ae_newtonianKernel_convolution_sub (hi k) (hs k) hi₀ hs₀)]
     with x h₁ h₂ h₃ h₄
@@ -302,9 +293,8 @@ private theorem tendsto_eLpNorm_setIntegral_ballGreenKernel_mul_sub_convolution
   set C₁ := ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
     eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1)))
       1 volume
-  have hC₁ : C₁ ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top
-    ((memLp_one_iff_integrable.2 ((hΦi.integrableOn_isCompact (isCompact_closedBall 0 2)).mono_set
-      ball_subset_closedBall |>.integrable_indicator measurableSet_ball)).eLpNorm_ne_top)
+  have hC₁ : C₁ ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
+    (integrable_indicator_ball_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
   have hIntB {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hg : Integrable g) :
       ∀ᵐ x ∂volume.restrict (ball 0 1),
         Integrable (fun y ↦ ballGreenKernel (n + 1) x y * g y) (volume.restrict (ball 0 1)) :=
@@ -328,7 +318,7 @@ private theorem tendsto_eLpNorm_setIntegral_ballGreenKernel_mul_sub_convolution
   rw [eLpNorm_congr_ae hsub, add_mul]
   exact (eLpNorm_sub_le le_rfl).trans (add_le_add (hGle _ ((hi k).sub hi₀).1.restrict)
     (eLpNorm_convolution_restrict_ball_le _ (by norm_num) hΦi.aestronglyMeasurable
-      ((hi k).sub hi₀).1 (fun y hy ↦ by simp [hs k y hy, hs₀ y hy]) le_rfl))
+      ((hi k).sub hi₀).1 (forall_notMem_ball_sub_eq_zero (hs k) hs₀) le_rfl))
 
 /-- **The Green potential through the Poisson integral of the trace.** Let the open set `Ω` be the
 unit ball `B` of `ℝⁿ⁺¹`, and let `T : W^{1,1}(B) → L¹(∂B)` be its trace
@@ -361,7 +351,10 @@ theorem ae_setIntegral_ballGreenKernel_mul_eq_sub_ballPoissonIntegral
   have hFi : Integrable ((ball 0 1).indicator f) := hf.integrable_indicator measurableSet_ball
   have hFs : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, (ball 0 1).indicator f y = 0 :=
     fun y hy ↦ indicator_of_notMem hy f
-  obtain ⟨φ, hφ⟩ := exists_testFunction_tendsto_eLpNorm hΩ hFi
+  obtain ⟨φ, hφ⟩ := TestFunction.exists_seq_tendsto_eLpNorm_sub (n := ⊤) (F := ℝ)
+    (μ := volume) ENNReal.one_ne_top ((memLp_one_iff_integrable.2 hFi).restrict
+      (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+  rw [hΩ] at hφ
   have hφB (k : ℕ) : tsupport (φ k) ⊆ ball 0 1 := hΩ ▸ (φ k).tsupport_subset
   have hφi (k : ℕ) : Integrable (φ k) :=
     (φ k).continuous.integrable_of_hasCompactSupport (φ k).hasCompactSupport

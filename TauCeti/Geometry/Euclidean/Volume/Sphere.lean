@@ -410,8 +410,8 @@ theorem integrable_toSphere_volume_iff {F : Type*} [NormedAddCommGroup F] {g : E
     Integrable (fun y : sphere (0 : E) 1 ↦ g y) (volume : Measure E).toSphere ↔
       IntegrableOn g (sphere 0 1) (μHE[finrank ℝ E - 1] : Measure E) := by
   rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff]
-  rfl
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff,
+    Function.comp_def]
 
 /-- The unit sphere of an `n`-dimensional real inner product space has `(n - 1)`-dimensional
 Hausdorff measure `n ω_n`, where `ω_n` is the volume of the unit ball. -/

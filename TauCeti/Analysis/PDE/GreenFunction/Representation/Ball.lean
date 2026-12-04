@@ -131,8 +131,9 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
   rw [newtonianKernel_sub_comm _ x y]
   exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
 
-/-- **Columns of the Green kernel are uniformly integrable over the ball.** For `y ∈ B` and
-`‖z‖ = 2`, the `L¹(B)` norm of `G(·, y)` is at most `‖Φ‖_{L¹(ball 0 2)} + |Φ(z)| |B|`. -/
+/-- **The columns of the Green kernel are bounded in `L¹(B)` uniformly in `y ∈ B`.** For
+`y ∈ B` and `‖z‖ = 2`, the `L¹(B)` norm of `G(·, y)` is at most
+`‖Φ‖_{L¹(ball 0 2)} + |Φ(z)| |B|`. -/
 theorem setLIntegral_enorm_ballGreenKernel_le {y z : EuclideanSpace ℝ (Fin (n + 1))}
     (hy : y ∈ ball 0 1) (hz : ‖z‖ = 2) :
     ∫⁻ x in ball 0 1, ‖ballGreenKernel (n + 1) x y‖ₑ ≤
@@ -181,9 +182,7 @@ theorem exists_eLpNorm_setIntegral_ballGreenKernel_mul_le :
       (newtonianKernel (n + 1)) t‖ₑ) + ‖newtonianKernel (n + 1) z‖ₑ * volume B, ?_,
     fun g hg ↦ ?_⟩
   · refine ENNReal.add_ne_top.2 ⟨?_, ENNReal.mul_ne_top eNorm_ne_top measure_ball_lt_top.ne⟩
-    exact ((locallyIntegrable_newtonianKernel (n + 1)).integrableOn_isCompact
-      (isCompact_closedBall 0 2) |>.mono_set ball_subset_closedBall
-      |>.integrable_indicator measurableSet_ball).hasFiniteIntegral.ne
+    exact (integrable_indicator_ball_newtonianKernel (n + 1) 0 2).hasFiniteIntegral.ne
   have hGm : AEMeasurable (fun p : EuclideanSpace ℝ (Fin (n + 1)) × _ ↦
       ‖ballGreenKernel (n + 1) p.1 p.2‖ₑ * ‖g p.2‖ₑ)
       ((volume.restrict B).prod (volume.restrict B)) :=
