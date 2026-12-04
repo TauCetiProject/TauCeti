@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Dade.Basic
-import TauCeti.GroupTheory.DoubleCoset.Finite
 
 /-!
 # The Dade map and its isometry
@@ -38,10 +37,6 @@ Applied to `g ↦ (τ f)(g) ψ(g)*`, this gives Dade reciprocity and the isometr
 
 ## Main results
 
-* `TauCeti.DadeDatum.conj_eq_of_conj_mem`: `H (g * b * g⁻¹) = g (H b) g⁻¹` for every `g ∈ G` with
-  `g * b * g⁻¹ ∈ A`, not only for `g ∈ L` (a strengthening of Peterfalvi (2.4)(a)).
-* `TauCeti.DadeDatum.natCard_centralizer`: `|C_G(a)| = |H a| * |C_L(a)|`.
-* `TauCeti.DadeDatum.natCard_conj_mem`: exactly `|L| * |H b|` elements conjugate `b` into `A`.
 * `TauCeti.DadeDatum.dadeMap_apply_of_isConj`, `TauCeti.dadeMap_apply_of_notMem`: the values of
   the Dade map on and off the Dade support.
 * `TauCeti.DadeDatum.sum_dadeMap_mul_star`: Dade reciprocity `⟨τ f, φ⟩_G = ⟨f, φ|_L⟩_L` for a class
@@ -79,81 +74,6 @@ open scoped Pointwise
 open Subgroup
 
 variable {G : Type*} [Group G]
-
-namespace DadeDatum
-
-variable {L : Subgroup G} {A : Set G} {H : G → Subgroup G} {a b g : G}
-
-/-- An element of `C_G(b)` conjugates `H b` into itself. -/
-theorem conj_mem_of_mem_centralizer (hD : DadeDatum L A H) (hb : b ∈ A) {c u : G}
-    (hc : c ∈ centralizer {b}) (hu : u ∈ H b) : c * u * c⁻¹ ∈ H b :=
-  (normal_subgroupOf_iff (hD.le_centralizer b hb)).1 (hD.normal b hb) u c hu hc
-
-/-- **The elements conjugating `b` into `A`** are those of `L * C_G(b)`: by the fusion clause, a
-conjugate of `b` lying in `A` is already an `L`-conjugate. -/
-theorem conj_mem_iff (hD : DadeDatum L A H) (hb : b ∈ A) :
-    g * b * g⁻¹ ∈ A ↔ g ∈ (L : Set G) * centralizer {b} := by
-  constructor
-  · intro hg
-    obtain ⟨l, hl, hlb⟩ := hD.fusion b hb _ hg (isConj_iff.2 ⟨g, rfl⟩)
-    refine Set.mem_mul.2
-      ⟨l, hl, l⁻¹ * g, mem_centralizer_singleton_iff.2 ?_, mul_inv_cancel_left l g⟩
-    calc l⁻¹ * g * b = l⁻¹ * (g * b * g⁻¹) * g := by group
-      _ = b * (l⁻¹ * g) := by rw [← hlb]; group
-  · rintro ⟨l, hl, c, hc, rfl⟩
-    rw [show l * c * b * (l * c)⁻¹ = l * b * l⁻¹ by
-      rw [mul_assoc l c b, (mem_centralizer_singleton_iff.1 hc).eq]; group]
-    exact hD.conj_mem b hb l hl
-
-/-- Conjugation by `g` takes `H b` into `H (g * b * g⁻¹)` whenever `g * b * g⁻¹` lies in `A`. -/
-theorem conj_mem_of_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) (hg : g * b * g⁻¹ ∈ A) {u : G}
-    (hu : u ∈ H b) : g * u * g⁻¹ ∈ H (g * b * g⁻¹) := by
-  obtain ⟨l, hl, c, hc, rfl⟩ := (hD.conj_mem_iff hb).1 hg
-  rw [show l * c * b * (l * c)⁻¹ = l * b * l⁻¹ by
-    rw [mul_assoc l c b, (mem_centralizer_singleton_iff.1 hc).eq]; group, hD.conj_eq hb hl]
-  refine (mem_smul_pointwise_iff_exists _ _ _).2
-    ⟨_, hD.conj_mem_of_mem_centralizer hb hc hu, ?_⟩
-  simp only [MulAut.smul_def, MulAut.conj_apply]
-  group
-
-/-- **Conjugation transports the complements** (a strengthening of Peterfalvi (2.4)(a)): for
-`b ∈ A` and any `g ∈ G` with `g * b * g⁻¹ ∈ A`, `H (g * b * g⁻¹) = g (H b) g⁻¹`. -/
-theorem conj_eq_of_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) (hg : g * b * g⁻¹ ∈ A) :
-    H (g * b * g⁻¹) = MulAut.conj g • H b := by
-  refine le_antisymm (fun w hw => ?_) fun w hw => ?_
-  · have hb' : g⁻¹ * (g * b * g⁻¹) * g⁻¹⁻¹ = b := by group
-    have h := hD.conj_mem_of_conj_mem hg (hb'.symm ▸ hb) hw
-    rw [hb'] at h
-    exact (mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, h, by simp [mul_assoc]⟩
-  · obtain ⟨u, hu, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hw
-    exact hD.conj_mem_of_conj_mem hb hg hu
-
-/-- **The order of `C_G(a)`**: `|C_G(a)| = |H a| * |C_L(a)|`, since `C_G(a) = H a ⋊ C_L(a)`. -/
-theorem natCard_centralizer (hD : DadeDatum L A H) (ha : a ∈ A) :
-    Nat.card (centralizer {a}) = Nat.card (H a) * Nat.card (L ⊓ centralizer {a} : Subgroup G) := by
-  have h := card_doubleCoset_mul_card_inf_conj_smul 1 (L ⊓ centralizer {a}) (H a)
-  rw [map_one, one_smul, hD.inf_eq_bot a ha, card_bot, mul_one, DoubleCoset.doubleCoset,
-    Set.singleton_one, mul_one, hD.mul_eq_centralizer a ha] at h
-  exact h
-
-/-- **The number of elements conjugating `b` into `A`** is `|L| * |H b|`. -/
-theorem natCard_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) :
-    Nat.card {g : G // g * b * g⁻¹ ∈ A} = Nat.card L * Nat.card (H b) := by
-  rcases finite_or_infinite L with hL | hL
-  · have h := card_doubleCoset_mul_card_inf_conj_smul 1 (centralizer {b}) L
-    rw [map_one, one_smul, DoubleCoset.doubleCoset, Set.singleton_one, mul_one,
-      hD.natCard_centralizer hb, ← mul_assoc] at h
-    rw [Nat.card_congr (Equiv.subtypeEquivRight fun g => hD.conj_mem_iff hb)]
-    have : Finite (L ⊓ centralizer {b} : Subgroup G) :=
-      Finite.of_injective _ (inclusion_injective (inf_le_left : L ⊓ centralizer {b} ≤ L))
-    exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
-  · -- Every element of `L` conjugates `b` into `A`, so both sides vanish.
-    have : Infinite {g : G // g * b * g⁻¹ ∈ A} :=
-      Infinite.of_injective (fun l : L => ⟨l, hD.conj_mem b hb l l.property⟩)
-        fun x y h => Subtype.ext (Subtype.mk.inj h)
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite (α := L), zero_mul]
-
-end DadeDatum
 
 /-! ### The Dade map -/
 
@@ -355,9 +275,17 @@ private theorem natCard_mul_sum_eq (hD : DadeDatum L A H) [Fintype L] (P : Class
     split_ifs with hl
     · exact hD.natCard_mul_sum_coset P.val hPH hl
     · simp
-  simp_rw [hsplit, hconj, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    ← Nat.card_eq_fintype_card, hD.sum_cosets, mul_left_comm (Nat.card L : k), Finset.mul_sum,
-    hcoset]
+  calc (Nat.card L : k) * ∑ x, P.val x
+      = (Nat.card L : k) * ∑ _g : G, ∑ y, (if y ∈ cosets A H then P.val y / N y else 0) := by
+        rw [hsplit, Finset.sum_congr rfl fun g _ => hconj g]
+    _ = Nat.card G * ((Nat.card L : k) * ∑ y, (if y ∈ cosets A H then P.val y / N y else 0)) := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card]
+        ring
+    _ = Nat.card G * ∑ l : L, (Nat.card L : k) * (if (l : G) ∈ A then
+          ∑ v, (if v ∈ H l then P.val (l * v) / N (l * v) else 0) else 0) := by
+        rw [hD.sum_cosets (fun y => P.val y / N y), Finset.mul_sum]
+    _ = Nat.card G * ∑ l : L, if (l : G) ∈ A then P.val l else 0 := by
+        rw [Finset.sum_congr rfl fun l _ => hcoset l]
 
 /-- **Dade reciprocity, bilinear form** (Peterfalvi (2.7)): for a class function `ψ` of `G`
 constant on each coset `a • H a`, the normalized sum over `G` of the Dade map of `f` times `ψ` is
