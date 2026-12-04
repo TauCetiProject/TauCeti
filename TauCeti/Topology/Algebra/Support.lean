@@ -34,6 +34,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `Homeomorph.tsupport_comp_symm_subset_interior_image`: support in the interior of a set is
   transported to support in the interior of its image, with multiplicative version
   `Homeomorph.mulTSupport_comp_symm_subset_interior_image`.
+* `TauCeti.preimage_one_subset_tsupport`: the set where a function equals one lies in its
+  topological support.
 * `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
   the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
   topological support of the fibre norm of `c • X` lies in that of `c`.
@@ -67,6 +69,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `TauCeti.tsupport_subset_tsupport_of_forall_eq_one`: the topological support of `f` lies in that
+  of `g` when `g` is equal to `1` on the topological support of `f`; likewise for their images
+  under a map (`TauCeti.image_tsupport_subset_of_forall_eq_one`).
 * `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
   indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
@@ -136,6 +141,11 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+/-- The set where a function equals one lies in its topological support. -/
+theorem preimage_one_subset_tsupport {Y M : Type*} [TopologicalSpace Y] [Zero M] [One M]
+    [NeZero (1 : M)] (χ : Y → M) : χ ⁻¹' {1} ⊆ tsupport χ :=
+  fun x hx => subset_tsupport χ <| by simp [Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx)]
 
 open scoped Topology in
 /-- A function whose topological support lies in `Set.Ioi a` vanishes near every point `r ≤ a`. -/
@@ -297,6 +307,22 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- The topological support of `f` lies in that of `g` when `g` is equal to `1` on the topological
+support of `f`. -/
+theorem TauCeti.tsupport_subset_tsupport_of_forall_eq_one {X β γ : Type*} [TopologicalSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] {f : X → β} {g : X → γ}
+    (hfg : ∀ x ∈ tsupport f, g x = 1) : tsupport f ⊆ tsupport g :=
+  fun x hx ↦ subset_tsupport g <| by
+    rw [Function.mem_support, hfg x hx]
+    exact one_ne_zero
+
+/-- The image of the topological support of `f` under a map `h` lies in a set `U` when the image of
+the topological support of `g` does and `g` is equal to `1` on the topological support of `f`. -/
+theorem TauCeti.image_tsupport_subset_of_forall_eq_one {X Y β γ : Type*} [TopologicalSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] {f : X → β} {g : X → γ} {h : X → Y} {U : Set Y}
+    (hfg : ∀ x ∈ tsupport f, g x = 1) (hg : h '' tsupport g ⊆ U) : h '' tsupport f ⊆ U :=
+  (Set.image_mono (tsupport_subset_tsupport_of_forall_eq_one hfg)).trans hg
 
 /-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
 `x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/

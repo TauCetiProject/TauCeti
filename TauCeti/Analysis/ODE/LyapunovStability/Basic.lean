@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.ODE.Basic
+import Mathlib.Analysis.ODE.Transform
+
+/-!
+# Forward solutions and Lyapunov stability
+
+`TauCeti.forwardSolutions` uses `IsIntegralCurveOn` to describe trajectories of
+`x′ = f x` from a prescribed initial point on nonnegative time.
+Restarting a forward solution at a nonnegative time gives a forward solution
+from the point reached at that time. Every complete integral curve with the prescribed initial
+value belongs to the forward-solution set. `TauCeti.IsLyapunovStable` requires existence
+and uniform closeness of forward solutions from sufficiently close initial points.
+`TauCeti.isLyapunovStable_iff` characterizes this predicate.
+`TauCeti.IsLyapunovStable.eq_of_mem_forwardSolutions` shows that forward solutions from a
+stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
+-/
+
+public section
+
+open scoped Pointwise
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The curves `γ` starting at `x` that solve `γ' = f ∘ γ` on `Set.Ici 0`.
+No equation is imposed at negative times. -/
+def forwardSolutions (f : E → E) (x : E) : Set (ℝ → E) :=
+  {γ | γ 0 = x ∧ IsIntegralCurveOn γ (fun _ ↦ f) (Set.Ici 0)}
+
+variable {f : E → E} {x : E} {γ : ℝ → E}
+
+/-- Membership in `forwardSolutions f x` means having initial value `x` and being an
+integral curve of `f` on `Set.Ici 0`. -/
+@[simp]
+theorem mem_forwardSolutions_iff :
+    γ ∈ forwardSolutions f x ↔ γ 0 = x ∧ IsIntegralCurveOn γ (fun _ ↦ f) (Set.Ici 0) :=
+  Iff.rfl
+
+/-- Restarting a forward solution at a nonnegative time `s` gives a forward solution
+starting at `γ s`. -/
+theorem comp_add_mem_forwardSolutions (hγ : γ ∈ forwardSolutions f x) {s : ℝ} (hs : 0 ≤ s) :
+    (fun t ↦ γ (t + s)) ∈ forwardSolutions f (γ s) := by
+  have hcurve : IsIntegralCurveOn γ (fun _ ↦ f) (Set.Ici 0) :=
+    (mem_forwardSolutions_iff.mp hγ).2
+  have hsubset : Set.Ici (0 : ℝ) ⊆ -s +ᵥ Set.Ici (0 : ℝ) := by
+    intro t ht
+    simpa only [Set.mem_vadd_set_iff_neg_vadd_mem, neg_neg, vadd_eq_add, Set.mem_Ici]
+      using add_nonneg hs (Set.mem_Ici.mp ht)
+  exact mem_forwardSolutions_iff.mpr ⟨by simp only [zero_add], (hcurve.comp_add s).mono hsubset⟩
+
+/-- A complete integral curve of the autonomous field `f` with initial value `x` is a
+forward solution from `x`. -/
+theorem mem_forwardSolutions_of_isIntegralCurve (hγ : IsIntegralCurve γ (fun _ ↦ f))
+    (h₀ : γ 0 = x) : γ ∈ forwardSolutions f x :=
+  mem_forwardSolutions_iff.mpr ⟨h₀, hγ.isIntegralCurveOn _⟩
+
+/-- A point `x₀` is Lyapunov stable for `f` if, for every `ε > 0`, all sufficiently close
+initial points admit forward solutions and every such solution stays within distance
+`ε` of `x₀` at all nonnegative times. See Teschl, *Ordinary Differential Equations and
+Dynamical Systems*, §6.5. -/
+def IsLyapunovStable (f : E → E) (x₀ : E) : Prop :=
+  ∀ ε > 0, ∃ δ > 0, ∀ x, dist x x₀ < δ →
+    (forwardSolutions f x).Nonempty ∧
+      ∀ γ ∈ forwardSolutions f x, ∀ t ≥ 0, dist (γ t) x₀ < ε
+
+-- Keep this out of the simp set so simplification does not expand stability into quantifiers.
+/-- Lyapunov stability means nearby initial points admit forward solutions and every
+such solution remains within the prescribed distance for all nonnegative times. -/
+theorem isLyapunovStable_iff :
+    IsLyapunovStable f x ↔ ∀ ε > 0, ∃ δ > 0, ∀ y, dist y x < δ →
+      (forwardSolutions f y).Nonempty ∧
+        ∀ γ ∈ forwardSolutions f y, ∀ t ≥ 0, dist (γ t) x < ε :=
+  Iff.rfl
+
+/-- Every forward solution from a Lyapunov stable point `x` equals `x` at each
+nonnegative time. -/
+theorem IsLyapunovStable.eq_of_mem_forwardSolutions (h : IsLyapunovStable f x)
+    (hγ : γ ∈ forwardSolutions f x) {t : ℝ} (ht : 0 ≤ t) : γ t = x := by
+  apply eq_of_forall_dist_le
+  intro ε hε
+  obtain ⟨δ, hδ, hclose⟩ := isLyapunovStable_iff.mp h ε hε
+  have hxx : dist x x < δ := by simpa only [dist_self]
+  exact ((hclose x hxx).2 γ hγ t ht).le
+
+/-- A Lyapunov stable point `x` of `f` is an equilibrium: `f x = 0`. -/
+theorem IsLyapunovStable.eq_zero (h : IsLyapunovStable f x) : f x = 0 := by
+  obtain ⟨δ, hδ, hnear⟩ := isLyapunovStable_iff.mp h 1 zero_lt_one
+  have hex : (forwardSolutions f x).Nonempty := (hnear x (by simpa only [dist_self])).1
+  obtain ⟨γ, hγ⟩ := hex
+  have hzero : (0 : ℝ) ∈ Set.Ici (0 : ℝ) := Set.mem_Ici.mpr le_rfl
+  have hderiv : HasDerivWithinAt γ (f x) (Set.Ici 0) 0 := by
+    obtain ⟨hinit, hcurve⟩ := mem_forwardSolutions_iff.mp hγ
+    simpa only [hinit] using hcurve 0 hzero
+  have hderiv_zero : HasDerivWithinAt γ 0 (Set.Ici 0) 0 :=
+    (hasDerivWithinAt_const 0 (Set.Ici 0) x).congr_of_mem
+      (fun _ ht ↦ h.eq_of_mem_forwardSolutions hγ (Set.mem_Ici.mp ht)) hzero
+  exact (uniqueDiffWithinAt_Ici 0).eq_deriv _ hderiv hderiv_zero
+
+end TauCeti

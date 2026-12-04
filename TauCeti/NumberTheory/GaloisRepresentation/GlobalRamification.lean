@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -46,6 +47,8 @@ finiteness of the ramification set for a representation with open kernel is not 
 
 * `TauCeti.ContinuousRep.isUnramifiedAt_iff_of_isMaximal`, `isUnramifiedAt_iff_exists`: over a
   perfect field, respectively a number field, one maximal ideal above `v` suffices.
+* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: at an unramified place, all
+  arithmetic Frobenius lifts above it have the same characteristic polynomial.
 * `TauCeti.ContinuousRep.ramificationSet_trivial`: the trivial representation is unramified
   everywhere.
 * `TauCeti.ContinuousRep.ramificationSet_prod`: `Ram(ρ × ρ') = Ram ρ ∪ Ram ρ'`.
@@ -268,6 +271,35 @@ theorem IsUnramifiedOutside.of_surjective {S : Set (HeightOneSpectrum (𝓞 F))}
   exact (ramificationSet_subset_of_surjective f hf).trans h
 
 end Predicates
+
+section Frobenius
+
+variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSpace M]
+  [Module.Free A M] [Module.Finite A M] {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
+  {v : HeightOneSpectrum (𝓞 F)}
+
+open Pointwise in
+/-- **The Frobenius polynomial at an unramified place is well defined.** If `ρ` is unramified at
+`v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
+the same characteristic polynomial under `ρ`. -/
+theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+    {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
+    (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
+    {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
+    (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
+    (ρ Φ').charpoly = (ρ Φ).charpoly := by
+  -- `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at `Q'` and differ by inertia there.
+  have := hQ.isPrime
+  have := hQ'.isPrime
+  obtain ⟨τ, rfl⟩ := GaloisRep.exists_smul_eq_of_under_eq Q Q' (hQv.trans hQ'v.symm)
+  have hi : Φ' * (τ * Φ * τ⁻¹)⁻¹ ∈ GaloisRep.inertiaGroup F (τ • Q) :=
+    hΦ'.mul_inv_mem_inertia (hΦ.conj τ)
+  have h1 : ρ (Φ' * (τ * Φ * τ⁻¹)⁻¹) = 1 := isUnramifiedAt_iff.1 h _ hQ' hQ'v _ hi
+  calc (ρ Φ').charpoly = (ρ (Φ' * (τ * Φ * τ⁻¹)⁻¹ * (τ * Φ * τ⁻¹))).charpoly := by
+        rw [inv_mul_cancel_right]
+    _ = (ρ Φ).charpoly := by rw [map_mul, h1, one_mul, charpoly_apply_conj]
+
+end Frobenius
 
 section Tensor
 

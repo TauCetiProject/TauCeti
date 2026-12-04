@@ -302,7 +302,8 @@ private theorem famMultiset_map_univ {ι : Type*} [Fintype ι] (p : ι → ℕ �
     famMultiset f (Finset.univ.val.map p) = famCoeff f p := by
   classical
   let U := Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨(Finset.univ (α := ι)).nodup.coe_injective, by simp [Multiset.card_coe]⟩)
+    ⟨Multiset.nodup_iff_injective_coe.1 (Finset.univ (α := ι)).nodup,
+      by simp [Multiset.card_coe]⟩)
   rw [famMultiset, ← famCoeff_comp_equiv f (Multiset.mapEquiv _ p), ← famCoeff_comp_equiv f U]
   congr 1
   funext x
