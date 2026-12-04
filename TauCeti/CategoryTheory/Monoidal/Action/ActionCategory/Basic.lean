@@ -24,10 +24,11 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
   `(𝟙_ S, λₗ x ≫ f)`. This is a functor `X ⥤ ⟨S, X⟩` which is the identity on objects. Every
   morphism of `⟨S, X⟩` is a translation morphism `x ⟶ s ⊙ₗ x` followed by the image of a
   morphism of `X`. If every object of `S` is isomorphic to the unit and the unit has no
-  nontrivial endomorphisms, as for the trivial monoidal category, then `X ⥤ ⟨S, X⟩` is an
+  nontrivial automorphisms, as for the trivial monoidal category, then `X ⥤ ⟨S, X⟩` is an
   equivalence.
 * A lax left-linear functor `F : X ⥤ Y` (Mathlib's `CategoryTheory.Functor.LaxLeftLinear`)
-  induces a functor `⟨S, X⟩ ⥤ ⟨S, Y⟩`, sending `(s, φ)` to `(s, μₗ F s x ≫ F.map φ)`.
+  induces a functor `F.mapMonoidalActionCategory : ⟨S, X⟩ ⥤ ⟨S, Y⟩`, sending `(s, φ)` to
+  `(s, μₗ F s x ≫ F.map φ)`.
 * Quillen's category `S⁻¹X` is the action category `⟨S, S × X⟩` of the diagonal action of `S` on
   `S × X`, where `S` acts on itself by tensoring. A morphism `(s, x) ⟶ (s', x')` of `S⁻¹X` is
   represented by an object `t` of `S` with morphisms `t ⊗ s ⟶ s'` and `t ⊙ₗ x ⟶ x'`, up to
@@ -48,7 +49,8 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
   arrows.
 * `TauCeti.MonoidalActionCategory.inclusion S X : X ⥤ ⟨S, X⟩`: translation by the unit.
 * `TauCeti.MonoidalActionCategory.translationHom s x : x ⟶ s ⊙ₗ x`: the translation morphism.
-* `TauCeti.MonoidalActionCategory.map F : ⟨S, X⟩ ⥤ ⟨S, Y⟩` for a lax left-linear `F : X ⥤ Y`.
+* `CategoryTheory.Functor.mapMonoidalActionCategory F : ⟨S, X⟩ ⥤ ⟨S, Y⟩` for a lax left-linear
+  `F : X ⥤ Y`.
 * `TauCeti.MonoidalActionCategory.loc S X`: Quillen's category `S⁻¹X = ⟨S, S × X⟩`.
 * `TauCeti.MonoidalActionCategory.locProj S X : S⁻¹X ⥤ ⟨S, S⟩`: the projection `(s, x) ↦ s`.
 * `TauCeti.MonoidalActionCategory.toLoc X s : X ⥤ S⁻¹X`: the functor `x ↦ (s, x)`.
@@ -62,9 +64,17 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
   translation morphism followed by the image of a morphism of `X`.
 * `TauCeti.MonoidalActionCategory.isEquivalence_inclusion`: the inclusion `X ⥤ ⟨S, X⟩` is an
   equivalence when every object of `S` is isomorphic to the unit and the unit has no nontrivial
-  endomorphisms.
+  automorphisms.
 * `TauCeti.MonoidalActionCategory.isInitialUnit`: for a groupoid `S`, the unit is initial in
   `⟨S, S⟩`.
+
+## Implementation notes
+
+The functors `inclusion`, `CategoryTheory.Functor.mapMonoidalActionCategory`, `locProj` and
+`toLoc` expose their definitions: the statements of their map lemmas, such as `inclusion_map`
+and `translationHom_comp_inclusion_map`, use that their object maps are definitionally
+`x ↦ ⟨x⟩`, `x ↦ ⟨F.obj x.of⟩`, `x ↦ ⟨x.of.1⟩` and `x ↦ ⟨(s, x)⟩`. With hidden definitions
+these statements would only hold up to `eqToHom`.
 
 ## References
 
@@ -178,12 +188,30 @@ lemma homLift_homMk {x y : MonoidalActionCategory S X} {β : Sort*}
     (s : S) (φ : s ⊙ₗ x.of ⟶ y.of) : homLift f hf (homMk s φ) = f s φ :=
   rfl
 
+end MonoidalActionCategory
+
+end TauCeti
+
+namespace CategoryTheory.Iso
+
+open TauCeti TauCeti.MonoidalActionCategory
+
+variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
+  {X : Type u₂} [Category.{v₂} X] [MonoidalLeftAction S X]
+
 /-- Reindexing a translation arrow along an isomorphism `e : s ≅ t` does not change the morphism
-it represents. -/
+of the action category that it represents. -/
 @[simp]
-lemma homMk_eq_homMk {x y : MonoidalActionCategory S X} {s t : S} (e : s ≅ t)
+lemma homMk_hom_actionHomLeft_comp {x y : MonoidalActionCategory S X} {s t : S} (e : s ≅ t)
     (ψ : t ⊙ₗ x.of ⟶ y.of) : homMk s (e.hom ⊵ₗ x.of ≫ ψ) = homMk t ψ :=
   (homMk_eq_homMk_iff _ _).2 ⟨e, rfl⟩
+
+end CategoryTheory.Iso
+
+namespace TauCeti.MonoidalActionCategory
+
+variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
+  {X : Type u₂} [Category.{v₂} X] [MonoidalLeftAction S X]
 
 /-- The identity of `x` is represented by the unit isomorphism `λₗ x : 𝟙_ S ⊙ₗ x ≅ x`. -/
 lemma id_eq_homMk (x : MonoidalActionCategory S X) : 𝟙 x = homMk (𝟙_ S) (λₗ x.of).hom :=
@@ -206,7 +234,7 @@ def inclusion : X ⥤ MonoidalActionCategory S X where
   map {x y} f := homMk (X := X) (x := ⟨x⟩) (y := ⟨y⟩) (𝟙_ S) ((λₗ x).hom ≫ f)
   map_id x := by simp [id_eq_homMk]
   map_comp f g := by
-    rw [homMk_comp_homMk, ← homMk_eq_homMk (λ_ (𝟙_ S))]
+    rw [homMk_comp_homMk, ← (λ_ (𝟙_ S)).homMk_hom_actionHomLeft_comp]
     simp
 
 /-- The translation of a morphism `f : x ⟶ y` of `X` by the unit is represented by
@@ -233,19 +261,78 @@ lemma translationHom_comp_inclusion_map (s : S) {x y : X} (φ : s ⊙ₗ x ⟶ y
   (homMk_comp_homMk s (𝟙 _) (𝟙_ S) ((λₗ (s ⊙ₗ x)).hom ≫ φ)).trans <|
     (homMk_eq_homMk_iff _ _).2 ⟨λ_ s, by simp⟩
 
-section Map
+section Groupoid
 
-variable {Y : Type u₃} [Category.{v₃} Y] [MonoidalLeftAction S Y]
+variable (S) in
+/-- If `S` is a groupoid, the unit `𝟙_ S` is an initial object of the action category `⟨S, S⟩`:
+the morphism `𝟙_ S ⟶ y` represented by `ρ_ y` is the only one, since a translation arrow
+`s ⊗ 𝟙_ S ⟶ y` is an isomorphism. -/
+def isInitialUnit [IsGroupoid S] : IsInitial (⟨𝟙_ S⟩ : MonoidalActionCategory S S) :=
+  IsInitial.ofUniqueHom (fun y ↦ homMk y.of (ρ_ y.of).hom) fun y f ↦ by
+    induction f using hom_induction with
+    | homMk s φ => exact (homMk_eq_homMk_iff _ _).2 ⟨(ρ_ s).symm ≪≫ asIso φ, by simp⟩
+
+/-- If `S` is a groupoid, the action category `⟨S, S⟩` has an initial object, so that its
+classifying space is contractible. -/
+instance [IsGroupoid S] : HasInitial (MonoidalActionCategory S S) :=
+  (isInitialUnit S).hasInitial
+
+end Groupoid
+
+section Trivial
+
+/-- If the unit of `S` has no nontrivial automorphisms, then the inclusion `X ⥤ ⟨S, X⟩` is
+faithful. -/
+lemma faithful_inclusion [Subsingleton (𝟙_ S ≅ 𝟙_ S)] : (inclusion S X).Faithful where
+  map_injective {x y} f g h := by
+    obtain ⟨e, he⟩ := (homMk_eq_homMk_iff _ _).1 h
+    rw [Subsingleton.elim e (Iso.refl _), Iso.refl_hom, id_actionHomLeft, Category.id_comp] at he
+    exact ((cancel_epi _).1 he).symm
+
+/-- If every object of `S` is isomorphic to the unit, then the inclusion `X ⥤ ⟨S, X⟩` is
+full. -/
+lemma full_inclusion (h : ∀ s : S, Nonempty (s ≅ 𝟙_ S)) : (inclusion S X).Full where
+  map_surjective {x y} f := by
+    induction f using hom_induction with
+    | homMk s φ =>
+      obtain ⟨e⟩ := h s
+      exact ⟨(λₗ x).inv ≫ e.inv ⊵ₗ x ≫ φ,
+        (homMk_eq_homMk_iff _ _).2 ⟨e.symm, (Iso.hom_inv_id_assoc _ _).symm⟩⟩
+
+/-- The inclusion `X ⥤ ⟨S, X⟩` is the identity on objects, so it is essentially surjective. -/
+instance : (inclusion S X).EssSurj where
+  mem_essImage x := ⟨x.of, ⟨Iso.refl _⟩⟩
+
+/-- If every object of `S` is isomorphic to the unit and the unit has no nontrivial
+automorphisms, for instance if `S` is the trivial monoidal category, then the inclusion
+`X ⥤ ⟨S, X⟩` is an equivalence of categories. -/
+lemma isEquivalence_inclusion [Subsingleton (𝟙_ S ≅ 𝟙_ S)] (h : ∀ s : S, Nonempty (s ≅ 𝟙_ S)) :
+    (inclusion S X).IsEquivalence :=
+  have := faithful_inclusion (S := S) (X := X)
+  have := full_inclusion (X := X) h
+  { }
+
+end Trivial
+
+end TauCeti.MonoidalActionCategory
+
+namespace CategoryTheory.Functor
+
+open TauCeti TauCeti.MonoidalActionCategory
+
+variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
+  {X : Type u₂} [Category.{v₂} X] [MonoidalLeftAction S X]
+  {Y : Type u₃} [Category.{v₃} Y] [MonoidalLeftAction S Y]
 
 /-- A lax left-linear functor `F : X ⥤ Y` induces a functor `⟨S, X⟩ ⥤ ⟨S, Y⟩` of action
 categories, sending the morphism represented by `(s, φ)` to the morphism represented by
 `(s, μₗ F s x ≫ F.map φ)`. -/
 @[expose, implicit_reducible, simps obj]
-def map (F : X ⥤ Y) [F.LaxLeftLinear S] :
+def mapMonoidalActionCategory (F : X ⥤ Y) [F.LaxLeftLinear S] :
     MonoidalActionCategory S X ⥤ MonoidalActionCategory S Y where
   obj x := ⟨F.obj x.of⟩
   map {x y} := homLift (fun s φ ↦ homMk (x := ⟨F.obj x.of⟩) (y := ⟨F.obj y.of⟩) s
-      (Functor.LaxLeftLinear.μₗ F s x.of ≫ F.map φ))
+      (LaxLeftLinear.μₗ F s x.of ≫ F.map φ))
     fun _ _ e _ ↦ (homMk_eq_homMk_iff _ _).2 ⟨e, by simp⟩
   map_id x := (homMk_eq_homMk_iff _ _).2 ⟨Iso.refl _, by simp⟩
   map_comp f g := by
@@ -258,25 +345,44 @@ variable (F : X ⥤ Y) [F.LaxLeftLinear S]
 /-- The functor induced by a lax left-linear functor `F` sends the morphism represented by
 `(s, φ)` to the morphism represented by `(s, μₗ F s x ≫ F.map φ)`. -/
 @[simp]
-lemma map_map_homMk {x y : MonoidalActionCategory S X} (s : S) (φ : s ⊙ₗ x.of ⟶ y.of) :
-    (map F).map (homMk s φ) = homMk (x := ⟨F.obj x.of⟩) (y := ⟨F.obj y.of⟩) s
-      (Functor.LaxLeftLinear.μₗ F s x.of ≫ F.map φ) :=
+lemma mapMonoidalActionCategory_map_homMk {x y : MonoidalActionCategory S X} (s : S)
+    (φ : s ⊙ₗ x.of ⟶ y.of) :
+    F.mapMonoidalActionCategory.map (homMk s φ) =
+      homMk (x := ⟨F.obj x.of⟩) (y := ⟨F.obj y.of⟩) s (LaxLeftLinear.μₗ F s x.of ≫ F.map φ) :=
   rfl
 
 /-- The functor induced by a lax left-linear functor `F` sends the translation of a morphism `f`
 of `X` by the unit to the translation of `F.map f`. -/
 @[simp]
-lemma map_map_inclusion_map {x y : X} (f : x ⟶ y) :
-    (map F).map ((inclusion S X).map f) = (inclusion S Y).map (F.map f) := by
+lemma mapMonoidalActionCategory_map_inclusion_map {x y : X} (f : x ⟶ y) :
+    F.mapMonoidalActionCategory.map ((inclusion S X).map f) = (inclusion S Y).map (F.map f) := by
   simp [inclusion_map]
 
 /-- The functor induced by a lax left-linear functor `F` is compatible with the inclusions:
-`inclusion S X ⋙ map F ≅ F ⋙ inclusion S Y`, with identity components. -/
-@[expose, simps!]
-def inclusionCompMapIso : inclusion S X ⋙ map F ≅ F ⋙ inclusion S Y :=
+`inclusion S X ⋙ F.mapMonoidalActionCategory ≅ F ⋙ inclusion S Y`, with identity components. -/
+def inclusionCompMapMonoidalActionCategoryIso :
+    inclusion S X ⋙ F.mapMonoidalActionCategory ≅ F ⋙ inclusion S Y :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by simp
 
-end Map
+/-- The components of `F.inclusionCompMapMonoidalActionCategoryIso` are identities. -/
+@[simp]
+lemma inclusionCompMapMonoidalActionCategoryIso_hom_app (x : X) :
+    (F.inclusionCompMapMonoidalActionCategoryIso (S := S)).hom.app x = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of `F.inclusionCompMapMonoidalActionCategoryIso` are
+identities. -/
+@[simp]
+lemma inclusionCompMapMonoidalActionCategoryIso_inv_app (x : X) :
+    (F.inclusionCompMapMonoidalActionCategoryIso (S := S)).inv.app x = 𝟙 _ :=
+  (rfl)
+
+end CategoryTheory.Functor
+
+namespace TauCeti.MonoidalActionCategory
+
+variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
+  {X : Type u₂} [Category.{v₂} X] [MonoidalLeftAction S X]
 
 section Loc
 
@@ -292,7 +398,7 @@ variable (S X) in
 `S × X ⥤ S`. -/
 @[expose, implicit_reducible]
 def locProj : loc S X ⥤ MonoidalActionCategory S S :=
-  map (CategoryTheory.Prod.fst S X)
+  (CategoryTheory.Prod.fst S X).mapMonoidalActionCategory
 
 /-- The projection `S⁻¹X ⥤ ⟨S, S⟩` sends `(s, x)` to `s`. -/
 @[simp]
@@ -326,59 +432,4 @@ lemma toLoc_map (s : S) {x y : X} (f : x ⟶ y) :
 
 end Loc
 
-section Groupoid
-
-variable (S) in
-/-- If `S` is a groupoid, the unit `𝟙_ S` is an initial object of the action category `⟨S, S⟩`:
-the morphism `𝟙_ S ⟶ y` represented by `ρ_ y` is the only one, since a translation arrow
-`s ⊗ 𝟙_ S ⟶ y` is an isomorphism. -/
-def isInitialUnit [IsGroupoid S] : IsInitial (⟨𝟙_ S⟩ : MonoidalActionCategory S S) :=
-  IsInitial.ofUniqueHom (fun y ↦ homMk y.of (ρ_ y.of).hom) fun y f ↦ by
-    induction f using hom_induction with
-    | homMk s φ => exact (homMk_eq_homMk_iff _ _).2 ⟨(ρ_ s).symm ≪≫ asIso φ, by simp⟩
-
-/-- If `S` is a groupoid, the action category `⟨S, S⟩` has an initial object, so that its
-classifying space is contractible. -/
-instance [IsGroupoid S] : HasInitial (MonoidalActionCategory S S) :=
-  (isInitialUnit S).hasInitial
-
-end Groupoid
-
-section Trivial
-
-/-- If the unit of `S` has no nontrivial endomorphisms, then the inclusion `X ⥤ ⟨S, X⟩` is
-faithful. -/
-lemma faithful_inclusion [Subsingleton (𝟙_ S ⟶ 𝟙_ S)] : (inclusion S X).Faithful where
-  map_injective {x y} f g h := by
-    obtain ⟨e, he⟩ := (homMk_eq_homMk_iff _ _).1 h
-    rw [Subsingleton.elim e.hom (𝟙 _), id_actionHomLeft, Category.id_comp] at he
-    exact ((cancel_epi _).1 he).symm
-
-/-- If every object of `S` is isomorphic to the unit, then the inclusion `X ⥤ ⟨S, X⟩` is
-full. -/
-lemma full_inclusion (h : ∀ s : S, Nonempty (s ≅ 𝟙_ S)) : (inclusion S X).Full where
-  map_surjective {x y} f := by
-    induction f using hom_induction with
-    | homMk s φ =>
-      obtain ⟨e⟩ := h s
-      exact ⟨(λₗ x).inv ≫ e.inv ⊵ₗ x ≫ φ,
-        (homMk_eq_homMk_iff _ _).2 ⟨e.symm, (Iso.hom_inv_id_assoc _ _).symm⟩⟩
-
-/-- The inclusion `X ⥤ ⟨S, X⟩` is the identity on objects, so it is essentially surjective. -/
-instance : (inclusion S X).EssSurj where
-  mem_essImage x := ⟨x.of, ⟨Iso.refl _⟩⟩
-
-/-- If every object of `S` is isomorphic to the unit and the unit has no nontrivial
-endomorphisms, for instance if `S` is the trivial monoidal category, then the inclusion
-`X ⥤ ⟨S, X⟩` is an equivalence of categories. -/
-lemma isEquivalence_inclusion [Subsingleton (𝟙_ S ⟶ 𝟙_ S)] (h : ∀ s : S, Nonempty (s ≅ 𝟙_ S)) :
-    (inclusion S X).IsEquivalence :=
-  have := faithful_inclusion (S := S) (X := X)
-  have := full_inclusion (X := X) h
-  { }
-
-end Trivial
-
-end MonoidalActionCategory
-
-end TauCeti
+end TauCeti.MonoidalActionCategory
