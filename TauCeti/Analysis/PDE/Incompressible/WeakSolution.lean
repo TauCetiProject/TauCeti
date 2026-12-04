@@ -109,6 +109,9 @@ in the Prodi–Serrin class `L^q(a, b; Lʳ)`, `2 / q + d / r = 1`, `d < r ≤ �
   equality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² = ‖u(s)‖² + 2 ∫ₛᵗ ⟪f, u⟫`.
 * `TauCeti.IsNavierStokesWeakSolution.isLerayHopfSolution_of_finrank_eq_two`: in dimension two,
   every weak solution is a Leray–Hopf solution.
+* `TauCeti.IsNavierStokesWeakSolution.memLp_convectiveFormL_two_of_memLp`: for a weak solution in
+  the Prodi–Serrin class `L^q(a, b; Lʳ)`, `2 / q + d / r = 1`, `d < r ≤ ∞`, the convective term
+  lies in `L²(a, b; (H¹_σ)*)`.
 * `TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_memLp`,
   `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp` and
   `TauCeti.IsNavierStokesWeakSolution.isLerayHopfSolution_of_memLp`: the same for weak solutions
@@ -795,9 +798,12 @@ open scoped NNReal
 
 variable {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0} {v : ℝ → Lp E r (volume : Measure E)}
 
-/-- In the Prodi–Serrin class the convective term of a weak solution lies in
-`L²(a, b; (H¹_σ)*)`. -/
-private theorem memLp_convectiveFormL_two_of_memLp (hd : finrank ℝ E ∈ Icc 2 4)
+/-- **The convective term in the Prodi–Serrin class.** In dimension `d ∈ {2, 3, 4}`, let
+`d < r ≤ ∞` and `2 / q + d / r = 1`. If a weak solution agrees almost everywhere on `(a, b)` with a
+function `v ∈ L^q(a, b; Lʳ)`, then its convective term `B(u, u)` lies in `L²(a, b; (H¹_σ)*)`, not
+only in `L^{4/d}(a, b; (H¹_σ)*)` as in
+`TauCeti.IsNavierStokesWeakSolution.memLp_convectiveFormL`. -/
+theorem memLp_convectiveFormL_two_of_memLp (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hr : (finrank ℝ E : ℝ≥0∞) < r)
     (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hv : MemLp v q (volume.restrict (Ioo a b)))
     (huv : ∀ᵐ t ∂volume.restrict (Ioo a b),

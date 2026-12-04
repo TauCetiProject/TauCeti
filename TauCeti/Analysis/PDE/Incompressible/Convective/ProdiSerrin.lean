@@ -441,14 +441,8 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
     exact hθ1.ne hqr
   -- Hölder's inequality in time: `‖v‖ ∈ L^q` and `‖∇u‖ ^ θ ∈ L^{2 / θ}`, and
   -- `1 / q + θ / 2 = 1 / 2` since `2 / q + θ = 1`.
-  have hT : ENNReal.HolderTriple q (2 / ENNReal.ofReal θ) 2 := ⟨by
-    rw [ENNReal.inv_div (.inr ENNReal.ofNat_ne_top) (.inr two_ne_zero),
-      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_inv_of_pos (by positivity),
-      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_div_of_pos zero_lt_two,
-      ← ENNReal.ofReal_add (by positivity) (by positivity),
-      ← ENNReal.ofReal_inv_of_pos zero_lt_two]
-    congr 1
-    linear_combination hqr / 2⟩
+  have hT : ENNReal.HolderTriple q (2 / ENNReal.ofReal θ) 2 :=
+    .of_two_div_add_eq_one (by exact_mod_cast hq) hθ hqr
   have hg : MemLp (fun t ↦ ‖weakFDerivL E 2 volume (u t)‖ ^ θ * ‖v t‖) 2 ν := by
     simpa only [ENNReal.toReal_ofReal hθ, Pi.mul_def] using
       (hU.norm_rpow_div (ENNReal.ofReal θ)).mul hv.norm
