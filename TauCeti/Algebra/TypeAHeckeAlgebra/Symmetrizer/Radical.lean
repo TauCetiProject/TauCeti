@@ -102,6 +102,17 @@ theorem parabolicEigenSum_univ_q_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
   simpa only [pow_mul] using
     (congrArg (· = 0) (sum_pow_permCoxeterSystem_length ((q : K) ^ 2) n)).to_iff
 
+/-- The full sign symmetrizer belongs to the Jacobson radical exactly when the quantum
+factorial at `q⁻²` vanishes. -/
+@[simp]
+theorem parabolicEigenSum_univ_neg_inv_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
+    parabolicEigenSum (q := q) (permCoxeterSystem n) Set.univ (-(q : K)⁻¹) ∈
+        Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
+      (∏ d ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range d, ((q : K)⁻¹) ^ (2 * j)) = 0 := by
+  rw [parabolicEigenSum_univ_mem_jacobson_iff (by simp [sub_mul])]
+  simpa only [pow_mul, neg_sq] using
+    (congrArg (· = 0) (sum_pow_permCoxeterSystem_length (((q : K)⁻¹) ^ 2) n)).to_iff
+
 /-- At the repeated-root parameter `q² = -1`, the two-strand Hecke algebra modulo its
 Jacobson radical is isomorphic as a `K`-algebra to the coefficient field. -/
 theorem nonempty_quotient_jacobson_algEquiv_of_sq_eq_neg_one (q : Kˣ)
