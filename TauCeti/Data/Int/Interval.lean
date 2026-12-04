@@ -17,7 +17,8 @@ import Mathlib.Data.Finset.Max
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`).
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -81,6 +82,14 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
 /-- The symmetric interval `[-n, n]` of integers has `2 n + 1` elements. -/
 theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
   rw [card_Icc]
+  omega
+
+/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
+theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
+    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
+  have h₁ := neg_abs_le c
+  have h₂ := le_abs_self c
   omega
 
 end Int
