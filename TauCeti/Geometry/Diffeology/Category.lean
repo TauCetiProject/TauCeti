@@ -436,7 +436,6 @@ open scoped ContDiff Manifold
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- A smooth map of manifolds is diffeologically smooth for the manifold diffeologies. -/
-@[expose]
 def mfldHom {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) :
     letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
     DSmoothMap M N :=
@@ -448,7 +447,7 @@ def mfldHom {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) 
 theorem mfldHom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) (x : M) :
     letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
     mfldHom E f x = f.hom x :=
-  rfl
+  (rfl)
 
 /-- Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
 diffeologies. -/
@@ -468,7 +467,7 @@ def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
 @[simp]
 theorem ofMfld_map_hom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N)
     (x : M) : ((ofMfld E).map f).hom x = f.hom x :=
-  rfl
+  (rfl)
 
 /-- Manifolds form a full subcategory of diffeological spaces: diffeological smoothness between
 manifold diffeologies is manifold smoothness (`TauCeti.dSmooth_iff_contMDiff`). -/
