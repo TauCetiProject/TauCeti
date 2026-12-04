@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.LinearMap.Range
 # Scalar extension of fixed vectors
 
 Extending the inclusion of a fixed submodule gives a canonical map into the fixed
-submodule after scalar extension. This construction and
+submodule after scalar extension. `LinearMap.fixedSubmodule_baseChange_eq_ker`
+identifies the latter with the kernel of the scalar extension of `f - 1`.
+The comparison map and
 `Module.End.IsWeaklySemisimple.baseChange` require no flatness assumption.
 -/
 
@@ -62,6 +64,14 @@ theorem subtype_comp_fixedSubmoduleBaseChange (f : M →ₗ[R] M) (A : Type*) [S
 
 end LinearMap
 
+/-- After scalar extension, the fixed submodule is the kernel of the extension of `f - 1`. -/
+theorem LinearMap.fixedSubmodule_baseChange_eq_ker
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (f : M →ₗ[R] M) (A : Type*) [Ring A] [Algebra R A] :
+    (f.baseChange A).fixedSubmodule = LinearMap.ker ((f - 1).baseChange A) := by
+  rw [LinearMap.fixedSubmodule_eq_ker, ← Module.End.one_eq_id,
+    LinearMap.baseChange_sub, LinearMap.baseChange_one]
+
 open LinearMap Submodule Module.End in
 /-- Weak semisimplicity is preserved by scalar extension without flatness or finiteness. -/
 theorem Module.End.IsWeaklySemisimple.baseChange
@@ -74,11 +84,17 @@ theorem Module.End.IsWeaklySemisimple.baseChange
   have hc : IsCompl (ker g) (range g) := by
     simpa only [fixedSubmodule_eq_ker, ← one_eq_id, g] using
       (isWeaklySemisimple_iff_isCompl f).mp hf
-  let e := (g.kerComplementEquivRange hc.symm).lTensor A
-  have he : ⇑((q.baseChange A).comp (i.baseChange A)) = ⇑e := by
-    rw [← baseChange_comp, baseChange_eq_lTensor]
-    exact congrArg DFunLike.coe (LinearEquiv.coe_lTensor A (g.kerComplementEquivRange hc.symm)).symm
-  have hg : (i.baseChange A).comp (q.baseChange A) = f.baseChange A - 1 := by
-    rw [← baseChange_comp, g.subtype_comp_rangeRestrict, baseChange_sub, baseChange_one]
-  rw [isWeaklySemisimple_iff_isCompl, fixedSubmodule_eq_ker, ← one_eq_id, ← hg]
-  exact (i.baseChange A).isCompl_ker_range_comp_of_bijective (q.baseChange A) (he ▸ e.bijective)
+  have hqi : q.comp i = (g.kerComplementEquivRange hc.symm).toLinearMap := by
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    simp only [q, i, comp_apply, rangeRestrict, codRestrict_apply, Submodule.subtype_apply,
+      LinearEquiv.coe_toLinearMap, kerComplementEquivRange_apply_coe]
+  have he : Function.Bijective ((q.baseChange A).comp (i.baseChange A)) := by
+    rw [← baseChange_comp, hqi, baseChange_eq_lTensor, ← LinearEquiv.coe_lTensor]
+    exact ((g.kerComplementEquivRange hc.symm).lTensor A).bijective
+  have hg : (i.baseChange A).comp (q.baseChange A) = g.baseChange A := by
+    rw [← baseChange_comp, g.subtype_comp_rangeRestrict]
+  rw [isWeaklySemisimple_iff_isCompl, f.fixedSubmodule_baseChange_eq_ker,
+    ← baseChange_one, ← baseChange_sub, ← hg]
+  exact (i.baseChange A).isCompl_ker_range_comp_of_bijective (q.baseChange A) he

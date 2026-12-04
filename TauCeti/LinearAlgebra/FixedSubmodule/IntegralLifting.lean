@@ -89,10 +89,9 @@ theorem isWeaklySemisimple_and_finrank_eq_of_residueField (σ : Module.End O M)
   have hrk : range (i.baseChange (ResidueField O)) = range (f.baseChange (ResidueField O)) :=
     (range_baseChange f).symm
   have hfixedk : (σ.baseChange (ResidueField O)).fixedSubmodule =
-      ker (f.baseChange (ResidueField O)) := by
-    rw [fixedSubmodule_eq_ker, ← one_eq_id, baseChange_sub, baseChange_one]
-  have hfixedK : (σ.baseChange K).fixedSubmodule = ker (f.baseChange K) := by
-    rw [fixedSubmodule_eq_ker, ← one_eq_id, baseChange_sub, baseChange_one]
+      ker (f.baseChange (ResidueField O)) := σ.fixedSubmodule_baseChange_eq_ker _
+  have hfixedK : (σ.baseChange K).fixedSubmodule =
+      ker (f.baseChange K) := σ.fixedSubmodule_baseChange_eq_ker _
   rw [hfixedk, hfixedK] at hdim ⊢
   have : Module.Flat O K := IsLocalization.flat K (nonZeroDivisors O)
   have hiK : Function.Injective (i.baseChange K) := by
@@ -109,7 +108,7 @@ theorem isWeaklySemisimple_and_finrank_eq_of_residueField (σ : Module.End O M)
     rw [Module.finrank_baseChange, hrk] at h
     exact ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by omega))
   have hd := ((Module.End.isWeaklySemisimple_iff_isCompl _).mp hres).disjoint
-  rw [hfixedk, ← baseChange_one, ← baseChange_sub] at hd
+  rw [σ.fixedSubmodule_baseChange_eq_ker, ← baseChange_one, ← baseChange_sub] at hd
   have hinj : Function.Injective ((f.comp i).baseChange (ResidueField O)) := by
     rw [baseChange_comp, ← ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
