@@ -34,9 +34,10 @@ equality when `v` and `w` are nonzero with different jumps.
 ## Main definitions
 
 * `TauCeti.HasFiltrationJump F v d`: `v ∈ F d` and `v ∉ F (d + 1)`.
-* `TauCeti.filtrationJump F v`: the jump of `v`, defined as `sSup {d | v ∈ F d}`. It is the jump
-  of `v` whenever `v` has one (`TauCeti.HasFiltrationJump.filtrationJump_eq`); for `v = 0`, or
-  for a filtration that is not exhaustive and separated, it is a junk value and not a jump.
+* `TauCeti.filtrationJump F v`: the jump of `v`, defined as `sSup {d | v ∈ F d}`. For a
+  decreasing filtration it is the jump of `v` whenever `v` has one
+  (`TauCeti.HasFiltrationJump.filtrationJump_eq`); when `v` has no jump (for instance `v = 0`) it
+  is a junk value.
 
 ## Main results
 
@@ -78,11 +79,11 @@ structure HasFiltrationJump : Prop where
   notMem_add_one : v ∉ F (d + 1)
 
 variable (F v) in
-/-- The jump of `v` for the filtration `F`, defined as `sSup {d | v ∈ F d}`. If `v` has a jump
-`d`, then `filtrationJump F v = d` (`TauCeti.HasFiltrationJump.filtrationJump_eq`); this is the
-case for every nonzero `v` when `F` is decreasing, exhaustive and separated
-(`TauCeti.hasFiltrationJump_filtrationJump`). Otherwise, for instance for `v = 0`, the value is
-not a jump. -/
+/-- The jump of `v` for the filtration `F`, defined as `sSup {d | v ∈ F d}`. If `F` is decreasing
+and `v` has a jump `d`, then `filtrationJump F v = d`
+(`TauCeti.HasFiltrationJump.filtrationJump_eq`); every nonzero `v` has a jump when `F` is
+moreover exhaustive and separated (`TauCeti.hasFiltrationJump_filtrationJump`). When `v` has no
+jump, for instance for `v = 0`, the value is a junk value. -/
 noncomputable def filtrationJump : ℤ :=
   sSup {d | v ∈ F d}
 
