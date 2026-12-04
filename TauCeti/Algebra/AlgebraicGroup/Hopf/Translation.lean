@@ -27,9 +27,9 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom`: pullback by right translation by a point, as a
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
-* `TauCeti.HopfAlgebra.rightTranslationAlgEquiv`: right translation as a monoid homomorphism
+* `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
-* `TauCeti.HopfAlgebra.comap_rightTranslationAlgEquiv_augmentationPoint`: the translated counit
+* `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
   point is the given point.
 * `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
 * `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: translation preserves the height
@@ -109,13 +109,12 @@ noncomputable def rightTranslationAlgHom : WithConv (H →ₐ[k] k) →* (H →�
   toFun := rightTranslationFun
   map_one' := by
     ext x
-    rw [← rightTranslationLinearEquiv_apply, rightTranslationLinearEquiv_one]
-    rfl
+    rw [← rightTranslationLinearEquiv_apply, rightTranslationLinearEquiv_one,
+      one_apply_eq_self, AlgHom.one_apply]
   map_mul' g h := by
     ext x
     rw [AlgHom.mul_apply, ← rightTranslationLinearEquiv_apply, ← rightTranslationLinearEquiv_apply,
-      ← rightTranslationLinearEquiv_apply, rightTranslationLinearEquiv_mul]
-    rfl
+      ← rightTranslationLinearEquiv_apply, rightTranslationLinearEquiv_mul, mul_apply_eq_comp]
 
 private theorem rightTranslationAlgHom_eq (g : WithConv (H →ₐ[k] k)) :
     rightTranslationAlgHom g =
@@ -151,48 +150,41 @@ theorem ofConv_rightTranslationAlgHom (f g : WithConv (H →ₐ[k] k)) (x : H) :
   exact DFunLike.congr_fun
     (congrArg WithConv.ofConv (toConv_comp_rightTranslationAlgHom f g)) x
 
-private theorem rightTranslationAlgHom_bijective (g : WithConv (H →ₐ[k] k)) :
-    Function.Bijective (rightTranslationAlgHom g) := by
-  have h : ⇑(rightTranslationAlgHom g) = rightTranslationLinearEquiv g :=
-    funext fun x ↦ (rightTranslationLinearEquiv_apply g x).symm
-  rw [h]
-  exact (rightTranslationLinearEquiv g).bijective
-
 /-- Pullback by right translation by a `k`-point, as an algebra automorphism of the coordinate
-algebra. This is a monoid homomorphism from the convolution group of points, so it also sends
-inverse points to inverse automorphisms (`map_inv`). The points whose translation fixes a
-function `x` form the subgroup
-`(MulAction.stabilizer (H ≃ₐ[k] H) x).comap rightTranslationAlgEquiv`. -/
-noncomputable def rightTranslationAlgEquiv : WithConv (H →ₐ[k] k) →* (H ≃ₐ[k] H) where
-  toFun g := AlgEquiv.ofBijective (rightTranslationAlgHom g) (rightTranslationAlgHom_bijective g)
-  map_one' := AlgEquiv.ext fun x ↦ DFunLike.congr_fun (map_one rightTranslationAlgHom) x
-  map_mul' g h := AlgEquiv.ext fun x ↦ DFunLike.congr_fun (map_mul rightTranslationAlgHom g h) x
+algebra: the values of the monoid hom `rightTranslationAlgHom` out of a group are units, and
+units of `H →ₐ[k] H` are automorphisms. It sends inverse points to inverse automorphisms
+(`map_inv`), and the points whose translation fixes a function `x` form the subgroup
+`(MulAction.stabilizer (H ≃ₐ[k] H) x).comap rightTranslationAlgAut`. -/
+noncomputable def rightTranslationAlgAut : WithConv (H →ₐ[k] k) →* (H ≃ₐ[k] H) :=
+  (AlgEquiv.algHomUnitsEquiv k H).toMonoidHom.comp rightTranslationAlgHom.toHomUnits
+
+/-- The algebra automorphism given by right translation acts as the right-translation algebra
+homomorphism. -/
+@[simp]
+theorem coe_rightTranslationAlgAut (g : WithConv (H →ₐ[k] k)) :
+    ⇑(rightTranslationAlgAut g) = rightTranslationAlgHom g :=
+  (rfl)
 
 /-- The algebra equivalence underlying right translation is the right-translation algebra
 homomorphism. -/
 @[simp]
-theorem rightTranslationAlgEquiv_toAlgHom (g : WithConv (H →ₐ[k] k)) :
-    (rightTranslationAlgEquiv g).toAlgHom = rightTranslationAlgHom g :=
-  AlgEquiv.toAlgHom_ofBijective _ _
+theorem rightTranslationAlgAut_toAlgHom (g : WithConv (H →ₐ[k] k)) :
+    (rightTranslationAlgAut g).toAlgHom = rightTranslationAlgHom g :=
+  (rfl)
 
 /-- The coordinate map of right translation is convolution of the universal point
 with the constant translating point. -/
-theorem toConv_rightTranslationAlgEquiv (g : WithConv (H →ₐ[k] k)) :
-    WithConv.toConv (rightTranslationAlgEquiv g).toAlgHom =
+theorem toConv_rightTranslationAlgAut (g : WithConv (H →ₐ[k] k)) :
+    WithConv.toConv (rightTranslationAlgAut g).toAlgHom =
       WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
-  rw [rightTranslationAlgEquiv_toAlgHom, rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
+  rw [rightTranslationAlgAut_toAlgHom, rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
 
 /-- Right translation as an algebra equivalence has the expected evaluation formula. -/
-theorem rightTranslationAlgEquiv_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
-    rightTranslationAlgEquiv g x =
+theorem rightTranslationAlgAut_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgAut g x =
       TensorProduct.rid k H
         (TensorProduct.map LinearMap.id g.ofConv.toLinearMap (Coalgebra.comul x)) := by
-  calc
-    rightTranslationAlgEquiv g x = (rightTranslationAlgEquiv g).toAlgHom x :=
-      (rightTranslationAlgEquiv g).toAlgHom_apply x |>.symm
-    _ = rightTranslationAlgHom g x :=
-      DFunLike.congr_fun (rightTranslationAlgEquiv_toAlgHom g) x
-    _ = _ := rightTranslationAlgHom_apply g x
+  rw [coe_rightTranslationAlgAut, rightTranslationAlgHom_apply]
 
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/
@@ -221,21 +213,21 @@ theorem height_kernel_eq_height_augmentation (g : WithConv (H →ₐ[k] k)) :
     (RingHom.ker (g.ofConv : H →+* k)).height =
       (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).height := by
   have h : (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).comap
-      (rightTranslationAlgEquiv g).toRingEquiv = RingHom.ker (g.ofConv : H →+* k) := by
-    rw [← Ideal.comap_coe (f := (rightTranslationAlgEquiv g).toRingEquiv)]
+      (rightTranslationAlgAut g).toRingEquiv = RingHom.ker (g.ofConv : H →+* k) := by
+    rw [← Ideal.comap_coe (f := (rightTranslationAlgAut g).toRingEquiv)]
     simpa only [RingHom.comap_ker, AlgHom.comp_toRingHom,
-      ← rightTranslationAlgEquiv_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
+      ← rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
       AlgEquiv.toRingEquiv_toRingHom] using
       congrArg (fun f : H →ₐ[k] k ↦ RingHom.ker (f : H →+* k))
         (counitAlgHom_comp_rightTranslationAlgHom g)
   rw [← h]
-  exact (rightTranslationAlgEquiv g).toRingEquiv.height_comap _
+  exact (rightTranslationAlgAut g).toRingEquiv.height_comap _
 
 /-- Right translation on the prime spectrum. The inverse algebra equivalence occurs because
 `Spec` is contravariant. -/
 noncomputable def rightTranslationHomeomorph (g : WithConv (H →ₐ[k] k)) :
     Spec (CommRingCat.of H) ≃ₜ Spec (CommRingCat.of H) :=
-  PrimeSpectrum.homeomorphOfRingEquiv (rightTranslationAlgEquiv g).symm.toRingEquiv
+  PrimeSpectrum.homeomorphOfRingEquiv (rightTranslationAlgAut g).symm.toRingEquiv
 
 /-- Right translation on the prime spectrum is contraction along the right-translation algebra
 automorphism. -/
@@ -243,7 +235,7 @@ automorphism. -/
 theorem rightTranslationHomeomorph_apply (g : WithConv (H →ₐ[k] k))
     (x : Spec (CommRingCat.of H)) :
     rightTranslationHomeomorph g x =
-      PrimeSpectrum.comap ((rightTranslationAlgEquiv g).toRingEquiv : H →+* H) x := by
+      PrimeSpectrum.comap ((rightTranslationAlgAut g).toRingEquiv : H →+* H) x := by
   rw [rightTranslationHomeomorph]
   rfl
 
@@ -256,17 +248,17 @@ variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- Contraction of the augmentation point along right translation gives the translating point. -/
 @[simp]
-theorem comap_rightTranslationAlgEquiv_augmentationPoint
+theorem comap_rightTranslationAlgAut_augmentationPoint
     (g : WithConv (H →ₐ[k] k)) :
-    PrimeSpectrum.comap (rightTranslationAlgEquiv g)
+    PrimeSpectrum.comap (rightTranslationAlgAut g)
         (Bialgebra.augmentationPoint k H) =
       AlgHom.kernelPoint g.ofConv := by
   -- These abbreviations reduce `Spec H` points to kernels of their representing algebra maps.
   change PrimeSpectrum.comap
-      ((rightTranslationAlgEquiv g).toAlgHom : H →+* H)
+      ((rightTranslationAlgAut g).toAlgHom : H →+* H)
         (AlgHom.kernelPoint (_root_.Bialgebra.counitAlgHom k H)) =
     AlgHom.kernelPoint g.ofConv
-  rw [rightTranslationAlgEquiv_toAlgHom, AlgHom.comap_kernelPoint,
+  rw [rightTranslationAlgAut_toAlgHom, AlgHom.comap_kernelPoint,
     counitAlgHom_comp_rightTranslationAlgHom]
 
 end IsDomain

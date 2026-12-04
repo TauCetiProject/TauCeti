@@ -293,12 +293,10 @@ private theorem rightTranslationAlgHom_eq_self_of_invertibleTwo
     HopfAlgebra.rightTranslationAlgHom g e = e := by
   let E := baseChangePointsMulEquiv (k := k) (K := K) n K
   let P := (MulAction.stabilizer _ e).comap
-    (HopfAlgebra.rightTranslationAlgEquiv.comp E.symm.toMonoidHom)
+    (HopfAlgebra.rightTranslationAlgAut.comp E.symm.toMonoidHom)
   have mem_P (x : Matrix.specialOrthogonalGroup (Fin n) K) :
       x ∈ P ↔ HopfAlgebra.rightTranslationAlgHom (E.symm x) e = e := by
-    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def,
-      ← HopfAlgebra.rightTranslationAlgEquiv_toAlgHom]
-    rfl
+    simp [P, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
   -- By Cartan-Dieudonné, the special orthogonal matrices form the monoid closure of the products
   -- of two reflections, and every such product lies in `P`.
   let Q := Matrix.toQuadraticForm' (1 : Matrix (Fin n) (Fin n) K)
