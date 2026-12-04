@@ -196,6 +196,18 @@ theorem extDerivCLM_apply_eq_zero_of_eventually_eq_zero {s : TestForm I M k} {x 
     mextDeriv_congr_of_eventuallyEq (η := 0) (hs.mono fun _ hy ↦ formEquiv_apply_eq_zero_iff.2 hy),
     mextDeriv_zero, Pi.zero_apply]
 
+/-- The exterior derivative of the test zero-form of `χ` vanishes where `χ` is locally
+constant. -/
+theorem extDerivCLM_ofFunction_apply_eq_zero {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
+    {x : M} {r : ℝ} (h : ⇑χ =ᶠ[𝓝 x] fun _ ↦ r) : extDerivCLM (ofFunction χ hχ) x = 0 := by
+  rw [← formEquiv_apply_eq_zero_iff, formEquiv_extDerivCLM_apply]
+  have hform : ⇑(formEquiv (ofFunction χ hχ)) = RoughForm.ofFunction I χ := by
+    funext y
+    ext v
+    rw [formEquiv_ofFunction_apply, RoughForm.ofFunction_apply]
+  rw [hform]
+  exact mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const h
+
 /-- The exterior derivative does not enlarge the support of a test form. -/
 theorem tsupport_extDerivCLM_subset (s : TestForm I M k) :
     closure {x | extDerivCLM s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
