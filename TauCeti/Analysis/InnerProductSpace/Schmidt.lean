@@ -248,8 +248,8 @@ theorem hasSum_rankOne (hTc : IsCompactOperator T)
   exact h
 
 /-- **The basis vectors are eigenvectors of `T† T`.** If `T` sends the Hilbert basis `(bᵢ)` to
-pairwise orthogonal vectors, then `T† T bᵢ = ‖T bᵢ‖² bᵢ`, so `‖T bᵢ‖` is a singular value of `T`
-with right singular vector `bᵢ`. -/
+pairwise orthogonal vectors, then `T† T bᵢ = ‖T bᵢ‖² bᵢ`. So whenever `T bᵢ ≠ 0`, `‖T bᵢ‖` is a
+singular value of `T` with right singular vector `bᵢ`. -/
 theorem adjoint_apply_apply [CompleteSpace E] [CompleteSpace F]
     (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)⟫_𝕜 = 0) (i : ι) :
     ContinuousLinearMap.adjoint T (T (b i)) = ((‖T (b i)‖ ^ 2 : ℝ) : 𝕜) • b i := by
