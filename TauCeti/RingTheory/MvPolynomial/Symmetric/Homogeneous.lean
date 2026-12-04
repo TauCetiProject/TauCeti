@@ -32,6 +32,9 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
   degree `k`.
 * `MvPolynomial.isHomogeneous_hsymm`: the complete homogeneous symmetric polynomial `hₖ` is
   homogeneous of degree `k`.
+* `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
+  product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
+  degree `k` are homogeneous of degrees `card * k` and `n * k`.
 -/
 
 public section
@@ -95,5 +98,28 @@ theorem isHomogeneous_hsymm [Fintype σ] [DecidableEq σ] (k : ℕ) :
     | empty => simpa using isHomogeneous_one σ R
     | cons a t ih => simpa [add_comm] using (isHomogeneous_X R a).mul ih
   exact IsHomogeneous.sum _ _ _ fun s _ => by simpa [s.property] using h s.val
+
+/-- A product of a multiset of polynomials homogeneous of degree `k` is homogeneous of degree
+`card u * k`. -/
+theorem IsHomogeneous.multiset_prod {k : ℕ} (u : Multiset (MvPolynomial σ R))
+    (hu : ∀ x ∈ u, x.IsHomogeneous k) : u.prod.IsHomogeneous (Multiset.card u * k) := by
+  induction u using Multiset.induction_on with
+  | empty => simpa using isHomogeneous_one σ R
+  | cons a u ih =>
+    rw [Multiset.prod_cons, Multiset.card_cons, add_mul, one_mul, add_comm]
+    exact (hu a (Multiset.mem_cons_self a u)).mul
+      (ih fun x hx => hu x (Multiset.mem_cons_of_mem hx))
+
+/-- The `n`th elementary symmetric function of a multiset of polynomials homogeneous of degree `k`
+is homogeneous of degree `n * k`. -/
+theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R))
+    (hu : ∀ x ∈ u, x.IsHomogeneous k) (n : ℕ) : (u.esymm n).IsHomogeneous (n * k) := by
+  rw [← mem_homogeneousSubmodule]
+  refine multiset_sum_mem _ fun x hx => ?_
+  obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.mp hx
+  obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
+  rw [mem_homogeneousSubmodule, ← hcard]
+  exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
+
 
 end MvPolynomial
