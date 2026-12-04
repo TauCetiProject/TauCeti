@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
-import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ehrling
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
