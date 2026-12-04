@@ -128,6 +128,7 @@ def classicalPseudodifferentialAlgebra :
     rw [Int.cast_zero, Algebra.algebraMap_eq_smul_one]
     exact Submodule.smul_mem _ c (SetLike.one_mem_graded _)⟩
 
+@[simp]
 theorem mem_classicalPseudodifferentialAlgebra_iff
     {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} :
     P ∈ classicalPseudodifferentialAlgebra n M ↔
@@ -222,6 +223,16 @@ theorem classicalFullSymbol_eq_zero_iff {P : classicalPseudodifferentialAlgebra 
   rw [← map_zero (classicalFullSymbol n M), classicalFullSymbol_eq_classicalFullSymbol_iff,
     ZeroMemClass.coe_zero, sub_zero]
 
+/-- **The full symbol of an operator is `1` exactly when the operator differs from the identity
+by an operator of order `-∞`.** -/
+@[simp]
+theorem classicalFullSymbol_eq_one_iff {P : classicalPseudodifferentialAlgebra n M} :
+    classicalFullSymbol n M P = 1 ↔
+      (P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) - LinearMap.id ∈
+        smoothingPseudodifferentialOperators := by
+  rw [← map_one (classicalFullSymbol n M), classicalFullSymbol_eq_classicalFullSymbol_iff,
+    Subalgebra.coe_one, Module.End.one_eq_id]
+
 /-- **The principal symbol only depends on the full symbol.** If two classical pseudodifferential
 operators of order `m` have the same full symbol, they have the same principal symbol of order
 `m`. -/
@@ -254,14 +265,8 @@ theorem IsClassicalElliptic.isUnit_classicalFullSymbol [SigmaCompactSpace M] {k 
     (isClassicalElliptic_iff_exists_comp_sub_id_mem_smoothingPseudodifferentialOperators hP).1
       hPe
   have hQ' : Q ∈ classicalPseudodifferentialAlgebra n M := ⟨-k, by rwa [Int.cast_neg]⟩
-  refine isUnit_iff_exists.2 ⟨classicalFullSymbol n M ⟨Q, hQ'⟩, ?_, ?_⟩
-  · rw [← map_mul, ← map_one (classicalFullSymbol n M),
-      classicalFullSymbol_eq_classicalFullSymbol_iff]
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_one, Module.End.mul_eq_comp,
-      Module.End.one_eq_id] using hPQ
-  · rw [← map_mul, ← map_one (classicalFullSymbol n M),
-      classicalFullSymbol_eq_classicalFullSymbol_iff]
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_one, Module.End.mul_eq_comp,
-      Module.End.one_eq_id] using hQP
+  refine isUnit_iff_exists.2 ⟨classicalFullSymbol n M ⟨Q, hQ'⟩, ?_, ?_⟩ <;>
+    rw [← map_mul, classicalFullSymbol_eq_one_iff, Subalgebra.coe_mul, Module.End.mul_eq_comp]
+  exacts [hPQ, hQP]
 
 end TauCeti

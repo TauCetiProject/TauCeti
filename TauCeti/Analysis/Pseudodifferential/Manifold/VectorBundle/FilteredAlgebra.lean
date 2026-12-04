@@ -134,6 +134,7 @@ def sectionClassicalPseudodifferentialAlgebra :
     rw [Int.cast_zero, Algebra.algebraMap_eq_smul_one]
     exact Submodule.smul_mem _ c (SetLike.one_mem_graded _)⟩
 
+@[simp]
 theorem mem_sectionClassicalPseudodifferentialAlgebra_iff
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :
     P ∈ sectionClassicalPseudodifferentialAlgebra n M V E ↔
@@ -236,6 +237,18 @@ theorem sectionClassicalFullSymbol_eq_zero_iff
     sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff, ZeroMemClass.coe_zero,
     sub_zero]
 
+/-- **The full symbol of an operator on a bundle is `1` exactly when the operator differs from the
+identity by an operator of order `-∞`.** -/
+@[simp]
+theorem sectionClassicalFullSymbol_eq_one_iff
+    {P : sectionClassicalPseudodifferentialAlgebra n M V E} :
+    sectionClassicalFullSymbol n M V E P = 1 ↔
+      (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) - LinearMap.id ∈
+        sectionSmoothingPseudodifferentialOperators := by
+  rw [← map_one (sectionClassicalFullSymbol n M V E),
+    sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff, Subalgebra.coe_one,
+    Module.End.one_eq_id]
+
 /-- **The principal symbol only depends on the full symbol.** If two classical pseudodifferential
 operators of order `m` on a bundle have the same full symbol, they have the same principal symbol
 of order `m`. -/
@@ -269,14 +282,9 @@ theorem IsSectionClassicalElliptic.isUnit_sectionClassicalFullSymbol [SigmaCompa
     hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
   have hQ' : Q ∈ sectionClassicalPseudodifferentialAlgebra n M V E :=
     ⟨-k, by rwa [Int.cast_neg]⟩
-  refine isUnit_iff_exists.2 ⟨sectionClassicalFullSymbol n M V E ⟨Q, hQ'⟩, ?_, ?_⟩
-  · rw [← map_mul, ← map_one (sectionClassicalFullSymbol n M V E),
-      sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff]
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_one, Module.End.mul_eq_comp,
-      Module.End.one_eq_id] using hPQ
-  · rw [← map_mul, ← map_one (sectionClassicalFullSymbol n M V E),
-      sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff]
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_one, Module.End.mul_eq_comp,
-      Module.End.one_eq_id] using hQP
+  refine isUnit_iff_exists.2 ⟨sectionClassicalFullSymbol n M V E ⟨Q, hQ'⟩, ?_, ?_⟩ <;>
+    rw [← map_mul, sectionClassicalFullSymbol_eq_one_iff, Subalgebra.coe_mul,
+      Module.End.mul_eq_comp]
+  exacts [hPQ, hQP]
 
 end TauCeti
