@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # Resolvents of a symmetric operator from the resolvents of its square
@@ -23,7 +24,8 @@ set of `A`, by the factorization `t ^ 2 - A² = (t - A) (t + A)`:
 (`LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_resolventSet`).
 
 The second summand is bounded because `A` is symmetric: for `v = R(t ^ 2, Q) y`,
-`‖A v‖ ^ 2 = re ⟪v, A (A v)⟫ = re ⟪v, t ^ 2 • v - y⟫ ≤ ‖v‖ ‖t ^ 2 • v - y‖`.
+`‖A v‖ ^ 2 = re ⟪v, A (A v)⟫ = re ⟪v, t ^ 2 • v - y⟫ ≤ ‖v‖ ‖t ^ 2 • v - y‖`
+(`LinearPMap.IsFormalAdjoint.norm_apply_sq_le`).
 The same inequality is an interpolation estimate between the compact operator `R(t ^ 2, Q)` and the
 bounded operator `t ^ 2 • R(t ^ 2, Q) - 1`. So when `Q` has compact resolvent on a Hilbert space,
 so has `A` (`LinearPMap.IsFormalAdjoint.hasCompactResolvent_of_hasCompactResolvent_sq`): the
@@ -34,7 +36,6 @@ operator in a product basis, to the graded tensor sum `S ⊗ 1 + Γ ⊗ T` whose
 
 ## Main results
 
-* `LinearPMap.IsFormalAdjoint.norm_apply_sq_le`: `‖A x‖ ^ 2 ≤ ‖x‖ ‖A (A x)‖` for a symmetric `A`.
 * `LinearPMap.IsFormalAdjoint.mem_resolventSet_of_sq_mem_resolventSet`: `t` is a resolvent point
   of `A` when `t ^ 2` is a resolvent point of `A²`.
 * `LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_resolventSet`: the formula
@@ -59,13 +60,6 @@ namespace LinearPMap.IsFormalAdjoint
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {A Q : H →ₗ.[𝕜] H} {t : 𝕜}
-
-/-- **The interpolation inequality for a symmetric operator.** If `A` is symmetric and both `x`
-and `A x` lie in the domain of `A`, then `‖A x‖ ^ 2 = re ⟪x, A (A x)⟫ ≤ ‖x‖ ‖A (A x)‖`. -/
-theorem norm_apply_sq_le (hA : A.IsFormalAdjoint A) (x : A.domain) (hx : A x ∈ A.domain) :
-    ‖A x‖ ^ 2 ≤ ‖(x : H)‖ * ‖A ⟨A x, hx⟩‖ := by
-  rw [@norm_sq_eq_re_inner 𝕜, hA x ⟨A x, hx⟩]
-  exact re_inner_le_norm _ _
 
 /-- The resolvent of `A²` at `t ^ 2` takes values in the domain of `A²`. -/
 private theorem resolvent_mem_domainPow_two (hQ : A.domainPow 2 = Q.domain)
@@ -158,7 +152,7 @@ private theorem eq_zero_of_smul_sub_apply_eq_zero (x : A.domain) (hx : t • (x 
         A.domainPow_succ_le_domain 0 (apply_mem_domainPow h2)⟩ : A.domain) = t • x :=
       Subtype.ext hAx
     rw [this, LinearPMap.map_smul, hAx, smul_smul, sq]
-  have := congrArg Subtype.val (eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx)
+  have := congrArg Subtype.val (LinearPMap.eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx)
   ext
   exact this
 
