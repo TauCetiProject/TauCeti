@@ -65,8 +65,9 @@ theorem measurable_coordZero : Measurable coordZero :=
 /-- The itinerary of the coordinate label under the one-sided shift reads the first `n`
 coordinates. -/
 theorem iteratedPartitionLabel_shift_coordZero (n : ℕ) :
-    iteratedPartitionLabel (shift Bool) coordZero n = fun x i ↦ x i.val :=
-  iteratedPartitionLabel_shift_eval_zero Bool n
+    iteratedPartitionLabel (shift Bool) coordZero n = fun x i ↦ x i.val := by
+  rw [show coordZero = fun x ↦ x 0 from funext coordZero_apply]
+  exact iteratedPartitionLabel_shift_eval_zero Bool n
 
 /-- Every word of length `n` has mass `2⁻¹ ^ n` under `n` independent fair bits. -/
 theorem pi_fairBit_real_singleton {n : ℕ} (w : Fin n → Bool) :
