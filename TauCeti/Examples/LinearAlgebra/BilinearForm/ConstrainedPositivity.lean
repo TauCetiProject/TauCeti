@@ -35,14 +35,6 @@ namespace TauCeti.ConstrainedPositivityExamples
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The Minkowski form has trivial radical, in every dimension. -/
-theorem ker_minkowskiForm : LinearMap.ker (minkowskiForm E) = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
-  have hv' := LinearMap.mem_ker.mp hv
-  have h1 : v.1 = 0 := by simpa using congr($hv' (1, 0))
-  have h2 : v.2 = 0 := by simpa using congr($hv' (0, v.2))
-  exact Prod.ext h1 h2
-
 /-- The Minkowski form is nonnegative on the orthogonal complement `0 × E` of `(1, 0)`. -/
 theorem minkowskiForm_apply_self_nonneg {q : ℝ × E} (hq : minkowskiForm E (1, 0) q = 0) :
     0 ≤ minkowskiForm E q q := by
@@ -56,7 +48,7 @@ theorem minkowskiForm_apply_self_pos {f : ℝ × E} (hf : minkowskiForm E (1, 0)
     (hf0 : f ≠ 0) : 0 < minkowskiForm E f f := by
   have he : minkowskiForm E (1, 0) (1, 0) < 0 := by simp
   refine lt_of_le_of_ne (apply_self_nonneg_of_apply_eq_zero isSymm_minkowskiForm
-    (fun _ ↦ minkowskiForm_apply_self_nonneg) he.le (by simp [ker_minkowskiForm]) hf) ?_
+    (fun _ ↦ minkowskiForm_apply_self_nonneg) he.le (by simp) hf) ?_
   rw [ne_comm, Ne, apply_self_eq_zero_iff_mem_ker_of_apply_self_neg isSymm_minkowskiForm
     (fun _ ↦ minkowskiForm_apply_self_nonneg) he hf, ker_minkowskiForm]
   exact hf0
@@ -68,7 +60,7 @@ theorem minkowskiForm_apply_self_eq_zero_iff {x : E} (hx : ‖x‖ = 1) {f : ℝ
     minkowskiForm E f f = 0 ↔ f ∈ ℝ ∙ ((1, x) : ℝ × E) := by
   have hh : minkowskiForm E (1, x) (1, x) = 0 := by simp [hx]
   rw [apply_self_eq_zero_iff_mem_ker_sup_span_of_apply_self_eq_zero isSymm_minkowskiForm
-    (fun _ ↦ minkowskiForm_apply_self_nonneg) hh (by simp [ker_minkowskiForm]) hf,
+    (fun _ ↦ minkowskiForm_apply_self_nonneg) hh (by simp) hf,
     ker_minkowskiForm, bot_sup_eq]
 
 /-- For `h = (0, x)` with `‖x‖ = 1`, which has `B h h = 1`, the Minkowski form takes a negative

@@ -28,14 +28,17 @@ form of an action functional on a Sobolev space at a critical point. For the act
 nonlinear Schrödinger equation at a ground state, `e` is an eigenfunction of the negative
 eigenvalue of the linearized operator, the radical is spanned by the derivatives of the ground
 state along the translations, and `h` is the derivative of the ground states in the frequency.
-The three cases then give the coercivity of the linearized operator under orthogonality
-constraints, and the Grillakis–Shatah–Strauss criteria for orbital stability and instability.
+The three cases supply the algebraic sign input (nonnegativity, and the exact null directions
+under the constraint) used in proofs of the coercivity of the linearized operator under
+orthogonality constraints and of the Grillakis–Shatah–Strauss criteria for orbital stability and
+instability; the analytic steps of those proofs are not part of this file.
 
 The key step is that a vector `p` of `{p | B e p = 0}` with `B p p ≤ 0` lies in the radical when
 `B e e ≠ 0` (`LinearMap.BilinForm.mem_ker_of_apply_eq_zero_of_apply_self_nonpos`): by the
 Cauchy–Schwarz inequality for the restriction of `B`, it is orthogonal to `{p | B e p = 0}`, which
 spans `V` together with `e`. Any vector `g` with `B g g < 0` can then play the role of `e`, since
-`B` is also nonnegative on the orthogonal complement of `g`.
+`B` is also nonnegative on the orthogonal complement of `g` (the case `B h h < 0` of
+`LinearMap.BilinForm.apply_self_nonneg_of_apply_eq_zero`).
 
 ## Main results
 
