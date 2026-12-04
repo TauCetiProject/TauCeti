@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.FieldTheory.ExtensionClass
-public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.IntermediateField.Isomorphic
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
 
@@ -26,8 +25,8 @@ discriminant-ordered field counts of Davenport–Heilbronn and Bhargava–Shanka
 count cubic fields *up to isomorphism*.
 
 A class carries its degree `n = [K : ℚ]` (`TauCeti.FiniteExtensionClass.finrank`) and its
-automorphism weight `n / #Aut(K/ℚ)`, a natural number because `#Aut(K/ℚ)` divides `n`
-(`TauCeti.natCard_algEquiv_dvd_finrank`). When `A` is separably closed (equivalently, as `A` has
+automorphism weight `n / #Aut(K/ℚ)` (`TauCeti.FiniteExtensionClass.autWeight`), a natural number
+because `#Aut(K/ℚ)` divides `n`. When `A` is separably closed (equivalently, as `A` has
 characteristic zero, algebraically closed), a class has exactly as many embedded representatives as
 its weight: the `n` embeddings `K → A` fall into images, each the image of exactly `#Aut(K/ℚ)`
 embeddings (`IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed`). Summing over
@@ -45,11 +44,9 @@ fields.
 * `TauCeti.NumberFieldFamily.isoFamily`: the isomorphism classes of number fields ordered by
   `|Disc|`.
 * `TauCeti.NumberFieldFamily.ofDegree`: the embedded fields of degree `n`.
-* `TauCeti.NumberFieldFamily.autWeight`: the weight `[K : ℚ] / #Aut(K/ℚ)` of a class.
 
 ## Main results
 
-* `TauCeti.NumberFieldFamily.autWeight_mul_natCardAut`: `w(K) · #Aut(K/ℚ) = [K : ℚ]`.
 * `TauCeti.NumberFieldFamily.natCard_fiber_toFiniteExtensionClass`: over a separably closed `A`,
   the class of `K` has exactly `w(K)` embedded representatives.
 * `TauCeti.NumberFieldFamily.count_toFiniteExtensionClass_preimage` and
@@ -221,55 +218,11 @@ theorem toFiniteExtensionClass_preimage_setOf_finrank_eq (n : ℕ) :
   ext K
   rw [Set.mem_preimage, Set.mem_ofPred_eq, Embedded.finrank_toFiniteExtensionClass, mem_ofDegree]
 
-/-- **The automorphism weight** `w(K) = [K : ℚ] / #Aut(K/ℚ)` of an isomorphism class of number
-fields. The division is exact (`autWeight_mul_natCardAut`). -/
-noncomputable def autWeight (c : FiniteExtensionClass ℚ) : ℕ :=
-  c.finrank / c.natCardAut
-
-/-- The weight of the class of `L` is `[L : ℚ] / #Aut(L/ℚ)`. -/
-theorem autWeight_mk (L : Type*) [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L] :
-    autWeight (FiniteExtensionClass.mk ℚ L) = finrank ℚ L / Nat.card (L ≃ₐ[ℚ] L) := by
-  rw [autWeight, FiniteExtensionClass.finrank_mk, FiniteExtensionClass.natCardAut_mk]
-
-/-- The weight times the number of automorphisms is the degree: `w(K) · #Aut(K/ℚ) = [K : ℚ]`. -/
-theorem autWeight_mul_natCardAut (c : FiniteExtensionClass ℚ) :
-    autWeight c * c.natCardAut = c.finrank := by
-  induction c using FiniteExtensionClass.induction_on with
-  | h L =>
-    rw [autWeight, FiniteExtensionClass.finrank_mk, FiniteExtensionClass.natCardAut_mk]
-    exact Nat.div_mul_cancel (natCard_algEquiv_dvd_finrank ℚ L)
-
-/-- Every class has positive weight. -/
-theorem autWeight_pos (c : FiniteExtensionClass ℚ) : 0 < autWeight c :=
-  Nat.pos_of_ne_zero fun h ↦ c.finrank_ne_zero <| by rw [← autWeight_mul_natCardAut, h, zero_mul]
-
-/-- A class has weight `[K : ℚ]` exactly when `K` has no nontrivial automorphism. A cubic field
-with trivial automorphism group therefore has weight `3`, not `1`. -/
-theorem autWeight_eq_finrank_iff (c : FiniteExtensionClass ℚ) :
-    autWeight c = c.finrank ↔ c.natCardAut = 1 := by
-  conv_lhs => rw [← autWeight_mul_natCardAut c]
-  constructor
-  · intro h
-    exact (Nat.mul_eq_left (autWeight_pos c).ne').mp h.symm
-  · intro h
-    rw [h, mul_one]
-
-/-- A Galois number field has weight `1`. -/
-theorem autWeight_mk_of_isGalois (L : Type*) [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L]
-    [IsGalois ℚ L] : autWeight (FiniteExtensionClass.mk ℚ L) = 1 := by
-  rw [autWeight_mk, IsGalois.card_aut_eq_finrank, Nat.div_self finrank_pos]
-
-/-- A quadratic number field is Galois, so it has weight `1`. -/
-theorem autWeight_mk_of_finrank_eq_two (L : Type*) [Field L] [Algebra ℚ L]
-    [FiniteDimensional ℚ L] (h : finrank ℚ L = 2) : autWeight (FiniteExtensionClass.mk ℚ L) = 1 :=
-  have : Algebra.IsQuadraticExtension ℚ L := ⟨h⟩
-  autWeight_mk_of_isGalois L
-
 /-- **Embedded representatives of a class.** Over a separably closed field `A`, such as an
 algebraic closure of `ℚ`, the class of a number field `K` has exactly
 `w(K) = [K : ℚ] / #Aut(K/ℚ)` embedded representatives. -/
 theorem natCard_fiber_toFiniteExtensionClass [IsSepClosed A] (c : FiniteExtensionClass ℚ) :
-    Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} = autWeight c := by
+    Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} = c.autWeight := by
   induction c using FiniteExtensionClass.induction_on with
   | h L =>
     -- the representatives of the class of `L` are the intermediate fields isomorphic to `L`,
@@ -282,7 +235,8 @@ theorem natCard_fiber_toFiniteExtensionClass [IsSepClosed A] (c : FiniteExtensio
           ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩).trans
         (Equiv.subtypeSubtypeEquivSubtype fun ⟨e⟩ ↦ e.toLinearEquiv.finiteDimensional)
     have h := IntermediateField.ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed ℚ L A
-    rw [← FiniteExtensionClass.finrank_mk (K := ℚ) L, ← autWeight_mul_natCardAut,
+    rw [← FiniteExtensionClass.finrank_mk (K := ℚ) L,
+      ← FiniteExtensionClass.autWeight_mul_natCardAut,
       FiniteExtensionClass.natCardAut_mk, ← Nat.card_coe_set_eq] at h
     rw [Nat.card_congr e]
     exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
@@ -293,7 +247,7 @@ the sum of the weights `w(K) = [K : ℚ] / #Aut(K/ℚ)` of the classes in `S` wi
 theorem count_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteExtensionClass ℚ))
     (X : ℝ) :
     (embeddedFamily A).count (Embedded.toFiniteExtensionClass ⁻¹' S) X =
-      isoFamily.weightedCount (S.indicator autWeight) X := by
+      isoFamily.weightedCount (S.indicator FiniteExtensionClass.autWeight) X := by
   rw [← comap_toFiniteExtensionClass_isoFamily, ArithmeticFamily.count_comap]
   simp_rw [natCard_fiber_toFiniteExtensionClass]
 
@@ -302,7 +256,8 @@ theorem count_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteEx
 of degree `n` with `|Disc(K)| ≤ X`. -/
 theorem count_ofDegree [IsSepClosed A] (n : ℕ) (X : ℝ) :
     (embeddedFamily A).count (ofDegree A n) X =
-      isoFamily.weightedCount ({c | c.finrank = n}.indicator autWeight) X := by
+      isoFamily.weightedCount
+        ({c | c.finrank = n}.indicator FiniteExtensionClass.autWeight) X := by
   rw [← toFiniteExtensionClass_preimage_setOf_finrank_eq]
   exact count_toFiniteExtensionClass_preimage _ X
 
