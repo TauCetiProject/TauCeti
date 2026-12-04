@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Blowup.Projective
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Relative ampleness of the exceptional ideal
@@ -58,11 +59,7 @@ theorem isRelativelyAmple_comap_blowupToBase_iff :
   have hCartier : ((I.comap I.blowupToBase).comap (I.blowupChart hU)).IsEffectiveCartier :=
     hEq ▸ isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
   rw [I.isEffectiveCartier_comap_blowupToBase.pullback_mk_toInvertibleSheaf hCartier]
-  have hClass : LineBundleClass.mk hCartier.toInvertibleSheaf = LineBundleClass.mk
-      (isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)).toInvertibleSheaf :=
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso (by
-      rw [IsEffectiveCartier.toInvertibleSheaf_obj, IsEffectiveCartier.toInvertibleSheaf_obj, hEq])⟩
-  rw [hClass]
+  rw [LineBundleClass.mk_toInvertibleSheaf_congr hCartier _ hEq]
   exact isAmple_affineBlowupExceptionalIdeal
 
 /-- The exceptional ideal of the blowup of a finite-type ideal sheaf is relatively ample over
@@ -70,7 +67,6 @@ the original scheme. -/
 theorem isRelativelyAmple_comap_blowupToBase [I.sheaf.IsFiniteType] :
     (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).IsRelativelyAmple
       I.blowupToBase := by
-  have := I.isProjective_blowupToBase.isProper
   exact I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance
 
 end AlgebraicGeometry.Scheme.IdealSheafData

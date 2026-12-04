@@ -47,14 +47,14 @@ instance (F : S.Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
   ⟨⟨⟨F, inferInstance⟩, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
 
 /-- A closed subscheme of a projective scheme over `S` is projective over `S`. -/
-theorem comp_of_isClosedImmersion {g : Y ⟶ S} (hg : IsProjective g) (i : X ⟶ Y)
+instance comp_of_isClosedImmersion (g : Y ⟶ S) [IsProjective g] (i : X ⟶ Y)
     [IsClosedImmersion i] : IsProjective (i ≫ g) := by
-  obtain ⟨F, hF, j, _, rfl⟩ := hg.exists_isClosedImmersion
+  obtain ⟨F, hF, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := g)
   exact ⟨⟨F, hF, i ≫ j, inferInstance, Category.assoc _ _ _⟩⟩
 
 /-- Every projective morphism is proper. -/
-theorem isProper {f : X ⟶ S} (hf : IsProjective f) : IsProper f := by
-  obtain ⟨F, _, i, _, rfl⟩ := hf.exists_isClosedImmersion
+instance isProper (f : X ⟶ S) [IsProjective f] : IsProper f := by
+  obtain ⟨F, _, i, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := f)
   have : IsProper (projection S F.obj) :=
     isProper_relativeProjToBase_gradedSymmetricAlgebra F
   infer_instance
