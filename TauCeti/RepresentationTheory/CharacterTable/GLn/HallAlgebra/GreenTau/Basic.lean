@@ -331,7 +331,7 @@ theorem mulAdjoint_greenTau_prod_eq_zero
     mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 := by
   induction s using Multiset.induction with
   | empty =>
-    simpa using mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne' 1 1
+    rw [Multiset.map_zero, Multiset.prod_zero, mulAdjoint_one_of_ne_zero hP.natDegree_pos.ne']
   | cons Q s ih =>
     obtain ⟨hQ, hQ0, hPQ⟩ := hs Q (Multiset.mem_cons_self Q s)
     have h_inner : rankInner P.natDegree (greenTau T P) (greenTau T Q) = 0 := by
