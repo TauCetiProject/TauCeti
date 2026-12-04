@@ -217,35 +217,22 @@ private theorem apply_eq_pow {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     (σ : Representation (ZMod 2) C₃ V) (g : C₃) : σ g = σ r ^ (Multiplicative.toAdd g).val := by
   rw [← map_pow, r_pow_val_toAdd]
 
-/-- The linear map `𝔽₂² → V` sending the standard basis to `v` and `T v`. In the cyclic basis
-`v, T v` of an irreducible module on which `T = σ r` fixes no nonzero vector, it carries
-`mulAlpha` to `T`. -/
-private noncomputable def cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
-    (T : Module.End (ZMod 2) V) (v : V) : (Fin 2 → ZMod 2) →ₗ[ZMod 2] V :=
-  (Pi.basisFun (ZMod 2) (Fin 2)).constr (ZMod 2) ![v, T v]
-
-private theorem cyclicMap_single_zero {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
-    (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 0 1) = v := by
-  simp [cyclicMap]
-
-private theorem cyclicMap_single_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
-    (T : Module.End (ZMod 2) V) (v : V) : cyclicMap T v (Pi.single 1 1) = T v := by
-  simp [cyclicMap]
-
-/-- If `T (T v) = v + T v`, then `cyclicMap T v` carries `mulAlpha` to `T`. -/
-private theorem comp_cyclicMap {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+/-- If `T (T v) = v + T v`, then the linear map `𝔽₂² → V` sending the standard basis to `v` and
+`T v` carries `mulAlpha` to `T`. -/
+private theorem comp_linearCombination {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     (T : Module.End (ZMod 2) V) (v : V) (hv : T (T v) = v + T v) :
-    T ∘ₗ cyclicMap T v = cyclicMap T v ∘ₗ Matrix.mulVecLin mulAlpha := by
+    T ∘ₗ Fintype.linearCombination (ZMod 2) ![v, T v] =
+      Fintype.linearCombination (ZMod 2) ![v, T v] ∘ₗ Matrix.mulVecLin mulAlpha := by
   refine (Pi.basisFun (ZMod 2) (Fin 2)).ext fun i ↦ ?_
   fin_cases i
   · have h : mulAlpha.mulVec (Pi.single 0 1) = Pi.single 1 1 := by
       unfold mulAlpha
       decide
-    simp [h, cyclicMap_single_zero, cyclicMap_single_one]
+    simp [h]
   · have h : mulAlpha.mulVec (Pi.single 1 1) = Pi.single 0 1 + Pi.single 1 1 := by
       unfold mulAlpha
       decide
-    simp [h, map_add, cyclicMap_single_zero, cyclicMap_single_one, hv]
+    simp [h, map_add, hv]
 
 /-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Let `T` be the action of
 `r` on an irreducible representation, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃`
@@ -280,11 +267,11 @@ theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Modu
       rw [eq_neg_of_add_eq_zero_left h0, ZModModule.neg_eq_self, add_comm]
     have := isIrreducible_mulAlphaRep
     let f : IntertwiningMap mulAlphaRep σ :=
-      ⟨cyclicMap (σ r) v, fun g ↦ by
+      ⟨Fintype.linearCombination (ZMod 2) ![v, σ r v], fun g ↦ by
         rw [apply_eq_pow σ g, apply_eq_pow mulAlphaRep g, mulAlphaRep_r,
-          Module.End.commute_pow_left_of_commute (comp_cyclicMap (σ r) v hT)]⟩
+          Module.End.commute_pow_left_of_commute (comp_linearCombination (σ r) v hT)]⟩
     have hf : f ≠ 0 := fun h ↦ hv (by
-      simpa [f, cyclicMap_single_zero] using DFunLike.congr_fun h (Pi.single 0 1))
+      simpa [f] using DFunLike.congr_fun h (Pi.single 0 1))
     exact Or.inr ((IsIrreducible.nonempty_equiv_of_ne_zero f hf).map (·.symm))
 
 /-- The trivial module and `𝔽₄` are not isomorphic: they have dimensions `1` and `2`. -/
