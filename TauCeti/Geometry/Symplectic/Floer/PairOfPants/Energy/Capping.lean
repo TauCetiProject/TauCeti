@@ -75,6 +75,8 @@ determine are not constructed in this file.
   unit of the pair-of-pants product.
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on capping inputs of the pair of pants.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, Section 8.1, on
+  Hamiltonian perturbations, their curvature and the energy identity.
 -/
 
 public section
@@ -212,68 +214,17 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptotic
             (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
             (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  -- The complement of `S` is null, so integrals over `S` are integrals over the plane.
-  have hS : volume.restrict thricePuncturedSphereReal = volume :=
-    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hA' : IntegrableOn (fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      thricePuncturedSphereReal := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
-  -- The area is that of the caps carried out along the ends; the output Hamiltonian is `H_∞`.
-  have harea := setIntegral_add_sum_eq_asymptoticCappedAction (ω.isSmoothForm.of_le (by simp))
-    (update H q 0) hu hA' hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ x
-  rw [update_of_ne hq.symm, hS] at harea
-  have hR := ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
-    hu.continuousOn
-  rw [IntegrableOn, hS] at hE hA hR
   -- The capped datum is `C¹` on `S × M` and equal to `(update H q 0)_r(t) dt` beyond the height
-  -- `L` of each end, so the energy is the area plus the Hamiltonian terms at the asymptotic
-  -- orbits minus the curvature.
-  rw [hS, hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm (H := update H q 0) (T₀ := L)
+  -- `L` of each end, and the output Hamiltonian is `H_∞`.
+  have h := hω.integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngularForm
+    (H := update H q 0) (T₀ := L)
     (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
     (fun r w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu hE hA
-    hR (tendsto_intervalIntegral_update_zero hHs hB hu.continuousOn hx)]
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
-  rw [← harea]
-
-/-- The energy density of a Floer solution of the capping family for tamed almost complex
-structures is integrable over `S`. -/
-private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap_plumbedPerturbation_single_inf
-    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
-    (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
-    (hx : ∀ r, r ≠ q → ∀ t,
-      Tendsto (fun R : ℝ ↦ u (endChart r (r.endSign * R, t))) atTop (𝓝 (x r t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal := by
-  have hS : volume.restrict thricePuncturedSphereReal = volume :=
-    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hR := ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
-    hu.continuousOn
-  rw [IntegrableOn, hS] at hA hR
-  exact (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm (H := update H q 0) (T₀ := L)
-    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
-    (fun r w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu
-    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
-    hA hR (tendsto_intervalIntegral_update_zero hHs hB hu.continuousOn hx)).integrableOn
+    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
+    (tendsto_intervalIntegral_update_zero hHs hB hu.continuousOn hx) hE hA
+    (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
+      hu.continuousOn)
+  rwa [update_of_ne hq.symm] at h
 
 /-- **The action bound of the capping family at its capped asymptotic orbits.** Under the
 hypotheses of
@@ -314,14 +265,17 @@ theorem neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPertu
           (x Puncture.one) -
         asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
           (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) := by
-  have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
-    fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  rw [hω.integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptoticCappedAction hq hH
-    hHs hB hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx
-    (integrableOn_floerEnergyDensity_of_isComplexLinearMap_plumbedPerturbation_single_inf hω hq hH
-      hHs hB hL hu hx hA hJ hfloer) hA] at hpos
-  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le
-    hq hH hHs hB hL u thricePuncturedSphereReal)).1]
+  have h := hω.neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
+    (H := update H q 0) (T₀ := L)
+    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
+    (fun r w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
+    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
+    (tendsto_intervalIntegral_update_zero hHs hB hu.continuousOn hx) hA
+    (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
+      hu.continuousOn)
+    (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs
+      hB hL u _)).1 hJ hfloer
+  rwa [update_of_ne hq.symm] at h
 
 /-- **The energy cutoff of the capping family at its capped asymptotic orbits.** Under the
 hypotheses of
@@ -366,17 +320,18 @@ theorem
           (x Puncture.one) -
         asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
           (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + (B q + ∑ r, B r) := by
-  have hE := integrableOn_floerEnergyDensity_of_isComplexLinearMap_plumbedPerturbation_single_inf
-    hω hq hH hHs hB hL hu hx hA hJ hfloer
-  -- The energy density is nonnegative on `S`, so the energy over `Ω` is at most that over `S`.
-  have hmono := setIntegral_mono_set hE
-    ((ae_restrict_iff' isOpen_thricePuncturedSphereReal.measurableSet).2
-      (Eventually.of_forall fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)))
-    (Eventually.of_forall hΩ)
-  rw [hω.integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptoticCappedAction hq hH
-    hHs hB hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hE hA] at hmono
-  linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le
-    hq hH hHs hB hL u thricePuncturedSphereReal)).1]
+  have h :=
+    hω.setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
+      (H := update H q 0) (T₀ := L)
+      (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
+      (fun r w x hw ↦ plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
+      (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
+      (tendsto_intervalIntegral_update_zero hHs hB hu.continuousOn hx) hA
+      (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
+        hu.continuousOn)
+      (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs
+        hB hL u _)).1 hJ hfloer hΩ
+  rwa [update_of_ne hq.symm] at h
 
 end IsNondegenerate
 
