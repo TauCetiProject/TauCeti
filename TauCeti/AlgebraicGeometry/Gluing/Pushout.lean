@@ -16,8 +16,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 
 Two schemes glued along a common open have the expected intersections of charts.
 Cartesian morphisms of gluing data induce Cartesian chart squares. A quasi-compact
-overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation. Two
-opens `V, W ≤ T` with `T ≤ V ⊔ W` cover `T` through their inclusions.
+overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation.
 Gluing reduced, irreducible or integral schemes along a nonempty common open gives a reduced,
 irreducible or integral scheme.
 
@@ -545,12 +544,5 @@ lemma isIso_pushoutOpensDesc (hVW : V ⊔ W = ⊤) : IsIso (pushoutOpensDesc V W
     ((opensRange_pushoutOpensDesc V W).trans hVW)
 
 end TwoOpens
-
-/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
-lemma opensRange_homOfLE_sup_eq_top {X : Scheme.{u}} {T V W : X.Opens} (hV : V ≤ T)
-    (hW : W ≤ T) (h : T ≤ V ⊔ W) :
-    (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
-  simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
-    top_le_iff] using T.ι.preimage_mono h
 
 end AlgebraicGeometry.Scheme

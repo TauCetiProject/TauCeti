@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Gluing.Pushout
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Neron.OpenCover
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Gluing Néron models over an open cover of the base
