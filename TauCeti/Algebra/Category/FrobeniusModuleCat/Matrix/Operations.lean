@@ -56,42 +56,42 @@ def biprodBasis : Basis (ι ⊕ κ) R (M ⊞ N).carrier :=
   (b.prod c).map ((forget σ).mapBiprod M N ≪≫
     ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
 
+/-- Under the identifications `forget (M ⊞ N) ≅ M ⊞ N ≅ M × N` used by `biprodBasis`, the pair
+`(x, y)` is the sum of the inclusions of `x` and `y`. -/
+theorem forget_mapBiprod_biprodIsoProd_inv_apply (x : (forget σ).obj M) (y : (forget σ).obj N) :
+    ((forget σ).mapBiprod M N).inv
+      ((ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).inv (x, y)) =
+        (forget σ).map (biprod.inl : M ⟶ M ⊞ N) x + (forget σ).map (biprod.inr : N ⟶ M ⊞ N) y := by
+  have hxy : (ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).hom
+      ((biprod.inl : (forget σ).obj M ⟶ _) x + (biprod.inr : (forget σ).obj N ⟶ _) y) =
+        (x, y) := by
+    rw [map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+      ModuleCat.inl_comp_biprodIsoProd_hom, ModuleCat.inr_comp_biprodIsoProd_hom]
+    simp
+  rw [← hxy, Iso.hom_inv_id_apply, map_add, Functor.mapBiprod_inv, ← ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply, biprod.inl_desc, biprod.inr_desc]
+
 -- The carrier of `(forget σ).obj M` is `M.carrier` only after unfolding `forget`, so the two
--- computations below are stated for the forgetful functor and glued with `Eq.trans`.
+-- computations below go through the forgetful functor and are glued with `Eq.trans`.
 @[simp]
 theorem biprodBasis_inl (i : ι) :
     biprodBasis b c (Sum.inl i) = (biprod.inl : M ⟶ M ⊞ N).hom.f (b i) := by
   have hb : b.prod c (Sum.inl i) = (b i, 0) := by simp
-  have h (x : (forget σ).obj M) : ((forget σ).mapBiprod M N).inv
-      ((ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).inv (x, 0)) =
-        (forget σ).map (biprod.inl : M ⟶ M ⊞ N) x := by
-    have hx : (ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).hom
-        ((biprod.inl : (forget σ).obj M ⟶ _) x) = (x, 0) := by
-      rw [← ConcreteCategory.comp_apply, ModuleCat.inl_comp_biprodIsoProd_hom]
-      exact LinearMap.inl_apply x
-    rw [← hx, Iso.hom_inv_id_apply, Functor.mapBiprod_inv, ← ConcreteCategory.comp_apply,
-      biprod.inl_desc]
-  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hb)).trans (h (b i)))
+  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hb)).trans
+    ((forget_mapBiprod_biprodIsoProd_inv_apply (b i) 0).trans (by rw [map_zero, add_zero]; rfl)))
 
 @[simp]
 theorem biprodBasis_inr (k : κ) :
     biprodBasis b c (Sum.inr k) = (biprod.inr : N ⟶ M ⊞ N).hom.f (c k) := by
   have hc : b.prod c (Sum.inr k) = (0, c k) := by simp
-  have h (y : (forget σ).obj N) : ((forget σ).mapBiprod M N).inv
-      ((ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).inv (0, y)) =
-        (forget σ).map (biprod.inr : N ⟶ M ⊞ N) y := by
-    have hy : (ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).hom
-        ((biprod.inr : (forget σ).obj N ⟶ _) y) = (0, y) := by
-      rw [← ConcreteCategory.comp_apply, ModuleCat.inr_comp_biprodIsoProd_hom]
-      exact LinearMap.inr_apply y
-    rw [← hy, Iso.hom_inv_id_apply, Functor.mapBiprod_inv, ← ConcreteCategory.comp_apply,
-      biprod.inr_desc]
-  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hc)).trans (h (c k)))
+  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hc)).trans
+    ((forget_mapBiprod_biprodIsoProd_inv_apply 0 (c k)).trans (by rw [map_zero, zero_add]; rfl)))
 
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-- The system matrix of a direct sum, in the basis `biprodBasis b c`, is the block diagonal
 matrix of the system matrices. -/
+@[simp]
 theorem coe_systemMatrix_biprod :
     ((M ⊞ N).systemMatrix (biprodBasis b c) : Matrix (ι ⊕ κ) (ι ⊕ κ) R) =
       fromBlocks (M.systemMatrix b : Matrix ι ι R) 0 0 (N.systemMatrix c : Matrix κ κ R) := by
@@ -117,15 +117,13 @@ variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-- The system matrix of a tensor product, in the tensor product basis, is the Kronecker product
 of the system matrices. -/
+@[simp]
 theorem coe_systemMatrix_tensorObj :
     ((M ⊗ N).systemMatrix (b.tensorProduct c) : Matrix (ι × κ) (ι × κ) R) =
       (M.systemMatrix b : Matrix ι ι R) ⊗ₖ (N.systemMatrix c : Matrix κ κ R) := by
   let A := M.systemMatrix b
   let B := N.systemMatrix c
-  let U : GL (ι × κ) R :=
-    ⟨A.val ⊗ₖ B.val, (A⁻¹).val ⊗ₖ (B⁻¹).val,
-      by rw [← mul_kronecker_mul, Units.mul_inv, Units.mul_inv, one_kronecker_one],
-      by rw [← mul_kronecker_mul, Units.inv_mul, Units.inv_mul, one_kronecker_one]⟩
+  let U := GeneralLinearGroup.kronecker A B
   suffices h : (M ⊗ N).systemMatrix (b.tensorProduct c) = U from congrArg Units.val h
   refine ((M ⊗ N).systemMatrix_eq_iff (b.tensorProduct c) U).mpr fun ⟨i, j⟩ ↦ ?_
   -- The carrier of `M ⊗ N` is `M.carrier ⊗[R] N.carrier` only after unfolding the monoidal
@@ -138,7 +136,7 @@ theorem coe_systemMatrix_tensorObj :
     rw [tmul_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [Basis.tensorProduct_apply, smul_tmul_smul]
-    simp only [U, Units.inv_mk, kroneckerMap_apply, A, B]
+    simp only [U, GeneralLinearGroup.kronecker, Units.inv_mk, kroneckerMap_apply, A, B]
   exact (DFunLike.congr_fun (tensor_frobenius M N) _).trans key
 
 /-- The unit linearized Frobenius module has system matrix `1` in its standard basis. -/
@@ -160,13 +158,11 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- The system matrix of the dual, in the dual basis, is the inverse transpose `(A⁻¹)ᵀ` of the
 system matrix. -/
+@[simp]
 theorem coe_systemMatrix_dual [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
     (M.dual.systemMatrix b.dualBasis : Matrix ι ι R) = ((M.systemMatrix b)⁻¹).valᵀ := by
   let A := M.systemMatrix b
-  let U : GL ι R :=
-    ⟨(A⁻¹).valᵀ, A.valᵀ,
-      by rw [← transpose_mul, Units.mul_inv, transpose_one],
-      by rw [← transpose_mul, Units.inv_mul, transpose_one]⟩
+  let U := (GeneralLinearGroup.transposeMulEquiv ι A⁻¹).unop
   suffices h : M.dual.systemMatrix b.dualBasis = U from congrArg Units.val h
   refine (M.dual.systemMatrix_eq_iff b.dualBasis U).mpr fun i ↦ ?_
   rw [frobenius_dual]

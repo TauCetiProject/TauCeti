@@ -204,9 +204,10 @@ theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fi
 theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :
     (M.systemMatrix b' : Matrix ι ι R).det * (b'.toMatrix b).det =
       σ (b'.toMatrix b).det * (M.systemMatrix b : Matrix ι ι R).det := by
-  rw [← basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b', Matrix.det_mul,
-    Matrix.det_mul, mul_assoc, ← Matrix.det_mul (b.toMatrix b'), b.toMatrix_mul_toMatrix_flip b',
-    Matrix.det_one, mul_one, σ.map_det, RingHom.mapMatrix_apply]
+  have h := congrArg det (basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b')
+  have hG := congrArg det (b.toMatrix_mul_toMatrix_flip b')
+  simp only [det_mul, det_one, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h hG
+  rw [← h, mul_assoc, hG, mul_one]
 
 /-- Coordinates identify all horizontal morphisms with rectangular matrices satisfying
 the horizontal equation. The source and target bases can have different cardinalities. -/
