@@ -10,9 +10,8 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.NonwanderingSet
 /-!
 # The billiard ball map of a convex table has no wandering points: checks
 
-Checks for `TauCeti.ConvexTable.nonwanderingSet_closedBilliardHomeomorph`, the Check of
-MathematicalBilliards §4.4 that every point of the closed cylinder `AddCircle ℓ × [0, π]` is
-non-wandering for the extended billiard map `T'`:
+Checks for `TauCeti.ConvexTable.nonwanderingSet_closedBilliardHomeomorph`: every point of the
+closed cylinder `AddCircle ℓ × [0, π]` is non-wandering for the extended billiard map `T'`:
 
 * on the circle of radius `R`, a table of class `C^∞`, every point of the closed cylinder is
   non-wandering;

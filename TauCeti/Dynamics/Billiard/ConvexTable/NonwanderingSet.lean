@@ -23,13 +23,14 @@ The map `Ψ(s, δ) = (s, cos δ)` (`TauCeti.cosPhaseHomeomorph`) conjugates `T` 
 of the underlying strictly convex billiard table
 (`TauCeti.ConvexTable.billiardHomeomorph_eq_trans`), which has no wandering points by
 Poincaré recurrence for its invariant area of full support
-(`TauCeti.StrictConvexBilliardTable.nonwanderingSet_billiardMap`); so `Ψ⁻¹` carries this to `T`.
+(`TauCeti.StrictConvexBilliardTable.nonwanderingSet_billiardMap`); so `Ψ⁻¹` carries this to `T`
+(`Homeomorph.nonwanderingSet_symm_comp_comp`).
 The phase cylinder is dense in the closed cylinder and `T'` restricts to `T` there
 (`TauCeti.ConvexTable.semiconj_cylinderInclusion`), so the non-wandering set of `T'` is closed
 and contains a dense set; the points of the two boundary circles are moreover fixed by `T'`.
-This is the first Check of the non-wandering set for billiard tables (Herman, *Sur les courbes
-invariantes par les difféomorphismes de l'anneau*, Chapitre I, 3.4.4, draws the same conclusion
-from Poincaré recurrence for an invariant probability measure of full support).
+Herman (*Sur les courbes invariantes par les difféomorphismes de l'anneau*, Chapitre I, 3.4.4)
+draws the same conclusion from Poincaré recurrence for an invariant probability measure of full
+support.
 -/
 
 public section
@@ -44,13 +45,6 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 
-/-- A conjugate `e⁻¹ ∘ g ∘ e` of a map without wandering points has no wandering points. -/
-private theorem nonwanderingSet_trans_trans_symm {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (e : X ≃ₜ Y) (g : Y ≃ₜ Y) (hg : nonwanderingSet g = univ) :
-    nonwanderingSet (e.trans (g.trans e.symm)) = univ :=
-  Semiconj.nonwanderingSet_eq_univ (φ := e.symm) (fun y => by simp) e.symm.continuous
-    e.symm.surjective.denseRange hg
-
 /-- **Every state of a convex billiard is non-wandering.** For a table of class `C²`, the
 non-wandering set of the billiard ball map of the phase cylinder `AddCircle ℓ × (0, π)` is the
 whole cylinder. -/
@@ -61,7 +55,8 @@ theorem nonwanderingSet_billiardHomeomorph (hk : 2 ≤ k) :
     exact StrictConvexBilliardTable.nonwanderingSet_billiardMap
       (χ := T.toStrictConvexBilliardTable) (by simpa using T.differentiable_deriv hk)
   rw [T.billiardHomeomorph_eq_trans]
-  exact nonwanderingSet_trans_trans_symm _ _ hβ
+  exact ((cosPhaseHomeomorph ℓ).nonwanderingSet_symm_comp_comp _).trans
+    ((congrArg (cosPhaseHomeomorph ℓ ⁻¹' ·) hβ).trans preimage_univ)
 
 /-- **Every point of the closed cylinder is non-wandering.** For a table of class `C²`, the
 non-wandering set of the billiard ball map extended to the closed cylinder
