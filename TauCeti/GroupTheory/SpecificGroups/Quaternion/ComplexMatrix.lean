@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.RepresentationTheory.ScalarCommutator
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
@@ -28,10 +29,15 @@ Its commutant is the scalars, it is irreducible, and its character is `2` at `1`
 
 * `TauCeti.quaternionGroupTwoMatrix`: the representation as a homomorphism to `2 × 2` matrices.
 * `TauCeti.quaternionGroupTwoRep`: the representation on `Fin 2 → ℂ`.
+* `TauCeti.quaternionGroupTwoToSpecialLinear`: the embedding in `SL₂(ℂ)` obtained from
+  `Matrix.specialUnitaryGroup.toSL`.
 
 ## Main results
 
 * `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
+* `QuaternionGroup.det_quaternionGroupTwoMatrix`: its matrices have determinant one.
+* `QuaternionGroup.quaternionGroupTwoRep_preserves_alternatingForm`: it preserves the standard
+  alternating form on `ℂ²`.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
 * `TauCeti.isIrreducible_quaternionGroupTwoRep`: it is irreducible.
 * `TauCeti.trace_quaternionGroupTwoMatrix`: its character values.
@@ -118,6 +124,45 @@ theorem quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
 theorem toMatrix'_quaternionGroupTwoRep (g : QuaternionGroup 2) :
     LinearMap.toMatrix' (quaternionGroupTwoRep g) = quaternionGroupTwoMatrix g := by
   rw [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- The two-dimensional matrix representation of `QuaternionGroup 2` with codomain `SL₂(ℂ)`. -/
+noncomputable def quaternionGroupTwoToSpecialLinear :
+    QuaternionGroup 2 →* Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+  Matrix.specialUnitaryGroup.toSL.comp (SU2.binaryDihedralHom 2)
+
+/-- Coercing the special linear representation to matrices recovers `quaternionGroupTwoMatrix`. -/
+@[simp]
+theorem _root_.QuaternionGroup.quaternionGroupTwoToSpecialLinear_coe (g : QuaternionGroup 2) :
+    (quaternionGroupTwoToSpecialLinear g : Matrix (Fin 2) (Fin 2) ℂ) =
+      quaternionGroupTwoMatrix g := by
+  rw [quaternionGroupTwoToSpecialLinear, MonoidHom.comp_apply, specialUnitaryGroup.coe_toSL,
+    quaternionGroupTwoMatrix_apply]
+
+/-- The special linear representation of `QuaternionGroup 2` is faithful. -/
+theorem quaternionGroupTwoToSpecialLinear_injective :
+    Function.Injective quaternionGroupTwoToSpecialLinear :=
+  Matrix.specialUnitaryGroup.toSL_injective.comp (SU2.binaryDihedralHom_injective 2)
+
+/-- Every matrix of `quaternionGroupTwoMatrix` has determinant one. -/
+@[simp]
+theorem _root_.QuaternionGroup.det_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
+    (quaternionGroupTwoMatrix g).det = 1 := by
+  simpa only [g.quaternionGroupTwoToSpecialLinear_coe] using
+    (quaternionGroupTwoToSpecialLinear g).det_coe
+
+/-- The action of `quaternionGroupTwoRep` preserves the standard alternating form
+`(x, y) ↦ x 0 * y 1 - x 1 * y 0` on `Fin 2 → ℂ`. -/
+theorem _root_.QuaternionGroup.quaternionGroupTwoRep_preserves_alternatingForm
+    (g : QuaternionGroup 2) (x y : Fin 2 → ℂ) :
+    quaternionGroupTwoRep g x 0 * quaternionGroupTwoRep g y 1 -
+      quaternionGroupTwoRep g x 1 * quaternionGroupTwoRep g y 0 = x 0 * y 1 - x 1 * y 0 := by
+  have hdet : LinearMap.det (quaternionGroupTwoRep g) = 1 := by
+    rw [← LinearMap.det_toMatrix', toMatrix'_quaternionGroupTwoRep, det_quaternionGroupTwoMatrix]
+  have hform : (Pi.basisFun ℂ (Fin 2)).det (quaternionGroupTwoRep g ∘ ![x, y]) =
+      (Pi.basisFun ℂ (Fin 2)).det ![x, y] := by
+    rw [Module.Basis.det_comp, hdet, one_mul]
+  simpa only [Pi.basisFun_det_apply, Matrix.det_fin_two, Matrix.of_apply, Function.comp_apply,
+    Matrix.cons_val_zero, Matrix.cons_val_one] using hform
 
 /-- A matrix commuting with `ρ(i)` and `ρ(j)` is a scalar. -/
 theorem exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix {N : Matrix (Fin 2) (Fin 2) ℂ}
