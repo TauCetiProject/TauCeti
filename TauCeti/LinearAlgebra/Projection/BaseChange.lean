@@ -27,9 +27,6 @@ points of `p_A` and `q_A` with coordinates `a` and `z`.
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
   changes of Mathlib's `projectionOnto_apply_left` and `projectionOnto_apply_right`).
-* `Submodule.baseChange_projectionOnto_baseChange_subtype_add_eq_left`,
-  `Submodule.baseChange_projectionOnto_baseChange_subtype_add_eq_right`: the two projections of
-  `M_A` on a sum of points of `p_A` and `q_A`.
 * `Submodule.baseChange_subtype_projectionOnto_add_eq_self`: every point of `M_A` is the sum of its
   projections to `p_A` and `q_A`.
 * `Module.Basis.prod_map_prodEquivOfIsCompl_baseChange_equivFun_symm_sumElim`: points of `M_A`
@@ -58,22 +55,6 @@ theorem baseChange_projectionOnto_baseChange_subtype_eq_zero (h : IsCompl p q) (
     (p.projectionOnto q h).baseChange A (q.subtype.baseChange A z) = 0 := by
   rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, projectionOnto_comp_subtype_eq_zero,
     LinearMap.baseChange_zero, LinearMap.zero_apply]
-
-/-- The base change of the projection onto `p` along `q` sends `a + z`, with `a ∈ p_A` and
-`z ∈ q_A`, to `a`. -/
-theorem baseChange_projectionOnto_baseChange_subtype_add_eq_left (h : IsCompl p q)
-    (a : A ⊗[R] p) (z : A ⊗[R] q) :
-    (p.projectionOnto q h).baseChange A (p.subtype.baseChange A a + q.subtype.baseChange A z) =
-      a := by
-  simp
-
-/-- The base change of the projection onto `q` along `p` sends `a + z`, with `a ∈ p_A` and
-`z ∈ q_A`, to `z`. -/
-theorem baseChange_projectionOnto_baseChange_subtype_add_eq_right (h : IsCompl p q)
-    (a : A ⊗[R] p) (z : A ⊗[R] q) :
-    (q.projectionOnto p h.symm).baseChange A
-      (p.subtype.baseChange A a + q.subtype.baseChange A z) = z := by
-  simp
 
 /-- Every point of `M_A` is the sum of its projections to `p_A` along `q_A` and to `q_A` along
 `p_A`. -/

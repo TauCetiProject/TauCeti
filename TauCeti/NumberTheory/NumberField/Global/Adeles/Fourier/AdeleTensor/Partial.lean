@@ -136,8 +136,9 @@ theorem adeleTensorPartialFourier_baseChange_subtype_add (h : IsCompl V₁ V₂)
       VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V₂)
         ((B.restrict V₂).baseChange 𝔸[K])
         (fun z ↦ f (V₁.subtype.baseChange 𝔸[K] a + V₂.subtype.baseChange 𝔸[K] z)) y := by
-  rw [adeleTensorPartialFourier, baseChange_projectionOnto_baseChange_subtype_add_eq_left h,
-    baseChange_projectionOnto_baseChange_subtype_add_eq_right h]
+  rw [adeleTensorPartialFourier]
+  simp only [map_add, baseChange_projectionOnto_baseChange_subtype,
+    baseChange_projectionOnto_baseChange_subtype_eq_zero, add_zero, zero_add]
 
 /-- **The partial transform of a product**: for functions `f₁` on `V₁_𝔸` and `f₂` on `V₂_𝔸`, the
 partial transform of `x ↦ f₁ (x₁) f₂ (x₂)` is `x ↦ f₁ (x₁) f̂₂ (x₂)`, where `f̂₂` is the transform
@@ -153,8 +154,8 @@ theorem adeleTensorPartialFourier_mul (h : IsCompl V₁ V₂) (f₁ : 𝔸[K] �
           ((V₂.projectionOnto V₁ h.symm).baseChange 𝔸[K] x) := by
   conv_lhs => rw [← baseChange_subtype_projectionOnto_add_eq_self h x]
   rw [adeleTensorPartialFourier_baseChange_subtype_add]
-  simp only [baseChange_projectionOnto_baseChange_subtype_add_eq_left h,
-    baseChange_projectionOnto_baseChange_subtype_add_eq_right h]
+  simp only [map_add, baseChange_projectionOnto_baseChange_subtype,
+    baseChange_projectionOnto_baseChange_subtype_eq_zero, add_zero, zero_add]
   exact congrFun (VectorFourier.fourierIntegral_const_smul _ _ _ f₂ _) _
 
 /-! ### Coordinates -/
