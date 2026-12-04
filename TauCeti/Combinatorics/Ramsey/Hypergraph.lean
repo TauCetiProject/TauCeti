@@ -18,9 +18,12 @@ contains a set of `f k` vertices whose `m`-element subsets all have colour `k`, 
 `k`. For finitely many colours the least such `n` is `hypergraphRamseyNumber m f`.
 
 For finitely many colours, `hypergraphRamseyProp_iff` identifies the property with the inequality
-`hypergraphRamseyNumber m f ≤ n`. Restriction to arbitrary finite vertex sets and the recursive
-step in uniformity make this form usable inside larger coloured hypergraphs. Uniformity zero is
-included: colouring the unique empty subset selects a colour, and every demand must fit.
+`hypergraphRamseyNumber m f ≤ n`.
+`Finset.exists_monochromatic_subset_of_hypergraphRamseyNumber_le` applies
+`HypergraphRamseyProp.exists_monochromatic_subset` at the Ramsey number to colourings of finite
+subsets of an arbitrary vertex type. The recursive step in uniformity makes this form usable inside
+larger coloured hypergraphs. Uniformity zero is included: colouring the unique empty subset
+selects a colour, and every demand must fit.
 
 ## References
 
@@ -209,6 +212,19 @@ theorem hypergraphRamseyProp_iff [Finite K] :
     HypergraphRamseyProp m f n ↔ hypergraphRamseyNumber m f ≤ n :=
   ⟨HypergraphRamseyProp.hypergraphRamseyNumber_le,
     (hypergraphRamseyProp_hypergraphRamseyNumber m f).mono⟩
+
+/-- If `S` has at least `TauCeti.hypergraphRamseyNumber m f` vertices, any colouring `χ`
+with finitely many colours has a subset `H ⊆ S` of size `f k` whose `m`-element
+subsets all have colour `k`. -/
+theorem _root_.Finset.exists_monochromatic_subset_of_hypergraphRamseyNumber_le
+    {α K : Type*} [Finite K]
+    {m : ℕ} {f : K → ℕ} (S : Finset α) (hS : TauCeti.hypergraphRamseyNumber m f ≤ #S)
+    (χ : Finset α → K) :
+    ∃ k, ∃ H ⊆ S, #H = f k ∧ ∀ A ⊆ H, #A = m → χ A = k := by
+  have hR : TauCeti.HypergraphRamseyProp m f (TauCeti.hypergraphRamseyNumber m f) :=
+    TauCeti.hypergraphRamseyProp_hypergraphRamseyNumber m f
+  obtain ⟨k, H, hHS, hH, hχ⟩ := hR.exists_monochromatic_subset (fun A ↦ χ A.val) hS
+  exact ⟨k, H, hHS, hH, fun A hAH hA ↦ hχ A hA hAH⟩
 
 /-- The Szekeres upper bound: the Ramsey numbers for lowered demands at uniformity `m + 1`
 serve as demands at uniformity `m`, with one extra vertex. -/

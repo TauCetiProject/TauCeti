@@ -115,12 +115,6 @@ private lemma seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one {n
   have h1 := eulerianNumber_one_right_add_add_one n
   omega
 
-/-- `7 · 2ⁿ ≤ 8 A₁` for `n ≥ 6`. -/
-private lemma seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
-    7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by
-  have := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one hn
-  omega
-
 /-- `7 · 3ⁿ ≤ 8 A₂` for `n ≥ 12`. -/
 private lemma seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right {n : ℕ} (hn : 12 ≤ n) :
     7 * 3 ^ n ≤ 8 * eulerianNumber n 2 := by

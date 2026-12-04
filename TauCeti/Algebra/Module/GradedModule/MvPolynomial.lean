@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.Module.GradedModule.Quotient
-import TauCeti.Algebra.Module.GradedModule.Finite
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Integer-graded modules over a polynomial ring
@@ -19,8 +19,8 @@ ring; when finitely generated, its generators may sit in negative degrees.
 
 This file provides polynomial-ring specializations used in the proof of the Hilbert–Serre theorem:
 * every sufficiently high graded piece generates the subsequent tail over `A[X_σ]`
-  (`TauCeti.MvPolynomial.exists_degree_ge_le_span_piece`), using the general graded-module
-  finiteness results in `TauCeti.Algebra.Module.GradedModule.Finite`;
+  (`TauCeti.MvPolynomial.exists_degree_ge_le_span_piece`), using the finite homogeneous generation
+  results in `TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators`;
 * multiplication by a variable is homogeneous of degree one
   (`TauCeti.MvPolynomial.isHomogeneous_lsmul_X`), and the gradings on the kernel and quotient of a
   homogeneous map remain compatible with `A[X_σ]`.
@@ -63,15 +63,12 @@ theorem exists_degree_ge_le_span_piece [IsScalarTower A (MvPolynomial σ A) M]
   classical
   let := MvPolynomial.gradedAlgebra (σ := σ) (R := A)
   obtain ⟨G, hGmem, hGspan⟩ := GradedModule.exists_finset_homogeneous_span (B := MvPolynomial σ A) ℳ
-  let N₀ : ℤ := if h : G.Nonempty then (G.image Prod.fst).max' (h.image _) else 0
+  obtain ⟨N₀, hN₀⟩ := (G.image Prod.fst).exists_le
   refine ⟨N₀, fun N₁ hN₁ d hd m hm ↦ ?_⟩
   obtain ⟨c, rfl⟩ := GradedModule.exists_eq_sum_filter_decompose_smul
     (homogeneousSubmodule σ A) ℳ hℳ hGmem hm (hGspan ▸ Submodule.mem_top)
   refine Submodule.sum_mem _ fun p _ ↦ ?_
-  have hp_le : p.val.1 ≤ N₁ := le_trans (by
-    have hne : G.Nonempty := ⟨p.val, p.property⟩
-    simp only [N₀, hne, ↓reduceDIte]
-    exact Finset.le_max' _ _ (Finset.mem_image.mpr ⟨p.val, p.property, rfl⟩)) hN₁
+  have hp_le : p.val.1 ≤ N₁ := (hN₀ _ (Finset.mem_image_of_mem Prod.fst p.property)).trans hN₁
   set q := decompose (homogeneousSubmodule σ A) (c p) (d - p.val.1).toNat
   have hdeg : (d - p.val.1).toNat = (d - N₁).toNat + (N₁ - p.val.1).toNat := by omega
   have hq : (q : MvPolynomial σ A) ∈
