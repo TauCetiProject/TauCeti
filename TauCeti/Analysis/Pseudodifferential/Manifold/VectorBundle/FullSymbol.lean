@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Full symbols of operators between bundles and compatible families of local symbols
@@ -358,31 +359,6 @@ private theorem smul_sectionPatchedQuantization_comp_smul_sub_apply
     sectionPatchedQuantization_apply]
   rw [finsum_sub_distrib h₁ h₂, ← finsum_smul' hΦ, hφ x, one_smul, smul_finsum' _ h₀]
 
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
-/-- Let `C` be a classical pseudodifferential operator, and `Φ`, `Ψ` smooth functions with `Φ` and
-`1 - Ψ` of disjoint supports. If `R O T - Φ C Ψ` has order `-∞` for an operator `O`, then so does
-`R O T - Φ C`: the difference `Φ C (1 - Ψ)` has order `-∞` by pseudolocality. -/
-private theorem smul_comp_smul_sub_smul_mem_of_sub_mem
-    {C : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (O : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-    (hC : C ∈ sectionClassicalPseudodifferentialOperators m')
-    (R T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    {Φ Ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hΦΨ : Disjoint (tsupport Φ) (tsupport ⇑(1 - Ψ)))
-    (h : R • (O ∘ₗ (T • LinearMap.id)) - Φ • (C ∘ₗ (Ψ • LinearMap.id)) ∈
-      sectionSmoothingPseudodifferentialOperators) :
-    R • (O ∘ₗ (T • LinearMap.id)) - Φ • C ∈ sectionSmoothingPseudodifferentialOperators := by
-  have key : R • (O ∘ₗ (T • LinearMap.id)) - Φ • C =
-      (R • (O ∘ₗ (T • LinearMap.id)) - Φ • (C ∘ₗ (Ψ • LinearMap.id))) -
-        Φ • (C ∘ₗ ((1 - Ψ) • LinearMap.id)) := by
-    ext s x
-    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-      LinearMap.id_apply, sub_smul, one_smul, map_sub, ContMDiffSection.coe_sub, Pi.sub_apply,
-      smul_sub]
-    abel
-  rw [key]
-  exact sub_mem h (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hC hΦΨ)
-
 /-- **The patched quantization has the compatible full symbols.** Let `φᵢ` be cutoffs in charts
 `eᵢ`, whose sources lie in the base sets of trivializations `tᵢ` of `E` and `t'ᵢ` of `F`, with
 pullbacks to `M` adding up to `1`, `ψᵢ` cutoffs equal to `1` near the supports of the `φᵢ`, with
@@ -419,9 +395,14 @@ theorem hasSectionChartFullSymbol_sectionPatchedQuantization
   -- The pieces `Dᵢ = R Oᵢ T - Φᵢ C`, of order `-∞`, with outputs supported in
   -- `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`.
   set D := fun i ↦ R • (O i ∘ₗ (T • LinearMap.id)) - Φ i • C
-  have hD (i : ι) : D i ∈ sectionSmoothingPseudodifferentialOperators :=
-    smul_comp_smul_sub_smul_mem_of_sub_mem (O i) hC R T
-      ((e i).disjoint_tsupport_complexCutoffPullback_one_sub (he i) (hψ i)) (hb i (φ i) (ψ i) ρ τ)
+  have hD (i : ι) : D i ∈ sectionSmoothingPseudodifferentialOperators := by
+    have hΨ : ∀ᶠ x in 𝓝ˢ (tsupport (Φ i)), Ψ i x = 1 :=
+      (disjoint_tsupport_iff_eventuallyEq.1
+        ((e i).disjoint_tsupport_complexCutoffPullback_one_sub (he i) (hψ i))).mono
+        fun x hx ↦ (sub_eq_zero.1 hx).symm
+    have h := sub_mem (hb i (φ i) (ψ i) ρ τ)
+      (smul_sub_smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hC hΨ)
+    rwa [sub_sub_sub_cancel_right] at h
   have hDS (i : ι) (s) :=
     tsupport_smul_sectionChartQuantization_comp_smul_sub_subset he t t' hE hF φ ψ a i C R T s
   have hDf (s) : LocallyFinite fun i ↦ {x | D i s x ≠ 0} :=
