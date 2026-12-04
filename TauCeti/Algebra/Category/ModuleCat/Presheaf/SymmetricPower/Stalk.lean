@@ -28,7 +28,7 @@ comparison on germs, so the symmetric algebra commutes with the filtered colimit
 * `PresheafOfModules.symmetricPowerStalkEquiv_germ`: its value on the germ of a section;
 * `PresheafOfModules.exists_homogeneousSubmoduleMapₛₗ_germSemilinear_eq`: every element of
   `Symⁿ (M_x)` comes from a symmetric tensor over a neighbourhood of `x`;
-* `PresheafOfModules.symmetricPowerStalk_germ_hom_ext`: linear maps out of `Symⁿ (M_x)` are
+* `PresheafOfModules.symmetricPower_germ_hom_ext`: linear maps out of `Symⁿ (M_x)` are
   determined on the images of sections;
 * `PresheafOfModules.symmetricPowerStalkEquiv_naturality`: naturality in `M`.
 
@@ -98,19 +98,23 @@ private def genSection (U : Opens X) (hx : x ∈ U) : M.obj (op U) →+ ↑((sym
   ((symAlg M).germ U x hx).hom.toAddMonoidHom.comp
     (SymmetricAlgebra.ι (R.obj (op U)) (PresheafOfModulesOfCommRing.obj M (op U))).toAddMonoidHom
 
+private theorem genSection_apply (U : Opens X) (hx : x ∈ U) (m : M.obj (op U)) :
+    genSection M x U hx m = (symAlg M).germ U x hx
+      (SymmetricAlgebra.ι (R.obj (op U)) (PresheafOfModulesOfCommRing.obj M (op U)) m) :=
+  rfl
+
 private theorem genSection_res {U V : Opens X} (i : U ⟶ V) (hx : x ∈ U) (m : M.obj (op V)) :
     genSection M x U hx (M.map i.op m) = genSection M x V (i.le hx) m := by
-  change (symAlg M).germ U x hx (SymmetricAlgebra.ι _ _ (res M i m)) =
-    (symAlg M).germ V x (i.le hx) (SymmetricAlgebra.ι _ _ m)
-  rw [← SymmetricAlgebra.mapₛₗ_ι (res M i) m]
+  -- `M.map i.op m` is `res M i m`, read in the restriction of scalars of `M.obj (op U)`.
+  refine (genSection_apply M x U hx (res M i m)).trans ?_
+  rw [genSection_apply, ← SymmetricAlgebra.mapₛₗ_ι (res M i) m]
   exact (symAlg M).germ_res_apply i x hx (SymmetricAlgebra.ι _ _ m)
 
 private theorem genSection_smul (U : Opens X) (hx : x ∈ U) (r : R.obj (op U))
     (m : M.obj (op U)) :
     genSection M x U hx (r • m) = R.germ U x hx r • genSection M x U hx m := by
-  change (symAlg M).germ U x hx (SymmetricAlgebra.ι _ _ (r • m)) =
-    R.germ U x hx r • (symAlg M).germ U x hx (SymmetricAlgebra.ι _ _ m)
-  rw [map_smul, Algebra.smul_def, Algebra.smul_def, algebraMap_germ]
+  rw [genSection_apply, genSection_apply, map_smul, Algebra.smul_def, Algebra.smul_def,
+    algebraMap_germ]
   exact ((symAlg M).germ U x hx).hom.map_mul _ _
 
 /-- The germs of the generators of the sectionwise symmetric algebras. -/
@@ -154,15 +158,25 @@ private def comparisonSection (U : Opens X) (hx : x ∈ U) :
     (P M n).obj (op U) →+ homogeneousSubmodule (R.stalk x) ↑(stalk M.presheaf x) n :=
   (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n).toAddMonoidHom
 
+private theorem comparisonSection_apply (U : Opens X) (hx : x ∈ U) (t : (P M n).obj (op U)) :
+    comparisonSection M x n U hx t = homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t :=
+  rfl
+
 private theorem comparisonSection_res {U V : Opens X} (i : U ⟶ V) (hx : x ∈ U)
     (t : (P M n).obj (op V)) :
     comparisonSection M x n U hx ((P M n).map i.op t) =
-      comparisonSection M x n V (i.le hx) t :=
-  Subtype.ext <| ((TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _).trans
-    (congrArg (SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx))
-      (PresheafOfModulesOfCommRing.coe_symmetricPower_obj_map_apply n M i.op t))).trans
-        ((mapₛₗ_germ_mapₛₗ_res M x i hx t.val).trans
-          (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm)
+      comparisonSection M x n V (i.le hx) t := by
+  -- The restriction maps land in a restriction of scalars of the sections, which `rw` does not
+  -- see through, so each step is applied by unification.
+  apply Subtype.ext
+  calc _ = SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx) ((P M n).map i.op t).val :=
+        TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _
+    _ = SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx)
+          (SymmetricAlgebra.mapₛₗ (res M i) t.val) :=
+        congrArg _ (PresheafOfModulesOfCommRing.coe_symmetricPower_obj_map_apply n M i.op t)
+    _ = SymmetricAlgebra.mapₛₗ (M.germSemilinear x V (i.le hx)) t.val :=
+        mapₛₗ_germ_mapₛₗ_res M x i hx t.val
+    _ = _ := (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm
 
 private theorem comparisonSection_smul (U : Opens X) (hx : x ∈ U) (r : R.obj (op U))
     (t : (P M n).obj (op U)) :
@@ -258,19 +272,24 @@ private theorem germ_eq_zero (U : Opens X) (hx : x ∈ U) (t : (P M n).obj (op U
     (ht : homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t = 0) :
     germ (P M n).presheaf U x hx t = 0 := by
   -- Map the vanishing image into the stalk of the sectionwise symmetric algebras.
-  have h : (symAlg M).germ U x hx t.val = (symAlg M).germ U x hx 0 :=
-    ((lift_gen_mapₛₗ_germ M x U hx t.val).symm.trans
-      ((congrArg (SymmetricAlgebra.lift (gen M x))
-        (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm).trans
-          ((congrArg (fun v ↦ SymmetricAlgebra.lift (gen M x) v.val) ht).trans
-            (map_zero _)))).trans (map_zero _).symm
+  -- The sections of `P M n` are only definitionally homogeneous elements, which `rw` does not
+  -- see through, so the steps are applied by unification.
+  have h : (symAlg M).germ U x hx t.val = (symAlg M).germ U x hx 0 := calc
+    _ = SymmetricAlgebra.lift (gen M x)
+          (SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx) t.val) :=
+        (lift_gen_mapₛₗ_germ M x U hx t.val).symm
+    _ = SymmetricAlgebra.lift (gen M x)
+          (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t).val :=
+        congrArg _ (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm
+    _ = _ := by rw [ht, ZeroMemClass.coe_zero, map_zero, map_zero]
   obtain ⟨W, hxW, a, b, hab⟩ := (symAlg M).germ_eq x hx hx _ _ h
   have h0 : (P M n).map a.op t = 0 := Subtype.ext <|
     (PresheafOfModulesOfCommRing.coe_symmetricPower_obj_map_apply n M a.op t).trans
-      (hab.trans ((congrArg (fun c : W ⟶ U ↦ (symAlg M).map c.op 0) (Subsingleton.elim b a)).trans
-        (map_zero _)))
-  exact (germ_res_apply (P M n).presheaf a x hxW t).symm.trans
-    ((congrArg (germ (P M n).presheaf W x hxW) h0).trans (map_zero _))
+      (hab.trans (map_zero _))
+  calc _ = germ (P M n).presheaf W x hxW ((P M n).map a.op t) :=
+        (germ_res_apply (P M n).presheaf a x hxW t).symm
+    _ = germ (P M n).presheaf W x hxW 0 := congrArg _ h0
+    _ = 0 := map_zero _
 
 private theorem symmetricPowerStalkComparison_injective :
     Function.Injective (symmetricPowerStalkComparison M x n) := by
@@ -315,7 +334,7 @@ theorem symmetricPowerStalkEquiv_symm_homogeneousSubmoduleMapₛₗ (U : Opens X
 
 /-- Linear maps out of the symmetric power of a stalk agree if they agree on the images of
 symmetric tensors over neighbourhoods of `x`. -/
-theorem symmetricPowerStalk_germ_hom_ext {T : Type*} [AddCommMonoid T] [Module (R.stalk x) T]
+theorem symmetricPower_germ_hom_ext {T : Type*} [AddCommMonoid T] [Module (R.stalk x) T]
     {f g : homogeneousSubmodule (R.stalk x) ↑(stalk M.presheaf x) n →ₗ[R.stalk x] T}
     (h : ∀ (U : Opens X) (hx : x ∈ U)
       (t : ((PresheafOfModulesOfCommRing.symmetricPower n).obj M).obj (op U)),
@@ -335,24 +354,43 @@ theorem symmetricPowerStalkEquiv_naturality
   refine LinearMap.ext fun t ↦ ?_
   obtain ⟨U, hx, t, rfl⟩ := exists_germ_eq (P M n).presheaf t
   let g := (PresheafOfModulesOfCommRing.symmetricPower n).map f
+  -- Sections of `P M n`, of its underlying presheaf and of the source of the symmetric power
+  -- map have different carriers, which `rw` does not identify, so the steps are applied by
+  -- unification.
   have hg : SymmetricAlgebra.mapₛₗ (N.germSemilinear x U hx) (g.app (op U) t).val =
       SymmetricAlgebra.mapₛₗ (stalkMapCommRing x f)
-        (SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx) t.val) :=
-    (congrArg (SymmetricAlgebra.mapₛₗ (N.germSemilinear x U hx))
-      (ModuleCat.symmetricPower.coe_map_apply_eq_mapₛₗ (f.app' (op U)) n t)).trans
-        (SymmetricAlgebra.mapₛₗ_mapₛₗ_eq (f.app' (op U)).hom (N.germSemilinear x U hx)
-          (M.germSemilinear x U hx) (stalkMapCommRing x f) (fun _ ↦ rfl)
-          (fun m ↦ (N.germSemilinear_apply x U hx _).trans
-            ((stalkMapCommRing_germ x f U hx m).symm.trans
-              (congrArg (stalkMapCommRing x f) (M.germSemilinear_apply x U hx m).symm))) t.val)
-  refine (congrArg (symmetricPowerStalkComparison N x n) (stalkMapCommRing_germ x g U hx t)).trans
-    (((symmetricPowerStalkComparison_germ N x n U hx (g.app (op U) t)).trans ?_).trans
-      (congrArg (homogeneousSubmoduleMapₛₗ (stalkMapCommRing x f) n)
-        (symmetricPowerStalkComparison_germ M x n U hx t)).symm)
-  refine Subtype.ext ((TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _).trans
-    (hg.trans ?_))
-  exact (congrArg (SymmetricAlgebra.mapₛₗ (stalkMapCommRing x f))
-    (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm).trans
-      (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _).symm
+        (SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx) t.val) := calc
+    _ = SymmetricAlgebra.mapₛₗ (N.germSemilinear x U hx)
+          (SymmetricAlgebra.mapₛₗ (f.app' (op U)).hom t.val) :=
+        congrArg _ (ModuleCat.symmetricPower.coe_map_apply_eq_mapₛₗ (f.app' (op U)) n t)
+    _ = _ := SymmetricAlgebra.mapₛₗ_mapₛₗ_eq (f.app' (op U)).hom (N.germSemilinear x U hx)
+          (M.germSemilinear x U hx) (stalkMapCommRing x f)
+          -- `f.app'` is linear, so both composite ring maps are the germ map of `R`.
+          (fun _ ↦ rfl) (fun m ↦ calc
+            _ = germ N.presheaf U x hx ((f.app' (op U)).hom m) := N.germSemilinear_apply x U hx _
+            _ = stalkMapCommRing x f (germ M.presheaf U x hx m) :=
+              (stalkMapCommRing_germ x f U hx m).symm
+            _ = _ := congrArg _ (M.germSemilinear_apply x U hx m).symm) t.val
+  apply Subtype.ext
+  calc _ = (symmetricPowerStalkComparison N x n (germ (P N n).presheaf U x hx (g.app (op U) t))
+          : SymmetricAlgebra (R.stalk x) ↑(stalk N.presheaf x)) :=
+        congrArg (fun z ↦ (symmetricPowerStalkComparison N x n z).val)
+          (stalkMapCommRing_germ x g U hx t)
+    _ = (homogeneousSubmoduleMapₛₗ (N.germSemilinear x U hx) n (g.app (op U) t)
+          : SymmetricAlgebra (R.stalk x) ↑(stalk N.presheaf x)) :=
+        congrArg Subtype.val (symmetricPowerStalkComparison_germ N x n U hx _)
+    _ = SymmetricAlgebra.mapₛₗ (N.germSemilinear x U hx) (g.app (op U) t).val :=
+        TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _
+    _ = SymmetricAlgebra.mapₛₗ (stalkMapCommRing x f)
+          (SymmetricAlgebra.mapₛₗ (M.germSemilinear x U hx) t.val) := hg
+    _ = SymmetricAlgebra.mapₛₗ (stalkMapCommRing x f)
+          (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t).val :=
+        congrArg _ (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n t).symm
+    _ = (homogeneousSubmoduleMapₛₗ (stalkMapCommRing x f) n
+          (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t)
+          : SymmetricAlgebra (R.stalk x) ↑(stalk N.presheaf x)) :=
+        (TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMapₛₗ_apply _ n _).symm
+    _ = _ := congrArg (fun v ↦ (homogeneousSubmoduleMapₛₗ (stalkMapCommRing x f) n v).val)
+          (symmetricPowerStalkComparison_germ M x n U hx t).symm
 
 end PresheafOfModules
