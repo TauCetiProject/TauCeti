@@ -326,7 +326,7 @@ theorem alongCurve_leviCivitaConnection_model_space (γ V : ℝ → F) (t : ℝ)
   exact (alongCurveWithin_univ _ γ
     (fun r ↦ (V r : TangentSpace 𝓘(ℝ, F) (γ r))) t).symm.trans
       ((alongCurveWithin_leviCivitaConnection_model_space γ V univ t).trans
-        (congrFun derivWithin_univ t))
+        (congrFun (derivWithin_univ (f := V)) t))
 
 /-- The covariant derivative of the affine field `t ↦ u + t • w` along any curve is `w`
 within a parameter set with a unique derivative. -/
