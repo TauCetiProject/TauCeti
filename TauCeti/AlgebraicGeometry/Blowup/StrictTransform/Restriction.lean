@@ -43,7 +43,7 @@ theorem ker_blowupMap_subschemeι_eq_map_comap (J : X.IdealSheafData) :
     dsimp only [W, f]
     rw [compl_support_comap, ← Scheme.Hom.comp_preimage, ← pullback.condition]
   have hTotal : f.ker = J.comap I.blowupToBase := by
-    simpa [f] using (ker_eq_comap_of_isPullback J.subschemeι
+    simpa only [ker_subschemeι] using (ker_eq_comap_of_isPullback J.subschemeι
       (IsPullback.of_hasPullback J.subschemeι I.blowupToBase).flip)
   rw [I.ker_blowupMap, ← hW, ← morphismRestrict_ι, Scheme.Hom.ker_comp]
   rw [ker_eq_comap_of_isPullback f (isPullback_morphismRestrict f W), hTotal]

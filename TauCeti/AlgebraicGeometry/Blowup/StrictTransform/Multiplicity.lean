@@ -65,26 +65,20 @@ private theorem comap_ker_blowupMap_of_principal (I D : X.IdealSheafData)
     dsimp only [V]
     rw [← compl_support_comap, hE]
     apply TopologicalSpace.Opens.ext
-    -- Express both opens as complements of the same zero locus in the affine spectrum.
-    change ((ofIdealTop ((Ideal.span {e}).map (Scheme.ΓSpecIso (.of B)).inv.hom)).support :
-      Set (Spec (.of B)))ᶜ = (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum B))
-    rw [coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
-      Ideal.comap_map_of_bijective _
-        (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of B)).inv),
-      PrimeSpectrum.basicOpen_eq_zeroLocus_compl, PrimeSpectrum.zeroLocus_span]
-    rfl
+    rw [Closeds.coe_compl, coe_support_ofIdealTop, Ideal.map_span, Set.image_singleton,
+      Scheme.zeroLocus_span, Scheme.zeroLocus_singleton, compl_compl, basicOpen_eq_of_affine]
   have hl : Set.range l = Set.range (d ⁻¹ᵁ V).ι := by
     rw [← Scheme.Hom.coe_opensRange, Scheme.Opens.range_ι, hV, SpecMap_preimage_basicOpen]
     exact congrArg SetLike.coe (Scheme.Hom.opensRange_localizationAway (R := .of Q) (q e))
   let iso := IsOpenImmersion.isoOfRangeEq l (d ⁻¹ᵁ V).ι hl
   have hcomp : iso.hom ≫ (d ⁻¹ᵁ V).ι = l := IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hl
+  have hld : Spec.map (CommRingCat.ofHom ((algebraMap Q (Localization.Away (q e))).comp q)) =
+      l ≫ d := by
+    rw [CommRingCat.ofHom_comp, Spec.map_comp]
   dsimp only
   rw [comap_ker_blowupMap_subschemeι_eq_map_comap, comap_comp D, ← hd,
     ← ker_eq_comap_of_isPullback d (isPullback_morphismRestrict d V), map_ker,
-    morphismRestrict_ι, CommRingCat.ofHom_comp, Spec.map_comp]
-  -- Use the localization arrows as named maps to compare the two kernels.
-  change ((d ⁻¹ᵁ V).ι ≫ d).ker = (l ≫ d).ker
-  rw [← hcomp, Category.assoc]
+    morphismRestrict_ι, hld, ← hcomp, Category.assoc]
   exact (Scheme.Hom.ker_comp_of_isIso iso.hom _).symm
 
 /-- If the associated graded ring of the center has no zero divisors, then on the affine blowup
@@ -203,8 +197,7 @@ private theorem eq_of_comap_blowupMap_fromSpecStalk_of_comap_exceptionalCompl
         dsimp only [W]
         rw [compl_support_comap, ← Scheme.Hom.comp_preimage]
         apply (Scheme.Hom.mem_preimage (q ≫ π) (x := (closedPoint R : Spec (.of R)))).mpr
-        have hnot : (q ≫ π) (closedPoint R) ∉ (I.support : Set X) := by simpa [hI] using hp
-        exact hnot
+        simpa [← SetLike.mem_coe, hI] using hp
       have hrange : Set.range q ⊆ Set.range W.ι := by
         rw [Scheme.Opens.range_ι]
         rintro _ ⟨z, rfl⟩
@@ -223,7 +216,6 @@ private theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_on_localSpectrum
     D'.comap I'.blowupToBase =
       (I'.comap I'.blowupToBase) ^ (D.stalkOrder p).toNat * (I'.blowupMap D'.subschemeι).ker := by
   obtain ⟨U, hpU, f, hf, heq⟩ := (isEffectiveCartier_iff D).mp hD p
-  let hU : IsAffineOpen U.val := U.property
   let R := X.presheaf.stalk p
   let g := X.presheaf.germ U.val p hpU
   let ψ := X.fromSpecStalk p
@@ -233,13 +225,8 @@ private theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_on_localSpectrum
   let I' := I.comap ψ
   let D' := D.comap ψ
   have hψ (J : X.IdealSheafData) : (J.comap ψ).ideal V = (J.stalkIdeal p).map e.toRingHom := by
-    dsimp only [ψ]
-    rw [← hU.fromSpecStalk_eq_fromSpecStalk hpU, IsAffineOpen.fromSpecStalk,
-      comap_SpecMap_fromSpec_eq_ofIdealTop, ← J.stalkIdeal_eq_map U p hpU]
-    let Jₚ := (J.stalkIdeal p).map (Scheme.ΓSpecIso R).inv.hom
-    -- Read global sections through the affine correspondence.
-    change (ofIdealTop Jₚ).ideal ⟨⊤, isAffineOpen_top Y⟩ = Jₚ
-    exact (equivOfIsAffine (X := Y)).apply_symm_apply Jₚ
+    rw [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom]
+    exact J.ideal_comap_fromSpecStalk_top p
   have hD' : D.stalkIdeal p = Ideal.span {g f} := by
     rw [D.stalkIdeal_eq_map U p hpU, heq, Ideal.map_span, Set.image_singleton]
   let : Algebra Γ(X, U) R := g.hom.toAlgebra

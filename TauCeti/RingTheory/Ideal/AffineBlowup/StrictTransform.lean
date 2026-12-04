@@ -56,8 +56,9 @@ private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.Associate
       simp [v, u, ← mul_assoc, ← mul_pow]
     let w : B := ⟨v, (mem_affineBlowup_iff ha).mpr ⟨n + m, x, h, hv⟩⟩
     refine ⟨w, (isRegular_algebraMap_affineBlowup.pow n).left ?_⟩
-    -- Cancel the first `n` exceptional factors in the chart ring.
-    change e ^ n * z = e ^ n * (e ^ m * w)
+    -- Cancel the first `n` exceptional factors in the chart ring; applying left regularity as an
+    -- injective function leaves a beta-redex on each side.
+    beta_reduce
     rw [hx, ← mul_assoc, ← pow_add]
     exact Subtype.ext hv.symm
 
@@ -111,17 +112,16 @@ theorem exists_ker_away_quotient_eq_span_affineBlowup [NoZeroDivisors I.Associat
   ext x
   simp only [RingHom.mem_ker, RingHom.comp_apply, mem_span_singleton]
   rw [IsLocalization.map_eq_zero_iff (Submonoid.powers (q e))]
+  simp only [Subtype.exists, Submonoid.mem_powers_iff, exists_prop, exists_exists_eq_and]
   constructor
-  · rintro ⟨⟨_, n, rfl⟩, hn⟩
+  · rintro ⟨n, hn⟩
     -- The denominator multiplies the class of `x` to zero in the total transform.
-    change q e ^ n * q x = 0 at hn
     rw [← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton, hg] at hn
     exact hp.dvd_of_dvd_pow_mul_of_not_dvd isRegular_algebraMap_affineBlowup.left hg'
       (dvd_trans (dvd_mul_left g _) hn)
   · rintro ⟨y, rfl⟩
-    refine ⟨⟨_, m, rfl⟩, ?_⟩
+    refine ⟨m, ?_⟩
     -- Multiplying by the exceptional power puts the representative in the total transform ideal.
-    change q e ^ m * q (g * y) = 0
     rw [← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton, hg, ← mul_assoc]
     exact dvd_mul_right _ _
 
