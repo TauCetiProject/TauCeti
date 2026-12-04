@@ -134,10 +134,14 @@ theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
   ext i
   simp [archCoordsAt_apply]
 
-/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`. -/
-def archMatrixAt (w : InfinitePlace E) (g : adelicUnitaryGroup E s) : Matrix ι ι ℂ :=
-  ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)).map
-    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w))
+/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`,
+bundled as a multiplicative homomorphism. -/
+def archMatrixAt (w : InfinitePlace E) : adelicUnitaryGroup E s →* Matrix ι ι ℂ :=
+  ((RingHom.mapMatrix ((InfinitePlace.Completion.extensionEmbedding w).comp
+      (Pi.evalRingHom _ w))).toMonoidHom.comp
+    (Units.coeHom (Matrix ι ι (InfiniteAdeleRing E)))).comp
+    ((MonoidHom.fst (GL ι (InfiniteAdeleRing E)) (GL ι 𝔸ᶠ[E])).comp
+      (adelicUnitaryGroup E s).subtype)
 
 /-- Entrywise formula for `TauCeti.FramedHermitianSpace.archMatrixAt`. -/
 @[simp]
@@ -147,21 +151,6 @@ theorem archMatrixAt_apply (w : InfinitePlace E) (g : adelicUnitaryGroup E s) (i
         (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
           Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
   (rfl)
-
-/-- The identity element of `adelicUnitaryGroup E s` maps to the identity matrix at every infinite
-place. -/
-@[simp]
-theorem archMatrixAt_one (w : InfinitePlace E) :
-    archMatrixAt (s := s) w 1 = 1 := by
-  simp only [archMatrixAt, OneMemClass.coe_one, Prod.fst_one, Units.val_one,
-    ← RingHom.mapMatrix_apply, map_one]
-
-/-- `archMatrixAt w` is multiplicative on `adelicUnitaryGroup E s`. -/
-@[simp]
-theorem archMatrixAt_mul (w : InfinitePlace E) (g h : adelicUnitaryGroup E s) :
-    archMatrixAt w (g * h) = archMatrixAt w g * archMatrixAt w h := by
-  simp only [archMatrixAt, Subgroup.coe_mul, Prod.fst_mul, Units.val_mul,
-    ← RingHom.mapMatrix_apply, map_mul]
 
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
