@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
+public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 import TauCeti.Algebra.Homology.SpectralSequence.Comparison
@@ -40,7 +40,9 @@ on the first page and on the abutment.
   (`TauCeti.BottChainData.spectralSequenceFirstPageXIso`), the morphism is the map in homology of
   the band map (`TauCeti.BottChainData.spectralSequenceFirstPageXIso_hom_naturality`). So if the
   band maps induce isomorphisms in homology, the morphism is an isomorphism of spectral sequences
-  (`TauCeti.BottChainData.isIso_spectralSequenceMap`).
+  (`TauCeti.BottChainData.isIso_spectralSequenceMap`). For Bott data with zero boundaries, whose
+  first pages are the chains of the bands, the morphism is the band map itself
+  (`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_naturality`).
 * **The abutment.** Under the identifications of the abutments with the homology of the Bott
   complexes (`TauCeti.BottChainData.filtrationAbutmentIso`), the morphism of spectral objects is the
   map in homology of `φ` (`TauCeti.BottChainData.filtrationAbutmentIso_hom_naturality`).
@@ -71,6 +73,8 @@ filtered-space analogue `TauCeti.filteredSpaceSpectralSequenceMap` (with
 
 * `TauCeti.BottChainData.spectralSequenceFirstPageXIso_hom_naturality`: on the first page, the
   morphism of spectral sequences is the map in homology of the band maps.
+* `TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_naturality`: for zero boundaries, on
+  the first page identified with the chains of the bands, it is the band map itself.
 * `TauCeti.BottChainData.filtrationAbutmentIso_hom_naturality`: on the abutment, it is the map in
   homology of `φ`.
 * `TauCeti.BottChainData.isIso_spectralSequenceMap`: the comparison theorem on the first page.
@@ -573,6 +577,34 @@ theorem filtrationAbutmentIso_hom_naturality (hφ : ∀ q, MapsSublevel v v' φ 
     filtrationMap_def,
     spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom_assoc,
     restrictionHomologyIso_hom_naturality, Category.assoc]
+
+/-- **The morphism of critical-value spectral sequences on the first page, for zero boundaries.**
+For Bott data with zero boundaries and bands `Ioc (a q) (a (q + 1))`, `Ioc (a' q) (a' (q + 1))`
+of a single critical value, under the identifications of the first pages with the chains of the
+bands (`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`), the morphism of spectral sequences
+induced by `φ` is the chain map of bands induced by `φ`. -/
+@[reassoc]
+theorem spectralSequenceFirstPageXIsoX_hom_naturality (hB : ∀ C, B.boundary C = 0)
+    (hB' : ∀ C, B'.boundary C = 0) (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (pq : ℤ × ℤ)
+    (n : ℤ) (hn : pq.1 + pq.2 = -n)
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D)
+    (hband' : ∀ C D, v' C ∈ Ioc (a' pq.2) (a' (pq.2 + 1)) →
+      v' D ∈ Ioc (a' pq.2) (a' (pq.2 + 1)) → v' C = v' D) :
+    ((spectralSequenceMap hv hv' φ ha ha' hφ).hom 2 le_rfl).f pq ≫
+        (B'.spectralSequenceFirstPageXIsoX v' hv' hboundary' hpushforward' ha' hB' pq n hn
+          hband').hom =
+      (B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n hn hband).hom ≫
+        (bandMap hv hv' φ (ha (Int.le_add_one le_rfl)) (ha' (Int.le_add_one le_rfl)) (hφ pq.2)
+          (hφ (pq.2 + 1))).f n := by
+  rw [spectralSequenceFirstPageXIsoX_def, spectralSequenceFirstPageXIsoX_def, Iso.trans_hom,
+    Iso.trans_hom, Iso.symm_hom, Iso.symm_hom, spectralSequenceFirstPageXIso_hom_naturality_assoc,
+    Category.assoc]
+  congr 1
+  rw [Iso.comp_inv_eq, Category.assoc, XIsoHomologyOfDEqZero_hom_naturality
+    (hK₁ := B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
+    (hK₂ := B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _),
+    Iso.inv_hom_id_assoc]
 
 /-- **The comparison theorem on the first page.** If for every `q` the chain map of bands
 `Ioc (a q) (a (q + 1)) ⟶ Ioc (a' q) (a' (q + 1))` induced by `φ` gives isomorphisms in homology,
