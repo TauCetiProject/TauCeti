@@ -263,6 +263,11 @@ theorem localMass_union_of_disjoint [T2Space M] (hU : IsOpen U) (hV : IsOpen V)
 @[simp]
 theorem mass_zero : mass (0 : Current I M k) = 0 := localMass_zero univ
 
+/-- A `k`-current has mass zero when `k` exceeds the dimension. -/
+theorem mass_eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) :
+    mass T = 0 := by
+  rw [eq_zero_of_finrank_lt h T, mass_zero]
+
 /-- Local mass is subadditive, including for currents of infinite mass. -/
 theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U :=
   localMass_le_iff.2 fun s hs h₁ ↦ (eNorm_add_le (T s) (S s)).trans <| add_le_add

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenspace
 
 /-!
 # Parabolic Hecke permutation modules
@@ -18,7 +18,8 @@ These are the ambient permutation modules used in the construction of Specht mod
 The basis theorem holds over every commutative ring, including singular parameters:
 no symmetrizer normalization is inverted. The action of a simple generator is given
 by the usual ascent/descent rules when it changes the minimal representative, and
-by the scalar `q` when it stays in the same coset.
+by the scalar `q` when it stays in the same coset. Membership is equivalently
+characterized by the simultaneous right `q`-eigenvalue equations for these generators.
 
 ## References
 
@@ -52,6 +53,14 @@ theorem mem_permutationModule_iff (x : TypeAHeckeAlgebra R q n) :
     x ∈ permutationModule cs J ↔
       ∃ y, y * parabolicEigenSum cs J (q : R) = x := by
   rw [permutationModule_def, Ideal.mem_span_singleton']
+
+variable {J} in
+/-- A parabolic Hecke permutation module consists exactly of the simultaneous
+right `q`-eigenvectors of the parabolic generators, even at singular parameters. -/
+theorem mem_permutationModule_iff_forall_mul_T_eq_smul (x : TypeAHeckeAlgebra R q n) :
+    x ∈ permutationModule cs J ↔ ∀ i ∈ J, x * T q i = (q : R) • x := by
+  rw [permutationModule_def]
+  exact mem_ideal_span_parabolicEigenSum_iff cs (by simp [sub_mul]) x
 
 /-- The minimal-coset vectors span the entire principal left ideal, not merely a
 submodule of it. -/

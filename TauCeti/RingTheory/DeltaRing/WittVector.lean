@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+public import TauCeti.RingTheory.WittVector.Primitive.Basic
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+public import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The `δ`-structure on `W(k)` for a perfect ring `k`
@@ -17,7 +20,10 @@ A Frobenius lift on a ring in which `p` is a nonzerodivisor determines the `δ`-
 (`TauCeti.DeltaRing.ofFrobeniusLift`). On `W(k)`, for a perfect ring `k` of characteristic `p`,
 the Witt vector Frobenius is a Frobenius lift (`WittVector.isFrobeniusLift_frobenius`) and `p` is
 a nonzerodivisor (`WittVector.isRegular_natCast`); the resulting `δ`-ring is perfect, since
-the Witt vector Frobenius is bijective.
+the Witt vector Frobenius is bijective. Comparing first Witt coordinates in `φ x = x ^ p + p δ x`,
+where `p y = V (F y)` and the first coordinate of `x ^ p` vanishes, gives `(δ x)₀ = x₁`. So an
+element of `W(k)` is distinguished as an element of a `δ`-ring (`δ x` a unit) exactly when its
+first Witt coordinate is a unit, the notion `WittVector.IsDistinguished` used for Fontaine's map.
 
 ## Main declarations
 
@@ -25,11 +31,16 @@ the Witt vector Frobenius is bijective.
   vector Frobenius.
 * `TauCeti.frobenius_wittVector`, `TauCeti.isPerfect_wittVector`: its Frobenius lift is the Witt
   vector Frobenius, so it is perfect.
+* `TauCeti.coeff_zero_delta_wittVector`: the zeroth Witt coordinate of `δ x` is the first Witt
+  coordinate `x₁` of `x`.
+* `TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`: the two notions of
+  distinguished Witt vectors agree.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Example 3.3.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Remark 3.11.
 -/
 
 public section
@@ -55,5 +66,26 @@ theorem frobenius_wittVector : frobenius p (WittVector p k) = WittVector.frobeni
 theorem isPerfect_wittVector : IsPerfect p (WittVector p k) := by
   rw [isPerfect_iff, frobenius_wittVector]
   exact WittVector.frobenius_bijective p k
+
+/-- **The zeroth Witt coordinate of `δ x` is `x₁`** in `W(k)`, for a perfect ring `k` of
+characteristic `p`: comparing first Witt coordinates in `φ x = x ^ p + p δ x` gives
+`x₁ ^ p = (δ x)₀ ^ p`. -/
+@[simp]
+theorem coeff_zero_delta_wittVector (x : WittVector p k) :
+    (delta p x).coeff 0 = x.coeff 1 := by
+  -- `p δ x = V (F (δ x))`, so the first coordinate of `x ^ p + p δ x` is `0 + (δ x)₀ ^ p`
+  have h := congrArg (WittVector.coeff · 1) (frobenius_apply (p := p) x)
+  rw [frobenius_wittVector, mul_comm, ← WittVector.verschiebung_frobenius,
+    WittVector.add_verschiebung_coeff_one, WittVector.pow_p_coeff_one_charP, zero_add,
+    WittVector.coeff_frobenius_charP, WittVector.coeff_frobenius_charP] at h
+  exact ((frobeniusEquiv k p).injective h).symm
+
+/-- **The two notions of distinguished Witt vectors agree.** For a perfect ring `k` of
+characteristic `p`, `x ∈ W(k)` has `δ x` a unit exactly when its first Witt coordinate is a unit,
+since `(δ x)₀ = x₁` and a Witt vector is a unit exactly when its zeroth coordinate is. -/
+theorem DeltaRing.isDistinguished_iff_isDistinguished_wittVector (x : WittVector p k) :
+    IsDistinguished p x ↔ x.IsDistinguished := by
+  rw [isDistinguished_iff, WittVector.isUnit_iff_isUnit_coeff_zero, coeff_zero_delta_wittVector,
+    WittVector.isDistinguished_iff]
 
 end TauCeti

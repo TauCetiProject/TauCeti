@@ -75,6 +75,14 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
 
 public section
 
+/-- The standard symplectic matrix on a doubled finite index represents an alternating form
+over every commutative ring. -/
+theorem Matrix.isAlt_toBilin'_J (l R : Type*) [Fintype l] [DecidableEq l] [CommRing R] :
+    ((Matrix.J l R).toBilin').IsAlt := by
+  intro v
+  simp [Matrix.toBilin'_apply', Matrix.J, Matrix.fromBlocks_mulVec, dotProduct, mul_comm,
+    Matrix.neg_mulVec]
+
 namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
