@@ -86,9 +86,8 @@ theorem covolumeLE_sum_of_normSqAt_le {h : n → ℝ}
     L.posDef_gram.posSemidef (by simpa only [norm_diag_liftCoordMatrix] using hy)
 
 /-- A uniform bound on the logarithmic squared norms gives a covolume bound with budget the
-cardinality of the family times the bound. This is Hadamard's inequality in the uniform form
-of fact (e) of §1.3 of the one-sided roadmap, `New.TwistedLattice.covolumeLe_of_normSqAt_le`
-in the shorter GRH formalization. -/
+cardinality of the family times the bound. This is the uniform-budget form of
+`covolumeLE_sum_of_normSqAt_le`, Hadamard's inequality with a constant budget. -/
 theorem covolumeLE_of_normSqAt_le {h : ℝ}
     (hy : ∀ (σ : ℂ ≃+* ℂ) i, L.normSqAt σ (y i) ≤ Real.exp h) :
     L.CovolumeLE y (Fintype.card n * h) := by
@@ -105,8 +104,8 @@ theorem CovolumeLE.sumElim (hy : L.CovolumeLE y c) (hz : L.CovolumeLE z d) :
 
 /-- Adjoining vectors of uniformly bounded logarithmic squared norm to a family charges the
 covolume budget the cardinality of the adjoined family times the bound. This is Fischer's
-inequality together with Hadamard's, in the form of fact (f) of §1.3 of the one-sided
-roadmap, `New.TwistedLattice.CovolumeLe.sumElim` in the shorter GRH formalization. -/
+inequality together with Hadamard's, through `CovolumeLE.sumElim` and
+`covolumeLE_of_normSqAt_le`. -/
 theorem CovolumeLE.sumElim_of_normSqAt_le (hy : L.CovolumeLE y c) {h : ℝ}
     (hz : ∀ (σ : ℂ ≃+* ℂ) j, L.normSqAt σ (z j) ≤ Real.exp h) :
     L.CovolumeLE (Sum.elim y z) (c + Fintype.card p * h) :=
