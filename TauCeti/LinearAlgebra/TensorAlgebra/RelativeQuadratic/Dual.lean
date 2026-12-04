@@ -16,6 +16,13 @@ The orthogonal relation space is the kernel of restriction to the original relat
 ordered evaluation on the balanced tensor square. All maps are linear over the enveloping
 algebra. The pairing exists for arbitrary bimodules; finite projectivity identifies it with
 the order-reversing duality equivalence.
+
+## Source
+
+The lemma `restrictDual_eq_zero_iff` follows the unpublished
+`DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
+stage 05 (`05-mixed-double-orthogonality.patch`, Git tree
+`7ccad13929f67629b4b46b1d4aab9584addd5a91`).
 -/
 
 public section
@@ -102,6 +109,15 @@ theorem restrictDual_apply (f : D T) (r : R) : restrictDual R f r = f (r : T) :=
   rw [restrictDual, Algebra.TensorProduct.linearMapOfFactors_apply, LinearMap.lcomp_apply]
   rfl
 
+/-- Restriction is zero exactly when the form vanishes on every relation. -/
+theorem restrictDual_eq_zero_iff (f : D T) : restrictDual R f = 0 ↔ ∀ r ∈ R, f r = 0 := by
+  constructor
+  · intro h r hr
+    simpa only [restrictDual_apply, LinearMap.zero_apply] using LinearMap.congr_fun h ⟨r, hr⟩
+  · intro h
+    exact LinearMap.ext fun r ↦ by
+      simpa only [restrictDual_apply, LinearMap.zero_apply] using h r r.property
+
 /-- The orthogonal relations in the reversed dual tensor square. -/
 def orthogonal : Relations k S (D V) :=
   LinearMap.ker ((restrictDual R).comp (BimoduleRightDual.tensorBimoduleMap k S V V))
@@ -117,13 +133,7 @@ theorem orthogonal_eq_comap_ker [Module.Finite Sᵐᵒᵖ V] [Module.Projective 
 /-- Membership means vanishing on every original relation under ordered evaluation. -/
 theorem mem_orthogonal_iff (z : U) : z ∈ orthogonal R ↔
     ∀ r ∈ R, BimoduleRightDual.tensorBimoduleMap k S V V z r = 0 := by
-  rw [orthogonal, LinearMap.mem_ker, LinearMap.comp_apply]
-  constructor
-  · intro h r hr
-    simpa only [restrictDual_apply, LinearMap.zero_apply] using LinearMap.congr_fun h ⟨r, hr⟩
-  · intro h
-    exact LinearMap.ext fun r ↦ by
-      simpa only [restrictDual_apply, LinearMap.zero_apply] using h r r.property
+  rw [orthogonal, LinearMap.mem_ker, LinearMap.comp_apply, restrictDual_eq_zero_iff]
 
 /-- A pure dual tensor is restricted in the order `f (g x • y)`. -/
 theorem restrictDual_tmul_tmul (f g : D V) (x y : V)
