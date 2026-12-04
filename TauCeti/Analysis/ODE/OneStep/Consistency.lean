@@ -74,16 +74,6 @@ theorem norm_oneStepDefect_le_of_isIntegralCurveOn {f : ℝ → E → E} {Φ : �
   simpa only [add_sub_cancel_left, Real.norm_of_nonneg hs, oneStepDefect_def, mul_comm]
     using hmvt
 
-/-- For any fixed `L` and `x`, the Grönwall bound with zero initial error can be made
-arbitrarily small by choosing a positive defect rate. -/
-theorem exists_pos_gronwallBound_le (L x : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ τ > 0, gronwallBound 0 L τ x ≤ ε := by
-  have hbound := (gronwallBound_continuous_ε 0 L x).tendsto 0
-  rw [gronwallBound_ε0_δ0] at hbound
-  obtain ⟨τ, hτε, hτ⟩ := ((hbound.eventually (Iic_mem_nhds hε)).filter_mono
-    nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  exact ⟨τ, hτ, hτε⟩
-
 /-- **The defect of a consistent method is `o(s)`.** Let `y` be a solution of `y' = f (t, y)` on
 `[a, b]`, let the increment function satisfy `Φ r (y r) 0 = f r (y r)` on `[a, b]`, and let
 `(r, s) ↦ Φ r (y r) s` be continuous on `[a, b] × [0, h₀]`. Then for every `τ > 0` there is
@@ -135,7 +125,7 @@ theorem exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le
   -- The step from the node `t_k` with `k < N` stays in `[a, b]`.
   have hend : ∀ k < N, meshNode a h k + h k ≤ b := fun k hk ↦ by
     rw [← meshNode_succ]
-    exact (monotoneOn_meshNode hh0 (Set.mem_Iic.2 hk) (Set.mem_Iic.2 le_rfl) hk).trans hb
+    exact (meshNode_le_meshNode_of_le hh0 hk).trans hb
   have herr := norm_sub_oneStepSeq_le (p := 0) (C := τ) (y a) hh hb
     (fun k hk ↦ hΦ _ _ (self_le_meshNode hh0 hk.le) (hh0 k hk)
       ((hh k hk).2.trans (min_le_right _ _)) (hend k hk))
@@ -144,7 +134,7 @@ theorem exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le
   simp only [sub_self, norm_zero, pow_zero, mul_one] at herr
   refine herr.trans (le_trans ?_ hτε)
   exact gronwallBound_mono le_rfl hτ.le L.coe_nonneg (sub_le_sub_right
-    ((monotoneOn_meshNode hh0 (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn).trans hb) a)
+    ((meshNode_le_meshNode_of_le hh0 hn).trans hb) a)
 
 /-- **Consistency implies convergence.** Let `y` be a solution of `y' = f (t, y)` on `[a, b]`,
 and let the increment function `Φ` be jointly continuous, consistent with `f`

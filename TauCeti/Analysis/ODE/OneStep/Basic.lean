@@ -85,13 +85,8 @@ theorem min_max_sub_meshNode_eq {t₀ t : ℝ} {h : ℕ → ℝ} {k : ℕ} (hk :
     min (max (t - meshNode t₀ h k) 0) (h k) =
       min t (meshNode t₀ h (k + 1)) - min t (meshNode t₀ h k) := by
   rw [meshNode_succ]
-  rcases le_total t (meshNode t₀ h k) with ht | ht
-  · rw [max_eq_right (by linarith), min_eq_left hk, min_eq_left ht, min_eq_left (by linarith),
-      sub_self]
-  rcases le_total t (meshNode t₀ h k + h k) with ht' | ht'
-  · rw [max_eq_left (by linarith), min_eq_left (by linarith), min_eq_left ht', min_eq_right ht]
-  · rw [max_eq_left (by linarith), min_eq_right (by linarith), min_eq_right ht', min_eq_right ht]
-    ring
+  simp only [min_def, max_def]
+  split_ifs <;> linarith
 
 /-- The nodes of a uniform mesh with step `η` are `t₀ + n η`. -/
 @[simp]

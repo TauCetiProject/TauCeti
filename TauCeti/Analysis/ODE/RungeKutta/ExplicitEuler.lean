@@ -108,9 +108,7 @@ theorem explicitEuler_error_le (hy : IsIntegralCurveOn y f (Icc a b))
   have hlip (k : ℕ) (hk : k < N) :
       LipschitzWith L (fun u ↦ explicitEuler.increment f (meshNode a h k) u (h k)) := by
     have hh₀ : ∀ j < N, 0 ≤ h j := fun j hj ↦ (hh j hj).1
-    have hka := self_le_meshNode (t₀ := a) hh₀ hk.le
-    have hkb := (monotoneOn_meshNode hh₀ (mem_Iic.2 hk.le) (mem_Iic.2 le_rfl) hk.le).trans hb
-    simpa only [explicitEuler_increment] using hL _ ⟨hka, hkb⟩
+    simpa only [explicitEuler_increment] using hL _ (meshNode_mem_Icc hh₀ hb hk.le)
   simpa [div_mul_eq_mul_div] using
     (norm_sub_oneStepSeq_le (p := 1) (C := (M : ℝ) / 2) y₀ hh hb hlip
       (fun t s ht hs _ hts ↦ explicitEuler_defect_le hy hM
