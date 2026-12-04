@@ -113,9 +113,6 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`,
   `Real.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast` — `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`
   for all `s` and `n`, including at the nonpositive integer poles of `Γ`.
-* `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
-  `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
-  sides vanish.
 * `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
   `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:

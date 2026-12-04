@@ -31,6 +31,12 @@ The latter estimate is adapted from the lean-DLMF project
 * `Complex.inv_Gamma_mul_inv_Gamma_one_sub`: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` (DLMF 5.5.3).
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
   `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`.
+* `Complex.Gamma_mul_sin_pi_mul`: Euler's reflection formula in reciprocal form,
+  `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`.
+* `Complex.norm_Gamma_mul_norm_sin_pi_mul`: `‖Γ(s)‖ ‖sin (π s)‖ = π ‖1 / Γ(1 - s)‖` for `s ∉ -ℕ`.
+* `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
+* `Complex.norm_inv_Gamma_le_of_re_lt_one`: `‖1 / Γ(z)‖ ≤ Γ(1 - Re z) e^{π |Im z|} / π` for
+  `Re z < 1`.
 
 ## References
 

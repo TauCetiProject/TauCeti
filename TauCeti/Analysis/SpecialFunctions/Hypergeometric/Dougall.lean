@@ -38,8 +38,8 @@ The proof is the one of Andrews–Askey–Roy, in the variable `d` for fixed `a`
 * the series times `Γ(d - a) Γ(d - b) / Γ(c + d - a - b - 1)`, minus its expected value, is
   `1`-periodic on a right half-plane, vanishes at the integers and grows like `e^{π |Im d| / 2}`
   on vertical strips, so it vanishes by the periodic form of Carlson's theorem
-  (`Complex.eqOn_zero_of_periodic_of_norm_le`); the identity theorem extends the equality to the
-  whole half-plane of convergence.
+  (`TauCeti.Periodic.eqOn_zero_of_periodic_of_norm_le`); the identity theorem extends the equality
+  to the whole half-plane of convergence.
 
 ## Main definitions
 
@@ -123,9 +123,9 @@ private theorem exists_norm_inv_Gamma_add_intCast_le {x₁ : ℝ} {N : ℕ} (hN�
     intro s hs him
     refine (hC s hs).trans ?_
     rw [him]
-    exact mul_le_mul (mul_le_mul (le_max_left _ _) (Real.rpow_le_rpow_of_exponent_le
-      (by linarith [abs_nonneg d.im]) (by linarith [hs.1])) (by positivity) (by positivity)) hE
-      (by positivity) (by positivity)
+    gcongr ?_ * ?_ * ?_
+    · exact le_max_left _ _
+    · exact Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg d.im]) (by linarith [hs.1])
   unfold invGammaWeight
   split_ifs with h₁ h₂
   · -- `n ≥ N`: compare with `Γ(x₁ + n)`
@@ -319,11 +319,10 @@ theorem differentiableOn_tsum_dougallTerm :
       have him' : |d.im| ≤ |d₀.im| + 1 := by
         have := abs_sub_abs_le_abs_sub d.im d₀.im
         linarith
-      refine (hbd d ⟨by linarith [abs_lt.1 hre], by linarith [abs_lt.1 hre]⟩ n).trans
-        (mul_le_mul_of_nonneg_right (mul_le_mul (mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow (by positivity) (by linarith) hK) hC)
-          (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left him' Real.pi_pos.le)) (by positivity)
-          (by positivity)) (hu0 n))
+      refine (hbd d ⟨by linarith [abs_lt.1 hre], by linarith [abs_lt.1 hre]⟩ n).trans ?_
+      have := hu0 n
+      gcongr C * ?_ ^ K * Real.exp (π * ?_) * u n
+      linarith
   exact (hball.differentiableAt (Metric.ball_mem_nhds _ hr0)).differentiableWithinAt
 
 /-- The telescoping identity behind the recurrence of Dougall's sum in `d`. -/
@@ -606,8 +605,8 @@ private theorem exists_tsum_dougallTerm_eq (ha : ∀ n : ℤ, a ≠ n) (hb : ∀
       2 < (c + (m₀ + w) - a - b).re := fun w hw =>
     hgood _ (by simp only [add_re, natCast_re]; linarith [show 0 < w.re from hw])
   have hF : EqOn F 0 {w : ℂ | 0 < w.re} := by
-    refine eqOn_zero_of_periodic_of_norm_le (fun w hw => ?_) (fun w hw => ?_) ?_
-      (by linarith [Real.pi_pos] : π / 2 < 2 * π) hbound
+    refine TauCeti.Periodic.eqOn_zero_of_periodic_of_norm_le (fun w hw => ?_) (fun w hw => ?_)
+      ?_ (by linarith [Real.pi_pos] : π / 2 < 2 * π) hbound
     · -- holomorphy
       obtain ⟨h1, h2, h3⟩ := hgood' w hw
       exact ((differentiableAt_tsum_dougallTerm_mul h1 h2 (by linarith)).comp w
