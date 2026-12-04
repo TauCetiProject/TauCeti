@@ -55,33 +55,21 @@ private theorem mem_checkerboardCarrier_or_add_single_mem (v : Fin n → ℚ)
     (hv : ∀ i, ∃ z : ℤ, v i = z) (j : Fin n) {s : ℚ} (hs : s = 1 ∨ s = -1) :
     v ∈ checkerboardCarrier n ∨ v + Pi.single j s ∈ checkerboardCarrier n := by
   choose z hz using hv
-  have hsum : ∑ i, v i = ((∑ i, z i : ℤ) : ℚ) := by simp [hz]
-  rcases Int.even_or_odd (∑ i, z i) with ⟨m, hm⟩ | ⟨m, hm⟩
-  · left
-    refine (mem_checkerboardCarrier_iff _).2 ⟨fun i ↦ ⟨z i, hz i⟩, m, ?_⟩
-    rw [hsum, hm]
-    push_cast
-    ring
-  · right
-    have hint : ∀ i, ∃ z' : ℤ, (v + (Pi.single j s : Fin n → ℚ)) i = z' := by
-      intro i
-      by_cases hi : i = j
-      · subst hi
-        rcases hs with rfl | rfl
-        · exact ⟨z i + 1, by simp [hz]⟩
-        · exact ⟨z i - 1, by simp [hz, sub_eq_add_neg]⟩
-      · exact ⟨z i, by simp [Pi.single_eq_of_ne hi, hz]⟩
-    have hsum' : ∑ i, (v + (Pi.single j s : Fin n → ℚ)) i = ∑ i, v i + s := by
-      simp [sum_add_distrib, sum_pi_single']
+  obtain ⟨σ, rfl, hσ⟩ : ∃ σ : ℤ, s = σ ∧ Odd σ := by
     rcases hs with rfl | rfl
-    · refine (mem_checkerboardCarrier_iff _).2 ⟨hint, m + 1, ?_⟩
-      rw [hsum', hsum, hm]
-      push_cast
-      ring
-    · refine (mem_checkerboardCarrier_iff _).2 ⟨hint, m, ?_⟩
-      rw [hsum', hsum, hm]
-      push_cast
-      ring
+    · exact ⟨1, Int.cast_one.symm, odd_one⟩
+    · exact ⟨-1, by norm_num, odd_one.neg⟩
+  rcases Int.even_or_odd (∑ i, z i) with he | ho
+  · exact Or.inl (mem_checkerboardCarrier_of_even_sum z hz he)
+  · refine Or.inr
+      (mem_checkerboardCarrier_of_even_sum (z + Pi.single j σ : Fin n → ℤ) (fun i ↦ ?_) ?_)
+    · by_cases hi : i = j
+      · subst hi
+        simp [hz]
+      · simp [Pi.single_eq_of_ne hi, hz]
+    · have hsum : ∑ i, (z + Pi.single j σ : Fin n → ℤ) i = ∑ i, z i + σ := by
+        simp [sum_add_distrib]
+      exact hsum ▸ ho.add_odd hσ
 
 /-- The numerical heart of the decoding argument: for `0 ≤ tᵢ ≤ 1/2` with largest entry `t j`
 and smallest entry `t k`, either `∑ tᵢ² + 1 - 2 t j ≤ n/8` or `∑ (tᵢ - 1/2)² + 2 t k ≤ n/8`. -/
@@ -166,7 +154,9 @@ private theorem exists_sub_mem_checkerboardCarrier_sum_sq_le (y : Fin n → ℚ)
   have hint (i : Fin n) : ∃ z : ℤ, (h₀ - checkerboardSpinor n) i = z := by
     rcases roundSide_eq_one_or_eq_neg_one (y i) with h | h
     · exact ⟨round (y i), by simp [hh₀, h, checkerboardSpinor_apply]⟩
-    · exact ⟨round (y i) - 1, by simp [hh₀, h, checkerboardSpinor_apply]; ring⟩
+    · exact ⟨round (y i) - 1, by
+        simp only [hh₀, Pi.sub_apply, h, checkerboardSpinor_apply, Int.cast_sub, Int.cast_one]
+        ring⟩
   have hneg : -roundSide (y k) = 1 ∨ -roundSide (y k) = -1 := by
     rcases roundSide_eq_one_or_eq_neg_one (y k) with h | h <;> rw [h] <;> norm_num
   have h1 : h₀ + Pi.single k (-roundSide (y k)) = fun i ↦ round (y i) +
@@ -174,7 +164,7 @@ private theorem exists_sub_mem_checkerboardCarrier_sum_sq_le (y : Fin n → ℚ)
     ext i
     by_cases hi : i = k
     · subst hi
-      simp [hh₀]
+      simp only [hh₀, Pi.add_apply, Pi.single_eq_same]
       ring
     · simp [hh₀, Pi.single_eq_of_ne hi]
   have hshift (i : Fin n) : |y i - round (y i)| - (1 / 2 + (Pi.single k (-1 : ℚ) : Fin n → ℚ) i) =

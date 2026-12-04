@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.CoveringRadius
 import TauCeti.LinearAlgebra.IntegralLattice.Isometry.HyperbolicPlane
 import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Transvection
-import TauCeti.LinearAlgebra.QuadraticForm.LightCone
+import TauCeti.LinearAlgebra.IntegralLattice.LightCone
 
 /-!
 # The Enriques lattice `U ⊕ E₈(-1)` and its positive-cone decomposition
@@ -46,9 +46,10 @@ then `d₁ = x` and `d₂ = d - x` work, since `(d - x)² = d² - 2 x · d ≥ 0
   one concludes by induction on `q`.
 * **Light cone.** The signatures `(1, 0, 1)` of `U` and `(8, 0, 0)` of `E₈` give the lattice
   signature `(1, 0, 9)`, so its positive index is one. By the light-cone lemma
-  `QuadraticForm.sign_polar_eq_sign_polar`, for a nonzero `x` with `x² ≥ 0` the sign of `x · y` is
-  the same for all `y` in one component of the positive cone; applied to `y = d` and `y = h`, the
-  positivity of `d₁ · d` and `d₂ · d` gives that of `d₁ · h` and `d₂ · h`.
+  `TauCeti.IntegralLattice.form_pos_of_form_pos_of_sigPos_le_one`, for a nonzero `x` with
+  `x² ≥ 0` the sign of `x · y` is the same for all `y` in one component of the positive cone;
+  applied to `y = d` and `y = h`, the positivity of `d₁ · d` and `d₂ · d` gives that of `d₁ · h`
+  and `d₂ · h`.
 
 ## Main definitions
 
@@ -128,28 +129,16 @@ theorem signature_enriquesNumericalLattice : enriquesNumericalLattice.signature 
   simp only [signature, Prod.mk.injEq] at hU hE
   simp [enriquesNumericalLattice, signature_orthogonalSum, hU, hE]
 
-/-- **The light-cone lemma.** If `h` and `z` have positive square and `z · h > 0`, then every
-nonzero `x` of nonnegative square with `x · z > 0` also has `x · h > 0`. -/
+/-- The light-cone lemma `form_pos_of_form_pos_of_sigPos_le_one` for `U ⊕ E₈(-1)`, which is
+unimodular of positive index one. -/
 private theorem form_pos_of_form_pos {x z h : (Fin 2 → ℚ) × (Fin 8 → ℚ)}
     (hh : 0 < enriquesNumericalLattice.form h h)
     (hx : 0 ≤ enriquesNumericalLattice.form x x) (hx' : x ≠ 0)
     (hz : 0 < enriquesNumericalLattice.form z z) (hxz : 0 < enriquesNumericalLattice.form x z)
-    (hzh : 0 < enriquesNumericalLattice.form z h) : 0 < enriquesNumericalLattice.form x h := by
-  have hpolar (a b : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-      QuadraticMap.polar enriquesNumericalLattice.form.toQuadraticMap a b =
-        2 * enriquesNumericalLattice.form a b := by
-    rw [LinearMap.BilinMap.polar_toQuadraticMap, enriquesNumericalLattice.isSymm.eq b a]
-    ring
-  have hsig : enriquesNumericalLattice.sigPos ≤ 1 :=
-    (congrArg Prod.fst signature_enriquesNumericalLattice).le
-  have hsign := QuadraticForm.sign_polar_eq_sign_polar (x := x) (y := z) (z := h)
-    ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff enriquesNumericalLattice.isSymm).2
-      isUnimodular_enriquesNumericalLattice.nondegenerate) hsig
-    (by rwa [LinearMap.BilinMap.toQuadraticMap_apply]) hx'
-    (by rwa [LinearMap.BilinMap.toQuadraticMap_apply])
-    (by rwa [LinearMap.BilinMap.toQuadraticMap_apply]) (by rw [hpolar]; linarith)
-  rw [hpolar, hpolar, sign_pos (by linarith), eq_comm, sign_eq_one_iff] at hsign
-  linarith
+    (hzh : 0 < enriquesNumericalLattice.form z h) : 0 < enriquesNumericalLattice.form x h :=
+  enriquesNumericalLattice.form_pos_of_form_pos_of_sigPos_le_one
+    isUnimodular_enriquesNumericalLattice.nondegenerate
+    (congrArg Prod.fst signature_enriquesNumericalLattice).le hx hx' hz hh hxz hzh
 
 private theorem form_neg_neg (x y : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
     enriquesNumericalLattice.form (-x) (-y) = enriquesNumericalLattice.form x y := by
@@ -210,7 +199,12 @@ private theorem two_mul_mul_eichlerIsometry_one (w : typeE₈RootLattice)
     2 * x.1 1 * (eichlerIsometry w x).1 1 = enriquesNumericalLattice.form x x +
       typeE₈RootLattice.form (x.2 - x.1 1 • w) (x.2 - x.1 1 • w) := by
   rw [eichlerIsometry, Isometry.trans_apply, hyperbolicSwap_apply, eichlerTransvection_apply]
-  simp [map_sub, map_smul, typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
+  simp only [coe_enriquesHyperbolicVector, enriquesNumericalLattice_form_apply, coe_form_apply,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, Prod.fst_sub, Prod.fst_add, Prod.smul_mk,
+    Pi.sub_apply, Pi.smul_apply, Pi.zero_apply, smul_zero, add_zero, smul_eq_mul,
+    Pi.single_eq_same, ne_eq, one_ne_zero, not_false_eq_true, Pi.single_eq_of_ne, map_zero, map_neg,
+    map_sub, map_smul, LinearMap.neg_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
   ring
 
 /-- One step of the descent: if `d` has `q`-coordinate `b > 0` and `d² < 2b`, then for a suitable
