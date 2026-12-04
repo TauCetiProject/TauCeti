@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Degeneracy
-import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -47,13 +46,15 @@ of the degeneracy maps of Jacobians followed by their adjoints, the norm maps.
 The determinant of `η` detects Diamond's level-raising condition. A `2 × 2` matrix `A` over a
 field, of determinant `q s` with `q ≠ 0`, has characteristic polynomial `(X - a) (X - q a)` for
 some `a` exactly when `trace A ^ 2 = (q + 1) ^ 2 s` and `s` is a square
-(`Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two`). For `s ≠ 0` the first condition
-is the vanishing of the determinant of `η` built from the trace of `A`
-(`TauCeti.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_eq_zero_and_isSquare`); the square
-condition is automatic over an algebraically closed field and, unless `q = -1`, follows from the
-first. For
-`A` the residual Frobenius at `q` of an eigenform of weight `k` and character `ε`, the condition
-reads `a_q ^ 2 = ε(q) q ^ (k - 2) (q + 1) ^ 2` in the residue field.
+(`Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two`). The determinant formula above
+holds for every `2 × 2` matrix of determinant `q s`
+(`Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`), so for `s ≠ 0` the first condition is the
+singularity of `A ^ 2 - s • 1`, or equally of `η` on the plane when `U` has the trace and
+determinant of `A`
+(`Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two`); the
+square condition is automatic over an algebraically closed field and, unless `q = -1`, follows from
+the first. For `A` the residual Frobenius at `q` of an eigenform of weight `k` and character `ε`,
+the condition reads `a_q ^ 2 = ε(q) q ^ (k - 2) (q + 1) ^ 2` in the residue field.
 
 ## Main definitions
 
@@ -72,8 +73,6 @@ reads `a_q ^ 2 = ε(q) q ^ (k - 2) (q + 1) ^ 2` in the residue field.
 * `TauCeti.det_degeneracyHeckeMatrix_sq_sub_smul_one`: the determinant of
   `degeneracyHeckeMatrix t c e ^ 2 - s • 1` is `(c e + s) ^ 2 - s t ^ 2`.
 * `TauCeti.degeneracyHeckeMatrix_sq_sub_one`: Ribet's factorization of `η` in weight two.
-* `TauCeti.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_eq_zero_and_isSquare`: a
-  characteristic polynomial `(X - a) (X - q a)` detected by the determinant of `η`.
 
 ## References
 
@@ -181,8 +180,8 @@ theorem det_degeneracyHeckeMatrix_sq_sub_smul_one (s : R) :
 For `c = q ^ (k - 1)` and `s = q ^ (k - 2) e` this is `-s (t ^ 2 - e q ^ (k - 2) (q + 1) ^ 2)`. -/
 theorem det_degeneracyHeckeMatrix_sq_sub_smul_one_of_mul_eq {q s : R} (h : c * e = q * s) :
     (degeneracyHeckeMatrix t c e ^ 2 - s • 1).det = s * ((q + 1) ^ 2 * s - t ^ 2) := by
-  rw [det_degeneracyHeckeMatrix_sq_sub_smul_one, h]
-  ring
+  rw [det_sq_sub_smul_one_fin_two_of_det_eq _ (by rwa [det_degeneracyHeckeMatrix]),
+    trace_degeneracyHeckeMatrix]
 
 /-- **Ribet's factorization of `η` in weight two.** For `U = !![t, q; -1, 0]`,
 `U ^ 2 - 1 = !![-1, t; 0, -1] * !![q + 1, t; t, q + 1]`. -/
@@ -195,26 +194,6 @@ theorem degeneracyHeckeMatrix_sq_sub_one (q : R) :
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 end HeckeMatrix
-
-section LevelRaisingCondition
-
-variable {K : Type*} [Field K]
-
-/-- **Diamond's level-raising condition through `η`.** Let `A` be a `2 × 2` matrix over a field
-with `det A = q s`, where `q ≠ 0` and `s ≠ 0`, and let `c e = q s`. Then the characteristic
-polynomial of `A` is `(X - a) (X - q a)` for some `a` exactly when `η = U ^ 2 - s` is singular for
-`U = !![trace A, c; -e, 0]` and `s` is a square. Over an algebraically closed field the square
-condition always holds, and it follows from the first one unless `q = -1`. -/
-theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_eq_zero_and_isSquare
-    {A : Matrix (Fin 2) (Fin 2) K} {c e q s : K} (hq : q ≠ 0) (hs : s ≠ 0)
-    (hce : c * e = q * s) (hA : A.det = q * s) :
-    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
-      (degeneracyHeckeMatrix A.trace c e ^ 2 - s • 1).det = 0 ∧ IsSquare s := by
-  rw [exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two A hq hA,
-    det_degeneracyHeckeMatrix_sq_sub_smul_one_of_mul_eq _ _ _ hce, mul_eq_zero, or_iff_right hs,
-    sub_eq_zero, eq_comm]
-
-end LevelRaisingCondition
 
 end TauCeti
 
