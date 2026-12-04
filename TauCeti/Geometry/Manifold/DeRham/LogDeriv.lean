@@ -97,7 +97,8 @@ connected manifold the kernel of `dlog` itself is the constants
   (`ContMDiffMap.circleLogDerivClass_mul`, `ContMDiffMap.circleLogDerivClass_prod`,
   `ContMDiffMap.circleLogDerivClass_zpow`), vanishes on the maps `exp (i f)`
   (`ContMDiffMap.circleLogDerivClass_circleExp`), and its periods are `2π` times those of `u`
-  (`TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`).
+  (`TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`), so it vanishes exactly when the
+  periods of `u` do (`ContMDiffMap.circleLogDerivClass_eq_zero_iff`).
 
 ## References
 
@@ -444,7 +445,8 @@ theorem circlePeriodHom_eq_one_iff {u : C^∞⟮I, M; 𝓡 1, Circle⟯} :
 theorem circlePeriodHom_const (z : Circle) :
     circlePeriodHom I M (ContMDiffMap.const z) = 1 :=
   circlePeriodHom_eq_one_iff.mpr
-    ⟨fun _ ↦ Complex.arg z, contMDiff_const, fun _ ↦ (Circle.exp_arg z).symm⟩
+    ⟨fun _ ↦ Complex.arg z, contMDiff_const, fun x ↦ by
+      rw [ContMDiffMap.const_apply, Circle.exp_arg]⟩
 
 /-- The map `exp (i f)` of a smooth real function `f` has trivial periods. -/
 @[simp]
@@ -620,6 +622,14 @@ theorem homologyPeriod_circleLogDerivClass (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
   rw [ContMDiffMap.circleLogDerivClass_def, homologyPeriod_mk,
     u.homologyPeriodHom_circleLogDeriv]
 
+/-- The class of `-i dlog u` vanishes exactly when `u` has trivial periods. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_eq_zero_iff {u : C^∞⟮I, M; 𝓡 1, Circle⟯} :
+    u.circleLogDerivClass = 0 ↔ circlePeriodHom I M u = 1 := by
+  rw [← homologyPeriod_injective.eq_iff, map_zero, ← toAdd_eq_zero, AddMonoidHom.ext_iff,
+    AddMonoidHom.ext_iff]
+  simp [Real.pi_ne_zero]
+
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The class of `-i dlog (u v)` is the sum of the classes of `-i dlog u` and `-i dlog v`. -/
 @[simp]
@@ -641,17 +651,13 @@ theorem _root_.ContMDiffMap.circleLogDerivClass_circleExp (f : C^∞⟮I, M; ℝ
   exact LinearMap.mem_range_self _ _
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The class of `-i dlog` of a constant circle-valued map vanishes: the constant is
-`exp (i arg z)`. -/
+/-- The class of `-i dlog` of a constant circle-valued map vanishes. -/
 @[simp]
 theorem _root_.ContMDiffMap.circleLogDerivClass_const (z : Circle) :
     (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDerivClass = 0 := by
-  have h : (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯) =
-      (ContMDiffMap.const (Complex.arg z) : C^∞⟮I, M; ℝ⟯).circleExp := by
-    refine ContMDiffMap.ext fun x ↦ ?_
-    rw [ContMDiffMap.circleExp_apply, ContMDiffMap.const_apply, ContMDiffMap.const_apply,
-      Circle.exp_arg]
-  rw [h, ContMDiffMap.circleLogDerivClass_circleExp]
+  rw [ContMDiffMap.circleLogDerivClass_def, mk_eq_zero_iff]
+  simp only [ContMDiffMap.circleLogDeriv_const]
+  exact zero_mem _
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- `u ↦ [-i dlog u]` as a homomorphism to the classes, written multiplicatively. -/

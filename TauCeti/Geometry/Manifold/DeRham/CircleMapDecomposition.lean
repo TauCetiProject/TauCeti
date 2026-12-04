@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 public import TauCeti.Geometry.Manifold.DeRham.IntegralLattice
 public import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
@@ -22,7 +23,8 @@ This file proves that it splits as
 
 `C^∞(M, U(1)) ≃ U(1) × ℤ^b × E₀`,   `u = c · ∏ⱼ uⱼ^(nⱼ) · exp (i f)`,
 
-where `b = dim H¹_dR(M)`, `E₀` is the group of smooth real functions vanishing at `x₀`, and the
+where `b = dim H¹_dR(M)`, `E₀` is the group of smooth real functions vanishing at `x₀` (the
+vanishing ideal `TauCeti.smoothVanishingIdeal`), and the
 `uⱼ` are smooth circle-valued maps with `uⱼ(x₀) = 1` whose periods form the basis of
 `Hom(H₁(M; ℤ), ℤ)` dual to the integral homology classes `c₁, …, c_b` of
 `TauCeti.deRhamCohomology.integralHomologyClass`
@@ -177,11 +179,10 @@ theorem exists_circlePeriodHom_eq_and_apply_eq_one_and_codifferential_circleLogD
     SmoothForm.exists_codifferential_sub_mextDerivₗ_eq_zero o hkl u.circleLogDeriv
   set g : C^∞⟮I, M; ℝ⟯ := ⟨_, SmoothForm.contMDiff_apply_zero f⟩
   set v := u * g.circleExp⁻¹
-  have hc : (ContMDiffMap.const (v x₀)⁻¹ : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDeriv = 0 :=
-    ContMDiffMap.circleLogDeriv_eq_zero_iff.mpr ⟨_, fun _ ↦ rfl⟩
   refine ⟨v * ContMDiffMap.const (v x₀)⁻¹, by simp [v, hu], by simp, ?_⟩
-  rw [ContMDiffMap.circleLogDeriv_mul, hc, add_zero, ContMDiffMap.circleLogDeriv_mul,
-    ContMDiffMap.circleLogDeriv_inv, ContMDiffMap.circleLogDeriv_circleExp,
+  rw [ContMDiffMap.circleLogDeriv_mul, ContMDiffMap.circleLogDeriv_const, add_zero,
+    ContMDiffMap.circleLogDeriv_mul, ContMDiffMap.circleLogDeriv_inv,
+    ContMDiffMap.circleLogDeriv_circleExp,
     ← SmoothForm.eq_ofFunction, ← sub_eq_add_neg]
   exact hf
 
@@ -197,8 +198,7 @@ variable {x₀ : M} {u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^∞⟮
 private def circleMapHom (u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^∞⟮I, M; 𝓡 1, Circle⟯)
     (x₀ : M) :
     Circle × Multiplicative (Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) ×
-        Multiplicative
-          (LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap) →*
+        Multiplicative (smoothVanishingIdeal I x₀) →*
       C^∞⟮I, M; 𝓡 1, Circle⟯ where
   toFun p := ContMDiffMap.const p.1 * (∏ j, u j ^ p.2.1.toAdd j) *
     (p.2.2.toAdd : C^∞⟮I, M; ℝ⟯).circleExp
@@ -215,8 +215,7 @@ private def circleMapHom (u : Fin (finrank ℝ (deRhamCohomology I M 1)) → C^�
 omit [FiniteDimensional ℝ E] [T2Space M] in
 private theorem circleMapHom_apply (p : Circle ×
     Multiplicative (Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) ×
-      Multiplicative
-          (LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap)) :
+      Multiplicative (smoothVanishingIdeal I x₀)) :
     circleMapHom u x₀ p = ContMDiffMap.const p.1 * (∏ j, u j ^ p.2.1.toAdd j) *
       (p.2.2.toAdd : C^∞⟮I, M; ℝ⟯).circleExp :=
   rfl
@@ -224,8 +223,7 @@ private theorem circleMapHom_apply (p : Circle ×
 omit [FiniteDimensional ℝ E] [T2Space M] in
 private theorem circleMapHom_apply_apply (p : Circle ×
     Multiplicative (Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) ×
-      Multiplicative
-          (LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap))
+      Multiplicative (smoothVanishingIdeal I x₀))
     (x : M) :
     circleMapHom u x₀ p x =
       p.1 * (∏ j, u j x ^ p.2.1.toAdd j) * Circle.exp ((p.2.2.toAdd : C^∞⟮I, M; ℝ⟯) x) := by
@@ -256,8 +254,7 @@ private theorem circleMapHom_injective (hu₀ : ∀ j, u j x₀ = 1)
     exact toAdd_eq_zero.mp ((integralPeriodBasis I M).equivFun.symm.map_eq_zero_iff.mp
       (ofAdd_eq_one.mp hp))
   subst hn
-  have hf₀ : (f.toAdd : C^∞⟮I, M; ℝ⟯) x₀ = 0 :=
-    ContMDiffMap.apply_eq_zero_of_mem_ker_evalAlgHom x₀ f.toAdd
+  have hf₀ : (f.toAdd : C^∞⟮I, M; ℝ⟯) x₀ = 0 := mem_smoothVanishingIdeal_iff.mp f.toAdd.property
   -- Evaluating at the base point gives `c = 1`, and then `exp (i f) = 1` forces `f = 0`.
   have hc : c = 1 := by
     have h₀ := congrArg (fun v : C^∞⟮I, M; 𝓡 1, Circle⟯ ↦ v x₀) h
@@ -288,10 +285,10 @@ private theorem circleMapHom_surjective
   obtain ⟨g, hg, hvg⟩ := circlePeriodHom_eq_one_iff.mp hper
   -- The exponent, normalized to vanish at `x₀`, and the constant `exp (i g(x₀))`.
   let g' : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
-  let f : LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap :=
+  let f : smoothVanishingIdeal I x₀ :=
     ⟨g' - ContMDiffMap.const (g x₀), by
-      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, ContMDiffMap.evalAlgHom_apply]
-      exact sub_self (g x₀)⟩
+      rw [mem_smoothVanishingIdeal_iff, ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coeFn_mk,
+        ContMDiffMap.const_apply, sub_self]⟩
   refine ⟨(Circle.exp (g x₀), .ofAdd n, .ofAdd f), ContMDiffMap.ext fun x ↦ ?_⟩
   have hx := hvg x
   simp only [ContMDiffMap.coe_mul, ContMDiffMap.coe_inv, Pi.mul_apply, Pi.inv_apply,
@@ -320,8 +317,7 @@ its periods on the integral homology classes
 def circleMapEquiv (hu₀ : ∀ j, u j x₀ = 1)
     (hu : ∀ j, circlePeriodHom I M (u j) = .ofAdd (integralPeriodBasis I M j)) :
     Circle × Multiplicative (Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) ×
-        Multiplicative
-          (LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap) ≃*
+        Multiplicative (smoothVanishingIdeal I x₀) ≃*
       C^∞⟮I, M; 𝓡 1, Circle⟯ :=
   MulEquiv.ofBijective (circleMapHom u x₀)
     ⟨circleMapHom_injective hu₀ hu, circleMapHom_surjective hu⟩
@@ -333,8 +329,7 @@ variable (hu₀ : ∀ j, u j x₀ = 1)
 @[simp]
 theorem circleMapEquiv_apply (p : Circle ×
     Multiplicative (Fin (finrank ℝ (deRhamCohomology I M 1)) → ℤ) ×
-      Multiplicative
-          (LinearMap.ker (ContMDiffMap.evalAlgHom x₀ : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap))
+      Multiplicative (smoothVanishingIdeal I x₀))
     (x : M) :
     circleMapEquiv x₀ u hu₀ hu p x =
       p.1 * (∏ j, u j x ^ p.2.1.toAdd j) * Circle.exp ((p.2.2.toAdd : C^∞⟮I, M; ℝ⟯) x) :=
@@ -344,9 +339,11 @@ theorem circleMapEquiv_apply (p : Circle ×
 @[simp]
 theorem circleMapEquiv_symm_apply_fst (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
     ((circleMapEquiv x₀ u hu₀ hu).symm v).1 = v x₀ := by
+  have hf₀ :=
+    mem_smoothVanishingIdeal_iff.mp ((circleMapEquiv x₀ u hu₀ hu).symm v).2.2.toAdd.property
   conv_rhs => rw [← (circleMapEquiv x₀ u hu₀ hu).apply_symm_apply v]
   rw [circleMapEquiv_apply]
-  simp [hu₀]
+  simp [hu₀, hf₀]
 
 /-- The lattice component of a map in the decomposition consists of its periods on the integral
 homology classes. -/
