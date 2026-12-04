@@ -613,6 +613,13 @@ private theorem ellipse_dist_subset_segment [StrictConvexSpace ℝ E] (a b : E) 
     ellipse a b (dist a b) ⊆ segment ℝ a b := fun _ hv ↦
   (dist_add_dist_eq_iff.1 (le_antisymm (mem_ellipse.1 hv) (dist_triangle _ _ _))).mem_segment
 
+/-- A point whose chain distances to `x` and `y` add up to at most `r` lies over the ellipse with
+foci `f x`, `f y` and parameter `r`. -/
+private theorem mem_preimage_ellipse_of_chainDist_add_le {f : X → E} (hR : ChainConnected f)
+    {x y m : X} {r : ℝ} (h : chainDist f x m + chainDist f m y ≤ r) :
+    m ∈ f ⁻¹' ellipse (f x) (f y) r :=
+  mem_ellipse.2 <| (add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)).trans h
+
 end Ellipse
 
 /-! ### Midpoints -/
@@ -652,13 +659,8 @@ private theorem exists_chainDist_eq_mul (hf : IsProperMap (W.codRestrict f hfW))
   have hmem : ∀ᶠ n in atTop, m n ∈ f ⁻¹' ellipse (f x) (f y) (chainDist f x y + δ) := by
     filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (eventually_le_nhds hδ)]
       with n hn
-    have hsum := add_le_add (hxm n) (hmy n)
-    rw [← add_mul, add_sub_cancel, one_mul] at hsum
-    rw [mem_preimage, mem_ellipse]
-    calc dist (f x) (f (m n)) + dist (f (m n)) (f y)
-        ≤ chainDist f x (m n) + chainDist f (m n) y :=
-          add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)
-      _ ≤ chainDist f x y + δ := by linarith [chainDist_triangle hR x w (m n)]
+    exact mem_preimage_ellipse_of_chainDist_add_le hR <| by
+      linarith [hxm n, hmy n, chainDist_triangle hR x w (m n)]
   obtain ⟨m₀, -, hm₀⟩ := (hf.isCompact_preimage_of_codRestrict (isCompact_ellipse _ _ _)
     hW).exists_mapClusterPt_of_frequently hmem.frequently
   -- Bounds holding along the sequence up to errors tending to zero pass to the cluster point.
@@ -957,12 +959,8 @@ private theorem exists_rigid_subdivision (hW : IsOpen W) (hf : IsProperMap (W.co
   set q := L / n
   have hLq : L = n * q := (mul_div_cancel₀ L hn'.ne').symm
   clear_value q
-  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' ellipse (f x) (f y) L := fun i hi ↦ by
-    rw [mem_preimage, mem_ellipse]
-    calc dist (f x) (f (z i)) + dist (f (z i)) (f y)
-        ≤ chainDist f x (z i) + chainDist f (z i) y :=
-          add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)
-      _ = L := by rw [(hzi i hi).1, (hzi i hi).2]; ring
+  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' ellipse (f x) (f y) L := fun i hi ↦
+    mem_preimage_ellipse_of_chainDist_add_le hR <| by linarith [(hzi i hi).1, (hzi i hi).2]
   -- Consecutive images are `q` apart, and images two steps apart are `2 q` apart.
   have hd : ∀ i < n, dist (f (z i)) (f (z (i + 1))) = q := fun i hi ↦ by
     rw [← hrig (z i) (hzK i hi.le) _ _ (by rw [chainDist_self hR]; exact hr)
