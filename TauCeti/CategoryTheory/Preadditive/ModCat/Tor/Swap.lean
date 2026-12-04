@@ -74,6 +74,8 @@ theorem torRightIsoTorOp_app (n : ℕ) (F : ModCat.{w} C) :
       NatIso.leftDerived (F := tensor.flip.obj F) (G := tensor.obj ((opOpEquiv C).functor.obj F))
         (((flipFunctor _ _ _).mapIso tensorSwapIso).app F) n := by
   ext1
+  rw [Iso.trans_hom, NatIso.leftDerived_hom]
+  -- Both sides now unfold to the same composite in the definition of `torRightIsoTorOp`.
   rfl
 
 /-- Swapping the two modules identifies Tor over `C` with Tor over `Cᵒᵖ`:
