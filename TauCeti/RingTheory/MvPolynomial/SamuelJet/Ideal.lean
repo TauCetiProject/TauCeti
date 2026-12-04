@@ -31,7 +31,7 @@ ideal of `p × p` minors of the image of `I` in degree-`k` jets at `x`
 Over a field `K`, let `r_j` be the rank at `a` of the degree-`j` Samuel matrix, that is the
 dimension of the image of `I` in degree-`j` jets at `a`. The Samuel jet ideal
 `I.samuelJetIdeal a k` is the sum over `j ≤ k` of the ideals of `(r_j + 1) × (r_j + 1)` minors.
-It increases with `k` (`Ideal.samuelJetIdeal_mono`). Its zero locus is the set of points `x` at
+It increases with `k` (`Ideal.samuelJetIdeal_monotone`). Its zero locus is the set of points `x` at
 which every rank `r_j` with `j ≤ k` does not increase (`Ideal.mem_zeroLocus_samuelJetIdeal_iff`).
 Equivalently, the Hilbert–Samuel function of `I` at `x` is at least that at `a` in every degree
 `j ≤ k` (`Ideal.mem_zeroLocus_samuelJetIdeal_iff_le_localQuotientHilbertSamuel`), by the
@@ -145,7 +145,7 @@ theorem samuelJetIdeal_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) (k : �
 
 /-- The Samuel jet ideals increase with the jet degree: all lower-degree rank conditions
 persist. -/
-theorem samuelJetIdeal_mono (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
+theorem samuelJetIdeal_monotone (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
     Monotone (I.samuelJetIdeal a) :=
   fun _ _ hk ↦ biSup_mono fun _ hj ↦ hj.trans hk
 
