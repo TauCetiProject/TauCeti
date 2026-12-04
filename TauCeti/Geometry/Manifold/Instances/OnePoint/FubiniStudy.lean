@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Surface
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The Fubini–Study form of the Riemann sphere
@@ -170,21 +171,16 @@ theorem integrable_fubiniStudyDensity : Integrable fubiniStudyDensity :=
 /-- The integral of the Fubini–Study density over the plane `ℝ × ℝ`, read through the
 identification `(x, y) ↦ x + iy` with `ℂ`, is its integral `1` over `ℂ`. -/
 theorem integral_fubiniStudyDensity_equivRealProdCLM_symm :
-    ∫ z : ℝ × ℝ, fubiniStudyDensity (Complex.equivRealProdCLM.symm z) = 1 := by
-  have h : ⇑(Complex.equivRealProdCLM.symm : (ℝ × ℝ) ≃L[ℝ] ℂ) =
-      ⇑Complex.measurableEquivRealProd.symm :=
-    funext fun p ↦ by
-      rw [Complex.equivRealProdCLM_symm_apply, Complex.measurableEquivRealProd_symm_apply,
-        Complex.mk_eq_add_mul_I]
-  rw [h, Complex.volume_preserving_equiv_real_prod.symm.integral_comp' fubiniStudyDensity,
-    integral_fubiniStudyDensity]
+    ∫ z : ℝ × ℝ, fubiniStudyDensity (Complex.equivRealProdCLM.symm z) = 1 :=
+  (Complex.measurePreserving_equivRealProdCLM_symm.integral_comp
+    Complex.equivRealProdCLM.symm.toHomeomorph.measurableEmbedding fubiniStudyDensity).trans
+    integral_fubiniStudyDensity
 
 /-- The Fubini–Study density, read on the plane `ℝ × ℝ` through the identification
 `(x, y) ↦ x + iy` with `ℂ`, is integrable. -/
 theorem integrable_fubiniStudyDensity_equivRealProdCLM_symm :
     Integrable fun z : ℝ × ℝ ↦ fubiniStudyDensity (Complex.equivRealProdCLM.symm z) :=
-  -- `Complex.measurableEquivRealProd` is `Complex.equivRealProdCLM` as a measurable equivalence.
-  Complex.volume_preserving_equiv_real_prod.symm.integrable_comp_of_integrable
+  Complex.measurePreserving_equivRealProdCLM_symm.integrable_comp_of_integrable
     integrable_fubiniStudyDensity
 
 /-! ### The Fubini–Study form -/
