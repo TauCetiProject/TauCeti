@@ -67,7 +67,10 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
   So the universal operator at `(x, c)` is onto exactly when these directions span `Lᵖ` together
   with the range of the first
   (`TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`). At `x = 0` the
-  directions are the `dᵢ`, since every Floer section vanishes at the reference map.
+  directions are the `dᵢ`, since every Floer section vanishes at the reference map. When `dᵢ`
+  represents `-X_{δKᵢ}(w)`, the direction at `x = (ξ, ξ_s, ξ_t)` represents `-X_{δKᵢ}(w + ξ)`, the
+  change of the Floer operator at `w + ξ`
+  (`TauCeti.SymplecticForm.floerSection_sub_floerSection_add_ae_eq`).
 * **Local parametric transversality.**
   If moreover `D_w` is Fredholm, and `S_0` and every `Sᵢ` are `Cⁿ` with `n > max (index D_w, 0)`,
   there are a neighbourhood `U` of `(0, 0)` and a nowhere dense set `N` of weights such that, for
@@ -127,6 +130,8 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
   parametric section in the increment is that of the perturbed Floer section.
 * `TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inr`: its derivative in the weights
   is `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`.
+* `TauCeti.SymplecticForm.floerSection_sub_floerSection_add_ae_eq`: when `dᵢ` represents
+  `-X_{δKᵢ}(w)`, the direction `Sᵢ(x) - S(x) + dᵢ` represents `-X_{δKᵢ}(w + ξ)`.
 * `TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`: the universal operator at
   `(x, c)` is onto exactly when the range of the derivative of the perturbed Floer section and the
   directions `Sᵢ(x) - S(x) + dᵢ` span `Lᵖ`.
@@ -432,6 +437,36 @@ theorem surjective_fderiv_perturbedFloerSection_iff
     ContinuousLinearMap.surjective_coprod_iff, fderiv_perturbedFloerSection_comp_inl h,
     fderiv_perturbedFloerSection_comp_inr he hJc hGc hGsc hw hwB hJC hJL hGL hGsL hKs hδK h,
     LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
+
+/-- **The direction of a variation away from the reference map.** Under the hypotheses of
+`TauCeti.SymplecticForm.floerSection_apply_ae` for the data `(J, K_s, K_t)` and
+`(J, K_s + δK, K_t)`, with `K_s(z)` and `δK(z)` differentiable, let `d` represent `-X_{δK}(w)`.
+Then at every increment `x = (ξ, ξ_s, ξ_t)` the direction `S_δ(x) - S(x) + d` of the variation,
+with `S` and `S_δ` the Floer sections of the two data around `w`, represents `-X_{δK}(w + ξ)`: the
+change of the Floer operator at `w + ξ` when `K_s` is replaced by `K_s + δK`. -/
+theorem floerSection_sub_floerSection_add_ae_eq
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) {δK : ℝ × ℝ → V → ℝ}
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGδc : Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L Lδ : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGδL : ∀ z, LipschitzWith Lδ (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ z, Differentiable ℝ (δK z)) {d : Lp V p μ}
+    (hd : d =ᵐ[μ] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z)) (x : X) :
+    ⇑(ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w x - ω.floerSection e J Ks Kt w x + d)
+      =ᵐ[μ] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z + e x z) := by
+  filter_upwards [Lp.coeFn_add (ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w x -
+      ω.floerSection e J Ks Kt w x) d,
+    Lp.coeFn_sub (ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w x)
+      (ω.floerSection e J Ks Kt w x),
+    floerSection_apply_ae he hJc hGδc hw hwB hJC hJL hGδL x,
+    floerSection_apply_ae he hJc hGc hw hwB hJC hJL hGL x, hd] with z h₁ h₂ h₃ h₄ h₅
+  rw [h₁, Pi.add_apply, h₂, Pi.sub_apply, h₃, h₄, h₅,
+    ω.floerZerothOrder_add_apply J Kt (hKs z _) (hδK z _),
+    ω.floerZerothOrder_add_apply J Kt (hKs z _) (hδK z _)]
+  abel
 
 /-! ### Residual sets of regular weights -/
 

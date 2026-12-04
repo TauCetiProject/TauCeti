@@ -26,7 +26,9 @@ variations `TauCeti.SymplecticForm.hamiltonianVariations`.
 * **The zeroth-order term of a variation.** Where `K_s(z)` and `δK(z)` are differentiable, the
   zeroth-order term of `(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian
   vector field of `δK(z)` (`TauCeti.SymplecticForm.floerZerothOrder_add_apply`, in
-  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`).
+  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`). So it is continuous in `(z, y)` when
+  that of `(J, K_s, K_t)` is (`TauCeti.SymplecticForm.continuous_floerZerothOrder_add`), and its
+  target derivative is `G' - dX_{δK}` (`TauCeti.SymplecticForm.hasFDerivAt_floerZerothOrder_add`).
 * **Compactly supported variations.** For a jointly `C²` family `δK` of compact support, the target
   derivatives `dX_{δK(z)}(y)` of the Hamiltonian vector fields are continuous with compact support
   in `(z, y)`, so they are bounded
@@ -79,6 +81,48 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
+/-! ### The zeroth-order term of a compactly supported variation -/
+
+section Variation
+
+variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+  {δK : ℝ × ℝ → V → ℝ}
+
+/-- **The zeroth-order term of a variation is continuous.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` is continuous in `(z, y)` and `K_s(z)` is
+differentiable, then so is the zeroth-order term `G - X_{δK}` of `(J, K_s + δK, K_t)`, for a jointly
+`C¹` variation `δK`. -/
+theorem continuous_floerZerothOrder_add (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 1 (uncurry δK)) :
+    Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)) := by
+  have hδKd (z : ℝ × ℝ) : Differentiable ℝ (δK z) :=
+    (hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero
+  have hGeq : ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt =
+      fun z y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
+    funext₂ fun z y ↦ ω.floerZerothOrder_add_apply J Kt (hKs z y) (hδKd z y)
+  rw [hGeq]
+  exact hGc.sub (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
+
+/-- **The target derivative of the zeroth-order term of a variation.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` has the target derivative `G'(z, y)` at every `y` and
+`K_s(z)` is differentiable, then for a jointly `C²` variation `δK` the zeroth-order term of
+`(J, K_s + δK, K_t)` has the target derivative `G'(z, y) - dX_{δK(z)}(y)`. -/
+theorem hasFDerivAt_floerZerothOrder_add {G' : V → V →L[ℝ] V} {z : ℝ × ℝ}
+    (hG : ∀ y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' y) y)
+    (hKs : Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 2 (uncurry δK)) (y : V) :
+    HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z)
+      (G' y - fderiv ℝ (ω.hamiltonianVectorField (δK z)) y) y := by
+  have hX := ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z
+  have hδKd : Differentiable ℝ (δK z) :=
+    (hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
+  have hGeq : ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z =
+      fun y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
+    funext fun y ↦ ω.floerZerothOrder_add_apply J Kt (hKs y) (hδKd y)
+  rw [hGeq]
+  exact (hG y).sub (hX y).hasFDerivAt
+
+end Variation
+
 /-! ### Local parametric transversality on the cylinder -/
 
 section Cylinder
@@ -126,30 +170,20 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
         ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d (x, c) = 0 → c ∉ N →
           Surjective (fderiv ℝ (ω.floerSection (continuousValue p) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
-  -- The vector fields `X_{δKᵢ(z)}` are `C¹` in `(z, y)`.
-  have hX (i : ι) : ContDiff ℝ 1 fun v : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK i v.1) v.2 :=
-    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hδK i])
   have hδKd (i : ι) (z : ℝ × ℝ) : Differentiable ℝ (δK i z) :=
     ((hδK i).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
-  -- The zeroth-order term of a variation is that of `(J, K_s, K_t)` minus `X_{δKᵢ}`.
-  have hGeq (i : ι) : ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt =
-      fun z y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK i z) y :=
-    funext₂ fun z y ↦ ω.floerZerothOrder_add_apply J Kt (hKs z y) (hδKd i z y)
   -- The derivatives `dX_{δKᵢ}` are bounded, since they are continuous with compact support.
   choose M hM using fun i ↦ ω.exists_bound_fderiv_hamiltonianVectorField (hδK i) (hδKc i)
-  refine exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection hp hpt
+  exact exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection hp hpt
     (Gs' := fun i z y ↦ G' z y - fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y)
-    (Ls := fun i ↦ L + M i) hJc hGc (fun i ↦ ?_) hJ'c hG'c
+    (Ls := fun i ↦ L + M i) hJc hGc
+    (fun i ↦ continuous_floerZerothOrder_add hGc hKs ((hδK i).of_le one_le_two)) hJ'c hG'c
     (fun i ↦ hG'c.sub (ω.continuous_fderiv_hamiltonianVectorField_uncurry (hδK i))) hw hwB hJC hJ
-    hJ'K hJ'u hG hG'K hG'u (fun i z y ↦ ?_) (fun i z y ↦ ?_)
+    hJ'K hJ'u hG hG'K hG'u
+    (fun i z y ↦ hasFDerivAt_floerZerothOrder_add (hG z) (hKs z) (hδK i) y)
+    (fun i z y ↦ (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM i z y)))
     (fun i ↦ hG'u.sub (ω.uniformEquicontinuous_fderiv_hamiltonianVectorField (hδK i) (hδKc i)))
     hKs hδKd hXs hXt hFred hind hd
-  · rw [hGeq i]
-    exact hGc.sub (hX i).continuous
-  · rw [hGeq i]
-    exact (hG z y).sub
-      (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hδK i) z y).hasFDerivAt
-  · exact (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM i z y))
 
 /-- **Local parametric transversality with Hamiltonian variations.** Let `2 < p < ∞`, let `V` be
 uniformly convex, and let the Floer data `(J, K_s, K_t)` and the reference map `w` satisfy the
