@@ -553,8 +553,8 @@ factor `2` in the sup norm. -/
 theorem norm_le_two_mul_norm_endTransferCoeff_one (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V) :
     ‖v‖ ≤ 2 * ‖endTransferCoeff q (fun _ ↦ 1) ζ v‖ := by
   set r := positiveEndChartScale q ζ with hr_def
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 with ha_def
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 with hb_def
   set c := endTransferCoeff q (fun _ ↦ 1) ζ v with hc_def
   have hr : 0 < r := positiveEndChartScale_pos q ζ
   have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
@@ -572,8 +572,7 @@ theorem norm_le_two_mul_norm_endTransferCoeff_one (q : Puncture) (ζ : ℝ × �
   have hc : c = ((r * √(cylindricalWeight (positiveEndChart q ζ))) • v.1,
       (a / r) • v.2.1 - (b / r) • v.2.2, (b / r) • v.2.1 + (a / r) • v.2.2) := by
     simp only [hc_def, endTransferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero, zero_smul,
-      zero_add, mul_one, one_mul]
-    rfl
+      zero_add, mul_one, one_mul, ← hr_def, ← ha_def, ← hb_def]
   have hc1 : ‖c.1‖ ≤ ‖c‖ := norm_fst_le c
   have hc2 : ‖c.2.1‖ ≤ ‖c‖ := (norm_fst_le c.2).trans (norm_snd_le c)
   have hc3 : ‖c.2.2‖ ≤ ‖c‖ := (norm_snd_le c.2).trans (norm_snd_le c)

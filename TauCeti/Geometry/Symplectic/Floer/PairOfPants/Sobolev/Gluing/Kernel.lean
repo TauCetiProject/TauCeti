@@ -99,27 +99,19 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- **Pregluing a cylinder into an end of the pair of pants.** The map sending
 `((ξ₁, σ₁), (ξ₂, σ₂))` to `(ξ₁ + transfer (β_R ξ₂(· - 2R, ·)), (σ₁, σ₂))`: the cylinder section is
 translated by `2R` along the neck, cut off by the slowly varying cutoff
-`β_R(s) = ψ(2 s / R - 1)`, which is `0` below `R / 2` and `1` beyond `R`, and transferred to the end
-`q` of `S` (`TauCeti.Floer.farEndTransfer`); the stabilizer components are kept
-(`TauCeti.Floer.endPreglue_apply`). The pair-of-pants section is not cut off. These are the
-splicing conventions of the glued stabilizer `TauCeti.Floer.endGluedStabilizer` and of the
-right inverses of `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`. -/
+`β_R(s) = ψ(2 s / R - 1)` (`TauCeti.Floer.slowCutoff`), which is `0` below `R / 2` and `1` beyond
+`R`, and transferred to the end `q` of `S` (`TauCeti.Floer.farEndTransfer`); the stabilizer
+components are kept (`TauCeti.Floer.endPreglue_apply`). The pair-of-pants section is not cut off.
+These are the splicing conventions of the glued stabilizer `TauCeti.Floer.endGluedStabilizer` and
+of the right inverses of `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`. -/
 def endPreglue (q : Puncture) (R : ℝ) :
     (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁) ×
         (CylinderSobolev.H1 V × S₂) →L[ℝ]
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂) :=
   ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.fst ℝ _ _) +
-    (farEndTransfer q).comp ((cutoffL 2 (β := fun s ↦ neckCutoff (2 / R) (s - R))
-      ((contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const))
-      (B := 1 + |2 / R| * ⨆ t, deriv Real.smoothTransition t)
-      (fun _ ↦ (abs_neckCutoff_le_one _ _).trans (le_add_of_nonneg_right
-        (mul_nonneg (abs_nonneg _) Real.smoothTransition.iSup_deriv_nonneg)))
-      (fun _ ↦ by
-        rw [deriv_comp_sub_const]
-        exact (abs_deriv_neckCutoff_le (fun t ↦ by
-            rw [Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.deriv_nonneg t)]
-            exact Real.smoothTransition.deriv_le_iSup t) _ _).trans
-          (le_add_of_nonneg_left zero_le_one))).comp
+    (farEndTransfer q).comp ((cutoffL 2 (contDiff_slowCutoff R)
+      (fun s ↦ by rw [slowCutoff_apply]; exact abs_neckCutoff_le_add _ _)
+      (fun s ↦ by rw [deriv_slowCutoff]; exact abs_deriv_neckCutoff_le_add _ _)).comp
         ((translate 2 (CylinderSobolev.testSection V)
           (-(2 * R))).toContinuousLinearEquiv.toContinuousLinearMap.comp
             ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))))).prod
@@ -137,9 +129,9 @@ theorem endPreglue_apply_snd (q : Puncture) (R : ℝ)
 /-- The pregluing at an end is `(ξ₁ + transfer (β_R ξ₂(· - 2R, ·)), (σ₁, σ₂))`, with the cutoff
 operator written for any bounds of the slow cutoff `β_R`. -/
 theorem endPreglue_apply (q : Puncture) {R B : ℝ}
-    (hβ : ContDiff ℝ 2 fun s ↦ neckCutoff (2 / R) (s - R))
-    (hβB : ∀ s, |neckCutoff (2 / R) (s - R)| ≤ B)
-    (hβ'B : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ B)
+    (hβ : ContDiff ℝ 2 (slowCutoff R))
+    (hβB : ∀ s, |slowCutoff R s| ≤ B)
+    (hβ'B : ∀ s, |deriv (slowCutoff R) s| ≤ B)
     (k : (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁) ×
       (CylinderSobolev.H1 V × S₂)) :
     endPreglue q R k = (k.1.1 + farEndTransfer q (cutoffL 2 hβ hβB hβ'B
@@ -199,38 +191,12 @@ theorem coe_endGluingKerMap_apply {q : Puncture} {R : ℝ} (M N : ℝ × ℝ →
             (endGluedStabilizer q ι₁ ι₂ R)) (endPreglue q R ((k.1 : _ × S₁), (k.2 : _ × S₂)))) :=
   (rfl)
 
-/-- Beyond the height `R` of the end `q`, the operators of `M'` and `M` differ by at most a bound
-`Bd` of `M' - M` times the part of the jet beyond `R`. -/
-private theorem norm_indicatorMultiplication_jetOperator_sub_le (q : Puncture) (R : ℝ) {Bd : ℝ}
-    {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
-    (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
-    (hBd : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), ‖M' z - M z‖ ≤ Bd)
-    (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
-    ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R)
-        (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f -
-          jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f)‖ ≤
-      Bd * ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q R) f‖ := by
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_le_positiveEndCoord q R)
-      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f -
-        jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
-    Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_le_positiveEndCoord q R) f,
-    Lp.coeFn_sub (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f)
-      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
-    coeFn_jetOperator hM' f, coeFn_jetOperator hM f, hBd] with z h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, h₂]
-  by_cases hz : z ∈ {z : ℝ × ℝ | R ≤ (positiveEndCoord q z).1}
-  · rw [indicator_of_mem hz, indicator_of_mem hz, h₃, Pi.sub_apply, h₄, h₅, ← sub_apply]
-    exact ((M' z - M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₆ (norm_nonneg _))
-  · simp [indicator_of_notMem hz]
-
 /-- The stabilized glued operator applied to the pregluing of `(ξ₁, σ₁)` in the kernel of the
 stabilized pair-of-pants operator and `(ξ₂, σ₂)`: the difference of the operators of `M'` and `M`
 on `ξ₁`, split at the height `R`, plus, read along the end chart, the operator of the coefficient
 field of `D'` on the cut-off translated `ξ₂` plus the translated stabilizer. -/
 private theorem coprod_endPreglue_eq {q : Puncture} {R : ℝ}
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
     {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
@@ -251,13 +217,13 @@ private theorem coprod_endPreglue_eq {q : Puncture} {R : ℝ}
             jetOperator 2 (volume.restrict thricePuncturedSphereReal) M ξ₁.val)) +
       positiveEndChartLp q (jetOperator 2 stripMeasure
         (fun ζ ↦ (M' (positiveEndChart q ζ)).comp (endTransferCoeff q (endCutoff q 1) ζ))
-          (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+          (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
             (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂) :
               Lp (V × V × V) 2 stripMeasure) + translateLp (-(2 * R)) (ι₂ σ₂)) := by
   have hMξ : jetOperator 2 (volume.restrict thricePuncturedSphereReal) M ξ₁.val + ι₁ σ₁ = 0 := by
     simpa using hk₁
   rw [Lp.indicatorMultiplication_add_compl, endPreglue_apply q (contDiff_slowCutoff R)
-    (fun _ ↦ abs_neckCutoff_le_one _ _) hβ, ContinuousLinearMap.coprod_apply,
+    (abs_slowCutoff_le_one R) hβ, ContinuousLinearMap.coprod_apply,
     ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Submodule.coe_add,
     coe_farEndTransfer, map_add, jetOperator_endTransfer q
       (memLp_endTransferCoeff_endCutoff (V := V) q le_rfl) hM', endGluedStabilizer_apply,
@@ -272,7 +238,7 @@ cylinder piece, where the coefficient field of `D'` read along the end chart is 
 translated cylinder field. -/
 private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T : ℝ} (hR : 0 < R)
     (hRT : T ≤ R) (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L)
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
@@ -285,7 +251,7 @@ private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T :
     (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
     (hcore : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
       (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ)
-    (hGN : ∀ᵐ ζ ∂stripMeasure, neckCutoff (2 / R) (ζ.1 - R) ≠ 0 →
+    (hGN : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
       ‖(M' (positiveEndChart q ζ)).comp (endTransferCoeff q (endCutoff q 1) ζ) -
         N (ζ + (-(2 * R), 0))‖ ≤ ε)
     {ξ₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight} {σ₁ : S₁}
@@ -302,7 +268,7 @@ private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T :
         (ξ₁ : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal))‖ +
         (ε + 2 / R * L * (B' * τ)) * ‖ξ₂‖ := by
   set f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) := ξ₁.val with hf_def
-  set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   have hT := memLp_endTransferCoeff_endCutoff (V := V) q le_rfl
   have hGR := (hM'.comp_quasiMeasurePreserving_top
@@ -312,17 +278,18 @@ private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T :
     filter_upwards [(quasiMeasurePreserving_positiveEndChart q).ae hMB'] with ζ hζ
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ (hτ ζ) (norm_nonneg _) hB')
   -- The cylinder piece nearly solves the equation of the translated cylinder.
-  have hβι : ∀ᵐ ζ ∂stripMeasure, neckCutoff (2 / R) (ζ.1 - R) ≠ 1 →
+  have hβι : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 1 →
       translateLp (-(2 * R)) (ι₂ σ₂) ζ = 0 := by
     filter_upwards [ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-(2 * R)) σ₂] with ζ h hζ
-    exact h (lt_of_not_ge fun hle ↦ hζ (neckCutoff_two_div_eq_one hR.le (by linarith)))
+    exact h (lt_of_not_ge fun hle ↦ hζ (slowCutoff_eq_one hR.le (by linarith)))
   have hcyl := StripSobolev.norm_jetOperator_cutoffL_translate_add_le hN hGR (-(2 * R))
-    (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ hGRB
+    (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ hGRB
     (abs_deriv_slowCutoff_le hR hL) hε hGN hk₂ hβι
   -- The pair-of-pants piece only sees the difference of `M'` and `M`.
   have hcore' := norm_indicatorMultiplication_compl_jetOperator_sub_le hδ hM hM' hcore f
   rw [← neg_sub, map_neg, norm_neg, hf_def, Submodule.norm_coe] at hcore'
-  have hfar := norm_indicatorMultiplication_jetOperator_sub_le q R hM hM' hBd f
+  have hfar := norm_indicatorMultiplication_jetOperator_sub_le
+    (measurableSet_le_positiveEndCoord q R) hM hM' (hBd.mono fun _ h _ ↦ h) f
   have hX : ‖jetOperator 2 stripMeasure
       (fun ζ ↦ (M' (positiveEndChart q ζ)).comp (endTransferCoeff q (endCutoff q 1) ζ))
         (y : Lp (V × V × V) 2 stripMeasure) + translateLp (-(2 * R)) (ι₂ σ₂)‖ ≤
@@ -332,36 +299,24 @@ private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T :
   rw [LinearIsometryEquiv.norm_map]
   linarith
 
-/-- The slow cutoff vanishes near every `s < R / 2`. -/
-private theorem slowCutoff_eventuallyEq_zero {R s : ℝ} (hR : 0 < R) (hs : s < R / 2) :
-    (fun s ↦ neckCutoff (2 / R) (s - R)) =ᶠ[𝓝 s] fun _ ↦ 0 := by
-  filter_upwards [Iio_mem_nhds hs] with s' hs'
-  exact neckCutoff_two_div_eq_zero hR (by linarith [mem_Iio.1 hs'])
-
-/-- The slow cutoff is `1` near every `s > R`. -/
-private theorem slowCutoff_eventuallyEq_one {R s : ℝ} (hR : 0 < R) (hs : R < s) :
-    (fun s ↦ neckCutoff (2 / R) (s - R)) =ᶠ[𝓝 s] fun _ ↦ 1 := by
-  filter_upwards [Ioi_mem_nhds hs] with s' hs'
-  exact neckCutoff_two_div_eq_one hR.le (by linarith [mem_Ioi.1 hs'])
-
 /-- **The pregluing controls the pair-of-pants piece up to its tail.** Below the height `R / 2` of
 the end, where the slow cutoff vanishes, the pregluing `ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` is
 `ξ₁`, so it bounds `ξ₁` up to the part of `ξ₁` beyond `R / 2`. -/
 private theorem norm_le_norm_endPreglue_add_fst {q : Puncture} {R : ℝ} (hR : 0 < R)
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (ξ₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
     (ξ₂ : CylinderSobolev.H1 V) :
     ‖ξ₁‖ ≤ ‖ξ₁ + farEndTransfer q (cutoffL 2 (contDiff_slowCutoff R)
-        (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+        (abs_slowCutoff_le_one R) hβ
           (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂))‖ +
       ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q (R / 2))
         (ξ₁ : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal))‖ := by
-  set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂) with hy_def
   set f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) := ξ₁.val with hf_def
   set g : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) :=
     (farEndTransfer q y).val with hg_def
-  have hy := coeFn_cutoffL (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  have hy := coeFn_cutoffL (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   rw [← hy_def, coe_translate] at hy
   have hb := measurableSet_le_positiveEndCoord q (R / 2)
@@ -398,56 +353,11 @@ private theorem norm_le_norm_endPreglue_add_fst {q : Puncture} {R : ℝ} (hR : 0
   rw [← hfg]
   linarith [Lp.norm_indicatorMultiplication_apply_le (𝕜 := ℝ) hb.compl (f + g)]
 
-/-- Cutting the far-end transfer of a cylinder section off to the part of the end `q` beyond the
-height `a` is transferring the part beyond `a` of its image under the jet coefficient of the
-transfer. -/
-private theorem indicatorMultiplication_farEndTransfer (q : Puncture) (a : ℝ)
-    (y : CylinderSobolev.H1 V) :
-    Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q a)
-        (farEndTransfer q y : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
-      positiveEndChartLp q (Lp.indicatorMultiplication ℝ 2
-        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-        (jetOperator 2 stripMeasure (endTransferCoeff q (endCutoff q 1))
-          (y : Lp (V × V × V) 2 stripMeasure))) := by
-  set g : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) := (farEndTransfer q y).val
-    with hg_def
-  have hsymm : (positiveEndChartLp q).symm g = jetOperator 2 stripMeasure
-      (endTransferCoeff q (endCutoff q 1)) (y : Lp (V × V × V) 2 stripMeasure) := by
-    rw [hg_def, coe_farEndTransfer, endTransfer_apply, LinearIsometryEquiv.symm_apply_apply]
-  have hpull := positiveEndChartLp_ae_eq_smul q
-    (β := {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}.indicator 1) g
-    (f := Lp.indicatorMultiplication ℝ 2
-      (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-      (jetOperator 2 stripMeasure (endTransferCoeff q (endCutoff q 1))
-        (y : Lp (V × V × V) 2 stripMeasure))) (by
-      rw [hsymm]
-      filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ)
-        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-        (jetOperator 2 stripMeasure (endTransferCoeff q (endCutoff q 1))
-          (y : Lp (V × V × V) 2 stripMeasure))] with ζ hζ
-      rw [hζ]
-      by_cases hζa : a ≤ ζ.1
-      · rw [indicator_of_mem (show ζ ∈ {z : ℝ × ℝ | a ≤ z.1} from hζa),
-          indicator_of_mem (show positiveEndChart q ζ ∈
-            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), Pi.one_apply,
-          one_smul]
-      · rw [indicator_of_notMem (show ζ ∉ {z : ℝ × ℝ | a ≤ z.1} from hζa),
-          indicator_of_notMem (show positiveEndChart q ζ ∉
-            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), zero_smul])
-  refine Lp.ext ?_
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_le_positiveEndCoord q a) g,
-    hpull]
-    with z h₁ h₂
-  rw [h₁, h₂]
-  by_cases hz : z ∈ {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}
-  · rw [indicator_of_mem hz, indicator_of_mem hz, Pi.one_apply, one_smul]
-  · rw [indicator_of_notMem hz, indicator_of_notMem hz, zero_smul]
-
 /-- Beyond the height `R + 1`, where the slow cutoff is `1`, the cut-off translated cylinder
 section `β_R ξ₂(· - 2R, ·)` is `ξ₂(· - 2R, ·)` itself, and the jet coefficient of the transfer
 loses at most a factor `2` on it (`TauCeti.Floer.norm_le_two_mul_norm_endTransferCoeff_one`). -/
 private theorem norm_indicatorMultiplication_translateLp_le_two_mul (q : Puncture) {R : ℝ}
-    (hR : 2 ≤ R) (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1)
+    (hR : 2 ≤ R) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (ξ₂ : CylinderSobolev.H1 V) :
     ‖Lp.indicatorMultiplication ℝ 2
         (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | R + 1 ≤ z.1})
@@ -455,10 +365,10 @@ private theorem norm_indicatorMultiplication_translateLp_le_two_mul (q : Punctur
       2 * ‖Lp.indicatorMultiplication ℝ 2
         (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | R + 1 ≤ z.1})
         (jetOperator 2 stripMeasure (endTransferCoeff q (endCutoff q 1))
-          (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+          (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
             (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂) :
               Lp (V × V × V) 2 stripMeasure))‖ := by
-  have hy := coeFn_cutoffL (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  have hy := coeFn_cutoffL (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   rw [coe_translate] at hy
   have hB : MeasurableSet {z : ℝ × ℝ | R + 1 ≤ z.1} :=
@@ -468,11 +378,11 @@ private theorem norm_indicatorMultiplication_translateLp_le_two_mul (q : Punctur
       (translateLp (-(2 * R)) (ξ₂ : Lp (V × V × V) 2 stripMeasure)),
     Lp.indicatorMultiplication_ae (𝕜 := ℝ) hB (jetOperator 2 stripMeasure
       (endTransferCoeff q (endCutoff q 1)) (cutoffL 2 (contDiff_slowCutoff R)
-        (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+        (abs_slowCutoff_le_one R) hβ
           (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂) :
             Lp (V × V × V) 2 stripMeasure)),
     coeFn_jetOperator (memLp_endTransferCoeff_endCutoff (V := V) q le_rfl)
-      (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+      (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
         (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂) :
           Lp (V × V × V) 2 stripMeasure), hy] with ζ h₁ h₂ h₃ h₄
   rw [h₁, h₂]
@@ -492,18 +402,18 @@ end, where the slow cutoff is `1`, the cylinder piece of the pregluing
 a factor `2` (`TauCeti.Floer.norm_le_two_mul_norm_endTransferCoeff_one`), so the pregluing bounds
 the part of `ξ₂` on `s ≥ 1 - R` up to the part of `ξ₁` beyond `R + 1`. -/
 private theorem norm_le_norm_endPreglue_add_snd {q : Puncture} {R : ℝ} (hR : 2 ≤ R)
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (ξ₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
     (ξ₂ : CylinderSobolev.H1 V) :
     ‖Lp.indicatorMultiplication ℝ 2 (s := {z : ℝ × ℝ | z.1 < 1 - R}ᶜ)
         (measurableSet_lt measurable_fst measurable_const).compl
           (ξ₂ : Lp (V × V × V) 2 stripMeasure)‖ ≤
       2 * (‖ξ₁ + farEndTransfer q (cutoffL 2 (contDiff_slowCutoff R)
-        (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+        (abs_slowCutoff_le_one R) hβ
           (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂))‖ +
         ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q (R + 1))
           (ξ₁ : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal))‖) := by
-  set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   set f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) := ξ₁.val with hf_def
   set g : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) :=
@@ -589,7 +499,7 @@ most `X`, and the parts of the pair-of-pants element `k₁` beyond the heights `
 and the part of the cylinder element `k₂` on `s < 1 - R` are at most `θ ‖(k₁, k₂)‖`, then
 `‖(k₁, k₂)‖ ≤ 2 X + 3 θ ‖(k₁, k₂)‖`. -/
 private theorem norm_le_of_norm_endPreglue_le {q : Puncture} {R X θ : ℝ} (hR : 2 ≤ R)
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (k₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁)
     (k₂ : CylinderSobolev.H1 V × S₂) (hP : ‖endPreglue q R (k₁, k₂)‖ ≤ X)
     (ht₁ : ‖Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q (R / 2))
@@ -602,11 +512,11 @@ private theorem norm_le_of_norm_endPreglue_le {q : Puncture} {R X θ : ℝ} (hR 
       (measurableSet_lt measurable_fst measurable_const)
         (k₂.1 : Lp (V × V × V) 2 stripMeasure)‖ ≤ θ * ‖(k₁, k₂)‖) :
     ‖(k₁, k₂)‖ ≤ 2 * X + 3 * (θ * ‖(k₁, k₂)‖) := by
-  have hPe := endPreglue_apply q (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  have hPe := endPreglue_apply q (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (k₁, k₂)
   have l₁ := norm_le_norm_endPreglue_add_fst (q := q) (by linarith) hβ k₁.1 k₂.1
   have l₂ := norm_le_norm_endPreglue_add_snd (q := q) hR hβ k₁.1 k₂.1
-  set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
+  set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) k₂.1)
   -- The components of the pregluing.
   have hF : ‖k₁.1 + farEndTransfer q y‖ ≤ X :=
@@ -640,7 +550,7 @@ pregluing is then bounded by `‖Q‖` times its small error, and it controls bo
 their tails. -/
 private theorem eq_zero_of_endPreglue_eq {q : Puncture} {R L δ ε Bd B' τ T θ : ℝ} (hR : 2 ≤ R)
     (hRT : T ≤ R) (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L)
-    (hβ : ∀ s, |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
+    (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
@@ -653,7 +563,7 @@ private theorem eq_zero_of_endPreglue_eq {q : Puncture} {R L δ ε Bd B' τ T θ
     (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
     (hcore : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
       (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ)
-    (hGN : ∀ᵐ ζ ∂stripMeasure, neckCutoff (2 / R) (ζ.1 - R) ≠ 0 →
+    (hGN : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
       ‖(M' (positiveEndChart q ζ)).comp (endTransferCoeff q (endCutoff q 1) ζ) -
         N (ζ + (-(2 * R), 0))‖ ≤ ε) (hθ : 0 ≤ θ)
     (ht₁ : ∀ a ≥ R / 2, ∀ k ∈ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
@@ -831,7 +741,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective (q : Puncture)
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨⟨hR4, hRT⟩, hRT₁, hRT₂⟩, ⟨hRL, hRB⟩, hR1⟩ := hR
   have hR0 : 0 < R := by linarith
-  have hβ (s : ℝ) : |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1 :=
+  have hβ (s : ℝ) : |deriv (slowCutoff R) s| ≤ 1 :=
     (abs_deriv_slowCutoff_le hR0 hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR0]; linarith)
   have hMB' := hMB.mono fun z hz ↦ hz.trans (hB' ▸ le_max_left B 0)
   have hBdM : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), ‖M' z - M z‖ ≤ Bd := by
