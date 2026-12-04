@@ -39,27 +39,6 @@ open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {σ : Type*} [DecidableEq σ] {w : σ → HeightOneSpectrum (𝓞 E)}
 
-/-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
-and to the identity at every other specified place, provided neither split component occurs
-elsewhere in the family. -/
-theorem residuePi_eq_mulSingle_ofSplitPlace {x : σ}
-    (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
-    {k : GL ι ((w x).adicCompletionIntegers E)} {g : integralAdelicUnitaryGroup E ι}
-    (hg : (g : finiteAdelicUnitaryGroup E ι) = ofSplitPlace E ι (w x) (hc x)
-      (GeneralLinearGroup.map ((w x).adicCompletionIntegers E).subtype k)) :
-    residuePi E ι w g = Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
-  ext j : 1
-  rw [residuePi_apply, residueProj_apply]
-  by_cases hj : j = x
-  · subst j
-    have hp : integralProj E ι (w x) g = k := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_self])
-    rw [Pi.mulSingle_eq_same, hp]
-  · rw [Pi.mulSingle_eq_of_ne hj]
-    have hp : integralProj E ι (w j) g = 1 := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one])
-    rw [hp, map_one]
-
 /-- Vanishing finite coset sums give a cuspidal test function after pulling back through
 reduction, extending by zero and multiplying on the left in the ambient group algebra. -/
 theorem isCuspidalAt_convIndicator_residueLevel {R : Type*} [Semiring R] {x : σ}
@@ -92,10 +71,14 @@ theorem isCuspidalAt_convIndicator_residueLevel {R : Type*} [Semiring R] {x : σ
     rw [← hℓ Z]
     exact residuePi_eq_mulSingle_ofSplitPlace hw hc (k := ℓ Z) (g := u Z) rfl
   have hker : residueLevel E ι w ⊥ = q.ker.map K.subtype := by
-    ext z
-    simp only [mem_residueLevel_iff, Subgroup.mem_bot, Subgroup.mem_map, MonoidHom.mem_ker, q, K]
-    exact ⟨fun ⟨hz, h⟩ ↦ ⟨⟨z, hz⟩, h, rfl⟩, fun ⟨z', hz', he⟩ ↦ he ▸ ⟨z'.property, hz'⟩⟩
-  have hpoint (Z) := convIndicator_mapDomain_subtype_apply q
+    calc
+      _ = ((residueLevel E ι w ⊥).subgroupOf K).map K.subtype :=
+        (Subgroup.map_subgroupOf_eq_of_le (residueLevel_le_integralAdelicUnitaryGroup E ι w ⊥)).symm
+      _ = _ := by
+        congr 1
+        ext z
+        rw [Subgroup.mem_subgroupOf, coe_mem_residueLevel_iff, Subgroup.mem_bot, MonoidHom.mem_ker]
+  have hpoint (Z) := q.convIndicator_mapDomain_subtype_apply
     (isUnitaryLevel_residueLevel (E := E) (ι := ι) (H := ⊥) hfin).isCompact
     (U := ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel hfin).isOpen⟩) hker a (g * (u Z : _))
   by_cases hg : g ∈ K

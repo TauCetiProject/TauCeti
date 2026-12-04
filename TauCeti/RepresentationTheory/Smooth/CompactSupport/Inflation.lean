@@ -18,9 +18,9 @@ the choice of lifts.
 
 public section
 
-open MonoidAlgebra
+open MonoidAlgebra TauCeti
 
-namespace TauCeti
+namespace MonoidHom
 
 /-- Convolution with the characteristic function of the reduction kernel computes the sum of
 coefficients in each fibre of the reduction, extended by zero off the starting subgroup. -/
@@ -55,4 +55,4 @@ theorem convIndicator_mapDomain_subtype_apply {G Q R : Type*} [Group G] [Topolog
         exact (K.mul_mem_cancel_left (K.inv_mem k.property)).mp hu
       rw [ite_eq_right hnot, dite_eq_right hg]
 
-end TauCeti
+end MonoidHom
