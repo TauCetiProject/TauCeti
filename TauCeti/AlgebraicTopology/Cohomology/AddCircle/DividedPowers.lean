@@ -128,8 +128,8 @@ private theorem toExteriorAlgebra_of (i : ℕ)
       ((singularCohomologyPiExteriorPowerEquiv p n (2 * i)).symm a :
         ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
           (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) := by
-  simp only [toExteriorAlgebra, toAlgebra, RingHom.mk_coe, AlgHom.coe_mk]
-  exact DirectSum.toSemiring_of _ _ _ _ _
+  rw [toExteriorAlgebra]
+  exact (DirectSum.toAlgebra_apply _ _ _ _ _ _).trans (DirectSum.toSemiring_of _ _ _ _ _)
 
 /-- The component in `⋀^(2j) H¹(Tⁿ; ℤ)` of the image of a class is the image of its component in
 `H²ʲ(Tⁿ; ℤ)`. -/
