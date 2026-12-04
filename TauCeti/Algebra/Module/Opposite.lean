@@ -102,8 +102,28 @@ local notation "O" => OppositeBimodule k S
 instance [AddCommMonoid V] : AddCommMonoid (O V) := inferInstanceAs (AddCommMonoid V)
 instance [AddCommGroup V] : AddCommGroup (O V) := inferInstanceAs (AddCommGroup V)
 
+/-- The additive equivalence from an opposite bimodule to its original carrier. -/
+def carrierAddEquiv [AddCommMonoid V] : O V ≃+ V := AddEquiv.refl V
+
 instance [Semiring k] [AddCommMonoid V] [Module k V] : Module k (O V) :=
   inferInstanceAs (Module k V)
+
+section Ground
+
+variable [AddCommMonoid V] [Semiring k] [Module k V]
+
+/-- Identifying the additive carriers preserves the ground action. -/
+@[simp]
+theorem carrierAddEquiv_smul (r : k) (v : O V) :
+    carrierAddEquiv k S V (r • v) = r • carrierAddEquiv k S V v := (rfl)
+
+/-- The identity on underlying vectors, bundled over the ground semiring. -/
+@[expose] def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
+
+/-- The inverse ground-linear identification agrees with the additive carrier equivalence. -/
+theorem of_symm_apply (v : O V) : (of k S V).symm v = carrierAddEquiv k S V v := (rfl)
+
+end Ground
 
 section Actions
 
@@ -111,6 +131,16 @@ variable [Semiring S] [AddCommMonoid V]
 
 instance [Module Sᵐᵒᵖ V] : Module Sᵐᵒᵖ (O V) := inferInstanceAs (Module Sᵐᵒᵖ V)
 instance [Module S V] : Module Sᵐᵒᵖᵐᵒᵖ (O V) := opOpModule S V
+
+/-- The opposite bimodule's left action becomes the original right action on its carrier. -/
+@[simp]
+theorem carrierAddEquiv_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
+    carrierAddEquiv k S V (s • v) = s • carrierAddEquiv k S V v := (rfl)
+
+/-- The opposite bimodule's right action becomes the original left action on its carrier. -/
+@[simp]
+theorem carrierAddEquiv_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
+    carrierAddEquiv k S V (s • v) = s.unop.unop • carrierAddEquiv k S V v := (rfl)
 
 section Tower
 
@@ -138,9 +168,6 @@ instance [Module Sᵐᵒᵖ V] [SMulCommClass Sᵐᵒᵖ k V] : SMulCommClass S�
 instance [Module S V] [SMulCommClass S k V] : SMulCommClass Sᵐᵒᵖᵐᵒᵖ k (O V) :=
   ⟨fun a r v ↦ smul_comm (α := V) a.unop.unop r v⟩
 
-/-- The identity on underlying vectors, bundled over the ground semiring. -/
-@[expose] def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
-
 @[simp]
 theorem of_smul [Module S V] (s : S) (v : V) :
     of k S V (s • v) = op (op s) • of k S V v := (rfl)
@@ -151,11 +178,13 @@ theorem of_op_smul [Module Sᵐᵒᵖ V] (s : S) (v : V) :
 
 @[simp]
 theorem symm_of_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s • (of k S V).symm v := (rfl)
+    (of k S V).symm (s • v) = s • (of k S V).symm v := by
+  simpa only [of_symm_apply] using carrierAddEquiv_op_smul k S V s v
 
 @[simp]
 theorem symm_of_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s.unop.unop • (of k S V).symm v := (rfl)
+    (of k S V).symm (s • v) = s.unop.unop • (of k S V).symm v := by
+  simpa only [of_symm_apply] using carrierAddEquiv_opOp_smul k S V s v
 
 end GroundAction
 end Actions

@@ -40,6 +40,7 @@ local notation "O" => OppositeBimodule k S
 local notation "L" => Module.Dual S V
 local notation "D" => BimoduleRightDual Sᵐᵒᵖ (O V)
 local notation "e" => OppositeBimodule.of k S
+local notation "c" => carrierAddEquiv k S
 
 section Dual
 
@@ -48,26 +49,25 @@ variable [Semiring S] [AddCommMonoid V] [Module S V]
 attribute [local instance] RingHomInvPair.of_ringEquiv
 
 private def leftDualAddEquiv : O L ≃+ D := by
-  let eV : V ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp S)] O V :=
-    opOpSemilinearEquiv (A := S) (N := V)
+  let eV : O V ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp S).symm] V :=
+    { __ := c V
+      map_smul' := fun s x ↦ by
+        simpa only [AddEquiv.toFun_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.opOp_symm_apply] using
+          carrierAddEquiv_opOp_smul k S V s x }
   let eS := (RingEquiv.opOp S).toSemilinearEquiv
-  let transport : L ≃+ Module.Dual Sᵐᵒᵖᵐᵒᵖ (O V) := eV.arrowCongrAddEquiv eS
-  exact transport.trans (opDualCodomainEquiv Sᵐᵒᵖ (O V)).symm.toAddEquiv
+  let transport : L ≃+ Module.Dual Sᵐᵒᵖᵐᵒᵖ (O V) := eV.symm.arrowCongrAddEquiv eS
+  exact (c L).trans (transport.trans (opDualCodomainEquiv Sᵐᵒᵖ (O V)).symm.toAddEquiv)
+
+private theorem leftDualAddEquiv_apply (f : O L) (x : O V) :
+    leftDualAddEquiv k S V f x = op (c L f (c V x)) := by
+  simp only [leftDualAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.arrowCongrAddEquiv_apply]
+  refine (opDualCodomainEquiv_symm_apply Sᵐᵒᵖ (O V) _ x).trans ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    RingEquiv.toSemilinearEquiv_apply, RingEquiv.opOp_apply, unop_op, LinearEquiv.symm_symm,
+    LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.toFun_eq_coe]
 
 variable [CommSemiring k] [Algebra k S]
-
--- The carrier of `O V` is `V`, so evaluation only uses the underlying vector.
-private theorem leftDualAddEquiv_apply (f : O L) (x : O V) :
-    leftDualAddEquiv k S V f x = op ((e L).symm f (show V from x)) := by
-  simp only [leftDualAddEquiv]
-  -- Rewriting the composition would require matching forms across `OppositeBimodule` at
-  -- implicit transparency. Expose the semilinear coercion of the codomain equivalence.
-  change (opDualCodomainEquiv Sᵐᵒᵖ (O V)).symm _ x = _
-  simp only [opDualCodomainEquiv_symm_apply, LinearEquiv.arrowCongrAddEquiv,
-    Equiv.coe_fn_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  -- The inverse semilinear transport preserves the underlying vector.
-  exact congrArg (fun y : V ↦ op ((e L).symm f y))
-    (opOpSemilinearEquiv_symm_apply (A := S) (show V from x))
 
 /-- Opposing the values turns a left form into a right form over the opposite base. -/
 def leftDualEquiv : O L ≃ₗ[k] D where
@@ -75,20 +75,16 @@ def leftDualEquiv : O L ≃ₗ[k] D where
   map_smul' r f := by
     refine LinearMap.ext fun x ↦ ?_
     simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply, LinearMap.smul_apply,
-      leftDualAddEquiv_apply, map_smul]
-    -- `O V` has carrier `V` by definition, so the original form can be evaluated at `x`.
-    let v : V := x
-    exact (congrArg op (LinearMap.smul_apply r ((e L).symm f) v)).trans (MulOpposite.op_smul r _)
+      leftDualAddEquiv_apply, carrierAddEquiv_smul, MulOpposite.op_smul]
 
 private theorem leftDualEquiv_apply_underlying (f : O L) (x : O V) :
-    leftDualEquiv k S V f x = op ((e L).symm f (show V from x)) :=
+    leftDualEquiv k S V f x = op (c L f (c V x)) :=
   leftDualAddEquiv_apply k S V f x
 
 @[simp]
 theorem leftDualEquiv_apply [Module k V] (f : O L) (x : O V) :
-    leftDualEquiv k S V f x = op ((e L).symm f ((e V).symm x)) :=
-  -- `of` is defined by `LinearEquiv.refl`, so `(e V).symm x` reduces to the underlying vector.
-  leftDualAddEquiv_apply k S V f x
+    leftDualEquiv k S V f x = op ((e L).symm f ((e V).symm x)) := by
+  simp only [leftDualEquiv_apply_underlying, of_symm_apply]
 
 /-- The inverse change of dual evaluates a right form on the opposite vector and returns its
 value in the original base. -/
@@ -102,11 +98,8 @@ theorem leftDualEquiv_symm_apply [Module k V] (φ : D) (v : V) :
 theorem leftDualEquiv_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (s • f) = s • leftDualEquiv k S V f := by
   refine LinearMap.ext fun x ↦ ?_
-  simp only [leftDualEquiv_apply_underlying, LinearMap.smul_apply, symm_of_op_smul, smul_eq_mul]
-  -- `O V` has carrier `V` by definition, so the original form can be evaluated at `x`.
-  let v : V := x
-  simpa only [MulOpposite.smul_eq_mul_unop, op_mul, op_unop] using congrArg op
-    (LinearMap.smul_apply s ((e L).symm f) v)
+  simp only [leftDualEquiv_apply_underlying, carrierAddEquiv_op_smul, LinearMap.smul_apply,
+    MulOpposite.smul_eq_mul_unop, smul_eq_mul, op_mul, op_unop]
 
 variable [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
@@ -114,13 +107,9 @@ variable [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 theorem leftDualEquiv_op_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (op s • f) = op s • leftDualEquiv k S V f := by
   refine LinearMap.ext fun x ↦ ?_
-  simp only [BimoduleRightDual.op_smul_apply, leftDualEquiv_apply_underlying, symm_of_opOp_smul,
-    unop_op]
-  -- `O V` has carrier `V` by definition, so the original form can be evaluated at `x`.
-  let v : V := x
-  -- `using!` lets the final match unfold the `Sᵐᵒᵖ`-action on `O V` to the right action on `V`.
-  simpa only [op_unop] using!
-    congrArg op (BimoduleLeftDual.smul_apply S V (unop s) ((e L).symm f) v)
+  simp only [BimoduleRightDual.op_smul_apply, leftDualEquiv_apply_underlying,
+    carrierAddEquiv_opOp_smul, carrierAddEquiv_op_smul, BimoduleLeftDual.smul_apply,
+    unop_op, op_unop]
 
 end Dual
 
