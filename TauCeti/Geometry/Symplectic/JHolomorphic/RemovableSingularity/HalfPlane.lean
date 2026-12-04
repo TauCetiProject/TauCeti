@@ -33,7 +33,7 @@ and preserves both the closed upper half-plane (`TauCeti.im_neg_inv_nonneg`) and
 axis, so the end at infinity of a half-plane becomes a boundary puncture at `0`. The inverted
 map satisfies the hypotheses of the removal of a finite-energy boundary puncture,
 `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`
-(`TauCeti.SymplecticForm.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter`):
+(`TauCeti.SymplecticForm.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`):
 
 * it is `C³` and solves the Cauchy–Riemann equation with derivatives within `H`, since the
   derivative of `w ↦ -w⁻¹` is multiplication by `(w ^ 2)⁻¹`, which commutes with `I`
@@ -53,13 +53,13 @@ the Cayley transform and sent at `1` to its limit at infinity, is of class `C^�
 Cayley transform followed by `z ↦ -z⁻¹` is `ζ ↦ I (1 - ζ) / (1 + ζ)`, which sends `1` to `0`, so
 there the map is the filled end of the theorem above; away from `1` it is `u` itself, which is
 `C^ℓ` up to the real axis by the removal theorem at points of the axis that are not punctures
-(`TauCeti.SymplecticForm.contDiffOn_setOf_im_nonneg_of_finite_energy`).
+(`TauCeti.SymplecticForm.contDiffOn_setOf_im_nonneg_inter`).
 
 ## Main results
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter`: the inverted end of a
+* `contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`: the inverted end of a
   finite-energy half-plane is a finite-energy boundary puncture.
 * `exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy`: the end at infinity of a
   finite-energy half-plane is removable, in the coordinate `w = -z⁻¹`.
@@ -95,7 +95,7 @@ within the closed upper half-plane, maps the real axis into `L` and the puncture
 `K`, is tamed by `ω` with the same constant, and has finite energy on the half-disc. These are the
 hypotheses of `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy` at the
 puncture `0`. -/
-theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter
+theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy
     (hJ : ContinuousOn J K) (hK : IsCompact K) (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
     (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ))
     (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ,
@@ -177,7 +177,7 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy {ℓ : ℕ�
     exact ⟨q, hq, hlim, hB ▸ mapsTo_empty _ _, hB ▸ contDiffOn_empty, by simp [hB]⟩
   -- The inverted map is a finite-energy boundary puncture at `0`.
   obtain ⟨hv, hCRv, hvL, hvK, hvtame, hvenergy⟩ :=
-    contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy_inter (hJ.continuousOn.mono hKW) hK
+    contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy (hJ.continuousOn.mono hKW) hK
       hJsq hu hCR huL huK htame henergy
   obtain ⟨q, hq, hlim, hmaps, hf, hCRf⟩ :=
     ω.exists_contDiffOn_update_inter_of_finite_energy hℓ hg hc (inv_pos.2 hR) hW hJ hK hKW hJsq
@@ -214,8 +214,11 @@ theorem exists_contDiffOn_closedBall_update_of_finite_energy {ℓ : ℕ∞} (h�
     ∃ q ∈ K ∩ (L : Set V), ContDiffOn ℝ ℓ
       (Function.update (fun ζ ↦ u (I * (1 + ζ) / (1 - ζ))) 1 q) (closedBall 0 1) := by
   set H : Set ℂ := {z | 0 ≤ z.im}
-  have hreg : ContDiffOn ℝ ℓ u H := contDiffOn_setOf_im_nonneg_of_finite_energy hℓ hg hc hW hJ
-    hK hKW hJsq hJL hJLperp hLω hu hCR huL huK htame henergy
+  have hreg : ContDiffOn ℝ ℓ u H := by
+    rw [← inter_univ H]
+    exact contDiffOn_setOf_im_nonneg_inter hℓ hg hc isOpen_univ hW hJ hK hKW hJsq hJL hJLperp hLω
+      (hu.mono inter_subset_left) (fun z hz ↦ hCR z hz.1) (fun z _ hz ↦ huL z hz)
+      (huK.mono_left inter_subset_left) (fun z hz ↦ htame z hz.1)
   obtain ⟨q, hq, -, -, hf, -⟩ := ω.exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy
     (R := 1) hℓ hg hc hW hJ hK hKW hJsq hJL hJLperp hLω (hu.mono inter_subset_left)
     (fun z hz ↦ hCR z hz.1) (fun z _ hz ↦ huL z hz) (huK.mono_left inter_subset_left)
@@ -233,7 +236,7 @@ theorem exists_contDiffOn_closedBall_update_of_finite_energy {ℓ : ℕ∞} (h�
         (closedBall 0 1 ∩ {ζ | 0 < ζ.re}) :=
       ((contDiffOn_const.mul (contDiffOn_const.sub contDiffOn_id)).div
         (contDiffOn_const.add contDiffOn_id) hne).restrict_scalars ℝ
-    refine (hf.comp hψ fun ζ hζ ↦ mem_inter_ball_I_mul_one_sub_div_one_add
+    refine (hf.comp hψ fun ζ hζ ↦ I_mul_one_sub_div_one_add_mem_setOf_im_nonneg_inter_ball
       (mem_closedBall_zero_iff.1 hζ.1) hζ.2).congr fun ζ hζ ↦ ?_
     rcases eq_or_ne ζ 1 with rfl | hζ1
     · simp

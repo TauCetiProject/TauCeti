@@ -55,10 +55,10 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   half-plane onto the closed unit disc minus `1`.
 * `TauCeti.bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff`: its inverse is a bijection from the
   closed unit disc minus `1` onto the closed upper half-plane.
-* `TauCeti.neg_inv_I_mul_one_sub_div_one_add`, `TauCeti.mem_inter_ball_I_mul_one_sub_div_one_add`:
-  the inverse transform is `ζ ↦ i (1 - ζ) / (1 + ζ)` followed by `z ↦ -z⁻¹`, and the former sends
-  the part of the closed unit disc in the right half-plane into the half-disc
-  `{0 ≤ im w} ∩ B(0, 1)`.
+* `TauCeti.neg_inv_I_mul_one_sub_div_one_add`,
+  `TauCeti.I_mul_one_sub_div_one_add_mem_setOf_im_nonneg_inter_ball`: the inverse transform is
+  `ζ ↦ i (1 - ζ) / (1 + ζ)` followed by `z ↦ -z⁻¹`, and the former sends the part of the closed
+  unit disc in the right half-plane into the half-disc `{0 ≤ im w} ∩ B(0, 1)`.
 * `TauCeti.differentiableOn_sub_I_div_add_I`: the transform is holomorphic away from its pole.
 * `TauCeti.differentiableOn_sub_I_div_add_I_im_nonneg`: in particular, it is holomorphic on a
   neighbourhood of the closed upper half-plane.
@@ -365,7 +365,8 @@ theorem neg_inv_I_mul_one_sub_div_one_add {ζ : ℂ} (h1 : 1 + ζ ≠ 0) (h2 : 1
 
 /-- The map `ζ ↦ i (1 - ζ) / (1 + ζ)`, the inverse Cayley transform at `-ζ`, sends the part of the
 closed unit disc in the open right half-plane into the half-disc `{0 ≤ im w} ∩ B(0, 1)`. -/
-theorem mem_inter_ball_I_mul_one_sub_div_one_add {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) (hre : 0 < ζ.re) :
+theorem I_mul_one_sub_div_one_add_mem_setOf_im_nonneg_inter_ball {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1)
+    (hre : 0 < ζ.re) :
     I * (1 - ζ) / (1 + ζ) ∈ {z : ℂ | 0 ≤ z.im} ∩ ball 0 1 := by
   have h1 : 1 + ζ ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
   have hmem : -ζ ∈ closedBall (0 : ℂ) 1 \ {1} :=
