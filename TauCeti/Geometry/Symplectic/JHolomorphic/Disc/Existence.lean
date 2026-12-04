@@ -134,8 +134,9 @@ for `h ↦ K(u)` is the second-difference estimate
   satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the discs are the complex
   lines `w ↦ w ξ`; on the unit disc `u_{Q, ξ}` and its derivative depend Lipschitz
   continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`; and for coefficients
-  `Q p` depending `C^(n+2)` on a parameter `p`, the disc and its derivative depend `C^n` on
-  `(p, ξ)` in the `1/2`-Hölder norms on the unit disc.
+  `Q p` depending `C^(n+2)` on a parameter `p`, with `n ≥ 1`, the disc and its derivative depend
+  `C^n` on `(p, ξ)` at each `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the `1/2`-Hölder norms on the unit
+  disc.
 
 ## References
 
@@ -288,7 +289,7 @@ private def wField {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) E :=
   HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ)) +
     HolderSpace.compLeftL ℓ (derivOp F f) -
-    HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f centre 1)))
+    HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f center 1)))
 
 private theorem wField_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (ℓ : (ℂ →L[ℝ] F) →L[ℝ] E) (ξ : F) (f : Source F) (z : closedBall (0 : ℂ) 1) :
@@ -301,7 +302,7 @@ by `2 ‖D‖ ‖f‖` when `‖ℓ‖ ≤ 1`. -/
 private theorem norm_compLeftL_sub_const_le {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (hℓ : ‖ℓ‖ ≤ 1)
     (f : Source F) :
     ‖HolderSpace.compLeftL ℓ (derivOp F f) -
-      HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f centre 1)))‖ ≤
+      HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f center 1)))‖ ≤
         2 * ‖derivOp F‖ * ‖f‖ := by
   have h1 : ‖HolderSpace.compLeftL ℓ (derivOp F f)‖ ≤ ‖derivOp F‖ * ‖f‖ :=
     ((HolderSpace.compLeftL ℓ).le_opNorm _).trans <| by
@@ -310,11 +311,11 @@ private theorem norm_compLeftL_sub_const_le {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F
               ((derivOp F).le_opNorm f) (norm_nonneg _) zero_le_one
         _ = _ := one_mul _
   have h2 : ‖(HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight
-      (derivOp F f centre 1))) : HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F)‖ ≤
+      (derivOp F f center 1))) : HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F)‖ ≤
         ‖derivOp F‖ * ‖f‖ :=
     (HolderSpace.norm_const_le _).trans <| (ℓ.le_opNorm _).trans <|
       (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans <|
-        (norm_id_smulRight_le _).trans (norm_derivOp_apply_one_le f centre)
+        (ContinuousLinearMap.norm_id_smulRight_le _).trans (norm_derivOp_apply_one_le f center)
   exact (norm_sub_le _ _).trans (by linarith)
 
 private theorem norm_wField_le {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} {ξ : F} (hℓ : ‖ℓ‖ ≤ 1) (f : Source F) :
@@ -322,7 +323,7 @@ private theorem norm_wField_le {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} {ξ : F} (h
   have h1 : ‖(HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ)) :
       HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F)‖ ≤ ‖ξ‖ :=
     (HolderSpace.norm_const_le _).trans <| (ℓ.le_opNorm _).trans <|
-      (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans (norm_id_smulRight_le ξ)
+      (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans (ContinuousLinearMap.norm_id_smulRight_le ξ)
   rw [wField, add_sub_assoc]
   exact (norm_add_le _ _).trans (add_le_add h1 (norm_compLeftL_sub_const_le hℓ f))
 
@@ -332,7 +333,7 @@ private theorem norm_wField_sub_le {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (ξ : F
   have heq : wField ℓ ξ f - wField ℓ ξ g =
       HolderSpace.compLeftL ℓ (derivOp F (f - g)) -
         HolderSpace.const (ℓ ((ContinuousLinearMap.id ℝ ℂ).smulRight
-          (derivOp F (f - g) centre 1))) :=
+          (derivOp F (f - g) center 1))) :=
     HolderSpace.ext fun z ↦ by
       simp only [wField, map_sub, HolderSpace.sub_apply, HolderSpace.add_apply,
         HolderSpace.compLeftL_apply, HolderSpace.const_apply, sub_apply,
@@ -402,7 +403,7 @@ private theorem kField_eq (hξ : ‖ξ‖ ≤ 1) (hK0 : K 0 = 0)
     (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) (z : closedBall (0 : ℂ) 1) :
     kField K ξ f z = kFun K ξ f z := by
   obtain ⟨hM, hL⟩ := kFun_bounds hξ hK0 hd h1 hf
-  exact kField_apply (holderWith_of_norm_le hM hL) hM z
+  exact kField_apply (holderWith_of_norm_le_of_norm_sub_le two_inv_lt_one.le hM hL) hM z
 
 private theorem norm_kField_le (hξ : ‖ξ‖ ≤ 1) (hK0 : K 0 = 0)
     (hd : ∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ K x)
@@ -411,7 +412,8 @@ private theorem norm_kField_le (hξ : ‖ξ‖ ≤ 1) (hK0 : K 0 = 0)
   have hη : 0 ≤ η := nonneg_of_norm_fderiv_le h1
   obtain ⟨hM, hL⟩ := kFun_bounds hξ hK0 hd h1 hf
   have hval := kField_eq hξ hK0 hd h1 hf
-  refine (norm_le_of_lipschitz _ (L := 2 * η) (M := 2 * η) (by positivity) (by positivity)
+  refine (HolderSpace.norm_le_of_norm_le_of_lipschitz _ two_inv_lt_one.le
+    (L := 2 * η) (M := 2 * η) (by positivity) (by positivity)
     (fun z ↦ by simpa [hval] using hM z)
     (fun z w ↦ by simpa [hval] using hL z w)).trans (le_of_eq (by ring))
 
@@ -437,7 +439,7 @@ private theorem norm_kField_sub_kField_le {K' : F → F →L[ℝ] F} {ξ' : F} {
         δ * ‖(z : ℂ) - w‖) :
     ‖kField K ξ f - kField K' ξ' g‖ ≤ 6 * η * δ + 5 * ε := by
   have hη : 0 ≤ η := nonneg_of_norm_fderiv_le h1
-  have hδ : 0 ≤ δ := (norm_nonneg _).trans (hdiff centre)
+  have hδ : 0 ≤ δ := (norm_nonneg _).trans (hdiff center)
   have hε : 0 ≤ ε := (norm_nonneg _).trans (hε0 0 (mem_closedBall_self (by norm_num)))
   -- `K - K'` is `ε`-Lipschitz on the ball of radius `4`.
   have hE : ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
@@ -450,7 +452,8 @@ private theorem norm_kField_sub_kField_le {K' : F → F →L[ℝ] F} {ξ' : F} {
         (K (discMap ξ' ⇑g.val z) - K' (discMap ξ' ⇑g.val z)) := fun z ↦ by
     rw [HolderSpace.sub_apply, kField_eq hξ hK0 hd h1 hf, kField_eq hξ' hK0' hd' h1' hg, kFun,
       kFun, sub_add_sub_cancel]
-  refine (norm_le_of_lipschitz _ (L := 3 * η * δ + 2 * ε) (M := η * δ + ε) (by positivity)
+  refine (HolderSpace.norm_le_of_norm_le_of_lipschitz _ two_inv_lt_one.le
+    (L := 3 * η * δ + 2 * ε) (M := η * δ + ε) (by positivity)
     (by positivity) (fun z ↦ ?_) (fun z w ↦ ?_)).trans (le_of_eq (by ring))
   · rw [hval]
     refine (norm_add_le _ _).trans (add_le_add ?_
@@ -720,7 +723,7 @@ private theorem discSource_props (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1)
   have hf := small_of_mem_closedBall hmem
   refine ⟨(contDiff_discMap ξ f).contDiffOn, discMap_zero ξ _, ?_,
     fun z hz ↦ norm_discMap_le hξ hf hz, fun z hz ↦ ?_⟩
-  · rw [← coe_centre, fderiv_discMap ξ f centre.property]
+  · rw [← coe_center, fderiv_discMap ξ f center.property]
     simp
   · have hz1 : z ∈ closedBall (0 : ℂ) 1 := closedBall_subset_closedBall (by norm_num)
       (ball_subset_closedBall hz)
@@ -783,7 +786,7 @@ private theorem norm_wField_sub_wField_le (hℓ : ‖ℓ‖ ≤ 1) (ξ ξ' : F) 
       abel
   rw [heq]
   exact (HolderSpace.norm_const_le _).trans <| (ℓ.le_opNorm _).trans <|
-    (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans (norm_id_smulRight_le _)
+    (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans (ContinuousLinearMap.norm_id_smulRight_le _)
 
 /-- At a common small source, the right sides `K(u) ℓ(Du)` for two small coefficients `K`, `K'` and
 two first jets `ξ`, `ξ'` differ by at most `20 η ‖ξ - ξ'‖ + 10 ε` in Hölder norm, where `K - K'`
@@ -880,8 +883,8 @@ private theorem norm_discMap_sub_discMap_le_and_norm_fderiv_sub_le (ξ ξ' : F) 
     rw [norm_smul]
     exact mul_le_of_le_one_left (norm_nonneg _) hz1
   · rw [← sub_add_sub_cancel _ (fderiv ℝ (discMap ξ ⇑g.val) z), hD, add_comm]
-    exact (norm_add_le _ _).trans
-      (add_le_add (norm_id_smulRight_le _) (norm_fderiv_discMap_sub_le ξ f g hz))
+    exact (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.norm_id_smulRight_le _)
+      (norm_fderiv_discMap_sub_le ξ f g hz))
 
 end Dependence
 
@@ -901,7 +904,8 @@ private theorem contDiff_wField {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     ext; simp [S]
   have h : (fun q : F × Source F ↦ wField ℓ q.1 q.2) = fun q ↦
       HolderSpace.constL (ℓ (S q.1)) + HolderSpace.compLeftL ℓ (derivOp F q.2) -
-        HolderSpace.constL (ℓ (S (HolderSpace.evalCLM centre (derivOp F q.2) 1))) := by
+        HolderSpace.constL
+          (ℓ (S (HolderSpace.evalCLM NormalizedDisc.center (derivOp F q.2) 1))) := by
     funext q
     simp only [wField, hS, HolderSpace.constL_apply, HolderSpace.evalCLM_apply]
   rw [h]
@@ -950,14 +954,13 @@ private theorem paramFixedPointMap_eq {P : Type u} [NormedAddCommGroup P] [Norme
       (HolderSpace.compLeftL (.inl ℝ P F) (HolderSpace.constL p) +
         HolderSpace.compLeftL (.inr ℝ P F) (discValueL F (ξ, f))) = kField Q ξ f :=
     HolderSpace.ext fun z ↦ by
-      rw [kField_eq hξ hQ.map_zero hQ.differentiableAt hQ.norm_fderiv_le hf, kFun,
-        HolderSpace.compLeft_apply, HolderSpace.add_apply, HolderSpace.compLeftL_apply,
-        HolderSpace.compLeftL_apply, HolderSpace.constL_apply, HolderSpace.const_apply,
-        discValueL_apply, ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply,
-        Prod.mk_add_mk, add_zero, zero_add]
+      rw [kField_eq hξ hQ.map_zero hQ.differentiableAt hQ.norm_fderiv_le hf, kFun]
+      simp only [HolderSpace.compLeft_apply, HolderSpace.add_apply, HolderSpace.compLeftL_apply,
+        HolderSpace.constL_apply, HolderSpace.const_apply, discValueL_apply,
+        ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, Prod.mk_add_mk, add_zero,
+        zero_add]
       exact hGQ _ (mem_closedBall_zero_iff.2 (norm_discMap_le hξ hf z.property))
-  rw [paramFixedPointMap, hk]
-  rfl
+  rw [paramFixedPointMap, hk, fixedPointMap, gField]
 
 /-- A coefficient `Q p` depending `C^(n+2)` on `(p, x)` for `p` near `p₀` and `‖x‖ ≤ 4` agrees, for
 `p` near `p₀` and `‖x‖ ≤ 2`, with a Lipschitz coefficient `G (p, x)` of class `C^(n+2)` whose
@@ -1349,7 +1352,8 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
     exact ⟨hv.trans hb, hdv.trans hb⟩
   · refine exists_contDiffAt_discMap_discSource norm_wirtingerAtOne_le hn hξ₀ hQs ?_
     filter_upwards [hQs, hQ] with p hps hp
-    exact ⟨hp.1, fun x hx ↦ ((hps x hx).differentiableAt (by simp)).comp x
+    have hcomp : (uncurry Q ∘ fun x ↦ (p, x)) = Q p := rfl
+    exact ⟨hp.1, fun x hx ↦ hcomp ▸ ((hps x hx).differentiableAt (by simp)).comp x
       ((differentiableAt_const p).prodMk differentiableAt_id), hp.2.1, hp.2.2⟩
 
 end FiniteDim

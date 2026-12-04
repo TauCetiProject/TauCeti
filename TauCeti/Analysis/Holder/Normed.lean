@@ -352,6 +352,16 @@ theorem norm_le_of_norm_le_of_norm_sub_le {f : HolderSpace α X Y} {M C : ℝ} (
   · simpa [Real.coe_toNNReal C hC0, dist_eq_norm] using hC x y
   · rw [Real.coe_toNNReal C hC0]
 
+/-- An element of the `α`-Hölder space, `α ≤ 1`, on a subset of a normed group, bounded pointwise
+by `M` and with `‖f z - f w‖ ≤ L ‖z - w‖`, has supremum-plus-Hölder norm at most `3 M + L`. -/
+theorem norm_le_of_norm_le_of_lipschitz {V : Type*} [NormedAddCommGroup V] {s : Set V}
+    (f : HolderSpace α s Y) {L M : ℝ} (hα : α ≤ 1) (hL0 : 0 ≤ L) (hM0 : 0 ≤ M)
+    (hM : ∀ z, ‖f z‖ ≤ M) (hL : ∀ z w, ‖f z - f w‖ ≤ L * ‖(z : V) - w‖) : ‖f‖ ≤ 3 * M + L := by
+  refine (norm_le_of_norm_le_of_holderWith hM0 hM
+    (holderWith_of_norm_le_of_norm_sub_le hα hM hL)).trans ?_
+  push_cast [Real.coe_toNNReal _ hL0, Real.coe_toNNReal _ hM0]
+  linarith
+
 /-- Evaluation has operator norm at most one. -/
 theorem norm_evalCLM_le_one (x : X) : ‖evalCLM (α := α) (Y := Y) x‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by simpa using f.norm_apply_le x

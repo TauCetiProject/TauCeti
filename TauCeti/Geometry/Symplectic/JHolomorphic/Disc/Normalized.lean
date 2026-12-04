@@ -26,8 +26,8 @@ Let `F` be a complex normed space and `T h(w) = π⁻¹ ∫ (w - z)⁻¹ h(z) dz
 `u_{ξ, h}(w) = w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)`    (`TauCeti.NormalizedDisc.discMap`)
 
 has centre `u(0) = 0`, and its subtracted terms are holomorphic, so `\bar∂ u = \bar∂ T h = h`
-(`TauCeti.NormalizedDisc.conjWirtingerDeriv_discMap`); when `h(0) = 0` its first jet is
-`∂ₛu(0) = ξ`. Pseudoholomorphic discs with a prescribed centre and first jet are sought in this
+(`TauCeti.NormalizedDisc.conjWirtingerDeriv_discMap`); its first jet is `∂ₛu(0) = ξ` for every
+source. Pseudoholomorphic discs with a prescribed centre and first jet are sought in this
 form, the equation `\bar∂ u = K(u) ℓ(Du)` becoming a fixed-point equation for the source
 (`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Existence`). This file collects the linear theory
 of the normalized disc that the fixed-point argument uses.
@@ -68,35 +68,12 @@ open scoped NNReal BoundedContinuousFunction
 
 namespace TauCeti.NormalizedDisc
 
-/-! ### Hölder bounds on the unit disc -/
+/-! ### The center of the unit disc -/
 
 /-- The centre of the unit disc. -/
-def centre : closedBall (0 : ℂ) 1 := ⟨0, mem_closedBall_self zero_le_one⟩
+def center : closedBall (0 : ℂ) 1 := ⟨0, mem_closedBall_self zero_le_one⟩
 
-theorem coe_centre : (centre : ℂ) = 0 := (rfl)
-
-/-- A pointwise bound `M` and a Lipschitz bound `L` on the unit disc give a `1/2`-Hölder bound
-with constant `L + 2 M`. -/
-theorem holderWith_of_norm_le {E : Type*} [NormedAddCommGroup E]
-    {φ : closedBall (0 : ℂ) 1 → E} {L M : ℝ} (hM : ∀ z, ‖φ z‖ ≤ M)
-    (hL : ∀ z w, ‖φ z - φ w‖ ≤ L * ‖(z : ℂ) - w‖) :
-    HolderWith (L.toNNReal + 2 * M.toNNReal) (2⁻¹ : ℝ≥0) φ := by
-  have hLip : LipschitzWith L.toNNReal φ := LipschitzWith.of_dist_le_mul fun z w ↦ by
-    rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
-    exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
-  exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
-    (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) two_inv_lt_one.le)
-
-/-- A `1/2`-Hölder field on the unit disc with pointwise bound `M` and Lipschitz bound `L` has
-norm at most `3 M + L`. -/
-theorem norm_le_of_lipschitz {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (φ : HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) E) {L M : ℝ} (hL0 : 0 ≤ L)
-    (hM0 : 0 ≤ M) (hM : ∀ z, ‖φ z‖ ≤ M) (hL : ∀ z w, ‖φ z - φ w‖ ≤ L * ‖(z : ℂ) - w‖) :
-    ‖φ‖ ≤ 3 * M + L := by
-  refine (HolderSpace.norm_le_of_norm_le_of_holderWith hM0 hM
-    (holderWith_of_norm_le hM hL)).trans ?_
-  push_cast [Real.coe_toNNReal _ hL0, Real.coe_toNNReal _ hM0]
-  linarith
+theorem coe_center : (center : ℂ) = 0 := (rfl)
 
 /-! ### The normalized disc of a source -/
 
@@ -143,11 +120,6 @@ theorem conjWirtingerDeriv_discMap (ξ : F) {h : ℂ → F} {z : ℂ}
     I_mul_I, neg_one_smul]
   abel
 
-theorem norm_id_smulRight_le (a : F) :
-    ‖(ContinuousLinearMap.id ℝ ℂ).smulRight a‖ ≤ ‖a‖ :=
-  (ContinuousLinearMap.norm_smulRight_le _ a).trans
-    (mul_le_of_le_one_left (norm_nonneg a) ContinuousLinearMap.norm_id_le)
-
 variable (F) in
 /-- The sources: `1/2`-Hölder functions supported in the unit disc. -/
 abbrev Source := supportedHolderSubmodule (Y := F) (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1)
@@ -180,9 +152,9 @@ theorem differentiableAt_cauchyTransform (f : Source F) (z : ℂ) :
 theorem fderiv_discMap (ξ : F) (f : Source F) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
     fderiv ℝ (discMap ξ ⇑f.val) z =
       (ContinuousLinearMap.id ℝ ℂ).smulRight ξ + derivOp F f ⟨z, hz⟩ -
-        (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f centre 1) := by
+        (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f center 1) := by
   rw [(hasFDerivAt_discMap ξ (differentiableAt_cauchyTransform f z)).fderiv,
-    derivOp_apply, derivOp_apply, coe_centre]
+    derivOp_apply, derivOp_apply, coe_center]
 
 theorem differentiableAt_discMap (ξ : F) (f : Source F) (z : ℂ) :
     DifferentiableAt ℝ (discMap ξ ⇑f.val) z :=
@@ -204,18 +176,19 @@ theorem norm_derivOp_apply_one_le (f : Source F) (z : closedBall (0 : ℂ) 1) :
   ((derivOp F f z).le_opNorm 1).trans (by rw [norm_one, mul_one]; exact norm_derivOp_apply_le f z)
 
 theorem norm_derivOp_sub_smulRight_le (f : Source F) (z : closedBall (0 : ℂ) 1) :
-    ‖derivOp F f z - (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f centre 1)‖ ≤
+    ‖derivOp F f z - (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F f center 1)‖ ≤
       2 * ‖derivOp F‖ * ‖f‖ :=
   (norm_sub_le _ _).trans <| by
-    linarith [norm_derivOp_apply_le f z, norm_id_smulRight_le (derivOp F f centre 1),
-      norm_derivOp_apply_one_le f centre]
+    linarith [norm_derivOp_apply_le f z,
+      ContinuousLinearMap.norm_id_smulRight_le (𝕜 := ℝ) (𝕜' := ℂ) (derivOp F f center 1),
+      norm_derivOp_apply_one_le f center]
 
 /-- On the unit disc the derivative of the disc is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
 theorem norm_fderiv_discMap_le (ξ : F) (f : Source F) {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) :
     ‖fderiv ℝ (discMap ξ ⇑f.val) z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
   rw [fderiv_discMap ξ f hz, add_sub_assoc]
-  exact (norm_add_le _ _).trans <| add_le_add (norm_id_smulRight_le ξ)
+  exact (norm_add_le _ _).trans <| add_le_add (ContinuousLinearMap.norm_id_smulRight_le ξ)
     (norm_derivOp_sub_smulRight_le f ⟨z, hz⟩)
 
 /-- On the unit disc the derivatives of the discs of two sources differ by at most
@@ -226,7 +199,7 @@ theorem norm_fderiv_discMap_sub_le (ξ : F) (f g : Source F) {z : ℂ}
       2 * ‖derivOp F‖ * ‖f - g‖ := by
   have heq : fderiv ℝ (discMap ξ ⇑f.val) z - fderiv ℝ (discMap ξ ⇑g.val) z =
       derivOp F (f - g) ⟨z, hz⟩ -
-        (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F (f - g) centre 1) := by
+        (ContinuousLinearMap.id ℝ ℂ).smulRight (derivOp F (f - g) center 1) := by
     rw [fderiv_discMap ξ f hz, fderiv_discMap ξ g hz]
     ext w
     simp only [map_sub, HolderSpace.sub_apply, add_apply, sub_apply,
@@ -259,20 +232,23 @@ theorem norm_discMap_sub_discMap_sub_le (ξ : F) (f g : Source F) {z w : ℂ}
 theorem norm_discMap_sub_discMap_le (ξ : F) (f g : Source F) {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) :
     ‖discMap ξ ⇑f.val z - discMap ξ ⇑g.val z‖ ≤ 2 * ‖derivOp F‖ * ‖f - g‖ := by
-  have h := norm_discMap_sub_discMap_sub_le ξ f g hz centre.property
-  rw [coe_centre, discMap_zero, discMap_zero, sub_zero, sub_zero, sub_zero] at h
+  have h := norm_discMap_sub_discMap_sub_le ξ f g hz center.property
+  rw [coe_center, discMap_zero, discMap_zero, sub_zero, sub_zero, sub_zero] at h
   rw [mem_closedBall, dist_zero_right] at hz
   exact h.trans (mul_le_of_le_one_right (by positivity) hz)
+
+/-- On the unit disc the disc of a source is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
+theorem norm_discMap_le_add (ξ : F) (f : Source F) {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) 1) : ‖discMap ξ ⇑f.val z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
+  have h := norm_discMap_sub_le ξ f hz center.property
+  rw [coe_center, discMap_zero, sub_zero, sub_zero] at h
+  exact h.trans (mul_le_of_le_one_right (by positivity) (mem_closedBall_zero_iff.1 hz))
 
 /-- A small source gives a disc of norm at most `2` on the unit disc. -/
 theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
     (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
-    ‖discMap ξ ⇑f.val z‖ ≤ 2 := by
-  have h := norm_discMap_sub_le ξ f hz centre.property
-  rw [coe_centre, discMap_zero, sub_zero, sub_zero] at h
-  rw [mem_closedBall, dist_zero_right] at hz
-  exact h.trans (by nlinarith [norm_nonneg z])
-
+    ‖discMap ξ ⇑f.val z‖ ≤ 2 :=
+  (norm_discMap_le_add ξ f hz).trans (by linarith)
 
 /-! ### Linearity and the value operator -/
 
@@ -309,13 +285,6 @@ theorem discMap_smul (c : ℝ) (ξ : F) (f : Source F) (w : ℂ) :
   rw [hD, hT]
   simp only [Pi.smul_apply, smul_apply, smul_sub, smul_add, smul_comm c w]
 
-/-- On the unit disc the disc of a source is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
-theorem norm_discMap_le_add (ξ : F) (f : Source F) {z : ℂ}
-    (hz : z ∈ closedBall (0 : ℂ) 1) : ‖discMap ξ ⇑f.val z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
-  have h := norm_discMap_sub_le ξ f hz centre.property
-  rw [coe_centre, discMap_zero, sub_zero, sub_zero] at h
-  exact h.trans (mul_le_of_le_one_right (by positivity) (mem_closedBall_zero_iff.1 hz))
-
 /-- The disc `u_{ξ, f}` of a source on the unit disc, as a `1/2`-Hölder function. -/
 private def discValue (ξ : F) (f : Source F) : HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F :=
   HolderSpace.ofBoundedContinuousFunction
@@ -326,7 +295,8 @@ private def discValue (ξ : F) (f : Source F) : HolderSpace (2⁻¹ : ℝ≥0) (
       _ fun z ↦ norm_discMap_le_add ξ f z.property)
     (by
       rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup]
-      exact ⟨_, holderWith_of_norm_le (fun z ↦ norm_discMap_le_add ξ f z.property)
+      exact ⟨_, holderWith_of_norm_le_of_norm_sub_le two_inv_lt_one.le
+        (fun z ↦ norm_discMap_le_add ξ f z.property)
         fun z w ↦ norm_discMap_sub_le ξ f z.property w.property⟩)
 
 private theorem discValue_apply (ξ : F) (f : Source F) (z : closedBall (0 : ℂ) 1) :
@@ -350,13 +320,15 @@ def discValueL : F × Source F →L[ℝ] HolderSpace (2⁻¹ : ℝ≥0) (closedB
       have hD : 0 ≤ ‖derivOp F‖ := (derivOp F).opNorm_nonneg
       set M := ‖q.1‖ + 2 * ‖derivOp F‖ * ‖q.2‖
       have hM0 : 0 ≤ M := by positivity
-      refine (norm_le_of_lipschitz (discValue q.1 q.2) (L := M) (M := M) hM0 hM0
+      refine (HolderSpace.norm_le_of_norm_le_of_lipschitz (discValue q.1 q.2) two_inv_lt_one.le
+        (L := M) (M := M) hM0 hM0
         (fun z ↦ (discValue_apply q.1 q.2 z).symm ▸ norm_discMap_le_add q.1 q.2 z.property)
         fun z w ↦ ?_).trans ?_
       · rw [discValue_apply, discValue_apply]
         exact norm_discMap_sub_le q.1 q.2 z.property w.property
       · nlinarith [norm_fst_le q, norm_snd_le q, norm_nonneg q.1, norm_nonneg q.2]
 
+@[simp]
 theorem discValueL_apply (q : F × Source F) (z : closedBall (0 : ℂ) 1) :
     discValueL F q z = discMap q.1 ⇑q.2.val z := by
   rw [discValueL, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, discValue_apply]
