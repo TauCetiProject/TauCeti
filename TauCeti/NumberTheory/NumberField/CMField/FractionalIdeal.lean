@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
+import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
 # Complex conjugation of fractional ideals of a CM field
@@ -112,16 +113,7 @@ theorem mem_conjugateFractionalIdeal_iff {B : FractionalIdeal (𝓞 K)⁰ K} {x 
 of the ring of integers. -/
 theorem conjugateFractionalIdeal_coeIdeal (I : Ideal (𝓞 K)) :
     conjugateFractionalIdeal K I = (I.map (ringOfIntegersComplexConj K) : Ideal (𝓞 K)) := by
-  ext x
-  rw [mem_conjugateFractionalIdeal_iff, mem_coeIdeal, mem_coeIdeal]
-  constructor
-  · rintro ⟨y, hy, hyx⟩
-    refine ⟨ringOfIntegersComplexConj K y, Ideal.mem_map_of_mem _ hy, ?_⟩
-    rw [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj,
-      RingOfIntegers.coe_eq_algebraMap, hyx, complexConj_apply_apply]
-  · rintro ⟨y, hy, rfl⟩
-    obtain ⟨z, hz, rfl⟩ :=
-      (Ideal.mem_map_iff_of_surjective _ (ringOfIntegersComplexConj K).surjective).1 hy
-    exact ⟨z, hz, by simp⟩
+  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_coeIdeal]
+  rfl
 
 end TauCeti.NumberField.IsCMField
