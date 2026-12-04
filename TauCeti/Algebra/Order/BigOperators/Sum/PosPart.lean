@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Order.Group.PosPart
 /-!
 # Sums of positive and negative parts
 
-`Finset.sum_posPart_pos_iff` characterizes positivity of a sum of positive parts using
-`Finset.sum_pos_iff_of_nonneg`.
+`Finset.sum_posPart_pos_iff` says that a finite sum of positive parts is positive exactly
+when at least one of the original values is positive.
 
 When a finite sum in a linearly ordered additive commutative group is zero, its total negative
 part equals its total positive part, and twice its total positive part equals the sum of the

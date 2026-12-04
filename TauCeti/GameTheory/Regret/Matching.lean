@@ -43,7 +43,8 @@ theorem rmStrategy_eq_ite (R : ι → ℝ) (i : ι) :
     rmStrategy R i = if 0 < ∑ j, (R j)⁺ then (R i)⁺ / ∑ j, (R j)⁺
       else (Fintype.card ι : ℝ)⁻¹ := (rfl)
 
-/-- When the total positive regret is positive, `rmStrategy R` plays in proportion to it. -/
+/-- When the total positive regret is positive, `rmStrategy R` plays each action in proportion
+to its positive regret. -/
 @[simp]
 theorem rmStrategy_of_pos {R : ι → ℝ} (h : 0 < ∑ j, (R j)⁺) (i : ι) :
     rmStrategy R i = (R i)⁺ / ∑ j, (R j)⁺ :=

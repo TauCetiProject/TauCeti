@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
+import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
 
@@ -52,10 +53,8 @@ theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
 
 /-- The uniform vector is a mixed strategy on a finite nonempty action type. -/
 theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
-    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι := by
-  have hc : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  exact mem_simplex_iff.mpr ⟨fun _ ↦ by positivity, by
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_inv_cancel₀ hc]⟩
+    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι :=
+  ⟨StdSimplex.barycenter, funext StdSimplex.weights_barycenter_apply⟩
 
 variable (ι) in
 /-- The probability simplex is convex. -/
