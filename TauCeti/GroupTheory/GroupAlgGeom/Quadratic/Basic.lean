@@ -19,13 +19,16 @@ quadratic when every variable occurs in it at most twice, as `x` or as `x⁻¹`,
 quadratic when every variable occurring in it occurs exactly twice. Quadratic equations are the
 equations whose solution theory is governed by surfaces: [IFT] uses automorphisms of `G[X]` fixing
 `G` to bring strictly quadratic equations into standard forms
-(`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic`).
+(`TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic`). This file does not prove that
+reduction, whose precise form has to account for words conjugate to coefficients: for instance the
+coefficients themselves and their conjugates `x c x⁻¹` are strictly quadratic but are not standard.
+It proves its first step, cyclic reduction relative to `G`: a strictly quadratic word is conjugate
+to a cyclically reduced strictly quadratic word, from which the variables of the conjugator have
+disappeared.
 
 This file defines quadratic and strictly quadratic finite systems using `GX.occurrences`, proves
-cyclic reduction relative to `G` (the first step of the reduction to standard form: a strictly
-quadratic word is conjugate to a cyclically reduced strictly quadratic word, from which the
-variables of the conjugator have disappeared), and defines the three quadratic atoms
-`commWord` (`[x, y] = x⁻¹ y⁻¹ x y`), `sqWord` (`x²`) and `conjWord` (`z⁻¹ c z`).
+cyclic reduction relative to `G`, and defines the three quadratic atoms `commWord`
+(`[x, y] = x⁻¹ y⁻¹ x y`), `sqWord` (`x²`) and `conjWord` (`z⁻¹ c z`).
 
 ## Main definitions
 
