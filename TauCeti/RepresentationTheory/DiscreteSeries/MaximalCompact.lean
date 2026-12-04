@@ -102,7 +102,9 @@ noncomputable def diagTorusK : (ι → Circle) →* maxCompact ε :=
     (mem_maxCompact_iff ε).2
       ⟨Matrix.mem_unitaryGroupOf_iff.2 (by
           rw [MonoidHom.comp_apply, Unitary.val_toUnits_apply, signMatrix_eq_diagonal]
-          exact star_unitaryTorusHom_mul_diagonal_mul_unitaryTorusHom t _),
+          simpa [Unitary.conjStarAlgAut_star_apply] using
+            Matrix.conjStarAlgAut_diagonal_eq_of_isDiag _ (star (unitaryTorusHom ι t))
+              (by simp [Matrix.star_eq_conjTranspose, Matrix.isDiag_diagonal])),
         by
           rw [TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
           simpa only [MonoidHom.comp_apply, Unitary.val_toUnits_apply] using

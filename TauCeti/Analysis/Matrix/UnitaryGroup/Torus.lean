@@ -104,15 +104,6 @@ theorem coe_unitaryTorusHom_const (a : Circle) :
     (unitaryTorusHom n (fun _ ↦ a) : Matrix n n ℂ) = (a : ℂ) • 1 := by
   rw [coe_unitaryTorusHom, smul_one_eq_diagonal]
 
-/-- Conjugation by a diagonal unitary matrix fixes every diagonal matrix: diagonal matrices
-commute (`Matrix.commute_diagonal`), and `TauCeti.unitaryTorusHom n z` is unitary. -/
-theorem star_unitaryTorusHom_mul_diagonal_mul_unitaryTorusHom (z : n → Circle) (d : n → ℂ) :
-    star (unitaryTorusHom n z : Matrix n n ℂ) * diagonal d *
-      (unitaryTorusHom n z : Matrix n n ℂ) = diagonal d := by
-  rw [Matrix.mul_assoc, coe_unitaryTorusHom, ← (Matrix.commute_diagonal _ _).eq,
-    ← coe_unitaryTorusHom, ← Matrix.mul_assoc,
-    Unitary.star_mul_self_of_mem (unitaryTorusHom n z).property, Matrix.one_mul]
-
 /-- As an invertible matrix, the diagonal unitary matrix with entries `z i` is the diagonal element
 of the general linear group with the entries `z i` viewed as units of `ℂ`. -/
 @[simp]
