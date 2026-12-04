@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -34,6 +35,9 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.SeparatingRight.exists_linearMap_apply_eq`: through a right-separating bilinear map,
+  the linear functionals on a finite-dimensional subspace of the right space are pairings with
+  vectors depending linearly on the functional.
 * `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
   variable, every vector expands in a dual basis of a finite basis.
 -/
@@ -133,6 +137,19 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+/-- If a pairing separates the points of `N`, every linear functional on a finite-dimensional
+subspace `V` of `N` is a pairing `P x`, with `x` depending linearly on the functional. -/
+theorem SeparatingRight.exists_linearMap_apply_eq {K M N : Type*} [Field K] [AddCommGroup M]
+    [Module K M] [AddCommGroup N] [Module K N] {P : M →ₗ[K] N →ₗ[K] K}
+    (hP : P.SeparatingRight) (V : Submodule K N) [FiniteDimensional K V] :
+    ∃ ρ : Module.Dual K V →ₗ[K] M, ∀ ℓ (v : V), P (ρ ℓ) v = ℓ v := by
+  let β : M →ₗ[K] Module.Dual K V := P.compl₂ V.subtype
+  have hβ : Function.Surjective β := flip_injective_iff₂.mp <|
+    (injective_iff_map_eq_zero _).mpr fun v hv ↦ Subtype.ext <| hP _ fun x ↦ by
+      simpa [β] using LinearMap.congr_fun hv x
+  obtain ⟨ρ, hρ⟩ := β.exists_rightInverse_of_surjective (range_eq_top.mpr hβ)
+  exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 section DualBasis
 

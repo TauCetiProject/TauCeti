@@ -11,12 +11,11 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.KerOneSub
 
 /-!
 # The Fredholm alternative in dual systems
@@ -35,16 +34,17 @@ three theorems:
 The spaces need not be complete. The proofs follow Kress: a finite-rank modification
 `1 - A + T` of `1 - A` is injective, hence surjective by Riesz's theorem
 (`IsCompactOperator.surjective_one_sub_of_injective`), and pairing its solutions against the
-fixed points of `B` gives the dimension count and the solvability criterion. Since the pairing
+fixed points of `B` gives the dimension count and the solvability criterion
+(`IsCompactOperator.exists_sub_add_eq`, `TauCeti.exists_sub_add_eq_of_injective`). Since the pairing
 need not be continuous, `T` factors through a continuous projection onto the finite-dimensional
 nullspace of `1 - A`, supplied by the Hahn–Banach theorem.
 
 ## Main results
 
-* `TauCeti.exists_sub_add_eq_of_isCompactOperator`: the finite-rank modification of `1 - A`.
-* `LinearMap.SeparatingRight.exists_linearMap_apply_eq`: for a pairing separating the points of
-  `Y`, the functionals on a finite-dimensional subspace of `Y` are pairings, chosen linearly.
 * `TauCeti.pairing_sub_apply_eq_zero`: the range of `1 - A` annihilates the fixed points of `B`.
+* `TauCeti.exists_sub_add_eq_of_injective`: an injective map `ι` from the nullspace of `1 - A` to
+  the dual of the nullspace of `1 - B` modifies `1 - A` into a surjection, and the pairing of
+  every `b` against the nullspace of `1 - B` is a value of `ι`.
 * `TauCeti.finrank_ker_one_sub_le`: the nullspace of `1 - B` has at most the dimension of that
   of `1 - A`.
 * `TauCeti.finrank_ker_one_sub_eq`: Fredholm's first theorem.
@@ -82,13 +82,6 @@ theorem pairing_sub_apply_eq_zero [CommRing R] [AddCommGroup M] [Module R M] [Ad
     P (x - A x) y = 0 := by
   rw [map_sub, LinearMap.sub_apply, hAB, hy, sub_self]
 
-/-- A vector lies in the nullspace of `1 - B` exactly when it is a fixed point of `B`. -/
-theorem mem_ker_one_sub_iff [Ring R] [TopologicalSpace N] [AddCommGroup N]
-    [IsTopologicalAddGroup N] [Module R N] {B : N →L[R] N} {y : N} :
-    y ∈ LinearMap.ker ((1 - B : N →L[R] N) : N →ₗ[R] N) ↔ B y = y := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self, sub_eq_zero,
-    eq_comm]
-
 /-- If `1 - A` is surjective, then `1 - B` is injective, for `B` adjoint to `A` and a pairing
 that separates the points of the space of `B`. No compactness is needed. -/
 theorem injective_one_sub_of_surjective_one_sub [CommRing R] [TopologicalSpace M]
@@ -98,66 +91,41 @@ theorem injective_one_sub_of_surjective_one_sub [CommRing R] [TopologicalSpace M
     (hA : Function.Surjective (1 - A : M →L[R] M)) : Function.Injective (1 - B : N →L[R] N) := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ hP y fun x ↦ ?_
   obtain ⟨φ, rfl⟩ := hA x
-  have hBy : B y = y := mem_ker_one_sub_iff.mp hy
+  have hBy : B y = y := ContinuousLinearMap.mem_ker_one_sub_iff.mp hy
   simpa using pairing_sub_apply_eq_zero hAB φ hBy
-
-/-- If a pairing separates the points of `N`, every linear functional on a finite-dimensional
-subspace `V` of `N` is a pairing `P x`, with `x` depending linearly on the functional. -/
-theorem _root_.LinearMap.SeparatingRight.exists_linearMap_apply_eq {K : Type*} [Field K]
-    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {P : M →ₗ[K] N →ₗ[K] K}
-    (hP : P.SeparatingRight) (V : Submodule K N) [FiniteDimensional K V] :
-    ∃ ρ : Dual K V →ₗ[K] M, ∀ ℓ (v : V), P (ρ ℓ) v = ℓ v := by
-  let β : M →ₗ[K] Dual K V := P.compl₂ V.subtype
-  have hβ : Function.Surjective β := LinearMap.flip_injective_iff₂.mp <|
-    (injective_iff_map_eq_zero _).mpr fun v hv ↦ Subtype.ext <| hP _ fun x ↦ by
-      simpa [β] using LinearMap.congr_fun hv x
-  obtain ⟨ρ, hρ⟩ := β.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hβ)
-  exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 end General
 
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
-/-- **Kress's finite-rank modification.** Let `A` be compact, let `β` be a linear map vanishing on
-the range of `1 - A` with a linear right inverse `ρ`, and let `ι` be injective on the nullspace
-of `1 - A`. Then every `b` is `x - A x + ρ (ι φ)` for some `x` and some fixed point `φ` of `A`;
-applying `β` shows `β b = ι φ`. -/
-theorem exists_sub_add_eq_of_isCompactOperator {W : Type*} [AddCommGroup W] [Module 𝕜 W]
-    {A : X →L[𝕜] X} (hA : IsCompactOperator A) (β : X →ₗ[𝕜] W) (hβ : ∀ x, β (x - A x) = 0)
-    (ρ : W →ₗ[𝕜] X) (hρ : ∀ w, β (ρ w) = w)
-    (ι : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜] W) (hι : Function.Injective ι)
-    (b : X) :
-    ∃ (x : X) (φ : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)), x - A x + ρ (ι φ) = b := by
-  have : FiniteDimensional 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
-    hA.finiteDimensional_ker_one_sub
-  obtain ⟨Q, hQ⟩ := Submodule.ClosedComplemented.of_finiteDimensional
-    (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X))
-  have : ProperSpace (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
-    FiniteDimensional.proper_rclike 𝕜 _
-  let T : X →L[𝕜] X := LinearMap.toContinuousLinearMap (ρ ∘ₗ ι) ∘L Q
-  have hT : IsCompactOperator T :=
-    (isCompactOperator_of_locallyCompactSpace_dom Q).clm_comp
-      (LinearMap.toContinuousLinearMap (ρ ∘ₗ ι))
-  have hTx (x : X) : T x = ρ (ι (Q x)) := rfl
-  have happly (x : X) : (1 - (A - T) : X →L[𝕜] X) x = x - A x + ρ (ι (Q x)) := by
-    rw [sub_apply, one_apply_eq_self, sub_apply, hTx, sub_sub_eq_add_sub, sub_add_eq_add_sub]
-  have hinj : Function.Injective (1 - (A - T) : X →L[𝕜] X) := by
-    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    rw [happly] at hx
-    have hβx : β (x - A x + ρ (ι (Q x))) = 0 := by rw [hx, map_zero]
-    rw [map_add, hβ, zero_add, hρ] at hβx
-    have hQx : Q x = 0 := hι (hβx.trans (map_zero ι).symm)
-    rw [hQx, map_zero, map_zero, add_zero] at hx
-    have hxN : x ∈ LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X) := by
-      rwa [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self]
-    have h := congrArg Subtype.val (hQ ⟨x, hxN⟩)
-    rw [hQx] at h
-    exact h.symm
-  obtain ⟨x, hx⟩ := (hA.sub hT).surjective_one_sub_of_injective hinj b
-  exact ⟨x, Q x, by rw [← happly, hx]⟩
-
 variable {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
+
+/-- **Pairing the finite-rank modification against the fixed points of `B`.** Let `A` be compact,
+`B` adjoint to `A` for a pairing that separates the points of `Y`, the nullspace of `1 - B` finite
+dimensional, and `ι` an injective linear map from the nullspace of `1 - A` to the dual of the
+nullspace of `1 - B`. Then there is a linear map `ρ` realising each functional on the nullspace of
+`1 - B` as a pairing, and every `b` is `x - A x + ρ (ι φ)` for some `x` and some fixed point `φ`
+of `A`, where `ι φ` is the pairing of `b` against the nullspace of `1 - B`. -/
+theorem exists_sub_add_eq_of_injective (hP : P.SeparatingRight) (hA : IsCompactOperator A)
+    (hAB : ∀ x y, P (A x) y = P x (B y))
+    [FiniteDimensional 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))]
+    {ι : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜]
+      Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))} (hι : Function.Injective ι) :
+    ∃ ρ : Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) →ₗ[𝕜] X,
+      (∀ ℓ (v : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)), P (ρ ℓ) v = ℓ v) ∧
+      ∀ b : X, ∃ (x : X) (φ : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)),
+        x - A x + ρ (ι φ) = b ∧ ∀ v, ι φ v = P b v := by
+  obtain ⟨ρ, hρ⟩ := hP.exists_linearMap_apply_eq (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))
+  let β := P.compl₂ (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)).subtype
+  have hβ (x : X) : β (x - A x) = 0 := LinearMap.ext fun v ↦
+    pairing_sub_apply_eq_zero hAB x (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
+  have hβρ ℓ : β (ρ ℓ) = ℓ := LinearMap.ext (hρ ℓ)
+  refine ⟨ρ, hρ, fun b ↦ ?_⟩
+  obtain ⟨x, φ, hx⟩ := hA.exists_sub_add_eq β hβ ρ hβρ ι hι b
+  refine ⟨x, φ, hx, fun v ↦ ?_⟩
+  have h := LinearMap.congr_fun (congrArg β hx) v
+  rwa [map_add, hβ, zero_add, hβρ] at h
 
 /-- **The nullspace of `1 - B` is no larger than that of `1 - A`**, for `A` compact, `B` adjoint
 to `A`, and a pairing that separates the points of `Y`. When the nullspace of `1 - B` is infinite
@@ -182,16 +150,9 @@ theorem finrank_ker_one_sub_le (hP : P.SeparatingRight) (hA : IsCompactOperator 
     rw [show LinearMap.range ι = ⊤ from eq_top_iff.mpr fun ℓ _ ↦ h ℓ, finrank_top,
       Subspace.dual_finrank_eq] at hrange
     exact hlt.not_ge hrange
-  obtain ⟨ρ, hρ⟩ := hP.exists_linearMap_apply_eq V
-  let β : X →ₗ[𝕜] Dual 𝕜 V := P.compl₂ V.subtype
-  have hβ (x : X) : β (x - A x) = 0 := LinearMap.ext fun v ↦
-    pairing_sub_apply_eq_zero hAB x (mem_ker_one_sub_iff.mp v.property)
-  obtain ⟨x, φ, hx⟩ := exists_sub_add_eq_of_isCompactOperator hA β hβ ρ
-    (fun w ↦ LinearMap.ext (hρ w)) ι hι (ρ ℓ)
-  refine hℓ ⟨φ, LinearMap.ext fun v ↦ ?_⟩
-  have h := congrArg (fun z ↦ P z v) hx
-  simpa only [map_add, LinearMap.add_apply, hρ, pairing_sub_apply_eq_zero hAB x
-    (mem_ker_one_sub_iff.mp v.property), zero_add] using h
+  obtain ⟨ρ, hρ, h⟩ := exists_sub_add_eq_of_injective hP hA hAB hι
+  obtain ⟨-, φ, -, hφ⟩ := h (ρ ℓ)
+  exact hℓ ⟨φ, LinearMap.ext fun v ↦ (hφ v).trans (hρ ℓ v)⟩
 
 /-- **Fredholm's first theorem.** For compact operators `A` and `B` adjoint in a nondegenerate
 dual system, the nullspaces of `1 - A` and `1 - B` are finite dimensional of the same
@@ -223,20 +184,13 @@ theorem exists_sub_eq_iff_pairing (hP : P.Nondegenerate) (hA : IsCompactOperator
       (M := LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) (M' := Dual 𝕜 V)).mp <| by
     rw [Subspace.dual_finrank_eq]
     exact ((finrank_ker_one_sub_eq P hP hA hB hAB).2.2).le
-  obtain ⟨ρ, hρ⟩ := hP.2.exists_linearMap_apply_eq V
-  let β : X →ₗ[𝕜] Dual 𝕜 V := P.compl₂ V.subtype
-  have hβ (x : X) : β (x - A x) = 0 := LinearMap.ext fun v ↦
-    pairing_sub_apply_eq_zero hAB x (mem_ker_one_sub_iff.mp v.property)
-  obtain ⟨x, φ, hx⟩ := exists_sub_add_eq_of_isCompactOperator hA β hβ ρ
-    (fun w ↦ LinearMap.ext (hρ w)) ι hι f
-  have hφ : φ = 0 := hι <| LinearMap.ext fun v ↦ by
-    have h := congrArg (fun z ↦ P z v) hx
-    simp only [map_add, LinearMap.add_apply, hρ, pairing_sub_apply_eq_zero hAB x
-      (mem_ker_one_sub_iff.mp v.property), zero_add, hf v (mem_ker_one_sub_iff.mp v.property)] at h
-    rw [map_zero, LinearMap.zero_apply]
-    simpa using h
+  obtain ⟨ρ, -, h⟩ := exists_sub_add_eq_of_injective hP.2 hA hAB hι
+  obtain ⟨x, φ, hx, hφ⟩ := h f
+  have hφ0 : φ = 0 := hι <| LinearMap.ext fun v ↦ by
+    rw [hφ, map_zero, LinearMap.zero_apply]
+    exact hf v (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
   refine ⟨x, ?_⟩
-  rwa [hφ, map_zero, map_zero, add_zero] at hx
+  simpa only [hφ0, map_zero, add_zero] using hx
 
 /-- **Fredholm's second theorem.** For compact operators `A` and `B` adjoint in a nondegenerate
 dual system, the range of `1 - A` is the annihilator of the nullspace of `1 - B`, and the range
