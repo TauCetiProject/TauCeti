@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.LinearAlgebra.LinearMap.Comp
-public import TauCeti.RingTheory.Idempotents.Corner.Retract
 
 /-!
 # The projection attached to a left inverse
@@ -36,6 +35,7 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
 
 ## Main results
 
+* `TauCeti.isIdempotentElem_comp`: `φ ∘ₗ ψ` is idempotent.
 * `LinearMap.isIdempotentElem_id_sub_comp_of_comp_eq_id`: `id - φ ∘ₗ ψ` is idempotent, the
   complement of the idempotent `φ ∘ₗ ψ` of `TauCeti.isIdempotentElem_comp`.
 * `LinearMap.comp_id_sub_comp_of_comp_eq_id` and `LinearMap.id_sub_comp_comp_of_comp_eq_id`:
@@ -58,7 +58,37 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
 
 public section
 
+namespace TauCeti
+
+variable {A : Type*} [Semiring A] {X : Type*} [AddCommMonoid X] [Module A X]
+  {M : Type*} [AddCommMonoid M] [Module A M]
+
+/-- The idempotent `i ∘ p` of `End_A M` attached to a retract `X` of `M`, with inclusion `i` and
+retraction `p`. -/
+theorem isIdempotentElem_comp {i : X →ₗ[A] M} {p : M →ₗ[A] X} (hip : p ∘ₗ i = .id) :
+    IsIdempotentElem (i ∘ₗ p : Module.End A M) := by
+  unfold IsIdempotentElem
+  ext x
+  simp [← LinearMap.comp_apply p i, hip]
+
+end TauCeti
+
 namespace LinearMap
+
+section Semiring
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
+
+/-- If `ψ ∘ₗ φ = id`, the range of `φ ∘ₗ ψ` is the range of `φ`. -/
+theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) = range φ :=
+  range_comp_of_range_eq_top _ (range_eq_top.2 (surjective_of_comp_eq_id φ ψ h))
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `φ ∘ₗ ψ` is the kernel of `ψ`. -/
+theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ker ψ :=
+  ker_comp_of_ker_eq_bot _ (ker_eq_bot_of_injective (injective_of_comp_eq_id φ ψ h))
+
+end Semiring
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
@@ -79,17 +109,9 @@ theorem comp_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ψ ∘ₗ (id -
 theorem id_sub_comp_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : (id - φ ∘ₗ ψ) ∘ₗ φ = 0 := by
   rw [sub_comp, id_comp, comp_assoc, h, comp_id, sub_self]
 
-/-- If `ψ ∘ₗ φ = id`, the range of `φ ∘ₗ ψ` is the range of `φ`. -/
-theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) = range φ :=
-  range_comp_of_range_eq_top _ (range_eq_top.2 (surjective_of_comp_eq_id φ ψ h))
-
-/-- If `ψ ∘ₗ φ = id`, the kernel of `φ ∘ₗ ψ` is the kernel of `ψ`. -/
-theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ker ψ :=
-  ker_comp_of_ker_eq_bot _ (ker_eq_bot_of_injective (injective_of_comp_eq_id φ ψ h))
-
 /-- If `ψ ∘ₗ φ = id`, the range of `φ` and the kernel of `ψ` are complementary submodules. -/
 theorem isCompl_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) : IsCompl (range φ) (ker ψ) :=
-  (bijective_comp_iff.1 (h ▸ Function.bijective_id)).2.1
+  (bijective_comp_iff.1 (by rw [h, id_coe]; exact Function.bijective_id)).2.1
 
 /-- If `ψ ∘ₗ φ = id`, the projection onto `range φ` along `ker ψ` is `φ ∘ₗ ψ`. -/
 theorem projection_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
