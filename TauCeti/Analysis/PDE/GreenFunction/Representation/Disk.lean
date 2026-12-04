@@ -40,8 +40,8 @@ The kernel does not depend on the choice of `e`, since `‖e x - e y‖ = ‖x -
 ## Smooth data
 
 Let `f` be of class `C²` with `tsupport f ⊆ B`. Its Newtonian potential in the coordinates `e` is
-`V = (Φ ⋆ (f ∘ e⁻¹)) ∘ e`, so `V(x) = ∫ Φ(e y - e x) f(y) dy` and `-ΔV = f`
-(`TauCeti.laplacian_planarNewtonianKernel_convolution`). The corrector term
+`V = (Φ ∘ e) ⋆ f`, so `V(x) = ∫ Φ(e y - e x) f(y) dy` and `-ΔV = f`
+(`TauCeti.laplacian_planarNewtonianKernel_comp_convolution`). The corrector term
 `h(x) = ∫ Φ(1 - conj (e x) * e y) f(y) dy` is harmonic in `B`, since `Φ(1 - conj (e y) * w)` is
 harmonic in `w` on the unit disk for `‖e y‖ < 1`, and it is continuous on the closed disk. On the
 unit circle `‖1 - conj (e x) * e y‖ = ‖e x - e y‖`, so `h = V` there, and the weak solution is
@@ -116,15 +116,10 @@ section Smooth
 
 variable {f : EuclideanSpace ℝ (Fin 2) → ℝ}
 
-/-- The Newtonian potential in the coordinates `e`: `(Φ ⋆ (f ∘ e⁻¹))(e x) = ∫ Φ(e y - e x) f(y) dy`.
--/
-private theorem planarNewtonianKernel_convolution_comp_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) x =
-      ∫ y, planarNewtonianKernel (e y - e x) * f y := by
-  rw [Function.comp_apply, convolution_eq_swap]
-  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-  rw [← e.measurePreserving.integral_comp e.toHomeomorph.measurableEmbedding]
-  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+/-- The Newtonian potential in the coordinates `e`: `((Φ ∘ e) ⋆ f)(x) = ∫ Φ(e y - e x) f(y) dy`. -/
+private theorem planarNewtonianKernel_comp_convolution_apply (x : EuclideanSpace ℝ (Fin 2)) :
+    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
+  rw [convolution_eq_swap]
   simp [planarNewtonianKernel_sub_comm (e x)]
 
 /-- The reflected logarithmic term does not vanish at a point of the closed disk and a point of
@@ -247,25 +242,18 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernel_mul
     W1p.value (u : W1p volume Omega 2)
       =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2)))]
         fun x => ∫ y, planarGreenKernel (e x) (e y) * f y := by
-  have hc0 : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
-  have hc : HasCompactSupport (f ∘ e.symm) := hc0.comp_homeomorph e.symm.toHomeomorph
-  have hf' : ContDiff ℝ 2 (f ∘ e.symm) := hf.comp e.symm.contDiff
-  have hV : ContDiff ℝ 2 ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) :=
-    (contDiff_planarNewtonianKernel_convolution hf' hc).comp e.contDiff
-  have hΔV : ∀ x, Δ ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) x = -f x := fun x => by
-    rw [laplacian_comp_linearIsometryEquiv_right,
-      laplacian_planarNewtonianKernel_convolution hf' hc]
-    simp
+  have hc : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
+  have hV := contDiff_planarNewtonianKernel_comp_convolution e hf hc
   refine (hu.value_ae_eq_sub_of_laplacian_eq_neg hV.contDiffOn hV.continuous.continuousOn
-    (fun x _ => hΔV x)
+    (fun x _ => congrFun (laplacian_planarNewtonianKernel_comp_convolution e hf hc) x)
     (harmonicOnNhd_integral_planarNewtonianKernel_one_sub_conj_mul e hf.continuous hsupp)
     (continuousOn_integral_planarNewtonianKernel_one_sub_conj_mul e hf.continuous hsupp)
     (fun x hx => ?_) hΩ hg).trans ?_
   · rw [integral_planarNewtonianKernel_one_sub_conj_mul_eq e (mem_sphere_zero_iff_norm.1 hx),
-      planarNewtonianKernel_convolution_comp_apply]
+      planarNewtonianKernel_comp_convolution_apply]
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
     rw [hΩ, mem_ball_zero_iff] at hx
-    rw [Pi.sub_apply, planarNewtonianKernel_convolution_comp_apply,
+    rw [Pi.sub_apply, planarNewtonianKernel_comp_convolution_apply,
       integral_planarGreenKernel_mul_eq_sub e hf.continuous hsupp hx.le]
 
 /-- **Green's representation formula on the disk.** Let `B` be the unit disk of `ℝ²` and
