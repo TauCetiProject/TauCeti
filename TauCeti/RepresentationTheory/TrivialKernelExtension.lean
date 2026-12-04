@@ -161,12 +161,12 @@ lemma coe_kerMap_apply (f : E ⟶ E') (t : E.ker) :
 @[simp]
 lemma kerMap_id (E : TrivialKernelExtension k M) : kerMap (𝟙 E) = LinearMap.id := by
   ext t
-  rfl
+  simp
 
 @[simp]
 lemma kerMap_comp (f : E ⟶ E') (g : E' ⟶ E'') : kerMap (f ≫ g) = kerMap g ∘ₗ kerMap f := by
   ext t
-  rfl
+  simp
 
 section Split
 
@@ -370,11 +370,9 @@ lemma left_prodEquiv (f : E ⟶ E') (x : M.V × ker E.toTrivialKernelExtension) 
 
 /-- A morphism of extensions with chosen sections is determined by its kernel map. -/
 lemma hom_ext_kerMap {f g : E ⟶ E'} (h : kerMap f.toHom = kerMap g.toHom) : f = g := by
-  have key (v : E.left) : f.toHom.left.hom v = g.toHom.left.hom v := by
-    obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
-    rw [left_prodEquiv, left_prodEquiv, h]
   ext v
-  exact key v
+  obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
+  simp only [Representation.IntertwiningMap.toLinearMap_apply, left_prodEquiv, h]
 
 /-- The morphism of extensions with chosen sections induced by a `k`-linear map of kernels
 carrying the cocycle of `E` to that of `E'`: in the coordinates of `prodEquiv`, it is
@@ -452,7 +450,7 @@ lemma exists_forget_obj_eq {E : TrivialKernelExtension k M} (hE : E.IsSplitOver 
 
 /-- The extension `𝟙 M : M ⟶ M`, with zero kernel and the identity section. -/
 @[expose] def mkId : SectionedExtension k H M :=
-  ofSection M (𝟙 M) (fun _ _ hv ↦ by simp_all) LinearMap.id (fun _ _ _ ↦ rfl) fun _ ↦ rfl
+  ofSection M (𝟙 M) (fun _ _ hv ↦ by simp_all) LinearMap.id (fun _ _ _ ↦ rfl) fun _ ↦ by simp
 
 @[simp] lemma mkId_left : (mkId H M).left = M := (rfl)
 
@@ -469,11 +467,8 @@ lemma forget_obj_mkId :
 
 /-- The extension `𝟙 M` has zero kernel. -/
 @[simp]
-lemma mkId_ker : ker (mkId H M).toTrivialKernelExtension = ⊥ := by
-  ext v
-  have h : (𝟙 M : M ⟶ M).hom v = v := Rep.id_apply M v
-  simp only [mem_ker, mkId_hom, Submodule.mem_bot]
-  exact ⟨h.symm.trans, h.trans⟩
+lemma mkId_ker : ker (mkId H M).toTrivialKernelExtension = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun v hv ↦ (Rep.id_apply M v).symm.trans hv
 
 instance : Subsingleton (ker (mkId H M).toTrivialKernelExtension) := by
   rw [mkId_ker]
@@ -489,9 +484,7 @@ def mkIdTerminal : IsTerminal (mkId H M) :=
 `E` is its section, which is then `G`-equivariant. -/
 def mkIdInitial : IsInitial (mkId ⊤ M) :=
   .ofUniqueHom (fun E ↦ (homEquiv _ E).symm
-      ⟨0, fun g m ↦ by
-        rw [E.cocycle_eq_zero_of_mem (Subgroup.mem_top g), LinearMap.zero_apply,
-          LinearMap.zero_apply]⟩)
+      ⟨0, fun g m ↦ by simp [E.cocycle_eq_zero_of_mem (Subgroup.mem_top g)]⟩)
     fun _ _ ↦ hom_ext_kerMap <| LinearMap.ext fun t ↦ by
       rw [Subsingleton.elim t 0, map_zero, map_zero]
 
