@@ -88,12 +88,16 @@ theorem twist_one {h₁ : IsLocallyConstant (1 : G →* A.obj.leftˣ)}
 /-- Two successive twists are the twist by the product character. -/
 theorem twist_twist (x : FramedLift ρbar T A) :
     (x.twist μ hμ h).twist ν hν h' = x.twist (ν * μ) hνμ h'' :=
-  FramedLift.ext (Lift.twist_twist μ ν hμ hν hνμ h h' h'' _) (funext fun t ↦ by simp)
+  FramedLift.ext (by
+    simpa only [toLift_twist] using Lift.twist_twist μ ν hμ hν hνμ h h' h'' x.toLift)
+    (funext fun t ↦ by simp)
 
 /-- Twisting commutes with simultaneous strict conjugation of the lift and frames. -/
 theorem twist_smul (b : A.strictKernel n) (x : FramedLift ρbar T A) :
     (b • x).twist μ hμ h = b • x.twist μ hμ h :=
-  FramedLift.ext (Lift.twist_smul μ hμ h b _) (funext fun t ↦ by simp)
+  FramedLift.ext (by
+    simpa only [toLift_twist, toLift_smul] using Lift.twist_smul μ hμ h b x.toLift)
+    (funext fun t ↦ by simp)
 
 /-- Pushforward commutes with twisting, with the character pushed forward as well. -/
 theorem map_twist (f : A ⟶ B) (hf : (Units.map f.hom.left.hom).comp μ = μ')
@@ -272,12 +276,19 @@ def twistAction (q : G →* Q) (hq : IsLocallyConstant q) :
       Equiv.Perm (FramedStrictClass ρbar T A) :=
   (twistEndHom q hq).toHomPerm
 
+private theorem twistAction_apply {q : G →* Q} (hq : IsLocallyConstant q)
+    (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (c : FramedStrictClass ρbar T A) :
+    twistAction q hq χ c = twist (pullbackCharacter A q χ)
+      (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ) c := by
+  rw [twistAction, MonoidHom.toHomPerm_apply_apply]
+  rfl
+
 /-- The action on a class is represented by the twist of any framed lift in that class. -/
 @[simp]
 theorem twistAction_mk {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (x : FramedLift ρbar T A) :
-    twistAction q hq χ (mk x) = mk (x.twistOfQuotient hq χ) :=
-  twist_mk x
+    twistAction q hq χ (mk x) = mk (x.twistOfQuotient hq χ) := by
+  rw [twistAction_apply, FramedLift.twistOfQuotient, twist_mk]
 
 /-- The quotient-character action commutes with pushforward of coefficients. -/
 theorem map_twistAction (f : A ⟶ B) {q : G →* Q} (hq : IsLocallyConstant q)
@@ -294,8 +305,8 @@ theorem map_twistAction (f : A ⟶ B) {q : G →* Q} (hq : IsLocallyConstant q)
 /-- Twisting commutes with reindexing the frames. -/
 theorem comapFrame_twistAction (e : T' → T) {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (c : FramedStrictClass ρbar T A) :
-    (twistAction q hq χ c).comapFrame e = twistAction q hq χ (c.comapFrame e) :=
-  comapFrame_twist e c
+    (twistAction q hq χ c).comapFrame e = twistAction q hq χ (c.comapFrame e) := by
+  simp only [twistAction_apply, comapFrame_twist]
 
 /-- Forgetting the frames after the quotient-character action gives the unframed twist by the
 pulled-back character. -/
@@ -304,8 +315,8 @@ theorem forgetFraming_twistAction {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (c : FramedStrictClass ρbar T A) :
     (twistAction q hq χ c).forgetFraming = StrictClass.twist (pullbackCharacter A q χ)
       (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ)
-      c.forgetFraming :=
-  forgetFraming_twist c
+      c.forgetFraming := by
+  rw [twistAction_apply, forgetFraming_twist]
 
 /-- Characters whose rank-th power is trivial preserve the global fixed-determinant locus. -/
 theorem forgetFraming_twistAction_mem_fixedDetStrictClassFunctor_obj_iff

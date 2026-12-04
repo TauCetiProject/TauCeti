@@ -120,10 +120,8 @@ theorem principalUnitGroup_mono : Monotone (principalUnitGroup (R := R)) :=
 def principalUnitGroupMap {S : Type*} [Ring S] (f : R →+* S) {I : Ideal R} {J : Ideal S}
     (h : I ≤ J.comap f) : I.principalUnitGroup →* J.principalUnitGroup :=
   ((Units.map f.toMonoidHom).comp I.principalUnitGroup.subtype).codRestrict _ fun u ↦ by
-    simp only [MonoidHom.comp_apply, mem_principalUnitGroup, Units.coe_map, Subgroup.subtype_apply,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-    rw [← map_one f, ← map_sub]
-    exact h (mem_principalUnitGroup.mp u.property)
+    have hu := Ideal.mem_comap.mp (h (mem_principalUnitGroup.mp u.property))
+    simpa [map_sub] using hu
 
 @[simp]
 theorem coe_principalUnitGroupMap_apply {S : Type*} [Ring S] (f : R →+* S)
