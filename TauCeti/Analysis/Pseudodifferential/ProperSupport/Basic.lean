@@ -725,6 +725,11 @@ theorem hasPropagationLE_iff : a.HasPropagationLE ε ↔
       quantizeSchwartzValue a.coefficient u x = 0 :=
   Iff.rfl
 
+/-- A kernel supported within distance `ε` of the diagonal gives propagation at most `ε`. -/
+theorem HasNearDiagonalKernel.hasPropagationLE (ha : a.HasNearDiagonalKernel ε) :
+    a.HasPropagationLE ε :=
+  hasPropagationLE_iff.2 (hasNearDiagonalKernel_iff.1 ha)
+
 theorem HasPropagationLE.mono (ha : a.HasPropagationLE ε) (h : ε ≤ ε') :
     a.HasPropagationLE ε' :=
   fun u x hu ↦ ha u x fun y hy ↦ hu y (Metric.ball_subset_ball h hy)
@@ -750,9 +755,7 @@ theorem HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq
     quantizeSchwartzValue (Symbol.kernelCutoff χ a).coefficient u x =
       quantizeSchwartzValue a.coefficient u x := by
   rw [Symbol.quantizeSchwartzValue_kernelCutoff]
-  have hp : a.HasPropagationLE R :=
-    Symbol.hasPropagationLE_iff.mpr (Symbol.hasNearDiagonalKernel_iff.mp ha)
-  apply hp.quantizeSchwartzValue_congr
+  apply ha.hasPropagationLE.quantizeSchwartzValue_congr
   intro y hy
   have hg : (fun z ↦ χ (x - z)).HasTemperateGrowth :=
     χ.hasTemperateGrowth.comp ((Function.HasTemperateGrowth.const x).sub

@@ -20,14 +20,13 @@ The full symbol of a left quantization is recovered by testing on exponentials:
 A properly supported operator only sees its input near the output point, so it acts on the
 exponential itself, and the formula holds exactly:
 
-* if the kernel of `Op(a)` is supported within distance `R` of the diagonal, then
-  `exp(-i ⟪x, ξ⟫) Op(a) u (x) = a(x, ξ) v` for every Schwartz `u` equal to `e_ξ v` on the ball of
-  radius `R` about `x` (`TauCeti.Symbol.HasNearDiagonalKernel.exp_smul_quantizeSchwartzValue`);
-* in particular, for the kernel cutoff `c` of a symbol `b` by a Schwartz `χ`, the operator with
-  kernel `χ(x - y) K_b(x, y)`, the same identity
-  `exp(-i ⟪x, ξ⟫) Op(c) u (x) = c(x, ξ) v` holds for every Schwartz `u` equal to `e_ξ v` where
-  `χ(x - ·) ≠ 0`, with no support condition on `χ`
-  (`TauCeti.Symbol.exp_smul_quantizeSchwartzValue_kernelCutoff`).
+* for the kernel cutoff `c` of a symbol `b` by any Schwartz `χ`, the operator with kernel
+  `χ(x - y) K_b(x, y)`, the identity `exp(-i ⟪x, ξ⟫) Op(c) u (x) = c(x, ξ) v` holds for every
+  Schwartz `u` equal to `e_ξ v` where `χ(x - ·) ≠ 0`, with no support condition on `χ`
+  (`TauCeti.Symbol.exp_smul_quantizeSchwartzValue_kernelCutoff`);
+* as a consequence, if the kernel of `Op(a)` is supported within distance `R` of the diagonal,
+  then `exp(-i ⟪x, ξ⟫) Op(a) u (x) = a(x, ξ) v` for every Schwartz `u` equal to `e_ξ v` on the ball
+  of radius `R` about `x` (`TauCeti.Symbol.HasNearDiagonalKernel.exp_smul_quantizeSchwartzValue`).
 
 The kernel cutoff is the **proper-support truncation** of `Op(b)`: for compactly supported `χ`
 equal to `1` near `0`, it is a properly supported operator differing from `Op(b)` by a smoothing
@@ -99,8 +98,7 @@ theorem exp_smul_quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m)
   conv_rhs => rw [← integral_neg_eq_self]
   refine integral_congr_ae (.of_forall fun η ↦ ?_)
   have hphase : (𝐞 ⟪η, x⟫ : ℂ) * 𝐞 (-⟪x, η⟫) = 1 := by
-    rw [← Circle.coe_mul, ← AddChar.map_add_eq_mul, real_inner_comm, add_neg_cancel,
-      AddChar.map_zero_eq_one, Circle.coe_one]
+    simp [← Circle.coe_mul, ← AddChar.map_add_eq_mul, real_inner_comm]
   simp only [one_smul, mul_one, hfρ, map_smul, Circle.smul_def, smul_smul, ← mul_assoc, hphase,
     one_mul, smul_neg, sub_neg_eq_add]
 
@@ -151,18 +149,15 @@ theorem HasNearDiagonalKernel.exp_smul_quantizeSchwartzValue {R : ℝ} {a : Symb
   set w := ρ.cutoffExponential 1 ξ v
   have hw (y : CoordinateSpace n) (hy : χ (x - y) ≠ 0) :
       w y = Complex.exp (⟪y, ξ⟫ * Complex.I) • v := by
-    have hyR : y ∈ Metric.closedBall x R' := by
-      have h := hχR' (Function.mem_support.2 hy)
-      rw [Metric.mem_ball, dist_zero_right, norm_sub_rev, ← dist_eq_norm] at h
-      exact Metric.mem_closedBall.2 h.le
+    have hyR : y ∈ Metric.closedBall x R' :=
+      mem_closedBall_iff_norm'.2 (mem_ball_zero_iff.1 (hχR' (Function.mem_support.2 hy))).le
     have hρy : ρ y = 1 := by simpa using hρ₁ y hyR 0 rfl
     rw [SchwartzMap.cutoffExponential_apply ρ one_ne_zero, one_smul, hρy, mul_one]
-  have hp : a.HasPropagationLE R := hasPropagationLE_iff.2 (hasNearDiagonalKernel_iff.1 ha)
-  rw [hp.quantizeSchwartzValue_congr (v := w) fun y hy ↦ ?_,
+  rw [ha.hasPropagationLE.quantizeSchwartzValue_congr (v := w) fun y hy ↦ ?_,
     ← ha.quantizeSchwartzValue_kernelCutoff_eq χ hχ,
     exp_smul_quantizeSchwartzValue_kernelCutoff χ a hw, ha.kernelCutoff_eq χ hχ]
-  have hy' : x - y ∈ Metric.ball (0 : CoordinateSpace n) R := by
-    rwa [Metric.mem_ball, dist_zero_right, norm_sub_rev, ← dist_eq_norm, ← Metric.mem_ball]
+  have hy' : x - y ∈ Metric.ball (0 : CoordinateSpace n) R :=
+    mem_ball_zero_iff.2 (mem_ball_iff_norm'.1 hy)
   rw [hu y hy, hw y (by rw [hχ hy']; exact one_ne_zero)]
 
 end Symbol
