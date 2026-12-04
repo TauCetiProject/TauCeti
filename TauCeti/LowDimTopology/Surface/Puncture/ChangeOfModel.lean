@@ -133,6 +133,7 @@ theorem coe_carrierHomeomorph_symm_apply (e : OrientedPairHomeomorph S S') (x : 
   (rfl)
 
 /-- The restriction to the carriers of a composite is the composite of the restrictions. -/
+@[simp]
 theorem carrierHomeomorph_trans (e : OrientedPairHomeomorph S S')
     (e' : OrientedPairHomeomorph S' S'') :
     (e.trans e').carrierHomeomorph = e.carrierHomeomorph.trans e'.carrierHomeomorph :=
@@ -144,6 +145,7 @@ theorem carrierHomeomorph_symm (e : OrientedPairHomeomorph S S') :
   (rfl)
 
 /-- The restriction of the identity to the carrier is the identity. -/
+@[simp]
 theorem carrierHomeomorph_refl (S : PuncturedSurface X) :
     (refl S).carrierHomeomorph = Homeomorph.refl S.carrier :=
   (rfl)
@@ -278,7 +280,7 @@ theorem coe_mappingClassCongr_apply (e : OrientedPairHomeomorph S S')
 theorem mappingClassCongr_refl (S : PuncturedSurface X) :
     (refl S).mappingClassCongr = MulEquiv.refl _ := by
   ext a : 2
-  simp [carrierHomeomorph_refl, AmbientMappingClassGroup.congr_refl]
+  simp [AmbientMappingClassGroup.congr_refl]
 
 /-- Model changes compose. -/
 @[simp]
@@ -286,7 +288,7 @@ theorem mappingClassCongr_trans (e : OrientedPairHomeomorph S S')
     (e' : OrientedPairHomeomorph S' S'') :
     (e.trans e').mappingClassCongr = e.mappingClassCongr.trans e'.mappingClassCongr := by
   ext a : 2
-  simp [carrierHomeomorph_trans, AmbientMappingClassGroup.congr_trans]
+  simp [AmbientMappingClassGroup.congr_trans]
 
 /-- The inverse of a model change is the model change of the inverse. -/
 @[simp]
@@ -318,7 +320,7 @@ theorem coe_mappingClass (k : OrientedPairHomeomorph S S) :
 theorem mappingClass_refl (S : PuncturedSurface X) : (refl S).mappingClass = 1 := by
   have h : (refl S).carrierHomeomorph = 1 := by
     ext x
-    simp [carrierHomeomorph_refl]
+    simp
   apply Subtype.ext
   simp [h]
 
@@ -327,9 +329,15 @@ theorem mappingClass_trans (k k' : OrientedPairHomeomorph S S) :
     (k.trans k').mappingClass = k'.mappingClass * k.mappingClass := by
   have h : (k.trans k').carrierHomeomorph = k'.carrierHomeomorph * k.carrierHomeomorph := by
     ext x
-    simp [carrierHomeomorph_trans]
+    simp
   apply Subtype.ext
   simp [h]
+
+/-- The mapping class of the inverse is the inverse of the mapping class. -/
+@[simp]
+theorem mappingClass_symm (k : OrientedPairHomeomorph S S) :
+    k.symm.mappingClass = k.mappingClass⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← mappingClass_trans, self_trans_symm, mappingClass_refl])
 
 /-- **A self-homeomorphism of pairs induces an inner automorphism**: the model change along
 `k : (X, P) → (X, P)` is conjugation by the mapping class of `k`. -/
