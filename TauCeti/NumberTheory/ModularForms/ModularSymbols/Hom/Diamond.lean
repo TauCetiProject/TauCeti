@@ -335,11 +335,8 @@ theorem coe_diamondSymb_neg_one (φ : symb (ρ.comp (Subgroup.inclusion (Gamma1_
     (diamondSymb ρ (-1) φ : degreeZero ℤ →+ V) =
       (ρ (Gamma0.negOne N)).toAddMonoidHom.comp (φ : degreeZero ℤ →+ V) := by
   ext D
-  -- `-1` acts trivially on the cusps, hence on `Δ₀`.
-  have hD : degreeZeroRep ℤ (Gamma0.negOne N : SL(2, ℤ)) D = D := Subtype.ext <| by
-    simp [Gamma0.coe_negOne, ofMulAction_def]
-  rw [coe_diamondSymb_apply ρ (Gamma0.negOne N)
-    Gamma0Map_toHomUnits_negOne, Gamma0.negOne_inv, hD]
+  rw [coe_diamondSymb_apply ρ (Gamma0.negOne N) Gamma0Map_toHomUnits_negOne, Gamma0.negOne_inv,
+    Gamma0.coe_negOne, degreeZeroRep_neg_one]
   simp
 
 /-- **The diamond operators on boundary symbols.** For a representation `ρ` of `Γ₀(N)` on `V`,
@@ -382,10 +379,8 @@ theorem coe_diamondBSymb_neg_one
     (ψ : bsymb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
     (diamondBSymb ρ (-1) ψ : OnePoint ℚ → V) = ρ (Gamma0.negOne N) ∘ (ψ : OnePoint ℚ → V) := by
   ext c
-  have hc : mapGL ℚ (Gamma0.negOne N : SL(2, ℤ)) • c = c := by
-    simp [Gamma0.coe_negOne]
-  rw [coe_diamondBSymb_apply ρ (Gamma0.negOne N)
-    Gamma0Map_toHomUnits_negOne, Gamma0.negOne_inv, hc]
+  rw [coe_diamondBSymb_apply ρ (Gamma0.negOne N) Gamma0Map_toHomUnits_negOne, Gamma0.negOne_inv,
+    Gamma0.coe_negOne, mapGL_neg_one_smul]
   rfl
 
 end Diamond
