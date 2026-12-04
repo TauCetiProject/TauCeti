@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
-public import TauCeti.Examples.AlgebraicTopology.Singular.Cubical.IntervalSumCircle
-import TauCeti.Topology.Circle.AddCircle
+public import TauCeti.Examples.AlgebraicTopology.Singular.Cubical.Interval
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Circle
+import TauCeti.Topology.UnitInterval
 
 /-!
 # The fundamental chain of the square

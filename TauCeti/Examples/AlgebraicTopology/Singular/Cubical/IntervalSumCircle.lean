@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Circle
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Sum
+public import TauCeti.Examples.AlgebraicTopology.Singular.Cubical.Interval
 
 /-!
 # The fundamental chain of `[0, 1] ⊔ S¹`
@@ -50,26 +51,8 @@ open CategoryTheory Limits Set Topology TopPair HomologicalComplex unitInterval
 
 namespace TauCeti.Examples
 
-/-- The inclusion of the interior `(0, 1)` of the interval in `[0, 1]`. -/
-abbrev intervalInterior : Ioo (0 : I) 1 → I := Subtype.val
-
 /-- The space `[0, 1] ⊔ S¹`, with `S¹ = ℝ / ℤ`. -/
 abbrev intervalSumCircle : TopCat := TopCat.of (I ⊕ AddCircle (1 : ℝ))
-
-/-- The `1`-cube `y ↦ y 0` of the interval. -/
-abbrev intervalCube : SingularCube I 1 := (Homeomorph.funUnique (Fin 1) I).toContinuousMap
-
-/-- The `1`-cube `y ↦ y 0` of the interval sends the boundary of the cube to the endpoints `{0, 1}`,
-the complement of `(0, 1)`. -/
-theorem mapsTo_intervalCube_cubeBoundary :
-    MapsTo intervalCube (Cube.boundary (Fin 1))
-      (range (ofSubset (X := TopCat.of I) (range intervalInterior)ᶜ).map) := by
-  rintro y ⟨i, hi⟩
-  refine ⟨⟨y 0, fun ⟨s, hs⟩ ↦ ?_⟩, rfl⟩
-  obtain rfl : i = 0 := Subsingleton.elim _ _
-  rcases hi with hi | hi
-  · exact (s.prop.1.trans_eq (hs.trans hi)).false
-  · exact (s.prop.2.trans_eq (hs.trans hi).symm).false
 
 /-- The fundamental chain of `[0, 1] ⊔ S¹`: the image of the interval plus the image of the
 circuit of the circle. -/

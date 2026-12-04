@@ -28,12 +28,13 @@ product of chains representing `μ₁` and `μ₂`
 (`TauCeti.isCubicalRepresentative_prodPairMap_crossProduct`). So the cross product `a × b` of
 fundamental chains relative to the boundary is a fundamental chain of the product relative to its
 boundary, on the nose, and its boundary is given by the Leibniz rule
-`∂(a × b) = ∂a × b + (-1) ^ p • a × ∂b` (`TauCeti.NormalizedCubicalChain.boundary_crossProduct`):
-the signed sum of the cross products of the fundamental chains of the faces `∂X₁ × X₂` and
-`X₁ × ∂X₂`. This is how the fundamental chains of products of compactified trajectory spaces are
-written as cross products. For instance, the identity square of `[0, 1] × [0, 1]` is the cross
-product of two copies of the interval, so it is a fundamental chain of the square relative to its
-boundary, and its boundary is the signed sum of its four edges.
+`∂(a × b) = ∂a × b + (-1) ^ p • a × ∂b` (`TauCeti.NormalizedCubicalChain.boundary_crossProduct`).
+That `∂a` and `∂b` are in turn fundamental chains of the faces `∂X₁` and `∂X₂` is the intended
+reading for manifolds with corners, but it is not proved here. This is how the fundamental
+chains of products of compactified trajectory spaces are written as cross products. For instance,
+the identity square of `[0, 1] × [0, 1]` is the cross product of two copies of the interval, so it
+is a fundamental chain of the square relative to its boundary, and its boundary is the signed sum
+of its four edges.
 
 ## Main definitions
 
@@ -153,7 +154,7 @@ theorem span_localHomologyRestriction_prodPairMap_eq_top [T1Space X₁] [T1Space
     mapsTo_prodSubspace_compl_range_prodMap _ h (Category.comp_id _)]
   exact hgen
 
-/-- **The fundamental chains of a product are the cross products of those of its factors.** If
+/-- **The cross product of representing chains represents the cross product class.** If
 `a` represents `μ₁` in `Hₚ(X₁, X₁ ∖ j₁(N₁); k)` and `b` represents `μ₂` in
 `H_q(X₂, X₂ ∖ j₂(N₂); k)`, then the cross product `a × b` represents the image of the cross product
 of `μ₁` and `μ₂` in `Hₚ₊_q(X₁ × X₂, X₁ × X₂ ∖ j₁(N₁) × j₂(N₂); k)`. -/
