@@ -12,41 +12,53 @@ import Mathlib.Algebra.Ring.GeomSum
 /-!
 # Powers of congruent elements
 
-If `a ≡ b` modulo `p` in a ring and `a` and `b` commute, then `a ^ p ^ k ≡ b ^ p ^ k` modulo
-`p ^ (k + 1)` (`Commute.dvd_sub_pow_of_dvd_sub`), generalising Mathlib's `dvd_sub_pow_of_dvd_sub`
-from commutative rings to commuting elements of an arbitrary ring. Over a commutative ring,
-raising to any exponent `m` divisible by `p ^ k` improves the congruence to `a ^ m ≡ b ^ m`
-modulo `p ^ (k + 1)` (`TauCeti.dvd_sub_pow_of_dvd_sub_of_pow_dvd`), since `a ^ c - b ^ c` is
-again divisible by `p` for every `c`. This is the congruence behind Dwork's lemma on ghost
-components of Witt vectors.
+If `n` divides `x - y` in an arbitrary ring, then `n` divides the geometric sum
+`∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)` (`TauCeti.dvd_geom_sum₂_self`), generalising
+Mathlib's `dvd_geom_sum₂_self` beyond commutative rings. If `a ≡ b` modulo `p` in a ring and `a`
+and `b` commute, then `a ^ p ^ k ≡ b ^ p ^ k` modulo `p ^ (k + 1)`
+(`Commute.dvd_sub_pow_of_dvd_sub`), generalising Mathlib's `dvd_sub_pow_of_dvd_sub` from
+commutative rings to commuting elements of an arbitrary ring. Over a commutative ring, raising to
+any exponent `m` divisible by `p ^ k` improves the congruence to `a ^ m ≡ b ^ m` modulo
+`p ^ (k + 1)` (`TauCeti.dvd_sub_pow_of_dvd_sub_of_pow_dvd`), since `a ^ c - b ^ c` is again
+divisible by `p` for every `c`. This is the congruence behind Dwork's lemma on ghost components of
+Witt vectors.
 -/
 
 public section
 
+/-- If `n` divides `x - y` in a ring, then `n` divides
+`∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i)`. -/
+theorem TauCeti.dvd_geom_sum₂_self {R : Type*} [Ring R] {n : ℕ} {x y : R} (hxy : (n : R) ∣ x - y) :
+    (n : R) ∣ ∑ i ∈ Finset.range n, x ^ i * y ^ (n - 1 - i) := by
+  have hpow (i : ℕ) : (n : R) ∣ x ^ i - y ^ i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      obtain ⟨c, hc⟩ := hxy
+      have hleft : (n : R) ∣ x ^ i * (x - y) :=
+        ⟨x ^ i * c, by rw [hc, ← mul_assoc, (Nat.cast_commute n _).symm.eq, mul_assoc]⟩
+      rw [pow_succ, pow_succ, ← sub_add_sub_cancel _ (x ^ i * y), ← mul_sub, ← sub_mul]
+      exact dvd_add hleft (ih.mul_right y)
+  have hdiff : (n : R) ∣ ∑ i ∈ Finset.range n, (x ^ i * y ^ (n - 1 - i) - y ^ (n - 1)) := by
+    refine Finset.dvd_sum fun i hi ↦ ?_
+    have hsub : x ^ i * y ^ (n - 1 - i) - y ^ (n - 1) = (x ^ i - y ^ i) * y ^ (n - 1 - i) := by
+      rw [sub_mul, ← pow_add, Nat.add_sub_of_le (Nat.le_sub_one_of_lt (Finset.mem_range.1 hi))]
+    rw [hsub]
+    exact (hpow i).mul_right _
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hdiff
+  exact (dvd_sub_left (dvd_mul_right _ _)).1 hdiff
+
 /-- If `a` and `b` commute in a ring and `p` divides `a - b`, then `p ^ (k + 1)` divides
-`a ^ p ^ k - b ^ p ^ k`. This generalises Mathlib's `dvd_sub_pow_of_dvd_sub` from commutative
-rings to commuting elements of an arbitrary ring. -/
+`a ^ p ^ k - b ^ p ^ k`. -/
 theorem Commute.dvd_sub_pow_of_dvd_sub {R : Type*} [Ring R] {p : ℕ} {a b : R}
     (hab : Commute a b) (h : (p : R) ∣ a - b) (k : ℕ) :
     (p : R) ^ (k + 1) ∣ a ^ p ^ k - b ^ p ^ k := by
   induction k with
   | zero => simpa using h
   | succ k ih =>
-    set x := a ^ p ^ k
-    set y := b ^ p ^ k
-    have hcomm : Commute x y := hab.pow_pow _ _
-    have hsum : (p : R) ∣ ∑ i ∈ Finset.range p, x ^ i * y ^ (p - 1 - i) := by
-      have hdiff : (p : R) ∣ ∑ i ∈ Finset.range p, (x ^ i * y ^ (p - 1 - i) - y ^ (p - 1)) := by
-        refine Finset.dvd_sum fun i hi ↦ ?_
-        have hsub : x ^ i * y ^ (p - 1 - i) - y ^ (p - 1) =
-            (x ^ i - y ^ i) * y ^ (p - 1 - i) := by
-          rw [sub_mul, ← pow_add, Nat.add_sub_of_le (Nat.le_sub_one_of_lt (Finset.mem_range.1 hi))]
-        rw [hsub]
-        exact (((dvd_pow_self (p : R) k.succ_ne_zero).trans ih).trans
-          (hcomm.sub_dvd_pow_sub_pow i)).mul_right _
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hdiff
-      exact (dvd_sub_left (dvd_mul_right _ _)).1 hdiff
-    obtain ⟨u, hu⟩ := hsum
+    have hcomm : Commute (a ^ p ^ k) (b ^ p ^ k) := hab.pow_pow _ _
+    obtain ⟨u, hu⟩ :=
+      TauCeti.dvd_geom_sum₂_self ((dvd_pow_self (p : R) k.succ_ne_zero).trans ih)
     obtain ⟨v, hv⟩ := ih
     refine ⟨u * v, ?_⟩
     rw [pow_succ p k, pow_mul, pow_mul, ← hcomm.geom_sum₂_mul, hu, hv, pow_succ' (p : R) (k + 1)]

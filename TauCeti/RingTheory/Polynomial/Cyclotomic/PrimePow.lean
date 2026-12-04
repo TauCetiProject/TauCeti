@@ -205,9 +205,10 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
     exact hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
   have heval : ((cyclotomic (p ^ (n + 1)) R).comp (X + 1)).eval t =
       ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) := by
-    simpa [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp, map_cyclotomic] using
-      (congrArg (aeval t) (cyclotomic_prime_pow_comp_X_add_one_eq_sum (R := ℤ) p n)).trans
-        (by simp)
+    have h := congrArg (aeval t) (cyclotomic_prime_pow_comp_X_add_one_eq_sum (R := ℤ) p n)
+    simp only [map_sum, map_pow, map_add, map_one, aeval_X] at h
+    simpa only [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp, map_cyclotomic,
+      Polynomial.map_add, map_X, Polynomial.map_one] using h
   rw [heval, show ∑ i ∈ range p, (1 + t) ^ (i * p ^ n) - (p : R) =
       ∑ i ∈ range p, (((1 + t) ^ p ^ n) ^ i - 1) by simp [sum_sub_distrib, ← pow_mul, mul_comm]]
   exact dvd_sum fun i _ ↦ hn.trans (sub_one_dvd_pow_sub_one _ i)
