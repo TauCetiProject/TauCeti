@@ -20,7 +20,8 @@ the integers `n ∈ [a, a + N]` with `‖f(n)‖ < δ`. This file bounds it when
 constant `λ > 0`.
 
 * `TauCeti.nearIntegerCount_le_div_add_sum_nearIntegerCount` is Huxley's reduction: for real
-  `A > 0`, `R(f, a, N, δ) ≤ N / A + ∑_{1 ≤ h ≤ A} R(Δ_h f, a, N - h, 2δ) + 1`, where
+  `A > 0` and `N ≥ -A`,
+  `R(f, a, N, δ) ≤ N / A + ∑_{1 ≤ h ≤ A} R(Δ_h f, a, N - h, 2δ) + 1`, where
   `Δ_h f(x) = f(x + h) - f(x)`. Among the counted integers, those followed by another counted
   integer at distance `h ≤ A` are counted by `R(Δ_h f, a, N - h, 2δ)`, and the others are more
   than `A` apart.
