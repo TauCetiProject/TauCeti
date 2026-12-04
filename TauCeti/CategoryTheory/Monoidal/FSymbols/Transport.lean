@@ -44,9 +44,10 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
-  `TauCeti.FSymbols.map_id`, `TauCeti.FSymbols.map_map`, and the corresponding statements for
-  R-symbols. The laws `TauCeti.RSymbols.map_id` and `TauCeti.RSymbols.map_map` transport along the
-  corresponding F-symbol equalities using `TauCeti.RSymbols.cast_eq_of_R_eq`.
+  `TauCeti.FSymbols.map_id` and `TauCeti.FSymbols.map_map`. The corresponding laws
+  `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
+  and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
+  F-symbol equalities.
 * `TauCeti.FSymbols.map_reindex` and `TauCeti.RSymbols.map_reindex`: relabeling commutes with
   base change.
 * `TauCeti.FSymbols.map_ofMul` and `TauCeti.FSymbols.reindex_ofMul`: the trivial F-symbols of a
@@ -522,6 +523,19 @@ theorem reindex_reindex_R (σ : N.Equiv N') (τ : N'.Equiv N'') (Q : RSymbols P)
   ext a b c i j
   rfl
 
+/-- Relabeling R-symbols along the identity preserves them after transport along
+`FSymbols.reindex_refl`. -/
+theorem reindex_refl (Q : RSymbols P) :
+    cast (congrArg RSymbols P.reindex_refl) (Q.reindex (FusionRules.Equiv.refl N)) = Q := by
+  exact (Q.reindex (FusionRules.Equiv.refl N)).cast_eq_of_R_eq P.reindex_refl Q.reindex_refl_R
+
+/-- Two successive relabelings of R-symbols agree with relabeling along the composite after
+transport along `FSymbols.reindex_reindex`. -/
+theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (Q : RSymbols P) :
+    cast (congrArg RSymbols (P.reindex_reindex σ τ)) ((Q.reindex σ).reindex τ) =
+      Q.reindex (σ.trans τ) := by
+  exact ((Q.reindex σ).reindex τ).cast_eq_of_R_eq (P.reindex_reindex σ τ) (reindex_reindex_R σ τ Q)
+
 /-- Relabeling R-symbols along `σ` and then along `σ⁻¹` does not change the R-matrices. -/
 @[simp high]
 theorem reindex_symm_reindex_R (σ : N.Equiv N') (Q : RSymbols P) :
@@ -570,12 +584,6 @@ theorem map_reindex_R (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
     ((Q.reindex σ).map f).R = ((Q.map f).reindex σ).R := by
   ext
   simp
-
-/-- Over equal F-symbols, equality of the `R` matrices implies equality after transport. -/
-theorem cast_eq_of_R_eq (Q : RSymbols P) {P' : FSymbols K N} {Q' : RSymbols P'}
-    (h : P = P') (hR : Q.R = Q'.R) : cast (congrArg RSymbols h) Q = Q' := by
-  subst P'
-  exact RSymbols.ext hR
 
 /-- Base change along `RingHom.id` preserves the full R-symbol structure. -/
 theorem map_id (Q : RSymbols P) : cast (congrArg RSymbols P.map_id) (Q.map (RingHom.id K)) = Q := by
