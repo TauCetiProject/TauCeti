@@ -1285,8 +1285,8 @@ theorem exists_isInvertible_and_norm_inverse_le_of_principal {a : ClassicalSymbo
   obtain ⟨C₁, hC₁⟩ := a.exists_norm_toSymbol_sub_principal_le hK
   refine ⟨max 2 (2 * C₀ * C₁), 2 * C₀, fun x hx ξ hξΓ hξ ↦ ?_⟩
   have h2 : 2 ≤ ‖ξ‖ := (le_max_left _ _).trans hξ
-  exact Symbol.isInvertible_and_norm_inverse_le_of_norm_sub_le (h x hx ξ hξΓ h2).1 (by positivity)
-    (le_max_right _ _) hξ (h x hx ξ hξΓ h2).2 (hC₁ x hx ξ h2)
+  exact (h x hx ξ hξΓ h2).1.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight
+    (by positivity) (le_max_right _ _) hξ (h x hx ξ hξΓ h2).2 (hC₁ x hx ξ h2)
 
 /-- **Invertibility of an elliptic symbol at large frequencies.** On every compact set `K` of
 positions, the full symbol `a(x, ξ)` of an elliptic classical symbol of order `m` is invertible at
@@ -1345,8 +1345,8 @@ theorem isInvertible_coefficient_principal_of_eventually {a : ClassicalSymbol n 
   have hd := hC₁ x rfl (t • ξ) ((le_max_left _ _).trans hT)
   rw [← norm_neg, neg_sub, a.principal.homogeneous x ξ _ ht] at hd
   exact (ContinuousLinearMap.isInvertible_smul_iff_of_isScalarTower (by positivity)).1
-    (Symbol.isInvertible_and_norm_inverse_le_of_norm_sub_le hB (by positivity) (le_max_right _ _) hT
-      hM hd).1
+    (hB.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight (by positivity)
+      (le_max_right _ _) hT hM hd).1
 
 end Elliptic
 

@@ -18,6 +18,7 @@ import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
 # Differential operators as classical pseudodifferential operators
@@ -342,7 +343,8 @@ private theorem exists_isUniform_coefficient_eq_prod_smul_id {k : ℕ}
       Pi.smul_apply, Symbol.coefficient_ofInner, hQc, ContinuousLinearMap.smul_comp,
       ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, Fin.prod_univ_succ]
     rw [smul_smul, smul_smul]
-    ring_nf
+    congr 1
+    ring
 
 /-- **Coefficients with bounded derivatives give uniform symbols.** If every coordinate
 derivative of each coefficient `bᵢ` is bounded on `ℝⁿ`, the classical symbol of
@@ -372,39 +374,6 @@ theorem isUniform_toSymbol_ofDifferentialSymbol
   rw [hsum]
   exact Symbol.IsUniform.sum hS
 
-/-- On frequencies of norm at least `1`, the weight `|ξ|^(-m)` is at most `2^(m/2) ⟨ξ⟩^(-m)`. -/
-private theorem inv_norm_pow_le_rpow_weight {ξ : CoordinateSpace n} (hξ : 1 ≤ ‖ξ‖) :
-    (‖ξ‖ ^ m)⁻¹ ≤ 2 ^ ((m : ℝ) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by
-  have h : (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) ≤ 2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m :=
-    calc (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) ≤ (2 * ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2) :=
-          Real.rpow_le_rpow (by positivity) (by nlinarith) (by positivity)
-      _ = 2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m := by
-          rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_natCast ‖ξ‖ 2,
-            ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast ‖ξ‖ m]
-          congr 2
-          push_cast
-          ring
-  rw [neg_div, Real.rpow_neg (by positivity), ← div_eq_mul_inv,
-    le_div_iff₀ (Real.rpow_pos_of_pos (by positivity) _)]
-  calc (‖ξ‖ ^ m)⁻¹ * (1 + ‖ξ‖ ^ 2) ^ ((m : ℝ) / 2)
-      ≤ (‖ξ‖ ^ m)⁻¹ * (2 ^ ((m : ℝ) / 2) * ‖ξ‖ ^ m) := by gcongr
-    _ = 2 ^ ((m : ℝ) / 2) := by field_simp
-
-/-- A power `‖ξ‖ ^ j` with `j < m` is at most the weight `⟨ξ⟩^(m - 1)`. -/
-private theorem norm_pow_le_rpow_weight_sub_one {j : ℕ} (hj : j < m) (ξ : CoordinateSpace n) :
-    ‖ξ‖ ^ j ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by
-  calc ‖ξ‖ ^ j = (‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) := by
-        rw [← Real.rpow_natCast ‖ξ‖ 2, ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast]
-        congr 1
-        push_cast
-        ring
-    _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) :=
-        Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
-    _ ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) :=
-        rpow_weight_le_rpow_weight ξ (by
-          have : (j : ℝ) + 1 ≤ m := mod_cast hj
-          linarith)
-
 /-- **The inverse of a homogeneous top-order part.** If the top-order part
 `σ(x, ξ) = ∑_{k i = m} (∏ⱼ i ⟪ξ, vᵢⱼ⟫) bᵢ(x)` of a differential operator of order `m` is
 invertible at the unit frequencies with `‖σ(x, ξ)⁻¹‖ ≤ C₀`, then by homogeneity it is invertible at
@@ -432,7 +401,10 @@ private theorem isInvertible_and_norm_inverse_differentialSymbol_le (x : Coordin
   have hC₀0 : 0 ≤ C₀ := (norm_nonneg _).trans hle
   calc (‖ξ‖ ^ m)⁻¹ * ‖(σ (x, ‖ξ‖⁻¹ • ξ)).inverse‖ ≤ (‖ξ‖ ^ m)⁻¹ * C₀ := by gcongr
     _ ≤ 2 ^ ((m : ℝ) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) * C₀ :=
-        mul_le_mul_of_nonneg_right (inv_norm_pow_le_rpow_weight m hξ) hC₀0
+        mul_le_mul_of_nonneg_right (by
+          simpa [abs_norm, abs_neg, neg_div, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast]
+            using Real.abs_rpow_le_two_rpow_mul_one_add_sq_rpow (t := ‖ξ‖) (by rwa [abs_norm])
+              (-(m : ℝ))) hC₀0
     _ = 2 ^ ((m : ℝ) / 2) * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by ring
 
 /-- **Uniformly elliptic differential operators.** Suppose that the top-order part
@@ -469,7 +441,13 @@ theorem exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol [CompleteS
     calc ‖ξ‖ ^ k i * (∏ j, ‖v i j‖) * ‖b i x‖
         ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) * (∏ j, ‖v i j‖) * B i := by
           gcongr
-          · exact norm_pow_le_rpow_weight_sub_one m hlt ξ
+          · have hkm : (k i : ℝ) ≤ m - 1 := by
+              have : (k i : ℝ) + 1 ≤ m := mod_cast hlt
+              linarith
+            calc ‖ξ‖ ^ k i = |‖ξ‖| ^ (k i : ℝ) := by rw [abs_norm, Real.rpow_natCast]
+              _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k i : ℝ) / 2) :=
+                  Real.abs_rpow_le_one_add_sq_rpow _ (Nat.cast_nonneg _)
+              _ ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := rpow_weight_le_rpow_weight ξ hkm
           · exact hB i his hlt x
       _ = (∏ j, ‖v i j‖) * B i * (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by ring
   -- Far enough out, the lower-order summands are a small perturbation of the top-order part.
@@ -477,7 +455,7 @@ theorem exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol [CompleteS
     ⟨2 * (2 ^ ((m : ℝ) / 2) * C₀), fun x ξ hξ ↦ ?_⟩⟩
   have h1 : 1 ≤ ‖ξ‖ := (le_max_left _ _).trans hξ
   rw [coefficient_toSymbol_ofDifferentialSymbol]
-  exact Symbol.isInvertible_and_norm_inverse_le_of_norm_sub_le (hprin x ξ h1).1
+  exact (hprin x ξ h1).1.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight
     (lt_max_of_lt_left one_pos) (le_max_right _ _) hξ (hprin x ξ h1).2 (hrem x ξ)
 
 section Sobolev
