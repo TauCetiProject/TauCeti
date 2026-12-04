@@ -52,7 +52,8 @@ roots, and there are at most `q - 1` roots.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
 * `TauCeti.WittVector.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
-  compatible on `ℤ_p` with `ι : K →+* L` (for algebraically closed `K`) takes values in `ι.range`.
+  such that `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K` (with `K`
+  algebraically closed and `ι : K →+* L`) takes values in `ι.range`.
 * `RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller`: for a finite field `k` and a ring
   homomorphism `φ` from `𝕎 k` to a domain, `y ^ (#k - 1) = 1` if and only if `y` is `φ [x]` for a
   unit `x` of `k`.
@@ -131,7 +132,7 @@ end Rank
 
 /-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
 `χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
-and `ι` and `χ` agree on `ℤ_p`. -/
+and `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K`. -/
 theorem exists_lift_of_comp_padicIntHom {k K L : Type*} [CommRing k] [Finite k] [CharP k p]
     [PerfectRing k p] [Field K] [IsAlgClosed K] [CommRing L] [IsDomain L] (ι : K →+* L)
     (χ : 𝕎 k →+* L) (ψ : ℤ_[p] →+* K) (hψ : ι.comp ψ = χ.comp (padicIntHom p k)) (c : 𝕎 k) :
