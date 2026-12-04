@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 public import TauCeti.Analysis.Distribution.TemperedDistribution.PlaneWave
 
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+
 /-!
 # Checks for the Littlewood–Paley reconstruction with enlarged cutoffs
 
@@ -271,15 +273,6 @@ theorem littlewoodPaleyBlock_one_fourierInv_delta :
   rw [littlewoodPaleyBlock_fourierInv_delta, inhomogeneousLittlewoodPaley_three]
   simp
 
-/-- A convergent series of scalars `aₖ → s` gives the series `aₖ u → s u` of multiples of a fixed
-tempered distribution `u`: the map `a ↦ a u` is continuous, since it is continuous on each test
-function. -/
-private theorem hasSum_smul_const {a : ℕ → ℂ} {s : ℂ} (ha : HasSum a s) (u : 𝓢'(ℝ, ℂ)) :
-    HasSum (fun k ↦ a k • u) (s • u) :=
-  ha.map (LinearMap.toSpanSingleton ℂ _ u) <|
-    PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦
-      continuous_id.smul (continuous_const (y := u f))
-
 /-- **The reconstruction recovers `Δ₁ u`.** For the plane wave `u = 𝓕⁻ δ₃`, the series
 `∑ₖ Δ₁ Θₖ Δₖ u` of the analysis/synthesis identity with `T = Id` has sum `Δ₁ u = c u`: its terms
 are `ψ₁(3) θₖ(3) ψₖ(3) u`, and only `k = 1, 2` contribute `c (c + (1 - c)) u = c u`. -/
@@ -290,9 +283,9 @@ theorem hasSum_littlewoodPaleyBlock_enlargedBlock_littlewoodPaleyBlock :
   -- The terms are `(ψₖ(3) ψ₁(3)) u`, and the pieces `ψₖ(3)` sum to `1`.
   simp_rw [enlargedBlock_littlewoodPaleyBlock, littlewoodPaleyBlock_fourierInv_delta, map_smul,
     littlewoodPaleyBlock_fourierInv_delta, smul_smul, ← Complex.ofReal_mul]
-  have h := hasSum_smul_const (Complex.hasSum_ofReal.2
+  have h := (Complex.hasSum_ofReal.2
     ((bump.hasSum_inhomogeneousLittlewoodPaley 3).mul_right
-      (bump.inhomogeneousLittlewoodPaley 1 3))) (𝓕⁻ (delta (3 : ℝ)))
+      (bump.inhomogeneousLittlewoodPaley 1 3))).smul_const (𝓕⁻ (delta (3 : ℝ)))
   rwa [one_mul] at h
 
 /-- **Omitting `Δₖ u`.** For the plane wave `u = 𝓕⁻ δ₃`, the series `∑ₖ Δ₁ Θₖ u` has sum `2 c u`:
@@ -303,8 +296,7 @@ theorem hasSum_littlewoodPaleyBlock_enlargedBlock :
   -- The terms are `(θₖ(3) c) u`, and the enlarged cutoffs sum to `2` at `3`.
   simp_rw [enlargedBlock_fourierInv_delta, map_smul, littlewoodPaleyBlock_one_fourierInv_delta,
     smul_smul, ← Complex.ofReal_mul]
-  exact hasSum_smul_const
-    (Complex.hasSum_ofReal.2 (hasSum_enlargedCutoff_three.mul_right (bump (3 / 2))))
+  exact (Complex.hasSum_ofReal.2 (hasSum_enlargedCutoff_three.mul_right (bump (3 / 2)))).smul_const
     (𝓕⁻ (delta (3 : ℝ)))
 
 /-- **Omitting `Δₖ u` gives the wrong block.** The sum `2 c u` of `∑ₖ Δ₁ Θₖ u` differs from
