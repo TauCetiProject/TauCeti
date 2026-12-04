@@ -24,7 +24,9 @@ The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ -
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
 `‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M` and `M * ‖d‖ < 1 - ‖w‖`
-(which forces `‖w‖ < 1`).
+(which forces `‖w‖ < 1`). Under the same smallness condition on `t`,
+`NormedRing.norm_inverse_add_sub_inverse_le` bounds the change in the inverse, giving the
+first-order estimate used in condition-number bounds for perturbed linear systems.
 An element `x` with `‖x y - 1‖ < 1` and `‖y x - 1‖ < 1` for some `y` is a unit
 (`NormedRing.isUnit_of_norm_mul_sub_one_lt`), and if `U V = 1` then `‖P Q - 1‖` is controlled by
 `‖P - U‖` and `‖Q - V‖` (`NormedRing.norm_mul_sub_one_le_of_mul_eq_one`).
@@ -83,6 +85,41 @@ theorem norm_inverse_add_le (u : Rˣ) {t : R}
     nlinarith
   · rw [Ring.inverse_non_unit _ hunit, norm_zero]
     exact div_nonneg (norm_nonneg _) hden.le
+
+/-- In a normed ring with summable geometric series, perturbing a unit `u` by `t` changes its
+inverse by at most `‖u⁻¹‖² * ‖t‖ / (1 - ‖u⁻¹‖ * ‖t‖)` if `‖u⁻¹‖ * ‖t‖ < 1`.
+See J. Demmel, Math 221 (Matrix Computations), Lecture 3, September 2, 2010
+(<https://people.eecs.berkeley.edu/~demmel/ma221_Fall10/Lectures/Lecture_03.html>) for the matrix
+case, with `A = u`, `E = -t`, and `Z = A⁻¹`. -/
+theorem norm_inverse_add_sub_inverse_le (u : Rˣ) {t : R}
+    (ht : ‖(↑u⁻¹ : R)‖ * ‖t‖ < 1) :
+    ‖Ring.inverse (↑u + t) - (↑u⁻¹ : R)‖ ≤
+      ‖(↑u⁻¹ : R)‖ ^ 2 * ‖t‖ / (1 - ‖(↑u⁻¹ : R)‖ * ‖t‖) := by
+  have hunit : IsUnit (↑u + t : R) := by
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · exact isUnit_of_subsingleton _
+    have ht_inv : ‖t‖ < ‖(↑u⁻¹ : R)‖⁻¹ := by
+      rwa [inv_eq_one_div, lt_div_iff₀ (Units.norm_pos u⁻¹), mul_comm]
+    simpa only [Units.val_add] using (u.add t ht_inv).isUnit
+  have hdiff : Ring.inverse (↑u + t) - (↑u⁻¹ : R) =
+      Ring.inverse (↑u + t) * (-t) * (↑u⁻¹ : R) := by
+    have hu : IsUnit (↑u + t : R) ↔ IsUnit (↑u : R) := iff_of_true hunit u.isUnit
+    simpa only [Ring.inverse_unit, sub_add_eq_sub_sub, sub_self, zero_sub] using
+      Ring.inverse_sub_inverse hu
+  calc
+    ‖Ring.inverse (↑u + t) - (↑u⁻¹ : R)‖ ≤
+        ‖Ring.inverse (↑u + t)‖ * ‖t‖ * ‖(↑u⁻¹ : R)‖ := by
+      rw [hdiff]
+      refine (norm_mul_le _ _).trans ?_
+      gcongr
+      exact (norm_mul_le _ _).trans_eq (by rw [norm_neg])
+    _ ≤ (‖(↑u⁻¹ : R)‖ / (1 - ‖(↑u⁻¹ : R)‖ * ‖t‖)) * ‖t‖ * ‖(↑u⁻¹ : R)‖ := by
+      gcongr
+      exact norm_inverse_add_le u ht
+    _ = _ := by
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div]
+      congr 1
+      ring
 
 /-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `M * ‖d‖ < 1 - ‖w‖`, gives a
 unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. The hypothesis forces `‖w‖ < 1`,
