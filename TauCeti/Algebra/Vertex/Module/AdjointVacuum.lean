@@ -40,7 +40,7 @@ open scoped VertexOperator
 namespace Hom
 
 /-- A morphism from the adjoint module reconstructs every value from its vacuum value. -/
-theorem apply_eq_neg_one_field_apply_vacuum (f : Hom A.adjointWeakModule B) (a : V) :
+theorem apply_eq_ncoeff_neg_one_field_apply_apply_vacuum (f : Hom A.adjointWeakModule B) (a : V) :
     f a = ((B.field a)[[-1]]) (f A.vacuum) := by
   simpa only [FormalVertexAxioms.adjointWeakModule_field,
     FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum] using
@@ -53,8 +53,8 @@ theorem vacuum_eval_injective :
   apply Hom.ext
   intro a
   have hv : f A.vacuum = g A.vacuum := h
-  rw [apply_eq_neg_one_field_apply_vacuum f a,
-    apply_eq_neg_one_field_apply_vacuum g a, hv]
+  rw [apply_eq_ncoeff_neg_one_field_apply_apply_vacuum f a,
+    apply_eq_ncoeff_neg_one_field_apply_apply_vacuum g a, hv]
 
 end Hom
 
