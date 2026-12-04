@@ -81,9 +81,11 @@ The scalar Cayley expression `1 + (z - conj z) / (r - z)` has unit norm for real
 When `z ≠ r`, it is the quotient `(r - conj z) / (r - z)` of a complex number's conjugate
 by itself; at `z = r`, Lean's totalized inverse gives value one.
 
-Two integers whose images in `ℂ` are at distance less than `1` are equal, and on any compact
-subset of `ℂ` avoiding the nonpositive integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a
-positive uniform lower bound (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
+Two integers whose images in `ℂ` are at distance less than `1` are equal
+(`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
+integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
+(`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
 `x + y * I` reflects both real coordinates (`Complex.neg_ofReal_add_mul_I`).
 
@@ -384,6 +386,12 @@ theorem eq_of_dist_intCast_lt_one {m n : ℤ} (h : dist (m : ℂ) (n : ℂ) < 1)
     rw [Complex.isometry_intCast.dist_eq]; exact Int.pairwise_one_le_dist hne
   linarith
 
+/-- The unit ball around an integer `n` contains no integer other than `n`. -/
+theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : ℂ) 1) (hne : z ≠ n)
+    (m : ℤ) : z ≠ m := by
+  rintro rfl
+  exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
+
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
 theorem two_mul_I_mul_im_conj_mul {ω₁ ω₂ : ℂ} :
@@ -430,6 +438,15 @@ end TauCeti
 namespace Complex
 
 open ComplexConjugate
+
+/-- A nonzero complex number divided by its conjugate has norm one. -/
+theorem norm_div_conj {z : ℂ} (hz : z ≠ 0) : ‖z / conj z‖ = 1 := by
+  rw [norm_div, norm_conj, div_self (norm_ne_zero_iff.mpr hz)]
+
+/-- The distance from `z / conj z` to `1` is twice the absolute imaginary part over `‖z‖`. -/
+theorem norm_one_sub_div_conj {z : ℂ} (hz : z ≠ 0) : ‖1 - z / conj z‖ = 2 * |z.im| / ‖z‖ := by
+  conv_lhs => rw [← div_self (by simpa using hz : conj z ≠ 0), ← sub_div]
+  rw [norm_div, ← dist_eq_norm, dist_conj_self, norm_conj]
 
 /-- The imaginary part of a quotient is the imaginary part of the conjugate product divided
 by the squared norm of the denominator. -/

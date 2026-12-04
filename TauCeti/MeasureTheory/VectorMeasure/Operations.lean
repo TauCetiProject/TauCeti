@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.VectorMeasure.Operations
 
 The evaluation lemma for `MeasureTheory.VectorMeasure.mapRangeL`, the vector measure obtained by
 applying a continuous linear map to the values of a vector measure, together with same-set
-idempotence of `MeasureTheory.VectorMeasure.restrict`. A vector measure all of whose values lie in
+idempotence of `MeasureTheory.VectorMeasure.restrict` and the fact that a restriction to a
+measurable set is pushed forward from the subtype. A vector measure all of whose values lie in
 a submodule is also a vector measure with values in that submodule
 (`MeasureTheory.VectorMeasure.codRestrict`); this is how a vector measure with separable range is
 regarded as a measure in a separable space.
@@ -21,6 +22,8 @@ regarded as a measure in a separable space.
 
 * `MeasureTheory.VectorMeasure.mapRangeL_apply`: `mapRangeL f v s = f (v s)`.
 * `MeasureTheory.VectorMeasure.restrict_idem`: `(v.restrict s).restrict s = v.restrict s`.
+* `MeasureTheory.VectorMeasure.exists_map_subtypeVal_eq_restrict`: for measurable `s`, the
+  restriction `v.restrict s` is the push-forward of a vector measure on the subtype `s`.
 * `MeasureTheory.VectorMeasure.codRestrict`: a vector measure with values in a submodule `p`,
   regarded as a `p`-valued vector measure, with the elimination lemma
   `MeasureTheory.VectorMeasure.mapRange_codRestrict` and
@@ -42,6 +45,27 @@ theorem restrict_idem (v : VectorMeasure α M) (s : Set α) :
   by_cases hs : MeasurableSet s
   · rw [restrict_restrict v hs hs, Set.inter_self]
   · simp [restrict_not_measurable, hs]
+
+/-- The restriction of a vector measure to a measurable set `s` is the push-forward along the
+inclusion of `s` of a vector measure on the subtype `s`. -/
+theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) {s : Set α}
+    (hs : MeasurableSet s) : ∃ ν : VectorMeasure s M, ν.map ((↑) : s → α) = v.restrict s := by
+  rcases isEmpty_or_nonempty s with hempty | ⟨⟨x₀⟩⟩
+  · refine ⟨0, ?_⟩
+    rw [map_zero, Set.isEmpty_coe_sort.1 hempty, restrict_empty]
+  -- Read `v.restrict s` on the subtype through a measurable map `g : α → s` that is the identity
+  -- on `s`.
+  classical
+  let g : α → s := fun x => if h : x ∈ s then ⟨x, h⟩ else x₀
+  have hg : Measurable g := Measurable.dite (f := id) measurable_id measurable_const hs
+  have hval : Measurable ((↑) : s → α) := measurable_subtypeVal
+  refine ⟨(v.restrict s).map g, ?_⟩
+  ext t ht
+  rw [map_apply _ hval ht, map_apply _ hg (hval ht), restrict_apply _ hs (hg (hval ht)),
+    restrict_apply _ hs ht]
+  congr 1
+  ext x
+  by_cases hx : x ∈ s <;> simp [g, hx]
 
 end
 

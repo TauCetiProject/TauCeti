@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Shifted
 
 /-!
@@ -63,7 +64,7 @@ product when `E` has them.
   in `H^s` from convergence of the Fourier coefficients under a summable domination.
 * `TauCeti.CircleSobolev.isCompactOperator_inclusion`: for `t < s` and finite-dimensional `E`,
   the inclusion `H^s → H^t` is compact (Rellich's theorem).
-* `TauCeti.CircleSobolev.exists_norm_inclusion_le`: for `r ≤ t < s`,
+* `TauCeti.CircleSobolev.exists_norm_inclusion_le`: for `t < s` and `r ≤ s`,
   `‖a‖_{H^t} ≤ ε ‖a‖_{H^s} + C_ε ‖a‖_{H^r}` for every `ε > 0` (Ehrling's inequality).
 * `TauCeti.CircleSobolev.tsum_norm_coeff_le`: for `s > 1/2`, the Fourier coefficients are
   absolutely summable, with `∑ₙ ‖a.coeff n‖ ≤ (∑ₙ (1 + |n|) ^ (-2 s)) ^ (1/2) ‖a‖`.
@@ -185,9 +186,17 @@ theorem weight_le_of_le_abs {s : ℝ} (hs : s ≤ 0) {N : ℕ} {n : ℤ} (hn : (
     weight s n ≤ (1 + N) ^ s :=
   Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hs
 
-/-- The weights `(1 + |n|) ^ r` are summable over `ℤ` for `r < -1`. -/
-theorem summable_weight {r : ℝ} (hr : r < -1) : Summable (weight r) :=
-  (summable_one_add_abs_int_rpow hr).congr fun n ↦ (weight_def r n).symm
+/-- The weights `(1 + |n|) ^ r` are summable over `ℤ` exactly when `r < -1`. -/
+@[simp]
+theorem summable_weight_iff {r : ℝ} : Summable (weight r) ↔ r < -1 := by
+  refine ⟨fun h ↦ ?_, fun hr ↦
+    (summable_one_add_abs_int_rpow hr).congr fun n ↦ (weight_def r n).symm⟩
+  -- Restricted to the nonnegative frequencies, the weights form the shifted `p`-series
+  -- `∑ₙ 1 / (n + 1) ^ (-r)`.
+  have hnat : Summable fun n : ℕ ↦ 1 / |(n : ℝ) + 1| ^ (-r) :=
+    (h.comp_injective Nat.cast_injective).congr fun n ↦ by
+      simp [weight_def, Real.rpow_neg, add_comm, abs_of_nonneg, add_nonneg]
+  linarith [(Real.summable_one_div_nat_add_rpow 1 (-r)).1 hnat]
 
 /-- Exponential decay beats every polynomial weight: `∑ₙ (1 + |n|) ^ r e^{-a |n|} < ∞` for
 `a > 0` and every real `r`. -/
@@ -352,8 +361,10 @@ theorem exists_coeff_eq_iff (c : ℤ → E) :
     (∃ a : CircleSobolev s E, a.coeff = c) ↔ Memℓp (fun n ↦ weight s n • c n) 2 :=
   ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.memℓp_weight_smul_coeff, fun h ↦ ⟨⟨c, h⟩, rfl⟩⟩
 
-/-- A sequence lies in `H^s` exactly when its weighted norms are square-summable. -/
-theorem memℓp_weight_smul_iff (c : ℤ → E) :
+/-- The weighted sequence `(1 + |n|) ^ s • c n` is square-summable exactly when the weighted norms
+are. For a complex normed space `F`, these are the coefficient sequences of the elements of
+`H^s`. -/
+theorem memℓp_weight_smul_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (c : ℤ → F) :
     Memℓp (fun n ↦ weight s n • c n) 2 ↔ Summable fun n ↦ (weight s n * ‖c n‖) ^ 2 := by
   rw [memℓp_gen_iff (by norm_num)]
   simp [norm_smul, abs_of_nonneg (weight_nonneg s _)]
@@ -409,8 +420,9 @@ theorem ofReal_norm_sq_eq_tsum (a : CircleSobolev s E) :
     (fun n ↦ by positivity [weight_nonneg (2 * s) n]) (hasSum_norm_sq a).summable]
 
 /-- A coefficientwise bound of weighted norms gives the corresponding bound on the norms, possibly
-between different orders. -/
-theorem norm_le_of_forall_le {a : CircleSobolev s E} {b : CircleSobolev t E} {C : ℝ}
+between different orders and coefficient spaces. -/
+theorem norm_le_of_forall_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {a : CircleSobolev s E} {b : CircleSobolev t F} {C : ℝ}
     (h : ∀ n, weight t n * ‖b.coeff n‖ ≤ C * (weight s n * ‖a.coeff n‖)) :
     ‖b‖ ≤ C * ‖a‖ := by
   rcases lt_or_ge C 0 with hC | hC
@@ -419,15 +431,12 @@ theorem norm_le_of_forall_le {a : CircleSobolev s E} {b : CircleSobolev t E} {C 
       have := (mul_nonneg (weight_nonneg t n) (norm_nonneg (b.coeff n))).trans (h n)
       nlinarith [mul_nonneg (weight_nonneg s n) (norm_nonneg (a.coeff n))]
     have hy (n : ℤ) : weight t n * ‖b.coeff n‖ = 0 :=
-      le_antisymm (by simpa [hx n] using h n)
-        (mul_nonneg (weight_nonneg t n) (norm_nonneg _))
-    have hzero {r : ℝ} {c : ℤ → E} {w : ℤ → ℝ} (hc : ∀ n, w n * ‖c n‖ = 0)
-        (hs : HasSum (fun n ↦ (w n * ‖c n‖) ^ 2) (r ^ 2)) : r = 0 := by
-      have h0 : HasSum (fun n ↦ (w n * ‖c n‖) ^ 2) 0 := by simp [hc]
-      exact pow_eq_zero_iff two_ne_zero |>.1 (hs.unique h0)
-    rw [hzero (w := weight s) (c := a.coeff) hx (hasSum_sq_weight_mul_norm_coeff a),
-      hzero (w := weight t) (c := b.coeff) hy (hasSum_sq_weight_mul_norm_coeff b)]
-    simp
+      le_antisymm (by simpa [hx n] using h n) (mul_nonneg (weight_nonneg t n) (norm_nonneg _))
+    have ha : ‖a‖ = 0 := (pow_eq_zero_iff two_ne_zero).1
+      ((hasSum_sq_weight_mul_norm_coeff a).unique (by simp [hx]))
+    have hb : ‖b‖ = 0 := (pow_eq_zero_iff two_ne_zero).1
+      ((hasSum_sq_weight_mul_norm_coeff b).unique (by simp [hy]))
+    simp [ha, hb]
   have hle : ‖b‖ ^ 2 ≤ (C * ‖a‖) ^ 2 := by
     rw [mul_pow]
     refine hasSum_le (fun n ↦ ?_) (hasSum_sq_weight_mul_norm_coeff b)
@@ -456,8 +465,10 @@ theorem opNorm_coeffCLM_le (n : ℤ) : ‖(coeffCLM n : CircleSobolev s E →L[�
   ContinuousLinearMap.opNorm_le_bound _ (weight_nonneg (-s) n) fun a ↦ norm_coeff_le a n
 
 /-- A sequence whose weighted norms of order `t` are bounded by a multiple of the weighted norms of
-order `s` of an element of `H^s` is the coefficient sequence of an element of `H^t`. -/
-theorem memℓp_of_forall_le {a : CircleSobolev s E} {c : ℤ → E} {C : ℝ}
+order `s` of an element of `H^s` has a square-summable weighted sequence of order `t`; for a
+complex normed space `F`, it is the coefficient sequence of an element of `H^t`. -/
+theorem memℓp_of_forall_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a : CircleSobolev s E} {c : ℤ → F} {C : ℝ}
     (h : ∀ n, weight t n * ‖c n‖ ≤ C * (weight s n * ‖a.coeff n‖)) :
     Memℓp (fun n ↦ weight t n • c n) 2 := by
   refine (a.memℓp_weight_smul_coeff.const_smul C).mono' fun n ↦ ?_
@@ -614,8 +625,8 @@ theorem hasSum_single (a : CircleSobolev s E) : HasSum (fun n ↦ single n (a.co
   · simp
 
 /-- Continuous linear maps out of `H^s` are determined by their values on the Fourier monomials. -/
-theorem continuousLinearMap_ext_single {F : Type*} [AddCommMonoid F] [Module ℂ F]
-    [TopologicalSpace F] [T2Space F] {f g : CircleSobolev s E →L[ℂ] F}
+theorem continuousLinearMap_ext_single {R F : Type*} [Semiring R] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace F] [T2Space F] {σ : ℂ →+* R} {f g : CircleSobolev s E →SL[σ] F}
     (h : ∀ n x, f (single n x) = g (single n x)) : f = g :=
   ContinuousLinearMap.ext fun a ↦
     ((hasSum_single a).mapL f).unique (by simpa only [h] using (hasSum_single a).mapL g)
@@ -837,18 +848,19 @@ theorem isCompactOperator_inclusion [FiniteDimensional ℂ E] (h : t < s) :
     · rw [ContinuousLinearMap.coe_comp]
       exact (isCompactOperator_of_locallyCompactSpace_dom (coeffCLM n)).clm_comp (single n)
 
-/-- **Ehrling's inequality** on the circle: for `r ≤ t < s`, the `H^t` norm is bounded by an
-arbitrarily small multiple of the `H^s` norm plus a multiple of the weaker `H^r` norm. -/
-theorem exists_norm_inclusion_le {r : ℝ} (hrt : r ≤ t) (hts : t < s) {ε : ℝ} (hε : 0 < ε) :
+/-- **Ehrling's inequality** on the circle: for `t < s` and `r ≤ s`, the `H^t` norm is bounded by
+an arbitrarily small multiple of the `H^s` norm plus a multiple of the `H^r` norm. The substantial
+case is `r ≤ t`, where the `H^r` norm is the weaker one. -/
+theorem exists_norm_inclusion_le {r : ℝ} (hrs : r ≤ s) (hts : t < s) {ε : ℝ} (hε : 0 < ε) :
     ∃ C, 0 ≤ C ∧ ∀ a : CircleSobolev s E,
-      ‖inclusion hts.le a‖ ≤ ε * ‖a‖ + C * ‖inclusion (hrt.trans hts.le) a‖ := by
+      ‖inclusion hts.le a‖ ≤ ε * ‖a‖ + C * ‖inclusion hrs a‖ := by
   -- High frequencies `|n| ≥ N` are controlled by `H^s`, the finitely many low ones by `H^r`.
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (1 + (N : ℝ)) ^ (t - s) ≤ ε := by
     have hlim : Tendsto (fun N : ℕ ↦ (1 + (N : ℝ)) ^ (t - s)) atTop (𝓝 0) := by
       simpa [Function.comp_def] using (tendsto_rpow_neg_atTop (sub_pos.2 hts)).comp
         (tendsto_atTop_add_const_left _ 1 tendsto_natCast_atTop_atTop)
     exact (hlim.eventually (ge_mem_nhds hε)).exists
-  set C := (1 + (N : ℝ)) ^ (t - r) with hC
+  set C := (1 + (N : ℝ)) ^ max (t - r) 0 with hC
   have hC0 : 0 ≤ C := by positivity
   refine ⟨C, hC0, fun a ↦ ?_⟩
   have hpt : ∀ n, (weight t n * ‖a.coeff n‖) ^ 2 ≤
@@ -867,20 +879,21 @@ theorem exists_norm_inclusion_le {r : ℝ} (hrt : r ≤ t) (hts : t < s) {ε : �
             pow_le_pow_left₀ (hw t) h 2
         _ ≤ _ := by rw [mul_pow]; exact le_add_of_nonneg_right (by positivity)
     · have h : weight t n * ‖a.coeff n‖ ≤ C * (weight r n * ‖a.coeff n‖) := by
-        rw [hsplit r, mul_assoc, weight_def, hC]
-        exact mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)) (hw r)
+        rw [hsplit r, mul_assoc]
+        refine mul_le_mul_of_nonneg_right ((weight_le_weight (le_max_left _ 0) n).trans ?_) (hw r)
+        rw [weight_def, hC]
+        exact Real.rpow_le_rpow (by positivity) (by linarith) (le_max_right _ _)
       calc (weight t n * ‖a.coeff n‖) ^ 2 ≤ (C * (weight r n * ‖a.coeff n‖)) ^ 2 :=
             pow_le_pow_left₀ (hw t) h 2
         _ ≤ _ := by rw [mul_pow]; exact le_add_of_nonneg_left (by positivity)
   have hsum := ((hasSum_sq_weight_mul_norm_coeff a).mul_left (ε ^ 2)).add
-    ((hasSum_sq_weight_mul_norm_coeff (inclusion (hrt.trans hts.le) a)).mul_left (C ^ 2))
+    ((hasSum_sq_weight_mul_norm_coeff (inclusion hrs a)).mul_left (C ^ 2))
   have hle := hasSum_le (fun n ↦ by simpa using hpt n)
     (hasSum_sq_weight_mul_norm_coeff (inclusion hts.le a)) hsum
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1
     (hle.trans ?_)
   nlinarith [mul_nonneg (mul_nonneg hε.le (norm_nonneg a)) (mul_nonneg hC0 (norm_nonneg
-    (inclusion (hrt.trans hts.le) a)))]
+    (inclusion hrs a)))]
 
 /-! ### Absolute convergence and continuity for `s > 1/2` -/
 
@@ -891,7 +904,7 @@ private theorem summable_norm_coeff_and_tsum_le (hs : 1 / 2 < s) (a : CircleSobo
     rw [Real.rpow_two, sq, ← weight_add]
     ring_nf
   have hf : Summable fun n ↦ weight (-s) n ^ (2 : ℝ) := by
-    simpa only [hsq] using summable_weight (r := -(2 * s)) (by linarith)
+    simpa only [hsq] using summable_weight_iff (r := -(2 * s)) |>.2 (by linarith)
   have hg := hasSum_sq_weight_mul_norm_coeff a
   simp only [← Real.rpow_two] at hg
   obtain ⟨h₁, h₂⟩ := Real.summable_and_inner_le_Lp_mul_Lq_tsum_of_nonneg

@@ -11,6 +11,7 @@ import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.Order.MinMax
 
 /-!
 # The number of orbits of a permutation
@@ -262,18 +263,8 @@ theorem _root_.Function.Involutive.orbitCount_eq_natCard_le [LinearOrder α] {f 
   have hr : Function.Surjective r := fun i ↦ ⟨i, Subtype.ext (min_eq_left i.property)⟩
   have hker (i j : α) : f.SameCycle i j ↔ r i = r j := by
     rw [hf.sameCycle_iff, Subtype.ext_iff]
-    constructor
-    · rintro (rfl | rfl)
-      · rfl
-      · simp only [r, hf j, min_comm]
-    · intro h
-      simp only [r] at h
-      rcases min_choice i (f i) with hi | hi <;>
-        rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
-      · exact Or.inl h
-      · exact Or.inr h
-      · exact Or.inr (by rw [← h, hf i])
-      · exact Or.inl (f.injective h)
+    simpa only [r, eq_comm (a := j), eq_comm (a := f j), eq_comm (a := min j (f j))]
+      using (hf.min_eq_min_iff (i := j) (j := i)).symm
   rw [orbitCount_def]
   exact Nat.card_congr ((Quotient.congrRight (r := SameCycle.setoid f) (r' := Setoid.ker r)
     hker).trans (Setoid.quotientKerEquivOfSurjective r hr))

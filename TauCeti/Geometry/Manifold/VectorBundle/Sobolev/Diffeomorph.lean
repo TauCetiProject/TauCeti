@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Map
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Complex
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -28,7 +29,9 @@ hence an isomorphism of Banach spaces with inverse the pullback along `φ⁻¹`
 (`TauCeti.SobolevSection.compDiffeomorphEquiv`). An involutive diffeomorphism, such as the deck
 translation of a double cover of a torus `ℂ ⧸ Λ'`, gives a continuous involution of the Sobolev
 space (`TauCeti.SobolevSection.compDiffeomorphL_comp_self`). In this way the deck group of a
-covering surface acts on its Sobolev spaces of functions.
+covering surface acts on its Sobolev spaces of functions. For the trivial bundles with a complex
+fibre `F` over manifolds modelled on `ℂ`, the pullback along any diffeomorphism is complex linear
+(`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`).
 
 ## Construction
 
@@ -60,6 +63,8 @@ Sobolev functions pull back continuously (`TauCeti.Wkp.compL`). Together with th
   functoriality.
 * `TauCeti.SobolevSection.compDiffeomorphL_comp_self`: the pullback along an involution is an
   involution.
+* `TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`: the pullback commutes with
+  multiplication by `i`.
 * `TauCeti.SobolevSection.compDiffeomorphL_refl_eq_changeAtlas`,
   `TauCeti.SobolevSection.changeAtlas_comp_compDiffeomorphL`,
   `TauCeti.SobolevSection.compDiffeomorphL_comp_changeAtlas`: compatibility with changes of atlas.
@@ -97,6 +102,20 @@ variable [InnerProductSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold �
   (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
 
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] in
+/-- The closure of the image of chart `i` of `A` lies in the domain of the coordinate expression
+of `φ` from chart `i` of `A` to chart `i` of its image atlas. -/
+theorem closure_image_subset_source_map (i : Fin A.n) :
+    closure (A.image i : Set E) ⊆ ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
+      ((A.map φ.toHomeomorph hφ).chart i)).source := by
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
+  have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
+  have hφx : φ x ∈ ((A.map φ.toHomeomorph hφ).chart i).source :=
+    hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
+  refine ⟨(A.chart i).map_source hxs, ?_⟩
+  simpa [(A.chart i).left_inv hxs] using hφx
+
 /-- The coordinate expression `y ↦ chartAt E (φ (center i)) (φ ((chartAt E (center i)).symm y))`
 of `φ`, from chart `i` of `A` to chart `i` of its image atlas, is a change of variables of every
 order from the image of chart `i` of `A` onto that of the image atlas: it is a transition between
@@ -106,24 +125,13 @@ theorem exists_isChangeOfVariables_map (k : ℕ) (i : Fin A.n) :
     ∃ L c, Wkp.IsChangeOfVariables k (A.image i) ((A.map φ.toHomeomorph hφ).image i)
       ((A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
         ((A.map φ.toHomeomorph hφ).chart i)) L c := by
-  set Φ := (A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
-    ((A.map φ.toHomeomorph hφ).chart i)
-  -- The closure of the chart image lies in the domain of the coordinate expression.
-  have hsrc : closure (A.image i : Set E) ⊆ Φ.source := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
-    have hxs : x ∈ (A.chart i).source := A.closure_dom_subset_source i hx
-    have hφx : φ x ∈ ((A.map φ.toHomeomorph hφ).chart i).source :=
-      hφ i (image_closure_subset_closure_image φ.continuous (mem_image_of_mem φ hx))
-    refine ⟨(A.chart i).map_source hxs, ?_⟩
-    simpa [(A.chart i).left_inv hxs] using hφx
   refine Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := ∞) (e := A.chart i)
     (e' := φ.toHomeomorph.transOpenPartialHomeomorph ((A.map φ.toHomeomorph hφ).chart i))
     (by exact_mod_cast le_top) (by exact_mod_cast le_top)
     (IsManifold.chart_mem_maximalAtlas (A.center i))
     (φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
       (IsManifold.chart_mem_maximalAtlas (φ (A.center i))))
-    (A.isCompact_closure_image i) hsrc ?_
+    (A.isCompact_closure_image i) (A.closure_image_subset_source_map φ hφ i) ?_
   intro y hy
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   refine (A.map φ.toHomeomorph hφ).mem_image.2 ⟨φ x, mem_image_of_mem φ hx, ?_⟩
@@ -356,6 +364,32 @@ theorem coe_compDiffeomorphEquiv :
 theorem compDiffeomorphEquiv_symm :
     (compDiffeomorphEquiv A B φ μ p k).symm = compDiffeomorphEquiv B A φ.symm μ p k :=
   ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
+
+end SobolevSection
+
+/-! ### Complex structures -/
+
+namespace SobolevSection
+
+variable {M N : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℝ, ℂ) ∞ M]
+  [T2Space M] [TopologicalSpace N] [ChartedSpace ℂ N] [IsManifold 𝓘(ℝ, ℂ) ∞ N] [T2Space N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℝ F]
+  {A : FiniteBundleAtlas ℂ M F (Trivial M F)} {B : FiniteBundleAtlas ℂ N F (Trivial N F)}
+  {φ : M ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ N} {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {k : ℕ}
+
+/-- **The pullback is complex linear.** For manifolds `M`, `N` modelled on `ℂ`, any diffeomorphism
+`φ : M → N` (not necessarily holomorphic) and a complex vector space `F`, precomposition with `φ`
+commutes with fibrewise multiplication by `i` on the Sobolev sections of the trivial bundles with
+fibre `F` (`TauCeti.SobolevSection.almostComplexStructure`). -/
+theorem compDiffeomorphL_almostComplexStructure (w : SobolevSection B μ p k) :
+    compDiffeomorphL A B φ μ p k (almostComplexStructure B μ p k w) =
+      almostComplexStructure A μ p k (compDiffeomorphL A B φ μ p k w) := by
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [almostComplexStructure_apply, almostComplexStructure_apply,
+    compDiffeomorphL_apply_eq_iff fun i ↦ chartValueL_complexStructureL_ae_coord (hs i)]
+  exact fun i ↦ chartValueL_complexStructureL_ae_coord (Represents.compDiffeomorphL hs i)
 
 end SobolevSection
 

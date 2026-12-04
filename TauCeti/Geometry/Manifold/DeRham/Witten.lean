@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 /-!
 # The Witten deformation of the de Rham complex
@@ -66,6 +68,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.expSMulEquiv_mem_compactlySupportedForms_iff`,
   `TauCeti.wittenExtDerivₗ_mem_compactlySupportedForms`: multiplication by `e^{t f}` and `d_t`
   preserve compact support.
+* `TauCeti.expSMulEquiv_mpullback`, `TauCeti.wittenExtDerivₗ_mpullback`: pullback along a smooth
+  map `φ` carries multiplication by `e^{t f}` and `d_t` for `f` to those for `f ∘ φ`.
 
 ## References
 
@@ -374,5 +378,36 @@ theorem wittenExtDerivₗ_mem_compactlySupportedForms (f : C^∞⟮I, M; ℝ⟯)
     ((expSMulEquiv_mem_compactlySupportedForms_iff f t).2 hφ)
 
 end WittenSupport
+
+/-! ### Naturality under pullback -/
+
+section Pullback
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  {k : ℕ}
+
+/-- Pullback along a smooth map `φ` carries multiplication by `e^{t f}` to multiplication by
+`e^{t (f ∘ φ)}`: `e^{t (f ∘ φ)} φ^* α = φ^* (e^{t f} α)`. -/
+theorem expSMulEquiv_mpullback [IsManifold I 1 M] [IsManifold I' 1 M'] {φ : M → M'}
+    (hφ : ContMDiff I I' ∞ φ) (f : C^∞⟮I', M'; ℝ⟯) (t : ℝ) (α : SmoothForm I' M' ℝ k) :
+    expSMulEquiv k (f.comp ⟨φ, hφ⟩) t (SmoothForm.mpullback φ hφ α) =
+      SmoothForm.mpullback φ hφ (expSMulEquiv k f t α) := by
+  have hcomp (x : M) : f.comp ⟨φ, hφ⟩ x = f (φ x) := ContMDiffMap.comp_apply f ⟨φ, hφ⟩ x
+  apply Subtype.ext
+  funext x
+  ext v
+  simp [coe_expSMulEquiv, hcomp]
+
+/-- Pullback along a smooth map `φ` carries the Witten differential `d_t` of `f` to that of
+`f ∘ φ`: `d_t^{f ∘ φ} φ^* α = φ^* d_t^f α`. -/
+theorem wittenExtDerivₗ_mpullback [IsManifold I 2 M] [IsManifold I' 2 M'] {φ : M → M'}
+    (hφ : ContMDiff I I' ∞ φ) (f : C^∞⟮I', M'; ℝ⟯) (t : ℝ) (α : SmoothForm I' M' ℝ k) :
+    wittenExtDerivₗ (f.comp ⟨φ, hφ⟩) t k (SmoothForm.mpullback φ hφ α) =
+      SmoothForm.mpullback φ hφ (wittenExtDerivₗ f t k α) := by
+  rw [wittenExtDerivₗ_def, wittenExtDerivₗ_def, expSMulEquiv_mpullback,
+    SmoothForm.mextDerivₗ_mpullback, expSMulEquiv_mpullback]
+
+end Pullback
 
 end TauCeti
