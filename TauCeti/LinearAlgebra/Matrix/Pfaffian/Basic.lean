@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.GroupTheory.Perm.Fin
-import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Order.MinMax
 
 /-!
 # The Pfaffian of a matrix
@@ -138,7 +138,7 @@ private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
   classical
   have hsign : (∏ i, ∏ j ∈ univ.filter (i < ·), if r j < r i then (-1 : R) else 1) =
       (-1) ^ D.val.matchingCrossings := by
-    have h := D.even_inversions_arc_labels_iff r hr hi
+    have h := D.even_card_univ_inversions_iff_even_matchingCrossings r hr hi
     rw [← neg_one_pow_congr h, ← prod_const]
     rw [prod_univ_inversions r (fun _ _ ↦ (-1 : R))]
     simp only [prod_filter, ite_and]
@@ -155,8 +155,8 @@ private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
   · simp [arcKernel_apply, ← h, hr, (D.apply_ne i).symm]
   · simp [arcKernel_apply, hij.ne, h]
 
-/-- Permutation covariance on `Fin n` follows by applying the signed pair-product rule
-to the kernel of each matching. -/
+/-- For a matrix indexed by `Fin n` with skew-symmetric off-diagonal entries, simultaneously
+permuting rows and columns multiplies its Pfaffian by the sign of the permutation. -/
 private theorem pfaffian_submatrix_perm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
     (σ : Equiv.Perm (Fin n)) (hA : ∀ i j, i ≠ j → A j i = -A i j) :
     (A.submatrix σ σ).pfaffian = ((σ.sign : ℤ) : R) * A.pfaffian := by

@@ -36,10 +36,10 @@ row.
   point subtracts the number of arcs crossing it.
 * `TauCeti.PerfectMatching.even_matchingCrossings_iff`: modulo `2`, the arc `{a, b}` at the least
   point `a` contributes the number of points strictly between `a` and `b`.
-* `TauCeti.PerfectMatching.card_crossing_inversions_of_arc_labels`: a distinguished subset
+* `TauCeti.PerfectMatching.card_filter_univ_inversions_eq_matchingCrossings`: a distinguished subset
   of the inversions of distinct arc labels counts crossings.
-* `TauCeti.PerfectMatching.even_inversions_arc_labels_iff`: the remaining inversions pair off,
-  so the whole inversion count has the same parity as the crossing count.
+* `TauCeti.PerfectMatching.even_card_univ_inversions_iff_even_matchingCrossings`: the inversion
+  count of distinct arc labels has the same parity as the crossing count.
 
 ## References
 
@@ -163,7 +163,7 @@ theorem even_matchingCrossings_iff (D : PerfectMatching α) {a b : α} (ha : IsB
 /-- Each crossing of `D` contributes exactly one inversion of the arc labels `r`
 whose endpoints `x < y` satisfy `y < D.val x` and whose partners lie on opposite sides
 of the interval from `x` to `D.val x`. -/
-theorem card_crossing_inversions_of_arc_labels (D : PerfectMatching α) {ι : Type*}
+theorem card_filter_univ_inversions_eq_matchingCrossings (D : PerfectMatching α) {ι : Type*}
     [LinearOrder ι] (r : α → ι) (hr : ∀ x, r (D.val x) = r x)
     (hi : ∀ x y, r x = r y → x = y ∨ D.val x = y) :
     #((univ.inversions r).filter fun p ↦
@@ -189,15 +189,15 @@ theorem card_crossing_inversions_of_arc_labels (D : PerfectMatching α) {ι : Ty
 
 /-- Ordering the arcs by distinct labels, the inversions between vertices of different arcs
 have the same parity as the crossings. Both endpoints of each arc carry its label. -/
-theorem even_inversions_arc_labels_iff (D : PerfectMatching α) {ι : Type*} [LinearOrder ι]
-    (r : α → ι) (hr : ∀ x, r (D.val x) = r x)
+theorem even_card_univ_inversions_iff_even_matchingCrossings (D : PerfectMatching α)
+    {ι : Type*} [LinearOrder ι] (r : α → ι) (hr : ∀ x, r (D.val x) = r x)
     (hi : ∀ x y, r x = r y → x = y ∨ D.val x = y) :
     Even #(univ.inversions r) ↔ Even D.val.matchingCrossings := by
   classical
   let C (p : α × α) := p.2 < D.val p.1 ∧ (D.val p.2 < p.1 ∨ D.val p.1 < D.val p.2)
   let s := univ.inversions r
   have hC : #(s.filter C) = D.val.matchingCrossings :=
-    D.card_crossing_inversions_of_arc_labels r hr hi
+    D.card_filter_univ_inversions_eq_matchingCrossings r hr hi
   -- Inversions not counted above pair off by moving one endpoint along its arc.
   let t := s.filter (fun p ↦ ¬C p)
   let f (p : α × α) := if D.val p.1 < p.2 then (D.val p.1, p.2) else (p.1, D.val p.2)

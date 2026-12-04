@@ -11,6 +11,7 @@ import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.Order.MinMax
 
 /-!
 # The number of orbits of a permutation
@@ -31,8 +32,6 @@ permutations of the same type.
 * `TauCeti.orbitCount_mul_comm` and `Equiv.Perm.sameCycle_mul_comm_iff`: the two products `σ * τ`
   and `τ * σ` are conjugate, so they have the same number of orbits, and their cycles correspond
   under `σ`.
-* `Function.Involutive.min_eq_min_iff`: two points of an involution have the same least
-  representative exactly when they lie in the same orbit.
 * `Function.Involutive.orbitCount_eq_natCard_le`: an involution of a linear order has one orbit
   for each point `i` with `i ≤ f i`.
 * `TauCeti.orbitCount_prodCongrRight_const`: permuting the second factor of a product by the same
@@ -250,23 +249,6 @@ theorem _root_.Equiv.orbitCount_permCongr (e : α ≃ β) (σ : Equiv.Perm α) :
       simpa only [Equiv.permCongrHom_coe] using map_zpow e.permCongrHom σ i
     rw [← hz, Equiv.permCongr_apply, Equiv.symm_apply_apply] at hi
     exact hi
-
-/-- Two points of an involution `f` have the same least orbit representative exactly when
-they are equal or one is the image of the other under `f`. -/
-theorem _root_.Function.Involutive.min_eq_min_iff [LinearOrder α] {f : α → α}
-    (hf : Function.Involutive f) {i j : α} :
-    min i (f i) = min j (f j) ↔ i = j ∨ f i = j := by
-  constructor
-  · intro h
-    rcases min_choice i (f i) with hi | hi <;>
-      rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
-    · exact .inl h
-    · exact .inr ((congrArg f h).trans (hf j))
-    · exact .inr h
-    · exact .inl (hf.injective h)
-  · rintro (rfl | rfl)
-    · rfl
-    · rw [hf i, min_comm]
 
 /-- An involution of a linearly ordered type has one orbit for each point `i` with `i ≤ f i`:
 each orbit `{i, f i}` is represented by its least element. -/

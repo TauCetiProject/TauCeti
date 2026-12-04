@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+import TauCeti.Order.MinMax
 
 /-!
 # Based oriented Gauss codes
