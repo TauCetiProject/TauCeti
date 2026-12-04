@@ -90,8 +90,9 @@ private theorem laurentEval_signedPowerUnit (hv : IsGenericQuantumParameter (lau
   unfold signedPowerUnit
   split_ifs
   · rw [neg_one_mul, laurentEval_neg_toralBinomialPolynomial,
-      laurentEval_pow_toralBinomialPolynomial_zero hv]
-  · rw [one_mul, one_mul, laurentEval_pow_toralBinomialPolynomial_zero hv]
+      laurentEval_pow_toralBinomialPolynomial_zero _ (quantumFactorial_ne_zero hv m)]
+  · rw [one_mul, one_mul,
+      laurentEval_pow_toralBinomialPolynomial_zero _ (quantumFactorial_ne_zero hv m)]
 
 /-- The character `e_(b_j) ↦ ±v^(k_j)` kills every family element with some `n_j > k_j`. -/
 private theorem addMonoidAlgebraLift_signedPowerUnit_eq_zero

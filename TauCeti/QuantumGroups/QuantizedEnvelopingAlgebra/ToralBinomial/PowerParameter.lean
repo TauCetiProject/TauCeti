@@ -23,12 +23,12 @@ generator, this puts the simple-coroot binomials `[Kᵢ; c choose m]` in `vᵢ =
 The argument writes `[T^d; c choose m]` in the `K`-basis `T^ε [T; 0 choose n]`. Its exponents all
 have parity `m d`: it lies in the graded piece of degree `m d` of
 `AddMonoidAlgebra.gradeBy K (Int.castAddHom (ZMod 2))`, and graded pieces of opposite parities are
-linearly disjoint, so only
-the family `toralParityFamily K (m d)`, with one element `T^ε [T; 0 choose n]` for each `n`,
-occurs. That family is triangular for the evaluations at `T = v^k`, `k ∈ ℕ`: the value at `v^k` of
-its `n`-th element is `v^(εk) [k choose n]_v`, which vanishes for `k < n` and is a power of `v` for
-`k = n`. Since `[T^d; c choose m]` takes values in `A` at every `v^k`, Newton interpolation puts
-its coefficients in `A` (`mem_toralBinomialSpan_of_mem_span_toralParityFamily`).
+disjoint (they meet only in `0`, `AddMonoidAlgebra.disjoint_gradeBy`), so only the family
+`toralParityFamily K (m d)`, with one element `T^ε [T; 0 choose n]` for each `n`, occurs. That
+family is triangular for the evaluations at `T = v^k`, `k ∈ ℕ`: the value at `v^k` of its `n`-th
+element is `v^(εk) [k choose n]_v`, which vanishes for `k < n` and is a power of `v` for `k = n`.
+Since `[T^d; c choose m]` takes values in `A` at every `v^k`, Newton interpolation puts its
+coefficients in `A` (`mem_toralBinomialSpan_of_mem_span_toralParityFamily`).
 
 Here `[T^d; c choose m]` is the image of `[T; c choose m]` under the substitution `T ↦ T^d`,
 `AddMonoidAlgebra.mapDomainAlgHom K K (AddMonoidHom.mulRight d)`.
@@ -113,17 +113,6 @@ theorem toralParityFamily_mem_toralBinomialSpan (q : ZMod 2) (n : ℕ) :
   · rw [toralParityFamily_of_ne h]
     exact T_one_mul_toralBinomialPolynomial_mem_toralBinomialSpan 0 n
 
-/-- When `v` is not a root of unity, the value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the
-Laurent quantum binomial `[k choose m]_v`. -/
-theorem laurentEval_pow_toralBinomialPolynomial_zero
-    (hv : IsGenericQuantumParameter (laurentParameter K)) (k m : ℕ) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
-        (toralBinomialPolynomial (laurentParameter K) 0 m) =
-      algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
-  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0
-    (quantumFactorial_ne_zero hv m)
-  rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
-
 /-- The value of `toralParityFamily K q n` at `T = v^k` is `v^(εk) [k choose n]_v` when `v` is not a
 root of unity; it vanishes for `k < n` and is a power of `v` for `k = n`. -/
 theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laurentParameter K))
@@ -132,7 +121,7 @@ theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laure
         (toralParityFamily K q n) =
       (if (n : ZMod 2) = q then 1 else laurentParameter K ^ k) *
         algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k n) := by
-  have h := laurentEval_pow_toralBinomialPolynomial_zero hv k n
+  have h := laurentEval_pow_toralBinomialPolynomial_zero (K := K) k (quantumFactorial_ne_zero hv n)
   by_cases hq : (n : ZMod 2) = q
   · simp only [toralParityFamily_of_eq hq, hq, ↓reduceIte, h, one_mul]
   · simp only [toralParityFamily_of_ne hq, hq, ↓reduceIte, map_mul, h, laurentEval_T_one,
