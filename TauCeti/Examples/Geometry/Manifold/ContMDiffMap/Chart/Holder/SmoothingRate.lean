@@ -27,8 +27,9 @@ equal to one on `[-δ, δ]`, and let `ρ` vanish outside `[-1, 1]`, with rescali
 integrability of `ρ` is assumed.
 
 Together with the facts that `u` is `C^s` for smooth compactly supported `ψ`, and that
-`∫ |z|^s ρ(z) dz ≠ 0` (for instance for a nonnegative `ρ` that is not zero almost everywhere),
-this shows the exponent `s` in the bound cannot be improved; those two facts are not proved here.
+`∫ |z|^s ρ(z) dz ≠ 0` (for instance for a nonnegative integrable `ρ` that is not zero almost
+everywhere), this shows the exponent `s` in the bound cannot be improved; those two facts are not
+proved here.
 -/
 
 public section
