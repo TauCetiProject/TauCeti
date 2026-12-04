@@ -17,8 +17,8 @@ finite-dimensional vector space, has only finitely many eigenvalues
 scalar `a` therefore has a punctured neighbourhood free of eigenvalues
 (`Module.End.eventually_nhdsNE_not_hasEigenvalue`); over a metric domain this is a punctured ball
 `0 < dist μ a < ε` (`Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue`). For `a = 0` this is
-the spectral gap at zero used to choose exponential weights below the smallest nonzero eigenvalue
-of a limiting operator.
+the spectral gap at zero used to choose exponential weights below the smallest absolute value of a
+nonzero eigenvalue of a limiting operator.
 -/
 
 public section
