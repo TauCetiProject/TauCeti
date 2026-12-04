@@ -24,9 +24,9 @@ equations as limits of solutions of the regularized equations
 on `(a, b) × E`, in which the velocity that transports `u` is the mollification `ρ ⋆ u` of `u` by a
 scalar kernel `ρ ∈ L²(E; ℝ)`, for a force `f ∈ L²(a, b; L²(E; E))` and an initial value
 `u₀ ∈ L²_σ(E)`. This file proves that the regularized equations are globally well posed in the
-energy class: for every `u₀` there is exactly one weak solution, it is continuous in time with
-values in `L²_σ(E)`, it exists on `[a, ∞)` when `f` is square integrable on every bounded interval,
-and it satisfies the energy equality
+energy class: for every `u₀` there is exactly one weak solution with a representative continuous in
+time with values in `L²_σ(E)`, it exists on `[a, ∞)` when `f` is square integrable on every bounded
+interval, and it satisfies the energy equality
 
 `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² = ‖u(s)‖² + 2 ∫ₛᵗ ⟪f, u⟫`.
 
@@ -243,7 +243,8 @@ end IsLerayRegularizedSolution
 /-- **Existence for Leray's regularized equations.** For `ν > 0`, a scalar kernel `ρ ∈ L²(E; ℝ)`,
 `f ∈ L²(a, b; L²(E; E))` and `u₀ ∈ L²_σ(E)` there is a weak solution on `(a, b)` whose continuous
 representative `w` starts at `w a = u₀`. Neither the data nor the interval has to be small. The
-solution is unique by `TauCeti.IsLerayRegularizedSolution.eqOn_and_ae_eq`. -/
+solution is unique among weak solutions with a continuous representative, by
+`TauCeti.IsLerayRegularizedSolution.eqOn_and_ae_eq`. -/
 theorem exists_isLerayRegularizedSolution (hν : 0 < ν) (hab : a ≤ b) (ρ : Lp ℝ 2 μ)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (u₀ : (solenoidalLp E 2 μ).toSubmodule) :
     ∃ (u : ℝ → SolenoidalW1p E 2 μ) (w : ℝ → (solenoidalLp E 2 μ).toSubmodule),
@@ -284,7 +285,8 @@ private theorem eqOn_and_ae_eq_of_le (hν : 0 < ν)
 /-- **Global existence for Leray's regularized equations.** For `ν > 0`, a scalar kernel
 `ρ ∈ L²(E; ℝ)`, a force `f` square integrable on every bounded interval and `u₀ ∈ L²_σ(E)` there is
 a function `u` that is a weak solution on `(a, b)` for every `b`, with a representative `w`
-continuous on `[a, ∞)` with values in `L²_σ(E)` and `w a = u₀`. On each `[a, b]` it is unique by
+continuous on `[a, ∞)` with values in `L²_σ(E)` and `w a = u₀`. On each `[a, b]` it is unique
+among weak solutions with a continuous representative, by
 `TauCeti.IsLerayRegularizedSolution.eqOn_and_ae_eq`, and it satisfies the energy equality
 `TauCeti.IsLerayRegularizedSolution.norm_sq_add_two_mul_integral_eq`. -/
 theorem exists_forall_isLerayRegularizedSolution (hν : 0 < ν) (ρ : Lp ℝ 2 μ)
