@@ -415,9 +415,7 @@ theorem twist_inv_twist (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ⁻
   rw [twist_twist, twist_congr (h := mul_inv_cancel χ) (hψ := by simp), twist_one]
 
 /-- The twist of a morphism of parameters by a common character. -/
--- `@[expose]`: the coherence proofs of `TauCeti.WeilDeligneCat.twistEquivalence` evaluate twisted
--- morphisms definitionally, on carriers where `Hom.twist_apply` cannot fire.
-@[expose] def Hom.twist (f : Hom D₁ D₂) : Hom (D₁.twist χ hχ) (D₂.twist χ hχ) where
+def Hom.twist (f : Hom D₁ D₂) : Hom (D₁.twist χ hχ) (D₂.twist χ hχ) where
   toLinearMap := f.toLinearMap
   isIntertwining' w := LinearMap.ext fun v ↦ by
     simp [f.map_r_apply]
