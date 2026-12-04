@@ -162,12 +162,17 @@ theorem isCompl_span_vMinus_vPlus : IsCompl (ℝ ∙ vMinus) (ℝ ∙ vPlus) := 
     have hb0 : b * √5 = 0 := by linear_combination h0 - b * goldenRatio_sub_goldenConj
     simp [(mul_eq_zero.1 hb0).resolve_right h5]
   · -- `x = a v₋ + b v₊` with `a = (φ x₁ − x₀) / √5` and `b = (x₀ − ψ x₁) / √5`.
+    -- Each coordinate reduces to `φ - ψ = √5`.
     refine Submodule.mem_sup.2 ⟨((φ * x 1 - x 0) / √5) • vMinus,
       Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
       ((x 0 - ψ * x 1) / √5) • vPlus,
       Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
     ext i
-    fin_cases i <;> simp [vPlus, vMinus] <;> field_simp <;> ring_nf
+    fin_cases i
+    · simp [vPlus, vMinus]
+      linear_combination x 0 * (√5)⁻¹ * goldenRatio_sub_goldenConj + x 0 * mul_inv_cancel₀ h5
+    · simp [vPlus, vMinus]
+      linear_combination x 1 * (√5)⁻¹ * goldenRatio_sub_goldenConj + x 1 * mul_inv_cancel₀ h5
 
 /-- **The hyperbolic splitting of the cat map** at its fixed point `0`: `E^s = ℝ v₋`,
 `E^u = ℝ v₊`, `C = 1` and rate `ψ²`. -/
