@@ -119,13 +119,18 @@ theorem _root_.HeckeRing.GL2.Eigenform.eigenvalueHom_heckeTCuspNat (f : Eigenfor
 
 /-- The prime Hecke recurrence makes the coefficient span stable under multiplication by the
 prime coefficient whenever the recurrence's character factor belongs to the scalar ring. -/
-private theorem prime_coeff_mul_mem_span (f : Eigenform N k)
+private theorem prime_coeff_mem_multiplierRing (f : Eigenform N k)
     (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1) (R : Subalgebra ℤ ℂ) {p : ℕ} (hp : p.Prime)
     (hc : (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) ∈ R) :
-    let a := fun n : ℕ ↦ (qExpansion 1 f.toCuspForm).coeff n
-    let W := Submodule.span R (Set.range a)
-    ∀ z ∈ W, a p * z ∈ W := by
-  intro a W z hz
+    (qExpansion 1 f.toCuspForm).coeff p ∈
+      (Submodule.restrictScalars ℤ (Submodule.span R
+        (Set.range fun n : ℕ ↦ (qExpansion 1 f.toCuspForm).coeff n))).toAddSubgroup.multiplierRing
+          ℂ := by
+  let a (n : ℕ) := (qExpansion 1 f.toCuspForm).coeff n
+  let W := Submodule.span R (Set.range a)
+  rw [AddSubgroup.mem_multiplierRing]
+  intro z hz
+  simp only [Submodule.mem_toAddSubgroup, Submodule.restrictScalars_mem] at hz ⊢
   have ha (m : ℕ) : a m ∈ W := Submodule.subset_span (Set.mem_range_self m)
   have hT := f.heckeTCuspNat_eq_eigenvalue_smul hp
   rw [← f.qExpansion_coeff_eq_eigenvalue h₁ ⟨p, hp.pos⟩] at hT
@@ -138,7 +143,7 @@ private theorem prime_coeff_mul_mem_span (f : Eigenform N k)
   rw [← eq_sub_iff_add_eq.mp (hrec m)]
   refine W.add_mem (ha _) ?_
   split_ifs
-  · exact W.smul_mem (⟨_, hc⟩ : R) (ha _)
+  · simpa only [Subalgebra.smul_def, smul_eq_mul] using W.smul_mem (⟨_, hc⟩ : R) (ha _)
   · exact W.zero_mem
 
 /-- The Fourier coefficients of a normalised full eigenform are algebraic integers. -/
@@ -169,10 +174,13 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_qExpansion_coeff (f : Eigenfor
       rw [hm, zpow_natCast]
       exact pow_mem (natCast_mem R p) m
   have hone : (1 : ℂ) ∈ W := h₁ ▸ Submodule.subset_span (Set.mem_range_self 1)
-  apply hW.isIntegral_of_mem_multiplierRing hone
-  exact f.qExpansion_coeff_mem_of_forall_prime h₁ B (fun p hp ↦
-    AddSubgroup.mem_multiplierRing.mpr (prime_coeff_mul_mem_span f h₁ R hp (hc p))) (fun p _ ↦
-    AddSubgroup.mem_multiplierRing.mpr fun z hz ↦ W.smul_mem (⟨_, hc p⟩ : R) hz) n
+  apply hW.isIntegral_of_mem_multiplierRing ((W.restrictScalars_mem ℤ 1).mpr hone)
+  refine f.qExpansion_coeff_mem_of_forall_prime h₁ B
+    (fun p hp ↦ prime_coeff_mem_multiplierRing f h₁ R hp (hc p)) (fun p _ ↦ ?_) n
+  simp only [B, AddSubgroup.mem_multiplierRing]
+  intro z hz
+  simp only [Submodule.mem_toAddSubgroup, Submodule.restrictScalars_mem] at hz ⊢
+  simpa only [Subalgebra.smul_def, smul_eq_mul] using W.smul_mem (⟨_, hc p⟩ : R) hz
 
 /-- The eigenvalues of every element of the prime-index Hecke algebra on a normalised full
 eigenform are algebraic integers. -/
