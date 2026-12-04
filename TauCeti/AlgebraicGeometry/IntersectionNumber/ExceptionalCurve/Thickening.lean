@@ -140,7 +140,7 @@ private lemma subsingleton_cohomology_succ_pullback_tensorProduct_pow (d n q : �
 
 /-- The kernel `𝒪_X(-nE)|_E` of the restriction from `(n + 1)E` to `nE`, the first term of the
 sequence of `I * I ^ n`, has no higher cohomology. -/
-private lemma subsingleton_cohomology_succ_mulSequence_X₁ (n q : ℕ) :
+theorem subsingleton_cohomology_succ_mulSequence_X₁ (n q : ℕ) :
     Subsingleton (Cohomology (mulSequence I (I ^ n)).X₁ (q + 1)) := by
   have h := hE.subsingleton_cohomology_succ_pullback_pow n q
   rw [← InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj,
