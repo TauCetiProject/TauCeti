@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The cutoff current and the curvature current against test forms
@@ -591,10 +592,8 @@ private theorem contDiff_and_compContinuousLinearMap_cutoffCurrent_add_extDeriv 
       (cutoffCurrent χ b α (L x) + extDeriv b (L x)).compContinuousLinearMap L =
         cutoffCurrent χ (fun x ↦ (b (L x)).compContinuousLinearMap L) (α ∘ L) x +
           extDeriv (fun x ↦ (b (L x)).compContinuousLinearMap L) x := by
-  have hb' : ContDiff ℝ 1 fun x ↦ (b (L x)).compContinuousLinearMap L := by
-    simpa [Function.comp_def] using
-      (ContinuousAlternatingMap.compContinuousLinearMapCLM (ι := Fin 1) (F := ℝ) L).contDiff.comp
-        (hb.comp L.contDiff)
+  have hb' : ContDiff ℝ 1 fun x ↦ (b (L x)).compContinuousLinearMap L :=
+    contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_pullback_continuousLinearMap L hb.contDiffAt
   refine ⟨hb', fun x ↦ ?_⟩
   have h := cutoffCurrent_comp (f := L) (y := x) hα.contDiffAt hb.contDiffAt hχ hχ₀
     L.contDiff.contDiffAt
@@ -730,13 +729,15 @@ theorem exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le
   intro a χ b α β ζ K c A₁ A₂ C r ha ha₁ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂ hr hCr hδ hL1 hβ
     hgrad hDbar
   set L := (ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ) with hLdef
-  have hLK : (fun x ↦ (x.1, a • x.2)) '' K = L '' K := rfl
+  have hLK : (fun x ↦ (x.1, a • x.2)) '' K = L '' K :=
+    congrArg (· '' K) (funext fun x ↦ (ContinuousLinearMap.prodMap_id_smul_id_apply a x).symm)
   rw [hLK] at hδ hL1 hβ hgrad hDbar
   have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
   have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
   have hdet : LinearMap.det (L : F × ℂ →ₗ[ℝ] F × ℂ) = a ^ 2 := by
-    rw [hLdef, ContinuousLinearMap.det_prodMap_id_smul_id, Complex.finrank_real_complex]
+    rw [← ContinuousLinearMap.det, hLdef, ContinuousLinearMap.det_prodMap_id_smul_id,
+      Complex.finrank_real_complex]
   have ha₂ : a ^ 2 ≤ 1 := pow_le_one₀ ha.le ha₁
   -- The tube `Φ_a K` has measure `a² V`.
   set V := e.addHaar.real K
@@ -868,25 +869,16 @@ theorem tendsto_integral_prodMap_smul_cutoffCurrent_wedge_iff
     hc hχc hχ₁ hχ hα hb hζ hK hζK ha har hδ hL1 hβ hgrad hDbar
   have hχ₀ : χ =ᶠ[𝓝 0] 0 := (eventually_lt_nhds hc).mono hχc
   have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
-  -- The pullback by `Φ_a` is linear and preserves continuity.
-  have hadd (ω ω' : (F × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (L : F × ℂ →L[ℝ] F × ℂ) :
-      (ω + ω').compContinuousLinearMap L =
-        ω.compContinuousLinearMap L + ω'.compContinuousLinearMap L := by
-    ext v
-    simp
-  have hneg (ω : (F × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (L : F × ℂ →L[ℝ] F × ℂ) :
-      (-ω).compContinuousLinearMap L = -ω.compContinuousLinearMap L := by
-    ext v
-    simp
+  -- The pullback by `Φ_a` preserves continuity.
   have hpull {φ : F × ℂ → (F × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} (hφ : ContDiff ℝ 0 φ) (a : ℝ) :
       Continuous fun x : F × ℂ ↦ (φ (x.1, a • x.2)).compContinuousLinearMap
         ((ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)) := by
-    set L := (ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)
-    have h := ((ContinuousAlternatingMap.compContinuousLinearMapCLM (ι := Fin 2) (F := ℝ)
-      L).contDiff.comp (hφ.comp L.contDiff)).continuous
-    simp only [Function.comp_def, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply] at h
-    exact h
-  simp only [hadd, hneg] at h₀ ⊢
+    have h := contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_pullback_continuousLinearMap
+      ((ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)) hφ.contDiffAt
+    simpa only [ContinuousLinearMap.prodMap_id_smul_id_apply] using h.continuous
+  -- The pullback by `Φ_a` is linear: it is the continuous linear map `compContinuousLinearMapCLM`.
+  simp only [← compContinuousLinearMapCLM_apply, map_add, map_neg] at h₀ ⊢
+  simp only [compContinuousLinearMapCLM_apply] at h₀ ⊢
   refine tendsto_integral_wedge_iff_of_tendsto_integral_add_wedge e hζ.continuous hcζ ?_ ?_ h₀
   · filter_upwards [hα, hb] with i hαi hbi
     exact hpull (contDiff_cutoffCurrent (n := 1) hαi hbi hχ hχ₀ (by norm_num)) (a i)

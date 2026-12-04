@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Prod
-public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
@@ -32,11 +31,10 @@ kernel of a functional `f` exactly when `a f(1, 0) + b f(0, 1) = 0`
 `(ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F)`, the normal dilation of
 a chart `E × F` adapted to a submanifold, it acts in coordinates as `(x, y) ↦ (x, c • y)`
 (`ContinuousLinearMap.prodMap_id_smul_id_apply`), it is again a contraction for `‖c‖ ≤ 1`
-(`ContinuousLinearMap.norm_prodMap_id_smul_id_le`), it commutes with every linear endomorphism
-of `E × F` preserving both factors (`ContinuousLinearMap.prodMap_id_smul_id_apply_comm`), and in
-finite dimension it has determinant `c ^ finrank 𝕜 F`
-(`ContinuousLinearMap.det_prodMap_id_smul_id`). For an
-endomorphism `L` of `E × F`, each component of `L v - v` has norm at most `‖L - 1‖ ‖v‖`
+(`ContinuousLinearMap.norm_prodMap_id_smul_id_le`), and it commutes with every linear
+endomorphism of `E × F` preserving both factors
+(`ContinuousLinearMap.prodMap_id_smul_id_apply_comm`). For an endomorphism `L` of `E × F`, each
+component of `L v - v` has norm at most `‖L - 1‖ ‖v‖`
 (`ContinuousLinearMap.norm_apply_fst_sub_fst_le`, `ContinuousLinearMap.norm_apply_snd_sub_snd_le`),
 so `L` moves each coordinate of `v` little when it is close to the identity.
 
@@ -165,14 +163,6 @@ theorem prodMap_id_smul_id_apply_comm (f : E × F →ₗ[𝕜] E × F) (hE : ∀
   ext
   · simp [hF v.2]
   · simp [hE v.1]
-
-/-- In finite dimension, the normal dilation `(x, y) ↦ (x, c • y)` of `E × F` has determinant
-`c ^ finrank 𝕜 F`. -/
-theorem det_prodMap_id_smul_id [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F] (c : 𝕜) :
-    LinearMap.det ((ContinuousLinearMap.id 𝕜 E).prodMap (c • ContinuousLinearMap.id 𝕜 F) :
-      E × F →ₗ[𝕜] E × F) = c ^ Module.finrank 𝕜 F := by
-  rw [coe_prodMap, LinearMap.det_prodMap]
-  simp [LinearMap.det_smul]
 
 /-- The first component of `L v - v` has norm at most `‖L - 1‖ ‖v‖`. -/
 theorem norm_apply_fst_sub_fst_le (L : E × F →L[𝕜] E × F) (v : E × F) :
