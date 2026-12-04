@@ -8,12 +8,16 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
-# Evaluation lemmas for orbit-stabilizer decompositions
+# Evaluation lemmas for orbit-stabilizer decompositions, and quotient actions
 
 Mathlib's `MulAction.selfEquivSigmaOrbits'`, `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'`,
 and `MulAction.selfEquivSigmaOrbitsQuotientStabilizer` decompose a `G`-set `X` into a disjoint
 union of orbits and coset spaces `G ⧸ stabilizer G (φ ω)`. This file records the evaluation of
 their inverse equivalences on points and cosets.
+
+A monoid acting on a group `B` by endomorphisms acts on the left cosets of a subgroup it preserves,
+through Mathlib's `MulAction.quotient`; the last section supplies the `MulAction.QuotientAction`
+this needs.
 
 ## Main results
 
@@ -25,6 +29,9 @@ their inverse equivalences on points and cosets.
 * `MulAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk` (and
   `AddAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk`): the inverse of
   `selfEquivSigmaOrbitsQuotientStabilizer` sends `⟨ω, QuotientGroup.mk g⟩` to `g • ω.out`.
+* `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
+  `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
+  range of an equivariant homomorphism. The subgroup need not be normal.
 -/
 
 public section
@@ -62,3 +69,24 @@ theorem selfEquivSigmaOrbitsQuotientStabilizer_symm_mk
   selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk Quotient.out_eq' ω g
 
 end MulAction
+
+section QuotientAction
+
+variable {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
+
+/-- A monoid acting on `B` by endomorphisms acts on the left cosets `B ⧸ H` of every subgroup `H`
+it preserves, by `m • [b] = [m • b]`. The subgroup `H` need not be normal. -/
+theorem MulAction.quotientAction_of_smul_mem {H : Subgroup B}
+    (hH : ∀ (m : M) {b : B}, b ∈ H → m • b ∈ H) : MulAction.QuotientAction M H where
+  inv_mul_mem m b b' hb := by
+    rw [← smul_inv', ← smul_mul']
+    exact hH m hb
+
+/-- A monoid acting on `A` and on `B` by endomorphisms acts on the left cosets of the range of an
+equivariant homomorphism `f : A →* B`. -/
+theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulAction M A]
+    (f : A →* B) (hf : ∀ (m : M) (a : A), f (m • a) = m • f a) :
+    MulAction.QuotientAction M f.range :=
+  MulAction.quotientAction_of_smul_mem fun m _ ⟨a, ha⟩ ↦ ⟨m • a, by rw [hf, ha]⟩
+
+end QuotientAction
