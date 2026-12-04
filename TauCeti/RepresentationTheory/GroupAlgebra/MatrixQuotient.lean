@@ -76,9 +76,12 @@ theorem finite_range_groupRingPiHom [IsNoetherianRing O] [Finite κ]
   refine Module.Finite.of_fg
     ((Submodule.fg_pi hM_fg).of_le (S := (groupRingPiHom O τ).range.toSubmodule) ?_)
   rintro _ ⟨y, rfl⟩ s -
-  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, groupRingPiHom_apply, SetLike.mem_coe]
-    using Submodule.span_le.2 (Set.range_subset_iff.2 (hM_mem s))
-      ((MonoidAlgebra.toSubmodule_range_lift (k := O) (τ s)) ▸ ⟨y, rfl⟩)
+  have h : MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y ∈
+      Submodule.span O (Set.range (τ s)) := by
+    rw [← MonoidAlgebra.toSubmodule_range_lift]
+    exact AlgHom.mem_range_self _ y
+  simpa [groupRingPiHom_apply] using
+    Submodule.span_le.2 (Set.range_subset_iff.2 (hM_mem s)) h
 
 /-- If `O` is Noetherian, `κ` is finite, and each `τ s` is conjugate by `P s` to matrices over a
 finitely generated `O`-submodule `A s` of `K`, then `(groupRingPiHom O τ).range` is finite. -/
