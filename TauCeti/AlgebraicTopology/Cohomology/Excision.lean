@@ -23,7 +23,9 @@ closure lies in the interior of `B` does not change relative cohomology
 and an open neighbourhood `U` of `K`, restriction `Hⁿ(X, X ∖ K) ⟶ Hⁿ(U, U ∖ K)` is an
 isomorphism (`TopPair.isIso_singularCohomologyMap_excisionMap_of_isClosed_subset`); this is the
 form in which cohomology with supports in a compact subset of a Hausdorff space, and hence
-Poincaré duality, is localised.
+Poincaré duality, is localised. Consequently two maps of pairs `(X, X ∖ K) ⟶ P` that agree
+on a neighbourhood of `K` induce the same map on relative cohomology
+(`TopPair.singularCohomologyMap_eq_of_eqOn`).
 
 All of these follow from the general statement
 `TopPair.quasiIso_singularCochainComplexMap_of_open_cover`: a map of topological pairs
@@ -191,6 +193,20 @@ theorem surjective_singularCohomologyMap_excisionMap_of_isClosed_subset {U K : S
       (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (excisionMap U Kᶜ) n) := by
   have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
   exact (ConcreteCategory.bijective_of_isIso _).2
+
+/-- **Maps of pairs agreeing near the excised set.** Two maps of pairs `(X, X ∖ K) ⟶ P` that agree
+on an open neighbourhood `U` of the closed set `K` induce the same map on relative cohomology:
+restriction to `(U, U ∖ K)` is injective, and there the two maps coincide. -/
+theorem singularCohomologyMap_eq_of_eqOn {U K : Set X} (hU : IsOpen U) (hK : IsClosed K)
+    (hKU : K ⊆ U) {P : TopPair.{w}} {φ ψ : ofSubset Kᶜ ⟶ P}
+    (h : Set.EqOn (Hom.fst φ) (Hom.fst ψ) U) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) φ n =
+      TopPair.singularCohomologyMap ψ n := by
+  have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
+  rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
+    ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
+  exact congrArg (TopPair.singularCohomologyMap · n)
+    (hom_ext_of_fst _ (TopCat.ext fun x ↦ h x.property))
 
 variable (R k M) in
 /-- **Excision is compatible with shrinking the excised set.** Let `U` be open and let

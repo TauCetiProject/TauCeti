@@ -771,11 +771,12 @@ theorem cubicalChainModuleLinearMap_cubicalChainPairing (f : C(X × Y, Z)) (g : 
 
 /-- **Pairing of push-forwards**: pairing the push-forwards along `h` and `k` by `f` is the
 pairing induced by `f ∘ (h × k)`. -/
-theorem cubicalChainPairing_cubicalChainModuleLinearMap (f : C(X × Y, Z)) (h : C(X', X))
-    (k : C(Y', Y)) (m : cubicalChainModule X' H R) (n : cubicalChainModule Y' K R) :
-    cubicalChainPairing H K R f (cubicalChainModuleLinearMap R h m)
+theorem cubicalChainPairing_cubicalChainModuleLinearMap {H' : Type*} (f : C(X × Y, Z))
+    (h : C(X', X)) (k : C(Y', Y)) (m : cubicalChainModule X' H' R)
+    (n : cubicalChainModule Y' K R) :
+    cubicalChainPairing H K R f (cubicalChainModuleLinearMap (G' := H) R h m)
         (cubicalChainModuleLinearMap R k n) =
-      cubicalChainPairing H K R (f.comp (h.prodMap k)) m n :=
+      cubicalChainPairing H' K R (f.comp (h.prodMap k)) m n :=
   (cubicalChainModuleEquiv Z K R).injective <| by
     rw [cubicalChainModuleEquiv_cubicalChainPairing, cubicalChainModuleEquiv_linearMap,
       cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_cubicalChainPairing,
@@ -783,10 +784,10 @@ theorem cubicalChainPairing_cubicalChainModuleLinearMap (f : C(X × Y, Z)) (h : 
 
 /-- **Pairing of a push-forward on the left**: pairing the push-forward along `h` by `f` is the
 pairing induced by `f ∘ (h × 1)`. -/
-theorem cubicalChainPairing_cubicalChainModuleLinearMap_left (f : C(X × Y, Z)) (h : C(X', X))
-    (m : cubicalChainModule X' H R) (n : cubicalChainModule Y K R) :
-    cubicalChainPairing H K R f (cubicalChainModuleLinearMap R h m) n =
-      cubicalChainPairing H K R (f.comp (h.prodMap (ContinuousMap.id Y))) m n := by
+theorem cubicalChainPairing_cubicalChainModuleLinearMap_left {H' : Type*} (f : C(X × Y, Z))
+    (h : C(X', X)) (m : cubicalChainModule X' H' R) (n : cubicalChainModule Y K R) :
+    cubicalChainPairing H K R f (cubicalChainModuleLinearMap (G' := H) R h m) n =
+      cubicalChainPairing H' K R (f.comp (h.prodMap (ContinuousMap.id Y))) m n := by
   rw [← cubicalChainPairing_cubicalChainModuleLinearMap, cubicalChainModuleLinearMap_id,
     LinearMap.id_apply]
 
