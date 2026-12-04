@@ -214,7 +214,7 @@ private theorem HermitianSum.fstLinearMap_mem_sectionClassicalPseudodifferential
     HermitianSum.fstLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
       sectionClassicalPseudodifferentialOperators 0 :=
   -- `HermitianSum.fstLinearMap` is by definition the projection `ContMDiffSection.fstLinearMap`
-  -- of `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum E₀ E₂`.
+  -- of `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum ℂ E₀ E₂`.
   TauCeti.fstLinearMap_mem_sectionClassicalPseudodifferentialOperators
 
 omit [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₂] in
@@ -223,7 +223,7 @@ private theorem HermitianSum.inrLinearMap_mem_sectionClassicalPseudodifferential
     HermitianSum.inrLinearMap E₀ E₂ V₀ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∈
       sectionClassicalPseudodifferentialOperators 0 :=
   -- `HermitianSum.inrLinearMap` is by definition the inclusion `ContMDiffSection.inrLinearMap`
-  -- into `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum E₀ E₂`.
+  -- into `E₀ ×ᵇ E₂`, so the product lemma applies after unfolding `HermitianSum ℂ E₀ E₂`.
   TauCeti.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators
 
 omit [FiniteDimensional ℂ V₂] in
@@ -312,7 +312,7 @@ theorem isSectionClassicalElliptic_comp_fstLinearMap_add_comp_sndLinearMap_iff
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-  {t : ι → Trivialization (V₀ × V₂) (π (V₀ × V₂) (HermitianSum E₀ E₂))}
+  {t : ι → Trivialization (V₀ × V₂) (π (V₀ × V₂) (HermitianSum ℂ E₀ E₂))}
   [∀ i, MemTrivializationAtlas (t i)] {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet} {b : Module.Basis κ ℂ (V₀ × V₂)}
   {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}

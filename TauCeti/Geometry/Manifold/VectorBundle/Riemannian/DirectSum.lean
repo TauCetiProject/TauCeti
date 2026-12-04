@@ -16,12 +16,18 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 # Smooth orthogonal direct sums of Hermitian vector bundles
 
 Let `E₁`, `E₂` be smooth complex vector bundles over a manifold `B` whose fibres are complex inner
-product spaces, and `TauCeti.HermitianSum E₁ E₂` the copy of `E₁ ×ᵇ E₂` whose fibres carry the
+product spaces, and `TauCeti.HermitianSum ℂ E₁ E₂` the copy of `E₁ ×ᵇ E₂` whose fibres carry the
 orthogonal sum of the metrics (`TauCeti.Topology.VectorBundle.Riemannian.DirectSum`). This file
 gives the copy the smooth vector-bundle structure of `E₁ ×ᵇ E₂`, so that a section of the copy is
 smooth exactly when both of its components are (`TauCeti.HermitianSum.contMDiffAt_section_iff`),
 and proves that the real fibre metric `Re ⟪·, ·⟫` of the copy is smooth when those of `E₁` and
 `E₂` are (`TauCeti.HermitianSum.isContMDiffRiemannianBundle`).
+
+The fibres of the copy are defined over any `RCLike` field; this file takes the field to be `ℂ`.
+Smoothness over the real manifold `B` uses the real structure of the fibres, which for complex
+fibres is the restriction of the complex structure (`NormedSpace.complexToReal`); a real structure
+on the copy built as the product of those of the summands would not be reducibly the restriction of
+its complex structure, since the copy does not unfold to the product during instance search.
 
 The smooth sections of the copy are by definition those of `E₁ ×ᵇ E₂`: the components and the
 inclusions `(s, 0)`, `(0, s)` are the maps `ContMDiffSection.fstLinearMap` and its analogues
@@ -78,21 +84,21 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {k : ℕ∞ω} [VectorBundle ℝ V₁ E₁] [VectorBundle ℝ V₂ E₂]
 
 instance [ContMDiffVectorBundle k V₁ E₁ IB] [ContMDiffVectorBundle k V₂ E₂ IB] :
-    ContMDiffVectorBundle k (V₁ × V₂) (HermitianSum E₁ E₂) IB :=
+    ContMDiffVectorBundle k (V₁ × V₂) (HermitianSum ℂ E₁ E₂) IB :=
   inferInstanceAs (ContMDiffVectorBundle k (V₁ × V₂) (E₁ ×ᵇ E₂) IB)
 
 omit [VectorBundle ℝ V₁ E₁] [VectorBundle ℝ V₂ E₂] in
-/-- A section of `HermitianSum E₁ E₂` is smooth at a point exactly when both of its components
+/-- A section of `HermitianSum ℂ E₁ E₂` is smooth at a point exactly when both of its components
 are, as for `E₁ ×ᵇ E₂`. -/
-theorem contMDiffAt_section_iff {s : Π x, HermitianSum E₁ E₂ x} {x : B} :
+theorem contMDiffAt_section_iff {s : Π x, HermitianSum ℂ E₁ E₂ x} {x : B} :
     ContMDiffAt IB (IB.prod 𝓘(ℝ, V₁ × V₂)) k
-        (fun y ↦ TotalSpace.mk' (V₁ × V₂) (E := HermitianSum E₁ E₂) y (s y)) x ↔
+        (fun y ↦ TotalSpace.mk' (V₁ × V₂) (E := HermitianSum ℂ E₁ E₂) y (s y)) x ↔
       ContMDiffAt IB (IB.prod 𝓘(ℝ, V₁)) k (fun y ↦ TotalSpace.mk' V₁ y (toProd y (s y)).1) x ∧
       ContMDiffAt IB (IB.prod 𝓘(ℝ, V₂)) k (fun y ↦ TotalSpace.mk' V₂ y (toProd y (s y)).2) x :=
   Bundle.contMDiffAt_section_prod_iff
 
 /-- **The orthogonal sum of two smooth Hermitian metrics is smooth.** If the real fibre metrics
-`Re ⟪·, ·⟫` of `E₁` and `E₂` are smooth, so is that of `HermitianSum E₁ E₂`. -/
+`Re ⟪·, ·⟫` of `E₁` and `E₂` are smooth, so is that of `HermitianSum ℂ E₁ E₂`. -/
 theorem isContMDiffRiemannianBundle [T2Space B] [FiniteDimensional ℝ EB] [IsManifold IB ∞ B]
     [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ V₂] [ContMDiffVectorBundle ∞ V₁ E₁ IB]
     [ContMDiffVectorBundle ∞ V₂ E₂ IB]
@@ -100,11 +106,11 @@ theorem isContMDiffRiemannianBundle [T2Space B] [FiniteDimensional ℝ EB] [IsMa
       IsContMDiffRiemannianBundle IB ∞ V₁ E₁)
     (h₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
       IsContMDiffRiemannianBundle IB ∞ V₂ E₂) :
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (HermitianSum E₁ E₂ x)
-    IsContMDiffRiemannianBundle IB ∞ (V₁ × V₂) (HermitianSum E₁ E₂) := by
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (HermitianSum ℂ E₁ E₂ x)
+    IsContMDiffRiemannianBundle IB ∞ (V₁ × V₂) (HermitianSum ℂ E₁ E₂) := by
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (HermitianSum E₁ E₂ x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (HermitianSum ℂ E₁ E₂ x)
   have : FiniteDimensional ℝ (V₁ × V₂) := FiniteDimensional.complexToReal (V₁ × V₂)
   -- The metric is smooth once it sends every pair of smooth sections to a smooth function.
   refine ⟨⟨fun x ↦ innerSL ℝ, ?_, fun x v w ↦ rfl⟩⟩
@@ -137,38 +143,38 @@ variable [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E�
 
 variable (E₁ E₂)
 
--- The sections of `HermitianSum E₁ E₂` are by definition those of `E₁ ×ᵇ E₂`, so the projections
--- and inclusions are those of the product. The names fix the bundle `HermitianSum E₁ E₂`, which
+-- The sections of `HermitianSum ℂ E₁ E₂` are by definition those of `E₁ ×ᵇ E₂`, so the projections
+-- and inclusions are those of the product. The names fix the bundle `HermitianSum ℂ E₁ E₂`, which
 -- `simp` and `rw` do not identify with `E₁ ×ᵇ E₂`.
-/-- The first component `x ↦ v₁(x)` of a section `x ↦ (v₁(x), v₂(x))` of `HermitianSum E₁ E₂`, as
+/-- The first component `x ↦ v₁(x)` of a section `x ↦ (v₁(x), v₂(x))` of `HermitianSum ℂ E₁ E₂`, as
 a linear map: `ContMDiffSection.fstLinearMap` for the copy. -/
-@[expose] def fstLinearMap : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁, E₁⟯ :=
+@[expose] def fstLinearMap : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁, E₁⟯ :=
   ContMDiffSection.fstLinearMap ℂ IB V₁ V₂ k E₁ E₂
 
-/-- The second component `x ↦ v₂(x)` of a section `x ↦ (v₁(x), v₂(x))` of `HermitianSum E₁ E₂`,
+/-- The second component `x ↦ v₂(x)` of a section `x ↦ (v₁(x), v₂(x))` of `HermitianSum ℂ E₁ E₂`,
 as a linear map: `ContMDiffSection.sndLinearMap` for the copy. -/
-@[expose] def sndLinearMap : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₂, E₂⟯ :=
+@[expose] def sndLinearMap : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₂, E₂⟯ :=
   ContMDiffSection.sndLinearMap ℂ IB V₁ V₂ k E₁ E₂
 
-/-- The section `x ↦ (s(x), 0)` of `HermitianSum E₁ E₂`, for a section `s` of `E₁`, as a linear
+/-- The section `x ↦ (s(x), 0)` of `HermitianSum ℂ E₁ E₂`, for a section `s` of `E₁`, as a linear
 map: `ContMDiffSection.inlLinearMap` for the copy. -/
-@[expose] def inlLinearMap : Cₛ^k⟮IB; V₁, E₁⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯ :=
+@[expose] def inlLinearMap : Cₛ^k⟮IB; V₁, E₁⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ :=
   ContMDiffSection.inlLinearMap ℂ IB V₁ V₂ k E₁ E₂
 
-/-- The section `x ↦ (0, s(x))` of `HermitianSum E₁ E₂`, for a section `s` of `E₂`, as a linear
+/-- The section `x ↦ (0, s(x))` of `HermitianSum ℂ E₁ E₂`, for a section `s` of `E₂`, as a linear
 map: `ContMDiffSection.inrLinearMap` for the copy. -/
-@[expose] def inrLinearMap : Cₛ^k⟮IB; V₂, E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯ :=
+@[expose] def inrLinearMap : Cₛ^k⟮IB; V₂, E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ :=
   ContMDiffSection.inrLinearMap ℂ IB V₁ V₂ k E₁ E₂
 
 variable {E₁ E₂ V₁ V₂ IB k}
 
 @[simp]
-theorem fstLinearMap_apply (s : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯) (x : B) :
+theorem fstLinearMap_apply (s : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) (x : B) :
     fstLinearMap E₁ E₂ V₁ V₂ IB k s x = (toProd x (s x)).1 :=
   ContMDiffSection.fstLinearMap_apply s x
 
 @[simp]
-theorem sndLinearMap_apply (s : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯) (x : B) :
+theorem sndLinearMap_apply (s : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) (x : B) :
     sndLinearMap E₁ E₂ V₁ V₂ IB k s x = (toProd x (s x)).2 :=
   ContMDiffSection.sndLinearMap_apply s x
 
@@ -222,7 +228,7 @@ theorem sndLinearMap_comp_inlLinearMap :
     sndLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ inlLinearMap E₁ E₂ V₁ V₂ IB k = 0 :=
   ContMDiffSection.sndLinearMap_comp_inlLinearMap
 
-/-- A section of `HermitianSum E₁ E₂` is the sum of the inclusions of its two components. -/
+/-- A section of `HermitianSum ℂ E₁ E₂` is the sum of the inclusions of its two components. -/
 theorem inlLinearMap_comp_fstLinearMap_add_inrLinearMap_comp_sndLinearMap :
     inlLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ fstLinearMap E₁ E₂ V₁ V₂ IB k +
         inrLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ sndLinearMap E₁ E₂ V₁ V₂ IB k = LinearMap.id :=
@@ -245,7 +251,7 @@ for the orthogonal sum of the metrics. -/
 theorem integral_inner_comp_fstLinearMap
     {d : Cₛ^k⟮IB; V₁, E₁⟯ →ₗ[ℂ] Cₛ^k⟮IB; W, F⟯} {d' : Cₛ^k⟮IB; W, F⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁, E₁⟯}
     (h : ∀ u v, ∫ x, ⟪d u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, d' v x⟫_ℂ ∂μ)
-    (u : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯) (v : Cₛ^k⟮IB; W, F⟯) :
+    (u : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) (v : Cₛ^k⟮IB; W, F⟯) :
     ∫ x, ⟪(d ∘ₗ fstLinearMap E₁ E₂ V₁ V₂ IB k) u x, v x⟫_ℂ ∂μ =
       ∫ x, ⟪u x, (inlLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ d') v x⟫_ℂ ∂μ := by
   refine (h _ v).trans (integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_))
@@ -257,7 +263,7 @@ for the orthogonal sum of the metrics. -/
 theorem integral_inner_inrLinearMap_comp
     {d : Cₛ^k⟮IB; W, F⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₂, E₂⟯} {d' : Cₛ^k⟮IB; V₂, E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; W, F⟯}
     (h : ∀ u v, ∫ x, ⟪d u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, d' v x⟫_ℂ ∂μ)
-    (u : Cₛ^k⟮IB; W, F⟯) (v : Cₛ^k⟮IB; V₁ × V₂, HermitianSum E₁ E₂⟯) :
+    (u : Cₛ^k⟮IB; W, F⟯) (v : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) :
     ∫ x, ⟪(inrLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ d) u x, v x⟫_ℂ ∂μ =
       ∫ x, ⟪u x, (d' ∘ₗ sndLinearMap E₁ E₂ V₁ V₂ IB k) v x⟫_ℂ ∂μ := by
   refine (integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)).trans (h u _)
