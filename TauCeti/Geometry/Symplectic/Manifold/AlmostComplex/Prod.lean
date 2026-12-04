@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -46,6 +48,9 @@ product is pseudoholomorphic for it exactly when both of its components are
 (`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphicAt_prod_iff`): the two projections are
 pseudoholomorphic, and the differential of a map into a product is the pair of the differentials
 of its components.
+As complex vector bundles, the fibre of `(T(P × M), J × L)` at `(y, z)` is the product of the
+fibres of `(TP, J)` at `y` and of `(TM, L)` at `z`, by the identity of tangent vectors
+(`TauCeti.SmoothAlmostComplexStructure.prodFiberEquiv`).
 
 ## References
 
@@ -565,6 +570,52 @@ theorem prod_toContMDiff (n : ℕ∞) :
       ContMDiffAlmostComplexStructure.prod (J.toContMDiff n) (L.toContMDiff n) := by
   ext p v
   simp only [toContMDiff_apply, prod_apply, ContMDiffAlmostComplexStructure.prod_apply]
+
+/-- **The fibres of `J × L`.** The identity of tangent vectors, as a complex-linear isomorphism
+from the product of the tangent spaces of `P` at `y` and of `M` at `z`, with the complex structures
+`J` and `L`, to the tangent space of `P × M` at `(y, z)` with the product structure `J × L`. -/
+def prodFiberEquiv (y : P) (z : M) :
+    ((J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
+      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) ≃L[ℂ]
+    ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z) :=
+  ContinuousLinearEquiv.complexOfMapISmul
+    ((((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).prodCongr
+      ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z)).trans
+      ((Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).symm.trans
+        (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm))
+    fun v ↦ by
+      apply (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).injective
+      apply (Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).injective
+      simp
+
+/-- The fibre isomorphism `J.prodFiberEquiv L y z` pairs the two tangent vectors. -/
+@[simp]
+theorem prodFiberEquiv_apply (y : P) (z : M)
+    (v : (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
+      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) :
+    prodFiberEquiv J L y z v =
+      (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm
+        ((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y v.1,
+          (L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z v.2) := by
+  simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.prodCongr_apply]
+  exact congrArg _ (Manifold.tangentSpaceProdEquiv_symm_apply _ _)
+
+/-- The inverse of the fibre isomorphism `J.prodFiberEquiv L y z` splits a tangent vector of
+`P × M` into its two components. -/
+@[simp]
+theorem prodFiberEquiv_symm_apply (y : P) (z : M)
+    (w : ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z)) :
+    (prodFiberEquiv J L y z).symm w =
+      (((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).1,
+        ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).2) := by
+  simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_symm_apply,
+    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply]
 
 variable {J L}
 

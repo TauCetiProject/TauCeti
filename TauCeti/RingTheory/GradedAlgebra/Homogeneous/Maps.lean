@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.Algebra.GradedFunLike
 
 /-!
 # Graded coefficient inclusion and images of the irrelevant ideal
@@ -16,11 +17,12 @@ For a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` whose image contains ever
 of positive degree, in particular for a surjective one, the irrelevant ideal `ℬ₊` is contained
 in the image `𝒜₊.map f` of the irrelevant ideal `𝒜₊`. This containment is the hypothesis under
 which `f` induces `AlgebraicGeometry.Proj.map f : Proj ℬ ⟶ Proj 𝒜`. Nothing is required in
-degree zero. An injective graded ring
-homomorphism reflects homogeneity, so the inverse of a bijective one is again graded and the two
-induce mutually inverse morphisms of `Proj`.
+degree zero. Since an injective graded additive map reflects homogeneity
+(`Graded.map_mem_iff_of_injective`), the inverse of a bijective graded ring homomorphism is again
+graded and the two induce mutually inverse morphisms of `Proj`.
 
-Degreewise rescaling by powers of a unit preserves the condition that a coordinate map
+Rescaling the images of homogeneous elements of positive degree by units does not change the
+image of the irrelevant ideal. In particular it preserves the condition that a coordinate map
 sends the irrelevant ideal to the unit ideal, allowing the rescaled coordinates to define
 a morphism to `Proj` as well.
 
@@ -39,7 +41,8 @@ inverse `TauCeti.GradedAlgebra.baseChangeLiftInv` is graded as well.
 * `HomogeneousIdeal.irrelevant_le_map_of_grade_subset_range`: `ℬ₊ ≤ 𝒜₊.map f` when the image of
   `f` contains every homogeneous element of positive degree.
 * `HomogeneousIdeal.irrelevant_le_map_of_surjective`: `ℬ₊ ≤ 𝒜₊.map f` for a surjective `f`.
-* `Graded.map_mem_iff_of_injective`: an injective graded ring homomorphism reflects homogeneity.
+* `HomogeneousIdeal.map_irrelevant_eq_of_unit_rescaling`: rescaling the images of homogeneous
+  elements of positive degree by units does not change the image of the irrelevant ideal.
 * `HomogeneousIdeal.irrelevant_le_map_baseChangeMap`: the same containment for extension
   of the coefficient ring.
 * `HomogeneousIdeal.irrelevant_le_map_of_isBaseChange`: the same containment for a graded ring
@@ -51,6 +54,8 @@ inverse `TauCeti.GradedAlgebra.baseChangeLiftInv` is graded as well.
 public section
 
 namespace HomogeneousIdeal
+
+section GradedRingHom
 
 variable {ι A B σ τ : Type*} [Semiring A] [Semiring B] [SetLike σ A] [SetLike τ B]
   [AddSubmonoidClass σ A] [AddSubmonoidClass τ B] [DecidableEq ι] [AddCommMonoid ι]
@@ -74,56 +79,42 @@ theorem irrelevant_le_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hf : Function.S
     irrelevant ℬ ≤ (irrelevant 𝒜).map f :=
   irrelevant_le_map_of_grade_subset_range f fun _ _ ↦ hf.range_eq ▸ Set.subset_univ _
 
+end GradedRingHom
+
+section UnitRescaling
+
+variable {ι A B σ : Type*} [Semiring A] [Semiring B] [SetLike σ A] [AddSubmonoidClass σ A]
+  [DecidableEq ι] [AddCommMonoid ι] [PartialOrder ι] [CanonicallyOrderedAdd ι]
+  (𝒜 : ι → σ) [GradedRing 𝒜]
+
+/-- Rescaling the images of the homogeneous elements of positive degree by units does not change
+the image of the irrelevant ideal: if every homogeneous `a` of positive degree has
+`g a = u * f a` for some unit `u`, then `𝒜₊` generates the same ideal under `f` and `g`. In
+particular one of them sends `𝒜₊` to the unit ideal exactly when the other does. -/
+theorem map_irrelevant_eq_of_unit_rescaling (f g : A →+* B)
+    (h : ∀ i, 0 < i → ∀ a ∈ 𝒜 i, ∃ u : Bˣ, g a = u * f a) :
+    (irrelevant 𝒜).toIdeal.map g = (irrelevant 𝒜).toIdeal.map f := by
+  have hle (f g : A →+* B) (h : ∀ i, 0 < i → ∀ a ∈ 𝒜 i, ∃ u : Bˣ, g a = u * f a) :
+      (irrelevant 𝒜).toIdeal.map f ≤ (irrelevant 𝒜).toIdeal.map g := by
+    rw [Ideal.map_le_iff_le_comap, toIdeal_irrelevant_le]
+    intro i hi a ha
+    obtain ⟨u, hu⟩ := h i hi a ha
+    exact (Ideal.unit_mul_mem_iff_mem _ u.isUnit).mp
+      (hu ▸ Ideal.mem_map_of_mem g (mem_irrelevant_of_mem 𝒜 hi ha))
+  refine le_antisymm (hle g f fun i hi a ha ↦ ?_) (hle f g h)
+  obtain ⟨u, hu⟩ := h i hi a ha
+  exact ⟨u⁻¹, by rw [hu, Units.inv_mul_cancel_left]⟩
+
+end UnitRescaling
+
 end HomogeneousIdeal
-
-section Injective
-
-variable {ι A B σ τ F : Type*} [Semiring A] [Semiring B] [SetLike σ A] [SetLike τ B]
-  [AddSubmonoidClass σ A] [AddSubmonoidClass τ B] [DecidableEq ι] [AddMonoid ι]
-  {𝒜 : ι → σ} {ℬ : ι → τ} [GradedRing 𝒜] [GradedRing ℬ]
-  [FunLike F A B] [GradedFunLike F 𝒜 ℬ] [RingHomClass F A B]
-
-/-- An injective graded ring homomorphism reflects homogeneity: `f x` is homogeneous of degree
-`i` exactly when `x` is. In particular the inverse of a bijective graded ring homomorphism is
-again graded. -/
-theorem Graded.map_mem_iff_of_injective (f : F) (hf : Function.Injective f) {i : ι} {x : A} :
-    f x ∈ ℬ i ↔ x ∈ 𝒜 i := by
-  refine ⟨fun h ↦ ?_, Graded.map_mem f⟩
-  -- `f` sends the degree-`i` component of `x` to that of `f x`, which is `f x` itself
-  rw [← hf ((map_directSumDecompose 𝒜 ℬ f).trans (DirectSum.decompose_of_mem_same ℬ h))]
-  exact SetLike.coe_mem _
-
-end Injective
-
-namespace TauCeti.HomogeneousIdeal
-
-variable {A B σ : Type*} [Semiring A] [CommSemiring B] [SetLike σ A]
-  [AddSubmonoidClass σ A] (𝒜 : ℕ → σ) [GradedRing 𝒜]
-
-/-- Unit rescaling in positive degrees preserves the condition that the irrelevant ideal maps
-to the unit ideal. -/
-theorem map_irrelevant_eq_top_of_unit_rescaling
-    (f g : A →+* B) (c : Bˣ)
-    (h : ∀ n, 0 < n → ∀ a ∈ 𝒜 n, g a = c ^ n * f a)
-    (hf : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map f = ⊤) :
-    (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map g = ⊤ := by
-  have hle : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map f ≤
-      (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map g := by
-    rw [Ideal.map_le_iff_le_comap, HomogeneousIdeal.toIdeal_irrelevant_le]
-    intro n hn a ha
-    exact (Ideal.unit_mul_mem_iff_mem _ (c.isUnit.pow n)).mp
-      (h n hn a ha ▸ Ideal.mem_map_of_mem g (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 hn ha))
-  rw [hf] at hle
-  exact top_unique hle
-
-end TauCeti.HomogeneousIdeal
 
 namespace TauCeti.GradedAlgebra
 
 open scoped TensorProduct
 
 variable {ι R A : Type*}
-  [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [CommSemiring R] [Semiring A] [Algebra R A]
   (S : Type*) [CommSemiring S] [Algebra R S]
   (𝒜 : ι → Submodule R A)
 
@@ -147,7 +138,7 @@ theorem baseChangeMap_apply (a : A) : baseChangeMap S 𝒜 a = 1 ⊗ₜ[R] a := 
 
 section IsBaseChange
 
-variable {S} {B : Type*} [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+variable {S} {B : Type*} [Semiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
   [DecidableEq ι] [AddMonoid ι] [GradedAlgebra 𝒜] {ℬ : ι → Submodule S B} [GradedAlgebra ℬ]
   (f : 𝒜 →+*ᵍ ℬ) (hfR : ∀ r : R, f (algebraMap R A r) = algebraMap R B r)
 
@@ -215,9 +206,10 @@ namespace HomogeneousIdeal
 open scoped TensorProduct
 open TauCeti.GradedAlgebra
 
-variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable {ι R A : Type*} [DecidableEq ι] [AddCommMonoid ι] [PartialOrder ι]
+  [CanonicallyOrderedAdd ι] [CommSemiring R] [Semiring A] [Algebra R A]
   (S : Type*) [CommSemiring S] [Algebra R S]
-  (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜]
+  (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜]
 
 /-- The irrelevant ideal after scalar extension lies in the ideal generated by the images
 of the original positive-degree elements. In particular, coefficient extension defines a morphism
@@ -243,8 +235,8 @@ theorem irrelevant_le_map_baseChangeMap :
   change x ∈ ((irrelevant 𝒜).map (baseChangeMap S 𝒜)).toIdeal
   simpa only [hy] using hmem y
 
-variable {S} {B : Type*} [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
-  {ℬ : ℕ → Submodule S B} [GradedAlgebra ℬ] (f : 𝒜 →+*ᵍ ℬ)
+variable {S} {B : Type*} [Semiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+  {ℬ : ι → Submodule S B} [GradedAlgebra ℬ] (f : 𝒜 →+*ᵍ ℬ)
   (hfR : ∀ r : R, f (algebraMap R A r) = algebraMap R B r)
 
 /-- If a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` over `R → S` exhibits `B` as the base change

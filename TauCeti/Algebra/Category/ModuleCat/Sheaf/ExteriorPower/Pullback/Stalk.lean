@@ -91,7 +91,7 @@ theorem pullbackExteriorPowerComparison_stalk (y : Y) :
         ((pullbackExteriorPowerComparison (pullbackPushforwardAdjunction φ) n).app M).val ∘ₗ
       ((M.exteriorPowerStalkEquiv (f y) n).symm.baseChange _ _ ≪≫ₗ
         pullbackStalkEquiv φ ((exteriorPower R n).obj M) y).toLinearMap =
-      ((TauCeti.exteriorPower.equivBaseChange ↑(stalk S.obj y) n).symm ≪≫ₗ
+      (_root_.exteriorPower.baseChangeEquiv _ _ ↑(stalk S.obj y) n ≪≫ₗ
         (pullbackStalkEquiv φ M y).exteriorPower n).toLinearMap := by
   let := stalkAlgebra φ y
   let A : Type u := ↑(stalk R.obj (f y))
@@ -117,12 +117,12 @@ theorem pullbackExteriorPowerComparison_stalk (y : Y) :
       (d (pullbackStalkEquiv φ ((exteriorPower R n).obj M) y
         (e.symm.baseChange A B _ _ (1 ⊗ₜ w)))) =
     (pullbackStalkEquiv φ M y).exteriorPower n
-      ((TauCeti.exteriorPower.equivBaseChange B n).symm (1 ⊗ₜ w))
+      (_root_.exteriorPower.baseChangeEquiv A _ B n (1 ⊗ₜ w))
   rw [LinearEquiv.baseChange_tmul]
   refine (pullbackExteriorPowerComparison_stalk_one_tmul_germ φ M n y U hy m).trans ?_
   -- Apply the base-change formula directly to the tensor. A rewrite of the whole goal
   -- would have to match the sheaf and underlying presheaf module structures on its stalk.
-  have hw := TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti (R := A) B (1 : B) germs
+  have hw := _root_.exteriorPower.baseChangeEquiv_tmul_ιMulti (R := A) (S := B) (1 : B) germs
   let E := pullbackStalkEquiv φ M y
   symm
   exact (congrArg (E.exteriorPower n) (hw.trans (one_smul B _))).trans
@@ -138,7 +138,7 @@ private theorem isIso_pullbackExteriorPowerComparison_app :
   let e := (M.exteriorPowerStalkEquiv (f y) n).symm.baseChange _ _ ≪≫ₗ
     pullbackStalkEquiv φ ((exteriorPower R n).obj M) y
   let e' := ((pullback φ).obj M).exteriorPowerStalkEquiv y n
-  let b := (TauCeti.exteriorPower.equivBaseChange ↑(stalk S.obj y) n).symm ≪≫ₗ
+  let b := _root_.exteriorPower.baseChangeEquiv _ _ ↑(stalk S.obj y) n ≪≫ₗ
     (pullbackStalkEquiv φ M y).exteriorPower n
   have h : ⇑e' ∘ ⇑(PresheafOfModules.stalkMapCommRing (S := S.obj) y c.val) ∘ ⇑e = ⇑b := by
     have hf := congrArg DFunLike.coe (pullbackExteriorPowerComparison_stalk φ M n y)
