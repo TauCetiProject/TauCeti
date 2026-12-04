@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.Continuum
-public import TauCeti.NumberTheory.WeilNumber.Embedding
+public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Pure
 
 import TauCeti.Analysis.Complex.AlgebraicOrbit
@@ -75,8 +75,8 @@ theorem isWeilNumber_iff_forall_norm_apply_eq_of_cardinalMk_le (hE : #E ≤ 𝔠
   obtain ⟨ψ, -, hψ⟩ := IsAlgClosed.exists_ringHom_extend_of_cardinal_le
     (by rw [mk_complex]; exact aleph0_lt_continuum) (algebraicClosure ℚ E).val.injective
     σ.injective (by simpa using hE)
-  rw [← hψ]
-  exact h ψ
+  rw [← hψ, RingHom.comp_apply]
+  simpa using h ψ
 
 /-- Let `E` be an algebraically closed field of characteristic zero with `#E = 𝔠`, such as
 `AlgebraicClosure ℚ_[ℓ]`. Then `α ∈ E` is a Weil `q`-number of weight `n` if and only if `1 < q`
@@ -92,7 +92,7 @@ theorem isWeilNumber_iff_forall_norm_ringEquiv_eq [IsAlgClosed E] (hE : #E = �
     (by rw [hE]; exact aleph0_lt_continuum) (by simp [hE])
     (algebraicClosure ℚ E).val σ (algebraicClosure ℚ E).val.injective σ.injective
   rw [← hψ]
-  exact h ψ
+  simpa using h ψ
 
 /-- Let `E` be a field of characteristic zero with `#E ≤ 𝔠`, such as a finite extension of
 `ℚ_[ℓ]`, and `1 < q`. Then `α ∈ E` is a Weil `q`-number of weight `n` if and only if it is `ι`-pure

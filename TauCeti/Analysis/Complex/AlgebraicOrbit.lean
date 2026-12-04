@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.FieldEmbedding
 
+import TauCeti.RingTheory.Algebraic.Basic
+
 /-!
 # Algebraicity from bounded complex embeddings
 
@@ -45,9 +47,9 @@ value. -/
 private theorem exists_transcendental_lt_norm {z : ℂ} (hz : Transcendental ℚ z) (B : ℝ) :
     ∃ w : ℂ, Transcendental ℚ w ∧ B < ‖w‖ := by
   obtain ⟨m, hm⟩ := exists_nat_gt (B + ‖z‖)
-  refine ⟨z + m, fun h ↦ hz (by simpa using h.sub (isAlgebraic_natCast (R := ℚ) m)), ?_⟩
-  have h := norm_sub_norm_le (m : ℂ) (-z)
-  rw [norm_neg, _root_.Complex.norm_natCast, sub_neg_eq_add, add_comm (m : ℂ) z] at h
+  refine ⟨z + m, by simpa using (transcendental_add_algebraMap_iff (m : ℚ)).mpr hz, ?_⟩
+  have h := norm_add_le (z + m) (-z)
+  simp at h
   linarith
 
 /-- Let `E` be a field of characteristic zero with `#E ≤ 𝔠`. An element of `E` whose images under
@@ -57,7 +59,7 @@ theorem isAlgebraic_of_forall_norm_apply_le (hE : #E ≤ 𝔠) (h : ∀ ι : E �
   by_contra hα
   obtain ⟨ι₀, hι₀⟩ := exists_algHom_injective (k := ℚ) hE
   obtain ⟨w, hw, hBw⟩ := exists_transcendental_lt_norm
-    (fun h ↦ hα ((isAlgebraic_algHom_iff ι₀ hι₀).mp h)) B
+    ((transcendental_algHom_iff ι₀ hι₀).mpr hα) B
   obtain ⟨ι, -, hι⟩ := exists_algHom_apply_eq (k := ℚ) hE hα hw
   have := h ι
   rw [RingHom.coe_coe, hι] at this
@@ -71,7 +73,7 @@ theorem isAlgebraic_of_forall_norm_ringEquiv_le [IsAlgClosed E] (hE : #E = 𝔠)
   by_contra hα
   obtain ⟨ι₀⟩ := nonempty_algEquiv (k := ℚ) hE
   obtain ⟨w, hw, hBw⟩ := exists_transcendental_lt_norm
-    (fun h ↦ hα ((isAlgebraic_algHom_iff ι₀.toAlgHom ι₀.injective).mp h)) B
+    ((transcendental_algHom_iff ι₀ ι₀.injective).mpr hα) B
   obtain ⟨ι, hι⟩ := exists_algEquiv_apply_eq (k := ℚ) hE hα hw
   have := h ι.toRingEquiv
   rw [AlgEquiv.coe_toRingEquiv, hι] at this
