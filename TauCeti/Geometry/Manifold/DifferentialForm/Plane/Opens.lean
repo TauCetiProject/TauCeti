@@ -440,21 +440,6 @@ theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type
 
 attribute [local instance] _root_.Complex.finrank_real_complex_fact
 
-/-- Contracting the area form `dx ∧ dy` of `ℂ`, scaled by `c`, with a vector `w` gives the
-one-form `(w.re dy - w.im dx) c`. -/
-theorem _root_.Complex.orientation_volumeFormL_smulRight_curryLeft {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) (w : ℂ) :
-    (Complex.orientation.volumeFormL.smulRight c).curryLeft w =
-      ContinuousAlternatingMap.ofSubsingleton ℝ ℂ F 0
-        ((w.re • imCLM - w.im • reCLM).smulRight c) := by
-  ext v
-  simp only [ContinuousAlternatingMap.curryLeft_apply_apply,
-    ContinuousAlternatingMap.smulRight_apply, Complex.orientation_volumeFormL_apply,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, ContinuousLinearMap.smulRight_apply,
-    Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, mul_im, conj_re, conj_im, neg_mul,
-    sub_apply, smul_apply, imCLM_apply, smul_eq_mul, reCLM_apply]
-  module
-
 /-- A planar two-form agrees at each point with the area form `dx ∧ dy` of `ℂ`
 (`Complex.orientation.volumeFormL`) scaled by its `dx ∧ dy` coefficient there. -/
 theorem roughForm_two_apply_eq_smulRight_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
