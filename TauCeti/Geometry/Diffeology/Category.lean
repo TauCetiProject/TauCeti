@@ -443,7 +443,8 @@ open scoped ContDiff Manifold
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
-diffeologies. -/
+diffeologies. The body is exposed so that `ofMfld_map_hom_apply` can state that a point of `M`
+is a point of `(ofMfld E).obj M`. -/
 @[expose, simps obj]
 def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
   obj M := @of M (manifoldDiffeology E M)
@@ -452,8 +453,7 @@ def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
     ⟨f.hom.toDSmoothMap⟩
   map_id M := by
     let := manifoldDiffeology E M
-    exact Hom.ext (DSmoothMap.ext fun x ↦
-      (ContMDiffMap.toDSmoothMap_apply _ x).trans (DSmoothMap.id_apply x).symm)
+    exact Hom.ext ContMDiffMap.toDSmoothMap_id
   map_comp {M N P} f g := by
     let := manifoldDiffeology E M; let := manifoldDiffeology E N; let := manifoldDiffeology E P
     exact Hom.ext (ContMDiffMap.toDSmoothMap_comp g.hom f.hom)
