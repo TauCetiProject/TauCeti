@@ -20,8 +20,8 @@ traces of the powers of `A` as its logarithm
 
 `log det (1 - a A) = -∑ₖ tr (Aᵏ) aᵏ / k`.
 
-Since `exp` and `log` are mutually inverse on units `u` with `u - 1` topologically nilpotent,
-equivalently
+When `S` is moreover separated, `exp` and `log` are mutually inverse on units `u` with `u - 1`
+topologically nilpotent, giving equivalently
 `exp (∑ₖ tr (Aᵏ) aᵏ / k) = det (1 - a A)⁻¹`. This is the identity behind the zeta function of a
 linear map, the exponential of the logarithmic generating series of the traces of its iterates.
 
