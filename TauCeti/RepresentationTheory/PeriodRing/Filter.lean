@@ -15,9 +15,11 @@ import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 For a representation `ρ` of a monoid `G` on an `F`-vector space `V`, a period ring `B`, a subring
 `E` of `G`-invariant scalars, and a filter `l : Filter G`, `Representation.periodInvariantsFilter`
-collects the elements of `B ⊗[F] V` fixed by `ρ.periodAction B g` for `l`-almost all `g`. It
-recovers `Representation.periodInvariants` at `l = ⊤`, is antitone in `l`, and sends binary
-suprema to intersections. Thus admissibility (surjectivity of `periodComparisonFilter`) along `l`
+collects the elements of `B ⊗[F] V` fixed by `ρ.periodAction B g` for `l`-almost all `g`. Here
+`l = ⊤` recovers ordinary global admissibility (`Representation.periodComparison`), while taking `l`
+to be the neighbourhood filter of `1` models admissibility after restriction to an open subgroup
+(as used for potential admissibility). `periodInvariantsFilter` is antitone in `l` and sends binary
+suprema to intersections, so admissibility (surjectivity of `periodComparisonFilter`) along `l`
 implies admissibility along every finer filter `l' ≤ l`, and global admissibility (`⊤`) implies
 admissibility along every `l`. Along a compatible monoid homomorphism `φ : G' →* G`, filter-based
 invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` along `l'.map φ`.
@@ -103,17 +105,17 @@ def periodComparisonFilter (ρ : Representation F G V) (l : Filter G) :
 theorem range_periodComparisonFilter (ρ : Representation F G V) (l : Filter G) :
     LinearMap.range (ρ.periodComparisonFilter B E l) =
       Submodule.span B (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr fun x hx ↦ ⟨1 ⊗ₜ ⟨x, hx⟩, by simp⟩)
-  rintro _ ⟨z, rfl⟩
-  induction z using TensorProduct.inductionOn with
-  | tmul b x => exact Submodule.smul_mem _ b (Submodule.subset_span x.prop)
-  | add _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  rw [periodComparisonFilter, LinearMap.range_liftBaseChange, Submodule.range_subtype]
 
 /-- Surjectivity of `periodComparisonFilter B E l` equals `l`-invariant periods spanning `B ⊗ V`. -/
 theorem periodComparisonFilter_surjective_iff_span_eq_top (ρ : Representation F G V)
     (l : Filter G) : Function.Surjective (ρ.periodComparisonFilter B E l) ↔
       Submodule.span B {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} = ⊤ := by
-  rw [← LinearMap.range_eq_top, range_periodComparisonFilter]; rfl
+  rw [← LinearMap.range_eq_top, range_periodComparisonFilter]
+  have hcoe : (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) =
+      {x : B ⊗[F] V | ∀ᶠ g in l, ρ.periodAction B g x = x} := by
+    ext x; exact ρ.mem_periodInvariantsFilter_iff l
+  rw [hcoe]
 
 /-- Admissibility along `l` implies admissibility along every finer filter `l' ≤ l`. -/
 theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l' : Filter G}
@@ -127,17 +129,7 @@ theorem periodComparisonFilter_surjective_top_iff (ρ : Representation F G V) :
     Function.Surjective (ρ.periodComparisonFilter B E ⊤) ↔
       Function.Surjective (ρ.periodComparison B E) := by
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter, periodInvariantsFilter_top,
-    ← LinearMap.range_eq_top]
-  have hrange : LinearMap.range (ρ.periodComparison B E) =
-      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) := by
-    refine le_antisymm ?_ (Submodule.span_le.mpr fun x hx ↦ ⟨1 ⊗ₜ ⟨x, hx⟩, by simp⟩)
-    rintro _ ⟨z, rfl⟩
-    induction z using TensorProduct.inductionOn with
-    | tmul b x =>
-      rw [periodComparison_tmul]
-      exact Submodule.smul_mem _ b (Submodule.subset_span x.prop)
-    | add _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  rw [hrange]
+    ← LinearMap.range_eq_top, range_periodComparison]
 
 /-- Global admissibility implies admissibility along every filter `l`. -/
 theorem periodComparisonFilter_surjective_of_periodComparison_surjective

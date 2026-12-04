@@ -211,6 +211,13 @@ theorem periodComparison_tmul (b : B) (x : ρ.periodInvariants B E) :
   LinearMap.liftBaseChange_tmul _ _ _ _
 
 variable {B E} in
+/-- The range of `periodComparison B E` is the `B`-span of the period invariants. -/
+theorem range_periodComparison :
+    LinearMap.range (ρ.periodComparison B E) =
+      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) := by
+  rw [periodComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
+
+variable {B E} in
 /-- If every pure tensor `1 ⊗ v` lies in the range of `periodComparison B E`, then
 `periodComparison B E` is surjective. -/
 theorem periodComparison_surjective_of_one_tmul_mem_range
