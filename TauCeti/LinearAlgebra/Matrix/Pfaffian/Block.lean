@@ -52,7 +52,7 @@ private theorem pfaffian_fromBlocks_offDiagonal_succ {n : ℕ}
     rw [← (bot_eq_zero : (⊥ : Fin (n + 1)) = 0), Sum.Lex.inl_bot]
     exact isBot_bot
   rw [pfaffian_eq_sum_mul_pfaffian_submatrix A hbot]
-  refine (Fintype.sum_sumLex_ne_inl 0 _).trans ?_
+  refine (Fintype.sum_sumLex_ne_inl (0 : Fin (n + 1)) _).trans ?_
   simp only [A, submatrix_apply, ofLex_toLex, fromBlocks_apply₁₁, Matrix.zero_apply, mul_zero,
     zero_mul, sum_const_zero, zero_add]
   refine sum_congr rfl fun j _ ↦ ?_

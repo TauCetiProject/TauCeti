@@ -19,7 +19,7 @@ import TauCeti.Logic.Equiv.Sum
 /-!
 # Sums over finite types
 
-`Fintype.sum_sumLex_ne_inl` splits a sum over two lexicographically ordered finite ordinals
+`Fintype.sum_sumLex_ne_inl` splits a sum over a lexicographic sum of two finite types
 with a deleted left index into sums over the remaining left indices and all right indices.
 
 A sum of values that are all equal to `d` on the indices satisfying `p`, and zero elsewhere, is
@@ -84,17 +84,17 @@ open Finset
 
 namespace Fintype
 
-/-- Deleting a left index from a lexicographic sum of finite ordinals splits the sum into
+/-- Deleting a left index from a lexicographic sum of finite types splits the sum into
 the remaining left indices and the entire right summand. -/
-theorem sum_sumLex_ne_inl {m n : ℕ} {S : Type*} [AddCommMonoid S] (a : Fin m)
-    (f : {x : Fin m ⊕ₗ Fin n // x ≠ toLex (Sum.inl a)} → S) :
-    ∑ x, f x = (∑ i : {i : Fin m // i ≠ a},
+theorem sum_sumLex_ne_inl {α β S : Type*} [Fintype β] [AddCommMonoid S] (a : α)
+    [Fintype {i : α // i ≠ a}] [Fintype {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)}]
+    (f : {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)} → S) :
+    ∑ x, f x = (∑ i : {i : α // i ≠ a},
         f ⟨toLex (Sum.inl i.val), by simpa using i.property⟩) +
-      ∑ j : Fin n, f ⟨toLex (Sum.inr j), by simp⟩ := by
-  let e : ({i : Fin m // i ≠ a} ⊕ Fin n) ≃
-      {x : Fin m ⊕ₗ Fin n // x ≠ toLex (Sum.inl a)} :=
+      ∑ j : β, f ⟨toLex (Sum.inr j), by simp⟩ := by
+  let e : ({i : α // i ≠ a} ⊕ β) ≃ {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)} :=
     (Equiv.sumSubtypeNe a).trans (toLex.subtypeEquiv fun _ ↦ by simp)
-  have he (x : {i : Fin m // i ≠ a} ⊕ Fin n) :
+  have he (x : {i : α // i ≠ a} ⊕ β) :
       (e x).val = toLex (Sum.map Subtype.val id x) := by
     simp only [e, Equiv.trans_apply, Equiv.subtypeEquiv_apply, Equiv.coe_sumSubtypeNe_apply]
   rw [← e.sum_comp f, Fintype.sum_sum_type]
