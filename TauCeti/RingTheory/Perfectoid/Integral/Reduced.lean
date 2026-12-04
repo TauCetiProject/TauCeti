@@ -117,7 +117,8 @@ private theorem natCast_mul_eq_zero_of_natCast_mul_pow_eq_zero {x : A} (hx : (p 
   have step (y : A) (hy : (p : A) * y ^ p = 0) :
       ∃ z w : A, (p : A) * z ^ p = 0 ∧ (p : A) * w = 0 ∧ y = π * z + w := by
     obtain ⟨w, hw, hwy⟩ := exists_pow_eq_of_mul_eq_zero ht dvd_rfl hy
-    have h0 : (y - w) ^ p = 0 := by rw [sub_pow_eq_of_natCast_mul_eq_zero hp.out hw, hwy, sub_self]
+    have h0 : (y - w) ^ p = 0 := by
+      rw [sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp.out hw, hwy, sub_self]
     obtain ⟨z, hz⟩ := (frobeniusModPow_injective_iff hπ.dvd).mp
       (frobeniusModPow_injective hπ.dvd) (y - w) (h0 ▸ dvd_zero _)
     refine ⟨z, w, ?_, hw, by rw [← hz, sub_add_cancel]⟩
@@ -202,7 +203,7 @@ theorem isIntegralPerfectoid_quotient_torsionBy {ϖ : A} (hϖ : ϖ ^ p ∣ (p : 
     -- As `p` kills `w`, `(y - w) ^ p = y ^ p - w ^ p = ϖ ^ p c`, so `ϖ ∣ y - w`.
     obtain ⟨d, hd⟩ := (frobeniusModPow_injective_iff hϖ).mp
       (IsIntegralPerfectoid.frobeniusModPow_injective hϖ) (y - w)
-      ⟨c, by rw [sub_pow_eq_of_natCast_mul_eq_zero hp.out hpw, hwy, sub_sub_cancel]⟩
+      ⟨c, by rw [sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp.out hpw, hwy, sub_sub_cancel]⟩
     refine ⟨Ideal.Quotient.mk T d, ?_⟩
     rw [← map_mul, ← hd, map_sub,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Submodule.mem_torsionBy_self_iff.mpr hw), sub_zero]

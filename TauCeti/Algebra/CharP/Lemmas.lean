@@ -61,8 +61,9 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.isUnit_natCast_factorial_of_lt`: `(m ! : R)` is a unit in prime characteristic `p`
   for `m < p`.
 * `TauCeti.neg_pow_expChar_pow`: `(-x) ^ p ^ n = -x ^ p ^ n`.
-* `TauCeti.add_pow_eq_of_natCast_mul_eq_zero`, `TauCeti.sub_pow_eq_of_natCast_mul_eq_zero`:
-  `(y ± w) ^ p = y ^ p ± w ^ p` for a prime `p` with `p w = 0`.
+* `TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero`,
+  `TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero`: `(y ± w) ^ p = y ^ p ± w ^ p` for a
+  prime `p` with `p w = 0`.
 -/
 
 public section
@@ -173,15 +174,15 @@ theorem neg_pow_expChar_pow (x : R) : (-x) ^ p ^ n = -x ^ p ^ n := by
 
 /-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
 `(y + w) ^ p = y ^ p + w ^ p`. -/
-theorem add_pow_eq_of_natCast_mul_eq_zero {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime)
-    {y w : R} (hw : (p : R) * w = 0) : (y + w) ^ p = y ^ p + w ^ p := by
+theorem add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero {R : Type*} [CommSemiring R] {p : ℕ}
+    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y + w) ^ p = y ^ p + w ^ p := by
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp y w
   rw [hr, mul_right_comm (p : R) y w, hw, zero_mul, zero_mul, add_zero]
 
 /-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
 `(y - w) ^ p = y ^ p - w ^ p`. -/
-theorem sub_pow_eq_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
-    {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
-  rw [eq_sub_iff_add_eq, ← add_pow_eq_of_natCast_mul_eq_zero hp hw, sub_add_cancel]
+theorem sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
+    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
+  rw [eq_sub_iff_add_eq, ← add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp hw, sub_add_cancel]
 
 end TauCeti
