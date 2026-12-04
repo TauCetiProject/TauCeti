@@ -45,6 +45,8 @@ the cyclotomic identity of Metropolis and Rota.
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
+* `PowerSeries.multipliable_expand_invOneSubPow_zpow`: the integral Euler product exists
+  for every exponent sequence.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_iff`: an integral Euler product converges to `f`
   exactly when `f` agrees with its first `n` factors modulo `X ^ (n + 1)`, for every `n`.
 * `PowerSeries.exists_hasProd_expand_invOneSubPow_zpow`: every `f ∈ ℤ⟦X⟧` with constant
@@ -229,13 +231,9 @@ private theorem coeff_toAdd_xLogDeriv_eulerUnit (e : ℕ → ℤ) {m n : ℕ} (h
   · have := Nat.pos_of_dvd_of_pos hi.1 (Nat.pos_of_ne_zero hi.2)
     omega
 
-/-- **Integral Euler products.** The product of the factors `(1 - X ^ r) ^ (-e r)` over the
-positive integers `r` converges to `f` in the coefficientwise topology exactly when `f` agrees
-with the finite product of the first `n` factors modulo `X ^ (n + 1)`, for every `n`. -/
-theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} :
-    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f ↔
-      ∀ n : ℕ, X ^ (n + 1) ∣
-        f - ∏ i ∈ range n, expand (i + 1) i.succ_ne_zero ↑(invOneSubPow ℤ 1 ^ e (i + 1)) := by
+private theorem hasProd_eulerUnit (e : ℕ → ℤ) :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r))
+      (mk fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) := by
   set g : ℕ+ → ℤ⟦X⟧ := fun r ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)
   have hF (n : ℕ) (r : ℕ+) (hr : r ∉ (range n).map ⟨Nat.succPNat, Nat.succPNat_injective⟩) :
       X ^ (n + 1) ∣ g r - 1 := by
@@ -249,8 +247,22 @@ theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} 
       ∏ r ∈ (range n).map ⟨Nat.succPNat, Nat.succPNat_injective⟩, g r = ↑(eulerUnit e n) := by
     simp only [prod_map, val_eulerUnit, Function.Embedding.coeFn_mk, Nat.succPNat_coe,
       Nat.succ_eq_add_one, g]
-  have hL : HasProd g (mk fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) := by
-    simpa only [hprod] using WithPiTopology.hasProd_of_X_pow_dvd_sub_one _ hF
+  simpa only [hprod] using WithPiTopology.hasProd_of_X_pow_dvd_sub_one _ hF
+
+/-- The integral Euler factors for any sequence of integer exponents have a product in
+`ℤ⟦X⟧` with the coefficientwise topology. -/
+theorem multipliable_expand_invOneSubPow_zpow (e : ℕ → ℤ) :
+    Multipliable (fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow ℤ 1 ^ e r) : ℤ⟦X⟧)) :=
+  ⟨_, hasProd_eulerUnit e⟩
+
+/-- **Integral Euler products.** The product of the factors `(1 - X ^ r) ^ (-e r)` over the
+positive integers `r` converges to `f` in the coefficientwise topology exactly when `f` agrees
+with the finite product of the first `n` factors modulo `X ^ (n + 1)`, for every `n`. -/
+theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f ↔
+      ∀ n : ℕ, X ^ (n + 1) ∣
+        f - ∏ i ∈ range n, expand (i + 1) i.succ_ne_zero ↑(invOneSubPow ℤ 1 ^ e (i + 1)) := by
+  have hL := hasProd_eulerUnit e
   have hmk (n : ℕ) :
       X ^ (n + 1) ∣ mk (fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) - (↑(eulerUnit e n) : ℤ⟦X⟧) := by
     rw [X_pow_dvd_iff]
