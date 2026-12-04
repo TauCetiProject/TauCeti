@@ -6,12 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The first variation of the action with a flux term
@@ -34,11 +29,6 @@ from `u (0, ·)` to `u (1, ·)` gives.
   `t ∈ [0, 1]` and the point, and `C¹` maps `u` and `v` with `u (1, ·) = v (0, ·)`, the action of
   their concatenation (`TauCeti.rectangleTrans`) is the sum of their actions
   (`TauCeti.cylinderFluxAction_rectangleTrans`): both the area and the flux term add.
-* **The flux swept by a variation.** For a `C¹` map `w`, the flux term of the restriction of `w`
-  to `[s, s₀] × [0, 1]`, rescaled to the unit square, has derivative `-∫₀¹ θ_t(∂_s w) dt` in `s`
-  at `s₀` (`TauCeti.hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine`). This is the
-  counterpart for the flux term of `TauCeti.hasDerivAt_rectangleIntegral_comp_prodMap_affine`
-  for the area.
 * **The first variation formula.** Let `w` be a `C¹` variation of paths and `u` a `C¹` map
   starting along the path `w (s₀, ·)`. Measured against the map that runs along `w` from
   `w (s, ·)` to `w (s₀, ·)` and then along `u`, the action of `w (s, ·)` has derivative
@@ -46,9 +36,12 @@ from `u (0, ·)` to `u (1, ·)` gives.
   `-∫₀¹ (σ(∂_s w, ∂_t w) + θ_t(∂_s w)) dt = -Y_X(w (s₀, ·))(∂_s w)`
 
   in `s` at `s₀`, all terms taken at `(s₀, t)`
-  (`TauCeti.hasDerivAt_cylinderFluxAction_rectangleTrans`). So the action is a primitive of
-  `-Y_X`: moving the starting path along a variation changes the action by minus the action
-  one-form evaluated on the variation. For a Hamiltonian family `θ_t = d H_t` and `σ`
+  (`TauCeti.hasDerivAt_cylinderFluxAction_rectangleTrans`). It combines the derivative
+  `TauCeti.hasDerivAt_rectangleIntegral_comp_prodMap_affine` of the area swept by `w` with its
+  counterpart `TauCeti.hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine` for the
+  flux term, `-∫₀¹ θ_t(∂_s w) dt`. So the action is a primitive of `-Y_X`: moving the starting
+  path along a variation changes the action by minus the action one-form evaluated on the
+  variation. For a Hamiltonian family `θ_t = d H_t` and `σ`
   nondegenerate, `σ(X_{H_t}, ·) = d H_t`, and the derivative is the familiar
   `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` of
   `TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_seamedReferenceAction`.
@@ -64,8 +57,6 @@ cover of seamed paths at their points
 ## Main results
 
 * `TauCeti.cylinderFluxAction_rectangleTrans`: the action is additive under concatenation.
-* `TauCeti.hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine`: the derivative of the
-  flux swept by a variation.
 * `TauCeti.hasDerivAt_cylinderFluxAction_rectangleTrans`: the first variation formula.
 
 ## References
@@ -90,39 +81,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I 1 M]
   {θ : ℝ → RoughForm I M ℝ 1}
 
-/-- The flux term of a `C¹` map is interval integrable in the time. -/
-private theorem intervalIntegrable_pathIntegral
-    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
-      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
-        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
-          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
-          (θ q.1 q.2)) (t, x))
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
-    IntervalIntegrable (fun t ↦ pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1) volume 0 1 := by
-  refine ContinuousOn.intervalIntegrable ?_
-  rw [uIcc_of_le zero_le_one]
-  exact continuousOn_pathIntegral_family (γ := fun t s ↦ u (s, t)) hθ
-    (contMDiff_prod_modelWithCornersSelf_iff.2
-      (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) 0 1
-
-/-- The flux integrand `(t, r) ↦ θ_t(∂_r w(r, t))` of a `C¹` map `w` is continuous at the times
-`t ∈ [0, 1]`. -/
-private theorem continuousOn_apply_curveVelocity
-    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
-      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
-        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
-          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
-          (θ q.1 q.2)) (t, x))
-    {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w) :
-    ContinuousOn (uncurry fun t r ↦
-        θ t (w (r, t)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ w (r, t)) r)
-      (Icc 0 1 ×ˢ univ) := by
-  rintro ⟨t, r⟩ ⟨ht, -⟩
-  exact ((hθ (w (r, t)) t ht).continuousAt_apply_curveVelocity_family_of_family
-    (γ := fun t r ↦ w (r, t))
-    ((contMDiff_prod_modelWithCornersSelf_iff.2
-      (hw.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (t, r))).continuousWithinAt
-
 variable {σ : RoughForm I M ℝ 2}
 
 /-- **Gluing.** For a continuous two-form `σ`, a family of one-forms `θ_t` jointly continuous in
@@ -138,64 +96,19 @@ theorem cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
     (h : ∀ t, u (1, t) = v (0, t)) :
     cylinderFluxAction σ θ (rectangleTrans u v) =
       cylinderFluxAction σ θ u + cylinderFluxAction σ θ v := by
+  have hθ' (x : M) (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :=
+    hθ x t (by rwa [uIcc_of_le zero_le_one] at ht)
   -- Along each curve crossing the concatenation, the line integral is the sum of the two.
   rw [cylinderFluxAction_def, cylinderFluxAction_def, cylinderFluxAction_def,
     rectangleIntegral_rectangleTrans hσ hu hv h,
     intervalIntegral.integral_congr (g := fun t ↦ pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1 +
       pathIntegral (θ t) (fun s ↦ v (s, t)) 0 1) fun t ht ↦ by
         rw [uIcc_of_le zero_le_one] at ht
-        exact pathIntegral_rectangleTrans ((isSmoothForm_def _ _).mpr fun x ↦
-          (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)) hu hv h t,
-    intervalIntegral.integral_add (intervalIntegrable_pathIntegral hθ hu)
-      (intervalIntegrable_pathIntegral hθ hv)]
+        exact pathIntegral_rectangleTrans (isSmoothForm_of_contMDiffAt_family fun x ↦ hθ x t ht)
+          hu hv h t,
+    intervalIntegral.integral_add (intervalIntegrable_pathIntegral_family hθ' hu 0 1)
+      (intervalIntegrable_pathIntegral_family hθ' hv 0 1)]
   ring
-
-/-- **The flux swept by a variation.** For a family of one-forms `θ_t` jointly continuous in the
-time `t ∈ [0, 1]` and the point, and a `C¹` map `w`, the flux term
-`∫₀¹ ∫₀¹ θ_t(∂_r w(s + (s₀ - s) r, t)) dr dt` of the restriction of `w` to `[s, s₀] × [0, 1]`,
-rescaled to the unit square in the first coordinate, has derivative `-∫₀¹ θ_t(∂_s w) dt` in `s`
-at `s₀`, the integrand taken at `(s₀, t)`. -/
-theorem hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine
-    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
-      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
-        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
-          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
-          (θ q.1 q.2)) (t, x))
-    {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w) (s₀ : ℝ) :
-    HasDerivAt (fun s ↦ ∫ t in 0..1, pathIntegral (θ t) (fun r ↦ w (s + (s₀ - s) * r, t)) 0 1)
-      (-∫ t in 0..1, θ t (w (s₀, t)) fun _ ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)) s₀ := by
-  set g : ℝ → ℝ → ℝ := fun t r ↦
-    θ t (w (r, t)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ w (r, t)) r with hg
-  have hgc : ContinuousOn (uncurry g) (Icc 0 1 ×ˢ univ) := continuousOn_apply_curveVelocity hθ hw
-  -- Each line integral is the integral of `g t` from `s` to `s₀`; exchanging the two integrals
-  -- writes the flux term as minus the integral from `s₀` to `s` of `r ↦ ∫₀¹ g t r dt`.
-  have heq : (fun s ↦ ∫ t in 0..1, pathIntegral (θ t) (fun r ↦ w (s + (s₀ - s) * r, t)) 0 1) =
-      fun s ↦ -∫ r in s₀..s, ∫ t in 0..1, g t r := by
-    funext s
-    have hint : IntegrableOn (uncurry g) (uIoc 0 1 ×ˢ uIoc s s₀) :=
-      ((hgc.mono (prod_mono (by rw [uIcc_of_le zero_le_one]) (subset_univ _))).integrableOn_compact
-        (isCompact_uIcc.prod isCompact_uIcc)).mono_set (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)
-    rw [← intervalIntegral.integral_symm, ← intervalIntegral_intervalIntegral_swap hint]
-    refine intervalIntegral.integral_congr fun t ht ↦ ?_
-    rw [uIcc_of_le zero_le_one] at ht
-    have h := pathIntegral_comp_of_contDiff
-      ((isSmoothForm_def _ _).mpr fun x ↦
-        (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id))
-      (γ := fun r ↦ w (r, t)) (hw.comp (contDiff_id.prodMk contDiff_const).contMDiff)
-      (σ := fun r ↦ s + (s₀ - s) * r) (by fun_prop) 0 1
-    simp only [Function.comp_def, mul_zero, add_zero, mul_one, add_sub_cancel] at h
-    rw [h, pathIntegral_def]
-  have hcont : Continuous fun r ↦ ∫ t in 0..1, g t r :=
-    continuousOn_univ.1 (continuousOn_parametric_intervalIntegral_of_continuousOn
-      (hgc.comp continuous_swap.continuousOn fun q hq ↦ by
-        rw [uIcc_of_le zero_le_one] at hq
-        exact ⟨hq.2, mem_univ _⟩))
-  rw [heq]
-  convert (hcont.integral_hasStrictDerivAt s₀ s₀).hasDerivAt.neg using 2
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simp only [hg]
-  rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ w (a, b))
-    ((hw (s₀, t)).mdifferentiableAt one_ne_zero)]
 
 /-- **The first variation of the action with a flux term.** Let `σ` be a continuous two-form,
 `θ_t` a family of one-forms jointly continuous in the time `t ∈ [0, 1]` and the point, `w` a `C¹`
@@ -239,7 +152,7 @@ theorem hasDerivAt_cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
       mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)) volume 0 1 := by
     refine ContinuousOn.intervalIntegrable ?_
     rw [uIcc_of_le zero_le_one]
-    refine ((continuousOn_apply_curveVelocity hθ hw).comp
+    refine ((continuousOn_apply_curveVelocity_family hθ hw).comp
       (Continuous.prodMk_left s₀).continuousOn fun t ht ↦ ⟨ht, mem_univ _⟩).congr
       fun t _ ↦ ?_
     simp only [comp_apply, uncurry_apply_pair]
@@ -247,6 +160,7 @@ theorem hasDerivAt_cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
       ((hw (s₀, t)).mdifferentiableAt one_ne_zero)]
   rw [heq, intervalIntegral.integral_add hσc hθc, neg_add]
   exact ((hasDerivAt_rectangleIntegral_comp_prodMap_affine hσ hw s₀ 0 1).add
-    (hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine hθ hw s₀)).add_const _
+    (hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine
+      (by rwa [uIcc_of_le zero_le_one]) hw s₀)).add_const _
 
 end TauCeti
