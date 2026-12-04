@@ -320,7 +320,7 @@ private theorem tsupport_smul_sectionChartQuantization_comp_smul_sub_subset (i :
     image_eq_zero_of_notMem_tsupport fun h ↦
       hxφ ((e i).tsupport_complexCutoffPullback_subset (he i) _ _ h),
     ContMDiffSection.eq_zero_of_notMem_tsupport _ fun h ↦
-      hxφ ((e i).tsupport_sectionChartQuantization_subset (he i) _ _ _ _ _ _ _ _ h),
+      hx (tsupport_sectionChartQuantization_subset_union he t t' hE hF φ ψ a i _ h),
     smul_zero, zero_smul, sub_zero]
 
 /-- At a point, `ρ Q τ - C` is the locally finite sum of the operators
@@ -345,8 +345,7 @@ private theorem smul_sectionPatchedQuantization_comp_smul_sub_apply
   have hfin : {i | x ∈ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))}.Finite :=
     hS.point_finite x
   have h₀ : (Function.support fun i ↦ O i (T • s) x).Finite :=
-    hfin.subset fun i hi ↦ ((e i).tsupport_sectionChartQuantization_subset (he i) _ _ _ _ _ _ _
-      _).trans (image_mono subset_union_left) (ContMDiffSection.mem_tsupport_of_ne_zero _ hi)
+    finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ a hS (T • s) x
   have h₁ : (Function.support fun i ↦ R x • O i (T • s) x).Finite :=
     h₀.subset fun i hi h ↦ hi (by simp [h])
   have hΦ : (Function.support fun i ↦ Φ i x).Finite :=
