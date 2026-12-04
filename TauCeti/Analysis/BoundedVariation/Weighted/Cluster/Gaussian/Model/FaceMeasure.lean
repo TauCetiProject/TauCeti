@@ -18,13 +18,14 @@ of the hyperplane at which no third coordinate of `z - x` reaches the common val
 coordinates `i` and `j`. That hyperplane is the orthogonal complement of the normal
 `e_j - e_i` (`TauCeti.modelCellNormal`), of dimension `q - 2`, and the codimension-one Euclidean
 Hausdorff measure `H^{q−2}` restricts on it to its Lebesgue measure. Hence every closed face has
-positive `H^{q−2}`-measure (`TauCeti.euclideanHausdorffMeasure_vadd_modelInterface_pos`), and so
-positive `e^{−W} H^{q−2}`-measure for every positive weight: the model interface areas
-`A^m_ij(x)` of the canonical Gaussian model cluster are positive.
+positive `H^{q−2}`-measure (`TauCeti.euclideanHausdorffMeasure_vadd_modelInterface_pos`). This is
+the measure-theoretic input for the positivity of the model interface areas
+`A^m_ij(x) = ∫_{x + Σ^m_ij} e^{−W} dH^{q−2}` of the canonical Gaussian model cluster, which is not
+proved in this file.
 
 The piece used is `{z | (z - x)_i = (z - x)_j > (z - x)_k for all k ≠ i, j}`, open in the
-hyperplane and nonempty: it contains `x + modelCellRay i + modelCellRay j`, whose difference from
-`x` has coordinates `q - 2` at `i` and `j` and `-2` elsewhere.
+hyperplane and nonempty: it contains the translate by `x` of the simple-tie point of the face
+given by `TauCeti.exists_simpleTie_modelInterface`.
 
 ## Main statements
 
@@ -74,15 +75,11 @@ theorem euclideanHausdorffMeasure_vadd_modelInterface_pos {q : ℕ} (x : simplex
     simp only [U, ofPred_forall]
     refine isOpen_iInter_of_finite fun k => isOpen_iInter_of_finite fun _ =>
       isOpen_iInter_of_finite fun _ => isOpen_lt ?_ ?_ <;> fun_prop
-  have hw₀ : modelCellRay i + modelCellRay j ∈ T := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal]
-    simp [modelCellRay_apply, hij, hij.symm]
-    ring
-  have hU₀ : (⟨_, hw₀⟩ : T) ∈ U := by
-    intro k hki hkj
-    have : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
-    simp [modelCellRay_apply, hki, hkj, hij]
-    linarith
+  -- A simple-tie point of the face lies in `U`.
+  obtain ⟨z, hz, hzk⟩ := exists_simpleTie_modelInterface hij
+  have hzT : z ∈ T := by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
+      (mem_modelInterface.1 hz).1, sub_self]
   -- Translating `U` by the apex lands in the face.
   have hsub : (fun w : T => x + (w : simplexTangent (Fin q))) '' U ⊆ x +ᵥ modelInterface q i j := by
     rintro _ ⟨w, hw, rfl⟩
@@ -98,6 +95,6 @@ theorem euclideanHausdorffMeasure_vadd_modelInterface_pos {q : ℕ} (x : simplex
   refine lt_of_lt_of_le ?_ (measure_mono hsub)
   rw [hiso.euclideanHausdorffMeasure_image, ← hT,
     InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := T)]
-  exact hU.measure_pos volume ⟨_, hU₀⟩
+  exact hU.measure_pos volume ⟨⟨z, hzT⟩, hzk⟩
 
 end TauCeti
