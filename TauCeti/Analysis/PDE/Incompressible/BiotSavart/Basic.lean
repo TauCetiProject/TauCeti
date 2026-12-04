@@ -132,9 +132,10 @@ theorem norm_biotSavartKernel_sub_biotSavartKernel {x y : E} (hx : x ≠ 0) (hy 
 
 /-- Away from both poles the Biot–Savart kernel varies by at most `r / (π ‖a‖²)`, where
 `r = ‖a - b‖`: if `2 ‖a - b‖ ≤ ‖a‖`, then `‖K a - K b‖ ≤ ‖a - b‖ / (π ‖a‖²)`. -/
-private lemma norm_biotSavartKernel_sub_le {a b : E} (hab : a ≠ b)
-    (h : 2 * ‖a - b‖ ≤ ‖a‖) :
+theorem norm_biotSavartKernel_sub_le {a b : E} (h : 2 * ‖a - b‖ ≤ ‖a‖) :
     ‖o.biotSavartKernel a - o.biotSavartKernel b‖ ≤ ‖a - b‖ / (π * ‖a‖ ^ 2) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
   have hr : 0 < ‖a - b‖ := norm_pos_iff.2 (sub_ne_zero.2 hab)
   have ha : 0 < ‖a‖ := by linarith
   have hb : ‖a‖ ≤ 2 * ‖b‖ := by
@@ -331,12 +332,11 @@ private lemma integral_closedBall_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- Away from `x`, the difference of the kernels is at most `r / (π ‖x - z‖²)`, with
 `r = dist x y`. -/
-private lemma norm_smul_sub_smul_le {x y z : E} (hxy : x ≠ y) (hz : 2 * dist x y ≤ dist z x) :
+private lemma norm_smul_sub_smul_le {x y z : E} (hz : 2 * dist x y ≤ dist z x) :
     ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       ‖ω z‖ * (dist x y / π * (‖x - z‖ ^ 2)⁻¹) := by
-  have hab : x - z ≠ y - z := fun h ↦ hxy (sub_left_inj.1 h)
   have hsub : (x - z) - (y - z) = x - y := sub_sub_sub_cancel_right x y z
-  have h := o.norm_biotSavartKernel_sub_le hab (by
+  have h := o.norm_biotSavartKernel_sub_le (by
     rw [hsub, ← dist_eq_norm, ← dist_eq_norm, dist_comm x z]
     exact hz)
   rw [hsub, ← dist_eq_norm x y] at h
@@ -368,7 +368,7 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
         M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ := by
     refine (ae_restrict_iff' (measurableSet_ball.diff measurableSet_closedBall)).2 ?_
     filter_upwards [hM] with z hz hzS
-    refine (o.norm_smul_sub_smul_le hxy (not_le.1 hzS.2).le).trans ?_
+    refine (o.norm_smul_sub_smul_le (not_le.1 hzS.2).le).trans ?_
     rw [mul_assoc]
     gcongr
   calc ∫ z in ball x ρ \ closedBall x (2 * dist x y),
@@ -382,7 +382,7 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
 /-- Far from `x`, where `‖x - z‖ ≥ max 1 (2r)` with `r = dist x y`, the integral is at most
 `(r / π) ∫ |ω|`. -/
 private lemma integral_far_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M) {x y : E}
-    (hxy : x ≠ y) {ρ : ℝ} (hρ1 : 1 ≤ ρ) (hρ : 2 * dist x y ≤ ρ) :
+    {ρ : ℝ} (hρ1 : 1 ≤ ρ) (hρ : 2 * dist x y ≤ ρ) :
     ∫ z in (closedBall x (2 * dist x y))ᶜ \ ball x ρ,
         ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       dist x y / π * ∫ z, ‖ω z‖ := by
@@ -398,7 +398,7 @@ private lemma integral_far_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖
     have h1 : 1 ≤ ‖x - z‖ := by
       rw [← dist_eq_norm, dist_comm]
       linarith
-    refine (o.norm_smul_sub_smul_le hxy (by linarith)).trans ?_
+    refine (o.norm_smul_sub_smul_le (by linarith)).trans ?_
     rw [mul_comm]
     gcongr
     calc dist x y / π * (‖x - z‖ ^ 2)⁻¹ ≤ dist x y / π * 1 := by
@@ -454,7 +454,7 @@ private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ 
   exact add_le_add (o.integral_closedBall_norm_sub_le hω hM hxy)
     (add_le_add ((o.integral_annulus_norm_sub_le hω hM hxy (le_max_right _ _)).trans
       (mul_le_mul_of_nonneg_left (log_max_one_div_le_posLog_inv hr) (by positivity)))
-      (o.integral_far_norm_sub_le hω hM hxy (le_max_left _ _) (le_max_right _ _)))
+      (o.integral_far_norm_sub_le hω hM (le_max_left _ _) (le_max_right _ _)))
 
 /-- **The velocity of a bounded integrable vorticity is log-Lipschitz.** For a vorticity
 `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere, the velocity `u = K ⋆ ω` satisfies
