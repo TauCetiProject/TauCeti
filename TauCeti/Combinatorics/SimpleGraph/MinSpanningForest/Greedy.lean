@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.FundamentalCycle
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # Greedy edge colouring for minimum spanning forests
@@ -14,7 +15,8 @@ public import TauCeti.Combinatorics.SimpleGraph.FundamentalCycle
 *Data Structures and Network Algorithms* (1983), Chapter 6, §6.2.
 `SimpleGraph.GreedyColoring.blue_forest` shows that the blue edges form a forest.
 `SimpleGraph.GreedyColoring.red_of_reachable` permits colouring an uncoloured edge red
-when blue edges already connect its ends.
+when blue edges already connect its ends, using `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle`
+to close the blue path.
 -/
 
 public section
