@@ -94,7 +94,7 @@ theorem sections_mul_sup_sections_pow_succ (m n : ℕ)
       (I ^ (m + n)).sections ⊤ := by
   refine le_antisymm (sup_le ?_ (sections_mono (I.pow_le_pow_right (Nat.le_succ _)) ⊤)) ?_
   · rw [pow_add]
-    exact Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
+    exact sections_mul_sections_le _ _ _
   · intro a ha
     let s := (I ^ (m + n)).sectionMk a ha
     obtain ⟨w, hw⟩ := hE.surjective_sectionsFunctor_μ_comp_map_pullback_reesMul m n
@@ -139,7 +139,7 @@ private lemma sections_pow_sup_sections_pow_succ
       have hle : (I ^ (j + 1 + 1)).sections ⊤ * I.sections ⊤ ≤
           (I ^ (j + 1 + 1 + 1)).sections ⊤ := by
         rw [pow_succ I (j + 1 + 1)]
-        exact Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
+        exact sections_mul_sections_le _ _ _
       rw [← hmul, ← ih, Ideal.sup_mul, sup_assoc, sup_eq_right.mpr hle, ← pow_succ]
 
 /-- The powers of the ideal of global functions vanishing on an exceptional curve generate the

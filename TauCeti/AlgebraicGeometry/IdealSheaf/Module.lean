@@ -289,6 +289,11 @@ lemma sheafHomOfLE_sheafι {J : X.IdealSheafData} (h : I ≤ J) :
     I.sheafHomOfLE h ≫ J.sheafι = I.sheafι :=
   SheafOfModules.Submodule.homOfLE_ι _
 
+/-- The inclusion into a larger ideal sheaf is a monomorphism. -/
+instance mono_sheafHomOfLE {J : X.IdealSheafData} (h : I ≤ J) :
+    Mono (I.sheafHomOfLE h) :=
+  mono_of_mono_fac (I.sheafHomOfLE_sheafι h)
+
 /-- Including a section into a larger ideal sheaf preserves its underlying regular function. -/
 @[simp]
 lemma sheafι_app_sheafHomOfLE_app {J : X.IdealSheafData} (h : I ≤ J) (U : X.Opens)

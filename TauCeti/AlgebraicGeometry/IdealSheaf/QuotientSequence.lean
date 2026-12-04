@@ -125,9 +125,9 @@ theorem shortExact_restrictionSequence : (I.restrictionSequence J).ShortExact :=
       (I.subschemeι.pullbackSections_apply J.sheaf U s).trans hs
     exact ((I * J).mem_range_sheafHomOfLE_app_iff _ U s).mpr
       ((I.pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen J ⟨U, hU⟩ s).mp hz)
-  · -- `f` is the inclusion `IJ ⟶ J`, mono because its composite with `J ⟶ 𝒪_X` is. The term is
-    -- elaborated on `(I * J).sheaf` itself, where instance search finds `Mono (I * J).sheafι`.
-    exact (mono_of_mono_fac ((I * J).sheafHomOfLE_sheafι (J := J) _) :)
+  · -- The first map is definitionally the inclusion `IJ ⟶ J`. Use that form for instance search.
+    exact inferInstanceAs
+      (Mono ((I * J).sheafHomOfLE (J := J) (mul_le_of_le_one_left bot_le le_top)))
   · rw [restrictionSequence_g]
     apply Scheme.Modules.Hom.epi_of_surjective_on_affineOpens
     intro U hU
