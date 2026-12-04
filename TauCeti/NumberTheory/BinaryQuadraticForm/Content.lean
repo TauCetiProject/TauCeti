@@ -25,7 +25,7 @@ Dividing a nonzero integer vector by its gcd gives coprime coordinates and divid
 every represented value by the square of that gcd.
 
 The condition `IsPPrimitive` excludes simultaneous divisibility of the coefficients by `p`.
-The criterion `isPPrimitive_iff_reduction_ne_zero` uses the coefficient map into `ZMod p`;
+The criterion `isPPrimitive_iff_map_ne_zero` uses the coefficient map into `ZMod p`;
 it needs no primality assumption.
 
 The invariance of discriminant and primitivity packages primitive forms of a fixed
@@ -95,6 +95,12 @@ coefficients. The modulus `p` need not be prime. -/
 def IsPPrimitive (f : BinaryQuadraticForm ℤ) (p : ℕ) : Prop :=
   ¬ ((p : ℤ) ∣ f.a ∧ (p : ℤ) ∣ f.b ∧ (p : ℤ) ∣ f.c)
 
+-- This is not a `@[simp]` lemma: `isPPrimitive_iff_not_dvd_content` gives the simp normal form.
+/-- An integral form is `p`-primitive exactly when `p` does not divide all three
+coefficients. -/
+theorem isPPrimitive_iff (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+    f.IsPPrimitive p ↔ ¬ ((p : ℤ) ∣ f.a ∧ (p : ℤ) ∣ f.b ∧ (p : ℤ) ∣ f.c) := Iff.rfl
+
 /-- The zero form is not primitive. -/
 @[simp] theorem not_isPrimitive_zero : ¬ (0 : BinaryQuadraticForm ℤ).IsPrimitive := by
   simp [isPrimitive_iff]
@@ -136,7 +142,7 @@ theorem dvd_content_iff (f : BinaryQuadraticForm ℤ) (n : ℕ) :
 /-- An integral form is `p`-primitive exactly when `p` does not divide its content. -/
 @[simp] theorem isPPrimitive_iff_not_dvd_content (f : BinaryQuadraticForm ℤ) (p : ℕ) :
     f.IsPPrimitive p ↔ ¬ p ∣ f.content := by
-  rw [IsPPrimitive, dvd_content_iff]
+  rw [isPPrimitive_iff, dvd_content_iff]
 
 /-- The coefficientwise reduction of an integral form vanishes exactly when `p` divides
 its content. -/
@@ -148,7 +154,7 @@ theorem map_eq_zero_iff_dvd_content (f : BinaryQuadraticForm ℤ) (p : ℕ) :
 
 /-- An integral form is `p`-primitive exactly when its coefficientwise reduction in
 `ZMod p` is nonzero. -/
-theorem isPPrimitive_iff_reduction_ne_zero (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+theorem isPPrimitive_iff_map_ne_zero (f : BinaryQuadraticForm ℤ) (p : ℕ) :
     f.IsPPrimitive p ↔ f.map (Int.castRingHom (ZMod p)) ≠ 0 := by
   exact (isPPrimitive_iff_not_dvd_content f p).trans
     (not_congr (map_eq_zero_iff_dvd_content f p).symm)
