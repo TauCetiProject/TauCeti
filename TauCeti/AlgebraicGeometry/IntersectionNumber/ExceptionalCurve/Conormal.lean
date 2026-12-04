@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
-import TauCeti.AlgebraicGeometry.Curves.Degree.Power
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Conormal.ProjectiveLine
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
@@ -36,8 +36,6 @@ contracted point a power series ring in two variables.
 
 ## Main results
 
-* `IsEffectiveCartier.nonempty_iso_pullback_pow_twistingSheaf`: along a map from `ℙ¹_κ` to the
-  divisor identifying its conormal bundle with `𝒪(1)`, the power `ι^* Iⁿ` pulls back to `𝒪(n)`.
 * `IsExceptionalCurveOfFirstKind.surjective_sectionsFunctor_μ_pullback_pow`: the tensor map
   `Γ(E, ι^* Iᵐ) ⊗ Γ(E, ι^* Iⁿ) → Γ(E, ι^* Iᵐ ⊗ ι^* Iⁿ)` of sections is surjective.
 * `IsExceptionalCurveOfFirstKind.surjective_sectionsFunctor_μ_comp_map_pullback_reesMul`: the
@@ -61,32 +59,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme.{u}} {I : X.IdealSheafData}
-
-/-- Let `ι` be the inclusion of an effective Cartier divisor with ideal sheaf `I`.
-If the conormal bundle pulls back to `𝒪(1)` along `e : ℙ¹_κ ⟶ E`, then `ι^* Iʲ` pulls back
-along `e` to the twisting sheaf `𝒪(j)`. -/
-theorem IsEffectiveCartier.nonempty_iso_pullback_pow_twistingSheaf
-    (hI : I.IsEffectiveCartier) {κ : Type u} [Field κ] (e : projectiveLine κ ⟶ I.subscheme)
-    (ha : Nonempty (((InvertibleSheaf.pullback (e ≫ I.subschemeι)).obj
-      hI.toInvertibleSheaf).obj ≅ Proj.twistingSheaf
-        (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) 1)) (j : ℕ) :
-    Nonempty ((pullback e).obj ((pullback I.subschemeι).obj (I ^ j).sheaf) ≅
-      Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) j) := by
-  let f := e ≫ I.subschemeι
-  let conormal := (InvertibleSheaf.pullback f).obj hI.toInvertibleSheaf
-  let L := (InvertibleSheaf.pullback f).obj (isEffectiveCartier_pow hI j).toInvertibleSheaf
-  have hdeg : conormal.eulerDegree κ = 1 :=
-    (projectiveLine.nonempty_iso_twistingSheaf_iff κ _ 1).mp ha
-  have hpow : LineBundleClass.mk L = LineBundleClass.mk conormal ^ j := by
-    rw [← LineBundleClass.pullback_mk, LineBundleClass.mk_toInvertibleSheaf_pow,
-      LineBundleClass.pullback_pow, LineBundleClass.pullback_mk]
-  have hd : L.eulerDegree κ = j := by
-    rw [← LineBundleClass.eulerDegree_mk, hpow, LineBundleClass.eulerDegree_pow_of_isIntegral,
-      LineBundleClass.eulerDegree_mk, hdeg, mul_one]
-  obtain ⟨d⟩ := (projectiveLine.nonempty_iso_twistingSheaf_iff κ L j).mpr hd
-  have hL : L.obj = (pullback f).obj (I ^ j).sheaf := by
-    rw [InvertibleSheaf.pullback_obj_obj, IsEffectiveCartier.toInvertibleSheaf_obj]
-  exact ⟨(pullbackComp e I.subschemeι).app (I ^ j).sheaf ≪≫ eqToIso hL.symm ≪≫ d⟩
 
 namespace IsExceptionalCurveOfFirstKind
 
