@@ -190,14 +190,6 @@ theorem symmetry_pos (τ : OrderedTree) : 0 < τ.symmetry := by
     exact Nat.mul_pos (Finset.prod_pos fun i _ ↦ ih i)
       (Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _)
 
-/-- Replacing one child by a tree on which `g` takes the same value does not change `g` on the
-children. -/
-private theorem comp_update_eq {β : Type*} (g : OrderedTree → β) {m : ℕ}
-    (ch : Fin m → OrderedTree) (i : Fin m) {τ : OrderedTree} (h : g (ch i) = g τ) :
-    (fun j ↦ g (Function.update ch i τ j)) = fun j ↦ g (ch j) := by
-  funext j
-  rcases eq_or_ne j i with rfl | hj <;> simp [*]
-
 namespace Swap
 
 variable {τ τ' : OrderedTree}
@@ -209,12 +201,14 @@ theorem childMultiset_eq (h : Swap τ τ') : τ.childMultiset = τ'.childMultise
     conv_lhs => rw [← Multiset.map_univ_val_equiv e]
     rw [Multiset.map_map]
     rfl
-  | child ch i h => rw [childMultiset_node, childMultiset_node, comp_update_eq _ ch i h.mk_eq]
+  | child ch i h =>
+    simp only [childMultiset_node, apply_update (fun _ ↦ ButcherTree.mk), ← h.mk_eq,
+      update_eq_self]
 
 theorem order_eq (h : Swap τ τ') : τ.order = τ'.order := by
   induction h with
   | perm ch e => simp [Equiv.sum_comp e fun i ↦ (ch i).order]
-  | child ch i h ih => rw [order_node, order_node, comp_update_eq order ch i ih]
+  | child ch i _ ih => simp only [order_node, apply_update (fun _ ↦ order), ← ih, update_eq_self]
 
 theorem density_eq (h : Swap τ τ') : τ.density = τ'.density := by
   induction h with
@@ -222,14 +216,14 @@ theorem density_eq (h : Swap τ τ') : τ.density = τ'.density := by
     rw [density_node, density_node, (Swap.perm ch e).order_eq]
     simp [Equiv.prod_comp e fun i ↦ (ch i).density]
   | child ch i h ih =>
-    rw [density_node, density_node, (Swap.child ch i h).order_eq,
-      comp_update_eq density ch i ih]
+    rw [density_node, density_node, (Swap.child ch i h).order_eq]
+    simp only [apply_update (fun _ ↦ density), ← ih, update_eq_self]
 
 theorem orderedWeight_eq (h : Swap τ τ') : τ.orderedWeight = τ'.orderedWeight := by
   induction h with
   | perm ch e => simp [Equiv.prod_comp e fun i ↦ (ch i).orderedWeight]
-  | child ch i h ih =>
-    rw [orderedWeight_node, orderedWeight_node, comp_update_eq orderedWeight ch i ih]
+  | child ch i _ ih =>
+    simp only [orderedWeight_node, apply_update (fun _ ↦ orderedWeight), ← ih, update_eq_self]
 
 theorem symmetry_eq (h : Swap τ τ') : τ.symmetry = τ'.symmetry := by
   induction h with
@@ -237,8 +231,8 @@ theorem symmetry_eq (h : Swap τ τ') : τ.symmetry = τ'.symmetry := by
     rw [symmetry_node, symmetry_node, (Swap.perm ch e).childMultiset_eq]
     simp [Equiv.prod_comp e fun i ↦ (ch i).symmetry]
   | child ch i h ih =>
-    rw [symmetry_node, symmetry_node, (Swap.child ch i h).childMultiset_eq,
-      comp_update_eq symmetry ch i ih]
+    rw [symmetry_node, symmetry_node, (Swap.child ch i h).childMultiset_eq]
+    simp only [apply_update (fun _ ↦ symmetry), ← ih, update_eq_self]
 
 end Swap
 
@@ -249,11 +243,16 @@ namespace ButcherTree
 open OrderedTree
 
 /-- A function on ordered trees that is invariant under `Swap` takes the same value on every
-representative. -/
-private theorem apply_out_mk {β : Type*} (g : OrderedTree → β)
+representative: `g (mk τ).out = g τ`. -/
+theorem apply_out_mk_of_swap {β : Type*} (g : OrderedTree → β)
     (hg : ∀ τ τ', Swap τ τ' → g τ = g τ') (τ : OrderedTree) : g (mk τ).out = g τ := by
-  change Quot.lift g hg (mk (mk τ).out) = Quot.lift g hg (mk τ)
-  rw [mk_out]
+  obtain h := mk_eq_mk_iff.1 (mk_out (mk τ))
+  generalize (mk τ).out = σ at h ⊢
+  induction h with
+  | rel _ _ h => exact hg _ _ h
+  | refl => rfl
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
 
 /-- The order `|t|` of a rooted tree, its number of vertices. -/
 noncomputable def order (t : ButcherTree) : ℕ := t.out.order
@@ -271,20 +270,25 @@ noncomputable def orderedWeight (t : ButcherTree) : ℕ := t.out.orderedWeight
 /-- The trees `t₁, …, t_m` of the children of the root of `[t₁, …, t_m]`. -/
 noncomputable def children (t : ButcherTree) : Multiset ButcherTree := t.out.childMultiset
 
+/-- The order of the rooted tree of `τ` is the order of `τ`. -/
 @[simp] theorem order_mk (τ : OrderedTree) : (mk τ).order = τ.order :=
-  apply_out_mk _ (fun _ _ ↦ Swap.order_eq) τ
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.order_eq) τ
 
+/-- The density of the rooted tree of `τ` is the density of `τ`. -/
 @[simp] theorem density_mk (τ : OrderedTree) : (mk τ).density = τ.density :=
-  apply_out_mk _ (fun _ _ ↦ Swap.density_eq) τ
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.density_eq) τ
 
+/-- The symmetry of the rooted tree of `τ` is the symmetry of `τ`. -/
 @[simp] theorem symmetry_mk (τ : OrderedTree) : (mk τ).symmetry = τ.symmetry :=
-  apply_out_mk _ (fun _ _ ↦ Swap.symmetry_eq) τ
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.symmetry_eq) τ
 
+/-- The ordered weight of the rooted tree of `τ` is the ordered weight of `τ`. -/
 @[simp] theorem orderedWeight_mk (τ : OrderedTree) : (mk τ).orderedWeight = τ.orderedWeight :=
-  apply_out_mk _ (fun _ _ ↦ Swap.orderedWeight_eq) τ
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.orderedWeight_eq) τ
 
+/-- The children of the rooted tree of `τ` are the trees of the children of `τ`. -/
 @[simp] theorem children_mk (τ : OrderedTree) : (mk τ).children = τ.childMultiset :=
-  apply_out_mk _ (fun _ _ ↦ Swap.childMultiset_eq) τ
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.childMultiset_eq) τ
 
 /-- Replacing one child by an equivalent ordered tree does not change the rooted tree. -/
 private theorem mk_node_update {m : ℕ} (ch : Fin m → OrderedTree) (i : Fin m)
@@ -348,21 +352,28 @@ private theorem childMultiset_node_out (s : Multiset ButcherTree) :
   simp only [childMultiset_node, mk_out]
   rw [List.ofFn_get, Multiset.coe_toList]
 
+/-- The rooted tree of `OrderedTree.node m ch` is `[mk (ch 0), …, mk (ch (m - 1))]`, so it
+depends only on the multiset of the trees of the children. -/
 @[simp] theorem mk_node (m : ℕ) (ch : Fin m → OrderedTree) :
     mk (.node m ch) = node (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree) := by
   rw [node]
   exact mk_node_eq_of_childMultiset_eq (by rw [childMultiset_node_out, childMultiset_node])
 
+/-- The children of `[t₁, …, t_m]` are `t₁, …, t_m`: `children` is a left inverse of `node`. -/
 @[simp] theorem children_node (s : Multiset ButcherTree) : (node s).children = s := by
   rw [node, children_mk, childMultiset_node_out]
 
+/-- Every rooted tree is `[t₁, …, t_m]` for its children `t₁, …, t_m`: `children` is a right
+inverse of `node`. -/
 @[simp] theorem node_children (t : ButcherTree) : node t.children = t := by
   obtain ⟨⟨m, ch⟩, rfl⟩ := mk_surjective t
   simp
 
+/-- `node` is injective: `[t₁, …, t_m]` determines the multiset `t₁, …, t_m`. -/
 theorem node_injective : Function.Injective node :=
   Function.LeftInverse.injective children_node
 
+/-- Two rooted trees `[t₁, …, t_m]` are equal exactly when their multisets of children are. -/
 @[simp] theorem node_inj {s s' : Multiset ButcherTree} : node s = node s' ↔ s = s' :=
   node_injective.eq_iff
 
@@ -386,20 +397,25 @@ theorem induction_on {p : ButcherTree → Prop} (t : ButcherTree)
       obtain ⟨i, rfl⟩ := List.mem_ofFn.1 (Multiset.mem_coe.1 hu)
       exact ih i
 
+/-- The order of `[t₁, …, t_m]` is `1 + |t₁| + ⋯ + |t_m|`. -/
 @[simp] theorem order_node (s : Multiset ButcherTree) : (node s).order = 1 + (s.map order).sum := by
   obtain ⟨m, ch, rfl⟩ := exists_eq_childMultiset s
   simp [← mk_node, Finset.sum_eq_multiset_sum, comp_def]
 
+/-- The density of `[t₁, …, t_m]` is `|[t₁, …, t_m]| γ(t₁) ⋯ γ(t_m)`. -/
 @[simp] theorem density_node (s : Multiset ButcherTree) :
     (node s).density = (node s).order * (s.map density).prod := by
   obtain ⟨m, ch, rfl⟩ := exists_eq_childMultiset s
   simp [← mk_node, Finset.prod_eq_multiset_prod, comp_def]
 
+/-- The symmetry of `[t₁, …, t_m]` is `σ(t₁) ⋯ σ(t_m) ∏ᵤ μᵤ!`, where `μᵤ` is the number of
+children equal to `u`. -/
 @[simp] theorem symmetry_node (s : Multiset ButcherTree) :
     (node s).symmetry = (s.map symmetry).prod * ∏ u ∈ s.toFinset, (s.count u).factorial := by
   obtain ⟨m, ch, rfl⟩ := exists_eq_childMultiset s
   simp [← mk_node, Finset.prod_eq_multiset_prod, comp_def]
 
+/-- The ordered weight of `[t₁, …, t_m]` is `m!` times the ordered weights of `t₁, …, t_m`. -/
 @[simp] theorem orderedWeight_node (s : Multiset ButcherTree) :
     (node s).orderedWeight = (Multiset.card s).factorial * (s.map orderedWeight).prod := by
   obtain ⟨m, ch, rfl⟩ := exists_eq_childMultiset s
