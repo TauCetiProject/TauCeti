@@ -286,10 +286,15 @@ instance : ProperSMul Circle (puncturedPhaseSpace ℂ) :=
 nonzero position is the identity. -/
 theorem stabilizer_circle_puncturedPhaseSpace_eq_bot (x : puncturedPhaseSpace ℂ) :
     MulAction.stabilizer Circle x = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun z hz ↦ ?_
   have hx : (x : ℂ × ℂ) ≠ 0 := fun h ↦ mem_puncturedPhaseSpace.1 x.property (congrArg Prod.fst h)
-  rw [← Subgroup.mem_bot, ← stabilizer_circle_eq_bot_of_ne_zero hx, MulAction.mem_stabilizer_iff]
-  exact congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hz)
+  -- A rotation fixing `x` fixes the nonzero vector `↑x`, whose stabilizer is trivial.
+  refine eq_bot_iff.2 fun z hz ↦ ?_
+  rw [← stabilizer_circle_eq_bot_of_ne_zero hx, MulAction.mem_stabilizer_iff]
+  -- `exact`, not `rw`: the goal's action of the circle on `ℂ × ℂ` comes from the `ℂ`-module
+  -- structure and that of `coe_smul_puncturedPhaseSpace` from `DistribMulAction`; they agree
+  -- after unfolding instances.
+  exact (coe_smul_puncturedPhaseSpace z x).symm.trans
+    (congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hz))
 
 /-- **The rotation orbits are the common levels of `(r, p_r, L)`.** Two states of the punctured
 planar phase space differ by a rotation exactly when they have the same radius, radial momentum
