@@ -332,39 +332,42 @@ private theorem mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq {U V : unitaryGr
   have hU := hγ ⟨t, ht⟩ ▸ (γ ⟨t, ht⟩).property
   ⟨hU, transpose_mul_eq_transpose_mul_of_mem_unitaryGroup hU⟩
 
-/-- **A uniform family of rotated charts.** There is `δ > 0` such that, around every `t₀ ∈ [0, 1]`,
-one rotation `a - i b` makes all the frames `X t + i Y t` with `|t - t₀| < δ` graphs over `ℝⁿ`. -/
-private theorem exists_pos_forall_isUnit_det {X Y : ℝ → Matrix n n ℝ}
-    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
-    (hU : ∀ t ∈ Icc (0 : ℝ) 1, (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map (↑) ∈
-      unitaryGroup n ℂ) :
-    ∃ δ > 0, ∀ t₀ ∈ Icc (0 : ℝ) 1, ∃ a b : ℝ, a ^ 2 + b ^ 2 = 1 ∧ a ≠ 0 ∧
-      ∀ t ∈ Icc (0 : ℝ) 1, dist t t₀ < δ → IsUnit (a • X t + b • Y t).det := by
-  -- Extend `X` and `Y` continuously to `ℝ` and cover `[0, 1]` by the open sets where
-  -- `X + s Y` is invertible.
-  set π : ℝ → ℝ := fun t ↦ projIcc 0 1 zero_le_one t with hπ
-  have hπI (t : ℝ) : π t ∈ Icc (0 : ℝ) 1 := Subtype.mem _
-  have hπc : Continuous π := continuous_subtypeVal.comp continuous_projIcc
-  have hπ₀ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : π t = t := by simp [hπ, projIcc_of_mem _ ht]
-  let O : ℝ → Set ℝ := fun s ↦ {t | (X (π t) + s • Y (π t)).det ≠ 0}
-  have hO (s : ℝ) : IsOpen (O s) :=
-    isOpen_ne.preimage (continuous_id.matrix_det.comp
-      ((hX.comp_continuous hπc hπI).add ((hY.comp_continuous hπc hπI).const_smul s)))
-  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (c := O) isCompact_Icc hO
-    fun t ht ↦ by
-      obtain ⟨s, hs⟩ := exists_det_add_smul_ne_zero ((UnitaryGroup.det_isUnit ⟨_, hU t ht⟩).ne_zero)
-      exact mem_iUnion.2 ⟨s, by simpa [O, hπ₀ t ht] using hs⟩
-  refine ⟨δ, hδ, fun t₀ ht₀ ↦ ?_⟩
-  obtain ⟨s, hs⟩ := hcover t₀ ht₀
-  -- Normalize the rotation `1 - i s` to `a - i b` with `a ^ 2 + b ^ 2 = 1`.
+/-- **Normalizing a rotation.** If `X + s Y` is invertible, so is `a X + b Y` for the unit vector
+`(a, b)` proportional to `(1, s)`, which has `a ≠ 0`. -/
+private theorem exists_sq_add_sq_eq_one_isUnit_det (s : ℝ) :
+    ∃ a b : ℝ, a ^ 2 + b ^ 2 = 1 ∧ a ≠ 0 ∧
+      ∀ X Y : Matrix n n ℝ, (X + s • Y).det ≠ 0 → IsUnit (a • X + b • Y).det := by
   have hpos : 0 < √(1 + s ^ 2) := Real.sqrt_pos.2 (by positivity)
-  refine ⟨(√(1 + s ^ 2))⁻¹, s * (√(1 + s ^ 2))⁻¹, ?_, inv_ne_zero hpos.ne', fun t ht hdt ↦ ?_⟩
+  refine ⟨(√(1 + s ^ 2))⁻¹, s * (√(1 + s ^ 2))⁻¹, ?_, inv_ne_zero hpos.ne', fun X Y h ↦ ?_⟩
   · rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity)]
     field_simp
-  · have h := hs (Metric.mem_ball.2 hdt)
-    simp only [O, mem_ofPred_eq, hπ₀ t ht] at h
-    rw [mul_comm, ← smul_smul, ← smul_add, det_smul]
-    exact (isUnit_iff_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hpos.ne')) h))
+  · rw [mul_comm, ← smul_smul, ← smul_add, det_smul]
+    exact isUnit_iff_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hpos.ne')) h)
+
+/-- **Rotated charts along a subdivision.** `[0, 1]` subdivides into intervals on each of which one
+rotation `a - i b` makes all the frames `X t + i Y t` graphs over `ℝⁿ`: by
+`Matrix.exists_det_add_smul_ne_zero`, the open sets of parameters at which `X + s Y` is invertible,
+one for each `s`, cover `[0, 1]`. -/
+private theorem exists_monotone_forall_isUnit_det {U V : unitaryGroup n ℂ} (γ : Path U V)
+    {X Y : ℝ → Matrix n n ℝ}
+    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑)) :
+    ∃ τ : ℕ → I, τ 0 = 0 ∧ Monotone τ ∧ (∃ N, ∀ m ≥ N, τ m = 1) ∧
+      ∀ m, ∃ a b : ℝ, a ^ 2 + b ^ 2 = 1 ∧ a ≠ 0 ∧
+        ∀ t ∈ Icc (τ m : ℝ) (τ (m + 1)), IsUnit (a • X t + b • Y t).det := by
+  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
+  have hXI : Continuous fun t : I ↦ X t := hX.comp_continuous continuous_subtypeVal Subtype.prop
+  have hYI : Continuous fun t : I ↦ Y t := hY.comp_continuous continuous_subtypeVal Subtype.prop
+  obtain ⟨τ, hτ0, hτ, hN, hτc⟩ := exists_monotone_Icc_subset_open_cover_unitInterval
+    (c := fun s : ℝ ↦ {t : I | (X t + s • Y t).det ≠ 0})
+    (fun s ↦ isOpen_ne_fun (hXI.add (hYI.const_smul s)).matrix_det continuous_const)
+    fun t _ ↦ mem_iUnion.2 (exists_det_add_smul_ne_zero (UnitaryGroup.det_isUnit
+      ⟨_, (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ t.property).1⟩).ne_zero)
+  refine ⟨τ, hτ0, hτ, hN, fun m ↦ ?_⟩
+  obtain ⟨s, hs⟩ := hτc m
+  obtain ⟨a, b, hab, ha, hunit⟩ := exists_sq_add_sq_eq_one_isUnit_det (n := n) s
+  refine ⟨a, b, hab, ha, fun t ht ↦ hunit _ _ ?_⟩
+  exact hs (a := ⟨t, Icc_subset_Icc (unitInterval.nonneg _) (unitInterval.le_one _) ht⟩)
+    ⟨Subtype.coe_le_coe.1 ht.1, Subtype.coe_le_coe.1 ht.2⟩
 
 namespace UnitaryGroup
 
@@ -372,7 +375,6 @@ namespace UnitaryGroup
 private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
     (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
-    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -380,10 +382,9 @@ private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U
       ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm (realSubspace n)
         (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t))).Nondegenerate) :
     {t ∈ Icc (0 : ℝ) 1 | (Y t).det = 0}.Finite := by
+  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
   have hXY (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (X t)ᵀ * Y t = (Y t)ᵀ * X t :=
     (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).2
-  obtain ⟨δ, hδ, hchart⟩ := exists_pos_forall_isUnit_det hX hY fun t ht ↦
-    (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).1
   -- The crossings form a closed, hence compact, subset of `[0, 1]` without accumulation points.
   have hclosed : IsClosed {t ∈ Icc (0 : ℝ) 1 | (Y t).det = 0} :=
     (continuous_id.matrix_det.comp_continuousOn hY).preimage_isClosed_of_isClosed isClosed_Icc
@@ -393,10 +394,15 @@ private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U
   rw [Filter.inf_principal_eq_bot]
   -- In a rotated chart around `t₀` the crossings are those of the path of graphs, which are
   -- isolated since they are regular.
-  obtain ⟨a, b, hab, ha, hunit⟩ := hchart t₀ ht₀.1
+  obtain ⟨s, hs⟩ := exists_det_add_smul_ne_zero (UnitaryGroup.det_isUnit
+    ⟨_, (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht₀.1).1⟩).ne_zero
+  obtain ⟨a, b, hab, ha, hunit⟩ := exists_sq_add_sq_eq_one_isUnit_det (n := n) s
+  have hunit₀ := hunit _ _ hs
   have hball : ∀ᶠ t in 𝓝 t₀, t ∈ Icc (0 : ℝ) 1 → IsUnit (a • X t + b • Y t).det := by
-    filter_upwards [Metric.ball_mem_nhds t₀ hδ] with t ht hI using hunit t hI ht
-  have hunit₀ := hunit t₀ ht₀.1 (by simpa using hδ)
+    refine eventually_nhdsWithin_iff.1 ?_
+    filter_upwards [(continuous_id.matrix_det.comp_continuousOn ((hX.const_smul a).add
+      (hY.const_smul b)) t₀ ht₀.1).eventually_ne hunit₀.ne_zero] with t ht
+    exact isUnit_iff_ne_zero.2 ht
   have hsymm (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       (rotatedGraph a b (X t) (Y t) - (-(b / a)) • (1 : Matrix n n ℝ)).IsSymm :=
     (isSymm_rotatedGraph a b (hXY t ht)).sub (isSymm_one.smul _)
@@ -421,7 +427,6 @@ applied to the rotated path and the rotated `ℝⁿ`. -/
 private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
     (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
-    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -433,6 +438,7 @@ private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ}
     maslovIndex γ =
       ((frameSig (X 0) (Y 0) (X' 0) (Y' 0) + frameSig (X 1) (Y 1) (X' 1) (Y' 1) : ℤ) : ℝ) / 2 +
         ((∑ᶠ t ∈ Ioo (0 : ℝ) 1, frameSig (X t) (Y t) (X' t) (Y' t) : ℤ) : ℝ) := by
+  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
   have hXY (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (X t)ᵀ * Y t = (Y t)ᵀ * X t :=
     (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).2
   set A : ℝ → Matrix n n ℝ := fun t ↦ rotatedGraph a b (X t) (Y t)
@@ -482,7 +488,6 @@ crossing form formula, with the crossings of `γ` in `[p, q]`. -/
 private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
     (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
-    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -508,7 +513,6 @@ private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ :
   have key := maslovIndex_eq_frameSig_of_isUnit_det (γ.subpath p q) (X := fun r ↦ X (φ r))
     (Y := fun r ↦ Y (φ r)) (X' := fun r ↦ (q - p : ℝ) • X' (φ r))
     (Y' := fun r ↦ (q - p : ℝ) • Y' (φ r)) (fun r ↦ hγ (Icc.convexComb p q r))
-    (hX.comp (by fun_prop) (hφI.mono_right hpqI)) (hY.comp (by fun_prop) (hφI.mono_right hpqI))
     (fun r hr h0 i j ↦ ?_) (fun r hr h0 ↦ ?_) hab ha fun r hr ↦ hchart _ (hφI hr)
   · simp only [frameSig_smul (sub_pos.2 hpq'), hφ, sub_zero, one_mul, zero_mul, add_zero,
       sub_self, zero_add] at key
@@ -528,40 +532,42 @@ private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ :
       QuadraticMap.nondegenerate_smul_iff (isUnit_iff_ne_zero.2 (sub_pos.2 hpq').ne')]
     exact hreg (φ r) (hpqI (hφI hr)) h0
 
-/-- **Assembling the pieces.** Let `F` vanish at all but finitely many points of `[0, 1]`. If
-`μ(γ|[k / M, (k + 1) / M]) = (F (k / M) + F ((k + 1) / M)) / 2 + ∑ᶠ t ∈ (k / M, (k + 1) / M), F t`
-on every piece of the subdivision of `[0, 1]` into `M` intervals, then the same formula holds for
-`γ` on `[0, 1]`: both sides are additive under subdivision. -/
-private theorem maslovIndex_eq_of_forall_lt {U V : unitaryGroup n ℂ} (γ : Path U V) {F : ℝ → ℤ}
-    (hfin : (Icc (0 : ℝ) 1 ∩ Function.support F).Finite) {M : ℕ} (hM : 0 < M)
-    (piece : ∀ k < M, maslovIndex (γ.subpath (projIcc 0 1 zero_le_one ((k : ℝ) / M))
-        (projIcc 0 1 zero_le_one (((k + 1 : ℕ) : ℝ) / M))) =
-      ((F (k / M) + F ((k + 1 : ℕ) / M) : ℤ) : ℝ) / 2 +
-        ((∑ᶠ t ∈ Ioo ((k : ℝ) / M) ((k + 1 : ℕ) / M), F t : ℤ) : ℝ)) :
+/-- **Assembling the pieces.** Let `F` vanish at all but finitely many points of `[0, 1]`, and let
+`τ` be a monotone subdivision of `[0, 1]`. If
+`μ(γ|[τ k, τ (k + 1)]) = (F (τ k) + F (τ (k + 1))) / 2 + ∑ᶠ t ∈ (τ k, τ (k + 1)), F t` on every
+nondegenerate piece, then the same formula holds for `γ` on `[0, 1]`: both sides are additive under
+subdivision. -/
+private theorem maslovIndex_eq_of_monotone {U V : unitaryGroup n ℂ} (γ : Path U V) {F : ℝ → ℤ}
+    (hfin : (Icc (0 : ℝ) 1 ∩ Function.support F).Finite) {τ : ℕ → I} (hτ0 : τ 0 = 0)
+    (hτ : Monotone τ) {N : ℕ} (hN : τ N = 1)
+    (piece : ∀ k, τ k < τ (k + 1) → maslovIndex (γ.subpath (τ k) (τ (k + 1))) =
+      ((F (τ k) + F (τ (k + 1)) : ℤ) : ℝ) / 2 +
+        ((∑ᶠ t ∈ Ioo (τ k : ℝ) (τ (k + 1)), F t : ℤ) : ℝ)) :
     maslovIndex γ = ((F 0 + F 1 : ℤ) : ℝ) / 2 + ((∑ᶠ t ∈ Ioo (0 : ℝ) 1, F t : ℤ) : ℝ) := by
-  have hM₀ : (0 : ℝ) < M := by exact_mod_cast hM
-  let τ : ℕ → I := fun k ↦ projIcc 0 1 zero_le_one ((k : ℝ) / M)
-  -- The formula on `[0, τ k]`, by induction on `k`.
-  have key (k : ℕ) (hk₁ : 1 ≤ k) (hk : k ≤ M) : maslovIndex (γ.subpath (τ 0) (τ k)) =
-      ((F 0 + F (k / M) : ℤ) : ℝ) / 2 + ((∑ᶠ t ∈ Ioo (0 : ℝ) (k / M), F t : ℤ) : ℝ) := by
-    induction k, hk₁ using Nat.le_induction with
-    | base => simpa [τ] using piece 0 hM
-    | succ k hk₁ ih =>
-      have hk' : k < M := by omega
-      have hk₂ : ((k + 1 : ℕ) : ℝ) / M ≤ 1 := (div_le_one hM₀).2 (by exact_mod_cast hk)
-      rw [maslovIndex_subpath_eq_add γ (τ 0) (τ k) (τ (k + 1)), ih hk'.le, piece k hk',
-        TauCeti.finsum_mem_Ioo_eq_add (q := (k : ℝ) / M) (div_pos (by exact_mod_cast hk₁) hM₀)
-          (div_lt_div_of_pos_right (by push_cast; linarith) hM₀)
+  -- The formula on `[0, τ k]` for `τ k > 0`, by induction on `k`.
+  have key (k : ℕ) (hk : 0 < τ k) : maslovIndex (γ.subpath 0 (τ k)) =
+      ((F 0 + F (τ k) : ℤ) : ℝ) / 2 + ((∑ᶠ t ∈ Ioo (0 : ℝ) (τ k), F t : ℤ) : ℝ) := by
+    induction k with
+    | zero => exact absurd hk (by simp [hτ0])
+    | succ k ih =>
+      rcases (hτ k.le_succ).eq_or_lt with heq | hlt
+      · rw [← heq] at hk ⊢
+        exact ih hk
+      rcases (unitInterval.nonneg' (t := τ k)).eq_or_lt with h0 | hpos
+      · have h := piece k hlt
+        rw [← h0, Icc.coe_zero] at h
+        exact h
+      rw [maslovIndex_subpath_eq_add γ 0 (τ k) (τ (k + 1)), ih hpos, piece k hlt,
+        TauCeti.finsum_mem_Ioo_eq_add (show (0 : ℝ) < τ k from hpos)
+          (show (τ k : ℝ) < τ (k + 1) from hlt)
           (hfin.subset (inter_subset_inter_left _ (Ioo_subset_Icc_self.trans
-            (Icc_subset_Icc le_rfl hk₂))))]
+            (Icc_subset_Icc le_rfl (unitInterval.le_one _)))))]
       push_cast
       ring
-  have h := key M hM le_rfl
-  rw [div_self hM₀.ne'] at h
-  have h0 : τ 0 = 0 := Subtype.ext (by simp [τ])
-  have h1 : τ M = 1 := Subtype.ext (by simp [τ, div_self hM₀.ne'])
-  rw [← h, h0, h1, Path.subpath_zero_one]
-  exact maslovIndex_eq_of_souriau_eq _ _ fun _ ↦ rfl
+  have h := key N (by simp [hN])
+  rw [hN, Path.subpath_zero_one, Icc.coe_one] at h
+  rw [← h]
+  exact maslovIndex_eq_of_souriau_eq _ _ fun t ↦ by rw [Path.cast_coe]
 
 /-- **The crossing form formula**, with the signatures written through `frameSig`. The path is cut
 into finitely many pieces, each inside one rotated chart, and the formulas on the pieces add up,
@@ -578,39 +584,15 @@ private theorem maslovIndex_eq_frameSig {U V : unitaryGroup n ℂ} (γ : Path U 
     maslovIndex γ =
       ((frameSig (X 0) (Y 0) (X' 0) (Y' 0) + frameSig (X 1) (Y 1) (X' 1) (Y' 1) : ℤ) : ℝ) / 2 +
         ((∑ᶠ t ∈ Ioo (0 : ℝ) 1, frameSig (X t) (Y t) (X' t) (Y' t) : ℤ) : ℝ) := by
-  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
-  obtain ⟨δ, hδ, hchart⟩ := exists_pos_forall_isUnit_det hX hY fun t ht ↦
-    (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).1
   set F : ℝ → ℤ := fun t ↦ frameSig (X t) (Y t) (X' t) (Y' t)
   have hfin : (Icc (0 : ℝ) 1 ∩ Function.support F).Finite :=
-    (finite_setOf_det_eq_zero γ hγ hX hY hd hreg).subset fun t ⟨ht, hFt⟩ ↦
+    (finite_setOf_det_eq_zero γ hγ hd hreg).subset fun t ⟨ht, hFt⟩ ↦
       ⟨ht, by_contra fun h ↦ hFt (frameSig_eq_zero h)⟩
-  -- Cut `[0, 1]` at the points `τ k = k / M`, with `1 / M < δ`.
-  obtain ⟨N, hN⟩ := exists_nat_one_div_lt hδ
-  set M : ℕ := N + 1 with hM
-  have hM₀ : (0 : ℝ) < M := by positivity
-  have hmem (k : ℕ) (hk : k ≤ M) : (k : ℝ) / M ∈ Icc (0 : ℝ) 1 :=
-    ⟨by positivity, (div_le_one hM₀).2 (by exact_mod_cast hk)⟩
-  let τ : ℕ → I := fun k ↦ projIcc 0 1 zero_le_one ((k : ℝ) / M)
-  have hτ (k : ℕ) (hk : k ≤ M) : (τ k : ℝ) = k / M := by simp [τ, projIcc_of_mem _ (hmem k hk)]
-  -- On each piece `[τ k, τ (k + 1)]` one chart applies.
-  have piece (k : ℕ) (hk : k < M) : maslovIndex (γ.subpath (τ k) (τ (k + 1))) =
-      ((F (k / M) + F ((k + 1 : ℕ) / M) : ℤ) : ℝ) / 2 +
-        ((∑ᶠ t ∈ Ioo ((k : ℝ) / M) ((k + 1 : ℕ) / M), F t : ℤ) : ℝ) := by
-    obtain ⟨a, b, hab, ha, hunit⟩ := hchart _ (hmem k hk.le)
-    have hlt : τ k < τ (k + 1) := by
-      rw [← Subtype.coe_lt_coe, hτ k hk.le, hτ (k + 1) hk]
-      gcongr
-      exact_mod_cast k.lt_succ_self
-    have h := maslovIndex_subpath_eq_frameSig γ hγ hX hY hd hreg hlt hab ha fun t ht ↦ by
-      rw [hτ k hk.le, hτ (k + 1) hk] at ht
-      refine hunit t ⟨(hmem k hk.le).1.trans ht.1, ht.2.trans (hmem (k + 1) hk).2⟩ ?_
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 ht.1)]
-      refine lt_of_le_of_lt ?_ (by rw [hM]; push_cast; exact hN : 1 / ((M : ℕ) : ℝ) < δ)
-      calc t - k / M ≤ (k + 1 : ℕ) / M - k / M := by linarith [ht.2]
-        _ = 1 / M := by push_cast; ring
-    rwa [hτ k hk.le, hτ (k + 1) hk] at h
-  exact maslovIndex_eq_of_forall_lt γ hfin (by omega) piece
+  -- Cut `[0, 1]` into pieces, each inside one rotated chart.
+  obtain ⟨τ, hτ0, hτ, ⟨N, hN⟩, hchart⟩ := exists_monotone_forall_isUnit_det γ hγ
+  refine maslovIndex_eq_of_monotone γ hfin hτ0 hτ (hN N le_rfl) fun k hlt ↦ ?_
+  obtain ⟨a, b, hab, ha, hunit⟩ := hchart k
+  exact maslovIndex_subpath_eq_frameSig γ hγ hd hreg hlt hab ha hunit
 
 /-- **The crossing form formula for the Maslov index of a path of unitary frames.** Let `γ` be a
 path of unitary frames `γ t = X t + i Y t`, with `X t` and `Y t` real matrices, of the Lagrangians
