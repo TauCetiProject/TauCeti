@@ -220,6 +220,15 @@ private theorem phi_nonneg {r : ℝ} (hr : 0 ≤ r) : 0 ≤ phi θ r :=
 private theorem measurable_phi : Measurable (phi θ) :=
   (measurable_id.pow_const _).mul (measurable_const.min measurable_id)
 
+/-- The `L^q(dt / t)` norm of `φ` is `kMethodConst θ q`, by unfolding `φ`. -/
+private theorem eLpNorm_phi : eLpNorm (phi θ) q multHaar = kMethodConst θ q := by
+  rw [kMethodConst_def, phi.eq_unfold]
+
+/-- The factor `t ^ θ` cancels against `t ^ (-θ)` for `t > 0`. -/
+private theorem rpow_neg_mul_rpow_mul {t : ℝ} (ht : 0 < t) (x : ℝ) :
+    t ^ (-θ) * (t ^ θ * x) = x := by
+  rw [← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_mul]
+
 /-- `φ` changes by at most the factor `R ^ θ` on an interval `[x, x R]`. -/
 private theorem rpow_neg_mul_phi_le (hθ : 0 ≤ θ) {x r R : ℝ} (hx : 0 < x) (hxr : x ≤ r)
     (hrR : r ≤ x * R) : R ^ (-θ) * phi θ x ≤ phi θ r := by
@@ -259,8 +268,7 @@ private theorem mul_phi_le_kFunctional (hs : s = (1 - θ) * s₀ + θ * s₁) {t
       t ^ (-θ) * (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u := by
   obtain ⟨m, hm_def⟩ : ∃ m, m = min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) := ⟨_, rfl⟩
   have hm : t ^ (-θ) * m = (2 : ℝ) ^ (s * j) * phi θ (t * 2 ^ ((s₁ - s₀) * j)) := by
-    rw [hm_def, min_rpow_eq hs ht, ← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero,
-      one_mul]
+    rw [hm_def, min_rpow_eq hs ht, rpow_neg_mul_rpow_mul ht]
   rw [mul_right_comm, ← hm, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg ht.le _)
   exact hm_def ▸ min_mul_norm_sumSpaceEmbed_le_kFunctional ht.le u j
@@ -615,12 +623,11 @@ theorem kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single
         fun t ↦ phi θ (2 ^ ((s₁ - s₀) * j) * t) := by
     filter_upwards [ae_pos_multHaar] with t ht
     rw [kFunctional_weightedLp_of_sumSpaceEmbed_eq_single ht.le hu, min_rpow_eq rfl ht,
-      Pi.smul_apply, smul_eq_mul, mul_comm (2 ^ _ : ℝ) t]
-    rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_mul]
+      Pi.smul_apply, smul_eq_mul, mul_comm (2 ^ _ : ℝ) t, mul_assoc (t ^ θ),
+      rpow_neg_mul_rpow_mul ht]
     ring
   rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul,
-    eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity),
-    kMethodConst_def, phi.eq_unfold]
+    eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity), eLpNorm_phi]
 
 /-! ### The isomorphism with `ℓ^q` -/
 

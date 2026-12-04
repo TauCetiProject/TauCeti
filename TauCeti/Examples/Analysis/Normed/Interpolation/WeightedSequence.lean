@@ -180,15 +180,24 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
       (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ 1 u ≤
         C * (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ ∞ u := by
   rintro ⟨C, hC, hle⟩
-  -- the constants of the lower bound with `q = 1` and of the upper bound with `q = ∞`
-  set c : ℝ≥0∞ := ENNReal.ofReal ((|s₁ - s₀| * Real.log 2) ^ (1 : ℝ≥0∞).toReal⁻¹ *
-    2 ^ (-(θ * |s₁ - s₀|)))
-  set B : ℝ≥0∞ := ENNReal.ofReal (2 ^ (θ * |s₁ - s₀|) / (|s₁ - s₀| * Real.log 2)) ^
-    (1 - (∞ : ℝ≥0∞).toReal⁻¹) * kMethodConst θ 1
-  have hc : c ≠ 0 := (ENNReal.ofReal_pos.2 (mul_pos (Real.rpow_pos_of_pos (mul_pos
-    (abs_pos.2 (sub_ne_zero.2 hs.symm)) (Real.log_pos one_lt_two)) _) (by positivity))).ne'
-  have hB : B ≠ ∞ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by simp)
-    ENNReal.ofReal_ne_top) (kMethodConst_lt_top hθ 1).ne
+  -- the constants of the lower bound with `q = 1` and of the upper bound with `q = ∞`, taken from
+  -- `ofReal_mul_eLpNorm_le_kMethodENorm_weightedLp` and `kMethodENorm_weightedLp_le`
+  obtain ⟨c, hc, hlow⟩ : ∃ c ≠ 0, ∀ u : (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).SumSpace,
+      c * eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) *
+        (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).sumSpaceEmbed u j) 1 Measure.count ≤
+        (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ 1 u := by
+    refine ⟨_, ?_, fun u ↦ by simpa only [RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul] using
+      ofReal_mul_eLpNorm_le_kMethodENorm_weightedLp (q := 1) hs hθ.1.le u⟩
+    exact (ENNReal.ofReal_pos.2 (mul_pos (Real.rpow_pos_of_pos (mul_pos
+      (abs_pos.2 (sub_ne_zero.2 hs.symm)) (Real.log_pos one_lt_two)) _) (by positivity))).ne'
+  obtain ⟨B, hB, hup⟩ : ∃ B ≠ ∞, ∀ u : (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).SumSpace,
+      (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ ∞ u ≤
+        B * eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) *
+          (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).sumSpaceEmbed u j) ∞ Measure.count := by
+    refine ⟨_, ?_, fun u ↦ by simpa only [RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul] using
+      kMethodENorm_weightedLp_le hs hθ le_top u⟩
+    exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by simp) ENNReal.ofReal_ne_top)
+      (kMethodConst_lt_top hθ 1).ne
   -- every `N ≠ 0` satisfies `c N ≤ C B`
   have key (N : ℕ) (hN : N ≠ 0) : c * N ≤ C * B := by
     obtain ⟨u, hu⟩ := mem_range_sumSpaceEmbed_weightedLp (𝕜 := ℝ) (q₀ := q₀) (q₁ := q₁) hs hθ
@@ -196,17 +205,16 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
         simp only [RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul]
         rw [eLpNorm_rpow_mul_unitBlocks_top _ hN]
         exact ENNReal.one_lt_top)
-    have hlow := ofReal_mul_eLpNorm_le_kMethodENorm_weightedLp (q := 1) hs hθ.1.le u
-    have hup := kMethodENorm_weightedLp_le hs hθ le_top u
-    simp only [hu, RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul] at hlow hup
-    rw [eLpNorm_rpow_mul_unitBlocks_one] at hlow
-    rw [eLpNorm_rpow_mul_unitBlocks_top _ hN, mul_one] at hup
+    have hlow := hlow u
+    have hup := hup u
+    rw [hu, eLpNorm_rpow_mul_unitBlocks_one] at hlow
+    rw [hu, eLpNorm_rpow_mul_unitBlocks_top _ hN, mul_one] at hup
     exact hlow.trans ((hle u).trans (by gcongr))
   obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt (ENNReal.div_ne_top (ENNReal.mul_ne_top hC hB) hc)
   have hN0 : N ≠ 0 := by
     rintro rfl
     simp at hN
-  rw [ENNReal.div_lt_iff (Or.inl hc) (Or.inl ENNReal.ofReal_ne_top)] at hN
+  rw [ENNReal.div_lt_iff (Or.inl hc) (Or.inr (ENNReal.mul_ne_top hC hB))] at hN
   exact absurd hN (not_lt.2 (by rw [mul_comm]; exact key N hN0))
 
 end TauCeti.WeightedSequenceExample
