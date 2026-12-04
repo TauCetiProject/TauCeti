@@ -49,9 +49,10 @@ The divided powers of a class of degree two are classes of degree `2 k`
 `u ∈ H²(Tⁿ; ℤ)` the class `uᵏ / k! ∈ H²ᵏ(Tⁿ; ℤ)` is defined integrally, although `uᵏ` itself is in
 general only divisible by `k!`. For instance
 `γ₂(ν₁ ⌣ ν₂ + ν₃ ⌣ ν₄) = (ν₁ ⌣ ν₂) ⌣ (ν₃ ⌣ ν₄)` for classes `νᵢ` of degree one
-(`AddCircle.evenSingularCohomologyPiDividedPowers_dpow_two_add`). These are the classes `uᵏ / k!`
-on the Picard torus in the wall-crossing formula for the Seiberg–Witten invariants of
-four-manifolds with `b₂⁺ = 1`.
+(`AddCircle.evenSingularCohomologyPiDividedPowers_dpow_two_add`). Transported along a
+homeomorphism of the Picard torus with a product of circles, which this file does not construct,
+these classes give the classes `uᵏ / k!` in the wall-crossing formula for the Seiberg–Witten
+invariants of four-manifolds with `b₂⁺ = 1`.
 
 ## Main definitions
 
