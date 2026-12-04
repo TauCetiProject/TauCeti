@@ -134,6 +134,14 @@ private theorem bilinSq_ofReal_smul (t : ℝ) (ξ : Complexification V) :
   simp [bilinSq, norm_smul, mul_pow]
   ring
 
+/-- The ratio of `bilinSq` to the squared Hermitian norm is unchanged under nonzero real
+scaling. -/
+private theorem bilinSq_div_norm_sq_ofReal_smul {t : ℝ} (ht : t ≠ 0) (ξ : Complexification V) :
+    bilinSq ((t : ℂ) • ξ) / ‖toLp 2 ((t : ℂ) • ξ)‖ ^ 2 = bilinSq ξ / ‖toLp 2 ξ‖ ^ 2 := by
+  simp only [bilinSq_ofReal_smul, toLp_smul, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+    mul_pow, sq_abs]
+  exact mul_div_mul_left _ _ (pow_ne_zero 2 ht)
+
 /-- The coefficient map `q ↦ q₁ z + q₂ w` of the complex plane spanned by `z` and `w`. -/
 private def coeffMap (z w : Complexification V) : ℂ × ℂ →ₗ[ℂ] Complexification V :=
   (LinearMap.toSpanSingleton ℂ _ z).coprod (LinearMap.toSpanSingleton ℂ _ w)
@@ -199,8 +207,7 @@ private theorem exists_bilinSq_eq_mul_norm_sq (z w : Complexification V)
   have hcq : (c : ℂ) • q ∈ Metric.sphere (0 : ℂ × ℂ) 1 := by
     simp [norm_smul, c, hq]
   have hmax := isMaxOn_iff.1 hp _ hcq
-  rw [map_smul, bilinSq_ofReal_smul, toLp_smul, norm_smul, mul_pow, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, mul_div_mul_left _ _ (by positivity)] at hmax
+  rw [map_smul, bilinSq_div_norm_sq_ofReal_smul (by positivity)] at hmax
   exact (div_le_iff₀ (hpos q hq)).1 hmax
 
 /-- At a maximum `ξ` of the ratio of `bilinSq` to the squared Hermitian norm on a complex subspace,

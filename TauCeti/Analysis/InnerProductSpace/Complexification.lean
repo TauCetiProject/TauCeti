@@ -277,19 +277,17 @@ theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X
     ∃ ω : ℂ, ‖ω‖ = 1 ∧ ⟪(ω • z).re, (ω • z).im⟫_ℝ = 0 ∧ ‖(ω • z).im‖ ≤ ‖(ω • z).re‖ := by
   obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_sq_eq_neg_norm
     (-⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩)
-  have hre := congrArg Complex.re hγω
+  have hre : (_ * ω ^ 2).re ≤ 0 := (congrArg Complex.re hγω).trans_le (by simp)
   have him := congrArg Complex.im hγω
-  simp only [norm_neg, neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
-    pow_two, Complex.ofReal_re, Complex.ofReal_im] at hre him
+  simp only [neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
+    pow_two, Complex.ofReal_im] at hre him
   refine ⟨ω, hω, ?_, ?_⟩
   · simp only [smul_re, smul_im, inner_sub_left, inner_add_right, real_inner_smul_left,
       real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
     linear_combination -him / 2
-  · have hnn : 0 ≤ (‖z.re‖ * ‖z.re‖ - ‖z.im‖ * ‖z.im‖) * (ω.re * ω.re - ω.im * ω.im) -
-        2 * ⟪z.re, z.im⟫_ℝ * (ω.re * ω.im + ω.im * ω.re) := neg_inj.1 hre ▸ norm_nonneg _
-    rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
+  · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
     simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq]
-    nlinarith [hnn]
+    nlinarith [hre]
 
 end TauCeti.Complexification
 

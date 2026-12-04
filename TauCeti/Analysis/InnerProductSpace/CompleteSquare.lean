@@ -131,8 +131,8 @@ theorem norm_sub_mul_inner_div_smul_sq_le {r h : F} {γ ν : ℝ} (hγ : 0 ≤ �
 coefficients. -/
 theorem norm_smul_add_smul_sq (a b : ℝ) (x y : F) :
     ‖a • x + b • y‖ ^ 2 = a ^ 2 * ‖x‖ ^ 2 + 2 * (a * b) * ⟪x, y⟫ + b ^ 2 * ‖y‖ ^ 2 := by
-  rw [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, norm_smul, norm_smul,
-    mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+  simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs]
   ring
 
 /-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
