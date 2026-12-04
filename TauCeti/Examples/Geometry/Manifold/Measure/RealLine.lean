@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
@@ -48,7 +47,7 @@ seen as a manifold over itself.
   `TauCeti.RealLineMeasureCheck.not_isNullSet_univ`), so a constant map `ℝ → ℝ` has a non-null
   preimage of a null set (`TauCeti.RealLineMeasureCheck.not_isNullSet_preimage_const`). For the
   covering `t ↦ e^{2πit}` of the circle, the preimage of the point `1` is `ℤ`
-  (`TauCeti.RealLineMeasureCheck.preimage_fourierChar_one`), which is null
+  (`Real.preimage_fourierChar_one`), which is null
   (`TauCeti.RealLineMeasureCheck.isNullSet_range_intCast`).
 -/
 
@@ -218,22 +217,6 @@ theorem not_isNullSet_univ : ¬ IsNullSet 𝓘(ℝ, ℝ) (univ : Set ℝ) := fun
 theorem not_isNullSet_preimage_const (c : ℝ) :
     ¬ IsNullSet 𝓘(ℝ, ℝ) ((fun _ : ℝ ↦ c) ⁻¹' {c}) := by
   simpa using not_isNullSet_univ
-
-/-- The preimage of `1` under the covering `Real.fourierChar t = e^{2πit}` of the circle is
-`ℤ`. -/
-theorem preimage_fourierChar_one :
-    (Real.fourierChar : ℝ → Circle) ⁻¹' {1} = range ((↑) : ℤ → ℝ) := by
-  ext t
-  simp only [mem_preimage, mem_singleton_iff, Real.fourierChar_apply', Circle.exp_eq_one,
-    mem_range]
-  constructor
-  · rintro ⟨n, hn⟩
-    refine ⟨n, ?_⟩
-    have hπ : (2 * π) ≠ 0 := by positivity
-    apply mul_left_cancel₀ hπ
-    linarith
-  · rintro ⟨n, rfl⟩
-    exact ⟨n, by ring⟩
 
 /-- The integers form a null subset of the line. -/
 theorem isNullSet_range_intCast : IsNullSet 𝓘(ℝ, ℝ) (range ((↑) : ℤ → ℝ)) :=
