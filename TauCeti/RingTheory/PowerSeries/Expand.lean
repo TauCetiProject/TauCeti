@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Expand
@@ -28,6 +29,8 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 ## Main declarations
 
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
+* `PowerSeries.expand_coe`, `PowerSeries.expand_polynomial_smul`: expansion of a polynomial is its
+  polynomial expansion, and expansion is semilinear for the action of polynomials.
 * `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
@@ -87,6 +90,21 @@ theorem X_notMem_range_map_comp_expand [Nontrivial R] (σ : R →+* R) {p : ℕ}
   rintro ⟨f, hf⟩
   simpa [coeff_expand_of_not_dvd _ _ _ (Nat.dvd_one.not.mpr hp₁)] using
     congrArg (coeff 1) hf
+
+/-- Expanding a polynomial as a power series is expanding it as a polynomial. -/
+@[simp]
+theorem expand_coe (p : ℕ) (hp : p ≠ 0) (f : Polynomial R) :
+    expand p hp (f : R⟦X⟧) = (Polynomial.expand R p f : R⟦X⟧) := by
+  ext n
+  simp [coeff_expand, Polynomial.coeff_expand (Nat.pos_of_ne_zero hp)]
+
+/-- Expansion is semilinear for the action of polynomials through
+`PowerSeries.algebraPolynomial`: `(a • f) (X ^ p) = a (X ^ p) • f (X ^ p)`. -/
+theorem expand_polynomial_smul {S : Type*} [CommRing S] [Algebra S R] (p : ℕ) (hp : p ≠ 0)
+    (a : Polynomial S) (f : R⟦X⟧) :
+    expand p hp (a • f) = Polynomial.expand S p a • expand p hp f := by
+  rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_apply', algebraMap_apply',
+    ← map_expand, expand_coe]
 
 /-- Rescaling an expanded series by `a` is expanding the series rescaled by `a ^ p`:
 `f ((a X) ^ p) = (f (a ^ p X)) (X ^ p)`. -/

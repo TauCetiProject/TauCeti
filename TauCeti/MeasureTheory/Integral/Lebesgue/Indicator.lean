@@ -22,6 +22,8 @@ integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖�
 
 ## Main statements
 
+* `TauCeti.setLIntegral_mul_enorm_indicator_sub_indicator`: a weighted integral of the distance
+  between real indicators equals the integral of the weight on their symmetric difference.
 * `MeasureTheory.Measure.setLIntegral_enorm_indicator_one_sub_le`: on `K`, the `L¹` distance
   between the indicators of `s` and `t` is at most the measure of `(s ∆ t) ∩ K`.
 * `MeasureTheory.lintegral_enorm_rpow_sum_indicator_const`: the integral of the `r`-th power of
@@ -76,3 +78,21 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+open scoped ENNReal symmDiff
+
+/-- The weighted distance between two real indicators integrates to the weight on their
+symmetric difference, restricted to the integration domain. -/
+theorem setLIntegral_mul_enorm_indicator_sub_indicator {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {W A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B) (g : X → ℝ≥0∞) :
+    (∫⁻ x in W, g x * ‖B.indicator (1 : X → ℝ) x - A.indicator (1 : X → ℝ) x‖ₑ ∂μ) =
+      ∫⁻ x in W ∩ (A ∆ B), g x ∂μ := by
+  simp_rw [← Set.apply_indicator_symmDiff eNorm_neg, eNorm_indicator_eq_indicator_eNorm,
+    Pi.one_apply, eNorm_one, symmDiff_comm B A, ← Set.indicator_mul_right]
+  simp only [mul_one]
+  rw [setLIntegral_indicator (hA.symmDiff hB), inter_comm]
+
+end TauCeti

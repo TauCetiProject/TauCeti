@@ -8,64 +8,65 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Equivariant
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
-import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
 
 /-!
-# Normalizing the order of an equivariant elliptic operator keeps its equivariant index
+# Changing the order of an equivariant elliptic operator keeps its equivariant index
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `E`, `F` smooth complex vector bundles with Hermitian fibres. Let a topological group
-`G` act on `M`, preserving `μ`, and on `E` and `F` by fibrewise linear isometries `Φ` and `Ψ`, with
-strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. Let `P : Γ(E) → Γ(F)` be an
-equivariant elliptic classical pseudodifferential operator of order `m ≥ 0`, with equivariant
-index `ind_G P = [ker P] - [coker P]` (`TauCeti.sectionChartSobolevEquivariantIndex`).
+`G` act on `M`, preserving `μ`, and on `E` and `F` by fibrewise linear isometries, with strongly
+continuous representations on `L²(E, μ)` and `L²(F, μ)`. Let `P : Γ(E) → Γ(F)` be an equivariant
+elliptic classical pseudodifferential operator of order `m ≥ 0`, with equivariant index
+`ind_G P = [ker P] - [coker P]` (`TauCeti.sectionChartSobolevEquivariantIndex`).
 
 Let `Q : Γ(E) → Γ(E)` be an equivariant elliptic operator of order `d ≥ 0` whose realization `A`
-in `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, such as the positive
-connection Laplacian `1 + ∇*∇` of a metric connection invariant under the action. For `σ ≥ 0` with
-`σ d = m`, the spectral power `A^{-σ}` maps `L²(E, μ)` isomorphically onto `H^m(M; E)`, the domain
-of the realization of `P`, and commutes with the action
-(`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`). So
-`P A^{-σ}` is a bounded intertwining map `L²(E, μ) → L²(F, μ)`, and
+in `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, such as `1 + ∇*∇` for a
+`G`-invariant metric connection `∇`. Its powers are equivariant, and the domain of `A^τ` is the
+Sobolev space `H^{τ d}(M; E)`, which therefore carries the representation of `G` on the graph space
+of `A^τ`. For `σ, τ ≥ 0` with `(σ + τ) d = m`, the composite `P A^{-σ}` is a bounded operator
+`H^{τ d}(M; E) → L²(F, μ)` commuting with the actions. This file shows that it is Fredholm with
+the equivariant index of `P`, and has the range of `P`
+(`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_eq`):
+the right factor `A^{-σ}` is an equivalence of representations from the graph space of `A^τ` onto
+that of the realization of `P`, so it identifies the kernels and the cokernels equivariantly. The
+case `τ = 0` is the bounded operator `P A^{-m/d}` on `L²(E, μ)`
+(`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq`).
 
-`ind_G (P A^{-σ}) = ind_G P`
-
-(`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq`): `A^{-σ}` identifies
-the kernel of `P A^{-σ}` with that of `P` as representations of `G`, and the two operators have the
-same range. This is the equivariant form of the invariance of the index under the change of order
-by spectral powers
-(`TauCeti.IsSectionClassicalElliptic.exists_index_sectionChartSobolevExtension_comp_negPow_eq`),
-and it applies to the normalization `P (1 + P' P)^{-1/2}` by a formal adjoint `P'`
-(`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_comp_eq`). These
-are the normalizations of Atiyah and Singer that prepare the factors of an external product of
-equivariant elliptic operators, here in the form that lowers the order to `0`; this file does not
-show that the composites are classical pseudodifferential operators.
-
-The argument is an instance of a general fact about closed operators: precomposing a closed
-equivariant operator with an equivariant isomorphism onto its domain keeps its equivariant index
-(`LinearPMap.exists_equivariantIndex_eq_of_range_eq_domain`).
+For `d = 2`, the order-one normalization of `P`, of order `m ≥ 1`, is the case `τ = 1/2`,
+`σ = (m - 1)/2`: the operator `P A^{-(m-1)/2} : H¹(M; E) → L²(F, μ)` has the equivariant index of
+`P`. For a formal adjoint `P'` of `P`, which is equivariant
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`), the case `Q = 1 + P' P`, `d = 2 m`,
+`σ = 1/2`, `τ = 0` is the normalization `P (1 + P' P)^{-1/2}`, a bounded operator
+`L²(E, μ) → L²(F, μ)` with the equivariant index of `P`
+(`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_comp_eq`).
+These are the equivariant forms of the index statements of
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Index`. They do not show that the
+composites are classical pseudodifferential operators.
 
 ## Main results
 
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
-* `exists_equivariantIndex_comp_negPow_eq`: for an invariant strictly positive elliptic `Q` of
-  order `d` with realization `A`, and `σ d = m`, `P A^{-σ}` has the equivariant index of `P`.
-* `exists_equivariantIndex_comp_negPow_id_add_comp_eq`: `P (1 + P' P)^{-1/2}` has the equivariant
-  index of `P`, for a formal adjoint `P'` of `P`.
+* `exists_equivariantIndex_comp_negPow_eq`: for `σ d = m`, the bounded operator `P A^{-σ}` on
+  `L²(E, μ)` is Fredholm with the range and the equivariant index of `P`.
+* `exists_equivariantIndex_comp_negPow_graphFst_eq`: for `(σ + τ) d = m`, the bounded operator
+  `P A^{-σ} : H^{τ d}(M; E) → L²(F, μ)` is Fredholm with the range and the equivariant index of
+  `P`.
+* `exists_equivariantIndex_comp_negPow_id_add_comp_eq`: the bounded operator `P (1 + P' P)^{-1/2}`
+  on `L²(E, μ)` is Fredholm with the range and the equivariant index of `P`.
 
 ## References
 
 * M. F. Atiyah, I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
-  484–530, §6 (the index of an equivariant elliptic operator, and its invariance under change of
-  order) and §9 (the normalization of the factors of an external product).
+  484–530, §6 (the equivariant index and its invariance under change of order) and §9 (the
+  normalization of the factors of an external product).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle MeasureTheory
+open Bundle MeasureTheory LinearPMap
 open scoped NNReal ContDiff Manifold Distributions InnerProductSpace ContRepresentation
 
 namespace TauCeti
@@ -100,125 +101,210 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1}
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {m : ℝ} {hm : 0 ≤ m}
-  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-  {d : ℝ} {hd : 0 ≤ d}
   {G : Type*} [Group G] [MulAction G M] [TopologicalSpace G] {Φ : IsometricBundleAction ℂ V E G}
   {Ψ : IsometricBundleAction ℂ W F G} {hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ}
+  (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+  (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+    ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+  (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+    (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+  (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+  (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
 
-/-- **Normalizing the order by `A^{-σ}` keeps the equivariant index.** On a compact manifold, let a
-topological group `G` act preserving `μ`, and on Hermitian bundles `E` and `F` by fibrewise linear
-isometries with strongly continuous representations on `L²`. Let `P : Γ(E) → Γ(F)` be an
-equivariant elliptic classical pseudodifferential operator of order `m ≥ 0`, and `Q : Γ(E) → Γ(E)`
-an equivariant elliptic operator of order `d ≥ 0` whose realization `A` in `L²(E, μ)` is
-self-adjoint, strictly positive and has compact resolvent. For `σ ≥ 0` with `σ d = m`, the operator
-`P A^{-σ}` is a bounded intertwining map `T : L²(E, μ) → L²(F, μ)`, that is, `A^{-σ} f` lies in the
-domain `H^m(M; E)` of the realization of `P`, which sends it to `T f`. It is Fredholm with the
-equivariant index of `P`. -/
+/-! ### Composition with the powers of an invariant strictly positive operator -/
+
+section Power
+
+variable {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {d : ℝ} {hd : 0 ≤ d}
+  (hQ : Q ∈ sectionClassicalPseudodifferentialOperators d) (hQe : IsSectionClassicalElliptic d Q)
+  (hQG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+    (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, Q v y = Φ g y (Q u (g⁻¹ • y)))
+  (hA : IsSelfAdjoint
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd))
+  (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+    hd).HasCompactResolvent)
+  (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    Q hd).domain,
+    0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd
+      u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+  (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+    hd).ker = ⊥)
+
+include hP hPe hΦ hPG hQ hQe hQG hpos hker
+
+/-- **Lowering the order by an invariant power keeps the equivariant index.** On a compact
+manifold, let `P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of
+order `m ≥ 0`, and `Q : Γ(E) → Γ(E)` an equivariant elliptic operator of order `d ≥ 0` whose
+realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent. For
+`σ ≥ 0` with `σ d = m`, the bounded operator `T = P A^{-σ}` on `L²(E, μ)`, which sends `f` to
+the realization of `P` at `A^{-σ} f ∈ H^m(M; E)`, commutes with the actions, has the range of `P`,
+and is Fredholm with the equivariant index of `P`. -/
 theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators d) (hQe : IsSectionClassicalElliptic d Q)
-    (hQG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, Q v y = Φ g y (Q u (g⁻¹ • y)))
-    (hA : IsSelfAdjoint
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd))
-    (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-      hd).HasCompactResolvent)
-    (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      Q hd).domain,
-      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-        hd u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
-    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-      hd).ker = ⊥) (σ : ℝ≥0) (hσ : σ * d = m) :
+    {σ : ℝ≥0} (hσ : σ * d = m) :
     ∃ T : Φ.lpSectionRepresentation hμG 2 →ⁱL Ψ.lpSectionRepresentation hμG 2,
-      (∀ f, ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-          hd).negPow hA h σ f, T f) ∈
+      (∀ f, ∃ hf : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+          hd).negPow hA h σ f ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+            hχ b' hφ hχφ P hm).domain,
+        T f = sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+          ⟨_, hf⟩) ∧
+      T.toContinuousLinearMap.range = LinearMap.range
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-          hm).graph) ∧
-      ∃ hT : T.toContinuousLinearMap.IsFredholm,
-        T.equivariantIndex hT hcE hcF =
-          sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
-            Ψ hμG hP hPe hΦ hPG hcE hcF := by
+          hm).toFun ∧
+      ∃ hT : T.toContinuousLinearMap.IsFredholm, T.equivariantIndex hT hcE hcF =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ hPG hcE hcF := by
+  set R := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd
   have hR := hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
     hχ b' hφ hχφ hm Φ Ψ hμG hP hΦ hPG
-  have hF : (LinearPMap.graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
-    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap]
+  have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
+    b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
+  -- The domain of the realization of `P`, `H^m(M; E)`, is that of `A^σ`, `H^{σ d}(M; E)`.
+  have hdom : R.domain = (A.posPow hA h σ).domain := by
+    ext f
+    rw [mem_domain_sectionChartSobolevRealization_iff,
+      hQe.domain_posPow_sectionChartSobolevRealization hA h hpos hQ hker σ, LinearMap.mem_range]
+    exact Set.ext_iff.1 (range_sectionChartSobolevToLpSection_congr he ψ t ρ hρ b hμ hψ hρψ hσ.symm
+      hm (mul_nonneg σ.coe_nonneg hd)) f
+  set eq := negPowGraphSpaceEquiv hAπ hpos hker (hPe.isClosed_sectionChartSobolevRealization hμ he
+    ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP) hR hdom
+  have hF : (graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
+    rw [toContinuousLinearMap_graphSndIntertwiningMap]
     exact hPe.isFredholm_graphSnd_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t'
       χ hχ b' hφ hχφ hm hP
-  -- `A^{-σ}` commutes with the action, and maps `L²(E, μ)` onto `H^{σ d}(M; E) = H^m(M; E)`.
-  let B : Φ.lpSectionRepresentation hμG 2 →ⁱL Φ.lpSectionRepresentation hμG 2 :=
-    ⟨(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd).negPow hA
-      h σ, fun g ↦
-        (hQe.commute_negPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hker σ g).eq⟩
-  have hB : B.toContinuousLinearMap.range =
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-        hm).domain := by
-    rw [sectionChartSobolevRealization_def, LinearMap.domain_domainOperator]
-    subst hσ
-    exact hQe.range_negPow_sectionChartSobolevRealization hA h hpos hQ hker σ
-  obtain ⟨T, hT, hFT, hidx⟩ := LinearPMap.exists_equivariantIndex_eq_of_range_eq_domain
-    (hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-      hm hP) hR B (LinearPMap.negPow_injective hpos hker σ) hB hF hcE hcE hcF
-  refine ⟨T, hT, hFT, ?_⟩
-  rw [hidx, sectionChartSobolevEquivariantIndex_def hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-    hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF hR hF]
+  refine ⟨(graphSndIntertwiningMap hR).comp eq.toContIntertwiningMap, fun f ↦
+    ⟨hdom ▸ negPow_mem_posPow_domain σ f, ?_⟩, ?_, hF.comp_equiv eq.toContinuousLinearEquiv, ?_⟩
+  · -- `T f` is `R` at the first coordinate `A^{-σ} f` of `eq f`.
+    rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap,
+      graphSndIntertwiningMap_apply, ← graphSnd_apply, graphSnd_negPowGraphSpaceEquiv_apply]
+  · refine (LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 eq.surjective)).trans ?_
+    rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
+  · exact ((graphSndIntertwiningMap hR).equivariantIndex_comp_equiv eq hF hcE
+      (continuous_graphSpaceRepresentation_apply hR hcE hcF) hcF).trans
+      (sectionChartSobolevEquivariantIndex_def hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
+        Ψ hμG hP hPe hΦ hPG hcE hcF hR hF).symm
 
-/-- **The normalization `P (1 + P' P)^{-1/2}` keeps the equivariant index.** On a compact manifold,
-let a topological group `G` act preserving `μ`, and on bundles `E` and `F` with smooth Hermitian
-metrics by fibrewise linear isometries with strongly continuous representations on `L²`, the
-action on `E` mapping smooth sections to smooth sections. Let `P : Γ(E) → Γ(F)` be an equivariant
-elliptic classical pseudodifferential operator of order `m` with `2 m` a positive natural number,
-and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`; it is equivariant as well
+/-- **Changing the order by invariant powers keeps the equivariant index.** On a compact
+manifold, let `P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of
+order `m ≥ 0`, and `Q : Γ(E) → Γ(E)` an equivariant elliptic operator of order `d ≥ 0` whose
+realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent. For
+`σ, τ ≥ 0` with `(σ + τ) d = m`, the bounded operator `T = P A^{-σ}` from the graph space of `A^τ`,
+the Sobolev space `H^{τ d}(M; E)` with its representation, to `L²(F, μ)`, which sends `(u, A^τ u)`
+to the realization of `P` at `A^{-σ} u ∈ H^m(M; E)`, commutes with the actions, has the range of
+`P`, and is Fredholm with the equivariant index of `P`. -/
+theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_eq
+    {σ τ : ℝ≥0} (hστ : (σ + τ : ℝ≥0) * d = m) :
+    ∃ T : ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+        hd).posPow hA h τ).graphSpaceRepresentation (Φ.lpSectionRepresentation hμG 2)
+          (Φ.lpSectionRepresentation hμG 2)
+          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hpos hker
+            τ) →ⁱL Ψ.lpSectionRepresentation hμG 2,
+      (∀ z, ∃ hz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+          hd).negPow hA h σ (((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
+            hψ hρψ Q hd).posPow hA h τ).graphFst z) ∈
+          (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+            hm).domain,
+        T z = sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+          ⟨_, hz⟩) ∧
+      T.toContinuousLinearMap.range = LinearMap.range
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+          hm).toFun ∧
+      ∃ hT : T.toContinuousLinearMap.IsFredholm, T.equivariantIndex hT
+          (continuous_graphSpaceRepresentation_apply _ hcE hcE) hcF =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ hPG hcE hcF := by
+  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hd
+  have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
+    b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
+  -- `T` is the operator `P A^{-(σ + τ)}` on `L²(E, μ)` composed with `A^τ` on its graph space.
+  obtain ⟨T, hT, hrange, hF, hindex⟩ :=
+    hPe.exists_equivariantIndex_comp_negPow_eq (he' := he') (φ := φ) (t' := t') (χ := χ)
+      (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hm := hm) hP hΦ hPG hcE hcF hQ hQe hQG hA h
+      hpos hker hστ
+  set eq := posPowGraphSndEquiv hAπ hpos hker τ
+  refine ⟨T.comp eq.toContIntertwiningMap, fun z ↦ ?_, ?_, hF.comp_equiv eq.toContinuousLinearEquiv,
+    ?_⟩
+  · -- `A^{-(σ + τ)} (A^τ u) = A^{-σ} u` for `z = (u, A^τ u)`.
+    have hneg : A.negPow hA h (σ + τ) (eq z) = A.negPow hA h σ ((A.posPow hA h τ).graphFst z) := by
+      rw [negPow_add hpos, mul_apply_eq_comp, posPowGraphSndEquiv_apply,
+        graphSnd_apply_eq_apply_graphFst, negPow_posPow hpos hker]
+    obtain ⟨hz, hTz⟩ := hT (eq z)
+    refine ⟨hneg ▸ hz, ?_⟩
+    rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap, hTz]
+    exact congrArg _ (Subtype.ext hneg)
+  · exact (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 eq.surjective)).trans
+      hrange
+  · rw [← hindex]
+    exact T.equivariantIndex_comp_equiv eq hF _ hcE hcF
+
+end Power
+
+/-! ### The normalization `P (1 + P' P)^{-1/2}` -/
+
+section OneAddComp
+
+variable {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+
+include hP hPe hΦ hPG
+
+/-- **The normalization `P (1 + P' P)^{-1/2}` keeps the equivariant index.** On a compact
+manifold, let `E`, `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an equivariant
+elliptic classical pseudodifferential operator of order `m ≥ 0` with `2 m` a positive natural
+number, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`; it is equivariant as well
 (`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). Let `A` be the realization of
-`1 + P' P` in `L²(E, μ)`. Then `P A^{-1/2}` is a bounded intertwining map
-`T : L²(E, μ) → L²(F, μ)`, that is, `A^{-1/2} f` lies in the domain `H^m(M; E)` of the realization
-of `P`, which sends it to `T f`. It is Fredholm with the equivariant index of `P`. -/
+`1 + P' P` in `L²(E, μ)`. The bounded operator `T = P A^{-1/2}` on `L²(E, μ)`, which sends `f` to
+the realization of `P` at `A^{-1/2} f ∈ H^m(M; E)`, commutes with the actions, has the range of
+`P`, and is Fredholm with the equivariant index of `P`. -/
 theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_comp_eq
-    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    {k : ℕ} (hmm : 0 ≤ m + m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hk : m + m = k + 1)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) :
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) {k : ℕ}
+    (hk : m + m = k + 1) :
     ∃ T : Φ.lpSectionRepresentation hμG 2 →ⁱL Ψ.lpSectionRepresentation hμG 2,
-      (∀ f, ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-          (LinearMap.id + P' ∘ₗ P) hmm).negPow
-            (hPe.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp hmm hE hF hP hPP' hk)
-            (hPe.hasCompactResolvent_sectionChartSobolevRealization_id_add_comp hmm hE hF hP hPP'
-              hk) 2⁻¹ f, T f) ∈
+      (∀ f, ∃ hf : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+          (LinearMap.id + P' ∘ₗ P) (add_nonneg hm hm)).negPow
+            (hPe.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hE hF
+              hP hPP' hk)
+            (hPe.hasCompactResolvent_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm)
+              hE hF hP hPP' hk) 2⁻¹ f ∈
+          (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+            hm).domain,
+        T f = sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+          ⟨_, hf⟩) ∧
+      T.toContinuousLinearMap.range = LinearMap.range
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-          hm).graph) ∧
-      ∃ hT : T.toContinuousLinearMap.IsFredholm,
-        T.equivariantIndex hT hcE hcF =
-          sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
-            Ψ hμG hP hPe hΦ hPG hcE hcF := by
+          hm).toFun ∧
+      ∃ hT : T.toContinuousLinearMap.IsFredholm, T.equivariantIndex hT hcE hcF =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ hPG hcE hcF := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
     hP hPP'
-  refine hPe.exists_equivariantIndex_comp_negPow_eq hP hΦ hPG hcE hcF
+  -- `1 + P' P` commutes with the actions, since `P` does and hence so does its formal adjoint
+  -- `P'`.
+  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
+      (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
+        Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
+    simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
+      ContMDiffSection.coe_add, Pi.add_apply, hv y,
+      IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
+      _root_.map_add]
+  exact hPe.exists_equivariantIndex_comp_negPow_eq hP hΦ hPG hcE hcF
     (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
-    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk) (fun g u v huv y ↦ ?_) _ _
-    (fun u ↦ (sq_nonneg _).trans
-      (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp hmm hP hP' hPP' u))
-    (ker_sectionChartSobolevRealization_id_add_comp hmm hP hP' hPP') 2⁻¹ (by push_cast; ring)
-  -- `1 + P' P` commutes with the action, since `P` does and hence so does its formal adjoint `P'`.
-  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-    ContMDiffSection.coe_add, Pi.add_apply,
-    IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v huv), huv,
-    map_add]
+    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk) hQG _ _
+    (fun u ↦ (sq_nonneg _).trans (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp
+      (add_nonneg hm hm) hP hP' hPP' u))
+    (ker_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
+    (by push_cast; ring)
+
+end OneAddComp
 
 end TauCeti
