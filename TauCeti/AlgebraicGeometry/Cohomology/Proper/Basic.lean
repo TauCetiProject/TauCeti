@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
+import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
@@ -86,4 +87,54 @@ theorem finite_cohomology_of_isProper (M : X.Modules) [M.IsFinitePresentation]
     inferInstanceAs (IsProper (I.subschemeι ≫ X ↘ Spec (.of R)))
   exact exists_finite_cohomology_comparison R F
 
+/-- The ring of global functions on a proper scheme over a Noetherian ring is finite over
+that ring. -/
+theorem finite_baseRingToGlobalSections_of_isProper :
+    (baseRingToGlobalSections R X).Finite := by
+  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  have := finite_cohomology_of_isProper R M 0
+  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (Opposite.op ⊤)).hom.toAlgebra
+  have h : Module.Finite R Γ(X, ⊤) := Module.Finite.equiv
+    ((cohomologyZeroBaseLinearEquiv R X M).trans (structureSheafSectionsBaseLinearEquiv R X))
+  have hfin := RingHom.finite_algebraMap.mpr h
+  rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
+    CommRingCat.hom_ofHom] at hfin
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+/-- On an affine open of a locally Noetherian target, a proper morphism induces a finite map
+from the ring of sections to the ring of sections on its inverse image. -/
+theorem finite_app_of_isProper {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
+    [IsLocallyNoetherian Y] {U : Y.Opens} (hU : IsAffineOpen U) : (f.app U).hom.Finite := by
+  let V := f ⁻¹ᵁ U
+  let R := Γ(Y, U)
+  let g : V.toScheme ⟶ Spec (.of R) := (f ∣_ U) ≫ hU.isoSpec.hom
+  let : V.toScheme.Over (Spec (.of R)) := ⟨g⟩
+  have : IsProper (V.toScheme ↘ Spec (.of R)) :=
+    inferInstanceAs (IsProper ((f ∣_ U) ≫ hU.isoSpec.hom))
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have hfin := finite_baseRingToGlobalSections_of_isProper R (X := V.toScheme)
+  have he : CommRingCat.ofHom (baseRingToGlobalSections R V.toScheme) =
+      (f.app U) ≫ V.topIso.inv := by
+    have hg : (Scheme.ΓSpecIso (.of R)).inv ≫ g.appTop = f.app U ≫ V.topIso.inv := by
+      have hcomp : g.appTop = hU.isoSpec.hom.appTop ≫ (f ∣_ U).appTop :=
+        Scheme.Hom.comp_appTop (f ∣_ U) hU.isoSpec.hom
+      have hrestrict : (f ∣_ U).appTop = U.topIso.hom ≫ f.app U ≫ V.topIso.inv := by
+        rw [← Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.appTop, Scheme.Hom.resLE_app_top,
+          Scheme.Hom.appLE_eq_app]
+      rw [hcomp, hU.isoSpec_hom_appTop, hrestrict]
+      simp only [Category.assoc, Iso.inv_hom_id_assoc]
+      exact Iso.inv_hom_id_assoc (Scheme.ΓSpecIso Γ(Y, U)) _
+    ext r
+    rw [CommRingCat.ofHom_apply, baseRingToGlobalSections_apply]
+    exact congr($(hg) r)
+  rw [← CommRingCat.hom_ofHom (baseRingToGlobalSections R V.toScheme), he,
+    CommRingCat.hom_comp, RingHom.finite_respectsIso.cancel_right_isIso] at hfin
+  exact hfin
+
+end AlgebraicGeometry.Scheme.Hom

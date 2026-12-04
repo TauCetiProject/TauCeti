@@ -74,6 +74,9 @@ point is needed in this version.
 
 * [The Stacks Project, Lemma 30.5.2](https://stacks.math.columbia.edu/tag/02KH), flat base change.
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1.
+* The affine-open restriction lemma adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Flat/StructureSheaf.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -135,6 +138,32 @@ theorem Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine {X Y : Scheme.{u}} [IsA
     infer_instance
   rw [Scheme.Hom.appLE] at happLE
   exact IsIso.of_isIso_comp_right _ (X.presheaf.map (homOfLE e.ge).op)
+
+/-- If a quasi-compact and quasi-separated morphism induces an isomorphism on sections over
+an affine open, it does so over every affine subopen. -/
+theorem Scheme.Hom.isIso_app_of_isIso_app_of_le {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [QuasiCompact f] [QuasiSeparated f] {U V : Y.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen V) (hVU : V ≤ U) [IsIso (f.app U)] : IsIso (f.app V) := by
+  have : IsAffine V := hV
+  have hpre : (⊤ : Opens V) ≤ V.ι ⁻¹ᵁ U := fun x _ ↦ hVU x.property
+  have hpre' : (f ⁻¹ᵁ V).ι ⁻¹ᵁ (f ⁻¹ᵁ U) = ⊤ :=
+    top_unique (fun x _ ↦ f.preimage_mono hVU x.property)
+  let H := (isPullback_morphismRestrict f V).flip
+  have hUY : (⊤ : Opens (f ⁻¹ᵁ V)) =
+      (f ⁻¹ᵁ V).ι ⁻¹ᵁ (f ⁻¹ᵁ U) ⊓ (f ∣_ V) ⁻¹ᵁ (⊤ : Opens V) := by simp [hpre']
+  have hpush := isIso_pushoutSection_of_isQuasiSeparated_of_flat_right H hpre le_rfl hUY
+    hU (isAffineOpen_top _) (f.isCompact_preimage hU.isCompact)
+    (f.isQuasiSeparated_preimage hU.isQuasiSeparated)
+  have : IsIso (f.appLE U (f ⁻¹ᵁ U) le_rfl) := by
+    rw [appLE_eq_app]
+    infer_instance
+  have happ := ((isIso_pushoutSection_iff H hpre le_rfl hUY).mp hpush).isIso_inr_of_isIso
+  have htop : IsIso ((f ∣_ V).appTop) := by
+    rw [appTop, app_eq_appLE]
+    exact ((f ∣_ V).appLE_congr (by simp) rfl (f ∣_ V).preimage_top.symm
+      (fun {_ _} a ↦ IsIso a)).mp happ
+  rw [← resLE_eq_morphismRestrict, appTop, resLE_app_top, ← app_eq_appLE] at htop
+  exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp htop)
 
 end AlgebraicGeometry
 
