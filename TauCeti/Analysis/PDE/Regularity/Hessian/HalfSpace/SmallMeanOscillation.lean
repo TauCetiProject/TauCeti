@@ -411,8 +411,7 @@ private theorem setAverage_norm_iteratedGradient_sub_setAverage_rpow_le {s : ℝ
       (lam⁻¹ ^ γ)) (ae_of_all _ fun x => by positivity) hpt
   rw [average_const_mul, average_const_mul] at hXMavg
   -- The oscillation of the frozen right-hand side is at most `2^γ` times its size.
-  have hFosc := setAverage_norm_sub_setAverage_rpow_le ((Matrix.contraction A).integrable_comp
-    hXint) hγ (c := 0) (hF.integrableOn_norm_sub_rpow_of_subset hγ0 le_rfl subset_rfl hSf 0)
+  have hFosc := setAverage_norm_sub_setAverage_rpow_le hF.aestronglyMeasurable hγ 0
   simp only [sub_zero] at hFosc
   refine hXMavg.trans ?_
   gcongr
