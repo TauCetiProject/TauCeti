@@ -40,6 +40,12 @@ namespace LieAlgebra.ExtendScalars
 
 open scoped TensorProduct
 
+/-- The Lie homomorphism on scalar extensions acts by the tensor product of its linear maps. -/
+theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+    (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (z : A ⊗[R] L) :
+    map f g z = TensorProduct.map f.toLinearMap g.toLinearMap z := rfl
+
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.
 

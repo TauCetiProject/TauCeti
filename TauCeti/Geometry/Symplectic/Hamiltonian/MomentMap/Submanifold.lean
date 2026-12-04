@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
@@ -239,7 +240,7 @@ theorem range_mfderiv_coe_level (z : {x : M // μ x = c}) :
   let := h.levelChartedSpace hreg hn
   let := h.coordsChartedSpace hreg hn
   rw [← h.coe_comp_levelDiffeomorph hreg hn,
-    Diffeomorph.range_mfderiv_comp_diffeomorph _ (by simp)]
+    ((h.levelDiffeomorph hreg hn).isLocalDiffeomorph z).range_mfderiv_comp (by simp)]
   have := range_mfderiv_coe_regularLevel (fun x _ ↦ (h.contMDiff_coords x).of_le (by simp))
     (h.isRegularValue_coords hreg) (finrank_sub_finrank_coords hn)
     (h.levelDiffeomorph hreg hn z)

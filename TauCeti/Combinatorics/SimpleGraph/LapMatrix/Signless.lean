@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # The signless Laplacian of a graph
@@ -28,6 +29,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 ## Main definitions
 
 * `SimpleGraph.signlessLapMatrix`: the signless Laplacian `Q = D + A`.
+* `SimpleGraph.signlessLapEigenvalues`: the eigenvalues `q₁ ≥ ⋯ ≥ qₙ` of the real signless
+  Laplacian, with multiplicity, in nonincreasing order.
 * `Sym2.edgeSignlessLapMatrix`: the endpoint indicator outer product over a semiring,
   with zero contribution on diagonal pairs; see `Sym2.edgeSignlessLapMatrix_mk` for the
   coordinate-sum formula.
@@ -59,6 +62,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
+* `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
 
 ## References
 
@@ -339,5 +343,32 @@ spectrum. -/
   rw [G.signlessLapSpectrum_eq_roots_charpoly,
     ← trace_eq_sum_roots_charpoly_of_splits (G.isHermitian_signlessLapMatrix ℝ).splits_charpoly,
     G.trace_signlessLapMatrix_eq_twice_card_edges ℝ]
+
+/-! ### The sorted eigenvalues -/
+
+/-- The eigenvalues of the real signless Laplacian, listed in nonincreasing order with
+multiplicity: index `0` carries the largest one. -/
+noncomputable def signlessLapEigenvalues : Fin (Fintype.card V) → ℝ :=
+  (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀
+
+/-- The defining formula of `SimpleGraph.signlessLapEigenvalues`. -/
+theorem signlessLapEigenvalues_def :
+    G.signlessLapEigenvalues = (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ := (rfl)
+
+/-- The signless Laplacian eigenvalues are listed in nonincreasing order. -/
+theorem signlessLapEigenvalues_antitone : Antitone G.signlessLapEigenvalues :=
+  (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_antitone
+
+/-- The signless Laplacian spectrum is the multiset of entries in the sorted eigenvalue list. -/
+theorem signlessLapSpectrum_eq_map_signlessLapEigenvalues :
+    G.signlessLapSpectrum = Finset.univ.val.map G.signlessLapEigenvalues := by
+  rw [G.signlessLapSpectrum_eq_roots_charpoly, G.signlessLapEigenvalues_def]
+  simpa only [RCLike.ofReal_real_eq_id, Function.id_comp] using
+    (G.isHermitian_signlessLapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
+
+/-- The signless Laplacian eigenvalues are nonnegative, since `Q` is positive semidefinite. -/
+theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
+    0 ≤ G.signlessLapEigenvalues i :=
+  (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
 
 end SimpleGraph

@@ -250,6 +250,26 @@ theorem simple_mem_parabolic_of_isReduced {J : Set B} :
     · exact hsa
     · exact ih hredω hωmem i hi
 
+/-- If lengths add, a product belongs to a standard parabolic subgroup exactly when both
+factors do. This expresses that every subword of a reduced parabolic word is parabolic. -/
+theorem mul_mem_parabolic_iff_of_length_eq_add {J : Set B} {u v : W}
+    (h : cs.length (u * v) = cs.length u + cs.length v) :
+    u * v ∈ cs.parabolic J ↔ u ∈ cs.parabolic J ∧ v ∈ cs.parabolic J := by
+  refine ⟨fun huv ↦ ?_, fun huv ↦ mul_mem huv.1 huv.2⟩
+  obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
+  obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced v
+  have hab : cs.IsReduced (α ++ β) := by
+    rw [IsReduced, cs.wordProd_append, h, hα.eq, hβ.eq, List.length_append]
+  have hall := cs.simple_mem_parabolic_of_isReduced (α ++ β) hab
+    (by rwa [cs.wordProd_append])
+  have hprod (ω : List B) (hω : ∀ i ∈ ω, cs.simple i ∈ cs.parabolic J) :
+      cs.wordProd ω ∈ cs.parabolic J := by
+    exact list_prod_mem fun x hx ↦ by
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+      exact hω i hi
+  exact ⟨hprod α fun i hi ↦ hall i (List.mem_append_left _ hi),
+    hprod β fun i hi ↦ hall i (List.mem_append_right _ hi)⟩
+
 /-- Every element `v ≠ 1` of `cs.parabolic J` has a right descent `i` with `i ∈ J`. This refines
 `CoxeterSystem.exists_rightDescent_of_ne_one`, which gives no control over the index. -/
 theorem exists_rightDescent_mem_of_mem_parabolic_of_ne_one {J : Set B} {v : W}
@@ -549,6 +569,31 @@ theorem length_mul_of_forall_not_isLeftDescent {J : Set B} {x : W} (hx : x ∈ c
   have h := cs.length_mul_of_isMinimalCosetRep hmin (inv_mem hx)
   rw [← mul_inv_rev] at h
   simp only [cs.length_inv] at h
+  omega
+
+/-- If a minimal representative conjugates one standard parabolic subgroup onto another,
+its inverse is a minimal representative for the latter subgroup. -/
+theorem IsMinimalCosetRep.inv_of_conj {J K : Set B} {d : W}
+    (hd : cs.IsMinimalCosetRep J d)
+    (hconj : ∀ w, d * w * d⁻¹ ∈ cs.parabolic K ↔ w ∈ cs.parabolic J) :
+    cs.IsMinimalCosetRep K d⁻¹ := by
+  intro v hv
+  have hw : d⁻¹ * v⁻¹ * d ∈ cs.parabolic J :=
+    (hconj _).mp (by simpa [mul_assoc] using inv_mem hv)
+  have h := hd _ hw
+  have heq : d * (d⁻¹ * v⁻¹ * d) = (d⁻¹ * v)⁻¹ := by group
+  simpa only [heq, cs.length_inv] using h
+
+/-- Conjugation preserves the length of a parabolic element when the conjugator is minimal
+on both sides and the conjugate lies in the other standard parabolic subgroup. -/
+theorem length_conj_of_isMinimalCosetRep {J K : Set B} {d w : W}
+    (hd : cs.IsMinimalCosetRep J d) (hd' : cs.IsMinimalCosetRep K d⁻¹)
+    (hw : w ∈ cs.parabolic J) (hw' : d * w * d⁻¹ ∈ cs.parabolic K) :
+    ℓ (d * w * d⁻¹) = ℓ w := by
+  have h₁ := cs.length_mul_of_isMinimalCosetRep hd hw
+  have h₂ := cs.length_mul_of_isMinimalCosetRep hd' (inv_mem hw')
+  have heq : d⁻¹ * (d * w * d⁻¹)⁻¹ = (d * w)⁻¹ := by group
+  simp only [heq, cs.length_inv] at h₂
   omega
 
 /-- **Every element of `W` factors uniquely as an element of the standard parabolic subgroup times

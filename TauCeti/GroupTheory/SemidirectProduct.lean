@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Prod
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -38,6 +40,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `n`-th power is `inr (a ^ n)`.
 * `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
   under `φ g`.
+* `MonoidHom.map_left_pow`: for any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A`
+  into a commutative monoid to `(s ^ k).left` gives
+  `∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left)`.
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
@@ -684,6 +689,17 @@ theorem prodActionMulEquiv_inr (e : E) :
   ext <;> simp
 
 end ProductAction
+
+/-- For any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A` into a commutative
+monoid to `(s ^ k).left` gives the product of `ν ((φ s.right ^ i) s.left)` for `0 ≤ i < k`. -/
+theorem map_left_pow {N Q A : Type*} [Group N] [Group Q] [CommMonoid A] {φ : Q →* MulAut N}
+    (ν : N →* A) (s : N ⋊[φ] Q) (k : ℕ) :
+    ν (s ^ k).left = ∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hright : (s ^ k).right = s.right ^ k := map_pow SemidirectProduct.rightHom s k
+    rw [pow_succ, SemidirectProduct.mul_left, map_mul, ih, Finset.prod_range_succ, hright, map_pow]
 
 end MonoidHom
 
