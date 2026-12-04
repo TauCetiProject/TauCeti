@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.Basic
-import Mathlib.RingTheory.MvPolynomial.Expand
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -73,25 +71,16 @@ private theorem existsUnique_ramifiedGhost_eq (π π' : O)
     (hπ : maximalIdeal O = Ideal.span {π}) (hπ' : maximalIdeal O = Ideal.span {π'})
     (hreg' : π' ∈ nonZeroDivisors O) :
     ∃! s : ℕ → MvPolynomial ℕ O, ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q n := by
-  have : Fintype (ResidueField O) := Fintype.ofFinite _
-  have hker (r : O) : residue O r = 0 ↔ π' ∣ r := by
-    rw [residue_eq_zero_iff, hπ', Ideal.mem_span_singleton]
-  have hq : algebraMap O (MvPolynomial ℕ O) π' ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd C (dvd_natCard_residueField hπ'.le)
-  have hσ (a : MvPolynomial ℕ O) : algebraMap O (MvPolynomial ℕ O) π' ∣ expand q a - a ^ q := by
-    rw [algebraMap_eq, C_dvd_iff_map_hom_eq_zero (residue O) π' hker]
-    simp [Nat.card_eq_fintype_card, map_expand, FiniteField.MvPolynomial.expand_card]
   have hπdvd : (C π' : MvPolynomial ℕ O) ∣ C π :=
     map_dvd C (Ideal.span_singleton_le_span_singleton.1 (by rw [← hπ, ← hπ']))
-  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff hq (expand q) hσ
-    (ramifiedWittPolynomial π q)).2 fun n ↦ by
+  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_natCard_residueField_eq_iff hπ'.le (expand q)
+    (C_dvd_expand_natCard_residueField_sub_pow hπ'.le) (ramifiedWittPolynomial π q)).2 fun n ↦ by
       -- Expanding by `q` shifts the `π`-ghost components exactly:
       -- `w_{n+1}^π(X) - expand q (w_n^π(X)) = π ^ (n + 1) X_{n+1}`.
       have h : ramifiedWittPolynomial π q (n + 1) -
           expand q (ramifiedWittPolynomial π q n) = C π ^ (n + 1) * X (n + 1) := by
-        rw [← aeval_X_left_apply (ramifiedWittPolynomial π q (n + 1)),
-          ← aeval_X_left_apply (ramifiedWittPolynomial π q n), aeval_ramifiedWittPolynomial,
-          aeval_ramifiedWittPolynomial, ramifiedGhost_succ, map_ramifiedGhost]
+        rw [← ramifiedGhost_X π q (n + 1), ← ramifiedGhost_X π q n, ramifiedGhost_succ,
+          map_ramifiedGhost]
         simp [expand_X]
       rw [h, algebraMap_eq]
       exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd hπdvd _) _
@@ -177,32 +166,11 @@ private theorem uniformizerFun_aeval {ι : Type*} (Φ : MvPolynomial ι O)
 private noncomputable def uniformizerHom (π π' : O) [Fact (maximalIdeal O = Ideal.span {π})]
     [Fact (π ∈ nonZeroDivisors O)] [Fact (maximalIdeal O = Ideal.span {π'})]
     [Fact (π' ∈ nonZeroDivisors O)] :
-    RamifiedWittVector π A →ₐ[O] RamifiedWittVector π' A where
-  toFun := uniformizerFun π π'
-  map_zero' := by
-    have h := uniformizerFun_aeval (π' := π') (0 : MvPolynomial Empty O)
-      (Empty.elim : Empty → RamifiedWittVector π A)
-    rwa [map_zero, map_zero] at h
-  map_one' := by
-    have h := uniformizerFun_aeval (π' := π') (1 : MvPolynomial Empty O)
-      (Empty.elim : Empty → RamifiedWittVector π A)
-    rwa [map_one, map_one] at h
-  map_add' x y := by
-    have h := uniformizerFun_aeval (π' := π') (X 0 + X 1 : MvPolynomial (Fin 2) O) ![x, y]
-    simp only [map_add, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] at h
-    exact h
-  map_mul' x y := by
-    have h := uniformizerFun_aeval (π' := π') (X 0 * X 1 : MvPolynomial (Fin 2) O) ![x, y]
-    simp only [map_mul, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] at h
-    exact h
-  commutes' a := by
-    have h := uniformizerFun_aeval (π' := π') (C a : MvPolynomial Empty O)
-      (Empty.elim : Empty → RamifiedWittVector π A)
-    rwa [aeval_C, aeval_C] at h
+    RamifiedWittVector π A →ₐ[O] RamifiedWittVector π' A :=
+  algHomOfAeval (uniformizerFun π π') uniformizerFun_aeval
 
 private theorem uniformizerFun_self (x : RamifiedWittVector π A) : uniformizerFun π π x = x := by
-  have h : X = uniformizerPoly π π := eq_uniformizerPoly fun n ↦ by
-    rw [← aeval_ramifiedWittPolynomial, aeval_X_left_apply]
+  have h : X = uniformizerPoly π π := eq_uniformizerPoly fun n ↦ ramifiedGhost_X π q n
   ext n
   simp [uniformizerFun, ← h]
 
@@ -276,12 +244,10 @@ theorem coeff_one_uniformizerEquiv {c : O} (hc : π' * c = π) (x : RamifiedWitt
   -- Over the universal algebra, compare first ghost components and cancel `π'`.
   have h0 : uniformizerPoly π π' 0 = X 0 := by
     have h := ramifiedGhost_uniformizerPoly (π := π) (π' := π') 0
-    rwa [← aeval_X_left_apply (ramifiedWittPolynomial π q 0), aeval_ramifiedWittPolynomial,
-      ramifiedGhost_zero, ramifiedGhost_zero] at h
+    rwa [← ramifiedGhost_X, ramifiedGhost_zero, ramifiedGhost_zero] at h
   have h1 : uniformizerPoly π π' 1 = C c * X 1 := by
     have h := ramifiedGhost_uniformizerPoly (π := π) (π' := π') 1
-    rw [← aeval_X_left_apply (ramifiedWittPolynomial π q 1), aeval_ramifiedWittPolynomial,
-      ramifiedGhost_one, ramifiedGhost_one, h0, add_right_inj,
+    rw [← ramifiedGhost_X, ramifiedGhost_one, ramifiedGhost_one, h0, add_right_inj,
       show algebraMap O (MvPolynomial ℕ O) π = algebraMap O _ π' * C c by
         rw [← hc, map_mul, algebraMap_eq], mul_assoc] at h
     exact (mul_cancel_left_mem_nonZeroDivisors
@@ -298,8 +264,7 @@ theorem coeff_uniformizerEquiv_of_pow_eq_self {c : O} (hc : π' * c = π) (hcq :
     | zero => simp
     | succ k ih => rw [pow_succ, pow_mul, ih, hcq]
   have h : (fun n ↦ C c ^ n * X n) = uniformizerPoly π π' := eq_uniformizerPoly fun n ↦ by
-    rw [← aeval_X_left_apply (ramifiedWittPolynomial π q n), aeval_ramifiedWittPolynomial,
-      ramifiedGhost_def, ramifiedGhost_def]
+    rw [← ramifiedGhost_X, ramifiedGhost_def, ramifiedGhost_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [mul_pow, ← pow_mul, mul_comm i, pow_mul, ← map_pow C c (q ^ (n - i)), hpow, ← hc]
     simp only [map_mul, mul_pow, algebraMap_eq]
