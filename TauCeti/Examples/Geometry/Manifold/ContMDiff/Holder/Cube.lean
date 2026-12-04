@@ -13,6 +13,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # The cube map and the invertibility hypothesis of the Hölder inverse function theorem
@@ -28,8 +29,7 @@ differential is not invertible at one point therefore need not have a differenti
 invertibility hypotheses of the inverse function theorems for `C^{k,α}` maps cannot be dropped.
 
 The Hölder bound for the cube root comes from the inequality `|u - v|³ ≤ 4 |u³ - v³|`
-(`Examples.HolderCube.abs_sub_pow_three_le`), which holds because
-`4 (u² + u v + v²) - (u - v)² = 3 (u + v)²` is nonnegative.
+(`TauCeti.abs_sub_pow_three_le`).
 -/
 public section
 
@@ -47,7 +47,8 @@ theorem cubeRoot_def (y : ℝ) : cubeRoot y = SignType.sign y * |y| ^ (1 / 3 : �
   rw [cubeRoot]
 
 /-- The cube of the cube root is the identity. -/
-theorem cubeRoot_pow_three (y : ℝ) : cubeRoot y ^ 3 = y := by
+@[simp]
+theorem pow_three_cubeRoot (y : ℝ) : cubeRoot y ^ 3 = y := by
   have h : (|y| ^ (1 / 3 : ℝ)) ^ 3 = |y| := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg y)]
     norm_num
@@ -59,13 +60,30 @@ theorem cubeRoot_pow_three (y : ℝ) : cubeRoot y ^ 3 = y := by
     norm_num
 
 /-- The cube root of a cube is the original number. -/
-theorem cubeRoot_pow_three_left (x : ℝ) : cubeRoot (x ^ 3) = x :=
-  (Odd.strictMono_pow (R := ℝ) (by decide)).injective (cubeRoot_pow_three (x ^ 3))
+@[simp]
+theorem cubeRoot_pow_three (x : ℝ) : cubeRoot (x ^ 3) = x :=
+  (Odd.strictMono_pow (R := ℝ) (by decide)).injective (pow_three_cubeRoot (x ^ 3))
+
+/-- The cube root of `0` is `0`. -/
+@[simp]
+theorem cubeRoot_zero : cubeRoot 0 = 0 := by
+  simp [cubeRoot_def]
+
+/-- The cube root is odd. -/
+@[simp]
+theorem cubeRoot_neg (y : ℝ) : cubeRoot (-y) = -cubeRoot y := by
+  rw [← cubeRoot_pow_three (-cubeRoot y), Odd.neg_pow (by decide), pow_three_cubeRoot]
+
+/-- On nonnegative inputs the cube root is the real power `y ^ (1/3)`. -/
+theorem cubeRoot_of_nonneg {y : ℝ} (hy : 0 ≤ y) : cubeRoot y = y ^ (1 / 3 : ℝ) := by
+  rcases hy.eq_or_lt with rfl | hy
+  · simp
+  · rw [cubeRoot_def, sign_pos hy, abs_of_pos hy, SignType.coe_one, one_mul]
 
 /-- The cube map is a bijection of `ℝ`. -/
 theorem bijective_cube : Function.Bijective fun x : ℝ ↦ x ^ 3 :=
   ⟨(Odd.strictMono_pow (R := ℝ) (by decide)).injective,
-    fun y ↦ ⟨cubeRoot y, cubeRoot_pow_three y⟩⟩
+    fun y ↦ ⟨cubeRoot y, pow_three_cubeRoot y⟩⟩
 
 /-- The cube map is smooth. -/
 theorem contMDiff_cube : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ fun x : ℝ ↦ x ^ 3 :=
@@ -80,21 +98,8 @@ theorem mfderiv_cube_zero : mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun x : ℝ ↦ x ^ 3) 
 /-- The differential of the cube map at `0` is not invertible. -/
 theorem not_isInvertible_mfderiv_cube_zero :
     ¬ (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun x : ℝ ↦ x ^ 3) 0).IsInvertible := by
-  rw [mfderiv_cube_zero]
-  rintro ⟨e, he⟩
-  have h : e (1 : ℝ) = 0 := by rw [← ContinuousLinearEquiv.coe_coe, he]; rfl
-  have h1 : (1 : ℝ) = 0 := e.injective (h.trans (map_zero e).symm)
-  exact one_ne_zero h1
-
-/-- `|u - v|³ ≤ 4 |u³ - v³|`, since `4 (u² + u v + v²) - (u - v)² = 3 (u + v)² ≥ 0`. -/
-theorem abs_sub_pow_three_le (u v : ℝ) : |u - v| ^ 3 ≤ 4 * |u ^ 3 - v ^ 3| := by
-  have hfac : u ^ 3 - v ^ 3 = (u - v) * (u ^ 2 + u * v + v ^ 2) := by ring
-  have hq : (u - v) ^ 2 ≤ 4 * (u ^ 2 + u * v + v ^ 2) := by nlinarith [sq_nonneg (u + v)]
-  have hq0 : 0 ≤ u ^ 2 + u * v + v ^ 2 := by nlinarith [sq_nonneg (u + v), sq_nonneg (u - v)]
-  rw [hfac, abs_mul, abs_of_nonneg hq0, pow_succ', sq_abs]
-  calc |u - v| * (u - v) ^ 2 ≤ |u - v| * (4 * (u ^ 2 + u * v + v ^ 2)) :=
-        mul_le_mul_of_nonneg_left hq (abs_nonneg _)
-    _ = 4 * (|u - v| * (u ^ 2 + u * v + v ^ 2)) := by ring
+  rw [mfderiv_cube_zero, ContinuousLinearMap.isInvertible_zero_iff]
+  exact fun h ↦ not_subsingleton ℝ h.1
 
 /-- The cube root is `1/3`-Hölder with constant `2`: `|∛a - ∛b| ≤ 2 |a - b|^{1/3}`. -/
 theorem holderWith_cubeRoot : HolderWith 2 (1 / 3) cubeRoot := by
@@ -102,10 +107,10 @@ theorem holderWith_cubeRoot : HolderWith 2 (1 / 3) cubeRoot := by
   rw [Real.dist_eq, Real.dist_eq]
   set u := cubeRoot a
   set v := cubeRoot b
-  have hab : a - b = u ^ 3 - v ^ 3 := by rw [cubeRoot_pow_three, cubeRoot_pow_three]
+  have hab : a - b = u ^ 3 - v ^ 3 := by rw [pow_three_cubeRoot, pow_three_cubeRoot]
   have hexp : ((1 / 3 : ℝ≥0) : ℝ) = 1 / 3 := by norm_num
   rw [hexp, NNReal.coe_ofNat, hab]
-  have hkey := abs_sub_pow_three_le u v
+  have hkey := TauCeti.abs_sub_pow_three_le u v
   -- Take cube roots of `|u - v|³ ≤ 4 |u³ - v³|`.
   have hroot : |u - v| ≤ 4 ^ (1 / 3 : ℝ) * |u ^ 3 - v ^ 3| ^ (1 / 3 : ℝ) := by
     rw [← Real.mul_rpow (by norm_num) (abs_nonneg _)]
@@ -131,21 +136,20 @@ theorem contMDiffHolder_cubeRoot : ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 0 (1 / 3)
   · rw [Nat.cast_zero, contDiffOn_zero]
     exact continuous_cubeRoot.continuousOn
   · rw [holderOnWith_iteratedFDerivWithin_zero_iff]
-    simpa [writtenInExtChartAt] using holderWith_cubeRoot.holderOnWith _
+    simpa [writtenInExtChartAt_model_space] using holderWith_cubeRoot.holderOnWith _
 
-/-- **The cube root is not differentiable at `0`**: otherwise the chain rule applied to
-`(∛y)³ = y` would give `1 = 3 (∛0)² · ∛'(0) = 0`. -/
+/-- **The cube root is not differentiable at `0`.** -/
 theorem not_mdifferentiableAt_cubeRoot_zero : ¬ MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) cubeRoot 0 := by
+  -- Otherwise the chain rule applied to `(∛y)³ = y` would give `1 = 3 (∛0)² · ∛'(0) = 0`.
   intro h
   rw [mdifferentiableAt_iff_differentiableAt] at h
   have hcomp : HasDerivAt (fun y ↦ cubeRoot y ^ 3)
       ((3 : ℕ) * cubeRoot 0 ^ (3 - 1) * deriv cubeRoot 0) 0 :=
     h.hasDerivAt.pow 3
   have hid : HasDerivAt (fun y ↦ cubeRoot y ^ 3) 1 0 := by
-    simpa only [cubeRoot_pow_three] using hasDerivAt_id' (0 : ℝ)
-  have h0 : cubeRoot 0 = 0 := by simp [cubeRoot_def]
+    simpa only [pow_three_cubeRoot] using hasDerivAt_id' (0 : ℝ)
   have := hcomp.unique hid
-  simp [h0] at this
+  simp at this
 
 /-- The cube root is not `C^{k,α}` at `0` for any `k ≥ 1` and any `α`. -/
 theorem not_contMDiffHolderAt_cubeRoot_zero {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0) :
