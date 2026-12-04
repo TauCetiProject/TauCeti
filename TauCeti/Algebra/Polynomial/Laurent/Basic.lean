@@ -290,6 +290,7 @@ lemma laurentEvalEquiv_symm_apply_inv (f : R[T;T⁻¹] →ₐ[R] A) :
   (rfl)
 
 /-- `R`-algebra maps out of `R[T;T⁻¹]` that agree at `T` are equal. -/
+@[ext high]
 theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h : f (T 1) = g (T 1)) :
     f = g :=
   laurentEvalEquiv.symm.injective <| Units.ext <| by
