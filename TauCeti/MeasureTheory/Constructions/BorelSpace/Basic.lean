@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
@@ -39,6 +41,7 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 
 ## Main results
 
+* `ContinuousLinearMap.measurable_of_finite_pi`
 * `ContinuousOn.measurableSet_preimage_inter`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
@@ -54,6 +57,20 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 public section
 
 open MeasureTheory Topology
+
+/-- A continuous real linear functional on a finite product is measurable for the product
+σ-algebra if the opens of each factor are measurable; no second-countability is needed. -/
+theorem ContinuousLinearMap.measurable_of_finite_pi {ι : Type*} [Finite ι] {E : ι → Type*}
+    [∀ i, TopologicalSpace (E i)] [∀ i, AddCommMonoid (E i)] [∀ i, Module ℝ (E i)]
+    [∀ i, MeasurableSpace (E i)] [∀ i, OpensMeasurableSpace (E i)]
+    (D : (∀ i, E i) →L[ℝ] ℝ) : Measurable D := by
+  classical
+  let := Fintype.ofFinite ι
+  have hsum : ⇑D = fun x ↦ ∑ i, D.comp (.single ℝ E i) (x i) :=
+    funext fun x ↦ (ContinuousLinearMap.sum_comp_single ℝ E D x).symm
+  rw [hsum]
+  exact Finset.measurable_sum _ fun i _ ↦
+    (D.comp (.single ℝ E i)).continuous.measurable.comp (measurable_pi_apply i)
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/

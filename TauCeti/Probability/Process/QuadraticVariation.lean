@@ -71,8 +71,7 @@ def covariationSum {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ) (t : Fi
   ∑ i : Fin n, (X (t i.succ) ω - X (t i.castSucc) ω) * (Y (t i.succ) ω - Y (t i.castSucc) ω)
 
 /-- Evaluating `covariationSum` gives the finite sum of cross-increment products. -/
-@[simp]
-theorem covariationSum_apply {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ)
+theorem covariationSum_eq_sum {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ)
     (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : covariationSum X Y t ω =
       ∑ i : Fin n, (X (t i.succ) ω - X (t i.castSucc) ω) * (Y (t i.succ) ω - Y (t i.castSucc) ω) :=
   (rfl)
@@ -82,13 +81,13 @@ theorem covariationSum_apply {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → �
 theorem covariationSum_self {Ω : Type*} {n : ℕ} (X : ℝ≥0 → Ω → ℝ)
     (t : Fin (n + 1) → ℝ≥0) : covariationSum X X t = quadraticSum X t := by
   funext ω
-  simp only [covariationSum_apply, quadraticSum_def, pow_two]
+  simp only [covariationSum_eq_sum, quadraticSum_def, pow_two]
 
 /-- Cross-increment sums are symmetric in the two processes. -/
 theorem covariationSum_comm {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ)
     (t : Fin (n + 1) → ℝ≥0) : covariationSum X Y t = covariationSum Y X t := by
   funext ω
-  simp only [covariationSum_apply, mul_comm]
+  simp only [covariationSum_eq_sum, mul_comm]
 
 /-- Polarization expresses cross-increment sums in terms of two quadratic sums. -/
 theorem covariationSum_eq_quadraticSum_sub {Ω : Type*} {n : ℕ}
@@ -96,7 +95,7 @@ theorem covariationSum_eq_quadraticSum_sub {Ω : Type*} {n : ℕ}
     covariationSum X Y t =
       fun ω ↦ (1 / 4 : ℝ) * (quadraticSum (X + Y) t ω - quadraticSum (X - Y) t ω) := by
   funext ω
-  simp only [covariationSum_apply, quadraticSum_def, ← Finset.sum_sub_distrib, Finset.mul_sum,
+  simp only [covariationSum_eq_sum, quadraticSum_def, ← Finset.sum_sub_distrib, Finset.mul_sum,
     Pi.add_apply, Pi.sub_apply]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
