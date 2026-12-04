@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 /-!
 # Homomorphisms and isomorphisms of formal group laws

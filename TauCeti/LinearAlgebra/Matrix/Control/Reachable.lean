@@ -87,6 +87,15 @@ theorem ctrbMatrix_apply (i : n) (k : Fin (Fintype.card n)) (j : m) :
   (rfl)
 
 omit [Fintype m] in
+/-- Mapping the entries of the controllability matrix along a ring homomorphism gives the
+controllability matrix of the mapped state and input matrices. -/
+@[simp]
+theorem ctrbMatrix_map {S : Type*} [CommSemiring S] (f : R →+* S) :
+    (ctrbMatrix A B).map f = ctrbMatrix (A.map f) (B.map f) := by
+  ext i ⟨k, j⟩
+  simp only [ctrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
+
+omit [Fintype m] in
 /-- The entry `(k, i), j` of the transposed controllability matrix is the corresponding entry of
 `C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before `transpose_apply`
 unfolds the transpose. -/
