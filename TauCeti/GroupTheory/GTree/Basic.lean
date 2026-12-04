@@ -487,12 +487,13 @@ theorem exists_src_eq_and_stabilizer_inf_le {v w : T.V} (h : v ≠ w) :
 /-- If an equivariant map separates the two ends of a dart, the stabilizer of the dart fixes a
 dart of the target. -/
 theorem exists_stabilizer_le_of_apply_ne {T' : GTree.{u', v'} G} (f : T.V →[G] T'.V) {e : T.E}
-    (he : f (T.src e) ≠ f (T.tgt e)) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' :=
-  -- The stabilizer of `e` fixes both ends of `e`, hence their images.
-  let ⟨e', _, he'⟩ := exists_src_eq_and_stabilizer_inf_le he
-  ⟨e', le_trans (le_inf
-    (fun g hg => by rw [mem_stabilizer_iff, ← map_smul, ← src_smul, mem_stabilizer_iff.mp hg])
-    (fun g hg => by rw [mem_stabilizer_iff, ← map_smul, ← tgt_smul, mem_stabilizer_iff.mp hg])) he'⟩
+    (he : f (T.src e) ≠ f (T.tgt e)) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' := by
+  -- The stabilizer of `e` fixes both ends of `e`, hence their images under `f`.
+  have hf (x : T.V) : stabilizer G x ≤ stabilizer G (f x) := fun g hg => by
+    rw [mem_stabilizer_iff, ← map_smul, mem_stabilizer_iff.mp hg]
+  obtain ⟨e', -, he'⟩ := exists_src_eq_and_stabilizer_inf_le he
+  exact ⟨e', (le_inf ((T.stabilizer_dart_le_stabilizer_src e).trans (hf _))
+    ((T.stabilizer_dart_le_stabilizer_tgt e).trans (hf _))).trans he'⟩
 
 /-- If the vertex stabilizers of a `G`-tree are trivial, only the trivial subgroup is elliptic. -/
 theorem isEllipticSubgroup_iff_eq_bot (h : ∀ v : T.V, stabilizer G v = ⊥) {H : Subgroup G} :

@@ -31,15 +31,17 @@ from `a` to `b` are those crossed from `a` to `m` or from `m` to `b`: on a trian
 go to `a`, `b` and `c`, each dart crossed from `a` to `m` is crossed along both sides at `a`.
 
 A convex set contains every vertex between two of its vertices. Reduced paths from a vertex `v`
-outside a convex set `C` into `C` all start with the same dart, so a vertex `m` of `C` nearest to
-`v` is a *gate*: it lies between `v` and every vertex of `C` (in the same component).
+outside a convex set `C` into `C` all start with the same dart. So if a vertex `m` of `C`
+minimizes the distance from `v` on `C` and is joined to `v` by a path, it is a *gate*: it lies
+between `v` and every vertex of `C` joined to `m`, that is, every vertex of `C` in the component
+of `v`.
 
 In an acyclic graph the darts crossed from `a` to `b` and the vertices between them are those of
 a reduced path from `a` to `b`, when there is one, since it is a shortest path. A set of vertices
 is then convex exactly when it contains the vertices between any two of its vertices. So the
 vertices between `a` and `b` form a convex set, and a map from the vertices of any graph to those
 of an acyclic graph sends a convex set whose vertices are joined by paths onto a convex set, when
-it sends each dart between two vertices of the set to a dart or to a vertex.
+it sends each dart joining two vertices of the set to a dart or to a vertex.
 For a third vertex `c` in the same component, a vertex between `a` and `b` nearest to `c` is a
 gate, so it lies between any two of `a`, `b` and `c`. This median is unique because a vertex
 between `a` and `b` is determined by its distance from `a`, and for a median `m` the three
@@ -55,8 +57,9 @@ equations of betweenness force `2 dist a m = dist a b + dist a c - dist b c`.
 * `TauCeti.SerreGraph.isBetween_iff_exists_length_eq_dist`,
   `TauCeti.SerreGraph.crosses_iff_exists_length_eq_dist`: the vertices between `a` and `b` and
   the darts crossed from `a` to `b` are those of the shortest paths from `a` to `b`.
-* `TauCeti.SerreGraph.IsConvex.isBetween_of_forall_dist_le`: a vertex `m` of a convex set nearest
-  to a vertex `v` joined to `m` lies between `v` and every vertex of the set joined to `m`.
+* `TauCeti.SerreGraph.IsConvex.isBetween_of_forall_dist_le`: a vertex `m` of a convex set that
+  minimizes the distance from a vertex `v` joined to `m` lies between `v` and every vertex of the
+  set joined to `m`.
 * `TauCeti.SerreGraph.IsAcyclic.crosses_iff_mem_darts`: in an acyclic graph, the darts crossed
   from `a` to `b` are the darts of a reduced path `p` from `a` to `b`.
 * `TauCeti.SerreGraph.IsAcyclic.natCard_crosses`: in an acyclic graph, `dist a b` darts are
@@ -69,7 +72,7 @@ equations of betweenness force `2 dist a m = dist a b + dist a c - dist b c`.
 * `TauCeti.SerreGraph.IsAcyclic.isConvex_iff_forall_isBetween`: in an acyclic graph, the convex
   sets are the sets containing the vertices between any two of their vertices.
 * `TauCeti.SerreGraph.IsAcyclic.isConvex_image`: a map of vertices to an acyclic graph sends a
-  convex set whose vertices are joined by paths onto a convex set, when it sends each dart between
+  convex set whose vertices are joined by paths onto a convex set, when it sends each dart joining
   two vertices of the set to a dart or to a vertex.
 * `TauCeti.SerreGraph.IsAcyclic.existsUnique_isBetween`: in an acyclic graph, three vertices joined
   by paths have a unique median.
@@ -310,13 +313,13 @@ theorem IsConvex.mem_of_isBetween {C : Set Γ.V} (hC : Γ.IsConvex C) (ha : a �
   obtain ⟨p, hp, hep⟩ := crosses_iff_exists_length_eq_dist.mp he
   exact hC.src_mem ha hb (Path.isReduced_of_length_le_dist hp.le) hep
 
-/-- A vertex `m` of a convex set `C` nearest to a vertex `v` lies between `v` and every vertex of
-`C` joined to `m`, provided `v` is joined to `m`. -/
+/-- A vertex `m` of a convex set `C` that minimizes the distance from a vertex `v` on `C` lies
+between `v` and every vertex of `C` joined to `m`, provided `v` is joined to `m`. -/
 theorem IsConvex.isBetween_of_forall_dist_le {C : Set Γ.V} (hC : Γ.IsConvex C) (hm : m ∈ C)
     (hmin : ∀ b ∈ C, Γ.dist v m ≤ Γ.dist v b) (hx : x ∈ C) (hvm : Nonempty (Γ.Path v m))
     (hmx : Nonempty (Γ.Path m x)) : Γ.IsBetween v m x := by
   -- Induction on `dist v m`: shortest paths from `v ∉ C` to `m` and to `x` start with the same
-  -- dart, and `m` is also a vertex of `C` nearest to its target.
+  -- dart, and `m` also minimizes the distance from its target on `C`.
   induction hd : Γ.dist v m generalizing v with
   | zero =>
     obtain rfl := (dist_eq_zero_iff hvm).mp hd
