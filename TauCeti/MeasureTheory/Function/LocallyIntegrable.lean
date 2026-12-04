@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -196,6 +197,12 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 A function locally integrable for a measure `ν` becomes locally integrable for any measure `ρ`
 dominating `ν`, when `ν` has a Lebesgue decomposition with respect to `ρ`, after multiplication
 by the Radon–Nikodym derivative `dν/dρ` (`locallyIntegrable_toReal_rnDeriv_smul`).
+
+On a finite-dimensional real normed space, a smooth bump detects the failure of local
+integrability: an almost everywhere strongly measurable function `g` that is not locally
+integrable has an infinite weighted integral `∫⁻ ψ ‖g‖ₑ = ∞` against some nonnegative smooth
+compactly supported weight `ψ`
+(`exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable`).
 
 ## Attribution
 
@@ -1146,5 +1153,33 @@ theorem locallyIntegrable_toReal_rnDeriv_smul {ν ρ : Measure X} [SigmaFinite �
   by_cases hy : y ∈ interior s <;> simp [hy]
 
 end RadonNikodym
+
+section NotLocallyIntegrable
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [HasContDiffBump E] [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F]
+
+/-- An almost everywhere strongly measurable function `g` that is not locally integrable has an
+infinite weighted integral `∫⁻ ψ ‖g‖ₑ = ∞` against some nonnegative smooth compactly supported
+weight `ψ`. -/
+theorem exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable {μ : Measure E}
+    {g : E → F} (hg : AEStronglyMeasurable g μ) (hgi : ¬LocallyIntegrable g μ) :
+    ∃ ψ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ ∧ HasCompactSupport ψ ∧ (∀ x, 0 ≤ ψ x) ∧
+      ∫⁻ x, ENNReal.ofReal (ψ x) * ‖g x‖ₑ ∂μ = ⊤ := by
+  obtain ⟨K, hK, hKi⟩ : ∃ K, IsCompact K ∧ ¬IntegrableOn g K μ := by
+    by_contra! h
+    exact hgi (locallyIntegrable_iff.2 h)
+  obtain ⟨R, hR, hKR⟩ := hK.isBounded.subset_closedBall_lt 0 0
+  let b : ContDiffBump (0 : E) := ⟨R, R + 1, hR, by linarith⟩
+  refine ⟨b, b.contDiff, b.hasCompactSupport, fun x ↦ b.nonneg, eq_top_iff.2 ?_⟩
+  calc ⊤ = ∫⁻ x in K, ‖g x‖ₑ ∂μ := by
+        by_contra h
+        exact hKi ⟨hg.restrict, lt_top_iff_ne_top.2 (Ne.symm h)⟩
+    _ = ∫⁻ x in K, ENNReal.ofReal (b x) * ‖g x‖ₑ ∂μ := by
+      refine setLIntegral_congr_fun hK.measurableSet fun x hx ↦ ?_
+      rw [b.one_of_mem_closedBall (hKR hx), ENNReal.ofReal_one, one_mul]
+    _ ≤ ∫⁻ x, ENNReal.ofReal (b x) * ‖g x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+
+end NotLocallyIntegrable
 
 end MeasureTheory
