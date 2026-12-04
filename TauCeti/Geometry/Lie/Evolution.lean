@@ -276,20 +276,13 @@ theorem rightEvolution_const (v : GroupLieAlgebra I G) (s t : ℝ) :
     rightEvolution I G (fun _ ↦ v) s t = mulInvariantExp (I := I) ((t - s) • v) := by
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (I := I) (G := G) (n := minSmoothness ℝ 3)
     (by norm_num)
-  have hδ (u : ℝ) (_ : u ∈ Ioo (min s t - 1) (max s t + 1)) :
-      HasMFDerivAt 𝓘(ℝ, ℝ) I (fun r ↦ mulInvariantIntegralCurve (I := I) (G := G) v 1 (r + -s)) u
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) v
-          (mulInvariantIntegralCurve (I := I) (G := G) v 1 (u + -s)))) :=
-    HasMFDerivAt.comp_add_right
-      (isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField (I := I) v
-        (u + -s))
   have h := eq_rightEvolution_mul_of_hasMFDerivAt (I := I) (G := G) (s := s) (t := t)
-    contDiff_const hδ
+    (b₁ := min s t - 1) (b₂ := max s t + 1) contDiff_const
+    (fun u _ ↦ (isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField
+      (I := I) v).comp_add (-s) u)
     ⟨by linarith [min_le_left s t], by linarith [le_max_left s t]⟩
     ⟨by linarith [min_le_right s t], by linarith [le_max_right s t]⟩
-  rw [add_neg_cancel, mulInvariantIntegralCurve_zero, mul_one, ← sub_eq_add_neg,
-    ← mulInvariantExp_smul] at h
-  exact h.symm
+  simpa [sub_eq_add_neg, mulInvariantExp_smul] using h.symm
 
 end Constant
 
