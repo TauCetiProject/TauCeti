@@ -8,11 +8,11 @@ module
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
 import TauCeti.RingTheory.Polynomial.Jacobi.Recurrence
-import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
 # The Jacobi polynomials with parameters `0, 0` are the Legendre polynomials
@@ -27,7 +27,6 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
-* `Polynomial.shiftedLegendre_zero`, `Polynomial.shiftedLegendre_one`: the base polynomials.
 * `Complex.legP_succ_succ`: Bonnet's recurrence for `Pₙ(z) = P*ₙ((1 - z)/2)` at complex arguments.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
@@ -83,17 +82,6 @@ theorem shiftedLegendre_map_eq_jacobi_comp (n : ℕ) :
     rw [hsub, ← mul_assoc, ← C_mul]
     norm_num
   rw [hcomp, comp_X]
-
-/-- The shifted Legendre polynomial of degree zero is `1`. -/
-@[simp]
-theorem shiftedLegendre_zero : shiftedLegendre 0 = 1 := by
-  simp [shiftedLegendre]
-
-/-- The shifted Legendre polynomial of degree one is `1 - 2X`. -/
-@[simp]
-theorem shiftedLegendre_one : shiftedLegendre 1 = 1 - 2 * X := by
-  simp [shiftedLegendre, Finset.sum_range_succ]
-  ring
 
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials (DLMF 18.9.1 at `α = β = 0`,
 in the variable `(1 - x)/2`): `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`. -/
