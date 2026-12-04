@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Analysis.Convex.Cone.Extension
+public import TauCeti.Topology.Algebra.Module.NhdsProdNhdsGT
+import TauCeti.Analysis.Convex.Cone.Extension
 
 /-!
 # Clarke's generalized directional derivative and generalized gradient
@@ -45,9 +46,12 @@ subset of the closed ball of radius `K`, and `f°(x; v)` is the largest value of
 * `TauCeti.convex_clarkeSubdiff`, `TauCeti.isClosed_setOf_toStrongDual_mem_clarkeSubdiff`,
   `TauCeti.isClosed_setOf_mem_clarkeSubdiff`: `∂f(x)` is convex and the graph of `∂f` is closed
   for the weak-star and for the norm topology (Clarke, Proposition 10.10, p. 199);
-* `TauCeti.clarkeDirDeriv_le_mul_norm`, `TauCeti.neg_mul_norm_le_clarkeDirDeriv`,
-  `TauCeti.clarkeDirDeriv_add_le`, `TauCeti.upperSemicontinuousAt_clarkeDirDeriv`: bounds,
-  subadditivity and joint upper semicontinuity for `f` Lipschitz near `x`;
+* `TauCeti.eventually_abs_sub_div_le_mul_norm`, `TauCeti.clarkeDirDeriv_le_mul_norm`,
+  `TauCeti.neg_mul_norm_le_clarkeDirDeriv`, `TauCeti.clarkeDirDeriv_ne_top`,
+  `TauCeti.clarkeDirDeriv_ne_bot`, `TauCeti.coe_toReal_clarkeDirDeriv`,
+  `TauCeti.clarkeDirDeriv_add_le`, `TauCeti.clarkeDirDeriv_le_add_mul_norm`,
+  `TauCeti.upperSemicontinuousAt_clarkeDirDeriv`: bounds, finiteness, subadditivity and joint
+  upper semicontinuity for `f` Lipschitz near `x`;
 * `TauCeti.exists_mem_clarkeSubdiff_coe_apply_eq`, `TauCeti.norm_le_of_mem_clarkeSubdiff`,
   `TauCeti.isCompact_toWeakDual_image_clarkeSubdiff`: support function, norm bound and weak-star
   compactness of `∂f(x)` for `f` Lipschitz near `x`;
@@ -120,7 +124,7 @@ theorem convex_clarkeSubdiff (f : E → ℝ) (x : E) : Convex ℝ (clarkeSubdiff
   | coe r =>
     have h₁ : ζ v ≤ r := EReal.coe_le_coe_iff.1 (h ▸ hζ v)
     have h₂ : η v ≤ r := EReal.coe_le_coe_iff.1 (h ▸ hη v)
-    have hv : (a • ζ + b • η) v = a * ζ v + b * η v := rfl
+    have hv : (a • ζ + b • η) v = a * ζ v + b * η v := by simp
     refine EReal.coe_le_coe_iff.2 ?_
     have hr : a * r + b * r = r := by rw [← add_mul, hab, one_mul]
     rw [hv]
@@ -134,8 +138,7 @@ theorem isClosed_setOf_toStrongDual_mem_clarkeSubdiff (f : E → ℝ) :
   have hset : {p : E × WeakDual ℝ E | WeakDual.toStrongDual p.2 ∈ clarkeSubdiff f p.1} =
       ⋂ v, {p : E × WeakDual ℝ E | ((p.2 v : ℝ) : EReal) ≤ clarkeDirDeriv f p.1 v} := by
     ext p
-    rw [mem_iInter]
-    rfl
+    simp only [mem_ofPred_eq, mem_iInter, mem_clarkeSubdiff_iff, WeakDual.toStrongDual_apply]
   rw [hset]
   refine isClosed_iInter fun v => ?_
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp => ?_)
@@ -146,29 +149,6 @@ theorem isClosed_setOf_toStrongDual_mem_clarkeSubdiff (f : E → ℝ) :
     (upperSemicontinuous_clarkeDirDeriv f v p.1 c hc₁),
     hg.continuousAt.eventually (lt_mem_nhds hc₂)] with q hq₁ hq₂
   exact not_le.2 (hq₁.trans hq₂)
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- The maps `(y, t) ↦ (y, b * t)` with `b > 0` send the filter of Clarke's derivative into
-itself. -/
-private lemma tendsto_rescale (x : E) {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun p : E × ℝ => (p.1, b * p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
-      (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by
-  have h0 : Tendsto (fun p : E × ℝ => p.2) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝[>] 0) := tendsto_snd
-  refine tendsto_fst.prodMk (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-  · simpa using (h0.mono_right nhdsWithin_le_nhds).const_mul b
-  · exact (h0.eventually self_mem_nhdsWithin).mono fun p hp => mul_pos hb hp
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- The maps `(y, t) ↦ (y, b * t)` with `b > 0` preserve the filter of Clarke's derivative. -/
-private lemma map_rescale (x : E) {b : ℝ} (hb : 0 < b) :
-    map (fun p : E × ℝ => (p.1, b * p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) = 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) := by
-  refine le_antisymm (tendsto_rescale x hb) ?_
-  have hid : ((fun p : E × ℝ => (p.1, b * p.2)) ∘ fun p : E × ℝ => (p.1, b⁻¹ * p.2)) = id := by
-    funext p
-    ext <;> simp [hb.ne']
-  calc 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) = map _ (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by rw [hid, map_id]
-    _ = _ := (map_map).symm
-    _ ≤ _ := map_mono (tendsto_rescale x (inv_pos.2 hb))
 
 /-- Clarke's derivative is positively homogeneous in the direction, for every function. -/
 theorem clarkeDirDeriv_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 ≤ c) :
@@ -185,38 +165,16 @@ theorem clarkeDirDeriv_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 ≤ c) :
     field_simp
   rw [clarkeDirDeriv, funext key,
     EReal.limsup_const_mul_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c),
-    limsup_comp, map_rescale x hc, clarkeDirDeriv]
+    limsup_comp, map_const_mul_snd_nhds_prod_nhdsGT x hc, clarkeDirDeriv]
 
 variable [ContinuousAdd E] [ContinuousSMul ℝ E]
-
-/-- The shifts `(y, t) ↦ (y + t • a, t)` send the filter of Clarke's derivative into itself. -/
-private lemma tendsto_shift (x a : E) :
-    Tendsto (fun p : E × ℝ => (p.1 + p.2 • a, p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
-      (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by
-  have h0 : Tendsto (fun p : E × ℝ => p.2) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 0) :=
-    tendsto_snd.mono_right nhdsWithin_le_nhds
-  refine Tendsto.prodMk ?_ tendsto_snd
-  simpa using tendsto_fst.add (h0.smul_const a)
-
-/-- The shifts `(y, t) ↦ (y + t • a, t)` preserve the filter of Clarke's derivative. -/
-private lemma map_shift (x a : E) :
-    map (fun p : E × ℝ => (p.1 + p.2 • a, p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) =
-      𝓝 x ×ˢ 𝓝[>] (0 : ℝ) := by
-  refine le_antisymm (tendsto_shift x a) ?_
-  have hid : ((fun p : E × ℝ => (p.1 + p.2 • a, p.2)) ∘
-      fun p : E × ℝ => (p.1 + p.2 • -a, p.2)) = id := by
-    funext p
-    ext <;> simp
-  calc 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) = map _ (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by rw [hid, map_id]
-    _ = _ := (map_map).symm
-    _ ≤ _ := map_mono (tendsto_shift x _)
 
 /-- Clarke's derivative of `-f` in the direction `v` is that of `f` in the direction `-v`, for
 every function. -/
 theorem clarkeDirDeriv_neg (f : E → ℝ) (x v : E) :
     clarkeDirDeriv (-f) x v = clarkeDirDeriv f x (-v) := by
   rw [clarkeDirDeriv, clarkeDirDeriv]
-  conv_rhs => rw [← map_shift x v, ← limsup_comp]
+  conv_rhs => rw [← map_add_smul_fst_nhds_prod_nhdsGT x v, ← limsup_comp]
   congr 1
   funext p
   simp only [Pi.neg_apply, Function.comp_apply, smul_neg, add_neg_cancel_right]
@@ -232,10 +190,10 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Near `x`, Clarke's difference quotients of a function Lipschitz of rank `K` on a
 neighbourhood of `x` are bounded by `K ‖v‖`. -/
-private lemma eventually_abs_quotient_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
+theorem eventually_abs_sub_div_le_mul_norm (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     ∀ᶠ p in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), |(f (p.1 + p.2 • v) - f p.1) / p.2| ≤ K * ‖v‖ := by
   have h₁ : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), p.1 + p.2 • v ∈ U :=
-    (tendsto_fst.comp (tendsto_shift x v)).eventually_mem hU
+    (tendsto_fst.comp (tendsto_add_smul_fst_nhds_prod_nhdsGT x v)).eventually_mem hU
   have h₂ : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), p.1 ∈ U := tendsto_fst.eventually_mem hU
   have h₃ : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), p.2 ∈ Ioi (0 : ℝ) :=
     tendsto_snd.eventually self_mem_nhdsWithin
@@ -249,20 +207,29 @@ private lemma eventually_abs_quotient_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWi
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, `f°(x; v) ≤ K ‖v‖`. -/
 theorem clarkeDirDeriv_le_mul_norm (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     clarkeDirDeriv f x v ≤ ((K * ‖v‖ : ℝ) : EReal) :=
-  limsup_le_of_le (by isBoundedDefault) ((eventually_abs_quotient_le hU hf v).mono
+  limsup_le_of_le (by isBoundedDefault) ((eventually_abs_sub_div_le_mul_norm hU hf v).mono
     fun _ hp => EReal.coe_le_coe_iff.2 (abs_le.1 hp).2)
 
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, `-(K ‖v‖) ≤ f°(x; v)`. -/
 theorem neg_mul_norm_le_clarkeDirDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     ((-(K * ‖v‖) : ℝ) : EReal) ≤ clarkeDirDeriv f x v :=
-  le_limsup_of_frequently_le ((eventually_abs_quotient_le hU hf v).mono
+  le_limsup_of_frequently_le ((eventually_abs_sub_div_le_mul_norm hU hf v).mono
     fun _ hp => EReal.coe_le_coe_iff.2 (abs_le.1 hp).1).frequently (by isBoundedDefault)
 
+/-- For `f` Lipschitz on a neighbourhood of `x`, `f°(x; v) ≠ ⊤`. -/
+theorem clarkeDirDeriv_ne_top (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
+    clarkeDirDeriv f x v ≠ ⊤ :=
+  ne_top_of_le_ne_top (EReal.coe_ne_top _) (clarkeDirDeriv_le_mul_norm hU hf v)
+
+/-- For `f` Lipschitz on a neighbourhood of `x`, `f°(x; v) ≠ ⊥`. -/
+theorem clarkeDirDeriv_ne_bot (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
+    clarkeDirDeriv f x v ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (neg_mul_norm_le_clarkeDirDeriv hU hf v)
+
 /-- For `f` Lipschitz on a neighbourhood of `x`, `f°(x; v)` is a real number. -/
-private lemma coe_toReal_clarkeDirDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
+theorem coe_toReal_clarkeDirDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     ((clarkeDirDeriv f x v).toReal : EReal) = clarkeDirDeriv f x v :=
-  EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) (clarkeDirDeriv_le_mul_norm hU hf v))
-    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (neg_mul_norm_le_clarkeDirDeriv hU hf v))
+  EReal.coe_toReal (clarkeDirDeriv_ne_top hU hf v) (clarkeDirDeriv_ne_bot hU hf v)
 
 /-- For `f` Lipschitz on a neighbourhood of `x`, `f°(x; ·)` is subadditive. -/
 theorem clarkeDirDeriv_add_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v w : E) :
@@ -276,7 +243,7 @@ theorem clarkeDirDeriv_add_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (
     congr 1
     ring
   have hw : limsup (g w ∘ σ) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) = clarkeDirDeriv f x w := by
-    rw [limsup_comp, map_shift x v, clarkeDirDeriv]
+    rw [limsup_comp, map_add_smul_fst_nhds_prod_nhdsGT x v, clarkeDirDeriv]
   have hv : limsup (g v) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) = clarkeDirDeriv f x v := rfl
   have h₁ := coe_toReal_clarkeDirDeriv hU hf v
   calc clarkeDirDeriv f x (v + w) = limsup (g v + g w ∘ σ) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by
@@ -287,7 +254,7 @@ theorem clarkeDirDeriv_add_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (
 
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`,
 `f°(x; w) ≤ f°(x; v) + K ‖w - v‖`. -/
-private lemma clarkeDirDeriv_le_add_mul_norm (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
+theorem clarkeDirDeriv_le_add_mul_norm (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v w : E) :
     clarkeDirDeriv f x w ≤ clarkeDirDeriv f x v + ((K * ‖w - v‖ : ℝ) : EReal) := by
   calc clarkeDirDeriv f x w = clarkeDirDeriv f x (v + (w - v)) := by rw [add_sub_cancel]
@@ -301,7 +268,8 @@ theorem upperSemicontinuousAt_clarkeDirDeriv (hU : U ∈ 𝓝 x) (hf : Lipschitz
   intro y hy
   set r := (clarkeDirDeriv f x v).toReal
   have hr : clarkeDirDeriv f x v = r := (coe_toReal_clarkeDirDeriv hU hf v).symm
-  obtain ⟨c, hrc, hcy⟩ := EReal.lt_iff_exists_real_btwn.1 (show (r : EReal) < y from hr ▸ hy)
+  simp only [hr] at hy
+  obtain ⟨c, hrc, hcy⟩ := EReal.lt_iff_exists_real_btwn.1 hy
   have hrc' : r < c := EReal.coe_lt_coe_iff.1 hrc
   set ε := (c - r) / 2
   have hε : 0 < ε := by simp only [ε]; linarith
@@ -357,29 +325,8 @@ every direction `v`, some generalized gradient `ζ` attains `ζ v = f°(x; v)`. 
 theorem exists_mem_clarkeSubdiff_coe_apply_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v : E) : ∃ ζ ∈ clarkeSubdiff f x, ((ζ v : ℝ) : EReal) = clarkeDirDeriv f x v := by
   obtain ⟨φ, hφ, hbd, hsmul, hadd, -⟩ := clarkeDirDeriv_spec hU hf
-  have hzero : φ 0 = 0 := by simpa using hsmul 0 0 le_rfl
-  have hle (c : ℝ) : c * φ v ≤ φ (c • v) := by
-    rcases le_or_gt 0 c with hc | hc
-    · exact (hsmul v c hc).ge
-    · have h := hadd (c • v) ((-c) • v)
-      rw [← add_smul, add_neg_cancel, zero_smul, hzero, hsmul v (-c) (by linarith)] at h
-      linarith
-  have H : ∀ c : ℝ, c • v = 0 → c • φ v = 0 := by
-    intro c hc
-    have h₁ := hle c
-    have h₂ := hle (-c)
-    rw [hc, hzero] at h₁
-    rw [neg_smul, hc, neg_zero, hzero] at h₂
-    rw [smul_eq_mul]
-    linarith
-  let p : E →ₗ.[ℝ] ℝ := LinearPMap.mkSpanSingleton' v (φ v) H
-  obtain ⟨g, hg_eq, hg_le⟩ :=
-    exists_extension_of_le_sublinear p φ (fun c hc w => hsmul w c hc.le) hadd
-    (by
-      rintro ⟨w, hw⟩
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw
-      rw [LinearPMap.mkSpanSingleton'_apply, smul_eq_mul]
-      exact hle c)
+  obtain ⟨g, hg_le, hg_v⟩ :=
+    exists_linearMap_le_sublinear_apply_eq φ (fun c hc w => hsmul w c hc.le) hadd v
   have hbound (w : E) : ‖g w‖ ≤ K * ‖w‖ := by
     have h₁ := hg_le (-w)
     have h₂ := (abs_le.1 (hbd (-w))).2
@@ -390,11 +337,7 @@ theorem exists_mem_clarkeSubdiff_coe_apply_eq (hU : U ∈ 𝓝 x) (hf : Lipschit
   refine ⟨g.mkContinuous K hbound, fun w => ?_, ?_⟩
   · rw [LinearMap.mkContinuous_apply, hφ]
     exact EReal.coe_le_coe_iff.2 (hg_le w)
-  · have hv : v ∈ p.domain := by
-      rw [LinearPMap.domain_mkSpanSingleton]
-      exact Submodule.mem_span_singleton_self v
-    rw [LinearMap.mkContinuous_apply, hφ, ← LinearPMap.mkSpanSingleton'_apply_self v (φ v) H hv,
-      ← hg_eq ⟨v, hv⟩]
+  · rw [LinearMap.mkContinuous_apply, hφ, hg_v]
 
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, every generalized gradient has norm
 at most `K`. -/
@@ -417,7 +360,8 @@ theorem isCompact_toWeakDual_image_clarkeSubdiff (hU : U ∈ 𝓝 x) (hf : Lipsc
         {p : E × WeakDual ℝ E | WeakDual.toStrongDual p.2 ∈ clarkeSubdiff f p.1} := by
     ext ζ
     simp only [mem_image, mem_preimage]
-    exact ⟨by rintro ⟨η, hη, rfl⟩; exact hη, fun h => ⟨_, h, rfl⟩⟩
+    exact ⟨by rintro ⟨η, hη, rfl⟩; simpa using hη,
+      fun h => ⟨_, h, WeakDual.toWeakDual_toStrongDual _⟩⟩
   refine (WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) K).of_isClosed_subset ?_ ?_
   · rw [himage]
     exact (isClosed_setOf_toStrongDual_mem_clarkeSubdiff f).preimage
