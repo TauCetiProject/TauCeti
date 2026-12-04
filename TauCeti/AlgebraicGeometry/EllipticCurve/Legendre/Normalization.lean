@@ -24,7 +24,7 @@ origin, and the translated equation is the scaled Legendre equation
 This is a coefficient identity over every commutative ring
 (`WeierstrassCurve.smul_eq_scaledLegendre`). Over a field with distinct roots one takes
 `l = (e₂ - e₀) / (e₁ - e₀)`, so `d ≠ 0`, `l ≠ 0` and `l ≠ 1`
-(`WeierstrassCurve.exists_scaledLegendre_of_split_cubic`).
+(`WeierstrassCurve.smul_eq_scaledLegendre_of_split_cubic`).
 
 Over a field `K`, an elliptic curve `E` whose group `E(K)` has exactly four points killed by `2`
 lives in characteristic `≠ 2`
@@ -42,8 +42,8 @@ classification of automorphisms and covers `j = 0` and `j = 1728`, characteristi
 
 * `WeierstrassCurve.smul_eq_scaledLegendre`: translating a root of a split cubic to the origin
   gives a scaled Legendre equation.
-* `WeierstrassCurve.exists_scaledLegendre_of_split_cubic`: the explicit translation and
-  nondegenerate parameters for a cubic with three distinct roots over a field.
+* `WeierstrassCurve.smul_eq_scaledLegendre_of_split_cubic`: the explicit translation and
+  nondegenerate parameters over a field when `a₁ = a₃ = 0` and the cubic has three distinct roots.
 * `WeierstrassCurve.exists_scaledLegendre_of_full_two_torsion`: an elliptic curve with full
   rational `2`-torsion is a change of coordinates away from a scaled Legendre equation.
 
