@@ -140,6 +140,12 @@ theorem basicOpen_zero (U : Opens X) : basicOpen U 0 = pt ⁻¹' (U : Set X) := 
   simp only [mem_basicOpen, map_zero, zero_mem, exists_prop, and_true, Set.mem_preimage,
     SetLike.mem_coe]
 
+/-- A section over the empty open cuts out the empty set. -/
+@[simp]
+theorem basicOpen_bot (h : X.toRingPresheafedSpace.presheaf.obj (op ⊥)) :
+    basicOpen ⊥ h = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ ⟨hx, _⟩ ↦ hx
+
 /-- Over a smaller open, the subbasic set of a restricted section is the intersection of the
 original subbasic set with the preimage of the smaller open. -/
 theorem basicOpen_res {U V : Opens X} (i : V ⟶ U)
