@@ -89,7 +89,9 @@ theorem mulVec_mem_span_natCongruentSet_of_mul_eq_natCast {S B : Type*} [CommSem
         (r : Matrix d d (B ⧸ I)) i k := by
       by_cases h : i = k <;> simp [Matrix.natCast_apply, h]
     exact hlhs.trans (hik.trans hrhs.symm)
-  exact (Matrix.range_mulVecLin M').trans_le (Submodule.span_mono hcols) ⟨y, rfl⟩
+  rw [← Matrix.mulVecLin_apply]
+  exact (Matrix.range_mulVecLin M').trans_le (Submodule.span_mono hcols)
+    (LinearMap.mem_range_self _ y)
 
 /-- If `ev : R →ₐ[S] B`, `I : Ideal B`, and `V : (Matrix d d R)ˣ` satisfy that every entry of
 `c • ev V` and `c • ev V⁻¹` is congruent modulo `I` to an element of `S`, then `c ^ 2 • x` lies in
