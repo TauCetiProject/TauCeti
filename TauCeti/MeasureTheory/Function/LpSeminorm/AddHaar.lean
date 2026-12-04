@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # `Lᵖ` seminorms of different exponents are not comparable for a Haar measure
@@ -28,7 +29,7 @@ The witnesses are the indicators of balls
 
 public section
 
-open MeasureTheory Metric Module
+open MeasureTheory Metric
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
@@ -66,15 +67,12 @@ theorem exists_mul_eLpNorm_indicator_ball_lt {p r : ℝ≥0∞} (hr : r ≠ 0) (
   have hta : t ^ a = ((C : ℝ) + 1) * t ^ b := by
     rw [show a = (a - b) + b by ring, Real.rpow_add ht, ← Real.rpow_mul (by positivity),
       inv_mul_cancel₀ hab, Real.rpow_one]
-  set m : ℝ := (μ (ball (0 : E) 1)).toReal
-  have hm : 0 < m := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-  have htm : 0 < t / m := div_pos ht hm
-  set ε : ℝ := (t / m) ^ ((finrank ℝ E : ℝ)⁻¹)
-  have hε : 0 < ε := Real.rpow_pos_of_pos htm _
-  have hball : μ (ball (0 : E) ε) = ENNReal.ofReal t := by
-    rw [addHaar_ball_of_pos μ 0 hε, Real.rpow_inv_natCast_pow htm.le finrank_pos.ne',
-      ← ENNReal.ofReal_toReal (measure_ball_lt_top (μ := μ) (x := (0 : E)) (r := 1)).ne,
-      ← ENNReal.ofReal_mul htm.le, div_mul_cancel₀ _ hm.ne']
+  obtain ⟨ε, hε₀, hball⟩ :=
+    μ.exists_nonneg_addHaar_ball_eq (m := ENNReal.ofReal t) ENNReal.ofReal_ne_top
+  -- The radius is positive, since the ball of radius `0` is empty and `t > 0`.
+  have hε : 0 < ε := hε₀.lt_of_ne fun h ↦ by
+    subst h
+    exact ht.not_ge (by simpa using hball)
   have hs : NullMeasurableSet (ball (0 : E) ε) μ := measurableSet_ball.nullMeasurableSet
   have hμs : μ (ball (0 : E) ε) ≠ 0 := (measure_ball_pos μ 0 hε).ne'
   have hC₁ : ENNReal.ofReal ((C : ℝ) + 1) = (C : ℝ≥0∞) + 1 := by
