@@ -17,7 +17,7 @@ representative. For prime `p`, this is the minimum of the coordinatewise
 
 This quantity sorts vectors such as hypersurface gradients into valuation strata
 modulo `p ^ r`. The lemma `le_cappedValuation_iff` tests divisibility up to the cap.
-The lemmas `cappedValuation_eq_iff_of_lt` and `cappedValuation_eq_self_iff`
+The lemmas `cappedValuation_eq_iff_of_lt` and `cappedValuation_eq_iff_forall_dvd`
 characterize the strata below and at the cap, respectively. In particular,
 `cappedValuation_zero` puts the zero vector in the top stratum.
 -/
@@ -64,7 +64,7 @@ theorem cappedValuation_le (v : ι → ZMod (p ^ r)) : cappedValuation v ≤ r :
 /-- The capped valuation reaches the cap exactly when the modulus divides every
 coordinate representative. -/
 @[simp]
-theorem cappedValuation_eq_self_iff (v : ι → ZMod (p ^ r)) :
+theorem cappedValuation_eq_iff_forall_dvd (v : ι → ZMod (p ^ r)) :
     cappedValuation v = r ↔ ∀ i, p ^ r ∣ (v i).val := by
   constructor
   · intro h
@@ -75,7 +75,7 @@ theorem cappedValuation_eq_self_iff (v : ι → ZMod (p ^ r)) :
 /-- The zero residue vector has capped valuation equal to the cap. -/
 @[simp]
 theorem cappedValuation_zero : cappedValuation (0 : ι → ZMod (p ^ r)) = r := by
-  rw [cappedValuation_eq_self_iff]
+  rw [cappedValuation_eq_iff_forall_dvd]
   simp only [Pi.zero_apply, ZMod.val_zero, dvd_zero, implies_true]
 
 /-- Below the cap `r`, the capped valuation of `v` equals `e` precisely when
