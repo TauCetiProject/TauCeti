@@ -41,8 +41,10 @@ theorem orderOf_mk_of_conj_eq_diagonal {g B : GL (Fin 2) R} {a b : Rˣ}
   -- The conjugate of `g ^ n` by `B` is `diag(a ^ n, b ^ n)`.
   have hn : ((B⁻¹ * g ^ n * B : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
       diagonal ![((a ^ n : Rˣ) : R), ((b ^ n : Rˣ) : R)] := by
-    rw [← inv_inv B, inv_inv B⁻¹, ← conj_pow, Units.val_pow_eq_pow_val, inv_inv, h,
-      diagonal_pow]
+    -- Conjugation by `B` commutes with taking powers: `B⁻¹ gⁿ B = (B⁻¹ g B)ⁿ`.
+    have hc : B⁻¹ * g ^ n * B = (B⁻¹ * g * B) ^ n := by
+      simpa using (conj_pow (a := B⁻¹) (b := g) (i := n)).symm
+    rw [hc, Units.val_pow_eq_pow_val, h, diagonal_pow]
     congr 1
     ext i
     fin_cases i <;> simp

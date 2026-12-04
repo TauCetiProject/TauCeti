@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 public import TauCeti.RepresentationTheory.Irreducible.Spanning
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Tactic.FinCases
+import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.OrderOf
 
 /-!
@@ -73,21 +74,6 @@ namespace MonoidHom.IsGoodDihedralAt
 variable {G K : Type*} [Group G] {I : ℕ → Type*} [∀ q, Group (I q)] {ι : ∀ q, I q →* G}
   {p N q : ℕ}
 
-/-- An element of order `t ^ a`, with `a > 0` and `t > 2` a prime dividing `q + 1` for a prime
-`q`, has order not dividing `q (q - 1)`: `t` divides neither `q` nor `q - 1`. -/
-private theorem not_orderOf_dvd_mul_sub_one {M : Type*} [Monoid M] {ψ : M} {t a : ℕ}
-    (hq : q.Prime) (ht : t.Prime) (htq : t ∣ q + 1) (h2 : 2 < t) (ha : 0 < a)
-    (hψ : orderOf ψ = t ^ a) : ¬ orderOf ψ ∣ q * (q - 1) := by
-  intro hdvd
-  rcases ht.dvd_mul.1 ((dvd_pow_self t ha.ne').trans (hψ ▸ hdvd)) with h | h
-  · -- `t ∣ q` and `t ∣ q + 1` give `t ∣ 1`.
-    exact ht.one_lt.ne' (Nat.dvd_one.1 ((Nat.dvd_add_right h).1 htq))
-  · -- `t ∣ q - 1` and `t ∣ q + 1` give `t ∣ 2`.
-    have h2' := Nat.dvd_sub htq h
-    rw [show q + 1 - (q - 1) = 2 by have := hq.one_le; omega] at h2'
-    have := Nat.le_of_dvd two_pos h2'
-    omega
-
 /-- **The projective image of inertia at a good-dihedral prime has an element of large order.**
 If `q` is good-dihedral for `ρ`, then for the prime `t > max(Q(N/q²), 5, p)` of the definition,
 some element `x` of the inertia group at `q` has `ρ(ι_q x)` of order `t ^ j`, with `j > 0`, in
@@ -102,10 +88,11 @@ theorem exists_orderOf_mk_eq_pow [CommRing K] {ρ : G →* GL (Fin 2) K}
   -- Some value `ψ x ^ (q - 1)` is nontrivial, since `ψ ^ (q - 1) ≠ 1`.
   obtain ⟨x, hx⟩ : ∃ x, ψ x ^ (q - 1) ≠ 1 := by
     by_contra! hall
-    refine not_orderOf_dvd_mul_sub_one h.prime ht htq (by omega) ha hψ
-      ((orderOf_dvd_of_pow_eq_one ?_).trans (dvd_mul_left _ _))
-    ext1 x
-    simp [hall x]
+    have hψ1 : ψ ^ (q - 1) = 1 := by
+      ext1 x
+      simp [hall x]
+    exact Nat.not_dvd_sub_one_of_dvd_add_one (by omega) htq
+      ((dvd_pow_self t ha.ne').trans (hψ ▸ orderOf_dvd_of_pow_eq_one hψ1))
   -- The class of `ρ(ι_q x)` in `PGL₂(K)` has the order of the eigenvalue ratio `ψ x ^ (q - 1)`.
   have hord : orderOf (Matrix.ProjGenLinGroup.mk (ρ (ι q x))) = orderOf (ψ x ^ (q - 1)) := by
     rw [Matrix.ProjGenLinGroup.orderOf_mk_of_conj_eq_diagonal (a := ψ x) (b := ψ x ^ q)
