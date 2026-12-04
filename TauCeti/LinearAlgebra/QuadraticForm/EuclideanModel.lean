@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Order.Northcott
 public import TauCeti.LinearAlgebra.QuadraticForm.LiftBaseChange
+public import TauCeti.Order.Northcott.Subgroup
 import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Matrix.PosDef.Northcott
@@ -57,6 +59,8 @@ covered by few smaller balls.
 
 ## Main results
 
+* `QuadraticMap.posDef_polar_matrix_of_northcott`: the matrix of polar values of `Q` at a finite
+  `ℤ`-linearly independent family is positive definite.
 * `QuadraticMap.posDef_liftBaseChange_of_northcott`: the extension of `Q` to `ℝ ⊗[ℤ] Γ` is
   positive definite.
 * `QuadraticMap.norm_sq_euclideanModelMap`, `QuadraticMap.inner_euclideanModelMap`: the norm and
@@ -82,35 +86,17 @@ public section
 open scoped TensorProduct Matrix RealInnerProductSpace
 open TensorProduct Module
 
-namespace TauCeti
-
-/-- Being Northcott on finitely generated subgroups passes to the restriction along an injective
-homomorphism: if a function `h` on `Γ` is Northcott on every finitely generated subgroup of `Γ`,
-then so is `h ∘ f` on `Γ'` for any injective `f : Γ' →+ Γ`. -/
-theorem northcott_comp_of_injective {Γ Γ' β : Type*} [AddCommGroup Γ] [AddCommGroup Γ'] [LE β]
-    {h : Γ → β} (hh : ∀ H : AddSubgroup Γ, H.FG → Northcott fun x : H ↦ h x) {f : Γ' →+ Γ}
-    (hf : Function.Injective f) (H : AddSubgroup Γ') (hH : H.FG) :
-    Northcott fun x : H ↦ h (f x) := by
-  -- `H` embeds into its image, a finitely generated subgroup of `Γ`.
-  obtain ⟨S, rfl, hS⟩ := (AddSubgroup.fg_iff H).mp hH
-  set K := (AddSubgroup.closure S).map f
-  have := hh K ((AddSubgroup.fg_iff K).mpr
-    ⟨f '' S, (AddMonoidHom.map_closure f S).symm, hS.image f⟩)
-  let g : AddSubgroup.closure S → K := fun x ↦ ⟨f x, AddSubgroup.mem_map_of_mem f x.property⟩
-  have hg : Function.Injective g := fun x y h ↦ Subtype.ext (hf (congrArg Subtype.val h))
-  exact ⟨fun c ↦ (Northcott.finite_le (h := fun x : K ↦ h x) c).preimage hg.injOn⟩
-
-end TauCeti
-
 namespace QuadraticMap
 
 variable {Γ : Type*} [AddCommGroup Γ]
 
 /-! ### Positive definiteness of the real extension -/
 
-/-- The matrix of polar values of a quadratic map that is Northcott on finitely generated
-subgroups, at a finite `ℤ`-linearly independent family, is positive definite. -/
-private theorem posDef_polar_matrix {κ : Type*} [Finite κ] {Q : QuadraticMap ℤ Γ ℝ}
+/-- **The Gram matrix of a Northcott quadratic map is positive definite.** The matrix of polar
+values `polar Q (γ k) (γ l)` of a quadratic map `Q` that is Northcott on finitely generated
+subgroups, at a finite `ℤ`-linearly independent family `γ`, is positive definite. For the
+Néron–Tate height this is the positivity of the Gram determinant of independent points. -/
+theorem posDef_polar_matrix_of_northcott {κ : Type*} [Finite κ] {Q : QuadraticMap ℤ Γ ℝ}
     (hQ : ∀ H : AddSubgroup Γ, H.FG → Northcott fun x : H ↦ Q x) {γ : κ → Γ}
     (hγ : LinearIndependent ℤ γ) :
     (Matrix.of fun k l ↦ polar Q (γ k) (γ l)).PosDef := by
@@ -128,17 +114,12 @@ private theorem posDef_polar_matrix {κ : Type*} [Finite κ] {Q : QuadraticMap �
       simpa [f, Fintype.linearCombination_apply] using congrArg Subtype.val h)
   refine ((Northcott.finite_le (h := fun x : H ↦ Q x) (c / 2)).preimage hf.injOn).subset
     fun z hz ↦ ?_
-  have key := two_smul_liftBaseChange_sum_tmul Q (fun k ↦ (z k : ℝ)) γ
   have hsum : ∑ k, ((z k : ℤ) : ℝ) ⊗ₜ[ℤ] γ k = (1 : ℝ) ⊗ₜ (∑ k, z k • γ k) := by
     rw [tmul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← zsmul_one, smul_tmul]
-  rw [hsum, liftBaseChange_one_tmul] at key
-  simp only [smul_eq_mul] at key
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, f] at hz ⊢
-  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Finset.mul_sum] at hz
-  have : ∑ k, ∑ l, ((z k : ℝ) * z l) * polar Q (γ k) (γ l) ≤ c :=
-    hz.trans_eq' (Fintype.sum_congr _ _ fun k ↦ Fintype.sum_congr _ _ fun l ↦ by ring)
+  rw [← two_mul_liftBaseChange_sum_tmul, hsum, liftBaseChange_one_tmul] at hz
   linarith
 
 /-- The extension of `Q` is positive at a nonzero real combination of the vectors `1 ⊗ γ k`, for
@@ -148,12 +129,8 @@ private theorem eq_zero_of_liftBaseChange_sum_le_zero {κ : Type*} [Fintype κ]
     {γ : κ → Γ} (hγ : LinearIndependent ℤ γ) {d : κ → ℝ}
     (hd : Q.liftBaseChange ℝ (∑ k, d k ⊗ₜ γ k) ≤ 0) : d = 0 := by
   by_contra hd0
-  have h := (posDef_polar_matrix hQ hγ).dotProduct_mulVec_pos hd0
-  have key := two_smul_liftBaseChange_sum_tmul Q d γ
-  simp only [star_trivial, dotProduct, Matrix.mulVec, Matrix.of_apply, Finset.mul_sum] at h
-  simp only [smul_eq_mul] at key
-  have : 0 < ∑ k, ∑ l, (d k * d l) * polar Q (γ k) (γ l) :=
-    h.trans_eq (Fintype.sum_congr _ _ fun k ↦ Fintype.sum_congr _ _ fun l ↦ by ring)
+  have h := (posDef_polar_matrix_of_northcott hQ hγ).dotProduct_mulVec_pos hd0
+  rw [star_trivial, ← two_mul_liftBaseChange_sum_tmul] at h
   linarith
 
 /-- **A quadratic map that is Northcott on finitely generated subgroups extends to a positive
@@ -260,8 +237,7 @@ theorem inner_euclideanModelMap (P R : Γ) :
     EuclideanModel.equivTensorProduct_euclideanModelMap]
   have h := LinearMap.congr_fun₂ (two_nsmul_associated ℝ (Q.liftBaseChange ℝ))
     ((1 : ℝ) ⊗ₜ P) ((1 : ℝ) ⊗ₜ R)
-  rw [polarBilin_liftBaseChange, LinearMap.BilinMap.liftBaseChange_tmul, one_mul, one_smul,
-    polarBilin_apply_apply, LinearMap.smul_apply, LinearMap.smul_apply, two_nsmul] at h
+  simp [polarBilin_liftBaseChange, two_nsmul] at h
   linarith
 
 /-- The squared norm of the image of `P ∈ Γ` is `Q P`. -/
@@ -348,9 +324,7 @@ noncomputable def EuclideanModel.map (f : Γ' →+ Γ) (hf : Function.Injective 
     f.toIntLinearMap.baseChange ℝ ∘ₗ (EuclideanModel.equivTensorProduct _ _).toLinearMap
   norm_map' x := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [EuclideanModel.norm_sq_eq, EuclideanModel.norm_sq_eq, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, ← liftBaseChange_comp_baseChange, QuadraticMap.comp_apply]
+    simp [EuclideanModel.norm_sq_eq, ← liftBaseChange_comp_baseChange]
 
 /-- The isometry induced by `f` sends the image of `P` to the image of `f P`. -/
 @[simp]

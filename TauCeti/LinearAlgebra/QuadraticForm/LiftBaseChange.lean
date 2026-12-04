@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
@@ -51,13 +52,15 @@ to its extension.
   form and its associated bilinear map are the extensions of those of `Q`.
 * `QuadraticMap.two_smul_liftBaseChange_sum_tmul`: twice its value at `∑ k, d k ⊗ₜ γ k` is
   `∑ k, ∑ l, (d k * d l) • polar Q (γ k) (γ l)`.
+* `QuadraticMap.two_mul_liftBaseChange_sum_tmul`: for `Q` with values in `A`, the same value is
+  `d ⬝ᵥ P *ᵥ d` for the matrix `P` of polar values `polar Q (γ k) (γ l)`.
 * `QuadraticMap.exists_smul_liftBaseChange_eq`: over a localization, every element of `A ⊗[R] M`
   is a fraction `(1 ⊗ₜ m) / s`, and the value of the extension there is `Q m / (s * s)`.
 -/
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 open TensorProduct
 
 namespace QuadraticMap
@@ -114,11 +117,21 @@ theorem two_smul_liftBaseChange_sum_tmul {ι : Type*} [Fintype ι] (Q : Quadrati
     (d : ι → A) (γ : ι → M) :
     (2 : A) • Q.liftBaseChange A (∑ k, d k ⊗ₜ γ k) =
       ∑ k, ∑ l, (d k * d l) • polar Q (γ k) (γ l) := by
-  rw [ofNat_smul_eq_nsmul, two_nsmul, ← two_nsmul, ← polar_self, ← polarBilin_apply_apply,
-    polarBilin_liftBaseChange]
+  rw [ofNat_smul_eq_nsmul, ← polar_self, ← polarBilin_apply_apply, polarBilin_liftBaseChange]
   simp only [map_sum, LinearMap.sum_apply, LinearMap.BilinMap.liftBaseChange_tmul,
     polarBilin_apply_apply]
   exact Finset.sum_comm
+
+/-- For a quadratic map `Q` with values in `A`, twice the value of its extension at a finite
+combination `∑ k, d k ⊗ₜ γ k` is the quadratic form at `d` of the matrix of polar values
+`polar Q (γ k) (γ l)`. -/
+theorem two_mul_liftBaseChange_sum_tmul {ι : Type*} [Fintype ι] (Q : QuadraticMap R M A)
+    (d : ι → A) (γ : ι → M) :
+    2 * Q.liftBaseChange A (∑ k, d k ⊗ₜ γ k) =
+      d ⬝ᵥ (Matrix.of fun k l ↦ polar Q (γ k) (γ l)) *ᵥ d := by
+  rw [← smul_eq_mul, two_smul_liftBaseChange_sum_tmul]
+  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Finset.mul_sum, smul_eq_mul]
+  exact Fintype.sum_congr _ _ fun k ↦ Fintype.sum_congr _ _ fun l ↦ by ring
 
 /-- The bilinear map associated with the extension of `Q` is the extension of the bilinear map
 associated with `Q`, whenever doubling is invertible on `N` as an `R`-module (for instance for
