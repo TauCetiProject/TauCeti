@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
-public import TauCeti.MeasureTheory.Integral.Radial.SphereArea
+public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The Abel transform of real hyperbolic space
@@ -32,8 +33,8 @@ by the substitution `u = cosh s + r² e^{-s} / 2`, give
 
 `𝒜F(s) = ω_{m-1} 2^{m/2-1} ∫_{cosh s}^∞ F(arcosh u) (u - cosh s)^{m/2-1} du`,
 
-with `ω_{m-1}` the area of the unit sphere of `ℝ^m` (`TauCeti.sphereArea`); in the radial
-variable `u = cosh t` this is
+with `ω_{m-1}` the area of the unit sphere of `ℝ^m` (`TauCeti.roundSphereVolume (m - 1)`); in the
+radial variable `u = cosh t` this is
 
 `𝒜F(s) = ω_{m-1} 2^{m/2-1} ∫_{|s|}^∞ F(t) (cosh t - cosh s)^{m/2-1} sinh t dt`.
 
@@ -57,6 +58,13 @@ variables, which preserves the junk value `0` of a non-integrable Bochner integr
 * `TauCeti.abelTransform_eq_integral_Ioi_abs`: the closed form in the radius `t`.
 * `TauCeti.abelTransform_eq_zero_of_lt_abs`, `TauCeti.support_abelTransform_subset`: support.
 * `TauCeti.abelTransform_one`, `TauCeti.abelTransform_two`: the cases `ℍ²` and `ℍ³`.
+
+The same targets are formalized in lean-SFVK (<https://github.com/bjbraams/lean-SFVK>,
+Apache-2.0, `SFVK/RankOne/Spherical.lean`), which proves `abelTransform_neg` and
+`abelTransform_two` for `ℂ`-valued `F` under the same names. The definition here follows its
+convention, generalized to any real normed space. The proofs were not ported from it: the
+evenness proof rescales by `e^{-s}` rather than `e^s`, and the `ℍ³` case is deduced from the
+general closed form instead of being computed directly.
 
 ## References
 
@@ -90,11 +98,13 @@ theorem abelTransform_def (m : ℕ) (F : ℝ → E) (s : ℝ) :
   (rfl)
 
 /-- **The Abel transform is even**: `𝒜F(-s) = 𝒜F(s)`. -/
+@[simp]
 theorem abelTransform_neg (m : ℕ) (F : ℝ → E) (s : ℝ) :
     abelTransform m F (-s) = abelTransform m F s := by
   set g : (Fin m → ℝ) → E := fun v ↦ F (arcosh (cosh s + (∑ i, v i ^ 2) * exp s / 2))
   have hsq : exp (-s) ^ 2 * exp s = exp (-s) := by
-    rw [sq, mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
+    rw [sq, mul_assoc, ← exp_add]
+    simp
   have hscale : (∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2))) =
       ∫ v : Fin m → ℝ, g (exp (-s) • v) := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
@@ -104,59 +114,15 @@ theorem abelTransform_neg (m : ℕ) (F : ℝ → E) (s : ℝ) :
   have hexp : |((exp (-s)) ^ m)⁻¹| = exp (m * s) := by
     rw [← exp_natCast_mul, ← exp_neg, abs_of_pos (exp_pos _)]
     ring_nf
-  rw [abelTransform_def, abelTransform_def, hscale, Measure.integral_comp_smul,
-    Module.finrank_fin_fun, hexp, smul_smul, ← exp_add, cosh_neg, neg_neg]
+  simp only [abelTransform_def, cosh_neg, neg_neg]
+  rw [hscale, Measure.integral_comp_smul, Module.finrank_fin_fun, hexp, smul_smul, ← exp_add]
   congr 2
   ring
-
-/-- The substitution `u = c + r² k / 2` in a radial integral of degree `m - 1`. -/
-private theorem integral_Ioi_pow_smul_comp_add_sq {m : ℕ} (hm : m ≠ 0) {k : ℝ} (hk : 0 < k)
-    (c : ℝ) (g : ℝ → E) :
-    ∫ r in Ioi (0 : ℝ), r ^ (m - 1) • g (c + r ^ 2 * k / 2) =
-      ((k / 2) ^ ((m : ℝ) / 2 - 1) * k)⁻¹ •
-        ∫ u in Ioi c, (u - c) ^ ((m : ℝ) / 2 - 1) • g u := by
-  set a : ℝ := (m : ℝ) / 2 - 1
-  set φ : ℝ → ℝ := fun r ↦ c + r ^ 2 * k / 2
-  have hderiv : ∀ r ∈ Ioi (0 : ℝ), HasDerivWithinAt φ (r * k) (Ioi 0) r := fun r _ ↦ by
-    have := (((hasDerivAt_pow 2 r).mul_const k).div_const 2).const_add c
-    convert this.hasDerivWithinAt using 1
-    ring
-  have hinj : InjOn φ (Ioi 0) := fun r hr r' hr' h ↦ by
-    have : r ^ 2 = r' ^ 2 := by
-      have := congrArg (fun u ↦ (u - c) * 2 / k) h
-      simpa [φ, hk.ne'] using this
-    exact (pow_left_inj₀ (le_of_lt hr) (le_of_lt hr') two_ne_zero).1 this
-  have himage : φ '' Ioi 0 = Ioi c := by
-    ext u
-    refine ⟨?_, fun hu ↦ ?_⟩
-    · rintro ⟨r, hr, rfl⟩
-      have : 0 < r ^ 2 * k / 2 := by have := hr.out; positivity
-      exact lt_add_of_pos_right c this
-    · have hu' : 0 < 2 * (u - c) / k := by have := sub_pos.2 hu.out; positivity
-      refine ⟨√(2 * (u - c) / k), Real.sqrt_pos.2 hu', ?_⟩
-      simp only [φ, Real.sq_sqrt hu'.le]
-      field_simp
-      ring
-  have hpt : ∀ r ∈ Ioi (0 : ℝ), |r * k| • ((φ r - c) ^ a • g (φ r)) =
-      ((k / 2) ^ a * k) • (r ^ (m - 1) • g (φ r)) := fun r hr ↦ by
-    have hr : 0 < r := hr
-    have hφ : φ r - c = r ^ 2 * (k / 2) := by simp only [φ]; ring
-    have hm1 : (((m - 1 : ℕ) : ℝ)) = 2 * a + 1 := by
-      rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hm)]; simp only [a]; ring
-    rw [smul_smul, smul_smul, hφ, abs_of_pos (by positivity), mul_rpow (by positivity)
-      (by positivity), ← rpow_natCast r 2, ← rpow_mul hr.le, ← rpow_natCast r (m - 1), hm1,
-      rpow_add_one hr.ne']
-    congr 1
-    push_cast
-    ring
-  rw [← himage, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj,
-    setIntegral_congr_fun measurableSet_Ioi hpt, integral_smul, inv_smul_smul₀]
-  positivity
 
 /-- **The Abel transform in closed form**, in the variable `u = cosh t`: for `m ≥ 1`,
 `𝒜F(s) = ω_{m-1} 2^{m/2-1} ∫_{cosh s}^∞ (u - cosh s)^{m/2-1} F(arcosh u) du`. -/
 theorem abelTransform_eq_integral_Ioi_cosh {m : ℕ} (hm : m ≠ 0) (F : ℝ → E) (s : ℝ) :
-    abelTransform m F s = (sphereArea m * 2 ^ ((m : ℝ) / 2 - 1)) •
+    abelTransform m F s = (roundSphereVolume (m - 1) * 2 ^ ((m : ℝ) / 2 - 1)) •
       ∫ u in Ioi (cosh s), (u - cosh s) ^ ((m : ℝ) / 2 - 1) • F (arcosh u) := by
   have hk : (exp (-s) / 2) ^ ((m : ℝ) / 2 - 1) * exp (-s) =
       exp (-(m * s / 2)) / 2 ^ ((m : ℝ) / 2 - 1) := by
@@ -174,24 +140,13 @@ theorem abelTransform_eq_integral_Ioi_cosh {m : ℕ} (hm : m ≠ 0) (F : ℝ →
 /-- **The Abel transform in closed form**, in the radius `t`: for `m ≥ 1`,
 `𝒜F(s) = ω_{m-1} 2^{m/2-1} ∫_{|s|}^∞ (cosh t - cosh s)^{m/2-1} sinh t F(t) dt`. -/
 theorem abelTransform_eq_integral_Ioi_abs {m : ℕ} (hm : m ≠ 0) (F : ℝ → E) (s : ℝ) :
-    abelTransform m F s = (sphereArea m * 2 ^ ((m : ℝ) / 2 - 1)) •
+    abelTransform m F s = (roundSphereVolume (m - 1) * 2 ^ ((m : ℝ) / 2 - 1)) •
       ∫ t in Ioi |s|, ((cosh t - cosh s) ^ ((m : ℝ) / 2 - 1) * sinh t) • F t := by
-  have himage : cosh '' Ioi |s| = Ioi (cosh s) := by
-    ext u
-    refine ⟨?_, fun hu ↦ ?_⟩
-    · rintro ⟨t, ht, rfl⟩
-      have ht : |s| < t := ht
-      exact cosh_lt_cosh.2 (by rwa [abs_of_pos ((abs_nonneg s).trans_lt ht)])
-    · have hu : cosh s < u := hu
-      have h1 : 1 ≤ u := (one_le_cosh s).trans hu.le
-      refine ⟨arcosh u, ?_, cosh_arcosh h1⟩
-      rw [mem_Ioi, ← arcosh_cosh (abs_nonneg s), cosh_abs]
-      exact (arcosh_lt_arcosh (cosh_pos s) (zero_lt_one.trans_le h1)).2 hu
   have hderiv : ∀ t ∈ Ioi |s|, HasDerivWithinAt cosh (sinh t) (Ioi |s|) t :=
     fun t _ ↦ (hasDerivAt_cosh t).hasDerivWithinAt
   have hinj : InjOn cosh (Ioi |s|) :=
     cosh_injOn.mono fun t ht ↦ (abs_nonneg s).trans (le_of_lt ht)
-  rw [abelTransform_eq_integral_Ioi_cosh hm, ← himage,
+  rw [abelTransform_eq_integral_Ioi_cosh hm, ← cosh_image_Ioi_abs,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
@@ -205,8 +160,8 @@ theorem abelTransform_eq_zero_of_lt_abs {F : ℝ → E} {R : ℝ} (hF : ∀ t, R
       fun _ ↦ 0 := funext fun v ↦ by
     refine hF _ (hs.trans_le ?_)
     have hq : 0 ≤ (∑ i, v i ^ 2) * exp (-s) / 2 := by positivity
-    rw [← arcosh_cosh (abs_nonneg s), cosh_abs]
-    exact (arcosh_le_arcosh (cosh_pos s) (by positivity)).2 (le_add_of_nonneg_right hq)
+    exact (abs_le_arcosh_iff ((one_le_cosh s).trans (le_add_of_nonneg_right hq))).2
+      (le_add_of_nonneg_right hq)
   rw [abelTransform_def, h0, integral_zero, smul_zero]
 
 /-- **Support of the Abel transform**: if `F` vanishes beyond `R`, then `𝒜F` is supported in
@@ -225,8 +180,8 @@ theorem abelTransform_one (F : ℝ → E) (s : ℝ) :
     abelTransform 1 F s =
       √2 • ∫ t in Ioi |s|, ((cosh t - cosh s) ^ (-(1 / 2) : ℝ) * sinh t) • F t := by
   have ha : ((1 : ℕ) : ℝ) / 2 - 1 = -(1 / 2) := by norm_num
-  have h2 : sphereArea 1 * 2 ^ (-(1 / 2) : ℝ) = √2 := by
-    rw [sphereArea_one, rpow_neg zero_le_two, ← sqrt_eq_rpow]
+  have h2 : roundSphereVolume (1 - 1) * 2 ^ (-(1 / 2) : ℝ) = √2 := by
+    rw [Nat.sub_self, roundSphereVolume_zero, rpow_neg zero_le_two, ← sqrt_eq_rpow]
     have h := Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)
     have hs : √2 ≠ 0 := by positivity
     field_simp
@@ -239,7 +194,7 @@ theorem abelTransform_two (F : ℝ → E) (s : ℝ) :
     abelTransform 2 F s = (2 * π) • ∫ u in Ioi (cosh s), F (arcosh u) := by
   have ha : ((2 : ℕ) : ℝ) / 2 - 1 = 0 := by norm_num
   simp_rw [abelTransform_eq_integral_Ioi_cosh two_ne_zero, ha, rpow_zero, one_smul, mul_one,
-    sphereArea_two]
+    Nat.add_one_sub_one, roundSphereVolume_one]
 
 /-- On `ℍ³` the radial function `e^{-cosh t}` has Abel transform `2π e^{-cosh s}`. -/
 theorem abelTransform_two_exp_neg_cosh (s : ℝ) :
