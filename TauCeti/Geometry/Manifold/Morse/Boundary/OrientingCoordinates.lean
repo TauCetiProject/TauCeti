@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.TrajectoryOrientation
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
@@ -17,8 +16,9 @@ import TauCeti.Geometry.Manifold.TangentCone.Curve
 # Orienting coordinates on the one-dimensional spaces of Morse trajectories
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a Morse–Smale
-pseudo-gradient adapted to `f`, and `p`, `q` critical points with `ind p = ind q + 2`. The space of
-trajectories from `p` to `q` is then one-dimensional: it is the level slice
+pseudo-gradient adapted to `f`, and `p`, `q` critical points with `ind p = ind q + 2`, at which `X`
+is linear in Morse charts `φp`, `φq` (the hypotheses `hφp`, `hφq` of every result here). The space
+of trajectories from `p` to `q` is then one-dimensional: it is the level slice
 `S = W^u(p) ∩ W^s(q) ∩ {f = c}` for a regular value `c` between `f q` and `f p`. Orientations `op`
 and `oq` of the unstable manifolds of `p` and `q` orient its tangent line at each point
 (`TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation`): the tangent line is the image under
@@ -45,9 +45,16 @@ consumes an orientation.
   a chart flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`).
 * **Orienting coordinates.** At each point `x` of `S`, a linear form read in a chart flattening
   `S` near `x`, with its sign chosen to increase along the orientation at `x`, is a local
-  coordinate of `S`. On a neighbourhood of `x` it increases along the orientation, so any two of
-  these coordinates order `S` alike where both are defined: they orient `S`
-  (`IsAdaptedPseudoGradient.IsMorseSmale.exists_isOrientingCoordinates`).
+  coordinate of `S` (`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). On a neighbourhood
+  of `x` it increases along the orientation, so any two of these coordinates order `S` alike where
+  both are defined: they orient `S` (`TauCeti.isOrientingCoordinates_of_mvfderiv_pos`,
+  `IsAdaptedPseudoGradient.IsMorseSmale.exists_isOrientingCoordinates`).
+
+The construction follows the one for the one-dimensional intersections of a Morse–Smale pair,
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.exists_isOrientingCoordinates` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.OrientingCoordinates`, with the level slice in place
+of the intersection and the comparison map `(df ∘ F_p, N_q ∘ F_p)` in place of the pair comparison
+map.
 
 The compactified space of trajectories adds to `S` the trajectories broken once at a critical
 point of intermediate index, its endpoints. The orientation of `S` points out of it or into it
@@ -105,12 +112,13 @@ include hφp hφq
 /-! ### The derivative of a function along the orientation -/
 
 /-- **The derivative of a function along the orientation of a one-dimensional space of
-trajectories.** Let `x` be a point of `W^u(p) ∩ W^s(q)`, with `ind p = 1 + (1 + ind q)`, at which
-the comparison map is onto, and `g` a function which is `C¹` at `x`. If the derivative of `g`
-along the unstable frame is positive on a positive vector `b₀ 0` of the kernel of the comparison
-map at `x`, then at the points `y` of `W^u(p) ∩ W^s(q)` near `x`, a vector of the kernel at `y` is
-positive for the orientation of the space of trajectories exactly when the derivative of `g` along
-the unstable frame is positive on it. -/
+trajectories.** Let `X` be linear in Morse charts `φp`, `φq` (`hφp`, `hφq`), `x` a point of
+`W^u(p) ∩ W^s(q)`, with `ind p = 1 + (1 + ind q)`, at which the comparison map is onto, and `g` a
+function which is `C¹` at `x`. If the derivative of `g` along the unstable frame is positive on a
+positive vector `b₀ 0` of the kernel of the comparison map at `x`, then at the points `y` of
+`W^u(p) ∩ W^s(q)` near `x`, a vector of the kernel at `y` is positive for the orientation of the
+space of trajectories exactly when the derivative of `g` along the unstable frame is positive on
+it. -/
 theorem eventually_trajectorySpaceOrientation_eq_iff_mvfderiv_pos (hf : IsMorse 𝓘(ℝ, E) f)
     (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
     (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
@@ -179,11 +187,12 @@ private theorem exists_isSliceChart_level (hMS : hX.IsMorseSmale) (hf : IsMorse 
   exact ⟨hvT, hvf⟩
 
 /-- **Functions increasing along the same tangent vector order the space of trajectories alike.**
-Let `z` be a point of `W^u(p) ∩ W^s(q)`, with `ind p = 1 + (1 + ind q)`, and `v` a vector of the
-kernel of the comparison map at `z`, so that the unstable frame carries it to a vector tangent to
-the level slice `W^u(p) ∩ W^s(q) ∩ {f = f z}`. If two functions `g` and `g'`, differentiable at
-`z`, have positive derivatives along it, then near `z` a point of the level slice lies above `z`
-for `g` exactly when it lies above `z` for `g'`. -/
+Let `X` be linear in Morse charts `φp`, `φq` (`hφp`, `hφq`), `z` a point of `W^u(p) ∩ W^s(q)`,
+with `ind p = 1 + (1 + ind q)`, and `v` a vector of the kernel of the comparison map at `z`, so
+that the unstable frame carries it to a vector tangent to the level slice
+`W^u(p) ∩ W^s(q) ∩ {f = f z}`. If two functions `g` and `g'`, differentiable at `z`, have positive
+derivatives along it, then near `z` a point of the level slice lies above `z` for `g` exactly when
+it lies above `z` for `g'`. -/
 theorem eventually_lt_iff_lt_of_mvfderiv_pos (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = 1 + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q)) {z : M}
     (hz : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) {g g' : M → ℝ}
@@ -219,43 +228,31 @@ private theorem exists_orientingCoordinate (hMS : hX.IsMorseSmale) (hf : IsMorse
             0 < mvfderiv 𝓘(ℝ, E) (ℓ ∘ q') z (hX.unstableFrame φp z (b 0))) := by
   obtain ⟨q', hxq', hq', hs, hL, hker⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hx
   have hC₀ := surjective_trajectoryComparison hφp hφq hMS hf (by rintro rfl; omega) hx
-  -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the level slice.
+  -- A positive vector `b₀ 0` of the kernel at `x`, whose image under the frame is tangent to the
+  -- level slice and nonzero.
   set b₀ := (hX.trajectorySpaceOrientation φp φq op oq hk x hC₀).someBasis
     (by rw [Fintype.card_fin, finrank_ker_trajectoryComparison hC₀ hk])
   have hb₀ : hX.trajectorySpaceOrientation φp φq op oq hk x hC₀ = b₀.orientation :=
     (Orientation.someBasis_orientation _ _).symm
-  set τ := hX.unstableFrame φp x (b₀ 0)
-  have hτ0 : τ ≠ 0 := by
+  have hτ0 : hX.unstableFrame φp x (b₀ 0) ≠ 0 := by
     rw [ne_eq, ← map_zero (hX.unstableFrame φp x),
       (injective_unstableFrame_of_mem hφp hf hx.1).eq_iff]
     exact fun h0 ↦ b₀.ne_zero 0 (Subtype.ext h0)
-  -- Read in the chart, `τ` is a nonzero vector `u` of the model line.
-  obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q' x τ = u := ⟨_, rfl⟩
-  have huL := hu ▸ hs.mfderiv_mem_of_mem_span (by simp) hq'
-    (Submodule.isClosed_of_finiteDimensional _) hxq' ⟨hx, rfl⟩ (hker _ (b₀ 0).property)
-  have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) q' x :=
-    (contMDiffAt_of_mem_maximalAtlas hq' hxq').mdifferentiableAt (by simp)
-  -- The derivative of the chart is invertible.
-  have hu0 : u ≠ 0 := hu ▸ (map_ne_zero_iff _ (isInvertible_mfderiv_chart
-      (IsManifold.maximalAtlas_subset_of_le (by simp) hq') hxq').injective).2 hτ0
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
+  obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos (by simp) hq' hL hxq' ⟨hx, rfl⟩
+    (hker _ (b₀ 0).property) hτ0
   have hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 (ℓ ∘ q') x :=
     ℓ.contDiff.contMDiff.contMDiffAt.comp x
       ((contMDiffAt_of_mem_maximalAtlas hq' hxq').of_le (by simp))
-  have hpos : 0 < mvfderiv 𝓘(ℝ, E) (ℓ ∘ q') x τ := by
-    rw [ℓ.mvfderiv_comp_apply hqd τ, mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
-    exact one_pos
   obtain ⟨V, hV, hxV, hVS⟩ := mem_nhdsWithin.1
     (eventually_trajectorySpaceOrientation_eq_iff_mvfderiv_pos hφp hφq hf op oq hk hx hC₀ hg b₀
       hb₀ hpos)
   exact ⟨q', ℓ, V ∩ q'.source, hq', hV.inter q'.open_source, ⟨hxV, hxq'⟩, inter_subset_right,
-    ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
-      (by rw [ContinuousLinearMap.coe_coe, hℓ]; exact one_ne_zero),
-    fun z hz hC b ↦ hVS ⟨hz.1.1, hz.2⟩ hC b⟩
+    hinj, fun z hz hC b ↦ hVS ⟨hz.1.1, hz.2⟩ hC b⟩
 
-/-- **Orienting coordinates on a one-dimensional space of trajectories.** Let
-`ind p = 1 + (1 + ind q)`, and orient `W^u(p) ∩ W^s(q)` at each of its points by orientations `op`
-and `oq` of the unstable manifolds of `p` and `q`
+/-- **Orienting coordinates on a one-dimensional space of trajectories.** Let `X` be linear in
+Morse charts `φp`, `φq` at `p` and `q` (`hφp`, `hφq`), let `ind p = 1 + (1 + ind q)`, and orient
+`W^u(p) ∩ W^s(q)` at each of its points by orientations `op` and `oq` of the unstable manifolds of
+`p` and `q`
 (`TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation`). Then every level slice
 `W^u(p) ∩ W^s(q) ∩ {f = c}`, a copy of the space of trajectories from `p` to `q` when `c` lies
 strictly between `f q` and `f p`, is oriented by local coordinates
@@ -279,36 +276,35 @@ theorem exists_isOrientingCoordinates (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘
   set S := hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}
   choose q' ℓ V hq' hV hxV hVq hinj hpos using fun x : S ↦
     exists_orientingCoordinate hφp hφq hMS hf op oq hk x.property.1
-  have hC (z : S) :=
-    surjective_trajectoryComparison hφp hφq hMS hf (by rintro rfl; omega) z.property.1
-  have hdiff (x z : S) (hz : (z : M) ∈ V x) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (ℓ x ∘ q' x) z :=
+  have hdiff (x : S) (z : M) (hz : z ∈ V x) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (ℓ x ∘ q' x) z :=
     (ℓ x).contDiff.contMDiff.contMDiffAt.comp _
       (contMDiffAt_of_mem_maximalAtlas (hq' x) (hVq x hz))
   -- Every point of `S` lies on the level of every other point of `S`.
-  have hlevel (x : S) : S = hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {y | f y = f x} := by
-    rw [x.property.2]
+  have hlevel {x : M} (hx : x ∈ S) :
+      S = hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {y | f y = f x} := by
+    rw [hx.2]
   refine ⟨fun x ↦ Subtype.val ⁻¹' V x, fun x ↦ ℓ x ∘ q' x,
-    ⟨fun x ↦ (hV x).preimage continuous_subtypeVal, hxV, fun x ↦ ?_, fun x ↦ ?_,
-      fun x y z hz ↦ ?_⟩,
+    isOrientingCoordinates_of_mvfderiv_pos (n := ∞) (s := S) (V := V) (g := fun x ↦ ℓ x ∘ q' x)
+      (by simp) (fun z hz ↦ ?_) hV hxV (fun x z hz ↦ (hdiff x z hz).mdifferentiableAt (by simp))
+      (fun x ↦ (hinj x).mono (inter_subset_inter (hVq x) (hlevel x.property).subset))
+      (fun z hz ↦ ?_),
     fun x z hz ↦ ⟨hdiff x z hz, fun hC b hb ↦ (hpos x z ⟨hz, z.property.1⟩ hC b).1 hb⟩⟩
-  · exact (ℓ x).continuous.comp_continuousOn
-      ((q' x).continuousOn.comp continuous_subtypeVal.continuousOn fun z hz ↦ hVq x hz)
-  · exact fun z hz z' hz' hzz' ↦ Subtype.ext (hinj x ⟨hVq x hz, hlevel x ▸ z.property⟩
-      ⟨hVq x hz', hlevel x ▸ z'.property⟩ hzz')
-  · -- Both coordinates increase along a positive vector of the kernel at `z`.
+  · obtain ⟨q, hzq, hq, hs, hL, -⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hz.1
+    refine ⟨q, hq, hzq, ?_⟩
+    rw [hlevel hz]
+    exact ⟨_, hs, hL⟩
+  · -- Every coordinate defined at `z` increases along a positive vector of the kernel at `z`.
+    obtain ⟨-, -, -, -, -, hker⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hz.1
+    have hC := surjective_trajectoryComparison hφp hφq hMS hf (by rintro rfl; omega) hz.1
     have hcard : Fintype.card (Fin 1) =
         finrank ℝ (LinearMap.ker (hX.trajectoryComparison φp φq z).toLinearMap) := by
-      rw [Fintype.card_fin, finrank_ker_trajectoryComparison (hC z) hk]
-    set b := (hX.trajectorySpaceOrientation φp φq op oq hk z (hC z)).someBasis hcard
+      rw [Fintype.card_fin, finrank_ker_trajectoryComparison hC hk]
+    set b := (hX.trajectorySpaceOrientation φp φq op oq hk z hC).someBasis hcard
     have hb := (Orientation.someBasis_orientation
-      (hX.trajectorySpaceOrientation φp φq op oq hk z (hC z)) hcard).symm
-    have hord := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hMS hf hk z.property.1
-      ((hdiff x z hz.1).mdifferentiableAt (by simp))
-      ((hdiff y z hz.2).mdifferentiableAt (by simp)) (b 0).property
-      ((hpos x z ⟨hz.1, z.property.1⟩ _ b).1 hb) ((hpos y z ⟨hz.2, z.property.1⟩ _ b).1 hb)
-    rw [← hlevel z] at hord
-    exact (eventually_nhds_subtype_iff S z (fun w ↦ (ℓ x ∘ q' x) z < (ℓ x ∘ q' x) w ↔
-      (ℓ y ∘ q' y) z < (ℓ y ∘ q' y) w)).2 hord
+      (hX.trajectorySpaceOrientation φp φq op oq hk z hC) hcard).symm
+    have hτ := hker _ (b 0).property
+    rw [← hlevel hz] at hτ
+    exact ⟨_, hτ, fun x hzx ↦ (hpos x z ⟨hzx, hz.1⟩ hC b).1 hb⟩
 
 end IsMorseSmale
 

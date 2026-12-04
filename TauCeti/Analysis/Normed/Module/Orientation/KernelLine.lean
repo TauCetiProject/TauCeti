@@ -29,7 +29,9 @@ compares the two orientations
 This is how a one-dimensional space oriented pointwise, through the kernels of a continuous family
 of surjections, is oriented by local coordinates: a function whose derivative is positive along
 the orientation at one point increases along the orientation near that point. The spaces of
-index-two trajectories of a Morse–Smale gradient flow are oriented this way.
+index-two trajectories of a Morse–Smale gradient flow are oriented this way. The argument
+generalises the one first written for the one-dimensional intersections of a Morse–Smale pair in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.OrientingCoordinates`, which now uses this lemma.
 
 ## Main results
 
