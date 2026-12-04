@@ -106,6 +106,29 @@ instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : 
   rw [gaussianProjectiveFamily_def]
   exact isGaussian_map_equiv (EuclideanSpace.equiv I ℝ)
 
+/-- Converting a finite Gaussian family to Euclidean space gives the multivariate Gaussian
+with the restricted mean and covariance parameter. -/
+theorem measurePreserving_toLp_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    MeasurePreserving (WithLp.toLp 2) (gaussianProjectiveFamily m C I)
+      (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+        ((Matrix.of C).submatrix Subtype.val Subtype.val)) := by
+  rw [gaussianProjectiveFamily_def]
+  -- The inverse coordinate equivalence is precisely toLp.
+  exact MeasurableEquiv.measurePreserving_symm _
+    (EuclideanSpace.equiv I ℝ).toHomeomorph.toMeasurableEquiv
+
+/-- Coordinate covariances of a finite Gaussian family recover the positive-semidefinite
+covariance kernel. -/
+theorem covariance_eval_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) {C : T → T → ℝ} (hC : (Matrix.of C).PosSemidef)
+    {I : Finset T} (i j : I) :
+    cov[fun x ↦ x i, fun x ↦ x j; gaussianProjectiveFamily m C I] = C i j := by
+  have h := (measurePreserving_toLp_gaussianProjectiveFamily m C I).hasLaw.covariance_fun_comp
+    (f := fun x ↦ x i) (g := fun x ↦ x j) (by fun_prop) (by fun_prop)
+  rw [h, covariance_eval_multivariateGaussian (hC.submatrix Subtype.val)]
+  rfl
+
 /-- The finite-dimensional Gaussian laws from a positive-semidefinite covariance kernel are
 consistent under restriction to smaller finite index sets. -/
 theorem isProjectiveMeasureFamily_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
@@ -178,6 +201,17 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
     (S : Matrix ι ι ℝ) (i : ι) : ∫ x, x i ∂multivariateGaussian m S = m i := by
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
+
+/-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
+hypothesis on the covariance parameter. -/
+@[simp]
+theorem integral_eval_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) (C : T → T → ℝ) {I : Finset T} (i : I) :
+    ∫ x, x i ∂gaussianProjectiveFamily m C I = m i := by
+  have h := (measurePreserving_toLp_gaussianProjectiveFamily m C I).hasLaw.integral_comp
+    (f := fun x ↦ x i) (by fun_prop)
+  simpa only [integral_eval_multivariateGaussian, Function.comp_def, WithLp.ofLp_toLp,
+    Finset.restrict_def] using h
 
 /-- The Bochner mean of a random variable with a multivariate Gaussian law is its Gaussian mean. -/
 theorem integral_of_hasLaw_multivariateGaussian [Fintype ι] [DecidableEq ι]

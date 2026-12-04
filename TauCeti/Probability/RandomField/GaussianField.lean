@@ -66,39 +66,27 @@ theorem exists_isGaussianProcess_coord (m : T → ℝ) (C : T → T → ℝ)
       (∀ t, ∫ ω, ω t ∂P = m t) ∧
       ∀ s t, cov[fun ω : T → ℝ ↦ ω s, fun ω ↦ ω t; P] = C s t := by
   classical
-  let S (I : Finset T) : Matrix I I ℝ := (Matrix.of C).submatrix Subtype.val Subtype.val
-  let mean (I : Finset T) : EuclideanSpace ℝ I := WithLp.toLp 2 (I.restrict m)
-  have hS I : (S I).PosSemidef := hC.submatrix _
-  let ν (I : Finset T) := multivariateGaussian (mean I) (S I)
   let family := TauCeti.Probability.gaussianProjectiveFamily m C
   have hprojective := TauCeti.Probability.isProjectiveMeasureFamily_gaussianProjectiveFamily m hC
   let P := projectiveLimit (α := fun _ : T ↦ ℝ) family hprojective
   have hP : IsProjectiveLimit P family := isProjectiveLimit_projectiveLimit hprojective
-  have hEucl (I : Finset T) : MeasurePreserving
-      (fun ω : T → ℝ ↦ (EuclideanSpace.equiv I ℝ).symm (I.restrict ω)) P (ν I) := by
-    have h := MeasurableEquiv.measurePreserving_symm (ν I)
-      (EuclideanSpace.equiv I ℝ).toHomeomorph.toMeasurableEquiv
-    apply h.comp
-    exact ⟨I.measurable_restrict, by
-      simpa [family, TauCeti.Probability.gaussianProjectiveFamily_def, ν, mean, S] using hP I⟩
+  have hrestrict (I : Finset T) : MeasurePreserving I.restrict P (family I) :=
+    ⟨I.measurable_restrict, hP I⟩
   refine ⟨P, inferInstance, ⟨fun I ↦ ⟨I.measurable_restrict.aemeasurable, ?_⟩⟩, fun t ↦ ?_,
     fun s t ↦ ?_⟩
   · rw [hP I]
     infer_instance
   · let i : ({t} : Finset T) := ⟨t, Finset.mem_singleton_self t⟩
-    have heval := (measurePreserving_eval_multivariateGaussian (hS {t}) (i := i)).comp (hEucl {t})
-    rw [(⟨heval.measurable.aemeasurable, heval.map_eq⟩ : HasLaw (fun ω : T → ℝ ↦ ω t) _ P)
-      |>.integral_eq, integral_id_gaussianReal]
-    simp [mean, i]
+    have hmean := (hrestrict {t}).hasLaw.integral_comp
+      (measurable_pi_apply i).aestronglyMeasurable
+    simpa [family, i, Finset.restrict_def] using hmean
   · let I : Finset T := {s, t}
     let i : I := ⟨s, Finset.mem_insert_self s {t}⟩
     let j : I := ⟨t, Finset.mem_insert_of_mem (Finset.mem_singleton_self t)⟩
-    have hcov : cov[fun x : EuclideanSpace ℝ I ↦ x i, fun x : EuclideanSpace ℝ I ↦ x j; ν I] =
-        S I i j :=
-      covariance_eval_multivariateGaussian (μ := mean I) (hS I) i j
-    rw [← (hEucl I).map_eq, covariance_map_fun (by fun_prop) (by fun_prop)
-      (hEucl I).measurable.aemeasurable] at hcov
-    simpa [S, i, j, Function.comp_def] using hcov
+    have hcov := (hrestrict I).hasLaw.covariance_fun_comp
+      (measurable_pi_apply i).aemeasurable (measurable_pi_apply j).aemeasurable
+    rw [Probability.covariance_eval_gaussianProjectiveFamily m hC] at hcov
+    simpa [i, j, Finset.restrict_def] using hcov
 
 /-- **The law of a Gaussian field is determined by its mean and covariance**: two real Gaussian
 processes with almost everywhere measurable paths, the same means and the same covariances have
