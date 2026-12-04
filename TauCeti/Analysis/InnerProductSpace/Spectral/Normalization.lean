@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Spectral.RelativeProjection
 import TauCeti.Algebra.Algebra.StrictPositivity
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 
@@ -246,9 +247,8 @@ theorem negativeSpectralProjection_normalizingTransport_eq_self
 theorem negativeSpectralProjection_normalizingTransport_eq_zero
     (hh : IsStrictlyPositive h♯) (hq : ∀ u v, q u v = q v u) (hq' : Function.Injective q)
     {u : E} (hu : q.negativeSpectralProjection h u = 0) :
-    q.negativeSpectralProjection h (q.normalizingTransport h u) = 0 := by
-  rw [← mul_apply_eq_comp, ← (commute_normalizingTransport_negativeSpectralProjection hh hq hq').eq,
-    mul_apply_eq_comp, hu, map_zero]
+    q.negativeSpectralProjection h (q.normalizingTransport h u) = 0 :=
+  SemiconjBy.apply_eq_zero (commute_normalizingTransport_negativeSpectralProjection hh hq hq') hu
 
 /-- The normalizing transport maps the negative relative spectral subspace into itself. -/
 theorem normalizingTransport_apply_mem_relativeSpectralSubspace_Iio (hh : IsStrictlyPositive h♯)

@@ -579,7 +579,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinu
     exists_exhaustion_pantsContinuation_longNeck h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₁s hG hH
       (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ hJc hL
       (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hint harea htop
-  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl⟩ :=
+  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, -, -⟩ :=
     h₀.isNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'C
       (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG

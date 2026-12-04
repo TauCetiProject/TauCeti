@@ -22,7 +22,8 @@ same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
 (`TopCat.Hom.fiberPullbackFstIso`, identified with the square's induced fibre map by
 `CategoryTheory.CommSq.fiberMap_pullbackSnd`). A map `f` over `B` induces a map of base changes
 (`TopCat.pullbackMapOfCompEq`), which is `f` on these fibres
-(`TopCat.Hom.fiberPullbackFstIso_hom_naturality`).
+(`TopCat.Hom.fiberPullbackFstIso_hom_naturality`). The square underlying the pullback commutes as a
+square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`).
 The inclusion `e ↦ (k, e)` of a fibre of `p` into the base change along `g` at a point `k` over
 it is `TopCat.Hom.pullbackFiberι`. A map of fibrations over a map of bases, with a compatible map
 of parameter spaces, induces a map of base changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`),
@@ -79,6 +80,12 @@ namespace TopCat
 universe u
 
 variable {E E' B B' : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+
+/-- The square of continuous maps underlying the concrete pullback `X ×_Z Y` of `f` and `g`
+commutes: `g ∘ snd = f ∘ fst`. -/
+lemma comp_pullbackSnd_eq_comp_pullbackFst {X Y Z : TopCat.{u}} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    g.hom.comp (pullbackSnd f g).hom = f.hom.comp (pullbackFst f g).hom :=
+  congrArg Hom.hom (pullbackCone f g).condition.symm
 
 /-- The map `B' ×_B E ⟶ B' ×_B E'` of the base changes along `g : B' ⟶ B` induced by a map `f`
 over `B`, that is with `f ≫ p' = p`. -/

@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Models over discrete valuation rings
@@ -216,9 +217,7 @@ lemma forget_map {M N : Model R K C toK} (f : M ⟶ N) :
 
 instance : (forget (R := R) (K := K) (C := C) (toK := toK)).Faithful where
   map_injective {M N} _ _ h := Hom.ext (by
-    rw [← cancel_epi (eqToHom (forget_obj M)),
-      ← cancel_mono (eqToHom (forget_obj N).symm)]
-    simpa only [Category.assoc, forget_map] using h)
+    simpa only [forget_map, eqToHom_conjugate_inj] using h)
 
 end Model
 

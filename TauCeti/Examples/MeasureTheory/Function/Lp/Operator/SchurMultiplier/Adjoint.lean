@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.Integral.MatrixUnit.Trace
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Adjoint
 
 /-!
@@ -59,18 +60,6 @@ def matrixUnit (a b : Fin 2) : SchattenClass 𝕜 2 (Lp 𝕜 2 μ₂) (Lp 𝕜 2
 theorem kernel_matrixUnit (a b : Fin 2) :
     SchattenClass.kernel (matrixUnit 𝕜 a b) = matrixUnitKernel 𝕜 a b := by
   rw [matrixUnit, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
-
-/-- The conjugate transpose of the kernel `1_{(a, b)}` is `1_{(b, a)}`. -/
-theorem adjointKernel_matrixUnitKernel (a b : Fin 2) :
-    adjointKernel (matrixUnitKernel 𝕜 a b) = matrixUnitKernel 𝕜 b a := by
-  refine Lp.ext (ae_iff_of_countable.2 fun z _ ↦ ?_)
-  rw [ae_iff_of_countable.1 (coeFn_adjointKernel _) z (by simp)]
-  beta_reduce
-  rw [matrixUnitKernel_apply, matrixUnitKernel_apply]
-  by_cases h : z = (b, a)
-  · subst h
-    simp
-  · rw [ite_eq_right fun h' ↦ h (by simpa using congrArg Prod.swap h'), ite_eq_right h, map_zero]
 
 /-- **Check: `E_{ab}† = E_{ba}`.** -/
 theorem adjoint_matrixUnit (a b : Fin 2) :

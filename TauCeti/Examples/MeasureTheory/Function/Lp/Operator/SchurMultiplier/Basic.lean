@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.Integral.MatrixUnit.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
 
 /-!
