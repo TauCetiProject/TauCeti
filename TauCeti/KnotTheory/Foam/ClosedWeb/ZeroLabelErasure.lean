@@ -191,7 +191,7 @@ theorem SmoothsTo.smoothingComponent_eq {W : LabeledClosedWeb ℕ}
   Quot.sound h
 
 /-- Equality of components means that one edge can reach the other by directed smoothing. -/
-theorem smoothingComponent_eq_iff_reflTransGen {e f : W.PositiveEdge} :
+theorem smoothingComponent_eq_iff_reflTransGen_or {e f : W.PositiveEdge} :
     W.smoothingComponent e = W.smoothingComponent f ↔
       ReflTransGen W.SmoothsTo e f ∨ ReflTransGen W.SmoothsTo f e :=
   (W.smoothingComponent_eq_iff).trans
@@ -232,7 +232,7 @@ theorem eq_of_smoothingComponent_eq_of_retained {e f : W.PositiveEdge} {b : Bool
     (h : W.smoothingComponent e = W.smoothingComponent f)
     (he : W.IsRetainedVertex (W.incident (e.val, b)))
     (hf : W.IsRetainedVertex (W.incident (f.val, b))) : e = f := by
-  rcases W.smoothingComponent_eq_iff_reflTransGen.mp h with hef | hfe <;>
+  rcases W.smoothingComponent_eq_iff_reflTransGen_or.mp h with hef | hfe <;>
     cases b <;> simp only [← ClosedWeb.source_def, ← ClosedWeb.target_def] at he hf
   · exact W.eq_of_retained_source_of_reflTransGen hef hf
   · exact W.eq_of_retained_target_of_reflTransGen hef he
@@ -652,31 +652,31 @@ private theorem smoothsTo_sum_iff (e g : (W.sum V).PositiveEdge) :
     simp [positiveEdgeSumEquiv, Equiv.subtypeSum, smoothsTo_iff, Sum.liftRel_iff]
 
 /-- Smoothing components are confined to the summands of a disjoint union. -/
-def smoothingComponentSumEquiv :
+def sumSmoothingComponentEquiv :
     (W.sum V).SmoothingComponent ≃ W.SmoothingComponent ⊕ V.SmoothingComponent :=
   (Quot.congr (W.positiveEdgeSumEquiv V) (W.smoothsTo_sum_iff V)).trans
     (Equiv.quotSumLiftRel W.SmoothsTo V.SmoothsTo)
 
-@[simp] theorem smoothingComponentSumEquiv_smoothingComponent_inl (e : W.PositiveEdge) :
-    W.smoothingComponentSumEquiv V ((W.sum V).smoothingComponent ⟨Sum.inl e.val, e.property⟩) =
+@[simp] theorem sumSmoothingComponentEquiv_smoothingComponent_inl (e : W.PositiveEdge) :
+    W.sumSmoothingComponentEquiv V ((W.sum V).smoothingComponent ⟨Sum.inl e.val, e.property⟩) =
       Sum.inl (W.smoothingComponent e) := by
-  simp only [smoothingComponentSumEquiv, Equiv.trans_apply, smoothingComponent_eq_mk,
+  simp only [sumSmoothingComponentEquiv, Equiv.trans_apply, smoothingComponent_eq_mk,
     Quot.congr_mk]
   exact Equiv.quotSumLiftRel_mk_inl W.SmoothsTo V.SmoothsTo e
 
-@[simp] theorem smoothingComponentSumEquiv_smoothingComponent_inr (e : V.PositiveEdge) :
-    W.smoothingComponentSumEquiv V ((W.sum V).smoothingComponent ⟨Sum.inr e.val, e.property⟩) =
+@[simp] theorem sumSmoothingComponentEquiv_smoothingComponent_inr (e : V.PositiveEdge) :
+    W.sumSmoothingComponentEquiv V ((W.sum V).smoothingComponent ⟨Sum.inr e.val, e.property⟩) =
       Sum.inr (V.smoothingComponent e) := by
-  simp only [smoothingComponentSumEquiv, Equiv.trans_apply, smoothingComponent_eq_mk,
+  simp only [sumSmoothingComponentEquiv, Equiv.trans_apply, smoothingComponent_eq_mk,
     Quot.congr_mk]
   exact Equiv.quotSumLiftRel_mk_inr W.SmoothsTo V.SmoothsTo e
 
 theorem hasSmoothingEndpoint_sum_iff (c : (W.sum V).SmoothingComponent) (b : Bool) :
     (W.sum V).HasSmoothingEndpoint c b ↔
       Sum.elim (W.HasSmoothingEndpoint · b) (V.HasSmoothingEndpoint · b)
-        (W.smoothingComponentSumEquiv V c) := by
+        (W.sumSmoothingComponentEquiv V c) := by
   simp only [hasSmoothingEndpoint_iff]
-  let e := W.smoothingComponentSumEquiv V
+  let e := W.sumSmoothingComponentEquiv V
   have hh := (W.positiveEdgeSumEquiv V).exists_congr
     (p := fun x ↦ (W.sum V).smoothingComponent x = c ∧
       (W.sum V).IsRetainedVertex ((W.sum V).incident (x.val, b)))
@@ -687,26 +687,26 @@ theorem hasSmoothingEndpoint_sum_iff (c : (W.sum V).SmoothingComponent) (b : Boo
       -- The subtype-sum equivalence computes to the corresponding injection on each edge.
       rintro ⟨x | x, hx⟩
       · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inl, isRetainedVertex_sum_inl,
-          W.smoothingComponentSumEquiv_smoothingComponent_inl V (⟨x, hx⟩ : W.PositiveEdge)]
+          W.sumSmoothingComponentEquiv_smoothingComponent_inl V (⟨x, hx⟩ : W.PositiveEdge)]
         rfl
       · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inr, isRetainedVertex_sum_inr,
-          W.smoothingComponentSumEquiv_smoothingComponent_inr V (⟨x, hx⟩ : V.PositiveEdge)]
+          W.sumSmoothingComponentEquiv_smoothingComponent_inr V (⟨x, hx⟩ : V.PositiveEdge)]
         rfl)
   rw [hh, Sum.exists]
-  rcases W.smoothingComponentSumEquiv V c with d | d <;> simp
+  rcases W.sumSmoothingComponentEquiv V c with d | d <;> simp
 
 theorem smoothingLabel_sum (c : (W.sum V).SmoothingComponent) :
     (W.sum V).smoothingLabel c =
-      Sum.elim W.smoothingLabel V.smoothingLabel (W.smoothingComponentSumEquiv V c) := by
+      Sum.elim W.smoothingLabel V.smoothingLabel (W.sumSmoothingComponentEquiv V c) := by
   apply PNat.coe_inj.mp
   induction c using Quot.inductionOn with
   | _ e =>
     rw [← (W.sum V).smoothingComponent_eq_mk e]
     rcases e with ⟨e | e, he⟩
-    · rw [W.smoothingComponentSumEquiv_smoothingComponent_inl V ⟨e, he⟩, Sum.elim_inl,
+    · rw [W.sumSmoothingComponentEquiv_smoothingComponent_inl V ⟨e, he⟩, Sum.elim_inl,
         smoothingLabel_smoothingComponent, smoothingLabel_smoothingComponent]
       exact W.sum_edgeLabel V (Sum.inl e)
-    · rw [W.smoothingComponentSumEquiv_smoothingComponent_inr V ⟨e, he⟩, Sum.elim_inr,
+    · rw [W.sumSmoothingComponentEquiv_smoothingComponent_inr V ⟨e, he⟩, Sum.elim_inr,
         smoothingLabel_smoothingComponent, smoothingLabel_smoothingComponent]
       exact W.sum_edgeLabel V (Sum.inr e)
 
@@ -726,19 +726,19 @@ private theorem erasureVertexSumEquiv_apply_inr (x : V.Vertex)
       Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ := rfl
 
 private def erasureEdgeSumEquiv : (W.sum V).ErasedEdge ≃ W.ErasedEdge ⊕ V.ErasedEdge :=
-  ((W.smoothingComponentSumEquiv V).subtypeEquiv
+  ((W.sumSmoothingComponentEquiv V).subtypeEquiv
     (fun c ↦ W.hasSmoothingEndpoint_sum_iff V c false)).trans Equiv.subtypeSum
 
 private theorem erasureEdgeSumEquiv_apply_val (c : (W.sum V).ErasedEdge) :
     Sum.map Subtype.val Subtype.val (W.erasureEdgeSumEquiv V c) =
-      W.smoothingComponentSumEquiv V c.val := by
-  cases h : W.smoothingComponentSumEquiv V c.val <;>
+      W.sumSmoothingComponentEquiv V c.val := by
+  cases h : W.sumSmoothingComponentEquiv V c.val <;>
     simp [erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, h]
 
 private theorem erasureEdgeSumEquiv_apply_eq_iff (c : (W.sum V).ErasedEdge)
     (d : W.ErasedEdge ⊕ V.ErasedEdge) :
     W.erasureEdgeSumEquiv V c = d ↔
-      W.smoothingComponentSumEquiv V c.val = Sum.map Subtype.val Subtype.val d := by
+      W.sumSmoothingComponentEquiv V c.val = Sum.map Subtype.val Subtype.val d := by
   rw [← W.erasureEdgeSumEquiv_apply_val V c,
     (Sum.map_injective.mpr ⟨Subtype.val_injective, Subtype.val_injective⟩).eq_iff]
 
@@ -749,11 +749,11 @@ private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle �
   let cyclic : {c : (W.sum V).SmoothingComponent // ¬(W.sum V).HasSmoothingEndpoint c false} ≃
       {c : W.SmoothingComponent // ¬W.HasSmoothingEndpoint c false} ⊕
       {c : V.SmoothingComponent // ¬V.HasSmoothingEndpoint c false} :=
-    ((W.smoothingComponentSumEquiv V).subtypeEquiv
+    ((W.sumSmoothingComponentEquiv V).subtypeEquiv
       (q := Sum.elim (fun d ↦ ¬W.HasSmoothingEndpoint d false)
         (fun d ↦ ¬V.HasSmoothingEndpoint d false)) (fun c ↦ by
       rw [hasSmoothingEndpoint_sum_iff]
-      cases W.smoothingComponentSumEquiv V c <;> rfl)).trans Equiv.subtypeSum
+      cases W.sumSmoothingComponentEquiv V c <;> rfl)).trans Equiv.subtypeSum
   exact (Equiv.sumCongr original cyclic).trans (Equiv.sumSumSumComm _ _ _ _)
 
 private theorem erasureCircleSumEquiv_apply_original_inl
@@ -768,14 +768,14 @@ private theorem erasureCircleSumEquiv_apply_original_inr
 
 private theorem erasureCircleSumEquiv_apply_smoothed_inl
     (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
-    {d : W.SmoothingComponent} (h : W.smoothingComponentSumEquiv V c.val = Sum.inl d) :
+    {d : W.SmoothingComponent} (h : W.sumSmoothingComponentEquiv V c.val = Sum.inl d) :
     W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inl (Sum.inr ⟨d, by
       simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inl] using c.property⟩) := by
   simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
 
 private theorem erasureCircleSumEquiv_apply_smoothed_inr
     (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
-    {d : V.SmoothingComponent} (h : W.smoothingComponentSumEquiv V c.val = Sum.inr d) :
+    {d : V.SmoothingComponent} (h : W.sumSmoothingComponentEquiv V c.val = Sum.inr d) :
     W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inr (Sum.inr ⟨d, by
       simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inr] using c.property⟩) := by
   simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
@@ -791,7 +791,7 @@ private theorem erasureEdgeSumEquiv_apply_slot_inl (x : W.Vertex)
     Subtype.ext (congrArg Prod.fst hs)
   rw [erasureEdgeSumEquiv_apply_eq_iff]
   rw [Sum.map_inl, erasureEnds_apply_edge, erasureEnds_apply_edge, hslot]
-  exact W.smoothingComponentSumEquiv_smoothingComponent_inl V (W.retainedSlotEdge v i)
+  exact W.sumSmoothingComponentEquiv_smoothingComponent_inl V (W.retainedSlotEdge v i)
 
 private theorem erasureEdgeSumEquiv_apply_slot_inr (x : V.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inr x)) (i : Fin 3) :
@@ -804,7 +804,7 @@ private theorem erasureEdgeSumEquiv_apply_slot_inr (x : V.Vertex)
     Subtype.ext (congrArg Prod.fst hs)
   rw [erasureEdgeSumEquiv_apply_eq_iff]
   rw [Sum.map_inr, erasureEnds_apply_edge, erasureEnds_apply_edge, hslot]
-  exact W.smoothingComponentSumEquiv_smoothingComponent_inr V (V.retainedSlotEdge v i)
+  exact W.sumSmoothingComponentEquiv_smoothingComponent_inr V (V.retainedSlotEdge v i)
 
 private theorem erasureSum_map_ends (x : (W.sum V).ErasedVertex × Fin 3) :
     (W.eraseZeroLabels.sum V.eraseZeroLabels).ends (W.erasureVertexSumEquiv V x.1, x.2) =
@@ -844,7 +844,7 @@ def eraseZeroLabelsSumIso : (W.sum V).eraseZeroLabels.Iso (W.eraseZeroLabels.sum
       rw [V.eraseZeroLabels_circleLabel_inl, (W.sum V).eraseZeroLabels_circleLabel_inl,
         W.sum_circleLabel, Sum.elim_inr]
     · have h := W.smoothingLabel_sum V c.val
-      rcases hc : W.smoothingComponentSumEquiv V c.val with d | d
+      rcases hc : W.sumSmoothingComponentEquiv V c.val with d | d
       · rw [W.erasureCircleSumEquiv_apply_smoothed_inl V c hc]
         rw [sum_circleLabel, Sum.elim_inl, eraseZeroLabels_circleLabel_inr]
         exact (h.trans (congrArg (Sum.elim W.smoothingLabel V.smoothingLabel) hc)).symm
@@ -866,7 +866,7 @@ theorem eraseZeroLabelsSumIso_vertex_inr (x : V.Vertex)
 
 theorem eraseZeroLabelsSumIso_edge (c : (W.sum V).ErasedEdge) :
     Sum.map Subtype.val Subtype.val ((W.eraseZeroLabelsSumIso V).edge c) =
-      W.smoothingComponentSumEquiv V c.val :=
+      W.sumSmoothingComponentEquiv V c.val :=
   W.erasureEdgeSumEquiv_apply_val V c
 
 -- Use the circle equations for explicit rewriting so generic inverse cancellation can simplify
@@ -889,7 +889,7 @@ theorem eraseZeroLabelsSumIso_circle_original_inr
 theorem eraseZeroLabelsSumIso_circle_smoothed_inl
     (c : {c : W.SmoothingComponent // ¬ W.HasSmoothingEndpoint c false}) :
     (W.eraseZeroLabelsSumIso V).circle
-        (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inl c.val), by
+        (Sum.inr ⟨(W.sumSmoothingComponentEquiv V).symm (Sum.inl c.val), by
           simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inl]
             using c.property⟩) = Sum.inl (Sum.inr c) :=
   W.erasureCircleSumEquiv_apply_smoothed_inl V _ (Equiv.apply_symm_apply _ _)
@@ -898,7 +898,7 @@ theorem eraseZeroLabelsSumIso_circle_smoothed_inl
 theorem eraseZeroLabelsSumIso_circle_smoothed_inr
     (c : {c : V.SmoothingComponent // ¬ V.HasSmoothingEndpoint c false}) :
     (W.eraseZeroLabelsSumIso V).circle
-        (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inr c.val), by
+        (Sum.inr ⟨(W.sumSmoothingComponentEquiv V).symm (Sum.inr c.val), by
           simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inr]
             using c.property⟩) = Sum.inr (Sum.inr c) :=
   W.erasureCircleSumEquiv_apply_smoothed_inr V _ (Equiv.apply_symm_apply _ _)
