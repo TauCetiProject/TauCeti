@@ -52,7 +52,8 @@ theorem diracNonlinearFourierBoundary_indicator_Ioo (hq : IntegrableOn q (Icc s 
       exp (2 * I * (s * x)) *
         (diracScatteringB (fun u ↦ q (s + u)) (t - s) x /
           diracScatteringA (fun u ↦ q (s + u)) (t - s) x) := by
-  rw [diracNonlinearFourierBoundary_eq_of_integrable (integrable_indicator_Ioo hq).integrableOn x,
+  rw [diracNonlinearFourierBoundary_eq_of_integrable
+    ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn x,
     diracScatteringRhoLimit_indicator_Ioo hq hs hst (by simp)]
 
 /-- **The boundary function of a cut-off potential, from the endpoints.** If `q` is integrable

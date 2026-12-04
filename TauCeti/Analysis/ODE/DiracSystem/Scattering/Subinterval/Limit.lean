@@ -18,8 +18,7 @@ half-plane the infinite-time reflection ratio `ρ_q(z)` is the finite-time ratio
 the transmission coefficient is `a(T, z)`
 (`TauCeti.diracScatteringALimit_eq_diracScatteringA_of_ae_eq_zero`).
 
-For the cut-off potential `q 1_{(s, t)}`, which is integrable when `q` is integrable on `[s, t]`
-(`TauCeti.integrable_indicator_Ioo`), and `0 ≤ s ≤ t`, this file deduces the scattering data of
+For the cut-off potential `q 1_{(s, t)}`, `0 ≤ s ≤ t`, this file deduces the scattering data of
 the subinterval: the transmission coefficient is `a_{s→t}` and the non-linear Fourier transform is
 `ρ_{q 1_{(s, t)}}(z) = e^{2isz} b_{s→t}(z) / a_{s→t}(z)`, where `a_{s→t}`, `b_{s→t}` are the
 scattering functions of the translated potential `q(s + ·)` at time `t - s`
@@ -39,11 +38,6 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s t : ℝ} {z : ℂ}
 
-/-- The cut-off potential `q 1_{(s, t)}` is integrable if `q` is integrable on `[s, t]`. -/
-theorem integrable_indicator_Ioo (hq : IntegrableOn q (Icc s t)) :
-    Integrable ((Ioo s t).indicator q) :=
-  (hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo
-
 /-- The cut-off potential `q 1_{(s, t)}` vanishes after time `t`. -/
 private theorem indicator_Ioo_ae_eq_zero :
     ∀ᵐ u ∂volume.restrict (Ioi t), (Ioo s t).indicator q u = 0 := by
@@ -58,7 +52,8 @@ theorem diracScatteringALimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (hs 
     diracScatteringALimit ((Ioo s t).indicator q) z =
       diracScatteringA (fun u ↦ q (s + u)) (t - s) z := by
   rw [diracScatteringALimit_eq_diracScatteringA_of_ae_eq_zero
-    (integrable_indicator_Ioo hq).integrableOn (hs.trans hst) hz indicator_Ioo_ae_eq_zero]
+    ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
+    (hs.trans hst) hz indicator_Ioo_ae_eq_zero]
   exact (diracScatteringA_and_B_indicator_Ioo hq hs hst z).1
 
 /-- **The non-linear Fourier transform of a cut-off potential.** For `0 ≤ s ≤ t` and `Im z ≥ 0`,
@@ -71,7 +66,8 @@ theorem diracScatteringRhoLimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (h
         (diracScatteringB (fun u ↦ q (s + u)) (t - s) z /
           diracScatteringA (fun u ↦ q (s + u)) (t - s) z) := by
   rw [diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
-    (integrable_indicator_Ioo hq).integrableOn (hs.trans hst) hz indicator_Ioo_ae_eq_zero,
+    ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
+    (hs.trans hst) hz indicator_Ioo_ae_eq_zero,
     diracScatteringRho_def, diracScatteringB_div_A_indicator_Ioo hq hs hst z]
 
 end TauCeti
