@@ -55,6 +55,16 @@ theorem unitBallVolume_ne_zero (k : ℕ) : unitBallVolume k ≠ 0 :=
 theorem unitBallVolume_ne_top (k : ℕ) : unitBallVolume k ≠ ∞ :=
   measure_ball_lt_top.ne
 
+/-- `ω_0 = 1`: the unit ball of the zero-dimensional space `ℝ ^ 0` is the whole space, a point of
+volume `1`. -/
+@[simp]
+theorem unitBallVolume_zero : unitBallVolume 0 = 1 := by
+  let b := EuclideanSpace.basisFun (Fin 0) ℝ
+  have hb : (parallelepiped b).Nonempty :=
+    ⟨_, (mem_parallelepiped_iff _ _).2 ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩⟩
+  rw [unitBallVolume_def, (nonempty_ball.2 one_pos).eq_univ, ← hb.eq_univ,
+    b.volume_parallelepiped]
+
 /-- The volume `ω_k ρ ^ k` of a ball of radius `ρ > 0` in `ℝ ^ k` is nonzero. -/
 theorem unitBallVolume_mul_ofReal_pow_ne_zero (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
     unitBallVolume k * ENNReal.ofReal ρ ^ k ≠ 0 :=
@@ -90,11 +100,6 @@ theorem volume_ball_eq_unitBallVolume_mul (x : E) {r : ℝ} (hr : 0 < r) :
     ENNReal.ofReal_pow hr.le, mul_comm]
 
 end InnerProductSpace
-
-/-- `ω_0 = 1`: the unit ball of the zero space `ℝ ^ 0` is a point, of volume one. -/
-@[simp]
-theorem unitBallVolume_zero : unitBallVolume 0 = 1 :=
-  volume_eq_one_of_subsingleton (nonempty_ball.2 one_pos)
 
 /-- `ω_1 = 2`: the unit ball of `ℝ` is an interval of length `2`. -/
 @[simp]

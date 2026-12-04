@@ -42,8 +42,8 @@ isometries on both sides keeps the Hölder constant of its derivative.
 * `AffineIsometryEquiv.norm_fderiv_le`: the derivative of an affine isometry equivalence has norm
   at most one.
 * `AffineIsometryEquiv.image_frontier`: an affine isometry equivalence maps frontiers to frontiers.
-* `AffineIsometryEquiv.image_add_closedBall_zero`: an affine isometry equivalence of normed
-  spaces maps outer parallel sets to outer parallel sets of the same radius.
+* `AffineIsometryEquiv.image_add_closedBall_zero`: an affine isometry equivalence between normed
+  spaces maps outer parallel sets `s + closedBall 0 r` to outer parallel sets.
 * `AffineIsometryEquiv.norm_iteratedFDeriv_comp_left`,
   `AffineIsometryEquiv.norm_iteratedFDeriv_comp_right`: composition with an affine isometry
   equivalence preserves the norms of iterated derivatives.
@@ -106,24 +106,24 @@ theorem image_frontier {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [Seminorm
     (s : Set P) : e '' frontier s = frontier (e '' s) :=
   e.toHomeomorph.image_frontier s
 
+open Set Metric in
 open scoped Pointwise in
-/-- An affine isometry equivalence between normed spaces maps the outer parallel set
-`s + closedBall 0 r` onto the outer parallel set of the same radius of the image of `s`. -/
+/-- An affine isometry equivalence between normed spaces carries the outer parallel set
+`s + closedBall 0 r` onto the outer parallel set `e '' s + closedBall 0 r` of the image. -/
+@[simp]
 theorem image_add_closedBall_zero {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
     [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
-    (s : Set V) (r : ℝ) :
-    e '' (s + Metric.closedBall (0 : V) r) = e '' s + Metric.closedBall (0 : V₂) r := by
-  have hadd (k b : V) : e (k + b) = e k + e.linearIsometryEquiv b := by
-    simpa only [vadd_eq_add, add_comm] using e.map_vadd k b
-  ext y
+    (s : Set V) (r : ℝ) : e '' (s + closedBall 0 r) = e '' s + closedBall 0 r := by
+  ext x
+  simp only [mem_image, mem_add, mem_closedBall_zero_iff]
   constructor
   · rintro ⟨_, ⟨k, hk, b, hb, rfl⟩, rfl⟩
-    refine ⟨e k, ⟨k, hk, rfl⟩, e.linearIsometryEquiv b, ?_, (hadd k b).symm⟩
-    simpa only [Metric.mem_closedBall, dist_zero_right, LinearIsometryEquiv.norm_map] using hb
+    refine ⟨e k, ⟨k, hk, rfl⟩, e (k + b) - e k, ?_, add_sub_cancel _ _⟩
+    rwa [← dist_eq_norm, e.dist_map, dist_eq_norm, add_sub_cancel_left]
   · rintro ⟨_, ⟨k, hk, rfl⟩, b, hb, rfl⟩
-    refine ⟨k + e.linearIsometryEquiv.symm b, ⟨k, hk, _, ?_, rfl⟩, ?_⟩
-    · simpa only [Metric.mem_closedBall, dist_zero_right, LinearIsometryEquiv.norm_map] using hb
-    · rw [hadd, LinearIsometryEquiv.apply_symm_apply]
+    refine ⟨e.symm (e k + b), ⟨k, hk, e.symm (e k + b) - k, ?_, add_sub_cancel _ _⟩,
+      e.apply_symm_apply _⟩
+    rwa [← dist_eq_norm, ← e.dist_map, e.apply_symm_apply, dist_eq_norm, add_sub_cancel_left]
 
 section IteratedFDeriv
 

@@ -7,181 +7,274 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Parallel
-import TauCeti.Analysis.Normed.Affine.Isometry.Basic
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Intrinsic volumes
+# The Steiner polynomial and the intrinsic volumes
 
-For a set `K` in `ℝ^d = EuclideanSpace ℝ (Fin d)`, the *Steiner polynomial*
-`TauCeti.steinerPolynomial K` is the polynomial of degree at most `d` interpolating the parallel
-volumes `ε ↦ V_d(K + ε B^d)` at the nodes `ε = 0, 1, …, d`. The *intrinsic volume*
-`TauCeti.intrinsicVolume j K = V_j(K)` is its coefficient of `ε^{d-j}` divided by the volume
-`κ_{d-j}` of the unit ball of `ℝ^{d-j}`, and `0` for `j > d`. For a convex body the Steiner
-formula (Schneider and Weil, (14.5)–(14.6), p. 600) says that the parallel volume is this
-polynomial for every `ε ≥ 0`, so `V_j(K)` is the classical Steiner coefficient; on the empty set
-every `V_j` is `0`.
+Let `E` be a real inner product space of finite dimension `d`. For a set `K ⊆ E`, the
+**Steiner polynomial** `TauCeti.steinerPolynomial K` is the polynomial of degree at most `d`
+interpolating the volume of the outer parallel sets `ε ↦ vol (K + closedBall 0 ε)` at the
+`d + 1` nodes `ε = 0, 1, …, d`. The **intrinsic volume** `V_j(K) = TauCeti.intrinsicVolume j K`
+is the coefficient of `ε ^ (d - j)` in it, divided by the volume `ω_(d - j)` of the unit ball of
+`ℝ ^ (d - j)`, and is `0` for `j > d`. Both are defined for every set, so that the intersection
+of two convex bodies, which may be empty, needs no case split. They are the classical Steiner
+polynomial and intrinsic volumes only for convex bodies, and only through Steiner's formula, which
+is not proved here. For other sets their values are a convention of the interpolation: they depend
+on the choice of the nodes `0, 1, …, d`, `volume.real` counts a parallel set of infinite volume as
+`0`, and they are not the additive extension of the intrinsic volumes to polyconvex sets.
 
-The volume, the motion invariance and the additivity of the intrinsic volumes hold for this
-definition without the Steiner formula: each is a property of the interpolation data.
+Steiner's formula states that for a convex body `K` the parallel volume is a polynomial in
+`ε ≥ 0` of degree at most `d`; it is then the Steiner polynomial, and the expansion
+`TauCeti.eval_steinerPolynomial` becomes the classical form
+`vol (K + closedBall 0 ε) = ∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`. The interpolation form of the
+definition makes the following properties direct consequences of the corresponding properties of
+volume, without Steiner's formula:
 
-## Main results
-
-* `TauCeti.intrinsicVolume_top`: `V_d(K)` is the volume of `K`, for every set `K`.
-* `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: `V_j` is invariant under every affine
-  isometry, for every set.
-* `TauCeti.intrinsicVolume_ball`: `V_j(B^d) = (d choose j) κ_d / κ_{d-j}` (Schneider and Weil,
-  (14.8), p. 601).
+* `TauCeti.intrinsicVolume_top`: `V_d(K)` is the volume of `K`, for every set `K`;
+* `TauCeti.intrinsicVolume_empty`: every `V_j` vanishes on the empty set;
+* `TauCeti.steinerPolynomial_image_affineIsometryEquiv`,
+  `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
+  invariant under affine isometries, for every set;
+* `TauCeti.intrinsicVolume_ball`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
 * `TauCeti.IsConvexValuation`, `TauCeti.IsHausdorffContinuous`, `TauCeti.IsMotionInvariant`:
   additivity on convex bodies, continuity for the Hausdorff metric, and invariance under proper
-  rigid motions on convex bodies, of a functional on sets.
+  rigid motions;
 * `TauCeti.isConvexValuation_intrinsicVolume`, `TauCeti.isMotionInvariant_intrinsicVolume`:
-  every `V_j` is an additive, motion-invariant functional on convex bodies.
+  every intrinsic volume is an additive, motion-invariant functional on convex bodies;
+* `TauCeti.intrinsicVolume_union_add_inter`: every `V_j` is additive,
+  `V_j(K ∪ M) + V_j(K ∩ M) = V_j(K) + V_j(M)`, for compact `K` and `M` with convex union, since
+  taking outer parallel sets commutes with union and, for such pairs, with intersection
+  (`Convex.inter_add_closedBall_zero`).
+
+The characterization `TauCeti.steinerPolynomial_eq_of_eval_eq` identifies the Steiner polynomial
+with any polynomial of degree at most `d` that agrees with the parallel volume at the nodes; it is
+the step from the polynomiality of the parallel volume to Steiner's formula.
 
 ## References
 
-* R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Section 14.2.
-* M. Kiderlen, *Introduction to integral geometry and stereology*, in *Stochastic Geometry,
-  Spatial Statistics and Random Fields*, Lecture Notes in Math. 2068, Springer, 2013, Section 2.
-
-The definitions and the proofs are adapted from `MSSS/StochasticGeometry/IntegralGeometry.lean`
-of https://github.com/bjbraams/lean-MSSS (`steinerPolynomial`, `intrinsicVolume`,
-`intrinsicVolume_top`, `intrinsicVolume_ball`, `isConvexValuation_intrinsicVolume`,
-`isMotionInvariant_intrinsicVolume`).
+* R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, (14.5)–(14.6),
+  p. 600, for the Steiner formula and this normalization of the intrinsic volumes; (14.8),
+  p. 601, for the intrinsic volumes of the ball.
+* M. Kiderlen, *Introduction into integral geometry and stereology*, in E. Spodarev (ed.),
+  *Stochastic Geometry, Spatial Statistics and Random Fields*, Lecture Notes in Mathematics 2068,
+  Springer, 2013, (2.2), p. 23.
+* The interpolation definition and the volume, invariance and additivity statements were
+  previously formalized in the lean-MSSS project (`github.com/bjbraams/lean-MSSS`, file
+  `MSSS/StochasticGeometry/IntegralGeometry.lean`). The proofs of
+  `steinerPolynomial_closedBall` and `intrinsicVolume_ball` below are adapted from that file
+  (`intrinsicVolume_ball`), as are the valuation and motion-invariance corollaries.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Metric Set Polynomial
+open MeasureTheory Metric Module Polynomial Set
 open scoped Pointwise
 
 namespace TauCeti
 
 section IntrinsicVolume
 
-variable {d : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
-/-- The *Steiner polynomial* of a set `K` in `ℝ^d`: the polynomial of degree at most `d`
-interpolating the parallel volumes `ε ↦ V_d(K + ε B^d)` at the nodes `ε = 0, 1, …, d`. -/
-@[expose]
-def steinerPolynomial (K : Set (EuclideanSpace ℝ (Fin d))) : ℝ[X] :=
-  Lagrange.interpolate (Finset.range (d + 1)) (fun i : ℕ ↦ (i : ℝ))
-    (fun i ↦ volume.real (K + closedBall (0 : EuclideanSpace ℝ (Fin d)) i))
+/-- The **Steiner polynomial** of a set `K` in a real inner product space of dimension `d`: the
+polynomial of degree at most `d` interpolating the parallel volume
+`ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. Steiner's formula says that for a
+convex body the parallel volume is a polynomial of degree at most `d` in `ε ≥ 0`, which is then
+this polynomial (`TauCeti.steinerPolynomial_eq_of_eval_eq`); only then is this the classical
+Steiner polynomial. For other sets it is a convention of the interpolation, depending on the
+nodes, with `volume.real` counting a parallel set of infinite volume as `0`. -/
+def steinerPolynomial (K : Set E) : ℝ[X] :=
+  Lagrange.interpolate (Finset.range (finrank ℝ E + 1)) (fun i : ℕ ↦ (i : ℝ))
+    (fun i ↦ volume.real (K + closedBall (0 : E) i))
 
-/-- The *intrinsic volume* `V_j(K)` of a set `K` in `ℝ^d`: the coefficient of `ε^{d-j}` in the
-Steiner polynomial of `K` divided by the volume `κ_{d-j}` of the unit ball of `ℝ^{d-j}`, and `0`
-for `j > d`. For a convex body it is the coefficient of the Steiner formula. -/
-@[expose]
-def intrinsicVolume (j : ℕ) (K : Set (EuclideanSpace ℝ (Fin d))) : ℝ :=
-  if j ≤ d then (steinerPolynomial K).coeff (d - j) / (unitBallVolume (d - j)).toReal else 0
+theorem steinerPolynomial_def (K : Set E) :
+    steinerPolynomial K = Lagrange.interpolate (Finset.range (finrank ℝ E + 1))
+      (fun i : ℕ ↦ (i : ℝ)) (fun i ↦ volume.real (K + closedBall (0 : E) i)) :=
+  (rfl)
 
-theorem steinerPolynomial_def (K : Set (EuclideanSpace ℝ (Fin d))) :
-    steinerPolynomial K = Lagrange.interpolate (Finset.range (d + 1)) (fun i : ℕ ↦ (i : ℝ))
-      (fun i ↦ volume.real (K + closedBall (0 : EuclideanSpace ℝ (Fin d)) i)) :=
-  rfl
+/-- The **intrinsic volume** `V_j(K)` of a set `K` in a real inner product space of dimension `d`:
+for `j ≤ d`, the coefficient of `ε ^ (d - j)` in the Steiner polynomial of `K`, divided by the
+volume `ω_(d - j)` of the unit ball of `ℝ ^ (d - j)`; for `j > d`, zero. The top one `V_d` is the
+volume (`TauCeti.intrinsicVolume_top`), and the Steiner polynomial is
+`∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)` (`TauCeti.steinerPolynomial_eq_sum`). For a convex body
+this is the classical intrinsic volume once Steiner's formula, not proved here, is available; for
+other sets the value is a convention of the interpolation (it depends on the nodes `0, 1, …, d`),
+not the additive extension of the intrinsic volumes to polyconvex sets. -/
+def intrinsicVolume (j : ℕ) (K : Set E) : ℝ :=
+  if j ≤ finrank ℝ E then
+    (steinerPolynomial K).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal
+  else 0
 
-theorem intrinsicVolume_def (j : ℕ) (K : Set (EuclideanSpace ℝ (Fin d))) :
-    intrinsicVolume j K =
-      if j ≤ d then (steinerPolynomial K).coeff (d - j) / (unitBallVolume (d - j)).toReal
-      else 0 :=
-  rfl
+theorem intrinsicVolume_def (j : ℕ) (K : Set E) :
+    intrinsicVolume j K = if j ≤ finrank ℝ E then
+      (steinerPolynomial K).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal
+    else 0 :=
+  (rfl)
 
-theorem intrinsicVolume_of_le {j : ℕ} (hj : j ≤ d) (K : Set (EuclideanSpace ℝ (Fin d))) :
-    intrinsicVolume j K = (steinerPolynomial K).coeff (d - j) / (unitBallVolume (d - j)).toReal :=
-  ite_eq_left hj
+/-! ### The Steiner polynomial -/
 
-/-- The intrinsic volumes of index above the dimension vanish. -/
-theorem intrinsicVolume_of_lt {j : ℕ} (hj : d < j) (K : Set (EuclideanSpace ℝ (Fin d))) :
-    intrinsicVolume j K = 0 :=
-  ite_eq_right (not_le.mpr hj)
+/-- The interpolation nodes `0, 1, …, d` are distinct. -/
+private theorem injOn_natCast_range (d : ℕ) :
+    InjOn (fun i : ℕ ↦ (i : ℝ)) (Finset.range (d + 1) : Set ℕ) :=
+  Nat.cast_injective.injOn
 
-/-- At the node `i ≤ d` the Steiner polynomial takes the value `V_d(K + i B^d)`. -/
-theorem eval_natCast_steinerPolynomial (K : Set (EuclideanSpace ℝ (Fin d))) {i : ℕ}
-    (hi : i ≤ d) :
-    (steinerPolynomial K).eval (i : ℝ) =
-      volume.real (K + closedBall (0 : EuclideanSpace ℝ (Fin d)) i) :=
-  Lagrange.eval_interpolate_at_node _ Nat.cast_injective.injOn
-    (Finset.mem_range.mpr (Nat.lt_succ_of_le hi))
+/-- The Steiner polynomial has degree at most the dimension. -/
+theorem degree_steinerPolynomial_le (K : Set E) :
+    (steinerPolynomial K).degree ≤ finrank ℝ E := by
+  rw [steinerPolynomial_def]
+  simpa only [Finset.card_range, Nat.add_sub_cancel] using
+    Lagrange.degree_interpolate_le _ (injOn_natCast_range (finrank ℝ E))
 
-/-- The Steiner polynomial has degree at most `d`. -/
-theorem degree_steinerPolynomial_le (K : Set (EuclideanSpace ℝ (Fin d))) :
-    (steinerPolynomial K).degree ≤ d := by
-  have h := Lagrange.degree_interpolate_le (s := Finset.range (d + 1))
-    (v := fun i : ℕ ↦ (i : ℝ))
-    (fun i ↦ volume.real (K + closedBall (0 : EuclideanSpace ℝ (Fin d)) i))
-    Nat.cast_injective.injOn
-  rw [Finset.card_range, Nat.add_sub_cancel] at h
-  rwa [steinerPolynomial_def]
+/-- The Steiner polynomial has degree at most the dimension. -/
+theorem natDegree_steinerPolynomial_le (K : Set E) :
+    (steinerPolynomial K).natDegree ≤ finrank ℝ E :=
+  natDegree_le_iff_degree_le.2 (degree_steinerPolynomial_le K)
 
+/-- At each node `i ≤ d` the Steiner polynomial takes the value of the parallel volume. -/
+theorem eval_steinerPolynomial_natCast (K : Set E) {i : ℕ} (hi : i ≤ finrank ℝ E) :
+    (steinerPolynomial K).eval (i : ℝ) = volume.real (K + closedBall (0 : E) i) :=
+  Lagrange.eval_interpolate_at_node _ (injOn_natCast_range _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hi))
+
+/-- **Characterization of the Steiner polynomial.** A polynomial of degree at most the dimension
+`d` that agrees with the parallel volume `ε ↦ vol (K + closedBall 0 ε)` at `ε = 0, 1, …, d` is the
+Steiner polynomial of `K`. -/
+theorem steinerPolynomial_eq_of_eval_eq {K : Set E} {p : ℝ[X]} (hp : p.degree ≤ finrank ℝ E)
+    (hpK : ∀ i ≤ finrank ℝ E, p.eval (i : ℝ) = volume.real (K + closedBall (0 : E) i)) :
+    steinerPolynomial K = p :=
+  (Lagrange.eq_interpolate_of_eval_eq _ (injOn_natCast_range _)
+    (by rw [Finset.card_range]; exact hp.trans_lt (by exact_mod_cast Nat.lt_succ_self _))
+    fun i hi ↦ hpK i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).symm
+
+/-- The Steiner polynomial of the empty set is zero. -/
 @[simp]
-theorem steinerPolynomial_empty : steinerPolynomial (∅ : Set (EuclideanSpace ℝ (Fin d))) = 0 := by
+theorem steinerPolynomial_empty : steinerPolynomial (∅ : Set E) = 0 := by
   simp [steinerPolynomial_def]
 
-/-- Every intrinsic volume of the empty set is `0`. -/
+/-- The coefficient of `ε ^ (d - j)` in the Steiner polynomial is `ω_(d - j) V_j(K)`. -/
+theorem coeff_steinerPolynomial (K : Set E) {j : ℕ} (hj : j ≤ finrank ℝ E) :
+    (steinerPolynomial K).coeff (finrank ℝ E - j) =
+      (unitBallVolume (finrank ℝ E - j)).toReal * intrinsicVolume j K := by
+  rw [intrinsicVolume_def, ite_eq_left hj, mul_div_cancel₀]
+  exact ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero _, unitBallVolume_ne_top _⟩
+
+/-- The Steiner polynomial in terms of the intrinsic volumes:
+`∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)`. -/
+theorem steinerPolynomial_eq_sum (K : Set E) :
+    steinerPolynomial K = ∑ j ∈ Finset.range (finrank ℝ E + 1),
+      C ((unitBallVolume (finrank ℝ E - j)).toReal * intrinsicVolume j K) *
+        X ^ (finrank ℝ E - j) := by
+  conv_lhs => rw [(steinerPolynomial K).as_sum_range' (finrank ℝ E + 1)
+    (Nat.lt_succ_of_le (natDegree_steinerPolynomial_le K))]
+  rw [← Finset.sum_range_reflect]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ finrank ℝ E := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  rw [Nat.add_sub_cancel, ← coeff_steinerPolynomial K hj, C_mul_X_pow_eq_monomial]
+
+/-- The value of the Steiner polynomial at `ε` is
+`∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`, the right side of Steiner's formula. -/
+theorem eval_steinerPolynomial (K : Set E) (ε : ℝ) :
+    (steinerPolynomial K).eval ε = ∑ j ∈ Finset.range (finrank ℝ E + 1),
+      ε ^ (finrank ℝ E - j) * (unitBallVolume (finrank ℝ E - j)).toReal * intrinsicVolume j K := by
+  rw [steinerPolynomial_eq_sum, eval_finsetSum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [eval_mul, eval_C, eval_pow, eval_X]
+  ring
+
+/-! ### The intrinsic volumes -/
+
+/-- The intrinsic volumes of index above the dimension vanish. -/
+theorem intrinsicVolume_eq_zero_of_finrank_lt {j : ℕ} (hj : finrank ℝ E < j) (K : Set E) :
+    intrinsicVolume j K = 0 := by
+  simp [intrinsicVolume_def, hj.not_ge]
+
+/-- The intrinsic volumes of the empty set vanish. -/
 @[simp]
-theorem intrinsicVolume_empty (j : ℕ) :
-    intrinsicVolume j (∅ : Set (EuclideanSpace ℝ (Fin d))) = 0 := by
+theorem intrinsicVolume_empty (j : ℕ) : intrinsicVolume j (∅ : Set E) = 0 := by
   simp [intrinsicVolume_def]
 
-/-- `V_d(K)` is the volume of `K`, for every set `K`: the constant term of the Steiner polynomial
-is its value at the node `0`. -/
-theorem intrinsicVolume_top (K : Set (EuclideanSpace ℝ (Fin d))) :
-    intrinsicVolume d K = volume.real K := by
-  rw [intrinsicVolume_of_le le_rfl, Nat.sub_self, unitBallVolume_zero, ENNReal.toReal_one,
-    div_one, coeff_zero_eq_eval_zero, ← Nat.cast_zero,
-    eval_natCast_steinerPolynomial K (Nat.zero_le d)]
-  simp
+/-- The top intrinsic volume `V_d(K)` is the volume of `K`, for every set `K`. -/
+@[simp]
+theorem intrinsicVolume_top (K : Set E) : intrinsicVolume (finrank ℝ E) K = volume.real K := by
+  have h0 := eval_steinerPolynomial_natCast K (Nat.zero_le (finrank ℝ E))
+  simpa [intrinsicVolume_def, coeff_zero_eq_eval_zero] using h0
 
-/-- The Steiner polynomial is invariant under every affine isometry, for every set. -/
-theorem steinerPolynomial_image_affineIsometryEquiv
-    (f : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d))
-    (K : Set (EuclideanSpace ℝ (Fin d))) : steinerPolynomial (f '' K) = steinerPolynomial K := by
-  have hvol (r : ℝ) : volume.real (f '' K + closedBall 0 r) = volume.real (K + closedBall 0 r) := by
-    rw [← f.image_add_closedBall_zero, measureReal_def, measureReal_def,
-      Set.image_eq_preimage_of_inverse f.symm_apply_apply f.apply_symm_apply,
-      f.symm.measurePreserving.measure_preimage_emb f.symm.toHomeomorph.measurableEmbedding]
-  simp only [steinerPolynomial_def, hvol]
+/-- **Motion invariance of the Steiner polynomial.** The Steiner polynomial is invariant under
+affine isometries, for every set. -/
+@[simp]
+theorem steinerPolynomial_image_affineIsometryEquiv (f : E ≃ᵃⁱ[ℝ] E) (K : Set E) :
+    steinerPolynomial (f '' K) = steinerPolynomial K := by
+  simp only [steinerPolynomial_def, f.addHaar_real_image_add_closedBall_zero]
 
-/-- Every intrinsic volume is invariant under every affine isometry, for every set. -/
-theorem intrinsicVolume_image_affineIsometryEquiv
-    (f : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d)) (j : ℕ)
-    (K : Set (EuclideanSpace ℝ (Fin d))) : intrinsicVolume j (f '' K) = intrinsicVolume j K := by
-  simp only [intrinsicVolume_def, steinerPolynomial_image_affineIsometryEquiv]
+/-- **Motion invariance.** The intrinsic volumes are invariant under affine isometries, for every
+set. -/
+@[simp]
+theorem intrinsicVolume_image_affineIsometryEquiv (f : E ≃ᵃⁱ[ℝ] E) (j : ℕ) (K : Set E) :
+    intrinsicVolume j (f '' K) = intrinsicVolume j K := by
+  rw [intrinsicVolume_def, steinerPolynomial_image_affineIsometryEquiv, intrinsicVolume_def]
 
-/-- The Steiner polynomial of the closed unit ball is `κ_d (ε + 1)^d`. -/
+/-- **The Steiner polynomial is additive.** For compact `K` and `M` with convex union,
+`P_{K ∪ M} + P_{K ∩ M} = P_K + P_M`. -/
+theorem steinerPolynomial_union_add_inter {K M : Set E} (hK : IsCompact K) (hM : IsCompact M)
+    (hKM : Convex ℝ (K ∪ M)) :
+    steinerPolynomial (K ∪ M) + steinerPolynomial (K ∩ M) =
+      steinerPolynomial K + steinerPolynomial M := by
+  simp only [steinerPolynomial_def, ← map_add]
+  refine Lagrange.interpolate_eq_of_values_eq_on _ _ fun i _ ↦ ?_
+  have hKi := hK.add (isCompact_closedBall (0 : E) i)
+  have hMi := hM.add (isCompact_closedBall (0 : E) i)
+  simp only [Pi.add_apply]
+  rw [union_add, hKM.inter_add_closedBall_zero hK.isClosed hM.isClosed,
+    measureReal_union_add_inter hMi.isClosed.measurableSet hKi.measure_ne_top hMi.measure_ne_top]
+
+/-- **The intrinsic volumes are additive.** For compact `K` and `M` with convex union,
+`V_j(K ∪ M) + V_j(K ∩ M) = V_j(K) + V_j(M)`. In particular this holds when `K`, `M` and `K ∪ M`
+are convex bodies. -/
+theorem intrinsicVolume_union_add_inter {K M : Set E} (hK : IsCompact K) (hM : IsCompact M)
+    (hKM : Convex ℝ (K ∪ M)) (j : ℕ) :
+    intrinsicVolume j (K ∪ M) + intrinsicVolume j (K ∩ M) =
+      intrinsicVolume j K + intrinsicVolume j M := by
+  simp only [intrinsicVolume_def]
+  split_ifs
+  · rw [← add_div, ← add_div, ← coeff_add, ← coeff_add,
+      steinerPolynomial_union_add_inter hK hM hKM]
+  · simp
+
+/-- The Steiner polynomial of the closed unit ball is `ω_d (ε + 1)^d`, where
+`d = finrank ℝ E`. -/
 theorem steinerPolynomial_closedBall :
-    steinerPolynomial (closedBall (0 : EuclideanSpace ℝ (Fin d)) 1) =
-      C (unitBallVolume d).toReal * (X + 1) ^ d := by
-  have hnat : (C (unitBallVolume d).toReal * (X + 1) ^ d).natDegree ≤ d := by
-    refine (natDegree_C_mul_le _ _).trans ?_
-    simpa only [C_1] using (natDegree_pow_X_add_C (R := ℝ) d 1).le
-  have hdeg : (C (unitBallVolume d).toReal * (X + 1) ^ d).degree <
-      ((Finset.range (d + 1)).card : WithBot ℕ) := by
-    rw [Finset.card_range]
-    exact degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr (Nat.lt_succ_of_le hnat))
-  refine (Lagrange.eq_interpolate_of_eval_eq _ Nat.cast_injective.injOn hdeg
-    fun i _ ↦ ?_).symm
-  rw [closedBall_add_closedBall zero_le_one (Nat.cast_nonneg i), zero_add, measureReal_def,
-    volume_closedBall_eq_unitBallVolume_mul _ (by positivity), finrank_euclideanSpace_fin,
-    ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity)]
-  simp [add_comm]
+    steinerPolynomial (closedBall (0 : E) 1) =
+      C (unitBallVolume (finrank ℝ E)).toReal * (X + 1) ^ finrank ℝ E := by
+  apply steinerPolynomial_eq_of_eval_eq
+  · apply degree_le_natDegree.trans
+    exact_mod_cast (natDegree_C_mul_le _ _).trans
+      (by simpa only [C_1] using
+        (natDegree_pow_X_add_C (R := ℝ) (finrank ℝ E) 1).le)
+  · intro i _
+    rw [closedBall_add_closedBall zero_le_one (Nat.cast_nonneg i), zero_add,
+      measureReal_def, volume_closedBall_eq_unitBallVolume_mul _ (by positivity)]
+    simp [ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (by positivity : 0 ≤ (i : ℝ) + 1), add_comm]
 
-/-- The intrinsic volumes of the closed unit ball: `V_j(B^d) = (d choose j) κ_d / κ_{d-j}`. For
-`j > d` both sides are `0`. -/
+/-- The intrinsic volumes of the closed unit ball: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`,
+where `d = finrank ℝ E`. For `j > d` both sides are `0`. -/
 theorem intrinsicVolume_ball (j : ℕ) :
-    intrinsicVolume j (closedBall (0 : EuclideanSpace ℝ (Fin d)) 1) =
-      d.choose j * (unitBallVolume d).toReal / (unitBallVolume (d - j)).toReal := by
-  rcases le_or_gt j d with hj | hj
-  · rw [intrinsicVolume_of_le hj, steinerPolynomial_closedBall, coeff_C_mul,
+    intrinsicVolume j (closedBall (0 : E) 1) =
+      (finrank ℝ E).choose j * (unitBallVolume (finrank ℝ E)).toReal /
+        (unitBallVolume (finrank ℝ E - j)).toReal := by
+  rcases le_or_gt j (finrank ℝ E) with hj | hj
+  · rw [intrinsicVolume_def, ite_eq_left hj, steinerPolynomial_closedBall, coeff_C_mul,
       coeff_X_add_one_pow, Nat.choose_symm hj, mul_comm]
-  · rw [intrinsicVolume_of_lt hj, Nat.choose_eq_zero_of_lt hj, Nat.cast_zero, zero_mul,
-      zero_div]
+  · rw [intrinsicVolume_eq_zero_of_finrank_lt hj, Nat.choose_eq_zero_of_lt hj, Nat.cast_zero,
+      zero_mul, zero_div]
 
 end IntrinsicVolume
 
@@ -224,30 +317,18 @@ theorem isMotionInvariant_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] {φ
       ∀ K, IsCompact K → Convex ℝ K → φ (f '' K) = φ K :=
   Iff.rfl
 
-variable {d : ℕ}
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
-/-- Every intrinsic volume is additive on convex bodies: for compact `K` and `M` with convex
-union, the parallel sets of `K ∪ M` and `K ∩ M` are the union and the intersection of those of
-`K` and `M`, so the parallel volumes, and with them the Steiner polynomials, are additive. -/
+/-- Every intrinsic volume is additive on convex bodies. -/
 theorem isConvexValuation_intrinsicVolume (j : ℕ) :
-    IsConvexValuation (intrinsicVolume (d := d) j) := by
+    IsConvexValuation (intrinsicVolume (E := E) j) := by
   intro K M hK _ hM _ hKM
-  have hpol : steinerPolynomial (K ∪ M) + steinerPolynomial (K ∩ M) =
-      steinerPolynomial K + steinerPolynomial M := by
-    simp only [steinerPolynomial_def, ← map_add]
-    congr 1
-    funext i
-    have hKb := hK.add (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin d)) (i : ℝ))
-    have hMb := hM.add (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin d)) (i : ℝ))
-    simp only [Pi.add_apply, union_add, hKM.inter_add_closedBall_of_union hK.isClosed hM.isClosed]
-    exact measureReal_union_add_inter hMb.measurableSet hKb.measure_ne_top hMb.measure_ne_top
-  by_cases hj : j ≤ d
-  · simp only [intrinsicVolume_of_le hj, ← add_div, ← coeff_add, hpol]
-  · simp only [intrinsicVolume_of_lt (not_le.mp hj), add_zero]
+  exact intrinsicVolume_union_add_inter hK hM hKM j
 
 /-- Every intrinsic volume is invariant under proper rigid motions on convex bodies. -/
 theorem isMotionInvariant_intrinsicVolume (j : ℕ) :
-    IsMotionInvariant (intrinsicVolume (d := d) j) :=
+    IsMotionInvariant (intrinsicVolume (E := E) j) :=
   fun f _ K _ _ ↦ intrinsicVolume_image_affineIsometryEquiv f j K
 
 end Valuation
