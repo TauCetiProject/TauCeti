@@ -98,13 +98,7 @@ theorem zero_mem_symmetricGAP (v : ι → G) (N : ι → ℕ) : 0 ∈ symmetricG
 /-- The symmetric progression with all dimensions zero is `{0}`. -/
 @[simp]
 theorem symmetricGAP_zero (v : ι → G) : symmetricGAP v 0 = {0} := by
-  ext x
-  simp only [mem_symmetricGAP, Pi.zero_apply, Nat.cast_zero, abs_nonpos_iff, mem_singleton]
-  constructor
-  · rintro ⟨n, hn, rfl⟩
-    simp [hn]
-  · rintro rfl
-    exact ⟨0, fun i ↦ rfl, by simp⟩
+  simp [symmetricGAP]
 
 /-- A symmetric progression contains every multiple `k • vᵢ` of a generator with `|k| ≤ Nᵢ`. -/
 theorem zsmul_mem_symmetricGAP (v : ι → G) {N : ι → ℕ} {i : ι} {k : ℤ} (hk : |k| ≤ N i) :
