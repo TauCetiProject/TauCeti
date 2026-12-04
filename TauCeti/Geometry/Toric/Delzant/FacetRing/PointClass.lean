@@ -167,10 +167,9 @@ theorem mk_activeMonomial_edgeEnd (v : (facetPolyhedron i u c).extremePoints ℝ
         (Finite.coe_toFinset _)).prod_mem_stanleyReisnerIdeal
   -- So `π (D j m) - π (D j' m) = 0`, by the values `φ (u j) = 1` and `φ (u j') = -1`.
   rw [Finset.sum_eq_add_of_mem (j : ι) j' (Finset.mem_univ _) (Finset.mem_univ _)
-    (fun h ↦ hj'v (h ▸ j.property)) fun l _ hl ↦ hterm l hl.1 hl.2, hφ, hφ,
-    hv.basis_repr_self j, Finsupp.single_eq_same,
-    hΔ.basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd hi hj'w hj'v, Int.cast_one, one_smul,
-    Int.cast_neg, Int.cast_one, neg_one_smul, add_neg_eq_zero, Ideal.Quotient.mkₐ_eq_mk] at hrel
+    (fun h ↦ hj'v (h ▸ j.property)) fun l _ hl ↦ hterm l hl.1 hl.2] at hrel
+  simp [hφ, hv.basis_repr_self, hΔ.basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd hi hj'w hj'v,
+    add_neg_eq_zero] at hrel
   exact hrel.symm
 
 /-- **The point class of a Delzant polytope.** The monomials `∏_{j ∈ A(v)} D j` of the facets

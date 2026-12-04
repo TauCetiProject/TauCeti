@@ -174,6 +174,12 @@ private theorem facetFace_eq_segment_of_isMaxOn {x w : StrongDual ℝ V}
 
 end IsSmoothVertex
 
+/-- An extreme point of `A` on the segment between two extreme points of `A` is one of its ends. -/
+private theorem eq_or_eq_of_mem_segment {A : Set (StrongDual ℝ V)} {a b w : A.extremePoints ℝ}
+    (h : (w : StrongDual ℝ V) ∈ segment ℝ (a : StrongDual ℝ V) b) : w = a ∨ w = b :=
+  ((mem_extremePoints_iff_forall_segment.1 w.property).2 _ (extremePoints_subset a.property) _
+    (extremePoints_subset b.property) h).imp (fun h ↦ Subtype.ext h.symm) fun h ↦ Subtype.ext h.symm
+
 /-! ### The edges at a vertex of a Delzant polytope -/
 
 namespace IsDelzant
@@ -317,10 +323,7 @@ theorem eq_edgeEnd_iff {w : (facetPolyhedron i u c).extremePoints ℝ} :
     rw [← hΔ.facetFace_diff_singleton_eq_segment hi]
     exact mem_facetFace.2 ⟨extremePoints_subset w.property, fun l hl ↦
       mem_activeSet_facetPairing.1 (hsub hl)⟩
-  rcases (mem_extremePoints_iff_forall_segment.1 w.property).2 _ (extremePoints_subset v.property)
-    _ (extremePoints_subset (hΔ.edgeEnd hi v j).property) hwF with h | h
-  · exact absurd (Subtype.ext h.symm) hne
-  · exact Subtype.ext h.symm
+  exact (eq_or_eq_of_mem_segment hwF).resolve_left hne
 
 /-- **The facets meeting an edge.** A point of the edge leaving the vertex `v` off the facet `j`
 lies only on facets through one of the two ends of the edge. -/
@@ -507,10 +510,7 @@ theorem edgeGraph_adj_iff {v w : (facetPolyhedron i u c).extremePoints ℝ} :
     rw [← hF]
     exact facetFace_antitone hsub <| (Set.ext_iff.1 (hΔ.facetFace_diff_singleton_eq_segment hi
       (v := v) (j := ⟨j, hjv⟩)) _).2 (right_mem_segment ℝ _ _)
-  rcases (mem_extremePoints_iff_forall_segment.1 (hΔ.edgeEnd hi v ⟨j, hjv⟩).property).2 _
-    (extremePoints_subset v.property) _ (extremePoints_subset w.property) hmem with h | h
-  · exact absurd (Subtype.ext h.symm) (hΔ.edgeEnd_ne hi)
-  · exact Subtype.ext h.symm
+  exact (eq_or_eq_of_mem_segment hmem).resolve_left (hΔ.edgeEnd_ne hi)
 
 /-- In the edge graph of a Delzant polytope, the neighbours of a vertex `v` are the endpoints of the
 edges at `v`. -/
