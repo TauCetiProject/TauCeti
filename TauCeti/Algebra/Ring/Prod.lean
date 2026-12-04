@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Invertible
 public import Mathlib.Algebra.Ring.Prod
@@ -20,7 +21,8 @@ The projections `RingHom.fst` and `RingHom.snd`, viewed as non-unital ring homom
 `RingHom.toNonUnitalRingHom_snd`).
 
 A ring endomorphism of `R × R` acting as the swap `(a, b) ↦ (b, a)` is an involution
-(`RingHomInvPair.of_forall_eq_swap`).
+(`RingHomInvPair.of_forall_eq_swap`) fixing the image of the scalars
+(`RingHom.map_algebraMap_of_forall_eq_swap`).
 -/
 
 public section
@@ -62,3 +64,10 @@ end RingHom
 theorem RingHomInvPair.of_forall_eq_swap {R : Type*} [Semiring R] {σ : R × R →+* R × R}
     (hσ : ∀ x, σ x = x.swap) : RingHomInvPair σ σ :=
   ⟨RingHom.ext fun x ↦ by simp [hσ], RingHom.ext fun x ↦ by simp [hσ]⟩
+
+/-- A ring endomorphism of `A × A` acting as the swap `(a, b) ↦ (b, a)` fixes the image
+`(algebraMap R A r, algebraMap R A r)` of the scalars. -/
+theorem RingHom.map_algebraMap_of_forall_eq_swap {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {σ : A × A →+* A × A} (hσ : ∀ x, σ x = x.swap) (r : R) :
+    σ (algebraMap R (A × A) r) = algebraMap R (A × A) r := by
+  simp [hσ]
