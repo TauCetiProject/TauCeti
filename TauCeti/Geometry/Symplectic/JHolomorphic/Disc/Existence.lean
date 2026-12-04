@@ -962,28 +962,6 @@ private theorem paramFixedPointMap_eq {P : Type u} [NormedAddCommGroup P] [Norme
       exact hGQ _ (mem_closedBall_zero_iff.2 (norm_discMap_le hξ hf z.property))
   rw [paramFixedPointMap, hk, fixedPointMap, gField]
 
-/-- A coefficient `Q p` depending `C^(n+2)` on `(p, x)` for `p` near `p₀` and `‖x‖ ≤ 4` agrees, for
-`p` near `p₀` and `‖x‖ ≤ 2`, with a Lipschitz coefficient `G (p, x)` of class `C^(n+2)` whose
-derivatives of every order are bounded: a cutoff of `Q`, with compact support. -/
-private theorem exists_lipschitzWith_contDiff_eq {P : Type u} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {Q : P → F → F →L[ℝ] F} {p₀ : P} {n : ℕ}
-    (hQs : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x)) :
-    ∃ r > 0, ∃ G : P × F → F →L[ℝ] F, ∃ L : ℝ≥0, LipschitzWith L G ∧
-      ContDiff ℝ (n + 2 : ℕ) G ∧ (∀ i ≤ n + 2, ∃ C, ∀ y, ‖iteratedFDeriv ℝ i G y‖ ≤ C) ∧
-      ∀ p ∈ closedBall p₀ r, ∀ x ∈ closedBall (0 : F) 2, G (p, x) = Q p x := by
-  obtain ⟨r, hr, hQr⟩ := Metric.eventually_nhds_iff_ball.1 hQs
-  have hQU : ContDiffOn ℝ ((n + 2 : ℕ) : ℕ∞) (uncurry Q) (ball p₀ r ×ˢ ball (0 : F) 4) :=
-    fun v hv ↦ by exact_mod_cast (hQr v.1 hv.1 v.2 (ball_subset_closedBall hv.2)).contDiffWithinAt
-  obtain ⟨G, hG, hGc, -, -, hGQ⟩ := hQU.exists_contDiff_eventuallyEq_on_isCompact
-    ((isCompact_closedBall p₀ (r / 2)).prod (isCompact_closedBall (0 : F) 2))
-    (isOpen_ball.prod isOpen_ball)
-    (prod_mono (closedBall_subset_ball (by linarith)) (closedBall_subset_ball (by norm_num)))
-  have hG' : ContDiff ℝ (n + 2 : ℕ) G := by exact_mod_cast hG
-  obtain ⟨L, hGL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hGc hG' (by simp)
-  exact ⟨r / 2, by linarith, G, L, hGL, hG', fun i hi ↦
-    (hG'.continuous_iteratedFDeriv (by exact_mod_cast hi)).bounded_above_of_compact_support
-      (hGc.iteratedFDeriv i), fun p hp x hx ↦ (hGQ (p, x) ⟨hp, hx⟩).eq_of_nhds⟩
-
 /-- The sources within `radius F` of a source in the ball of radius `radius F` are small. -/
 private theorem small_of_mem_ball {f g : Source F} (hf : f ∈ closedBall (0 : Source F) (radius F))
     (hg : g ∈ ball f (radius F)) : 2 * ‖derivOp F‖ * ‖g‖ ≤ 1 := by
@@ -1010,7 +988,9 @@ private theorem contDiffAt_discSource {P : Type u} [NormedAddCommGroup P] [Norme
     (hQ : ∀ᶠ p in 𝓝 p₀, SmallCoeff F (Q p)) :
     ContDiffAt ℝ n (fun q : P × F ↦ discSource ℓ (Q q.1) q.2) (p₀, ξ₀) := by
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨r, hr, G, L, hGL, hG, hbdd, hGQ⟩ := exists_lipschitzWith_contDiff_eq hQs
+  obtain ⟨r, hr, G, L, hG, -, hGL, hbdd, hGQ⟩ :=
+    exists_lipschitzWith_contDiff_eq_prod (f := Q) (x₀ := (0 : F)) (n := n + 2) (by omega)
+      (by norm_num : (2 : ℝ) < 4) (hQs.mono fun p hp x hx ↦ by exact_mod_cast hp x hx)
   have hagree {p : P} (hp : p ∈ closedBall p₀ r) (hQp : SmallCoeff F (Q p)) {ξ : F}
       (hξ : ‖ξ‖ ≤ 1) {f : Source F} (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) :
       paramFixedPointMap ℓ hGL ((p, ξ), f) = fixedPointMap ℓ (Q p) ξ f :=

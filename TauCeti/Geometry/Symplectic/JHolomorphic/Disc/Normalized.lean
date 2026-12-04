@@ -252,17 +252,14 @@ theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
 
 /-! ### Linearity and the value operator -/
 
-omit [FiniteDimensional ℂ F] in
-private theorem hasCompactSupport_source (f : Source F) : HasCompactSupport ⇑f.val :=
-  HasCompactSupport.intro (isCompact_closedBall 0 1) fun z hz ↦
-    mem_supportedHolderSubmodule_iff.mp f.property z hz
-
 /-- The disc of a source is additive in the first jet and the source. -/
 theorem discMap_add (ξ ξ' : F) (f g : Source F) (w : ℂ) :
     discMap (ξ + ξ') ⇑(f + g).val w = discMap ξ ⇑f.val w + discMap ξ' ⇑g.val w := by
   have hT : cauchyTransform ⇑(f + g).val = cauchyTransform ⇑f.val + cauchyTransform ⇑g.val :=
-    cauchyTransform_add f.val.continuous (hasCompactSupport_source f) g.val.continuous
-      (hasCompactSupport_source g)
+    cauchyTransform_add f.val.continuous
+      (hasCompactSupport_of_mem_supportedHolderSubmodule (isCompact_closedBall 0 1) f.property)
+      g.val.continuous
+      (hasCompactSupport_of_mem_supportedHolderSubmodule (isCompact_closedBall 0 1) g.property)
   have hD : fderiv ℝ (cauchyTransform ⇑(f + g).val) 0 =
       fderiv ℝ (cauchyTransform ⇑f.val) 0 + fderiv ℝ (cauchyTransform ⇑g.val) 0 := by
     rw [hT]

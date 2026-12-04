@@ -40,6 +40,8 @@ parallel notion of Hölder continuity.
   on the closure by that norm.
 * `TauCeti.supportedHolderSubmodule`: the Hölder subspace supported in a prescribed set, which is
   closed (`TauCeti.isClosed_supportedHolderSubmodule`) and hence complete for a complete codomain.
+  Its elements have compact support when the set is compact
+  (`TauCeti.hasCompactSupport_of_mem_supportedHolderSubmodule`).
 * `TauCeti.HolderSpace.constL`, `TauCeti.HolderSpace.evalCLM`, and
   `TauCeti.HolderSpace.toBoundedContinuousFunctionCLM`: continuous linear maps for constants,
   evaluation, and inclusion, with operator-norm bounds.
@@ -951,6 +953,13 @@ theorem support_subset_of_mem_supportedHolderSubmodule {X Y : Type*} [MetricSpac
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} {s : Set X}
     {f : HolderSpace α X Y} (hf : f ∈ supportedHolderSubmodule α s) : Function.support f ⊆ s :=
   Function.support_subset_iff'.2 hf
+
+/-- A bounded Hölder function in the fixed-support submodule of a compact set has compact
+support. -/
+theorem hasCompactSupport_of_mem_supportedHolderSubmodule {X Y : Type*} [MetricSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} {s : Set X} (hs : IsCompact s)
+    {f : HolderSpace α X Y} (hf : f ∈ supportedHolderSubmodule α s) : HasCompactSupport f :=
+  HasCompactSupport.intro hs hf
 
 /-- The fixed-support Hölder subspace is closed, as an intersection of kernels of evaluations. -/
 theorem isClosed_supportedHolderSubmodule {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
