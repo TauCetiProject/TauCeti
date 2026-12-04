@@ -5,21 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.Hamming
-public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import Mathlib.Probability.Kernel.Composition.Prod
+public import TauCeti.Probability.Distributions.Gaussian.Location
+public import TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors
 public import TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold
-import TauCeti.Probability.Distributions.Gaussian.Isotropic
 
 /-!
 # The risk of vector soft thresholding
 
 In the Gaussian location experiment `Y ~ N(θ, σ² I)` on `EuclideanSpace ℝ ι`, coordinatewise soft
-thresholding at level `σ λ` has risk `E ‖η_{σλ}(Y) - θ‖² = σ² ∑ⱼ r(λ, θⱼ / σ)`, where
-`r = TauCeti.softThresholdRisk` is the one-coordinate risk. The one-coordinate bounds
+thresholding at level `σ λ`, for `σ ≥ 0`, has risk `E ‖η_{σλ}(Y) - θ‖² = σ² ∑ⱼ r(λ, θⱼ / σ)`, where
+`r = TauCeti.softThresholdRisk` is the one-coordinate risk. For `λ ≥ 0`, the one-coordinate bounds
 `r(λ, 0) ≤ e^{-λ²/2}` and `r(λ, μ) ≤ r(λ, 0) + min (μ², 1 + λ²)` then bound the risk over the
 vectors `Θ_s` with at most `s` nonzero coordinates (Johnstone, *Gaussian Estimation: Sequence and
-Wavelet Models*, §8.2–8.5).
+Wavelet Models*, §8.2–8.5). Here `p = Fintype.card ι` is the dimension.
 
 ## Main definitions
 
@@ -49,42 +47,6 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
-section LocationKernel
-
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-
-/-- The **Gaussian location experiment** `θ ↦ N(θ, σ² I)` on a finite-dimensional real inner
-product space: the law of `θ + σ Z` for a standard Gaussian `Z`. -/
-def gaussianLocationKernel (σ : ℝ) : Kernel E E :=
-  (Kernel.deterministic id measurable_id ×ₖ Kernel.const E (stdGaussian E)).map
-    (fun q ↦ q.1 + σ • q.2)
-
-variable {E}
-
-/-- The Gaussian location experiment at `θ` is the image of the standard Gaussian under
-`z ↦ θ + σ • z`. -/
-theorem gaussianLocationKernel_apply (σ : ℝ) (θ : E) :
-    gaussianLocationKernel E σ θ = (stdGaussian E).map (fun z ↦ θ + σ • z) := by
-  rw [gaussianLocationKernel, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply,
-    Kernel.deterministic_apply, Kernel.const_apply, Measure.dirac_prod,
-    Measure.map_map (by fun_prop) measurable_prodMk_left]
-  rfl
-
-instance (σ : ℝ) : IsMarkovKernel (gaussianLocationKernel E σ) := by
-  rw [gaussianLocationKernel]
-  exact Kernel.IsMarkovKernel.map _ (by fun_prop)
-
-/-- On `EuclideanSpace ℝ ι`, the Gaussian location experiment at `θ` is the multivariate Gaussian
-law with mean `θ` and covariance matrix `σ² I`. -/
-theorem gaussianLocationKernel_eq_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (σ : ℝ) (θ : EuclideanSpace ℝ ι) :
-    gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ = multivariateGaussian θ (σ ^ 2 • 1) := by
-  rw [gaussianLocationKernel_apply,
-    EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian]
-
-end LocationKernel
-
 variable {ι : Type*}
 
 /-- **Vector soft thresholding**: soft thresholding of each coordinate at level `l`. -/
@@ -94,18 +56,9 @@ def softThresholdVec (l : ℝ) (y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ 
 @[simp]
 theorem softThresholdVec_apply (l : ℝ) (y : EuclideanSpace ℝ ι) (j : ι) :
     softThresholdVec l y j = softThreshold l (y j) := by
-  rw [softThresholdVec]
+  simp only [softThresholdVec, PiLp.toLp_apply]
 
 variable [Fintype ι]
-
-variable (ι) in
-/-- The **`s`-sparse vectors** `Θ_s`: the vectors with at most `s` nonzero coordinates. -/
-def sparseVectors (s : ℕ) : Set (EuclideanSpace ℝ ι) :=
-  {θ | hammingNorm (WithLp.ofLp θ) ≤ s}
-
-theorem mem_sparseVectors {s : ℕ} {θ : EuclideanSpace ℝ ι} :
-    θ ∈ sparseVectors ι s ↔ hammingNorm (WithLp.ofLp θ) ≤ s :=
-  Iff.rfl
 
 /-- **The risk of vector soft thresholding**: for `σ ≥ 0`, thresholding `Y ~ N(θ, σ² I)` at level
 `σ l` has mean squared error `σ² ∑ⱼ r(l, θⱼ / σ)`, by the scaling of the one-coordinate risk. -/
@@ -168,10 +121,10 @@ private theorem sum_min_le_of_mem_sparseVectors {s : ℕ} {θ : EuclideanSpace �
         rw [Finset.sum_const, nsmul_eq_mul, hammingNorm]
     _ ≤ s * a := by
         gcongr
-        exact_mod_cast hθ
+        exact_mod_cast (mem_sparseVectors.mp hθ)
 
-/-- The risk of soft thresholding at level `σ l` over the `s`-sparse vectors in dimension `p` is
-at most `σ² (p e^{-l²/2} + s (1 + l²))`. -/
+/-- The risk of soft thresholding at level `σ l` over the `s`-sparse vectors in dimension
+`p = Fintype.card ι` is at most `σ² (p e^{-l²/2} + s (1 + l²))`. -/
 theorem integral_norm_softThresholdVec_sub_sq_le_of_mem_sparseVectors {σ l : ℝ} (hσ : 0 ≤ σ)
     (hl : 0 ≤ l) {s : ℕ} {θ : EuclideanSpace ℝ ι} (hθ : θ ∈ sparseVectors ι s) :
     ∫ y, ‖softThresholdVec (σ * l) y - θ‖ ^ 2
@@ -185,7 +138,8 @@ theorem integral_norm_softThresholdVec_sub_sq_le_of_mem_sparseVectors {σ l : �
   exact sum_min_le_of_mem_sparseVectors hθ (by positivity) σ
 
 /-- **Soft thresholding with known sparsity**: for `1 ≤ s ≤ p`, `σ ≥ 0` and `θ ∈ Θ_s`, the
-threshold `σ √(2 log (p / s))` has risk at most `2 σ² s (1 + log (p / s))`. -/
+threshold `σ √(2 log (p / s))` has risk at most `2 σ² s (1 + log (p / s))`, where
+`p = Fintype.card ι` is the dimension. -/
 theorem softThreshold_sparse_risk_le_mul_one_add_log {s : ℕ} (hs : 1 ≤ s)
     (hsp : s ≤ Fintype.card ι) {σ : ℝ} (hσ : 0 ≤ σ) {θ : EuclideanSpace ℝ ι}
     (hθ : θ ∈ sparseVectors ι s) :
@@ -207,7 +161,8 @@ theorem softThreshold_sparse_risk_le_mul_one_add_log {s : ℕ} (hs : 1 ≤ s)
 
 /-- **Soft thresholding with known sparsity** (Johnstone, (8.44)): for `1 ≤ s`, `2 s ≤ p`,
 `σ ≥ 0` and `θ ∈ Θ_s`, the threshold `σ √(2 log (p / s))` has risk at most
-`2 σ² s (1 + log (p / s))`, hence at most `(2 + 2 / log 2) σ² s log (p / s)`. -/
+`2 σ² s (1 + log (p / s))`, hence at most `(2 + 2 / log 2) σ² s log (p / s)`, where
+`p = Fintype.card ι` is the dimension. -/
 theorem softThreshold_sparse_risk_le {s : ℕ} (hs : 1 ≤ s) (hsp : 2 * s ≤ Fintype.card ι)
     {σ : ℝ} (hσ : 0 ≤ σ) {θ : EuclideanSpace ℝ ι} (hθ : θ ∈ sparseVectors ι s) :
     ∫ y, ‖softThresholdVec (σ * √(2 * Real.log (Fintype.card ι / s))) y - θ‖ ^ 2
@@ -227,8 +182,8 @@ theorem softThreshold_sparse_risk_le {s : ℕ} (hs : 1 ≤ s) (hsp : 2 * s ≤ F
   rw [show (2 + 2 / Real.log 2) * σ ^ 2 * s * L = 2 * σ ^ 2 * s * (L + L / Real.log 2) by ring]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
-/-- **Soft thresholding at the universal threshold**: for `σ ≥ 0` and `θ ∈ Θ_s` in dimension `p`,
-the threshold `σ √(2 log p)` has risk at most `σ² (1 + s (1 + 2 log p))`. -/
+/-- **Soft thresholding at the universal threshold**: for `σ ≥ 0` and `θ ∈ Θ_s` in dimension
+`p = Fintype.card ι`, the threshold `σ √(2 log p)` has risk at most `σ² (1 + s (1 + 2 log p))`. -/
 theorem softThreshold_universal_risk_le {σ : ℝ} (hσ : 0 ≤ σ) {s : ℕ}
     {θ : EuclideanSpace ℝ ι} (hθ : θ ∈ sparseVectors ι s) :
     ∫ y, ‖softThresholdVec (σ * √(2 * Real.log (Fintype.card ι))) y - θ‖ ^ 2
