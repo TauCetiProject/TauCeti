@@ -22,7 +22,7 @@ the vocabulary of such places for a general acting group `Γ`:
   `A.nonunits` of `A` for every `x ∈ A`;
 * the *inertia group* `A.inertiaGroup Γ`, the subgroup of Frobenius elements for `q = 1`.
 
-The calculus of Frobenius elements of the roadmap is proved: conjugation
+The calculus of Frobenius elements is proved: conjugation
 (`ValuationSubring.IsFrob.conj`), the product law and its converse
 (`ValuationSubring.IsFrob.mul`, `ValuationSubring.IsFrob.mul_iff`), and that two Frobenius
 elements for the same `q` differ by inertia
@@ -37,16 +37,11 @@ arbitrary (for instance profinite) group acting on `Ω`.
 
 ## Provenance
 
-The definitions and statements are those of the ShortGRH roadmap
-`IdelicReciprocityCountsAndCyclotomicClassGroups`, §1.1 items 2 and 3, following
-`New.decompGroup`, `New.inertiaGroup`, `New.IsFrob`, `New.IsFrob.conj`, `New.IsFrob.mul_iff`
-and `New.IsFrob.inv_mul_mem_inertiaGroup` in `src/Lib/ClassField/Places/GaloisDefs.lean` of
-grh-lean (https://github.com/lsernau/grh-lean, commit
+The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `New.IsFrob`,
+`New.IsFrob.conj`, `New.IsFrob.mul_iff` and `New.IsFrob.inv_mul_mem_inertiaGroup` in
+`src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-
-## References
-
-* TauCetiRoadmap, `ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups`, §1.1.
 -/
 
 public section
@@ -58,14 +53,20 @@ namespace ValuationSubring
 variable {Ω : Type*} [Field Ω] (Γ : Type*) [Group Γ] [MulSemiringAction Γ Ω]
   (A : ValuationSubring Ω)
 
-private theorem smul_sub' (σ : Γ) (x y : Ω) : σ • (x - y) = σ • x - σ • y := by
-  change MulSemiringAction.toRingEquiv Γ Ω σ (x - y)
-      = MulSemiringAction.toRingEquiv Γ Ω σ x - MulSemiringAction.toRingEquiv Γ Ω σ y
+/-- The action of a group by ring automorphisms commutes with subtraction:
+`σ • (x - y) = σ • x - σ • y`. -/
+theorem MulSemiringAction.smul_sub {G R : Type*} [Group G] [Ring R]
+    [MulSemiringAction G R] (σ : G) (x y : R) : σ • (x - y) = σ • x - σ • y := by
+  change MulSemiringAction.toRingEquiv G R σ (x - y)
+      = MulSemiringAction.toRingEquiv G R σ x - MulSemiringAction.toRingEquiv G R σ y
   exact map_sub _ _ _
 
-private theorem smul_pow' (σ : Γ) (x : Ω) (q : ℕ) : σ • (x ^ q) = (σ • x) ^ q := by
-  change MulSemiringAction.toRingEquiv Γ Ω σ (x ^ q)
-      = (MulSemiringAction.toRingEquiv Γ Ω σ x) ^ q
+/-- The action of a group by ring automorphisms commutes with powers:
+`σ • (x ^ q) = (σ • x) ^ q`. -/
+theorem MulSemiringAction.smul_pow {G R : Type*} [Group G] [Semiring R]
+    [MulSemiringAction G R] (σ : G) (x : R) (q : ℕ) : σ • (x ^ q) = (σ • x) ^ q := by
+  change MulSemiringAction.toRingEquiv G R σ (x ^ q)
+      = (MulSemiringAction.toRingEquiv G R σ x) ^ q
   exact map_pow _ _ _
 
 /-- The nonunits of `A` are preserved by the action of any element of `Γ` when the
@@ -116,6 +117,7 @@ in `Γ`. -/
 def decompGroup : Subgroup Γ :=
   MulAction.stabilizer Γ A
 
+@[simp]
 theorem mem_decompGroup_iff {σ : Γ} : σ ∈ A.decompGroup Γ ↔ σ • A = A :=
   MulAction.mem_stabilizer_iff
 
@@ -138,6 +140,13 @@ An *arithmetic Frobenius* at `A` over a place `v` of the base field is a Frobeni
 element for `q = q_v`, the cardinality of the residue field of `v`. -/
 def IsFrob (q : ℕ) (σ : Γ) : Prop :=
   σ ∈ A.decompGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits
+
+/-- **Introduction rule for Frobenius elements.** An element of the decomposition
+group whose translates differ from the `q`-th powers by elements of the maximal ideal
+is a Frobenius element for `q`. -/
+theorem IsFrob.intro {q : ℕ} {σ : Γ} (hσ : σ ∈ A.decompGroup Γ)
+    (h : ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits) : A.IsFrob Γ q σ :=
+  ⟨hσ, h⟩
 
 theorem IsFrob.mem_decompGroup {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) :
     σ ∈ A.decompGroup Γ :=
@@ -174,7 +183,7 @@ theorem IsFrob.conj {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) (g : Γ) :
   · obtain ⟨y, hy, rfl⟩ := (ValuationSubring.mem_smul_pointwise_iff_exists g x A).mp hx
     have e1 : (g * σ * g⁻¹) • (g • y) = g • (σ • y) := by
       rw [mul_smul, mul_smul, inv_smul_smul]
-    rw [e1, ← smul_pow', ← smul_sub']
+    rw [e1, ← MulSemiringAction.smul_pow, ← MulSemiringAction.smul_sub]
     exact A.smul_mem_nonunits_smul Γ (h.2 y hy) g
 
 /-- **The product law for Frobenius elements.** If `σ` is a Frobenius element for `q`
@@ -185,7 +194,7 @@ theorem IsFrob.mul {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) (hτ : A.I
   refine ⟨Subgroup.mul_mem _ hσ.1 hτ.1, fun x hx => ?_⟩
   have key : (σ * τ) • x - x ^ (q * q')
       = σ • (τ • x - x ^ q') + ((σ • x) ^ q' - (x ^ q) ^ q') := by
-    rw [mul_smul, smul_sub', smul_pow', pow_mul]
+    rw [mul_smul, MulSemiringAction.smul_sub, MulSemiringAction.smul_pow, pow_mul]
     exact (sub_add_sub_cancel _ _ _).symm
   rw [key]
   exact A.nonunits.add_mem
@@ -207,7 +216,7 @@ theorem IsFrob.mul_iff {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) :
     have h1 : σ • (τ • x - x ^ q') ∈ A.nonunits := by
       have e : σ • (τ • x - x ^ q')
           = ((σ * τ) • x - x ^ (q * q')) - ((σ • x) ^ q' - (x ^ q) ^ q') := by
-        rw [smul_sub', smul_pow', mul_smul, pow_mul]
+        rw [MulSemiringAction.smul_sub, MulSemiringAction.smul_pow, mul_smul, pow_mul]
         abel
       rw [e]
       exact A.nonunits.sub_mem (h.2 x hx)
@@ -241,6 +250,7 @@ def inertiaGroup : Subgroup Γ where
     rw [pow_one, ← neg_sub]
     exact A.nonunits.neg_mem h
 
+@[simp]
 theorem mem_inertiaGroup_iff {σ : Γ} : σ ∈ A.inertiaGroup Γ ↔ A.IsFrob Γ 1 σ :=
   Iff.rfl
 
