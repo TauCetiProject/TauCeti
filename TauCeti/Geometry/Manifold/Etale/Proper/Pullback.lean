@@ -55,6 +55,17 @@ variable {E H F K E' H' : Type*}
   [IsManifold I ∞ D] [TopologicalSpace (Quiver.Total D)] [ChartedSpace K (Quiver.Total D)]
   [IsManifold J ∞ (Quiver.Total D)] [IsProperEtaleGroupoid I J D]
 
+include J in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] in
+/-- For a local diffeomorphism `f` into a proper étale Lie groupoid, the induced functor of the
+pullback along `f` is a local homeomorphism on total arrows. -/
+theorem isLocalHomeomorph_mapTotal_inducedFunctor_of_isLocalDiffeomorph {M : Type*}
+    [TopologicalSpace M] [ChartedSpace H' M] {f : M → D} (hf : IsLocalDiffeomorph I' I ∞ f) :
+    IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal :=
+  isLocalHomeomorph_mapTotal_inducedFunctor hf.isLocalHomeomorph
+    (IsProperEtaleGroupoid.isLocalHomeomorph_source I J)
+    (IsLieGroupoid.contMDiff_target I J D).continuous
+
 /-- **Pullbacks of proper étale groupoids.** The pullback of a proper étale Lie groupoid along a
 smooth local diffeomorphism from a Hausdorff second-countable manifold, with the charts of the
 objects of `M` and the arrow charts pulled back along the induced functor, is a proper étale Lie
@@ -62,9 +73,8 @@ groupoid. -/
 theorem isProperEtaleGroupoid {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
     [IsManifold I' ∞ M] [T2Space M] [SecondCountableTopology M] {f : M → D}
     (hf : IsLocalDiffeomorph I' I ∞ f) :
-    let := totalChartedSpace (H' := K) f (isLocalHomeomorph_mapTotal_inducedFunctor
-      hf.isLocalHomeomorph (IsProperEtaleGroupoid.isLocalHomeomorph_source I J)
-      (IsLieGroupoid.contMDiff_target I J D).continuous)
+    let := totalChartedSpace (H' := K) f
+      (isLocalHomeomorph_mapTotal_inducedFunctor_of_isLocalDiffeomorph I J hf)
     let : IsManifold J ∞ (Quiver.Total (InducedCategory D f)) := isManifold_total _
     IsProperEtaleGroupoid I' J (InducedCategory D f) := by
   intro _ _
@@ -72,47 +82,26 @@ theorem isProperEtaleGroupoid {M : Type*} [TopologicalSpace M] [ChartedSpace H' 
   let := IsLieGroupoid.secondCountableTopology_arrows (I := I) (J := J) (C := D)
   let := IsProperEtaleGroupoid.t2Space_arrows (I := I) (J := J) (C := D)
   let := isTopologicalGroupoid (D := D) hf.isLocalHomeomorph.continuous
-  have hF := isLocalDiffeomorph_mapTotal_inducedFunctor J ∞
-    (isLocalHomeomorph_mapTotal_inducedFunctor hf.isLocalHomeomorph
-      (IsProperEtaleGroupoid.isLocalHomeomorph_source I J)
-      (IsLieGroupoid.contMDiff_target I J D).continuous)
-  have hs := IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := D)
-  have ht := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := I) (J := J) (C := D)
-  refine IsProperEtaleGroupoid.of_isTopologicalGroupoid ?_ ?_
+  -- `hf` is passed for the object map: `(inducedFunctor f).obj` is `f` by definition
+  -- (Mathlib's `CategoryTheory.inducedFunctor_obj`).
+  exact (inducedFunctor f).isProperEtaleGroupoid_of_isLocalDiffeomorph (I := I) (J := J) hf
+    (isLocalDiffeomorph_mapTotal_inducedFunctor J ∞
+      (isLocalHomeomorph_mapTotal_inducedFunctor_of_isLocalDiffeomorph I J hf))
     (isProperMap_source_target hf.isLocalHomeomorph.continuous
       (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)))
-  -- Followed by `f`, source and target are those of `D` after the induced functor.
-  · have h : Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal =
-        f ∘ (Quiver.Total.left : Quiver.Total (InducedCategory D f) → InducedCategory D f) :=
-      funext (Prefunctor.mapTotal_left (inducedFunctor f).toPrefunctor)
-    intro a
-    have hc := (hF a).comp (hg := hs _)
-    rw [h] at hc
-    exact hc.of_comp_left (hf a.left) (continuous_source f).continuousAt
-  · have h : Quiver.Total.right ∘ (inducedFunctor f).toPrefunctor.mapTotal =
-        f ∘ (Quiver.Total.right : Quiver.Total (InducedCategory D f) → InducedCategory D f) :=
-      funext (Prefunctor.mapTotal_right (inducedFunctor f).toPrefunctor)
-    intro a
-    have hc := (hF a).comp (hg := ht _)
-    rw [h] at hc
-    exact hc.of_comp_left (hf a.right) (continuous_target f).continuousAt
 
 /-- **The groupoid presented by open sets of objects.** For a countable family `U` of open sets of
 objects of a proper étale Lie groupoid `D`, the pullback along the disjoint union of the inclusions
 `Σ i, U i → D` is a proper étale Lie groupoid. -/
 theorem isProperEtaleGroupoid_sigma {ι : Type*} [Countable ι] (U : ι → Opens D) :
     let := totalChartedSpace (H' := K) (fun x : Σ i, U i ↦ (x.2 : D))
-      (isLocalHomeomorph_mapTotal_inducedFunctor
-        ((isLocalDiffeomorph_sigma_iff (n := ∞) (J := I)).2
-          fun _ ↦ isLocalDiffeomorph_subtype_val).isLocalHomeomorph
-        (IsProperEtaleGroupoid.isLocalHomeomorph_source I J)
-        (IsLieGroupoid.contMDiff_target I J D).continuous)
+      (isLocalHomeomorph_mapTotal_inducedFunctor_of_isLocalDiffeomorph I J
+        (isLocalDiffeomorph_sigma_subtype_val U))
     let : IsManifold J ∞ (Quiver.Total (InducedCategory D fun x : Σ i, U i ↦ (x.2 : D))) :=
       isManifold_total _
     IsProperEtaleGroupoid I J (InducedCategory D fun x : Σ i, U i ↦ (x.2 : D)) :=
   have := IsLieGroupoid.t2Space_objects (I := I) (J := J) (C := D)
   have := IsLieGroupoid.secondCountableTopology_objects I J D
-  isProperEtaleGroupoid I J
-    ((isLocalDiffeomorph_sigma_iff (I := I)).2 fun _ ↦ isLocalDiffeomorph_subtype_val)
+  isProperEtaleGroupoid I J (isLocalDiffeomorph_sigma_subtype_val U)
 
 end CategoryTheory.InducedCategory

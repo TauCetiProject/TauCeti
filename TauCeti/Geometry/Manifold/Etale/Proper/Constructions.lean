@@ -22,68 +22,16 @@ two open embeddings. The product uses product charts on objects and pulls back t
 arrow charts along the homeomorphism between total arrows of the product and pairs of total
 arrows. The resulting groupoids are proper étale. Proper étaleness also transfers along a functor
 whose object and total-arrow maps are diffeomorphisms. This also supplies the Lie groupoid
-structure on the source of that functor.
+structure on the source of that functor. More generally it transfers along a functor whose object
+and total-arrow maps are local diffeomorphisms, out of a topological groupoid with Hausdorff
+second-countable total arrows and a proper source-target map; the full restriction is proper étale
+by this criterion.
 -/
 
 public noncomputable section
 
 open CategoryTheory Topology
 open scoped ContDiff Manifold
-
-namespace CategoryTheory.ObjectProperty
-
-open TauCeti
-
-variable {C H K : Type*} [Category C] [TopologicalSpace C]
-  [TopologicalSpace (Quiver.Total C)] (P : ObjectProperty C) (hP : IsOpen {x | P x})
-
-variable {E F : Type*}
-  [TopologicalSpace H] [TopologicalSpace K]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ F K) [I.Boundaryless] [J.Boundaryless]
-  [IsGroupoid C] [ChartedSpace H C] [IsManifold I ∞ C] [ChartedSpace K (Quiver.Total C)]
-  [IsManifold J ∞ (Quiver.Total C)] [IsProperEtaleGroupoid I J C]
-
-/-- The full subgroupoid on an open set, with the restricted manifold atlases, is proper étale. -/
-theorem isProperEtaleGroupoid_fullSubcategory :
-    let := P.fullSubcategoryChartedSpace (H := H) hP
-    let := P.fullSubcategoryTotalChartedSpace (K := K) hP
-      (IsLieGroupoid.contMDiff_source I J C).continuous
-      (IsLieGroupoid.contMDiff_target I J C).continuous
-    let : IsManifold I ∞ P.FullSubcategory :=
-      (isOpenEmbedding_obj_fullSubcategory hP).isLocalHomeomorph.isManifold_chartedSpaceComap
-    let : IsManifold J ∞ (Quiver.Total P.FullSubcategory) :=
-      (isOpenEmbedding_total_fullSubcategory hP (IsLieGroupoid.contMDiff_source I J C).continuous
-        (IsLieGroupoid.contMDiff_target I J C).continuous).isLocalHomeomorph
-          |>.isManifold_chartedSpaceComap (I := J) (n := ∞)
-    IsProperEtaleGroupoid I J P.FullSubcategory := by
-  intro _ _ _ _
-  let := IsLieGroupoid.isTopologicalGroupoid I J C
-  let := IsLieGroupoid.secondCountableTopology_arrows (I := I) (J := J) (C := C)
-  let := IsProperEtaleGroupoid.t2Space_arrows (I := I) (J := J) (C := C)
-  have hObj' := P.isLocalDiffeomorph_ι_obj hP I ∞
-  have hArr' := P.isLocalDiffeomorph_ι_mapTotal hP J ∞
-    IsTopologicalGroupoid.continuous_source IsTopologicalGroupoid.continuous_target
-  have hs := IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)
-  have ht := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := I) (J := J) (C := C)
-  refine IsProperEtaleGroupoid.of_isTopologicalGroupoid ?_ ?_
-    (isProperMap_source_target_fullSubcategory (P := P)
-      (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)))
-  · have h : Quiver.Total.left ∘ P.ι.toPrefunctor.mapTotal = P.ι.obj ∘ Quiver.Total.left :=
-      funext (Prefunctor.mapTotal_left P.ι.toPrefunctor)
-    intro a
-    have hc := (hArr' a).comp (hg := hs _)
-    rw [h] at hc
-    exact hc.of_comp_left (hObj' a.left) IsTopologicalGroupoid.continuous_source.continuousAt
-  · have h : Quiver.Total.right ∘ P.ι.toPrefunctor.mapTotal = P.ι.obj ∘ Quiver.Total.right :=
-      funext (Prefunctor.mapTotal_right P.ι.toPrefunctor)
-    intro a
-    have hc := (hArr' a).comp (hg := ht _)
-    rw [h] at hc
-    exact hc.of_comp_left (hObj' a.right) IsTopologicalGroupoid.continuous_target.continuousAt
-
-end CategoryTheory.ObjectProperty
 
 namespace TauCeti
 
@@ -203,4 +151,66 @@ theorem isProperEtaleGroupoid_of_diffeomorphisms
       ((IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)).comp
         e₁.toHomeomorph.isProperMap)
 
+/-- A functor into a proper étale Lie groupoid that is a local diffeomorphism on objects and on
+total arrows makes its domain a proper étale Lie groupoid, provided the domain is a topological
+groupoid with Hausdorff second-countable total arrows and a proper source-target map. -/
+theorem isProperEtaleGroupoid_of_isLocalDiffeomorph (F : D ⥤ C)
+    (h₀ : IsLocalDiffeomorph I' I ∞ F.obj) (h₁ : IsLocalDiffeomorph J' J ∞ F.toPrefunctor.mapTotal)
+    [IsTopologicalGroupoid D] [T2Space (Quiver.Total D)]
+    [SecondCountableTopology (Quiver.Total D)]
+    (hp : IsProperMap fun a : Quiver.Total D ↦ (a.left, a.right)) :
+    IsProperEtaleGroupoid I' J' D := by
+  -- An endpoint map of `D` intertwined by `F` with a local diffeomorphism of `C` is one too.
+  have key {g : Quiver.Total C → C} {g' : Quiver.Total D → D} (hg : IsLocalDiffeomorph J I ∞ g)
+      (hg' : Continuous g') (hcomm : ∀ a, g (F.toPrefunctor.mapTotal a) = F.obj (g' a)) :
+      IsLocalDiffeomorph J' I' ∞ g' := fun a ↦ by
+    have hc := (h₁ a).comp (hg := hg _)
+    rw [show g ∘ F.toPrefunctor.mapTotal = F.obj ∘ g' from funext hcomm] at hc
+    exact hc.of_comp_left (h₀ _) hg'.continuousAt
+  exact IsProperEtaleGroupoid.of_isTopologicalGroupoid
+    (key (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J))
+      IsTopologicalGroupoid.continuous_source (Prefunctor.mapTotal_left F.toPrefunctor))
+    (key (IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := I) (J := J))
+      IsTopologicalGroupoid.continuous_target (Prefunctor.mapTotal_right F.toPrefunctor)) hp
+
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+open TauCeti
+
+variable {C H K : Type*} [Category C] [TopologicalSpace C]
+  [TopologicalSpace (Quiver.Total C)] (P : ObjectProperty C) (hP : IsOpen {x | P x})
+
+variable {E F : Type*}
+  [TopologicalSpace H] [TopologicalSpace K]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ F K) [I.Boundaryless] [J.Boundaryless]
+  [IsGroupoid C] [ChartedSpace H C] [IsManifold I ∞ C] [ChartedSpace K (Quiver.Total C)]
+  [IsManifold J ∞ (Quiver.Total C)] [IsProperEtaleGroupoid I J C]
+
+/-- The full subgroupoid on an open set, with the restricted manifold atlases, is proper étale. -/
+theorem isProperEtaleGroupoid_fullSubcategory :
+    let := P.fullSubcategoryChartedSpace (H := H) hP
+    let := P.fullSubcategoryTotalChartedSpace (K := K) hP
+      (IsLieGroupoid.contMDiff_source I J C).continuous
+      (IsLieGroupoid.contMDiff_target I J C).continuous
+    let : IsManifold I ∞ P.FullSubcategory :=
+      (isOpenEmbedding_obj_fullSubcategory hP).isLocalHomeomorph.isManifold_chartedSpaceComap
+    let : IsManifold J ∞ (Quiver.Total P.FullSubcategory) :=
+      (isOpenEmbedding_total_fullSubcategory hP (IsLieGroupoid.contMDiff_source I J C).continuous
+        (IsLieGroupoid.contMDiff_target I J C).continuous).isLocalHomeomorph
+          |>.isManifold_chartedSpaceComap (I := J) (n := ∞)
+    IsProperEtaleGroupoid I J P.FullSubcategory := by
+  intro _ _ _ _
+  let := IsLieGroupoid.isTopologicalGroupoid I J C
+  let := IsLieGroupoid.secondCountableTopology_arrows (I := I) (J := J) (C := C)
+  let := IsProperEtaleGroupoid.t2Space_arrows (I := I) (J := J) (C := C)
+  exact P.ι.isProperEtaleGroupoid_of_isLocalDiffeomorph (P.isLocalDiffeomorph_ι_obj hP I ∞)
+    (P.isLocalDiffeomorph_ι_mapTotal hP J ∞
+      IsTopologicalGroupoid.continuous_source IsTopologicalGroupoid.continuous_target)
+    (isProperMap_source_target_fullSubcategory (P := P)
+      (IsProperEtaleGroupoid.isProperMap_source_target (I := I) (J := J)))
+
+end CategoryTheory.ObjectProperty
