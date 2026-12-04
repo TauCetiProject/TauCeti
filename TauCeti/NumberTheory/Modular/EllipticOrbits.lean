@@ -48,8 +48,6 @@ classical values `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` and `ε₃ = ∏_{p ∣ 
 * `TauCeti.ModularGroup.fixedCosetEquivOrderTwoElliptic`,
   `TauCeti.ModularGroup.fixedCosetEquivOrderThreeElliptic`: the cosets fixed by `S`, resp. `U`,
   are in bijection with the elliptic orbits of period two, resp. three.
-* `TauCeti.ModularGroup.card_filter_permutationRepresentation_apply_eq_self`: the permutation of
-  `g` under a coset numbering has as many fixed points as `g` has fixed cosets.
 * `TauCeti.ModularGroup.ellipticTwo_eq_card_orderTwoElliptic`,
   `TauCeti.ModularGroup.ellipticThree_eq_card_orderThreeElliptic`: `ε₂` and `ε₃` count the
   elliptic orbits.
@@ -247,21 +245,13 @@ theorem fixedCosetEquivOrderThreeElliptic_apply
       orbitOfCoset Γ' (T • ρ) q :=
   (rfl)
 
-/-- **Fixed indices are fixed cosets**: under a coset numbering `e`, the permutation of `g` has as
-many fixed points as `g` has fixed cosets. -/
-theorem card_filter_permutationRepresentation_apply_eq_self (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
-    (g : PSL(2, ℤ)) :
-    #{i | e.permutationRepresentation g i = i} = Nat.card {q : PSL(2, ℤ) ⧸ Γ' // g • q = q} := by
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (e.subtypeEquiv fun q ↦ by
-    simp [Equiv.permutationRepresentation_apply]).symm
-
 /-- **`ε₂` counts the elliptic points of order two**: the number of fixed points of `σ1 = ρ S` is
 the number of orbits of the effective image of `±Γ'` on `ℍ` whose stabilizer has order `2`. -/
 theorem ellipticTwo_eq_card_orderTwoElliptic (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     ellipticTwo Γ' e = Nat.card {x : orbitRel.Quotient (Γ'.liftSL.map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit x = 2} := by
-  rw [ellipticTwo_def, permS, modularTriple_σ1, card_filter_permutationRepresentation_apply_eq_self,
+  rw [ellipticTwo_def, permS, modularTriple_σ1,
+    card_filter_permutationRepresentation_apply_eq_self,
     Nat.card_congr (fixedCosetEquivOrderTwoElliptic Γ')]
 
 /-- **`ε₃` counts the elliptic points of order three**: the number of fixed points of `σ0 = ρ U` is
