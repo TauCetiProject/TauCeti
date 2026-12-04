@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 
-import Mathlib.RingTheory.AdicCompletion.Basic
-
 /-!
 # Passing `A`-spans to the limit along an `I`-adic topological basis
 
