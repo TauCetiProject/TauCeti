@@ -40,7 +40,7 @@ public section
 
 namespace TauCeti.KLR
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {I k σ : Type*} [CommRing k] [DecidableEq I] [DecidableEq σ]
 
