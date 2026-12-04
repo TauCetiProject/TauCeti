@@ -70,11 +70,8 @@ theorem finrank_span_range_χ : finrank ℚ (Submodule.span ℚ (Set.range (χ h
       · exact Submodule.subset_span ⟨1, by simp⟩
       · -- `ζ² = -1 - ζ`, from `ζ³ = 1` and `ζ ≠ 1`.
         have h2 : ζ ^ 2 = (-1 : ℚ) • (1 : K) + (-1 : ℚ) • ζ := by
-          have := hζ.geom_sum_eq_zero (by norm_num)
-          simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
-            zero_add] at this
           simp only [neg_smul, one_smul]
-          linear_combination this
+          linear_combination hζ.geom_sum_eq_zero_of_three
         rw [h2]
         exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, by simp⟩))
           (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, by simp⟩))
