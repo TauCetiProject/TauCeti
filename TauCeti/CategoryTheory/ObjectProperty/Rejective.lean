@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation
+import TauCeti.CategoryTheory.Adjunction.EpiMono
 
 /-!
 # Rejective full subcategories
@@ -79,14 +80,6 @@ theorem isRightRejective_iff_forall_exists_isRightApproximation_and_mono (P : Ob
       (Adjunction.adjunctionOfEquivRight_counit_app e he M).trans (Category.id_comp _)
     exact ⟨⟨_, Adjunction.adjunctionOfEquivRight e he, fun M ↦ (counit_eq M).symm ▸ hmono M⟩⟩
 
-@[to_dual epi_comp_unit_app_of_equivalence]
-private theorem mono_comp_counit_app_of_equivalence
-    {A B D : Type*} [Category* A] [Category* B] [Category* D]
-    (e : A ≌ B) {L : B ⥤ D} {R : D ⥤ B} (adj : L ⊣ R) (M : D)
-    [Mono (adj.counit.app M)] : Mono ((e.toAdjunction.comp adj).counit.app M) := by
-  rw [Adjunction.comp_counit_app, Equivalence.toAdjunction_counit]
-  exact mono_comp (L.mapIso (e.counitIso.app _)).hom _
-
 /-- The opposite full subcategory is right rejective exactly when the original is left rejective. -/
 @[simp]
 theorem isRightRejective_op_iff (P : ObjectProperty C) :
@@ -97,13 +90,13 @@ theorem isRightRejective_op_iff (P : ObjectProperty C) :
     let a : P.ι.op ⊣ r ⋙ P.opEquivalence.functor := P.opEquivalence.symm.toAdjunction.comp adj
     refine ⟨⟨_, a.unop, fun M ↦ ?_⟩⟩
     have := h (Opposite.op M)
-    exact (unop_epi_iff _).mpr (mono_comp_counit_app_of_equivalence P.opEquivalence.symm adj _)
+    exact (unop_epi_iff _).mpr (adj.mono_comp_counit_app_of_equivalence P.opEquivalence.symm _)
   · intro hP
     obtain ⟨l, adj, h⟩ := hP.exists_leftAdjoint
     let a : P.op.ι ⊣ l.op ⋙ P.opEquivalence.inverse := P.opEquivalence.toAdjunction.comp adj.op
     refine ⟨⟨_, a, fun M ↦ ?_⟩⟩
     have : Mono (adj.op.counit.app M) := by simpa using h M.unop
-    exact mono_comp_counit_app_of_equivalence P.opEquivalence adj.op M
+    exact adj.op.mono_comp_counit_app_of_equivalence P.opEquivalence M
 
 /-- The opposite full subcategory is left rejective exactly when the original is right rejective. -/
 @[simp]
@@ -115,13 +108,13 @@ theorem isLeftRejective_op_iff (P : ObjectProperty C) :
     let a : l ⋙ P.opEquivalence.functor ⊣ P.ι.op := adj.comp P.opEquivalence.toAdjunction
     refine ⟨⟨_, a.unop, fun M ↦ ?_⟩⟩
     have := h (Opposite.op M)
-    exact (unop_mono_iff _).mpr (epi_comp_unit_app_of_equivalence P.opEquivalence.symm adj _)
+    exact (unop_mono_iff _).mpr (adj.epi_comp_unit_app_of_equivalence P.opEquivalence.symm _)
   · intro hP
     obtain ⟨r, adj, h⟩ := hP.exists_rightAdjoint
     let a : r.op ⋙ P.opEquivalence.inverse ⊣ P.op.ι := adj.op.comp P.opEquivalence.symm.toAdjunction
     refine ⟨⟨_, a, fun M ↦ ?_⟩⟩
     have : Epi (adj.op.unit.app M) := by simpa using h M.unop
-    exact epi_comp_unit_app_of_equivalence P.opEquivalence adj.op M
+    exact adj.op.epi_comp_unit_app_of_equivalence P.opEquivalence M
 
 /-- Left rejectivity is equivalent to the existence of epic left approximations. -/
 theorem isLeftRejective_iff_forall_exists_isLeftApproximation_and_epi (P : ObjectProperty C) :
