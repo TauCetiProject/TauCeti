@@ -229,16 +229,10 @@ theorem contDiffOn_Icc_add_continuousValueIccExtend_of_ae_eq_zero (hp : 2 < p) (
   have hw1 : ContDiffOn ℝ 1 w (univ ×ˢ Icc 0 1) :=
     hw.of_le (by exact_mod_cast Order.one_le_iff_ne_zero.2 hℓ)
   -- The boundary values of `ξ` lie in `F₀` and `F₁`, so `u` satisfies the boundary conditions.
-  have hξ₀ (s : ℝ) : ξ (s, 0) ∈ F₀ := by
-    have h0 := continuousValueIccExtend_apply_coe x (s, 0)
-    rw [Set.Icc.coe_zero] at h0
-    exact h0 ▸ continuousValue_apply_zero_mem hp hpt
-      (Submodule.isClosed_of_finiteDimensional F₀) x s
-  have hξ₁ (s : ℝ) : ξ (s, 1) ∈ F₁ := by
-    have h1 := continuousValueIccExtend_apply_coe x (s, 1)
-    rw [Set.Icc.coe_one] at h1
-    exact h1 ▸ continuousValue_apply_one_mem hp hpt
-      (Submodule.isClosed_of_finiteDimensional F₁) x s
+  have hξ₀ (s : ℝ) : ξ (s, 0) ∈ F₀ := continuousValueIccExtend_apply_zero_mem hp hpt
+    (Submodule.isClosed_of_finiteDimensional F₀) x s
+  have hξ₁ (s : ℝ) : ξ (s, 1) ∈ F₁ := continuousValueIccExtend_apply_one_mem hp hpt
+    (Submodule.isClosed_of_finiteDimensional F₁) x s
   -- In the complex coordinate `z = s + i t`, `u` is a weak solution on the closed strip.
   set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
   have hS : ((⊤ : TopologicalSpace.Opens ℂ) : Set ℂ) ∩ Complex.im ⁻¹' Icc 0 1 =

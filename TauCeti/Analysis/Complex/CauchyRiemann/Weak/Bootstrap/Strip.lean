@@ -103,7 +103,7 @@ theorem contDiffOn_of_isWeakCauchyRiemannOn_strip (hp : 2 < p) {ℓ : ℕ∞} (h
     Ω.isOpen.measurableSet.inter (measurableSet_Icc.preimage measurable_im)
   -- The rotation `ρ z = i - z` by the angle `π` exchanges the two edges of the strip.
   set ρ : ℂ → ℂ := fun z => I - z
-  have hρ (z : ℂ) : ((-1 : ℝ) : ℂ) * z + I = ρ z := by simp [ρ]; ring
+  have hρ (z : ℂ) : ((-1 : ℝ) : ℂ) * z + I = ρ z := by push_cast [ρ]; ring
   have hρim (z : ℂ) : (ρ z).im = 1 - z.im := by simp [ρ]
   have hρc {n : WithTop ℕ∞} : ContDiff ℝ n ρ := by fun_prop
   have hSρ : ρ ⁻¹' S = ((⟨ρ ⁻¹' Ω, Ω.isOpen.preimage (hρc (n := 0)).continuous⟩ : Opens ℂ) :
@@ -111,7 +111,7 @@ theorem contDiffOn_of_isWeakCauchyRiemannOn_strip (hp : 2 < p) {ℓ : ℕ∞} (h
     ext z
     simp only [S, mem_preimage, mem_inter_iff, SetLike.mem_coe, Opens.mem_mk, mem_Icc, hρim]
     constructor <;> rintro ⟨h₁, h₂, h₃⟩ <;> exact ⟨h₁, by linarith, by linarith⟩
-  have hs (s : ℝ) : ρ s = ((-s : ℝ) : ℂ) + I := by simp [ρ]; ring
+  have hs (s : ℝ) : ρ s = ((-s : ℝ) : ℂ) + I := by push_cast [ρ]; ring
   set m : ℂ × V → ℂ × V := fun x => (ρ x.1, x.2)
   have hm {n : WithTop ℕ∞} : ContDiff ℝ n m := (hρc.comp contDiff_fst).prodMk contDiff_snd
   have hmW : MapsTo m (m ⁻¹' W ∩ {x | x.1.im ∈ Icc 0 1}) (W ∩ {x | x.1.im ∈ Icc 0 1}) :=
