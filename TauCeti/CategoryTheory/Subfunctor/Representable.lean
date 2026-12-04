@@ -32,6 +32,19 @@ theorem toFunctor_map_val {C : Type u} [Category.{v} C] {F : C ⥤ Type w}
     (G : Subfunctor F) {X Y : C} (f : X ⟶ Y) (x : G.toFunctor.obj X) :
     (G.toFunctor.map f x).val = F.map f x.val := rfl
 
+/-- If `F.map f x` lies in a subfunctor, so does `F.map (f ≫ g) x`. -/
+theorem map_comp_mem {C : Type u} [Category.{v} C] {F : C ⥤ Type w} (G : Subfunctor F)
+    {X Y Z : C} {x : F.obj X} {f : X ⟶ Y} (g : Y ⟶ Z) (h : F.map f x ∈ G.obj Y) :
+    F.map (f ≫ g) x ∈ G.obj Z := by
+  rw [F.map_comp, types_comp_apply]
+  exact G.map g h
+
+/-- Mapping the element `F.map f x` of a subfunctor along `g` gives `F.map (f ≫ g) x`. -/
+theorem toFunctor_map_mk {C : Type u} [Category.{v} C] {F : C ⥤ Type w} (G : Subfunctor F)
+    {X Y Z : C} {x : F.obj X} {f : X ⟶ Y} (g : Y ⟶ Z) (h : F.map f x ∈ G.obj Y) :
+    G.toFunctor.map g ⟨F.map f x, h⟩ = ⟨F.map (f ≫ g) x, G.map_comp_mem g h⟩ :=
+  Subtype.ext ((toFunctor_map_val G g _).trans (F.map_comp_apply f g x).symm)
+
 section Range
 
 variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}

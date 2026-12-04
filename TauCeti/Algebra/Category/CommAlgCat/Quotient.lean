@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 For an ideal `I` of a commutative `R`-algebra `A`, the quotient map `A ⟶ A ⧸ I` in
 `CommAlgCat R` is `CommAlgCat.quotientMk I`. It is an epimorphism, since algebra maps out of
-`A ⧸ I` are determined by their composite with it (`Ideal.Quotient.algHom_ext`). For ideals
+`A ⧸ I` are determined by their composite with it (`Ideal.Quotient.algHom_ext`), and an algebra
+map killing `I` factors through it as `CommAlgCat.quotientLift`. For ideals
 `I ≤ J`, `CommAlgCat.quotientMk_comp_quotientMk_comp_hom` factors `quotientMk J` through
 `quotientMk I` and Mathlib's third isomorphism theorem `DoubleQuot.quotQuotEquivQuotOfLEₐ`.
 -/
@@ -43,6 +44,18 @@ lemma quotientMk_apply (I : Ideal A) (a : A) : (quotientMk I).hom a = Ideal.Quot
 /-- Morphisms out of `A ⧸ I` are determined by their composite with `A ⟶ A ⧸ I`. -/
 instance (I : Ideal A) : Epi (quotientMk I) :=
   ⟨fun _ _ h ↦ hom_ext (Ideal.Quotient.algHom_ext R (by simpa using congrArg Hom.hom h))⟩
+
+/-- The map `A ⧸ I ⟶ B` induced by an algebra map `φ : A ⟶ B` killing `I`. -/
+noncomputable def quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
+    (hφ : ∀ a ∈ I, φ.hom a = 0) : of R (A ⧸ I) ⟶ B :=
+  ofHom (Ideal.Quotient.liftₐ I φ.hom hφ)
+
+/-- `quotientLift φ hφ` extends `φ` along the quotient map. -/
+@[reassoc (attr := simp)]
+lemma quotientMk_comp_quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
+    (hφ : ∀ a ∈ I, φ.hom a = 0) : quotientMk I ≫ quotientLift φ hφ = φ := by
+  apply hom_ext
+  rw [hom_comp, hom_quotientMk, quotientLift, hom_ofHom, Ideal.Quotient.liftₐ_comp]
 
 /-- For ideals `I ≤ J`, the quotient map by `J` is the quotient map by `I`, followed by the
 quotient map by the image of `J`, followed by the third isomorphism theorem. -/
