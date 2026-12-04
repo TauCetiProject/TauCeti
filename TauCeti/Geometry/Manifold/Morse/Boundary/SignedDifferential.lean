@@ -44,14 +44,15 @@ pairs (`TauCeti.Geometry.Manifold.Morse.Boundary.Differential`).
   endpoints where its orientation points out as where it points in
   (`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`).
   So the broken trajectories of sign `-1` are as many as those of sign `1`
-  (`IsMorseSmale.ncard_setOf_brokenTrajectorySign_eq_neg_one`).
+  (`ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one` in the
+  namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `ncard_setOf_brokenTrajectorySign_eq_neg_one`: the broken index-two trajectories of sign `-1`
-  are as many as those of sign `1`.
+* `ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one`:
+  the broken index-two trajectories of sign `-1` are as many as those of sign `1`.
 * `finsum_mem_brokenTrajectorySign_eq_zero`: the signs of the broken index-two trajectories between
   two critical points sum to zero.
 * `signedMorseBoundary_comp_signedMorseBoundary`: the integral Morse boundary squares to zero, with
@@ -196,7 +197,7 @@ private theorem exists_leavingCoordinate {G : M → M → ℝ}
       (f := Prod.fst) continuous_fst.continuousAt).tendsto
     simpa [Function.comp_def, negativeCoord_toChart_flow_eq_zero_of_mem_stableSet hφq hx₁.2 ha]
       using h0
-  have hord := eventually_eventually_mul_lt_iff_of_tendsto_morseTrajectoryPairs
+  have hord := eventually_eventually_mul_lt_iff_and_of_mvfderiv_pos
     (𝔬.coord_mfderiv_chart p) hφq (𝔬.coord_mfderiv_chart r) h hf hpq hqr h₂₁ hx₁ hx₂ ha hb
     ℓ.toLinearMap (by simp [hℓ]) (𝔬.orientation p) (𝔬.orientation c.1) (𝔬.orientation r) hG
   rw [← hε] at hord
@@ -307,8 +308,7 @@ private theorem exists_coordinate_of_mem_morseBrokenTrajectorySet {G : M → M �
     h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
       hxB
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_orientingCoordinate_of_tendsto_atBot
-    (isOpen_setOf_fst_mem h hf hind hr₂ h₂₁ h₁p hgap) hxS
-    (fun z hz ↦ have ⟨hUo, hUm, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
+    (isOpen_setOf_fst_mem h hf hind hr₂ h₂₁ h₁p hgap) hxS hUref hN hδ e he
     (κ := fun w ↦ κ (w : M × M).1) (ε := (hX.brokenTrajectorySign 𝔬 p r c : ℝ)) (s := 1)
     (by rcases hεpm with h' | h' <;> simp [h']) (.inl rfl) (hnear := by
       -- Near `x`, the other points are unbroken pairs, near whose first points `ε κ` orders `S`.
@@ -416,15 +416,17 @@ private theorem ncard_setOf_notMem_and_eq_ncard_sep
     obtain ⟨c, hc, hcx⟩ := hxR
     exact ⟨c, ⟨hc, (hiff x hxB c hc hcx.symm).1 hxP⟩, hcx⟩
   · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
-    have hRc := (hdiff ▸ himage ▸ mem_image_of_mem _ hc :
-      (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2) ∈
-        closure (hX.morseTrajectoryPairs p r c₁ c₂) \ hX.morseTrajectoryPairs p r c₁ c₂)
+    have hRc : (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2) ∈
+        closure (hX.morseTrajectoryPairs p r c₁ c₂) \ hX.morseTrajectoryPairs p r c₁ c₂ := by
+      rw [hdiff, ← himage]
+      exact mem_image_of_mem _ hc
     exact ⟨⟨_, hRc.1⟩, ⟨hRc.2, (hiff ⟨_, hRc.1⟩ hRc.2 c hc rfl).2 hcP⟩, rfl⟩
 
 /-- **The oriented count on two levels.** The broken index-two trajectories of sign `-1`, recorded
 by pairs where the orientation of the compactified space points out, are as many as those of
 sign `1`, where it points in. -/
-private theorem ncard_setOf_brokenTrajectorySign_eq_neg_one_of_levels :
+private theorem
+    ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one_of_levels :
     {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = -1}.ncard =
       {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = 1}.ncard := by
   have : CompactSpace (closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
@@ -476,7 +478,8 @@ those of sign `1`. When `ind p = ind r + 2` they are the endpoints of the compac
 trajectories from `p` to `r`, oriented by `𝔬`; the sign of a broken trajectory says whether the
 orientation points into this space or out of it there, and the two kinds of endpoints are equally
 many. -/
-theorem ncard_setOf_brokenTrajectorySign_eq_neg_one (p r : criticalPoints 𝓘(ℝ, E) f) :
+theorem ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one
+    (p r : criticalPoints 𝓘(ℝ, E) f) :
     {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = -1}.ncard =
       {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = 1}.ncard := by
   rcases (hX.morseBrokenTrajectorySet p r).eq_empty_or_nonempty with h0 | ⟨⟨q, z₁, z₂⟩, hx⟩
@@ -490,7 +493,9 @@ theorem ncard_setOf_brokenTrajectorySign_eq_neg_one (p r : criticalPoints 𝓘(�
     (hX.value_lt_of_mem_morseTrajectorySlice (hne hqr) hz₂).trans
       (hX.value_lt_of_mem_morseTrajectorySlice (hne hpq) hz₁)
   obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hlt
-  exact ncard_setOf_brokenTrajectorySign_eq_neg_one_of_levels h hf 𝔬 (by omega) hr₂ h₂₁ h₁p hgap
+  exact
+    ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one_of_levels
+      h hf 𝔬 (by omega) hr₂ h₂₁ h₁p hgap
 
 /-- **The signs of the broken index-two trajectories sum to zero.** Between any two critical points
 of a Morse function with a Morse–Smale adapted pseudo-gradient, the signs of the broken index-two
@@ -499,7 +504,8 @@ theorem finsum_mem_brokenTrajectorySign_eq_zero (p r : criticalPoints 𝓘(ℝ, 
     ∑ᶠ x ∈ hX.morseBrokenTrajectorySet p r, hX.brokenTrajectorySign 𝔬 p r x = 0 := by
   rw [finsum_mem_eq_ncard_sub_ncard (h.finite_morseBrokenTrajectorySet hf p r)
     fun x hx ↦ h.brokenTrajectorySign_eq_one_or_eq_neg_one hf hx,
-    h.ncard_setOf_brokenTrajectorySign_eq_neg_one hf 𝔬 p r, sub_self]
+    h.ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one hf 𝔬 p r,
+    sub_self]
 
 /-- **The integral Morse boundary squares to zero.** For a Morse function on a compact
 boundaryless manifold, a Morse–Smale adapted pseudo-gradient and any orientations of the unstable

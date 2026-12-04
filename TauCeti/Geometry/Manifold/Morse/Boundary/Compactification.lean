@@ -266,28 +266,24 @@ theorem image_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ
   refine subset_antisymm ?_ fun w hw ↦ ?_
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    obtain ⟨hc₁, hc₂⟩ := exists_flow_eq_of_mem_morseBrokenTrajectorySet hr₂ h₁p hgap hx
-    refine ⟨x.1, mem_criticalPoints_iff_mfderiv_eq_zero.1 x.1.property, hpq, hqr, ?_,
-      hX.apply_levelPoint hc₁, ?_, hX.apply_levelPoint hc₂⟩ <;> dsimp only <;> rw [levelPoint_def]
-    exacts [hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1,
-      hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1]
+    obtain ⟨⟨t₁, ht₁⟩, ⟨t₂, ht₂⟩⟩ := exists_flow_eq_of_mem_morseBrokenTrajectorySet hr₂ h₁p hgap hx
+    refine ⟨x.1, mem_criticalPoints_iff_mfderiv_eq_zero.1 x.1.property, hpq, hqr, ?_⟩
+    dsimp only
+    rw [hX.levelPoint_eq (hne hpq) hz₁.1 ht₁, hX.levelPoint_eq (hne hqr) hz₂.1 ht₂]
+    exact ⟨hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1, ht₁,
+      hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1, ht₂⟩
   · obtain ⟨x, hx, t₁, t₂, ht₁, ht₂⟩ :=
       hX.exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectoryPairs hw
-    obtain ⟨q, _, _, _, -, hyc, -, hzc⟩ := hw
-    obtain ⟨hpq', hqr', hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    obtain ⟨hc₁, hc₂⟩ := exists_flow_eq_of_mem_morseBrokenTrajectorySet hr₂ h₁p hgap hx
-    -- The level points of the two components are the given pair.
-    refine ⟨x, hx, Prod.ext ?_ ?_⟩ <;> dsimp only <;> rw [levelPoint_def]
-    · refine hX.eq_of_flow_eq_of_value_eq (hne hpq')
-        (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1)
-        (t := -Flow.levelCrossingTime hX.flow f c₁ x.2.1) (t' := t₁) ?_
-        ((hX.levelPoint_def c₁ x.2.1 ▸ hX.apply_levelPoint hc₁).trans hyc.symm)
-      rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply, ht₁]
-    · refine hX.eq_of_flow_eq_of_value_eq (hne hqr')
-        (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1)
-        (t := -Flow.levelCrossingTime hX.flow f c₂ x.2.2) (t' := t₂) ?_
-        ((hX.levelPoint_def c₂ x.2.2 ▸ hX.apply_levelPoint hc₂).trans hzc.symm)
-      rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply, ht₂]
+    obtain ⟨q, _, hpq, hqr, hy, hyc, hz, hzc⟩ := hw
+    -- The level points of the two components are the given pair: moving `w.1` and `w.2` along
+    -- their orbits does not move their level points, which are themselves.
+    refine ⟨x, hx, Prod.ext ?_ ?_⟩ <;> dsimp only
+    · rw [← ht₁, hX.levelPoint_flow (hne hpq) hy ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq (hne hpq) hy (t := 0) (by rwa [Flow.map_zero_apply]),
+        Flow.map_zero_apply]
+    · rw [← ht₂, hX.levelPoint_flow (hne hqr) hz ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq (hne hqr) hz (t := 0) (by rwa [Flow.map_zero_apply]),
+        Flow.map_zero_apply]
 
 /-- **The broken trajectory pairs count the broken trajectories.** Recording a broken index-two
 trajectory by its points on the levels `c₁` and `c₂`, rather than by the points of its two

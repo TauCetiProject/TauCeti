@@ -43,7 +43,7 @@ and is positive on the unbroken pairs near `x`
   `TauCeti.eventually_exists_basis_orientation_eq_and_pos`.
 * **The leaving coordinate orders the arcs.** Consequently, near `w.1`, the function `ε h` orders
   `S` as any function increasing along the orientation does
-  (`IsMorseSmale.eventually_eventually_mul_lt_iff_of_tendsto_morseTrajectoryPairs`).
+  (`IsMorseSmale.eventually_eventually_mul_lt_iff_and_of_mvfderiv_pos`).
 
 Since `h` is positive on the arcs and vanishes at the broken end, the orientation points into the
 compactified space at a broken end of sign `1`, and out of it at a broken end of sign `-1`. This is
@@ -56,8 +56,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `eventually_exists_basis_orientation_eq_and_mul_mvfderiv_pos`: near a broken pair, positive
   tangent vectors of the arcs increase `ε h`.
-* `eventually_eventually_mul_lt_iff_of_tendsto_morseTrajectoryPairs`: near a broken pair, `ε h`
-  orders the arcs as their orientation does.
+* `eventually_eventually_mul_lt_iff_and_of_mvfderiv_pos`: near a broken pair, `ε h` orders the
+  arcs as their orientation does.
 
 ## References
 
@@ -97,8 +97,9 @@ theorem mvfderiv_apply_negativeCoord_toChart_flow {a : ℝ} {y : M}
       L ∘ (φq.toChart ∘ hX.flow a) := rfl
   have hG := (hX.contMDiffAt_toChart_comp_flow (φ := φq) hy).mdifferentiableAt (by simp)
   rw [hL, mvfderiv_comp_apply y L.mdifferentiableAt hG, mvfderiv_eq_fderiv, L.fderiv,
-    ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
-  rfl
+    ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
+    LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    NormedSpace.fromTangentSpace_apply]
 
 variable (hφp : ∀ y ∈ φp.toChart.source,
     φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
@@ -228,7 +229,7 @@ increasing along the orientation of the level slice `S = W^u(p) ∩ W^s(r) ∩ {
 points `z`. Near a broken pair `x = (x₁, x₂)` of sign `ε = ε(u) ε(v)`, at the unbroken pairs `w` on
 the levels `c₁ > c₂`, the function `ε h`, `h` the leaving coordinate `y ↦ ℓ (N(φq (Φ_a y)))`, orders
 `S` near `w.1` as `g w.1` does. -/
-theorem eventually_eventually_mul_lt_iff_of_tendsto_morseTrajectoryPairs {g : M → M → ℝ}
+theorem eventually_eventually_mul_lt_iff_and_of_mvfderiv_pos {g : M → M → ℝ}
     (hg : ∀ z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁},
       MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g z) z ∧
       ∀ (hC : Surjective (hX.trajectoryComparison φp φr z))

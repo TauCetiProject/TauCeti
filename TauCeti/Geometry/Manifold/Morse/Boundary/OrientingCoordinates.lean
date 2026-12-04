@@ -44,7 +44,8 @@ consumes an orientation.
   flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`,
   `IsAdaptedPseudoGradient.IsMorseSmale.eventually_lt_iff_lt_of_mvfderiv_pos`). With signs, `ε κ`
   orders `S` as `g'` does whenever `κ` orders it as a function `G` with `ε G` increasing along that
-  vector (`IsAdaptedPseudoGradient.IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`).
+  vector (`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`,
+  `IsAdaptedPseudoGradient.IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`).
 * **Orienting coordinates.** At each point `x` of `S`, a linear form read in a chart flattening
   `S` near `x`, with its sign chosen to increase along the orientation at `x`, is a local
   coordinate of `S` (`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). On a neighbourhood
@@ -227,33 +228,10 @@ theorem eventually_mul_lt_iff_and_of_mvfderiv_pos (hMS : hX.IsMorseSmale)
       (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
     ∀ᶠ w in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}] z,
       ((ε : ℝ) * κ z < ε * κ w ↔ g' z < g' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ g' w < g' z) := by
-  -- Derivatives of negated functions along negated vectors.
-  have hneg (k : M → ℝ) (u : {i // φp.weight i < 0} → ℝ) :
-      mvfderiv 𝓘(ℝ, E) (-k) z (hX.unstableFrame φp z u) =
-        -mvfderiv 𝓘(ℝ, E) k z (hX.unstableFrame φp z u) := by
-    rw [mvfderiv_neg, neg_apply]
-  have hnegv (k : M → ℝ) :
-      mvfderiv 𝓘(ℝ, E) k z (hX.unstableFrame φp z (-v)) =
-        -mvfderiv 𝓘(ℝ, E) k z (hX.unstableFrame φp z v) := by
-    rw [map_neg, map_neg]
-  rcases hε with rfl | rfl
-  · simp only [Int.cast_one, one_mul] at hGv ⊢
-    have E₁ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hMS hf hk hz hG hg' hv hGv hg'v
-    have E₂ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hMS hf hk hz hG.neg hg'.neg
-      (neg_mem hv) (by rw [hneg, hnegv, neg_neg]; exact hGv)
-      (by rw [hneg, hnegv, neg_neg]; exact hg'v)
-    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
-    refine ⟨h₃.1.trans h₁, h₃.2.trans ?_⟩
-    simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
-  · simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, neg_one_mul, neg_lt_neg_iff] at hGv ⊢
-    have E₁ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hMS hf hk hz hG.neg hg' hv
-      (by rw [hneg]; exact hGv) hg'v
-    have E₂ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hMS hf hk hz hG hg'.neg
-      (neg_mem hv) (by rw [hnegv]; exact hGv) (by rw [hneg, hnegv, neg_neg]; exact hg'v)
-    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
-    refine ⟨h₃.2.trans ?_, h₃.1.trans ?_⟩
-    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₁
-    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
+  obtain ⟨q', hzq', hq', hs, hL, hker⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hz.1
+  obtain ⟨hz, rfl⟩ := hz
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos (by simp) hq' hL hzq' ⟨hz, rfl⟩ hG hg'
+    (hker v hv) hε hGv hg'v hκ
 
 /-- At each point `x` of a one-dimensional level slice of `W^u(p) ∩ W^s(q)` there are a chart `q'`
 of the maximal atlas, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of `q'`,

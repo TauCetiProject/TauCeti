@@ -21,7 +21,9 @@ Let `s` be a subset of a manifold `M` modelled on a real normed space `E`, flatt
 tangent cone `TauCeti.mtangentConeAt`, is a line. This file shows that functions with positive
 derivative along the same tangent vector of `s` at `z` order the points of `s` near `z` alike
 (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`): a point `w` of `s` close to `z`
-lies above `z` for one of them exactly when it lies above `z` for the other.
+lies above `z` for one of them exactly when it lies above `z` for the other. With signs, `ε κ`
+orders the curve as `g'` does whenever `κ` orders it as a function `G` with `ε G` increasing along
+the same tangent vector (`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`).
 
 The points of `s` near `z` are read in the chart as `q z + t • u`, where `u` is the image of the
 tangent vector under the derivative of `q`, which spans `L`. Along this line each function has
@@ -43,6 +45,8 @@ pointwise.
 * `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`: two functions with positive
   derivative along a tangent vector of a curve flattened by a slice chart induce the same order
   near the point.
+* `TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`: the signed version, for a
+  function `κ` ordering the curve as `G` does, with `ε G` increasing along the tangent vector.
 * `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
@@ -125,6 +129,48 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
     nhdsWithin_le_nhds (q.open_source.mem_nhds hz), self_mem_nhdsWithin] with w ⟨h₁, h₂⟩ hw hws
   rw [hpar w hw hws] at h₁ h₂
   rw [h₁, h₂]
+
+/-- **Signed orders along a curve.** Let a chart `q` of the maximal atlas flatten `s` onto a line
+`L` near a point `z` of `s`, and `τ` a tangent vector of `s` at `z` along which a function `g'`
+increases and `ε G` increases, `ε = ± 1`. If near `z` the function `κ` orders `s` as `G` does, then
+near `z`, `ε κ` orders `s` as `g'` does, on both sides of `z`. -/
+theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M]
+    (hn : n ≠ 0) (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
+    (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
+    (hzs : z ∈ s) {G g' κ : M → ℝ} (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G z)
+    (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z) {τ : TangentSpace 𝓘(ℝ, E) z}
+    (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z)) {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+    (hGτ : 0 < (ε : ℝ) * mvfderiv 𝓘(ℝ, E) G z τ) (hg'τ : 0 < mvfderiv 𝓘(ℝ, E) g' z τ)
+    (hκ : ∀ᶠ w in 𝓝[s] z, (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
+    ∀ᶠ w in 𝓝[s] z,
+      ((ε : ℝ) * κ z < ε * κ w ↔ g' z < g' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ g' w < g' z) := by
+  -- Derivatives of negated functions along negated vectors.
+  have hneg (k : M → ℝ) (u : TangentSpace 𝓘(ℝ, E) z) :
+      mvfderiv 𝓘(ℝ, E) (-k) z u = -mvfderiv 𝓘(ℝ, E) k z u := by
+    rw [mvfderiv_neg, neg_apply]
+  -- The opposite tangent vector, stated in the tangent space so that its negation is the one of
+  -- the tangent space rather than of `E`.
+  set τ' : TangentSpace 𝓘(ℝ, E) z := -τ
+  have hτ' : τ' ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z) := neg_mem hτ
+  have hnegτ (k : M → ℝ) : mvfderiv 𝓘(ℝ, E) k z τ' = -mvfderiv 𝓘(ℝ, E) k z τ := map_neg _ _
+  rcases hε with rfl | rfl
+  · simp only [Int.cast_one, one_mul] at hGτ ⊢
+    have E₁ := hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hz hzs hG hg' hτ hGτ hg'τ
+    have E₂ := hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hz hzs hG.neg hg'.neg
+      hτ' (by rw [hneg, hnegτ, neg_neg]; exact hGτ)
+      (by rw [hneg, hnegτ, neg_neg]; exact hg'τ)
+    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
+    refine ⟨h₃.1.trans h₁, h₃.2.trans ?_⟩
+    simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
+  · simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, neg_one_mul, neg_lt_neg_iff] at hGτ ⊢
+    have E₁ := hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hz hzs hG.neg hg' hτ
+      (by rw [hneg]; exact hGτ) hg'τ
+    have E₂ := hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hz hzs hG hg'.neg hτ'
+      (by rw [hnegτ]; exact hGτ) (by rw [hneg, hnegτ, neg_neg]; exact hg'τ)
+    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
+    refine ⟨h₃.2.trans ?_, h₃.1.trans ?_⟩
+    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₁
+    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
 
 /-- **A linear form read in a slice chart is a coordinate of the curve.** Let a chart `q` of the
 maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `τ` be a nonzero tangent
