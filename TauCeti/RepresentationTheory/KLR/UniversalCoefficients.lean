@@ -120,6 +120,20 @@ def leadingIndex (i j : I) (h : i ≠ j) : LeadingIndex D :=
 /-- The lower-coefficient index attached to an oriented exponent position. -/
 def lowerIndex (a : LowerSlot D) : LowerIndex D := Quotient.mk _ a
 
+/-- Every leading index is represented by an ordered pair of distinct colours. -/
+theorem leadingIndex_surjective :
+    Function.Surjective (fun ij : {ij : I × I // ij.1 ≠ ij.2} ↦
+      leadingIndex D ij.val.1 ij.val.2 ij.property) := by
+  intro a
+  induction a using Quotient.inductionOn with
+  | _ a => exact ⟨a, rfl⟩
+
+/-- Every lower index is represented by an oriented lower-coefficient position. -/
+theorem lowerIndex_surjective : Function.Surjective (lowerIndex D) := by
+  intro a
+  induction a using Quotient.inductionOn with
+  | _ a => exact ⟨a, rfl⟩
+
 /-- Equality of leading indices introduces no relations other than the disconnected swap. -/
 theorem leadingIndex_eq_iff (i j k l : I) (hij : i ≠ j) (hkl : k ≠ l) :
     leadingIndex D i j hij = leadingIndex D k l hkl ↔
@@ -178,6 +192,13 @@ def t (i j : I) (h : i ≠ j) : (UniversalCoefficients D)ˣ := unit D (leadingIn
 /-- The lower coefficient `sᵢⱼ^(pq)` of the universal family. -/
 def s (a : LowerSlot D) : UniversalCoefficients D := lowerVar D (lowerIndex D a)
 
+/-- The oriented leading coefficient is the unit at its leading index. -/
+theorem t_def (i j : I) (h : i ≠ j) :
+    t D i j h = unit D (leadingIndex D i j h) := (rfl)
+
+/-- The oriented lower coefficient is the generator at its lower index. -/
+theorem s_def (a : LowerSlot D) : s D a = lowerVar D (lowerIndex D a) := (rfl)
+
 /-- The universal leading coefficients obey the disconnected-colour symmetry. -/
 theorem t_swap {i j : I} (h : i ≠ j) (hz : D.cartan i j = 0) :
     t D i j h = t D j i h.symm := by rw [t, t, leadingIndex_swap D h hz]
@@ -206,9 +227,20 @@ theorem lift_unit (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : Lea
 theorem lift_lowerVar (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LowerIndex D) :
     lift D u c (lowerVar D a) = c a := by simp [lift, lowerVar]
 
+@[simp]
+theorem lift_t (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R)
+    (i j : I) (h : i ≠ j) :
+    lift D u c (t D i j h) = u (leadingIndex D i j h) := by
+  rw [t_def, lift_unit]
+
+@[simp]
+theorem lift_s (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LowerSlot D) :
+    lift D u c (s D a) = c (lowerIndex D a) := by
+  rw [s_def, lift_lowerVar]
+
 /-- A homomorphism from the universal coefficient ring is determined by its values
 on the leading units and lower coefficients. -/
-@[ext]
+@[ext high + 1]
 theorem hom_ext {f g : UniversalCoefficients D →+* R}
     (hu : ∀ a, f (unit D a) = g (unit D a))
     (hc : ∀ a, f (lowerVar D a) = g (lowerVar D a)) : f = g := by
@@ -281,11 +313,11 @@ theorem hom_ext_parameters {f g : UniversalCoefficients D →+* R}
     (hs : ∀ a, f (s D a) = g (s D a)) : f = g := by
   apply hom_ext D
   · intro a
-    induction a using Quotient.inductionOn with
-    | _ a => exact ht a.val.1 a.val.2 a.property
+    obtain ⟨a, rfl⟩ := leadingIndex_surjective D a
+    simpa only [t_def] using ht a.val.1 a.val.2 a.property
   · intro a
-    induction a using Quotient.inductionOn with
-    | _ a => exact hs a
+    obtain ⟨a, rfl⟩ := lowerIndex_surjective D a
+    simpa only [s_def] using hs a
 
 /-- Specializing the oriented parameters to themselves is the identity. -/
 @[simp]
