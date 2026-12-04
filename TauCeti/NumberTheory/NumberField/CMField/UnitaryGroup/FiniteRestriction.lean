@@ -96,23 +96,6 @@ theorem projReal_eq_tmul (s : n → ℤˣ) (f : W.spaceOfData s) :
         (W.finiteRestriction s f) := by
   rw [projReal_apply, realIntegrated_eq_tmul]
 
-/-- Applying a bounded operator `T` to the real insertion `v ⊗ f` gives the integral
-along the real vectors of the operator applied to the Heisenberg translates of `f`:
-`T (v ⊗ f) = ∫ y, v y • T (ϱ (realVec y) f) dμ_∞(y)`, where `ϱ` is the Heisenberg
-representation of the space of data. -/
-theorem map_realIntegrated_eq_integral_realVec (s : n → ℤˣ)
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    (v : FockSpace (blockSign (InfinitePlace E) s)) (f : W.spaceOfData s)
-    (T : W.spaceOfData s →L[ℂ] X) :
-    T (W.realIntegrated s v f) =
-      ∫ y, v y • T (W.dataHeisenbergRep s (W.realVec y) f)
-        ∂(Fock.measure (InfinitePlace E × n)) := by
-  have h := (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)).map_integrated
-    (μ := Fock.measure (InfinitePlace E × n)) (e := Fock.gaussian (InfinitePlace E × n)) T v f
-  simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply] at h
-  rw [W.realIntegrated_eq_restrictLeft_integrated]
-  exact h
-
 /-- The inner product of two integrated data factors through the vacuum projection:
 `⟪v ⊗ f, w ⊗ f'⟫ = ⟪v, w⟫ · ⟪pr_∞ f, pr_∞ f'⟫`. -/
 theorem innerSL_realIntegrated (s : n → ℤˣ)
