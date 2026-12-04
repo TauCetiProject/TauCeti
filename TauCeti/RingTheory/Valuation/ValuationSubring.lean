@@ -104,6 +104,11 @@ namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
 
+/-- Pulling a valuation subring back along the identity does not change it. -/
+@[simp]
+theorem comap_id (A : ValuationSubring K) : A.comap (RingHom.id K) = A :=
+  ext _ _ fun _ ↦ mem_comap
+
 /-- An element lies in the nonunits of a pulled-back valuation subring exactly when its image
 lies in the nonunits of the original one. -/
 @[simp]
