@@ -133,8 +133,8 @@ private theorem setLIntegral_ball_enorm_gradient_sq_le {K lam Lam W : ℝ}
       2 ^ (n + 1) * √K ^ (n + 1) * 2 ^ (n + 1) * (W * t.toReal) := by
     have h1 := setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero hlam hA hA' hw
       (Omega := ⟨ball x (2 * r), isOpen_ball⟩) hzr hρ hρr
-    have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball (fun y => by positivity)
-      hr hzr hwint
+    have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball
+      (.of_forall fun y => by positivity) hr.le hzr hwint
     rw [Fintype.card_fin] at h1
     rw [finrank_euclideanSpace_fin, show 2 * r / r = 2 by field_simp] at h2
     have hK' : √(Lam / lam) ≤ √K := Real.sqrt_le_sqrt ((div_le_iff₀ hlam).2 hK)

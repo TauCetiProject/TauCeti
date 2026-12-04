@@ -181,13 +181,8 @@ private theorem etale_isFinite_finrank_of_isPullback_blowupToBase
   -- `ψ₀` factors through a local homomorphism from the localization `A` of `Γ(X, W)` at `q`.
   let A := Localization.AtPrime q
   let := ψ₀.hom.toAlgebra
-  have hunit (y : q.primeCompl) : IsUnit (algebraMap Γ(X, W) L y) :=
-    isUnit_iff_ne_zero.mpr fun hy ↦ y.property (RingHom.mem_ker.mpr hy)
-  let := (IsLocalization.lift (M := q.primeCompl) (S := A) hunit).toAlgebra
-  have : IsScalarTower Γ(X, W) A L :=
-    .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq (M := q.primeCompl) (S := A) hunit r).symm
-  have : IsLocalHom (algebraMap A L) := IsLocalization.AtPrime.isLocalHom_lift q hunit
-    fun r hr ↦ Ideal.mem_comap.mpr ((RingHom.mem_ker.mp hr).symm ▸ zero_mem _)
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := A) q L rfl
   -- Blowing up commutes with the flat base change to `Spec A`, so the base change of the blowup
   -- to `t` is that of the blowup of `Spec A` along the maximal ideal.
   have hbot : Spec.map (CommRingCat.ofHom (algebraMap A L)) ≫
