@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -49,7 +49,7 @@ trivializations of `A`:
 These are the estimates through which an operator bounded in the chart readings, such as a
 classical pseudodifferential operator, extends to the spaces `W^{k,p}(V)`. Cutoffs of both kinds
 exist for every finite bundle atlas of a fibre bundle over a Hausdorff manifold modelled on a
-finite-dimensional space:
+finite-dimensional space (`TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff`):
 `TauCeti.FiniteBundleAtlas.exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image` gives
 cutoffs `ψᵢ` supported in the chart images whose readings on the manifold add up to `1`, with
 functions `ρᵢ` equal to `1` over their supports, and
@@ -84,82 +84,6 @@ open scoped ENNReal Manifold ContDiff Distributions SchwartzMap
 
 namespace TauCeti
 
-section Cutoffs
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace EM M] [T2Space M] [IsManifold 𝓘(ℝ, EM) ∞ M]
-  {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] (A : FiniteBundleAtlas EM M F V)
-
-/-! ### Chart cutoffs adapted to a finite bundle atlas -/
-
-namespace FiniteBundleAtlas
-
-/-- **Chart cutoffs subordinate to a finite bundle atlas.** There are cutoffs `ψᵢ` supported in the
-chart images `A.image i` whose readings `ψᵢ ∘ eᵢ` on `M` through the charts of `A` add up to `1`,
-and smooth functions `ρᵢ` supported in the base sets of the trivializations of `A` and equal to `1`
-over the supports of the `ψᵢ`. These are the source data of the Sobolev estimates for
-pseudodifferential operators between bundles, read in the charts of `A`. -/
-theorem exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image :
-    ∃ (ψ : ∀ i, 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-      (ρ : Fin A.n → C^∞⟮𝓘(ℝ, EM), M; ℝ⟯),
-      (∀ i, tsupport (ψ i) ⊆ A.image i) ∧
-      (∀ x, ∑ i, (A.chart i).cutoffPullback (IsManifold.chart_mem_maximalAtlas _) (ψ i) 1 x = 1) ∧
-      (∀ i, tsupport (ρ i) ⊆ (A.triv i).baseSet) ∧
-      ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((A.chart i).symm y) = 1 := by
-  have := A.compactSpace
-  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, EM)
-    isClosed_univ A.dom A.isOpen_dom fun x _ ↦ mem_iUnion.2 (A.exists_mem_dom x)
-  -- In chart `i`, the partition function `fᵢ`, supported in the chart domain, is the pullback of a
-  -- cutoff `ψᵢ`.
-  choose ψ hψ using fun i ↦ (A.chart i).exists_cutoffPullback_one_eq
-    (IsManifold.chart_mem_maximalAtlas _)
-    ((A.isCompact_closure_dom i).of_isClosed_subset (isClosed_tsupport _)
-      ((hf i).trans subset_closure))
-    ((hf i).trans (A.dom_subset_chart_source i))
-  have hsupp (i : Fin A.n) : (A.chart i).symm '' tsupport (ψ i) ⊆ A.dom i := by
-    rw [← OpenPartialHomeomorph.tsupport_cutoffPullback_one
-      (IsManifold.chart_mem_maximalAtlas (A.center i)), hψ i]
-    exact hf i
-  choose ρ hρ hρψ using fun i ↦ (A.chart i).exists_tsupport_subset_eq_one
-    (IsManifold.chart_mem_maximalAtlas _) (ψ i) (A.triv i).open_baseSet
-    ((hsupp i).trans (A.dom_subset_baseSet i))
-  refine ⟨ψ, ρ, fun i y hy ↦ ?_, fun x ↦ ?_, hρ, hρψ⟩
-  · have hyt : y ∈ (A.chart i).target := (ψ i).tsupport_subset hy
-    exact A.mem_image.2 ⟨_, hsupp i (mem_image_of_mem _ hy), (A.chart i).right_inv hyt⟩
-  · rw [← f.sum_eq_one (mem_univ x), finsum_eq_sum_of_fintype]
-    exact Finset.sum_congr rfl fun i _ ↦ DFunLike.congr_fun (hψ i) x
-
-/-- **Chart cutoffs equal to `1` on a finite bundle atlas.** There are cutoffs `φᵢ` in the charts of
-`A` equal to `1` on the chart images `A.image i`, and smooth functions `χᵢ` supported in the base
-sets of the trivializations of `A` and equal to `1` on the chart domains. Through them the readings
-of a section in the charts of `A` agree with its chart coordinates on the chart images. -/
-theorem exists_eq_one_image_and_eq_one_dom :
-    ∃ (φ : ∀ i, 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-      (χ : Fin A.n → C^∞⟮𝓘(ℝ, EM), M; ℝ⟯),
-      (∀ i, ∀ y ∈ A.image i, φ i y = 1) ∧ (∀ i, tsupport (χ i) ⊆ (A.triv i).baseSet) ∧
-        ∀ i, ∀ x ∈ A.dom i, χ i x = 1 := by
-  -- A cutoff equal to `1` near the compact set `eᵢ(closure (dom i))`, supported where the inverse
-  -- chart lands in the base set.
-  choose φ _ hφ1 hφU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨(A.chart i).target, (A.chart i).open_target⟩) (n := ⊤)
-    (A.isCompact_chart_image_closure_dom i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet)
-    (A.chart_image_closure_dom_subset i) inter_subset_left
-  have hφ (i : Fin A.n) : ∀ y ∈ A.image i, φ i y = 1 := fun y hy ↦
-    (hφ1 i).self_of_nhdsSet y (A.image_subset_chart_image_closure_dom i hy)
-  choose χ hχ hχφ using fun i ↦ (A.chart i).exists_tsupport_subset_eq_one
-    (IsManifold.chart_mem_maximalAtlas _) (φ i) (A.triv i).open_baseSet
-    (image_subset_iff.2 fun y hy ↦ (hφU i hy).2)
-  refine ⟨φ, χ, hφ, hχ, fun i x hx ↦ ?_⟩
-  have hy : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
-  have h := hχφ i _ (subset_tsupport _ (by rw [Function.mem_support, hφ i _ hy]; exact one_ne_zero))
-  rwa [(A.chart i).left_inv (A.dom_subset_chart_source i hx)] at h
-
-end FiniteBundleAtlas
-
-end Cutoffs
-
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
@@ -167,7 +91,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
   [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   (A : FiniteBundleAtlas (CoordinateSpace n) M V E) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
 
 namespace SobolevSection
 
@@ -267,8 +190,8 @@ private theorem comp_cutoffPushforwardSchwartz_cutoffFrameCoeff (i : Fin A.n)
   by_cases hy : ψ y = 0
   · simp [hy]
   · rw [Function.comp_apply, cutoffPushforwardSchwartz_cutoffFrameCoeff_apply A i ψ hρ ℓ u
-      (hρψ y (subset_tsupport _ hy)), map_smul, smul_eq_mul]
-    rfl
+      (hρψ y (subset_tsupport _ hy)), map_smul, smul_eq_mul, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars']
 
 variable (hp : 1 < p) (hp_top : p ≠ ⊤)
 include hp hp_top
@@ -330,54 +253,6 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_ofContMDiffSection (k 
         push_cast
         ring
 
-omit hp hp_top in
-/-- Every real coordinate `f` of the model fibre, in the basis `Module.finBasis ℝ V`, is a sum of
-real-linear functions `L j` of the complex coordinates `b_j*` of a complex basis `b`:
-`f v = ∑ⱼ L j (b_j* v)`, with `L j z = f (z • b j)`. -/
-private theorem finBasis_coord_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
-    (r : Fin (finrank ℝ V)) (v : V) :
-    (finBasis ℝ V).coord r v = ∑ j, (LinearMap.toContinuousLinearMap ((finBasis ℝ V).coord r) ∘L
-      (ContinuousLinearMap.toSpanSingleton ℂ (b j)).restrictScalars ℝ) (b.coord j v) := by
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-    ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
-    Module.Basis.coord_apply]
-  conv_lhs => rw [← b.sum_repr v]
-  rw [map_sum, Finsupp.finsetSum_apply]
-
-omit hp hp_top in
-/-- If a function agrees on an open set `Ω` with a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of complex
-Schwartz functions, then each of its derivatives is bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ Gⱼ‖_{Lᵖ}`. -/
-private theorem lpNorm_iteratedFDeriv_restrict_le_sum {ι : Type*} [Fintype ι]
-    {Ω : TopologicalSpace.Opens (CoordinateSpace n)} {f : CoordinateSpace n → ℝ}
-    (G : ι → 𝓢(CoordinateSpace n, ℂ)) (L : ι → ℂ →L[ℝ] ℝ)
-    (hf : EqOn f (fun y ↦ ∑ j, L j (G j y)) Ω) (a : ℕ) :
-    lpNorm (iteratedFDeriv ℝ a f) p (volume.restrict Ω) ≤
-      ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p volume := by
-  have hcoe (j : ι) : ⇑(SchwartzMap.postcompCLM (L j) (G j)) = L j ∘ G j :=
-    funext fun y ↦ SchwartzMap.postcompCLM_apply _ _ y
-  have hmem (j : ι) : MemLp (iteratedFDeriv ℝ a (L j ∘ G j)) p volume := by
-    rw [← hcoe]
-    exact SchwartzMap.memLp_iteratedFDeriv _ a p volume
-  have hD : iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) = ∑ j, iteratedFDeriv ℝ a (L j ∘ G j) :=
-    iteratedFDeriv_sum fun j _ ↦
-      ((L j).contDiff.comp ((G j).smooth ⊤)).of_le (by exact_mod_cast le_top)
-  -- On the open set `Ω` the derivatives of `f` are those of the combination.
-  have hae : iteratedFDeriv ℝ a f =ᵐ[volume.restrict Ω]
-      iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) := by
-    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with y hy
-    exact ((Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hy) hf).iteratedFDeriv ℝ a).eq_of_nhds
-  rw [lpNorm_congr_ae hae, hD]
-  calc lpNorm (∑ j, iteratedFDeriv ℝ a (L j ∘ G j)) p (volume.restrict Ω)
-      ≤ lpNorm (∑ j, iteratedFDeriv ℝ a (L j ∘ G j)) p volume :=
-        lpNorm_mono_measure (memLp_finsetSum' _ fun j _ ↦ hmem j) Measure.restrict_le_self
-    _ ≤ ∑ j, lpNorm (iteratedFDeriv ℝ a (L j ∘ G j)) p volume :=
-        lpNorm_sum_le (fun j _ ↦ hmem j) Fact.out
-    _ ≤ ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p volume :=
-        Finset.sum_le_sum fun j _ ↦ lpNorm_le_mul_lpNorm_of_ae_le_mul (hmem j).aestronglyMeasurable
-          (SchwartzMap.memLp_iteratedFDeriv (G j) a p volume) (ae_of_all _ fun y ↦
-            (L j).norm_iteratedFDeriv_comp_left ((G j).smooth ⊤).contDiffAt
-              (by exact_mod_cast le_top))
-
 /-- **The `W^{k,p}` norm is bounded by cut-off chart readings.** Let `1 < p < ∞`, let `φᵢ` be
 cutoffs in the charts of `A` equal to `1` on the chart images `A.image i`, `χᵢ` smooth functions
 supported in the base sets of the trivializations of `A` and equal to `1` on the chart domains,
@@ -405,21 +280,23 @@ theorem exists_norm_ofContMDiffSection_le_sum_norm_toBesselPotentialSpaceCLM (k 
   set G : Fin A.n → ι → 𝓢(CoordinateSpace n, ℂ) := fun i j ↦
     (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) (φ i)
       ((A.triv i).cutoffFrameCoeff (χ i) (hχ i) (b.coord j).toContinuousLinearMap u)
-  -- Each real coordinate of the section, differentiated `a ≤ k` times, is bounded in `Lᵖ` on the
-  -- chart image by the readings.
+  -- Each real coordinate is a sum of real-linear functions `L r j` of the coordinates `b_j*`, so
+  -- its derivatives of order `a ≤ k` are bounded in `Lᵖ` on the chart image by the readings.
   have hbound (i : Fin A.n) (r : Fin (finrank ℝ V)) (a : ℕ) (ha : a ≤ k) :
       lpNorm (iteratedFDeriv ℝ a fun y ↦ (finBasis ℝ V).coord r (A.coord i u y)) p
           (volume.restrict (A.image i)) ≤
         K * max C₂ 0 * ∑ j, ‖SchwartzMap.toBesselPotentialSpaceCLM k p (G i j)‖ := by
-    have hLK (j : ι) : ‖L r j‖ ≤ K :=
-      (Finset.single_le_sum (f := fun j ↦ ‖L r j‖) (fun _ _ ↦ norm_nonneg _)
-        (Finset.mem_univ j)).trans (Finset.single_le_sum
-          (f := fun r ↦ ∑ j, ‖L r j‖) (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-          (Finset.mem_univ r))
-    refine (lpNorm_iteratedFDeriv_restrict_le_sum (G i) (L r) (fun y hy ↦ ?_) a).trans ?_
+    have hLK (j : ι) : ‖L r j‖ ≤ K := (Finset.single_le_sum (fun _ _ ↦ norm_nonneg _)
+      (Finset.mem_univ j)).trans (Finset.single_le_sum (f := fun r ↦ ∑ j, ‖L r j‖)
+        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (Finset.mem_univ r))
+    refine (SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum (G i) (L r) (fun y hy ↦ ?_) a).trans
+      ?_
     · simp only [G, cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image A (hφ i)
-        (hχ1 i) hy]
-      exact finBasis_coord_eq_sum b r _
+        (hχ1 i) hy, L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+        ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
+        Module.Basis.coord_apply]
+      conv_lhs => rw [← b.sum_repr (A.coord i u y)]
+      rw [map_sum, Finsupp.finsetSum_apply]
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [mul_assoc]

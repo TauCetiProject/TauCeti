@@ -87,13 +87,16 @@ one frame coefficient of `u` in any chart `c` by the norm of `u`, so this readin
 ## The argument
 
 The estimates are instances of the patching theorems of
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching` for the source norm
-`H^s` and the target norm `H^{s - m}`. Their hypotheses hold because the inclusion of Schwartz
-functions in `H^s` is injective (`SchwartzMap.toBesselPotentialSpaceCLM_injective`), localized
-changes of variables are bounded on `H^s`
-(`BesselPotentialSpace.exists_norm_toBesselPotentialSpaceCLM_le_of_eq_smul_comp`), and
-`Op(a)` is bounded `H^s → H^{s - m}` for every uniform symbol `a` of order `m`
-(`TauCeti.Symbol.hasSobolevExtension_quantizeUniformCLM`).
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching`. For the general estimate
+`exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum` the
+source norm is `H^{s,p}` and the target norm `H^{s - m,p}`, `1 < p < ∞`; the `p = 2` estimates use
+`H^s` and `H^{s - m}`. The hypotheses hold because the inclusion of Schwartz functions in `H^{s,p}`
+is injective (`SchwartzMap.toBesselPotentialSpaceCLM_injective`), localized changes of variables
+are bounded on `H^{s,p}`
+(`BesselPotentialSpace.exists_norm_toBesselPotentialSpaceCLM_le_of_eq_smul_comp`), and `Op(a)` is
+bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
+(`TauCeti.Symbol.IsUniform.exists_norm_toBesselPotentialSpaceCLM_quantizeUniformCLM_le`; for
+`p = 2`, `TauCeti.Symbol.hasSobolevExtension_quantizeUniformCLM`).
 
 ## Main results
 

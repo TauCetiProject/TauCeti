@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CutoffReading
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
 /-!
@@ -25,11 +26,11 @@ these spaces, losing `m` orders, for `1 < p < ∞`:
 * `TauCeti.exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferentialOperators`:
   for natural numbers `k`, `l` with `l + m ≤ k` there is a constant `C` such that every smooth
   section `u` of `E` satisfies `‖P u‖_{W^{l,p}(F)} ≤ C ‖u‖_{W^{k,p}(E)}`;
-* `TauCeti.sobolevSectionExtension`: the resulting bounded operator
+* `TauCeti.sectionWkpExtension`: the resulting bounded operator
   `W^{k,p}(E) → W^{l,p}(F)`, the extension of `P` by continuity from the smooth sections, which are
   dense in `W^{k,p}(E)` (`TauCeti.SobolevSection.denseRange_ofContMDiffSection_comp_ofLE`). It
-  agrees with `P` on smooth sections (`TauCeti.sobolevSectionExtension_ofContMDiffSection`) and is
-  the only continuous linear map doing so (`TauCeti.eq_sobolevSectionExtension`).
+  agrees with `P` on smooth sections (`TauCeti.sectionWkpExtension_ofContMDiffSection`) and is
+  the only continuous linear map doing so (`TauCeti.eq_sectionWkpExtension`).
 
 ## The argument
 
@@ -161,55 +162,34 @@ variable (P) in
 /-- **The extension of a pseudodifferential operator to the `W^{k,p}` sections.** The continuous
 linear map `W^{k,p}(E) → W^{l,p}(F)` extending `P` by continuity from the smooth sections. When `P`
 is a classical pseudodifferential operator of order `m` with `l + m ≤ k` and `1 < p < ∞`, it agrees
-with `P` on smooth sections (`TauCeti.sobolevSectionExtension_ofContMDiffSection`). -/
-def sobolevSectionExtension (k l : ℕ) :
+with `P` on smooth sections (`TauCeti.sectionWkpExtension_ofContMDiffSection`). -/
+def sectionWkpExtension (k l : ℕ) :
     SobolevSection A volume p k →L[ℝ] SobolevSection B volume p l :=
   (ofContMDiffSectionComp B P l).extendOfNorm
     ((SobolevSection.ofContMDiffSection A volume p k).comp
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (V := E) ENat.LEInfty.out))
 
-/-- The bound of
-`exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferentialOperators` for the
-linear maps whose extension is `TauCeti.sobolevSectionExtension`. -/
-private theorem exists_norm_ofContMDiffSectionComp_le
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {k l : ℕ} (hkl : l + m ≤ k) :
-    ∃ C, ∀ u, ‖ofContMDiffSectionComp B P (p := p) l u‖ ≤
-      C * ‖(SobolevSection.ofContMDiffSection A volume p k).comp
-        (ContMDiffSection.ofLE (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (V := E)
-          ENat.LEInfty.out) u‖ :=
-  exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferentialOperators A B hP hp
-    hp_top hkl
-
-omit [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)] [VectorBundle ℂ V E] in
-/-- The smooth sections are dense in `W^{k,p}(E)`, stated for the map whose extension is
-`TauCeti.sobolevSectionExtension`. -/
-private theorem denseRange_ofContMDiffSection_comp_ofLE {k : ℕ} (hp_top : p ≠ ⊤) :
-    DenseRange ((SobolevSection.ofContMDiffSection A volume p k).comp
-      (ContMDiffSection.ofLE (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (V := E)
-        ENat.LEInfty.out)) :=
-  SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A volume p k hp_top
-
 /-- **The extension agrees with `P` on smooth sections.** For a classical pseudodifferential
 operator `P` of order `m`, `l + m ≤ k` and `1 < p < ∞`, the extension `W^{k,p}(E) → W^{l,p}(F)`
 sends the Sobolev class of a smooth section `u` to that of `P u`. -/
-theorem sobolevSectionExtension_ofContMDiffSection
+theorem sectionWkpExtension_ofContMDiffSection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p) (hp_top : p ≠ ⊤)
     {k l : ℕ} (hkl : l + m ≤ k) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    sobolevSectionExtension A B P k l (SobolevSection.ofContMDiffSection A volume p k
+    sectionWkpExtension A B P k l (SobolevSection.ofContMDiffSection A volume p k
         (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out u)) =
       SobolevSection.ofContMDiffSection B volume p l
         (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out (P u)) := by
-  have hb := exists_norm_ofContMDiffSectionComp_le A B hP hp hp_top hkl
-  have hd := denseRange_ofContMDiffSection_comp_ofLE A (k := k) hp_top
-  have h := LinearMap.extendOfNorm_eq hd hb u
+  have h := LinearMap.extendOfNorm_eq (f := ofContMDiffSectionComp B P l)
+    (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A volume p k hp_top)
+    (exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferentialOperators A B hP hp
+      hp_top hkl) u
   rw [LinearMap.comp_apply, ofContMDiffSectionComp_apply] at h
   exact h
 
 /-- **Uniqueness of the extension.** For a classical pseudodifferential operator `P` of order `m`,
 `l + m ≤ k` and `1 < p < ∞`, a continuous linear map `W^{k,p}(E) → W^{l,p}(F)` sending the Sobolev
 class of every smooth section `u` to that of `P u` is the extension of `P`. -/
-theorem eq_sobolevSectionExtension (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+theorem eq_sectionWkpExtension (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m ≤ k)
     (T : SobolevSection A volume p k →L[ℝ] SobolevSection B volume p l)
     (hT : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -217,9 +197,12 @@ theorem eq_sobolevSectionExtension (hP : P ∈ sectionClassicalPseudodifferentia
           (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out u)) =
         SobolevSection.ofContMDiffSection B volume p l
           (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out (P u))) :
-    T = sobolevSectionExtension A B P k l := by
-  obtain ⟨C, hC⟩ := exists_norm_ofContMDiffSectionComp_le A B hP hp hp_top hkl
-  have hd := denseRange_ofContMDiffSection_comp_ofLE A (k := k) hp_top
-  exact (LinearMap.extendOfNorm_unique hd C hC T (LinearMap.ext hT)).symm
+    T = sectionWkpExtension A B P k l := by
+  obtain ⟨C, hC⟩ :=
+    exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferentialOperators A B hP hp
+      hp_top hkl
+  exact (LinearMap.extendOfNorm_unique (f := ofContMDiffSectionComp B P l)
+    (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A volume p k hp_top) C hC T
+    (LinearMap.ext hT)).symm
 
 end TauCeti
