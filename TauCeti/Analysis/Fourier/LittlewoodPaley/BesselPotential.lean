@@ -42,15 +42,17 @@ property of `H^{s,p}` for `s > n / p`.
 Put `g = J^s f`. Then `2^{js} Δⱼ f = Bⱼ g` for the multiplier `Bⱼ` with symbol
 `2^{js} ⟨ξ⟩^{-s} ψⱼ` (`ContDiffBump.besselLittlewoodPaley`), so the statements are bounds between
 `‖g‖_p` and `‖(∑ⱼ |Bⱼ g|²)^{1/2}‖_p` for `g ∈ L²`
-(`TauCeti.exists_eLpNorm_tsum_besselLittlewoodPaley_le` and
-`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley`), and the identity
+(`φ.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow_le` and
+`φ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow`
+in `ContDiffBump`), and the identity
 `Bⱼ (J^s f) = 2^{js} Δⱼ f` is `ContDiffBump.fourierMultiplierCLM_besselLittlewoodPaley_toLp`.
 
 * **The square function bound.** On the support of `ψⱼ` the weight `⟨ξ⟩` is comparable to `2^j`,
   so the weighted pieces `2^{jt} ⟨ξ⟩^{-t} χⱼ` of any cutoffs `χⱼ` adapted to the dyadic scales have
   the derivative bounds `O(2^{-jk})` of the pieces themselves, and bounded sums of squares. They
   form a dyadic family, for which the square function is bounded on `Lᵖ`
-  (`TauCeti.exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic`, through
+  (`exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_sq_rpow_le_of_dyadic`
+  in `TauCeti`, through
   `TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic`).
 * **The reverse bound, by duality.** With the enlarged cutoffs `Ψⱼ`, equal to `1` on the support
   of `ψⱼ` (`ContDiffBump.enlargedLittlewoodPaley`), the multipliers `B'ⱼ` with symbols
@@ -235,12 +237,17 @@ theorem exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_mul_le_of_dyadic
       (support_iteratedFDeriv_subset (𝕜 := ℝ) k h))), norm_zero, mul_zero]
     positivity
 
+/-- The dyadic weights cancel: `2^{jt} 2^{-jt} = 1`. -/
+private theorem two_pow_rpow_mul_rpow_neg (j : ℕ) (t : ℝ) :
+    ((2 : ℝ) ^ j) ^ t * ((2 : ℝ) ^ j) ^ (-t) = 1 := by
+  rw [Real.rpow_neg (by positivity), mul_inv_cancel₀ (by positivity)]
+
 /-- **Weighted cutoffs form a dyadic family.** For cutoffs `χⱼ` as in
 `TauCeti.exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_mul_le_of_dyadic` with bounded sums of
 squares, and every real `t`, the square function of the multipliers with symbols
 `2^{jt} ⟨ξ⟩^{-t} χⱼ` is bounded on `Lᵖ`, `1 < p < ∞`. -/
-theorem exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic [MeasurableSpace V] [BorelSpace V]
-    [CompleteSpace F] (hχ : ∀ j, ContDiff ℝ ∞ (χ j))
+theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_sq_rpow_le_of_dyadic
+    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] (hχ : ∀ j, ContDiff ℝ ∞ (χ j))
     (hcomp : ∀ r : ℝ, ∃ c, 0 ≤ c ∧ ∀ j, ∀ ξ ∈ tsupport (χ j),
       (1 + ‖ξ‖ ^ 2) ^ (r / 2) ≤ c * ((2 : ℝ) ^ j) ^ r)
     (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ j ξ, ‖iteratedFDeriv ℝ k (χ j) ξ‖ ≤ B / (2 ^ j) ^ k)
@@ -258,13 +265,12 @@ theorem exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic [MeasurableSpa
     obtain ⟨c, hc0, hc⟩ := hcomp (-t)
     refine ⟨c, hc0, fun j ξ ↦ ?_⟩
     by_cases hξ : ξ ∈ tsupport (χ j)
-    · have h2 : (0 : ℝ) < 2 ^ j := by positivity
-      rw [abs_mul, abs_of_nonneg (by positivity)]
+    · rw [abs_mul, abs_of_nonneg (by positivity)]
       gcongr
       calc ((2 : ℝ) ^ j) ^ t * (1 + ‖ξ‖ ^ 2) ^ (-t / 2)
           ≤ ((2 : ℝ) ^ j) ^ t * (c * ((2 : ℝ) ^ j) ^ (-t)) := by gcongr; exact hc j ξ hξ
         _ = c * (((2 : ℝ) ^ j) ^ t * ((2 : ℝ) ^ j) ^ (-t)) := by ring
-        _ = c := by rw [← Real.rpow_add h2, add_neg_cancel, Real.rpow_zero, mul_one]
+        _ = c := by rw [two_pow_rpow_mul_rpow_neg, mul_one]
     · simp [image_eq_zero_of_notMem_tsupport hξ]
   obtain ⟨c, -, hc⟩ := hweight
   obtain ⟨c₁, -, hc₁⟩ := hcomp 1
@@ -294,12 +300,17 @@ theorem exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic [MeasurableSpa
       _ ≤ c ^ 2 * L := by gcongr; exact hL s ξ
       _ ≤ ⌈c ^ 2 * L⌉₊ := Nat.le_ceil _
 
+end TauCeti
+
+namespace ContDiffBump
+
+variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+  [CompleteSpace F]
+
 /-! ### The square function bounds on `L²` -/
 
-section L2
-
-variable [MeasurableSpace V] [BorelSpace V] [CompleteSpace F]
-
+open TauCeti in
 /-- **The weighted Littlewood–Paley square function is bounded by the `Lᵖ` norm.** Let `φ` be a
 smooth bump function on `V`, `s` real and `1 < p < ∞`, and let `Bⱼ` be the `L²` Fourier multipliers
 with the weighted pieces `2^{js} ⟨ξ⟩^{-s} ψⱼ` of the inhomogeneous Littlewood–Paley partition as
@@ -310,19 +321,21 @@ constant `C` such that for every `g ∈ L²(V, F)`,
 
 Each symbol enters as any element of `L^∞` almost everywhere equal to the weighted piece. For
 `g = J^s f`, `Bⱼ g = 2^{js} Δⱼ f`. -/
-theorem exists_eLpNorm_tsum_besselLittlewoodPaley_le
+theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow_le
     (φ : ContDiffBump (0 : V)) (s : ℝ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.besselLittlewoodPaley s j ξ : ℂ)) →
       ∀ g : Lp F 2 (volume : Measure V),
         eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) g x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume ≤ C * eLpNorm g p volume :=
-  exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic (χ := φ.inhomogeneousLittlewoodPaley)
+  exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_sq_rpow_le_of_dyadic
+    (χ := φ.inhomogeneousLittlewoodPaley)
     (fun j ↦ φ.contDiff_inhomogeneousLittlewoodPaley j)
     φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley
     φ.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le
     φ.exists_sum_sq_inhomogeneousLittlewoodPaley_le s hp hp_top
 
+open TauCeti in
 /-- **The dual weighted family.** For the enlarged cutoffs `Ψⱼ`, equal to `1` on the support of
 `ψⱼ`, the symbols `2^{-js} ⟨ξ⟩^s Ψⱼ` have a square function bounded on `L^q`, `1 < q < ∞`, and
 their products with the weighted pieces `2^{js} ⟨ξ⟩^{-s} ψⱼ` are the pieces `ψⱼ`. -/
@@ -338,35 +351,36 @@ private theorem exists_dual_besselLittlewoodPaley (φ : ContDiffBump (0 : V)) (s
           fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
   obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
   set Ψ : ℕ → V → ℝ := φ.enlargedLittlewoodPaley L
-  set w : ℕ → V → ℝ := fun j ξ ↦ ((2 : ℝ) ^ j) ^ (-s) * (1 + ‖ξ‖ ^ 2) ^ (-(-s) / 2) * Ψ j ξ
+  set w : ℕ → V → ℝ := fun j ξ ↦ ((2 : ℝ) ^ j) ^ (-s) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) * Ψ j ξ
   have hw : ∀ j, MemLp (fun ξ ↦ (w j ξ : ℂ)) ∞ (volume : Measure V) := fun j ↦
     (Complex.continuous_ofReal.comp ((contDiff_const.mul (contDiff_one_add_norm_sq_rpow _)).mul
       (φ.contDiff_enlargedLittlewoodPaley (n := 0) L j)).continuous).memLp_top_of_hasCompactSupport
       (((φ.hasCompactSupport_enlargedLittlewoodPaley L j).mul_left).comp_left Complex.ofReal_zero)
       _
-  obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_one_add_norm_sq_rpow_mul_le_of_dyadic (F := F) (χ := Ψ)
+  obtain ⟨C, hC⟩ :=
+    exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_sq_rpow_le_of_dyadic
+      (F := F) (χ := Ψ)
     (fun j ↦ φ.contDiff_enlargedLittlewoodPaley L j)
     (φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley L)
     (φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le L)
     (φ.exists_sum_sq_enlargedLittlewoodPaley_le L) (-s) hq hq_top
+  simp only [neg_neg] at hC
   refine ⟨fun j ↦ (hw j).toLp _, C, hC _ fun j ↦ (hw j).coeFn_toLp, fun m hm j ↦ ?_⟩
   filter_upwards [Lp.coeFn_lpSMul (r := ∞) (m j) ((hw j).toLp _), hm j, (hw j).coeFn_toLp]
     with ξ h₁ h₂ h₃
   rw [h₁, Pi.smul_apply', h₂, h₃, smul_eq_mul, ← Complex.ofReal_mul]
   congr 1
-  -- `2^{js} ⟨ξ⟩^{-s} ψⱼ · 2^{-js} ⟨ξ⟩^s Ψⱼ = Ψⱼ ψⱼ = ψⱼ`.
-  have h2 : (0 : ℝ) < 2 ^ j := by positivity
-  have hX : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
-  have hΨ : Ψ j ξ * φ.inhomogeneousLittlewoodPaley j ξ = φ.inhomogeneousLittlewoodPaley j ξ :=
-    φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL j ξ
-  have e₁ : ((2 : ℝ) ^ j) ^ s * ((2 : ℝ) ^ j) ^ (-s) = 1 := by
-    rw [← Real.rpow_add h2, add_neg_cancel, Real.rpow_zero]
-  have e₂ : (1 + ‖ξ‖ ^ 2) ^ (-s / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(-s) / 2) = 1 := by
-    rw [← Real.rpow_add hX, show -s / 2 + -(-s) / 2 = 0 by ring, Real.rpow_zero]
-  rw [ContDiffBump.besselLittlewoodPaley_apply]
-  linear_combination ((1 + ‖ξ‖ ^ 2) ^ (-s / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(-s) / 2) * Ψ j ξ *
-    φ.inhomogeneousLittlewoodPaley j ξ) * e₁ + (Ψ j ξ * φ.inhomogeneousLittlewoodPaley j ξ) *
-    e₂ + hΨ
+  -- The weight `⟨ξ⟩` cancels by `besselLittlewoodPaley_mul_one_add_norm_sq_rpow`, the dyadic
+  -- weight `2^j` by `two_pow_rpow_mul_rpow_neg`, and `Ψⱼ ψⱼ = ψⱼ`.
+  calc φ.besselLittlewoodPaley s j ξ * w j ξ
+      = φ.besselLittlewoodPaley s j ξ * (1 + ‖ξ‖ ^ 2) ^ (s / 2) * ((2 : ℝ) ^ j) ^ (-s) * Ψ j ξ := by
+        simp only [w]; ring
+    _ = ((2 : ℝ) ^ j) ^ s * ((2 : ℝ) ^ j) ^ (-s) *
+          (Ψ j ξ * φ.inhomogeneousLittlewoodPaley j ξ) := by
+        rw [φ.besselLittlewoodPaley_mul_one_add_norm_sq_rpow]; ring
+    _ = φ.inhomogeneousLittlewoodPaley j ξ := by
+        rw [two_pow_rpow_mul_rpow_neg, one_mul,
+          φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL]
 
 /-- **The `Lᵖ` norm is bounded by the weighted Littlewood–Paley square function.** Let `φ` be a
 smooth bump function on `V`, `s` real and `1 < p < ∞`, and let `Bⱼ` be the `L²` Fourier multipliers
@@ -378,7 +392,7 @@ constant `C` such that for every `g ∈ L²(V, F)`,
 
 Each symbol enters as any element of `L^∞` almost everywhere equal to the weighted piece. Neither
 side is assumed finite. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley
+theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow
     (φ : ContDiffBump (0 : V)) (s : ℝ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.besselLittlewoodPaley s j ξ : ℂ)) →
@@ -391,7 +405,7 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley
   have hq : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
   have hq_top : q ≠ (∞ : ℝ≥0∞) := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨m', C, hC, hprod⟩ := exists_dual_besselLittlewoodPaley (F := F) φ s hq hq_top
-  refine ⟨C, fun m hm g ↦ eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto (𝕜 := ℂ)
+  refine ⟨C, fun m hm g ↦ TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto (𝕜 := ℂ)
     (fun j ↦ Lp.fourierMultiplierCLM F (m j)) (fun j ↦ Lp.fourierMultiplierCLM F (m' j)) hC
     Finset.range fun h ↦ ?_⟩
   -- `Bⱼ` is self-adjoint and `Bⱼ B'ⱼ = Δⱼ`, so the paired sums are `⟪g, ∑_{j < N} Δⱼ h⟫ → ⟪g, h⟫`.
@@ -404,19 +418,9 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley
   exact tendsto_const_nhds.inner
     (Lp.tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley φ (hprod m hm) h)
 
-end L2
-
-end TauCeti
-
 /-! ### Schwartz functions -/
 
-namespace ContDiffBump
-
 open SchwartzMap
-
-variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [CompleteSpace F]
 
 /-- **The weighted blocks of `f` are the weighted pieces applied to `J^s f`.** For a Schwartz
 function `f`, the `L²` multiplier with symbol `2^{js} ⟨ξ⟩^{-s} ψⱼ` applied to `J^s f` is the
@@ -479,8 +483,8 @@ theorem exists_eLpNorm_tsum_inhomogeneousLittlewoodPaley_le_mul_eLpNorm_fourierM
         C * eLpNorm (fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f) p
           volume := by
   obtain ⟨C, hC⟩ :=
-    TauCeti.exists_eLpNorm_tsum_besselLittlewoodPaley_le
-      (F := F) φ s hp hp_top
+    φ.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow_le (F := F) s hp
+      hp_top
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
@@ -502,8 +506,9 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLit
         C * eLpNorm (fun x ↦ (∑' j, ‖fourierMultiplierCLM F
           (fun ξ ↦ ((((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ : ℝ) : ℂ)) f x‖ₑ ^
             2) ^ (2⁻¹ : ℝ)) p volume := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley
-      (F := F) φ s hp hp_top
+  obtain ⟨C, hC⟩ :=
+    φ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_rpow
+      (F := F) s hp hp_top
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
