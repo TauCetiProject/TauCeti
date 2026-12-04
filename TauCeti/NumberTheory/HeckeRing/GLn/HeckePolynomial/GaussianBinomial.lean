@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial
-import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 
 /-!
