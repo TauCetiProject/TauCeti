@@ -16,10 +16,10 @@ import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 # Quasi-analytic pseudogroups
 
 A pseudogroup `G` on a topological space `H` (a Mathlib `StructureGroupoid H`) is
-*quasi-analytic* at a point `x` (`StructureGroupoid.IsQuasiAnalyticAt`) when every member `e` of
-`G` that is the identity on an open subset `U` of its source with `x` in the closure of `U` is
-already the identity on a neighbourhood of `x`. Equivalently, if the germs of `e` at points
-accumulating at `x` are identity germs, so is its germ at `x`
+*quasi-analytic* at a point `x` (`StructureGroupoid.IsQuasiAnalyticAt`) when every member `e`
+of `G` whose source contains `x` and that is the identity on an open subset `U` of its source
+with `x` in the closure of `U` is already the identity on a neighbourhood of `x`. Equivalently,
+if the germs of `e` at points accumulating at `x` are identity germs, so is its germ at `x`
 (`StructureGroupoid.isQuasiAnalyticAt_iff_frequently`).
 
 This is the condition of Winkelnkemper's criterion: the holonomy groupoid of a foliation is
@@ -42,7 +42,7 @@ differs from the identity on each of its neighbourhoods.
 
 * A. Connes, *A survey of foliations and operator algebras*, Proc. Sympos. Pure Math. 38,
   Part 1, Amer. Math. Soc., 1982, §6.
-* Yu. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), p. 24.
+* Yu. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), 219–327.
 -/
 
 public section
@@ -56,15 +56,23 @@ section Topological
 
 variable {H : Type*} [TopologicalSpace H] {G G' : StructureGroupoid H} {x : H}
 
-/-- A pseudogroup `G` is quasi-analytic at `x` if each member of `G` that is the identity on an
-open subset `U` of its source with `x` in the closure of `U` is the identity near `x`. -/
+/-- A pseudogroup `G` is quasi-analytic at `x` if each member of `G` whose source contains `x` and
+that is the identity on an open subset `U` of its source with `x` in the closure of `U` is the
+identity near `x`. -/
 def IsQuasiAnalyticAt (G : StructureGroupoid H) (x : H) : Prop :=
   ∀ e ∈ G, x ∈ e.source → ∀ U : Set H, IsOpen U → U ⊆ e.source → x ∈ closure U →
     EqOn e id U → ⇑e =ᶠ[𝓝 x] id
 
+/-- The open-set form of quasi-analyticity, restating the definition. -/
+theorem isQuasiAnalyticAt_iff :
+    G.IsQuasiAnalyticAt x ↔
+      ∀ e ∈ G, x ∈ e.source → ∀ U : Set H, IsOpen U → U ⊆ e.source → x ∈ closure U →
+        EqOn e id U → ⇑e =ᶠ[𝓝 x] id :=
+  Iff.rfl
+
 /-- **Quasi-analyticity in terms of germs.** A pseudogroup is quasi-analytic at `x` exactly when
-each member whose germ is the identity germ at points arbitrarily close to `x` has the identity
-germ at `x`. -/
+each member whose source contains `x` and whose germ is the identity germ at points arbitrarily
+close to `x` has the identity germ at `x`. -/
 theorem isQuasiAnalyticAt_iff_frequently :
     G.IsQuasiAnalyticAt x ↔
       ∀ e ∈ G, x ∈ e.source → (∃ᶠ y in 𝓝 x, ⇑e =ᶠ[𝓝 y] id) → ⇑e =ᶠ[𝓝 x] id := by

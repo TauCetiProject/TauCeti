@@ -42,7 +42,7 @@ is not Hausdorff.
 
 * A. Connes, *A survey of foliations and operator algebras*, Proc. Sympos. Pure Math. 38,
   Part 1, Amer. Math. Soc., 1982, §6, for one-sided holonomy and non-Hausdorff holonomy groupoids.
-* Yu. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), p. 24.
+* Yu. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), 219–327.
 -/
 
 public section

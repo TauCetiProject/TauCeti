@@ -119,7 +119,10 @@ theorem ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq {n : ℕ}
     exact hzero.apply_eq_zero k (v - v₀)
   exact (hq.hasSum_sub (Metric.mem_eball.2 (edist_lt_top v v₀))).unique hsum
 
-/-- The case of a complete codomain of `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`. -/
+/-- The case of a complete codomain of `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`.
+The proof is adapted from the closure step of Mathlib's
+`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero_aux`
+(`Mathlib/Analysis/Analytic/Uniqueness.lean`). -/
 private theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_completeSpace
     [CompleteSpace F] {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x)
     (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
@@ -147,8 +150,7 @@ private theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_
 
 /-- **Vanishing near accumulating points.** If `f` is analytic at `x` and vanishes on a
 neighbourhood of points arbitrarily close to `x`, then `f` vanishes on a neighbourhood of `x`. No
-connectedness is needed: the power series of `f` at `x`, re-expanded at a point close enough to
-`x` near which `f` vanishes, has zero coefficients and converges on a ball containing `x`. -/
+connectedness is needed. -/
 theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq {f : E → F} {x : E}
     (hf : AnalyticAt 𝕜 f x) (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
   -- Pass to the completion of `F`, as in Mathlib's identity principle.
