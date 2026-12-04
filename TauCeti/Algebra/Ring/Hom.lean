@@ -80,6 +80,9 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
+* `RingHom.liftOfInjective`, `RingHom.apply_liftOfInjective`, `RingHom.comp_liftOfInjective`,
+  `RingHom.eq_liftOfInjective`: unique lift of a ring homomorphism across an injective ring
+  homomorphism whose range contains its image.
 
 ## Provenance
 
@@ -88,9 +91,6 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/HaarModulus.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to semiring sources and
 expressed via `MulHom.unitize`.
-* `RingHom.liftOfInjective`, `RingHom.apply_liftOfInjective`, `RingHom.comp_liftOfInjective`,
-  `RingHom.eq_liftOfInjective`: unique lift of a ring homomorphism across an injective ring
-  homomorphism whose range contains its image.
 -/
 
 public section

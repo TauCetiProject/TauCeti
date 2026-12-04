@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.RamificationInertia.Unramified
@@ -165,16 +166,16 @@ private theorem integralClosure_le_range :
 map `S_Q → L` on its range. -/
 private noncomputable def fromIntegralClosure :
     integralClosure Rₚ L →+* Localization.AtPrime Q :=
-  (RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-    (localizationToField_injective Q hker))).symm.toRingHom.comp
-      (Subring.inclusion (integralClosure_le_range P Rₚ Q hker hL))
+  (localizationToField Q hker).liftOfInjective (localizationToField_injective Q hker)
+    (integralClosure Rₚ L).toSubring.subtype
+    (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property)
 
 omit [Algebra.IsIntegral R S] in
 private theorem localizationToField_fromIntegralClosure (b : integralClosure Rₚ L) :
     localizationToField Q hker (fromIntegralClosure P Rₚ Q hker hL b) = b :=
-  congrArg Subtype.val ((RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-    (localizationToField_injective Q hker))).apply_symm_apply
-      ⟨b, integralClosure_le_range P Rₚ Q hker hL b.property⟩)
+  RingHom.apply_liftOfInjective (localizationToField Q hker)
+    (localizationToField_injective Q hker) (integralClosure Rₚ L).toSubring.subtype
+    (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property) b
 
 omit [Algebra.IsIntegral R S] in
 private theorem fromIntegralClosure_injective :
