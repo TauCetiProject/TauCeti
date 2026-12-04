@@ -51,10 +51,17 @@ enough to know it for `CF⁻`: then the infinity differential
 (`TauCeti.HeegaardRegionSystem.plusDifferential_comp_self_eq_zero`) and, for finite counts, the hat
 differential (`TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`) square to zero.
 
+The maps of the sequences are also given as (semi)linear maps, the form consumed by the
+connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein`, together with their exactness
+and the fact that they are chain maps.
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.hatToPlus`: the inclusion of `CF̂` into `CF⁺` as the kernel of
   `U`, sending `x` to the class of `U⁻¹ x`.
+* `TauCeti.HeegaardRegionSystem.reduceU`: setting `U = 0`, the reduction `CF⁻ → CF̂`.
+* `TauCeti.HeegaardRegionSystem.plusXSMul`: multiplication by `U` on `CF⁺`, from its `ZMod 2`-module
+  structure to its `(ZMod 2)[X]`-module structure.
 
 ## Main results
 
@@ -64,7 +71,15 @@ differential (`TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`) 
   the other flavors.
 * `TauCeti.HeegaardRegionSystem.plusDifferential_hatToPlus`: the inclusion of `CF̂` into `CF⁺`
   intertwines the differentials.
-* `TauCeti.HeegaardRegionSystem.exact_hatToPlus_X_smul`: its image is the kernel of `U`.
+* `TauCeti.HeegaardRegionSystem.exact_hatToPlus_X_smul` and
+  `TauCeti.HeegaardRegionSystem.exact_hatToPlus_plusXSMul`: its image is the kernel of `U`.
+* `TauCeti.HeegaardRegionSystem.exact_X_smul_reduceU` and
+  `TauCeti.HeegaardRegionSystem.exact_mapRange_algebraLinearMap_mkQ`: `CF̂` is the cokernel of `U`
+  on `CF⁻`, and `CF⁻` is the kernel of `CF^∞ → CF⁺`.
+* `TauCeti.HeegaardRegionSystem.reduceU_comp_minusDifferential`,
+  `TauCeti.HeegaardRegionSystem.hatToPlus_comp_hatDifferential` and
+  `TauCeti.HeegaardRegionSystem.plusXSMul_comp_plusDifferential`: the (semi)linear maps of the
+  sequences are chain maps.
 * `TauCeti.HeegaardRegionSystem.isShortExactDifferential_mapRange_toLaurent_mkQ`,
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_X_smul_mapRange_constantCoeff` and
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_hatToPlus_X_smul`: the three short exact
@@ -90,6 +105,64 @@ universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
+
+section Reduction
+
+variable (H) in
+/-- Setting `U = 0`: the reduction `CF⁻ → CF̂`, taking the constant coefficient of each coefficient.
+It is semilinear along the constant coefficient `(ZMod 2)[X] → ZMod 2`. -/
+noncomputable def reduceU :
+    (H.Generator →₀ (ZMod 2)[X]) →ₛₗ[(constantCoeff : (ZMod 2)[X] →+* ZMod 2)]
+      (H.Generator →₀ ZMod 2) :=
+  Finsupp.mapRange.linearMap (constantCoeff : (ZMod 2)[X] →+* ZMod 2).toSemilinearMap
+
+/-- `reduceU` takes the constant coefficient of each coefficient. -/
+@[simp]
+theorem reduceU_apply (c : H.Generator →₀ (ZMod 2)[X]) :
+    H.reduceU c = Finsupp.mapRange constantCoeff (map_zero _) c := by
+  simp [reduceU]
+
+/-- Setting `U = 0` is onto: a chain of `CF̂` is the reduction of the same chain with constant
+coefficients. -/
+theorem reduceU_surjective : Function.Surjective H.reduceU := fun a =>
+  ⟨Finsupp.mapRange Polynomial.C (map_zero _) a, by ext x; simp⟩
+
+/-- **`CF̂` is the cokernel of `U` on `CF⁻`.** A chain of `CF⁻` reduces to zero modulo `U` exactly
+when it is divisible by `U`. -/
+theorem exact_X_smul_reduceU :
+    Function.Exact (fun c : H.Generator →₀ (ZMod 2)[X] => (X : (ZMod 2)[X]) • c) H.reduceU := by
+  intro c
+  refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
+  · have hx := Finsupp.ext_iff.mp hc x
+    simp only [reduceU_apply, Finsupp.mapRange_apply, Finsupp.coe_zero, Pi.zero_apply,
+      constantCoeff_apply] at hx
+    simpa [hx] using X_mul_divX_add (c x)
+  · rintro ⟨d, rfl⟩
+    ext x
+    simp
+
+end Reduction
+
+section MinusToInfinity
+
+/-- The inclusion `CF⁻ → CF^∞` of the chains with polynomial coefficients is injective. -/
+theorem mapRange_algebraLinearMap_injective :
+    Function.Injective (Finsupp.mapRange.linearMap
+      (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) :
+        (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[T;T⁻¹]) :=
+  Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective
+
+/-- **`CF⁻` is the kernel of `CF^∞ → CF⁺`.** A chain of `CF^∞` vanishes in `CF⁺` exactly when it
+has polynomial coefficients. -/
+theorem exact_mapRange_algebraLinearMap_mkQ :
+    Function.Exact
+      (Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) :
+        (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[T;T⁻¹])
+      H.minusLattice.mkQ := fun c => by
+  simp [Submodule.Quotient.mk_eq_zero, mem_minusLattice_iff_exists,
+    coe_algebraLinearMap_eq_toLaurent]
+
+end MinusToInfinity
 
 section HatToPlus
 
@@ -173,6 +246,34 @@ theorem X_smul_plus_surjective :
     ← mul_assoc, ← T_add]
   simp
 
+variable (H) in
+/-- Multiplication by `U` on `CF⁺`, from its `ZMod 2`-module structure to its
+`(ZMod 2)[X]`-module structure: the map `CF⁺ --U--> CF⁺` of `0 → CF̂ → CF⁺ --U--> CF⁺ → 0`, whose
+first map `hatToPlus` is only `ZMod 2`-linear. -/
+noncomputable def plusXSMul :
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) →ₛₗ[(Polynomial.C : ZMod 2 →+* (ZMod 2)[X])]
+      ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) where
+  toFun y := (X : (ZMod 2)[X]) • y
+  map_add' := smul_add _
+  map_smul' a y := by
+    rw [← Polynomial.algebraMap_eq, algebraMap_smul, smul_comm]
+
+/-- `plusXSMul` is multiplication by `U`. -/
+@[simp]
+theorem plusXSMul_apply (y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
+    H.plusXSMul y = (X : (ZMod 2)[X]) • y := by
+  simp [plusXSMul]
+
+/-- `plusXSMul` is onto, since `U` is onto on `CF⁺`. -/
+theorem plusXSMul_surjective : Function.Surjective H.plusXSMul := by
+  convert X_smul_plus_surjective (H := H) using 1
+  exact funext plusXSMul_apply
+
+/-- **`CF̂` is the kernel of `plusXSMul`**, since it is the kernel of `U` on `CF⁺`. -/
+theorem exact_hatToPlus_plusXSMul : Function.Exact H.hatToPlus H.plusXSMul := by
+  convert exact_hatToPlus_X_smul (H := H) using 1
+  exact funext plusXSMul_apply
+
 end HatToPlus
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
@@ -214,6 +315,15 @@ theorem plusDifferential_comp_self_eq_zero
     congr_arg Submodule.Quotient.mk
       (LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c)
 
+/-- If the minus differential squares to zero, so does the plus differential viewed as a
+`ZMod 2`-linear map. -/
+theorem restrictScalars_plusDifferential_comp_self_eq_zero
+    (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
+    (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ
+        (H.plusDifferential χ).restrictScalars (ZMod 2) = 0 := by
+  rw [← LinearMap.restrictScalars_comp, plusDifferential_comp_self_eq_zero h,
+    LinearMap.restrictScalars_zero]
+
 /-- If the minus differential squares to zero and the counts are finite, the hat differential
 squares to zero: it is the reduction of the minus differential modulo `U`. -/
 theorem hatDifferential_comp_self_eq_zero (hfin : ∀ x y, (H.minusDomains χ x y).Finite)
@@ -254,6 +364,24 @@ theorem plusDifferential_hatToPlus (hfin : ∀ x y, (H.minusDomains χ x y).Fini
     linear_combination (-LaurentPolynomial.C a) *
       toLaurent_mul_T_neg_one (H.minusCoefficient χ x y)
 
+/-- The inclusion of `CF̂` into `CF⁺` is a chain map, as a composition of linear maps. -/
+theorem hatToPlus_comp_hatDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
+    H.hatToPlus ∘ₗ H.hatDifferential χ =
+      (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ H.hatToPlus :=
+  LinearMap.ext fun c => (plusDifferential_hatToPlus hfin c).symm
+
+/-- Setting `U = 0` is a chain map from `CF⁻` to `CF̂` when the counts are finite, as a composition
+of semilinear maps. -/
+theorem reduceU_comp_minusDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
+    H.reduceU ∘ₛₗ H.minusDifferential χ = H.hatDifferential χ ∘ₛₗ H.reduceU :=
+  LinearMap.ext fun c => mapRange_constantCoeff_minusDifferential hfin c
+
+/-- Multiplication by `U` on `CF⁺` is a chain map, as a semilinear map from `CF⁺` over `ZMod 2`. -/
+theorem plusXSMul_comp_plusDifferential :
+    H.plusXSMul ∘ₛₗ (H.plusDifferential χ).restrictScalars (ZMod 2) =
+      H.plusDifferential χ ∘ₛₗ H.plusXSMul :=
+  LinearMap.ext fun y => (map_smul (H.plusDifferential χ) _ y).symm
+
 end Intertwining
 
 section ShortExact
@@ -268,11 +396,13 @@ theorem isShortExactDifferential_mapRange_toLaurent_mkQ
       H.minusLattice.mkQ.toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
       (H.infinityDifferential χ).toAddMonoidHom (H.plusDifferential χ).toAddMonoidHom where
   square_zero c := LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c
-  injective := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective
-  exact c := by
-    simp only [LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-      mem_minusLattice_iff_exists, Set.mem_range, Finsupp.mapRange.addMonoidHom_apply,
-      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+  injective := by
+    convert mapRange_algebraLinearMap_injective (H := H) using 1
+    ext c x
+    simp [coe_algebraLinearMap_eq_toLaurent]
+  exact := by
+    convert exact_mapRange_algebraLinearMap_mkQ (H := H) using 1 <;> ext <;>
+      simp [coe_algebraLinearMap_eq_toLaurent]
   surjective := Submodule.mkQ_surjective _
   comm_left c := infinityDifferential_mapRange_toLaurent c
   comm_right c := (plusDifferential_mk c).symm
@@ -290,17 +420,12 @@ theorem isShortExactDifferential_X_smul_mapRange_constantCoeff
       (H.hatDifferential χ).toAddMonoidHom where
   square_zero c := LinearMap.congr_fun h c
   injective := isRegular_X.left.isSMulRegular.finsupp
-  exact c := by
-    refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
-    · have hx := Finsupp.ext_iff.mp hc x
-      simp only [Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply,
-        RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Finsupp.coe_zero, Pi.zero_apply,
-        constantCoeff_apply] at hx
-      simpa [hx] using X_mul_divX_add (c x)
-    · rintro ⟨d, rfl⟩
-      ext x
-      simp
-  surjective a := ⟨Finsupp.mapRange Polynomial.C (map_zero _) a, by ext x; simp⟩
+  exact := by
+    convert exact_X_smul_reduceU (H := H) using 1 <;> ext <;> simp
+  surjective := by
+    convert reduceU_surjective (H := H) using 1
+    ext c x
+    simp
   comm_left c := map_smul (H.minusDifferential χ) _ c
   comm_right c := mapRange_constantCoeff_minusDifferential hfin c
 
