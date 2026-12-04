@@ -21,8 +21,8 @@ metric `⟪v ⊗ w, v' ⊗ w'⟫ = ⟪v, v'⟫ ⟪w, w'⟫` (`TauCeti.ExternalTe
 (`CovariantDerivative.IsMetricCompatible.externalTensor`). This supplies the metric compatibility
 hypothesis of `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian` for
 `V ⊠ W`. Applying that theorem also needs a boundaryless, sigma-compact base `M × N` carrying a
-smooth Riemannian metric, whose Levi-Civita connection it uses; the library does not yet provide
-the product Riemannian metric.
+smooth Riemannian metric, for example `Bundle.ContMDiffRiemannianMetric.prodTangentSpace`, and
+its Levi-Civita connection.
 
 The defect `(X, σ, τ) ↦ X⟪σ, τ⟫ - ⟪∇_X σ, τ⟫ - ⟪σ, ∇_X τ⟫` of metric compatibility is tensorial
 (`CovariantDerivative.derivMetricTensor`), so it is determined by its values on the pure tensors
