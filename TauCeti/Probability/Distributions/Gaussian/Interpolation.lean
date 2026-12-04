@@ -28,7 +28,8 @@ The covariances may be singular. This interpolation formula is the source of the
 comparison inequalities of Slepian, Sudakov–Fernique, Gordon and Kahane: when the sum on the right
 has a sign for every point, `Φ` is monotone on `[0, 1]`, which compares the expectations of `f`
 under `N(0, T)` and `N(0, S)`. When instead that sum is bounded in absolute value by `M` at every
-point, `Φ` is `M / 2`-Lipschitz on `[0, 1]`, so the two expectations differ by at most `M / 2`.
+point, `Φ` is `M / 2`-Lipschitz on `[0, 1]`, so the two expectations differ by at most `M / 2`;
+this quantitative form holds for any common mean `m` in place of `0`.
 The quantitative form applies when the sum is small through cancellation rather than of one sign,
 as for a function of complex Gaussian entries whose pseudo-variances `E g²` change along the
 interpolation.
@@ -46,11 +47,11 @@ interpolation.
   `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f ≥ 0` everywhere, then `Φ` is monotone on `[0, 1]`.
 * `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg`: the comparison
   principle `∫ f dN(0, T) ≤ ∫ f dN(0, S)` under the same hypothesis.
-* `TauCeti.Probability.abs_integral_multivariateGaussian_interpolate_sub_le`: if
-  `|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f| ≤ M` everywhere, then `|Φ(s) - Φ(t)| ≤ (M / 2) |s - t|` for
-  `s, t ∈ [0, 1]`.
+* `TauCeti.Probability.lipschitzOnWith_integral_multivariateGaussian_interpolate`: if
+  `|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f| ≤ M` everywhere, then `s ↦ ∫ f dN(m, s S + (1 - s) T)` is
+  `M / 2`-Lipschitz on `[0, 1]`, for any common mean `m`.
 * `TauCeti.Probability.abs_integral_sub_integral_multivariateGaussian_le`: under the same
-  hypothesis, `|∫ f dN(0, S) - ∫ f dN(0, T)| ≤ M / 2`.
+  hypothesis, `|∫ f dN(m, S) - ∫ f dN(m, T)| ≤ M / 2`.
 
 ## Implementation notes
 
@@ -64,8 +65,10 @@ The bounded second derivative makes `f'` grow at most linearly and `f` at most q
 (`ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`,
 `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`), which gives the integrability of `f` and the
 domination of the derivative near `t`. The same coupling, with dominated convergence, gives the
-continuity of `Φ` on the closed interval, and the comparison principle and its quantitative form
-follow from the mean value theorem.
+continuity of `Φ` on the closed interval, and the comparison principle follows from the mean value
+theorem. For the quantitative form, Mathlib's Lipschitz form of the mean value theorem on `(0, 1)`
+(`Convex.lipschitzOnWith_of_nnNorm_deriv_le`) extends to `[0, 1]` by this continuity
+(`LipschitzOnWith.closure`), and a common mean `m` is removed by translating `f` by `m`.
 
 ## References
 
@@ -338,21 +341,25 @@ theorem continuousOn_integral_multivariateGaussian_interpolate {S T : Matrix ι 
     rw [Real.norm_of_nonneg (by positivity)]
     ring
 
-/-- The second-order sum of the interpolation formula, integrated against a finite measure, is the
-integral of the pointwise sum. -/
-private lemma sum_sum_mul_integral_iteratedFDeriv_eq {μ : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ] (M : Matrix ι ι ℝ) {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) {C : ℝ} (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) :
-    ∑ i, ∑ j, M i j *
-        ∫ x, iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] ∂μ =
-      ∫ x, ∑ i, ∑ j, M i j *
-        iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] ∂μ := by
+/-- The interpolation formula with the derivative written as the integral of the pointwise sum
+`∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f`, the form used by the comparison principles. -/
+private lemma hasDerivAt_integral_multivariateGaussian_interpolate_integral_sum
+    {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) {C : ℝ} (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {t : ℝ}
+    (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    HasDerivAt (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T))
+      ((1 / 2) * ∫ x, ∑ i, ∑ j, (S i j - T i j) *
+        iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]
+          ∂multivariateGaussian 0 (t • S + (1 - t) • T)) t := by
   have := hf.continuous_iteratedFDeriv (m := 2) le_rfl
-  have hint (i j : ι) : Integrable (fun x ↦ M i j *
-      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) μ := by
+  -- Each term is continuous and bounded, so integrable against the Gaussian law.
+  have hint (i j : ι) : Integrable (fun x ↦ (S i j - T i j) *
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])
+      (multivariateGaussian 0 (t • S + (1 - t) • T)) := by
     refine (Integrable.of_bound (by fun_prop) C (ae_of_all _ fun x ↦ ?_)).const_mul _
     refine ((iteratedFDeriv ℝ 2 f x).le_opNorm _).trans ?_
     simpa [Fin.prod_univ_two] using hf₂ x
+  convert hasDerivAt_integral_multivariateGaussian_interpolate hS hT hf ⟨C, hf₂⟩ ht using 2
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [integral_finsetSum _ fun j _ ↦ hint i j]
@@ -370,15 +377,13 @@ theorem monotoneOn_integral_multivariateGaussian_interpolate {S T : Matrix ι ι
       (Set.Icc 0 1) := by
   obtain ⟨C, hC⟩ := hf₂
   have hd (t : ℝ) (ht : t ∈ interior (Set.Icc (0 : ℝ) 1)) :=
-    hasDerivAt_integral_multivariateGaussian_interpolate hS hT hf ⟨C, hC⟩
+    hasDerivAt_integral_multivariateGaussian_interpolate_integral_sum hS hT hf hC
       (by rwa [interior_Icc] at ht)
   refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
     (continuousOn_integral_multivariateGaussian_interpolate hS hT hf.continuous
       (hf.norm_le_of_norm_iteratedFDeriv_two_le hC))
     (fun t ht ↦ (hd t ht).differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
   rw [(hd t ht).deriv]
-  simp only [← Matrix.sub_apply]
-  rw [sum_sum_mul_integral_iteratedFDeriv_eq (S - T) hf hC]
   exact mul_nonneg (by norm_num) (integral_nonneg hsum)
 
 /-- **Gaussian comparison principle.** For positive semidefinite `S` and `T` and a `C²` function
@@ -395,66 +400,62 @@ theorem integral_le_integral_multivariateGaussian_of_sum_nonneg {S T : Matrix ι
   simpa using monotoneOn_integral_multivariateGaussian_interpolate hS hT hf hf₂ hsum
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one) zero_le_one
 
-/-- **Quantitative Gaussian interpolation.** For positive semidefinite `S` and `T` and a `C²`
-function `f` with bounded second derivative, if `|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x)| ≤ M` for every
-`x`, then `s ↦ ∫ f dN(0, s S + (1 - s) T)` is `M / 2`-Lipschitz on `[0, 1]`. -/
-theorem abs_integral_multivariateGaussian_interpolate_sub_le {S T : Matrix ι ι ℝ}
-    (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
-    (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {M : ℝ}
-    (hM : ∀ x, |∑ i, ∑ j, (S i j - T i j) *
-      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤ M)
-    {s t : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    |∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T) -
-      ∫ x, f x ∂multivariateGaussian 0 (t • S + (1 - t) • T)| ≤ M / 2 * |s - t| := by
-  obtain ⟨C, hC⟩ := hf₂
-  have hc := continuousOn_integral_multivariateGaussian_interpolate hS hT hf.continuous
-    (hf.norm_le_of_norm_iteratedFDeriv_two_le hC)
-  have hd (u : ℝ) (hu : u ∈ interior (Set.Icc (0 : ℝ) 1)) :=
-    hasDerivAt_integral_multivariateGaussian_interpolate hS hT hf ⟨C, hC⟩
-      (by rwa [interior_Icc] at hu)
-  have hdiff : DifferentiableOn ℝ
-      (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T))
-      (interior (Set.Icc 0 1)) := fun u hu ↦ (hd u hu).differentiableAt.differentiableWithinAt
-  -- The derivative is half the integral, against a probability measure, of a function bounded
-  -- by `M` in absolute value.
-  have hbound (u : ℝ) (hu : u ∈ interior (Set.Icc (0 : ℝ) 1)) :
-      |deriv (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T)) u| ≤
-        M / 2 := by
-    rw [(hd u hu).deriv]
-    simp only [← Matrix.sub_apply]
-    rw [sum_sum_mul_integral_iteratedFDeriv_eq (S - T) hf hC, abs_mul,
-      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), ← Real.norm_eq_abs, one_div_mul_eq_div]
-    refine div_le_div_of_nonneg_right ?_ zero_le_two
-    refine (norm_integral_le_of_norm_le_const (C := M) (ae_of_all _ fun x ↦ ?_)).trans_eq
-      (by simp)
-    simpa only [Real.norm_eq_abs, Matrix.sub_apply] using hM x
-  have key : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈ Set.Icc (0 : ℝ) 1, a ≤ b →
-      |∫ x, f x ∂multivariateGaussian 0 (b • S + (1 - b) • T) -
-        ∫ x, f x ∂multivariateGaussian 0 (a • S + (1 - a) • T)| ≤ M / 2 * (b - a) := by
-    intro a ha b hb hab
-    have h₁ := (convex_Icc (0 : ℝ) 1).image_sub_le_mul_sub_of_deriv_le hc hdiff
-      (fun u hu ↦ (le_abs_self _).trans (hbound u hu)) a ha b hb hab
-    have h₂ := (convex_Icc (0 : ℝ) 1).mul_sub_le_image_sub_of_le_deriv hc hdiff
-      (fun u hu ↦ neg_le_of_abs_le (hbound u hu)) a ha b hb hab
-    rw [abs_le]
-    constructor <;> linarith
-  rcases le_total t s with hts | hst
-  · rw [abs_of_nonneg (sub_nonneg.2 hts)]
-    exact key t ht s hs hts
-  · have h := key s hs t ht hst
-    rw [abs_sub_comm] at h
-    rwa [abs_sub_comm s t, abs_of_nonneg (sub_nonneg.2 hst)]
-
-/-- **Quantitative Gaussian comparison.** For positive semidefinite `S` and `T` and a `C²`
-function `f` with bounded second derivative, if `|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x)| ≤ M` for every
-`x`, then `|∫ f dN(0, S) - ∫ f dN(0, T)| ≤ M / 2`. The covariances may be singular. -/
-theorem abs_integral_sub_integral_multivariateGaussian_le {S T : Matrix ι ι ℝ}
-    (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
-    (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {M : ℝ}
+/-- **Quantitative Gaussian interpolation.** For positive semidefinite `S` and `T`, a common mean
+`m` and a `C²` function `f` with bounded second derivative, if
+`|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x)| ≤ M` for every `x`, then `s ↦ ∫ f dN(m, s S + (1 - s) T)` is
+`M / 2`-Lipschitz on `[0, 1]`. -/
+theorem lipschitzOnWith_integral_multivariateGaussian_interpolate (m : EuclideanSpace ℝ ι)
+    {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {M : ℝ}
     (hM : ∀ x, |∑ i, ∑ j, (S i j - T i j) *
       iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤ M) :
-    |∫ x, f x ∂multivariateGaussian 0 S - ∫ x, f x ∂multivariateGaussian 0 T| ≤ M / 2 := by
-  simpa using abs_integral_multivariateGaussian_interpolate_sub_le hS hT hf hf₂ hM
-    (Set.right_mem_Icc.2 zero_le_one) (Set.left_mem_Icc.2 zero_le_one)
+    LipschitzOnWith (M / 2).toNNReal
+      (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian m (s • S + (1 - s) • T)) (Set.Icc 0 1) := by
+  -- Translating by `m` reduces to the centred laws and the function `f (m + ·)`.
+  have hΦ : (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian m (s • S + (1 - s) • T)) =
+      fun s ↦ ∫ x, f (m + x) ∂multivariateGaussian 0 (s • S + (1 - s) • T) := by
+    funext s
+    by_cases hV : (s • S + (1 - s) • T).PosSemidef
+    · have h := map_add_smul_multivariateGaussian 0 hV m 1
+      simp only [one_smul, smul_zero, add_zero, one_pow] at h
+      rw [← h, integral_map (by fun_prop) hf.continuous.aestronglyMeasurable]
+    · simp [multivariateGaussian_of_not_posSemidef _ hV]
+  obtain ⟨C, hC⟩ := hf₂
+  have hg : ContDiff ℝ 2 fun x ↦ f (m + x) := hf.comp (contDiff_const.add contDiff_id)
+  have hgC (x : EuclideanSpace ℝ ι) : ‖iteratedFDeriv ℝ 2 (fun x ↦ f (m + x)) x‖ ≤ C := by
+    rw [iteratedFDeriv_comp_add_left]
+    exact hC _
+  have hd (t : ℝ) (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
+    hasDerivAt_integral_multivariateGaussian_interpolate_integral_sum hS hT hg hgC ht
+  -- The mean value theorem on `(0, 1)`, extended to `[0, 1]` by continuity.
+  rw [hΦ, ← closure_Ioo (zero_ne_one' ℝ)]
+  refine LipschitzOnWith.closure ?_ ((convex_Ioo 0 1).lipschitzOnWith_of_nnNorm_deriv_le
+    (fun t ht ↦ (hd t ht).differentiableAt) fun t ht ↦ ?_)
+  · rw [closure_Ioo (zero_ne_one' ℝ)]
+    exact continuousOn_integral_multivariateGaussian_interpolate hS hT hg.continuous
+      (hg.norm_le_of_norm_iteratedFDeriv_two_le hgC)
+  -- The derivative is half the integral, against a probability measure, of a function bounded
+  -- by `M` in absolute value.
+  rw [(hd t ht).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal', norm_mul,
+    Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), one_div_mul_eq_div]
+  refine le_max_of_le_left (div_le_div_of_nonneg_right ?_ zero_le_two)
+  refine (norm_integral_le_of_norm_le_const (C := M) (ae_of_all _ fun x ↦ ?_)).trans_eq
+    (by simp)
+  simpa only [Real.norm_eq_abs, iteratedFDeriv_comp_add_left] using hM (m + x)
+
+/-- **Quantitative Gaussian comparison.** For positive semidefinite `S` and `T`, a common mean `m`
+and a `C²` function `f` with bounded second derivative, if
+`|∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f(x)| ≤ M` for every `x`, then
+`|∫ f dN(m, S) - ∫ f dN(m, T)| ≤ M / 2`. The covariances may be singular. -/
+theorem abs_integral_sub_integral_multivariateGaussian_le (m : EuclideanSpace ℝ ι)
+    {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (hT : T.PosSemidef) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) (hf₂ : ∃ C, ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {M : ℝ}
+    (hM : ∀ x, |∑ i, ∑ j, (S i j - T i j) *
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤ M) :
+    |∫ x, f x ∂multivariateGaussian m S - ∫ x, f x ∂multivariateGaussian m T| ≤ M / 2 := by
+  have hM₀ : 0 ≤ M / 2 := div_nonneg ((abs_nonneg _).trans (hM 0)) zero_le_two
+  simpa [Real.dist_eq, Real.coe_toNNReal _ hM₀] using
+    (lipschitzOnWith_integral_multivariateGaussian_interpolate m hS hT hf hf₂ hM).dist_le_mul
+      1 (Set.right_mem_Icc.2 zero_le_one) 0 (Set.left_mem_Icc.2 zero_le_one)
 
 end TauCeti.Probability
