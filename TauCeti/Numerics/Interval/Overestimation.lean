@@ -61,12 +61,50 @@ variable {ι : Type*}
 
 /-- Every unary function of the expression is Lipschitz, with some constant, on the natural
 extension of its argument over the box `X`. -/
-@[simp, expose]
 def LipschitzOnEnclosures (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Prop
   | .var _ | .const _ => True
   | .add a b | .sub a b | .mul a b | .div a b =>
     a.LipschitzOnEnclosures X ∧ b.LipschitzOnEnclosures X
   | .unary f _ a => a.LipschitzOnEnclosures X ∧ ∃ K, LipschitzOnWith K f (a.enclosure X)
+
+section Unfold
+
+variable (X : ι → NonemptyInterval ℝ)
+
+/-- A variable satisfies the Lipschitz condition. -/
+@[simp] theorem lipschitzOnEnclosures_var (i : ι) : (var i).LipschitzOnEnclosures X := trivial
+
+/-- A constant satisfies the Lipschitz condition. -/
+@[simp] theorem lipschitzOnEnclosures_const (c : ℝ) :
+    (const c : IntervalExpr ι).LipschitzOnEnclosures X := trivial
+
+/-- A sum satisfies the Lipschitz condition exactly when both summands do. -/
+@[simp] theorem lipschitzOnEnclosures_add_iff (a b : IntervalExpr ι) :
+    (add a b).LipschitzOnEnclosures X ↔
+      a.LipschitzOnEnclosures X ∧ b.LipschitzOnEnclosures X := Iff.rfl
+
+/-- A difference satisfies the Lipschitz condition exactly when both operands do. -/
+@[simp] theorem lipschitzOnEnclosures_sub_iff (a b : IntervalExpr ι) :
+    (sub a b).LipschitzOnEnclosures X ↔
+      a.LipschitzOnEnclosures X ∧ b.LipschitzOnEnclosures X := Iff.rfl
+
+/-- A product satisfies the Lipschitz condition exactly when both factors do. -/
+@[simp] theorem lipschitzOnEnclosures_mul_iff (a b : IntervalExpr ι) :
+    (mul a b).LipschitzOnEnclosures X ↔
+      a.LipschitzOnEnclosures X ∧ b.LipschitzOnEnclosures X := Iff.rfl
+
+/-- A quotient satisfies the Lipschitz condition exactly when both operands do. -/
+@[simp] theorem lipschitzOnEnclosures_div_iff (a b : IntervalExpr ι) :
+    (div a b).LipschitzOnEnclosures X ↔
+      a.LipschitzOnEnclosures X ∧ b.LipschitzOnEnclosures X := Iff.rfl
+
+/-- `f a` satisfies the Lipschitz condition exactly when `a` does and `f` is Lipschitz on
+the extension of `a`. -/
+@[simp] theorem lipschitzOnEnclosures_unary_iff (f : ℝ → ℝ) (dom : Set ℝ) (a : IntervalExpr ι) :
+    (unary f dom a).LipschitzOnEnclosures X ↔
+      a.LipschitzOnEnclosures X ∧ ∃ K, LipschitzOnWith K f (a.enclosure X) := Iff.rfl
+
+end Unfold
 
 /-- A binary operation that is `C¹` on the product of the natural extensions of two admissible
 expressions is Lipschitz there, since these extensions are compact intervals. -/
@@ -121,7 +159,7 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
   induction e with
   | var i =>
     refine ⟨1, zero_le_one, fun Y _ s hs t ht ↦ ?_⟩
-    simp only [enclosure, SetLike.mem_coe] at hs ht
+    simp only [enclosure_var, SetLike.mem_coe] at hs ht
     have hs' := NonemptyInterval.mem_def.mp hs
     have ht' := NonemptyInterval.mem_def.mp ht
     rw [one_mul]
@@ -130,27 +168,32 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
     constructor <;> linarith [hs'.1, hs'.2, ht'.1, ht'.2]
   | const c =>
     refine ⟨0, le_rfl, fun Y _ s hs t ht ↦ ?_⟩
-    simp only [enclosure, Set.mem_singleton_iff] at hs ht
+    simp only [enclosure_const, Set.mem_singleton_iff] at hs ht
     simp [hs, ht]
   | add a b ha hb =>
+    simp only [admissible_add_iff, lipschitzOnEnclosures_add_iff, enclosure_add] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
       (contDiff_fst.add contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
   | sub a b ha hb =>
+    simp only [admissible_sub_iff, lipschitzOnEnclosures_sub_iff, enclosure_sub] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
       (contDiff_fst.sub contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
   | mul a b ha hb =>
+    simp only [admissible_mul_iff, lipschitzOnEnclosures_mul_iff, enclosure_mul] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
       (contDiff_fst.mul contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
   | div a b ha hb =>
+    simp only [admissible_div_iff, lipschitzOnEnclosures_div_iff, enclosure_div] at h hL ⊢
     exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2.1
       (contDiff_fst.contDiffOn.div contDiff_snd.contDiffOn fun p hp hz ↦ h.2.2 (hz ▸ hp.2)))
       (ha h.1 hL.1) (hb h.2.1 hL.2)
   | unary f dom a ha =>
+    simp only [admissible_unary_iff, lipschitzOnEnclosures_unary_iff] at h hL
     obtain ⟨C, hC, hCa⟩ := ha h.1 hL.1
     obtain ⟨K, hK⟩ := hL.2
     refine ⟨K * C, by positivity, ?_⟩
     intro Y hY s hs t ht
-    simp only [enclosure, Set.mem_image] at hs ht
+    simp only [enclosure_unary, Set.mem_image] at hs ht
     obtain ⟨x, hx, rfl⟩ := hs
     obtain ⟨y, hy, rfl⟩ := ht
     rw [← Real.dist_eq, mul_assoc]
