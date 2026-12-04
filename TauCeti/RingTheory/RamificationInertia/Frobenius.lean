@@ -19,8 +19,8 @@ The inertia degree `P.inertiaDeg ℤ` equals `Module.finrank (ZMod p) (R ⧸ P)`
 `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq` (from `FiniteField.orderOf_frobeniusAlgHom`)
 characterizes `P.inertiaDeg ℤ ∣ n` via Frobenius congruences on `R` or, through the generator
 reduction `Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`, on `ℤ`-algebra generators.
-For an infinite Dedekind domain `R` finite over `ℤ` (e.g. `𝓞 K`), this yields the degree-one norm
-criterion `P.absNorm = p ↔ ∀ x, x ^ p - x ∈ P`.
+For an infinite Dedekind domain `R` (e.g. `𝓞 K`), this yields the degree-one norm criterion
+`P.absNorm = p ↔ ∀ x, x ^ p - x ∈ P`.
 
 ## Provenance
 
@@ -67,24 +67,33 @@ end InertiaDeg
 
 section AbsNorm
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Infinite R] [Module.Finite ℤ R]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Infinite R]
   {P : Ideal R} [hPmax : P.IsMaximal] {p : ℕ} [hp : Fact p.Prime]
 
 /-- **Degree-one norm criterion via Frobenius.** For a maximal ideal `P` containing a rational prime
-`p` in an infinite Dedekind domain finite over `ℤ`, `P.absNorm = p` iff `x ^ p - x ∈ P` for every
-`x : R`. -/
+`p` in an infinite Dedekind domain, `P.absNorm = p` iff `x ^ p - x ∈ P` for every `x : R`. -/
 theorem absNorm_eq_prime_iff_forall_pow_sub_mem (hP : (p : R) ∈ P) :
     P.absNorm = p ↔ ∀ x : R, x ^ p - x ∈ P := by
-  have _ : P.LiesOver (Ideal.span {(p : ℤ)}) :=
-    (Ideal.liesOver_span_iff hPmax.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hP)
-  have _ : Finite (R ⧸ P) := Nat.finite_of_card_ne_zero <| by
-    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, ← Ideal.pow_inertiaDeg p P]
-    exact pow_ne_zero _ hp.out.ne_zero
-  have hpow : P.absNorm = p ↔ P.inertiaDeg ℤ = 1 := by
-    rw [← Ideal.pow_inertiaDeg p P]
-    exact ⟨fun h ↦ Nat.pow_right_injective hp.out.two_le (h.trans (pow_one p).symm),
-      fun h ↦ by rw [h, pow_one]⟩
-  rw [hpow, ← Nat.dvd_one, inertiaDeg_dvd_iff_forall_pow_sub_mem hP 1, pow_one]
+  have _ : CharP (R ⧸ P) p :=
+    (CharP.charP_iff_prime_eq_zero hp.out).2 (Ideal.Quotient.eq_zero_iff_mem.2 hP)
+  let _ : Algebra (ZMod p) (R ⧸ P) := ZMod.algebra (R ⧸ P) p
+  by_cases hfin : Finite (R ⧸ P)
+  · have _ : Fintype (R ⧸ P) := Fintype.ofFinite _
+    have hcard : P.absNorm = p ^ Module.finrank (ZMod p) (R ⧸ P) := by
+      rw [absNorm_eq_natCard, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p),
+        ZMod.card]
+    rw [hcard, Nat.pow_eq_self_iff hp.out.one_lt, ← Nat.dvd_one,
+      finrank_zmod_quotient_dvd_iff_forall_pow_sub_mem (P := P) (p := p) 1, pow_one]
+  · -- An infinite residue field has norm `0`, and `X ^ p - X` has only finitely many roots in it.
+    have _ : Infinite (R ⧸ P) := not_finite_iff_infinite.1 hfin
+    let _ : Field (R ⧸ P) := Ideal.Quotient.field P
+    rw [absNorm_eq_natCard, Nat.card_eq_zero_of_infinite]
+    refine ⟨fun h ↦ absurd h.symm hp.out.ne_zero, fun h ↦ (hfin ?_).elim⟩
+    refine Set.finite_univ_iff.1 <|
+      (Polynomial.finite_setOfPred_isRoot (Polynomial.X_pow_sub_X_ne_zero hp.out.one_lt)).subset
+        fun y _ ↦ ?_
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    simpa [sub_eq_zero] using Ideal.Quotient.eq_zero_iff_mem.2 (h x)
 
 /-- Generator form of `Ideal.absNorm_eq_prime_iff_forall_pow_sub_mem`: when
 `Algebra.adjoin ℤ s = ⊤`, `P.absNorm = p` iff `x ^ p - x ∈ P` for every `x ∈ s`. -/
