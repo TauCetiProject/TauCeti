@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
+import Mathlib.NumberTheory.Basic
 import TauCeti.Algebra.Ring.SubOnePow
-import TauCeti.NumberTheory.Basic
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
@@ -190,6 +190,7 @@ theorem nextCoeff_cyclotomic_prime_pow (m : ℕ) :
 
 end CommRing
 
+open scoped IsMulCommutative in
 /-- **`ξ_{n+1}(t) ≡ p` modulo `p ^ 2` once `t ^ p ^ k` is divisible by `p` and `n > k`.**
 
 Holds over any ring `R`, not necessarily commutative. On a commutative ring in which `p` lies in
@@ -203,9 +204,13 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
     simpa using
       (hp.out.dvd_sub_pow_iff_dvd_pow_sub_pow (Commute.one_right (1 + t)) k).1 (by simpa using ht)
   have hn : (p : R) ^ 2 ∣ (1 + t) ^ p ^ n - 1 := by
+    obtain ⟨c, hc⟩ := hk
+    let c' : Algebra.adjoin ℤ {c} := ⟨c, Algebra.self_mem_adjoin_singleton ℤ c⟩
     have hk1 : (p : R) ^ 2 ∣ (1 + t) ^ p ^ (k + 1) - 1 := by
-      simpa [pow_succ p k, pow_mul] using
-        (Commute.one_right ((1 + t) ^ p ^ k)).dvd_sub_pow_of_dvd_sub hk 1
+      have hdvd := dvd_sub_pow_of_dvd_sub (p := p) (a := 1 + (p : Algebra.adjoin ℤ {c}) * c')
+        (b := 1) (by simp) 1
+      simpa [c', pow_succ p k, pow_mul, eq_add_of_sub_eq' hc] using
+        _root_.map_dvd (Algebra.adjoin ℤ {c}).val hdvd
     exact hk1.trans (dvd_pow_sub_one_of_dvd (Nat.pow_dvd_pow p hkn))
   have heval_pow (m : ℕ) : ((1 + X : R[X]) ^ m).eval t = (1 + t) ^ m := by
     simpa [aeval_def, eval₂_eq_eval_map] using map_pow (aeval (R := ℤ) t) (1 + X) m
