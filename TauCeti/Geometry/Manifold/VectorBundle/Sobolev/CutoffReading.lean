@@ -22,16 +22,16 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 /-!
 # The `W^{k,p}` norm of smooth sections through cut-off chart readings
 
-Let `M` be a smooth manifold modelled on `ℝⁿ`, `V → M` a smooth complex vector bundle with
-finite-dimensional model fibre `V₀`, regarded as a real vector bundle, and `A` a finite bundle
-atlas, so that `M` is compact. Sections of `V` have two kinds of Sobolev norms.
+Let `M` be a smooth manifold modelled on `ℝⁿ`, `E → M` a smooth complex vector bundle with
+finite-dimensional model fibre `V`, regarded as a real vector bundle, and `A` a finite bundle
+atlas, so that `M` is compact. Sections of `E` have two kinds of Sobolev norms.
 
-* The Sobolev space `W^{k,p}(V)` of `TauCeti.SobolevSection A volume p k` measures a section
+* The Sobolev space `W^{k,p}(E)` of `TauCeti.SobolevSection A volume p k` measures a section
   through the weak derivatives of its real coordinates `A.coord i s` on the chart images
   `A.image i`.
 * The Sobolev estimates for pseudodifferential operators between bundles read a smooth section `s`
   through cutoffs `ψ` in charts `e`, trivializations `t` with cutoffs `ρ` and complex-linear
-  functionals `ℓ` on `V₀`, as the complex Schwartz functions `ψ · (ρ ℓ(t s) ∘ e⁻¹)`
+  functionals `ℓ` on `V`, as the complex Schwartz functions `ψ · (ρ ℓ(t s) ∘ e⁻¹)`
   (`OpenPartialHomeomorph.cutoffPushforwardSchwartz` of `Bundle.Trivialization.cutoffFrameCoeff`),
   and measure them in Mathlib's Bessel-potential spaces `H^{k,p}(ℝⁿ, ℂ)`.
 
@@ -47,7 +47,7 @@ trivializations of `A`:
   `‖s‖_{W^{k,p}} ≤ C ∑ᵢⱼ ‖φᵢ · (χᵢ b_j*(tᵢ s) ∘ eᵢ⁻¹)‖_{H^{k,p}}`.
 
 These are the estimates through which an operator bounded in the chart readings, such as a
-classical pseudodifferential operator, extends to the spaces `W^{k,p}(V)`. Cutoffs of both kinds
+classical pseudodifferential operator, extends to the spaces `W^{k,p}(E)`. Cutoffs of both kinds
 exist for every finite bundle atlas of a fibre bundle over a Hausdorff manifold modelled on a
 finite-dimensional space (`TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff`):
 `TauCeti.FiniteBundleAtlas.exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image` gives
@@ -63,7 +63,7 @@ estimate, the real and imaginary parts of this product are the values of the ele
 (`TauCeti.Wkp.contDiffOnSMulL`), and they vanish off the support of `ψᵢ`, so their derivatives
 are bounded in `Lᵖ` by the `W^{k,p}` norm of the section. The Euclidean comparison
 `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_sum_lpNorm_iteratedFDeriv_re_add_im` turns
-these `Lᵖ` bounds into the `H^{k,p}` bound. For the second, every real coordinate of `V₀` is a
+these `Lᵖ` bounds into the `H^{k,p}` bound. For the second, every real coordinate of `V` is a
 sum of real-linear functions of the complex coordinates `b_j*`, so on the chart image the real
 coordinates of the section agree with a real-linear combination of the readings, whose derivatives
 are bounded in `Lᵖ` by the `H^{k,p}` norms of the readings
