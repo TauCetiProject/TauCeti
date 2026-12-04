@@ -59,9 +59,11 @@ open ComplexConjugate
 
 variable {K : Type*} [RCLike K]
 
-/-- A real number cast to `K` has the same extended norm as in `ℝ`. -/
-theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ := by
-  rw [← ofReal_norm, norm_ofReal, ← Real.norm_eq_abs, ofReal_norm]
+/-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
+`eNorm_algebraMap'`, for `norm_cast` and the `rclike_simps` set. -/
+@[rclike_simps, norm_cast]
+theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
+  eNorm_algebraMap' K r
 
 /-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
 sides vanish. -/
