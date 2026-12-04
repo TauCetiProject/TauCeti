@@ -25,7 +25,7 @@ from zero. On a complete ambient space, the Fredholm alternative then shows that
 countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
 each nonzero point `μ` forms a clopen part `{μ}` of the spectrum.
 On an infinite-dimensional space over a complete field, `IsCompactOperator.zero_mem_spectrum`
-uses `IsCompactOperator.not_exists_norm_le_mul_norm` to put zero in the spectrum without
+uses `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
 requiring completeness of the space.
 
 ## References
@@ -94,7 +94,7 @@ theorem zero_mem_spectrum [CompleteSpace 𝕜] (hK : IsCompactOperator K)
     (hE : ¬FiniteDimensional 𝕜 E) : (0 : 𝕜) ∈ spectrum 𝕜 K := by
   rw [spectrum.zero_mem_iff]
   rintro ⟨u, rfl⟩
-  refine hK.not_exists_norm_le_mul_norm hE ⟨‖(↑u⁻¹ : E →L[𝕜] E)‖, ?_⟩
+  refine hE (hK.finiteDimensional_of_norm_le_mul_norm (C := ‖(↑u⁻¹ : E →L[𝕜] E)‖) ?_)
   intro x
   have h := (↑u⁻¹ : E →L[𝕜] E).le_opNorm ((u : E →L[𝕜] E) x)
   simpa only [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] using h

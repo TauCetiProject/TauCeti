@@ -50,9 +50,8 @@ the compact perturbations of Fredholm modules.
   `‖c‖ ε`, for any scalar `c` with `1 < ‖c‖`.
 * `ContinuousLinearMap.exists_finiteDimensional_quotient_norm_le`: a compact operator becomes
   arbitrarily small after quotienting its target by a finite-dimensional subspace.
-* `IsCompactOperator.not_exists_norm_le_mul_norm`: a compact additive map from an
-  infinite-dimensional normed space with continuous scalar multiplication over a complete
-  nontrivially normed field admits no lower norm bound.
+* `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm`: a compact additive map bounded below
+  has finite-dimensional domain over a complete nontrivially normed field.
 * `isCompactOperator_iff_totallyBounded_image_closedBall`: a linear map into a complete space is
   compact exactly when it maps a closed ball of positive radius to a totally bounded set.
 * `isCompactOperator_of_denseRange_of_forall_exists_dist_le`: an operator into a complete space
@@ -210,29 +209,29 @@ theorem IsCompactOperator.isSeparable_range [(uniformity M₂).IsCountablyGenera
 
 end TotallyBounded
 
-/-- A compact additive map from an infinite-dimensional normed additive group with continuous
-scalar multiplication over a complete field admits no lower norm bound of the form
-`‖x‖ ≤ C * ‖f x‖` (Kress, Theorem 2.26). -/
-theorem IsCompactOperator.not_exists_norm_le_mul_norm
+/-- A compact additive map on a normed additive group with continuous scalar multiplication over
+a complete nontrivially normed field has finite-dimensional domain if it is bounded below by
+`‖x‖ ≤ C * ‖K x‖` (Kress, Theorem 2.26). -/
+theorem IsCompactOperator.finiteDimensional_of_norm_le_mul_norm
     {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [SeminormedAddCommGroup F]
-    [FunLike G E F] [AddMonoidHomClass G E F] {f : G}
-    (hf : IsCompactOperator (f : E → F)) (hE : ¬FiniteDimensional 𝕜 E) :
-    ¬∃ C : ℝ, ∀ x : E, ‖x‖ ≤ C * ‖f x‖ := by
-  rintro ⟨C, hC⟩
-  have ha : AntilipschitzWith (Real.toNNReal C) (f : E → F) :=
-    AddMonoidHomClass.antilipschitz_of_bound f fun x ↦ (hC x).trans <|
+    [FunLike G E F] [AddMonoidHomClass G E F] {K : G} {C : ℝ}
+    (hK : IsCompactOperator (K : E → F)) (hbound : ∀ x : E, ‖x‖ ≤ C * ‖K x‖) :
+    FiniteDimensional 𝕜 E := by
+  have ha : AntilipschitzWith (Real.toNNReal C) (K : E → F) :=
+    AddMonoidHomClass.antilipschitz_of_bound K fun x ↦ (hbound x).trans <|
       mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _)
-  let e : E ≃ Set.range (f : E → F) := Equiv.ofInjective _ ha.injective
+  let e : E ≃ Set.range (K : E → F) := Equiv.ofInjective _ ha.injective
   have he : LipschitzWith (Real.toNNReal C) e.symm :=
     (ha.codRestrict fun x ↦ Set.mem_range_self x).to_rightInverse e.apply_symm_apply
-  obtain ⟨s, hs, hnhds⟩ := hf
-  have htb : TotallyBounded ((Subtype.val : Set.range (f : E → F) → F) ⁻¹' s) :=
+  obtain ⟨s, hs, hnhds⟩ := hK
+  have htb : TotallyBounded ((Subtype.val : Set.range (K : E → F) → F) ⁻¹' s) :=
     totallyBounded_preimage isUniformEmbedding_subtypeVal.isUniformInducing hs.totallyBounded
-  apply hE (FiniteDimensional.of_totallyBounded_nhds_zero 𝕜 hnhds ?_)
+  apply FiniteDimensional.of_totallyBounded_nhds_zero 𝕜 hnhds
   refine (htb.image he.uniformContinuous).subset ?_
   intro x hx
-  have hxe : e x ∈ (Subtype.val : Set.range (f : E → F) → F) ⁻¹' s := hx
+  have hxe : e x ∈ (Subtype.val : Set.range (K : E → F) → F) ⁻¹' s := by
+    simpa only [Set.mem_preimage, e, Equiv.ofInjective_apply] using hx
   exact ⟨e x, hxe, e.symm_apply_apply x⟩
 
 namespace ContinuousLinearMap
