@@ -15,15 +15,15 @@ public import Mathlib.Topology.LocallyConstant.Basic
 This file provides ring-agnostic reduction lemmas for `1`-cocycles of a representation
 `ρ : Representation R Γ T`:
 
-* `TauCeti.ContCohomology.isLocallyConstant_comp_of_eventually_smul` and
-  `TauCeti.ContCohomology.comp_mem_Z1_of_eventually_smul`: if a `1`-cocycle `c : Γ → T` is
+* `Representation.isLocallyConstant_comp_of_eventually_smul` and
+  `Representation.comp_mem_Z1_of_eventually_smul`: if a `1`-cocycle `c : Γ → T` is
   eventually divisible by `a : R` near `1` and `q : T →+ V` kills `a • T`, then `q ∘ c` is locally
   constant (and lies in `Z1 Γ V` when `q` is `Γ`-equivariant).
 * `TauCeti.ContCohomology.comp_eq_zero_iff_exists_smul` and
   `TauCeti.ContCohomology.comp_eq_zero_iff_exists_pow_smul`: on an `a`-saturated `R`-submodule
   `Z ≤ (Γ → T)`, the kernel of `c ↦ q ∘ c` for `q.ker = a • T` (resp. `a ^ m • T`) is `a • Z`
   (resp. `a ^ m • Z`).
-* `TauCeti.ContCohomology.d0_mem_image_comp`: surjective `Γ`-equivariant reduction hits every
+* `Representation.d0_mem_image_comp`: surjective `Γ`-equivariant reduction hits every
   coboundary `d0 Γ V v`.
 
 ## Provenance
@@ -39,7 +39,9 @@ public section
 
 open Topology Filter
 
-namespace TauCeti.ContCohomology
+namespace Representation
+
+open TauCeti.ContCohomology
 
 variable {R Γ T V : Type*} [AddCommGroup T] [AddCommGroup V]
 
@@ -72,6 +74,12 @@ theorem comp_mem_Z1_of_eventually_smul
   rw [mem_Z1_iff]
   exact ⟨(isLocallyConstant_comp_of_eventually_smul ρ hc a hdiv q hq).continuous,
     fun g h ↦ by simp [hc g h, hq_eq, add_comm]⟩
+
+end Representation
+
+namespace TauCeti.ContCohomology
+
+variable {R Γ T V : Type*} [AddCommGroup T] [AddCommGroup V]
 
 /-- On an `a`-saturated `R`-submodule `Z ≤ (Γ → T)`, a map `c ∈ Z` is killed by `q : T →+ V`
 with kernel `a • T` if and only if `c ∈ a • Z`. -/
@@ -110,6 +118,14 @@ theorem comp_eq_zero_iff_exists_pow_smul
     | succ k ih => intro b hb; rw [pow_succ', mul_smul] at hb; exact ih b (hZ _ hb)
   exact comp_eq_zero_iff_exists_smul (hsat m) hq hc
 
+end TauCeti.ContCohomology
+
+namespace Representation
+
+open TauCeti.ContCohomology
+
+variable {R Γ T V : Type*} [AddCommGroup T] [AddCommGroup V]
+
 /-- Surjective `Γ`-equivariant reduction sends coboundaries of `ρ` onto all coboundaries of `V`. -/
 theorem d0_mem_image_comp [Semiring R] [Module R T] [Group Γ] [DistribMulAction Γ V]
     (ρ : Representation R Γ T) {Z : Set (Γ → T)}
@@ -120,4 +136,4 @@ theorem d0_mem_image_comp [Semiring R] [Module R T] [Group Γ] [DistribMulAction
   obtain ⟨x, rfl⟩ := hq_surj v
   exact ⟨fun g ↦ ρ g x - x, hZ x, funext fun g ↦ by simp [d0_apply, hq_eq]⟩
 
-end TauCeti.ContCohomology
+end Representation

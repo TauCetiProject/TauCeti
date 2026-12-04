@@ -269,9 +269,7 @@ theorem shapiroCochain1_apply_mk_one (ht1 : t (QuotientGroup.mk 1) = 1) (f : U �
   have hu : (⟨lWord U t (QuotientGroup.mk 1) u.val,
       lWord_mem U t ht (QuotientGroup.mk 1) u.val⟩ : U) = u := by
     ext
-    have hcos : u.val⁻¹ • (QuotientGroup.mk 1 : G ⧸ U) = QuotientGroup.mk 1 := by
-      simp [U.inv_mem u.property]
-    simp [lWord_def, ht1, hcos]
+    simpa [ht1] using lWord_mk_one_of_mem U t u.property
   simp [shapiroCochain1_apply, ht1, hu]
 
 /-- **The degree-one corestriction cochain** for a transversal `t`,
