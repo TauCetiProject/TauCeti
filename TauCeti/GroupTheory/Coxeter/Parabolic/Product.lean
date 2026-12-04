@@ -32,43 +32,21 @@ namespace CoxeterSystem
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
   (J K : Set B)
 
-/-- If lengths add, a product belongs to a standard parabolic subgroup exactly when both
-factors do. This expresses that every subword of a reduced parabolic word is parabolic. -/
-theorem mul_mem_parabolic_iff_of_length_eq_add {J : Set B} {u v : W}
-    (h : cs.length (u * v) = cs.length u + cs.length v) :
-    u * v ∈ cs.parabolic J ↔ u ∈ cs.parabolic J ∧ v ∈ cs.parabolic J := by
-  refine ⟨fun huv ↦ ?_, fun huv ↦ mul_mem huv.1 huv.2⟩
-  obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
-  obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced v
-  have hab : cs.IsReduced (α ++ β) := by
-    rw [IsReduced, cs.wordProd_append, h, hα.eq, hβ.eq, List.length_append]
-  have hall := cs.simple_mem_parabolic_of_isReduced (α ++ β) hab
-    (by rwa [cs.wordProd_append])
-  have hprod (ω : List B) (hω : ∀ i ∈ ω, cs.simple i ∈ cs.parabolic J) :
-      cs.wordProd ω ∈ cs.parabolic J := by
-    exact list_prod_mem fun x hx ↦ by
-      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-      exact hω i hi
-  exact ⟨hprod α fun i hi ↦ hall i (List.mem_append_left _ hi),
-    hprod β fun i hi ↦ hall i (List.mem_append_right _ hi)⟩
-
 /-- Multiplication parametrizes `W_J W_K` by `W_J` and the elements of `W_K` with no left
 descent in `J`. This is a length-additive factorization, without a nesting assumption. -/
-noncomputable def parabolicProductEquiv :
+noncomputable def parabolicProdEquivMulParabolic :
     cs.parabolic J × {v : cs.parabolic K // ∀ i ∈ J, ¬ cs.IsLeftDescent (v : W) i} ≃
       {w : W // w ∈ (cs.parabolic J : Set W) * (cs.parabolic K : Set W)} :=
   Equiv.ofBijective (fun p ↦ ⟨(p.1 : W) * p.2.val,
     Set.mul_mem_mul p.1.property p.2.val.property⟩) <| by
     constructor
     · intro p p' h
-      have heq : cs.parabolicProdEquiv J (p.1, ⟨p.2.val, p.2.property⟩) =
-          cs.parabolicProdEquiv J (p'.1, ⟨p'.2.val, p'.2.property⟩) := by
-        simp only [parabolicProdEquiv_apply]
-        exact congrArg Subtype.val h
-      have he := (cs.parabolicProdEquiv J).injective heq
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
-      exact Prod.ext h₁ (Subtype.ext (Subtype.ext (congrArg
-        (fun z : {v : W // ∀ i ∈ J, ¬ cs.IsLeftDescent v i} ↦ (z : W)) h₂)))
+      have he : ((p.1 : W), (p.2.val : W)) = ((p'.1 : W), (p'.2.val : W)) :=
+        (cs.existsUnique_mem_parabolic_mul J ((p.1 : W) * p.2.val)).unique
+          ⟨p.1.property, p.2.property, rfl⟩
+          ⟨p'.1.property, p'.2.property, congrArg Subtype.val h⟩
+      exact Prod.ext (Subtype.ext (congrArg Prod.fst he))
+        (Subtype.ext (Subtype.ext (congrArg Prod.snd he)))
     · rintro ⟨w, hw⟩
       obtain ⟨x, hx, y, hy, rfl⟩ := Set.mem_mul.mp hw
       obtain ⟨⟨u, v⟩, ⟨hu, hv, hyuv⟩, -⟩ := cs.existsUnique_mem_parabolic_mul J y
@@ -80,28 +58,26 @@ noncomputable def parabolicProductEquiv :
 
 /-- The product parametrization multiplies its two factors. -/
 @[simp]
-theorem parabolicProductEquiv_apply
+theorem parabolicProdEquivMulParabolic_apply
     (p : cs.parabolic J × {v : cs.parabolic K // ∀ i ∈ J, ¬ cs.IsLeftDescent (v : W) i}) :
-    (cs.parabolicProductEquiv J K p : W) = (p.1 : W) * p.2.val :=
+    (cs.parabolicProdEquivMulParabolic J K p : W) = (p.1 : W) * p.2.val :=
   (rfl)
 
 /-- Multiplication parametrizes `W_J W_K` by the minimal representatives for `W_K` lying in
 `W_J`, followed by elements of `W_K`. -/
-noncomputable def parabolicProductEquivRight :
+noncomputable def minimalCosetRepProdParabolicEquivMulParabolic :
     {u : cs.parabolic J // cs.IsMinimalCosetRep K (u : W)} × cs.parabolic K ≃
       {w : W // w ∈ (cs.parabolic J : Set W) * (cs.parabolic K : Set W)} :=
   Equiv.ofBijective (fun p ↦ ⟨(p.1.val : W) * p.2,
     Set.mul_mem_mul p.1.val.property p.2.property⟩) <| by
     constructor
     · intro p p' h
-      have heq : cs.minimalCosetRepProdParabolicEquiv K (⟨p.1.val, p.1.property⟩, p.2) =
-          cs.minimalCosetRepProdParabolicEquiv K (⟨p'.1.val, p'.1.property⟩, p'.2) := by
-        simp only [minimalCosetRepProdParabolicEquiv_apply]
-        exact congrArg Subtype.val h
-      have he := (cs.minimalCosetRepProdParabolicEquiv K).injective heq
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
-      exact Prod.ext (Subtype.ext (Subtype.ext (congrArg
-        (fun z : {u : W // cs.IsMinimalCosetRep K u} ↦ (z : W)) h₁))) h₂
+      have he : ((p.1.val : W), (p.2 : W)) = ((p'.1.val : W), (p'.2 : W)) :=
+        (cs.existsUnique_isMinimalCosetRep_mul K ((p.1.val : W) * p.2)).unique
+          ⟨p.1.property, p.2.property, rfl⟩
+          ⟨p'.1.property, p'.2.property, congrArg Subtype.val h⟩
+      exact Prod.ext (Subtype.ext (Subtype.ext (congrArg Prod.fst he)))
+        (Subtype.ext (congrArg Prod.snd he))
     · rintro ⟨w, hw⟩
       obtain ⟨x, hx, y, hy, rfl⟩ := Set.mem_mul.mp hw
       obtain ⟨⟨u, v⟩, ⟨hu, hv, hxuv⟩, -⟩ := cs.existsUnique_isMinimalCosetRep_mul K x
@@ -113,9 +89,9 @@ noncomputable def parabolicProductEquivRight :
 
 /-- The right product parametrization multiplies its two factors. -/
 @[simp]
-theorem parabolicProductEquivRight_apply
+theorem minimalCosetRepProdParabolicEquivMulParabolic_apply
     (p : {u : cs.parabolic J // cs.IsMinimalCosetRep K (u : W)} × cs.parabolic K) :
-    (cs.parabolicProductEquivRight J K p : W) = (p.1.val : W) * p.2 :=
+    (cs.minimalCosetRepProdParabolicEquivMulParabolic J K p : W) = (p.1.val : W) * p.2 :=
   (rfl)
 
 end CoxeterSystem
