@@ -50,7 +50,8 @@ level. They use neither smoothness nor transversality.
 ## Main results
 
 * `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`.
-* `Flow.lt_levelCrossingTime_iff`: the orbit lies above the level exactly before the crossing time.
+* `Flow.lt_levelCrossingTime_iff`, `Flow.levelCrossingTime_lt_iff`: the orbit lies above the level
+  exactly before the crossing time, and below it exactly after.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
 * `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
@@ -132,6 +133,14 @@ at which the orbit lies above the level. -/
 theorem lt_levelCrossingTime_iff (hanti : StrictAnti fun t ↦ f (φ t x))
     (h : ∃ t, f (φ t x) = c) {t : ℝ} :
     t < levelCrossingTime φ f c x ↔ c < f (φ t x) := by
+  conv_rhs => rw [← apply_flow_levelCrossingTime h]
+  exact hanti.lt_iff_gt.symm
+
+/-- Along an orbit on which `f` is strictly decreasing, the times after the crossing time are those
+at which the orbit lies below the level. -/
+theorem levelCrossingTime_lt_iff (hanti : StrictAnti fun t ↦ f (φ t x))
+    (h : ∃ t, f (φ t x) = c) {t : ℝ} :
+    levelCrossingTime φ f c x < t ↔ f (φ t x) < c := by
   conv_rhs => rw [← apply_flow_levelCrossingTime h]
   exact hanti.lt_iff_gt.symm
 
