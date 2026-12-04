@@ -18,10 +18,11 @@ Let `∇¹` be a connection on a real vector bundle `V` over `M` and `∇²` one
 Give the fibres `V x ⊗ W y` of the external tensor product `V ⊠ W` over `M × N` the tensor product
 metric `⟪v ⊗ w, v' ⊗ w'⟫ = ⟪v, v'⟫ ⟪w, w'⟫` (`TauCeti.ExternalTensor.instInnerProductSpace`). If
 `∇¹` and `∇²` are metric, then so is their external tensor product `∇¹ ⊠ ∇²`
-(`CovariantDerivative.IsMetricCompatible.externalTensor`). With
-`CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian`, this makes the rough
-Laplacian of `∇¹ ⊠ ∇²` formally self-adjoint for the Riemannian volume of a product of Riemannian
-manifolds, when the bundles, metrics and connections are smooth.
+(`CovariantDerivative.IsMetricCompatible.externalTensor`). This supplies the metric compatibility
+hypothesis of `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian` for
+`V ⊠ W`. Applying that theorem also needs a boundaryless, sigma-compact base `M × N` carrying a
+smooth Riemannian metric, whose Levi-Civita connection it uses; the library does not yet provide
+the product Riemannian metric.
 
 The defect `(X, σ, τ) ↦ X⟪σ, τ⟫ - ⟪∇_X σ, τ⟫ - ⟪σ, ∇_X τ⟫` of metric compatibility is tensorial
 (`CovariantDerivative.derivMetricTensor`), so it is determined by its values on the pure tensors
