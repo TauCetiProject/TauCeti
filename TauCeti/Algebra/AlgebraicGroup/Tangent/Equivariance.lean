@@ -138,9 +138,10 @@ theorem lTensor_dualCotangentMap_adjointAction (φ : H →ₐc[R] K)
       (adjointAction A (BialgHom.mapDomain φ g)).val
         ((dualCotangentMap φ).lTensor A x) := by
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
+  rw [adjointAction_eq_adjointActionHom A g, adjointAction_eq_adjointActionHom A (mapDomain φ g)]
   rw [tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
-    tangentScalarExtensionEquiv_adjointAction, derivationComp_adDerivation,
-    tangentScalarExtensionEquiv_adjointAction,
+    tangentScalarExtensionEquiv_adjointActionHom, derivationComp_adDerivation,
+    tangentScalarExtensionEquiv_adjointActionHom,
     tangentScalarExtensionEquiv_lTensor_dualCotangentMap]
   congr 1
   simpa only [BialgHom.mapDomain_apply, toConv_ofConv] using
@@ -157,8 +158,10 @@ theorem dualCotangentMap_basePointsRepresentation (φ : H →ₐc[R] K)
   let _ := adjointComodule (R := R) (H := K)
   let _ := adjointComodule (R := R) (H := H)
   have h := φ.lTensor_dualCotangentMap_adjointAction (CommAlgCat.of R R) g (1 ⊗ₜ[R] x)
-  rw [← adjointComodule_endOfPoint_eq_adjointAction,
-    ← adjointComodule_endOfPoint_eq_adjointAction, LinearMap.lTensor_tmul] at h
+  rw [adjointAction_eq_adjointActionHom (CommAlgCat.of R R) g,
+    adjointAction_eq_adjointActionHom (CommAlgCat.of R R) (mapDomain φ g)] at h
+  rw [← adjointComodule_endOfPoint_eq_adjointActionHom,
+    ← adjointComodule_endOfPoint_eq_adjointActionHom, LinearMap.lTensor_tmul] at h
   simp only [Comodule.endOfPoint_tmul, one_smul,
     Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
     LinearMap.lTensor_tmul] at h

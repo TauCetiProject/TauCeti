@@ -20,7 +20,7 @@ convolution conjugation, so it preserves the Lie bracket.
 
 * `Derivation.adjointLieEquiv`: every algebra-valued point acts by Lie algebra
   automorphisms on the scalar-extended tangent space.
-* `Derivation.adjointAction_bracket`: the established adjoint action preserves brackets.
+* `Derivation.adjointActionHom_bracket`: the established adjoint action preserves brackets.
 * `Derivation.endOfPoint_adjointComodule_bracket`: so does the point action of the adjoint
   comodule.
 * `Derivation.endOfPoint_adjointComodule_comp_baseChange_ad`: a point fixing `x` commutes with
@@ -46,6 +46,7 @@ variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- The adjoint point action preserves the bracket on the scalar-extended tangent space. -/
+@[simp]
 theorem adjointActionHom_bracket
     (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x y : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
@@ -58,15 +59,6 @@ theorem adjointActionHom_bracket
     tangentScalarExtensionEquiv_adjointActionHom,
     tangentScalarExtensionEquiv_adjointActionHom]
   exact adDerivation_lie A (pointInCounitAlgebra A g) _ _
-
-/-- The adjoint point action preserves the bracket on the scalar-extended tangent space. -/
-@[simp]
-theorem adjointAction_bracket
-    (A : CommAlgCat.{max u v w} R) (g : HopfAlgebra.points (H := H) A)
-    (x y : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    (adjointAction A g).val ⁅x, y⁆ =
-      ⁅(adjointAction A g).val x, (adjointAction A g).val y⁆ := by
-  rw [adjointAction_eq_adjointActionHom, adjointActionHom_bracket]
 
 /-- The point action of the adjoint comodule preserves the bracket on the scalar-extended
 tangent space. -/

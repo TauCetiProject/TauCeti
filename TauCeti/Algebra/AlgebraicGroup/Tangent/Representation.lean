@@ -196,6 +196,7 @@ noncomputable def adjointAction (A : CommAlgCat.{max u v w} R) :
   GrpCat.ofHom (adjointActionHom A)
 
 /-- Applying the categorical adjoint action gives the corresponding monoid homomorphism. -/
+@[simp]
 theorem adjointAction_eq_adjointActionHom (A : CommAlgCat.{max u v w} R)
     (g : HopfAlgebra.points (H := H) A) : adjointAction A g = adjointActionHom A g := by
   unfold adjointAction
@@ -232,18 +233,6 @@ theorem tangentScalarExtensionEquiv_adjointActionHom
     (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x)
   simpa only [LinearEquiv.symm_symm, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
     adRepresentation_apply] using h
-
-/-- Transporting the fixed-module adjoint action to coefficient-valued derivations recovers
-convolution conjugation. -/
-@[simp]
-theorem tangentScalarExtensionEquiv_adjointAction
-    (A : CommAlgCat.{max u v w} R) (g : HopfAlgebra.points (H := H) A)
-    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
-        ((adjointAction A g).val x) =
-      adDerivation A (pointInCounitAlgebra A g)
-        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) :=
-  tangentScalarExtensionEquiv_adjointActionHom A g x
 
 /-- The tangent action commutes with coefficient maps between algebras in different universes. -/
 theorem rTensor_adjointActionHom {A : CommAlgCat.{w} R} {B : CommAlgCat.{x} R}
@@ -377,16 +366,6 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
   have ht : a ⊗ₜ[R] v = a • ((1 : A) ⊗ₜ[R] v) := by
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   rw [ht, (Comodule.endOfPoint V g.ofConv).map_smul, ((adjointActionHom A g).val).map_smul, hone]
-
-/-- The adjoint comodule gives the categorical adjoint action wherever the two groups lie
-in the same universe. -/
-theorem adjointComodule_endOfPoint_eq_adjointAction
-    (A : CommAlgCat.{max u v w} R) (g : HopfAlgebra.points (H := H) A)
-    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    (letI := adjointComodule (R := R) (H := H)
-     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) =
-      (adjointAction A g).val x :=
-  adjointComodule_endOfPoint_eq_adjointActionHom A g x
 
 /-- The point action of the adjoint comodule is convolution conjugation after the canonical
 scalar-extension identification of tangent vectors. -/

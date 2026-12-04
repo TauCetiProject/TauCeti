@@ -249,9 +249,10 @@ theorem polynomialCoact_eval_ι
   simp only [SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     TensorProduct.mk_apply, AlgHom.comp_apply] at htranslate
   rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate, heval,
-    Comodule.baseChangeEvaluation_dual_endOfPoint, inv_inv]
+    Comodule.baseChangeEvaluation_dual_endOfPoint, inv_inv,
+    Derivation.adjointAction_eq_adjointActionHom (CommAlgCat.of k A) g]
   exact congrArg (Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ))
-    (Derivation.adjointComodule_endOfPoint_eq_adjointAction (CommAlgCat.of k A) g z)
+    (Derivation.adjointComodule_endOfPoint_eq_adjointActionHom (CommAlgCat.of k A) g z)
 
 end Evaluation
 
