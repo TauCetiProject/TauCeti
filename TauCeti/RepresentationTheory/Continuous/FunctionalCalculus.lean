@@ -215,25 +215,31 @@ noncomputable def negPowGraphSpaceEquiv :
       -- Both sides have first coordinate `A^{-s} (π g f) = π g (A^{-s} f)`.
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coeFn_ofBijective,
-        IsClosed.graphFst_graphSpaceLift, graphFst_apply, coe_graphSpaceRepresentation_apply,
-        WithLp.toLp_fst, ← graphFst_apply, IsClosed.graphFst_graphSpaceLift,
-        ← mul_apply_eq_comp (A.negPow hA h s) (π g), (hπ.commute_negPow hker s g).eq,
-        mul_apply_eq_comp]
+        graphFst_graphSpaceRepresentation_apply, IsClosed.graphFst_graphSpaceLift,
+        IsClosed.graphFst_graphSpaceLift, ← mul_apply_eq_comp (A.negPow hA h s) (π g),
+        (hπ.commute_negPow hker s g).eq, mul_apply_eq_comp]
+
+/-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` is the lift of `A^{-s}` into the graph
+space of `R`. -/
+@[simp]
+theorem negPowGraphSpaceEquiv_apply (f : H) :
+    negPowGraphSpaceEquiv hπ hpos hker hR hRπ hdom f =
+      hR.graphSpaceLift (A.negPow hA h s) (fun f ↦ hdom ▸ negPow_mem_posPow_domain s f)
+        f := by
+  have := hR.completeSpace_graphSpace
+  rw [negPowGraphSpaceEquiv, ContRepresentation.Equiv.mk_apply,
+    ContinuousLinearEquiv.coeFn_ofBijective]
 
 /-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` sends `f` to `(A^{-s} f, R A^{-s} f)`. -/
 theorem graphFst_negPowGraphSpaceEquiv_apply (f : H) :
     R.graphFst (negPowGraphSpaceEquiv hπ hpos hker hR hRπ hdom f) = A.negPow hA h s f := by
-  have := hR.completeSpace_graphSpace
-  rw [negPowGraphSpaceEquiv, ContRepresentation.Equiv.mk_apply,
-    ContinuousLinearEquiv.coeFn_ofBijective, IsClosed.graphFst_graphSpaceLift]
+  rw [negPowGraphSpaceEquiv_apply, IsClosed.graphFst_graphSpaceLift]
 
 /-- The second coordinate of `LinearPMap.negPowGraphSpaceEquiv f` is `R A^{-s} f`. -/
 theorem graphSnd_negPowGraphSpaceEquiv_apply (f : H) :
     R.graphSnd (negPowGraphSpaceEquiv hπ hpos hker hR hRπ hdom f) =
       R ⟨A.negPow hA h s f, hdom ▸ negPow_mem_posPow_domain s f⟩ := by
-  have := hR.completeSpace_graphSpace
-  rw [negPowGraphSpaceEquiv, ContRepresentation.Equiv.mk_apply,
-    ContinuousLinearEquiv.coeFn_ofBijective, IsClosed.graphSnd_graphSpaceLift]
+  rw [negPowGraphSpaceEquiv_apply, IsClosed.graphSnd_graphSpaceLift]
 
 /-- The inverse of `LinearPMap.negPowGraphSpaceEquiv` sends `(u, R u)` to `A^s u`. -/
 theorem negPowGraphSpaceEquiv_symm_apply (z : R.graphSpace) :

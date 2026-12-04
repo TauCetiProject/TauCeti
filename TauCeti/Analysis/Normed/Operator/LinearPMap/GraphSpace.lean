@@ -179,8 +179,9 @@ theorem graphSnd_apply_eq_apply_toGraphSpace_symm (z : f.graphSpace) :
 /-- On the graph space, `f.graphSnd` is `f` at the first coordinate. -/
 theorem graphSnd_apply_eq_apply_graphFst (z : f.graphSpace) :
     f.graphSnd z =
-      f ⟨f.graphFst z, f.graphFst_apply z ▸ f.fst_mem_domain_of_mem_graphSpace z.property⟩ :=
-  f.graphSnd_apply_eq_apply_toGraphSpace_symm z
+      f ⟨f.graphFst z, f.graphFst_apply z ▸ f.fst_mem_domain_of_mem_graphSpace z.property⟩ := by
+  rw [graphSnd_apply_eq_apply_toGraphSpace_symm]
+  exact congrArg f (Subtype.ext ((f.coe_toGraphSpace_symm z).trans (f.graphFst_apply z).symm))
 
 theorem norm_graphFst_apply_le (z : f.graphSpace) : ‖f.graphFst z‖ ≤ ‖z‖ :=
   (WithLp.norm_fst_le (p := 2) (α := E) (β := F) z).trans_eq (Submodule.norm_coe z)
