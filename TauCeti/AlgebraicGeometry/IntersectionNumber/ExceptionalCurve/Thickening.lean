@@ -213,6 +213,27 @@ theorem appTop_inclusion_pow_surjective {m n : ℕ} (hmn : m ≤ n) :
     (U := (⊤ : (I ^ n).subscheme.Opens))
   exact (ConcreteCategory.congr_hom htop s).symm.trans (h.symm.trans hs)
 
+/-- The `d`-th conormal power has `d + 1` independent sections over the constant field of the
+exceptional curve. -/
+theorem finrank_globalSections_cohomology_zero_pullback_pow (d : ℕ) :
+    finrank Γ(I.subscheme, ⊤) (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) = d + 1 := by
+  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
+  let : I.subscheme.Over (Spec (.of κ)) := hOver
+  have : e.hom.IsOver (Spec (.of κ)) := heOver
+  let M := ((InvertibleSheaf.pullback I.subschemeι).obj
+    (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj
+  have hκ := finrank_cohomology_eq_finrank_cohomology_zero_trivial_mul κ
+    hE.isField_globalSections M 0
+  rw [← e.hom.finrank_cohomology_trivial_of_isIso κ 0,
+    projectiveLine.finrank_cohomology_zero_trivial, one_mul,
+    ← e.hom.finrank_cohomology_pullback_of_isIso κ M 0,
+    (cohomologyBaseLinearEquivOfIso κ (he d).some 0).finrank_eq,
+    projectiveLine.finrank_cohomology_zero_twistingSheaf] at hκ
+  have hcast : ((d : ℤ) + 1).toNat = d + 1 := by omega
+  rw [hcast] at hκ
+  exact hκ.symm
+
 section Field
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))]
@@ -225,23 +246,8 @@ theorem finrank_cohomology_zero_pullback_pow (d : ℕ) :
     finrank k (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
       (d + 1) * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
-  let : I.subscheme.Over (Spec (.of κ)) := hOver
-  have : e.hom.IsOver (Spec (.of κ)) := heOver
-  let M := ((InvertibleSheaf.pullback I.subschemeι).obj
-    (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj
-  -- Both dimensions are multiples of the dimension over the constant field `Γ(E, 𝒪_E)`.
-  have hk := finrank_cohomology_eq_finrank_cohomology_zero_trivial_mul k
-    hE.isField_globalSections M 0
-  have hκ := finrank_cohomology_eq_finrank_cohomology_zero_trivial_mul κ
-    hE.isField_globalSections M 0
-  rw [← e.hom.finrank_cohomology_trivial_of_isIso κ 0,
-    projectiveLine.finrank_cohomology_zero_trivial, one_mul,
-    ← e.hom.finrank_cohomology_pullback_of_isIso κ M 0,
-    (cohomologyBaseLinearEquivOfIso κ (he d).some 0).finrank_eq,
-    projectiveLine.finrank_cohomology_zero_twistingSheaf] at hκ
-  have hcast : ((d : ℤ) + 1).toNat = d + 1 := by omega
-  rw [hk, ← hκ, hcast, mul_comm]
+  rw [finrank_cohomology_eq_finrank_cohomology_zero_trivial_mul k hE.isField_globalSections,
+    hE.finrank_globalSections_cohomology_zero_pullback_pow, mul_comm]
 
 /-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has `(d + n + 1) · dim_k H⁰(E, 𝒪_E)`
 sections. -/
