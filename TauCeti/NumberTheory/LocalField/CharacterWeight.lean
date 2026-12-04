@@ -494,12 +494,24 @@ theorem weight_inv : δ⁻¹.weight p = -δ.weight p := by
     ext σ
     simp [weight, dite_eq_right hmem, dite_eq_right hmem']
 
-/-- When `E` contains the images of all embeddings of `K`, the weights of an integer power of a
-continuous character are the integer multiples of its own. -/
-theorem weight_zpow (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K)
-    (hδ : Continuous δ) (n : ℤ) : (δ ^ n).weight p = n • δ.weight p :=
-  weight_eq_of_logDeriv_eq <| by
-    simp [logDeriv_zpow hδ, ← sum_weight_smul hE δ, Finset.smul_sum, ← smul_assoc, zsmul_eq_mul]
+omit [Fintype (K →ₐ[ℚ_[p]] E)] in
+/-- The weights of an integer power of a continuous character are the integer multiples of its
+own. -/
+theorem weight_zpow (hδ : Continuous δ) (n : ℤ) : (δ ^ n).weight p = n • δ.weight p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [show δ ^ (0 : ℤ) = 1 from zpow_zero δ, weight_one, zero_smul]
+  by_cases hmem : δ.logDeriv p ∈ Submodule.span E (Set.range
+      (AlgHom.toLinearMap : (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E))
+  · refine weight_eq_of_logDeriv_eq ?_
+    simp [logDeriv_zpow hδ, ← sum_weight_smul_of_mem hmem, Finset.smul_sum, ← smul_assoc,
+      zsmul_eq_mul]
+  · have hmem' : (δ ^ n).logDeriv p ∉ Submodule.span E (Set.range
+        (AlgHom.toLinearMap : (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E)) := by
+      have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+      rwa [logDeriv_zpow hδ, ← Int.cast_smul_eq_zsmul E,
+        Submodule.smul_mem_iff _ (Int.cast_ne_zero.2 hn)]
+    ext σ
+    simp [weight, dite_eq_right hmem, dite_eq_right hmem']
 
 /-- **Smooth characters.** When `E` contains the images of all embeddings of `K`, a continuous
 character has all weights `0` exactly when its kernel is open. -/
