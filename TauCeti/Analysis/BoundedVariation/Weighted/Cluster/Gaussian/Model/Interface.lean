@@ -83,6 +83,12 @@ theorem mem_vadd_modelInterface {q : ℕ} {x z : simplexTangent (Fin q)} {i j : 
     z ∈ x +ᵥ modelInterface q i j ↔ z - x ∈ modelInterface q i j := by
   rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
 
+/-- On the translated closed face, the two indicated coordinates of the difference from the apex
+agree. -/
+theorem val_sub_eq_of_mem_vadd_modelInterface {q : ℕ} {x z : simplexTangent (Fin q)}
+    {i j : Fin q} (hz : z ∈ x +ᵥ modelInterface q i j) : (z - x).val i = (z - x).val j :=
+  (mem_vadd_modelInterface.1 hz).1
+
 /-- Reversing the two labels leaves the closed face unchanged. -/
 theorem modelInterface_comm {q : ℕ} (i j : Fin q) :
     modelInterface q i j = modelInterface q j i := by
@@ -186,7 +192,7 @@ the face lies in the affine hyperplane through `x` orthogonal to it. -/
 theorem inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface {q : ℕ}
     {x z : simplexTangent (Fin q)} {i j : Fin q} (hz : z ∈ x +ᵥ modelInterface q i j) :
     ⟪z, modelInterfaceNormal i j⟫ = ⟪x, modelInterfaceNormal i j⟫ := by
-  have h := (mem_modelInterface.mp (mem_vadd_modelInterface.mp hz)).1
+  have h := val_sub_eq_of_mem_vadd_modelInterface hz
   rw [← sub_eq_zero, ← inner_sub_left, inner_modelInterfaceNormal, h, sub_self, mul_zero]
 
 /-- The normalized model interface normal has length one for distinct labels. The norm is

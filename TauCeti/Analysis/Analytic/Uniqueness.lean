@@ -22,6 +22,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Restrictions to lines and iterated derivatives of analytic functions
@@ -67,6 +68,9 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `AnalyticOnNhd.eqOn_zero_of_preconnected_of_forall_iteratedFDeriv_eq_zero`,
   `AnalyticOnNhd.eqOn_of_preconnected_of_forall_iteratedFDeriv_eq`: the corresponding identity
   principles on preconnected sets.
+* `AnalyticOnNhd.iteratedFDeriv_eq_zero_of_eventuallyEq_zero`: for a function analytic on a
+  preconnected space, an iterated derivative vanishing near one point vanishes everywhere, together
+  with all iterated derivatives of higher order.
 * `AnalyticOnNhd.subset_closure_setOf_ne_zero`: on a preconnected set, an analytic function not
   vanishing at some point does not vanish on a dense subset.
 * `AnalyticOnNhd.dense_setOf_ne_zero`: the same for a function analytic on the whole space.
@@ -241,6 +245,27 @@ theorem AnalyticOnNhd.eqOn_of_preconnected_of_forall_iteratedFDeriv_eq
     (((hf z₀ h₀).eventuallyEq_iff_forall_iteratedFDeriv_eq (hg z₀ h₀)).2 hfg)
 
 end IteratedFDeriv
+
+section HigherIteratedFDeriv
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- If the `m`-th iterated derivative of a function analytic on a preconnected space vanishes near
+one point, then the `l`-th iterated derivative vanishes everywhere for every `l ≥ m`. -/
+theorem AnalyticOnNhd.iteratedFDeriv_eq_zero_of_eventuallyEq_zero [PreconnectedSpace E]
+    {f : E → F} (hf : AnalyticOnNhd 𝕜 f Set.univ) {m l : ℕ} (hml : m ≤ l) {x : E}
+    (hx : iteratedFDeriv 𝕜 m f =ᶠ[𝓝 x] 0) : iteratedFDeriv 𝕜 l f = 0 := by
+  have hm : iteratedFDeriv 𝕜 m f = 0 := funext fun y ↦
+    (hf.iteratedFDeriv_of_isOpen isOpen_univ m).eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      isPreconnected_univ (Set.mem_univ x) hx (Set.mem_univ y)
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hml
+  -- `‖D^(i + m) f y‖ = ‖D^i (D^m f) y‖`, and `D^m f = 0`.
+  funext y
+  rw [Pi.zero_apply, ← norm_eq_zero, ← TauCeti.norm_iteratedFDeriv_iteratedFDeriv, hm]
+  simp
+
+end HigherIteratedFDeriv
 
 section NonvanishingSet
 

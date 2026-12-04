@@ -546,6 +546,21 @@ theorem isZero_shiftedModuleComplex_homology_iff (p n : ℤ) :
   rw [ModuleCat.isZero_iff_subsingleton, ← Submodule.subsingleton_iff_eq_bot]
   exact (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n).toEquiv.subsingleton_congr
 
+/-- `shiftedModuleComplexHomologyEquiv` in degree `k - p`: the cohomology of
+`shiftedModuleComplex hM p` in degree `k - p` is the piece `H^k(ℳ)` of the cohomology of `ℳ`.
+This is the form in which the terms of the classical complex of a twisting cocycle are read. -/
+noncomputable def shiftedModuleComplexHomologySubEquiv (p k : ℤ) :
+    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology (k - p) ≃ₗ[R] hM.cohomologyGrading k :=
+  shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p (k - p) ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by rw [sub_add_cancel])
+
+@[simp]
+theorem coe_shiftedModuleComplexHomologySubEquiv_apply (p k : ℤ)
+    (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology (k - p)) :
+    (shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hM p k z : hM.Cohomology) =
+      shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p (k - p) z := by
+  rw [shiftedModuleComplexHomologySubEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+
 end Cohomology
 
 end TauCeti
