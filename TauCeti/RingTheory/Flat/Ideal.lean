@@ -131,7 +131,7 @@ theorem torsionBy_eq_annihilator_smul_top (r : R) :
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.smul_le.mpr fun a ha m _ ↦ ?_)
   · obtain ⟨l, a, y, hxy, hrel⟩ := isTrivialRelation_of_sum_smul_eq_zero (ι := Unit)
       (f := fun _ ↦ r) (x := fun _ ↦ x) (by simpa using hx)
-    rw [show x = ∑ j, a () j • y j from hxy ()]
+    obtain rfl : x = ∑ j, a () j • y j := hxy ()
     refine Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
     rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm]
     simpa using hrel j
