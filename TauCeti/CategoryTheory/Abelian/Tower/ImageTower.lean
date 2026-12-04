@@ -266,12 +266,7 @@ lemma imageTowerMap_comp_imageTowerIsoConstOfEpi_hom
 at `s` is isomorphic to the constant tower on `A^s`. -/
 def boardmanQObjIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
     A.boardmanQ.obj (op s) ≅ A.obj (op s) :=
-  show (A.imageTower s).towerLim ≅ _ from
-  { hom := towerLimMap (A.imageTowerIsoConstOfEpi hA s).hom
-    inv := towerLimMap (A.imageTowerIsoConstOfEpi hA s).inv
-    hom_inv_id := by rw [← towerLimMap_comp, Iso.hom_inv_id, towerLimMap_id]
-    inv_hom_id := by rw [← towerLimMap_comp, Iso.inv_hom_id, towerLimMap_id] } ≪≫
-    towerLimConstIso _
+  towerLimMapIso (A.imageTowerIsoConstOfEpi hA s) ≪≫ towerLimConstIso _
 
 /-- If the transitions of `A` are epimorphisms, Boardman's tower `Q` is isomorphic to `A`. -/
 def boardmanQIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) : A.boardmanQ ≅ A :=
@@ -286,17 +281,14 @@ def boardmanQIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) : A
             towerLimMap_comp_assoc, Category.assoc, towerLimConstIso_hom _ 0,
             towerLimConstIso_hom _ 0]
           congr 1
-          simp [towerLimMap]
+          rw [towerLimMap_ι_π, Category.assoc, Functor.const_map_app]
         rw [boardmanQ_map_succ]
         exact key).naturality f
 
 /-- If the transitions of `A` are epimorphisms, then `lim¹_s Q^s ≅ lim¹_s A^s`. -/
 def boardmanQTowerLimOneIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) :
-    A.boardmanQ.towerLimOne ≅ A.towerLimOne where
-  hom := towerLimOneMap (boardmanQIsoOfEpi hA).hom
-  inv := towerLimOneMap (boardmanQIsoOfEpi hA).inv
-  hom_inv_id := by simp [← towerLimOneMap_comp]
-  inv_hom_id := by simp [← towerLimOneMap_comp]
+    A.boardmanQ.towerLimOne ≅ A.towerLimOne :=
+  towerLimOneMapIso (boardmanQIsoOfEpi hA)
 
 /-- If the transitions of `A` are isomorphisms, so are the transitions `Q^{s+1} ⟶ Q^s`. -/
 theorem isIso_boardmanQ_map_of_isIso (hA : ∀ n, IsIso (A.map (homOfLE (Nat.le_succ n)).op))
