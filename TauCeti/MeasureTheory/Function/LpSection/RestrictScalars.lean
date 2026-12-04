@@ -73,64 +73,60 @@ namespace LpSection
 variable [OpensMeasurableSpace B] [SecondCountableTopology B] [ContinuousFiberNorm F E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- The real class of the representative of a complex `Lᵖ` section. -/
+private def toRealAux (f : LpSection ℂ F E p μ) : LpSection ℝ F E p μ :=
+  mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2 f.aestronglyMeasurableSection)
+    f.memLp_norm
+
+omit [Fact (1 ≤ p)] in
+private theorem coeFn_toRealAux (f : LpSection ℂ F E p μ) : ∀ᵐ x ∂μ, toRealAux f x = f x :=
+  coeFn_mk _ _
+
+/-- The complex class of the representative of a real `Lᵖ` section. -/
+private def toComplexAux (f : LpSection ℝ F E p μ) : LpSection ℂ F E p μ :=
+  mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.1 f.aestronglyMeasurableSection)
+    f.memLp_norm
+
+omit [Fact (1 ≤ p)] in
+private theorem coeFn_toComplexAux (f : LpSection ℝ F E p μ) :
+    ∀ᵐ x ∂μ, toComplexAux f x = f x :=
+  coeFn_mk _ _
+
 /-- The complex space `Lᵖ(E, μ)` of a complex vector bundle and the real space `Lᵖ(E, μ)` of its
 underlying real bundle have the same elements: the identity of representatives is a real-linear
 isometric equivalence between them. -/
 def complexToReal : LpSection ℂ F E p μ ≃ₗᵢ[ℝ] LpSection ℝ F E p μ where
-  toFun f := mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2
-    f.aestronglyMeasurableSection) f.memLp_norm
-  invFun f := mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.1
-    f.aestronglyMeasurableSection) f.memLp_norm
+  toFun := toRealAux
+  invFun := toComplexAux
   left_inv f := ext _ _ <| by
-    filter_upwards [coeFn_mk (𝕜 := ℂ) (p := p) (aestronglyMeasurableSection_real_iff.1
-      (mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2 f.aestronglyMeasurableSection)
-        f.memLp_norm : LpSection ℝ F E p μ).aestronglyMeasurableSection) (memLp_norm _),
-      coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        f.aestronglyMeasurableSection) f.memLp_norm] with x h₁ h₂
+    filter_upwards [coeFn_toComplexAux (toRealAux f), coeFn_toRealAux f] with x h₁ h₂
     rw [h₁, h₂]
   right_inv f := ext _ _ <| by
-    filter_upwards [coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-      (mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.1 f.aestronglyMeasurableSection)
-        f.memLp_norm : LpSection ℂ F E p μ).aestronglyMeasurableSection) (memLp_norm _),
-      coeFn_mk (𝕜 := ℂ) (p := p) (aestronglyMeasurableSection_real_iff.1
-        f.aestronglyMeasurableSection) f.memLp_norm] with x h₁ h₂
+    filter_upwards [coeFn_toRealAux (toComplexAux f), coeFn_toComplexAux f] with x h₁ h₂
     rw [h₁, h₂]
   map_add' f g := ext _ _ <| by
-    filter_upwards [coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        (f + g).aestronglyMeasurableSection) (f + g).memLp_norm,
-      coeFn_add (mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2
-          f.aestronglyMeasurableSection) f.memLp_norm : LpSection ℝ F E p μ)
-        (mk (g : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2
-          g.aestronglyMeasurableSection) g.memLp_norm),
-      coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        f.aestronglyMeasurableSection) f.memLp_norm,
-      coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        g.aestronglyMeasurableSection) g.memLp_norm, coeFn_add f g] with x h₁ h₂ h₃ h₄ h₅
+    filter_upwards [coeFn_toRealAux (f + g), coeFn_add (toRealAux f) (toRealAux g),
+      coeFn_toRealAux f, coeFn_toRealAux g, coeFn_add f g] with x h₁ h₂ h₃ h₄ h₅
     rw [h₁, h₂, h₃, h₄, h₅]
   map_smul' c f := ext _ _ <| by
-    filter_upwards [coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        (c • f).aestronglyMeasurableSection) (c • f).memLp_norm,
-      coeFn_smul (mk (f : ∀ x, E x) (aestronglyMeasurableSection_real_iff.2
-          f.aestronglyMeasurableSection) f.memLp_norm : LpSection ℝ F E p μ) c,
-      coeFn_mk (𝕜 := ℝ) (p := p) (aestronglyMeasurableSection_real_iff.2
-        f.aestronglyMeasurableSection) f.memLp_norm, coeFn_smul f (c : ℂ)] with x h₁ h₂ h₃ h₄
+    filter_upwards [coeFn_toRealAux (c • f), coeFn_smul (toRealAux f) c, coeFn_toRealAux f,
+      coeFn_smul f (c : ℂ)] with x h₁ h₂ h₃ h₄
     rw [RingHom.id_apply, h₁, h₂, h₃, RCLike.real_smul_eq_coe_smul (K := ℂ) c f]
     exact h₄.trans (RCLike.real_smul_eq_coe_smul (K := ℂ) c (f x)).symm
   norm_map' f := by
     rw [norm_def, norm_def]
-    exact congrArg ENNReal.toReal (eLpNorm_congr_ae ((coeFn_mk (𝕜 := ℝ) (p := p)
-      (aestronglyMeasurableSection_real_iff.2 f.aestronglyMeasurableSection) f.memLp_norm).mono
-        fun x hx ↦ congrArg norm hx))
+    exact congrArg ENNReal.toReal
+      (eLpNorm_congr_ae ((coeFn_toRealAux f).mono fun x hx ↦ congrArg norm hx))
 
 /-- The real `Lᵖ` section `complexToReal f` is represented by the representative of `f`. -/
 theorem coeFn_complexToReal (f : LpSection ℂ F E p μ) :
     ∀ᵐ x ∂μ, complexToReal f x = f x :=
-  coeFn_mk _ _
+  coeFn_toRealAux f
 
 /-- The complex `Lᵖ` section `complexToReal.symm f` is represented by the representative of `f`. -/
 theorem coeFn_complexToReal_symm (f : LpSection ℝ F E p μ) :
     ∀ᵐ x ∂μ, complexToReal.symm f x = f x :=
-  coeFn_mk _ _
+  coeFn_toComplexAux f
 
 /-- `complexToReal` sends the complex class `mk s` to the real class `mk s`. -/
 @[simp]
@@ -180,7 +176,7 @@ theorem inner_complexToReal (f g : LpSection ℂ F E 2 μ) :
   refine integral_congr_ae ?_
   filter_upwards [coeFn_complexToReal f, coeFn_complexToReal g] with x hf hg
   rw [hf, hg]
-  rfl
+  exact real_inner_eq_re_inner ℂ _ _
 
 end LpSection
 
