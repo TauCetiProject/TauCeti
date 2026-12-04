@@ -151,23 +151,39 @@ theorem nonempty_addSection_iff :
 instance : VAdd (PointwiseHom G C A) S.AddSection where
   vadd u s := ⟨s.toAddMonoidHom + S.incl.comp (PointwiseHom.evalPairing u), fun c => by simp⟩
 
+/-- The underlying additive map of a translated section. -/
+theorem toAddMonoidHom_vadd (u : PointwiseHom G C A) (s : S.AddSection) :
+    (u +ᵥ s).toAddMonoidHom = s.toAddMonoidHom + S.incl.comp (PointwiseHom.evalPairing u) := (rfl)
+
 @[simp]
 theorem vadd_apply (u : PointwiseHom G C A) (s : S.AddSection) (c : C) :
     (u +ᵥ s) c = s c + S.incl (u c) := by
-  simp [HVAdd.hVAdd, VAdd.vadd]
+  rw [← AddSection.coe_toAddMonoidHom, toAddMonoidHom_vadd]
+  simp [PointwiseHom.evalPairing_apply]
 
 /-- Two sections differ by an additive map `C → A`, characterized by `incl_vsub_apply`. -/
 noncomputable instance : VSub (PointwiseHom G C A) S.AddSection where
   vsub s t := PointwiseHom.of G <|
     (AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
-      ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range fun c =>
-        (S.exact _).1 (by simp))
+      ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range fun c => by
+        rw [← S.exact.addMonoidHom_ker_eq, AddMonoidHom.mem_ker]
+        simp)
+
+/-- The difference of two sections, as the preimage under `incl` of `s - t`. -/
+theorem vsub_def (s t : S.AddSection) :
+    (s -ᵥ t : PointwiseHom G C A) = PointwiseHom.of G
+      ((AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
+        ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range fun c => by
+          rw [← S.exact.addMonoidHom_ker_eq, AddMonoidHom.mem_ker]
+          simp)) := (rfl)
 
 /-- The difference of two sections, viewed in `B`. -/
 @[simp]
 theorem incl_vsub_apply (s t : S.AddSection) (c : C) :
     S.incl ((s -ᵥ t : PointwiseHom G C A) c) = s c - t c := by
-  simp [VSub.vsub, ← AddMonoidHom.ofInjective_apply S.incl_injective, AddMonoidHom.codRestrict]
+  rw [vsub_def, PointwiseHom.of_apply, AddMonoidHom.comp_apply,
+    ← AddMonoidHom.ofInjective_apply S.incl_injective]
+  simp
 
 instance : AddAction (PointwiseHom G C A) S.AddSection where
   zero_vadd s := AddSection.ext fun c => by simp
@@ -193,19 +209,24 @@ variable {G : Type u} [Group G]
   (S : DiscreteShortExact G A B C)
 
 /-- `G` acts on additive sections by conjugation, `(g • s)(c) = g • s(g⁻¹ • c)`. -/
-instance : MulAction G S.AddSection where
+instance : SMul G S.AddSection where
   smul g s := ⟨homAction g s.toAddMonoidHom, fun c => by
     rw [homAction_apply, S.proj_equivariant, AddSection.coe_toAddMonoidHom,
       AddSection.proj_apply, smul_inv_smul]⟩
-  one_smul s := AddSection.ext fun c => by
-    simp [HSMul.hSMul, SMul.smul, homAction_one]
-  mul_smul g h s := AddSection.ext fun c => by
-    simp [HSMul.hSMul, SMul.smul, homAction_mul]
+
+/-- The underlying additive map of a conjugated section. -/
+theorem AddSection.toAddMonoidHom_smul (g : G) (s : S.AddSection) :
+    (g • s).toAddMonoidHom = homAction g s.toAddMonoidHom := (rfl)
 
 @[simp]
 theorem AddSection.smul_apply (g : G) (s : S.AddSection) (c : C) :
-    (g • s) c = g • s (g⁻¹ • c) :=
-  homAction_apply g s.toAddMonoidHom c
+    (g • s) c = g • s (g⁻¹ • c) := by
+  rw [← AddSection.coe_toAddMonoidHom, AddSection.toAddMonoidHom_smul, homAction_apply,
+    AddSection.coe_toAddMonoidHom]
+
+instance : MulAction G S.AddSection where
+  one_smul s := AddSection.ext fun c => by simp
+  mul_smul g h s := AddSection.ext fun c => by simp [mul_smul]
 
 /-- A section is fixed by `g` exactly when it commutes with the action of `g`. -/
 theorem AddSection.smul_eq_self_iff {g : G} {s : S.AddSection} :
@@ -213,7 +234,7 @@ theorem AddSection.smul_eq_self_iff {g : G} {s : S.AddSection} :
   have hconj := homAction_eq_self_iff (G := G) (g := g) (φ := s.toAddMonoidHom)
   simp only [AddSection.coe_toAddMonoidHom] at hconj
   rw [← hconj, AddSection.ext_iff, DFunLike.ext_iff]
-  rfl
+  simp only [← AddSection.coe_toAddMonoidHom, AddSection.toAddMonoidHom_smul]
 
 /-- Conjugation is compatible with translation. -/
 theorem AddSection.smul_vadd (g : G) (u : PointwiseHom G C A) (s : S.AddSection) :
