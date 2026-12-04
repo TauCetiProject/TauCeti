@@ -948,6 +948,31 @@ theorem congrModelEquiv_ιMulti (e : ∀ x, E₁ x ≃L[K] E' x) (x : B)
   rw [ExteriorAlgebra.ιMulti_apply, ExteriorAlgebra.ιMulti_apply, List.ofFn_congr h]
   simp
 
+/-- **The transport between model presentations in coordinates.** Read in the chart coordinates of
+linear trivializations `t` of `E₁` and `t'` of `E'`, the transport `congrModelEquiv e` is
+multiplication by the determinant, in the bases `Module.finBasis`, of the coordinate expression
+`t' ∘ e ∘ t⁻¹` of `e`, whose columns are reindexed along the equality `h` of the model ranks. -/
+theorem chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[K] E' x) (h : finrank K F₁ = finrank K F')
+    (t : Trivialization F₁ (π F₁ E₁)) [t.IsLinear K] (t' : Trivialization F' (π F' E'))
+    [t'.IsLinear K] {x : B} (hx : x ∈ t.baseSet) (hx' : x ∈ t'.baseSet)
+    (v : DetBundle K F₁ E₁ x) :
+    chartCoord t' hx' (congrModelEquiv (F₁ := F₁) (F' := F') e x v) =
+      (Module.finBasis K F').det (fun j ↦ ((t'.continuousLinearMapAt K x).comp
+        ((e x : E₁ x →L[K] E' x).comp (t.symmL K x))) (Module.finBasis K F₁ (Fin.cast h.symm j))) *
+        chartCoord t hx v := by
+  let b := Module.finBasis K F₁
+  obtain ⟨c, rfl⟩ := (chartCoord t hx).symm.surjective v
+  -- The inverse chart sends `c` to `c` times the wedge of the frame `t⁻¹ b`.
+  have h₁ : (chartCoord t hx).symm c =
+      c • (linearEquiv K F₁ E₁ x).symm (exteriorPower.ιMulti K _ fun i ↦ t.symm x (b i)) := by
+    apply (chartCoord t hx).injective
+    rw [LinearEquiv.apply_symm_apply, map_smul, chartCoord_ιMulti]
+    have hb : (Module.finBasis K F₁).det (fun i ↦ b i) = 1 := b.det_self
+    simp only [t.apply_mk_symm hx, smul_eq_mul, hb, mul_one]
+  rw [LinearEquiv.apply_symm_apply, h₁, map_smul, congrModelEquiv_ιMulti e x h, map_smul,
+    chartCoord_ιMulti]
+  simp [mul_comm, b, t.symmL_apply hx, Trivialization.continuousLinearMapAt_apply_of_mem K t' hx']
+
 end ModelCongr
 
 section ModelCongrContinuous
@@ -990,16 +1015,8 @@ private theorem continuousAt_chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[
     ((t.open_baseSet.inter t'.open_baseSet).mem_nhds
       ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F' E' a⟩)),
     fun x hx hx' c ↦ ?_⟩
-  -- The inverse chart sends `c` to `c` times the wedge of the frame `t⁻¹ b`.
-  have h₁ : (chartCoord t hx).symm c =
-      c • (linearEquiv K F₁ E₁ x).symm (exteriorPower.ιMulti K _ fun i ↦ t.symm x (b i)) := by
-    apply (chartCoord t hx).injective
-    rw [LinearEquiv.apply_symm_apply, map_smul, chartCoord_ιMulti]
-    have hb : (Module.finBasis K F₁).det (fun i ↦ b i) = 1 := b.det_self
-    simp only [t.apply_mk_symm hx, smul_eq_mul, hb, mul_one]
-  rw [h₁, map_smul, congrModelEquiv_ιMulti e x hr, map_smul, chartCoord_ιMulti]
-  simp [mul_comm, D, T, t.symmL_apply hx, t',
-    Trivialization.continuousLinearMapAt_apply_of_mem K t' hx']
+  rw [chartCoord_congrModelEquiv e hr t t' hx hx', LinearEquiv.apply_symm_apply]
+  simp [D, T, b]
 
 /-- **Functoriality of the determinant line across model presentations.** A continuous fibrewise
 linear isomorphism `e` between vector bundles with finite-dimensional model fibres `F₁` and `F'`,
