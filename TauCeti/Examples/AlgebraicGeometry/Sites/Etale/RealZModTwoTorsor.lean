@@ -31,9 +31,12 @@ namespace TauCeti.Examples.RealZModTwoTorsor
 
 /-- There are exactly two group homomorphisms from `ℤ/2` to itself. -/
 private theorem natCard_addMonoidHom_zmod_two : Nat.card (ZMod 2 →+ ZMod 2) = 2 := by
-  rw [← Nat.card_congr (ZMod.lift 2), Nat.card_congr (Equiv.subtypeUnivEquiv fun f ↦ ?_),
+  -- `ZMod.lift 2` identifies these with the homomorphisms `ℤ →+ ZMod 2` that kill `2`, and in
+  -- characteristic `2` every homomorphism kills `2 = 1 + 1`.
+  have h (f : ℤ →+ ZMod 2) : f (2 : ℕ) = 0 := by
+    rw [Nat.cast_ofNat, show (2 : ℤ) = 1 + 1 by norm_num, map_add, CharTwo.add_self_eq_zero]
+  rw [← Nat.card_congr (ZMod.lift 2), Nat.card_congr (Equiv.subtypeUnivEquiv h),
     ← Nat.card_congr (zmultiplesHom (ZMod 2)), Nat.card_zmod]
-  rw [show ((2 : ℕ) : ℤ) = 1 + 1 from rfl, map_add, CharTwo.add_self_eq_zero]
 
 /-- **Two classes of étale `ℤ/2`-torsors over `ℝ`.** The constant étale sheaf of groups `ℤ/2` on
 `Spec ℝ` has exactly two isomorphism classes of torsors. -/
