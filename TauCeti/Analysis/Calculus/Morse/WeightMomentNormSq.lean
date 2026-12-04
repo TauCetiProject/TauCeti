@@ -142,7 +142,8 @@ private theorem fderiv_fderiv_residual_apply (W : Submodule ℝ E) (ν : E) (w :
   have hu : (fun x : W × (ι → ℂ) ↦ ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i) =
       (fun x ↦ ν + linPart W x) + fun x ↦ quadPart W w x x := by
     rw [residual_eq]
-    rfl
+    funext x
+    simp only [Pi.add_apply, add_assoc]
   have hlin : fderiv ℝ (fun x : W × (ι → ℂ) ↦ ν + linPart W x) = fun _ ↦ linPart W :=
     funext fun y ↦ by rw [fderiv_const_add, (linPart W).fderiv]
   have hq : ContDiff ℝ 2 fun x : W × (ι → ℂ) ↦ quadPart W w x x :=
@@ -434,8 +435,8 @@ private theorem descExt_apply (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
   ext i
   · simp [descExt]
   · by_cases h : ⟪b, w i⟫ < 0
-    · simpa [descExt, h] using
-        Function.ExtendByZero.linearMap_apply_of_injective ℝ Subtype.val_injective g ⟨i, h⟩
+    · simp only [descExt, LinearMap.comp_apply, LinearMap.inr_apply, h, ↓reduceDIte]
+      exact Function.ExtendByZero.linearMap_apply_of_injective ℝ Subtype.val_injective g ⟨i, h⟩
     · simp only [descExt, LinearMap.comp_apply, LinearMap.inr_apply, h, ↓reduceDIte]
       exact Function.ExtendByZero.linearMap_apply_of_notMem_range ℝ g (by simpa using h)
 

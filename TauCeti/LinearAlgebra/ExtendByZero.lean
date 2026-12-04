@@ -35,6 +35,7 @@ theorem linearMap_apply_of_injective {ι κ : Type*} {e : ι → κ} (he : Injec
   he.extend_apply v 0 i
 
 /-- Restricting along an injective index map undoes the extension by zero. -/
+@[simp]
 theorem funLeft_linearMap {ι κ : Type*} {e : ι → κ} (he : Injective e) (v : ι → M) :
     LinearMap.funLeft R M e (linearMap R M e v) = v :=
   Function.extend_comp he v 0
