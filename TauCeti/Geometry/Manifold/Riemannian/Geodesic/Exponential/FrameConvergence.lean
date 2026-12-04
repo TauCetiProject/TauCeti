@@ -14,10 +14,11 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Convergence of exponential maps in moving orthonormal frames
 
-Orthonormal frames over a convergent sequence of centres admit a convergent subsequence over
-the limiting centre, by properness of the frame projection. The exponential is jointly
-continuous in the frame and the coordinate vector on its domain, giving uniform convergence
-on compact sets of coordinate vectors and for uniformly convergent maps into such a set.
+The exponential is jointly continuous in the frame and the coordinate vector on its domain,
+giving uniform convergence on compact sets of coordinate vectors and along uniformly convergent
+coordinate maps whose limiting image lies in such a set. The companion result
+`TauCeti.OrthonormalFrameBundle.exists_subseq_tendsto` supplies convergent subsequences of
+orthonormal frames over convergent sequences of centres.
 -/
 
 public noncomputable section
