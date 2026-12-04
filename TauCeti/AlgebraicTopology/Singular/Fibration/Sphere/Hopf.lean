@@ -24,8 +24,10 @@ In the classical indexing:
   `E²_{0,q} ≅ Hq(S¹; R)` and `E²_{2,q} ≅ Hq(S¹; R)`
   (`TauCeti.TopCat.hopfSerreSpectralSequenceSecondPageXIsoPole`,
   `TauCeti.TopCat.hopfSerreSpectralSequenceSecondPageXIsoTopCell`), and vanishes in every other
-  column; since `H₀(S¹; ℤ) ≅ H₁(S¹; ℤ) ≅ ℤ` and the higher homology of the circle vanishes, over
-  `ℤ` it is `ℤ` at `(0, 0)`, `(0, 1)`, `(2, 0)` and `(2, 1)` and zero elsewhere;
+  column; since `H₀(S¹; ℤ) ≅ H₁(S¹; ℤ) ≅ ℤ` and the higher homology of the circle vanishes, its
+  rows `q ≥ 2` vanish
+  (`TauCeti.TopCat.isZero_hopfSerreSpectralSequence_page_three_X_of_le_neg_three`), and over `ℤ`
+  it is `ℤ` at `(0, 0)`, `(0, 1)`, `(2, 0)` and `(2, 1)` and zero elsewhere;
 * the differential `d² : E²_{2,0} ⟶ E²_{0,1}` is an isomorphism
   (`TauCeti.TopCat.isIso_hopfSerreSpectralSequence_page_three_d`), since its kernel and cokernel
   are graded pieces of `H₂(S³; R)` and `H₁(S³; R)`, which vanish;
@@ -128,6 +130,32 @@ def hopfSerreSpectralSequenceSecondPageXIsoTopCell (v : sphere (0 : EuclideanSpa
         -- is the abbreviation `TopCat.ofHom hopfSphere2`.
         (_root_.TopCat.isoOfHomeo (hopfSphere2FiberHomeomorph v hv).symm)
 
+/-- **The rows `q ≥ 2` of the second page of the Serre spectral sequence of the Hopf fibration
+vanish**, since the circle has no homology above degree `1`. The classical row of a position `pq`
+of the page `3` is `q = -(pq.1 + 2 * pq.2) - 1`, so these are the positions with
+`pq.1 + 2 * pq.2 ≤ -3`. -/
+theorem isZero_hopfSerreSpectralSequence_page_three_X_of_le_neg_three (pq : ℤ × ℤ)
+    (hq : pq.1 + 2 * pq.2 ≤ -3) : IsZero (((hopfSerreSpectralSequence R).page 3).X pq) := by
+  obtain ⟨a, b⟩ := pq
+  obtain ⟨q, hq'⟩ : ∃ q : ℕ, a + 2 * b = -(q : ℤ) - 1 := ⟨(-(a + 2 * b) - 1).toNat, by lia⟩
+  have hS : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
+      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1))) :=
+    (ContinuousMap.HomotopyEquiv.refl _).isZero_singularHomology_of_sphere_of_ne
+      (ModuleCat.of R R) Complex.finrank_real_complex (by simp only at hq; lia)
+      (by simp only at hq; lia)
+  by_cases hb : b ≠ -1 ∧ b ≠ 1
+  · exact (hopfSerreSpectralSequence R).isZero_page_X_of_le (by norm_num)
+      (isZero_sphereSerreSpectralSequence_page_two_X (ι := Fin 3) (n := 2) rfl hopfSphere2Hom R
+        (a, b) hb.1 hb.2) 3 (by norm_num)
+  rcases (by lia : b = -1 ∨ b = 1) with rfl | rfl
+  · obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1))
+    exact hS.of_iso (hopfSerreSpectralSequenceSecondPageXIsoPole R v hv q (a, -1) rfl
+      (by simp only; lia))
+  · obtain ⟨v, hv⟩ :=
+      hopfSphere2_surjective (sphereTopCellCenter (rfl : Fintype.card (Fin 3) = 2 + 1))
+    exact hS.of_iso (hopfSerreSpectralSequenceSecondPageXIsoTopCell R v hv q (a, 1) rfl
+      (by simp only; lia))
+
 /-! ### The last page -/
 
 /-- The fibre of the Hopf fibration over a point of `S²` is a circle, so it has no homology in
@@ -162,20 +190,10 @@ theorem isZero_hopfSerreSpectralSequence_page_four_X (pq : ℤ × ℤ) (h₀ : p
   · exact S.isZero_page_X_of_le le_rfl (isZero_sphereSerreSpectralSequence_page_two_X
       (ι := Fin 3) (n := 2) rfl hopfSphere2Hom R (a, b) hb.1 hb.2) 4 (by norm_num)
   have hb' : b = -1 ∨ b = 1 := by lia
-  obtain ⟨q, hq'⟩ : ∃ q : ℕ, a + 2 * b = -(q : ℤ) - 1 := ⟨(-(a + 2 * b) - 1).toNat, by lia⟩
-  by_cases h₂ : 2 ≤ q
-  · -- In the rows `q ≥ 2` both columns are the homology of a circle in degree `q`, which
-    -- vanishes.
-    rcases hb' with rfl | rfl
-    · exact S.isZero_page_X_of_le le_rfl ((isZero_singularHomology_hopfSphere2Hom_fiber R
-        (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1)) (q := q) (by lia) (by lia)).of_iso
-          (sphereSerreSpectralSequenceFirstPageXIsoPole (ι := Fin 3) (n := 2) rfl hopfSphere2Hom
-            R (by norm_num) q (a, -1) rfl (by simp only; lia))) 4 (by norm_num)
-    · exact S.isZero_page_X_of_le le_rfl ((isZero_singularHomology_hopfSphere2Hom_fiber R
-        (sphereTopCellCenter (rfl : Fintype.card (Fin 3) = 2 + 1)) (q := q) (by lia)
-          (by lia)).of_iso (sphereSerreSpectralSequenceFirstPageXIsoTopCell (ι := Fin 3) (n := 2)
-            rfl R hopfSphere2Hom_mem_serreFibrations (by norm_num) q (a, 1) rfl
-            (by simp only; lia))) 4 (by norm_num)
+  -- In the rows `q ≥ 2` both columns are the homology of a circle in degree `q`, which vanishes.
+  by_cases h₂ : a + 2 * b ≤ -3
+  · exact S.isZero_page_X_of_le (by norm_num)
+      (isZero_hopfSerreSpectralSequence_page_three_X_of_le_neg_three R (a, b) h₂) 4 (by norm_num)
   -- The two remaining positions, the classical `(0, 1)` and `(2, 0)`, have total degree `1` and
   -- `2`, where `S³` has no homology.
   obtain ⟨m, hm, hm₀, hm₃⟩ : ∃ m : ℕ, a + b = -(m : ℤ) ∧ m ≠ 0 ∧ m ≠ 3 := by
