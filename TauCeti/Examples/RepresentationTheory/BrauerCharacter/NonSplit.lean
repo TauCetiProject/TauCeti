@@ -234,14 +234,17 @@ private theorem comp_linearCombination {V : Type*} [AddCommGroup V] [Module (ZMo
       decide
     simp [h, map_add, hv]
 
-/-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Let `T` be the action of
-`r` on an irreducible representation, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃`
-fixes the line through `v`, which is everything, and the representation is trivial. Otherwise,
-for every `v`, the vector `T² v + T v + v` is fixed by `T`, so it vanishes; then `T² v = v + T v`
-in characteristic `2`, and `v, T v` span a copy of `𝔽₄` with `r` acting by `α`. -/
+/-- **The simple `𝔽₂[C₃]`-modules are the trivial module and `𝔽₄`.** Every irreducible
+representation of `C₃` over `𝔽₂`, on any `𝔽₂`-module (no finite-dimensionality is assumed), is
+equivalent to the trivial representation on `𝔽₂` or to `mulAlphaRep`, the field `𝔽₄` with `r`
+acting by multiplication by `α`. -/
 theorem nonempty_equiv_trivial_or_mulAlphaRep {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     {σ : Representation (ZMod 2) C₃ V} (hσ : σ.IsIrreducible) :
     Nonempty (σ.Equiv (trivial (ZMod 2) C₃ (ZMod 2))) ∨ Nonempty (σ.Equiv mulAlphaRep) := by
+  -- Let `T = σ r`, so `T³ = 1`. If `T` fixes a nonzero vector `v`, then `C₃` fixes the line
+  -- through `v`, and the representation is trivial. Otherwise, for every `v`, the vector
+  -- `T² v + T v + v` is fixed by `T`, so it vanishes; then `T² v = v + T v` in characteristic
+  -- `2`, and `v, T v` carry a copy of `𝔽₄` with `r` acting by `α`.
   let := hσ
   have := hσ.nontrivial
   have h3 (w : V) : σ r (σ r (σ r w)) = w := by
@@ -282,9 +285,9 @@ theorem not_nonempty_equiv_trivial_mulAlphaRep :
   rw [finrank_self, finrank_fin_fun] at h
   exact absurd h (by decide)
 
-/-- **`C₃` has three `2`-regular classes**: every element has order dividing `3`, and `C₃` is
-commutative. Against the two simple `𝔽₂[C₃]`-modules, the count of simple modules by `p`-regular
-classes needs the field to split the group. -/
+/-- **`C₃` has three `2`-regular classes**: every conjugacy class of `C₃` is `2`-regular, and
+there are three of them. Against the two simple `𝔽₂[C₃]`-modules, the count of simple modules by
+`p`-regular classes needs the field to split the group. -/
 theorem card_pRegularConjClasses_two : Nat.card (pRegularConjClasses 2 C₃) = 3 := by
   have h : pRegularConjClasses 2 C₃ = Set.univ := by
     ext c
