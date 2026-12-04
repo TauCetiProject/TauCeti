@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
-import TauCeti.Analysis.RCLike.ENorm
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The `S_p` norm of a linear map on Hilbert–Schmidt operators
@@ -190,7 +190,10 @@ theorem schattenMapNorm_compCompₗ_le (V : F →L[𝕜] F') (W : E' →L[𝕜] 
 theorem schattenMapNorm_compCompₗ_adjoint_le (U : F →ₗᵢ[𝕜] F') (U' : E →ₗᵢ[𝕜] E') :
     schattenMapNorm p (SchattenClass.compCompₗ U.toContinuousLinearMap
       (U'.toContinuousLinearMap†) : SchattenClass 𝕜 2 E F →ₗ[𝕜] _) ≤ 1 :=
-  schattenMapNorm_le fun A hA ↦ (schattenGauge_compCompₗ_adjoint p U U' A).trans_le hA
+  schattenMapNorm_le fun A hA ↦ by
+    rw [SchattenClass.toContinuousLinearMap_compCompₗ,
+      schattenGauge_linearIsometry_comp_comp_adjoint]
+    exact hA
 
 /-- **The identity of a nonzero `S₂`** has `‖id‖_p = 1`. -/
 @[simp]

@@ -37,9 +37,8 @@ The corresponding statements for the Schatten classes are
 `TauCeti.adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff` and
 `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_rank_le`. The ideal property packages as
 the two-sided multiplication `A ↦ V A W : S_p(E, F) → S_p(E', F')`
-(`TauCeti.SchattenClass.compCompₗ`); for isometries `U`, `U'` the map `A ↦ U A U'†` preserves
-every `p`-gauge (`TauCeti.schattenGauge_compCompₗ_adjoint`) and has the contraction
-`B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compCompₗ_adjoint_compCompₗ`).
+(`TauCeti.SchattenClass.compCompₗ`); for isometries `U`, `U'` the map `A ↦ U A U'†` has the
+contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compCompₗ_adjoint_compCompₗ`).
 
 ## References
 
@@ -242,14 +241,5 @@ theorem compCompₗ_adjoint_compCompₗ (U : F →ₗᵢ[𝕜] F') (U' : E →�
   simp [comp_assoc, hU', one_def]
 
 end SchattenClass
-
-/-- **Isometric conjugation.** For isometries `U : F → F'` and `U' : E → E'`, the map
-`A ↦ U A U'†` on a Schatten class preserves every `p`-gauge. -/
-theorem schattenGauge_compCompₗ_adjoint {q : ℝ≥0∞} [Fact (1 ≤ q)] (U : F →ₗᵢ[𝕜] F')
-    (U' : E →ₗᵢ[𝕜] E') (A : SchattenClass 𝕜 q E F) :
-    schattenGauge p (SchattenClass.compCompₗ U.toContinuousLinearMap
-      (U'.toContinuousLinearMap†) A).toContinuousLinearMap =
-      schattenGauge p A.toContinuousLinearMap :=
-  schattenGauge_linearIsometry_comp_comp_adjoint p U A.toContinuousLinearMap U'
 
 end TauCeti
