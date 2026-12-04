@@ -106,8 +106,8 @@ theorem kummerCoeffTransition_surjective (hp : IsUnit (p : K)) (m : ℕ) :
   rw [kummerCoeffTransition_apply]
   apply Additive.toMul.injective
   apply Subtype.ext
-  rw [coe_toMul_kummerCoeffPow, show p ^ (m + 1) / p ^ m = p by
-    rw [Nat.pow_succ, Nat.mul_div_cancel_left _ (pow_pos (NeZero.pos p) m)]]
+  rw [coe_toMul_kummerCoeffPow]
+  simp only [Nat.pow_div m.le_succ (NeZero.pos p), Nat.succ_sub m.le_refl, Nat.sub_self, pow_one]
   simpa only [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
     toMul_nsmul, toMul_ofMul] using
       congrArg (fun z : TateModuleLevel p (Additive (SeparableClosure K)ˣ) m ↦

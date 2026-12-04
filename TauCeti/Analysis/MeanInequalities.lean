@@ -99,6 +99,9 @@ inequality of arithmetic and geometric means.
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
   `#s ^ (1 / p) * t`.
+* `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
+  `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
+  `w` and the `2 p`-th moment of `f`.
 * `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
   numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
   its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
@@ -502,6 +505,35 @@ theorem Lp_const_of_nonneg {ι : Type*} (s : Finset ι) {t p : ℝ} (ht : 0 ≤ 
     (∑ _i ∈ s, t ^ p) ^ (1 / p) = (s.card : ℝ) ^ (1 / p) * t := by
   rw [Finset.sum_const, nsmul_eq_mul, mul_rpow s.card.cast_nonneg (rpow_nonneg ht p), one_div,
     rpow_rpow_inv ht hp]
+
+/-- **Hölder's inequality with three factors.** For nonnegative `w`, `f` and `p ≥ 1`,
+`∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w ^ 2) ^ (1 / (2 p)) * (∑ f ^ (2 p)) ^ (1 / (2 p))`: the
+weighted Hölder inequality `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w f ^ p) ^ (1 / p)` followed by
+Cauchy–Schwarz for `w` and `f ^ p`. This is the form in which Burgess's method separates the
+multiplicity of a residue, through the first two moments of the count `w`, from the moment of the
+short character sums `f`. -/
+theorem inner_le_weight_mul_sq_mul_Lp_of_nonneg {ι : Type*} (s : Finset ι) {p : ℝ} (hp : 1 ≤ p)
+    (w f : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hf : ∀ i, 0 ≤ f i) :
+    ∑ i ∈ s, w i * f i ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i ^ 2) ^ (2 * p)⁻¹ *
+      (∑ i ∈ s, f i ^ (2 * p)) ^ (2 * p)⁻¹ := by
+  have hX : 0 ≤ ∑ i ∈ s, w i ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+  have hY : 0 ≤ ∑ i ∈ s, f i ^ (2 * p) := Finset.sum_nonneg fun i _ ↦ rpow_nonneg (hf i) _
+  have hcs : ∑ i ∈ s, w i * f i ^ p ≤
+      (∑ i ∈ s, w i ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ s, f i ^ (2 * p)) ^ (2⁻¹ : ℝ) := by
+    have hsq (i : ι) : (f i ^ p) ^ 2 = f i ^ (2 * p) := by
+      rw [← rpow_natCast, ← rpow_mul (hf i), Nat.cast_ofNat, mul_comm]
+    simpa only [hsq, sqrt_eq_rpow, one_div] using sum_mul_le_sqrt_mul_sqrt s w fun i ↦ f i ^ p
+  calc ∑ i ∈ s, w i * f i ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i * f i ^ p) ^ p⁻¹ :=
+        inner_le_weight_mul_Lp_of_nonneg s hp w f hw hf
+    _ ≤ (∑ i ∈ s, w i) ^ (1 - p⁻¹) *
+          ((∑ i ∈ s, w i ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ s, f i ^ (2 * p)) ^ (2⁻¹ : ℝ)) ^ p⁻¹ := by
+        gcongr
+        · exact rpow_nonneg (Finset.sum_nonneg fun i _ ↦ hw i) _
+        · exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw i) (rpow_nonneg (hf i) _)
+    _ = (∑ i ∈ s, w i) ^ (1 - p⁻¹) * (∑ i ∈ s, w i ^ 2) ^ (2 * p)⁻¹ *
+          (∑ i ∈ s, f i ^ (2 * p)) ^ (2 * p)⁻¹ := by
+        rw [mul_rpow (rpow_nonneg hX _) (rpow_nonneg hY _), ← rpow_mul hX, ← rpow_mul hY,
+          ← mul_inv, mul_assoc]
 
 /-- **Arithmetic and geometric means** for nonnegative numbers, comparing the product with the
 root mean square: `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`. -/

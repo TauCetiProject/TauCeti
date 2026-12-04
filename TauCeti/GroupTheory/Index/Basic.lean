@@ -54,6 +54,11 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
+  with `K H = G` as in `G`.
+* `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
+  with `H ∩ K`.
+* `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
@@ -478,6 +483,48 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+open scoped Pointwise in
+/-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
+`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+@[to_additive
+  /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
+  in the whole group. -/]
+theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
+    (h : (K : Set G) * (H : Set G) = Set.univ) :
+    H.relIndex K = H.index := by
+  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
+    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
+  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
+    refine Set.eq_univ_of_forall fun q ↦ ?_
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
+    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
+  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
+
+open scoped Pointwise in
+/-- If `K H = G`, a subgroup `H₁` of `K` whose elements are those of `K` lying in `H` has the same
+index in `K` as `H` has in `G`. -/
+@[to_additive
+  /-- If `K + H = G`, an additive subgroup `H₁` of `K` whose elements are those of `K` lying in
+  `H` has the same index in `K` as `H` has in `G`. -/]
+theorem index_eq_index_of_mul_eq_univ {H K : Subgroup G} {H₁ : Subgroup K}
+    (h : (K : Set G) * (H : Set G) = Set.univ) (hH₁ : ∀ g : K, g ∈ H₁ ↔ (g : G) ∈ H) :
+    H₁.index = H.index := by
+  rw [show H₁ = H.subgroupOf K from Subgroup.ext fun g ↦ (hH₁ g).trans mem_subgroupOf.symm]
+  exact relIndex_eq_index_of_mul_eq_univ h
+
+open scoped Pointwise in
+/-- If a homomorphism `f` takes the same values on a subgroup `K` as on `G`, and its kernel lies
+in `H`, then `K H = G`: an element `g` with `f g = f k` is `k (k⁻¹ g)`, with `k⁻¹ g ∈ ker f`. -/
+@[to_additive
+  /-- If an additive homomorphism `f` takes the same values on an additive subgroup `K` as on `G`,
+  and its kernel lies in `H`, then `K + H = G`. -/]
+theorem mul_eq_univ_of_ker_le {M : Type*} [MulOneClass M] {f : G →* M} {K H : Subgroup G}
+    (hK : ∀ g, ∃ k ∈ K, f k = f g) (hH : f.ker ≤ H) : (K : Set G) * (H : Set G) = Set.univ := by
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := hK g
+  exact ⟨k, hk, k⁻¹ * g, hH ((f.eq_iff).mp hkg.symm), mul_inv_cancel_left k g⟩
 
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is
