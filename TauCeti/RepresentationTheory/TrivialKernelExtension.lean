@@ -417,6 +417,12 @@ lemma coe_homEquiv_apply (f : E ⟶ E') :
     (homEquiv E E' f : ker E.toTrivialKernelExtension →ₗ[k] ker E'.toTrivialKernelExtension) =
     kerMap f.toHom := (rfl)
 
+@[simp]
+lemma homEquiv_symm_apply
+    (φ : {φ : ker E.toTrivialKernelExtension →ₗ[k] ker E'.toTrivialKernelExtension //
+      ∀ g m, φ (E.cocycle g m) = E'.cocycle g m}) :
+    (homEquiv E E').symm φ = homOfKerMap φ.val φ.property := (rfl)
+
 lemma coe_homEquiv_id (E : SectionedExtension k H M) :
     (homEquiv E E (𝟙 E)).val = LinearMap.id := by
   simp
