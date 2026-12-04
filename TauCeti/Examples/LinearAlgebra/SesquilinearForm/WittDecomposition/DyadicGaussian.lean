@@ -16,8 +16,8 @@ import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 These examples exercise the Witt index at the dyadic place. Over `E = ℚ₂(i)`, modelled as
 `QuadraticAlgebra ℚ_[2] (-1) 0` with its conjugation, and `F = ℚ₂`:
 
-* `-1` is not a square in `ℚ₂` (`TauCeti.Padic.not_isSquare_neg_one_of_mod_four_ne_one`), so `E`
-  is a field;
+* `-1` is not a square in `ℚ₂` (`Padic.not_isSquare_neg_one_of_mod_four_ne_one`), so `E` is
+  a field;
 * `-1` is not a norm from `E`, because the Hilbert symbol `(-1, -1)₂` is `-1`
   (`TauCeti.hilbertSymbol_neg_one_neg_one_padicTwo`);
 * hence the hermitian plane `⟨1, 1⟩` over `ℚ₂(i)` is anisotropic, of Witt index `0`: if
