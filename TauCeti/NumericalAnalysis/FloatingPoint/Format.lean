@@ -113,9 +113,12 @@ theorem mem_numbers_iff {x : ℝ} :
     x ∈ F.normalRange ↔ F.minNormal ≤ |x| ∧ |x| ≤ F.maxFinite :=
   Iff.rfl
 
+/-- The natural-number radix is strictly greater than one. -/
+theorem one_lt_radix_nat : 1 < F.radix := lt_of_lt_of_le (by decide : 1 < 2) F.two_le_radix
+
 /-- The radix is strictly greater than one as a real number. -/
 theorem one_lt_radix : 1 < (F.radix : ℝ) := by
-  exact_mod_cast (by have := F.two_le_radix; omega : 1 < F.radix)
+  exact_mod_cast F.one_lt_radix_nat
 
 /-- The radix is positive as a real number. -/
 theorem radix_pos : 0 < (F.radix : ℝ) := zero_lt_one.trans F.one_lt_radix
@@ -352,12 +355,29 @@ noncomputable def integralSignificand (x : ℝ) : ℤ :=
   ⌊x / (F.radix : ℝ) ^ (F.exponent x - (F.precision : ℤ) + 1)⌋
 
 /-- The canonical exponent is the larger of `F.emin` and the radix logarithm of `|x|`. -/
-@[simp] theorem exponent_apply (x : ℝ) :
+theorem exponent_def (x : ℝ) :
     F.exponent x = max F.emin (Int.log F.radix |x|) := (rfl)
+
+/-- The integral significand is the floor of the value scaled at its canonical exponent. -/
+theorem integralSignificand_def (x : ℝ) :
+    F.integralSignificand x = ⌊x / (F.radix : ℝ) ^ (F.exponent x - (F.precision : ℤ) + 1)⌋ :=
+  (rfl)
+
+/-- Negation preserves the canonical exponent because it preserves magnitude. -/
+@[simp] theorem exponent_neg (x : ℝ) : F.exponent (-x) = F.exponent x := by
+  simp only [F.exponent_def, abs_neg]
+
+/-- Passing to the magnitude preserves the canonical exponent. -/
+@[simp] theorem exponent_abs (x : ℝ) : F.exponent |x| = F.exponent x := by
+  simp only [F.exponent_def, abs_abs]
+
+/-- The exponent at zero is the larger of `F.emin` and zero. -/
+@[simp] theorem exponent_zero : F.exponent 0 = max F.emin 0 := by
+  rw [F.exponent_def, abs_zero, Int.log_zero_right]
 
 /-- The canonical integral significand of `0` is `0`, regardless of its exponent. -/
 @[simp] theorem integralSignificand_zero : F.integralSignificand 0 = 0 := by
-  rw [integralSignificand, zero_div, Int.floor_zero]
+  rw [F.integralSignificand_def, zero_div, Int.floor_zero]
 
 /-- A radix-power bound on the magnitude of `F.value M e` is equivalent to the corresponding
 radix-power bound on `|M|`. Use `simp↓` so this fires before `abs_value`. -/
@@ -368,20 +388,20 @@ radix-power bound on `|M|`. Use `simp↓` so this fires before `abs_value`. -/
       (F.radix : ℝ) ^ n * (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) := by
     rw [add_comm, zpow_add₀ F.radix_pos.ne', zpow_natCast]
   rw [F.abs_value, F.value_def, hpow, mul_lt_mul_iff_left₀ (zpow_pos F.radix_pos _)]
-  exact_mod_cast (Iff.rfl : |M| < (F.radix : ℤ) ^ n ↔ _)
+  rw [← Int.cast_natCast F.radix, ← Int.cast_pow, Int.cast_lt]
 
 /-- A nonzero representation with an in-range significand and exponent at least `F.emin`
 has exponent at least its canonical exponent. -/
 theorem exponent_value_le {M e : ℤ} (hM : |M| < (F.radix : ℤ) ^ F.precision)
-    (he : F.emin ≤ e) (h0 : M ≠ 0) : F.exponent (F.value M e) ≤ e := by
-  have hb : 1 < F.radix := lt_of_lt_of_le (by decide : 1 < 2) F.two_le_radix
-  have hv : 0 < |F.value M e| := abs_pos.mpr (mt F.value_eq_zero.mp h0)
+    (he : F.emin ≤ e) (h0 : F.value M e ≠ 0) : F.exponent (F.value M e) ≤ e := by
+  have hv : 0 < |F.value M e| := abs_pos.mpr h0
   have hlt : |F.value M e| < (F.radix : ℝ) ^ (e + 1) := by
     have h := (F.abs_value_lt_radix_zpow_iff M e F.precision).2 hM
     have hadd : e - (F.precision : ℤ) + 1 + (F.precision : ℤ) = e + 1 := by omega
     rwa [hadd] at h
   have hlog : Int.log F.radix |F.value M e| < e + 1 :=
-    (Int.lt_zpow_iff_log_lt hb hv).1 hlt
+    (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat hv).1 hlt
+  rw [F.exponent_def]
   exact max_le he (by omega)
 
 /-- Multiplying an integral significand by `F.radix ^ n` has the same effect on `F.value`
@@ -401,8 +421,8 @@ theorem value_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) :
   · subst x
     rw [F.integralSignificand_zero, F.value_zero]
   obtain ⟨M, e, hvalid, hvalue⟩ := F.mem_numbers_iff.mp hx
-  have hM0 : M ≠ 0 := mt F.value_eq_zero.mpr (hvalue.symm ▸ h0)
-  have he : F.exponent x ≤ e := hvalue ▸ F.exponent_value_le hvalid.1 hvalid.2.1 hM0
+  have he : F.exponent x ≤ e :=
+    hvalue ▸ F.exponent_value_le hvalid.1 hvalid.2.1 (hvalue.symm ▸ h0)
   let d := (e - F.exponent x).toNat
   have hd : (d : ℤ) = e - F.exponent x := Int.toNat_of_nonneg (sub_nonneg.mpr he)
   have hshift : F.exponent x + (d : ℤ) = e := by omega
@@ -414,16 +434,18 @@ theorem value_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) :
     (div_eq_iff (zpow_pos F.radix_pos _).ne').2
       (hrepr.symm.trans (F.value_def _ _))
   have hsig : F.integralSignificand x = M * (F.radix : ℤ) ^ d := by
-    rw [integralSignificand, hscaled, Int.floor_intCast]
+    rw [F.integralSignificand_def, hscaled, Int.floor_intCast]
   rw [hsig, hrepr]
 
 /-- For nonzero `x ∈ F.numbers`, the canonical significand and exponent satisfy `F.Valid`. -/
 theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
     F.Valid (F.integralSignificand x) (F.exponent x) := by
-  have hb : 1 < F.radix := lt_of_lt_of_le (by decide : 1 < 2) F.two_le_radix
+  have hlog : Int.log F.radix |x| ≤ F.exponent x := by
+    rw [F.exponent_def]
+    exact le_max_right _ _
   have hlt : |x| < (F.radix : ℝ) ^ (F.exponent x + 1) :=
-    (Int.lt_zpow_succ_log_self hb |x|).trans_le
-      ((zpow_le_zpow_iff_right₀ F.one_lt_radix).2 (add_le_add_left (le_max_right _ _) 1))
+    (Int.lt_zpow_succ_log_self F.one_lt_radix_nat |x|).trans_le
+      ((zpow_le_zpow_iff_right₀ F.one_lt_radix).2 (add_le_add_left hlog 1))
   have hM : |F.integralSignificand x| < (F.radix : ℤ) ^ F.precision := by
     refine (F.abs_value_lt_radix_zpow_iff (F.integralSignificand x) (F.exponent x)
       F.precision).1 ?_
@@ -432,9 +454,12 @@ theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0
     rw [F.value_integralSignificand hx, hadd]
     exact hlt
   obtain ⟨M, e, hv, hrepr⟩ := F.mem_numbers_iff.mp hx
-  have hM0 : M ≠ 0 := mt F.value_eq_zero.mpr (hrepr.symm ▸ h0)
-  have he : F.exponent x ≤ e := hrepr ▸ F.exponent_value_le hv.1 hv.2.1 hM0
-  exact ⟨hM, le_max_left _ _, he.trans hv.2.2⟩
+  have he : F.exponent x ≤ e :=
+    hrepr ▸ F.exponent_value_le hv.1 hv.2.1 (hrepr.symm ▸ h0)
+  have hmin : F.emin ≤ F.exponent x := by
+    rw [F.exponent_def]
+    exact le_max_left _ _
+  exact ⟨hM, hmin, he.trans hv.2.2⟩
 
 /-- For nonzero `x ∈ F.numbers`, `F.exponent x` is the least exponent of a valid
 representation of `x`. -/
@@ -443,16 +468,15 @@ theorem isLeast_exponent {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
   refine ⟨⟨F.integralSignificand x, F.valid_integralSignificand hx h0,
     F.value_integralSignificand hx⟩, ?_⟩
   rintro e ⟨M, hv, hrepr⟩
-  have hM0 : M ≠ 0 := mt F.value_eq_zero.mpr (hrepr.symm ▸ h0)
-  exact hrepr ▸ F.exponent_value_le hv.1 hv.2.1 hM0
+  exact hrepr ▸ F.exponent_value_le hv.1 hv.2.1 (hrepr.symm ▸ h0)
 
 /-- A nonzero `x` below the normal magnitude has canonical exponent `F.emin`. -/
-theorem exponent_eq_emin_of_lt_minNormal {x : ℝ} (h0 : x ≠ 0)
+theorem exponent_eq_emin_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0)
     (hx : |x| < F.minNormal) : F.exponent x = F.emin := by
-  have hb : 1 < F.radix := lt_of_lt_of_le (by decide : 1 < 2) F.two_le_radix
+  rw [F.minNormal_def] at hx
   have hlt : Int.log F.radix |x| < F.emin :=
-    (Int.lt_zpow_iff_log_lt hb (abs_pos.mpr h0)).1 hx
-  exact max_eq_left hlt.le
+    (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.mpr h0)).1 hx
+  rw [F.exponent_def, max_eq_left hlt.le]
 
 /-- Among `F.numbers`, the magnitudes below `F.minNormal` (including zero) are exactly those
 whose canonical significands have magnitude below `F.radix ^ (F.precision - 1)`. -/
@@ -474,15 +498,15 @@ whose canonical significands have magnitude below `F.radix ^ (F.precision - 1)`.
   constructor
   · intro h
     by_contra! hnormal
-    have hb : 1 < F.radix := lt_of_lt_of_le (by decide : 1 < 2) F.two_le_radix
+    rw [F.minNormal_def] at hnormal
     have hlog : F.emin ≤ Int.log F.radix |x| :=
-      (Int.zpow_le_iff_le_log hb (abs_pos.mpr h0)).1 hnormal
+      (Int.zpow_le_iff_le_log F.one_lt_radix_nat (abs_pos.mpr h0)).1 hnormal
     have hge : (F.radix : ℝ) ^ F.exponent x ≤ |x| := by
-      rw [F.exponent_apply, max_eq_right hlog]
-      exact Int.zpow_log_le_self hb (abs_pos.mpr h0)
+      rw [F.exponent_def, max_eq_right hlog]
+      exact Int.zpow_log_le_self F.one_lt_radix_nat (abs_pos.mpr h0)
     exact h.not_ge hge
   · intro h
-    rw [F.exponent_eq_emin_of_lt_minNormal h0 h]
+    rw [F.exponent_eq_emin_of_abs_lt_minNormal h0 h]
     exact h
 
 end FloatingPointFormat
