@@ -60,7 +60,8 @@ theorem norm_chartIteratedFDeriv_succ (f : C^n⟮I, M; 𝓘(ℝ, F), F⟯) (x : 
   have hcomp : (fun w ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1)
       (fderivWithin ℝ g (extChartAt I x).target w)) =
       ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) ∘
-        fderivWithin ℝ g (extChartAt I x).target := rfl
+        fderivWithin ℝ g (extChartAt I x).target :=
+    funext fun w ↦ (ContinuousAlternatingMap.ofSubsingletonLIE_apply _ _).symm
   have hwritten : writtenInExtChartAt I 𝓘(ℝ, F) x f = g := by
     simp only [g, writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
       Function.id_comp]

@@ -79,6 +79,7 @@ compare the two.
 * Dusa McDuff and Dietmar Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford
   Graduate Texts in Mathematics 27, Oxford University Press, 2017, Section 10.2 (Hamiltonian
   functions normalized to have mean zero).
+* M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1, for the finite-atlas `C^k` norms.
 -/
 
 public section
@@ -157,9 +158,7 @@ with `|α_x(v)| ≤ C ‖v‖` for every tangent vector `v`, in the Riemannian n
 expressions `α.inChartAt (c i)` have derivatives of order at most `k` bounded by `r` on the pieces,
 and let every connected component of `M` lie within Riemannian distance `D` of each of its points.
 Then the mean-zero primitive is bounded by `max (C D) r` in the `C^(k+1)` seminorm of the atlas.
-The coordinate derivatives of `S α` of positive order are those of `d (S α) = α`, one order lower
-(`ContMDiffMap.norm_chartIteratedFDeriv_succ`), and its values are bounded by
-`TauCeti.abs_meanZeroPrimitive_apply_le`. -/
+-/
 theorem finiteAtlasSeminorm_meanZeroPrimitive_le (α : exactForms I M 1) {C D r : ℝ≥0}
     (hα : ∀ x (v : TangentSpace I x),
       |((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v]| ≤ C * ‖v‖)
