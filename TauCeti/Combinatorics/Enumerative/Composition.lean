@@ -24,16 +24,7 @@ variable {n : ℕ}
 /-- Positions in a composition encounter its blocks in increasing order. -/
 theorem index_mono (c : Composition n) : Monotone c.index := by
   intro a b hab
-  by_contra h
-  have hba : (c.index b : ℕ) + 1 ≤ c.index a := by
-    exact Nat.succ_le_of_lt (Fin.lt_def.mp (lt_of_not_ge h))
-  have hsum : c.sizeUpTo ((c.index b : ℕ) + 1) ≤ c.sizeUpTo (c.index a) :=
-    List.monotone_sum_take _ hba
-  have hlt := c.lt_sizeUpTo_index_succ b
-  simp only [Fin.val_succ] at hlt
-  have := c.sizeUpTo_index_le a
-  have := Fin.le_def.mp hab
-  omega
+  exact Nat.find_mono (fun i hi ↦ ⟨lt_of_le_of_lt (Fin.le_def.mp hab) hi.1, hi.2⟩)
 
 /-- The block-coordinate equivalence embeds the indicated position of the indicated block. -/
 @[simp]
