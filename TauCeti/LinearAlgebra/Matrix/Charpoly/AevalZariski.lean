@@ -16,14 +16,15 @@ public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 For square matrices `A` of size `m` and `B` of size `n` over a commutative ring, write
 `P_A(X) = det(X - A)` for the characteristic polynomial of `A`. The entries of the `n × n` matrix
 `P_A(B)` are polynomials, with integer coefficients, in the entries of `A` and `B`
-(`Matrix.charpolyEvalPoly`, `Matrix.map_charpolyEvalPoly`). Hence the set of pairs `(A, B)` with
-`P_A(B) = 0` is a zero locus: if `P_A(B) = 0` for every pair in a set `S`, then also for every
-pair in the Zariski closure of `S` (`Matrix.aeval_charpoly_eq_zero_of_mem_zariskiClosure`).
+(`Matrix.charpolyEvalPoly`, `Matrix.charpolyEvalPoly_map_aeval`). Hence the set of pairs
+`(A, B)` with `P_A(B) = 0` is a zero locus: if `P_A(B) = 0` for every pair in a set `S`, then also
+for every pair in the Zariski closure of `S`
+(`Matrix.aeval_charpoly_eq_zero_of_mem_zariskiClosure`).
 
 For two finite-dimensional representations `ρ`, `s` of a monoid `Γ` over a field `K` with
-`P_{ρ(g)}(s(g)) = 0` for every `g` (the Frobenius identities of ArithmeticGaloisRepresentations
-§5.11, for Galois representations), the identity therefore holds on the Zariski closure of the
-image `(ρ, s)(Γ)`, in any bases (`Representation.aeval_charpoly_eq_zero_of_mem_zariskiClosure`).
+`P_{ρ(g)}(s(g)) = 0` for every `g` (as arises for Frobenius identities of Galois
+representations), the identity therefore holds on the Zariski closure of the image `(ρ, s)(Γ)`,
+in any bases (`Representation.aeval_charpoly_eq_zero_of_mem_zariskiClosure`).
 Points of `K^{m×m} × K^{n×n}` are written as functions on `(m × m) ⊕ (n × n)`
 (`Matrix.pairPoint`), the affine coordinates used by `MvPolynomial.zariskiClosure`.
 
@@ -36,11 +37,18 @@ Points of `K^{m×m} × K^{n×n}` are written as functions on `(m × m) ⊕ (n ×
 
 ## Main results
 
-* `Matrix.map_charpolyEvalPoly`: evaluating `charpolyEvalPoly` at `(A, B)` gives `P_A(B)`.
+* `Matrix.charpolyEvalPoly_map_aeval`: evaluating `charpolyEvalPoly` at `(A, B)` gives `P_A(B)`;
+  `Matrix.aeval_charpolyEvalPoly_apply` is the entrywise form.
 * `Matrix.aeval_charpoly_eq_zero_of_mem_zariskiClosure`: `P_A(B) = 0` passes to the Zariski
   closure.
 * `Representation.aeval_charpoly_eq_zero_of_mem_zariskiClosure`: the same for the image of a pair
   of representations in bases.
+
+## References
+
+* G. Boxer, F. Calegari, T. Gee, V. Pilloni, *Modularity theorems for abelian surfaces*, §4.11,
+  proofs of Propositions 4.11.1 and 4.11.2: `P_A(B)` is polynomial in the entries of `A` and
+  `B`, so the identity `P_{ρ(g)}(s(g)) = 0` holds on the Zariski closure of the image of `(ρ, s)`.
 -/
 
 public section
@@ -83,11 +91,11 @@ variable {R m n}
 /-- **`P_A(B)` is polynomial in the entries.** Evaluating the universal matrix
 `charpolyEvalPoly R m n` at the point `(A, B)`, for matrices over an `R`-algebra `K`, gives
 `P_A(B)`. -/
-theorem map_charpolyEvalPoly {K : Type*} [CommRing K] [Algebra R K] (A : Matrix m m K)
+@[simp]
+theorem charpolyEvalPoly_map_aeval {K : Type*} [CommRing K] [Algebra R K] (A : Matrix m m K)
     (B : Matrix n n K) :
     (charpolyEvalPoly R m n).map (MvPolynomial.aeval (pairPoint A B)) = aeval B A.charpoly := by
-  set φ : MvPolynomial ((m × m) ⊕ (n × n)) R →+* K :=
-    (MvPolynomial.aeval (R := R) (pairPoint A B)).toRingHom
+  set φ : MvPolynomial ((m × m) ⊕ (n × n)) R →+* K := ↑(MvPolynomial.aeval (R := R) (pairPoint A B))
   have hA : (of fun i j ↦ (MvPolynomial.X (Sum.inl (i, j)) :
       MvPolynomial ((m × m) ⊕ (n × n)) R)).map φ = A := by
     ext i j
@@ -96,13 +104,18 @@ theorem map_charpolyEvalPoly {K : Type*} [CommRing K] [Algebra R K] (A : Matrix 
       MvPolynomial ((m × m) ⊕ (n × n)) R)).map φ = B := by
     ext k l
     simp [φ]
-  change φ.mapMatrix (charpolyEvalPoly R m n) = _
-  rw [charpolyEvalPoly, aeval_def, hom_eval₂, ← hA, charpoly_map, aeval_def, eval₂_map,
-    RingHom.mapMatrix_apply, hB]
-  congr 1
-  refine RingHom.ext fun c ↦ ?_
-  ext i j
-  by_cases hij : i = j <;> simp [algebraMap_matrix_apply, hij]
+  have h : (algebraMap K (Matrix n n K)).comp φ = φ.mapMatrix.comp (algebraMap _ _) :=
+    RingHom.ext fun c ↦ by simp [algebraMap_eq_diagonal, diagonal_map]
+  rw [← RingHom.coe_coe, ← RingHom.mapMatrix_apply, charpolyEvalPoly, map_aeval_eq_aeval_map h,
+    ← charpoly_map, RingHom.mapMatrix_apply, hA, hB]
+
+/-- Entrywise form of `Matrix.charpolyEvalPoly_map_aeval`: evaluating the `(i, j)` entry of
+`charpolyEvalPoly R m n` at the point `(A, B)` gives the `(i, j)` entry of `P_A(B)`. -/
+@[simp]
+theorem aeval_charpolyEvalPoly_apply {K : Type*} [CommRing K] [Algebra R K] (A : Matrix m m K)
+    (B : Matrix n n K) (i j : n) :
+    MvPolynomial.aeval (pairPoint A B) (charpolyEvalPoly R m n i j) = aeval B A.charpoly i j := by
+  rw [← charpolyEvalPoly_map_aeval (R := R), map_apply]
 
 /-- **The identity `P_A(B) = 0` passes to the Zariski closure.** Let `K` be a field over a field
 `k`. If `P_A(B) = 0` for every pair `(A, B)` in a set `S` of pairs of matrices over `K`, then
@@ -113,14 +126,11 @@ theorem aeval_charpoly_eq_zero_of_mem_zariskiClosure (k : Type*) {K : Type*} [Fi
     (hS : ∀ p ∈ S, aeval p.2 p.1.charpoly = 0) {A : Matrix m m K} {B : Matrix n n K}
     (h : pairPoint A B ∈ MvPolynomial.zariskiClosure k ((fun p ↦ pairPoint p.1 p.2) '' S)) :
     aeval B A.charpoly = 0 := by
-  rw [← map_charpolyEvalPoly (R := k)]
+  rw [← charpolyEvalPoly_map_aeval (R := k)]
   ext i j
   refine MvPolynomial.mem_zariskiClosure_iff.1 h _ ?_
   rintro _ ⟨p, hp, rfl⟩
-  have := congrFun₂ (map_charpolyEvalPoly (R := k) p.1 p.2) i j
-  rw [map_apply] at this
-  rw [this, hS p hp]
-  rfl
+  rw [aeval_charpolyEvalPoly_apply, hS p hp, Matrix.zero_apply]
 
 end Universal
 
@@ -150,7 +160,9 @@ theorem aeval_charpoly_eq_zero_of_mem_zariskiClosure (k : Type*) [Field k] [Alge
     ?_ (by rwa [← Set.range_comp])
   rintro _ ⟨g, rfl⟩
   dsimp only
-  have hN : LinearMap.toMatrix bN bN (s g) = LinearMap.toMatrixAlgEquiv bN (s g) := rfl
+  have hN : LinearMap.toMatrix bN bN (s g) = LinearMap.toMatrixAlgEquiv bN (s g) := by
+    ext
+    simp [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   rw [LinearMap.charpoly_toMatrix, hN, aeval_algEquiv, AlgHom.comp_apply, hρs g, map_zero]
 
 end Representation
