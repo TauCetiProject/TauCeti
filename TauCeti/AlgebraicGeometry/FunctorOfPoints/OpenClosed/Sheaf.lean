@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
@@ -54,7 +55,7 @@ theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOp
   have hItop : I = ⊤ :=
     Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
     rw [← principalLocalizationMap_hom_toRingHom]
-    exact (hI _ _).1 (hx k)
+    exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k))
   have := (hI A (𝟙 A)).2 (by rw [hItop, Ideal.map_top])
   simpa using this
 
@@ -67,7 +68,7 @@ theorem IsClosedSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F}
   have := (hI A (𝟙 A)).2 fun a ha ↦
     IsLocalization.Away.eq_zero_of_span_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
     rw [← principalLocalizationMap_hom_apply]
-    exact (hI _ _).1 (hx k) a ha
+    exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k)) a ha
   simpa using this
 
 /-- An open subfunctor of a Zariski sheaf is a Zariski sheaf. -/
@@ -93,23 +94,16 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
   intro A x
   choose I hI using fun i ↦ (isOpenSubfunctor_iff (U i)).1 (hU i) A x
   refine ⟨⨆ i, I i, fun B φ ↦ ?_⟩
-  -- Membership in `Subfunctor.sheafify` is by definition that the sieve of the section covers;
-  -- Mathlib states no lemma for it.
-  change (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ∈ zariskiTopology R (op B) ↔ _
-  rw [mem_zariskiTopology_iff]
+  rw [Subfunctor.mem_sheafify_iff, mem_zariskiTopology_iff]
   -- Restricting `x` along `φ` and then along a localization is restricting along the composite.
   have hcomp (C : CommAlgCat.{u} R) (ψ : B ⟶ C) (i : ι) :
       F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) ↔
         Ideal.map (φ ≫ ψ).hom (I i) = ⊤ := by
-    rw [← hI, ← types_comp_apply (F.map φ.op.op) (F.map ψ.op.op), ← F.map_comp, ← op_comp,
-      ← op_comp]
-  -- An arrow of `sieveOfSection` is by definition one along which the section lands in the
-  -- subfunctor; Mathlib states no lemma for it.
+    rw [← hI, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
   have hmem {C : CommAlgCat.{u} R} (ψ : B ⟶ C) :
       (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ψ.op ↔
         ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) := by
-    change F.map _ (F.map φ.op.op x) ∈ (⨆ i, U i).obj _ ↔ _
-    rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+    rw [Subfunctor.mem_sieveOfSection_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
   have hloc {C : CommAlgCat.{u} R} (ψ : B ⟶ C) (J : Ideal A) :
       Ideal.map (φ ≫ ψ).hom J = Ideal.map ψ.hom (Ideal.map φ.hom J) := by
     rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
