@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The graded tensor sum `S ⊗ 1 + Γ ⊗ T` of two self-adjoint operators
@@ -270,10 +271,10 @@ theorem rTensorCompletion_mem_graph_fst
 
 /-- `Γ ⊗ 1` is an involution when `Γ` is: `(Γ ⊗ 1) ((Γ ⊗ 1) x) = x` if `Γ * Γ = 1`. -/
 private theorem rTensorCompletion_rTensorCompletion_apply (hΓ2 : Γ * Γ = 1)
-    (x : Completion (E ⊗[𝕜] F)) : Γ.rTensorCompletion F (Γ.rTensorCompletion F x) = x := by
-  have h : Γ.rTensorCompletion F * Γ.rTensorCompletion F = 1 := by
-    rw [← ContinuousLinearMap.rTensorCompletion_mul, hΓ2, ContinuousLinearMap.rTensorCompletion_one]
-  exact ContinuousLinearMap.ext_iff.1 h x
+    (x : Completion (E ⊗[𝕜] F)) : Γ.rTensorCompletion F (Γ.rTensorCompletion F x) = x :=
+  ContinuousLinearMap.involutive_of_mul_self_eq_one (by
+    rw [← ContinuousLinearMap.rTensorCompletion_mul, hΓ2,
+      ContinuousLinearMap.rTensorCompletion_one]) x
 
 variable [CompleteSpace E]
 
