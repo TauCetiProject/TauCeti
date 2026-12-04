@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.GameTheory.Regret.Basic
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -37,12 +38,12 @@ potential grows by at most the squared norm of the instantaneous regret in each 
 * `TauCeti.rmStrategy_mem_simplex`: the regret-matching strategy is a mixed strategy.
 * `TauCeti.regret_rmStrategy_rmRegret`: the regret of regret matching against an action is its
   cumulative regret `rmRegret u T a`.
-* `TauCeti.regretMatching_sum_sq_pos_le`: the potential after `T` rounds is at most the sum of
+* `TauCeti.sum_max_rmRegret_zero_sq_le`: the potential after `T` rounds is at most the sum of
   the squared instantaneous regrets.
-* `TauCeti.regretMatching_regret_le_of_ranges`: if at each time `t` the payoffs lie in an
+* `TauCeti.regret_rmStrategy_rmRegret_le_of_ranges`: if at each time `t` the payoffs lie in an
   interval of length `Δ t`, the regret of regret matching is at most `√(n ∑_{t<T} Δ t ^ 2)`.
-* `TauCeti.regretMatching_regret_le`: for payoffs of range `Δ`, the regret of regret matching is
-  at most `Δ √(n T)`.
+* `TauCeti.regret_rmStrategy_rmRegret_le`: for payoffs of range `Δ`, the regret of regret
+  matching is at most `Δ √(n T)`.
 
 ## References
 
@@ -118,14 +119,11 @@ instantaneous regrets. -/
 theorem sum_max_add_sub_rmStrategy_sq_le (R v : ι → ℝ) :
     ∑ a, max (R a + (v a - rmStrategy R ⬝ᵥ v)) 0 ^ 2 ≤
       ∑ a, max (R a) 0 ^ 2 + ∑ a, (v a - rmStrategy R ⬝ᵥ v) ^ 2 := by
-  have key (x y : ℝ) : max (x + y) 0 ^ 2 ≤ max x 0 ^ 2 + 2 * (max x 0 * y) + y ^ 2 := by
-    rcases max_cases (x + y) 0 with ⟨h, hxy⟩ | ⟨h, -⟩ <;> rw [h]
-    · nlinarith [le_max_left x 0, le_max_right x 0]
-    · nlinarith [sq_nonneg (max x 0 + y)]
   calc ∑ a, max (R a + (v a - rmStrategy R ⬝ᵥ v)) 0 ^ 2
       ≤ ∑ a, (max (R a) 0 ^ 2 + 2 * (max (R a) 0 * (v a - rmStrategy R ⬝ᵥ v)) +
           (v a - rmStrategy R ⬝ᵥ v) ^ 2) :=
-        sum_le_sum fun a _ ↦ key _ _
+        sum_le_sum fun a _ ↦ by
+          linarith [(max_add_sq_sub_bounds (R a) (v a - rmStrategy R ⬝ᵥ v)).2]
     _ = ∑ a, max (R a) 0 ^ 2 + ∑ a, (v a - rmStrategy R ⬝ᵥ v) ^ 2 := by
         rw [sum_add_distrib, sum_add_distrib, ← mul_sum,
           sum_max_zero_mul_sub_rmStrategy_dotProduct_eq_zero, mul_zero, add_zero]
@@ -158,7 +156,7 @@ theorem regret_rmStrategy_rmRegret (u : ℕ → ι → ℝ) (T : ℕ) (a : ι) :
 
 /-- The potential `∑ a, max (R T a) 0 ^ 2` of the cumulative regret of regret matching is at most
 the sum over the first `T` rounds of the squared instantaneous regrets. -/
-theorem regretMatching_sum_sq_pos_le (u : ℕ → ι → ℝ) (T : ℕ) :
+theorem sum_max_rmRegret_zero_sq_le (u : ℕ → ι → ℝ) (T : ℕ) :
     ∑ a, max (rmRegret u T a) 0 ^ 2 ≤
       ∑ t ∈ range T, ∑ a, (u t a - rmStrategy (rmRegret u t) ⬝ᵥ u t) ^ 2 := by
   induction T with
@@ -170,36 +168,34 @@ theorem regretMatching_sum_sq_pos_le (u : ℕ → ι → ℝ) (T : ℕ) :
 /-- If at each time `t < T` any two payoffs differ by at most `Δ t`, that is, all payoffs at time
 `t` lie in an interval of length `Δ t`, the regret of regret matching against every action after
 `T` rounds is at most `√(n ∑_{t<T} Δ t ^ 2)`, where `n` is the number of actions. -/
-theorem regretMatching_regret_le_of_ranges (u : ℕ → ι → ℝ) (Δ : ℕ → ℝ) {T : ℕ}
+theorem regret_rmStrategy_rmRegret_le_of_ranges (u : ℕ → ι → ℝ) (Δ : ℕ → ℝ) {T : ℕ}
     (hu : ∀ t < T, ∀ a b, u t a - u t b ≤ Δ t) (a : ι) :
     regret (fun t ↦ rmStrategy (rmRegret u t)) u T a ≤
       √(Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2) := by
   have : Nonempty ι := ⟨a⟩
   -- Each instantaneous regret of a mixed strategy is bounded by the range at its time.
   have hr {t : ℕ} (ht : t < T) (b : ι) :
-      (u t b - rmStrategy (rmRegret u t) ⬝ᵥ u t) ^ 2 ≤ Δ t ^ 2 := by
-    have hp := rmStrategy_mem_simplex (rmRegret u t)
-    have h₁ : u t b - Δ t ≤ rmStrategy (rmRegret u t) ⬝ᵥ u t :=
-      le_dotProduct_of_mem_simplex hp fun i ↦ by linarith [hu t ht b i]
-    have h₂ : rmStrategy (rmRegret u t) ⬝ᵥ u t ≤ u t b + Δ t :=
-      dotProduct_le_of_mem_simplex hp fun i ↦ by linarith [hu t ht i b]
-    refine sq_le_sq.2 ((abs_sub_le_iff.2 ⟨?_, ?_⟩).trans (le_abs_self _)) <;> linarith
+      (u t b - rmStrategy (rmRegret u t) ⬝ᵥ u t) ^ 2 ≤ Δ t ^ 2 :=
+    sq_le_sq.2 ((abs_instRegret_le (p := fun t ↦ rmStrategy (rmRegret u t))
+      (rmStrategy_mem_simplex _) (hu t ht) b).trans (le_abs_self _))
   rw [regret_rmStrategy_rmRegret]
   refine (le_max_left _ 0).trans (Real.le_sqrt_of_sq_le ?_)
   calc max (rmRegret u T a) 0 ^ 2 ≤ ∑ b, max (rmRegret u T b) 0 ^ 2 :=
         single_le_sum (fun b _ ↦ sq_nonneg (max (rmRegret u T b) 0)) (mem_univ a)
     _ ≤ ∑ t ∈ range T, ∑ b, (u t b - rmStrategy (rmRegret u t) ⬝ᵥ u t) ^ 2 :=
-        regretMatching_sum_sq_pos_le u T
+        sum_max_rmRegret_zero_sq_le u T
     _ ≤ ∑ t ∈ range T, ∑ _b : ι, Δ t ^ 2 :=
         sum_le_sum fun t ht ↦ sum_le_sum fun b _ ↦ hr (mem_range.1 ht) b
     _ = Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2 := by simp [mul_sum]
 
 /-- For payoffs of range `Δ`, the regret of regret matching against every action after `T` rounds
 is at most `Δ √(n T)`, where `n` is the number of actions. -/
-theorem regretMatching_regret_le {Δ : ℝ} (u : ℕ → ι → ℝ) (hu : HasRange u Δ) (T : ℕ) (a : ι) :
+theorem regret_rmStrategy_rmRegret_le {Δ : ℝ} (u : ℕ → ι → ℝ) (hu : HasRange u Δ) (T : ℕ)
+    (a : ι) :
     regret (fun t ↦ rmStrategy (rmRegret u t)) u T a ≤ Δ * √(Fintype.card ι * T) := by
   have : Nonempty ι := ⟨a⟩
-  refine (regretMatching_regret_le_of_ranges u (fun _ ↦ Δ) (fun t _ ↦ hu.sub_le t) a).trans_eq ?_
+  refine (regret_rmStrategy_rmRegret_le_of_ranges u (fun _ ↦ Δ) (fun t _ ↦ hu.sub_le t)
+    a).trans_eq ?_
   rw [sum_const, card_range, nsmul_eq_mul,
     show (Fintype.card ι : ℝ) * (T * Δ ^ 2) = Fintype.card ι * T * Δ ^ 2 by ring,
     Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hu.nonneg, mul_comm]

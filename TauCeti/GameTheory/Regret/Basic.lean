@@ -43,8 +43,8 @@ the nonnegative vectors of sum `1`.
   the external regret.
 * `TauCeti.regret_le_swapRegret`: the external regret is at most the swap regret, the constant
   maps `φ` giving the regrets against single actions.
-* `TauCeti.abs_instRegret_le`: for payoffs of range `Δ`, the instantaneous regret
-  `u t a - p t ⬝ᵥ u t` of a mixed strategy has absolute value at most `Δ`.
+* `TauCeti.abs_instRegret_le`: if any two payoffs at time `t` differ by at most `Δ`, the
+  instantaneous regret `u t a - p t ⬝ᵥ u t` of a mixed strategy has absolute value at most `Δ`.
 
 Regret here is that of the mixed strategies, measured by expected payoffs, and players maximize
 payoffs.
@@ -206,15 +206,15 @@ theorem regret_eq_zero_of_subsingleton [Subsingleton ι] {p : ℕ → ι → ℝ
   rw [hu]
   exact regret_const hp _ a
 
-/-- For payoffs of range `Δ`, the instantaneous regret `u t a - p t ⬝ᵥ u t` of a mixed strategy
-`p t` has absolute value at most `Δ`. -/
+/-- If any two payoffs at time `t` differ by at most `Δ`, the instantaneous regret
+`u t a - p t ⬝ᵥ u t` of a mixed strategy `p t` has absolute value at most `Δ`. For payoffs of
+range `Δ`, apply it to `HasRange.sub_le`. -/
 theorem abs_instRegret_le {p u : ℕ → ι → ℝ} {t : ℕ} (hp : p t ∈ simplex ι) {Δ : ℝ}
-    (hu : HasRange u Δ) (a : ι) : |u t a - p t ⬝ᵥ u t| ≤ Δ := by
-  obtain ⟨c, hc⟩ := hu
-  have h₁ := le_dotProduct_of_mem_simplex hp fun i ↦ (hc t i).1
-  have h₂ := dotProduct_le_of_mem_simplex hp fun i ↦ (hc t i).2
+    (hu : ∀ a b, u t a - u t b ≤ Δ) (a : ι) : |u t a - p t ⬝ᵥ u t| ≤ Δ := by
+  have h₁ := le_dotProduct_of_mem_simplex hp fun i ↦ (by linarith [hu a i] : u t a - Δ ≤ u t i)
+  have h₂ := dotProduct_le_of_mem_simplex hp fun i ↦ (by linarith [hu i a] : u t i ≤ u t a + Δ)
   rw [abs_sub_le_iff]
-  constructor <;> linarith [hc t a]
+  constructor <;> linarith
 
 end Regret
 
