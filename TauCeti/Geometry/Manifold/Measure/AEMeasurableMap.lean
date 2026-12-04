@@ -95,13 +95,9 @@ theorem _root_.Continuous.isChartAEMeasurableMap [OpensMeasurableSpace E] [Topol
 almost-everywhere measurable. -/
 theorem MemLpLocM.isChartAEMeasurableMap [FiniteDimensional ℝ E] {F : Type*}
     [NormedAddCommGroup F] [MeasurableSpace F] [BorelSpace F] {p : ℝ≥0∞} {v : M → F}
-    (hv : MemLpLocM I p v) : IsChartAEMeasurableMap I v := by
-  intro x
-  -- The chart target is the intersection of an open set with the closed range of `I`.
-  have hlc : IsLocallyClosed (extChartAt I x).target := by
-    rw [extChartAt_target]
-    exact ⟨_, _, (chartAt H x).open_target.preimage I.continuous_symm, I.isClosed_range, rfl⟩
-  exact ((memLpLocM_iff.1 hv x).aestronglyMeasurable_restrict hlc).aemeasurable
+    (hv : MemLpLocM I p v) : IsChartAEMeasurableMap I v :=
+  fun x ↦ ((memLpLocM_iff.1 hv x).aestronglyMeasurable_restrict
+    (isLocallyClosed_extChartAt_target x)).aemeasurable
 
 /-- On a normed space seen as a manifold over itself, chart almost-everywhere measurability is
 almost everywhere measurability for `volume`. -/

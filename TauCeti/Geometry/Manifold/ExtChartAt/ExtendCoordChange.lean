@@ -21,8 +21,9 @@ the overlap domain of two extended charts appears in coordinate expressions
 On this domain, the change of extended charts `φ.extend I ∘ (φ'.extend I).symm` maps into the
 target of `φ.extend I` (`OpenPartialHomeomorph.mapsTo_extend_comp_extend_symm`). For two charts of
 the `C^n` maximal atlas, it is `C^n` there (`ModelWithCorners.contDiffOn_extend_comp_extend_symm`),
-and for `n ≠ 0` its derivative is surjective at interior points
-(`ModelWithCorners.surjective_fderiv_extend_comp_extend_symm`). These are the hypotheses under
+and for `n ≠ 0` its derivative is invertible, hence surjective, at interior points
+(`ModelWithCorners.isInvertible_fderiv_extend_comp_extend_symm`,
+`ModelWithCorners.surjective_fderiv_extend_comp_extend_symm`). These are the hypotheses under
 which change-of-variables results transport a class of functions read in the chart `φ` to the
 chart `φ'`.
 -/
@@ -62,15 +63,24 @@ theorem ModelWithCorners.contDiffOn_extend_comp_extend_symm [ChartedSpace H M]
     ModelWithCorners.extendCoordChange, PartialEquiv.coe_trans] at this
 
 /-- For two charts of the `C^n` maximal atlas with `n ≠ 0`, the derivative of the change of
+extended charts `φ.extend I ∘ (φ'.extend I).symm` is invertible at every interior point of the part
+of the target of `φ'.extend I` that corresponds to the source of `φ`. -/
+theorem ModelWithCorners.isInvertible_fderiv_extend_comp_extend_symm [ChartedSpace H M]
+    (I : ModelWithCorners 𝕜 E H) {n : WithTop ℕ∞} (hn : n ≠ 0) {φ' φ : OpenPartialHomeomorph M H}
+    (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
+    {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
+    (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).IsInvertible := by
+  have hsrc := I.extendCoordChange_source_eq_target_inter_preimage φ' φ
+  have h := I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw)
+  rwa [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
+    interior_subset), ModelWithCorners.extendCoordChange, PartialEquiv.coe_trans] at h
+
+/-- For two charts of the `C^n` maximal atlas with `n ≠ 0`, the derivative of the change of
 extended charts `φ.extend I ∘ (φ'.extend I).symm` is surjective at every interior point of the part
 of the target of `φ'.extend I` that corresponds to the source of `φ`. -/
 theorem ModelWithCorners.surjective_fderiv_extend_comp_extend_symm [ChartedSpace H M]
     (I : ModelWithCorners 𝕜 E H) {n : WithTop ℕ∞} (hn : n ≠ 0) {φ' φ : OpenPartialHomeomorph M H}
     (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
     {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
-    Function.Surjective (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w) := by
-  have hsrc := I.extendCoordChange_source_eq_target_inter_preimage φ' φ
-  have h := (I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ
-    (hsrc ▸ interior_subset hw)).surjective
-  rwa [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
-    interior_subset), ModelWithCorners.extendCoordChange, PartialEquiv.coe_trans] at h
+    Function.Surjective (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w) :=
+  (I.isInvertible_fderiv_extend_comp_extend_symm hn hφ' hφ hw).surjective
