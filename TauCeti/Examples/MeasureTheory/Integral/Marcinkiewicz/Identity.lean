@@ -195,8 +195,8 @@ theorem isLeast_mul_meas_lt_enorm_le_mul_lintegral_enorm {s : Set α} (hs0 : μ 
   have hu : MeasurableSet u := measurableSet_toMeasurable μ s
   have hμu : μ u = μ s := measure_toMeasurable s
   have hint : ∫⁻ x, ‖u.indicator (fun _ => (1 : ℝ)) x‖ₑ ∂μ = μ u := by
-    simpa using lintegral_enorm_rpow_sum_indicator_const μ (F := {()}) (A := fun _ => u)
-      (by simpa using hu) (by simp) (fun _ => (1 : ℝ)) one_pos
+    simpa only [ENNReal.rpow_one, eNorm_one, one_mul] using
+      lintegral_enorm_rpow_indicator_const μ hu.nullMeasurableSet (1 : ℝ) one_pos
   refine le_of_forall_lt_imp_le_of_dense fun r hr => ?_
   have hsub : u ⊆ {x | r < ‖u.indicator (fun _ => (1 : ℝ)) x‖ₑ} := fun x hx => by
     simpa [hx] using hr
@@ -235,12 +235,9 @@ theorem isLeast_lintegral_enorm_rpow_le_mul (hp : 0 < p) {s : Set α} (hs0 : μ 
   refine ⟨fun v _ => (one_mul _).ge, fun C hC => ?_⟩
   -- Test against the indicator of a measurable hull `u` of `s`.
   have hu : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
-  have hint : ∫⁻ x, ‖(toMeasurable μ s).indicator (fun _ => (1 : ℝ)) x‖ₑ ^ p ∂μ =
-      μ (toMeasurable μ s) := by
-    simpa using lintegral_enorm_rpow_sum_indicator_const μ (F := {()})
-      (A := fun _ => toMeasurable μ s) (by simp) (by simp) (fun _ => (1 : ℝ)) hp
   have h := hC _ ((aemeasurable_const (b := (1 : ℝ))).indicator hu)
-  rw [hint, measure_toMeasurable] at h
+  rw [lintegral_enorm_rpow_indicator_const μ hu.nullMeasurableSet _ hp, eNorm_one,
+    ENNReal.one_rpow, one_mul, measure_toMeasurable] at h
   exact (ENNReal.mul_le_mul_iff_left hs0 hst).1 (by rwa [one_mul])
 
 end TauCeti.Examples.MarcinkiewiczIdentity

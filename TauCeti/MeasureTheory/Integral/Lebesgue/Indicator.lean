@@ -18,7 +18,8 @@ import Mathlib.Analysis.Normed.Field.Basic
 On a null-measurable set `K`, the lower Lebesgue integral of `‖1_s - 1_t‖ₑ` is at most the
 measure of `(s ∆ t) ∩ K`: the integrand is the indicator of the symmetric difference. For a step
 function `∑ᵢ 1_{Aᵢ} cᵢ` over finitely many pairwise disjoint measurable sets, the lower Lebesgue
-integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖ₑ ^ r μ(Aᵢ)`.
+integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖ₑ ^ r μ(Aᵢ)`; for a single null-measurable
+set `s`, the integral of `‖1_s c‖ₑ ^ r` is `‖c‖ₑ ^ r μ(s)`.
 
 ## Main statements
 
@@ -26,6 +27,8 @@ integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖�
   between the indicators of `s` and `t` is at most the measure of `(s ∆ t) ∩ K`.
 * `MeasureTheory.lintegral_enorm_rpow_sum_indicator_const`: the integral of the `r`-th power of
   the norm of a step function over pairwise disjoint sets.
+* `MeasureTheory.lintegral_enorm_rpow_indicator_const`: the integral of the `r`-th power of the
+  norm of a constant times the indicator of one set.
 -/
 
 public section
@@ -74,5 +77,17 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
   simp_rw [h]
   rw [lintegral_finsetSum _ fun i hi ↦ measurable_const.indicator (hA i hi)]
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
+
+/-- **The `r`-th power of a constant on one set.** For a null-measurable set `s`, a vector `c` and
+`r > 0`, the lower Lebesgue integral of `‖1_s c‖ₑ ^ r` is `‖c‖ₑ ^ r μ(s)`. -/
+theorem lintegral_enorm_rpow_indicator_const {α E : Type*} [MeasurableSpace α] (μ : Measure α)
+    [NormedAddCommGroup E] {s : Set α} (hs : NullMeasurableSet s μ) (c : E) {r : ℝ} (hr : 0 < r) :
+    ∫⁻ x, ‖s.indicator (fun _ ↦ c) x‖ₑ ^ r ∂μ = ‖c‖ₑ ^ r * μ s := by
+  have h (x : α) : ‖s.indicator (fun _ ↦ c) x‖ₑ ^ r = s.indicator (fun _ ↦ ‖c‖ₑ ^ r) x := by
+    by_cases hx : x ∈ s
+    · rw [indicator_of_mem hx, indicator_of_mem hx]
+    · rw [indicator_of_notMem hx, indicator_of_notMem hx, eNorm_zero, ENNReal.zero_rpow_of_pos hr]
+  simp_rw [h]
+  exact lintegral_indicator_const₀ hs _
 
 end MeasureTheory
