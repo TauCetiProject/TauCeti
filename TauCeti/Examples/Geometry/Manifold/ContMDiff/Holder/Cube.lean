@@ -65,17 +65,8 @@ theorem contMDiffHolder_cubeRoot : ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 0 (1 / 3)
     simpa [writtenInExtChartAt_model_space] using holderWith_cubeRoot.holderOnWith _
 
 /-- **The cube root is not differentiable at `0`.** -/
-theorem not_mdifferentiableAt_cubeRoot_zero : ¬ MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) cubeRoot 0 := by
-  -- Otherwise the chain rule applied to `(∛y)³ = y` would give `1 = 3 (∛0)² · ∛'(0) = 0`.
-  intro h
-  rw [mdifferentiableAt_iff_differentiableAt] at h
-  have hcomp : HasDerivAt (fun y ↦ cubeRoot y ^ 3)
-      ((3 : ℕ) * cubeRoot 0 ^ (3 - 1) * deriv cubeRoot 0) 0 :=
-    h.hasDerivAt.pow 3
-  have hid : HasDerivAt (fun y ↦ cubeRoot y ^ 3) 1 0 := by
-    simpa only [pow_three_cubeRoot] using hasDerivAt_id' (0 : ℝ)
-  have := hcomp.unique hid
-  simp at this
+theorem not_mdifferentiableAt_cubeRoot_zero : ¬ MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) cubeRoot 0 :=
+  fun h ↦ not_differentiableAt_cubeRoot_zero (mdifferentiableAt_iff_differentiableAt.1 h)
 
 /-- The cube root is not `C^{k,α}` at `0` for any `k ≥ 1` and any `α`. -/
 theorem not_contMDiffHolderAt_cubeRoot_zero {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0) :

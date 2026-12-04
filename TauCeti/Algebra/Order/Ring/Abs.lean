@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Order.Ring.Cast
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Absolute values of products in linearly ordered rings
@@ -24,11 +22,8 @@ with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y`
 for the signs `u = (-1) ^ k`. Two integers whose casts into a strictly ordered ring are closer than
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
-In a commutative linearly ordered ring, `|u - v|³ ≤ 4 |u³ - v³|`
-(`TauCeti.abs_sub_pow_three_le`), because `4 (u² + u v + v²) - (u - v)² = 3 (u + v)²` is
-nonnegative.
 
-Everything else is stated for any linearly ordered ring, commutative or not.
+Everything is stated for any linearly ordered ring, commutative or not.
 -/
 
 public section
@@ -107,16 +102,5 @@ theorem eq_of_add_eq_intCast_of_abs_sub_lt_one {R : Type*} [Ring R] [LinearOrder
     rwa [← h1, ← h2, add_sub_add_left_eq_sub]
   subst hmeq
   exact add_left_cancel (h1.trans h2.symm)
-
-/-- `|u - v|³ ≤ 4 |u³ - v³|` in a commutative linearly ordered ring. -/
-theorem abs_sub_pow_three_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    (u v : R) : |u - v| ^ 3 ≤ 4 * |u ^ 3 - v ^ 3| := by
-  have hfac : u ^ 3 - v ^ 3 = (u - v) * (u ^ 2 + u * v + v ^ 2) := by ring
-  have hq : (u - v) ^ 2 ≤ 4 * (u ^ 2 + u * v + v ^ 2) := by nlinarith [sq_nonneg (u + v)]
-  have hq0 : 0 ≤ u ^ 2 + u * v + v ^ 2 := by nlinarith [sq_nonneg (u + v), sq_nonneg (u - v)]
-  rw [hfac, abs_mul, abs_of_nonneg hq0, pow_succ', sq_abs]
-  calc |u - v| * (u - v) ^ 2 ≤ |u - v| * (4 * (u ^ 2 + u * v + v ^ 2)) :=
-        mul_le_mul_of_nonneg_left hq (abs_nonneg _)
-    _ = 4 * (|u - v| * (u ^ 2 + u * v + v ^ 2)) := by ring
 
 end TauCeti
