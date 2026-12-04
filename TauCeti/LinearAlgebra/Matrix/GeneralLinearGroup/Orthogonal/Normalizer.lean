@@ -41,8 +41,9 @@ The point of the normalizer is that a one-sided condition suffices: an orthogona
 (`Subgroup.mem_orthogonalNormalizer`), because `H ↦ k * H * kᵀ` is injective and `𝔞` is
 finite-dimensional. So `N_K(𝔞)` acts on `𝔞` by the linear automorphisms `H ↦ k * H * kᵀ`
 (`Subgroup.orthogonalNormalizerRepresentation`). The kernel of this action is `M`
-(`Subgroup.orthogonalNormalizerRepresentation_ker`), so `M` is normal in `N_K(𝔞)` and the quotient
-`N_K(𝔞) / M`, the restricted Weyl group `W_G` of the Cartan datum, acts faithfully on `𝔞`
+(`Subgroup.ker_orthogonalNormalizerRepresentation`), so `M` is normal in `N_K(𝔞)` and the
+quotient `N_K(𝔞) / M`, which is Knapp's `W(G, A)` when `G` is self-adjoint and `𝔞` is maximal
+abelian in its symmetric part, acts faithfully on `𝔞`
 (`Subgroup.orthogonalWeylRepresentation_injective`). When `G` is closed both groups are compact,
 being closed in the compact orthogonal group.
 
@@ -64,7 +65,7 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
   commuting matrices and of `k * H * kᵀ ∈ 𝔞`.
 * `Subgroup.smul_eq_of_mem_orthogonalNormalizer`: an element of `N_K(𝔞)` carries `𝔞` onto itself.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
-* `Subgroup.orthogonalNormalizerRepresentation_ker`: the kernel of the action on `𝔞` is `M`.
+* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
 * `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
   compactness for closed `G`.
@@ -104,12 +105,6 @@ def orthogonalNormalizer (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix
 variable {G : Subgroup (GL m ℝ)} {s : Set (Matrix m m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)}
   {k : GL m ℝ}
 
-/-- Conjugation by an orthogonal `k` is `H ↦ k * H * kᵀ`. -/
-private theorem toConjAct_smul_eq (hk : k ∈ unitarySubgroup (GL m ℝ)) (H : Matrix m m ℝ) :
-    ConjAct.toConjAct k • H = (k : Matrix m m ℝ) * H * (k : Matrix m m ℝ)ᵀ := by
-  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
-    TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hk]
-
 /-- An element of `GL m ℝ` lies in `M = Z_K(s)` exactly when it lies in `G`, is orthogonal and
 commutes with every matrix of `s`. -/
 @[simp]
@@ -120,8 +115,7 @@ theorem mem_orthogonalCentralizer : k ∈ G.orthogonalCentralizer s ↔
     Units.mul_inv_eq_iff_eq_mul, commute_iff_eq, and_assoc]
 
 /-- An element of `GL m ℝ` lies in `N_K(𝔞)` exactly when it lies in `G`, is orthogonal and
-satisfies `k * H * kᵀ ∈ 𝔞` for every `H ∈ 𝔞`: the injective linear map `H ↦ k * H * kᵀ` carries
-the finite-dimensional `𝔞` into, hence onto, itself. -/
+satisfies `k * H * kᵀ ∈ 𝔞` for every `H ∈ 𝔞`. -/
 @[simp]
 theorem mem_orthogonalNormalizer : k ∈ G.orthogonalNormalizer 𝔞 ↔
     k ∈ G ∧ k ∈ unitarySubgroup (GL m ℝ) ∧
@@ -129,7 +123,7 @@ theorem mem_orthogonalNormalizer : k ∈ G.orthogonalNormalizer 𝔞 ↔
   simp only [orthogonalNormalizer, mem_inf, mem_comap, MulEquiv.coe_toMonoidHom,
     MulAction.mem_stabilizer_iff, and_assoc]
   refine and_congr_right fun _ ↦ and_congr_right fun hk ↦ ?_
-  simp only [← toConjAct_smul_eq hk]
+  simp only [← TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hk]
   refine ⟨fun h H hH ↦ h ▸ Submodule.smul_mem_pointwise_smul H _ 𝔞 hH, fun h ↦ ?_⟩
   have hle : ConjAct.toConjAct k • 𝔞 ≤ 𝔞 := fun _ hx ↦ by
     obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
@@ -159,8 +153,7 @@ theorem orthogonalCentralizer_le_orthogonalNormalizer (G : Subgroup (GL m ℝ))
   intro k hk
   obtain ⟨hG, hu, hc⟩ := mem_orthogonalCentralizer.1 hk
   refine mem_orthogonalNormalizer.2 ⟨hG, hu, fun H hH ↦ ?_⟩
-  rwa [← toConjAct_smul_eq hu, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
-    (hc H hH).eq, mul_assoc, Units.mul_inv, mul_one]
+  rwa [(TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2 (hc H hH)]
 
 /-- For `𝔞 = 0`, `M = Z_K(𝔞)` is the whole orthogonal part `K` of `G`. -/
 @[simp]
@@ -196,11 +189,12 @@ def orthogonalNormalizerRepresentation :
 theorem coe_orthogonalNormalizerRepresentation_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
     (G.orthogonalNormalizerRepresentation 𝔞 k H : Matrix m m ℝ) =
       ((k : GL m ℝ) : Matrix m m ℝ) * H * ((k : GL m ℝ) : Matrix m m ℝ)ᵀ := by
-  rw [← toConjAct_smul_eq (mem_orthogonalNormalizer.1 k.property).2.1]
+  rw [← TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup
+    (mem_orthogonalNormalizer.1 k.property).2.1]
   simp [orthogonalNormalizerRepresentation, Subrepresentation.toRepresentation]
 
 /-- The kernel of the action of `N_K(𝔞)` on `𝔞` is `M = Z_K(𝔞)`. -/
-theorem orthogonalNormalizerRepresentation_ker (G : Subgroup (GL m ℝ))
+theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     (G.orthogonalNormalizerRepresentation 𝔞).ker =
       (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞) := by
@@ -210,23 +204,21 @@ theorem orthogonalNormalizerRepresentation_ker (G : Subgroup (GL m ℝ))
   simp only [hG, hu, true_and]
   refine ⟨fun h H hH ↦ ?_, fun h ↦ LinearMap.ext fun H ↦ Subtype.ext ?_⟩
   · have hH' := congrArg Subtype.val (LinearMap.congr_fun h ⟨H, hH⟩)
-    rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self,
-      ← toConjAct_smul_eq hu, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
-      Units.mul_inv_eq_iff_eq_mul] at hH'
-    exact hH'
-  · rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self,
-      ← toConjAct_smul_eq hu, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
-      Units.mul_inv_eq_iff_eq_mul]
-    exact h H H.property
+    rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self] at hH'
+    exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).1 hH'
+  · rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self]
+    exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2
+      (h H H.property)
 
 /-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
 instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     ((G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞)).Normal :=
-  orthogonalNormalizerRepresentation_ker G 𝔞 ▸ MonoidHom.normal_ker _
+  ker_orthogonalNormalizerRepresentation G 𝔞 ▸ MonoidHom.normal_ker _
 
 variable (G 𝔞) in
-/-- **The action of the restricted Weyl group `W_G = N_K(𝔞) / M` on `𝔞`**, induced by
+/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is
+self-adjoint and `𝔞` is maximal abelian in its symmetric part), induced by
 `Subgroup.orthogonalNormalizerRepresentation`; it is faithful
 (`Subgroup.orthogonalWeylRepresentation_injective`). -/
 def orthogonalWeylRepresentation :
@@ -234,7 +226,7 @@ def orthogonalWeylRepresentation :
       (G.orthogonalNormalizer 𝔞 ⧸ (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞))
       𝔞 :=
   QuotientGroup.lift _ (G.orthogonalNormalizerRepresentation 𝔞)
-    (orthogonalNormalizerRepresentation_ker G 𝔞).ge
+    (ker_orthogonalNormalizerRepresentation G 𝔞).ge
 
 @[simp]
 theorem orthogonalWeylRepresentation_mk (k : G.orthogonalNormalizer 𝔞) :
@@ -243,7 +235,7 @@ theorem orthogonalWeylRepresentation_mk (k : G.orthogonalNormalizer 𝔞) :
       G.orthogonalNormalizerRepresentation 𝔞 k :=
   QuotientGroup.lift_mk _ _ _
 
-/-- The restricted Weyl group `N_K(𝔞) / M` acts faithfully on `𝔞`. -/
+/-- The quotient `N_K(𝔞) / M` acts faithfully on `𝔞`. -/
 theorem orthogonalWeylRepresentation_injective (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     Function.Injective (G.orthogonalWeylRepresentation 𝔞) := by
@@ -251,7 +243,7 @@ theorem orthogonalWeylRepresentation_injective (G : Subgroup (GL m ℝ))
   induction w using QuotientGroup.induction_on with
   | H k =>
     rw [orthogonalWeylRepresentation_mk] at hw
-    rw [QuotientGroup.eq_one_iff, ← orthogonalNormalizerRepresentation_ker]
+    rw [QuotientGroup.eq_one_iff, ← ker_orthogonalNormalizerRepresentation]
     exact hw
 
 /-! ### Compactness -/
