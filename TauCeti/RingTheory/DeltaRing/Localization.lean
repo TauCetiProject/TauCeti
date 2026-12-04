@@ -132,7 +132,7 @@ private theorem isUnit_map_wittSection (s : S) :
     IsUnit (((TruncatedWittVector.map 2 (algebraMap A B)).comp (wittSection p A)) s) := by
   rw [isUnit_iff_isUnit_ghostComponents]
   refine ⟨by simpa using IsLocalization.map_units B s, ?_⟩
-  simpa [ghostComponentOne_apply, frobenius_apply] using h s
+  simpa [ghostComponent_one, frobenius_apply] using h s
 
 /-- The Witt section of the localized `δ`-structure: the extension of `A → W₂(A) → W₂(B)` to `B`. -/
 private noncomputable def localizationWittSection : B →+* TruncatedWittVector p 2 B :=
