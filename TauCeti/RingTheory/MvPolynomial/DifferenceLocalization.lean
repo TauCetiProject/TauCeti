@@ -51,6 +51,17 @@ theorem X_sub_X_mem_variableDifferences {i j : σ} (h : i ≠ j) :
     X i - X j ∈ variableDifferences R σ :=
   Submonoid.subset_closure ⟨i, j, h, rfl⟩
 
+/-- The denominator system is contained in a submonoid exactly when every generating
+variable difference belongs to it. -/
+theorem variableDifferences_le_iff {S : Submonoid (MvPolynomial σ R)} :
+    variableDifferences R σ ≤ S ↔ ∀ i j : σ, i ≠ j → X i - X j ∈ S := by
+  rw [variableDifferences, Submonoid.closure_le]
+  constructor
+  · intro h i j hij
+    exact h ⟨i, j, hij, rfl⟩
+  · rintro h p ⟨i, j, hij, rfl⟩
+    exact h i j hij
+
 /-- Every denominator is regular, including over coefficient rings with zero divisors. -/
 theorem variableDifferences_le_nonZeroDivisors :
     variableDifferences R σ ≤ nonZeroDivisors (MvPolynomial σ R) := by
@@ -80,7 +91,8 @@ theorem coe_differenceUnit {i j : σ} (h : i ≠ j) :
     (differenceUnit (R := R) h : DifferenceLocalization R σ) =
       algebraMap (MvPolynomial σ R) _ (X i - X j) := IsUnit.unit_spec _
 
-private theorem rename_mem (w : Equiv.Perm σ) {p : MvPolynomial σ R}
+/-- Renaming by a permutation preserves the denominator system. -/
+theorem rename_mem_variableDifferences (w : Equiv.Perm σ) {p : MvPolynomial σ R}
     (hp : p ∈ variableDifferences R σ) : rename w p ∈ variableDifferences R σ := by
   induction hp using Submonoid.closure_induction with
   | mem p hp =>
@@ -89,49 +101,54 @@ private theorem rename_mem (w : Equiv.Perm σ) {p : MvPolynomial σ R}
   | one => simp
   | mul p q hp hq ihp ihq => simpa using (variableDifferences R σ).mul_mem ihp ihq
 
-private theorem map_variableDifferences (w : Equiv.Perm σ) :
+/-- A permutation maps the denominator system onto itself. -/
+@[simp]
+theorem map_renameEquiv_variableDifferences (w : Equiv.Perm σ) :
     (variableDifferences R σ).map (MvPolynomial.renameEquiv R w) =
       variableDifferences R σ := by
   apply le_antisymm
   · rintro _ ⟨p, hp, rfl⟩
-    exact rename_mem w hp
+    exact rename_mem_variableDifferences w hp
   · intro p hp
-    refine ⟨rename w.symm p, rename_mem w.symm hp, ?_⟩
+    refine ⟨rename w.symm p, rename_mem_variableDifferences w.symm hp, ?_⟩
     simp
 
 /-- Extend a permutation of polynomial variables to the difference localization. -/
 def renameEquiv (w : Equiv.Perm σ) : DifferenceLocalization R σ ≃ₐ[R]
     DifferenceLocalization R σ :=
   IsLocalization.algEquivOfAlgEquiv _ _ (MvPolynomial.renameEquiv R w)
-    (map_variableDifferences w)
+    (map_renameEquiv_variableDifferences w)
 
 @[simp]
 theorem renameEquiv_algebraMap (w : Equiv.Perm σ) (p : MvPolynomial σ R) :
     renameEquiv w (algebraMap (MvPolynomial σ R) _ p) =
       algebraMap (MvPolynomial σ R) (DifferenceLocalization R σ) (rename w p) :=
-  IsLocalization.algEquivOfAlgEquiv_eq (map_variableDifferences w) p
+  IsLocalization.algEquivOfAlgEquiv_eq (map_renameEquiv_variableDifferences w) p
 
 @[simp]
 theorem renameEquiv_one : renameEquiv (R := R) (1 : Equiv.Perm σ) = AlgEquiv.refl := by
   apply AlgEquiv.coe_toAlgHom_injective
-  apply AlgHom.toRingHom_injective
-  apply IsLocalization.ringHom_ext (variableDifferences R σ)
-  apply RingHom.ext
-  intro p
-  simp only [RingHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_toRingHom,
-    renameEquiv_algebraMap, Equiv.Perm.coe_one, MvPolynomial.rename_id]
-  rfl
+  apply IsLocalization.algHom_ext (variableDifferences R σ)
+  ext p
+  simp [Algebra.algHom]
 
 @[simp]
 theorem renameEquiv_mul (w v : Equiv.Perm σ) :
     renameEquiv (R := R) (w * v) = (renameEquiv v).trans (renameEquiv w) := by
   apply AlgEquiv.coe_toAlgHom_injective
-  apply AlgHom.toRingHom_injective
-  apply IsLocalization.ringHom_ext (variableDifferences R σ)
-  apply RingHom.ext
-  intro p
-  simp only [RingHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_toRingHom,
-    AlgEquiv.trans_apply, renameEquiv_algebraMap, rename_rename, Equiv.Perm.coe_mul]
+  apply IsLocalization.algHom_ext (variableDifferences R σ)
+  ext p
+  simp [Algebra.algHom, Equiv.Perm.coe_mul]
+
+/-- The inverse of an extended permutation extends the inverse permutation. -/
+@[simp]
+theorem renameEquiv_symm (w : Equiv.Perm σ) :
+    (renameEquiv (R := R) w).symm = renameEquiv w⁻¹ := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply IsLocalization.algHom_ext (variableDifferences R σ)
+  ext p
+  apply (renameEquiv w).injective
+  simp [Algebra.algHom]
 
 /-- Distinct permutations remain independent over the localization, already on polynomial
 inputs. Scalars multiply the output of each permutation operator. -/
@@ -147,10 +164,8 @@ theorem linearIndependent_rename :
   have hfun : (w : σ → σ) ≠ (v : σ → σ) := fun h => hwv (Equiv.ext (congrFun h))
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hfun
   refine ⟨X i, ?_⟩
-  simpa only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-    RingHom.coe_coe, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    Function.comp_apply, rename_X, ← map_sub, coe_differenceUnit hi]
-    using (differenceUnit (R := R) hi).isUnit.isRegular
+  simpa [coe_differenceUnit hi, ← map_sub] using
+    (differenceUnit (R := R) hi).isUnit.isRegular
 
 /-- Permutations of localized variables are linearly independent over the localization. -/
 theorem linearIndependent_renameEquiv :
@@ -171,6 +186,12 @@ theorem linearIndependent_renameEquiv :
 
 variable [DecidableEq σ] {i j : σ}
 
+/-- Applying an extended transposition twice is the identity. -/
+@[simp]
+theorem renameEquiv_swap_renameEquiv_swap (i j : σ) (f : DifferenceLocalization R σ) :
+    renameEquiv (Equiv.swap i j) (renameEquiv (Equiv.swap i j) f) = f := by
+  simpa using (renameEquiv (R := R) (Equiv.swap i j)).symm_apply_apply f
+
 /-- A divided difference on the localized polynomial ring. Its denominator is a unit, so
 this definition works without assuming the coefficient ring is a domain. -/
 def demazure (h : i ≠ j) : DifferenceLocalization R σ →ₗ[R] DifferenceLocalization R σ :=
@@ -183,18 +204,16 @@ theorem demazure_apply (h : i ≠ j) (f : DifferenceLocalization R σ) :
       (f - renameEquiv (Equiv.swap i j) f) := (rfl)
 
 /-- The defining exact-quotient identity for the localized divided difference. -/
-theorem difference_mul_demazure (h : i ≠ j) (f : DifferenceLocalization R σ) :
+theorem algebraMap_X_sub_X_mul_demazure (h : i ≠ j) (f : DifferenceLocalization R σ) :
     algebraMap (MvPolynomial σ R) _ (X i - X j) * demazure h f =
       f - renameEquiv (Equiv.swap i j) f := by
-  rw [demazure, LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply,
-    AlgEquiv.toLinearMap_apply, smul_eq_mul, ← coe_differenceUnit h, ← mul_assoc,
-    Units.mul_inv, one_mul]
+  rw [demazure_apply, ← coe_differenceUnit h, ← mul_assoc, Units.mul_inv, one_mul]
 
 /-- A localized divided difference is uniquely characterized by its numerator. -/
 theorem demazure_eq_iff (h : i ≠ j) {f g : DifferenceLocalization R σ} :
     demazure h f = g ↔ algebraMap (MvPolynomial σ R) _ (X i - X j) * g =
       f - renameEquiv (Equiv.swap i j) f := by
-  rw [← difference_mul_demazure h, ← coe_differenceUnit h]
+  rw [← algebraMap_X_sub_X_mul_demazure h, ← coe_differenceUnit h]
   exact ⟨fun he => by rw [he], fun he =>
     (differenceUnit (R := R) h).isUnit.mul_left_cancel he.symm⟩
 
@@ -202,8 +221,8 @@ theorem demazure_eq_iff (h : i ≠ j) {f g : DifferenceLocalization R σ} :
 theorem demazure_mul (h : i ≠ j) (f g : DifferenceLocalization R σ) :
     demazure h (f * g) = demazure h f * g +
       renameEquiv (Equiv.swap i j) f * demazure h g := by
-  rw [demazure_eq_iff, mul_add, ← mul_assoc, difference_mul_demazure, mul_left_comm,
-    difference_mul_demazure, map_mul]
+  rw [demazure_eq_iff, mul_add, ← mul_assoc, algebraMap_X_sub_X_mul_demazure, mul_left_comm,
+    algebraMap_X_sub_X_mul_demazure, map_mul]
   ring
 
 /-- A divided difference vanishes exactly on the invariants of its transposition. -/
@@ -217,15 +236,10 @@ theorem demazure_eq_zero_iff (h : i ≠ j) {f : DifferenceLocalization R σ} :
 theorem renameEquiv_swap_demazure (h : i ≠ j) (f : DifferenceLocalization R σ) :
     renameEquiv (Equiv.swap i j) (demazure h f) = demazure h f := by
   apply (differenceUnit (R := R) h).isUnit.mul_left_cancel
-  have key := congrArg (renameEquiv (Equiv.swap i j)) (difference_mul_demazure h f)
-  have hs : (renameEquiv (R := R) (Equiv.swap i j)).trans
-      (renameEquiv (Equiv.swap i j)) = AlgEquiv.refl := by
-    rw [← renameEquiv_mul, Equiv.swap_mul_self, renameEquiv_one]
-  have hf := DFunLike.congr_fun hs f
-  simp only [AlgEquiv.coe_trans, Function.comp_apply, AlgEquiv.coe_refl] at hf
-  simp only [map_mul, map_sub, renameEquiv_algebraMap, map_sub, rename_X,
-    Equiv.swap_apply_left, Equiv.swap_apply_right, hf, id_eq] at key
-  rw [coe_differenceUnit, difference_mul_demazure, map_sub]
+  have key := congrArg (renameEquiv (Equiv.swap i j)) (algebraMap_X_sub_X_mul_demazure h f)
+  simp only [map_mul, map_sub, renameEquiv_algebraMap, rename_X,
+    Equiv.swap_apply_left, Equiv.swap_apply_right, renameEquiv_swap_renameEquiv_swap] at key
+  rw [coe_differenceUnit, algebraMap_X_sub_X_mul_demazure, map_sub]
   linear_combination -key
 
 /-- Localized divided differences square to zero. -/
@@ -240,7 +254,7 @@ theorem demazure_algebraMap (h : i ≠ j) (f : MvPolynomial σ R) :
     demazure h (algebraMap (MvPolynomial σ R) _ f) =
       algebraMap (MvPolynomial σ R) (DifferenceLocalization R σ) (TauCeti.demazure R h f) := by
   apply (differenceUnit (R := R) h).isUnit.mul_left_cancel
-  rw [coe_differenceUnit, difference_mul_demazure, ← map_mul, X_sub_X_mul_demazure]
+  rw [coe_differenceUnit, algebraMap_X_sub_X_mul_demazure, ← map_mul, X_sub_X_mul_demazure]
   simp
 
 end DifferenceLocalization
