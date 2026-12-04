@@ -16,11 +16,18 @@ invertible matrix and divides by its determinant. It uses `QuadraticMap.toBinary
 to read the coefficients of the resulting quadratic map in the standard basis.
 The changes compose in matrix multiplication order and preserve the discriminant over any
 commutative ring, without a hypothesis on `2`.
+
+## References
+
+Calegari–Geraghty, *Minimal modularity lifting for nonregular symplectic representations*
+(2020), §8.2, pp. 56–57 (internal pagination), use `M · Q = (det M)⁻¹ M Q Mᵀ` for the
+action on Fourier indices.
 -/
 
 public section
 
 open Matrix Module
+open scoped MatrixGroups
 
 namespace TauCeti.BinaryQuadraticForm
 
@@ -29,10 +36,8 @@ variable {R : Type*} [CommRing R]
 /-- The normalized pullback of `Q` along `Mᵀ`, scaled by the inverse of `M.det`. -/
 noncomputable def normalizedAction (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
     BinaryQuadraticForm R :=
-  let q : QuadraticMap R (Fin 2 → R) R := Q.a • QuadraticMap.proj (R := R) (0 : Fin 2) 0 +
-    Q.b • QuadraticMap.proj (R := R) (0 : Fin 2) 1 + Q.c • QuadraticMap.proj (R := R) (1 : Fin 2) 1
   let t := (M : Matrix (Fin 2) (Fin 2) R)ᵀ.mulVecLin
-  (↑(M.det⁻¹) : R) • (q.comp t).toBinaryQuadraticForm (Pi.basisFun R (Fin 2))
+  (↑(M.det⁻¹) : R) • (Q.toQuadraticMap.comp t).toBinaryQuadraticForm (Pi.basisFun R (Fin 2))
 
 /-- Evaluation after normalized change of variables is evaluation at `Mᵀ v`, divided by
 `M.det`. -/
@@ -43,10 +48,8 @@ noncomputable def normalizedAction (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R
   have hv : x • Pi.basisFun R (Fin 2) 0 + y • Pi.basisFun R (Fin 2) 1 = ![x, y] := by
     ext i
     fin_cases i <;> simp [Pi.basisFun_apply]
-  rw [normalizedAction, eval_smul', QuadraticMap.eval_toBinaryQuadraticForm, hv, eval_def]
-  simp only [QuadraticMap.comp_apply, mulVecLin_apply, add_apply, smul_apply,
-    QuadraticMap.proj_apply, smul_eq_mul]
-  ring
+  rw [normalizedAction, eval_smul', QuadraticMap.eval_toBinaryQuadraticForm, hv]
+  rw [QuadraticMap.comp_apply, mulVecLin_apply, toQuadraticMap_apply]
 
 /-- The identity matrix fixes every binary quadratic form under normalized change of variables. -/
 @[simp] theorem normalizedAction_one (Q : BinaryQuadraticForm R) : Q.normalizedAction 1 = Q := by
@@ -67,17 +70,48 @@ theorem normalizedAction_mul (Q : BinaryQuadraticForm R) (M N : GL (Fin 2) R) :
   rw [hv]
   ac_rfl
 
+/-- The `x²` coefficient is the form evaluated on the first row, divided by the determinant. -/
+@[simp] theorem normalizedAction_a (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
+    (Q.normalizedAction M).a = (↑(M.det⁻¹) : R) *
+      (Q.a * M 0 0 ^ 2 + Q.b * M 0 0 * M 0 1 + Q.c * M 0 1 ^ 2) := by
+  rw [← eval_one_zero, eval_normalizedAction]
+  simp [mulVec, dotProduct, Fin.sum_univ_two, eval_def]
+
+/-- The `y²` coefficient is the form evaluated on the second row, divided by the determinant. -/
+@[simp] theorem normalizedAction_c (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
+    (Q.normalizedAction M).c = (↑(M.det⁻¹) : R) *
+      (Q.a * M 1 0 ^ 2 + Q.b * M 1 0 * M 1 1 + Q.c * M 1 1 ^ 2) := by
+  rw [← eval_zero_one, eval_normalizedAction]
+  simp [mulVec, dotProduct, Fin.sum_univ_two, eval_def]
+
+/-- The `xy` coefficient is the polar form on the two rows, divided by the determinant. -/
+@[simp] theorem normalizedAction_b (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
+    (Q.normalizedAction M).b = (↑(M.det⁻¹) : R) *
+      (2 * Q.a * M 0 0 * M 1 0 +
+        Q.b * (M 0 0 * M 1 1 + M 0 1 * M 1 0) +
+        2 * Q.c * M 0 1 * M 1 1) := by
+  have h := Q.eval_normalizedAction M 1 1
+  rw [eval_def (Q.normalizedAction M)] at h
+  simp only [one_pow, mul_one, normalizedAction_a, normalizedAction_c, eval_def, mulVec,
+    dotProduct, Fin.sum_univ_two, transpose_apply, cons_val_zero, cons_val_one] at h
+  linear_combination h
+
+/-- On determinant-one matrices, normalized change of variables is the existing action by
+the inverse transpose. -/
+theorem normalizedAction_coe_specialLinearGroup (Q : BinaryQuadraticForm R) (γ : SL(2, R)) :
+    Q.normalizedAction (γ : GL (Fin 2) R) = (SpecialLinearGroup.transpose γ)⁻¹ • Q := by
+  apply eval_injective
+  funext x y
+  simp [eval_normalizedAction, eval_smul, mulVec, dotProduct, Fin.sum_univ_two,
+    SpecialLinearGroup.coe_transpose, adjugate_fin_two, sub_eq_add_neg]
+
 /-- Normalized change of variables by an invertible matrix preserves `Q.discrim`. -/
 @[simp] theorem discrim_normalizedAction (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
     (Q.normalizedAction M).discrim = Q.discrim := by
   have hdet : (↑(M.det⁻¹) : R) * (M : Matrix (Fin 2) (Fin 2) R).det = 1 := by
     rw [← GeneralLinearGroup.val_det_apply, Units.inv_mul]
   rw [det_fin_two] at hdet
-  rw [normalizedAction, discrim_smul', discrim_def, discrim_def]
-  simp only [discrim, QuadraticMap.toBinaryQuadraticForm_a, QuadraticMap.toBinaryQuadraticForm_b,
-    QuadraticMap.toBinaryQuadraticForm_c, QuadraticMap.polar, QuadraticMap.comp_apply,
-    Pi.basisFun_apply, add_apply, smul_apply, QuadraticMap.proj_apply, smul_eq_mul,
-    mulVecLin_apply, mulVec_add, mulVec_single_one, col_apply, transpose_apply, Pi.add_apply]
+  simp only [discrim_def, discrim, normalizedAction_a, normalizedAction_b, normalizedAction_c]
   linear_combination (Q.b ^ 2 - 4 * Q.a * Q.c) * congr($hdet ^ 2)
 
 end TauCeti.BinaryQuadraticForm
