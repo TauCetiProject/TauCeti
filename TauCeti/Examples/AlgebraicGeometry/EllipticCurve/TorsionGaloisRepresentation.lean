@@ -123,8 +123,9 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
   set α := ζ ^ (2 * k) * α₀ with hα_def
   have hα : α ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα₀ (2 * k)
   have hτα : τ α = α := by
-    rw [hα_def, map_mul, map_pow, hτζ, hk, ← pow_mul, ← mul_assoc, ← pow_add,
-      pow_eq_pow_of_modEq (b := 2 * k) (by unfold Nat.ModEq; omega) hζ3]
+    have hζ3k : (ζ ^ 3) ^ k = 1 := by rw [hζ3, one_pow]
+    simp only [hα_def, map_mul, map_pow, hτζ, hk]
+    linear_combination ζ ^ (2 * k) * α₀ * hζ3k
   -- `σ₀` sends `α` to `ζ α`: both are roots of the irreducible `X³ - 2`.
   have hζα : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ₀ : Gal(Qbar/ℚ), σ₀ α = ζ * α :=
@@ -137,8 +138,8 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
   · exact ⟨α, ζ, σ₀, τ, hα, hζ, hσ₀, by rw [← hσj, pow_one], hτα, hτζ⟩
   · refine ⟨α, ζ, σ₀ * τ, τ, hα, hζ, ?_, ?_, hτα, hτζ⟩
     · rw [AlgEquiv.mul_apply, hτα, hσ₀]
-    · rw [AlgEquiv.mul_apply, hτζ, map_pow, ← hσj, ← pow_mul,
-        pow_eq_pow_of_modEq (b := 1) (by decide) hζ3, pow_one]
+    · simp only [AlgEquiv.mul_apply, hτζ, map_pow, ← hσj]
+      linear_combination ζ * hζ3
 
 /-! ### The points of `E` -/
 
