@@ -14,6 +14,7 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Analysis.Normed.Group.Ultra
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Relations and annihilating polynomials at uniform limits of traces
@@ -25,10 +26,12 @@ to `MonoidAlgebra O G` (`eventually_trace_sub_sum_mem_closedBall`).
 
 When `r` has nondegenerate trace pairing on `Submodule.span K (Set.range r)` (in particular for any
 semisimple representation in characteristic zero via
-`TauCeti.RepresentationTheory.Semisimple.TraceForm`), linear relations in `MonoidAlgebra O G`
-holding in each `ρ θ i` and yielding a `θ`-independent matrix `M` in `r` force `M = 0`
-(`matrix_eq_zero_of_trace_limit_relation`), so annihilating polynomials of bounded degree pass to
-uniform trace limits (`aeval_eq_zero_of_trace_limit`, `aeval_eq_zero_of_trace_limit_semisimple`).
+`TauCeti.RepresentationTheory.Semisimple.TraceForm`), `K`-linear relations among the images of
+elements of `MonoidAlgebra O G` in each `ρ θ i`, with coefficients whose weighted traces converge
+uniformly and whose limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
+(`matrix_eq_zero_of_trace_limit_relation`). As a consequence, annihilating polynomials of bounded
+degree pass to uniform trace limits (`aeval_eq_zero_of_trace_limit`,
+`aeval_eq_zero_of_trace_limit_semisimple`).
 
 ## References
 
@@ -70,23 +73,29 @@ theorem eventually_trace_sub_sum_mem_closedBall
   let D (z : MonoidAlgebra O G) : K :=
     b * (MonoidAlgebra.lift O (Matrix m m K) G r z).trace -
       ∑ i : ι η, a η i * (MonoidAlgebra.lift O (Matrix (n η i) (n η i) K) G (ρ η i) z).trace
-  suffices hD : ‖D y‖ ≤ ε from hD
+  have hD_apply (z : MonoidAlgebra O G) :
+      D z = b * (MonoidAlgebra.lift O (Matrix m m K) G r z).trace -
+        ∑ i : ι η, a η i * (MonoidAlgebra.lift O (Matrix (n η i) (n η i) K) G (ρ η i) z).trace :=
+    rfl
+  rw [← hD_apply]
   induction y using MonoidAlgebra.induction_on with
-  | of g => simpa [D, MonoidAlgebra.lift_single, ← dist_eq_norm] using (hη g).le
+  | of g => simpa [hD_apply, MonoidAlgebra.lift_single, ← dist_eq_norm] using (hη g).le
   | add x y hx hy =>
     have hadd : D (x + y) = D x + D y := by
-      simp only [D, map_add, Matrix.trace_add, mul_add, sum_add_distrib]; ring
+      simp only [hD_apply, map_add, Matrix.trace_add, mul_add, sum_add_distrib]; ring
     exact hadd ▸ (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx hy)
   | smul c x hx =>
     have hsmul : D (c • x) = algebraMap O K c * D x := by
-      simp only [D, map_smul, Matrix.trace_smul]
+      simp only [hD_apply, map_smul, Matrix.trace_smul]
       simp only [Algebra.smul_def, mul_sub, mul_sum]
       exact congrArg₂ _ (by ring) (Finset.sum_congr rfl fun i _ ↦ by ring)
     exact hsmul ▸ (norm_mul_le _ _).trans <|
       (mul_le_mul_of_nonneg_right (hO c) (norm_nonneg _)).trans (by simpa using hx)
 
-/-- Linear relations in `MonoidAlgebra O G` pass to uniform trace limits when `r` has nondegenerate
-trace pairing on the `K`-span of `Set.range r`. -/
+/-- If `∑ l ∈ S, c l θ i • ρ θ i (y θ l) = 0` in every approximating representation, the
+`c`-weighted traces converge uniformly to `b l • tr r`, and `∑ l ∈ S, b l • r (y θ l) = M` is
+independent of `θ`, then `M = 0`, provided `r` has nondegenerate trace pairing on the `K`-span of
+its image. -/
 theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
     (hO : ∀ c : O, ‖algebraMap O K c‖ ≤ 1) [F.NeBot]
     (hr_nondeg : ∀ M ∈ Submodule.span K (Set.range r), (∀ g : G, (M * r g).trace = 0) → M = 0)
@@ -102,9 +111,8 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
   refine hr_nondeg M ?_ fun g ↦ ?_
   · rw [← hM_eq t₀]
     refine Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ ?_
-    rw [MonoidAlgebra.lift_apply, Finsupp.sum]
-    refine Submodule.sum_mem _ fun x _ ↦ ?_
-    rw [← algebraMap_smul K]; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
+    exact Submodule.span_le_restrictScalars O K _
+      (by rw [← MonoidAlgebra.toSubmodule_range_lift]; exact ⟨y t₀ l, rfl⟩)
   let err (θ : I) (l : α) : K :=
     b l * (MonoidAlgebra.lift O (Matrix m m K) G r (y θ l * MonoidAlgebra.single g 1)).trace -
       ∑ i : ι θ, a θ i * c l θ i * (MonoidAlgebra.lift O (Matrix (n θ i) (n θ i) K) G (ρ θ i)
@@ -117,11 +125,9 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
       (Matrix (n θ i) (n θ i) K) G (ρ θ i) (y θ l)) * ρ θ i g).trace = 0 := by simp [hy_rel]
     have h_exp : ∑ l ∈ S, err θ l = (M * r g).trace - ∑ i : ι θ, a θ i * ((∑ l ∈ S, c l θ i •
         MonoidAlgebra.lift O (Matrix (n θ i) (n θ i) K) G (ρ θ i) (y θ l)) * ρ θ i g).trace := by
-      simp only [err, map_mul, MonoidAlgebra.lift_single, one_smul, sum_sub_distrib, ← hM_eq θ,
-        Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, smul_mul_assoc, smul_eq_mul,
-        Finset.sum_comm (s := S)]
-      exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by
-        rw [mul_sum]; exact Finset.sum_congr rfl fun l _ ↦ by ring)
+      rw [← hM_eq θ]
+      simp [err, Finset.sum_mul, Matrix.trace_sum, Finset.mul_sum, Finset.sum_comm (s := S),
+        mul_assoc]
     rw [h_exp, h_rel, sub_zero]
   exact (tendsto_const_nhds_iff.mp (h_lim.congr h_const)).trans Finset.sum_const_zero
 
@@ -170,7 +176,9 @@ theorem aeval_eq_zero_of_trace_limit_semisimple {O K G I m : Type*} [CommRing O]
   refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
     (e.toMonoidHom.comp r) ?_ fun g ↦ ?_)
   · simpa [Set.range_comp] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
-  · have hmul : e M * (e.toMonoidHom.comp r) g = (M * r g).mulVecLin := (map_mul e M (r g)).symm
-    exact hmul.symm ▸ (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
+  · have he (X : Matrix m m K) : e X = X.mulVecLin := LinearMap.ext (Matrix.toLinAlgEquiv'_apply X)
+    have hcomp : (e.toMonoidHom.comp r) g = e (r g) := rfl
+    rw [hcomp, ← map_mul, he, Matrix.trace_mulVecLin_eq]
+    exact htr g
 
 end TauCeti.RepresentationTheory
