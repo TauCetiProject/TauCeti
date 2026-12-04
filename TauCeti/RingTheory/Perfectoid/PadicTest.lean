@@ -12,8 +12,6 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.TestRing
 
-import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
-
 /-!
 # Cells and `p`-adic tests
 
@@ -39,7 +37,8 @@ integrally closed, and it is integral perfectoid (by
 the tilt of the base (`TauCeti.PadicTest.tilt`). For a `PreTilt R p`-algebra `b`,
 `TauCeti.PadicTest.homTilt b` is the functor `S ↦ Hom (b, S♭)`. The *generic ring*
 of a test is `T = S[1/p]` (`TauCeti.PadicTest.GenericRing`), a localization of a test ring,
-hence a test ring (by `TauCeti.IsTestRing.localization`).
+hence a test ring (by `TauCeti.IsTestRing.localization`), and localization at `p` is
+functorial in the test (`TauCeti.PadicTest.genericFunctor`).
 
 ## References
 
@@ -53,6 +52,8 @@ hence a test ring (by `TauCeti.IsTestRing.localization`).
 -/
 
 public section
+
+universe u w
 
 open CategoryTheory Ideal
 
@@ -79,13 +80,13 @@ theorem not_isUnit_p : ¬IsUnit (p : V) :=
 /-- `p` is not a unit in a cell, as a `Fact`. -/
 instance fact_not_isUnit_p : Fact ¬IsUnit (p : V) := ⟨not_isUnit_p⟩
 
-/-- A cell is reduced: it is a domain, and a domain has no nonzero nilpotents. The parent
-projections of `IsCell` are named explicitly, since the prime is an explicit argument of
-`IsCell` and so the projections are not available to typeclass synthesis. (The prime is
-bound afresh here: it does not occur in the statement, so the section variable is not in
-scope.) -/
+/-- A cell is reduced: it is a domain, and a domain has no nonzero nilpotents. -/
 private theorem isReduced {q : ℕ} [Fact q.Prime] {V : Type*} [CommRing V] [IsCell q V] :
     IsReduced V :=
+  -- The parent projections of `IsCell` are named explicitly, since the prime is an explicit
+  -- argument of `IsCell` and so the projections are not available to typeclass synthesis.
+  -- (The prime is bound afresh here: it does not occur in the statement, so the section
+  -- variable is not in scope.)
   @isReduced_of_noZeroDivisors V _
     (@IsLeftCancelMulZero.to_noZeroDivisors V _
       (IsCell.toIsDomain (p := q)).toIsCancelMulZero.toIsLeftCancelMulZero)
@@ -103,11 +104,11 @@ end IsCell
 /-- A *`p`-adic test* over a commutative ring `R`: a non-empty family of cells at `p` with a
 ring map from `R` to their product. Its ring is the product of the cells. In the roadmap,
 `R = O_C`, the ring of integers of `ℂ_p`. -/
-structure PadicTest (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] where
+structure PadicTest (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] where
   /-- The index set of the product. -/
-  Index : Type
+  Index : Type u
   /-- The factors of the product, as types. -/
-  Cell : Index → Type
+  Cell : Index → Type u
   /-- There is at least one factor. -/
   [nonempty : Nonempty Index]
   /-- The ring structure of each factor. -/
@@ -119,20 +120,21 @@ structure PadicTest (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] where
 
 namespace PadicTest
 
-variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] (c : PadicTest p R)
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (c : PadicTest p R)
 
 attribute [instance] nonempty commRing isCell
 
 /-- The ring `S` underlying a `p`-adic test, namely the product of its family of cells. -/
-abbrev ProdRing : Type := ∀ i : c.Index, c.Cell i
+abbrev ProdRing : Type u := ∀ i : c.Index, c.Cell i
 
+/-- The `R`-algebra structure on the ring of a test is given by its structure map. -/
 instance : Algebra R c.ProdRing := c.structureMap.toAlgebra
 
 instance : Nontrivial c.ProdRing :=
   c.nonempty.elim (fun i ↦ Pi.nontrivial_at i)
 
 /-- Maps of `p`-adic tests are the `R`-algebra maps of their rings. -/
-instance : Category (PadicTest p R) :=
+instance : Category.{u} (PadicTest p R) :=
   { Hom := (·.ProdRing →ₐ[R] ·.ProdRing), id _ := .id .., comp f := (·.comp f) }
 
 /-- The ring of a `p`-adic test is a test ring: a product of test rings is a test ring, and
@@ -149,7 +151,7 @@ def algFunctor : PadicTest p R ⥤ CommAlgCat R where
 
 /-- The functor from `p`-adic tests to commutative rings sending a test to its underlying
 product ring `S`. -/
-abbrev ringFunctor : PadicTest p R ⥤ CommRingCat :=
+abbrev ringFunctor : PadicTest p R ⥤ CommRingCat.{u} :=
   algFunctor ⋙ CategoryTheory.forget₂ (CommAlgCat R) CommRingCat
 
 @[simp]
@@ -167,8 +169,10 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
 /-- The tilt `S♭` of the ring `S` of a `p`-adic test, the inverse limit of `S ⧸ p` along
 Frobenius. -/
-abbrev TiltRing : Type := PreTilt c.ProdRing p
+abbrev TiltRing : Type u := PreTilt c.ProdRing p
 
+/-- The `PreTilt R p`-algebra structure on the tilt of a test is given by the tilt of its
+structure map. -/
 noncomputable instance : Algebra (PreTilt R p) c.TiltRing :=
   (PreTilt.map p c.structureMap).toAlgebra
 
@@ -225,21 +229,140 @@ theorem tiltAlgHom_coe {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
     (tiltAlgHom (c := c) f : c.TiltRing →+* d.TiltRing) = PreTilt.map p f.toRingHom :=
   rfl
 
+omit [IsAdicComplete (span {(p : R)}) R] in
+/-- The tilt of the identity map of a test is the identity algebra map. -/
+theorem tiltAlgHom_id :
+    tiltAlgHom (c := c) (AlgHom.id R c.ProdRing) = AlgHom.id (PreTilt R p) c.TiltRing :=
+  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_id p (A := c.ProdRing)) x
+
+omit [IsAdicComplete (span {(p : R)}) R] in
+/-- The tilt of a composite of maps of tests is the composite of the tilts. -/
+theorem tiltAlgHom_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
+    tiltAlgHom (c := c) (f ≫ g) =
+      (tiltAlgHom (c := d) g).comp (tiltAlgHom (c := c) f) :=
+  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_comp p _ _) x
+
 /-- For a `PreTilt R p`-algebra `b`, the functor `S ↦ Hom (b, S♭)` on `p`-adic tests, the
-functor `h_b^♭` of §1.1: the composite of tilting with the coyoneda functor at `b`. Its
-objects and maps are computed by the composition and coyoneda computation rules:
+functor `h_b^♭` of §1.1: the composite of tilting with the coyoneda functor at `b`, presented
+directly. Its objects and maps are computed by `homTilt_obj` and `homTilt_map`:
 `(homTilt b).obj S` is the type of `PreTilt R p`-algebra maps `b →ₐ S♭`, and a map of tests
 acts by postcomposition with its tilt. -/
-noncomputable def homTilt (b : Type) [CommRing b] [Algebra (PreTilt R p) b] :
-    PadicTest p R ⥤ Type :=
-  tilt ⋙ CategoryTheory.coyoneda.obj (Opposite.op (CommAlgCat.of (PreTilt R p) b))
+@[expose]
+noncomputable def homTilt (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
+    PadicTest p R ⥤ Type (max u w) where
+  obj c := b →ₐ[PreTilt R p] c.TiltRing
+  map {X _Y} f := TypeCat.ofHom
+    (fun g : b →ₐ[PreTilt R p] X.TiltRing => (tiltAlgHom (c := X) f).comp g)
+  map_id X := by
+    apply ConcreteCategory.ext_apply
+    intro g
+    change (tiltAlgHom (c := X) (AlgHom.id R X.ProdRing)).comp g = g
+    rw [tiltAlgHom_id, AlgHom.id_comp]
+  map_comp {X Y Z} f g := by
+    apply ConcreteCategory.ext_apply
+    intro h
+    change (tiltAlgHom (c := X) (f ≫ g)).comp h =
+      (tiltAlgHom (c := Y) g).comp ((tiltAlgHom (c := X) f).comp h)
+    rw [tiltAlgHom_comp, AlgHom.comp_assoc]
+
+omit [IsAdicComplete (span {(p : R)}) R] in
+/-- The value of `homTilt b` at a test is the type of `PreTilt R p`-algebra maps from `b`
+to the tilt of the test. -/
+@[simp]
+theorem homTilt_obj (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
+    (homTilt (p := p) (R := R) b).obj c = (b →ₐ[PreTilt R p] c.TiltRing) :=
+  rfl
+
+omit [IsAdicComplete (span {(p : R)}) R] in
+/-- A map of tests acts on `homTilt b` by postcomposition with its tilt. -/
+@[simp]
+theorem homTilt_map (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] {d : PadicTest p R}
+    (f : c ⟶ d) (g : b →ₐ[PreTilt R p] c.TiltRing) :
+    (homTilt (p := p) (R := R) b).map f g = (tiltAlgHom (c := c) f).comp g :=
+  rfl
 
 
 /-! ### The generic ring -/
 
 /-- The *generic ring* `T = S[1/p]` of a `p`-adic test, the localization of its ring away
 from `p`. -/
-abbrev GenericRing : Type := Localization.Away (p : c.ProdRing)
+abbrev GenericRing : Type u := Localization.Away (p : c.ProdRing)
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The map of generic rings induced by a map of tests: localization at `p` is functorial,
+since a map of tests sends `p` to `p`. -/
+@[expose]
+noncomputable def genericRingMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing) :
+    c.GenericRing →ₐ[R] d.GenericRing :=
+  have : IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
+    rw [map_natCast]
+    infer_instance
+  IsLocalization.Away.mapₐ c.GenericRing d.GenericRing f (p : c.ProdRing)
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The map of generic rings induced by a map of tests is the localization of that map: it
+sends the image of `x` in `S[1/p]` to the image of `f x`. -/
+@[simp]
+theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
+    (x : c.ProdRing) :
+    genericRingMap (c := c) f (algebraMap c.ProdRing c.GenericRing x) =
+      algebraMap d.ProdRing d.GenericRing (f x) := by
+  have : IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
+    rw [map_natCast]
+    infer_instance
+  change IsLocalization.Away.mapₐ c.GenericRing d.GenericRing f (p : c.ProdRing)
+      (algebraMap c.ProdRing c.GenericRing x) = _
+  rw [IsLocalization.Away.mapₐ_apply]
+  simp only [IsLocalization.Away.map, IsLocalization.map_eq, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe]
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The map of generic rings induced by the identity map of a test is the identity. -/
+theorem genericRingMap_id :
+    genericRingMap (c := c) (𝟙 c) = AlgHom.id R c.GenericRing := by
+  have h : (𝟙 c) = AlgHom.id R c.ProdRing := rfl
+  rw [h]
+  apply IsLocalization.algHom_ext (Submonoid.powers (p : c.ProdRing))
+  ext x
+  change genericRingMap (c := c) (AlgHom.id R c.ProdRing)
+      (algebraMap c.ProdRing c.GenericRing x) = algebraMap c.ProdRing c.GenericRing x
+  simp only [genericRingMap_algebraMap, AlgHom.id_apply]
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The map of generic rings induced by a composite of maps of tests is the composite of
+the induced maps. -/
+theorem genericRingMap_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
+    genericRingMap (c := c) (f ≫ g) =
+      (genericRingMap (c := d) g).comp (genericRingMap (c := c) f) := by
+  have h : (f ≫ g) = g.comp f := rfl
+  rw [h]
+  apply IsLocalization.algHom_ext (Submonoid.powers (p : c.ProdRing))
+  ext x
+  change genericRingMap (c := c) (g.comp f) (algebraMap c.ProdRing c.GenericRing x) =
+    (genericRingMap (c := d) g).comp (genericRingMap (c := c) f)
+      (algebraMap c.ProdRing c.GenericRing x)
+  simp only [genericRingMap_algebraMap, AlgHom.comp_apply]
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The generic-ring functor from `p`-adic tests to commutative `R`-algebras, sending a
+test to its generic ring `S[1/p]` and a map of tests to the induced map of localizations. -/
+@[expose]
+noncomputable def genericFunctor : PadicTest p R ⥤ CommAlgCat R where
+  obj c := CommAlgCat.of R c.GenericRing
+  map {X _Y} f := CommAlgCat.ofHom (genericRingMap (c := X) f)
+  map_id X := CommAlgCat.hom_ext (genericRingMap_id (c := X))
+  map_comp f g := CommAlgCat.hom_ext (genericRingMap_comp (c := _) f g)
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+@[simp]
+theorem genericFunctor_obj : genericFunctor.obj c = CommAlgCat.of R c.GenericRing :=
+  rfl
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+@[simp]
+theorem genericFunctor_map {d : PadicTest p R} (f : c ⟶ d) :
+    genericFunctor.map f = CommAlgCat.ofHom (genericRingMap (c := c) f) :=
+  rfl
 
 end PadicTest
 
