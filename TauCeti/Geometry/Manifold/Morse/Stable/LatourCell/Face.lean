@@ -25,8 +25,9 @@ require (`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`),
 
 * Every point of `∂Ū(x)` is the concatenation, at its first break `z`, of an unbroken trajectory
   from `x` to `z` and a broken half-trajectory leaving `z`
-  (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`).
-  When the levels are dense between the critical values, this first break is unique
+  (`TauCeti.IsAdaptedPseudoGradient.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary`,
+  in `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic`). When the levels are dense
+  between the critical values, this first break is unique
   (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseLatourCellComp_eq`).
 * The composition maps are embeddings
   (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseLatourCellComp`): restricting a record to the
@@ -64,8 +65,6 @@ charts and collars of the boundaries and the local generators, which are not pro
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary`: the first break of a broken
-  half-trajectory.
 * `eq_of_morseLatourCellComp_eq`: the first break is unique.
 * `isEmbedding_morseLatourCellComp`, `injective_morseLatourCellComp`: the composition maps are
   embeddings.
@@ -109,30 +108,6 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-
-/-! ### The first break of a broken half-trajectory -/
-
-/-- **A broken half-trajectory breaks first at a critical point.** A point of the boundary of the
-Latour cell of `x` is the concatenation, at some critical point `z`, of an unbroken trajectory from
-`x` to `z` and a broken half-trajectory leaving `z`: the point `z` is the end of the first
-component. -/
-theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
-    {x : criticalPoints 𝓘(ℝ, E) f} {w : hX.morseLatourCell c x}
-    (hw : w ∈ hX.morseLatourCellBoundary c x) :
-    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
-      (b : hX.morseLatourCell c z),
-      a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z ∧
-        hX.morseLatourCellComp hc x z (a, b) = w := by
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  obtain h | h := (hX.morseBrokenUnstableRecords_eq_union hx fun y hy i ↦
-    hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩).subset (mem_morseLatourCell.1 w.property)
-  · exact absurd h (mem_morseLatourCellBoundary.1 hw)
-  obtain ⟨q, ⟨hq, hqx⟩, w₁, h₁, yw₂, h₂, heq⟩ := mem_iUnion₂.1 h
-  exact ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩,
-    ⟨w₁, mem_morseBrokenTrajectorySpace.2 ⟨hqx.symm,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hq hqx.symm _ h₁⟩⟩,
-    ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
-    Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
 
 /-! ### The composition maps are embeddings -/
 
