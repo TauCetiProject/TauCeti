@@ -18,7 +18,7 @@ equivalent closed points coincide whenever one has residue degree one. Thus the 
 `x ↦ [𝒪_X(x - x₀)]` is injective on rational closed points, for any fixed closed point `x₀`.
 The base point need not be rational for point separation; rationality is needed to make
 these classes have degree zero. With a rational base point,
-`abelJacobiPicZero_injective` gives separation in `Pic⁰ X` itself.
+`abelJacobiPicZero_injective_of_residueDegree_eq_one` gives separation in `Pic⁰ X` itself.
 
 This is the point-separation part of the Abel–Jacobi embedding theorem. The result concerns
 line-bundle classes, and does not construct a scheme morphism or prove an immersion.
@@ -95,7 +95,7 @@ theorem injective_toLineBundleClass_pointDifference
 
 /-- On a proper curve of positive genus, distinct points of residue degree one have distinct
 classes under `abelJacobiPicZero`. -/
-lemma abelJacobiPicZero_injective {x₀ : CodimensionOnePoint X}
+lemma abelJacobiPicZero_injective_of_residueDegree_eq_one {x₀ : CodimensionOnePoint X}
     (hx₀ : (X ↘ Spec (.of k)).residueDegree x₀ = 1) (hg : 0 < X.genus k) :
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by

@@ -191,7 +191,7 @@ include hg
 /-- In genus one, every degree-zero divisor class is the Abel–Jacobi class of a point of residue
 degree one: if `D` has degree zero, then `D + x₀` is linearly equivalent to a point `x`, so that
 `D ∼ x - x₀`. -/
-lemma abelJacobiPicZero_surjective :
+lemma abelJacobiPicZero_surjective_of_residueDegree_eq_one :
     Function.Surjective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
   intro d
@@ -226,7 +226,8 @@ def degreeOneEquivPicZero :
       LineBundleClass.picZero k X :=
   have h : Function.Bijective (fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val) :=
-    ⟨abelJacobiPicZero_injective k hx₀ (by omega), abelJacobiPicZero_surjective k hx₀ hg⟩
+    ⟨abelJacobiPicZero_injective_of_residueDegree_eq_one k hx₀ (by omega),
+      abelJacobiPicZero_surjective_of_residueDegree_eq_one k hx₀ hg⟩
   Equiv.ofBijective _ h
 
 /-- The genus-one bijection evaluates to the Abel–Jacobi class. -/

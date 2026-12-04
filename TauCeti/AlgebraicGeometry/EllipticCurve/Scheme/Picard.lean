@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.GenusOne
 
 /-!
 # Picard decomposition of an elliptic Weierstrass curve
 
 The correspondence between places and codimension-one points of `projModel W` gives
 `WeierstrassCurve.projModelDegreeOnePoint`. The Abel–Jacobi class of the corresponding point
-agrees with `WeierstrassCurve.pointAddEquivPicZero`. The divisor-class degree splitting at the
-point at infinity gives `WeierstrassCurve.projModelPicardAddEquiv`, with coordinates `(1, P)`
+agrees with `WeierstrassCurve.pointAddEquivPicZero`, as does the genus-one bijection
+`SchemeWeilDivisor.degreeOneEquivPicZero` evaluated at that point. The divisor-class degree
+splitting at the point at infinity gives `WeierstrassCurve.projModelPicardAddEquiv`, with
+coordinates `(1, P)`
 for the line bundle of a point `P`.
 -/
 
@@ -51,6 +55,14 @@ theorem Affine.Point.abelJacobiPicZero_projModelDegreeOnePoint (P : W.toAffine.P
     have hO := W.projModelCodimensionOnePointEquivPlace.symm_apply_eq.mpr
       (W.projModelCodimensionOnePointEquivPlace_projModelZeroPoint).symm
     rw [W.coe_projModelDegreeOnePoint_some, pointDifference, hO]
+
+open scoped Classical in
+/-- On an elliptic Weierstrass curve, `SchemeWeilDivisor.degreeOneEquivPicZero` based at the
+point at infinity agrees with `pointAddEquivPicZero` via `projModelDegreeOnePoint`. -/
+theorem Affine.Point.degreeOneEquivPicZero_projModelDegreeOnePoint (P : W.toAffine.Point) :
+    SchemeWeilDivisor.degreeOneEquivPicZero K W.residueDegree_projModelZeroPoint W.genus_projModel
+      (W.projModelDegreeOnePoint P) = W.pointAddEquivPicZero P := by
+  rw [SchemeWeilDivisor.degreeOneEquivPicZero_apply, P.abelJacobiPicZero_projModelDegreeOnePoint]
 
 open scoped Classical in
 /-- The Picard group of the projective model splits as `ℤ × W.toAffine.Point`, with degree first
