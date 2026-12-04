@@ -31,14 +31,15 @@ integral perfectoid base.) A map of `p`-adic tests is a map of `R`-algebras of t
 so `p`-adic tests form a category (`TauCeti.PadicTest.instCategory`).
 
 The ring of a test is a test ring (`TauCeti.PadicTest.isTestRing_prodRing`), hence absolutely
-integrally closed, and it is integral perfectoid
-(`TauCeti.PadicTest.isIntegralPerfectoid_prodRing`) and `p`-adically complete. Its *tilt*
-`S♭` is the product of the tilts of the cells (`TauCeti.PadicTest.tiltPiEquiv`, from
-`PreTilt.piEquiv`), and tilting is a functor from `p`-adic tests to commutative algebras over
+integrally closed, and it is integral perfectoid (by
+`TauCeti.Perfectoid.IsIntegralPerfectoid.pi`, each cell being integral perfectoid by
+`TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed`) and
+`p`-adically complete. Its *tilt* `S♭` is the product of the tilts of the cells
+(`PreTilt.piEquiv`), and tilting is a functor from `p`-adic tests to commutative algebras over
 the tilt of the base (`TauCeti.PadicTest.tilt`). For a `PreTilt R p`-algebra `b`,
 `TauCeti.PadicTest.homTilt b` is the functor `S ↦ Hom (b, S♭)`. The *generic ring*
 of a test is `T = S[1/p]` (`TauCeti.PadicTest.GenericRing`), a localization of a test ring,
-hence a test ring.
+hence a test ring (by `TauCeti.IsTestRing.localization`).
 
 ## References
 
@@ -128,32 +129,16 @@ abbrev ProdRing : Type := ∀ i : c.Index, c.Cell i
 instance : Algebra R c.ProdRing := c.structureMap.toAlgebra
 
 instance : Nontrivial c.ProdRing :=
-  ⟨⟨0, 1, by
-    obtain ⟨i⟩ := c.nonempty
-    exact fun h ↦ zero_ne_one (congrFun h i)⟩⟩
+  c.nonempty.elim (fun i ↦ Pi.nontrivial_at i)
 
 /-- Maps of `p`-adic tests are the `R`-algebra maps of their rings. -/
 instance : Category (PadicTest p R) :=
   { Hom := (·.ProdRing →ₐ[R] ·.ProdRing), id _ := .id .., comp f := (·.comp f) }
 
-/-- `p` is not a unit in the ring of a `p`-adic test, as a `Fact`: it is not a unit in any
-factor. -/
-instance fact_not_isUnit_p_prodRing : Fact ¬IsUnit (p : c.ProdRing) :=
-  ⟨fun h ↦ by
-    obtain ⟨i⟩ := c.nonempty
-    exact (c.isCell i).not_isUnit_p ((Pi.isUnit_iff.mp h) i)⟩
-
 /-- The ring of a `p`-adic test is a test ring: a product of test rings is a test ring, and
 each cell is a test ring. -/
 instance (priority := 100) isTestRing_prodRing : IsTestRing c.ProdRing :=
   @IsTestRing.pi _ _ _ fun _ ↦ IsCell.isTestRing (q := p)
-
-/-- The ring of a `p`-adic test is integral perfectoid: each cell is integral perfectoid by
-`TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed`, and a product of
-integral perfectoid rings is integral perfectoid. -/
-instance (priority := 100) isIntegralPerfectoid_prodRing :
-    Perfectoid.IsIntegralPerfectoid p c.ProdRing :=
-  Perfectoid.IsIntegralPerfectoid.pi
 
 /-- The functor from `p`-adic tests to commutative `R`-algebras sending a test to its product
 ring `S` with its structure map. -/
@@ -202,6 +187,9 @@ noncomputable def tiltAlgHom {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.Pro
   __ := PreTilt.map p f.toRingHom
   commutes' x := by
     have h2 : f.toRingHom.comp c.structureMap = d.structureMap := f.comp_algebraMap
+    -- Restate the goal in terms of `algebraMap` (the coercion of `tiltAlgHom` to a ring
+    -- hom is definitionally `PreTilt.map p f.toRingHom`) so that both algebra structures
+    -- can be rewritten with `algebraMap_tiltRing`.
     change (PreTilt.map p f.toRingHom) ((algebraMap (PreTilt R p) c.TiltRing) x) =
       (algebraMap (PreTilt R p) d.TiltRing) x
     rw [algebraMap_tiltRing, algebraMap_tiltRing (c := d), ← RingHom.comp_apply,
@@ -237,10 +225,6 @@ theorem tiltAlgHom_coe {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
     (tiltAlgHom (c := c) f : c.TiltRing →+* d.TiltRing) = PreTilt.map p f.toRingHom :=
   rfl
 
-/-- The tilt of the ring of a `p`-adic test is the product of the tilts of its cells. -/
-noncomputable def tiltPiEquiv : c.TiltRing ≃+* ∀ i : c.Index, PreTilt (c.Cell i) p :=
-  PreTilt.piEquiv p
-
 /-- For a `PreTilt R p`-algebra `b`, the functor `S ↦ Hom (b, S♭)` on `p`-adic tests, the
 functor `h_b^♭` of §1.1: the composite of tilting with the coyoneda functor at `b`. Its
 objects and maps are computed by the composition and coyoneda computation rules:
@@ -256,11 +240,6 @@ noncomputable def homTilt (b : Type) [CommRing b] [Algebra (PreTilt R p) b] :
 /-- The *generic ring* `T = S[1/p]` of a `p`-adic test, the localization of its ring away
 from `p`. -/
 abbrev GenericRing : Type := Localization.Away (p : c.ProdRing)
-
-/-- The generic ring of a `p`-adic test is a test ring: a localization of a test ring is a
-test ring. -/
-instance (priority := 100) isTestRing_genericRing : IsTestRing c.GenericRing :=
-  IsTestRing.of_isLocalization (Submonoid.powers (p : c.ProdRing))
 
 end PadicTest
 
