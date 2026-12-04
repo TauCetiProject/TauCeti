@@ -239,7 +239,7 @@ theorem IsUniformAlmostProIso.almostProIsomorphisms_ofCompatibleRoots {p : ℕ} 
   have hinj : Function.Injective ((kernel.ι f).app j).hom :=
     (ModuleCat.mono_iff_injective _).mp ((NatTrans.mono_iff_mono_app _).mp inferInstance j)
   have hker (x : (kernel f).obj j) : (f.app j).hom (((kernel.ι f).app j).hom x) = 0 := by
-    rw [← ModuleCat.comp_apply, ← NatTrans.comp_app, kernel.condition]; rfl
+    simp [← ModuleCat.comp_apply, ← NatTrans.comp_app]
   have hS : S.IsAlmostZero ((kernel f).obj j) :=
     (hf.1 j.unop).of_injective (f := LinearMap.codRestrict _ _ hker) fun x y hxy ↦
       hinj (congrArg Subtype.val hxy)
