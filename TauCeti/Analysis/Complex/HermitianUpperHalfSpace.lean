@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor
-public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
+public import TauCeti.LinearAlgebra.Matrix.OfReal
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit
 import Mathlib.Analysis.Complex.Basic
 
 /-!
@@ -118,10 +119,6 @@ theorem mem_iff_of_unique [Unique n] {z : Matrix n n ℂ} :
   rw [mem_hermitianUpperHalfSpace_iff, hz, posDef_diagonal_iff]
   simp only [Complex.zero_lt_real, forall_const]
   constructor <;> intro h <;> linarith
-
-/-- The conjugate transpose of `i·1` is `-(i·1)`. -/
-theorem conjTranspose_I_smul_one [DecidableEq n] : (I • (1 : Matrix n n ℂ))ᴴ = -(I • 1) := by
-  rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
 
 theorem I_smul_one_mem [DecidableEq n] : I • (1 : Matrix n n ℂ) ∈ HermitianUpperHalfSpace n := by
   have h : I • ((I • (1 : Matrix n n ℂ))ᴴ - I • 1) = (2 : ℂ) • 1 := by
