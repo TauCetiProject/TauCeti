@@ -95,12 +95,20 @@ theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irr
     (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
     {a : D} (ha : ∀ m : ℕ, ∃ t ∈ T, ξ ^ m ∣ i t - a) {x y : B} (hxy : i x = a * i y) :
     i (f x) = a * i (f y) := by
+  let coeff : Bool → D := fun b ↦ if b then 1 else a
+  let val : Bool → B := fun b ↦ if b then x else -y
   have hdvd := sum_mul_dvd_sum_mul_of_forall_pow_dvd i hξ hξE hE_dvd T hE f hf
-    (Finset.univ : Finset Bool) (fun b ↦ if b then 1 else a) (fun m b _ ↦ by
+    Finset.univ coeff (fun m b _ ↦ by
       cases b
-      · simpa using ha m
-      · exact ⟨1, T.one_mem, by simp⟩) (fun b ↦ if b then x else -y)
-  simpa [Fintype.sum_bool, ← sub_eq_add_neg, hxy, sub_eq_zero] using hdvd
+      · simpa [coeff] using ha m
+      · exact ⟨1, T.one_mem, by simp [coeff]⟩) val
+  have hlhs : ∑ b : Bool, coeff b * i (val b) = i x - a * i y := by
+    simp [coeff, val, sub_eq_add_neg]
+  have hrhs : ∑ b : Bool, coeff b * i (f (val b)) = i (f x) - a * i (f y) := by
+    simp [coeff, val, sub_eq_add_neg]
+  have hsub : i x - a * i y ∣ i (f x) - a * i (f y) := by rwa [hlhs, hrhs] at hdvd
+  rw [hxy, sub_self, zero_dvd_iff, sub_eq_zero] at hsub
+  exact hsub
 
 end DVRAccess
 
