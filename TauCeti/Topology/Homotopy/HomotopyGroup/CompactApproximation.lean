@@ -218,34 +218,30 @@ private theorem bijective_homotopyGroupMap_hom_ι_app {c d : Cocone F}
     obtain ⟨k, f, a', hq, rfl⟩ := exists_homotopyGroupMap_ι_app_eq_of_eq hc q rfl a
     obtain ⟨k', g, b', hq', rfl⟩ := exists_homotopyGroupMap_ι_app_eq_of_eq hc (F.map f q) hq b
     have ha : HomotopyGroup.map (c.ι.app k).hom hq a' =
-        HomotopyGroup.map (c.ι.app k').hom hq' (HomotopyGroup.map (F.map g).hom rfl a') := by
-      rw [HomotopyGroup.map_comp_apply]
-      exact HomotopyGroup.map_congr (hw g).symm _ _ a'
+        HomotopyGroup.map (c.ι.app k').hom hq' (HomotopyGroup.map (F.map g).hom rfl a') :=
+      (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw g) hq' rfl hq) a').symm
     rw [ha] at hab ⊢
     -- Their images under the legs of `d` agree, so they agree in a later stage `m`.
     have hd' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :
         HomotopyGroup.map φ.hom.hom hφq (HomotopyGroup.map (c.ι.app k').hom hq' z) =
           HomotopyGroup.map (d.ι.app k').hom
             ((ConcreteCategory.congr_hom (φ.w k') _).symm.trans ((congrArg φ.hom hq').trans hφq))
-            z := by
-      rw [HomotopyGroup.map_comp_apply]
-      exact HomotopyGroup.map_congr (hφ k') _ _ z
+            z :=
+      congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hφ k') hφq hq' _) z
     rw [hd', hd', HomotopyGroup.map_eq_map_congr rfl _ rfl] at hab
     obtain ⟨m, h, hm⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
       hd.exists_comp_ι_app_homotopic_map hab
     have hk' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :
         HomotopyGroup.map (c.ι.app k').hom hq' z = HomotopyGroup.map (c.ι.app m).hom
           (ConcreteCategory.congr_hom (c.w h) _ |>.trans hq')
-          (HomotopyGroup.map (F.map h).hom rfl z) := by
-      rw [HomotopyGroup.map_comp_apply]
-      exact HomotopyGroup.map_congr (hw h).symm _ _ z
+          (HomotopyGroup.map (F.map h).hom rfl z) :=
+      (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw h) _ rfl hq') z).symm
     rw [hk', hk', hm]
   · -- A class of `d` comes from a stage `k` of the diagram, and its image under `c.ι.app k` maps
     -- to it.
     obtain ⟨k, f, β, rfl⟩ := hd.exists_homotopyGroupMap_ι_app_eq q α
     refine ⟨HomotopyGroup.map (c.ι.app k).hom (ConcreteCategory.congr_hom (c.w f) q) β, ?_⟩
-    rw [HomotopyGroup.map_comp_apply]
-    exact HomotopyGroup.map_congr (hφ k) _ _ β
+    exact congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hφ k) hφq _ _) β
 
 /-- **A map of coherent compact approximations is a weak homotopy equivalence.** Let `c` and `d`
 be cocones over a diagram of spaces indexed by a nonempty category, each of which approximates its
