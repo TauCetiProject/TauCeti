@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
+import all TauCeti.Geometry.Manifold.Instances.MappingTorus
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -93,76 +94,53 @@ variable [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] (Φ : Isom I M)
 
-/-- The product metric `dt² + g` on `ℝ × M`, as a smooth Riemannian metric. -/
+/-- The product metric `dt² + g` on the cover `ℝ × M` of the mapping torus, as a smooth Riemannian
+metric. -/
 private def prodMetric : ContMDiffRiemannianMetric (𝓘(ℝ).prod I) ∞ (ℝ × E)
-    (fun p : ℝ × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
+    (fun z : Cover Φ.toDiffeomorph ↦ TangentSpace (𝓘(ℝ).prod I) z) :=
   ((riemannianMetricVectorSpace ℝ).ofLE le_top).prodTangentSpace
     ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
 
 omit [T2Space M] [LocallyCompactSpace M] in
-/-- The smooth metric `prodMetric` is the product metric installed on `ℝ × M`. -/
+/-- The smooth metric `prodMetric Φ` is the product metric installed on `ℝ × M`. -/
 private theorem prodMetric_inner (p : ℝ × M) (v w : TangentSpace (𝓘(ℝ).prod I) p) :
-    (prodMetric (I := I) (M := M)).inner p v w = inner ℝ v w := by
-  rw [prodMetric, ContMDiffRiemannianMetric.prodTangentSpace_inner,
-    ContMDiffRiemannianMetric.ofLE_inner,
+    (prodMetric Φ).inner (p : Cover Φ.toDiffeomorph) v w = inner ℝ v w := by
+  refine (ContMDiffRiemannianMetric.prodTangentSpace_inner (M := ℝ) (N := M) _ _ p v w).trans ?_
+  rw [ContMDiffRiemannianMetric.ofLE_inner,
     ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner, inner_tangentSpace_prod]
   -- Mathlib's metric on the tangent spaces of `ℝ` is defined as `riemannianMetricVectorSpace ℝ`.
   rfl
 
-/-- The deck transformation `(t, x) ↦ (t + k, Φ^(-k) x)` of `ℝ × M`, an isometry of `dt² + g`. -/
-private def deck (k : ℤ) : Isom (𝓘(ℝ).prod I) (ℝ × M) :=
-  ((AffineIsometryEquiv.vaddConst ℝ (k : ℝ)).toRiemannianIsometry).prodCongr (Φ ^ (-k))
-
-omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-private theorem deck_apply (k : ℤ) (p : ℝ × M) :
-    deck Φ k p = (p.1 + k, (Φ.toDiffeomorph ^ (-k)) p.2) := by
-  rw [deck, RiemannianIsometry.prodCongr_apply, AffineIsometryEquiv.coe_toRiemannianIsometry,
-    AffineIsometryEquiv.coe_vaddConst, ← RiemannianIsometry.coe_toDiffeomorph,
-    RiemannianIsometry.toDiffeomorph_zpow]
-  simp only [vadd_eq_add]
-
-/-- **Compatibility of `dt² + g` with the quotient map.** Tangent vectors of `ℝ × M` at points of
-one fibre of the quotient map with the same images have the same inner products, because the deck
-transformations `(t, x) ↦ (t + k, Φ^(-k) x)` are isometries of `dt² + g`. -/
-private theorem prodMetric_inner_eq_of_mk_eq (p p' : ℝ × M)
-    (v w : TangentSpace (𝓘(ℝ).prod I) p) (v' w' : TangentSpace (𝓘(ℝ).prod I) p')
-    (hp : uncurry (mk Φ.toDiffeomorph) p = uncurry (mk Φ.toDiffeomorph) p')
-    (hv : mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) p v =
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) p' v')
-    (hw : mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) p w =
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) p' w') :
-    (prodMetric (I := I) (M := M)).inner p v w = prodMetric.inner p' v' w' := by
-  -- The two points differ by a deck transformation.
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, p = deck Φ k p' := by
-    obtain ⟨k, h₁, h₂⟩ := (mk_eq_mk_iff _).1 hp
-    exact ⟨k, by rw [deck_apply, ← h₁, ← h₂]⟩
-  subst hk
-  -- The quotient map is invariant under the deck transformation, so by the chain rule its
-  -- differential at `deck k p'` determines the image of a tangent vector at `p'`.
-  have hmk : uncurry (mk Φ.toDiffeomorph) ∘ deck Φ k = uncurry (mk Φ.toDiffeomorph) := by
+omit [T2Space M] [LocallyCompactSpace M] in
+/-- The deck transformations `k • (t, x) = (t + k, Φ^(-k) x)` are isometries of `dt² + g`: they
+translate `t` and act on `M` by the isometries `Φ^(-k)`. -/
+private theorem prodMetric_inner_mfderiv_smul (k : Multiplicative ℤ) (z : Cover Φ.toDiffeomorph)
+    (v w : TangentSpace (𝓘(ℝ).prod I) z) :
+    (prodMetric Φ).inner (k • z) (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (k • ·) z v)
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (k • ·) z w) =
+      (prodMetric Φ).inner z v w := by
+  let ψ : Isom (𝓘(ℝ).prod I) (ℝ × M) :=
+    ((AffineIsometryEquiv.vaddConst ℝ (k.toAdd : ℝ)).toRiemannianIsometry).prodCongr
+      (Φ ^ (-k.toAdd))
+  -- `Cover Φ.toDiffeomorph` is `ℝ × M`, on which `k` acts by the isometry `ψ`.
+  have hψ : (fun z : Cover Φ.toDiffeomorph ↦ k • z) = ⇑ψ := by
     funext ⟨t, x⟩
-    rw [comp_apply, deck_apply, uncurry_apply_pair, uncurry_apply_pair, mk_add_intCast,
-      ← Diffeomorph.mul_apply, ← zpow_add, add_neg_cancel, zpow_zero, Diffeomorph.one_apply]
-  have hchain (u : TangentSpace (𝓘(ℝ).prod I) p') :
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) (deck Φ k p')
-          (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (deck Φ k) p' u) =
-        mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) p' u := by
-    rw [← mfderiv_comp_apply p'
-      ((contMDiff_uncurry_mk Φ.toDiffeomorph).mdifferentiableAt (by simp))
-      ((deck Φ k).mdifferentiableAt p'), hmk]
-  have hinj := ((isLocalDiffeomorph_uncurry_mk (n := ∞) Φ.toDiffeomorph).isInvertible_mfderiv
-    (by simp) (deck Φ k p')).injective
-  rw [hinj (hv.trans (hchain v').symm), hinj (hw.trans (hchain w').symm), prodMetric_inner,
-    prodMetric_inner, (deck Φ k).inner_mfderiv]
+    -- `Cover.ofProd` is the identity of `ℝ × M`.
+    change (t + k.toAdd, (Φ.toDiffeomorph ^ (-k.toAdd)) x) = ψ (t, x)
+    simp only [ψ, RiemannianIsometry.prodCongr_apply, AffineIsometryEquiv.coe_toRiemannianIsometry,
+      AffineIsometryEquiv.coe_vaddConst, vadd_eq_add, ← RiemannianIsometry.toDiffeomorph_zpow,
+      RiemannianIsometry.coe_toDiffeomorph]
+  have h := (prodMetric_inner Φ (ψ z) _ _).trans
+    ((ψ.inner_mfderiv z v w).trans (prodMetric_inner Φ z v w).symm)
+  rw [← hψ] at h
+  exact h
 
-/-- **The metric `dt² + g` on the mapping torus of an isometry `Φ` of `(M, g)`**, descended from the
-product metric on `ℝ × M` along the quotient map `(t, x) ↦ [t, x]`: the deck transformations
-`(t, x) ↦ (t + k, Φ^(-k) x)` are isometries of `dt² + g`. -/
+/-- **The metric `dt² + g` on the mapping torus of an isometry `Φ` of `(M, g)`**, the quotient of
+the product metric on `ℝ × M` by the deck transformations `(t, x) ↦ (t + k, Φ^(-k) x)`, which are
+isometries of `dt² + g`. -/
 def productMetric : ContMDiffRiemannianMetric (𝓘(ℝ).prod I) ∞ (ℝ × E)
     (fun z : SmoothMappingTorus Φ.toDiffeomorph ↦ TangentSpace (𝓘(ℝ).prod I) z) :=
-  prodMetric.descend (isLocalDiffeomorph_uncurry_mk (n := ∞) Φ.toDiffeomorph)
-    (uncurry_mk_surjective _) (prodMetric_inner_eq_of_mk_eq Φ)
+  (prodMetric Φ).quotient (prodMetric_inner_mfderiv_smul Φ)
 
 /-- The metric `dt² + g` pairs the images of two tangent vectors of `ℝ × M` under the quotient map
 `ℝ × M → Y` as the product metric does: `(s, v)` and `(s', v')` at `(t, x)` pair to
@@ -173,7 +151,8 @@ theorem productMetric_inner_mfderiv_uncurry_mk (t : ℝ) (x : M)
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) (t, x) v)
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) (t, x) w) =
       inner ℝ v w :=
-  (prodMetric.descend_inner_mfderiv _ _ _ (t, x) v w).trans (prodMetric_inner _ v w)
+  -- By definition, `mk Φ.toDiffeomorph t x` is the orbit of `(t, x)`.
+  ((prodMetric Φ).quotient_inner_mfderiv _ (t, x) v w).trans (prodMetric_inner Φ _ v w)
 
 /-- **The quotient map is a local Riemannian isometry** from the product metric `dt² + g` on
 `ℝ × M` to the metric `productMetric Φ` on the mapping torus. -/
@@ -243,8 +222,8 @@ theorem mfderiv_uncurry_mk_mgradient
   have hv : prodVectorField (I := 𝓘(ℝ)) (J := I) 0 (mgradient I h) (t, x) =
       (tangentSpaceProdEquiv (t, x)).symm (0, mgradient I h x) := by
     apply (tangentSpaceProdEquiv (t, x)).injective
-    rw [tangentSpaceProdEquiv_prodVectorField, ContinuousLinearEquiv.apply_symm_apply]
-    rfl
+    rw [tangentSpaceProdEquiv_prodVectorField, ContinuousLinearEquiv.apply_symm_apply,
+      Pi.zero_apply]
   rw [hv] at hgrad
   exact hgrad
 
