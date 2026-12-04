@@ -53,8 +53,9 @@ fixes `x`, the orbit tree is the single vertex `x`, without darts.
 * `TauCeti.GTree.IsMinimal.finite_quotient_V`, `TauCeti.GTree.IsMinimal.finite_quotient_E`: the
   quotient graph of a minimal action of a finitely generated group is finite.
 * `TauCeti.GTree.orbitTree`: the action of a subgroup on the convex hull of an orbit.
-* `TauCeti.GTree.stabilizer_orbitTree_vertex`, `TauCeti.GTree.stabilizer_orbitTree_dart`: its
-  stabilizers are the preimages of the stabilizers in `G`.
+* `TauCeti.GTree.stabilizer_orbitTree_vertex`, `TauCeti.GTree.stabilizer_orbitTree_dart`,
+  `TauCeti.GTree.dist_orbitTree`: its stabilizers are the preimages of the stabilizers in `G`,
+  and its distances are those of the tree.
 * `TauCeti.GTree.finite_quotient_V_orbitTree`, `TauCeti.GTree.finite_quotient_E_orbitTree`: for
   a finitely generated subgroup its quotient graph is finite.
 * `TauCeti.GTree.subsingleton_orbitTree_V`, `TauCeti.GTree.isEmpty_orbitTree_E`: the orbit tree
@@ -379,6 +380,11 @@ stabilizer in `G`. -/
 @[simp] theorem stabilizer_orbitTree_dart (e : (T.orbitTree H x).E) :
     stabilizer H e = (stabilizer G (Subtype.val e : T.E)).comap H.subtype :=
   stabilizer_restrict_dart _ _ _ e
+
+/-- The distance in the convex hull of an `H`-orbit is the distance in the tree. -/
+@[simp] theorem dist_orbitTree (a b : (T.orbitTree H x).V) :
+    (T.orbitTree H x).dist a b = T.dist (Subtype.val a) (Subtype.val b) :=
+  dist_restrict _ _ _ a b
 
 variable (H) in
 /-- The quotient of the convex hull of an orbit of a finitely generated subgroup has finitely

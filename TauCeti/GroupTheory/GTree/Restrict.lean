@@ -27,8 +27,9 @@ tree.
 For a subgroup `H` and a nonempty convex `H`-invariant set `C` of vertices, `GTree.restrict` is
 the action of `H` on the subtree spanned by `C`: an element of `H` moves a vertex or a dart of the
 subtree as it does in `T`, so the stabilizer in `H` of a vertex or a dart is its stabilizer in `G`
-intersected with `H`. By the structure theorem for groups acting on trees, the quotient graph of
-this action carries the splitting of `H` induced by `C`.
+intersected with `H`, and distances in the subtree are those of `T`. By the structure theorem for
+groups acting on trees, the quotient graph of this action carries the splitting of `H` induced by
+`C`.
 
 ## Main declarations
 
@@ -41,6 +42,7 @@ this action carries the splitting of `H` induced by `C`.
 * `TauCeti.GTree.stabilizer_restrict_vertex`, `TauCeti.GTree.map_stabilizer_restrict_vertex`
   (and the `_dart` versions): its stabilizers are the intersections of the subgroup with the
   stabilizers in `G`.
+* `TauCeti.GTree.dist_restrict`: its distances are those of the tree.
 
 ## References
 
@@ -312,6 +314,11 @@ stabilizer in `G`. -/
 theorem map_stabilizer_restrict_dart (e : (T.restrict H C hC hne hinv).E) :
     (stabilizer H e).map H.subtype = H ⊓ stabilizer G (Subtype.val e : T.E) := by
   rw [stabilizer_restrict_dart, Subgroup.map_comap_eq, Subgroup.range_subtype]
+
+/-- The distance in an invariant subtree on which a subgroup acts is the distance in the tree. -/
+@[simp] theorem dist_restrict (a b : (T.restrict H C hC hne hinv).V) :
+    (T.restrict H C hC hne hinv).dist a b = T.dist (Subtype.val a) (Subtype.val b) :=
+  (T.comap H.subtype).dist_subtree hC hne _ a b
 
 end GTree
 
