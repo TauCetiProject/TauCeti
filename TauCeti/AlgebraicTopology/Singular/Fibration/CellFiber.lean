@@ -427,9 +427,9 @@ lemma cellULiftMap_mem_skeletonLT {n : ℕ} (j : cell C n)
 
 variable (C) in
 /-- The characteristic map of the `n`-cell `j` on the lifted closed ball, as a map of pairs
-`(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`. The ball is written as the preimage of its boundary sphere under the
-identity, the form of the base of a fibration over the ball in
-`TauCeti.TopCat.serreDiskFiberClassMap`; it is `TauCeti.uliftSupBallPair n`. -/
+`(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`. The boundary sphere is written as its preimage under the identity of
+the ball, the form of the base pair in `TauCeti.TopCat.serreDiskFiberClassMap`; the source pair is
+`TauCeti.uliftSupBallPair n`. -/
 -- The body is exposed so that its ambient map, read in `B`, is `TauCeti.TopCat.cellULiftMap`:
 -- local systems pulled back along the two agree definitionally.
 @[expose] def cellULiftPairMap (n : ℕ) (j : cell C n) :

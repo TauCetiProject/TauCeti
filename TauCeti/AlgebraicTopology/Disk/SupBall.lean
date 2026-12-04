@@ -144,8 +144,8 @@ lemma diskBoundaryPairIsoSupBall_inv_fst_apply (z : (supBallPair.{u} n).fst) :
 variable (n)
 
 /-- The closed unit ball of the sup norm on the lifted space `ULift (Fin n → ℝ)`, relative to its
-unit sphere. The ball is written as the preimage of the sphere under the identity, the form of the
-base of a fibration over a ball in `TauCeti.TopCat.serreDiskFiberClassMap`. -/
+unit sphere. The boundary sphere is written as its own preimage under the identity of the ball, the
+form of the base pair in `TauCeti.TopCat.serreDiskFiberClassMap`. -/
 abbrev uliftSupBallPair : TopPair.{u} :=
   TopPair.ofSubset ((𝟙 (TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) ⁻¹'
     {x | (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1})
@@ -170,5 +170,15 @@ lemma uliftSupBallPairIsoSupBall_hom_fst_apply_down (x : (uliftSupBallPair.{u} n
   -- The ambient map of `TopPair.ofSubsetMap` is the given homeomorphism, read through the lift.
   exact (congrArg (fun z : ULift.{u} (closedBall (0 : Fin n → ℝ) 1) ↦ (z.down : Fin n → ℝ))
     (TopPair.ofSubsetMap_fst_apply _ _ x)).trans (Homeomorph.coe_uliftClosedBall_apply 0 1 x)
+
+/-- On ambient spaces, the inverse of `TauCeti.uliftSupBallPairIsoSupBall` keeps the point of
+`Fin n → ℝ`. -/
+lemma uliftSupBallPairIsoSupBall_inv_fst_apply_down (z : (supBallPair.{u} n).fst) :
+    ((TopPair.Hom.fst (uliftSupBallPairIsoSupBall n).inv z).val.down : Fin n → ℝ) = z.down := by
+  have h := congrArg (fun f : supBallPair.{u} n ⟶ supBallPair.{u} n ↦
+      ((TopPair.Hom.fst f z).down : Fin n → ℝ)) (uliftSupBallPairIsoSupBall.{u} n).inv_hom_id
+  simpa only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    uliftSupBallPairIsoSupBall_hom_fst_apply_down, TopPair.Hom.fst_id, ConcreteCategory.id_apply]
+    using h
 
 end TauCeti

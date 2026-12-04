@@ -244,26 +244,56 @@ private lemma isIso_cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
   exact @IsIso.comp_isIso _ _ _ _ _ _ _ this
     (@IsIso.comp_isIso _ _ _ _ _ _ _ (Iso.isIso_hom _) (Functor.map_isIso _ _))
 
-/-- The map induced by the characteristic map of `j` on the lifted closed ball is an isomorphism
-followed by the map induced by the characteristic map of `j` on the Euclidean disk. -/
-private lemma exists_isIso_twistedHomologyMap_cellBallPairMap_eq (n : ℕ) (j : cell C n) :
-    ∃ g : (uliftSupBallPair.{u} n).twistedHomology
-          ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellULiftPairMap C n j)).hom).obj
-            (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n ⟶
-        (diskBoundaryPair.{u} n).twistedHomology
-          ((LocalCoefficientSystem.pullback
-            (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-            (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n,
-      IsIso g ∧ TopPair.twistedHomologyMap (cellULiftPairMap C n j)
-          (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n =
-        g ≫ TopPair.twistedHomologyMap (characteristicCellPairMap C j)
-          (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n := by
-  have h := (TopPair.twistedHomologyMap_congr
-    (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) (cellULiftPairMap_fst n j)
-    n).trans
+/-- The comparison of the relative homology of the lifted closed ball and of the Euclidean disk,
+both with coefficients pulled back along the characteristic map of `j`: the map induced by the
+isomorphism of pairs `TauCeti.uliftSupBallPairIsoSupBall` followed by the inverse of
+`TauCeti.diskBoundaryPairIsoSupBall`, after identifying the pulled-back coefficients by
+`cellULiftPairMap_fst`. -/
+private def cellBallDiskComparison (n : ℕ) (j : cell C n) :
+    (uliftSupBallPair.{u} n).twistedHomology
+        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellULiftPairMap C n j)).hom).obj
+          (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n ⟶
+      (diskBoundaryPair.{u} n).twistedHomology
+        ((LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
+          (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n :=
+  (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap
+      (eqToHom (congrArg (fun g : (uliftSupBallPair.{u} n).fst ⟶ (skeletonPair C n).fst ↦
+        (LocalCoefficientSystem.pullback g.hom).obj
+          (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)))
+        (cellULiftPairMap_fst n j))) n ≫
+    (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap
+      (TopPair.fstPullbackCompIso
+        ((uliftSupBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv)
+        (characteristicCellPairMap C j)
+        (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))).hom n ≫
+    TopPair.twistedHomologyMap
+      ((uliftSupBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv)
+      ((LocalCoefficientSystem.pullback
+        (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
+        (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1))) n
+
+/-- The comparison `TauCeti.TopCat.cellBallDiskComparison` is an isomorphism: it is built from
+coefficient isomorphisms and the map induced by an isomorphism of pairs. -/
+private instance isIso_cellBallDiskComparison (n : ℕ) (j : cell C n) :
+    IsIso (cellBallDiskComparison hp R n j) := by
+  rw [cellBallDiskComparison]
+  infer_instance
+
+/-- The map induced by the characteristic map of `j` on the lifted closed ball is the comparison
+`TauCeti.TopCat.cellBallDiskComparison` followed by the map induced by the characteristic map of `j`
+on the Euclidean disk. -/
+private lemma twistedHomologyMap_cellULiftPairMap (n : ℕ) (j : cell C n) :
+    TopPair.twistedHomologyMap (cellULiftPairMap C n j)
+        (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n =
+      cellBallDiskComparison hp R n j ≫ TopPair.twistedHomologyMap (characteristicCellPairMap C j)
+        (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n := by
+  rw [cellBallDiskComparison]
+  simp only [Category.assoc]
+  -- The skeletal system lives on `skeletonObj C (n + 1)`, the ambient space of the skeletal pair
+  -- only up to unfolding, so the rewriting lemmas are applied in term mode.
+  exact (TopPair.twistedHomologyMap_congr _ (cellULiftPairMap_fst n j) n).trans
     (congrArg (_ ≫ ·) (TopPair.twistedHomologyMap_comp _ (characteristicCellPairMap C j) _ n))
-  exact ⟨_, inferInstance, h.trans ((congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans
-    (Category.assoc _ _ _).symm)⟩
 
 end Cell
 
@@ -282,25 +312,26 @@ theorem isIso_serreFiberClassMap (n : ℕ) : IsIso (serreFiberClassMap p hp R C 
     have h := isIso_serreDiskFiberClassMap
       (hp := mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) (ModuleCat.of R R)
     rwa [finrank_ulift, Module.finrank_fin_fun] at h
-  choose g hg hgeq using exists_isIso_twistedHomologyMap_cellBallPairMap_eq (C := C) hp R n
   -- On the summand of a cell, the fibre-class map is an isomorphism `e j` followed by the leg of
   -- the cellular chain group along the characteristic map of the cell.
   let e (j : cell C n) := serreDiskFiberClassMap
       (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) (ModuleCat.of R R) n ≫
-    (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫ g j
+    (uliftSupBallPair.{u} n).twistedHomologyCoefficientMap (cellBallFiberSystemMap hp R n j) n ≫
+      cellBallDiskComparison hp R n j
   have he_iso (j : cell C n) : IsIso (e j) := by
     have := isIso_cellBallFiberSystemMap hp R n j
     -- The intermediate objects agree only up to unfolding the pullbacks, so the composite instance
     -- is supplied.
     exact @IsIso.comp_isIso _ _ _ _ _ _ _ (hdisk j)
       (@IsIso.comp_isIso _ _ _ _ _ _ _ (@TopPair.isIso_twistedHomologyCoefficientMap _ _
-        (uliftSupBallPair.{u} n) _ _ (cellBallFiberSystemMap hp R n j) this n) (hg j))
+        (uliftSupBallPair.{u} n) _ _ (cellBallFiberSystemMap hp R n j) this n) inferInstance)
   have he (j : cell C n) :
       (cellDiskPullbackPair p C n j).singularHomologyMap (cellDiskPullbackPairMap p C n j)
           (ModuleCat.of R R) n ≫ serreFiberClassMap p hp R C n =
         e j ≫ TopPair.twistedHomologyMap (characteristicCellPairMap C j)
           (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) n := by
-    rw [singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMap, hgeq j]
+    rw [singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMap,
+      twistedHomologyMap_cellULiftPairMap]
     simp only [e, Category.assoc]
   let φ := (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n n).coconePointsIsoOfNatIso
     (isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C (serreFiberLocalSystemOn C R hp 0)
