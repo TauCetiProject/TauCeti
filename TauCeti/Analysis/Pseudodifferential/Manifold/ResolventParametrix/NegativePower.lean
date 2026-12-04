@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix
-public import TauCeti.Analysis.Normed.Operator.Compact.Ehrling.Continuity
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
 
 /-!
@@ -20,18 +20,9 @@ Let `D` be a real differential operator of order at most `2` on a compact manifo
 `G(z) u = ∑ᵢ (θᵢ · Op(Qᵢ(z)) (φᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ` of local parametrices in charts `eᵢ`, with
 `(P - z) G(z) = 1 + V(z)` on smooth functions and remainders `V(z)` gaining `N` orders, uniformly
 in the spectral parameter `z` down to `z = 0`. This file extends these operators to the Sobolev
-spaces of `M` and uses them to describe the negative powers `A^{-σ}`, `0 < σ < 1`, of the
-realization `A` of `P` in `L²(M, μ)` by Balakrishnan's integral.
-
-**Chart quantizations on the Sobolev scale.** For symbols `Tᵢ` of order `m` with compact spatial
-support and cutoffs `ψᵢ`, `θᵢ` in the charts `eᵢ` of a chart partition, the operator
-`u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ` extends to a continuous linear map
-`H^r(M) → H^{r - m}(M)` for every real `r` (`TauCeti.chartSobolevQuantization`), built from the
-readings in and pullbacks from the charts. Its norm is controlled by those of the operators
-`Op(Tᵢ) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)`, so it is bounded uniformly for symbols with uniformly bounded
-seminorms (`TauCeti.exists_forall_norm_chartSobolevQuantization_le`), and it depends continuously
-on parameter-dependent symbols, viewed as symbols of any larger order
-(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`).
+spaces of `M`, as chart quantizations on the Sobolev scale (`TauCeti.chartSobolevQuantization`),
+and uses them to describe the negative powers `A^{-σ}`, `0 < σ < 1`, of the realization `A` of `P`
+in `L²(M, μ)` by Balakrishnan's integral.
 
 **The parametrix on the Sobolev scale.** Seeley's parametrix `G(z) : H^r(M) → H^{r + 2}(M)` and
 its remainder `V(z) : H^r(M) → H^{r + N}(M)` satisfy `(P - z) G(z) = 1 + V(z)` for every real `r`,
@@ -48,24 +39,15 @@ with `G(-t)` read in `L²(M, μ)` and `S : L²(M, μ) → H^{2 s}(M)` bounded
 (`TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`). This is
 the abstract statement
 `TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub` applied to
-these approximate resolvents. It needs the remainders `V(-t)` to be measurable in `t`
-as operators into `H^{2 s}(M)`. They are continuous in `t` as operators into `H^{-1}(M)`, by the
-parametrix identity and the continuity of `G`, and bounded into `H^N(M)`. Since the inclusion
-`H^N(M) ⊆ H^{2 s}(M)` is compact, Ehrling's inequality makes them continuous into `H^{2 s}(M)`
-(`IsCompactOperator.continuousOn_comp_of_continuousOn_comp`).
-
-## Main definitions
-
-* `TauCeti.chartSobolevQuantization`: the chart quantization `H^r(M) → H^{r - m}(M)` of symbols
-  localized in the charts of a chart partition.
+these approximate resolvents, through its form for right parametrices on the Sobolev scale
+(`TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`). The remainders
+`V(-t)` are continuous in `t` as operators into `H^{-1}(M)`, by the parametrix identity and the
+continuity of `G`, and bounded into `H^N(M)`. Since the inclusion `H^N(M) ⊆ H^{2 s}(M)` is compact,
+Ehrling's inequality makes them continuous into `H^{2 s}(M)`
+(`TauCeti.continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add`).
 
 ## Main results
 
-* `TauCeti.chartSobolevQuantization_toChartSobolevSpace`: on smooth functions it is
-  `u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`.
-* `TauCeti.exists_forall_norm_chartSobolevQuantization_le`,
-  `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`: uniform
-  bounds and continuity in the symbols.
 * `TauCeti.exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add`: Seeley's
   resolvent parametrix on the Sobolev scale of a compact manifold.
 * `TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`: the
@@ -93,143 +75,6 @@ namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M]
-
-/-! ### Chart quantizations on the Sobolev spaces of a compact manifold -/
-
-section ChartSobolevQuantization
-
-variable {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (φ θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m : ℝ}
-
-/-- The **chart quantization on the Sobolev scale** of symbols `Tᵢ` of order `m` with compact
-spatial support, localized in the charts `eᵢ` of a chart partition `φ`: the continuous linear map
-`H^r(M) → H^{r - m}(M)` that reads in each chart `eᵢ` through the cutoff `ψᵢ`
-(`TauCeti.chartSobolevReading`), applies `Op(Tᵢ) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)`
-(`TauCeti.Symbol.quantizeSobolev`), pulls back through the cutoff `θᵢ`
-(`TauCeti.chartSobolevPullback`) and adds up. On smooth functions it is
-`u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`
-(`TauCeti.chartSobolevQuantization_toChartSobolevSpace`). -/
-def chartSobolevQuantization (T : ι → Symbol n ℂ ℂ m)
-    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ) :
-    chartSobolevSpace he φ r →L[ℂ] chartSobolevSpace he φ (r - m) :=
-  ∑ i, chartSobolevPullback he φ (he i) (θ i) (r - m) ∘L (T i).quantizeSobolev (hT i) r ∘L
-    chartSobolevReading he φ (he i) (ψ i) r
-
-variable {φ} in
-/-- On smooth functions, the chart quantization on the Sobolev scale is
-`u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`. -/
-@[simp]
-theorem chartSobolevQuantization_toChartSobolevSpace
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) (T : ι → Symbol n ℂ ℂ m)
-    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    chartSobolevQuantization he φ θ ψ T hT r (toChartSobolevSpace he φ r u) =
-      toChartSobolevSpace he φ (r - m) (∑ i, (e i).complexCutoffPullback (he i) (θ i)
-        (ContMDiffMap.ofContDiff (quantizeSchwartzValue (T i).coefficient
-          ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u))
-          (Symbol.contDiff_quantizeSchwartzValue _ _))) := by
-  simp only [chartSobolevQuantization, sum_apply,
-    ContinuousLinearMap.comp_apply, chartSobolevReading_toChartSobolevSpace he φ (he _) _ hφ,
-    Symbol.HasCompactSpatialSupport.quantizeSobolev_toBesselPotentialSpaceCLM,
-    chartSobolevPullback_toBesselPotentialSpaceCLM, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rfl
-
-/-- The operator norm of the chart quantization on the Sobolev scale is at most the sum over the
-charts of the norms of the readings, of the operators `Op(Tᵢ)` and of the pullbacks. -/
-theorem norm_chartSobolevQuantization_le (T : ι → Symbol n ℂ ℂ m)
-    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ) :
-    ‖chartSobolevQuantization he φ θ ψ T hT r‖ ≤
-      ∑ i, ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ * ‖(T i).quantizeSobolev (hT i) r‖ *
-        ‖chartSobolevReading he φ (he i) (ψ i) r‖ := by
-  refine (norm_sum_le (E := chartSobolevSpace he φ r →L[ℂ] chartSobolevSpace he φ (r - m))
-    univ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  calc _ ≤ ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ *
-        ‖(T i).quantizeSobolev (hT i) r ∘L chartSobolevReading he φ (he i) (ψ i) r‖ :=
-        ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ * (‖(T i).quantizeSobolev (hT i) r‖ *
-        ‖chartSobolevReading he φ (he i) (ψ i) r‖) :=
-        mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
-          (ContinuousLinearMap.opNorm_nonneg _)
-    _ = _ := (mul_assoc _ _ _).symm
-
-/-- **Continuity in the symbols.** If the operators `Op(Tᵢ(a)) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)` depend
-continuously on a parameter `a ∈ s` in operator norm, so does the chart quantization on the
-Sobolev scale. -/
-theorem continuousOn_chartSobolevQuantization {α : Type*} [TopologicalSpace α]
-    {T : α → ι → Symbol n ℂ ℂ m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport) {r : ℝ}
-    {s : Set α} (hcont : ∀ i, ContinuousOn (fun a ↦ (T a i).quantizeSobolev (hT a i) r) s) :
-    ContinuousOn (fun a ↦ chartSobolevQuantization he φ θ ψ (T a) (hT a) r) s := by
-  simp only [chartSobolevQuantization]
-  exact continuousOn_finsetSum _ fun i _ ↦
-    continuousOn_const.clm_comp ((hcont i).clm_comp continuousOn_const)
-
-variable {φ} in
-/-- **Raising the order of the symbols.** Viewing the symbols `Tᵢ` of order `m` as symbols of a
-larger order `m'` gives the chart quantization `H^r(M) → H^{r - m'}(M)`, which is the one of order
-`m` followed by the inclusion `H^{r - m}(M) ⊆ H^{r - m'}(M)`. -/
-theorem chartSobolevInclusion_comp_chartSobolevQuantization
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m' : ℝ} (h : m ≤ m')
-    (T : ι → Symbol n ℂ ℂ m) (hT : ∀ i, (T i).HasCompactSpatialSupport)
-    (hT' : ∀ i, (Symbol.inclusion h (T i)).HasCompactSpatialSupport) (r : ℝ) :
-    chartSobolevInclusion he φ (sub_le_sub_left h r) ∘L chartSobolevQuantization he φ θ ψ T hT r =
-      chartSobolevQuantization he φ θ ψ (fun i ↦ Symbol.inclusion h (T i)) hT' r := by
-  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ,
-    chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ]
-  simp [Symbol.coefficient_inclusion]
-
-/-- **Uniform bounds.** If symbols `Tᵢ(a)` all vanish at the positions outside a compact set `Kᵢ`
-and each of their seminorms on `Kᵢ` is bounded uniformly in `a ∈ s`, then their chart quantizations
-on the Sobolev scale are bounded uniformly in `a ∈ s`. -/
-theorem exists_forall_norm_chartSobolevQuantization_le {α : Type*}
-    {T : α → ι → Symbol n ℂ ℂ m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport) {s : Set α}
-    (K : ι → Compacts (CoordinateSpace n))
-    (hTK : ∀ a ∈ s, ∀ i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0)
-    (hTb : ∀ i β, BddAbove ((fun a ↦ Symbol.seminorm (K i) β [] (T a i)) '' s)) (r : ℝ) :
-    ∃ C, ∀ a ∈ s, ‖chartSobolevQuantization he φ θ ψ (T a) (hT a) r‖ ≤ C := by
-  have hop (i : ι) : ∃ C, ∀ a ∈ s, ‖(T a i).quantizeSobolev (hT a i) r‖ ≤ C := by
-    obtain ⟨t, C, hC, hop⟩ :=
-      Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := ℂ) (W := ℂ) (m := m) (K i) r
-    choose M hM using hTb i
-    exact ⟨C * ∑ β ∈ t, M β, fun a ha ↦ (hop _ _ (hTK a ha i)).trans
-      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun β _ ↦ hM β ⟨a, ha, rfl⟩) hC)⟩
-  choose C hC using hop
-  refine ⟨∑ i, ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ * C i *
-    ‖chartSobolevReading he φ (he i) (ψ i) r‖, fun a ha ↦
-      (norm_chartSobolevQuantization_le he φ θ ψ _ _ r).trans (Finset.sum_le_sum fun i _ ↦ ?_)⟩
-  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hC i a ha)
-    (ContinuousLinearMap.opNorm_nonneg _)) (ContinuousLinearMap.opNorm_nonneg _)
-
-/-- **Continuity in the spectral parameter.** Let `Bᵢ` be parameter-dependent symbols of order `m`
-on the spectral parameters `Λ`, vanishing at the positions outside a compact set `Kᵢ`. For
-`m < m'`, the chart quantizations `H^r(M) → H^{r - m}(M)` on the Sobolev scale of their symbols
-`Bᵢ(z)`, followed by the inclusion `H^{r - m}(M) ⊆ H^{r - m'}(M)`, depend continuously on `z ∈ Λ`
-in operator norm. -/
-theorem continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {Λ : Opens ℂ}
-    (B : ι → ParameterSymbol n Λ ℂ ℂ m) {m' : ℝ} (h : m < m')
-    (hB : ∀ z i, ((B i).toSymbol z).HasCompactSpatialSupport) (K : ι → Compacts (CoordinateSpace n))
-    (hBK : ∀ i z, ∀ x ∉ K i, ∀ ξ, ((B i).toSymbol z).coefficient (x, ξ) = 0) (r : ℝ) :
-    ContinuousOn (fun z ↦ chartSobolevInclusion he φ (sub_le_sub_left h.le r) ∘L
-      chartSobolevQuantization he φ θ ψ (fun i ↦ (B i).toSymbol z) (hB z) r) Λ := by
-  have hBK' (i : ι) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) :
-      (Symbol.inclusion h.le ((B i).toSymbol z)).coefficient (x, ξ) = 0 := by
-    rw [Symbol.coefficient_inclusion]
-    exact hBK i z x hx ξ
-  have hB' (z : ℂ) (i : ι) : (Symbol.inclusion h.le ((B i).toSymbol z)).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (K i).isCompact, hBK' i z⟩
-  -- Viewed as symbols of order `m'`, the `Bᵢ(z)` depend continuously on `z ∈ Λ`.
-  refine ContinuousOn.congr (continuousOn_chartSobolevQuantization he φ θ ψ hB' fun i ↦ ?_)
-    fun z _ ↦ chartSobolevInclusion_comp_chartSobolevQuantization he θ ψ hφ h.le _ (hB z) (hB' z) r
-  rw [continuousOn_iff_continuous_domRestrict]
-  exact Symbol.continuous_quantizeSobolev
-    (a := fun z : Λ ↦ Symbol.inclusion h.le ((B i).toSymbol z))
-    (continuousOn_iff_continuous_domRestrict.1 ((B i).continuousOn_inclusion_toSymbol h))
-    (fun z ↦ hBK' i z) r
-
-end ChartSobolevQuantization
 
 /-! ### Seeley's resolvent parametrix on the Sobolev scale -/
 
@@ -390,145 +235,6 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [Measu
   {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
 
-variable {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
-
-include hμ in
-/-- A right parametrix `G` of `P - z` on the Sobolev scale, with remainder `V`, gives a right
-parametrix of the realization of `P` minus `z` in `L²(M, μ)`. -/
-private theorem exists_mem_domain_chartSobolevRealization_sub_smul_eq_add (hm : 0 ≤ m)
-    (hP : P ∈ classicalPseudodifferentialOperators m) {s' r' : ℝ} (hms' : m ≤ s') (hr' : 0 ≤ r')
-    {z : ℂ} {G : chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ s'}
-    {V : chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ r'}
-    (hGV : chartSobolevExtension he φ he φ P s' 0 ∘L G -
-        z • (chartSobolevInclusion he φ (hm.trans hms') ∘L G) =
-      1 + chartSobolevInclusion he φ hr' ∘L V) (f : Lp ℂ 2 μ) :
-    ∃ hf : chartSobolevToLp μ he φ hμ hφ (hm.trans hms')
-        (G ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm f)) ∈
-          (chartSobolevRealization hμ he φ hφ P hm).domain,
-      chartSobolevRealization hμ he φ hφ P hm ⟨_, hf⟩ - z • chartSobolevToLp μ he φ hμ hφ
-          (hm.trans hms') (G ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm f)) =
-        f + chartSobolevToLp μ he φ hμ hφ hr'
-          (V ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm f)) := by
-  set e₀ := chartSobolevSpaceZeroEquivLp μ he φ hμ hφ
-  set x := e₀.symm f
-  have hy : chartSobolevToLp μ he φ hμ hφ hm (chartSobolevInclusion he φ hms' (G x)) =
-      chartSobolevToLp μ he φ hμ hφ (hm.trans hms') (G x) :=
-    chartSobolevToLp_chartSobolevInclusion he φ hμ hφ hm hms' _
-  refine ⟨hy ▸ chartSobolevToLp_mem_domain_chartSobolevRealization hμ he φ hφ P hm _, ?_⟩
-  rw [chartSobolevRealization_apply hμ he φ hφ P hm hy]
-  have hext := congrArg (fun L ↦ L (G x))
-    (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem
-      (c' := e) (hc' := he) (φ := φ) (s := m) (t := 0) (s' := s') (t' := 0) hP hφ hms' le_rfl
-      (by simp) (by linarith))
-  have hx := congrArg (fun L ↦ L x) hGV
-  simp only [sub_apply, ContinuousLinearMap.comp_apply, smul_apply, add_apply,
-    one_apply_eq_self, chartSobolevInclusion_self] at hx hext
-  rw [hext, eq_add_of_sub_eq hx]
-  simp only [chartSobolevToLp_apply, map_add, map_smul, x]
-  rw [show chartSobolevSpaceZeroEquivLp μ he φ hμ hφ = e₀ from rfl, e₀.apply_symm_apply]
-  abel
-
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-include hφ in
-/-- **Continuity of the remainders.** Let `G z` be right parametrices of `P - z` on the Sobolev
-scale, with remainders `V z` gaining `r'` orders, bounded uniformly in `z ∈ Λ`. If the `G z`,
-followed by an inclusion into `H^ρ(M)`, depend continuously on `z ∈ Λ`, then the remainders depend
-continuously on `z ∈ Λ` as operators into `H^{σ'}(M)` for every `σ' < r'` with `ρ - m ≤ σ'`. -/
-private theorem continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add (hm : 0 ≤ m)
-    (hP : P ∈ classicalPseudodifferentialOperators m) {s' r' ρ σ' : ℝ} (hms' : m ≤ s')
-    (hr' : 0 ≤ r') (hρs' : ρ ≤ s') (hρm : ρ ≤ m) (hσ' : ρ - m ≤ σ') (hσr' : σ' < r')
-    {Λ : Set ℂ} {G : ℂ → chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ s'}
-    {V : ℂ → chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ r'}
-    (hGV : ∀ z ∈ Λ, chartSobolevExtension he φ he φ P s' 0 ∘L G z -
-        z • (chartSobolevInclusion he φ (hm.trans hms') ∘L G z) =
-      1 + chartSobolevInclusion he φ hr' ∘L V z) {C : ℝ} (hV : ∀ z ∈ Λ, ‖V z‖ ≤ C)
-    (hG : ContinuousOn (fun z ↦ chartSobolevInclusion he φ hρs' ∘L G z) Λ) :
-    ContinuousOn (fun z ↦ chartSobolevInclusion he φ hσr'.le ∘L V z) Λ := by
-  -- Followed further by the inclusion into `H^{ρ - m}(M)`, the remainders are expressed through
-  -- the parametrices by the identity; Ehrling's inequality does the rest.
-  refine (isCompactOperator_chartSobolevInclusion he φ hσr').continuousOn_comp_of_continuousOn_comp
-    (chartSobolevInclusion_injective he φ hσ') hV ?_
-  have hm0 : ρ - m ≤ 0 := by linarith
-  refine ContinuousOn.congr ((((continuousOn_const (c := chartSobolevExtension he φ he φ P ρ
-    (ρ - m))).clm_comp hG).sub (continuousOn_id.smul ((continuousOn_const
-      (c := chartSobolevInclusion he φ (by linarith : ρ - m ≤ ρ))).clm_comp hG))).sub
-        (continuousOn_const (c := chartSobolevInclusion he φ hm0))) fun z hz ↦ ?_
-  refine ContinuousLinearMap.ext fun x ↦ ?_
-  have hx := congrArg (fun L ↦ chartSobolevInclusion he φ hm0 (L x)) (hGV z hz)
-  have hext := congrArg (fun L ↦ L (G z x))
-    (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem
-      (c' := e) (hc' := he) (φ := φ) (s := ρ) (t := ρ - m) (s' := s') (t' := 0) hP hφ hρs' hm0
-      le_rfl (by linarith))
-  simp only [sub_apply, ContinuousLinearMap.comp_apply, smul_apply, add_apply,
-    one_apply_eq_self, map_sub, map_smul, map_add,
-    chartSobolevInclusion_chartSobolevInclusion_apply, Pi.sub_apply, Pi.smul_apply',
-    id] at hx hext ⊢
-  rw [hext, sub_eq_iff_eq_add.1 hx]
-  abel
-
-include hμ in
-/-- **Negative powers from parametrices on the Sobolev scale.** Let `G z : H⁰(M) → H^{s'}(M)` be
-right parametrices of `P - z` with remainders `V z : H⁰(M) → H^{r'}(M)`, for `z` in a set `Λ`
-containing the negative real axis, the remainders bounded uniformly and the parametrices continuous
-in `z` as operators into some `H^ρ(M)`, `ρ ≤ m`. Then for `0 < σ < 1` and `s m < r'`, the negative
-power `A^{-σ}` of the realization `A` of `P` is Balakrishnan's integral of the parametrices
-`G(-t)`, read in `L²(M, μ)`, up to an operator `L²(M, μ) → H^{s m}(M)`. -/
-private theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add (hm : 0 ≤ m)
-    (hPe : IsClassicalElliptic m P) (hP : P ∈ classicalPseudodifferentialOperators m)
-    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm))
-    (h : (chartSobolevRealization hμ he φ hφ P hm).HasCompactResolvent)
-    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm).domain,
-      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm u) (u : Lp ℂ 2 μ)))
-    (hker : (chartSobolevRealization hμ he φ hφ P hm).ker = ⊥) (s : ℝ≥0) {σ : ℝ≥0}
-    (hσ : 0 < σ) (hσ1 : σ < 1) {s' r' ρ : ℝ} (hms' : m ≤ s') (hr' : 0 ≤ r') (hρs' : ρ ≤ s')
-    (hρm : ρ ≤ m) (hsr' : s * m < r') {Λ : Set ℂ} (hΛ : ∀ t : ℝ, 0 < t → -(t : ℂ) ∈ Λ)
-    {G : ℂ → chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ s'}
-    {V : ℂ → chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ r'}
-    (hGV : ∀ z ∈ Λ, chartSobolevExtension he φ he φ P s' 0 ∘L G z -
-        z • (chartSobolevInclusion he φ (hm.trans hms') ∘L G z) =
-      1 + chartSobolevInclusion he φ hr' ∘L V z) {C : ℝ} (hV : ∀ z ∈ Λ, ‖V z‖ ≤ C)
-    (hG : ContinuousOn (fun z ↦ chartSobolevInclusion he φ hρs' ∘L G z) Λ) :
-    ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m),
-      (chartSobolevRealization hμ he φ hφ P hm).negPow hA h σ =
-        (Real.sin (Real.pi * σ) / Real.pi) • (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) •
-          (chartSobolevToLp μ he φ hμ hφ (hm.trans hms') ∘L G (-t) ∘L
-            ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) -
-          chartSobolevToLp μ he φ hμ hφ (mul_nonneg s.coe_nonneg hm) ∘L S := by
-  set e₀ := chartSobolevSpaceZeroEquivLp μ he φ hμ hφ
-  have hsr : (s : ℝ) * m ≤ r' := hsr'.le
-  -- The remainders `R t`, read in `L²(M, μ)` and in `H^{s m}(M)`.
-  set R : ℝ → Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m) := fun t ↦
-    chartSobolevInclusion he φ hsr ∘L V (-t) ∘L (e₀.symm : Lp ℂ 2 μ →L[ℂ] _)
-  refine hPe.exists_negPow_chartSobolevRealization_eq_integral_sub hA h hpos hker s hσ hσ1
-    (fun t ht f ↦ ?_) (R := R) ?_ (C := ‖chartSobolevInclusion he φ hsr‖ *
-      (C * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)‖)) ?_
-  · obtain ⟨hf, hBf⟩ := exists_mem_domain_chartSobolevRealization_sub_smul_eq_add hμ he hφ hm hP
-      hms' hr' (hGV (-t) (hΛ t ht)) f
-    refine ⟨hf, ?_⟩
-    rw [neg_smul, sub_neg_eq_add] at hBf
-    convert hBf using 2
-    · rfl
-    · rfl
-    · exact chartSobolevToLp_chartSobolevInclusion he φ hμ hφ _ hsr _
-  · -- Instance search does not find that this space of operators into a closed subspace is
-    -- metrizable, so its metric uniformity is supplied by hand.
-    have : TopologicalSpace.PseudoMetrizableSpace
-        (Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m)) :=
-      ⟨⟨PseudoMetricSpace.toUniformSpace, rfl, EMetric.instIsCountablyGeneratedUniformity
-        (α := Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m))⟩⟩
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    have hV' := continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add he hφ hm hP hms' hr'
-      hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGV hV hG
-    exact ((hV'.comp (by fun_prop : Continuous fun t : ℝ ↦ -(t : ℂ)).continuousOn
-      fun t ht ↦ hΛ t ht).clm_comp continuousOn_const).congr fun t _ ↦
-        (ContinuousLinearMap.comp_assoc _ _ _).symm
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-      ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-        (hV _ (hΛ t ht)) (ContinuousLinearMap.opNorm_nonneg _)))
-      (ContinuousLinearMap.opNorm_nonneg _))
-
 open ParameterSymbol in
 /-- **Negative powers from Seeley's resolvent parametrix.** Let `D`, `P`, the charts and the
 cutoffs be as in
@@ -601,16 +307,15 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
   have hr₀ : 0 < r₀ := lt_min (by norm_num) (by positivity)
   set Λ : Opens ℂ := ⟨{z | z.re < r₀}, isOpen_lt Complex.continuous_re continuous_const⟩
   have hΛ (t : ℝ) (ht : 0 ≤ t) : -(t : ℂ) ∈ Λ := by
-    change (-(t : ℂ)).re < r₀
-    rw [Complex.neg_re, Complex.ofReal_re]
+    simp only [Λ, Opens.mem_mk, mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
     linarith
   obtain ⟨he', Q, hQ, T, hT, hQdef, hTb, hcont, hid⟩ :=
     hR (r₀ := r₀) (by linarith [min_le_left (1 / 8 : ℝ) (μ' / 4)])
       (by linarith [min_le_right (1 / 8 : ℝ) (μ' / 4)]) Λ fun z hz ↦ hz.le
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ, he', Q, hQ, hQdef, ?_⟩
   obtain ⟨C, hC⟩ := hTb 0
-  exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hμ he hφ zero_le_two hP hA h hpos
-    hker s hσ hσ1 (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2)) (by norm_num)
+  exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hP hker s hσ hσ1
+    (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2)) (by norm_num)
     (by norm_num : (0 - -1 : ℝ) ≤ 0 - (0 + -2)) (by norm_num) (by linarith)
     (fun t ht ↦ hΛ t ht.le) (G := fun z ↦ chartSobolevQuantization he φ θ φ (Q z) (hQ z) 0)
     (V := fun z ↦ chartSobolevQuantization he φ θ ψ (T z) (hT z) 0) (hid 0) hC (hcont 0)
