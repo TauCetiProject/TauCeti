@@ -60,17 +60,17 @@ local notation "𝕎" => _root_.WittVector p
 matches `g (φ c) = φ c`, `g` fixes `(p ^ f - 1)`-th roots in `R` iff `τ` fixes `Λ` in `A_inf`. -/
 theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) {R : Type*} [CommRing R] [IsDomain R]
-    (φ : 𝕎 𝔽_[A, p, f] →+* R) (g : R →+* R) (τ : A →+* A)
-    (hcomm : ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map (PreTilt.map p τ)
+    (φ : 𝕎 𝔽_[A, p, f] →+* R) (g : R →+* R) (τ : PreTilt A p →+* PreTilt A p)
+    (hcomm : ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c ↔
       g (φ c) = φ c) :
     (∀ ζ : R, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
-      ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map (PreTilt.map p τ)
+      ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c := by
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   refine ⟨fun hroots c ↦ WittVector.ext fun n ↦ ?_, fun hfix ζ hζ ↦ ?_⟩
-  · have hteich (a : 𝔽_[A, p, f]) : WittVector.map (PreTilt.map p τ)
+  · have hteich (a : 𝔽_[A, p, f]) : WittVector.map τ
         (WittVector.map 𝔽_[A, p, f].subtype (teichmuller p a)) =
         WittVector.map 𝔽_[A, p, f].subtype (teichmuller p a) := (hcomm _).mpr <| by
       rcases eq_or_ne a 0 with rfl | ha
@@ -104,7 +104,7 @@ theorem thetaConst_injective [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     (hp : ¬IsNilpotent (p : A)) : Function.Injective (thetaConst p A f) := by
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : PerfectRing 𝔽_[A, p, f] p := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact WittVector.injective_of_not_isNilpotent_natCast (thetaConst p A f) hp
+  exact (thetaConst p A f).injective_of_not_isNilpotent_natCast hp
 
 /-- Every element of `Λ = W(𝔽_{p^f})` maps under `j ∘ θ|_Λ` into the image of `ι : K →+* L`
 when `K` is algebraically closed, `L` is a domain, and `ι` and `j ∘ θ|_Λ` agree on `ℤ_p`. -/
@@ -125,18 +125,14 @@ include h
 
 /-- The unique ring homomorphism `Λ →+* K` lifting `j ∘ thetaConst p A f : Λ →+* L` across `ι`. -/
 noncomputable def thetaConstLift : 𝕎 𝔽_[A, p, f] →+* K :=
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨fun _ _ hxy ↦ ι.injective (congrArg Subtype.val hxy), ι.rangeRestrict_surjective⟩
-  e.symm.toRingHom.comp ((j.comp (thetaConst p A f)).codRestrict ι.range h)
+  (RingEquiv.ofLeftInverse (Function.leftInverse_invFun ι.injective)).symm.toRingHom.comp
+    ((j.comp (thetaConst p A f)).codRestrict ι.range h)
 
 /-- Pointwise defining property of `thetaConstLift`: `ι (thetaConstLift ι j h c) = j (θ|_Λ c)`. -/
 @[simp]
 theorem thetaConstLift_spec (c : 𝕎 𝔽_[A, p, f]) :
     ι (thetaConstLift ι j h c) = j (thetaConst p A f c) := by
-  let e := RingEquiv.ofBijective ι.rangeRestrict
-    ⟨fun _ _ hxy ↦ ι.injective (congrArg Subtype.val hxy), ι.rangeRestrict_surjective⟩
-  exact congrArg Subtype.val
-    (e.apply_symm_apply ((j.comp (thetaConst p A f)).codRestrict ι.range h c))
+  simpa [thetaConstLift, RingHom.codRestrict] using Function.invFun_eq (h c)
 
 /-- Bundled lifting property of `thetaConstLift`: `ι ∘ thetaConstLift ι j h = j ∘ θ|_Λ`. -/
 @[simp]
@@ -156,7 +152,7 @@ theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZe
   let φ := thetaConstLift ι j h
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : PerfectRing 𝔽_[A, p, f] p := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact WittVector.injective_of_not_isNilpotent_natCast φ
+  exact φ.injective_of_not_isNilpotent_natCast
     fun hnil ↦ (Fact.out : p.Prime).ne_zero (Nat.cast_eq_zero.mp hnil.eq_zero)
 
 /-- Compatible endomorphisms `g, σ, τ` fix `c ∈ Λ` in `A_inf` iff `g` fixes `thetaConstLift c`. -/
@@ -187,7 +183,7 @@ theorem fixes_roots_iff_map_map_subtype_eq_of_lift [IsDomain (PreTilt A p)] (hf 
     (∀ ζ : K, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
       ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map (PreTilt.map p τ)
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c :=
-  fixes_roots_iff_map_map_subtype_eq hf hcard (thetaConstLift ι j h) g τ
+  fixes_roots_iff_map_map_subtype_eq hf hcard (thetaConstLift ι j h) g (PreTilt.map p τ)
     (map_map_subtype_eq_iff_map_thetaConstLift_eq ι j h hf g σ τ hι hj)
 
 end Lift

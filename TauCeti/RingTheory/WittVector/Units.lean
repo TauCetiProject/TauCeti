@@ -61,9 +61,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
-* `WittVector.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic
-  `p`, any ring
-  homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
+* `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
+  any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
   is a domain.
 
@@ -265,7 +264,7 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
 /-- Over a perfect field `k` of characteristic `p`, any ring homomorphism `φ : 𝕎 k →+* K` into a
 ring where `(p : K)` is not nilpotent is injective: every nonzero `w : 𝕎 k` is `p ^ m` times a
 unit (`WittVector.exists_eq_pow_p_mul'`). -/
-theorem injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
+theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
     [PerfectRing k p] [CommRing K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
     Function.Injective φ := by
   refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ by_contra fun hw0 ↦ ?_
