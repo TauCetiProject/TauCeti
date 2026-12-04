@@ -35,6 +35,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
 
 * `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_iff`: the form restricted to `W` is
   left-separating exactly when `W` meets its orthogonal only in `0`.
+* `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_range_of_form_apply_eq`: the image of
+  an isometric map is a nondegenerate subspace.
 * `TauCeti.SignedHermitianSpace.Equivalent.prod`: orthogonal sums of equivalent spaces are
   equivalent.
 * `TauCeti.SignedHermitianSpace.form_coprod_apply`: isometric maps with orthogonal images give
@@ -302,6 +304,18 @@ theorem injective_of_form_apply_eq {H₁ : SignedHermitianSpace K V₁ σ ε}
     (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) : Function.Injective f :=
   (injective_iff_map_eq_zero f).2 fun x hx ↦ H₁.separatingLeft x fun y ↦ by
     rw [← hf, hx, map_zero, LinearMap.zero_apply]
+
+/-- The image of a linear map carrying the form of a signed hermitian space to the form of another
+is a nondegenerate subspace. -/
+theorem separatingLeft_domRestrict_range_of_form_apply_eq {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} {f : V₁ →ₗ[K] V₂}
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) :
+    (H₂.form.domRestrict₁₂ (LinearMap.range f) (LinearMap.range f)).SeparatingLeft := by
+  rintro ⟨_, u, rfl⟩ hu
+  have : u = 0 := H₁.separatingLeft u fun v ↦ by
+    rw [← hf]
+    exact hu ⟨f v, v, rfl⟩
+  simp [this]
 
 /-- A surjective linear map carrying the form of a signed hermitian space to the form of another
 is an isometric equivalence; it is injective by `injective_of_form_apply_eq`. -/

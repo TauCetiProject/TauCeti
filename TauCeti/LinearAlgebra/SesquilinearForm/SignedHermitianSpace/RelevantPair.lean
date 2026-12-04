@@ -346,18 +346,14 @@ theorem isRelevantPair_iff_exists_isometryEquiv {i : W →ₗ[K] V} {r : ℕ} :
     fun ⟨hi, a, ha, hu, hC, ⟨φ⟩⟩ ↦ ⟨hi, a, ha, hu, C.subtype ∘ₗ φ.symm.toLinearEquiv.toLinearMap,
       fun p q ↦ ?_, ?_⟩⟩
   · -- `j` is an isometry of `H^r ⊥ ⟨a⟩` onto `C`, through which `C` inherits nondegeneracy.
-    have hinj := injective_of_form_apply_eq (H₁ := relevantComplement K σ r a ha hu) hj
-    let ψ : (((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) ≃ₗ[K] C :=
-      (LinearEquiv.ofInjective j hinj).trans (LinearEquiv.ofEq _ _ hjC)
-    have hψ (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) : (ψ p : V) = j p := by
-      simp [ψ]
-    have hC : (HV.form.domRestrict₁₂ C C).SeparatingLeft := fun v hv ↦ by
-      obtain ⟨p, rfl⟩ := ψ.surjective v
-      have hp : p = 0 := (relevantComplement K σ r a ha hu).separatingLeft p fun q ↦ by
-        rw [← hj, ← hψ, ← hψ]
-        exact hv (ψ q)
-      simp [hp]
-    exact ⟨hC, ⟨(IsometryEquiv.mk ψ fun p q ↦ by simp [hψ, hj]).symm⟩⟩
+    replace hjC : LinearMap.range j = C := hjC
+    have hC : (HV.form.domRestrict₁₂ C C).SeparatingLeft :=
+      hjC ▸ separatingLeft_domRestrict_range_of_form_apply_eq hj
+    refine ⟨hC, ⟨(IsometryEquiv.ofSurjective
+      (j.codRestrict C fun p ↦ hjC ▸ LinearMap.mem_range_self j p) (by simp [hj]) ?_).symm⟩⟩
+    rintro ⟨v, hv⟩
+    obtain ⟨p, rfl⟩ := hjC.ge hv
+    exact ⟨p, rfl⟩
   · rw [← φ.symm.map_app p q, restrict_form_apply]
     simp
   · rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
@@ -504,12 +500,7 @@ theorem IsRelevantPair.nonempty_relevantFrame [FiniteDimensional K W]
     Submodule.mem_orthogonalBilin.1 (hjC.le (LinearMap.mem_range_self j p)) (i w)
       (LinearMap.mem_range_self i w)
   -- `i W` is nondegenerate, so `V = i W ⊕ (i W)ᗮ = i W ⊕ j (H^r ⊥ ⟨a⟩)`.
-  have hsep : (HV.form.domRestrict₁₂ (LinearMap.range i) (LinearMap.range i)).SeparatingLeft := by
-    rintro ⟨_, w, rfl⟩ hw
-    have : w = 0 := HW.separatingLeft w fun w' ↦ by
-      have := hw ⟨i w', w', rfl⟩
-      rwa [LinearMap.domRestrict₁₂_apply, hmap] at this
-    simp [this]
+  have hsep := separatingLeft_domRestrict_range_of_form_apply_eq hmap
   -- Transport the standard frame along `W ⊥ (H^r ⊥ ⟨a⟩) ≅ V`, `(w, p) ↦ i w + j p`.
   let ψ : IsometryEquiv (HW.prod (relevantComplement K σ r a ha hu)) HV :=
     IsometryEquiv.ofSurjective _ (form_coprod_apply hmap hj hij) (by
