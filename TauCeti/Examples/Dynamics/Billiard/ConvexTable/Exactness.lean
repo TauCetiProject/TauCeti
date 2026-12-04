@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exactness
 public import TauCeti.Examples.Dynamics.Billiard.ConvexTable.BilliardMap
 public import TauCeti.Examples.Dynamics.Billiard.ConvexTable.ChordLength
+public import TauCeti.Examples.Dynamics.Billiard.ConvexTable.Smooth
 
 /-!
 # Exactness of the billiard ball map on the circle: checks
@@ -19,7 +20,8 @@ billiard lift is `F(s, δ) = (s + 2Rδ, δ)`. Along the lift the generating func
 
 * `∂_δ S = −2R cos δ`, which is `g(F) ∂_δ F₁ = −cos δ · 2R` with `g = −cos δ`;
 * `∂_s F₁ = 1`, so `∂_s (L(s, F₁)) = cos δ · 1 − cos δ = 0`: the chord length along the lift does
-  not depend on `s`.
+  not depend on `s`; the same value comes from the `C²` formula
+  `TauCeti.ConvexTable.hasDerivAt_chordLength_exitParam_left_of_two_le`.
 -/
 
 public section
@@ -56,5 +58,13 @@ example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     exact (hasDerivAt_id s).add_const _
   have h := (circle R).hasDerivAt_chordLength_exitParam_left hδ hd
   rwa [billiardLift_circle R s hδ, mul_one, sub_self] at h
+
+/-- The same derivative on the circle from the `C²` formula, without computing `∂_s F₁` by hand:
+`(κL − sin δ) / sin δ₁ = 1` on the circle. -/
+example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    HasDerivAt (fun s' => (circle R).chordLength s' ((circle R).exitParam s' δ)) 0 s := by
+  have h := (circle R).hasDerivAt_chordLength_exitParam_left_of_two_le le_top (s := s) hδ
+  rwa [ConvexTableSmooth.curvature_mul_norm_sub_sin_div_sin_circle R s hδ,
+    billiardLift_circle R s hδ, mul_one, sub_self] at h
 
 end TauCeti.Examples.ConvexTableExactness
