@@ -55,6 +55,9 @@ the junk value `0` when `cos δ = -1` (`TauCeti.ConvexTable.billiardLift_fst_of_
   `TauCeti.ConvexTable.deriv_exitParam_pos`);
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
+* naturality under `TauCeti.ConvexTable.shift`: translating the base coordinate conjugates the
+  shifted lift to the original lift (`TauCeti.ConvexTable.billiardLift_shift_conjugacy`), with
+  coordinate formula `TauCeti.ConvexTable.billiardLift_shiftedTable`;
 * time reversal: `I ∘ T` reverses the oriented line of a state,
   `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift_fst_pi_sub`), and on
   the strip `F(I(F(s, δ))) = (s + ℓ, π − δ)`
@@ -403,6 +406,42 @@ theorem billiardLift_add_zsmul {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (m : �
 theorem billiardLift_add_period {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.billiardLift (s + ℓ, δ) = ((T.billiardLift (s, δ)).1 + ℓ, (T.billiardLift (s, δ)).2) := by
   simpa using T.billiardLift_add_zsmul hδ 1
+
+/-! ### Parameter shifts -/
+
+/-- For the shifted table `T.shift c`, the lift at `(s, δ)` is the lift of `T` at `(s + c, δ)`
+with `c` subtracted from the resulting base coordinate. -/
+theorem billiardLift_shiftedTable (c : ℝ) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (T.shift c).billiardLift (s, δ) =
+      ((T.billiardLift (s + c, δ)).1 - c, (T.billiardLift (s + c, δ)).2) := by
+  have hmem (t : ℝ) :
+      t ∈ Ico ((T.shift c).exitParam s δ) (s + ℓ) ↔
+        t + c ∈ Ico (T.exitParam (s + c) δ) (s + c + ℓ) := by
+    rw [← (T.shift c).setOf_im_conj_mul_sub_nonneg_eq hδ,
+      ← T.setOf_im_conj_mul_sub_nonneg_eq hδ]
+    simp only [mem_ofPred_eq, shift_apply, deriv_shift, mem_Ioo]
+    have hupper : s + c + ℓ = s + ℓ + c := by ring
+    rw [hupper, add_lt_add_iff_right, add_lt_add_iff_right]
+  have hshift_mem : (T.shift c).exitParam s δ ∈ Ico ((T.shift c).exitParam s δ) (s + ℓ) :=
+    ⟨le_rfl, ((T.shift c).exitParam_mem_Ioo hδ).2⟩
+  have horig_mem : T.exitParam (s + c) δ ∈ Ico (T.exitParam (s + c) δ) (s + c + ℓ) :=
+    ⟨le_rfl, (T.exitParam_mem_Ioo hδ).2⟩
+  have hle : T.exitParam (s + c) δ - c ≤ (T.shift c).exitParam s δ :=
+    sub_le_iff_le_add.mpr ((hmem _).mp hshift_mem).1
+  have hge : (T.shift c).exitParam s δ ≤ T.exitParam (s + c) δ - c :=
+    ((hmem _).mpr (by rwa [sub_add_cancel])).1
+  have hexit : (T.shift c).exitParam s δ = T.exitParam (s + c) δ - c := le_antisymm hge hle
+  simp only [billiardLift_of_mem_Ioo _ hδ, hexit, deriv_shift, sub_add_cancel]
+
+/-- On the open strip, translation by `c` in the base coordinate conjugates the billiard lift
+of `T.shift c` to that of `T`. -/
+theorem billiardLift_shift_conjugacy (c : ℝ) :
+    EqOn ((Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)) ∘ (T.shift c).billiardLift)
+      (T.billiardLift ∘ (Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)))
+      (univ ×ˢ Ioo 0 Real.pi) := by
+  rintro ⟨s, δ⟩ h
+  have hδ : δ ∈ Ioo 0 Real.pi := h.2
+  simp [T.billiardLift_shiftedTable c hδ]
 
 /-! ### The billiard lift off the strip -/
 

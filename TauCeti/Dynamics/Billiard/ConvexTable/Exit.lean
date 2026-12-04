@@ -95,7 +95,7 @@ theorem exitParam_add_zsmul (s δ : ℝ) (m : ℤ) :
     ring
   linarith [(h.zsmul m) s]
 
-/-- The exit parameter lies strictly between `s` and `s + ℓ`. -/
+
 theorem exitParam_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.exitParam s δ ∈ Ioo s (s + ℓ) := by
   rw [exitParam_eq_nextParam T hδ]
