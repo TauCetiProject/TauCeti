@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
@@ -42,6 +43,9 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 ## Main definitions
 
 * `TauCeti.Fock.unitaryGroup`: the group `U(ε)`.
+* `TauCeti.Fock.blockDiagAlg`: the algebra of block diagonal matrices for the sign blocks of
+  `ε`, the centralizer of `signMatrix ε`.
+* `TauCeti.Fock.diagTorus`: the diagonal torus of `U(ε)`, `diag t` for `t : ι → Circle`.
 * `TauCeti.Fock.heisenbergDatum`, `TauCeti.Fock.gaussian`, `TauCeti.Fock.measure`: `β_ε`, `e` and
   `π^{-|ι|} dx`.
 * `TauCeti.Fock.holomorphicCoord`: the holomorphic coordinates `ζ`.
@@ -144,6 +148,60 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
+
+/-- The algebra of complex matrices commuting with `diag ε`, that is, the block diagonal
+matrices for the sign blocks of `ε`: the centralizer of the sign matrix
+`TauCeti.Fock.signMatrix ε`. -/
+def blockDiagAlg (ε : ι → ℤˣ) : Subalgebra ℂ (Matrix ι ι ℂ) :=
+  Subalgebra.centralizer ℂ {signMatrix ε}
+
+/-- Definitional unfolding of `TauCeti.Fock.blockDiagAlg`. -/
+theorem blockDiagAlg_def (ε : ι → ℤˣ) :
+    blockDiagAlg ε = Subalgebra.centralizer ℂ {signMatrix ε} := (rfl)
+
+/-- A matrix lies in `TauCeti.Fock.blockDiagAlg ε` if and only if it commutes with
+the sign matrix `diag ε`. -/
+theorem mem_blockDiagAlg {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
+    x ∈ blockDiagAlg ε ↔ Commute x (signMatrix ε) := by
+  rw [blockDiagAlg_def, Subalgebra.mem_centralizer_iff]
+  exact ⟨fun h ↦ (h _ (Set.mem_singleton _)).symm, fun h _ hy ↦
+    (Set.mem_singleton_iff.mp hy) ▸ h.symm⟩
+
+/-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
+matrix `diag 1` is the identity, which commutes with every matrix. -/
+@[simp]
+theorem blockDiagAlg_one : blockDiagAlg (1 : ι → ℤˣ) = ⊤ := by
+  have h1 : signMatrix (1 : ι → ℤˣ) = 1 := by
+    simp [signMatrix_eq_diagonal]
+  rw [eq_top_iff]
+  intro x _
+  rw [mem_blockDiagAlg, h1]
+  exact Commute.one_right x
+
+/-- The **diagonal torus**: for a tuple `t` of complex numbers of modulus one, the diagonal
+matrix `diag t` as an element of the unitary group `U(ε)`. It preserves the form `diag ε`
+because conjugation acts on each diagonal entry by its inverse. -/
+def diagTorus (ε : ι → ℤˣ) (t : ι → Circle) :
+    unitaryGroup ε :=
+  Matrix.unitaryGroupOf.ofMatrix isUnit_signMatrix
+    (Matrix.diagonal fun i ↦ (t i : ℂ)) (by
+      rw [signMatrix_eq_diagonal, Matrix.star_eq_conjTranspose,
+        Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal,
+        Matrix.diagonal_mul_diagonal]
+      refine congrArg Matrix.diagonal (funext fun i ↦ ?_)
+      simp only [Pi.star_apply]
+      have hmul : star ((t i : ℂ)) * (t i : ℂ) = 1 := by
+        rw [RCLike.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel,
+          Circle.coe_one]
+      calc star ((t i : ℂ)) * ((ε i : ℤ) : ℂ) * (t i : ℂ)
+          = ((ε i : ℤ) : ℂ) * (star ((t i : ℂ)) * (t i : ℂ)) := by ring
+        _ = ((ε i : ℤ) : ℂ) := by rw [hmul, mul_one])
+
+/-- The matrix underlying `TauCeti.Fock.diagTorus ε t` is `diag t`. -/
+@[simp]
+theorem diagTorus_val (ε : ι → ℤˣ) (t : ι → Circle) :
+    ((diagTorus ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) :=
+  Matrix.unitaryGroupOf.val_ofMatrix _ _ _
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
