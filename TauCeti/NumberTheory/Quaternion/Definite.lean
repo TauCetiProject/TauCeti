@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.Algebra.Quaternion.Definite
 
 /-!
 # Totally definite quaternion algebras
 
-`IsTotallyDefinite` combines Mathlib’s `NumberField.IsTotallyReal` with
-`IsHamiltonAtAllRealEmbeddings`. In the presence of an infinite place (as for number fields),
-`isDomain_of_isTotallyDefinite` and `divisionRingOfIsTotallyDefinite` give the domain and
-division-ring consequences.
+`IsTotallyDefinite` requires Mathlib’s `NumberField.IsTotallyReal`, existence of a real
+embedding, and `IsHamiltonAtAllRealEmbeddings`.
+The results `isDomain_of_isTotallyDefinite` and `divisionRingOfIsTotallyDefinite`
+give the domain and division-ring consequences.
 -/
 
 public section
@@ -25,16 +26,17 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {K : Type*} [Field K]
 
-/-- A quaternion algebra is totally definite if the field is totally real and the algebra is
-Hamilton at every real embedding. -/
+/-- A quaternion algebra is totally definite if its base field is totally real, has a real
+embedding, and the algebra is Hamilton at every real embedding. -/
 def IsTotallyDefinite (a b c : K) : Prop :=
-  NumberField.IsTotallyReal K ∧ IsHamiltonAtAllRealEmbeddings a b c
+  NumberField.IsTotallyReal K ∧ Nonempty (K →+* ℝ) ∧ IsHamiltonAtAllRealEmbeddings a b c
 
 /- Keep the named predicate in simp normal forms rather than expanding it into a conjunction. -/
-/-- Total definiteness combines total reality with the Hamilton condition at all real embeddings. -/
+/-- Total definiteness combines total reality, existence of a real embedding, and the Hamilton
+condition at all real embeddings. -/
 theorem isTotallyDefinite_iff {a b c : K} :
     IsTotallyDefinite a b c ↔ NumberField.IsTotallyReal K ∧
-      IsHamiltonAtAllRealEmbeddings a b c :=
+      Nonempty (K →+* ℝ) ∧ IsHamiltonAtAllRealEmbeddings a b c :=
   Iff.rfl
 
 /-- The base field of a totally definite quaternion algebra is totally real. -/
@@ -43,22 +45,19 @@ theorem IsTotallyDefinite.isTotallyReal {a b c : K} (h : IsTotallyDefinite a b c
   (isTotallyDefinite_iff.mp h).1
 
 /-- A totally definite quaternion algebra is Hamilton at every real embedding. -/
-theorem IsTotallyDefinite.isHamilton {a b c : K} (h : IsTotallyDefinite a b c) :
-    IsHamiltonAtAllRealEmbeddings a b c :=
-  (isTotallyDefinite_iff.mp h).2
+theorem IsTotallyDefinite.isHamiltonAtAllRealEmbeddings {a b c : K}
+    (h : IsTotallyDefinite a b c) : IsHamiltonAtAllRealEmbeddings a b c :=
+  (isTotallyDefinite_iff.mp h).2.2
 
-/-- A totally definite quaternion algebra over a field with an infinite place has no zero
-divisors. -/
-theorem isDomain_of_isTotallyDefinite [Nonempty (NumberField.InfinitePlace K)] {a b c : K}
+/-- A totally definite quaternion algebra is a domain. -/
+theorem isDomain_of_isTotallyDefinite {a b c : K}
     (h : IsTotallyDefinite a b c) : IsDomain ℍ[K,a,b,c] := by
-  obtain ⟨w⟩ := ‹Nonempty (NumberField.InfinitePlace K)›
-  let _ : Nonempty (K →+* ℝ) :=
-    ⟨NumberField.InfinitePlace.embedding_of_isReal (h.isTotallyReal.isReal w)⟩
-  exact isDomain_of_isHamiltonAtAllRealEmbeddings h.isHamilton
+  let _ : Nonempty (K →+* ℝ) := (isTotallyDefinite_iff.mp h).2.1
+  exact isDomain_of_isHamiltonAtAllRealEmbeddings h.isHamiltonAtAllRealEmbeddings
 
-/-- A totally definite quaternion algebra over a field with an infinite place is a division ring. -/
-noncomputable abbrev divisionRingOfIsTotallyDefinite [Nonempty (NumberField.InfinitePlace K)]
-    {a b c : K} (h : IsTotallyDefinite a b c) : DivisionRing ℍ[K,a,b,c] :=
+/-- A totally definite quaternion algebra is a division ring. -/
+noncomputable abbrev divisionRingOfIsTotallyDefinite {a b c : K}
+    (h : IsTotallyDefinite a b c) : DivisionRing ℍ[K,a,b,c] :=
   letI : IsDomain ℍ[K,a,b,c] := isDomain_of_isTotallyDefinite h
   divisionRingOfFiniteDimensional K ℍ[K,a,b,c]
 
