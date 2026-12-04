@@ -334,9 +334,8 @@ theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [Compact
   · -- Over an empty manifold every class satisfies the local characterization vacuously.
     exact HomologicalOrientation.eq_fundamentalClass _ _ fun y ↦ isEmptyElim y
   -- Every value is regular, with the single preimage `Φ.symm y`, where `Φ` preserves orientation.
-  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} := Set.ext fun x ↦
-    ⟨fun h ↦ (Φ.symm_apply_apply x).symm.trans (congrArg Φ.symm h),
-      fun h ↦ (congrArg Φ h).trans (Φ.apply_symm_apply y)⟩
+  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} :=
+    (Φ.toEquiv.image_symm_eq_preimage {y}).symm.trans Set.image_singleton
   have hdeg : degreeAtRegularValue o o' Φ y = 1 := by
     rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hΦ x, hfib, Set.ncard_singleton, Nat.cast_one]
   refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'

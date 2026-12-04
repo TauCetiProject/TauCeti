@@ -35,14 +35,16 @@ every orientation-preserving diffeomorphism does
 the orientation induced by that of `M` (`TauCeti.SmoothMappingTorus.verticalOrientation`), pairs
 to the Euler characteristic `χ(M)` with the fibre class
 (`TauCeti.SmoothMappingTorus.evalFundamentalClass_mk_eulerClass_verticalOrientation`). So for
-every class `v ∈ H²(Y_φ; ℤ)` pairing to one with the fibre class, `e(V) - χ(M) v` has finite order
+every class `v` of `H²(Y_φ)` with `ULift ℤ` values, where Euler classes live, pairing to one
+with the fibre class, `e(V) - χ(M) v` has finite order
 (`TauCeti.SmoothMappingTorus.isOfFinAddOrder_eulerClass_verticalOrientation_sub_eulerChar_smul`):
 modulo torsion, `e(V) = (2 - 2g) v` for a surface of genus `g`. For an almost complex structure
 on the symplectic suspension `(ℝ / ℤ) × Y_φ` preserving `V` and sending `∂_s` to the suspension
 vector field, the anticanonical line is `V`, so its canonical class `κ` is `-e(V)` pulled back
 from `Y_φ`, and this gives `κ = (2g - 2) v` modulo torsion, the form in which the chamber
 arithmetic of the suspension (`TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber`) takes
-the canonical class. The identification of the canonical class with `-e(V)` is not made here.
+the canonical class. Neither the identification of the canonical class with `-e(V)` nor the
+change of value coefficients from `ULift ℤ` to the `ℤ` of that chamber arithmetic is made here.
 
 ## Main results
 
@@ -117,14 +119,10 @@ theorem isOfFinAddOrder_of_evalFundamentalClass_fiberInclusion_eq_zero {N : Modu
   have hw' := MappingTorus.isOfFinAddOrder_of_evalFundamentalClass_eq_zero _ _ hX hψ hdet'
     (w := TopCat.singularCohomologyMap (TopCat.ofHom h.symm.toContinuousMap) 2 w) (by
       rwa [← HomologicalOrientation.evalFundamentalClass_comp, hincl])
-  have hcomp : TopCat.singularCohomologyMap (TopCat.ofHom h.toContinuousMap) 2
-      (TopCat.singularCohomologyMap (TopCat.ofHom h.symm.toContinuousMap) 2 w) = w := by
-    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, ← TopCat.ofHom_comp,
-      Homeomorph.symm_comp_toContinuousMap, TopCat.ofHom_id, TopCat.singularCohomologyMap_id,
-      ConcreteCategory.id_apply]
-  rw [← hcomp]
-  exact (TopCat.singularCohomologyMap (TopCat.ofHom h.toContinuousMap) 2).hom.toAddMonoidHom
-    |>.isOfFinAddOrder hw'
+  set e := h.symm.toHomotopyEquiv.singularCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ N 2
+  rw [← e.hom_inv_id_apply w]
+  exact e.inv.hom.toAddMonoidHom.isOfFinAddOrder <| by
+    rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom]
 
 /-- **The torsion of the second cohomology of the smooth mapping torus of a surface.** Let `φ` be
 an orientation-preserving diffeomorphism of a closed connected oriented surface `M` with
@@ -154,7 +152,8 @@ include hφ hdet
 
 /-- **The Euler class of the vertical bundle modulo torsion.** Let `φ` be an orientation-preserving
 diffeomorphism of a closed connected oriented surface `M` with `det (1 - φ_*) ≠ 0` on `H₁(M; ℤ)`,
-and let `v ∈ H²(Y_φ; ℤ)` pair to one with the fibre class `ι_*[M]`. Then the Euler class `e(V)` of
+and let `v`, a class of the second cohomology of `Y_φ` with `ULift ℤ` values, where Euler classes
+live, pair to one with the fibre class `ι_*[M]`. Then the Euler class `e(V)` of
 the vertical bundle of the smooth mapping torus, with its vertical orientation, differs from
 `χ(M) v` by an element of finite order. For a surface of genus `g` this is `e(V) = (2 - 2g) v`
 modulo torsion. -/
