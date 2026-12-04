@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
@@ -73,11 +74,10 @@ theorem Module.End.IsWeaklySemisimple.baseChange
   have hc : IsCompl (ker g) (range g) := by
     simpa only [fixedSubmodule_eq_ker, ← one_eq_id, g] using
       (isWeaklySemisimple_iff_isCompl f).mp hf
-  have hb := g.rangeRestrict_comp_subtype_bijective_of_isCompl hc
-  let e := (LinearEquiv.ofBijective (q.comp i) hb).lTensor A
+  let e := (g.kerComplementEquivRange hc.symm).lTensor A
   have he : ⇑((q.baseChange A).comp (i.baseChange A)) = ⇑e := by
     rw [← baseChange_comp, baseChange_eq_lTensor]
-    exact congrArg DFunLike.coe (LinearEquiv.coe_lTensor A (LinearEquiv.ofBijective _ hb)).symm
+    exact congrArg DFunLike.coe (LinearEquiv.coe_lTensor A (g.kerComplementEquivRange hc.symm)).symm
   have hg : (i.baseChange A).comp (q.baseChange A) = f.baseChange A - 1 := by
     rw [← baseChange_comp, g.subtype_comp_rangeRestrict, baseChange_sub, baseChange_one]
   rw [isWeaklySemisimple_iff_isCompl, fixedSubmodule_eq_ker, ← one_eq_id, ← hg]

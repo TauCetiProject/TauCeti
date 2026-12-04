@@ -35,28 +35,6 @@ public section
 
 namespace LinearMap
 
-/-- If `ker f` and `range f` are complementary, then `f` restricts to a bijection on its range. -/
-theorem rangeRestrict_comp_subtype_bijective_of_isCompl {R M : Type*} [Semiring R]
-    [AddCommGroup M] [Module R M] (f : M →ₗ[R] M) (hf : IsCompl (ker f) (range f)) :
-    Function.Bijective (f.rangeRestrict.comp (range f).subtype) := by
-  have hval (x : M) : (f.rangeRestrict x : M) = f x :=
-    LinearMap.congr_fun f.subtype_comp_rangeRestrict x
-  constructor
-  · intro x y hxy
-    have he : f (x : M) = f (y : M) := by
-      simpa only [comp_apply, Submodule.coe_subtype, hval] using congrArg Subtype.val hxy
-    have hk : (x : M) - y ∈ ker f := mem_ker.mpr (by rw [map_sub, he, sub_self])
-    have hr : (x : M) - y ∈ range f := by
-      obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := And.intro (mem_range.mp x.property) (mem_range.mp y.property)
-      exact mem_range.mpr ⟨a - b, by rw [map_sub, ha, hb]⟩
-    exact Subtype.val_injective (sub_eq_zero.mp (hf.disjoint.le_bot ⟨hk, hr⟩))
-  · intro y
-    obtain ⟨x, rfl⟩ := f.surjective_rangeRestrict y
-    obtain ⟨u, v, hu, hv, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hf.codisjoint x
-    have he : f (u + v) = f v := by rw [map_add, mem_ker.mp hu, zero_add]
-    refine ⟨⟨v, hv⟩, Subtype.val_injective ?_⟩
-    simpa only [comp_apply, Submodule.coe_subtype, hval] using he.symm
-
 /-- Surjectivity of `q.comp i` makes the kernel and range of `i.comp q` codisjoint. -/
 theorem codisjoint_ker_range_comp_of_surjective {R M N : Type*} [Semiring R]
     [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
