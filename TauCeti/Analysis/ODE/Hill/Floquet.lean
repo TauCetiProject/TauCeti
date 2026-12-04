@@ -169,7 +169,8 @@ section Floquet
 variable {Q : ℝ → ℝ} {lam : ℂ} {w : ℝ → ℂ}
 
 /-- For a `π`-periodic potential, a solution satisfies `w(x + π) = ρ w(x)` iff its Cauchy data
-at `0` are an eigenvector of the monodromy matrix for `ρ`. -/
+at `0` satisfy the eigenvector equation for the monodromy matrix and `ρ`. These data form an
+eigenvector when the solution is nonzero. -/
 theorem IsHillSolution.forall_add_pi_eq_mul_iff_mulVec (hQ : Continuous Q)
     (hper : Function.Periodic Q π) (hw : IsHillSolution Q lam w) (ρ : ℂ) :
     (∀ x, w (x + π) = ρ * w x) ↔
