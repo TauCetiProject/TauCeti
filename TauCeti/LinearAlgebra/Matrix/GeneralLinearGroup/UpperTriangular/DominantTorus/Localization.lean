@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.GroupTheory.MonoidLocalization.Away
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
 import TauCeti.RingTheory.Valuation.Integers
 

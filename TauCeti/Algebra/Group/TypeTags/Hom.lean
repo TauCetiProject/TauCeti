@@ -32,6 +32,8 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
   `AddMonoidHom.toMultiplicativeLeft`.
 * `AddMonoidHom.map_ofMul_conj`: an additive character of a group with values in a commutative
   monoid is invariant under conjugation.
+* `AddMonoidHom.toMultiplicative_injective_iff`: reading an additive homomorphism
+  multiplicatively preserves and reflects injectivity.
 * `MonoidHom.toAdditive_surjective_iff`: a monoid homomorphism read additively, through
   `MonoidHom.toAdditive`, is surjective exactly when the homomorphism is.
 * `MonoidHom.toAdditive_comp`: viewing a composite of monoid homomorphisms additively gives the
@@ -41,6 +43,12 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
 public section
 
 namespace AddMonoidHom
+
+/-- An additive homomorphism read multiplicatively is injective exactly when it is injective
+as an additive homomorphism. -/
+theorem toMultiplicative_injective_iff {M N : Type*} [AddZeroClass M] [AddZeroClass N]
+    (f : M →+ N) : Function.Injective f.toMultiplicative ↔ Function.Injective f := by
+  rw [coe_toMultiplicative, Equiv.comp_injective, Equiv.injective_comp]
 
 section
 
