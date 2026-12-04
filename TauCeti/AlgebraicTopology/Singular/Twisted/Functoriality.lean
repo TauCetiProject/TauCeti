@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Functoriality of relative singular homology with local coefficients
@@ -338,6 +339,18 @@ lemma fstPullbackCompIso_inv_app_apply (x : FundamentalGroupoid P.fst)
     (fstPullbackCompIso f g K).inv.app x y = y :=
   (ConcreteCategory.congr_hom (fstPullbackCompIso_inv_app f g K x) y).trans
     (ConcreteCategory.id_apply y)
+
+/-- The inverse of the comparison `TopPair.fstPullbackCompIso`, followed by a transport `eqToHom`
+out of the fibre of the pullback along the composite, leaves every element unchanged up to
+heterogeneous equality. -/
+lemma fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq (x : FundamentalGroupoid P.fst)
+    {M : ModuleCat.{max v w} R}
+    (h : ((LocalCoefficientSystem.pullback (Hom.fst (f ≫ g)).hom).obj K).obj x = M)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    ((fstPullbackCompIso f g K).inv.app x ≫ eqToHom h) y ≍ y :=
+  (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
+    ((eqToHom_apply_heq _ _).trans (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))
 
 /-- Maps of relative twisted chain complexes respect composition of maps of pairs, after the
 canonical comparison between pullback along a composite and iterated pullback. -/

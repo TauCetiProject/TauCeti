@@ -289,19 +289,13 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
   simp only [NatTrans.comp_app, eqToHom_app]
   -- Every coefficient map left is made of the identity comparisons `TopPair.fstPullbackCompIso`
   -- and transports `eqToHom` between fibres over equal points, so it moves no coefficient: on each
-  -- side, peel them off with one application of `hid`.
-  have hid {P Q S : TopPair.{u}} (f : P ⟶ Q) (g : Q ⟶ S)
-      (K : LocalCoefficientSystem.{u, u, u} R S.fst) (x : FundamentalGroupoid P.fst)
-      {M : ModuleCat.{u} R}
-      (h : ((LocalCoefficientSystem.pullback (Hom.fst (f ≫ g)).hom).obj K).obj x = M)
-      (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
-        ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
-      ((fstPullbackCompIso f g K).inv.app x ≫ eqToHom h) y ≍ y :=
-    (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
-      ((eqToHom_apply_heq _ _).trans (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))
-  refine eq_of_heq ((hid _ _ _ _ _ _).trans ((pullback_map_default_heq L j a).trans ?_))
+  -- side, peel them off with one application of
+  -- `TopPair.fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq`.
+  refine eq_of_heq ((fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq _ _ _ _ _ _).trans
+    ((pullback_map_default_heq L j a).trans ?_))
   refine HEq.symm ((heq_of_eq ((ConcreteCategory.comp_apply _ _ _).trans
-    (congrArg _ (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))).trans ((hid _ _ _ _ _ _).trans ?_))
+    (congrArg _ (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))).trans
+      ((fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq _ _ _ _ _ _).trans ?_))
   -- Both sides are `a` transported along the image of the path in the cube.
   rw [characteristicCubeCenterPath_def, L.map_comp]
   exact (eqToHom_apply_heq _ _).trans ((heq_of_eq ((ConcreteCategory.congr_hom
