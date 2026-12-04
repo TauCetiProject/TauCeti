@@ -61,22 +61,6 @@ public section
 
 open Module Polynomial
 
-namespace TauCeti
-
-variable {k L : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m]
-  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
-
-/-- The lift of a power of an `m`-th root of unity is the power of its lift. -/
-theorem rootsOfUnityLift_pow {x : k} (hx : x ^ m = 1) (j : ℕ) :
-    rootsOfUnityLift τ (x ^ j) = rootsOfUnityLift τ x ^ j := by
-  induction j with
-  | zero => simp [rootsOfUnityLift_one]
-  | succ j ih =>
-    have hxj : (x ^ j) ^ m = 1 := by rw [← pow_mul, mul_comm, pow_mul, hx, one_pow]
-    rw [pow_succ, rootsOfUnityLift_mul τ hxj hx, ih, pow_succ]
-
-end TauCeti
-
 namespace Representation
 
 open TauCeti
@@ -129,26 +113,11 @@ theorem charpoly_eq_of_forall_brauerCharacter_pow_eq [HasEnoughRootsOfUnity k m]
   have hroots := congrArg Polynomial.roots hchar
   rw [roots_prod_X_sub_C_map, roots_prod_X_sub_C_map] at hroots
   -- The lift is injective on the `m`-th roots of unity, so the eigenvalues agree.
-  let μ (i : Fin (finrank k V)) : rootsOfUnity m k := rootsOfUnity.mkOfPowEq (d i) (hd i)
-  let μ' (i : Fin (finrank k W)) : rootsOfUnity m k := rootsOfUnity.mkOfPowEq (d' i) (hd' i)
-  let ψ : rootsOfUnity m k → L := fun ζ ↦ ((τ ζ : Lˣ) : L)
-  have hψ : Function.Injective ψ := fun ζ ζ' hζ ↦
-    τ.injective (Subtype.ext (Units.ext hζ))
-  have hlift (x : rootsOfUnity m k) : rootsOfUnityLift τ ((x : kˣ) : k) = ψ x :=
-    rootsOfUnityLift_coe τ x
-  have hcoe : (fun i ↦ ((μ i : kˣ) : k)) = d := funext fun i ↦ rootsOfUnity.coe_mkOfPowEq (hd i)
-  have hcoe' : (fun i ↦ ((μ' i : kˣ) : k)) = d' :=
-    funext fun i ↦ rootsOfUnity.coe_mkOfPowEq (hd' i)
-  have hμ : Finset.univ.val.map μ = Finset.univ.val.map μ' := by
-    refine Multiset.map_injective hψ ?_
-    rw [Multiset.map_map, Multiset.map_map]
-    convert hroots using 2
-    · rw [Function.comp_apply, ← hlift, ← congrFun hcoe]
-    · rw [Function.comp_apply, ← hlift, ← congrFun hcoe']
   have hd_eq : Finset.univ.val.map d = Finset.univ.val.map d' := by
-    have := congrArg (Multiset.map fun ζ : rootsOfUnity m k ↦ ((ζ : kˣ) : k)) hμ
-    rwa [Multiset.map_map, Multiset.map_map, Function.comp_def, Function.comp_def, hcoe,
-      hcoe'] at this
+    refine eq_of_map_rootsOfUnityLift_eq τ ?_ ?_ ?_
+    · simpa using hd
+    · simpa using hd'
+    · rwa [Multiset.map_map, Multiset.map_map, Function.comp_def, Function.comp_def]
   rw [LinearMap.charpoly_eq_prod_of_apply_eq_smul b hb,
     LinearMap.charpoly_eq_prod_of_apply_eq_smul b' hb', Finset.prod_eq_multiset_prod,
     Finset.prod_eq_multiset_prod]
