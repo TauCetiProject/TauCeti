@@ -52,7 +52,9 @@ replaces the type by its complement.
   (change of representative), and
   `TauCeti.NumberField.IsCMField.IsSkewCMLine.mul_mul_inv_conjugateFractionalIdeal`
   (twisting by `L (conj L)⁻¹`).
-* `TauCeti.NumberField.IsCMField.IsSkewCMLine.neg`: negating the scalar complements the type.
+* `TauCeti.NumberField.IsCMField.IsSkewCMLine.neg`,
+  `TauCeti.NumberField.IsCMField.IsSkewCMLine.toCMType_neg`: negating the scalar complements the
+  type, that is, conjugates the CM type.
 * `TauCeti.NumberField.IsCMField.isSkewCMLine_one`: if `𝔡⁻¹ = (δ)` with `conj δ = -δ`, then
   `(𝓞 K, δ)` is a skew CM line.
 
@@ -237,8 +239,7 @@ theorem mul_mul_inv_conjugateFractionalIdeal (h : IsSkewCMLine Φ B δ)
       field_simp)
   rwa [mul_one] at h'
 
-/-- Negating the scalar of a skew CM line replaces its type by the complementary type, the
-conjugate CM type. -/
+/-- Negating the scalar of a skew CM line replaces its type by the complementary type. -/
 theorem neg (h : IsSkewCMLine Φ B δ) : IsSkewCMLine Φᶜ B (-δ) where
   complexConj_eq_neg := by rw [map_neg, h.complexConj_eq_neg]
   spanSingleton_mul_mul_eq_dual := by
@@ -248,6 +249,11 @@ theorem neg (h : IsSkewCMLine Φ B δ) : IsSkewCMLine Φᶜ B (-δ) where
   mem_iff_im_pos τ := by
     rw [Set.mem_compl_iff, h.mem_iff_im_pos, map_neg, Complex.neg_im, neg_pos, not_lt]
     exact (h.im_ne_zero τ).le_iff_lt
+
+/-- Negating the scalar of a skew CM line conjugates its CM type. -/
+@[simp]
+theorem toCMType_neg (h : IsSkewCMLine Φ B δ) : h.neg.toCMType = star h.toCMType :=
+  SetLike.coe_injective (by simp)
 
 end IsSkewCMLine
 
