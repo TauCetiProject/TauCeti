@@ -10,6 +10,7 @@ import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Fredholm.StabilizedPerturbation
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Stabilizing a Fredholm family over a compact set of parameters
@@ -146,10 +147,10 @@ theorem exists_finset_eventually_nhdsSet_range_sup_span_eq_top {ι : Type*} {s :
         (hv i (hts i.property) x hx)
     have hiff (y : X) : Surjective ((T y).coprod (L y)) ↔
         LinearMap.range (T y : E →ₗ[𝕜] F) ⊔ Submodule.span 𝕜 ((fun i ↦ v i y) '' t) = ⊤ := by
-      rw [← coe_coe, ← LinearMap.range_eq_top, coe_coprod, LinearMap.range_coprod, hL]
+      rw [surjective_coprod_iff, hL]
     refine ⟨t, hts, ?_⟩
     filter_upwards [((hT x hx).continuousLinearMapCoprod hLc).preimage_mem_nhds
-      (isOpen_setOf_surjective_of_completeSpace.mem_nhds ((hiff x).2 ht))] with y hy
+      (TauCeti.isOpen_setOf_surjective_of_completeSpace.mem_nhds ((hiff x).2 ht))] with y hy
     exact (hiff y).1 hy
   choose t hts ht using hloc
   -- Finitely many of these neighbourhoods cover `K`; their index sets unite to one finite set.

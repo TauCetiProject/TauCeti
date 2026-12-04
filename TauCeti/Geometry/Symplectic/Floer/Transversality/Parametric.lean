@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Lipschitz
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The Floer section over finitely many Hamiltonian variations
@@ -425,14 +426,10 @@ theorem surjective_fderiv_perturbedFloerSection_iff
         Submodule.span ℝ (Set.range fun i ↦
           ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
             ω.floerSection e J Ks Kt w x + d i) = ⊤ := by
-  set D := fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)
   -- `D (h, k) = D (h, 0) + D (0, k)`, so its range is spanned by its two restrictions.
-  have hD : (D : X × (ι → ℝ) →ₗ[ℝ] Lp V p μ) =
-      ((D.comp (ContinuousLinearMap.inl ℝ X (ι → ℝ)) : X →ₗ[ℝ] Lp V p μ)).coprod
-        (D.comp (ContinuousLinearMap.inr ℝ X (ι → ℝ)) : (ι → ℝ) →ₗ[ℝ] Lp V p μ) := by
-    ext <;> simp
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.range_eq_top, hD, LinearMap.range_coprod,
-    fderiv_perturbedFloerSection_comp_inl h,
+  rw [← ContinuousLinearMap.coprod_comp_inl_inr
+      (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)),
+    ContinuousLinearMap.surjective_coprod_iff, fderiv_perturbedFloerSection_comp_inl h,
     fderiv_perturbedFloerSection_comp_inr he hJc hGc hGsc hw hwB hJC hJL hGL hGsL hKs hδK h,
     LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
 

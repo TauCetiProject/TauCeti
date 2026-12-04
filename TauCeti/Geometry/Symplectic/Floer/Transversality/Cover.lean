@@ -42,9 +42,14 @@ admissible variations `δ`, each with a class `d(δ)`, whose Floer sections are 
   families works near all of `Z`
   (`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`).
 
-With `Z` a compact moduli space of Floer cylinders, this neighbourhood is a set `U` to which the
-residual theorem applies: for residually many small weights, every perturbed cylinder near `Z` is
-regular. The compactness of the moduli space and, at each of its points, a finite family of
+With `Z` a compact moduli space of Floer cylinders, this neighbourhood is a set `U` meeting the
+surjectivity hypothesis `htotal` of the residual theorem
+(`mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
+`TauCeti.SymplecticForm`). Its other hypotheses are not supplied here and remain to be checked:
+`X` second countable, the Floer sections of class `Cⁿ` with `n` above the index of `D_x` at the
+zeros in `U`, `D_x` Fredholm at those zeros, and the bounds on the derivatives of `J` and of the
+zeroth-order terms. Once they hold, for residually many small weights every perturbed cylinder near
+`Z` is regular. The compactness of the moduli space and, at each of its points, a finite family of
 variations detecting the cokernel of `D_x` are hypotheses; at the reference map `x = 0` the
 directions are the classes `d(δ)`, and finitely many Hamiltonian variations
 (`TauCeti.SymplecticForm.hamiltonianVariations`) detect that cokernel
@@ -139,7 +144,7 @@ theorem exists_eventually_nhdsSet_surjective_fderiv_perturbedFloerSection [Compl
     fun_prop
   -- Its derivative is onto on an open set, which contains `Z × {0}`.
   have hopen : IsOpen {xc | Surjective (fderiv ℝ f xc)} :=
-    ContinuousLinearMap.isOpen_setOf_surjective_of_completeSpace.preimage
+    TauCeti.isOpen_setOf_surjective_of_completeSpace.preimage
       (hf.continuous_fderiv one_ne_zero)
   refine ⟨t.card, δK, hδK𝒱, hopen.mem_nhdsSet.2 ?_⟩
   rintro ⟨x, c⟩ ⟨hx, rfl : c = 0⟩
