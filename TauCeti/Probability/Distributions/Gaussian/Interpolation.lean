@@ -10,10 +10,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear

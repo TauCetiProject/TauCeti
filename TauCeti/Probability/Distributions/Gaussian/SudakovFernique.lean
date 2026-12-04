@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Interpolation
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
-import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 
@@ -17,6 +17,11 @@ import TauCeti.Probability.Distributions.Gaussian.Integrable
 
 `Matrix.PosSemidef.sudakov_fernique` compares the expected coordinate maxima of centred
 Gaussian vectors, applying Gaussian interpolation to the log-sum-exp soft maximum.
+
+## References
+
+* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018,
+  Theorem 7.2.11 (Sudakov–Fernique inequality).
 -/
 
 public section
@@ -24,6 +29,37 @@ public section
 open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Nonnegative entry combinations `A i i + A j j - 2 * A i j` give a
+nonnegative Hessian contraction. -/
+private lemma sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg {A : Matrix ι ι ℝ}
+    (hA : ∀ i j, 0 ≤ A i i + A j j - 2 * A i j)
+    {β : ℝ} (hβ : 0 ≤ β) (x : EuclideanSpace ℝ ι) :
+    0 ≤ ∑ i, ∑ j, A i j * iteratedFDeriv ℝ 2 (softMaximum β) x
+      ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · simp
+  let p := softWeight β x
+  have hp : ∑ i, p i = 1 := sum_softWeight β x
+  simp only [iteratedFDeriv_two_softMaximum_single, mul_left_comm _ β, ← Finset.mul_sum]
+  refine mul_nonneg hβ ?_
+  have hdiag : (∑ i, ∑ j, A i i * (p i * p j)) = ∑ i, A i i * p i := by
+    simp only [← mul_assoc, ← Finset.mul_sum, hp, mul_one]
+  have hdiag' : (∑ i, ∑ j, A j j * (p i * p j)) = ∑ i, A i i * p i := by
+    rw [Finset.sum_comm, ← hdiag]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm (p j)]
+  have hh : 0 ≤ ∑ i, ∑ j, (A i i + A j j - 2 * A i j) * (p i * p j) :=
+    Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦
+      mul_nonneg (hA i j) (mul_nonneg (softWeight_nonneg β x i) (softWeight_nonneg β x j))
+  -- Evaluate the diagonal sums before factoring out the common coefficient of the mixed sum.
+  simp only [sub_mul, add_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib, hdiag, hdiag'] at hh
+  have hmixed : 0 ≤ (∑ i, A i i * p i) + (∑ i, A i i * p i) -
+      2 * ∑ i, ∑ j, A i j * (p i * p j) := by
+    simpa only [mul_assoc, ← Finset.mul_sum] using hh
+  simp only [p] at hmixed
+  simp only [mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+  linarith only [hmixed]
 
 /-- **Sudakov–Fernique inequality** (Vershynin, Theorem 7.2.11). If the entry combinations
 `S i i + S j j - 2 * S i j` are bounded by the corresponding combinations for a positive
@@ -56,18 +92,19 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
   have hd := norm_iteratedFDeriv_two_softMaximum_le (ι := ι) hβ.le
   have hf := contDiff_softMaximum (ι := ι) β
   have hi (A : Matrix ι ι ℝ) : Integrable (softMaximum β) (multivariateGaussian 0 A) :=
-    IsGaussian.integrable_of_norm_le_quadratic hf.continuous.aestronglyMeasurable _ _ _
+    IsGaussian.integrable_of_norm_le_quadratic
+      (differentiable_softMaximum β).continuous.aestronglyMeasurable _ _ _
       (hf.norm_le_of_norm_iteratedFDeriv_two_le hd)
   have hcomp := integral_le_integral_multivariateGaussian_of_sum_nonneg hT hS hf ⟨_, hd⟩
-    (softMaximum_hessian_sum_nonneg (A := T - S) (fun i j ↦ by
+    (sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg (A := T - S) (fun i j ↦ by
       simp only [Matrix.sub_apply]; linarith [h i j]) hβ.le)
   have herr : Real.log (Fintype.card ι : ℝ) / β ≤ ε := by
     rw [div_le_iff₀ hβ, mul_comm, div_mul_cancel₀ _ hε.ne']; linarith
   calc
     ∫ x, m x ∂multivariateGaussian 0 S ≤ ∫ x, softMaximum β x ∂multivariateGaussian 0 S :=
-      integral_mono (hm S) (hi S) fun x ↦ (softMaximum_bounds hβ x).1
+      integral_mono (hm S) (hi S) fun x ↦ sup'_le_softMaximum hβ x
     _ ≤ ∫ x, softMaximum β x ∂multivariateGaussian 0 T := hcomp
     _ ≤ ∫ x, m x + ε ∂multivariateGaussian 0 T :=
       integral_mono (hi T) ((hm T).add (integrable_const _)) fun x ↦
-        (softMaximum_bounds hβ x).2.trans (add_le_add_right herr _)
+        (softMaximum_le_sup'_add_log_card_div hβ.ne' x).trans (add_le_add_right herr _)
     _ = _ := by rw [integral_add (hm T) (integrable_const ε)]; simp [m]
