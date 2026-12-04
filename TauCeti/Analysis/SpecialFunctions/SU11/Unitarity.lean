@@ -53,13 +53,15 @@ and `A_t(θ)` runs over the circle of radius `sinh(t/2)` about `cosh(t/2)`, whic
 the mean of `1 / |A_t(θ)|²` is `1 / (cosh²(t/2) - sinh²(t/2)) = 1`. -/
 theorem boostMatrixElement_neg_one_zero_zero (t : ℝ) : boostMatrixElement (-1) 0 0 t = 1 := by
   have hw : (0 : ℂ) ∉ Metric.closedBall (Real.cosh (t / 2) : ℂ) |Real.sinh (t / 2)| := by
-    rw [Metric.mem_closedBall, dist_comm, dist_zero_right, norm_real, Real.norm_eq_abs, not_le,
-      abs_of_pos (Real.cosh_pos _)]
+    simp only [Metric.mem_closedBall, dist_zero_left, norm_real, Real.norm_eq_abs,
+      abs_of_pos (Real.cosh_pos _), not_le]
     exact abs_lt_of_sq_lt_sq (by linarith [Real.cosh_sq_sub_sinh_sq (t / 2)])
       (Real.cosh_pos _).le
   have h := circleAverage_inv_norm_sub_sq_of_notMem_closedBall hw
-  rw [zero_sub, norm_neg, norm_real, Real.norm_eq_abs, sq_abs, Real.cosh_sq_sub_sinh_sq, inv_one,
-    Real.circleAverage_def, smul_eq_mul] at h
+  -- The mean of `1 / |z|²` over that circle is `1 / (cosh²(t/2) - sinh²(t/2)) = 1`.
+  simp only [zero_sub, norm_neg, norm_real, Real.norm_eq_abs, sq_abs, Real.cosh_sq_sub_sinh_sq,
+    inv_one] at h
+  rw [Real.circleAverage_def, smul_eq_mul] at h
   -- On that circle, `|A_t(θ)|² = A_t(θ) A_t(-θ)`.
   have hA (θ : ℝ) : ((‖circleMap (Real.cosh (t / 2) : ℂ) (Real.sinh (t / 2)) θ‖ ^ 2 : ℝ) : ℂ) =
       boostFactor t θ * boostFactor t (-θ) := by
@@ -76,12 +78,18 @@ exponents cancel against the reflected angle. -/
 private theorem norm_sq_boostFactor_cpow_mul (τ : ℂ) (n t θ : ℝ) :
     ((‖boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)‖ ^ 2 : ℝ) : ℂ) =
       boostFactor t θ ^ ((2 * τ.re : ℝ) : ℂ) * boostFactor t (-θ) ^ ((2 * τ.re : ℝ) : ℂ) := by
-  -- Group the two powers of `A_t(θ)` and the two powers of `A_t(-θ)`, then add exponents.
-  rw [ofReal_pow, ← mul_conj', map_mul, conj_boostFactor_cpow, conj_boostFactor_cpow, neg_neg,
-    ← add_conj, mul_comm (boostFactor t (-θ) ^ (τ + n)), mul_mul_mul_comm,
-    ← cpow_add _ _ (boostFactor_ne_zero t θ), ← cpow_add _ _ (boostFactor_ne_zero t (-θ))]
-  simp only [map_add, map_sub, conj_ofReal]
-  congr 2 <;> ring
+  -- Conjugation swaps the two bases and conjugates the exponents.
+  have hconj : conj (boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) =
+      boostFactor t θ ^ (conj τ + n) * boostFactor t (-θ) ^ (conj τ - n) := by
+    simp [conj_boostFactor_cpow]
+  rw [ofReal_pow, ← mul_conj', hconj]
+  -- Group the two powers of each base, whose exponents add up to `τ + conj τ = 2 Re τ`.
+  calc _ = boostFactor t θ ^ (τ - n) * boostFactor t θ ^ (conj τ + n) *
+        (boostFactor t (-θ) ^ (τ + n) * boostFactor t (-θ) ^ (conj τ - n)) := by ring
+    _ = _ := by
+      rw [← cpow_add _ _ (boostFactor_ne_zero t θ), ← cpow_add _ _ (boostFactor_ne_zero t (-θ)),
+        ← add_conj]
+      congr 2 <;> ring
 
 /-- **Row sums of squares.** For every degree `τ`, real `n` and `t`,
 `Σ_{k ∈ ℤ} |𝔓^τ_{n+k,n}(cosh t)|² = Re 𝔓^{2 Re τ}_{00}(cosh t)`. This is Parseval's identity
