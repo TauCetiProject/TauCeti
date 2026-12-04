@@ -259,12 +259,13 @@ private def dihedralGroupHom (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n
     have hneg (i : ZMod n) :
         (s * t) ^ (ZMod.cast (-i) : ℤ) = ((s * t) ^ (ZMod.cast i : ℤ))⁻¹ := by
       simpa only [← ofAdd_neg, hf] using f.map_inv (Multiplicative.ofAdd i)
+    have hsemi : SemiconjBy s (s * t) (s * t)⁻¹ := by
+      rw [SemiconjBy, ← conj_mul_eq_inv_of_mul_self_eq_one hs ht, inv_mul_cancel_right]
     have hmove (i : ZMod n) :
         (s * t) ^ (ZMod.cast i : ℤ) * s = s * (s * t) ^ (ZMod.cast (-i) : ℤ) := by
       rw [hneg, ← zpow_neg]
-      apply mul_right_cancel (b := (s * t) ^ (-(ZMod.cast i : ℤ)))
-      simpa only [neg_neg, Int.two_mul, zpow_add, mul_assoc] using
-        involutions_mul_zpow_conj hs ht (-(ZMod.cast i : ℤ))
+      simpa only [inv_zpow', neg_neg] using
+        (hsemi.zpow_right (-(ZMod.cast i : ℤ))).eq.symm
     rintro (i | i) (j | j)
     · rw [DihedralGroup.r_mul_r, dihedralFun_r, dihedralFun_r, dihedralFun_r, hadd]
     · rw [DihedralGroup.r_mul_sr, dihedralFun_sr, dihedralFun_r, dihedralFun_sr, ← mul_assoc,
@@ -305,7 +306,7 @@ private theorem dihedralGroupHom_injective (hs : s * s = 1) (ht : t * t = 1) (hs
         (Commute.refl (s * t)).zpow_left _
       rwa [← hzpow] at hz
     have hinv : (s * t)⁻¹ = s * t := by
-      rw [← involutions_mul_conj hs ht, hcomm.eq, mul_inv_cancel_right]
+      rw [← conj_mul_eq_inv_of_mul_self_eq_one hs ht, hcomm.eq, mul_inv_cancel_right]
     have hsq : (s * t) ^ (2 : ℤ) = 1 := by
       rw [zpow_two]
       nth_rewrite 1 [← hinv]
