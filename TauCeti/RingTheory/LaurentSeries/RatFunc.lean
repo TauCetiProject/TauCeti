@@ -7,8 +7,9 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.RingTheory.LaurentSeries
+public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.PowerTower
-public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -25,13 +26,16 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 
 ## Main results
 
-* `RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
-* `RatFunc.isScalarTower_laurentSeries_algebra`, `RatFunc.isScalarTower_laurentSeries`:
-  the scalar tower for the algebra-map and coefficientwise actions of `K` on `K⸨X⸩`.
-* `RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
+* `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
+* `TauCeti.RatFunc.isScalarTower_laurentSeries_algebra`,
+  `TauCeti.RatFunc.isScalarTower_laurentSeries`: the scalar tower for the algebra-map and
+  coefficientwise actions of `K` on `K⸨X⸩`.
+* `TauCeti.RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
   transcendental over the constants.
 * `LaurentSeries.expand_algebraMap_ratFunc` and `LaurentSeries.expand_comp_algebraMap_ratFunc`:
   evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`.
+* `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
+* `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
 * `LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
 -/
@@ -40,7 +44,9 @@ public section
 
 open scoped LaurentSeries
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [Field K]
 
@@ -73,7 +79,7 @@ theorem transcendental_coe {p : RatFunc K} (hp : ¬∃ c, p = C c) :
   (transcendental_algebraMap_iff (algebraMap (RatFunc K) K⸨X⸩).injective).mpr
     (p.transcendental_of_ne_C hp)
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace LaurentSeries
 
@@ -86,7 +92,7 @@ theorem expand_comp_algebraMap_ratFunc {K : Type*} [Field K] (N : ℕ+) :
   refine IsLocalization.ringHom_ext (K[X])⁰ (Polynomial.ringHom_ext' ?_ ?_)
   · refine RingHom.ext fun a ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      RatFunc.algebraMap_C, RatFunc.expand_C, RatFunc.coe_C, ← algebraMap_apply,
+      RatFunc.algebraMap_C, RatFunc.expand_C, TauCeti.RatFunc.coe_C, ← algebraMap_apply,
       AlgHom.commutes]
   · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       RatFunc.algebraMap_X, RatFunc.expand_X, map_pow, RatFunc.coe_X, expand_single,
@@ -112,3 +118,42 @@ theorem isAlgebraic_powerSeriesPart {K : Type*} [Field K] {g : K⸨X⸩} (hg : I
   exact halg_X.mul hg
 
 end LaurentSeries
+
+open scoped RatFunc
+
+namespace TauCeti.LaurentSeries
+
+variable {K : Type*} [Field K]
+
+/-- Laurent expansion at zero intertwines rational and formal rescaling. -/
+@[simp]
+theorem rescale_algebraMap_ratFunc (q : Kˣ) (f : RatFunc K) :
+    rescale q (algebraMap (RatFunc K) K⸨X⸩ f) =
+      algebraMap (RatFunc K) K⸨X⸩ (TauCeti.RatFunc.rescale q f) := by
+  have h : (rescale q).toRingEquiv.toRingHom.comp (algebraMap (RatFunc K) K⸨X⸩) =
+      (algebraMap (RatFunc K) K⸨X⸩).comp (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom := by
+    refine IsLocalization.ringHom_ext (nonZeroDivisors (Polynomial K))
+      (Polynomial.ringHom_ext' ?_ ?_)
+    · refine RingHom.ext fun a ↦ ?_
+      simp [RatFunc.coe_C, HahnSeries.C_apply]
+    · simp [RatFunc.coe_X, HahnSeries.C_apply, HahnSeries.single_mul_single]
+  exact RingHom.congr_fun h f
+
+end TauCeti.LaurentSeries
+
+namespace RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- An infinite-order rescaling fixes exactly the constant rational functions. -/
+theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : RatFunc K) :
+    TauCeti.RatFunc.rescale q f = f ↔ f ∈ Set.range C := by
+  constructor
+  · intro hf
+    obtain ⟨c, hc⟩ := (TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C hq
+      (algebraMap (RatFunc K) K⸨X⸩ f)).mp (by simp [hf])
+    exact ⟨c, (algebraMap (RatFunc K) K⸨X⸩).injective ((TauCeti.RatFunc.coe_C c).trans hc)⟩
+  · rintro ⟨c, rfl⟩
+    simp
+
+end RatFunc

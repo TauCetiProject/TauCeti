@@ -75,7 +75,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   coefficients `PowerSeries.coeff_divXSubC` and their series expansion
   `PowerSeries.hasSum_coeff_divXSubC`.
 * `PowerSeries.X_sub_C_mul_divXSubC_add_C_aeval`: the division `f = (X - C c) * q + C (f(c))`.
-* `PowerSeries.X_sub_C_mul_divXSubC`: the factorization `f = (X - C c) * q` when `f(c) = 0`.
+* `PowerSeries.X_sub_C_mul_divXSubC_eq_iff_aeval_eq_zero`: the factorization `f = (X - C c) * q`
+  holds exactly when `f(c) = 0`.
 * `PowerSeries.X_sub_C_dvd_iff_aeval_eq_zero`: divisibility by `X - C c` is vanishing at `c`.
 * `PowerSeries.ringHom_coe_eq_eval₂`, `PowerSeries.ringHom_ext_of_mem`: a ring homomorphism out of
   `R⟦X⟧` is polynomial evaluation on polynomials, and it is determined by the constants and the
@@ -122,16 +123,16 @@ theorem eval₂_map {A B S : Type*} [CommRing A] [CommRing B] [CommRing S]
   exact hsum.unique (hasSum_eval₂ hφψ ha f)
 
 open scoped PowerSeries.WithPiTopology in
-/-- Evaluating a power series `f ∈ R⟦X⟧` at `X` through `PowerSeries.C` recovers `f`. -/
+/-- For a Hausdorff uniform ring `R`, evaluating a power series `f ∈ R⟦X⟧` at `X` through
+`PowerSeries.C`, with `R⟦X⟧` carrying the coefficientwise topology, recovers `f`. The ring `R`
+need not be complete or a topological ring. -/
 @[simp]
-theorem eval₂_C_X {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
-    [T2Space R] [CompleteSpace R] [IsTopologicalRing R] [IsLinearTopology R⟦X⟧ R⟦X⟧]
-    (f : R⟦X⟧) :
+theorem eval₂_C_X {R : Type*} [CommRing R] [UniformSpace R] [T2Space R] (f : R⟦X⟧) :
     eval₂ C (X : R⟦X⟧) f = f := by
-  have hsum : HasSum (fun d : ℕ ↦ monomial d (coeff d f)) (eval₂ C (X : R⟦X⟧) f) := by
-    simpa only [← monomial_eq_C_mul_X_pow] using
-      hasSum_eval₂ WithPiTopology.continuous_C HasEval.X f
-  exact hsum.unique (hasSum_of_monomials_self f)
+  have hC : (C : R →+* R⟦X⟧) = MvPowerSeries.C := RingHom.ext fun _ ↦ C_apply
+  have hX : (fun _ : Unit ↦ (X : R⟦X⟧)) = MvPowerSeries.X := funext fun _ ↦ X_apply
+  rw [eval₂, hC, hX]
+  exact MvPowerSeries.eval₂_C_X f
 
 section AlgHom
 
@@ -296,10 +297,13 @@ theorem X_sub_C_mul_divXSubC_add_C_aeval (hc : HasEval c) (f : A⟦X⟧) :
     simp [sub_mul, divXSubC, h]
   · simp [sub_mul, aeval_mk_coeff_add hc f (n + 1)]
 
-/-- A power series vanishing at `c` factors as `f = (X - C c) * divXSubC hc f`. -/
-theorem X_sub_C_mul_divXSubC (hc : HasEval c) {f : A⟦X⟧} (hf : aeval hc f = 0) :
-    (X - C c) * divXSubC hc f = f := by
-  simpa [hf] using X_sub_C_mul_divXSubC_add_C_aeval hc f
+/-- A power series factors as `f = (X - C c) * divXSubC hc f` exactly when it vanishes at `c`.
+This is the power-series analogue of Mathlib's `Polynomial.mul_divByMonic_eq_iff_isRoot`. -/
+theorem X_sub_C_mul_divXSubC_eq_iff_aeval_eq_zero (hc : HasEval c) (f : A⟦X⟧) :
+    (X - C c) * divXSubC hc f = f ↔ aeval hc f = 0 := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ by simpa [hf] using X_sub_C_mul_divXSubC_add_C_aeval hc f⟩
+  rw [← h]
+  simp
 
 /-- **Divisibility by a linear factor is vanishing at its root.** At a point `c` where power
 series can be evaluated, a power series is divisible by `X - C c` exactly when its value at `c` is
@@ -309,7 +313,7 @@ theorem X_sub_C_dvd_iff_aeval_eq_zero (hc : HasEval c) (f : A⟦X⟧) :
   constructor
   · rintro ⟨q, rfl⟩
     simp
-  · exact fun hf ↦ ⟨_, (X_sub_C_mul_divXSubC hc hf).symm⟩
+  · exact fun hf ↦ ⟨_, ((X_sub_C_mul_divXSubC_eq_iff_aeval_eq_zero hc f).2 hf).symm⟩
 
 end LinearFactor
 
