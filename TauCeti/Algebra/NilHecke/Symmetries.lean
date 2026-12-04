@@ -54,53 +54,53 @@ theorem Relations.op {A : Type*} [Semiring A] {X : Fin n → A} {D : Fin (n - 1)
   x_mul_d r := unop_injective <| by simpa using h.d_mul_x r
   d_mul_x r := unop_injective <| by simpa using h.x_mul_d r
 
-private def reflectionHom : NilHeckeAlgebra R n →ₐ[R] (NilHeckeAlgebra R n)ᵐᵒᵖ :=
+private def reverseOpHom : NilHeckeAlgebra R n →ₐ[R] (NilHeckeAlgebra R n)ᵐᵒᵖ :=
   lift (fun i ↦ op (x i)) (fun r ↦ op (d r)) relations.op
 
-private theorem reflectionHom_x (i : Fin n) :
-    reflectionHom (x (R := R) i) = op (x i) := lift_x _ i
+private theorem reverseOpHom_x (i : Fin n) :
+    reverseOpHom (x (R := R) i) = op (x i) := lift_x _ i
 
-private theorem reflectionHom_d (r : Fin (n - 1)) :
-    reflectionHom (d (R := R) r) = op (d r) := lift_d _ r
+private theorem reverseOpHom_d (r : Fin (n - 1)) :
+    reverseOpHom (d (R := R) r) = op (d r) := lift_d _ r
 
-private theorem reflectionHom_comp_self :
-    (AlgHom.opComm (reflectionHom (R := R) (n := n))).comp reflectionHom = AlgHom.id R _ :=
-  hom_ext (fun i ↦ by simp [AlgHom.opComm, reflectionHom_x])
-    (fun r ↦ by simp [AlgHom.opComm, reflectionHom_d])
+private theorem reverseOpHom_comp_self :
+    (AlgHom.opComm (reverseOpHom (R := R) (n := n))).comp reverseOpHom = AlgHom.id R _ :=
+  hom_ext (fun i ↦ by simp [AlgHom.opComm, reverseOpHom_x])
+    (fun r ↦ by simp [AlgHom.opComm, reverseOpHom_d])
 
 variable (R n) in
 /-- Horizontal diagram reflection: the anti-involution fixing all dots and crossings,
 bundled as an algebra equivalence with the opposite algebra. -/
-def reflection : NilHeckeAlgebra R n ≃ₐ[R] (NilHeckeAlgebra R n)ᵐᵒᵖ :=
-  AlgEquiv.ofAlgHom reflectionHom (AlgHom.opComm reflectionHom)
+def reverseOpEquiv : NilHeckeAlgebra R n ≃ₐ[R] (NilHeckeAlgebra R n)ᵐᵒᵖ :=
+  AlgEquiv.ofAlgHom reverseOpHom (AlgHom.opComm reverseOpHom)
     (AlgHom.ext fun a ↦ unop_injective <| by
       simpa [AlgHom.opComm] using
-        AlgHom.congr_fun (reflectionHom_comp_self (R := R) (n := n)) (unop a))
-    reflectionHom_comp_self
+        AlgHom.congr_fun (reverseOpHom_comp_self (R := R) (n := n)) (unop a))
+    reverseOpHom_comp_self
 
 /-- Horizontal reflection fixes each dot. -/
 @[simp]
-theorem reflection_x (i : Fin n) : reflection R n (x i) = op (x i) :=
-  reflectionHom_x i
+theorem reverseOpEquiv_x (i : Fin n) : reverseOpEquiv R n (x i) = op (x i) :=
+  reverseOpHom_x i
 
 /-- Horizontal reflection fixes each crossing. -/
 @[simp]
-theorem reflection_d (r : Fin (n - 1)) : reflection R n (d r) = op (d r) :=
-  reflectionHom_d r
+theorem reverseOpEquiv_d (r : Fin (n - 1)) : reverseOpEquiv R n (d r) = op (d r) :=
+  reverseOpHom_d r
 
 /-- Reflecting twice restores the original element. -/
 @[simp]
-theorem reflection_unop_reflection (a : NilHeckeAlgebra R n) :
-    reflection R n (unop (reflection R n a)) = op a := by
+theorem reverseOpEquiv_unop_reverseOpEquiv (a : NilHeckeAlgebra R n) :
+    reverseOpEquiv R n (unop (reverseOpEquiv R n a)) = op a := by
   apply unop_injective
-  simpa [reflection, AlgHom.opComm] using
-    AlgHom.congr_fun (reflectionHom_comp_self (R := R) (n := n)) a
+  simpa [reverseOpEquiv, AlgHom.opComm] using
+    AlgHom.congr_fun (reverseOpHom_comp_self (R := R) (n := n)) a
 
 /-- The inverse equivalence is horizontal reflection read in the opposite algebra. -/
 @[simp]
-theorem reflection_symm_apply (a : (NilHeckeAlgebra R n)ᵐᵒᵖ) :
-    (reflection R n).symm a = unop (reflection R n (unop a)) := by
-  apply (reflection R n).injective
+theorem reverseOpEquiv_symm_apply (a : (NilHeckeAlgebra R n)ᵐᵒᵖ) :
+    (reverseOpEquiv R n).symm a = unop (reverseOpEquiv R n (unop a)) := by
+  apply (reverseOpEquiv R n).injective
   simp
 
 private theorem rev_dot_left (r : Fin (n - 1)) :
@@ -158,32 +158,34 @@ private theorem strandRevHom_comp_self :
 
 variable (R n) in
 /-- Reversal of strand order, with a minus sign on crossings to preserve the dot relations. -/
-def strandRev : NilHeckeAlgebra R n ≃ₐ[R] NilHeckeAlgebra R n :=
+def strandRevEquiv : NilHeckeAlgebra R n ≃ₐ[R] NilHeckeAlgebra R n :=
   AlgEquiv.ofAlgHom strandRevHom strandRevHom strandRevHom_comp_self strandRevHom_comp_self
 
 /-- Strand reversal reverses dot positions. -/
 @[simp]
-theorem strandRev_x (i : Fin n) : strandRev R n (x i) = x i.rev := strandRevHom_x i
+theorem strandRevEquiv_x (i : Fin n) : strandRevEquiv R n (x i) = x i.rev := strandRevHom_x i
 
 /-- Strand reversal reverses crossing positions and negates crossings. -/
 @[simp]
-theorem strandRev_d (r : Fin (n - 1)) : strandRev R n (d r) = -d r.rev := strandRevHom_d r
+theorem strandRevEquiv_d (r : Fin (n - 1)) : strandRevEquiv R n (d r) = -d r.rev := strandRevHom_d r
 
 /-- Strand reversal is its own inverse. -/
 @[simp]
-theorem strandRev_symm : (strandRev R n).symm = strandRev R n :=
+theorem strandRevEquiv_symm : (strandRevEquiv R n).symm = strandRevEquiv R n :=
   AlgEquiv.ofAlgHom_symm ..
 
 /-- Applying strand reversal twice restores the original element. -/
 @[simp]
-theorem strandRev_strandRev (a : NilHeckeAlgebra R n) : strandRev R n (strandRev R n a) = a := by
-  simpa only [strandRev_symm] using (strandRev R n).symm_apply_apply a
+theorem strandRevEquiv_strandRevEquiv (a : NilHeckeAlgebra R n) :
+    strandRevEquiv R n (strandRevEquiv R n a) = a := by
+  simpa only [strandRevEquiv_symm] using (strandRevEquiv R n).symm_apply_apply a
 
 /-- Horizontal reflection commutes with reversal of strand order. -/
-theorem reflection_strandRev (a : NilHeckeAlgebra R n) :
-    reflection R n (strandRev R n a) = op (strandRev R n (unop (reflection R n a))) := by
-  have he : (reflection R n).toAlgHom.comp (strandRev R n).toAlgHom =
-      (strandRev R n).toAlgHom.op.comp (reflection R n).toAlgHom :=
+theorem reverseOpEquiv_strandRevEquiv (a : NilHeckeAlgebra R n) :
+    reverseOpEquiv R n (strandRevEquiv R n a) =
+      op (strandRevEquiv R n (unop (reverseOpEquiv R n a))) := by
+  have he : (reverseOpEquiv R n).toAlgHom.comp (strandRevEquiv R n).toAlgHom =
+      (strandRevEquiv R n).toAlgHom.op.comp (reverseOpEquiv R n).toAlgHom :=
     hom_ext (fun i ↦ by simp) (fun r ↦ by simp)
   exact AlgHom.congr_fun he a
 
