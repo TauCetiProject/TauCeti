@@ -354,7 +354,7 @@ theorem Ad_apply_eq_Ad_apply_of_mk_eq_mk_of_mem_center {g g' : G}
     (h : (g : G ⧸ Subgroup.connectedComponentOfOne G) = g') {Y : LeftInvariantDerivation I G}
     (hY : Y ∈ center ℝ (LeftInvariantDerivation I G)) : Ad (I := I) g Y = Ad (I := I) g' Y := by
   rw [QuotientGroup.eq] at h
-  rw [← mul_inv_cancel_left g g', Ad_mul, LieEquiv.trans_apply,
+  rw [← mul_inv_cancel_left g g', map_mul, mul_apply_eq_comp,
     Ad_apply_eq_self_of_mem_connectedComponentOfOne h hY]
 
 end IdentityComponent
