@@ -65,6 +65,8 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
   submodule `W` over a larger ring of scalars.
 * `LinearMap.map_equivMapOfInjective_comap_subtype`: the restriction of an injective map to `B`
   carries the trace of `A` in `B` onto the trace of `A.map f` in `B.map f`.
+* `Submodule.map_comap_le_comap_of_intertwine`: if `g` carries `Q` into `Q'` and
+  `g ∘ η = η' ∘ f`, then `f` maps `Q.comap η` into `Q'.comap η'`.
 -/
 
 public section
@@ -268,3 +270,23 @@ theorem map_equivMapOfInjective_comap_subtype {N : Type*} [AddCommMonoid N] [Mod
     Submodule.map_comap_subtype, Submodule.map_inf f hf]
 
 end LinearMap
+
+namespace Submodule
+
+/-- Functoriality of `Submodule.comap` along intertwined semilinear maps: if `Q ≤ Q'.comap g` and
+`g` intertwines `η` with `η'` via `f`, then `f` maps `Q.comap η` into `Q'.comap η'`. -/
+theorem map_comap_le_comap_of_intertwine {R₁ R₂ R₃ R₄ X Y X' Y' : Type*}
+    [Semiring R₁] [Semiring R₂] [Semiring R₃] [Semiring R₄]
+    [AddCommMonoid X] [Module R₁ X] [AddCommMonoid Y] [Module R₂ Y]
+    [AddCommMonoid X'] [Module R₃ X'] [AddCommMonoid Y'] [Module R₄ Y']
+    {τ : R₁ →+* R₂} {τ' : R₃ →+* R₄} {σ₁ : R₁ →+* R₃} {σ₂ : R₂ →+* R₄}
+    [RingHomSurjective σ₁]
+    {Q : Submodule R₂ Y} {Q' : Submodule R₄ Y'}
+    {η : X →ₛₗ[τ] Y} {η' : X' →ₛₗ[τ'] Y'} {f : X →ₛₗ[σ₁] X'} {g : Y →ₛₗ[σ₂] Y'}
+    (hQ : Q ≤ Q'.comap g) (hη : ∀ x, g (η x) = η' (f x)) :
+    (Q.comap η).map f ≤ Q'.comap η' := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Submodule.mem_comap, ← hη]
+  exact hQ hx
+
+end Submodule
