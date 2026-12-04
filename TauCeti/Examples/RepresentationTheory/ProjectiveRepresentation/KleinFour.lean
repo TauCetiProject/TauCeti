@@ -117,6 +117,26 @@ theorem α_b_a : (α k b a : k) = -1 := by
   rw [coe_α, show sign b a = -1 by decide]
   simp
 
+/-- `M 1` is the identity matrix. -/
+theorem M_one : M k 1 = 1 := by
+  simp [M, Mz_one]
+
+/-- `M a = A = diag(1, -1)`. -/
+theorem M_a : M k a = !![1, 0; 0, -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [M, Mz, Az]
+
+/-- `M b = B` is the coordinate swap. -/
+theorem M_b : M k b = !![0, 1; 1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [M, Mz, Bz]
+
+/-- `M (a b) = A B = [[0, 1], [-1, 0]]`. -/
+theorem M_a_mul_b : M k (a * b) = !![0, 1; -1, 0] := by
+  have h : Mz (a * b) = Az * Bz := by decide +kernel
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [M, h, Az, Bz]
+
 variable {k} [CharZero k]
 
 /-- **Irreducibility.** In characteristic zero, the only subspaces of `k²` stable under every
