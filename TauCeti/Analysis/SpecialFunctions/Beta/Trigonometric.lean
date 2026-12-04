@@ -71,6 +71,14 @@ private lemma two_sin_mul_cos_nonneg {θ : ℝ}
   have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
   positivity
 
+/-- For `x > 0`, the principal powers satisfy `x · (x²)^(s - 1) = x^(2s - 1)`. -/
+private lemma ofReal_mul_sq_cpow {x : ℝ} (hx : 0 < x) (s : ℂ) :
+    (x : ℂ) * ((x ^ 2 : ℝ) : ℂ) ^ (s - 1) = (x : ℂ) ^ (2 * s - 1) := by
+  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
+  rw [show 2 * s - 1 = 1 + 2 * (s - 1) by ring, cpow_add _ _ hx0, cpow_one, ofReal_pow,
+    TauCeti.ofReal_pow_cpow hx.le]
+  norm_num
+
 /-- The Beta integrand at `sin² θ`, times the Jacobian `2 sin θ cos θ`, is twice the
 trigonometric integrand. -/
 private lemma two_sin_mul_cos_smul_beta {a b : ℂ} {θ : ℝ} (hθ : θ ∈ Ioo 0 (π / 2)) :
@@ -84,12 +92,7 @@ private lemma two_sin_mul_cos_smul_beta {a b : ℂ} {θ : ℝ} (hθ : θ ∈ Ioo
     Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
   have hcos : 1 - ((Real.sin θ ^ 2 : ℝ) : ℂ) = ((Real.cos θ ^ 2 : ℝ) : ℂ) := by
     rw [Real.cos_sq', ofReal_sub, ofReal_one]
-  have hs0 : (Real.sin θ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hs.ne'
-  have hc0 : (Real.cos θ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
-  rw [hcos, ofReal_pow, ofReal_pow, TauCeti.ofReal_pow_cpow hs.le, TauCeti.ofReal_pow_cpow hc.le,
-    Nat.cast_ofNat, real_smul,
-    show 2 * a - 1 = 1 + 2 * (a - 1) by ring, show 2 * b - 1 = 1 + 2 * (b - 1) by ring,
-    cpow_add _ _ hs0, cpow_add _ _ hc0, cpow_one, cpow_one]
+  rw [hcos, real_smul, ← ofReal_mul_sq_cpow hs, ← ofReal_mul_sq_cpow hc]
   push_cast
   ring
 
@@ -163,15 +166,32 @@ private lemma exp_div_cosh_cpow_eq (a b : ℂ) (t : ℝ) :
       (2 : ℂ) ^ (2 * a) * (Real.exp (2 * t) •
         (((Real.exp (2 * t) : ℝ) : ℂ) ^ (a + b - 1) *
           (1 + ((Real.exp (2 * t) : ℝ) : ℂ)) ^ (-(2 * a)))) := by
-  have h2 : ((2 : ℝ) : ℂ).arg ≠ π := by
-    rw [arg_ofReal_of_nonneg zero_le_two]; exact Real.pi_ne_zero.symm
-  rw [cosh_eq_mul_exp, ofReal_mul, ofReal_mul,
-    ofReal_mul_cpow (by norm_num), ofReal_mul_cpow (Real.exp_pos _).le, ofReal_inv, inv_cpow _ _ h2,
-    TauCeti.ofReal_exp_cpow, TauCeti.ofReal_exp_cpow, real_smul, cpow_neg, ofReal_add, ofReal_one]
-  push_cast
+  set y : ℂ := ((Real.exp (2 * t) : ℝ) : ℂ)
+  -- The power splits over the positive real factors `2⁻¹`, `e^{-t}` and `1 + y` of `cosh t`.
+  have hcosh : (Real.cosh t : ℂ) ^ (2 * a) =
+      ((2 : ℂ) ^ (2 * a))⁻¹ * (cexp (-t * (2 * a)) * (1 + y) ^ (2 * a)) := by
+    have h2 : ((2 : ℝ) : ℂ).arg ≠ π := by
+      rw [arg_ofReal_of_nonneg zero_le_two]; exact Real.pi_ne_zero.symm
+    have h1y : ((1 + Real.exp (2 * t) : ℝ) : ℂ) = 1 + y := by rw [ofReal_add, ofReal_one]
+    rw [cosh_eq_mul_exp, ofReal_mul, ofReal_mul_cpow (by norm_num), ofReal_inv, inv_cpow _ _ h2,
+      ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le, TauCeti.ofReal_exp_cpow, h1y]
+    norm_num
+  -- The numerator is the Jacobian `e^{2t}` times `y^{a+b-1}`, up to the factor `e^{-2at}`.
+  have hexp : cexp (2 * b * t) = Real.exp (2 * t) * y ^ (a + b - 1) * cexp (-t * (2 * a)) := by
+    rw [TauCeti.ofReal_exp_cpow, ofReal_exp, ← exp_add, ← exp_add]
+    push_cast
+    congr 1
+    ring
+  rw [hcosh, hexp, real_smul, cpow_neg]
   field_simp
-  rw [← exp_add, ← exp_add]
-  ring_nf
+
+/-- The substitution `y = e^{2t}` on the whole line: the integral of `e^{2t} G(e^{2t})` is half
+the integral of `G` over `(0, ∞)`. -/
+private lemma integral_exp_two_mul_smul (G : ℝ → ℂ) :
+    ∫ t : ℝ, Real.exp (2 * t) • G (Real.exp (2 * t)) = 2⁻¹ * ∫ y in Ioi 0, G y := by
+  rw [Measure.integral_comp_mul_left (fun x => Real.exp x • G (Real.exp x)) 2,
+    integral_comp_exp G, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), real_smul]
+  norm_num
 
 /-- The condition `|Re b| < Re a` places `a + b` in the strip `0 < Re s < Re (2a)` of the second
 Beta integral with parameter `2a`. -/
@@ -197,14 +217,10 @@ theorem integral_exp_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
       (2 : ℂ) ^ (2 * a - 1) * (Gamma (a + b) * Gamma (a - b) / Gamma (2 * a)) := by
   obtain ⟨h1, h2⟩ := re_add_pos_and_lt hab
   simp_rw [exp_div_cosh_cpow_eq a b]
-  rw [MeasureTheory.integral_const_mul, Measure.integral_comp_mul_left (fun x : ℝ =>
-      Real.exp x • (((Real.exp x : ℝ) : ℂ) ^ (a + b - 1) *
-        (1 + ((Real.exp x : ℝ) : ℂ)) ^ (-(2 * a)))) 2,
-    integral_comp_exp (fun y : ℝ => (y : ℂ) ^ (a + b - 1) * (1 + (y : ℂ)) ^ (-(2 * a))),
-    integral_cpow_mul_one_add_cpow_neg h1 h2,
-    show 2 * a - (a + b) = a - b by ring, cpow_sub _ _ two_ne_zero, cpow_one,
-    abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), real_smul]
-  push_cast
+  rw [MeasureTheory.integral_const_mul,
+    integral_exp_two_mul_smul fun y : ℝ => (y : ℂ) ^ (a + b - 1) * (1 + (y : ℂ)) ^ (-(2 * a)),
+    integral_cpow_mul_one_add_cpow_neg h1 h2, show 2 * a - (a + b) = a - b by ring,
+    cpow_sub _ _ two_ne_zero, cpow_one]
   ring
 
 /-- `cosh (2bt)` is the average of `e^{2bt}` and `e^{-2bt}`, so the hyperbolic integrand is the
@@ -229,15 +245,19 @@ theorem integrableOn_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
 theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
     ∫ t in Ioi (0 : ℝ), cosh (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a) =
       (4 : ℂ) ^ (a - 1) * (Gamma (a + b) * Gamma (a - b) / Gamma (2 * a)) := by
-  have hi := integrable_exp_div_cosh_cpow hab
+  set f : ℝ → ℂ := fun t => cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a)
+  have hi : Integrable f := integrable_exp_div_cosh_cpow hab
+  -- The even part `f t + f (-t)` integrates over `(0, ∞)` to the two-sided integral of `f`.
+  have heven : ∫ t in Ioi (0 : ℝ), (f t + f (-t)) = ∫ t, f t := by
+    rw [integral_add hi.integrableOn hi.comp_neg.integrableOn, integral_comp_neg_Ioi, neg_zero,
+      add_comm, intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn]
+  -- `2^{2a-1} = 2 · 4^{a-1}`, since `4^{a-1} = (2²)^{a-1} = 2^{2(a-1)}`.
+  have h4 : (2 : ℂ) ^ (2 * a - 1) = 2 * 4 ^ (a - 1) := by
+    have h := TauCeti.ofReal_pow_cpow zero_le_two 2 (a - 1)
+    norm_num at h
+    rw [show 2 * a - 1 = 2 * (a - 1) + 1 by ring, cpow_add _ _ two_ne_zero, cpow_one, h, mul_comm]
   simp_rw [cosh_div_cosh_cpow_eq a b]
-  rw [MeasureTheory.integral_const_mul, integral_add hi.integrableOn hi.comp_neg.integrableOn,
-    integral_comp_neg_Ioi 0 (fun t : ℝ => cexp (2 * b * t) / (Real.cosh t : ℂ) ^ (2 * a)),
-    neg_zero, add_comm, intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn,
-    integral_exp_div_cosh_cpow hab, show 2 * a - 1 = 2 * (a - 1) + 1 by ring,
-    cpow_add _ _ two_ne_zero, cpow_one,
-    cpow_ofNat_mul' (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])]
-  norm_num
+  rw [MeasureTheory.integral_const_mul, heven, integral_exp_div_cosh_cpow hab, h4]
   ring
 
 end Complex
