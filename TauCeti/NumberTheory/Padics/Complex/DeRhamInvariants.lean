@@ -58,33 +58,6 @@ namespace TauCeti.PadicComplex
 
 open _root_.PadicComplex
 
-private theorem smul_algebraMap_zpow_of_eq {R K Γ : Type*} [CommRing R] [Field K] [Algebra R K]
-    [Group Γ] [MulSemiringAction Γ R] [MulSemiringAction Γ K] (g : Γ)
-    (hmap : ∀ r : R, g • algebraMap R K r = algebraMap R K (g • r))
-    {t : R} {c : Rˣ} (ht_smul : g • t = c * t) (k : ℤ) :
-    g • (algebraMap R K t) ^ k = algebraMap R K ((c ^ k : Rˣ) : R) * (algebraMap R K t) ^ k := by
-  have h1 : g • algebraMap R K t = algebraMap R K c * algebraMap R K t := by
-    rw [hmap, ht_smul, map_mul]
-  have hc : algebraMap R K ((c ^ k : Rˣ) : R) = (algebraMap R K c) ^ k := by
-    calc algebraMap R K ((c ^ k : Rˣ) : R)
-        = (Units.map (algebraMap R K : R →* K) (c ^ k) : K) := by
-          rw [Units.coe_map]; simp
-      _ = ((Units.map (algebraMap R K : R →* K) c : K) ^ k) := by
-          rw [map_zpow, Units.val_zpow_eq_zpow_val]
-      _ = (algebraMap R K c) ^ k := by simp
-  have hact : g • (algebraMap R K t) ^ k = (g • algebraMap R K t) ^ k :=
-    map_zpow₀ (MulSemiringAction.toRingHom Γ K g) (algebraMap R K t) k
-  rw [hact, h1, mul_zpow, hc]
-
-private theorem smul_algebraMap_ι_eq_of_mem_fixedField {p : ℕ} [Fact p.Prime] {R K Γ : Type*}
-    [CommRing R] [Field K] [Algebra R K] [Group Γ] [MulSemiringAction Γ R] [MulSemiringAction Γ K]
-    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
-    (hmap : ∀ (g : Γ) (r : R), g • algebraMap R K r = algebraMap R K (g • r))
-    (ι : PadicAlgCl p →+* R) (hι_smul : ∀ (g : Γ) (a : PadicAlgCl p), g • ι a = ι (j g a))
-    {a : PadicAlgCl p} (ha : a ∈ IntermediateField.fixedField j.range) (g : Γ) :
-    g • algebraMap R K (ι a) = algebraMap R K (ι a) := by
-  rw [hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha (j g) ⟨g, rfl⟩]
-
 private noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=
   Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
@@ -187,7 +160,8 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
   have hle := maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht
     ht_smul
   -- Step 1: Decompose `x - ι a = u * t^n` in the DVR `R`.
-  have ha_smul := smul_algebraMap_ι_eq_of_mem_fixedField j hmap ι hι_smul ha_fix
+  have ha_smul : ∀ g : Γ, g • algebraMap R K (ι a) = algebraMap R K (ι a) := fun g ↦ by
+    rw [hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha_fix (j g) ⟨g, rfl⟩]
   obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
     (K := K) ht (fun (h0 : x - algebraMap R K (ι a) = 0) ↦ ha (h0 ▸ S.zero_mem))
   -- Step 2: Show `χ(g)^n * (g • u) - u` is a non-unit in `R`, else `x - ι a ∈ S`.
@@ -201,29 +175,33 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
           (algebraMap R K t) ^ n := by
       have hx_eq : x = algebraMap R K (ι a) + u • (algebraMap R K t) ^ n :=
         (eq_add_of_sub_eq hu).trans (add_comm _ _)
-      have htg : g • t = (cyclotomicUnit ι (j g).toRingEquiv : R) * t := by
-        rw [coe_cyclotomicUnit]; exact ht_smul g
+      have ht_pow : g • (algebraMap R K t) ^ n =
+          algebraMap R K ((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) *
+            (algebraMap R K t) ^ n := by
+        have hc : algebraMap R K ((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) =
+            (algebraMap R K (cyclotomicUnit ι (j g).toRingEquiv : R)) ^ n := by
+          simpa [map_zpow, Units.val_zpow_eq_zpow_val] using
+            (Units.coe_map (algebraMap R K : R →* K) (cyclotomicUnit ι (j g).toRingEquiv ^ n)).symm
+        exact (map_zpow₀ (MulSemiringAction.toRingHom Γ K g) (algebraMap R K t) n).trans <| by
+          rw [MulSemiringAction.toRingHom_apply, hmap, ht_smul, ← coe_cyclotomicUnit, map_mul,
+            mul_zpow, hc]
       conv_lhs => rw [hx_eq]
       simp only [smul_add, ha_smul, add_sub_add_left_eq_sub, Units.smul_def, Algebra.smul_def,
-        smul_mul', hmap, smul_algebraMap_zpow_of_eq g (hmap g) htg n, map_sub, map_mul]
+        smul_mul', hmap, ht_pow, map_sub, map_mul]
       ring
     simpa only [hdiff] using hx g
   -- Step 3: Apply `θ` to obtain the twisted residue equation `χ(g)^n * (j g • θ u) = θ u`.
   have h_res : ∀ g : Γ, twist n (j g).toRingEquiv * j g • θ u = θ u := fun g ↦ by
     have h0 := not_ne_iff.mp ((IsLocalRing.isUnit_iff_map_ne_zero θ hle _).not.mp (h_nonunit g))
-    have hθχ :
-        θ ((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) = twist n (j g).toRingEquiv := by
-      rw [coe_cyclotomicUnit_zpow]; exact map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv n
-    simpa only [map_sub, map_mul, hθχ, hθ_smul, sub_eq_zero] using h0
+    simpa only [map_sub, map_mul, coe_cyclotomicUnit_zpow, map_cyclotomicCharacter_zpow θ ι hθ_ι,
+      hθ_smul, sub_eq_zero] using h0
   -- Step 4: Force `n = 0` via Tate's vanishing theorem, since `θ u ≠ 0` for the unit `u`.
   obtain rfl : n = 0 := by_contra fun hn ↦ (IsLocalRing.isUnit_iff_map_ne_zero θ hle u).mp
     u.isUnit <| eq_zero_of_forall_twist_mul_smul_eq hj hn fun g ↦ by
       rw [twist_zero, one_mul]; exact h_res g
   -- Step 5: With `n = 0`, `θ u` is `j.range`-fixed, so Ax–Sen–Tate lifts it to `K_Γ`.
-  have h_fix : ∀ g : Γ, j g • θ u = θ u := fun g ↦ by
-    simpa only [twist_zero, one_mul] using h_res g
-  obtain ⟨b, hb, hbu⟩ :=
-    exists_mem_fixedField_of_forall_smul_eq j.range hj (by rintro _ ⟨g, rfl⟩; exact h_fix g)
+  obtain ⟨b, hb, hbu⟩ := exists_mem_fixedField_of_forall_smul_eq j.range hj <| by
+    rintro _ ⟨g, rfl⟩; simpa only [twist_zero, one_mul] using h_res g
   exact ⟨u, by simpa only [zpow_zero, Units.smul_def, Algebra.smul_def, mul_one] using hu,
     b, hb, hbu.symm⟩
 
@@ -254,8 +232,8 @@ theorem forall_smul_eq_iff_exists_eq_algebraMap {x : K} :
       obtain ⟨a, ha, hmem⟩ := exists_sub_algebraMap_mem_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
         hι_smul ht ht_smul ⊥ fun g ↦ by rw [hx g, sub_self]; exact zero_mem _
       exact ⟨a, ha, sub_eq_zero.mp ((Submodule.mem_bot R).mp hmem)⟩,
-    fun ⟨a, ha, hx⟩ g ↦
-      hx ▸ smul_algebraMap_ι_eq_of_mem_fixedField j hmap ι hι_smul ha g⟩
+    fun ⟨a, ha, hx⟩ g ↦ by
+      rw [hx, hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha (j g) ⟨g, rfl⟩]⟩
 
 end DeRhamInvariants
 
