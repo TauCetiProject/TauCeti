@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Function.Lp.ContinuousMapDense
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 
 /-!
@@ -67,10 +68,10 @@ on the torus.
   by at least `L` have disjoint supports, so `⟪f, g⟫ = ∑ⱼ ∑_{|k - j| < L} ⟪Δⱼ f, Δₖ g⟫`, which
   Cauchy–Schwarz for the banded double sum and Hölder's inequality bound by a multiple of
   `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ‖g‖_q`.
-* **All of `Lᵖ(𝕋ᵈ)`.** Bounded continuous functions are dense in `Lᵖ(𝕋ᵈ)` and lie in `L²(𝕋ᵈ)`. For
-  `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated square function of `f = g + (f - g)` is at most the
-  square function of `g` plus `∑_{j < J} |Δⱼ (f - g)|`, by Minkowski's inequality in `ℓ²`; each
-  block is bounded on `Lᵖ(𝕋ᵈ)`
+* **All of `Lᵖ(𝕋ᵈ)`.** Bounded continuous functions are dense in `Lᵖ(𝕋ᵈ)` and lie in `L²(𝕋ᵈ)`
+  (`MeasureTheory.Lp.exists_memLp_enorm_sub_le`). For `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated
+  square function of `f = g + (f - g)` is at most the square function of `g` plus
+  `∑_{j < J} |Δⱼ (f - g)|`, by Minkowski's inequality in `ℓ²`; each block is bounded on `Lᵖ(𝕋ᵈ)`
   (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`), so letting
   `g → f` gives the direct inequality for the truncations, and then for `f`. The reverse
   inequality follows in the same way from `g = f + (g - f)` and the direct inequality for `g - f`.
@@ -613,18 +614,6 @@ private theorem ae_forall_enorm_littlewoodPaleyBlockLp_add_le
   rw [littlewoodPaleyBlockLp_mFourierCoeff_add, hz j]
   exact eNorm_add_le _ _
 
-/-- **Bounded continuous functions approximate `Lᵖ(𝕋ᵈ)`.** For `p < ∞`, every `f ∈ Lᵖ(𝕋ᵈ)` is within
-`ε` of some `g ∈ Lᵖ(𝕋ᵈ)` that is also a function `g₂ ∈ L²(𝕋ᵈ)`. -/
-private theorem exists_ae_eq_enorm_sub_le (hp_top : p ≠ ∞)
-    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ (g : Lp ℂ p (volume : Measure (UnitAddTorus d))) (g₂ : L²(UnitAddTorus d)),
-      g =ᵐ[volume] g₂ ∧ ‖f - g‖ₑ ≤ ε := by
-  obtain ⟨G, hfG, hGp⟩ := (Lp.memLp f).exists_boundedContinuous_eLpNorm_sub_le hp_top hε
-  have hG₂ : MemLp G 2 volume := G.memLp_top.mono_exponent le_top
-  refine ⟨hGp.toLp G, hG₂.toLp G, hGp.coeFn_toLp.trans hG₂.coeFn_toLp.symm, ?_⟩
-  rw [Lp.eNorm_def, eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans (.sub .rfl hGp.coeFn_toLp))]
-  exact hfG
-
 /-- **Splitting off an `L²` part, truncated.** Write `f ∈ Lᵖ(𝕋ᵈ)` as `g + (f - g)` with `g` also a
 function `g₂ ∈ L²(𝕋ᵈ)`. Then the truncated square function of `f` is at most the square function of
 `g₂` plus the norms of the blocks of `f - g`: by Minkowski's inequality in `ℓ²` and since an `ℓ²`
@@ -723,8 +712,10 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
   -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C + J * ENNReal.ofReal C₁
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_enorm_sub_le hp_top f (ε := ε / K)
+  obtain ⟨g, hg₂, hfg⟩ := Lp.exists_memLp_enorm_sub_le hp_top 2 f (ε := ε / K)
     (ENNReal.div_ne_zero.2 ⟨ENNReal.coe_ne_zero.2 hε.ne', hK⟩)
+  obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
+    ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   calc _ ≤ C * eLpNorm g₂ p volume + J * (ENNReal.ofReal C₁ * ‖f - g‖ₑ) :=
         (eLpNorm_sum_littlewoodPaleyBlockLp_le φ J f g hg).trans (add_le_add (hC g₂)
           ((Finset.sum_le_sum fun j _ ↦ hB j (f - g)).trans_eq (by simp)))
@@ -758,8 +749,10 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
   -- `(C C' + 1) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C * C' + 1
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_enorm_sub_le hp_top f (ε := ε / K)
+  obtain ⟨g, hg₂, hfg⟩ := Lp.exists_memLp_enorm_sub_le hp_top 2 f (ε := ε / K)
     (ENNReal.div_ne_zero.2 ⟨ENNReal.coe_ne_zero.2 hε.ne', hK⟩)
+  obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
+    ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   -- The square function of `g₂` is at most that of `f` plus that of `g - f`, and the latter is at
   -- most `C' ‖g - f‖_p ≤ C' ε / K`.
   have hS₁ := eLpNorm_tsum_littlewoodPaleyBlock_le φ f g hg
