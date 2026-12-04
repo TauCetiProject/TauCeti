@@ -78,6 +78,21 @@ theorem rayleigh_apply_zero : T.rayleigh 0 = 0 := by
 theorem rayleigh_zero_apply (x : E) : (0 : E →L[𝕜] E).rayleigh x = 0 := by
   simp [rayleigh_def]
 
+theorem rayleigh_add (S : E →L[𝕜] E) (x : E) :
+    (T + S).rayleigh x = T.rayleigh x + S.rayleigh x := by
+  simp [rayleigh_def, inner_add_right, add_div]
+
+@[simp]
+theorem rayleigh_neg_apply (x : E) : (-T).rayleigh x = -T.rayleigh x := by
+  simp [rayleigh_def, neg_div]
+
+@[simp]
+theorem rayleigh_apply_neg (x : E) : T.rayleigh (-x) = T.rayleigh x := by
+  simp [rayleigh_def]
+
+theorem rayleigh_smul_apply (a : 𝕜) (x : E) : (a • T).rayleigh x = a * T.rayleigh x := by
+  simp [rayleigh_def, inner_smul_right, mul_div_assoc]
+
 /-- `‖x‖² (T.rayleigh x - μ) = ⟪x, T x - μ • x⟫` for every `x`, including `x = 0`. -/
 theorem sq_norm_mul_rayleigh_sub (x : E) (μ : 𝕜) :
     (‖x‖ : 𝕜) ^ 2 * (T.rayleigh x - μ) = ⟪x, T x - μ • x⟫_𝕜 := by
@@ -93,9 +108,10 @@ theorem sq_norm_mul_rayleigh (x : E) : (‖x‖ : 𝕜) ^ 2 * T.rayleigh x = ⟪
 
 /-- The Rayleigh quotient is invariant under nonzero scaling of the vector. -/
 theorem rayleigh_apply_smul (x : E) {c : 𝕜} (hc : c ≠ 0) : T.rayleigh (c • x) = T.rayleigh x := by
-  have hc' : (‖c‖ : 𝕜) ^ 2 ≠ 0 := by simpa using hc
-  rw [rayleigh_def, rayleigh_def, map_smul, inner_smul_left, inner_smul_right, ← mul_assoc,
-    RCLike.conj_mul, norm_smul, ofReal_mul, mul_pow, mul_div_mul_left _ _ hc']
+  have hc' : (‖c‖ : 𝕜) ≠ 0 := by simpa using hc
+  simp only [rayleigh_def, map_smul, inner_smul_left, inner_smul_right, norm_smul, ofReal_mul,
+    mul_pow, ← mul_assoc, RCLike.mul_conj]
+  field_simp
 
 /-- The real part of the `𝕜`-valued Rayleigh quotient is Mathlib's real Rayleigh quotient. -/
 @[simp]
@@ -114,7 +130,8 @@ theorem rayleigh_eq_ofReal_rayleighQuotient (hT : (T : E →ₗ[𝕜] E).IsSymme
 theorem rayleigh_eq_of_mem_eigenspace {μ : 𝕜} {x : E} (hx : x ∈ eigenspace (T : E →ₗ[𝕜] E) μ)
     (hx0 : x ≠ 0) : T.rayleigh x = μ := by
   have h := T.sq_norm_mul_rayleigh_sub x μ
-  rw [show T x = μ • x from mem_eigenspace_iff.1 hx, sub_self, inner_zero_right] at h
+  have hTx : T x = μ • x := by rw [← coe_coe]; exact mem_eigenspace_iff.1 hx
+  rw [hTx, sub_self, inner_zero_right] at h
   have hx' : (‖x‖ : 𝕜) ^ 2 ≠ 0 := by simpa using hx0
   exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left hx')
 
@@ -160,8 +177,9 @@ theorem sq_norm_mul_norm_rayleigh_sub_le {ι : Type*} [Fintype ι] (b : Orthonor
       simp
     · have hP : ⟪b i, K.starProjection x⟫_𝕜 = 0 := by
         have h := hcoord (K.starProjection x) i
-        rw [show T (K.starProjection x) = lam • K.starProjection x from
-          mem_eigenspace_iff.1 (K.starProjection_apply_mem x), sub_self, inner_zero_right] at h
+        have hTP : T (K.starProjection x) = lam • K.starProjection x := by
+          rw [← coe_coe]; exact mem_eigenspace_iff.1 (K.starProjection_apply_mem x)
+        rw [hTP, sub_self, inner_zero_right] at h
         exact (mul_eq_zero.1 h.symm).resolve_left (sub_ne_zero.2 hi)
       have hx : ⟪b i, x⟫_𝕜 = ⟪b i, z⟫_𝕜 := by rw [inner_sub_right, hP, sub_zero]
       rw [hx]
