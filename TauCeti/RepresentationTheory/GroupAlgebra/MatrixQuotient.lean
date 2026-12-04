@@ -23,8 +23,8 @@ For a finite family of matrix representations `τ s : G →* Matrix (m s) (m s) 
 When each `τ s` lands in a finitely generated `O`-submodule (e.g. when conjugate to matrices over a
 finitely generated `O`-submodule of `K`), `T` is finite over any Noetherian ring `O`, and finite
 free when `O` is a PID and `K` is `O`-torsion-free. Along `w : Δ →* MonoidAlgebra O G`, the column
-maps `groupRingQuotientColMap` form a jointly injective `Δ`-equivariant family from
-`groupRingQuotientLeftMul O w τ` into `viaGroupRing O w (τ s)`.
+maps `rangeGroupRingPiHomColMap` form a jointly injective `Δ`-equivariant family from
+`rangeGroupRingPiHomLeftMul O w τ` into `viaGroupRing O w (τ s)`.
 
 ## References
 
@@ -38,6 +38,11 @@ maps `groupRingQuotientColMap` form a jointly injective `Δ`-equivariant family 
 public section
 
 open scoped Matrix
+
+/-- Matrices over a torsion-free `R`-module are torsion-free over `R`. -/
+instance Matrix.instIsTorsionFree {R M m n : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Module.IsTorsionFree R M] : Module.IsTorsionFree R (Matrix m n M) :=
+  inferInstanceAs (Module.IsTorsionFree R (m → n → M))
 
 namespace TauCeti.RepresentationTheory
 
@@ -60,8 +65,8 @@ linear extensions `MonoidAlgebra.lift O _ G (τ s)`. -/
 theorem rangeRestrict_groupRingPiHom_eq_zero_iff (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
     (y : MonoidAlgebra O G) :
     (groupRingPiHom O τ).rangeRestrict y = 0 ↔
-      ∀ s : κ, MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y = 0 :=
-  Subtype.ext_iff.trans funext_iff
+      ∀ s : κ, MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y = 0 := by
+  simp [Subtype.ext_iff, funext_iff, groupRingPiHom_apply]
 
 /-- If `O` is Noetherian, `κ` is finite, and each `τ s` takes values in a finitely generated
 `O`-submodule of `Matrix (m s) (m s) K`, then `(groupRingPiHom O τ).range` is finite over `O`. -/
@@ -90,36 +95,23 @@ theorem finite_range_groupRingPiHom_of_conj [IsNoetherianRing O] [Finite κ]
   refine finite_range_groupRingPiHom O fun s ↦ ?_
   obtain ⟨A, P, hA_fg, hA_mem⟩ := hτ s
   have : Module.Finite O A := Module.Finite.iff_fg.mpr hA_fg
-  let L : (m s → m s → A) →ₗ[O] Matrix (m s) (m s) K :=
-    { toFun := fun M ↦ P.val * Matrix.of (fun i j ↦ (M i j : K)) * P.inv
-      map_add' := fun M₁ M₂ ↦ by
-        have h : (Matrix.of fun i j ↦ ((M₁ + M₂) i j : K)) =
-            (Matrix.of fun i j ↦ (M₁ i j : K)) + (Matrix.of fun i j ↦ (M₂ i j : K)) := by
-          ext i j; simp
-        rw [h, mul_add, add_mul]
-      map_smul' := fun r M ↦ by
-        have h : (Matrix.of fun i j ↦ ((r • M) i j : K)) =
-            r • (Matrix.of fun i j ↦ (M i j : K)) := by ext i j; simp
-        rw [h, mul_smul_comm, smul_mul_assoc]; rfl }
+  have : Module.Finite O (Matrix (m s) (m s) A) := inferInstanceAs (Module.Finite O (m s → m s → A))
+  let L : Matrix (m s) (m s) A →ₗ[O] Matrix (m s) (m s) K :=
+    LinearMap.mulLeftRight O (P.val, P.inv) ∘ₗ A.subtype.mapMatrix
   refine ⟨LinearMap.range L, by rw [← Submodule.map_top]; exact Module.Finite.fg_top.map L,
-    fun g ↦ ⟨fun i j ↦ ⟨(P.inv * τ s g * P.val) i j, hA_mem g i j⟩, ?_⟩⟩
-  have h : (Matrix.of fun i j ↦ (P.inv * τ s g * P.val) i j) = P.inv * τ s g * P.val := rfl
-  dsimp only [L, LinearMap.coe_mk, AddHom.coe_mk]; rw [h]; simp [mul_assoc]
+    fun g ↦ ⟨Matrix.of fun i j ↦ ⟨(P.inv * τ s g * P.val) i j, hA_mem g i j⟩, ?_⟩⟩
+  have hmap : A.subtype.mapMatrix (Matrix.of fun i j ↦
+      (⟨(P.inv * τ s g * P.val) i j, hA_mem g i j⟩ : A)) = P.inv * τ s g * P.val := by
+    ext i j; simp [LinearMap.mapMatrix_apply]
+  simp only [L, LinearMap.comp_apply, LinearMap.mulLeftRight_apply, hmap]
+  simp [mul_assoc]
 
 /-- Over a PID `O`, if `K` is `O`-torsion-free and `(groupRingPiHom O τ).range` is finite over
 `O`, then it is finite free over `O`. -/
 theorem free_range_groupRingPiHom [IsDomain O] [IsPrincipalIdealRing O] [Module.IsTorsionFree O K]
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) [Module.Finite O (groupRingPiHom O τ).range] :
-    Module.Free O (groupRingPiHom O τ).range := by
-  have : Module.IsTorsionFree O (groupRingPiHom O τ).range :=
-    Module.IsTorsionFree.of_smul_eq_zero fun r t hrt ↦ by
-      by_cases hr : r = 0
-      · exact Or.inl hr
-      · refine Or.inr <| Subtype.ext <| funext fun s ↦ Matrix.ext fun i j ↦ ?_
-        have hij : r • t.val s i j = 0 :=
-          congrFun (congrFun (congrFun (congrArg Subtype.val hrt) s) i) j
-        exact (smul_eq_zero.mp hij).resolve_left hr
-  exact Module.free_of_finite_type_torsion_free'
+    Module.Free O (groupRingPiHom O τ).range :=
+  Module.free_of_finite_type_torsion_free'
 
 end GroupRingPiHom
 
@@ -139,41 +131,42 @@ noncomputable def viaGroupRing {n : Type*} [Fintype n] [DecidableEq n]
     viaGroupRing O w σ g v = MonoidAlgebra.lift O (Matrix n n K) G σ (w g) *ᵥ v := by rfl
 
 /-- Left-multiplication representation of `Δ` on `(groupRingPiHom O τ).range` through `w`. -/
-noncomputable def groupRingQuotientLeftMul (w : Δ →* MonoidAlgebra O G)
+noncomputable def rangeGroupRingPiHomLeftMul (w : Δ →* MonoidAlgebra O G)
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) :
     Representation O Δ (groupRingPiHom O τ).range :=
   (Algebra.lmul O (groupRingPiHom O τ).range).toMonoidHom.comp
     ((groupRingPiHom O τ).rangeRestrict.toMonoidHom.comp w)
 
-@[simp] theorem groupRingQuotientLeftMul_apply (w : Δ →* MonoidAlgebra O G)
+@[simp] theorem rangeGroupRingPiHomLeftMul_apply (w : Δ →* MonoidAlgebra O G)
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) (g : Δ) (t : (groupRingPiHom O τ).range) :
-    groupRingQuotientLeftMul O w τ g t = (groupRingPiHom O τ).rangeRestrict (w g) * t := by rfl
+    rangeGroupRingPiHomLeftMul O w τ g t = (groupRingPiHom O τ).rangeRestrict (w g) * t := by rfl
 
 /-- The `(s, j)`-column map sending `t ∈ (groupRingPiHom O τ).range` to column `j` of `t.val s`. -/
-noncomputable def groupRingQuotientColMap (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
+noncomputable def rangeGroupRingPiHomColMap (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
     (s : κ) (j : m s) : (groupRingPiHom O τ).range →ₗ[O] (m s → K) where
-  toFun t := t.val s *ᵥ Pi.single j 1
-  map_add' _ _ := by simp
-  map_smul' _ _ := by ext i; simp [Matrix.mulVec_single]
+  toFun t := (t.val s).col j
+  map_add' _ _ := by ext i; simp
+  map_smul' _ _ := by ext i; simp
 
-@[simp] theorem groupRingQuotientColMap_apply (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
+@[simp] theorem rangeGroupRingPiHomColMap_apply (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
     (s : κ) (j : m s) (t : (groupRingPiHom O τ).range) :
-    groupRingQuotientColMap O τ s j t = t.val s *ᵥ Pi.single j 1 := by rfl
+    rangeGroupRingPiHomColMap O τ s j t = (t.val s).col j := by rfl
 
-/-- The column evaluations `groupRingQuotientColMap O τ s j` are jointly injective. -/
-theorem groupRingQuotientColMap_jointly_injective (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
+/-- The column evaluations `rangeGroupRingPiHomColMap O τ s j` are jointly injective. -/
+theorem rangeGroupRingPiHomColMap_jointly_injective (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
     (t : (groupRingPiHom O τ).range)
-    (ht : ∀ (s : κ) (j : m s), groupRingQuotientColMap O τ s j t = 0) : t = 0 := by
-  ext s i j; simpa [groupRingQuotientColMap_apply] using congrFun (ht s j) i
+    (ht : ∀ (s : κ) (j : m s), rangeGroupRingPiHomColMap O τ s j t = 0) : t = 0 := by
+  ext s i j; simpa [rangeGroupRingPiHomColMap_apply] using congrFun (ht s j) i
 
-/-- Each column evaluation intertwines `groupRingQuotientLeftMul` with `viaGroupRing`. -/
-theorem groupRingQuotientColMap_equivariant (w : Δ →* MonoidAlgebra O G)
+/-- Each column evaluation intertwines `rangeGroupRingPiHomLeftMul` with `viaGroupRing`. -/
+theorem rangeGroupRingPiHomColMap_equivariant (w : Δ →* MonoidAlgebra O G)
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) (s : κ) (j : m s)
     (g : Δ) (t : (groupRingPiHom O τ).range) :
-    groupRingQuotientColMap O τ s j (groupRingQuotientLeftMul O w τ g t) =
-      viaGroupRing O w (τ s) g (groupRingQuotientColMap O τ s j t) := by
-  rw [groupRingQuotientColMap_apply, groupRingQuotientLeftMul_apply, viaGroupRing_apply,
-    Subalgebra.coe_mul, Pi.mul_apply, ← Matrix.mulVec_mulVec]; rfl
+    rangeGroupRingPiHomColMap O τ s j (rangeGroupRingPiHomLeftMul O w τ g t) =
+      viaGroupRing O w (τ s) g (rangeGroupRingPiHomColMap O τ s j t) := by
+  ext i
+  simp [rangeGroupRingPiHomColMap_apply, rangeGroupRingPiHomLeftMul_apply, viaGroupRing_apply,
+    groupRingPiHom_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct]
 
 end PullbackAndColumns
 
