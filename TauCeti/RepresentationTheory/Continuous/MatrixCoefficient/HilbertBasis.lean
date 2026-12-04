@@ -47,7 +47,7 @@ noncompact groups on spaces of functions, become identities between special func
 
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   §2.1.2, pp. 71–72.
-* R. Wawrzyńczyk, *Group Representations and Special Functions*, §2.6, pp. 124–128.
+* A. Wawrzyńczyk, *Group Representations and Special Functions*, §2.6, pp. 124–128.
 * A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, (4.1.10), p. 55.
 -/
 
@@ -64,8 +64,7 @@ section Monoid
 variable [Monoid G]
 
 /-- The matrix element `D_{mn}(g) = ⟪e m, U g (e n)⟫` of a representation `U` in a Hilbert basis
-`e`, Edmonds's `⟨m|D(g)|n⟩`. It is linear in its second index and conjugate-linear in its first,
-like the inner product. -/
+`e`, Edmonds's `⟨m|D(g)|n⟩`. -/
 noncomputable def matrixElement (U : ContRepresentation 𝕜 G H) (e : HilbertBasis ι 𝕜 H)
     (m n : ι) (g : G) : 𝕜 :=
   ⟪e m, U g (e n)⟫_𝕜
@@ -185,20 +184,9 @@ theorem isUnitary_iff_hasSum_matrixElement [DecidableEq ι] (U : ContRepresentat
       matrixElement U e k n g) (if m = n then 1 else 0) := by
   refine ⟨fun hU g m n ↦ hU.hasSum_conj_matrixElement_mul_matrixElement e g m n, fun h ↦ ?_⟩
   refine (isUnitary_iff_norm_map U).mpr fun g ↦ (LinearMap.norm_map_iff_inner_map_map (U g)).mpr ?_
-  -- The operator `U g` preserves the inner products of the basis vectors.
-  have hbasis (m n : ι) : ⟪U g (e m), U g (e n)⟫_𝕜 = ⟪e m, e n⟫_𝕜 := by
-    rw [orthonormal_iff_ite.mp e.orthonormal m n]
-    exact (hasSum_conj_matrixElement_mul_matrixElement U e g m n).unique (h g m n)
-  -- Continuous linear functionals agreeing on the basis are equal: first extend in the second
-  -- argument, then in the first.
-  have hleft (m : ι) (w : H) : ⟪U g (e m), U g w⟫_𝕜 = ⟪e m, w⟫_𝕜 := by
-    have := e.ext_continuousLinearMap (A := (innerSL 𝕜 (U g (e m))).comp (U g))
-      (B := innerSL 𝕜 (e m)) fun n ↦ by simpa using hbasis m n
-    simpa using DFunLike.congr_fun this w
-  intro v w
-  have := e.ext_continuousLinearMap (A := (innerSL 𝕜 (U g v)).comp (U g)) (B := innerSL 𝕜 v)
-    fun m ↦ by simpa using congrArg conj (hleft m v)
-  simpa using DFunLike.congr_fun this w
+  refine e.inner_map_map_of_inner_map_map (U g) fun m n ↦ ?_
+  rw [orthonormal_iff_ite.mp e.orthonormal m n]
+  exact (hasSum_conj_matrixElement_mul_matrixElement U e g m n).unique (h g m n)
 
 end Monoid
 
