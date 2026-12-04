@@ -112,10 +112,11 @@ theorem isOfFinAddOrder_of_evalFundamentalClass_fiberInclusion_eq_zero {N : Modu
   -- The pullback of `w` to `T_(φ⁻¹)` pairs to zero with the fibre class there, so it has finite
   -- order, and so has `w`, its pullback along `h`.
   have hincl : h.symm.toContinuousMap.comp (MappingTorus.incl φ.toHomeomorph.symm) =
-      fiberInclusion φ :=
-    ContinuousMap.ext fun x ↦ by
-      rw [ContinuousMap.comp_apply, MappingTorus.incl_apply, Homeomorph.coe_toContinuousMap,
-        homeomorphMappingTorus_symm_mk, fiberInclusion_apply]
+      fiberInclusion φ := by
+    rw [← homeomorphMappingTorus_comp_fiberInclusion, ← ContinuousMap.comp_assoc]
+    -- The bundled map `⟨h, h.continuous⟩` is `h.toContinuousMap` by definition.
+    exact (congrArg (ContinuousMap.comp · (fiberInclusion φ)) h.symm_comp_toContinuousMap).trans
+      (ContinuousMap.id_comp _)
   have hw' := MappingTorus.isOfFinAddOrder_of_evalFundamentalClass_eq_zero _ _ hX hψ hdet'
     (w := TopCat.singularCohomologyMap (TopCat.ofHom h.symm.toContinuousMap) 2 w) (by
       rwa [← HomologicalOrientation.evalFundamentalClass_comp, hincl])
