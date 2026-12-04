@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Analysis.Distribution.TemperedDistribution.MulLeft
 public import TauCeti.Analysis.Pseudodifferential.Lp.GlobalEllipticRegularity
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
@@ -73,8 +74,7 @@ namespace TauCeti
 namespace ClassicalSymbol
 
 variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-  [FiniteDimensional ℂ V] [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-  [FiniteDimensional ℂ W] [CompleteSpace W]
+  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ι : Type*} {k : ι → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Differential operators with bounded coefficients on `H^{r,p}`.** Let `1 < p < ∞`. For a
