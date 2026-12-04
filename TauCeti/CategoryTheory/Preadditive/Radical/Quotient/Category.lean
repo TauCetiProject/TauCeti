@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 
 /-!
 # The radical of a quotient category
@@ -73,12 +74,9 @@ theorem quotientFunctor_map_mem_jacobsonRadical_iff (hI : I ≤ jacobsonRadicalI
     {f : X ⟶ Y} :
     I.quotientFunctor.map f ∈ jacobsonRadical (I.quotientFunctor.obj X) (I.quotientFunctor.obj Y)
       ↔ f ∈ jacobsonRadical X Y := by
-  simp only [mem_jacobsonRadical_iff_isIso_id_sub_comp_right]
-  refine ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
-  · rw [← I.isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal hI]
-    simpa using h (I.quotientFunctor.map g)
-  · obtain ⟨g, rfl⟩ := I.quotientFunctor.map_surjective g
-    simpa using I.quotientFunctor.map_isIso (𝟙 X - f ≫ g)
+  have : I.quotientFunctor.ReflectsIsomorphisms :=
+    ⟨fun f _ ↦ (I.isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal hI f).1 inferInstance⟩
+  exact I.quotientFunctor.map_mem_jacobsonRadical_iff f
 
 end MorphismIdeal
 
