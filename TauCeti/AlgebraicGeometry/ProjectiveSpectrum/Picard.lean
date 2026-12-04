@@ -106,10 +106,7 @@ private theorem mk_twistingSheaf_ne_one_of_neg {κ : Type*} [Nontrivial κ]
     ⟨fun s t ↦ (twistingSheaf_top_eq_zero_of_neg hm b s).trans
       (twistingSheaf_top_eq_zero_of_neg hm b t).symm⟩
   -- The functions on `ℙ(V)` would embed in the zero module of global sections of `𝒪(m)`.
-  let e' := ((Scheme.Modules.toPresheaf ℙ).mapIso e).app (op ⊤)
-  have hinj : Function.Injective (fun x : Γ(ℙ, ⊤) ↦
-      (e.inv.app ⊤ x : Γ(twistingSheaf 𝒮 m, ⊤))) :=
-    (ConcreteCategory.bijective_of_isIso e'.inv).injective
+  have hinj := (ConcreteCategory.bijective_of_isIso (e.inv.app ⊤)).injective
   have : Subsingleton Γ(ℙ, ⊤) := hinj.subsingleton
   exact zero_ne_one (Subsingleton.elim (0 : Γ(ℙ, ⊤)) 1)
 
@@ -209,8 +206,7 @@ theorem picardTwistEquiv_symm_apply (hV : 2 ≤ Module.finrank k V) (m : ℤ) :
     (picardTwistEquiv hV).symm m =
       Additive.ofMul (LineBundleClass.mk ⟨twistingSheaf 𝒮 m, inferInstance⟩) := by
   rw [lineBundleClass_twistingSheaf_eq_zpow k V m]
-  simp only [picardTwistEquiv, AddEquiv.symm_symm, AddEquiv.toMultiplicativeLeft_symm_apply_apply,
-    MulEquiv.ofBijective_apply, zpowersHom_apply, toAdd_ofAdd]
+  simp [picardTwistEquiv]
 
 /-- The class of `𝒪(m)` corresponds to `m` under `Pic ℙ(V) ≃+ ℤ`. -/
 @[simp]
