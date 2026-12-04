@@ -33,7 +33,8 @@ and the projective plane of planes in `k³`. These are isomorphic varieties by d
 neither label contains the other, so no `GL₃`-equivariant morphism relates them.
 
 These are the general statements for overgroups of a self-normalizing Borel subgroup
-(`CommHopfAlgCat.isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap` and its corollaries),
+(`HopfIdeal.IsBorelOverAlgClosed.isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap` and
+its corollaries),
 applied to the upper-triangular Borel subgroup, which is its own normalizer on rational points
 (`GeneralLinear.UpperTriangular.conjugate_eq_self_iff`), together with the order embedding
 `J ↦ P_J` (`GeneralLinear.weightParabolicDefiningHopfIdeal_standardWeight_le_iff`).
@@ -97,9 +98,8 @@ theorem isModHom_iff_exists_subset_eq_fppfHomogeneousQuotientSchemeMap {f : X �
         (Spec (CommRingCat.of k))) f ↔
       ∃ h : J ⊆ K, f = fppfHomogeneousQuotientSchemeMap _
         (weightParabolicDefiningHopfIdeal_standardWeight_antitone k h) eJ eK := by
-  rw [isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap
-    (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
-    mem_upperTriangular_of_conjugate_eq
+  rw [(UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)
+    ).isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap mem_upperTriangular_of_conjugate_eq
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k J)
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k K) eJ eK]
   exact ⟨fun ⟨h, hf⟩ ↦ ⟨(weightParabolicDefiningHopfIdeal_standardWeight_le_iff k J K).mp h, hf⟩,
@@ -113,7 +113,7 @@ theorem exists_isModHom_iff_subset :
     (∃ f : X ⟶ Y, IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
         (Spec (CommRingCat.of k))) f) ↔ J ⊆ K := by
   rw [← weightParabolicDefiningHopfIdeal_standardWeight_le_iff k J K]
-  exact exists_isModHom_iff_le (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
+  exact (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).exists_isModHom_iff_le
     mem_upperTriangular_of_conjugate_eq
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k J)
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k K) eJ eK
@@ -124,8 +124,7 @@ include eJ in
 theorem isModHom_iff_eq_id {f : X ⟶ X} :
     IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
       (Spec (CommRingCat.of k))) f ↔ f = 𝟙 X :=
-  CommHopfAlgCat.isModHom_iff_eq_id
-    (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
+  (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).isModHom_iff_eq_id
     mem_upperTriangular_of_conjugate_eq
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k J) eJ
 
@@ -135,8 +134,7 @@ include eJ eK in
 theorem exists_iso_isModHom_iff_eq :
     (∃ e : X ≅ Y, IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
         (Spec (CommRingCat.of k))) e.hom) ↔ J = K := by
-  rw [CommHopfAlgCat.exists_iso_isModHom_iff_eq
-    (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1))
+  rw [(UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).exists_iso_isModHom_iff_eq
     mem_upperTriangular_of_conjugate_eq
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k J)
     (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k K) eJ eK]

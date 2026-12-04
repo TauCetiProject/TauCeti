@@ -18,6 +18,9 @@ point `g` with `g B g⁻¹ = B` lies in `B(k)`. Let `P` and `Q` be closed subgro
 and let `X` and `Y` be schemes representing the homogeneous quotients `G/P` and `G/Q`, with
 actions of `G` making the projections from `G` equivariant.
 
+In the statements, `B`, `P` and `Q` are given by their defining Hopf ideals `B`, `I` and `J`.
+The Hopf-ideal order is reversed: `I ≤ B` means `B ⊆ P`, and `J ≤ I` means `P ⊆ Q`.
+
 Every `G`-equivariant morphism `X ⟶ Y` is `xP ↦ xgQ` for a rational point `g` with
 `g⁻¹ P g ⊆ Q` (`CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`). Here `B ⊆ P`,
 so `g⁻¹ B g ⊆ Q`, and since `B` is self-normalizing this forces `g ∈ Q(k)`
@@ -36,13 +39,14 @@ No smoothness, reducedness or connectedness of `G`, `P` or `Q` is assumed.
 
 ## Main declarations
 
-* `CommHopfAlgCat.isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap`: the equivariant
-  morphisms `X ⟶ Y` are the projections.
-* `CommHopfAlgCat.exists_isModHom_iff_le`: an equivariant morphism `X ⟶ Y` exists exactly when
-  `P ⊆ Q`.
-* `CommHopfAlgCat.isModHom_iff_eq_id`: the identity is the only equivariant endomorphism of `X`.
-* `CommHopfAlgCat.exists_iso_isModHom_iff_eq`: `X` and `Y` are equivariantly isomorphic exactly
-  when `P = Q`.
+All declarations below are in the `TauCeti.HopfIdeal.IsBorelOverAlgClosed` namespace.
+
+* `isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap`: the equivariant morphisms
+  `X ⟶ Y` are the projections.
+* `exists_isModHom_iff_le`: an equivariant morphism `X ⟶ Y` exists exactly when `P ⊆ Q`.
+* `isModHom_iff_eq_id`: the identity is the only equivariant endomorphism of `X`.
+* `exists_iso_isModHom_iff_eq`: `X` and `Y` are equivariantly isomorphic exactly when
+  `P = Q`.
 
 ## References
 
@@ -53,11 +57,9 @@ No smoothness, reducedness or connectedness of `G`, `P` or `Q` is assumed.
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory CommHopfAlgCat TauCeti.CommHopfAlgCat
 
-namespace CommHopfAlgCat
-
-open TauCeti TauCeti.CommHopfAlgCat
+namespace TauCeti.HopfIdeal.IsBorelOverAlgClosed
 
 universe u
 
@@ -81,9 +83,10 @@ include hB hN
 
 include hIB hJB in
 /-- **Equivariant morphisms are projections.** Let `B` be a Borel subgroup of `G` which is its
-own normalizer on rational points, and let `P ⊇ B` and `Q ⊇ B` be closed subgroups. A morphism
-`f : G/P ⟶ G/Q` of representing schemes is `G`-equivariant exactly when `P ⊆ Q` and `f` is the
-projection induced by this inclusion. -/
+own normalizer on rational points, and let `P ⊇ B` and `Q ⊇ B` be the closed subgroups cut out
+by `I` and `J`. A morphism `f : G/P ⟶ G/Q` of representing schemes is `G`-equivariant exactly when
+`P ⊆ Q` and `f` is the projection induced by this inclusion. In Hopf ideal order `P ⊆ Q` is
+`J ≤ I`. -/
 theorem isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap {f : X ⟶ Y} :
     IsModHom ((Spec (CommRingCat.of G.obj)).asOver (Spec (CommRingCat.of k))) f ↔
       ∃ h : J ≤ I, f = fppfHomogeneousQuotientSchemeMap G.obj h eI eJ := by
@@ -100,39 +103,40 @@ theorem isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap {f : X ⟶ Y} :
     exact ⟨1, by rwa [HopfIdeal.conjugate_one], (representedQuotientRightMul_one eI eJ _).symm⟩
 
 include hIB hJB eI eJ in
-/-- **Existence of equivariant morphisms.** For closed subgroups `P` and `Q` containing a
-self-normalizing Borel subgroup, there is a `G`-equivariant morphism `G/P ⟶ G/Q` of representing
-schemes exactly when `P ⊆ Q`. -/
+/-- **Existence of equivariant morphisms.** For the closed subgroups `P` and `Q` cut out by `I`
+and `J`, both containing a self-normalizing Borel subgroup, there is a `G`-equivariant morphism
+`G/P ⟶ G/Q` of representing schemes exactly when `P ⊆ Q`. In Hopf ideal order `P ⊆ Q` is
+`J ≤ I`. -/
 theorem exists_isModHom_iff_le :
     (∃ f : X ⟶ Y, IsModHom ((Spec (CommRingCat.of G.obj)).asOver (Spec (CommRingCat.of k))) f) ↔
       J ≤ I := by
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun hJI ↦ ⟨fppfHomogeneousQuotientSchemeMap G.obj hJI eI eJ,
     isModHom_fppfHomogeneousQuotientSchemeMap eI eJ hJI⟩⟩
-  exact ((isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap hB hN hIB hJB eI eJ).mp hf).1
+  exact ((hB.isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap hN hIB hJB eI eJ).mp hf).1
 
 include hIB eI in
-/-- **Equivariant endomorphisms are trivial.** For a closed subgroup `P` containing a
-self-normalizing Borel subgroup, the identity is the only `G`-equivariant endomorphism of a
-scheme representing `G/P`. -/
+/-- **Equivariant endomorphisms are trivial.** For the closed subgroup `P` cut out by `I`,
+containing a self-normalizing Borel subgroup, the identity is the only `G`-equivariant
+endomorphism of a scheme representing `G/P`. -/
 theorem isModHom_iff_eq_id {f : X ⟶ X} :
     IsModHom ((Spec (CommRingCat.of G.obj)).asOver (Spec (CommRingCat.of k))) f ↔ f = 𝟙 X := by
-  rw [isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap hB hN hIB hIB eI eI,
+  rw [hB.isModHom_iff_exists_eq_fppfHomogeneousQuotientSchemeMap hN hIB hIB eI eI,
     exists_prop_of_true le_rfl, fppfHomogeneousQuotientSchemeMap_refl]
 
 include hIB hJB eI eJ in
-/-- **Equivariant isomorphisms.** For closed subgroups `P` and `Q` containing a self-normalizing
-Borel subgroup, schemes representing `G/P` and `G/Q` are `G`-equivariantly isomorphic exactly
-when `P = Q`. -/
+/-- **Equivariant isomorphisms.** For the closed subgroups `P` and `Q` cut out by `I` and `J`,
+both containing a self-normalizing Borel subgroup, schemes representing `G/P` and `G/Q` are
+`G`-equivariantly isomorphic exactly when `P = Q`, that is when `I = J`. -/
 theorem exists_iso_isModHom_iff_eq :
     (∃ e : X ≅ Y,
         IsModHom ((Spec (CommRingCat.of G.obj)).asOver (Spec (CommRingCat.of k))) e.hom) ↔
       I = J := by
   refine ⟨fun ⟨e, he⟩ ↦ le_antisymm ?_ ?_, fun hIJ ↦ ?_⟩
-  · exact (exists_isModHom_iff_le hB hN hJB hIB eJ eI).mp ⟨e.inv, inferInstance⟩
-  · exact (exists_isModHom_iff_le hB hN hIB hJB eI eJ).mp ⟨e.hom, he⟩
+  · exact (hB.exists_isModHom_iff_le hN hJB hIB eJ eI).mp ⟨e.inv, inferInstance⟩
+  · exact (hB.exists_isModHom_iff_le hN hIB hJB eI eJ).mp ⟨e.hom, he⟩
   · subst hIJ
     refine ⟨representedQuotientIso G.obj I eI eJ, ?_⟩
     rw [representedQuotientIso_hom]
     exact isModHom_fppfHomogeneousQuotientSchemeMap eI eJ le_rfl
 
-end CommHopfAlgCat
+end TauCeti.HopfIdeal.IsBorelOverAlgClosed

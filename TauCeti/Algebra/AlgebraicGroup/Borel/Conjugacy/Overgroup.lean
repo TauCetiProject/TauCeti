@@ -28,7 +28,9 @@ When the Borel subgroup `B` is its own normalizer on rational points, the reduct
 for closed subgroups `P` and `Q` containing `B`, a rational point `g` satisfies `g⁻¹ P g ⊆ Q`
 exactly when `P ⊆ Q` and `g ∈ Q(k)`, and `g P g⁻¹ = Q` exactly when `P = Q` and `g ∈ P(k)`.
 These are the scheme-theoretic forms of the corresponding facts about parabolic subgroups of a
-Tits system. The self-normalizing hypothesis holds for connected groups (Chevalley's normalizer
+Tits system, `TauCeti.TitsSystem.conj_smul_le_iff_of_subgroupB_le` and
+`TauCeti.TitsSystem.conj_smul_eq_iff_of_subgroupB_le`, whose statements and proof plan these
+follow. The self-normalizing hypothesis holds for connected groups (Chevalley's normalizer
 theorem); for the upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
 
@@ -128,7 +130,8 @@ theorem IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_le (hQB : Q
 /-- **Conjugation into an overgroup of a self-normalizing Borel.** Let the Borel subgroup `B` be
 its own normalizer on rational points, and let the closed subgroups `P` and `Q` contain `B`. Then
 `g⁻¹ P g ⊆ Q` exactly when `P ⊆ Q` and `g ∈ Q(k)`. In Hopf ideal order the inclusion
-`g⁻¹ P g ⊆ Q` is `Q.conjugate g ≤ P`. -/
+`g⁻¹ P g ⊆ Q` is `Q.conjugate g ≤ P`. This is the scheme-theoretic form of
+`TauCeti.TitsSystem.conj_smul_le_iff_of_subgroupB_le`. -/
 theorem IsBorelOverAlgClosed.conjugate_le_iff (hPB : P ≤ B) (hQB : Q ≤ B)
     {g : WithConv (H →ₐ[k] k)} :
     Q.conjugate g ≤ P ↔
@@ -141,7 +144,8 @@ theorem IsBorelOverAlgClosed.conjugate_le_iff (hPB : P ≤ B) (hQB : Q ≤ B)
 /-- **Conjugate overgroups of a self-normalizing Borel are equal.** Let the Borel subgroup `B` be
 its own normalizer on rational points, and let the closed subgroups `P` and `Q` contain `B`. Then
 `g P g⁻¹ = Q` exactly when `P = Q` and `g ∈ P(k)`. In particular `P` is its own normalizer on
-rational points. -/
+rational points. This is the scheme-theoretic form of
+`TauCeti.TitsSystem.conj_smul_eq_iff_of_subgroupB_le`. -/
 theorem IsBorelOverAlgClosed.conjugate_eq_iff (hPB : P ≤ B) (hQB : Q ≤ B)
     {g : WithConv (H →ₐ[k] k)} :
     P.conjugate g = Q ↔
