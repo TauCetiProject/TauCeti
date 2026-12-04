@@ -131,6 +131,8 @@ functor of `Spec A`, which preserves all limits. -/
 instance pointsFunctor_preservesLimits : PreservesLimitsOfSize.{w', w} (pointsFunctor R) := by
   apply preservesLimits_of_evaluation
   intro A
+  -- `pointsFunctor R` is `yoneda ⋙ (whiskeringLeft _ _ _).obj (algSpec _).op`, so evaluating it
+  -- at `A` is, by definition, the corepresentable functor `coyoneda.obj (op (Spec A))`.
   change PreservesLimitsOfSize (coyoneda.obj (op ((algSpec (CommRingCat.of R)).obj A.unop)))
   infer_instance
 
@@ -155,12 +157,17 @@ theorem pointsFunctorAlgSpecIso_hom_app_app_apply (A B : CommAlgCat.{u} R)
         (AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R) B A x)).op := by
   apply (algSpec.fullyFaithful (R := CommRingCat.of R)).map_injective
   rw [AlgebraicGeometry.algSpec_map_algSpecHomEquivAlgHom]
+  -- The components of `uliftYonedaIsoYoneda` are `Equiv.ulift` and those of
+  -- `compUliftYonedaCompWhiskeringLeft` are `homEquiv.symm` conjugated by `Equiv.ulift`, so the
+  -- `ULift` wrappers cancel and the left-hand side is definitionally `preimage x`.
   exact (algSpec.fullyFaithful (R := CommRingCat.of R)).map_preimage x
 
 /-- Pointwise, the inverse of `pointsFunctorAlgSpecIso` applies `algSpec`. -/
 theorem pointsFunctorAlgSpecIso_inv_app_app_apply (A B : CommAlgCat.{u} R) (φ : op A ⟶ op B) :
     ((pointsFunctorAlgSpecIso R).inv.app (op B)).app (op (op A)) φ =
       (algSpec (CommRingCat.of R)).map φ :=
+  -- As for the hom lemma: the `ULift` wrappers of `uliftYonedaIsoYoneda` and
+  -- `compUliftYonedaCompWhiskeringLeft` cancel, leaving `homEquiv φ = (algSpec _).map φ`.
   (rfl)
 
 end TauCeti.CommAlgCat
