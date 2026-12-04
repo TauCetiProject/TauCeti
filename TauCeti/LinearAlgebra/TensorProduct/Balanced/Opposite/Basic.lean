@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 
 /-!
-# Opposite bimodules and reversal of balanced tensors
+# Reversal of balanced tensors over the opposite base
 
 Over the opposite base the old right action becomes a left action. The new right
 action is the old left action transported through the double-opposite ring equivalence.
@@ -32,69 +32,11 @@ namespace TauCeti
 
 universe u v w x
 
-/-- The bimodule over the opposite base obtained by interchanging the two actions. -/
-@[expose] def OppositeBimodule (_k : Type u) (_S : Type v) (V : Type w) := V
-
 namespace OppositeBimodule
 
 variable (k : Type u) (S : Type v) (V : Type w)
 
 local notation "O" => OppositeBimodule k S
-
-instance [AddCommMonoid V] : AddCommMonoid (O V) := inferInstanceAs (AddCommMonoid V)
-instance [AddCommGroup V] : AddCommGroup (O V) := inferInstanceAs (AddCommGroup V)
-
-instance [Semiring k] [AddCommMonoid V] [Module k V] : Module k (O V) :=
-  inferInstanceAs (Module k V)
-
-section Actions
-
-variable [Semiring S] [AddCommMonoid V]
-
-instance [Module Sᵐᵒᵖ V] : Module Sᵐᵒᵖ (O V) := inferInstanceAs (Module Sᵐᵒᵖ V)
-instance [Module S V] : Module Sᵐᵒᵖᵐᵒᵖ (O V) := opOpModule S V
-
-section Tower
-
-variable [CommSemiring k] [Algebra k S] [Module k V]
-
-instance [Module Sᵐᵒᵖ V] [IsScalarTower k Sᵐᵒᵖ V] : IsScalarTower k Sᵐᵒᵖ (O V) :=
-  inferInstanceAs (IsScalarTower k Sᵐᵒᵖ V)
-
-instance [Module S V] [IsScalarTower k S V] : IsScalarTower k Sᵐᵒᵖᵐᵒᵖ (O V) :=
-  isScalarTower_opOpModule (N := V)
-
-end Tower
-
-instance [Module S V] [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V] :
-    SMulCommClass Sᵐᵒᵖ Sᵐᵒᵖᵐᵒᵖ (O V) :=
-  ⟨fun a b v ↦ (smul_comm b.unop.unop a (show V from v)).symm⟩
-
-section Linear
-
-variable [Semiring k] [Module k V]
-
-/-- The identity on underlying vectors, bundled over the ground semiring. -/
-@[expose] def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
-
-@[simp]
-theorem of_smul [Module S V] (s : S) (v : V) :
-    of k S V (s • v) = op (op s) • of k S V v := (rfl)
-
-@[simp]
-theorem of_op_smul [Module Sᵐᵒᵖ V] (s : S) (v : V) :
-    of k S V (op s • v) = op s • of k S V v := (rfl)
-
-@[simp]
-theorem symm_of_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s • (of k S V).symm v := (rfl)
-
-@[simp]
-theorem symm_of_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s.unop.unop • (of k S V).symm v := (rfl)
-
-end Linear
-end Actions
 
 variable (W : Type x) [CommRing k] [Semiring S] [AddCommGroup V] [AddCommGroup W]
   [Module k V] [Module k W] [Module Sᵐᵒᵖ V] [Module S W]
@@ -110,9 +52,8 @@ private def reverseMap : T →ₗ[k] U := by
   apply BalancedTensorProduct.lift B
   intro s v w
   simp only [B, LinearMap.comp_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap,
-    BalancedTensorProduct.mk_apply]
-  change ot (of k S W w) (of k S V (op s • v)) = ot (of k S W (s • w)) (of k S V v)
-  rw [of_smul, of_op_smul, BalancedTensorProduct.balance]
+    BalancedTensorProduct.mk_apply, of_op_smul, of_smul]
+  exact (BalancedTensorProduct.balance k Sᵐᵒᵖ (op s) _ _).symm
 
 private def unreverseMap : U →ₗ[k] T := by
   let B := (((BalancedTensorProduct.mk k S).comp (of k S V).symm.toLinearMap).flip.comp
@@ -120,10 +61,8 @@ private def unreverseMap : U →ₗ[k] T := by
   apply BalancedTensorProduct.lift B
   intro s w v
   simp only [B, LinearMap.comp_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap,
-    BalancedTensorProduct.mk_apply]
-  change tm ((of k S V).symm v) (s.unop • (of k S W).symm w) =
-    tm (s • (of k S V).symm v) ((of k S W).symm w)
-  exact (BalancedTensorProduct.balance k S s.unop _ _).symm
+    BalancedTensorProduct.mk_apply, symm_of_op_smul, symm_of_opOp_smul, unop_op]
+  rw [← BalancedTensorProduct.balance k S s.unop, op_unop]
 
 /-- Reversal carries a balanced tensor over the original base to a tensor in the opposite
 order over the opposite base. -/
@@ -143,12 +82,6 @@ theorem tensorEquiv_symm_tmul (w : O W) (v : O V) :
   simp [tensorEquiv, unreverseMap]
 
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
-
-local instance [Module Sᵐᵒᵖ W] [SMulCommClass Sᵐᵒᵖ k W] : SMulCommClass Sᵐᵒᵖ k (O W) :=
-  inferInstanceAs (SMulCommClass Sᵐᵒᵖ k W)
-
-local instance [Module S V] [SMulCommClass S k V] : SMulCommClass Sᵐᵒᵖᵐᵒᵖ k (O V) :=
-  ⟨fun a r v ↦ smul_comm a.unop.unop r (show V from v)⟩
 
 /-- Left scaling over the opposite base becomes right scaling of the original tensor. -/
 theorem tensorEquiv_symm_smul [Module Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W] [SMulCommClass Sᵐᵒᵖ k W]

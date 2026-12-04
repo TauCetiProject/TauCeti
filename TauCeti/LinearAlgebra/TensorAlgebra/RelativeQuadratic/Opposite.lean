@@ -52,11 +52,13 @@ attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorPr
 def oppositeRelations : Relations k Sᵐᵒᵖ O :=
   Subbimodule.mk (R.toAddSubmonoid.comap (t).symm.toLinearMap.toAddMonoidHom)
     (fun b z hz ↦ by
-      change (t).symm (b • z) ∈ R
+      simp only [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
+        LinearEquiv.coe_toLinearMap] at hz ⊢
       rw [OppositeBimodule.tensorEquiv_symm_smul]
       exact Subbimodule.smul_mem' R b hz)
     (fun s z hz ↦ by
-      change (t).symm (s • z) ∈ R
+      simp only [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
+        LinearEquiv.coe_toLinearMap] at hz ⊢
       rw [OppositeBimodule.tensorEquiv_symm_op_smul]
       exact Subbimodule.smul_mem R s.unop.unop hz)
 
@@ -72,26 +74,33 @@ local notation "A" => RelativeQuadraticAlgebra R
 local notation "Q" => oppositeRelations R
 local notation "B" => RelativeQuadraticAlgebra Q
 
+/-- After reversal, a linear evaluation with the opposed products on pure tensors
+vanishes on the transported relations. -/
+private theorem eq_zero_of_reversed_relation {P : Type*} [AddCommMonoid P] [Module k P]
+    (rev : T ≃ₗ[k] P) (F : P →ₗ[k] Aᵐᵒᵖ)
+    (h : ∀ x y, F (rev (BalancedTensorProduct.tmul k S x y)) = op (ι R x * ι R y))
+    {z : P} (hz : rev.symm z ∈ R) : F z = 0 := by
+  have he : F ∘ₗ rev.toLinearMap =
+      (opLinearEquiv k).toLinearMap ∘ₗ eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) :=
+    BalancedTensorProduct.hom_ext fun x y ↦ by
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
+        eval₂_tmul] using h x y
+  have hzero := eval₂_eq_zero_of_hom R (base R) (ι R) (ι_smul R) (ι_op_smul R)
+    (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    coe_opLinearEquiv, hzero, op_zero] using LinearMap.congr_fun he (rev.symm z)
+
 private def toOpposite : B →ₐ[k] Aᵐᵒᵖ := by
   let j := (base R).op
   let f := (opLinearEquiv k).toLinearMap ∘ₗ ι R ∘ₗ (e).symm.toLinearMap
   have hl (s : Sᵐᵒᵖ) (x : O) : f (s • x) = j s * f x := by
-    apply unop_injective
-    change ι R ((e).symm (s • x)) = ι R ((e).symm x) * base R s.unop
-    rw [OppositeBimodule.symm_of_op_smul, ← op_unop s, ι_op_smul, unop_op]
+    obtain ⟨s, rfl⟩ := op_surjective s
+    simp [f, j, op_mul]
   have hr (s : Sᵐᵒᵖ) (x : O) : f (op s • x) = f x * j s := by
-    apply unop_injective
-    change ι R ((e).symm (op s • x)) = base R s.unop * ι R ((e).symm x)
-    rw [OppositeBimodule.symm_of_opOp_smul, unop_op, ι_smul]
+    simp [f, j, op_mul]
   apply lift Q j f hl hr
   intro z hz
-  have he : (opLinearEquiv k).symm.toLinearMap ∘ₗ eval₂ j f hl hr =
-      eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) ∘ₗ (t).symm.toLinearMap :=
-    BalancedTensorProduct.hom_ext fun x y ↦ by simp [f]
-  apply unop_injective
-  change ((opLinearEquiv k).symm.toLinearMap ∘ₗ eval₂ j f hl hr) z = 0
-  rw [he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact eval₂_eq_zero_of_hom R _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl)
+  exact eq_zero_of_reversed_relation R t (eval₂ j f hl hr) (fun x y ↦ by simp [f, op_mul])
     ((mem_oppositeRelations_iff R z).1 hz)
 
 @[local simp]
@@ -108,22 +117,12 @@ private def fromOriginal : A →ₐ[k] Bᵐᵒᵖ := by
   let j := (base Q).op.comp (AlgEquiv.opOp k S).toAlgHom
   let f := (opLinearEquiv k).toLinearMap ∘ₗ ι Q ∘ₗ (e).toLinearMap
   have hl (s : S) (x : V) : f (s • x) = j s * f x := by
-    apply unop_injective
-    change ι Q (e (s • x)) = ι Q (e x) * base Q (op s)
-    rw [OppositeBimodule.of_smul, ι_op_smul]
+    simp [f, j, op_mul]
   have hr (s : S) (x : V) : f (op s • x) = f x * j s := by
-    apply unop_injective
-    change ι Q (e (op s • x)) = base Q (op s) * ι Q (e x)
-    rw [OppositeBimodule.of_op_smul, ι_smul]
+    simp [f, j, op_mul]
   apply lift R j f hl hr
   intro z hz
-  have he : (opLinearEquiv k).symm.toLinearMap ∘ₗ eval₂ j f hl hr =
-      eval₂ (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q) ∘ₗ (t).toLinearMap :=
-    BalancedTensorProduct.hom_ext fun x y ↦ by simp [f]
-  apply unop_injective
-  change ((opLinearEquiv k).symm.toLinearMap ∘ₗ eval₂ j f hl hr) z = 0
-  rw [he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact eval₂_eq_zero_of_hom Q _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl)
+  exact eq_zero_of_reversed_relation Q (t).symm (eval₂ j f hl hr) (fun x y ↦ by simp [f, op_mul])
     ((tensorEquiv_mem_oppositeRelations_iff R z).2 hz)
 
 @[local simp]
@@ -154,5 +153,17 @@ theorem oppositeEquiv_base (s : Sᵐᵒᵖ) : oppositeEquiv R (base Q s) = op (b
 @[simp]
 theorem oppositeEquiv_ι (x : O) : oppositeEquiv R (ι Q x) = op (ι R ((e).symm x)) :=
   toOpposite_ι R x
+
+/-- The inverse sends an opposed base element to its image over the opposite base. -/
+@[simp]
+theorem oppositeEquiv_symm_op_base (s : S) :
+    (oppositeEquiv R).symm (op (base R s)) = base Q (op s) := by
+  rw [AlgEquiv.symm_apply_eq, oppositeEquiv_base, unop_op]
+
+/-- The inverse sends an opposed generator to the corresponding opposite generator. -/
+@[simp]
+theorem oppositeEquiv_symm_op_ι (x : V) :
+    (oppositeEquiv R).symm (op (ι R x)) = ι Q (e x) := by
+  rw [AlgEquiv.symm_apply_eq, oppositeEquiv_ι, LinearEquiv.symm_apply_apply]
 
 end TauCeti.RelativeQuadraticAlgebra

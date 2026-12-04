@@ -19,6 +19,17 @@ A left `A`-module is also a module over the double opposite `Aᵐᵒᵖᵐᵒᵖ
 is the form in which results about right modules, applied with `Aᵐᵒᵖ` in place of `A`, reach left
 `A`-modules. It is not a global instance, and `TauCeti.opOpSemilinearEquiv` transports module
 properties along the identity map.
+
+`TauCeti.OppositeBimodule` interchanges the left and right actions over the opposite base.
+Its left action is the original right action, and its right action is the original left
+action transported through the double-opposite equivalence.
+
+## Source
+
+The opposite bimodule construction is adapted from the unpublished
+`DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
+stage 07 (`07-opposite-and-handedness.patch`, Git tree
+`ad7fc35852ca0d6fa68f4434d8340adbded12535`).
 -/
 
 public section
@@ -76,5 +87,79 @@ theorem opOpSemilinearEquiv_symm_apply {A N : Type*} [Semiring A] [AddCommMonoid
   (rfl)
 
 end OpOp
+
+universe u v w
+
+/-- The bimodule over the opposite base obtained by interchanging the two actions. -/
+@[expose] def OppositeBimodule (_k : Type u) (_S : Type v) (V : Type w) := V
+
+namespace OppositeBimodule
+
+variable (k : Type u) (S : Type v) (V : Type w)
+
+local notation "O" => OppositeBimodule k S
+
+instance [AddCommMonoid V] : AddCommMonoid (O V) := inferInstanceAs (AddCommMonoid V)
+instance [AddCommGroup V] : AddCommGroup (O V) := inferInstanceAs (AddCommGroup V)
+
+instance [Semiring k] [AddCommMonoid V] [Module k V] : Module k (O V) :=
+  inferInstanceAs (Module k V)
+
+section Actions
+
+variable [Semiring S] [AddCommMonoid V]
+
+instance [Module Sᵐᵒᵖ V] : Module Sᵐᵒᵖ (O V) := inferInstanceAs (Module Sᵐᵒᵖ V)
+instance [Module S V] : Module Sᵐᵒᵖᵐᵒᵖ (O V) := opOpModule S V
+
+section Tower
+
+variable [CommSemiring k] [Algebra k S] [Module k V]
+
+instance [Module Sᵐᵒᵖ V] [IsScalarTower k Sᵐᵒᵖ V] : IsScalarTower k Sᵐᵒᵖ (O V) :=
+  inferInstanceAs (IsScalarTower k Sᵐᵒᵖ V)
+
+instance [Module S V] [IsScalarTower k S V] : IsScalarTower k Sᵐᵒᵖᵐᵒᵖ (O V) :=
+  isScalarTower_opOpModule (N := V)
+
+end Tower
+
+instance [Module S V] [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V] :
+    SMulCommClass Sᵐᵒᵖ Sᵐᵒᵖᵐᵒᵖ (O V) :=
+  ⟨fun a b v ↦ (smul_comm (α := V) b.unop.unop a v).symm⟩
+
+section GroundAction
+
+variable [Semiring k] [Module k V]
+
+instance [Module Sᵐᵒᵖ V] [SMulCommClass Sᵐᵒᵖ k V] : SMulCommClass Sᵐᵒᵖ k (O V) :=
+  inferInstanceAs (SMulCommClass Sᵐᵒᵖ k V)
+
+instance [Module S V] [SMulCommClass S k V] : SMulCommClass Sᵐᵒᵖᵐᵒᵖ k (O V) :=
+  ⟨fun a r v ↦ smul_comm (α := V) a.unop.unop r v⟩
+
+/-- The identity on underlying vectors, bundled over the ground semiring. -/
+@[expose] def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
+
+@[simp]
+theorem of_smul [Module S V] (s : S) (v : V) :
+    of k S V (s • v) = op (op s) • of k S V v := (rfl)
+
+@[simp]
+theorem of_op_smul [Module Sᵐᵒᵖ V] (s : S) (v : V) :
+    of k S V (op s • v) = op s • of k S V v := (rfl)
+
+@[simp]
+theorem symm_of_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
+    (of k S V).symm (s • v) = s • (of k S V).symm v := (rfl)
+
+@[simp]
+theorem symm_of_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
+    (of k S V).symm (s • v) = s.unop.unop • (of k S V).symm v := (rfl)
+
+end GroundAction
+end Actions
+
+end OppositeBimodule
 
 end TauCeti

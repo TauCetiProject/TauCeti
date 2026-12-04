@@ -47,7 +47,8 @@ local notation "O" => OppositeBimodule k S
 local notation "L" => Module.Dual S V
 
 /-- Opposed left relations correspond exactly to the right relations of the opposite. -/
-theorem mem_orthogonal_oppositeRelations_iff (z : BalancedTensorProduct k Sᵐᵒᵖ (O L) (O L)) :
+theorem leftDualTensorEquiv_mem_orthogonal_oppositeRelations_iff
+    (z : BalancedTensorProduct k Sᵐᵒᵖ (O L) (O L)) :
     leftDualTensorEquiv k S V z ∈ orthogonal (oppositeRelations R) ↔
       z ∈ oppositeRelations (leftDualRelations R) := by
   rw [mem_orthogonal_iff, mem_oppositeRelations_iff, mem_leftDualRelations_iff]
@@ -65,31 +66,22 @@ def leftQuadraticDualOpEquiv :
   refine (oppositeEquiv (leftDualRelations R)).symm.trans
     (congrGenerators _ _ (leftDualEquiv k S V) (leftDualEquiv_smul k S V)
       (leftDualEquiv_op_smul k S V) ?_)
-  have he : (BalancedTensorProduct.congr (leftDualEquiv k S V) (leftDualEquiv k S V)
-      (leftDualEquiv_op_smul k S V) (leftDualEquiv_smul k S V)).toLinearMap =
-      (leftDualTensorEquiv k S V).toLinearMap :=
-    BalancedTensorProduct.hom_ext fun f g ↦ by simp
-  intro z
-  exact (LinearMap.congr_fun he z).symm ▸ mem_orthogonal_oppositeRelations_iff R z
+  simpa only [leftDualTensorEquiv_def] using
+    leftDualTensorEquiv_mem_orthogonal_oppositeRelations_iff R
 
 /-- The equivalence sends the opposed left-dual generator to the form with opposed values. -/
 @[simp]
 theorem leftQuadraticDualOpEquiv_ι (f : L) :
     leftQuadraticDualOpEquiv R (op (ι (leftDualRelations R) f)) =
       ι (orthogonal (oppositeRelations R)) (leftDualEquiv k S V (OppositeBimodule.of k S L f)) := by
-  have he := oppositeEquiv_ι (leftDualRelations R) (OppositeBimodule.of k S L f)
-  rw [LinearEquiv.symm_apply_apply] at he
-  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, ← he, AlgEquiv.symm_apply_apply,
-    congrGenerators_ι]
+  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_ι, congrGenerators_ι]
 
 /-- The equivalence respects the specified opposite base in both presentations. -/
 @[simp]
 theorem leftQuadraticDualOpEquiv_base (s : S) :
     leftQuadraticDualOpEquiv R (op (base (leftDualRelations R) s)) =
       base (orthogonal (oppositeRelations R)) (op s) := by
-  have he := oppositeEquiv_base (leftDualRelations R) (op s)
-  rw [unop_op] at he
-  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, ← he, AlgEquiv.symm_apply_apply,
+  rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_base,
     congrGenerators_base]
 
 end TauCeti.RelativeQuadraticAlgebra

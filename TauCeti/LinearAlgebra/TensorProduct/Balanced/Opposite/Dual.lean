@@ -56,50 +56,57 @@ private def leftDualAddEquiv : O L ≃+ D := by
 
 variable [CommSemiring k] [Algebra k S]
 
-private theorem leftDualAddEquiv_apply (f : O L) (x : O V) :
-    leftDualAddEquiv k S V f x = op ((e L).symm f (show V from x)) := by
+private theorem leftDualAddEquiv_apply [Module k V] (f : O L) (x : O V) :
+    leftDualAddEquiv k S V f x = op ((e L).symm f ((e V).symm x)) := by
   simp only [leftDualAddEquiv]
+  -- Rewriting the composition would require matching forms across `OppositeBimodule` at
+  -- implicit transparency. Expose the semilinear coercion of the codomain equivalence.
   change (opDualCodomainEquiv Sᵐᵒᵖ (O V)).symm _ x = _
   simp only [opDualCodomainEquiv_symm_apply, LinearEquiv.arrowCongrAddEquiv,
     Equiv.coe_fn_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  -- The semilinear inverse and `of.symm` have the same underlying map on vectors.
   exact congrArg (fun y : V ↦ op ((e L).symm f y))
-    (opOpSemilinearEquiv_symm_apply (A := S) (show V from x))
+    (opOpSemilinearEquiv_symm_apply (A := S) ((e V).symm x))
 
 /-- Opposing the values turns a left form into a right form over the opposite base. -/
 def leftDualEquiv : O L ≃ₗ[k] D where
   __ := leftDualAddEquiv k S V
-  map_smul' r f := LinearMap.ext fun x ↦ by
-    change leftDualAddEquiv k S V (r • f) x = (r • leftDualAddEquiv k S V f) x
-    rw [LinearMap.smul_apply, leftDualAddEquiv_apply, leftDualAddEquiv_apply, map_smul,
-      LinearMap.smul_apply, MulOpposite.op_smul]
+  map_smul' r f := by
+    let _ := Module.compHom V (algebraMap k S)
+    refine LinearMap.ext fun x ↦ ?_
+    simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply, LinearMap.smul_apply,
+      leftDualAddEquiv_apply, map_smul, MulOpposite.op_smul]
 
 @[simp]
-theorem leftDualEquiv_apply (f : O L) (x : O V) :
-    leftDualEquiv k S V f x = op ((e L).symm f (show V from x)) :=
+theorem leftDualEquiv_apply [Module k V] (f : O L) (x : O V) :
+    leftDualEquiv k S V f x = op ((e L).symm f ((e V).symm x)) :=
   leftDualAddEquiv_apply k S V f x
+
+/-- The inverse change of dual evaluates a right form on the opposite vector and returns its
+value in the original base. -/
+@[simp]
+theorem leftDualEquiv_symm_apply [Module k V] (φ : D) (v : V) :
+    (e L).symm ((leftDualEquiv k S V).symm φ) v = unop (φ (e V v)) := by
+  simpa only [leftDualEquiv_apply, LinearEquiv.symm_apply_apply, unop_op] using
+    congrArg (fun f : D ↦ unop (f (e V v))) ((leftDualEquiv k S V).apply_symm_apply φ)
 
 /-- The change of dual preserves the value action of the opposite base. -/
 theorem leftDualEquiv_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (s • f) = s • leftDualEquiv k S V f := by
-  apply LinearMap.ext
-  intro x
-  change leftDualAddEquiv k S V (s • f) x = (s • leftDualAddEquiv k S V f) x
-  rw [LinearMap.smul_apply, leftDualAddEquiv_apply, leftDualAddEquiv_apply, symm_of_op_smul,
-    LinearMap.smul_apply]
-  rfl
+  let _ := Module.compHom V (algebraMap k S)
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [leftDualEquiv_apply, LinearMap.smul_apply, symm_of_op_smul,
+    MulOpposite.smul_eq_mul_unop, smul_eq_mul, op_mul, op_unop]
 
 variable [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
 /-- The change of dual preserves the argument action of the double-opposite base. -/
 theorem leftDualEquiv_op_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (op s • f) = op s • leftDualEquiv k S V f := by
-  apply LinearMap.ext
-  intro x
-  rw [BimoduleRightDual.op_smul_apply]
-  change leftDualAddEquiv k S V (op s • f) x = leftDualAddEquiv k S V f (s • x)
-  rw [leftDualAddEquiv_apply, leftDualAddEquiv_apply, symm_of_opOp_smul,
-    BimoduleLeftDual.smul_apply, unop_op, op_unop]
-  rfl
+  let _ := Module.compHom V (algebraMap k S)
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [BimoduleRightDual.op_smul_apply, leftDualEquiv_apply, symm_of_opOp_smul,
+    BimoduleLeftDual.smul_apply, unop_op, op_unop, symm_of_op_smul]
 
 end Dual
 
@@ -113,6 +120,13 @@ def leftDualTensorEquiv : BalancedTensorProduct k Sᵐᵒᵖ (O L) (O L) ≃ₗ[
     BalancedTensorProduct k Sᵐᵒᵖ D D :=
   BalancedTensorProduct.congr (leftDualEquiv k S V) (leftDualEquiv k S V)
     (leftDualEquiv_op_smul k S V) (leftDualEquiv_smul k S V)
+
+/-- The change on tensor squares is the balanced congruence induced by changing each dual. -/
+theorem leftDualTensorEquiv_def :
+    leftDualTensorEquiv k S V =
+      BalancedTensorProduct.congr (leftDualEquiv k S V) (leftDualEquiv k S V)
+        (leftDualEquiv_op_smul k S V) (leftDualEquiv_smul k S V) :=
+  (rfl)
 
 @[simp]
 theorem leftDualTensorEquiv_tmul (f g : O L) :
@@ -138,8 +152,8 @@ theorem rightPair_leftDualTensorEquiv (z : BalancedTensorProduct k Sᵐᵒᵖ (O
   | ht f g => induction p using BalancedTensorProduct.induction_on with
     | ht x y =>
       simp only [leftDualTensorEquiv_tmul, BimoduleRightDual.tensorBimoduleMap_tmul_tmul,
-        tensorEquiv_symm_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul, leftDualEquiv_apply]
-      rfl
+        tensorEquiv_symm_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul, leftDualEquiv_apply,
+        symm_of_op_smul]
     | ha x y hx hy => simp only [map_add, op_add, hx, hy]
   | ha x y hx hy => simp only [map_add, LinearMap.add_apply, op_add, hx, hy]
 
