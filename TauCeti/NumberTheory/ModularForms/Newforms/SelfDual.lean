@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Ramin Takloo-Bighash, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -50,6 +50,13 @@ its own twist by its real nebentypus `χ`, and its coefficient `a_p` vanishes at
   own primitive twist by its nebentypus.
 * `HeckeRing.GL2.Newform.IsSelfDual.qExpansion_coeff_eq_zero_of_dirichletLift_ne_one`: a self-dual
   newform has `a_p = 0` at every prime `p ∤ N` with `χ(p) ≠ 1`.
+
+## Provenance
+
+David Roe introduced the newform self-duality predicate and its Fourier criteria in
+[Tau Ceti #13227](https://github.com/TauCetiProject/TauCeti/pull/13227).
+Ramin Takloo-Bighash and Xiangmiao Yin identified this predicate with self-duality of the
+underlying modular form, using their criterion from [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
 
 ## References
 

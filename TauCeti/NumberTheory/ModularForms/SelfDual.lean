@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Ramin Takloo-Bighash, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -15,6 +15,12 @@ A form fixed by reflection and complex conjugation is self-dual. The equality is
 functions on the upper half-plane, so it makes sense even when reflection changes the group.
 At any positive strict period, this is equivalent to the Fourier expansion being defined
 over the reals.
+
+## Provenance
+
+Ramin Takloo-Bighash and Xiangmiao Yin developed the reflection definition and the real Fourier
+coefficient criterion in [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
+Their Tau Ceti version treats every positive strict period.
 -/
 
 public section
