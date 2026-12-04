@@ -153,8 +153,8 @@ theorem volume_nearTripleSet_le {d : ℕ} {X : Type*} [NormedAddCommGroup X] [Pr
   have hshell : volume {y : X | ε ≤ ‖y‖ ∧ ‖y‖ ≤ ε + η} ≤
       unitBallVolume d * ENNReal.ofReal ((ε + η) ^ d - ε ^ d) := by
     by_cases hη : 0 ≤ η
-    · exact (volume_shell (d := d) (0 : X) hε.le (le_add_of_nonneg_right hη) hρ (.inr hε)).le.trans'
-        (by simp)
+    · simpa only [sub_zero] using
+        (volume_shell (d := d) (0 : X) hε.le (le_add_of_nonneg_right hη) hρ (.inr hε)).le
     · -- For `η < 0` the shell is empty.
       have hempty : {y : X | ε ≤ ‖y‖ ∧ ‖y‖ ≤ ε + η} = ∅ :=
         eq_empty_of_forall_notMem fun y hy ↦ hη (by linarith [hy.1, hy.2])

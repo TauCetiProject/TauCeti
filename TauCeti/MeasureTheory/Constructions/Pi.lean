@@ -462,8 +462,10 @@ theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [M
       Finset.card_pair hjk]
   have hcard' : (Finset.univ.filter fun l : ι ↦ ¬(l = j ∨ l = k)).card =
       Fintype.card ι - 2 := by
-    rw [← hcard, ← Finset.card_univ, ← Finset.card_filter_add_card_filter_not
-      (s := Finset.univ) (fun l : ι ↦ l = j ∨ l = k), Nat.add_sub_cancel_left]
+    have := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+      (fun l : ι ↦ l = j ∨ l = k)
+    rw [Finset.card_univ] at this
+    omega
   calc _ ≤ Measure.pi (fun _ ↦ μ) (shear ⁻¹' univ.pi box) := measure_mono hsub
     _ ≤ Measure.pi (fun _ ↦ μ) (univ.pi box) := hshear.measure_preimage_le _
     _ = μ K ^ (Fintype.card ι - 2) * μ S ^ 2 := by
