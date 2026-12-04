@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.InnerProductSpace.Orientation
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
@@ -342,13 +343,8 @@ turn of an oriented plane this is `Orientation.eq_inner_smul_add_inner_smul`. -/
 theorem eq_inner_smul_add_inner_smul (J : E →L[ℝ] E) (hE : Module.finrank ℝ E = 2)
     (hJ : ∀ a b : E, inner ℝ (J a) b = -inner ℝ a (J b)) (hJ2 : ∀ a, J (J a) = -a) {e : E}
     (he : ‖e‖ = 1) (v : E) : v = inner ℝ e v • e + inner ℝ (J e) v • J e := by
-  have hJe : ‖J e‖ = 1 := by
-    have h := hJ e (J e)
-    rw [hJ2, inner_neg_right, neg_neg, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
-      he] at h
-    nlinarith [norm_nonneg (J e)]
-  have he0 : inner ℝ e (J e) = 0 := by
-    linarith [hJ e e, real_inner_comm e (J e)]
+  have hJe : ‖J e‖ = 1 := (TauCeti.norm_apply_of_skew_of_sq_neg_id hJ hJ2 e).trans he
+  have he0 : inner ℝ e (J e) = 0 := TauCeti.inner_self_apply_eq_zero_of_skew hJ e
   have hon : Orthonormal ℝ ![e, J e] := by
     rw [orthonormal_iff_ite]
     intro i j

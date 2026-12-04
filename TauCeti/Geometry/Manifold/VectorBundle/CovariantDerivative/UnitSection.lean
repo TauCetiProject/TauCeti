@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
@@ -117,8 +118,7 @@ theorem phaseForm_smul {g : M → ℝ} {x : M}
     (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hg : MDiffAt g x)
     (hu : MDiffAt (T% u) x) :
     cov.phaseForm J (g • u) x = g x ^ 2 • cov.phaseForm J u x := by
-  have hJu : inner ℝ (J x (u x)) (u x) = 0 := by
-    linarith [hJ (u x) (u x), real_inner_comm (u x) (J x (u x))]
+  have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   ext v
   rw [phaseForm_apply, cov.isCovariantDerivativeOnUniv.leibniz hu hg]
   simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, inner_add_right,
@@ -231,8 +231,7 @@ theorem inner_unitSectionConnection_apply_self_eq_zero [FiniteDimensional ℝ F]
   have h₀ : inner ℝ (cov u x v) (u x) = 0 :=
     hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
       (hu₁.mono fun y hy ↦ by simp [hy]) v
-  have hJu : inner ℝ (J x (u x)) (u x) = 0 := by
-    linarith [hJ (u x) (u x), real_inner_comm (u x) (J x (u x))]
+  have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   rw [unitSectionConnection_apply, inner_sub_left, inner_smul_left, h₀, hJu]
   simp
 
