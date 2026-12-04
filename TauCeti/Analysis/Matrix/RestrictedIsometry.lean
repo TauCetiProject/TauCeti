@@ -254,14 +254,13 @@ theorem abs_inner_le_sqrt {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanS
     exact (TauCeti.hammingNorm_add_le _ _).trans (add_le_add
       (hammingNorm_smul_le_hammingNorm.trans hx) (hammingNorm_smul_le_hammingNorm.trans hy))
   have hn (a b : ℝ) : ‖a • x + b • y‖ ^ 2 = a ^ 2 * X ^ 2 + b ^ 2 * Y ^ 2 := by
-    rw [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, hxy, norm_smul,
-      norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+    simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, hxy, norm_smul,
+      Real.norm_eq_abs, mul_pow, sq_abs]
     ring
   have hAn (a b : ℝ) : ‖toEuclideanLin A (a • x + b • y)‖ ^ 2 =
       a ^ 2 * ((1 + r) * X ^ 2) + 2 * a * b * c + b ^ 2 * ‖toEuclideanLin A y‖ ^ 2 := by
-    rw [map_add, map_smul, map_smul, norm_add_sq_real, real_inner_smul_left,
-      real_inner_smul_right, norm_smul, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs,
-      Real.norm_eq_abs, sq_abs, sq_abs, hr]
+    simp only [map_add, map_smul, norm_add_sq_real, real_inner_smul_left,
+      real_inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, hr]
     ring
   -- The upper bound at `((δ + r) λ Y) x + X y` and the lower bound at `((δ - r) λ Y) x - X y`
   -- combine to a quadratic in `λ` that is nonnegative everywhere.

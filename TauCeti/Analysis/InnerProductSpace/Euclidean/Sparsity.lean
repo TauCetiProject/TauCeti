@@ -341,11 +341,15 @@ theorem norm_toLp_indicator_le_div_sqrt_add (x : EuclideanSpace ℝ ι) {B : Fin
       (sub_nonneg.2 (max_le (hx j hj).1 (abs_nonneg (x j))))
     have e : ∑ j ∈ B, (M - |x j|) * (|x j| - m') =
         (M + m') * T - ∑ j ∈ B, x j ^ 2 - #B * (M * m') := by
-      rw [hT_def, restrictedL1Norm_def, mul_sum, ← nsmul_eq_mul, ← sum_const, ← sum_sub_distrib,
-        ← sum_sub_distrib]
-      refine sum_congr rfl fun j _ ↦ ?_
-      rw [← sq_abs (x j)]
-      ring
+      rw [hT_def, restrictedL1Norm_def]
+      calc
+        _ = ∑ j ∈ B, ((M + m') * |x j| - x j ^ 2 - M * m') := by
+          refine sum_congr rfl fun j _ ↦ ?_
+          rw [← sq_abs (x j)]
+          ring
+        _ = _ := by
+          simp only [sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
+          ring
     linarith
   have h2 : (s : ℝ) * (M * m') ≤ #B * (M * m') := by
     rcases lt_or_ge #B s with h | h
