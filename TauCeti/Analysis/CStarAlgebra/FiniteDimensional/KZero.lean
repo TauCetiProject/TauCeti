@@ -21,9 +21,11 @@ with nonempty blocks. Its `K₀`-group is `ℤ^ι` in *minimal-projection coordi
 isomorphism `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv n : K₀(F) ≃+ (ι → ℤ)` sends the class
 of a matrix projection `P` over `F` to the family of ranks of its blocks, the `i`-th block being
 `P` evaluated in the `i`-th summand and flattened to a scalar matrix. A minimal projection of the
-`i`-th summand has coordinates `Pi.single i 1`.
+`i`-th summand has coordinates `Pi.single i 1`. For a single full matrix algebra the same
+coordinate is `TauCeti.ProjectionKZero.cstarMatrixRankEquiv m : K₀(CStarMatrix m m ℂ) ≃+ ℤ`, the
+rank of the flattening.
 
-Under this isomorphism the ordered `K₀`-group of `F`, with its scale and its order unit, is the
+Under these isomorphisms the ordered `K₀`-group of `F`, with its scale and its order unit, is the
 simplicial group `ℤ^ι` with the scale given by the block sizes:
 
 * the class `[1]` of the unit has coordinates `(card (n i))ᵢ`;
@@ -39,11 +41,18 @@ coordinates are computed on projections, in terms of which the positive cone and
 
 ## Main definitions
 
+* `TauCeti.ProjectionKZero.cstarMatrixRankEquiv m`: `K₀(CStarMatrix m m ℂ) ≃+ ℤ`.
 * `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv n`: `K₀(∀ i, CStarMatrix (n i) (n i) ℂ) ≃+
   (ι → ℤ)`.
 
 ## Main statements
 
+* `TauCeti.ProjectionKZero.cstarMatrixRankEquiv_of_mk`,
+  `TauCeti.ProjectionKZero.cstarMatrixRankEquiv_orderUnit`,
+  `TauCeti.ProjectionKZero.mem_positiveCone_iff_cstarMatrixRankEquiv_nonneg` and
+  `TauCeti.ProjectionKZero.mem_scale_iff_cstarMatrixRankEquiv_mem_Icc`: for a single block, the
+  coordinate is the rank of the flattening, `[1]` is `card m`, `K₀(Mₘ)⁺ = ℕ` and
+  `Σ(Mₘ) = [0, card m]`.
 * `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv_of_mk`: the coordinates of the class of a matrix
   projection are the ranks of its flattened blocks.
 * `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv_of_mk_fin_one`: for a projection of `F` written
@@ -75,38 +84,91 @@ section Block
 
 variable (m : Type*) [Fintype m] [DecidableEq m] [Nonempty m]
 
-/-- `K₀` of a single full matrix algebra `CStarMatrix m m ℂ` is `ℤ`, by the rank of the
-flattening, through `K₀(CStarMatrix m m ℂ) ≅ K₀(Matrix m m ℂ) ≅ K₀(ℂ) ≅ ℤ`. -/
-private noncomputable def blockEquiv : ProjectionKZero (CStarMatrix m m ℂ) ≃+ ℤ :=
+/-- **`K₀` of a full matrix algebra**: `K₀(CStarMatrix m m ℂ) ≃+ ℤ`, sending the class of a matrix
+projection to the rank of its flattening
+(`TauCeti.ProjectionKZero.cstarMatrixRankEquiv_of_mk`), through
+`K₀(CStarMatrix m m ℂ) ≅ K₀(Matrix m m ℂ) ≅ K₀(ℂ) ≅ ℤ`. -/
+noncomputable def cstarMatrixRankEquiv : ProjectionKZero (CStarMatrix m m ℂ) ≃+ ℤ :=
   (mapEquiv (CStarMatrix.ofMatrixStarAlgEquiv (n := m) (A := ℂ)).symm.toStarRingEquiv).trans
     ((cornerEquiv (Classical.arbitrary m)).symm.trans (rankAddEquiv ℂ))
 
 variable {m}
 
-private theorem blockEquiv_of_mk {k : Type*} [Fintype k] {P : Matrix k k (CStarMatrix m m ℂ)}
+-- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.
+/-- The coordinate of the class of a matrix projection `P` over `CStarMatrix m m ℂ` is the rank
+of `P` flattened to a scalar matrix indexed by `k × m`. -/
+theorem cstarMatrixRankEquiv_of_mk {k : Type*} [Fintype k] {P : Matrix k k (CStarMatrix m m ℂ)}
     (hP : IsStarProjection P) :
-    blockEquiv m (GrothendieckAddGroup.of (ProjectionMonoid.mk P hP)) =
+    cstarMatrixRankEquiv m (GrothendieckAddGroup.of (ProjectionMonoid.mk P hP)) =
       (comp k k m m ℂ (P.map CStarMatrix.ofMatrix.symm)).rank := by
-  rw [blockEquiv, AddEquiv.trans_apply, mapEquiv_apply, map_of_mk, AddEquiv.trans_apply,
+  rw [cstarMatrixRankEquiv, AddEquiv.trans_apply, mapEquiv_apply, map_of_mk, AddEquiv.trans_apply,
     cornerEquiv_symm_of, ProjectionMonoid.cornerEquiv_symm_mk, rankAddEquiv_of_mk]
   -- `CStarMatrix.ofMatrixStarAlgEquiv` is `CStarMatrix.ofMatrix` bundled, by definition
   -- (`CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv` is proved by `rfl`).
   rfl
 
-end Block
+/-- The coordinate of the class of a projection of `CStarMatrix m m ℂ`, written as a `1 × 1`
+matrix `P`, is its rank. -/
+theorem cstarMatrixRankEquiv_of_mk_fin_one {P : Matrix (Fin 1) (Fin 1) (CStarMatrix m m ℂ)}
+    (hP : IsStarProjection P) :
+    cstarMatrixRankEquiv m (GrothendieckAddGroup.of (ProjectionMonoid.mk P hP)) =
+      (CStarMatrix.ofMatrix.symm (P 0 0)).rank := by
+  rw [cstarMatrixRankEquiv_of_mk]
+  -- Flattening a `1 × 1` block matrix is reindexing its only entry along `Fin 1 × m ≃ m`.
+  have h : comp (Fin 1) (Fin 1) m m ℂ (P.map CStarMatrix.ofMatrix.symm) =
+      (CStarMatrix.ofMatrix.symm (P 0 0)).submatrix (Equiv.uniqueProd m (Fin 1))
+        (Equiv.uniqueProd m (Fin 1)) := by
+    ext ⟨a, b⟩ ⟨c, d⟩
+    rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero c]
+    simp
+  rw [h, rank_submatrix]
 
-/-- A projection of `CStarMatrix m m ℂ` of each rank `r ≤ card m`: a diagonal coordinate
-projector onto `r` of the coordinates. -/
-private theorem exists_isStarProjection_rank_eq {m : Type*} [Fintype m] {r : ℕ}
-    (hr : r ≤ Fintype.card m) :
-    ∃ a : CStarMatrix m m ℂ, IsStarProjection a ∧ (CStarMatrix.ofMatrix.symm a).rank = r := by
-  classical
-  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := Finset.univ) (by simpa using hr)
-  refine ⟨CStarMatrix.ofMatrix (diagonal ((s : Set m).indicator 1)), ?_, ?_⟩
-  · rw [CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv]
-    exact (isStarProjection_diagonal_indicator_one _).map _
-  · rw [Equiv.symm_apply_apply, rank_diagonal, ← hs, ← Fintype.card_coe s]
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Set.indicator_apply])
+/-- The class `[1]` of the unit has coordinate the block size `card m`. -/
+@[simp]
+theorem cstarMatrixRankEquiv_orderUnit :
+    cstarMatrixRankEquiv m (orderUnit (CStarMatrix m m ℂ)) = Fintype.card m := by
+  rw [orderUnit_def, cstarMatrixRankEquiv_of_mk_fin_one, Matrix.one_apply_eq]
+  exact congrArg Nat.cast (rank_one (n := m) (R := ℂ))
+
+/-- **The scale.** An element of `K₀(CStarMatrix m m ℂ)` is the class of a projection of the
+algebra itself exactly when its coordinate lies between `0` and the block size: `Σ(Mₘ)` is
+`[0, card m]`. -/
+theorem mem_scale_iff_cstarMatrixRankEquiv_mem_Icc {x : ProjectionKZero (CStarMatrix m m ℂ)} :
+    x ∈ scale _ ↔ cstarMatrixRankEquiv m x ∈ Set.Icc 0 (Fintype.card m : ℤ) := by
+  refine ⟨fun hx ↦ ?_, fun ⟨h0, hle⟩ ↦ ?_⟩
+  · obtain ⟨P, hP, rfl⟩ := mem_scale_iff.1 hx
+    rw [cstarMatrixRankEquiv_of_mk_fin_one]
+    exact ⟨Int.natCast_nonneg _, Int.ofNat_le.2 (rank_le_card_width _)⟩
+  · -- Realize the coordinate by a diagonal projection of that rank.
+    obtain ⟨p, hp, hrank⟩ := exists_isStarProjection_rank_eq (K := ℂ) (Int.toNat_le.2 hle)
+    have ha : IsStarProjection (CStarMatrix.ofMatrix p) := by
+      rw [CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv]
+      exact hp.map _
+    refine mem_scale_iff.2 ⟨_, ha.map (Matrix.singleNonUnitalStarRingHom _ (0 : Fin 1)),
+      (cstarMatrixRankEquiv m).injective ?_⟩
+    rw [cstarMatrixRankEquiv_of_mk_fin_one, Matrix.singleNonUnitalStarRingHom_apply,
+      Matrix.single_apply_same, Equiv.symm_apply_apply, hrank, Int.toNat_of_nonneg h0]
+
+/-- **The positive cone.** An element of `K₀(CStarMatrix m m ℂ)` lies in the positive cone exactly
+when its coordinate is nonnegative: `K₀(Mₘ)⁺ = ℕ`. -/
+theorem mem_positiveCone_iff_cstarMatrixRankEquiv_nonneg
+    {x : ProjectionKZero (CStarMatrix m m ℂ)} :
+    x ∈ positiveCone _ ↔ 0 ≤ cstarMatrixRankEquiv m x := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · obtain ⟨k, P, hP, rfl⟩ := mem_positiveCone_iff_exists_mk.1 hx
+    rw [cstarMatrixRankEquiv_of_mk]
+    exact Int.natCast_nonneg _
+  · -- `x` is `xₘ` copies of the element with coordinate `1`, the class of a rank-one projection.
+    have h1 : (cstarMatrixRankEquiv m).symm 1 ∈ scale _ := by
+      rw [mem_scale_iff_cstarMatrixRankEquiv_mem_Icc, AddEquiv.apply_symm_apply]
+      exact ⟨zero_le_one, Int.ofNat_le.2 Fintype.card_pos⟩
+    have hx' : x = (cstarMatrixRankEquiv m x).toNat • (cstarMatrixRankEquiv m).symm 1 := by
+      rw [← map_nsmul, nsmul_one, Int.toNat_of_nonneg hx, AddEquiv.symm_apply_apply]
+    rw [hx']
+    exact nsmul_mem (scale_subset_positiveCone h1) _
+
+end Block
 
 variable {ι : Type*} [DecidableEq ι] {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
 
@@ -135,7 +197,7 @@ summand has coordinates `Pi.single i 1`
 (`TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv_of_mk_single`). -/
 noncomputable def cstarMatrixPiRankEquiv :
     ProjectionKZero (∀ i, CStarMatrix (n i) (n i) ℂ) ≃+ (ι → ℤ) :=
-  (piEquiv _).trans (AddEquiv.piCongrRight fun i ↦ blockEquiv (n i))
+  (piEquiv _).trans (AddEquiv.piCongrRight fun i ↦ cstarMatrixRankEquiv (n i))
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.
@@ -147,7 +209,7 @@ theorem cstarMatrixPiRankEquiv_of_mk {k : Type*} [Fintype k]
     cstarMatrixPiRankEquiv n (GrothendieckAddGroup.of (ProjectionMonoid.mk P hP)) i =
       (comp k k (n i) (n i) ℂ (P.map fun x ↦ CStarMatrix.ofMatrix.symm (x i))).rank := by
   rw [cstarMatrixPiRankEquiv, AddEquiv.trans_apply, AddEquiv.piCongrRight_apply, piEquiv_of_mk,
-    blockEquiv_of_mk, Matrix.map_map]
+    cstarMatrixRankEquiv_of_mk, Matrix.map_map]
   simp only [Function.comp_def, NonUnitalStarRingHom.eval_apply]
 
 /-- The `i`-th coordinate of the class of a projection of `∀ i, CStarMatrix (n i) (n i) ℂ`, written
@@ -157,15 +219,8 @@ theorem cstarMatrixPiRankEquiv_of_mk_fin_one
     (i : ι) :
     cstarMatrixPiRankEquiv n (GrothendieckAddGroup.of (ProjectionMonoid.mk P hP)) i =
       (CStarMatrix.ofMatrix.symm (P 0 0 i)).rank := by
-  rw [cstarMatrixPiRankEquiv_of_mk]
-  -- Flattening a `1 × 1` block matrix is reindexing its only entry along `Fin 1 × n i ≃ n i`.
-  have h : comp (Fin 1) (Fin 1) (n i) (n i) ℂ (P.map fun x ↦ CStarMatrix.ofMatrix.symm (x i)) =
-      (CStarMatrix.ofMatrix.symm (P 0 0 i)).submatrix (Equiv.uniqueProd (n i) (Fin 1))
-        (Equiv.uniqueProd (n i) (Fin 1)) := by
-    ext ⟨a, b⟩ ⟨c, d⟩
-    rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero c]
-    simp
-  rw [h, rank_submatrix]
+  rw [cstarMatrixPiRankEquiv, AddEquiv.trans_apply, AddEquiv.piCongrRight_apply, piEquiv_of_mk,
+    cstarMatrixRankEquiv_of_mk_fin_one, Matrix.map_apply, NonUnitalStarRingHom.eval_apply]
 
 /-- A minimal projection `Matrix.single p p 1` of the `i`-th summand has coordinates
 `Pi.single i 1`. -/
@@ -182,8 +237,8 @@ theorem cstarMatrixPiRankEquiv_of_mk_single (i : ι) (p : n i) :
   · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne hj, Nat.cast_eq_zero]
     exact rank_zero
 
--- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.
+-- Not `@[simp]`: the minimal projection `Matrix.single p p 1` on the right-hand side is not
+-- determined by the left-hand side, since `p` does not occur there.
 /-- The element with coordinates `Pi.single i 1` is the class of any minimal projection
 `Matrix.single p p 1` of the `i`-th summand. -/
 theorem cstarMatrixPiRankEquiv_symm_single (i : ι) (p : n i) :
@@ -238,13 +293,15 @@ theorem mem_scale_iff_cstarMatrixPiRankEquiv_mem_Icc
     · rw [cstarMatrixPiRankEquiv_of_mk_fin_one]
       exact Int.ofNat_le.2 (rank_le_card_width _)
   · -- Realize each coordinate by a diagonal projection of that rank in its summand.
-    choose a ha hrank using fun i ↦
-      exists_isStarProjection_rank_eq (Int.toNat_le.2 (hle i) : _ ≤ Fintype.card (n i))
-    have ha' : IsStarProjection (a : ∀ i, CStarMatrix (n i) (n i) ℂ) :=
-      ⟨funext fun i ↦ (ha i).isIdempotentElem, funext fun i ↦ (ha i).isSelfAdjoint⟩
-    refine mem_scale_iff.2 ⟨_, ha'.map (Matrix.singleNonUnitalStarRingHom _ (0 : Fin 1)),
+    choose p hp hrank using fun i ↦ exists_isStarProjection_rank_eq (K := ℂ)
+      (Int.toNat_le.2 (hle i) : _ ≤ Fintype.card (n i))
+    have ha : IsStarProjection (fun i ↦ CStarMatrix.ofMatrix (p i) :
+        ∀ i, CStarMatrix (n i) (n i) ℂ) :=
+      ⟨funext fun i ↦ ((hp i).map CStarMatrix.ofMatrixStarAlgEquiv).isIdempotentElem,
+        funext fun i ↦ ((hp i).map CStarMatrix.ofMatrixStarAlgEquiv).isSelfAdjoint⟩
+    refine mem_scale_iff.2 ⟨_, ha.map (Matrix.singleNonUnitalStarRingHom _ (0 : Fin 1)),
       (cstarMatrixPiRankEquiv n).injective (funext fun i ↦ ?_)⟩
     rw [cstarMatrixPiRankEquiv_of_mk_fin_one, Matrix.singleNonUnitalStarRingHom_apply,
-      Matrix.single_apply_same, hrank, Int.toNat_of_nonneg (h0 i)]
+      Matrix.single_apply_same, Equiv.symm_apply_apply, hrank, Int.toNat_of_nonneg (h0 i)]
 
 end TauCeti.ProjectionKZero

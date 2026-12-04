@@ -16,9 +16,8 @@ Let `φ : ∀ i, CStarMatrix (n i) (n i) ℂ →⋆ₙₐ[ℂ] ∀ j, CStarMatri
 In the minimal-projection coordinates `K₀ ≃+ ℤ^ι` and `K₀ ≃+ ℤ^κ` of
 `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv`, the homomorphism `K₀(φ)` is multiplication by
 the multiplicity matrix of `φ`: a minimal projection of the `i`-th source summand is sent to a
-projection of rank `φ.multiplicityMatrix j i` in the `j`-th target summand. Together with
-`NonUnitalStarAlgHom.multiplicityMatrix_comp` this identifies `K₀` on such algebras with the
-matrices of nonnegative integers satisfying the block-size inequalities.
+projection of rank `φ.multiplicityMatrix j i` in the `j`-th target summand. This is compatible with
+composition, where multiplicity matrices multiply (`NonUnitalStarAlgHom.multiplicityMatrix_comp`).
 
 ## Main statements
 
@@ -62,16 +61,18 @@ theorem cstarMatrixPiRankEquiv_map
         (ProjectionKZero.cstarMatrixPiRankEquiv n).symm.toAddMonoidHom) =
       (φ.multiplicityMatrix.map ((↑) : ℕ → ℤ)).mulVecLin.toAddMonoidHom := by
     refine AddMonoidHom.functions_ext _ _ _ fun i z ↦ ?_
+    -- Both sides are `ℤ`-linear, so it suffices to compare them on `Pi.single i 1`.
     rw [← mul_one z, ← smul_eq_mul, Pi.single_smul', map_zsmul, map_zsmul]
     congr 1
+    -- `Pi.single i 1` is the class of a minimal projection, which `φ` sends to a projection whose
+    -- `j`-th block has rank `φ.multiplicityMatrix j i`.
     have hx := ProjectionKZero.cstarMatrixPiRankEquiv_symm_single i (Classical.arbitrary (n i))
     ext j
-    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-      AddEquiv.coe_toAddMonoidHom, hx, ProjectionKZero.map_of_mk,
-      ProjectionKZero.cstarMatrixPiRankEquiv_of_mk_fin_one, Matrix.map_apply,
-      Matrix.single_apply_same, LinearMap.toAddMonoidHom_coe, mulVecLin_apply, mulVec_single_one,
-      col_apply, Matrix.map_apply, NonUnitalStarRingHom.coe_ofClass,
+    simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe,
+      mulVecLin_apply, mulVec_single_one, col_apply, Matrix.map_apply, hx]
+    rw [ProjectionKZero.map_of_mk, ProjectionKZero.cstarMatrixPiRankEquiv_of_mk_fin_one,
       φ.multiplicityMatrix_apply_eq_rank_single j i (Classical.arbitrary (n i))]
+    simp
   simpa using DFunLike.congr_fun key (ProjectionKZero.cstarMatrixPiRankEquiv n x)
 
 end NonUnitalStarAlgHom

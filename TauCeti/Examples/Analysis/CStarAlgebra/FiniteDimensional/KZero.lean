@@ -35,18 +35,14 @@ theorem cstarMatrixPiRankEquiv_map_cornerEmbedding (c : Fin 2)
 
 /-- The element `3` of `K₀(M₃(ℂ)) ≅ ℤ` is the class of a projection of `M₃(ℂ)`. -/
 theorem symm_three_mem_scale_cstarMatrix_three :
-    (cstarMatrixPiRankEquiv fun _ : Unit ↦ Fin 3).symm (fun _ ↦ 3) ∈
-      scale (Unit → CStarMatrix (Fin 3) (Fin 3) ℂ) := by
-  rw [mem_scale_iff_cstarMatrixPiRankEquiv_mem_Icc, AddEquiv.apply_symm_apply]
-  exact ⟨fun _ ↦ by simp, fun _ ↦ by simp⟩
+    (cstarMatrixRankEquiv (Fin 3)).symm 3 ∈ scale (CStarMatrix (Fin 3) (Fin 3) ℂ) := by
+  rw [mem_scale_iff_cstarMatrixRankEquiv_mem_Icc, AddEquiv.apply_symm_apply]
+  simp
 
 /-- The element `3` of `K₀(M₂(ℂ)) ≅ ℤ` is not the class of a projection of `M₂(ℂ)`. -/
 theorem symm_three_notMem_scale_cstarMatrix_two :
-    (cstarMatrixPiRankEquiv fun _ : Unit ↦ Fin 2).symm (fun _ ↦ 3) ∉
-      scale (Unit → CStarMatrix (Fin 2) (Fin 2) ℂ) := by
-  rw [mem_scale_iff_cstarMatrixPiRankEquiv_mem_Icc, AddEquiv.apply_symm_apply]
-  rintro ⟨-, h⟩
-  have := h ()
-  simp at this
+    (cstarMatrixRankEquiv (Fin 2)).symm 3 ∉ scale (CStarMatrix (Fin 2) (Fin 2) ℂ) := by
+  rw [mem_scale_iff_cstarMatrixRankEquiv_mem_Icc, AddEquiv.apply_symm_apply]
+  simp
 
 end TauCeti.KZeroMatrixExample
