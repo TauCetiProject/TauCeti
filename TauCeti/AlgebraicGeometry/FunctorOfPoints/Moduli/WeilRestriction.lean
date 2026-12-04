@@ -258,8 +258,10 @@ variable (A : Type u) [CommRing A]
 noncomputable def dualNumberAffineLineHomEquiv (T : Type*) [CommRing T] [Algebra A T] :
     (MvPolynomial (Fin 2) A →ₐ[A] T) ≃ (A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) :=
   (MvPolynomial.aevalEquiv (Fin 2) A T).symm.trans <| (piFinTwoEquiv fun _ => T).trans <|
-    -- `T[ε]` is `TrivSqZeroExt T T`, whose underlying type is `T × T`
-    (Equiv.refl (T × T) : T × T ≃ T[ε]).trans <|
+    ({ toFun p := TrivSqZeroExt.inl p.1 + TrivSqZeroExt.inr p.2
+       invFun x := (x.fst, x.snd)
+       left_inv p := by simp
+       right_inv x := by ext <;> simp } : T × T ≃ T[ε]).trans <|
       ((Algebra.TensorProduct.comm A A[ε] T).trans
         (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).symm.toEquiv.trans <|
           Polynomial.aevalEquiv A[ε] (A[ε] ⊗[A] T)
@@ -283,9 +285,6 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type*) [CommRing T] [A
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).fst := by
   simp [dualNumberAffineLineHomEquiv]
-  -- the remaining goal identifies a projection of `T × T` with the matching projection of
-  -- `T[ε] = TrivSqZeroExt T T`, whose underlying type is `T × T`; it holds by definition
-  rfl
 
 /-- Conversely, the second coordinate `t₁` of the pair attached to a point `f` of the Weil
 restriction of the affine line is the `ε`-coefficient of `f X` under `A[ε] ⊗[A] T ≃ T[ε]`. -/
@@ -296,9 +295,6 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Al
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).snd := by
   simp [dualNumberAffineLineHomEquiv]
-  -- the remaining goal identifies a projection of `T × T` with the matching projection of
-  -- `T[ε] = TrivSqZeroExt T T`, whose underlying type is `T × T`; it holds by definition
-  rfl
 
 variable {A} in
 /-- `dualNumberAffineLineHomEquiv` is natural in the `A`-algebra `T`. -/
