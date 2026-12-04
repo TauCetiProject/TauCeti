@@ -47,11 +47,10 @@ topological additive group, the convex join of any two compact sets is compact
 given point `y`, the union of the segments from `y` to `y` and to the points of `K`
 (`TopologicalSpace.Compacts.starHull`). For an inducing map `j : U → E` whose range is star-convex
 about `y ∈ range j`, the preimages of these star hulls are cofinal among the compact subsets of `U`
-(`Topology.IsInducing.exists_compacts_le_starConvex_image`). By `IsCompact.biUnion_segment`, over a
-linearly ordered field with compact closed intervals (`CompactIccSpace`), adjoining a point to a
-set `K` whose convex hull is compact keeps its convex hull compact without finite-dimensionality,
-so in a Hausdorff space the closed convex hull of `insert x s` lies in any set containing `x` and
-star-convex about every point of `K` whenever `s ⊆ convexHull 𝕜 K`
+(`Topology.IsInducing.exists_compacts_le_starConvex_image`). Over a linearly ordered field with
+compact closed intervals (`CompactIccSpace`), in a Hausdorff space with continuous addition and
+scalar multiplication, if `convexHull 𝕜 K` is compact and contains `s`, then the closed convex hull
+of `insert x s` lies in any set containing `x` and star-convex about every point of `K`
 (`IsCompact.closure_convexHull_insert_subset_of_forall_starConvex`). Over a linearly ordered field
 with compact closed intervals (`CompactIccSpace`), in a topological vector space, the
 convex hull of a finite union of sets with compact convex hulls is compact
