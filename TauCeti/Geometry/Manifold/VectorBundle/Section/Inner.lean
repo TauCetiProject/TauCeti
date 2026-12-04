@@ -52,7 +52,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
-  pairing.
+  pairing, which then has compact support
+  (`ContMDiffSection.hasCompactSupport_complexInnerSection`).
 * `ContMDiffSection.integrable_inner_complex`: the Hermitian inner product of two sections of a
   Hermitian bundle, one of which has compact support, is integrable.
 * `ContMDiffSection.re_integral_complexInnerSection`: the real part of `∫ ⟪s, r⟫_ℂ dμ` is
@@ -240,16 +241,23 @@ theorem complexInnerSection_smul_function_of_normedAlgebra (s : Cₛ^n⟮I; F, V
   simp [smul_apply_of_normedAlgebra]
 
 /-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections of a complex bundle, one of which has
-compact support, is integrable for a measure that is finite on compact sets. -/
-theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+compact support, has compact support. -/
+theorem hasCompactSupport_complexInnerSection {s r : Cₛ^n⟮I; F, V⟯}
     (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
-    Integrable (fun x ↦ complexInnerSection s r x) μ := by
-  refine (complexInnerSection s r).contMDiff.continuous.integrable_of_hasCompactSupport ?_
+    HasCompactSupport (complexInnerSection s r) := by
   rcases h with h | h
   · exact .intro' h s.isClosed_tsupport fun x hx ↦ by
       simp [Module.Dual.extendRCLike_apply, s.eq_zero_of_notMem_tsupport hx]
   · exact .intro' h r.isClosed_tsupport fun x hx ↦ by simp [r.eq_zero_of_notMem_tsupport hx]
+
+/-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections of a complex bundle, one of which has
+compact support, is integrable for a measure that is finite on compact sets. -/
+theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
+    Integrable (fun x ↦ complexInnerSection s r x) μ :=
+  (complexInnerSection s r).contMDiff.continuous.integrable_of_hasCompactSupport
+    (hasCompactSupport_complexInnerSection h)
 
 /-- The real part of the integral of the complex pairing `⟪s, r⟫_ℂ`
 (`ContMDiffSection.complexInnerSection`) of two sections, one of which has compact support, is

@@ -53,6 +53,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
+* `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
+  is symmetric for a real inner product.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
@@ -171,6 +173,14 @@ inner product `⟪v, w⟫`. -/
 theorem re_extendRCLike_innerₗ (v w : E) :
     (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
   rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
+
+/-- Multiplication by a complex number `c` with `conj c = c`, that is by a real number, is
+symmetric for the real inner product: `⟪c v, w⟫ = ⟪v, c w⟫`. -/
+theorem real_inner_smul_left_eq_real_inner_smul_right {c : ℂ} (hc : conj c = c) (v w : E) :
+    ⟪c • v, w⟫_ℝ = ⟪v, c • w⟫_ℝ := by
+  obtain ⟨r, rfl⟩ : ∃ r : ℝ, (r : ℂ) = c := ⟨c.re, Complex.conj_eq_iff_re.1 hc⟩
+  have h (y : E) : (r : ℂ) • y = r • y := (RCLike.real_smul_eq_coe_smul (K := ℂ) r y).symm
+  rw [h, h, real_inner_smul_left, real_inner_smul_right]
 
 omit [IsScalarTower ℝ ℂ E] in
 /-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`. -/
