@@ -224,6 +224,11 @@ theorem complementEquiv_T (i : Fin (n - 1)) :
   apply toInfinite_injective R q n
   simp
 
+/-- The finite complement of a generator is its negative inverse. -/
+theorem complementEquiv_T_eq_neg_inv (i : Fin (n - 1)) :
+    complementEquiv q n (T q i) = -(↑(unitT q i)⁻¹ : TypeAHeckeAlgebra R q n) := by
+  simp
+
 /-- The finite complement is an involution. -/
 @[simp]
 theorem complementEquiv_complementEquiv (x : TypeAHeckeAlgebra R q n) :
@@ -267,6 +272,13 @@ theorem complementEquiv_mem_parabolic_iff (J : Set (Fin (n - 1)))
           (T_mem_parabolic hi)
     exact fun x hx ↦ hle hx
   exact ⟨fun hx ↦ by simpa using h _ hx, h x⟩
+
+/-- The complementary eigenvalue also satisfies the Hecke quadratic. -/
+theorem sub_eigenvalue_mul_self_eq {a : R}
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
+    ((q : R) - ↑q⁻¹ - a) * ((q : R) - ↑q⁻¹ - a) =
+      ((q : R) - ↑q⁻¹) * ((q : R) - ↑q⁻¹ - a) + 1 := by
+  linear_combination ha
 
 /-- The complement changes a right generator eigenvalue from `a` to `q - q⁻¹ - a`.
 This implication does not require `a` to satisfy the Hecke quadratic. -/

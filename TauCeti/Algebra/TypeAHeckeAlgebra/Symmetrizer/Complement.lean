@@ -18,9 +18,9 @@ parabolic algebra it takes each weighted sum to a unit scalar multiple of its co
 sum. These statements hold over every commutative ring, including when the roots coincide
 or a symmetrizer normalization vanishes.
 
-This integral symmetry is used to compare row and column constructions of Hecke modules
-and their sign twists. The scalar is proved to be a unit by applying the involution twice,
-without inverting a quantum factorial.
+This integral symmetry relates the row and sign permutation ideals, as needed to compare
+row and column constructions of Hecke modules. The scalar is proved to be a unit by applying
+the involution twice, without inverting a quantum factorial.
 
 ## References
 
@@ -48,9 +48,7 @@ theorem complementEquiv_mem_ideal_span_parabolicEigenSum_iff {a : R}
     complementEquiv q n x ∈
         Ideal.span {parabolicEigenSum (q := q) cs J ((q : R) - ↑q⁻¹ - a)} ↔
       x ∈ Ideal.span {parabolicEigenSum (q := q) cs J a} := by
-  have hb : (((q : R) - ↑q⁻¹) - a) * (((q : R) - ↑q⁻¹) - a) =
-      ((q : R) - ↑q⁻¹) * (((q : R) - ↑q⁻¹) - a) + 1 := by
-    linear_combination ha
+  have hb := sub_eigenvalue_mul_self_eq ha
   rw [mem_ideal_span_parabolicEigenSum_iff cs hb,
     mem_ideal_span_parabolicEigenSum_iff cs ha]
   constructor
@@ -78,9 +76,7 @@ ring. This uses no nonvanishing assumption on a quantum factorial or on the ring
 theorem isUnit_basisTw_repr_complementEquiv_parabolicEigenSum {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
     IsUnit ((basisTw q cs).repr (complementEquiv q n (parabolicEigenSum (q := q) cs J a)) 1) := by
-  have hb : (((q : R) - ↑q⁻¹) - a) * (((q : R) - ↑q⁻¹) - a) =
-      ((q : R) - ↑q⁻¹) * (((q : R) - ↑q⁻¹) - a) + 1 := by
-    linear_combination ha
+  have hb := sub_eigenvalue_mul_self_eq ha
   have h := congrArg (complementEquiv q n) (complementEquiv_parabolicEigenSum (q := q) cs J ha)
   rw [complementEquiv_complementEquiv, map_smul,
     complementEquiv_parabolicEigenSum (q := q) cs J hb, sub_sub_cancel, smul_smul] at h
@@ -94,11 +90,19 @@ complement automorphism, rather than by the identity automorphism. -/
 noncomputable def parabolicEigenSumComplementEquiv {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
     Ideal.span {parabolicEigenSum (q := q) cs J a} ≃ₗ[R]
-      Ideal.span {parabolicEigenSum (q := q) cs J ((q : R) - ↑q⁻¹ - a)} where
-  __ := (complementEquiv q n).toEquiv.subtypeEquiv fun x =>
-    (complementEquiv_mem_ideal_span_parabolicEigenSum_iff cs J ha x).symm
-  map_add' x y := Subtype.ext (map_add (complementEquiv q n) (x : TypeAHeckeAlgebra R q n) y)
-  map_smul' r x := Subtype.ext (map_smul (complementEquiv q n) r (x : TypeAHeckeAlgebra R q n))
+      Ideal.span {parabolicEigenSum (q := q) cs J ((q : R) - ↑q⁻¹ - a)} := by
+  let I : Ideal (TypeAHeckeAlgebra R q n) := Ideal.span {parabolicEigenSum (q := q) cs J a}
+  let K : Ideal (TypeAHeckeAlgebra R q n) :=
+    Ideal.span {parabolicEigenSum (q := q) cs J ((q : R) - ↑q⁻¹ - a)}
+  refine (complementEquiv q n).toLinearEquiv.ofSubmodules
+    (I.restrictScalars R) (K.restrictScalars R) ?_
+  apply Submodule.ext
+  intro x
+  rw [Submodule.mem_map_equiv]
+  simpa only [I, K, AlgEquiv.coe_symm_toLinearEquiv, complementEquiv_symm,
+    Submodule.restrictScalars_mem, complementEquiv_complementEquiv]
+    using (complementEquiv_mem_ideal_span_parabolicEigenSum_iff cs J ha
+      (complementEquiv q n x)).symm
 
 /-- The parabolic ideal equivalence is the ambient complement automorphism. -/
 @[simp]
@@ -106,8 +110,7 @@ theorem coe_parabolicEigenSumComplementEquiv_apply {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     (x : Ideal.span {parabolicEigenSum (q := q) cs J a}) :
     (parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha x : TypeAHeckeAlgebra R q n) =
-      complementEquiv q n x :=
-  (rfl)
+      complementEquiv q n x := (rfl)
 
 /-- The inverse parabolic ideal equivalence is also ambient complementation. -/
 @[simp]
@@ -116,14 +119,11 @@ theorem coe_parabolicEigenSumComplementEquiv_symm_apply {a : R}
     ∀ x, ((parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha).symm x :
       TypeAHeckeAlgebra R q n) = complementEquiv q n x := by
   intro x
-  apply (complementEquiv q n).injective
-  rw [complementEquiv_complementEquiv,
-    ← coe_parabolicEigenSumComplementEquiv_apply cs J ha]
-  exact congrArg Subtype.val
-    ((parabolicEigenSumComplementEquiv (q := q) cs J (a := a) ha).apply_symm_apply x)
+  rw [← complementEquiv_symm]
+  rfl
 
 /-- The parabolic ideal equivalence intertwines left multiplication with its complement
-twist. This is the module comparison over the Hecke algebra. -/
+twist. The equivalence is semilinear for the Hecke action along `complementEquiv`. -/
 theorem parabolicEigenSumComplementEquiv_smul {a : R}
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) (h : TypeAHeckeAlgebra R q n)
     (x : Ideal.span {parabolicEigenSum (q := q) cs J a}) :
