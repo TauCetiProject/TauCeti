@@ -14,6 +14,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -173,7 +174,7 @@ theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k 
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
     a v ∈ ρ.weightSpace c := mem_weightSpace.mpr fun g ↦ by
-  rw [← mul_apply_eq_comp, (h_comm g).eq, mul_apply_eq_comp, mem_weightSpace.mp hv g, map_smul]
+  rw [(h_comm g).apply_apply, mem_weightSpace.mp hv g, map_smul]
 
 /-- The trace of `ρ g` splits along the vectors on which `G` acts through `c`. -/
 theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGroup V]
