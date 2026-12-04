@@ -11,9 +11,12 @@ public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Basic
 /-!
 # The complete expansion of a symbol under a change of coordinates
 
-Let `κ` be a diffeomorphism of `ℝⁿ`, `a` a symbol of order `m` vanishing at positions outside a
-compact set and `ψ` a cutoff. The transported operator `u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is `Op(b)`
-for a symbol `b` of order `m` (`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq`). This file
+Let `κ` be a smooth homeomorphism of `ℝⁿ`, `a` a symbol of order `m` vanishing at positions
+outside a compact set `K` and `ψ` a smooth compactly supported cutoff, such that `Dκ` is invertible
+on the support of `ψ` and the averaged derivative `hadamardFactor κ y x` of `κ` on the segment from
+`y` to `x` is invertible whenever `κ x ∈ K` and `y` lies in the support of `ψ` (the hypotheses of
+`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq`). The transported operator
+`u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is `Op(b)` for a symbol `b` of order `m`. This file
 gives the complete asymptotic expansion of `b`, with terms depending only on `a`, `κ` and `ψ`:
 
 `b ∼ ∑ₖ Tₖ(a)`, `Tₖ(a)(x, ξ) = ((-i)ᵏ / k!) ∑_{|α| = k} ∂_y^α ∂_ξ^α c(x, y, ξ) |_{y = x}`,
@@ -22,8 +25,10 @@ where `c` is the Kuranishi amplitude
 `c(x, y, ξ) = ψ(y) |det Dκ(y)| |det N(x, y)| a(κ x, N(x, y) ξ)` (`TauCeti.kuranishiCoefficient`),
 `N(x, y) = (Φ(x, y)⁻¹)*` for the averaged derivative `Φ(x, y)` of `κ` on the segment from `y` to
 `x` (`hadamardFactor κ y x`), and the sum runs over the words `α` of coordinate indices of length
-`k` (`TauCeti.kuranishiTerm`). That is: for every `N`, `b - ∑_{k < N} Tₖ(a)` is a symbol of order
-`m - N` (`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`). The leading
+`k` (`TauCeti.kuranishiTerm`). That is: each `Tₖ(a)` is a symbol of order `m - k` and `b` is their
+asymptotic sum in the sense of `TauCeti.Symbol.IsAsymptoticSum`, so for every `N`,
+`b - ∑_{k < N} Tₖ(a)` is a symbol of order `m - N`
+(`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`). The leading
 term is the pullback of `a` by the cotangent map of `κ`,
 `T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` (`TauCeti.kuranishiTerm_zero`).
 
@@ -44,7 +49,7 @@ expansion are those of the Kuranishi amplitude, whatever the choices.
 ## Main results
 
 * `TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`: the transported
-  operator is `Op(b)` with `b - ∑_{k < N} Tₖ(a)` of order `m - N` for every `N`.
+  operator is `Op(b)` with `b ∼ ∑ₖ Tₖ(a)`, the `Tₖ(a)` being symbols of order `m - k`.
 * `TauCeti.kuranishiTerm_zero`: the leading term is `ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)`.
 
 ## References
@@ -109,12 +114,15 @@ homeomorphism of `ℝⁿ`, `a` a symbol of order `m` vanishing at positions outs
 and `ψ` a smooth compactly supported cutoff such that `Dκ` is invertible on the support of `ψ`.
 Suppose the averaged derivative `hadamardFactor κ y x` of `κ` on the segment from `y` to `x` is
 invertible whenever `κ x ∈ K` and `y` lies in the support of `ψ`. Then the transported operator
-`u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is `Op(b)` for a symbol `b` of order `m` such that for every `N`,
+`u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is `Op(b)` for a symbol `b` of order `m` with
 
-`b - ∑_{k < N} Tₖ(a)` is a symbol of order `m - N`,
+`b ∼ ∑ₖ Tₖ(a)` (`TauCeti.Symbol.IsAsymptoticSum`),
 
-where `Tₖ(a) = TauCeti.kuranishiTerm κ ψ a.coefficient k` is computed from the Kuranishi amplitude
-of `a` alone, and `T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` (`TauCeti.kuranishiTerm_zero`). -/
+where `Tₖ(a) = TauCeti.kuranishiTerm κ ψ a.coefficient k` is a symbol `t k` of order `m - k`
+computed from the Kuranishi amplitude of `a` alone, and
+`T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` (`TauCeti.kuranishiTerm_zero`). In particular `b` is
+determined by `a`, `κ` and `ψ` modulo smoothing symbols
+(`TauCeti.Symbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`). -/
 theorem Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm {m : ℝ}
     (a : Symbol n V W m) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
     (haK : ∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0)
@@ -122,9 +130,9 @@ theorem Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm {m : ℝ}
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     (hκ' : ∀ y ∈ tsupport ψ, IsUnit (fderiv ℝ κ y))
     (hΦ : ∀ x, κ x ∈ K → ∀ y ∈ tsupport ψ, IsUnit (hadamardFactor κ y x)) :
-    ∃ b : Symbol n V W m,
-      (∀ N : ℕ, ∃ r : Symbol n V W (m - N), ∀ x ξ, b.coefficient (x, ξ) =
-        ∑ k ∈ Finset.range N, kuranishiTerm κ ψ a.coefficient k (x, ξ) + r.coefficient (x, ξ)) ∧
+    ∃ (b : Symbol n V W m) (t : ∀ k : ℕ, Symbol n V W (m - k)),
+      (∀ k, (t k).coefficient = kuranishiTerm κ ψ a.coefficient k) ∧
+      Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b) t ∧
       ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ y) = ψ y • u y) → ∀ x,
         quantizeSchwartzValue a.coefficient v (κ x) = quantizeSchwartzValue b.coefficient u x := by
   obtain ⟨M, g, hM, hg, hgc, hgM, -, -, hloc, hop⟩ :=
@@ -138,11 +146,7 @@ theorem Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm {m : ℝ}
     rw [Amplitude.coefficient_leftTerm, kuranishiTerm_apply]
     congr 1
     exact Finset.sum_congr rfl fun w _ ↦ ((hloc x ξ).iteratedFDerivAlong _).eq_of_nhds
-  refine ⟨_, fun N ↦ ?_, hop⟩
-  obtain ⟨r, hr⟩ := Symbol.isAsymptoticSum_iff.1 (Amplitude.isAsymptoticSum_leftSymbol hc) N
-  refine ⟨r, fun x ξ ↦ ?_⟩
-  have h := congrFun hr (x, ξ)
-  simp only [Pi.sub_apply, Finset.sum_apply, Symbol.coefficient_inclusion, hterm] at h
-  rw [← h, add_sub_cancel]
+  exact ⟨_, _, fun k ↦ funext fun p ↦ hterm k p.1 p.2, Amplitude.isAsymptoticSum_leftSymbol hc,
+    hop⟩
 
 end TauCeti

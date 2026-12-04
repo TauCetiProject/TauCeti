@@ -617,6 +617,7 @@ def kuranishiCoefficient (κ : CoordinateSpace n → CoordinateSpace n) (ψ : Co
     f (κ p.1, ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1)) p.2.2)
 
 omit [CompleteSpace V] [CompleteSpace W] in
+@[simp]
 theorem kuranishiCoefficient_apply (κ : CoordinateSpace n → CoordinateSpace n)
     (ψ : CoordinateSpace n → ℝ) (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
     (x y ξ : CoordinateSpace n) :
