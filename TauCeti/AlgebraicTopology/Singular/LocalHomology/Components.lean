@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.Topology.ConnectedComponents
+import TauCeti.Algebra.Category.ModuleCat.AB
 
 /-!
 # Fundamental classes over the connected components
