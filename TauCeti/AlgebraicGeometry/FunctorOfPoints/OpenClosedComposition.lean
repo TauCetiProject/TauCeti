@@ -154,7 +154,7 @@ private theorem image_ι_mp
   let ψ := φ ≫ principalLocalizationMap B (φ.hom f)
   have hu : IsUnit (ψ.hom f) := by
     rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-    exact isUnit_principalLocalizationMap_hom_self B _
+    exact isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
   have hz := H.map (principalLocalizationMap B (φ.hom f)).op.op hy
   rw [Set.mem_preimage, toFunctor_map_op_op, hkey ⟨f, hf⟩ ψ hu] at hz
   rw [← map_principalLocalizationMap_hom, Ideal.map_mapₐ, ← CommAlgCat.hom_comp, eq_top_iff, ← hz]
@@ -186,7 +186,7 @@ private theorem image_ι_mpr (hH : IsOpenSubfunctor H)
     let ψ := φ ≫ principalLocalizationMap B (φ.hom (f * c))
     have hg : IsUnit (ψ.hom f * ψ.hom c) := by
       rw [← map_mul, CommAlgCat.hom_comp, AlgHom.comp_apply]
-      exact isUnit_principalLocalizationMap_hom_self B _
+      exact isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
     have hu : IsUnit (ψ.hom f) := isUnit_of_mul_isUnit_left hg
     have hmem := (hkey f ψ hu (map_op_op_comp_mem _ hyG)).2 <|
       Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hc) <| by
@@ -213,7 +213,7 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
   have hxf (f : I) : F.map (principalLocalizationMap A f).op.op x ∈
       G.obj (op (op (of R (Localization.Away (f : A))))) :=
     (hI _ _).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ f.property)
-      (isUnit_principalLocalizationMap_hom_self A f))
+      (isUnit_principalLocalizationMap_comp_apply (f : A) (𝟙 _)))
   choose J hJ using fun f : I ↦ (isOpenSubfunctor_iff H).1 hH _ ⟨_, hxf f⟩
   let T : Set A := {a | ∃ f : I, ∃ c : A,
     algebraMap A (Localization.Away (f : A)) c ∈ J f ∧ a = f * c}
