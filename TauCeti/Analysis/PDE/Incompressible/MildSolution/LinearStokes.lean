@@ -288,10 +288,7 @@ private theorem intervalIntegral_integral_sq_hilbertSchmidtNorm_le {a b t : ℝ}
           (.of_forall (Ioc_subset_Ioc_right ht.2))
     _ = _ := by
         rw [integral_Ioc_eq_integral_Ioo, integral_const_mul,
-          hH.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-          ENNReal.toReal_ofReal (by positivity)]
-        simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-        rw [(by norm_num : (2 : ℝ)⁻¹ = 1 / 2), ← Real.sqrt_eq_rpow,
+          hH.eLpNorm_two_eq_ofReal_sqrt_integral, ENNReal.toReal_ofReal (Real.sqrt_nonneg _),
           Real.sq_sqrt (integral_nonneg fun r ↦ by positivity)]
 
 /-- Weak solutions of the linear Stokes system for the forces `(f, F)` and `(f, F')` whose
