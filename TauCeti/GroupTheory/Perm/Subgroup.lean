@@ -188,7 +188,7 @@ variable {α : Type*} [DecidableEq α]
 
 omit [DecidableEq α] in
 /-- A permutation lies in the stabilizer of `a` exactly when it sends `a` to itself. -/
-private theorem mem_stabilizer_iff_apply_eq {a : α} {w : Perm α} :
+theorem mem_stabilizer_iff {a : α} {w : Perm α} :
     w ∈ MulAction.stabilizer (Perm α) a ↔ w a = a := by
   rw [MulAction.mem_stabilizer_iff, Perm.smul_def]
 
@@ -198,12 +198,12 @@ other points: a permutation fixing `a` restricts to `{x // x ≠ a}`, and a perm
 def stabilizerMulEquiv (a : α) :
     MulAction.stabilizer (Perm α) a ≃* Perm {x // x ≠ a} where
   toFun w := (w : Perm α).subtypePerm fun _ ↦
-    (w : Perm α).injective.ne_iff' (mem_stabilizer_iff_apply_eq.mp w.property)
+    (w : Perm α).injective.ne_iff' (mem_stabilizer_iff.mp w.property)
   invFun f := ⟨ofSubtype f,
-    mem_stabilizer_iff_apply_eq.mpr (ofSubtype_apply_of_not_mem f (not_not.mpr rfl))⟩
+    mem_stabilizer_iff.mpr (ofSubtype_apply_of_not_mem f (not_not.mpr rfl))⟩
   left_inv w := Subtype.ext <| ofSubtype_subtypePerm _ fun x hx ↦ by
     rintro rfl
-    exact hx (mem_stabilizer_iff_apply_eq.mp w.property)
+    exact hx (mem_stabilizer_iff.mp w.property)
   right_inv f := subtypePerm_ofSubtype f
   map_mul' _ _ := (subtypePerm_mul _ _ _ _).symm
 
@@ -226,7 +226,7 @@ theorem stabilizerMulEquiv_symm_apply_coe {a : α} (f : Perm {x // x ≠ a})
 @[simp]
 theorem stabilizerMulEquiv_symm_apply_self {a : α} (f : Perm {x // x ≠ a}) :
     ((stabilizerMulEquiv a).symm f : Perm α) a = a :=
-  mem_stabilizer_iff_apply_eq.mp ((stabilizerMulEquiv a).symm f).property
+  mem_stabilizer_iff.mp ((stabilizerMulEquiv a).symm f).property
 
 end Stabilizer
 

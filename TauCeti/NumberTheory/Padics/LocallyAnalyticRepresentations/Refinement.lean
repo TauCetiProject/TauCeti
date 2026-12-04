@@ -106,7 +106,7 @@ theorem exists_mem_stabilizer_mul_mem_endFamily_union_startFamily {n : ℕ}
 /-- `endFamily n` is the stabilizer of the last position. -/
 theorem endFamily_eq_stabilizer (n : ℕ) :
     endFamily n = MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) (Fin.last n) :=
-  Subgroup.ext fun _ ↦ by rw [mem_endFamily_iff, MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def]
+  Subgroup.ext fun _ ↦ by rw [mem_endFamily_iff, Equiv.Perm.mem_stabilizer_iff]
 
 /-- Restriction to the first `n` positions identifies `endFamily n` with the permutations of
 `Fin n`: an element of `endFamily n` permutes the positions `Fin.castSucc i`, `i : Fin n`. -/
