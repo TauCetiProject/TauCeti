@@ -238,7 +238,7 @@ noncomputable def pointsFunctorSpecCoprodSpecEquiv (A : CommAlgCat.{u} R) :
     ((algSpec (CommRingCat.of R)).obj (op A) ⟶ specCoprodSpecOver R) ≃
       {e : A // IsIdempotentElem e} :=
   (pointsFunctorObjEquivAlgHomOfIso (specCoprodSpecOverIsoAlgSpec R) A).trans
-    (AlgHom.prodEquivIdempotent A)
+    (AlgHom.prodEquivIsIdempotentElem A)
 
 /-- The idempotent of a point of `Spec R ⊔ Spec R` is the image of `(1, 0)` under its algebra
 map. -/
@@ -247,7 +247,8 @@ theorem pointsFunctorSpecCoprodSpecEquiv_apply_coe (A : CommAlgCat.{u} R)
     (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶ specCoprodSpecOver R) :
     (pointsFunctorSpecCoprodSpecEquiv A x : A) =
       pointsFunctorObjEquivAlgHomOfIso (specCoprodSpecOverIsoAlgSpec R) A x (1, 0) := by
-  rw [pointsFunctorSpecCoprodSpecEquiv, Equiv.trans_apply, AlgHom.prodEquivIdempotent_apply_coe]
+  rw [pointsFunctorSpecCoprodSpecEquiv, Equiv.trans_apply,
+    AlgHom.prodEquivIsIdempotentElem_apply_coe]
 
 /-- The point of `Spec R ⊔ Spec R` attached to an idempotent `e` comes from the algebra map
 `(a, b) ↦ a e + b (1 - e)`. -/
@@ -256,7 +257,7 @@ theorem pointsFunctorSpecCoprodSpecEquiv_symm_apply (A : CommAlgCat.{u} R)
     (e : {e : A // IsIdempotentElem e}) :
     (pointsFunctorSpecCoprodSpecEquiv A).symm e =
       (pointsFunctorObjEquivAlgHomOfIso (specCoprodSpecOverIsoAlgSpec R) A).symm
-        ((AlgHom.prodEquivIdempotent A).symm e) := by
+        ((AlgHom.prodEquivIsIdempotentElem A).symm e) := by
   rw [pointsFunctorSpecCoprodSpecEquiv, Equiv.symm_trans_apply]
 
 /-- `pointsFunctorSpecCoprodSpecEquiv` is natural in the value algebra: changing the value algebra
