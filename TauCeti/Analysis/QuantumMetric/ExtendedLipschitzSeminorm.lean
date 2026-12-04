@@ -432,8 +432,7 @@ submodule inclusion `S.subtype`. -/
 theorem domain_restrict {S : Submodule ℝ E} (he : e ∈ S)
     (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) :
     (L.restrict he hdense).domain = L.domain.comap S.subtype := by
-  ext a
-  simp only [mem_domain, restrict_apply, Submodule.mem_comap, Submodule.subtype_apply]
+  apply domain_comap
 
 end ExtendedLipschitzSeminorm
 
