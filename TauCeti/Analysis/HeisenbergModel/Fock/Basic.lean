@@ -14,6 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
+public import Mathlib.Analysis.Complex.Circle
+import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -155,6 +157,24 @@ theorem conj_star_dotProduct_signMatrix_mulVec (x y : ι → ℂ) :
     conj (star x ⬝ᵥ signMatrix ε *ᵥ y) = star y ⬝ᵥ signMatrix ε *ᵥ x := by
   simp only [star_dotProduct_signMatrix_mulVec, map_sum, map_mul, conj_sign, conj_conj]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-- Conjugation by the diagonal unitary `diag(t)` fixes every diagonal matrix: diagonal
+matrices commute (`Matrix.commute_diagonal`), and `diag(t)` is unitary
+(`Unitary.star_mul_self_of_mem` applied to `TauCeti.unitaryTorusHom`). -/
+theorem star_diagonal_mul_diagonal_mul_diagonal (t : ι → Circle) (d : ι → ℂ) :
+    star (diagonal fun i ↦ (t i : ℂ)) * diagonal d * diagonal (fun i ↦ (t i : ℂ)) =
+      diagonal d := by
+  rw [Matrix.mul_assoc, ← (Matrix.commute_diagonal _ _).eq, ← Matrix.mul_assoc,
+    ← coe_unitaryTorusHom, Unitary.star_mul_self_of_mem (unitaryTorusHom ι t).property,
+    Matrix.one_mul]
+
+/-- The star of `diag(t)` times the sign matrix `diag(ε)` times `diag(t)` is `diag(ε)`:
+conjugation by a diagonal unitary fixes the diagonal sign matrix. -/
+theorem star_diagonal_mul_signMatrix_mul_diagonal (t : ι → Circle) :
+    star (diagonal fun i ↦ (t i : ℂ)) * signMatrix ε * diagonal (fun i ↦ (t i : ℂ)) =
+      signMatrix ε := by
+  rw [signMatrix_eq_diagonal]
+  exact star_diagonal_mul_diagonal_mul_diagonal t _
 
 /-- For `g ∈ U(ε)`, `g • x = g *ᵥ x`. -/
 theorem smul_def (g : unitaryGroup ε) (x : ι → ℂ) :

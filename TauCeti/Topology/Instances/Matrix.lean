@@ -381,6 +381,15 @@ instance instIsOpenUnits : IsOpenUnits (Matrix n n R) where
       rw [hrange]
       exact IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage continuous_id.matrix_det
 
+/-- The units of a matrix ring over a first-countable commutative ring with open units are
+first countable: they form an open subspace of the space of matrices, which is first
+countable as a finite product of first-countable spaces. In particular every subgroup of
+`GL n R`, such as a unitary group, is first countable in the subspace topology. -/
+instance [FirstCountableTopology R] : FirstCountableTopology (Matrix n n R)ˣ := by
+  have : FirstCountableTopology (Matrix n n R) :=
+    inferInstanceAs (FirstCountableTopology (n → n → R))
+  exact IsOpenUnits.isOpenEmbedding_unitsVal.isInducing.firstCountableTopology
+
 end Matrix
 
 open scoped Kronecker
