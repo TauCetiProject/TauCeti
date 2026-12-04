@@ -174,7 +174,7 @@ theorem subsingleton_cohomology_succ_trivial (n : ℕ) :
     Subsingleton (Cohomology (InvertibleSheaf.trivial I.subscheme).obj (n + 1)) := by
   obtain ⟨κ, _, e, -⟩ := hE.exists_iso
   -- Regard `E` as a curve over `κ` through `e`, and compare with `ℙ¹_κ` over `κ`.
-  let : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
+  let := projectiveLine.overOfIso e
   have : e.inv.IsOver (Spec (.of κ)) := ⟨rfl⟩
   exact (e.inv.cohomologyTrivialBaseLinearEquivOfIsIso κ (n + 1)).toEquiv.subsingleton
 
@@ -246,8 +246,8 @@ theorem intersectionNumber_comp_mk_toInvertibleSheaf {κ : Type u} [Field κ]
     LineBundleClass.intersectionNumber κ (e.hom ≫ I.subschemeι)
       (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf) = 1 := by
   -- Regard `E` as a scheme over `κ` through `e`, so that `e` is an isomorphism over `κ`.
-  let : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  let := projectiveLine.overOfIso e
+  have := projectiveLine.isOver_hom_of_iso e
   have h := intersectionNumber_eq_mul κ e
     (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)
   rw [hE.intersectionNumber_mk_toInvertibleSheaf κ,

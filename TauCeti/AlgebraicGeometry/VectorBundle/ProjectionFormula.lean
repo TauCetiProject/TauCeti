@@ -111,6 +111,7 @@ def pushforwardTensorLeftIso :
 
 /-- The finite locally free projection isomorphism has the canonical projection morphism
 as its forward component, after identifying the underlying pullback. -/
+@[simp]
 theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
     (pushforwardTensorLeftIso f E).hom.app N =
       f.tensorPushforwardHom E.obj N ≫ eqToHom (congrArg (fun M ↦ (pushforward f).obj (M ⊗ N))
@@ -129,7 +130,7 @@ theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
   rw [h]
 
 /-- The canonical projection morphism is invertible for a finite locally free first factor. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom
+instance _root_.AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom
     (N : X.Modules) : IsIso (f.tensorPushforwardHom E.obj N) := by
   let e := eqToHom (congrArg (fun M ↦ (pushforward f).obj (M ⊗ N))
     (pullback_obj_obj f E).symm)
@@ -149,6 +150,7 @@ def tensorPushforwardUnitIso :
 
 /-- The structure-sheaf projection isomorphism is the canonical projection morphism
 followed by the right unitor, after identifying the underlying pullback. -/
+@[simp]
 theorem tensorPushforwardUnitIso_hom :
     (tensorPushforwardUnitIso f E).hom =
       f.tensorPushforwardHom E.obj (𝟙_ X.Modules) ≫

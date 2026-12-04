@@ -81,6 +81,8 @@ theorem surjective_tensorRestriction_of_subsingleton_cohomology_one (E : X.Modul
 morphism and the right unitor. -/
 def tensorPushforwardSubschemeHom (M : X.Modules) :
     M ⊗ I.pushforwardSubscheme ⟶ (pushforward I.subschemeι).obj ((pullback I.subschemeι).obj M) :=
+  -- `I.pushforwardSubscheme` is the direct image of `SheafOfModules.unit`, which is the monoidal
+  -- unit `𝟙_` by definition (`TauCeti.SheafOfModules.tensorUnit_eq` is `rfl`).
   I.subschemeι.tensorPushforwardHom M (𝟙_ I.subscheme.Modules) ≫
     (pushforward I.subschemeι).map (ρ_ ((pullback I.subschemeι).obj M)).hom
 
@@ -128,6 +130,8 @@ theorem tensorPushforwardSubschemeHom_unit (M : X.Modules) :
 def tensorPushforwardSubschemeIso (E : FiniteLocallyFreeSheaf X) :
     E.obj ⊗ I.pushforwardSubscheme ≅ (pushforward I.subschemeι).obj
       ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj E).obj :=
+  -- The projection formula is stated for the monoidal unit `𝟙_` of `V(I).Modules`, which is
+  -- `SheafOfModules.unit` by definition (`TauCeti.SheafOfModules.tensorUnit_eq` is `rfl`).
   FiniteLocallyFreeSheaf.tensorPushforwardUnitIso I.subschemeι E
 
 /-- The projection isomorphism for a closed subscheme has the canonical restriction map as its
@@ -141,7 +145,7 @@ theorem tensorPushforwardSubschemeIso_hom (E : FiniteLocallyFreeSheaf X) :
     tensorPushforwardSubschemeHom_def, Category.assoc]
 
 /-- The canonical restriction comparison is invertible for a finite locally free sheaf. -/
-theorem isIso_tensorPushforwardSubschemeHom (E : FiniteLocallyFreeSheaf X) :
+instance isIso_tensorPushforwardSubschemeHom (E : FiniteLocallyFreeSheaf X) :
     IsIso (I.tensorPushforwardSubschemeHom E.obj) := by
   have h : IsIso (I.tensorPushforwardSubschemeIso E).hom := inferInstance
   rw [I.tensorPushforwardSubschemeIso_hom] at h
@@ -160,7 +164,6 @@ theorem surjective_pullbackSectionsLE_of_surjective_tensorRestriction
   let e : Γ((pushforward I.subschemeι).obj N, ⊤) ≃ Γ(N, I.subschemeι ⁻¹ᵁ (⊤ : X.Opens)) :=
     Equiv.cast (congrArg (fun A : AddCommGrpCat.{u} ↦ (A : Type u))
       (pushforward_obj_obj I.subschemeι N ⊤))
-  have := I.isIso_tensorPushforwardSubschemeHom E
   have hcompare :=
     (ConcreteCategory.bijective_of_isIso ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).surjective
   intro t

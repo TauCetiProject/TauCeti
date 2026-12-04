@@ -95,6 +95,17 @@ private lemma intersectionNumber_of_mk_eq {L M : InvertibleSheaf X} {i : ℕ}
     hE.intersectionNumber_comp_mk_toInvertibleSheaf e]
   ring
 
+/-- The pullback of the twist `L(iE)` to `ℙ¹_κ` through `e` has degree `n - i` over `κ`, where `n`
+is the degree of the restriction of `L`. -/
+private lemma eulerDegree_pullback_of_mk_eq {L M : InvertibleSheaf X} {i : ℕ}
+    (hM : LineBundleClass.mk M = LineBundleClass.mk L * (LineBundleClass.mk
+      hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ i) :
+    ((InvertibleSheaf.pullback e.hom).obj
+        ((InvertibleSheaf.pullback I.subschemeι).obj M)).eulerDegree κ =
+      intersectionNumber κ (e.hom ≫ I.subschemeι) (LineBundleClass.mk L) - i := by
+  rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
+    hE.intersectionNumber_of_mk_eq e hM]
+
 /-- **Twists by an exceptional curve keep `H¹ = 0`.** Let `E` be an exceptional curve of the first
 kind, `e : ℙ¹_κ ≅ E`, and `L` a line bundle with `H¹(X, L) = 0` whose restriction to `E` has degree
 `n` over `κ`. For `0 ≤ i ≤ n + 1`, every line bundle `M` in the class of the twist
@@ -119,8 +130,7 @@ theorem subsingleton_cohomology_one_of_mk_eq {L : InvertibleSheaf X}
     have h₃ : Subsingleton (Cohomology (M.obj ⊗ I.pushforwardSubscheme) 1) := by
       have h := projectiveLine.subsingleton_cohomology_one_of_iso e
         ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
-          rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
-            hE.intersectionNumber_of_mk_eq e hM]
+          rw [hE.eulerDegree_pullback_of_mk_eq e hM]
           push_cast
           omega)
       rwa [← InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj,
@@ -129,9 +139,8 @@ theorem subsingleton_cohomology_one_of_mk_eq {L : InvertibleSheaf X}
       h₁ h₃
     exact (Scheme.Modules.subsingleton_cohomology_congr (ρ_ M.obj) 1).mp h₂
 
-include e in
-/-- **Sections of twists by an exceptional curve extend from the curve.** With `E`, `e` and `L` as
-in `subsingleton_cohomology_one_of_mk_eq`, let `M` be a line bundle in the class of
+/-- **Sections of twists by an exceptional curve extend from the curve.** With `E` and `L` as in
+`subsingleton_cohomology_one_of_mk_eq`, let `M` be a line bundle in the class of
 `L((i + 1)E)`. Then every global section of the restriction `M|_E` is the restriction of a global
 section of `M`. Above the cohomology bound, the restriction has negative degree and its
 only global section is zero. -/
@@ -142,6 +151,7 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
       hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ (i + 1)) :
     Function.Surjective
       (I.subschemeι.pullbackSectionsLE M.obj ⊤ ⊤ I.subschemeι.preimage_top.ge) := by
+  obtain ⟨κ, _, e, -⟩ := hE.exists_iso
   by_cases hi : (i : ℤ) ≤ intersectionNumber κ (e.hom ≫ I.subschemeι) (LineBundleClass.mk L) + 1
   · exact I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M)
@@ -153,8 +163,7 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
     let P := (InvertibleSheaf.pullback e.hom).obj N
     have hdeg : P.eulerDegree κ < 0 := by
       dsimp only [P, N]
-      rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
-        hE.intersectionNumber_of_mk_eq e hM]
+      rw [hE.eulerDegree_pullback_of_mk_eq e hM]
       push_cast
       omega
     let a := e.hom.pullbackSectionsLE N.obj ⊤ ⊤ e.hom.preimage_top.ge
@@ -190,13 +199,12 @@ theorem exists_mem_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   obtain ⟨y, rfl⟩ := I.range_subschemeι.ge hx
   have hgen := projectiveLine.isGloballyGenerated_of_iso e
     ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
-      rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
-        hE.intersectionNumber_of_mk_eq e hM]
+      rw [hE.eulerDegree_pullback_of_mk_eq e hM]
       push_cast
       omega)
   obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen y
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_nonvanishingLocus_of_pullback_surjective M
-    (hE.surjective_pullbackSectionsLE_of_mk_eq e hL hM) t
+  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
+    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) t
   exact ⟨s, hs y ht⟩
 
 /-- The twist `L(iE)` is trivial on `E` when `i` is the degree of `L|_E`. -/
@@ -213,8 +221,7 @@ theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ
     (projectiveLine.bijective_baseRingToGlobalSections κ).surjective
     (projectiveLine.genus_eq_zero κ) _).mp
   rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
-    ← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
-    hE.intersectionNumber_of_mk_eq e hM, hi, sub_self]
+    hE.eulerDegree_pullback_of_mk_eq e hM, hi, sub_self]
 
 /-- **A section of the degree-zero twist vanishing nowhere on the exceptional curve.** With `E`,
 `e` and `L` as in `subsingleton_cohomology_one_of_mk_eq`, suppose that `L` has degree `i + 1 ≥ 1`
@@ -236,8 +243,8 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
     rw [InvertibleSheaf.range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one hN ⊤]
     exact ⟨1, rfl⟩
   rw [Scheme.basicOpen_one] at hu
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_nonvanishingLocus_of_pullback_surjective M
-    (hE.surjective_pullbackSectionsLE_of_mk_eq e hL hM) u
+  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
+    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) u
   refine ⟨s, fun x hx ↦ ?_⟩
   obtain ⟨y, rfl⟩ := I.range_subschemeι.ge hx
   exact hs y (by rw [hu]; exact TopologicalSpace.Opens.mem_top y)

@@ -44,8 +44,8 @@ theorem subsingleton_cohomology_one_of_iso (e : projectiveLine κ ≅ Y) (N : In
         rw [← Scheme.genus_def, genus_eq_zero]
         omega)
   rw [InvertibleSheaf.pullback_obj_obj] at h
-  let : Y.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  let := overOfIso e
+  have := isOver_hom_of_iso e
   exact (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 1).toEquiv.subsingleton_congr.mp h
 
 end TauCeti.AlgebraicGeometry.projectiveLine
