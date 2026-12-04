@@ -438,9 +438,12 @@ theorem subst_exp_eq_map_of_hasProd {e N : ℕ → ℤ} {F : ℤ⟦X⟧}
     cases n with
     | zero => simp [coeff_map]
     | succ n => simp [coeff_succ_X_mul, S, coeff_map, hN (n + 1) n.succ_ne_zero]
-  have h := congrArg (map (Int.castRingHom ℚ)) (X_mul_derivative_eq_mul_of_hasProd hprod)
-  rw [map_mul, map_mul, map_X, ← derivative_map, ← hXS, ← hQdef, mul_rotate' Q X S] at h
-  have hdiff : S * Q = d⁄dX Q := mul_left_cancel₀ (X_ne_zero (R := ℚ)) h.symm
+  have hmap : X * d⁄dX Q = Q * (X * S) := by
+    simpa only [map_mul, map_X, ← derivative_map, ← hXS, ← hQdef] using
+      congrArg (map (Int.castRingHom ℚ)) (X_mul_derivative_eq_mul_of_hasProd hprod)
+  have hdiff : S * Q = d⁄dX Q := mul_left_cancel₀ (X_ne_zero (R := ℚ)) <| calc
+    X * (S * Q) = Q * (X * S) := by ac_rfl
+    _ = X * d⁄dX Q := hmap.symm
   have hlog := (logOf_eq_mk_iff hQ (fun n ↦ (N n : ℚ))).mpr hdiff
   rw [← hlog, subst_exp_logOf hQ]
 

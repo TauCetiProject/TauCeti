@@ -89,12 +89,12 @@ theorem exists_hasProd_expand_invOneSubPow_zpow_and_pointCountZetaSeries_eq_map 
 
 /-- The `n`-th coefficient of the point-count zeta series agrees with the rationalized
 partial Euler product through degree `n`, given the divisor-sum formula for point counts. -/
-theorem coeff_pointCountZetaSeries_eq_coeff_map_prod_of_hasProd {e : ℕ → ℤ} {F : ℤ⟦X⟧}
-    (hprod : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F)
+theorem coeff_pointCountZetaSeries_eq_coeff_map_prod {e : ℕ → ℤ}
     (hcount : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = (a.pointCount n : ℤ))
     (n : ℕ) : coeff n a.pointCountZetaSeries =
       coeff n (map (Int.castRingHom ℚ) (∏ i ∈ Finset.range n,
         expand (i + 1) i.succ_ne_zero (↑(invOneSubPow ℤ 1 ^ e (i + 1)) : ℤ⟦X⟧))) := by
+  obtain ⟨F, hprod⟩ := multipliable_expand_invOneSubPow_zpow e
   rw [a.pointCountZetaSeries_eq_map_of_hasProd hprod hcount, coeff_map, coeff_map]
   apply congrArg (Int.castRingHom ℚ)
   have hn := X_pow_dvd_iff.mp (hasProd_expand_invOneSubPow_zpow_iff.mp hprod n) n
