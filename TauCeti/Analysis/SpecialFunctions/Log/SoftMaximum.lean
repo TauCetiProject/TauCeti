@@ -36,7 +36,7 @@ noncomputable def expPartition (β : ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   ∑ i, Real.exp (β * x i)
 
 /-- `expPartition` sums the exponentials of the scaled coordinates. -/
-@[simp] lemma expPartition_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
+lemma expPartition_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
     expPartition β x = ∑ i, Real.exp (β * x i) := by rw [expPartition.eq_def]
 
 /-- The normalized exponential weight of a coordinate. -/
@@ -44,7 +44,7 @@ noncomputable def softWeight (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : �
   Real.exp (β * x i) / expPartition β x
 
 /-- `softWeight` divides the coordinate exponential by the partition. -/
-@[simp] lemma softWeight_def (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
+lemma softWeight_def (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
     softWeight β x i = Real.exp (β * x i) / expPartition β x := by rw [softWeight.eq_def]
 
 /-- The soft maximum is the log of the exponential partition divided by the scale. -/
@@ -52,7 +52,7 @@ noncomputable def softMaximum (β : ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   Real.log (expPartition β x) / β
 
 /-- `softMaximum` divides the log partition by the scale. -/
-@[simp] lemma softMaximum_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
+lemma softMaximum_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
     softMaximum β x = Real.log (expPartition β x) / β := by rw [softMaximum.eq_def]
 
 /-- At scale zero the soft maximum is the zero function. -/
@@ -71,7 +71,8 @@ lemma softWeight_nonneg (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : 0 ≤ 
   positivity
 
 /-- The normalized exponential weights sum to one on a nonempty index type. -/
-lemma sum_softWeight [Nonempty ι] (β : ℝ) (x : EuclideanSpace ℝ ι) : ∑ i, softWeight β x i = 1 := by
+@[simp] lemma sum_softWeight [Nonempty ι] (β : ℝ) (x : EuclideanSpace ℝ ι) :
+    ∑ i, softWeight β x i = 1 := by
   simp_rw [softWeight_def]
   rw [← Finset.sum_div]
   rw [← expPartition_def]
@@ -218,45 +219,58 @@ under the normalized exponential weights. -/
 lemma sup'_le_softMaximum [Nonempty ι] {β : ℝ} (hβ : 0 < β) (x : EuclideanSpace ℝ ι) :
     Finset.univ.sup' Finset.univ_nonempty x ≤ softMaximum β x := by
   obtain ⟨i, hi, hmax⟩ := Finset.univ.exists_mem_eq_sup' Finset.univ_nonempty x
-  -- Exponentiating the lower bound reduces it to a single term of the partition.
-  rw [softMaximum_def, le_div_iff₀ hβ, mul_comm, Real.le_log_iff_exp_le (expPartition_pos β x),
-    hmax, expPartition_def]
-  exact Finset.single_le_sum (fun j _ ↦ Real.exp_nonneg (β * x j)) hi
+  have hsum : Real.exp (β * x i) ≤ expPartition β x := by
+    rw [expPartition_def]
+    exact Finset.single_le_sum (fun j _ ↦ Real.exp_nonneg (β * x j)) hi
+  have hlog : β * x i ≤ Real.log (expPartition β x) :=
+    (Real.le_log_iff_exp_le (expPartition_pos β x)).2 hsum
+  rw [softMaximum_def]
+  apply (le_div_iff₀ hβ).2
+  calc
+    Finset.univ.sup' Finset.univ_nonempty x * β = β * x i := by rw [hmax, mul_comm]
+    _ ≤ Real.log (expPartition β x) := hlog
 
 /-- At nonzero scale the soft maximum is at most the largest coordinate plus
 `Real.log (Fintype.card ι) / β`. -/
 lemma softMaximum_le_sup'_add_log_card_div [Nonempty ι] {β : ℝ} (hβ₀ : β ≠ 0)
     (x : EuclideanSpace ℝ ι) :
     softMaximum β x ≤ Finset.univ.sup' Finset.univ_nonempty x + Real.log (Fintype.card ι) / β := by
+  let m := Finset.univ.sup' Finset.univ_nonempty x
+  have hscale : (m + Real.log (Fintype.card ι) / β) * β =
+      β * m + Real.log (Fintype.card ι) := by field_simp
+  rw [softMaximum_def]
   rcases lt_or_gt_of_ne hβ₀ with hβ | hβ
   · -- At negative scale every partition term is at least the term at the largest coordinate.
-    let m := Finset.univ.sup' Finset.univ_nonempty x
     have hc : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
-    rw [softMaximum_def, div_le_iff_of_neg hβ, add_mul, div_mul_cancel₀ _ hβ₀]
-    -- Collect the scale and cardinality terms into one logarithm.
-    rw [mul_comm m β, add_comm, ← Real.log_exp (β * m),
-      ← Real.log_mul hc.ne' (Real.exp_pos (β * m)).ne']
-    apply Real.log_le_log (mul_pos hc (Real.exp_pos _))
-    rw [expPartition_def]
+    have hexp : (Fintype.card ι : ℝ) * Real.exp (β * m) ≤ expPartition β x := by
+      rw [expPartition_def]
+      calc
+        _ = ∑ _i : ι, Real.exp (β * m) := by simp
+        _ ≤ _ := Finset.sum_le_sum fun i _ ↦ Real.exp_le_exp.mpr <|
+          mul_le_mul_of_nonpos_left (Finset.le_sup' x (Finset.mem_univ i)) hβ.le
+    apply (div_le_iff_of_neg hβ).2
     calc
-      _ = ∑ _i : ι, Real.exp (β * m) := by simp
-      _ ≤ _ := Finset.sum_le_sum fun i _ ↦ Real.exp_le_exp.mpr <|
-        mul_le_mul_of_nonpos_left (Finset.le_sup' x (Finset.mem_univ i)) hβ.le
-  -- At positive scale use the shifted partition bound.
-  let s : Finset ι := Finset.univ
-  have hs : s.Nonempty := Finset.univ_nonempty
-  have hm : s.sup' hs (fun i ↦ β * x i) = β * s.sup' hs x :=
-    (Finset.apply_sup'_eq_sup'_comp hs (β * ·)
-      (monotone_mul_left_of_nonneg hβ.le).map_sup).symm
-  have hlo := s.one_le_sum_exp_sub_sup' hs (fun i ↦ β * x i)
-  have hhi := s.sum_exp_sub_sup'_le_card hs (fun i ↦ β * x i)
-  have hlog := s.log_sum_exp_eq_add_log_sum_exp_sub hs (fun i ↦ β * x i) (β * s.sup' hs x)
-  rw [hm] at hlo hhi
-  -- Clear the positive scale, then subtract the common shift inside the logarithm.
-  rw [softMaximum_def, div_le_iff₀ hβ, expPartition_def, hlog, add_mul,
-    div_mul_cancel₀ _ hβ.ne', mul_comm _ β]
-  simpa only [s, Finset.card_univ] using
-    add_le_add (le_refl (β * s.sup' hs x)) (Real.log_le_log (zero_lt_one.trans_le hlo) hhi)
+      _ = β * m + Real.log (Fintype.card ι) := hscale
+      _ = Real.log ((Fintype.card ι : ℝ) * Real.exp (β * m)) := by
+        rw [Real.log_mul hc.ne' (Real.exp_pos _).ne']
+        simp only [Real.log_exp, add_comm]
+      _ ≤ Real.log (expPartition β x) := Real.log_le_log (mul_pos hc (Real.exp_pos _)) hexp
+  · -- At positive scale use the shifted partition bound.
+    have hm : Finset.univ.sup' Finset.univ_nonempty (fun i ↦ β * x i) = β * m :=
+      (Finset.apply_sup'_eq_sup'_comp Finset.univ_nonempty (β * ·)
+        (monotone_mul_left_of_nonneg hβ.le).map_sup).symm
+    have hlo := Finset.univ.one_le_sum_exp_sub_sup' Finset.univ_nonempty (fun i ↦ β * x i)
+    have hhi := Finset.univ.sum_exp_sub_sup'_le_card Finset.univ_nonempty (fun i ↦ β * x i)
+    rw [hm] at hlo hhi
+    apply (div_le_iff₀ hβ).2
+    calc
+      Real.log (expPartition β x) = β * m + Real.log (∑ i, Real.exp (β * x i - β * m)) := by
+        rw [expPartition_def]
+        exact Finset.univ.log_sum_exp_eq_add_log_sum_exp_sub Finset.univ_nonempty _ _
+      _ ≤ β * m + Real.log (Fintype.card ι) := by
+        exact add_le_add_right (Real.log_le_log (zero_lt_one.trans_le hlo)
+          (by simpa only [Finset.card_univ] using hhi)) _
+      _ = _ := hscale.symm
 
 /-- The operator norm of the soft-maximum Hessian is bounded by `2 * β` for `0 ≤ β`. -/
 lemma norm_iteratedFDeriv_two_softMaximum_le {β : ℝ} (hβ : 0 ≤ β)

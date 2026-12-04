@@ -74,7 +74,11 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
     (sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg (A := T - S) (fun i j ↦ by
       simp only [Matrix.sub_apply]; linarith [h i j, h j i]) hβ.le)
   have herr : Real.log (Fintype.card ι : ℝ) / β ≤ ε := by
-    rw [div_le_iff₀ hβ, mul_comm, div_mul_cancel₀ _ hε.ne']; linarith
+    have hmul : ε * β = Real.log (Fintype.card ι : ℝ) + 1 := by
+      dsimp only [β]
+      field_simp
+    apply (div_le_iff₀ hβ).2
+    linarith
   calc
     ∫ x, m x ∂multivariateGaussian 0 S ≤ ∫ x, softMaximum β x ∂multivariateGaussian 0 S :=
       integral_mono (hm S) (hi S) fun x ↦ sup'_le_softMaximum hβ x
