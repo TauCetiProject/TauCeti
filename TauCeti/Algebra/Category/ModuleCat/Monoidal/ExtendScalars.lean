@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
-public import TauCeti.CategoryTheory.Monoidal.NatTransDelta
 
 /-!
 # The composition isomorphisms of extension of scalars are monoidal
