@@ -33,9 +33,11 @@ Explicitly, `M` has the LDU factorization
 
 `M = (1 0; C A⁻¹ 1) ∘ (A ⊕ S) ∘ (1 A⁻¹ B; 0 1)`
 
-(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), in which the outer factors are continuous
-linear equivalences. Consequently every invertibility property of `M` is the corresponding
-property of `S`:
+(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), in which the outer factors are the
+continuous linear equivalences `L = ContinuousLinearEquiv.lowerUnitriangular` and
+`U = ContinuousLinearEquiv.upperUnitriangular`, so that `M ∘ U⁻¹ = L ∘ (A ⊕ S)`
+(`ContinuousLinearEquiv.coprod_prod_coprod_comp_upperUnitriangular_symm`). Consequently every
+invertibility property of `M` is the corresponding property of `S`:
 
 * `x` lies in the kernel of `M` exactly when `x₂` lies in the kernel of `S` and
   `x₁ = -A⁻¹ B x₂` (`ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff`);
@@ -104,6 +106,45 @@ block operators whose upper left block is invertible at the points of interest. 
 theorem schurComplement_eq_sub_comp_inverse :
     A.schurComplement B C D = D - C ∘L (A : E₁ →L[R] F₁).inverse ∘L B := by
   rw [inverse_equiv, schurComplement_def]
+
+/-- The **lower unitriangular factor** `(y₁, y₂) ↦ (y₁, y₂ + C A⁻¹ y₁)` of the LDU factorization
+of the block operator `(A B; C D)`, as an automorphism of `F₁ × F₂`. -/
+def lowerUnitriangular : (F₁ × F₂) ≃L[R] F₁ × F₂ :=
+  (ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L (A.symm : F₁ →L[R] E₁))
+
+@[simp]
+theorem lowerUnitriangular_apply (y : F₁ × F₂) :
+    A.lowerUnitriangular C y = (y.1, y.2 + C (A.symm y.1)) :=
+  (rfl)
+
+@[simp]
+theorem lowerUnitriangular_symm_apply (y : F₁ × F₂) :
+    (A.lowerUnitriangular C).symm y = (y.1, y.2 - C (A.symm y.1)) :=
+  (rfl)
+
+section Upper
+
+variable [IsTopologicalAddGroup E₁]
+
+/-- The **upper unitriangular factor** `(x₁, x₂) ↦ (x₁ + A⁻¹ B x₂, x₂)` of the LDU factorization of
+the block operator `(A B; C D)`, as an automorphism of `E₁ × E₂`. -/
+def upperUnitriangular : (E₁ × E₂) ≃L[R] E₁ × E₂ :=
+  .ofContinuousLinearMap
+    (((ContinuousLinearMap.id R E₁).coprod ((A.symm : F₁ →L[R] E₁) ∘L B)).prod (snd R E₁ E₂))
+    (((ContinuousLinearMap.id R E₁).coprod (-((A.symm : F₁ →L[R] E₁) ∘L B))).prod (snd R E₁ E₂))
+    (by ext x <;> simp) (by ext x <;> simp)
+
+@[simp]
+theorem upperUnitriangular_apply (x : E₁ × E₂) :
+    A.upperUnitriangular B x = (x.1 + A.symm (B x.2), x.2) := by
+  simp [upperUnitriangular]
+
+@[simp]
+theorem upperUnitriangular_symm_apply (x : E₁ × E₂) :
+    (A.upperUnitriangular B).symm x = (x.1 - A.symm (B x.2), x.2) := by
+  simp [upperUnitriangular, symm_ofContinuousLinearMap, sub_eq_add_neg]
+
+end Upper
 
 variable [ContinuousAdd F₁]
 
@@ -264,24 +305,30 @@ end ContinuousAdd
 
 variable [IsTopologicalAddGroup E₁]
 
+/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of the LDU factorization of the block operator
+`M = (A B; C D)`, with the unitriangular factors `U = ContinuousLinearEquiv.upperUnitriangular` and
+`L = ContinuousLinearEquiv.lowerUnitriangular` and the Schur complement `S = D - C A⁻¹ B`. -/
+theorem coprod_prod_coprod_comp_upperUnitriangular_symm :
+    ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) ∘L
+        ((A.upperUnitriangular B).symm : E₁ × E₂ →L[R] E₁ × E₂) =
+      (A.lowerUnitriangular C : F₁ × F₂ →L[R] F₁ × F₂) ∘L
+        (A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D) := by
+  rw [coprod_prod_coprod_eq_comp]
+  ext x <;> simp
+
 /-- A block operator with invertible upper left block `A` is the block-diagonal operator `A ⊕ S`,
 with the Schur complement `S = D - C A⁻¹ B`, up to continuous linear equivalences of its domain
-and codomain. The equivalences are the unitriangular factors of
-`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`. -/
+and codomain: the unitriangular factors `ContinuousLinearEquiv.lowerUnitriangular` and
+`ContinuousLinearEquiv.upperUnitriangular`. -/
 theorem exists_coprod_prod_coprod_eq_comp_prodMap_comp :
     ∃ (L : (F₁ × F₂) ≃L[R] F₁ × F₂) (U : (E₁ × E₂) ≃L[R] E₁ × E₂),
       ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) =
         (L : F₁ × F₂ →L[R] F₁ × F₂) ∘L
           ((A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D)) ∘L
             (U : E₁ × E₂ →L[R] E₁ × E₂) := by
-  let T : E₂ →L[R] E₁ := (A.symm : F₁ →L[R] E₁) ∘L B
-  refine ⟨(ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L (A.symm : F₁ →L[R] E₁)),
-    .ofContinuousLinearMap (((ContinuousLinearMap.id R E₁).coprod T).prod (snd R E₁ E₂))
-      (((ContinuousLinearMap.id R E₁).coprod (-T)).prod (snd R E₁ E₂)) ?_ ?_, ?_⟩
-  · ext x <;> simp
-  · ext x <;> simp
-  · rw [coprod_prod_coprod_eq_comp]
-    ext x <;> simp [T, add_comm]
+  refine ⟨A.lowerUnitriangular C, A.upperUnitriangular B, ?_⟩
+  rw [← comp_assoc, ← coprod_prod_coprod_comp_upperUnitriangular_symm, comp_assoc,
+    coe_symm_comp_coe, comp_id]
 
 /-- A block operator with invertible upper left block `A` is invertible exactly when its Schur
 complement `D - C A⁻¹ B` is. -/

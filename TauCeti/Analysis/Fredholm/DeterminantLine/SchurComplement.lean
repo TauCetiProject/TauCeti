@@ -39,9 +39,10 @@ isomorphism carries a family coherent for `S` to a family coherent for `M`
 transport along `M` is orientation transport along `S`, read through the isomorphism at the two
 ends (`TauCeti.detLineOrientationTransport_map_detLineCoprodProdCoprodEquiv_symm`).
 
-The proof uses the LDU factorization `M = L ∘ (A ⊕ S) ∘ U` with unitriangular `L` and `U`
-(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), which depend continuously on the blocks.
-Transport along the squares `M ∘ U⁻¹ = L ∘ (A ⊕ S)` preserves coherence
+The proof uses the LDU factorization `M = L ∘ (A ⊕ S) ∘ U` with the unitriangular factors
+`L = ContinuousLinearEquiv.lowerUnitriangular` and `U = ContinuousLinearEquiv.upperUnitriangular`,
+which depend continuously on the blocks. Transport along the squares `M ∘ U⁻¹ = L ∘ (A ⊕ S)`
+(`ContinuousLinearEquiv.coprod_prod_coprod_comp_upperUnitriangular_symm`) preserves coherence
 (`TauCeti.IsDetLineCoherentOn.detLineCongr`), and so does the direct sum with the coherent family
 of `A` given by invertibility (`TauCeti.IsDetLineCoherentOn.prodMap`). Since `A` is bijective,
 that direct sum drops `A` without a sign
@@ -160,29 +161,17 @@ linear map, the form in which determinant lines of operators are stated. -/
 private theorem bijective_coe_coe : Function.Bijective ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁) :=
   A.bijective
 
-/-- The upper unitriangular automorphism `(x₁, x₂) ↦ (x₁ - A⁻¹ B x₂, x₂)` of `E₁ × E₂`. -/
-private noncomputable def upperEquiv : (E₁ × E₂) ≃L[ℝ] E₁ × E₂ :=
-  .ofContinuousLinearMap
-    (.id ℝ _ - inl ℝ E₁ E₂ ∘L ((A.symm : F₁ →L[ℝ] E₁) ∘L B) ∘L snd ℝ E₁ E₂)
-    (.id ℝ _ + inl ℝ E₁ E₂ ∘L ((A.symm : F₁ →L[ℝ] E₁) ∘L B) ∘L snd ℝ E₁ E₂)
-    (by ext x <;> simp) (by ext x <;> simp)
-
-/-- The lower unitriangular automorphism `(y₁, y₂) ↦ (y₁, y₂ + C A⁻¹ y₁)` of `F₁ × F₂`. -/
-private noncomputable def lowerEquiv : (F₁ × F₂) ≃L[ℝ] F₁ × F₂ :=
-  .ofContinuousLinearMap
-    (.id ℝ _ + inr ℝ F₁ F₂ ∘L (C ∘L (A.symm : F₁ →L[ℝ] E₁)) ∘L fst ℝ F₁ F₂)
-    (.id ℝ _ - inr ℝ F₁ F₂ ∘L (C ∘L (A.symm : F₁ →L[ℝ] E₁)) ∘L fst ℝ F₁ F₂)
-    (by ext x <;> simp) (by ext x <;> simp)
-
-/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of the LDU factorization of the block operator `M`. -/
-private theorem coprod_prod_coprod_comp_upperEquiv :
+/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
+`ContinuousLinearEquiv.coprod_prod_coprod_comp_upperUnitriangular_symm`, for the underlying linear
+maps, the form in which transport of determinant lines along squares is stated. -/
+private theorem coprod_prod_coprod_comp_upperUnitriangular_symm_toLinearMap :
     ((((A : E₁ →L[ℝ] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[ℝ] F₁ × F₂) :
-        E₁ × E₂ →ₗ[ℝ] F₁ × F₂) ∘ₗ (upperEquiv A B).toLinearEquiv.toLinearMap =
-      (lowerEquiv A C).toLinearEquiv.toLinearMap ∘ₗ
+        E₁ × E₂ →ₗ[ℝ] F₁ × F₂) ∘ₗ (A.upperUnitriangular B).symm.toLinearEquiv.toLinearMap =
+      (A.lowerUnitriangular C).toLinearEquiv.toLinearMap ∘ₗ
         ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁).prodMap
-          ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂) := by
-  ext x <;> simp [upperEquiv, lowerEquiv]
-  abel
+          ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂) :=
+  LinearMap.ext fun x ↦
+    DFunLike.congr_fun (A.coprod_prod_coprod_comp_upperUnitriangular_symm B C D) x
 
 /-- **The isomorphism through the LDU factorization.** The inverse of `det M ≃ det S` is the
 transport of determinant lines along the square `M ∘ U⁻¹ = L ∘ (A ⊕ S)`, after the identification
@@ -192,8 +181,8 @@ private theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
     (A.detLineCoprodProdCoprodEquiv B C D).symm y =
       (((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁).prodMap
           ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)).detLineCongr
-        (upperEquiv A B).toLinearEquiv
-        (lowerEquiv A C).toLinearEquiv (coprod_prod_coprod_comp_upperEquiv A B C D)
+        (A.upperUnitriangular B).symm.toLinearEquiv (A.lowerUnitriangular C).toLinearEquiv
+        (coprod_prod_coprod_comp_upperUnitriangular_symm_toLinearMap A B C D)
         (LinearMap.detLineCongrKerCoker
           (LinearMap.kerProdMapEquivOfInjective (f := ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
             ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
@@ -210,13 +199,13 @@ private theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
     rw [LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply,
       LinearMap.coe_kerProdMapEquivOfInjective_symm_apply,
       ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_symm_apply]
-    simp [upperEquiv]
+    simp
   · refine LinearEquiv.ext fun z ↦ ?_
     induction z using Submodule.Quotient.induction_on
     rw [LinearEquiv.trans_apply, LinearMap.cokerProdMapEquivOfSurjective_symm_mk,
       Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
       ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_symm_mk]
-    simp [lowerEquiv]
+    simp
 
 end LDU
 
@@ -242,8 +231,7 @@ theorem IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm
     (hF : ∀ x ∈ s, IsFredholm ((A x).schurComplement (B x) (C x) (D x))) :
     IsDetLineCoherentOn (fun x ↦ ((A x : E₁ →L[ℝ] F₁).coprod (B x)).prod ((C x).coprod (D x)))
       (fun x ↦ ((A x).detLineCoprodProdCoprodEquiv (B x) (C x) (D x)).symm (v x)) s := by
-  have hA' : ContinuousOn (fun x ↦ ((A x).symm : F₁ →L[ℝ] E₁)) s :=
-    fun x hx ↦ (hA x hx).continuousLinearEquiv_symm
+  have hA' := hA.continuousLinearEquiv_symm
   have hS := hA.continuousLinearEquiv_schurComplement hB hC hD
   have hFA (x : X) : IsFredholm (A x : E₁ →L[ℝ] F₁) := IsInvertible.isFredholm ⟨A x, rfl⟩
   -- The orientations of the upper left blocks given by invertibility are coherent.
@@ -267,16 +255,21 @@ theorem IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm
       LinearMap.finrank_quotient_range_eq_zero_of_surjective (bijective_coe_coe (A x)).surjective,
       zero_mul, pow_zero, one_smul]
   -- Transport along the squares `M ∘ U⁻¹ = L ∘ (A ⊕ S)` gives the inverse isomorphism.
-  have hU : ContinuousOn (fun x ↦ (upperEquiv (A x) (B x) : E₁ × E₂ →L[ℝ] E₁ × E₂)) s := by
-    simp only [upperEquiv, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
-    exact continuousOn_const.sub (continuousOn_const.clm_comp
-      ((hA'.clm_comp hB).clm_comp continuousOn_const))
-  have hL : ContinuousOn (fun x ↦ (lowerEquiv (A x) (C x) : F₁ × F₂ →L[ℝ] F₁ × F₂)) s := by
-    simp only [lowerEquiv, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
-    exact continuousOn_const.add (continuousOn_const.clm_comp
-      ((hC.clm_comp hA').clm_comp continuousOn_const))
+  have hU : ContinuousOn
+      (fun x ↦ (((A x).upperUnitriangular (B x)).symm : E₁ × E₂ →L[ℝ] E₁ × E₂)) s := by
+    refine ContinuousOn.congr (f := fun x ↦ .id ℝ _ - inl ℝ E₁ E₂ ∘L
+      (((A x).symm : F₁ →L[ℝ] E₁) ∘L B x) ∘L snd ℝ E₁ E₂) ?_ fun x _ ↦ ?_
+    · exact continuousOn_const.sub (continuousOn_const.clm_comp
+        ((hA'.clm_comp hB).clm_comp continuousOn_const))
+    · ext <;> simp
+  have hL : ContinuousOn (fun x ↦ ((A x).lowerUnitriangular (C x) : F₁ × F₂ →L[ℝ] F₁ × F₂)) s := by
+    refine ContinuousOn.congr (f := fun x ↦ .id ℝ _ + inr ℝ F₁ F₂ ∘L
+      (C x ∘L ((A x).symm : F₁ →L[ℝ] E₁)) ∘L fst ℝ F₁ F₂) ?_ fun x _ ↦ ?_
+    · exact continuousOn_const.add (continuousOn_const.clm_comp
+        ((hC.clm_comp hA').clm_comp continuousOn_const))
+    · ext <;> simp
   have key := hw.detLineCongr (hA.prod_mapL ℝ hS) (fun x hx ↦ (hFA x).prodMap (hF x hx)) hU hL
-    fun x ↦ coprod_prod_coprod_comp_upperEquiv (A x) (B x) (C x) (D x)
+    fun x ↦ coprod_prod_coprod_comp_upperUnitriangular_symm_toLinearMap (A x) (B x) (C x) (D x)
   convert key using 1
   exact funext fun x ↦
     detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (A x) (B x) (C x) (D x) (v x)

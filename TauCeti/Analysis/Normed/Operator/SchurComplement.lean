@@ -206,9 +206,7 @@ theorem ContinuousOn.continuousLinearEquiv_schurComplement {A : X → E₁ ≃L[
     (hA : ContinuousOn (fun x ↦ (A x : E₁ →L[𝕜] F₁)) s) (hB : ContinuousOn B s)
     (hC : ContinuousOn C s) (hD : ContinuousOn D s) :
     ContinuousOn (fun x ↦ (A x).schurComplement (B x) (C x) (D x)) s := by
-  have hA' : ContinuousOn (fun x ↦ ((A x).symm : F₁ →L[𝕜] E₁)) s :=
-    fun x hx ↦ (hA x hx).continuousLinearEquiv_symm
   simp only [ContinuousLinearEquiv.schurComplement_def]
-  exact hD.sub (hC.clm_comp (hA'.clm_comp hB))
+  exact hD.sub (hC.clm_comp (hA.continuousLinearEquiv_symm.clm_comp hB))
 
 end Continuity
