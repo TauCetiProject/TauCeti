@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
+public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
 
@@ -166,8 +168,8 @@ noncomputable instance isAdicComplete :
     AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _)
   exact isAdicComplete_of_filtration_eq (I := Ideal.span {(p : pdEnvelope (p := p) J)})
     (K := Ideal.span {(p : rationalPDPreEnvelope T J)}) (fun n y ↦ by
-      simp only [mem_span_singleton_pow_smul_top_iff,
-        mem_span_singleton_pow_smul_top_algebraMap_iff, map_natCast])
+      simp only [Ideal.mem_span_singleton_pow_smul_top_iff,
+        Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast])
 
 /-- The pre-envelope is `p`-torsion-free: it is `ℤ`-torsion-free, and multiplication by
 `(p : ℤ)` agrees with multiplication by `(p : rationalPDPreEnvelope T J)`. -/
@@ -203,15 +205,27 @@ private theorem isSMulRegular_preEnvelope [NeZero p] :
 
 /-- The divided power envelope is `p`-torsion-free for `p ≠ 0`: regularity of
 `(p : rationalPDPreEnvelope T J)` (from `ℤ`-torsion-freeness of the pre-envelope)
-survives the completion by `AdicCompletion.isSMulRegular_of_isSMulRegular`. -/
+survives the completion by `IsSMulRegular.adicCompletion`. -/
 theorem isSMulRegular_natCast [NeZero p] :
     IsSMulRegular (pdEnvelope (p := p) J) (p : pdEnvelope (p := p) J) := by
-  have h := AdicCompletion.isSMulRegular_of_isSMulRegular
-    (a := (p : rationalPDPreEnvelope T J)) isSMulRegular_preEnvelope
-  rwa [show AdicCompletion.of (Ideal.span {(p : rationalPDPreEnvelope T J)})
-      (rationalPDPreEnvelope T J) (p : rationalPDPreEnvelope T J) =
-      (p : pdEnvelope (p := p) J) from
-    (algebraPreEnvelope_apply _).symm.trans (map_natCast _ _)] at h
+  have h : IsSMulRegular
+      (AdicCompletion (Ideal.span {(p : rationalPDPreEnvelope T J)})
+        (rationalPDPreEnvelope T J)) (p : rationalPDPreEnvelope T J) :=
+    IsSMulRegular.adicCompletion isSMulRegular_preEnvelope
+  have hmap : algebraMap (rationalPDPreEnvelope T J) (pdEnvelope (p := p) J)
+        (p : rationalPDPreEnvelope T J) = (p : pdEnvelope (p := p) J) :=
+    (algebraPreEnvelope_apply _).trans
+      ((algebraPreEnvelope_apply _).symm.trans (map_natCast _ _))
+  have key : ∀ w : pdEnvelope (p := p) J,
+      (p : rationalPDPreEnvelope T J) • w = (p : pdEnvelope (p := p) J) • w := by
+    intro w
+    rw [Algebra.smul_def, hmap, smul_eq_mul]
+  intro x y hxy
+  apply h
+  -- Beta-reduce the injectivity goal so that the two `key` rewrites apply.
+  change (p : rationalPDPreEnvelope T J) • x = (p : rationalPDPreEnvelope T J) • y
+  rw [key, key]
+  exact hxy
 
 /-- Surjectivity of the quotient map after `pdEnvelope.ofPreEnvelope`, at the first level
 of the `(p : S)`-adic filtration: a class of the envelope modulo `(p : S)` is represented
@@ -238,13 +252,13 @@ private theorem surjective_mkQ_comp_ofPreEnvelope :
         hI]
     exact hz
   have h3 : (p : pdEnvelope (p := p) J) ∣ (ofPreEnvelope (p := p) (S := S) a - e) := by
-    have h := (mem_span_singleton_pow_smul_top_algebraMap_iff
+    have h := (Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd
       (p : rationalPDPreEnvelope T J) 1
       (ofPreEnvelope (p := p) (S := S) a - e)).mp h2
     simpa only [pow_one, map_natCast] using h
   have h5 : ofPreEnvelope (p := p) (S := S) a - e ∈
       ((Ideal.span {(p : S)}) • ⊤ : Submodule S (pdEnvelope (p := p) J)) := by
-    have h := (mem_span_singleton_pow_smul_top_algebraMap_iff (p : S) 1
+    have h := (Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd (p : S) 1
       (ofPreEnvelope (p := p) (S := S) a - e)).mpr (by
       simpa only [pow_one, map_natCast] using h3)
     simpa only [pow_one] using h
@@ -269,13 +283,13 @@ private theorem comap_ofPreEnvelope_le (n : ℕ) :
     hx
   have hdvdE : (algebraMap S (pdEnvelope (p := p) J) (p : S)) ^ n ∣
       (ofPreEnvelope (p := p) (S := S)).toLinearMap x :=
-    (mem_span_singleton_pow_smul_top_algebraMap_iff (p : S) n
+    (Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd (p : S) n
       ((ofPreEnvelope (p := p) (S := S)).toLinearMap x)).mp hx'
   rw [map_natCast] at hdvdE
   have hmemE : (ofPreEnvelope (p := p) (S := S)).toLinearMap x ∈
       ((Ideal.span {(p : rationalPDPreEnvelope T J)}) ^ n • ⊤ :
         Submodule (rationalPDPreEnvelope T J) (pdEnvelope (p := p) J)) :=
-    (mem_span_singleton_pow_smul_top_algebraMap_iff
+    (Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd
       (p : rationalPDPreEnvelope T J) n
       ((ofPreEnvelope (p := p) (S := S)).toLinearMap x)).mpr (by
         simpa only [map_natCast] using hdvdE)
@@ -286,9 +300,9 @@ private theorem comap_ofPreEnvelope_le (n : ℕ) :
       (I := Ideal.span {(p : rationalPDPreEnvelope T J)})
       (M := rationalPDPreEnvelope T J)).mp hmemE
   have hdvdA : (p : rationalPDPreEnvelope T J) ^ n ∣ x :=
-    (mem_span_singleton_pow_smul_top_iff (p : rationalPDPreEnvelope T J) n x).mp
+    (Ideal.mem_span_singleton_pow_smul_top_iff (p : rationalPDPreEnvelope T J) x n).mp
       hxA
-  exact (mem_span_singleton_pow_smul_top_algebraMap_iff (p : S) n x).mpr (by
+  exact (Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd (p : S) n x).mpr (by
     simpa only [map_natCast] using hdvdA)
 
 /-- The image of `J` under the canonical map `T → pdEnvelope J` lies in the intrinsic
@@ -347,8 +361,8 @@ theorem AlgHom.existsUnique_lift_pdEnvelope {p : ℕ} {S T : Type*} [CommRing S]
   have hcompS : IsAdicComplete (Ideal.span {(p : S)}) B :=
     TauCeti.isAdicComplete_of_filtration_eq (I := Ideal.span {(p : S)})
       (K := Ideal.span {(p : B)}) (fun n y ↦ by
-        simp only [TauCeti.mem_span_singleton_pow_smul_top_iff,
-          TauCeti.mem_span_singleton_pow_smul_top_algebraMap_iff, map_natCast])
+        simp only [Ideal.mem_span_singleton_pow_smul_top_iff,
+          Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast])
   have hbij : Function.Bijective fun g : TauCeti.pdEnvelope (p := p) J →ₐ[S] B =>
       g.comp (TauCeti.pdEnvelope.ofPreEnvelope (p := p) (S := S)) :=
     TauCeti.pdEnvelope.bijective_comp_ofPreEnvelope (B := B)
