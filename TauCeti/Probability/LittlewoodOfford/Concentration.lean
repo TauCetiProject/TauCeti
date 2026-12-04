@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.GaussianSmoothing
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
@@ -49,6 +50,9 @@ of i.i.d. entries of finite nonzero variance.
 * `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`: `p_{r,x}(v) ≤ exp(π r²) P_1(v)`.
 * `TauCeti.Probability.concentrationProb_le_comp`: `P_μ` does not increase when the weight vector
   is extended.
+* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.concentrationProb_nonneg` and
+  `TauCeti.Probability.concentrationProb_le_one`: the supremum defining `p_{r,x}(v)` and the range
+  `0 ≤ P_μ(v) ≤ 1`.
 
 ## Implementation notes
 
@@ -77,6 +81,11 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 noncomputable def weightedSumLaw (ν : Measure ℂ) (v : ι → ℂ) : Measure ℂ :=
   (Measure.pi fun _ : ι ↦ ν).map fun y ↦ ∑ i, v i * y i
 
+/-- The walk law is the image of the product law of the steps under `y ↦ ∑ᵢ vᵢ yᵢ`. -/
+theorem weightedSumLaw_def (ν : Measure ℂ) (v : ι → ℂ) :
+    weightedSumLaw ν v = (Measure.pi fun _ : ι ↦ ν).map fun y ↦ ∑ i, v i * y i :=
+  (rfl)
+
 instance (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) :
     IsProbabilityMeasure (weightedSumLaw ν v) := by
   rw [weightedSumLaw]
@@ -84,6 +93,7 @@ instance (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) :
 
 /-- The characteristic function of the random walk with weights `v` is the product of the
 characteristic functions of the steps, evaluated at `conj vᵢ * t`. -/
+@[simp]
 theorem charFun_weightedSumLaw (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) (t : ℂ) :
     charFun (weightedSumLaw ν v) t = ∏ i, charFun ν (conj (v i) * t) := by
   have hmap : weightedSumLaw ν v =
@@ -97,32 +107,41 @@ theorem charFun_weightedSumLaw (ν : Measure ℂ) [IsProbabilityMeasure ν] (v :
   simp only [Complex.inner, map_mul]
   ring_nf
 
+/-- `charFun_weightedSumLaw` at the point `(2 π) • ξ` used by the Fourier representation. -/
+private theorem charFun_weightedSumLaw_two_pi_smul (ν : Measure ℂ) [IsProbabilityMeasure ν]
+    (v : ι → ℂ) (ξ : ℂ) :
+    charFun (weightedSumLaw ν v) ((2 * π) • ξ) = ∏ i, charFun ν (2 * π * conj (v i) * ξ) := by
+  rw [charFun_weightedSumLaw]
+  refine Finset.prod_congr rfl fun i _ ↦ congrArg _ ?_
+  rw [Complex.real_smul]
+  push_cast
+  ring
+
 /-- The law of Tao and Vu's lazy symmetrization `x(μ) = (x₁ - x₂) I_{μ/2}`, for independent
 `x₁, x₂` of law `ν` and an independent indicator `I_{μ/2}` of an event of probability `μ / 2`:
 the point mass at `0` with weight `1 - μ / 2`, plus the law of `x₁ - x₂` with weight `μ / 2`. -/
 noncomputable def lazySymmetrization (ν : Measure ℂ) (μ : ℝ≥0) : Measure ℂ :=
   (1 - μ / 2) • Measure.dirac 0 + (μ / 2) • (ν.prod ν).map fun p ↦ p.1 - p.2
 
+/-- The lazy symmetrization is the mixture of `δ₀` and the law of `x₁ - x₂` with weights
+`1 - μ / 2` and `μ / 2`. -/
+theorem lazySymmetrization_def (ν : Measure ℂ) (μ : ℝ≥0) :
+    lazySymmetrization ν μ =
+      (1 - μ / 2) • Measure.dirac 0 + (μ / 2) • (ν.prod ν).map fun p ↦ p.1 - p.2 :=
+  (rfl)
+
 theorem isProbabilityMeasure_lazySymmetrization (ν : Measure ℂ) [IsProbabilityMeasure ν]
     {μ : ℝ≥0} (hμ : μ ≤ 2) : IsProbabilityMeasure (lazySymmetrization ν μ) := by
-  have hμ2 : μ / 2 ≤ 1 := by
-    rw [div_le_one (by norm_num)]
-    exact hμ
   constructor
-  rw [lazySymmetrization, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul, Pi.add_apply,
-    Pi.smul_apply, Pi.smul_apply, measure_univ,
-    Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ,
-    ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, mul_one, mul_one,
-    ← ENNReal.coe_add, tsub_add_cancel_of_le hμ2, ENNReal.coe_one]
+  rw [lazySymmetrization]
+  simp only [FunLike.coe_add, Pi.add_apply, Measure.coe_nnreal_smul_apply, measure_univ, mul_one]
+  rw [← ENNReal.coe_add, tsub_add_cancel_of_le ((div_le_one two_pos).2 hμ), ENNReal.coe_one]
 
 /-- The characteristic function of the lazy symmetrization is real:
 `1 - μ/2 + μ/2 ‖charFun ν t‖²`. -/
 theorem charFun_lazySymmetrization (ν : Measure ℂ) [IsFiniteMeasure ν] {μ : ℝ≥0}
     (hμ : μ ≤ 2) (t : ℂ) :
     charFun (lazySymmetrization ν μ) t = ((1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 : ℝ) : ℂ) := by
-  have hμ2 : μ / 2 ≤ 1 := by
-    rw [div_le_one (by norm_num)]
-    exact hμ
   have hint (m : Measure ℂ) [IsFiniteMeasure m] :
       Integrable (fun x : ℂ ↦ cexp (⟪x, t⟫ * I)) m :=
     (integrable_const (1 : ℝ)).mono' (by fun_prop)
@@ -130,7 +149,7 @@ theorem charFun_lazySymmetrization (ν : Measure ℂ) [IsFiniteMeasure ν] {μ :
   rw [lazySymmetrization, charFun_apply, integral_add_measure (hint _) (hint _),
     integral_smul_nnreal_measure, integral_smul_nnreal_measure, integral_dirac, ← charFun_apply,
     charFun_map_sub_prod, mul_conj, normSq_eq_norm_sq, NNReal.smul_def, NNReal.smul_def,
-    NNReal.coe_sub hμ2]
+    NNReal.coe_sub ((div_le_one two_pos).2 hμ)]
   simp
 
 /-- The small ball probability `p_{r,x}(v) = sup_z P(W_x(v) ∈ B(z, r))` of the random walk with
@@ -138,11 +157,56 @@ weights `v` and steps of law `ν`, at radius `r`. -/
 noncomputable def smallBallProb (ν : Measure ℂ) (v : ι → ℂ) (r : ℝ) : ℝ≥0∞ :=
   ⨆ z, weightedSumLaw ν v (closedBall z r)
 
+/-- The small ball probability is the supremum over centres `z` of the walk law of the closed
+ball of radius `r` about `z`. -/
+theorem smallBallProb_def (ν : Measure ℂ) (v : ι → ℂ) (r : ℝ) :
+    smallBallProb ν v r = ⨆ z, weightedSumLaw ν v (closedBall z r) :=
+  (rfl)
+
+/-- Every closed ball of radius `r` has walk-law mass at most the small ball probability. -/
+theorem measure_closedBall_le_smallBallProb (ν : Measure ℂ) (v : ι → ℂ) (z : ℂ) (r : ℝ) :
+    weightedSumLaw ν v (closedBall z r) ≤ smallBallProb ν v r :=
+  le_iSup (fun z ↦ weightedSumLaw ν v (closedBall z r)) z
+
+/-- The small ball probability is at most `c` if and only if every closed ball of radius `r` has
+walk-law mass at most `c`. -/
+theorem smallBallProb_le_iff {ν : Measure ℂ} {v : ι → ℂ} {r : ℝ} {c : ℝ≥0∞} :
+    smallBallProb ν v r ≤ c ↔ ∀ z, weightedSumLaw ν v (closedBall z r) ≤ c :=
+  iSup_le_iff
+
+/-- The small ball probability is monotone in the radius. -/
+theorem smallBallProb_mono (ν : Measure ℂ) (v : ι → ℂ) : Monotone (smallBallProb ν v) :=
+  fun _ _ hrs ↦ iSup_mono fun _ ↦ measure_mono (closedBall_subset_closedBall hrs)
+
 /-- The concentration probability `P_μ(v) = E exp(-π |W_{x(μ)}(v)|²)` of Tao and Vu: the
 Gaussian smoothing at `0` of the random walk with weights `v` whose steps are the lazy
 symmetrization `x(μ)` of a variable of law `ν`. -/
 noncomputable def concentrationProb (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) : ℝ :=
   ∫ w, rexp (-π * ‖w‖ ^ 2) ∂weightedSumLaw (lazySymmetrization ν μ) v
+
+/-- The concentration probability is the integral of `exp (-π ‖w‖²)` against the law of the
+walk whose steps are the lazy symmetrization. -/
+theorem concentrationProb_def (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) :
+    concentrationProb ν μ v =
+      ∫ w, rexp (-π * ‖w‖ ^ 2) ∂weightedSumLaw (lazySymmetrization ν μ) v :=
+  (rfl)
+
+/-- The concentration probability is nonnegative. -/
+theorem concentrationProb_nonneg (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) :
+    0 ≤ concentrationProb ν μ v :=
+  integral_nonneg fun _ ↦ (exp_pos _).le
+
+/-- The concentration probability is at most `1` when `μ ≤ 2` and `ν` is a probability
+measure. -/
+theorem concentrationProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
+    (hμ : μ ≤ 2) (v : ι → ℂ) : concentrationProb ν μ v ≤ 1 := by
+  have := isProbabilityMeasure_lazySymmetrization ν hμ
+  rw [concentrationProb]
+  refine (Real.le_norm_self _).trans ((norm_integral_le_of_norm_le_const (C := 1)
+    (ae_of_all _ fun w ↦ ?_)).trans_eq ?_)
+  · rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
+    nlinarith [pi_pos, sq_nonneg ‖w‖]
+  · simp
 
 /-- Each factor `1 - μ/2 + μ/2 ‖charFun ν t‖²` of the Fourier representation lies in `[0, 1]`
 when `μ ≤ 2`. -/
@@ -153,21 +217,27 @@ private theorem factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ 
   have hμ0 : (0 : ℝ) ≤ μ := μ.property
   constructor <;> nlinarith [sq_nonneg ‖charFun ν t‖]
 
-/-- A measurable function with values in `[-1, 1]`, times the Gaussian weight `exp (-π ‖ξ‖²)`,
-is integrable on `ℂ`. -/
-private theorem integrable_mul_exp_neg_pi_mul_sq_norm {a : ℂ → ℝ} (ha : Measurable a)
-    (h : ∀ ξ, |a ξ| ≤ 1) : Integrable fun ξ ↦ a ξ * rexp (-π * ‖ξ‖ ^ 2) :=
-  (integrable_exp_neg_mul_sq_norm pi_pos).mono' (ha.aestronglyMeasurable.mul (by fun_prop))
-    (ae_of_all _ fun ξ ↦ by
-      rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (exp_pos _).le]
-      exact mul_le_of_le_one_left (exp_pos _).le (h ξ))
+omit [Fintype ι] in
+/-- Every partial product of the factors of the Fourier representation lies in `[0, 1]`. -/
+private theorem prod_factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
+    (hμ : μ ≤ 2) (v : ι → ℂ) (s : Finset ι) (ξ : ℂ) :
+    ∏ i ∈ s, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2) ∈
+      Set.Icc (0 : ℝ) 1 :=
+  ⟨Finset.prod_nonneg fun _ _ ↦ (factor_mem_Icc ν hμ _).1,
+    Finset.prod_le_one₀ (fun _ _ ↦ (factor_mem_Icc ν hμ _).1) fun _ _ ↦ (factor_mem_Icc ν hμ _).2⟩
 
-/-- The product over the steps of the factors of the Fourier representation is measurable. -/
-private theorem measurable_prod_factor (ν : Measure ℂ) [SFinite ν] (μ : ℝ≥0)
-    (v : ι → ℂ) : Measurable fun ξ : ℂ ↦
-      ∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2 : ℝ) :=
-  Finset.measurable_prod _ fun _ _ ↦ (measurable_const.add (measurable_const.mul
-    ((measurable_charFun.comp (measurable_const_mul _)).norm.pow_const 2)))
+/-- The integrand of the Fourier representation is integrable. -/
+private theorem integrable_prod_factor_mul (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
+    (hμ : μ ≤ 2) (v : ι → ℂ) : Integrable fun ξ : ℂ ↦
+      (∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *
+        rexp (-π * ‖ξ‖ ^ 2) := by
+  refine (integrable_exp_neg_mul_sq_norm pi_pos).bdd_mul (c := 1)
+    (Finset.measurable_prod _ fun _ _ ↦ measurable_const.add (measurable_const.mul
+      ((measurable_charFun.comp (measurable_const_mul _)).norm.pow_const 2))).aestronglyMeasurable
+    (ae_of_all _ fun ξ ↦ ?_)
+  have h := prod_factor_mem_Icc ν hμ v Finset.univ ξ
+  rw [Real.norm_of_nonneg h.1]
+  exact h.2
 
 /-- **Fourier representation of the concentration probability.** For `μ ≤ 2`,
 `P_μ(v) = ∫ ∏ᵢ (1 - μ/2 + μ/2 ‖charFun ν (2 π conj vᵢ ξ)‖²) exp (-π |ξ|²) dξ`. -/
@@ -177,16 +247,13 @@ theorem concentrationProb_eq_integral (ν : Measure ℂ) [IsProbabilityMeasure �
       (∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *
         rexp (-π * ‖ξ‖ ^ 2) := by
   have := isProbabilityMeasure_lazySymmetrization ν hμ
-  have h := ofReal_integral_exp_neg_pi_sq_norm_sub (weightedSumLaw (lazySymmetrization ν μ) v) 0
+  have h :=
+    ofReal_integral_exp_neg_pi_mul_sq_norm_sub (weightedSumLaw (lazySymmetrization ν μ) v) 0
   simp only [sub_zero, inner_zero_left, mul_zero, neg_zero, ofReal_zero, zero_mul,
     Complex.exp_zero, one_mul] at h
   rw [← ofReal_inj, concentrationProb, h, ← integral_complex_ofReal]
   refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-  have harg (i : ι) : conj (v i) * ((2 * π) • ξ) = 2 * π * conj (v i) * ξ := by
-    rw [Complex.real_smul]
-    push_cast
-    ring
-  simp_rw [charFun_weightedSumLaw, harg, charFun_lazySymmetrization ν hμ]
+  simp_rw [charFun_weightedSumLaw_two_pi_smul, charFun_lazySymmetrization ν hμ]
   push_cast
   ring
 
@@ -196,28 +263,19 @@ the random walk with weights `v` and steps of law `ν` at radius `r` is at most
 theorem smallBallProb_le_ofReal_exp_mul (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ)
     (r : ℝ) :
     smallBallProb ν v r ≤ ENNReal.ofReal (rexp (π * r ^ 2) * concentrationProb ν 1 v) := by
-  refine iSup_le fun z ↦ ?_
+  refine smallBallProb_le_iff.2 fun z ↦ ?_
   rw [← ofReal_measureReal]
   refine ENNReal.ofReal_le_ofReal
     ((measureReal_closedBall_le_exp_mul_integral_norm_charFun _ z r).trans
       (mul_le_mul_of_nonneg_left ?_ (exp_pos _).le))
-  have hI (i : ι) (ξ : ℂ) := factor_mem_Icc ν one_le_two (2 * π * conj (v i) * ξ)
   rw [concentrationProb_eq_integral ν one_le_two v]
   refine integral_mono_of_nonneg (ae_of_all _ fun ξ ↦ by positivity)
-    (integrable_mul_exp_neg_pi_mul_sq_norm (measurable_prod_factor ν 1 v) fun ξ ↦ ?_)
-    (ae_of_all _ fun ξ ↦ ?_)
-  · rw [abs_le]
-    exact ⟨by linarith [Finset.prod_nonneg fun i (_ : i ∈ Finset.univ) ↦ (hI i ξ).1],
-      Finset.prod_le_one₀ (fun i _ ↦ (hI i ξ).1) fun i _ ↦ (hI i ξ).2⟩
-  · refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
-    rw [charFun_weightedSumLaw, norm_prod]
-    refine Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ ?_
-    have harg : conj (v i) * ((2 * π) • ξ) = 2 * π * conj (v i) * ξ := by
-      rw [Complex.real_smul]
-      push_cast
-      ring
-    rw [harg, NNReal.coe_one]
-    nlinarith [sq_nonneg (‖charFun ν (2 * π * conj (v i) * ξ)‖ - 1)]
+    (integrable_prod_factor_mul ν one_le_two v) (ae_of_all _ fun ξ ↦ ?_)
+  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+  rw [charFun_weightedSumLaw_two_pi_smul, norm_prod]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  rw [NNReal.coe_one]
+  nlinarith [sq_nonneg (‖charFun ν (2 * π * conj (v i) * ξ)‖ - 1)]
 
 /-- **Adding steps decreases the concentration probability.** For `μ ≤ 2`, the concentration
 probability of a weight vector is at most that of any subfamily `v ∘ e` of its weights. In
@@ -226,19 +284,13 @@ theorem concentrationProb_le_comp (ν : Measure ℂ) [IsProbabilityMeasure ν] {
     (hμ : μ ≤ 2) (v : κ → ℂ) (e : ι ↪ κ) :
     concentrationProb ν μ v ≤ concentrationProb ν μ (v ∘ e) := by
   classical
-  have hI (k : κ) (ξ : ℂ) := factor_mem_Icc ν hμ (2 * π * conj (v k) * ξ)
   rw [concentrationProb_eq_integral ν hμ, concentrationProb_eq_integral ν hμ]
   refine integral_mono_of_nonneg
-    (ae_of_all _ fun ξ ↦ mul_nonneg (Finset.prod_nonneg fun k _ ↦ (hI k ξ).1) (exp_pos _).le)
-    (integrable_mul_exp_neg_pi_mul_sq_norm (measurable_prod_factor ν μ (v ∘ e)) fun ξ ↦ ?_)
-    (ae_of_all _ fun ξ ↦ ?_)
-  · simp only [Function.comp_apply]
-    rw [abs_le]
-    exact ⟨by linarith [Finset.prod_nonneg fun i (_ : i ∈ Finset.univ) ↦ (hI (e i) ξ).1],
-      Finset.prod_le_one₀ (fun i _ ↦ (hI (e i) ξ).1) fun i _ ↦ (hI (e i) ξ).2⟩
-  · refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
-    rw [← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
-    exact mul_le_of_le_one_right (Finset.prod_nonneg fun i _ ↦ (hI (e i) ξ).1)
-      (Finset.prod_le_one₀ (fun k _ ↦ (hI k ξ).1) fun k _ ↦ (hI k ξ).2)
+    (ae_of_all _ fun ξ ↦ mul_nonneg (prod_factor_mem_Icc ν hμ v _ ξ).1 (exp_pos _).le)
+    (integrable_prod_factor_mul ν hμ (v ∘ e)) (ae_of_all _ fun ξ ↦ ?_)
+  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+  rw [← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
+  exact mul_le_of_le_one_right (prod_factor_mem_Icc ν hμ (v ∘ e) _ ξ).1
+    (prod_factor_mem_Icc ν hμ v _ ξ).2
 
 end TauCeti.Probability

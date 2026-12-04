@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.Bochner.Gaussian.Basic
 
 /-!
 # Gaussian smoothing of a finite measure through its characteristic function
@@ -29,10 +30,10 @@ the summands.
 
 ## Main results
 
-* `MeasureTheory.ofReal_integral_exp_neg_pi_sq_norm_sub`: the Gaussian smoothing of `ρ` at `z`
-  as a Gaussian average of the twisted characteristic function.
-* `MeasureTheory.integral_exp_neg_pi_sq_norm_sub_le`: the Gaussian smoothing of `ρ` at any centre
-  is at most `∫ ‖charFun ρ (2 π ξ)‖ exp (-π ‖ξ‖²) dξ`.
+* `MeasureTheory.ofReal_integral_exp_neg_pi_mul_sq_norm_sub`: the Gaussian smoothing of `ρ` at
+  `z` as a Gaussian average of the twisted characteristic function.
+* `MeasureTheory.integral_exp_neg_pi_mul_sq_norm_sub_le`: the Gaussian smoothing of `ρ` at any
+  centre is at most `∫ ‖charFun ρ (2 π ξ)‖ exp (-π ‖ξ‖²) dξ`.
 * `MeasureTheory.measureReal_closedBall_le_exp_mul_integral_norm_charFun`: the mass of a closed
   ball of radius `r` is at most `exp (π r²)` times that integral.
 
@@ -51,14 +52,6 @@ namespace MeasureTheory
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
-
-/-- The Gaussian `ξ ↦ exp (-b ‖ξ‖²)`, `b > 0`, is integrable on a finite-dimensional real inner
-product space. -/
-theorem integrable_exp_neg_mul_sq_norm {b : ℝ} (hb : 0 < b) :
-    Integrable fun ξ : V ↦ rexp (-b * ‖ξ‖ ^ 2) := by
-  have h := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := V) (b := b)
-    (by simpa using hb) 0 0).norm
-  simpa [Complex.norm_exp, ← ofReal_pow, ofReal_re] using h
 
 /-- The Gaussian `ξ ↦ exp (-π ‖ξ‖²)` is its own Fourier transform:
 `∫ exp (2 π i ⟪w, ξ⟫) exp (-π ‖ξ‖²) dξ = exp (-π ‖w‖²)`. This is Mathlib's
@@ -80,22 +73,20 @@ private theorem integral_cexp_inner_mul_exp_neg_pi_mul_sq_norm (w : V) :
     congr 1
     field_simp
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (-4 * π * ((‖w‖ : ℝ) : ℂ) ^ 2) * I_sq
 
 /-- **Gaussian smoothing through the characteristic function.** For a finite measure `ρ` on a
 finite-dimensional real inner product space and a point `z`, the Gaussian smoothing
 `∫ exp (-π ‖w - z‖²) dρ(w)` equals the average of `exp (-2 π i ⟪z, ξ⟫) charFun ρ (2 π ξ)` against
 the Gaussian weight `exp (-π ‖ξ‖²) dξ`. -/
-theorem ofReal_integral_exp_neg_pi_sq_norm_sub (ρ : Measure V) [IsFiniteMeasure ρ] (z : V) :
+theorem ofReal_integral_exp_neg_pi_mul_sq_norm_sub (ρ : Measure V) [IsFiniteMeasure ρ] (z : V) :
     ((∫ w, rexp (-π * ‖w - z‖ ^ 2) ∂ρ : ℝ) : ℂ) =
       ∫ ξ, cexp ((-(2 * π * ⟪z, ξ⟫) : ℝ) * I) * charFun ρ ((2 * π) • ξ) *
         rexp (-π * ‖ξ‖ ^ 2) := by
   have hF : Integrable (Function.uncurry fun (w ξ : V) ↦
       cexp ((2 * π * ⟪w - z, ξ⟫ : ℝ) * I) * rexp (-π * ‖ξ‖ ^ 2)) (ρ.prod volume) := by
-    refine ((integrable_const (1 : ℝ)).mul_prod (integrable_exp_neg_mul_sq_norm pi_pos)).mono'
-      (by fun_prop) (ae_of_all _ fun p ↦ ?_)
+    refine ((integrable_const (1 : ℝ)).mul_prod
+      (TauCeti.integrable_exp_neg_mul_sq_norm pi_pos)).mono' (by fun_prop) (ae_of_all _ fun p ↦ ?_)
     rw [Function.uncurry_apply_pair, norm_mul, norm_exp_ofReal_mul_I, norm_real,
       Real.norm_of_nonneg (exp_pos _).le, one_mul]
   calc ((∫ w, rexp (-π * ‖w - z‖ ^ 2) ∂ρ : ℝ) : ℂ)
@@ -119,10 +110,10 @@ theorem ofReal_integral_exp_neg_pi_sq_norm_sub (ρ : Measure V) [IsFiniteMeasure
 /-- For a finite measure `ρ` on a finite-dimensional real inner product space, the Gaussian
 smoothing `∫ exp (-π ‖w - z‖²) dρ(w)` at any centre `z` is at most the Gaussian average
 `∫ ‖charFun ρ (2 π ξ)‖ exp (-π ‖ξ‖²) dξ` of the modulus of the characteristic function. -/
-theorem integral_exp_neg_pi_sq_norm_sub_le (ρ : Measure V) [IsFiniteMeasure ρ] (z : V) :
+theorem integral_exp_neg_pi_mul_sq_norm_sub_le (ρ : Measure V) [IsFiniteMeasure ρ] (z : V) :
     ∫ w, rexp (-π * ‖w - z‖ ^ 2) ∂ρ ≤
       ∫ ξ, ‖charFun ρ ((2 * π) • ξ)‖ * rexp (-π * ‖ξ‖ ^ 2) := by
-  have h := congrArg norm (ofReal_integral_exp_neg_pi_sq_norm_sub ρ z)
+  have h := congrArg norm (ofReal_integral_exp_neg_pi_mul_sq_norm_sub ρ z)
   rw [norm_real, Real.norm_of_nonneg (integral_nonneg fun _ ↦ (exp_pos _).le)] at h
   rw [h]
   refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (ae_of_all _ fun ξ ↦ ?_))
@@ -137,7 +128,7 @@ theorem measureReal_closedBall_le_exp_mul_integral_norm_charFun (ρ : Measure V)
     [IsFiniteMeasure ρ] (z : V) (r : ℝ) :
     ρ.real (closedBall z r) ≤
       rexp (π * r ^ 2) * ∫ ξ, ‖charFun ρ ((2 * π) • ξ)‖ * rexp (-π * ‖ξ‖ ^ 2) := by
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (integral_exp_neg_pi_sq_norm_sub_le ρ z)
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (integral_exp_neg_pi_mul_sq_norm_sub_le ρ z)
     (exp_pos _).le)
   rw [← integral_const_mul, ← integral_indicator_one measurableSet_closedBall]
   refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) _)
