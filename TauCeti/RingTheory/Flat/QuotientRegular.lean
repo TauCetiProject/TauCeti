@@ -91,6 +91,15 @@ universe u v w
 
 variable {R : Type u} {B : Type v} [CommRing R] [CommRing B] [Algebra R B]
 
+/-- Multiplication by `1 ⊗ g` is injective exactly when the tensor of multiplication by `g`
+with the identity on the coefficient algebra is injective. -/
+theorem isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective
+    (S : Type w) [Semiring S] [Algebra R S] (g : B) :
+    IsSMulRegular (S ⊗[R] B) ((1 : S) ⊗ₜ[R] g) ↔
+      Function.Injective (LinearMap.lTensor S (LinearMap.mulLeft R g)) := by
+  simp only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
+    LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def]
+
 /-! ### A flat quotient gives universal regularity -/
 
 /-- If `g` is a nonzerodivisor on `B` and `B ⧸ (g)` is flat over `R`, multiplication by `g`
@@ -116,9 +125,8 @@ theorem isSMulRegular_one_tmul_of_quotient_span_singleton {g : B}
     (S : Type w) [Semiring S] [Algebra R S] :
     IsSMulRegular (S ⊗[R] B) ((1 : S) ⊗ₜ[R] g) := by
   let _ : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
-  simpa only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
-    LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def] using
-    lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S
+  exact (isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective S g).mpr
+    (lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S)
 
 /-! ### Universal regularity gives a flat quotient -/
 

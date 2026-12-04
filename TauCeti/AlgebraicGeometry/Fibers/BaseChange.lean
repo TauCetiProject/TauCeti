@@ -67,3 +67,18 @@ lemma fiberBaseChangeMap_comp_fiberToSpecResidueField (H : CommSq g' f' f g) (s'
   pullback.lift_snd _ _ _
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.IsPullback
+
+variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
+  {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The canonical map of fibres in a pullback square exhibits the new fibre as a base change
+along the induced map of residue fields. -/
+theorem fiberBaseChangeMap_isPullback (H : IsPullback g' f' f g) (s' : S') :
+    IsPullback (H.toCommSq.fiberBaseChangeMap s') (f'.fiberToSpecResidueField s')
+      (f.fiberToSpecResidueField (g s')) (Spec.map (g.residueFieldMap s')) := by
+  rw [CommSq.fiberBaseChangeMap_def]
+  exact isPullback_fiberToSpecResidueField_of_isPullback H s'
+
+end CategoryTheory.IsPullback
