@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Countable
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 
 /-!
@@ -18,8 +18,8 @@ with scalar part `1`, `(1 + φ(N)) (1 + ψ(N)) = 1 + φ(N) + ψ(N) = 1 + χ(N)`.
 
 `K₁` is continuous for the point-norm topology on star homomorphisms: if `φₛ → ψ` pointwise along
 a filter, then for each class `x` of `K₁(A)`, eventually `(φₛ)_* x = ψ_* x`
-(`TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`), since the identity component of
-the general linear group over `B⁺` is open.
+(`TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`), since the class map from the
+general linear group over `B⁺` is locally constant.
 
 ## Main statements
 
@@ -46,49 +46,30 @@ namespace UnitizationKOne
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- A matrix over `A⁺` whose scalar part is the identity is `1 + N`, for `N` the matrix of its
-components in `A`. -/
-private theorem eq_one_add_map_inr {n : Type*} [DecidableEq n]
-    {M : Matrix n n (Unitization ℂ A)} (hM : ∀ i j, (M i j).fst = (1 : Matrix n n ℂ) i j) :
-    M = 1 + M.map fun x ↦ (x.snd : Unitization ℂ A) := by
-  ext i j
-  · rw [hM, Matrix.add_apply, Unitization.fst_add, Matrix.map_apply, Unitization.fst_inr,
-      add_zero, Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  · rw [Matrix.add_apply, Unitization.snd_add, Matrix.map_apply, Unitization.snd_inr,
-      Matrix.one_apply]
-    split_ifs <;> simp
-
 /-- On a matrix over `A⁺` with scalar part `1`, the unitization of an orthogonal sum `χ = φ + ψ`
 acts as the product of the unitizations of `φ` and `ψ`. -/
 private theorem mapMatrix_starMap_eq_mul {n : Type*} [Fintype n] [DecidableEq n]
     {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a) (hφψ : ∀ a b, φ a * ψ b = 0)
-    {M : Matrix n n (Unitization ℂ A)} (hM : ∀ i j, (M i j).fst = (1 : Matrix n n ℂ) i j) :
+    {M : Matrix n n (Unitization ℂ A)} (hM : M.map (fun x ↦ x.fst) = 1) :
     (Unitization.starMap χ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M =
       (Unitization.starMap φ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M *
         (Unitization.starMap ψ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M := by
-  set N : Matrix n n (Unitization ℂ A) := M.map fun x ↦ (x.snd : Unitization ℂ A)
+  set N := M.map fun x ↦ x.snd
   have hN (θ : A →⋆ₙₐ[ℂ] B) :
       (Unitization.starMap θ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix M =
-        1 + (Unitization.starMap θ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N := by
-    conv_lhs => rw [eq_one_add_map_inr hM]
+        1 + (N.map θ).map ((↑) : B → Unitization ℂ B) := by
+    conv_lhs => rw [← Matrix.one_add_map_inr_map_snd hM]
     rw [map_add, map_one]
-  have hsum : (Unitization.starMap χ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N =
-      (Unitization.starMap φ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N +
-        (Unitization.starMap ψ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N := by
-    ext i j <;> simp [N, hχ]
-  set X := (Unitization.starMap φ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N
-  set Y := (Unitization.starMap ψ : Unitization ℂ A →+* Unitization ℂ B).mapMatrix N
-  have hXY : X * Y = 0 := by
+    ext i j : 1
+    simp [N]
+  have hsum : N.map χ = N.map φ + N.map ψ := by
+    ext i j
+    simp [hχ]
+  have hXY : N.map φ * N.map ψ = 0 := by
     refine Matrix.ext fun i j ↦ ?_
-    simp only [X, Y, Matrix.mul_apply, RingHom.mapMatrix_apply, Matrix.map_apply, N,
-      Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    simp only [RingHom.coe_coe, Unitization.starMap_inr, ← Unitization.inr_mul, hφψ,
-      Unitization.inr_zero]
-  rw [hN χ, hN φ, hN ψ, hsum]
-  calc 1 + (X + Y) = 1 + (X + Y) + X * Y := by rw [hXY, add_zero]
-    _ = (1 + X) * (1 + Y) := by noncomm_ring
+    simp only [Matrix.mul_apply, Matrix.map_apply, hφψ, Finset.sum_const_zero, Matrix.zero_apply]
+  rw [hN χ, hN φ, hN ψ, Matrix.one_add_map_inr_mul_one_add_map_inr, hXY, add_zero,
+    add_comm (N.map ψ), hsum]
 
 /-- **`K₁` is additive on orthogonal sums.** If `φ(a) ψ(b) = 0` for all `a, b` and
 `χ(a) = φ(a) + ψ(a)`, then `χ_* = φ_* · ψ_*` on `K₁`. -/
@@ -102,7 +83,7 @@ theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a
   congr 1
   refine Units.ext ?_
   simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  exact mapMatrix_starMap_eq_mul hχ hφψ fun i j ↦ by
+  exact mapMatrix_starMap_eq_mul hχ hφψ <| Matrix.ext fun i j ↦ by
     simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
 
 /-- Pointwise form of `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`. -/
@@ -126,16 +107,10 @@ theorem eventually_map_apply_eq_of_tendsto {ι : Type*} {l : Filter ι} {φ : ι
       (m := Fin n)).toMonoidHom u
   have hg : Continuous g := Unitization.continuous_units_map_starMap (φ := id)
     (fun a ↦ (continuous_apply a).comp continuous_induced_dom) u
-  -- The identity component is open, so `g θ` stays in the component of `g ψ` near `ψ`.
-  have hopen : IsOpen ((fun w ↦ (g ψ)⁻¹ * w) ⁻¹' connectedComponent 1) :=
-    isOpen_connectedComponent.preimage (continuous_const.mul continuous_id)
-  have hmem : g ψ ∈ (fun w ↦ (g ψ)⁻¹ * w) ⁻¹' connectedComponent 1 := by
-    simpa using mem_connectedComponent
-  filter_upwards [((hg.tendsto ψ).comp hφ).eventually (hopen.mem_nhds hmem)] with s hs
+  filter_upwards [((hg.tendsto ψ).comp hφ).eventually ((IsLocallyConstant.iff_eventually_eq _).1
+    (StableComponentGroup.isLocallyConstant_mk n) (g ψ))] with s hs
   refine Subtype.ext ?_
   rw [coe_map, coe_map, ← hu, StableComponentGroup.map_mk, StableComponentGroup.map_mk]
-  refine (StableComponentGroup.mk_eq_mk_iff.2 ⟨n, le_rfl, ?_⟩).symm
-  rw [stabilizeGL_refl, MonoidHom.id_apply]
   exact hs
 
 end UnitizationKOne
