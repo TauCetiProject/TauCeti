@@ -506,7 +506,7 @@ theorem braiding_hom_ne_id (a : S.Obj) :
 /-- Every endomorphism coupon in `S.FreeBraided` is distinct from the identity morphism on its
 boundary word. -/
 theorem coupon_ne_eqToHom (g : S.Coupon) (h : S.src g = S.tgt g) :
-    coupon g ≠ eqToHom (congrArg FreeBraided.mk h) := by
+    coupon g ≠ eqToHom (congrArg MonoidalCore.Free.mk h) := by
   classical
   intro hEq
   have hexp := congrArg

@@ -317,8 +317,10 @@ variable {S D} in
 theorem counitIso_hom_app_iso_inv_hom_hom_app (F : Core (MonoidalFunctor S.FreeRigid D))
     (X : S.FreeRigid) :
     ((counitIso S D).hom.app F).iso.inv.hom.hom.app X = (mapWordIso F.of.toFunctor X.as).hom := by
-  rw [← MonoidalFunctor.toFunctorIso_inv, ← Iso.app_inv, ← Iso.symm_inv (mapWordIso _ _)]
-  exact congrArg Iso.inv (Iso.ext (counitIso_hom_app_iso_hom_hom_hom_app F X))
+  rw [← MonoidalFunctor.toFunctorIso_inv, ← Iso.app_inv]
+  exact congrArg Iso.inv (Iso.ext (counitIso_hom_app_iso_hom_hom_hom_app F X) :
+    (MonoidalFunctor.toFunctorIso ((counitIso S D).hom.app F).iso).app X =
+      (mapWordIso F.of.toFunctor (X.as : RigidObject S.Obj)).symm)
 
 variable {S D} in
 /-- The counit of the equivalence is the identity at the generating objects. -/

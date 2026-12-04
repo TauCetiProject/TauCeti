@@ -81,7 +81,8 @@ morphism.
   `leftMate_leftUnitor_hom` and `leftMate_rightUnitor_hom`;
 * `TauCeti.leftAdjointMate_eq_leftMate`, `CategoryTheory.ExactPairing.leftDualIso_hom` and
   `CategoryTheory.ExactPairing.leftDualIso_inv`: Mathlib's `leftAdjointMate` and `leftDualIso`
-  as left mates;
+  as left mates, with `leftDualIso_hom_whiskerLeft_evaluation` and
+  `leftDualIso_inv_whiskerLeft_evaluation`;
 * `CategoryTheory.ExactPairing.leftMate_rightDualIso_hom` and
   `CategoryTheory.ExactPairing.rightMate_leftDualIso_hom`: the opposite-handed mate of the
   comparison between two duals is an identity;
@@ -463,6 +464,20 @@ theorem leftDualIso_inv {X₁ X₂ Y : C} (p₁ : ExactPairing X₁ Y) (p₂ : E
     (leftDualIso p₁ p₂).inv = leftMate p₁ p₂ (𝟙 Y) :=
   -- `(leftDualIso p₁ p₂).inv` and `(leftDualIso p₂ p₁).hom` are the same left mate of `𝟙 Y`.
   leftDualIso_hom p₂ p₁
+
+/-- Through the comparison `leftDualIso p₁ p₂ : X₁ ≅ X₂`, the evaluation of `p₂` is the
+evaluation of `p₁`. -/
+@[reassoc]
+theorem leftDualIso_hom_whiskerLeft_evaluation {X₁ X₂ Y : C} (p₁ : ExactPairing X₁ Y)
+    (p₂ : ExactPairing X₂ Y) : Y ◁ (leftDualIso p₁ p₂).hom ≫ ε_ X₂ Y = ε_ X₁ Y := by
+  rw [leftDualIso_hom, leftMate_comp_evaluation, id_whiskerRight, Category.id_comp]
+
+/-- Through the inverse comparison `(leftDualIso p₁ p₂).inv : X₂ ⟶ X₁`, the evaluation of `p₁`
+is the evaluation of `p₂`. -/
+@[reassoc]
+theorem leftDualIso_inv_whiskerLeft_evaluation {X₁ X₂ Y : C} (p₁ : ExactPairing X₁ Y)
+    (p₂ : ExactPairing X₂ Y) : Y ◁ (leftDualIso p₁ p₂).inv ≫ ε_ X₁ Y = ε_ X₂ Y := by
+  rw [leftDualIso_inv, ← leftDualIso_hom, leftDualIso_hom_whiskerLeft_evaluation]
 
 /-- If `X` has two right duals `Y₁` and `Y₂`, then taking the left mate with respect to `(X, Y₁)`
 turns the comparison `rightDualIso p₁ p₂ : Y₁ ≅ Y₂` into the identity, transported to the pairing
