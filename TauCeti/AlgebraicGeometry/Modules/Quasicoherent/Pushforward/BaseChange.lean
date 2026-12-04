@@ -108,9 +108,10 @@ theorem bijective_pushforwardBaseChange_app_app (H : IsPullback g' f' f g) [Quas
   let φ : Γ((pullback g).obj N, W') →ₗ[Γ(S', W')]
       Γ((pushforward f').obj ((pullback g').obj M), W') :=
     ((pushforwardBaseChange H.toCommSq).app M).appₗ W'
-  exact IsBaseChange.bijective_of_comp_eq hα hβ φ fun s ↦
-    (pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq M W W' h s).trans
-      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm
+  rw [← Hom.coe_appₗ]
+  exact IsBaseChange.bijective_of_comp_eq hα hβ φ fun s ↦ (Hom.appₗ_apply _ W' _).trans
+    ((pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq M W W' h s).trans
+      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm)
 
 
 /-- **Flat base change for the direct image of a quasi-coherent sheaf.** For a cartesian square

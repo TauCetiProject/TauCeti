@@ -178,20 +178,26 @@ private lemma tensorPresheafHom_app_surjective {V : X.Opens} (hV : IsAffineOpen 
     Function.Surjective ((tensorPresheafHom I J).app (op V)) := by
   -- The inclusion `K ⟶ 𝒪_X` identifies the sections of `K` over `V` with the ideal `K(V)`.
   let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) := K.sheafι.appₗ V
+  have hι (K : X.IdealSheafData) : ⇑(ι K) = ⇑(K.sheafι.app V) := Modules.Hom.coe_appₗ _ _
   let e (K : X.IdealSheafData) : Γ(K.sheaf, V) ≃ₗ[Γ(X, V)] K.ideal ⟨V, hV⟩ :=
-    (LinearEquiv.ofInjective (ι K) (K.sheafι_app_injective V)).trans
-      (LinearEquiv.ofEq _ _ (SetLike.coe_injective
-        ((K.range_sheafι_app V).trans (by rw [K.sections_eq_ideal ⟨V, hV⟩]; rfl))))
+    (LinearEquiv.ofInjective (ι K) (by rw [hι]; exact K.sheafι_app_injective V)).trans
+      (LinearEquiv.ofEq _ _ (SetLike.coe_injective (by
+        rw [LinearMap.coe_range, hι]
+        exact (K.range_sheafι_app V).trans (by rw [K.sections_eq_ideal ⟨V, hV⟩]))))
   -- Under these identifications, multiplication of sections is `Submodule.mulMap`.
   have h : ι (I * J) ∘ₗ ((tensorPresheafHom I J).app (op V)).hom =
       Submodule.mulMap _ _ ∘ₗ (TensorProduct.congr (e I) (e J)).toLinearMap :=
-    TensorProduct.ext' fun s t ↦ sheafι_app_sectionsMul I J V s t
+    TensorProduct.ext' fun s t ↦ by
+      change ι (I * J) _ = ι I s * ι J t
+      rw [hι, hι, hι]
+      exact sheafι_app_sectionsMul I J V s t
   intro z
   have hz := (I * J).sheafι_app_mem V z
   rw [(I * J).sections_eq_ideal ⟨V, hV⟩, ideal_mul, Pi.mul_apply, ← Submodule.mulMap_range] at hz
   obtain ⟨w, hw⟩ := hz
   refine ⟨(TensorProduct.congr (e I) (e J)).symm w, (I * J).sheafι_app_injective V ?_⟩
-  exact (LinearMap.congr_fun h _).trans ((congrArg _ (LinearEquiv.apply_symm_apply _ _)).trans hw)
+  rw [← hw, ← hι (I * J)]
+  exact (LinearMap.congr_fun h _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ _))
 
 /-- **Multiplication of ideal sheaves is locally surjective**, being surjective on sections over
 affine opens. -/

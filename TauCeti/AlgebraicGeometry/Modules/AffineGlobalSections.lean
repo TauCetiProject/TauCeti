@@ -172,9 +172,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isA
 affine open, as a linear map over the functions on the open. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_isAffineOpen
     (f : P ⟶ Q) [Epi f] [P.IsQuasicoherent] [Q.IsQuasicoherent]
-    (U : X.Opens) (hU : IsAffineOpen U) : Function.Surjective (f.appₗ U) :=
-  fun y ↦ (f.app_surjective_of_epi_of_isAffineOpen U hU y).imp fun _ h ↦
-    (f.appₗ_apply U _).trans h
+    (U : X.Opens) (hU : IsAffineOpen U) : Function.Surjective (f.appₗ U) := by
+  rw [Scheme.Modules.Hom.coe_appₗ]
+  exact f.app_surjective_of_epi_of_isAffineOpen U hU
 
 noncomputable section
 
