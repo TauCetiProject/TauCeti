@@ -383,12 +383,12 @@ theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
   exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
 
 /-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
-for which the series `∑' i, c i * F i x` is summable at every point `x`: weight `F i` by
-`2⁻¹ ^ e i` divided by a bound of `|F i|` on the `e i`-th set of a monotone compact covering, for
-an injection `e` of the index type into `ℕ`. -/
+for which the series `∑' i, c i * F i x` is summable at every point `x`. -/
 theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
     [Countable ι] {F : ι → X → ℝ} (hF : ∀ i, Continuous (F i)) :
     ∃ c : ι → ℝ, (∀ i, 0 < c i) ∧ ∀ x, Summable fun i => c i * F i x := by
+  -- Weight `F i` by `2⁻¹ ^ e i` divided by a bound of `|F i|` on the `e i`-th set of a monotone
+  -- compact covering, for an injection `e` of the index type into `ℕ`.
   obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
   have hbound (i : ι) : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ compactCovering X (e i), |F i x| ≤ M := by
     obtain ⟨M, hM⟩ := (isCompact_compactCovering X (e i)).bddAbove_image (hF i).abs.continuousOn

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.SingularSet.CMinusC
 public import TauCeti.MeasureTheory.OptimalTransport.Brenier
 import TauCeti.Analysis.Convex.Subgradient.Measurable
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
 import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
 
@@ -164,42 +164,6 @@ private theorem ae_smul_graphPlan_add_graphPlan_iff {P : E × E → Prop} :
   rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
     ae_add_measure_iff]
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The average of two graph plans over `μ` has first marginal `μ`. -/
-private theorem fst_smul_graphPlan_add_graphPlan (hT₁ : Measurable T₁) (hT₂ : Measurable T₂) :
-    ((2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ)).fst = μ := by
-  have h : ((2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ)).fst =
-      (2⁻¹ : ℝ≥0∞) • ((graphPlan T₁ μ).fst + (graphPlan T₂ μ).fst) := by
-    rw [← Measure.fst_add]
-    exact Measure.map_smul _ measurable_fst.aemeasurable
-  rw [h, fst_graphPlan hT₁.aemeasurable, fst_graphPlan hT₂.aemeasurable, ← two_smul ℝ≥0∞ μ,
-    smul_smul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
-
-/-- If two measurable maps differ on a set of positive `μ`-measure, the average of their graph
-plans is the graph plan of no map. -/
-private theorem smul_graphPlan_add_graphPlan_ne_graphPlan (hT₁ : Measurable T₁)
-    (hT₂ : Measurable T₂) {A : Set E} (hA : μ A ≠ 0) (hne : ∀ x ∈ A, T₁ x ≠ T₂ x) (T : E → E) :
-    (2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ) ≠ graphPlan T μ := by
-  intro hT
-  have hfst := fst_smul_graphPlan_add_graphPlan (μ := μ) hT₁ hT₂
-  have hTm : AEMeasurable T μ := by
-    -- Otherwise the graph plan, hence `μ`, is a Dirac mass, for which every map is almost
-    -- everywhere measurable.
-    by_contra h
-    have hμ0 : μ ≠ 0 := fun h0 => hA (by simp [h0])
-    have hπd := hT.trans (graphPlan_def T μ)
-    rw [Measure.map_of_not_aemeasurable_of_ne_zero
-      (fun h' : AEMeasurable (fun x => (x, T x)) μ => h (measurable_snd.comp_aemeasurable h'))
-      hμ0] at hπd
-    rw [← hfst, hπd, Measure.fst, Measure.map_dirac' measurable_fst] at h
-    exact h aemeasurable_dirac
-  -- Both graph plans are carried by the graph of `T`, so `T₁ = T = T₂` almost everywhere.
-  obtain ⟨h₁, h₂⟩ := ae_smul_graphPlan_add_graphPlan_iff.1 (hT ▸ ae_snd_eq_graphPlan hTm)
-  have h₁₂ : T₁ =ᵐ[μ] T₂ :=
-    ((ae_snd_eq_graphPlan_iff hT₁.aemeasurable).1 h₁).trans
-      ((ae_snd_eq_graphPlan_iff hT₂.aemeasurable).1 h₂).symm
-  exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))
-
 /-- If `T₁` and `T₂` are measurable selections of subgradients of an `L`-Lipschitz function `w`,
 the average of their graph plans over a finite measure `μ` with finite second moment is an optimal
 plan for the cost `‖x - y‖ ^ 2 / 2` to its second marginal, which is bounded by `L` and so has
@@ -235,7 +199,12 @@ private theorem isOptimalCoupling_smul_graphPlan_add_graphPlan [IsFiniteMeasure 
         (isClosed_le continuous_norm continuous_const).measurableSet]
       filter_upwards [hπC] with z hz using hz.2
     exact hb
-  have hπ : IsCoupling π μ π.snd := ⟨fst_smul_graphPlan_add_graphPlan hT₁ hT₂, rfl⟩
+  have hπ : IsCoupling π μ π.snd := by
+    have h := (((isCoupling_graphPlan_map (μ := μ) hT₁.aemeasurable).add
+      (isCoupling_graphPlan_map (μ := μ) hT₂.aemeasurable)).smul (2⁻¹ : ℝ≥0∞)).fst_eq
+    rw [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
+      one_smul] at h
+    exact ⟨h, rfl⟩
   refine ⟨hν, hπ.isOptimalCoupling_of_ae_mem_subdifferential hμ hν
     (u := fun x => (w x : EReal)) (hπC.mono fun z hz => ?_)⟩
   rw [mem_subdifferential_coe_iff]
@@ -268,7 +237,8 @@ theorem exists_isOptimalCoupling_ne_graphPlan_of_not_isTransportRegular [BorelSp
       exact hx'
   -- The average of the two graph plans is optimal and induced by no map.
   obtain ⟨hν, hπ⟩ := isOptimalCoupling_smul_graphPlan_add_graphPlan hμ hT₁ hT₂ hwL hT₁w hT₂w
-  exact ⟨_, _, hν, hπ, smul_graphPlan_add_graphPlan_ne_graphPlan hT₁ hT₂ hn hne⟩
+  exact ⟨_, _, hν, hπ, smul_graphPlan_add_graphPlan_ne_graphPlan hT₁.aemeasurable
+    hT₂.aemeasurable hn hne⟩
 
 /-- **Sources with optimal transport maps are regular.** Let `μ` be a finite measure with finite
 second moment on a finite-dimensional real inner product space. If, for every target `ν` with

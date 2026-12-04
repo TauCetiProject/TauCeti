@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Function.Topology
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -188,44 +188,6 @@ private theorem IsCMinusCHypersurface.exists_convexOn_forall_mem
   · rw [inner_sub_left, hφv x p fun y => hp y (mem_univ y), hψv x q fun y => hq y (mem_univ y),
       sub_zero]
 
-/-- A summable series `∑' i, c i * F i` of convex functions with nonnegative weights is not
-differentiable at a point `x` where some term `F j` with `c j > 0` has two distinct subgradients:
-adding a subgradient of the remaining terms gives two distinct subgradients of the sum. -/
-private theorem not_differentiableAt_tsum_mul {ι : Type*} {F : ι → E → ℝ} {c : ι → ℝ}
-    (hF : ∀ i, ConvexOn ℝ univ (F i)) (hc : ∀ i, 0 ≤ c i)
-    (hsum : ∀ x, Summable fun i => c i * F i x) {j : ι} (hcj : 0 < c j) {x p q : E}
-    (hp : ∀ y, F j x + ⟪y - x, p⟫ ≤ F j y) (hq : ∀ y, F j x + ⟪y - x, q⟫ ≤ F j y)
-    (hpq : p ≠ q) : ¬ DifferentiableAt ℝ (fun x => ∑' i, c i * F i x) x := by
-  classical
-  intro hdiff
-  -- Split off the `j`-th term; the rest is convex and has a subgradient `r` at `x`.
-  set c' : ι → ℝ := Function.update c j 0
-  have hc' (i : ι) : 0 ≤ c' i := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp [c']
-    · simp [c', hij, hc i]
-  have hsum' (y : E) : Summable fun i => c' i * F i y :=
-    ((hsum y).update j 0).congr fun i => by
-      rcases eq_or_ne i j with rfl | hij <;> simp [c', *]
-  have hsplit (y : E) : ∑' i, c i * F i y = c j * F j y + ∑' i, c' i * F i y := by
-    rw [(hsum y).tsum_eq_add_tsum_ite j]
-    congr 1
-    exact tsum_congr fun i => by rcases eq_or_ne i j with rfl | hij <;> simp [c', *]
-  obtain ⟨r, hr⟩ := (convexOn_tsum convex_univ (fun i => (hF i).smul (hc' i))
-    fun y _ => hsum' y).exists_forall_add_inner_le isOpen_univ (mem_univ x)
-  have hsubgrad {s : E} (hs : ∀ y, F j x + ⟪y - x, s⟫ ≤ F j y) (y : E) :
-      ∑' i, c i * F i x + ⟪y - x, c j • s + r⟫ ≤ ∑' i, c i * F i y := by
-    have hry := hr y (mem_univ y)
-    simp only [smul_eq_mul] at hry
-    rw [hsplit, hsplit, inner_add_right, real_inner_smul_right]
-    nlinarith [hs y, hcj]
-  have heq := eq_of_forall_add_inner_le_of_differentiableAt hdiff (hsubgrad hp) (hsubgrad hq)
-  have h : c j • (p - q) = 0 := by
-    rw [smul_sub]
-    exact sub_eq_zero.2 (add_right_cancel heq)
-  rw [smul_eq_zero, sub_eq_zero] at h
-  exact h.elim hcj.ne' hpq
-
 /-- **Countable unions of `c - c` hypersurfaces are non-differentiability sets** (the "if" half
 of Ambrosio–Gigli's Theorem 1.24). On a finite-dimensional real inner product space, if a set `A`
 is covered by countably many `c - c` hypersurfaces, then some real convex function on `E` is
@@ -249,15 +211,16 @@ theorem exists_convexOn_forall_not_differentiableAt_of_subset_iUnion {ι : Type*
 /-- **Measures vanishing on Lipschitz graphs vanish on `c - c` hypersurfaces.** On a
 finite-dimensional real inner product space, a measure giving mass `0` to every globally Lipschitz
 graph `range (fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v)` over the orthogonal complement of a unit
-vector `v` gives mass `0` to every `c - c` hypersurface: convex functions are locally Lipschitz, so
-a `c - c` hypersurface is covered by countably many globally Lipschitz graphs. -/
+vector `v` gives mass `0` to every `c - c` hypersurface. -/
 theorem IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs [MeasurableSpace E]
     {μ : Measure E}
     (hμ : ∀ v : E, ‖v‖ = 1 → ∀ (K : ℝ≥0) (g : (ℝ ∙ v)ᗮ → ℝ), LipschitzWith K g →
       μ (range fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v) = 0)
     (hS : IsCMinusCHypersurface S) : μ S = 0 := by
   obtain ⟨v, hv, f, g, hf, hg, rfl⟩ := hS
-  -- On each closed ball `f - g` is Lipschitz; McShane's extension makes it globally Lipschitz.
+  -- Convex functions are locally Lipschitz, so countably many globally Lipschitz graphs cover the
+  -- hypersurface. On each closed ball `f - g` is Lipschitz; McShane's extension makes it globally
+  -- Lipschitz.
   have hext (n : ℕ) : ∃ (K : ℝ≥0) (G : (ℝ ∙ v)ᗮ → ℝ), LipschitzWith K G ∧
       EqOn (fun w => f w - g w) G (Metric.closedBall 0 n) := by
     obtain ⟨Kf, hKf⟩ := hf.locallyLipschitz.locallyLipschitzOn.exists_lipschitzOnWith_of_compact

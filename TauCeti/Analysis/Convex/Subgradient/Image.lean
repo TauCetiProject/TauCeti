@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import TauCeti.Analysis.Convex.Differentiability
+import TauCeti.Analysis.Convex.Function.Topology
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
 
@@ -45,7 +47,9 @@ The set of pairs `(x, p)` with `p` a subgradient of a continuous real function a
 Subgradients of an `L`-Lipschitz function have norm at most `L`. A real convex function on a
 finite-dimensional real inner product space agrees on any compact set `K` with a globally
 Lipschitz convex minorant which keeps every subgradient at the points of `K`. These are tools for
-building transport plans out of subgradients of convex functions.
+building transport plans out of subgradients of convex functions. A summable series of convex
+functions with nonnegative weights is not differentiable where a term with positive weight has two
+distinct subgradients.
 
 In a seminormed real inner product space, if real functions `F k` converge to `u` locally
 uniformly on an open set `Ω`, with `u` continuous on `Ω`, their subgradients relative to `Ω` at
@@ -87,6 +91,9 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
   norm at most `L`;
 * `ConvexOn.exists_convexOn_lipschitzWith_le` — a Lipschitz convex minorant agreeing with a convex
   function on a compact set and keeping its subgradients there;
+* `TauCeti.not_differentiableAt_tsum_mul` — a summable series of convex functions with
+  nonnegative weights is not differentiable where a term with positive weight has two distinct
+  subgradients;
 * `TauCeti.exists_eventually_norm_le_of_tendstoLocallyUniformlyOn` — subgradients of a locally
   uniformly convergent family are eventually bounded over compact sets;
 * `TauCeti.eventually_biUnion_subset_of_tendstoLocallyUniformlyOn` — upper semicontinuity of
@@ -336,6 +343,45 @@ theorem _root_.ConvexOn.exists_forall_add_inner_le {Ω : Set E} {u : E → ℝ} 
     (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot (by rwa [setOf_ite_ne_top, hΩ.interior_eq])
   exact ⟨p, by simpa only [innerₗ_apply_apply] using
     (mem_subdifferential_ite_iff (innerₗ E) hx).1 hp⟩
+
+/-- A summable series `∑' i, c i * F i` of real convex functions with nonnegative weights is not
+differentiable at a point `x` where some term `F j` with `c j > 0` has two distinct
+subgradients. -/
+theorem not_differentiableAt_tsum_mul {ι : Type*} {F : ι → E → ℝ} {c : ι → ℝ}
+    (hF : ∀ i, ConvexOn ℝ univ (F i)) (hc : ∀ i, 0 ≤ c i)
+    (hsum : ∀ x, Summable fun i => c i * F i x) {j : ι} (hcj : 0 < c j) {x p q : E}
+    (hp : ∀ y, F j x + inner ℝ (y - x) p ≤ F j y) (hq : ∀ y, F j x + inner ℝ (y - x) q ≤ F j y)
+    (hpq : p ≠ q) : ¬ DifferentiableAt ℝ (fun x => ∑' i, c i * F i x) x := by
+  classical
+  intro hdiff
+  -- Adding a subgradient of the remaining terms gives two distinct subgradients of the sum.
+  -- Split off the `j`-th term; the rest is convex and has a subgradient `r` at `x`.
+  set c' : ι → ℝ := Function.update c j 0
+  have hc' (i : ι) : 0 ≤ c' i := by
+    rcases eq_or_ne i j with rfl | hij
+    · simp [c']
+    · simp [c', hij, hc i]
+  have hsum' (y : E) : Summable fun i => c' i * F i y :=
+    ((hsum y).update j 0).congr fun i => by
+      rcases eq_or_ne i j with rfl | hij <;> simp [c', *]
+  have hsplit (y : E) : ∑' i, c i * F i y = c j * F j y + ∑' i, c' i * F i y := by
+    rw [(hsum y).tsum_eq_add_tsum_ite j]
+    congr 1
+    exact tsum_congr fun i => by rcases eq_or_ne i j with rfl | hij <;> simp [c', *]
+  obtain ⟨r, hr⟩ := (convexOn_tsum convex_univ (fun i => (hF i).smul (hc' i))
+    fun y _ => hsum' y).exists_forall_add_inner_le isOpen_univ (mem_univ x)
+  have hsubgrad {s : E} (hs : ∀ y, F j x + inner ℝ (y - x) s ≤ F j y) (y : E) :
+      ∑' i, c i * F i x + inner ℝ (y - x) (c j • s + r) ≤ ∑' i, c i * F i y := by
+    have hry := hr y (mem_univ y)
+    simp only [smul_eq_mul] at hry
+    rw [hsplit, hsplit, inner_add_right, real_inner_smul_right]
+    nlinarith [hs y, hcj]
+  have heq := eq_of_forall_add_inner_le_of_differentiableAt hdiff (hsubgrad hp) (hsubgrad hq)
+  have h : c j • (p - q) = 0 := by
+    rw [smul_sub]
+    exact sub_eq_zero.2 (add_right_cancel heq)
+  rw [smul_eq_zero, sub_eq_zero] at h
+  exact h.elim hcj.ne' hpq
 
 end OpenDomain
 
