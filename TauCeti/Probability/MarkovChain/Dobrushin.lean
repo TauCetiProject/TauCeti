@@ -18,9 +18,9 @@ supremum that is zero for unbounded row distances.
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
 one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
-`Kernel.dobrushinCoeff_comp_le` uses the contraction bound from
-`Kernel.tvDist_pow_comp_le_mul_tvBetweenStarts` to bound the coefficient of a composition.
-`Kernel.dobrushinCoeff_comp_list_le` extends this bound to a list of Markov kernels.
+`Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
+coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
+singletons. `Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
 -/
 
 public section
@@ -30,11 +30,6 @@ open MeasureTheory
 namespace ProbabilityTheory.Kernel
 
 variable {α : Type*} [MeasurableSpace α]
-
-/-- The real conditional supremum of half the pairwise `tvDist` distances between
-one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
-*Convergence and finite-time behavior of simulated annealing*, Definition 4.2. -/
-noncomputable abbrev dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
 
 /-- The Dobrushin coefficient is the supremum of half the distances between pairs of rows. -/
 theorem dobrushinCoeff_eq_iSup (κ : Kernel α α) :
@@ -66,45 +61,27 @@ theorem dobrushinCoeff_le_one_sub_sum_iInf [Fintype α] [MeasurableSingletonClas
     · simp
     · exact sub_nonneg.mpr ((Finset.sum_le_sum fun z _ ↦ hmin z x).trans (hsum x))
 
-/-- The Dobrushin coefficient of a composition is at most the product of the coefficients
-when the first kernel is Markov and the second is finite, on a finite discrete state space. -/
-theorem dobrushinCoeff_comp_le [Finite α] [MeasurableSingletonClass α]
-    (κ η : Kernel α α) [IsMarkovKernel κ] [IsFiniteKernel η] :
-    (η ∘ₖ κ).dobrushinCoeff ≤ κ.dobrushinCoeff * η.dobrushinCoeff := by
-  have hκ : 0 ≤ κ.dobrushinCoeff := tvBetweenStarts_nonneg
-  have hη : 0 ≤ η.dobrushinCoeff := tvBetweenStarts_nonneg
-  rw [dobrushinCoeff_eq_iSup]
-  refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg hκ hη)
-  have hcontract :
-      tvDist (η ∘ₘ κ x) (η ∘ₘ κ y) / 2 ≤ tvDist (κ x) (κ y) / 2 * η.dobrushinCoeff := by
-    simpa only [pow_one] using η.tvDist_pow_comp_le_mul_tvBetweenStarts (t := 1) (κ x) (κ y)
-  have hrows : tvDist (κ x) (κ y) / 2 ≤ κ.dobrushinCoeff := by
-    simpa only [pow_one] using κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := 1) x y
-  rw [comp_apply, comp_apply]
-  exact hcontract.trans (mul_le_mul_of_nonneg_right hrows hη)
-
-/-- The Dobrushin coefficient of the product of a list of Markov kernels is at most the
-product of their coefficients. In the kernel product, the last entry acts first. -/
-theorem dobrushinCoeff_comp_list_le [Finite α] [MeasurableSingletonClass α]
+/-- On a finite state space with measurable singletons, the Dobrushin coefficient of the
+product of a list of Markov kernels is at most the product of their coefficients.
+In the kernel product, the last entry acts first. -/
+theorem dobrushinCoeff_list_prod_le [Finite α] [MeasurableSingletonClass α]
     {ks : List (Kernel α α)} (hks : ∀ κ ∈ ks, IsMarkovKernel κ) :
     ks.prod.dobrushinCoeff ≤ (ks.map dobrushinCoeff).prod := by
-  suffices IsMarkovKernel ks.prod ∧ ks.prod.dobrushinCoeff ≤ (ks.map dobrushinCoeff).prod from
-    this.2
   induction ks with
   | nil =>
     simp only [List.prod_nil, List.map_nil]
-    have hone : IsMarkovKernel (1 : Kernel α α) := ⟨fun x ↦ by
-      rw [one_apply]
-      infer_instance⟩
-    exact ⟨hone, tvBetweenStarts_le_one⟩
+    have : IsMarkovKernel (1 : Kernel α α) :=
+      mem_markovSubmonoid.mp (markovSubmonoid α).one_mem
+    exact tvBetweenStarts_le_one
   | cons η ks ih =>
-    have hη : IsMarkovKernel η := hks η List.mem_cons_self
+    have : IsMarkovKernel η := hks η List.mem_cons_self
     have htail : ∀ κ ∈ ks, IsMarkovKernel κ := fun κ hκ ↦ hks κ (List.mem_cons_of_mem _ hκ)
-    obtain ⟨hprod, hle⟩ := ih htail
+    have : IsMarkovKernel ks.prod := mem_markovSubmonoid.mp
+      (Submonoid.list_prod_mem (s := markovSubmonoid α) fun κ hκ ↦
+        mem_markovSubmonoid.mpr (htail κ hκ))
     simp only [List.prod_cons, List.map_cons]
-    refine ⟨IsMarkovKernel.comp η ks.prod, ?_⟩
-    rw [mul_comm η.dobrushinCoeff]
+    rw [mul_def, mul_comm η.dobrushinCoeff]
     exact (ks.prod.dobrushinCoeff_comp_le η).trans
-      (mul_le_mul_of_nonneg_right hle tvBetweenStarts_nonneg)
+      (mul_le_mul_of_nonneg_right (ih htail) tvBetweenStarts_nonneg)
 
 end ProbabilityTheory.Kernel
