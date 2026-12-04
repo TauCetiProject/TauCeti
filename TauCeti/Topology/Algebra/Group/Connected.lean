@@ -23,13 +23,14 @@ it lies in every open subgroup, continuous homomorphisms preserve it, a continuo
 a connected group with open range is onto it, and the quotient of `G` by it is totally disconnected.
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
-Eleven of these results also have additive versions, for the identity component
+Thirteen of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.connectedComponentOfOne_eq_top`,
 `Subgroup.connectedComponentOfOne_eq_top_iff`,
 `Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`,
 `Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
+`Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
 `Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`
 and `MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
@@ -284,11 +285,13 @@ theorem _root_.Subgroup.connectedComponentOfOne_eq_bot [TotallyDisconnectedSpace
     rw [Subgroup.coe_connectedComponentOfOne, connectedComponent_eq_singleton, Subgroup.coe_bot])
 
 /-- The identity component of a topological group is connected. -/
+@[to_additive /-- The identity component of an additive topological group is connected. -/]
 instance _root_.Subgroup.connectedSpace_connectedComponentOfOne :
     ConnectedSpace (Subgroup.connectedComponentOfOne G) :=
   isConnected_iff_connectedSpace.mp isConnected_connectedComponent
 
 /-- The identity component of a compact topological group is compact. -/
+@[to_additive /-- The identity component of a compact additive topological group is compact. -/]
 instance _root_.Subgroup.compactSpace_connectedComponentOfOne [CompactSpace G] :
     CompactSpace (Subgroup.connectedComponentOfOne G) :=
   isCompact_iff_compactSpace.mp isClosed_connectedComponent.isCompact
