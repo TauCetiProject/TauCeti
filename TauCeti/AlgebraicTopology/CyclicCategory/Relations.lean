@@ -39,29 +39,32 @@ namespace TauCeti
 
 namespace ParacyclicCategory
 
-/-- The morphism of `Λ_∞` attached to `α : [m] ⟶ [n]` sends `r + q (m + 1)` to
-`α r + q (n + 1)`. -/
-lemma fromSimplex_map_apply_add_mul {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.len + 1))
-    (q : ℤ) :
-    fromSimplex.map α ((r : ℤ) + q * ((m.len : ℤ) + 1)) =
-      ((α.toOrderHom r : ℕ) : ℤ) + q * ((n.len : ℤ) + 1) :=
-  ofFin_apply_add_mul m.len n.len _ _ _ r q
-
 /-- The coface map `δ i` sends `r` to `r` if `r < i` and to `r + 1` otherwise. -/
 private lemma coe_δ_toOrderHom {n : ℕ} (i : Fin (n + 2)) (r : Fin (n + 1)) :
     (((SimplexCategory.δ i).toOrderHom r : ℕ) : ℤ) = if (r : ℕ) < i then (r : ℤ) else r + 1 := by
-  change ((Fin.succAbove i r : ℕ) : ℤ) = _
-  unfold Fin.succAbove
-  split_ifs with h₁ h₂ h₂ <;> simp only [Fin.lt_def, Fin.val_castSucc] at h₁ h₂ <;>
-    simp <;> omega
+  simp only [SimplexCategory.δ, SimplexCategory.mkHom, SimplexCategory.Hom.toOrderHom_mk,
+    OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply]
+  by_cases h : r.castSucc < i
+  · have h' : (r : ℕ) < i := by simpa [Fin.lt_def] using h
+    rw [Fin.succAbove_of_castSucc_lt _ _ h]
+    simp [h']
+  · have h' : ¬(r : ℕ) < i := by simpa [Fin.lt_def] using h
+    rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.1 h)]
+    simp [h']
 
 /-- The codegeneracy map `σ i` sends `r` to `r - 1` if `i < r` and to `r` otherwise. -/
 private lemma coe_σ_toOrderHom {n : ℕ} (i : Fin (n + 1)) (r : Fin (n + 2)) :
     (((SimplexCategory.σ i).toOrderHom r : ℕ) : ℤ) = if (i : ℕ) < r then (r : ℤ) - 1 else r := by
-  change ((Fin.predAbove i r : ℕ) : ℤ) = _
-  unfold Fin.predAbove
-  split_ifs with h₁ h₂ h₂ <;> simp only [Fin.lt_def, Fin.val_castSucc] at h₁ h₂ <;>
-    simp [Fin.val_pred] <;> omega
+  simp only [SimplexCategory.σ, SimplexCategory.mkHom, SimplexCategory.Hom.toOrderHom_mk,
+    Fin.predAboveOrderHom_coe]
+  by_cases h : i.castSucc < r
+  · have h' : (i : ℕ) < r := by simpa [Fin.lt_def] using h
+    rw [Fin.predAbove_of_castSucc_lt _ _ h]
+    simp only [h', ↓reduceIte, Fin.val_pred]
+    omega
+  · have h' : ¬(i : ℕ) < r := by simpa [Fin.lt_def] using h
+    rw [Fin.predAbove_of_le_castSucc _ _ (not_lt.1 h)]
+    simp [h']
 
 private lemma δ_apply_natCast {n : ℕ} (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
     fromSimplex.map (SimplexCategory.δ i) (r : ℤ) = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
@@ -106,11 +109,15 @@ private lemma σ_last_apply_neg_two (n : ℕ) :
   split_ifs <;> omega
 
 /-- **`d_{j+1} ≫ τ_{n+1} = τ_n ≫ d_j`.** -/
+@[reassoc]
 lemma δ_succ_comp_τ (n : ℕ) (j : Fin (n + 1)) :
     fromSimplex.map (SimplexCategory.δ j.succ) ≫ τ (n + 1) =
       τ n ≫ fromSimplex.map (SimplexCategory.δ j.castSucc) := by
   refine hom_ext_of_le fun r hr ↦ ?_
-  change r ≤ n at hr
+  simp only [fromSimplex_obj_len] at hr
+  -- Unfold the composites with `τ` to `x ↦ x - 1` after or before `fromSimplex.map`. A plain
+  -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
+  -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1)
   rcases Nat.eq_zero_or_pos r with rfl | hr0
   · rw [Nat.cast_zero, zero_sub, δ_apply_neg_one _ (by simp; omega),
@@ -122,11 +129,15 @@ lemma δ_succ_comp_τ (n : ℕ) (j : Fin (n + 1)) :
     split_ifs <;> omega
 
 /-- **`s_{j+1} ≫ τ_n = τ_{n+1} ≫ s_j`.** -/
+@[reassoc]
 lemma σ_succ_comp_τ (n : ℕ) (j : Fin n) :
     fromSimplex.map (SimplexCategory.σ j.succ) ≫ τ n =
       τ (n + 1) ≫ fromSimplex.map (SimplexCategory.σ j.castSucc) := by
   refine hom_ext_of_le fun r hr ↦ ?_
-  change r ≤ n + 1 at hr
+  simp only [fromSimplex_obj_len] at hr
+  -- Unfold the composites with `τ` to `x ↦ x - 1` after or before `fromSimplex.map`. A plain
+  -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
+  -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1)
   rcases Nat.eq_zero_or_pos r with rfl | hr0
   · rw [Nat.cast_zero, zero_sub, σ_apply_neg_one, ← Nat.cast_zero, σ_apply_natCast _ hr]
@@ -137,11 +148,15 @@ lemma σ_succ_comp_τ (n : ℕ) (j : Fin n) :
     split_ifs <;> omega
 
 /-- **`s_0 ≫ τ_n = τ_{n+1} ≫ τ_{n+1} ≫ s_n`.** -/
+@[reassoc]
 lemma σ_zero_comp_τ (n : ℕ) :
     fromSimplex.map (SimplexCategory.σ (0 : Fin (n + 1))) ≫ τ n =
       τ (n + 1) ≫ τ (n + 1) ≫ fromSimplex.map (SimplexCategory.σ (Fin.last n)) := by
   refine hom_ext_of_le fun r hr ↦ ?_
-  change r ≤ n + 1 at hr
+  simp only [fromSimplex_obj_len] at hr
+  -- Unfold the composites with `τ` to `x ↦ x - 1` after or before `fromSimplex.map`. A plain
+  -- `rw [comp_apply, τ_apply]` cannot match them, because `fromSimplex.obj ⦋n⦌` is `mk n` only
+  -- up to unfolding `fromSimplex`.
   change fromSimplex.map _ (r : ℤ) - 1 = fromSimplex.map _ ((r : ℤ) - 1 - 1)
   rw [σ_apply_natCast _ hr]
   rcases r with _ | _ | r
@@ -160,25 +175,34 @@ namespace CyclicCategory
 
 open ParacyclicCategory in
 /-- **`d_{j+1} ≫ τ_{n+1} = τ_n ≫ d_j`** in Connes' cyclic category. -/
+@[reassoc]
 lemma δ_succ_comp_τ (n : ℕ) (j : Fin (n + 1)) :
     fromSimplex.map (SimplexCategory.δ j.succ) ≫ τ (n + 1) =
       τ n ≫ fromSimplex.map (SimplexCategory.δ j.castSucc) :=
+  -- `fromSimplex` and `τ` are the images under `toCyclic` of their paracyclic versions. `simp`
+  -- cannot rewrite with `Functor.map_comp` here, as the objects agree only up to unfolding.
   (toCyclic.map_comp _ _).symm.trans
     ((congrArg toCyclic.map (ParacyclicCategory.δ_succ_comp_τ n j)).trans (toCyclic.map_comp _ _))
 
 open ParacyclicCategory in
 /-- **`s_{j+1} ≫ τ_n = τ_{n+1} ≫ s_j`** in Connes' cyclic category. -/
+@[reassoc]
 lemma σ_succ_comp_τ (n : ℕ) (j : Fin n) :
     fromSimplex.map (SimplexCategory.σ j.succ) ≫ τ n =
       τ (n + 1) ≫ fromSimplex.map (SimplexCategory.σ j.castSucc) :=
+  -- `fromSimplex` and `τ` are the images under `toCyclic` of their paracyclic versions. `simp`
+  -- cannot rewrite with `Functor.map_comp` here, as the objects agree only up to unfolding.
   (toCyclic.map_comp _ _).symm.trans
     ((congrArg toCyclic.map (ParacyclicCategory.σ_succ_comp_τ n j)).trans (toCyclic.map_comp _ _))
 
 open ParacyclicCategory in
 /-- **`s_0 ≫ τ_n = τ_{n+1} ≫ τ_{n+1} ≫ s_n`** in Connes' cyclic category. -/
+@[reassoc]
 lemma σ_zero_comp_τ (n : ℕ) :
     fromSimplex.map (SimplexCategory.σ (0 : Fin (n + 1))) ≫ τ n =
       τ (n + 1) ≫ τ (n + 1) ≫ fromSimplex.map (SimplexCategory.σ (Fin.last n)) :=
+  -- `fromSimplex` and `τ` are the images under `toCyclic` of their paracyclic versions. `simp`
+  -- cannot rewrite with `Functor.map_comp` here, as the objects agree only up to unfolding.
   (toCyclic.map_comp _ _).symm.trans
     ((congrArg toCyclic.map (ParacyclicCategory.σ_zero_comp_τ n)).trans
       ((toCyclic.map_comp _ _).trans
