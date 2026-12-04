@@ -13,8 +13,10 @@ import Mathlib.Data.ZMod.Basic
 
 Using the twisted action from `TauCeti.Algebra.Polynomial.Cubic.BinaryForm`, we define
 `TauCeti.Cubic.davenportHeilbronnSet`, describe membership by coefficient divisibility, and prove
-invariance under `GL₂(ℤ)`. For prime `p` this is the local sieve set `Uₚ` of Bhargava,
-Shankar and Tsimerman, *On the Davenport–Heilbronn theorems and second order terms*, §3.
+invariance under `GL₂(ℤ)`. The lemma `mem_davenportHeilbronnSet_of_not_dvd_discriminant`
+gives a sufficient condition for membership using `Cubic.discr_smul`. For prime `p` this is the
+local sieve set `Uₚ` of Bhargava, Shankar and Tsimerman, *On the Davenport–Heilbronn theorems
+and second order terms*, §3.
 -/
 
 public section
@@ -65,5 +67,30 @@ integral `GL₂` matrix. -/
     g • davenportHeilbronnSet p = davenportHeilbronnSet p := by
   ext P
   simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
+
+/-- An integral cubic `P` lies in `davenportHeilbronnSet p` if `p²` does not divide its
+discriminant. No primality assumption on `p` is needed. -/
+theorem mem_davenportHeilbronnSet_of_not_dvd_discriminant {p : ℕ} {P : Cubic ℤ}
+    (h : ¬ (p : ℤ) ^ 2 ∣ P.discr) : P ∈ davenportHeilbronnSet p := by
+  rw [mem_davenportHeilbronnSet_iff]
+  constructor
+  · rintro ⟨ha, hb, hc, _⟩
+    apply h
+    have htail : (p : ℤ) ∣
+        P.c * (18 * P.b * P.d - 4 * P.c ^ 2) - P.a * (27 * P.d ^ 2) :=
+      (hc.mul_right _).sub (ha.mul_right _)
+    rw [Cubic.discr_eq_coeff_factorization]
+    refine dvd_add ?_ ((pow_dvd_pow_of_dvd hb 2).mul_right _)
+    rw [pow_two]
+    exact mul_dvd_mul ha htail
+  · rintro g ⟨ha, hb⟩
+    have hQ : (p : ℤ) ^ 2 ∣ (g • P).discr := by
+      rw [Cubic.discr_eq_coeff_factorization]
+      exact (ha.mul_right _).add ((pow_dvd_pow_of_dvd hb 2).mul_right _)
+    have hdet : IsUnit ((↑(Matrix.GeneralLinearGroup.det g) : ℤ) ^ 2) :=
+      (Matrix.GeneralLinearGroup.det g).isUnit.pow 2
+    apply h
+    rw [Cubic.discr_smul] at hQ
+    exact hdet.dvd_mul_left.mp hQ
 
 end TauCeti.Cubic
