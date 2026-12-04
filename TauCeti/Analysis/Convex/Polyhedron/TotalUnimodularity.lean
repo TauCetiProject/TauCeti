@@ -11,7 +11,6 @@ import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec
-import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -45,8 +44,8 @@ private theorem exists_mem_extremePoints_of_submatrix_mulVec_eq_intCast
   let b : m → ℤ := fun i => ⌈(A' *ᵥ x) i⌉
   let D : Matrix (m ⊕ n) n 𝕜 := fromRows A' (-1)
   have hg : Function.Injective g :=
-    (A.map ((↑) : ℤ → 𝕜)).submatrix_col_index_injective_of_mulVec_injective
-      (by simpa only [submatrix_map] using hinj)
+    (mulVec_injective_iff.1 hinj).injective.of_comp
+      (f := ((A.map ((↑) : ℤ → 𝕜)).submatrix f id).col) (g := g)
   have hext (w : κ → 𝕜) (i : ι) :
       (A' *ᵥ Function.extend g w 0) (f i) =
         ((A.submatrix f g).map ((↑) : ℤ → 𝕜) *ᵥ w) i :=
@@ -103,8 +102,8 @@ private theorem integral_of_submatrix_mulVec_eq_intCast
     rw [hy, map_intCast_mulVec]
     exact funext fun i => (Int.cast_add ..).symm
   have hg : Function.Injective g :=
-    (A.map ((↑) : ℤ → 𝕜)).submatrix_col_index_injective_of_mulVec_injective
-      (by simpa only [submatrix_map] using hinj)
+    (mulVec_injective_iff.1 hinj).injective.of_comp
+      (f := ((A.map ((↑) : ℤ → 𝕜)).submatrix f id).col) (g := g)
   obtain ⟨b, hb⟩ := A.exists_mem_extremePoints_of_submatrix_mulVec_eq_intCast f g hz hv hinj
   choose w hw using fun i => h b _ hb (g i)
   refine ⟨fun i => w i - u i, funext fun i => ?_⟩

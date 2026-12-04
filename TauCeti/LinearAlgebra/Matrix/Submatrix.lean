@@ -27,8 +27,7 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
 (`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
-(`Matrix.submatrixLinearMap`). If multiplication by a submatrix is injective, so is its
-column selection (`Matrix.submatrix_col_index_injective_of_mulVec_injective`).
+(`Matrix.submatrixLinearMap`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
 
@@ -142,22 +141,6 @@ theorem transpose_map_submatrix_mul_mul_submatrix {o q : Type*} [Fintype n] (g :
   rw [← submatrix_map, transpose_submatrix, submatrix_mul_mul_submatrix]
 
 end SelectRowsColumns
-
-/-- If multiplication by a submatrix is injective, its column selection cannot repeat
-an index: two equal columns would give the same image of distinct coordinate vectors. -/
-theorem submatrix_col_index_injective_of_mulVec_injective {R m n ι κ : Type*}
-    [NonAssocSemiring R] [Nontrivial R] [Fintype κ] (A : Matrix m n R)
-    {f : ι → m} {g : κ → n} (h : Function.Injective (A.submatrix f g).mulVec) :
-    Function.Injective g := by
-  classical
-  intro i j hij
-  by_contra hne
-  have heq : Pi.single i (1 : R) = Pi.single j 1 := h (by
-    rw [mulVec_single_one, mulVec_single_one]
-    exact funext fun k => by simp only [col_apply, submatrix_apply, hij])
-  have h10 : (1 : R) = 0 := by
-    simpa only [Pi.single_eq_same, Pi.single_eq_of_ne hne] using congrFun heq i
-  exact one_ne_zero h10
 
 /-- A product `H *ᵥ x`, where `x` vanishes at the indices `e (β)` of a splitting `e : β ⊕ α ≃ ν`,
 only involves the columns `e (α)` of `H` and the entries `e (α)` of `x`: `x` is the zero extension
