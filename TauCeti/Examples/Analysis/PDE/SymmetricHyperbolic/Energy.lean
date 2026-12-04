@@ -25,8 +25,23 @@ open Matrix
 namespace TauCeti.SymmetricHyperbolic.Examples
 
 /-- Transport with constant speed `a`. -/
-@[expose] noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
+noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
   ⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩
+
+/-- The time coefficient of transport is `1`. -/
+@[simp] theorem transportSystem_A0 (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    (transportSystem a).A0 t x = 1 := by
+  rw [transportSystem]
+
+/-- The spatial coefficient of transport with speed `a` is `a • 1`. -/
+@[simp] theorem transportSystem_A (a : ℝ) (j : Fin 1) (t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    (transportSystem a).A j t x = a • 1 := by
+  rw [transportSystem]
+
+/-- The zeroth-order coefficient of transport is `0`. -/
+@[simp] theorem transportSystem_B (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    (transportSystem a).B t x = 0 := by
+  rw [transportSystem]
 
 /-- The energy matrix of transport with constant speed vanishes. -/
 theorem transportSystem_energyMatrix (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :

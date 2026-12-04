@@ -48,8 +48,9 @@ namespace TauCeti.SymmetricHyperbolic.Examples
 /-- The speeds of transport with speed `a` are exactly the numbers `c ≥ |a|`. -/
 theorem isPropagationSpeed_transportSystem_iff (a c : ℝ) :
     (transportSystem a).IsPropagationSpeed c ↔ |a| ≤ c := by
-  simp only [transportSystem, LinearSystem.isPropagationSpeed_iff, Fin.sum_univ_one, smul_smul,
-    Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul, abs_mul]
+  simp only [LinearSystem.isPropagationSpeed_iff, transportSystem_A0, transportSystem_A,
+    Fin.sum_univ_one, smul_smul, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul,
+    smul_eq_mul, abs_mul]
   constructor
   · rintro ⟨-, h⟩
     simpa using h 0 0 (EuclideanSpace.single 0 1) (by simp) ![1]
@@ -102,7 +103,7 @@ theorem isClassicalSolution_transportSolution (a T : ℝ) (hu₀ : ContDiff ℝ 
     hd.hasFDerivAt.comp x hin'
   rw [hfun, LinearSystem.apply_def, ht.deriv, hx.fderiv]
   ext i
-  simp [transportSystem, Matrix.smul_mulVec]
+  simp [Matrix.smul_mulVec]
 
 namespace Sharpness
 
