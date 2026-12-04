@@ -136,7 +136,8 @@ theorem toClassFunction_labelChar_one_mul_prod {K : Type*} [Field K] [Algebra k 
         (LinearEquiv.funCongrLeft k k (Fintype.equivFin n).symm) fun x ↦ by simp)
     rw [Matrix.toLin'_coe_eq_one_iff.2 rfl, idMoebius, ite_eq_left (rep_ofEnd_eq_one_iff.2 rfl),
       moebius_ofEnd_one, finrank_fin_fun, NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast,
-      ← Nat.card_eq_fintype_card, natCard_GL_fin] at h1; replace h1 := congrArg star h1
+      ← Nat.card_eq_fintype_card, natCard_GL, Fintype.card_fin] at h1
+    replace h1 := congrArg star h1
     simp only [map_mul, map_inv₀, map_pow, map_neg, map_one, Complex.star_def, Complex.conj_conj,
       Complex.conj_natCast, map_prod, map_multiset_prod, Multiset.map_map, Function.comp_def,
       map_sub, Nat.cast_mul, Nat.cast_pow, Nat.cast_prod, Nat.cast_one,
