@@ -81,8 +81,8 @@ instance isPretransitive_specialOrthogonalGroup_sphere [Fact (Module.finrank ℝ
     refine ⟨⟨Unitary.linearIsometryEquiv.symm e, by
       rw [mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, he]⟩,
       Subtype.ext ?_⟩
-    -- The action on the sphere is evaluation of the operator underlying the transformation.
-    change ((Unitary.linearIsometryEquiv.symm e : unitary (V →L[ℝ] V)) : V →L[ℝ] V) x = y
-    simpa only [Unitary.coe_symm_linearIsometryEquiv_apply, LinearIsometryEquiv.coe_coe''] using hex
+    rw [Subgroup.mk_smul, Sphere.coe_smul_of_isIsometricSMul, Submonoid.smul_def,
+      ContinuousLinearMap.smul_def, Unitary.coe_symm_linearIsometryEquiv_apply,
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hex]
 
 end TauCeti
