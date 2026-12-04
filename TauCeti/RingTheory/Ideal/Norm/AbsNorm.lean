@@ -84,8 +84,9 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   coordinate submodules whose indices multiply to `i`.
 * `Submodule.natCast_cardQuot_mem`: a left ideal of finite index contains its index.
 * `Ideal.cardQuot_map_of_ringEquiv`: a ring isomorphism preserves the index of an ideal.
-* `Ideal.absNorm_comap_of_ringEquiv`, `Ideal.absNorm_map_of_ringEquiv`: the absolute norm of an
-  ideal is unchanged by transporting it along a ring isomorphism, in either direction.
+* `Ideal.absNorm_comap_of_ringEquiv`, `Ideal.absNorm_map_of_ringEquiv`, `Ideal.absNorm_smul`: the
+  absolute norm of an ideal is unchanged by transporting it along a ring isomorphism, in either
+  direction, or by the pointwise action of a group of ring automorphisms.
 * `Ideal.absNorm_map_of_ringEquiv_eq_natCard`: the absolute norm of an ideal transported from an
   arbitrary commutative ring is the cardinality of the original quotient.
 * `Ideal.absNorm_ne_zero_of_mem_factors`: a prime factor of an ideal with finite quotient has
@@ -364,6 +365,15 @@ theorem absNorm_map_of_ringEquiv (e : R ≃+* R') (I : Ideal R) :
     absNorm (I.map e) = absNorm I := by
   rw [← Ideal.comap_symm]
   exact absNorm_comap_of_ringEquiv e.symm I
+
+open scoped Pointwise in
+/-- The absolute norm is invariant under the pointwise action of a group acting by ring
+automorphisms. -/
+@[simp]
+theorem absNorm_smul {G : Type*} [Group G] [MulSemiringAction G R] (g : G) (I : Ideal R) :
+    absNorm (g • I) = absNorm I := by
+  rw [Ideal.pointwise_smul_def]
+  exact absNorm_map_of_ringEquiv (MulSemiringAction.toRingAut G R g) I
 
 /-- The absolute norm of an ideal transported along an isomorphism from an arbitrary commutative
 ring `A` is the cardinality of the quotient of `A` by the original ideal. Use this to compute the

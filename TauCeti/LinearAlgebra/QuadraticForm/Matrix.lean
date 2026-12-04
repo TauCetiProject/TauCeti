@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 /-!
@@ -51,6 +52,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
 * `QuadraticForm.coefficientMatrix_baseChangeForm`: the coefficient matrix of `q_A` is that of `q`
   read in `A`.
+* `QuadraticMap.map_add_inv_toMatrix'_mulVec`: completing the square,
+  `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
 -/
 
 public section
@@ -242,3 +245,18 @@ theorem baseChangeForm_baseChangeForm (q : QuadraticForm R (ι → R)) (A B : Ty
 end Coefficients
 
 end QuadraticForm
+
+namespace QuadraticMap
+
+open LinearMap.BilinForm Matrix
+
+/-- **Completing the square.** If the Gram matrix `A` of the polar form of a quadratic map `Q` on
+`n → R` has unit determinant, then `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)`. -/
+theorem map_add_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {Q : QuadraticMap R (n → R) R} (hQ : IsUnit (toMatrix' (polarBilin Q)).det) (x y : n → R) :
+    Q (x + (toMatrix' (polarBilin Q))⁻¹ *ᵥ y) =
+      Q x + x ⬝ᵥ y + Q ((toMatrix' (polarBilin Q))⁻¹ *ᵥ y) := by
+  rw [QuadraticMap.map_add Q, ← polarBilin_apply_apply, apply_inv_toMatrix'_mulVec hQ]
+  ring
+
+end QuadraticMap

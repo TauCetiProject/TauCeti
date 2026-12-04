@@ -50,6 +50,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   diagonal entries of `A` are units.
 * `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
   the diagonal entries of `A` are units.
+* `Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`:
+  `sorMatrix A ω = 1 - ω • ((D + ω • L)⁻¹ * A)`.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
 * `Matrix.isFixedPt_sorMatrix_iff`: the fixed points of the SOR map are the solutions of
   `A *ᵥ x = b`.
@@ -241,6 +243,17 @@ theorem diagonal_add_smul_strictLowerPart_mul_sorMatrix {A : Matrix ι ι R}
       (1 - ω) • diagonal A.diag - ω • strictUpperPart A := by
   rw [sorMatrix,
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hA ω)]
+
+/-- The SOR matrix is `1 - ω • ((D + ω • L)⁻¹ * A)` when the diagonal entries of `A` are units,
+where `D` and `L` are the diagonal and the strictly lower triangular parts of `A`. -/
+theorem sorMatrix_eq_one_sub_smul_nonsing_inv_mul {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i))
+    (ω : R) :
+    sorMatrix A ω = 1 - ω • ((diagonal A.diag + ω • strictLowerPart A)⁻¹ * A) := by
+  have hN := isUnit_det_diagonal_add_smul_strictLowerPart hA ω
+  rw [← nonsing_inv_mul_cancel_left _ (sorMatrix A ω) hN,
+    diagonal_add_smul_strictLowerPart_mul_sorMatrix hA ω,
+    eq_sub_of_add_eq (diagonal_add_smul_strictLowerPart_eq A ω).symm, Matrix.mul_sub,
+    nonsing_inv_mul _ hN, Matrix.mul_smul]
 
 /-- If the diagonal entries of `A` are units, the SOR matrix has determinant `(1 - ω) ^ n`, where
 `n` is the size of `A`. -/
