@@ -175,14 +175,8 @@ theorem exists_mem_unitaryGroup_re_diag_mul_diagonal_mul_star_eq {w d : ι → �
       (convex_convexHull ℝ _)
   -- Reindexing by `eqv` carries the permutohedron of `w` onto that of `w ∘ eqv.symm`.
   have hd' : d ∘ eqv.symm ∈
-      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ) := by
-    have himage : LinearMap.funLeft ℝ ℝ eqv.symm '' Set.range (fun σ : Equiv.Perm ι ↦ w ∘ σ) ⊆
-        Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ := by
-      rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
-      exact ⟨eqv.permCongr σ, by ext; simp [Equiv.permCongr_apply]⟩
-    refine convexHull_mono himage ?_
-    rw [← LinearMap.image_convexHull]
-    exact ⟨d, hd, rfl⟩
+      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ) :=
+    (Equiv.comp_mem_convexHull_range_comp_perm_iff eqv.symm).2 hd
   obtain ⟨e, he⟩ :=
     hT.exists_orthonormalBasis_re_inner_apply_self_eq_of_mem_convexHull hn (hsub hd')
   obtain ⟨U, hU, hUe⟩ :=

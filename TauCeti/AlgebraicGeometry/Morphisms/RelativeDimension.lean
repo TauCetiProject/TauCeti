@@ -212,14 +212,13 @@ instance RelativeDimensionLE.isZariskiLocalAtSource (d : ℕ) :
   · have : RelativeDimensionLE d f := hf
     exact RelativeDimensionLE.isPreimmersion_comp U.ι f
   refine (relativeDimensionLE_iff_topologicalKrullDim_preimage_le f).mpr fun y ↦ ?_
-  have hcover (x : f ⁻¹' {y}) : ∃ i, x ∈ Set.range ((f ⁻¹' {y}).restrictPreimage (U i).ι) := by
-    have hx : x.val ∈ iSup U := by
-      rw [hU]
-      trivial
+  rw [topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding (f ⁻¹' {y}) (fun i ↦ (U i).ι)
+    (fun i ↦ (U i).ι.isOpenEmbedding) ?_]
+  swap
+  · intro x _
+    have hx : x ∈ iSup U := by simp [hU]
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
-    exact ⟨i, ⟨⟨x.val, hi⟩, x.property⟩, rfl⟩
-  rw [topologicalKrullDim_eq_iSup_of_isOpenEmbedding _
-    (fun i ↦ (U i).ι.isOpenEmbedding.restrictPreimage _) hcover]
+    exact ⟨i, ⟨x, hi⟩, rfl⟩
   refine iSup_le fun i ↦ ?_
   have := hf i
   rw [← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base]

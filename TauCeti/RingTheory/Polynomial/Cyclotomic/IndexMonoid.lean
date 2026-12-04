@@ -45,7 +45,8 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   orders in `S`.
 * `TauCeti.exists_finite_subset_mem_cycloIndex`: every index already lies in `cycloIndex R U` for
   a finite subset `U` of `S`.
-* `TauCeti.monic_of_mem_cycloIndex`: every index is monic.
+* `TauCeti.monic_of_mem_cycloIndex`, `TauCeti.isUnit_coeff_zero_of_mem_cycloIndex`: every index
+  is monic and has a unit constant coefficient.
 * `TauCeti.cycloIndex_monotone`, `TauCeti.map_cycloIndex`: monotonicity in `S` and transport along a
   coefficient ring homomorphism.
 * `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
@@ -273,6 +274,20 @@ theorem cycloIndex.monic (f : cycloIndex R S) : (f : R[X]).Monic :=
 /-- Every polynomial in `cycloIndex R S` is a regular element of `R[X]`. -/
 theorem isRegular_of_mem_cycloIndex {f : R[X]} (hf : f ∈ cycloIndex R S) : IsRegular f :=
   (monic_of_mem_cycloIndex hf).isRegular
+
+/-- Every index has a unit constant coefficient: `Φ_1` has constant coefficient `-1`, and every
+other cyclotomic polynomial has constant coefficient `1`. -/
+theorem isUnit_coeff_zero_of_mem_cycloIndex {f : R[X]} (hf : f ∈ cycloIndex R S) :
+    IsUnit (f.coeff 0) := by
+  induction hf using cycloIndex_induction with
+  | one => simp
+  | gen n _ =>
+    rcases lt_trichotomy n 1 with hn | rfl | hn
+    · simp [Nat.lt_one_iff.mp hn]
+    · simp
+    · rw [cyclotomic_coeff_zero R hn]
+      exact isUnit_one
+  | mul f g _ _ hf hg => simpa only [mul_coeff_zero] using hf.mul hg
 
 /-- `cycloIndex_monotone` in the form used by `gcongr`. -/
 @[gcongr]

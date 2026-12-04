@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Algebra.Quasiregular
 public import TauCeti.Algebra.Algebra.Unitization.Matrix
 public import TauCeti.Algebra.Algebra.Unitization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -65,6 +66,9 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
   part `s` is `e₁(u) · s⁻¹ · e₂(u)`, for `e₁(a, b) = (a, 0)` and `e₂(a, b) = (0, b)`.
 * `TauCeti.units_map_unitizationGLFstOneEquiv_symm`: the inverse isomorphisms for two scalar rings
   `R → S` are compatible with `Unitization R A → Unitization S A`.
+* `TauCeti.exists_units_map_starMap_eq_of_units_map_starMap_eq_one`: for an extension
+  `0 → J → A → Q → 0`, an invertible matrix over `A⁺` congruent to the identity modulo `J` comes
+  from an invertible matrix over `J⁺`.
 
 ## References
 
@@ -377,6 +381,45 @@ theorem units_map_starMap_mul_inv_mul (u : GL n (Unitization R (A × B))) :
   rw [h₁, h₂, add_mul_mul_add_of_mul_eq_one (Units.mul_inv s) (Units.inv_mul s) hN, hu]
 
 end Prod
+
+section Extension
+
+variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring J] [StarRing J] [Module R J] [IsScalarTower R J J] [SMulCommClass R J J]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [StarModule R A]
+  [NonUnitalSemiring Q] [StarRing Q] [Module R Q] [IsScalarTower R Q Q] [SMulCommClass R Q Q]
+  [StarModule R Q] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Invertible matrices congruent to the identity modulo an ideal.** Let `ι : J → A` be injective
+and `π : A → Q` vanish only on the image of `ι`, as for an extension `0 → J → A → Q → 0`. An
+invertible matrix over `A⁺` which `π⁺` sends to the identity matrix is the image under `ι⁺` of an
+invertible matrix over `J⁺`. -/
+theorem exists_units_map_starMap_eq_of_units_map_starMap_eq_one {ι : J →⋆ₙₐ[R] A}
+    {π : A →⋆ₙₐ[R] Q} (hι : Function.Injective ι) (h : ∀ a, π a = 0 → a ∈ Set.range ι)
+    {g : GL n (Unitization R A)}
+    (hg : Units.map ((starMap π : Unitization R A →+* Unitization R Q).mapMatrix
+      (m := n)).toMonoidHom g = 1) :
+    ∃ y : GL n (Unitization R J),
+      Units.map ((starMap ι : Unitization R J →+* Unitization R A).mapMatrix
+        (m := n)).toMonoidHom y = g := by
+  -- A matrix sent to the identity matrix by `π⁺` has its entries in the image of `ι⁺`.
+  have hrange {M : Matrix n n (Unitization R A)}
+      (hM : (starMap π : Unitization R A →+* Unitization R Q).mapMatrix M = 1) :
+      M ∈ Set.range (starMap ι : Unitization R J →+* Unitization R A).mapMatrix := by
+    have hentry (i j : n) : M i j ∈ Set.range (starMap ι) := by
+      refine mem_range_starMap_iff.2 (h _ ?_)
+      have := congr_arg (fun z ↦ z.snd) (congr_fun₂ hM i j)
+      rw [RingHom.mapMatrix_apply, Matrix.map_apply] at this
+      simpa [Matrix.one_apply, apply_ite (fun z : Unitization R Q ↦ z.snd)] using this
+    choose N hN using hentry
+    exact ⟨Matrix.of N, Matrix.ext fun i j ↦ hN i j⟩
+  refine exists_units_map_eq_of_mem_range
+    (Matrix.map_injective (starMap_injective hι)) (hrange ?_) (hrange ?_)
+  · simpa using congr_arg Units.val hg
+  · simpa using congr_arg Units.val (congr_arg Inv.inv hg)
+
+end Extension
 
 section ChangeOfScalars
 
