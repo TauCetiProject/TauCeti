@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 
 /-!
@@ -166,14 +167,7 @@ negative, that is, when it has no real eigenvalue. -/
 theorem isRealSchurForm_const_iff_discr_neg [Preorder ι] (M : Matrix ι ι ℝ)
     (hι : Fintype.card ι = 2) : IsRealSchurForm M (fun _ ↦ ()) ↔ M.discr < 0 := by
   have hcard : Fintype.card {i // (fun _ : ι ↦ ()) i = ()} = 2 := by simp [hι]
-  -- The only block is all of `ι`: reindex along `{i // () = ()} ≃ ι`.
-  have hblock : (M.toSquareBlock (fun _ ↦ ()) ()).charpoly = M.charpoly := by
-    let e : {i : ι // (fun _ ↦ ()) i = ()} ≃ ι := Equiv.subtypeUnivEquiv fun _ ↦ rfl
-    rw [toSquareBlock_def, ← charpoly_reindex e.symm M]
-    refine congrArg charpoly (ext fun i j ↦ ?_)
-    rw [toBlock_apply, reindex_apply, submatrix_apply, Equiv.symm_symm]
-    simp only [e, Equiv.subtypeUnivEquiv_apply]
-  rw [← forall_eval_charpoly_ne_zero_iff_discr_neg M hι, ← hblock]
+  rw [← forall_eval_charpoly_ne_zero_iff_discr_neg M hι, ← charpoly_toSquareBlock_const M ()]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨monotone_const, fun _ _ h ↦ (lt_irrefl _ h).elim,
     fun _ ↦ .inr ⟨hcard, h⟩⟩⟩
   rcases h.card_eq_one_or () with h1 | h2
