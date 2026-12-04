@@ -65,9 +65,9 @@ to a parametrix of `D_u` spliced from inverses of its end models.
   uniformly continuous in `exp (2π i t)`
   (`TauCeti.Floer.exists_pos_forall_norm_endModelCoeff_sub_lt`).
 * **Invertibility.** Since `a² + b² = r²` and `J_t² = -1`, the rotation is invertible with inverse
-  `r⁻¹ (a - b J_t)` (`TauCeti.Floer.isInvertible_endModelRotation`,
-  `TauCeti.Floer.endModelRotation_comp_sub`; it has norm at most `1 + ‖J_t‖` and depends
-  `1`-Lipschitz on `J_t`, `TauCeti.Floer.norm_endModelRotation_le`,
+  `r⁻¹ (a - b J_t)`, the rotation of `-J_t` (`TauCeti.Floer.isInvertible_endModelRotation`,
+  `TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`; it has norm at most `1 + ‖J_t‖`
+  and depends `1`-Lipschitz on `J_t`, `TauCeti.Floer.norm_endModelRotation_le`,
   `TauCeti.Floer.norm_endModelRotation_sub_le`; from
   `TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`), and for continuous loops it
   depends continuously on `t` alone. Multiplication by it is therefore an isomorphism of
@@ -362,17 +362,17 @@ theorem norm_endModelRotation_sub_le (q : Puncture) (J J' : ℝ → AlmostComple
     Real.norm_eq_abs]
   exact mul_le_of_le_one_left (norm_nonneg _) (abs_snd_endUnitTangent_le_one q ζ)
 
-/-- The rotation `a' + b' J_t` of the end model has the right inverse `a' - b' J_t`, for the unit
-tangent `(a', b')` of the end chart (`TauCeti.Floer.endUnitTangent`). -/
-theorem endModelRotation_comp_sub (q : Puncture) (J : ℝ → AlmostComplexStructure V)
-    (ζ : ℝ × ℝ) :
-    (endModelRotation q J ζ).comp ((endUnitTangent q ζ).1 • ContinuousLinearMap.id ℝ V -
-      (endUnitTangent q ζ).2 • (J ζ.2).toLinearMap.toContinuousLinearMap) =
+/-- The rotation `a' + b' J_t` of the end model has the right inverse `a' - b' J_t`, the rotation of
+the end model of the opposite loop `-J_t`, for the unit tangent `(a', b')` of the end chart
+(`TauCeti.Floer.endUnitTangent`). -/
+theorem endModelRotation_comp_endModelRotation_neg (q : Puncture)
+    (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    (endModelRotation q J ζ).comp (endModelRotation q (fun t ↦ -J t) ζ) =
       ContinuousLinearMap.id ℝ V := by
   have h := fst_endUnitTangent_sq_add_snd_sq q ζ
   ext v
-  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply, sub_apply, smul_apply,
-    ContinuousLinearMap.id_apply, LinearMap.coe_toContinuousLinearMap', map_sub, map_smul,
+  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
+    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul, map_neg,
     (J ζ.2).apply_apply]
   linear_combination (norm := module) h • v
 
@@ -624,8 +624,7 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff_sub_l
   have ha := abs_fst_fderiv_positiveEndChart_le q ζ
   have hb := abs_snd_fderiv_positiveEndChart_le q ζ
   have hCe := ω.floerLinearizationCoeff_comp_positiveEndChart_eq_sub (J := J) hH hHs hζ hu
-  have hFe := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
-  rw [stdComplexLineReal] at hCe hFe
+  rw [stdComplexLineReal] at hCe
   set L := J (positiveEndChart q ζ) (u (positiveEndChart q ζ)) with hL_def
   set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 with ha_def
   set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 with hb_def
@@ -669,22 +668,8 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff_sub_l
     rw [show ρ⁻¹ * (r * ρ) = r⁻¹ * (a ^ 2 + b ^ 2) by rw [← hdet]; field_simp]
     module
   -- The Floer operator in the coordinate of `ℂ` is `r⁻² (a + b J) F_end`.
-  have hF : r * ‖F‖ ≤ (1 + ℓ) * ‖Fe‖ := by
-    have h : (a ^ 2 + b ^ 2) • F = a • Fe + b • L Fe := by
-      rw [hFe, map_sub, map_smul, map_smul, L.apply_apply]
-      module
-    rw [← hdet] at h
-    have hn : r ^ 2 * ‖F‖ ≤ r * (1 + ℓ) * ‖Fe‖ := by
-      calc r ^ 2 * ‖F‖ = ‖a • Fe + b • L Fe‖ := by
-            rw [← h, norm_smul, Real.norm_of_nonneg (sq_nonneg r)]
-        _ ≤ |a| * ‖Fe‖ + |b| * (ℓ * ‖Fe‖) := by
-            refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
-            rw [norm_smul, Real.norm_eq_abs]
-            gcongr
-            exact L.toLinearMap.toContinuousLinearMap.le_opNorm Fe
-        _ ≤ r * ‖Fe‖ + r * (ℓ * ‖Fe‖) := by gcongr
-        _ = r * (1 + ℓ) * ‖Fe‖ := by ring
-    nlinarith [norm_nonneg F]
+  have hF : r * ‖F‖ ≤ (1 + ℓ) * ‖Fe‖ :=
+    ω.positiveEndChartScale_mul_norm_floerOperator_le hH hHs hζ hu
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   rw [hD]
   have hX : ‖dJ v.1 F‖ ≤ ‖dJ‖ * ‖F‖ * ‖v‖ := by
@@ -764,35 +749,14 @@ theorem norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le (ω : Symplecti
   set F := ω.floerJetCoeff (fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap)
     (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) ζ
   set M := Floer.stationaryJetCoeff (fun t ↦ Jq t (x t)) S ζ
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
-  set r := positiveEndChartScale q ζ
-  set Lu := (Jq ζ.2 (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap
-  set Lx := (Jq ζ.2 (x ζ.2)).toLinearMap.toContinuousLinearMap
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have ha : |a| ≤ r := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb : |b| ≤ r := abs_snd_fderiv_positiveEndChart_le q ζ
-  have hsplit : (r⁻¹ • (a • ContinuousLinearMap.id ℝ V + b • Lu)).comp F -
-      (r⁻¹ • (a • ContinuousLinearMap.id ℝ V + b • Lx)).comp M =
-        (r⁻¹ • (a • ContinuousLinearMap.id ℝ V + b • Lu)).comp (F - M) +
-          ((r⁻¹ * b) • (Lu - Lx)).comp M := by
-    simp only [ContinuousLinearMap.comp_sub, ContinuousLinearMap.smul_comp,
-      ContinuousLinearMap.add_comp, ContinuousLinearMap.sub_comp]
-    module
-  rw [hsplit]
+  rw [show ∀ P P' : V →L[ℝ] V, P.comp F - P'.comp M = P.comp (F - M) + (P - P').comp M from
+    fun P P' ↦ by simp only [ContinuousLinearMap.comp_sub, ContinuousLinearMap.sub_comp]; abel]
   refine (norm_add_le _ _).trans (add_le_add ((ContinuousLinearMap.opNorm_comp_le _ _).trans ?_)
     ((ContinuousLinearMap.opNorm_comp_le _ _).trans ?_)) <;>
     refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-  · -- The rotation `r⁻¹ (a + b L)` has norm at most `1 + ‖L‖`, since `|a|, |b| ≤ r`.
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg hr.le, inv_mul_le_iff₀ hr]
-    calc ‖a • ContinuousLinearMap.id ℝ V + b • Lu‖
-        ≤ |a| * ‖ContinuousLinearMap.id ℝ V‖ + |b| * ‖Lu‖ :=
-          (norm_add_le _ _).trans (by rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs])
-      _ ≤ r * 1 + r * ‖Lu‖ := by gcongr; exact ContinuousLinearMap.norm_id_le
-      _ = r * (1 + ‖Lu‖) := by ring
-  · rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hr]
-    refine mul_le_of_le_one_left (norm_nonneg _) ?_
-    rwa [inv_mul_le_iff₀ hr, mul_one]
+  · exact norm_endModelRotation_le q (fun _ ↦ Jq ζ.2 (u (positiveEndChart q ζ))) ζ
+  · exact norm_endModelRotation_sub_le q (fun _ ↦ Jq ζ.2 (u (positiveEndChart q ζ)))
+      (fun t ↦ Jq t (x t)) ζ
 
 /-- **The end model of the linearized operator of a pair of pants.** Let `(J, K_s, K_t)` be Floer
 data on the pair of pants which beyond a height `T` of the end `q`, read in the positive end chart

@@ -32,7 +32,9 @@ the complex derivative of `φ'_q`
 Floer operators correspond in the same way
 (`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`), and the zeroth-order parts of the
 linearized operators differ from this correspondence by the term `-b (dJ(·)) F(u)` in the Floer
-operator `F(u)` (`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`).
+operator `F(u)` (`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`);
+the Floer operator `F(u)` times the conformal scale of the chart is bounded by `1 + ‖J‖` times that
+of the end datum (`TauCeti.SymplecticForm.positiveEndChartScale_mul_norm_floerOperator_le`).
 Only the regularity of the
 end Hamiltonian `H_q` in the target point is used: when it is `C²`, the Hamiltonian vector fields
 of the components of `K` on the end are differentiable
@@ -232,6 +234,61 @@ theorem floerOperator_comp_positiveEndChart (ω : SymplecticForm V)
     (isComplexLinearMap_fderiv_positiveEndChart q ζ) hu (hK 1).self_of_nhds
     (hK Complex.I).self_of_nhds)
   rw [floerOperator_def, floerOperator_def, h₀, hH']
+
+/-- **The Floer operator on an end, scaled by the chart.** Under the hypotheses of
+`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`, the Floer operator `F` in the
+coordinate of `ℂ` at `φ'_q ζ`, times the conformal scale `r` of the chart, has norm at most
+`(1 + ‖J‖) ‖F_end‖`, where `F_end` is the Floer operator of the end datum along `u ∘ φ'_q` at `ζ`
+and `J = J(φ'_q ζ, u (φ'_q ζ))`: `r² F = a F_end + b J F_end` with `|a|, |b| ≤ r`. -/
+theorem positiveEndChartScale_mul_norm_floerOperator_le (ω : SymplecticForm V)
+    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
+    positiveEndChartScale q ζ * ‖ω.floerOperator
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u (positiveEndChart q ζ)‖ ≤
+      (1 + ‖(J (positiveEndChart q ζ)
+          (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerOperator
+          (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
+          ζ‖ := by
+  have hr := positiveEndChartScale_pos q ζ
+  have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
+  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
+  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
+  have hFe := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
+  rw [stdComplexLineReal] at hFe
+  set L := J (positiveEndChart q ζ) (u (positiveEndChart q ζ))
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
+  set r := positiveEndChartScale q ζ
+  set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+    (positiveEndChart q ζ)
+  set Fe := ω.floerOperator
+    (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+    (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ
+  set ℓ := ‖L.toLinearMap.toContinuousLinearMap‖
+  -- `r² F = (a + b J) F_end`, since `(a + b J) (a - b J) = a² + b² = r²`.
+  have h : (a ^ 2 + b ^ 2) • F = a • Fe + b • L Fe := by
+    rw [hFe, map_sub, map_smul, map_smul, L.apply_apply]
+    module
+  rw [← hdet] at h
+  have hn : r ^ 2 * ‖F‖ ≤ r * (1 + ℓ) * ‖Fe‖ := by
+    calc r ^ 2 * ‖F‖ = ‖a • Fe + b • L Fe‖ := by
+          rw [← h, norm_smul, Real.norm_of_nonneg (sq_nonneg r)]
+      _ ≤ |a| * ‖Fe‖ + |b| * (ℓ * ‖Fe‖) := by
+          refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
+          rw [norm_smul, Real.norm_eq_abs]
+          gcongr
+          exact L.toLinearMap.toContinuousLinearMap.le_opNorm Fe
+      _ ≤ r * ‖Fe‖ + r * (ℓ * ‖Fe‖) := by gcongr
+      _ = r * (1 + ℓ) * ‖Fe‖ := by ring
+  nlinarith [norm_nonneg F]
 
 end TauCeti.SymplecticForm
 

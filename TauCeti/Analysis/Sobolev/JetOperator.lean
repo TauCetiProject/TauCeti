@@ -49,8 +49,9 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `TauCeti.norm_le_norm_firstOrderJetCoeff_right`), which changes by at most
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
-`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`), and which depends continuously on
-`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`).
+`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`), and which depends
+continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`).
 
 The Sobolev spaces on the cylinder (with the strip measure) and on conformally weighted domains
 of the plane (with Lebesgue measure restricted to the domain) both realize first-order operators
@@ -420,6 +421,14 @@ theorem norm_le_norm_firstOrderJetCoeff_left (A C : V →L[ℝ] V) :
     ‖A‖ ≤ ‖firstOrderJetCoeff A C‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
     simpa [Prod.norm_def] using (firstOrderJetCoeff A C).le_opNorm (0, 0, v)
+
+/-- The leading coefficients of two operators `∂s + A ∂t + C` and `∂s + A' ∂t + C'` differ by at
+most the difference of their coefficient fields on jets. -/
+theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
+    ‖A - A'‖ ≤ ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [Prod.norm_def] using
+      (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
 
 /-- The zeroth-order coefficient `C` of `∂s + A ∂t + C` is a component of its coefficient field on
 jets: `C v` is the value of the field on `(v, 0, 0)`. -/
