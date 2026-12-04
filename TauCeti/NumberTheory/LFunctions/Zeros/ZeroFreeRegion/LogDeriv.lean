@@ -224,12 +224,8 @@ private theorem exists_entireLFunction_zero_im_eq_zero_and_unique :
   obtain ⟨him, hsq, hχ, hord⟩ := (hreg q χ).1 ρ hρ (hpos hEρ)
   refine ⟨him, hsq, hχ, ?_, fun ρ' hρ' hEρ' ↦ (hreg q χ).2 ρ' ρ hρ' hρ (hpos hEρ') (hpos hEρ)⟩
   rw [entireLFunction_of_ne_one hχ]
-  rw [(χ.analyticAt_LFunction (.inr hχ)).meromorphicOrderAt_eq] at hord
-  cases h : analyticOrderAt χ.LFunction ρ with
-  | top => simp [h] at hord
-  | coe n =>
-    simp only [h, ENat.map_natCast] at hord
-    simp [analyticOrderNatAt, h, (by exact_mod_cast hord : n = 1)]
+  exact (χ.meromorphicOrderAt_LFunction_eq_natCast_iff (n := 1) one_ne_zero).mp
+    (by simpa using hord)
 
 /-- **The logarithmic derivative in the classical zero-free region.** There are constants `c₀`,
 `c₁` and `C₁`, with `0 < c₁ ≤ c₀ / 3`, with the following properties, for every Dirichlet
