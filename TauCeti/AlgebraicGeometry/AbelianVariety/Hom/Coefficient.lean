@@ -353,8 +353,8 @@ is torsion in the pointwise homomorphism group. -/
 theorem ofHom_eq_ofHom_iff {f g : A ⟶ B} :
     ofHom ℚ f = ofHom ℚ g ↔ ∃ n : ℤ, n ≠ 0 ∧ f ^ n = g ^ n := by
   have key : ofHom ℚ f = ofHom ℚ g ↔ TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1
-      (Additive.ofMul f) = TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1 (Additive.ofMul g) :=
-    Iff.rfl
+      (Additive.ofMul f) = TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1 (Additive.ofMul g) := by
+    rw [ofHom_def, ofHom_def, TensorProduct.mk_apply, TensorProduct.mk_apply]
   rw [key, IsLocalizedModule.eq_iff_exists ℤ⁰]
   constructor
   · rintro ⟨n, h⟩
