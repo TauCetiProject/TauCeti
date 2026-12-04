@@ -33,9 +33,10 @@ it is a bijection from the top degree of `E`
 (`TauCeti.bijective_singularHomologyComplZeroPairCross`).
 
 **The identification of orientation lines induced by the cross product**
-(`TauCeti.orientationModuleCrossEquiv`). Through the identifications `k ⊗ o_G ≃ H_d(G, G ∖ 0; k)`,
-`d = dim G` (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`), the bijective cross product
-gives `(k ⊗ o_E) ⊗ (k ⊗ o_F) ≃ k ⊗ o_(E × F)`, and its dual inverse is the coefficient map
+(`TauCeti.baseChangeOrientationModuleCrossEquiv`). Through the identifications
+`k ⊗ o_G ≃ H_d(G, G ∖ 0; k)`, `d = dim G`
+(`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`), the bijective cross product gives
+`(k ⊗ o_E) ⊗ (k ⊗ o_F) ≃ k ⊗ o_(E × F)`, and its dual inverse is the coefficient map
 `(k ⊗ o_E)^∨ ⊗ (k ⊗ o_F)^∨ ⟶ (k ⊗ o_(E × F))^∨` (`TauCeti.dualOrientationModuleCross`). The
 identification is defined through the cross product; its comparison with the ordered product of
 orientations (`TauCeti.LocalOrientation.tensorIso`, for integral orientation lines) is not made
@@ -81,8 +82,8 @@ it is the cross product of local homology at the origin
 (`TauCeti.singularHomologyComplZeroPairCross`), a bijection
 (`TauCeti.bijective_singularHomologyComplZeroPairCross`), followed by the multiplication `k ⊗ k ≅ k`
 of the coefficients
-(`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul`). -/
-def orientationModuleCrossEquiv :
+(`baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleCrossEquiv_tmul`). -/
+def baseChangeOrientationModuleCrossEquiv :
     (k ⊗[ℤ] orientationModule E) ⊗[k] (k ⊗[ℤ] orientationModule F) ≃ₗ[k]
       k ⊗[ℤ] orientationModule (E × F) :=
   -- The coefficient isomorphism of the multiplication `k ⊗ k ≅ k`.
@@ -97,10 +98,10 @@ def orientationModuleCrossEquiv :
 
 /-- Read through the identifications with local homology, the identification of orientation lines
 induced by the cross product is the cross product followed by the multiplication of coefficients. -/
-theorem baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul
+theorem baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleCrossEquiv_tmul
     (x : k ⊗[ℤ] orientationModule E) (y : k ⊗[ℤ] orientationModule F) :
     baseChangeOrientationModuleLocalHomologyEquiv k (E × F)
-        (orientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) =
+        (baseChangeOrientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) =
       ConcreteCategory.hom
         ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (E × F)))).singularHomologyCoefficientMap
           (λ_ (𝟙_ (ModuleCat.{w} k))).hom (finrank ℝ (E × F)))
@@ -109,31 +110,32 @@ theorem baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEqui
           Module.finrank_prod.symm)
           (baseChangeOrientationModuleLocalHomologyEquiv k E x ⊗ₜ
             baseChangeOrientationModuleLocalHomologyEquiv k F y)) := by
-  simp only [orientationModuleCrossEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    LinearEquiv.apply_symm_apply, TopPair.singularHomologyCoefficientMap_def,
-    Iso.toLinearEquiv_apply, Functor.mapIso_hom, Iso.app_hom,
-    HomologicalComplex.homologyFunctor_map, LinearEquiv.ofBijective_apply]
+  simp only [baseChangeOrientationModuleCrossEquiv, LinearEquiv.trans_apply,
+    TensorProduct.congr_tmul, LinearEquiv.apply_symm_apply,
+    TopPair.singularHomologyCoefficientMap_def, Iso.toLinearEquiv_apply, Functor.mapIso_hom,
+    Iso.app_hom, HomologicalComplex.homologyFunctor_map, LinearEquiv.ofBijective_apply]
 
 /-- **The identification of dual orientation lines induced by the cross product**,
 `(k ⊗ o_E)^∨ ⊗ (k ⊗ o_F)^∨ ⟶ (k ⊗ o_(E × F))^∨`, the dual of the inverse of
-`TauCeti.orientationModuleCrossEquiv`: it sends `f ⊗ g` to the functional with value `f x * g y` at
-the element corresponding to `x ⊗ y`
-(`TauCeti.dualOrientationModuleCross_apply_orientationModuleCrossEquiv`). It is the coefficient map
-through which the cross product of classes with coefficients in the dual orientation lines of `E`
-and `F` becomes a class with coefficients in the dual orientation line of `E × F`. -/
+`TauCeti.baseChangeOrientationModuleCrossEquiv`: it sends `f ⊗ g` to the functional with value
+`f x * g y` at the element corresponding to `x ⊗ y`
+(`TauCeti.dualOrientationModuleCross_apply_baseChangeOrientationModuleCrossEquiv`). It is the
+coefficient map through which the cross product of classes with coefficients in the dual
+orientation lines of `E` and `F` becomes a class with coefficients in the dual orientation line of
+`E × F`. -/
 def dualOrientationModuleCross :
     dualOrientationModule k E ⊗ dualOrientationModule k F ⟶ dualOrientationModule k (E × F) :=
-  ModuleCat.ofHom ((orientationModuleCrossEquiv k E F).symm.dualMap ∘ₗ
+  ModuleCat.ofHom ((baseChangeOrientationModuleCrossEquiv k E F).symm.dualMap ∘ₗ
     TensorProduct.dualDistrib k _ _)
 
 /-- The identification of dual orientation lines induced by the cross product sends `f ⊗ g` to the
 functional with value `f x * g y` at the element corresponding to `x ⊗ y`. -/
 @[simp]
-theorem dualOrientationModuleCross_apply_orientationModuleCrossEquiv
+theorem dualOrientationModuleCross_apply_baseChangeOrientationModuleCrossEquiv
     (f : Dual k (k ⊗[ℤ] orientationModule E)) (g : Dual k (k ⊗[ℤ] orientationModule F))
     (x : k ⊗[ℤ] orientationModule E) (y : k ⊗[ℤ] orientationModule F) :
     (dualOrientationModuleCross k E F).hom (f ⊗ₜ g)
-        (orientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) = f x * g y := by
+        (baseChangeOrientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) = f x * g y := by
   simp only [dualOrientationModuleCross, ModuleCat.hom_ofHom, LinearMap.coe_comp,
     Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.dualMap_apply,
     LinearEquiv.symm_apply_apply]
@@ -196,11 +198,12 @@ theorem singularHomologyCoefficientMap_singularHomologyComplZeroPairCross_dualOr
   rw [hmor, TopPair.singularHomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
   refine singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass k _ v ?_
   -- `(λ ∘ cross) (zE ⊗ zF)` corresponds to `Ψ (trivE⁻¹ 1 ⊗ trivF⁻¹ 1)`, where `v` is `1`.
-  have hZ := baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul k E F
-    (trivE.symm 1) (trivF.symm 1)
+  have hZ :=
+    baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleCrossEquiv_tmul k E F
+      (trivE.symm 1) (trivF.symm 1)
   rw [hτE, hτF] at hZ
   rw [← hZ, LinearEquiv.symm_apply_apply,
-    dualOrientationModuleCross_apply_orientationModuleCrossEquiv]
+    dualOrientationModuleCross_apply_baseChangeOrientationModuleCrossEquiv]
   simp
 
 /-- **The identification with `k` is multiplicative for the cross product.** For classes `x` and
