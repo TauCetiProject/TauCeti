@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Action.End
 
 /-!
 # Finiteness and periodic points
@@ -41,7 +43,9 @@ most `Nat.card α`, so it is fixed by `f^[m !]` (`Function.isPeriodicPt_factoria
 
 Consequently the factorial iterates `f^[n !]` are constant from `n = Nat.card α` on
 (`Function.iterate_factorial_eq_of_card_le`): `f^[m !]` is the retraction of `α` onto the periodic
-points of `f`, on which `f` is a bijection with inverse `f^[m ! - 1]`
+points of `f` and in particular is idempotent whenever `Nat.card α ≤ m`
+(`Function.isIdempotentElem_iterate_factorial_of_card_le`). On the periodic points, `f` is a
+bijection with inverse `f^[m ! - 1]`
 (`Function.invOn_iterate_factorial_pred`). No division by `m !` and no algebraic structure is
 used. Applied to a linear endomorphism of a finite module, this gives Hida's ordinary projector
 `lim U^{n!}`.
@@ -213,6 +217,16 @@ theorem iterate_factorial_eq_of_card_le (hm : Nat.card α ≤ m) (hmn : m ≤ n)
     (isPeriodicPt_factorial_of_card_le (hm.trans hmn) hx).sub
       (isPeriodicPt_factorial_of_card_le hm hx)
   rw [← Nat.sub_add_cancel (Nat.factorial_le hmn), iterate_add_apply, hsub.eq]
+
+/-- For a self-map `f` of a finite type, `f^[m !]` is idempotent under composition whenever
+`Nat.card α ≤ m`. -/
+theorem isIdempotentElem_iterate_factorial_of_card_le (hm : Nat.card α ≤ m) :
+    IsIdempotentElem (M := Function.End α) f^[m !] := by
+  refine isIdempotentElem_iff.mpr ((End.mul_def _ _).trans ?_)
+  funext x
+  have hx : f^[m !] x ∈ periodicPts f :=
+    iterate_mem_periodicPts_of_card_le (hm.trans (Nat.self_le_factorial m)) x
+  exact (isPeriodicPt_factorial_of_card_le hm hx).eq
 
 /-- If `Nat.card α ≤ m`, then on the periodic points of `f` the inverse of `f` is
 `f^[m ! - 1]`. -/
