@@ -15,12 +15,13 @@ import Mathlib.Order.Radical
 # Nakayama's lemma for finitely generated modules over a preadditive category
 
 For a preadditive category `C` and a module `M : ModCat C`, the radical `J(C)` of the category
-acts on `M` inside each maximal submodule. Hence `J(C) · M` is superfluous in every module whose
-submodule lattice is coatomic, in every value universe, and in particular in every finitely
-generated module `M : ModCat.{v} C`, where `v` is the universe of the morphisms of `C`. No
-T-nilpotence hypothesis is needed. Consequently, on a projective module an endomorphism that is
-the identity modulo a superfluous submodule is invertible; this applies to `J(C) · M` for a
-finitely generated projective module `M : ModCat.{v} C`.
+acts on `M` inside each maximal submodule; in particular it acts by zero on simple modules.
+Hence `J(C) · M` is superfluous in every module whose submodule lattice is coatomic, in every
+value universe, and in particular in every finitely generated module `M : ModCat.{v} C`, where
+`v` is the universe of the morphisms of `C`. No T-nilpotence hypothesis is needed.
+Consequently, on a projective module an endomorphism that is the identity modulo a superfluous
+submodule is invertible; this applies to `J(C) · M` for a finitely generated projective module
+`M : ModCat.{v} C`.
 
 The form of Nakayama's lemma for all modules, over a T-nilpotent left ideal, is in
 `TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent`.
@@ -29,6 +30,7 @@ The form of Nakayama's lemma for all modules, over a T-nilpotent left ideal, is 
 
 * `IsCoatom.jacobson_smul_le`: `J(C) · M` lies in every maximal submodule of `M`, for modules in
   every value universe.
+* `TauCeti.ModCat.jacobson_smul_eq_bot_of_simple`: `J(C)` acts by zero on every simple module.
 * `TauCeti.ModCat.isSuperfluous_jacobson_smul`: `J(C) · M` is superfluous in every module `M`
   whose submodule lattice is coatomic, in every value universe.
 * `TauCeti.ModCat.isSuperfluous_jacobson_smul_of_isFinitelyGeneratedFunctor`: `J(C) · M` is
@@ -88,6 +90,12 @@ theorem _root_.IsCoatom.jacobson_smul_le {M : ModCat.{w} C} {N : ModCat.Submodul
   exact hgy (N.map_mem g (hinv ▸ N.map_mem (inv u).op hu))
 
 namespace ModCat
+
+/-- The radical of the category acts by zero on every simple module: `J(C) · S = 0`. -/
+theorem jacobson_smul_eq_bot_of_simple (S : ModCat.{w} C) [Simple S] :
+    (jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul S = ⊥ :=
+  have := (Submodule.orderIsoSubobject S).isSimpleOrder
+  le_bot_iff.1 isCoatom_bot.jacobson_smul_le
 
 /-- **Nakayama's lemma for coatomic modules.** If the submodule lattice of `M` is coatomic, then
 the submodule `J(C) · M` given by the radical of the category is superfluous in `M`. The module

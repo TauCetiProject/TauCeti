@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -45,6 +46,8 @@ spectra under adding edges rest on this decomposition.
   complement is `J - I - A`, where `J` is the all-ones matrix.
 * `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
   satisfying `p` is the number of neighbours of `v` satisfying `p`.
+* `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
+  quadratic form at the all-ones vector counts each edge twice.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -71,6 +74,16 @@ open Matrix
 namespace SimpleGraph
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
+
+/-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
+pairs. -/
+theorem adjMatrix_add_two_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (α : Type*) [AddMonoidWithOne α] (x y : V) :
+    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  by_cases hxy : x = y
+  · subst hxy
+    simp [ofNat_apply]
+  · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
 
 /-- The adjacency matrix is preserved by any map sending `0` to `0` and `1` to `1`. -/
 @[simp]
@@ -118,6 +131,20 @@ theorem sum_filter_adjMatrix_apply [Fintype V] [AddCommMonoidWithOne R] (p : V �
     ∑ w with p w, G.adjMatrix R v w = (#{w ∈ G.neighborFinset v | p w} : R) := by
   rw [neighborFinset_eq_filter, filter_filter]
   simp [sum_boole, filter_filter, and_comm]
+
+open Finset in
+variable (G) in
+/-- The adjacency quadratic form at the all-ones vector counts each edge twice. -/
+theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset
+    [Fintype V] [NonAssocSemiring R] :
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ 1) = 2 * (#G.edgeFinset : R) := by
+  classical
+  calc
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ 1) = (G.adjMatrix R *ᵥ 1) ⬝ᵥ 1 := by
+      rw [one_dotProduct, dotProduct_one]
+    _ = (Fintype.card G.Dart : R) := (G.natCast_card_dart_eq_dotProduct (α := R)).symm
+    _ = 2 * (#G.edgeFinset : R) := by
+      rw [G.dart_card_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :

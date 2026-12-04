@@ -12,8 +12,8 @@ import TauCeti.Algebra.Polynomial.Degree.Operations
 # Minimal polynomials in torsion-free algebras
 
 Over an integrally closed domain `R`, the minimal polynomial of an integral element of a
-torsion-free `R`-algebra divides every polynomial annihilating that element.
-The algebra need not be commutative and may have zero divisors or nilpotents. This permits
+torsion-free `R`-algebra divides a polynomial if and only if that polynomial annihilates the
+element. The algebra need not be commutative and may have zero divisors or nilpotents. This permits
 minimal equations to be used for finite torsion-free algebras without passing to their domain
 quotients.
 
@@ -59,10 +59,11 @@ theorem isIntegrallyClosed_eq_field_fractions_of_injective
   exact natDegree_le_natDegree (minpoly.min R s hpm hps)
 
 /-- In a torsion-free algebra over an integrally closed domain, the minimal polynomial of an
-integral element divides every polynomial annihilating it. The algebra need not be commutative
-and may have zero divisors or nilpotents. -/
-theorem isIntegrallyClosed_dvd_of_isTorsionFree [IsDomain R] [Module.IsTorsionFree R S]
-    {s : S} (hs : IsIntegral R s) {p : R[X]} (hp : Polynomial.aeval s p = 0) : minpoly R s ∣ p := by
+integral element divides a polynomial if and only if that polynomial annihilates it. The algebra
+need not be commutative and may have zero divisors or nilpotents. -/
+theorem isIntegrallyClosed_dvd_iff_of_isTorsionFree [IsDomain R] [Module.IsTorsionFree R S]
+    {s : S} (hs : IsIntegral R s) {p : R[X]} :
+    minpoly R s ∣ p ↔ Polynomial.aeval s p = 0 := by
   let K := FractionRing R
   let L := K ⊗[R] S
   let φ : S →ₐ[R] L := Algebra.TensorProduct.includeRight
@@ -70,9 +71,8 @@ theorem isIntegrallyClosed_dvd_of_isTorsionFree [IsDomain R] [Module.IsTorsionFr
     (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) (TensorProduct.mk R K S 1)).mpr
       fun c ↦ (isRegular_iff_mem_nonZeroDivisors.mpr c.property).isSMulRegular
   rw [← map_dvd_map (algebraMap R K) (IsFractionRing.injective R K) (monic hs),
-    ← isIntegrallyClosed_eq_field_fractions_of_injective K φ hφ hs]
-  exact minpoly.dvd K (φ s) (by
-    rw [aeval_map_algebraMap, aeval_algHom_apply, hp, map_zero])
+    ← isIntegrallyClosed_eq_field_fractions_of_injective K φ hφ hs,
+    minpoly.dvd_iff, aeval_map_algebraMap, aeval_algHom_apply, map_eq_zero_iff φ hφ]
 
 /-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
 of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
@@ -93,7 +93,8 @@ theorem isIntegrallyClosed_natDegree_lt_of_not_linearIndependent [IsDomain R]
   have hqm : q.natDegree < m := (natDegree_lt_iff_degree_lt hq0).2 (degree_sum_fin_lt g)
   have hq : Polynomial.aeval s q = 0 := by
     simpa [q, Algebra.smul_def] using hg
-  exact (natDegree_le_of_dvd (isIntegrallyClosed_dvd_of_isTorsionFree hs hq) hq0).trans_lt hqm
+  exact (natDegree_le_of_dvd ((isIntegrallyClosed_dvd_iff_of_isTorsionFree hs).mpr hq)
+    hq0).trans_lt hqm
 
 /-- In a torsion-free algebra over an integrally closed domain, scaling an integral element by a
 nonzero scalar `r` scales the roots of its minimal polynomial by `r`. The target algebra need not
@@ -102,7 +103,7 @@ theorem isIntegrallyClosed_smul_of_isTorsionFree [IsDomain R] [Module.IsTorsionF
     {r : R} (hr : r ≠ 0) {s : S} (hs : IsIntegral R s) :
     minpoly R (r • s) = (minpoly R s).scaleRoots r := by
   have hdvd : minpoly R (r • s) ∣ (minpoly R s).scaleRoots r :=
-    isIntegrallyClosed_dvd_of_isTorsionFree (hs.smul r)
+    (isIntegrallyClosed_dvd_iff_of_isTorsionFree (hs.smul r)).mpr
       (by rw [Algebra.smul_def]; exact scaleRoots_aeval_eq_zero (minpoly.aeval R s))
   set p := (minpoly R (r • s)).comp (C r * X)
   have hp0 : p ≠ 0 :=
@@ -112,8 +113,8 @@ theorem isIntegrallyClosed_smul_of_isTorsionFree [IsDomain R] [Module.IsTorsionF
     rw [aeval_comp, map_mul, aeval_C, aeval_X, ← Algebra.smul_def, minpoly.aeval]
   have hdeg : ((minpoly R s).scaleRoots r).natDegree ≤ (minpoly R (r • s)).natDegree := by
     rw [natDegree_scaleRoots]
-    exact (natDegree_le_of_dvd (isIntegrallyClosed_dvd_of_isTorsionFree hs hp) hp0).trans
-      (natDegree_comp_C_mul_X_le r _)
+    exact (natDegree_le_of_dvd ((isIntegrallyClosed_dvd_iff_of_isTorsionFree hs).mpr hp)
+      hp0).trans (natDegree_comp_C_mul_X_le r _)
   exact (eq_of_monic_of_dvd_of_natDegree_le (monic (hs.smul r))
     ((monic_scaleRoots_iff r).mpr (monic hs)) hdvd hdeg).symm
 

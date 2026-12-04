@@ -208,8 +208,7 @@ def lift {G : Type*} [Group G] (f : Fin (n - 1) → G)
     (hbraid : ∀ {i j : Fin (n - 1)}, (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i →
       f i * f j * f i = f j * f i * f j) :
     BraidGroup n →* G :=
-  ArtinGroup.lift _ f <| by
-    intro i j
+  ArtinGroup.lift _ ⟨f, (ArtinGroup.isLiftable_iff _ f).2 fun i j ↦ by
     rcases eq_or_ne i j with rfl | hij
     · rfl
     have hv : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
@@ -222,14 +221,14 @@ def lift {G : Type*} [Group G] (f : Fin (n - 1) → G)
       rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2,
         CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2.symm,
         prod_map_alternatingWord_two, prod_map_alternatingWord_two]
-      exact hcomm h2
+      exact hcomm h2⟩
 
 /-- The homomorphism constructed by `BraidGroup.lift` takes each elementary braid to its
 prescribed value. -/
 @[simp]
 theorem lift_sigma {G : Type*} [Group G] (f : Fin (n - 1) → G) (hcomm) (hbraid)
     (i : Fin (n - 1)) : lift f hcomm hbraid (sigma i) = f i := by
-  simpa only [lift, sigma_eq_gen] using ArtinGroup.lift_gen _ f _ i
+  simpa only [lift, sigma_eq_gen] using ArtinGroup.lift_apply_gen _ _ i
 
 /-- Two homomorphisms from a braid group are equal if they agree on every elementary braid. The
 generic `ArtinGroup.hom_ext` remains the registered extensionality theorem for this abbrev. -/

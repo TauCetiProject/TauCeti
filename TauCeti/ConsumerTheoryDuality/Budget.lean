@@ -15,6 +15,7 @@ The set `budgetSet` uses Mathlib's `dotProduct` to express affordability in the 
 orthant. It is closed, is bounded and compact at strictly positive prices, is nonempty at
 nonnegative income, and is empty at negative income when prices are nonnegative. It grows with
 income, shrinks with prices, and is unchanged by common positive scaling of prices and income.
+At strictly positive prices, `budgetSet_zero_income` identifies the budget set at zero income.
 `LocallyNonsatiated` requires strictly better bundles arbitrarily close within that same orthant.
 -/
 
@@ -119,5 +120,14 @@ theorem budgetSet_eq_empty_of_neg {p : ι → ℝ} (hp : 0 ≤ p) {m : ℝ} (hm 
   obtain ⟨hx₀, hxcost⟩ := mem_budgetSet_iff.1 hx
   have hcost : 0 ≤ p ⬝ᵥ x := dotProduct_nonneg_of_nonneg hp hx₀
   exact hm.not_ge (hcost.trans hxcost)
+
+/-- At strictly positive prices and zero income, the budget set consists only of the zero bundle. -/
+@[simp] theorem budgetSet_zero_income {p : ι → ℝ} (hp : ∀ i, 0 < p i) : budgetSet p 0 = {0} := by
+  refine Set.Subset.antisymm ?_ ?_
+  · intro x hx
+    have hbounds : x ∈ Set.Icc 0 (fun i => 0 / p i) := budgetSet_subset_Icc hp 0 hx
+    have hxle : x ≤ 0 := fun i => (hbounds.2 i).trans_eq (zero_div (p i))
+    exact Set.mem_singleton_iff.mpr (le_antisymm hxle hbounds.1)
+  · exact Set.singleton_subset_iff.mpr (by simp)
 
 end TauCeti.ConsumerTheoryDuality

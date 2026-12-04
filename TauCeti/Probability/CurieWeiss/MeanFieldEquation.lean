@@ -21,7 +21,7 @@ sides of the phase transition at `β = 1`.
 * For every real `β` the real solutions of `tanh (β m) = m` are exactly `-m*(β)`, `0` and `m*(β)`,
   where `m*(β)` is the spontaneous magnetisation (`TauCeti.CurieWeiss.setOf_tanh_mul_eq_self`).
   The free energy decreases on `[0, m*(β)]` and increases on `[m*(β), 1]`, so its minimisers on
-  `[-1, 1]` are exactly `±m*(β)` (`TauCeti.CurieWeiss.isMinOn_freeEnergy_iff`). Hence the
+  `[-1, 1]` are exactly `±m*(β)` (`TauCeti.CurieWeiss.setOf_isMinOn_freeEnergy`). Hence the
   pressure at zero field is `-f_β(m*(β))`
   (`TauCeti.CurieWeiss.pressure_zero_right_eq_neg_freeEnergy`), and the rate function at zero
   field is `f_β(m) - f_β(m*(β))` (`TauCeti.CurieWeiss.rateFunction_zero_middle`), vanishing on
@@ -33,6 +33,8 @@ sides of the phase transition at `β = 1`.
   minimisers (`TauCeti.CurieWeiss.spontaneousMagnetization_pos`), and
   `m*(β)² ≤ 3 (β - 1)` (`TauCeti.CurieWeiss.spontaneousMagnetization_sq_le`), so the
   spontaneous magnetisation vanishes continuously as `β` decreases to `1`.
+  The bounds, solutions and minimisers are collected in
+  `TauCeti.CurieWeiss.spontaneousMagnetization_spec`.
 
 The argument works with `Real.artanh`: for `m ∈ (-1, 1)`, `tanh (β m) = m` exactly when
 `artanh m = β m`, and `artanh m - β m` is the derivative of the free energy
@@ -278,6 +280,36 @@ minimiser of the free energy on `[-1, 1]`. -/
 theorem isMinOn_freeEnergy_iff_of_le_one (hβ : β ≤ 1) {m : ℝ} (hm : m ∈ Icc (-1) 1) :
     IsMinOn (freeEnergy β) (Icc (-1) 1) m ↔ m = 0 := by
   rw [isMinOn_freeEnergy_iff hm, spontaneousMagnetization_eq_zero_of_le_one hβ, neg_zero, or_self]
+
+/-- For every real `β`, the minimisers of `freeEnergy β` on `[-1, 1]` are exactly
+`-spontaneousMagnetization β` and `spontaneousMagnetization β`. -/
+theorem setOf_isMinOn_freeEnergy (β : ℝ) :
+    {m ∈ Icc (-1 : ℝ) 1 | IsMinOn (freeEnergy β) (Icc (-1) 1) m} =
+      {-spontaneousMagnetization β, spontaneousMagnetization β} := by
+  ext m
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · rintro ⟨hm, hmin⟩
+    exact ((isMinOn_freeEnergy_iff hm).1 hmin).symm
+  · intro hm
+    have hs := spontaneousMagnetization_mem_Icc β
+    have hmem : m ∈ Icc (-1 : ℝ) 1 := by
+      rcases hm with rfl | rfl <;> exact ⟨by linarith [hs.1, hs.2], by linarith [hs.1, hs.2]⟩
+    exact ⟨hmem, (isMinOn_freeEnergy_iff hmem).2 hm.symm⟩
+
+/-- For `β > 1`, the spontaneous magnetisation `m*(β)` lies in `(0, 1)` and satisfies
+`m*(β)² ≤ 3 (β - 1)`. The mean-field equation has exactly the solutions `-m*(β)`, `0` and `m*(β)`;
+only `±m*(β)` minimise the free energy on `[-1, 1]` (Friedli–Velenik, proof of
+Theorem 2.2 and Remark 2.6). -/
+theorem spontaneousMagnetization_spec (hβ : 1 < β) :
+    0 < spontaneousMagnetization β ∧ spontaneousMagnetization β < 1 ∧
+      {m : ℝ | tanh (β * m) = m} =
+        {-spontaneousMagnetization β, 0, spontaneousMagnetization β} ∧
+      {m ∈ Icc (-1 : ℝ) 1 | IsMinOn (freeEnergy β) (Icc (-1) 1) m} =
+        {-spontaneousMagnetization β, spontaneousMagnetization β} ∧
+      spontaneousMagnetization β ^ 2 ≤ 3 * (β - 1) := by
+  exact ⟨spontaneousMagnetization_pos hβ, spontaneousMagnetization_lt_one β,
+    setOf_tanh_mul_eq_self β, setOf_isMinOn_freeEnergy β, spontaneousMagnetization_sq_le hβ.le⟩
 
 /-! ### The pressure and the rate function at zero field -/
 
