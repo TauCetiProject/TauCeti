@@ -25,8 +25,8 @@ proves the deterministic form of that theorem, with level ratio `2`.
 
 ## Main results
 
-* `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)`, some
-  sample sizes `N l ≥ 1` give variance at most `ε² / 4` at cost at most
+* `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` at the
+  levels `l ≤ L`, some sample sizes `N l ≥ 1` give variance at most `ε² / 4` at cost at most
   `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
 * `TauCeti.exists_multilevel_sampleSizes_of_bias`: with the finest level chosen from the bias
   decay, the mean square error is below `ε²`.
@@ -110,16 +110,16 @@ private theorem mul_sum_range_two_rpow_natCeil_le {α ρ q K ε : ℝ} (hα : 0 
           (rpow_le_rpow_of_exponent_ge hε hε1 hq) hc) hK
     _ = _ := by ring
 
-/-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0`, `2 K ≥ 1` and `0 < ε < e⁻¹`,
+/-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0`, `2 K ≥ 1` and `0 < ε ≤ e⁻¹`,
 the number of levels `L + 1` is at most `((log (2 K) + 1) / (α log 2) + 2) |log ε|`. -/
 private theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 ≤ 2 * K)
-    (hε : 0 < ε) (hεe : ε < exp (-1)) :
+    (hε : 0 < ε) (hεe : ε ≤ exp (-1)) :
     (⌈log (2 * K / ε) / (α * log 2)⌉₊ : ℝ) + 1 ≤
       ((log (2 * K) + 1) / (α * log 2) + 2) * -log ε := by
   have hD : 0 < α * log 2 := mul_pos hα (log_pos one_lt_two)
   have hM : 1 ≤ -log ε := by
-    linarith [(log_le_iff_le_exp hε).mpr hεe.le]
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+    linarith [(log_le_iff_le_exp hε).mpr hεe]
+  have hε1 : ε ≤ 1 := hεe.trans (exp_le_one_iff.mpr (by norm_num))
   have hlogK : 0 ≤ log (2 * K) := log_nonneg hK
   have h := Nat.ceil_lt_add_one (div_nonneg (log_nonneg (by rw [le_div_iff₀ hε]; linarith))
     hD.le : 0 ≤ log (2 * K / ε) / (α * log 2))
@@ -131,22 +131,24 @@ private theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (h
     nlinarith
   linarith [add_mul ((log (2 * K) + 1) / (α * log 2)) 2 (-log ε)]
 
-/-- **Multilevel sample sizes.** Let the level variances and costs satisfy `V l ≤ K 2^(-β l)` and
-`C l ≤ K 2^(γ l)`, with a constant `K` of any sign. For `ε > 0` and a finest level `L` there are
-sample sizes `N l ≥ 1` that make the variance `∑_{l ≤ L} V l / N l` at most `ε² / 4` at a cost at
-most `K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`, where `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`. -/
+/-- **Multilevel sample sizes.** Let `ε > 0`, let `L` be a finest level, and let the level
+variances and costs satisfy `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` for `l ≤ L`, with a constant
+`K` of any sign. Then there are sample sizes `N l ≥ 1` that make the variance
+`∑_{l ≤ L} V l / N l` at most `ε² / 4` at a cost at most `K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`,
+where `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`. -/
 theorem exists_multilevel_sampleSizes (V C : ℕ → ℝ) {β γ K ε : ℝ} (hε : 0 < ε) (L : ℕ)
-    (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
+    (hV : ∀ l ≤ L, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l ≤ L, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
     ∃ N : ℕ → ℕ, (∀ l ≤ L, 1 ≤ N l) ∧ ∑ l ∈ range (L + 1), V l / N l ≤ ε ^ 2 / 4 ∧
       ∑ l ∈ range (L + 1), (N l : ℝ) * C l ≤ K * ∑ l ∈ range (L + 1), (2 : ℝ) ^ (γ * l) +
         4 / ε ^ 2 * (K * ∑ l ∈ range (L + 1), (2 : ℝ) ^ ((γ - β) / 2 * l)) ^ 2 := by
   rcases le_or_gt K 0 with hK | hK
   · refine ⟨fun _ => 1, fun _ _ => le_rfl, ?_, ?_⟩
     · simp only [Nat.cast_one, div_one]
-      exact (sum_nonpos fun l _ => (hV l).trans
+      exact (sum_nonpos fun l hl => (hV l (Nat.lt_succ_iff.mp (mem_range.mp hl))).trans
         (mul_nonpos_of_nonpos_of_nonneg hK (by positivity))).trans (by positivity)
     · simp only [Nat.cast_one, one_mul, mul_sum]
-      exact (sum_le_sum fun l _ => hC l).trans (le_add_of_nonneg_right (by positivity))
+      exact (sum_le_sum fun l hl => hC l (Nat.lt_succ_iff.mp (mem_range.mp hl))).trans
+        (le_add_of_nonneg_right (by positivity))
   set σ := ∑ l ∈ range (L + 1), (2 : ℝ) ^ ((γ - β) / 2 * l) with hσdef
   have hσ : 0 < σ := sum_pos (fun _ _ => by positivity) nonempty_range_add_one
   -- The real sample sizes before rounding up.
@@ -164,8 +166,9 @@ theorem exists_multilevel_sampleSizes (V C : ℕ → ℝ) {β γ K ε : ℝ} (h�
     ring
   refine ⟨fun l => ⌈x l⌉₊, fun l _ => Nat.ceil_pos.mpr (hx l), ?_, ?_⟩
   · calc ∑ l ∈ range (L + 1), V l / (⌈x l⌉₊ : ℕ)
-        ≤ ∑ l ∈ range (L + 1), K * (2 : ℝ) ^ (-β * l) / x l := sum_le_sum fun l _ =>
-          (div_le_div_of_nonneg_right (hV l) (Nat.cast_nonneg _)).trans
+        ≤ ∑ l ∈ range (L + 1), K * (2 : ℝ) ^ (-β * l) / x l := sum_le_sum fun l hl =>
+          (div_le_div_of_nonneg_right (hV l (Nat.lt_succ_iff.mp (mem_range.mp hl)))
+            (Nat.cast_nonneg _)).trans
             (div_le_div_of_nonneg_left (by positivity) (hx l) (Nat.le_ceil _))
       _ = ∑ l ∈ range (L + 1), ε ^ 2 / 4 / σ * (2 : ℝ) ^ ((γ - β) / 2 * l) :=
           sum_congr rfl fun l _ => by
@@ -173,8 +176,9 @@ theorem exists_multilevel_sampleSizes (V C : ℕ → ℝ) {β γ K ε : ℝ} (h�
             field_simp
       _ = ε ^ 2 / 4 := by rw [← mul_sum, ← hσdef, div_mul_cancel₀ _ hσ.ne']
   · calc ∑ l ∈ range (L + 1), ((⌈x l⌉₊ : ℕ) : ℝ) * C l
-        ≤ ∑ l ∈ range (L + 1), (x l + 1) * (K * (2 : ℝ) ^ (γ * l)) := sum_le_sum fun l _ =>
-          (mul_le_mul_of_nonneg_left (hC l) (Nat.cast_nonneg _)).trans
+        ≤ ∑ l ∈ range (L + 1), (x l + 1) * (K * (2 : ℝ) ^ (γ * l)) := sum_le_sum fun l hl =>
+          (mul_le_mul_of_nonneg_left (hC l (Nat.lt_succ_iff.mp (mem_range.mp hl)))
+            (Nat.cast_nonneg _)).trans
             (mul_le_mul_of_nonneg_right (Nat.ceil_lt_add_one (hx l).le).le (by positivity))
       _ = ∑ l ∈ range (L + 1), (4 / ε ^ 2 * K ^ 2 * σ * (2 : ℝ) ^ ((γ - β) / 2 * l) +
             K * (2 : ℝ) ^ (γ * l)) := sum_congr rfl fun l _ => by
@@ -207,7 +211,8 @@ theorem exists_multilevel_sampleSizes_of_bias (bias V C : ℕ → ℝ) {α β γ
     calc |bias L| ≤ K * (2 * K / ε)⁻¹ := (hbias L).trans
           (mul_le_mul_of_nonneg_left (two_rpow_neg_mul_natCeil_le hα (by positivity)) hK.le)
       _ = ε / 2 := by field_simp
-  obtain ⟨N, hN, hvar, hcost⟩ := exists_multilevel_sampleSizes V C hε L hV hC
+  obtain ⟨N, hN, hvar, hcost⟩ := exists_multilevel_sampleSizes V C hε L (fun l _ => hV l)
+    (fun l _ => hC l)
   refine ⟨N, hN, ?_, hcost⟩
   have : bias L ^ 2 ≤ (ε / 2) ^ 2 := sq_le_sq' (abs_le.mp hbL).1 (abs_le.mp hbL).2
   nlinarith
@@ -234,13 +239,13 @@ private theorem exists_multilevel_sampleSizes_of_bias_of_le (bias V C : ℕ → 
 
 /-- **The multilevel complexity theorem, case `γ < β`.** Under `|bias l| ≤ K 2^(-α l)`,
 `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` with `0 < γ < β`, `γ ≤ 2 α` and `K` of any sign, there is
-`c₄ > 0` such that for every `ε ∈ (0, e⁻¹)` some level `L` and sample sizes `N l ≥ 1` give mean
+`c₄ > 0` such that for every `ε ∈ (0, 1]` some level `L` and sample sizes `N l ≥ 1` give mean
 square error `bias L ^ 2 + ∑_{l ≤ L} V l / N l < ε ^ 2` at a cost at most `c₄ ε⁻²`. -/
 theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ K : ℝ}
     (hγ : 0 < γ) (hγα : γ ≤ 2 * α) (hlt : γ < β)
     (hbias : ∀ l : ℕ, |bias l| ≤ K * (2 : ℝ) ^ (-α * l))
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
-    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε < exp (-1) →
+    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
       ∃ (L : ℕ) (N : ℕ → ℕ), (∀ l ≤ L, 1 ≤ N l) ∧
         bias L ^ 2 + ∑ l ∈ range (L + 1), V l / N l < ε ^ 2 ∧
         ∑ l ∈ range (L + 1), (N l : ℝ) * C l ≤ c₄ * ε ^ (-2 : ℝ) := by
@@ -256,8 +261,7 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
   have hcB : 0 < cB := by
     have : 0 < 1 - (2 : ℝ) ^ ((γ - β) / 2) := by linarith
     positivity
-  refine ⟨cA + cB, add_pos hcA hcB, fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+  refine ⟨cA + cB, add_pos hcA hcB, fun ε hε hε1 => ?_⟩
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
@@ -278,12 +282,12 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
 
 /-- **The multilevel complexity theorem, case `β = γ`.** Under `|bias l| ≤ K 2^(-α l)`,
 `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(β l)` with `0 < β ≤ 2 α` and `K` of any sign, there is
-`c₄ > 0` such that for every `ε ∈ (0, e⁻¹)` some level `L` and sample sizes `N l ≥ 1` give mean
+`c₄ > 0` such that for every `ε ∈ (0, e⁻¹]` some level `L` and sample sizes `N l ≥ 1` give mean
 square error `bias L ^ 2 + ∑_{l ≤ L} V l / N l < ε ^ 2` at a cost at most `c₄ ε⁻² (log ε)²`. -/
 theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K : ℝ}
     (hβ : 0 < β) (hβα : β ≤ 2 * α) (hbias : ∀ l : ℕ, |bias l| ≤ K * (2 : ℝ) ^ (-α * l))
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (β * l)) :
-    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε < exp (-1) →
+    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε ≤ exp (-1) →
       ∃ (L : ℕ) (N : ℕ → ℕ), (∀ l ≤ L, 1 ≤ N l) ∧
         bias L ^ 2 + ∑ l ∈ range (L + 1), V l / N l < ε ^ 2 ∧
         ∑ l ∈ range (L + 1), (N l : ℝ) * C l ≤ c₄ * (ε ^ (-2 : ℝ) * log ε ^ 2) := by
@@ -298,9 +302,9 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
     (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cL ^ 2, add_pos_of_pos_of_nonneg hcA (by positivity),
     fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+  have hε1 : ε ≤ 1 := hεe.trans (exp_le_one_iff.mpr (by norm_num))
   have hM : 1 ≤ -log ε := by
-    linarith [(log_le_iff_le_exp hε).mpr hεe.le]
+    linarith [(log_le_iff_le_exp hε).mpr hεe]
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
@@ -322,14 +326,14 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
 
 /-- **The multilevel complexity theorem, case `β < γ`.** Under `|bias l| ≤ K 2^(-α l)`,
 `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` with `0 < β < γ`, `β ≤ 2 α` and `K` of any sign, there is
-`c₄ > 0` such that for every `ε ∈ (0, e⁻¹)` some level `L` and sample sizes `N l ≥ 1` give mean
+`c₄ > 0` such that for every `ε ∈ (0, 1]` some level `L` and sample sizes `N l ≥ 1` give mean
 square error `bias L ^ 2 + ∑_{l ≤ L} V l / N l < ε ^ 2` at a cost at most
 `c₄ ε ^ (-2 - (γ - β) / α)`. -/
 theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ K : ℝ}
     (hβ : 0 < β) (hβα : β ≤ 2 * α) (hgt : β < γ)
     (hbias : ∀ l : ℕ, |bias l| ≤ K * (2 : ℝ) ^ (-α * l))
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
-    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε < exp (-1) →
+    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
       ∃ (L : ℕ) (N : ℕ → ℕ), (∀ l ≤ L, 1 ≤ N l) ∧
         bias L ^ 2 + ∑ l ∈ range (L + 1), V l / N l < ε ^ 2 ∧
         ∑ l ∈ range (L + 1), (N l : ℝ) * C l ≤ c₄ * ε ^ (-2 - (γ - β) / α) := by
@@ -347,8 +351,7 @@ theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ 
     (by positivity)
   have hcσ : 0 < cσ := mul_pos (div_pos (by positivity) (by linarith)) (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cσ ^ 2, add_pos hcA (mul_pos (by positivity) (pow_pos hcσ 2)),
-    fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+    fun ε hε hε1 => ?_⟩
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
@@ -395,16 +398,18 @@ theorem exists_multilevel_sampleBudget (bias V C : ℕ → ℝ) {α β γ c₁ c
   have hb' l := (hbias l).trans (hle ((le_max_left _ _).trans (le_max_left _ _)) l _)
   have hV' l := (hV l).trans (hle ((le_max_right _ _).trans (le_max_left _ _)) l _)
   have hC' l := (hC l).trans (hle (le_max_right _ _) l _)
+  have hε1 {ε : ℝ} (hεe : ε < exp (-1)) : ε ≤ 1 :=
+    hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
   rcases lt_trichotomy γ β with hlt | rfl | hgt
   · obtain ⟨c₄, hc₄, h⟩ := exists_multilevel_sampleBudget_of_lt bias V C hγ
       (by rw [min_eq_right hlt.le] at hαβγ; linarith) hlt hb' hV' hC'
-    exact ⟨c₄, hc₄, fun ε hε hεe => by simpa only [hlt, ↓reduceIte] using h ε hε hεe⟩
+    exact ⟨c₄, hc₄, fun ε hε hεe => by simpa only [hlt, ↓reduceIte] using h ε hε (hε1 hεe)⟩
   · obtain ⟨c₄, hc₄, h⟩ := exists_multilevel_sampleBudget_of_eq bias V C hβ
       (by rw [min_self] at hαβγ; linarith) hb' hV' hC'
-    exact ⟨c₄, hc₄, fun ε hε hεe => by simpa only [lt_irrefl, ↓reduceIte] using h ε hε hεe⟩
+    exact ⟨c₄, hc₄, fun ε hε hεe => by simpa only [lt_irrefl, ↓reduceIte] using h ε hε hεe.le⟩
   · obtain ⟨c₄, hc₄, h⟩ := exists_multilevel_sampleBudget_of_gt bias V C hβ
       (by rw [min_eq_left hgt.le] at hαβγ; linarith) hgt hb' hV' hC'
     exact ⟨c₄, hc₄, fun ε hε hεe => by
-      simpa only [not_lt.mpr hgt.le, hgt.ne, ↓reduceIte] using h ε hε hεe⟩
+      simpa only [not_lt.mpr hgt.le, hgt.ne, ↓reduceIte] using h ε hε (hε1 hεe)⟩
 
 end TauCeti
