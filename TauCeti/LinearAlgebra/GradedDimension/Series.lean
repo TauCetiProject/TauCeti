@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
+public import TauCeti.RingTheory.LaurentSeries.Multiplication
 public import Mathlib.LinearAlgebra.DirectSum.Basis
 public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Laurent-series graded dimension
 
-For a family of finite free modules over a nonzero commutative ring, bounded below in degree,
+For a bounded-below family of finite free modules over a ring satisfying the strong rank condition,
 `TauCeti.gradedDimensionSeries` records the ranks of its pieces as the coefficients of an
 integer Laurent series. Unlike Laurent-polynomial graded dimension, this allows infinitely
 many nonzero pieces, as occur in polynomial representations of quiver Hecke algebras.
@@ -21,8 +22,8 @@ many nonzero pieces, as occur in polynomial representations of quiver Hecke alge
 Raising degrees by `s` means replacing the piece at `d` by the old piece at `d - s`;
 it multiplies the series by the monomial of exponent `s`. The series is invariant under
 pointwise linear equivalences, additive on degreewise short exact sequences, and multiplicative
-for the ordinary total-degree tensor product of such families. Over a field with finite degree
-support it agrees with `TauCeti.gradedDimension`
+for the ordinary total-degree tensor product over a commutative ring. Over a division ring
+with finite degree support it agrees with `TauCeti.gradedDimension`
 under the inclusion of Laurent polynomials into Laurent series.
 
 ## References
@@ -39,8 +40,12 @@ namespace TauCeti
 
 universe u v w
 
-variable (R : Type u) [CommRing R]
-variable (V : ℤ → Type v) [∀ d, AddCommGroup (V d)] [∀ d, Module R (V d)]
+variable (R : Type u) (V : ℤ → Type v)
+
+section Ring
+
+variable [Ring R]
+variable [∀ d, AddCommGroup (V d)] [∀ d, Module R (V d)]
 
 /-- A family of finite free modules with all its nonzero pieces bounded below in degree. -/
 structure HasLaurentSeriesSupport : Prop where
@@ -125,6 +130,30 @@ theorem of_shortExact (hU : HasLaurentSeriesSupport R U)
   obtain ⟨e⟩ := exists_degreewise_equiv_prod hW f g hf hfg hg
   exact (hU.prod hW).of_equiv (fun d ↦ (e d).symm)
 
+end HasLaurentSeriesSupport
+
+end Ring
+
+section CommRing
+
+variable {R V} [CommRing R] [∀ d, AddCommGroup (V d)] [∀ d, Module R (V d)]
+variable {W : ℤ → Type w} [∀ d, AddCommGroup (W d)] [∀ d, Module R (W d)]
+
+namespace HasLaurentSeriesSupport
+
+private theorem exists_tensorProduct_bounds (hV : HasLaurentSeriesSupport R V)
+    (hW : HasLaurentSeriesSupport R W) :
+    ∃ b c : ℤ, (∀ d < b, Subsingleton (V d)) ∧ (∀ d < c, Subsingleton (W d)) ∧
+      ∀ d p, p ∉ Finset.Icc b (d - c) → Subsingleton (V p ⊗[R] W (d - p)) := by
+  obtain ⟨b, hb⟩ := hV.boundedBelow
+  obtain ⟨c, hc⟩ := hW.boundedBelow
+  refine ⟨b, c, hb, hc, fun d p hp ↦ ?_⟩
+  by_cases hpb : p < b
+  · let _ := hb p hpb
+    infer_instance
+  · let _ := hc (d - p) (by simp only [Finset.mem_Icc] at hp; omega)
+    infer_instance
+
 /-- The total-degree tensor family has finite free pieces and is bounded below.
 Only finitely many pairs of degrees contribute to any fixed total degree. -/
 theorem tensorProduct (hV : HasLaurentSeriesSupport R V)
@@ -134,15 +163,7 @@ theorem tensorProduct (hV : HasLaurentSeriesSupport R V)
   let _ : ∀ d, Module.Free R (V d) := hV.free
   let _ : ∀ d, Module.Finite R (W d) := hW.finite
   let _ : ∀ d, Module.Free R (W d) := hW.free
-  obtain ⟨b, hb⟩ := hV.boundedBelow
-  obtain ⟨c, hc⟩ := hW.boundedBelow
-  have hz (d p : ℤ) (hp : p ∉ Finset.Icc b (d - c)) :
-      Subsingleton (V p ⊗[R] W (d - p)) := by
-    by_cases hpb : p < b
-    · let _ := hb p hpb
-      infer_instance
-    · let _ := hc (d - p) (by simp only [Finset.mem_Icc] at hp; omega)
-      infer_instance
+  obtain ⟨b, c, _, _, hz⟩ := exists_tensorProduct_bounds hV hW
   refine ⟨fun d ↦ ?_, fun _ ↦ inferInstance, b + c, fun d hd ↦ ?_⟩
   · exact DirectSum.finite_of_subsingleton_notMem _ (Finset.Icc b (d - c)) (hz d)
   · let _ : ∀ p : ℤ, Subsingleton (V p ⊗[R] W (d - p)) :=
@@ -151,10 +172,17 @@ theorem tensorProduct (hV : HasLaurentSeriesSupport R V)
 
 end HasLaurentSeriesSupport
 
+end CommRing
+
+section Ring
+
+variable [Ring R] [∀ d, AddCommGroup (V d)] [∀ d, Module R (V d)]
+
 variable [Nontrivial R]
 
 /-- The integer Laurent series whose coefficient in degree `d` is the rank of `V d`.
-Over a nonzero coefficient ring the finite free pieces give actual finite ranks. -/
+When the coefficient ring satisfies `StrongRankCondition`, these are the actual finite ranks
+of the free pieces. -/
 noncomputable def gradedDimensionSeries (h : HasLaurentSeriesSupport R V) : LaurentSeries ℤ :=
   HahnSeries.ofSuppBddBelow (fun d ↦ (Module.finrank R (V d) : ℤ))
     h.bddBelow_finrankSupport
@@ -183,7 +211,7 @@ theorem gradedDimensionSeries_reindex_sub (h : HasLaurentSeriesSupport R V) (s :
   simp [HahnSeries.coeff_single_mul]
 
 /-- Graded dimension is additive on degreewise products of bounded-below families. -/
-theorem gradedDimensionSeries_prod (hV : HasLaurentSeriesSupport R V)
+theorem gradedDimensionSeries_prod [StrongRankCondition R] (hV : HasLaurentSeriesSupport R V)
     (hW : HasLaurentSeriesSupport R W) :
     gradedDimensionSeries R (fun d ↦ V d × W d) (hV.prod hW) =
       gradedDimensionSeries R V hV + gradedDimensionSeries R W hW := by
@@ -196,7 +224,8 @@ theorem gradedDimensionSeries_prod (hV : HasLaurentSeriesSupport R V)
 
 /-- The series vanishes exactly when every homogeneous piece is zero. -/
 @[simp]
-theorem gradedDimensionSeries_eq_zero_iff (h : HasLaurentSeriesSupport R V) :
+theorem gradedDimensionSeries_eq_zero_iff [StrongRankCondition R]
+    (h : HasLaurentSeriesSupport R V) :
     gradedDimensionSeries R V h = 0 ↔ ∀ d, Subsingleton (V d) := by
   constructor
   · intro hz d
@@ -214,7 +243,7 @@ variable {U : ℤ → Type*} [∀ d, AddCommGroup (U d)] [∀ d, Module R (U d)]
 
 /-- Laurent-series graded dimension is additive on degreewise short exact sequences of
 bounded-below families with finite free pieces. -/
-theorem gradedDimensionSeries_shortExact (hU : HasLaurentSeriesSupport R U)
+theorem gradedDimensionSeries_shortExact [StrongRankCondition R] (hU : HasLaurentSeriesSupport R U)
     (hW : HasLaurentSeriesSupport R W)
     (f : ∀ d, U d →ₗ[R] V d) (g : ∀ d, V d →ₗ[R] W d)
     (hf : ∀ d, Function.Injective (f d)) (hfg : ∀ d, Function.Exact (f d) (g d))
@@ -223,6 +252,14 @@ theorem gradedDimensionSeries_shortExact (hU : HasLaurentSeriesSupport R U)
       gradedDimensionSeries R U hU + gradedDimensionSeries R W hW := by
   obtain ⟨e⟩ := HasLaurentSeriesSupport.exists_degreewise_equiv_prod hW f g hf hfg hg
   exact (gradedDimensionSeries_equiv _ e).trans (gradedDimensionSeries_prod hU hW)
+
+end Ring
+
+section CommRing
+
+variable {R V} [CommRing R] [Nontrivial R]
+variable [∀ d, AddCommGroup (V d)] [∀ d, Module R (V d)]
+variable {W : ℤ → Type w} [∀ d, AddCommGroup (W d)] [∀ d, Module R (W d)]
 
 /-- The graded dimension of the ordinary total-degree tensor product is the product of
 the graded dimensions. Its degree-`d` piece is `⨁ p, V p ⊗ W (d - p)`. -/
@@ -235,59 +272,45 @@ theorem gradedDimensionSeries_tensorProduct (hV : HasLaurentSeriesSupport R V)
   let _ : ∀ d, Module.Free R (V d) := hV.free
   let _ : ∀ d, Module.Finite R (W d) := hW.finite
   let _ : ∀ d, Module.Free R (W d) := hW.free
+  obtain ⟨b, c, hb, hc, hz⟩ := HasLaurentSeriesSupport.exists_tensorProduct_bounds hV hW
+  have hv : (b : WithTop ℤ) ≤ (gradedDimensionSeries R V hV).orderTop := by
+    rw [HahnSeries.le_orderTop_iff_forall]
+    intro p hp
+    let _ := hb p (WithTop.coe_lt_coe.mp hp)
+    simp [Module.finrank_zero_of_subsingleton]
+  have hw : (c : WithTop ℤ) ≤ (gradedDimensionSeries R W hW).orderTop := by
+    rw [HahnSeries.le_orderTop_iff_forall]
+    intro p hp
+    let _ := hc p (WithTop.coe_lt_coe.mp hp)
+    simp [Module.finrank_zero_of_subsingleton]
   ext d
-  let a := gradedDimensionSeries R V hV
-  let b := gradedDimensionSeries R W hW
-  let s := Finset.antidiagonal a.isPWO_support b.isPWO_support d
-  have hs (p : ℤ) (hp : p ∉ s.image Prod.fst) :
-      Subsingleton (V p ⊗[R] W (d - p)) := by
-    by_cases hv : Module.finrank R (V p) = 0
-    · let _ := (Module.finrank_eq_zero_iff_of_free R (V p)).mp hv
-      infer_instance
-    · have hw : Module.finrank R (W (d - p)) = 0 := by
-        by_contra hw
-        apply hp
-        exact Finset.mem_image.mpr ⟨(p, d - p), by
-          simp [s, a, b, HahnSeries.mem_support, hv, hw], rfl⟩
-      let _ := (Module.finrank_eq_zero_iff_of_free R (W (d - p))).mp hw
-      infer_instance
-  rw [coeff_gradedDimensionSeries, finrank_directSum_eq_sum _ (s.image Prod.fst) hs,
-    Nat.cast_sum, Finset.sum_image]
-  · rw [HahnSeries.coeff_mul]
-    apply Finset.sum_congr rfl
-    intro pq hpq
-    have hpq' := (Finset.mem_antidiagonal.mp hpq).2.2
-    simp only [Module.finrank_tensorProduct, Nat.cast_mul, coeff_gradedDimensionSeries]
-    have he : d - pq.1 = pq.2 := by omega
-    rw [he]
-  · intro pq hpq rs hrs he
-    have hpq' := (Finset.mem_antidiagonal.mp hpq).2.2
-    have hrs' := (Finset.mem_antidiagonal.mp hrs).2.2
-    exact Prod.ext he (by omega)
+  rw [coeff_gradedDimensionSeries, finrank_directSum_eq_sum _ (Finset.Icc b (d - c)) (hz d),
+    Nat.cast_sum, _root_.LaurentSeries.coeff_mul_eq_sum hv hw]
+  simp only [Module.finrank_tensorProduct, Nat.cast_mul, coeff_gradedDimensionSeries]
 
-section Field
+end CommRing
 
-variable {K : Type*} [Field K]
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K]
 variable {M : ℤ → Type*} [∀ d, AddCommGroup (M d)] [∀ d, Module K (M d)]
 
 /-- Finite Laurent support is a special case of Laurent-series support. -/
 theorem HasFiniteLaurentSupport.hasLaurentSeriesSupport (h : HasFiniteLaurentSupport K M) :
     HasLaurentSeriesSupport K M := by
   refine ⟨h.finiteDimensional, fun _ ↦ inferInstance, ?_⟩
-  obtain ⟨b, hb⟩ := h.finite_finrankSupport.bddBelow
-  refine ⟨b, fun d hd ↦ ?_⟩
-  let _ := h.finiteDimensional d
-  apply (Module.finrank_zero_iff (R := K)).mp
-  by_contra hne
-  exact (not_le.mpr hd) (hb hne)
+  obtain ⟨s, hs⟩ := h.exists_finset
+  obtain ⟨b, hb⟩ := s.finite_toSet.bddBelow
+  exact ⟨b, fun d hd ↦ hs d (fun hd' ↦ (not_le.mpr hd) (hb hd'))⟩
 
 /-- For finite degree support, the Laurent-series and Laurent-polynomial dimensions agree. -/
+@[simp]
 theorem toLaurentSeries_gradedDimension (h : HasFiniteLaurentSupport K M) :
     LaurentPolynomial.toLaurentSeries (gradedDimension K M h) =
       gradedDimensionSeries K M h.hasLaurentSeriesSupport := by
   ext d
   simp
 
-end Field
+end DivisionRing
 
 end TauCeti
