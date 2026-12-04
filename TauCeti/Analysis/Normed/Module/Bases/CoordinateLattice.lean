@@ -22,7 +22,8 @@ Over an ultrametric normed field, a subspace endomorphism preserving the existin
 
 ## Main results
 
-* `RingHom.exists_localAuerbachBasis`: a basis and dual coordinate functionals on a subspace.
+* `RingHom.exists_auerbachBasis_submodule_coord`: a basis and dual coordinate functionals on a
+  subspace.
 * `RingHom.norm_det_le_one_of_preserves_coordinateIntegralLattice`: determinant bound for a map
   that preserves the lattice on the subspace.
 * `RingHom.norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice`: determinant bound when
@@ -43,7 +44,7 @@ open TauCeti
 
 /-- A finite family of restricted coordinate functionals has an Auerbach basis whose vectors are
 coordinate-integral at `place`. -/
-theorem exists_localAuerbachBasis {ι : Type u} {𝕜 : Type*} {E : Type v} {K : Type w}
+theorem exists_auerbachBasis_submodule_coord {ι : Type u} {𝕜 : Type*} {E : Type v} {K : Type w}
     [Field 𝕜] [AddCommGroup E] [Module 𝕜 E] [FiniteDimensional 𝕜 E] [NormedField K]
     (place : 𝕜 →+* K) (b : Module.Basis ι 𝕜 E) (Z : Submodule 𝕜 E) :
     ∃ (a : Fin (Module.finrank 𝕜 Z) → ι)
@@ -78,7 +79,7 @@ theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {ι : Type u} {�
       ((T x : Z) : E) ∈ coordinateIntegralLattice place b) :
     ‖place (LinearMap.det T)‖ ≤ 1 := by
   classical
-  obtain ⟨a, z, hdual, hz⟩ := exists_localAuerbachBasis place b Z
+  obtain ⟨a, z, hdual, hz⟩ := exists_auerbachBasis_submodule_coord place b Z
   have hTz (k) : ((T (z k) : Z) : E) ∈ coordinateIntegralLattice place b :=
     hT (z k) (mem_coordinateIntegralLattice.mpr (hz k))
   have hcoordmap (i) : z.coord i = (b.coord (a i)).comp Z.subtype := by
