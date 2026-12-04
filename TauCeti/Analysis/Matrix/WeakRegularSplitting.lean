@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Matrix.SpectralPower
-import TauCeti.Analysis.Matrix.StationaryIteration
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
 
 /-!
 # Weak regular splittings
@@ -22,12 +20,12 @@ For a weak regular splitting the stationary iteration `x ↦ G *ᵥ x + M⁻¹ *
 the spectral radius of `G` over `ℂ` is less than one, if and only if `A` is invertible with
 entrywise nonnegative inverse.
 
-The proof uses `A = M * (1 - G)`. If the spectral radius of `G` is less than one, the powers of
-`G` tend to zero, `1 - G` is invertible, and `(1 - G)⁻¹` is the limit of the nonnegative
-stationary iterates, so `A⁻¹ = (1 - G)⁻¹ * M⁻¹` is nonnegative. Conversely, let `y` be a
-nonnegative Perron eigenvector of `Gᵀ`, with eigenvalue the spectral radius `r` of `G`, and let
-`w = A⁻¹ *ᵥ 1 ≥ 0`. Then `(1 - G) *ᵥ w = M⁻¹ *ᵥ 1`, and pairing with `y` gives
-`(1 - r) (y ⬝ᵥ w) = y ⬝ᵥ (M⁻¹ *ᵥ 1) > 0`, so `r < 1`.
+The proof uses `A = M * (1 - G)`. If the spectral radius of `G` is less than one, the Neumann
+series criterion `Matrix.spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg` shows
+that `1 - G` is invertible with nonnegative inverse, so `A⁻¹ = (1 - G)⁻¹ * M⁻¹` is nonnegative.
+Conversely, let `y` be a nonnegative Perron eigenvector of `Gᵀ`, with eigenvalue the spectral
+radius `r` of `G`, and let `w = A⁻¹ *ᵥ 1 ≥ 0`. Then `(1 - G) *ᵥ w = M⁻¹ *ᵥ 1`, and pairing
+with `y` gives `(1 - r) (y ⬝ᵥ w) = y ⬝ᵥ (M⁻¹ *ᵥ 1) > 0`, so `r < 1`.
 
 The hypothesis that `M⁻¹ * N` is nonnegative cannot be dropped: for `M = 1` and `N = -2` of order
 one, `A⁻¹ = 1/3` is nonnegative while the spectral radius of `M⁻¹ * N` is `2`.
@@ -48,7 +46,7 @@ one, `A⁻¹ = 1/3` is nonnegative while the spectral radius of `M⁻¹ * N` is 
 The statement and the factorization `A = M * (1 - G)` are adapted from the Lean project
 `lean-NASC` (https://github.com/bjbraams/lean-NASC), file `NASC/IterativeMethods/Stationary.lean`
 (`inverse_nonneg_iff_spectralRadius_lt_one`), there on `Fin n` with determinant hypotheses; the
-proofs here go through the stationary iteration API and the Perron eigenvector of `Gᵀ`.
+proofs here go through the Neumann series criterion and the Perron eigenvector of `Gᵀ`.
 -/
 
 public section
@@ -72,11 +70,10 @@ theorem spectralRadius_inv_mul_lt_one_iff_of_weakRegular {A M N : Matrix ι ι �
   have hA : A = M * (1 - G) := by rw [← hfac, mul_nonsing_inv_cancel_left _ _ hMd]
   constructor
   · intro hρ
-    have hnil := (isTopologicallyNilpotent_iff_spectralRadius_map_lt_one G).2 hρ
-    refine ⟨hA ▸ hM.mul hnil.isUnit_one_sub_of_isOpenUnits, fun i j ↦ ?_⟩
+    obtain ⟨hu, hinv⟩ := (spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg hG).1 hρ
+    refine ⟨hA ▸ hM.mul hu, fun i j ↦ ?_⟩
     rw [hA, mul_inv_rev, Matrix.mul_apply]
-    exact Finset.sum_nonneg fun k _ ↦
-      mul_nonneg (inv_one_sub_nonneg_of_isTopologicallyNilpotent hG hnil i k) (hMinv k j)
+    exact Finset.sum_nonneg fun k _ ↦ mul_nonneg (hinv i k) (hMinv k j)
   · rintro ⟨hAu, hAinv⟩
     rcases isEmpty_or_nonempty ι with hι | hι
     · rw [Subsingleton.elim (G.map ((↑) : ℝ → ℂ)) 0, spectralRadius_zero]

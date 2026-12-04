@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
 # Stationary iterations
@@ -40,9 +39,6 @@ need not have norm less than one in a given operator norm: `!![1/2, 1; 0, 1/2]` 
 * `Matrix.tendsto_stationaryIterate`: if `G` is topologically nilpotent, that is `G ^ k → 0`,
   the iterates tend to `(1 - G)⁻¹ *ᵥ c` from
   every starting vector.
-* `Matrix.inv_one_sub_nonneg_of_isTopologicallyNilpotent`: over an ordered topological ring,
-  if `G` is entrywise nonnegative and topologically nilpotent, then `(1 - G)⁻¹` is entrywise
-  nonnegative.
 * `Matrix.forall_exists_tendsto_stationaryIterate_iff`: the iterates converge for every `c` and
   every `x₀` if and only if `G ^ k → 0`.
 
@@ -202,28 +198,5 @@ theorem forall_exists_tendsto_stationaryIterate_iff :
     fun hG c x₀ ↦ ⟨_, tendsto_stationaryIterate G c x₀ hG⟩⟩
 
 end CommRing
-
-section OrderedCommRing
-
-variable [CommRing R] [PartialOrder R] [IsOrderedRing R] [TopologicalSpace R]
-  [IsTopologicalRing R] [IsOpenUnits R] [ClosedIciTopology R] [DecidableEq ι]
-
-/-- If `G` is entrywise nonnegative and its powers tend to zero, then `(1 - G)⁻¹` is entrywise
-nonnegative, as the limit of nonnegative stationary iterates. -/
-theorem inv_one_sub_nonneg_of_isTopologicallyNilpotent {G : Matrix ι ι R}
-    (hG : ∀ i j, 0 ≤ G i j) (hnil : IsTopologicallyNilpotent G) (i j : ι) :
-    0 ≤ (1 - G)⁻¹ i j := by
-  have hc : (0 : ι → R) ≤ Pi.single j 1 := Pi.single_nonneg.2 zero_le_one
-  have hit (k : ℕ) : 0 ≤ stationaryIterate G (Pi.single j 1) 0 k := by
-    induction k with
-    | zero => exact le_of_eq (stationaryIterate_zero G _ 0).symm
-    | succ k ih =>
-        rw [stationaryIterate_succ]
-        exact add_nonneg (mulVec_nonneg hG ih) hc
-  have h := tendsto_stationaryIterate G (Pi.single j 1) 0 hnil
-  rw [mulVec_single_one] at h
-  exact ge_of_tendsto' (((continuous_apply i).tendsto _).comp h) fun k ↦ hit k i
-
-end OrderedCommRing
 
 end Matrix
