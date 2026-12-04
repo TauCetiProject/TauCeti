@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.Morse.MetricGradient
 public import TauCeti.Analysis.Fredholm.LevelSet.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
-import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Energy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -280,6 +279,7 @@ theorem exists_ne_zero_trajectoryOperator_fderiv_metricGradient_eq_zero
   have hcont : Continuous fun s ↦ metricGradient G f (γ s) :=
     (hf.contDiff_one_metricGradient hG hGinv).continuous.comp hγ.continuous
   obtain ⟨t, ht⟩ := hγ.exists_ne_zero hbot htop hpq
+  replace ht := neg_ne_zero.1 ht
   refine ⟨u, fun hu0 ↦ ht ?_, hu, hux⟩
   -- The continuous representative `s ↦ V(γ s)` of `u = 0` vanishes everywhere.
   rw [hu0, prev_zero] at hux
