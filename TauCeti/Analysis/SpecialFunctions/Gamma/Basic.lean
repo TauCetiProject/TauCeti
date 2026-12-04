@@ -317,6 +317,13 @@ theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
   push_cast at h
   exact h
 
+open scoped Real in
+/-- The negative half-integer value `Γ(−1 / 2) = −2 √π`, with the real square root. -/
+theorem Gamma_neg_one_half : Gamma (-1 / 2) = -2 * √π := by
+  have h := Gamma_add_one (-1 / 2 : ℂ) (by norm_num)
+  rw [show (-1 / 2 : ℂ) + 1 = 1 / 2 by norm_num, Gamma_one_half_eq_sqrt] at h
+  linear_combination 2 * h
+
 open scoped Nat Real in
 /-- The complex half-integer value `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex
 form of `Real.Gamma_nat_add_one_add_half`. -/
