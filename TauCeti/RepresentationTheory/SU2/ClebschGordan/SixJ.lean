@@ -190,6 +190,16 @@ private theorem racahSummand_reverse (α₁ α₂ α₃ α₄ β₁ β₂ β₃ 
   push_cast
   ring
 
+/-- Two sums of `racahSummand` over ranges agree when their lengths and their seven bounds agree;
+used to identify bounds that are equal only up to reordering the entries of their sums. -/
+private theorem sum_racahSummand_congr {n n' α₁ α₂ α₃ α₄ β₁ β₂ β₃ α₁' α₂' α₃' α₄' β₁' β₂' β₃' : ℕ}
+    (hn : n = n') (h₁ : α₁ = α₁') (h₂ : α₂ = α₂') (h₃ : α₃ = α₃') (h₄ : α₄ = α₄')
+    (h₅ : β₁ = β₁') (h₆ : β₂ = β₂') (h₇ : β₃ = β₃') :
+    ∑ z ∈ range n, racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z =
+      ∑ z ∈ range n', racahSummand α₁' α₂' α₃' α₄' β₁' β₂' β₃' z := by
+  subst_vars
+  rfl
+
 /-- Racah's summand for the 6-j symbol, with the bound `z ≤ (a + b + d + e) / 2` of the range of
 its sum imposed, is a `racahSummand`. -/
 private theorem ite_le_sixJTerm (a b c d e f z : ℕ) :
@@ -218,36 +228,56 @@ private theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₂ j₁ j₃; l₂ l₁ l₃}`. -/
 theorem sixJ_swap_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b a c e d f := by
   rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
-  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr ?_ ?_ rfl
   · rw [isTriad_comm b a, isTriad_comm b d, isTriad_comm e a, isTriad_comm e d]
     tauto
   · rw [triangleCoefficient_comm b a, triangleCoefficient_comm b d, triangleCoefficient_comm e a,
       triangleCoefficient_comm e d]
+    -- Permute the bounds of the right-hand sum into the order of the left-hand one; they then
+    -- agree up to reordering the entries of each bound.
     conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_swap ..]
+    rw [sum_racahSummand_congr (n' := a + b + c + d + e + f + 1) (by omega)
+      (show (b + a + c) / 2 = (a + b + c) / 2 by omega)
+      (show (e + a + f) / 2 = (a + e + f) / 2 by omega)
+      (show (b + d + f) / 2 = (d + b + f) / 2 by omega)
+      (show (e + d + c) / 2 = (d + e + c) / 2 by omega)
+      (show (b + a + e + d) / 2 = (a + b + d + e) / 2 by omega)
+      (show (c + b + f + e) / 2 = (b + c + e + f) / 2 by omega)
+      (show (a + c + d + f) / 2 = (c + a + f + d) / 2 by omega)]
     ring
 
 /-- **Cyclic permutation of the columns** [Edmonds, (6.2.4)]:
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {j₂ j₃ j₁; l₂ l₃ l₁}`. -/
 theorem sixJ_cycle_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b c a e f d := by
   rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
-  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr ?_ ?_ rfl
   · rw [← isTriad_rotate a b c, ← isTriad_rotate d b f, ← isTriad_rotate d e c,
       ← isTriad_rotate a e f]
     tauto
   · rw [← triangleCoefficient_rotate a b c, ← triangleCoefficient_rotate d b f,
       ← triangleCoefficient_rotate d e c, ← triangleCoefficient_rotate a e f]
+    -- Permute the bounds of the right-hand sum into the order of the left-hand one; they then
+    -- agree up to reordering the entries of each bound.
     conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_cycle ..]
+    rw [sum_racahSummand_congr (n' := a + b + c + d + e + f + 1) (by omega)
+      (show (b + c + a) / 2 = (a + b + c) / 2 by omega)
+      (show (e + f + a) / 2 = (a + e + f) / 2 by omega)
+      (show (b + f + d) / 2 = (d + b + f) / 2 by omega)
+      (show (e + c + d) / 2 = (d + e + c) / 2 by omega) rfl rfl rfl]
     ring
 
 /-- **Interchange of upper and lower entries in two columns** [Edmonds, (6.2.5)]; DLMF 34.5.8:
 `{j₁ j₂ j₃; l₁ l₂ l₃} = {l₁ l₂ j₃; j₁ j₂ l₃}`. -/
 theorem sixJ_swap_rows (a b c d e f : ℕ) : sixJ a b c d e f = sixJ d e c a b f := by
   rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
-  simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr (by tauto) ?_ rfl
+  -- Reverse the lower bounds of the right-hand sum into the order of the left-hand one; the
+  -- upper bounds then agree up to reordering their entries.
   conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_reverse ..]
+  rw [sum_racahSummand_congr (n' := a + b + c + d + e + f + 1) (by omega) rfl rfl rfl rfl
+    (show (d + e + a + b) / 2 = (a + b + d + e) / 2 by omega)
+    (show (e + c + b + f) / 2 = (b + c + e + f) / 2 by omega)
+    (show (c + d + f + a) / 2 = (c + a + f + d) / 2 by omega)]
   ring
 
 /-! ### A vanishing entry -/
