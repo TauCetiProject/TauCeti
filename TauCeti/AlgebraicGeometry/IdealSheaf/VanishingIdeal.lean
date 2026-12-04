@@ -46,6 +46,8 @@ discrete valuation ring.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
+* `Scheme.ker_fromSpecResidueField_eq_vanishingIdeal`: the kernel of the residue-field point at
+  `x` is the vanishing ideal of `closure {x}`.
 * `Scheme.IdealSheafData.existsUnique_comp_subschemeι_vanishingIdeal_iff`: universal property of
   the reduced induced closed subscheme on `Z` for morphisms from reduced schemes.
 * `Scheme.Hom.isIso_lift_subschemeι_vanishingIdeal`: a reduced closed subscheme
@@ -153,6 +155,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_eq_vanishingIdeal_closure_range 
     _ = (vanishingIdeal ⊤).map f := by rw [vanishingIdeal_top, Y.nilradical_eq_bot]
     _ = vanishingIdeal (.closure (f '' (⊤ : Closeds Y))) := map_vanishingIdeal f ⊤
     _ = vanishingIdeal (.closure (Set.range f)) := by rw [Closeds.coe_top, Set.image_univ]
+
+/-- The kernel of the residue-field point `Spec κ(x) ⟶ X` is the vanishing ideal of the closure
+of `x`, so it cuts out the reduced induced closed subscheme on `closure {x}`. -/
+theorem _root_.AlgebraicGeometry.Scheme.ker_fromSpecResidueField_eq_vanishingIdeal (x : X) :
+    (X.fromSpecResidueField x).ker = vanishingIdeal ⟨closure {x}, isClosed_closure⟩ := by
+  rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, Scheme.range_fromSpecResidueField]
+  exact congrArg vanishingIdeal (Closeds.ext (Closeds.coe_closure {x}))
 
 /-- A morphism `f : Y ⟶ X` from a reduced scheme factors uniquely through the reduced induced
 closed subscheme `(vanishingIdeal Z).subschemeι` on a closed subset `Z` if and only if its

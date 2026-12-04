@@ -47,6 +47,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
+* `Scheme.finrank_residueField_eq_residueDegree`: over a field, the degree of a residue field is
+  the residue degree of the structure morphism.
 * `Scheme.Hom.residueFieldAlgEquivOfIsOpenImmersion`: an affine open immersion over `Spec k`
   identifies the residue fields of `X` with those of the chart as `k`-algebras.
 * `Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion`: the function field of an integral scheme
@@ -297,6 +299,14 @@ theorem specMap_comp_fromSpecStalk_genericPoint_comp_over
   (specMap_comp_fromSpecStalk_genericPoint_comp_over_iff k f).mpr hf
 
 end CommRing
+
+/-- Over a field `k`, the degree of the residue field `κ(x)` over `k`, for the base-ring algebra
+structure, is the residue degree of the structure morphism at `x`. -/
+lemma finrank_residueField_eq_residueDegree (k : Type u) [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] (x : X) :
+    Module.finrank k (X.residueField x) = (X ↘ Spec (.of k)).residueDegree x := by
+  rw [residueFieldBaseAlgebra_eq_compHom]
+  exact ((X ↘ Spec (.of k)).residueDegree_eq_finrank x).symm
 
 end AlgebraicGeometry.Scheme
 
