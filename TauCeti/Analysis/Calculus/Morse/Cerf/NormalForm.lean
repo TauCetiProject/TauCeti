@@ -568,10 +568,7 @@ jointly of class `C^{k + 1}` near `(t, 0)`, with `φ t 0 = x` and `∂_y φ (t, 
 
 for `(s, y)` near `(t, 0)`. The derivative `σ'(t)` is nonzero, of the sign opposite to
 `(g t)'''(x) · ∂ₛ (g s)'(x)`; as the model has the two critical points `±√σ` for `σ > 0` and none
-for `σ < 0`, the event is a birth when this product is negative and a death when it is positive.
-This reduces to
-`TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add` by the reflections `y ↦ 2 x - y` and
-`s ↦ 2 t - s`. -/
+for `σ < 0`, the event is a birth when this product is negative and a death when it is positive. -/
 theorem exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero {k : ℕ} {t x : ℝ}
     (hg : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (t, x)) (h1 : deriv (g t) x = 0)
     (h2 : deriv (deriv (g t)) x = 0)
@@ -581,6 +578,8 @@ theorem exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero {k : �
       deriv σ t * (deriv (deriv (deriv (g t))) x * deriv (fun s ↦ deriv (g s) x) t) < 0 ∧
       ContDiffAt ℝ (k + 1 : ℕ) (uncurry φ) (t, 0) ∧ φ t 0 = x ∧ deriv (φ t) 0 ≠ 0 ∧
       ∀ᶠ p in 𝓝 (t, 0), g p.1 (φ p.1 p.2) = birthDeathPotential (σ p.1) p.2 + c p.1 := by
+  -- Reduce to `TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add` by the reflections
+  -- `y ↦ 2 x - y` and `s ↦ 2 t - s`.
   rcases (left_ne_zero_of_mul h3).lt_or_gt with h3' | h3'
   swap
   · obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=

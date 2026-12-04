@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Cerf.NormalForm
 public import TauCeti.Analysis.Calculus.Morse.Cerf.Splitting
-import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -31,11 +28,11 @@ one variable plus a nondegenerate quadratic form in the others:
 
 where `λ` is the Morse index of `f t` at `x` (`TauCeti.exists_birthDeathPotential_chart`). The
 sign of `σ'(t)` is opposite to that of the product above. Since the model has the two critical
-points `(±√σ, 0)`, of indices `λ + 1` and `λ`, for `σ > 0` and none for `σ < 0`, a pair of critical
-points is born as `s` increases through `t` when the product is negative and dies when it is
-positive, as `TauCeti.Analysis.Calculus.Morse.Cerf.Fold` shows by counting critical points. The
-transverse coordinates are not halved: `zᵢ = xᵢ / √2` for the coordinates `xᵢ` of the form
-`x₁³ / 3 - σ x₁ ∓ Σ xⱼ² / 2`.
+points `(-√σ, 0)` and `(√σ, 0)`, of indices `λ + 1` and `λ`, for `σ > 0` and none for `σ < 0`, a
+pair of critical points is born as `s` increases through `t` when the product is negative and dies
+when it is positive, as `TauCeti.Analysis.Calculus.Morse.Cerf.Fold` shows by counting critical
+points. The transverse coordinates are not halved: `zᵢ = xᵢ / √2` for the coordinates `xᵢ` of the
+form `x₁³ / 3 - σ x₁ ∓ Σ xⱼ² / 2`.
 
 The chart is assembled from two results. The splitting lemma
 `TauCeti.exists_normalized_splitting_chart_of_ker_eq_span_singleton` writes the points near `x` as
@@ -44,7 +41,8 @@ which `f s (x + a v + w) = g s a ± Σ zᵢ²` for the reduced family `g` of one
 the data of the birth–death point. Cerf's normal form of `g`
 (`TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero`) gives
 `g s (φ s y) = y³ / 3 - σ(s) y + c(s)`, and the chart replaces `a` by the inverse `y` of the change
-of variable `(s, y) ↦ (s, φ s y)`, a local diffeomorphism by the inverse function theorem.
+of variable `(s, y) ↦ (s, φ s y)`, a local diffeomorphism by the inverse function theorem
+(`ContDiffOn.exists_openPartialHomeomorph_prodMk`).
 
 ## Main results
 
@@ -88,38 +86,6 @@ private theorem exists_homeomorph_kerCoord [FiniteDimensional ℝ E] (x v : E) {
     exact (contDiff_fst.prodMk h.snd).prodMk h.fst
   · exact contDiff_fst.fst.prodMk (contDiff_const.add
       (e.contDiff.comp (contDiff_snd.prodMk contDiff_fst.snd)))
-
-/-- **A fibre-preserving change of variable.** If `uncurry φ` is `C^n`, `1 ≤ n`, on an open set
-`S ∋ (t, 0)` and `∂_y φ (t, 0) ≠ 0`, then `(s, y) ↦ (s, φ s y)` restricts to an open partial
-homeomorphism with source in `S`, `C^n` with `C^n` inverse. -/
-private theorem exists_openPartialHomeomorph_prodMk {n : WithTop ℕ∞} {φ : ℝ → ℝ → ℝ} {t : ℝ}
-    {S : Set (ℝ × ℝ)} (hS : IsOpen S) (htS : (t, 0) ∈ S) (hφ : ContDiffOn ℝ n (uncurry φ) S)
-    (hn : 1 ≤ n) (hφd : deriv (φ t) 0 ≠ 0) :
-    ∃ Θ : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ), (∀ q, Θ q = (q.1, φ q.1 q.2)) ∧
-      (t, 0) ∈ Θ.source ∧ Θ.source ⊆ S ∧ ContDiffOn ℝ n Θ Θ.source ∧
-      ContDiffOn ℝ n Θ.symm Θ.target := by
-  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
-  have hΦ : ContDiffOn ℝ n (fun q : ℝ × ℝ ↦ (q.1, φ q.1 q.2)) S := contDiffOn_fst.prodMk hφ
-  have hd : DifferentiableAt ℝ (uncurry φ) (t, 0) :=
-    (hφ.contDiffAt (hS.mem_nhds htS)).differentiableAt hn0
-  have hD : HasFDerivAt (fun q : ℝ × ℝ ↦ (q.1, φ q.1 q.2))
-      ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod (fderiv ℝ (uncurry φ) (t, 0))) (t, 0) :=
-    (hasFDerivAt_fst).prodMk hd.hasFDerivAt
-  -- The derivative is triangular, with diagonal `1` and `∂_y φ (t, 0) ≠ 0`.
-  have hinv : (fderiv ℝ (fun q : ℝ × ℝ ↦ (q.1, φ q.1 q.2)) (t, 0)).IsInvertible := by
-    rw [hD.fderiv, ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl]
-    intro w w' hw
-    have h1 := congrArg Prod.fst hw
-    have h2 := congrArg Prod.snd hw
-    simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_fst'] at h1 h2
-    rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hd,
-      fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hd, h1, add_left_cancel_iff,
-      fderiv_eq_smul_deriv, fderiv_eq_smul_deriv] at h2
-    exact Prod.ext h1 (mul_right_cancel₀ hφd (by simpa using h2))
-  obtain ⟨e, he⟩ := hinv
-  obtain ⟨Θ, hΘ, htΘ, hΘS, hΘinv⟩ :=
-    TauCeti.ContDiffOn.exists_openPartialHomeomorph hΦ hS htS hn he
-  exact ⟨Θ, fun q ↦ by rw [hΘ], htΘ, hΘS, hΘ ▸ hΦ.mono hΘS, hΘinv⟩
 
 /-- **The splitting chart on `ℝ × E`.** A chart `ψ` of `(ℝ × ℝ) × ker ℓ` preserving `(s, a)`, in
 which `f s (x + a v + w) = g s a + Q (ψ ((s, a), w)).2`, read through the affine coordinates of
@@ -169,15 +135,24 @@ private theorem exists_chart_of_splitting_chart {G G' : Type*} [NormedAddCommGro
       ContDiffOn ℝ n Ψ Ψ.source ∧ ContDiffOn ℝ n Ψ.symm Ψ.target ∧
       ∀ p ∈ Ψ.source, f p.1 p.2 =
         birthDeathPotential (σ p.1) (Ψ p).2.1 + c p.1 + Q (L.symm (Ψ p).2.2) := by
-  obtain ⟨Θ, hΘ, htΘ, hΘS, hΘc, hΘinv⟩ := exists_openPartialHomeomorph_prodMk hS htS hφ hn hφd
+  obtain ⟨e, he⟩ : (fderiv ℝ (φ t) 0).IsInvertible := by
+    rwa [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+  obtain ⟨Θ, hΘ, htΘ, hΘS, hΘc, hΘinv⟩ := hφ.exists_openPartialHomeomorph_prodMk hS htS hn he
   set Ψ := (ψ.trans (Θ.symm.prod L.toHomeomorph.toOpenPartialHomeomorph)).transHomeomorph
     (Homeomorph.prodAssoc ℝ ℝ G')
-  have hΨ (p : ℝ × E) : Ψ p = ((Θ.symm (ψ p).1).1, (Θ.symm (ψ p).1).2, L (ψ p).2) := rfl
+  -- `Homeomorph.prodAssoc` is unfolded through its underlying `Equiv.prodAssoc`.
+  have hA (z : (ℝ × ℝ) × G') : Homeomorph.prodAssoc ℝ ℝ G' z = (z.1.1, z.1.2, z.2) := by
+    rw [← Homeomorph.coe_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_apply]
+  have hAsymm (y : ℝ × ℝ × G') : (Homeomorph.prodAssoc ℝ ℝ G').symm y = ((y.1, y.2.1), y.2.2) := by
+    rw [← Homeomorph.coe_symm_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_symm_apply]
+  have hΨ (p : ℝ × E) : Ψ p = ((Θ.symm (ψ p).1).1, (Θ.symm (ψ p).1).2, L (ψ p).2) := by
+    simp [Ψ, hA]
+  have hΨsymm (y : ℝ × ℝ × G') : Ψ.symm y = ψ.symm (Θ (y.1, y.2.1), L.symm y.2.2) := by
+    simp [Ψ, hAsymm]
   have hsrc (p : ℝ × E) : p ∈ Ψ.source ↔ p ∈ ψ.source ∧ (ψ p).1 ∈ Θ.target := by simp [Ψ]
   have htgt (y : ℝ × ℝ × G') : y ∈ Ψ.target ↔
       (y.1, y.2.1) ∈ Θ.source ∧ (Θ (y.1, y.2.1), L.symm y.2.2) ∈ ψ.target := by
-    simp [Ψ]
-    rfl
+    simp [Ψ, hAsymm]
   have hΘt : Θ (t, 0) = (t, 0) := by rw [hΘ, hφ0]
   -- At a point `p` of the source, `q = Θ⁻¹ (ψ p).1` has `q.1 = p.1` and `φ q.1 q.2 = a p`.
   have hpt (p : ℝ × E) (hp : p ∈ Ψ.source) : (Θ.symm (ψ p).1).1 = p.1 ∧
@@ -198,31 +173,9 @@ private theorem exists_chart_of_splitting_chart {G G' : Type*} [NormedAddCommGro
   · exact (h1.fst.prodMk (h1.snd.prodMk (L.contDiff.comp_contDiffOn
       ((hψ.mono fun p hp ↦ ((hsrc p).1 hp).1).snd)))).congr fun p _ ↦ hΨ p
   · exact (hψinv.comp (h2.prodMk (L.symm.contDiff.comp contDiff_snd.snd).contDiffOn)
-      fun y hy ↦ ((htgt y).1 hy).2).congr fun y _ ↦ rfl
+      fun y hy ↦ ((htgt y).1 hy).2).congr fun y _ ↦ hΨsymm y
   · obtain ⟨hq1, hqS, hqφ⟩ := hpt p hp
     rw [hψf p ((hsrc p).1 hp).1, hΨ, L.symm_apply_apply, ← hqφ, ← hq1, hφeq _ hqS]
-
-/-- The data of a birth–death point of `f` at `(t, x)`, read on the reduced family `g` of the
-splitting chart along a kernel vector `v`: the one-variable derivatives of `g` at `(t, 0)` are
-those of `f` at `(t, x)` in the direction `v`. -/
-private theorem deriv_reduced_eq {f : ℝ → E → ℝ} {g : ℝ → ℝ → ℝ} {t : ℝ} {x v : E}
-    (hg : ContDiffAt ℝ 3 (uncurry g) (t, 0)) (hd1 : fderiv ℝ (g t) 0 = 0)
-    (hd2 : fderiv ℝ (fderiv ℝ (g t)) 0 1 = 0)
-    (hd3 : fderiv ℝ (fderiv ℝ (fderiv ℝ (g t))) 0 1 1 1 =
-      fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v)
-    (hdt : deriv (fun s ↦ fderiv ℝ (g s) 0) t 1 = deriv (fun s ↦ fderiv ℝ (f s) x) t v) :
-    deriv (g t) 0 = 0 ∧ deriv (deriv (g t)) 0 = 0 ∧
-      deriv (deriv (deriv (g t))) 0 = fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v ∧
-      deriv (fun s ↦ deriv (g s) 0) t = deriv (fun s ↦ fderiv ℝ (f s) x) t v := by
-  refine ⟨by rw [← fderiv_apply_one_eq_deriv, hd1]; rfl,
-    by rw [← fderiv_fderiv_apply_one_one, hd2]; rfl,
-    by rw [← fderiv_fderiv_fderiv_apply_one_one_one, hd3], ?_⟩
-  have hs : DifferentiableAt ℝ (fun s ↦ fderiv ℝ (g s) 0) t :=
-    ((hg.fderiv_slice (m := 1) (by norm_num)).comp t
-      (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt (by norm_num)
-  have key := deriv_clm_apply hs (differentiableAt_const (1 : ℝ))
-  simp only [deriv_const, map_zero, add_zero, fderiv_apply_one_eq_deriv] at key
-  rw [key, hdt]
 
 variable [FiniteDimensional ℝ E]
 
@@ -241,7 +194,8 @@ with `z` in `ℝ^{dim E - 1}`,
 
 where `λ` is the Morse index of `f t` at `x`. The derivative `σ'(t)` is nonzero, of the sign
 opposite to that of the product above. In the model, `f s` has the two critical points
-`(y, z) = (±√σ(s), 0)`, of indices `λ + 1` and `λ`, when `σ(s) > 0` and none when `σ(s) < 0`. -/
+`(y, z) = (-√σ(s), 0)` and `(√σ(s), 0)`, of indices `λ + 1` and `λ`, when `σ(s) > 0` and none
+when `σ(s) < 0`. -/
 theorem exists_birthDeathPotential_chart {f : ℝ → E → ℝ} {t : ℝ} {x v : E} {k : ℕ}
     (hf : ContDiffAt ℝ (2 * k + 15 : ℕ) (uncurry f) (t, x)) (hc : fderiv ℝ (f t) x = 0)
     (hker : (fderiv ℝ (fderiv ℝ (f t)) x).ker = ℝ ∙ v)
@@ -264,11 +218,10 @@ theorem exists_birthDeathPotential_chart {f : ℝ → E → ℝ} {t : ℝ} {x v 
   -- The splitting chart and the reduced family `g`.
   obtain ⟨W, hW, hfW⟩ := hf.contDiffOn le_rfl
     fun h ↦ (ENat.natCast_ne_top _ (WithTop.coe_injective h)).elim
-  obtain ⟨g, ψ, h0, hψ0, hψ1, -, hψ, hψinv, hψf, hg, hd1, hd2, hd3, hdt⟩ :=
+  obtain ⟨g, ψ, h0, hψ0, hψ1, -, hψ, hψinv, hψf, hg, h1, h2, h3, hμ⟩ :=
     exists_normalized_splitting_chart_of_ker_eq_span_singleton (n := (2 * k + 12 : ℕ)) hW
       (by exact_mod_cast hfW) hc hker hℓ (by simp)
   have hg' : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (t, 0) := by exact_mod_cast hg
-  obtain ⟨h1, h2, h3, hμ⟩ := deriv_reduced_eq (hg'.of_le (by norm_cast; omega)) hd1 hd2 hd3 hdt
   -- The one-variable normal form of `g`.
   obtain ⟨σ, c, φ, hσ, hc', hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
     exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero hg' h1 h2
