@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
-public import TauCeti.RingTheory.MvPolynomial.Demazure
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
