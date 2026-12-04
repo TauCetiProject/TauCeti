@@ -126,6 +126,20 @@ theorem isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk :
     exact ((isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk n
       fun i ↦ t i.castSucc).hookDecomposition _).comap_orderIso (snocIso t) grade_snocIso
 
+/-- Splitting off the last coordinate, the size of its hook is the size of the original
+part plus the last chain's rank, less twice the hook index. -/
+theorem card_part_deBruijnTengbergenKruyswijk_succ {n : ℕ} {t : Fin (n + 1) → ℕ}
+    (x : (i : Fin (n + 1)) → Fin (t i + 1)) :
+    #((deBruijnTengbergenKruyswijk (n + 1) t).part x) +
+        2 * (deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc).hookIndex
+          (Fin.init x, x (Fin.last n)) =
+      #((deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc).part (Fin.init x)) +
+        t (Fin.last n) := by
+  rw [deBruijnTengbergenKruyswijk, Finpartition.part_comap_copy_equiv, card_map]
+  simp only [OrderIso.coe_toEquiv, snocIso_apply]
+  exact (isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc)
+    |>.card_part_hookDecomposition (x (Fin.last n))
+
 /-- A product of chains `(i : ι) → Fin (t i + 1)` over a finite index type has a symmetric chain
 decomposition of total rank `∑ i, t i`: the de Bruijn–Tengbergen–Kruyswijk decomposition,
 transported along an enumeration of `ι`. -/
