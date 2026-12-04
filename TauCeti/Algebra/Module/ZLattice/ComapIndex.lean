@@ -141,24 +141,11 @@ theorem finite_quotient_comap_of_injective (K : Type*) [NormedField K] {E : Type
   have hfin_range : Finite (L ⧸ LinearMap.range g) := by
     obtain ⟨p, hp⟩ := CharP.exists K
     rcases CharP.char_is_prime_or_zero K p with hp_prime | rfl
-    · obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℤ) (M := L)
-      have hsurj : Function.Surjective (fun c : s → Fin p ↦ ∑ x : s, (c x : ℕ) • x.val) := by
-        intro l
-        obtain ⟨c, -, rfl⟩ := Submodule.mem_span_finset.mp (hs.symm ▸ Submodule.mem_top : l ∈ _)
-        refine ⟨fun x ↦ ⟨(c x.val % (p : ℤ)).toNat, ?_⟩, ?_⟩
-        · have h1 := Int.emod_lt_of_pos (c x.val) (Int.natCast_pos.mpr hp_prime.pos)
-          have h2 := Int.emod_nonneg (c x.val) (Int.natCast_ne_zero.mpr hp_prime.ne_zero)
-          omega
-        · rw [← Finset.sum_attach s]
-          refine Finset.sum_congr rfl fun x _ ↦ ?_
-          have hpx : (p : ℤ) • x.val = 0 := Subtype.ext <| by
-            rw [AddSubgroupClass.coe_zsmul, ZeroMemClass.coe_zero, ← Int.cast_smul_eq_zsmul K,
-              Int.cast_natCast, CharP.cast_eq_zero, zero_smul]
-          have hnn := Int.emod_nonneg (c x.val) (Int.natCast_ne_zero.mpr hp_prime.ne_zero)
-          conv_rhs => rw [← Int.mul_ediv_add_emod (c x.val) (p : ℤ), add_smul, mul_comm, mul_smul,
-            hpx, smul_zero, zero_add]
-          rw [← natCast_zsmul, Int.toNat_of_nonneg hnn]
-      have : Finite L := Finite.of_surjective _ hsurj
+    · have hpx (x : L) : (p : ℤ) • x = 0 := Subtype.ext <| by
+        rw [AddSubgroupClass.coe_zsmul, ZeroMemClass.coe_zero, ← Int.cast_smul_eq_zsmul K,
+          Int.cast_natCast, CharP.cast_eq_zero, zero_smul]
+      have : Finite L := Module.finite_of_fg_torsion L fun x ↦
+        ⟨⟨p, mem_nonZeroDivisors_of_ne_zero (Int.natCast_ne_zero.mpr hp_prime.ne_zero)⟩, hpx x⟩
       exact Quotient.finite _
     · have : CharZero K := CharP.charP_to_charZero K
       have : Module.IsTorsionFree ℤ E := Module.IsTorsionFree.trans_faithfulSMul ℤ K E
@@ -184,27 +171,29 @@ theorem finite_quotient_comap_of_injective (K : Type*) [NormedField K] {E : Type
   exact Finite.of_injective φ hφ_inj
 
 /-- **A nonsingular map has a preimage of finite index.** If `f L ⊆ L` for a finitely generated
-subgroup `L` of a finite-dimensional real normed space and `det f ≠ 0`, the quotient `f⁻¹ L / L` is
-finite. -/
-theorem finite_quotient_comap_of_det_ne_zero [FiniteDimensional ℝ E] [Module.Finite ℤ L]
-    (hf : ∀ l ∈ L, f l ∈ L) (hdet : LinearMap.det f ≠ 0) :
-    Finite (ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f)) :=
-  finite_quotient_comap_of_injective ℝ L hf (LinearMap.equivOfDetNeZero f hdet).injective
+subgroup `L` of a finite-dimensional normed `K`-vector space and `det f ≠ 0`, the quotient
+`f⁻¹ L / L` is finite. -/
+theorem finite_quotient_comap_of_det_ne_zero (K : Type*) [NormedField K] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E] (L : Submodule ℤ E)
+    [Module.Finite ℤ L] {f : E →ₗ[K] E} (hf : ∀ l ∈ L, f l ∈ L) (hdet : LinearMap.det f ≠ 0) :
+    Finite (ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) :=
+  finite_quotient_comap_of_injective K L hf (LinearMap.equivOfDetNeZero f hdet).injective
 
-/-- **Injective maps reflect torsion points.** If an injective endomorphism `f` of a real normed
-space maps a finitely generated subgroup `L` into itself and `f x` is a torsion point modulo `L`,
-then so is `x`: `#(f⁻¹ L / L)` maps `f⁻¹ L` into `L`. -/
-theorem mem_torsionPoints_of_map_mem [Module.Finite ℤ L]
-    (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f) {x : E}
+/-- **Injective maps reflect torsion points.** If an injective endomorphism `f` of a normed
+`K`-vector space maps a finitely generated subgroup `L` into itself and `f x` is a torsion point
+modulo `L`, then so is `x`: `#(f⁻¹ L / L)` maps `f⁻¹ L` into `L`. -/
+theorem mem_torsionPoints_of_map_mem (K : Type*) [NormedField K] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [Module.Finite ℤ L]
+    {f : E →ₗ[K] E} (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f) {x : E}
     (hx : f x ∈ L.torsionPoints) : x ∈ L.torsionPoints := by
-  have := finite_quotient_comap_of_injective ℝ L hf hinj
+  have := finite_quotient_comap_of_injective K L hf hinj
   obtain ⟨n, hn, hnx⟩ := Submodule.mem_torsionPoints_iff.mp hx
-  have hnx' : n • x ∈ ZLattice.comap ℝ L f := (mem_comap ℝ L f).mpr (by rwa [map_nsmul])
-  have h0 := card_nsmul_eq_zero' (G := ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f))
+  have hnx' : n • x ∈ ZLattice.comap K L f := (mem_comap K L f).mpr (by rwa [map_nsmul])
+  have h0 := card_nsmul_eq_zero' (G := ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f))
     (x := Submodule.Quotient.mk ⟨n • x, hnx'⟩)
   rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h0
-  refine Submodule.mem_torsionPoints_iff.mpr ⟨Nat.card (ZLattice.comap ℝ L f ⧸
-    L.submoduleOf (ZLattice.comap ℝ L f)) * n, mul_ne_zero Nat.card_pos.ne' hn, ?_⟩
+  refine Submodule.mem_torsionPoints_iff.mpr ⟨Nat.card (ZLattice.comap K L f ⧸
+    L.submoduleOf (ZLattice.comap K L f)) * n, mul_ne_zero Nat.card_pos.ne' hn, ?_⟩
   rw [mul_smul]
   simpa [Submodule.submoduleOf] using h0
 
@@ -244,21 +233,41 @@ noncomputable def comapProdEquiv (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.
   let eRep : L × (M ⧸ L.submoduleOf M) ≃ M :=
     ((QuotientAddGroup.preimageMkEquivAddSubgroupProdSet
         (L.submoduleOf M).toAddSubgroup Set.univ).trans
-      (eL.prodCongr (Equiv.Set.univ _))).symm.trans (Equiv.Set.univ M)
+      (eL.prodCongr (Equiv.Set.univ _))).symm.trans
+        (Equiv.subtypeUnivEquiv fun _ ↦ Set.mem_preimage.mpr (Set.mem_univ _))
   let eLin : E ≃ₗ[K] E := LinearEquiv.ofInjectiveEndo f hinj
-  let eMul : M ≃ L := eLin.toEquiv.subtypeEquiv fun _ ↦ mem_comap K L f
+  let eMul : M ≃ L := eLin.toEquiv.subtypeEquiv fun _ ↦ by
+    rw [LinearEquiv.coe_toEquiv, LinearEquiv.coe_ofInjectiveEndo]
+    exact mem_comap K L f
   eRep.trans eMul
+
+private theorem preimageMkEquivAddSubgroupProdSet_symm_apply {G : Type*} [AddGroup G]
+    (N : AddSubgroup G) (s : Set (G ⧸ N)) (a : N × s) :
+    ((QuotientAddGroup.preimageMkEquivAddSubgroupProdSet N s).symm a : G) =
+      a.2.val.out + a.1.val :=
+  rfl
 
 /-- Evaluation of `ZLattice.comapProdEquiv`: `(m, z) ↦ f (z.out + m)`. -/
 @[simp]
 theorem comapProdEquiv_apply (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f)
     (m : L) (z : ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) :
-    (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) :=
-  -- `QuotientAddGroup.preimageMkEquivAddSubgroupProdSet.symm` has no `_symm_apply` lemma in
-  -- Mathlib; its `invFun` is definitionally `⟨z.out + m, _⟩`, and the remaining wrappers
-  -- (`submoduleOfEquivOfLe.symm`, `Equiv.Set.univ`, `subtypeEquiv` of `ofInjectiveEndo`) are
-  -- definitionally the subtype coercions followed by `f`.
-  (rfl)
+    (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) := by
+  let M := ZLattice.comap K L f
+  let z' : M ⧸ (L.submoduleOf M).toAddSubgroup := z
+  -- Identify `M ⧸ L.submoduleOf M` with `M ⧸ (L.submoduleOf M).toAddSubgroup` (definitional).
+  change ((((QuotientAddGroup.preimageMkEquivAddSubgroupProdSet
+        (L.submoduleOf M).toAddSubgroup Set.univ).trans
+      ((L.submoduleOfEquivOfLe fun l hl ↦ (mem_comap K L f).mpr (hf l hl)).toEquiv.prodCongr
+        (Equiv.Set.univ _))).symm.trans
+      (Equiv.subtypeUnivEquiv fun _ ↦ Set.mem_preimage.mpr (Set.mem_univ _))).trans
+    ((LinearEquiv.ofInjectiveEndo f hinj).toEquiv.subtypeEquiv fun _ ↦ by
+      rw [LinearEquiv.coe_toEquiv, LinearEquiv.coe_ofInjectiveEndo]
+      exact mem_comap K L f) (m, z') : E) = f ((z'.out : E) + m)
+  rw [Equiv.trans_apply, Equiv.subtypeEquiv_apply, Subtype.coe_mk, LinearEquiv.coe_toEquiv,
+    LinearEquiv.coe_ofInjectiveEndo, Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply,
+    Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply,
+    Equiv.Set.univ_symm_apply, preimageMkEquivAddSubgroupProdSet_symm_apply]
+  simp [Submodule.submoduleOfEquivOfLe]
 
 end ProdEquiv
 
