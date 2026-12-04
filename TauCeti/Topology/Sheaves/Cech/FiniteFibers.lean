@@ -16,10 +16,11 @@ Let `f : X ⟶ Y` be a closed map with finite fibres from a Hausdorff space, for
 map with finite fibres (`IsProperMap.isClosedMap`), and let `Q` be a sheaf on `X`. Pullback along
 `f` (`TopCat.Hom.cechCohomologyPullback`) is then an isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)` of
 open-cover Čech cohomology in every degree
-(`TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap`,
-`TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMap`). This is Pardon's Lemma A.4.8; the
-quotient map of a finite group action is such a map, which is how Čech cohomology of a quotient
-is compared with the invariant cohomology upstairs.
+(`TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`,
+`TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers`). This is the
+non-compactly-supported part of Pardon's Lemma A.4.8; its compactly supported version is not
+covered here. The quotient map of a finite group action is such a map, which is how Čech cohomology
+of a quotient is compared with the invariant cohomology upstairs.
 
 The inverse-image cover `f⁻¹ U` of a cover `U` of `Y` need not refine a given cover `V` of `X`,
 since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after splitting:
@@ -50,12 +51,12 @@ degree zero Čech cohomology.
 
 * `TauCeti.Topology.isIso_cechComplexMap_of_pairwise_disjoint`: a refinement which splits each
   member into pairwise disjoint pieces induces an isomorphism of Čech complexes of a sheaf.
-* `TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap`: for a closed map with finite fibres
-  from a Hausdorff space, a sheaf `Q` and an isomorphism `P ≅ f_* Q`, the pullback
+* `TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`: for a closed map with
+  finite fibres from a Hausdorff space, a sheaf `Q` and an isomorphism `P ≅ f_* Q`, the pullback
   `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism.
-* `TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMap`: the isomorphism
+* `TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers`: the isomorphism
   `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)`, natural in `Q`
-  (`TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMap_naturality`).
+  (`TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers_naturality`).
 
 ## References
 
@@ -95,11 +96,7 @@ theorem isIso_cechComplexMap_of_pairwise_disjoint (F : X.Sheaf A) {ι κ : Type 
           (g := fun a : Fin (n + 1) → κ ↦ F.obj.obj (op (∏ᶜ fun j ↦ W (a j))))
           (fun a : Fin (n + 1) → κ ↦ φ.f ∘ a)
           (fun a ↦ F.obj.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op) :=
-      Pi.hom_ext _ _ fun a ↦ (cechComplexMap_f_π F.obj φ n a).trans
-        (Pi.map'_comp_π (f := fun b : Fin (n + 1) → ι ↦ F.obj.obj (op (∏ᶜ fun j ↦ U (b j))))
-          (g := fun a : Fin (n + 1) → κ ↦ F.obj.obj (op (∏ᶜ fun j ↦ W (a j))))
-          (fun a : Fin (n + 1) → κ ↦ φ.f ∘ a)
-          (fun a ↦ F.obj.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op) a).symm
+      Pi.hom_ext _ _ fun a ↦ (cechComplexMap_f_π F.obj φ n a).trans (by symm; apply Pi.map'_comp_π)
     rw [e]
     refine Pi.isIso_map'_of_isIso_lift _ _ fun b ↦ ?_
     have hle (a : {a : Fin (n + 1) → κ // φ.f ∘ a = b}) :
@@ -140,6 +137,22 @@ namespace TopCat.Hom
 
 variable {f : X ⟶ Y}
 
+/-- **Refinements commute with pullback on cohomology.** Let `r` refine a family `U₂` of opens of
+`Y` to a family `U₁`, and let `a` and `b` refine `f⁻¹ U₁` and `f⁻¹ U₂` by the same family `W`. Then
+pulling back along `f` and refining by `a` agrees on cohomology with refining by `r`, pulling back
+and refining by `b`, since `a` and `b ≫ f⁻¹ r` are homotopic refinements. -/
+private theorem homologyMap_cechComplexPullback_comp_cechComplexMap [CategoryWithHomology A]
+    (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) {ν₁ ν₂ κ : Type u} {U₁ : ν₁ → Opens Y}
+    {U₂ : ν₂ → Opens Y} {W : κ → Opens X} (r : FormalCoproduct.mk _ U₂ ⟶ FormalCoproduct.mk _ U₁)
+    (a : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₁ i))
+    (b : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₂ i)) :
+    HomologicalComplex.homologyMap (cechComplexPullback f U₁ α ≫ cechComplexMap Q a) n =
+      HomologicalComplex.homologyMap
+        (cechComplexMap P r ≫ cechComplexPullback f U₂ α ≫ cechComplexMap Q b) n := by
+  rw [cechComplexMap_comp_cechComplexPullback_assoc, ← cechComplexMap_comp]
+  exact ((cechComplexMapHomotopy Q a (b ≫ comapRefinement f r)).compLeft _).homologyMap_eq n
+
 /-- A splitting of the inverse image of an open cover of `Y`, refining a family `T` of opens of
 `X`: a family `W` refining `T`, together with a refinement of `f⁻¹ U` by `W` whose members over
 each `f⁻¹(U i)` are pairwise disjoint and cover it. -/
@@ -176,6 +189,11 @@ private def comp (D : FiberSplitting f T) (g : FormalCoproduct.mk _ T ⟶ Formal
     FiberSplitting f T' where
   __ := D
   toFamily := D.toFamily ≫ g
+
+/-- The composite splitting refines `T'` through `T`. -/
+private theorem comp_toFamily (D : FiberSplitting f T)
+    (g : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ T') : (D.comp g).toFamily = D.toFamily ≫ g :=
+  rfl
 
 /-- The map of Čech complexes `Č(U, P) ⟶ Č(W, Q)`: pullback to `f⁻¹ U`, followed by the
 refinement to the splitting. -/
@@ -283,7 +301,9 @@ private theorem homologyMap_cechComplexMap_comp_leg (D : FiberSplitting f T)
     (g : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ T') :
     HomologicalComplex.homologyMap (cechComplexMap Q g) n ≫ D.leg n α hQ =
       (D.comp g).leg n α hQ := by
-  rw [leg, leg, ← HomologicalComplex.homologyMap_comp_assoc, ← cechComplexMap_comp]
+  rw [leg, leg, ← HomologicalComplex.homologyMap_comp_assoc, ← cechComplexMap_comp, comp_toFamily]
+  -- the remaining data of `D.comp g` (the covers, `split` and hence the comparison map) are
+  -- those of `D` by definition
   rfl
 
 /-- `leg` does not change when passing to a splitting refining both the cover of `Y` and the
@@ -300,11 +320,9 @@ private theorem leg_eq_of_hom (D D' : FiberSplitting f T)
       HomologicalComplex.homologyMap (cechComplexMap Q t) n =
       HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
         HomologicalComplex.homologyMap (D'.comparison α) n := by
-    rw [comparison, comparison, ← HomologicalComplex.homologyMap_comp,
-      ← HomologicalComplex.homologyMap_comp, Category.assoc, ← cechComplexMap_comp,
-      cechComplexMap_comp_cechComplexPullback_assoc, ← cechComplexMap_comp,
-      HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp,
-      (cechComplexMapHomotopy Q (t ≫ D.split) (D'.split ≫ comapRefinement f r)).homologyMap_eq n]
+    simp only [comparison, ← HomologicalComplex.homologyMap_comp, Category.assoc,
+      ← cechComplexMap_comp]
+    exact homologyMap_cechComplexPullback_comp_cechComplexMap n α r (t ≫ D.split) D'.split
   have key' : inv (HomologicalComplex.homologyMap (D.comparison α) n) ≫
       HomologicalComplex.homologyMap (cechComplexMap P r) n =
       HomologicalComplex.homologyMap (cechComplexMap Q t) n ≫
@@ -346,11 +364,8 @@ private theorem homologyMap_cechComplexPullback_comp_leg (D : FiberSplitting f T
         HomologicalComplex.homologyMap (cechComplexMap Q D.toFamily) n =
       HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
         HomologicalComplex.homologyMap (D.comparison α) n := by
-    rw [comparison, ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-      ← HomologicalComplex.homologyMap_comp, cechComplexMap_comp_cechComplexPullback_assoc,
-      ← cechComplexMap_comp, ← cechComplexMap_comp, HomologicalComplex.homologyMap_comp,
-      HomologicalComplex.homologyMap_comp, (cechComplexMapHomotopy Q (D.toFamily ≫ ψ)
-        (D.split ≫ comapRefinement f r)).homologyMap_eq n]
+    simp only [comparison, ← HomologicalComplex.homologyMap_comp, ← cechComplexMap_comp]
+    exact homologyMap_cechComplexPullback_comp_cechComplexMap n α r (D.toFamily ≫ ψ) D.split
   rw [leg, ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n r hU' D.isOpenCover P,
     reassoc_of% key, IsIso.hom_inv_id_assoc]
 
@@ -432,11 +447,11 @@ private theorem cechCohomologyPullback_comp_finiteFibersInv :
 
 include hQ hf hfin in
 /-- **Pullback along a closed map with finite fibres is an isomorphism on Čech cohomology**
-(Pardon, Lemma A.4.8). Let `f : X ⟶ Y` be a closed map with finite fibres from a Hausdorff space,
-for instance a proper map with finite fibres (`IsProperMap.isClosedMap`), let `Q` be a sheaf on
-`X`, and let the coefficient morphism `P ⟶ f_* Q` be an isomorphism. Then pullback
-`Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism. -/
-theorem isIso_cechCohomologyPullback_of_isClosedMap :
+(Pardon, Lemma A.4.8, without compact supports). Let `f : X ⟶ Y` be a closed map with finite
+fibres from a Hausdorff space, for instance a proper map with finite fibres
+(`IsProperMap.isClosedMap`), let `Q` be a sheaf on `X`, and let the coefficient morphism
+`P ⟶ f_* Q` be an isomorphism. Then pullback `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism. -/
+theorem isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers :
     IsIso (cechCohomologyPullback f n α) :=
   ⟨finiteFibersInv n α hQ hf hfin, cechCohomologyPullback_comp_finiteFibersInv n α hQ hf hfin,
     finiteFibersInv_comp_cechCohomologyPullback n α hQ hf hfin⟩
@@ -451,31 +466,33 @@ variable [CategoryWithHomology A] [HasColimitsOfShape (PointOpenCover X) A]
 
 include hf hfin in
 /-- **Čech cohomology of a direct image along a closed map with finite fibres** (Pardon,
-Lemma A.4.8). For a closed map `f` with finite fibres from a Hausdorff space, for instance a proper
-map with finite fibres, and a sheaf `Q` on `X`, the Čech cohomology of `f_* Q` on `Y` is the Čech
-cohomology of `Q` on `X`, by pullback along `f`. -/
-def cechCohomologyPushforwardIsoOfIsClosedMap :
+Lemma A.4.8, without compact supports). For a closed map `f` with finite fibres from a Hausdorff
+space, for instance a proper map with finite fibres, and a sheaf `Q` on `X`, the Čech cohomology
+of `f_* Q` on `Y` is the Čech cohomology of `Q` on `X`, by pullback along `f`. -/
+def cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers :
     (cechCohomology Y A n).obj ((TopCat.Presheaf.pushforward A f).obj Q.obj) ≅
       (cechCohomology X A n).obj Q.obj :=
-  have := TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap n
+  have := TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers n
     (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj)) Q.property hf hfin
   asIso (TopCat.Hom.cechCohomologyPullback f n (𝟙 _))
 
 /-- The isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)` is pullback along `f`. -/
 @[simp]
-theorem cechCohomologyPushforwardIsoOfIsClosedMap_hom :
-    (cechCohomologyPushforwardIsoOfIsClosedMap hf hfin n Q).hom =
+theorem cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers_hom :
+    (cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers hf hfin n Q).hom =
       TopCat.Hom.cechCohomologyPullback f n (𝟙 _) :=
   (rfl)
 
 /-- The isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)` is natural in the sheaf `Q`. -/
 @[reassoc]
-theorem cechCohomologyPushforwardIsoOfIsClosedMap_naturality {Q' : X.Sheaf A} (γ : Q ⟶ Q') :
+theorem cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers_naturality {Q' : X.Sheaf A}
+    (γ : Q ⟶ Q') :
     (cechCohomology Y A n).map ((TopCat.Presheaf.pushforward A f).map γ.hom) ≫
-        (cechCohomologyPushforwardIsoOfIsClosedMap hf hfin n Q').hom =
-      (cechCohomologyPushforwardIsoOfIsClosedMap hf hfin n Q).hom ≫
+        (cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers hf hfin n Q').hom =
+      (cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers hf hfin n Q).hom ≫
         (cechCohomology X A n).map γ.hom := by
-  rw [cechCohomologyPushforwardIsoOfIsClosedMap_hom, cechCohomologyPushforwardIsoOfIsClosedMap_hom]
+  rw [cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers_hom,
+    cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers_hom]
   exact TopCat.Hom.cechCohomologyPullback_naturality f n (𝟙 _) (𝟙 _) _ γ.hom (by simp)
 
 end TauCeti.Topology
