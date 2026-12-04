@@ -29,9 +29,7 @@ The augmentation `C_0(X) ⟶ k` sends every point to `1`. The augmented complex
 `TauCeti.augmentedConfigurationComplex k G X` has `k` in degree `0` and `C_(n - 1)(X)` in
 degree `n ≥ 1`; by a theorem of Farmer (Kerz, Theorem 1) it is exact in every degree `n < |X|`
 (`TauCeti.augmentedConfigurationComplex_exactAt`). For infinite `X` it is acyclic, so the
-augmentation is a quasi-isomorphism from `C_*(X)` to `k` placed in degree `0`. For finite `X`
-of cardinality `m` only the degree `m` can carry homology: if `X` is empty, the augmented
-complex is `k` in degree `0`.
+augmentation is a quasi-isomorphism from `C_*(X)` to `k` placed in degree `0`.
 
 The terms `k[Fin n ↪ X]` for all `n`, with the alternating sums of faces
 (`TauCeti.configurationDifferential`), form the augmented complex up to the identification of
@@ -453,14 +451,11 @@ theorem exact_configurationDifferential {n : ℕ} (hn : (n + 1 : ℕ∞) < ENat.
 variable (k G X) in
 /-- The complex of ordered configurations is exact in degree `n + 1` when `n + 2 < |X|`. -/
 theorem configurationComplex_exactAt {n : ℕ} (hn : (n + 2 : ℕ∞) < ENat.card X) :
-    (configurationComplex k G X).ExactAt (n + 1) := by
-  rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
-    Rep.exact_iff_function_exact]
-  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g, configurationComplex_d]
-  exact exact_configurationDifferential k G X (n := n + 1) (by
-    rw [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two]
-    exact hn)
+    (configurationComplex k G X).ExactAt (n + 1) :=
+  ChainComplex.of_exactAt_succ _ _
+    (fun n ↦ configurationDifferential_comp_configurationDifferential k G X (n + 1)) n <|
+      (Rep.exact_iff_function_exact _).2 <|
+        exact_configurationDifferential k G X (by exact_mod_cast hn)
 
 end Exactness
 
@@ -492,6 +487,16 @@ abbrev augmentedConfigurationComplex : ChainComplex (Rep k G) ℕ :=
   (configurationComplex k G X).augment (permutationAugmentation k G (Fin 1 ↪ X))
     (configurationComplex_d_comp_permutationAugmentation k G X)
 
+variable {k G} in
+/-- A complex of representations is exact in degree `n + 1` if and only if the linear maps
+underlying its differentials into and out of that degree are exact. -/
+private theorem exactAt_succ_iff_function_exact (K : ChainComplex (Rep k G) ℕ) (n : ℕ) :
+    K.ExactAt (n + 1) ↔ Function.Exact (K.d (n + 2) (n + 1)).hom (K.d (n + 1) n).hom := by
+  rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
+    Rep.exact_iff_function_exact]
+  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
+    HomologicalComplex.shortComplexFunctor'_obj_g]
+
 /-- In degree `1`, exactness of the augmented complex is exactness at `k[Fin 1 ↪ X]` of the
 alternating sum of faces and the augmentation. -/
 private theorem augmentedConfigurationComplex_exactAt_one_iff :
@@ -499,13 +504,22 @@ private theorem augmentedConfigurationComplex_exactAt_one_iff :
       Function.Exact (configurationDifferential k G X 1).hom
         (permutationAugmentation k G (Fin 1 ↪ X)).hom := by
   have w := configurationComplex_d_comp_permutationAugmentation k G X
-  rw [HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp), Rep.exact_iff_function_exact]
-  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g]
-  rw [ChainComplex.augment_d_succ_succ _ _ w 1 0, ChainComplex.augment_d_one_zero _ _ w,
-    configurationComplex_d]
+  rw [exactAt_succ_iff_function_exact, ChainComplex.augment_d_succ_succ _ _ w 1 0,
+    ChainComplex.augment_d_one_zero _ _ w, configurationComplex_d]
   -- the terms of the two sides agree by `ChainComplex.augment_X_succ` and
   -- `configurationComplex_X`, which hold by `rfl`
+  exact Iff.rfl
+
+/-- Above degree `1`, the augmented complex is exact in degree `n + 2` exactly when the complex of
+ordered configurations is exact in degree `n + 1`. -/
+private theorem augmentedConfigurationComplex_exactAt_add_two_iff {n : ℕ} :
+    (augmentedConfigurationComplex k G X).ExactAt (n + 2) ↔
+      (configurationComplex k G X).ExactAt (n + 1) := by
+  have w := configurationComplex_d_comp_permutationAugmentation k G X
+  rw [exactAt_succ_iff_function_exact _ (n + 1), exactAt_succ_iff_function_exact _ n,
+    ChainComplex.augment_d_succ_succ _ _ w (n + 2) (n + 1),
+    ChainComplex.augment_d_succ_succ _ _ w (n + 1) n]
+  -- the terms of the two sides agree by `ChainComplex.augment_X_succ`, which holds by `rfl`
   exact Iff.rfl
 
 variable {k G X} in
@@ -530,20 +544,20 @@ private theorem epi_permutationAugmentation [Nonempty X] :
 
 /-- **Exactness of the augmented complex of ordered configurations** (Farmer; Kerz, Theorem 1).
 The augmented complex is exact in every degree `n < |X|`, so for infinite `X` in every degree
-(Weibel, K-book, Lemma VI.5.5.1); for finite `X` of cardinality `m`, only the degree `m` can
-carry homology. -/
+(Weibel, K-book, Lemma VI.5.5.1). -/
 theorem augmentedConfigurationComplex_exactAt {n : ℕ} (hn : (n : ℕ∞) < ENat.card X) :
     (augmentedConfigurationComplex k G X).ExactAt n := by
   match n with
   | 0 =>
     have : Nonempty X := (ENat.card_pos_iff_nonempty X).1 (by simpa using hn)
-    have := epi_permutationAugmentation k G X
     rw [HomologicalComplex.exactAt_iff' _ 1 0 0 (by simp) (by simp),
       ShortComplex.exact_iff_epi _ (by simp)]
     simp only [HomologicalComplex.shortComplexFunctor'_obj_f]
     rw [ChainComplex.augment_d_one_zero _ _
       (configurationComplex_d_comp_permutationAugmentation k G X)]
-    exact this
+    -- the source, the term in degree `1`, is `Rep.ofMulAction k G (Fin 1 ↪ X)` by
+    -- `ChainComplex.augment_X_succ` and `configurationComplex_X`, which hold by `rfl`
+    exact epi_permutationAugmentation k G X
   | 1 =>
     have h := exact_configurationDifferential k G X (n := 0) (by simpa using hn)
     -- exactness at `k[Fin 1 ↪ X]`, with the augmentation in place of the differential to `k[∅]`
@@ -551,17 +565,8 @@ theorem augmentedConfigurationComplex_exactAt {n : ℕ} (hn : (n : ℕ∞) < ENa
       (by rw [configurationDifferential_zero_hom, single_eq_zero] :
         (configurationDifferential k G X 0).hom c = 0 ↔ _).symm.trans (h c)
   | n + 2 =>
-    have w := configurationComplex_d_comp_permutationAugmentation k G X
-    rw [HomologicalComplex.exactAt_iff' _ (n + 2 + 1) (n + 1 + 1) (n + 1) (by simp) (by simp),
-      Rep.exact_iff_function_exact]
-    simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
-      HomologicalComplex.shortComplexFunctor'_obj_g]
-    rw [ChainComplex.augment_d_succ_succ _ _ w (n + 2) (n + 1),
-      ChainComplex.augment_d_succ_succ _ _ w (n + 1) n, configurationComplex_d,
-      configurationComplex_d]
-    exact exact_configurationDifferential k G X (n := n + 1) (by
-      rw [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two]
-      simpa using hn)
+    exact (augmentedConfigurationComplex_exactAt_add_two_iff k G X).2
+      (configurationComplex_exactAt k G X (by exact_mod_cast hn))
 
 /-- For infinite `X`, the augmented complex of ordered configurations is acyclic. -/
 theorem augmentedConfigurationComplex_acyclic [Infinite X] :
@@ -587,6 +592,8 @@ the augmentation is a quasi-isomorphism from the complex of ordered configuratio
 in degree `0` (Weibel, K-book, Lemma VI.5.5.1). -/
 instance configurationComplex.quasiIso_εToSingle₀ [Infinite X] :
     QuasiIso (configurationComplex.εToSingle₀ k G X) := by
+  -- stated at the term in degree `0`, where the instance is searched for below; that term is
+  -- `Rep.ofMulAction k G (Fin 1 ↪ X)` by `configurationComplex_X`, which holds by `rfl`
   have : Epi (X := (configurationComplex k G X).X 0) (permutationAugmentation k G (Fin 1 ↪ X)) :=
     epi_permutationAugmentation k G X
   have h₀ : (ShortComplex.mk _ _
