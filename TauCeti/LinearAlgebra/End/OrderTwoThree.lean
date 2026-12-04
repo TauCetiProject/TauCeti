@@ -318,10 +318,8 @@ theorem rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1) (h
     refine rank_eq_zero_iff.2 fun z ↦ ⟨2, h2, Subtype.ext (Subtype.ext ?_)⟩
     have hx : σ z = z := (sub_eq_zero.1 (mem_ker.1 (z : ker (1 - σ)).property)).symm
     have hfz : (z : M) + σ z = 0 := mem_ker.1 z.property
-    rw [SetLike.val_smul, SetLike.val_smul, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero,
-      two_smul]
-    nth_rw 2 [← hx]
-    exact hfz
+    rw [hx] at hfz
+    simpa [two_smul] using hfz
   have hrank : Module.rank R (ker (1 - σ)) = Module.rank R (range (1 + σ)) := by
     refine le_antisymm ?_ (Submodule.rank_mono (range_one_add_le_ker_one_sub hσ))
     rw [← f.rank_range_add_rank_ker, hker, add_zero]

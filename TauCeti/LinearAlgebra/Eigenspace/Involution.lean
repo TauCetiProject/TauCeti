@@ -125,8 +125,7 @@ theorem eigenspace_eq_bot_iff_eq_neg_smul_one (hg : Function.Involutive g) {μ :
   have hμy : μ • y = 0 := h2 <| by
     dsimp only
     rw [smul_zero, two_smul]
-    nth_rw 1 [← hy]
-    exact neg_add_cancel _
+    exact eq_neg_iff_add_eq_zero.1 (neg_eq_iff_eq_neg.1 hy)
   rw [← one_smul k y, ← hμ, mul_smul, hμy, smul_zero]
 
 omit [Invertible (2 : k)] in
