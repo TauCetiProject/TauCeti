@@ -102,14 +102,6 @@ theorem truncateCompletedSymmetricTensors_apply {N : ℕ} (x : completedSymmetri
       LinearMap.pi_apply (fun i : Fin (N + 1) ↦ LinearMap.proj i.val) x j
     _ = x j.val := LinearMap.proj_apply j.val x
 
-/-- Restricting a larger truncation by `Fin.castLE` gives the smaller truncation pointwise,
-without expanding either side into a coefficient of the original series. -/
-theorem truncateCompletedSymmetricTensors_castLE {N N' : ℕ} (h : N ≤ N')
-    (x : completedSymmetricTensors R M) (j : Fin (N + 1)) :
-    truncateCompletedSymmetricTensors N' x (Fin.castLE (Nat.succ_le_succ h) j) =
-      truncateCompletedSymmetricTensors N x j := by
-  simp only [truncateCompletedSymmetricTensors_apply, Fin.val_castLE]
-
 /-- As linear maps, restriction along `Fin.castLE` composed with the larger truncation
 is the smaller truncation. -/
 @[simp]
@@ -117,11 +109,8 @@ theorem truncateCompletedSymmetricTensors_castLE_comp {N N' : ℕ} (h : N ≤ N'
     (LinearMap.pi fun j : Fin (N + 1) ↦ LinearMap.proj (Fin.castLE (Nat.succ_le_succ h) j)).comp
       (truncateCompletedSymmetricTensors (R := R) (M := M) N') =
         truncateCompletedSymmetricTensors N := by
-  apply LinearMap.ext
-  intro x
-  exact funext fun j ↦ by
-    simpa only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply] using
-      truncateCompletedSymmetricTensors_castLE h x j
+  simp only [truncateCompletedSymmetricTensors, LinearMap.pi_comp, LinearMap.proj_pi,
+    Fin.val_castLE]
 
 variable (R M) in
 /-- The degree filtration on `completedSymmetricTensors R M`: the submodule of series whose
@@ -133,15 +122,8 @@ def completedSymmetricTensorsFiltration (N : ℕ) : Submodule R (completedSymmet
 @[simp]
 theorem mem_completedSymmetricTensorsFiltration_iff {N : ℕ} {x : completedSymmetricTensors R M} :
     x ∈ completedSymmetricTensorsFiltration R M N ↔ ∀ n ≤ N, x n = 0 := by
-  rw [completedSymmetricTensorsFiltration, LinearMap.mem_ker]
-  constructor
-  · intro h n hn
-    have hj := congrFun h (⟨n, Nat.lt_succ_of_le hn⟩ : Fin (N + 1))
-    simpa only [truncateCompletedSymmetricTensors_apply, Pi.zero_apply] using hj
-  · intro h
-    exact funext fun j ↦ by
-      simpa only [truncateCompletedSymmetricTensors_apply, Pi.zero_apply] using
-        h j.val (Nat.le_of_lt_succ j.isLt)
+  simp only [completedSymmetricTensorsFiltration, LinearMap.mem_ker, funext_iff,
+    truncateCompletedSymmetricTensors_apply, Pi.zero_apply, Fin.forall_iff, Nat.lt_succ_iff]
 
 /-- Vanishing through a larger degree implies vanishing through a smaller degree. -/
 theorem completedSymmetricTensorsFiltration_antitone :
