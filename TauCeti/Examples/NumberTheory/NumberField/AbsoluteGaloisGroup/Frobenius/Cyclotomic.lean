@@ -43,6 +43,8 @@ theorem continuous_cyclotomicCharacterMod : Continuous (cyclotomicCharacterMod N
 
 /-- The cyclotomic character mod `N` of `G_ℚ` is surjective. -/
 theorem surjective_cyclotomicCharacterMod : Function.Surjective (cyclotomicCharacterMod N) :=
+  -- The action map `MulSemiringAction.toRingAut` on algebra automorphisms is
+  -- definitionally `AlgEquiv.toRingEquiv`, the coercion used by the surjectivity lemma.
   fun a ↦ surjective_modularCyclotomicCharacter_rat N a
 
 /-- **Dirichlet densities from the cyclotomic character.** For a set `Pl` of places of `ℚ` of
