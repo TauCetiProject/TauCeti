@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 /-!
@@ -135,12 +135,13 @@ theorem eventually_pi_localCoset_eq [Finite ι] (t : ι → 𝔸ᶠ[R, K]ˣ) (y 
   simp_rw [hv]
 
 /-- The indicator of the box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι` is locally constant. -/
-theorem isLocallyConstant_indicator_pi_localCoset [Finite ι] {M : Type*} [MulZeroOneClass M]
+theorem isLocallyConstant_indicator_pi_localCoset [Finite ι] {M : Type*} [Zero M] [One M]
     (t : ι → 𝔸ᶠ[R, K]ˣ) (y : ι → 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
     IsLocallyConstant (((univ : Set ι).pi fun i ↦ localCoset (t i) (y i) v).indicator
       (1 : (ι → v.adicCompletion K) → M)) :=
-  (LocallyConstant.charFn M ⟨isClosed_set_pi fun i _ ↦ isClosed_localCoset (t i) (y i) v,
-    isOpen_set_pi finite_univ fun i _ ↦ isOpen_localCoset (t i) (y i) v⟩).isLocallyConstant
+  ((LocallyConstant.const _ (1 : M)).indicator
+    ⟨isClosed_set_pi fun i _ ↦ isClosed_localCoset (t i) (y i) v,
+      isOpen_set_pi finite_univ fun i _ ↦ isOpen_localCoset (t i) (y i) v⟩).isLocallyConstant
 
 /-- The indicator of the box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι` has compact support when `O_v` is
 compact. -/
