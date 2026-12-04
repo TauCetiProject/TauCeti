@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.CoeffTwist
 
 /-!
 # Bases and characteristic polynomials of twisted representations
 
-Let `σ` be a ring automorphism of a commutative ring `A` and `V` an `A`-module. A basis `b` of `V`
+Let `σ` be a ring automorphism of a semiring `A` and `V` an `A`-module. A basis `b` of `V`
 is also a basis of the `σ`-twist `V^σ` (`TauCeti.CoeffTwist.basis`), and in it the coordinates of
 a vector are the `σ`-images of its coordinates in `b`. So the matrix of the twist of an
 endomorphism is the matrix of the endomorphism with `σ` applied to every entry, and for a
 representation `ρ` the characteristic polynomial of `ρ^σ(g)` is that of `ρ(g)` with `σ` applied to
-its coefficients (`Representation.charpoly_coeffTwist_apply`). Over a field, the twist keeps
-semisimplicity (`Representation.isSemisimpleRepresentation_coeffTwist_iff`).
+its coefficients (`Representation.charpoly_coeffTwist_apply`).
 
 ## Main definitions
 
@@ -32,8 +30,6 @@ semisimplicity (`Representation.isSemisimpleRepresentation_coeffTwist_iff`).
   applied to every entry.
 * `Representation.charpoly_coeffTwist_apply`: the characteristic polynomial of `ρ^σ(g)` is that of
   `ρ(g)` with `σ` applied to its coefficients.
-* `Representation.isSemisimpleRepresentation_coeffTwist_iff`: over a field, `ρ^σ` is semisimple
-  exactly when `ρ` is.
 -/
 
 public section
@@ -46,7 +42,7 @@ namespace TauCeti
 
 namespace CoeffTwist
 
-variable {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V] (σ : A ≃+* A)
+variable {A V ι : Type*} [Semiring A] [AddCommMonoid V] [Module A V] (σ : A ≃+* A)
 
 /-- A basis `b` of `V` is a basis of the `σ`-twist of `V`: the coordinates of a vector of the
 twist are the `σ`-images of its coordinates in `b`. -/
@@ -107,8 +103,12 @@ namespace Representation
 
 open TauCeti
 
-variable {A G V ι : Type*} [CommRing A] [Monoid G] [AddCommGroup V] [Module A V]
-  {σ : A ≃+* A} {ρ : Representation A G V}
+variable {A G V ι : Type*} [Monoid G]
+
+section CommSemiring
+
+variable [CommSemiring A] [AddCommMonoid V] [Module A V] {σ : A ≃+* A}
+  {ρ : Representation A G V}
 
 /-- **The matrix of a twisted operator.** In the basis `CoeffTwist.basis σ b`, the matrix of
 `ρ^σ(g)` is the matrix of `ρ(g)` in `b` with `σ` applied to every entry. -/
@@ -117,6 +117,12 @@ theorem toMatrix_coeffTwist_apply [Fintype ι] [DecidableEq ι] (b : Basis ι A 
       (LinearMap.toMatrix b b (ρ g)).map (σ : A →+* A) := by
   ext i j
   simp [LinearMap.toMatrix_apply]
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing A] [AddCommGroup V] [Module A V] {σ : A ≃+* A} {ρ : Representation A G V}
 
 /-- **The characteristic polynomial of a twisted operator**: that of `ρ(g)` with `σ` applied to its
 coefficients. -/
@@ -127,10 +133,6 @@ theorem charpoly_coeffTwist_apply [Module.Free A V] [Module.Finite A V] (g : G) 
   rw [← LinearMap.charpoly_toMatrix (ρ.coeffTwist σ g) (CoeffTwist.basis σ b),
     toMatrix_coeffTwist_apply, Matrix.charpoly_map, LinearMap.charpoly_toMatrix]
 
-/-- **Twisting preserves semisimplicity**, in both directions, over a field. -/
-theorem isSemisimpleRepresentation_coeffTwist_iff {k V : Type*} [Field k] [AddCommGroup V]
-    [Module k V] {σ : k ≃+* k} {ρ : Representation k G V} :
-    IsSemisimpleRepresentation (ρ.coeffTwist σ) ↔ IsSemisimpleRepresentation ρ :=
-  (subrepresentationCoeffTwistOrderIso σ ρ).complementedLattice_iff.symm
+end CommRing
 
 end Representation

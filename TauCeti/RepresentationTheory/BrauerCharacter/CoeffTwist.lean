@@ -20,8 +20,9 @@ finite-dimensional representation `ρ` of `G` over `k`, the `σ`-twist `ρ^σ`
 (`Representation.coeffTwist`) has the same Brauer character as `ρ`: at a `p`-regular `g`, `ρ(g)` is
 diagonal with `m`-th roots of unity on the diagonal, which `σ` fixes. By recognition, `ρ^σ` and `ρ`
 have the same composition factors, and if `ρ` is semisimple (in particular, simple) then
-`ρ^σ ≅ ρ`: every semisimple representation is `σ`-stable. This is the Galois-stability step of the
-descent in ModularCharactersAndBlocks §2.3.
+`ρ^σ ≅ ρ`: every semisimple representation is `σ`-stable. This feeds the proof that finite fields
+with enough roots of unity are splitting fields
+(`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`).
 
 The characteristic polynomial of `ρ^σ(g)` is that of `ρ(g)` with `σ` applied to its coefficients
 (`Representation.charpoly_coeffTwist_apply`). At a `p`-regular `g` those coefficients are fixed by
@@ -60,7 +61,8 @@ variable {k L G V : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m] [Group G]
 
 /-- **The twist by an automorphism fixing the `m`-th roots of unity keeps the characteristic
 polynomial at an element of order dividing `m`.** If `k` contains a primitive `m`-th root of unity,
-then `ρ(g)` is diagonal with `m`-th roots of unity on the diagonal, and `σ` fixes them. -/
+`σ` fixes the `m`-th roots of unity and `orderOf g ∣ m`, then `ρ^σ(g)` and `ρ(g)` have the same
+characteristic polynomial. -/
 theorem charpoly_coeffTwist_apply_eq_of_orderOf_dvd [HasEnoughRootsOfUnity k m]
     (hσ : ∀ ζ : k, ζ ^ m = 1 → σ ζ = ζ) {g : G} (hgm : orderOf g ∣ m) :
     (ρ.coeffTwist σ g).charpoly = (ρ g).charpoly := by
