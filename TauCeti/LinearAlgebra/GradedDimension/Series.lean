@@ -79,7 +79,7 @@ theorem of_equiv (h : HasLaurentSeriesSupport R V) (e : ∀ d, V d ≃ₗ[R] W d
     exact (e d).symm.injective.subsingleton
 
 /-- Raising every degree by `s` preserves Laurent-series support. -/
-theorem shift (h : HasLaurentSeriesSupport R V) (s : ℤ) :
+theorem reindex_sub (h : HasLaurentSeriesSupport R V) (s : ℤ) :
     HasLaurentSeriesSupport R (fun d ↦ V (d - s)) := by
   obtain ⟨b, hb⟩ := h.boundedBelow
   exact ⟨fun d ↦ h.finite (d - s), fun d ↦ h.free (d - s),
@@ -104,6 +104,17 @@ theorem prod (hV : HasLaurentSeriesSupport R V) (hW : HasLaurentSeriesSupport R 
 
 variable {U : ℤ → Type*} [∀ d, AddCommGroup (U d)] [∀ d, Module R (U d)]
 
+private theorem exists_degreewise_equiv_prod (hW : HasLaurentSeriesSupport R W)
+    (f : ∀ d, U d →ₗ[R] V d) (g : ∀ d, V d →ₗ[R] W d)
+    (hf : ∀ d, Function.Injective (f d)) (hfg : ∀ d, Function.Exact (f d) (g d))
+    (hg : ∀ d, Function.Surjective (g d)) : Nonempty (∀ d, V d ≃ₗ[R] U d × W d) := by
+  classical
+  have he (d : ℤ) : Nonempty (V d ≃ₗ[R] U d × W d) := by
+    let _ := hW.free d
+    obtain ⟨e, _⟩ := (hfg d).exists_linearEquiv_prod_of_projective (hf d) (hg d)
+    exact ⟨e⟩
+  exact ⟨fun d ↦ Classical.choice (he d)⟩
+
 /-- Extensions of bounded-below families with finite free pieces have the same properties.
 The surjection splits in every degree because its target is free. -/
 theorem of_shortExact (hU : HasLaurentSeriesSupport R U)
@@ -111,12 +122,8 @@ theorem of_shortExact (hU : HasLaurentSeriesSupport R U)
     (f : ∀ d, U d →ₗ[R] V d) (g : ∀ d, V d →ₗ[R] W d)
     (hf : ∀ d, Function.Injective (f d)) (hfg : ∀ d, Function.Exact (f d) (g d))
     (hg : ∀ d, Function.Surjective (g d)) : HasLaurentSeriesSupport R V := by
-  classical
-  have he (d : ℤ) : Nonempty (V d ≃ₗ[R] U d × W d) := by
-    let _ := hW.free d
-    obtain ⟨e, _⟩ := (hfg d).exists_linearEquiv_prod_of_projective (hf d) (hg d)
-    exact ⟨e⟩
-  exact (hU.prod hW).of_equiv (fun d ↦ (Classical.choice (he d)).symm)
+  obtain ⟨e⟩ := exists_degreewise_equiv_prod hW f g hf hfg hg
+  exact (hU.prod hW).of_equiv (fun d ↦ (e d).symm)
 
 /-- The total-degree tensor family has finite free pieces and is bounded below.
 Only finitely many pairs of degrees contribute to any fixed total degree. -/
@@ -158,7 +165,8 @@ variable {W : ℤ → Type w} [∀ d, AddCommGroup (W d)] [∀ d, Module R (W d)
 /-- Each coefficient of graded dimension is the corresponding finite rank. -/
 @[simp]
 theorem coeff_gradedDimensionSeries (h : HasLaurentSeriesSupport R V) (d : ℤ) :
-    (gradedDimensionSeries R V h).coeff d = Module.finrank R (V d) := (rfl)
+    (gradedDimensionSeries R V h).coeff d = Module.finrank R (V d) := by
+  simp only [gradedDimensionSeries, HahnSeries.coeff_ofSuppBddBelow]
 
 /-- Degreewise linear equivalences preserve Laurent-series graded dimension. -/
 theorem gradedDimensionSeries_equiv (h : HasLaurentSeriesSupport R V)
@@ -168,8 +176,8 @@ theorem gradedDimensionSeries_equiv (h : HasLaurentSeriesSupport R V)
   simp only [coeff_gradedDimensionSeries, (e d).finrank_eq]
 
 /-- Raising all degrees by `s` multiplies graded dimension by the Laurent monomial `q^s`. -/
-theorem gradedDimensionSeries_shift (h : HasLaurentSeriesSupport R V) (s : ℤ) :
-    gradedDimensionSeries R (fun d ↦ V (d - s)) (h.shift s) =
+theorem gradedDimensionSeries_reindex_sub (h : HasLaurentSeriesSupport R V) (s : ℤ) :
+    gradedDimensionSeries R (fun d ↦ V (d - s)) (h.reindex_sub s) =
       HahnSeries.single s 1 * gradedDimensionSeries R V h := by
   ext d
   simp [HahnSeries.coeff_single_mul]
@@ -213,13 +221,8 @@ theorem gradedDimensionSeries_shortExact (hU : HasLaurentSeriesSupport R U)
     (hg : ∀ d, Function.Surjective (g d)) :
     gradedDimensionSeries R V (HasLaurentSeriesSupport.of_shortExact hU hW f g hf hfg hg) =
       gradedDimensionSeries R U hU + gradedDimensionSeries R W hW := by
-  ext d
-  let _ := hU.finite d
-  let _ := hU.free d
-  let _ := hW.finite d
-  let _ := hW.free d
-  obtain ⟨e, _⟩ := (hfg d).exists_linearEquiv_prod_of_projective (hf d) (hg d)
-  simp [e.finrank_eq, Module.finrank_prod]
+  obtain ⟨e⟩ := HasLaurentSeriesSupport.exists_degreewise_equiv_prod hW f g hf hfg hg
+  exact (gradedDimensionSeries_equiv _ e).trans (gradedDimensionSeries_prod hU hW)
 
 /-- The graded dimension of the ordinary total-degree tensor product is the product of
 the graded dimensions. Its degree-`d` piece is `⨁ p, V p ⊗ W (d - p)`. -/
