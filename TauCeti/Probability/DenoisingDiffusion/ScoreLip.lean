@@ -37,7 +37,7 @@ noncomputable def scoreLip (R a : ℝ) : ℝ :=
   rfl
 
 /-- The reverse-step score Lipschitz constant is nonnegative for all real `R` and `a`. -/
-theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
+@[simp↓] theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
   rw [scoreLip_def]
   by_cases ha : a ≤ 1
   · have hnoise : 0 ≤ 1 - a := sub_nonneg.mpr ha
