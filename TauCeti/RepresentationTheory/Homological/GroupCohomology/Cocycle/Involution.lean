@@ -12,14 +12,10 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 /-!
 # Involutions, even and odd `1`-cocycles, and coboundaries
 
-When a multiplicative endomorphism `σ : G →ₙ* G` preserves the action of `G` on an additive
-commutative group `M` (`∀ g (x : M), σ g • x = g • x`), precomposition with `σ` preserves
-`1`-cocycles (`groupCohomology.IsCocycle₁`). This file records the resulting algebraic properties
-of `σ`-even (`c (σ g) = c g`) and `σ`-odd (`c (σ g) = -c g`) `1`-cocycles:
+When a map `σ : G → G` preserves the action of `G` on an additive commutative group `M`
+(`∀ g (x : M), σ g • x = g • x`), `1`-coboundaries are `σ`-even. This file records the resulting
+algebraic properties of `σ`-even (`c (σ g) = c g`) and `σ`-odd (`c (σ g) = -c g`) `1`-coboundaries:
 
-* `IsCocycle₁.add_self_comp`, `IsCocycle₁.sub_self_comp`: `c + c ∘ σ` and `c - c ∘ σ` preserve
-  `IsCocycle₁` (from `IsCocycle₁.comp_mulHom` in
-  `TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle`).
 * `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`
   (in `TauCeti.Algebra.Group.Pi.Lemmas`): for an involution `σ`, `c + c ∘ σ` is `σ`-even and
   `c - c ∘ σ` is `σ`-odd.
@@ -37,28 +33,12 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, 
 Copyright 2026 Anthropic, PBC), `grh/src/New/Congruences/FirstOrder/TateTwistCocycles.lean`
 (`New.Selmer.add_conjGal_mem_evenClasses`, `New.Selmer.apply_withConjInv_false_eq_neg`) and
 `grh/src/New/Congruences/FirstOrder/EvenClasses.lean` (`New.Selmer.evenClasses`,
-`New.Selmer.withConjInv`), generalized to arbitrary `IsCocycle₁` and `IsCoboundary₁`.
+`New.Selmer.withConjInv`), generalized to arbitrary `IsCoboundary₁`.
 -/
 
 public section
 
 namespace groupCohomology
-
-section Precomposition
-
-/-- If `σ : G →ₙ* G` preserves the action of `G` on `M`, then `c + c ∘ σ` is a `1`-cocycle. -/
-theorem IsCocycle₁.add_self_comp {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M]
-    {c : G → M} (hc : IsCocycle₁ c) (σ : G →ₙ* G) (hσ : ∀ (g : G) (x : M), σ g • x = g • x) :
-    IsCocycle₁ (c + c ∘ σ) :=
-  hc.add (hc.comp_mulHom σ hσ)
-
-/-- If `σ : G →ₙ* G` preserves the action of `G` on `M`, then `c - c ∘ σ` is a `1`-cocycle. -/
-theorem IsCocycle₁.sub_self_comp {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M]
-    {c : G → M} (hc : IsCocycle₁ c) (σ : G →ₙ* G) (hσ : ∀ (g : G) (x : M), σ g • x = g • x) :
-    IsCocycle₁ (c - c ∘ σ) :=
-  hc.sub (hc.comp_mulHom σ hσ)
-
-end Precomposition
 
 section Coboundary
 

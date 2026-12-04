@@ -38,11 +38,9 @@ representation:
 * `groupCohomology.IsCoboundary₁.apply_eq_of_forall_smul_eq`: a `1`-coboundary takes the same
   value at two elements acting alike.
 * `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self`,
-  `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_apply_eq`,
-  `groupCohomology.IsCocycle₁.apply_inv_eq_of_apply_eq_neg`,
-  `groupCohomology.IsCocycle₁.apply_mul_of_apply_eq` and
-  `groupCohomology.IsCocycle₁.apply_mul_of_apply_eq_neg`: inverse and product evaluation formulas
-  at an element `g'` with `c g' = ± c g`.
+  `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_apply_eq` and
+  `groupCohomology.IsCocycle₁.apply_inv_eq_of_apply_eq_neg`: inverse evaluation formulas at an
+  element `g'` with `c g' = ± c g`.
 * `groupCohomology.zeroLocus`: the zero locus `{g | f g = 0}` is a subgroup of `G`, for any group
   action (not necessarily distributive) admitting the cocycle. As a set it is `f ⁻¹' {0}`
   (`groupCohomology.coe_zeroLocus`). `GroupCohomology/Cocycle/Topology.lean` shows it is closed
@@ -209,18 +207,6 @@ theorem IsCocycle₁.apply_inv_eq_of_apply_eq_neg {G M : Type*} [Group G] [AddCo
   rw [mul_inv_cancel, map_one_of_isCocycle₁ hc, hneg, ← sub_eq_add_neg, eq_comm, sub_eq_zero,
     ← hfix] at h
   exact MulAction.injective g' h
-
-/-- For a `1`-cocycle `c` with `c g' = c g`, `c (g * g') = c g + g • c g`. -/
-theorem IsCocycle₁.apply_mul_of_apply_eq {G M : Type*} [Mul G] [AddCommGroup M] [SMul G M]
-    {c : G → M} (hc : IsCocycle₁ c) {g g' : G} (heq : c g' = c g) :
-    c (g * g') = c g + g • c g := by
-  rw [hc g g', heq, add_comm]
-
-/-- For a `1`-cocycle `c` with `c g' = -c g`, `c (g * g') = c g - g • c g`. -/
-theorem IsCocycle₁.apply_mul_of_apply_eq_neg {G M : Type*} [Mul G] [AddCommGroup M]
-    [DistribSMul G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G} (hneg : c g' = -c g) :
-    c (g * g') = c g - g • c g := by
-  rw [hc g g', hneg, smul_neg, neg_add_eq_sub]
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
 
