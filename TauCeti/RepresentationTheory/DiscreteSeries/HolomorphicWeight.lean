@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # Holomorphic functions of a weight for `U(ε)`
@@ -25,7 +26,8 @@ holomorphic-weight layer of the holomorphic discrete series of `U(ε)`:
 * holomorphic functions of weight `u`,
   `TauCeti.DiscreteSeries.IsHolOfWeight ε o u F`: a function `F` on `U(ε)^Φ` that extends to a
   function `F'` on tuples of matrices, analytic at every product `h * b` with `h ∈ U(ε)^Φ` and
-  `b` a tuple of Borel matrices, transforming by
+  `b` a tuple of elements of the block triangular group `TauCeti.blockTriangularGroup ℂ o`,
+  transforming by
   `F'(h * b) = (∏ τ, Matrix.diagChar (u τ) (b τ)) * F h`; an optional second sign vector `ε'`
   (default `1`, for which the condition is vacuous) further requires `h` and `b` to be block
   diagonal for `ε'`;
@@ -33,8 +35,8 @@ holomorphic-weight layer of the holomorphic discrete series of `U(ε)`:
   `TauCeti.DiscreteSeries.holMinorsPi ε u h` built from `Matrix.principalMinorProd`.
 
 The layer's basic constructions live with their canonical topics: the diagonal character
-`Matrix.diagChar` beside `Matrix.principalMinorProd`, the Borel matrices
-`Matrix.IsBorelMatrix` with the triangular matrices, and the block diagonal algebra
+`Matrix.diagChar` beside `Matrix.principalMinorProd`, the block triangular group
+`TauCeti.blockTriangularGroup` with the general linear group, and the block diagonal algebra
 `TauCeti.Fock.blockDiagonalSubalgebra` and the diagonal torus `TauCeti.Fock.diagTorus` beside
 `TauCeti.Fock.unitaryGroup` in the Fock model.
 
@@ -63,8 +65,6 @@ the same condition as `New.IsKDominant` of the source.
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, with `New.weightMinors` replaced by
   `Matrix.principalMinorProd` and `New.USign ε` by `TauCeti.Fock.unitaryGroup ε`.
 -/
-
-open scoped Matrix.Norms.L2Operator
 
 public section
 
@@ -115,21 +115,25 @@ example : HasHolGap (n := Fin 2) ![1, -1] ![0, 2] 2 := by
 /-- A function `F` on `U(ε)^Φ` is **holomorphic of weight `u`** (for the ordering `o`) if
 some function `F'` of tuples of matrices is analytic at every product `h * b`, with
 `F' (h * b) = (∏ τ, Matrix.diagChar (u τ) (b τ)) * F h`. Here `h` ranges over all of `U(ε)^Φ` and
-`b` over all tuples of Borel matrices for `o` — not just group elements — and the identity
-and analyticity are required for every such pair `(h, b)` satisfying the side condition that
-both `h τ` and `b τ` lie in the block diagonal algebra of the second sign vector `ε'`. The
-analyticity is `AnalyticAt` at the single point `z = h * b` for each pair. For the default
+`b` over all tuples of elements of the block triangular group
+`TauCeti.blockTriangularGroup ℂ o`, and the identity and analyticity are required for
+every such pair `(h, b)` satisfying the side condition that both `h τ` and `b τ` lie in
+the block diagonal algebra of the second sign vector `ε'`. The analyticity is stated on
+the function space `Φ → n → n → ℂ` with its global Pi norm: `F'` composed with the
+entrywise identification `Matrix.of` is analytic at the point `h * b` read as a tuple of
+entries, so the notion does not depend on a scoped norm on matrices. For the default
 `ε' = 1` the side condition is vacuous, since `TauCeti.Fock.blockDiagonalSubalgebra 1 = ⊤`
 (`TauCeti.Fock.blockDiagonalSubalgebra_one`). -/
 def IsHolOfWeight (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ)
     (F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) (ε' : n → ℤˣ := 1) : Prop :=
   ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
-    ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → Matrix n n ℂ),
-      (∀ τ : Φ, Matrix.IsBorelMatrix o (b τ)) →
+    ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
       (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
-        b τ ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
-      let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
-      AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (b τ)) * F h
+        ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
+      let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+        ((b τ : GL n ℂ) : Matrix n n ℂ)
+      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+        F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h
 
 /-- Characterization of `TauCeti.DiscreteSeries.IsHolOfWeight` by its existential witness
 and the analyticity and transformation conditions on that witness. -/
@@ -137,12 +141,13 @@ theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → �
     {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} {ε' : n → ℤˣ} :
     IsHolOfWeight ε o u F ε' ↔
       ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
-        ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → Matrix n n ℂ),
-          (∀ τ : Φ, Matrix.IsBorelMatrix o (b τ)) →
+        ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
           (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
-            b τ ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
-          let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
-          AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (b τ)) * F h :=
+            ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
+          let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+            ((b τ : GL n ℂ) : Matrix n n ℂ)
+          AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+            F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h :=
   Iff.rfl
 
 /-- The zero function is holomorphic of every weight, with extension `F' = 0`, for every
@@ -150,7 +155,7 @@ second sign vector `ε'`. -/
 @[simp]
 theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) {ε' : n → ℤˣ} :
     IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) ε' := by
-  refine ⟨0, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
+  refine ⟨0, fun h b _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
   · simp
 
@@ -160,7 +165,7 @@ second sign vector `ε'`. -/
 @[simp]
 theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) {ε' : n → ℤˣ} :
     IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) ε' := by
-  refine ⟨fun _ ↦ 1, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
+  refine ⟨fun _ ↦ 1, fun h b _ ↦ ⟨?_, ?_⟩⟩
   · exact analyticAt_const
   · simp
 
@@ -168,26 +173,28 @@ theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) {ε' : n → 
 diagonal entry of `h`, raised to the power `k`, is holomorphic of the constant weight
 `fun _ _ ↦ (k : ℤ)`. The extension is the same entry power on tuples of matrices, and the
 transformation factor is genuinely exercised: `Matrix.diagChar (fun _ ↦ (k : ℤ)) b =
-(b 0 0) ^ k`, which is not `1` for general Borel `b`. -/
+(b 0 0) ^ k`, which is not `1` for general `b` in the block triangular group. -/
 example (k : ℕ) :
     IsHolOfWeight (n := Fin 1) (Φ := Fin 1) (1 : Fin 1 → ℤˣ) (0 : Fin 1 → ℤ)
       (fun _ _ ↦ (k : ℤ))
       (fun h ↦ (((h 0 : GL (Fin 1) ℂ) : Matrix (Fin 1) (Fin 1) ℂ) 0 0) ^ k) := by
-  refine ⟨fun z ↦ (z 0 0 0) ^ k, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
-  · let e : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] ℂ :=
+  refine ⟨fun z ↦ (z 0 0 0) ^ k, fun h b _ ↦ ⟨?_, ?_⟩⟩
+  · let e : (Fin 1 → Fin 1 → Fin 1 → ℂ) →L[ℂ] ℂ :=
       (ContinuousLinearMap.proj (0 : Fin 1) : (Fin 1 → ℂ) →L[ℂ] ℂ).comp
         ((ContinuousLinearMap.proj (0 : Fin 1) :
-            Matrix (Fin 1) (Fin 1) ℂ →L[ℂ] (Fin 1 → ℂ)).comp
+            (Fin 1 → Fin 1 → ℂ) →L[ℂ] (Fin 1 → ℂ)).comp
           (ContinuousLinearMap.proj (0 : Fin 1) :
-            (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ))
+            (Fin 1 → Fin 1 → Fin 1 → ℂ) →L[ℂ] (Fin 1 → Fin 1 → ℂ)))
     -- The composed projection `e` unfolds definitionally through the `ContinuousLinearMap`
-    -- composition and projection evaluations to the entry map `z ↦ z 0 0 0`: `he` states
-    -- that unfolding (it is proved by `rfl`), and `hfun` rewrites the goal's entry power
-    -- into the `e`-power with it, so the closing `exact` does not rely on the unfolding
-    -- silently.
-    have he : ∀ z, e z = z 0 0 0 := fun _ ↦ rfl
-    have hfun : (fun z ↦ (z 0 0 0) ^ k) = (fun z ↦ (e z) ^ k) :=
-      funext fun z ↦ by rw [← he z]
+    -- composition and projection evaluations to the entry map `w ↦ w 0 0 0`: `he` states
+    -- that unfolding (it is proved by `rfl`), and `hfun` rewrites the goal's composed
+    -- entry power into the `e`-power with it (through the entrywise identification
+    -- `Matrix.of`, which is definitional), so the closing `exact` does not rely on the
+    -- unfolding silently.
+    have he : ∀ w, e w = w 0 0 0 := fun _ ↦ rfl
+    have hfun : ((fun z ↦ (z 0 0 0) ^ k) ∘ fun w τ ↦ Matrix.of (w τ)) =
+        (fun w ↦ (e w) ^ k) :=
+      funext fun w ↦ congrArg (· ^ k) (he w).symm
     rw [hfun]
     exact (e.analyticAt _).pow k
   · simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.diagChar_def, Fin.prod_univ_one,

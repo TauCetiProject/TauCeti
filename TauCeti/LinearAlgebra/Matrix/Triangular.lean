@@ -46,8 +46,8 @@ Lie-algebra theory.
   ranking of its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
-* `Matrix.IsBorelMatrix o b` — a Borel matrix for a ranking `o`: block triangular for `o` with
-  unit determinant.
+* `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
+  matrices for an injective ranking is the pointwise product of the diagonals.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
@@ -151,64 +151,22 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
 
-/-- A matrix `b` is a **Borel matrix** for the ranking `o : ι → α` if it is block upper
-triangular for `o` (`b i j = 0` whenever `o j < o i`) and invertible, as witnessed by
-its determinant being a unit, `IsUnit b.det` (over a field, this is `b.det ≠ 0`).
-For injective `o` these are the invertible upper triangular matrices in the
-order given by `o`.
-
-Ported from `New.IsBorelMatrix` in grh-lean @ 72fead1,
-`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` (Apache 2.0). -/
-def IsBorelMatrix {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Preorder α]
-    (o : ι → α) (b : Matrix ι ι S) : Prop :=
-  b.BlockTriangular o ∧ IsUnit b.det
-
-/-- Characterization of `Matrix.IsBorelMatrix` as block triangularity plus a unit
-determinant. -/
-theorem isBorelMatrix_iff {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Preorder α]
-    {o : ι → α} {b : Matrix ι ι S} :
-    IsBorelMatrix o b ↔ b.BlockTriangular o ∧ IsUnit b.det := Iff.rfl
-
-/-- The identity matrix is a Borel matrix for every ranking. -/
-@[simp]
-theorem isBorelMatrix_one {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
-    [Preorder α]
-    (o : ι → α) : IsBorelMatrix o (1 : Matrix ι ι S) :=
-  ⟨Matrix.blockTriangular_one, by simp⟩
-
-/-- A Borel matrix is block triangular for its ranking. -/
-theorem IsBorelMatrix.blockTriangular {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
-    [Preorder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o) :
-    b.BlockTriangular o :=
-  (isBorelMatrix_iff.mp hb).1
-
-/-- A Borel matrix has unit determinant. -/
-theorem IsBorelMatrix.isUnit_det {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
-    [Preorder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o) : IsUnit b.det :=
-  (isBorelMatrix_iff.mp hb).2
-
-/-- Borel matrices for a linearly ordered ranking are closed under multiplication:
-block triangularity and a unit determinant are both multiplicative. -/
-theorem IsBorelMatrix.mul {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
-    [LinearOrder α] {b c : Matrix ι ι S} {o : ι → α}
-    (hb : b.IsBorelMatrix o) (hc : c.IsBorelMatrix o) : (b * c).IsBorelMatrix o :=
-  ⟨hb.blockTriangular.mul hc.blockTriangular, by
-    rw [Matrix.det_mul]; exact hb.isUnit_det.mul hc.isUnit_det⟩
-
-/-- Over a nontrivial commutative ring, a Borel matrix for an injective ranking has
-nonzero diagonal entries: the determinant is the product of the diagonal entries (the
-ranking's fibres are singletons), and a Borel determinant is a unit, hence nonzero.
-This is the bridge from `Matrix.IsBorelMatrix` to the `hd` hypothesis of
-`Matrix.BlockTriangular.principalMinorProd_eq_diagChar`. -/
-theorem IsBorelMatrix.apply_self_ne_zero {ι α S : Type*} [Fintype ι] [DecidableEq ι]
-    [CommRing S] [Nontrivial S] [LinearOrder α] {b : Matrix ι ι S} {o : ι → α}
-    (hb : b.IsBorelMatrix o)
-    (ho : Function.Injective o) (a : ι) : b a a ≠ 0 := by
-  have hdet : b.det = ∏ i, b i i := hb.blockTriangular.det_eq_prod_diag ho
-  intro ha
-  apply hb.isUnit_det.ne_zero
-  rw [hdet]
-  exact Finset.prod_eq_zero (Finset.mem_univ a) ha
+/-- The diagonal of a product of block triangular matrices for an injective ranking is
+the pointwise product of the diagonals: in the sum `(b * c) i i = ∑ k, b i k * c k i`, a term
+with `o k < o i` dies by the block triangularity of `c`, a term with `o i < o k` dies by the
+block triangularity of `b`, and injectivity leaves only `k = i`. This is the common
+generalization of `Matrix.mul_apply_diag_of_isUpperTriangular` and
+`Matrix.mul_apply_diag_of_isLowerTriangular`. -/
+theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrder α]
+    [NonUnitalNonAssocSemiring R] {b c : Matrix ι ι R} {o : ι → α} (hb : b.BlockTriangular o)
+    (hc : c.BlockTriangular o) (ho : Function.Injective o) (i : ι) :
+    (b * c) i i = b i i * c i i := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun h ↦ absurd (Finset.mem_univ i) h)
+  rcases lt_trichotomy (o k) (o i) with h | h | h
+  · rw [hb h, zero_mul]
+  · exact absurd (ho h) hki
+  · rw [hc h, mul_zero]
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
@@ -502,25 +460,15 @@ variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
 /-- The diagonal of a product of upper-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isUpperTriangular (hA : A.IsUpperTriangular)
-    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  -- the only surviving term of `∑ k, A i k * B k i` is the one with `k = i`
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hk
-    rcases lt_or_gt_of_ne hk with h | h
-    · rw [hA h, zero_mul]
-    · rw [hB h, mul_zero]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB Function.injective_id i
 
 /-- The diagonal of a product of lower-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isLowerTriangular (hA : A.IsLowerTriangular)
-    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hki
-    rcases lt_or_gt_of_ne hki with hki | hik
-    · rw [hB hki, mul_zero]
-    · rw [hA hik, zero_mul]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB
+    (Function.injective_id.comp (Equiv.injective (OrderDual.toDual : n ≃ nᵒᵈ))) i
 
 /-- An upper-triangular matrix keeps a column vector zero from an index on: if `w` vanishes at
 every index `≥ j`, then so does `A *ᵥ w` at `j`. -/

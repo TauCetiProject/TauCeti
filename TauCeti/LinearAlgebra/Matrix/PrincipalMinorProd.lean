@@ -322,15 +322,7 @@ theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix
     (ho : Function.Injective o) (w : ι → ℤ) :
     diagChar w (b * c) = diagChar w b * diagChar w c := by
   simp only [diagChar_def, ← Finset.prod_mul_distrib, ← mul_zpow]
-  apply Finset.prod_congr rfl
-  intro i _
-  congr 1
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun h ↦ absurd (Finset.mem_univ i) h)
-  rcases lt_trichotomy (o k) (o i) with h | h | h
-  · rw [hb h, zero_mul]
-  · exact absurd (ho h) hki
-  · rw [hc h, mul_zero]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [hb.mul_apply_self hc ho i]
 
 end DiagCharMul
 

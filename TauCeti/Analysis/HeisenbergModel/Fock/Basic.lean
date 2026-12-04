@@ -227,7 +227,7 @@ def diagTorus (ε : ι → ℤˣ) : (ι → Circle) →* unitaryGroup ε where
 
 /-- The matrix underlying `TauCeti.Fock.diagTorus ε t` is `diag t`. -/
 @[simp]
-theorem diagTorus_val (ε : ι → ℤˣ) (t : ι → Circle) :
+theorem val_diagTorus (ε : ι → ℤˣ) (t : ι → Circle) :
     ((diagTorus ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) :=
   Matrix.unitaryGroupOf.val_ofMatrix _ _ _
 
