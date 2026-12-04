@@ -22,6 +22,11 @@ arbitrary lists (`List.Lex.append_of_length_eq`), and replacing a prefix by a le
 smaller list of the same length makes long prefixes smaller in the shortlex order
 (`List.Lex.shortlex_take_append`).
 
+Increasing the next letter after a prefix gives a strict upper bound for the original list
+and every smaller list (`List.lt_take_append_singleton_of_le`). A comparison with a shorter
+list survives truncation beyond that list's length and subsequent extension
+(`List.take_append_lt_of_lt_of_length_le`).
+
 For a linear order `α`, the lexicographic order on `List α` has least element `[]`
 (`List.instOrderBot`), and it is dense as soon as `α` has no least element
 (`List.instDenselyOrdered`); in particular `(List ℚ, <)` is a dense linear order with least
@@ -101,6 +106,35 @@ theorem dropLast_lt {α : Type*} [LT α] {l : List α} (hl : l ≠ []) : l.dropL
 section LinearOrder
 
 variable {α : Type*} [LinearOrder α]
+
+/-- Increasing the next letter of a prefix of an upper bound gives a strict upper bound. -/
+theorem lt_take_append_singleton_of_le {u v : List α} (h : u ≤ v) {i : ℕ}
+    (hi : i < v.length) {a : α} (ha : v[i] < a) : u < v.take i ++ [a] := by
+  apply h.trans_lt
+  conv_lhs => rw [← take_append_drop i v, drop_eq_getElem_cons hi]
+  exact append_left_lt (Lex.rel ha)
+
+/-- A strict comparison determined before a truncation is preserved by any extension
+of the truncated list. -/
+theorem take_append_lt_of_lt_of_length_le {u v : List α} (h : u < v) {i : ℕ}
+    (hvi : v.length ≤ i) (hvu : v.length ≤ u.length) (t : List α) : u.take i ++ t < v := by
+  induction i generalizing u v with
+  | zero =>
+    have hv : v = [] := length_eq_zero_iff.mp (by omega)
+    simp [hv] at h
+  | succ i ih =>
+    cases u with
+    | nil =>
+      have hv : v = [] := length_eq_zero_iff.mp (by simpa using hvu)
+      simp [hv] at h
+    | cons a u =>
+      cases v with
+      | nil => simp at h
+      | cons b v =>
+        rcases cons_lt_cons_iff.mp h with hab | ⟨hab, huv⟩
+        · exact Lex.rel hab
+        · subst b
+          exact Lex.cons (ih huv (by simpa using hvi) (by simpa using hvu))
 
 /-- A prefix is at most the containing list in Mathlib's lexicographic linear order. -/
 theorem IsPrefix.le' {l₁ l₂ : List α} (h : l₁ <+: l₂) : l₁ ≤ l₂ := by

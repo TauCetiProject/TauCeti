@@ -42,6 +42,7 @@ the phase, then every arm of `A` is played exactly `T` times in the phase
   arms with `T j` plays per arm in phase `j`.
 * `TauCeti.Bandit.phaseSum a u v ω`, `TauCeti.Bandit.phaseCount a u t ω`: the sum of the rewards
   of arm `a`, and its number of plays, in a range of rounds of the trajectory `ω`.
+* `TauCeti.Bandit.IsHalvingSurvivors`: the pathwise survivor and recommendation conditions.
 
 ## Main results
 
@@ -50,6 +51,10 @@ the phase, then every arm of `A` is played exactly `T` times in the phase
 * `TauCeti.Bandit.halvingSize_le_two_pow_sub`, `TauCeti.Bandit.halvingSize_two_pow`: for at most
   `2 ^ L` arms, at most `2 ^ (L - ℓ)` are left after `ℓ` halvings, with equality for `2 ^ L`.
 * `TauCeti.Bandit.phaseCount_eq_of_forall_mem`: the exact number of plays of each arm in a phase.
+* `TauCeti.Bandit.IsHalvingSurvivors.card_eq_halvingSize`: the cardinality of each survivor set,
+  by `eq_halvingSize`.
+* `TauCeti.Bandit.IsHalvingSurvivors.last_eq_singleton`: the last survivor set is the singleton
+  containing the recommendation if the initial number of arms is at most `2 ^ L`.
 
 ## References
 
@@ -261,5 +266,49 @@ theorem phaseCount_eq_of_forall_mem {A : Finset ι} {u T : ℕ} {ω : ℕ → ι
     rw [sum_phaseCount_of_forall_mem fun s hs hs' ↦ (h s hs hs').1, sum_const, smul_eq_mul]
     omega
   exact (sum_eq_sum_iff_of_le fun b _ ↦ hle b _ le_rfl).1 hsum a ha
+
+/-! ### Survivor sets and recommendations -/
+
+/-- Pathwise survivor conditions for `L` halving phases on a trajectory `ω`. The initial set
+contains all arms, each phase keeps half the current arms rounded up by ranking them by
+`phaseSum` (ties allowed), and the last set contains the recommendation `ψ`.
+`T` only fixes the phase boundaries `phaseStart (Fintype.card ι) T ℓ`; the predicate does not
+require equal play counts. The ranking agrees with that by empirical means in Karnin, Koren
+and Somekh (2013, Algorithm 2) when each current arm is played the same positive number of times,
+as supplied by `phaseCount_eq_of_forall_mem` when its hypotheses hold with a positive quota. -/
+structure IsHalvingSurvivors [Fintype ι] (L : ℕ) (T : ℕ → ℕ) (A : ℕ → Finset ι)
+    (ω : ℕ → ι × ℝ) (ψ : ι) : Prop where
+  /-- All arms survive before phase zero. -/
+  first_eq : A 0 = univ
+  /-- A discarded arm cannot return in the next phase. -/
+  subset : ∀ ℓ < L, A (ℓ + 1) ⊆ A ℓ
+  /-- Each phase keeps half the preceding arms, rounded up. -/
+  card_succ : ∀ ℓ < L, #(A (ℓ + 1)) = (#(A ℓ) + 1) / 2
+  /-- In each phase, every kept arm scores at least as much as every discarded arm. -/
+  top : ∀ ℓ < L, ∀ a ∈ A (ℓ + 1), ∀ b ∈ A ℓ \ A (ℓ + 1),
+    phaseSum b (phaseStart (Fintype.card ι) T ℓ) (phaseStart (Fintype.card ι) T (ℓ + 1)) ω ≤
+      phaseSum a (phaseStart (Fintype.card ι) T ℓ) (phaseStart (Fintype.card ι) T (ℓ + 1)) ω
+  /-- The recommendation is one of the final survivors. -/
+  mem_last : ψ ∈ A L
+
+/-- After `ℓ ≤ L` phases satisfying `IsHalvingSurvivors`, exactly
+`halvingSize (Fintype.card ι) ℓ` arms survive. -/
+theorem IsHalvingSurvivors.card_eq_halvingSize [Fintype ι] {L : ℕ} {T : ℕ → ℕ} {A : ℕ → Finset ι}
+    {ψ : ι} (h : IsHalvingSurvivors L T A ω ψ) {ℓ : ℕ} (hℓ : ℓ ≤ L) :
+    #(A ℓ) = halvingSize (Fintype.card ι) ℓ := by
+  have hcard : #(A ℓ) = halvingSize (#(A 0)) ℓ :=
+    eq_halvingSize (m := fun j ↦ #(A j)) h.card_succ hℓ
+  simpa only [h.first_eq, card_univ] using hcard
+
+/-- If there are at most `2 ^ L` arms, the last survivor set of an `IsHalvingSurvivors`
+schedule consists only of its recommendation `ψ`. -/
+theorem IsHalvingSurvivors.last_eq_singleton [Fintype ι] {L : ℕ} {T : ℕ → ℕ} {A : ℕ → Finset ι}
+    {ψ : ι} (h : IsHalvingSurvivors L T A ω ψ) (hK : Fintype.card ι ≤ 2 ^ L) : A L = {ψ} := by
+  have hpos : 0 < Fintype.card ι := Fintype.card_pos_iff.mpr ⟨ψ⟩
+  have hcard : #(A L) = 1 :=
+    (h.card_eq_halvingSize le_rfl).trans (halvingSize_eq_one_iff.mpr ⟨hpos, hK⟩)
+  obtain ⟨a, ha⟩ := card_eq_one.mp hcard
+  have heq : ψ = a := by simpa only [ha, mem_singleton] using h.mem_last
+  rw [ha, heq]
 
 end TauCeti.Bandit
