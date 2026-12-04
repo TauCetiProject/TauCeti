@@ -22,6 +22,10 @@ A weight travels with the measure it weights: along a measurable equivalence `e`
 special case of a Radon–Nikodym derivative, in
 `MeasurableEmbedding.map_withDensity_rnDeriv`.
 
+The lemmas `MeasurableEquiv.haveLebesgueDecomposition_map` and
+`MeasurableEquiv.singularPart_map_and_rnDeriv_comp_map` use this transport to compute the
+Lebesgue decomposition under a measurable equivalence.
+
 Combined with a rescaling law for the measure itself, such as
 `MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar` on a finite-dimensional real normed
 space, this gives the change-of-variables formula for a density under an invertible affine map.
@@ -139,6 +143,43 @@ is arbitrary; no measurability of it is required. -/
 theorem map_withDensity (e : α ≃ᵐ β) (μ : Measure α) (f : α → ℝ≥0∞) :
     (μ.withDensity f).map e = (μ.map e).withDensity fun y => f (e.symm y) := by
   simpa [Function.comp_def] using e.measurableEmbedding.map_withDensity_comp (μ := μ) (f ∘ e.symm)
+
+/-- A measurable equivalence pushes forward a Lebesgue decomposition, transporting the singular
+measure and composing the density with the inverse. -/
+theorem haveLebesgueDecomposition_map (e : α ≃ᵐ β) {μ ν : Measure α}
+    [μ.HaveLebesgueDecomposition ν] : (μ.map e).HaveLebesgueDecomposition (ν.map e) := by
+  obtain ⟨hf, hs, hadd⟩ := Measure.haveLebesgueDecomposition_spec μ ν
+  refine ⟨⟨⟨(μ.singularPart ν).map e, fun y ↦ μ.rnDeriv ν (e.symm y)⟩,
+    hf.comp e.symm.measurable, e.measurableEmbedding.mutuallySingular_map hs, ?_⟩⟩
+  rw [← e.map_withDensity, ← Measure.map_add _ _ e.measurable, ← hadd]
+
+/-- Under a measurable equivalence, the singular part pushes forward and the Radon–Nikodym
+derivative pulls back almost everywhere against the σ-finite reference measure. -/
+theorem singularPart_map_and_rnDeriv_comp_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
+    (μ.map e).singularPart (ν.map e) = (μ.singularPart ν).map e ∧
+      (fun x ↦ (μ.map e).rnDeriv (ν.map e) (e x)) =ᵐ[ν] μ.rnDeriv ν := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have : SigmaFinite (ν.map e) := he.sigmaFinite_map
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := Measure.haveLebesgueDecomposition_spec μ ν
+    have hmap : μ.map e = (μ.singularPart ν).map e +
+        (ν.map e).withDensity (fun y ↦ μ.rnDeriv ν (e.symm y)) := by
+      rw [← e.map_withDensity, ← Measure.map_add _ _ e.measurable, ← hadd]
+    have hsing : (μ.singularPart ν).map e ⟂ₘ ν.map e := he.mutuallySingular_map hs
+    have hmeas : Measurable (fun y ↦ μ.rnDeriv ν (e.symm y)) := hf.comp e.symm.measurable
+    have hd : (fun y ↦ μ.rnDeriv ν (e.symm y)) =ᵐ[ν.map e] (μ.map e).rnDeriv (ν.map e) :=
+      Measure.eq_rnDeriv hmeas hsing hmap
+    refine ⟨(Measure.eq_singularPart hmeas hsing hmap).symm, ?_⟩
+    simpa only [Filter.EventuallyEq, e.symm_apply_apply] using he.ae_map_iff.mp hd.symm
+  · have hmap : ¬ (μ.map e).HaveLebesgueDecomposition (ν.map e) := by
+      refine fun hm ↦ h ?_
+      simpa only [e.map_symm_map] using
+        (e.symm.haveLebesgueDecomposition_map (μ := μ.map e) (ν := ν.map e))
+    simp only [Measure.singularPart_of_not_haveLebesgueDecomposition h,
+      Measure.singularPart_of_not_haveLebesgueDecomposition hmap, Measure.map_zero, true_and,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition h,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hmap]
+    exact Filter.EventuallyEq.rfl
 
 end MeasurableEquiv
 
