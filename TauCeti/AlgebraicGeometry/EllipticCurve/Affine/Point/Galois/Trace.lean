@@ -80,9 +80,7 @@ noncomputable def trace : (W⁄L).toAffine.Point →+ (W⁄K).toAffine.Point :=
 @[simp]
 theorem baseChange_trace (P : (W⁄L).toAffine.Point) :
     baseChange K L (trace K L P) = ∑ σ : Gal(L/K), map σ.toAlgHom P := by
-  rw [trace, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    AddMonoidHom.apply_ofInjective_symm, AddMonoidHom.codRestrict_apply]
-  exact AddMonoidHom.finsetSum_apply _ _ _
+  simp [trace, AddMonoidHom.apply_ofInjective_symm]
 
 /-- The trace of `P` is the point of `W(K)` whose base change is the sum of the conjugates of
 `P`. -/
