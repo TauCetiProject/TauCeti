@@ -13,10 +13,11 @@ public import TauCeti.Combinatorics.SimpleGraph.Paths
 
 `SimpleGraph.GreedyColoring` records the blue cut rule and red cycle rule of Tarjan,
 *Data Structures and Network Algorithms* (1983), Chapter 6, §6.2.
-`SimpleGraph.GreedyColoring.blue_forest` shows that the blue edges form a forest.
-`SimpleGraph.GreedyColoring.red_of_reachable` permits colouring an uncoloured edge red
-when blue edges already connect its ends, using `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle`
-to close the blue path.
+`SimpleGraph.GreedyColoring.isAcyclic_fromEdgeSet` shows that the blue edges form a forest.
+`SimpleGraph.GreedyColoring.subset_edgeSet` places the blue edges in the graph, and
+`SimpleGraph.GreedyColoring.disjoint` says that no blue edge is red.
+`SimpleGraph.GreedyColoring.red_of_reachable` permits colouring an edge that is not blue
+red when blue edges already connect its ends.
 -/
 
 public section
@@ -45,8 +46,9 @@ namespace GreedyColoring
 
 variable {B D : Set (Sym2 V)}
 
-/-- The blue edges form an acyclic subgraph of `G` and no blue edge is red. -/
-theorem blue_forest (h : GreedyColoring w G B D) :
+/-- In a greedy colouring, the blue edges form an acyclic subgraph of `G`
+and no blue edge is red. -/
+private theorem blue_invariants (h : GreedyColoring w G B D) :
     (fromEdgeSet B).IsAcyclic ∧ B ⊆ G.edgeSet ∧ Disjoint B D := by
   induction h with
   | init => simp [fromEdgeSet_empty, isAcyclic_bot]
@@ -67,6 +69,18 @@ theorem blue_forest (h : GreedyColoring w G B D) :
   | red _ _ _ _ hnB _ _ ih =>
     exact ⟨ih.1, ih.2.1, Set.disjoint_insert_right.mpr ⟨hnB, ih.2.2⟩⟩
 
+/-- In a greedy colouring, the graph formed by the blue edges is acyclic. -/
+theorem isAcyclic_fromEdgeSet (h : GreedyColoring w G B D) : (fromEdgeSet B).IsAcyclic :=
+  h.blue_invariants.1
+
+/-- In a greedy colouring of `G`, every blue edge is an edge of `G`. -/
+theorem subset_edgeSet (h : GreedyColoring w G B D) : B ⊆ G.edgeSet :=
+  h.blue_invariants.2.1
+
+/-- In a greedy colouring, the sets of blue and red edges are disjoint. -/
+theorem disjoint (h : GreedyColoring w G B D) : Disjoint B D :=
+  h.blue_invariants.2.2
+
 /-- An edge `uv` that is not blue may be coloured red if blue edges join its ends. -/
 theorem red_of_reachable [Std.Refl (α := R) (· ≤ ·)] (h : GreedyColoring w G B D)
     {u v : V} (huv : G.Adj u v) (hnB : s(u, v) ∉ B) (hr : (fromEdgeSet B).Reachable u v) :
@@ -74,22 +88,23 @@ theorem red_of_reachable [Std.Refl (α := R) (· ≤ ·)] (h : GreedyColoring w 
   classical
   by_cases heD : s(u, v) ∈ D
   · rwa [Set.insert_eq_of_mem heD]
-  obtain ⟨-, hsub, hdisj⟩ := h.blue_forest
-  have hle : fromEdgeSet B ≤ G := (fromEdgeSet_le (G := G)).mpr (Set.sdiff_subset.trans hsub)
+  have hle : fromEdgeSet B ≤ G :=
+    (fromEdgeSet_le (G := G)).mpr (Set.sdiff_subset.trans h.subset_edgeSet)
   have hnF : ¬ (fromEdgeSet B).Adj u v := fun ha ↦ hnB ((fromEdgeSet_adj (s := B)).mp ha).1
-  obtain ⟨p, hp⟩ := hr.symm.elim_path
-    (p := ∃ p : (fromEdgeSet B).Walk v u, p.IsPath) fun p ↦ ⟨p.val, p.property⟩
+  obtain ⟨p, hp⟩ := hr.symm.exists_isPath
   let c := Walk.cons huv (p.mapLe hle)
   have hc : c.IsCycle := hp.cons_mapLe_isCycle hle huv hnF
   have hedge (e : Sym2 V) : e ∈ c.edges ↔ e = s(u, v) ∨ e ∈ p.edges := by
     rw [Walk.edges_cons, Walk.edges_mapLe_eq_edges, List.mem_cons]
-  have hpB {e : Sym2 V} (he : e ∈ p.edges) : e ∈ B :=
-    (le_fromEdgeSet_iff _ _).mp le_rfl (p.edges_subset_edgeSet he)
+  have hpB {e : Sym2 V} (he : e ∈ p.edges) : e ∈ B := by
+    have heSet : e ∈ B \ Sym2.diagSet := by
+      simpa only [edgeSet_fromEdgeSet] using p.edges_subset_edgeSet he
+    exact heSet.1
   refine h.red c hc ((hedge _).mpr (.inl rfl)) hnB ?_ ?_
   · intro e he heRed
     rcases (hedge e).mp he with rfl | he
     · exact heD heRed
-    · exact Set.disjoint_left.mp hdisj (hpB he) heRed
+    · exact Set.disjoint_left.mp h.disjoint (hpB he) heRed
   · intro e he heB
     rcases (hedge e).mp he with rfl | he
     · exact refl_of (· ≤ ·) _
