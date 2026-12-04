@@ -13,7 +13,6 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
-import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Subcritical sharpness of local Sobolev products and compositions
@@ -24,7 +23,7 @@ mixed-exponent product and the composition results for `W^{1,p}_loc` fail at the
 exponent `p = 4 / 3`, below the critical exponent `p = 2`.
 
 For `p < ∞`, `‖z‖ ^ s` is in `Lᵖ_loc` near the origin exactly when `s p > -2`: this is the planar
-case of `TauCeti.memLpLoc_norm_rpow_iff_lt_finrank`. For `1 ≤ p < ∞` and `s ≠ 0`, it is in
+case of `TauCeti.memLpLoc_norm_rpow_iff`. For `1 ≤ p < ∞` and `s ≠ 0`, it is in
 `W^{1,p}_loc` near the origin exactly when `(s - 1) p > -2`: its weak derivative is the classical
 derivative, of norm `|s| ‖z‖ ^ (s - 1)`. Membership holds on every set when the exponent condition
 holds; failure holds on every neighbourhood of the origin.
@@ -154,7 +153,7 @@ theorem memLpLoc_memWkpLoc_not_memLpLoc_mul_norm_rpow :
     funext z
     rw [← Real.rpow_add' (norm_nonneg z) (by norm_num)]
     norm_num
-  rw [hmul, memLpLoc_norm_rpow_iff_lt_finrank (ball_mem_nhds 0 one_pos) four_thirds_ne_top,
+  rw [hmul, memLpLoc_norm_rpow_iff (ball_mem_nhds 0 one_pos) four_thirds_ne_top,
     Complex.finrank_real_complex, toReal_four_thirds]
   norm_num
 

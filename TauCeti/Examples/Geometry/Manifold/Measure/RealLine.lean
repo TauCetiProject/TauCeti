@@ -48,7 +48,7 @@ seen as a manifold over itself.
   `TauCeti.RealLineMeasureCheck.not_isNullSet_univ`), so a constant map `ℝ → ℝ` has a non-null
   preimage of a null set (`TauCeti.RealLineMeasureCheck.not_isNullSet_preimage_const`). For the
   covering `t ↦ e^{2πit}` of the circle, the preimage of the point `1` is `ℤ`
-  (`TauCeti.RealLineMeasureCheck.preimage_circleExp_one`), which is null
+  (`TauCeti.RealLineMeasureCheck.preimage_fourierChar_one`), which is null
   (`TauCeti.RealLineMeasureCheck.isNullSet_range_intCast`).
 -/
 
@@ -160,7 +160,7 @@ theorem eLpNorm_one_top_expMeasure : eLpNorm (fun _ : ℝ ↦ (1 : ℝ)) ∞ exp
 theorem memLpLocM_abs_rpow_neg_half_iff {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLpLocM 𝓘(ℝ, ℝ) p (fun x : ℝ ↦ |x| ^ (-1 / 2 : ℝ)) ↔ p < 2 := by
   simp only [memLpLocM_modelWithCornersSelf_iff, ← Real.norm_eq_abs,
-    memLpLoc_norm_rpow_iff_lt_finrank Filter.univ_mem hp, Module.finrank_self, Nat.cast_one]
+    memLpLoc_norm_rpow_iff Filter.univ_mem hp, Module.finrank_self, Nat.cast_one]
   rw [← ENNReal.toReal_lt_toReal hp (by simp), ENNReal.toReal_ofNat]
   constructor <;> intro h <;> linarith
 
@@ -178,7 +178,7 @@ theorem memLpLoc_extend_abs_rpow_neg_half {p : ℝ≥0∞} (hp : p < 2)
 theorem memLpLocM_abs_rpow_neg_third :
     MemLpLocM 𝓘(ℝ, ℝ) 2 (fun x : ℝ ↦ |x| ^ (-1 / 3 : ℝ)) := by
   simp only [memLpLocM_modelWithCornersSelf_iff, ← Real.norm_eq_abs,
-    memLpLoc_norm_rpow_iff_lt_finrank Filter.univ_mem ENNReal.ofNat_ne_top]
+    memLpLoc_norm_rpow_iff Filter.univ_mem ENNReal.ofNat_ne_top]
   norm_num
 
 /-- `∫_{-1}^{1} |x|^{-2/3} dx = 6`. -/
@@ -219,11 +219,13 @@ theorem not_isNullSet_preimage_const (c : ℝ) :
     ¬ IsNullSet 𝓘(ℝ, ℝ) ((fun _ : ℝ ↦ c) ⁻¹' {c}) := by
   simpa using not_isNullSet_univ
 
-/-- The preimage of `1` under the covering `t ↦ e^{2πit}` of the circle is `ℤ`. -/
-theorem preimage_circleExp_one :
-    (fun t : ℝ ↦ Circle.exp (2 * π * t)) ⁻¹' {1} = range ((↑) : ℤ → ℝ) := by
+/-- The preimage of `1` under the covering `Real.fourierChar t = e^{2πit}` of the circle is
+`ℤ`. -/
+theorem preimage_fourierChar_one :
+    (Real.fourierChar : ℝ → Circle) ⁻¹' {1} = range ((↑) : ℤ → ℝ) := by
   ext t
-  simp only [mem_preimage, mem_singleton_iff, Circle.exp_eq_one, mem_range]
+  simp only [mem_preimage, mem_singleton_iff, Real.fourierChar_apply', Circle.exp_eq_one,
+    mem_range]
   constructor
   · rintro ⟨n, hn⟩
     refine ⟨n, ?_⟩

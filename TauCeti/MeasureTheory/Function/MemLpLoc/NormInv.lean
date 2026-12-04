@@ -16,7 +16,7 @@ On a nontrivial finite-dimensional real normed space `E` carrying a Borel additi
 the singular radial kernel `x ↦ ‖x‖⁻¹` belongs to `TauCeti.MemLpLoc p U` on a neighbourhood `U`
 of the origin if and only if `p < Module.finrank ℝ E` (`TauCeti.memLpLoc_norm_inv_iff_lt_finrank`).
 For finite `p`, the norm power `x ↦ ‖x‖ ^ s` belongs to `TauCeti.MemLpLoc p U` if and only if
-`-Module.finrank ℝ E < s * p.toReal` (`TauCeti.memLpLoc_norm_rpow_iff_lt_finrank`); the
+`-Module.finrank ℝ E < s * p.toReal` (`TauCeti.memLpLoc_norm_rpow_iff`); the
 sufficiency holds on every set `U`, without nontriviality (`TauCeti.memLpLoc_norm_rpow`).
 
 These characterizations are kept apart from `TauCeti/MeasureTheory/Function/MemLpLoc.lean`
@@ -55,7 +55,7 @@ theorem memLpLoc_norm_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
 /-- On a nontrivial finite-dimensional real normed space and for finite `p`, `x ↦ ‖x‖ ^ s`
 belongs to `MemLpLoc p U` on a neighbourhood `U` of the origin if and only if
 `-Module.finrank ℝ E < s * p.toReal`. -/
-theorem memLpLoc_norm_rpow_iff_lt_finrank {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem memLpLoc_norm_rpow_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} {U : Set E} {s : ℝ}
     (hU : U ∈ 𝓝 (0 : E)) (hp : p ≠ ∞) :
