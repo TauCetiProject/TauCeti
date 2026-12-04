@@ -244,6 +244,14 @@ lemma map_zero_notMem_skeletonLT {n : ℕ} (j : cell C n) :
     map n j 0 ∉ (skeletonLT C (n : ℕ∞) : Set X) :=
   map_notMem_skeletonLT j (by simp)
 
+/-- If `skeletonLT C (n + 1)` is the whole space, every cell of `C` has dimension at most `n`: the
+centre of a cell of higher dimension lies outside it. -/
+lemma le_of_skeletonLT_eq_univ {n : ℕ}
+    (hX : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) = univ) {k : ℕ} (j : cell C k) : k ≤ n := by
+  by_contra! h
+  exact map_zero_notMem_skeletonLT j
+    (skeletonLT_mono (by exact_mod_cast h) (hX.symm ▸ mem_univ (map k j 0)))
+
 variable (C) in
 /-- The end points `χⱼ(-1)` and `χⱼ(1)` of a `1`-cell `j` lie in the `0`-skeleton. -/
 lemma map_mem_skeletonLT_one (j : cell C 1) {c : ℝ} (hc : |c| = 1) :
