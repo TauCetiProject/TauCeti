@@ -17,13 +17,15 @@ For the change of variables `Φ(x) = 2x`:
 
 * `‖u ∘ Φ‖_{Lᵖ(K)} = 2^{-n/p} ‖u‖_{Lᵖ(2K)}` for every set `K`
   (`TauCeti.Examples.eLpNorm_comp_two_smul_restrict`);
-* if `Du` is a weak derivative of `u` on `Ω`, then `x ↦ 2 Du(2x)` is a weak derivative of `u ∘ Φ`
-  on `Φ⁻¹(Ω)` (`TauCeti.Examples.HasWeakFDerivOn.comp_two_smul`), and `u ∘ Φ` is in
-  `W^{1,p}_loc(Φ⁻¹(Ω))` when `u` is in `W^{1,p}_loc(Ω)`
+* if `Du` is a weak derivative of `u` on `V` and `Φ` maps `U` into `V`, then `x ↦ 2 Du(2x)` is a
+  weak derivative of `u ∘ Φ` on `U` (`TauCeti.Examples.HasWeakFDerivOn.comp_two_smul`), and
+  `u ∘ Φ` is in `W^{1,p}_loc(U)` when `u` is in `W^{1,p}_loc(V)`
   (`TauCeti.Examples.MemW1pLoc.comp_two_smul`).
 
-These are the dilation case of `TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`, where
-`D(u ∘ Φ)(x) = Du(Φ x) ∘ dΦ(x)` with `dΦ(x) = 2 • id`.
+The `Lᵖ` identity is the scaling law of the Haar measure under `x ↦ 2x`. The derivative formula
+is the dilation case of `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo`, where
+`D(u ∘ Φ)(x) = Du(Φ x) ∘ dΦ(x)` with `dΦ(x) = 2 • id`, and the membership result is the dilation
+case of `TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`.
 -/
 
 public section
@@ -33,17 +35,8 @@ open scoped ENNReal Pointwise
 
 namespace TauCeti.Examples
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The dilation `x ↦ 2x` as a continuous linear equivalence. -/
-noncomputable abbrev twoSmul : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
-
-@[simp]
-theorem twoSmul_apply (x : E) : twoSmul x = (2 : ℝ) • x := rfl
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
 
 /-- **`‖u ∘ Φ‖_{Lᵖ(K)} = 2^{-n/p} ‖u‖_{Lᵖ(2K)}`** for the dilation `Φ(x) = 2x`. -/
 theorem eLpNorm_comp_two_smul_restrict (u : E → F) (p : ℝ≥0∞) (K : Set E) :
@@ -55,25 +48,30 @@ theorem eLpNorm_comp_two_smul_restrict (u : E → F) (p : ℝ≥0∞) (K : Set E
   have h := Measure.eLpNorm_comp_smul_restrict_preimage μ u two_ne_zero p ((2 : ℝ) • K)
   rwa [hK, abs_two] at h
 
-/-- **`D(u ∘ Φ)(x) = 2 Du(2x)`.** If `Du` is a weak derivative of `u` on `Ω`, then
-`x ↦ 2 Du(2x)` is a weak derivative of `x ↦ u(2x)` on the preimage of `Ω`. -/
-theorem HasWeakFDerivOn.comp_two_smul [NormedSpace ℝ F] {Ω : Opens E} {u : E → F}
-    {Du : E → E →L[ℝ] F} (hu : HasWeakFDerivOn μ Ω u Du) :
-    HasWeakFDerivOn μ (Ω.comap twoSmul.toHomeomorph.toContinuousMap) (fun x ↦ u ((2 : ℝ) • x))
-      fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) := by
-  have h := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ)
-    (U := Ω.comap twoSmul.toHomeomorph.toContinuousMap) twoSmul fun _ hx ↦ hx
-  have hD : (fun x ↦ (Du (twoSmul x)).comp ((twoSmul : E ≃L[ℝ] E) : E →L[ℝ] E)) =
-      fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) := by
-    funext x
-    ext v
-    simp
-  exact hD ▸ h
+/-- **`D(u ∘ Φ)(x) = 2 Du(2x)`.** If `Du` is a weak derivative of `u` on `V`, then
+`x ↦ 2 Du(2x)` is a weak derivative of `x ↦ u(2x)` on every open set mapped into `V` by
+`x ↦ 2x`. -/
+theorem HasWeakFDerivOn.comp_two_smul [NormedSpace ℝ F] {U V : Opens E} {u : E → F}
+    {Du : E → E →L[ℝ] F} (hu : HasWeakFDerivOn μ V u Du)
+    (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
+    HasWeakFDerivOn μ U (fun x ↦ u ((2 : ℝ) • x)) fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) := by
+  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
+  have he (x : E) : e x = (2 : ℝ) • x := rfl
+  have h := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e fun x hx ↦ by
+    simpa only [he] using hUV hx
+  convert h using 2 with x
+  · simp only [Function.comp_apply, he]
+  · ext v
+    simp [he]
 
-/-- If `u` is in `W^{1,p}_loc(Ω)`, then `x ↦ u(2x)` is in `W^{1,p}_loc` of the preimage of `Ω`. -/
-theorem MemW1pLoc.comp_two_smul [NormedSpace ℝ F] {p : ℝ≥0∞} {Ω : Opens E} {u : E → F}
-    (hu : MemW1pLoc p Ω u μ) :
-    MemW1pLoc p (Ω.comap twoSmul.toHomeomorph.toContinuousMap) (fun x ↦ u ((2 : ℝ) • x)) μ :=
-  hu.comp_continuousLinearEquiv twoSmul fun _ hx ↦ hx
+/-- If `u` is in `W^{1,p}_loc(V)`, then `x ↦ u(2x)` is in `W^{1,p}_loc` of every open set mapped
+into `V` by `x ↦ 2x`. -/
+theorem MemW1pLoc.comp_two_smul [NormedSpace ℝ F] {p : ℝ≥0∞} {U V : Opens E} {u : E → F}
+    (hu : MemW1pLoc p V u μ) (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
+    MemW1pLoc p U (fun x ↦ u ((2 : ℝ) • x)) μ := by
+  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
+  have he (x : E) : e x = (2 : ℝ) • x := rfl
+  simpa only [Function.comp_def, he] using
+    hu.comp_continuousLinearEquiv (μ := μ) e fun x hx ↦ by simpa only [he] using hUV hx
 
 end TauCeti.Examples
