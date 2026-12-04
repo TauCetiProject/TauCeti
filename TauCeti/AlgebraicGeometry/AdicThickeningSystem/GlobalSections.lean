@@ -44,7 +44,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- On a locally Noetherian scheme where every point specializes to the support of `I`, a
 global function vanishing on every positive thickening defined by `I` is zero. -/
-theorem eq_zero_of_forall_formalCompletion_appTop_eq_zero
+theorem eq_zero_of_forall_formalCompletionToScheme_appTop_eq_zero
     {X : Scheme.{u}} [IsLocallyNoetherian X] (I : X.IdealSheafData)
     (hI : ∀ x : X, ∃ y ∈ I.support, x ⤳ y) {s : Γ(X, ⊤)}
     (hs : ∀ n : ℕ, (formalCompletion.toScheme X I n).appTop s = 0) : s = 0 := by

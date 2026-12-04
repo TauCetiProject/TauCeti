@@ -76,16 +76,8 @@ private noncomputable def quotientToInfinitesimalFiberSections :
       have h := congrArg Scheme.Hom.appTop ((f.infinitesimalFiberToSpec J).naturality n)
       simp only [Scheme.Hom.comp_appTop] at h
       simp only [Functor.ofOpSequence_map_homOfLE_succ]
-      let φ := J.quotientPowSuccDiagram.map (homOfLE (Nat.le_succ n)).op
-      let p := (f.infinitesimalFiberToSpec J).app n
-      let p' := (f.infinitesimalFiberToSpec J).app (n + 1)
-      let ι := (AdicThickeningSystem.spf J).ι n
-      calc
-        _ = ((Scheme.ΓSpecIso _).inv ≫ ι.appTop) ≫ p.appTop :=
-          (Category.assoc φ _ _).symm.trans
-            (congrArg (· ≫ p.appTop) (Scheme.ΓSpecIso_inv_naturality φ))
-        _ = (Scheme.ΓSpecIso _).inv ≫ (p'.appTop ≫ ((𝔛).ι n).appTop) :=
-          (Category.assoc _ _ _).trans (congrArg ((Scheme.ΓSpecIso _).inv ≫ ·) h.symm)
+      exact (Scheme.ΓSpecIso_inv_naturality_assoc _ _).trans
+        ((congrArg (_ ≫ ·) h.symm).trans (Category.assoc _ _ _).symm)
 
 /-- The canonical map from the completed base ring to the compatible global functions on the
 infinitesimal fibers. -/
@@ -131,8 +123,8 @@ private theorem restrict_completedBase_eq_zero (n : ℕ) (d : R̂)
       (J ^ (n + 1)).map (algebraMap R R̂) :=
     AdicCompletion.ker_evalₐ_eq_map_pow J.fg_of_isNoetherianRing (n + 1)
   have hk : e.ker.comap g = i.ker := by
-    rw [ker_Spec_map, CommRingCat.hom_ofHom, hEval, Ideal.map_pow, Ideal.map_pow,
-      ofIdealTop_pow, comap_pow, ker_toScheme]
+    simp only [e, i, ker_Spec_map, CommRingCat.hom_ofHom, hEval, Ideal.map_pow, ofIdealTop_pow,
+      comap_pow, ker_toScheme]
   have hle : e.ker ≤ (i ≫ g).ker := ker_comp i (g) ▸ le_map_iff_comap_le.mpr hk.le
   let l := IsClosedImmersion.lift e (i ≫ g) hle
   have hl : l ≫ e = i ≫ g := IsClosedImmersion.lift_fac _ _ _
@@ -152,34 +144,38 @@ private theorem restrict_completedBase_eq_zero (n : ℕ) (d : R̂)
   have hdp : p.appTop ((Scheme.ΓSpecIso _).inv (AdicCompletion.evalₐ J (n + 1) d)) = 0 := hd
   exact (ConcreteCategory.congr_hom hΓ d).trans ((congrArg (t.appTop) hdp).trans (map_zero _))
 
+/-- Every point over the completed base specializes into the inverse image of `V(Ĵ)`: the
+extended ideal of definition lies in every maximal ideal of the completed ring. -/
+private theorem exists_specializes_mem_support_completedBase [UniversallyClosed f]
+    (x : ↥(pullback (C := Scheme) f j)) : ∃ y ∈ (K̂).support, x ⤳ y := by
+  obtain ⟨m, hm, hxm⟩ := (g x).asIdeal.exists_le_maximal (g x).isPrime.ne_top
+  obtain ⟨y, hxy, hy⟩ := (g).isClosedMap.specializingMap
+    ((PrimeSpectrum.le_iff_specializes _ (⟨m, hm.isPrime⟩ : PrimeSpectrum R̂)).mp hxm)
+  refine ⟨y, ?_, hxy⟩
+  have := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
+  have hJ : Ĵ ≤ Ring.jacobson R̂ := IsAdicComplete.le_jacobson _
+  simp only [support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage,
+    coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
+    Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
+  exact (PrimeSpectrum.mem_zeroLocus _ _).mpr
+    (by rw [hy]; exact hJ.trans (Ring.jacobson_le_of_isMaximal m))
+
 /-- For a universally closed, scheme-theoretically dominant morphism locally of finite type over
 a Noetherian affine base, the completed base ring embeds into the limit of the rings of functions
 on its infinitesimal fibers. -/
-theorem injective_completionToInfinitesimalFiberSections [UniversallyClosed f]
+theorem completionToInfinitesimalFiberSections_injective [UniversallyClosed f]
     [LocallyOfFiniteType f] [IsSchemeTheoreticallyDominant f] :
     Function.Injective (f.completionToInfinitesimalFiberSections J) := by
   -- Flat base change to the completed ring preserves schematic dominance.
   have hflat : Flat j := Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
   have : IsLocallyNoetherian (pullback f j) := LocallyOfFiniteType.isLocallyNoetherian g
-  -- Every maximal ideal of the completed ring contains the extended ideal of definition.
-  have hK (x : ↥(pullback (C := Scheme) f j)) : ∃ y ∈ (K̂).support, x ⤳ y := by
-    obtain ⟨m, hm, hxm⟩ := (g x).asIdeal.exists_le_maximal (g x).isPrime.ne_top
-    let p : PrimeSpectrum R̂ := ⟨m, hm.isPrime⟩
-    have hxp : g x ⤳ p := (PrimeSpectrum.le_iff_specializes _ _).mp hxm
-    obtain ⟨y, hxy, hy⟩ := (g).isClosedMap.specializingMap hxp
-    refine ⟨y, ?_, hxy⟩
-    rw [support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage,
-      hy, coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
-      Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
-    have := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
-    have hJ : Ĵ ≤ Ring.jacobson R̂ := IsAdicComplete.le_jacobson _
-    exact (PrimeSpectrum.mem_zeroLocus _ _).mpr (hJ.trans (Ring.jacobson_le_of_isMaximal m))
   apply (injective_iff_map_eq_zero (f.completionToInfinitesimalFiberSections J).hom).mpr
   intro d hd
   apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R̂)).inv).injective
   apply (g).app_injective ⊤
   rw [map_zero, map_zero]
-  apply (K̂).eq_zero_of_forall_formalCompletion_appTop_eq_zero hK
+  apply (K̂).eq_zero_of_forall_formalCompletionToScheme_appTop_eq_zero
+    (f.exists_specializes_mem_support_completedBase J)
   intro n
   apply f.restrict_completedBase_eq_zero J n d
   have h := ConcreteCategory.congr_hom (f.completionToInfinitesimalFiberSections_π J n) d
