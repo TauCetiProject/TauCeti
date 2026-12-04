@@ -58,8 +58,7 @@ theorem labelChar_X_sub_C (T : MulChar K ℂ) (a : k) (χ : MulChar k ℂ)
     (hχ : ∀ x : k,
       χ x = T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K x)) :
     labelChar T (X - C a) = rankPart 1 χ.detChar := by
-  rw [labelChar_eq_greenTau T (irreducible_X_sub_C a) (monic_X_sub_C a),
-    T.greenTau_X_sub_C a χ hχ]
+  rw [labelChar_eq_greenTau T (irreducible_X_sub_C a), T.greenTau_X_sub_C a χ hχ]
 
 /-- On `GL_n(k)`, Green's class function `Ξ_{X - a}` evaluates to `χ (det g)` when `|n| = 1`
 and `0` otherwise, where `χ : MulChar k ℂ` agrees with
@@ -101,8 +100,6 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
   have hfactor : ∀ P ∈ normalizedFactors c,
       labelChar T (P.scaleRoots (a : k)) = χ.detTwist (labelChar T P) := fun P hP ↦ by
     have hP_irred : Irreducible P := irreducible_of_normalized_factor P hP
-    have hP_monic : P.Monic :=
-      (normalize_eq_self_iff_monic hP_irred.ne_zero).mp (normalize_normalized_factor P hP)
     have hP_dvd : P ∣ c := dvd_of_mem_normalizedFactors hP
     have hP0 : P.coeff 0 ≠ 0 := by
       obtain ⟨Q, rfl⟩ := hP_dvd
@@ -115,9 +112,8 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
       exact Polynomial.degree_ne_of_natDegree_ne hP_irred.natDegree_pos.ne'
     obtain ⟨x, hx⟩ := hP_splits.exists_eval_eq_zero hP_deg
     have hPK : ∃ x : K, aeval x P = 0 := ⟨x, by rwa [aeval_def, ← eval_map]⟩
-    rw [labelChar_eq_greenTau T (hP_irred.scaleRoots a.isUnit)
-        ((monic_scaleRoots_iff _).mpr hP_monic),
-      labelChar_eq_greenTau T hP_irred hP_monic,
+    rw [labelChar_eq_greenTau T (hP_irred.scaleRoots a.isUnit),
+      labelChar_eq_greenTau T hP_irred,
       T.greenTau_scaleRoots a χ hχ hP_irred hP0 hPK]
   rw [← hu, ← scaleRootsMulEquiv_apply, map_mul, map_mul, map_mul,
     hunit _ (u.isUnit.map (scaleRootsMulEquiv a)), hunit _ u.isUnit, mul_one, mul_one,

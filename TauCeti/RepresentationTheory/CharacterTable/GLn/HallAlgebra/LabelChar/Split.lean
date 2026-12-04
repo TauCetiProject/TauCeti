@@ -64,7 +64,7 @@ theorem labelChar_prod_X_sub_C {ι : Type*} (s : Finset ι) (T : MulChar K ℂ) 
           (algebraMap k K)).detChar := by
   rw [map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [labelChar_eq_greenTau T (irreducible_X_sub_C (a i)) (monic_X_sub_C (a i)),
+  rw [labelChar_eq_greenTau T (irreducible_X_sub_C (a i)),
     MulChar.greenTau_X_sub_C T (a i) _ fun _ ↦ MulChar.compLocalHom_apply ..]
 
 /-- If `c ∈ k[X]` is monic, splits over `k`, and has nonzero constant term, then `c` factors as
