@@ -106,7 +106,7 @@ private theorem eigenvalueSubgroup_le_congruenceUnits {B : Type*} [CommRing B] {
       Module.End.HasEigenvalue (toLin (map (algebraMap A K) h) : Module.End K (n → K)) ν →
         (ν : K) ∈ integralClosure A K := fun hν ↦ by
     rw [hlin] at hν
-    exact Matrix.isIntegral_of_hasEigenvalue_map hν
+    exact (mem_integralClosure_iff A K).mpr (Matrix.isIntegral_of_hasEigenvalue_map hν)
   have hμinv : Module.End.HasEigenvalue
       (toLin (map (algebraMap A K) g⁻¹) : Module.End K (n → K)) (μ⁻¹ : Kˣ) := by
     rw [map_inv, map_inv, hasEigenvalue_inv_iff, inv_inv]
@@ -141,10 +141,10 @@ private theorem exists_pow_mul_prime_pow_eq_one {P : Ideal (integralClosure A K)
   have hm : orderOf u ≠ 0 :=
     (orderOf_injective _ hι u ▸ hfin.orderOf_pos).ne'
   obtain ⟨k, hk⟩ := exists_pow_prime_pow_eq_one_of_sub_one_mem hP hq hqP hm
-    (by rw [← pow_mul, mul_comm N, pow_mul]; simp [← Units.val_pow_eq_pow_val, pow_orderOf_eq_one])
+    (by simp [pow_right_comm _ N, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one])
     hmem
   have hu1 : u ^ (N * q ^ k) = 1 :=
-    Units.ext (by rw [Units.val_pow_eq_pow_val, pow_mul, hk, Units.val_one])
+    Units.ext (by simp [pow_mul, hk])
   exact ⟨k, by rw [← map_pow, hu1, map_one]⟩
 
 variable [FaithfulSMul A K]

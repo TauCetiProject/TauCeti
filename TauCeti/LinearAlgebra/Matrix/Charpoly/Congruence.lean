@@ -156,15 +156,16 @@ theorem sub_one_mem_of_aeval_charpoly_eq_zero {n A B S : Type*} [Fintype n] [Dec
   have hMQ : M.map (algebraMap A (S ⧸ Q)) = 1 := by
     -- `M` and `1` agree under `f`, so entrywise modulo `ker f ≤ Q.under A`, hence modulo `Q`.
     have hM1 : M.map f = (1 : Matrix n n A).map f := by simpa using hM
-    have hQ : Q.under A ≤ RingHom.ker (algebraMap A (S ⧸ Q)) := fun x hx ↦ by
-      simpa using Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp hx)
     rw [← Matrix.map_one (algebraMap A (S ⧸ Q)) (map_zero _) (map_one _)]
     ext i j
-    exact (RingHom.sub_mem_ker_iff _).mp
-      (hQ (hf ((RingHom.sub_mem_ker_iff f).mpr congr($hM1 i j))))
-  have h : aeval (Ideal.Quotient.mk Q μ) M.charpoly = 0 := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk A, aeval_algHom_apply, hμ, map_zero]
-  rw [aeval_def, ← eval_map, ← Matrix.charpoly_map, hMQ, Matrix.charpoly_one] at h
+    simpa [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq] using
+      hf ((RingHom.sub_mem_ker_iff f).mpr congr($hM1 i j))
+  have hchar : (M.map (algebraMap A (S ⧸ Q))).charpoly = (X - 1) ^ Fintype.card n := by
+    rw [hMQ, charpoly_one]
+  -- So `μ` is a root of `(X - 1) ^ n` modulo `Q`.
+  have h : aeval (Ideal.Quotient.mk Q μ) ((X - 1 : (S ⧸ Q)[X]) ^ Fintype.card n) = 0 := by
+    simpa [← hchar, Matrix.charpoly_map, hμ] using
+      aeval_algHom_apply (Ideal.Quotient.mkₐ A Q) μ M.charpoly
   rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one]
   exact IsNilpotent.eq_zero ⟨Fintype.card n, by simpa using h⟩
 

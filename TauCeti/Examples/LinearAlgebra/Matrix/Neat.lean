@@ -181,8 +181,7 @@ theorem exists_mem_upperUnitriangularCongruenceSubgroup_three_not_isNeat :
     rw [Units.val_pow_eq_pow_val, hcoe, Units.val_one]
     simp [pow_succ, Matrix.one_fin_two]
   have hfin : IsOfFinOrder (toLin (map (algebraMap ℤ ℂ) g)) :=
-    isOfFinOrder_iff_pow_eq_one.mpr ⟨3, by norm_num, by rw [← map_pow, ← map_pow, hg3, map_one,
-      map_one]⟩
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨3, by norm_num, by simp [← map_pow, hg3]⟩
   -- A neat element of finite order is trivial, but the upper right entry of `g` is `1`.
   have h1 := congr(((toLin.symm $(hneat.eq_one_of_isOfFinOrder hfin) : GL (Fin 2) ℂ) :
     Matrix (Fin 2) (Fin 2) ℂ) 0 1)
