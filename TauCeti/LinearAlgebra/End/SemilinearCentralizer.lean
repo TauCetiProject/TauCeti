@@ -343,13 +343,12 @@ local notation "hιφ" => semilinearCentralizer_le_centralizer_iterate (F := F) 
 
 local notation "ιφ" => Subalgebra.inclusion hιφ
 
-/-- For a bijective semilinear map with finite-order twist, scalar extension from any
-commutative semiring whose image is the fixed field identifies the semilinear centralizer
-with the centralizer of the linear iterate, as algebras over the larger field. -/
-noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
-    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) : (E ⊗[F] Zφ) ≃ₐ[E] Cφ := by
+/-- The scalar extension of the inclusion of semilinear centralizers is bijective when the
+coefficient image contains the fixed field and the twist has finite order. -/
+theorem bijective_liftEquiv_semilinearCentralizer_inclusion (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
+    Function.Bijective (AlgHom.liftEquiv F E Zφ Cφ ιφ) := by
   let i : Zφ →ₐ[F] Cφ := ιφ
-  apply AlgEquiv.ofBijective (AlgHom.liftEquiv F E Zφ Cφ i)
   rw [← AlgHom.coe_toLinearMap (AlgHom.liftEquiv F E Zφ Cφ i), AlgHom.liftEquiv_toLinearMap]
   constructor
   · have he : (Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E) =
@@ -370,19 +369,27 @@ noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
       simpa only [Set.mem_ofPred_eq, Function.iterate_one] using hf
     exact ⟨⟨f, (φ.conjRingEquiv_iterate_eq_self_iff 1 f).mp h₁⟩, rfl⟩
 
+/-- For a bijective semilinear map with finite-order twist, scalar extension from any
+commutative semiring whose image is the fixed field identifies the semilinear centralizer
+with the centralizer of the linear iterate, as algebras over the larger field. -/
+noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) : (E ⊗[F] Zφ) ≃ₐ[E] Cφ :=
+  AlgEquiv.ofBijective (AlgHom.liftEquiv F E Zφ Cφ ιφ)
+    (bijective_liftEquiv_semilinearCentralizer_inclusion σ φ hσ hfix)
+
 /-- The forward map is the canonical scalar extension of the inclusion of centralizers. -/
 theorem semilinearCentralizerBaseChangeEquiv_toAlgHom (hσ : IsOfFinOrder σ)
     (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
     (semilinearCentralizerBaseChangeEquiv σ φ hσ hfix).toAlgHom =
-      AlgHom.liftEquiv F E Zφ Cφ ιφ := (rfl)
+      AlgHom.liftEquiv F E Zφ Cφ ιφ :=
+  AlgEquiv.toAlgHom_ofBijective _ _
 
 /-- The base-change comparison sends a pure tensor to the scaled centralizer element. -/
 @[simp↓] theorem semilinearCentralizerBaseChangeEquiv_tmul (hσ : IsOfFinOrder σ)
     (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) (a : E) (f : Zφ) :
     semilinearCentralizerBaseChangeEquiv σ φ hσ hfix (a ⊗ₜ[F] f) =
       ⟨a • (f : Module.End E V), (Cφ).smul_mem (hιφ f.property) a⟩ := by
-  change (semilinearCentralizerBaseChangeEquiv σ φ hσ hfix).toAlgHom _ = _
-  rw [semilinearCentralizerBaseChangeEquiv_toAlgHom]
+  rw [← AlgEquiv.toAlgHom_apply, semilinearCentralizerBaseChangeEquiv_toAlgHom]
   let i : Zφ →ₐ[F] Cφ := ιφ
   refine (AlgHom.liftEquiv_tmul i a f).trans (Subtype.ext ?_)
   rw [Subalgebra.coe_smul]
