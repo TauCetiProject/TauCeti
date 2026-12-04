@@ -168,51 +168,6 @@ theorem indicator_inChartAt_smul_mapCoeff_mextDeriv (L : ℂ →L[ℝ] ℝ)
       simp
     · rw [indicator_of_notMem hzc]
 
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- A function `θX` on `X` whose support closes up inside the source of the chart at `p`, and which
-is the bump `θ` read in that chart, is `θ ∘ chartAt ℂ p` on the source and `0` off it. -/
-private theorem eq_indicator_comp_chartAt {θ : ContDiffBump (chartAt ℂ p p)} {θX : X → ℝ}
-    (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
-    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
-    θX = (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) := by
-  ext x
-  by_cases hx : x ∈ (chartAt ℂ p).source
-  · rw [indicator_of_mem hx, comp_apply, ← hθXθ _ ((chartAt ℂ p).map_source hx),
-      (chartAt ℂ p).left_inv hx]
-  · rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hθXs h)]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- A function `θX` whose support closes up inside the source of the chart at `p`, and which is the
-bump `θ` read in that chart, has compact support if the closed disc of radius `θ.rOut` lies in the
-chart's target. -/
-private theorem isCompact_tsupport_of_eq_comp_chartAt {θ : ContDiffBump (chartAt ℂ p p)}
-    {θX : X → ℝ} (hθ : closedBall (chartAt ℂ p p) θ.rOut ⊆ (chartAt ℂ p).target)
-    (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
-    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
-    IsCompact (tsupport θX) := by
-  refine ((isCompact_closedBall _ _).image_of_continuousOn
-    ((chartAt ℂ p).continuousOn_symm.mono hθ)).of_isClosed_subset (isClosed_tsupport _)
-    fun x hx ↦ ⟨chartAt ℂ p x, ?_, (chartAt ℂ p).left_inv (hθXs hx)⟩
-  -- Off the closed disc, `θX` vanishes near `x`.
-  by_contra h
-  refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
-  filter_upwards [(chartAt ℂ p).open_source.mem_nhds (hθXs hx),
-    (chartAt ℂ p).continuousAt (hθXs hx) (isClosed_closedBall.isOpen_compl.mem_nhds h)]
-    with y hy hyθ
-  rw [eq_indicator_comp_chartAt hθXs hθXθ, indicator_of_mem hy, comp_apply, Pi.zero_apply,
-    θ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyθ)).le]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- Near a point of the coordinate disc of radius `R` about `p` on which `ψ = 1 - χ`, `ψ` is
-`1 - χ` read in the chart at `p`. -/
-private theorem eventuallyEq_one_sub_comp_chartAt {χ : ContDiffBump (chartAt ℂ p p)} {ψ : X → ℝ}
-    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z) {x : X}
-    (hx : x ∈ (chartAt ℂ p).source) (hxR : chartAt ℂ p x ∈ ball (chartAt ℂ p p) R) :
-    ψ =ᶠ[𝓝 x] fun y ↦ 1 - χ (chartAt ℂ p y) := by
-  filter_upwards [(chartAt ℂ p).open_source.mem_nhds hx,
-    (chartAt ℂ p).continuousAt hx (isOpen_ball.mem_nhds hxR)] with y hy hyR
-  rw [← hψχ _ hyR, (chartAt ℂ p).left_inv hy]
-
 /-- Let `θ` be a bump supported in the coordinate disc of radius `R` about `p`, over which `ω` is
 holomorphic away from `p` and `ψ = 1 - χ`. Off the closed disc of radius `χ.rOut`, the integrand
 `θ · L(d(ψ ω))`, with `θ` read in the chart at `p`, vanishes. -/
@@ -234,11 +189,11 @@ private theorem indicator_smul_mapCoeff_mextDeriv_eq_zero (L : ℂ →L[ℝ] ℝ
   -- In the disc, `ψ = 1` near `x`, where `ω` is holomorphic: the real form of `ψ ω` is closed.
   have hxp : x ≠ p := fun h ↦ (χ.rOut_pos.trans (hx hxs)).ne' (by rw [h, dist_self])
   have hψ : ψ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-    filter_upwards [eventuallyEq_one_sub_comp_chartAt hψχ hxs (mem_ball.2 hxR),
-      (chartAt ℂ p).continuousAt hxs
+    filter_upwards [(chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψχ hxs
+        (mem_ball.2 hxR), (chartAt ℂ p).continuousAt hxs
         (isClosed_closedBall.isOpen_compl.mem_nhds (mt mem_closedBall.1 (hx hxs).not_ge))]
       with y hy hyχ
-    rw [hy, χ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyχ)).le, sub_zero]
+    rw [hy, comp_apply, χ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyχ)).le, sub_zero]
   have h0 := mextDeriv_smul_toRoughForm_eq_zero hψ fun _ ↦
     hhol x hxs (mem_closedBall.2 hxR.le) hxp
   have hmap : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x = 0 := by
@@ -266,8 +221,9 @@ private theorem indicator_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
     have hxr : chartAt ℂ p x ∈ ball (chartAt ℂ p p) r :=
       mem_ball.2 (hxχ.trans_lt ((hχθ'.trans_lt θ'.rIn_lt_rOut).trans_le hθ'r))
     have hψψ' : ∀ᶠ y in 𝓝 x, ψ y • ω.toRoughForm y = ψ' y • ω.toRoughForm y := by
-      filter_upwards [eventuallyEq_one_sub_comp_chartAt hψχ hxs (ball_subset_ball hrR hxr),
-        eventuallyEq_one_sub_comp_chartAt hψ'χ hxs hxr] with y hy hy'
+      filter_upwards [(chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψχ hxs
+          (ball_subset_ball hrR hxr),
+        (chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψ'χ hxs hxr] with y hy hy'
       rw [hy, hy']
     have hD : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x =
         RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := by
@@ -301,12 +257,18 @@ private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ
       L (2 * π * I * ω.residue p) := by
   have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
   -- On the chart's source, which contains its support, `θX` is `θ` read in the chart at `p`.
+  have hθXeq := (chartAt ℂ p).eq_indicator_comp_of_support_subset
+    ((subset_tsupport θX).trans hθXs) hθXθ
   have hθX : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) θX := by
     have h := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
       (n := (⊤ : ℕ∞)) (chart_mem_maximalAtlas p) θ.contDiff
     rw [OpenPartialHomeomorph.extend_modelWithCornersSelf, OpenPartialHomeomorph.coe_toPartialEquiv,
-      ← eq_indicator_comp_chartAt hθXs hθXθ] at h
+      ← hθXeq] at h
     exact h hθXs
+  have hθXc : HasCompactSupport θX := by
+    rw [hθXeq] at hθXs ⊢
+    exact (chartAt ℂ p).hasCompactSupport_indicator_comp θ.hasCompactSupport
+      (θ.tsupport_eq.trans_subset ((closedBall_subset_closedBall hθR).trans hsub)) hθXs
   have hR : 0 < R := θ.rOut_pos.trans_le hθR
   have hα : IsSmoothForm 𝓘(ℝ, ℂ) (⊤ : ℕ∞) fun x ↦ ψ x • ω.toRoughForm x :=
     isSmoothForm_smul_toRoughForm hψ hψω
@@ -314,8 +276,7 @@ private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ
       (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) :=
     ((isSmoothForm_mextDeriv hα (n := 0) (by simp)).mapCoeff L).fun_smul (hθX.of_le (by simp))
   rw [integralTopForm_reindex_complexManifoldOrientation_eq_integral hD
-      ((isCompact_tsupport_of_eq_comp_chartAt ((closedBall_subset_closedBall hθR).trans hsub) hθXs
-        hθXθ).of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_left _ _)) p
+      (hθXc.isCompact.of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_left _ _)) p
       ((tsupport_smul_subset_left _ _).trans hθXs),
     integral_congr_ae (ae_of_all _ (indicator_inChartAt_smul_mapCoeff_mextDeriv L hsub hhol hχθ
       hθR (hψ.of_le (by simp)) hψω hψχ hθXθ)),
@@ -326,20 +287,6 @@ private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ
       χ.eventuallyEq_one fun z hz ↦ χ.zero_of_le_dist ?_]
   rw [mem_sphere.1 hz]
   exact hχθ.trans (θ.rIn_lt_rOut.le.trans hθR)
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- A function read in the chart at `p` as `g`, supported in the disc of radius `θ.rOut`, has
-support closing up in the chart's source, as that of `θX`, the bump `θ` read in the chart, does. -/
-private theorem tsupport_indicator_comp_chartAt_subset {θ : ContDiffBump (chartAt ℂ p p)}
-    {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
-    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) {g : ℂ → ℝ}
-    (hg : support g ⊆ ball (chartAt ℂ p p) θ.rOut) :
-    tsupport ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) ⊆ (chartAt ℂ p).source := by
-  refine (closure_mono fun x hx ↦ ?_).trans hθXs
-  have hxs : x ∈ (chartAt ℂ p).source := by_contra fun h ↦ hx (indicator_of_notMem h _)
-  rw [mem_support, indicator_of_mem hxs, comp_apply] at hx
-  rw [eq_indicator_comp_chartAt hθXs hθXθ, mem_support, indicator_of_mem hxs, comp_apply]
-  exact (θ.pos_of_mem_ball (hg hx)).ne'
 
 /-- Let `θX` be the bump `θ` read in the chart at `p`, with support closing up in the chart's
 source, and supported in a coordinate disc of radius `R` over which `ω` is holomorphic away from
@@ -360,11 +307,15 @@ private theorem exists_contMDiff_eq_one_sub {χ θ : ContDiffBump (chartAt ℂ p
   have hζ : ζ.rOut < θ.rOut := by
     dsimp only [ζ]
     linarith
-  have hψ's := tsupport_indicator_comp_chartAt_subset hθXs hθXθ
-    (g := fun z ↦ (1 - χ z) * ζ z) fun z hz ↦ by
-      have hzζ : z ∈ support ζ := right_ne_zero_of_mul hz
-      rw [ζ.support_eq] at hzζ
-      exact ball_subset_ball hζ.le hzζ
+  -- `(1 - χ) ζ` read in the chart has its support inside that of `θX`, `θ` read in the chart.
+  rw [(chartAt ℂ p).eq_indicator_comp_of_support_subset ((subset_tsupport θX).trans hθXs) hθXθ]
+    at hθXs
+  have hζθ : support (fun z ↦ (1 - χ z) * ζ z) ⊆ support θ := fun z hz ↦ by
+    have hzζ : z ∈ support ζ := right_ne_zero_of_mul hz
+    rw [ζ.support_eq] at hzζ
+    rw [θ.support_eq]
+    exact ball_subset_ball hζ.le hzζ
+  have hψ's := ((chartAt ℂ p).tsupport_indicator_comp_mono hζθ).trans hθXs
   have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
   have hψ' := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
     (n := (⊤ : ℕ∞)) (w := fun z ↦ (1 - χ z) * ζ z) (chart_mem_maximalAtlas p)
@@ -417,16 +368,21 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
   have hrR : r ≤ R := hrθ.le.trans hθR
   let θ' : ContDiffBump (chartAt ℂ p p) := ⟨χ.rOut, r, χ.rOut_pos, hχr⟩
   obtain ⟨ψ', hψ', hψ'ω, hψ'χ⟩ := exists_contMDiff_eq_one_sub hsub hhol hθR hθXs hθXθ hχr hrθ
+  have hθXeq := (chartAt ℂ p).eq_indicator_comp_of_support_subset
+    ((subset_tsupport θX).trans hθXs) hθXθ
+  rw [hθXeq] at hθXs
   have hint : (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
       fun x ↦ (chartAt ℂ p).source.indicator (θ' ∘ chartAt ℂ p) x •
         RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := funext fun x ↦ by
-    rw [eq_indicator_comp_chartAt hθXs hθXθ]
+    rw [hθXeq]
     exact indicator_smul_mapCoeff_mextDeriv_eq L hhol hχθ hθR le_rfl le_rfl hrR hψχ hψ'χ x
   rw [hint]
   exact integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff L (χ := χ) (θ := θ')
     ((closedBall_subset_closedBall hrR).trans hsub)
     (fun y hy hyr ↦ hhol y hy (closedBall_subset_closedBall hrR hyr)) le_rfl le_rfl hψ' hψ'ω hψ'χ
-    (tsupport_indicator_comp_chartAt_subset hθXs hθXθ (θ'.support_eq ▸ ball_subset_ball hrθ.le))
+    (((chartAt ℂ p).tsupport_indicator_comp_mono (by
+      rw [θ'.support_eq, θ.support_eq]
+      exact ball_subset_ball hrθ.le)).trans hθXs)
     fun z hz ↦ by
       rw [indicator_of_mem ((chartAt ℂ p).map_target hz), comp_apply, (chartAt ℂ p).right_inv hz]
 
