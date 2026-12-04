@@ -393,23 +393,6 @@ private def wedgeSections (V : (ℙ).Opens) :
     (Scheme.Modules.sectionsFunctor V).map
       (SheafOfModules.exteriorPowerIso n ((ℙ).relativeDifferentials R)).inv
 
-/-- The wedge product of local sections of `Ω_{ℙ/R}`. -/
-private def wedge (V : (ℙ).Opens) :
-    Γ((ℙ).relativeDifferentials R, V) [⋀^Fin n]→ₗ[Γ(ℙ, V)] Γ(Ωₙ, V) :=
-  (wedgeSections V).hom.compAlternatingMap ModuleCat.exteriorPower.mk
-
-private theorem wedge_apply (V : (ℙ).Opens) (x : Fin n → Γ((ℙ).relativeDifferentials R, V)) :
-    wedge V x = ((ℙ).relativeDifferentials R).exteriorPowerMk (R := (ℙ).sheaf) (op V) x :=
-  (SheafOfModules.exteriorPowerMk_def (R := (ℙ).sheaf) _ (op V) x).symm
-
-private theorem res_wedge {V W : (ℙ).Opens} (f : W ⟶ V)
-    (x : Fin n → Γ((ℙ).relativeDifferentials R, V)) :
-    (Ωₙ).val.map f.op (wedge V x) =
-      wedge W (fun m ↦ ((ℙ).relativeDifferentials R).val.map f.op (x m)) := by
-  exact (congrArg ((Ωₙ).val.map f.op) (wedge_apply V x)).trans
-    ((SheafOfModules.exteriorPower_obj_map_mk (R := (ℙ).sheaf) _ f.op x).trans
-      (wedge_apply W _).symm)
-
 /-- On an affine open, the wedge map from the exterior power of the sections is bijective. -/
 private theorem bijective_wedgeSections {V : (ℙ).Opens} (hV : IsAffineOpen V) :
     Function.Bijective (wedgeSections (R := R) (M := M) (n := n) V) := by
@@ -421,13 +404,21 @@ private theorem bijective_wedgeSections {V : (ℙ).Opens} (hV : IsAffineOpen V) 
 /-- The signed wedge of the differentials of the affine coordinates of the chart `D₊(b a)`,
 restricted to an open contained in it. -/
 private def chartForm (a : Fin (n + 1)) {V : (ℙ).Opens} (h : V ≤ chart b a) : Γ(Ωₙ, V) :=
-  chartSign a • wedge V (fun m ↦ ((ℙ).universalDerivation R).d (ratio b a (chartCoord a m) h))
+  chartSign a • ((ℙ).relativeDifferentials R).exteriorPowerAlternatingMap (R := (ℙ).sheaf) n (op V)
+    (fun m ↦ ((ℙ).universalDerivation R).d (ratio b a (chartCoord a m) h))
 
 private theorem res_chartForm (a : Fin (n + 1)) {V W : (ℙ).Opens} (f : W ⟶ V)
     (h : V ≤ chart b a) :
     (Ωₙ).val.map f.op (chartForm b a h) = chartForm b a (f.le.trans h) := by
+  let F := (ℙ).relativeDifferentials R
+  let x (m : Fin n) := ((ℙ).universalDerivation R).d (ratio b a (chartCoord a m) h)
   refine (map_zsmul ((Ωₙ).val.map f.op).hom (chartSign a) _).trans
-    (congrArg (chartSign a • ·) ((res_wedge f _).trans (congrArg (wedge W) (funext fun m ↦ ?_))))
+    (congrArg (chartSign a • ·) ?_)
+  refine (congrArg ((Ωₙ).val.map f.op)
+    (F.exteriorPowerAlternatingMap_apply (R := (ℙ).sheaf) n (op V) x)).trans ?_
+  refine (F.exteriorPower_obj_map_mk (R := (ℙ).sheaf) f.op x).trans ?_
+  refine (congrArg (F.exteriorPowerMk (R := (ℙ).sheaf) (op W)) (funext fun m ↦ ?_)).trans
+    (F.exteriorPowerAlternatingMap_apply (R := (ℙ).sheaf) n (op W) _).symm
   exact (((ℙ).universalDerivation R).d_map f.op _).symm.trans
     (congrArg ((ℙ).universalDerivation R).d (res_ratio b a _ f h))
 
@@ -442,7 +433,9 @@ private theorem chartForm_transition (a c : Fin (n + 1)) {V : (ℙ).Opens}
   let D := (ℙ).universalDerivation R
   have hu : ratio b a c ha * ratio b c a hc = 1 := by
     rw [ratio_mul, ratio_self]
-  refine wedge_transition (wedge V) hac (fun k ↦ ratio b a k ha) (fun k ↦ ratio b c k hc)
+  refine wedge_transition
+    (((ℙ).relativeDifferentials R).exteriorPowerAlternatingMap (R := (ℙ).sheaf) n (op V))
+    hac (fun k ↦ ratio b a k ha) (fun k ↦ ratio b c k hc)
     (fun k ↦ D.d (ratio b a k ha)) (fun k ↦ D.d (ratio b c k hc)) (fun k ↦ ?_) ?_ hu
     (ratio_self b c hc) (by rw [ratio_self]; exact D.d_one _)
   · exact (congrArg D.d (ratio_mul b a c k ha hc).symm).trans (D.d_mul _ _)
@@ -513,7 +506,12 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
   have hform : chartForm b a le_rfl = chartSign a • W (exteriorPower.ιMulti _ n B) := by
     rw [chartForm]
     congr 1
-    exact congrArg (wedge (chart b a)) (funext fun m ↦ (b.chartDifferentialBasis_apply a m).symm)
+    let F := (ℙ).relativeDifferentials R
+    let U := op (chart b a)
+    refine (congrArg (F.exteriorPowerAlternatingMap (R := (ℙ).sheaf) n U)
+      (funext fun m ↦ (b.chartDifferentialBasis_apply a m).symm)).trans ?_
+    exact (F.exteriorPowerAlternatingMap_apply (R := (ℙ).sheaf) n U B).trans
+      (F.exteriorPowerMk_def (R := (ℙ).sheaf) U B)
   have hcomp (s : Γ(ℙ, chart b a)) : s • chartForm b a le_rfl = chartSign a • W (e s) := by
     -- `rw` cannot see through the two presentations of the sections of `Ωⁿ`.
     exact (congrArg (s • ·) hform).trans
@@ -567,7 +565,8 @@ theorem exteriorPowerRelativeDifferentialsIso_inv_app_chartGenerator (a : Fin (n
               (awayLinearMap R (b a) (b (Equiv.swap 0 a m.succ)))))) := by
   refine (fromTwist_app b a h _).trans ?_
   rw [← Proj.twistingSheaf.chartSectionsLinearEquiv_one, LinearEquiv.symm_apply_apply, one_smul]
-  exact congrArg (_ • ·) (wedge_apply V _)
+  exact congrArg (_ • ·) (SheafOfModules.exteriorPowerAlternatingMap_apply (R := (ℙ).sheaf)
+    ((ℙ).relativeDifferentials R) n (op V) _)
 
 /-- **The canonical sheaf of projective space.** For a basis `b` of a module `M` of rank `n + 1`
 over a commutative ring `R`, the sheaf `Ωⁿ_{ℙ/R}` of top-degree relative differential forms on
