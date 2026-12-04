@@ -142,11 +142,11 @@ theorem apply_cyclicNorm (hσ : σ ^ p = 1) (a : A) :
 
 theorem cyclicTransfer_mem_eqLocus (hσ : σ ^ p = 1) (a : A) :
     σ.cyclicTransfer p a ∈ (σ : A →+* A).eqLocus (RingHom.id A) :=
-  apply_cyclicTransfer hσ a
+  RingHom.mem_eqLocus.2 (apply_cyclicTransfer hσ a)
 
 theorem cyclicNorm_mem_eqLocus (hσ : σ ^ p = 1) (a : A) :
     σ.cyclicNorm p a ∈ (σ : A →+* A).eqLocus (RingHom.id A) :=
-  apply_cyclicNorm hσ a
+  RingHom.mem_eqLocus.2 (apply_cyclicNorm hσ a)
 
 /-! ### Additivity of the norm modulo transfers -/
 
@@ -260,7 +260,7 @@ theorem mem_transferIdeal_iff {b : (σ : A →+* A).eqLocus (RingHom.id A)} :
     exact ⟨a + b, by simp [ha, hb]⟩
   | smul r x _ hx =>
     obtain ⟨a, ha⟩ := hx
-    exact ⟨r * a, by simp [cyclicTransfer_mul_of_apply_eq r.property, ha]⟩
+    exact ⟨r * a, by simp [cyclicTransfer_mul_of_apply_eq (RingHom.mem_eqLocus.1 r.property), ha]⟩
 
 /-- The transfer ideal contains `p = Tr 1`, so the quotient by it has characteristic dividing
 `p`. -/
@@ -296,7 +296,7 @@ theorem tateDiagonal_apply [Fact p.Prime] (hσ : σ ^ p = 1) (a : A) :
 
 /-- On a fixed element `b`, the Tate diagonal is the `p`-th power of the class of `b`. -/
 theorem tateDiagonal_of_apply_eq [Fact p.Prime] (hσ : σ ^ p = 1) {b : A} (hb : σ b = b) :
-    σ.tateDiagonal hσ b = Ideal.Quotient.mk _ ⟨b, hb⟩ ^ p := by
+    σ.tateDiagonal hσ b = Ideal.Quotient.mk _ ⟨b, RingHom.mem_eqLocus.2 hb⟩ ^ p := by
   rw [tateDiagonal_apply, ← map_pow]
   congr 1
   exact Subtype.ext <| by rw [SubmonoidClass.coe_pow]; exact cyclicNorm_of_apply_eq hb
