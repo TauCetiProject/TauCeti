@@ -17,6 +17,8 @@ Facts about the invariants of an elliptic curve, complementing
 * `WeierstrassCurve.a₁_ne_zero_or_a₃_ne_zero_of_Δ_ne_zero_of_two_eq_zero`: where `2 = 0`, a curve
   with `Δ ≠ 0`
   has `a₁ ≠ 0` or `a₃ ≠ 0`;
+* `WeierstrassCurve.twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero`: a curve with `Δ ≠ 0` has
+  a nonzero two-division cubic, in every characteristic;
 * `WeierstrassCurve.Δ_eq_of_c₄_eq_of_c₆_eq`: two equations with the same `c`-invariants have the
   same discriminant, wherever `1728` is a regular element, by `WeierstrassCurve.c_relation`;
 * `WeierstrassCurve.Δ_eq_invOf_mul` and `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`: when `1728` is
@@ -110,6 +112,21 @@ theorem a₁_ne_zero_or_a₃_ne_zero_of_Δ_ne_zero_of_two_eq_zero (hΔ : E.Δ �
     E.a₁ ≠ 0 ∨ E.a₃ ≠ 0 := by
   by_contra! h
   exact hΔ (by simp only [Δ, b₂, b₄, b₆, b₈, h]; grobner)
+
+/-- A curve with nonzero discriminant has a nonzero two-division cubic
+`4x³ + b₂x² + 2b₄x + b₆`, in every characteristic: if `4`, `b₂`, `2b₄` and `b₆` all vanished, the
+discriminant `-b₂²b₈ - 8b₄³ - 27b₆² + 9b₂b₄b₆` would vanish too. -/
+theorem twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero (hΔ : E.Δ ≠ 0) :
+    E.twoTorsionPolynomial.toPoly ≠ 0 := by
+  rw [Ne, Cubic.toPoly_eq_zero_iff]
+  intro h
+  have hb₂ : E.b₂ = 0 := congrArg Cubic.b h
+  have hb₄ : 2 * E.b₄ = 0 := congrArg Cubic.c h
+  have hb₆ : E.b₆ = 0 := congrArg Cubic.d h
+  refine hΔ ?_
+  rw [Δ]
+  linear_combination (-E.b₂ * E.b₈) * hb₂ + (-4 * E.b₄ ^ 2) * hb₄ +
+    (-27 * E.b₆ + 9 * E.b₂ * E.b₄) * hb₆
 
 section
 
