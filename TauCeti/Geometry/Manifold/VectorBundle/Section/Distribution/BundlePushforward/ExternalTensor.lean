@@ -33,7 +33,7 @@ functional on the tests of `f*V ⊠ g*W` whose support `f × g` is proper on has
 
 **Pushforward commutes with the external tensor product.** If `f` is proper on the support of `S`
 and `g` on that of `T`, then `f × g` is proper on the support of `S ⊠ T`
-(`TauCeti.BundleTest.Pullback.IsProperOnSupport.externalTensorProduct`) and
+(`TauCeti.BundleTest.IsProperOnSupport.externalTensorProduct`) and
 
 `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T`
 
