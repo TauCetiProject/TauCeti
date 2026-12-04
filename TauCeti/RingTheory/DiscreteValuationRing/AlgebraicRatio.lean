@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Modular approximation divisibility and ratio clearing over discrete valuation rings
@@ -17,14 +18,12 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
 
 ## Main results
 
-* `TauCeti.IsDiscreteValuationRing.dvd_iff_forall_pow_dvd`: in a DVR with uniformizer `ξ`,
-  `x ∣ y` iff every power of `ξ` dividing `x` divides `y`.
+* `TauCeti.pow_dvd_map_of_pow_dvd`: submonoid-linear additive maps preserve `ξ ^ m`-divisibility
+  of `i`-images whenever `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`.
 * `TauCeti.sum_mul_dvd_sum_mul_of_forall_pow_dvd`, `TauCeti.map_eq_mul_of_forall_pow_dvd`:
   submonoid-linear endomorphisms preserve DVR divisibility and proportionality under modular
   approximation.
-* `TauCeti.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from `b = α * b'` and
-  `α * w₁ = w₀` in a faithful `B`-algebra `L`.
-* `TauCeti.exists_pow_smul_eq_smul_of_mul_eq`: DVR form producing `ϖ ^ r • b = w • b'`.
+* `TauCeti.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing `ϖ ^ r • b = w • b'`.
 
 ## Provenance
 
@@ -40,19 +39,23 @@ public section
 
 namespace TauCeti
 
+/-- Under a ring homomorphism `i : B →+* D` with `ξ ∣ i E` and `ξ ^ m ∣ i x → E ^ m ∣ x`, an
+additive map `f : B →+ B` commuting with multiplication by elements of a submonoid `T` containing
+`E` preserves `ξ ^ m`-divisibility of `i`-images. -/
+theorem pow_dvd_map_of_pow_dvd {B D : Type*} [Semiring B] [CommSemiring D]
+    (i : B →+* D) {E : B} {ξ : D} (hξE : ξ ∣ i E)
+    (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
+    (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+    {m : ℕ} {x : B} (hx : ξ ^ m ∣ i x) :
+    ξ ^ m ∣ i (f x) := by
+  obtain ⟨u, hu⟩ := hE_dvd m x hx
+  have hfu : f x = E ^ m * f u := by rw [hu, hf _ (pow_mem hE m)]
+  rw [hfu, map_mul, map_pow]
+  exact (pow_dvd_pow_of_dvd hξE m).mul_right _
+
 section DVRAccess
 
 variable {B D : Type*} [CommRing B] [CommRing D] [IsDomain D] [IsDiscreteValuationRing D]
-
-/-- In a discrete valuation ring with uniformizer `ξ`, `x ∣ y` if and only if every power of `ξ`
-dividing `x` also divides `y`. -/
-theorem IsDiscreteValuationRing.dvd_iff_forall_pow_dvd {ξ x y : D} (hξ : Irreducible ξ) :
-    x ∣ y ↔ ∀ m : ℕ, ξ ^ m ∣ x → ξ ^ m ∣ y := by
-  refine ⟨fun hxy m hmx ↦ hmx.trans hxy, fun h ↦ ?_⟩
-  rw [← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd, ← ENat.forall_natCast_le_iff_le]
-  intro m hm
-  rw [← hξ.addVal_pow m, _root_.IsDiscreteValuationRing.addVal_le_iff_dvd] at hm ⊢
-  exact h m hm
 
 /-- For a homomorphism `i : B →+* D` into a DVR `D` with uniformizer `ξ`, an additive map
 `f : B →+ B` linear over a submonoid `T` containing `E` (with `ξ ∣ i E` and
@@ -79,15 +82,11 @@ theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {ι : Type*} (i : B →+* D) {E : 
       rw [h_sub_eq]
       exact Finset.dvd_sum fun l hl ↦ (ht l hl).right.mul_right _
     exact dvd_iff_dvd_of_dvd_sub h_sub
-  obtain ⟨u, hu⟩ := hE_dvd m _ ((h_iff y).mpr hm)
-  have hf_eq : ∑ l ∈ s, t l * f (y l) = E ^ m * f u := by
-    have h := congrArg f hu
-    rw [map_sum, hf _ (pow_mem hE m)] at h
-    rw [← h]
-    exact Finset.sum_congr rfl fun l hl ↦ (hf _ (ht l hl).left (y l)).symm
-  refine (h_iff fun l ↦ f (y l)).mp ?_
-  rw [hf_eq, map_mul, map_pow]
-  exact (pow_dvd_pow_of_dvd hξE m).mul_right _
+  have hf_sum : f (∑ l ∈ s, t l * y l) = ∑ l ∈ s, t l * f (y l) := by
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun l hl ↦ hf _ (ht l hl).left (y l)
+  exact (h_iff fun l ↦ f (y l)).mp <| hf_sum ▸
+    pow_dvd_map_of_pow_dvd i hξE hE_dvd T hE f hf ((h_iff y).mpr hm)
 
 /-- Under the hypotheses of `sum_mul_dvd_sum_mul_of_forall_pow_dvd`, if `a : D` is approximated by
 `i '' T` modulo every power of `ξ` and `i x = a * i y`, then `i (f x) = a * i (f y)`. -/
@@ -102,30 +101,14 @@ theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irr
   have hxty : ξ ^ m ∣ i (x - t * y) := by
     rw [map_sub, map_mul, hxy, ← sub_mul]
     exact (dvd_sub_comm.mp ht).mul_right _
-  obtain ⟨u, hu⟩ := hE_dvd m _ hxty
-  have hfu : f x - t * f y = E ^ m * f u := by
-    have h := congrArg f hu
-    rwa [map_sub, hf t htT y, hf _ (pow_mem hE m)] at h
   have h_sub : ξ ^ m ∣ i (f x) - i t * i (f y) := by
-    rw [← map_mul, ← map_sub, hfu, map_mul, map_pow]
-    exact (pow_dvd_pow_of_dvd hξE m).mul_right _
+    have hf_sub : f (x - t * y) = f x - t * f y := by rw [map_sub, hf t htT y]
+    simpa [hf_sub, map_sub, map_mul] using pow_dvd_map_of_pow_dvd i hξE hE_dvd T hE f hf hxty
   have h_diff : i (f x) - a * i (f y) = (i (f x) - i t * i (f y)) + (i t - a) * i (f y) := by ring
   rw [h_diff]
   exact dvd_add h_sub (ht.mul_right _)
 
 end DVRAccess
-
-/-- If `b = α * b'` and `α * w₁ = w₀` in a faithful `B`-algebra `L` with scalar tower
-`W → B → L`, then `w₁ • b = w₀ • b'`. -/
-theorem smul_eq_smul_of_mul_eq {W B L : Type*} [CommRing W] [CommRing B] [CommRing L]
-    [Algebra W B] [Algebra B L] [Algebra W L] [IsScalarTower W B L] [FaithfulSMul B L]
-    {b b' : B} {α : L} {w₀ w₁ : W}
-    (hab : algebraMap B L b = α * algebraMap B L b')
-    (h_mul : α * algebraMap W L w₁ = algebraMap W L w₀) :
-    w₁ • b = w₀ • b' := by
-  refine FaithfulSMul.algebraMap_injective B L ?_
-  simp only [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
-  linear_combination algebraMap W L w₁ * hab + algebraMap B L b' * h_mul
 
 /-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
 `B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/

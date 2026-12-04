@@ -35,6 +35,8 @@ which a natural number generates a positive power of the maximal ideal has chara
   `c * ϖ ^ n ∈ 𝔪 ^ (n + 1)` for a uniformizer `ϖ`, then `c ∈ 𝔪`.
 * `TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal`: `x ∈ 𝔪 ^ n` is
   `n ≤ addVal x`.
+* `TauCeti.IsDiscreteValuationRing.dvd_iff_forall_pow_dvd`: in a DVR with uniformizer `ξ`,
+  `x ∣ y` iff every power of `ξ` dividing `x` divides `y`.
 * `TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton`: for `x ≠ 0`,
   `addVal x` is the multiplicity of `𝔪` in the ideal `(x)`.
 * `TauCeti.IsDiscreteValuationRing.addVal_eq_one_iff_irreducible`: the uniformizers are the
@@ -110,6 +112,16 @@ theorem mem_maximalIdeal_pow_iff_le_addVal {n : ℕ} {x : S} :
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible S
   rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
     ← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd, hϖ.addVal_pow]
+
+/-- In a discrete valuation ring with uniformizer `ξ`, `x ∣ y` if and only if every power of `ξ`
+dividing `x` also divides `y`. -/
+theorem dvd_iff_forall_pow_dvd {ξ x y : S} (hξ : Irreducible ξ) :
+    x ∣ y ↔ ∀ m : ℕ, ξ ^ m ∣ x → ξ ^ m ∣ y := by
+  refine ⟨fun hxy m hmx ↦ hmx.trans hxy, fun h ↦ ?_⟩
+  rw [← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd, ← ENat.forall_natCast_le_iff_le]
+  intro m hm
+  rw [← hξ.addVal_pow m, _root_.IsDiscreteValuationRing.addVal_le_iff_dvd] at hm ⊢
+  exact h m hm
 
 /-- Equality of two classes modulo a maximal-ideal power is measured by the additive valuation
 of the difference of their representatives. -/

@@ -47,6 +47,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `R` preserves its `A`-annihilator.
 * `Module.IsTorsionBySet.span`: if `s ⊆ A` annihilates `N`, it also annihilates the `R`-span of
   `N`.
+* `TauCeti.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from `b = α * b'` and
+  `α * w₁ = w₀` in a faithful `B`-algebra `L`.
 -/
 
 public section
@@ -144,3 +146,15 @@ theorem Module.IsTorsionBySet.span {A R M : Type*} [CommSemiring A] [Semiring R]
   rw [SetLike.mem_coe, Module.mem_annihilator]
   rintro ⟨x, hx⟩
   exact Subtype.ext (Submodule.mem_annihilator.mp ha' x hx)
+
+/-- If `b = α * b'` and `α * w₁ = w₀` in a faithful `B`-algebra `L` with scalar tower
+`W → B → L`, then `w₁ • b = w₀ • b'`. -/
+theorem TauCeti.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring W] [CommSemiring B]
+    [CommSemiring L] [Algebra W B] [Algebra B L] [Algebra W L] [IsScalarTower W B L]
+    [FaithfulSMul B L] {b b' : B} {α : L} {w₀ w₁ : W}
+    (hab : algebraMap B L b = α * algebraMap B L b')
+    (h_mul : α * algebraMap W L w₁ = algebraMap W L w₀) :
+    w₁ • b = w₀ • b' := by
+  refine FaithfulSMul.algebraMap_injective B L ?_
+  simp only [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
+  rw [hab, mul_left_comm, ← mul_assoc, h_mul]

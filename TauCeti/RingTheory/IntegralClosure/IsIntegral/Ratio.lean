@@ -48,7 +48,8 @@ theorem isUnit_of_isIntegral_eq_mul {x v : L} {z : R}
   have : FaithfulSMul R (integralClosure R L) := .tower_bot R _ L
   refine .of_map (algebraMap R (integralClosure R L)) z
     (.of_mul_eq_one ⟨x⁻¹ * v, hx.inv.tower_top.mul hv⟩ (Subtype.ext ?_))
-  simpa [mul_left_comm, inv_mul_eq_one₀ hx₀] using hx_eq
+  simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, OneMemClass.coe_one]
+  rw [mul_comm x⁻¹ v, ← mul_assoc, ← hx_eq, mul_inv_cancel₀ hx₀]
 
 /-- If `γ₀ = a * γ₁` in `L` and `p * γₗ = wₗ + z * uₗ` (`l = 0, 1`), with `a, w₀, w₁` integral
 over `K ⊆ R` and `z` not a unit of `R`, then `a * w₁ = w₀`. -/
@@ -67,10 +68,10 @@ theorem mul_eq_of_isIntegral_of_mul_eq_add_mul {a w₀ w₁ : L} {p z γ₀ γ�
   exact hz (isUnit_of_isIntegral_eq_mul ((ha.mul hw₁).sub hw₀) (sub_ne_zero.mpr h_ne)
     (isIntegral_algebraMap.sub (isIntegral_algebraMap.mul ha.tower_top)) h_eq)
 
-/-- Under the hypotheses of `mul_eq_of_isIntegral_of_mul_eq_add_mul` with `w₀, w₁` from a ring `W`,
-if `p` is a unit of `R` and `z` does not divide both `γ₀` and `γ₁`, then `w₁ ≠ 0` and
-`a * w₁ = w₀` in `L`. -/
-theorem ne_zero_and_mul_eq_of_isIntegral_of_mul_eq_add_mul {W : Type*} [CommRing W]
+/-- Under the hypotheses of `mul_eq_of_isIntegral_of_mul_eq_add_mul` with `w₀, w₁` from a
+commutative semiring `W`, if `p` is a unit of `R` and `z` does not divide both `γ₀` and `γ₁`,
+then `w₁ ≠ 0` and `a * w₁ = w₀` in `L`. -/
+theorem ne_zero_and_mul_eq_of_isIntegral_of_mul_eq_add_mul {W : Type*} [CommSemiring W]
     [Algebra W R] [Algebra W L] [IsScalarTower W R L]
     {a : L} {w₀ w₁ : W} {p z γ₀ γ₁ u₀ u₁ : R}
     (ha : IsIntegral K a)
