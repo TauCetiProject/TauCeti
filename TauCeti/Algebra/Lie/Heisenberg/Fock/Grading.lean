@@ -62,7 +62,6 @@ theorem weightPiece_eq_map (b : Module.Basis ι R H) (w : ℕ) :
   rw [weightPiece, Submodule.comap_equiv_eq_map_symm]
   congr 1
   ext p
-  rfl
 
 /-- Polynomial coordinates restrict to a linear equivalence on every creation-weight piece. -/
 def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
