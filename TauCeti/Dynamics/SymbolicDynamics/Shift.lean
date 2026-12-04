@@ -12,6 +12,8 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 
+import Mathlib.Data.Nat.Periodic
+
 /-!
 # Iterates of the shift
 
@@ -33,6 +35,9 @@ the shift by `g⁻¹`.
   of `shift g`, `n • x = x ∘ (n • g + ·)`.
 * `SymbolicDynamics.FullShift.isPeriodicPt_shift_iff`: on a commutative additive monoid, the
   periodic points of period `n` of `shift g` are the configurations periodic with period `n • g`.
+* `SymbolicDynamics.FullShift.wordEquivPeriodicPair`: the words of positive length correspond to
+  the pairs of a positive period `n` and a periodic point of period `n` of the one-sided shift
+  `shift 1` on `ℕ → A`.
 * `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
   commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
@@ -76,6 +81,32 @@ theorem isPeriodicPt_shift_iff [AddCommMonoid G] {g : G} {n : ℕ} {x : G → A}
     Function.IsPeriodicPt (shift g) n x ↔ Function.Periodic x (n • g) := by
   rw [Function.IsPeriodicPt, Function.IsFixedPt, shift_iterate, funext_iff]
   simp only [shift_apply, Function.Periodic, add_comm (n • g)]
+
+/-- **The periodic points of the one-sided shift are the words.** A word `w` of length `n + 1`
+gives the period `n + 1` and the sequence `m ↦ w (m % (n + 1))` repeating `w`, a periodic point of
+that period of `shift 1` on `ℕ → A`. This is an equivalence onto the pairs `(n, y)` with `n > 0` and
+`y` a periodic point of period `n`. -/
+noncomputable def wordEquivPeriodicPair :
+    ((n : ℕ) × (Fin (n + 1) → A)) ≃
+      {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} :=
+  Equiv.ofBijective (fun s ↦ ⟨(s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩),
+      s.1.succ_pos, isPeriodicPt_shift_iff.2 fun m ↦ by simp⟩) <| by
+    refine ⟨fun ⟨n, w⟩ ⟨n', w'⟩ h ↦ ?_, fun ⟨⟨m, y⟩, hm, hy⟩ ↦ ?_⟩
+    · simp only [Subtype.mk.injEq, Prod.mk.injEq, add_left_inj] at h
+      obtain ⟨rfl, hw⟩ := h
+      refine Sigma.ext rfl (heq_of_eq (funext fun i ↦ ?_))
+      simpa [Nat.mod_eq_of_lt i.isLt] using congrFun hw i
+    · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+      have hper : Function.Periodic y (n + 1) := by simpa using isPeriodicPt_shift_iff.1 hy
+      exact ⟨⟨n, fun i ↦ y i⟩, Subtype.ext (Prod.ext rfl (funext fun m ↦ hper.map_mod_nat m))⟩
+
+/-- The pair that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a word `w` of
+length `n + 1` is `(n + 1, m ↦ w (m % (n + 1)))`. -/
+@[simp]
+theorem coe_wordEquivPeriodicPair_apply (s : (n : ℕ) × (Fin (n + 1) → A)) :
+    (wordEquivPeriodicPair s : ℕ × (ℕ → A)) =
+      (s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩) :=
+  (rfl)
 
 section Group
 
