@@ -18,7 +18,9 @@ chart representative `writtenInExtChartAt I J x f` lies in the Euclidean class
 target of the preferred chart at `x` that `f` maps into the source of the preferred chart at
 `f x`. For continuous `f` and a boundaryless source this set is open, so the interior changes
 nothing (`TauCeti.coe_chartDomain_of_continuous`), and it contains the chart image of `x`. The
-class involves no metric, and no measure on `N`: `N` may be modelled on any real normed space.
+class involves no metric, and no measure on `N`. The definition accepts any real normed space as
+the model of `N`, but for nonempty `M` it has members only when that space is complete, since a
+weak derivative requires a complete codomain (`TauCeti.MemW1pLoc.completeSpace`).
 
 For a finite-dimensional source model with Haar `volume` and a complete target model, `C¹` maps
 between `C¹` manifolds are members for every exponent (`ContMDiff.isSobolevMap`), and the identity
