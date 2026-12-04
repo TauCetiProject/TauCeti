@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.VectorField
 public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 
-import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -92,15 +91,12 @@ noncomputable def smoothMatrixFunctions.mulRightDeriv (Y : Matrix n n ℂ) :
       (contDiff_infty_iff_fderiv.1 f.property).2.clm_apply (contDiff_id.mul contDiff_const)⟩
   map_add' f g := by
     ext x
-    -- The coercion of a sum of smooth functions is the pointwise sum.
-    change (fderiv ℝ (f.val + g.val) x) (x * Y)
-        = (fderiv ℝ f.val x) (x * Y) + (fderiv ℝ g.val x) (x * Y)
+    simp only [Submodule.coe_add, Pi.add_apply]
     exact DFunLike.congr_fun (fderiv_add (smoothMatrixFunctions.differentiable_coe f x)
       (smoothMatrixFunctions.differentiable_coe g x)) (x * Y)
   map_smul' c f := by
     ext x
-    -- The coercion of a scalar multiple is the pointwise scalar multiple.
-    change (fderiv ℝ (c • f.val) x) (x * Y) = c • (fderiv ℝ f.val x) (x * Y)
+    simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply]
     exact DFunLike.congr_fun
       (fderiv_const_smul (smoothMatrixFunctions.differentiable_coe f x) c) (x * Y)
 
@@ -245,6 +241,24 @@ noncomputable abbrev smoothUnitaryFunctions (J : Matrix n n ℂ) (V : Type*) [No
     [NormedSpace ℂ V] : Submodule ℂ (Matrix.unitaryGroupOf J → V) :=
   LinearMap.range (smoothMatrixFunctions.restrictUnitary (n := n) (V := V))
 
+/-- If a smooth function `f` on matrices vanishes on the group `U(J)`, then its derivative at
+`g ∈ U(J)` vanishes in every tangent direction `g * Y` with `Y ∈ 𝔲(J)`. -/
+theorem smoothMatrixFunctions.fderiv_mul_eq_zero_of_restrictUnitary_eq_zero
+    (f : smoothMatrixFunctions n V)
+    (hf : smoothMatrixFunctions.restrictUnitary (J := J) f = 0) (g : Matrix.unitaryGroupOf J)
+    (Y : unitaryLieAlgebraOf J) :
+    fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ)) = 0 := by
+  have h0 : (g * expU ((0 : ℝ) • Y)).val.val = g.val.val := by
+    simp only [zero_smul, expU_zero, mul_one]
+  have h_chain : HasDerivAt (fun t : ℝ ↦ f.val (g * expU (t • Y)).val.val)
+      (fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ))) 0 := by
+    have hcomp := (smoothMatrixFunctions.differentiable_coe f _).hasFDerivAt.comp_hasDerivAt 0
+      (hasDerivAt_expU Y g 0)
+    rwa [h0] at hcomp
+  exact h_chain.unique ((hasDerivAt_const 0 (0 : V)).congr_of_eventuallyEq
+    (.of_forall fun t ↦ (smoothMatrixFunctions.restrictUnitary_apply f _).symm.trans
+      (congrFun hf (g * expU (t • Y)))))
+
 /-- If a smooth function on matrices vanishes on the group `U(J)`, then so does its right
 derivative along every complex matrix `X`. -/
 theorem smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero (hJ : Jᴴ = J)
@@ -252,22 +266,9 @@ theorem smoothMatrixFunctions.restrictUnitary_rightDerivMatrix_eq_zero (hJ : J�
     (hf : smoothMatrixFunctions.restrictUnitary (J := J) f = 0) :
     smoothMatrixFunctions.restrictUnitary (J := J) (rightDerivMatrix hJ hJJ X f) = 0 := by
   funext g
-  have h_real (Y : unitaryLieAlgebraOf J) :
-      fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ)) = 0 := by
-    have h0 : (g * expU ((0 : ℝ) • Y)).val.val = g.val.val := by
-      simp only [zero_smul, expU_zero, mul_one]
-    have h_chain : HasDerivAt (fun t : ℝ ↦ f.val (g * expU (t • Y)).val.val)
-        (fderiv ℝ f.val g.val.val (g.val.val * (Y : Matrix n n ℂ))) 0 := by
-      have hcomp := (smoothMatrixFunctions.differentiable_coe f _).hasFDerivAt.comp_hasDerivAt 0
-        (hasDerivAt_expU Y g 0)
-      rwa [h0] at hcomp
-    exact h_chain.unique ((hasDerivAt_const 0 (0 : V)).congr_of_eventuallyEq
-      (.of_forall fun t ↦ (smoothMatrixFunctions.restrictUnitary_apply f _).symm.trans
-        (congrFun hf (g * expU (t • Y)))))
-  have h1 := h_real (unitaryLiePart hJ hJJ X)
-  have h2 := h_real (unitaryLiePart hJ hJJ (-Complex.I • X))
   rw [smoothMatrixFunctions.restrictUnitary_apply, Pi.zero_apply, rightDerivMatrix_apply_apply,
-    h1, h2, smul_zero, add_zero]
+    fderiv_mul_eq_zero_of_restrictUnitary_eq_zero f hf g,
+    fderiv_mul_eq_zero_of_restrictUnitary_eq_zero f hf g, smul_zero, add_zero]
 
 /-- The action of `𝔤𝔩_n(ℂ)` on smooth functions on `U(J)` by right derivatives, as a bare
 Lie homomorphism: the action that `rightDerivMatrix hJ hJJ` induces on restrictions to the
