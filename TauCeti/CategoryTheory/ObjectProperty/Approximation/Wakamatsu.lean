@@ -82,7 +82,7 @@ theorem wakamatsu [HasExt.{w} C] [Mono S.f] (hS : S.Exact) (ha : P.IsRightApprox
 
 /-- The cokernel of a minimal left approximation by an extension-closed property belongs to
 its degree-one left Ext orthogonal. -/
-theorem wakamatsu_dual [HasExt.{w} C] [Epi S.g] (hS : S.Exact) (ha : P.IsLeftApproximation S.f)
+theorem wakamatsu_left [HasExt.{w} C] [Epi S.g] (hS : S.Exact) (ha : P.IsLeftApproximation S.f)
     (hm : TauCeti.IsLeftMinimal S.f) : P.extLeftOrthogonal.{w} 1 S.X₃ := by
   let := HasExt.standard Cᵒᵖ
   have : Mono S.op.f := inferInstanceAs (Mono S.g.op)
@@ -123,6 +123,6 @@ theorem IsLeftApproximation.shortExact_cokernel_and_positiveExtLeftOrthogonal
   have hS := TauCeti.cokernelSequence_shortExact f
   refine ⟨hS, ?_⟩
   rw [← P.extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal]
-  exact P.wakamatsu_dual hS.exact hf hm
+  exact P.wakamatsu_left hS.exact hf hm
 
 end CategoryTheory.ObjectProperty

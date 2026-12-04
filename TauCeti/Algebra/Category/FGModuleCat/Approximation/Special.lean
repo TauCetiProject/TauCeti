@@ -43,7 +43,7 @@ variable {A : Type u} [Ring A] [IsArtinianRing A] [HasExt.{w} (FGModuleCat.{v} A
 
 /-- A contravariantly finite resolving subcategory admits a minimal right approximation with
 short exact kernel sequence and kernel in its positive right Ext orthogonal. -/
-theorem exists_special_minimal_rightApproximation [P.IsARResolving]
+theorem exists_isRightApproximation_isRightMinimal_positiveExtRightOrthogonal [P.IsARResolving]
     (hP : P.IsContravariantlyFinite) (M : FGModuleCat.{v} A) :
     ∃ (X : FGModuleCat.{v} A) (f : X ⟶ M),
       P.IsRightApproximation f ∧ IsRightMinimal f ∧
@@ -56,7 +56,7 @@ theorem exists_special_minimal_rightApproximation [P.IsARResolving]
 
 /-- A covariantly finite coresolving subcategory admits a minimal left approximation with
 short exact cokernel sequence and cokernel in its positive left Ext orthogonal. -/
-theorem exists_special_minimal_leftApproximation [P.IsARCoresolving]
+theorem exists_isLeftApproximation_isLeftMinimal_positiveExtLeftOrthogonal [P.IsARCoresolving]
     (hP : P.IsCovariantlyFinite) (M : FGModuleCat.{v} A) :
     ∃ (X : FGModuleCat.{v} A) (f : M ⟶ X),
       P.IsLeftApproximation f ∧ IsLeftMinimal f ∧
