@@ -23,10 +23,11 @@ Every `m × n` matrix `A` over `𝕜 = ℝ` or `ℂ` is `Q R` with `Q` unitary a
 rows of `R` gives a *reduced* QR factorization `A = Q R` with `Qᴴ Q = 1` and `R` upper
 triangular of order `n`.
 
-In every reduced QR factorization `Rᴴ R = Aᴴ A`. At full column rank `R` is therefore a
-Cholesky factor of the positive definite matrix `Aᴴ A`: it is nonsingular, the columns of `Q`
-span the range of `A`, and the factorization with positive real diagonal of `R` is unique. For
-real `A`, its `R` is the transpose of the Cholesky factor `TauCeti.cholesky` of `Aᵀ A`.
+In every reduced QR factorization `Rᴴ R = Aᴴ A`. At full column rank `R` is nonsingular and
+the columns of `Q` span the range of `A`. With positive real diagonal, `R` is a Cholesky factor
+of the positive definite matrix `Aᴴ A`, and the reduced QR factorization is unique. For real
+`A` of full column rank, `R` with positive diagonal is the transpose of the Cholesky factor
+`TauCeti.cholesky` of `Aᵀ A`.
 
 ## Main definitions
 
