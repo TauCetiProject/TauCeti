@@ -69,7 +69,6 @@ variable [DecidableEq S] [∀ i, MeasurableSpace (E i)]
 
 /-- The normalizer `∫ π(x with x_i := z) dρ_i(z)` of the full conditional at site `i` and
 configuration `x`; it does not depend on `x i`. -/
-@[expose]
 def siteNormalizer (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (i : S) (x : ∀ i, E i) :
     ℝ≥0∞ :=
   ∫⁻ z, (π (Function.update x i z) : ℝ≥0∞) ∂ρ i
@@ -77,7 +76,6 @@ def siteNormalizer (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (
 /-- The full conditional density `π_i(y ∣ x_{-i}) = π(x with x_i := y) / siteNormalizer ρ π i x`
 with respect to `ρ i`. Where the normalizer is `0` or `∞` it is the junk value of the division
 in `ℝ≥0∞`. -/
-@[expose]
 def fullConditional (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (i : S) (x : ∀ i, E i)
     (y : E i) : ℝ≥0∞ :=
   π (Function.update x i y) / siteNormalizer ρ π i x
@@ -87,12 +85,12 @@ variable {ρ : ∀ i, Measure (E i)} {π π' : (∀ i, E i) → ℝ≥0} {i : S}
 theorem siteNormalizer_def (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (i : S)
     (x : ∀ i, E i) :
     siteNormalizer ρ π i x = ∫⁻ z, (π (Function.update x i z) : ℝ≥0∞) ∂ρ i :=
-  rfl
+  (rfl)
 
 theorem fullConditional_def (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (i : S)
     (x : ∀ i, E i) (y : E i) :
     fullConditional ρ π i x y = π (Function.update x i y) / siteNormalizer ρ π i x :=
-  rfl
+  (rfl)
 
 /-- The normalizer at site `i` does not depend on the coordinate at `i`. -/
 @[simp]
@@ -226,14 +224,12 @@ section Positivity
 
 /-- The marginal mass `π(x_i = a) = ∑' x with x i = a, π x` of a law on countable state
 spaces. -/
-@[expose]
 def marginalMass (π : (∀ i, E i) → ℝ≥0) (i : S) (a : E i) : ℝ≥0∞ :=
   ∑' x : {x : ∀ i, E i // x i = a}, (π x : ℝ≥0∞)
 
 /-- The **positivity condition**: every configuration whose coordinates all have positive
 marginal mass has positive mass, that is, the support of `π` is the product of the supports of
 its marginals. -/
-@[expose]
 def SatisfiesPositivity (π : (∀ i, E i) → ℝ≥0) : Prop :=
   ∀ x, (∀ i, marginalMass π i (x i) ≠ 0) → π x ≠ 0
 
@@ -241,7 +237,7 @@ variable {π : (∀ i, E i) → ℝ≥0}
 
 theorem marginalMass_def (π : (∀ i, E i) → ℝ≥0) (i : S) (a : E i) :
     marginalMass π i a = ∑' x : {x : ∀ i, E i // x i = a}, (π x : ℝ≥0∞) :=
-  rfl
+  (rfl)
 
 theorem satisfiesPositivity_iff :
     SatisfiesPositivity π ↔ ∀ x, (∀ i, marginalMass π i (x i) ≠ 0) → π x ≠ 0 :=
@@ -270,6 +266,16 @@ theorem SatisfiesPositivity.ne_zero (hpos : SatisfiesPositivity π) {x : ∀ i, 
   hpos x fun i ↦ by
     obtain ⟨y, hy, hyi⟩ := hx i
     exact hyi ▸ marginalMass_ne_zero hy i
+
+/-- Under the positivity condition, mixing coordinates of two configurations of positive
+mass gives a configuration of positive mass. -/
+theorem SatisfiesPositivity.ne_zero_of_forall_eq_or_eq (hpos : SatisfiesPositivity π)
+    {x y z : ∀ i, E i} (hx : π x ≠ 0) (hy : π y ≠ 0)
+    (hz : ∀ i, z i = x i ∨ z i = y i) : π z ≠ 0 := by
+  refine hpos.ne_zero fun i ↦ ?_
+  rcases hz i with hi | hi
+  · exact ⟨x, hx, hi.symm⟩
+  · exact ⟨y, hy, hi.symm⟩
 
 /-- A positive density satisfies the positivity condition. -/
 theorem satisfiesPositivity_of_ne_zero (hπ : ∀ x, π x ≠ 0) : SatisfiesPositivity π :=

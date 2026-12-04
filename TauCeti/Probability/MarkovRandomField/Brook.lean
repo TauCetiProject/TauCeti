@@ -22,8 +22,9 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 provided the configurations on the path from `y` to `x` have positive mass and the normalizers
 along it are nonzero and finite (Brook, 1964; Besag, 1974, (2.2)). As a consequence, two laws
-with the same full conditionals and the same total mass coincide, whenever one of them is
-positive, or on countable state spaces satisfies the positivity condition.
+with the same full conditionals and the same nonzero finite total mass coincide when one is
+positive and has nonzero finite normalizers. On countable state spaces with counting measures,
+two laws of the same finite total mass coincide when one satisfies the positivity condition.
 
 ## Main results
 
@@ -31,10 +32,10 @@ positive, or on countable state spaces satisfies the positivity condition.
 * `TauCeti.brook_factorization_of_satisfiesPositivity`: Brook's lemma on countable state spaces
   for a law of finite mass satisfying the positivity condition.
 * `TauCeti.mul_eq_mul_of_fullConditional_eq_piecewise`: two laws with the same full
-  conditionals satisfy `π' x π y = π x π' y` when the path from `y` to `x` stays where `π` is
-  positive and its normalizers are nonzero and finite.
-* `TauCeti.eq_of_fullConditional_eq`: a positive density is determined by its full conditionals
-  and its total mass.
+  conditionals satisfy `π' x π y = π x π' y` when every configuration `A.piecewise x y` has
+  positive `π`-mass and nonzero finite normalizers.
+* `TauCeti.eq_of_fullConditional_eq`: a positive density with nonzero finite normalizers is
+  determined by its full conditionals and its nonzero finite total mass.
 * `TauCeti.eq_of_fullConditional_eq_of_satisfiesPositivity`: on countable state spaces, a law of
   finite mass satisfying the positivity condition is determined by its full conditionals and
   its total mass.
@@ -84,8 +85,7 @@ theorem brook_factorization {n : ℕ} {E : Fin n → Type*} [∀ i, MeasurableSp
     · simp [hp]
     · have : (j : ℕ) ≠ i := Fin.val_ne_of_ne hji
       simp only [hp, Function.update_of_ne hji]
-      congr 1
-      exact propext ⟨fun h ↦ by omega, fun h ↦ by omega⟩
+      split_ifs <;> first | rfl | omega
   have hfac (i : Fin n) :
       fullConditional ρ π i (fun j ↦ if j < i then x j else y j) (x i) /
         fullConditional ρ π i (fun j ↦ if j < i then x j else y j) (y i) =
@@ -143,15 +143,35 @@ theorem brook_factorization_of_satisfiesPositivity {n : ℕ} {E : Fin n → Type
     simp [fullConditional_def, hlast, hx]
   have hmid (i : Fin n) :
       π (Function.update (fun j ↦ if j < i then x j else y j) i (y i)) ≠ 0 := by
-    refine hpos.ne_zero fun j ↦ ?_
-    rcases eq_or_ne j i with rfl | hji
-    · exact ⟨y, hy, by simp⟩
-    · by_cases hj : j < i
-      · exact ⟨x, hx, by simp [Function.update_of_ne hji, hj]⟩
-      · exact ⟨y, hy, by simp [Function.update_of_ne hji, hj]⟩
+    apply hpos.ne_zero_of_forall_eq_or_eq hx hy
+    intro j
+    by_cases hji : j = i
+    · subst j
+      simp
+    · simp only [Function.update_of_ne hji]
+      split_ifs <;> simp
   refine brook_factorization _ π x y hy hmid fun i ↦ ⟨?_, siteNormalizer_count_ne_top hfin⟩
   rw [← siteNormalizer_update (y i)]
   exact siteNormalizer_count_ne_zero (hmid i)
+
+/-- Two densities with `π' x * π y = π x * π' y` for every `x`, where `π y ≠ 0`, and with the
+same nonzero finite integral against a measure `μ`, are equal. -/
+theorem eq_of_forall_mul_eq_mul_of_lintegral_eq {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) {π π' : α → ℝ≥0} {y : α}
+    (hy : π y ≠ 0) (hprop : ∀ x, π' x * π y = π x * π' y)
+    (hmass : ∫⁻ x, (π x : ℝ≥0∞) ∂μ = ∫⁻ x, (π' x : ℝ≥0∞) ∂μ)
+    (hmass₀ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ 0) (hmass₁ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ ∞) : π = π' := by
+  set c : ℝ≥0 := π' y / π y
+  have hc (x : α) : π' x = c * π x := by
+    rw [div_mul_eq_mul_div, eq_div_iff hy, hprop, mul_comm]
+  have hint : ∫⁻ x, (π' x : ℝ≥0∞) ∂μ = c * ∫⁻ x, (π x : ℝ≥0∞) ∂μ := by
+    simp only [hc, ENNReal.coe_mul]
+    exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
+  have hc1 : (c : ℝ≥0∞) = 1 := by
+    refine (ENNReal.mul_left_inj hmass₀ hmass₁).mp ?_
+    rw [one_mul, ← hint, ← hmass]
+  funext x
+  rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
 
 section Uniqueness
 
@@ -185,25 +205,6 @@ theorem mul_eq_mul_of_fullConditional_eq_piecewise [Finite S] {x y : ∀ i, E i}
           rw [hloc]; ring
       _ = π (Function.update (A.piecewise x y) a (x a)) * π' y * π (A.piecewise x y) := by
           rw [ih]; ring
-
-omit [DecidableEq S] in
-/-- Two densities with `π' x * π y = π x * π' y` for every `x`, where `π y ≠ 0`, and with the
-same nonzero finite integral against a measure `μ`, are equal. -/
-theorem eq_of_forall_mul_eq_mul_of_lintegral_eq (μ : Measure (∀ i, E i)) {y : ∀ i, E i}
-    (hy : π y ≠ 0) (hprop : ∀ x, π' x * π y = π x * π' y)
-    (hmass : ∫⁻ x, (π x : ℝ≥0∞) ∂μ = ∫⁻ x, (π' x : ℝ≥0∞) ∂μ)
-    (hmass₀ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ 0) (hmass₁ : ∫⁻ x, (π x : ℝ≥0∞) ∂μ ≠ ∞) : π = π' := by
-  set c : ℝ≥0 := π' y / π y
-  have hc (x : ∀ i, E i) : π' x = c * π x := by
-    rw [div_mul_eq_mul_div, eq_div_iff hy, hprop, mul_comm]
-  have hint : ∫⁻ x, (π' x : ℝ≥0∞) ∂μ = c * ∫⁻ x, (π x : ℝ≥0∞) ∂μ := by
-    simp only [hc, ENNReal.coe_mul]
-    exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
-  have hc1 : (c : ℝ≥0∞) = 1 := by
-    refine (ENNReal.mul_left_inj hmass₀ hmass₁).mp ?_
-    rw [one_mul, ← hint, ← hmass]
-  funext x
-  rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
 
 /-- **A positive density is determined by its full conditionals.** Two densities with the same
 full conditionals and the same nonzero finite total mass against `Measure.pi ρ` are equal,
@@ -248,10 +249,8 @@ theorem eq_of_fullConditional_eq_of_satisfiesPositivity [Finite S]
         exact hsupp x hx' hx
       simp [hx, this]
     have hpath (A : Finset S) : π (A.piecewise x y) ≠ 0 :=
-      hpos.ne_zero fun j ↦ by
-        by_cases hj : j ∈ A
-        · exact ⟨x, hx, by simp [hj]⟩
-        · exact ⟨y, hy, by simp [hj]⟩
+      hpos.ne_zero_of_forall_eq_or_eq hx hy fun j ↦ by
+        by_cases hj : j ∈ A <;> simp [hj]
     exact mul_eq_mul_of_fullConditional_eq_piecewise hpath
       (fun A _ ↦ ⟨siteNormalizer_count_ne_zero (hpath A), siteNormalizer_count_ne_top hfin⟩) h
   refine eq_of_forall_mul_eq_mul_of_lintegral_eq Measure.count hy hprop ?_ ?_ ?_
