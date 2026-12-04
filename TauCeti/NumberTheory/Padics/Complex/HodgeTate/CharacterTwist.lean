@@ -15,24 +15,21 @@ from any nonzero Hodge–Tate map of an eventually scalar character representati
 (`∀ x, ∀ᶠ g in comap j (𝓝 1), ρ_μ g x = a g • x`), and use it to determine the Hodge–Tate jumps
 of `ρ_μ` and of any character twist `ρ'` (`∀ x, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x`):
 
-* `PadicComplex.exists_period_of_hodgeTateMaps_ne_bot` and
-  `PadicComplex.exists_period_of_hodgeTateJump_ne_zero`: extract a nonzero period `y : ℂ_[p]` with
+* `PadicComplex.exists_period_of_hodgeTateMaps_ne_bot`: extracts a nonzero period `y : ℂ_[p]` with
   `γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y` near `1`.
 * `PadicComplex.hodgeTateMaps_eq_bot_of_scalar_of_ne` and
   `PadicComplex.hasHodgeTateJumps_of_scalar_of_ne_bot`: when `Set.range j ∈ 𝓝 1`, `ρ_μ` has no
   nonzero Hodge–Tate maps in any weight `w ≠ v`, and (for finite free `M` with eventually fixed
   `γ r`) has jump multiset `Multiset.replicate (Module.finrank R M) v`.
-* `PadicComplex.hodgeTateJump_twist_of_hodgeTateMaps_ne_bot` and
-  `PadicComplex.hodgeTateJump_twist_of_character`: twisting `ρ` by `ρ_μ` shifts Hodge–Tate jumps
-  by `v`: `hodgeTateJump j ρ' γ (u + v) = hodgeTateJump j ρ γ u`.
-* `PadicComplex.jumpsRel_twist_iff_of_hodgeTateMaps_ne_bot` and
-  `PadicComplex.hasHodgeTateJumps_twist_iff_of_character`: pointwise jump-count relations and
-  `HasHodgeTateJumps` transfer equivalently under `J ↦ J.map (· + v)`.
+* `PadicComplex.hodgeTateJump_twist_of_hodgeTateMaps_ne_bot`: twisting `ρ` by `ρ_μ` shifts
+  Hodge–Tate jumps by `v`: `hodgeTateJump j ρ' γ (u + v) = hodgeTateJump j ρ γ u`.
+* `PadicComplex.forall_count_map_add_hodgeTateJump_twist_iff_of_hodgeTateMaps_ne_bot` and
+  `PadicComplex.hasHodgeTateJumps_twist_iff_of_hodgeTateMaps_ne_bot`: pointwise jump-count
+  relations and `HasHodgeTateJumps` transfer equivalently under `J ↦ J.map (· + v)`.
 
 ## References
 
-* J.-M. Fontaine, *Représentations ℓ-adiques potentiellement semi-stables*, Astérisque **223**
-  (1994), Exp. III.
+* J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque **223** (1994), Exp. III.
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), §2.
 
 ## Provenance
@@ -68,17 +65,6 @@ theorem exists_period_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
   filter_upwards [(mem_hodgeTateMaps.mp hf) x, hμ x] with g hfw hact
   simpa only [hact, map_smulₛₗ, smul_eq_mul] using hfw
 
-/-- An eventually scalar representation `ρ_μ` with nonzero Hodge–Tate jump of weight `v` admits a
-nonzero period `y : ℂ_[p]` satisfying `γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y`
-near `1`. -/
-theorem exists_period_of_hodgeTateJump_ne_zero (a : Γ → R) {v : ℤ}
-    (hμ : ∀ x : M, ∀ᶠ g in comap j (𝓝 1), ρ_μ g x = a g • x)
-    (hμ_jump : hodgeTateJump j ρ_μ γ v ≠ 0) :
-    ∃ y : ℂ_[p], y ≠ 0 ∧
-      ∀ᶠ g in comap j (𝓝 1), γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y := by
-  refine exists_period_of_hodgeTateMaps_ne_bot a hμ fun hbot ↦ hμ_jump ?_
-  rw [hodgeTateJump_def, hbot, finrank_bot]
-
 /-- When `Set.range j ∈ 𝓝 1`, an eventually scalar representation `ρ_μ` with a nonzero Hodge–Tate
 map of weight `v` has no nonzero Hodge–Tate maps of any other weight `w ≠ v`. -/
 theorem hodgeTateMaps_eq_bot_of_scalar_of_ne (hj : Set.range j ∈ 𝓝 1) (a : Γ → R) {v w : ℤ}
@@ -90,13 +76,10 @@ theorem hodgeTateMaps_eq_bot_of_scalar_of_ne (hj : Set.range j ∈ 𝓝 1) (a : 
     h_period (fun x ↦ (hμ x).mono fun g hg ↦ by simpa using hg) (w - v)
   have hbot : hodgeTateMaps j (Representation.trivial R Γ M) γ (w - v) = ⊥ :=
     hodgeTateMaps_trivial_eq_bot hj (sub_ne_zero.mpr hw)
-  rw [eq_bot_iff]
-  intro f hf
-  have hmem : f ∈ hodgeTateMaps j ρ_μ γ (w - v + v) := by simpa [sub_add_cancel] using hf
-  have h0 : e.symm ⟨f, hmem⟩ = 0 := Subtype.ext (by simpa [hbot] using (e.symm ⟨f, hmem⟩).prop)
-  have hf0 : (⟨f, hmem⟩ : hodgeTateMaps j ρ_μ γ (w - v + v)) = 0 := by
-    rw [← e.apply_symm_apply ⟨f, hmem⟩, h0, map_zero]
-  exact congrArg Subtype.val hf0
+  rw [← sub_add_cancel w v, ← Submodule.subsingleton_iff_eq_bot]
+  have : Subsingleton (hodgeTateMaps j (Representation.trivial R Γ M) γ (w - v)) :=
+    Submodule.subsingleton_iff_eq_bot.mpr hbot
+  exact e.symm.injective.subsingleton
 
 /-- When `Set.range j ∈ 𝓝 1`, `M` is finite free over `R` (with `StrongRankCondition R`), and
 every scalar `γ r` is eventually fixed near `1`, an eventually scalar representation `ρ_μ` with
@@ -109,10 +92,7 @@ theorem hasHodgeTateJumps_of_scalar_of_ne_bot [Module.Free R M] [Module.Finite R
     (hne : hodgeTateMaps j ρ_μ γ v ≠ ⊥) :
     HasHodgeTateJumps j ρ_μ γ (Multiset.replicate (Module.finrank R M) v) := by
   obtain ⟨y, hy, h_period⟩ := exists_period_of_hodgeTateMaps_ne_bot a hμ hne
-  have htriv := hasHodgeTateJumps_trivial (j := j) (Γ := Γ) (R := R) (T := M) (γ := γ) hj hγ
-  have htw := hasHodgeTateJumps_twist_of_period (ρ := Representation.trivial R Γ M) (ρ' := ρ_μ)
-    a hy h_period (fun x ↦ (hμ x).mono fun g hg ↦ by simpa using hg) htriv
-  simpa only [Multiset.map_replicate, zero_add] using htw
+  exact hasHodgeTateJumps_of_period hj hγ a hy h_period hμ
 
 end ScalarPeriod
 
@@ -133,19 +113,9 @@ theorem hodgeTateJump_twist_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
   obtain ⟨y, hy, h_period⟩ := exists_period_of_hodgeTateMaps_ne_bot a hμ hne
   exact hodgeTateJump_twist_of_period a hy h_period h_twist u
 
-/-- Twisting `ρ` by an eventually scalar character `ρ_μ` with `hodgeTateJump j ρ_μ γ v ≠ 0` shifts
-Hodge–Tate jumps by `v`: `hodgeTateJump j ρ' γ (u + v) = hodgeTateJump j ρ γ u`. -/
-theorem hodgeTateJump_twist_of_character (a : Γ → R) {v : ℤ}
-    (hμ : ∀ x : M, ∀ᶠ g in comap j (𝓝 1), ρ_μ g x = a g • x)
-    (hμ_jump : hodgeTateJump j ρ_μ γ v ≠ 0)
-    (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x) (u : ℤ) :
-    hodgeTateJump j ρ' γ (u + v) = hodgeTateJump j ρ γ u := by
-  obtain ⟨y, hy, h_period⟩ := exists_period_of_hodgeTateJump_ne_zero a hμ hμ_jump
-  exact hodgeTateJump_twist_of_period a hy h_period h_twist u
-
 /-- Under a character twist by `ρ_μ` with `hodgeTateMaps j ρ_μ γ v ≠ ⊥`, any pointwise relation `P`
 between multiset counts and Hodge–Tate jumps transfers equivalently via `J ↦ J.map (· + v)`. -/
-theorem jumpsRel_twist_iff_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
+theorem forall_count_map_add_hodgeTateJump_twist_iff_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
     (hμ : ∀ x : M, ∀ᶠ g in comap j (𝓝 1), ρ_μ g x = a g • x)
     (hne : hodgeTateMaps j ρ_μ γ v ≠ ⊥)
     (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x)
@@ -163,17 +133,15 @@ theorem jumpsRel_twist_iff_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
       hodgeTateJump_twist_of_hodgeTateMaps_ne_bot a hμ hne h_twist]
     exact h (w - v)
 
-/-- Under a character twist by `ρ_μ` with `hodgeTateJump j ρ_μ γ v ≠ 0`, `J.map (· + v)` is the
+/-- Under a character twist by `ρ_μ` with `hodgeTateMaps j ρ_μ γ v ≠ ⊥`, `J.map (· + v)` is the
 Hodge–Tate jump multiset of `ρ'` iff `J` is the Hodge–Tate jump multiset of `ρ`. -/
-theorem hasHodgeTateJumps_twist_iff_of_character (a : Γ → R) {v : ℤ}
+theorem hasHodgeTateJumps_twist_iff_of_hodgeTateMaps_ne_bot (a : Γ → R) {v : ℤ}
     (hμ : ∀ x : M, ∀ᶠ g in comap j (𝓝 1), ρ_μ g x = a g • x)
-    (hμ_jump : hodgeTateJump j ρ_μ γ v ≠ 0)
+    (hne : hodgeTateMaps j ρ_μ γ v ≠ ⊥)
     (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x) (J : Multiset ℤ) :
     HasHodgeTateJumps j ρ' γ (J.map (· + v)) ↔ HasHodgeTateJumps j ρ γ J := by
-  have hne : hodgeTateMaps j ρ_μ γ v ≠ ⊥ := fun hbot ↦
-    hμ_jump (by rw [hodgeTateJump_def, hbot, finrank_bot])
-  simpa only [hasHodgeTateJumps_iff, eq_comm] using
-    jumpsRel_twist_iff_of_hodgeTateMaps_ne_bot a hμ hne h_twist (· = ·) J
+  obtain ⟨y, hy, h_period⟩ := exists_period_of_hodgeTateMaps_ne_bot a hμ hne
+  exact hasHodgeTateJumps_twist_iff_of_period a hy h_period h_twist J
 
 end CharacterTwist
 

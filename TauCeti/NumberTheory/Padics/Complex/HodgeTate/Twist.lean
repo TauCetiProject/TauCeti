@@ -23,8 +23,11 @@ accompanied by a nonzero period `y : ℂ_[p]` satisfying
   `hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ (u + v)`.
 * `PadicComplex.hodgeTateJump_twist_of_period`: under the same period-twisting hypothesis,
   `hodgeTateJump j ρ' γ (u + v) = hodgeTateJump j ρ γ u`.
-* `PadicComplex.hasHodgeTateJumps_twist_of_period`: twisting shifts the Hodge–Tate jump multiset
-  by `(· + v)`.
+* `PadicComplex.hasHodgeTateJumps_twist_iff_of_period` and
+  `PadicComplex.hasHodgeTateJumps_twist_of_period`: twisting shifts the Hodge–Tate jump multiset
+  equivalently by `(· + v)`.
+* `PadicComplex.hasHodgeTateJumps_of_period`: a scalar representation with a nonzero period of
+  weight `v` has jump multiset `Multiset.replicate (Module.finrank R T) v`.
 * `PadicComplex.hodgeTateJump_twist_of_cyclotomic`: the period-free cyclotomic specialization
   (`y = 1`) when `γ (a g) = twist c (j g).toRingEquiv` near `1`, shifting jumps by `-c`.
 * `PadicComplex.hasHodgeTateJumps_of_cyclotomic`: when `Set.range j ∈ 𝓝 1`, `T` is a finite free
@@ -126,6 +129,25 @@ theorem hodgeTateJump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy
   rw [hodgeTateJump_def, hodgeTateJump_def]
   exact (hodgeTateMaps.twistEquiv a hy h_period h_twist u).symm.finrank_eq
 
+/-- Under the period-twisting hypothesis of `hodgeTateJump_twist_of_period`, `J.map (· + v)` is the
+multiset of Hodge–Tate jumps of `ρ'` iff `J` is the multiset of Hodge–Tate jumps of `ρ`. -/
+theorem hasHodgeTateJumps_twist_iff_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
+    (h_period : ∀ᶠ g in comap j (𝓝 1),
+      γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y)
+    (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x) (J : Multiset ℤ) :
+    HasHodgeTateJumps j ρ' γ (J.map (· + v)) ↔ HasHodgeTateJumps j ρ γ J := by
+  simp only [hasHodgeTateJumps_iff]
+  constructor
+  · intro hJ u
+    have hu := hJ (u + v)
+    rwa [hodgeTateJump_twist_of_period a hy h_period h_twist u,
+      Multiset.count_map_eq_count' (· + v) J (add_left_injective v) u] at hu
+  · intro hJ u
+    have hjump : hodgeTateJump j ρ' γ u = hodgeTateJump j ρ γ (u - v) := by
+      simpa [sub_add_cancel] using hodgeTateJump_twist_of_period a hy h_period h_twist (u - v)
+    rw [hjump, hJ (u - v), ← Multiset.count_map_eq_count' (· + v) J (add_left_injective v) (u - v),
+      sub_add_cancel]
+
 /-- Under the period-twisting hypothesis of `hodgeTateJump_twist_of_period`, if `J` is the multiset
 of Hodge–Tate jumps of `ρ`, then `J.map (· + v)` is the multiset of Hodge–Tate jumps of `ρ'`. -/
 theorem hasHodgeTateJumps_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
@@ -133,13 +155,25 @@ theorem hasHodgeTateJumps_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]}
       γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y)
     (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x) {J : Multiset ℤ}
     (hJ : HasHodgeTateJumps j ρ γ J) :
-    HasHodgeTateJumps j ρ' γ (J.map (· + v)) := by
-  rw [hasHodgeTateJumps_iff] at hJ ⊢
-  intro u
-  have hjump : hodgeTateJump j ρ' γ u = hodgeTateJump j ρ γ (u - v) := by
-    simpa [sub_add_cancel] using hodgeTateJump_twist_of_period a hy h_period h_twist (u - v)
-  rw [hjump, hJ (u - v), ← Multiset.count_map_eq_count' (· + v) J (add_left_injective v) (u - v),
-    sub_add_cancel]
+    HasHodgeTateJumps j ρ' γ (J.map (· + v)) :=
+  (hasHodgeTateJumps_twist_iff_of_period a hy h_period h_twist J).mpr hJ
+
+/-- If `Set.range j ∈ 𝓝 1`, `T` is a finite free `R`-module (with `StrongRankCondition R`),
+every scalar `γ r` is eventually fixed by `j g` near `1`, and `Γ` acts on `T` near `1` through a
+scalar `a : Γ → R` admitting a nonzero period `y : ℂ_[p]` of weight `v`, then the multiset of
+Hodge–Tate jumps of `ρ` at `γ` is `Multiset.replicate (Module.finrank R T) v`. -/
+theorem hasHodgeTateJumps_of_period [Module.Free R T] [Module.Finite R T]
+    [StrongRankCondition R] (hj : Set.range j ∈ 𝓝 1)
+    (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
+    (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
+    (h_period : ∀ᶠ g in comap j (𝓝 1),
+      γ (a g) * y = twist (-v) (j g).toRingEquiv * j g • y)
+    (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a g • x) :
+    HasHodgeTateJumps j ρ γ (Multiset.replicate (Module.finrank R T) v) := by
+  have htriv := hasHodgeTateJumps_trivial (j := j) (Γ := Γ) (R := R) (T := T) (γ := γ) hj hγ
+  have htw := hasHodgeTateJumps_twist_of_period (ρ := Representation.trivial R Γ T) (ρ' := ρ)
+    a hy h_period (fun x ↦ (h_act x).mono fun g hg ↦ by simpa using hg) htriv
+  simpa only [Multiset.map_replicate, zero_add] using htw
 
 /-- Period-free cyclotomic twist: if `ρ' g x = a g • ρ g x` near `1` for each `x` with
 `γ (a g) = twist c (j g).toRingEquiv` near `1`, then
@@ -162,12 +196,8 @@ theorem hasHodgeTateJumps_of_cyclotomic [Module.Free R T] [Module.Finite R T]
     (a : Γ → R) (c : ℤ)
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
     (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a g • x) :
-    HasHodgeTateJumps j ρ γ (Multiset.replicate (Module.finrank R T) (-c)) := by
-  have htriv := hasHodgeTateJumps_trivial (j := j) (Γ := Γ) (R := R) (T := T) (γ := γ) hj hγ
-  have htw := hasHodgeTateJumps_twist_of_period (ρ := Representation.trivial R Γ T) (ρ' := ρ)
-    a (v := -c) one_ne_zero (h_char.mono fun g hg ↦ by simp [hg])
-    (fun x ↦ (h_act x).mono fun g hg ↦ by simpa using hg) htriv
-  simpa only [Multiset.map_replicate, zero_add] using htw
+    HasHodgeTateJumps j ρ γ (Multiset.replicate (Module.finrank R T) (-c)) :=
+  hasHodgeTateJumps_of_period hj hγ a one_ne_zero (h_char.mono fun g hg ↦ by simp [hg]) h_act
 
 end Twist
 
