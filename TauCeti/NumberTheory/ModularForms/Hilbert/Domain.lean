@@ -29,7 +29,8 @@ real embedding using Mathlib's `Subgroup.comap_center_le_center` and Tau Ceti's
 
 The projections `entry` and `det₀` have formulas for the identity, products, inverses, and
 scalar matrices. The determinant is nonzero (`det₀_ne_zero`) and totally positive
-(`isTotallyPositive_det₀`). The formula at each infinite place is `InfinitePlace.det_toGLReal`.
+(`isTotallyPositive_det₀`). At each infinite place `InfinitePlace.det_toGLReal` computes the
+determinant of an invertible matrix, and `det_toGLReal` expresses the subgroup formula via `det₀`.
 The coordinate equation is `smul_apply`, holomorphy is `mdifferentiable_const_smul`,
 and `forall_smul_eq_self_iff` characterizes the kernel.
 -/
@@ -161,16 +162,22 @@ noncomputable abbrev _root_.NumberField.InfinitePlace.toGLReal (w : InfinitePlac
     GL (Fin 2) F →* GL (Fin 2) ℝ :=
   GeneralLinearGroup.map w.realEmbedding
 
-/-- The determinant at an infinite place is the real embedding of the field-valued determinant. -/
+/-- Taking the determinant commutes with applying the real embedding of a place. -/
+@[simp↓ low]
+theorem _root_.NumberField.InfinitePlace.det_toGLReal (w : InfinitePlace F) (g : GL (Fin 2) F) :
+    ((w.toGLReal g).det : ℝ) = w.realEmbedding (g.det : F) := by
+  rw [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The real determinant of a matrix in the positive subgroup is the image of `det₀`. -/
 @[simp↓]
-theorem _root_.NumberField.InfinitePlace.det_toGLReal (w : InfinitePlace F) (g : gl2Pos F) :
+theorem det_toGLReal (g : gl2Pos F) (w : InfinitePlace F) :
     ((w.toGLReal g.val).det : ℝ) = w.realEmbedding (det₀ g) := by
-  rw [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass, ← det₀_def]
+  rw [w.det_toGLReal, det₀_def]
 
 /-- At each place the real matrix of an element of `gl2Pos F` has positive determinant. -/
-theorem _root_.NumberField.InfinitePlace.det_toGLReal_pos (w : InfinitePlace F) (g : gl2Pos F) :
+theorem det_toGLReal_pos (g : gl2Pos F) (w : InfinitePlace F) :
     0 < ((w.toGLReal g.val).det : ℝ) := by
-  rw [w.det_toGLReal g]
+  rw [det_toGLReal]
   exact isTotallyPositive_iff.mp (isTotallyPositive_det₀ g) w (IsTotallyReal.isReal w)
 
 /-- The positive-determinant subgroup acts by Möbius transformations at all places. -/
@@ -188,15 +195,15 @@ theorem coe_smul_apply (g : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace 
     (↑((g • z) w) : ℂ) =
       UpperHalfPlane.num (w.toGLReal g.val) (z w) /
         UpperHalfPlane.denom (w.toGLReal g.val) (z w) := by
-  rw [smul_apply, UpperHalfPlane.coe_smul_of_det_pos (w.det_toGLReal_pos g)]
+  rw [smul_apply, UpperHalfPlane.coe_smul_of_det_pos (det_toGLReal_pos g w)]
 
 /-- The imaginary part is multiplied by the real determinant divided by the squared absolute
 value of the Möbius denominator. -/
 theorem im_smul_apply (g : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace F) :
     ((g • z) w).im = w.realEmbedding (det₀ g) * (z w).im /
       Complex.normSq (UpperHalfPlane.denom (w.toGLReal g.val) (z w)) := by
-  rw [smul_apply, UpperHalfPlane.im_smul_eq_div_normSq, abs_of_pos (w.det_toGLReal_pos g),
-    w.det_toGLReal g]
+  rw [smul_apply, UpperHalfPlane.im_smul_eq_div_normSq, abs_of_pos (det_toGLReal_pos g w),
+    det_toGLReal]
 
 instance : ContinuousConstSMul (gl2Pos F) (UpperHalfSpace F) where
   continuous_const_smul g := continuous_pi fun w ↦ by
@@ -211,7 +218,7 @@ theorem mdifferentiable_const_smul [Fintype (InfinitePlace F)] (g : gl2Pos F) :
   rw [mdifferentiable_pi_iff]
   intro w
   simpa only [smul_apply, Function.comp_def] using
-    (UpperHalfPlane.mdifferentiable_smul (w.det_toGLReal_pos g)).comp
+    (UpperHalfPlane.mdifferentiable_smul (det_toGLReal_pos g w)).comp
       (mdifferentiable_apply (i := w))
 
 /-- Scalar matrices fix every point of the Hilbert upper half-space. -/
