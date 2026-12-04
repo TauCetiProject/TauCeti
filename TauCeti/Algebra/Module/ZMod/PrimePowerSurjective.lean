@@ -51,8 +51,7 @@ private theorem natCast_dvd_sub_of_cast_eq {p ν : ℕ} (hν : 0 < ν) [NeZero (
     {a b : ZMod (p ^ ν)} (h : (a.cast : ZMod p) = b.cast) :
     (p : ZMod (p ^ ν)) ∣ a - b := by
   have h0 : (((a - b).val : ℕ) : ZMod p) = 0 := by
-    rw [← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := dvd_pow_self p hν.ne'), map_sub,
-      ZMod.castHom_apply, ZMod.castHom_apply, h, sub_self]
+    rw [← ZMod.cast_eq_val, ZMod.cast_sub (dvd_pow_self p hν.ne'), h, sub_self]
   have hdvd : p ∣ (a - b).val := (ZMod.natCast_eq_zero_iff _ _).mp h0
   simpa [ZMod.natCast_zmod_val] using Nat.cast_dvd_cast (α := ZMod (p ^ ν)) hdvd
 
