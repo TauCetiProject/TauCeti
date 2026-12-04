@@ -30,7 +30,7 @@ Adapted from [QPainleve (Apache-2.0)][QPainleve]. See also
 
 public section
 
-open CategoryTheory Limits TopologicalSpace
+open TopologicalSpace
 open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti.AlgebraicGeometry
@@ -47,8 +47,7 @@ theorem ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton
     {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
-    [(Iₚ).blowup.Over (Spec (.of R))] [(Iₚ).blowupToBase.IsOver (Spec (.of R))]
-    [(cokernel (cotangentMap R (Iₚ).blowupToBase)).IsFiniteType] :
+    [(Iₚ).blowup.Over (Spec (.of R))] [(Iₚ).blowupToBase.IsOver (Spec (.of R))] :
     ramificationIdealSheaf R (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase :=
   ramificationIdealSheaf_blowupToBase_of_isLocallyRegular _
     (isLocallyRegular_vanishingIdeal_closure_singleton hp hdim)

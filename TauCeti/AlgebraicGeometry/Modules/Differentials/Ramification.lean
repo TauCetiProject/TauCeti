@@ -24,6 +24,7 @@ import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -36,7 +37,8 @@ compatible affine opens `V ⊆ Y` and `U ⊆ f⁻¹(V)` are the relative Kähler
 arbitrary base change `R → S` (`cotangentCokernelBaseChangeIso`).
 
 Whenever `cokernel (cotangentMap R f)` is of finite type (in particular whenever `Ω_{X/R}` is of
-finite type), its zeroth Fitting ideal sheaf is the **ramification ideal sheaf**
+finite type, or whenever `f` is locally of finite type, `isFiniteType_cokernel_cotangentMap`),
+its zeroth Fitting ideal sheaf is the **ramification ideal sheaf**
 `ramificationIdealSheaf R f ⊆ 𝒪_X`. It restricts on compatible affine opens to
 `Fitt₀(Ω[Γ(X, U)⁄Γ(Y, V)])` (`ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential`)
 and commutes with arbitrary base change `R → S` (`comap_ramificationIdealSheaf`). When `Ω_{X/R}`
@@ -175,6 +177,22 @@ theorem cotangentCokernelSectionsEquiv_symm_π_d (R : Type u) [CommRing R] {X Y 
       KaehlerDifferential.D Γ(Y, V) Γ(X, U) a := by
   let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V.val U.val hUV).hom.toAlgebra
   exact (LinearEquiv.symm_apply_eq _).mpr (cotangentCokernelSectionsEquiv_D R f V U hUV a).symm
+
+/-- If `f` is locally of finite type, `cokernel (cotangentMap R f)` is of finite type: over
+compatible affine opens its sections are the relative Kähler differentials of a finite type
+algebra. In particular the ramification ideal sheaf of `f` is defined. -/
+instance isFiniteType_cokernel_cotangentMap (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [LocallyOfFiniteType f] : (cokernel (cotangentMap R f)).IsFiniteType := by
+  refine Scheme.Modules.isFiniteType_of_forall_exists_finite_sections _ fun x ↦ ?_
+  obtain ⟨V, hV, hfxV, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (f x))
+  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (show x ∈ f ⁻¹ᵁ V from hfxV)
+  let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V U hUV).hom.toAlgebra
+  have : Algebra.FiniteType Γ(Y, V) Γ(X, U) :=
+    HasRingHomProperty.appLE @LocallyOfFiniteType f ‹_› ⟨V, hV⟩ ⟨U, hU⟩ hUV
+  exact ⟨U, hU, hxU, Module.Finite.equiv
+    (cotangentCokernelSectionsEquiv R f ⟨V, hV⟩ ⟨U, hU⟩ hUV)⟩
 
 section BaseChange
 

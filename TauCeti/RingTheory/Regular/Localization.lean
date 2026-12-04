@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.Localization.Submodule

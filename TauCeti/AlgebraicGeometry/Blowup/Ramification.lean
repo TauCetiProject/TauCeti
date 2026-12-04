@@ -11,15 +11,14 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.RingTheory.Ideal.AffineBlowup.Jacobian
 
 /-!
 # The ramification ideal of a blowup
 
-For a scheme `X` locally of finite type over `S` and an ideal sheaf `I` of `X` whose blowup
-morphism `Bl_I X ⟶ X` is locally of finite type, for instance when `X` is locally Noetherian, the
-blowup is locally of finite type over `S`, so the ramification ideal of the blowup morphism is
+For an ideal sheaf `I` of a scheme `X` over `Spec R` whose blowup morphism `Bl_I X ⟶ X` has a
+cotangent cokernel of finite type, for instance when the blowup morphism is locally of finite
+type, as it is when `X` is locally Noetherian, the ramification ideal of the blowup morphism is
 defined. We compare it with the exceptional ideal, the pullback of `I`.
 
 * `comap_ramificationIdealSheaf_affineBlowupι_blowupChart`: if `I` is generated on an affine
@@ -48,18 +47,12 @@ universe u
 
 variable {X : Scheme.{u}} {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
 
-/-- The blowup of a scheme locally of finite type over `S` is locally of finite type over `S`
-when the blowup morphism is, for instance when the scheme is locally Noetherian. In particular
-the ramification ideal of the blowup morphism over an affine base is defined. -/
-instance locallyOfFiniteType_blowup_over {S : Scheme.{u}} [X.Over S] [LocallyOfFiniteType (X ↘ S)]
-    (I : X.IdealSheafData) [LocallyOfFiniteType I.blowupToBase] [I.blowup.Over S]
-    [I.blowupToBase.IsOver S] : LocallyOfFiniteType (I.blowup ↘ S) := by
-  rw [← comp_over I.blowupToBase S]
-  infer_instance
-
 variable (I : X.IdealSheafData)
   [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
-  [(cokernel (cotangentMap R I.blowupToBase)).IsFiniteType]
+
+section Charts
+
+variable [(cokernel (cotangentMap R I.blowupToBase)).IsFiniteType]
 
 /-- On the blowup chart of the first generator of a weakly regular pair, the ramification
 ideal coincides with the exceptional ideal. -/
@@ -104,6 +97,8 @@ theorem comap_ramificationIdealSheaf_of_subset_compl_support
   exact (comap_eq_top_iff _ _).mpr (by
     rw [compl_support_comap]
     exact top_unique (j.preimage_opensRange.symm.le.trans (j.preimage_mono hj)))
+
+end Charts
 
 open TopologicalSpace in
 /-- On a locally Noetherian scheme, the ramification ideal of the blowup along an ideal sheaf
