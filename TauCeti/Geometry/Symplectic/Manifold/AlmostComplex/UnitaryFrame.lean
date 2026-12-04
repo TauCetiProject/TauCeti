@@ -10,7 +10,11 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentB
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
+import TauCeti.LinearAlgebra.Complex.LinearPart
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # Unitary trivializations of the tangent bundle along maps from contractible spaces
@@ -41,7 +45,11 @@ space is normalized fibrewise to a unitary frame, which only depends on the fram
 works as well for a family of compatible complex structures `K y` that depends on the parameter `y`
 and not only on the point `f y`, such as the pullbacks of a complex structure on the vertical
 bundle of a mapping torus to its fibres
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`). Along a path
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`). Along maps
+from contractible spaces, such families have unitary frames whenever they carry continuous families
+of tangent vectors to continuous families
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_family`): the
+complex-linear part for `K` of a frame of `(TM, J)` is a complex frame for `K`. Along a path
 with a seam map `D` from its start to its end, preserving `σ` and complex linear for these
 structures, this gives a unitary frame carried along the seam by `D`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`): a complex frame
@@ -203,6 +211,72 @@ theorem Compatible.exists_continuous_unitary_frame [Fact (finrank ℝ E = 2 * fi
   obtain ⟨φ, hφ, hφJ, hφg, hφσ, -⟩ := hJ.exists_continuous_unitary_frame_of_frame hf hφ₀
     fun y v ↦ (hφ₀J y v).trans (J.toContMDiff_apply 0 (f y) _)
   exact ⟨φ, hφ, hφJ, hφg, hφσ⟩
+
+/-- **Unitary frames for a family of complex structures along maps from contractible spaces.** Let
+`σ` be a fiberwise nondegenerate two-form on `M`, `G` a complex inner product space of half the real
+dimension of `M`, `f` a continuous map from a contractible paracompact R₁ space `Y`, and `K y` a
+complex structure on `T_(f y) M` compatible with `σ` for every `y`, which may depend on `y` and not
+only on `f y`, and which carries continuous families of tangent vectors along `f` to continuous
+families. Then there are real-linear isomorphisms `φ y : G ≃ T_(f y) M`, continuous into the
+tangent bundle, which are complex linear for `K y` and carry the Hermitian inner product of `G` to
+the one of `(σ, K y)`. They are the unitarization of the complex-linear part `½ (L - K ∘ L ∘ i)`
+(`TauCeti.complexLinearPart`) of a frame `L` of `(TM, J)` for a compatible almost complex structure
+`J` on `M`, which is injective since `J` and `K y` are both tamed by `σ`. -/
+theorem IsNondegenerate.exists_continuous_unitary_frame_of_family [T2Space M]
+    [SigmaCompactSpace M] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [R1Space Y] [ParacompactSpace Y]
+    [ContractibleSpace Y] (h : σ.IsNondegenerate) (hf : Continuous f)
+    {K : ∀ y, AlmostComplexStructure (TangentSpace I (f y))}
+    (hK : ∀ y, (h.symplecticFormAt (f y)).Compatible (K y))
+    (hKc : ∀ {v : ∀ q : Y × G, TangentSpace I (f q.1)},
+      (Continuous fun q ↦ (⟨f q.1, v q⟩ : TangentBundle I M)) →
+        Continuous fun q ↦ (⟨f q.1, K q.1 (v q)⟩ : TangentBundle I M)) :
+    ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
+      Continuous (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
+      (∀ y v, φ y (Complex.I • v) = K y (φ y v)) ∧
+      (∀ y v w, σ.eval₂ (f y) (φ y v) (K y (φ y w)) = (inner ℂ v w).re) ∧
+      ∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im := by
+  obtain ⟨J, hJ⟩ := h.exists_compatible
+  obtain ⟨L, hLc, hLJ⟩ := (J.toContMDiff 0).exists_continuous_frame (G := G) hf
+  replace hLJ (y : Y) (v : G) : L y (Complex.I • v) = J (f y) (L y v) :=
+    (hLJ y v).trans (J.toContMDiff_apply 0 (f y) _)
+  -- The complex-linear part `A y = ½ (L y - K y ∘ L y ∘ i)` of `L y` for `i` and `K y`.
+  let A (y : Y) : G →ₗ[ℝ] TangentSpace I (f y) :=
+    complexLinearPart (Complex.smulIEquiv G).toLinearEquiv.toLinearMap (K y).toLinearMap
+      (L y).toLinearMap
+  have hA (y : Y) (v : G) : A y v = (2⁻¹ : ℝ) • (L y v - K y (L y (Complex.I • v))) := by
+    simp [A, Complex.smulIEquiv_apply]
+  have hAK (y : Y) (v : G) : A y (Complex.I • v) = K y (A y v) := by
+    have := (isComplexLinear_complexLinearPart
+      (J := (Complex.smulIEquiv G).toLinearEquiv.toLinearMap)
+      (LinearMap.ext fun w ↦ by simp [smul_smul]) (K y).square_neg (L y).toLinearMap).apply v
+    simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+      Complex.smulIEquiv_apply] using this
+  -- `A y` is injective: `L v = K (J (L v))` forces `K w = -J w` for `w = L v`, while `J + K` is
+  -- injective since `J` and `K` are both tamed by `σ`.
+  have hAinj (y : Y) : Function.Injective (A y) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ (L y).map_eq_zero_iff.1 ?_
+    rw [hA, smul_eq_zero_iff_right (by norm_num), sub_eq_zero, hLJ] at hv
+    have hKw : K y (L y v) = -J (f y) (L y v) := by
+      conv_lhs => rw [hv]
+      rw [AlmostComplexStructure.apply_apply]
+    exact SymplecticForm.Tames.injective_add (hJ.compatibleAt (f y)).tames (hK y).tames
+      (by simp [hKw])
+  have hAbij (y : Y) : Function.Bijective (A y) :=
+    ⟨hAinj y, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (L y).toLinearEquiv.finrank_eq).1 (hAinj y)⟩
+  let θ (y : Y) : G ≃L[ℝ] TangentSpace I (f y) :=
+    (LinearEquiv.ofBijective (A y) (hAbij y)).toContinuousLinearEquiv
+  have hθ (y : Y) (v : G) :
+      θ y v = L y ((2⁻¹ : ℝ) • v) - K y (L y (Complex.I • (2⁻¹ : ℝ) • v)) := by
+    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply, hA, smul_sub,
+      ← map_smul, ← map_smul, ← map_smul, smul_comm]
+  have hθc : Continuous fun q : Y × G ↦ (⟨f q.1, θ q.1 q.2⟩ : TangentBundle I M) := by
+    simp only [hθ]
+    exact (hLc.comp (f := fun q : Y × G ↦ (q.1, (2⁻¹ : ℝ) • q.2)) (by fun_prop)).sub_totalSpace ℝ
+      (hKc (hLc.comp (f := fun q : Y × G ↦ (q.1, Complex.I • (2⁻¹ : ℝ) • q.2)) (by fun_prop)))
+  obtain ⟨φ, hφc, hφK, hφg, hφσ, -⟩ :=
+    h.exists_continuous_unitary_frame_of_frame hf hK hθc fun y v ↦ hAK y v
+  exact ⟨φ, hφc, hφK, hφg, hφσ⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Seamed unitary frames along paths.** Let `σ` be a fiberwise nondegenerate two-form on `M`,

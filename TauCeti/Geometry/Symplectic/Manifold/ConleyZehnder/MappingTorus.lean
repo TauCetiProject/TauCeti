@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Pullback
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.RectangleTrans
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
 import TauCeti.Geometry.Symplectic.WittExtension
-import TauCeti.LinearAlgebra.Complex.LinearPart
 import TauCeti.Topology.VectorBundle.Complex.RectangleTrans
 
 /-!
@@ -56,7 +54,9 @@ complex structure on `M`, which would have to be invariant under `φ`.
 * **Unitary frames.** Along each cylinder the complex-linear part `½ (L - K ∘ L ∘ i)`
   (`TauCeti.complexLinearPart`) of a frame `L` complex linear for a fixed compatible almost complex
   structure on `M` is a frame complex linear for `K`, and its unitarization is unitary
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`).
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_family`). This
+  applies since `K` carries continuous families of tangent vectors to continuous families
+  (`TauCeti.SmoothMappingTorus.continuous_verticalPullback_apply`).
   Its restriction to `γ₀` gives a unitary reference frame carried along the seam by `dφ⁻¹`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`). The
   correction of frames of seamed cylinders keeps time-dependent complex structures
@@ -107,72 +107,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
 
 namespace SmoothTwoForm.IsNondegenerate
-
-/-! ### Complex frames for a time-dependent complex structure -/
-
-/-- **Complex frames for a time-dependent family of complex structures.** Let `K (t, x)` be complex
-structures on the tangent spaces of `M` compatible with `σ` and depending continuously on `(t, x)`,
-in the sense that they carry continuous families of tangent vectors to continuous families. Along
-every continuous map `u` of the plane there is a unitary frame for `K`: real-linear isomorphisms
-`Ψ z : G ≃ T_(u z) M`, continuous into the tangent bundle, complex linear for `K (z.2, u z)` and
-carrying `Im ⟪·, ·⟫` to `σ`. It is the unitarization of the complex-linear part
-`½ (L - K ∘ L ∘ i)` of a frame `L` of `(TM, J)` for a fixed compatible structure `J`, which is
-injective since `J` and `K` are both tamed by `σ`. -/
-private theorem exists_unitary_frame [T2Space M] [SigmaCompactSpace M]
-    [Fact (finrank ℝ E = 2 * finrank ℂ G)] (h : σ.IsNondegenerate)
-    {K : ∀ p : ℝ × M, AlmostComplexStructure (TangentSpace I p.2)}
-    (hK : ∀ p, (h.symplecticFormAt p.2).Compatible (K p))
-    (hKc : ∀ {g : (ℝ × ℝ) × G → ℝ × M} {v : ∀ q, TangentSpace I (g q).2}, Continuous g →
-      (Continuous fun q ↦ (⟨(g q).2, v q⟩ : TangentBundle I M)) →
-        Continuous fun q ↦ (⟨(g q).2, K (g q) (v q)⟩ : TangentBundle I M))
-    {u : ℝ × ℝ → M} (hu : Continuous u) :
-    ∃ Ψ : ∀ z, G ≃L[ℝ] TangentSpace I (u z), IsSymplecticFrame σ (imInnerSymplecticForm G) u Ψ ∧
-      ∀ z v, Ψ z (Complex.I • v) = K (z.2, u z) (Ψ z v) := by
-  obtain ⟨J, hJ⟩ := h.exists_compatible
-  obtain ⟨L, hLc, hLJ⟩ := (J.toContMDiff 0).exists_continuous_frame (G := G) hu
-  replace hLJ (z : ℝ × ℝ) (v : G) : L z (Complex.I • v) = J (u z) (L z v) :=
-    (hLJ z v).trans (J.toContMDiff_apply 0 (u z) _)
-  -- The complex-linear part `A z = ½ (L z - K ∘ L z ∘ i)` of `L z` for `i` and `K (z.2, u z)`.
-  let A (z : ℝ × ℝ) : G →ₗ[ℝ] TangentSpace I (u z) :=
-    complexLinearPart (Complex.smulIEquiv G).toLinearEquiv.toLinearMap (K (z.2, u z)).toLinearMap
-      (L z).toLinearMap
-  have hA (z : ℝ × ℝ) (v : G) :
-      A z v = (2⁻¹ : ℝ) • (L z v - K (z.2, u z) (L z (Complex.I • v))) := by
-    simp [A, Complex.smulIEquiv_apply]
-  have hAK (z : ℝ × ℝ) (v : G) : A z (Complex.I • v) = K (z.2, u z) (A z v) := by
-    have := (isComplexLinear_complexLinearPart
-      (J := (Complex.smulIEquiv G).toLinearEquiv.toLinearMap)
-      (LinearMap.ext fun w ↦ by simp [smul_smul]) (K (z.2, u z)).square_neg
-      (L z).toLinearMap).apply v
-    simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-      Complex.smulIEquiv_apply] using this
-  -- `A z` is injective: `L v = K (J (L v))` forces `K w = -J w` for `w = L v`, while `J + K` is
-  -- injective since `J` and `K` are both tamed by `σ`.
-  have hAinj (z : ℝ × ℝ) : Function.Injective (A z) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ (L z).map_eq_zero_iff.1 ?_
-    rw [hA, smul_eq_zero_iff_right (by norm_num), sub_eq_zero, hLJ] at hv
-    have hKw : K (z.2, u z) (L z v) = -J (u z) (L z v) := by
-      conv_lhs => rw [hv]
-      rw [AlmostComplexStructure.apply_apply]
-    exact SymplecticForm.Tames.injective_add (hJ.compatibleAt (u z)).tames
-      (hK (z.2, u z)).tames (by simp [hKw])
-  have hAbij (z : ℝ × ℝ) : Function.Bijective (A z) :=
-    ⟨hAinj z, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (L z).toLinearEquiv.finrank_eq).1 (hAinj z)⟩
-  let θ (z : ℝ × ℝ) : G ≃L[ℝ] TangentSpace I (u z) :=
-    (LinearEquiv.ofBijective (A z) (hAbij z)).toContinuousLinearEquiv
-  have hθ (z : ℝ × ℝ) (v : G) : θ z v =
-      L z ((2⁻¹ : ℝ) • v) - K (z.2, u z) (L z (Complex.I • (2⁻¹ : ℝ) • v)) := by
-    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply, hA, smul_sub,
-      ← map_smul, ← map_smul, ← map_smul, smul_comm]
-  have hθc : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u q.1, θ q.1 q.2⟩ : TangentBundle I M) := by
-    simp only [hθ]
-    exact (hLc.comp (f := fun q : (ℝ × ℝ) × G ↦ (q.1, (2⁻¹ : ℝ) • q.2))
-      (by fun_prop)).sub_totalSpace ℝ (hKc (g := fun q ↦ (q.1.2, u q.1)) (by fun_prop)
-        (hLc.comp (f := fun q : (ℝ × ℝ) × G ↦ (q.1, Complex.I • (2⁻¹ : ℝ) • q.2)) (by fun_prop)))
-  obtain ⟨Ψ, hΨc, hΨK, -, hΨσ, -⟩ := h.exists_continuous_unitary_frame_of_frame hu
-    (K := fun z ↦ K (z.2, u z)) (fun z ↦ hK (z.2, u z)) hθc fun z v ↦ hAK z v
-  exact ⟨Ψ, ⟨hΨc, fun z v w ↦ by rw [hΨσ, imInnerSymplecticForm_apply]⟩, hΨK⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- A time-dependent family of maps of the tangent spaces takes the same values at equal points,
@@ -256,8 +190,18 @@ private theorem exists_complex_isSeamedCylinderFrame [T2Space M] [SigmaCompactSp
       IsSeamedCylinderFrame σ (imInnerSymplecticForm G) D u' ψ₀
         (fun p ↦ χ' ((p.1 : ℝ), (p.2 : ℝ))) ∧
       ∀ z v, χ' z (Complex.I • v) = K (z.2, u' z) (χ' z v) := by
-  obtain ⟨Ψ, hΨ, hΨK⟩ := exists_unitary_frame h hK hKc hu.contMDiff.continuous
-  obtain ⟨Ψ', hΨ', hΨK'⟩ := exists_unitary_frame h hK hKc hu'.contMDiff.continuous
+  obtain ⟨Ψ, hΨc, hΨK, -, hΨσ⟩ := h.exists_continuous_unitary_frame_of_family (G := G)
+    hu.contMDiff.continuous (K := fun z ↦ K (z.2, u z)) (fun z ↦ hK (z.2, u z))
+    (hKc (g := fun q ↦ (q.1.2, u q.1))
+      ((continuous_snd.comp continuous_fst).prodMk (hu.contMDiff.continuous.comp continuous_fst)))
+  obtain ⟨Ψ', hΨc', hΨK', -, hΨσ'⟩ := h.exists_continuous_unitary_frame_of_family (G := G)
+    hu'.contMDiff.continuous (K := fun z ↦ K (z.2, u' z)) (fun z ↦ hK (z.2, u' z))
+    (hKc (g := fun q ↦ (q.1.2, u' q.1))
+      ((continuous_snd.comp continuous_fst).prodMk (hu'.contMDiff.continuous.comp continuous_fst)))
+  have hΨ : IsSymplecticFrame σ (imInnerSymplecticForm G) u Ψ :=
+    ⟨hΨc, fun z v w ↦ by rw [hΨσ, imInnerSymplecticForm_apply]⟩
+  have hΨ' : IsSymplecticFrame σ (imInnerSymplecticForm G) u' Ψ' :=
+    ⟨hΨc', fun z v w ↦ by rw [hΨσ', imInnerSymplecticForm_apply]⟩
   obtain ⟨ψ₀, hψ₀, hψ₀₁, hψ₀K⟩ := exists_unitary_seamed_frame h hu hDσ hK hDK hΨ.continuous hΨK
   obtain ⟨χ, hχs, hχ, hχK⟩ := hu.exists_isSeamedCylinderFrame_of_isSymplecticFrame hD hDσ hΨ hψ₀
     hψ₀₁ (j := (Complex.I • ·)) (K := fun p ↦ K p) hDK hΨK hψ₀K
@@ -270,49 +214,6 @@ end SmoothTwoForm.IsNondegenerate
 namespace SmoothMappingTorus
 
 variable [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
-
-omit [FiniteDimensional ℂ G] in
-/-- The pullback of a smooth complex structure `J` on the vertical tangent bundle of the mapping
-torus to the fibres carries continuous families of tangent vectors to continuous families. -/
-private theorem continuous_verticalPullback_apply :
-    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-    ∀ (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
-        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)),
-      ContMDiff (𝓘(ℝ).prod I)
-        ((𝓘(ℝ).prod I).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-        (fun y ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker) y (J y)) →
-      ∀ {g : (ℝ × ℝ) × G → ℝ × M} {v : ∀ q, TangentSpace I (g q).2}, Continuous g →
-        (Continuous fun q ↦ (⟨(g q).2, v q⟩ : TangentBundle I M)) →
-          Continuous fun q ↦ (⟨(g q).2,
-            verticalPullback (fun y ↦ J.almostComplexStructureAt y) (g q) (v q)⟩ :
-              TangentBundle I M) := by
-  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-  intro J hJ g v hg hv
-  -- `J` as a family of almost complex structures, smooth with a dummy real parameter.
-  have hJ' : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod I).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-      (fun r : ℝ × SmoothMappingTorus φ ↦
-        TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-          r.2 (J.almostComplexStructureAt r.2).toLinearMap.toContinuousLinearMap) :=
-    (hJ.comp contMDiff_snd).congr fun r ↦ congrArg (TotalSpace.mk' _ r.2)
-      (ContinuousLinearMap.ext fun w ↦ J.almostComplexStructureAt_apply _ _)
-  have hK : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun r : ℝ × (ℝ × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2.2
-        (LinearMap.toContinuousLinearMap
-          (verticalPullback (fun y ↦ J.almostComplexStructureAt y) r.2).toLinearMap)) :=
-    fun r ↦ contMDiffAt_verticalPullback (IΛ := 𝓘(ℝ)) (J := fun _ y ↦ J.almostComplexStructureAt y)
-      (hJ' _)
-  have hKg := (hK.of_le (by simp)).comp
-    (contMDiff_zero_iff.2 (continuous_const (y := (0 : ℝ)) |>.prodMk hg) :
-      ContMDiff 𝓘(ℝ, (ℝ × ℝ) × G) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) 0 fun q ↦ ((0 : ℝ), g q))
-  exact contMDiff_zero_iff.1 (hKg.clm_bundle_apply (contMDiff_zero_iff.2 hv))
 
 /-- **Frames of the vertical bundle along a cylinder.** A frame `χ` of `TM` along a map `u` of the
 plane, complex linear for the pullback of a complex structure `J` on the vertical bundle, is carried
@@ -480,6 +381,14 @@ private theorem IsSmoothSeamedCylinder.exists_conleyZehnderIndex_eq_sub_two_mul
   let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   -- A compatible complex structure `J` on the vertical bundle and its pullback `K` to the fibres.
   obtain ⟨J, hJc, hJs⟩ := exists_compatible_restrictSymplecticForm_fiberForm_contMDiff (hσ := hσ) h
+  have hJ : ContMDiff (𝓘(ℝ).prod I)
+      ((𝓘(ℝ).prod I).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun y ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+          (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+        y (J.almostComplexStructureAt y).toLinearMap.toContinuousLinearMap) :=
+    hJs.congr fun y ↦ congrArg (TotalSpace.mk' _ y)
+      (ContinuousLinearMap.ext fun w ↦ J.almostComplexStructureAt_apply _ _)
   set K := verticalPullback (fun y ↦ J.almostComplexStructureAt y)
   have hK (p : ℝ × M) : (h.symplecticFormAt p.2).Compatible (K p) :=
     (compatible_verticalPullback_iff (fun y ↦ J.almostComplexStructureAt y) (hσ := hσ) h p.1 p.2).2
@@ -491,7 +400,7 @@ private theorem IsSmoothSeamedCylinder.exists_conleyZehnderIndex_eq_sub_two_mul
     exact h₁
   obtain ⟨ψ₀, hψ₀, hψ₀₁, χ, χ', hχs, hχ, hχK, hχs', hχ', hχK'⟩ :=
     IsNondegenerate.exists_complex_isSeamedCylinderFrame (G := G) h hu hu' hD hDσ hK
-      (continuous_verticalPullback_apply J hJs) hDK
+      (fun hg hv ↦ continuous_verticalPullback_apply _ hJ hg hv) hDK
   refine ⟨ψ₀, hψ₀, hψ₀₁, ?_⟩
   rw [hu'.conleyZehnderIndex_eq h hD hDσ hψ₀ hψ₀₁ hχ',
     hu.conleyZehnderIndex_eq h hD hDσ hψ₀ hψ₀₁ hχ]
