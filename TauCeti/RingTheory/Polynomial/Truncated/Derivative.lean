@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
-public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.Algebra.DualNumber.Polynomial
 import Mathlib.Tactic.Ring
 
 /-!
@@ -57,22 +56,13 @@ namespace TauCeti
 
 variable (K : Type*) [CommRing K]
 
-/-- Evaluation at `a + ε` in `A[ε]` is `p(a) + ε p′(a)`. -/
-private theorem aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra K A] (a : A) (p : K[X]) :
-    aeval (inl a + DualNumber.eps : DualNumber A) p =
-      inl (aeval a p) + inr (aeval a (derivative p)) := by
-  have hε : (DualNumber.eps : DualNumber A) ^ 2 = 0 := by rw [sq, DualNumber.eps_mul_eps]
-  rw [aeval_add_of_sq_eq_zero p _ _ hε, ← inlAlgHom_apply K A A, aeval_algHom_apply,
-    aeval_algHom_apply, inlAlgHom_apply, inlAlgHom_apply, DualNumber.eps, inl_mul_inr,
-    smul_eq_mul, mul_one]
-
 /-- **The truncated derivative** `d_{m+1} : B_{m+1} → B_m[ε]`, `f ↦ f + ε f′`, as evaluation at
 `t + ε`. It is well defined because `(t + ε)^{m+2} = t^{m+2} + (m + 2) t^{m+1} ε` vanishes in
 `B_m[ε]`. -/
 noncomputable def truncatedDerivative (m : ℕ) :
     AdjoinRoot (X ^ (m + 1 + 1) : K[X]) →ₐ[K] DualNumber (AdjoinRoot (X ^ (m + 1) : K[X])) :=
   liftAlgHom _ (Algebra.ofId _ _) (inl (root _) + DualNumber.eps) <| by
-    rw [Algebra.toRingHom_ofId, ← aeval_def, aeval_inl_add_eps, aeval_eq, aeval_eq,
+    rw [Algebra.toRingHom_ofId, ← aeval_def, DualNumber.aeval_inl_add_eps, aeval_eq, aeval_eq,
       derivative_X_pow, Nat.add_sub_cancel, mk_eq_zero.2 (pow_dvd_pow X (m + 1).le_succ),
       mk_eq_zero.2 (dvd_mul_left _ _), inl_zero, inr_zero, add_zero]
 
@@ -81,8 +71,8 @@ variable {K}
 /-- **`d(f) = f + ε f′`.** -/
 theorem truncatedDerivative_mk (m : ℕ) (p : K[X]) :
     truncatedDerivative K m (mk _ p) = inl (mk _ p) + inr (mk _ (derivative p)) := by
-  rw [truncatedDerivative, liftAlgHom_mk, Algebra.toRingHom_ofId, ← aeval_def, aeval_inl_add_eps,
-    aeval_eq, aeval_eq]
+  rw [truncatedDerivative, liftAlgHom_mk, Algebra.toRingHom_ofId, ← aeval_def,
+    DualNumber.aeval_inl_add_eps, aeval_eq, aeval_eq]
 
 /-- `d(t) = t + ε`. -/
 @[simp]
@@ -112,8 +102,9 @@ theorem fstHom_comp_truncatedDerivative (m : ℕ) :
 /-- **`d₁(a + b t) = a + b ε`**, in `B₀[ε] = K[ε]`. -/
 theorem truncatedDerivative_zero_mk_linear (a b : K) :
     truncatedDerivative K 0 (mk _ (C a + C b * X)) =
-      inl (mk _ (C a + C b * X)) + inr (mk _ (C b)) := by
-  rw [truncatedDerivative_mk]
+      inl (mk _ (C a)) + inr (mk _ (C b)) := by
+  have hX : mk (X ^ (0 + 1) : K[X]) (C b * X) = 0 := mk_eq_zero.2 (by simp)
+  rw [truncatedDerivative_mk, map_add (mk _), hX, add_zero]
   simp
 
 /-- **`d₂(a + b t + c t²) = a + b t + ε (b + 2 c t)`**, in `B₁[ε]`. -/
