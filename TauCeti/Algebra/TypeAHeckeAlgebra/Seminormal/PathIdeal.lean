@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 /-!
 # Simple left ideals of tableau path idempotents
@@ -97,16 +98,6 @@ theorem isSimpleModule_seminormalBlockRep (μ : n.Partition) :
   exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr
     (isSimpleModule_seminormalRep hnμ)
 
-/-- Membership in the path ideal is equivalent to being fixed by its right projector. -/
-theorem mem_span_singleton_seminormalPathIdempotent_iff {x : TypeAHeckeAlgebra K q n} :
-    x ∈ Ideal.span {seminormalPathIdempotent hn t} ↔ x * seminormalPathIdempotent hn t = x := by
-  constructor
-  · intro hx
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-    rw [mul_assoc, seminormalPathIdempotent_mul, ite_eq_left rfl]
-  · intro hx
-    exact Ideal.mem_span_singleton'.mpr ⟨x, hx⟩
-
 /-- An element of `H e_t` has zero entries outside the column `t` of the block of its shape. -/
 theorem seminormalPiEquiv_apply_of_mem_pathIdeal
     {x : TypeAHeckeAlgebra K q n} (hx : x ∈ Ideal.span {seminormalPathIdempotent hn t})
@@ -115,7 +106,8 @@ theorem seminormalPiEquiv_apply_of_mem_pathIdeal
       if h : μ = t.1 then
         if h ▸ V = t.2 then seminormalPiEquiv hn x t.1 (h ▸ U) t.2 else 0
       else 0 := by
-  have hfixed := (mem_span_singleton_seminormalPathIdempotent_iff hn t).mp hx
+  have hfixed := (mem_span_singleton_iff_mul_eq_self (e := seminormalPathIdempotent hn t)
+    (by simp only [IsIdempotentElem, seminormalPathIdempotent_mul, ite_true])).mp hx
   have hx' := congrArg (fun y => seminormalPiEquiv hn y μ U V) hfixed
   simp only [map_mul, Pi.mul_apply, seminormalPiEquiv_seminormalPathIdempotent,
     mul_diagonal] at hx'
