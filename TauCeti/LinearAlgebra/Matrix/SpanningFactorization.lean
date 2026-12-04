@@ -54,7 +54,7 @@ open scoped Matrix
 
 section ApproxDivisibility
 
-variable {d A B : Type*} [Fintype d] [DecidableEq d] [CommSemiring A] [CommRing B]
+variable {d A B : Type*} [Fintype d] [DecidableEq d] [Semiring A] [CommRing B]
 
 /-- If `U * U' = f (e * τ) • 1`, `Q` spans matrix solutions of `U * Y = f e • X.map f`,
 `q * f p = 1`, and each entry of `U` admits a `p`-power approximation modulo `f (e * τ * t)`, then
@@ -80,7 +80,7 @@ theorem exists_mul_eq_and_map_dvd (f : A →+* B) {U U' : Matrix d d B} {Q : Mat
     calc U * (f t • U' * W)
         = f t • ((U * U') * W) := by rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
       _ = (f t * f (e * τ)) • W := by rw [hUU', Matrix.smul_mul, Matrix.one_mul, smul_smul]
-      _ = f (e * τ * t) • W := by rw [← map_mul, mul_comm t]
+      _ = f (e * τ * t) • W := by rw [mul_comm (f t), ← map_mul]
   have hX : X.map f = U * (f p ^ n • (1 - f t • U' * W)) := by
     rw [Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, hU_mul_W]
     ext i j
@@ -104,8 +104,10 @@ theorem exists_mul_eq_and_map_dvd (f : A →+* B) {U U' : Matrix d d B} {Q : Mat
             rw [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, Matrix.map_mul]
       _ = f (t * e) • (f τ • W) := by rw [hL, hτ, Matrix.smul_mul, Matrix.one_mul]
       _ = f (e * τ * t) • W := by
-            rw [smul_smul, ← map_mul]
-            congr 2; ring
+            rw [smul_smul]
+            congr 1
+            simp only [map_mul]
+            ring
   exact ⟨L, hL, q ^ n • γ.map f + f (t * e) • L.map f * W, by
     rw [Matrix.mul_add, hQγ, hQLW, sub_add_cancel]⟩
 
@@ -113,14 +115,15 @@ end ApproxDivisibility
 
 section SpanningTransport
 
-variable {d S A B SB : Type*} [Fintype d] [Semiring S] [CommSemiring A] [CommSemiring B]
+variable {d S B SB : Type*} [Fintype d] [Semiring S] [CommSemiring B]
   [SetLike SB B] [SubsemiringClass SB B]
 
 /-- If `U * Z = f e • Q.map f` with `Z` over `sB`, endomorphisms `φA`, `φB` intertwining `f`
 preserve `sB` and satisfy `C.map f * U.map φB = U * F` (`F` over `sB`) and
 `w * f (φA e) = f (e * r)` (`w ∈ sB`), and `Q` spans `sB`-solutions of `U *ᵥ y = f e • f ∘ x` over
 `S`, then `Q * M.map iSA = r • (C * Q.map φA)` for some `M : Matrix d d S`. -/
-theorem exists_mul_map_eq_smul_of_spanning (iSA : S →+* A) (f : A →+* B) {φA : A →+* A}
+theorem exists_mul_map_eq_smul_of_spanning {A : Type*} [Semiring A] (iSA : S →+* A) (f : A →+* B)
+    {φA : A →+* A}
     {φB : B →+* B} (hφ : ∀ a, φB (f a) = f (φA a)) (sB : SB) (hφB : ∀ b ∈ sB, φB b ∈ sB)
     {U Z F : Matrix d d B} {Q C : Matrix d d A} {e r : A} {w : B}
     (hZ : ∀ i j, Z i j ∈ sB) (hF : ∀ i j, F i j ∈ sB) (hw : w ∈ sB)
@@ -148,17 +151,19 @@ theorem exists_mul_map_eq_smul_of_spanning (iSA : S →+* A) (f : A →+* B) {φ
     mul_mem hw (Matrix.mul_apply_mem hF (fun k l ↦ hφB _ (hZ k l)) i j)
   have hcol (j : d) : ∃ s : d → S, Q *ᵥ (iSA ∘ s) = (r • (C * Q.map φA)).col j :=
     hspan _ ((w • (F * Z.map φB)).col j) (hmem j) <| by
-      rw [← Matrix.col_mul_eq_mulVec_col, hact]
-      rfl
+      rw [← Matrix.col_mul_eq_mulVec_col, hact, Matrix.col_smul, Pi.smul_apply, Matrix.col_map]
   choose m hm using hcol
   refine ⟨(Matrix.of m)ᵀ, Matrix.ext_col fun j ↦ ?_⟩
-  rw [Matrix.col_mul_eq_mulVec_col]
+  rw [Matrix.col_mul_eq_mulVec_col, Matrix.col_map, Matrix.col_transpose]
+  have hrow : (Matrix.of m).row j = m j := funext fun i ↦ by rw [Matrix.row_apply, Matrix.of_apply]
+  rw [hrow]
   exact hm j
 
 /-- If `Q.mulVec` is injective, `U * Z = e • Q.map f` with `Z` over `sB`, `q ∈ sB` satisfies
 `q * f (iSA p) = 1`, and `Q` spans `sB`-solutions of `U *ᵥ y = e • f ∘ x` over `S`, then
 `iSA p ∣ (Q *ᵥ (iSA ∘ s)) j` for all `j` yields `s' : d → S` with `iSA (s i) = iSA (p * s' i)`. -/
-theorem exists_map_eq_mul_of_dvd_mulVec_of_spanning (iSA : S →+* A) (f : A →+* B) (sB : SB)
+theorem exists_map_eq_mul_of_dvd_mulVec_of_spanning {A : Type*} [CommSemiring A] (iSA : S →+* A)
+    (f : A →+* B) (sB : SB)
     {U Z : Matrix d d B} {Q : Matrix d d A} {e : B} {p : S} {q : B}
     (hQ : Function.Injective Q.mulVec) (hUZ : U * Z = e • Q.map f)
     (hZ : ∀ i j, Z i j ∈ sB) (hsB : ∀ s : S, f (iSA s) ∈ sB) (hq : q ∈ sB)
@@ -184,7 +189,7 @@ end SpanningTransport
 /-- If `f : A →+* B` is injective, `f e` is left-regular, `U * Z = f e • Q.map f`, and
 endomorphisms `φA`, `φB` intertwining `f` satisfy `Z.map φB = Z`, `C.map f * U.map φB = U`, and
 `φA e = e * r`, then `Q = r • (C * Q.map φA)`. -/
-theorem eq_smul_mul_map_of_map_eq_self {d A B : Type*} [Fintype d] [CommSemiring A]
+theorem eq_smul_mul_map_of_map_eq_self {d A B : Type*} [Fintype d] [Semiring A]
     [CommSemiring B] (f : A →+* B) (hf : Function.Injective f) {φA : A →+* A} {φB : B →+* B}
     (hφ : ∀ a, φB (f a) = f (φA a)) {U Z : Matrix d d B} {Q C : Matrix d d A} {e r : A}
     (he_reg : IsLeftRegular (f e)) (hUZ : U * Z = f e • Q.map f) (hZ : Z.map φB = Z)
