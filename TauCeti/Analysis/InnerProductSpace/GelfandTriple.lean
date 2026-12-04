@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The Gelfand triple `V ↪ H ↪ V*`
@@ -42,6 +45,8 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
   `A + β ι* ι` coercive, where `ι*` is `ι.gelfandDual`.
 * `ContinuousLinearMap.gelfandDual_comp_injective_iff`: for normed `H`, the composite `V → V*` is
   injective exactly when `ι` is.
+* `ContinuousLinearMap.isInvertible_gelfandDual_comp`: an injective pivot map from a
+  finite-dimensional normed space has an invertible Gram map.
 
 ## References
 
@@ -136,5 +141,12 @@ theorem gelfandDual_comp_injective_iff :
   refine ⟨fun h ↦ (coe_comp ι.gelfandDual ι ▸ h).of_comp, fun hι ↦ ?_⟩
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ (injective_iff_map_eq_zero ι).1 hι x ?_
   simpa using congr($hx x)
+
+/-- For an injective pivot map on a finite-dimensional normed space, the Gram map
+`j.gelfandDual.comp j` is invertible. -/
+theorem isInvertible_gelfandDual_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] (j : F →L[ℝ] H) (hj : Function.Injective j) :
+    (j.gelfandDual.comp j).IsInvertible :=
+  isInvertible_of_injective (j.gelfandDual_comp_injective_iff.2 hj)
 
 end ContinuousLinearMap

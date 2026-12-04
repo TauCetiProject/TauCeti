@@ -90,12 +90,6 @@ variable {V H F : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- For an injective pivot map on a finite-dimensional normed space, the Gram map
-`j.gelfandDual.comp j` is invertible. -/
-theorem _root_.ContinuousLinearMap.isInvertible_gelfandDual_comp
-    (j : F →L[ℝ] H) (hj : Function.Injective j) : (j.gelfandDual.comp j).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_injective (j.gelfandDual_comp_injective_iff.2 hj)
-
 omit [FiniteDimensional ℝ F] in
 /-- Inverting the Gram map turns the tested equation with ambient state `z` and trial load
 `ℓ` into an affine equation for the trial velocity `d`. -/

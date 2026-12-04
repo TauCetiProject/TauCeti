@@ -22,8 +22,8 @@ on nonnegative time. For a finite-dimensional trial space with injective pivot m
 continuous trial load on nonnegative time and initial data in the trial space,
 `TauCeti.PDE.exists_isSemidiscreteSolution_uniqueOn` gives existence and uniqueness on that domain.
 Existence uses `TauCeti.PDE.existsUnique_galerkinSolution_of_continuous_dual`.
-The shared reduction `TauCeti.PDE.galerkin_equation_iff` extracts the Gram-map calculation from
-`TauCeti.PDE.existsUnique_galerkinSolution`. Uniqueness uses
+Inverting the Gram map with `TauCeti.PDE.galerkin_equation_iff` turns the tested equation
+into an affine ODE in trial coordinates. Uniqueness uses
 `Convex.eqOn_of_hasDerivWithinAt_clm_apply`, based on Mathlib’s
 `ODE_solution_unique_of_mem_Icc_right`, the interval result underlying `ODE_solution_unique`.
 
@@ -60,6 +60,7 @@ variable [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V}
   {f g : ℝ → H} {u w : ℝ → V}
 
+-- Not `@[simp]`: keep the solution predicate bundled rather than expanding the quantified equation.
 /-- The semidiscrete solution condition is equivalent to membership, differentiability,
 and the tested equation on nonnegative time. -/
 theorem isSemidiscreteSolution_iff :
@@ -75,8 +76,9 @@ theorem IsSemidiscreteSolution.congr (hu : IsSemidiscreteSolution ι A S f u)
   refine isSemidiscreteSolution_iff.2 ⟨fun t ht ↦ hwu ht ▸ hu.mem_trial t ht,
     hu.differentiableOn.congr hwu, ?_⟩
   intro t ht v hv
-  have hd : derivWithin w (Ici 0) t = derivWithin u (Ici 0) t :=
-    congrArg (fun L : ℝ →L[ℝ] V ↦ L 1) (fderivWithin_congr' hwu ht)
+  -- Mathlib’s `derivWithin_congr` requires a normed codomain.
+  have hd : derivWithin w (Ici 0) t = derivWithin u (Ici 0) t := by
+    rw [derivWithin, derivWithin, fderivWithin_congr' hwu ht]
   rw [hd, hwu ht, hgf ht]
   exact hu.equation t ht v hv
 
@@ -94,7 +96,7 @@ theorem IsSemidiscreteSolution.derivWithin_mem_trial (hu : IsSemidiscreteSolutio
       (eventually_mem_nhdsWithin.mono fun s hs ↦
         S.sub_mem (hu.mem_trial s hs) (hu.mem_trial t ht)) hdir
   · have hc : t ∉ closure (Ici (0 : ℝ)) := by rwa [isClosed_Ici.closure_eq]
-    rw [derivWithin, fderivWithin_zero_of_notMem_closure hc, zero_apply]
+    rw [derivWithin_zero_of_notMem_closure hc]
     exact S.zero_mem
 
 end
@@ -113,6 +115,8 @@ theorem exists_hasDerivWithinAt_clm_apply_add_of_injOn [FiniteDimensional ℝ S]
   let e := S.subtypeL
   let j := ι.comp e
   have hj : Function.Injective j := hι.injective
+  -- Gram inversion in finite-dimensional trial coordinates needs a norm;
+  -- `ofSeparation` keeps the inherited seminorm.
   let _ := j.normedAddCommGroupOfInjective hj
   let M := j.gelfandDual.comp ι
   let Q := j.gelfandDual.comp j
@@ -127,7 +131,8 @@ theorem exists_hasDerivWithinAt_clm_apply_add_of_injOn [FiniteDimensional ℝ S]
   have hfix (s : ℝ) (hs : s ∈ Ici 0) : e (p (u s)) = u s :=
     congrArg e (hp ⟨u s, hu.mem_trial s hs⟩)
   have hd := (hu.differentiableOn t ht).hasFDerivWithinAt
-  have hpdu := (p.comp_hasFDerivWithinAt hd).hasDerivWithinAt
+  have hpdu : HasDerivWithinAt (p ∘ u) (p (derivWithin u (Ici 0) t)) (Ici 0) t :=
+    (p.comp_hasFDerivWithinAt hd).hasDerivWithinAt
   have hdu := ((ι.comp e).hasFDerivAt.comp_hasDerivWithinAt t hpdu).congr
     (fun s hs ↦ congrArg ι (hfix s hs).symm) (congrArg ι (hfix t ht).symm)
   have hιdu : HasDerivWithinAt (ι ∘ u) (ι (derivWithin u (Ici 0) t)) (Ici 0) t :=
@@ -143,7 +148,8 @@ theorem exists_hasDerivWithinAt_clm_apply_add_of_injOn [FiniteDimensional ℝ S]
       e, Submodule.subtypeL_apply] using hu.equation t ht v v.property
   have hv := (galerkin_equation_iff ι A e hQ (u t) _ _).1 heq
   rw [← hfix t ht] at hv
-  exact hv ▸ hpdu
+  refine hpdu.congr_deriv ?_
+  simpa only [ContinuousLinearMap.comp_apply, neg_apply] using hv
 
 /-- Two spatially semidiscrete solutions with the same initial value agree for nonnegative
 time if the trial space is finite-dimensional and the pivot map is injective on it. -/
@@ -152,6 +158,8 @@ theorem IsSemidiscreteSolution.eqOn_of_initial_eq [FiniteDimensional ℝ S]
     (hw : IsSemidiscreteSolution ι A S f w) (hι : InjOn ι S) (h₀ : u 0 = w 0) :
     EqOn u w (Ici 0) := by
   let j := ι.comp S.subtypeL
+  -- The finite-dimensional ODE and invertibility API needs a norm;
+  -- `ofSeparation` keeps the inherited seminorm.
   let _ := j.normedAddCommGroupOfInjective hι.injective
   obtain ⟨p, B, G, hp, hODE⟩ := exists_hasDerivWithinAt_clm_apply_add_of_injOn A hι
   have hsub (t : ℝ) (ht : t ∈ Ici 0) :
@@ -180,6 +188,8 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
   let e := S.subtypeL
   let j := ι.comp e
   have hj : Function.Injective j := hι.injective
+  -- The finite-dimensional existence theorem needs a norm on the trial space;
+  -- `ofSeparation` keeps the inherited seminorm.
   let _ := j.normedAddCommGroupOfInjective hj
   let ℓ := (Ici (0 : ℝ)).domRestrict (fun t ↦ j.gelfandDual (f t))
   have hℓ : Continuous (IciExtend ℓ) :=
@@ -191,9 +201,12 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
   have hdiff : Differentiable ℝ (e ∘ c) :=
     e.differentiable.comp (hc₁.differentiable one_ne_zero)
   let fExt := IciExtend ((Ici (0 : ℝ)).domRestrict f)
+  have hload (t : ℝ) : IciExtend ℓ t = j.gelfandDual (fExt t) := by
+    simp only [ℓ, fExt, IciExtend_apply, Set.domRestrict_apply]
+  have hmem (t : ℝ) : (e ∘ c) t ∈ S := by
+    simpa only [Function.comp_apply, e, Submodule.subtypeL_apply] using (c t).property
   have huExt : IsSemidiscreteSolution ι A S fExt (e ∘ c) := by
-    refine isSemidiscreteSolution_iff.2 ⟨fun t _ ↦ ?_, hdiff.differentiableOn, ?_⟩
-    · simpa only [Function.comp_apply, e, Submodule.subtypeL_apply] using (c t).property
+    refine isSemidiscreteSolution_iff.2 ⟨fun t _ ↦ hmem t, hdiff.differentiableOn, ?_⟩
     intro t ht v hv
     have hdp : HasDerivWithinAt (ι ∘ (e ∘ c)) (ι (derivWithin (e ∘ c) (Ici 0) t)) (Ici 0) t :=
       (ι.comp_hasFDerivWithinAt
@@ -204,8 +217,7 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
       (hdp.derivWithin (uniqueDiffOn_Ici _ t ht)).symm.trans
         (hdc.derivWithin (uniqueDiffOn_Ici _ t ht))
     rw [hvel]
-    have hload : IciExtend ℓ t = j.gelfandDual (fExt t) := rfl
-    simpa only [hload, ContinuousLinearMap.gelfandDual_apply, j,
+    simpa only [hload t, ContinuousLinearMap.gelfandDual_apply, j,
       ContinuousLinearMap.comp_apply, Function.comp_apply, e, Submodule.subtypeL_apply] using
       hc t (⟨v, hv⟩ : S)
   have hu : IsSemidiscreteSolution ι A S f (e ∘ c) :=
