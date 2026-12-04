@@ -216,11 +216,11 @@ theorem exists_differentiable_eqOn_gammaFactor_of_ramified
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) :
     ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
       EqOn (gammaFactor ω μ ψ) G {s | s.re + characterExponent K ω < 1} := by
-  by_cases hψ : Continuous ψ ∧ ψ ≠ 1
-  swap
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
   · exact ⟨0, differentiable_const 0, fun s hs ↦
-      gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs⟩
-  obtain ⟨hψ, h1⟩ := hψ
+      gammaFactor_eq_zero_of_not_continuous_or_eq_one ω μ ψ hψ hs⟩
+  obtain ⟨hψ, h1⟩ := not_or.1 hψ
+  replace hψ := not_not.1 hψ
   have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
   have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ
@@ -240,11 +240,11 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified
     ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
       EqOn (fun s ↦ (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s))) * gammaFactor ω μ ψ s) G
         {s | s.re + characterExponent K ω < 1} := by
-  by_cases hψ : Continuous ψ ∧ ψ ≠ 1
-  swap
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
   · exact ⟨0, differentiable_const 0, fun s hs ↦ by
-      simp [gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs]⟩
-  obtain ⟨hψ, h1⟩ := hψ
+      simp [gammaFactor_eq_zero_of_not_continuous_or_eq_one ω μ ψ hψ hs]⟩
+  obtain ⟨hψ, h1⟩ := not_or.1 hψ
+  replace hψ := not_not.1 hψ
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
   have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ

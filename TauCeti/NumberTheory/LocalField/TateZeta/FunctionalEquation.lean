@@ -175,14 +175,13 @@ on the half-plane `re s + r < 1` for every locally constant compactly supported 
 discontinuous `ψ`, `𝓕f` vanishes off `0`. For `ψ = 1`, `𝓕f` is a constant, invariant under a
 uniformizer `ϖ`, while `ω⁻¹(ϖ) |ϖ| ^ (1 - s)` has norm `< 1`. -/
 private theorem localZetaIntegral_fourierIntegral_eq_zero [μ.IsAddRightInvariant]
-    [ν.IsMulLeftInvariant] (hψ : ¬ (Continuous ψ ∧ ψ ≠ 1)) (ω : Kˣ →ₜ* ℂˣ) {f : K → ℂ}
+    [ν.IsMulLeftInvariant] (hψ : ¬ Continuous ψ ∨ ψ = 1) (ω : Kˣ →ₜ* ℂˣ) {f : K → ℂ}
     (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) {s : ℂ}
     (hs₁ : s.re + characterExponent K ω < 1) : 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] f) (1 - s) = 0 := by
-  rcases not_and_or.1 hψ with hψ | h1
+  rcases hψ with hψ | rfl
   · simp [localZetaIntegral_def,
       AddChar.fourierIntegral_eq_zero_of_not_continuous
         (mt AddChar.continuous_inv_iff.1 hψ) μ hf hfc (Units.ne_zero _)]
-  obtain rfl := not_ne_iff.1 h1
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   refine localZetaIntegral_eq_zero_of_comp_mul_left ν _ ω⁻¹
     (fun x ↦ coe_normalizedAbsoluteValue_pos x) (fun x y ↦ by simp) (b := ϖ) (c := 1)
@@ -203,16 +202,17 @@ theorem localZetaIntegral_mul_localZetaIntegral_fourierIntegral_comm (ω : Kˣ �
     (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) {s : ℂ}
     (hs₀ : 0 < s.re + characterExponent K ω) (hs₁ : s.re + characterExponent K ω < 1) :
     𝔷[ν] ω f s * 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] g) (1 - s) = 𝔷[ν] ω g s * 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] f) (1 - s) := by
-  by_cases hψ : Continuous ψ ∧ ψ ≠ 1
-  · obtain ⟨hψ, h1⟩ := hψ
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
+  · rw [localZetaIntegral_fourierIntegral_eq_zero μ ν hψ ω hf hfc hs₁,
+      localZetaIntegral_fourierIntegral_eq_zero μ ν hψ ω hg hgc hs₁, mul_zero, mul_zero]
+  · obtain ⟨hψ, h1⟩ := not_or.1 hψ
+    replace hψ := not_not.1 hψ
     obtain ⟨c, hc, hμν⟩ := exists_pos_forall_integral_eq_smul_integral_units μ ν
     rw [localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hf.continuous hfc hg hgc hs₀ hs₁,
       localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hg.continuous hgc hf hfc hs₀ hs₁]
     simp_rw [AddChar.integral_mul_fourierIntegral_mul_comm (AddChar.continuous_inv hψ) μ
       (hf.continuous.integrable_of_hasCompactSupport hfc)
       (hg.continuous.integrable_of_hasCompactSupport hgc)]
-  · rw [localZetaIntegral_fourierIntegral_eq_zero μ ν hψ ω hf hfc hs₁,
-      localZetaIntegral_fourierIntegral_eq_zero μ ν hψ ω hg hgc hs₁, mul_zero, mul_zero]
 
 end FunctionalEquation
 
@@ -353,8 +353,8 @@ omit [μ.IsAddHaarMeasure] in
 variable (ψ) in
 /-- **Outside Tate's setting the gamma factor vanishes.** For `ψ` trivial or discontinuous,
 `γ(s, ω, ψ) = 0` on the half-plane `re s + r < 1`, where `r` is the exponent of `ω`. -/
-theorem gammaFactor_eq_zero_of_not_continuous_and_ne_one [μ.IsAddRightInvariant]
-    (hψ : ¬ (Continuous ψ ∧ ψ ≠ 1))
+theorem gammaFactor_eq_zero_of_not_continuous_or_eq_one [μ.IsAddRightInvariant]
+    (hψ : ¬ Continuous ψ ∨ ψ = 1)
     {s : ℂ} (hs : s.re + characterExponent K ω < 1) : gammaFactor ω μ ψ s = 0 := by
   rw [gammaFactor, localZetaIntegral_fourierIntegral_eq_zero μ (unitsHaar K) hψ ω
     (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hs, zero_div]
@@ -367,15 +367,16 @@ ratio of the two sides of Tate's functional equation. For `ψ` trivial or discon
 on the half-plane. -/
 theorem differentiableOn_gammaFactor [μ.IsAddRightInvariant] :
     DifferentiableOn ℂ (gammaFactor ω μ ψ) {s | s.re + characterExponent K ω < 1} := by
-  by_cases hψ : Continuous ψ ∧ ψ ≠ 1
-  · have hd := differentiableOn_localZetaIntegral (unitsHaar K) ω⁻¹
-      (isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ.1 μ).continuous
-      (hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ.2 μ)
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
+  · exact (differentiableOn_const 0).congr fun s hs ↦
+      gammaFactor_eq_zero_of_not_continuous_or_eq_one ω μ ψ hψ hs
+  · obtain ⟨hψ, h1⟩ := not_or.1 hψ
+    have hd := differentiableOn_localZetaIntegral (unitsHaar K) ω⁻¹
+      (isLocallyConstant_fourierIntegral_gammaTestFunction ω (not_not.1 hψ) μ).continuous
+      (hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ)
     exact (hd.comp (s := {s | s.re + characterExponent K ω < 1})
       ((differentiable_const 1).sub differentiable_id).differentiableOn
       fun s hs ↦ one_sub_re_add_characterExponent_inv_pos hs).div_const _
-  · exact (differentiableOn_const 0).congr fun s hs ↦
-      gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs
 
 /-! ### The unramified gamma factor -/
 
