@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 /-!
 # Extension of scalars along pushout squares
 
-For a pushout square `S → X`, `S → Y`, `X → P`, `Y → P` of commutative rings and a `Y`-module
-`M`, the `X`-modules `X ⊗_S M` and `P ⊗_Y M` are isomorphic by `x ⊗ m ↦ x ⊗ m` (Mathlib's
+For a pushout square `S → X`, `S → Y`, `Pm : X → P`, `Y → P` of commutative rings and a `Y`-module
+`M`, the `X`-modules `X ⊗_S M` and `P ⊗_Y M` are isomorphic by `x ⊗ m ↦ Pm(x) ⊗ m` (Mathlib's
 `Algebra.IsPushout.cancelBaseChange`). `ModuleCat.isIso_of_isPushout_of_one_tmul` states that any
-morphism of `X`-modules between them sending `1 ⊗ m` to `1 ⊗ m` is an isomorphism, in the form
-used for base change of the module pseudofunctor.
+morphism of `X`-modules between them sending `1 ⊗ m` to `1 ⊗ m` is an isomorphism, in the form used
+for base change of the module pseudofunctor.
 -/
 
 public section

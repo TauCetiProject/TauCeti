@@ -16,8 +16,8 @@ A pushout square in `CommAlgCat R` stays a pushout square in `CommRingCat` after
 `R`-algebra structures (`CommAlgCat.isPushout_forget₂`). A cocone of commutative rings over a span
 of `R`-algebras is an `R`-algebra cocone for the `R`-algebra structure on its vertex induced by
 either leg, since both legs agree on the image of `R`. Together with Mathlib's
-`CommRingCat.isPushout_iff_isPushout`, this identifies pushouts of commutative `R`-algebras with
-tensor products in the sense of `Algebra.IsPushout`.
+`CommRingCat.isPushout_iff_isPushout`, a pushout square in `CommAlgCat R` therefore satisfies
+`Algebra.IsPushout` for the algebra structures given by its maps.
 -/
 
 public section
