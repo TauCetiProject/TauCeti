@@ -105,6 +105,14 @@ theorem IsIntegralLattice.mulInvariantExp_smul_eq_one_iff [FiniteDimensional ℝ
 
 section Derivative
 
+/-- On the real covers, the torus homomorphism `(ℝ / pℤ)^ι → V / p i(N)` is the projection of the
+linear map `β_ℝ : ℝ^ι → V`. -/
+private theorem facetTorusHom_comp_coe_pi (p : ℝ) :
+    facetTorusHom i u p ∘ (fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle p)) =
+      (QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘
+        LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j)) :=
+  funext fun t ↦ facetTorusHom_coe i u p t
+
 variable {p : ℝ} [Fact (0 < p)]
 
 /-- **The torus homomorphism is smooth.** For a discrete rescaled lattice `p i(N)`, the
@@ -113,15 +121,11 @@ theorem contMDiff_facetTorusHom [DiscreteTopology (p • i).range] :
     ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞ (facetTorusHom i u p) := by
   -- On the real covers the homomorphism is the projection of the linear map `β_ℝ`, and the
   -- covering map of `(ℝ / pℤ)^ι` is a local diffeomorphism.
-  set β := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  have hcomp : facetTorusHom i u p ∘ (fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle p)) =
-      (QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘ β :=
-    funext fun t ↦ facetTorusHom_coe i u p t
   refine ((AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) ∞).contMDiff_comp_iff
     (fun θ ↦ AddCircle.exists_pi_coe_eq θ) le_rfl).1 ?_
-  rw [hcomp]
+  rw [facetTorusHom_comp_coe_pi]
   exact (AddSubgroup.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, V)) (n := ∞)
-    (p • i).range).contMDiff.comp β.contMDiff
+    (p • i).range).contMDiff.comp (LinearMap.toContinuousLinearMap _).contMDiff
 
 /-- **The derivative of the torus homomorphism.** For a discrete rescaled lattice `p i(N)`, the
 homomorphism `(ℝ / pℤ)^ι → V / p i(N)` has derivative `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, at
@@ -129,13 +133,9 @@ every point. -/
 theorem hasMFDerivAt_facetTorusHom [DiscreteTopology (p • i).range] (θ : ι → AddCircle p) :
     HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) (facetTorusHom i u p) θ
       (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))) := by
-  -- On the real covers the homomorphism is the linear map `β_ℝ`, and both covering maps have the
-  -- identity as derivative.
+  -- On the real covers the homomorphism is the projection of the linear map `β_ℝ`, and both
+  -- covering maps have the identity as derivative.
   set β := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  -- On the real cover, the homomorphism is the projection of `β_ℝ`.
-  have hcomp : facetTorusHom i u p ∘ (fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle p)) =
-      (QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘ β :=
-    funext fun t ↦ facetTorusHom_coe i u p t
   have hsmooth := contMDiff_facetTorusHom (i := i) (u := u) (p := p)
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq θ
   have h₁ := (hsmooth.mdifferentiableAt (by simp)).hasMFDerivAt.comp t
@@ -144,7 +144,7 @@ theorem hasMFDerivAt_facetTorusHom [DiscreteTopology (p • i).range] (θ : ι �
       ((QuotientAddGroup.mk : V → V ⧸ (p • i).range) ∘ β) t
       ((ContinuousLinearMap.id ℝ V).comp β) :=
     ((p • i).range.hasMFDerivAt_quotientMk (β t)).comp t β.hasMFDerivAt
-  rw [← hcomp] at h₂
+  rw [← facetTorusHom_comp_coe_pi] at h₂
   have h := h₁.mfderiv.symm.trans h₂.mfderiv
   refine (hsmooth.mdifferentiableAt (by simp)).hasMFDerivAt.congr_mfderiv ?_
   ext v
@@ -198,16 +198,13 @@ theorem vadd_eq_self_iff_mem_faceSubtorus
     ← exists_weightRotation_neg_apply_eq_iff_mem_faceSubtorus_activeSet
       fun j ↦ (reducedMomentMap_mk_apply hβ x j).symm]
   -- On the level, both sides say that `θ` moves `x` as an element of the kernel torus does.
+  simp only [Subtype.ext_iff, coe_vadd_delzantLevel, torusRotation_coe]
   constructor
   · rintro ⟨n, hn, h⟩
     obtain ⟨s, rfl⟩ := AddCircle.exists_pi_coe_eq n
-    refine ⟨s, hn, ?_⟩
-    have h' := congrArg Subtype.val h
-    rwa [coe_vadd_delzantLevel, coe_vadd_delzantLevel, torusRotation_coe, torusRotation_coe,
-      eq_comm] at h'
+    exact ⟨s, hn, by rw [← h, torusRotation_coe]⟩
   · rintro ⟨s, hs, h⟩
-    refine ⟨_, hs, Subtype.ext ?_⟩
-    rw [coe_vadd_delzantLevel, coe_vadd_delzantLevel, torusRotation_coe, torusRotation_coe, h]
+    exact ⟨_, hs, by rw [torusRotation_coe, h]⟩
 
 /-- **The stabilizer of a point of the Delzant quotient** under the residual torus is the face
 subtorus of the facets active at its image under the reduced moment map. -/
@@ -308,8 +305,7 @@ theorem contMDiffVAdd_residualTorus :
       (fun p : (ι → AddCircle (2 * π)) × DelzantQuotient i u c ↦ p.1 +ᵥ p.2) ∘
         Prod.map (fun v j ↦ ((r v j : ℝ) : AddCircle (2 * π))) id :=
     funext fun ⟨v, q⟩ ↦ by
-      -- Unfold the composites at `(v, q)`; the second map is the identity on the second factor.
-      change (v : V ⧸ ((2 * π) • i).range) +ᵥ q = (fun j ↦ ((r v j : ℝ) : AddCircle (2 * π))) +ᵥ q
+      simp only [Function.comp_apply, Prod.map_apply, Diffeomorph.coe_refl, id_eq]
       rw [← DelzantQuotient.facetTorusHom_vadd, facetTorusHom_coe, ← LinearMap.comp_apply, hr,
         LinearMap.id_apply]
   rw [h]
@@ -339,6 +335,9 @@ theorem hamiltonianTorusData_residualTorus
   -- with derivative `β_ℝ`, and its moment map is `β_ℝ^* μ_Δ`.
   have hT := hΔ.hamiltonianTorusData_delzantQuotientSymplecticForm hi hβ
   set φ := AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))
+  -- `φ` is `facetTorusHom` read through the type synonym `Multiplicative`, whose charted space
+  -- (`Multiplicative.chartedSpace`) is that of the underlying type, and `1 = ofAdd 0`; so the
+  -- derivative of `φ` at `1` is, by definition, that of `facetTorusHom` at `0`.
   have hφ : HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) φ 1
       (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))) :=
     hasMFDerivAt_facetTorusHom (u := u) (0 : ι → AddCircle (2 * π))
@@ -347,11 +346,14 @@ theorem hamiltonianTorusData_residualTorus
     ext ξ
     exact (φ.groupLieAlgebraMap_apply _ ξ).trans (congrArg (· ξ) hφ.mfderiv)
   have hsmul (g : Multiplicative (ι → AddCircle (2 * π))) (x : DelzantQuotient i u c) :
-      g • x = φ g • x :=
-    (DelzantQuotient.facetTorusHom_vadd _ g.toAdd x).symm
+      g • x = φ g • x := by
+    rw [← toAdd_vadd, ← toAdd_vadd, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+      Function.comp_apply, toAdd_ofAdd, DelzantQuotient.facetTorusHom_vadd]
   have hφs : Function.Surjective φ := fun q ↦
     let ⟨θ, hθ⟩ := hΔ.surjective_facetTorusHom hi (2 * π) q.toAdd
-    ⟨Multiplicative.ofAdd θ, congrArg Multiplicative.ofAdd hθ⟩
+    ⟨Multiplicative.ofAdd θ, by
+      rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
+        hθ, ofAdd_toAdd]⟩
   refine ⟨SmoothTwoForm.IsEquivariantMomentMap.of_comp_monoidHom φ hφ.mdifferentiableAt hsmul hφs
     (by rw [hdφ]; exact hβ) (by rw [hdφ]; exact hT.toIsEquivariantMomentMap), fun q ↦ ?_⟩
   obtain ⟨g, rfl⟩ := hφs q
