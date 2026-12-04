@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # The identity operator: the Marcinkiewicz constant is not sharp
@@ -65,17 +66,22 @@ variable {p b : ℝ}
 
 /-! ### The optimal constant of the diagonal theorem -/
 
+/-- Splitting off one factor of `p / (p - 1)` from its `p`-th power. -/
+private theorem div_sub_one_rpow_eq_mul (hp : 1 < p) :
+    (p / (p - 1)) ^ p = (p / (p - 1)) ^ (p - 1) * (p / (p - 1)) := by
+  rw [← Real.rpow_add_one (by positivity), sub_add_cancel]
+
 /-- The constant at `c = (p - 1) / (p b)` and `d = 1 / p`. -/
 private theorem mul_rpow_one_sub_div_mul_inv_eq (hp : 1 < p) (hb : 0 < b) :
     p * ((p - 1) / (p * b)) ^ (1 - p) / (p - 1) * (1 / p)⁻¹ =
       b ^ (p - 1) * (p * (p / (p - 1)) ^ p) := by
   -- Write both sides through `X = (p / (p - 1)) ^ (p - 1)` and `Y = b ^ (p - 1)`.
   have hX : ((p - 1) / (p * b)) ^ (1 - p) = (p / (p - 1)) ^ (p - 1) * b ^ (p - 1) := by
-    rw [show 1 - p = -(p - 1) by ring, Real.rpow_neg (by positivity), ← Real.inv_rpow
-      (by positivity), inv_div, mul_div_right_comm, Real.mul_rpow (by positivity) hb.le]
-  have hXp : (p / (p - 1)) ^ p = (p / (p - 1)) ^ (p - 1) * (p / (p - 1)) := by
-    rw [← Real.rpow_add_one (by positivity), sub_add_cancel]
-  rw [hX, hXp]
+    rw [← Real.mul_rpow (by positivity) hb.le, show 1 - p = -(p - 1) by ring,
+      Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity)]
+    congr 1
+    field_simp
+  rw [hX, div_sub_one_rpow_eq_mul hp]
   field_simp
 
 /-- **The lower bound for `b = 1`**, by the weighted arithmetic-geometric mean inequality: if
@@ -93,20 +99,21 @@ private theorem mul_div_sub_one_rpow_le (hp : 1 < p) {c d : ℝ} (hc : 0 < c) (h
       (by field_simp; ring)).trans (le_of_eq_of_le ?_ hcd)
     rw [ht_def, hs_def]
     field_simp
+  have hpow : (t ^ ((p - 1) / p) * s ^ (1 / p)) ^ p = t ^ (p - 1) * s := by
+    rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul ht.le,
+      ← Real.rpow_mul hs.le]
+    field_simp
+    simp
   have hprod : t ^ (p - 1) * s ≤ 1 := by
     have h := Real.rpow_le_rpow (by positivity) hamgm hp0.le
-    rwa [Real.one_rpow, Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul ht.le,
-      ← Real.rpow_mul hs.le, div_mul_cancel₀ _ hp0.ne', one_div_mul_cancel hp0.ne',
-      Real.rpow_one] at h
+    rwa [hpow, Real.one_rpow] at h
   -- In terms of `t` and `s` the constant is `p (p / (p - 1)) ^ p / (t ^ (p - 1) s)`.
   have htc : t ^ (p - 1) = c ^ (p - 1) * (p / (p - 1)) ^ (p - 1) := by
     rw [ht_def, mul_div_assoc, Real.mul_rpow hc.le (by positivity)]
   have hc1 : c ^ (1 - p) = (c ^ (p - 1))⁻¹ := by
     rw [← Real.rpow_neg hc.le, neg_sub]
-  have hXp : (p / (p - 1)) ^ p = (p / (p - 1)) ^ (p - 1) * (p / (p - 1)) := by
-    rw [← Real.rpow_add_one (by positivity), sub_add_cancel]
   have key : p * c ^ (1 - p) / (p - 1) * d⁻¹ = p * (p / (p - 1)) ^ p / (t ^ (p - 1) * s) := by
-    rw [hc1, htc, hs_def, hXp]
+    rw [hc1, htc, hs_def, div_sub_one_rpow_eq_mul hp]
     field_simp
   rw [key]
   exact le_div_self (by positivity) (by positivity) hprod
@@ -125,8 +132,8 @@ theorem isLeast_mul_rpow_one_sub_div_mul_inv (hp : 1 < p) (hb : 0 < b) :
   rintro _ ⟨c, d, hc, hd, hcd, rfl⟩
   -- With `e = b c`, the constant at `c` is `b ^ (p - 1)` times the constant at `e` for `b = 1`.
   have hce : c ^ (1 - p) = b ^ (p - 1) * (b * c) ^ (1 - p) := by
-    rw [Real.mul_rpow hb.le hc.le, ← mul_assoc, ← Real.rpow_add hb,
-      show p - 1 + (1 - p) = 0 by ring, Real.rpow_zero, one_mul]
+    rw [Real.mul_rpow hb.le hc.le, ← mul_assoc, ← Real.rpow_add hb]
+    simp
   rw [hce]
   calc b ^ (p - 1) * (p * (p / (p - 1)) ^ p)
       ≤ b ^ (p - 1) * (p * (b * c) ^ (1 - p) / (p - 1) * d⁻¹) := by
@@ -169,15 +176,6 @@ theorem tendsto_mul_div_sub_one_rpow :
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- The indicator of a measurable set `s` has `∫⁻ ‖v‖ ^ p = μ s`. -/
-private theorem lintegral_enorm_indicator_one_rpow (hp : 0 < p) {s : Set α} (hs : MeasurableSet s) :
-    ∫⁻ x, ‖s.indicator (fun _ => (1 : ℝ)) x‖ₑ ^ p ∂μ = μ s := by
-  rw [← lintegral_indicator_one hs]
-  refine lintegral_congr fun x => ?_
-  by_cases hx : x ∈ s
-  · simp [hx]
-  · simp [hx, ENNReal.zero_rpow_of_pos hp]
-
 /-- **The weak type `(1, 1)` constant of the identity is `1`.** By Markov's inequality the modulus
 `g ↦ ‖g‖` satisfies the weak type `(1, 1)` hypothesis
 `r * μ {‖g‖ > r} ≤ A * ∫⁻ ‖g‖ ∂μ` of
@@ -197,7 +195,8 @@ theorem isLeast_mul_meas_lt_enorm_le_mul_lintegral_enorm {s : Set α} (hs0 : μ 
   have hu : MeasurableSet u := measurableSet_toMeasurable μ s
   have hμu : μ u = μ s := measure_toMeasurable s
   have hint : ∫⁻ x, ‖u.indicator (fun _ => (1 : ℝ)) x‖ₑ ∂μ = μ u := by
-    simpa using lintegral_enorm_indicator_one_rpow (μ := μ) one_pos hu
+    simpa using lintegral_enorm_rpow_sum_indicator_const μ (F := {()}) (A := fun _ => u)
+      (by simpa using hu) (by simp) (fun _ => (1 : ℝ)) one_pos
   refine le_of_forall_lt_imp_le_of_dense fun r hr => ?_
   have hsub : u ⊆ {x | r < ‖u.indicator (fun _ => (1 : ℝ)) x‖ₑ} := fun x hx => by
     simpa [hx] using hr
@@ -236,8 +235,12 @@ theorem isLeast_lintegral_enorm_rpow_le_mul (hp : 0 < p) {s : Set α} (hs0 : μ 
   refine ⟨fun v _ => (one_mul _).ge, fun C hC => ?_⟩
   -- Test against the indicator of a measurable hull `u` of `s`.
   have hu : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
+  have hint : ∫⁻ x, ‖(toMeasurable μ s).indicator (fun _ => (1 : ℝ)) x‖ₑ ^ p ∂μ =
+      μ (toMeasurable μ s) := by
+    simpa using lintegral_enorm_rpow_sum_indicator_const μ (F := {()})
+      (A := fun _ => toMeasurable μ s) (by simp) (by simp) (fun _ => (1 : ℝ)) hp
   have h := hC _ ((aemeasurable_const (b := (1 : ℝ))).indicator hu)
-  rw [lintegral_enorm_indicator_one_rpow hp hu, measure_toMeasurable] at h
+  rw [hint, measure_toMeasurable] at h
   exact (ENNReal.mul_le_mul_iff_left hs0 hst).1 (by rwa [one_mul])
 
 end TauCeti.Examples.MarcinkiewiczIdentity
