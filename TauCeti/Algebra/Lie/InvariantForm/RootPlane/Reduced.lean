@@ -116,9 +116,8 @@ theorem lie_one_tmul_add_I_tmul_eq_smul {t : Submodule ℝ L} {β : Dual ℝ t} 
       (-(I * β H)) • ((1 : ℂ) ⊗ₜ[ℝ] u + I ⊗ₜ[ℝ] w) := by
   have hr (r : ℝ) (z : L) : (1 : ℂ) ⊗ₜ[ℝ] (r • z) = (r : ℂ) • ((1 : ℂ) ⊗ₜ[ℝ] z) := by
     rw [tmul_smul, ← algebraMap_smul ℂ r, Complex.coe_algebraMap]
-  have hI (z : L) : I ⊗ₜ[ℝ] z = I • ((1 : ℂ) ⊗ₜ[ℝ] z) := by rw [smul_tmul', smul_eq_mul, mul_one]
-  simp only [hI, lie_add (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L), lie_smul (L := ℂ ⊗[ℝ] L),
-    LieAlgebra.ExtendScalars.bracket_tmul, mul_one, hu, hw, tmul_neg, hr]
+  simp only [tmul_eq_smul_one_tmul I, lie_add (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L),
+    lie_smul (L := ℂ ⊗[ℝ] L), LieAlgebra.ExtendScalars.bracket_tmul, mul_one, hu, hw, tmul_neg, hr]
   match_scalars
   · linear_combination (β H : ℂ) * I_sq
   · ring
@@ -173,9 +172,8 @@ theorem exists_isSl2Triple_of_lie_eq_smul (B : LinearMap.BilinForm ℝ L) (hBs :
     exact TauCeti.isSl2Triple_two_mul_I_smul (by rw [hA, h₀]) (by rw [hA, h₁]) (by rw [hA, h₂]) hA2
   · rw [he, lie_smul (L := ℂ ⊗[ℝ] L), TauCeti.lie_one_tmul_add_I_tmul_eq_smul ha0' ha1', smul_comm]
   · rw [hf, lie_smul (L := ℂ ⊗[ℝ] L), TauCeti.lie_one_tmul_add_I_tmul_eq_smul (β := -α)
-      (fun H ↦ by rw [ha0', LinearMap.neg_apply, neg_smul_neg]) (fun H ↦ by
-        rw [lie_neg, ha1', LinearMap.neg_apply, neg_smul, neg_neg]), smul_comm,
-      LinearMap.neg_apply, ofReal_neg, mul_neg, neg_neg]
+      (fun H ↦ by simp [ha0']) (fun H ↦ by simp [ha1']), smul_comm]
+    simp
 
 /-- **Twice a root is not a root.** Let `B` be a symmetric positive definite invariant form on a
 finite-dimensional real Lie algebra `L`, and `t` a subspace containing every element commuting with
@@ -195,8 +193,9 @@ theorem eq_zero_of_lie_eq_two_smul_smul [FiniteDimensional ℝ L] (B : LinearMap
   set v₀ : ℂ ⊗[ℝ] L := (1 : ℂ) ⊗ₜ u + I ⊗ₜ w with hv₀
   have hWv (H : t) : ⁅(1 : ℂ) ⊗ₜ[ℝ] (H : L), v₀⁆ = (-(2 * I * α H)) • v₀ := by
     rw [hv₀, TauCeti.lie_one_tmul_add_I_tmul_eq_smul hu hw, LinearMap.smul_apply, smul_eq_mul]
+    congr 1
     push_cast
-    ring_nf
+    ring
   have hv0 : v₀ ≠ 0 := fun h0 ↦ hu0 (by simpa [hv₀] using congrArg (TauCeti.realPart L) h0)
   have hhv : ⁅(2 * I) • ((1 : ℂ) ⊗ₜ[ℝ] (K : L)), v₀⁆ = (4 : ℂ) • v₀ := by
     rw [smul_lie (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L), hWv K, hαK, smul_smul]
@@ -228,13 +227,11 @@ theorem eq_zero_of_lie_eq_two_smul_smul [FiniteDimensional ℝ L] (B : LinearMap
     TauCeti.exists_mem_eq_one_tmul_add_I_tmul_of_forall_lie_eq_zero ht hX0
   have heZ (Z : t) : ⁅e, (1 : ℂ) ⊗ₜ[ℝ] (Z : L)⁆ = (I * α Z) • e := by
     rw [← lie_skew (L := ℂ ⊗[ℝ] L), he Z, neg_smul, neg_neg]
-  have hI : I ⊗ₜ[ℝ] X₂ = I • ((1 : ℂ) ⊗ₜ[ℝ] X₂) := by rw [smul_tmul', smul_eq_mul, mul_one]
   have hlin : ⁅e, X⁆ = (I * α ⟨X₁, hX₁⟩ + I * (I * α ⟨X₂, hX₂⟩)) • e := by
-    rw [hX12, hI, lie_add (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L), lie_smul (L := ℂ ⊗[ℝ] L),
-      heZ ⟨X₁, hX₁⟩, heZ ⟨X₂, hX₂⟩, smul_smul, add_smul]
-  rw [pow_add, mul_apply_eq_comp, pow_two, mul_apply_eq_comp, toEnd_apply_apply,
-    toEnd_apply_apply, hlin, lie_smul (L := ℂ ⊗[ℝ] L), lie_self (L := ℂ ⊗[ℝ] L), smul_zero,
-    map_zero]
+    rw [hX12, tmul_eq_smul_one_tmul I, lie_add (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L),
+      lie_smul (L := ℂ ⊗[ℝ] L), heZ ⟨X₁, hX₁⟩, heZ ⟨X₂, hX₂⟩, smul_smul, add_smul]
+  have hee2 : ⁅e, ⁅e, X⁆⁆ = 0 := by simp [hlin, lie_smul (L := ℂ ⊗[ℝ] L)]
+  simp [pow_add, pow_two, hee2]
 
 end LinearMap.BilinForm
 
