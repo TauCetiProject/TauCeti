@@ -75,6 +75,12 @@ open scoped TensorProduct
 
 namespace LinearMap
 
+/-- The operator `x ↦ f x • u` squares to zero whenever `f u = 0`. -/
+theorem smulRight_mul_self_of_apply_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (f : M →ₗ[R] R) (u : M) (hu : f u = 0) : f.smulRight u * f.smulRight u = 0 := by
+  ext x
+  simp [hu]
+
 namespace transvection
 
 section Ring

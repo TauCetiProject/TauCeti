@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.Projective.Semilinear
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

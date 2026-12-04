@@ -78,7 +78,7 @@ noncomputable def quotientEquivMatlisDual (ha : a ≠ 0) :
     funext x
     obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective x
     refine Subtype.ext ?_
-    simp [ev, MatlisDual.smul_apply]
+    simpa [ev] using congr(t • $(divQuotient_mk (K := K) a 1))
 
 @[simp]
 theorem quotientEquivMatlisDual_apply_apply (ha : a ≠ 0) (x y : O ⧸ Ideal.span {a}) :
