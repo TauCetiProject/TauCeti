@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Regular
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Regular.PrimePair
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 
@@ -32,7 +31,7 @@ involve the algebraic Zariski topology on `(CommAlgCat R)ᵒᵖ`.
   (`RingTheory.Sequence.IsWeaklyRegular.existsUnique_algebraMap_eq`), and `D(f, g)` is
   representable, then `(f, g)` is the unit ideal.
 * `not_isRepresentable_openSubfunctor_two_X`: `D(2, x) ⊆ h_{ℤ[x]}` is not representable.
-* `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a domain `k`, the Zariski
+* `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a nontrivial ring `k`, the Zariski
   sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after localizing
   at the origin neither `x` nor `y` becomes zero on `k[x, y] ⧸ ((x) ⊓ (y))`.
 
@@ -161,9 +160,9 @@ end Representable
 
 section Union
 
-variable {k : Type u} [CommRing k] [IsDomain k]
+variable {k : Type u} [CommRing k] [Nontrivial k]
 
-/-- On `k[x, y]` for a domain `k`, the Zariski sheafification of the presheaf union
+/-- On `k[x, y]` for a nontrivial ring `k`, the Zariski sheafification of the presheaf union
 `V(x) ⊔ V(y)` is not a closed subfunctor. -/
 theorem not_exists_closedSubfunctor_eq_sheafify_sup :
     let A := of k (MvPolynomial (Fin 2) k)
@@ -172,7 +171,7 @@ theorem not_exists_closedSubfunctor_eq_sheafify_sup :
         closedSubfunctor A (Ideal.span {MvPolynomial.X 1})).sheafify (zariskiTopology k) := by
   -- If it were `V(K)`, then `K ≤ (x) ⊓ (y)`, so the quotient point
   -- `k[x, y] ⟶ B = k[x, y] ⧸ ((x) ⊓ (y))` would lie in it, and `x` or `y` would vanish on `B[1/g]`
-  -- for some `g` not vanishing at the origin, which is impossible.
+  -- for some `g` whose value at the origin is not nilpotent, which is impossible.
   intro A ⟨K, hK⟩
   set G := closedSubfunctor A (Ideal.span {MvPolynomial.X 0}) ⊔
     closedSubfunctor A (Ideal.span {MvPolynomial.X 1})
@@ -186,17 +185,20 @@ theorem not_exists_closedSubfunctor_eq_sheafify_sup :
   let ε : A ⧸ I →+* k := Ideal.Quotient.lift I (MvPolynomial.eval 0) fun a ha ↦ by
     obtain ⟨t, rfl⟩ := Ideal.mem_span_singleton.1 (Ideal.mem_inf.1 ha).1
     rw [map_mul, MvPolynomial.eval_X, Pi.zero_apply, zero_mul]
-  obtain ⟨i', hi⟩ : ∃ i, ε (g i) ≠ 0 := by
+  -- Some `g i` has a non-nilpotent value at the origin, as the `g i` generate the unit ideal.
+  obtain ⟨i', hi⟩ : ∃ i, ¬ IsNilpotent (ε (g i)) := by
     by_contra! hall
-    have h1 : (1 : A ⧸ I) ∈ RingHom.ker ε := (Ideal.span_le.2 (by
+    have h1 : (1 : A ⧸ I) ∈ (nilradical k).comap ε := (Ideal.span_le.2 (by
       rintro _ ⟨i, rfl⟩
-      exact hall i)) (hspan ▸ Submodule.mem_top)
-    simp at h1
+      exact mem_nilradical.2 (hall i))) (hspan ▸ Submodule.mem_top)
+    rw [Ideal.mem_comap, map_one, mem_nilradical] at h1
+    exact not_isNilpotent_one h1
   obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (g i')
-  have hεs : MvPolynomial.eval 0 s ≠ 0 := by rwa [← hs] at hi
+  have hεs : ¬ IsNilpotent (MvPolynomial.eval 0 s) := by rwa [← hs] at hi
   have hSi := hS i'
   rw [mem_sieveOfSection_op_iff, Subfunctor.max_obj, Set.mem_union,
-    mem_closedSubfunctor_span_singleton_iff, mem_closedSubfunctor_span_singleton_iff] at hSi
+    mem_closedSubfunctor_span_singleton_iff, mem_closedSubfunctor_span_singleton_iff,
+    CommAlgCat.hom_comp, AlgHom.comp_apply, AlgHom.comp_apply] at hSi
   -- In either case some power of `s` times `x` (resp. `y`) lies in `(x) ⊓ (y)`.
   have key {i j : Fin 2} (hij : i ≠ j)
       (h : (principalLocalizationMap _ (g i')).hom ((quotientMk I).hom (MvPolynomial.X i)) = 0)
@@ -206,18 +208,16 @@ theorem not_exists_closedSubfunctor_eq_sheafify_sup :
     obtain ⟨⟨_, m, rfl⟩, hm⟩ := h
     dsimp only at hm
     rw [← hs, ← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hm
-    -- `x_j ∣ sᵐ x_i` with `i ≠ j` gives `x_j ∣ sᵐ`, hence `x_j ∣ s`, so `s` vanishes at `0`.
+    -- `x_j ∣ sᵐ x_i` with `i ≠ j` gives `x_j ∣ sᵐ`, so `sᵐ` vanishes at `0`.
     have hdvd : MvPolynomial.X j ^ 1 ∣ MvPolynomial.X i ^ 1 * s ^ m := by
       rw [pow_one, pow_one, mul_comm]
       exact Ideal.mem_span_singleton.1 (hj hm)
-    obtain ⟨t, rfl⟩ := MvPolynomial.prime_X.dvd_of_dvd_pow
-      (by simpa using (MvPolynomial.X_pow_dvd_X_pow_mul_iff hij.symm).1 hdvd)
-    exact hεs (by simp)
+    obtain ⟨t, ht⟩ := (MvPolynomial.X_pow_dvd_X_pow_mul_iff hij.symm).1 hdvd
+    exact hεs ⟨m, by rw [← map_pow, ht, pow_one, map_mul, MvPolynomial.eval_X, Pi.zero_apply,
+      zero_mul]⟩
   rcases hSi with h | h
-  · rw [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
-    exact key (i := 0) (j := 1) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).2
-  · rw [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
-    exact key (i := 1) (j := 0) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).1
+  · exact key (i := 0) (j := 1) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).2
+  · exact key (i := 1) (j := 0) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).1
 
 end Union
 
