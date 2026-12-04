@@ -130,13 +130,16 @@ variable {D : Type u} [Category.{v} D] {A : D} {G : Subfunctor (yoneda.obj (Oppo
 
 /-- The universal point `A ⟶ Y.unop` of a representation of a subfunctor of `yoneda.obj (op A)`.
 -/
-abbrev universalPoint : A ⟶ Y.unop := (e.homEquiv (𝟙 Y)).val.unop
+def universalPoint : A ⟶ Y.unop := (e.homEquiv (𝟙 Y)).val.unop
+
+/-- The universal point is the element of the subfunctor classified by `𝟙 Y`. -/
+theorem op_universalPoint : e.universalPoint.op = (e.homEquiv (𝟙 Y)).val := (rfl)
 
 /-- A representation of a subfunctor of `yoneda.obj (op A)` sends `v.op` to the point
 `universalPoint e ≫ v`. -/
 theorem homEquiv_op_val {B : D} (v : Y.unop ⟶ B) :
     (e.homEquiv v.op).val = (e.universalPoint ≫ v).op := by
-  rw [← Category.comp_id v.op, homEquiv_comp_val]
+  rw [← Category.comp_id v.op, homEquiv_comp_val, ← op_universalPoint]
   exact Subfunctor.yoneda_obj_map_op_op e.universalPoint v
 
 /-- Morphisms out of the representing object are determined by their composite with the universal
