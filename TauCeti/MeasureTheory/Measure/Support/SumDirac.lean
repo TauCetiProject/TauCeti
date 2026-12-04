@@ -39,22 +39,16 @@ variable {ι α : Type*} [TopologicalSpace α] [MeasurableSpace α]
 /-- In a weighted sum of Dirac masses, every point of nonzero weight lies in the support. -/
 theorem mem_support_sum_smul_dirac (x : ι → α) {c : ι → ℝ≥0∞} {i : ι} (hi : c i ≠ 0) :
     x i ∈ (sum fun j ↦ c j • dirac (x j)).support := by
+  apply support_mono (le_sum (fun j ↦ c j • dirac (x j)) i)
   refine (mem_support_iff_forall _).2 fun U hU ↦ ?_
-  calc (0 : ℝ≥0∞) < c i * dirac (x i) U := by
-        rw [dirac_apply_of_mem (mem_of_mem_nhds hU), mul_one]
-        exact pos_iff_ne_zero.2 hi
-    _ = (c i • dirac (x i)) U := by rw [smul_apply, smul_eq_mul]
-    _ ≤ (sum fun j ↦ c j • dirac (x j)) U :=
-        le_sum (fun j ↦ c j • dirac (x j)) i U
+  rw [smul_apply, dirac_apply_of_mem (mem_of_mem_nhds hU), smul_eq_mul, mul_one]
+  exact pos_iff_ne_zero.2 hi
 
 /-- The support of a weighted sum of Dirac masses lies in the closure of the set of its points. -/
 theorem support_sum_smul_dirac_subset [OpensMeasurableSpace α] (x : ι → α) (c : ι → ℝ≥0∞) :
     (sum fun j ↦ c j • dirac (x j)).support ⊆ closure (range x) := by
-  intro y hy
-  by_contra hyx
-  refine (notMem_support_iff_exists.2 ⟨(closure (range x))ᶜ,
-    isClosed_closure.isOpen_compl.mem_nhds hyx, ?_⟩) hy
-  rw [Measure.sum_apply _ isClosed_closure.isOpen_compl.measurableSet]
+  apply support_subset_of_isClosed isClosed_closure
+  rw [mem_ae_iff, Measure.sum_apply _ isClosed_closure.isOpen_compl.measurableSet]
   refine tsum_eq_zero_iff.2 fun j ↦ ?_
   rw [smul_apply, dirac_apply' _ isClosed_closure.isOpen_compl.measurableSet,
     indicator_of_notMem (notMem_compl_iff.2 (subset_closure (mem_range_self j))), smul_zero]
