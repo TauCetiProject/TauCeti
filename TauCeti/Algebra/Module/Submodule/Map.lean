@@ -261,20 +261,20 @@ end LinearMap
 
 namespace Submodule
 
-/-- Functoriality of `Submodule.comap` along intertwined semilinear maps: if `g` maps `Q` into
-`Q'` and intertwines `η` with `η'` via `f`, then `f` maps `Q.comap η` into `Q'.comap η'`. -/
+/-- Functoriality of `Submodule.comap` along intertwined semilinear maps: if `Q ≤ Q'.comap g` and
+`g` intertwines `η` with `η'` via `f`, then `f` maps `Q.comap η` into `Q'.comap η'`. -/
 theorem map_comap_le_comap_of_intertwine {R₁ R₂ R₃ R₄ X Y X' Y' : Type*}
     [Semiring R₁] [Semiring R₂] [Semiring R₃] [Semiring R₄]
     [AddCommMonoid X] [Module R₁ X] [AddCommMonoid Y] [Module R₂ Y]
     [AddCommMonoid X'] [Module R₃ X'] [AddCommMonoid Y'] [Module R₄ Y']
     {τ : R₁ →+* R₂} {τ' : R₃ →+* R₄} {σ₁ : R₁ →+* R₃} {σ₂ : R₂ →+* R₄}
-    [RingHomSurjective σ₁] [RingHomSurjective σ₂]
+    [RingHomSurjective σ₁]
     {Q : Submodule R₂ Y} {Q' : Submodule R₄ Y'}
     {η : X →ₛₗ[τ] Y} {η' : X' →ₛₗ[τ'] Y'} {f : X →ₛₗ[σ₁] X'} {g : Y →ₛₗ[σ₂] Y'}
-    (hQ : Q.map g ≤ Q') (hη : ∀ x, g (η x) = η' (f x)) :
+    (hQ : Q ≤ Q'.comap g) (hη : ∀ x, g (η x) = η' (f x)) :
     (Q.comap η).map f ≤ Q'.comap η' := by
   rintro _ ⟨x, hx, rfl⟩
   rw [Submodule.mem_comap, ← hη]
-  exact hQ ⟨η x, hx, rfl⟩
+  exact hQ hx
 
 end Submodule
