@@ -33,19 +33,20 @@ variable (N : ℕ) [NeZero N]
 /-- **Dirichlet densities from the cyclotomic character.** For a set `Pl` of places of `ℚ` of
 Dirichlet density one and `a ∈ (ℤ/N)ˣ`, the places of `Pl` at which every arithmetic Frobenius
 lift `σ` at some prime above them has `χ_N(σ) = a` have Dirichlet density `1/φ(N)`. -/
-theorem hasDirichletDensity_setOf_cyclotomicCharacterMod_eq {Pl : Set (HeightOneSpectrum (𝓞 ℚ))}
-    (hPl : NumberField.Set.HasDirichletDensity Pl 1) (a : (ZMod N)ˣ) :
+theorem hasDirichletDensity_setOf_localModularCyclotomicCharacter_eq
+    {Pl : Set (HeightOneSpectrum (𝓞 ℚ))} (hPl : NumberField.Set.HasDirichletDensity Pl 1)
+    (a : (ZMod N)ˣ) :
     NumberField.Set.HasDirichletDensity
       {v | v ∈ Pl ∧ ∃ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal ∧
         Q.under (𝓞 ℚ) = v.asIdeal ∧ ∀ σ : Field.absoluteGaloisGroup ℚ,
-          GaloisRep.IsArithFrobAtIntegralPrime σ Q → cyclotomicCharacterMod N σ = a}
+          GaloisRep.IsArithFrobAtIntegralPrime σ Q → localModularCyclotomicCharacter ℚ N σ = a}
       (1 / N.totient) := by
-  obtain ⟨g, rfl⟩ := surjective_cyclotomicCharacterMod N a
+  obtain ⟨g, rfl⟩ := surjective_localModularCyclotomicCharacter_rat N a
   have h := GaloisRep.hasDirichletDensity_setOf_forall_apply_eq
-    (continuous_cyclotomicCharacterMod N) hPl g
-  have hrange : Nat.card (cyclotomicCharacterMod N).range = N.totient := by
-    rw [MonoidHom.range_eq_top.2 (surjective_cyclotomicCharacterMod N), Subgroup.card_top,
-      Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+    (continuous_localModularCyclotomicCharacter ℚ N) hPl g
+  have hrange : Nat.card (localModularCyclotomicCharacter ℚ N).range = N.totient := by
+    rw [MonoidHom.range_eq_top.2 (surjective_localModularCyclotomicCharacter_rat N),
+      Subgroup.card_top, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
   -- The image is all of `(ℤ/N)ˣ`, commutative, so the conjugacy class of `χ_N g` is a point.
   rwa [Nat.card_coe_set_eq, ConjClasses.ncard_carrier_mk_of_mem_center
     (Submonoid.mem_center_iff.mpr fun _ ↦ mul_comm _ _), hrange, Nat.cast_one] at h
@@ -53,12 +54,15 @@ theorem hasDirichletDensity_setOf_cyclotomicCharacterMod_eq {Pl : Set (HeightOne
 /-- For a set `Pl` of places of `ℚ` of Dirichlet density one and `a ∈ (ℤ/N)ˣ`, infinitely many
 places of `Pl` have a prime above them at which every arithmetic Frobenius lift `σ` has
 `χ_N(σ) = a`. -/
-theorem infinite_setOf_cyclotomicCharacterMod_eq {Pl : Set (HeightOneSpectrum (𝓞 ℚ))}
-    (hPl : NumberField.Set.HasDirichletDensity Pl 1) (a : (ZMod N)ˣ) :
+theorem infinite_setOf_localModularCyclotomicCharacter_eq
+    {Pl : Set (HeightOneSpectrum (𝓞 ℚ))} (hPl : NumberField.Set.HasDirichletDensity Pl 1)
+    (a : (ZMod N)ˣ) :
     {v | v ∈ Pl ∧ ∃ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal ∧
       Q.under (𝓞 ℚ) = v.asIdeal ∧ ∀ σ : Field.absoluteGaloisGroup ℚ,
-        GaloisRep.IsArithFrobAtIntegralPrime σ Q → cyclotomicCharacterMod N σ = a}.Infinite := by
-  obtain ⟨g, rfl⟩ := surjective_cyclotomicCharacterMod N a
-  exact GaloisRep.infinite_setOf_forall_apply_eq (continuous_cyclotomicCharacterMod N) hPl g
+        GaloisRep.IsArithFrobAtIntegralPrime σ Q →
+          localModularCyclotomicCharacter ℚ N σ = a}.Infinite := by
+  obtain ⟨g, rfl⟩ := surjective_localModularCyclotomicCharacter_rat N a
+  exact GaloisRep.infinite_setOf_forall_apply_eq
+    (continuous_localModularCyclotomicCharacter ℚ N) hPl g
 
 end TauCeti.Examples.CyclotomicFrobeniusDensity
