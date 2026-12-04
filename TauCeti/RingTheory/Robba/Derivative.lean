@@ -173,8 +173,9 @@ variable [NormedCommRing R] [IsUltrametricDist R] [NormOneClass R]
 too. -/
 theorem derivative_mem_integral (hS : ∀ a ∈ S, laurentDerivative R a ∈ S) {f : S}
     (hf : f ∈ integral S) : derivative hS f ∈ integral S :=
-  mem_integral.2 fun n ↦
-    (norm_laurentDerivative_apply_le (f : ℤ → R) n).trans (mem_integral.1 hf (n + 1))
+  mem_integral.2 fun n ↦ by
+    rw [coe_derivative]
+    exact (norm_laurentDerivative_apply_le (f : ℤ → R) n).trans (mem_integral.1 hf (n + 1))
 
 end Integral
 
@@ -243,13 +244,15 @@ noncomputable abbrev derivative : Derivation R (RobbaRing R) (RobbaRing R) :=
 
 /-- `d / dt` preserves the annular subalgebra of series converging on `r < |t| < 1`. -/
 theorem derivative_mem_annulus {r : ℝ} {f : RobbaRing R} (hf : f ∈ annulus R r) :
-    derivative R f ∈ annulus R r :=
-  mem_annulus.2 <| laurentDerivative_mem_annularCoeff (mem_annulus.1 hf)
+    derivative R f ∈ annulus R r := by
+  rw [mem_annulus, coe_derivative]
+  exact laurentDerivative_mem_annularCoeff (mem_annulus.1 hf)
 
 /-- `d / dt` preserves the bounded Robba ring. -/
 theorem derivative_mem_bounded {f : RobbaRing R} (hf : f ∈ bounded R) :
-    derivative R f ∈ bounded R :=
-  mem_bounded.2 <| bddAbove_laurentDerivative (mem_bounded.1 hf)
+    derivative R f ∈ bounded R := by
+  rw [mem_bounded, coe_derivative]
+  exact bddAbove_laurentDerivative (mem_bounded.1 hf)
 
 variable (R) in
 /-- **The derivation `d / dt` of the bounded Robba ring** `R^bd = E†`, the restriction of that of
@@ -288,7 +291,8 @@ field of characteristic zero, a series of the Robba ring is the derivative of an
 when its residue, its coefficient of `t⁻¹`, vanishes. -/
 theorem exists_derivative_eq_iff {f : RobbaRing K} :
     (∃ g, derivative K g = f) ↔ (f : ℤ → K) (-1) = 0 := by
-  refine ⟨fun ⟨g, hg⟩ ↦ hg ▸ laurentDerivative_apply_neg_one (S := K) (g : ℤ → K), fun h ↦ ?_⟩
+  refine ⟨fun ⟨g, hg⟩ ↦ by rw [← hg, coe_derivative]; exact laurentDerivative_apply_neg_one _,
+    fun h ↦ ?_⟩
   obtain ⟨r, hr, hf⟩ := mem_robbaCoeff.1 f.property
   -- Integrate termwise on the open annulus `max r 0 < |t| < 1`.
   obtain ⟨g, hgI, hg⟩ := (exists_laurentDerivative_eq_iff (K := K) (I := Set.Ioo (max r 0) 1)
