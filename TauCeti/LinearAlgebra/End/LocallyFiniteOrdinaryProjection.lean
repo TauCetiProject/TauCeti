@@ -42,8 +42,9 @@ infinite, and even when they are finite the exponent needed grows with `n`.
   unique `I`-adic limit of `T ^ m ! x`.
 * `Module.End.IsLocallyFinite.isIdempotentElem_ordinaryProjection`,
   `Module.End.IsLocallyFinite.commute_ordinaryProjection`: `e` is an idempotent commuting with `T`.
-* `Module.End.IsLocallyFinite.ordinaryProjection_comp_eq_comp_ordinaryProjection`: `e` is natural
-  for linear maps intertwining two locally finite endomorphisms.
+* `Module.End.IsLocallyFinite.ordinaryProjection_comp_eq_comp_ordinaryProjection`,
+  `Module.End.IsLocallyFinite.ordinaryProjection_apply_comm`: `e` is natural for linear maps
+  intertwining two locally finite endomorphisms.
 * `Module.End.IsLocallyFinite.mem_range_ordinaryProjection_iff`,
   `Module.End.IsLocallyFinite.bijOn_range_ordinaryProjection`: the ordinary part consists of the
   vectors periodic modulo every `I ^ n • ⊤`, and `T` is bijective on it.
@@ -55,7 +56,8 @@ infinite, and even when they are finite the exponent needed grows with `n`.
   kernel `T` is topologically nilpotent is `e`.
 * `Module.End.IsLocallyFinite.ordinaryProjection_eq_one_iff`,
   `Module.End.IsLocallyFinite.ordinaryProjection_eq_zero_iff`: `e = 1` exactly when `T` is
-  invertible, and `e = 0` exactly when `T` is topologically nilpotent.
+  invertible, and `e = 0` exactly when `T` is pointwise topologically nilpotent: every vector is
+  eventually mapped into each `I ^ n • ⊤`.
 * `Module.End.IsLocallyFinite.ordinaryProjection_eq_ordinaryProjection_ofIsAdicComplete`: when the
   quotients `M ⧸ I ^ n • ⊤` are finite, `e` is the ordinary projector of the finite quotient
   system `(I ^ n • ⊤)ₙ`.
@@ -79,29 +81,6 @@ namespace Module.End.IsLocallyFinite
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {I : Ideal R} {T : Module.End R M}
-
-private theorem pow_add_apply (a b : ℕ) (x : M) : (T ^ (a + b)) x = (T ^ a) ((T ^ b) x) := by
-  rw [_root_.pow_add, mul_apply_eq_comp]
-
-/-- A vector of `I ^ n • ⊤` stays there under every power of `T`, and once a power of `T` maps a
-vector there, all higher powers do. -/
-private theorem pow_apply_mem_of_le {x : M} {n k j : ℕ}
-    (hx : (T ^ k) x ∈ I ^ n • (⊤ : Submodule R M)) (hkj : k ≤ j) :
-    (T ^ j) x ∈ I ^ n • (⊤ : Submodule R M) := by
-  rw [← Nat.sub_add_cancel hkj, pow_add_apply]
-  exact Submodule.smul_top_le_comap_smul_top _ _ hx
-
-/-- If `T ^ k x ≡ x` modulo `I ^ n • ⊤`, then `T ^ (k * j) x ≡ x` for every `j`. -/
-private theorem pow_mul_apply_sub_mem {x : M} {n k : ℕ}
-    (hx : (T ^ k) x - x ∈ I ^ n • (⊤ : Submodule R M)) (j : ℕ) :
-    (T ^ (k * j)) x - x ∈ I ^ n • (⊤ : Submodule R M) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have h : (T ^ (k * j)) ((T ^ k) x - x) ∈ I ^ n • (⊤ : Submodule R M) :=
-      Submodule.smul_top_le_comap_smul_top _ _ hx
-    have := add_mem h ih
-    rwa [map_sub, ← pow_add_apply, sub_add_sub_cancel, ← mul_add_one] at this
 
 /-- Eventual periodicity modulo `I ^ n • ⊤` makes the factorial powers `T ^ m ! x` constant
 modulo `I ^ n • ⊤` from `m = c` on. -/
@@ -171,7 +150,9 @@ private theorem exists_pow_factorial_add_apply_sub_mem (hT : T.IsLocallyFinite I
       f^[k] (Submodule.Quotient.mk y) = Submodule.Quotient.mk ((T ^ k) y) := by
     induction k with
     | zero => simp
-    | succ k ih => rw [Function.iterate_succ_apply', ih, _root_.pow_succ', mul_apply_eq_comp]; rfl
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, _root_.pow_succ', mul_apply_eq_comp]
+      simp only [f, Submodule.mapQ_apply]
   have hfin : (Set.range fun j ↦ f^[j] (Submodule.Quotient.mk x)).Finite := by
     simpa only [hf] using finite_range_mk_pow_apply hT n x
   refine ⟨Nat.card (Set.range fun j ↦ f^[j] (Submodule.Quotient.mk x)), fun m k hm hk ↦ ?_⟩
@@ -246,9 +227,21 @@ theorem ordinaryProjection_comp_eq_comp_ordinaryProjection [IsAdicComplete I N]
   rw [hfx, LinearMap.comp_apply, ← map_sub]
   exact Submodule.smul_top_le_comap_smul_top _ f h
 
+/-- **Naturality** of the ordinary projector, applied form. -/
+theorem ordinaryProjection_apply_comm [IsAdicComplete I N] {T' : Module.End R N}
+    (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) (x : M) :
+    hT'.ordinaryProjection (f x) = f (hT.ordinaryProjection x) :=
+  LinearMap.congr_fun (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf) x
+
 /-- The ordinary projector commutes with `T`. -/
 theorem commute_ordinaryProjection : Commute T hT.ordinaryProjection :=
   (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT rfl).symm
+
+/-- The ordinary projector commutes with every power of `T`, applied form:
+`e ((T ^ k) x) = (T ^ k) (e x)`. -/
+theorem ordinaryProjection_pow_apply_comm (k : ℕ) (x : M) :
+    hT.ordinaryProjection ((T ^ k) x) = (T ^ k) (hT.ordinaryProjection x) :=
+  LinearMap.congr_fun ((commute_ordinaryProjection hT).pow_left k).eq.symm x
 
 /-- The ordinary projector applied twice is the ordinary projector. -/
 @[simp]
@@ -280,7 +273,7 @@ theorem mem_range_ordinaryProjection_iff {x : M} :
   · obtain ⟨k, hk, hx⟩ := h n
     refine (eventually_ge_atTop k).mono fun m hm ↦ ?_
     obtain ⟨j, hj⟩ := Nat.dvd_factorial hk hm
-    exact hj ▸ pow_mul_apply_sub_mem hx j
+    exact hj ▸ pow_mul_apply_sub_mem (Submodule.smul_top_le_comap_smul_top _ _) hx j
 
 /-- Every vector of the ordinary part is in the image of `T`: a preimage of `y = e y` is an
 `I`-adic limit of `T ^ (m ! - 1) y`. -/
@@ -308,10 +301,7 @@ private theorem exists_apply_eq_of_ordinaryProjection_apply_eq {y : M}
   -- `T z - y = T (z - T ^ (m ! - 1) y) + (T ^ m ! y - e y)`
   have h₁ : T (z - (T ^ ((m !) - 1)) y) ∈ I ^ n • (⊤ : Submodule R M) :=
     Submodule.smul_top_le_comap_smul_top _ _ (by simpa using neg_mem hm)
-  have hsucc : T ((T ^ ((m !) - 1)) y) = (T ^ m !) y := by
-    have := pow_add_apply (T := T) 1 ((m !) - 1) y
-    rwa [pow_one, Nat.add_sub_cancel' (Nat.factorial_pos m), eq_comm] at this
-  rw [map_sub, hsucc] at h₁
+  rw [map_sub, ← mul_apply_eq_comp, mul_pow_sub_one m.factorial_ne_zero] at h₁
   have := add_mem h₁ (he m hcm)
   rwa [sub_add_sub_cancel, hy] at this
 
@@ -321,14 +311,13 @@ theorem bijOn_range_ordinaryProjection :
       (LinearMap.range hT.ordinaryProjection) := by
   have hrange :=
     (LinearMap.IsIdempotentElem.mem_range_iff (isIdempotentElem_ordinaryProjection hT) (x := ·))
-  have hcomm (x : M) : hT.ordinaryProjection (T x) = T (hT.ordinaryProjection x) :=
-    LinearMap.congr_fun (commute_ordinaryProjection hT).eq.symm x
+  have hcomm (x : M) : hT.ordinaryProjection (T x) = T (hT.ordinaryProjection x) := by
+    simpa only [pow_one] using ordinaryProjection_pow_apply_comm hT 1 x
   refine ⟨fun y hy ↦ (hrange _).2 ?_, fun y hy y' hy' hyy' ↦ ?_, fun y hy ↦ ?_⟩
   · rw [hcomm, (hrange y).1 hy]
   · -- `y = e y` and `y' = e y'` are limits of the same sequence `T ^ (m ! - 1) (T y)`
     have hpred (m : ℕ) (x : M) : (T ^ m !) x = (T ^ ((m !) - 1)) (T x) := by
-      have := pow_add_apply (T := T) ((m !) - 1) 1 x
-      rwa [pow_one, Nat.sub_add_cancel (Nat.factorial_pos m)] at this
+      rw [← pow_sub_one_mul m.factorial_ne_zero, mul_apply_eq_comp]
     rw [← (hrange y).1 hy, ← (hrange y').1 hy']
     refine ordinaryProjection_apply_eq_of_eventually_sub_mem hT fun n ↦
       (eventually_pow_factorial_apply_sub_ordinaryProjection_mem hT y' n).mono fun m h ↦ ?_
@@ -353,14 +342,16 @@ theorem mem_ker_ordinaryProjection_iff {x : M} :
     simpa using sub_mem h₁ (hc c c le_rfl le_rfl)
   · obtain ⟨k, hk⟩ := h n
     exact (eventually_ge_atTop k).mono fun m hm ↦ by
-      simpa using pow_apply_mem_of_le hk (hm.trans (Nat.self_le_factorial m))
+      simpa using pow_apply_mem_of_le (Submodule.smul_top_le_comap_smul_top _ _) hk
+        (hm.trans (Nat.self_le_factorial m))
 
 /-- `T` is topologically nilpotent on the non-ordinary part: for every `n`, all large powers of
 `T` map a vector of the kernel of `e` into `I ^ n • ⊤`. -/
 theorem eventually_pow_apply_mem_of_mem_ker {x : M} (hx : x ∈ LinearMap.ker hT.ordinaryProjection)
     (n : ℕ) : ∀ᶠ k in atTop, (T ^ k) x ∈ I ^ n • (⊤ : Submodule R M) := by
   obtain ⟨k, hk⟩ := (mem_ker_ordinaryProjection_iff hT).1 hx n
-  exact (eventually_ge_atTop k).mono fun j hj ↦ pow_apply_mem_of_le hk hj
+  exact (eventually_ge_atTop k).mono fun j hj ↦
+    pow_apply_mem_of_le (Submodule.smul_top_le_comap_smul_top _ _) hk hj
 
 /-- **Uniqueness of the ordinary decomposition.** An idempotent `e` such that `T` maps its range
 bijectively to itself and is topologically nilpotent on its kernel is the ordinary projector.
@@ -403,7 +394,9 @@ theorem ordinaryProjection_eq_one_iff : hT.ordinaryProjection = 1 ↔ IsUnit T :
       rw [LinearMap.mem_ker, one_apply_eq_self] at hx
       exact ⟨0, by simp [hx]⟩
 
-/-- The ordinary projector vanishes exactly when `T` is topologically nilpotent. -/
+/-- The ordinary projector vanishes exactly when `T` is pointwise topologically nilpotent: every
+vector is eventually mapped into each `I ^ n • ⊤`, by a power of `T` that may depend on the
+vector. -/
 theorem ordinaryProjection_eq_zero_iff : hT.ordinaryProjection = 0 ↔
     ∀ x n, ∃ k, (T ^ k) x ∈ I ^ n • (⊤ : Submodule R M) := by
   rw [← LinearMap.ker_eq_top]
