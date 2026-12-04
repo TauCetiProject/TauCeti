@@ -10,6 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
 public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Congruence.Basic
+import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Polar
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # `SO_l^J` and the special orthogonal group of the split form
@@ -52,8 +55,6 @@ orthogonal group scheme `SO(q_l)` of the split form.
   `coe_splitDelta_inv`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_diagonal_splitScale_mulVec`:
   `q_l(δ y) = yᵀ J_l y`.
-* `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_mulVec_splitDelta_mulVec`:
-  `q_l(x δ y) = (h y)ᵀ J_l (h y)` for `h = δ⁻¹ x δ`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.forall_splitForm_mulVec_iff`: `x` preserves `q_l`
   exactly when `δ⁻¹ x δ` preserves `J_l`; with determinant one
   (`TauCeti.AntidiagonalSpecialOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff`), exactly
@@ -68,7 +69,7 @@ orthogonal group scheme `SO(q_l)` of the split form.
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm)
+open QuadraticForm (baseChangeForm baseChangeForm_self)
 open TauCeti.QuadraticForm (splitForm splitForm_apply baseChangeForm_splitForm)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
@@ -138,7 +139,7 @@ theorem coe_splitDelta [Invertible (2 : R)] :
   congr 1
   ext i
   rw [splitScale_apply]
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 /-- The matrix of `δ⁻¹` is diagonal, with entries `⅟2` at the indices `i` with `2i + 1 < l` and `1`
 elsewhere. -/
@@ -151,23 +152,6 @@ theorem coe_splitDelta_inv [Invertible (2 : R)] :
   rw [Pi.inv_apply]
   split_ifs <;> simp
 
-/-- `q_l(x δ y) = (h y)ᵀ J_l (h y)` for `h = δ⁻¹ x δ`, when `2` is invertible. -/
-theorem splitForm_mulVec_splitDelta_mulVec [Invertible (2 : R)] (x : GL (Fin l) R)
-    (y : Fin l → R) :
-    splitForm R l ((x : Matrix (Fin l) (Fin l) R) *ᵥ ((splitDelta R l : Matrix _ _ R) *ᵥ y)) =
-      y ⬝ᵥ (((((splitDelta R l)⁻¹ * x * splitDelta R l : GL (Fin l) R) :
-          Matrix (Fin l) (Fin l) R)ᵀ * formMatrix R l *
-        (((splitDelta R l)⁻¹ * x * splitDelta R l : GL (Fin l) R) :
-          Matrix (Fin l) (Fin l) R)) *ᵥ y) := by
-  have hx : (x : Matrix (Fin l) (Fin l) R) * (splitDelta R l : Matrix (Fin l) (Fin l) R) =
-      (splitDelta R l : Matrix (Fin l) (Fin l) R) *
-        (((splitDelta R l)⁻¹ * x * splitDelta R l : GL (Fin l) R) : Matrix (Fin l) (Fin l) R) := by
-    rw [← Units.val_mul, ← Units.val_mul]
-    congr 1
-    simp only [← mul_assoc, mul_inv_cancel, one_mul]
-  rw [mulVec_mulVec, hx, ← mulVec_mulVec, coe_splitDelta, splitForm_diagonal_splitScale_mulVec,
-    dotProduct_transpose_mul_mul_mulVec]
-
 /-- **`x` preserves `q_l` exactly when `δ⁻¹ x δ` preserves `J_l`**, when `2` is invertible. -/
 theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
     (∀ z, splitForm R l ((x : Matrix (Fin l) (Fin l) R) *ᵥ z) = splitForm R l z) ↔
@@ -176,24 +160,29 @@ theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
           (((splitDelta R l)⁻¹ * x * splitDelta R l : GL (Fin l) R) :
             Matrix (Fin l) (Fin l) R)ᵀ = formMatrix R l := by
   set D := splitDelta R l
-  set h : GL (Fin l) R := D⁻¹ * x * D
-  rw [mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff,
-    ← sub_eq_zero]
-  have hS : ((h : Matrix (Fin l) (Fin l) R)ᵀ * formMatrix R l * (h : Matrix (Fin l) (Fin l) R) -
-      formMatrix R l)ᵀ = (h : Matrix (Fin l) (Fin l) R)ᵀ * formMatrix R l *
-        (h : Matrix (Fin l) (Fin l) R) - formMatrix R l := by
-    simp [transpose_sub, transpose_mul, transpose_formMatrix, Matrix.mul_assoc]
-  refine ⟨fun hq ↦ ((isAltMod_bot_iff _).2 fun y ↦ ?_).eq_zero_of_transpose_eq hS,
-    fun h0 z ↦ ?_⟩
-  · have := hq ((D : Matrix (Fin l) (Fin l) R) *ᵥ y)
-    rw [splitForm_mulVec_splitDelta_mulVec, coe_splitDelta,
-      splitForm_diagonal_splitScale_mulVec] at this
-    rw [sub_mulVec, dotProduct_sub, this, sub_self]
-  · obtain ⟨y, rfl⟩ : ∃ y, (D : Matrix (Fin l) (Fin l) R) *ᵥ y = z :=
-      ⟨((D⁻¹ : GL (Fin l) R) : Matrix (Fin l) (Fin l) R) *ᵥ z, by
-        rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]⟩
-    rw [splitForm_mulVec_splitDelta_mulVec, sub_eq_zero.mp h0, coe_splitDelta,
-      splitForm_diagonal_splitScale_mulVec]
+  -- `δ` is an isometry from the form `yᵀ J_l y` to `q_l`.
+  have hD (y : Fin l → R) :
+      baseChangeForm (splitForm R l) R ((D : Matrix (Fin l) (Fin l) R) *ᵥ y) =
+        baseChangeForm (formMatrix R l).toQuadraticForm' R y := by
+    rw [baseChangeForm_self, baseChangeForm_self, coe_splitDelta,
+      splitForm_diagonal_splitScale_mulVec, toQuadraticForm'_apply]
+  -- The polar form of `yᵀ J_l y` has Gram matrix `J_l + J_lᵀ = 2 J_l`.
+  have hB : (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin l))
+      (formMatrix R l).toQuadraticForm'.polarBilin).map (algebraMap R R) =
+        (2 : R) • formMatrix R l := by
+    ext i j
+    simp only [toQuadraticForm', LinearMap.BilinMap.polarBilin_toQuadraticMap, map_apply,
+      Algebra.algebraMap_self, RingHom.id_apply, LinearMap.BilinForm.toMatrix_apply,
+      Pi.basisFun_apply, LinearMap.add_apply, LinearMap.flip_apply, Matrix.smul_apply, smul_eq_mul,
+      toLinearMap₂'_apply', mulVec_single_one, single_one_dotProduct, col_apply]
+    rw [← transpose_apply (formMatrix R l) j i, transpose_formMatrix, two_mul]
+  have h := QuadraticOrthogonal.conj_mem_pointsSubgroup_iff D hD (D⁻¹ * x * D)
+  rw [show D * (D⁻¹ * x * D) * D⁻¹ = x by group, QuadraticOrthogonal.mem_pointsSubgroup_iff,
+    QuadraticOrthogonal.mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul, hB] at h
+  simp only [baseChangeForm_self] at h
+  rw [h, mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff,
+    Matrix.mul_smul, Matrix.smul_mul]
+  exact (isUnit_of_invertible (2 : R)).smul_left_cancel
 
 /-- Mapping `δ` along a ring homomorphism gives `δ`. -/
 @[simp]

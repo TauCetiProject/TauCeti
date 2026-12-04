@@ -39,8 +39,6 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
   `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
   `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
-* `Matrix.IsAltMod.eq_zero_of_transpose_eq`: a symmetric matrix alternating modulo `⊥` is zero
-  when `2` is invertible.
 -/
 
 public section
@@ -261,17 +259,6 @@ theorem isAltMod_iff_forall_dotProduct_mulVec_mem [Fintype ι] {I : Ideal S}
 theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
-
-/-- A symmetric matrix alternating modulo `⊥` is zero when `2` is invertible. -/
-theorem IsAltMod.eq_zero_of_transpose_eq [Invertible (2 : S)] {N : Matrix ι ι S}
-    (h : IsAltMod ⊥ N) (hN : Nᵀ = N) : N = 0 := by
-  ext i j
-  -- Each entry satisfies `2 N i j = N i j + N j i = 0`.
-  have hij := h.add_transpose_mem i j
-  rw [Ideal.mem_bot, ← transpose_apply N i j, hN, ← two_mul] at hij
-  have h2 := congrArg (⅟2 * ·) hij
-  simp only [← mul_assoc, invOf_mul_self, one_mul, mul_zero] at h2
-  exact h2
 
 end CommRing
 
