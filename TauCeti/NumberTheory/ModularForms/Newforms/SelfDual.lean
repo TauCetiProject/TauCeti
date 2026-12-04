@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
+public import TauCeti.NumberTheory.ModularForms.SelfDual
 
 /-!
 # Self-dual newforms
@@ -75,22 +76,26 @@ def IsSelfDual (f : Newform N k) : Prop :=
 theorem isSelfDual_iff_conj_eq (f : Newform N k) : f.IsSelfDual ↔ f.conj = f :=
   Iff.rfl
 
-/-- A newform is self-dual exactly when each of its Fourier coefficients is fixed by complex
-conjugation. -/
+/-- Self-duality of a newform can be checked on its underlying cusp form. -/
+theorem isSelfDual_iff_toCuspForm (f : Newform N k) :
+    f.IsSelfDual ↔ ModularFormClass.IsSelfDual f.toCuspForm := by
+  rw [isSelfDual_iff_conj_eq, ModularFormClass.IsSelfDual, ModularForm.coe_translate]
+  rw [← CuspForm.coe_conj (Gamma1_map_le_conjAct_inv_J N), ← toCuspForm_conj]
+  exact ⟨congrArg (fun g : Newform N k ↦ ⇑g.toCuspForm),
+    fun h ↦ Newform.ext (DFunLike.coe_injective h)⟩
+
+/-- **A newform is self-dual if and only if all its Fourier coefficients are real.** -/
+theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : Newform N k) :
+    f.IsSelfDual ↔ ∀ n : ℕ, ((qExpansion 1 f.toCuspForm).coeff n).im = 0 :=
+  (isSelfDual_iff_toCuspForm f).trans
+    (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero _ one_pos
+      (one_mem_strictPeriods_Gamma1_map N))
+
+/-- A newform is self-dual exactly when each Fourier coefficient is fixed by conjugation. -/
 theorem isSelfDual_iff_forall_conj_coeff_eq (f : Newform N k) :
     f.IsSelfDual ↔ ∀ n : ℕ, starRingEnd ℂ ((qExpansion 1 f.toCuspForm).coeff n) =
       (qExpansion 1 f.toCuspForm).coeff n := by
-  refine ⟨fun h n ↦ ?_, fun h ↦ Newform.ext <| CuspForm.qExpansion_injective one_pos
-    (one_mem_strictPeriods_Gamma1_map N) ?_⟩
-  · have hn := congrArg (fun g : Newform N k ↦ (qExpansion 1 g.toCuspForm).coeff n) h
-    simpa only [qExpansion_coeff_conj] using hn
-  · ext n
-    simp only [qExpansion_coeff_conj, h]
-
-/-- **A newform is self-dual if and only if all of its Fourier coefficients are real.** -/
-theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : Newform N k) :
-    f.IsSelfDual ↔ ∀ n : ℕ, ((qExpansion 1 f.toCuspForm).coeff n).im = 0 := by
-  simp only [isSelfDual_iff_forall_conj_coeff_eq, Complex.conj_eq_iff_im]
+  simpa only [Complex.conj_eq_iff_im] using isSelfDual_iff_forall_im_coeff_eq_zero f
 
 /-- **A newform of trivial nebentypus is self-dual.** -/
 theorem isSelfDual_of_χ_eq_one (f : Newform N k) (hχ : f.χ = 1) : f.IsSelfDual :=
