@@ -31,12 +31,6 @@ Let `M_q(t, z) = [[A, B], [C, D]]` be the fundamental matrix of the Dirac system
   `u(t) - i v(t)` vanishes, lies in the interior of `D_t(z)`, since there `u = iv` with `v ≠ 0`
   and `Im (conj u v) = -|v|²`.
 
-On the real axis the Hermite–Biehler functions `E = A - iC` and `E~ = B - iD`
-(`TauCeti.diracHermiteBiehler`, `TauCeti.diracHermiteBiehlerDirichlet`) satisfy
-`Im (-E~(t, x) / E(t, x)) = 1 / |E(t, x)|²` and `Im (E(t, x) / E~(t, x)) = 1 / |E~(t, x)|²`
-(`TauCeti.im_neg_div_diracHermiteBiehler_ofReal`,
-`TauCeti.im_div_diracHermiteBiehlerDirichlet_ofReal`), both by `det M_q(t, x) = 1`.
-
 ## References
 
 * R. Romanov, *Canonical systems and de Branges spaces*, arXiv:1408.6022, §8, Theorem 15.
@@ -164,38 +158,5 @@ theorem neg_div_mem_interior_diracWeylDisc (hq : IntegrableOn q (Icc 0 t)) (ht :
   exact interior_maximal (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
     (isOpen_lt continuous_im_conj_mul_diracFundamentalMatrix_mulVec continuous_const)
     (im_conj_mul_diracFundamentalMatrix_mulVec_neg_div_neg hq ht hz)
-
-/-- On the real axis, `det M_q(t, x) = 1` gives `Im (E(t, x) conj E~(t, x)) = 1`. -/
-private theorem im_diracHermiteBiehler_mul_conj_ofReal (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 ≤ t) (x : ℝ) :
-    (diracHermiteBiehler q t x * conj (diracHermiteBiehlerDirichlet q t x)).im = 1 := by
-  have h := congrArg im (diracHermiteBiehler_mul_conj_sub_mul_conj hq ht (x : ℂ))
-  rw [conj_ofReal] at h
-  simp only [sub_im, mul_im, conj_re, conj_im, I_re, I_im, re_ofNat, im_ofNat] at h ⊢
-  linarith
-
-/-- **The Weyl approximants on the real axis.** For real `x`,
-`Im (-E~(t, x) / E(t, x)) = 1 / |E(t, x)|²`. -/
-theorem im_neg_div_diracHermiteBiehler_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
-    (x : ℝ) :
-    (-diracHermiteBiehlerDirichlet q t x / diracHermiteBiehler q t x).im =
-      (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹ := by
-  have h := im_diracHermiteBiehler_mul_conj_ofReal hq ht x
-  rw [← normSq_eq_norm_sq, div_im, ← sub_div, inv_eq_one_div]
-  congr 1
-  simp only [mul_im, conj_re, conj_im, neg_re, neg_im] at h ⊢
-  linarith
-
-/-- **The Dirichlet approximants on the real axis.** For real `x`,
-`Im (E(t, x) / E~(t, x)) = 1 / |E~(t, x)|²`. -/
-theorem im_div_diracHermiteBiehlerDirichlet_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
-    (x : ℝ) :
-    (diracHermiteBiehler q t x / diracHermiteBiehlerDirichlet q t x).im =
-      (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹ := by
-  have h := im_diracHermiteBiehler_mul_conj_ofReal hq ht x
-  rw [← normSq_eq_norm_sq, div_im, ← sub_div, inv_eq_one_div]
-  congr 1
-  simp only [mul_im, conj_re, conj_im] at h ⊢
-  linarith
 
 end TauCeti
