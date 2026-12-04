@@ -59,6 +59,11 @@ when `-1 = c * c`. -/
 private def scaledReflection {c : R} (hc : -1 = c * c) : SL(2, R) :=
   .mk (c • !![-1, 0; 0, 1]) (by simp [det_fin_two, ← hc])
 
+/-- The underlying matrix of `scaledReflection hc` is `c • diag(-1, 1)`. -/
+private theorem coe_scaledReflection {c : R} (hc : -1 = c * c) :
+    (scaledReflection hc : Matrix (Fin 2) (Fin 2) R) = c • !![-1, 0; 0, 1] :=
+  rfl
+
 /-- **Conjugation by `diag(-1, 1)` is inner on `SL₂(R)` exactly when `-1` is a square in `R`.** -/
 theorem outerAut_mk_conjJMulAut_eq_one_iff :
     ((conjJMulAut : MulAut (SL(2, R))) : TauCeti.OuterAut (SL(2, R))) = 1 ↔
@@ -89,17 +94,16 @@ theorem outerAut_mk_conjJMulAut_eq_one_iff :
     refine ⟨c, ?_⟩
     have hgD : (g : Matrix (Fin 2) (Fin 2) R) = D * scalar (Fin 2) c := by
       rw [hc, ← Matrix.mul_assoc, hD, Matrix.one_mul]
-    have hdet := g.det_coe
-    rw [hgD, det_mul] at hdet
-    simp [D, det_fin_two] at hdet
+    have hdet : -(c * c) = 1 := by simpa [hgD, D, det_fin_two] using g.det_coe
     linear_combination hdet
   · rintro ⟨c, hc⟩
     refine ⟨scaledReflection hc, ?_⟩
     ext1 γ
     rw [MulAut.conj_apply, conjJMulAut_apply, mul_inv_eq_iff_eq_mul]
     ext1
-    simp only [coe_mul, coe_conjJ_eq_mul, scaledReflection, coe_mk, Matrix.mul_smul,
-      Matrix.smul_mul, Matrix.mul_assoc, reflection_mul_self, Matrix.mul_one]
+    -- `(c • D) * γ = (D * γ * D) * (c • D)`, where `D = diag(-1, 1)` and `D * D = 1`.
+    rw [coe_mul, coe_mul, coe_conjJ_eq_mul, coe_scaledReflection, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.mul_assoc (_ * _), reflection_mul_self, Matrix.mul_one]
 
 /-- The outer class of conjugation by `diag(-1, 1)` has order two in `OuterAut SL₂(R)` exactly
 when `-1` is not a square in `R`. -/
