@@ -66,8 +66,8 @@ from the unsigned equations and show that a solution can be degenerate.
 
 * F. Calegari, S. Garoufalidis, D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
   Conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), §7.1.
-* S. Garoufalidis, J. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
-  §1.6, equations (34), (36), (41).
+* S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
+  arXiv:2412.04241, §1.6, equations (34), (36), (41).
 * M. Vlasenko, S. Zwegers, *Nahm's conjecture: asymptotic computations and counterexamples*,
   Commun. Number Theory Phys. 5 (2011), Lemma 2.1.
 -/
