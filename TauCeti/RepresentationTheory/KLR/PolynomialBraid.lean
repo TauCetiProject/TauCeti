@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Basic
-public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
+public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 public import TauCeti.RingTheory.MvPolynomial.Demazure
 
 import Mathlib.Tactic.FinCases
@@ -19,7 +19,8 @@ import Mathlib.Tactic.Ring
 For polynomial factors `F i j`, the crossing on a source summand with colours `i,j` acts by
 minus the Demazure operator for equal colours and by `F i j(y_b,y_a) s_ab` otherwise.
 `TauCeti.KLR.polynomialCrossing` includes both branches. Its three-strand braid defect is the
-divided difference of `Q i j` when the outside colours agree and is zero otherwise, provided
+divided difference of `Q i j` when the outside colours agree and differ from the middle
+colour, and is zero otherwise, provided
 `F i j(u,v) F j i(v,u) = Q i j(u,v)` for distinct colours.
 
 The three positions may lie in any variable type, so spectator variables are allowed.
@@ -149,15 +150,15 @@ private theorem polynomialCrossing_braid_right (F : I → I → MvPolynomial (Fi
     hd - rename ![c, b] (F i j) * rename ![c, a] (F i j) * he
 
 private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fin 2) k)
-    {A : SymmetrizableDatum I} (P : Parameters A k) {i j : I} (hij : i ≠ j)
-    (hF : F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j) (f : MvPolynomial σ k) :
+    (Q : I → I → MvPolynomial (Fin 2) k) {i j : I} (hij : i ≠ j)
+    (hF : F i j * rename (Equiv.swap 0 1) (F j i) = Q i j) (f : MvPolynomial σ k) :
     polynomialCrossing F i j hbc
       (polynomialCrossing F i i hab
         (polynomialCrossing F j i hbc f)) -
     polynomialCrossing F j i hab
       (polynomialCrossing F i i hbc
         (polynomialCrossing F i j hab f)) =
-    rename ![a, c, b] (P.braidPolynomial i j) * f := by
+    rename ![a, c, b] (firstDividedDifference (Q i j)) * f := by
   simp only [polynomialCrossing_apply_of_ne F hij, polynomialCrossing_apply_of_ne F hij.symm,
     polynomialCrossing_self, LinearMap.neg_apply, map_neg, Matrix.vecCons]
   -- Express both paths using the divided difference in the outside variables.
@@ -174,7 +175,7 @@ private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fi
   rw [hl, hh]
   apply (isRegular_X_sub_X (R := k) hac).left
   dsimp only
-  have hd := P.sub_mul_braidPolynomial i j
+  have hd := sub_mul_firstDividedDifference (Q i j)
   have he := congrArg (rename (![a, c, b] : Fin 3 → σ)) hd
   have hq0 := congrArg (rename (![a, b] : Fin 2 → σ)) hF
   have hq2 := congrArg (rename (![c, b] : Fin 2 → σ)) hF
@@ -200,12 +201,14 @@ private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fi
       f * he + f * hq0 - f * hq2
 
 /-- The three-strand braid defect in the polynomial representation, with all intermediate
-colour labels displayed. Factorization is needed only for distinct colours. The three
-arguments of the braid polynomial are the left, right, and middle strand variables.
+colour labels displayed. Factorization is needed only for distinct colours; diagonal values
+of `Q` are ignored. The defect vanishes unless the outside colours agree and differ from
+the middle colour. The three arguments of the divided difference are the left, right, and
+middle strand variables.
 The positions `a,b,c` are pairwise distinct; no finiteness assumption is needed. -/
 theorem polynomialCrossing_braid (F : I → I → MvPolynomial (Fin 2) k)
-    {A : SymmetrizableDatum I} (P : Parameters A k)
-    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
+    (Q : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = Q i j)
     (i j l : I) (f : MvPolynomial σ k) :
     polynomialCrossing F i j hbc
         (polynomialCrossing F i l hab
@@ -213,7 +216,7 @@ theorem polynomialCrossing_braid (F : I → I → MvPolynomial (Fin 2) k)
       polynomialCrossing F j l hab
         (polynomialCrossing F i l hbc
           (polynomialCrossing F i j hab f)) =
-      if i = l then rename ![a, c, b] (P.braidPolynomial i j) * f else 0 := by
+      if i = l ∧ i ≠ j then rename ![a, c, b] (firstDividedDifference (Q i j)) * f else 0 := by
   by_cases hij : i = j
   · subst j
     by_cases hil : i = l
@@ -221,20 +224,20 @@ theorem polynomialCrossing_braid (F : I → I → MvPolynomial (Fin 2) k)
       have hb := congrArg (fun T : Module.End k (MvPolynomial σ k) => T f)
         (demazure_braid (R := k) hab hbc hac)
       simp only [polynomialCrossing_self, LinearMap.neg_apply, map_neg, neg_neg,
-        Parameters.braidPolynomial_self, map_zero, zero_mul, ite_self]
+        ne_eq, not_true_eq_false, and_false, ite_false]
       simp only [mul_apply_eq_comp] at hb
       linear_combination hb
-    · rw [ite_eq_right hil]
+    · rw [ite_eq_right (fun h => hil h.1)]
       exact sub_eq_zero.mpr (polynomialCrossing_braid_left hab hbc hac F hil f)
   · by_cases hjl : j = l
     · subst l
-      rw [ite_eq_right hij]
+      rw [ite_eq_right (fun h => hij h.1)]
       exact sub_eq_zero.mpr (polynomialCrossing_braid_right hab hbc hac F hij f).symm
     · by_cases hil : i = l
       · subst l
-        rw [ite_eq_left rfl]
-        exact polynomialCrossing_braid_outer hab hbc hac F P hij (hF i j hij) f
-      · rw [ite_eq_right hil]
+        rw [ite_eq_left ⟨rfl, hij⟩]
+        exact polynomialCrossing_braid_outer hab hbc hac F Q hij (hF i j hij) f
+      · rw [ite_eq_right (fun h => hil h.1)]
         exact sub_eq_zero.mpr (polynomialCrossing_braid_distinct hab hbc hac F hij hjl hil f)
 
 end TauCeti.KLR
