@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -71,7 +72,7 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 public section
 
-open Matrix
+open Matrix Finset
 
 namespace TauCeti.Design
 
@@ -290,6 +291,65 @@ theorem IsTwoDesign.incMatrix_mul_transpose [Fintype L] [DecidableEq P] [Decidab
     simp [sub_add_cancel]
   · rw [h.card_pair p q hpq]
     simp [hpq]
+
+/-- The `(l, l')` entry of `Nᵀ * N` counts the points incident with both `l` and `l'`. -/
+theorem transpose_incMatrix_mul_apply [Fintype P] [DecidableRel inc] {R : Type*}
+    [NonAssocSemiring R] (l l' : L) :
+    ((incMatrix R inc)ᵀ * incMatrix R inc) l l' = #{p | inc p l ∧ inc p l'} := by
+  simpa only [transpose_incMatrix, Matrix.transpose_transpose, Fintype.card_subtype] using
+    incMatrix_mul_transpose_apply (R := R) (inc := fun l p ↦ inc p l) l l'
+
+/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the right by an
+all-ones matrix multiplies it by the block size `k`. -/
+theorem IsTwoDesign.transpose_incMatrix_mul_ones [Fintype P] [DecidableRel inc] {R α : Type*}
+    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
+    (incMatrix R inc)ᵀ * (Matrix.of fun _ _ ↦ 1 : Matrix P α R) =
+      (k : R) • Matrix.of fun _ _ ↦ 1 := by
+  ext l a
+  simpa only [Matrix.mul_apply, transpose_apply, Matrix.of_apply, mul_one, one_mul,
+    Matrix.smul_apply, smul_eq_mul] using
+    congr_fun₂ (h.ones_mul_incMatrix (R := R) (α := α)) a l
+
+/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the left by an
+all-ones matrix multiplies it by the replication number `r`. -/
+theorem IsTwoDesign.ones_mul_transpose_incMatrix [Fintype L] [DecidableRel inc] {R α : Type*}
+    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
+    (Matrix.of fun _ _ ↦ 1 : Matrix α L R) * (incMatrix R inc)ᵀ =
+      (replication v k ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  ext a p
+  simpa only [Matrix.mul_apply, transpose_apply, Matrix.of_apply, mul_one, one_mul,
+    Matrix.smul_apply, smul_eq_mul] using
+    congr_fun₂ (h.incMatrix_mul_ones (R := R) (α := α)) p a
+
+/-- For a `2`-`(v, k, ℓ)` design with replication number `r`, the matrix `M = Nᵀ * N` of block
+intersection sizes satisfies `M * M = (r - ℓ) M + ℓ k² J`. -/
+theorem IsTwoDesign.transpose_incMatrix_mul_mul_self [Fintype P] [Fintype L] [DecidableRel inc]
+    {R : Type*} [Ring R] (h : IsTwoDesign inc v k ℓ) :
+    (incMatrix R inc)ᵀ * incMatrix R inc * ((incMatrix R inc)ᵀ * incMatrix R inc) =
+      ((replication v k ℓ : R) - ℓ) • ((incMatrix R inc)ᵀ * incMatrix R inc) +
+        ((ℓ : R) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  -- Over `ℤ`, where scalars commute with matrices, expand `Nᵀ (N Nᵀ) N` by the Gram identity.
+  have hZ : (incMatrix ℤ inc)ᵀ * incMatrix ℤ inc * ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) =
+      ((replication v k ℓ : ℤ) - ℓ) • ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) +
+        ((ℓ : ℤ) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
+    calc _ = (incMatrix ℤ inc)ᵀ * (incMatrix ℤ inc * (incMatrix ℤ inc)ᵀ) * incMatrix ℤ inc := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+        rw [h.incMatrix_mul_transpose]
+        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+          Matrix.mul_one, h.ones_mul_incMatrix, h.transpose_incMatrix_mul_ones, smul_smul]
+        module
+  have := congrArg (Int.castRingHom R).mapMatrix hZ
+  simp only [map_mul, map_add, map_zsmul, RingHom.mapMatrix_apply, Matrix.map_mul, transpose_map,
+    incMatrix_map, ← Int.cast_smul_eq_zsmul R] at this
+  have hJ : (Matrix.of fun _ _ ↦ (1 : ℤ) : Matrix L L ℤ).map (Int.castRingHom R) =
+      Matrix.of fun _ _ ↦ 1 := by
+    ext
+    simp
+  rw [hJ] at this
+  push_cast at this
+  exact this
 
 /-- **The converse of the Gram identity.** Blocks of size `k` with `2 ≤ k < v`, `0 < ℓ`, and
 `N * Nᵀ = d • 1 + ℓ • J` over a semiring of characteristic zero form a `2`-`(v, k, ℓ)`

@@ -178,6 +178,26 @@ theorem baseChangeHopfIdeal_toIdeal (J : HopfIdeal k H) :
   rw [← RingHom.ker_coe_toRingHom (Ideal.Quotient.mkₐ k J.toIdeal),
     Ideal.Quotient.mkₐ_ker k J.toIdeal]
 
+/-- Extending an ideal along an affine-group coordinate map commutes with base change. -/
+theorem baseChangeHopfIdeal_map {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
+    {S : Type w} [CommRing S] [Algebra R S]
+    (f : H ⟶ K) (I : HopfIdeal R H) :
+    baseChangeHopfIdeal (K := S) (I.map f.hom) =
+      (baseChangeHopfIdeal (K := S) I).map (baseChangeMap (K := S) f).hom := by
+  have hmap : ((Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K) :
+      K →+* S ⊗[R] K).comp (f.hom : H →+* K) =
+      ((baseChangeMap (K := S) f).hom :
+        S ⊗[R] H →+* S ⊗[R] K).comp
+          (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H) := by
+    ext x
+    exact (baseChangeMap_apply_tmul f 1 x).symm
+  ext y
+  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
+    HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal, baseChangeHopfIdeal_toIdeal,
+    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K)),
+    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H)),
+    Ideal.map_map, Ideal.map_map, hmap]
+
 /-- A scalar multiple of a base-changed element of a Hopf ideal lies in its base change. -/
 theorem tmul_mem_baseChangeHopfIdeal {J : HopfIdeal k H} (s : K) {h : H} (hh : h ∈ J) :
     s ⊗ₜ[k] h ∈ baseChangeHopfIdeal (K := K) J := by

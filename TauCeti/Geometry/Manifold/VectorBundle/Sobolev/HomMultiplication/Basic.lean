@@ -25,6 +25,8 @@ analytic input is only that `x ↦ φ x (s x)` represents a Sobolev section of `
 
 * `TauCeti.SobolevSection.chartProduct_hom`: the chart product of the hom action is the
   application of the chart data.
+* `TauCeti.SobolevSection.chartProduct_hom_ae_eq_coord`: the chart product of represented sections
+  is the reading of the pointwise application of their representatives.
 * `TauCeti.SobolevSection.hasAeProducts_hom_of_represents`: products exist once the pointwise
   products of representatives represent Sobolev sections.
 * `TauCeti.SobolevSection.exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul`: in a chart, the
@@ -93,6 +95,21 @@ theorem chartProduct_hom (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p₁ k�
     α ξ i z).trans ?_
   rw [ContinuousLinearMap.id_apply]
 
+variable {A h} in
+/-- **Chart products of representatives.** If `φ` and `s` represent `α` and `ξ`, then in every
+chart the chart product of `α` and `ξ` is almost everywhere the reading of `x ↦ φ x (s x)`. -/
+theorem chartProduct_hom_ae_eq_coord {α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p₁ k₁}
+    {ξ : SobolevSection A μ p₂ k₂} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
+    (hφ : α.Represents φ) (hs : ξ.Represents s) (i : Fin A.n) :
+    (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
+      A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i) α ξ i
+      =ᵐ[μ.restrict ((A.ofBaseSet h).image i)] (A.ofBaseSet h).coord i fun x ↦ φ x (s x) := by
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset_image_hom A h i)
+      (hφ i), ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i) (hs i),
+    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i)
+      (ae_restrict_mem (A.image i).isOpen.measurableSet)] with z hφz hsz hz
+  rw [chartProduct_hom A h α ξ i z, hφz, hsz, A.coord_hom_apply h i φ s hz]
+
 /-- **Products from representatives.** Suppose that whenever `φ` represents a `W^{k₁,p₁}` section
 of the hom bundle and `s` a `W^{k₂,p₂}` section of `V₁`, the section `x ↦ φ x (s x)` represents a
 `W^{k₃,p₃}` section of `V₂`. Then the products of the chart data of hom sections and sections are
@@ -108,14 +125,7 @@ theorem hasAeProducts_hom_of_represents
   obtain ⟨φ, hφ⟩ := exists_section_ae_eq_coord (A.hom (𝕜 := ℝ) h) μ p₁ k₁ α
   obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A μ p₂ k₂ ξ
   obtain ⟨w, hw⟩ := H α ξ φ s hφ hs
-  refine ⟨w, fun i ↦ (hw i).trans ?_⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset_image_hom A h i)
-      (hφ i), ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i) (hs i),
-    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i)
-      (ae_restrict_mem (A.image i).isOpen.measurableSet)] with z hφz hsz hz
-  -- `ContinuousLinearMap.id` applies as the identity, so the product is `φ z (s z)`.
-  exact ((congrArg₂ (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) hφz hsz).trans
-    (A.coord_hom_apply h i φ s hz)).symm.trans (chartProduct_hom A h α ξ i z).symm
+  exact ⟨w, fun i ↦ (hw i).trans (chartProduct_hom_ae_eq_coord hφ hs i).symm⟩
 
 variable (μ) in
 open Module TopologicalSpace in
