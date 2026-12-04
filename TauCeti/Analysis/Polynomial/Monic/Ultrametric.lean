@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.RingTheory.Polynomial.GaussNorm
 import TauCeti.Analysis.Polynomial.Ultra
 
@@ -56,13 +57,6 @@ section NormedRing
 
 variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
-omit [IsUltrametricDist R] in
-private lemma exists_forall_norm_coeff_le (f : R[X]) : ∃ j, ∀ k, ‖f.coeff k‖ ≤ ‖f.coeff j‖ := by
-  let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-  obtain ⟨j, hj⟩ := f.exists_eq_gaussNorm v 1
-  refine ⟨j, fun k ↦ ?_⟩
-  simpa [v, IsAbsoluteValue.toAbsoluteValue_apply, hj] using f.le_gaussNorm v zero_le_one k
-
 /-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
@@ -90,8 +84,8 @@ coefficient of `p * q` has norm strictly less than `η`, then every coefficient 
 strictly less than `η`. -/
 theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ < η) (i : ℕ) : ‖p.coeff i‖ < η := by
-  obtain ⟨j, hj⟩ := exists_forall_norm_coeff_le (p * q)
-  exact (hq.norm_coeff_le_of_mul hj i).trans_lt (h j)
+  obtain ⟨j, hj⟩ := (p * q).exists_eq_supNorm
+  exact (hq.norm_coeff_le_of_mul (fun k ↦ hj ▸ (p * q).le_supNorm k) i).trans_lt (h j)
 
 end NormedRing
 
