@@ -188,7 +188,11 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
         π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) := by
     have := apply_inv_prod_ofFn_smul (fun g ↦ (Subgroup.mem_center_iff.mp lA.property g).symm)
       hπB hπA hπl h _ (fun t ↦ (x t : ℤ)) (fun t ↦ gr (y t)) hh (lB ^ ((k : ℤ) - 1) • s)
-    simpa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, hz] using this
+    rw [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2, hx.1, hx.2, hz] at this
+    -- The cut runs from `0` to `n`, so it has length `n`.
+    have hlen : ((Fin.last n : ℕ) : ℤ) - ((0 : Fin (n + 1)) : ℕ) = n := by
+      simp only [Fin.val_last, Fin.val_zero, Nat.cast_zero, sub_zero]
+    rwa [hlen] at this
   -- The operation `m_{k+1}` contributes `l_B^{1-k}`, which `π` turns into `l_A^{k-1}`.
   have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = (lA : GA) ^ ((k : ℤ) - 1) • v := by
     rw [hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg, hs]
@@ -260,8 +264,12 @@ theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
       lB ^ ((k : ℤ) - n) • op (List.ofFn g).prod • π (gr p.1) (grQ p.2) := by
     have := apply_prod_ofFn_smul hπA hπC hπl hlC h _ (fun t ↦ (x t : ℤ)) (fun t ↦ grQ (w t)) hh
       (gr p.1)
-    simpa [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1,
-      hx.2.2.2] using this
+    rw [List.prod_ofFn_prod_ofFn_blocks g x hstep hx.1 hx.2.1, hx.1, hx.2.1, hx.2.2.1,
+      hx.2.2.2] at this
+    -- The cut runs from `0` to `n`, so it has length `n`.
+    have hlen : ((Fin.last n : ℕ) : ℤ) - ((0 : Fin (n + 1)) : ℕ) = n := by
+      simp only [Fin.val_last, Fin.val_zero, Nat.cast_zero, sub_zero]
+    rwa [hlen] at this
   -- The operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`.
   rw [← hπB, hβ, hπB, hπA, hpath, smul_smul, ← zpow_add, sub_add_sub_cancel]
 
