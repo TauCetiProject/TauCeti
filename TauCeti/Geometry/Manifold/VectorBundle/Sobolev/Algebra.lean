@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -50,10 +50,11 @@ which coefficients act on sections: for `n < 2 s`, applying sections of the hom 
 No norm estimate beyond the membership statement is needed: continuity in each variable follows
 from the closed graph theorem. As `s ≥ 0`, the `H^s` spaces embed continuously and injectively in
 the square-integrable sections `W^{0,2}` of a finite bundle atlas whose charts serve all three
-bundles (`TauCeti.SobolevSection.toBesselPotentialSpaceEquiv`), and the chart data of a limit of
-products are the products of the chart data of the limits, almost everywhere
-(`TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`). A section representing the product is
-recovered from its distributional section
+bundles (`TauCeti.SobolevSection.toBesselPotentialSpaceEquiv`), and the product is the closed
+graph construction `TauCeti.SectionChartData.bilinOfAeEqOfInjective` for these embeddings, which
+uses that the chart data of a limit of products are the products of the chart data of the limits,
+almost everywhere (`TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`). A section
+representing the product is recovered from its distributional section
 (`TauCeti.SobolevSection.represents_of_toBundleDistribution_eq`), which needs the product of two
 square-integrable sections to be locally integrable (Hölder's inequality).
 
@@ -217,15 +218,6 @@ section Atlas
 variable (A : FiniteBundleAtlas E M F₁ V₁)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
 
-/-- The chart data of `w₀ ∈ W^{0,2}(V₂)` are the pointwise application of those of the hom section
-`α₀` to those of the section `ξ₀`. -/
-private def HomProduct (α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0)
-    (ξ₀ : SobolevSection A volume 2 0) (w₀ : SobolevSection (A.ofBaseSet h) volume 2 0) : Prop :=
-  ∀ i : Fin A.n, (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀
-    =ᵐ[volume.restrict ((A.ofBaseSet h).image i)] fun t ↦
-      (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀ t
-        (A.sectionChartData.chartValueL volume 2 0 i ξ₀ t)
-
 variable {A h}
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
@@ -244,16 +236,25 @@ private theorem chartValueL_apply_ae_eq_coord {α₀ : SobolevSection (A.hom (�
     ae_restrict_mem ((A.ofBaseSet h).image i).isOpen.measurableSet] with t h₁ h₂ ht
   rw [h₁, h₂, A.coord_hom_apply h i φ σ (image_ofBaseSet_subset A h i ht)]
 
+
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
   [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-/-- For representatives `φ` and `σ` of `α₀` and `ξ₀`, the chart data of `w₀` are the products of
-those of `α₀` and `ξ₀` exactly when `x ↦ φ x (σ x)` represents `w₀`. -/
-private theorem homProduct_iff {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0}
-    {ξ₀ : SobolevSection A volume 2 0} {w₀ : SobolevSection (A.ofBaseSet h) volume 2 0}
-    {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x} (hφ : α₀.Represents φ) (hσ : ξ₀.Represents σ) :
-    HomProduct A h α₀ ξ₀ w₀ ↔ w₀.Represents fun x ↦ φ x (σ x) :=
-  forall_congr' fun i ↦ ⟨fun hw ↦ hw.trans (chartValueL_apply_ae_eq_coord hφ hσ i),
-    fun hw ↦ hw.trans (chartValueL_apply_ae_eq_coord hφ hσ i).symm⟩
+/-- For representatives `φ` and `σ` of `α₀` and `ξ₀`, the chart data of `w₀` are the chart
+products of those of `α₀` and `ξ₀` exactly when `x ↦ φ x (σ x)` represents `w₀`. -/
+private theorem chartValueL_ae_eq_chartProduct_iff
+    {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0} {ξ₀ : SobolevSection A volume 2 0}
+    {w₀ : SobolevSection (A.ofBaseSet h) volume 2 0} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
+    (hφ : α₀.Represents φ) (hσ : ξ₀.Represents σ) :
+    (∀ i, (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀
+      =ᵐ[volume.restrict ((A.ofBaseSet h).sectionChartData.image i)]
+        (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
+          A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+          α₀ ξ₀ i) ↔ w₀.Represents fun x ↦ φ x (σ x) := by
+  refine forall_congr' fun i ↦ ?_
+  have hprod := EventuallyEq.trans (Eventually.of_forall (f := ae (volume.restrict
+    ((A.ofBaseSet h).image i))) fun t ↦ chartProduct_hom A h α₀ ξ₀ i t)
+      (chartValueL_apply_ae_eq_coord hφ hσ i)
+  exact ⟨fun hw ↦ hw.trans hprod, fun hw ↦ hw.trans hprod.symm⟩
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
   [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
@@ -282,55 +283,6 @@ private theorem locallyIntegrableSection_apply {α₀ : SobolevSection (A.hom (�
   exact hint.locallyIntegrableOn.congr (chartValueL_apply_ae_eq_coord hφ hσ i)
 
 
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
-  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-/-- The products of chart data are linear in the hom section. -/
-private theorem HomProduct.smul_add_smul_left
-    {α₀ α₀' : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0} {ξ₀ : SobolevSection A volume 2 0}
-    {w₀ w₀' : SobolevSection (A.ofBaseSet h) volume 2 0}
-    (a b : ℝ) (h₁ : HomProduct A h α₀ ξ₀ w₀) (h₂ : HomProduct A h α₀' ξ₀ w₀') :
-    HomProduct A h (a • α₀ + b • α₀') ξ₀ (a • w₀ + b • w₀') := fun i ↦ by
-  have hsub := image_ofBaseSet_subset_image_hom (𝕜 := ℝ) A h i
-  filter_upwards [h₁ i, h₂ i,
-    Lp.coeFn_add (a • (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀)
-      (b • (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀'),
-    Lp.coeFn_smul a ((A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀),
-    Lp.coeFn_smul b ((A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀'),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_add (a • (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀)
-        (b • (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀')),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_smul a ((A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀)),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_smul b ((A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀'))]
-    with t e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₈
-  simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, e₃, Pi.add_apply, e₄, e₅,
-    Pi.smul_apply, e₁, e₂, e₆, e₇, e₈, add_apply,
-    smul_apply]
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
-  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-/-- The products of chart data are linear in the section. -/
-private theorem HomProduct.smul_add_smul_right {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0}
-    {ξ₀ ξ₀' : SobolevSection A volume 2 0} {w₀ w₀' : SobolevSection (A.ofBaseSet h) volume 2 0}
-    (a b : ℝ) (h₁ : HomProduct A h α₀ ξ₀ w₀) (h₂ : HomProduct A h α₀ ξ₀' w₀') :
-    HomProduct A h α₀ (a • ξ₀ + b • ξ₀') (a • w₀ + b • w₀') := fun i ↦ by
-  have hsub := image_ofBaseSet_subset A h i
-  filter_upwards [h₁ i, h₂ i,
-    Lp.coeFn_add (a • (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀)
-      (b • (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀'),
-    Lp.coeFn_smul a ((A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀),
-    Lp.coeFn_smul b ((A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀'),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_add (a • A.sectionChartData.chartValueL volume 2 0 i ξ₀)
-        (b • A.sectionChartData.chartValueL volume 2 0 i ξ₀')),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_smul a (A.sectionChartData.chartValueL volume 2 0 i ξ₀)),
-    ae_restrict_of_ae_restrict_of_subset hsub
-      (Lp.coeFn_smul b (A.sectionChartData.chartValueL volume 2 0 i ξ₀'))]
-    with t e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₈
-  simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, e₃, Pi.add_apply, e₄, e₅,
-    Pi.smul_apply, e₁, e₂, e₆, e₇, e₈]
 
 variable (A h)
 
@@ -351,10 +303,13 @@ private theorem homApply_apply (x : M) (φ : V₁ x →L[ℝ] V₂ x) (v : V₁ 
 `α` to those of `ξ`. -/
 private theorem exists_homProduct (hs : finrank ℝ E < 2 * s) (α : P₁.sobolevSpace s)
     (ξ : P₂.sobolevSpace s) :
-    ∃ z : P₃.sobolevSpace s, HomProduct A h
-      (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α)
-      (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ)
-      (sobolevToL2 P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs) z) := by
+    ∃ z : P₃.sobolevSpace s, ∀ i, (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i
+      (sobolevToL2 P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs) z)
+      =ᵐ[volume.restrict ((A.ofBaseSet h).sectionChartData.image i)]
+        (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
+          A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+          (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α)
+          (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ) i := by
   have := A.compactSpace
   have hs0 := nonneg_of_finrank_lt_two_mul hs
   set α₀ := sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) hs0 α
@@ -372,114 +327,20 @@ private theorem exists_homProduct (hs : finrank ℝ E < 2 * s) (α : P₁.sobole
     exact P₂.memSobolev_toDistribution s ξ
   have hmem := memSobolev_ofSection_bilin_of_finrank_lt_two_mul P₃ (homApply (V₁ := V₁) (V₂ := V₂))
     hs hφl hσl hα hξ
-  refine ⟨P₃.ofMemSobolev s hmem, (homProduct_iff hφ hσ).2 <|
+  refine ⟨P₃.ofMemSobolev s hmem, (chartValueL_ae_eq_chartProduct_iff hφ hσ).2 <|
     represents_of_toBundleDistribution_eq (locallyIntegrableSection_apply hφ hσ) ?_⟩
   simp only [toBundleDistribution_sobolevToL2, toDistribution_ofMemSobolev, homApply_apply]
 
 variable (hs : finrank ℝ E < 2 * s)
 
-/-- The product chosen by `exists_homProduct`. -/
-private def homMulAux (α : P₁.sobolevSpace s) (ξ : P₂.sobolevSpace s) : P₃.sobolevSpace s :=
-  (exists_homProduct P₁ P₂ P₃ A h hs α ξ).choose
-
-/-- The chosen product is the only element of `H^s(V₂)` whose chart data are the products. -/
-private theorem eq_homMulAux_iff {α : P₁.sobolevSpace s} {ξ : P₂.sobolevSpace s}
-    {z : P₃.sobolevSpace s} :
-    z = homMulAux P₁ P₂ P₃ A h hs α ξ ↔ HomProduct A h
-      (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α)
-      (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ)
-      (sobolevToL2 P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs) z) := by
-  have hspec := (exists_homProduct P₁ P₂ P₃ A h hs α ξ).choose_spec
-  refine ⟨fun hz ↦ hz ▸ hspec, fun hz ↦ sobolevToL2_injective P₃ (A.ofBaseSet h) _ <|
-    SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ (hz i).trans (hspec i).symm⟩
-
-private theorem homProduct_homMulAux (α : P₁.sobolevSpace s) (ξ : P₂.sobolevSpace s) :
-    HomProduct A h (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α)
-      (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ)
-      (sobolevToL2 P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs)
-        (homMulAux P₁ P₂ P₃ A h hs α ξ)) :=
-  (eq_homMulAux_iff P₁ P₂ P₃ A h hs).1 rfl
-
-/-- The chosen product, as a bilinear map. -/
-private def homMulₗ : P₁.sobolevSpace s →ₗ[ℝ] P₂.sobolevSpace s →ₗ[ℝ] P₃.sobolevSpace s :=
-  LinearMap.mk₂ ℝ (homMulAux P₁ P₂ P₃ A h hs)
-    (fun α α' ξ ↦ ((eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 <| by
-      simpa only [map_add, one_smul] using HomProduct.smul_add_smul_left 1 1
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α' ξ)).symm)
-    (fun a α ξ ↦ ((eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 <| by
-      simpa only [map_smul, zero_smul, add_zero] using HomProduct.smul_add_smul_left a 0
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)).symm)
-    (fun α ξ ξ' ↦ ((eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 <| by
-      simpa only [map_add, one_smul] using HomProduct.smul_add_smul_right 1 1
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ')).symm)
-    (fun a α ξ ↦ ((eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 <| by
-      simpa only [map_smul, zero_smul, add_zero] using HomProduct.smul_add_smul_right a 0
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)
-        (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ)).symm)
-
-/-- For fixed `α`, the product is continuous in `ξ`, by the closed graph theorem. -/
-private def homMulRightL (α : P₁.sobolevSpace s) : P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s :=
-  ContinuousLinearMap.ofSeqClosedGraph (g := homMulₗ P₁ P₂ P₃ A h hs α) fun u ξ z hu hz ↦
-    (eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 fun i ↦
-      SectionChartData.chartValueL_ae_eq_of_tendsto (image_ofBaseSet_subset A h i)
-        (fun t ↦ (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i
-          (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α) t)
-        (((sobolevToL2 P₂ A _).continuous.tendsto ξ).comp hu)
-        (((sobolevToL2 P₃ (A.ofBaseSet h) _).continuous.tendsto z).comp hz)
-        fun n ↦ homProduct_homMulAux P₁ P₂ P₃ A h hs α (u n) i
-
-private theorem homMulRightL_apply (α : P₁.sobolevSpace s) (ξ : P₂.sobolevSpace s) :
-    homMulRightL P₁ P₂ P₃ A h hs α ξ = homMulAux P₁ P₂ P₃ A h hs α ξ := by
-  simp only [homMulRightL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, homMulₗ, LinearMap.mk₂_apply]
-
-/-- `α ↦ homMulRightL α` as a linear map into the continuous linear maps. -/
-private def homMulRightₗ : P₁.sobolevSpace s →ₗ[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s where
-  toFun := homMulRightL P₁ P₂ P₃ A h hs
-  map_add' α α' := ContinuousLinearMap.ext fun ξ ↦ by
-    simpa only [add_apply, homMulRightL_apply, homMulₗ, LinearMap.mk₂_apply] using
-      LinearMap.map_add₂ (homMulₗ P₁ P₂ P₃ A h hs) α α' ξ
-  map_smul' a α := ContinuousLinearMap.ext fun ξ ↦ by
-    simpa only [smul_apply, homMulRightL_apply, homMulₗ, LinearMap.mk₂_apply,
-      RingHom.id_apply] using LinearMap.map_smul₂ (homMulₗ P₁ P₂ P₃ A h hs) a α ξ
-
-/-- The graph of `α ↦ homMulRightL α` is sequentially closed. -/
-private theorem homMulRightₗ_seqClosedGraph (u : ℕ → P₁.sobolevSpace s) (α : P₁.sobolevSpace s)
-    (T : P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s) (hu : Tendsto u atTop (𝓝 α))
-    (hT : Tendsto (homMulRightₗ P₁ P₂ P₃ A h hs ∘ u) atTop (𝓝 T)) :
-    T = homMulRightₗ P₁ P₂ P₃ A h hs α := ContinuousLinearMap.ext fun ξ ↦ by
-  refine Eq.trans ?_ (homMulRightL_apply P₁ P₂ P₃ A h hs α ξ).symm
-  refine (eq_homMulAux_iff P₁ P₂ P₃ A h hs).2 fun i ↦
-    SectionChartData.chartValueL_ae_eq_of_tendsto
-      (image_ofBaseSet_subset_image_hom (𝕜 := ℝ) A h i)
-      (fun t ↦ ContinuousLinearMap.apply ℝ F₂ (A.sectionChartData.chartValueL volume 2 0 i
-        (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ) t))
-      (((sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) _).continuous.tendsto α).comp hu)
-      (((sobolevToL2 P₃ (A.ofBaseSet h) _).continuous.tendsto (T ξ)).comp
-        (((ContinuousLinearMap.apply ℝ _ ξ).continuous.tendsto T).comp hT)) fun n ↦ ?_
-  have hn := homProduct_homMulAux P₁ P₂ P₃ A h hs (u n) ξ i
-  rw [← homMulRightL_apply P₁ P₂ P₃ A h hs] at hn
-  exact hn
-
-/-- The product as a continuous bilinear map: continuity in `α` is the closed graph theorem
-again. -/
+/-- The product as a continuous bilinear map: the closed graph construction
+`TauCeti.SectionChartData.bilinOfAeEqOfInjective` for the embeddings of the `H^s` spaces in the
+square-integrable sections. -/
 private def homMulL : P₁.sobolevSpace s →L[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s := by
-  -- Naming the normed structures of the Sobolev spaces keeps the instances of the space of
-  -- continuous linear maps those of the statement; otherwise unifying the two module structures
-  -- on it unfolds the real structure of the Sobolev spaces and does not terminate in time.
-  letI : NormedAddCommGroup (P₂.sobolevSpace s) := inferInstance
-  letI : NormedSpace ℝ (P₂.sobolevSpace s) := inferInstance
-  letI : NormedAddCommGroup (P₃.sobolevSpace s) := inferInstance
-  letI : NormedSpace ℝ (P₃.sobolevSpace s) := inferInstance
-  exact ContinuousLinearMap.ofSeqClosedGraph (g := homMulRightₗ P₁ P₂ P₃ A h hs)
-    (homMulRightₗ_seqClosedGraph P₁ P₂ P₃ A h hs)
-
-private theorem homMulL_apply (α : P₁.sobolevSpace s) (ξ : P₂.sobolevSpace s) :
-    homMulL P₁ P₂ P₃ A h hs α ξ = homMulAux P₁ P₂ P₃ A h hs α ξ := by
-  rw [homMulL, ContinuousLinearMap.coeFn_ofSeqClosedGraph]
-  exact homMulRightL_apply P₁ P₂ P₃ A h hs α ξ
+  have hm := exists_homProduct P₁ P₂ P₃ A h hs
+  exact SectionChartData.bilinOfAeEqOfInjective (image_ofBaseSet_subset_image_hom A h)
+    (image_ofBaseSet_subset A h)
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs)) hm
 
 /-- The distributional section of the product is that of the pointwise product of any locally
 integrable representatives. -/
@@ -496,9 +357,12 @@ private theorem toDistribution_homMulL [SigmaCompactSpace M] {α : P₁.sobolevS
     represents_of_toBundleDistribution_eq hφ (by rw [toBundleDistribution_sobolevToL2, hα])
   have hσ' : (sobolevToL2 P₂ A hs0 ξ).Represents σ :=
     represents_of_toBundleDistribution_eq hσ (by rw [toBundleDistribution_sobolevToL2, hξ])
-  rw [← toBundleDistribution_sobolevToL2 P₃ (A.ofBaseSet h) hs0, homMulL_apply,
-    toBundleDistribution_eq_ofSection
-      ((homProduct_iff hφ' hσ').1 (homProduct_homMulAux P₁ P₂ P₃ A h hs α ξ))]
+  have hm := exists_homProduct P₁ P₂ P₃ A h hs
+  have hprod := SectionChartData.chartValueL_bilinOfAeEqOfInjective_ae
+    (image_ofBaseSet_subset_image_hom A h) (image_ofBaseSet_subset A h)
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) hs0) hm α ξ
+  rw [← toBundleDistribution_sobolevToL2 P₃ (A.ofBaseSet h) hs0, homMulL,
+    toBundleDistribution_eq_ofSection ((chartValueL_ae_eq_chartProduct_iff hφ' hσ').1 hprod)]
 
 end Atlas
 
