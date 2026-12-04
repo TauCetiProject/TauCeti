@@ -75,6 +75,20 @@ noncomputable abbrev constantSection (T : ContAction FintypeCat.{u} Gal(Ω/K)) :
     M →* (constantGaloisSheaf K Ω M).obj.obj (op T) :=
   LocallyConstant.constMonoidHom (X := ((galoisSiteFunctor K Ω).obj T).left)
 
+/-- The constant section with value `m` is the constant function `m`. Not a `simp` lemma, like
+`map_constantSection`. -/
+theorem constantSection_apply (T : ContAction FintypeCat.{u} Gal(Ω/K)) (m : M) :
+    constantSection K Ω M T m = LocallyConstant.const ((galoisSiteFunctor K Ω).obj T).left m :=
+  (rfl)
+
+/-- Restriction in `constantGaloisSheaf K Ω M` along `f` is composition with the underlying
+continuous map of the morphism of finite étale `K`-schemes attached to `f`. -/
+theorem constantGaloisSheaf_obj_map_apply {T T' : ContAction FintypeCat.{u} Gal(Ω/K)}
+    (f : T' ⟶ T) (z : (constantGaloisSheaf K Ω M).obj.obj (op T)) :
+    (constantGaloisSheaf K Ω M).obj.map f.op z =
+      LocallyConstant.comap ((galoisSiteFunctor K Ω).map f).left.base.hom z :=
+  (rfl)
+
 /-- Constant sections restrict to constant sections. Not a `simp` lemma: `simp` first unfolds the
 restriction of `constantGaloisSheaf`. -/
 theorem map_constantSection {T T' : ContAction FintypeCat.{u} Gal(Ω/K)} (f : T' ⟶ T) (m : M) :
@@ -117,6 +131,8 @@ Galois site covers. -/
 theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω M) := by
   intro p
   obtain ⟨T, t, z, rfl⟩ := (ContAction.point Gal(Ω/K)).exists_grpGerm_eq _ p
+  -- `z` is a locally constant function on the scheme of `T`
+  -- (`Scheme.etaleLocallyConstantGrpSheaf_obj_obj`).
   have hR := Presheaf.imageSieve_mem (Scheme.smallEtaleTopology (Spec (.of K)))
     ((Scheme.constToEtaleLocallyConstantPresheaf (Spec (.of K))).app M)
     (U := op ((galoisSiteFunctor K Ω).obj T)) z
@@ -124,9 +140,11 @@ theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω
     ((galoisSiteFunctor K Ω).cover_lift (ContAction.jointlySurjectiveTopology Gal(Ω/K))
       (Scheme.smallEtaleTopology _) hR) t
   refine ⟨m, ?_⟩
-  rw [constantStalkHom_apply_eq K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map]
-  simp only [Scheme.constToEtaleLocallyConstantPresheaf_app_app] at hm
-  exact congrArg _ hm
+  simp only [Scheme.constToEtaleLocallyConstantPresheaf_app_app,
+    Scheme.etaleLocallyConstantPresheaf_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+    Quiver.Hom.unop_op] at hm
+  rw [constantStalkHom_apply_eq K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map,
+    constantSection_apply, constantGaloisSheaf_obj_map_apply, hm]
 
 /-- The germ of a constant function determines the constant: the finite étale scheme over which
 two constant germs agree is nonempty. -/
@@ -135,10 +153,10 @@ theorem constantStalkHom_injective : Function.Injective (constantStalkHom K Ω M
   rw [constantStalkHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
     GrothendieckTopology.Point.grpGerm_eq_iff'] at h
   obtain ⟨W, f, w, -, hf⟩ := h
-  rw [map_constantSection, map_constantSection] at hf
+  rw [map_constantSection, map_constantSection, constantSection_apply, constantSection_apply] at hf
   obtain ⟨y⟩ := nonempty_galoisSiteFunctor_obj_left K Ω w
-  -- The constant sections with values `m` and `m'` take these values at `y`.
-  exact LocallyConstant.congr_fun hf y
+  -- The constant functions with values `m` and `m'` take these values at `y`.
+  simpa using LocallyConstant.congr_fun hf y
 
 /-- **The stalk of the constant sheaf of groups at the Galois point.** The stalk at the point of
 finite continuous `Gal(Ω/K)`-sets of the restriction of the constant étale sheaf of groups with
