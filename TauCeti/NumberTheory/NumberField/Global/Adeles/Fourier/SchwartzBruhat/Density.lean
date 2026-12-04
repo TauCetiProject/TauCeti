@@ -106,9 +106,7 @@ open scoped Classical in
 private def adelePiTensorLinearMap (g : (ι → 𝔸f) → ℂ) :
     𝓢(ι → mixedSpace K, ℂ) →ₗ[ℂ] (ι → 𝔸[K]) → ℂ where
   toFun φ := adelePiTensor K φ g
-  map_add' φ ψ := by
-    ext x
-    simp [add_mul]
+  map_add' φ ψ := adelePiTensor_add φ ψ g
   map_smul' c φ := adelePiTensor_smul c φ g
 
 open scoped Classical in

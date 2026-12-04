@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Density of real compactly supported Schwartz functions
@@ -39,10 +40,12 @@ theorem dense_span_ofReal_hasCompactSupport :
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.eq_top_iff']
   intro f
   -- Every real Schwartz function is a limit of compactly supported ones.
-  have hreal (g : 𝓢(X, ℝ)) : g.postcompCLM Complex.ofRealCLM ∈ S.topologicalClosure :=
-    dense_hasCompactSupport.induction
-      (fun g hg ↦ S.le_topologicalClosure (Submodule.subset_span ⟨g, hg, rfl⟩))
-      (S.isClosed_topologicalClosure.preimage (postcompCLM Complex.ofRealCLM).continuous) g
+  have hreal (g : 𝓢(X, ℝ)) : g.postcompCLM Complex.ofRealCLM ∈
+      S.topologicalClosure.restrictScalars ℝ :=
+    (postcompCLM Complex.ofRealCLM).continuous.apply_mem_of_dense_span
+      (p := S.topologicalClosure.restrictScalars ℝ)
+      (dense_hasCompactSupport.mono Submodule.subset_span) S.isClosed_topologicalClosure
+      (fun g hg ↦ S.le_topologicalClosure (Submodule.subset_span ⟨g, hg, rfl⟩)) g
   rw [← postcompCLM_re_add_I_smul_im f]
   exact add_mem (hreal _) (Submodule.smul_mem _ _ (hreal _))
 

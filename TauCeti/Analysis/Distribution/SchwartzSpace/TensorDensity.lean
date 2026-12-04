@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Density of tensor products of Schwartz functions
@@ -80,18 +81,14 @@ theorem dense_span_prodSMul :
       ((⊤ : Opens D) : Set D) ×ˢ ((⊤ : Opens E) : Set E) := by
     simp
   set R := realTestFunction (⊤ : Opens (D × E))
-  have hspan : Submodule.span ℝ (range fun p : 𝓓((⊤ : Opens E), ℝ) × 𝓓((⊤ : Opens D), ℝ) ↦
-      TestFunction.prodSMulCLM p.1 hV.symm.subset p.2) ≤
-      (S.topologicalClosure.restrictScalars ℝ).comap R.toLinearMap := by
-    refine Submodule.span_le.2 ?_
+  have key (φ : 𝓓((⊤ : Opens (D × E)), ℝ)) : R φ ∈ S.topologicalClosure.restrictScalars ℝ := by
+    refine R.continuous.apply_mem_of_dense_span (p := S.topologicalClosure.restrictScalars ℝ)
+      (TestFunction.dense_span_prodSMulCLM hV) S.isClosed_topologicalClosure ?_ φ
     rintro _ ⟨⟨ψ, χ⟩, rfl⟩
     refine S.le_topologicalClosure (Submodule.subset_span
       ⟨(realTestFunction ⊤ χ, realTestFunction ⊤ ψ), ?_⟩)
     ext z
     simp [R, mul_comm]
-  have key (φ : 𝓓((⊤ : Opens (D × E)), ℝ)) : R φ ∈ S.topologicalClosure :=
-    (TestFunction.dense_span_prodSMulCLM hV).induction (P := fun φ ↦ R φ ∈ _)
-      (fun φ hφ ↦ hspan hφ) (S.isClosed_topologicalClosure.preimage R.continuous) φ
   have hgR : postcompCLM Complex.ofRealCLM g = R (g.toTestFunction hg (by simp)) := by
     ext x
     simp [R]
@@ -111,23 +108,15 @@ theorem dense_span_image2_prodSMul {A : Set 𝓢(D, ℂ)} {B : Set 𝓢(E, ℂ)}
   -- continuous linear map of the varying factor, so it sends the dense span into the closed
   -- subspace `S.topologicalClosure` as soon as it sends the generators there.
   have h₁ {ψ : 𝓢(D, ℂ)} (hψ : ψ ∈ A) (u : 𝓢(E, ℂ)) : prodSMul ψ u ∈ S.topologicalClosure := by
-    have hspan : Submodule.span ℂ B ≤ S.topologicalClosure.comap (prodSMulCLM ψ).toLinearMap :=
-      Submodule.span_le.2 fun u hu ↦ by
-        rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, prodSMulCLM_apply]
-        exact S.le_topologicalClosure (Submodule.subset_span (mem_image2_of_mem hψ hu))
     rw [← prodSMulCLM_apply]
-    exact hB.induction (P := fun u ↦ prodSMulCLM ψ u ∈ S.topologicalClosure)
-      (fun u hu ↦ hspan hu) (hS.preimage (prodSMulCLM ψ).continuous) u
+    refine (prodSMulCLM ψ).continuous.apply_mem_of_dense_span hB hS (fun u hu ↦ ?_) u
+    rw [prodSMulCLM_apply]
+    exact S.le_topologicalClosure (Submodule.subset_span (mem_image2_of_mem hψ hu))
   have h₂ (ψ : 𝓢(D, ℂ)) (u : 𝓢(E, ℂ)) : prodSMul ψ u ∈ S.topologicalClosure := by
-    have hspan : Submodule.span ℂ A ≤
-        S.topologicalClosure.comap (prodSMulRightCLM (D := D) u).toLinearMap :=
-      Submodule.span_le.2 fun ψ hψ ↦ by
-        rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-          prodSMulRightCLM_apply]
-        exact h₁ hψ u
     rw [← prodSMulRightCLM_apply]
-    exact hA.induction (P := fun ψ ↦ prodSMulRightCLM u ψ ∈ S.topologicalClosure)
-      (fun ψ hψ ↦ hspan hψ) (hS.preimage (prodSMulRightCLM u).continuous) ψ
+    refine (prodSMulRightCLM u).continuous.apply_mem_of_dense_span hA hS (fun ψ hψ ↦ ?_) ψ
+    rw [prodSMulRightCLM_apply]
+    exact h₁ hψ u
   rw [Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff,
     ← Submodule.dense_iff_topologicalClosure_eq_top.1 (dense_span_prodSMul (D := D) (E := E))]
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hS
