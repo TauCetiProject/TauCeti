@@ -29,8 +29,9 @@ of autonomous fields give the fundamental theorem on time-dependent flows over `
   for a `C^n` field, on a complete model space (`isOpen_timeDependentFlowDomainOn`,
   `contMDiffOn_timeDependentFlowOn`);
 * the curves `u ↦ timeDependentFlowOn X u s x` solve the equation
-  (`hasMFDerivAt_timeDependentFlowOn`), and every solution on an open interval of `J` is such a
-  curve (`timeDependentFlowOn_eq_of_hasMFDerivAt`);
+  (`hasMFDerivAt_timeDependentFlowOn`), and every solution on an open interval of `J` stays in the
+  domain and is such a curve (`mem_timeDependentFlowDomainOn_of_hasMFDerivAt`,
+  `timeDependentFlowOn_eq_of_hasMFDerivAt`);
 * the two-time composition law and the inverse law hold wherever their terms are defined
   (`timeDependentFlowOn_trans_of_mem`, `timeDependentFlowOn_symm_of_mem`).
 
@@ -188,6 +189,65 @@ private theorem exists_flowOf_timeDependentSuspensionFieldOn_eq {X : J → (x : 
   rw [hus] at hpt
   exact ⟨u, hu, hmem, hpt⟩
 
+/-- A solution `γ : J → M` of the time-dependent equation on an open interval `(a, b) ⊆ J`, lifted
+through its clock and started at time `s`, is an integral curve of the suspension on the elapsed
+times `(a - s, b - s)`; at elapsed time `u - s` it is at `(u, γ u)`. -/
+private theorem exists_isMIntegralCurveOn_timeDependentSuspensionFieldOn
+    {X : J → (x : M) → TangentSpace I x} {γ : J → M} {a b : ℝ} {s : J} (hab : Ioo a b ⊆ J)
+    (hγ : ∀ u : J, (u : ℝ) ∈ Ioo a b →
+      HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u)))) :
+    ∃ Γ : ℝ → J × M, IsMIntegralCurveOn Γ (timeDependentSuspensionFieldOn X) (Ioo (a - s) (b - s)) ∧
+      ∀ u : J, Γ ((u : ℝ) - s) = (u, γ u) := by
+  -- The inverse `e : ℝ → J` of the inclusion of `J` reads the real times of `J` in `J`, with the
+  -- identity as derivative.
+  set Φ := PartialDiffeomorph.subtypeVal 𝓘(ℝ, ℝ) 1 J ⟨s⟩
+  set e : ℝ → J := ⇑Φ.toPartialEquiv.symm
+  have he_apply (y : ℝ) (hy : y ∈ J) : e y = ⟨y, hy⟩ :=
+    PartialDiffeomorph.subtypeVal_symm_apply J ⟨s⟩ hy
+  have he (y : ℝ) (hy : y ∈ J) :
+      HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) e y (ContinuousLinearMap.id ℝ ℝ) := by
+    have hd : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) e y :=
+      Φ.symm.mdifferentiableAt one_ne_zero (by simpa [Φ] using hy)
+    have hev : Subtype.val ∘ e =ᶠ[nhds y] id :=
+      Filter.eventuallyEq_of_mem (J.isOpen.mem_nhds hy) fun z hz ↦ by simp [he_apply z hz]
+    refine hd.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+    rw [← Manifold.mfderiv_subtype_val_comp_apply, hev.mfderiv_eq, mfderiv_id]
+    -- The base points `(Subtype.val ∘ e) y` and `id y` differ syntactically, so `mfderiv_eq`
+    -- inserts a cast between their tangent spaces, which is the identity of `ℝ`.
+    rfl
+  -- The solution, lifted through its clock, is an integral curve of the suspension.
+  refine ⟨fun r ↦ (e (s + r), γ (e (s + r))), fun r hr ↦ ?_, fun u ↦ ?_⟩
+  · have hy : (s : ℝ) + r ∈ Ioo a b := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+    have hclock : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r ↦ e (s + r)) r
+        (ContinuousLinearMap.id ℝ ℝ) :=
+      (he _ (hab hy)).comp r (hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id r).const_add (s : ℝ)))
+    have hu : ((e (s + r) : J) : ℝ) ∈ Ioo a b := by
+      rw [he_apply _ (hab hy)]
+      exact hy
+    -- Both derivatives send `r'` to `(r', r' • X u (γ u))`; the clock component on the right is
+    -- `r' • 1 = r' * 1`.
+    have hd : HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun r ↦ (e (s + r), γ (e (s + r)))) r
+        ((1 : ℝ →L[ℝ] ℝ).smulRight
+          (timeDependentSuspensionFieldOn X (e (s + r), γ (e (s + r))))) :=
+      (hclock.prodMk ((hγ _ hu).comp r hclock)).congr_mfderiv
+        (ContinuousLinearMap.ext fun r' ↦ Prod.ext (mul_one (M := ℝ) r').symm rfl)
+    exact hd.hasMFDerivWithinAt
+  · simp only [add_sub_cancel, he_apply _ u.property]
+
+/-- **Solutions stay in the domain.** Let `γ : J → M` solve the time-dependent equation at every
+time of an open interval `(a, b) ⊆ J` containing `s` and `t`. Then the open-slab flow from `s` to
+`t` is defined at `γ s`. -/
+theorem mem_timeDependentFlowDomainOn_of_hasMFDerivAt {X : J → (x : M) → TangentSpace I x}
+    {γ : J → M} {a b : ℝ} {t s : J} (hab : Ioo a b ⊆ J)
+    (hγ : ∀ u : J, (u : ℝ) ∈ Ioo a b →
+      HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))))
+    (hs : (s : ℝ) ∈ Ioo a b) (ht : (t : ℝ) ∈ Ioo a b) :
+    (t, s, γ s) ∈ timeDependentFlowDomainOn X := by
+  obtain ⟨Γ, hΓ, hΓu⟩ := exists_isMIntegralCurveOn_timeDependentSuspensionFieldOn (s := s) hab hγ
+  rw [mem_timeDependentFlowDomainOn_iff, mem_flowDomain]
+  exact hΓ.subset_maximalIntegralCurveInterval ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    (by simpa only [sub_self] using hΓu s) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+
 /-! ### Openness, regularity and the flow laws -/
 
 section Flow
@@ -260,55 +320,19 @@ theorem hasMFDerivAt_timeDependentFlowOn (h : (t, s, x) ∈ timeDependentFlowDom
   exact (hsnd.comp t hval).congr_mfderiv (ContinuousLinearMap.comp_id _)
 
 /-- **Uniqueness of solutions.** Let `γ : J → M` solve the time-dependent equation at every time of
-an open interval `(a, b) ⊆ J` containing `s` and `t`. Then the open-slab flow from `s` to `t` is
-defined at `γ s` and carries it to `γ t`. -/
+an open interval `(a, b) ⊆ J` containing `s` and `t`. Then the open-slab flow from `s` to `t`
+carries `γ s` to `γ t`. -/
 theorem timeDependentFlowOn_eq_of_hasMFDerivAt {γ : J → M} {a b : ℝ} (hab : Ioo a b ⊆ J)
     (hγ : ∀ u : J, (u : ℝ) ∈ Ioo a b →
       HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))))
     (hs : (s : ℝ) ∈ Ioo a b) (ht : (t : ℝ) ∈ Ioo a b) :
-    (t, s, γ s) ∈ timeDependentFlowDomainOn X ∧ timeDependentFlowOn X t s (γ s) = γ t := by
-  -- The inverse `e : ℝ → J` of the inclusion of `J` reads the real times of `J` in `J`, with the
-  -- identity as derivative.
-  set Φ := PartialDiffeomorph.subtypeVal 𝓘(ℝ, ℝ) 1 J ⟨s⟩
-  set e : ℝ → J := ⇑Φ.toPartialEquiv.symm
-  have he_apply (y : ℝ) (hy : y ∈ J) : e y = ⟨y, hy⟩ :=
-    PartialDiffeomorph.subtypeVal_symm_apply J ⟨s⟩ hy
-  have he (y : ℝ) (hy : y ∈ J) :
-      HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) e y (ContinuousLinearMap.id ℝ ℝ) := by
-    have hd : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) e y :=
-      Φ.symm.mdifferentiableAt one_ne_zero (by simpa [Φ] using hy)
-    have hev : Subtype.val ∘ e =ᶠ[nhds y] id :=
-      Filter.eventuallyEq_of_mem (J.isOpen.mem_nhds hy) fun z hz ↦ by simp [he_apply z hz]
-    refine hd.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-    rw [← Manifold.mfderiv_subtype_val_comp_apply, hev.mfderiv_eq, mfderiv_id]
-    rfl
-  -- The solution, lifted through its clock, is an integral curve of the suspension.
-  set Γ : ℝ → J × M := fun r ↦ (e (s + r), γ (e (s + r)))
-  have hΓ : IsMIntegralCurveOn Γ (timeDependentSuspensionFieldOn X) (Ioo (a - s) (b - s)) := by
-    intro r hr
-    have hy : (s : ℝ) + r ∈ Ioo a b := ⟨by linarith [hr.1], by linarith [hr.2]⟩
-    have hclock : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r ↦ e (s + r)) r
-        (ContinuousLinearMap.id ℝ ℝ) :=
-      (he _ (hab hy)).comp r (hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id r).const_add (s : ℝ)))
-    have hu : ((e (s + r) : J) : ℝ) ∈ Ioo a b := by
-      rw [he_apply _ (hab hy)]
-      exact hy
-    -- Both derivatives send `r'` to `(r', r' • X u (γ u))`; the clock component on the right is
-    -- `r' • 1 = r' * 1`.
-    have hd : HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) Γ r
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionFieldOn X (Γ r))) :=
-      (hclock.prodMk ((hγ _ hu).comp r hclock)).congr_mfderiv
-        (ContinuousLinearMap.ext fun r' ↦ Prod.ext (mul_one (M := ℝ) r').symm rfl)
-    exact hd.hasMFDerivWithinAt
-  have hΓ0 : Γ 0 = (s, γ s) := by simp [Γ, he_apply _ s.property]
-  have h0 : (0 : ℝ) ∈ Ioo (a - s) (b - s) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hts : (t : ℝ) - s ∈ Ioo (a - s) (b - s) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  refine ⟨?_, ?_⟩
-  · rw [mem_timeDependentFlowDomainOn_iff, mem_flowDomain]
-    exact hΓ.subset_maximalIntegralCurveInterval h0 hΓ0 hts
-  · rw [timeDependentFlowOn_eq_snd_flowOf, flowOf_apply,
-      hΓ.eqOn_maximalIntegralCurve (contMDiff_timeDependentSuspensionFieldOn hX) h0 hΓ0 hts]
-    simp [Γ, he_apply _ t.property]
+    timeDependentFlowOn X t s (γ s) = γ t := by
+  obtain ⟨Γ, hΓ, hΓu⟩ := exists_isMIntegralCurveOn_timeDependentSuspensionFieldOn (s := s) hab hγ
+  have hΓ0 : Γ 0 = (s, γ s) := by simpa only [sub_self] using hΓu s
+  rw [timeDependentFlowOn_eq_snd_flowOf, flowOf_apply,
+    hΓ.eqOn_maximalIntegralCurve (contMDiff_timeDependentSuspensionFieldOn hX)
+      ⟨by linarith [hs.1], by linarith [hs.2]⟩ hΓ0 ⟨by linarith [ht.1], by linarith [ht.2]⟩,
+    hΓu t]
 
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/
@@ -357,10 +381,9 @@ theorem mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo_Ico {K : Set M} (hK
       ({u | (u, s, x) ∈ timeDependentFlowDomainOn X} ∩ Subtype.val ⁻¹' Ico (s : ℝ) b) K) :
     (b, s, x) ∈ timeDependentFlowDomainOn X := by
   -- Apply the autonomous escape criterion to the suspension, confined to `[s, b] × K`.
-  have hC : IsCompact (((Subtype.val : J → ℝ) ⁻¹' Icc (s : ℝ) b) ×ˢ K) := by
-    refine IsCompact.prod ?_ hK
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset (by rwa [Subtype.range_coe])]
-    exact isCompact_Icc
+  have hC : IsCompact (((Subtype.val : J → ℝ) ⁻¹' Icc (s : ℝ) b) ×ˢ K) :=
+    (Topology.IsInducing.subtypeVal.isCompact_preimage' isCompact_Icc
+      (by rwa [Subtype.range_coe])).prod hK
   rw [mem_timeDependentFlowDomainOn_iff, mem_flowDomain]
   refine mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico
     (contMDiff_timeDependentSuspensionFieldOn hX) hC
@@ -380,10 +403,9 @@ theorem mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo_Ioc {K : Set M} (hK
       ({u | (u, s, x) ∈ timeDependentFlowDomainOn X} ∩ Subtype.val ⁻¹' Ioc (a : ℝ) s) K) :
     (a, s, x) ∈ timeDependentFlowDomainOn X := by
   -- Apply the autonomous escape criterion to the suspension, confined to `[a, s] × K`.
-  have hC : IsCompact (((Subtype.val : J → ℝ) ⁻¹' Icc (a : ℝ) s) ×ˢ K) := by
-    refine IsCompact.prod ?_ hK
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset (by rwa [Subtype.range_coe])]
-    exact isCompact_Icc
+  have hC : IsCompact (((Subtype.val : J → ℝ) ⁻¹' Icc (a : ℝ) s) ×ˢ K) :=
+    (Topology.IsInducing.subtypeVal.isCompact_preimage' isCompact_Icc
+      (by rwa [Subtype.range_coe])).prod hK
   rw [mem_timeDependentFlowDomainOn_iff, mem_flowDomain]
   refine mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc
     (contMDiff_timeDependentSuspensionFieldOn hX) hC
