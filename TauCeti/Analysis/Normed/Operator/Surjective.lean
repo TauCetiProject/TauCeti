@@ -344,10 +344,8 @@ theorem exists_tendsto_mem_ker_of_surjective [CompleteSpace 𝕜]
     (hA : Filter.Tendsto A l (𝓝 A₀)) (hA₀ : Surjective A₀) {x₀ : E} (hx₀ : A₀ x₀ = 0) :
     ∃ v : α → E, Filter.Tendsto v l (𝓝 x₀) ∧ ∀ᶠ a in l, A a (v a) = 0 := by
   have := FiniteDimensional.completeSpace 𝕜 F
-  -- A linear right inverse of `A₀` is bounded, its source being finite-dimensional.
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective _ (LinearMap.range_eq_top.2 hA₀)
-  exact exists_tendsto_mem_ker_of_comp_eq_id hA (Q₀ := LinearMap.toContinuousLinearMap s)
-    (coe_injective (by simpa using hs)) hx₀
+  obtain ⟨Q₀, hQ₀⟩ := A₀.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hA₀)
+  exact exists_tendsto_mem_ker_of_comp_eq_id hA hQ₀ hx₀
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/
