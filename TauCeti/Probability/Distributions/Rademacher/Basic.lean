@@ -267,6 +267,14 @@ theorem ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure {Ω : Type*} [Measur
   rw [← h] at hae
   exact (ae_map_iff hε hset).1 hae
 
+/-- A real variable with law `rademacherMeasure` has norm one almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
+    (h : HasLaw ε rademacherMeasure μ) :
+    ∀ᵐ ω ∂μ, ‖ε ω‖ = 1 :=
+  (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
+    rcases hω with hω | hω <;> simp [hω]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.HasLaw

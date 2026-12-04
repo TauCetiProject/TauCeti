@@ -27,11 +27,12 @@ constant loop, and the constant loops `X → 𝓛₀X` are again a closed embedd
 (`isClosedEmbedding_constContractible`).
 
 A continuous map `f : X → Y` induces the **free loop map** `𝓛f : 𝓛X → 𝓛Y`, `γ ↦ f ∘ γ`, keeping
-lengths (`TauCeti.MooreFreeLoopSpace.map`). It is functorial, commutes with the base point and the
-constant loops, extends the Moore loop map of based loops and preserves contractible loops. Local
-systems on a free loop space are transferred along such maps; for instance the bundle projection
-of a cotangent bundle `T^*Q → Q` induces `𝓛T^*Q → 𝓛Q`, along which local systems on `𝓛Q` are
-pulled back to coefficients for the symplectic homology of `T^*Q`.
+lengths (`TauCeti.MooreFreeLoopSpace.map`). It is functorial, so a homeomorphism induces a
+homeomorphism of free loop spaces (`TauCeti.MooreFreeLoopSpace.mapHomeomorph`); it commutes with
+the base point and the constant loops, extends the Moore loop map of based loops and preserves
+contractible loops. Local systems on a free loop space are transferred along such maps; for
+instance the bundle projection of a cotangent bundle `T^*Q → Q` induces `𝓛T^*Q → 𝓛Q`, along which
+local systems on `𝓛Q` are pulled back to coefficients for the symplectic homology of `T^*Q`.
 
 ## Main definitions
 
@@ -47,6 +48,8 @@ pulled back to coefficients for the symplectic homology of `T^*Q`.
   `basepointContractible` and `TauCeti.MooreFreeLoopSpace.constContractible x`
   (`constContractibleMap`), the constant loop at `x` as a point of `𝓛₀X`.
 * `TauCeti.MooreFreeLoopSpace.map f`: the free loop map `𝓛X → 𝓛Y` of `f : C(X, Y)`.
+* `TauCeti.MooreFreeLoopSpace.mapHomeomorph e`: the free loop homeomorphism `𝓛X ≃ₜ 𝓛Y` of
+  `e : X ≃ₜ Y`.
 
 ## Main results
 
@@ -477,6 +480,24 @@ theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
 /-- The free loop map of a composite is the composite of the free loop maps. -/
 theorem map_comp (g : C(Y, Z)) (f : C(X, Y)) : map (g.comp f) = (map g).comp (map f) :=
   ContinuousMap.ext fun γ ↦ ext (MoorePath.map_map g f γ.toMoorePath).symm
+
+/-- The **free loop homeomorphism** `𝓛X ≃ₜ 𝓛Y` of a homeomorphism `e : X ≃ₜ Y`: the free loop
+maps of `e` and of its inverse. -/
+def mapHomeomorph (e : X ≃ₜ Y) : MooreFreeLoopSpace X ≃ₜ MooreFreeLoopSpace Y where
+  toFun := map e.toContinuousMap
+  invFun := map e.symm.toContinuousMap
+  left_inv γ := by simp [Homeomorph.symm_comp_toContinuousMap]
+  right_inv γ := by simp [Homeomorph.toContinuousMap_comp_symm]
+  continuous_toFun := (map _).continuous
+  continuous_invFun := (map _).continuous
+
+@[simp]
+theorem coe_mapHomeomorph (e : X ≃ₜ Y) : ⇑(mapHomeomorph e) = map e.toContinuousMap :=
+  (rfl)
+
+@[simp]
+theorem mapHomeomorph_symm (e : X ≃ₜ Y) : (mapHomeomorph e).symm = mapHomeomorph e.symm :=
+  (rfl)
 
 /-- The free loop map extends the Moore loop map of based loops. -/
 @[simp]

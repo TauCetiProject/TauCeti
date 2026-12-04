@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy equivalences relative to subspaces with the homotopy extension property
@@ -213,7 +213,7 @@ theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
       (∀ b : B, g b = g₀ b) ∧ (∀ (t : I) (a : A), H (t, a) = H₀ (t, a)) ∧
         (h.toFun.comp g).Homotopic (ContinuousMap.id Y) := by
   -- `g₀` is also a right homotopy inverse of `h₀`.
-  have hg₀ := h₀.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id ⟨H₀⟩
+  have hg₀ := h₀.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id.1 ⟨H₀⟩
   -- On `B`, the homotopy inverse `h⁻¹` is homotopic to `g₀`: `h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`.
   have hι : (subtypeVal B).comp h₀.toFun = h.toFun.comp (subtypeVal A) :=
     ContinuousMap.ext hh₀

@@ -512,7 +512,7 @@ theorem exists_isWeakSolutionDirichlet_intervalDomain_of_ae_eq_sin (hab : a < b)
 /-! ### The examples on `(0, π)` -/
 
 /-- The first sine mode of `(0, π)` is `sin x`. -/
-private theorem sin_one_mul_pi_div (x : ℝ) :
+theorem sin_one_mul_pi_div (x : ℝ) :
     Real.sin (((1 : ℕ) : ℝ) * π * (x - 0) / (π - 0)) = Real.sin x := by
   congr 1
   push_cast
@@ -520,7 +520,7 @@ private theorem sin_one_mul_pi_div (x : ℝ) :
   ring
 
 /-- The first Dirichlet eigenvalue of `(0, π)` is `1`. -/
-private theorem sq_one_mul_pi_div : (((1 : ℕ) : ℝ) * π / (π - 0)) ^ 2 = 1 := by
+theorem sq_one_mul_pi_div : (((1 : ℕ) : ℝ) * π / (π - 0)) ^ 2 = 1 := by
   push_cast
   field_simp
   ring

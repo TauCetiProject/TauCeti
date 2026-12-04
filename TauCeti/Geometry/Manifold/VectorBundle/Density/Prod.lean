@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Module.TensorProduct.Associator
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Densities on product manifolds

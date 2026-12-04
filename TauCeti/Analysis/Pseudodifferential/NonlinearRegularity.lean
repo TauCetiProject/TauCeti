@@ -241,8 +241,9 @@ private theorem memSobolev_bilin (hU : IsOpen U) (hQ : ContDiff ℝ ∞ Q) {k : 
       (b.coord i).toContinuousLinearMap).continuousLinearMap_comp Complex.ofRealCLM)
   let ψi (i) : 𝓢(CoordinateSpace 4, ℂ) := hχ.mul_right.toSchwartzMap (hcoef i)
   -- The products `bᵢ (y, y)`, in `H^{k,6}` since `6 > 4`, and their products with `ψᵢ`.
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk0
   choose w hw hwS using fun i ↦ hyS.exists_memSobolev_bilin (by norm_num)
-    (by rw [finrank_euclideanSpace_fin]; norm_num) hk0 (b i) hyS
+    (by rw [finrank_euclideanSpace_fin]; push_cast; linarith) (b i) hyS
   choose v hv using fun i ↦ Lp.exists_smulLeftCLM_toTemperedDistribution_eq_and_norm_le
     (.of_forall fun x ↦ (ψi i).norm_le_seminorm ℝ x) (w i)
   have hvw (i) := (Lp.toTemperedDistribution_eq_smulLeftCLM_iff (ψi i).hasTemperateGrowth (v i)

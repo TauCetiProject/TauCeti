@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Linearization
+public import TauCeti.Analysis.InnerProductSpace.Hemisphere
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Sphere.LinearIsometry
@@ -13,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Topology.Separation.Connected
-import TauCeti.Analysis.InnerProductSpace.Hemisphere
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -275,6 +275,11 @@ def sphereHeight (v x : sphere (0 : E) 1) : ℝ :=
 @[simp]
 theorem sphereHeight_apply (v x : sphere (0 : E) 1) : sphereHeight v x = ⟪(x : E), (v : E)⟫ :=
   (rfl)
+
+/-- The point at height `c ∈ [-1, 1]` of the meridian in the direction `u` has height `c`. -/
+theorem sphereHeight_latitude_of_mem (v : sphere (0 : E) 1) (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1)
+    {c : ℝ} (hc : c ∈ Icc (-1 : ℝ) 1) : sphereHeight v (latitude v u c) = c := by
+  rw [sphereHeight_apply, inner_latitude, projIcc_of_mem _ hc]
 
 /-- The height function is the inner product with `v` composed with the inclusion of the sphere. -/
 theorem sphereHeight_eq_innerSL_comp (v : sphere (0 : E) 1) :
@@ -773,13 +778,13 @@ theorem isConnected_setOf_sphereHeight_eq (hn : 2 ≤ n) (v : sphere (0 : E) 1) 
   obtain ⟨u₀, hu₀⟩ := hconn.nonempty
   have hlevel : {x | sphereHeight v x = c} = range fun u ↦ latitude v u c := by
     ext x
-    simp only [mem_ofPred_eq, mem_range, sphereHeight_apply]
+    simp only [mem_ofPred_eq, mem_range]
     constructor
     · rintro rfl
       obtain ⟨u, t, ht, rfl⟩ := exists_latitude_eq v ⟨u₀, hu₀⟩ x
-      exact ⟨u, by rw [inner_latitude, projIcc_of_mem _ ht]⟩
+      exact ⟨u, by rw [sphereHeight_latitude_of_mem v u ht]⟩
     · rintro ⟨u, rfl⟩
-      rw [inner_latitude, projIcc_of_mem _ hc]
+      exact sphereHeight_latitude_of_mem v u hc
   exact hlevel ▸ isConnected_range (continuous_latitude v continuous_id continuous_const)
 
 end Sphere

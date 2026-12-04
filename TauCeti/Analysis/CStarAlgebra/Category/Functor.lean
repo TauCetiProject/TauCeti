@@ -122,7 +122,7 @@ spaces. -/
 @[simp] theorem norm_map [F.Faithful] {X Y : C} (f : X ⟶ Y) : ‖F.map f‖ = ‖f‖ := by
   refine (pow_left_inj₀ (CStarCategory.norm_nonneg _) (CStarCategory.norm_nonneg f)
     two_ne_zero).1 ?_
-  have hinj := F.mapEndAlgHom_injective ℂ X
+  have hinj := (F.mapEndAlgHom_injective_iff ℂ X).2 F.map_injective
   rw [← toAlgHom_mapEndStarAlgHom, StarAlgHom.coe_toAlgHom] at hinj
   rw [sq_norm_map, ← CStarCategory.norm_self_comp_dagger, ← End.norm_of]
   exact NonUnitalStarAlgHom.norm_map _ hinj _
@@ -168,7 +168,7 @@ theorem faithful_iff_forall_norm_map_eq :
 /-- A faithful `ℂ`-linear dagger functor reflects and preserves the spectral order on `End X`. -/
 @[simp] theorem mapEndStarAlgHom_le_iff [F.Faithful] (X : C) {a b : End X} :
     F.mapEndStarAlgHom ℂ X a ≤ F.mapEndStarAlgHom ℂ X b ↔ a ≤ b := by
-  have hinj := F.mapEndAlgHom_injective ℂ X
+  have hinj := (F.mapEndAlgHom_injective_iff ℂ X).2 F.map_injective
   rw [← toAlgHom_mapEndStarAlgHom, StarAlgHom.coe_toAlgHom] at hinj
   exact NonUnitalStarAlgHom.map_le_map_iff (F.mapEndStarAlgHom ℂ X) hinj
 

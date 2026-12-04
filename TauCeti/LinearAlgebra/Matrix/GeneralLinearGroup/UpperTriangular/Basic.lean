@@ -33,6 +33,8 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
   for a ranking `b : m → α`.
 * `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
   block triangular group of the identity ranking.
+* `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
+  matrices are block upper triangular.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
   upper-triangular determinant-one matrices.
 * `TauCeti.UpperTriangularGroup.diag`: the diagonal homomorphism to `m → Rˣ`.
@@ -87,6 +89,15 @@ variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
 block triangular group of the identity ranking. -/
 def upperTriangularGroup : Subgroup (GL m R) :=
   blockTriangularGroup R (id : m → m)
+
+variable {m R} in
+/-- For monotone `b : m → α`, every upper-triangular matrix in `GL m R` is block upper triangular
+for `b`. -/
+theorem upperTriangularGroup_le_blockTriangularGroup {α : Type*} [LinearOrder α] {b : m → α}
+    (hb : Monotone b) :
+    upperTriangularGroup m R ≤ blockTriangularGroup R b :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦
+    mem_blockTriangularGroup_iff.mp hg (hb.reflect_lt hji)
 
 namespace UpperTriangularGroup
 

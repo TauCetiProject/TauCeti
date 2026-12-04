@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.AlexanderSpanier.Suspension.Relative
 public import TauCeti.Topology.Homotopy.Cube.Basic
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Pair
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import Mathlib.Data.Fintype.Option
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
+public import TauCeti.Data.Matrix.OrientationChange
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
 public import TauCeti.RingTheory.NovikovSeries.Matrix
@@ -42,7 +43,8 @@ differential of a two-periodic complex of free `Nov(R, K, N|K)`-modules, with ev
 spanned by the generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This
 finite based parity complex is intended as the input to the Floer–Novikov torsion of a
 symplectomorphism, read in the field components of the total quotient ring of `Nov(R, K, N|K)`;
-this file does not construct the torsion.
+that torsion is `TauCeti.NovikovSeries.parityComplexTorsion`, in
+`TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion`.
 
 The choices behind the parity complex change it as follows.
 
@@ -63,6 +65,11 @@ The choices behind the parity complex change it as follows.
   the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`. So this
   is not a change of basis in general; it is intended to account for the deck ambiguity of the
   torsion.
+* **Orientations.** Reversing the orientations of the generators `i` with `ε i = -1` multiplies
+  the entry `(i, k)` of `D` by the sign `ε i * ε k` (`Matrix.orientationChange`), and the parity
+  matrix changes in the same way (`TauCeti.NovikovSeries.parityMatrix_orientationChange`).
+* **Index shifts.** Shifting every degree by the same integer does not change the parity matrix
+  (`TauCeti.NovikovSeries.parityMatrix_add_const`).
 * **The order of the generators.** Reindexing the generators reindexes the parity matrix
   (`TauCeti.NovikovSeries.parityMatrix_submatrix`).
 
@@ -82,17 +89,22 @@ complex reads modulo two.
 ## Main results
 
 * `TauCeti.NovikovSeries.shiftToKer_mul`: `shiftToKer` is multiplicative on homogeneous series.
+* `TauCeti.NovikovSeries.isUnit_shiftToKer`, `TauCeti.NovikovSeries.shiftToKer_inverse`: it sends
+  homogeneous units to units, and their inverses to the inverses.
 * `TauCeti.NovikovSeries.single_mul_algebraMap_shiftToKer`: a homogeneous series is recovered
   from its image under `shiftToKer`.
 * `TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`: the parity matrix squares to zero.
+* `TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd`: the parity matrix
+  raises degrees by one modulo every common divisor of the indices.
 * `TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero`: for even indices the
   parity matrix changes the parity of degrees.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
-  `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`,
-  `TauCeti.NovikovSeries.parityMatrix_add_const`: the parity matrix under changes of the
-  reference lifts, of the generator `g`, and of the order of the generators, and under a common
-  shift of all degrees.
+  `TauCeti.NovikovSeries.parityMatrix_add_ker`,
+  `TauCeti.NovikovSeries.parityMatrix_orientationChange`,
+  `TauCeti.NovikovSeries.parityMatrix_add_const`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
+  the parity matrix under changes of the reference lifts, of the generator `g`, of the
+  orientations, of the index shift and of the order of the generators.
 * `TauCeti.NovikovSeries.parityComplexLiftChangeIso`: changing the reference lifts gives an
   isomorphic parity complex.
 
@@ -194,6 +206,32 @@ variable (ψ) in
 theorem shiftToKer_zero_one (g : H) :
     shiftToKer ψ g 0 (1 : NovikovSeries R H N) = 1 := by
   simpa using shiftToKer_zero_algebraMap (R := R) (N := N) ψ g 1
+
+/-- A homogeneous unit `a` of degree `d`, moved to degree `0`, times its inverse, moved from degree
+`-d` to degree `0`, is `1`. -/
+private theorem shiftToKer_mul_shiftToKer_inverse {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) :
+    shiftToKer ψ g d a * shiftToKer ψ g (-d) (Ring.inverse a) = 1 := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · ext k
+    exact Subsingleton.elim _ _
+  have hd : ψ g ∣ d := by_contra fun hd ↦ hu.ne_zero (eq_zero_of_mem_gradeBy_of_not_dvd hg hd ha)
+  rw [← shiftToKer_mul hd ha, add_neg_cancel, Ring.mul_inverse_cancel _ hu, shiftToKer_zero_one]
+
+/-- Moving a homogeneous unit to degree `0` and restricting it to `ker ψ` gives a unit. -/
+theorem isUnit_shiftToKer {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ} {a : NovikovSeries R H N}
+    (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) : IsUnit (shiftToKer ψ g d a) :=
+  IsUnit.of_mul_eq_one _ (shiftToKer_mul_shiftToKer_inverse hg ha hu)
+
+/-- **The inverse of a homogeneous unit.** The inverse of a homogeneous unit `a` of degree `d`,
+homogeneous of degree `-d` (`TauCeti.NovikovSeries.inverse_mem_gradeBy`), moved to degree `0` and
+restricted to `ker ψ`, is the inverse of `a` moved to degree `0`. -/
+theorem shiftToKer_inverse {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ} {a : NovikovSeries R H N}
+    (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) :
+    shiftToKer ψ g (-d) (Ring.inverse a) = Ring.inverse (shiftToKer ψ g d a) := by
+  rw [← one_mul (shiftToKer ψ g (-d) (Ring.inverse a)),
+    ← Ring.inverse_mul_cancel _ (isUnit_shiftToKer hg ha hu), mul_assoc,
+    shiftToKer_mul_shiftToKer_inverse hg ha hu, mul_one]
 
 /-- Replacing `g` by `-g` does not change `shiftToKer`. -/
 @[simp]
@@ -319,16 +357,25 @@ theorem exists_eq_of_parityMatrix_ne_zero (hD : ∀ i k, D i k ∈ gradeBy R N �
   obtain ⟨s, hs⟩ := support_nonempty_iff.2 hDik
   exact ⟨s, Set.mem_singleton_iff.1 (mem_gradeBy_iff.1 (hD i k) hs)⟩
 
+/-- **The parity matrix raises degrees by one modulo the indices.** If `n` divides every index, a
+nonzero entry of the parity matrix joins a generator of degree `d` to one of degree `d + 1` modulo
+`n`. -/
+theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd {n : ℕ} (hn : ∀ h, (n : ℤ) ∣ ψ h)
+    (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
+    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod n) = deg i + 1 := by
+  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
+  have h0 : ((deg i + 1 - deg k : ℤ) : ZMod n) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).2 (hs ▸ hn s)
+  push_cast at h0
+  exact (sub_eq_zero.1 h0).symm
+
 /-- **The parity matrix changes parity.** If every index is even, a nonzero entry of the parity
 matrix joins generators whose degrees have opposite parities. -/
 theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero (hψ : ∀ h, Even (ψ h))
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
-    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 := by
-  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
-  have h2 : ((deg i + 1 - deg k : ℤ) : ZMod 2) = 0 :=
-    (ZMod.intCast_eq_zero_iff_even).2 (hs ▸ hψ s)
-  push_cast at h2
-  exact (sub_eq_zero.1 h2).symm
+    (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 :=
+  intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd
+    (fun h ↦ by exact_mod_cast even_iff_two_dvd.1 (hψ h)) hD i k h
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
 parity matrix satisfies the degree condition of an integer-graded differential. -/
@@ -393,6 +440,30 @@ theorem parityMatrix_diagonal_mul_mul_diagonal [Fintype ι] [DecidableEq ι] :
 end LiftChange
 
 end Semiring
+
+section OrientationChange
+
+variable [CommRing R] {ι : Type*} {deg : ι → ℤ} {D : Matrix ι ι (NovikovSeries R H N)}
+
+/-- Reversing orientations keeps the entries homogeneous of the same degrees. -/
+theorem orientationChange_mem_gradeBy (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
+    (ε : ι → ℤˣ) (i k : ι) :
+    D.orientationChange ε i k ∈ gradeBy R N ψ (deg i + 1 - deg k) := by
+  rw [orientationChange_apply]
+  exact zsmul_mem (hD i k) _
+
+variable (g deg D) in
+/-- **Change of orientations.** Reversing the orientations of the generators `i` with `ε i = -1`
+multiplies the entry `(i, k)` of the parity matrix by the sign `ε i * ε k`. -/
+@[simp]
+theorem parityMatrix_orientationChange (ε : ι → ℤˣ) :
+    parityMatrix ψ g deg (D.orientationChange ε) =
+      (parityMatrix ψ g deg D).orientationChange ε := by
+  ext i k : 1
+  rw [parityMatrix_apply, orientationChange_apply, orientationChange_apply, map_zsmul,
+    parityMatrix_apply]
+
+end OrientationChange
 
 section ParityComplex
 

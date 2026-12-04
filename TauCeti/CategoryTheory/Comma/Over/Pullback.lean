@@ -26,7 +26,9 @@ equalities `f ≫ 𝟙 Y = f`, `𝟙 X ≫ f = f` and `f ≫ g ≫ h = (f ≫ g)
   change along `f ≫ g ≫ h` with the composite of the three base changes agree;
 * `CategoryTheory.Over.pullback_iso_triangle`: for an isomorphism `e : X ≅ Y`, the unit and
   counit built from `pullbackId` and `pullbackComp` satisfy the triangle identity for
-  `pullback e.hom` and `pullback e.inv`.
+  `pullback e.hom` and `pullback e.inv`;
+* `CategoryTheory.Over.pullbackMapIso`: pullback symmetry identifies the underlying base-change
+  morphism `((Over.pullback t).map f).left` with the corresponding `pullback.map` as arrows.
 
 For a commuting square `i' ≫ g = t ≫ i`, the natural isomorphism
 `CategoryTheory.Over.pullbackPullbackIsoOfComm` identifies base change along `g` and then along
@@ -78,6 +80,42 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- Pullback symmetry identifies the pullback map with the base first and the underlying
+morphism obtained by applying `Over.pullback`. -/
+noncomputable def pullbackMapIso {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+    {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom] :
+    Arrow.mk (pullback.map t X.hom t Y.hom (𝟙 T) f.left (𝟙 S) (by simp) (by simp)) ≅
+      Arrow.mk ((pullback t).map f).left :=
+  Arrow.isoMk (pullbackSymmetry t X.hom) (pullbackSymmetry t Y.hom) (by
+    apply pullback.hom_ext <;> simp)
+
+section
+
+variable {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+  {X Y : Over S} (f : X ⟶ Y) [HasPullback t X.hom] [HasPullback t Y.hom]
+
+@[simp]
+theorem pullbackMapIso_hom_left :
+    (pullbackMapIso t f).hom.left = (pullbackSymmetry t X.hom).hom := by
+  simp only [pullbackMapIso, Arrow.isoMk_hom_left]
+
+@[simp]
+theorem pullbackMapIso_hom_right :
+    (pullbackMapIso t f).hom.right = (pullbackSymmetry t Y.hom).hom := by
+  simp only [pullbackMapIso, Arrow.isoMk_hom_right]
+
+@[simp]
+theorem pullbackMapIso_inv_left :
+    (pullbackMapIso t f).inv.left = (pullbackSymmetry t X.hom).inv := by
+  simp only [pullbackMapIso, Arrow.isoMk_inv_left]
+
+@[simp]
+theorem pullbackMapIso_inv_right :
+    (pullbackMapIso t f).inv.right = (pullbackSymmetry t Y.hom).inv := by
+  simp only [pullbackMapIso, Arrow.isoMk_inv_right]
+
+end
 
 section Coherence
 

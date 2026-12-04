@@ -567,10 +567,8 @@ theorem isOpen_iff_setOf_isTopologicallyNilpotent_coe_subset_of_isRadical [IsHub
     {B : Subring A} {q : Ideal B} (hq : q.IsRadical) :
     IsOpen (q : Set B) ↔ {s : B | IsTopologicallyNilpotent (s : A)} ⊆ q := by
   refine ⟨fun hopen s hs ↦ ?_, fun h ↦ ?_⟩
-  · -- the powers of `s` also tend to `0` in the subspace topology, so one of them lies in `q`
-    have hs₀ : Filter.Tendsto (fun n : ℕ ↦ (s : A) ^ n) Filter.atTop (𝓝 0) := hs
-    have hs' : IsTopologicallyNilpotent s :=
-      IsInducing.subtypeVal.tendsto_nhds_iff.mpr (by simpa [Function.comp_def] using hs₀)
+  · -- `s` is also topologically nilpotent in the subspace topology, so a power of it lies in `q`
+    have hs' : IsTopologicallyNilpotent s := isTopologicallyNilpotent_mk s.property hs
     obtain ⟨n, hn⟩ := hs'.exists_pow_mem_of_mem_nhds (hopen.mem_nhds q.zero_mem)
     exact hq ⟨n, hn⟩
   · -- `q` contains the trace on `B` of the open set of topologically nilpotent elements of `I`

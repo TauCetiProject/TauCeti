@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Span.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Descending a span from an algebra to its ring of scalars
@@ -73,7 +74,7 @@ theorem mem_of_mem_span_of_mem_span_range (hb : LinearIndependent A b) (t : A �
   have hL {v : M} (hv : v ∈ Submodule.span R (Set.range b)) : ∃ n : ι →₀ R,
       Finsupp.linearCombination A b (n.mapRange (algebraMap R A) (map_zero _)) = v := by
     obtain ⟨n, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hv
-    exact ⟨n, by simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index]⟩
+    exact ⟨n, Finsupp.linearCombination_mapRange_algebraMap b n⟩
   -- `P x`: up to an element of `V`, `x` is a combination of `b` whose coefficients `t` kills.
   let P : M → Prop := fun x => ∃ w ∈ V, ∃ c : ι →₀ A,
     (∀ i, t (c i) = 0) ∧ x = w + Finsupp.linearCombination A b c

@@ -30,6 +30,9 @@ Only the second measure needs to be s-finite.
   almost-everywhere strongly measurable, function;
 * `TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm` — the `Lᵖ(μ ⊗ ν)` seminorm of `f` is the `Lᵖ(μ)`
   seminorm of its section seminorms.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_prod_left` and
+  `TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left` — the same with the roles of the factors
+  exchanged, for s-finite `μ` and `ν`.
 * `TauCeti.lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq` — the squared `L²(μ ⊗ ν)` seminorm
   is the iterated integral of the squared extended norm, integrating over `μ` first.
 * `TauCeti.tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm` — convergence to zero in
@@ -122,6 +125,14 @@ theorem AEStronglyMeasurable.eLpNorm_prod_right [SFinite ν] {f : α × β → �
   rw [← eLpNorm_eNorm _ hx]
   exact (eLpNorm_congr_ae hxg).symm
 
+/-- For an almost-everywhere strongly measurable `f` on `μ ⊗ ν`, the section seminorms
+`y ↦ ‖f (·, y)‖_{Lᵖ(μ)}` form an almost-everywhere strongly measurable function, for every
+exponent including `p = ∞`. -/
+theorem AEStronglyMeasurable.eLpNorm_prod_left [SFinite μ] [SFinite ν] {f : α × β → ε}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    AEStronglyMeasurable (fun y ↦ eLpNorm (fun x ↦ f (x, y)) p μ) ν :=
+  hf.prod_swap.eLpNorm_prod_right
+
 end MeasureTheory
 
 namespace TauCeti
@@ -187,6 +198,15 @@ theorem eLpNorm_prod_eq_eLpNorm_eLpNorm [SFinite ν] {f : α × β → ε}
   refine lintegral_congr fun x ↦ ?_
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hsec x)]
   simp only [eNorm_eq_self, one_div, ENNReal.rpow_inv_rpow hr]
+
+/-- **Iterated `Lᵖ` seminorms, integrating over the first factor first.** The `Lᵖ(μ ⊗ ν)`
+seminorm of an almost-everywhere strongly measurable function is the `Lᵖ(ν)` seminorm of its
+section seminorms `y ↦ ‖f (·, y)‖_{Lᵖ(μ)}`. -/
+theorem eLpNorm_prod_eq_eLpNorm_eLpNorm_left [SFinite μ] [SFinite ν] {f : α × β → ε}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    eLpNorm f p (μ.prod ν) = eLpNorm (fun y ↦ eLpNorm (fun x ↦ f (x, y)) p μ) p ν :=
+  (eLpNorm_comp_measurePreserving hf Measure.measurePreserving_swap).symm.trans
+    (eLpNorm_prod_eq_eLpNorm_eLpNorm hf.prod_swap)
 
 /-- The squared `L²(μ ⊗ ν)` seminorm of an a.e. strongly measurable function is its iterated
 square energy, integrating over the first factor `μ` first. -/
