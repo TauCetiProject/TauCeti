@@ -24,7 +24,8 @@ Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for th
 For a nonzero nonnegative sequence with finite `∑ₙ aₙ ^ p`, the series `∑ₙ αₙ ^ p` is finite
 and strictly less than `(p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. The real form is
 `TauCeti.tsum_hardy_lt_real` and the extended nonnegative real form is `TauCeti.tsum_hardy_lt`.
-This file does not prove that the constant `(p / (p - 1)) ^ p` is best possible.
+That the constant `(p / (p - 1)) ^ p` is best possible is proved in
+`TauCeti.Analysis.Inequalities.Hardy.BestConstant`.
 
 ## Main results
 
@@ -36,6 +37,8 @@ This file does not prove that the constant `(p / (p - 1)) ^ p` is best possible.
 * `TauCeti.tsum_hardy_lt_real`: summability and the strict Hardy bound for real series.
 * `TauCeti.tsum_hardy_lt`: strict Hardy inequality for nonzero sequences in `ℝ≥0∞` whose
   `p`-th powers have finite sum.
+* `TauCeti.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
+  computed in `ℝ≥0∞`.
 
 ## Proof route
 
@@ -237,6 +240,16 @@ theorem tsum_hardy_lt_real {p : ℝ} (hp : 1 < p)
     simpa only [hpow, tsum_mul_left] using mul_lt_mul_of_pos_left hsum (Real.rpow_pos_of_pos hc p)
   exact ⟨hsα, hltα⟩
 
+/-- The `p`-th power, `p ≥ 0`, of the average of reals `b₀, …, bₙ ≥ 0`, computed in `ℝ≥0∞`: it is
+the `p`-th power of the average of `ENNReal.ofReal b₀, …, ENNReal.ofReal bₙ`. -/
+theorem ofReal_sum_range_div_rpow {p : ℝ} (hp : 0 ≤ p) {b : ℕ → ℝ} {n : ℕ}
+    (hb : ∀ k ∈ range (n + 1), 0 ≤ b k) :
+    ENNReal.ofReal (((∑ k ∈ range (n + 1), b k) / ((n : ℝ) + 1)) ^ p) =
+      ((∑ k ∈ range (n + 1), ENNReal.ofReal (b k)) / ((n : ℝ≥0∞) + 1)) ^ p := by
+  rw [← ENNReal.ofReal_rpow_of_nonneg (div_nonneg (sum_nonneg hb) (by positivity)) hp,
+    ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg hb,
+    ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+
 /-- **Strict Hardy inequality for series.** For `p > 1`, a nonzero sequence in `ℝ≥0∞` with
 finite sum of `p`-th powers satisfies the strict Hardy bound. See Hardy–Littlewood–Pólya,
 *Inequalities*, Theorem 326. -/
@@ -261,11 +274,7 @@ theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a �
   have hα (n : ℕ) : 0 ≤ α n := div_nonneg (sum_nonneg fun k _ ↦ hb k) (by positivity)
   have hcast (n : ℕ) :
       ENNReal.ofReal (α n ^ p) = ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (hα n) hp0.le]
-    dsimp only [α]
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ hb k),
-      ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+    rw [ofReal_sum_range_div_rpow hp0.le fun k _ ↦ hb k]
     simp only [b, ENNReal.ofReal_toReal (ha _)]
   have hbcast (n : ℕ) : ENNReal.ofReal (b n ^ p) = a n ^ p := by
     simpa only [← ENNReal.toReal_rpow] using ENNReal.ofReal_toReal (hterm n)
