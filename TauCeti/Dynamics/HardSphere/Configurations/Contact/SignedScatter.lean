@@ -46,40 +46,33 @@ theorem normalVelocity_contactScatter {ε : ℝ} {Z : Fin N → X × EuclideanSp
   have hν := partnerNormal_eq_zero_or_norm_eq_one (d := d) hij
   rw [partnerNormal_def, contactPartner_eq_of_mem hM h] at hν
   have hp := contactScatter_pair (d := d) hM h
-  rw [scatter_apply, Prod.mk.injEq] at hp
+  simp only [Prod.ext_iff] at hp
   rw [normalVelocity_def, normalVelocity_def, contactScatter_fst, contactScatter_fst, hp.1, hp.2]
-  set ν := contactNormal d ε (Z i).1 (Z j).1
   rcases hν with h0 | h1
   · simp [h0]
-  · have hνν : ⟪ν, ν⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, h1, one_pow]
-    rw [show (Z i).2 - ⟪(Z i).2 - (Z j).2, ν⟫_ℝ • ν - ((Z j).2 + ⟪(Z i).2 - (Z j).2, ν⟫_ℝ • ν) =
-      ((Z i).2 - (Z j).2) - (2 * ⟪(Z i).2 - (Z j).2, ν⟫_ℝ) • ν by module,
-      inner_sub_left, real_inner_smul_left, hνν]
-    ring
+  · exact scatter_inner_sub _ h1 _
 
-/-- A phase point whose only contact pair is `{i, j}` has a contact matching. -/
-theorem isContactMatching_of_contactPairs_eq_singleton {Y V : Type*} [PseudoMetricSpace Y]
-    {ε : ℝ} {Z : Fin N → Y × V} {i j : Fin N}
-    (h : contactPairs ε Z = {s(i, j)}) : IsContactMatching ε Z := by
-  rw [isContactMatching_iff, h]
-  exact pairwise_singleton _ _
+/-- **The reversal negates the normal relative velocity after contact scattering.** -/
+theorem normalVelocity_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (reversal d ε Z) i j = -normalVelocity d ε (contactScatter d ε Z) i j := by
+  rw [← normalVelocity_neg_snd]
+  exact congrArg (normalVelocity d ε · i j)
+    (funext fun k ↦ by rw [reversal_apply, contactScatter_fst])
 
 /-- **Contact scattering maps `∂^±(i, j)` into `∂^∓(i, j)`.** -/
 theorem mapsTo_contactScatter_signedContact (ε sign : ℝ) (i j : Fin N) :
     MapsTo (contactScatter d ε) (signedContact (X := X) d ε sign i j)
       (signedContact (X := X) d ε (-sign) i j) := by
   intro Z hZ
-  obtain ⟨hcore, hpairs, hsign⟩ := mem_signedContact_iff.1 hZ
-  have hfst : ∀ k, (Z k).1 = (contactScatter d ε Z k).1 := fun k ↦ (contactScatter_fst ε Z k).symm
-  refine mem_signedContact_iff.2 ⟨?_, ?_, ?_⟩
-  · simpa [mem_hardCoreSet_iff, contactScatter_fst] using hcore
-  · rw [← contactPairs_congr hfst, hpairs]
-  · rw [normalVelocity_contactScatter (isContactMatching_of_contactPairs_eq_singleton hpairs)
-      (hpairs ▸ mem_singleton _)]
-    linarith
+  obtain ⟨-, hpairs, hsign⟩ := mem_signedContact_iff.1 hZ
+  refine mem_signedContact_of_fst_eq (fun k ↦ (contactScatter_fst ε Z k).symm) hZ ?_
+  rw [normalVelocity_contactScatter (isContactMatching_of_contactPairs_eq_singleton hpairs)
+    (hpairs ▸ mem_singleton _)]
+  linarith
 
 /-- **Contact scattering exchanges `∂^+(i, j)` and `∂^−(i, j)`**: the image of `∂^±(i, j)` is
 `∂^∓(i, j)`. -/
+@[simp]
 theorem image_contactScatter_signedContact (ε sign : ℝ) (i j : Fin N) :
     contactScatter d ε '' signedContact (X := X) d ε sign i j =
       signedContact (X := X) d ε (-sign) i j := by
@@ -93,21 +86,12 @@ theorem mapsTo_reversal_signedContact (ε sign : ℝ) (i j : Fin N) :
       (signedContact (X := X) d ε sign i j) := by
   intro Z hZ
   have hS := mapsTo_contactScatter_signedContact ε sign i j hZ
-  obtain ⟨hcore, hpairs, hsign⟩ := mem_signedContact_iff.1 hS
-  have hfst : ∀ k, (contactScatter d ε Z k).1 = (reversal d ε Z k).1 := fun k ↦ by
-    rw [reversal_fst, contactScatter_fst]
-  refine mem_signedContact_iff.2 ⟨?_, ?_, ?_⟩
-  · simpa [mem_hardCoreSet_iff, contactScatter_fst] using hcore
-  · rw [← contactPairs_congr hfst, hpairs]
-  · have hv : normalVelocity d ε (reversal d ε Z) i j =
-        -normalVelocity d ε (contactScatter d ε Z) i j := by
-      rw [normalVelocity_def, normalVelocity_def, reversal_fst, reversal_fst, reversal_snd,
-        reversal_snd, contactScatter_fst, contactScatter_fst, neg_sub_neg, ← inner_neg_left,
-        neg_sub]
-    rw [hv]
-    linarith
+  refine mem_signedContact_of_fst_eq (fun k ↦ by rw [reversal_fst, contactScatter_fst]) hS ?_
+  rw [normalVelocity_reversal]
+  linarith [(mem_signedContact_iff.1 hS).2.2]
 
 /-- **The reversal maps each boundary piece `∂^±(i, j)` onto itself.** -/
+@[simp]
 theorem image_reversal_signedContact (ε sign : ℝ) (i j : Fin N) :
     reversal d ε '' signedContact (X := X) d ε sign i j =
       signedContact (X := X) d ε sign i j := by

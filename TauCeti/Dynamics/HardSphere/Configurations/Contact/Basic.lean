@@ -118,6 +118,12 @@ theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X �
   rw [IsContactMatching, h]
   exact Set.pairwise_empty _
 
+/-- A phase point whose only contact pair is `{i, j}` has a contact matching. -/
+theorem isContactMatching_of_contactPairs_eq_singleton {ε : ℝ} {Z : Fin N → X × V} {i j : Fin N}
+    (h : contactPairs ε Z = {s(i, j)}) : IsContactMatching ε Z := by
+  rw [IsContactMatching, h]
+  exact Set.pairwise_singleton _ _
+
 /-! ### Contact partners -/
 
 /-- The **contact partner** of `i`: a particle at contact with `i`, or `i` itself if there is
