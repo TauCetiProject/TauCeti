@@ -130,9 +130,10 @@ private theorem coe_toNNReal_variances_of_norm_le {v : ℝ≥0} {σ : ℂ} (hσ 
 private theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
     ∫ x, ((f x : ℂ) + (g x : ℂ) * I) ∂μ = (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * I := by
-  rw [integral_add, integral_mul_const, integral_complex_ofReal, integral_complex_ofReal]
-  · exact hf.ofReal
-  · exact hg.ofReal.mul_const I
+  have hf' : Integrable (fun x ↦ (f x : ℂ)) μ := hf.ofReal
+  have hg' : Integrable (fun x ↦ (g x : ℂ) * I) μ := hg.ofReal.mul_const I
+  rw [integral_add hf' hg']
+  simp [integral_mul_const, integral_complex_ofReal]
 
 /-- A complex Gaussian with prescribed pseudo-variance is centred. -/
 @[simp]
@@ -171,8 +172,8 @@ theorem integral_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ�
   rw [complexGaussianScalar_def, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [hpt]
   rw [integral_const_mul, integral_ofReal_add_ofReal_mul_I (i₁₁.sub' i₂₂) (i₁₂.const_mul 2),
-    integral_sub i₁₁ i₂₂, integral_const_mul, h₁₁, h₂₂, h₁₂, hab]
-  simpa using hω
+    integral_sub i₁₁ i₂₂]
+  simpa [integral_const_mul, h₁₁, h₂₂, h₁₂, hab] using hω
 
 /-- For `‖σ‖ ≤ v`, the variance `E |w|²` of `complexGaussianScalar v σ` is `v`. -/
 theorem integral_norm_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ‖ ≤ v) :
@@ -187,8 +188,8 @@ theorem integral_norm_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : �
     rw [norm_mul, norm_exp_ofReal_mul_I, one_mul, ← normSq_eq_norm_sq, normSq_add_mul_I]
   rw [complexGaussianScalar_def, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [hpt]
-  rw [integral_add i₁₁ i₂₂, h₁₁, h₂₂, ha, hb]
-  ring
+  rw [integral_add i₁₁ i₂₂]
+  linarith
 
 /-- The complex Gaussian with variance `1` and pseudo-variance `0` is the standard proper complex
 Gaussian. -/
