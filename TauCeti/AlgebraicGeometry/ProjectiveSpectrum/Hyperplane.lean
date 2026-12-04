@@ -80,6 +80,18 @@ private def linearFormMulLinear (v : V) (U : (ℙ).Opens) :
     twistingSheaf.mul 𝒮 U 1 (-1)
       (toTwistingSheaf 𝒮 rfl U ⟨ιₖ v, ι_mem_homogeneousSubmodule k V v⟩)
 
+/-- Multiplication by a linear form commutes with restriction of sections. -/
+private theorem linearFormMulLinear_res (v : V) {U W : (ℙ).Opens} (i : W ⟶ U)
+    (t : Γ(twistingSheaf 𝒮 (-1), U)) :
+    linearFormMulLinear v W ((twistingSheaf 𝒮 (-1)).presheaf.map i.op t) =
+      (ℙ).presheaf.map i.op (linearFormMulLinear v U t) := by
+  apply (sectionsLinearEquivTwistingSheafZero 𝒮 W).injective
+  simp only [linearFormMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, sectionsLinearEquivTwistingSheafZero_res]
+  rw [← res_toTwistingSheaf (n := 1) rfl i, ← twistingSheaf.res_mul]
+  -- The two sides differ only in the degree index `1 + -1`, which reduces to `0`.
+  rfl
+
 /-- Multiplication by a linear form `v`, as a morphism `𝒪(-1) ⟶ 𝒪` on `ℙ(V)`. -/
 private def linearFormMul (v : V) : twistingSheaf 𝒮 (-1) ⟶ 𝟙_ (ℙ).Modules where
   val :=
@@ -88,27 +100,12 @@ private def linearFormMul (v : V) : twistingSheaf 𝒮 (-1) ⟶ 𝟙_ (ℙ).Modu
         let φ := ModuleCat.ofHom (linearFormMulLinear (k := k) v U.unop)
         exact φ
       naturality := by
-        intro U W f
+        rintro ⟨U⟩ ⟨W⟩ ⟨f⟩
         apply ModuleCat.hom_ext
         apply LinearMap.ext
         intro t
-        -- The unit module is the structure sheaf, so its map is restriction of functions.
-        change Γ(twistingSheaf 𝒮 (-1), U.unop) at t
-        change linearFormMulLinear v W.unop ((twistingSheaf 𝒮 (-1)).presheaf.map f t) =
-          (ProjectiveSpectrum.Proj.structureSheaf 𝒮).obj.map f (linearFormMulLinear v U.unop t)
-        apply (sectionsLinearEquivTwistingSheafZero 𝒮 W.unop).injective
-        simp only [linearFormMulLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          LinearEquiv.apply_symm_apply]
-        rw [← res_toTwistingSheaf rfl f.unop]
-        -- The restriction lemma expresses `f` as the opposite of the open inclusion.
-        erw [← twistingSheaf.res_mul f.unop]
-        refine twistingSheaf.ext fun x ↦ ?_
-        rw [twistingSheaf.res_apply]
-        -- The restriction formula for functions uses opens of the underlying projective spectrum.
-        erw [sectionsLinearEquivTwistingSheafZero_apply_apply, AlgebraicGeometry.Proj.res_apply,
-          sectionsLinearEquivTwistingSheafZero_symm_apply_val]
-        -- Both sides evaluate the same section at the image of `x` under the open inclusion.
-        rfl }
+        -- The unit module is the structure sheaf, so its map is the restriction of `(ℙ).presheaf`.
+        exact linearFormMulLinear_res v f t }
 
 variable (k) in
 /-- The ideal sheaf of the hyperplane `V₊(v)` of a linear form `v` in `ℙ(V) = Proj (Sym V)`: the
