@@ -61,16 +61,13 @@ example {p : 𝔤} :
     ⟨fun h ↦ (IsSMulRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).eq_zero_of_eq_neg h,
       fun h ↦ by rw [h, neg_zero]⟩
 
-/-- The element `diag(1, -1)` of `𝔰𝔩₂(ℝ)`. -/
-private def diagOneNegOne : sl (Fin 2) ℝ :=
-  ⟨!![1, 0; 0, -1], by simp [sl, Matrix.trace_fin_two]⟩
-
 /-- A skew-symmetric matrix in `𝔰𝔩₂(ℝ)` whose bracket with `diag(1, -1)` is skew-symmetric is
 zero. -/
 private theorem eq_zero_of_transpose_eq_neg {X : sl (Fin 2) ℝ}
     (hX : (X : Matrix (Fin 2) (Fin 2) ℝ)ᵀ = -X)
-    (hHX : ((⁅diagOneNegOne, X⁆ : sl (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ)ᵀ =
-      -(⁅diagOneNegOne, X⁆ : sl (Fin 2) ℝ)) : X = 0 := by
+    (hHX : ((⁅singleSubSingle (0 : Fin 2) 1 (1 : ℝ), X⁆ : sl (Fin 2) ℝ) :
+        Matrix (Fin 2) (Fin 2) ℝ)ᵀ = -(⁅singleSubSingle (0 : Fin 2) 1 (1 : ℝ), X⁆ : sl (Fin 2) ℝ)) :
+    X = 0 := by
   have h := fun i j ↦ congrFun (congrFun hX i) j
   have h' := fun i j ↦ congrFun (congrFun hHX i) j
   have h00 := h 0 0
@@ -78,7 +75,7 @@ private theorem eq_zero_of_transpose_eq_neg {X : sl (Fin 2) ℝ}
   have h11 := h 1 1
   have h'01 := h' 0 1
   simp only [transpose_apply, Matrix.neg_apply] at h00 h01 h11
-  simp [diagOneNegOne, Ring.lie_def, Matrix.mul_apply, vecMul, dotProduct, Fin.sum_univ_two] at h'01
+  simp [val_singleSubSingle, Matrix.single_apply, Ring.lie_def, Matrix.mul_apply] at h'01
   apply Subtype.ext
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> linarith
@@ -89,7 +86,8 @@ theorem mem_compactIdeal_slTwoProdSuTwo_iff {p : 𝔤} : p ∈ compactIdeal ℝ 
   have := hθ.isSemisimple
   refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
   · -- `θ` fixes `p` and `⁅(diag(1, -1), 0), p⁆`, both in the compact ideal.
-    have hq : ⁅((diagOneNegOne, 0) : 𝔤), p⁆ ∈ compactIdeal ℝ 𝔤 := LieSubmodule.lie_mem _ hp
+    have hq : ⁅((singleSubSingle (0 : Fin 2) 1 (1 : ℝ), 0) : 𝔤), p⁆ ∈ compactIdeal ℝ 𝔤 :=
+      LieSubmodule.lie_mem _ hp
     have h₁ := congrArg Prod.fst (hθ.apply_eq_of_mem_compactIdeal hp)
     have h₂ := congrArg Prod.fst (hθ.apply_eq_of_mem_compactIdeal hq)
     simp only [LieEquiv.prodCongr_apply, cartanInvolution_eq_self_iff,
