@@ -356,6 +356,11 @@ theorem coe_souriau (U : unitaryGroup n α) :
     (souriau U : Matrix n n α) = (U : Matrix n n α) * (U : Matrix n n α)ᵀ :=
   (rfl)
 
+/-- The Souriau map `U Uᵀ` is a symmetric matrix. -/
+theorem transpose_coe_souriau (U : unitaryGroup n α) :
+    (souriau U : Matrix n n α)ᵀ = souriau U := by
+  rw [coe_souriau, transpose_mul, transpose_transpose]
+
 /-- The Souriau map is continuous. -/
 theorem continuous_souriau [TopologicalSpace α] [IsTopologicalRing α] :
     Continuous (souriau : unitaryGroup n α → unitaryGroup n α) :=
@@ -374,11 +379,10 @@ theorem souriau_mul_of_mul_transpose_eq_one (U O : unitaryGroup n α)
 subspace `U ℝⁿ = V ℝⁿ` differ by a real orthogonal matrix, so they have the same Souriau map. -/
 theorem souriau_eq_of_realImage_eq {U V : unitaryGroup n ℂ}
     (h : (U : Matrix n n ℂ).realImage = (V : Matrix n n ℂ).realImage) : souriau U = souriau V := by
-  have hgram (W : unitaryGroup n ℂ) : ((W : Matrix n n ℂ)ᴴ * W).map Complex.re = 1 := by
-    rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem W.property,
-      Matrix.map_one _ Complex.zero_re Complex.one_re]
   obtain ⟨O, hO, hVO⟩ := exists_mem_orthogonalGroup_eq_mul_map_ofReal
-    (M := Unitary.toUnits U) (M' := Unitary.toUnits V) h (hgram U) (hgram V)
+    (M := Unitary.toUnits U) (M' := Unitary.toUnits V) h
+    (map_re_conjTranspose_mul_self_of_mem_unitaryGroup U.property)
+    (map_re_conjTranspose_mul_self_of_mem_unitaryGroup V.property)
   have hOu := map_ofReal_mem_unitaryGroup hO
   rw [show V = U * ⟨_, hOu⟩ from Subtype.ext hVO,
     souriau_mul_of_mul_transpose_eq_one U _ (map_ofReal_mul_transpose_map_ofReal_eq_one hO)]

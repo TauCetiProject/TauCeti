@@ -1071,7 +1071,8 @@ theorem neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation
   hω.neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
     (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
-    (fun q ↦ (hHs q).continuous) hHB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
+    hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ (fun q ↦ tendsto_intervalIntegral_endChart (hHs q).continuous (hHB q)
+      hu.continuousOn (hx q)) hA
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
       hu.continuousOn)
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
@@ -1117,13 +1118,14 @@ theorem
         asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
         asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
           (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + ∑ q, (B q + D q) :=
-  hω.integral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
+  hω.setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
     (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
-    (fun q ↦ (hHs q).continuous) hHB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
+    hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ (fun q ↦ tendsto_intervalIntegral_endChart (hHs q).continuous (hHB q)
+      hu.continuousOn (hx q)) hA
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
       hu.continuousOn)
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
-      hGs hHs hGB hHB hD L u _)).1 hJ hfloer
+      hGs hHs hGB hHB hD L u _)).1 hJ hfloer subset_rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

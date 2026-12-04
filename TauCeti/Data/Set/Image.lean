@@ -63,4 +63,11 @@ theorem preimage_union_preimage (hf : Involutive f) (s : Set α) :
     f ⁻¹' (s ∪ f ⁻¹' s) = s ∪ f ⁻¹' s := by
   rw [preimage_union, hf.preimage s, union_comm]
 
+/-- For an involution `f`, if `t` is disjoint from `s ∪ f ⁻¹' s`, then `s` is disjoint from
+`t ∪ f ⁻¹' t`. -/
+theorem disjoint_union_preimage (hf : Involutive f) {s t : Set α}
+    (h : Disjoint (s ∪ f ⁻¹' s) t) : Disjoint s (t ∪ f ⁻¹' t) :=
+  disjoint_union_right.2 ⟨disjoint_of_subset_left subset_union_left h,
+    disjoint_left.2 fun x hx hfx ↦ disjoint_left.1 h (Or.inr (by rwa [mem_preimage, hf x])) hfx⟩
+
 end Function.Involutive

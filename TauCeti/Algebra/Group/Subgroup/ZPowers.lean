@@ -160,6 +160,15 @@ theorem zpowers_pow_inf {G : Type*} [Group G] (g : G) (m n : ℕ) :
   · simpa only [zpow_natCast] using
       zpowers_le_zpowers_of_dvd g (Int.natCast_dvd_natCast.mpr (Nat.dvd_lcm_right m n))
 
+/-- Generating a cyclic subgroup inside `L` agrees with restricting the ambient cyclic subgroup
+back to `L`. -/
+@[to_additive /-- Generating a cyclic additive subgroup inside `L` agrees with restricting the
+ambient cyclic subgroup back to `L`. -/]
+theorem zpowers_eq_subgroupOf {G : Type*} [Group G] {L : Subgroup G} (a : L) :
+    zpowers a = (zpowers (a : G)).subgroupOf L := by
+  rw [subgroupOf, ← subtype_apply a, ← L.subtype.map_zpowers a,
+    comap_map_eq_self_of_injective L.subtype_injective]
+
 /-- **An element generates the subgroup it generates.** Inside `zpowers g`, the canonical element
 `⟨g, mem_zpowers g⟩` has all of `zpowers g` for its own `zpowers`.
 

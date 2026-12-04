@@ -22,6 +22,10 @@ A weight travels with the measure it weights: along a measurable equivalence `e`
 special case of a Radon–Nikodym derivative, in
 `MeasurableEmbedding.map_withDensity_rnDeriv`.
 
+The lemma `MeasurableEquiv.haveLebesgueDecomposition_map` transports existence of a Lebesgue
+decomposition. The lemmas `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map`
+describe how its components transform.
+
 Combined with a rescaling law for the measure itself, such as
 `MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar` on a finite-dimensional real normed
 space, this gives the change-of-variables formula for a density under an invertible affine map.
@@ -139,6 +143,60 @@ is arbitrary; no measurability of it is required. -/
 theorem map_withDensity (e : α ≃ᵐ β) (μ : Measure α) (f : α → ℝ≥0∞) :
     (μ.withDensity f).map e = (μ.map e).withDensity fun y => f (e.symm y) := by
   simpa [Function.comp_def] using e.measurableEmbedding.map_withDensity_comp (μ := μ) (f ∘ e.symm)
+
+/-- The transported singular part and Radon–Nikodym density witness a Lebesgue decomposition
+of `μ.map e` with respect to `ν.map e` whenever `μ` has a decomposition with respect to `ν`. -/
+theorem haveLebesgueDecomposition_map_spec (e : α ≃ᵐ β) (μ ν : Measure α)
+    [μ.HaveLebesgueDecomposition ν] :
+    Measurable (fun y ↦ μ.rnDeriv ν (e.symm y)) ∧ (μ.singularPart ν).map e ⟂ₘ ν.map e ∧
+      μ.map e = (μ.singularPart ν).map e +
+        (ν.map e).withDensity (fun y ↦ μ.rnDeriv ν (e.symm y)) := by
+  obtain ⟨hf, hs, hadd⟩ := Measure.haveLebesgueDecomposition_spec μ ν
+  refine ⟨hf.comp e.symm.measurable, e.measurableEmbedding.mutuallySingular_map hs, ?_⟩
+  rw [← e.map_withDensity, ← Measure.map_add _ _ e.measurable, ← hadd]
+
+/-- If `μ` has a Lebesgue decomposition with respect to `ν`, then `μ.map e` has one with respect
+to `ν.map e`. See `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map` for the
+transport formulas. -/
+theorem haveLebesgueDecomposition_map (e : α ≃ᵐ β) {μ ν : Measure α}
+    [μ.HaveLebesgueDecomposition ν] : (μ.map e).HaveLebesgueDecomposition (ν.map e) := by
+  obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+  exact ⟨⟨⟨(μ.singularPart ν).map e, μ.rnDeriv ν ∘ e.symm⟩, hf, hs, hadd⟩⟩
+
+/-- A Lebesgue decomposition exists after mapping both measures by a measurable equivalence
+exactly when it exists before mapping. -/
+theorem haveLebesgueDecomposition_map_iff (e : α ≃ᵐ β) {μ ν : Measure α} :
+    (μ.map e).HaveLebesgueDecomposition (ν.map e) ↔ μ.HaveLebesgueDecomposition ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ e.haveLebesgueDecomposition_map⟩
+  simpa only [e.map_symm_map] using
+    (e.symm.haveLebesgueDecomposition_map (μ := μ.map e) (ν := ν.map e))
+
+/-- The singular part commutes with pushforward by a measurable equivalence. -/
+theorem singularPart_map (e : α ≃ᵐ β) (μ ν : Measure α) :
+    (μ.map e).singularPart (ν.map e) = (μ.singularPart ν).map e := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    exact (Measure.eq_singularPart hf hs hadd).symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.singularPart_of_not_haveLebesgueDecomposition h,
+      Measure.singularPart_of_not_haveLebesgueDecomposition hm, Measure.map_zero]
+
+/-- The Radon–Nikodym derivative after pushforward by a measurable equivalence pulls back to the
+original derivative almost everywhere against the σ-finite reference measure. -/
+theorem rnDeriv_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
+    (fun x ↦ (μ.map e).rnDeriv (ν.map e) (e x)) =ᵐ[ν] μ.rnDeriv ν := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have : SigmaFinite (ν.map e) := he.sigmaFinite_map
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    have hd : (fun y ↦ μ.rnDeriv ν (e.symm y)) =ᵐ[ν.map e] (μ.map e).rnDeriv (ν.map e) :=
+      Measure.eq_rnDeriv hf hs hadd
+    simpa only [Filter.EventuallyEq, e.symm_apply_apply] using
+      he.ae_map_iff.mp hd.symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.rnDeriv_of_not_haveLebesgueDecomposition h,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hm]
+    exact Filter.EventuallyEq.rfl
 
 end MeasurableEquiv
 

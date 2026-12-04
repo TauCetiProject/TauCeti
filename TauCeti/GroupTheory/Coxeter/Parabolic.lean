@@ -31,6 +31,10 @@ The main theorem is the **factorization of `W` along a standard parabolic subgro
   `v ∈ cs.parabolic J` (`CoxeterSystem.existsUnique_isMinimalCosetRep_mul`), and the two lengths
   then add by the first item.
 
+For `J ⊆ K`, this factorization restricts to the larger parabolic subgroup:
+`CoxeterSystem.minimalCosetRepProdParabolicEquivOfSubset` identifies the product of the minimal
+representatives lying in `W_K` and `W_J` with `W_K`.
+
 The same factorization is also available on the other side: `ℓ (x * v) = ℓ x + ℓ v` whenever
 `x ∈ cs.parabolic J` and `v` has no left descent in `J`
 (`CoxeterSystem.length_mul_of_forall_not_isLeftDescent`), and every `w : W` factors uniquely as
@@ -410,6 +414,30 @@ noncomputable def minimalCosetRepProdParabolicEquiv (J : Set B) :
 theorem minimalCosetRepProdParabolicEquiv_apply (J : Set B)
     (p : {u : W // cs.IsMinimalCosetRep J u} × cs.parabolic J) :
     cs.minimalCosetRepProdParabolicEquiv J p = p.1.val * p.2.val :=
+  (rfl)
+
+/-- For nested standard parabolic subgroups, multiplication restricts the minimal-coset
+factorization to the larger subgroup. In particular, the minimal representative of a coset
+inside the larger subgroup stays in that subgroup. -/
+noncomputable def minimalCosetRepProdParabolicEquivOfSubset {J K : Set B} (hJK : J ⊆ K) :
+    {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} × cs.parabolic J ≃
+      cs.parabolic K :=
+  let e : {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} ≃
+      {d : {u : W // cs.IsMinimalCosetRep J u} // (d : W) ∈ cs.parabolic K} :=
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans
+      ((Equiv.subtypeEquivRight fun _ ↦ and_comm).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm)
+  ((e.prodCongr (Equiv.refl _)).trans
+    Equiv.prodSubtypeFstEquivSubtypeProd.symm).trans
+      ((cs.minimalCosetRepProdParabolicEquiv J).subtypeEquiv fun p ↦ by
+        rw [minimalCosetRepProdParabolicEquiv_apply]
+        exact ((cs.parabolic K).mul_mem_cancel_right (cs.parabolic_mono hJK p.2.property)).symm)
+
+/-- The restricted parabolic factorization multiplies the two factors. -/
+@[simp]
+theorem minimalCosetRepProdParabolicEquivOfSubset_apply {J K : Set B} (hJK : J ⊆ K)
+    (p : {d : cs.parabolic K // cs.IsMinimalCosetRep J (d : W)} × cs.parabolic J) :
+    (cs.minimalCosetRepProdParabolicEquivOfSubset hJK p : W) = (p.1.val : W) * p.2.val :=
   (rfl)
 
 /-- **Minimal coset representatives are unique.** Two minimal representatives of the same left
