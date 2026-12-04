@@ -26,9 +26,8 @@ Sheafification therefore identifies the moduli sheaves of the source and target.
 ## References
 
 * Stacks Project, Tags 06NY and 06QD.
-* The local injectivity and surjectivity argument adapts the proof for categories fibred in
-  groupoids in
-  [Axiom Math's Stacks development, IsoClasses](https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/CategoryTheory/Sites/Gerbe/IsoClasses.lean#L130)
+* The local injectivity argument adapts the proof for categories fibred in groupoids in
+  [Axiom Math's `isLocallyInjective_isoClassMap`](https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/CategoryTheory/Sites/Gerbe/IsoClasses.lean#L155).
 -/
 
 public section

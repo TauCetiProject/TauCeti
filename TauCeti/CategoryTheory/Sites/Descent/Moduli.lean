@@ -23,6 +23,12 @@ when the strong transformation is locally essentially surjective.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliSheafMap`: the induced map of moduli sheaves.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallySurjective_moduliFunctorMap_iff`: the
   characterization of local essential surjectivity on isomorphism classes.
+
+## References
+
+* [Stacks Project, Tag 06QD](https://stacks.math.columbia.edu/tag/06QD).
+* The passage from local essential surjectivity to local surjectivity on classes adapts
+  [Axiom Math's `isLocallySurjective_isoClassMap`](https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/CategoryTheory/Sites/Gerbe/IsoClasses.lean#L130).
 -/
 
 public section

@@ -107,8 +107,8 @@ theorem moduliFunctorMap_id (F : LocallyDiscrete B₀ ⥤ᵖ Cat.{v', u'}) :
   apply ConcreteCategory.hom_ext
   intro c
   obtain ⟨x, rfl⟩ := F.moduliClass_surjective U c
-  rw [moduliFunctorMap_app_moduliClass]
-  rfl
+  simp only [moduliFunctorMap_app_moduliClass, StrongTrans.categoryStruct_id_app,
+    Cat.Hom.id_toFunctor, Functor.id_obj, NatTrans.id_app, types_id_apply]
 
 /-- The induced natural transformations preserve composition of strong transformations. -/
 @[simp]
