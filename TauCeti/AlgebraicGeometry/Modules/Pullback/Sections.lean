@@ -137,9 +137,11 @@ theorem surjective_sectionsFunctor_μ_iff_pullback [IsOpenImmersion g] (hU : U �
   let a := δ.hom.comp (pullbackSections g (M ⊗ N) U).toAddMonoidHom
   have ha : Function.Bijective a := (ConcreteCategory.bijective_of_isIso δ).comp (hpb (M ⊗ N))
   have ht (x : Γ(M, U)) (y : Γ(N, U)) :
-      a (μ₀ (x ⊗ₜ y)) = μ₁ (pullbackSections g M U x ⊗ₜ pullbackSections g N U y) :=
-    δ_app_pullbackSections_μ g M U N x y
-  suffices Function.Surjective μ₀ ↔ Function.Surjective μ₁ from this
+      a (μ₀ (x ⊗ₜ y)) = μ₁ (pullbackSections g M U x ⊗ₜ pullbackSections g N U y) := by
+    -- As a function, `a` applies `pullbackSections` and then the component `δ`.
+    exact δ_app_pullbackSections_μ g M U N x y
+  -- The underlying additive homs `μ₀` and `μ₁` have the same functions as the module morphisms.
+  change Function.Surjective μ₀ ↔ Function.Surjective μ₁
   constructor
   · intro h t
     obtain ⟨s, rfl⟩ := ha.surjective t

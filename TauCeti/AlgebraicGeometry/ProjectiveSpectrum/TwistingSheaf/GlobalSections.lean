@@ -244,6 +244,8 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
   let P := AddMonoidHom.range ((e.hom.app ⊤).hom.comp t.hom.toAddMonoidHom)
   suffices hP : d p ∈ P by
     obtain ⟨z, hz⟩ := AddMonoidHom.mem_range.mp hP
+    -- The range witness uses additive homs, whose composite applies `t` and then `e.hom.app ⊤`.
+    change e.hom.app ⊤ (t z) = d p at hz
     exact ⟨z, he.injective (hz.trans hp)⟩
   have hmn : 𝒜 m * 𝒜 n = 𝒜 (m + n) := by rw [← pow_add]
   have hm : (p : _root_.SymmetricAlgebra R M) ∈ 𝒜 m * 𝒜 n := hmn.ge p.property
@@ -253,7 +255,9 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
     (fun x hx y hy h₁ h₂ ↦ ?_) hm
   · let x' := Proj.toTwistingSheaf 𝒜 (rfl : (m : ℤ) = m) ⊤ ⟨x, hx⟩
     let y' := Proj.toTwistingSheaf 𝒜 (rfl : (n : ℤ) = n) ⊤ ⟨y, hy⟩
-    refine ⟨x' ⊗ₜ y', ?_⟩
+    refine AddMonoidHom.mem_range.mpr ⟨x' ⊗ₜ y', ?_⟩
+    -- Read the composite of additive homs as the corresponding composite on sections.
+    change e.hom.app ⊤ (t (x' ⊗ₜ y')) = _
     have hmul := Proj.twistingSheaf.tensorObjIso_hom_app_tmulRight (ι R M)
       (ι_mem_homogeneousSubmodule R M) (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n ⊤
       x' y'
@@ -261,6 +265,6 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
     exact hmul.trans (Proj.mul_toTwistingSheaf rfl rfl ⊤ ⟨x, hx⟩ ⟨y, hy⟩)
   · have hadd := P.add_mem h₁ h₂
     rw [← map_add] at hadd
-    exact hadd
+    simpa only [AddMemClass.mk_add_mk] using hadd
 
 end TauCeti.SymmetricAlgebra

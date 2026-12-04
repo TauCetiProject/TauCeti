@@ -206,6 +206,7 @@ theorem isIso_sheafMul : IsIso (sheafMul I J) := by
     hJ.toInvertibleSheaf).inverse.map_mono i
   rw [TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorRightDualEquivalence_inverse,
     hJ.toInvertibleSheaf_obj] at h₁
+  -- The action of `tensorRight J.sheaf` on `i` is right whiskering by `J.sheaf`.
   have : Mono (i ▷ J.sheaf) := h₁
   have : Mono (𝟙_ X.Modules ◁ j) := by
     rw [((λ_ (𝟙_ X.Modules)).eq_comp_inv).mpr (leftUnitor_naturality j)]
