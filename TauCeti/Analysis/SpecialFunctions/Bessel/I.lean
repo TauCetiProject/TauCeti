@@ -45,8 +45,8 @@ von Mises–Fisher laws.
 * `Real.besselI_pos` — `I_ν(x) > 0` for `ν > -1` and `x > 0`.
 * `Real.one_le_besselI_zero_left` — `I_0(x) ≥ 1` for every real `x`.
 * `Real.besselI_zero_left_pos` — `I_0(x) > 0` for every real `x`.
-* `Real.besselI_one_half` — the half-order formula from the real Bessel and hyperbolic sine
-  series and the half-integer values of `Real.Gamma`.
+* `Real.besselI_one_half` — `I_{1/2}(x) = √(2/(πx)) sinh x` for every real `x`
+  (DLMF 10.39.1); both sides vanish for `x ≤ 0`.
 * `Real.besselI_zero` — `I_0(0) = 1` and `I_ν(0) = 0` for `ν ≠ 0`.
 * `Real.tendsto_rpow_neg_mul_besselI_nhdsGT_zero` — `(x / 2) ^ (-ν) I_ν(x) → 1 / Γ(ν + 1)` as
   `x → 0⁺`.
@@ -138,6 +138,35 @@ theorem hasSum_besselI (ν x : ℝ) :
     push_cast [← Complex.Gamma_ofReal]
     ring
   rw [one_pow, one_mul, hb, he, hd, Complex.div_ofReal_re, ← rpow_def]
+
+/-- The order-`1/2` modified Bessel function satisfies `I_{1/2}(x) = √(2/(πx)) sinh x`
+(DLMF 10.39.1). Both sides vanish for `x ≤ 0` with the real totalizations. -/
+theorem besselI_one_half (x : ℝ) : besselI (1 / 2) x = √(2 / (π * x)) * sinh x := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · have hcos : cos ((1 / 2 : ℝ) * π) = 0 := by rw [mul_comm, mul_one_div, cos_pi_div_two]
+    have hs : 2 / (π * x) ≤ 0 := div_nonpos_of_nonneg_of_nonpos (by norm_num)
+      (mul_nonpos_of_nonneg_of_nonpos pi_pos.le hx.le)
+    have hp : (x / 2) ^ (1 / 2 : ℝ) = 0 := by
+      rw [rpow_def_of_neg (div_neg_of_neg_of_pos hx (by norm_num)), hcos, mul_zero]
+    rw [besselI_eq_rpow_mul, hp, sqrt_eq_zero_of_nonpos hs, zero_mul, zero_mul]
+  · norm_num [besselI_zero]
+  · have hb : 0 < x / 2 := by positivity
+    have harg : 2 / (π * x) = 1 / (π * (x / 2)) := by ring
+    have hc : √(2 / (π * x)) = 1 / (√π * √(x / 2)) := by
+      rw [harg, sqrt_div zero_le_one, sqrt_one, sqrt_mul pi_pos.le]
+    refine (hasSum_besselI (1 / 2) x).unique ((x.hasSum_sinh.mul_left _).congr_fun ?_)
+    intro j
+    have he : 2 * (j : ℝ) + 1 / 2 = 1 / 2 + ↑(2 * j : ℕ) := by push_cast; ring
+    have hg : (j : ℝ) + 1 / 2 + 1 = ((j + 1 : ℕ) : ℝ) + 1 / 2 := by push_cast; ring
+    have hn : 2 * (j + 1) = (2 * j + 1) + 1 := by omega
+    rw [hc, he, rpow_add_natCast hb.ne', ← sqrt_eq_rpow]
+    rw [hg, Gamma_nat_add_half_eq_factorial, hn, Nat.factorial_succ (2 * j + 1),
+      Nat.factorial_succ j]
+    rw [pow_succ (4 : ℝ), pow_succ x, div_pow, pow_mul (2 : ℝ)]
+    norm_num only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, ← pow_mul]
+    field_simp
+    simp only [sq_sqrt hb.le]
+    ring
 
 /-- For a natural order `n`, `I_n(x)` is the sum of its power series
 `∑ⱼ (x / 2) ^ (2 j + n) / (j! (j + n)!)` at every real `x`, including `x ≤ 0`. -/
