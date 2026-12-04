@@ -41,10 +41,6 @@ finite vacuum.
 * `TauCeti.WeilData.realIntegrated`, `TauCeti.WeilData.projReal`: the real insertion
   `v ⊗ f = ∫ v(y) · ϱ(realVec y) f dμ_∞(y)` and the real projection `pr_∞ f = e_∞ ⊗ f`.
 
-The adelic multiplier `Δ` and the Weil representation `ω_V` of the roadmap section are not part
-of this file: they are built from the finite multiplier of the finite datum, which the library
-does not yet provide.
-
 ## Attribution
 
 The space of data and its operators correspond to `New.𝒮`, `New.Space.ϱ`, `New.Space.vacElem`,
@@ -142,6 +138,7 @@ def dataVacuum (s : n → ℤˣ) : W.spaceOfData s :=
   ReproducingModel.vacuum
 
 /-- The vacuum vector of the space of data is the adelic vacuum function. -/
+@[simp]
 theorem dataVacuum_apply (s : n → ℤˣ) (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
     W.dataVacuum s x = W.adelicVacuum n x :=
   ReproducingModel.vacuum_apply x
@@ -165,6 +162,19 @@ def finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) :
 vectors `ϱ_f(z) vac`, for `z ∈ 𝔸_f^n`. -/
 def finitePart (s : n → ℤˣ) : Submodule ℂ (W.spaceOfData s) :=
   Submodule.span ℂ (Set.range fun z : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s z (W.dataVacuum s))
+
+/-- The finite Heisenberg operator is the semicharacter times the Heisenberg operator of the
+finite vector. -/
+@[simp]
+theorem finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.finHeisenbergOp s z f = (W.semichar z : ℂ) • W.dataHeisenbergRep s (W.finVec z) f := by
+  simp [finHeisenbergOp]
+
+/-- The finite part is the span of the finite Heisenberg translates of the vacuum. -/
+theorem finitePart_def (s : n → ℤˣ) :
+    W.finitePart s = Submodule.span ℂ
+      (Set.range fun z : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s z (W.dataVacuum s)) :=
+  (rfl)
 
 /-- The finite Heisenberg translates of the vacuum lie in the finite part. -/
 theorem finHeisenbergOp_vacuum_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) :
@@ -190,6 +200,24 @@ vacuum vector of the Fock space of the real coordinates. -/
 def projReal (s : n → ℤˣ) : W.spaceOfData s →L[ℂ] W.spaceOfData s := by
   classical
   exact (W.realIntegrated s) ReproducingModel.vacuum
+
+/-- The real insertion is the integral of the Heisenberg translates along the real vectors:
+`(v ⊗ f) = ∫ y, v(y) · ϱ(realVec y) f dμ_∞(y)`. -/
+theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.realIntegrated s v f =
+      ∫ y, v y • W.dataHeisenbergRep s (W.realVec y) f ∂(Fock.measure (InfinitePlace E × n)) := by
+  classical
+  rw [realIntegrated, HeisenbergDatum.Representation.integrated_apply]
+  congr 1
+  ext y
+  rw [HeisenbergDatum.Representation.restrictLeft_apply]
+  have h : (W.adelicOrthogonalSum s).equiv (y, 0) = W.realVec y := by
+    change W.coordEquiv (y, 0) = W.realVec y
+    rw [coordEquiv_apply, realVec_apply, finCoord_apply, smul_zero]
+  rw [h]
 
 end WeilData
 
