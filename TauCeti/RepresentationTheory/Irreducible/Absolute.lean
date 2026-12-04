@@ -21,7 +21,9 @@ to irreducibility after extending scalars to an algebraic closure, an equivalenc
 on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
 finite-dimensional, its monoid algebra maps onto its endomorphisms
 (`Representation.IsAbsolutelyIrreducible.asAlgebraHom_surjective`), and it is irreducible
-(`Representation.IsAbsolutelyIrreducible.isIrreducible`).
+(`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
+field every finite-dimensional irreducible representation is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
 
 ## References
 
@@ -79,5 +81,13 @@ theorem IsAbsolutelyIrreducible.isIrreducible {ρ : Representation k G V}
     (h : ρ.IsAbsolutelyIrreducible) : ρ.IsIrreducible :=
   have : Nontrivial V := Module.nontrivial_of_finrank_pos h.finrank_pos
   isIrreducible_of_asAlgebraHom_surjective ρ h.asAlgebraHom_surjective
+
+/-- **Over an algebraically closed field, irreducible representations are absolutely
+irreducible**: by Burnside's theorem the image of a finite-dimensional irreducible representation
+spans all endomorphisms. -/
+theorem IsIrreducible.isAbsolutelyIrreducible [IsAlgClosed k] [FiniteDimensional k V]
+    {ρ : Representation k G V} (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible :=
+  have : Nontrivial V := h.nontrivial
+  ⟨Module.finrank_pos, span_range_eq_top_of_isIrreducible h⟩
 
 end Representation

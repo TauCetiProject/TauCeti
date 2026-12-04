@@ -83,10 +83,8 @@ linearly independent**, over an algebraically closed field of any characteristic
 theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) :
     LinearIndependent k fun i ↦ (ρ i).character :=
-  -- By Burnside's theorem the `ρ i` are absolutely irreducible.
-  Representation.linearIndependent_character_of_isAbsolutelyIrreducible ρ (fun i ↦
-    have := (‹∀ i, (ρ i).IsIrreducible› i).nontrivial
-    ⟨Module.finrank_pos, Representation.span_range_eq_top_of_isIrreducible inferInstance⟩) h
+  Representation.linearIndependent_character_of_isAbsolutelyIrreducible ρ
+    (fun i ↦ (‹∀ i, (ρ i).IsIrreducible› i).isAbsolutelyIrreducible) h
 
 end Monoid
 
