@@ -12,16 +12,19 @@ import Mathlib.Tactic.Positivity
 /-!
 # The reverse-step score Lipschitz constant
 
-`TauCeti.scoreLip` is the scalar constant for data of radius `R` and cumulative signal
-level `a`. We prove its nonnegativity in `TauCeti.scoreLip_nonneg` and express it in the
-signal and noise scales `√a` and `√(1 - a)` in `TauCeti.scoreLip_eq_reparameterized`.
-The scale formula is the one used by `TauCeti.Probability.lipschitzWith_noisyScore_of_ae_norm_le`;
-the scalar reparameterization uses `Real.sq_sqrt`.
+For data supported in the ball of radius `R` and cumulative signal level `0 ≤ a < 1`,
+`TauCeti.Probability.scoreLip R a` bounds the Lipschitz constant of the score of the
+noised law via `TauCeti.Probability.lipschitzWith_noisyScore_of_ae_norm_le`. This is the
+constant for the one-step reverse KL bound.
+
+`TauCeti.Probability.scoreLip_nonneg` proves nonnegativity for all real `R` and `a`.
+The scalar identity `TauCeti.Probability.scoreLip_eq_max_sqrt` holds for all `a ≤ 1`
+and expresses the constant in terms of the signal and noise scales `√a` and `√(1 - a)`.
 -/
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Probability
 
 /-- The score Lipschitz constant for radius `R` at cumulative signal level `a`.
 The two terms are the reciprocal noise variance and the radius correction minus that reciprocal. -/
@@ -29,13 +32,13 @@ noncomputable def scoreLip (R a : ℝ) : ℝ :=
   max (1 / (1 - a)) (a * R ^ 2 / (1 - a) ^ 2 - 1 / (1 - a))
 
 /-- The scalar formula for the reverse-step score Lipschitz constant. -/
-theorem scoreLip_eq_max (R a : ℝ) :
+@[simp] theorem scoreLip_def (R a : ℝ) :
     scoreLip R a = max (1 / (1 - a)) (a * R ^ 2 / (1 - a) ^ 2 - 1 / (1 - a)) := by
   rfl
 
 /-- The reverse-step score Lipschitz constant is nonnegative for all real `R` and `a`. -/
-@[simp] theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
-  rw [scoreLip_eq_max]
+theorem scoreLip_nonneg (R a : ℝ) : 0 ≤ scoreLip R a := by
+  rw [scoreLip_def]
   by_cases ha : a ≤ 1
   · have hnoise : 0 ≤ 1 - a := sub_nonneg.mpr ha
     exact (one_div_nonneg.mpr hnoise).trans (le_max_left _ _)
@@ -46,7 +49,7 @@ theorem scoreLip_eq_max (R a : ℝ) :
 
 /-- For `a ≤ 1`, the reverse-step score Lipschitz constant is the score-based diffusion
 constant at signal scale `√a` and noise scale `√(1 - a)`. -/
-theorem scoreLip_eq_reparameterized (R : ℝ) {a : ℝ} (ha : a ≤ 1) :
+theorem scoreLip_eq_max_sqrt (R : ℝ) {a : ℝ} (ha : a ≤ 1) :
     scoreLip R a =
       max (1 / (Real.sqrt (1 - a)) ^ 2)
         ((Real.sqrt a) ^ 2 * R ^ 2 / (Real.sqrt (1 - a)) ^ 4 -
@@ -54,18 +57,14 @@ theorem scoreLip_eq_reparameterized (R : ℝ) {a : ℝ} (ha : a ≤ 1) :
   have hnoise : 0 ≤ 1 - a := sub_nonneg.mpr ha
   have hs : (Real.sqrt (1 - a)) ^ 2 = 1 - a := Real.sq_sqrt hnoise
   have hfour : (Real.sqrt (1 - a)) ^ 4 = (1 - a) ^ 2 := by grind
-  rw [scoreLip_eq_max, hfour, hs]
+  rw [scoreLip_def, hfour, hs]
   by_cases ha₀ : 0 ≤ a
   · rw [Real.sq_sqrt ha₀]
-  · have hrecip : 0 ≤ 1 / (1 - a) := one_div_nonneg.mpr hnoise
+  · rw [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge ha₀)]
+    have hrecip : 0 ≤ 1 / (1 - a) := by positivity
     have hterm : a * R ^ 2 / (1 - a) ^ 2 ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg
-        (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge ha₀) (sq_nonneg R)) (sq_nonneg _)
-    have hleft : a * R ^ 2 / (1 - a) ^ 2 - 1 / (1 - a) ≤ 1 / (1 - a) :=
-      ((sub_le_self _ hrecip).trans hterm).trans hrecip
-    have hright : -(1 / (1 - a)) ≤ 1 / (1 - a) := (neg_nonpos.mpr hrecip).trans hrecip
-    rw [max_eq_left hleft, Real.sqrt_eq_zero_of_nonpos (le_of_not_ge ha₀)]
-    simp only [zero_pow (by decide : (2 : ℕ) ≠ 0), zero_mul, zero_div, zero_sub,
-      max_eq_left hright]
+      div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg R]) (by positivity)
+    simp only [zero_pow (by decide : (2 : ℕ) ≠ 0), zero_mul, zero_div, zero_sub]
+    rw [max_eq_left, max_eq_left] <;> linarith
 
-end TauCeti
+end TauCeti.Probability
