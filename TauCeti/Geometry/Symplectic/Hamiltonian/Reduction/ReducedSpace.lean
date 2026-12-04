@@ -72,7 +72,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   of the level whose fibres are the `G_c`-orbits descends to a diffeomorphism of the reduced space.
 * `map_mfderiv_coe_orbitTangent_levelSubMulAction`: the inclusion carries the orbit directions
   of `G_c` on the level onto `𝔤_c · z`.
-* `forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`: where `σ` is nondegenerate, the null
+* `ker_bilinFormAt_mpullback_coe_levelSubMulAction`: where `σ` is nondegenerate, the null
   directions of the level form are the orbit directions of `G_c`.
 * `ker_mfderiv_quotientMk_levelSubMulAction`: the vertical directions of the orbit projection.
 * `contMDiffSMul_orbitRelQuotient`, `contMDiffConstSMul_orbitRelQuotient`: a smooth action on the
@@ -500,11 +500,10 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
 omit [ProperSMul G M]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **The null directions of the level form are the stabilizer orbit directions.** At a point
-`z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, a tangent vector `u` to the level
-satisfies `σ(di u, di u') = 0` for every tangent vector `u'` to the level exactly when `u` lies in
-the orbit tangent space of the coadjoint stabilizer `G_c`, with the Lie group structure `d`. Here
-`i` is the inclusion of the level. -/
-theorem forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent (z : h.levelSubMulAction c)
+`z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, the kernel of the level form
+`i^* σ` at `z` is the orbit tangent space of the coadjoint stabilizer `G_c`, with the Lie group
+structure `d`. Here `i` is the inclusion of the level. -/
+theorem ker_bilinFormAt_mpullback_coe_levelSubMulAction (z : h.levelSubMulAction c)
     (hσz : (σ.bilinFormAt (z : M)).Nondegenerate) :
     letI := d.chartedSpace
     letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -512,29 +511,24 @@ theorem forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent (z : h.levelSubM
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
       (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-    ∀ u : TangentSpace 𝓘(ℝ, Fin n → ℝ) z,
-        (∀ u', SmoothBundleForm.eval₂ σ (z : M)
-            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u)
-            (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u') = 0) ↔
-          u ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F)
-            ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
-            (h.levelSubMulAction c)).orbitTangent z := by
+    LinearMap.ker ((SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+        (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ).bilinFormAt z) =
+      (InfinitesimalAction.fundamental 𝓘(ℝ, F)
+        ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+        (h.levelSubMulAction c)).orbitTangent z := by
   let := d.chartedSpace
   have := d.lieGroup
   let := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
   have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
   have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
-  intro u
   have hdi := hemb.isImmersion.mfderiv_injective (by simp) z
   -- The kernel of `i^* σ` at `z` is the preimage of `𝔤_c · z`, which is `Lie(G_c) · z`.
-  have hker := h.toIsMomentMap.ker_bilinFormAt_mpullback hemb.contMDiff hσz
-    (h.momentCocycle_eq_zero z) (h.range_mfderiv_coe_levelSubMulAction hreg hn z)
-  rw [h.mem_levelSubMulAction.1 z.property,
+  rw [h.toIsMomentMap.ker_bilinFormAt_mpullback hemb.contMDiff hσz
+    (h.momentCocycle_eq_zero z) (h.range_mfderiv_coe_levelSubMulAction hreg hn z),
+    h.mem_levelSubMulAction.1 z.property,
     ← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z,
-    Submodule.comap_map_eq_of_injective hdi] at hker
-  rw [← hker, LinearMap.mem_ker, LinearMap.ext_iff]
-  simp only [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, LinearMap.zero_apply]
+    Submodule.comap_map_eq_of_injective hdi]
 
 /-- **The vertical directions of the reduced space are the stabilizer orbit directions.** At a
 point `z` of the level, a tangent vector is in the kernel of the differential of the orbit

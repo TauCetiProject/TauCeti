@@ -36,10 +36,9 @@ Where `σ` is nondegenerate this is also exactly when `dμ_z` is surjective
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), so a level on which `G_c` acts locally freely is
 a regular level.
 
-**The null directions of the level form.** At a point `z ∈ Z` where `σ` is nondegenerate, a
-tangent vector `u ∈ T_z Z` satisfies `σ(di u, di u') = 0` for every `u' ∈ T_z Z` exactly when `u`
-lies in the orbit tangent space `Lie(G_c) · z` of `G_c`
-(`forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent`, in the namespace
+**The null directions of the level form.** At a point `z ∈ Z` where `σ` is nondegenerate, the
+kernel of the level form `(i^* σ)_z` on `T_z Z` is the orbit tangent space `Lie(G_c) · z` of
+`G_c` (`ker_bilinFormAt_mpullback_coe_levelSubMulAction`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). This is the kernel formula
 `ker (i^* σ)_z = 𝔤_c · z`, with no freeness of the action.
 
@@ -149,31 +148,26 @@ theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [Norme
   by_cases hs : MDifferentiableAt J 𝓘(ℝ, Fin n → ℝ) s v
   swap
   · exact hinj (by rw [mfderiv_zero_of_not_mdifferentiableAt hs]; rfl)
-  set O := (InfinitesimalAction.fundamental 𝓘(ℝ, F)
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
-    (h.levelSubMulAction c)).orbitTangent (s v)
   set ds := mfderiv J 𝓘(ℝ, Fin n → ℝ) s v
   set di := mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) (s v)
   -- The differential of `i ∘ s` is `di ∘ ds`.
   have hcomp (w : TangentSpace J v) : mfderiv J I' (fun y ↦ (s y : M)) v w = di (ds w) :=
     mfderiv_comp_apply (I' := 𝓘(ℝ, Fin n → ℝ)) (g := Subtype.val) v
       (hemb.contMDiff.mdifferentiableAt (by simp)) hs w
-  have hnull := h.forall_eval₂_mfderiv_coe_eq_zero_iff_mem_orbitTangent hreg hn d (s v) hσv
-  -- `ds w` is null for the level form: it pairs to zero with the image of `ds`, by hypothesis,
-  -- and with the orbit directions, which are null.
-  have hdsw : ds w ∈ O := by
-    refine (hnull (ds w)).1 fun u' ↦ ?_
-    obtain ⟨o, ho, r, ⟨w', rfl⟩, rfl⟩ := Submodule.mem_sup.1 (hcompl.sup_eq_top ▸
-      Submodule.mem_top (x := u'))
-    have h1 : SmoothBundleForm.eval₂ σ (s v : M) (di (ds w)) (di o) = 0 := by
-      rw [SmoothBundleForm.eval₂_swap, (hnull o).2 ho (ds w), neg_zero]
-    have h2 := hw w'
-    rw [hcomp, hcomp] at h2
-    rw [map_add, SmoothBundleForm.eval₂_add_right, h1, zero_add]
-    exact h2
-  -- It lies in the image of `ds` too, so it is zero, and `ds` is injective.
-  have hzero : ds w = 0 := (Submodule.disjoint_def.1 hcompl.disjoint) _ hdsw ⟨w, rfl⟩
-  exact hinj (hzero.trans (map_zero ds).symm)
+  -- The level form is nondegenerate on the image of `ds`, a complement of its kernel, the
+  -- orbit tangent space.
+  have hnd := (SmoothForm.isAlt_bilinFormAt _ _).isRefl.nondegenerate_restrict_of_isCompl_ker
+    ((h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d (s v) hσv).symm ▸ hcompl).symm
+  have hzero : (⟨ds w, w, rfl⟩ : LinearMap.range ds.toLinearMap) = 0 :=
+    hnd.1 _ fun ⟨_, w', hw'⟩ ↦ by
+      subst hw'
+      have h2 := hw w'
+      rw [hcomp, hcomp] at h2
+      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+        SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback]
+      exact h2
+  -- So `ds w = 0`, and `ds` is injective.
+  exact hinj ((congrArg Subtype.val hzero).trans (map_zero ds).symm)
 
 /-! ### Symplectic slices at locally free points -/
 
