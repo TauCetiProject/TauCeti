@@ -486,8 +486,9 @@ theorem strictAntiOn_setAverage_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n
 
 /-- **The mean-value property of the Newtonian kernel holds exactly off the pole.** For `n = 1` or
 `n ≥ 3` and `R > 0`, the average of `y ↦ Gₙ(x - y)` over the ball `B(c, R)` equals its value
-`Gₙ(x - c)` at the centre if and only if the ball does not contain the pole `x`. At the pole itself
-`Gₙ(0)` is the junk value `0`, which is not the average either. -/
+`Gₙ(x - c)` at the centre if and only if the ball does not contain the pole `x`. At the pole the
+value `Gₙ(0) = 0` (the continuous value for `n = 1`, a junk value for `n ≥ 3`) is not the average
+either. -/
 theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0)
     {x c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 < R) :
     ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) ↔ R ≤ ‖x - c‖ := by
