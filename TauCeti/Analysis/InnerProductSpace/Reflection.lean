@@ -322,9 +322,8 @@ theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
   exact ⟨(𝕜 ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
 
 variable (𝕜) in
-/-- Equal-norm vectors in an inner product space over `ℝ` or `ℂ` are related by a linear isometry
-equivalence: multiplying `v` by a unit scalar makes its inner product with `w` real, and
-reflecting in the hyperplane orthogonal to the difference sends it to `w`. -/
+/-- In an inner product space over `ℝ` or `ℂ`, two vectors of equal norm are related by a linear
+isometry equivalence. -/
 theorem exists_linearIsometryEquiv_apply_eq_of_norm_eq {v w : E} (hnorm : ‖v‖ = ‖w‖) :
     ∃ e : E ≃ₗᵢ[𝕜] E, e v = w := by
   -- Choose a unit scalar `α` making the inner product of `α • v` with `w` real.
