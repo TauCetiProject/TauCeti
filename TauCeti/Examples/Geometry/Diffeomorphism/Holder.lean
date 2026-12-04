@@ -19,8 +19,7 @@ On the circle `AddCircle 1`, for `|ε| < 1`, the map with lift
 has derivative `1 + ε cos (2 π x) ≥ 1 - |ε| > 0` and commutes with the translation by `1`, so it
 is a smooth diffeomorphism (`Examples.HolderCircle.sinShift`, built with
 `AddCircle.diffeotopyOfLift`). Hence it lies in `HolderDiff 𝓘(ℝ) (AddCircle 1) k α` for every
-`k` and every `α ≤ 1` (`Examples.HolderCircle.ofLE_sinShift_mem_holderDiff`), and for `1 ≤ k` it
-and its inverse are `C^{k,α}` (`Examples.HolderCircle.contMDiffHolder_sinShift`).
+`k` and every `α ≤ 1` (`Examples.HolderCircle.ofLE_sinShift_mem_holderDiff`).
 -/
 
 public section
@@ -87,13 +86,5 @@ diffeomorphism it lies in `HolderDiff 𝓘(ℝ) (AddCircle 1) k α` for every `k
 theorem ofLE_sinShift_mem_holderDiff {ε : ℝ} (hε : |ε| < 1) (k : ℕ) {α : ℝ≥0} (hα : α ≤ 1) :
     Diff.ofLE (by simp : ((k : ℕ∞ω)) ≤ ∞) (sinShift hε) ∈ HolderDiff 𝓘(ℝ) (AddCircle (1 : ℝ)) k α :=
   range_ofLE_top_le_holderDiff hα ⟨_, rfl⟩
-
-/-- For `1 ≤ k` and `α ≤ 1` the circle diffeomorphism and its inverse are `C^{k,α}`. -/
-theorem contMDiffHolder_sinShift {ε : ℝ} (hε : |ε| < 1) {k : ℕ} (hk : 1 ≤ k) {α : ℝ≥0}
-    (hα : α ≤ 1) :
-    ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) k α (sinShift hε) ∧
-      ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) k α (sinShift hε).symm := by
-  have h := (mem_holderDiff_iff hk hα).1 (ofLE_sinShift_mem_holderDiff hε k hα)
-  rwa [Diff.coe_ofLE, Diff.coe_ofLE_symm] at h
 
 end TauCeti.Examples.HolderCircle
