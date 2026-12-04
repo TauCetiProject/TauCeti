@@ -202,6 +202,16 @@ theorem boundaryPartialVirtualComplex_obj (I : Finset A) {J B : Finset A} (hJB :
         (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) :=
   TopCat.KPresheaf.pushforward_obj_obj ..
 
+/-- The restrictions of the boundary partial complex are those of the partial virtual complex of
+the boundary atlas, of virtual dimension `d - 1`, along `L ∩ ∂X ⊆ K ∩ ∂X`. -/
+theorem boundaryPartialVirtualComplex_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    {K L : (Compacts (TopCat.of X))ᵒᵖ} (h : K ⟶ L) :
+    (𝒜.boundaryPartialVirtualComplex k I hJB).map h =
+      (𝒜.boundaryAtlas.partialVirtualComplex k (d - 1) I hJB).map
+        (homOfLE (Compacts.properPreimage_mono 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal
+          (leOfHom h.unop))).op :=
+  TopCat.KPresheaf.pushforward_obj_map ..
+
 variable (𝒜) in
 /-- **The boundary chain map** `i_* : N_IJ ⟶ R_IJ^(d-1)` of an implicit atlas with boundary: the
 map of K-presheaves from the boundary partial complex to the partial virtual complex `R_IJ^(d-1)`
