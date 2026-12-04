@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
 public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.VectorBundle.Trivialization
 public import Mathlib.Topology.ContinuousMap.Algebra
@@ -444,6 +445,18 @@ theorem pullback_gauge (a : C(B, G)) :
   simp [τ.equivAt_gauge a (f b) p]
 
 end Pullback
+
+/-- A global trivialization is an equivalence of principal bundles with the product bundle: over
+`b` it is the group coordinate `τ.equivAt b`. -/
+def toPrincipalEquiv : PrincipalBundle.Equiv G P (Bundle.Trivial B G) where
+  toEquiv := τ.equivAt
+  continuous_toFun := (Bundle.Trivial.homeomorphProd B G).symm.continuous.comp τ.continuous_toFun
+  continuous_invFun := τ.continuous_invFun.comp (Bundle.Trivial.homeomorphProd B G).continuous
+  map_smul b p g := by rw [equivAt_op_smul, op_smul_eq_mul]
+
+@[simp]
+theorem toPrincipalEquiv_toEquiv (b : B) : τ.toPrincipalEquiv.toEquiv b = τ.equivAt b :=
+  (rfl)
 
 /-- The canonical trivialization of the product principal bundle. -/
 def trivial (B G : Type*) [TopologicalSpace B] [Group G] [TopologicalSpace G] :

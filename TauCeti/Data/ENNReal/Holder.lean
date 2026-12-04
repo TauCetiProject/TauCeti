@@ -33,6 +33,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   from `ℝ≥0`, as an instance.
 * `ENNReal.HolderTriple.instFourTwoInvFourAddInvTwo`: the triple `(4, 2, s)` for
   `1/s = 1/4 + 1/2`, as an instance.
+* `ENNReal.HolderTriple.instTwoAddFourDivNatCast`: the triple `(2 + 4 / d, 2 + 4 / d, 1 + 2 / d)`,
+  as an instance.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -122,6 +124,17 @@ instance instTwelveTwelveSix :
 
 /-- The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. -/
 instance instFourTwoInvFourAddInvTwo : HolderTriple 4 2 (4⁻¹ + 2⁻¹)⁻¹ := .of 4 2
+
+/-- The product of two `L^{2 + 4 / d}` functions lies in `L^{1 + 2 / d}`, since
+`2 + 4 / d = 2 (1 + 2 / d)`. -/
+instance instTwoAddFourDivNatCast (n : ℕ) :
+    HolderTriple (2 + 4 / (n : ℝ≥0∞)) (2 + 4 / (n : ℝ≥0∞)) (1 + 2 / (n : ℝ≥0∞)) := by
+  have h : 2 + 4 / (n : ℝ≥0∞) = 2 * (1 + 2 / n) := by
+    rw [mul_add, mul_one, ← mul_div_assoc]
+    norm_num
+  refine ⟨?_⟩
+  rw [h, ENNReal.mul_inv (.inl two_ne_zero) (.inl ofNat_ne_top), ← add_mul,
+    ENNReal.inv_two_add_inv_two, one_mul]
 
 /-- If `1/p + 1/p = 1/r` and `r` is finite, then `p` is finite. For a triple `(p, q, r)` with
 `q ≠ p` this fails: `(∞, r, r)` is a Hölder triple. -/

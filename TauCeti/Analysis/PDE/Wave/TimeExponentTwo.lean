@@ -11,7 +11,7 @@ import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.PDE.Strichartz.LittlewoodPaley
 import TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz
 import TauCeti.Analysis.PDE.Wave.MixedNorm
-import TauCeti.Analysis.PDE.Wave.SobolevStrichartz
+import TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -56,7 +56,7 @@ square sums in place of the `ℓ¹` sums when `r < ∞`. Joined with the pairs w
 `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`, the `ℓ¹` form for the free solution holds at
 every wave-admissible pair with `2 ≤ q < ∞`
 (`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_two_le`),
-and, joined with the pairs with `q > 2` of `TauCeti.Analysis.PDE.Wave.SobolevStrichartz`, so does
+and, joined with the pairs with `q > 2` of `TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz`, so does
 the square-sum form when `r < ∞` (in the `ContDiffBump` namespace,
 `exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_two_le`).
 Every strong solution of the free equation on an interval of times containing `0` agrees there
@@ -64,7 +64,7 @@ with the free solution for `f = u(0)` and `g = ∂ₜu(0)`, so it satisfies thes
 interval
 (`ContDiffBump.exists_eLpNorm_eLpNorm_le_tsum_of_isWaveSolutionOn_of_le_endpoint`). Together with
 the pairs with `q > 2` of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz` and
-`TauCeti.Analysis.PDE.Wave.SobolevStrichartz`, which also treat `q = ∞`, this gives the
+`TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz`, which also treat `q = ∞`, this gives the
 homogeneous estimates of Tao's Theorem 2.6 at every wave-admissible pair with finite `r` in
 dimension `n ≥ 4`. At `r = ∞` only the forms with `\dot B^γ_{2,1}` and `\dot B^{γ - 1}_{2,1}` data
 are proved, not the `\dot H^γ × \dot H^{γ - 1}` form of Tao's theorem.

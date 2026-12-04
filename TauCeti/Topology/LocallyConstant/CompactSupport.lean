@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
+public import TauCeti.Topology.Sets.CompactOpens
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Submodule.Range
 
@@ -47,6 +48,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
   compact open set `K`, a locally constant function with compact support.
 * `LocallyConstant.compactlySupported.smulLocallyConstant F w`: the test function `x ↦ F(x) • w(x)`
   of a scalar test function `F` and a locally constant function `w`.
+* `LocallyConstant.compactlySupported.congrLeftₗ h`: composition with the inverse of a
+  homeomorphism `h`, as a linear equivalence of spaces of test functions.
 
 ## Main results
 
@@ -216,9 +219,7 @@ indicators. -/
 theorem compactOpenIndicator_sup_of_disjoint [AddZeroClass M] {K L : CompactOpens X}
     (hKL : Disjoint K L) (m : M) :
     compactOpenIndicator (K ⊔ L) m = compactOpenIndicator K m + compactOpenIndicator L m := by
-  have h : Disjoint (K : Set X) L :=
-    Set.disjoint_iff_inter_eq_empty.2 (by rw [← CompactOpens.coe_inf, hKL.eq_bot,
-      CompactOpens.coe_bot])
+  have h : Disjoint (K : Set X) L := (CompactOpens.disjoint_coe_iff K L).2 hKL
   refine ext fun x => ?_
   by_cases hK : x ∈ (K : Set X)
   · simp [Set.indicator_of_mem, hK, Set.disjoint_left.1 h hK]
@@ -295,6 +296,32 @@ theorem compactlySupported.smulLocallyConstant_apply (F : compactlySupported R X
     (w : LocallyConstant X M) (x : X) :
     (compactlySupported.smulLocallyConstant F w : LocallyConstant X M) x =
       (F : LocallyConstant X R) x • w x :=
+  (rfl)
+
+variable (R M) in
+/-- A homeomorphism `h : X ≃ₜ Y` identifies `C_c^∞(X, M)` with `C_c^∞(Y, M)`, by `f ↦ f ∘ h⁻¹`:
+`LocallyConstant.congrLeftₗ` restricted to compactly supported functions. -/
+def compactlySupported.congrLeftₗ {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
+    compactlySupported R X M ≃ₗ[R] compactlySupported R Y M where
+  toFun f := ⟨(f : LocallyConstant X M).comap h.symm.toContinuousMap,
+    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph h.symm)⟩
+  invFun f := ⟨(f : LocallyConstant Y M).comap h.toContinuousMap,
+    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph h)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv f := compactlySupported.ext fun x ↦ by simp
+  right_inv f := compactlySupported.ext fun y ↦ by simp
+
+@[simp]
+theorem compactlySupported.congrLeftₗ_apply {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y)
+    (f : compactlySupported R X M) (y : Y) :
+    (compactlySupported.congrLeftₗ R M h f : LocallyConstant Y M) y =
+      (f : LocallyConstant X M) (h.symm y) :=
+  (rfl)
+
+@[simp]
+theorem compactlySupported.congrLeftₗ_symm {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
+    (compactlySupported.congrLeftₗ R M h).symm = compactlySupported.congrLeftₗ R M h.symm :=
   (rfl)
 
 /-- The indicator of a compact clopen set `K`, for instance `1_K • m` when `f = const X m`, has
