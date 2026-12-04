@@ -26,6 +26,9 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.single_mem_simplex`: the vertices `Pi.single i 1` lie in the simplex.
 * `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
   total puts them in the simplex.
+* `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
+  `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
+  `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
 -/
 
 public section
@@ -61,6 +64,28 @@ noncomputable def normalizeWeights [Fintype ι] (x : ι → ℝ) : ι → ℝ :=
 theorem normalizeWeights_apply [Fintype ι] (x : ι → ℝ) (i : ι) :
     normalizeWeights x i = x i / ∑ j, x j := by
   rfl
+
+/-- Normalizing weights with zero total gives the zero vector. -/
+theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → ℝ}
+    (hx : ∑ i, x i = 0) : normalizeWeights x = 0 := by
+  funext i
+  simp only [normalizeWeights_apply, hx, div_zero, Pi.zero_apply]
+
+/-- Multiplying all weights by the same nonzero real scalar preserves normalized weights. -/
+@[simp]
+theorem normalizeWeights_const_mul [Fintype ι] {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
+    normalizeWeights (fun i ↦ c * x i) = normalizeWeights x := by
+  funext i
+  simp only [normalizeWeights_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
+
+/-- Weight normalization is continuous at vectors with nonzero total. -/
+@[fun_prop]
+theorem continuousAt_normalizeWeights [Fintype ι] {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
+    ContinuousAt normalizeWeights x := by
+  refine continuousAt_pi.mpr fun i ↦ ?_
+  simp only [normalizeWeights_apply]
+  exact (continuous_apply i).continuousAt.div
+    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
 
 /-- Weights with nonzero total sum to one after normalization. -/
 theorem sum_normalizeWeights [Fintype ι] {x : ι → ℝ} (hsum : ∑ i, x i ≠ 0) :

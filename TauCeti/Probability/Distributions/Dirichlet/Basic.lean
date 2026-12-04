@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+public import TauCeti.MeasureTheory.Function.NormalizeWeights
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -72,36 +72,29 @@ theorem dirichletNormalize_apply (x : ι → ℝ) (i : ι) :
 
 /-- The coordinate-normalization map is measurable. -/
 @[fun_prop]
-theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι)) := by
-  refine (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp
-    (Measurable.of_eval fun i ↦ ?_)
-  simp only [normalizeWeights_apply]
-  exact (measurable_pi_apply i).div
-    (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
+theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι)) :=
+  (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp measurable_normalizeWeights
 
 /-- Coordinate normalization is continuous wherever the coordinate sum is nonzero. -/
 @[fun_prop]
 theorem continuousAt_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
     ContinuousAt dirichletNormalize x := by
-  exact (EuclideanSpace.equiv ι ℝ).symm.continuous.continuousAt.comp <|
-    continuousAt_pi.mpr fun i ↦ by
-      simp only [normalizeWeights_apply]
-      exact (continuous_apply i).continuousAt.div
-        (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+  exact (EuclideanSpace.equiv ι ℝ).symm.continuous.continuousAt.comp
+    (continuousAt_normalizeWeights hx)
 
 /-- A vector with zero coordinate sum is normalized to zero. -/
 theorem dirichletNormalize_eq_zero_of_sum_eq_zero {x : ι → ℝ} (hx : ∑ i, x i = 0) :
     dirichletNormalize x = 0 := by
-  apply (EuclideanSpace.equiv ι ℝ).injective
-  ext i
-  simp [dirichletNormalize, hx]
+  calc
+    dirichletNormalize x = (EuclideanSpace.equiv ι ℝ).symm 0 :=
+      congrArg (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights_eq_zero_of_sum_eq_zero hx)
+    _ = 0 := map_zero _
 
 /-- Multiplying every coordinate by the same nonzero scalar leaves normalization unchanged. -/
 @[simp]
 theorem dirichletNormalize_const_mul {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
-    dirichletNormalize (fun i ↦ c * x i) = dirichletNormalize x := by
-  ext i
-  simp only [dirichletNormalize_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
+    dirichletNormalize (fun i ↦ c * x i) = dirichletNormalize x :=
+  congrArg (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights_const_mul hc x)
 
 /-! ### The measure and its support -/
 
