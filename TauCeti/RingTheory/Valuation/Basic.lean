@@ -29,6 +29,7 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.quotientMk_eq_iff_map_sub_le`, `Valuation.quotientMk_eq_zero_iff_map_le`: classes
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
+* `Valuation.IsEquiv.natCast_lt_one`: if `v' ∘ g ∼ v` and `v n < 1`, then `v' n < 1`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
@@ -98,6 +99,14 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
     have hpos : 0 < v b := pos_iff_ne_zero.mpr (by simp [hb])
     have hratio : v a * (v b)⁻¹ ≤ 1 := (mul_inv_le_iff₀ hpos).mpr (by simpa using hab)
     simpa using mul_le_mul_of_nonneg_right hratio zero_le
+
+/-- If `v'.comap g` is equivalent to `v` and `v n < 1`, then `v' n < 1`. -/
+theorem IsEquiv.natCast_lt_one {R R' Γ₀ Γ₀' : Type*} [Ring R] [Ring R']
+    [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀']
+    {v : Valuation R Γ₀} {v' : Valuation R' Γ₀'} {g : R →+* R'}
+    (hg : (v'.comap g).IsEquiv v) {n : ℕ} (hn : v (n : R) < 1) : v' (n : R') < 1 := by
+  rw [← map_natCast g n]
+  exact hg.lt_one_iff_lt_one.2 hn
 
 /-- A root of unity of nonzero order has valuation `1`. -/
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=

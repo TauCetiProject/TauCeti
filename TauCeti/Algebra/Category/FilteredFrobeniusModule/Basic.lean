@@ -54,8 +54,12 @@ with `i > b` vanish, and generation only involves `φ^a, …, φ^b`.
 
 ## Main results
 
+* `TauCeti.FilteredFrobeniusModule.nsmul_hom_eq_zero`: every morphism into a `p`-torsion object is
+  killed by `p`.
 * `TauCeti.FilteredFrobeniusModule.phi_eq_pow_smul`: `φ^i x = ϖ ^ n • φ^(i + n) x` on
   `Fil^(i + n) M`.
+* `TauCeti.FilteredFrobeniusModule.phi_eq_zero_of_mem_succ`: when `ϖ` kills `M`, `φ^i` vanishes on
+  `Fil^(i + 1) M`.
 * `TauCeti.FilteredFrobeniusModule.isIso_iff_bijective_and_map_fil_eq`: a morphism is an
   isomorphism iff it is bijective and strict, that is it maps each filtration step onto the
   corresponding step.
@@ -147,6 +151,12 @@ theorem phi_mem_span_range {i j : ℤ} (hij : i ≤ j) {x : M} (hx : x ∈ M.fil
     M.phi i ⟨x, M.fil_antitone hij hx⟩ ∈ Submodule.span W (Set.range (M.phi j)) := by
   rw [M.phi_eq_pow_toNat_smul hij hx]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+
+/-- If `ϖ` kills `M`, then `φ^i` vanishes on `Fil^(i + 1) M`. -/
+theorem phi_eq_zero_of_mem_succ (hϖ : ∀ y : M, ϖ • y = 0) {i : ℤ} {x : M}
+    (hxi : x ∈ M.fil i) (hx1 : x ∈ M.fil (i + 1)) : M.phi i ⟨x, hxi⟩ = 0 := by
+  rw [M.phi_congr rfl hxi (M.fil_antitone (lt_add_one i).le hx1), M.phi_succ i x hx1]
+  exact hϖ _
 
 end Phi
 
@@ -332,6 +342,13 @@ instance : SMul ℤ (M ⟶ N) := ⟨fun n f => homOfMem (zsmul_mem f.hom_mem_hom
 instance : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup Hom.hom hom_injective hom_zero hom_add hom_neg hom_sub
     (fun f n => hom_nsmul n f) (fun f n => hom_zsmul n f)
+
+/-- If `N` is killed by `p : ℕ`, then every morphism `M ⟶ N` is killed by `p`. -/
+theorem nsmul_hom_eq_zero {p : ℕ} {M N : FilteredFrobeniusModule σ ϖ}
+    (hN : ∀ y : N, p • y = 0) (f : M ⟶ N) : p • f = 0 := by
+  ext x
+  rw [hom_nsmul, LinearMap.smul_apply, hom_zero, LinearMap.zero_apply]
+  exact hN (f x)
 
 instance : Preadditive (FilteredFrobeniusModule.{v} σ ϖ) where
   add_comp _ _ _ _ _ _ := hom_ext (by simp [LinearMap.comp_add])

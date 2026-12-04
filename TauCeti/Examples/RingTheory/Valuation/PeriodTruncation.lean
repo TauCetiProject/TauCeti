@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.Padics.ValuativeRel
-import TauCeti.RingTheory.Valuation.PeriodTruncation
+import TauCeti.RingTheory.Valuation.PeriodTruncation.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
