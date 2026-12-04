@@ -50,13 +50,17 @@ theorem phi_succ (k : ℕ) (X : A) :
     phi (k + 1) X =
       ∫ θ in (0 : ℝ)..1, (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • X) := by simp only [phi]
 
-/-- At a successor index, `phi` at zero is the reciprocal factorial. -/
-@[simp] theorem phi_succ_zero (k : ℕ) : phi (k + 1) (0 : ℝ) = ((k + 1).factorial : ℝ)⁻¹ := by
-  rw [phi_succ]
-  simp only [smul_eq_mul, mul_zero, NormedSpace.exp_zero, mul_one]
-  rw [intervalIntegral.integral_div, integral_pow]
-  simp only [one_pow, zero_pow (Nat.succ_ne_zero k), sub_zero,
-    Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, div_eq_mul_inv, mul_inv, one_mul]
+/-- In a complete real normed algebra, `phi k` at zero is the reciprocal of `k!` times the unit. -/
+@[simp] theorem phi_apply_zero [CompleteSpace A] (k : ℕ) :
+    phi k (0 : A) = ((k.factorial : ℝ)⁻¹) • (1 : A) := by
+  cases k with
+  | zero => simp
+  | succ k =>
+    rw [phi_succ]
+    simp only [smul_zero, NormedSpace.exp_zero]
+    rw [intervalIntegral.integral_smul_const, intervalIntegral.integral_div, integral_pow]
+    simp only [one_pow, zero_pow (Nat.succ_ne_zero k), sub_zero,
+      Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, div_eq_mul_inv, mul_inv, one_mul]
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -136,6 +140,7 @@ theorem norm_phi_succ_le_exp (k : ℕ) (X : A) {M ω : ℝ}
         (mul_le_of_le_one_right (le_max_right ω 0) hs.2)
     simpa only [zero_mul, Real.exp_zero, mul_one] using
       (h s hs).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hM)
-  simpa only [phi_succ_zero, div_eq_mul_inv] using norm_phi_succ_le k X hconst
+  simpa only [phi_apply_zero, smul_eq_mul, mul_one, div_eq_mul_inv] using
+    norm_phi_succ_le k X hconst
 
 end TauCeti.ExponentialIntegrators
