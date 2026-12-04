@@ -8,6 +8,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.LinearAlgebra.FixedSubmodule
@@ -24,10 +25,12 @@ For a submodule `K` admitting an orthogonal projection, `Submodule.coe_reflectio
 reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry fixing `K`
 pointwise commutes with that reflection (`Submodule.reflection_apply_of_eqOn`).
 Reflecting either of two points gives the same distance (`Submodule.norm_sub_reflection`).
-Equal-norm vectors with the same inner product against a fixed vector are related by a linear
-isometry fixing that vector (`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
+Equal-norm vectors are related by a linear isometry
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq`), and when they share the same inner
+product against a fixed vector the isometry can be chosen to fix that vector
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
 This fixed-vector isometry theorem is adapted from Giada Franz's local formalization and builds on
-Mathlib's `Submodule.reflection_sub`. Two vectors of
+`Submodule.reflection_sub_of_inner_comm` and `Submodule.orthogonalDecomposition`. Two vectors of
 the same norm with a real inner product are exchanged by the reflection in the hyperplane
 orthogonal to their difference (`Submodule.reflection_sub_of_inner_comm`). In Euclidean
 space, the reflection in the axis spanned by a basis vector `eᵢ` keeps the `i`-th coordinate and
@@ -318,6 +321,56 @@ theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   exact ⟨(𝕜 ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
 
+variable (𝕜) in
+/-- In an inner product space over `ℝ` or `ℂ`, two vectors of equal norm are related by a linear
+isometry equivalence. -/
+theorem exists_linearIsometryEquiv_apply_eq_of_norm_eq {v w : E} (hnorm : ‖v‖ = ‖w‖) :
+    ∃ e : E ≃ₗᵢ[𝕜] E, e v = w := by
+  -- Choose a unit scalar `α` making the inner product of `α • v` with `w` real.
+  obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
+      starRingEnd 𝕜 (α : 𝕜) * ⟪v, w⟫_𝕜 = (α : 𝕜) * starRingEnd 𝕜 ⟪v, w⟫_𝕜 := by
+    by_cases ha : ⟪v, w⟫_𝕜 = 0
+    · exact ⟨1, by simp [ha]⟩
+    have hn : (‖⟪v, w⟫_𝕜‖ : 𝕜) ≠ 0 := by simpa using ha
+    have hu : star (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) * (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) = 1 := by
+      rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
+      field_simp
+    refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
+    simp only [map_div₀, RCLike.conj_ofReal]
+    ring
+  refine ⟨α • (𝕜 ∙ ((α : 𝕜) • v - w))ᗮ.reflection, ?_⟩
+  rw [LinearIsometryEquiv.smul_apply, ← map_smul]
+  refine Submodule.reflection_sub_of_inner_comm
+    (by rw [norm_smul, CStarRing.norm_coe_unitary, one_mul, hnorm]) ?_
+  rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm w v]
+
+/-- Equal-norm vectors with the same inner product against `x` are related by an ambient
+linear isometry fixing `x`. -/
+theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : E)
+    (hnorm : ‖v‖ = ‖w‖) (hinner : ⟪x, v⟫_𝕜 = ⟪x, w⟫_𝕜) :
+    ∃ e : E ≃ₗᵢ[𝕜] E, e x = x ∧ e v = w := by
+  set K := 𝕜 ∙ x
+  have hproj : K.orthogonalProjectionOnto v = K.orthogonalProjectionOnto w :=
+    Subtype.ext (by simp [K, Submodule.starProjection_singleton, hinner])
+  set v' := Kᗮ.orthogonalProjectionOnto v
+  set w' := Kᗮ.orthogonalProjectionOnto w
+  have hnorm' : ‖v'‖ = ‖w'‖ := by
+    have hv := K.norm_sq_eq_add_norm_sq_projection v
+    have hw := K.norm_sq_eq_add_norm_sq_projection w
+    rw [hnorm, hproj] at hv
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith)
+  obtain ⟨e₀, he₀⟩ := exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜 hnorm'
+  refine ⟨K.orthogonalDecomposition.trans
+    (((LinearIsometryEquiv.refl 𝕜 K).withLpProdCongr 2 e₀).trans
+      K.orthogonalDecomposition.symm), ?_, ?_⟩
+  · have hx : Kᗮ.orthogonalProjectionOnto x = 0 :=
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal
+        (K.le_orthogonal_orthogonal (Submodule.mem_span_singleton_self x))
+    have hK : K.starProjection x = x :=
+      Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+    simp [hx, hK]
+  · simp [hproj, he₀, v', w']
+
 end RCLike
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -502,15 +555,6 @@ namespace TauCeti
 open scoped RealInnerProductSpace ContDiff
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- Equal-norm vectors with the same inner product against `x` are related by an ambient
-linear isometry fixing `x`. -/
-theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : F)
-    (hnorm : ‖v‖ = ‖w‖) (hinner : ⟪x, v⟫ = ⟪x, w⟫) :
-    ∃ e : F ≃ₗᵢ[ℝ] F, e x = x ∧ e v = w := by
-  refine ⟨(ℝ ∙ (v - w))ᗮ.reflection, ?_, Submodule.reflection_sub hnorm⟩
-  apply Submodule.reflection_mem_subspace_eq_self
-  simp only [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_right, hinner, sub_self]
 
 /-- Reflecting in the hyperplane orthogonal to `a + b`, for vectors `a` and `b` of the same norm,
 sends `-a` to `b`. This is `Submodule.reflection_sub` for `-a` and `b`. -/
