@@ -132,6 +132,15 @@ theorem floor_pow_mul_radicalInverse_lt {b : ℕ} (hb : 2 ≤ b) (m n : ℕ) :
   push_cast
   exact mul_lt_of_lt_one_right (by positivity) (radicalInverse_lt_one hb n)
 
+/-- The rescaled radical inverse has floor `a` exactly when `φ_b(n)` lies in the elementary
+interval `[a b^{-m}, (a + 1) b^{-m})`. -/
+theorem floor_pow_mul_radicalInverse_eq_iff_mem_Ico {b : ℕ} (hb : 0 < b) (m n a : ℕ) :
+    ⌊(b : ℝ) ^ m * radicalInverse b n⌋₊ = a ↔
+      radicalInverse b n ∈ Ico ((a : ℝ) / (b : ℝ) ^ m) (((a : ℝ) + 1) / (b : ℝ) ^ m) := by
+  have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
+  rw [Nat.floor_eq_iff (pow_mul_radicalInverse_nonneg b m n), mem_Ico,
+    div_le_iff₀ hbm, lt_div_iff₀ hbm, mul_comm]
+
 /-- In a base `b ≥ 2`, the elementary interval `[a b^{-m}, (a + 1) b^{-m})` that contains
 `φ_b(n)` determines `n` modulo `b ^ m`. -/
 theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 2 ≤ b) {m n n' : ℕ}
@@ -250,20 +259,21 @@ theorem isTSSequence_vanDerCorput {b : ℕ} (hb : 2 ≤ b) :
     isNet_iff.mpr ⟨Nat.zero_le m, fun i _ => radicalInverse_mem_Ico hb _, fun d hd a ha => ?_⟩⟩
   simp only [Fin.sum_univ_one, Nat.sub_zero] at hd
   simp only [Fin.forall_fin_one, hd] at ha ⊢
-  have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
   -- The index of the elementary interval of length `b^{-m}` that contains a point.
   let f : Fin (b ^ m) → Fin (b ^ m) := fun i =>
     ⟨⌊(b : ℝ) ^ m * radicalInverse b (ℓ * b ^ m + i)⌋₊, floor_pow_mul_radicalInverse_lt hb m _⟩
+  have f_val (i : Fin (b ^ m)) :
+      (f i).val = ⌊(b : ℝ) ^ m * radicalInverse b (ℓ * b ^ m + i)⌋₊ := rfl
   have hf : Function.Injective f := fun i j hij => by
-    have := mod_pow_eq_of_floor_pow_mul_radicalInverse_eq hb (Fin.val_eq_of_eq hij)
+    have := mod_pow_eq_of_floor_pow_mul_radicalInverse_eq hb
+      (by simpa only [f_val] using Fin.val_eq_of_eq hij)
     simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt, Fin.ext_iff,
       Nat.add_comm] using this
   let e := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf)
   have hmem (i : Fin (b ^ m)) : radicalInverse b (ℓ * b ^ m + i) ∈
       Ico ((a 0 : ℝ) / (b : ℝ) ^ m) (((a 0 : ℝ) + 1) / (b : ℝ) ^ m) ↔ e i = ⟨a 0, ha⟩ := by
-    rw [Fin.ext_iff, Equiv.ofBijective_apply, Nat.floor_eq_iff (pow_mul_radicalInverse_nonneg ..),
-      mem_Ico,
-      div_le_iff₀ hbm, lt_div_iff₀ hbm, mul_comm]
+    simp only [e, Fin.ext_iff, Equiv.ofBijective_apply, f_val,
+      floor_pow_mul_radicalInverse_eq_iff_mem_Ico (by omega : 0 < b)]
   simp only [hmem]
   rw [pow_zero, Finset.card_eq_one]
   exact ⟨e.symm ⟨a 0, ha⟩, by ext i; simp [Equiv.eq_symm_apply]⟩
