@@ -48,6 +48,7 @@ def rationalSection (hI : I.IsEffectiveCartier) (e : I.sheaf ≅ L) :
 
 /-- The germ of an ideal section, viewed in `L`, is its image as a rational function times
 the rational section. -/
+@[simp]
 theorem germ_hom_eq_smul_rationalSection (hI : I.IsEffectiveCartier) (e : I.sheaf ≅ L)
     (U : X.Opens) [Nonempty U] (s : Γ(I.sheaf, U)) :
     L.presheaf.germ U (genericPoint X) (genericPoint_mem U) (e.hom.app U s) =
@@ -60,24 +61,34 @@ theorem germ_hom_eq_smul_rationalSection (hI : I.IsEffectiveCartier) (e : I.shea
   let t : Γ(I.sheaf, V) :=
     I.sectionMk 1 ((I.one_mem_sections_iff_le_support_compl V).2 le_rfl)
   let a := X.presheaf.map i.op (I.sheafι.app U s)
+  have h1W : (1 : Γ(X, W)) ∈ I.sections W :=
+    (I.one_mem_sections_iff_le_support_compl W).2 inf_le_right
+  have ht : I.sheaf.presheaf.map j.op t = I.sectionMk 1 h1W :=
+    I.sheafι_app_injective W (by
+      rw [I.sheafι_app_map, I.sheafι_app_sectionMk, I.sheafι_app_sectionMk, map_one])
   have heq : I.sheaf.presheaf.map i.op s = a • I.sheaf.presheaf.map j.op t := by
+    rw [ht, I.smul_sectionMk]
     apply I.sheafι_app_injective W
-    refine (I.sheafι_app_map i s).trans ?_
-    exact ((Scheme.Modules.Hom.app_smul I.sheafι a _).trans (by
-      rw [I.sheafι_app_map, I.sheafι_app_sectionMk, map_one]
-      exact mul_one a)).symm
+    rw [I.sheafι_app_map, I.sheafι_app_sectionMk, mul_one]
   -- Compare the two germs on the intersection of their domains.
   rw [rationalSection, ← L.presheaf.germ_res_apply i (genericPoint X) hx,
     ← L.presheaf.germ_res_apply j (genericPoint X) hx]
-  have hi : e.hom.app W (I.sheaf.presheaf.map i.op s) =
-      L.presheaf.map i.op (e.hom.app U s) :=
-    e.hom.mapPresheaf.naturality_apply i.op s
-  have hj : e.hom.app W (I.sheaf.presheaf.map j.op t) =
-      L.presheaf.map j.op (e.hom.app V t) :=
-    e.hom.mapPresheaf.naturality_apply j.op t
-  rw [← hi, ← hj, heq, Scheme.Modules.Hom.app_smul, Scheme.Modules.germ_smul]
+  rw [← e.hom.naturality_apply i s, ← e.hom.naturality_apply j t, heq,
+    Scheme.Modules.Hom.app_smul, Scheme.Modules.germ_smul]
   congr 1
   exact X.presheaf.germ_res_apply i (genericPoint X) hx _
+
+/-- On any open containing the generic point where `1` belongs to `I` (equivalently, any
+nonempty open disjoint from the support of `I`), the germ of `e (sectionMk 1)` is the rational
+section. In particular, on `I.support.compl` this is the defining equation of
+`rationalSection`. -/
+@[simp]
+theorem germ_hom_app_sectionMk_one (hI : I.IsEffectiveCartier) (e : I.sheaf ≅ L)
+    (U : X.Opens) (hx : genericPoint X ∈ U) (h1 : (1 : Γ(X, U)) ∈ I.sections U) :
+    L.presheaf.germ U (genericPoint X) hx (e.hom.app U (I.sectionMk 1 h1)) =
+      hI.rationalSection e := by
+  have : Nonempty U := ⟨⟨genericPoint X, hx⟩⟩
+  rw [hI.germ_hom_eq_smul_rationalSection e, I.sheafι_app_sectionMk, map_one, one_smul]
 
 /-- The rational section of a line bundle associated to an effective Cartier ideal is nonzero. -/
 @[simp]
@@ -140,9 +151,9 @@ theorem rationalSection_eq_inv_smul_germ_sectionMk
     hI.rationalSection e = (X.germToFunctionField U a)⁻¹ •
       L.presheaf.germ U (genericPoint X) (genericPoint_mem U)
         (e.hom.app U (I.sectionMk a haI)) := by
-  rw [hI.germ_hom_eq_smul_rationalSection e, I.sheafι_app_sectionMk, ← mul_smul,
-    inv_mul_cancel₀ ((map_ne_zero_iff _ (X.germToFunctionField_injective U)).2 ha),
-    one_smul]
+  have ha' : X.germToFunctionField U a ≠ 0 :=
+    (map_ne_zero_iff _ (X.germToFunctionField_injective U)).2 ha
+  rw [hI.germ_hom_eq_smul_rationalSection e, I.sheafι_app_sectionMk, inv_smul_smul₀ ha']
 
 end IsEffectiveCartier
 
