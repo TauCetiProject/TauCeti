@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticProbability.Patterns
+public import TauCeti.NumberTheory.ArithmeticProbability.Divisibility
+public import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 
 /-!
 # Mixed moments of centered divisibility indicators
@@ -31,7 +32,8 @@ Write `v_p = (-u_p) ^ α p` and `w_p = (1 - u_p) ^ α p - (-u_p) ^ α p`, so tha
 * For pairwise coprime `P`, for instance a set of primes, it differs from `∏ p ∈ P, ν_p(α p)` by
   at most `(∏ p ∈ P, (|w_p| + |v_p|) - ∏ p ∈ P, |v_p|) / N`, and, when moreover `1 ∉ P`, by at
   most `(3 / 2) ^ |P| / N`, uniformly in the exponents.
-* Over a complete period, when every member of `P` divides `N`, it equals `∏ p ∈ P, ν_p(α p)`.
+* For pairwise coprime `P`, over a complete period, when every member of `P` divides `N`, it
+  equals `∏ p ∈ P, ν_p(α p)`.
 
 Repeated coordinates must be merged into exponents before comparing: `f_2 ^ 2` has average `1 / 4`
 for every `N`, while the product of two copies of the model mean `ν_2(1) = 0` is `0`. No

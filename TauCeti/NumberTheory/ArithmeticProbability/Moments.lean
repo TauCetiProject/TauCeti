@@ -40,8 +40,10 @@ is compared with the model through the counting of
 `TauCeti.NumberTheory.ArithmeticProbability.Divisibility`. Higher moments are expanded over
 ordered tuples, repeated coordinates are merged into exponents, and each resulting mixed moment
 of centered divisibility indicators is compared with the model through
-`TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts`. Only the moment comparisons need `P`
-to consist of primes; the formulas for the mean hold for every finite `P`. The second-moment
+`TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts`. The second-moment comparisons need
+`P` to consist of primes, the higher-moment comparisons need `P` pairwise coprime without `1` (the
+complete-period equality only pairwise coprime), and the formulas for the mean hold for every
+finite `P`. The second-moment
 estimates are the quadratic input of Turán–Kubilius type arguments for the normal order of
 additive functions such as `ω`, and the higher moments are the input of the method of moments for
 the Erdős–Kac theorem; they are useful only when `L ^ 2 / N`, respectively `(3 L / 2) ^ k / N`, is
