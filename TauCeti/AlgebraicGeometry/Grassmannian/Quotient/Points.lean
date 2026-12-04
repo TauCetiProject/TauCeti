@@ -196,21 +196,10 @@ theorem app_eq_zero_iff_exists_classifiedKernelι_ofQuotient_app [Epi q] (U : Y.
     (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U)) :
     q.app U s = 0 ↔ ∃ c : Γ(classifiedKernel (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk), U),
       (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app U c = s := by
-  refine ⟨fun hs ↦ ?_, ?_⟩
-  · have hmem : s ∈ LinearMap.ker ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map q).hom :=
-      (LinearMap.mem_ker (f := ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map q).hom)).2
-        ((Scheme.Modules.sectionsFunctor_map_hom_apply _ q _).trans hs)
-    rw [← range_sectionsFunctor_map_classifiedKernelι_ofQuotient q hQ hk U] at hmem
-    obtain ⟨c, hc⟩ := hmem
-    exact ⟨c, (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc⟩
-  · rintro ⟨c, rfl⟩
-    have hc : ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map
-        (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk))).hom c ∈
-        LinearMap.ker ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map q).hom := by
-      rw [← range_sectionsFunctor_map_classifiedKernelι_ofQuotient q hQ hk U]
-      exact LinearMap.mem_range_self _ c
-    rwa [LinearMap.mem_ker, Scheme.Modules.sectionsFunctor_map_hom_apply,
-      Scheme.Modules.sectionsFunctor_map_hom_apply] at hc
+  have h := range_sectionsFunctor_map_classifiedKernelι_ofQuotient q hQ hk U
+  simp only [SetLike.ext_iff, LinearMap.mem_ker, LinearMap.mem_range] at h
+  simp only [← Scheme.Modules.sectionsFunctor_map_hom_apply]
+  exact (h s).symm
 
 /-- The classified kernel of the classifying morphism is killed by `q`. -/
 theorem classifiedKernelι_ofQuotient_comp_eq_zero [Epi q] :
@@ -256,10 +245,7 @@ instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ
     obtain ⟨t, rfl⟩ := hπ b
     rw [hcomp, hcomp, ← sub_eq_zero, ← map_sub] at hab
     obtain ⟨c, hc⟩ := (app_eq_zero_iff_exists_classifiedKernelι_ofQuotient_app q hQ hk U _).1 hab
-    rw [← sub_eq_zero, ← map_sub, ← hc, ← ConcreteCategory.comp_apply,
-      ← Scheme.Modules.Hom.comp_app, classifiedKernelι_classifiedQuotientπ,
-      Scheme.Modules.Hom.zero_app]
-    simp
+    rw [← sub_eq_zero, ← map_sub, ← hc, classifiedQuotientπ_app_classifiedKernelι_app]
   · obtain ⟨s, hs⟩ := q.app_surjective_of_epi_of_isAffineOpen U.val U.property y
     exact ⟨_, (hcomp s).trans hs⟩
 
