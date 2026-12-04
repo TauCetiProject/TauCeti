@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.Configurations.Packing
 public import TauCeti.Dynamics.HardSphere.Configurations.ContactNormal
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus.Norm
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
 /-!
@@ -44,10 +45,6 @@ open scoped ENNReal
 
 namespace TauCeti.Examples.HardSphere.UnitTorus
 
-/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
-private theorem norm_vec₂ (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
-  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
-
 /-- The class in `𝕋²` of the point `(a, 0)`. -/
 abbrev pt (a : ℝ) : UnitFlatTorus 2 :=
   LatticeTorus.mk (FlatTorus.lattice 2) !₂[a, 0]
@@ -67,7 +64,7 @@ theorem norm_pt {c : ℝ} (hc : |c| ≤ 1 / 2) : ‖pt c‖ = |c| := by
     fin_cases i
     · simpa using hc
     · simp]
-  exact norm_vec₂ c
+  exact EuclideanSpace.norm_toLp_vec2_zero c
 
 /-- **Check: torus distance.** `π(0.05, 0)` and `π(0.95, 0)` are at distance `0.1` in `𝕋²`. -/
 theorem dist_pt₀₅_pt₉₅ : dist (pt (1 / 20)) (pt (19 / 20)) = 1 / 10 := by
@@ -78,7 +75,7 @@ theorem dist_pt₀₅_pt₉₅ : dist (pt (1 / 20)) (pt (19 / 20)) = 1 / 10 := b
 theorem norm_sub_representatives₉₅ :
     ‖(!₂[1 / 20, 0] : EuclideanSpace ℝ (Fin 2)) - !₂[19 / 20, 0]‖ = 9 / 10 := by
   rw [show (!₂[1 / 20, 0] : EuclideanSpace ℝ (Fin 2)) - !₂[19 / 20, 0] = !₂[-(9 / 10), 0] by
-    ext i; fin_cases i <;> norm_num, norm_vec₂]
+    ext i; fin_cases i <;> norm_num, EuclideanSpace.norm_toLp_vec2_zero]
   norm_num
 
 /-- The configuration with positions `π(0.05, 0)` and `π(0.95, 0)` and zero velocities. -/
@@ -107,7 +104,7 @@ theorem contactNormal_pt₁_pt₈ :
   have hρ : ‖(!₂[3 / 10, 0] : EuclideanSpace ℝ (Fin 2))‖ₑ < radius 2 (UnitFlatTorus 2) := by
     rw [UnitFlatTorus.radius_eq (by norm_num), ← ofReal_norm]
     refine ENNReal.ofReal_lt_ofReal_iff'.2 ⟨?_, by norm_num⟩
-    rw [norm_vec₂]
+    rw [EuclideanSpace.norm_toLp_vec2_zero]
     norm_num [abs_of_pos]
   rw [contactNormal_def, pt_sub_pt _ _ 1, show (1 / 10 : ℝ) - 4 / 5 + (1 : ℤ) = 3 / 10 by
     norm_num, pt, ← LatticeTorus.cover_eq, shortLift_cover hρ]
@@ -119,7 +116,7 @@ theorem norm_sub_representatives₈ :
     (!₂[1 / 10, 0] : EuclideanSpace ℝ (Fin 2)) - !₂[4 / 5, 0] = !₂[-(7 / 10), 0] ∧
       ‖(!₂[-(7 / 10), 0] : EuclideanSpace ℝ (Fin 2))‖ = 7 / 10 := by
   refine ⟨by ext i; fin_cases i <;> norm_num, ?_⟩
-  rw [norm_vec₂]
+  rw [EuclideanSpace.norm_toLp_vec2_zero]
   norm_num
 
 /-- Twice the injectivity radius of the unit circle `𝕋¹` is `1`. -/
