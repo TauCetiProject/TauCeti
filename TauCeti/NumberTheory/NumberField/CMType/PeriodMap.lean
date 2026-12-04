@@ -50,7 +50,8 @@ isomorphism `Q`, not the period-map equation.
 
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, file `Lib/Shimura/Uniformisation/AdelicFrames`
-  (`New.Variety.IsPeriodMap`).
+  (`New.Variety.IsPeriodMap`, `New.Variety.toRealVectors`, `New.Variety.realVecAction`,
+  `New.Variety.realVecAction_toRealVectors`).
 -/
 
 public section

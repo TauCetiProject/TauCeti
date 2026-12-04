@@ -39,7 +39,8 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 ## References
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.IsFrameFor`).
+  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.IsFrameFor`,
+  `New.Variety.IsFrameFor.conj_iff`).
 -/
 
 public section

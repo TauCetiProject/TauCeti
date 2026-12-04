@@ -66,7 +66,8 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.AdelicTorsion`,
-  `New.Variety.exists_matrix_torsionClass_eq`).
+  `New.Variety.exists_matrix_torsionClass_eq`, `New.torsionClass_mulVec_eq_zero`,
+  `New.Variety.realVecAction_mem_frameLattice`).
 -/
 
 public section
