@@ -504,8 +504,7 @@ theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
       simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
 
 /-- If `M` is symmetric with nonnegative off-diagonal entries and has a strictly positive
-eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative.
-Apply `Matrix.dotProduct_mulVec_nonpos_of_mulVec_eq_zero` to `M - a • 1`. -/
+eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative. -/
 theorem dotProduct_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
     [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
     {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
