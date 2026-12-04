@@ -7,32 +7,30 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Map
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
-import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 
 /-!
 # Derived subgroups through central quotients
 
 Let `f : G → Q` be a surjective homomorphism of connected reductive groups over a field of
-characteristic zero whose kernel is central. This file shows that `f` restricts to a
-homomorphism of derived subgroups `G_der → Q_der` with finite kernel, so both derived subgroups
-have the same dimension, and that containment of the derived subgroup lifts along `f`: a closed
-subgroup `J ⊆ G` whose image `f(J)` contains `Q_der` itself contains `G_der`. Applied to the
-identity component `J°`, which is again a closed subgroup, this says that `f(J°) ⊇ Q_der`
-implies `J° ⊇ G_der`.
+characteristic zero whose kernel is central. This file shows that the derived subgroups `G_der`
+and `Q_der` have the same dimension, and that containment of the derived subgroup lifts along
+`f`: a closed subgroup `J ⊆ G` whose image `f(J)` contains `Q_der` itself contains `G_der`.
+Applied to the identity component `J°`, which is again a closed subgroup, this says that
+`f(J°) ⊇ Q_der` implies `J° ⊇ G_der`.
 
-The kernel of `G_der → Q_der` is `ker f ∩ G_der`, which is central in the semisimple group
-`G_der` and so lies in its finite centre. For the lifting statement, let `D(J)` be the derived
-subgroup of `J`. Its image is the derived subgroup of the image, `f(D(J)) = D(f(J))`, which
-contains `D(Q_der) = Q_der` because semisimple groups are perfect in characteristic zero. Hence
-`D(J)` is a closed subgroup of `G_der` of dimension at least `dim Q_der = dim G_der`, and it
-is all of `G_der` because a proper closed subgroup of a connected smooth group has smaller
-dimension.
+For the dimension statement, `f` restricts to a homomorphism `G_der → Q_der` whose kernel
+`ker f ∩ G_der` is central in the semisimple group `G_der`, so lies in its finite centre. For
+the lifting statement, let `D(J)` be the derived subgroup of `J`. Its image is the derived
+subgroup of the image, `f(D(J)) = D(f(J))`, which contains `D(Q_der) = Q_der` because semisimple
+groups are perfect in characteristic zero. Hence `D(J)` is a closed subgroup of `G_der` of
+dimension at least `dim Q_der = dim G_der`, and it is all of `G_der` because a proper closed
+subgroup of a connected smooth group has smaller dimension.
 
 The centrality of the kernel is needed: for `det : GL₂ → 𝔾ₘ` and the diagonal torus `J`, the
 image of `J` contains the trivial derived subgroup of `𝔾ₘ`, but `J` does not contain `SL₂`.
@@ -73,8 +71,7 @@ variable {k : Type u} [Field k] [CharZero k] {Q G : FiniteTypeCommHopfAlgCat.{u,
 /-- **A central quotient preserves the dimension of the derived subgroup.** Let the injective
 coordinate morphism `f : Q ⟶ G` represent a surjective homomorphism `Spec G → Spec Q` from a
 reductive group, in characteristic zero, with central kernel. Then the derived subgroups of
-`Spec G` and `Spec Q` have the same dimension: the restriction to the derived subgroups has
-kernel inside the finite centre of the semisimple derived subgroup of `Spec G`. -/
+`Spec G` and `Spec Q` have the same dimension. -/
 theorem ringKrullDim_derived_eq_of_isCentral (hG : reductiveCommHopfAlgProperty k G)
     (f : Q.obj ⟶ G.obj) (hf : Function.Injective f.hom)
     (hcent : (kernelHopfIdeal f).IsCentral) :
@@ -107,8 +104,7 @@ theorem ringKrullDim_derived_eq_of_isCentral (hG : reductiveCommHopfAlgProperty 
 /-- **A closed subgroup containing the derived subgroup has the same derived subgroup.** In
 characteristic zero, if `I` cuts out a closed subgroup `S` of a reductive group `Spec G` that
 contains the derived subgroup `G_der`, then the derived subgroup of `S`, pulled back to a Hopf
-ideal of `G`, is the derived defining ideal of `G`: `D(S) = G_der`. This uses that the
-semisimple group `G_der` is perfect. -/
+ideal of `G`, is the derived defining ideal of `G`: `D(S) = G_der`. -/
 theorem comap_mkQuotient_derivedDefiningIdeal_of_le (hG : reductiveCommHopfAlgProperty k G)
     {I : HopfIdeal k G} (hI : I ≤ derivedDefiningIdeal (R := k) G.obj) :
     (derivedDefiningIdeal (R := k) (quotient G.obj I)).comap (mkQuotient G.obj I).hom =
@@ -118,10 +114,9 @@ theorem comap_mkQuotient_derivedDefiningIdeal_of_le (hG : reductiveCommHopfAlgPr
   -- `D(S)` maps into `D(G_der)`, which is trivial.
   have h := HopfIdeal.map_le_iff.mp
     (derivedDefiningIdeal_map_le (quotientMapOfLe G.obj hI).hom) (HopfIdeal.mem_comap.mp hx)
-  rw [mkQuotient_apply, quotientMapOfLe_mk, (semisimple_derived hG).derivedDefiningIdeal_eq_bot,
-    ← HopfIdeal.mem_toIdeal, HopfIdeal.bot_toIdeal, Ideal.mem_bot, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem] at h
-  exact HopfIdeal.mem_toIdeal.mp h
+  rw [(semisimple_derived hG).derivedDefiningIdeal_eq_bot, HopfIdeal.mem_bot, mkQuotient_apply,
+    quotientMapOfLe_mk] at h
+  exact (mkQuotient_eq_zero_iff _ _ x).mp h
 
 /-- **Containment of the derived subgroup lifts through central quotients.** Let the injective
 coordinate morphism `f : Q ⟶ G` represent a surjective homomorphism `Spec G → Spec Q` from a
@@ -156,12 +151,8 @@ theorem le_derivedDefiningIdeal_of_comap_le (hG : reductiveCommHopfAlgProperty k
   -- shows that `D(J)` is a proper closed subgroup of the connected smooth group `G_der`.
   let g := quotientMap DQ E f
     (HopfIdeal.map_le_iff.mpr fun _ hy ↦ HopfIdeal.mem_comap.mp (hEQ.ge hy))
-  have hg : Function.Injective g.hom := by
-    refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal] at hy
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr
-      (hEQ.le (HopfIdeal.mem_comap.mpr hy)))
+  have hg : Function.Injective g.hom := quotientMap_injective_of_comap_le DQ E f _
+    (hEQ ▸ (HopfIdeal.comap_toIdeal E f.hom).ge)
   have : Algebra.Smooth k (Q ⧸ DQ.toIdeal) := hQ.derived.smooth
   have hdim := ringKrullDim_kernel_add_eq_of_injective g hg
   rw [ringKrullDim_derived_eq_of_isCentral hG f hf hcent] at hdim
@@ -171,7 +162,7 @@ theorem le_derivedDefiningIdeal_of_comap_le (hG : reductiveCommHopfAlgProperty k
   let E' : HopfIdeal k (quotient G.obj D) := E.map (mkQuotient G.obj D).hom
   have hE' : E' ≠ ⊥ := fun h ↦ hxD <| (mkQuotient_eq_zero_iff G.obj D x).mp <| by
     have hx : (mkQuotient G.obj D).hom x ∈ E' := HopfIdeal.mem_map_of_mem _ hxE
-    rwa [h, ← HopfIdeal.mem_toIdeal, HopfIdeal.bot_toIdeal, Ideal.mem_bot] at hx
+    rwa [h, HopfIdeal.mem_bot] at hx
   have : Algebra.Smooth k (G ⧸ D.toIdeal) := hG.derived.smooth
   have : IsReduced (G ⧸ D.toIdeal) := isReduced_of_smooth k _
   have hsucc := E'.ringKrullDim_quotient_add_one_le hG.derived.geometricallyConnected hE'

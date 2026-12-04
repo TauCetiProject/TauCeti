@@ -115,12 +115,8 @@ theorem comap_comap_mkQuotient_derivedDefiningIdeal (f : H ⟶ K) (J : HopfIdeal
   have hIJ : I.map f.hom ≤ J := HopfIdeal.map_le_iff.mpr fun _ hx ↦ HopfIdeal.mem_comap.mp hx
   -- The restriction `S → f(S)` is schematically dominant.
   let fJ := quotientMap I J f hIJ
-  have hfJ : Function.Injective fJ.hom := by
-    refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal] at hy
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr
-      (HopfIdeal.mem_toIdeal.mpr (HopfIdeal.mem_comap.mpr hy))
+  have hfJ : Function.Injective fJ.hom :=
+    quotientMap_injective_of_comap_le I J f hIJ (HopfIdeal.comap_toIdeal J f.hom).ge
   ext x
   rw [HopfIdeal.mem_comap, HopfIdeal.mem_comap, HopfIdeal.mem_comap,
     ← fJ.hom.comap_derivedDefiningIdeal_of_injective hfJ, HopfIdeal.mem_comap]
