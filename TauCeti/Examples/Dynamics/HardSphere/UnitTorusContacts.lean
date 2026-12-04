@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.Packing
-public import TauCeti.Dynamics.HardSphere.Configurations.ContactNormal
+public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus.Norm
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
