@@ -89,6 +89,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   constraints, so a facet polyhedron has finitely many vertices.
 * `TauCeti.Toric.exists_mem_extremePoints_activeSet_subset`: the constraints active at a point of
   a compact facet polyhedron are active at some vertex.
+* `TauCeti.Toric.surjective_linearCombination_real_of_isBounded`: the real normals of a nonempty
+  bounded facet polyhedron span `V`.
 * `TauCeti.Toric.isSmoothVertex_iff_linearIndepOn`: a smooth vertex is a point whose active
   normals are linearly independent and generate the lattice.
 * `TauCeti.Toric.IsSmoothVertex.ncard_activeSet`: exactly `rank N` facets meet at a smooth vertex.
@@ -316,6 +318,25 @@ theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
 
+/-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
+since with no constraints it is all of `V*`. -/
+theorem nonempty_facetPolyhedron_of_nonempty_imp
+    (h : Nonempty ι → (facetPolyhedron i u c).Nonempty) : (facetPolyhedron i u c).Nonempty := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
+  · exact h hι
+
+/-- **The real normals of a nonempty bounded facet polyhedron span `V`**: `β_ℝ : ℝ^ι → V`,
+`t ↦ Σ_j t_j i(u_j)`, is surjective, since the polyhedron is compact and so has a vertex, at
+which the active normals already span `V`. -/
+theorem surjective_linearCombination_real_of_isBounded [Fintype ι] [FiniteDimensional ℝ V]
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
+    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  obtain ⟨v, hv⟩ := (isCompact_facetPolyhedron_of_isBounded hb).extremePoints_nonempty hne
+  rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
+    ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
+  exact Submodule.span_mono (image_subset_range _ _)
+
 /-- Every point `x` of a compact facet polyhedron lies on the face cut out by its active
 constraints, and this face contains a vertex: the constraints active at `x` are active at some
 vertex. -/
@@ -346,12 +367,9 @@ variable (hΔ : IsDelzant i u c)
 include hΔ
 
 /-- A Delzant polytope is nonempty. -/
-theorem nonempty : (facetPolyhedron i u c).Nonempty := by
-  cases isEmpty_or_nonempty ι with
-  | inl _ => exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
-  | inr h =>
-    obtain ⟨x, hx, -⟩ := hΔ.irredundant h.some
-    exact ⟨x, hx⟩
+theorem nonempty : (facetPolyhedron i u c).Nonempty :=
+  nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
+    let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
 /-- **The facet normals of a Delzant polytope are nonzero.** This holds without assuming that `V` is
 finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives more. -/

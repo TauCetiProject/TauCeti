@@ -1,0 +1,433 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Floor.Extended
+public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
+public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure
+
+/-!
+# Point measures and their counts
+
+A point measure on a topological space `S` is a locally finite measure that is integer-valued:
+every measurable set of finite mass has natural-number mass. These are the realizations of point
+processes, as in Kallenberg (extended integer-valued locally finite measures) and Last–Penrose
+(locally finite counting measures). Multiplicities are allowed; `TauCeti.PointMeasure.IsSimple`
+excludes them.
+
+The count `TauCeti.PointMeasure.count ξ A : ℕ∞` of a point measure on a set is its mass read as
+an extended natural number, infinite counts included; cast back to `ℝ≥0∞` it is the mass
+(`TauCeti.PointMeasure.coe_count`). On a nonempty standard Borel space with a σ-compact topology,
+every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at the first `κ` terms of
+a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
+
+A marked point measure on `S × E` is an integer-valued measure whose projection to `S` is finite
+on compact sets; its ground measure is a point measure on `S`
+(`TauCeti.MarkedPointMeasure.ground`). Point measures and marked point measures form additive
+commutative monoids under superposition, and the ground measure and the coercions to locally
+finite measures are additive.
+
+## Main definitions
+
+* `TauCeti.PointMeasure S`: locally finite integer-valued measures on `S`.
+* `TauCeti.PointMeasure.count`: the count of a point measure on a set, in `ℕ∞`.
+* `TauCeti.PointMeasure.IsSimple`: no point carries mass larger than one.
+* `TauCeti.MarkedPointMeasure S E`: integer-valued measures on `S × E` with locally finite
+  projection to `S`.
+
+## Main results
+
+* `TauCeti.PointMeasure.coe_count`: the count is the mass.
+* `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
+  `a ≠ b`.
+* `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
+
+## References
+
+* Olav Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017, Lemma 1.6.
+* Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, Cambridge University
+  Press, 2018, Definition 6.6 and Corollary 6.5.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set
+open scoped ENNReal
+
+namespace TauCeti
+
+/-- The type of point measures on `S`: measures that are finite on compact sets and give
+natural-number mass to every measurable set of finite mass. -/
+@[expose] def PointMeasure (S : Type*) [TopologicalSpace S] [MeasurableSpace S] : Type _ :=
+  {μ : Measure S // IsFiniteMeasureOnCompacts μ ∧ μ.IsIntegerValued}
+
+/-- The type of marked point measures on `S × E`: integer-valued measures whose projection to `S`
+is finite on compact sets. -/
+@[expose] def MarkedPointMeasure (S E : Type*) [TopologicalSpace S] [MeasurableSpace S]
+    [MeasurableSpace E] : Type _ :=
+  {μ : Measure (S × E) // IsFiniteMeasureOnCompacts μ.fst ∧ μ.IsIntegerValued}
+
+variable {S E : Type*} [TopologicalSpace S] [MeasurableSpace S] [MeasurableSpace E]
+
+namespace PointMeasure
+
+/-- The underlying measure of a point measure. -/
+@[coe] def toMeasure : PointMeasure S → Measure S := Subtype.val
+
+instance : CoeOut (PointMeasure S) (Measure S) := ⟨toMeasure⟩
+
+instance (ξ : PointMeasure S) : IsFiniteMeasureOnCompacts (ξ : Measure S) := ξ.property.1
+
+/-- The underlying measure of a point measure is integer-valued. -/
+theorem isIntegerValued (ξ : PointMeasure S) : (ξ : Measure S).IsIntegerValued := ξ.property.2
+
+/-- An integer-valued measure finite on compact sets, as a point measure. -/
+def mk (μ : Measure S) [IsFiniteMeasureOnCompacts μ] (hμ : μ.IsIntegerValued) :
+    PointMeasure S :=
+  ⟨μ, ‹_›, hμ⟩
+
+@[simp, norm_cast]
+theorem toMeasure_mk (μ : Measure S) [IsFiniteMeasureOnCompacts μ] (hμ : μ.IsIntegerValued) :
+    (mk μ hμ : Measure S) = μ := (rfl)
+
+@[simp]
+theorem mk_toMeasure (ξ : PointMeasure S) : mk (ξ : Measure S) ξ.isIntegerValued = ξ := (rfl)
+
+theorem toMeasure_injective : Function.Injective (toMeasure : PointMeasure S → Measure S) :=
+  Subtype.val_injective
+
+@[simp, norm_cast]
+theorem toMeasure_inj {ξ η : PointMeasure S} : (ξ : Measure S) = η ↔ ξ = η :=
+  toMeasure_injective.eq_iff
+
+@[ext]
+theorem ext {ξ η : PointMeasure S} (h : (ξ : Measure S) = η) : ξ = η :=
+  toMeasure_injective h
+
+/-- A point measure as a locally finite measure. -/
+@[coe] def toLocallyFinite (ξ : PointMeasure S) : LocallyFiniteMeasure S :=
+  LocallyFiniteMeasure.mk (ξ : Measure S)
+
+instance : Coe (PointMeasure S) (LocallyFiniteMeasure S) := ⟨toLocallyFinite⟩
+
+@[simp, norm_cast]
+theorem toMeasure_toLocallyFinite (ξ : PointMeasure S) :
+    (ξ.toLocallyFinite : Measure S) = ξ :=
+  LocallyFiniteMeasure.toMeasure_mk _
+
+theorem toLocallyFinite_injective :
+    Function.Injective (toLocallyFinite : PointMeasure S → LocallyFiniteMeasure S) :=
+  fun _ _ h ↦ ext (by simpa using congrArg LocallyFiniteMeasure.toMeasure h)
+
+@[simp, norm_cast]
+theorem toLocallyFinite_inj {ξ η : PointMeasure S} :
+    ξ.toLocallyFinite = η.toLocallyFinite ↔ ξ = η :=
+  toLocallyFinite_injective.eq_iff
+
+instance : Zero (PointMeasure S) := ⟨mk 0 Measure.isIntegerValued_zero⟩
+
+instance : Add (PointMeasure S) :=
+  ⟨fun ξ η ↦ mk ((ξ : Measure S) + η) (ξ.isIntegerValued.add η.isIntegerValued)⟩
+
+instance : SMul ℕ (PointMeasure S) :=
+  ⟨fun n ξ ↦ mk (n • (ξ : Measure S)) (ξ.isIntegerValued.nsmul n)⟩
+
+@[simp, norm_cast]
+theorem toMeasure_zero : ((0 : PointMeasure S) : Measure S) = 0 := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_add (ξ η : PointMeasure S) :
+    ((ξ + η : PointMeasure S) : Measure S) = ξ + η := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_nsmul (n : ℕ) (ξ : PointMeasure S) :
+    ((n • ξ : PointMeasure S) : Measure S) = n • (ξ : Measure S) := (rfl)
+
+/-- Point measures form an additive commutative monoid under superposition. -/
+instance : AddCommMonoid (PointMeasure S) :=
+  toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
+@[simp, norm_cast]
+theorem toLocallyFinite_zero : (0 : PointMeasure S).toLocallyFinite = 0 :=
+  LocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toLocallyFinite_add (ξ η : PointMeasure S) :
+    (ξ + η).toLocallyFinite = ξ.toLocallyFinite + η.toLocallyFinite :=
+  LocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toLocallyFinite_nsmul (n : ℕ) (ξ : PointMeasure S) :
+    (n • ξ).toLocallyFinite = n • ξ.toLocallyFinite :=
+  LocallyFiniteMeasure.ext (by simp)
+
+/-- The point measure with a single point at `x`. -/
+protected def dirac (x : S) : PointMeasure S :=
+  mk (Measure.dirac x) (Measure.isIntegerValued_dirac x)
+
+@[simp, norm_cast]
+theorem toMeasure_dirac (x : S) : (PointMeasure.dirac x : Measure S) = Measure.dirac x := (rfl)
+
+/-! ### Counts -/
+
+/-- The count of a point measure on a set: its mass as an extended natural number, `⊤` when the
+mass is infinite. -/
+def count (ξ : PointMeasure S) (A : Set S) : ℕ∞ := ⌊(ξ : Measure S) A⌋ₑ
+
+theorem count_def (ξ : PointMeasure S) (A : Set S) : ξ.count A = ⌊(ξ : Measure S) A⌋ₑ := (rfl)
+
+/-- The count of a point measure, cast to `ℝ≥0∞`, is its mass. The set need not be measurable:
+its mass is that of a measurable hull. -/
+@[simp]
+theorem coe_count (ξ : PointMeasure S) (A : Set S) : (ξ.count A : ℝ≥0∞) = (ξ : Measure S) A := by
+  rw [count_def, ← measure_toMeasurable A]
+  rcases Measure.isIntegerValued_iff.1 ξ.isIntegerValued _ (measurableSet_toMeasurable _ A) with
+    ⟨n, hn⟩ | hn
+  · rw [hn, ← ENat.toENNReal_coe, ENat.floor_natCast]
+  · simp [hn]
+
+theorem count_eq_iff {ξ : PointMeasure S} {A : Set S} {n : ℕ∞} :
+    ξ.count A = n ↔ (ξ : Measure S) A = n := by
+  rw [← coe_count, ENat.toENNReal_inj]
+
+@[simp]
+theorem count_eq_top_iff {ξ : PointMeasure S} {A : Set S} :
+    ξ.count A = ⊤ ↔ (ξ : Measure S) A = ∞ := by
+  simp [count_eq_iff]
+
+@[simp]
+theorem count_eq_zero_iff {ξ : PointMeasure S} {A : Set S} :
+    ξ.count A = 0 ↔ (ξ : Measure S) A = 0 := by
+  simp [count_eq_iff]
+
+/-- A point measure has finitely many points in a compact set. -/
+theorem count_lt_top_of_isCompact (ξ : PointMeasure S) {K : Set S} (hK : IsCompact K) :
+    ξ.count K < ⊤ := by
+  rw [← ENat.toENNReal_lt_top, coe_count]
+  exact hK.measure_lt_top
+
+@[gcongr]
+theorem count_mono (ξ : PointMeasure S) {A B : Set S} (h : A ⊆ B) : ξ.count A ≤ ξ.count B := by
+  rw [← ENat.toENNReal_le, coe_count, coe_count]
+  exact measure_mono h
+
+@[simp]
+theorem count_empty (ξ : PointMeasure S) : ξ.count ∅ = 0 := by
+  simp
+
+@[simp]
+theorem count_zero (A : Set S) : (0 : PointMeasure S).count A = 0 := by
+  simp
+
+@[simp]
+theorem count_add (ξ η : PointMeasure S) (A : Set S) :
+    (ξ + η).count A = ξ.count A + η.count A := by
+  rw [← ENat.toENNReal_inj, ENat.toENNReal_add]
+  simp
+
+@[simp]
+theorem count_nsmul (n : ℕ) (ξ : PointMeasure S) (A : Set S) :
+    (n • ξ).count A = n * ξ.count A := by
+  rw [← ENat.toENNReal_inj, ENat.toENNReal_mul]
+  simp
+
+/-- Counts add over disjoint sets, the second of which is measurable. -/
+theorem count_union (ξ : PointMeasure S) {A B : Set S} (hd : Disjoint A B)
+    (hB : MeasurableSet B) : ξ.count (A ∪ B) = ξ.count A + ξ.count B := by
+  rw [← ENat.toENNReal_inj, ENat.toENNReal_add]
+  simp [measure_union hd hB]
+
+theorem count_dirac (x : S) {A : Set S} (hA : MeasurableSet A) [Decidable (x ∈ A)] :
+    (PointMeasure.dirac x).count A = if x ∈ A then 1 else 0 := by
+  rw [count_eq_iff, toMeasure_dirac, Measure.dirac_apply' _ hA]
+  split_ifs with hx <;> simp [hx]
+
+/-! ### Simple point measures -/
+
+/-- A point measure is simple when no point has multiplicity larger than one. -/
+def IsSimple (ξ : PointMeasure S) : Prop := ∀ x, (ξ : Measure S) {x} ≤ 1
+
+theorem isSimple_def {ξ : PointMeasure S} : ξ.IsSimple ↔ ∀ x, (ξ : Measure S) {x} ≤ 1 :=
+  Iff.rfl
+
+theorem isSimple_iff_count_singleton_le_one {ξ : PointMeasure S} :
+    ξ.IsSimple ↔ ∀ x, ξ.count {x} ≤ 1 := by
+  simp only [isSimple_def, ← ENat.toENNReal_le, coe_count, ENat.toENNReal_one]
+
+@[simp]
+theorem isSimple_zero : (0 : PointMeasure S).IsSimple := fun _ ↦ by simp
+
+@[simp]
+theorem isSimple_dirac (x : S) : (PointMeasure.dirac x).IsSimple := fun _ ↦ by
+  simpa using prob_le_one (μ := Measure.dirac x)
+
+/-- With measurable singletons, two points form a simple point measure exactly when they are
+distinct. -/
+@[simp]
+theorem isSimple_dirac_add_dirac_iff [MeasurableSingletonClass S] {a b : S} :
+    (PointMeasure.dirac a + PointMeasure.dirac b).IsSimple ↔ a ≠ b := by
+  classical
+  simp only [isSimple_def, toMeasure_add, toMeasure_dirac, add_apply, Measure.dirac_apply,
+    indicator_apply, mem_singleton_iff, Pi.one_apply]
+  refine ⟨fun h hab ↦ ?_, fun hab x ↦ ?_⟩
+  · have := h a
+    simp only [hab, ite_true] at this
+    exact absurd this (by norm_num)
+  · by_cases ha : a = x <;> by_cases hb : b = x <;> simp_all
+
+/-! ### Atomic decomposition -/
+
+/-- Every point measure on a nonempty standard Borel space with a σ-compact topology is the sum
+`∑_{n < κ} δ_{x n}` of the Dirac measures at the first `κ` terms of a sequence, for some
+`κ : ℕ∞`. Repeated points carry their multiplicity. -/
+theorem exists_eq_sum_dirac [Nonempty S] [StandardBorelSpace S] [SigmaCompactSpace S]
+    (ξ : PointMeasure S) :
+    ∃ (κ : ℕ∞) (x : ℕ → S),
+      (ξ : Measure S) =
+        Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ then Measure.dirac (x n) else 0 :=
+  ξ.isIntegerValued.exists_eq_sum_ite_dirac
+
+end PointMeasure
+
+namespace MarkedPointMeasure
+
+/-- The underlying measure on `S × E` of a marked point measure. -/
+@[coe] def toMeasure : MarkedPointMeasure S E → Measure (S × E) := Subtype.val
+
+instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
+
+instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
+  ξ.property.1
+
+/-- The underlying measure of a marked point measure is integer-valued. -/
+theorem isIntegerValued (ξ : MarkedPointMeasure S E) :
+    (ξ : Measure (S × E)).IsIntegerValued :=
+  ξ.property.2
+
+/-- An integer-valued measure on `S × E` whose projection to `S` is finite on compact sets, as a
+marked point measure. -/
+def mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst] (hμ : μ.IsIntegerValued) :
+    MarkedPointMeasure S E :=
+  ⟨μ, ‹_›, hμ⟩
+
+@[simp, norm_cast]
+theorem toMeasure_mk (μ : Measure (S × E)) [IsFiniteMeasureOnCompacts μ.fst]
+    (hμ : μ.IsIntegerValued) : (mk μ hμ : Measure (S × E)) = μ := (rfl)
+
+@[simp]
+theorem mk_toMeasure (ξ : MarkedPointMeasure S E) :
+    mk (ξ : Measure (S × E)) ξ.isIntegerValued = ξ := (rfl)
+
+theorem toMeasure_injective :
+    Function.Injective (toMeasure : MarkedPointMeasure S E → Measure (S × E)) :=
+  Subtype.val_injective
+
+@[simp, norm_cast]
+theorem toMeasure_inj {ξ η : MarkedPointMeasure S E} : (ξ : Measure (S × E)) = η ↔ ξ = η :=
+  toMeasure_injective.eq_iff
+
+@[ext]
+theorem ext {ξ η : MarkedPointMeasure S E} (h : (ξ : Measure (S × E)) = η) : ξ = η :=
+  toMeasure_injective h
+
+/-- A marked point measure as a marked locally finite measure. -/
+@[coe] def toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) : MarkedLocallyFiniteMeasure S E :=
+  MarkedLocallyFiniteMeasure.mk (ξ : Measure (S × E))
+
+instance : Coe (MarkedPointMeasure S E) (MarkedLocallyFiniteMeasure S E) :=
+  ⟨toMarkedLocallyFinite⟩
+
+@[simp, norm_cast]
+theorem toMeasure_toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) :
+    (ξ.toMarkedLocallyFinite : Measure (S × E)) = ξ :=
+  MarkedLocallyFiniteMeasure.toMeasure_mk _
+
+theorem toMarkedLocallyFinite_injective :
+    Function.Injective
+      (toMarkedLocallyFinite : MarkedPointMeasure S E → MarkedLocallyFiniteMeasure S E) :=
+  fun _ _ h ↦ ext (by simpa using congrArg MarkedLocallyFiniteMeasure.toMeasure h)
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_inj {ξ η : MarkedPointMeasure S E} :
+    ξ.toMarkedLocallyFinite = η.toMarkedLocallyFinite ↔ ξ = η :=
+  toMarkedLocallyFinite_injective.eq_iff
+
+instance : Zero (MarkedPointMeasure S E) :=
+  ⟨⟨0, by rw [Measure.fst_zero]; infer_instance, Measure.isIntegerValued_zero⟩⟩
+
+instance : Add (MarkedPointMeasure S E) :=
+  ⟨fun ξ η ↦ ⟨(ξ : Measure (S × E)) + η, by rw [Measure.fst_add]; infer_instance,
+    ξ.isIntegerValued.add η.isIntegerValued⟩⟩
+
+instance : SMul ℕ (MarkedPointMeasure S E) :=
+  ⟨fun n ξ ↦ ⟨n • (ξ : Measure (S × E)), by rw [Measure.fst_smul]; infer_instance,
+    ξ.isIntegerValued.nsmul n⟩⟩
+
+@[simp, norm_cast]
+theorem toMeasure_zero : ((0 : MarkedPointMeasure S E) : Measure (S × E)) = 0 := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_add (ξ η : MarkedPointMeasure S E) :
+    ((ξ + η : MarkedPointMeasure S E) : Measure (S × E)) = ξ + η := (rfl)
+
+@[simp, norm_cast]
+theorem toMeasure_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) :
+    ((n • ξ : MarkedPointMeasure S E) : Measure (S × E)) = n • (ξ : Measure (S × E)) := (rfl)
+
+/-- Marked point measures form an additive commutative monoid under superposition. -/
+instance : AddCommMonoid (MarkedPointMeasure S E) :=
+  toMeasure_injective.addCommMonoid _ toMeasure_zero toMeasure_add fun _ _ ↦ toMeasure_nsmul _ _
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_zero : (0 : MarkedPointMeasure S E).toMarkedLocallyFinite = 0 :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_add (ξ η : MarkedPointMeasure S E) :
+    (ξ + η).toMarkedLocallyFinite = ξ.toMarkedLocallyFinite + η.toMarkedLocallyFinite :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
+@[simp, norm_cast]
+theorem toMarkedLocallyFinite_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) :
+    (n • ξ).toMarkedLocallyFinite = n • ξ.toMarkedLocallyFinite :=
+  MarkedLocallyFiniteMeasure.ext (by simp)
+
+/-- The ground point measure of a marked point measure: its projection to `S`, which forgets
+the marks. -/
+def ground (ξ : MarkedPointMeasure S E) : PointMeasure S :=
+  PointMeasure.mk (ξ : Measure (S × E)).fst ξ.isIntegerValued.map
+
+@[simp]
+theorem toMeasure_ground (ξ : MarkedPointMeasure S E) :
+    (ξ.ground : Measure S) = (ξ : Measure (S × E)).fst := (rfl)
+
+@[simp]
+theorem toLocallyFinite_ground (ξ : MarkedPointMeasure S E) :
+    ξ.ground.toLocallyFinite = ξ.toMarkedLocallyFinite.ground :=
+  LocallyFiniteMeasure.ext (by simp)
+
+/-- The ground count of a measurable set is the mass of the cylinder over it. -/
+theorem coe_count_ground (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
+    (ξ.ground.count A : ℝ≥0∞) = (ξ : Measure (S × E)) (A ×ˢ univ) := by
+  rw [PointMeasure.coe_count, toMeasure_ground, Measure.fst_apply hA, prod_univ]
+
+@[simp]
+theorem ground_zero : (0 : MarkedPointMeasure S E).ground = 0 :=
+  PointMeasure.ext (by simp)
+
+@[simp]
+theorem ground_add (ξ η : MarkedPointMeasure S E) : (ξ + η).ground = ξ.ground + η.ground :=
+  PointMeasure.ext (by simp)
+
+@[simp]
+theorem ground_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) : (n • ξ).ground = n • ξ.ground :=
+  PointMeasure.ext (by simp)
+
+end MarkedPointMeasure
+
+end TauCeti
