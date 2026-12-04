@@ -51,7 +51,7 @@ permutes the right cosets. At level `Γ₀(N)` and a prime `p`, the right cosets
 ## Main results
 
 * `TauCeti.ModularSymbol.slash_one`, `TauCeti.ModularSymbol.slash_mul`: the slash is a right
-  action.
+  action; `TauCeti.ModularSymbol.slash_slash` is its applied form.
 * `TauCeti.ModularSymbol.mem_symb_iff_slash_eq`: for `Γ ≤ Γ₀(N)`, the modular symbols are the
   additive maps fixed by the slash of `Γ`.
 * `TauCeti.ModularSymbol.slash_eq_of_rightCoset_eq`: on a modular symbol, the slash by `δ` depends
@@ -115,6 +115,12 @@ theorem slash_one : slash act 1 = LinearMap.id := by
 theorem slash_mul (δ ε : Sigma0 N) : slash act (δ * ε) = slash act ε ∘ₗ slash act δ := by
   ext φ D
   simp
+
+/-- The slash by `δ` followed by the slash by `ε` is the slash by `δ ε`:
+`φ ∣ δ ∣ ε = φ ∣ (δ ε)`. -/
+theorem slash_slash (δ ε : Sigma0 N) (φ : degreeZero ℤ →+ V) :
+    slash act ε (slash act δ φ) = slash act (δ * ε) φ := by
+  rw [slash_mul, LinearMap.comp_apply]
 
 /-! ### The action predicate -/
 
