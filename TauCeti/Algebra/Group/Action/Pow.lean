@@ -123,11 +123,12 @@ theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α]
     {f : α → β} {a : G} {b : H} (h : ∀ x, f (a • x) = b • f x) (z : ℤ) (x : α) :
     f (a ^ z • x) = b ^ z • f x := by
   have := Function.Semiconj.perm_zpow_right (σ := MulAction.toPermHom G α a)
-    (τ := MulAction.toPermHom H β b) h z x
+    (τ := MulAction.toPermHom H β b)
+    (fun x ↦ by simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using h x) z x
   -- `MulAction.toPermHom` is a group hom, so the powers of the permutations are the actions of
   -- the powers.
-  rwa [← map_zpow, ← map_zpow, MulAction.toPermHom_apply, MulAction.toPermHom_apply,
-    MulAction.toPerm_apply, MulAction.toPerm_apply] at this
+  rw [← map_zpow, ← map_zpow] at this
+  simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using this
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,
