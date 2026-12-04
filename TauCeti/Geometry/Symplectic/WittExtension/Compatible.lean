@@ -256,9 +256,7 @@ theorem projCoeff_normalPart (v : V) : hJ.projCoeff hι (hJ.normalPart hι v) = 
 @[simp]
 theorem projCoeff_apply_J_normalPart (v : V) :
     hJ.projCoeff hι (J (hJ.normalPart hι v)) = 0 := by
-  rw [normalPart_apply, J.apply_add, J.apply_sub, J.apply_apply, map_add, map_sub, map_neg,
-    projCoeff_apply_self, projCoeff_apply_J hJ hι hιω]
-  abel
+  simp [normalPart_apply, J.apply_apply, projCoeff_apply_J hJ hι hιω]
 
 /-- The normal part is idempotent. -/
 @[simp]
