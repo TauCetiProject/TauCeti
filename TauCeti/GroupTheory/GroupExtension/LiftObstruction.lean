@@ -104,7 +104,7 @@ end Lifts
 
 section Obstruction
 
-variable {M E Q G : Type} [CommGroup M] [Group E] [Group Q] [Group G]
+variable {M G : Type} {E Q : Type*} [CommGroup M] [Group E] [Group Q] [Group G]
   (S : GroupExtension M E Q) (hS : S.inl.range ≤ Subgroup.center E) (q : G →* Q)
 
 include hS
