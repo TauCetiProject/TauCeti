@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
