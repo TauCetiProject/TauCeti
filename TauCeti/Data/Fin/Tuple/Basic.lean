@@ -203,15 +203,17 @@ theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
 @[simp]
 theorem tail_single_zero {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (x : β 0) :
     tail (Pi.single 0 x) = 0 := by
-  rw [Pi.single, tail_update_zero]
-  rfl
+  ext j
+  simp [tail_def, succ_ne_zero]
 
 /-- Dropping the first entry of `Pi.single j.succ x` gives `Pi.single j x`. -/
 @[simp]
 theorem tail_single_succ {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (j : Fin n)
     (x : β j.succ) : tail (Pi.single j.succ x) = Pi.single j x := by
-  rw [Pi.single, tail_update_succ]
-  rfl
+  ext i
+  rcases eq_or_ne i j with rfl | h
+  · simp [tail_def]
+  · simp [tail_def, h]
 
 /-- Appending the first entry of `a` to its reversed tail is reversing `a`. -/
 theorem snoc_tail_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :

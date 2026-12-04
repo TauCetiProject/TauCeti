@@ -337,17 +337,29 @@ private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha 
   rw [← Finset.sum_fn]
   exact sum_mem fun i _ ↦ ha i
 
+/-! `comp_mul_mem` and `Γ_comp_mul` write `φ(f) h` as `ψ(h, f₁, …, f_k)` for
+`ψ z = φ(z₁, …, z_k) z₀`, which is smooth and vanishes at the origin even when `φ 0 ≠ 0`. -/
+
+/-- `z ↦ φ(z₁, …, z_k) z₀` is smooth when `φ` is. -/
+private theorem contDiff_comp_finTail_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ}
+    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) :
+    ContDiff ℝ (⊤ : ℕ∞) fun z : Fin (k + 1) → ℝ ↦
+      φ (ContinuousLinearMap.finTail ℝ (fun _ ↦ ℝ) z) * z 0 :=
+  (hφ.comp (ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ).contDiff).mul
+    (contDiff_apply ℝ _ 0)
+
+/-- The tuple `(h, f₁, …, f_k)` consists of test functions. -/
+private theorem cons_mem {k : ℕ} {f : Fin k → E → ℝ} (hh : h ∈ T.A₀) (hf : ∀ i, f i ∈ T.A₀) :
+    ∀ i, (Fin.cons h f : Fin (k + 1) → E → ℝ) i ∈ T.A₀ :=
+  Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩
+
 /-- `A₀` absorbs smooth functions of its elements: `φ(f₁, …, f_k) h ∈ A₀` for smooth `φ`, with
 no condition on `φ 0`. -/
 theorem comp_mul_mem {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
     {f : Fin k → E → ℝ} (hf : ∀ i, f i ∈ T.A₀) (hh : h ∈ T.A₀) :
     (fun x ↦ φ (fun i ↦ f i x) * h x) ∈ T.A₀ := by
-  -- `φ(f) h = ψ(h, f₁, …, f_k)` for `ψ z = φ(z₁, …, z_k) z₀`, which vanishes at the origin
-  let τ := ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ
-  have hψ : ContDiff ℝ (⊤ : ℕ∞) fun z ↦ φ (τ z) * z 0 :=
-    (hφ.comp τ.contDiff).mul (contDiff_apply ℝ _ 0)
-  simpa [τ, Fin.tail_def] using T.comp_mem _ hψ (by simp) (Fin.cons h f)
-    (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩)
+  simpa [Fin.tail_def] using T.comp_mem _ (contDiff_comp_finTail_mul hφ) (by simp) _
+    (cons_mem hh hf)
 
 /-- The diffusion property for `φ(f₁, …, f_k) h`, with `φ` smooth but not necessarily vanishing
 at the origin: `Γ(φ(f) h, g) = φ(f) Γ(h, g) + h Σᵢ ∂ᵢφ(f) Γ(fᵢ, g)`. -/
@@ -356,15 +368,12 @@ theorem Γ_comp_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ
     T.Γ (fun x ↦ φ (fun i ↦ f i x) * h x) g =ᵐ[T.μ] fun x ↦
       φ (fun i ↦ f i x) * T.Γ h g x +
         h x * ∑ i, fderiv ℝ φ (fun j ↦ f j x) (Pi.single i 1) * T.Γ (f i) g x := by
-  -- `φ(f) h = ψ(h, f₁, …, f_k)` for `ψ z = φ(z₁, …, z_k) z₀`, which vanishes at the origin
   let τ := ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ
-  have hψ : ContDiff ℝ (⊤ : ℕ∞) fun z ↦ φ (τ z) * z 0 :=
-    (hφ.comp τ.contDiff).mul (contDiff_apply ℝ _ 0)
   have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (τ z) * z 0)
       (φ (τ z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (τ z)).comp τ) z :=
     ((hφ.differentiable (by simp) _).hasFDerivAt.comp z τ.hasFDerivAt).mul (hasFDerivAt_apply 0 z)
-  filter_upwards [T.Γ_comp _ hψ (by simp) (Fin.cons h f)
-    (Fin.forall_fin_succ.2 ⟨by simpa, fun i ↦ by simpa using hf i⟩) g hg] with x hx
+  filter_upwards [T.Γ_comp _ (contDiff_comp_finTail_mul hφ) (by simp) _ (cons_mem hh hf) g hg]
+    with x hx
   -- evaluate the derivative of `ψ` at the basis vectors, then the tuple `(h, f₁, …, f_k)`
   rw [(hd _).fderiv] at hx
   simp only [Fin.sum_univ_succ, add_apply, smul_apply,
