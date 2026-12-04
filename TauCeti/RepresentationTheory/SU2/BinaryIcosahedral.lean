@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
-public import TauCeti.RepresentationTheory.SU2.Defining
 import TauCeti.Algebra.Quaternion.Map
 import TauCeti.NumberTheory.Real.GoldenRatio
 
@@ -55,10 +54,6 @@ coordinate set has at most `24 + 12 · 8 = 120` points, so the two coincide and 
 
 * `TauCeti.SU2.binaryIcosahedralTau`: the element `τ = (φ⁻¹ + φ i + j) / 2` of order five.
 * `TauCeti.SU2.binaryIcosahedralSubgroup`: the binary icosahedral subgroup of `SU(2)`.
-Its defining action on `ℂ²` is `binaryIcosahedralSubgroup.su2DefiningRepresentation`.
-The generic results `Subgroup.su2DefiningRepresentation_injective` and
-`Subgroup.detRowAlternating_compLinearMap_su2DefiningRepresentation` give faithfulness and
-invariance of the standard determinant form for this action.
 
 ## Main results
 
