@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.Sequences
+import TauCeti.Topology.Compactification.SeparationMatrix
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -403,16 +404,6 @@ theorem quarticBrokenPiece_trichotomy
   lift E b b' to ℝ using ⟨ht, hb⟩ with x hx
   exact .inl ⟨x, quarticBrokenPiece_eq_of_tendsto hE hx.symm⟩
 
-/-- A coordinate `k` ahead of `b` has fewer coordinates ahead of it than `b`. -/
-private theorem ncard_eq_top_lt [Finite ι]
-    (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
-    {k b : {i // p i ≠ q i}} (h : E k b = ⊤) : {m | E m k = ⊤}.ncard < {m | E m b = ⊤}.ncard :=
-  Set.ncard_lt_ncard ⟨fun m hm ↦ EReal.eq_top_of_tendsto_coe_sub_of_eq_top_of_ne_bot (hE m k)
-      (hE k b) (hE m b) hm (by simp [h]),
-    fun hsub ↦ by
-      simpa [EReal.eq_zero_of_tendsto_coe_sub_self (hE k k)] using hsub (Set.mem_ofPred.2 h)⟩
-    (Set.toFinite _)
-
 /-- **Each piece starts at `p` or where another piece ends.** -/
 theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
     (hE : ∀ i j, Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) l (𝓝 (E i j)))
@@ -436,8 +427,8 @@ theorem quarticBreakSource_eq_or_exists_quarticBreakTarget_eq [Finite ι]
   simp only [quarticBreakTarget_apply_of_ne _ h, quarticBreakSource_apply_of_ne _ h]
   -- A coordinate is not behind `b'` exactly when it is ahead of `b`.
   by_cases hk : E ⟨i, h⟩ b' = ⊥
-  · have hkb : E ⟨i, h⟩ b ≠ ⊤ := fun hkb ↦ by
-      exact (hmax _ hkb).not_gt (ncard_eq_top_lt hE
+  · have hkb : E ⟨i, h⟩ b ≠ ⊤ := fun hkb ↦
+      (hmax _ hkb).not_gt ((IsSeparationMatrix.of_tendsto_coe_sub hE).ncard_lt_of_apply_eq_top'
         (EReal.eq_top_of_tendsto_coe_sub_of_eq_bot (hE ⟨i, h⟩ b') (hE b' ⟨i, h⟩) hk))
     simp [hk, hkb]
   · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b') (hE b' b) (hE _ b) hk
@@ -469,7 +460,8 @@ theorem quarticBreakTarget_eq_or_exists_quarticBreakSource_eq [Finite ι]
   -- A coordinate is ahead of `b'` exactly when it is not behind `b`.
   by_cases hk : E ⟨i, h⟩ b = ⊥
   · have hkb' : E ⟨i, h⟩ b' ≠ ⊤ := fun hkb' ↦
-      (hmin _ hk).not_gt (ncard_eq_top_lt hE hkb')
+      (hmin _ hk).not_gt
+        ((IsSeparationMatrix.of_tendsto_coe_sub hE).ncard_lt_of_apply_eq_top' hkb')
     simp [hk, hkb']
   · simp [hk, EReal.eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top (hE _ b) (hE b b') (hE _ b') hk
       hbb']

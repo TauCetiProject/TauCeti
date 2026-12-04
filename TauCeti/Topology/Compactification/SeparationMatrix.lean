@@ -210,11 +210,20 @@ private theorem apply_ne_top_and_ne_bot_eq {i j : S} {x : ℝ} (hx : D i j = x) 
   induction y using EReal.rec <;> simp [← EReal.coe_add]
 
 /-- An index infinitely far ahead of `j` is infinitely far ahead of more indices than `j`. -/
-private theorem ncard_lt_of_apply_eq_top [Finite S] {i j : S} (h : D i j = ⊤) :
+theorem ncard_lt_of_apply_eq_top [Finite S] {i j : S} (h : D i j = ⊤) :
     {k | D j k = ⊤}.ncard < {k | D i k = ⊤}.ncard :=
   Set.ncard_lt_ncard
     ⟨fun k hk ↦ hD.apply_eq_top_of_eq_top_of_ne_bot h (by simp [show D j k = ⊤ from hk]),
       fun hsub ↦ by simpa [hD.apply_self] using hsub (show j ∈ {k | D i k = ⊤} from h)⟩
+    (Set.toFinite _)
+
+/-- An index `i` infinitely far ahead of `j` has fewer indices infinitely far ahead of it than
+`j`: the column form of `TauCeti.IsSeparationMatrix.ncard_lt_of_apply_eq_top`. -/
+theorem ncard_lt_of_apply_eq_top' [Finite S] {i j : S} (h : D i j = ⊤) :
+    {k | D k i = ⊤}.ncard < {k | D k j = ⊤}.ncard :=
+  Set.ncard_lt_ncard
+    ⟨fun k hk ↦ hD.apply_eq_top_of_eq_top_of_ne_bot hk (by simp [h]),
+      fun hsub ↦ by simpa [hD.apply_self] using hsub (show i ∈ {k | D k j = ⊤} from h)⟩
     (Set.toFinite _)
 
 /-- **Every extended separation matrix is a limit of separation matrices**, for finite `S`. -/
