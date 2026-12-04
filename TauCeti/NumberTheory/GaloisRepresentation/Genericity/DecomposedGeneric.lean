@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.Frobenius
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
+public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
 import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
@@ -69,6 +71,9 @@ used.
   prime `p` have norm `p`.
 * `MonoidHom.isDecomposedGenericPrime_map_iff`: the condition is invariant under extension of
   the coefficient field.
+* `MonoidHom.IsDecomposedGenericPrime.absNorm_of_mem_frobeniusPrimeSet`: the primes in the
+  Frobenius fibre of a Frobenius element above a decomposed generic prime, in a Galois extension
+  of `ℚ` containing `L` and the `ℓ`-th roots of unity, are decomposed generic, except `ℓ`.
 * `MonoidHom.IsDecomposedGeneric.infinite_setOf_isDecomposedGenericPrime`: in positive
   characteristic, a decomposed generic representation has infinitely many decomposed generic
   primes.
@@ -247,12 +252,19 @@ private theorem isGenericAt_of_mem_frobeniusPrimeSet {r : Gal(L/F) →* GL n k} 
   exact isGenericAt_iff.mpr ⟨hbot ▸ bot_le, by rw [hτψ, hcast]; exact hgen⟩
 
 omit [NumberField L] in
-/-- The main theorem for a given Galois extension `N / ℚ` containing `L` and a primitive `ℓ`-th
-root of unity. -/
-private theorem infinite_setOf_isDecomposedGenericPrime_of_isPrimitiveRoot
-    {r : Gal(L/F) →* GL n k} {p : ℕ} (hk : ringChar k ≠ 0) {ζ : N}
-    (hζ : IsPrimitiveRoot ζ (ringChar k)) (hp : r.IsDecomposedGenericPrime p) :
-    {p | r.IsDecomposedGenericPrime p}.Infinite := by
+/-- **Decomposed generic primes propagate along a Frobenius fibre.** Let `N / ℚ` be a finite
+Galois extension containing `L` and a primitive `ℓ`-th root of unity, where `ℓ > 0` is the
+characteristic of `k`, and let `σ ∈ Gal(N/ℚ)` be an arithmetic Frobenius element at a prime of
+`N` above a decomposed generic prime `p`. Then the norm of every prime of `ℚ` in the Frobenius
+fibre of `σ`, unless that norm is `ℓ`, is again decomposed generic for `r`. -/
+theorem IsDecomposedGenericPrime.absNorm_of_mem_frobeniusPrimeSet {r : Gal(L/F) →* GL n k}
+    {p : ℕ} (hp : r.IsDecomposedGenericPrime p) (hk : ringChar k ≠ 0) {ζ : N}
+    (hζ : IsPrimitiveRoot ζ (ringChar k)) (Q₀ : Ideal (𝓞 N)) [Q₀.IsPrime]
+    [Q₀.LiesOver (span {(p : ℤ)})] {σ : Gal(N/ℚ)} (hσ : IsArithFrobAt ℤ σ Q₀)
+    {v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)}
+    (hv : v ∈ Chebotarev.frobeniusPrimeSet ℚ N (ConjClasses.mk σ))
+    (hvk : absNorm v.asIdeal ≠ ringChar k) :
+    r.IsDecomposedGenericPrime (absNorm v.asIdeal) := by
   have : NumberField L := NumberField.of_tower F N L
   have : NeZero (ringChar k) := ⟨hk⟩
   have hℓ : (ringChar k).Prime := (CharP.char_is_prime_or_zero k (ringChar k)).resolve_right hk
@@ -264,17 +276,7 @@ private theorem infinite_setOf_isDecomposedGenericPrime_of_isPrimitiveRoot
       (Rat.HeightOneSpectrum.prime_absNorm_asIdeal w) hℓ).mp h)
   obtain ⟨v₀, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp.prime
   have : Fact (absNorm v₀.asIdeal).Prime := ⟨hp.prime⟩
-  obtain ⟨Q₀, hQ₀⟩ : ((span {((absNorm v₀.asIdeal : ℕ) : ℤ)}).primesOver (𝓞 N)).Nonempty :=
-    Set.nonempty_coe_sort.mp inferInstance
-  have := hQ₀.1
-  have := hQ₀.2
   have := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v₀ Q₀
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := N) (p := absNorm v₀.asIdeal) Q₀
-  -- The norms of the primes of the Frobenius fibre of `σ`, other than `ℓ`, are all witnesses.
-  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ N (ConjClasses.mk σ)).image
-    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff
-      (Set.finite_singleton (ringChar k))).mono ?_
-  rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
   have : Fact (absNorm v.asIdeal).Prime := ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal v⟩
   -- `σ` raises the `ℓ`-th roots of unity to the norms of both primes, which are then equal in `k`.
   have hcast : ((absNorm v.asIdeal : ℕ) : k) = absNorm v₀.asIdeal := by
@@ -287,6 +289,27 @@ private theorem infinite_setOf_isDecomposedGenericPrime_of_isPrimitiveRoot
     hp.ncard_primesOver_eq_finrank Q₀ hσ hv
   exact ⟨Fact.out, hcast ▸ hp.natCast_ne_zero, hsplit,
     fun Q _ _ τ hτ ↦ isGenericAt_of_mem_frobeniusPrimeSet hp Q₀ hσ hv hsplit hcast Q hτ⟩
+
+omit [NumberField L] in
+/-- The main theorem for a given Galois extension `N / ℚ` containing `L` and a primitive `ℓ`-th
+root of unity. -/
+private theorem infinite_setOf_isDecomposedGenericPrime_of_isPrimitiveRoot
+    {r : Gal(L/F) →* GL n k} {p : ℕ} (hk : ringChar k ≠ 0) {ζ : N}
+    (hζ : IsPrimitiveRoot ζ (ringChar k)) (hp : r.IsDecomposedGenericPrime p) :
+    {p | r.IsDecomposedGenericPrime p}.Infinite := by
+  obtain ⟨v₀, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp.prime
+  have : Fact (absNorm v₀.asIdeal).Prime := ⟨hp.prime⟩
+  obtain ⟨Q₀, hQ₀⟩ : ((span {((absNorm v₀.asIdeal : ℕ) : ℤ)}).primesOver (𝓞 N)).Nonempty :=
+    Set.nonempty_coe_sort.mp inferInstance
+  have := hQ₀.1
+  have := hQ₀.2
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := N) (p := absNorm v₀.asIdeal) Q₀
+  -- The norms of the primes of the Frobenius fibre of `σ`, other than `ℓ`, are all witnesses.
+  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ N (ConjClasses.mk σ)).image
+    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff
+      (Set.finite_singleton (ringChar k))).mono ?_
+  rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
+  exact hp.absNorm_of_mem_frobeniusPrimeSet hk hζ Q₀ hσ hv hvk
 
 end Chebotarev
 

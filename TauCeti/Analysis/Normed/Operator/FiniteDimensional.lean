@@ -28,6 +28,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 * `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional`: on a
   finite-dimensional domain, pointwise convergence is equivalent to convergence in the
   operator-norm topology.
+* `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
+  operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
   every nonzero vector of a finite-dimensional domain over a locally compact field.
 * `IsCompact.isCompact_setOfPred_mapsTo`: out of a finite-dimensional space over a complete field,
@@ -138,6 +140,16 @@ theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E F ι : Type*}
   · intro h x
     simpa only [Function.comp_def, apply_apply] using
       ((ContinuousLinearMap.apply 𝕜 F x).continuous.tendsto T₀).comp h
+
+/-- On a space of dimension one, the operator norm of a continuous linear map is the norm of its
+value at any unit vector. -/
+theorem opNorm_eq_norm_apply_of_finrank_eq_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (hE : Module.finrank 𝕜 E = 1) (T : E →L[𝕜] F) {e : E} (he : ‖e‖ = 1) : ‖T‖ = ‖T e‖ := by
+  have hspan := (finrank_eq_one_iff_of_ne_zero' e (by rintro rfl; simp at he)).1 hE
+  refine T.opNorm_eq_of_bounds (norm_nonneg _) (fun v ↦ ?_) fun N _ hN ↦ by simpa [he] using hN e
+  obtain ⟨c, rfl⟩ := hspan v
+  rw [map_smul, norm_smul, norm_smul, he, mul_one, mul_comm]
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]

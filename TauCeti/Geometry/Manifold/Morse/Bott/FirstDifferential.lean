@@ -42,6 +42,12 @@ the trajectories between the components of adjacent bands. When the bands are th
 negative-normal rank, so that adjacent bands differ in rank by one, these are the correspondences
 `F_CD` with `λ_C - λ_D = 1`, which preserve the chain degree.
 
+**A single component.** If a band contains a single component `C`, the direct sum of homologies of
+components describing the first page there
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoBiproduct`) has the single summand `C`, so the
+first page is the shifted homology `H_(n - λ_C)(C)` of the chains on `C`
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoComponent`).
+
 **Zero boundary.** In the finite Bott models whose chains on a component are its homology, the
 internal boundaries vanish. A band of a single value then has zero differential
 (`TauCeti.BottChainData.complexOn_d_eq_zero`), so its homology is its module of chains
@@ -60,6 +66,8 @@ differential sends a chain of the upper band to the part of its Bott differentia
   class of a cycle of a band to the class of its correspondences to the band below.
 * `TauCeti.BottChainData.spectralSequence_page_two_d_eq_zero`: the first differential vanishes
   when the correspondences of every cycle of a band are boundaries in the band below.
+* `TauCeti.BottChainData.spectralSequenceFirstPageXIsoComponent`: at a band of a single component,
+  the first page is the shifted homology of the chains on that component.
 * `TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`,
   `TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_page_two_d`: for zero boundary, the
   first page is the module of chains of the bands, and the first differential is the part of the
@@ -316,6 +324,41 @@ theorem restrictProj_differential_mem_totalDegree (t : Set ℝ) [t.OrdConnected]
     (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial
   rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
   simpa using (mem_totalDegree_iff _ _).1 hdx C
+
+/-! ### Bands of a single component -/
+
+/-- **The first page at a band of a single component.** If `C` is the only component with value in
+the band `Ioc (a q) (a (q + 1))`, the object at `(p, q)` on the first page, with `p + q = -n`, is
+the homology `H_(n - λ_C)(C)` of the chains on `C` (`TauCeti.BottChainData.componentChains`), lifted
+to the universe of the Bott complex: the direct sum of
+`TauCeti.BottChainData.spectralSequenceFirstPageXIsoBiproduct` has the single summand `C`. -/
+noncomputable def spectralSequenceFirstPageXIsoComponent [DecidableEq ι] (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n) (C : ι) (hC : ∀ D, v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) ↔ D = C) :
+    ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq ≅
+      (ModuleCat.uliftFunctor R).obj ((B.componentChains hboundary C).homology (n - B.rank C)) :=
+  B.spectralSequenceFirstPageXIsoBiproduct v hv hboundary hpushforward ha pq n hn
+      (fun D E hD hE ↦ by rw [(hC D).1 hD, (hC E).1 hE]) ≪≫
+    biproduct.whiskerEquiv
+      (g := fun D : {D // D = C} ↦ (ModuleCat.uliftFunctor R).obj
+        ((B.componentChains hboundary D.val).homology (n - B.rank D.val)))
+      (Equiv.subtypeEquivRight hC) (fun _ ↦ Iso.refl _) ≪≫
+    biproductUniqueIso _
+
+/-- The identification of the first page at a band of a single component `C` is the identification
+with a direct sum of homologies of components
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIsoBiproduct`), reindexed by the components equal
+to `C`, followed by the identification of a direct sum of a single summand with that summand. -/
+theorem spectralSequenceFirstPageXIsoComponent_def [DecidableEq ι] (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n) (C : ι) (hC : ∀ D, v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) ↔ D = C) :
+    B.spectralSequenceFirstPageXIsoComponent v hv hboundary hpushforward ha pq n hn C hC =
+      B.spectralSequenceFirstPageXIsoBiproduct v hv hboundary hpushforward ha pq n hn
+          (fun D E hD hE ↦ by rw [(hC D).1 hD, (hC E).1 hE]) ≪≫
+        biproduct.whiskerEquiv
+          (g := fun D : {D // D = C} ↦ (ModuleCat.uliftFunctor R).obj
+            ((B.componentChains hboundary D.val).homology (n - B.rank D.val)))
+          (Equiv.subtypeEquivRight hC) (fun _ ↦ Iso.refl _) ≪≫
+        biproductUniqueIso _ :=
+  (rfl)
 
 /-! ### Bott data with zero boundary -/
 

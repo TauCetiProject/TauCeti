@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Basic.ENNReal.Real
 
@@ -36,12 +36,29 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
+(`TauCeti.eLpNorm_nsmul_le`).
 -/
 
 public section
 
 open MeasureTheory Filter
 open scoped ENNReal NNReal
+
+namespace ENNReal
+
+/-- The constant `LpAddConst p` of the quasi-triangle inequality in `Lᵖ` is at least `1`. -/
+theorem one_le_LpAddConst (p : ℝ≥0∞) : 1 ≤ LpAddConst p := by
+  rw [LpAddConst]
+  split_ifs with h
+  · have h₁ : 1 < 1 / p.toReal := by
+      rw [one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_one]
+      exact ENNReal.toReal_strict_mono (by simpa using h.1.ne') (ENNReal.one_lt_inv.2 h.2)
+    exact ENNReal.one_le_rpow one_le_two (sub_pos.2 h₁)
+  · exact le_rfl
+
+end ENNReal
 
 namespace TauCeti
 
@@ -162,5 +179,17 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- A multiple `n • f` has `Lᵖ` seminorm at most `n ‖f‖_{Lᵖ}`, for every exponent `p` and every
+normed group of values. -/
+theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n * eLpNorm f p μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  · refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (c := n) (hf.const_smul n)
+      (Filter.Eventually.of_forall fun x ↦ nnNorm_nsmul_le) p).trans_eq ?_
+    rw [ENNReal.smul_def, smul_eq_mul, ENNReal.coe_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.mul_top (by simpa)]
+    exact le_top
 
 end TauCeti

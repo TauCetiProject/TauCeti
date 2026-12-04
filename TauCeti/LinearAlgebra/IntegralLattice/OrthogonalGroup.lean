@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.Algebra.CharP.Invertible
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
 /-!
 # The orthogonal group of an integral lattice

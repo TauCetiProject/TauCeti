@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -52,6 +53,9 @@ Fourier transform of a Schwartz function lies in every `L^q` for any normed comp
   `p < ∞`, are determined by their values on Schwartz functions, and
   `BesselPotentialSpace.continuousLinearMap_ext_real` for complex-linear maps out of
   `H^{s,p}(E, ℂ)` on real Schwartz functions.
+* `BesselPotentialSpace.continuousLinearMap_eq_integral`: hence an operator out of `H^{s,p}`,
+  `p < ∞`, is the Bochner integral of an integrable family of operators once their pairings with
+  Schwartz functions agree on Schwartz inputs.
 * `BesselPotentialSpace.toTemperedDistribution_fourier_toLp`,
   `BesselPotentialSpace.fourier_toLp_eq_of_smulLeftCLM_fourier_eq`: for Hilbert-space values, the
   `L²` Fourier transform of the `L²` part of `u ∈ H^s` is the weighted Fourier transform
@@ -458,6 +462,30 @@ theorem continuousLinearMap_ext_real {G : Type*} [AddCommMonoid G] [Module ℂ G
   refine continuousLinearMap_ext hp fun φ ↦ ?_
   rw [← SchwartzMap.postcompCLM_re_add_I_smul_im φ]
   simp only [map_add, map_smul, h]
+
+/-- **Operators given by a Bochner integral.** Let `T` and `A y` be bounded operators
+`H^{s,p}(E, F) → H^{t,q}(E, G)`, `p < ∞`, with `y ↦ A y` Bochner integrable. If for all Schwartz
+functions `u` and `φ` the pairing of `T u` with `φ` is the integral of the pairings of `A y u` with
+`φ`, then `T = ∫ A y dμ(y)`. -/
+theorem continuousLinearMap_eq_integral {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {s t : ℝ} {p q : ℝ≥0∞}
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : p ≠ ∞) {T : H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)}
+    {A : Y → H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)} (hA : Integrable A μ)
+    (h : ∀ (u : 𝓢(E, F)) (φ : 𝓢(E, ℂ)),
+      (T (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ =
+        ∫ y, (A y (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ ∂μ) :
+    T = ∫ y, A y ∂μ := by
+  refine continuousLinearMap_ext hp fun u ↦ ext ?_
+  ext φ
+  -- Pairing with `φ` after evaluating at `u` is a continuous linear functional of the operator.
+  set L := (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) G φ ∘L toDistrCLM E G t q) ∘L
+    ContinuousLinearMap.apply ℂ _ (SchwartzMap.toBesselPotentialSpaceCLM s p u)
+  have hL (S : H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)) :
+      L S = (S (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ := by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      evalCLM_comp_toDistrCLM_apply]
+  rw [← hL, ← hL, ← L.integral_comp_comm hA]
+  simpa only [hL] using h u φ
 
 /-- In `H^{0,p} = Lᵖ` the element with `Lᵖ` part `f` is the tempered distribution of `f`. -/
 theorem toDistr_toLpₗᵢ_zero_symm_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]

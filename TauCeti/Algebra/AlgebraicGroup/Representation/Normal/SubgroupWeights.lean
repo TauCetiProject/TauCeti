@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-public import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -230,19 +229,15 @@ subgroup `N` of a reduced affine group of finite type over an algebraically clos
 of the weight spaces of `N` in a representation `V` is a subcomodule of `V`. -/
 noncomputable def IsNormal.iSupWeightSpaceSubcomodule {I : HopfIdeal k H} (hI : I.IsNormal) :
     Subcomodule k H V :=
-  Subcomodule.ofEndOfPointStable (K := k) (⨆ χ, I.weightSpace V χ) fun g m hm ↦ by
-    have h := hI.basePointsRepresentation_mem_iSup_weightSpace (toConv g) hm
-    rw [Comodule.basePointsRepresentation_apply, ofConv_toConv] at h
-    rw [← (TensorProduct.lid k V).symm_apply_apply (Comodule.endOfPoint V g (1 ⊗ₜ[k] m)),
-      TensorProduct.lid_symm_apply]
-    exact Submodule.tmul_mem_baseChange_of_mem _ h
+  Subcomodule.ofBasePointsStable (⨆ χ, I.weightSpace V χ) fun g _ hm ↦
+    hI.basePointsRepresentation_mem_iSup_weightSpace g hm
 
 /-- The subrepresentation spanned by the weight spaces of a normal subgroup has the expected
 underlying subspace. -/
 @[simp]
 theorem IsNormal.iSupWeightSpaceSubcomodule_toSubmodule {I : HopfIdeal k H} (hI : I.IsNormal) :
     (hI.iSupWeightSpaceSubcomodule V).toSubmodule = ⨆ χ, I.weightSpace V χ :=
-  Subcomodule.ofEndOfPointStable_toSubmodule _ _
+  Subcomodule.ofBasePointsStable_toSubmodule _ _
 
 /-- The weight-sum subrepresentation is spanned by its own subgroup weight spaces. -/
 -- Simplify the sum before restricting its individual weight spaces to the subrepresentation.

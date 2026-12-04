@@ -379,10 +379,8 @@ theorem torusFrameZeroOneEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, 
       (zeroOneSobolevSections.almostComplexStructure A volume p 0 w :
         SobolevSection A.tangentHom volume p 0)
         =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • ⇑σ) := by
-    refine (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2 ?_
-    filter_upwards [zeroOneSobolevSections.chartValueL_complexStructureL_ae w i,
-      (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1 (hσ i)] with y h₁ h₂
-    rw [zeroOneSobolevSections.almostComplexStructure_apply, h₁, h₂, A.coord_tangentHom_smul]
+    rw [zeroOneSobolevSections.almostComplexStructure_apply]
+    exact zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hσ i)
   refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_)
   refine (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2 ?_
   filter_upwards [(FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1
@@ -512,7 +510,7 @@ the phase `z ↦ exp (2π i d z)` (`TauCeti.linearPhase`) is `Λ`-periodic; this
 induces on `ℂ ⧸ Λ`. -/
 def torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) : ℂ ⧸ Λ → ℂ :=
   signTwistedZeroEquivQuotientFun ℝ Λ ⟨linearPhase d, linearPhase_mem_signTwisted d (χ := 0)
-    fun g ↦ by simpa [hilbertSign_zero] using hd g⟩
+    fun g ↦ by simpa [uzpow_zero] using hd g⟩
 
 omit [DiscreteTopology Λ] in
 @[simp]
@@ -549,8 +547,8 @@ omit [DiscreteTopology Λ] in
 /-- Two lifts `c` and `c'` of the same sign character differ by a real linear form `c' - c` whose
 phase is `Λ`-periodic. -/
 theorem cexp_sub_eq_one_of_signTwisted {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     (g : Λ) : cexp (2 * π * I * (c' - c) g) = 1 := by
   have h₀ : cexp (2 * π * I * c (Λ.subtype g)) ≠ 0 := Complex.exp_ne_zero _
   have h : cexp (2 * π * I * (c' - c) g) * cexp (2 * π * I * c (Λ.subtype g)) =
@@ -569,8 +567,8 @@ variable {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 variable {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-  (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-  (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+  (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+  (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
   {ν₀ μ₀ : ℂ → ℂ}
 
 include hc hc' in

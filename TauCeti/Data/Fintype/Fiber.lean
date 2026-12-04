@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Ring.Int.Units
+
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.Perm.DomMulAct
@@ -32,6 +34,8 @@ covering the range is weighted by its occurrence count.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
+* `Function.exists_perm_of_card_filter_eq_neg_one`: two `ℤˣ`-valued families with the same number
+  of `-1` entries differ by a permutation of the index type.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
   indices with value `z` keeps the other counts, so equal counts away from `z` match the
   remaining indices.
@@ -306,3 +310,21 @@ theorem Nat.card_subtype_equiv_of_map_univ_eq {X Y S : Type*} [Fintype X] [Finty
     (Equiv.equivCongr (Equiv.refl X) e₀).subtypeEquiv fun g ↦
       forall_congr' fun x ↦ by simp [he₀']
   rw [← Nat.card_congr E, Nat.card_subtype_perm_of_map_univ_eq hu]
+
+/-- Two `ℤˣ`-valued functions on a finite type with the same number of `-1` entries differ by a
+permutation of the domain. -/
+theorem Function.exists_perm_of_card_filter_eq_neg_one {ι : Type*} [Fintype ι] {u v : ι → ℤˣ}
+    (h : (Finset.univ.filter fun i ↦ u i = -1).card =
+      (Finset.univ.filter fun i ↦ v i = -1).card) :
+    ∃ e : Equiv.Perm ι, v ∘ e = u := by
+  have hocc_sum (f : ι → ℤˣ) :
+      Function.occCount f 1 + Function.occCount f (-1) = Nat.card ι := by
+    simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
+      Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
+        rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
+  refine Function.exists_perm_of_occCount_eq fun s ↦ ?_
+  have hneg : Function.occCount u (-1) = Function.occCount v (-1) := by
+    rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, h]
+  rcases Int.units_eq_one_or s with rfl | rfl
+  · have := hocc_sum u; have := hocc_sum v; omega
+  · exact hneg

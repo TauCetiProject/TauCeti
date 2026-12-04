@@ -284,7 +284,7 @@ theorem map_comp_standardRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 3 = 1)
   have hψ : f.toMonoidHom.compAddChar (AddChar.zmodChar 3 hζ) = AddChar.zmodChar 3 hξ := by
     ext a
     simp [AddChar.zmodChar_apply, hf]
-  ext1 g
+  refine MonoidHom.ext fun g => ?_
   rw [MonoidHom.comp_apply, standardRep, AddChar.map_dihedralRep, hψ, standardRep]
 
 /-- The adapted lattice commutes with change of coefficients along any ring homomorphism `f`;
@@ -292,15 +292,9 @@ for `f ζ = 1` this is its reduction modulo `π`. -/
 theorem map_comp_adaptedRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ + 1 = 0)
     (hξ : ξ ^ 2 + ξ + 1 = 0) :
     (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ := by
-  ext1 g
-  rcases g with i | i
-  · rw [MonoidHom.comp_apply, map_dihedralR_eq_zpow (adaptedRep hζ),
-      map_dihedralR_eq_zpow (adaptedRep hξ), map_zpow, adaptedRep_r_one', adaptedRep_r_one',
-      map_adaptedInertia f hf hζ hξ]
-  · rw [MonoidHom.comp_apply, map_dihedralSr_eq_mul_zpow (adaptedRep hζ),
-      map_dihedralSr_eq_mul_zpow (adaptedRep hξ), map_mul, map_zpow, adaptedRep_r_one',
-      adaptedRep_r_one', adaptedRep_sr_zero', adaptedRep_sr_zero', map_adaptedFrob f hf,
-      map_adaptedInertia f hf hζ hξ]
+  rw [adaptedRep, adaptedRep]
+  exact MonoidHom.comp_dihedralHom _ _ _ _ _ _ _ (map_adaptedFrob f hf)
+    (by rw [map_mul, map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ])
 
 /-- The standard lattice commutes with change of coefficients, evaluated at a group element. -/
 @[simp]
@@ -355,7 +349,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
   have hker : LinearMap.ker (toLin' ((adaptedRep h (r 1) : Matrix (Fin 2) (Fin 2) k) - 1)) =
       k ∙ Pi.single 1 1 := by
     ext v
-    simp only [LinearMap.mem_ker, toLin'_apply, adaptedRep_r_one, Submodule.mem_span_singleton]
+    simp only [LinearMap.mem_ker, adaptedRep_r_one, Submodule.mem_span_singleton]
     constructor
     · intro hv
       have h0 : v 0 = 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun hv 1
@@ -364,7 +358,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
       fin_cases j <;> simp [h0]
     · rintro ⟨a, rfl⟩
       ext j
-      fin_cases j <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+      fin_cases j <;> simp
   rw [hker, finrank_span_singleton (by simp)]
 
 /-- **Selecting `L₀`.** Over a field of characteristic other than two (such as a residue field of

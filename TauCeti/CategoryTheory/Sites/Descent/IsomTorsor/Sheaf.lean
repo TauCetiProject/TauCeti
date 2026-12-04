@@ -224,6 +224,27 @@ lemma sheafHomTorsor_smul
     a • p = b.homAct p ((abelianSheafToGrpSheafObjEquiv _ T).symm a) :=
   (rfl)
 
+/-- The inverse slice comparison is equivariant for the actions on the original Hom torsors. -/
+lemma overMapCompPresheafHomIso_inv_app_smul {V : C} (f : V ⟶ U)
+    (h : ∃ R ∈ J U, ∀ ⦃W : C⦄ (g : W ⟶ U), R g →
+      Nonempty ((F.map g.op.toLoc).toFunctor.obj x ≅ (F.map g.op.toLoc).toFunctor.obj y))
+    (h' : ∃ R ∈ J V, ∀ ⦃W : C⦄ (g : W ⟶ V), R g →
+      Nonempty ((F.map g.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x) ≅
+        (F.map g.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj y)))
+    (T : (Over V)ᵒᵖ)
+    (a : ((abelianSheafToGrpSheaf (J.over V)).obj
+      ((J.overPullback AddCommGrpCat V).obj A)).obj.obj T)
+    (p : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj x)
+      ((F.map f.op.toLoc).toFunctor.obj y)).obj T) :
+    (F.overMapCompPresheafHomIso x y f).inv.app T
+        (((b.sheafHomTorsor _ _ h').mulAction T).smul a p) =
+      ((b.sheafHomTorsor x y h).mulAction ((Over.map f).op.obj T)).smul a
+        ((F.overMapCompPresheafHomIso x y f).inv.app T p) :=
+  (congrArg ((F.overMapCompPresheafHomIso x y f).inv.app T)
+    (b.sheafHomTorsor_smul h' a p)).trans
+      ((b.overMapCompPresheafHomIso_inv_app_homAct f T _ p).trans
+        (b.sheafHomTorsor_smul (T := (Over.map f).op.obj T) h a _).symm)
+
 /-- An additive band coefficient acts on the Isom torsor by `homAct`. -/
 lemma sheafHomTorsor_smul_ofAdd
     (h : ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →

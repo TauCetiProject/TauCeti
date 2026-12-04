@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinduced
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 
 /-!
@@ -27,9 +28,14 @@ translation by `h` on covariant functions (Mathlib's `Representation.coind`) bec
 Schrödinger operator `ρψ(h)` of `LinearMap.schroedinger`
 (`LinearMap.inducedSchroedingerEquiv_coind`).
 
+The image `H(Y)` is also a subgroup (`LinearMap.heisenbergLagrangian`) with the character
+`ψ_Y(t, (0, y)) = ψ t` (`LinearMap.heisenbergLagrangianCharacter`), and covariance for this
+subgroup is the same condition (`LinearMap.coindV_heisenbergLagrangian`), so the equivalence
+transports to `LinearMap.inducedSchroedingerSubgroupEquiv`.
+
 This is the algebraic part of the induced model: smoothness and compact support modulo `H(Y)`
-correspond to local constancy and compact support of `φ` at a nonarchimedean place, and are not
-treated here.
+correspond to local constancy and compact support of `φ` at a nonarchimedean place, which is
+`TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction`.
 
 ## Main definitions
 
@@ -38,10 +44,13 @@ treated here.
 * `AddChar.lagrangianCharacter`: the character `(t, y) ↦ ψ t` of `C × Y` acting on `V`.
 * `LinearMap.inducedSchroedingerEquiv`: covariant functions on the Heisenberg group are functions
   on `X`, by evaluation on the section `u ↦ (0, (u, 0))`.
+* `LinearMap.heisenbergLagrangian`: the subgroup `H(Y)` of elements `(t, (0, y))`.
+* `LinearMap.heisenbergLagrangianCharacter`: the character `(t, (0, y)) ↦ ψ t` of `H(Y)`.
+* `LinearMap.inducedSchroedingerSubgroupEquiv`: the induced model for the subgroup `H(Y)`.
 
 ## Main results
 
-* `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_range_heisenbergLagrangianHom_iff`:
+* `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_heisenbergLagrangian_iff`:
   `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`.
 * `LinearMap.heisenbergLagrangianHom_mul_section`: every element is a product
   `(t + ½ B x y, (0, y)) · (0, (x, 0))` of an element of `H(Y)` and one of the section.
@@ -50,6 +59,11 @@ treated here.
   `φ ↦ ((t, (x, y)) ↦ ψ (t + ½ B x y) φ x)`; in particular `f (t, (u, 0)) = ψ t φ u`.
 * `LinearMap.inducedSchroedingerEquiv_coind`: it intertwines right translation with the
   Schrödinger representation.
+* `LinearMap.coindV_heisenbergLagrangian`: covariance for `H(Y)` is covariance for
+  `LinearMap.heisenbergLagrangianHom`.
+* `LinearMap.inducedSchroedingerSubgroupEquiv_symm_apply`,
+  `LinearMap.inducedSchroedingerSubgroupEquiv_coind`: the induced model for `H(Y)` has the same
+  inverse formula and intertwines right translation with the Schrödinger representation.
 
 ## References
 
@@ -116,17 +130,6 @@ theorem heisenbergLagrangianHom_injective : Function.Injective B.heisenbergLagra
   have h₂ := congrArg (fun h ↦ h.right.toAdd.2) hpq
   simp only [heisenbergLagrangianHom_apply, toAdd_ofAdd] at h₁ h₂
   exact toAdd.injective (Prod.ext h₁ h₂)
-
-/-- The image of `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`. -/
-theorem mem_range_heisenbergLagrangianHom_iff
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    h ∈ B.heisenbergLagrangianHom.range ↔ h.right.toAdd.1 = 0 := by
-  refine ⟨?_, fun hh ↦ ⟨ofAdd (h.left.toAdd, h.right.toAdd.2), ?_⟩⟩
-  · rintro ⟨p, rfl⟩
-    simp
-  · refine FactorSet.Extension.ext ?_ (toAdd.injective (Prod.ext ?_ rfl))
-    · simp
-    · simp [hh]
 
 /-- Every element of the Heisenberg group is a product of an element of `H(Y)` and an element of
 the section `u ↦ (0, (u, 0))`: `(t, (x, y)) = (t + ½ B x y, (0, y)) · (0, (x, 0))`. -/
@@ -208,5 +211,134 @@ theorem inducedSchroedingerEquiv_coind
       h.left.toAdd + B u h.right.toAdd.2 + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2 := by
     linear_combination (norm := abel) invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)
   simp [schroedinger_apply, halfForm_mul_eq, smul_add, key]
+
+/-! ### The subgroup `H(Y)` and its character -/
+
+/-- The subgroup `H(Y)` of elements `(t, (0, y))` of the Heisenberg group of `B`, the image of
+`LinearMap.heisenbergLagrangianHom`. -/
+def heisenbergLagrangian :
+    Subgroup (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension :=
+  B.heisenbergLagrangianHom.range
+
+/-- `H(Y)` consists of the elements whose `X`-coordinate vanishes. -/
+@[simp]
+theorem mem_heisenbergLagrangian_iff
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    h ∈ B.heisenbergLagrangian ↔ h.right.toAdd.1 = 0 := by
+  refine ⟨?_, fun hh ↦ ⟨ofAdd (h.left.toAdd, h.right.toAdd.2), ?_⟩⟩
+  · rintro ⟨p, rfl⟩
+    simp
+  · refine FactorSet.Extension.ext ?_ (toAdd.injective (Prod.ext ?_ rfl))
+    · simp
+    · simp [hh]
+
+/-- The character `(t, (0, y)) ↦ ψ t` of `H(Y)`, acting on `V` by scalars. -/
+def heisenbergLagrangianCharacter : Representation k B.heisenbergLagrangian V where
+  toFun h := ψ h.val.left.toAdd • LinearMap.id
+  map_one' := by ext; simp
+  map_mul' h h' := by
+    ext v
+    -- The cocycle term `½ (B x y' - B x' y)` vanishes, since `x = x' = 0` on `H(Y)`.
+    have hx := (B.mem_heisenbergLagrangian_iff _).mp h.property
+    have hx' := (B.mem_heisenbergLagrangian_iff _).mp h'.property
+    simpa [halfForm_mul_eq, hx, hx', AddChar.map_add_eq_mul, mul_smul] using smul_comm _ _ v
+
+/-- `(t, (0, y))` acts on `V` by the scalar `ψ t`. -/
+@[simp]
+theorem heisenbergLagrangianCharacter_apply (h : B.heisenbergLagrangian) (v : V) :
+    B.heisenbergLagrangianCharacter ψ V h v = ψ h.val.left.toAdd • v :=
+  (rfl)
+
+/-- Covariance under the subgroup `H(Y)` with the character `ψ_Y` is covariance along
+`LinearMap.heisenbergLagrangianHom` with the character `AddChar.lagrangianCharacter`. -/
+theorem coindV_heisenbergLagrangian :
+    Representation.coindV B.heisenbergLagrangian.subtype (B.heisenbergLagrangianCharacter ψ V) =
+      Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) := by
+  ext f
+  simp only [Representation.mem_coindV]
+  refine ⟨fun hf p g ↦ ?_, fun hf h g ↦ ?_⟩
+  · simpa using hf ⟨B.heisenbergLagrangianHom p, p, rfl⟩ g
+  · obtain ⟨p, hp⟩ := h.property
+    simpa [← hp] using hf p g
+
+/-- **The induced model for the subgroup `H(Y)`.** Functions `f` on the Heisenberg group with
+`f ((t, (0, y)) h) = ψ t f h` are functions on `X`, by evaluation on the section
+`u ↦ (0, (u, 0))`. -/
+def inducedSchroedingerSubgroupEquiv :
+    Representation.coindV B.heisenbergLagrangian.subtype (B.heisenbergLagrangianCharacter ψ V) ≃ₗ[k]
+      (X → V) :=
+  (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V)).trans
+    (B.inducedSchroedingerEquiv ψ V)
+
+/-- The induced model evaluates a covariant function on the section `u ↦ (0, (u, 0))`. -/
+@[simp]
+theorem inducedSchroedingerSubgroupEquiv_apply
+    (f : Representation.coindV B.heisenbergLagrangian.subtype
+      (B.heisenbergLagrangianCharacter ψ V)) (u : X) :
+    B.inducedSchroedingerSubgroupEquiv ψ V f u = f.val ⟨1, ofAdd (u, 0)⟩ := by
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.trans_apply, inducedSchroedingerEquiv_apply,
+    LinearEquiv.coe_ofEq_apply]
+
+/-- The covariant function attached to `φ` is `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x`. -/
+@[simp]
+theorem inducedSchroedingerSubgroupEquiv_symm_apply (φ : X → V)
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    ((B.inducedSchroedingerSubgroupEquiv ψ V).symm φ).val h =
+      ψ (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) • φ h.right.toAdd.1 := by
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, inducedSchroedingerEquiv_symm_apply]
+
+/-- **The induced model intertwines right translation with the Schrödinger representation.** -/
+theorem inducedSchroedingerSubgroupEquiv_coind
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (f : Representation.coindV B.heisenbergLagrangian.subtype
+      (B.heisenbergLagrangianCharacter ψ V)) :
+    B.inducedSchroedingerSubgroupEquiv ψ V (Representation.coind _ _ h f) =
+      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) := by
+  -- `LinearEquiv.ofEq` keeps the underlying function, and both coinductions send it to
+  -- `g ↦ f (g * h)`, so the two sides agree pointwise by definition.
+  have hcoind : LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V)
+      (Representation.coind _ _ h f) =
+        Representation.coind _ _ h (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V) f) :=
+    Subtype.ext rfl
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hcoind,
+    inducedSchroedingerEquiv_coind]
+
+/-- `h` fixes a covariant function `f` exactly when its Schrödinger operator fixes the function
+`φ` on `X` attached to `f`. -/
+theorem mem_stabilizer_coind_heisenbergLagrangian_iff
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (f : Representation.coindV B.heisenbergLagrangian.subtype
+      (B.heisenbergLagrangianCharacter ψ V)) :
+    h ∈ (Representation.coind B.heisenbergLagrangian.subtype
+        (B.heisenbergLagrangianCharacter ψ V)).stabilizer f ↔
+      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) =
+        B.inducedSchroedingerSubgroupEquiv ψ V f := by
+  rw [Representation.mem_stabilizer, ← inducedSchroedingerSubgroupEquiv_coind,
+    (B.inducedSchroedingerSubgroupEquiv ψ V).injective.eq_iff]
+
+/-- The function on `X` attached to a covariant function `f` vanishes at the `X`-coordinate of `h`
+exactly when `f` vanishes at `h`. -/
+theorem inducedSchroedingerSubgroupEquiv_ne_zero_iff
+    (f : Representation.coindV B.heisenbergLagrangian.subtype
+      (B.heisenbergLagrangianCharacter ψ V))
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    B.inducedSchroedingerSubgroupEquiv ψ V f h.right.toAdd.1 ≠ 0 ↔ f.val h ≠ 0 := by
+  obtain ⟨φ, rfl⟩ := (B.inducedSchroedingerSubgroupEquiv ψ V).symm.surjective f
+  rw [inducedSchroedingerSubgroupEquiv_symm_apply, LinearEquiv.apply_symm_apply, Ne, Ne,
+    (ψ.val_isUnit _).smul_eq_zero]
+
+/-- An element with `X`-coordinate `u` lies in the coset of `(0, (u, 0))`, the value of the
+canonical section at `(u, 0)`, modulo `H(Y)`. -/
+theorem mk_eq_mk_canonicalSection_of_right_fst_eq
+    {h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension} {u : X}
+    (hu : h.right.toAdd.1 = u) :
+    QuotientGroup.mk (s := B.heisenbergLagrangian) h =
+      QuotientGroup.mk (s := B.heisenbergLagrangian)
+        ((⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.canonicalSection
+          (ofAdd (u, 0))) := by
+  rw [FactorSet.canonicalSection_apply, QuotientGroup.eq, mem_heisenbergLagrangian_iff,
+    halfForm_mul_eq]
+  simp [hu]
 
 end LinearMap

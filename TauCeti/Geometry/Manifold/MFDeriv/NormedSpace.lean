@@ -38,6 +38,10 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
   linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
   requires no differentiability hypothesis.
+* `ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply`: the derivative of a continuous linear
+  map `L` composed with a model with corners is `L`.
+* `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
+  derivative of the `n`-th iterate of a continuous linear map `A` is `A ^ n` at every point.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
   is the sum of its partial derivatives.
 * `MDifferentiableAt.mvfderiv_prod_eq_apply_of_snd_eq_zero`,
@@ -81,12 +85,14 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
   differentiability hypothesis, and neither does adding one on the left
-  (`TauCeti.mvfderiv_const_add`).
+  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`).
 * `TauCeti.mvfderiv_fun_sum`: `mvfderiv` of a finite sum of differentiable functions is the sum of
   their `mvfderiv`s.
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
 * `TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt`: a map with the germ of the extended chart
   at `x` has the identity as derivative at `x`.
+* `TauCeti.mvfderiv_modelWithCorners_apply`: the derivative of a model with corners is the
+  identity.
 * `TauCeti.mvfderiv_eq_fderivWithin_extChartAt_target`: the derivative at `x` of a map
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
@@ -199,6 +205,12 @@ theorem mvfderiv_apply_of_eventuallyEq_extChartAt {f : M → E} {x : M}
   -- Both tangent identifications are the identity of `E` across type synonyms.
   rfl
 
+/-- The derivative of a model with corners `I`, as a map from its model space into `E`, is the
+identity at every point, including the points of the boundary of its range. -/
+theorem mvfderiv_modelWithCorners_apply (x : H) (v : TangentSpace I x) : mvfderiv I I x v = v :=
+  -- On the model space, the preferred extended chart is the model embedding itself.
+  mvfderiv_apply_of_eventuallyEq_extChartAt (.of_eq (extChartAt_self_eq (I := I)).symm) v
+
 /-- The derivative at `x` of a vector-valued map differentiable at `x` is the derivative within the
 extended chart target of its coordinate expression. -/
 theorem mvfderiv_eq_fderivWithin_extChartAt_target {f : M → F} {x : M}
@@ -261,6 +273,13 @@ theorem _root_.ContinuousLinearMap.mvfderiv_comp_apply (L : F →L[𝕜] F') {g 
     mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hg, ContinuousLinearMap.fderiv]
 
+/-- The derivative of a continuous linear map `L` composed with a model with corners `I` is `L` at
+every point, including the points of the boundary of the range of `I`. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply (L : E →L[𝕜] F) (x : H)
+    (v : TangentSpace I x) : mvfderiv I (L ∘ I) x v = L v := by
+  rw [L.mvfderiv_comp_apply (I.contMDiff.mdifferentiableAt (n := 1) one_ne_zero) v,
+    mvfderiv_modelWithCorners_apply]
+
 /-- Postcomposing by a continuous linear equivalence commutes with the vector-valued
 manifold derivative, evaluated on a tangent vector. Both derivatives are zero when `g` is
 not differentiable at `x`, since the inverse equivalence preserves differentiability. -/
@@ -274,6 +293,20 @@ theorem _root_.ContinuousLinearEquiv.mvfderiv_comp_apply (L : F ≃L[𝕜] F') (
       L.symm.toContinuousLinearMap.mdifferentiableAt.comp x hLg)
   simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hLg,
     mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.comp_zero, zero_apply, map_zero]
+
+/-- The derivative of an iterate of a continuous linear map is the corresponding power. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate (A : E →L[𝕜] E) (n : ℕ) (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x = A ^ n := by
+  rw [← FunLike.coe_pow_eq_iterate]
+  exact (A ^ n).mfderiv_eq
+
+/-- The derivative of an iterate of a continuous linear map, applied to a tangent vector, is the
+iterate applied to that vector. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate_apply (A : E →L[𝕜] E) (n : ℕ) (x : E)
+    (v : TangentSpace 𝓘(𝕜, E) x) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x v = (⇑A)^[n] v := by
+  rw [ContinuousLinearMap.mfderiv_iterate]
+  exact congrFun (FunLike.coe_pow_eq_iterate A n) v
 
 /-- The derivative of a pair map `z ↦ (f z, g z)` into a product of normed spaces is the pair of
 the derivatives of its components. -/
@@ -596,6 +629,15 @@ theorem mvfderiv_const_add (c : F) (g : M → F) (x : M) :
     mvfderiv I (fun y ↦ c + g y) x = mvfderiv I g x := by
   simp_rw [add_comm c]
   exact mvfderiv_add_const g c x
+
+/-- Subtracting a constant does not change the derivative of a vector-valued function, read in the
+target space, without a differentiability hypothesis. This is the manifold version of
+`fderiv_sub_const`. -/
+@[simp]
+theorem mvfderiv_sub_const (g : M → F) (c : F) (x : M) :
+    mvfderiv I (fun y ↦ g y - c) x = mvfderiv I g x := by
+  simp_rw [sub_eq_add_neg]
+  exact mvfderiv_add_const g (-c) x
 
 /-- The derivative of a finite sum of vector-valued functions, read in the target space, is the
 sum of their derivatives at a point where each summand is differentiable. This is the manifold

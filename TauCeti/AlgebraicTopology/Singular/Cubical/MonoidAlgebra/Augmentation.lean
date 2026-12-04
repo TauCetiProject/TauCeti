@@ -264,6 +264,21 @@ theorem map_leftAct_eq_map_leftAct_map_const_one {Y' : Type*} [TopologicalSpace 
     map_comp, LinearMap.comp_apply, map_crossProduct, map_id, LinearMap.id_apply, map_comp,
     LinearMap.comp_apply]
 
+omit [ContinuousMul G] in
+/-- A `0`-chain of `G` acts through its augmentation after pushing forward along a map that is
+constant on the orbits: if `f (g • y) = f y`, then `f_* (a · c) = ε(a) f_* c` for `a` of
+dimension `0`, up to reindexing along `0 + q = q`. -/
+theorem map_leftAct_zero_of_apply_smul {Y' : Type*} [TopologicalSpace Y']
+    (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = f y) {q : ℕ}
+    (a : NormalizedCubicalChain G R 0) (c : NormalizedCubicalChain Y R q) :
+    map R f (0 + q) (leftAct G Y R 0 q a c) =
+      augment G R a • cast R (Nat.zero_add q).symm (map R f q c) := by
+  rw [map_leftAct_eq_map_leftAct_map_const_one f hf, map_const_zero, ← one_def, map_smul,
+    LinearMap.smul_apply, map_smul, ← map_cast]
+  congr 2
+  conv_rhs => rw [← one_leftAct (G := G) c]
+  rw [NormalizedCubicalChain.cast_cast, NormalizedCubicalChain.cast_rfl]
+
 /-- **Pushing forward along a map constant on the orbits is linear over the augmentation**: if
 `f (g • y) = f y` for all `g` and `y`, then `f_* (a · m) = ε(a) f_* m`. A chain of positive
 dimension of `G` acts by families of translates, which `f` collapses to degenerate cubes, and a
@@ -282,14 +297,13 @@ theorem cubicalChainModuleLinearMap_smul_of_apply_smul {Y' H' : Type*} [Topologi
     | of p z =>
       rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof,
         cubicalChainModuleLinearMap_lof, cubicalChainModuleLinearMap_lof,
-        cubicalChainAugmentation_lof, map_leftAct_eq_map_leftAct_map_const_one f hf]
+        cubicalChainAugmentation_lof]
       rcases p with _ | p
-      · -- A `0`-chain is pushed to the unit as its augmentation times the unit.
-        rw [map_const_zero, ← one_def, map_smul, LinearMap.smul_apply, map_smul, map_smul,
-          cubicalChainAugmentLof_zero, ← cubicalChainModuleLof_cast (Nat.zero_add q),
-          ← map_cast, one_leftAct]
-      · rw [map_const_succ, LinearMap.zero_apply, map_zero, LinearMap.zero_apply, map_zero,
-          map_zero, cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p), zero_smul]
+      · rw [map_leftAct_zero_of_apply_smul f hf, map_smul, cubicalChainAugmentLof_zero,
+          cubicalChainModuleLof_cast]
+      · rw [map_leftAct_eq_map_leftAct_map_const_one f hf, map_const_succ, LinearMap.zero_apply,
+          map_zero, LinearMap.zero_apply, map_zero, map_zero,
+          cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p), zero_smul]
 
 end LeftAction
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -32,6 +33,9 @@ subsums are uniformly bounded is summable. By the Bessaga–Pełczyński theorem
 for the Banach spaces containing no closed subspace isomorphic to `c₀`. Then an almost everywhere
 strongly measurable weakly integrable function is Pettis integrable over every set
 (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable_of_bounded_subsums`).
+For a Banach space the hypothesis can be stated directly as the absence of `c₀`: no bounded-below
+continuous linear map `C₀(ℕ, 𝕜) →L[𝕜] X`
+(`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_forall_not_antilipschitzWith`).
 
 For this criterion, the scalar tests give `f` a measurable support on which the measure is
 σ-finite. Cutting this support into countably many disjoint pieces of finite measure on which `f`
@@ -54,6 +58,7 @@ absolutely summable series is summable is complete.
 public section
 
 open MeasureTheory NormedSpace Function
+open scoped NNReal ZeroAtInfty
 
 namespace TauCeti
 
@@ -121,6 +126,31 @@ theorem exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable_of_boun
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ :=
   exists_forall_strongDual_apply_eq_integral_of_forall_summable_of_bounded_subsums hX hfm.restrict
     fun x' ↦ (hf x').restrict
+
+/-- **Pettis integrability in Banach spaces without `c₀`.** If a real or complex Banach space `X`
+contains no copy of `c₀`, that is admits no bounded-below continuous linear map from `C₀(ℕ, 𝕜)`,
+then for an almost everywhere strongly measurable `f` with every `s ↦ x' (f s)` integrable, some
+`x ∈ X` satisfies `x' x = ∫ x' ∘ f` for every continuous linear functional `x'`. -/
+theorem exists_forall_strongDual_apply_eq_integral_of_forall_not_antilipschitzWith
+    [CompleteSpace X] (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    (hfm : AEStronglyMeasurable f μ)
+    (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
+    ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s, x' (f s) ∂μ :=
+  exists_forall_strongDual_apply_eq_integral_of_forall_summable_of_bounded_subsums
+    (fun _ ↦ summable_of_forall_not_antilipschitzWith hX) hfm hf
+
+/-- **Pettis integrability in Banach spaces without `c₀`, over every set.** If a real or complex
+Banach space `X` contains no copy of `c₀`, that is admits no bounded-below continuous linear map
+from `C₀(ℕ, 𝕜)`, then for an almost everywhere strongly measurable `f` with every `s ↦ x' (f s)`
+integrable and every set `A`, some `x ∈ X` satisfies `x' x = ∫_A x' ∘ f` for every continuous
+linear functional `x'`. -/
+theorem exists_forall_strongDual_apply_eq_setIntegral_of_forall_not_antilipschitzWith
+    [CompleteSpace X] (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    (hfm : AEStronglyMeasurable f μ)
+    (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) (A : Set S) :
+    ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ :=
+  exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable_of_bounded_subsums
+    (fun _ ↦ summable_of_forall_not_antilipschitzWith hX) hfm hf A
 
 end Series
 

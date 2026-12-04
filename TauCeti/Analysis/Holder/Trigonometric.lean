@@ -55,6 +55,8 @@ heat flow is `exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`.
 * `TauCeti.CkHolderSpace.norm_eq_norm_equivC1HolderSpace_add_one_of_coe_eq_sin`: at `k = 1` the
   sum norm of `sin` is its `C1HolderSpace` norm plus one.
 * `TauCeti.CkHolderSpace.exists_coe_eq_cos_inner`: `cos ⟪ξ, ·⟫ ∈ C_b^{k,α}(E)` for `α ≤ 1`.
+* `TauCeti.CkHolderSpace.norm_le_of_coe_eq_cos_inner`: its norm is at most
+  `(k + 3) max(1, ‖ξ‖)^(k + 1)`.
 * `TauCeti.CkHolderSpace.not_exists_coe_eq_sq`: `x ↦ x²` is not in `C_b^{k,α}(ℝ)`.
 
 ## References
@@ -160,6 +162,34 @@ theorem norm_le_add_three_of_coe_eq_sin (hα : α ≤ 1) {f : CkHolderSpace k α
     Real.rpow_le_rpow_of_exponent_le one_le_two (by simp)
   rw [norm_eq_of_coe_eq_sin hf]
   linarith [nnHolderNorm_iteratedFDeriv_sin_le hα k, Real.rpow_one (2 : ℝ)]
+
+/-- For `α ≤ 1`, the `C^{k,α}` norm of the cosine plane wave `x ↦ cos ⟪ξ, x⟫` on a real inner
+product space is at most `(k + 3) max(1, ‖ξ‖)^(k + 1)`: it grows at most polynomially in the
+frequency. -/
+theorem norm_le_of_coe_eq_cos_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hα : α ≤ 1) {ξ : E} {f : CkHolderSpace k α E ℝ} (hf : ⇑f = fun x ↦ cos ⟪ξ, x⟫) :
+    ‖f‖ ≤ (k + 3) * max 1 ‖ξ‖ ^ (k + 1) := by
+  -- As in `exists_coe_eq_cos_inner`, `f` is `sin` translated by `π / 2` and composed with
+  -- `⟪ξ, ·⟫`, whose operator norm is `‖ξ‖`.
+  obtain ⟨g, hg⟩ := exists_coe_eq_sin (k := k) hα
+  have hfg : f = compLinearL (innerSL ℝ ξ) (translateLIE k α ℝ (π / 2) g) := ext fun x ↦ by
+    rw [hf, compLinearL_apply, translateLIE_apply, hg, innerSL_apply_apply, sin_add_pi_div_two]
+  have hξ : max 1 (‖ξ‖ ^ (α : ℝ)) ≤ max 1 ‖ξ‖ := by
+    rcases le_total ‖ξ‖ 1 with h | h
+    · exact max_le (le_max_left _ _) ((Real.rpow_le_one (norm_nonneg _) h α.coe_nonneg).trans
+        (le_max_left _ _))
+    · exact max_le_max le_rfl ((Real.rpow_le_rpow_of_exponent_le h (by exact_mod_cast hα)).trans_eq
+        (Real.rpow_one _))
+  have hop := norm_compLinearL_le (k := k) (α := α) (F := ℝ) (innerSL ℝ ξ)
+  rw [innerSL_apply_norm] at hop
+  calc ‖f‖ ≤ ‖compLinearL (k := k) (α := α) (F := ℝ) (innerSL ℝ ξ)‖ *
+        ‖translateLIE k α ℝ (π / 2) g‖ := hfg ▸ ContinuousLinearMap.le_opNorm _ _
+    _ ≤ (max 1 ‖ξ‖ ^ k * max 1 ‖ξ‖) * (k + 3) := by
+        rw [LinearIsometryEquiv.norm_map]
+        gcongr
+        · exact hop.trans (by gcongr)
+        · exact norm_le_add_three_of_coe_eq_sin hα hg
+    _ = (k + 3) * max 1 ‖ξ‖ ^ (k + 1) := by ring
 
 /-- The `C^{k,α}` norm of `sin` exceeds `k + 2` when `π^α < 2`, that is for small `α`. -/
 theorem add_two_lt_norm_of_coe_eq_sin (hα : π ^ (α : ℝ) < 2) {f : CkHolderSpace k α ℝ ℝ}

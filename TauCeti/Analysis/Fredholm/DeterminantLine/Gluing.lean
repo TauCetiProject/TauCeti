@@ -60,7 +60,7 @@ give the same gluing isomorphism
 the sign of moving the new directions of `S₁'` past those of the second piece. The compatible
 `g'` is not constructed in this abstract setting. For the glued operator on a cylinder, where `g`
 is the gluing map of a right inverse `Q`, the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
-supplies it (`TauCeti.CylinderSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
+supplies it (`TauCeti.StripSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
 
 Gluing in the opposite order is the same up to the exchange of the factors and the sign of
 exchanging the summands of a direct sum. If `D` is stabilized by `j'` on `S₂ × S₁` with
@@ -451,13 +451,13 @@ theorem detLineGluingEquiv_eq_of_kerCoprodMap (h₁ : Function.Surjective (D₁.
     refine LinearMap.ext fun v ↦ g'.injective ?_
     have hv := hg (g.symm (kerCoprodHom D j v)).1 (g.symm (kerCoprodHom D j v)).2
     rw [Prod.mk.eta, LinearEquiv.apply_symm_apply] at hv
-    simp only [fK, fK', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_coe,
+    simp only [fK, fK', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_toLinearMap,
       coe_coe, LinearEquiv.apply_symm_apply]
     rw [hv]
     exact Subtype.ext (by simp [coe_kerCoprodMap, kerCoprodHom_apply])
   have hbJ : b' ∘ₗ (kerCoprodMap D₁ hκ₁).prodMap (kerCoprodMap D₂ hκ₂) = κ₁.prodMap κ₂ ∘ₗ b := by
     refine LinearMap.ext fun k ↦ ?_
-    simp only [b, b', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_coe,
+    simp only [b, b', LinearMap.comp_apply, LinearMap.prodMap_apply, LinearEquiv.coe_toLinearMap,
       hg k.1 k.2]
     simp [parameterProj_apply, coe_kerCoprodMap]
   -- Both gluing isomorphisms are four-term isomorphisms of these sequences, up to sign, and the

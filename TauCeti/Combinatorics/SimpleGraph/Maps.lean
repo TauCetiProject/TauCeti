@@ -31,6 +31,7 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.adjArray` — the Boolean adjacency array of a graph;
 * `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
   as an automorphism;
+* `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it.
 
@@ -41,6 +42,7 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.commonNeighbors_comap`: the common neighbours in a pullback are the preimage of
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
+* `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -77,6 +79,12 @@ is the image of an edge of `G` or of an edge of `H`. -/
 theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f ⊔ H.map f := by
   ext
   grind
+
+/-- Inducing on a set of vertices commutes with taking complements. -/
+@[simp]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
+  ext
+  simp [Subtype.ext_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -201,6 +209,21 @@ theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
 isomorphism. -/
 theorem coe_mapEdgeSet_symm {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
     (e : G'.edgeSet) : ((φ.mapEdgeSet.symm e : G.edgeSet) : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
+/-- A graph isomorphism is also an isomorphism of the complements. -/
+protected def compl {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') : Gᶜ ≃g G'ᶜ where
+  toEquiv := ψ.toEquiv
+  map_rel_iff' := and_congr ψ.injective.ne_iff (not_congr ψ.map_adj_iff)
+
+@[simp]
+theorem compl_apply {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') (v : V) :
+    ψ.compl v = ψ v :=
+  (rfl)
+
+@[simp]
+theorem compl_symm {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') :
+    ψ.compl.symm = ψ.symm.compl :=
   (rfl)
 
 variable {G : SimpleGraph V}

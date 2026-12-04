@@ -267,8 +267,8 @@ theorem map_add_right_vonMisesMeasure (m : AddCircle (2 * π)) (κ : ℝ) (a : A
 /-- **The Fourier moments of the von Mises law.** For a nonnegative concentration and every
 integer `n`, `E[e^{i n θ}] = e^{i n m} I_{|n|}(κ) / I₀(κ)`. -/
 theorem integral_fourier_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ κ) (n : ℤ) :
-    ∫ θ, fourier n θ ∂vonMisesMeasure m κ =
-      fourier n m * (besselI n.natAbs κ / besselI 0 κ : ℝ) := by
+    ∫ θ, AddCircle.fourier n θ ∂vonMisesMeasure m κ =
+      AddCircle.fourier n m * (besselI n.natAbs κ / besselI 0 κ : ℝ) := by
   rw [vonMisesMeasure_eq_tilted hκ, integral_tilted, integral_exp_mul_cos_sub]
   simp only [Complex.real_smul, Complex.ofReal_div, div_mul_eq_mul_div]
   rw [integral_div, integral_exp_mul_cos_sub_mul_fourier]
@@ -278,12 +278,13 @@ theorem integral_fourier_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ �
 trigonometric moment `E[e^{i θ}] = e^{i m} I₁(κ) / I₀(κ)` has modulus `I₁(κ) / I₀(κ)`, so the
 circular variance is `1 - I₁(κ) / I₀(κ)`. -/
 theorem norm_integral_fourier_one_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ κ) :
-    ‖∫ θ, fourier 1 θ ∂vonMisesMeasure m κ‖ = besselI 1 κ / besselI 0 κ := by
+    ‖∫ θ, AddCircle.fourier 1 θ ∂vonMisesMeasure m κ‖ = besselI 1 κ / besselI 0 κ := by
   have hI : 0 ≤ besselI 1 κ := by
     rcases hκ.eq_or_lt with rfl | hκ
     · simp
     · exact (besselI_pos (by norm_num) hκ).le
-  rw [integral_fourier_vonMisesMeasure m hκ, norm_mul, fourier_apply, Circle.norm_coe, one_mul,
+  rw [integral_fourier_vonMisesMeasure m hκ, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg
       (div_nonneg (by simpa using hI) (besselI_zero_left_pos κ).le)]
   simp

@@ -72,7 +72,8 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   (`ContDiffBump.sumSqLittlewoodPaley_pos`) and smooth
   (`ContDiffBump.contDiffAt_sumSqLittlewoodPaley`) away from the origin, and invariant under the
   dilations by powers of `2` (`ContDiffBump.sumSqLittlewoodPaley_two_zpow_inv_smul`), which shift
-  the cutoffs (`ContDiffBump.littlewoodPaley_two_zpow_inv_smul`).
+  the cutoffs (`ContDiffBump.littlewoodPaley_two_zpow_inv_smul`,
+  `ContDiffBump.littlewoodPaley_two_zpow_smul`).
 * `ContDiffBump.exists_littlewoodPaley_pos`: on a nontrivial space each cutoff `ψⱼ` takes a
   positive value.
 * `ContDiffBump.hasTemperateGrowth_littlewoodPaley`: each cutoff is a Fourier multiplier.
@@ -90,6 +91,8 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   `2^N φ.rIn`, `∑_{j ≤ N} ψⱼ = 1` and `ψⱼ = 0` for `j > N`; outside the ball of radius
   `2^N φ.rOut`, `∑_{j ≤ N} ψⱼ = 0`
   (`ContDiffBump.sum_inhomogeneousLittlewoodPaley_range_eq_zero_of_le_norm`).
+* `ContDiffBump.inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow`: if `1 ≤ φ.rIn` and
+  `φ.rOut ≤ 2`, then at a point of norm `2^j` the piece `ψⱼ` is `1` and all others vanish.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_neg`: the pieces `ψⱼ` are even.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_dilate`: the partition of the dilation
   `ContDiffBump.dilate` of `φ` is the dilation of the partition of `φ`.
@@ -465,6 +468,11 @@ theorem littlewoodPaley_two_zpow_inv_smul (j l : ℤ) (ξ : E) :
   rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply, smul_smul, ← mul_inv,
     ← zpow_add₀ two_ne_zero, ← φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply]
 
+/-- Scaling the argument by `2^l` shifts the cutoffs by `-l`: `ψⱼ (2^l ξ) = ψ_{j-l} ξ`. -/
+theorem littlewoodPaley_two_zpow_smul (j l : ℤ) (ξ : E) :
+    φ.littlewoodPaley j ((2 : ℝ) ^ l • ξ) = φ.littlewoodPaley (j - l) ξ := by
+  simpa [sub_eq_add_neg] using φ.littlewoodPaley_two_zpow_inv_smul j (-l) ξ
+
 /-- `Ψ` is invariant under the dilations by powers of `2`. -/
 theorem sumSqLittlewoodPaley_two_zpow_inv_smul (l : ℤ) (ξ : E) :
     φ.sumSqLittlewoodPaley (((2 : ℝ) ^ l)⁻¹ • ξ) = φ.sumSqLittlewoodPaley ξ := by
@@ -576,6 +584,51 @@ theorem inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le {j : ℕ}
   rw [inhomogeneousLittlewoodPaley_succ_apply,
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h₂'),
     φ.zero_of_le_dist (by rwa [dist_zero_right]), sub_zero]
+
+/-- Where `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, the piece `ψ_{j+1}` equals one and every other piece
+of the inhomogeneous partition vanishes. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
+    (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) (k : ℕ) :
+    φ.inhomogeneousLittlewoodPaley k ξ = if k = j + 1 then 1 else 0 := by
+  split_ifs with hk
+  · subst hk
+    exact φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le h₁ h₂
+  · rcases le_or_gt k j with hkj | hkj
+    · have hr : 0 < φ.rOut := φ.rOut_pos
+      exact φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (le_trans (by gcongr; norm_num) h₁)
+    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+      have hr : 0 < φ.rIn := φ.rIn_pos
+      exact φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le
+        (h₂.trans (by gcongr <;> first | omega | norm_num))
+
+/-- **The partition at the dyadic points.** If `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, then at a point of
+norm `2^j` the piece `ψⱼ` equals `1` and every other piece vanishes: the inhomogeneous partition
+selects exactly the index `j` at the frequencies of norm `2^j`. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow (hIn : 1 ≤ φ.rIn)
+    (hOut : φ.rOut ≤ 2) {j : ℕ} {ξ : E} (hξ : ‖ξ‖ = 2 ^ j) (i : ℕ) :
+    φ.inhomogeneousLittlewoodPaley i ξ = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · subst hij
+    rcases i with _ | i
+    · rw [inhomogeneousLittlewoodPaley_zero]
+      exact φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (by simpa [hξ] using hIn))
+    · refine φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le ?_ ?_
+      · calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+          _ = ‖ξ‖ := by rw [hξ, pow_succ]
+      · calc ‖ξ‖ = 2 ^ (i + 1) * 1 := by rw [hξ, mul_one]
+          _ ≤ 2 ^ (i + 1) * φ.rIn := by gcongr
+  rcases lt_or_gt_of_ne hij with hij | hij
+  · refine φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm ?_
+    calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+      _ = 2 ^ (i + 1) := (pow_succ 2 i).symm
+      _ ≤ ‖ξ‖ := hξ ▸ pow_le_pow_right₀ one_le_two hij
+  · obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := Nat.exists_eq_add_one.2 (j.zero_le.trans_lt hij)
+    refine φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le ?_
+    calc ‖ξ‖ = 2 ^ j * 1 := by rw [hξ, mul_one]
+      _ ≤ 2 ^ k * φ.rIn := by
+        gcongr
+        · exact one_le_two
+        · omega
 
 /-- On a nontrivial space no piece `ψⱼ` of the inhomogeneous partition is identically zero:
 `ψ₀ = φ` is positive at the origin, and `ψⱼ`, `j ≥ 1`, is a dyadic cutoff. -/

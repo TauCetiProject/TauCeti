@@ -50,6 +50,8 @@ algebraic operators with the classical differential operators of analysis.
 * `TauCeti.tsupport_coordinateOperator_apply_subset`: coordinate expressions do not enlarge
   supports. For general differential operators on a manifold this is
   `TauCeti.tsupport_differentialOperators_apply_subset`.
+* `TauCeti.lineDerivation_pow_apply`: `∂_w ^ k f (x)` is the Fréchet derivative `D^k f (x)`
+  evaluated on `k` copies of `w`.
 * `TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv`: `∂^α f (x)` is the Fréchet derivative
   `D^{|α|} f (x)` evaluated on a word of directions in which each `vᵢ` occurs `αᵢ` times; for
   coordinates indexed by `Fin n`, `TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord`
@@ -238,6 +240,18 @@ theorem multiIndexDeriv_apply_eq_iteratedFDeriv {k : ℕ} (r : Fin k → ι)
       ContinuousLinearMap.iteratedFDeriv_comp_left _ hf.contDiffAt (by exact_mod_cast le_top)]
     simp only [ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_def,
       ContinuousLinearMap.apply_apply, Fin.init_def]
+
+omit [FiniteDimensional ℝ E] in
+/-- **Powers of a directional derivative are iterated derivatives.** The `k`-th power of the
+directional derivative `∂_w` sends `f` to the `k`-th Fréchet derivative of `f` evaluated on `k`
+copies of `w`. -/
+theorem lineDerivation_pow_apply (w : E) (k : ℕ) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) (x : E) :
+    ((lineDerivation ℝ w : Module.End ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯) ^ k) f x =
+      iteratedFDeriv ℝ k f x fun _ ↦ w := by
+  -- This is the monomial `∂^α` for the single direction `w` and the word of `k` copies of it.
+  have h := multiIndexDeriv_apply_eq_iteratedFDeriv (fun _ : Unit ↦ w) (fun _ : Fin k ↦ ()) f x
+  rwa [show (fun i : Unit ↦ #{_j : Fin k | () = i}) = Pi.single () k by funext; simp,
+    multiIndexDeriv_single] at h
 
 /-- **The principal symbol of a coordinate expression.** The principal symbol at `x` of the
 coordinate expression `∑_{|α| ≤ m} c_α ∂^α` of order `m` in the directional derivatives along the

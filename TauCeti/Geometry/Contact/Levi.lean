@@ -325,7 +325,7 @@ theorem IsHorizontalMap.distributionLeviForm_eq_zero [IsManifold I (n + 1) M]
   have hpull : ∀ᶠ y' in 𝓝 y, mpullback J I f α y' = 0 := by
     filter_upwards [hfy.continuousAt.preimage_mem_nhds (hU.mem_nhds hyU)] with y' hy'
     ext u
-    rw [mpullback_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [mpullback_apply, FunLike.coe_zero, Pi.zero_apply]
     have hu : (fun i ↦ mfderiv J I f y' (u i)) = ![mfderiv J I f y' (u 0)] := by
       ext i
       fin_cases i
@@ -336,7 +336,7 @@ theorem IsHorizontalMap.distributionLeviForm_eq_zero [IsManifold I (n + 1) M]
   have hdα : mextDeriv α (f y) ![mfderiv J I f y v, mfderiv J I f y w] = 0 := by
     have h := congr($(mpullback_mextDeriv_at hfy hαy) ![v, w])
     rw [mextDeriv_congr_of_eventuallyEq (η := 0) hpull, mextDeriv_zero, Pi.zero_apply,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mpullback_apply] at h
+      FunLike.coe_zero, Pi.zero_apply, mpullback_apply] at h
     rw [← h]
     congr 1
     ext i

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Prod
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Prod
 import TauCeti.Topology.LocallyConstant.Algebra
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Fubini's theorem for Haar measures with values in a ring

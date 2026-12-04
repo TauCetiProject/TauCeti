@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.Probability.Kernel.CondDistrib
 
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import Mathlib.Probability.Kernel.MeasurableIntegral
@@ -39,6 +40,8 @@ together with Tau Ceti's `MeasureTheory.Measure.map_withDensity_comp` and
   for a finite measure `μ`.
 * `ProbabilityTheory.lintegral_eq_lintegral_lintegral_of_map_prodMk_eq_compProd`: Lebesgue iterated
   integral identity.
+* `ProbabilityTheory.integrable_integral_of_map_prodMk_eq_compProd`: averaging an integrable
+  function against `K` along `T` gives an integrable function.
 * `ProbabilityTheory.integral_eq_integral_integral_of_map_prodMk_eq_compProd`,
   `ProbabilityTheory.integral_smul_eq_integral_smul_integral_of_map_prodMk_eq_compProd`, and
   `ProbabilityTheory.integral_mul_eq_integral_mul_integral_of_map_prodMk_eq_compProd`: Bochner
@@ -55,6 +58,12 @@ together with Tau Ceti's `MeasureTheory.Measure.map_withDensity_comp` and
   `q ∘ T` preserves any disintegrating kernel `K` given `T`.
 * `ProbabilityTheory.map_prodMk_eq_compProd_comap_of_ae_eq`: transporting a graph disintegration
   along measurable maps `f` and `g` that are almost-everywhere inverses on the observed values.
+* `ProbabilityTheory.ae_ae_of_map_prodMk_eq_compProd`: a disintegrating kernel is concentrated on
+  the fibres of `T`.
+* `ProbabilityTheory.map_prodMk_comp_eq_compProd_of_ae_ae`: conversely, a kernel concentrated on
+  the fibres of `T` disintegrates its own average.
+* `ProbabilityTheory.condDistrib_id_ae_eq_of_ae_ae`: uniqueness of the disintegration among finite
+  kernels concentrated on the fibres of `T` and averaging to `μ`.
 -/
 
 public section
@@ -129,6 +138,23 @@ theorem integral_eq_integral_integral_of_map_prodMk_eq_compProd (hT : Measurable
   rw [← MeasureTheory.integral_map hpair.aemeasurable hfm, h, Measure.integral_compProd hf_cp,
     MeasureTheory.integral_map hT.aemeasurable hinner]
 
+/-- Averaging an integrable function against a kernel disintegrating `μ` along `T` gives an
+integrable function. -/
+theorem integrable_integral_of_map_prodMk_eq_compProd (hT : Measurable T)
+    (h : μ.map (fun x ↦ (T x, x)) = μ.map T ⊗ₘ K) {φ : X → F} (hφ : Integrable φ μ) :
+    Integrable (fun x ↦ ∫ y, φ y ∂K (T x)) μ := by
+  have : SFinite μ := sfinite_of_map_prodMk_eq_compProd hT.aemeasurable h
+  have hpair : Measurable fun x ↦ (T x, x) := hT.prodMk measurable_id
+  -- `Prod.snd` carries the graph pushforward back to `μ`.
+  have hsnd : QuasiMeasurePreserving Prod.snd (μ.map fun x ↦ (T x, x)) μ :=
+    ⟨measurable_snd.aemeasurable, (Measure.snd_map_prodMk_id hT).le.absolutelyContinuous⟩
+  have hφcp : Integrable (fun p : S × X ↦ φ p.2) (μ.map T ⊗ₘ K) := by
+    rw [← h]
+    exact (integrable_map_measure (hφ.1.comp_quasiMeasurePreserving hsnd)
+      hpair.aemeasurable).mpr hφ
+  exact (integrable_map_measure hφcp.integral_measure_compProd.aestronglyMeasurable
+    hT.aemeasurable).mp hφcp.integral_measure_compProd
+
 /-- Product-form Bochner integration identity under a disintegration `μ.map (T, id) = μ.map T ⊗ₘ K`,
 with scalar multiplication `g (T x) • φ x`. -/
 theorem integral_smul_eq_integral_smul_integral_of_map_prodMk_eq_compProd (hT : Measurable T)
@@ -180,12 +206,8 @@ theorem condExp_ae_eq_integral_of_map_prodMk_eq_compProd [CompleteSpace F]
       (fun x ↦ ∫ y, φ' y ∂K (T x)) :=
     hφ'm.integral_kernel.comp_measurable (Measurable.of_comap_le le_rfl)
   have hφ'int : Integrable φ' μ := hφ.congr hφ'ae
-  have hg_int : Integrable (fun x ↦ ∫ y, φ' y ∂K (T x)) μ := by
-    have hφ'cp : Integrable (fun p : S × X ↦ φ' p.2) (μ.map T ⊗ₘ K) := by
-      rw [Measure.integrable_compProd_snd_iff (hcomp.symm ▸ hφ'int.aestronglyMeasurable)]
-      rwa [hcomp]
-    exact (integrable_map_measure hφ'm.integral_kernel.aestronglyMeasurable hT.aemeasurable).mp
-      hφ'cp.integral_measure_compProd
+  have hg_int : Integrable (fun x ↦ ∫ y, φ' y ∂K (T x)) μ :=
+    integrable_integral_of_map_prodMk_eq_compProd hT h hφ'int
   refine (ae_eq_condExp_of_forall_setIntegral_eq hT.comap_le hφ
     (fun _ _ _ ↦ hg_int.integrableOn) (fun A hA _ ↦ ?_)
     hgm.aestronglyMeasurable).symm.trans hinner_ae
@@ -321,5 +343,45 @@ theorem map_prodMk_eq_compProd_comap_of_ae_eq {S₁ S₂ : Type*} [MeasurableSpa
   filter_upwards [h12, h21] with x hx12 hx21
   rw [Function.comp_apply] at hx12 hx21
   rw [hx12, hx21]
+
+section Fibres
+
+variable [MeasurableEq S]
+
+/-- A kernel `K` disintegrating `μ.map (T, id) = ν ⊗ₘ K` along a measurable map `T` is concentrated
+on the fibres of `T`: for `ν`-almost every `s`, `T x = s` for `K s`-almost every `x`. -/
+theorem ae_ae_of_map_prodMk_eq_compProd {ν : Measure S} [SFinite ν] (hT : Measurable T)
+    (h : μ.map (fun x ↦ (T x, x)) = ν ⊗ₘ K) :
+    ∀ᵐ s ∂ν, ∀ᵐ x ∂K s, T x = s := by
+  refine Measure.ae_ae_of_ae_compProd (p := fun p : S × X ↦ T p.2 = p.1) ?_
+  rw [← h]
+  exact (ae_map_iff (hT.prodMk measurable_id).aemeasurable
+    (measurableSet_eq_fun (hT.comp measurable_snd) measurable_fst)).2 (.of_forall fun _ ↦ rfl)
+
+/-- If a kernel `K` is concentrated on the fibres of a measurable map `T` for `ν`-almost every
+point, then `ν ⊗ₘ K` is the graph pushforward along `T` of the average `K ∘ₘ ν`. -/
+theorem map_prodMk_comp_eq_compProd_of_ae_ae {ν : Measure S} [SFinite ν] (hT : Measurable T)
+    (h : ∀ᵐ s ∂ν, ∀ᵐ x ∂K s, T x = s) :
+    (K ∘ₘ ν).map (fun x ↦ (T x, x)) = ν ⊗ₘ K := by
+  have hae : (fun p : S × X ↦ (T p.2, p.2)) =ᵐ[ν ⊗ₘ K] id :=
+    (Measure.ae_compProd_of_ae_ae (p := fun p : S × X ↦ T p.2 = p.1)
+      (measurableSet_eq_fun (hT.comp measurable_snd) measurable_fst) h).mono
+      fun p hp ↦ Prod.ext hp rfl
+  rw [← Measure.snd_compProd, Measure.snd,
+    Measure.map_map (hT.prodMk measurable_id') measurable_snd, Function.comp_def,
+    Measure.map_congr hae, Measure.map_id]
+
+/-- **Uniqueness of the disintegration along a map.** If a finite kernel `η` is concentrated on the
+fibres of a measurable map `T` and averages to `μ` over the law of `T`, then the conditional
+distribution `condDistrib id T μ` agrees with `η` almost everywhere for the law of `T`. -/
+theorem condDistrib_id_ae_eq_of_ae_ae [StandardBorelSpace X] [Nonempty X] [IsFiniteMeasure μ]
+    (hT : Measurable T) {η : Kernel S X} [IsFiniteKernel η]
+    (hfib : ∀ᵐ s ∂μ.map T, ∀ᵐ x ∂η s, T x = s) (hcomp : η ∘ₘ μ.map T = μ) :
+    condDistrib id T μ =ᵐ[μ.map T] η := by
+  have h := map_prodMk_comp_eq_compProd_of_ae_ae hT hfib
+  rw [hcomp] at h
+  exact condDistrib_ae_eq_of_measure_eq_compProd_of_measurable hT measurable_id h
+
+end Fibres
 
 end ProbabilityTheory

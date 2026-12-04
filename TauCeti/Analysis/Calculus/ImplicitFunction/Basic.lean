@@ -57,6 +57,8 @@ and `h` is as smooth as `f` and `g`.
   invertible partial derivative has an implicit function which is `C^n` on one open neighbourhood.
 * `ContDiffOn.exists_isOpen_contDiffOn_implicitParameter`: the case of a scalar unknown, solving
   `ℓ (H (λ, u)) = 0` for `λ` when `ℓ` is one on the derivative of `H` in the `λ` direction.
+* `ContDiffAt.exists_contDiffAt_zero_continuation`: a zero of `f (p₀, ·)` with invertible
+  derivative continues to a family of zeros of `f (p, ·)`, `C^n` at `p₀` and locally unique.
 * `HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented_symm_self`: the inverse
   homeomorphism sends `(f a, 0)` back to the base point `a`.
 * `HasStrictFDerivAt.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented`: the
@@ -232,6 +234,32 @@ theorem exists_isOpen_contDiffOn_implicitParameter {E C : Type*} [NormedAddCommG
   exact (hw.1 hw0).symm
 
 end ContDiffOn
+
+namespace ContDiffAt
+
+variable {𝕜 E₁ E₂ F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Following a zero through a `C^n` family.** Let `f : E₁ × E₂ → F` be `C^n`, `n ≠ 0`, at
+`(p₀, u₀)`, where `f (p₀, ·)` vanishes at `u₀` with invertible derivative `A`. Mathlib's implicit
+function theorem gives zeros `x p` of `f (p, ·)` for `p` near `p₀`, with `x p₀ = u₀` and `x` of
+class `C^n` at `p₀`; near `(p₀, u₀)` these are the only zeros of `f`. -/
+theorem exists_contDiffAt_zero_continuation {f : E₁ × E₂ → F} {p₀ : E₁} {u₀ : E₂} {n : ℕ∞ω}
+    {A : E₂ →L[𝕜] F} (hf : ContDiffAt 𝕜 n f (p₀, u₀)) (hn : n ≠ 0) (hf₀ : f (p₀, u₀) = 0)
+    (hA : HasFDerivAt (fun u ↦ f (p₀, u)) A u₀) (hAinv : A.IsInvertible) :
+    ∃ x : E₁ → E₂, x p₀ = u₀ ∧ ContDiffAt 𝕜 n x p₀ ∧ (∀ᶠ p in 𝓝 p₀, f (p, x p) = 0) ∧
+      ∀ᶠ q in 𝓝 (p₀, u₀), f q = 0 → q.2 = x q.1 := by
+  have hinr : fderiv 𝕜 f (p₀, u₀) ∘L .inr 𝕜 E₁ E₂ = A :=
+    (((hf.differentiableAt hn).hasFDerivAt).comp u₀ (hasFDerivAt_prodMk_right p₀ u₀)).unique hA
+  have hinv : (fderiv 𝕜 f (p₀, u₀) ∘L .inr 𝕜 E₁ E₂).IsInvertible := hinr ▸ hAinv
+  exact ⟨_, hf.implicitFunction_apply_self hn hinv, hf.contDiffAt_implicitFunction hn hinv,
+    (hf.eventually_apply_implicitFunction hn hinv).mono fun p hp ↦ hp.trans hf₀,
+    (hf.eventually_apply_eq_iff_implicitFunction hn hinv).mono fun q hq h ↦
+      (hq.1 (h.trans hf₀.symm)).symm⟩
+
+end ContDiffAt
 
 namespace ContinuousLinearMap
 

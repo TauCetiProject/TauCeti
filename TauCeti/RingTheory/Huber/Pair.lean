@@ -28,7 +28,8 @@ than selected by a typeclass.
 * `TauCeti.Huber.IsRingOfIntegralElements`: `A⁺` is open, integrally closed in `A` in the
   sense of Mathlib's `IsIntegrallyClosedIn`, and contained in `A°`.
 * `TauCeti.Huber.Pair`: a Huber pair, that is, a choice of `A⁺`.
-* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`.
+* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`, a
+  `RingHomClass` through `TauCeti.Huber.Pair.Hom.toRingHom`.
 
 ## Main results
 
@@ -48,8 +49,9 @@ than selected by a typeclass.
   `A⁺ = A°` is a ring of integral elements, the largest one.
 * `TauCeti.Huber.Pair.instPerfectRingPlus`: the plus ring of a Huber pair on a perfect ring is
   perfect.
-* `TauCeti.Huber.Pair.discrete`: a discrete ring is a Huber pair with `A⁺ = A`, so the
-  definitions above are not vacuous.
+* `TauCeti.Huber.Pair.discrete`, `TauCeti.Huber.Pair.Hom.ofDiscrete`: a discrete ring is a Huber
+  pair with `A⁺ = A`, and any ring homomorphism between discrete rings is a morphism of discrete
+  Huber pairs.
 * `TauCeti.Huber.Pair.Hom.id`, `TauCeti.Huber.Pair.Hom.comp`: morphisms of Huber pairs compose,
   associatively and unitally (`TauCeti.Huber.Pair.Hom.comp_assoc`,
   `TauCeti.Huber.Pair.Hom.id_comp`, `TauCeti.Huber.Pair.Hom.comp_id`).
@@ -266,6 +268,35 @@ theorem Hom.id_comp {S : Pair A} {T : Pair B} (f : Hom S T) : (Hom.id T).comp f 
 theorem Hom.comp_id {S : Pair A} {T : Pair B} (f : Hom S T) : f.comp (Hom.id S) = f := by
   ext; simp
 
+/-- A morphism of Huber pairs is a function `A → B`, through its ring homomorphism. -/
+instance Hom.instFunLike {S : Pair A} {T : Pair B} : FunLike (Hom S T) A B where
+  coe f := f.toRingHom
+  coe_injective _ _ h := Hom.ext (RingHom.coe_inj h)
+
+instance Hom.instRingHomClass {S : Pair A} {T : Pair B} : RingHomClass (Hom S T) A B where
+  map_mul f := f.toRingHom.map_mul
+  map_one f := f.toRingHom.map_one
+  map_add f := f.toRingHom.map_add
+  map_zero f := f.toRingHom.map_zero
+
+/-- The function underlying a morphism of Huber pairs is that of its ring homomorphism.
+
+Not `@[simp]`: the Huber library states its API through `toRingHom`, and rewriting `f.toRingHom a`
+to `f a` would take those terms out of reach of that API. -/
+theorem Hom.coe_toRingHom {S : Pair A} {T : Pair B} (f : Hom S T) : ⇑f.toRingHom = ⇑f := (rfl)
+
+/-- The identity morphism of a Huber pair is the identity function. -/
+@[simp]
+theorem Hom.coe_id (S : Pair A) : ⇑(Hom.id S) = _root_.id := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_id, RingHom.coe_id]
+
+/-- A composite of morphisms of Huber pairs is the composite of functions. -/
+@[simp]
+theorem Hom.coe_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) (f : Hom S T) :
+    ⇑(g.comp f) = g ∘ f := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_comp, RingHom.coe_comp, Hom.coe_toRingHom,
+    Hom.coe_toRingHom]
+
 /-- An element integral over the image of the source plus ring lies in the target plus ring,
 which is integrally closed and contains that image. -/
 theorem Hom.mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {b : B}
@@ -307,6 +338,38 @@ def discrete [DiscreteTopology A] : Pair A where
 /-- The ring of integral elements of the discrete Huber pair is the whole ring. -/
 @[simp]
 theorem discrete_plus [DiscreteTopology A] : (discrete A).plus = ⊤ := (rfl)
+
+end
+
+section DiscreteHom
+
+variable [DiscreteTopology A]
+  {B : Type*} [CommRing B] [TopologicalSpace B] [DiscreteTopology B]
+  {C : Type*} [CommRing C] [TopologicalSpace C] [DiscreteTopology C]
+
+/-- Package any ring homomorphism between discrete commutative rings as a morphism of discrete
+Huber pairs `Pair.discrete A → Pair.discrete B`. -/
+def Hom.ofDiscrete (φ : A →+* B) : Hom (discrete A) (discrete B) where
+  toRingHom := φ
+  continuous_toRingHom := continuous_of_discreteTopology
+  map_mem_plus _ _ := Subring.mem_top _
+
+/-- The underlying ring homomorphism of `Pair.Hom.ofDiscrete φ` is `φ`. -/
+@[simp]
+theorem Hom.toRingHom_ofDiscrete (φ : A →+* B) : (Hom.ofDiscrete φ).toRingHom = φ := (rfl)
+
+/-- Any morphism `Pair.discrete A → Pair.discrete B` (both plus subrings equal to the whole ring)
+equals `Pair.Hom.ofDiscrete` applied to its underlying ring homomorphism. -/
+@[simp]
+theorem Hom.ofDiscrete_toRingHom (f : Hom (discrete A) (discrete B)) :
+    Hom.ofDiscrete f.toRingHom = f := by
+  ext; simp
+
+end DiscreteHom
+
+section
+
+variable [IsTopologicalRing A] [IsHuberRing A]
 
 variable (A) in
 /-- In a Huber ring, `A°` is a ring of integral elements: it is open

@@ -21,6 +21,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 -- form of an endomorphism algebra and the faithfulness of a module over a simple ring are used
 -- only inside proofs, and the complex numbers and the real quaternions only by the worked examples.
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix

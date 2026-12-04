@@ -171,7 +171,7 @@ private theorem map_range_d {i : ℤ} (hi : i + 1 = 0) :
       LinearMap.range (DistribSMul.toLinearMap R M (op (m.m p q))) := by
   obtain rfl : i = -1 := by omega
   ext α
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
     DistribSMul.toLinearMap_apply]
   constructor
   · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
@@ -242,7 +242,7 @@ theorem homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ
     Submodule.Quotient.equiv_apply]
   -- Unfold `HomologicalComplex.pOpcycles` to the `pOpcycles` of the short complex `sc 0`.
   rw [HomologicalComplex.pOpcycles, ShortComplex.pOpcycles_comp_moduleCatOpcyclesIso_hom_apply]
-  rw [Submodule.mapQ_apply, LinearEquiv.coe_coe, xEquiv_apply]
+  rw [Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, xEquiv_apply]
 
 /-- The equivalence `homologyNegOneLinearEquivOfIsConcentratedInDegreeZero` sends the class of a
 cycle to its coefficient of `p`. -/

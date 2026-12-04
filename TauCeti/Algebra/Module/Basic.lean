@@ -28,6 +28,9 @@ Reidemeister move.
 When `2` is invertible in the scalars, the midpoint `2⁻¹ • (x + y)` plus and minus the half
 difference `2⁻¹ • (x - y)` recover `x` and `y`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`, `TauCeti.inv_two_smul_add_sub_inv_two_smul_sub`).
+
+Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
+multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
 -/
 
 public section
@@ -91,5 +94,13 @@ theorem inv_two_smul_add_sub_inv_two_smul_sub (x y : M) :
   rw [← smul_sub, add_sub_sub_cancel, ← two_smul R y, inv_smul_smul₀ two_ne_zero]
 
 end Midpoint
+
+/-- Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` expresses `b` as the
+multiple `-(s / t) • a` of `a`. -/
+theorem eq_neg_div_smul_of_smul_add_smul_eq_zero {K M : Type*} [Field K] [AddCommGroup M]
+    [Module K M] {s t : K} (ht : t ≠ 0) {a b : M} (h : s • a + t • b = 0) :
+    b = -(s / t) • a := by
+  rw [← inv_smul_smul₀ ht b, eq_neg_of_add_eq_zero_right h]
+  module
 
 end TauCeti

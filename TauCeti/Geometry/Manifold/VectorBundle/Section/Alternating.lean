@@ -250,8 +250,8 @@ theorem add_cast_smul_apply {k l : ℕ} (h : k = l) (φ : Ω₂[k]) (c : 𝕜) (
     (x : M) (v : Fin l → V x) :
     (LinearEquiv.cast (R := C^n⟮I, M; 𝕜⟯) (M := fun q : ℕ ↦ Ω₂[q]) h φ + c • ψ) x v =
       φ x (v ∘ Fin.cast h) + c • ψ x v := by
-  simp only [coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply, cast_apply,
-    coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [coe_add, Pi.add_apply, _root_.add_apply, cast_apply,
+    coe_smul, Pi.smul_apply, _root_.smul_apply]
 
 /-- Contract the first argument of a `C^n` section of `fun x ↦ V x [⋀^Fin (k + 1)]→L[𝕜] V₂ x`
 with a `C^n` section `a` of `V`. -/
@@ -329,7 +329,7 @@ theorem interior_smul_right {k : ℕ} (f : C^n⟮I, M; 𝕜⟯) (φ : Ω₂[k + 
     φ.interior (f • a) = f • φ.interior a := by
   ext x v
   simpa only [ContinuousAlternatingMap.curryLeftTopological_apply_apply, interior_apply,
-    smul_apply, ContinuousAlternatingMap.smul_apply] using
+    smul_apply, _root_.smul_apply] using
     congr($((φ x).curryLeftTopological.map_smul (f x) (a x)) v)
 
 @[simp]
@@ -692,7 +692,7 @@ theorem wedge_eq_cast_smul_left {l : ℕ} (φ : Ω[0]) (ψ : Ω[l]) :
         ((constOfIsEmptyEquiv I F n V (Fin 0)).symm φ • ψ) := by
   ext x v
   rw [cast_apply, smul_apply, constOfIsEmptyEquiv_symm_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, wedge_apply_zero_left]
+    _root_.smul_apply, smul_eq_mul, wedge_apply_zero_left]
   exact congrArg (· * _) (congrArg (φ x) (Subsingleton.elim _ _))
 
 /-- Right degree-zero multiplication of the fibrewise wedge product on sections. -/

@@ -455,7 +455,7 @@ theorem morseIndex_comp_add_coe_ker [FiniteDimensional ℝ E] {φ : E → ℝ} {
       (0 : QuadraticForm ℝ ℝ).prod ((hessianQuadraticForm φ x).comp K.subtype) := by
     ext ⟨a, w⟩
     simp only [QuadraticMap.comp_apply, QuadraticMap.prod_apply, hessianQuadraticForm_apply,
-      zero_apply, zero_add, Submodule.subtype_apply, LinearEquiv.coe_coe, e,
+      zero_apply, zero_add, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, e,
       LinearEquiv.coe_ofLinearMap, LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply]
     have hHa : H (a • v + w) = H w := by rw [map_add, map_smul, hv, smul_zero, zero_add]
     rw [hHa, map_add, map_smul, hsymm (w : E) v, hv]

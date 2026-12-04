@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Jet
-import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -82,17 +81,10 @@ theorem twoEquiv_mul (x y : Jet R 2) :
   refine Prod.ext (by simp only [twoEquiv_apply, map_mul]) ?_
   obtain ⟨φ, rfl⟩ := jet_surjective 2 x
   obtain ⟨ψ, rfl⟩ := jet_surjective 2 y
-  -- In `coeff_subst_eq_sum_range`, the square contributes only its leading term,
-  -- computed by `coeff_pow_mul_of_le_order`.
-  have hsq : PowerSeries.coeff 2 (ψ.toPowerSeries ^ 2) =
-      PowerSeries.coeff 1 ψ.toPowerSeries ^ 2 :=
-    coeff_pow_mul_of_le_order (n := 1)
-      (one_le_order_iff_constCoeff_eq_zero.mpr ψ.constantCoeff_toPowerSeries) 2
   rw [← map_mul]
   simp only [twoEquiv_apply, truncate_jet, oneEquivUnits_jet, coeff_jet, Fin.val_last,
     val_linearCoeff, toPowerSeries_mul]
-  rw [coeff_subst_eq_sum_range _ ψ.constantCoeff_toPowerSeries]
-  simp [Finset.sum_range_succ, hsq, smul_eq_mul]
+  rw [coeff_two_subst ψ.constantCoeff_toPowerSeries, smul_eq_mul, smul_eq_mul]
 
 /-- The second-jet group is commutative exactly when the coefficient ring has only the unit
 `1`. -/

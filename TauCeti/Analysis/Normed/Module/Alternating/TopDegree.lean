@@ -54,7 +54,7 @@ noncomputable def topFormEquiv (b : Module.Basis ι 𝕜 E) :
       left_inv := by
         intro ω
         ext v
-        simpa only [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+        simpa only [smul_apply, smul_eq_mul,
           Module.Basis.continuousDet_apply, mul_comm] using (ω.apply_eq_det_mul b v).symm
       right_inv := by intro c; simp [Module.Basis.det_self]
       map_add' := by intros; simp

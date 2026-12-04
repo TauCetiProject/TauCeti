@@ -11,6 +11,8 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Submodule.Range
 
 /-!
 # Locally constant functions with compact support
@@ -129,6 +131,14 @@ theorem hasCompactSupport_comap_subtypeVal_of_support_subset {U : Set X}
   refine Topology.IsInducing.subtypeVal.isCompact_preimage' ?_ (by rwa [Subtype.range_coe])
   rw [← tsupport_eq_support]
   exact hf.isCompact
+
+/-- A locally constant function supported in a compact set has compact support: its support is
+clopen, so it is its own closure. -/
+theorem _root_.IsLocallyConstant.hasCompactSupport_of_support_subset {g : X → M}
+    (hg : IsLocallyConstant g) {S : Set X} (hS : IsCompact S) (hgS : support g ⊆ S) :
+    HasCompactSupport g :=
+  hS.of_isClosed_subset (isClosed_tsupport g) <| by
+    rwa [← coe_mk g hg, tsupport_eq_support, coe_mk]
 
 section Indicator
 

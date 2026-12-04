@@ -261,7 +261,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
   {t' : Trivialization F (π F V)} [MemTrivializationAtlas t'] (hct' : c'.source ⊆ t'.baseSet)
-  (hcf : c.source ⊆ (t'.pullback (f : C(X, Y))).baseSet)
+  (hcf : c.source ⊆ (t'.pullback (ContinuousMap.ofClass f)).baseSet)
 
 include hcs in
 /-- For a cutoff `χ` supported in the source of `c` and over the source of `c'`, the components in
@@ -271,14 +271,14 @@ components of `T` in `c` and the pulled-back frame `f*t'`. -/
 private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯}
     (hχ : HasCompactSupport χ) (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source)
     {χ' : 𝓓(f.chartPreimage c c', ℝ)} (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
-    (T : BundleTest I F ((f : C(X, Y)) *ᵖ V) →L_c[ℝ] ℝ) (v : F) :
+    (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ) (v : F) :
     t'.chartComponent c' hc' hct' (Pullback.cutoffPushforwardCLM χ hχ f T) v =
       Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
-        (restrictCLM ((t'.pullback (f : C(X, Y))).chartComponent c hc hcf T v)) := by
+        (restrictCLM ((t'.pullback (ContinuousMap.ofClass f)).chartComponent c hc hcf T v)) := by
   ext φ
   simp only [chartComponent_apply, Distribution.cutoffPushforwardCLM_apply, restrictCLM_apply]
   refine congrArg _ ((Pullback.cutoffPushforwardCLM_apply χ hχ f T _).trans (congrArg T ?_))
-  refine BundleTest.ext (V := (f : C(X, Y)) *ᵖ V) fun x ↦ ?_
+  refine BundleTest.ext (V := (ContinuousMap.ofClass f) *ᵖ V) fun x ↦ ?_
   have hχx (hx : x ∉ c.source ∩ f ⁻¹' c'.source) : χ x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχc h)
   refine (Pullback.cutoffCompCLM_apply χ hχ f _ x).trans ?_
@@ -288,17 +288,23 @@ private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, 
     · have hz : c x ∈ f.chartPreimage c c' := f.map_mem_chartPreimage hx hfx
       rw [chartTestCLM_apply_of_mem _ _ _ _ _ hfx]
       rw [pullback_symmL_apply]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
-        TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_smul]
+      simp only [ContinuousMap.coe_ofClass, TestFunction.postcompCLM_apply, Function.comp_apply,
+        toSpanSingleton_apply, map_smul, smul_smul,
+        TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
+        TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_eq_mul]
       -- The two sides differ only in the fibre `(f*V) x = V (f x)` in which they are read.
-      rfl
+      exact ((symmL ℝ t' (f x)).map_smul (χ x * φ (c' (f x))) v).symm
     · have hz : c x ∉ f.chartPreimage c c' := fun h ↦
         hfx (by simpa [c.left_inv hx] using (f.mem_chartPreimage.1 h).2)
       rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
-        image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h)]
+      simp only [ContinuousMap.coe_ofClass, smul_zero, TestFunction.postcompCLM_apply,
+        TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le, Function.comp_apply,
+        TestFunction.cutoffCompCLM_apply,
+        image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h), smul_eq_mul, zero_mul,
+        toSpanSingleton_apply, zero_smul]
       -- Both sides are zero; the zero of the fibre `(f*V) x` is the zero of `V (f x)`.
-      rfl
+      exact (ContinuousLinearMap.map_zero
+        (symmL ℝ (t'.pullback (ContinuousMap.ofClass f)) x)).symm
   · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx, hχx fun h ↦ hx h.1, zero_smul]
     -- Both sides are zero; the zero of the fibre `(f*V) x` is the zero of `V (f x)`.
     rfl
@@ -544,7 +550,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-  {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I F ((f : C(X, Y)) *ᵖ V) →L_c[ℝ] ℝ}
+  {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ}
 
 /-- **Microlocal smoothness of a pushforward of bundle-valued densities.** Let `T` be a functional
 on the tests of the pullback bundle `f*V`, `χ` a compactly supported smooth function on `X`,
@@ -570,7 +576,7 @@ theorem isMicrolocallySmoothAt_cutoffPushforwardCLM {χ : C^∞⟮I, X; ℝ⟯}
   have hχ'c' : tsupport χ' ⊆ c.source ∩ f ⁻¹' c'.source :=
     fun z hz ↦ ⟨(hχ'c hz).1, hcO (hχ'c hz).1⟩
   obtain ⟨χ'', hχ'', hχ''L⟩ := exists_testFunction_eq_comp_symm hcs f hχ' hχ'c'
-  have hcf : c.source ⊆ ((trivializationAt F V y).pullback (f : C(X, Y))).baseSet :=
+  have hcf : c.source ⊆ ((trivializationAt F V y).pullback (ContinuousMap.ofClass f)).baseSet :=
     fun z hz ↦ hct' (hcO hz)
   exact isMicrolocallySmoothAt_of_forall_chartComponent_eq hc hcs hc' hcs' f hcf hct' hχ'c'
     hχ''L (chartComponent_pullbackCutoffPushforwardCLM_eq hc hcs hc' f hct' hcf hχ' hχ'c' hχ'' T)
@@ -582,7 +588,7 @@ every covector `(y, η)` in the wave front set of the pushforward `f_* (χ T)` l
 `x ∈ supp χ ∩ supp T` with `f x = y`, at which either `η ∘ D f(x) = 0` or `(x, η ∘ D f(x))` lies
 in the wave front set of `T`. -/
 theorem waveFrontSet_cutoffPushforwardCLM_subset {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((f : C(X, Y)) *ᵖ V) →L_c[ℝ] ℝ) :
+    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ) :
     waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆
       {p | ∃ x ∈ tsupport χ ∩ dsupport T, f x = p.proj ∧ (p.snd ∘L mfderiv I J f x = 0 ∨
         TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ waveFrontSet I T)} :=

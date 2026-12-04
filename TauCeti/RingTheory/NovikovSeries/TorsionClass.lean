@@ -56,8 +56,7 @@ theorem map_deckUnitsHom (Q₀ : Type*) [CommRing Q₀]
       (AddMonoidAlgebra.deckUnitsHom R (algebraMap (AddMonoidAlgebra R H) Q₀) h) =
     AddMonoidAlgebra.deckUnitsHom R
       ((algebraMap (NovikovSeries R H N) Q).comp ofAddMonoidAlgebra) h := by
-  apply Units.ext
-  simp [IsLocalization.map_eq]
+  rw [AddMonoidAlgebra.units_map_deckUnitsHom, IsLocalization.map_comp]
 
 /-- The total-quotient map from the group ring to the Novikov ring descends to the sign/monomial
 quotients of the whole rings, not merely of their units. -/

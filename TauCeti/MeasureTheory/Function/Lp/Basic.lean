@@ -46,6 +46,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.coeFn_add_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_sub_ae_eq_of_ae_eq`,
   `MeasureTheory.Lp.coeFn_neg_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_smul_ae_eq_of_ae_eq`: if
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
+* `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
+  `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
@@ -55,6 +57,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   reconstruction is scalar multiplication.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
+* `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
+  `ContinuousLinearMap.compLp_smul`: composition with a continuous semilinear map is semilinear
+  on `Lp` classes.
 * `ContinuousLinearMap.compLp_compLp`, `ContinuousLinearMap.compLpL_comp_compLpL`,
   `ContinuousLinearMap.compLpL_compLpL`: composition laws for `compLp` and `compLpL`.
 * `ContinuousLinearMap.compLpL_comp_compLpL_eq`: two composites of `compLpL` operators agree when
@@ -64,6 +69,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
+* `TauCeti.subsingleton_Lp_restrict_of_measure_eq_zero`: `Lᵖ` on a null set, such as `∅`, is the
+  zero space.
 * `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
 * `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
@@ -136,6 +143,15 @@ theorem coeFn_smul_ae_eq_of_ae_eq [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
     (hu : ⇑u =ᵐ[μ] g) : ⇑(c • u) =ᵐ[μ] c • g :=
   (coeFn_smul c u).trans (hu.const_smul c)
 
+/-- A finite linear combination `∑ i ∈ s, c i • (hf i).toLp (f i)` of `Lp` classes is almost
+everywhere the pointwise linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/
+theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
+    {s : Finset ι} {f : ι → α → E} (hf : ∀ i, MemLp (f i) p μ) (c : ι → 𝕜) :
+    ⇑(∑ i ∈ s, c i • (hf i).toLp (f i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x :=
+  (coeFn_finsetSum s _).trans <|
+    (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
+      (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
 end MeasureTheory.Lp
 
 namespace ContinuousLinearMap
@@ -160,6 +176,23 @@ theorem zero_compLp (f : Lp E p μ) : (0 : E →SL[σ] F).compLp f = 0 := by
   ext1
   filter_upwards [(0 : E →SL[σ] F).coeFn_compLp f, Lp.coeFn_zero F p μ] with x hx h0
   rw [hx, h0, zero_apply, Pi.zero_apply]
+
+/-- Composing the zero `Lp` class with a continuous semilinear map gives zero. -/
+@[simp]
+theorem compLp_zero (L : E →SL[σ] F) : L.compLp (0 : Lp E p μ) = 0 :=
+  map_zero (L.compLpₗ p μ)
+
+/-- Composition with a continuous semilinear map is additive on `Lp` classes. -/
+@[simp]
+theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f + g) = L.compLp f + L.compLp g :=
+  map_add (L.compLpₗ p μ) f g
+
+/-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
+@[simp]
+theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
+    L.compLp (c • f) = σ c • L.compLp f :=
+  map_smulₛₗ (L.compLpₗ p μ) c f
 
 end Apply
 
@@ -345,6 +378,12 @@ theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+/-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
+restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/
+theorem subsingleton_Lp_restrict_of_measure_eq_zero {s : Set α} (hs : μ s = 0) :
+    Subsingleton (Lp E p (μ.restrict s)) :=
+  Measure.restrict_eq_zero.2 hs ▸ inferInstance
 
 end TauCeti
 

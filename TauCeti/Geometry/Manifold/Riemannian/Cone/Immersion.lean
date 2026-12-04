@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Cone
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Basic
+public import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
 # The induced Riemannian metric of a spherical cone
@@ -16,6 +19,7 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 The cone over a unit-length immersion in a real inner product space has
 orthogonal radial and link directions. Its parametrization induces the
 metric `dr² + r²g`, where `g` is the metric induced on the spherical link.
+For the unit sphere, the cone differential is invertible at every positive radius.
 -/
 
 public noncomputable section
@@ -112,5 +116,32 @@ theorem pullback_parametrization_eq_cone [FiniteDimensional ℝ E]
     (Eventually.of_forall h_unit) (h_link p.2) v w).symm
 
 end ConeMetric
+
+section Sphere
+
+open Metric (sphere)
+
+variable {n : ℕ} [Fact (Module.finrank ℝ F = n + 1)]
+
+/-- The differential of the positive-radius unit-sphere parametrization is injective. -/
+theorem mfderiv_parametrization_coe_sphere_injective
+    (p : radiusDomain × sphere (0 : F) 1) :
+    Function.Injective (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, F)
+      (parametrization ((↑) : sphere (0 : F) 1 → F)) p) :=
+  mfderiv_parametrization_injective
+    ((contMDiff_coe_sphere (m := 1) p.2).mdifferentiableAt one_ne_zero)
+    (Eventually.of_forall norm_eq_of_mem_sphere) (sphereRoundMetric_inner p.2)
+
+/-- The differential of the positive-radius unit-sphere parametrization is invertible. -/
+theorem isInvertible_mfderiv_parametrization_coe_sphere
+    (p : radiusDomain × sphere (0 : F) 1) :
+    (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, F)
+      (parametrization ((↑) : sphere (0 : F) 1 → F)) p).IsInvertible := by
+  have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ n
+  refine (isInvertible_mfderiv_iff_injective ?_).2 (mfderiv_parametrization_coe_sphere_injective p)
+  rw [Module.finrank_prod, finrank_euclideanSpace_fin, Module.finrank_self,
+    Fact.out (p := Module.finrank ℝ F = n + 1), add_comm]
+
+end Sphere
 
 end TauCeti.Manifold.Cone

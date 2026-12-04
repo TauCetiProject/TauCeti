@@ -24,8 +24,8 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   at most one.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
   forest has degree at most one.
-* `List.exists_perm_isOneDegenerateOrder`: a list without repeated letters on which a graph
-  induces a forest can be rearranged into a one-degenerate order for the graph.
+* `List.exists_perm_isOneDegenerateOrder`: a list on which a graph induces a forest can be
+  rearranged into a one-degenerate order for the graph.
 * `SimpleGraph.IsAcyclic.not_adj_getVert_of_add_one_lt`: nonconsecutive vertices of a path
   in an acyclic graph are not adjacent.
 * `SimpleGraph.IsAcyclic.adj_getVert_iff_succ`: two vertices of a path in an acyclic graph are
@@ -33,9 +33,9 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
 * `SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_start`, `…_of_adj_end`: an off-path neighbour of an
   end of a path is not adjacent to the other path vertices; `adj_getVert_iff_eq_zero`,
   `adj_getVert_iff_eq_length` restate this as an adjacency characterization.
-* `SimpleGraph.IsAcyclic.ne_of_adj_start_of_adj_end`: an off-path neighbour of a path's start
+* `SimpleGraph.IsAcyclic.ne_of_adj_start_of_adj_end`: an off-walk neighbour of a walk's start
   differs from every neighbour of its end.
-* `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the path, such a
+* `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
 -/
 
@@ -51,7 +51,7 @@ theorem isAcyclic_of_forall_adj_le_eq {V α : Type*} [LinearOrder α]
     (h : ∀ ⦃v u w : V⦄, G.Adj v u → G.Adj v w → f u ≤ f v → f w ≤ f v → u = w) :
     G.IsAcyclic := by
   classical
-  rw [SimpleGraph.isAcyclic_iff_forall_not_isCycle]
+  rw [isAcyclic_iff_forall_not_isCycle]
   intro v c hc
   -- Rotate the cycle so that it starts at a vertex `w` of greatest height.
   obtain ⟨w, hw, hmax⟩ := c.support.toFinset.exists_max_image f ⟨v, by simp⟩
@@ -75,14 +75,14 @@ theorem IsAcyclic.not_adj_getVert_of_add_one_lt {V : Type*}
   have hmem : p.getVert j ∈ (p.drop i).support := by
     simpa [Nat.add_sub_of_le hij'] using (p.drop i).getVert_mem_support (j - i)
   have heq := hG.eq_snd_of_adj_start (hp.drop i) hadj hmem
-  have hsnd : (p.drop i).snd = p.getVert (i + 1) := by simp [SimpleGraph.Walk.snd]
+  have hsnd : (p.drop i).snd = p.getVert (i + 1) := by simp [Walk.snd]
   rw [hsnd] at heq
   have := hp.getVert_injOn (by omega : i + 1 ≤ p.length) hj heq.symm
   omega
 
 /-- In a path of an acyclic graph, two vertices are adjacent exactly when their indices are
 consecutive. -/
-theorem _root_.SimpleGraph.IsAcyclic.adj_getVert_iff_succ {V : Type*} {G : SimpleGraph V}
+theorem IsAcyclic.adj_getVert_iff_succ {V : Type*} {G : SimpleGraph V}
     {u v : V} {p : G.Walk u v} (hG : G.IsAcyclic) (hp : p.IsPath) {i j : ℕ}
     (hi : i ≤ p.length) (hj : j ≤ p.length) :
     G.Adj (p.getVert i) (p.getVert j) ↔ i + 1 = j ∨ j + 1 = i := by
@@ -98,35 +98,44 @@ theorem _root_.SimpleGraph.IsAcyclic.adj_getVert_iff_succ {V : Type*} {G : Simpl
     · exact p.adj_getVert_succ (by omega)
     · exact (p.adj_getVert_succ (by omega)).symm
 
-/-- **An off-path neighbour of a path's start differs from every neighbour of its end.** In an
-acyclic graph, for a path with distinct endpoints. Only the start-side vertex is required to lie
-off the path; the end-side one is unconstrained. -/
+/-- **An off-walk neighbour of a walk's start differs from every neighbour of its end.** In an
+acyclic graph, for a walk with distinct endpoints. Only the start-side vertex is required to lie
+off the walk; the end-side one is unconstrained. -/
 theorem IsAcyclic.ne_of_adj_start_of_adj_end {V : Type*} {G : SimpleGraph V}
-    {u v : V} (hG : G.IsAcyclic) (huv : u ≠ v) {q : G.Walk u v} (hq : q.IsPath)
-    {a b : V} (ha : G.Adj u a) (ha' : a ∉ q.support) (hb : G.Adj v b) : a ≠ b := fun hab ↦
+    {u v : V} (hG : G.IsAcyclic) (huv : u ≠ v) {q : G.Walk u v}
+    {a b : V} (ha : G.Adj u a) (ha' : a ∉ q.support) (hb : G.Adj v b) : a ≠ b := by
+  classical
+  rintro rfl
+  -- Pass to the bypass of `q`, a path whose support lies in that of `q`.
+  have hp := q.bypass_isPath.cons (fun h ↦ ha' (q.support_bypass_subset_support h)) (h := ha.symm)
   -- `a = b` makes `a` adjacent to the far end `v` of the path `a — u — … — v`, so acyclicity
   -- forces `v` to be that path's second vertex, which is `u`.
-  huv <| (SimpleGraph.Walk.snd_cons q ha.symm).symm.trans
-    (hG.eq_snd_of_adj_start (hq.cons ha' (h := ha.symm)) (hab ▸ hb).symm
-      (SimpleGraph.Walk.end_mem_support _)).symm
+  have hv := hG.eq_snd_of_adj_start hp hb.symm (Walk.end_mem_support _)
+  rw [Walk.snd_cons] at hv
+  exact huv hv.symm
 
-/-- **Neighbours of a path's two ends, both lying off the path, are not adjacent.** In an acyclic
-graph, no edge joins a vertex adjacent to the start of a path to one adjacent to its end. Here
-both are required to lie off the path, unlike in `ne_of_adj_start_of_adj_end`. -/
+/-- **Neighbours of a walk's two ends, both lying off the walk, are not adjacent.** In an acyclic
+graph, no edge joins a vertex adjacent to the start of a walk to one adjacent to its end. Here
+both are required to lie off the walk, unlike in `ne_of_adj_start_of_adj_end`. -/
 theorem IsAcyclic.not_adj_of_adj_start_of_adj_end {V : Type*}
-    {G : SimpleGraph V} {u v : V} (hG : G.IsAcyclic) {q : G.Walk u v} (hq : q.IsPath)
+    {G : SimpleGraph V} {u v : V} (hG : G.IsAcyclic) {q : G.Walk u v}
     {a b : V} (ha : G.Adj u a) (ha' : a ∉ q.support) (hb : G.Adj v b) (hb' : b ∉ q.support) :
     ¬G.Adj a b := by
+  classical
   intro hadj
+  -- Pass to the bypass of `q`, a path whose support lies in that of `q`.
+  have hsub := q.support_bypass_subset_support
   -- The paths `a — u — … — v` and `a — b` leave `a` with adjacent far ends, and `v` misses the
   -- edge `a — b`, so acyclicity puts `b` on the first path; but `b` is neither `a` nor on `q`.
-  have hmem := hG.mem_support_of_ne_mem_support_of_adj_of_isPath (hq.cons ha' (h := ha.symm))
-    hadj.isPath_toWalk hb (by simp [hb.ne, ne_of_mem_of_not_mem q.end_mem_support ha'])
-  simp [hadj.ne', hb'] at hmem
+  have hmem := hG.mem_support_of_ne_mem_support_of_adj_of_isPath
+    (q.bypass_isPath.cons (fun h ↦ ha' (hsub h)) (h := ha.symm)) hadj.isPath_toWalk hb
+    (by simp [hb.ne, ne_of_mem_of_not_mem q.end_mem_support ha'])
+  simp only [Walk.support_cons, List.mem_cons, hadj.ne', false_or] at hmem
+  exact hb' (hsub hmem)
 
 /-- **A nonempty finite forest has a vertex of degree at most one**: an isolated vertex or a
 leaf. -/
-theorem _root_.SimpleGraph.IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
+theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
     [DecidableRel G.Adj] [Fintype V] [Nonempty V] (hG : G.IsAcyclic) : ∃ v, G.degree v ≤ 1 := by
   classical
   by_contra! h
@@ -141,7 +150,7 @@ theorem _root_.SimpleGraph.IsAcyclic.exists_degree_le_one {V : Type*} {G : Simpl
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path is not adjacent to any
 later vertex of the path. -/
-theorem _root_.SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_start {V : Type*} {G : SimpleGraph V}
+theorem IsAcyclic.not_adj_getVert_of_adj_start {V : Type*} {G : SimpleGraph V}
     {u v x : V} {p : G.Walk u v} (hG : G.IsAcyclic)
     (hp : p.IsPath) (hux : G.Adj u x) (hx : x ≠ p.snd) {i : ℕ} (hi0 : 0 < i) (hi : i ≤ p.length) :
     ¬G.Adj x (p.getVert i) := by
@@ -153,7 +162,7 @@ theorem _root_.SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_start {V : Type*} {G
 
 /-- In an acyclic graph, an off-path neighbour `x` of the end of a path is not adjacent to any
 earlier vertex of the path. -/
-theorem _root_.SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_end {V : Type*} {G : SimpleGraph V}
+theorem IsAcyclic.not_adj_getVert_of_adj_end {V : Type*} {G : SimpleGraph V}
     {u v x : V} {p : G.Walk u v} (hG : G.IsAcyclic) (hp : p.IsPath) (hvx : G.Adj v x)
     (hx : x ≠ p.penultimate) {i : ℕ} (hi : i < p.length) :
     ¬G.Adj x (p.getVert i) := by
@@ -165,7 +174,7 @@ theorem _root_.SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_end {V : Type*} {G :
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path (other than the path's
 second vertex) is adjacent to the vertex `j` of the path exactly when `j = 0`. -/
-theorem _root_.SimpleGraph.IsAcyclic.adj_getVert_iff_eq_zero {V : Type*}
+theorem IsAcyclic.adj_getVert_iff_eq_zero {V : Type*}
     {G : SimpleGraph V} {u v x : V} {p : G.Walk u v} (hG : G.IsAcyclic)
     (hp : p.IsPath) (hux : G.Adj u x) (hx : x ≠ p.snd) {j : ℕ} (hj : j ≤ p.length) :
     G.Adj x (p.getVert j) ↔ j = 0 := by
@@ -176,7 +185,7 @@ theorem _root_.SimpleGraph.IsAcyclic.adj_getVert_iff_eq_zero {V : Type*}
 /-- In an acyclic graph, an off-path neighbour `x` of the end of a path (other than the path's
 penultimate vertex) is adjacent to the vertex `j` of the path exactly when `j` is the last
 index. -/
-theorem _root_.SimpleGraph.IsAcyclic.adj_getVert_iff_eq_length {V : Type*}
+theorem IsAcyclic.adj_getVert_iff_eq_length {V : Type*}
     {G : SimpleGraph V} {u v x : V} {p : G.Walk u v} (hG : G.IsAcyclic)
     (hp : p.IsPath) (hvx : G.Adj v x) (hx : x ≠ p.penultimate) {j : ℕ} (hj : j ≤ p.length) :
     G.Adj x (p.getVert j) ↔ j = p.length := by
@@ -191,11 +200,11 @@ theorem IsAcyclic.degree_le_one_of_isRegularOfDegree
   obtain ⟨v, hv⟩ := hG.exists_degree_le_one
   exact hd.degree_eq v ▸ hv
 
-/-- **A forest has a one-degenerate order.** A list without repeated letters on whose letters `G`
-induces a forest can be rearranged into a one-degenerate order for `G`: peel off a letter joined to
-at most one other letter, order the rest by induction, and put the peeled letter last. -/
+/-- **A forest has a one-degenerate order.** A list on whose letters `G` induces a forest can be
+rearranged into a one-degenerate order for `G`: peel off a letter joined to at most one other
+letter, order the rest by induction, and put the peeled letter last. -/
 theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGraph α}
-    {l : List α} (hl : l.Nodup) (hG : (G.induce {i | i ∈ l}).IsAcyclic) :
+    {l : List α} (hG : (G.induce {i | i ∈ l}).IsAcyclic) :
     ∃ S, S.Perm l ∧ List.IsOneDegenerateOrder G.Adj S := by
   classical
   obtain ⟨n, hn⟩ : ∃ n, l.length = n := ⟨_, rfl⟩
@@ -208,9 +217,9 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
     have : Nonempty {i | i ∈ l} := ⟨⟨a, ha⟩⟩
     have : Fintype {i | i ∈ l} := Set.Finite.fintype (List.finite_toSet l)
     obtain ⟨⟨s, hs⟩, hdeg⟩ := hG.exists_degree_le_one
-    rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg
+    rw [← card_neighborFinset_eq_degree] at hdeg
     have hsub : {i | i ∈ l.erase s} ≤ {i | i ∈ l} := fun i hi ↦ List.mem_of_mem_erase hi
-    obtain ⟨S, hS, hel⟩ := ih (hl.erase s) (hG.embedding (G.induceHomOfLE hsub))
+    obtain ⟨S, hS, hel⟩ := ih (hG.embedding (G.induceHomOfLE hsub))
       (by simp [List.length_erase_of_mem hs, hn])
     refine ⟨S ++ [s], ((List.perm_append_singleton s S).trans (hS.cons s)).trans
       (List.perm_cons_erase hs).symm, hel.append_singleton fun x hx y hy hsx hsy ↦ ?_⟩

@@ -25,7 +25,8 @@ Finally, it chooses a dyadic scale `2ᵏ` comparable to a given length: for `ρ,
 an integer `k` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`. Covering arguments with dyadic cubes use it to fit
 a cube of side `2ᵏ` and diameter `2ᵏ √d` into a ball of radius `ρ`, with `n = √d`. A bound
 `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` forces `a ≤ R`, since the constant `m` is eventually
-dominated by the powers of `a / R`.
+dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whose multiples
+`r ^ n * u` stay bounded is `0`.
 
 In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
 integer multiples of `a` and `b` compare, which identifies two quotients from such comparisons
@@ -43,6 +44,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
+  bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
@@ -112,6 +115,14 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   refine ⟨m, ?_⟩
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
+
+/-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
+is `0`. -/
+theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
+    (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
+  by_contra hu'
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
+  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
 
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :

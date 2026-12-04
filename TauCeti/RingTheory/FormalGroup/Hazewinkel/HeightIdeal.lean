@@ -134,7 +134,7 @@ theorem iSup_heightIdeal_hazewinkelIntegralFormalGroup (v : ℕ+ → R) :
   · rw [← (hazewinkelIntegralFormalGroup p v).heightIdeal_one hp.out]
     exact le_iSup (fun n ↦ (hazewinkelIntegralFormalGroup p v).heightIdeal p n) 1
   · rw [Ideal.span_le]; rintro _ ⟨i, rfl⟩
-    refine IsConcreteLE.le_iff.mp
+    refine IsMemLE.le_iff_mem_imp_mem.mp
       (le_iSup (fun n ↦ (hazewinkelIntegralFormalGroup p v).heightIdeal p n) ((i : ℕ) + 1)) ?_
     rw [heightIdeal_hazewinkelIntegralFormalGroup_succ p v i]
     exact Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)

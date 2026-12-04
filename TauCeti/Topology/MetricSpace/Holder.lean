@@ -84,6 +84,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   is Mathlib's `HolderOnWith.dist_le`.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
+* `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
+  two left-point increments by a remainder of order `α + β`.
 * `holderOnWith_iff_dist_le`: `HolderOnWith` is equivalent to the Hölder bound stated with `dist`.
 * `HolderOnWith.isBounded_image`: a function Hölder on a bounded set has bounded image.
 * `HolderOnWith.of_le_of_dist_le`: a function satisfying a `β`-Hölder bound between points at
@@ -168,6 +170,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
+* `TauCeti.holderWith_min_norm_rpow_smul`: so is the cusp truncated at height `1` and taken along
+  a unit vector.
 -/
 
 public section
@@ -185,6 +189,24 @@ theorem HolderOnWith.of_dist_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMetri
   rw [edist_dist, edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg,
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x hx y hy)
+
+/-- For real-valued functions `X` and `Y` that are Hölder on `S` with constants `Cx`, `Cy` and
+exponents `α`, `β`, the sum of the two left-point increments approximates the product increment
+between `u, v ∈ S` with error at most `Cx * Cy * dist v u ^ (α + β)`. -/
+theorem HolderOnWith.norm_mul_increment_sub_le {D : Type*} [PseudoMetricSpace D]
+    {X Y : D → ℝ} {S : Set D} {Cx Cy α β : ℝ≥0}
+    (hX : HolderOnWith Cx α X S) (hY : HolderOnWith Cy β Y S) {u v : D}
+    (hu : u ∈ S) (hv : v ∈ S) :
+    ‖X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u))‖ ≤
+      Cx * Cy * dist v u ^ ((α : ℝ) + β) := by
+  have hXuv := hX.dist_le hv hu
+  have hYuv := hY.dist_le hv hu
+  rw [dist_eq_norm] at hXuv hYuv
+  have hcross : X v * Y v - X u * Y u - (Y u * (X v - X u) + X u * (Y v - Y u)) =
+      (X v - X u) * (Y v - Y u) := by ring
+  rw [hcross, norm_mul, Real.rpow_add_of_nonneg dist_nonneg α.coe_nonneg β.coe_nonneg,
+    mul_mul_mul_comm]
+  exact mul_le_mul hXuv hYuv (norm_nonneg _) ((norm_nonneg _).trans hXuv)
 
 /-- The difference of two Hölder functions on a set has the same exponent and the sum
 of their Hölder constants. -/
@@ -657,7 +679,7 @@ oscillation of a Hölder function on a bounded space instead. -/
 theorem holderWith_zero_of_nnnorm_le {X Y : Type*} [PseudoEMetricSpace X]
     [SeminormedAddCommGroup Y] {f : X → Y} {M : ℝ≥0} (hf : ∀ x, ‖f x‖₊ ≤ M) :
     HolderWith (2 * M) 0 f := fun x y ↦ by
-  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe,
+  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe,
     nnDist_eq_nnNorm, two_mul]
   exact (nnNorm_sub_le _ _).trans (add_le_add (hf x) (hf y))
 
@@ -998,7 +1020,7 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     eHolderNorm r (f * g) ≤ A * eHolderNorm r g + B * eHolderNorm r f := by
   refine eHolderNorm_le_iff.2 fun x y ↦ ?_
   calc edist ((f * g) x) ((f * g) y) ≤ A * edist (g x) (g y) + B * edist (f x) (f y) := by
-        simp only [Pi.mul_apply, edist_nndist, nnDist_eq_nnNorm]
+        simp only [Pi.mul_apply, eDist_nnDist, nnDist_eq_nnNorm]
         norm_cast
         calc ‖f x * g x - f y * g y‖₊ = ‖f x * (g x - g y) + (f x - f y) * g y‖₊ := by
               congr 1
@@ -1060,6 +1082,17 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     refine (key _ _ (norm_nonneg x) h).trans (Real.rpow_le_rpow (sub_nonneg.2 h) ?_ α.coe_nonneg)
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
+
+/-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
+`α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
+  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα)
+  rw [NNReal.one_rpow, mul_one, one_mul] at h
+  have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
+  have h' := holderOnWith_univ.1 ((holderOnWith_univ.2 h).smul_const v)
+  rwa [hv', mul_one] at h'
 
 /-- **Common local Hölder bounds give equicontinuity.** If each point `x ∈ s` has a neighbourhood
 on which all the maps `f i` are `r`-Hölder with one constant, for a fixed exponent `r > 0`, then the

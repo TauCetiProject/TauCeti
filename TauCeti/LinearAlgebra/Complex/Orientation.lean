@@ -151,9 +151,9 @@ theorem det_complexToReal (b c : Basis ι ℂ E) :
   set f : E ≃ₗ[ℂ] E := b.equiv c (Equiv.refl ι)
   have hc : c = b.map f := by simp [f, map_equiv]
   have hcR : ⇑c.complexToReal = (f.restrictScalars ℝ : E →ₗ[ℝ] E) ∘ b.complexToReal := by
-    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_coe]
+    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_toLinearMap]
   have hcC : ⇑c = (f : E →ₗ[ℂ] E) ∘ b := by
-    rw [hc, coe_map, LinearEquiv.coe_coe]
+    rw [hc, coe_map, LinearEquiv.coe_toLinearMap]
   rw [hcR, hcC]
   simp only [det_comp, det_self, mul_one]
   exact LinearMap.det_restrictScalars_eq_normSq _

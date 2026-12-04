@@ -72,9 +72,9 @@ private lemma convTriple_comp_apply (φ : A' →ₐc[R] A)
         toConv (h.comp (φ : A' →ₐc[R] A).toLinearMap)).ofConv a := by
   have houter := DFunLike.congr_fun
     (LinearMap.convMul_comp_coalgHom_distrib (toConv f * toConv g) (toConv h)
-      (φ : A' →ₗc[R] A)) a
+      φ.toCoalgHom) a
   have hinner := LinearMap.convMul_comp_coalgHom_distrib (toConv f) (toConv g)
-    (φ : A' →ₗc[R] A)
+    φ.toCoalgHom
   simp only [LinearMap.comp_apply] at houter
   rw [hinner] at houter
   exact houter

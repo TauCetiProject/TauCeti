@@ -162,4 +162,10 @@ theorem exists_star_mul_self_eq_neg_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoo
   exists_star_mul_self_eq_of_isPrimitiveRoot h₄ h₇ (-1)
     (Units.ext (by rw [Units.coe_star, Units.val_neg, Units.val_one, star_neg, star_one]))
 
+/-- An integral finite idele of conjugate norm `-1` has the same norm in the finite adeles. -/
+theorem coe_star_mul_self_eq_neg_one {ν : (integralAdeles (𝓞 E) E)ˣ}
+    (hν : star ν * ν = -1) : star ((ν : _) : 𝔸ᶠ[E]) * ((ν : _) : 𝔸ᶠ[E]) = -1 := by
+  simpa [coe_star_integralAdeles] using
+    congrArg (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : _) : 𝔸ᶠ[E])) hν
+
 end NumberField.IsCMField

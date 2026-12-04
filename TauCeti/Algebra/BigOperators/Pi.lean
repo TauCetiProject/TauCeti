@@ -24,6 +24,8 @@ coordinate `i` to another coordinate.
 
 ## Main results
 
+* `Function.Injective.extend_zero_eq_sum_single`: extending by zero along an injection from a
+  finite type is the sum of the one-hot vectors of the values.
 * `Finset.univ_prod_mulSingle_mulSingle`, `Finset.univ_sum_single_single`: double dependent product
   or sum of `Pi.mulSingle i (Pi.mulSingle j (f i j))` / `Pi.single i (Pi.single j (f i j))` equals
   `f`.
@@ -59,6 +61,16 @@ theorem Finset.univ_prod_mulSingle_mulSingle [Fintype ι] [DecidableEq ι]
   refine Finset.prod_congr rfl fun i _ => ?_
   conv_rhs => rw [← Finset.univ_prod_mulSingle (f i), ← MonoidHom.mulSingle_apply, map_prod]
   simp only [MonoidHom.mulSingle_apply]
+
+/-- Extending a function on a finite type by zero along an injection `s` is the sum of the
+one-hot vectors `Pi.single (s c) (f c)` of its values. -/
+theorem Function.Injective.extend_zero_eq_sum_single [Fintype ι] {κ M : Type*} [DecidableEq κ]
+    [AddCommMonoid M] {s : ι → κ} (hs : Function.Injective s) (f : ι → M) :
+    Function.extend s f 0 = ∑ c, Pi.single (s c) (f c) := by
+  classical
+  conv_lhs => rw [← Finset.univ_sum_single f]
+  exact (map_sum (Function.ExtendByZero.hom M s) _ _).trans
+    (Finset.sum_congr rfl fun c _ ↦ hs.extend_single c (f c))
 
 /-- Summing one-hot vectors counts the occurrences of each label in the finite sample. -/
 theorem Finset.sum_pi_single_one_eq_card_filter {J : Type*} [DecidableEq ι]

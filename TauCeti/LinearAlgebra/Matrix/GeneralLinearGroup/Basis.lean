@@ -44,6 +44,16 @@ public section
 
 open scoped MatrixGroups
 
+namespace Matrix
+
+/-- An invertible matrix acts on coordinate vectors as the identity exactly when it is `1`. -/
+theorem toLin'_coe_eq_one_iff {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    {g : GL n R} : toLin' (g : Matrix n n R) = 1 ↔ g = 1 :=
+  ⟨fun h ↦ Units.ext (toLin'.injective (h.trans mulVecLin_one.symm)),
+    fun h ↦ by subst h; simp; rfl⟩
+
+end Matrix
+
 namespace Module.Basis
 
 variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]
@@ -89,7 +99,7 @@ to the coordinate vector of the image of `x`. -/
 @[simp]
 theorem toGL_smul_repr (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) (x : V) :
     b.toGL f • (b.repr x : ι → k) = (b.repr (f x) : ι → k) := by
-  simpa only [Units.smul_def, Matrix.smul_eq_mulVec, coe_toGL, LinearEquiv.coe_coe]
+  simpa only [Units.smul_def, Matrix.smul_eq_mulVec, coe_toGL, LinearEquiv.coe_toLinearMap]
     using LinearMap.toMatrix_mulVec_repr b b f.toLinearMap x
 
 /-- In the basis obtained by applying `e` to `b`, the matrix of `f` is conjugated by the inverse

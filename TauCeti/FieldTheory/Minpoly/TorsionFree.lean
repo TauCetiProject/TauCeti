@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
@@ -45,29 +44,19 @@ theorem isIntegrallyClosed_eq_field_fractions_of_injective
     {L : Type*} [Ring L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
     (φ : S →ₐ[R] L) (hφ : Function.Injective φ) {s : S} (hs : IsIntegral R s) :
     minpoly K (φ s) = (minpoly R s).map (algebraMap R K) := by
-  have hs' : IsIntegral R (φ s) := hs.map φ
-  obtain ⟨p, hp⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K (monic hs)
-    (minpoly.dvd K (φ s) (by
-      rw [aeval_map_algebraMap, aeval_algHom_apply, minpoly.aeval, map_zero]))
-  rw [(monic hs'.tower_top).leadingCoeff, C_1, mul_one] at hp
-  have hpm : p.Monic := (IsFractionRing.injective R K).monic_map_iff.mpr
-    (hp.symm ▸ monic hs'.tower_top)
-  have hps : Polynomial.aeval s p = 0 := by
-    apply hφ
+  have hs' : IsIntegral K (φ s) := (hs.map φ).tower_top
+  have hdvd : minpoly K (φ s) ∣ (minpoly R s).map (algebraMap R K) := minpoly.dvd K (φ s) (by
+    rw [aeval_map_algebraMap, aeval_algHom_apply, minpoly.aeval, map_zero])
+  -- Gauss's lemma descends the monic factor `minpoly K (φ s)` to a monic `p : R[X]`.
+  obtain ⟨p, hp⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K (monic hs) hdvd
+  rw [(monic hs').leadingCoeff, C_1, mul_one] at hp
+  have hpm : p.Monic := (IsFractionRing.injective R K).monic_map_iff.mpr (hp ▸ monic hs')
+  have hps : Polynomial.aeval s p = 0 := hφ <| by
     rw [map_zero, ← aeval_algHom_apply φ, ← aeval_map_algebraMap K, hp, minpoly.aeval]
-  have heq : p = minpoly R s := by
-    apply minpoly.unique' R s hpm hps
-    intro q hq
-    by_cases hq0 : q = 0
-    · exact Or.inl hq0
-    refine Or.inr fun hqs ↦ ?_
-    have hle := minpoly.degree_le_of_ne_zero K (φ s)
-      ((Polynomial.map_ne_zero_iff (IsFractionRing.injective R K)).mpr hq0) (by
-        rw [aeval_map_algebraMap K, aeval_algHom_apply, hqs, map_zero])
-    rw [← hp, degree_map_eq_of_injective (IsFractionRing.injective R K),
-      degree_map_eq_of_injective (IsFractionRing.injective R K)] at hle
-    exact hq.not_ge hle
-  rw [← hp, heq]
+  refine (eq_of_monic_of_dvd_of_natDegree_le (monic hs') ((monic hs).map _) hdvd ?_).symm
+  rw [← hp, natDegree_map_eq_of_injective (IsFractionRing.injective R K),
+    natDegree_map_eq_of_injective (IsFractionRing.injective R K)]
+  exact natDegree_le_natDegree (minpoly.min R s hpm hps)
 
 /-- In a torsion-free algebra over an integrally closed domain, the minimal polynomial of an
 integral element divides every polynomial annihilating it. The algebra need not be commutative
@@ -84,6 +73,27 @@ theorem isIntegrallyClosed_dvd_of_isTorsionFree [IsDomain R] [Module.IsTorsionFr
     ← isIntegrallyClosed_eq_field_fractions_of_injective K φ hφ hs]
   exact minpoly.dvd K (φ s) (by
     rw [aeval_map_algebraMap, aeval_algHom_apply, hp, map_zero])
+
+/-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
+of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
+`m`. -/
+theorem isIntegrallyClosed_natDegree_lt_of_not_linearIndependent [IsDomain R]
+    [Module.IsTorsionFree R S] {s : S} {m : ℕ}
+    (h : ¬LinearIndependent R fun j : Fin m ↦ s ^ (j : ℕ)) : (minpoly R s).natDegree < m := by
+  obtain ⟨g, hg, j, hj⟩ := Fintype.not_linearIndependent_iff.mp h
+  by_cases hs : IsIntegral R s
+  swap
+  · rw [minpoly.eq_zero hs, natDegree_zero]
+    exact j.pos
+  -- The coefficients `g` of the relation give a nonzero annihilating polynomial of degree `< m`.
+  set q : R[X] := ∑ i, C (g i) * X ^ (i : ℕ)
+  have hq0 : q ≠ 0 := fun h0 ↦ hj (by
+    simpa [q, finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj] using
+      congrArg (fun p : R[X] ↦ p.coeff j) h0)
+  have hqm : q.natDegree < m := (natDegree_lt_iff_degree_lt hq0).2 (degree_sum_fin_lt g)
+  have hq : Polynomial.aeval s q = 0 := by
+    simpa [q, Algebra.smul_def] using hg
+  exact (natDegree_le_of_dvd (isIntegrallyClosed_dvd_of_isTorsionFree hs hq) hq0).trans_lt hqm
 
 /-- In a torsion-free algebra over an integrally closed domain, scaling an integral element by a
 nonzero scalar `r` scales the roots of its minimal polynomial by `r`. The target algebra need not

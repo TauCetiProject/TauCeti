@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Average
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 /-!
@@ -57,6 +58,10 @@ do, for instance over a σ-compact Hausdorff base. No dimension or orientation h
   (`TauCeti.SmoothAlmostComplexStructure.compatibleAverage_inner_apply_apply`). It is the instance
   `A = J` of `Bundle.ContMDiffRiemannianMetric.pullbackAverage`, and fixes exactly the metrics for
   which `J` is an isometry (`TauCeti.SmoothAlmostComplexStructure.compatibleAverage_eq_self_iff`).
+* `TauCeti.ContMDiffAlmostComplexStructure.jAverage`: the `J`-invariant form
+  `β (u, v) + β (J u, J v)` built from any field `β` of bilinear forms, for a structure `J` of
+  finite regularity; it is `C^n` where `β` is, for `n ≤ ℓ`
+  (`TauCeti.ContMDiffAlmostComplexStructure.contMDiffAt_jAverage`).
 
 ## Main results
 
@@ -163,6 +168,63 @@ theorem exists_contMDiffRiemannianMetric_compatible [FiniteDimensional ℝ E] [T
   exact ⟨j.compatibleAverage g, j.compatibleAverage_inner_apply_apply g⟩
 
 end SmoothAlmostComplexStructure
+
+namespace ContMDiffAlmostComplexStructure
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {ℓ : ℕ∞} (J : ContMDiffAlmostComplexStructure I ℓ M)
+  {β : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
+
+/-- The tangent spaces of `M` are normable, being the model space `E`. -/
+local instance (x : M) : IsNormableSpace ℝ (TangentSpace I x) :=
+  inferInstanceAs (IsNormableSpace ℝ E)
+
+/-- **The `J`-average of a field of bilinear forms.** The field `(u, v) ↦ β (u, v) + β (J u, J v)`
+of bilinear forms on the tangent spaces, which is invariant under `J`
+(`TauCeti.ContMDiffAlmostComplexStructure.jAverage_apply_apply`). Unlike
+`TauCeti.SmoothAlmostComplexStructure.compatibleAverage`, it applies to a structure `J` of finite
+regularity and to any field `β`, for instance one that is only a metric near a point. -/
+def jAverage (β : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (x : M) :
+    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
+  β x + (β x).bilinearComp (J.toEndomorphism x) (J.toEndomorphism x)
+
+/-- The `J`-average is `β (u, v) + β (J u, J v)`. -/
+@[simp]
+theorem jAverage_apply (x : M) (u v : TangentSpace I x) :
+    J.jAverage β x u v = β x u v + β x (J x u) (J x v) := by
+  simp [jAverage]
+
+/-- `J` is an isometry of the `J`-average. -/
+theorem jAverage_apply_apply (x : M) (u v : TangentSpace I x) :
+    J.jAverage β x (J x u) (J x v) = J.jAverage β x u v := by
+  simp [add_comm]
+
+/-- The `J`-average of a symmetric form is symmetric. -/
+theorem jAverage_comm {x : M} (hβ : ∀ u v, β x u v = β x v u) (u v : TangentSpace I x) :
+    J.jAverage β x u v = J.jAverage β x v u := by
+  rw [jAverage_apply, jAverage_apply, hβ u, hβ (J x u)]
+
+/-- The `J`-average of a positive semidefinite form is positive at every vector at which the form
+is positive. -/
+theorem jAverage_self_pos {x : M} (hβ : ∀ u, 0 ≤ β x u u) {u : TangentSpace I x}
+    (hu : 0 < β x u u) : 0 < J.jAverage β x u u := by
+  rw [jAverage_apply]
+  exact add_pos_of_pos_of_nonneg hu (hβ _)
+
+/-- The `J`-average of a field of bilinear forms that is `C^n` at a point is `C^n` there, for
+`n ≤ ℓ`. -/
+theorem contMDiffAt_jAverage {n : ℕ∞ω} (hn : n ≤ ℓ) {x : M}
+    (hβ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x (β x)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
+        (J.jAverage β x)) x :=
+  hβ.add_section (hβ.bilinearComp_bundle ((J.toEndomorphism.contMDiff x).of_le hn))
+
+end ContMDiffAlmostComplexStructure
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]

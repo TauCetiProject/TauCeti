@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Star.Basic
 
@@ -41,12 +42,19 @@ weights `d` by `d ∘ e`.
   `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
 * `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
   along `e` carries the pairing through `diagonal d` to the pairing through `diagonal (d ∘ e)`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
+  commutes with quadratic form conjugation:
+  `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
   `bᴴ * B * b = Mᴴ * A * M`, `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
+* `Matrix.IsHermitian.conjTranspose_mul_mul`,
+  `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
+  `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
+  factors of a hermitian pairing `Xᴴ * A * Y`.
 -/
 
 public section
@@ -149,6 +157,14 @@ theorem conjTranspose_reindex_mul_diagonal_mul_reindex {p' q' : Type*} [Fintype 
 
 end DiagonalForm
 
+/-- Selecting columns along `e : q → p` commutes with quadratic form conjugation:
+`(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`. -/
+theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] [Star R] (F : Matrix n p R) (G : Matrix n n R) (e : q → p) :
+    (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
+
 section NonUnitalSemiring
 
 variable {n R : Type*} [Fintype n] [NonUnitalSemiring R] [StarRing R] {A : Matrix n n R}
@@ -193,5 +209,23 @@ theorem conjTranspose_mul_inv_mul_mul_mul_inv {m n R : Type*} [Fintype m] [Finty
     (1 : Matrix n n R) (1 : Matrix n n R)
   simpa only [IsUnit.unit_spec, Matrix.mul_one, conjTranspose_one, Matrix.one_mul,
     conjTranspose_mul, Matrix.mul_assoc] using hx
+
+/-- For a hermitian matrix `A`, the conjugate transpose of `Xᴴ * A * Y` is `Yᴴ * A * X`. -/
+theorem IsHermitian.conjTranspose_mul_mul {n m₁ m₂ R : Type*} [Fintype n] [Semiring R]
+    [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) (X : Matrix n m₁ R) (Y : Matrix n m₂ R) :
+    (Xᴴ * A * Y)ᴴ = Yᴴ * A * X := by
+  simp [Matrix.mul_assoc, hA.eq]
+
+/-- For a hermitian matrix `A`, if `Xᴴ * A * Y = 1`, then `Yᴴ * A * X = 1`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq m] [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian)
+    {X Y : Matrix n m R} (h : Xᴴ * A * Y = 1) : Yᴴ * A * X = 1 := by
+  rw [← conjTranspose_one, ← h, hA.conjTranspose_mul_mul]
+
+/-- For a hermitian matrix `A`, if `Xᴴ * A * Y = 0`, then `Yᴴ * A * X = 0`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Type*} [Fintype n]
+    [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
+    {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
+  rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
 
 end Matrix

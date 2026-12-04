@@ -64,6 +64,7 @@ public section
 noncomputable section
 
 open UpperHalfPlane MeasureTheory Set
+open _root_.UpperHalfPlane (I)
 open scoped ENNReal NNReal
 
 namespace TauCeti.ModularGroup

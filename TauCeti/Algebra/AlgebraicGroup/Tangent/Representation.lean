@@ -366,6 +366,15 @@ noncomputable def adjointCoordinateBialgHom {n : ℕ}
   letI := adjointComodule (R := R) (H := H)
   exact Comodule.coordinateBialgHom b
 
+/-- In the basis `b`, `adjointCoordinateBialgHom` is `Comodule.coordinateBialgHom` for
+`adjointComodule`. -/
+theorem adjointCoordinateBialgHom_def {n : ℕ}
+    (b : Module.Basis (Fin n) R (Module.Dual R (Bialgebra.CotangentSpace R H))) :
+    adjointCoordinateBialgHom b =
+      (letI := adjointComodule (R := R) (H := H)
+       Comodule.coordinateBialgHom b) := by
+  rfl
+
 /-- The adjoint coordinate morphism sends a generic matrix entry to the corresponding matrix
 coefficient of the adjoint comodule. -/
 @[simp]

@@ -45,6 +45,8 @@ the target are integrable.
 * `TauCeti.integral_eq_setIntegral_smul_extChartAt_symm`: the integral of a function supported in
   a chart source is the integral over the chart target of the function read in the chart, weighted
   by the chart density.
+* `TauCeti.setIntegral_map_comap_withDensity_extChartAt`: integrals against a weighted coordinate
+  measure carried to a chart source are weighted coordinate integrals.
 * `TauCeti.measure_image_extChartAt_inter_source_pos`: the chart image of the part of an open set
   in the chart source has positive measure when that part is nonempty, even at boundary or corner
   points.
@@ -62,6 +64,17 @@ the target are integrable.
 * `OpenPartialHomeomorph.integrable_of_support_subset_symm_image`: for such a measure, a function
   continuous on the chart source and supported in the preimage of a compact subset of the chart
   target is integrable.
+* `OpenPartialHomeomorph.map_restrict_source_eq_map_comap`: the chart pushforward of a measure
+  restricted to the chart source is the pushforward of its pullback to the source along the chart.
+* `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_map_iff`: a function read in a chart is
+  a.e.-strongly measurable for the chart pushforward exactly when it is on the chart source.
+* `OpenPartialHomeomorph.integrable_comp_symm_map_iff`: a function read in a chart is integrable
+  for the chart pushforward exactly when it is integrable on the chart source.
+* `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_restrict_target` and
+  `OpenPartialHomeomorph.integrableOn_target_smul_comp_symm`: for such a measure with a positive
+  density, a function a.e.-strongly measurable, respectively integrable, on the chart source reads
+  in the chart as an a.e.-strongly measurable function, respectively a weighted integrable function,
+  on the chart target.
 -/
 
 public section
@@ -251,6 +264,43 @@ theorem integral_eq_setIntegral_smul_extChartAt_symm {G : Type*} [NormedAddCommG
     ← integral_map hae hFe, hw, MeasureTheory.integral_withDensity_ofReal
       (hwc.aemeasurable htgt) (ae_restrict_of_forall_mem htgt hw0)]
 
+/-- **Integration in coordinates** against a weighted coordinate measure carried to a chart source:
+pull `ν.withDensity ρ` back along the preferred chart at `x` and push it to `M`. Over a measurable
+set `s`, the integral of `g` against this measure is the coordinate integral, over the image of
+the part of `s` in the chart source, of `g` read in the chart weighted by `ρ`. No measurability or
+integrability of `g` is needed. -/
+theorem setIntegral_map_comap_withDensity_extChartAt {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (x : M) (ν : Measure E) {ρ : E → ℝ≥0∞} {s : Set M} (hs : MeasurableSet s)
+    (hρ : AEMeasurable ρ (ν.restrict (extChartAt I x '' (s ∩ (extChartAt I x).source))))
+    (hρ_top : ∀ᵐ y ∂ν.restrict (extChartAt I x '' (s ∩ (extChartAt I x).source)), ρ y < ∞)
+    (g : M → F) :
+    ∫ z in s, g z ∂((ν.withDensity ρ).comap
+        ((extChartAt I x).source.domRestrict (extChartAt I x))).map Subtype.val =
+      ∫ y in extChartAt I x '' (s ∩ (extChartAt I x).source),
+        (ρ y).toReal • g ((extChartAt I x).symm y) ∂ν := by
+  set e := extChartAt I x
+  -- `measurableEmbedding_extChartAt_restrict` is stated for the Borel σ-algebra of `E`.
+  have hR : MeasurableEmbedding (e.source.domRestrict e) := by
+    obtain rfl : ‹MeasurableSpace E› = borel E := BorelSpace.measurable_eq
+    exact measurableEmbedding_extChartAt_restrict x
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source x).measurableSet
+  have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
+    image_domRestrict _ _ _
+  have hA : MeasurableSet (e '' (s ∩ e.source)) := by
+    rw [← himage]
+    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
+  -- Read `g` on the chart source through the coordinate map `e`.
+  have hg (μ : Measure e.source) : ∫ z, g z ∂μ =
+      ∫ z, (fun y ↦ g (e.symm y)) (e.source.domRestrict e z) ∂μ :=
+    integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
+      simp only [Set.domRestrict_apply, e.left_inv z.property])
+  rw [hval.restrict_map, hval.integral_map, hR.restrict_comap, himage, hg]
+  refine (hR.integral_map (fun y ↦ g (e.symm y))).symm.trans ?_
+  rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
+    inter_eq_right.2 (himage ▸ image_subset_range _ _),
+    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hρ hρ_top _ hA]
+
 end ExtChart
 
 /-! ### Set integrals over a compact subset of a chart source -/
@@ -409,5 +459,85 @@ theorem integrable_of_support_subset_symm_image [T2Space E] [IsFiniteMeasureOnCo
     (e.continuousOn.aemeasurable hsrc)).1 hmap).congr ?_
   filter_upwards [ae_restrict_mem hsrc] with x hx
   simp [e.left_inv hx]
+
+section Borel
+
+variable [BorelSpace M]
+
+/-- The chart pushforward of `μ` restricted to the source of `e` is the pushforward, along the
+restriction of `e` to its source, of `μ` pulled back to the source. -/
+theorem map_restrict_source_eq_map_comap :
+    (μ.restrict e.source).map e = (μ.comap Subtype.val).map (e.source.domRestrict e) := by
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
+  ext A hA
+  rw [Measure.map_apply_of_aemeasurable (e.continuousOn.aemeasurable hsrc) hA,
+    Measure.restrict_apply' hsrc,
+    e.isOpenEmbedding_restrict.measurableEmbedding.map_apply,
+    (MeasurableEmbedding.subtypeVal hsrc).comap_apply]
+  congr 1
+  ext z
+  simp only [mem_inter_iff, mem_preimage, mem_image, Set.domRestrict_apply, Subtype.exists,
+    exists_and_right, exists_eq_right]
+  tauto
+
+/-- A function read in a chart, `F ∘ e.symm`, is a.e.-strongly measurable for the chart pushforward
+of `μ` exactly when `F` is for `μ` restricted to the chart source. -/
+theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G']
+    {F : M → G'} :
+    AEStronglyMeasurable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔
+      AEStronglyMeasurable F (μ.restrict e.source) := by
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
+  rw [map_restrict_source_eq_map_comap,
+    e.isOpenEmbedding_restrict.measurableEmbedding.aestronglyMeasurable_map_iff,
+    ← map_comap_subtypeVal hsrc,
+    (MeasurableEmbedding.subtypeVal hsrc).aestronglyMeasurable_map_iff]
+  refine aestronglyMeasurable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
+  simp [e.left_inv z.property]
+
+/-- A function read in a chart, `F ∘ e.symm`, is integrable for the chart pushforward of `μ`
+exactly when `F` is integrable for `μ` on the chart source. -/
+theorem integrable_comp_symm_map_iff {G' : Type*} [NormedAddCommGroup G'] {F : M → G'} :
+    Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔ IntegrableOn F e.source μ := by
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
+  rw [map_restrict_source_eq_map_comap,
+    e.isOpenEmbedding_restrict.measurableEmbedding.integrable_map_iff, IntegrableOn,
+    ← map_comap_subtypeVal hsrc, (MeasurableEmbedding.subtypeVal hsrc).integrable_map_iff]
+  refine integrable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
+  simp [e.left_inv z.property]
+
+/-- Let `μ` read in the chart `e` as the measure `w(y) dν(y)` on the chart target, with `w`
+measurable and positive there. A function `F` which is a.e.-strongly measurable for `μ` restricted
+to the chart source is read in the chart as a function a.e.-strongly measurable for `ν` on the
+chart target. -/
+theorem aestronglyMeasurable_comp_symm_restrict_target {G' : Type*} [TopologicalSpace G']
+    (hμ : (μ.restrict e.source).map e =
+      (ν.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (w y))
+    (hw : AEMeasurable w (ν.restrict e.target)) (hw0 : ∀ y ∈ e.target, 0 < w y) {F : M → G'}
+    (hF : AEStronglyMeasurable F (μ.restrict e.source)) :
+    AEStronglyMeasurable (F ∘ e.symm) (ν.restrict e.target) := by
+  refine (aestronglyMeasurable_comp_symm_map_iff.2 hF).mono_ac ?_
+  rw [hμ]
+  refine withDensity_absolutelyContinuous' hw.ennreal_ofReal ?_
+  filter_upwards [ae_restrict_mem e.open_target.measurableSet] with y hy
+  exact (ENNReal.ofReal_pos.2 (hw0 y hy)).ne'
+
+/-- Let `μ` read in the chart `e` as the measure `w(y) dν(y)` on the chart target, with `w`
+measurable and nonnegative there. A function `F` integrable for `μ` on the chart source is read
+in the chart as the function `w • F ∘ e.symm`, integrable for `ν` on the chart target. -/
+theorem integrableOn_target_smul_comp_symm
+    (hμ : (μ.restrict e.source).map e =
+      (ν.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (w y))
+    (hw : AEMeasurable w (ν.restrict e.target)) (hw0 : ∀ y ∈ e.target, 0 ≤ w y) {F : M → G}
+    (hF : IntegrableOn F e.source μ) :
+    IntegrableOn (fun y ↦ w y • F (e.symm y)) e.target ν := by
+  have hmap : Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) :=
+    integrable_comp_symm_map_iff.2 hF
+  rw [hμ, integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
+    (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at hmap
+  refine hmap.congr ?_
+  filter_upwards [ae_restrict_mem e.open_target.measurableSet] with y hy
+  simp [ENNReal.toReal_ofReal (hw0 y hy)]
+
+end Borel
 
 end OpenPartialHomeomorph

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.TotalComplex.MappingCone
 import TauCeti.Algebra.Homology.ComplexShape.Signs
 import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Coaugmentations of integer-indexed total complexes
@@ -156,7 +157,8 @@ theorem quasiIso_totalCoaugmentationUpInt
     have := hrows q
     rw [he] at this
     exact (quasiIso_iff_comp_left e.inv _).1 this
-  have := quasiIso_total_map_of_rows_up_int φ hS hfin hφrows
+  have := quasiIso_total_map_of_finite_antidiagonals φ hS hfin
+    (.inr fun q ↦ (quasiIso_flipFunctor_map_f_iff φ q).2 (hφrows q))
   let α : E ⟶ S.total (ComplexShape.up ℤ) :=
     S.totalCoaugmentationUpInt (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
       rw [HomologicalComplex.single_obj_d, comp_zero])
