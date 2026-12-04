@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Ring.Involution
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Isometry and similitude groups of a sesquilinear form
@@ -145,22 +146,22 @@ variable {σ : R →+* R} (B : M →ₛₗ[σ] M →ₗ[R] N)
 theorem smulOfUnit_mem_isometryGroup {c : Rˣ} (hc : c ∈ TauCeti.normOneSubgroup σ) :
     LinearEquiv.smulOfUnit c ∈ B.isometryGroup :=
   mem_isometryGroup_iff.2 fun x y ↦ by
-    simp only [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_apply, Units.smul_def]
-    rw [map_smulₛₗ, map_smulₛₗ, RingHom.id_apply, LinearMap.smul_apply, smul_smul, mul_comm,
+    rw [LinearEquiv.smulOfUnit_apply, LinearEquiv.smulOfUnit_apply, map_smulₛₗ, map_smulₛₗ,
+      RingHom.id_apply, LinearMap.smul_apply, smul_smul, mul_comm,
       TauCeti.mem_normOneSubgroup.1 hc, one_smul]
 
 /-- Scalar multiplication by the units `c` with `σ c * c = 1`, as a homomorphism into the
 isometry group of a `σ`-sesquilinear form. -/
 def normOneSubgroupToIsometryGroup : TauCeti.normOneSubgroup σ →* B.isometryGroup where
   toFun c := ⟨LinearEquiv.smulOfUnit c, B.smulOfUnit_mem_isometryGroup c.property⟩
-  map_one' := by ext; simp [LinearEquiv.smulOfUnit]
-  map_mul' a b := by ext; simp [LinearEquiv.smulOfUnit, mul_smul]
+  map_one' := by ext; simp
+  map_mul' a b := by ext; simp [smul_smul, mul_comm]
 
 /-- `normOneSubgroupToIsometryGroup` multiplies by the unit. -/
 @[simp]
 theorem coe_normOneSubgroupToIsometryGroup_apply (c : TauCeti.normOneSubgroup σ) (x : M) :
     ((B.normOneSubgroupToIsometryGroup c : M ≃ₗ[R] M) : M → M) x = ((c : Rˣ) : R) • x := by
-  simp [normOneSubgroupToIsometryGroup, LinearEquiv.smulOfUnit, Units.smul_def]
+  simp [normOneSubgroupToIsometryGroup]
 
 end NormOne
 

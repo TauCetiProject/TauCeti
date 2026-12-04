@@ -76,8 +76,7 @@ def normOneSubgroup (σ : S →+* S) : Subgroup Sˣ :=
 /-- A unit lies in `normOneSubgroup σ` exactly when `σ c * c = 1`. -/
 @[simp]
 theorem mem_normOneSubgroup {σ : S →+* S} {c : Sˣ} : c ∈ normOneSubgroup σ ↔ σ c * c = 1 := by
-  rw [normOneSubgroup, MonoidHom.mem_ker, Units.ext_iff, MonoidHom.mul_apply, Units.val_mul,
-    Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.id_apply, Units.val_one]
+  simp [normOneSubgroup, Units.ext_iff]
 
 end NormOne
 
