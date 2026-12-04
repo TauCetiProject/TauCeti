@@ -293,11 +293,8 @@ theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInv
 theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     θ.cartanP = ⊥ ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
-  · -- `x - θ x ∈ 𝔭 = 0`, so `θ x = x` and `B(x, x) = B(x, θ x) < 0`.
-    have hmem : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ.involutive x
-    rw [h, Submodule.mem_bot, sub_eq_zero] at hmem
-    have := hθ.killingForm_apply_apply_neg hx
-    rwa [← hmem] at this
+  · have hrefl : θ = LieEquiv.refl := eq_refl_of_cartanP_eq_bot hθ.involutive h
+    simpa only [hrefl, refl_apply] using hθ.killingForm_apply_apply_neg hx
   · by_contra hx₀
     exact (hθ.killingForm_apply_self_pos_of_mem_cartanP hx hx₀).not_gt (h x hx₀)
 
