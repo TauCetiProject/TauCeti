@@ -43,9 +43,6 @@ variable {R : Type u} [CommRing R] {G : Over (Spec (.of R))} [GrpObj G]
 private noncomputable def translationEnd (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) : End G.left :=
   End.of (leftTranslation x).hom.left
 
-private theorem translationEnd_asHom (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
-    (translationEnd x).asHom = (leftTranslation x).hom.left := by rw [translationEnd]
-
 private theorem translationEnd_periodic (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) (n : ℕ)
     (hx : x ^ n = 1) : translationEnd x ^ n = 1 := by
   let m := (Over.forget (Spec (.of R))).mapEnd (X := G)

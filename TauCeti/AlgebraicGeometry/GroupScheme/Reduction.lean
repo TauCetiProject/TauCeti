@@ -57,7 +57,11 @@ noncomputable def restrictIntegralPointsHom :
 theorem restrictIntegralPointsHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     (restrictIntegralPointsHom G B P).left =
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ P.left := by
-  unfold restrictIntegralPointsHom
+  simp only [restrictIntegralPointsHom, yonedaMonObj_map]
+  -- The underlying types of the Yoneda monoids are the corresponding hom types.
+  erw [MonCat.hom_ofHom, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [Quiver.Hom.unop_op, Over.comp_left]
+  -- The left component of the restriction morphism is the spectrum map used to construct it.
   rfl
 
 /-- Restriction of integral points commutes with postcomposition. -/
@@ -140,7 +144,7 @@ theorem fractionRingPointsMulEquiv_apply
     (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     fractionRingPointsMulEquiv G K P = restrictIntegralPointsHom G K P := by
   unfold fractionRingPointsMulEquiv
-  rfl
+  exact MulEquiv.ofBijective_apply _ _ _
 
 /-- The integral extension of a fraction-field point restricts back to that point. -/
 @[simp]
@@ -172,8 +176,7 @@ theorem fractionRingReductionHom_apply
     (P : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :
     fractionRingReductionHom G K P =
       reductionHom G ((fractionRingPointsMulEquiv G K).symm P) := by
-  unfold fractionRingReductionHom
-  rfl
+  rw [fractionRingReductionHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- Fraction-field reduction of an integral point agrees with its ordinary reduction. -/
 @[simp]

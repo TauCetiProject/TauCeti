@@ -69,7 +69,7 @@ theorem section_comp_eq_of_pow_eq_one_of_specialFiber
     {n : ℕ} (hn : IsUnit (n : R)) (hperiod : t ^ n = 1)
     (hfib : specialFiberι R f ≫ t.asHom = specialFiberι R f)
     (p : Spec (.of R) ⟶ X) (hp : p ≫ f = 𝟙 _) : p ≫ t.asHom = p := by
-  obtain ⟨z, hz⟩ := section_closedPoint_in_specialFiber p hp
+  obtain ⟨z, hz⟩ := exists_specialFiberι_eq_apply_closedPoint p hp
   have hxz : t.asHom (specialFiberι R f z) = specialFiberι R f z :=
     congrArg (fun m : (specialFiber R f).left ⟶ X ↦ m z) hfib
   have hfix : t.asHom (p (IsLocalRing.closedPoint R)) = p (IsLocalRing.closedPoint R) := by

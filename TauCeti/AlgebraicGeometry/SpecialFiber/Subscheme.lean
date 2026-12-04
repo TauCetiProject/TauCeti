@@ -121,13 +121,13 @@ theorem ker_specialFiberι_stalkMap
 
 variable {R toBase} in
 /-- The image of the closed point under a section lies in the special fibre. -/
-theorem section_closedPoint_in_specialFiber
+theorem exists_specialFiberι_eq_apply_closedPoint
     (p : Spec (.of R) ⟶ X) (hp : p ≫ toBase = 𝟙 _) :
     ∃ z : (specialFiber R toBase).left, specialFiberι R toBase z = p (closedPoint R) := by
   have h : p (closedPoint R) ∈ Set.range (specialFiberι R toBase) := by
     rw [range_specialFiberι]
     exact Set.mem_singleton_iff.mpr (congrArg (fun g : Spec (.of R) ⟶ _ ↦ g (closedPoint R)) hp)
-  exact h
+  exact Set.mem_range.mp h
 
 variable {R}
 
