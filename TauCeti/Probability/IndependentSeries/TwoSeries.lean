@@ -17,9 +17,9 @@ import TauCeti.Probability.Martingale.Difference.Series
 Let `X i` be independent square-integrable real random variables. If the series of variances
 `∑ Var(X i)` is finite, then the centred series `∑ (X i - E X i)` converges almost surely; if
 moreover the series of means `∑ E X i` converges, then the series `∑ X i` converges almost surely.
-This is the sufficiency half of Kolmogorov's three-series theorem, which applies it to truncated
-variables, and with Kronecker's lemma it gives the strong law of large numbers with norming
-constants.
+It is the key input to the sufficiency half of Kolmogorov's three-series theorem, which applies it
+to truncated variables, and with Kronecker's lemma it gives the strong law of large numbers with
+norming constants.
 
 The centred terms `X (i + 1) - E X (i + 1)` are martingale differences for the natural filtration
 of the `X i`, and their second moments are the variances, so the series converges by the almost
@@ -55,7 +55,7 @@ filtration. -/
 private theorem ae_exists_tendsto_sum_sub_integral_of_stronglyMeasurable (X : ℕ → Ω → ℝ)
     (hX : ∀ i, StronglyMeasurable (X i)) (hind : iIndepFun X μ) (hL2 : ∀ i, MemLp (X i) 2 μ)
     (hvar : Summable fun i ↦ variance (X i) μ) :
-    ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, (X i ω - μ[X i])) atTop (𝓝 l) := by
+    ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum (fun i ω ↦ X i ω - μ[X i]) n ω) atTop (𝓝 l) := by
   have := hind.isProbabilityMeasure
   -- The terms after the first are martingale differences for the natural filtration of `X`.
   let ℱ := Filtration.natural X hX
@@ -75,7 +75,7 @@ private theorem ae_exists_tendsto_sum_sub_integral_of_stronglyMeasurable (X : �
   filter_upwards [TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq
     hYm hYL2 hYc hsum] with ω ⟨l, hl⟩
   refine ⟨l + (X 0 ω - μ[X 0]), (tendsto_add_atTop_iff_nat 1).1 ?_⟩
-  simpa only [sum_range_succ'] using hl.add_const (X 0 ω - μ[X 0])
+  simpa only [partialSum_apply, sum_range_succ'] using hl.add_const (X 0 ω - μ[X 0])
 
 /-- **Kolmogorov's two-series theorem, centred form.** If independent square-integrable real
 random variables have a finite series of variances, the series of their centred values
@@ -83,7 +83,7 @@ random variables have a finite series of variances, the series of their centred 
 theorem ae_exists_tendsto_sum_sub_integral_of_summable_variance (X : ℕ → Ω → ℝ)
     (hind : iIndepFun X μ) (hL2 : ∀ i, MemLp (X i) 2 μ)
     (hvar : Summable fun i ↦ variance (X i) μ) :
-    ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, (X i ω - μ[X i])) atTop (𝓝 l) := by
+    ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum (fun i ω ↦ X i ω - μ[X i]) n ω) atTop (𝓝 l) := by
   -- Pass to strongly measurable modifications, which have the same law, means and variances.
   let X' : ℕ → Ω → ℝ := fun i ↦ (hL2 i).aestronglyMeasurable.mk (X i)
   have hXX' (i : ℕ) : X i =ᵐ[μ] X' i := (hL2 i).aestronglyMeasurable.ae_eq_mk
@@ -92,7 +92,7 @@ theorem ae_exists_tendsto_sum_sub_integral_of_summable_variance (X : ℕ → Ω 
       (fun i ↦ (hL2 i).aestronglyMeasurable.stronglyMeasurable_mk) (hind.congr hXX')
       (fun i ↦ (hL2 i).ae_eq (hXX' i)) (by simpa only [variance_congr (hXX' _)] using hvar),
     ae_all_iff.2 hXX'] with ω ⟨l, hl⟩ hω
-  exact ⟨l, by simpa only [hω, hmean] using hl⟩
+  exact ⟨l, by simpa only [partialSum_apply, hω, hmean] using hl⟩
 
 /-- **Kolmogorov's two-series theorem.** If independent square-integrable real random variables
 have a convergent series of means and a finite series of variances, the series `∑ X i` converges
@@ -106,7 +106,8 @@ theorem ae_exists_tendsto_partialSum_of_summable_variance (X : ℕ → Ω → �
   filter_upwards [ae_exists_tendsto_sum_sub_integral_of_summable_variance X hind hL2 hvar]
     with ω ⟨l, hl⟩
   refine ⟨l + m, (hl.add hm).congr fun n ↦ ?_⟩
-  rw [← sum_add_distrib, partialSum_apply]
-  exact sum_congr rfl fun i _ ↦ sub_add_cancel _ _
+  -- The centred terms are `X` minus the constant sequence of means.
+  rw [show (fun i ω ↦ X i ω - μ[X i]) = X - fun i _ ↦ μ[X i] from rfl, partialSum_sub]
+  simp only [Pi.sub_apply, partialSum_apply, sub_add_cancel]
 
 end TauCeti.Probability
