@@ -61,8 +61,7 @@ theorem mem_decompositionSubgroup_comap_iff {g : L' ≃ₐ[K'] L'} {h : L ≃ₐ
     (hgh : ∀ x : L', h (c x) = c (g x)) :
     h ∈ A.decompositionSubgroup K ↔ g ∈ (A.comap (c : L' →+* L)).decompositionSubgroup K' := by
   rw [mem_decompositionSubgroup_iff, mem_decompositionSubgroup_iff, c.surjective.forall]
-  simp only [hgh, mem_comap]
-  rfl
+  simp only [hgh, mem_comap, RingEquiv.coe_toRingHom]
 
 variable (φ : (L' ≃ₐ[K'] L') →* (L ≃ₐ[K] L))
   (hφ : ∀ (g : L' ≃ₐ[K'] L') (x : L'), φ g (c x) = c (g x))
@@ -101,7 +100,14 @@ theorem restrict_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
         c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) x :=
   Subtype.ext <| by
     rw [coe_decompositionSubgroup_smul, coe_decompositionSubgroupComap]
-    exact (hφ g.val x.val).symm
+    calc
+      ((c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) (g • x) : A) : L) =
+          c ((g • x : A.comap (c : L' →+* L)) : L') :=
+        c.restrict_apply_coe _ _ _ (g • x)
+      _ = c (g.val x.val) := by rw [coe_decompositionSubgroup_smul]
+      _ = φ g.val (c x.val) := (hφ g.val x.val).symm
+      _ = φ g.val ((c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) x : A) : L) :=
+        congrArg (φ g.val) (c.restrict_apply_coe _ _ _ x).symm
 
 /-- The residue-field isomorphism induced by
 `c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)` intertwines the actions. -/
@@ -112,9 +118,8 @@ theorem residueField_mapEquiv_restrict_smul
       A.decompositionSubgroupComap c φ hφ g •
         ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)) r := by
   obtain ⟨x, rfl⟩ := residue_surjective r
-  rw [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
-    ResidueField.mapEquiv_apply, ResidueField.map_residue, RingEquiv.coe_toRingHom,
-    A.restrict_smul c φ hφ g x, ResidueField.residue_smul]
+  simp only [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
+    RingEquiv.coe_toRingHom, A.restrict_smul c φ hφ g x]
 
 /-- `decompositionSubgroupComap` acts as `r ↦ r ^ q` on `ResidueField A` iff `g` does on `A'`. -/
 theorem residue_smul_decompositionSubgroupComap_eq_pow_iff
@@ -150,10 +155,13 @@ theorem comap_map_inertiaSubgroup :
     have hg := (A.mem_decompositionSubgroup_comap_iff c (hφ g)).mp (by rw [← hτg]; exact hτ)
     refine ⟨⟨g, hg⟩, (A.decompositionSubgroupComap_mem_inertiaSubgroup_iff c φ hφ ⟨g, hg⟩).mp ?_,
       rfl⟩
-    exact (Subtype.ext hτg.symm : A.decompositionSubgroupComap c φ hφ ⟨g, hg⟩ = ⟨τ, hτ⟩) ▸ hτI
+    have hEq : A.decompositionSubgroupComap c φ hφ ⟨g, hg⟩ = ⟨τ, hτ⟩ :=
+      Subtype.ext (by rw [coe_decompositionSubgroupComap, hτg])
+    exact hEq ▸ hτI
   · subst hg'
     exact ⟨A.decompositionSubgroupComap c φ hφ ⟨g', hg⟩,
-      (A.decompositionSubgroupComap_mem_inertiaSubgroup_iff c φ hφ ⟨g', hg⟩).mpr hgI, rfl⟩
+      (A.decompositionSubgroupComap_mem_inertiaSubgroup_iff c φ hφ ⟨g', hg⟩).mpr hgI,
+      A.coe_decompositionSubgroupComap c φ hφ ⟨g', hg⟩⟩
 
 end Decomposition
 
