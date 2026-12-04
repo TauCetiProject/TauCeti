@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 
 /-!
@@ -71,9 +70,8 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone {s : ι → S
   -- Every section is the limit of its cut-offs to the complements of the `s i`.
   have hdense : Dense ((⨆ i, V i : Submodule 𝕜 (Lp F p μ)) : Set (Lp F p μ)) := fun f ↦
     mem_closure_of_tendsto (Lp.tendsto_indicatorMultiplication_compl hp hs hanti hempty f)
-      (Eventually.of_forall fun i ↦ Submodule.mem_iSup_of_mem i (Lp.mem_vanishingOn_iff.2 (by
-        filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := 𝕜) (hs i).compl f] with x hx hxs
-        rw [hx, indicator_of_notMem (notMem_compl_iff.2 hxs)])))
+      (Eventually.of_forall fun i ↦
+        Submodule.mem_iSup_of_mem i (Lp.indicatorMultiplication_compl_mem_vanishingOn (hs i) f))
   obtain ⟨S, hSV, hS, hfin, Q, hQ⟩ := hD.exists_le_isTopCompl_rightInverse_coprod_of_dense hdense
   -- Each section of `S` lies in one of the directed `V i`, so all of them vanish on one `s i`.
   refine ⟨S, hS, hfin, Submodule.FG.exists_forall_ae_eq_zero_of_antitone

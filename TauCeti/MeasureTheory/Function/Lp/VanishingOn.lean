@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
@@ -14,7 +15,11 @@ import TauCeti.Algebra.Module.Submodule.Finite
 
 The sections of `Lᵖ(μ, F)` vanishing almost everywhere on a set `s` form a submodule
 `MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` (`MeasureTheory.Lp.mem_vanishingOn_iff`), which shrinks
-as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`).
+as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`), is everything for `s = ∅`
+(`MeasureTheory.Lp.vanishingOn_empty`) and turns unions into intersections
+(`MeasureTheory.Lp.vanishingOn_union`). It is the kernel of the cut-off to `s`
+(`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the cut-off to the
+complement of `s` lands in it (`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`).
 
 For a decreasing family of sets `s i`, the submodules `vanishingOn 𝕜 F p μ (s i)` increase, and a
 finitely generated submodule below their supremum lies below one of them. So if every section of a
@@ -56,6 +61,41 @@ theorem mem_vanishingOn_iff {s : Set α} {η : Lp F p μ} :
 /-- Sections vanishing on a set vanish on its subsets. -/
 theorem vanishingOn_anti : Antitone (vanishingOn 𝕜 F p μ) := fun _ _ hst _ hη ↦
   mem_vanishingOn_iff.2 <| (mem_vanishingOn_iff.1 hη).mono fun _ hx hxs ↦ hx (hst hxs)
+
+/-- Every section vanishes on the empty set. -/
+@[simp]
+theorem vanishingOn_empty : vanishingOn 𝕜 F p μ ∅ = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_vanishingOn_iff.2 <| Eventually.of_forall fun _ hx ↦ hx.elim
+
+/-- A section vanishes on `s ∪ t` exactly when it vanishes on `s` and on `t`. -/
+theorem vanishingOn_union (s t : Set α) :
+    vanishingOn 𝕜 F p μ (s ∪ t) = vanishingOn 𝕜 F p μ s ⊓ vanishingOn 𝕜 F p μ t := by
+  ext η
+  simp only [Submodule.mem_inf, mem_vanishingOn_iff, mem_union, or_imp, eventually_and]
+
+section Indicator
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {s : Set α}
+
+/-- A section vanishes almost everywhere on a measurable set `s` exactly when its cut-off to `s`
+is zero: `vanishingOn 𝕜 F p μ s` is the kernel of `indicatorMultiplication 𝕜 p hs`. -/
+theorem mem_vanishingOn_iff_indicatorMultiplication_eq_zero (hs : MeasurableSet s)
+    {η : Lp F p μ} : η ∈ vanishingOn 𝕜 F p μ s ↔ indicatorMultiplication 𝕜 p hs η = 0 := by
+  rw [mem_vanishingOn_iff, Lp.eq_zero_iff_ae_eq_zero]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [h, indicatorMultiplication_ae (𝕜 := 𝕜) hs η] with x hx hi
+    by_cases hxs : x ∈ s <;> simp [hi, hxs, hx]
+  · filter_upwards [h, indicatorMultiplication_ae (𝕜 := 𝕜) hs η] with x hx hi hxs
+    simpa [hi, hxs] using hx
+
+/-- Cutting a section off to the complement of a measurable set `s` gives a section vanishing
+on `s`. -/
+theorem indicatorMultiplication_compl_mem_vanishingOn (hs : MeasurableSet s) (f : Lp F p μ) :
+    indicatorMultiplication 𝕜 p hs.compl f ∈ vanishingOn 𝕜 F p μ s := by
+  filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs.compl f] with x hx hxs
+  rw [hx, indicator_of_notMem (notMem_compl_iff.2 hxs)]
+
+end Indicator
 
 end MeasureTheory.Lp
 
