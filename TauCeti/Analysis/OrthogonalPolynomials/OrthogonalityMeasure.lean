@@ -12,10 +12,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Support.Stieltjes
 import TauCeti.MeasureTheory.Measure.Support.SumDirac
@@ -56,8 +55,8 @@ of orthogonal polynomials; here they are stated for the measure itself.
 
 * `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.isFiniteMeasure`: an orthogonality measure
   is finite.
-* `TauCeti.OrthogonalPolynomials.memLp_eval`: for a measure with finite moments, every polynomial
-  is in `L²`.
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.memLp_eval`: for an orthogonality measure,
+  every polynomial is in `L²`.
 * `TauCeti.OrthogonalPolynomials.pairing_self_pos_of_natDegree_lt_encard`: for a measure with finite
   moments, `pairing μ q q > 0` for every nonzero `q` of degree below the number of points of the
   support.
@@ -137,16 +136,11 @@ theorem pairing_comm (μ : Measure ℝ) (p q : ℝ[X]) : pairing μ p q = pairin
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _
 
-/-- For a measure with finite moments, every polynomial is integrable. -/
-theorem integrable_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (q : ℝ[X]) :
-    Integrable (fun x => q.eval x) μ :=
-  (TauCeti.representsUpTo_iff.2 fun k _ => ⟨hint k, rfl⟩ :
-    TauCeti.RepresentsUpTo μ (fun k => ∫ x, x ^ k ∂μ) q.natDegree).integrable_eval le_rfl
-
 /-- For a measure with finite moments, the product of two polynomials is integrable. -/
 theorem integrable_eval_mul_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
     (p q : ℝ[X]) : Integrable (fun x => p.eval x * q.eval x) μ := by
-  simpa only [eval_mul] using integrable_eval hint (p * q)
+  simpa only [eval_mul] using
+    integrable_eval_of_forall_integrable_pow (g := fun x => x) hint (p * q)
 
 /-- For a measure with finite moments, the moment pairing is additive in its left argument. -/
 theorem pairing_add_left (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
@@ -182,12 +176,6 @@ theorem pairing_sum_right (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n)
     pairing μ p (∑ i ∈ s, q i) = ∑ i ∈ s, pairing μ p (q i) := by
   simp_rw [pairing_comm μ p, pairing_sum_left hint]
 
-/-- For a measure with finite moments, every polynomial is in `L²`. -/
-theorem memLp_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (q : ℝ[X]) :
-    MemLp (fun x => q.eval x) 2 μ :=
-  (memLp_two_iff_integrable_sq q.continuous.aestronglyMeasurable).2 <| by
-    simpa only [sq] using integrable_eval_mul_eval hint q q
-
 /-- For a measure with finite moments, the pairing is positive on every nonzero polynomial whose
 degree is less than the number of points of the support (DLMF §18.2(i)). -/
 theorem pairing_self_pos_of_natDegree_lt_encard
@@ -217,11 +205,12 @@ theorem isFiniteMeasure : IsFiniteMeasure μ :=
 
 /-- For an orthogonality measure, every polynomial is in `L²`. -/
 theorem memLp_eval (q : ℝ[X]) : MemLp (fun x => q.eval x) 2 μ :=
-  OrthogonalPolynomials.memLp_eval hμ.integrable_pow q
+  memLp_eval_of_forall_integrable_pow (g := fun x => x) (fun x _ _ => norm_pow x _)
+    ENNReal.ofNat_ne_top hμ.integrable_pow q
 
 /-- For an orthogonality measure, every polynomial is integrable. -/
 theorem integrable_eval (q : ℝ[X]) : Integrable (fun x => q.eval x) μ :=
-  OrthogonalPolynomials.integrable_eval hμ.integrable_pow q
+  integrable_eval_of_forall_integrable_pow (g := fun x => x) hμ.integrable_pow q
 
 /-- For an orthogonality measure, the product of two polynomials is integrable. -/
 theorem integrable_eval_mul_eval (p q : ℝ[X]) :
