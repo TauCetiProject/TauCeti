@@ -104,6 +104,7 @@ theorem aeval_nahmClearingPolynomial (y : ι → S) (i : ι) :
   simp [nahmClearingPolynomial_def]
 
 /-- The clearing polynomials commute with change of coefficients, which acts on the signs. -/
+@[simp]
 theorem map_nahmClearingPolynomial {R' : Type*} [CommRing R'] (f : R →+* R') (i : ι) :
     map f (nahmClearingPolynomial M d ε i) = nahmClearingPolynomial M d (f ∘ ε) i := by
   simp [nahmClearingPolynomial_def]
