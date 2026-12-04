@@ -162,7 +162,7 @@ def multiIndicesLE (r : ℕ) : Finset (ι → ℕ) :=
   intro hα i
   exact (Finset.single_le_sum (fun l _ ↦ Nat.zero_le (α l)) (mem_univ i)).trans hα
 
-/-- The zero multi-index has order `0`. -/
+/-- The zero multi-index lies in `multiIndicesLE ι r` for every `r`. -/
 theorem zero_mem_multiIndicesLE (r : ℕ) : (0 : ι → ℕ) ∈ multiIndicesLE ι r := by
   simp
 
