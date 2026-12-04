@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.TwoDim
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
@@ -437,19 +438,39 @@ theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type
   exact congrArg (· • planarTwoFormCoeff η z)
     (SmoothForm.complexDx_wedge_complexDy_apply (z : ℂ) v w)
 
-/-- A planar two-form agrees at each point with the constant area form `dx ∧ dy` of `ℂ` scaled by
-its `dx ∧ dy` coefficient there. -/
+attribute [local instance] _root_.Complex.finrank_real_complex_fact
+
+/-- Contracting the area form `dx ∧ dy` of `ℂ`, scaled by `c`, with a vector `w` gives the
+one-form `(w.re dy - w.im dx) c`. -/
+theorem _root_.Complex.orientation_volumeFormL_smulRight_curryLeft {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) (w : ℂ) :
+    (Complex.orientation.volumeFormL.smulRight c).curryLeft w =
+      ContinuousAlternatingMap.ofSubsingleton ℝ ℂ F 0
+        ((w.re • imCLM - w.im • reCLM).smulRight c) := by
+  ext v
+  simp only [ContinuousAlternatingMap.curryLeft_apply_apply,
+    ContinuousAlternatingMap.smulRight_apply, Complex.orientation_volumeFormL_apply,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, ContinuousLinearMap.smulRight_apply,
+    Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, mul_im, conj_re, conj_im, neg_mul,
+    sub_apply, smul_apply, imCLM_apply, smul_eq_mul, reCLM_apply]
+  module
+
+/-- A planar two-form agrees at each point with the area form `dx ∧ dy` of `ℂ`
+(`Complex.orientation.volumeFormL`) scaled by its `dx ∧ dy` coefficient there. -/
 theorem roughForm_two_apply_eq_smulRight_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
-    η z = (RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ)).smulRight
-      (planarTwoFormCoeff η z) := by
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+    η z = Complex.orientation.volumeFormL.smulRight (planarTwoFormCoeff η z) := by
+  refine ContinuousAlternatingMap.ext fun (v : Fin 2 → ℂ) ↦ ?_
   have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
-  refine (congrArg (η z) hv).trans
-    ((roughForm_two_apply_eq_smul_planarTwoFormCoeff η z (v 0) (v 1)).trans ?_)
-  rw [hv]
-  exact congrArg (· • planarTwoFormCoeff η z)
-    (SmoothForm.complexDx_wedge_complexDy_apply (0 : ℂ) (v 0) (v 1)).symm
+  have hdet : Complex.orientation.volumeFormL v = (v 0).re * (v 1).im - (v 1).re * (v 0).im := by
+    rw [Complex.orientation_volumeFormL_apply]
+    simp only [Fin.isValue, mul_im, conj_re, conj_im, neg_mul]
+    ring
+  -- The right side is read on the tangent space at `z`, so `smulRight_apply` is applied by `exact`.
+  exact (congrArg (η z) hv).trans
+    (((roughForm_two_apply_eq_smul_planarTwoFormCoeff η z (v 0) (v 1)).trans
+      (congrArg (· • planarTwoFormCoeff η z) hdet.symm)).trans
+      (ContinuousAlternatingMap.smulRight_apply _ _ v).symm)
 
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]

@@ -49,6 +49,8 @@ open scoped Manifold
 
 namespace TauCeti
 
+attribute [local instance] Complex.finrank_real_complex_fact
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens ℂ} {a : ℂ}
 
 variable (hU : StarConvex ℝ a (U : Set ℂ))
@@ -139,8 +141,7 @@ theorem flatOneFormEquiv_homotopyOperator_mpullback_opensContraction_apply [Comp
         Complex.imCLM.smulRight
           (((p : ℂ) - a).re • ∫ t in (0 : ℝ)..1, t • A (a + t • ((p : ℂ) - a))) := by
   -- An ambient representative of `ω`: the area form `dx ∧ dy` of `ℂ` times `A`.
-  set ω₀ : ℂ → ℂ [⋀^Fin 2]→L[ℝ] F := fun z ↦
-    (RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ)).smulRight (A z)
+  set ω₀ : ℂ → ℂ [⋀^Fin 2]→L[ℝ] F := fun z ↦ Complex.orientation.volumeFormL.smulRight (A z)
   have h₀ (x : U) : ω x = ω₀ x :=
     (roughForm_two_apply_eq_smulRight_planarTwoFormCoeff ω x).trans (by rw [hω x])
   -- Degree-one alternating maps are continuous linear maps, and the integrand of the Poincaré
@@ -150,31 +151,15 @@ theorem flatOneFormEquiv_homotopyOperator_mpullback_opensContraction_apply [Comp
   let L : ℂ →L[ℝ] ℝ := ((p : ℂ) - a).re • Complex.imCLM - ((p : ℂ) - a).im • Complex.reCLM
   have hint (t : ℝ) : t ^ 1 • (ω₀ (AffineMap.lineMap a (p : ℂ) t)).curryLeft ((p : ℂ) - a) =
       e (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F L (t • A (a + t • ((p : ℂ) - a)))) := by
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    have hv : Matrix.vecCons ((p : ℂ) - a) v = ![(p : ℂ) - a, v 0] :=
-      funext fun i ↦ by fin_cases i <;> rfl
-    have hx : AffineMap.lineMap a (p : ℂ) t = a + t • ((p : ℂ) - a) := by
-      rw [AffineMap.lineMap_apply_module', add_comm]
-    calc (t ^ 1 • (ω₀ (AffineMap.lineMap a (p : ℂ) t)).curryLeft ((p : ℂ) - a)) v
-        = t • ((RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ))
-            ![(p : ℂ) - a, v 0] • A (a + t • ((p : ℂ) - a))) := by
-          rw [smul_apply, ContinuousAlternatingMap.curryLeft_apply_apply, hv, pow_one, hx]
-          -- `ω₀` unfolds to `smulRight` of the area form, whose arguments live in the tangent
-          -- space of `ℂ` at `0`, so `smulRight_apply` cannot rewrite the family `![p - a, v 0]`
-          -- of vectors of `ℂ`; the two sides agree by definition.
-          rfl
-      _ = t • ((((p : ℂ) - a).re * (v 0).im - (v 0).re * ((p : ℂ) - a).im) •
-            A (a + t • ((p : ℂ) - a))) :=
-          congrArg (fun r : ℝ ↦ t • r • A (a + t • ((p : ℂ) - a)))
-            (SmoothForm.complexDx_wedge_complexDy_apply (0 : ℂ) ((p : ℂ) - a) (v 0))
-      _ = _ := by
-          simp only [Complex.sub_re, Fin.isValue, Complex.sub_im, Complex.real_smul, map_sub,
-            map_smul, sub_apply, smul_apply, ContinuousLinearMap.smulRightL_apply_apply,
-            LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-            ContinuousAlternatingMap.ofSubsingletonLIE_apply,
-            ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-            ContinuousLinearMap.smulRight_apply, Complex.imCLM_apply, Complex.reCLM_apply, e, L]
-          module
+    ext v
+    simp only [pow_one, AffineMap.lineMap_apply_module', Complex.real_smul, add_comm,
+      Complex.orientation_volumeFormL_smulRight_curryLeft, Fin.isValue, Complex.sub_re,
+      Complex.sub_im, smul_apply, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      ContinuousLinearMap.smulRight_apply, sub_apply, Complex.imCLM_apply, smul_eq_mul,
+      Complex.reCLM_apply, map_sub, map_smul, ContinuousLinearMap.smulRightL_apply_apply,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      ContinuousAlternatingMap.ofSubsingletonLIE_apply, ω₀, e, L]
+    module
   have hcont : ContinuousOn (fun t : ℝ ↦ t • A (a + t • ((p : ℂ) - a))) (Icc 0 1) :=
     continuousOn_id.smul (hU.continuousOn_comp_add_smul_sub p.property hA)
   refine ContinuousLinearMap.ext fun w ↦ ?_

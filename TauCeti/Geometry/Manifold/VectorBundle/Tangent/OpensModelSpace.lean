@@ -181,6 +181,7 @@ theorem opensContraction_zero (ha : a ∈ U) (p : U) : hU.opensContraction (p, 0
   Subtype.ext (by simp)
 
 /-- The straight-line contraction fixes the centre at all times. -/
+@[simp]
 theorem opensContraction_center (ha : a ∈ U) (t : Icc (0 : ℝ) 1) :
     hU.opensContraction (⟨a, ha⟩, t) = ⟨a, ha⟩ :=
   Subtype.ext (by simp)
