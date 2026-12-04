@@ -31,7 +31,7 @@ the prime, and hence after inverting a single element outside the prime.
 * `Ideal.exists_notMem_smul_le_span_singleton_of_map_le`: a finitely generated ideal which becomes
   contained in a principal ideal `(a)` in the localization at a prime `P` satisfies such a
   relation, with a multiplier `r ∉ P`.
-* `Ideal.exists_notMem_mul_mem_of_map_le_algebra`: for a finite algebra localized at a base
+* `Ideal.exists_notMem_mul_mem_of_map_le_algebra`: for an algebra localized at a base
   prime `p`, an inclusion `I ≤ J` of extended ideals, with `I` finitely generated, holds up to a
   multiplier from the base ring outside `p`.
 * `Ideal.exists_notMem_map_le_of_map_le_atPrime`: an inclusion `I ≤ J` of extended ideals in the
@@ -104,35 +104,36 @@ theorem exists_mem_map_eq_span_singleton {B S : Type*} [CommSemiring B] [CommSem
 
 variable {A : Type*} [CommRing A]
 
-section FiniteAlgebra
+section Algebra
 
-variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
-  [Algebra A B] [Module.Finite R A]
+variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
 
-/-- If an inclusion of extended ideals holds after localizing a finite algebra at a base
-prime, a single element outside the prime clears denominators on the finitely generated ideal. -/
+/-- If an inclusion of extended ideals holds after localizing an algebra at a base prime, a
+single element outside the prime clears denominators on the finitely generated ideal. -/
 theorem exists_notMem_mul_mem_of_map_le_algebra
     (p : Ideal R) [p.IsPrime]
     [IsLocalization (Algebra.algebraMapSubmonoid A p.primeCompl) B]
     {I J : Ideal A} (hI : I.FG) (h : I.map (algebraMap A B) ≤ J.map (algebraMap A B)) :
     ∃ r ∉ p, ∀ b ∈ I, algebraMap R A r * b ∈ J := by
-  let K := Submodule.comap I.subtype J
-  have hsmul (r : R) (b : I) :
-      r • (Submodule.Quotient.mk b : I ⧸ K) = 0 ↔ algebraMap R A r * b.val ∈ J := by
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower, Algebra.smul_def]
-  have : Module.Finite A I := Module.Finite.iff_fg.mpr hI
-  have : Module.Finite R (I ⧸ K) := Module.Finite.trans A (I ⧸ K)
-  obtain ⟨r, hr, hkill⟩ := Module.exists_notMem_forall_smul_eq_zero (P := p) (I ⧸ K) (by
-    intro m
-    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-    obtain ⟨_, ⟨s, hs, rfl⟩, hsb⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
-      (Algebra.algebraMapSubmonoid A p.primeCompl) B J b).mp
-      (h (mem_map_of_mem (algebraMap A B) hb))
-    exact ⟨s, hs, (hsmul s ⟨b, hb⟩).mpr hsb⟩)
-  exact ⟨r, hr, fun b hb ↦ (hsmul r ⟨b, hb⟩).mp (hkill (Submodule.Quotient.mk ⟨b, hb⟩))⟩
+  induction I, hI using Submodule.fg_induction with
+  | singleton x =>
+    obtain ⟨_, ⟨r, hr, rfl⟩, hrx⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
+      (Algebra.algebraMapSubmonoid A p.primeCompl) B J x).mp
+      (h (mem_map_of_mem _ (mem_span_singleton_self x)))
+    refine ⟨r, hr, fun b hb ↦ ?_⟩
+    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp hb
+    rw [mul_left_comm]
+    exact J.mul_mem_left c hrx
+  | sup I₁ I₂ _ _ h₁ h₂ =>
+    rw [map_sup, sup_le_iff] at h
+    obtain ⟨r₁, hr₁, hk₁⟩ := h₁ h.1
+    obtain ⟨r₂, hr₂, hk₂⟩ := h₂ h.2
+    refine ⟨r₁ * r₂, p.primeCompl.mul_mem hr₁ hr₂, fun b hb ↦ ?_⟩
+    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hb
+    rw [map_mul, mul_add, mul_right_comm _ _ y, mul_assoc (algebraMap R A r₁) _ z]
+    exact J.add_mem (J.mul_mem_right _ (hk₁ y hy)) (J.mul_mem_left _ (hk₂ z hz))
 
-end FiniteAlgebra
+end Algebra
 
 /-- An inclusion of ideals after localization at a prime holds after inverting a single
 element outside the prime, provided the smaller ideal is finitely generated. -/
