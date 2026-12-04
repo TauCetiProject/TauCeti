@@ -40,7 +40,8 @@ gives a smooth function (`TauCeti.contractSection`).
 The action is functorial (`TauCeti.BundleDistribution.mapCLM_comp`,
 `TauCeti.BundleDistribution.mapCLM_id`), and it is linear over the smooth functions in the bundle
 map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
-(`TauCeti.BundleDistribution.mapCLM_eq_sum_smulLeftDualCLM`).
+(`TauCeti.BundleDistribution.mapCLM_eq_sum_smulLeftDualCLM`), and in particular `(g B) T = g (B T)`
+(`TauCeti.BundleDistribution.mapCLM_eq_smulLeftDualCLM`).
 
 ## Main declarations
 
@@ -343,6 +344,19 @@ theorem mapCLM_eq_sum_smulLeftDualCLM {ι : Type*} (s : Finset ι) (g : ι → C
   congr 1
   ext x
   simp [hAB, ContinuousLinearMap.comp_finsetSum]
+
+/-- **Linearity over the smooth functions, one term.** If `A = g B` for a smooth function `g` and a
+smooth section `B` of the hom bundle, then `A T = g (B T)`. -/
+theorem mapCLM_eq_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) {B : ∀ x, V x →L[ℝ] W x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (B x)))
+    (hAB : ∀ x, A x = g x • B x) (T : BundleDistribution I M F V) :
+    mapCLM hA T = smulLeftDualCLM g (mapCLM hB T) := by
+  refine DFunLike.ext _ _ fun τ ↦ ?_
+  simp only [smulLeftDualCLM_apply, mapCLM_apply]
+  congr 1
+  ext x
+  simp [hAB]
 
 /-- On a continuous section `u` of `V`, the action of `A` is the distribution of the section
 `x ↦ A x (u x)` of `W`. -/

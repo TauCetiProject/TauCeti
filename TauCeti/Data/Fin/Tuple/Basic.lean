@@ -31,9 +31,9 @@ Inserting an entry commutes with dropping the first or last entry away from the 
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
 `Fin.contractNth_succ_castSucc_insertNth_castSucc`).
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left, ends on the right and never steps from right to left steps from left to right exactly
-once. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
-set of the earlier ones.
+the left and ends on the right steps from left to right, and does so exactly once if it never
+steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
+entry chosen relative to the set of the earlier ones.
 
 ## Main results
 
@@ -109,6 +109,10 @@ set of the earlier ones.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
   deleting the entry at `p` or at `q` gives an injective tuple in the same cases, and does not
   change the set of entries.
+* `Fin.exists_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to the
+  right one steps from left to right somewhere.
+* `Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone`: a tuple in `α ⊕ β` either steps from
+  right to left somewhere or never leaves the right summand once it has entered it.
 * `Fin.existsUnique_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to
   the right one that never steps back steps from left to right exactly once.
 * `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
@@ -697,6 +701,31 @@ theorem range_comp_succAbove_of_eq {α : Type*} {n : ℕ} {b : Fin (n + 1) → �
   · obtain ⟨z, hz⟩ := exists_succAbove_eq hi
     exact ⟨z, by simp [hz]⟩
 
+/-- A tuple in `α ⊕ β` that starts in `α` and ends in `β` steps from `α` to `β` at some
+position. -/
+theorem exists_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
+    (x : Fin (n + 1) → α ⊕ β) (h0 : (x 0).isLeft) (hlast : (x (last n)).isRight) :
+    ∃ l : Fin n, (x l.castSucc).isLeft ∧ (x l.succ).isRight := by
+  by_contra! hne
+  have hleft (k : Fin (n + 1)) : (x k).isLeft := by
+    induction k using Fin.induction with
+    | zero => exact h0
+    | succ k ih => simpa using hne k ih
+  exact absurd (hleft (last n)) (Sum.not_isLeft.mpr hlast)
+
+/-- A tuple in `α ⊕ β` either steps from `β` back to `α` at some position, or never leaves `β`
+once it has entered it. -/
+theorem exists_isRight_castSucc_and_isLeft_succ_or_monotone {α β : Type*} {n : ℕ}
+    (x : Fin (n + 1) → α ⊕ β) :
+    (∃ l : Fin n, (x l.castSucc).isRight ∧ (x l.succ).isLeft) ∨
+      Monotone fun k => (x k).isRight := by
+  refine or_iff_not_imp_left.mpr fun h => monotone_iff_le_succ.mpr fun l => ?_
+  push Not at h
+  have hl := h l
+  revert hl
+  cases (x l.castSucc).isRight <;> cases hs : (x l.succ).isRight <;>
+    simp [← Sum.not_isRight, hs]
+
 /-- A tuple in `α ⊕ β` that starts in `α`, ends in `β` and never steps from `β` back to `α` steps
 from `α` to `β` at exactly one position. -/
 theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
@@ -713,13 +742,7 @@ theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
   have hcross (l : Fin n) : (x l.castSucc).isLeft → (x l.succ).isRight →
       v l.castSucc = 0 ∧ v l.succ = 1 := fun h₁ h₂ => by
     simp [hv, h₁, Sum.not_isLeft.mpr h₂]
-  obtain ⟨l₀, h₁, h₂⟩ : ∃ l₀ : Fin n, (x l₀.castSucc).isLeft ∧ (x l₀.succ).isRight := by
-    by_contra! hne
-    have hleft (k : Fin (n + 1)) : (x k).isLeft := by
-      induction k using Fin.induction with
-      | zero => exact h0
-      | succ k ih => simpa using hne k ih
-    exact absurd (hleft (last n)) (Sum.not_isLeft.mpr hlast)
+  obtain ⟨l₀, h₁, h₂⟩ := exists_isLeft_castSucc_and_isRight_succ x h0 hlast
   refine ⟨l₀, ⟨h₁, h₂⟩, fun l ⟨hl₁, hl₂⟩ => ?_⟩
   obtain ⟨hv₁, hv₂⟩ := hcross l hl₁ hl₂
   obtain ⟨hv₀₁, hv₀₂⟩ := hcross l₀ h₁ h₂
