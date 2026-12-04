@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
 /-!
 # The billiard map is a monotone twist map: checks
 
-Checks for `TauCeti.ConvexTable.isMonotoneTwistMap_billiardLift`:
+Checks for `TauCeti.ConvexTable.isMonotoneTwistMap_billiardLiftPartialDiffeomorph`:
 
 * the billiard lift of the circle of radius `R`, a table of class `C^∞`, is a monotone twist map
   of the open strip `ℝ × (0, π)` with period `2πR`;
@@ -36,7 +36,7 @@ twist map of the open strip. -/
 example :
     IsMonotoneTwistMap (2 * Real.pi * R) (Ioo 0 Real.pi)
       ((circle R).billiardLiftPartialDiffeomorph (n := ∞) (by simp)).toOpenPartialHomeomorph :=
-  (circle R).isMonotoneTwistMap_billiardLift le_top _
+  (circle R).isMonotoneTwistMap_billiardLiftPartialDiffeomorph le_top _
 
 /-- On the circle, `∂s₁/∂δ = 2R` at every point of the strip. -/
 example (s : ℝ) {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
