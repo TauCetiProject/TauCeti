@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.FreeProbability.Law.Realization
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.FreeProbability.Law.Independence
 
 /-!
 # Free additive convolution of compactly supported measures
@@ -22,19 +25,32 @@ This file defines `μ ⊞ ν` as `MeasureTheory.Measure.freeConv μ ν` and prov
 the operation: it is again a compactly supported probability measure, with support in
 `[α + γ, β + δ]` when `μ` and `ν` are supported in `[α, β]` and `[γ, δ]`; it is commutative and
 associative; the point mass `δ_c` acts as the translation by `c`, so that `δ₀` is the identity;
-and it commutes with dilations and translations. The characterizing theorem
-`TauCeti.IsFreelyIndependentElements.law_add` computes the law of a sum of two free selfadjoint
-elements in any C⋆-probability space.
+and it commutes with simultaneous affine maps, dilations, reflections, and translations. The
+characterizing theorems `TauCeti.IsFreelyIndependentElements.law_add`,
+`TauCeti.IsFreelyIndependent.law_add`, and
+`TauCeti.IsFreelyIndependentElements.law_smul_add_algebraMap_add` compute the law of a sum of two
+free selfadjoint elements (and their affine transforms) in any C⋆-probability space.
 
 ## Main declarations
 
 * `MeasureTheory.Measure.freeConv`: the free additive convolution `μ ⊞ ν`.
-* `TauCeti.IsFreelyIndependentElements.law_add`: `μ_{a + b} = μ_a ⊞ μ_b` for free selfadjoint
-  `a` and `b`.
+* `TauCeti.IsFreelyIndependentElements.law_add`,
+  `TauCeti.IsFreelyIndependent.law_add`: `μ_{a + b} = μ_a ⊞ μ_b` for free selfadjoint `a` and `b`.
+* `TauCeti.IsFreelyIndependentElements.law_smul_add_algebraMap_add`: law of the sum of affine
+  transforms of two free selfadjoint elements.
+* `MeasureTheory.Measure.isZeroOrProbabilityMeasure_freeConv`,
+  `MeasureTheory.Measure.isProbabilityMeasure_freeConv_iff`,
+  `MeasureTheory.Measure.freeConv_eq_zero_iff`: totalization and zero/probability iff lemmas.
 * `MeasureTheory.Measure.freeConv_comm`, `MeasureTheory.Measure.freeConv_assoc`: commutativity
-  and associativity.
+  and associativity (with `Std.Commutative` and `Std.Associative` instances).
 * `MeasureTheory.Measure.freeConv_dirac`: `μ ⊞ δ_c` is the translate of `μ` by `c`.
-* `MeasureTheory.Measure.map_freeConv_const_mul`: compatibility with dilations.
+* `MeasureTheory.Measure.freeConv_map_affine`,
+  `MeasureTheory.Measure.freeConv_map_affine_of_ne_zero`,
+  `MeasureTheory.Measure.freeConv_map_add`,
+  `MeasureTheory.Measure.freeConv_map_mul`,
+  `MeasureTheory.Measure.freeConv_map_mul_of_ne_zero`,
+  `MeasureTheory.Measure.neg_freeConv_neg`:
+  compatibility with simultaneous affine pushforwards, translations, dilations, and reflection.
 * `MeasureTheory.Measure.support_freeConv_subset_Icc`: the support bound.
 
 ## Implementation notes
@@ -91,18 +107,8 @@ private theorem freeConv_law_law {A : Type*} [CStarAlgebra A] [PartialOrder A]
   · exact (hex ⟨_, B, _, _, _, ψ, b, hψ, hb, hfb, hlaw 0, hlaw 1, rfl⟩).elim
   obtain ⟨C, _, _, _, ω, c, hω, hc, hfc, h0, h1, hρ⟩ := hex.choose_spec
   rw [← hρ]
-  have hlaw' (i : Fin 2) : law ω (c i) = law φ (a i) := by
-    fin_cases i
-    · exact h0
-    · exact h1
-  have hc' : FreeAlgebra.lift ℂ c (FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) = c 0 + c 1 := by
-    simp
-  have ha' : FreeAlgebra.lift ℂ a (FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) = a 0 + a 1 := by
-    simp
-  have key := hfc.law_lift_eq_law_lift h hω hφ hc ha hlaw'
-    (p := FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) (hc' ▸ (hc 0).add (hc 1))
-    (ha' ▸ (ha 0).add (ha 1))
-  rwa [hc', ha'] at key
+  exact hfc.law_add_eq_of_law_eq h hω hφ Fin.zero_ne_one Fin.zero_ne_one
+    (hc 0) (hc 1) (ha 0) (ha 1) h0 h1
 
 end MeasureTheory.Measure
 
@@ -126,16 +132,54 @@ theorem law_add {ι A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
 
 end TauCeti.IsFreelyIndependentElements
 
+namespace TauCeti.IsFreelyIndependent
+
+/-- **Realization-independence of free additive convolution (subalgebras).** -/
+theorem law_add {A ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+    {φ : A →ₚ[ℂ] ℂ} {B : ι → Subalgebra ℂ A} (hB : IsFreelyIndependent φ.toLinearMap B)
+    (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j) {x y : A} (hxB : x ∈ B i) (hyB : y ∈ B j)
+    (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
+    φ.law (x + y) = (φ.law x).freeConv (φ.law y) :=
+  ((hB.comp_cond hij).isFreelyIndependentElements_of_mem (a := (cond · x y))
+    fun b => by cases b <;> assumption).law_add hφ Bool.false_ne_true.symm hx hy
+
+end TauCeti.IsFreelyIndependent
+
+namespace TauCeti.IsFreelyIndependentElements
+
+/-- Affine transforms `r₁ • c i + c₁` and `r₂ • c j + c₂` of distinct freely independent
+selfadjoint elements `c i` and `c j` (`i ≠ j`) remain freely independent, so the law of their
+sum is the free convolution of the pushforward laws. -/
+theorem law_smul_add_algebraMap_add {ι A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {φ : A →ₚ[ℂ] ℂ} {c : ι → A}
+    (h : IsFreelyIndependentElements φ.toLinearMap c) (hφ : φ 1 = 1)
+    {i j : ι} (hij : i ≠ j) (hi : IsSelfAdjoint (c i)) (hj : IsSelfAdjoint (c j))
+    (r₁ c₁ r₂ c₂ : ℝ) :
+    law φ ((r₁ • c i + algebraMap ℝ A c₁) + (r₂ • c j + algebraMap ℝ A c₂)) =
+      ((law φ (c i)).map fun x => r₁ * x + c₁).freeConv
+        ((law φ (c j)).map fun x => r₂ * x + c₂) := by
+  have hmem (k : ι) (r a : ℝ) : r • c k + algebraMap ℝ A a ∈ Algebra.adjoin ℂ {c k} :=
+    add_mem (((Algebra.adjoin ℂ {c k}).restrictScalars ℝ).smul_mem
+      (Algebra.self_mem_adjoin_singleton ℂ (c k)) r)
+      (((Algebra.adjoin ℂ {c k}).restrictScalars ℝ).algebraMap_mem a)
+  rw [(isFreelyIndependentElements_iff.mp h).law_add hφ hij (hmem i r₁ c₁) (hmem j r₂ c₂)
+    (((IsSelfAdjoint.all r₁).smul hi).add (IsSelfAdjoint.algebraMap A (.all c₁)))
+    (((IsSelfAdjoint.all r₂).smul hj).add (IsSelfAdjoint.algebraMap A (.all c₂))),
+    law_smul_add_algebraMap φ hi r₁ c₁, law_smul_add_algebraMap φ hj r₂ c₂]
+
+end TauCeti.IsFreelyIndependentElements
+
 namespace MeasureTheory.Measure
 
-/-- A free pair realizing two compactly supported probability measures, with spectra in their
+/-- A free pair of selfadjoint elements realizing `μ` and `ν`, with spectra equal to their
 supports. -/
-private theorem exists_pair (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+private theorem exists_pair (μ ν : Measure ℝ)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     ∃ (A : Type) (_ : CStarAlgebra A) (_ : PartialOrder A) (_ : StarOrderedRing A)
       (φ : A →ₚ[ℂ] ℂ) (a : Fin 2 → A), φ 1 = 1 ∧ (∀ i, IsSelfAdjoint (a i)) ∧
         IsFreelyIndependentElements φ.toLinearMap a ∧ law φ (a 0) = μ ∧ law φ (a 1) = ν ∧
-          spectrum ℝ (a 0) ⊆ μ.support ∧ spectrum ℝ (a 1) ⊆ ν.support := by
+          spectrum ℝ (a 0) = μ.support ∧ spectrum ℝ (a 1) = ν.support := by
   have : ∀ i, IsProbabilityMeasure (![μ, ν] i) := Fin.forall_fin_two.2 ⟨‹_›, ‹_›⟩
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, hspec⟩ :=
     exists_isFreelyIndependentElements_law_eq ![μ, ν] (Fin.forall_fin_two.2 ⟨hμ, hν⟩)
@@ -144,25 +188,25 @@ private theorem exists_pair (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsP
 /-- `freeConv μ ν` is the zero measure unless `μ` and `ν` are both compactly supported
 probability measures. -/
 theorem freeConv_of_not {μ ν : Measure ℝ}
-    (h : ¬(IsProbabilityMeasure μ ∧ IsCompact μ.support ∧ IsProbabilityMeasure ν ∧
-      IsCompact ν.support)) :
+    (h : ¬μ.IsCompactProbabilityMeasure ∨ ¬ν.IsCompactProbabilityMeasure) :
     μ.freeConv ν = 0 := by
   rw [freeConv, dite_eq_right]
   rintro ⟨ρ, A, _, _, _, φ, a, hφ, ha, -, rfl, rfl, -⟩
-  exact h ⟨isProbabilityMeasure_law φ hφ (ha 0), isCompact_support_law φ (a 0),
-    isProbabilityMeasure_law φ hφ (ha 1), isCompact_support_law φ (a 1)⟩
+  exact h.elim
+    (fun hμ => hμ ⟨isProbabilityMeasure_law φ hφ (ha 0), isCompact_support_law φ (a 0)⟩)
+    (fun hν => hν ⟨isProbabilityMeasure_law φ hφ (ha 1), isCompact_support_law φ (a 1)⟩)
 
 /-- `freeConv μ ν` is the zero measure unless `μ` is a compactly supported probability
 measure. -/
 theorem freeConv_of_not_left {μ ν : Measure ℝ}
-    (h : ¬(IsProbabilityMeasure μ ∧ IsCompact μ.support)) : μ.freeConv ν = 0 :=
-  freeConv_of_not fun ⟨h1, h2, _⟩ => h ⟨h1, h2⟩
+    (h : ¬μ.IsCompactProbabilityMeasure) : μ.freeConv ν = 0 :=
+  freeConv_of_not (Or.inl h)
 
 /-- `freeConv μ ν` is the zero measure unless `ν` is a compactly supported probability
 measure. -/
 theorem freeConv_of_not_right {μ ν : Measure ℝ}
-    (h : ¬(IsProbabilityMeasure ν ∧ IsCompact ν.support)) : μ.freeConv ν = 0 :=
-  freeConv_of_not fun ⟨_, _, hν⟩ => h hν
+    (h : ¬ν.IsCompactProbabilityMeasure) : μ.freeConv ν = 0 :=
+  freeConv_of_not (Or.inr h)
 
 /-- The free convolution with the zero measure is zero. -/
 @[simp]
@@ -183,15 +227,38 @@ theorem isProbabilityMeasure_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasur
   rw [freeConv_law_law hφ ha hfree]
   exact isProbabilityMeasure_law φ hφ ((ha 0).add (ha 1))
 
+/-- `μ.freeConv ν` is always either `0` or a probability measure (hence a finite measure). -/
+instance isZeroOrProbabilityMeasure_freeConv (μ ν : Measure ℝ) :
+    IsZeroOrProbabilityMeasure (μ.freeConv ν) := by
+  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
+  · have := h.1.1; have := h.2.1; have := isProbabilityMeasure_freeConv h.1.2 h.2.2; infer_instance
+  · rw [freeConv_of_not (not_and_or.mp h)]; infer_instance
+
+/-- `μ.freeConv ν` is a probability measure iff both `μ` and `ν` are compactly supported probability
+measures. -/
+@[simp] theorem isProbabilityMeasure_freeConv_iff {μ ν : Measure ℝ} :
+    IsProbabilityMeasure (μ.freeConv ν) ↔
+      μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure :=
+  ⟨fun hp => by
+    by_contra h
+    exact not_isProbabilityMeasure_zero (freeConv_of_not (not_and_or.mp h) ▸ hp),
+    fun ⟨⟨_, hμc⟩, ⟨_, hνc⟩⟩ => isProbabilityMeasure_freeConv hμc hνc⟩
+
+/-- `μ.freeConv ν` equals `0` iff at least one of `μ` or `ν` is not a compactly supported
+probability measure. -/
+@[simp] theorem freeConv_eq_zero_iff {μ ν : Measure ℝ} :
+    μ.freeConv ν = 0 ↔ ¬μ.IsCompactProbabilityMeasure ∨ ¬ν.IsCompactProbabilityMeasure := by
+  rw [eq_zero_iff_not_isProbabilityMeasure, isProbabilityMeasure_freeConv_iff, not_and_or]
+
 /-- The free convolution of two measures has compact support. -/
+@[simp]
 theorem isCompact_support_freeConv (μ ν : Measure ℝ) : IsCompact (μ.freeConv ν).support := by
-  by_cases h : IsProbabilityMeasure μ ∧ IsCompact μ.support ∧ IsProbabilityMeasure ν ∧
-      IsCompact ν.support
-  · obtain ⟨_, hμ, _, hν⟩ := h
+  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
+  · obtain ⟨⟨_, hμ⟩, ⟨_, hν⟩⟩ := h
     obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
     rw [freeConv_law_law hφ ha hfree]
     exact isCompact_support_law φ _
-  · simp [freeConv_of_not h]
+  · simp [freeConv_of_not (not_and_or.mp h)]
 
 /-- **Support bound.** If `μ` is supported in `[α, β]` and `ν` in `[γ, δ]`, then `μ ⊞ ν` is
 supported in `[α + γ, β + δ]`. -/
@@ -205,31 +272,21 @@ theorem support_freeConv_subset_Icc {μ ν : Measure ℝ} {α β γ δ : ℝ}
     · simp [freeConv_of_not_right fun h' => h h'.1]
   obtain ⟨_, _⟩ := h
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, h0, h1⟩ :=
-    exists_pair _ _ (isCompact_Icc.of_isClosed_subset isClosed_support hμ)
+    exists_pair _ _
+      (isCompact_Icc.of_isClosed_subset isClosed_support hμ)
       (isCompact_Icc.of_isClosed_subset isClosed_support hν)
   rw [freeConv_law_law hφ ha hfree]
-  refine (support_law_subset_spectrum φ _).trans fun x hx => ?_
-  have h0 := h0.trans hμ
-  have h1 := h1.trans hν
-  have hl : algebraMap ℝ A (α + γ) ≤ a 0 + a 1 := by
-    rw [map_add]
-    exact add_le_add ((algebraMap_le_iff_le_spectrum (ha 0)).2 fun y hy => (h0 hy).1)
-      ((algebraMap_le_iff_le_spectrum (ha 1)).2 fun y hy => (h1 hy).1)
-  have hu : a 0 + a 1 ≤ algebraMap ℝ A (β + δ) := by
-    rw [map_add]
-    exact add_le_add ((le_algebraMap_iff_spectrum_le (ha 0)).2 fun y hy => (h0 hy).2)
-      ((le_algebraMap_iff_spectrum_le (ha 1)).2 fun y hy => (h1 hy).2)
-  exact ⟨(algebraMap_le_iff_le_spectrum ((ha 0).add (ha 1))).1 hl x hx,
-    (le_algebraMap_iff_spectrum_le ((ha 0).add (ha 1))).1 hu x hx⟩
+  exact PositiveLinearMap.support_law_add_subset_Icc φ (ha 0) (ha 1)
+    (h0.subset.trans hμ) (h1.subset.trans hν)
 
 /-- Free convolution is commutative. -/
 theorem freeConv_comm (μ ν : Measure ℝ) : μ.freeConv ν = ν.freeConv μ := by
-  by_cases h : IsProbabilityMeasure μ ∧ IsCompact μ.support ∧ IsProbabilityMeasure ν ∧
-      IsCompact ν.support
-  · obtain ⟨_, hμ, _, hν⟩ := h
+  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
+  · obtain ⟨⟨_, hμ⟩, ⟨_, hν⟩⟩ := h
     obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
     rw [freeConv_law_law hφ ha hfree, ← hfree.law_add hφ one_ne_zero (ha 1) (ha 0), add_comm]
-  · rw [freeConv_of_not h, freeConv_of_not fun ⟨h1, h2, h3, h4⟩ => h ⟨h3, h4, h1, h2⟩]
+  · rw [freeConv_of_not (not_and_or.mp h),
+      freeConv_of_not (not_and_or.mp fun ⟨h1, h2⟩ => h ⟨h2, h1⟩)]
 
 /-- Free convolution is associative. -/
 theorem freeConv_assoc (μ ν ρ : Measure ℝ) :
@@ -275,7 +332,12 @@ theorem freeConv_assoc (μ ν ρ : Measure ℝ) :
   have h2 : law φ (a 2) = ρ := hlaw 2
   rw [← h0, ← h1, ← h2, ← h01, ← h12, ← hl', ← hr', add_assoc]
 
+instance : Std.Commutative (α := Measure ℝ) freeConv := ⟨freeConv_comm⟩
+
+instance : Std.Associative (α := Measure ℝ) freeConv := ⟨freeConv_assoc⟩
+
 /-- The free convolution with a point mass `δ_c` is the translation by `c`. -/
+@[simp low]
 theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCompact μ.support)
     (c : ℝ) : μ.freeConv (dirac c) = μ.map (· + c) := by
   obtain ⟨A, _, _, _, φ, a, hφ, ha, -, hlaw, -⟩ :=
@@ -288,14 +350,14 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     fin_cases i
     · exact absurd rfl hi
     · exact ⟨c, by simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Complex.coe_algebraMap]⟩
-  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by
-    simpa [map_const, hlaw] using law_smul_add_algebraMap φ (ha ()) 0 c
+  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by simp [hφ]
   have htrans : law φ (a () + algebraMap ℝ A c) = μ.map (· + c) := by
     simpa [hlaw] using law_smul_add_algebraMap φ (ha ()) 1 c
   simpa [hlaw, hdirac, htrans] using
     (hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha ()) hc).symm
 
 /-- The free convolution of a point mass `δ_c` with `μ` is the translation of `μ` by `c`. -/
+@[simp low]
 theorem dirac_freeConv (c : ℝ) (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) : (dirac c).freeConv μ = μ.map (c + ·) := by
   rw [freeConv_comm, freeConv_dirac μ hμ c]
@@ -317,34 +379,58 @@ theorem dirac_zero_freeConv (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : 
 /-- The free convolution of two point masses is the point mass at the sum. -/
 @[simp]
 theorem dirac_freeConv_dirac (x y : ℝ) : (dirac x).freeConv (dirac y) = dirac (x + y) := by
-  have hx : IsCompact (dirac x).support := by
-    rw [support_dirac, closure_singleton]
-    exact isCompact_singleton
-  rw [freeConv_dirac _ hx y, map_dirac' (measurable_add_const y)]
+  rw [freeConv_dirac _ (isCompact_support_dirac x) y, map_dirac' (measurable_add_const y)]
 
-/-- Free convolution commutes with dilations: `(μ ⊞ ν) ∘ (r ·)⁻¹ = μ ∘ (r ·)⁻¹ ⊞ ν ∘ (r ·)⁻¹`. -/
-theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (r : ℝ) :
-    (μ.freeConv ν).map (r * ·) = (μ.map (r * ·)).freeConv (ν.map (r * ·)) := by
-  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
-  have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := by
-    simpa using law_smul_add_algebraMap φ (ha i) r 0
-  have hra (i : Fin 2) : IsSelfAdjoint (r • a i) := (IsSelfAdjoint.all r).smul (ha i)
-  have hrfree : IsFreelyIndependentElements φ.toLinearMap fun i => r • a i :=
-    (isFreelyIndependentElements_iff.1 hfree).isFreelyIndependentElements_of_mem fun i => by
-      rw [← Complex.coe_smul]
-      exact Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton ℂ (a i)) _
-  rw [← hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha 0) (ha 1), ← hsmul, ← hsmul,
-    ← hrfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (hra 0) (hra 1), ← smul_add]
-  simpa using (law_smul_add_algebraMap φ ((ha 0).add (ha 1)) r 0).symm
+/-- **Affine equivariance of free additive convolution** (valid for all real slopes `b`, including
+`b = 0` and `b < 0`). -/
+theorem freeConv_map_affine {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (a c b : ℝ) :
+    (μ.map fun x => a + b * x).freeConv (ν.map fun x => c + b * x) =
+      (μ.freeConv ν).map fun x => a + c + b * x := by
+  obtain ⟨A, _, _, _, φ, g, hφ, hg, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
+  have halg : (b • g 0 + algebraMap ℝ _ a) + (b • g 1 + algebraMap ℝ _ c) =
+      b • (g 0 + g 1) + algebraMap ℝ _ (a + c) := by
+    simp only [smul_add, map_add]
+    rw [add_add_add_comm]
+  have hL := hfree.law_smul_add_algebraMap_add hφ (by decide : (0 : Fin 2) ≠ 1) (hg 0) (hg 1)
+    b a b c
+  have hR := law_smul_add_algebraMap φ ((hg 0).add (hg 1)) b (a + c)
+  rw [halg, hR, hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (hg 0) (hg 1)] at hL
+  simpa [add_comm (b * _)] using hL.symm
 
-/-- Free convolution commutes with translations: translating `μ ⊞ ν` by `c` is the free
-convolution of the translate of `μ` with `ν`. -/
-theorem map_freeConv_add_const (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (c : ℝ) :
-    (μ.freeConv ν).map (· + c) = (μ.map (· + c)).freeConv ν := by
-  have := isProbabilityMeasure_freeConv hμ hν
-  rw [← freeConv_dirac _ (isCompact_support_freeConv μ ν), ← freeConv_dirac μ hμ, freeConv_assoc,
-    freeConv_assoc, freeConv_comm ν]
+/-- **Affine equivariance of free additive convolution** for arbitrary measures on `ℝ` when the
+slope `b` is nonzero. -/
+theorem freeConv_map_affine_of_ne_zero (μ ν : Measure ℝ) (a c : ℝ) {b : ℝ} (hb : b ≠ 0) :
+    (μ.map fun x => a + b * x).freeConv (ν.map fun x => c + b * x) =
+      (μ.freeConv ν).map fun x => a + c + b * x := by
+  have hcp (σ : Measure ℝ) (d : ℝ) :
+      (σ.map fun x => d + b * x).IsCompactProbabilityMeasure ↔ σ.IsCompactProbabilityMeasure :=
+    σ.isCompactProbabilityMeasure_map_homeomorph_iff
+      ((Homeomorph.mulLeft₀ b hb).trans (Homeomorph.addLeft d))
+  by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
+  · have := h.1.1; have := h.2.1; exact freeConv_map_affine h.1.2 h.2.2 a c b
+  · rw [freeConv_of_not ((not_and_or.mp h).imp (mt (hcp μ a).mp) (mt (hcp ν c).mp)),
+      freeConv_of_not (not_and_or.mp h), Measure.map_zero]
+
+/-- Free convolution commutes with dilations:
+`(μ ∘ (b ·)⁻¹) ⊞ (ν ∘ (b ·)⁻¹) = (μ ⊞ ν) ∘ (b ·)⁻¹`. -/
+theorem freeConv_map_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (b : ℝ) :
+    (μ.map (b * ·)).freeConv (ν.map (b * ·)) = (μ.freeConv ν).map (b * ·) := by
+  simpa using freeConv_map_affine hμ hν 0 0 b
+
+/-- Free convolution commutes with nonzero dilations unconditionally for all measures on `ℝ`. -/
+theorem freeConv_map_mul_of_ne_zero (μ ν : Measure ℝ) {b : ℝ} (hb : b ≠ 0) :
+    (μ.map (b * ·)).freeConv (ν.map (b * ·)) = (μ.freeConv ν).map (b * ·) := by
+  simpa using freeConv_map_affine_of_ne_zero μ ν 0 0 hb
+
+/-- Translating `μ` by `a` and `ν` by `b` translates `μ.freeConv ν` by `a + b`, unconditionally. -/
+theorem freeConv_map_add (μ ν : Measure ℝ) (a b : ℝ) :
+    (μ.map (a + ·)).freeConv (ν.map (b + ·)) = (μ.freeConv ν).map (a + b + ·) := by
+  simpa using freeConv_map_affine_of_ne_zero μ ν a b one_ne_zero
+
+/-- Free additive convolution commutes with `Measure.neg` for all measures on `ℝ`. -/
+theorem neg_freeConv_neg (μ ν : Measure ℝ) : μ.neg.freeConv ν.neg = (μ.freeConv ν).neg := by
+  simpa [Measure.neg_def] using freeConv_map_affine_of_ne_zero μ ν 0 0 (by norm_num : (-1 : ℝ) ≠ 0)
 
 end MeasureTheory.Measure

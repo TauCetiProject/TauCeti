@@ -62,6 +62,8 @@ and the moment series determine each other.
   `TauCeti.IsFreelyIndependentElements.rSeries_add`.
 * `TauCeti.rSeries_add_algebraMap`, `TauCeti.momentSeries_smul`,
   `TauCeti.freeCumulantSeries_smul` and `TauCeti.rSeries_smul` — shifts and dilations.
+* `TauCeti.map_momentSeries`, `TauCeti.map_freeCumulantSeries` and `TauCeti.map_rSeries` —
+  ring-homomorphism transport of formal series.
 
 ## References
 
@@ -100,6 +102,12 @@ theorem constantCoeff_momentSeries : constantCoeff (momentSeries φ a) = φ 1 :=
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_momentSeries, pow_zero]
 
 end MomentSeries
+
+/-- Mapping the moment series by a ring homomorphism gives the moment series of `g ∘ φ`. -/
+@[simp]
+theorem map_momentSeries {S : Type*} [Semiring R] [Semiring S] [Monoid A] (g : R →+* S)
+    (φ : A → R) (a : A) : PowerSeries.map g (momentSeries φ a) = momentSeries (g ∘ φ) a := by
+  ext n; simp
 
 /-- Rescaling `a` by `c` rescales its moment series: `M_{c a}(z) = M_a(c z)`. -/
 theorem momentSeries_smul [CommSemiring R] [Semiring A] [Algebra R A] (φ : A →ₗ[R] R) (c : R)
@@ -278,6 +286,18 @@ theorem freeCumulantSeries_one (hφ : φ 1 = 1) :
   ext (_ | n) <;> simp [hφ, coeff_succ_X_mul]
 
 end Monoid
+
+/-- Mapping the free cumulant series by a ring homomorphism gives that of `g ∘ φ`. -/
+@[simp]
+theorem map_freeCumulantSeries {S : Type*} [CommRing S] [Monoid A] (g : R →+* S) (φ : A → R)
+    (a : A) : PowerSeries.map g (freeCumulantSeries φ a) = freeCumulantSeries (g ∘ φ) a := by
+  ext n; simp
+
+/-- Mapping the R-series by a ring homomorphism gives the R-series of `g ∘ φ`. -/
+@[simp]
+theorem map_rSeries {S : Type*} [CommRing S] [Monoid A] (g : R →+* S) (φ : A → R) (a : A) :
+    PowerSeries.map g (rSeries φ a) = rSeries (g ∘ φ) a := by
+  ext n; simp
 
 section Algebra
 

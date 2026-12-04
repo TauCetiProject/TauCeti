@@ -117,6 +117,13 @@ theorem comp (h : IsFreelyIndependentElements φ a) {e : κ → ι} (he : Functi
     IsFreelyIndependentElements φ (a ∘ e) :=
   IsFreelyIndependent.comp h he
 
+/-- Selecting two distinct elements `a i` and `a j` (`i ≠ j`) of a freely independent family gives
+a freely independent `Bool`-indexed pair `cond · (a i) (a j)`. -/
+theorem comp_cond (h : IsFreelyIndependentElements φ a) {i j : ι} (hij : i ≠ j) :
+    IsFreelyIndependentElements φ (cond · (a i) (a j)) := by
+  simpa only [IsFreelyIndependentElements, Bool.apply_cond (fun x => Algebra.adjoin R {x})] using
+    IsFreelyIndependent.comp_cond h hij
+
 /-- An algebra homomorphism intertwining two functionals sends freely independent elements to
 freely independent elements. -/
 theorem map (h : IsFreelyIndependentElements φ a) (f : A →ₐ[R] A') {φ' : A' →ₗ[R] R}

@@ -1,0 +1,534 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
+public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.Probability.FreeProbability.FreeProduct.Reduced
+public import TauCeti.Probability.FreeProbability.Law.Basic
+public import TauCeti.Probability.FreeProbability.WeakClosure
+import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Topology.ContinuousMap.Units
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Restrict
+import TauCeti.Analysis.RCLike.ContinuousMap
+import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
+import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.Topology.Homeomorph.SetCongr
+
+/-!
+# Canonical C⋆- and von Neumann free product realizations of compactly supported laws
+
+Each compactly supported Borel probability measure `μ i` on `ℝ` is realized on `(μ i).support` as
+the scalar law of `x ↦ (x : ℂ)` in `C((μ i).support, ℂ)` under `(μ i).comap (↑)`. Taking the reduced
+C⋆-free product (`TauCeti.ReducedFreeProduct`) yields a C⋆-probability space
+`TauCeti.FreeLawRealization.algebra μ` on `TauCeti.FreeLawRealization.HilbertSpace μ` and generated
+concrete von Neumann algebra `TauCeti.FreeLawRealization.vonNeumannAlgebra μ` whose canonical
+selfadjoint generators are freely independent (with freely independent generated von Neumann
+subalgebras), and have scalar laws `μ i` and real spectra `(μ i).support`.
+
+## Main definitions
+
+* `TauCeti.FreeLawRealization.HilbertSpace`, `TauCeti.FreeLawRealization.vacuum`,
+  `TauCeti.FreeLawRealization.vectorState`, `TauCeti.FreeLawRealization.algebra`,
+  `TauCeti.FreeLawRealization.state`, `TauCeti.FreeLawRealization.factor`,
+  `TauCeti.FreeLawRealization.generator`,
+  `TauCeti.FreeLawRealization.spectrumHomeomorphSupport`: C⋆-free product realization of `μ` and
+  spectrum–support homeomorphism.
+* `TauCeti.FreeLawRealization.vonNeumannAlgebra`, `TauCeti.FreeLawRealization.toVonNeumannAlgebra`,
+  `TauCeti.FreeLawRealization.vonNeumannState`, `TauCeti.FreeLawRealization.vonNeumannGenerator`:
+  generated concrete von Neumann realization of `μ`.
+
+## Main results
+
+* `TauCeti.FreeLawRealization.denseRange_algebra_vacuum`,
+  `TauCeti.FreeLawRealization.factor_injective`,
+  `TauCeti.FreeLawRealization.topologicalClosure_iSup_range_factor`,
+  `TauCeti.FreeLawRealization.topologicalClosure_starAlgebra_adjoin_range_generator`,
+  `TauCeti.FreeLawRealization.mem_algebra_iff`,
+  `TauCeti.FreeLawRealization.starAlgHom_ext`,
+  `TauCeti.FreeLawRealization.isFreelyIndependent_factor`,
+  `TauCeti.FreeLawRealization.isFreelyIndependentElements_generator`,
+  `TauCeti.FreeLawRealization.law_generator`,
+  `TauCeti.FreeLawRealization.spectrum_generator`,
+  `TauCeti.FreeLawRealization.factor_eq_cfcHom`,
+  `TauCeti.FreeLawRealization.factor_apply_eq_cfcHom`,
+  `TauCeti.FreeLawRealization.factor_realToRCLike_eq_cfcHom`: cyclicity, density, uniqueness,
+  freeness, laws, and spectra in `algebra μ`.
+* `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin`,
+  `TauCeti.FreeLawRealization.isometry_toVonNeumannAlgebra`,
+  `TauCeti.FreeLawRealization.image_ofCLM_vonNeumannAlgebra_eq_closure`,
+  `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator`,
+  `TauCeti.FreeLawRealization.isFreelyIndependentElements_vonNeumannGenerator`,
+  `TauCeti.FreeLawRealization.isFreelyIndependent_vonNeumannAlgebra_adjoin_vonNeumannGenerator`,
+  `TauCeti.FreeLawRealization.law_vonNeumannGenerator`,
+  `TauCeti.FreeLawRealization.spectrum_vonNeumannGenerator`: von Neumann counterparts.
+
+## References
+
+* D. V. Voiculescu, K. J. Dykema, A. Nica, *Free Random Variables*, CRM Monograph Ser. 1,
+  Amer. Math. Soc. (1992), §§1.5, 3.2.
+* A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Cambridge University
+  Press (2006), Lectures 5 and 7.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+open scoped ComplexOrder InnerProductSpace
+
+namespace TauCeti
+namespace FreeLawRealization
+
+section Factor
+
+variable {ι : Type*} (μ : ι → Measure ℝ)
+
+private def factorCoordinate (i : ι) : C((μ i).support, ℂ) :=
+  (ContinuousMap.restrict (μ i).support (ContinuousMap.id ℝ)).realToRCLike ℂ
+
+private theorem isSelfAdjoint_factorCoordinate (i : ι) : IsSelfAdjoint (factorCoordinate μ i) :=
+  ContinuousMap.isSelfAdjoint_realToRCLike ℂ
+
+variable [∀ i, IsProbabilityMeasure (μ i)] [∀ i, CompactSpace (μ i).support]
+
+private def factorPositiveLinearMap (i : ι) : C((μ i).support, ℂ) →ₚ[ℂ] ℂ :=
+  ContinuousMap.integralPositiveLinearMap ((μ i).comap ((↑) : (μ i).support → ℝ))
+
+private def factorFunctional (i : ι) : StarPositiveFunctional C((μ i).support, ℂ) :=
+  StarPositiveFunctional.ofPositiveLinearMap (factorPositiveLinearMap μ i)
+
+private theorem factorFunctional_one (i : ι) : factorFunctional μ i 1 = 1 := by
+  simp [factorFunctional, factorPositiveLinearMap]
+
+private theorem law_factorCoordinate (i : ι) :
+    (factorPositiveLinearMap μ i).law (factorCoordinate μ i) = μ i :=
+  PositiveLinearMap.law_integralPositiveLinearMap_comap_restrict_id
+    (Measure.measure_compl_support (μ := μ i))
+
+end Factor
+
+section Product
+
+variable {ι : Type*} (μ : ι → Measure ℝ)
+  [∀ i, IsProbabilityMeasure (μ i)] [∀ i, CompactSpace (μ i).support]
+
+-- Keep `HilbertSpace` an unexposed `def` with explicit Hilbert-space instances so internal factor
+-- functionals stay private while definitions here unify with `ReducedFreeProduct.HilbertSpace`.
+-- Under the `module` system, public `Type`-valued instances (`NormedAddCommGroup`,
+-- `InnerProductSpace`) are exposed and cannot reference `private` declarations
+-- (`factorFunctional`, `factorFunctional_one`), so they inline the underlying definition;
+-- `CompleteSpace` is `Prop`-valued (hence private-bodied) and can use `factorFunctional μ`.
+open Classical in
+/-- The completed GNS Hilbert space of the reduced free product realizing `μ`. -/
+def HilbertSpace : Type _ :=
+  ReducedFreeProduct.HilbertSpace (factorFunctional μ) (factorFunctional_one μ)
+
+open Classical in
+instance : NormedAddCommGroup (HilbertSpace μ) :=
+  inferInstanceAs (NormedAddCommGroup (ReducedFreeProduct.HilbertSpace
+    (fun i => StarPositiveFunctional.ofPositiveLinearMap
+      (ContinuousMap.integralPositiveLinearMap ((μ i).comap ((↑) : (μ i).support → ℝ))))
+    (fun i => by simp [StarPositiveFunctional.ofPositiveLinearMap_apply])))
+
+open Classical in
+instance : InnerProductSpace ℂ (HilbertSpace μ) :=
+  inferInstanceAs (InnerProductSpace ℂ (ReducedFreeProduct.HilbertSpace
+    (fun i => StarPositiveFunctional.ofPositiveLinearMap
+      (ContinuousMap.integralPositiveLinearMap ((μ i).comap ((↑) : (μ i).support → ℝ))))
+    (fun i => by simp [StarPositiveFunctional.ofPositiveLinearMap_apply])))
+
+open Classical in
+instance : CompleteSpace (HilbertSpace μ) :=
+  inferInstanceAs (CompleteSpace
+    (ReducedFreeProduct.HilbertSpace (factorFunctional μ) (factorFunctional_one μ)))
+
+open Classical in
+/-- The unit cyclic vacuum vector in `HilbertSpace μ`. -/
+def vacuum : HilbertSpace μ :=
+  ReducedFreeProduct.vacuum (factorFunctional μ) (factorFunctional_one μ)
+
+/-- The vacuum vector has unit norm. -/
+@[simp] theorem norm_vacuum : ‖vacuum μ‖ = 1 := by
+  classical
+  exact ReducedFreeProduct.norm_vacuum (factorFunctional μ) (factorFunctional_one μ)
+
+/-- The vacuum vector state on all bounded operators on `HilbertSpace μ`. -/
+def vectorState : (HilbertSpace μ →L[ℂ] HilbertSpace μ) →ₚ[ℂ] ℂ :=
+  ContinuousLinearMap.innerPositiveLinearMap ℂ (vacuum μ)
+
+/-- Evaluation of `vectorState μ` as an inner product at `vacuum μ`. -/
+theorem vectorState_apply (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) :
+    vectorState μ T = ⟪vacuum μ, T (vacuum μ)⟫_ℂ := by
+  exact ContinuousLinearMap.innerPositiveLinearMap_apply (vacuum μ) T
+
+/-- The vacuum vector state is normalized. -/
+@[simp] theorem vectorState_one : vectorState μ 1 = 1 := by simp [vectorState]
+
+/-- The vacuum vector state is continuous for the weak operator topology. -/
+theorem continuous_wot_vectorState :
+    Continuous fun T : HilbertSpace μ →WOT[ℂ] HilbertSpace μ => vectorState μ T.toCLM := by
+  simp_rw [vectorState_apply]
+  exact ContinuousLinearMapWOT.continuous_dual_apply (vacuum μ) (innerSL ℂ (vacuum μ))
+
+open Classical in
+/-- The canonical reduced C⋆-free product algebra realizing `μ`. -/
+def algebra : StarSubalgebra ℂ (HilbertSpace μ →L[ℂ] HilbertSpace μ) :=
+  ReducedFreeProduct.algebra (factorFunctional μ) (factorFunctional_one μ)
+
+instance isClosed_algebra :
+    IsClosed (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ)) := by
+  classical
+  exact ReducedFreeProduct.isClosed_algebra (factorFunctional μ) (factorFunctional_one μ)
+
+/-- The vacuum vector `vacuum μ` is cyclic for `algebra μ`. -/
+theorem denseRange_algebra_vacuum :
+    DenseRange (fun T : algebra μ =>
+      (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) (vacuum μ)) := by
+  classical
+  exact ReducedFreeProduct.denseRange_algebra_vacuum (factorFunctional μ) (factorFunctional_one μ)
+
+open Classical in
+/-- The vacuum state on the canonical C⋆-free product algebra realizing `μ`. -/
+def state : algebra μ →ₚ[ℂ] ℂ :=
+  ReducedFreeProduct.state (factorFunctional μ) (factorFunctional_one μ)
+
+/-- Evaluation of `state μ` as the vacuum vector state restricted to `algebra μ`. -/
+theorem state_apply (T : algebra μ) :
+    state μ T = ⟪vacuum μ, (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) (vacuum μ)⟫_ℂ := by
+  classical
+  exact ReducedFreeProduct.state_apply (factorFunctional μ) (factorFunctional_one μ) T
+
+/-- The vacuum state on `algebra μ` is normalized. -/
+@[simp] theorem state_one : state μ 1 = 1 := by
+  classical
+  exact ReducedFreeProduct.state_one (factorFunctional μ) (factorFunctional_one μ)
+
+open Classical in
+/-- The `i`-th canonical factor `⋆`-homomorphism from `C((μ i).support, ℂ)` into `algebra μ`. -/
+def factor (i : ι) : C((μ i).support, ℂ) →⋆ₐ[ℂ] algebra μ :=
+  ReducedFreeProduct.factor (factorFunctional μ) (factorFunctional_one μ) i
+
+/-- The canonical factor subalgebras generate a norm-dense subalgebra of `algebra μ`. -/
+theorem topologicalClosure_iSup_range_factor :
+    (⨆ i, (factor μ i).toAlgHom.range).topologicalClosure = ⊤ := by
+  classical
+  exact ReducedFreeProduct.topologicalClosure_iSup_range_factor
+    (factorFunctional μ) (factorFunctional_one μ)
+
+/-- Evaluating `state μ` on the `i`-th factor integrates against `μ i` on `(μ i).support`. -/
+@[simp] theorem state_factor (i : ι) (x : C((μ i).support, ℂ)) :
+    state μ (factor μ i x) = ∫ t, x t ∂(μ i).comap ((↑) : (μ i).support → ℝ) := by
+  classical
+  exact (ReducedFreeProduct.state_factor (factorFunctional μ) (factorFunctional_one μ) i x).trans
+    ((StarPositiveFunctional.ofPositiveLinearMap_apply _ _).trans
+      (ContinuousMap.integralPositiveLinearMap_apply _ x))
+
+/-- The canonical factor subalgebras in `algebra μ` are freely independent for `state μ`. -/
+theorem isFreelyIndependent_factor :
+    IsFreelyIndependent (state μ).toLinearMap (fun i => (factor μ i).toAlgHom.range) := by
+  classical
+  exact ReducedFreeProduct.isFreelyIndependent_factor (factorFunctional μ) (factorFunctional_one μ)
+
+/-- The `i`-th canonical selfadjoint generator in `algebra μ` realizing `μ i`. -/
+def generator (i : ι) : algebra μ :=
+  factor μ i (factorCoordinate μ i)
+
+/-- `generator μ i` is `factor μ i` applied to the inclusion coordinate `x ↦ (x : ℂ)`. -/
+theorem generator_eq_factor (i : ι) :
+    generator μ i =
+      factor μ i ((ContinuousMap.restrict (μ i).support (ContinuousMap.id ℝ)).realToRCLike ℂ) := by
+  rfl
+
+/-- Every canonical generator in `algebra μ` is selfadjoint. -/
+@[simp] theorem isSelfAdjoint_generator (i : ι) : IsSelfAdjoint (generator μ i) :=
+  (isSelfAdjoint_factorCoordinate μ i).map (factor μ i)
+
+/-- The `i`-th canonical generator in the C⋆-free product realization has law `μ i`. -/
+@[simp] theorem law_generator (i : ι) : (state μ).law (generator μ i) = μ i := by
+  refine (PositiveLinearMap.law_starAlgHom (factorPositiveLinearMap μ i) (state μ) (factor μ i)
+    (isSelfAdjoint_factorCoordinate μ i) fun x => ?_).trans (law_factorCoordinate μ i)
+  exact (state_factor μ i x).trans (ContinuousMap.integralPositiveLinearMap_apply _ x).symm
+
+/-- The real spectrum of `generator μ i` equals `(μ i).support`. -/
+@[simp] theorem spectrum_generator (i : ι) : spectrum ℝ (generator μ i) = (μ i).support := by
+  refine Set.Subset.antisymm ?_
+    (law_generator μ i ▸ PositiveLinearMap.support_law_subset_spectrum (state μ) (generator μ i))
+  exact (AlgHom.spectrum_apply_subset ((factor μ i).toAlgHom.restrictScalars ℝ)
+    (factorCoordinate μ i)).trans_eq (ContinuousMap.spectrum_realToRCLike_restrict_id ℂ _)
+
+/-- The canonical homeomorphism identifying `spectrum ℂ (generator μ i)` with `(μ i).support`. -/
+def spectrumHomeomorphSupport (i : ι) : spectrum ℂ (generator μ i) ≃ₜ (μ i).support :=
+  ((isSelfAdjoint_generator μ i).spectrumRestricts.homeomorph
+    (f := (Complex.reCLM : C(ℂ, ℝ)))).trans (Homeomorph.setCongr (spectrum_generator μ i))
+
+/-- Coercing `spectrumHomeomorphSupport μ i x` to `ℝ` takes the real part of `x`. -/
+@[simp] theorem coe_spectrumHomeomorphSupport (i : ι) (x : spectrum ℂ (generator μ i)) :
+    ((spectrumHomeomorphSupport μ i x : (μ i).support) : ℝ) = (x : ℂ).re := by
+  simp [spectrumHomeomorphSupport]
+
+/-- Coercing `(spectrumHomeomorphSupport μ i).symm x` to `ℂ` embeds `x : (μ i).support` into
+`ℂ`. -/
+@[simp] theorem coe_symm_spectrumHomeomorphSupport (i : ι) (x : (μ i).support) :
+    (((spectrumHomeomorphSupport μ i).symm x : spectrum ℂ (generator μ i)) : ℂ) = (x : ℝ) := by
+  simp [spectrumHomeomorphSupport]
+
+private theorem restrict_comp_factorHomeomorph_symm (i : ι) :
+    (ContinuousMap.restrict (spectrum ℂ (generator μ i)) (ContinuousMap.id ℂ)).comp
+      ((spectrumHomeomorphSupport μ i).symm : C((μ i).support, spectrum ℂ (generator μ i))) =
+      factorCoordinate μ i := by
+  ext x
+  simp [factorCoordinate]
+
+/-- Under the spectrum–support identification `spectrumHomeomorphSupport μ i`, `factor μ i` is
+the complex continuous functional calculus `cfcHom` of `generator μ i`. -/
+theorem factor_eq_cfcHom (i : ι) :
+    factor μ i =
+      (cfcHom (isSelfAdjoint_generator μ i).isStarNormal).comp
+        (ContinuousMap.compStarAlgHom' ℂ ℂ
+          (spectrumHomeomorphSupport μ i : C(spectrum ℂ (generator μ i), (μ i).support))) := by
+  let φ : C(spectrum ℂ (generator μ i), ℂ) →⋆ₐ[ℂ] algebra μ :=
+    (factor μ i).comp
+      (ContinuousMap.compStarAlgHom' ℂ ℂ ((spectrumHomeomorphSupport μ i).symm : C(_, _)))
+  have hφ : Continuous φ := by
+    open scoped CStarAlgebra in
+    exact (map_continuous (factor μ i)).comp (ContinuousMap.continuous_precomp _)
+  have hφ_id : φ (.restrict (spectrum ℂ (generator μ i)) (.id ℂ)) = generator μ i := by
+    rw [StarAlgHom.comp_apply, ContinuousMap.compStarAlgHom'_apply,
+      restrict_comp_factorHomeomorph_symm, generator]
+  have hcfc : cfcHom (isSelfAdjoint_generator μ i).isStarNormal = φ :=
+    cfcHom_eq_of_continuous_of_map_id (isSelfAdjoint_generator μ i).isStarNormal φ hφ hφ_id
+  rw [hcfc, StarAlgHom.comp_assoc, ← ContinuousMap.compStarAlgHom'_comp,
+    Homeomorph.toContinuousMap_comp_symm, ContinuousMap.compStarAlgHom'_id, StarAlgHom.comp_id]
+
+/-- Each canonical factor `⋆`-homomorphism `factor μ i` is injective. -/
+theorem factor_injective (i : ι) : Function.Injective (factor μ i) := by
+  rw [factor_eq_cfcHom]
+  exact (cfcHom_injective (isSelfAdjoint_generator μ i).isStarNormal).comp
+    ((spectrumHomeomorphSupport μ i).compStarAlgEquiv' ℂ ℂ).injective
+
+/-- Applying `factor μ i` to any continuous function `f : C((μ i).support, ℂ)` computes the
+continuous functional calculus of `generator μ i` transported along
+`spectrumHomeomorphSupport μ i`. -/
+theorem factor_apply_eq_cfcHom (i : ι) (f : C((μ i).support, ℂ)) :
+    factor μ i f =
+      cfcHom (isSelfAdjoint_generator μ i).isStarNormal
+        (f.comp (spectrumHomeomorphSupport μ i :
+          C(spectrum ℂ (generator μ i), (μ i).support))) :=
+  DFunLike.congr_fun (factor_eq_cfcHom μ i) f
+
+/-- On real-valued continuous functions embedded via `ContinuousMap.realToRCLike ℂ`, `factor μ i`
+equals the real continuous functional calculus `cfcHom` of `generator μ i` transported along
+`spectrum_generator μ i`. -/
+theorem factor_realToRCLike_eq_cfcHom (i : ι) (f : C((μ i).support, ℝ)) :
+    factor μ i (f.realToRCLike ℂ) =
+      cfcHom (isSelfAdjoint_generator μ i)
+        (f.comp (Homeomorph.setCongr (spectrum_generator μ i) :
+          C(spectrum ℝ (generator μ i), (μ i).support))) := by
+  rw [factor_apply_eq_cfcHom, cfcHom_real_eq_restrict (isSelfAdjoint_generator μ i)]
+  simp only [SpectrumRestricts.starAlgHom_apply]
+  refine congrArg (cfcHom (isSelfAdjoint_generator μ i).isStarNormal)
+    (ContinuousMap.ext fun x => ?_)
+  simp only [ContinuousMap.comp_apply, ContinuousMap.realToRCLike_apply, ContinuousMap.coe_mk,
+    Complex.coe_algebraMap]
+  refine congrArg (fun y : (μ i).support => ((f y : ℝ) : ℂ)) (Subtype.ext ?_)
+  simp only [coe_spectrumHomeomorphSupport, Homeomorph.setCongr_apply, Subtype.coe_mk]
+  -- `Homeomorph.setCongr` and `cfcHom_real_eq_restrict` use `NormedAlgebra.complexToReal` vs
+  -- `Algebra.complexToReal`; `Subtype.map_coe` unifies them at default transparency.
+  exact (Complex.reCLM_apply (x : ℂ)).symm.trans (Subtype.map_coe _ _ x).symm
+
+/-- The canonical generators in `algebra μ` are freely independent for `state μ`. -/
+theorem isFreelyIndependentElements_generator :
+    IsFreelyIndependentElements (state μ).toLinearMap (generator μ) :=
+  (isFreelyIndependent_factor μ).isFreelyIndependentElements_of_mem fun i =>
+    ⟨factorCoordinate μ i, rfl⟩
+
+/-- The `⋆`-subalgebra generated by `Set.range (generator μ)` is norm dense in `algebra μ`. -/
+theorem topologicalClosure_starAlgebra_adjoin_range_generator :
+    (StarAlgebra.adjoin ℂ (Set.range (generator μ))).topologicalClosure = ⊤ := by
+  let S : StarSubalgebra ℂ (algebra μ) := StarAlgebra.adjoin ℂ (Set.range (generator μ))
+  have hfactor : ∀ i, (factor μ i).toAlgHom.range ≤ S.topologicalClosure.toSubalgebra := by
+    rintro i _ ⟨a, rfl⟩
+    have hmem : factor μ i a ∈ S.topologicalClosure := by
+      rw [factor_apply_eq_cfcHom]
+      exact StarSubalgebra.topologicalClosure_mono
+        (StarAlgebra.adjoin_mono (Set.singleton_subset_iff.mpr (Set.mem_range_self i)))
+        (cfcHom_mem_elemental (isSelfAdjoint_generator μ i).isStarNormal _)
+    simpa using hmem
+  have htop : (⊤ : Subalgebra ℂ (algebra μ)) ≤ S.topologicalClosure.toSubalgebra := by
+    rw [← topologicalClosure_iSup_range_factor μ]
+    exact Subalgebra.topologicalClosure_minimal (iSup_le hfactor) S.isClosed_topologicalClosure
+  exact StarSubalgebra.toSubalgebra_injective (top_le_iff.mp htop)
+
+/-- An ambient bounded operator belongs to `algebra μ` iff it lies in the norm closure of the
+`⋆`-subalgebra generated by the coerced canonical generators `generator μ`. -/
+theorem mem_algebra_iff (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) :
+    T ∈ algebra μ ↔
+      T ∈ (StarAlgebra.adjoin ℂ (Set.range fun i =>
+        (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ))).topologicalClosure := by
+  have hcl :
+      (StarAlgebra.adjoin ℂ (Set.range fun i =>
+        (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ))).topologicalClosure =
+        StarSubalgebra.map (algebra μ).subtype ⊤ := by
+    have hmap := StarSubalgebra.topologicalClosure_map
+      (StarAlgebra.adjoin ℂ (Set.range (generator μ))) (algebra μ).subtype
+      (isClosed_algebra μ).isClosedEmbedding_subtypeVal.isClosedMap continuous_subtypeVal
+    rw [StarAlgHom.map_adjoin, ← Set.range_comp] at hmap
+    simpa [topologicalClosure_starAlgebra_adjoin_range_generator μ, Function.comp_def] using
+      hmap
+  rw [hcl]
+  exact ⟨fun hT => ⟨⟨T, hT⟩, trivial, rfl⟩, by rintro ⟨⟨T, hT⟩, _, rfl⟩; exact hT⟩
+
+/-- Continuous `⋆`-algebra homomorphisms out of `algebra μ` are determined by their values on the
+canonical generators `generator μ i`. -/
+theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
+    [TopologicalSpace B] [T2Space B] {f g : algebra μ →⋆ₐ[ℂ] B}
+    (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ i, f (generator μ i) = g (generator μ i)) : f = g := by
+  have heqOn :
+      Set.EqOn f.toAlgHom g.toAlgHom
+        ((StarAlgebra.adjoin ℂ (Set.range (generator μ))).toSubalgebra : Set (algebra μ)) := by
+    rw [StarAlgebra.adjoin_toSubalgebra, AlgHom.eqOn_adjoin_iff]
+    rintro x (⟨i, rfl⟩ | ⟨i, hi⟩)
+    · exact h i
+    · have hxi : x = generator μ i := by
+        simpa [(isSelfAdjoint_generator μ i).star_eq] using (congrArg star hi).symm
+      exact hxi ▸ h i
+  refine DFunLike.ext f g fun x => heqOn.closure hf hg ?_
+  rw [StarSubalgebra.coe_toSubalgebra, ← StarSubalgebra.topologicalClosure_coe,
+    topologicalClosure_starAlgebra_adjoin_range_generator μ]
+  trivial
+
+/-! #### Concrete von Neumann algebra realization -/
+
+/-- The concrete von Neumann algebra on `HilbertSpace μ` generated by `algebra μ`. -/
+def vonNeumannAlgebra : VonNeumannAlgebra (HilbertSpace μ) :=
+  VonNeumannAlgebra.adjoin (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ))
+
+/-- `vonNeumannAlgebra μ` is the concrete von Neumann algebra generated by `algebra μ`. -/
+theorem vonNeumannAlgebra_eq_adjoin :
+    vonNeumannAlgebra μ =
+      VonNeumannAlgebra.adjoin (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ)) := by
+  rfl
+
+/-- The canonical `⋆`-algebra inclusion from `algebra μ` into `vonNeumannAlgebra μ`. -/
+def toVonNeumannAlgebra : algebra μ →⋆ₐ[ℂ] vonNeumannAlgebra μ :=
+  StarSubalgebra.inclusion (S₁ := algebra μ) (S₂ := (vonNeumannAlgebra μ).toStarSubalgebra)
+    (VonNeumannAlgebra.subset_adjoin _)
+
+/-- Coercing `toVonNeumannAlgebra μ T` to a bounded operator recovers `T`. -/
+@[simp] theorem coe_toVonNeumannAlgebra (T : algebra μ) :
+    ((toVonNeumannAlgebra μ T : vonNeumannAlgebra μ) :
+      HilbertSpace μ →L[ℂ] HilbertSpace μ) = T := by rfl
+
+/-- The canonical inclusion `toVonNeumannAlgebra μ` is an isometry. -/
+theorem isometry_toVonNeumannAlgebra : Isometry (toVonNeumannAlgebra μ) :=
+  Isometry.of_dist_eq fun x y => by
+    simp only [Subtype.dist_eq, coe_toVonNeumannAlgebra]
+
+/-- The vacuum vector state restricted to `vonNeumannAlgebra μ`. -/
+def vonNeumannState : vonNeumannAlgebra μ →ₚ[ℂ] ℂ :=
+  (vectorState μ).comp (PositiveLinearMap.ofClass (vonNeumannAlgebra μ).toStarSubalgebra.subtype)
+
+/-- Evaluation of `vonNeumannState μ` via `vectorState μ`. -/
+theorem vonNeumannState_apply (T : vonNeumannAlgebra μ) :
+    vonNeumannState μ T = vectorState μ (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) := by rfl
+
+/-- The vacuum state on `vonNeumannAlgebra μ` is normalized. -/
+@[simp] theorem vonNeumannState_one : vonNeumannState μ 1 = 1 := by
+  rw [vonNeumannState_apply, OneMemClass.coe_one, vectorState_one]
+
+/-- The inclusion `toVonNeumannAlgebra μ` intertwines `state μ` and `vonNeumannState μ`. -/
+@[simp] theorem vonNeumannState_toVonNeumannAlgebra (T : algebra μ) :
+    vonNeumannState μ (toVonNeumannAlgebra μ T) = state μ T := by
+  rw [vonNeumannState_apply, coe_toVonNeumannAlgebra, vectorState_apply, state_apply]
+
+/-- `vonNeumannAlgebra μ` is the weak-operator closure of `algebra μ`. -/
+theorem image_ofCLM_vonNeumannAlgebra_eq_closure :
+    ContinuousLinearMapWOT.ofCLM ''
+        (vonNeumannAlgebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ)) =
+      closure (ContinuousLinearMapWOT.ofCLM ''
+        (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ))) := by
+  rw [vonNeumannAlgebra_eq_adjoin, VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure,
+    StarAlgebra.adjoin_eq]
+
+/-- The `i`-th canonical selfadjoint element inside `vonNeumannAlgebra μ` realizing `μ i`. -/
+def vonNeumannGenerator (i : ι) : vonNeumannAlgebra μ :=
+  toVonNeumannAlgebra μ (generator μ i)
+
+/-- Including `generator μ i` into `vonNeumannAlgebra μ` gives `vonNeumannGenerator μ i`. -/
+@[simp] theorem toVonNeumannAlgebra_generator (i : ι) :
+    toVonNeumannAlgebra μ (generator μ i) = vonNeumannGenerator μ i := by rfl
+
+/-- Coercing `vonNeumannGenerator μ i` to a bounded operator agrees with `generator μ i`. -/
+@[simp] theorem coe_vonNeumannGenerator (i : ι) :
+    ((vonNeumannGenerator μ i : vonNeumannAlgebra μ) :
+      HilbertSpace μ →L[ℂ] HilbertSpace μ) = generator μ i := by rfl
+
+/-- `vonNeumannAlgebra μ` is the concrete von Neumann algebra generated by the coerced canonical
+generators `vonNeumannGenerator μ`. -/
+theorem vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator :
+    vonNeumannAlgebra μ =
+      VonNeumannAlgebra.adjoin
+        (Set.range fun i => (vonNeumannGenerator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ)) := by
+  simp_rw [coe_vonNeumannGenerator]
+  let s : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ) :=
+    Set.range fun i => (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ)
+  refine le_antisymm ?_ (VonNeumannAlgebra.adjoin_le_iff.mpr ?_)
+  · rw [vonNeumannAlgebra_eq_adjoin, VonNeumannAlgebra.adjoin_le_iff]
+    intro T hT
+    exact closure_minimal
+      (StarAlgebra.adjoin_le (S := (VonNeumannAlgebra.adjoin s).toStarSubalgebra)
+        (VonNeumannAlgebra.subset_adjoin s))
+      (VonNeumannAlgebra.adjoin s).isClosed ((mem_algebra_iff μ T).mp hT)
+  · rintro _ ⟨i, rfl⟩
+    exact VonNeumannAlgebra.subset_adjoin _ (generator μ i).property
+
+/-- Every canonical generator in `vonNeumannAlgebra μ` is selfadjoint. -/
+@[simp] theorem isSelfAdjoint_vonNeumannGenerator (i : ι) :
+    IsSelfAdjoint (vonNeumannGenerator μ i) := by
+  exact (isSelfAdjoint_generator μ i).map (toVonNeumannAlgebra μ)
+
+/-- The `i`-th canonical generator in `vonNeumannAlgebra μ` has law `μ i`. -/
+@[simp] theorem law_vonNeumannGenerator (i : ι) :
+    (vonNeumannState μ).law (vonNeumannGenerator μ i) = μ i := by
+  exact (PositiveLinearMap.law_starAlgHom (state μ) (vonNeumannState μ) (toVonNeumannAlgebra μ)
+    (isSelfAdjoint_generator μ i) (vonNeumannState_toVonNeumannAlgebra μ)).trans (law_generator μ i)
+
+/-- The real spectrum of `vonNeumannGenerator μ i` equals `(μ i).support`. -/
+@[simp] theorem spectrum_vonNeumannGenerator (i : ι) :
+    spectrum ℝ (vonNeumannGenerator μ i) = (μ i).support :=
+  ((isSelfAdjoint_generator μ i).map_spectrum_real (toVonNeumannAlgebra μ)
+    (isometry_toVonNeumannAlgebra μ).injective
+    (isometry_toVonNeumannAlgebra μ).continuous).trans (spectrum_generator μ i)
+
+/-- The canonical generators in `vonNeumannAlgebra μ` are freely independent for
+`vonNeumannState μ`. -/
+theorem isFreelyIndependentElements_vonNeumannGenerator :
+    IsFreelyIndependentElements (vonNeumannState μ).toLinearMap (vonNeumannGenerator μ) := by
+  exact (isFreelyIndependentElements_generator μ).map (toVonNeumannAlgebra μ).toAlgHom <|
+    LinearMap.ext (vonNeumannState_toVonNeumannAlgebra μ)
+
+/-- The concrete von Neumann subalgebras generated by `vonNeumannGenerator μ i` on `HilbertSpace μ`
+are freely independent for the weak-operator continuous vacuum vector state. -/
+theorem isFreelyIndependent_vonNeumannAlgebra_adjoin_vonNeumannGenerator :
+    IsFreelyIndependent (vectorState μ).toLinearMap
+      (fun i => (VonNeumannAlgebra.adjoin
+        {(vonNeumannGenerator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ)}).toSubalgebra) := by
+  simp_rw [coe_vonNeumannGenerator]
+  refine (isFreelyIndependent_vonNeumannAlgebra_adjoin_singleton_iff_of_isSelfAdjoint
+    (T := fun i => (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ)) (vectorState_one μ)
+    (continuous_wot_vectorState μ) fun i => (isSelfAdjoint_generator μ i).map (algebra μ).subtype
+    ).mpr <| (isFreelyIndependentElements_generator μ).map (algebra μ).subtype.toAlgHom <|
+      LinearMap.ext fun x => by simp [vectorState_apply, state_apply]
+
+end Product
+
+end FreeLawRealization
+end TauCeti
