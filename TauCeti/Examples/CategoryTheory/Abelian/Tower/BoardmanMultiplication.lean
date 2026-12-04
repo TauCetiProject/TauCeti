@@ -80,18 +80,12 @@ variable [Fact p.Prime]
 
 /-- The transitions of `mulTower p` are injective. -/
 theorem mono_mulTower_map (n : ℕ) : Mono ((mulTower p).map (homOfLE (Nat.le_succ n)).op) := by
-  have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have : Mono (ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ))) := by
-    rw [ModuleCat.mono_iff_injective]
-    intro x y hxy
-    simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply, smul_eq_mul] at hxy
-    exact mul_right_cancel₀ hp hxy
-  have h : (mulTower p).map (homOfLE (Nat.le_succ n)).op =
-      ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ)) :=
-    ModuleCat.hom_ext ((mulTower_map_hom p _).trans (congrArg (LinearMap.toSpanSingleton ℤ ℤ)
-      (by rw [Nat.succ_eq_add_one, Nat.add_sub_cancel_left, pow_one])))
-  rw [h]
-  exact this
+  rw [ModuleCat.mono_iff_ker_eq_bot, ← ModuleTower.transition_def,
+    ModuleTower.multiplicationTower_transition]
+  -- The terms of `mulTower p` are `ℤ` only after unfolding `multiplicationTower`, so
+  -- `(M := ℤ)` is needed for `Module.IsTorsionFree ℤ ℤ` to be found.
+  exact LinearMap.ker_toSpanSingleton (M := ℤ) ℤ
+    (Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
 
 /-- `RQ^s = lim¹_r Im^r A^s ≅ ℤ_[p] ⧸ ℤ` for the tower `A = mulTower p`. -/
 noncomputable def boardmanRQObjIso (s : ℕ) :
