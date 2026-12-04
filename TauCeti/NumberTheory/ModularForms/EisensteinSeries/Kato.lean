@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Weighted
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.Bernoulli
-import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Analysis.Fourier.ZMod
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -184,29 +184,6 @@ theorem coe_katoEisensteinF (a : Fin 2 → ZMod N) :
   congr 1
   field_simp
 
-/-- The symplectic characters of `(ℤ/N)²` are orthogonal: `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` pairs with
-`x ↦ ζ_N^(x₁ y₀ - x₀ y₁)` to `N²` if `y = a` and to `0` otherwise. -/
-private lemma sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
-    ∑ x : Fin 2 → ZMod N,
-      ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) * ZMod.stdAddChar (x 1 * y 0 - x 0 * y 1) =
-        if y = a then (N : ℂ) ^ 2 else 0 := by
-  have hsplit (x : Fin 2 → ZMod N) :
-      ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) * ZMod.stdAddChar (x 1 * y 0 - x 0 * y 1) =
-        ZMod.stdAddChar (x 0 * (a 1 - y 1)) * ZMod.stdAddChar (x 1 * (y 0 - a 0)) := by
-    rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
-    ring_nf
-  have hψ := ZMod.isPrimitive_stdAddChar N
-  simp_rw [hsplit]
-  rw [← (piFinTwoEquiv fun _ ↦ ZMod N).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [piFinTwoEquiv_symm_apply, Fin.cons_zero, Fin.cons_one]
-  rw [← Finset.sum_mul_sum, AddChar.sum_mulShift _ hψ, AddChar.sum_mulShift _ hψ, ZMod.card]
-  have hya : y = a ↔ a 1 - y 1 = 0 ∧ y 0 - a 0 = 0 := by
-    simp only [sub_eq_zero]
-    refine ⟨by rintro rfl; simp, fun ⟨h1, h0⟩ ↦ ?_⟩
-    ext i
-    fin_cases i <;> simp [h0, h1]
-  by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
-
 /-- **Fourier inversion.**
 `E^(k)_(a/N, b/N) = N^(k-2) ∑_{x,y ∈ ℤ/N} F^(k)_(x/N, y/N) ζ_N^(b x - a y)`: the
 character-weighted sum `∑_x ζ_N^(a₁ x₀ - a₀ x₁) F^(k)_(x/N)`, without the factor `N^(-k)` of the
@@ -220,7 +197,7 @@ theorem katoEisensteinE_eq_sum_katoEisensteinF (a : Fin 2 → ZMod N) :
         (fun y : Fin 2 → ZMod N ↦ ZMod.stdAddChar (x 1 * y 0 - x 0 * y 1)) =
       ((N : ℂ) ^ 2) • Pi.single a 1 := by
     ext y
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, sum_stdAddChar_symplectic_mul,
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, ZMod.sum_stdAddChar_symplectic_mul,
       Pi.single_apply, mul_ite, mul_one, mul_zero]
   have key : ∑ x : Fin 2 → ZMod N, ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) •
         weightedEisensteinSeries (fun y ↦ ZMod.stdAddChar (x 1 * y 0 - x 0 * y 1)) k =
@@ -249,16 +226,6 @@ theorem coe_katoEisensteinE_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
   refine if_congr ?_ rfl rfl
   rw [Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv, ← map_inv, inv_inv]
 
-/-- The symplectic form `(u, v) ↦ u₁ v₀ - u₀ v₁` on `R²` is invariant under `SL(2, R)`. -/
-private lemma vecMul_symplectic {R : Type*} [CommRing R] (g : SL(2, R)) (u v : Fin 2 → R) :
-    (u ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 1 * (v ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 0 -
-        (u ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 0 * (v ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 1 =
-      u 1 * v 0 - u 0 * v 1 := by
-  have hdet := g.det_coe
-  rw [Matrix.det_fin_two] at hdet
-  simp only [vecMul, dotProduct, Fin.sum_univ_two]
-  linear_combination (u 1 * v 0 - u 0 * v 1) * hdet
-
 /-- **The group action on `F^(k)`.** For `γ ∈ SL(2, ℤ)`, `F^(k)_a ∣[k] γ = F^(k)_(a γ)`. -/
 theorem coe_katoEisensteinF_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
     ⇑(katoEisensteinF k hk a) ∣[(k : ℤ)] γ =
@@ -270,7 +237,7 @@ theorem coe_katoEisensteinF_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
   have hx := (Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv
     ((γ⁻¹ : SL(2, ℤ)) : SL(2, ZMod N)) x _).mp rfl
   rw [← map_inv, inv_inv] at hx
-  conv_rhs => rw [hx, vecMul_symplectic]
+  conv_rhs => rw [hx, Matrix.SpecialLinearGroup.vecMul_symplectic]
 
 /-! ### Level one -/
 

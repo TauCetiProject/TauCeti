@@ -44,6 +44,8 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   the `N`-th roots of unity.
 * `ZMod.map_dft_of_comp_unitMul`: a cyclotomic coefficient map `σ` sends `𝓕 Φ k` to `𝓕 Ψ k`
   when `Ψ (d * j) = σ (Φ j)`.
+* `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
+  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal.
 -/
 
 public section
@@ -169,6 +171,30 @@ theorem map_dft_of_comp_unitMul {σ : ℂ →+* ℂ} {d : (ZMod N)ˣ}
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [mul_neg, mul_left_comm]
   simp only [hmap, ← hΦ, dft_comp_unitMul, Units.inv_mul_cancel_left]
+
+/-- The symplectic characters of `(ZMod N)²` are orthogonal: summed over `x`, the product of
+`stdAddChar (a₁ x₀ - a₀ x₁)` and `stdAddChar (x₁ y₀ - x₀ y₁)` is `N²` if `y = a` and `0`
+otherwise. -/
+theorem sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
+    ∑ x : Fin 2 → ZMod N,
+      stdAddChar (a 1 * x 0 - a 0 * x 1) * stdAddChar (x 1 * y 0 - x 0 * y 1) =
+        if y = a then (N : ℂ) ^ 2 else 0 := by
+  have hsplit (x : Fin 2 → ZMod N) :
+      stdAddChar (a 1 * x 0 - a 0 * x 1) * stdAddChar (x 1 * y 0 - x 0 * y 1) =
+        stdAddChar (x 0 * (a 1 - y 1)) * stdAddChar (x 1 * (y 0 - a 0)) := by
+    rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
+    ring_nf
+  have hψ := isPrimitive_stdAddChar N
+  simp_rw [hsplit]
+  rw [← (piFinTwoEquiv fun _ ↦ ZMod N).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [piFinTwoEquiv_symm_apply, Fin.cons_zero, Fin.cons_one]
+  rw [← Finset.sum_mul_sum, AddChar.sum_mulShift _ hψ, AddChar.sum_mulShift _ hψ, card]
+  have hya : y = a ↔ a 1 - y 1 = 0 ∧ y 0 - a 0 = 0 := by
+    simp only [sub_eq_zero]
+    refine ⟨by rintro rfl; simp, fun ⟨h1, h0⟩ ↦ ?_⟩
+    ext i
+    fin_cases i <;> simp [h0, h1]
+  by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
 
 end ZMod
 
