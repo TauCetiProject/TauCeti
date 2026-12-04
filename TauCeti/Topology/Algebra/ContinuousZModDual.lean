@@ -143,8 +143,8 @@ theorem _root_.ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective
 /-- **The transpose of a topological group isomorphism is bijective**: its inverse is the
 transpose of the inverse isomorphism. -/
 theorem _root_.ContinuousMulEquiv.continuousZModDualMap_bijective (e : G ≃ₜ* H) :
-    Function.Bijective ((e : G →ₜ* H).continuousZModDualMap (n := n)) :=
-  Function.bijective_iff_has_inverse.2 ⟨(e.symm : H →ₜ* G).continuousZModDualMap,
+    Function.Bijective (e.toContinuousMonoidHom.continuousZModDualMap (n := n)) :=
+  Function.bijective_iff_has_inverse.2 ⟨e.symm.toContinuousMonoidHom.continuousZModDualMap,
     fun _ ↦ Additive.toMul.injective <| ContinuousMonoidHom.ext fun _ ↦ by simp,
     fun _ ↦ Additive.toMul.injective <| ContinuousMonoidHom.ext fun _ ↦ by simp⟩
 

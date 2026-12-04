@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Patching semi-Fredholm estimates on punctured domains
@@ -48,6 +51,18 @@ that is positive on `S`.
   `M` and `B` as above, a `C¹` cutoff `f` and `w ≤ Λ` on `K`, a `C¹` covector field `η` with
   compact support in `S` satisfies
   `∫ w ‖D_u^* (f η)‖² ≤ 2 ∫ w ‖D_u^* η‖² + 2 (M (1 + B))² Λ ∫_K ‖η‖²`.
+* `TauCeti.SymplecticForm.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc`: for
+  `0 ≤ f ≤ 1` and `g = f` or `g = 1 - f`, pointwise `‖D_u^* (g η)‖ ≤ ‖D_u^* η‖ + ‖e‖` for the error
+  `e = D_u^* (f η) - f D_u^* η` of the cutoff.
+* `TauCeti.Floer.fderiv_apply_of_comp_eq_smoothTransition` and
+  `TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`: for
+  a chart `φ` with complex-linear derivative `a' + i b'` and a cutoff `f` with
+  `f ∘ φ = ψ((s - a) / (b - a))`, the derivative of `f` at `φ ζ` is `β' (a', b') / (a'² + b'²)`, so
+  the error of the cutoff at `φ ζ` is `-(β' / det dφ) η'(ζ)` for `η` read in the chart.
+* `integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le`, in the namespace
+  `TauCeti.SymplecticForm`: for a `C²` cutoff `0 ≤ f ≤ 1` on `S`, `g = f` or `g = 1 - f`, and a
+  bound `E` on the lintegral of `ρ ‖e‖²` for the error `e`,
+  `∫ ρ ‖D_u^* (g η)‖² ≤ 2 ∫ ρ ‖D_u^* η‖² + 2 E`.
 * `TauCeti.SymplecticForm.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le_of_le`: if
   `0 ≤ g ≤ w` on the support of `η`, then `C ∫ g ‖D_u^* η‖² ≤ max C 0 ∫ w ‖D_u^* η‖²`; this
   replaces the weights of the end estimates by `w`.
@@ -61,11 +76,18 @@ that is positive on `S`.
   `C₀ (Λ ∫ w ‖D_u^* (f η)‖² + ∫_K ‖η‖²)`.
 * `TauCeti.Floer.sum_add_le_mul_add_of_weight`: the arithmetic that sums the end and core
   estimates of the adjoint into one constant times `∫ w ‖D_u^* η‖² + ∫_K ‖η‖²`.
+* `TauCeti.Floer.le_mul_of_le_two_mul_add_two_mul`: the arithmetic that closes the patching of
+  the adjoint at a long neck, absorbing the neck term of the cut pieces into the energy.
 
 These are shared by the pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), the spheres with moving input ends
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`) and the pair of pants
-capped at `0` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching`).
+capped at `0` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching`); the
+bounds of the cut pieces and of the error of a neck cutoff, and the absorption of the neck term,
+are shared by the patching of the adjoint estimate along a pair of pants and a PSS plane
+pre-glued at an end
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`,
+`TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Patching`).
 
 ## References
 
@@ -110,6 +132,65 @@ theorem continuous_sobolevDensity_covectorPullback {V : Type*} [NormedAddCommGro
     (hηS : tsupport η ⊆ S) :
     Continuous (sobolevDensity (covectorPullback φ J u η)) :=
   continuous_sobolevDensity (contDiff_covectorPullback (n := 1) hφ hJ hu hη hηS)
+
+/-- **The derivative of a neck cutoff in a holomorphic chart.** Let `φ` be differentiable at `ζ`
+with complex-linear derivative of nonzero Jacobian there, multiplication by `a' + i b'` for
+`(a', b') = dφ (1, 0)`, and let `f` be differentiable at `φ ζ` with `f ∘ φ = ψ((s - a) / (b - a))`
+for the smooth transition function `ψ`. Then at `φ ζ` the derivative of `f` is
+`β' (a', b') / (a'² + b'²)`, for the derivative `β'` of `f ∘ φ` in `s`. -/
+theorem fderiv_apply_of_comp_eq_smoothTransition {φ : ℝ × ℝ → ℝ × ℝ} {f : ℝ × ℝ → ℝ}
+    {ζ : ℝ × ℝ} {a b : ℝ} (hφ : DifferentiableAt ℝ φ ζ) (hf : DifferentiableAt ℝ f (φ ζ))
+    (hfφ : f ∘ φ = fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+    (hJφ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ φ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ φ ζ).det ≠ 0) :
+    fderiv ℝ f (φ ζ) (1, 0) =
+        ((fderiv ℝ φ ζ).det)⁻¹ * ((fderiv ℝ φ ζ (1, 0)).1 *
+          (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) ∧
+      fderiv ℝ f (φ ζ) (0, 1) =
+        ((fderiv ℝ φ ζ).det)⁻¹ * ((fderiv ℝ φ ζ (1, 0)).2 *
+          (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) := by
+  set L := fderiv ℝ f (φ ζ)
+  set β' := deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹
+  -- The chain rule for `f ∘ φ = ψ((s - a) / (b - a))`.
+  have hg : HasFDerivAt (fun ζ : ℝ × ℝ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+      (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) •
+        (b - a)⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ) ζ := by
+    simpa only [div_eq_mul_inv] using
+      (((hasFDerivAt_fst (p := ζ)).sub_const a).mul_const (b - a)⁻¹).smoothTransition
+  have hc := hf.hasFDerivAt.comp ζ hφ.hasFDerivAt
+  rw [hfφ] at hc
+  have hL (v : ℝ × ℝ) : L (fderiv ℝ φ ζ v) = β' * v.1 := by
+    have := congrArg (fun T : ℝ × ℝ →L[ℝ] ℝ ↦ T v) (hc.unique hg)
+    simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+      ContinuousLinearMap.coe_fst', smul_eq_mul] at this
+    rw [this]
+    ring
+  -- `dφ` is multiplication by `a' + i b'`: `dφ (0, 1) = (-b', a')` and `det dφ = a'² + b'²`.
+  set a' := (fderiv ℝ φ ζ (1, 0)).1
+  set b' := (fderiv ℝ φ ζ (1, 0)).2
+  have hdet' : (fderiv ℝ φ ζ).det = a' ^ 2 + b' ^ 2 := by
+    rw [ContinuousLinearMap.det, hJφ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe,
+      stdComplexLineReal_eq]
+  have himag : fderiv ℝ φ ζ (0, 1) = (-b', a') := by
+    have h := hJφ.apply_stdComplexLineImag_eq
+    rwa [ContinuousLinearMap.coe_coe, stdComplexLineImag_eq, stdComplexLineReal_eq] at h
+  have hD : a' ^ 2 + b' ^ 2 ≠ 0 := hdet' ▸ hdet
+  have hlin (c d : ℝ) : L (c, d) = c * L (1, 0) + d * L (0, 1) := by
+    rw [show ((c, d) : ℝ × ℝ) = c • (1, 0) + d • (0, 1) by ext <;> simp, map_add, map_smul,
+      map_smul, smul_eq_mul, smul_eq_mul]
+  have h₁ : a' * L (1, 0) + b' * L (0, 1) = β' := by
+    have := hL (1, 0)
+    rwa [show fderiv ℝ φ ζ (1, 0) = (a', b') from Prod.mk.eta.symm, hlin, mul_one] at this
+  have h₂ : -b' * L (1, 0) + a' * L (0, 1) = 0 := by
+    have := hL (0, 1)
+    rwa [himag, hlin, mul_zero] at this
+  rw [hdet']
+  constructor
+  · field_simp
+    linear_combination a' * h₁ - b' * h₂
+  · field_simp
+    linear_combination b' * h₁ + a' * h₂
 
 end TauCeti.Floer
 
@@ -253,6 +334,118 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
     (((hJ z hzS).differentiableAt one_ne_zero).comp (f := fun w ↦ (w, u w)) z
       (differentiableAt_id.prodMk ((hu z hzS).differentiableAt one_ne_zero)))
     (hf₁ z hzS) hM' hB'
+
+/-- **The formal adjoint on a cut piece, pointwise.** Let `0 ≤ f z ≤ 1`, and let `g = f` or
+`g = 1 - f`. At a point `z` where `η`, `f η` and `w ↦ J(w, u w)` are differentiable, the formal
+adjoint on `g η` is at most that on `η` plus the error `D^* (f η) - f D^* η` of the cutoff. -/
+theorem norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} {f g : ℝ × ℝ → ℝ} {z : ℝ × ℝ} (hη : DifferentiableAt ℝ η z)
+    (hfη : DifferentiableAt ℝ (fun w ↦ f w • η w) z)
+    (hJu : DifferentiableAt ℝ (fun w ↦ J w (u w)) z) (hf : f z ∈ Icc 0 1)
+    (hg : g = f ∨ g = fun w ↦ 1 - f w) :
+    ‖ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ g w • η w) z‖ ≤
+      ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ +
+        ‖ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z -
+          f z • ω.floerLinearizationAdjoint J Ks Kt u η z‖ := by
+  set err := ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z -
+    f z • ω.floerLinearizationAdjoint J Ks Kt u η z
+  have hsmul {c : ℝ} (hc : |c| ≤ 1) (θ : V →L[ℝ] ℝ) : ‖c • θ‖ ≤ ‖θ‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_of_le_one_left (norm_nonneg _) hc
+  -- `D^* (g η) = g D^* η ± err` with `|g| ≤ 1`.
+  rcases hg with rfl | rfl
+  · rw [show ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ g w • η w) z =
+        g z • ω.floerLinearizationAdjoint J Ks Kt u η z + err by simp [err]]
+    exact (norm_add_le _ _).trans
+      (add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf.1], hf.2⟩) _) _)
+  · have h1f : (fun w ↦ (1 - f w) • η w) = η - fun w ↦ f w • η w :=
+      funext fun w ↦ by rw [Pi.sub_apply]; module
+    rw [h1f, floerLinearizationAdjoint_sub hη hfη hJu,
+      show ω.floerLinearizationAdjoint J Ks Kt u η z -
+          ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z =
+        (1 - f z) • ω.floerLinearizationAdjoint J Ks Kt u η z + -err by
+        simp only [err]; module]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_neg]
+    exact add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf.2], by linarith [hf.1]⟩) _) _
+
+/-- **The error of a neck cutoff in a holomorphic chart.** For `φ` and `f` as in
+`TauCeti.Floer.fderiv_apply_of_comp_eq_smoothTransition`, multiplying `η` by `f` changes the formal
+adjoint at `φ ζ` by `-(β' / det dφ) η'(ζ)`, where `η' = η (φ ·) ∘ (a' + b' J)` is `η` read in the
+chart (`TauCeti.Floer.covectorPullback`) and `β'` is the derivative of `f ∘ φ` in `s`. -/
+theorem floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} {φ : ℝ × ℝ → ℝ × ℝ} {f : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} {a b : ℝ}
+    (hφ : DifferentiableAt ℝ φ ζ) (hf : DifferentiableAt ℝ f (φ ζ))
+    (hfφ : f ∘ φ = fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+    (hJφ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ φ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ φ ζ).det ≠ 0) (hη : DifferentiableAt ℝ η (φ ζ))
+    (hJu : DifferentiableAt ℝ (fun z ↦ J z (u z)) (φ ζ)) :
+    ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ f z • η z) (φ ζ) -
+        f (φ ζ) • ω.floerLinearizationAdjoint J Ks Kt u η (φ ζ) =
+      -(((fderiv ℝ φ ζ).det)⁻¹ *
+          (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) •
+        covectorPullback φ J u η ζ := by
+  obtain ⟨h₁, h₂⟩ := fderiv_apply_of_comp_eq_smoothTransition hφ hf hfφ hJφ hdet
+  rw [floerLinearizationAdjoint_fun_smul hf hη hJu, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    h₁, h₂, covectorPullback_eq_add, stdComplexLineReal_eq]
+  module
+
+/-- **The weighted `L²` norm of the formal adjoint on a cut piece.** Let `f` be `C²` on an open
+set `S` with `0 ≤ f ≤ 1` there, let `g = f` or `g = 1 - f`, and let `ρ ≥ 0` be continuous on `S`.
+If the lintegral of `ρ ‖e‖²` for the error `e = D^* (f η) - f D^* η` of the cutoff is at most
+`E ≥ 0`, then a `C²` covector field `η` with compact support in `S` satisfies
+`∫ ρ ‖D^* (g η)‖² ≤ 2 ∫ ρ ‖D^* η‖² + 2 E`. -/
+theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u : ℝ × ℝ → V} {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hJ : ∀ z ∈ S, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hKs : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ S, ContDiffAt ℝ 1 u z) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ S)
+    (hρ : ∀ z, 0 ≤ ρ z) {f g : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 2 f S)
+    (hf01 : ∀ z ∈ S, f z ∈ Icc 0 1) (hg : g = f ∨ g = fun z ↦ 1 - f z)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
+    (hηS : tsupport η ⊆ S) {E : ℝ} (hE0 : 0 ≤ E)
+    (hE : ∫⁻ z, ENNReal.ofReal (ρ z *
+        ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ f z • η z) z -
+          f z • ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) ≤ ENNReal.ofReal E) :
+    ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ g z • η z) z‖ ^ 2 ≤
+      2 * (∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) + 2 * E := by
+  have hg2 : ContDiffOn ℝ 2 g S := by
+    rcases hg with rfl | rfl
+    exacts [hf, contDiffOn_const.sub hf]
+  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg2 hη.contDiffOn hS hηS
+  have hfη : ContDiff ℝ 2 fun z ↦ f z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn hS hηS
+  -- Pointwise, the adjoint on `g η` is at most that on `η` plus the error; off the support of
+  -- `η` it vanishes.
+  have hpt (z : ℝ × ℝ) :
+      ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ g z • η z) z‖ ≤
+        ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ +
+          ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ f z • η z) z -
+            f z • ω.floerLinearizationAdjoint J Ks Kt u η z‖ := by
+    by_cases hz : z ∈ tsupport η
+    · have hzS := hηS hz
+      exact ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc
+        (hη.differentiable two_ne_zero z) (hfη.differentiable two_ne_zero z)
+        (((hJ z hzS).comp₂ contDiffAt_id (hu z hzS)).differentiableAt one_ne_zero) (hf01 z hzS)
+        hg
+    · rw [floerLinearizationAdjoint_of_notMem_tsupport
+        (fun h ↦ hz (tsupport_smul_subset_right _ _ h)), norm_zero]
+      positivity
+  have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
+    ω.integrable_mul_norm_floerLinearizationAdjoint_sq hS hJ hKs hKt hu hρc hθ1 hθη hηc hηS
+  exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
+    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
+    (hint _ (hη.of_le one_le_two) subset_rfl)
+    (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
+    (fun z ↦ (mul_le_mul_of_nonneg_left
+      ((pow_le_pow_left₀ (norm_nonneg _) (hpt z) 2).trans add_sq_le) (hρ z)).trans_eq (by ring))
+    hE0 hE
 
 /-- **Comparing weights in a weighted norm of the formal adjoint.** If `0 ≤ g ≤ w` on the support
 of `η` and `w ‖D^* η‖²` is integrable, then `C ∫ g ‖D^* η‖² ≤ max C 0 ∫ w ‖D^* η‖²`. -/
@@ -434,5 +627,22 @@ theorem sum_add_le_mul_add_of_weight {ι : Type*} [Fintype ι] {E C : ι → ℝ
           exact (hE e).trans (mul_le_mul_of_nonneg_left h₁ (hC e))
         · exact hE₀.trans (by gcongr; linarith)
     _ = _ := by rw [← Finset.sum_mul]; ring
+
+/-- **Absorbing the neck term.** If the energy `E` of a covector field is at most `2 F + 2 G` for
+the energies `F` and `G` of its far and near pieces, which are at most `C₁ (2 X + 2 κ N)` and
+`C₀ (2 X + 2 κ N)` with `C₀, C₁ ≥ 0` and `κ = (M / (b - a))²`, where the neck term `N` is part of
+the energy, `N ≤ E`, and the neck `[a, b]` is long, `8 (C₀ + C₁) M² ≤ (b - a)²`, then
+`E ≤ 8 (C₀ + C₁) X`: the long neck absorbs the neck term. -/
+theorem le_mul_of_le_two_mul_add_two_mul {E F G N X C₀ C₁ M a b : ℝ} (hab : a < b)
+    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (hneck : 8 * (C₀ + C₁) * M ^ 2 ≤ (b - a) ^ 2)
+    (hE : E ≤ 2 * F + 2 * G) (hF : F ≤ C₁ * (2 * X + 2 * ((M / (b - a)) ^ 2 * N)))
+    (hG : G ≤ C₀ * (2 * X + 2 * ((M / (b - a)) ^ 2 * N))) (hN : N ≤ E) (hE₀ : 0 ≤ E) :
+    E ≤ 8 * (C₀ + C₁) * X := by
+  have hκ : 4 * (C₀ + C₁) * (M / (b - a)) ^ 2 ≤ 1 / 2 := by
+    rw [div_pow, ← mul_div_assoc, div_le_iff₀ (pow_pos (sub_pos.2 hab) 2)]
+    linarith
+  have e₁ := mul_le_mul_of_nonneg_left hN (by positivity : 0 ≤ 4 * (C₀ + C₁) * (M / (b - a)) ^ 2)
+  have e₂ := mul_le_mul_of_nonneg_right hκ hE₀
+  linarith
 
 end TauCeti.Floer

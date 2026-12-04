@@ -455,7 +455,7 @@ theorem signedCheckedR_eq_jimboGenerator (hpos : ∀ a, pos a) (j k : Fin n) :
   have hs : (s : R) * ((s⁻¹ : Rˣ) : R) = 1 := Units.mul_inv s
   rw [LinearEquiv.symm_conj_apply]
   ext w : 2
-  simp only [LinearMap.coe_comp, comp_apply, lsingle_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, comp_apply, lsingle_apply, LinearEquiv.coe_toLinearMap,
     domLCongr_single, hw, LinearMap.smul_apply, KnotTheory.jimboGenerator_single_one,
     OrderDual.toDual_inj, OrderDual.toDual_lt_toDual, comp_assoc, signedCheckedR_single_one, hpos,
     ↓reduceIte, Units.val_neg, inv_neg]

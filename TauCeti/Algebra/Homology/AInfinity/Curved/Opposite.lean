@@ -327,7 +327,7 @@ theorem op_m_toCurvedAInfinityAlgebra_apply (h : IsCurvedDGAlgebra G.piece d w) 
     simpa using MultilinearMap.congr_fun e x
   refine InternalGrading.multilinearMap_ext (fun _ : Fin n ↦ G) fun e x hx ↦ ?_
   rw [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply]
-  simp only [LinearEquiv.coe_coe, GradedOpposite.opLinearEquiv_apply]
+  simp only [LinearEquiv.coe_toLinearMap, GradedOpposite.opLinearEquiv_apply]
   rcases n with _ | _ | _ | n
   · simp [GradedOpposite.op_neg]
   · rw [CurvedAInfinityAlgebra.op_m_one, toCurvedAInfinityAlgebra_m_one_apply,

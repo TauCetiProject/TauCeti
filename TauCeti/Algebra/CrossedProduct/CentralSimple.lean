@@ -104,7 +104,7 @@ embedded coefficient ring, provided the coefficient ring has no zero divisors. -
 theorem exists_ne_zero_and_inc_mem (c : TwoCocycle K L)
     {I : TwoSidedIdeal (CrossedProduct c)} (hI : I ≠ ⊥) :
     ∃ y : L, y ≠ 0 ∧ inc c y ∈ I := by
-  obtain ⟨a, haI, ha : a ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
+  obtain ⟨a, haI, ha : a ≠ 0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
   obtain ⟨σ, y, hy, hmem⟩ := exists_smul_basis_mem I _ a haI ha le_rfl
   refine ⟨y * c.toFun σ σ⁻¹ * c.toFun 1 1, ?_, ?_⟩
   · exact fun h ↦ hy ((c.toFun σ σ⁻¹).mul_left_eq_zero.mp

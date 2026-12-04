@@ -115,7 +115,7 @@ sampled vertices are at distance `d`. -/
 private def arcDuration (s : unitInterval) (γ : MooreFreeLoopSpace M) (i : Fin (n + 1)) : ℝ≥0 :=
   unitInterval.toNNReal (unitInterval.symm s) * (γ.length / (n + 1)) +
     unitInterval.toNNReal s *
-      nndist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ)
+      nnDist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ)
 
 omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- At the start of the homotopy every arc lasts `L / (n + 1)`. -/
@@ -127,7 +127,7 @@ omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Ta
 /-- At the end of the homotopy every arc lasts the distance between its vertices. -/
 private theorem arcDuration_one (γ : MooreFreeLoopSpace M) (i : Fin (n + 1)) :
     arcDuration n 1 γ i =
-      nndist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ) := by
+      nnDist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ) := by
   simp [arcDuration]
 
 omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
@@ -142,7 +142,7 @@ private theorem eq_of_arcDuration_eq_zero {s : unitInterval} {γ : MooreFreeLoop
     have hγ := h.resolve_right (by exact_mod_cast n.succ_ne_zero)
     rw [MooreFreeLoopSpace.closedSample_of_length_eq_zero hγ,
       MooreFreeLoopSpace.closedSample_of_length_eq_zero hγ]
-  · exact nndist_eq_zero.1 hd
+  · exact nnDist_eq_zero.1 hd
 
 include hr
 
@@ -176,7 +176,7 @@ private def arcDurationMap :
     refine ((unitInterval.toNNReal_continuous.comp
       (unitInterval.continuous_symm.comp continuous_fst)).mul (hL.div_const _)).add
       ((unitInterval.toNNReal_continuous.comp continuous_fst).mul ?_)
-    exact ((continuous_apply _).comp hq).nndist ((continuous_apply _).comp hq)
+    exact ((continuous_apply _).comp hq).nnDist ((continuous_apply _).comp hq)
 
 /-- At the end of the homotopy changing the durations, the arcs travel at unit speed, so the
 broken Moore path is the closed broken geodesic through the sampled vertices. -/
@@ -230,7 +230,7 @@ consecutive samples, the last one followed by the first one. -/
 theorem length_sampleBrokenGeodesicLoop
     (γ : MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1)) :
     (sampleBrokenGeodesicLoop hr n γ).length =
-      ∑ k, nndist ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) k)
+      ∑ k, nnDist ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) k)
         ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) (k + 1)) := by
   rw [sampleBrokenGeodesicLoop_apply hr n γ
       (MooreFreeLoopSpace.dist_sample_sub_one_lt_of_mem_arcsWithin γ.property),
@@ -271,7 +271,7 @@ theorem toMoorePath_brokenPathDurationHomotopy (s : unitInterval)
     (h : ∀ i : Fin (n + 1), ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.castSucc,
         (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ) ∈ {p : M × M | dist p.1 p.2 < r} ∧
       (unitInterval.toNNReal (unitInterval.symm s) * ((γ : MooreFreeLoopSpace M).length / (n + 1)) +
-          unitInterval.toNNReal s * nndist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
+          unitInterval.toNNReal s * nnDist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
             i.castSucc) ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ) = 0 →
         (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.castSucc =
           (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ)) :
@@ -280,7 +280,7 @@ theorem toMoorePath_brokenPathDurationHomotopy (s : unitInterval)
         ((γ : MooreFreeLoopSpace M).closedSample (n + 1))
         (fun i ↦ unitInterval.toNNReal (unitInterval.symm s) *
             ((γ : MooreFreeLoopSpace M).length / (n + 1)) +
-          unitInterval.toNNReal s * nndist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
+          unitInterval.toNNReal s * nnDist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
             i.castSucc) ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ)) h :=
   (rfl)
 

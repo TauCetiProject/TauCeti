@@ -32,6 +32,8 @@ Lie--Kolchin theory and the construction of the solvable radical.
   group.
 * `TauCeti.geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed`: over an algebraically
   closed field, solvability of rational points implies geometric solvability.
+* `TauCeti.geometricallySolvablePointsCommHopfAlgProperty.isSolvable`: geometric solvability
+  implies solvability of rational points.
 * `TauCeti.geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm`: commutative affine
   groups have solvable geometric points.
 * `TauCeti.geometricallySolvablePointsCommHopfAlgProperty_of_surjective`: closure under closed
@@ -82,6 +84,16 @@ theorem geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed
   exact Group.isSolvable_of_isSolvable_injective
     (f := AlgHom.mapValue (R := k) (H := H) φ)
     (AlgHom.mapValue_injective (R := k) (H := H) (φ := φ) φ.injective)
+
+/-- Geometric solvability implies solvability of rational points: the rational point group embeds
+into the algebraic-closure-valued point group. -/
+theorem geometricallySolvablePointsCommHopfAlgProperty.isSolvable
+    {k : Type u} [Field k] {H : CommHopfAlgCat.{v} k}
+    (h : geometricallySolvablePointsCommHopfAlgProperty k H) :
+    Group.IsSolvable (WithConv (H →ₐ[k] k)) :=
+  let _ : Group.IsSolvable (WithConv (H →ₐ[k] AlgebraicClosure k)) := h
+  Group.isSolvable_of_isSolvable_injective
+    (AlgHom.mapValue_injective (Algebra.ofId k (AlgebraicClosure k)).injective)
 
 /-- A cocommutative coordinate Hopf algebra has solvable geometric points.
 

@@ -14,7 +14,8 @@ This file supplies elementary lemmas for transporting endpoint properties across
 unordered pairs and for distinguishing unordered pairs by membership, and the equivalence of
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
-(`Set.InjOn.sym2Map`).
+(`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
+disjoint ranges (`Sym2.disjoint_range_map`).
 -/
 
 public section
@@ -63,5 +64,15 @@ theorem _root_.Set.InjOn.sym2Map {f : α → β} {s : Set α} (hf : Set.InjOn f 
   -- restriction of `f`, which is injective.
   rw [← attachWith_map_subtypeVal he, ← attachWith_map_subtypeVal he', map_map, map_map] at h
   exact attachWith_inj.1 (map.injective hf.injective h)
+
+/-- Maps with disjoint ranges induce maps of unordered pairs with disjoint ranges: every entry of a
+pair in the range of `Sym2.map f` lies in the range of `f`. -/
+theorem disjoint_range_map {γ : Type*} {f : α → γ} {g : β → γ}
+    (h : Disjoint (Set.range f) (Set.range g)) :
+    Disjoint (Set.range (map f)) (Set.range (map g)) := by
+  refine Set.disjoint_left.mpr ?_
+  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+  obtain ⟨y, -, hy⟩ := mem_map.1 (hb ▸ mem_map.2 ⟨_, a.out_fst_mem, rfl⟩ : f a.out.1 ∈ map g b)
+  exact Set.disjoint_left.mp h ⟨_, rfl⟩ ⟨y, hy⟩
 
 end Sym2

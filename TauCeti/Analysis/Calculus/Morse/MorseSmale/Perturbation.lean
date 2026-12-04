@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.FlowExistence
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Dynamics.Flow.Stable
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
@@ -31,8 +32,8 @@ for parameters in the closed unit ball.
   the critical points of `f`; `ContDiffBump.isAdmissiblePerturbation_mul`: a bump times a
   `C²` function is admissible when the bump's support avoids the critical points.
 * `TauCeti.perturb f h s`: the perturbed function, with `TauCeti.fderiv_perturb`,
-  `TauCeti.gradient_perturb` and `TauCeti.contDiff_perturb`; `TauCeti.perturb_perturb`: perturbing
-  by the same family adds the parameters.
+  `TauCeti.gradient_perturb`, `TauCeti.hessianOperator_perturb` and `TauCeti.contDiff_perturb`;
+  `TauCeti.perturb_perturb`: perturbing by the same family adds the parameters.
 * `TauCeti.perturb_eventuallyEq_of_fderiv_eq_zero`: near each critical point of `f` the
   perturbation agrees with `f`.
 * `TauCeti.exists_pos_forall_fderiv_perturb_eq_zero_iff`: for small parameters the critical
@@ -63,7 +64,12 @@ for parameters in the closed unit ball.
   and membership in stable and unstable sets, are those of `f`.
 * `TauCeti.stableSet_perturb_inter_preimage_Iic`, `TauCeti.unstableSet_perturb_inter_preimage_Ici`:
   for a family supported where `f > c` (resp. `f < c`), the stable sets where `f ≤ c` (resp. the
-  unstable sets where `c ≤ f`) are those of `f`.
+  unstable sets where `c ≤ f`) are those of `f`; so are their tangent cones at points where
+  `f < c` (resp. `c < f`) (`TauCeti.tangentConeAt_stableSet_perturb`,
+  `TauCeti.tangentConeAt_unstableSet_perturb`).
+* `TauCeti.fderiv_negativeGradientFlow_perturb`: for a parameter of norm at most `1`, the
+  derivative of the flow of `perturb f h s` is the derivative in the initial condition of the
+  perturbed flow.
 
 ## References
 
@@ -260,6 +266,21 @@ theorem gradient_perturb {x : E} (hf : DifferentiableAt ℝ f x)
     ∇ (perturb f h s) x = ∇ f x + ∑ i, s i • ∇ (h i) x := by
   simp only [gradient, fderiv_perturb hf hh, map_add, map_sum, map_smul]
 
+/-- The Hessian of a perturbation of `C²` functions is the perturbed Hessian. -/
+theorem hessianOperator_perturb {x : E} (hf : ContDiffAt ℝ 2 f x)
+    (hh : ∀ i, ContDiffAt ℝ 2 (h i) x) (s : EuclideanSpace ℝ ι) :
+    hessianOperator (perturb f h s) x =
+      hessianOperator f x + ∑ i, s i • hessianOperator (h i) x := by
+  -- Near `x` the gradient of the perturbation is the perturbed gradient.
+  have he : ∇ (perturb f h s) =ᶠ[𝓝 x] fun y ↦ ∇ f y + ∑ i, s i • ∇ (h i) y := by
+    filter_upwards [hf.eventually (by simp), eventually_all.2 fun i ↦ (hh i).eventually (by simp)]
+      with y hfy hhy
+    exact gradient_perturb (hfy.differentiableAt (by simp))
+      (fun i ↦ (hhy i).differentiableAt (by simp)) s
+  rw [← fderiv_gradient, he.fderiv_eq]
+  exact (hf.hasFDerivAt_gradient.add
+    (HasFDerivAt.fun_sum fun i _ ↦ (hh i).hasFDerivAt_gradient.const_smul (s i))).fderiv
+
 end Gradient
 
 section AwayFromSupport
@@ -345,6 +366,32 @@ theorem unstableSet_perturb_inter_preimage_Ici
   have hle : f y ≤ f (negativeGradientFlow f hf τ y) := by
     simpa using negativeGradientFlow_orbit_antitone f hf y hτ
   exact (hc i hmem).not_ge (hy.trans hle)
+
+/-- **Tangent cones of stable sets below a level are unchanged.** If the family is supported where
+`f > c`, then at a point `y` with `f y < c` where `f` is continuous, the tangent cone of the stable
+set of `q` for the perturbed flow is that for the flow of `f`. -/
+theorem tangentConeAt_stableSet_perturb (hf : LipschitzWith K (∇ f)) {s : EuclideanSpace ℝ ι}
+    {K' : ℝ≥0} (hf' : LipschitzWith K' (∇ (perturb f h s))) {c : ℝ}
+    (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Ioi c) (q : E) {y : E} (hy : f y < c)
+    (hfy : ContinuousAt f y) :
+    tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q) y =
+      tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y := by
+  have hN : f ⁻¹' Iic c ∈ 𝓝 y := hfy.preimage_mem_nhds (Iic_mem_nhds hy)
+  rw [← tangentConeAt_inter_nhds hN, stableSet_perturb_inter_preimage_Iic hf hf' hc q,
+    tangentConeAt_inter_nhds hN]
+
+/-- **Tangent cones of unstable sets above a level are unchanged.** If the family is supported
+where `f < c`, then at a point `y` with `c < f y` where `f` is continuous, the tangent cone of the
+unstable set of `p` for the perturbed flow is that for the flow of `f`. -/
+theorem tangentConeAt_unstableSet_perturb (hf : LipschitzWith K (∇ f)) {s : EuclideanSpace ℝ ι}
+    {K' : ℝ≥0} (hf' : LipschitzWith K' (∇ (perturb f h s))) {c : ℝ}
+    (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) (p : E) {y : E} (hy : c < f y)
+    (hfy : ContinuousAt f y) :
+    tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p) y =
+      tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y := by
+  have hN : f ⁻¹' Ici c ∈ 𝓝 y := hfy.preimage_mem_nhds (Ici_mem_nhds hy)
+  rw [← tangentConeAt_inter_nhds hN, unstableSet_perturb_inter_preimage_Ici hf hf' hc p,
+    tangentConeAt_inter_nhds hN]
 
 end AwayFromSupport
 
@@ -584,6 +631,24 @@ private theorem differentiableAt_perturbedFlow (hfs : ContDiff ℝ 2 f)
     (p : E × EuclideanSpace ℝ ι) : DifferentiableAt ℝ (perturbedFlow f h hf hh hc t) p := by
   rw [perturbedFlow_eq_flowOfLipschitz]
   exact differentiable_flowOfLipschitz_apply _ (contDiff_perturbedField hfs hh) t p
+
+/-- **The derivative of the perturbed gradient flow.** For a parameter `s` of norm at most `1`,
+the derivative of the time-`t` map of the negative-gradient flow of `perturb f h s` at `x` is the
+derivative in the initial condition of the perturbed flow at `(x, s)`. -/
+theorem fderiv_negativeGradientFlow_perturb (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    {s : EuclideanSpace ℝ ι} (hs : ‖s‖ ≤ 1) {K' : ℝ≥0} (hf' : LipschitzWith K' (∇ (perturb f h s)))
+    (t : ℝ) (x : E) :
+    fderiv ℝ (negativeGradientFlow (perturb f h s) hf' t) x =
+      (ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+        ((fderiv ℝ (perturbedFlow f h hf hh hc t) (x, s)).comp
+          (ContinuousLinearMap.inl ℝ E (EuclideanSpace ℝ ι))) := by
+  have heq : (fun x' ↦ (perturbedFlow f h hf hh hc t (x', s)).1) =
+      negativeGradientFlow (perturb f h s) hf' t := funext fun x' ↦ by
+    rw [perturbedFlow_apply_of_norm_le (hfs.differentiable two_ne_zero) hf hh hc hs hf']
+  rw [← heq]
+  exact ((differentiableAt_perturbedFlow hfs hf hh hc t (x, s)).hasFDerivAt.comp x
+    (hasFDerivAt_prodMk_left x s)).fst.fderiv
 
 /-- **The parameter component of a variation is constant**: the derivative of the time-`t` map
 of the perturbed flow does not change the parameter component of a tangent vector. -/

@@ -33,8 +33,9 @@ theorem isUnipotent_toLin_iff
     (m : Type*) [Fintype m] [DecidableEq m] (R : Type u) [CommRing R] (g : GL m R) :
     IsUnipotent (Matrix.GeneralLinearGroup.toLin g) ↔
       _root_.IsNilpotent ((g : Matrix m m R) - 1) := by
-  rw [isUnipotent_def, ← Matrix.isNilpotent_toLin'_iff, map_sub, Matrix.toLin'_one]
-  simp only [Matrix.GeneralLinearGroup.coe_toLin, Matrix.toLin'_apply',
-    Module.End.one_eq_id]
+  rw [isUnipotent_def, ← Matrix.isNilpotent_mulVecLin_iff]
+  congr! 1
+  ext v
+  simp [Matrix.GeneralLinearGroup.coe_toLin]
 
 end LinearMap.GeneralLinearGroup

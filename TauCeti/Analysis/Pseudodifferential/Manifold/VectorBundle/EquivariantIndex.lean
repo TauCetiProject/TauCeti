@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpac
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 public import TauCeti.MeasureTheory.Function.LpSection.Action
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
+public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 import TauCeti.Analysis.Fredholm.Basic
 
@@ -50,11 +51,21 @@ commutes with the actions: the action of `G` maps smooth sections of `E` to smoo
   the identity is the index of the extension `H^m(M; E) → H⁰(M; F)`
   (`TauCeti.repRingCharacter_sectionChartSobolevEquivariantIndex_one`).
 
-Every equivariant bounded operator from the graph space of the realization to `L²(F, μ)` is an
-intertwining map between the same two representations. When `G` is compact and both of these
-representations are unitary, the homotopy invariance of the equivariant index of intertwining maps
-(`ContinuousOn.equivariantIndex_eq`) therefore applies to norm-continuous families of such
-operators through the realization of `P`.
+* **Invariance.** For a compact group `G`, the representations on `L²(E, μ)` and `L²(F, μ)` are
+  unitary, and all the realizations have the same domain `H^m(M; E)`, with graph spaces
+  equivalent as representations
+  (`ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`). So the homotopy invariance
+  of the equivariant index on fixed Hilbert spaces applies. Operators of lower order do not change
+  the equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`): their
+  extensions `H^m(M; E) → H⁰(M; F)` are compact. Hence the equivariant index only depends on the
+  principal symbol
+  (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionClassicalPrincipalSymbol_eq`). It is
+  locally constant along families of equivariant elliptic operators whose extensions
+  `H^m(M; E) → H⁰(M; F)` are continuous in operator norm
+  (`TauCeti.isLocallyConstant_sectionChartSobolevEquivariantIndex`), and two operators whose
+  principal symbols are joined by a straight-line homotopy of elliptic symbols have the same
+  equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`), which is the
+  equivariant form of (6.2) of Atiyah and Singer for straight-line homotopies.
 
 ## Main definitions
 
@@ -72,6 +83,14 @@ operators through the realization of `P`.
   realization is Fredholm on its graph space, with the index of the Sobolev extension.
 * `TauCeti.repRingCharacter_sectionChartSobolevEquivariantIndex_one`: the character of the
   equivariant index at the identity is the index.
+* `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`,
+  `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionClassicalPrincipalSymbol_eq`:
+  perturbations of lower order keep the equivariant index, which therefore only depends on the
+  principal symbol.
+* `TauCeti.isLocallyConstant_sectionChartSobolevEquivariantIndex`,
+  `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`: the equivariant index is locally
+  constant along continuous families, in particular along straight-line homotopies of elliptic
+  principal symbols.
 
 ## References
 
@@ -306,5 +325,209 @@ theorem repRingCharacter_sectionChartSobolevEquivariantIndex_one
     LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap,
     hPe.index_graphSnd_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
       hχφ hm hP]
+
+/-! ### Invariance of the equivariant index -/
+
+section Invariance
+
+/-- The equivariant index of `P` is that of the operator `ι x ↦ A x` with domain the image `ι` of
+`H^m(M; E)` in `L²(E, μ)`, for `A` the extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` of `P`: the
+form in which the results of `TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace`
+apply. -/
+private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) :
+    ((sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).toLinearMap.domainOperator
+        ((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
+            sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
+          sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0).toLinearMap
+        (sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm)).IsClosed ∧
+    ∃ (hf : LinearPMap.IsEquivariant
+        ((sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).toLinearMap.domainOperator
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
+              sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
+            sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0).toLinearMap
+          (sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm))
+        (Φ.lpSectionRepresentation hμG 2) (Ψ.lpSectionRepresentation hμG 2))
+      (hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm),
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ hPG hcE hcF =
+        (LinearPMap.graphSndIntertwiningMap hf).equivariantIndex hF
+          (LinearPMap.continuous_graphSpaceRepresentation_apply hf hcE hcF) hcF := by
+  have hdef := sectionChartSobolevRealization_def hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+    P hm
+  have hR := hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ hm Φ Ψ hμG hP hΦ hPG
+  have hF := hPe.isFredholm_graphSnd_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ
+    t' χ hχ b' hφ hχφ hm hP
+  have hcl := hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
+    hφ hχφ hm hP
+  have hF' : (LinearPMap.graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
+    rwa [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap]
+  -- The realization is the domain operator, so the two equivariant indices agree.
+  rw [sectionChartSobolevEquivariantIndex_def hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
+    Ψ hμG hP hPe hΦ hPG hcE hcF hR hF', ← hdef]
+  exact ⟨hcl, hR, hF', rfl⟩
+
+variable [IsTopologicalGroup G] [CompactSpace G]
+
+/-- **Perturbations of lower order keep the equivariant index.** Let a compact group `G` act on a
+compact manifold, preserving `μ`, and on the bundles `E` and `F` by fibrewise linear isometries,
+with strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. If `P, P' : Γ(E) → Γ(F)` are
+equivariant elliptic classical pseudodifferential operators of order `m ≥ 0` whose difference
+`P' - P` has order `m' < m`, then `P` and `P'` have the same equivariant index: the extension of
+`P' - P` to `H^m(M; E) → H⁰(M; F)` gains `m - m' > 0` orders, so it is compact by Rellich's
+theorem, and compact equivariant perturbations keep the equivariant index. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_sub_mem
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hP'G : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P' v y = Ψ g y (P' u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+    (hPP' : P' - P ∈ sectionClassicalPseudodifferentialOperators m') (hm' : m' < m) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+      hμG hP' hP'e hΦ hP'G hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hP hPe hΦ hPG hcE hcF := by
+  obtain ⟨hcl, hf, hF, h⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
+    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF
+  obtain ⟨hcl', hf', hF', h'⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
+    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
+  rw [h, h']
+  refine ContinuousLinearMap.equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
+    hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
+    hcl hcl' hf hf' hF hF' ?_
+  rw [← ContinuousLinearMap.comp_sub,
+    ← sectionChartSobolevExtension_sub_of_mem (s := m) (q := 0) hP' hP hψ hρψ (sub_self m).ge
+      (sub_self m).ge]
+  exact (isCompactOperator_sectionChartSobolevExtension_of_mem (s := m) (q := 0) hPP' hψ hρψ
+    (by linarith)).clm_comp _
+
+/-- **The equivariant index depends only on the principal symbol.** Let a compact group act as in
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`. Equivariant elliptic classical
+pseudodifferential operators `P, P' : Γ(E) → Γ(F)` of order `m ≥ 0` with the same principal symbol
+have the same equivariant index: `P' - P` has order `m - 1`. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_sectionClassicalPrincipalSymbol_eq
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hP'G : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P' v y = Ψ g y (P' u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+    (h : ∀ x ξ,
+      sectionClassicalPrincipalSymbol m P' x ξ = sectionClassicalPrincipalSymbol m P x ξ) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+      hμG hP' hP'e hΦ hP'G hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hP hPe hΦ hPG hcE hcF :=
+  sectionChartSobolevEquivariantIndex_eq_of_sub_mem hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+    hm Φ Ψ hμG hP hPe hP' hP'e hΦ hPG hP'G hcE hcF
+    (sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq hP'
+      hP h) (sub_one_lt m)
+
+/-- **The equivariant index is locally constant in continuous families.** Let a compact group act as
+in `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`, and let `x ↦ A x` be a family of
+equivariant elliptic classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m ≥ 0` whose
+extensions `H^m(M; E) → H⁰(M; F)` depend continuously on `x` in operator norm. Then the
+equivariant index of `A x` is a locally constant function of `x`. -/
+theorem isLocallyConstant_sectionChartSobolevEquivariantIndex {X : Type*} [TopologicalSpace X]
+    {A : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : ∀ x, A x ∈ sectionClassicalPseudodifferentialOperators m)
+    (hAe : ∀ x, IsSectionClassicalElliptic m (A x))
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hAG : ∀ x (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, A x v y = Ψ g y (A x u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+    (hcont : Continuous fun x ↦
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A x) m 0) :
+    IsLocallyConstant fun x ↦
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG (hA x) (hAe x) hΦ (hAG x) hcE hcF := by
+  choose hcl hf hF h using fun x ↦ sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t
+    ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
+  simp only [h]
+  exact ContinuousLinearMap.isLocallyConstant_equivariantIndex_graphSndIntertwiningMap
+    hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
+    (continuous_const.clm_comp hcont) hcl hf hF
+
+/-- **Homotopy invariance of the equivariant index along a segment.** Let a compact group act as in
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`, and let `P, R : Γ(E) → Γ(F)` be
+equivariant elliptic classical pseudodifferential operators of order `m ≥ 0` whose principal
+symbols are joined by a straight-line homotopy of elliptic symbols:
+`(1 - τ) σ_m(P)(x, ξ) + τ σ_m(R)(x, ξ)` is bijective for every `τ ∈ [0, 1]` and every nonzero
+covector `ξ`. Then `P` and `R` have the same equivariant index. (The ellipticity of `P` and `R`
+is the case `τ = 0, 1` of this hypothesis; it is assumed separately because their equivariant
+indices take it as an argument.) -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_segment
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRe : IsSectionClassicalElliptic m R)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+    (h : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 →
+      Function.Bijective ((1 - τ : ℂ) • sectionClassicalPrincipalSymbol m P x ξ +
+        (τ : ℂ) • sectionClassicalPrincipalSymbol m R x ξ)) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+      hμG hP hPe hΦ hPG hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hR hRe hΦ hRG hcE hcF := by
+  -- The family `τ ↦ (1 - τ) P + τ R` over the unit interval.
+  let A : unitInterval →
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
+    fun τ ↦ (1 - ((τ : ℝ) : ℂ)) • P + ((τ : ℝ) : ℂ) • R
+  have hA (τ : unitInterval) : A τ ∈ sectionClassicalPseudodifferentialOperators m :=
+    add_mem (Submodule.smul_mem _ _ hP) (Submodule.smul_mem _ _ hR)
+  have hAe (τ : unitInterval) : IsSectionClassicalElliptic m (A τ) :=
+    (isSectionClassicalElliptic_smul_add_smul_iff hP hR _ _).2 (h τ τ.property)
+  have hAG (τ : unitInterval) (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : A τ v y = Ψ g y (A τ u (g⁻¹ • y)) := by
+    simp only [A, LinearMap.add_apply, LinearMap.smul_apply, ContMDiffSection.coe_add,
+      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.add_apply, Pi.smul_apply, hPG g u v hv y,
+      hRG g u v hv y, map_add, map_smul]
+  have hext (τ : unitInterval) :
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A τ) m 0 =
+        (1 - ((τ : ℝ) : ℂ)) • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0 +
+          ((τ : ℝ) : ℂ) • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R m 0 := by
+    rw [sectionChartSobolevExtension_add_of_mem (s := m) (q := 0) (Submodule.smul_mem _ _ hP)
+      (Submodule.smul_mem _ _ hR) hψ hρψ (sub_self m).ge (sub_self m).ge,
+      sectionChartSobolevExtension_smul_of_mem (s := m) (q := 0) _ hP hψ hρψ (sub_self m).ge,
+      sectionChartSobolevExtension_smul_of_mem (s := m) (q := 0) _ hR hψ hρψ (sub_self m).ge]
+  have hconst := (isLocallyConstant_sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he'
+    φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hA hAe hΦ hAG hcE hcF
+    (by simp_rw [hext]; fun_prop)).apply_eq_of_preconnectedSpace 0 1
+  convert hconst using 2 <;> simp [A]
+
+end Invariance
 
 end TauCeti

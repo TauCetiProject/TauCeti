@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Fibrewise bilinear pairings of sections
@@ -20,7 +21,7 @@ pairings are how transposes of operators between bundles are defined: `Q : Γ(F'
 transpose of `P : Γ(E) → Γ(F)`, for pairings `βE` of `E` with `E'` and `βF` of `F` with `F'`, when
 `∫ βF (P u) v = ∫ βE u (Q v)`.
 
-This file records two facts about such pairings.
+This file records three facts about such pairings.
 
 * Pairing with a fixed smooth section `s'` of `E'` is a complex-linear map
   `TauCeti.sectionPairing β hβ s'` from the smooth sections of `E` to the smooth complex-valued
@@ -36,6 +37,10 @@ This file records two facts about such pairings.
   (`ContMDiffAt.of_clm_apply`). In particular every cut-off frame coefficient of the sections of
   `E'` is the pairing with one smooth section of `E`
   (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`).
+* A nondegenerate pairing has dual frames over every compact set `K`: there are finitely many
+  smooth sections `r k` of `E` and `e k` of `E'` such that, at every `x ∈ K`, every `y' ∈ E' x` and
+  every `y ∈ E x` expand as `y' = ∑ₖ β x (r k x) y' • e k x` and `y = ∑ₖ β x y (e k x) • r k x`
+  (`IsCompact.exists_sum_pairing_smul_eq`).
 -/
 
 public section
@@ -265,6 +270,47 @@ theorem exists_section_forall_cutoffFrameCoeff_eq (hβb : ∀ x, Function.Biject
     (fun x ↦ ((ρ x : ℂ) • ℓ.comp (t.continuousLinearMapAt ℂ x) : E' x →L[ℂ] ℂ))
     fun s' ↦ (t.cutoffFrameCoeff ρ hρ ℓ s').contMDiff.congr fun x ↦ (hφ s' x).symm
   exact ⟨r, fun h x ↦ by rw [hr, hφ, ContinuousLinearMap.coe_coe]⟩
+
+variable (hβ) in
+include hβ in
+/-- **Dual frames of a nondegenerate pairing over a compact set.** Let `β` be a fibrewise
+complex-bilinear pairing of `E` with `E'`, smooth on smooth sections, with every `β x` a bijection
+of `E x` onto the functionals on `E' x`. Over a compact set `K` there are finitely many smooth
+sections `r k` of `E` and `e k` of `E'` such that, at every `x ∈ K`, every `y' ∈ E' x` and every
+`y ∈ E x` expand as
+
+`y' = ∑ₖ β x (r k x) y' • e k x` and `y = ∑ₖ β x y (e k x) • r k x`. -/
+theorem _root_.IsCompact.exists_sum_pairing_smul_eq (hβb : ∀ x, Function.Bijective (β x))
+    {K : Set M} (hK : IsCompact K) :
+    ∃ (N : ℕ) (r : Fin N → Cₛ^∞⟮I; V, E⟯) (e : Fin N → Cₛ^∞⟮I; V', E'⟯),
+      (∀ x ∈ K, ∀ y' : E' x, ∑ k, β x (r k x) y' • e k x = y') ∧
+        ∀ x ∈ K, ∀ y : E x, ∑ k, β x y (e k x) • r k x = y := by
+  -- A cut-off frame expansion of the sections of `E'` over `K`, whose coefficients are pairings
+  -- with sections `r i j` of `E`.
+  set b := Module.finBasis ℂ V'
+  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
+    hK.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply (I := I) (F := E') b
+  choose r hr using fun i j ↦ exists_section_forall_cutoffFrameCoeff_eq hβ hβb
+    (trivializationAt V' E' (c i)) (ρ i) (hρ i) (b.coord j).toContinuousLinearMap
+  set e : ι × Fin (Module.finrank ℂ V') → Cₛ^∞⟮I; V', E'⟯ := fun p ↦
+    (trivializationAt V' E' (c p.1)).cutoffFrameSection (ψ p.1) (hψ p.1) (b p.2)
+  have h₁ (x : M) (hx : x ∈ K) (y' : E' x) : ∑ p, β x (r p.1 p.2 x) y' • e p x = y' := by
+    obtain ⟨h, rfl, -, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
+      (I := I) (F := V') (n := ∞) x y' Filter.univ_mem
+    conv_rhs => rw [← hsum h x hx]
+    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
+      ContMDiffSection.smul_apply_of_normedAlgebra, hr, Fintype.sum_prod_type, e]
+  set eqv := Fintype.equivFin (ι × Fin (Module.finrank ℂ V'))
+  refine ⟨_, fun k ↦ r (eqv.symm k).1 (eqv.symm k).2, fun k ↦ e (eqv.symm k), fun x hx y' ↦ ?_,
+    fun x hx y ↦ ?_⟩
+  · rw [eqv.symm.sum_comp fun p ↦ β x (r p.1 p.2 x) y' • e p x]
+    exact h₁ x hx y'
+  · -- Both sides have the same pairing with every `y' ∈ E' x`, by the first expansion.
+    rw [eqv.symm.sum_comp fun p ↦ β x y (e p x) • r p.1 p.2 x]
+    refine (hβb x).injective (LinearMap.ext fun y' ↦ ?_)
+    conv_rhs => rw [← h₁ x hx y']
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun p _ ↦ mul_comm _ _
 
 end Represent
 

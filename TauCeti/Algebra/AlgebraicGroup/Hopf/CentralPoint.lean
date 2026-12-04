@@ -177,7 +177,6 @@ theorem isCentralPoint_mapDomain_bialgEquiv_iff (e : H ≃ₐc[R] K)
   constructor
   · intro hg
     have htransport := hg.mapDomain_bialgEquiv e.symm
-    simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
     rw [← BialgEquiv.mapDomainMulEquiv_apply (A := A) e,
       ← BialgEquiv.mapDomainMulEquiv_symm_apply (A := A) e,
       (BialgEquiv.mapDomainMulEquiv (A := A) e).symm_apply_apply] at htransport

@@ -200,7 +200,8 @@ theorem map_symbolGroupRelations_eq (R : Type u) [CommRing R] :
   · rw [SymbolGroup.relations_eq_span]
     refine (Submodule.map_span_le _ _ _).mpr ?_
     rintro _ ⟨a, b, hab, rfl⟩
-    rw [LinearEquiv.coe_coe, TauCeti.tensorProductEquivTensorSquare_tmul, ← tprod_ofMul_fin_two]
+    rw [LinearEquiv.coe_toLinearMap, TauCeti.tensorProductEquivTensorSquare_tmul,
+        ← tprod_ofMul_fin_two]
     exact tprod_mem_steinbergRelations ![a, b] 0 (by decide) (by simpa using hab)
   · rw [steinbergRelations_eq_span, Submodule.span_le]
     rintro _ ⟨f, i, hi, hab, rfl⟩
@@ -263,7 +264,7 @@ theorem degreeTwoEquiv_map {S : Type w} [CommRing S] (f : R →+* S) (x : degree
           ⟨ofUnit (Units.map f.toMonoidHom a) * ofUnit (Units.map f.toMonoidHom b),
             SetLike.GradedMul.mul_mem (ofUnit_mem_degree_one _) (ofUnit_mem_degree_one _)⟩ :=
       Subtype.ext (by simp)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hval, degreeTwoEquiv_ofUnit_mul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hval, degreeTwoEquiv_ofUnit_mul,
       SymbolGroup.map_symbol]
   simpa using LinearMap.congr_fun h (degreeTwoEquiv R x)
 
@@ -356,7 +357,7 @@ theorem degreeEquiv_map {R : Type u} [CommRing R] {S : Type w} [CommRing S]
     refine PiTensorProduct.ext (MultilinearMap.ext fun a ↦ Subtype.ext ?_)
     have ha : a = Additive.ofMul ∘ fun k ↦ (a k).toMul :=
       funext fun k ↦ (ofMul_toMul (a k)).symm
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       LinearMap.compMultilinearMap_apply, coe_degreeMap, coe_degreeEquiv_mk]
     conv_lhs => rw [ha, Function.comp_def, ofTensorPower_tprod, map_symbol, List.map_ofFn]
     conv_rhs =>

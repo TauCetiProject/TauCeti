@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
@@ -404,13 +405,13 @@ onto the punctured model space `ℝⁿ \ {0}`. -/
 def stereographicPuncturedDiffeomorph (v : sphere (0 : E) 1) :
     (⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩ :
         Opens (sphere (0 : E) 1)) ≃ₘ⟮𝓡 n, 𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯
-      (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens (EuclideanSpace ℝ (Fin n))) where
-  toFun x := ⟨stereographic' n v x, fun h ↦ x.property.2
+      puncturedSpace (EuclideanSpace ℝ (Fin n)) where
+  toFun x := ⟨stereographic' n v x, mem_puncturedSpace.mpr fun h ↦ x.property.2
       ((stereographic'_eq_zero_iff x.property.1).mp h)⟩
   invFun y := ⟨(stereographic' n v).symm y, by
     have hv : (stereographic' n v).symm y ≠ v := by
       simpa using (stereographic' n v).map_target (x := y) (by simp)
-    refine ⟨hv, fun h ↦ y.property ?_⟩
+    refine ⟨hv, fun h ↦ mem_puncturedSpace.mp y.property ?_⟩
     have := (stereographic'_eq_zero_iff (n := n) hv).mpr (mem_singleton_iff.mp h)
     rwa [(stereographic' n v).right_inv (by simp)] at this⟩
   left_inv x := Subtype.ext ((stereographic' n v).left_inv (by simpa using x.property.1))
@@ -427,8 +428,7 @@ from `v`. -/
 theorem coe_stereographicPuncturedDiffeomorph_apply (v : sphere (0 : E) 1)
     (x : (⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩ :
         Opens (sphere (0 : E) 1))) :
-    (stereographicPuncturedDiffeomorph v x :
-        (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens (EuclideanSpace ℝ (Fin n)))) =
+    (stereographicPuncturedDiffeomorph (n := n) v x : EuclideanSpace ℝ (Fin n)) =
       stereographic' n v x :=
   (rfl)
 
@@ -436,7 +436,7 @@ theorem coe_stereographicPuncturedDiffeomorph_apply (v : sphere (0 : E) 1)
 projection. -/
 @[simp]
 theorem coe_stereographicPuncturedDiffeomorph_symm_apply (v : sphere (0 : E) 1)
-    (y : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens (EuclideanSpace ℝ (Fin n)))) :
+    (y : puncturedSpace (EuclideanSpace ℝ (Fin n))) :
     ((stereographicPuncturedDiffeomorph v).symm y : sphere (0 : E) 1) =
       (stereographic' n v).symm y :=
   (rfl)
@@ -1054,10 +1054,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m : ℕ�
 of `E`. -/
 theorem contMDiff_normalize_compl_zero :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) m
-      (fun x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) ↦ NormedSpace.normalize (x : E)) := by
+      (fun x : puncturedSpace E ↦ NormedSpace.normalize (x : E)) := by
   simp only [NormedSpace.normalize]
-  exact fun x ↦ (((contDiffAt_norm ℝ x.property).inv
-      (norm_ne_zero_iff.2 x.property)).contMDiffAt.comp x
+  intro x
+  have hx := mem_puncturedSpace.mp x.property
+  exact (((contDiffAt_norm ℝ hx).inv (norm_ne_zero_iff.2 hx)).contMDiffAt.comp x
     contMDiff_subtypeVal.contMDiffAt).smul contMDiff_subtypeVal.contMDiffAt
 
 variable {n : ℕ} [Fact (finrank ℝ E = n + 1)]
@@ -1066,16 +1067,17 @@ variable {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 `E`, is smooth. -/
 theorem contMDiff_coe_sphere_compl_zero :
     ContMDiff (𝓡 n) 𝓘(ℝ, E) m (fun x : sphere (0 : E) 1 ↦
-      (⟨x, ne_zero_of_mem_unit_sphere x⟩ : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E))) := by
+      (⟨x, mem_puncturedSpace.mpr (ne_zero_of_mem_unit_sphere x)⟩ : puncturedSpace E)) := by
   rw [← TauCeti.ContMDiff.subtypeVal_comp_iff]
   exact contMDiff_coe_sphere
 
 /-- The radial projection `x ↦ x / ‖x‖` of the punctured space `E \ {0}`, an open subset of `E`,
 onto the unit sphere is smooth. -/
 theorem contMDiff_normalize_sphere :
-    ContMDiff 𝓘(ℝ, E) (𝓡 n) m (fun x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) ↦
+    ContMDiff 𝓘(ℝ, E) (𝓡 n) m (fun x : puncturedSpace E ↦
       (⟨NormedSpace.normalize (x : E), mem_sphere_zero_iff_norm.2
-        (NormedSpace.norm_normalize_eq_one_iff.2 x.property)⟩ : sphere (0 : E) 1)) :=
+        (NormedSpace.norm_normalize_eq_one_iff.2 (mem_puncturedSpace.mp x.property))⟩ :
+          sphere (0 : E) 1)) :=
   contMDiff_normalize_compl_zero.codRestrict_sphere _
 
 /-- Away from the origin, `sphereExtend f` inherits `C^m` regularity from `f` at `x / ‖x‖`. -/
@@ -1084,11 +1086,11 @@ theorem contDiffAt_sphereExtend {G : Type*} [NormedAddCommGroup G] [NormedSpace 
     (hf : ContMDiffAt (𝓡 n) 𝓘(ℝ, G) m f
       ⟨NormedSpace.normalize x, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hx)⟩) :
     ContDiffAt ℝ m (sphereExtend f) x := by
-  let U : TopologicalSpace.Opens E := ⟨{0}ᶜ, isOpen_compl_singleton⟩
-  let xU : U := ⟨x, hx⟩
-  have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, G) m (sphereExtend f ∘ (Subtype.val : U → E)) xU := by
+  let xU : puncturedSpace E := ⟨x, mem_puncturedSpace.mpr hx⟩
+  have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, G) m
+      (sphereExtend f ∘ (Subtype.val : puncturedSpace E → E)) xU := by
     refine (hf.comp xU (contMDiff_normalize_sphere xU)).congr_of_eventuallyEq ?_
-    exact .of_forall fun y ↦ sphereExtend_of_ne_zero f y.property
+    exact .of_forall fun y ↦ sphereExtend_of_ne_zero f (mem_puncturedSpace.mp y.property)
   exact contMDiffAt_iff_contDiffAt.1 (contMDiffAt_subtype_iff.1 hcomp)
 
 /-- Away from the origin, the cone `sphereCone f` over a map `f` on the sphere inherits `C^m`
@@ -1131,11 +1133,11 @@ theorem coeSphereMap_apply (x : sphere (0 : E) 1) : coeSphereMap (m := m) (n := 
 /-- The radial projection `x ↦ x / ‖x‖` of the punctured space `E \ {0}` onto the unit sphere, as
 a `C^m` map. -/
 def normalizeSphereMap :
-    C^m⟮𝓘(ℝ, E), (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E); 𝓡 n, sphere (0 : E) 1⟯ :=
+    C^m⟮𝓘(ℝ, E), puncturedSpace E; 𝓡 n, sphere (0 : E) 1⟯ :=
   ⟨_, contMDiff_normalize_sphere⟩
 
 @[simp]
-theorem coe_normalizeSphereMap_apply (x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)) :
+theorem coe_normalizeSphereMap_apply (x : puncturedSpace E) :
     (normalizeSphereMap (m := m) (n := n) x : E) = NormedSpace.normalize (x : E) :=
   (rfl)
 

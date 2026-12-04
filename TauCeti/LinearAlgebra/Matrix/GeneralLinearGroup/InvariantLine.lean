@@ -76,7 +76,8 @@ into itself by every `ρ g`. -/
 theorem hasInvariantLine_iff :
     ρ.HasInvariantLine ↔ ∃ W : Submodule K (n → K), finrank K W = 1 ∧
       ∀ g, ∀ v ∈ W, (ρ g : Matrix n n K) *ᵥ v ∈ W := by
-  simp only [HasInvariantLine, End.mem_invtSubmodule_iff_forall_mem_of_mem, toLin'_apply]
+  simp only [HasInvariantLine, End.mem_invtSubmodule_iff_forall_mem_of_mem, Matrix.toLin'_apply',
+    mulVecLin_apply]
 
 /-- `ρ` has an invariant line exactly when some nonzero vector `v` has its span `K ∙ v` preserved
 by every `ρ g`. -/

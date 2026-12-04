@@ -149,8 +149,9 @@ theorem affineBlowupι_toSpecZero (ha : a ∈ I) :
     ← Spec.map_comp]
   congr 1
   ext r
+  have h := AlgHomClass.commutes (awayEquivAffineBlowup S ha) (r : R)
   simpa [gradeZeroEquiv_apply, HomogeneousLocalization.algebraMap_eq_comp] using
-    congr_arg Subtype.val ((awayEquivAffineBlowup S ha).commutes r)
+    congr_arg Subtype.val h
 
 /-- **Pullback of an ideal along an affine blowup chart.** For an ideal `J` of `R` and `a ∈ I`,
 the inverse image of `V(J)` along `Spec R[I/a] ⟶ Proj R[It] ⟶ Spec R` is the zero scheme of the

@@ -49,6 +49,7 @@ public section
 noncomputable section
 
 open UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane

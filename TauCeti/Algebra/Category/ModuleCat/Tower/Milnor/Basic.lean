@@ -499,7 +499,7 @@ private theorem range_shift_le_ker {i j : ι} (hij : c.Rel i j) :
       LinearMap.ker (connecting hC hij ∘ₗ (C.productHomologyEquiv i).symm.toLinearMap) := by
   rintro _ ⟨x, rfl⟩
   obtain ⟨y, rfl⟩ := (C.productHomologyEquiv i).surjective x
-  rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← productHomologyEquiv_homologyMap_productComplexShift, LinearEquiv.symm_apply_apply]
   exact connecting_homologyMap_productComplexShift hC hij y
 
@@ -518,7 +518,7 @@ homology class of the product complex. -/
 theorem limOneToHomology_mk {i j : ι} (hij : c.Rel i j) (x : (C.homology i).Product) :
     C.limOneToHomology hC hij (Submodule.Quotient.mk x) =
       (C.shortComplex_shortExact hC).δ i j hij ((C.productHomologyEquiv i).symm x) := by
-  rw [limOneToHomology, Submodule.liftQ_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [limOneToHomology, Submodule.liftQ_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     connecting]
 
 /-- **Exactness of the Milnor sequence at `lim¹`.** For a tower whose shift is surjective in

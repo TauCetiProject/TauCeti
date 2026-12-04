@@ -553,7 +553,7 @@ theorem exists_continuousLinearEquiv_pullback_map_tangentSpace_twistSumCore_line
   have hℓA : ∀ x, ℓ' x = mapDiffeomorph A ω (coordLine m x) := fun x ↦ by
     induction x using Projectivization.ind with | h v hv => ?_
     rw [hℓ', coordLine_mk, coe_mapDiffeomorph, map_mk, map_mk]
-    simp only [← hA, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [← hA, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   let Φ := mapDiffeomorph A ω
   refine ⟨fun x ↦ (Φ.mfderivToContinuousLinearEquiv (by simp) (coordLine m x)).symm.trans
     (coordLineTangentEquiv x), (lineTangentDiffeomorph A ℓ' hℓA ω).contMDiff.congr fun q ↦

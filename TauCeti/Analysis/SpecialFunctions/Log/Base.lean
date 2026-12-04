@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 /-!
 # Comparisons of powers and logarithms
@@ -14,6 +15,9 @@ For a base `b ∈ (0, 1)`, a positive real `x` and natural numbers `m` and `n` w
 comparison of `x ^ n` with `b ^ m` is a comparison of `Real.logb b x` with the ratio `m / n`. The
 inequalities reverse because `Real.logb b` is antitone for such a base. In the same way, the
 integer floor `⌊logb b x⌋` is the largest integer `n` with `x ≤ b ^ n`.
+
+For a base `b > 0`, `b ≠ 1` and `0 < A`, raising `b` to a sum plus `logb b A` splits off the
+factor `A` and turns the sum into a product of powers of `b`.
 
 For a base greater than one, the natural floor of the logarithm locates a real number at least
 one between two consecutive powers. These intervals support dyadic decompositions and
@@ -25,6 +29,7 @@ convergence estimates.
 * `Real.pow_le_pow_iff_logb_le_div_of_base_lt_one`: `b ^ m ≤ x ^ n ↔ logb b x ≤ m / n`.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
+* `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
@@ -35,6 +40,8 @@ convergence estimates.
 * `Real.natFloor_logb_pow_self`: `⌊logb b (b ^ n)⌋₊ = n` for `1 < b` and `n : ℕ`.
 * `Real.natFloor_logb_eq_natLog_natFloor`: `⌊logb b x⌋₊ = Nat.log b ⌊x⌋₊` for `b : ℕ` and
   `0 ≤ x`.
+* `Real.one_add_logb_le_log_sq_div_two_of_le_pow`: a quadratic log bound for an argument
+  bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
 -/
 
@@ -68,6 +75,13 @@ theorem pow_le_pow_iff_logb_le_div_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b 
 theorem le_floor_logb_iff_zpow_le_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b < 1)
     (hx : 0 < x) (n : ℤ) : n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n := by
   rw [Int.le_floor, le_logb_iff_rpow_le_of_base_lt_one b_pos b_lt_one hx, rpow_intCast]
+
+/-- For a base `b > 0`, `b ≠ 1` and `0 < A`, `b` raised to `∑ t ∈ s, a t + logb b A` is `A` times
+the product of the `b ^ a t` over `t ∈ s`. -/
+theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hA : 0 < A)
+    (s : Finset α) (a : α → ℝ) :
+    b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
+  rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
 
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/
@@ -129,6 +143,23 @@ theorem natFloor_logb_eq_natLog_natFloor (b : ℕ) {x : ℝ} (hx : 0 ≤ x) :
   · rw [Int.log_of_one_le_right b hx1, Int.toNat_natCast]
   · rw [Int.log_of_right_le_one b hx1.le, Int.toNat_of_nonpos (by simp),
       Nat.floor_eq_zero.mpr hx1, Nat.log_zero_right]
+
+/-- If `0 < y ≤ b^k`, `p ≥ 2`, and `log b ≥ 4k + 2`, then `1 + logb p y` is bounded
+by half the square of `log b`. -/
+theorem one_add_logb_le_log_sq_div_two_of_le_pow {p b y : ℝ} {k : ℕ} (hp : 2 ≤ p)
+    (hL : 4 * (k : ℝ) + 2 ≤ log b) (hy : 0 < y) (hcap : y ≤ b ^ k) :
+    1 + logb p y ≤ log b ^ 2 / 2 := by
+  have hL₁ : 1 ≤ log b := by linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hL₀ : 0 ≤ log b := zero_le_one.trans hL₁
+  have hlogp : 1 / 2 ≤ log p := by
+    simpa only [sub_add_cancel] using one_half_le_log_add_two (sub_nonneg.mpr hp)
+  have hlogp₀ : 0 < log p := by linarith
+  have hlog : logb p y ≤ 2 * (k : ℝ) * log b := by
+    rw [← log_div_log, div_le_iff₀ hlogp₀]
+    have hlogy := (log_le_log hy hcap).trans_eq (log_pow b k)
+    have hmul := mul_le_mul_of_nonneg_left hlogp (mul_nonneg (Nat.cast_nonneg k) hL₀)
+    nlinarith only [hlogy, hmul]
+  nlinarith only [hlog, hL₁, mul_le_mul_of_nonneg_right hL hL₀]
 
 /-- For a natural base `b` and any real `t`, `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊`. -/
 theorem natLog_natFloor_exp (b : ℕ) (t : ℝ) : Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊ := by

@@ -30,7 +30,7 @@ private noncomputable def Scheme.overAffineΓIso {base : Scheme.{schemeUniverse}
     ((algΓ Γ(base, ⊤)).obj ((Over.map base.isoSpec.hom).obj test)).unop ≅
       CommAlgCat.of Γ(base, ⊤) Γ(test.left, ⊤) := by
   letI := test.hom.appTop.hom.toAlgebra
-  refine CommAlgCat.isoMk { toRingEquiv := RingEquiv.refl _, commutes' := ?_ }
+  refine CommAlgCat.isoMk (AlgEquiv.ofCommutes (e := RingEquiv.refl _) ?_)
   intro r
   -- The transported scalar action is the global section map composed with the inverse Γ–Spec
   -- comparison. Writing this composite exposes the cancellation of the two Γ–Spec maps.

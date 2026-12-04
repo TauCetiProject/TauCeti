@@ -654,7 +654,8 @@ theorem singularHomologyMap_complZeroPairIso_hom_eq_sign_det_smul {b : B} (hb : 
   -- The fibre of `e'` at `b` is the fibre of `e` followed by the coordinate change.
   have hcomp : (e'.continuousLinearEquivAt ℝ b hb').complZeroPairIso.hom =
       (e.continuousLinearEquivAt ℝ b hb).complZeroPairIso.hom ≫
-        TopPair.ofSubsetMap (TopCat.ofHom ((e.coordChangeL ℝ e' b : F →L[ℝ] F) : C(F, F))) hf := by
+        TopPair.ofSubsetMap (TopCat.ofHom
+            (ContinuousMap.ofClass ((e.coordChangeL ℝ e' b : F →L[ℝ] F)))) hf := by
     rw [← e.continuousLinearEquivAt_trans_coordChangeL ℝ e' hb hb',
       ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom]
     exact congrArg _ (ContinuousLinearEquiv.complZeroPairIso_hom _)

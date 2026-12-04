@@ -118,10 +118,17 @@ private theorem substAlgHomAux_one : substAlgHomAux (1 : FormalCoordinate R) = A
 /-- The substitution automorphism `σ_φ : f ↦ f (φ)` of `R⸨X⸩` attached to a formal coordinate `φ`
 over a commutative ring, with inverse the substitution of the compositional inverse `φ⁻¹`. It
 extends the substitution automorphism `TauCeti.FormalCoordinate.substAlgEquiv` of `R⟦X⟧`. -/
-noncomputable def substAlgEquiv (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[R] R⸨X⸩ :=
-  .ofAlgHom (substAlgHomAux φ) (substAlgHomAux φ⁻¹)
+noncomputable def substAlgEquiv (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[R] R⸨X⸩ where
+  -- The `R`-action on `R⸨X⸩` in the statement is the coefficientwise one, while
+  -- `substAlgHomAux φ` is a map of algebras for the structure inherited from `R⟦X⟧`.
+  __ := AlgEquiv.ofAlgHom (substAlgHomAux φ) (substAlgHomAux φ⁻¹)
     (by rw [substAlgHomAux_comp, inv_mul_cancel, substAlgHomAux_one])
     (by rw [substAlgHomAux_comp, mul_inv_cancel, substAlgHomAux_one])
+  map_smul' r x := by
+    change substAlgHomAux φ (r • x) = r • substAlgHomAux φ x
+    rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, map_mul]
+    congr 1
+    rw [← ofPowerSeries_C, substAlgHomAux_coe, ← PowerSeries.algebraMap_eq, AlgEquiv.commutes]
 
 /-- On power series, the substitution automorphism of `R⸨X⸩` is that of `R⟦X⟧`. -/
 @[simp]
@@ -139,8 +146,8 @@ theorem substAlgEquiv_single_one (φ : FormalCoordinate R) :
 into power series is the substitution automorphism `σ_φ`. -/
 theorem algHom_eq_substAlgEquiv (φ : FormalCoordinate R) (σ : R⸨X⸩ →ₐ[R] R⸨X⸩)
     (h : ∀ f : R⟦X⟧, σ f = ((φ.substAlgEquiv f : R⟦X⟧) : R⸨X⸩)) :
-    σ = (substAlgEquiv φ).toAlgHom :=
-  algHom_ext fun f ↦ by simp [h]
+    ⇑σ = substAlgEquiv φ :=
+  congr(⇑$(algHom_ext (g := substAlgHomAux φ) fun f ↦ by simp [h, substAlgHomAux_coe]))
 
 /-- Substitution fixes the constants, in the simp-normal form `single 0 a` of `C a`. -/
 @[simp]
@@ -262,9 +269,13 @@ theorem mapRingHom_substAlgEquiv {S : Type*} [CommRing S] (σ : R →+* S) (φ :
 @[simp]
 theorem substAlgEquiv_homothety (a : Rˣ) :
     substAlgEquiv (FormalCoordinate.homothety a) = rescale a :=
-  AlgEquiv.coe_toAlgHom_injective (algHom_eq_substAlgEquiv _ _ fun p ↦ by
-    rw [AlgEquiv.coe_toAlgHom, rescale_coe, FormalCoordinate.substAlgEquiv_apply,
-      FormalCoordinate.toPowerSeries_homothety, rescale_eq_subst]).symm
+  AlgEquiv.ext fun f ↦ congr($(ringHom_ext
+    (f := (substAlgEquiv (FormalCoordinate.homothety a) : R⸨X⸩ →+* R⸨X⸩))
+    (g := (rescale a : R⸨X⸩ →+* R⸨X⸩)) fun p ↦ by
+      simp only [RingHom.coe_coe]
+      rw [rescale_coe, substAlgEquiv_coe,
+        FormalCoordinate.substAlgEquiv_apply, FormalCoordinate.toPowerSeries_homothety,
+        rescale_eq_subst]) f)
 
 /-! ### Substitution over a base ring of the coefficients -/
 
@@ -284,8 +295,7 @@ coefficientwise structure with `attribute [local instance 1100] HahnSeries.instA
 noncomputable def substAlgEquivRestrictScalars (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[k] R⸨X⸩ :=
   -- `substAlgEquiv φ` is stated for the `R`-algebra structure inherited from `R⟦X⟧`, which the
   -- local instance would otherwise replace by the coefficientwise one.
-  .ofRingEquiv (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _ (powerSeriesAlgebra ℤ R)
-      (powerSeriesAlgebra ℤ R) (substAlgEquiv φ)) fun c ↦ by
+  .ofCommutes (e := @AlgEquiv.toRingEquiv _ _ _ _ _ _ _ _ _ (substAlgEquiv φ)) fun c ↦ by
     rw [HahnSeries.algebraMap_apply, HahnSeries.C_apply]
     exact substAlgEquiv_single_zero φ _
 

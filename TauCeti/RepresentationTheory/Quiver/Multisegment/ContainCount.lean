@@ -31,6 +31,8 @@ powers of a raising or lowering operator determine its interval type.
   `R(i, j) - R(i - 1, j) - R(i, j + 1) + R(i - 1, j + 1)`, where `R = containCount m`.
 * `TauCeti.Multisegment.eq_of_containCount_eq`: two multisegments with the same counts
   `containCount m i j` for all `i ≤ j` are equal.
+* `TauCeti.Multisegment.containCount_rightTruncate`: for `i ≤ j`, the occurrences of the right
+  truncation containing `[i, j]` are counted by the occurrences of `m` containing `[i, j + 1]`.
 
 ## References
 
@@ -97,6 +99,26 @@ theorem containCount_shift_add (m : Multisegment) (i j c : ℤ) :
 theorem containCount_shift (m : Multisegment) (i j c : ℤ) :
     containCount (shift m c) i j = containCount m (i - c) (j - c) := by
   simpa using containCount_shift_add m (i - c) (j - c) c
+
+/-- Right truncation shortens every occurrence `[b, e]` to `[b, e - 1]`, so for `i ≤ j` the
+occurrences of `rightTruncate m` containing `[i, j]` correspond to the occurrences of `m`
+containing `[i, j + 1]`. -/
+theorem containCount_rightTruncate (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
+    containCount (rightTruncate m) i j = containCount m i (j + 1) := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons s m ih =>
+    have := s.fst_le_snd
+    rw [rightTruncate_cons, containCount_cons]
+    cases ht : s.shorten with
+    | none =>
+      have := (IntInterval.shorten_eq_none_iff s).1 ht
+      simp only [ih, NonemptyInterval.mem_def]
+      split_ifs <;> omega
+    | some t =>
+      simp only [containCount_cons, ih, IntInterval.mem_of_shorten_eq_some ht,
+        NonemptyInterval.mem_def]
+      split_ifs <;> omega
 
 /-- Counting occurrence labels whose interval contains `i` and `j` gives `containCount m i j`. -/
 theorem card_filter_mem_mem_occurrenceInterval (m : Multisegment) (i j : ℤ) :

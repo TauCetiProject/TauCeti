@@ -115,7 +115,7 @@ instance Etale.preIndSpreads :
       · simp
       · -- `algebraMap c.pt T` is `f` by the choice of the algebra structure.
         ext x
-        exact (by simpa using e.symm.commutes x : e.symm (x ⊗ₜ[A₀] 1) = algebraMap c.pt T x)
+        exact e.symm.commutes x
       · simp
     have t := CommRingCat.isPushout_tensorProduct A₀ (D.obj i) B₀
     refine ⟨i, _, _, _, s.of_left' t, ?_⟩

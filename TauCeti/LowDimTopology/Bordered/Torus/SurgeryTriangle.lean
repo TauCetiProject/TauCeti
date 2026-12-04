@@ -312,7 +312,7 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
     torusChainTypeD_coeff_none_right, torusChainTypeD_coeff_none_some,
     torusChainTypeD_coeff_some_some, torusChainTypeD_idem_none, torusChainTypeD_idem_some,
     torusRho₂₃TypeD_coeff, torusRho₂₃TypeD_idem, torusSurgeryMap_none, torusSurgeryMap_some,
-    Set.rangeFactorization_coe, genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two,
+    Set.subtypeVal_rangeFactorization, genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two,
     genusOne_pair_three, oneStrandIdem_mul_oneStrandIdem, oneStrandIdem_mul_oneStrandChord,
     oneStrandChord_mul_oneStrandIdem, oneStrandChord_mul_oneStrandChord,
     oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1),

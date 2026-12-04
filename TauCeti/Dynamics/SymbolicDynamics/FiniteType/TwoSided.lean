@@ -51,7 +51,7 @@ of `2 card α`.
 
 public section
 
-open Set SymbolicDynamics.FullShift
+open MeasureTheory Set SymbolicDynamics.FullShift
 
 namespace TauCeti
 
@@ -66,6 +66,12 @@ def sftTwoSided (A : α → α → Bool) : Set (ℤ → α) :=
 theorem mem_sftTwoSided {A : α → α → Bool} {x : ℤ → α} :
     x ∈ sftTwoSided A ↔ ∀ k, A (x k) (x (k + 1)) :=
   Iff.rfl
+
+/-- The configurations admitted by the two-sided relation form a measurable set. -/
+theorem measurableSet_sftTwoSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
+    {A : α → α → Bool} : MeasurableSet (sftTwoSided A) := by
+  rw [show sftTwoSided A = {x | ∀ k, A (x k) (x (k + 1))} from Set.ext fun _ ↦ mem_sftTwoSided]
+  exact measurableSet_setOf_forall_rel_add_one A
 
 /-- The relation that is always true defines the two-sided full shift. -/
 @[simp]

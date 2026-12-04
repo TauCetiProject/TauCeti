@@ -430,8 +430,8 @@ continuous map `(g : C(B', B))`, is a `C^n` vector bundle. Mathlib's instance
 `ContMDiffVectorBundle.pullback` does not apply here, since its base map is `g` itself rather than
 its coercion through `C(B', B)`. -/
 instance ContMDiffVectorBundle.pullbackContinuousMap [ContMDiffVectorBundle n F E IB]
-    (g : C^n⟮IB', B'; IB, B⟯) : ContMDiffVectorBundle n F ((g : C(B', B)) *ᵖ E) IB' :=
-  Bundle.Pullback.contMDiffVectorBundle (f := (g : C(B', B))) g.contMDiff
+    (g : C^n⟮IB', B'; IB, B⟯) : ContMDiffVectorBundle n F (ContinuousMap.ofClass g *ᵖ E) IB' :=
+  Bundle.Pullback.contMDiffVectorBundle (f := ContinuousMap.ofClass g) g.contMDiff
 
 /-- The restriction of a `C^n` vector bundle to an open subset, its pullback along the inclusion,
 is a `C^n` vector bundle. -/

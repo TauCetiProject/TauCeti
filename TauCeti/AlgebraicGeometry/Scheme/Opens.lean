@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Open subsets of schemes
@@ -19,6 +20,9 @@ This file records general-purpose facts about open subsets of schemes.
 
 * `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
   subset of any nonempty scheme.
+* `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
+  `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
+  is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -105,11 +109,20 @@ universe u
 
 public section
 
-open CategoryTheory Opposite
+open _root_.CategoryTheory Opposite
 
 noncomputable section
 
 variable {X : Scheme.{u}} {U : X.Opens}
+
+/-- Pullback along an inclusion of open subschemes restricts the corresponding ambient
+structure-sheaf section. -/
+theorem _root_.AlgebraicGeometry.Scheme.homOfLE_appTop_topIso_inv
+    {U V : X.Opens} (h : U ≤ V) (a : Γ(X, V)) :
+    (X.homOfLE h).appTop (V.topIso.inv a) =
+      U.topIso.inv (X.presheaf.map (homOfLE h).op a) := by
+  simp only [Scheme.homOfLE_appTop, Scheme.Opens.topIso_inv]
+  exact X.presheaf.map_map_apply_eq_map_map_apply _ _ _ _ a
 
 /-- The preimages of two opens covering the target cover the source. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_sup_eq_top {Y : Scheme.{u}}
@@ -602,6 +615,16 @@ universe u
 namespace AlgebraicGeometry
 
 open CategoryTheory
+
+/-- An open subscheme of a preirreducible scheme is preirreducible. -/
+instance Scheme.Opens.preirreducibleSpace {X : Scheme.{u}} [PreirreducibleSpace X] (U : X.Opens) :
+    PreirreducibleSpace U :=
+  U.ι.isOpenEmbedding.preirreducibleSpace
+
+/-- A nonempty open subscheme of an irreducible scheme is irreducible. -/
+instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U : X.Opens)
+    [Nonempty U] : IrreducibleSpace U :=
+  U.ι.isOpenEmbedding.irreducibleSpace
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

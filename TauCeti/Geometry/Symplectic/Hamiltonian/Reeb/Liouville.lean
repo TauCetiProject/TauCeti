@@ -99,7 +99,7 @@ private theorem neg_apply_hamiltonianVectorField_of_interior_eq (hσ : σ.IsNond
     {α : SmoothForm I M ℝ 1} {x : M} {z : TangentSpace I x}
     (hzα : ∀ v, σ.val x ![z, v] = α.val x ![v]) (K : M → ℝ) :
     (-α).val x ![σ.hamiltonianVectorField K x] = mvfderiv I K x z := by
-  rw [Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  rw [Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply,
     hσ.apply_hamiltonianVectorField_of_interior_eq hzα, neg_neg]
 
 /-- **A Liouville vector is transverse to a hypersurface of contact type.** Let `σ = dα` at `ι s`

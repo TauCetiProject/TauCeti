@@ -202,9 +202,9 @@ theorem symm_symm {p : C(E, B)} {q : C(E', B)} (Φ : FiberHomotopyEquiv p q) :
 /-- A homeomorphism `e : E ≃ₜ E'` commuting with the projections to `B` is a fibre homotopy
 equivalence. -/
 def ofHomeomorph {p : C(E, B)} {q : C(E', B)} (e : E ≃ₜ E')
-    (he : q.comp (e : C(E, E')) = p) : FiberHomotopyEquiv p q where
-  toFun := e
-  invFun := e.symm
+    (he : q.comp e.toContinuousMap = p) : FiberHomotopyEquiv p q where
+  toFun := e.toContinuousMap
+  invFun := e.symm.toContinuousMap
   comp_toFun := he
   comp_invFun := ContinuousMap.ext fun x ↦ by simp [← he]
   left_inv :=
@@ -216,12 +216,12 @@ def ofHomeomorph {p : C(E, B)} {q : C(E', B)} (e : E ≃ₜ E')
 
 @[simp]
 theorem ofHomeomorph_toFun {p : C(E, B)} {q : C(E', B)} (e : E ≃ₜ E')
-    (he : q.comp (e : C(E, E')) = p) : (ofHomeomorph e he).toFun = (e : C(E, E')) :=
+    (he : q.comp e.toContinuousMap = p) : (ofHomeomorph e he).toFun = e.toContinuousMap :=
   (rfl)
 
 @[simp]
 theorem ofHomeomorph_invFun {p : C(E, B)} {q : C(E', B)} (e : E ≃ₜ E')
-    (he : q.comp (e : C(E, E')) = p) : (ofHomeomorph e he).invFun = (e.symm : C(E', E)) :=
+    (he : q.comp e.toContinuousMap = p) : (ofHomeomorph e he).invFun = e.symm.toContinuousMap :=
   (rfl)
 
 private theorem homotopicWith_comp_conj {p : C(E, B)} {q : C(E', B)} {r : C(E'', B)}

@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The arithmetic Frobenius on roots of unity
@@ -93,6 +95,29 @@ open NumberField
 
 variable {K F : Type*} [Field K] [NumberField K] [Field F] [Algebra K F]
 
+/-- An arithmetic Frobenius raises an `m`th root of unity to the absolute norm of the contraction
+of `Q` to the base, provided `m` avoids `Q`. -/
+theorem apply_eq_pow_absNorm_under_of_pow_eq_one {m : ℕ} {ζ : F} (hζ : ζ ^ m = 1)
+    (Q : Ideal (𝓞 F)) (hm : (m : 𝓞 F) ∉ Q)
+    {σ : F ≃ₐ[K] F} (hσ : _root_.IsArithFrobAt (𝓞 K) σ Q) :
+    σ ζ = ζ ^ Ideal.absNorm (Q.under (𝓞 K)) := by
+  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hm (by simp [h])
+  -- A root of unity is an algebraic integer: `ζ ^ m` is `1`, which is integral, and `m > 0`.
+  have hζmem : ζ ∈ integralClosure ℤ F :=
+    IsIntegral.of_pow hm0 (by rw [hζ]; exact isIntegral_one)
+  -- Name the algebraic integer carrying `ζ`, so the rewrites below see an opaque element.
+  obtain ⟨z, hval⟩ : ∃ z : 𝓞 F, algebraMap (𝓞 F) F z = ζ :=
+    ⟨⟨ζ, hζmem⟩, RingOfIntegers.map_mk ζ hζmem⟩
+  have hpow : z ^ m = 1 := RingOfIntegers.ext (by simp only [map_pow, hval, map_one]; exact hζ)
+  -- Compute in `𝓞 F` on that integer, then push the identity down to `F`.
+  have key := hσ.apply_of_pow_eq_one hpow hm
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply] at key
+  have hact : algebraMap (𝓞 F) F (MulSemiringAction.toAlgHom (𝓞 K) (𝓞 F) σ z) = σ ζ := by
+    rw [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, hval]
+  -- The two sides of `key` map to the two sides of the goal.
+  have hmap := congrArg (algebraMap (𝓞 F) F) key
+  rwa [map_pow, hval, hact] at hmap
+
 /-- **An arithmetic Frobenius raises a root of unity to the norm of the prime below it.** Let `ζ`
 be an `m`-th root of unity in an extension field `F` of a number field `K`, let `𝔭` be a
 height-one prime of `𝓞 K` not dividing `m`, and let `σ` be an arithmetic Frobenius at an ideal
@@ -105,29 +130,22 @@ theorem apply_eq_pow_absNorm_of_pow_eq_one {m : ℕ} {ζ : F} (hζ : ζ ^ m = 1)
     (Q : Ideal (𝓞 F)) [Q.LiesOver 𝔭.asIdeal]
     {σ : F ≃ₐ[K] F} (hσ : _root_.IsArithFrobAt (𝓞 K) σ Q) :
     σ ζ = ζ ^ Ideal.absNorm 𝔭.asIdeal := by
-  -- `m ≠ 0`: otherwise `(m : 𝓞 K)` is `0`, which lies in every ideal.
-  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hm (by simp [h])
-  -- A root of unity is an algebraic integer: `ζ ^ m` is `1`, which is integral, and `m > 0`.
-  have hζmem : ζ ∈ integralClosure ℤ F :=
-    IsIntegral.of_pow hm0 (by rw [hζ]; exact isIntegral_one)
-  -- `𝔭` is the contraction of `Q`, so `𝔭 ∤ m` says exactly that `m` avoids `Q`.
   have hmQ : (m : 𝓞 F) ∉ Q := fun hmem ↦
     hm ((Ideal.mem_of_liesOver Q 𝔭.asIdeal (m : 𝓞 K)).mpr (by rwa [map_natCast]))
-  -- The residue cardinality that `IsArithFrobAt` powers by is the absolute norm of `𝔭`.
-  have hcard : Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) = Ideal.absNorm 𝔭.asIdeal := by
-    rw [← Q.over_def 𝔭.asIdeal, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  -- Name the algebraic integer carrying `ζ`, so the rewrites below see an opaque element.
-  obtain ⟨z, hval⟩ : ∃ z : 𝓞 F, algebraMap (𝓞 F) F z = ζ :=
-    ⟨⟨ζ, hζmem⟩, RingOfIntegers.map_mk ζ hζmem⟩
-  have hpow : z ^ m = 1 := RingOfIntegers.ext (by simp only [map_pow, hval, map_one]; exact hζ)
-  -- Compute in `𝓞 F` on that integer, then push the identity down to `F`.
-  have key := hσ.apply_of_pow_eq_one hpow hmQ
-  rw [hcard] at key
-  have hact : algebraMap (𝓞 F) F (MulSemiringAction.toAlgHom (𝓞 K) (𝓞 F) σ z) = σ ζ := by
-    rw [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, hval]
-  -- The two sides of `key` map to the two sides of the goal.
-  have hmap := congrArg (algebraMap (𝓞 F) F) key
-  rwa [map_pow, hval, hact] at hmap
+  simpa only [← Q.over_def 𝔭.asIdeal] using hσ.apply_eq_pow_absNorm_under_of_pow_eq_one hζ Q hmQ
+
+/-- Over `ℤ`, arithmetic Frobenius at an ideal lying over `(p)` sends an `m`th root of unity
+to its `p`th power when `p` does not divide `m`. -/
+theorem apply_eq_pow_of_pow_eq_one_of_liesOver_int {E : Type*} [Field E] [CharZero E]
+    {m p : ℕ} {ζ : E} (hζ : ζ ^ m = 1) (hm : ¬ p ∣ m)
+    (Q : Ideal (𝓞 E)) [Q.LiesOver (Ideal.span {(p : ℤ)})]
+    {σ : E ≃ₐ[ℚ] E} (hσ : _root_.IsArithFrobAt ℤ σ Q) : σ ζ = ζ ^ p := by
+  have hmQ : (m : 𝓞 E) ∉ Q := (Q.natCast_mem_iff_dvd_of_liesOver).not.mpr hm
+  have h := (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ Q).mpr hσ
+  rw [h.apply_eq_pow_absNorm_under_of_pow_eq_one hζ Q hmQ,
+    Ideal.absNorm_under_ringOfIntegers_rat, ← Q.over_def (Ideal.span {(p : ℤ)}),
+    Ideal.absNorm_span_singleton]
+  simp
 
 /-- **The cyclotomic character of an arithmetic Frobenius is the norm.** Let `ζ` be a primitive
 `m`-th root of unity in an extension field `F` of a number field `K`, let `𝔭` be a height-one
@@ -181,6 +199,34 @@ theorem isArithFrobAt_iff_autToPow_eq_absNorm
       (Units.ext (hσ.trans (hτ.autToPow_eq_absNorm hζ 𝔭 hm Q).symm))
     exact heq ▸ hτ
 
+end TauCeti.NumberField
+
+namespace IsArithFrobAt
+
+open Ideal NumberField
+
+/-- For a proper ideal over `(p)` with `p` coprime to `n`, an arithmetic Frobenius acts on
+`n`-th roots of unity by the unit `p mod n`. The roots need not generate the extension. -/
+theorem autToPow_eq_unitOfCoprime {F : Type*} [Field F] [CharZero F] {p : ℕ}
+    {Q : Ideal (𝓞 F)} [Q.LiesOver (Ideal.span {(p : ℤ)})]
+    {σ : F ≃ₐ[ℚ] F} (hσ : IsArithFrobAt ℤ σ Q) (hQ : Q ≠ ⊤)
+    {n : ℕ} [NeZero n] {ζ : F} (hζ : IsPrimitiveRoot ζ n) (hn : p.Coprime n) :
+    hζ.autToPow ℚ σ = ZMod.unitOfCoprime p hn := by
+  have hm : ¬ p ∣ n := by
+    intro hdvd
+    have hp1 := hn.eq_one_of_dvd hdvd
+    have hover := Q.over_def (Ideal.span {(p : ℤ)})
+    rw [hp1, Nat.cast_one, Ideal.span_singleton_one] at hover
+    exact hQ (Ideal.comap_eq_top_iff.mp hover.symm)
+  have hpow := hσ.apply_eq_pow_of_pow_eq_one_of_liesOver_int hζ.pow_eq_one hm Q
+  exact Units.ext ((hζ.coe_autToPow_eq_natCast_iff.2 hpow).trans (ZMod.coe_unitOfCoprime p hn).symm)
+
+end IsArithFrobAt
+
+namespace TauCeti.NumberField
+
+open Ideal IsCyclotomicExtension
+
 variable {n : ℕ} [NeZero n] {F : Type*} [Field F] [NumberField F]
   [IsCyclotomicExtension {n} ℚ F]
 
@@ -213,23 +259,19 @@ theorem isArithFrobAt_iff_galEquivZMod_eq_unitOfCoprime
       Rat.galEquivZMod n F σ = ZMod.unitOfCoprime p hp := by
   have hQ : Q ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot
     (p := Ideal.span {(p : ℤ)}) (by simpa using (Fact.out : p.Prime).ne_zero) Q
-  let 𝔭 : HeightOneSpectrum (𝓞 ℚ) :=
-    ⟨Q.under (𝓞 ℚ), inferInstance, Ideal.IsIntegral.under_ne_bot (𝓞 ℚ) hQ⟩
-  let _ : Q.LiesOver 𝔭.asIdeal := Ideal.over_under Q
-  have hnorm : Ideal.absNorm 𝔭.asIdeal = p := by
-    rw [Ideal.absNorm_under_ringOfIntegers_rat, ← Q.over_def (Ideal.span {(p : ℤ)}),
-      Ideal.absNorm_span_singleton]
-    simp
-  have hnmem : (n : 𝓞 ℚ) ∉ 𝔭.asIdeal := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, hnorm]
-    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp hp
-  rw [← Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ Q,
-    isArithFrobAt_iff_galEquivZMod_eq_absNorm 𝔭 hnmem Q σ, hnorm]
-  constructor
-  · intro h
-    exact Units.ext (h.trans (ZMod.coe_unitOfCoprime p hp).symm)
-  · intro h
-    exact congrArg Units.val h |>.trans (ZMod.coe_unitOfCoprime p hp)
+  let _ : Finite (𝓞 F ⧸ Q) := Ring.HasFiniteQuotients.finiteQuotient hQ
+  have : IsGalois ℚ F := IsCyclotomicExtension.isGalois {n} ℚ F
+  let τ := arithFrobAt ℤ (F ≃ₐ[ℚ] F) Q
+  have hτ : IsArithFrobAt ℤ τ Q := IsArithFrobAt.arithFrobAt _ _ _
+  have hcoord (g : F ≃ₐ[ℚ] F) : (zeta_spec n ℚ F).autToPow ℚ g = Rat.galEquivZMod n F g := by
+    rw [(zeta_spec n ℚ F).autToPow_eq_unitsMap_galEquivZMod dvd_rfl, ZMod.unitsMap_self,
+      MonoidHom.id_apply]
+  have hval : Rat.galEquivZMod n F τ = ZMod.unitOfCoprime p hp :=
+    hcoord τ ▸ hτ.autToPow_eq_unitOfCoprime Ideal.IsPrime.ne_top' (zeta_spec n ℚ F) hp
+  refine ⟨fun h ↦ hcoord σ ▸ h.autToPow_eq_unitOfCoprime Ideal.IsPrime.ne_top' (zeta_spec n ℚ F) hp,
+    ?_⟩
+  intro h
+  exact ((Rat.galEquivZMod n F).injective (h.trans hval.symm)).symm ▸ hτ
 
 /-- Mathlib's chosen arithmetic Frobenius at a prime above `p` in a rational cyclotomic
 extension corresponds to the unit `p mod n`. -/

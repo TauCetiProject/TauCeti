@@ -180,21 +180,21 @@ theorem ofBivectorEnd_apply (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
 first pair. -/
 theorem ofBivectorEnd_antisymm_first (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
     ofBivectorEnd T ![u, v, z, w] = -ofBivectorEnd T ![v, u, z, w] := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact ofExteriorSquareBilin_antisymm_first (bilinFormToEnd.symm T) u v z w
 
 /-- Every four-tensor pulled back from an endomorphism of `⋀[ℝ]^2 V` is antisymmetric in its
 last pair. -/
 theorem ofBivectorEnd_antisymm_last (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
     ofBivectorEnd T ![u, v, z, w] = -ofBivectorEnd T ![u, v, w, z] := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact ofExteriorSquareBilin_antisymm_last (bilinFormToEnd.symm T) u v z w
 
 /-- `ofBivectorEnd T` is bivector-symmetric if and only if `T` is symmetric. -/
 @[simp]
 theorem isBivectorSymmetric_ofBivectorEnd_iff {T : Module.End ℝ (⋀[ℝ]^2 V)} :
     IsBivectorSymmetric (ofBivectorEnd T) ↔ T.IsSymmetric := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     isBivectorSymmetric_ofExteriorSquareBilin_iff, ← isSymmetric_bilinFormToEnd_iff,
     LinearEquiv.apply_symm_apply]
 
@@ -538,7 +538,7 @@ theorem ofBivectorEnd_compContinuousLinearMap (f : W →L[ℝ] V)
     (ofBivectorEnd T).compContinuousLinearMap (fun _ ↦ f) =
       ofBivectorEnd (LinearMap.adjoint (exteriorPower.map 2 f.toLinearMap) ∘ₗ T ∘ₗ
         exteriorPower.map 2 f.toLinearMap) := by
-  simp only [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [f.ofExteriorSquareBilin_compContinuousLinearMap]
   congr 1
   apply bilinFormToEnd.injective

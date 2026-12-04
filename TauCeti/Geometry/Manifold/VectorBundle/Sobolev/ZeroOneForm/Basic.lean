@@ -295,6 +295,19 @@ theorem mem_zeroOneSobolevSections_of_isZeroOneForm {w : SobolevSection A.tangen
   (mem_zeroOneSobolevSections_iff_isZeroOneForm hw).2 fun _ ↦ Filter.Eventually.of_forall
     fun _ ↦ hθ _
 
+variable (A μ p k) in
+/-- The chart data of the Sobolev class of a `Cᵏ` one-form are its chart coordinates, almost
+everywhere on the chart image of `A`. -/
+theorem SobolevSection.chartValueL_ofContMDiffSection_tangentHom_ae [IsManifold 𝓘(ℝ, ℂ) k M]
+    [ContMDiffVectorBundle k (ℂ →L[ℝ] F) (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) 𝓘(ℝ, ℂ)]
+    (σ : Cₛ^k⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯)
+    (i : Fin A.n) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+        (SobolevSection.ofContMDiffSection A.tangentHom μ p k σ)
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i σ := by
+  rw [← A.image_tangentHom i]
+  exact SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom μ p k σ i
+
 /-- **`Cᵏ` `(0,1)`-forms are Sobolev `(0,1)`-forms.** The element of `W^{k,p}` of a `Cᵏ` `V`-valued
 one-form which is a `(0,1)`-form at every point is a `(0,1)`-form. -/
 theorem ofContMDiffSection_mem_zeroOneSobolevSections [IsManifold 𝓘(ℝ, ℂ) k M]
