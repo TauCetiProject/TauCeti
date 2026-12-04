@@ -133,7 +133,7 @@ end CommRing
 
 variable {K : Type*} [Field K] (E : WeierstrassCurve K) (t : K)
 
-/-- The twist at an abscissa where `Ψ₂Sq` does not vanish is elliptic. -/
+/-- If `E` is elliptic and `Ψ₂Sq(t) ≠ 0`, the twist at `t` is elliptic. -/
 theorem isElliptic_quadraticTwistAt [E.IsElliptic] [NeZero (2 : K)] {t : K}
     (ht : E.Ψ₂Sq.eval t ≠ 0) : (E.quadraticTwistAt t).IsElliptic :=
   E.isElliptic_quadraticTwistOf _ _ <| by

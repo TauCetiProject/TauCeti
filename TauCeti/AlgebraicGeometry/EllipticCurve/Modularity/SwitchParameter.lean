@@ -89,8 +89,7 @@ theorem mem_switchParameterSet_iff_nsmul_ne_zero {t : K} :
       (2 * n) • E.quadraticTwistAtPoint ht ≠ 0 ∧ (n - 1) • E.quadraticTwistAtPoint ht ≠ 0 ∧
         (n + 1) • E.quadraticTwistAtPoint ht ≠ 0 := by
   rw [mem_switchParameterSet_iff]
-  exact exists_congr fun ht ↦
-    TauCeti.nodup_zero_self_neg_nsmul_neg_nsmul_iff (quadraticTwistAtPoint_ne_zero ht) n
+  exact exists_congr fun _ ↦ TauCeti.nodup_zero_self_neg_nsmul_neg_nsmul_iff n
 
 section BaseChange
 

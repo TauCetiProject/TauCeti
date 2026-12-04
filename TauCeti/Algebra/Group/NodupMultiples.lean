@@ -12,8 +12,8 @@ import Mathlib.Algebra.Ring.Nat
 /-!
 # Distinctness of the points `0, R, -R, n R, -(n R)`
 
-In an additive commutative group, the five elements `0, R, -R, n R, -(n R)` with `R ≠ 0` are
-pairwise distinct exactly when `R` is killed by none of `2n`, `n - 1` and `n + 1`.
+In an additive group, the five elements `0, R, -R, n R, -(n R)` are pairwise distinct exactly when
+`R` is killed by none of `2n`, `n - 1` and `n + 1`.
 
 ## Main results
 
@@ -25,12 +25,13 @@ public section
 
 namespace TauCeti
 
-/-- In an additive commutative group, the five elements `0, R, -R, n R, -(n R)` with `R ≠ 0` are
-pairwise distinct exactly when `R` is killed by none of `2n`, `n - 1` and `n + 1`. -/
-theorem nodup_zero_self_neg_nsmul_neg_nsmul_iff {A : Type*} [AddCommGroup A] {R : A} (hR : R ≠ 0)
-    (n : ℕ) :
+/-- In an additive group, the five elements `0, R, -R, n R, -(n R)` are pairwise distinct exactly
+when `R` is killed by none of `2n`, `n - 1` and `n + 1`. -/
+theorem nodup_zero_self_neg_nsmul_neg_nsmul_iff {A : Type*} [AddGroup A] {R : A} (n : ℕ) :
     [0, R, -R, n • R, -(n • R)].Nodup ↔
       (2 * n) • R ≠ 0 ∧ (n - 1) • R ≠ 0 ∧ (n + 1) • R ≠ 0 := by
+  rcases eq_or_ne R 0 with rfl | hR
+  · simp
   rcases n with _ | m
   · simp
   have e₁ : (0 : A) = (m + 1) • R ↔ (m + 1) • R = 0 := eq_comm
