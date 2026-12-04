@@ -61,4 +61,8 @@ is periodic in its second coordinate near `0` is `C^n`. -/
 theorem ContMDiff.comp_fract_snd (hG : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I n G) (hε : 0 < ε)
     (hper : ∀ y {t : ℝ}, -ε < t → t < 0 → G (y, t + 1) = G (y, t)) :
     ContMDiff (J.prod 𝓘(ℝ, ℝ)) I n fun w : X × ℝ ↦ G (w.1, Int.fract w.2) := by
-  simpa using zpow_floor_comp_fract_snd (ψ := 1) contMDiff_id contMDiff_id hG hε hper
+  have h₁ : ⇑(1 : M ≃ₜ M) = id := funext Homeomorph.one_apply
+  have h₁' : ⇑(1 : M ≃ₜ M).symm = id :=
+    funext fun x ↦ by rw [← Homeomorph.inv_apply, inv_one, Homeomorph.one_apply, id]
+  simpa using zpow_floor_comp_fract_snd (ψ := 1) (h₁ ▸ contMDiff_id) (h₁' ▸ contMDiff_id) hG hε
+    fun y _ ht₁ ht₂ ↦ (hper y ht₁ ht₂).trans (Homeomorph.one_apply _).symm

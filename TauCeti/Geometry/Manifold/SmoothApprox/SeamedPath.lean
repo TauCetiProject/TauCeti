@@ -105,31 +105,6 @@ private theorem continuous_seamCut : Continuous seamCut :=
 
 end Reparam
 
-/-! ### Families of seamed paths -/
-
-section Family
-
-variable {M : Type*} [TopologicalSpace M] {ψ : M ≃ₜ M}
-
-/-- The path of seamed paths `s ↦ F (s, ·)` from `γ` to `γ₀` of a jointly continuous map `F` of the
-plane with the seam relation along `t = 0, 1`. -/
-private def seamedPathOfMap {γ γ₀ : SeamedPath ψ} (F : ℝ × ℝ → M) (hF : Continuous F)
-    (hseam : ∀ s, F (s, 1) = ψ (F (s, 0))) (h₀ : ∀ t : I, F (0, t) = γ.val t)
-    (h₁ : ∀ t : I, F (1, t) = γ₀.val t) : Path γ γ₀ where
-  toContinuousMap := SeamedPath.continuousFamily (fun q : I × I ↦ F (q.1, q.2))
-    (hF.comp (continuous_subtypeVal.prodMap continuous_subtypeVal))
-    (fun s ↦ by simpa using hseam s)
-  source' := SeamedPath.ext fun t ↦ by simpa using h₀ t
-  target' := SeamedPath.ext fun t ↦ by simpa using h₁ t
-
-private theorem seamedPathOfMap_apply {γ γ₀ : SeamedPath ψ} (F : ℝ × ℝ → M) (hF : Continuous F)
-    (hseam : ∀ s, F (s, 1) = ψ (F (s, 0))) (h₀ : ∀ t : I, F (0, t) = γ.val t)
-    (h₁ : ∀ t : I, F (1, t) = γ₀.val t) (s t : I) :
-    (seamedPathOfMap F hF hseam h₀ h₁ s).val t = F (s, t) :=
-  SeamedPath.continuousFamily_apply _ _ _ s t
-
-end Family
-
 /-! ### A model of the path of seamed paths which is smooth near the seam -/
 
 section Model
@@ -722,25 +697,28 @@ theorem exists_contMDiff_seamed_homotopic (hψ : ContMDiff J J n ψ)
     (seamModel_zero a t).trans (hγ t).symm
   have hedge₁ (a t : I) : seamModel P g g₀ H a (1, t) = γ₀.val t :=
     (seamModel_one a t).trans (hγ₀ t).symm
-  let P₀ : Path γ γ₀ := seamedPathOfMap (seamModel P g g₀ H 0)
-    (hm.comp (continuous_const.prodMk continuous_id)) (seamModel_seam hgψ hg₀ψ 0) (hedge₀ 0)
-    (hedge₁ 0)
-  let P₁ : Path γ γ₀ := seamedPathOfMap (seamModel P g g₀ H 1)
-    (hm.comp (continuous_const.prodMk continuous_id)) (seamModel_seam hgψ hg₀ψ 1) (hedge₀ 1)
-    (hedge₁ 1)
-  let P' : Path γ γ₀ := seamedPathOfMap u hu.continuous (fun s ↦ by simpa using hu₁ (s, 0))
+  have hI : Continuous fun q : I × I ↦ ((q.1 : ℝ), (q.2 : ℝ)) :=
+    continuous_subtypeVal.prodMap continuous_subtypeVal
+  let P₀ : Path γ γ₀ := SeamedPath.ofContinuousFamily (fun q ↦ seamModel P g g₀ H 0 (q.1, q.2))
+    ((hm.comp (continuous_const.prodMk continuous_id)).comp hI)
+    (fun s ↦ by simpa using seamModel_seam hgψ hg₀ψ 0 s) (hedge₀ 0) (hedge₁ 0)
+  let P₁ : Path γ γ₀ := SeamedPath.ofContinuousFamily (fun q ↦ seamModel P g g₀ H 1 (q.1, q.2))
+    ((hm.comp (continuous_const.prodMk continuous_id)).comp hI)
+    (fun s ↦ by simpa using seamModel_seam hgψ hg₀ψ 1 s) (hedge₀ 1) (hedge₁ 1)
+  let P' : Path γ γ₀ := SeamedPath.ofContinuousFamily (fun q ↦ u (q.1, q.2))
+    (hu.continuous.comp hI) (fun s ↦ by simpa using hu₁ (s, 0))
     (fun t ↦ (hu₀ t).trans (hγ t).symm) (fun t ↦ (hu₁' t).trans (hγ₀ t).symm)
   have h₀ : P.Homotopic P₀ :=
-    homotopic_seamModel_zero hγ hγ₀ hc fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t
+    homotopic_seamModel_zero hγ hγ₀ hc fun s t ↦ SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t
   have h₁ : P₀.Homotopic P₁ :=
     homotopic_seamModel hg.continuous hg₀.continuous hgψ hg₀ψ hγ hγ₀ hc
-      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
-      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
+      (fun s t ↦ SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t)
+      (fun s t ↦ SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t)
   have h₂ : P₁.Homotopic P' :=
     homotopic_of_seamSmoothing hgψ hg₀ψ hγ hγ₀ hK hK₀ hKS
-      (fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t)
-      (fun s t ↦ (seamedPathOfMap_apply _ _ _ _ _ s t).trans (huK s t.property))
-  exact ⟨u, hu, hu₁, hu₀, hu₁', P', fun s t ↦ seamedPathOfMap_apply _ _ _ _ _ s t,
+      (fun s t ↦ SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t)
+      (fun s t ↦ (SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t).trans (huK s t.property))
+  exact ⟨u, hu, hu₁, hu₀, hu₁', P', fun s t ↦ SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t,
     (h₀.trans (h₁.trans h₂)).symm⟩
 
 end Smoothing

@@ -30,6 +30,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 * `TauCeti.SeamedPath.const`: the constant path at a fixed point of `φ`.
 * `TauCeti.SeamedPath.continuousFamily`: the continuous family of seamed paths of a jointly
   continuous map with the seam relation.
+* `TauCeti.SeamedPath.ofContinuousFamily`: the path of seamed paths between two given seamed
+  paths of a jointly continuous map on the square with the seam relation.
 * `TauCeti.SeamedPath.map`: the map of seamed path spaces induced by a map `g` intertwining two
   seams, `g ∘ φ = ψ ∘ g`.
 
@@ -214,6 +216,24 @@ def continuousFamily {Y : Type*} [TopologicalSpace Y] (F : Y × I → X) (hF : C
 theorem continuousFamily_apply {Y : Type*} [TopologicalSpace Y] (F : Y × I → X)
     (hF : Continuous F) (hseam : ∀ y, F (y, 1) = φ (F (y, 0))) (y : Y) (t : I) :
     (continuousFamily F hF hseam y).val t = F (y, t) :=
+  (rfl)
+
+/-- The path `s ↦ F (s, ·)` from `γ` to `γ₀` in the space of `φ`-seamed paths given by a jointly
+continuous map `F` on `[0, 1] × [0, 1]` with the seam relation `F (s, 1) = φ (F (s, 0))`, which
+restricts to `γ` on `{0} × [0, 1]` and to `γ₀` on `{1} × [0, 1]`. This is the seamed form of
+`Path.ofContinuousFamily`. -/
+def ofContinuousFamily {γ γ₀ : SeamedPath φ} (F : I × I → X) (hF : Continuous F)
+    (hseam : ∀ s, F (s, 1) = φ (F (s, 0))) (h₀ : ∀ t, F (0, t) = γ.val t)
+    (h₁ : ∀ t, F (1, t) = γ₀.val t) : Path γ γ₀ where
+  toContinuousMap := continuousFamily F hF hseam
+  source' := SeamedPath.ext fun t ↦ (continuousFamily_apply F hF hseam 0 t).trans (h₀ t)
+  target' := SeamedPath.ext fun t ↦ (continuousFamily_apply F hF hseam 1 t).trans (h₁ t)
+
+@[simp]
+theorem ofContinuousFamily_apply {γ γ₀ : SeamedPath φ} (F : I × I → X) (hF : Continuous F)
+    (hseam : ∀ s, F (s, 1) = φ (F (s, 0))) (h₀ : ∀ t, F (0, t) = γ.val t)
+    (h₁ : ∀ t, F (1, t) = γ₀.val t) (s t : I) :
+    (ofContinuousFamily F hF hseam h₀ h₁ s).val t = F (s, t) :=
   (rfl)
 
 /-- **A square of seamed paths is a homotopy.** Two paths `p`, `q` of `φ`-seamed paths from `γ`

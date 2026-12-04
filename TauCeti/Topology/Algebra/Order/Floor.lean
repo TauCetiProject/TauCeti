@@ -121,7 +121,8 @@ case `ψ = 1` of `TauCeti.apply_zpow_floor_fract_snd_eventuallyEq`. -/
 theorem apply_fract_snd_eventuallyEq {X M : Type*} [TopologicalSpace X] {G : X × K → M} {ε : K}
     (hε : 0 < ε) (hG : ∀ y {t : K}, -ε < t → t < 0 → G (y, t + 1) = G (y, t)) (z : X × K) :
     (fun w : X × K ↦ G (w.1, Int.fract w.2)) =ᶠ[𝓝 z] fun w ↦ G (w.1, w.2 - ⌊z.2⌋) := by
-  simpa using apply_zpow_floor_fract_snd_eventuallyEq (ψ := 1) hε hG z
+  simpa using apply_zpow_floor_fract_snd_eventuallyEq (ψ := 1) hε
+    (fun y _ h₁ h₂ ↦ (hG y h₁ h₂).trans (Equiv.Perm.one_apply _).symm) z
 
 omit [IsStrictOrderedRing K] in
 /-- Near a point whose second coordinate lies in `(0, 1)`, a map `G` read through the fractional

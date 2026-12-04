@@ -114,9 +114,7 @@ theorem exists_toUniversalCover_eq (e : UniversalCover (pathComponentSelf γ₀)
   congr 1
   refine Path.Homotopic.Quotient.eq.2 (homotopic_pathComponent_of_map_subtypeVal_homotopic γ₀ ?_)
   have h : hu.componentPath.map continuous_subtypeVal = hu.seamedPath.symm :=
-    Path.ext (funext fun s ↦ SeamedPath.ext fun t ↦ by
-      rw [Path.map_coe, Function.comp_apply, componentPath_apply, Path.symm_apply,
-        Function.comp_apply, seamedPath_apply, unitInterval.coe_symm_eq])
+    Path.ext (funext fun s ↦ SeamedPath.ext fun t ↦ by simp)
   rw [h]
   simpa using hP.symm₂
 
