@@ -93,8 +93,9 @@ any two caps of a loop (`TauCeti.VanishesOnSpheres.rectangleIntegral_eq`), respe
 two seamed cylinders between the same seamed paths
 (`TauCeti.VanishesOnSeamedTori.rectangleIntegral_eq`, and
 `TauCeti.VanishesOnTori.rectangleIntegral_eq` for cylinders). A continuous form that vanishes on
-tori vanishes on spheres (`TauCeti.VanishesOnTori.vanishesOnSpheres`): a sphere closes into a torus
-of the same area by a strip that runs back along one of its edges. By Green's formula
+tori vanishes on spheres (`TauCeti.VanishesOnTori.vanishesOnSpheres`): a sphere and the strip
+along one of its edges, which has zero area, are two cylinders between the same constant loops.
+By Green's formula
 `TauCeti.rectangleIntegral_mextDeriv` from `Integration.Homotopy`, which expresses the integral of
 an exact two-form `dα` as the signed sum of the line integrals of `α` along the four edges of the
 rectangle, exact two-forms vanish on spheres, and on `f`-seamed tori when `f` preserves the
@@ -1051,45 +1052,32 @@ theorem VanishesOnTori.rectangleIntegral_eq (hT : VanishesOnTori φ) (hφ : IsSm
   ((vanishesOnSeamedTori_id_iff φ).mpr hT).rectangleIntegral_eq hφ
     (isSmoothSeamedCylinder_id_iff.mpr hu) (isSmoothSeamedCylinder_id_iff.mpr hv)
 
-/-- **Vanishing on tori implies vanishing on spheres.** Let `w` be a map of the square factoring
-through a sphere, from the point `x` on its left edge to the point `y` on its right edge. Close it
-into a torus by gluing on the strip `(s, t) ↦ w (1 - s, 0)`, which runs back from `y` to `x` along
-the bottom edge of `w` and does not depend on `t`, so has zero area. The torus has the area of
-`w`. Before gluing, `w` is reparametrized in its second coordinate by `Real.smoothTransition`, so
-that its right edge is the point `y` for every `t`, not only for `t ∈ [0, 1]`. -/
+/-- **Vanishing on tori implies vanishing on spheres.** A continuous two-form that vanishes on
+tori vanishes on spheres. -/
 theorem VanishesOnTori.vanishesOnSpheres (hT : VanishesOnTori φ) (hφ : IsSmoothForm I 0 φ) :
     VanishesOnSpheres φ := by
   intro w hw h₀ h₁ hp
+  -- Reparametrized in `t` by `Real.smoothTransition`, the sphere `w` is a cylinder from the
+  -- point `w (0, 0)` to the point `w (1, 0)`, and so is the strip `(s, t) ↦ w (s, 0)`, which does
+  -- not depend on `t` and so has zero area.
   have hβ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
     ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   have hβ₀ : Real.smoothTransition 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
   have hβ₁ : Real.smoothTransition 1 = 1 := Real.smoothTransition.one_of_one_le le_rfl
-  -- The sphere `w`, reparametrized in `t`, and the strip back along its bottom edge.
-  set w' := w ∘ Prod.map id Real.smoothTransition with hw'_def
-  set r : ℝ × ℝ → M := (fun s ↦ w (1 - s, 0)) ∘ Prod.fst with hr_def
-  have hw' : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w' :=
-    hw.comp (contDiff_id.prodMap Real.smoothTransition.contDiff).contMDiff
-  have hr : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ r :=
-    hw.comp (((contDiff_const.sub contDiff_fst).prodMk contDiff_const).contMDiff)
-  have hedge (t : ℝ) : w' (1, t) = r (0, t) := by
-    simp only [hw'_def, hr_def, Function.comp_apply, Prod.map_apply, id_eq, sub_zero]
-    rw [h₁ _ (hβ t)]
-  have htorus := hT (rectangleTrans w' r) (contMDiff_rectangleTrans hw' hr hedge)
-    (fun t _ ↦ by
-      rw [rectangleTrans_apply_one, rectangleTrans_apply_zero]
-      simp only [hw'_def, hr_def, Function.comp_apply, Prod.map_apply, id_eq, sub_self]
-      exact (h₀ _ (hβ t)).symm)
-    (fun s _ ↦ by
-      simp only [rectangleTrans]
-      congr 1
-      funext σ
-      simp only [hw'_def, Function.comp_apply, Prod.map_apply, id_eq, hβ₀, hβ₁]
-      exact hp _ (hβ σ))
-  rw [rectangleIntegral_rectangleTrans hφ (hw'.of_le (by simp)) (hr.of_le (by simp)) hedge,
-    hr_def, rectangleIntegral_comp_fst, add_zero, hw'_def,
-    rectangleIntegral_comp_prodMap_snd_of_contDiff hφ (hw.of_le (by simp))
-      Real.smoothTransition.contDiff] at htorus
-  simpa only [hβ₀, hβ₁] using htorus
+  have hw' : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      (w ∘ Prod.map id Real.smoothTransition) :=
+    .mk (hw.comp (contDiff_id.prodMap Real.smoothTransition.contDiff).contMDiff)
+      (fun t ↦ h₀ _ (hβ t)) (fun t _ ↦ h₁ _ (hβ t))
+      fun s hs ↦ by
+        simp only [Function.comp_apply, Prod.map_apply, id_eq, hβ₀, hβ₁]
+        exact hp s hs
+  have hr : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      ((fun s ↦ w (s, 0)) ∘ Prod.fst) :=
+    .mk (hw.comp ((contDiff_fst.prodMk contDiff_const).contMDiff)) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+      (fun _ _ ↦ rfl)
+  have h := hT.rectangleIntegral_eq hφ hw' hr
+  rwa [rectangleIntegral_comp_fst, rectangleIntegral_comp_prodMap_snd_of_contDiff hφ
+    (hw.of_le (by simp)) Real.smoothTransition.contDiff, hβ₀, hβ₁] at h
 
 end Independence
 

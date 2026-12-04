@@ -109,14 +109,14 @@ structure IsSymplecticallyAtoroidal (σ : SmoothTwoForm I M) : Prop where
 
 namespace IsSymplecticallyAtoroidal
 
-/-- **Atoroidality implies asphericity.** A sphere closes into a torus of the same symplectic area
-(`TauCeti.VanishesOnTori.vanishesOnSpheres`), and a sphere is a map of the torus whose first Chern
-number is that of its class in `π₂(M, x)`. -/
+/-- **Atoroidality implies asphericity.** A symplectically atoroidal two-form is symplectically
+aspherical. -/
 theorem isSymplecticallyAspherical (h : σ.IsSymplecticallyAtoroidal) :
     σ.IsSymplecticallyAspherical where
   isNondegenerate := h.isNondegenerate
   vanishesOnSpheres := h.vanishesOnTori.vanishesOnSpheres (σ.isSmoothForm.of_le (by simp))
   firstChernHom_eq_zero x := by
+    -- A sphere is a map of the torus whose first Chern number is that of its class in `π₂(M, x)`.
     refine AddMonoidHom.ext fun a ↦ ?_
     obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
     rw [AddMonoidHom.zero_apply, ← ofMul_toMul a, ← hp,

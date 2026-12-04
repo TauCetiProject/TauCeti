@@ -581,8 +581,7 @@ is the first Chern number of its class in `π₂(M, x)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.torusChernNumber_eq_firstChernHom`). On a map of the
 square that is not a map of the torus it is `0`. -/
 def torusChernNumber (h : σ.IsNondegenerate) (u : C(Fin 2 → unitInterval, M)) : ℤ :=
-  haveI : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
-    ⟨two_mul_finrank_euclideanSpace h (u 0)⟩
+  haveI : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
   torusClutchingNumber (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))
     ((exists_compatible h).choose.toContMDiff ⊤).toContinuousComplexStructure.Fiber u
 
@@ -593,8 +592,7 @@ theorem torusChernNumber_eq_torusClutchingNumber (h : σ.IsNondegenerate) (hJ : 
     (n : ℕ∞) (u : C(Fin 2 → unitInterval, M)) :
     h.torusChernNumber u =
       torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u := by
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
-    ⟨two_mul_finrank_euclideanSpace h (u 0)⟩
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
   by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
   · exact Tames.torusClutchingNumber_eq G (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hJ
       (exists_compatible h).choose_spec.tames n ⊤ u hu.1 hu.2
@@ -607,16 +605,14 @@ theorem torusChernNumber_eq_zero_of_not_periodic (h : σ.IsNondegenerate)
     {u : C(Fin 2 → unitInterval, M)}
     (hu : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
     h.torusChernNumber u = 0 := by
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
-    ⟨two_mul_finrank_euclideanSpace h (u 0)⟩
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
   exact torusClutchingNumber_eq_zero_of_not_periodic hu
 
 /-- **Comparison with spheres.** A sphere `p` based at `x` is a map of the torus, and its first
 Chern number as a torus is the first Chern number of its class in `π₂(M, x)`. -/
 theorem torusChernNumber_eq_firstChernHom (h : σ.IsNondegenerate) {x : M} (p : Ω^ (Fin 2) M x) :
     h.torusChernNumber p.val = h.firstChernHom x (Additive.ofMul (Quotient.mk _ p)) := by
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℝ E / 2)))) :=
-    ⟨two_mul_finrank_euclideanSpace h x⟩
+  have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace x⟩
   obtain ⟨J, hJ⟩ := exists_compatible h
   rw [torusChernNumber_eq_torusClutchingNumber (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) h
       hJ.tames ⊤, torusClutchingNumber_eq_clutchingNumber,
