@@ -68,10 +68,8 @@ theorem Hom.comap_ker_fromSpecResidueField_apply (i : Y ⟶ X) [IsClosedImmersio
 theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
     (X.fromSpecResidueField p).ker.stalkIdeal p = IsLocalRing.maximalIdeal _ := by
   obtain ⟨U, hU, hp, _⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top p)
-  let := X.presheaf.algebra_section_stalk ⟨p, hp⟩
-  have := hU.isLocalization_stalk ⟨p, hp⟩
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ p hp,
-    IdealSheafData.vanishingIdeal_closure_singleton_ideal p ⟨U, hU⟩ hp]
-  exact IsLocalization.AtPrime.map_eq_maximalIdeal _ _
+    IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_specializes hp specializes_rfl,
+    TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
 end AlgebraicGeometry.Scheme

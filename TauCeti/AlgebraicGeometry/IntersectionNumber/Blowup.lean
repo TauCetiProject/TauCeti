@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Blowup.Lift
+public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ClosedPoint
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
+import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
@@ -38,7 +39,7 @@ variable (k : Type u) [Field k] {C X : Scheme.{u}} [C.Over (Spec (.of k))] (i : 
 
 /-- If a morphism misses the center, the exceptional divisor has intersection number zero
 with its lift to the blowup. -/
-theorem intersectionNumber_blowupLift_exceptional_of_comap_eq_top
+theorem intersectionNumber_blowupLift_exceptional_eq_zero_of_comap_eq_top
     (I : X.IdealSheafData) (hi : I.comap i = ⊤) :
     let j := I.blowupLift i (hi.symm ▸ isEffectiveCartier_top C)
     intersectionNumber k j (mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ =
@@ -46,9 +47,9 @@ theorem intersectionNumber_blowupLift_exceptional_of_comap_eq_top
   intro j
   have hcart : (I.comap i).IsEffectiveCartier := hi.symm ▸ isEffectiveCartier_top C
   have hj : ((I.comap I.blowupToBase).comap j).IsEffectiveCartier :=
-    (I.comap_blowupLift_exceptional i hcart).symm ▸ hcart
+    I.isEffectiveCartier_comap_blowupLift_comap_blowupToBase i hcart
   have htop : (I.comap I.blowupToBase).comap j = ⊤ :=
-    (I.comap_blowupLift_exceptional i hcart).trans hi
+    (I.comap_blowupLift_comap_blowupToBase i hcart).trans hi
   rw [intersectionNumber_def, pullback_inv,
     I.isEffectiveCartier_comap_blowupToBase.pullback_mk_toInvertibleSheaf hj,
     mk_toInvertibleSheaf_congr hj (isEffectiveCartier_top C) htop]
@@ -59,7 +60,7 @@ variable [IsClosedImmersion i] [IrreducibleSpace C] [IsRegular C] [IsProper (C �
 /-- If the center of the blowup is the image of a point on the regular proper curve, the
 intersection of its strict transform with the exceptional divisor is the residue degree of
 that point over the field of definition of the curve. -/
-theorem intersectionNumber_blowupLift_exceptional_apply (hC : topologicalKrullDim C = 1)
+theorem intersectionNumber_blowupLift_exceptional_eq_residueDegree (hC : topologicalKrullDim C = 1)
     (q : C) (hq : IsClosed ({i q} : Set X)) :
     let I := (X.fromSpecResidueField (i q)).ker
     let j := I.blowupLift i (i.isEffectiveCartier_comap_ker_fromSpecResidueField hC hq)
@@ -68,15 +69,16 @@ theorem intersectionNumber_blowupLift_exceptional_apply (hC : topologicalKrullDi
   intro I j
   have hcart := i.isEffectiveCartier_comap_ker_fromSpecResidueField hC hq
   have hj : ((I.comap I.blowupToBase).comap j).IsEffectiveCartier :=
-    (I.comap_blowupLift_exceptional i hcart).symm ▸ hcart
+    I.isEffectiveCartier_comap_blowupLift_comap_blowupToBase i hcart
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hC.le
   have : IsIntegral C := isIntegral_of_irreducibleSpace_of_isReduced C
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC.le
-  have hclosed : IsClosed ({q} : Set C) := by
-    exact i.isClosedEmbedding.isClosed_iff_image_isClosed.mpr (by rwa [Set.image_singleton])
+  have hclosed : IsClosed ({q} : Set C) :=
+    preimage_closedPoints_subset i.isClosedEmbedding.injective i.continuous hq
   have hpoint : (I.comap I.blowupToBase).comap j = (C.fromSpecResidueField q).ker :=
-    (I.comap_blowupLift_exceptional i hcart).trans (i.comap_ker_fromSpecResidueField_apply q)
+    (I.comap_blowupLift_comap_blowupToBase i hcart).trans
+      (i.comap_ker_fromSpecResidueField_apply q)
   rw [intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum k j _ hj]
   calc
     _ = ∑ᶠ y : C, ((C ↘ Spec (.of k)).residueDegree y : ℤ) *
