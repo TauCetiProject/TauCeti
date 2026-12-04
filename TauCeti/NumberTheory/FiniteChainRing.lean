@@ -31,25 +31,26 @@ namespace TauCeti.FiniteChainRing
 def epsilon (n i j : ℕ) : ℕ :=
   if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0
 
-/-- Evaluates the exponent indicator in terms of floor and ceiling division. -/
-@[simp] theorem epsilon_apply (n i j : ℕ) :
+/-- Evaluates the exponent indicator in terms of floor and ceiling division.
+Deliberately not `@[simp]`: unfolding `epsilon` would preempt the bounded simp equations. -/
+theorem epsilon_apply (n i j : ℕ) :
     epsilon n i j = if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0 := by
   rw [epsilon]
 
 /-- Up to `i * n`, the exponent indicator is `0` on multiples of `n` and `1` elsewhere. -/
-theorem epsilon_eq_ite_of_le_mul {n i j : ℕ} (hj : j ≤ i * n) :
+@[simp] theorem epsilon_eq_ite_of_le_mul {n i j : ℕ} (hj : j ≤ i * n) :
     epsilon n i j = if n ∣ j then 0 else 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hj₀ : j = 0 := by simpa only [Nat.mul_zero, Nat.le_zero] using hj
-    simp [hj₀]
+    simp [epsilon_apply, hj₀]
   have hceil : j ⌈/⌉ n ≤ i :=
     (ceilDiv_le_iff_le_mul hn).2 (by simpa only [Nat.mul_comm n i] using hj)
   simp only [epsilon_apply, hceil, and_true, Nat.div_lt_ceilDiv_iff, hn, true_and, ite_not]
 
 /-- The exponent indicator vanishes above `i * n`. -/
-theorem epsilon_eq_zero_of_mul_lt {n i j : ℕ} (hj : i * n < j) : epsilon n i j = 0 := by
+@[simp] theorem epsilon_eq_zero_of_mul_lt {n i j : ℕ} (hj : i * n < j) : epsilon n i j = 0 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
+  · simp [epsilon_apply]
   have hceil : ¬ j ⌈/⌉ n ≤ i := by
     rw [ceilDiv_le_iff_le_mul hn, Nat.mul_comm n i]
     exact Nat.not_le.mpr hj
