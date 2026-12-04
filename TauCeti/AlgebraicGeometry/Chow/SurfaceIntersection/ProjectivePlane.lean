@@ -55,7 +55,7 @@ local notation "𝒮" => homogeneousSubmodule k V
 
 /-- On the projective plane, twice the Euler characteristic of the `m`-th power of the
 hyperplane class is `(m + 1)(m + 2)`. -/
-private theorem two_mul_eulerCharBelow_zpow_twistingSheaf_one (hV : Module.finrank k V = 3)
+theorem two_mul_eulerCharBelow_zpow_twistingSheaf_one (hV : Module.finrank k V = 3)
     (m : ℤ) :
     2 * LineBundleClass.eulerCharBelow k
         (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m) 3 =

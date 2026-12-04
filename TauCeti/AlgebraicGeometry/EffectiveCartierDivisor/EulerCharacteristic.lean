@@ -20,7 +20,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 For an effective Cartier divisor `D = V(I)` on a projective scheme and a line bundle `L`, the
 twisted ideal sequence `0 → L ⊗ I → L → i_* (L|D) → 0` computes the Euler characteristic of
 `L|D` as the difference between those of `L` and `L ⊗ I`. Grothendieck vanishing on `D`
-allows truncation above its dimension.
+allows truncation above its dimension. Alternatively, vanishing of `Hⁿ(X, L ⊗ I)` allows
+truncation at `n`; for `n = 1` this computes `dim H⁰(D, L|D)`.
 
 ## References
 
@@ -72,6 +73,33 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n 
   rw [← LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
     LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
     LineBundleClass.eulerCharBelow_mk, eulerCharBelow_congr k e (n + 1)]
+  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
+  exact h
+
+/-- **Euler characteristics along an effective Cartier divisor, ambient vanishing.** For an
+effective Cartier divisor `D = V(I)` on a projective scheme over a field and line bundles `L` and
+`M` with `M` in the class of the twist `L(-D) = L ⊗ I`, the Euler characteristics of `L` and `M`
+truncated at `n` differ by that of the restriction of `L` to `D`, provided `Hⁿ(X, M)` vanishes.
+For `n = 1` this computes `dim H⁰(D, L|_D)` when `H¹(X, L(-D)) = 0`. -/
+theorem eulerCharBelow_sub_eulerCharBelow_of_subsingleton (hI : I.IsEffectiveCartier) {n : ℕ}
+    {L M : InvertibleSheaf X}
+    (hM : LineBundleClass.mk M = LineBundleClass.mk L * LineBundleClass.mk hI.toInvertibleSheaf)
+    (hvan : Subsingleton (Cohomology M.obj n)) :
+    LineBundleClass.eulerCharBelow k (LineBundleClass.mk L) n -
+        LineBundleClass.eulerCharBelow k (LineBundleClass.mk M) n =
+      LineBundleClass.eulerCharBelow k
+        (LineBundleClass.pullback I.subschemeι (LineBundleClass.mk L)) n := by
+  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
+  obtain ⟨f⟩ :=
+    LineBundleClass.mk_eq_mk_iff.mp (hM.trans (LineBundleClass.mk_tensorProduct _ _).symm)
+  let e := f ≪≫ InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
+    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
+  have h := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E n
+    (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp inferInstance)
+    (fun _ _ ↦ inferInstance) ((subsingleton_cohomology_congr e n).mp hvan)
+  rw [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
+    LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
+    eulerCharBelow_congr k e n]
   rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
   exact h
 
