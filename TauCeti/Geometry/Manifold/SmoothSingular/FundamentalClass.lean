@@ -340,6 +340,25 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
         linear_combination (closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass *
           integralTopForm o η.val) * hdd
 
+/-- If the period of the area form `ω` of `S²` on `[S²]` is `ε ∫_{S²} ω`, then for every compact
+connected boundaryless surface `C` charted in a plane, every orientation `o` of `C` and every closed
+two-form `η` on `C`, the period of `η` on `[C]_o` is `ε ∫_C η`. -/
+private theorem closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm {ε : ℤ}
+    (hS : closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass =
+      ε * integralTopForm sphereOrientation₂ sphereAreaForm.val.val)
+    {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C] [CompactSpace C]
+    [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1) (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2))
+    (η : closedForms 𝓘(ℝ, E) C 2) :
+    closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
+      ε * integralTopForm o η.val := by
+  have hA : integralTopForm sphereOrientation₂ sphereAreaForm.val.val ≠ 0 := by
+    rw [integralTopForm_sphereAreaForm]
+    positivity
+  have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hE o η
+  rw [hS] at key
+  exact mul_right_cancel₀ hA (key.trans (by ring))
+
 /-- **The sign relating periods on fundamental classes of surfaces to integrals is universal.**
 There is one sign `ε = ±1` such that for every compact connected boundaryless surface `C` charted in
 a plane `E`, every orientation `o` of `C` and every closed two-form `η` on `C`, the period of `η` on
@@ -375,32 +394,19 @@ theorem exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integr
             ((o.toHomologicalOrientation hE).intFundamentalClass hE)) =
           ε * integralTopForm o (mpullback 𝓘(ℝ, E) J u β.val.val) := by
   have := connectedSpace_sphere (E := ℝ³) 2
-  have hν : IsFundamentalClass (M := sphere (0 : ℝ³) 1) (N := ModuleCat.of ℤ ℤ)
-      sphereIntFundamentalClass := by
-    rw [sphereIntFundamentalClass, HomologicalOrientation.intFundamentalClass_def]
-    exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
-      (HomologicalOrientation.isFundamentalClass_fundamentalClass _ _)
   obtain ⟨ε, hε, hS⟩ := exists_closedFormHomologyPeriod_eq_mul_integralTopForm
-    finrank_euclideanSpace_fin sphereOrientation₂ hν
-  have hA : integralTopForm sphereOrientation₂ sphereAreaForm.val.val ≠ 0 := by
-    rw [integralTopForm_sphereAreaForm]
-    positivity
-  have hC : ∀ {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-      [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
-      [CompactSpace C] [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1)
-      (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) (η : closedForms 𝓘(ℝ, E) C 2),
-      closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
-        ε * integralTopForm o η.val := fun hE o η ↦ by
-    have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hE o η
-    rw [hS sphereAreaForm] at key
-    exact mul_right_cancel₀ hA (key.trans (by ring))
-  refine ⟨ε, hε, hC, ?_⟩
+    finrank_euclideanSpace_fin sphereOrientation₂
+    ((sphereOrientation₂.toHomologicalOrientation (n := 1)
+      finrank_euclideanSpace_fin).isFundamentalClass_intFundamentalClass finrank_euclideanSpace_fin)
+  refine ⟨ε, hε, fun hE o η ↦
+    closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o η, ?_⟩
   -- The image `u_*[C]_o` is the period of the pullback `u^* β` on `[C]_o`. The class `[C]_o`
   -- lives in the homology of `singularHomologyFunctor` in degree `1 + 1`, which is by definition
   -- the homology of the singular chains in degree `2` where `closedFormHomologyPeriod_mpullback`
   -- is stated; the placeholders below are filled by unification up to this definitional equality.
   intro E C W' H' X _ _ _ _ _ _ _ _ _ _ _ _ _ J _ _ _ _ _ hE o u hu β
-  refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans ((hC hE o _).trans ?_)
+  refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans
+    ((closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o _).trans ?_)
   rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
 
 variable {W' H' X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
