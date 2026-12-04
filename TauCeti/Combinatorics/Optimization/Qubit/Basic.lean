@@ -83,23 +83,6 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-! ### Spins of bit flips -/
-
-section BitFlip
-
-variable [DecidableEq ι]
-
-@[simp]
-theorem spin_bitFlip_self (i : ι) (x : ι → Bool) : spin (bitFlip i x) i = -spin x i := by
-  cases h : x i <;> simp [h]
-
-@[simp]
-theorem spin_bitFlip_of_ne {i j : ι} (h : j ≠ i) (x : ι → Bool) :
-    spin (bitFlip i x) j = spin x j := by
-  simp [spin_def, h]
-
-end BitFlip
-
 /-! ### Diagonal Hamiltonians -/
 
 variable [Fintype ι] [DecidableEq ι]
