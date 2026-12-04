@@ -8,6 +8,8 @@ module
 public import TauCeti.Examples.RepresentationTheory.ProjectiveRepresentation.KleinFour.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
+-- Non-public: `Matrix.GeneralLinearGroup.coe_mul_scalar` is used only in proofs.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The Klein-four subgroup of `PGL₂` has no linear lift, but its pullback to `Q₈` has one
@@ -81,13 +83,6 @@ theorem coe_toGL_ρ (g : Q) :
   ext i j
   simp [ρ_apply]
 
-/-- Right multiplication by the scalar matrix of `u` is scalar multiplication by `u`. -/
-private theorem coe_mul_scalar (g : GL (Fin 2) k) (u : kˣ) :
-    ((g * Matrix.GeneralLinearGroup.scalar (Fin 2) u : GL (Fin 2) k) : Matrix (Fin 2) (Fin 2) k) =
-      (u : k) • (g : Matrix (Fin 2) (Fin 2) k) := by
-  rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
-    smul_eq_mul_diagonal]
-
 /-- An element of `GL₂(k)` maps to `q g` in `PGL₂(k)` exactly when it is a scalar multiple of
 `M g`. -/
 theorem mk_eq_q_iff (x : GL (Fin 2) k) (g : Q) :
@@ -98,11 +93,11 @@ theorem mk_eq_q_iff (x : GL (Fin 2) k) (g : Q) :
   · obtain ⟨u, hu⟩ := Matrix.ProjGenLinGroup.mk_eq_mk_iff.1 hx
     refine ⟨u⁻¹, ?_⟩
     have := congr_arg (fun g : GL (Fin 2) k ↦ (g : Matrix (Fin 2) (Fin 2) k)) hu
-    rw [coe_mul_scalar, coe_toGL_ρ] at this
+    rw [Matrix.GeneralLinearGroup.coe_mul_scalar, coe_toGL_ρ] at this
     rw [← this, smul_smul]
     simp
   · refine Matrix.ProjGenLinGroup.mk_eq_mk_iff.2 ⟨c⁻¹, Units.ext ?_⟩
-    rw [coe_mul_scalar, hc, coe_toGL_ρ, smul_smul]
+    rw [Matrix.GeneralLinearGroup.coe_mul_scalar, hc, coe_toGL_ρ, smul_smul]
     simp
 
 /-- A homomorphism `σ : G →* GL₂(k)` lifts `q ∘ π` exactly when every `σ x` is a scalar multiple of
