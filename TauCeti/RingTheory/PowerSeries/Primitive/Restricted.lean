@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Localization.Rat
 import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
@@ -84,13 +84,8 @@ theorem exists_isRestricted_not_exists_isRestricted_derivative_eq {K : Type*}
     have hcoeff : coeff n (d⁄dX g) = 1 := by rw [hg, coeff_monomial]; simp
     rw [coeff_derivative] at hcoeff
     exact isUnit_iff_exists_inv'.2 ⟨coeff (n + 1) g, hcoeff⟩
-  have hden (z : Submonoid.pos ℤ) : IsUnit (Int.castRingHom K z) := by
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, (z : ℤ) = (n : ℤ) + 1 := by
-      have hz : 0 < (z : ℤ) := z.prop
-      exact ⟨((z : ℤ) - 1).toNat, by lia⟩
-    simpa only [hn, map_add, map_natCast, map_one]
-      using hunit n
-  let : Algebra ℚ K := (IsLocalization.lift (S := ℚ) hden).toAlgebra
+  obtain ⟨inst⟩ := Rat.nonempty_algebra_of_isUnit_natCast_succ hunit
+  let : Algebra ℚ K := inst
   obtain ⟨f, -, -, hf, hprimitive⟩ := exists_isRestricted_not_isRestricted_primitive hp hpnorm
   obtain ⟨g, hg, rfl⟩ := hsurj f hf
   apply hprimitive
