@@ -8,18 +8,19 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 public import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Image
+import TauCeti.Algebra.Group.Conj
 
 /-!
 # The cyclotomic character mod `N` at Frobenius lifts
 
-This is the first check of ArithmeticGaloisRepresentations §5.1 for the Chebotarev density of
-Frobenius images (`TauCeti.GaloisRep.hasDirichletDensity_setOf_forall_apply_eq`). Let
-`χ_N : G_ℚ → (ℤ/N)ˣ` be the cyclotomic character mod `N`, the action of `G_ℚ` on the `N`-th roots
-of unity. It is continuous for the Krull topology and surjective, by irreducibility of the
-cyclotomic polynomials over `ℚ`, and `(ℤ/N)ˣ` is commutative, so each of its elements is a
+This file specialises the Chebotarev density of Frobenius images
+(`TauCeti.GaloisRep.hasDirichletDensity_setOf_forall_apply_eq`) to the cyclotomic character mod
+`N`. Let `χ_N : G_ℚ → (ℤ/N)ˣ` be the cyclotomic character mod `N`, the action of `G_ℚ` on the
+`N`-th roots of unity. It is continuous for the Krull topology and surjective, by irreducibility
+of the cyclotomic polynomials over `ℚ`, and `(ℤ/N)ˣ` is commutative, so each of its elements is a
 conjugacy class of size `1`. Hence for a set `Pl` of places of Dirichlet density one and any
-`a ∈ (ℤ/N)ˣ`, the places of `Pl` at which every Frobenius lift has `χ_N(Frob) = a` have Dirichlet
-density `1/φ(N)`, and there are infinitely many of them.
+`a ∈ (ℤ/N)ˣ`, the places of `Pl` at which every arithmetic Frobenius lift `σ` at some prime above
+them has `χ_N(σ) = a` have Dirichlet density `1/φ(N)`, and there are infinitely many of them.
 -/
 
 public section
@@ -57,21 +58,16 @@ theorem hasDirichletDensity_setOf_cyclotomicCharacterMod_eq {Pl : Set (HeightOne
   obtain ⟨g, rfl⟩ := surjective_cyclotomicCharacterMod N a
   have h := GaloisRep.hasDirichletDensity_setOf_forall_apply_eq
     (continuous_cyclotomicCharacterMod N) hPl g
-  -- The image is all of `(ℤ/N)ˣ`, commutative, so the conjugacy class of `χ_N g` is a point.
-  have hclass : Nat.card (ConjClasses.mk
-      (⟨cyclotomicCharacterMod N g, g, rfl⟩ : (cyclotomicCharacterMod N).range)).carrier = 1 := by
-    rw [Nat.card_eq_one_iff_unique]
-    refine ⟨⟨fun x y ↦ Subtype.ext ?_⟩, ⟨⟨_, ConjClasses.mem_carrier_mk⟩⟩⟩
-    have hx := ConjClasses.mem_carrier_iff_mk_eq.1 x.property
-    have hy := ConjClasses.mem_carrier_iff_mk_eq.1 y.property
-    rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff_eq] at hx hy
-    rw [hx, hy]
   have hrange : Nat.card (cyclotomicCharacterMod N).range = N.totient := by
     rw [MonoidHom.range_eq_top.2 (surjective_cyclotomicCharacterMod N), Subgroup.card_top,
       Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
-  rwa [hclass, hrange, Nat.cast_one] at h
+  -- The image is all of `(ℤ/N)ˣ`, commutative, so the conjugacy class of `χ_N g` is a point.
+  rwa [Nat.card_coe_set_eq, ConjClasses.ncard_carrier_mk_of_mem_center
+    (Submonoid.mem_center_iff.mpr fun _ ↦ mul_comm _ _), hrange, Nat.cast_one] at h
 
-/-- There are infinitely many such places. -/
+/-- For a set `Pl` of places of `ℚ` of Dirichlet density one and `a ∈ (ℤ/N)ˣ`, infinitely many
+places of `Pl` have a prime above them at which every arithmetic Frobenius lift `σ` has
+`χ_N(σ) = a`. -/
 theorem infinite_setOf_cyclotomicCharacterMod_eq {Pl : Set (HeightOneSpectrum (𝓞 ℚ))}
     (hPl : NumberField.Set.HasDirichletDensity Pl 1) (a : (ZMod N)ˣ) :
     {v | v ∈ Pl ∧ ∃ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal ∧
