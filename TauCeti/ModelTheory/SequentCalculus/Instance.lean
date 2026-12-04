@@ -25,7 +25,9 @@ the measure on cut formulas that drives syntactic cut elimination; it is Gallier
 formula, adapted to these primitives.
 
 This file computes the meaning, the free variables, the depth and the complexity class of an
-instance, and shows that instances commute with substitution of terms for free variables.
+instance, and shows that instances commute with substitution of terms for free variables. It also
+defines the closure of a set of formulas under implication sides and universal instantiation, used
+to state the subformula property of cut-free LK derivations.
 
 ## Main definitions
 
