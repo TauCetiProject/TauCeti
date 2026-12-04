@@ -16,8 +16,7 @@ escaping to infinity eventually leaves every compact set.  If moreover `f` tends
 along `A` outside compact sets, then `f '' A` is closed, and when `f` is injective on `A` its
 inverse on `f '' A` is continuous: `f` restricted to `A` is a closed embedding.  On a proper
 metric space, `Metric.cobounded_eq_cocompact` turns the cocompact filters here into cobounded
-ones.  The closedness of the image holds as well for a locally compact Hausdorff target, with
-infinity read through its cocompact filter.
+ones.
 
 These facts let a map defined on a closed region, such as the closed upper half-plane, be
 inverted continuously up to the boundary of its image.
@@ -28,7 +27,6 @@ inverted continuously up to the boundary of its image.
   eventually leave every compact set.
 * `TauCeti.isClosed_image_of_tendsto_cobounded`: `f '' A` is closed when `f` tends to infinity
   along `A` outside compact sets.
-* `TauCeti.isClosed_image_of_tendsto_cocompact`: the same for a locally compact Hausdorff target.
 * `TauCeti.continuousOn_of_leftInvOn_of_tendsto_cobounded`: any left inverse on `A` of such an
   `f`, for instance `invFunOn f A` when `f` is injective on `A`, is continuous on `f '' A`.
 -/
@@ -70,25 +68,6 @@ theorem isClosed_image_of_tendsto_cobounded [MetricSpace β] (hA : IsClosed A)
   have hc := (hK.inter_left hA).image_of_continuousOn (hf.mono inter_subset_left)
   exact image_mono inter_subset_left <| hc.isClosed.closure_subset <|
     closure_mono hsub (isOpen_ball.inter_closure ⟨mem_ball_self one_pos, hy⟩)
-
-/-- **Images of closed sets under maps tending to infinity are closed**, for a locally compact
-Hausdorff target.  If `f` is continuous on a closed subset `A` of a topological space and sends
-the points of `A` outside compact sets to points outside compact sets, then `f '' A` is closed. -/
-theorem isClosed_image_of_tendsto_cocompact [TopologicalSpace β] [T2Space β]
-    [WeaklyLocallyCompactSpace β] (hA : IsClosed A) (hf : ContinuousOn f A)
-    (hp : Tendsto f (cocompact α ⊓ 𝓟 A) (cocompact β)) :
-    IsClosed (f '' A) := by
-  refine isClosed_of_closure_subset fun y hy => ?_
-  obtain ⟨K, hK, hKy⟩ := exists_compact_mem_nhds y
-  -- Near `y`, inside its compact neighbourhood `K`, the values of `f` on `A` come from a compact
-  -- part `A ∩ L` of `A`.
-  obtain ⟨L, hL, hLA⟩ := (hasBasis_cocompact.inf_principal A).mem_iff.mp (hp hK.compl_mem_cocompact)
-  have hsub : interior K ∩ f '' A ⊆ f '' (A ∩ L) := by
-    rintro _ ⟨hyK, x, hx, rfl⟩
-    exact ⟨x, ⟨hx, by_contra fun hxL => hLA ⟨hxL, hx⟩ (interior_subset hyK)⟩, rfl⟩
-  have hc := (hL.inter_left hA).image_of_continuousOn (hf.mono inter_subset_left)
-  exact image_mono inter_subset_left <| hc.isClosed.closure_subset <|
-    closure_mono hsub (isOpen_interior.inter_closure ⟨mem_interior_iff_mem_nhds.2 hKy, hy⟩)
 
 /-- **Continuity of the inverse of a map tending to infinity.**  If `f` is continuous on a closed
 subset `A` of a topological space and tends to infinity along `A` outside compact sets, then any

@@ -13,19 +13,21 @@ public import TauCeti.Geometry.Symplectic.Manifold.Gluing
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.ContinuousOn.ClosedGraph
-import TauCeti.Topology.MetricSpace.CoboundedImage
 
 /-!
 # Capping a standard end of a four-manifold by `S² × S²`
 
 Let `X` be a manifold modelled on `ℂ × ℂ = ℝ⁴` which is standard at infinity: a partial
-diffeomorphism `φ : ℂ × ℂ ⇀ X` identifies a neighbourhood of infinity of `ℂ × ℂ` with a
-neighbourhood of infinity of `X` (`TauCeti.IsStandardEnd`). Precisely, the part of `X` outside the
-image of `φ` is compact, and `φ` and its inverse both send points near infinity to points near
-infinity. The last two conditions are not implied by the first: the inverse stereographic chart
+diffeomorphism `φ : ℂ × ℂ ⇀ X` has image a neighbourhood of infinity of `X`, and `φ` and its inverse
+send infinity to infinity (`TauCeti.IsStandardEnd`). Precisely, the part of `X` outside the image of
+`φ` is compact, and `φ` and its inverse both send points near infinity to points near infinity.
+The last two conditions are not implied by the first: the inverse stereographic chart
 `ℂ × ℂ → S⁴` satisfies it but sends infinity to the north pole, and so does a radial
 diffeomorphism of `ℂ × ℂ` minus a closed ball onto itself exchanging the sphere with infinity.
+None of the conditions asks `φ` to be defined near infinity of `ℂ × ℂ`; the constructions below
+assume this separately.
 
 This file compactifies `X` by cutting off its end and capping it with `S²(a) × S²(a)`, the product
 of two spheres of area `a`, as in Gromov's recognition of the standard symplectic `ℝ⁴`. The norm of
@@ -67,7 +69,8 @@ seed the rulings by holomorphic spheres.
 ## Main definitions
 
 * `TauCeti.areaPolydiscChart`: the polydisc chart of `S²(a) × S²(a)`.
-* `TauCeti.IsStandardEnd`: `φ` identifies neighbourhoods of infinity of `ℂ × ℂ` and of `X`.
+* `TauCeti.IsStandardEnd`: the image of `φ` is a neighbourhood of infinity of `X`, and `φ` and
+  its inverse send infinity to infinity.
 * `TauCeti.IsStandardEnd.core`, `TauCeti.polydiscCap`: the two open pieces.
 * `TauCeti.IsStandardEnd.capGlueMap`: the partial diffeomorphism along which they are glued.
 * `TauCeti.IsStandardEnd.CapCompactification`: the capped manifold, a compact Hausdorff smooth
@@ -124,17 +127,25 @@ def areaPolydiscChart :
 
 variable {a}
 
+/-- The area `a` is positive when `√(a / π)` exceeds some `x ≥ 0`. -/
+private theorem pos_of_lt_sqrt_div_pi {x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
+  (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (h0.trans_lt hx))
+
 /-- The polydisc chart is the disc chart on each factor. -/
 @[simp]
 theorem areaPolydiscChart_apply (y : OnePoint ℂ × OnePoint ℂ) :
     areaPolydiscChart a y = (OnePoint.areaDiscChart a y.1, OnePoint.areaDiscChart a y.2) :=
   PartialDiffeomorph.prod_apply _ _ y
 
-/-- The inverse of the polydisc chart is the inverse of the disc chart on each factor. -/
-theorem areaPolydiscChart_symm_apply (z : ℂ × ℂ) :
-    (areaPolydiscChart a).symm z =
+/-- The inverse of the polydisc chart is the inverse of the disc chart on each factor. It is
+stated for `(areaPolydiscChart a).toPartialEquiv.symm`, the form to which `simp` rewrites
+`(areaPolydiscChart a).symm` by `PartialDiffeomorph.symm_toPartialEquiv`. -/
+@[simp]
+theorem areaPolydiscChart_toPartialEquiv_symm_apply (z : ℂ × ℂ) :
+    (areaPolydiscChart a).toPartialEquiv.symm z =
       ((OnePoint.areaDiscChart a).symm z.1, (OnePoint.areaDiscChart a).symm z.2) := by
-  rw [areaPolydiscChart, PartialDiffeomorph.prod_symm, PartialDiffeomorph.prod_apply]
+  rw [← PartialDiffeomorph.symm_toPartialEquiv, areaPolydiscChart, PartialDiffeomorph.prod_symm,
+    PartialDiffeomorph.prod_apply]
 
 /-- The source of the polydisc chart is the product of two spheres minus `∞`. -/
 @[simp]
@@ -198,11 +209,7 @@ private theorem isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < �
     IsCompact {y | y ∈ (areaPolydiscChart a).source ∧ ‖areaPolydiscChart a y‖ ≤ ρ} := by
   have hsub : closedBall (0 : ℂ × ℂ) ρ ⊆ (areaPolydiscChart a).target := fun z hz ↦ by
     have hz' := (mem_closedBall_zero_iff.1 hz).trans_lt hρ
-    have ha : 0 < a := by
-      have := (norm_nonneg z).trans_lt hz'
-      rw [Real.sqrt_pos] at this
-      exact (div_pos_iff_of_pos_right Real.pi_pos).1 this
-    exact (mem_areaPolydiscChart_target ha).2 hz'
+    exact (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi (norm_nonneg z) hz')).2 hz'
   have h := (areaPolydiscChart a).toPartialEquiv.symm_image_eq_source_inter_preimage hsub
   have hK : IsCompact ((areaPolydiscChart a).source ∩ areaPolydiscChart a ⁻¹' closedBall 0 ρ) := by
     rw [← h]
@@ -258,11 +265,13 @@ section StandardEnd
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace (ModelProd ℂ ℂ) X]
 
-/-- **`φ` identifies a neighbourhood of infinity of `ℂ × ℂ` with one of `X`**: the part of `X`
-outside the target of `φ` is compact, and `φ` and its inverse send points near infinity to points
-near infinity. The last two conditions exclude the inverse stereographic chart `ℂ × ℂ → S⁴`, which
-sends infinity to the north pole, and a radial diffeomorphism of `ℂ × ℂ` minus a closed ball onto
-itself exchanging the sphere with infinity. -/
+/-- **`φ` is a standard end of `X`**: the part of `X` outside the target of `φ` is compact, so the
+image of `φ` is a neighbourhood of infinity of `X`, and `φ` and its inverse send points near
+infinity to points near infinity. The last two conditions exclude the inverse stereographic chart
+`ℂ × ℂ → S⁴`, which sends infinity to the north pole, and a radial diffeomorphism of `ℂ × ℂ` minus
+a closed ball onto itself exchanging the sphere with infinity. The source of `φ` need not contain a
+neighbourhood of infinity of `ℂ × ℂ`: the constructions on a standard end assume separately that
+`φ` is defined at every point of norm greater than some radius. -/
 structure IsStandardEnd
     (φ : PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (ℂ × ℂ) X ∞) :
     Prop where
@@ -291,8 +300,14 @@ theorem isClosed_image [T2Space X] (hφ : IsStandardEnd φ) {R : ℝ}
     (hR : ∀ z : ℂ × ℂ, R ≤ ‖z‖ → z ∈ φ.source) : IsClosed (φ '' {z | R ≤ ‖z‖}) := by
   have : LocallyCompactSpace (ModelProd ℂ ℂ) := inferInstanceAs (LocallyCompactSpace (ℂ × ℂ))
   have : LocallyCompactSpace X := ChartedSpace.locallyCompactSpace (ModelProd ℂ ℂ) X
-  exact isClosed_image_of_tendsto_cocompact (isClosed_le continuous_const continuous_norm)
-    (φ.contMDiffOn.continuousOn.mono hR) (hφ.tendsto_cocompact.mono_left inf_le_left)
+  -- Restricted to the closed set `{‖z‖ ≥ R}`, `φ` is continuous and sends infinity to infinity, so
+  -- it is a proper map, and its range is closed.
+  have hA : IsClosed {z : ℂ × ℂ | R ≤ ‖z‖} := isClosed_le continuous_const continuous_norm
+  have hP : IsProperMap ({z : ℂ × ℂ | R ≤ ‖z‖}.domRestrict φ) :=
+    isProperMap_iff_tendsto_cocompact.2
+      ⟨(φ.contMDiffOn.continuousOn.mono (t := {z | R ≤ ‖z‖}) hR).domRestrict,
+        hφ.tendsto_cocompact.comp hA.isClosedEmbedding_subtypeVal.tendsto_cocompact⟩
+  simpa only [range_domRestrict] using hP.isClosed_range
 
 /-- **The core of `X` below radius `R`**: the points of `X` which are not of the form `φ z` with
 `‖z‖ ≥ R`, that is, the points outside the end together with the points of the end whose
@@ -356,22 +371,13 @@ private theorem isCompact_setOf_imp_norm_symm_le (ρ : ℝ) :
 variable {r R a : ℝ} (hr : ∀ z : ℂ × ℂ, r < ‖z‖ → z ∈ φ.source) (hR₀ : 0 < R) (hrR : r < R)
   (hRa : R < √(a / Real.pi))
 
-include hR₀ hRa in
-/-- The area `a` is positive, since `√(a / π) > R > 0`. -/
-private theorem pos_area : 0 < a := by
-  have := hR₀.trans hRa
-  rw [Real.sqrt_pos] at this
-  exact (div_pos_iff_of_pos_right Real.pi_pos).1 this
-
 include hR₀ in
 private theorem nonempty_core :
     Nonempty (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) := by
   -- The point `φ (s, 0)`, with `max r 0 < s < R`.
   obtain ⟨s, hrs, hsR⟩ := exists_between (max_lt hrR hR₀)
   have hs₀ : 0 ≤ s := (le_max_right r 0).trans hrs.le
-  have hs : ‖((s : ℂ), (0 : ℂ))‖ = s := by
-    rw [Prod.norm_def, norm_zero, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hs₀,
-      max_eq_left hs₀]
+  have hs : ‖((s : ℂ), (0 : ℂ))‖ = s := by simp [Prod.norm_def, abs_of_nonneg hs₀, hs₀]
   have hsrc : ((s : ℂ), (0 : ℂ)) ∈ φ.source :=
     hr _ (by rw [hs]; exact (le_max_left r 0).trans_lt hrs)
   exact ⟨⟨φ (s, 0), (hφ.apply_mem_core_iff hsrc).2 (by rwa [hs])⟩⟩
@@ -396,6 +402,7 @@ def capGlueMap :
 /-- **The overlap is the annulus `r < ‖z‖ < R`.** A point of the cap lies in the source of the
 gluing map exactly when it lies in the source of the polydisc chart and its polydisc coordinate has
 norm less than `R`; its norm is then greater than `r`, the point being in the cap. -/
+@[simp]
 theorem mem_capGlueMap_source {y : polydiscCap (hrR.trans hRa)} :
     y ∈ (hφ.capGlueMap hr hR₀ hrR hRa).source ↔
       (y : OnePoint ℂ × OnePoint ℂ) ∈ (areaPolydiscChart a).source ∧
@@ -492,7 +499,7 @@ theorem mpullback_capGlueMap_apply [IsManifold (𝓘(ℝ, ℂ).prod 𝓘(ℝ, �
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
         ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm))).val y := by
   obtain ⟨h₁, -⟩ := (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hy
-  have ha : 0 < a := pos_area hR₀ hRa
+  have ha : 0 < a := pos_of_lt_sqrt_div_pi hR₀.le hRa
   ext v
   have hv : v = ![v 0, v 1] := by
     ext i
@@ -537,7 +544,7 @@ private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
         (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl x := by
   have hzR : ‖φ.symm x‖ < R := x.property hxt
   have hzt : φ.symm x ∈ (areaPolydiscChart a).target :=
-    (mem_areaPolydiscChart_target (pos_area hR₀ hRa)).2 (hzR.trans hRa)
+    (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi hR₀.le hRa)).2 (hzR.trans hRa)
   have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
     (areaPolydiscChart a).right_inv hzt
   let y : polydiscCap (hrR.trans hRa) :=
@@ -680,7 +687,8 @@ theorem isSymplectic_capCompactificationForm (hσs : σ.IsSymplectic) :
     (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).IsSymplectic :=
   PartialDiffeomorph.isSymplectic_glueForm_iff.2
     ⟨hσs.mpullback_subtype_val _,
-      (isSymplectic_prod_smul_fubiniStudyForm (pos_area hR₀ hRa).ne').mpullback_subtype_val _⟩
+      (isSymplectic_prod_smul_fubiniStudyForm
+        (pos_of_lt_sqrt_div_pi hR₀.le hRa).ne').mpullback_subtype_val _⟩
 
 end IsStandardEnd
 
