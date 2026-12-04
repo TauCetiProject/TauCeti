@@ -221,9 +221,13 @@ theorem pullback_apply (g : G) (x : N) (v : E (f (g⁻¹ • x))) :
 identification of the fibres over `g⁻¹ • f x` and `f (g⁻¹ • x)`. -/
 @[simp]
 theorem pullback_symm_apply (g : G) (x : N) (v : E (f x)) :
-    (Φ.pullback hf g x).symm v = fiberCast (R := 𝕜) (E := E) (hf g⁻¹ x).symm ((Φ g (f x)).symm v) :=
-  -- The inverse of the composite fibre map is the composite of the inverses.
-  congrArg (· ((Φ g (f x)).symm v)) (fiberCast_symm (R := 𝕜) (E := E) (hf g⁻¹ x))
+    (Φ.pullback hf g x).symm v =
+      fiberCast (R := 𝕜) (E := E) (hf g⁻¹ x).symm ((Φ g (f x)).symm v) := by
+  rw [← fiberCast_symm]
+  -- By definition the fibre map is the composite `(fiberCast _).trans (Φ g (f x))`, read in the
+  -- pullback fibre over `x`, which is the fibre of `E` over `f x`; the inverse of the composite is
+  -- the composite of the inverses.
+  exact ContinuousLinearEquiv.symm_trans_apply (Φ g (f x)) (fiberCast (hf g⁻¹ x)) v
 
 end Pullback
 
