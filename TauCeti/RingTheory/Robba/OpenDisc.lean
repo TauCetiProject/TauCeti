@@ -37,6 +37,8 @@ converges on an annulus `r < |t| < 1` converges on the whole disc `|t| < 1`.
   of radius `ρ` as a Laurent series exactly when it is restricted at `ρ`.
 * `TauCeti.laurentGaussNorm_coeff_coe`, `TauCeti.RobbaRing.laurentGaussNorm_ofOnOpenDisc`: the
   Gauss norm of a power series as a Laurent series is its Gauss norm as a power series.
+* `TauCeti.norm_coeff_coe_le`: a bound on the coefficient norms of a power series bounds those of
+  its coefficient family as a Laurent series.
 * `TauCeti.coeff_coe_mul_eq_addRingConvolution`: the coefficient family of a product of power
   series is the convolution of their coefficient families.
 * `TauCeti.RobbaRing.ofOnOpenDisc_injective`, `TauCeti.RobbaRing.ofOnOpenDisc_mem_annulus`: the
@@ -105,6 +107,15 @@ theorem laurentGaussNorm_coeff_coe {R : Type*} [NormedRing R] (ρ : ℝ) (f : R�
       rintro _ ⟨k, rfl⟩
       exact ⟨k, hnat k⟩
     rw [Real.iSup_of_not_bddAbove hf, Real.iSup_of_not_bddAbove hf']
+
+/-- A bound on the coefficient norms of a power series bounds the coefficient norms of its
+coefficient family as a formal Laurent series, which vanishes in negative degrees. -/
+theorem norm_coeff_coe_le {R : Type*} [SeminormedRing R] {C : ℝ} {f : R⟦X⟧}
+    (hf : ∀ k, ‖PowerSeries.coeff k f‖ ≤ C) (n : ℤ) : ‖(f : R⸨X⸩).coeff n‖ ≤ C := by
+  rcases lt_or_ge n 0 with hn | hn
+  · simpa [PowerSeries.coeff_coe, hn] using (norm_nonneg _).trans (hf 0)
+  · lift n to ℕ using hn
+    simpa using hf n
 
 /-- **Products of power series are convolutions**: the coefficient family of a product `f g` of
 power series, as a formal Laurent series, is the convolution `(fg)ₙ = ∑_{i ∈ ℤ} fᵢ gₙ₋ᵢ` of the

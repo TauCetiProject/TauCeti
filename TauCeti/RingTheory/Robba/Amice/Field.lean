@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Robba.Amice.Basic
 public import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.RingTheory.Robba.OpenDisc
@@ -26,10 +25,6 @@ subring `O_E`, the series with all coefficients in the closed unit ball, is a va
 boundary of the open unit disc; it contains the bounded Robba ring
 (`TauCeti.RobbaRing.boundedToAmice`).
 
-Over any complete ultrametric normed commutative ring, `1 - x` is a unit as soon as `|x| < 1`: its
-inverse is the geometric series `∑_k xᵏ`, which converges coefficientwise because
-`|xᵏ| ≤ |1| |x|ᵏ` (`TauCeti.AmiceRing.isUnit_one_sub`).
-
 Discreteness enters through the coefficients of largest norm. When `K` is discretely valued, a
 nonzero `f ∈ E` has a coefficient of norm `|f|`, and since `aₙ → 0` at `-∞` there is a first
 such index `N`; every earlier coefficient has norm at most `‖ϖ‖ |f|` for a uniformizer `ϖ`.
@@ -40,12 +35,11 @@ such index `N`; every earlier coefficient has norm at most `‖ϖ‖ |f|` for a 
 * Inverses: `g = a_N⁻¹ t⁻ᴺ f` has `g₀ = 1`, all coefficients in the unit ball and those of
   negative degree in `ϖ 𝒪[K]`. Its part `g⁺` of nonnegative degree is a power series over `𝒪[K]`
   with constant coefficient `1`, hence a unit with integral inverse `v`, and
-  `g = g⁺ (1 + v g⁻)` with `|v g⁻| ≤ ‖ϖ‖ < 1`.
+  `g = g⁺ (1 + v g⁻)` with `|v g⁻| ≤ ‖ϖ‖ < 1`, so `g` is a unit by the geometric series
+  (`TauCeti.AmiceRing.isUnit_one_sub`).
 
 ## Main results
 
-* `TauCeti.AmiceRing.isUnit_one_sub`: over a complete ultrametric normed commutative ring, `1 - x`
-  is a unit when the Gauss norm of `x` is less than `1`.
 * `TauCeti.AmiceRing.laurentGaussNorm_mul`: over a discretely valued field the Gauss norm is
   multiplicative.
 * `TauCeti.AmiceRing.isField` and the instance `TauCeti.AmiceRing.instField`: over a complete
@@ -72,116 +66,49 @@ namespace AmiceRing
 
 open IsConvolutionRing
 
-/-! ### The geometric series -/
-
-/-- Every coefficient of an element of the Amice ring has norm at most its Gauss norm
-`sup_n ‖aₙ‖`. -/
-theorem norm_coe_apply_le_laurentGaussNorm {R : Type*} [SeminormedRing R] (f : AmiceRing R)
-    (n : ℤ) : ‖(f : ℤ → R) n‖ ≤ laurentGaussNorm 1 (f : ℤ → R) := by
-  simpa using le_laurentGaussNorm (bddAbove_of_mem_amiceCoeff f.property) n
-
-section Ring
-
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
-
-/-- The coefficients of a power `xᵏ` in the Amice ring have norm at most `‖1‖ |x|ᵏ`. -/
-private theorem norm_coe_pow_apply_le (x : AmiceRing R) (k : ℕ) (n : ℤ) :
-    ‖((x ^ k : AmiceRing R) : ℤ → R) n‖ ≤ ‖(1 : R)‖ * laurentGaussNorm 1 (x : ℤ → R) ^ k := by
-  refine (norm_coe_apply_le_laurentGaussNorm _ n).trans ?_
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, coe_mul, pow_succ, ← mul_assoc]
-    exact (laurentGaussNorm_addRingConvolution_le one_pos
-      (bddAbove_of_mem_amiceCoeff (x ^ k).property) (bddAbove_of_mem_amiceCoeff x.property)).trans
-      (mul_le_mul_of_nonneg_right ih (laurentGaussNorm_nonneg _ _))
-
-/-- If the Gauss norm of `x` is less than `1`, the coefficientwise sum `∑_k xᵏ` converges, and it
-is an Amice family: its coefficients are bounded by `‖1‖`, and below some degree the finitely many
-powers that are not already small are small. -/
-private theorem summable_coe_pow_apply_and_tsum_mem_amiceCoeff {x : AmiceRing R}
-    (hx : laurentGaussNorm 1 (x : ℤ → R) < 1) :
-    (∀ n, Summable fun k : ℕ ↦ ((x ^ k : AmiceRing R) : ℤ → R) n) ∧
-      (fun n ↦ ∑' k : ℕ, ((x ^ k : AmiceRing R) : ℤ → R) n) ∈ amiceCoeff R := by
-  set r := laurentGaussNorm 1 (x : ℤ → R)
-  have hr₀ : 0 ≤ r := laurentGaussNorm_nonneg _ _
-  have htend : Tendsto (fun k : ℕ ↦ ‖(1 : R)‖ * r ^ k) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hx).const_mul ‖(1 : R)‖
-  refine ⟨fun n ↦ NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_, mem_amiceCoeff.2
-    ⟨⟨‖(1 : R)‖, Set.forall_mem_range.2 fun n ↦ ?_⟩, Metric.tendsto_nhds.2 fun ε hε ↦ ?_⟩⟩
-  · rw [Nat.cofinite_eq_atTop]
-    exact squeeze_zero_norm (norm_coe_pow_apply_le x · n) htend
-  · exact IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _) fun k ↦
-      (norm_coe_pow_apply_le x k n).trans
-        (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ hr₀ hx.le))
-  obtain ⟨M, hM⟩ := eventually_atTop.1 (htend.eventually (gt_mem_nhds (half_pos hε)))
-  have hsmall : ∀ᶠ n in atBot, ∀ k ∈ Finset.range M,
-      ‖((x ^ k : AmiceRing R) : ℤ → R) n‖ < ε / 2 :=
-    (eventually_all_finset _).2 fun k _ ↦
-      (tendsto_zero_iff_norm_tendsto_zero.1 (mem_amiceCoeff.1 (x ^ k).property).2).eventually
-        (gt_mem_nhds (half_pos hε))
-  filter_upwards [hsmall] with n hn
-  rw [dist_zero_right]
-  refine (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (half_pos hε).le
-    fun k ↦ ?_).trans_lt (half_lt_self hε)
-  rcases lt_or_ge k M with hk | hk
-  · exact (hn k (Finset.mem_range.2 hk)).le
-  · exact (norm_coe_pow_apply_le x k n).trans (hM k hk).le
-
-/-- **The geometric series in the Amice ring**: over a complete ultrametric normed commutative
-ring, if the Gauss norm of `x` is less than `1`, then `1 - x` is a unit, with inverse `∑_k xᵏ`. -/
-theorem isUnit_one_sub {x : AmiceRing R} (hx : laurentGaussNorm 1 (x : ℤ → R) < 1) :
-    IsUnit (1 - x) := by
-  set r := laurentGaussNorm 1 (x : ℤ → R)
-  have hr₀ : 0 ≤ r := laurentGaussNorm_nonneg _ _
-  obtain ⟨hsum, hz⟩ := summable_coe_pow_apply_and_tsum_mem_amiceCoeff hx
-  let y : AmiceRing R := ⟨_, hz⟩
-  refine IsUnit.of_mul_eq_one y (sub_eq_zero.1 (ext fun n ↦ norm_le_zero_iff.1 ?_))
-  -- With the partial sums `S = ∑_{k < M} xᵏ`, `(1 - x) y - 1 = (1 - x)(y - S) - xᴹ`, whose
-  -- coefficients have norm at most `(B + 1) ‖1‖ rᴹ`, where `B` bounds those of `1 - x`.
-  set B := laurentGaussNorm 1 ((1 - x : AmiceRing R) : ℤ → R)
-  refine ge_of_tendsto' (by simpa using
-    ((tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hx).const_mul ‖(1 : R)‖).const_mul (B + 1))
-    fun M ↦ ?_
-  set S : AmiceRing R := ∑ k ∈ Finset.range M, x ^ k
-  have hS : ∀ m, ‖((y - S : AmiceRing R) : ℤ → R) m‖ ≤ ‖(1 : R)‖ * r ^ M := fun m ↦ by
-    have hcoe : ((y - S : AmiceRing R) : ℤ → R) m =
-        ∑' k : ℕ, ((x ^ (k + M) : AmiceRing R) : ℤ → R) m := by
-      simp only [Submodule.coe_sub, Submodule.coe_sum, Pi.sub_apply, Finset.sum_apply, S, y]
-      rw [sub_eq_iff_eq_add', (hsum m).sum_add_tsum_nat_add]
-    rw [hcoe]
-    refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
-      (mul_nonneg (norm_nonneg _) (pow_nonneg hr₀ _)) fun k ↦ (norm_coe_pow_apply_le x _ m).trans ?_
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr₀ hx.le (by omega)) (norm_nonneg _)
-  have heq : (1 - x) * y - 1 = (1 - x) * (y - S) - x ^ M := by
-    linear_combination (mul_neg_geom_sum x M)
-  rw [heq, Submodule.coe_sub, Pi.sub_apply, coe_mul]
-  refine (norm_sub_le _ _).trans ?_
-  have h₁ := DiscreteConvolution.norm_addRingConvolution_apply_le
-    (norm_coe_apply_le_laurentGaussNorm (1 - x)) hS n
-  linarith [norm_coe_pow_apply_le x M n]
-
-end Ring
-
-/-- The coefficients of a power series with coefficients in the closed unit ball, as a formal
-Laurent series, lie in the closed unit ball. -/
-private theorem norm_coeff_coe_le_one {R : Type*} [SeminormedRing R] {P : R⟦X⟧}
-    (hP : ∀ k, ‖PowerSeries.coeff k P‖ ≤ 1) (n : ℤ) : ‖(P : R⸨X⸩).coeff n‖ ≤ 1 := by
-  rcases lt_or_ge n 0 with hn | hn
-  · simp [PowerSeries.coeff_coe, hn]
-  · lift n to ℕ using hn
-    simpa using hP n
-
-/-- The coefficient family of a power series with coefficients in the closed unit ball, as a
-formal Laurent series, is an Amice family. -/
-private theorem coeff_coe_mem_amiceCoeff {R : Type*} [SeminormedRing R] {P : R⟦X⟧}
-    (hP : ∀ k, ‖PowerSeries.coeff k P‖ ≤ 1) : (P : R⸨X⸩).coeff ∈ amiceCoeff R := by
-  refine mem_amiceCoeff.2 ⟨⟨1, Set.forall_mem_range.2 (norm_coeff_coe_le_one hP)⟩,
-    tendsto_const_nhds.congr' ?_⟩
-  filter_upwards [eventually_lt_atBot 0] with n hn
-  simp [PowerSeries.coeff_coe, hn]
-
 /-! ### The Amice field -/
+
+section IntegralPowerSeries
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+
+/-- The coefficients of a power series over `𝒪[K]` have norm at most `1`. -/
+private theorem norm_coeff_map_subtype_le_one (P : 𝒪[K]⟦X⟧) (k : ℕ) :
+    ‖PowerSeries.coeff k (PowerSeries.map 𝒪[K].subtype P)‖ ≤ 1 := by
+  simpa using Valued.integer.mem_iff.1 (PowerSeries.coeff k P).property
+
+/-- A power series over `𝒪[K]` as an element of the Amice ring over `K`, through its coefficient
+family as a formal Laurent series. -/
+private noncomputable def ofIntegralPowerSeries (P : 𝒪[K]⟦X⟧) : AmiceRing K :=
+  ⟨_, coeff_coe_mem_amiceCoeff (norm_coeff_map_subtype_le_one P)⟩
+
+@[simp]
+private theorem coe_ofIntegralPowerSeries (P : 𝒪[K]⟦X⟧) :
+    (ofIntegralPowerSeries P : ℤ → K) = (PowerSeries.map 𝒪[K].subtype P : K⸨X⸩).coeff :=
+  (rfl)
+
+variable [CompleteSpace K]
+
+/-- The embedding of power series over `𝒪[K]` into the Amice ring is multiplicative. -/
+private theorem ofIntegralPowerSeries_mul (P Q : 𝒪[K]⟦X⟧) :
+    ofIntegralPowerSeries (P * Q) = ofIntegralPowerSeries P * ofIntegralPowerSeries Q := by
+  ext n
+  rw [coe_mul, coe_ofIntegralPowerSeries, coe_ofIntegralPowerSeries, coe_ofIntegralPowerSeries,
+    map_mul, coeff_coe_mul_eq_addRingConvolution]
+
+/-- A power series `P` over `𝒪[K]` with constant coefficient `1` gives a unit `g⁺` of the Amice ring
+with an inverse `v` whose Gauss norm is at most `1`. -/
+private theorem exists_mul_eq_one_of_constantCoeff_eq_one {P : 𝒪[K]⟦X⟧}
+    (hP : PowerSeries.constantCoeff P = 1) :
+    ∃ v : AmiceRing K, laurentGaussNorm 1 (v : ℤ → K) ≤ 1 ∧ ofIntegralPowerSeries P * v = 1 := by
+  obtain ⟨Q, hQ⟩ := (PowerSeries.isUnit_iff_constantCoeff.2 (hP ▸ isUnit_one)).exists_right_inv
+  refine ⟨ofIntegralPowerSeries Q, laurentGaussNorm_le fun n ↦ ?_, ?_⟩
+  · simpa using norm_coeff_coe_le (norm_coeff_map_subtype_le_one Q) n
+  · rw [← ofIntegralPowerSeries_mul, hQ]
+    ext n
+    simp [HahnSeries.coeff_one, Pi.single_apply]
+
+end IntegralPowerSeries
 
 section Field
 
@@ -272,23 +199,6 @@ theorem laurentGaussNorm_mul (f g : AmiceRing K) :
   rw [max_eq_left hlt.le, norm_mul] at h
   exact h.symm
 
-omit [IsDiscreteValuationRing 𝒪[K]] in
-/-- A power series over `𝒪[K]` with constant coefficient `1` gives, through its coefficient family,
-a unit `g⁺` of the Amice ring with an inverse `v` whose Gauss norm is at most `1`. -/
-private theorem exists_mul_eq_one_of_constantCoeff_eq_one {P : 𝒪[K]⟦X⟧}
-    (hP : PowerSeries.constantCoeff P = 1) :
-    ∃ v : AmiceRing K, laurentGaussNorm 1 (v : ℤ → K) ≤ 1 ∧
-      (⟨(PowerSeries.map 𝒪[K].subtype P : K⸨X⸩).coeff, coeff_coe_mem_amiceCoeff fun k ↦ by
-        simpa using Valued.integer.mem_iff.1 (PowerSeries.coeff k P).property⟩ :
-          AmiceRing K) * v = 1 := by
-  obtain ⟨Q, hQ⟩ := (PowerSeries.isUnit_iff_constantCoeff.2 (hP ▸ isUnit_one)).exists_right_inv
-  have hQ₁ (k : ℕ) : ‖PowerSeries.coeff k (PowerSeries.map 𝒪[K].subtype Q)‖ ≤ 1 := by
-    simpa using Valued.integer.mem_iff.1 (PowerSeries.coeff k Q).property
-  refine ⟨⟨_, coeff_coe_mem_amiceCoeff hQ₁⟩, laurentGaussNorm_le fun n ↦ ?_, ext fun n ↦ ?_⟩
-  · simpa using norm_coeff_coe_le_one hQ₁ n
-  · rw [coe_mul, ← coeff_coe_mul_eq_addRingConvolution, ← map_mul, hQ, map_one]
-    simp [HahnSeries.coeff_one, Pi.single_apply]
-
 /-- Nonzero elements of the Amice ring over a complete discretely valued field are units. -/
 private theorem isUnit_of_ne_zero {f : AmiceRing K} (hf : f ≠ 0) : IsUnit f := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
@@ -308,11 +218,12 @@ private theorem isUnit_of_ne_zero {f : AmiceRing K} (hf : f ≠ 0) : IsUnit f :=
   let P : 𝒪[K]⟦X⟧ := PowerSeries.mk fun k ↦ ⟨(g : ℤ → K) k, Valued.integer.mem_iff.2 (hg₁ k)⟩
   obtain ⟨v, hv, hgv⟩ := exists_mul_eq_one_of_constantCoeff_eq_one (P := P)
     (Subtype.ext (by simp [P, hg₀]))
-  set gplus : AmiceRing K := ⟨_, _⟩ with hgplus
+  set gplus := ofIntegralPowerSeries P with hgplus
   -- The rest `g⁻ = g - g⁺` lives in negative degrees, with Gauss norm at most `‖ϖ‖`.
   have hminus : laurentGaussNorm 1 ((g - gplus : AmiceRing K) : ℤ → K) ≤ ‖ϖ‖ := by
     refine laurentGaussNorm_le fun n ↦ ?_
-    simp only [one_zpow, mul_one, Submodule.coe_sub, Pi.sub_apply, hgplus]
+    simp only [one_zpow, mul_one, Submodule.coe_sub, Pi.sub_apply, hgplus,
+      coe_ofIntegralPowerSeries]
     rcases lt_or_ge n 0 with hn | hn
     · simp only [PowerSeries.coeff_coe, hn, ite_true, sub_zero]
       rw [hg, norm_mul, norm_inv, inv_mul_le_iff₀ (norm_pos_iff.2 hN₀), mul_comm]
