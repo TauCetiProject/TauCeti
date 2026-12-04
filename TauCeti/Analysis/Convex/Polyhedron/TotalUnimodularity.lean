@@ -16,11 +16,10 @@ import TauCeti.Logic.Function.Extend
 /-!
 # The Hoffman–Kruskal theorem
 
-The theorem
-`Matrix.isTotallyUnimodular_iff_forall_extremePoints`
-characterizes total unimodularity
-by integrality of vertices in the nonnegative orthant. The forward direction uses
-`Matrix.IsTotallyUnimodular.integral_of_mem_extremePoints`. For the converse, a nonnegative rational
+The theorem `Matrix.isTotallyUnimodular_iff_forall_integral_of_mem_extremePoints` characterizes
+total unimodularity by integrality of vertices in the nonnegative orthant.
+The forward direction uses `Matrix.IsTotallyUnimodular.integral_of_mem_extremePoints`.
+For the converse, a nonnegative rational
 solution on a minor extends by zero to a vertex over the given ordered field using
 `Matrix.mem_extremePoints_iff_forall_tight`, which transfers vertex integrality to the minor.
 -/
@@ -129,7 +128,7 @@ private theorem integral_of_submatrix_mulVec_eq_intCast
 for every integer right-hand side `b`, every vertex of `{x | 0 ≤ x ∧ A x ≤ b}` is integral.
 This holds over any linearly ordered field `𝕜`.
 See Schrijver, *A Course in Combinatorial Optimization*, Corollary 8.2a for the real case. -/
-theorem isTotallyUnimodular_iff_forall_extremePoints
+theorem isTotallyUnimodular_iff_forall_integral_of_mem_extremePoints
     {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) (𝕜 : Type*)
     [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] :
