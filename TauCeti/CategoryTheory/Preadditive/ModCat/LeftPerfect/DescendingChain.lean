@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Principal
 public import TauCeti.RingTheory.SimpleModule.Socle
+public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.Algebra.Category.ModuleCat.Subobject
 import TauCeti.CategoryTheory.Preadditive.ModCat.Bass
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
 /-!
@@ -25,11 +26,12 @@ a simple submodule. Specializing to a one-object category gives the nonzero socl
 of Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
 Theorem P, (6) implying (7).
 
-Projectivity of flat left modules implies the descending chain condition by applying it to
-Bass modules, which are sequential colimits of representables. This is the argument of
-Bass's Theorem P, (5) implying (6),
-and the flat-projective implication of Simson, *On pure global dimension of locally finitely
-presented Grothendieck categories*, Theorem 5.4 (1) to (5) with arrows reversed.
+Projectivity of countably (`ℵ₁`-)presentable flat left modules implies the descending chain
+condition by applying it to Bass modules, which are sequential colimits of representables with a
+countable presentation. This is the argument of Bass's Theorem P, (5) implying (6), which only
+uses the countably presented modules of Lemma 1.1 there, and of the flat-projective implication of
+Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
+Theorem 5.4 (1) to (5) with arrows reversed.
 -/
 
 public section
@@ -45,15 +47,17 @@ open RightMorphismIdeal
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- If all flat left modules are projective, the principal right ideals at every object satisfy
-the descending chain condition. -/
+attribute [local instance] TauCeti.fact_isRegular_aleph_one in
+/-- If all `ℵ₁`-presentable flat left modules are projective, the principal right ideals at every
+object satisfy the descending chain condition. In particular this holds when all flat left
+modules are projective. -/
 theorem wellFoundedLT_principalAt_of_flat_projective
-    (h : ∀ M : ModCat.{v} C, M.Flat → Projective M) (X : C) :
+    (h : ∀ M : ModCat.{v} C, M.Flat → IsCardinalPresentable M (Cardinal.aleph.{v} 1) →
+      Projective M) (X : C) :
     WellFoundedLT {I : RightMorphismIdeal C // I.IsPrincipalAt X} :=
-  (wellFoundedLT_principalAt_iff.2 fun c f ↦ by
-    have hflat (i : ℕ) : ((bassDiagram c f).obj i).Flat := flat_yoneda_obj (c i)
-    have := h (bassModule c f) (Flat.of_isColimit (colimit.isColimit (bassDiagram c f)))
-    exact isFactorizable_of_projective_bassModule c f) X
+  (wellFoundedLT_principalAt_iff.2 fun c f ↦
+    have := h (bassModule c f) inferInstance inferInstance
+    isFactorizable_of_projective_bassModule c f) X
 
 -- A minimal principal ideal whose generator acts nontrivially on x gives an atom.
 private theorem exists_isAtom_of_ne_zero (N : ModCat.{w} Cᵒᵖ) {X : C}
