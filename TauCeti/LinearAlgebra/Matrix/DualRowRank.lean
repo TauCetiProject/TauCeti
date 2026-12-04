@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.LinearAlgebra.Matrix.Dual
+
+/-!
+# Linear independence and rank bounds from dual matrix rows
+
+If columns `j ∈ s` of a matrix `Q : Matrix Y E O` have dual rows in `R : Matrix E Y O` after
+applying a ring homomorphism `φ : O →+* k` (that is, `φ ((R * Q) i j) = δᵢⱼ` on `s × s`), then the
+images of those columns under `φ` are `k`-linearly independent
+(`Matrix.linearIndependent_map_col_of_dual_rows`).
+
+When the row index splits as `X × I` and every block `i ↦ φ (Q (x, i) j)` lands in a subspace
+`S ≤ (I → k)` over a field `k`, comparing dimensions yields `#s ≤ Fintype.card X * finrank k S`
+(`Matrix.card_le_mul_finrank_of_dual_rows`). Applied to a left-invertible `Q` together with columns
+of an invertible matrix `U ∈ GL (X × I) O` annihilated by `R`, this bounds
+`Fintype.card E + #J ≤ Fintype.card X * finrank k S`
+(`Matrix.card_add_card_le_mul_finrank_of_left_inv`).
+
+## Main results
+
+* `Matrix.linearIndependent_map_col_of_dual_rows`: columns with dual rows modulo `φ` are linearly
+  independent.
+* `Matrix.card_le_mul_finrank_of_dual_rows`: cardinality bound `#s ≤ #X * finrank k S` from dual
+  rows and block-subspace membership.
+* `Matrix.card_add_card_le_mul_finrank_of_left_inv`: joint cardinality bound
+  `#E + #J ≤ #X * finrank k S` for a left-invertible matrix `Q` and `R`-annihilated columns of `U`.
+
+## Provenance
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), `grh/src/New/UpperBound/ElementaryDivisors/Edges.lean`
+(`card_le_mul_finrank_of_dual_rows`) and
+`grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`
+(`card_add_card_le_mul_finrank`), generalized from `IsLocalRing.residue` over a local / valuation
+domain to an arbitrary ring homomorphism `φ : O →+* k` from a `[NonAssocSemiring O]` / `[Ring O]`
+into a `[CommSemiring k]` / `[Field k]`, with the underlying linear-independence lemma exposed.
+-/
+
+public section
+
+open Finset
+
+namespace Matrix
+
+/-- Columns `j ∈ s` of `Q : Matrix Y E O` that have dual rows in `R : Matrix E Y O` after applying
+`φ : O →+* k` (`φ ((R * Q) i j) = δᵢⱼ` on `s × s`) map to `k`-linearly independent vectors. -/
+theorem linearIndependent_map_col_of_dual_rows {O k Y E : Type*} [NonAssocSemiring O]
+    [CommSemiring k] [Fintype Y] (φ : O →+* k) (Q : Matrix Y E O) (R : Matrix E Y O) {s : Finset E}
+    (h_diag : ∀ i ∈ s, φ ((R * Q) i i) = 1)
+    (h_off : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → φ ((R * Q) i j) = 0) :
+    LinearIndependent k fun (j : s) (y : Y) ↦ φ (Q y j) :=
+  TauCeti.linearIndependent_of_dotProduct_diagonal
+    (w := fun (i : s) (y : Y) ↦ φ (R i y)) (c := fun _ ↦ (1 : k)) (fun _ ↦ isRegular_one.right)
+    (fun i ↦ by simpa [dotProduct, Matrix.mul_apply, mul_comm] using h_diag i i.property)
+    (fun j i hji ↦ by
+      simpa [dotProduct, Matrix.mul_apply, mul_comm] using
+        h_off i i.property j j.property (Subtype.coe_ne_coe.mpr hji.symm))
+
+/-- If columns `j ∈ s` of `Q : Matrix (X × I) E O` have dual rows in `R` modulo `φ : O →+* k` and
+each `x`-block `i ↦ φ (Q (x, i) j)` lies in a subspace `S ≤ (I → k)`, then
+`#s ≤ Fintype.card X * Module.finrank k S`. -/
+theorem card_le_mul_finrank_of_dual_rows {O k X I E : Type*} [NonAssocSemiring O] [Field k]
+    [Fintype X] [Fintype I] (φ : O →+* k) (Q : Matrix (X × I) E O) (R : Matrix E (X × I) O)
+    {s : Finset E} {S : Submodule k (I → k)}
+    (h_diag : ∀ i ∈ s, φ ((R * Q) i i) = 1)
+    (h_off : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → φ ((R * Q) i j) = 0)
+    (h_mem : ∀ j ∈ s, ∀ x : X, (fun i : I ↦ φ (Q (x, i) j)) ∈ S) :
+    #s ≤ Fintype.card X * Module.finrank k S := by
+  let v (j : s) (x : X) : S := ⟨fun i ↦ φ (Q (x, i) j), h_mem j j.property x⟩
+  let f : (X → S) →ₗ[k] (X × I → k) :=
+    { toFun := fun g y ↦ (g y.1 : I → k) y.2
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have h_indep : LinearIndependent k v :=
+    (linearIndependent_map_col_of_dual_rows φ Q R h_diag h_off).of_comp f
+  simpa [Module.finrank_pi_fintype] using h_indep.fintype_card_le_finrank
+
+/-- If `Q` has left inverse `R`, `U ∈ GL (X × I) O` has columns `j ∈ J` annihilated by `R`, and
+every `x`-block of the columns of `Q` and of those columns of `U` maps under `φ : O →+* k` into
+`S ≤ (I → k)`, then `Fintype.card E + #J ≤ Fintype.card X * Module.finrank k S`. -/
+theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Ring O] [Field k]
+    [Fintype X] [Fintype I] [DecidableEq X] [DecidableEq I] [Fintype E] [DecidableEq E]
+    (φ : O →+* k) {Q : Matrix (X × I) E O} {R : Matrix E (X × I) O} {U : GL (X × I) O}
+    {J : Finset (X × I)} {S : Submodule k (I → k)} (hR : R * Q = 1)
+    (h_ker : ∀ j ∈ J, R *ᵥ U.val.col j = 0)
+    (hQ : ∀ (j : E) (x : X), (fun i : I ↦ φ (Q (x, i) j)) ∈ S)
+    (hU : ∀ j ∈ J, ∀ x : X, (fun i : I ↦ φ (U.val (x, i) j)) ∈ S) :
+    Fintype.card E + #J ≤ Fintype.card X * Module.finrank k S := by
+  have h_blocks : R.fromRows (U⁻¹.val - U⁻¹.val * Q * R) * Q.fromCols U.val =
+      fromBlocks 1 (R * U.val) 0 (1 - U⁻¹.val * Q * (R * U.val)) := by
+    simp [Matrix.sub_mul, Matrix.mul_assoc, hR]
+  have hRU (i : E) {j : X × I} (hj : j ∈ J) : (R * U.val) i j = 0 := congrFun (h_ker j hj) i
+  have hcol (i : X × I) {j : X × I} (hj : j ∈ J) : (U⁻¹.val * Q * (R * U.val)) i j = 0 := by
+    rw [Matrix.mul_apply]
+    exact Finset.sum_eq_zero fun e _ ↦ by rw [hRU e hj, mul_zero]
+  rw [← card_univ, ← card_disjSum]
+  refine card_le_mul_finrank_of_dual_rows φ (Q.fromCols U.val)
+    (R.fromRows (U⁻¹.val - U⁻¹.val * Q * R)) ?_ ?_ ?_
+  · rw [h_blocks]
+    rintro (i | i) hi
+    · simp
+    · simp [hcol i (inr_mem_disjSum.1 hi)]
+  · rw [h_blocks]
+    rintro (i | i) _ (j | j) hj hij
+    · simp [one_apply_ne (by simpa using hij)]
+    · simp [hRU i (inr_mem_disjSum.1 hj)]
+    · simp
+    · simp [one_apply_ne (by simpa using hij), hcol i (inr_mem_disjSum.1 hj)]
+  · rintro (j | j) hj
+    exacts [hQ j, hU j (inr_mem_disjSum.1 hj)]
+
+end Matrix
