@@ -45,10 +45,12 @@ such index `N`; every earlier coefficient has norm at most `‖ϖ‖ |f|` for a 
 * `TauCeti.AmiceRing.isField` and the instance `TauCeti.AmiceRing.instField`: over a complete
   discretely valued field the Amice ring is a field. The instance keeps the coefficientwise
   actions of `ℚ≥0` and `ℚ`.
+* `TauCeti.AmiceRing.gaussAbsoluteValue`: the Gauss norm as an absolute value on the Amice ring.
 * `TauCeti.AmiceRing.laurentGaussNorm_inv`: the Gauss norm of an inverse is the inverse of the
   Gauss norm.
 * `TauCeti.AmiceRing.valuationSubring`: the integral subring `O_E` is a valuation ring of the
-  Amice field.
+  Amice field; its elements are those of Gauss norm at most `1`
+  (`TauCeti.AmiceRing.mem_valuationSubring_iff_laurentGaussNorm_le_one`).
 
 ## References
 
@@ -170,9 +172,7 @@ theorem laurentGaussNorm_mul (f g : AmiceRing K) :
   have ha (n : ℤ) : ‖a n‖ ≤ ‖a N‖ := hfN ▸ norm_coe_apply_le_laurentGaussNorm f n
   have hb (n : ℤ) : ‖b n‖ ≤ ‖b L‖ := hgL ▸ norm_coe_apply_le_laurentGaussNorm g n
   refine le_antisymm ?_ ?_
-  · rw [coe_mul]
-    exact laurentGaussNorm_addRingConvolution_le one_pos
-      (bddAbove_of_mem_amiceCoeff f.property) (bddAbove_of_mem_amiceCoeff g.property)
+  · exact laurentGaussNorm_mul_le f g
   rw [hfN, hgL]
   -- The coefficient of `t^(N + L)` is `a_N b_L` plus terms of norm at most `‖ϖ‖ ‖a_N‖ ‖b_L‖`.
   refine le_of_eq_of_le ?_ (norm_coe_apply_le_laurentGaussNorm (f * g) (N + L))
@@ -200,6 +200,25 @@ theorem laurentGaussNorm_mul (f g : AmiceRing K) :
   have h := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne'
   rw [max_eq_left hlt.le, norm_mul] at h
   exact h.symm
+
+variable (K) in
+/-- **The Gauss absolute value** `f ↦ |f| = sup_n ‖aₙ‖` on the Amice ring over a complete discretely
+valued field. It is multiplicative by `TauCeti.AmiceRing.laurentGaussNorm_mul`. -/
+noncomputable def gaussAbsoluteValue : AbsoluteValue (AmiceRing K) ℝ where
+  toFun f := laurentGaussNorm 1 (f : ℤ → K)
+  map_mul' := laurentGaussNorm_mul
+  nonneg' _ := laurentGaussNorm_nonneg _ _
+  eq_zero' f := by
+    refine ⟨fun h ↦ ext fun n ↦ norm_le_zero_iff.1 ?_, fun h ↦ by simp [h]⟩
+    exact h ▸ norm_coe_apply_le_laurentGaussNorm f n
+  add_le' f g := (laurentGaussNorm_add_le zero_le_one (bddAbove_of_mem_amiceCoeff f.property)
+    (bddAbove_of_mem_amiceCoeff g.property)).trans
+      (max_le_add_of_nonneg (laurentGaussNorm_nonneg _ _) (laurentGaussNorm_nonneg _ _))
+
+@[simp]
+theorem gaussAbsoluteValue_apply (f : AmiceRing K) :
+    gaussAbsoluteValue K f = laurentGaussNorm 1 (f : ℤ → K) :=
+  (rfl)
 
 /-- Nonzero elements of the Amice ring over a complete discretely valued field are units. -/
 private theorem isUnit_of_ne_zero {f : AmiceRing K} (hf : f ≠ 0) : IsUnit f := by
@@ -233,9 +252,8 @@ private theorem isUnit_of_ne_zero {f : AmiceRing K} (hf : f ≠ 0) : IsUnit f :=
     · lift n to ℕ using hn
       simp [P]
   have hw : laurentGaussNorm 1 ((-(v * (g - gplus)) : AmiceRing K) : ℤ → K) < 1 := by
-    rw [Submodule.coe_neg, laurentGaussNorm_neg, coe_mul]
-    refine (laurentGaussNorm_addRingConvolution_le one_pos (bddAbove_of_mem_amiceCoeff v.property)
-      (bddAbove_of_mem_amiceCoeff (g - gplus).property)).trans_lt ?_
+    rw [Submodule.coe_neg, laurentGaussNorm_neg]
+    refine (laurentGaussNorm_mul_le v (g - gplus)).trans_lt ?_
     calc _ ≤ 1 * ‖ϖ‖ := mul_le_mul hv hminus (laurentGaussNorm_nonneg _ _) zero_le_one
       _ < 1 := by simpa using Valued.integer.norm_irreducible_lt_one hϖ
   have hdecomp : g = gplus * (1 - -(v * (g - gplus))) := by
@@ -271,13 +289,8 @@ noncomputable instance instField : Field (AmiceRing K) :=
 /-- The Gauss norm of an inverse in the Amice field is the inverse of the Gauss norm:
 `|f⁻¹| = |f|⁻¹`. -/
 theorem laurentGaussNorm_inv (f : AmiceRing K) :
-    laurentGaussNorm 1 ((f⁻¹ : AmiceRing K) : ℤ → K) = (laurentGaussNorm 1 (f : ℤ → K))⁻¹ := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  have h := laurentGaussNorm_mul f f⁻¹
-  rw [mul_inv_cancel₀ hf, coe_one, laurentGaussNorm_single zero_le_one, norm_one, one_zpow,
-    mul_one] at h
-  exact eq_inv_of_mul_eq_one_right h.symm
+    laurentGaussNorm 1 ((f⁻¹ : AmiceRing K) : ℤ → K) = (laurentGaussNorm 1 (f : ℤ → K))⁻¹ :=
+  map_inv₀ (gaussAbsoluteValue K) f
 
 variable (K) in
 /-- **The valuation ring `O_E` of the Amice field**: the elements of the Amice ring over a complete
@@ -287,18 +300,21 @@ noncomputable def valuationSubring : ValuationSubring (AmiceRing K) where
   toSubring := integral (amiceCoeff K)
   mem_or_inv_mem' f := by
     simp only [Subring.mem_carrier, mem_integral]
-    have hint (g : AmiceRing K) (hg : laurentGaussNorm 1 (g : ℤ → K) ≤ 1) :
-        ∀ n, ‖(g : ℤ → K) n‖ ≤ 1 :=
-      fun n ↦ (norm_coe_apply_le_laurentGaussNorm g n).trans hg
     -- `|f⁻¹| = |f|⁻¹`, so one of the two Gauss norms is at most `1`.
     rcases le_total (laurentGaussNorm 1 (f : ℤ → K)) 1 with h₁ | h₁
-    · exact .inl (hint f h₁)
-    · exact .inr (hint f⁻¹ (laurentGaussNorm_inv f ▸ inv_le_one_of_one_le₀ h₁))
+    · exact .inl (forall_norm_coe_apply_le_one_iff.2 h₁)
+    · exact .inr (forall_norm_coe_apply_le_one_iff.2
+        (laurentGaussNorm_inv f ▸ inv_le_one_of_one_le₀ h₁))
 
 @[simp]
 theorem mem_valuationSubring {f : AmiceRing K} :
     f ∈ valuationSubring K ↔ ∀ n, ‖(f : ℤ → K) n‖ ≤ 1 :=
   mem_integral
+
+/-- An element of the Amice field lies in `O_E` exactly when its Gauss norm is at most `1`. -/
+theorem mem_valuationSubring_iff_laurentGaussNorm_le_one {f : AmiceRing K} :
+    f ∈ valuationSubring K ↔ laurentGaussNorm 1 (f : ℤ → K) ≤ 1 :=
+  mem_valuationSubring.trans forall_norm_coe_apply_le_one_iff
 
 theorem toSubring_valuationSubring :
     (valuationSubring K).toSubring = integral (amiceCoeff K) :=

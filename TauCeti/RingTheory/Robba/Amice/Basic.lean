@@ -57,6 +57,8 @@ coefficientwise because `|xᵏ| ≤ ‖1‖ |x|ᵏ` (`TauCeti.AmiceRing.isUnit_o
 * `TauCeti.instIsConvolutionRingAmiceCoeff`: over a complete ultrametric ring, the coefficients
   of a product of Amice families are convergent convolution sums, and the triple products are
   summable.
+* `TauCeti.AmiceRing.laurentGaussNorm_mul_le`: the Gauss norm on the Amice ring is
+  submultiplicative.
 * `TauCeti.AmiceRing.isUnit_one_sub`: over a complete ultrametric normed commutative ring, `1 - x`
   is a unit when the Gauss norm of `x` is less than `1`.
 * `TauCeti.RobbaRing.boundedToAmice_injective`, `TauCeti.RobbaRing.mem_range_boundedToAmice`: the
@@ -280,6 +282,21 @@ theorem norm_coe_apply_le_laurentGaussNorm {R : Type*} [SeminormedRing R] (f : A
     (n : ℤ) : ‖(f : ℤ → R) n‖ ≤ laurentGaussNorm 1 (f : ℤ → R) := by
   simpa using le_laurentGaussNorm (bddAbove_of_mem_amiceCoeff f.property) n
 
+/-- The coefficients of an element of the Amice ring all have norm at most `1` exactly when its
+Gauss norm is at most `1`. -/
+theorem forall_norm_coe_apply_le_one_iff {R : Type*} [SeminormedRing R] {f : AmiceRing R} :
+    (∀ n, ‖(f : ℤ → R) n‖ ≤ 1) ↔ laurentGaussNorm 1 (f : ℤ → R) ≤ 1 := by
+  simpa using (laurentGaussNorm_le_iff (C := 1) (bddAbove_of_mem_amiceCoeff f.property)).symm
+
+/-- **The Gauss norm is submultiplicative** on the Amice ring: `|fg| ≤ |f| |g|`. -/
+theorem laurentGaussNorm_mul_le {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
+    [CompleteSpace R] (f g : AmiceRing R) :
+    laurentGaussNorm 1 ((f * g : AmiceRing R) : ℤ → R) ≤
+      laurentGaussNorm 1 (f : ℤ → R) * laurentGaussNorm 1 (g : ℤ → R) := by
+  rw [coe_mul]
+  exact laurentGaussNorm_addRingConvolution_le one_pos (bddAbove_of_mem_amiceCoeff f.property)
+    (bddAbove_of_mem_amiceCoeff g.property)
+
 section Ring
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
@@ -291,9 +308,8 @@ private theorem norm_coe_pow_apply_le (x : AmiceRing R) (k : ℕ) (n : ℤ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, coe_mul, pow_succ, ← mul_assoc]
-    exact (laurentGaussNorm_addRingConvolution_le one_pos
-      (bddAbove_of_mem_amiceCoeff (x ^ k).property) (bddAbove_of_mem_amiceCoeff x.property)).trans
+    rw [pow_succ, pow_succ, ← mul_assoc]
+    exact (laurentGaussNorm_mul_le _ _).trans
       (mul_le_mul_of_nonneg_right ih (laurentGaussNorm_nonneg _ _))
 
 /-- If the Gauss norm of `x` is less than `1`, the coefficientwise sum `∑_k xᵏ` converges, and it
