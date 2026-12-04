@@ -126,8 +126,7 @@ theorem isIso_of_range_sub_id_le_of_isSuperfluous {M : ModCat.{w} C} [Projective
     (hu : Submodule.range (u - 𝟙 M) ≤ S) : IsIso u := by
   have hq : IsEssentialEpi (cokernel.π S.ι) := (isEssentialEpi_cokernel_π_iff S.ι).2 <| by
     rwa [← Submodule.orderIsoSubobject_apply, OrderIso.isSuperfluous_iff]
-  have h : (u - 𝟙 M) ≫ cokernel.π S.ι = 0 := by
-    rw [← S.lift_ι _ hu, Category.assoc, cokernel.condition, comp_zero]
+  have h : (u - 𝟙 M) ≫ cokernel.π S.ι = 0 := Submodule.comp_cokernel_π_eq_zero_of_range_le hu
   rw [Preadditive.sub_comp, Category.id_comp, sub_eq_zero] at h
   exact hq.isIso_of_comp_eq hq h
 

@@ -89,8 +89,8 @@ theorem exists_iso_twistingSheaf :
           (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj ≅
             Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) := by
   obtain ⟨κ, _, e, he⟩ := hE.exists_iso
-  let hOver : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have heOver : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  let hOver := projectiveLine.overOfIso e
+  have heOver := projectiveLine.isOver_hom_of_iso e
   let f := e.hom ≫ I.subschemeι
   have hconormal : ((InvertibleSheaf.pullback f).obj
       hE.isEffectiveCartier.toInvertibleSheaf).eulerDegree κ = 1 :=
@@ -140,7 +140,7 @@ private lemma subsingleton_cohomology_succ_pullback_tensorProduct_pow (d n q : �
 
 /-- The kernel `𝒪_X(-nE)|_E` of the restriction from `(n + 1)E` to `nE`, the first term of the
 sequence of `I * I ^ n`, has no higher cohomology. -/
-private lemma subsingleton_cohomology_succ_mulSequence_X₁ (n q : ℕ) :
+theorem subsingleton_cohomology_succ_mulSequence_X₁ (n q : ℕ) :
     Subsingleton (Cohomology (mulSequence I (I ^ n)).X₁ (q + 1)) := by
   have h := hE.subsingleton_cohomology_succ_pullback_pow n q
   rw [← InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj,

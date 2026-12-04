@@ -354,13 +354,14 @@ vector fields of the two components of the pair-of-pants perturbation of `G` be 
 There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps from `S` to `M`
 solving the Floer equation of the continuation family for neck positions `Lₖ` with `T ≤ Lₖ q` on
 every end, for the structures of the family, whose end loops converge pointwise to loops `xₖ q`,
-whose Floer energy and symplectic area densities are integrable over `S`, and whose topological
-energy `∫_S uₖ^*σ + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Then
-there are a subsequence `φ` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such
-that, along `φ`, every disc about a point of `Z` eventually carries Floer energy at least `δ` for
-the pair-of-pants perturbation of `G`, the energy densities are uniformly bounded on every compact
-subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous map `v`, locally uniformly
-after applying `e` and pointwise in `M`. The neck positions need not be bounded. -/
+whose symplectic area density is integrable over `S`, and whose topological energy
+`∫_S uₖ^*σ + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open; finiteness of
+their energy is not assumed. Then there are a subsequence `φ` and a finite set `Z ⊆ Ω` with
+`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such that, along `φ`, every disc about a point of `Z` eventually
+carries Floer energy at least `δ` for the pair-of-pants perturbation of `G`, the energy densities
+are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a
+continuous map `v`, locally uniformly after applying `e` and pointwise in `M`. The neck positions
+need not be bounded. -/
 theorem
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation_truncation
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
@@ -402,10 +403,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -453,8 +450,13 @@ theorem
       (by rintro _ rfl z hz x v; rw [hJ hT hz (hDS hz)]; exact hJc z hz x v)
       (by rintro _ rfl z hz x; rw [hK hT hz]; exact hLs z hz x)
       (by rintro _ rfl z hz x; rw [hK hT hz]; exact hLt z hz x)
-  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hL hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hL hu hfl hx harea htop ↦ ?_⟩
   have hΩS := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂
+    hJ₁ hJ₂ hG hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k)
   obtain ⟨φ, hφ, -, -, -, Z, hZΩ, hcard, hZ, hbd, v, hv, hconv', hpt⟩ :=
     hconv (p := fun _ ↦ fun _ ↦ T) (E₀ := A + ∑ q, (B q + Δ q)) hΩ hΩD (fun _ ↦ mem_singleton _)
       (fun k ↦ (hu k).mono hΩS) (fun k z hz hzΩ ↦
@@ -467,7 +469,7 @@ theorem
           (hρ hT _ (hΩD hz)).trans (hρ (hL k) _ (hΩD hz)).symm]
         exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁
           hJ₂ hG hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num))
-          hGB hHB hΔ ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k) (hfl k) (htop k) hΩS)
+          hGB hHB hΔ ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k) (htop k) hΩS)
   refine ⟨φ, hφ, Z, hZΩ, hcard, fun z hz ε hε ↦ (hZ z hz ε hε).mono fun n hn ↦ ?_,
     fun C hC hCZ ↦ (hbd C hC hCZ).imp fun A' hA' n y hy ↦
       (hρ hT _ (hΩD (hCZ hy).1)).symm.trans_le (hA' n y hy), v, hv, hconv', hpt⟩
@@ -538,10 +540,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -581,7 +579,7 @@ theorem
       h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs (L := fun p ↦ p) contDiff_id
       (C := {fun _ ↦ c}) isCompact_singleton hD hDS he he_inj hκ
       (by rintro _ rfl; exact hJc) (by rintro _ rfl; exact hLs) (by rintro _ rfl; exact hLt)
-  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hcL hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hcL hu hfl hx harea htop ↦ ?_⟩
   -- The translations `χₖ` carry `D` into `S`.
   have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :=
     q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hcL k))
@@ -602,7 +600,7 @@ theorem
     rw [← σ.integral_floerEnergyDensity_image_endShift_pantsContinuation hG hH hGs1 hHs1 (hcL k)
       hΩ.measurableSet (fun w hw ↦ hDq w (hΩD hw)) fun w hw ↦ hud k (hΩD hw)]
     exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂
-      hG hH hGs1 hHs1 hGB hHB hΔ ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k) (hfl k)
+      hG hH hGs1 hHs1 hGB hHB hΔ ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k)
       (htop k) (image_subset_iff.2 fun w hw ↦ hχS k (hΩD hw))
   obtain ⟨φ, hφ, -, -, -, h⟩ := hconv (p := fun _ ↦ fun _ ↦ c) hΩ hΩD (fun _ ↦ mem_singleton _)
     (fun k ↦ (huχ k).mono fun w hw ↦ hχS k (hΩD hw))
@@ -694,10 +692,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -730,13 +724,13 @@ theorem
   have hδp' (q : Puncture) : δ ≤ δp q :=
     (min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ q))
   refine ⟨δ, lt_min hδc ((Finset.lt_inf'_iff _).2 fun q _ ↦ hδp q),
-    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx hint harea htop ↦ ?_⟩
+    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx harea htop ↦ ?_⟩
   have hcard {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)}
       (h : Z₀.card * δ' ≤ A + ∑ q, (B q + Δ q)) : Z₀.card * δ ≤ A + ∑ q, (B q + Δ q) :=
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
   -- Compactness on the pair of pants, then on the three necks along one further subsequence.
   obtain ⟨φ₀, hφ₀, Z, hZ, hZE, -, -, v, hvc, hv, hvp⟩ :=
-    hcore hΩ hΩD hLT hu hfl hx hint harea htop
+    hcore hΩ hΩD hLT hu hfl hx harea htop
   obtain ⟨ψ, hψ, hψneck⟩ := extraction_forall_mem_finset (s := Finset.univ)
     (P := fun q ψ ↦ ∃ (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M), ↑Z' ⊆ Ω' q ∧
       Z'.card * δ ≤ A + ∑ q, (B q + Δ q) ∧ ContinuousOn v' (Ω' q \ ↑Z') ∧
@@ -750,7 +744,7 @@ theorem
       obtain ⟨φ, hφ, Z', hZ', hZ'E, -, -, v', hv'c, hv', hv'p⟩ :=
         hneck q (L := fun k ↦ L (φ₀ (ψ k))) (u := fun k ↦ u (φ₀ (ψ k)))
           (x := fun k ↦ x (φ₀ (ψ k))) (hΩ' q) (hΩ'D q) (fun k ↦ hLc _ q) (fun k ↦ hu _)
-          (fun k ↦ hfl _) (fun k ↦ hx _) (fun k ↦ hint _) (fun k ↦ harea _) (fun k ↦ htop _)
+          (fun k ↦ hfl _) (fun k ↦ hx _) (fun k ↦ harea _) (fun k ↦ htop _)
       exact ⟨φ, hφ, Z', v', hZ', hcard (hδp' q) hZ'E, hv'c, hv', hv'p⟩)
     fun q _ ψ ψ' hψ' ⟨Z', v', hZ', hZ'E, hv'c, hv', hv'p⟩ ↦ ⟨Z', v', hZ', hZ'E, hv'c,
       (hv'.comp_tendsto hψ'.tendsto_atTop :), fun z hz ↦ (hv'p z hz).comp hψ'.tendsto_atTop⟩

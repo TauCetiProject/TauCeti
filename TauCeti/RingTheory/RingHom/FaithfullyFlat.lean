@@ -37,6 +37,8 @@ faithful flatness of its finite-type stages.
 * `Ideal.faithfullyFlat_baseChange_iff_map_eq_top`: the spectral-complement criterion for
   faithful flatness after base change.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
+* `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
+  flat if the composite is surjective on prime spectra.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
@@ -84,6 +86,14 @@ theorem comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   refine iff_flat_and_comap_surjective.mpr ⟨hf.flat.comp hg.flat, ?_⟩
   exact (iff_flat_and_comap_surjective.mp hf).2.comp
     (iff_flat_and_comap_surjective.mp hg).2
+
+/-- A flat ring homomorphism `f` is faithfully flat if it admits a composite `g.comp f`
+that is surjective on prime spectra. -/
+theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    {f : R →+* S} {g : S →+* T} (hf : f.Flat)
+    (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
+  rw [PrimeSpectrum.comap_comp] at h
+  exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
 
 section lTensor
 

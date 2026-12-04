@@ -64,7 +64,8 @@ test function at every time, then the solutions are those for `f = 0`.
 
 * `TauCeti.SolenoidalW1p.gradientForm`: the form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫` on `H¹_σ(E)`. On the diagonal
   it is `‖∇u‖²_{L²}`, with pointwise Hilbert–Schmidt norms
-  (`TauCeti.SolenoidalW1p.gradientForm_apply_self`).
+  (`TauCeti.SolenoidalW1p.gradientForm_apply_self`), and against a test field `φ` it is
+  `∫ ⟪∇u, ∇φ⟫` (`TauCeti.SolenoidalW1p.gradientForm_eq_integral`).
 * `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
   represents `div F`: for a `C¹` compactly supported `F` it is `v ↦ ⟪div F, v⟫`
   (`TauCeti.SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff`).
@@ -232,6 +233,20 @@ theorem gradientForm_comm (u v : SolenoidalW1p E 2 μ) :
 theorem gradientForm_self_nonneg (u : SolenoidalW1p E 2 μ) : 0 ≤ gradientForm μ u u := by
   rw [gradientForm_apply_self]
   positivity
+
+open scoped Distributions in
+/-- Against an element `φ'` of `H¹_σ(E)` whose weak derivative is the class of the derivative of a
+test field `φ`, the gradient form is `∫ ⟪∇u, ∇φ⟫`. -/
+theorem gradientForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)} {φ' : SolenoidalW1p E 2 μ}
+    (h : weakFDerivL E 2 μ φ' = TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    (u : SolenoidalW1p E 2 μ) :
+    gradientForm μ u φ' =
+      ∫ x, (weakFDerivL E 2 μ u x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ := by
+  rw [gradientForm_apply_apply, h]
+  refine integral_congr_ae ?_
+  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := μ) (k := ⊤) le_top φ]
+    with x hx
+  rw [hx]
 
 /-- **Gårding's inequality** for the gradient form: `ν ‖v‖²_{H¹} - ν ‖v‖²_{L²} ≤ ν ‖∇v‖²_{L²}`. The
 norm of `H¹_σ(E)` measures `∇v` in operator norm, which is at most the Hilbert–Schmidt norm. -/

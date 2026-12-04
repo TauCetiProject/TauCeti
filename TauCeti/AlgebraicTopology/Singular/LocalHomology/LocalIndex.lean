@@ -650,6 +650,41 @@ theorem degree_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn (hE : finrank ℝ E =
   rw [← o.localDegree_eq_degree o' hE hF hf (f x), o.localDegree_eq_localIndex o' hE hF f hfib]
   exact o.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn o' hF hs hx
 
+/-- **The local degree after a map which is injective over the point.** If `y` is the only point
+of `N` sent to `g y` by `g : N → P`, then the local degree of `g ∘ f` at `g y` is the local index of
+`g` at `y` times the local degree of `f` at `y`. The fibre of `f` over `y` need not be finite. For
+instance, `g` may be a homeomorphism, or an affine automorphism of a vector space. -/
+theorem localDegree_comp_of_preimage_eq_singleton {P G : Type} [TopologicalSpace P] [T2Space P]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] [ChartedSpace G P]
+    (o'' : HomologicalOrientation P G n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    (hG : finrank ℝ G = n) {g : C(N, P)} (f : C(M, N)) {y : N} (hg : g ⁻¹' {g y} = {y}) :
+    o.localDegree o'' hE (g.comp f) (g y) = o'.localIndex o'' g y * o.localDegree o' hE f y := by
+  have hfib : (g.comp f) ⁻¹' {g y} = f ⁻¹' {y} := by
+    rw [ContinuousMap.coe_comp, preimage_comp, hg]
+  by_cases h : IsCompact (f ⁻¹' {y})
+  swap
+  · rw [o.localDegree_of_not_isCompact o'' hE _ (hfib ▸ h),
+      o.localDegree_of_not_isCompact o' hE f h, mul_zero]
+  -- `g` carries the local orientation at `y` to its local index times the local orientation at
+  -- `g y`.
+  have hA : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg.subset n (o' y).val =
+      o'.localIndex o'' g y • (o'' (g y)).val := by
+    have hc : IsCompact (g ⁻¹' {g y}) := hg ▸ isCompact_singleton
+    rw [← o'.localDegree_eq_localIndex o'' hF hG g hg,
+      ← o'.fundamentalClassOn_singleton hF y isCompact_singleton,
+      ← o'.localHomologyRestriction_fundamentalClassOn_of_subset hF hc isCompact_singleton
+        hg.symm.subset, ← ModuleCat.comp_apply, localHomologyRestriction_comp_localHomologyMap]
+    exact localHomologyMap_fundamentalClassOn_preimage_singleton o' o'' hF g hc
+  -- Restrict the fundamental class along the fibre of `g ∘ f` to the same set, written as the
+  -- fibre of `f`, and factor `g ∘ f` through `f`.
+  rw [localDegree_eq_iff o o'' hE hG _ (hfib ▸ h),
+    ← localHomologyRestriction_comp_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (g.comp f)
+      hfib.symm.subset hfib.subset n, ModuleCat.comp_apply,
+    o.localHomologyRestriction_fundamentalClassOn_of_subset hE (hfib ▸ h) h hfib.symm.subset,
+    ← localHomologyMap_comp (ModuleCat.of ℤ (ULift.{0} ℤ)) f g (subset_refl _) hg.subset,
+    ModuleCat.comp_apply, localHomologyMap_fundamentalClassOn_preimage_singleton o o' hE f h,
+    map_zsmul, hA, smul_smul, mul_comm]
+
 end Degree
 
 /-! ### Translations and coordinate charts in normed spaces -/

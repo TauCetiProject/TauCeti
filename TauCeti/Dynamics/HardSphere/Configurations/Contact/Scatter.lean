@@ -221,7 +221,8 @@ theorem reversal_involutive (ε : ℝ) : Involutive (reversal (N := N) (X := X) 
 theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
     contactScatter d ε Z = Z := by
-  rw [contactScatter_of_isContactMatching (isContactMatching_of_contactPairs_eq_empty h)]
+  rw [contactScatter_of_isContactMatching
+    (isContactMatching_of_subsingleton (h ▸ Set.subsingleton_empty))]
   funext i
   rw [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _
     (contactPartner_of_contactPairs_eq_empty h i)]

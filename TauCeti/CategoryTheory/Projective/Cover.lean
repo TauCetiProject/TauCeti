@@ -65,6 +65,8 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
   cover is a retract of every projective presentation of `M`.
 * `TauCeti.IsEssentialEpi.comp` and `TauCeti.isEssentialEpi_of_isIso`: essential epimorphisms are
   closed under composition and contain the isomorphisms.
+* `TauCeti.IsEssentialEpi.of_comp`: the first factor of an essential epimorphism is essential as
+  soon as it is an epimorphism.
 
 ## Implementation notes
 
@@ -85,7 +87,7 @@ same reason.
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Springer GTM 13
   (1992), §17.
 * H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
-  535–549, Lemma 3.4.
+  535–549, Lemmas 3.1 and 3.4.
 -/
 
 public section
@@ -136,6 +138,16 @@ theorem comp {P M N : C} {π : P ⟶ M} {τ : M ⟶ N} (hπ : IsEssentialEpi π)
   epi := epi_comp' hπ.epi hτ.epi
   epi_of_epi_comp g hg :=
     hπ.epi_of_epi_comp g (hτ.epi_of_epi_comp (g ≫ π) (by rwa [Category.assoc]))
+
+/-- If a composite `π ≫ τ` is an essential epimorphism, then so is its first factor `π`, as soon
+as `π` is an epimorphism. -/
+theorem of_comp {P M N : C} {π : P ⟶ M} {τ : M ⟶ N} [Epi π] (h : IsEssentialEpi (π ≫ τ)) :
+    IsEssentialEpi π where
+  epi := inferInstance
+  epi_of_epi_comp g hg := by
+    have := h.epi
+    have : Epi τ := epi_of_epi π τ
+    exact h.epi_of_epi_comp g (by rw [← Category.assoc]; infer_instance)
 
 /-- **An essential epimorphism that splits is an isomorphism.** -/
 theorem isIso_of_isSplitEpi {P M : C} {π : P ⟶ M} (hπ : IsEssentialEpi π) [IsSplitEpi π] :
