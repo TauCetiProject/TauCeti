@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import TauCeti.Algebra.Lie.Sl2.Associative
+public import TauCeti.LinearAlgebra.Eigenspace.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 
 /-!
@@ -65,7 +65,7 @@ namespace TauCeti
 
 namespace Sl2
 
-open Module Module.End
+open Filter Module Module.End
 
 variable {M : Type*} [AddCommGroup M]
 
@@ -95,15 +95,6 @@ theorem f_pow_apply_mem_eigenspace (hhf : H * F - F * H = -(2 • F)) {μ : R} {
   congr 1
   module
 
-/-- The triple `(-H, F, E)` satisfies the `sl₂` relations whenever `(H, E, F)` does. -/
-private theorem neg_sl2_relations (hhe : H * E - E * H = 2 • E)
-    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) :
-    -H * F - F * -H = 2 • F ∧ -H * E - E * -H = -(2 • E) ∧ F * E - E * F = -H := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← neg_neg (2 • F), ← hhf]; noncomm_ring
-  · rw [← hhe]; noncomm_ring
-  · rw [← hef]; noncomm_ring
-
 variable [IsDomain R] [CharZero R] [IsTorsionFree R M] [Module.Finite R M]
 
 /-- For `j ≤ k`, the power `E ^ j` of the raising operator is injective on the `(-k)`-eigenspace of
@@ -112,11 +103,9 @@ theorem injOn_e_pow_eigenspace_neg (hhe : H * E - E * H = 2 • E)
     (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {j k : ℕ} (hjk : j ≤ k) :
     Set.InjOn (E ^ j) (H.eigenspace (-(k : R))) := by
   -- Only finitely many eigenvalues: the eigenspaces at `-n` vanish for `N ≤ n`.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ n : ℕ, N ≤ n → H.eigenspace (-(n : R)) = ⊥ := by
-    obtain ⟨N, hN⟩ := (H.finite_hasEigenvalue.preimage (f := fun n : ℕ ↦ -(n : R))
-      fun a _ b _ hab ↦ by simpa using hab).bddAbove
-    exact ⟨N + 1, fun n hn ↦ not_not.mp fun hne ↦ by
-      have := hN (hasEigenvalue_iff.mpr hne); omega⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
+    H.eventually_cofinite_eigenspace_eq_bot (μ := fun n : ℕ ↦ -(n : R)) fun a b hab ↦ by
+      simpa using hab
   -- Downward induction on `k`, where `d` bounds the distance from `k` up to `N`, and inside it
   -- induction on `j`.
   suffices key : ∀ d k : ℕ, N ≤ k + d → ∀ v ∈ H.eigenspace (-(k : R)), ∀ j ≤ k,
@@ -145,8 +134,8 @@ theorem injOn_e_pow_eigenspace_neg (hhe : H * E - E * H = 2 • E)
         module
       have hFv0 : F v = 0 := by
         refine ih (k + 2) (by omega) (F v) hFv (j + 2) (by omega) ?_
-        rw [pow_succ', mul_apply_eq_comp, hkey, map_smul, ← mul_apply_eq_comp, ← pow_succ', hjv,
-          smul_zero]
+        simp only [pow_apply_eq_iterate, Function.iterate_succ_apply'] at hkey hjv ⊢
+        simp [hkey, hjv]
       have hc : ((j : R) + 1) * ((j : R) - k) ≠ 0 :=
         mul_ne_zero (by exact_mod_cast j.succ_ne_zero)
           (sub_ne_zero.mpr (by exact_mod_cast (by omega : j ≠ k)))
@@ -159,7 +148,7 @@ theorem injOn_f_pow_eigenspace (hhe : H * E - E * H = 2 • E)
     (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {j k : ℕ} (hjk : j ≤ k) :
     Set.InjOn (F ^ j) (H.eigenspace (k : R)) := by
   rw [show H.eigenspace (k : R) = (-H).eigenspace (-(k : R)) by simp]
-  obtain ⟨hhf', hhe', hfe⟩ := neg_sl2_relations hhe hhf hef
+  obtain ⟨hhf', hhe', hfe⟩ := neg_swap_sl2_relations hhe hhf hef
   exact injOn_e_pow_eigenspace_neg (H := -H) (E := F) (F := E) hhf' hhe' hfe hjk
 
 end CommRing
@@ -198,7 +187,7 @@ theorem bijOn_f_pow_eigenspace (hhe : H * E - E * H = 2 • E)
     Set.BijOn (F ^ k) (H.eigenspace (k : K)) (H.eigenspace (-(k : K))) := by
   rw [show H.eigenspace (k : K) = (-H).eigenspace (-(k : K)) by simp,
     show H.eigenspace (-(k : K)) = (-H).eigenspace (k : K) by simp]
-  obtain ⟨hhf', hhe', hfe⟩ := neg_sl2_relations hhe hhf hef
+  obtain ⟨hhf', hhe', hfe⟩ := neg_swap_sl2_relations hhe hhf hef
   exact bijOn_e_pow_eigenspace_neg (H := -H) (E := F) (F := E) hhf' hhe' hfe k
 
 end Field
