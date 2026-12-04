@@ -192,7 +192,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_atTop
       (Jq := fun t ↦ Jout (-t))
       (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
         (fun z x v hz ↦ by
-          simpa using hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
+          simpa only [zero_add, one_mul] using
+            hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
         (fun hw0 ↦ by
           rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
           linarith [le_max_right (max T₀ T) 1])
