@@ -37,10 +37,9 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.isContinuous_algSpec`: fppf sheaves on schemes over `Spec R` restrict to
   affine fppf sheaves; in particular every scheme over `Spec R` has an fppf sheaf of points.
 * `TauCeti.CommAlgCat.isCoverDense_algSpec_of_le`: relative spectra of `R`-algebras are cover-dense
-  among schemes over `Spec R` for every topology finer than the Zariski topology, in particular
-  for the Zariski topology (`TauCeti.CommAlgCat.isCoverDense_algSpec_zariskiTopology`) and the fppf
-  topology (`TauCeti.CommAlgCat.isCoverDense_algSpec`), so a sieve is an affine fppf cover exactly
-  when its image is.
+  among schemes over `Spec R` for every topology finer than the Zariski topology,
+  in particular for the fppf topology (`TauCeti.CommAlgCat.isCoverDense_algSpec`), so a sieve is
+  an affine fppf cover exactly when its image is.
 * `TauCeti.CommAlgCat.isDenseSubsite_algSpec`: the affine fppf site is a dense subsite of
   schemes over `Spec R` with the fppf topology.
 * `TauCeti.CommAlgCat.fppfSheafEquiv`: equivalence between `A`-valued affine fppf sheaves and
@@ -141,12 +140,6 @@ theorem isCoverDense_algSpec_of_le (R : Type u) [CommRing R]
     exact ⟨⟨Opposite.op (CommAlgCat.of R (𝒰.X i)),
       Over.homMk (𝟙 _) ((Category.id_comp _).trans hφ), Over.homMk (𝒰.f i) hφ.symm,
         by ext; exact Category.id_comp _⟩⟩
-
-/-- Relative spectra are cover-dense among schemes over `Spec R` for the Zariski topology. -/
-instance isCoverDense_algSpec_zariskiTopology (R : Type u) [CommRing R] :
-    (algSpec (CommRingCat.of R)).IsCoverDense
-      (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) :=
-  isCoverDense_algSpec_of_le R le_rfl
 
 /-- Relative spectra are cover-dense among schemes over `Spec R` for the fppf topology. -/
 instance isCoverDense_algSpec (R : Type u) [CommRing R] :

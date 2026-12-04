@@ -24,6 +24,8 @@ to the native theory.
 
 ## Main declarations
 
+* `TauCeti.CommAlgCat.isCoverDense_algSpec_zariskiTopology`: relative spectra are cover-dense
+  among LRS-schemes over `Spec R` for the Zariski topology.
 * `TauCeti.CommAlgCat.zariskiTopology_eq_induced`: the algebraic Zariski topology is the topology
   induced along `algSpec`.
 * `TauCeti.CommAlgCat.isContinuous_algSpec_zariskiTopology`,
@@ -70,6 +72,12 @@ namespace TauCeti.CommAlgCat
 open _root_.CommAlgCat
 
 variable (R : Type u) [CommRing R]
+
+/-- Relative spectra are cover-dense among schemes over `Spec R` for the Zariski topology. -/
+instance isCoverDense_algSpec_zariskiTopology :
+    (algSpec (CommRingCat.of R)).IsCoverDense
+      (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) :=
+  isCoverDense_algSpec_of_le R le_rfl
 
 variable {R}
 
