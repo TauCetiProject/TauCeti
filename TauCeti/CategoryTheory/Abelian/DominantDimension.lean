@@ -39,7 +39,9 @@ Since projective-injective coresolutions are closed under extensions and retract
 (`CategoryTheory.HasProjectiveInjectiveCoresolution.of_shortExact`,
 `CategoryTheory.HasProjectiveInjectiveCoresolution.of_retract`), the dominant dimension of an
 extension is at least the minimum of those of its ends, that of a retract is at least that of the
-whole object, and that of a finite biproduct is the minimum, in every abelian category.
+whole object, and that of a finite biproduct is the minimum, in every abelian category. Along a
+short exact sequence `0 → X → I → Z → 0` with `I` projective-injective, `dom.dim Z ≥ n` implies
+`dom.dim X ≥ n + 1` (`CategoryTheory.ShortComplex.ShortExact.natCast_add_one_le_dominantDimension`).
 
 The definitions, the description of `n ≤ dom.dim X`, the value `⊤` for projective-injective and
 zero objects, invariance under isomorphisms and the behaviour under exact functors need only zero
@@ -255,6 +257,17 @@ theorem HasProjectiveInjectiveCoresolution.of_shortExact {S : ShortComplex C} (h
   ObjectProperty.IsSyzygy.of_shortExact (fun _ h ↦ h.2)
     (fun A B ↦ projective_and_injective_biprod A B) hS h₁ h₃
 
+/-- Projective-injective coresolutions along a projective-injective extension: if
+`0 → X → I → Z → 0` is short exact with `I` projective and injective, and `Z` has a
+projective-injective coresolution with `n` terms, then `X` has one with `n + 1` terms. -/
+theorem HasProjectiveInjectiveCoresolution.succ_of_shortExact {S : ShortComplex C}
+    (hS : S.ShortExact) [Projective S.X₂] [Injective S.X₂] {n : ℕ}
+    (h : HasProjectiveInjectiveCoresolution S.X₃ n) :
+    HasProjectiveInjectiveCoresolution S.X₁ (n + 1) := by
+  rw [hasProjectiveInjectiveCoresolution_iff_isSyzygy] at h ⊢
+  exact (ObjectProperty.isSyzygy_succ_iff _ n S.X₁).2
+    ⟨S, hS, ⟨Iso.refl _⟩, ⟨inferInstance, inferInstance⟩, h⟩
+
 /-- An object of injective dimension at most `n` is projective and injective if it has an
 initial segment of a projective-injective coresolution with `n + 1` terms.
 Exactness is required only at the starting object and the first `n` projective-injective terms. -/
@@ -342,6 +355,14 @@ theorem ShortComplex.ShortExact.min_dominantDimension_le {S : ShortComplex C} (h
   refine ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_
   rw [le_min_iff, natCast_le_dominantDimension_iff, natCast_le_dominantDimension_iff] at hn
   exact natCast_le_dominantDimension_iff.2 (hn.1.of_shortExact hS hn.2)
+
+/-- **Projective-injective extensions.** If `0 → X → I → Z → 0` is short exact with `I` projective
+and injective, then `dom.dim Z ≥ n` implies `dom.dim X ≥ n + 1`. -/
+theorem ShortComplex.ShortExact.natCast_add_one_le_dominantDimension {S : ShortComplex C}
+    (hS : S.ShortExact) [Projective S.X₂] [Injective S.X₂] {n : ℕ}
+    (h : (n : ℕ∞) ≤ dominantDimension S.X₃) : ((n + 1 : ℕ) : ℕ∞) ≤ dominantDimension S.X₁ :=
+  natCast_le_dominantDimension_iff.2
+    ((natCast_le_dominantDimension_iff.1 h).succ_of_shortExact hS)
 
 /-- **Biproducts.** The dominant dimension of `X ⊞ Y` is the minimum of those of `X` and `Y`. -/
 @[simp]

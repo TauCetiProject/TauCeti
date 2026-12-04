@@ -569,7 +569,7 @@ theorem setIntegral_comp_of_image_eq (T : E →ᴬ[ℝ] E) (hμ : μ s ≠ ∞)
     rw [hT] at h
     exact ENNReal.ofReal_eq_one.1 ((ENNReal.mul_eq_right h₀ hμ).1 h.symm)
   -- Hence `T` preserves `μ`, and it is a measurable embedding.
-  have hmp := measurePreserving_of_abs_det_eq_one μ T habs
+  have hmp := (measurePreserving_iff_abs_det_eq_one μ T).2 habs
   have hpre : T ⁻¹' s = s := by simpa [hT] using hinj.preimage_image s
   rw [← hmp.setIntegral_preimage_emb (T.continuous.measurableEmbedding hinj) g s, hpre]
 

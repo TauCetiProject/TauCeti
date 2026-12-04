@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Classical pseudodifferential operators on a manifold
@@ -59,7 +60,9 @@ values on compactly supported functions, and hence by its chart compressions.
   `x` (`TauCeti.apply_eq_of_eventuallyEq_of_local`) and does not enlarge supports
   (`TauCeti.apply_eq_zero_of_notMem_tsupport_of_local`). On a compact set, a properly supported
   operator only sees its input on another compact set
-  (`TauCeti.IsProperlySupported.exists_isCompact_forall_eqOn`).
+  (`TauCeti.IsProperlySupported.exists_isCompact_forall_eqOn`), so that `f P θ = f P` for a
+  compactly supported `f` and a compactly supported `θ` equal to `1` there
+  (`TauCeti.IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq`).
 * `TauCeti.IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_mulLeft_ne_zero`:
   for a properly supported `P` and compactly supported functions `gᵢ` with locally finite supports,
   only finitely many pieces `gᵢ P gⱼ` are nonzero near every compact set
@@ -247,6 +250,25 @@ theorem IsProperlySupported.exists_isCompact_forall_eqOn (hP : IsProperlySupport
   have h := hP₂ (f - g) (Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₁K') fun y hy ↦ by
     simp [hfg (interior_subset hy)]) x hx
   simpa [sub_eq_zero] using h
+
+/-- **A properly supported operator localized on the left sees a compactly supported part of its
+input.** If `P` is properly supported and `f` is a compactly supported smooth function, there is a
+compactly supported smooth function `θ` with `f P θ = f P`: on the support of `f`, the outputs of
+`P` only depend on the inputs on a compact set, and `θ` equals `1` near it. -/
+theorem IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq [T2Space M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (hP : IsProperlySupported P)
+    {f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    ∃ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport θ ∧
+      LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ θ = LinearMap.mulLeft ℂ f ∘ₗ P := by
+  obtain ⟨K', hK', hPK'⟩ := hP.exists_isCompact_forall_eqOn hf.isCompact
+  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  refine ⟨ContMDiffMap.ofReal θ, ContMDiffMap.hasCompactSupport_ofReal.2 hθc, ?_⟩
+  ext u x
+  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+  by_cases hx : x ∈ tsupport f
+  · congr 1
+    exact hPK' _ _ (fun y hy ↦ by simp [hθ.self_of_nhdsSet y hy]) hx
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul, zero_mul]
 
 /-- **Composition.** The composition of two properly supported operators is properly
 supported. -/

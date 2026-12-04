@@ -52,8 +52,7 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   (`Matrix.UnitaryGroup.detCircle_sum`) and inverted by complex conjugation of the entries
   (`Matrix.UnitaryGroup.detCircle_map_star`). Its kernel is the special unitary group
   (`Matrix.UnitaryGroup.mem_ker_detCircle_iff_mem_specialUnitaryGroup`), a closed subgroup of
-  `U(n)` (`Matrix.UnitaryGroup.isClosed_ker_detCircle`), and its fibres are the cosets `SU(n) U`
-  (`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff`).
+  `U(n)` (`Matrix.UnitaryGroup.isClosed_ker_detCircle`).
 -/
 
 public section
@@ -233,24 +232,6 @@ theorem mem_ker_detCircle_iff_mem_specialUnitaryGroup {U : unitaryGroup n ℂ} :
     U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔
       (U : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ := by
   rw [mem_ker_detCircle_iff, mem_specialUnitaryGroup_iff, and_iff_right U.property]
-
-/-- **The fibres of the determinant are the cosets of `SU(n)`.** Two unitary matrices have the same
-determinant exactly when they differ by left multiplication by a special unitary matrix. -/
-theorem detCircle_eq_detCircle_iff (U U' : unitaryGroup n ℂ) :
-    detCircle U = detCircle U' ↔ ∃ k : specialUnitaryGroup n ℂ,
-      Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k * U' = U := by
-  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · -- `U U'⁻¹` has determinant one.
-    have hk : U * U'⁻¹ ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker := by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-    refine ⟨⟨_, mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hk⟩, ?_⟩
-    rw [show Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
-        ⟨_, mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hk⟩ = U * U'⁻¹ from
-      Subtype.ext (Submonoid.coe_inclusion _ _), inv_mul_cancel_right]
-  · have h1 : Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k ∈
-        (detCircle : unitaryGroup n ℂ →* Circle).ker :=
-      mem_ker_detCircle_iff_mem_specialUnitaryGroup.2 k.property
-    rw [← hk, map_mul, MonoidHom.mem_ker.1 h1, one_mul]
 
 /-- The special unitary group, the kernel of the determinant, is closed in `U(n)`. -/
 theorem isClosed_ker_detCircle :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Magnetic.ReducedSpace
 public import TauCeti.Topology.FiberBundle.Separation
 
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 
 /-!
@@ -388,10 +389,8 @@ theorem orbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv (z : h.level
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
   -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
-  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_fundamental_of_isSubmersionAt (I := IG)
-    (IsCancelSMul.stabilizer_eq_bot (z : CotangentBundle I Q).proj)
-    (hρ.isSubmersionAt (z : CotangentBundle I Q).proj) (by simp)
-    (.of_forall fun g ↦ (hfib _ _).2 ⟨g, rfl⟩) (.of_forall fun _ ↦ (hfib _ _).1)
+  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
+    (fun q q' ↦ eq_comm.trans (hfib q' q)) (z : CotangentBundle I Q).proj
   rw [orbitSubmersionReducedSpaceDiffeomorph_mk]
   exact reductionMap_snd_apply_mfderiv (hρ.hasRightInverse_mfderiv (by simp) _)
     ((momentMap_eq_zero_iff_of_ker_eq hker).1 (h.mem_levelSubMulAction.1 z.property)) v
