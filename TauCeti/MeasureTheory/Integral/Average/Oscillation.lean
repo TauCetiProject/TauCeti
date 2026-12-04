@@ -12,7 +12,6 @@ import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

@@ -22,8 +22,9 @@ consequently the measure of a set times the norm of the average over it is at mo
 the norm over it. These are the estimates used to bound a function that has been replaced by its
 averages on the pieces of a partition, as in the Calderón–Zygmund decomposition.
 
-Both hold without any integrability or finiteness assumption: when the average is not defined it
-is `0` by convention.
+Both hold without any integrability or finiteness assumption: when the codomain is not complete
+or the integrand is not integrable, the average is `0` by convention
+(`MeasureTheory.average_of_not_completeSpace`, `MeasureTheory.average_undef`).
 
 The average of a function over a set `s` is also controlled by its average over a larger set
 `t ⊇ s`, at the cost of the ratio `μ t / μ s` of their measures.
@@ -44,9 +45,13 @@ everywhere at least `a`.
 Related topics live in sibling modules under `TauCeti.MeasureTheory.Integral.Average`:
 mean oscillation about the average (`Oscillation`), orthogonal splitting and best constants in
 inner product spaces (`InnerProduct`), change of variables and scalar multiples of measures
-(`ChangeOfVariables`), convergence along sets (`Tendsto`), and averages of real powers (`Rpow`).
+(`ChangeOfVariables`), convergence along sets (`Tendsto`), and averages of real powers
+(`Rpow.Basic`, `Rpow.Vanishing`).
 
 ## Main results
+
+* `MeasureTheory.average_of_not_completeSpace`: `⨍ x, f x ∂μ = 0` when `¬CompleteSpace E`.
+* `MeasureTheory.average_undef`: `⨍ x, f x ∂μ = 0` when `¬Integrable f μ`.
 
 * `ConvexOn.map_average_le_of_monotoneOn_Ici`: for `g` almost everywhere at least `a` over a
   finite nonzero measure, `Φ (⨍ g) ≤ ⨍ Φ ∘ g` when `Φ` is convex and monotone on `[a, ∞)` and
@@ -114,6 +119,25 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 -/
 
 public section
+
+namespace MeasureTheory
+
+/-- In an incomplete codomain every average is `0`, by convention
+(`MeasureTheory.integral_of_not_completeSpace`). -/
+theorem average_of_not_completeSpace {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} (hE : ¬CompleteSpace E) :
+    ⨍ x, f x ∂μ = 0 := by
+  rw [average, integral_of_not_completeSpace hE]
+
+/-- The average of a function that is not integrable is `0`, by convention
+(`MeasureTheory.integral_undef`). Since `IntegrableOn f s μ` is `Integrable f (μ.restrict s)`,
+this applies to set averages `⨍ x in s, f x ∂μ` as well. -/
+theorem average_undef {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} (h : ¬Integrable f μ) :
+    ⨍ x, f x ∂μ = 0 := by
+  rw [average_eq, integral_undef h, smul_zero]
+
+end MeasureTheory
 
 namespace TauCeti
 

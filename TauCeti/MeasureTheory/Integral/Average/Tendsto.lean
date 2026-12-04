@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Convergence of averages along sets

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.Average.Rpow
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 
 /-!
 # Vanishing from a pointwise bound on a power average
