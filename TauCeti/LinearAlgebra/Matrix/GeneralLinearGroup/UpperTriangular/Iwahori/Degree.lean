@@ -9,8 +9,10 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
+import TauCeti.Data.Fintype.Card.FilterOrder
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The number of cosets in a dominant pro-`p` Iwahori double coset
@@ -52,8 +54,11 @@ count are infinite, and both indices are `0`.
 * The count by upper-unitriangular representatives follows grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
   `grh/src/Lib/LocalGL/Iwahori/HeckeDegrees.lean` (`New.iwahoriDegree`,
-  `New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul`); here it is stated as an index for an
-  arbitrary valuation subring, the infinite case included.
+  `New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul`, `New.heckeCoset_mulSingle_zero_eq`);
+  here it is stated as an index for an arbitrary valuation subring, the infinite case included,
+  and evaluated explicitly for minuscule uniformizer coweights
+  (`ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne`,
+  `ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne`).
 -/
 
 public section
@@ -283,3 +288,60 @@ theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
 end TauCeti
+
+namespace ValuationSubring
+
+open Matrix TauCeti
+open scoped Pointwise
+
+variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
+  {ϖ : Kˣ} (hϖ_lt : A.valuation (ϖ : K) < 1)
+  (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K))
+include hϖ_lt hϖ_max
+
+/-- For a uniformizer `ϖ : Kˣ` of `A` and a downward-closed predicate `P : m → Prop`, the pro-`p`
+Iwahori double-coset index of `i ↦ if P i then ϖ else 1` is
+`q ^ (card {i // P i} * card {i // ¬P i})`, where `q = Nat.card (IsLocalRing.ResidueField A)`. -/
+theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [DecidablePred P]
+    (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
+    (ConjAct.toConjAct (diagGL fun i : m ↦ if P i then ϖ else 1) •
+          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^
+        (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i}) := by
+  have hmono : Monotone fun i : m ↦ A.valuation ((if P i then ϖ else 1 : Kˣ) : K) := by
+    intro a b hab
+    by_cases ha : P a <;> by_cases hb : P b
+    · simp [ha, hb]
+    · simp [ha, hb, hϖ_lt.le]
+    · exact absurd (hP hab hb) ha
+    · simp [ha, hb]
+  rw [relIndex_toConjAct_diagGL_smul_map_iwahoriOne A hmono]
+  have hfac (p : {p : m × m // p.fst < p.snd}) :
+      (A.valuation.leAddSubgroup (A.valuation
+        ((((if P p.val.fst then ϖ else 1 : Kˣ) : K) /
+          ((if P p.val.snd then ϖ else 1 : Kˣ) : K))))).relIndex A.toSubring.toAddSubgroup =
+        if P p.val.fst ∧ ¬P p.val.snd then Nat.card (IsLocalRing.ResidueField A) else 1 := by
+    by_cases h1 : P p.val.fst <;> by_cases h2 : P p.val.snd
+    · simp [h1, h2]
+    · simp [h1, h2, A.relIndex_leAddSubgroup_eq_card_residueField hϖ_lt hϖ_max]
+    · exact absurd (hP p.property.le h2) h1
+    · simp [h1, h2]
+  simp_rw [hfac, Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
+  congr 1
+  rw [← Fintype.card_subtype]
+  exact card_subtype_lt_and_not hP
+
+/-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
+of `diagGL (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
+theorem relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne [OrderBot m] :
+    (ConjAct.toConjAct (diagGL (Pi.mulSingle (⊥ : m) ϖ)) •
+          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^ (Fintype.card m - 1) := by
+  rw [funext (Pi.mulSingle_apply (⊥ : m) ϖ),
+    A.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne hϖ_lt hϖ_max (· = ⊥)
+      (fun _ _ hab hb ↦ le_bot_iff.mp (hb ▸ hab))]
+  simp [Fintype.card_subtype_compl]
+
+end ValuationSubring

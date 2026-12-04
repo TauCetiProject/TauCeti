@@ -6,13 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.EnergyForm.Integrated.Symmetry
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The energy form across Hölder conjugate exponents
 
 For `u ∈ W^{1,p}(Ω)` and `v ∈ W^{1,q}(Ω)` the drift- and mass-free energy form
 `a(u, v) = ∫_Ω ⟪∇v, a ∇u⟫` is defined for any exponents. When `p` and `q` are Hölder conjugate and
-`a` is uniformly elliptic, its density is integrable, so the form is additive in `u`.
+`a` is uniformly elliptic, its density is integrable, so the form is additive in `u` and continuous
+in `v ∈ W^{1,q}(Ω)`.
+
+Continuity in `v` lets an equation `a(u, v) = -∫_Ω ⟪F, ∇v⟫` with `F ∈ Lᵖ(Ω)` pass from the test
+functions `v ∈ C_c^∞(Ω)` to their closure `W^{1,q}_0(Ω)`: a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the usual sense, tested against `C_c^∞(Ω)`, is a solution tested against
+all of `W^{1,q}_0(Ω)`. This is how the `W^{1,p}` theory of the Dirichlet problem below the exponent
+`2`, where `u` need not lie in `H¹(Ω)`, compares its solutions with the usual weak solutions.
 
 ## Main declarations
 
@@ -20,6 +29,11 @@ For `u ∈ W^{1,p}(Ω)` and `v ∈ W^{1,q}(Ω)` the drift- and mass-free energy 
   of `u ∈ W^{1,p}(Ω)` against `v ∈ W^{1,q}(Ω)` is the set integral of `⟪∇v, a ∇u⟫`.
 * `TauCeti.PDE.UniformlyEllipticOn.energyFormIntegral_jetField_sub_left`: for Hölder conjugate `p`
   and `q` and uniformly elliptic `a`, the form is additive in `u`.
+* `TauCeti.PDE.UniformlyEllipticOn.continuous_energyFormIntegral_jetField_right`: it is continuous
+  in `v ∈ W^{1,q}(Ω)`.
+* `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`: the
+  equation `a(u, v) = -∫_Ω ⟪F, ∇v⟫` holds for every `v ∈ W^{1,q}_0(Ω)` exactly when it holds for
+  every `v ∈ C_c^∞(Ω)`.
 -/
 
 public section
@@ -31,7 +45,7 @@ namespace TauCeti
 namespace PDE
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace Distributions Gradient
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
   {Omega : Opens (EuclideanSpace ℝ ι)} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -67,6 +81,69 @@ theorem UniformlyEllipticOn.energyFormIntegral_jetField_sub_left [DecidableEq ι
   rw [← integral_sub (hint u₁) (hint u₂)]
   refine integral_congr_ae ((W1p.gradient_sub_ae u₁ u₂).mono fun x hx => ?_)
   simp only [hx, Pi.sub_apply, map_sub]
+
+/-- **Continuity of the energy form in the test function.** For Hölder conjugate `p` and `q`, a
+measurable uniformly elliptic `a` and `u ∈ W^{1,p}(Ω)`, the drift- and mass-free energy form
+`v ↦ a(u, v) = ∫_Ω ⟪∇v, a ∇u⟫` is continuous on `W^{1,q}(Ω)`: it is the form of the transposed
+coefficient with its arguments exchanged, continuous in its first argument
+(`TauCeti.PDE.UniformlyEllipticOn.continuous_energyFormIntegral_jetField_left`). -/
+theorem UniformlyEllipticOn.continuous_energyFormIntegral_jetField_right [DecidableEq ι]
+    [p.HolderConjugate q] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u : W1p mu Omega p) :
+    Continuous fun v : W1p mu Omega q =>
+      energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u) (jetField v) := by
+  have hcont := h.transpose.continuous_energyFormIntegral_jetField_left (p := q) (q := p)
+    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) u
+  refine hcont.congr fun v => ?_
+  exact energyFormIntegral_zero_drift_transpose_apply (μ := mu.restrict Omega) (a := a)
+    (c := 0) (U := jetField v) (V := jetField u)
+
+/-- **Weak solutions tested against `C_c^∞(Ω)` are tested against `W^{1,q}_0(Ω)`.** Let `p` and `q`
+be Hölder conjugate, let `a` be measurable and uniformly elliptic on `Ω`, let `F ∈ Lᵖ(Ω; ℝⁿ)` and
+`u ∈ W^{1,p}(Ω)`. Then `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when
+
+`∫_Ω ⟪∇φ, a ∇u⟫ = -∫_Ω ⟪F, ∇φ⟫` for every `φ ∈ C_c^∞(Ω)`,
+
+that is, when `u` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the usual sense. Both sides of
+the equation are continuous in `v ∈ W^{1,q}(Ω)`, and `W^{1,q}_0(Ω)` is the closure of `C_c^∞(Ω)`. -/
+theorem UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction
+    [DecidableEq ι] [p.HolderConjugate q] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hF : MemLp F p (mu.restrict Omega)) (u : W1p mu Omega p) :
+    (∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u)
+        (jetField (v : W1p mu Omega q)) =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu) ↔
+      ∀ φ : 𝓓(Omega, ℝ), ∫ x in Omega, matrixBilinearForm (a x)
+          (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (W1p.gradient u x) ∂mu =
+        -∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  -- On the jet of a test function, the two sides are the integrals against its gradient.
+  have hφ (φ : 𝓓(Omega, ℝ)) :
+      energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u)
+          (jetField (W1p.ofTestFunctionₗ mu Omega q φ)) =
+        ∫ x in Omega, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x)
+          (W1p.gradient u x) ∂mu ∧
+      ∫ x in Omega, ⟪F x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega q φ) x⟫_ℝ ∂mu =
+        ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+    have hgrad := gradientTestFunctionLp_apply_ae (mu := mu) q φ
+    rw [energyFormIntegral_jetField_eq_setIntegral, W1p.gradient_ofTestFunctionₗ]
+    exact ⟨integral_congr_ae (hgrad.mono fun x hx => by simp only [hx]),
+      integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])⟩
+  refine ⟨fun hu φ => ?_, fun hu v => ?_⟩
+  · rw [← (hφ φ).1, ← (hφ φ).2]
+    exact hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+  · -- The equation defines a closed set of `W^{1,q}(Ω)` containing the test functions.
+    have hR : Continuous fun w : W1p mu Omega q =>
+        -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu := by
+      refine (-((hF.innerLpCLM ℝ (q' := q)).comp W1p.gradientL)).continuous.congr fun w => ?_
+      simp only [neg_apply, ContinuousLinearMap.comp_apply,
+        MemLp.innerLpCLM_apply, W1p.gradientL_apply]
+    have hsub := w1p0Submodule_subset_of_isClosed
+      (isClosed_eq (h.continuous_energyFormIntegral_jetField_right ha u) hR) fun φ => by
+        simp only [Set.mem_ofPred_eq, (hφ φ).1, (hφ φ).2]
+        exact hu φ
+    exact hsub v.property
 
 end PDE
 

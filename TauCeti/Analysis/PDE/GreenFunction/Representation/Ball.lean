@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.Analysis.PDE.TorsionFunction.WeakSolution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 
@@ -105,7 +106,7 @@ public section
 
 namespace TauCeti
 
-open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
+open InnerProductSpace Laplacian _root_.MeasureTheory Metric Set Filter Topology
 open scoped Convolution
 
 /-! ### The Green operator on `L¹` of the ball -/
@@ -335,15 +336,8 @@ theorem ae_setIntegral_ballGreenKernel_eq (hn : n ≠ 1) :
       (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) := memLp_const 1
   obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball
     (z := 0) (R := 1) hΩ.le (h1.toLp _)
-  have hw : ContDiff ℝ 2 (PDE.ballTorsionFunction (Fin (n + 1))) :=
-    PDE.contDiff_ballTorsionFunction
-  have hwu := hu.value_ae_eq_of_contDiffOn hΩ.le hw.contDiffOn hw.continuous.continuousOn
-    (fun x hx => by
-      rw [hΩ, frontier_ball 0 one_ne_zero] at hx
-      exact PDE.ballTorsionFunction_eq_zero_of_mem_sphere hx)
-    (by
-      filter_upwards [h1.coeFn_toLp] with x hx
-      rw [hx, Pi.neg_apply, PDE.laplacian_ballTorsionFunction, neg_neg])
+  have hwu :=
+    (PDE.isWeakSolutionDirichlet_iff_value_ae_eq_ballTorsionFunction hΩ h1.coeFn_toLp u).1 hu
   filter_upwards [hwu.symm.trans (hu.value_ae_eq_setIntegral_ballGreenKernel_mul hn hΩ)]
     with x hx
   rw [hx]

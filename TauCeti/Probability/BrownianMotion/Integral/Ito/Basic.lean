@@ -432,7 +432,8 @@ theorem locallyBrownianIntegrable (hI : IsItoIntegral ℱ P W H I) :
     rw [ae_iff]
     simpa [not_exists, not_lt] using hnull
   filter_upwards [hae] with ω ⟨k, hk⟩
-  rw [← NNReal.coe_natCast N, NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, ← NNReal.coe_natCast N, Measure.comap_coe_nnreal_restrict_Ioc,
+    ← timeMeasure_def]
   have hpred := Finance.isStronglyPredictable_simpleHolding (ha k)
   have hL : MemLp (fun s ↦ Finance.simpleHolding (τ k) (n k) (a k) s ω) 2 (timeMeasure N) :=
     MemLp.of_bound hpred.stronglyMeasurable_path.aestronglyMeasurable

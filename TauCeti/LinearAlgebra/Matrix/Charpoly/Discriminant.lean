@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
-# The discriminant of diagonal matrices and affine matrix families
+# The discriminant of a matrix: separability, diagonal matrices and affine families
 
 The discriminant `Matrix.discr` of a matrix is the discriminant of its characteristic polynomial.
 Over an integral domain, a diagonal matrix has nonzero discriminant exactly when its diagonal
 entries are distinct (`Matrix.discr_diagonal_ne_zero_iff`). The discriminant commutes with ring
-maps (`Matrix.discr_map`).
+maps (`Matrix.discr_map`). Over a field it is nonzero exactly when the characteristic polynomial is
+separable (`Matrix.discr_ne_zero_iff`); for a `2 × 2` matrix of determinant one this means that
+the trace is neither `2` nor `-2` (`Matrix.separable_charpoly_iff_of_det_eq_one_fin_two`).
 
 Let `S` be a commutative `R`-algebra. The entries of an `R`-affine family `x ↦ M + L x` of
 matrices over `S` are affine in the parameters, so the discriminant is a polynomial in them with
@@ -47,6 +50,23 @@ theorem discr_diagonal_ne_zero_iff [CommRing R] [IsDomain R] {d : ι → R} :
 theorem discr_map [CommRing R] [CommRing S] (M : Matrix ι ι R) (φ : R →+* S) :
     (M.map φ).discr = φ M.discr := by
   rw [discr, discr, charpoly_map, M.charpoly_monic.discr_map]
+
+/-- Over a field, a matrix has nonzero discriminant exactly when its characteristic polynomial is
+separable, that is, when its characteristic roots in an algebraic closure are pairwise
+distinct. -/
+theorem discr_ne_zero_iff {K : Type*} [Field K] {M : Matrix ι ι K} :
+    M.discr ≠ 0 ↔ M.charpoly.Separable :=
+  M.charpoly_monic.discr_ne_zero_iff
+
+/-- A `2 × 2` matrix of determinant one over a field has distinct characteristic roots exactly
+when its trace is neither `2` nor `-2`. This holds in every characteristic. -/
+theorem separable_charpoly_iff_of_det_eq_one_fin_two {K : Type*} [Field K]
+    {M : Matrix (Fin 2) (Fin 2) K} (hM : M.det = 1) :
+    M.charpoly.Separable ↔ M.trace ≠ 2 ∧ M.trace ≠ -2 := by
+  have h : M.discr = (M.trace - 2) * (M.trace + 2) := by
+    rw [discr_fin_two, hM]
+    ring
+  rw [← discr_ne_zero_iff, h, mul_ne_zero_iff, sub_ne_zero, Ne, Ne, add_eq_zero_iff_eq_neg]
 
 variable [CommSemiring R] [CommRing S] [Algebra R S]
 

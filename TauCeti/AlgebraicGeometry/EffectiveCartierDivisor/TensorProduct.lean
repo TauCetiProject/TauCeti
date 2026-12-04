@@ -234,6 +234,15 @@ theorem mk_toInvertibleSheaf_pow (hI : I.IsEffectiveCartier) (n : ℕ) :
     simp only [pow_succ]
     rw [mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hI n) hI, ih]
 
+/-- The ideal sheaf of `(d + n)D` has the class of the tensor product of the ideal sheaves of
+`dD` and `nD`, for an effective Cartier divisor `D`. -/
+theorem mk_tensorProduct_pow (hI : I.IsEffectiveCartier) (d n : ℕ) :
+    mk ((isEffectiveCartier_pow hI d).toInvertibleSheaf.tensorProduct
+      (isEffectiveCartier_pow hI n).toInvertibleSheaf) =
+      mk (isEffectiveCartier_pow hI (d + n)).toInvertibleSheaf := by
+  rw [mk_tensorProduct, mk_toInvertibleSheaf_pow hI d, mk_toInvertibleSheaf_pow hI n,
+    mk_toInvertibleSheaf_pow hI, pow_add]
+
 /-- The line-bundle class of the ideal sheaf of a finite sum `∑ᵢ Dᵢ` of effective Cartier divisors
 is the product of the classes of the ideal sheaves of the `Dᵢ`. -/
 theorem mk_toInvertibleSheaf_prod {ι : Type*} (s : Finset ι) {I : ι → X.IdealSheafData}
