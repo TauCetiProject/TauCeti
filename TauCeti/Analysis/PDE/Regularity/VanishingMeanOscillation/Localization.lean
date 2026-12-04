@@ -320,7 +320,7 @@ energy. -/
 theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
-      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ}, 0 < r₀ →
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ →
         ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
@@ -344,10 +344,11 @@ theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p {p : ℝ≥0∞}
   set Λ := max Lam 0
   set α : ℝ := Λ * c + (4 + 2 * CK * Λ * c)
   refine ⟨(Ca * CK * (2 * α + (1 + c) + 1)).toNNReal, δ, hδ,
-    fun {a r₀} hr₀ ham hell hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
+    fun {a r₀} ham hell hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
   rcases le_or_gt R 0 with hR | hR
   · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
+  have hr₀ : 0 < r₀ := hR.trans_le hRr
   have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Λ :=
     (hell.opNorm_matrixBilinearForm_le (mem_univ x)).trans (le_max_left _ _)
   -- The step between concentric balls, and absorption.
@@ -419,7 +420,7 @@ theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p {p : ℝ≥0∞} [Fact 
   obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
     (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ)))
   have hr₁' : 0 < r₁ := hr₁
-  exact ⟨r₁ / 2, by positivity, hmain (by positivity)
+  exact ⟨r₁ / 2, by positivity, hmain
     (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hbmo.locallyIntegrable.aestronglyMeasurable)
     hell (hsub ⟨by positivity, by linarith⟩).le⟩
 
@@ -463,14 +464,8 @@ private theorem eLpNorm_gradient_le_of_forall_w1p_ball {p : ℝ≥0∞} [Fact (1
           rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hball
             (fun x hx => by simp [(h0 x hx).2])]
           exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
-      _ = (∫ x in (Ω : Set E), f x * φ x) + ∫ x in (Ω : Set E), ⟪G x, ∇ φ x⟫_ℝ := by
-          have hφ := hu ψ
-          simp only [ψ, TestFunction.coe_mk, energyFormH1_zero_zero_eq_setIntegral] at hφ
-          rw [add_comm (∫ x in (Ω : Set E), f x * φ x), ← hφ]
-          refine integral_congr_ae ?_
-          filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ] with x hx
-          rw [W1p.gradient_ofTestFunctionₗ, hx]
-          rfl
+      _ = (∫ x in (Ω : Set E), f x * φ x) + ∫ x in (Ω : Set E), ⟪G x, ∇ φ x⟫_ℝ :=
+          setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (hu ψ)
       _ = _ := by
           rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hball
               (fun x hx => by simp [(h0 x hx).1]),
@@ -525,7 +520,7 @@ theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two {p : ℝ≥0�
   exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
     (ball_subset_ball (by linarith)) (K := fun X => C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
       ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) + ENNReal.ofReal R⁻¹ * X))
-    fun v hGp hfp hv => hmain (hR.trans_le hRr) ham hell hη hRr subset_rfl v G f m hGp hfp hv
+    fun v hGp hfp hv => hmain ham hell hη hRr subset_rfl v G f m hGp hfp hv
 
 /-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of
 vanishing mean oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There is a constant `C`, depending

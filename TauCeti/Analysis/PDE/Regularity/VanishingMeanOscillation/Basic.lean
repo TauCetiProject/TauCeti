@@ -274,22 +274,6 @@ private theorem integrable_cutoff_terms (ha : AEStronglyMeasurable a volume)
       (norm_nonneg _)
   exact ⟨hT1, hT2, hT3, hT4⟩
 
-/-- The weak equation of an `H¹` solution `u` of `-div(a ∇u) = -div G`, written through the energy
-form, as the weak equation `∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω 0 φ + ∫_Ω ⟪G, ∇φ⟫` with a zero scalar datum. -/
-private theorem setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq {u : W1p volume Ω 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ)
-    (φ : 𝓓(Ω, ℝ)) :
-    ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, (0 : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x * φ x) +
-        ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ := by
-  rw [← hu φ, energyFormH1_zero_zero_eq_setIntegral, Pi.zero_def]
-  simp only [zero_mul, integral_zero, zero_add]
-  refine integral_congr_ae ?_
-  filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with x hx
-  rw [W1p.gradient_ofTestFunctionₗ, hx]
-
 /-- The weak equation `∫_Ω ⟨∇ψ, a ∇u⟩ = ∫_Ω f ψ + ∫_Ω ⟪G, ∇ψ⟫` of `u ∈ W^{1,q}(Ω)`, tested
 against a test function `ψ` supported in `U ⊆ Ω`, as integrals over `U`. -/
 private theorem setIntegral_test_eq {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω)
@@ -358,7 +342,9 @@ theorem setIntegral_matrixBilinearForm_cutoff_eq (ha : AEStronglyMeasurable a vo
   have hUΩ' : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := SetLike.coe_subset_coe.2 hUΩ
   obtain ⟨hT1, hT2, hT3, hT4⟩ := integrable_cutoff_terms ha hbd hUΩ' hG hζ hζc c φ (u := u)
   have hψeq := setIntegral_cutoff_test_eq hUΩ'
-    (setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq hu) hζ φ hts
+    (fun ψ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (G := G) (f := 0)
+      ((hu ψ).trans (by simp)))
+    hζ φ hts
   simp only [Pi.zero_apply, zero_mul, integral_zero, zero_add] at hψeq
   calc ∫ x in U, matrixBilinearForm (a x) (∇ φ x)
         (ζ x • W1p.gradient u x + (W1p.value u x - c) • ∇ ζ x)
@@ -446,7 +432,9 @@ theorem setIntegral_cutoff_forcing_eq_zero (ha : AEStronglyMeasurable a volume)
   have hUΩ' : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := SetLike.coe_subset_coe.2 hUΩ
   obtain ⟨hT1, hT2⟩ := integrable_inner_and_matrixBilinearForm ha hbd hUΩ' hG (u := u)
     (ContDiff.continuous_gradient hζ (by simp)) hgradN
-  have h := setIntegral_test_eq hUΩ' (setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq hu)
+  have h := setIntegral_test_eq hUΩ'
+    (fun ψ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (G := G) (f := 0)
+      ((hu ψ).trans (by simp)))
     ⟨ζ, hζ, hζc, hts.trans hUΩ⟩ (by rw [TestFunction.coe_mk]; exact hts)
   simp only [TestFunction.coe_mk, Pi.zero_apply, zero_mul, integral_zero, zero_add] at h
   rw [integral_sub hT1 hT2, h, sub_self]
