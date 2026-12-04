@@ -207,8 +207,11 @@ lemma serreSpectralSequencePullbackFirstPageXIsoSigma_hom (g : B' ⟶ B) (k q : 
       (serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g) R k q
           pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
-          q).obj (ModuleCat.of R R)).map (p.fiberPullbackFstIso g (map k j 0)).hom :=
-  (rfl)
+          q).obj (ModuleCat.of R R)).map (p.fiberPullbackFstIso g (map k j 0)).hom := by
+  unfold serreSpectralSequencePullbackFirstPageXIsoSigma
+  refine (Iso.trans_hom _ _).trans (whisker_eq _ ?_)
+  ext j
+  rw [Sigma.ι_mapIso_hom, Sigma.ι_map, Functor.mapIso_hom]
 
 end Pullback
 
@@ -474,12 +477,16 @@ theorem _root_.TauCeti.FiberHomotopyEquiv.exists_ofHom_toFun_eq_pullbackMapOfCom
         (_root_.TopCat.pullbackFst g p').hom,
       _root_.TopCat.ofHom Ψ.toFun = _root_.TopCat.pullbackMapOfCompEq
         (f := _root_.TopCat.ofHom Φ.toFun) g (_root_.TopCat.hom_ext Φ.comp_toFun) :=
+  -- The carrier `{x : B' × E // g x.1 = p x.2}` of the pullback `TopCat.pullbackFst g p` is by
+  -- definition the type `Function.Pullback g p` of `ContinuousMap.pullbackFst g p`, with the same
+  -- topology, so `Homeomorph.refl` converts between the two presentations of each base change.
   ⟨(FiberHomotopyEquiv.ofHomeomorph (Homeomorph.refl _)
         (by ext; simp [Function.Pullback.fst])).trans
       ((Φ.pullback g).trans (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.refl _)
         (by ext; simp [Function.Pullback.fst]))), by
     ext x
-    -- Both sides send `(c, e)` to `(c, Φ e)`.
+    -- Both sides send `(c, e)` to `(c, Φ e)`; on the shared carrier, `simpa` reads the components
+    -- of `Ψ` off `Φ.pullback g` and compares them with `TopCat.coe_pullbackMapOfCompEq_apply`.
     · simpa using (congrArg Prod.fst (_root_.TopCat.coe_pullbackMapOfCompEq_apply g _ x)).symm
     · simpa using (congrArg Prod.snd (_root_.TopCat.coe_pullbackMapOfCompEq_apply
         (f := _root_.TopCat.ofHom Φ.toFun) g _ x)).symm⟩
