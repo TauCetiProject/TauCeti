@@ -67,9 +67,10 @@ instance : signLaw.IsNegInvariant :=
 
 /-- Casting the integer fair-sign law to `ℝ` gives the Rademacher law. -/
 @[simp] theorem signLaw_map_intCast : signLaw.map (Int.cast : ℤ → ℝ) = rademacherMeasure := by
-  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
-  rw [signLaw_eq, rademacherMeasure_eq, Measure.map_add _ _ hcast]
-  simp only [Measure.map_smul _ hcast.aemeasurable, Measure.map_dirac' hcast,
-    Int.cast_neg, Int.cast_one]
+  rw [signLaw, map_bernoulliMeasure, Int.cast_neg, Int.cast_one]
+  rw [rademacherMeasure_eq, bernoulliMeasure_def]
+  congr 2
+  ext
+  norm_num
 
 end TauCeti.Probability
