@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 
 /-!
 # Pullbacks of external tensor products along product maps
 
-Let `V → B` and `W → B'` be finite-rank `C^n` vector bundles and `f : M → B`, `g : N → B'` be
+Let `V → B` and `W → B'` be finite-rank vector bundles and `f : M → B`, `g : N → B'` be
 `C^n` maps. The pullback `(f × g)*(V ⊠ W)` of the external tensor product along the product map
 and the external tensor product `f*V ⊠ g*W` of the pullbacks are bundles over `M × N` with the same
 fibre `V (f x) ⊗ W (g y)` over `(x, y)`. This file shows that the identity of these fibres is a
 `C^n` map of total spaces, in both directions
 (`TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap`,
-`TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap_symm`), so the two bundles are the
-same `C^n` vector bundle. In the trivializations induced by trivializations of `V` and `W`, both
+`TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap_symm`), so the two total spaces are
+the same `C^n` manifold. In the trivializations induced by trivializations of `V` and `W`, both
 read a pure tensor `v ⊗ w` as `t v ⊗ t' w`, so the identity has identity coordinates.
 
 This identification is what lets an operation on the pullbacks `f*V` and `g*W`, such as the external
@@ -56,14 +56,21 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {n :
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
   {V : B → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-  [ContMDiffVectorBundle n F V IB]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
   {W : B' → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] [∀ y, TopologicalSpace (W y)]
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle 𝕜 G W]
-  [ContMDiffVectorBundle n G W IB']
   (f : C^n⟮IM, M; IB, B⟯) (g : C^n⟮IN, N; IB', B'⟯)
 
-omit [ContMDiffVectorBundle n F V IB] [ContMDiffVectorBundle n G W IB'] in
+/-- The preferred trivialization of a pullback bundle `φ*E` at `x` is the pullback along `φ` of
+the preferred trivialization of `E` at `φ x`. This is how `FiberBundle.pullback` chooses its
+preferred trivializations, so it holds by definition. -/
+private theorem trivializationAt_pullback {B₀ B₀' F₀ : Type*} [TopologicalSpace B₀]
+    [TopologicalSpace B₀'] [TopologicalSpace F₀] {E : B₀ → Type*}
+    [TopologicalSpace (TotalSpace F₀ E)] [∀ b, TopologicalSpace (E b)] [∀ b, Nonempty (E b)]
+    [FiberBundle F₀ E] (φ : C(B₀', B₀)) (x : B₀') :
+    trivializationAt F₀ (φ *ᵖ E) x = (trivializationAt F₀ E (φ x)).pullback φ :=
+  rfl
+
 /-- Over the product of the preimages of the base sets of atlas trivializations `t` of `V` and
 `t'` of `W`, the trivialization of `(f × g)*(V ⊠ W)` pulled back from `t ⊠ t'` and the
 trivialization of `f*V ⊠ g*W` induced by the pullbacks of `t` and `t'` give a vector the same
@@ -116,7 +123,6 @@ private theorem snd_pullback_externalTensor_eq (t : Trivialization F (π F V))
   | add z z' hz hz' => exact (map_add _ z z').trans ((congrArg₂ (· + ·) hz hz').trans
       (map_add _ z z').symm)
 
-omit [ContMDiffVectorBundle n F V IB] [ContMDiffVectorBundle n G W IB'] in
 /-- Near the base point `q₀`, the preferred trivializations of `f*V ⊠ g*W` and of
 `(f × g)*(V ⊠ W)` at `q₀` give a vector the same coordinates. -/
 private theorem eventually_snd_trivializationAt_eq (q₀ : M × N) :
@@ -139,14 +145,12 @@ private theorem eventually_snd_trivializationAt_eq (q₀ : M × N) :
   have h : trivializationAt (ProjectiveTensor 𝕜 F G)
       ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ (ExternalTensor 𝕜 V W)) q₀ =
         (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) (f q₀.1, g q₀.2)).pullback
-          ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g)) := by
-    simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
-    rfl
+          ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g)) :=
+    trivializationAt_pullback _ q₀
   filter_upwards [hU] with q hq z
   rw [ExternalTensor.trivializationAt_eq, h, ExternalTensor.trivializationAt_eq]
   exact snd_pullback_externalTensor_eq f g _ _ _ _
-    (by simp only [trivializationAt, FiberBundle.pullback_trivializationAt']; rfl)
-    (by simp only [trivializationAt, FiberBundle.pullback_trivializationAt']; rfl) hq z
+    (trivializationAt_pullback _ q₀.1) (trivializationAt_pullback _ q₀.2) hq z
 
 /-- **The pullback of an external tensor product along a product map** is the external tensor
 product of the pullbacks: the identity of the fibres `V (f x) ⊗ W (g y)` is a `C^n` map from the
@@ -159,26 +163,13 @@ theorem contMDiff_totalSpace_pullbackProdMap :
           ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ (ExternalTensor 𝕜 V W)) ↦
         (⟨p.proj, p.snd⟩ : TotalSpace (ProjectiveTensor 𝕜 F G)
           (ExternalTensor 𝕜 (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)))) := by
-  have := Bundle.Pullback.contMDiffVectorBundle (n := n) (F := ProjectiveTensor 𝕜 F G)
-    (E := ExternalTensor 𝕜 V W) (IB := IB.prod IB')
-    (f := (ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g))
-    (f.contMDiff.prodMap g.contMDiff)
-  intro p₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨(contMDiff_proj _).contMDiffAt, ?_⟩
-  -- In the preferred trivializations at the base point, the map has identity coordinates.
-  let e := trivializationAt (ProjectiveTensor 𝕜 F G)
-    ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ (ExternalTensor 𝕜 V W))
-    p₀.proj
-  have he : ContMDiffAt ((IM.prod IN).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
-      𝓘(𝕜, ProjectiveTensor 𝕜 F G) n (fun p ↦ (e p).2) p₀ :=
-    ((e.contMDiffOn (IB := IM.prod IN) (n := n)).contMDiffAt
-      (e.open_source.mem_nhds (e.mem_source.2 (mem_baseSet_trivializationAt _ _ _)))).snd
-  refine he.congr_of_eventuallyEq ?_
+  -- In the preferred trivializations at each base point, the map has identity coordinates.
+  refine Bundle.contMDiff_totalSpace_of_eventuallyEq (h := id) (contMDiff_proj _) contMDiff_id
+    fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (ProjectiveTensor 𝕜 F G) _).continuousAt.eventually
     (eventually_snd_trivializationAt_eq (𝕜 := 𝕜) (F := F) (G := G) (V := V) (W := W) f g
-      p₀.proj)] with p hp
-  exact hp p.snd
+      p.proj)] with q hq
+  exact hq q.snd
 
 /-- The inverse of the identification of `(f × g)*(V ⊠ W)` with `f*V ⊠ g*W`
 (`TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap`) is `C^n` on total spaces. -/
@@ -190,24 +181,12 @@ theorem contMDiff_totalSpace_pullbackProdMap_symm :
         (⟨p.proj, p.snd⟩ : TotalSpace (ProjectiveTensor 𝕜 F G)
           ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ
             (ExternalTensor 𝕜 V W)))) := by
-  have := Bundle.Pullback.contMDiffVectorBundle (n := n) (F := ProjectiveTensor 𝕜 F G)
-    (E := ExternalTensor 𝕜 V W) (IB := IB.prod IB')
-    (f := (ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g))
-    (f.contMDiff.prodMap g.contMDiff)
-  intro p₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨(contMDiff_proj _).contMDiffAt, ?_⟩
-  -- In the preferred trivializations at the base point, the map has identity coordinates.
-  let e := trivializationAt (ProjectiveTensor 𝕜 F G)
-    (ExternalTensor 𝕜 (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)) p₀.proj
-  have he : ContMDiffAt ((IM.prod IN).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
-      𝓘(𝕜, ProjectiveTensor 𝕜 F G) n (fun p ↦ (e p).2) p₀ :=
-    ((e.contMDiffOn (IB := IM.prod IN) (n := n)).contMDiffAt
-      (e.open_source.mem_nhds (e.mem_source.2 (mem_baseSet_trivializationAt _ _ _)))).snd
-  refine he.congr_of_eventuallyEq ?_
+  -- In the preferred trivializations at each base point, the map has identity coordinates.
+  refine Bundle.contMDiff_totalSpace_of_eventuallyEq (h := id) (contMDiff_proj _) contMDiff_id
+    fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (ProjectiveTensor 𝕜 F G) _).continuousAt.eventually
     (eventually_snd_trivializationAt_eq (𝕜 := 𝕜) (F := F) (G := G) (V := V) (W := W) f g
-      p₀.proj)] with p hp
-  exact (hp p.snd).symm
+      p.proj)] with q hq
+  exact (hq q.snd).symm
 
 end TauCeti.ExternalTensor

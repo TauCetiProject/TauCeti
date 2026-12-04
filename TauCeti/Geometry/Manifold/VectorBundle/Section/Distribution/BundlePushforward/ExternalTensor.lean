@@ -117,7 +117,8 @@ private def cutoffCompExternalTensorFun (χ : C^∞⟮I.prod J, M × N; ℝ⟯) 
       smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [IsManifold J ∞ N]
-  [FiniteDimensional ℝ EX] [IsManifold IX ∞ X] [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] in
+  [FiniteDimensional ℝ EX] [IsManifold IX ∞ X] [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y]
+  [ContMDiffVectorBundle ∞ F V IX] [ContMDiffVectorBundle ∞ F' W IY] in
 private theorem cutoffCompExternalTensorFun_apply (χ : C^∞⟮I.prod J, M × N; ℝ⟯)
     (hχ : HasCompactSupport χ) (f : C^∞⟮I, M; IX, X⟯) (g : C^∞⟮J, N; IY, Y⟯)
     (s : BundleTest (IX.prod IY) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)) (q : M × N) :
@@ -142,6 +143,9 @@ private def cutoffCompExternalTensorLinearMap (χ : C^∞⟮I.prod J, M × N; �
   map_smul' a s := BundleTest.ext fun q ↦ by
     simp only [cutoffCompExternalTensorFun_apply, smul_apply, RingHom.id_apply]
     rw [smul_smul, mul_comm, ← smul_smul]
+    -- Both sides read `a • χ q • s (f q.1, g q.2)`; on one side `a` acts through the fibre of
+    -- `f*V ⊠ g*W` at `q`, on the other through that of `V ⊠ W` at `(f q.1, g q.2)`, and these
+    -- fibres are the same module by definition.
     rfl
 
 /-- The **pullback of tests of `V ⊠ W` along `f × g`, cut off by `χ`**: a test `s` of `V ⊠ W`
@@ -214,20 +218,27 @@ end CutoffComp
 
 section Pushforward
 
-variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-  [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [J.Boundaryless] [T2Space N]
-  [SigmaCompactSpace N] [IX.Boundaryless] [T2Space X] [SigmaCompactSpace X] [IY.Boundaryless]
-  [T2Space Y] [SigmaCompactSpace Y]
+variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [J.Boundaryless] [T2Space N]
+  [SigmaCompactSpace N] [T2Space X] [T2Space Y]
   {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   {f : C^∞⟮I, M; IX, X⟯} {g : C^∞⟮J, N; IY, Y⟯}
-  {S : BundleTest I F (ContinuousMap.ofClass f *ᵖ V) →L_c[ℝ] A}
-  {T : BundleTest J F' (ContinuousMap.ofClass g *ᵖ W) →L_c[ℝ] A}
 
-omit [FiniteDimensional ℝ EX] [IsManifold IX ∞ X] [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y]
-  [IX.Boundaryless] [SigmaCompactSpace X] [IY.Boundaryless] [SigmaCompactSpace Y] in
+section IsProperOnSupport
+
+variable {V₀ : M → Type*} [∀ x, AddCommGroup (V₀ x)] [∀ x, Module ℝ (V₀ x)]
+  [∀ x, TopologicalSpace (V₀ x)] [∀ x, IsTopologicalAddGroup (V₀ x)]
+  [∀ x, ContinuousSMul ℝ (V₀ x)] [TopologicalSpace (TotalSpace F V₀)] [FiberBundle F V₀]
+  [VectorBundle ℝ F V₀] [ContMDiffVectorBundle ∞ F V₀ I]
+  {W₀ : N → Type*} [∀ y, AddCommGroup (W₀ y)] [∀ y, Module ℝ (W₀ y)]
+  [∀ y, TopologicalSpace (W₀ y)] [∀ y, IsTopologicalAddGroup (W₀ y)]
+  [∀ y, ContinuousSMul ℝ (W₀ y)] [TopologicalSpace (TotalSpace F' W₀)] [FiberBundle F' W₀]
+  [VectorBundle ℝ F' W₀] [ContMDiffVectorBundle ∞ F' W₀ J]
+  {S : BundleTest I F V₀ →L_c[ℝ] A} {T : BundleTest J F' W₀ →L_c[ℝ] A}
+
+omit [FiniteDimensional ℝ EX] [IsManifold IX ∞ X] [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] in
 /-- If `f` is proper on the support of `S` and `g` on that of `T`, then `f × g` is proper on the
-support of `S ⊠ T`. -/
+support of `S ⊠ T`. Here `S` and `T` are functionals on the tests of any bundles `V₀` over `M` and
+`W₀` over `N`. -/
 theorem _root_.TauCeti.BundleTest.IsProperOnSupport.externalTensorProduct
     (hS : IsProperOnSupport ⇑S f) (hT : IsProperOnSupport ⇑T g) :
     IsProperOnSupport ⇑(BundleTest.externalTensorProduct S T) (f.prodMap g) := by
@@ -241,6 +252,14 @@ theorem _root_.TauCeti.BundleTest.IsProperOnSupport.externalTensorProduct
   obtain ⟨hzS, hzT⟩ := dsupport_externalTensorProduct_subset S T hz
   exact ⟨⟨hzS, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩,
     ⟨hzT, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩⟩
+
+end IsProperOnSupport
+
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+  [IX.Boundaryless] [SigmaCompactSpace X] [IY.Boundaryless] [SigmaCompactSpace Y]
+  {S : BundleTest I F (ContinuousMap.ofClass f *ᵖ V) →L_c[ℝ] A}
+  {T : BundleTest J F' (ContinuousMap.ofClass g *ᵖ W) →L_c[ℝ] A}
 
 /-- **Pushforward commutes with the external tensor product.** If `f` is proper on the support of
 `S` and `g` on that of `T`, then `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T`. Here `S ⊠ T` is a functional
