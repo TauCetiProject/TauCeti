@@ -208,9 +208,9 @@ theorem support_hopfCompression (x : Realization K) :
     (hopfCompression K hε₀ hε x).val.support = {v ∈ x.val.support | ε < x.val v} := by
   ext v
   have hpos := truncSum_pos hε x
-  rw [Finsupp.mem_support_iff, Finset.mem_filter, Finsupp.mem_support_iff]
-  change (compress hε₀ hε x).val v ≠ 0 ↔ _
-  rw [compress_apply, div_ne_zero_iff, and_iff_left hpos.ne']
+  unfold truncSum at hpos
+  rw [Finsupp.mem_support_iff, Finset.mem_filter, Finsupp.mem_support_iff, hopfCompression_apply,
+    div_ne_zero_iff, and_iff_left hpos.ne']
   constructor
   · intro h
     have hlt : ε < x.val v := by
@@ -225,34 +225,6 @@ theorem support_hopfCompression_subset (x : Realization K) :
     (hopfCompression K hε₀ hε x).val.support ⊆ x.val.support :=
   support_compress_subset hε₀ hε x
 
-/-- The points all of whose coordinates outside a finite set `s` are smaller than `ε` form an
-open subset of `|K|`. -/
-private theorem isOpen_setOf_forall_notMem_lt (hε₀ : 0 < ε) (s : Finset ι) :
-    IsOpen {y : Realization K | ∀ v ∉ s, y.val v < ε} := by
-  classical
-  rw [← isClosed_compl_iff, isClosed_iff_faceInclusion]
-  intro σ
-  -- Over the closed simplex of `σ`, only the finitely many vertices of `σ` outside `s` matter.
-  have hc (w : ι) : Continuous fun z : StandardSimplex σ.val ↦ (faceInclusion K σ z).val w :=
-    (continuous_apply w).comp ((continuous_realization_coe K).comp (continuous_faceInclusion K σ))
-  have heq : faceInclusion K σ ⁻¹' {y : Realization K | ∀ v ∉ s, y.val v < ε}ᶜ =
-      ⋃ w ∈ σ.val \ s, {z | ε ≤ (faceInclusion K σ z).val w} := by
-    ext z
-    simp only [mem_preimage, mem_compl_iff, mem_ofPred_eq, not_forall, not_lt, mem_iUnion,
-      exists_prop, Finset.mem_sdiff]
-    constructor
-    · rintro ⟨w, hw, hle⟩
-      refine ⟨w, ⟨?_, hw⟩, hle⟩
-      by_contra hwσ
-      have hz : (faceInclusion K σ z).val w = 0 := by
-        rw [faceInclusion_val]
-        exact Finsupp.notMem_support_iff.mp fun h ↦ hwσ (StandardSimplex.support_subset z h)
-      linarith
-    · rintro ⟨w, ⟨-, hw⟩, hle⟩
-      exact ⟨w, hw, hle⟩
-  rw [heq]
-  exact isClosed_biUnion_finset fun w _ ↦ isClosed_le continuous_const (hc w)
-
 /-- **Hopf's compression maps a neighbourhood of a point into the closed simplex carrying it.**
 Near `x`, every coordinate outside the support of `x` is smaller than `ε`, and is therefore
 cut off. -/
@@ -261,7 +233,7 @@ theorem eventually_support_hopfCompression_subset (x : Realization K) :
   have hx : x ∈ {y : Realization K | ∀ v ∉ x.val.support, y.val v < ε} := fun v hv ↦ by
     rw [Finsupp.notMem_support_iff.mp hv]
     exact hε₀
-  filter_upwards [(isOpen_setOf_forall_notMem_lt hε₀ x.val.support).mem_nhds hx] with y hy v hv
+  filter_upwards [(K.isOpen_setOf_forall_notMem_lt x.val.support ε).mem_nhds hx] with y hy v hv
   rw [support_hopfCompression, Finset.mem_filter] at hv
   by_contra h
   exact (hy v h).not_gt hv.2
@@ -294,12 +266,19 @@ def hopfModificationHomotopy [DecidableEq ι] : g.Homotopy (hopfModification hε
     rw [Finset.union_eq_left.mpr (support_hopfModification_subset hε₀ hε g x)]
     exact support_mem K (g x)
 
+/-- The values of the homotopy from `g` to its Hopf modification: the point at parameter `t` on the
+segment from `g x` to its Hopf modification. -/
+theorem coe_hopfModificationHomotopy_apply [DecidableEq ι] (t : unitInterval) (x : Realization K) :
+    (hopfModificationHomotopy hε₀ hε g (t, x)).val =
+      AffineMap.lineMap (g x).val (hopfModification hε₀ hε g x).val (t : ℝ) :=
+  coe_affineHomotopy_apply _ _ _ t x
+
 /-- The homotopy from `g` to its Hopf modification stays in the closed simplex carrying the value
 of `g`. -/
 theorem support_hopfModificationHomotopy_subset [DecidableEq ι] (t : unitInterval)
     (x : Realization K) :
     (hopfModificationHomotopy hε₀ hε g (t, x)).val.support ⊆ (g x).val.support := by
-  rw [hopfModificationHomotopy, coe_affineHomotopy_apply, AffineMap.lineMap_apply_module]
+  rw [coe_hopfModificationHomotopy_apply, AffineMap.lineMap_apply_module]
   refine Finsupp.support_add.trans (Finset.union_subset Finsupp.support_smul ?_)
   exact Finsupp.support_smul.trans (support_hopfModification_subset hε₀ hε g x)
 
@@ -340,9 +319,9 @@ theorem exists_isOpen_subset_mapsTo_hopfModification
     (hg : ∀ x, (g x).val.support.card ≤ x.val.support.card) (n : ℕ) :
     ∃ U : Set (Realization K), IsOpen U ∧ {x | x.val.support.card ≤ n + 1} ⊆ U ∧
       MapsTo (hopfModification hε₀ hε g) U {x | x.val.support.card ≤ n + 1} := by
-  refine ⟨interior {y | (hopfModification hε₀ hε g y).val.support.card ≤ n + 1},
+  refine ⟨interior (hopfModification hε₀ hε g ⁻¹' {x | x.val.support.card ≤ n + 1}),
     isOpen_interior, fun x hx ↦ mem_interior_iff_mem_nhds.mpr ?_,
-    fun y hy ↦ by have h := interior_subset hy; exact h⟩
+    (mapsTo_preimage _ _).mono_left interior_subset⟩
   filter_upwards [eventually_card_support_hopfModification_le hε₀ hε hg x] with y hy
   exact hy.trans hx
 
