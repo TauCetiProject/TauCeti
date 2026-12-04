@@ -14,6 +14,7 @@ public import TauCeti.SetTheory.Cardinal.AlephOne
 import Mathlib.CategoryTheory.Presentable.Limits
 import TauCeti.CategoryTheory.Countable
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.CategoryTheory.Preadditive.ModCat.CountablyPresented
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 
@@ -79,8 +80,7 @@ the countable category `ℕ` of finitely presentable representable modules. -/
 instance isCardinalPresentable_aleph_one_bassModule :
     IsCardinalPresentable (bassModule c f) (Cardinal.aleph.{v} 1) :=
   have (i : ℕ) : IsCardinalPresentable ((bassDiagram c f).obj i) (Cardinal.aleph.{v} 1) :=
-    have := isFinitelyPresentable_yoneda_obj (c i)
-    isCardinalPresentable_of_le ((yoneda C).obj (c i)) (Cardinal.aleph0_le_aleph 1)
+    isCardinalPresentable_aleph_one_yoneda_obj (c i)
   isCardinalPresentable_of_isColimit' _ (colimit.isColimit (bassDiagram c f)) _
     ((hasCardinalLT_aleph_one_iff _).2 inferInstance)
 
