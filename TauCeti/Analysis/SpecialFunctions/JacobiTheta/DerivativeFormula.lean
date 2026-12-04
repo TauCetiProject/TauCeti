@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.DedekindEta
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
