@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -35,6 +37,8 @@ those fibres.
   and that of continuous forms is continuous for a continuous metric.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
   continuous form is bounded on compact sets.
+* `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
+  at most the product of the comasses.
 -/
 
 public section
@@ -48,6 +52,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {k : ℕ}
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- Pointwise, the comass of the wedge of a one-form `φ` with a real form `ψ` is at most the
+product of their comasses. -/
+theorem RoughForm.norm_wedge_apply_le (φ : RoughForm I M ℝ 1) (ψ : RoughForm I M ℝ k) (x : M) :
+    ‖φ.wedge ψ x‖ ≤ ‖φ x‖ * ‖ψ x‖ := by
+  rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def]
+  exact ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm _ _
 
 section Continuous
 

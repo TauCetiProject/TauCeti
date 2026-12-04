@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Normal
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
@@ -92,17 +91,13 @@ theorem norm_formEquiv_extDerivWedgeCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (s : Test
     ‖formEquiv (extDerivWedgeCLM ρ s) x‖ ≤
       ‖mextDeriv (RoughForm.ofFunction I ρ) x‖ * ‖formEquiv s x‖ := by
   refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  have hw := ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm
-    (mextDeriv (RoughForm.ofFunction I ρ) x) (formEquiv s x)
-  rw [formEquiv_extDerivWedgeCLM_apply, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-    ← ContinuousAlternatingMap.wedge_def]
-  calc _ ≤ ‖(mextDeriv (RoughForm.ofFunction I ρ) x).wedge (formEquiv s x)‖ *
-        ∏ i, ‖(v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) i‖ :=
+  rw [formEquiv_extDerivWedgeCLM_apply]
+  calc _ ≤ ‖(mextDeriv (RoughForm.ofFunction I ρ)).wedge (⇑(formEquiv s)) x‖ *
+        ∏ i, ‖v (Fin.cast (show 0 + 1 + k = k + 1 by omega) i)‖ :=
         ContinuousAlternatingMap.le_opNorm _ _
-    _ = ‖(mextDeriv (RoughForm.ofFunction I ρ) x).wedge (formEquiv s x)‖ * ∏ i, ‖v i‖ := by
-        congr 1
-        exact Fintype.prod_equiv (finCongr (by omega)) _ _ fun _ ↦ rfl
-    _ ≤ _ := by gcongr
+    _ = ‖(mextDeriv (RoughForm.ofFunction I ρ)).wedge (⇑(formEquiv s)) x‖ * ∏ i, ‖v i‖ := by
+        rw [Fin.prod_congr' (fun i ↦ ‖v i‖)]
+    _ ≤ _ := by gcongr; exact RoughForm.norm_wedge_apply_le _ _ x
 
 end TestForm
 
@@ -212,22 +207,13 @@ theorem IsNormal.smulLeftDualCLM (hT : IsNormal T) {ρ : C^∞⟮I, M; ℝ⟯} {
     exact ne_top_of_le_ne_top (ENNReal.mul_ne_top h₁ ENNReal.coe_ne_top)
       (mass_extDerivWedgeDualCLM_le (T := T) ρ hb)
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
-  [LindelofSpace M] in
-/-- The product of a current with a compactly supported smooth function has compact support. -/
-theorem isCompact_dsupport_smulLeftDualCLM (T : Current I M k) {ρ : C^∞⟮I, M; ℝ⟯}
-    (hρ : HasCompactSupport ρ) :
-    IsCompact (BundleTest.dsupport (BundleTest.smulLeftDualCLM ρ T)) :=
-  hρ.of_isClosed_subset (BundleTest.isClosed_dsupport _)
-    ((BundleTest.dsupport_smulLeftDualCLM_subset ρ T).trans inter_subset_right)
-
 /-- For a continuous metric, the product of a locally normal current with a compactly supported
 smooth function is normal. -/
 theorem IsLocallyNormal.isNormal_smulLeftDualCLM
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (hT : IsLocallyNormal T) {ρ : C^∞⟮I, M; ℝ⟯} (hρ : HasCompactSupport ρ) :
     IsNormal (BundleTest.smulLeftDualCLM ρ T) :=
-  (hT.smulLeftDualCLM ρ).isNormal (isCompact_dsupport_smulLeftDualCLM T hρ)
+  (hT.smulLeftDualCLM ρ).isNormal (BundleTest.isCompact_dsupport_smulLeftDualCLM ρ T hρ)
 
 /-- For a continuous metric, the product of a locally normal current with a compactly supported
 smooth function is a compactly supported normal current. -/
@@ -236,7 +222,7 @@ theorem IsLocallyNormal.smulLeftDualCLM_mem_compactlySupportedNormalCurrentSubmo
     (hT : IsLocallyNormal T) {ρ : C^∞⟮I, M; ℝ⟯} (hρ : HasCompactSupport ρ) :
     BundleTest.smulLeftDualCLM ρ T ∈ compactlySupportedNormalCurrentSubmodule I M k :=
   mem_compactlySupportedNormalCurrentSubmodule.2
-    ⟨hT.isNormal_smulLeftDualCLM hρ, isCompact_dsupport_smulLeftDualCLM T hρ⟩
+    ⟨hT.isNormal_smulLeftDualCLM hρ, BundleTest.isCompact_dsupport_smulLeftDualCLM ρ T hρ⟩
 
 end Current
 
