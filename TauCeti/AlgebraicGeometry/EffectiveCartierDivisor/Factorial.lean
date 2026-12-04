@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Multiplicities
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import Mathlib.AlgebraicGeometry.Properties
@@ -251,21 +252,23 @@ open scoped Classical in
 of `x`, so that `𝒪_{X,η}` is the localization of `𝒪_{X,x}` at it, and the unit ideal otherwise.
 For a codimension-one point `η` this is the local ideal at `x` of the prime divisor `closure {η}`
 (`map_ideal_vanishingIdeal_closure_singleton`). -/
-private noncomputable def stalkIdeal (x η : X) : Ideal (X.presheaf.stalk x) :=
+private noncomputable def pointClosureStalkIdeal (x η : X) : Ideal (X.presheaf.stalk x) :=
   if h : η ⤳ x then
     (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom
   else ⊤
 
-private lemma stalkIdeal_of_specializes {x η : X} (h : η ⤳ x) :
-    stalkIdeal x η =
+private lemma pointClosureStalkIdeal_of_specializes {x η : X} (h : η ⤳ x) :
+    pointClosureStalkIdeal x η =
       (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom :=
   dite_eq_left h
 
-private lemma stalkIdeal_of_not_specializes {x η : X} (h : ¬ η ⤳ x) : stalkIdeal x η = ⊤ :=
+private lemma pointClosureStalkIdeal_of_not_specializes {x η : X} (h : ¬ η ⤳ x) :
+    pointClosureStalkIdeal x η = ⊤ :=
   dite_eq_right h
 
-private lemma stalkIdeal_ne_top {x η : X} (h : η ⤳ x) : stalkIdeal x η ≠ ⊤ := by
-  rw [stalkIdeal_of_specializes h]
+private lemma pointClosureStalkIdeal_ne_top {x η : X} (h : η ⤳ x) :
+    pointClosureStalkIdeal x η ≠ ⊤ := by
+  rw [pointClosureStalkIdeal_of_specializes h]
   exact (Ideal.comap_isPrime _ _).ne_top
 
 variable {x : X} {U : X.affineOpens}
@@ -274,10 +277,11 @@ variable {x : X} {U : X.affineOpens}
 of `𝒪_{X,x}` of `η` when `η` is a generization of `x`, and the unit ideal otherwise. -/
 private lemma map_ideal_vanishingIdeal_closure_singleton (hxU : x ∈ U.val) (η : X) :
     ((vanishingIdeal ⟨closure {η}, isClosed_closure⟩).ideal U).map
-      (X.presheaf.germ U.val x hxU).hom = stalkIdeal x η := by
+      (X.presheaf.germ U.val x hxU).hom = pointClosureStalkIdeal x η := by
   by_cases h : η ⤳ x
-  · rw [stalkIdeal_of_specializes h, map_ideal_vanishingIdeal_closure_singleton_of_specializes]
-  · rw [stalkIdeal_of_not_specializes h,
+  · rw [pointClosureStalkIdeal_of_specializes h,
+      map_ideal_vanishingIdeal_closure_singleton_of_specializes]
+  · rw [pointClosureStalkIdeal_of_not_specializes h,
       map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hxU h]
 
 variable [IsIntegral X] [IsLocallyNoetherian X]
@@ -293,9 +297,10 @@ private lemma span_singleton_eq_prod_stalkIdeal [UniqueFactorizationMonoid (X.pr
     {b : X.presheaf.stalk x} (hb : b ≠ 0)
     (s : Finset (TauCeti.AlgebraicGeometry.CodimensionOnePoint X))
     (hs : ∀ η : TauCeti.AlgebraicGeometry.CodimensionOnePoint X,
-      (η : X) ⤳ x → b ∈ stalkIdeal x η → η ∈ s) :
+      (η : X) ⤳ x → b ∈ pointClosureStalkIdeal x η → η ∈ s) :
     Ideal.span {b} = ∏ η ∈ s,
-      stalkIdeal x η ^ (X.ord (algebraMap (X.presheaf.stalk x) X.functionField b) η).toNat := by
+      pointClosureStalkIdeal x η ^
+        (X.ord (algebraMap (X.presheaf.stalk x) X.functionField b) η).toNat := by
   classical
   induction b using UniqueFactorizationMonoid.induction_on_prime generalizing s with
   | h₁ => exact absurd rfl hb
@@ -305,13 +310,14 @@ private lemma span_singleton_eq_prod_stalkIdeal [UniqueFactorizationMonoid (X.pr
     refine Finset.prod_eq_one fun η _ ↦ ?_
     by_cases h : (η : X) ⤳ x
     · rw [(ord_algebraMap_stalk_eq_zero_iff η.property h hu.ne_zero).mpr fun hmem ↦
-        stalkIdeal_ne_top h (Ideal.eq_top_of_isUnit_mem _ (stalkIdeal_of_specializes h ▸ hmem) hu),
+        pointClosureStalkIdeal_ne_top h
+          (Ideal.eq_top_of_isUnit_mem _ (pointClosureStalkIdeal_of_specializes h ▸ hmem) hu),
         Int.toNat_zero, pow_zero]
-    · rw [stalkIdeal_of_not_specializes h, Ideal.top_pow, Ideal.one_eq_top]
+    · rw [pointClosureStalkIdeal_of_not_specializes h, Ideal.top_pow, Ideal.one_eq_top]
   | h₃ a p ha hp ih =>
     -- The prime `p` contributes exactly one factor, the prime of its codimension-one point.
     obtain ⟨η₀, hη₀1, hη₀x, hη₀⟩ := exists_comap_stalkSpecializes_maximalIdeal_eq_span_singleton hp
-    rw [← stalkIdeal_of_specializes hη₀x] at hη₀
+    rw [← pointClosureStalkIdeal_of_specializes hη₀x] at hη₀
     lift η₀ to TauCeti.AlgebraicGeometry.CodimensionOnePoint X using hη₀1
     have hη₀s : η₀ ∈ s :=
       hs η₀ hη₀x (hη₀ ▸ Ideal.mem_span_singleton.mpr (dvd_mul_right p a))
@@ -319,9 +325,9 @@ private lemma span_singleton_eq_prod_stalkIdeal [UniqueFactorizationMonoid (X.pr
       (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hp.ne_zero
     have ha0 : algebraMap (X.presheaf.stalk x) X.functionField a ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr ha
-    have key : ∀ η ∈ s, stalkIdeal x η ^
+    have key : ∀ η ∈ s, pointClosureStalkIdeal x η ^
         (X.ord (algebraMap (X.presheaf.stalk x) X.functionField (p * a)) η).toNat =
-        (if η₀ = η then Ideal.span {p} else 1) * stalkIdeal x η ^
+        (if η₀ = η then Ideal.span {p} else 1) * pointClosureStalkIdeal x η ^
           (X.ord (algebraMap (X.presheaf.stalk x) X.functionField a) η).toNat := by
       intro η _
       by_cases h : (η : X) ⤳ x
@@ -330,16 +336,19 @@ private lemma span_singleton_eq_prod_stalkIdeal [UniqueFactorizationMonoid (X.pr
             (ord_algebraMap_stalk_nonneg η.property h a), pow_add]
         by_cases he : η₀ = η
         · subst he
-          rw [ord_algebraMap_stalk_eq_one η₀.property h (stalkIdeal_of_specializes h ▸ hη₀),
+          rw [ord_algebraMap_stalk_eq_one η₀.property h
+            (pointClosureStalkIdeal_of_specializes h ▸ hη₀),
             ite_eq_left rfl, hη₀,
             Int.toNat_one, pow_one]
         · rw [(ord_algebraMap_stalk_eq_zero_iff η.property h hp.ne_zero).mpr fun hmem ↦ he
             (TauCeti.AlgebraicGeometry.CodimensionOnePoint.eq_of_specializes
               (specializes_of_comap_stalkSpecializes_maximalIdeal_le hη₀x h
-                (by rwa [← stalkIdeal_of_specializes hη₀x, hη₀, Ideal.span_singleton_le_iff_mem]))),
+                (by rwa [← pointClosureStalkIdeal_of_specializes hη₀x, hη₀,
+                  Ideal.span_singleton_le_iff_mem]))),
             ite_eq_right he, Int.toNat_zero, pow_zero, one_mul]
       · have he : η₀ ≠ η := fun he ↦ h (he ▸ hη₀x)
-        rw [stalkIdeal_of_not_specializes h, Ideal.top_pow, Ideal.top_pow, ite_eq_right he,
+        rw [pointClosureStalkIdeal_of_not_specializes h, Ideal.top_pow, Ideal.top_pow,
+          ite_eq_right he,
           one_mul]
     rw [Finset.prod_congr rfl key, Finset.prod_mul_distrib, Finset.prod_ite_eq, ite_eq_left hη₀s,
       ← ih ha s fun η hηx hmem ↦ hs η hηx (Ideal.mul_mem_left _ p hmem),
@@ -384,10 +393,30 @@ theorem ofIdealTop_span_singleton_eq_prod_vanishingIdeal
   refine span_singleton_eq_prod_stalkIdeal hgerm s fun η hηx hmem ↦ hs η ?_
   have h0 := ord_algebraMap_stalk_nonneg η.property hηx (X.presheaf.germ ⊤ x hx f)
   have hne := (ord_algebraMap_stalk_eq_zero_iff η.property hηx hgerm).not_left.mpr
-    (stalkIdeal_of_specializes hηx ▸ hmem)
+    (pointClosureStalkIdeal_of_specializes hηx ▸ hmem)
   rw [hord]
   omega
 
 end Principal
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace TauCeti.AlgebraicGeometry.EffectiveCartierDivisor
+
+open _root_.AlgebraicGeometry Scheme.IdealSheafData _root_.IsLocalRing
+
+variable {X : Scheme.{u}}
+
+/-- Prescribed codimension-one multiplicities give an effective Cartier divisor on a locally
+Noetherian scheme with factorial stalks. -/
+theorem isEffectiveCartier_idealSheafOfMultiplicities [IsLocallyNoetherian X]
+    [∀ x : X, IsDomain (X.presheaf.stalk x)]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    (D : CodimensionOnePoint X →₀ ℕ) : (idealSheafOfMultiplicities D).IsEffectiveCartier := by
+  rw [idealSheafOfMultiplicities_def, Finsupp.prod]
+  apply isEffectiveCartier_prod
+  intro x _
+  have h := Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton x.property
+  exact isEffectiveCartier_pow h (D x)
+
+end TauCeti.AlgebraicGeometry.EffectiveCartierDivisor
