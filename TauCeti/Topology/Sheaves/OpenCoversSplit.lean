@@ -16,8 +16,10 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
+import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.Topology.Sheaves.Exact
+import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 /-!
 # Split open covers and exactness of global sections
@@ -111,32 +113,26 @@ theorem OpenCoversSplit.surjective_app_top_of_isLocallySurjective (hX : OpenCove
   obtain ⟨u, hu⟩ := hF.exists_isGluing_of_pairwise_disjoint hdisj
     fun y ↦ F.obj.map (homOfLE (hWV y)).op (t y)
   refine ⟨F.obj.map (homOfLE hW).op u, ?_⟩
-  have hnat {U U' : (Opens X)ᵒᵖ} (f : U ⟶ U') (a : ToType (F.obj.obj U)) :
-      π.hom.app U' (F.obj.map f a) = G.obj.map f (π.hom.app U a) := by
-    rw [← ConcreteCategory.comp_apply, π.hom.naturality, ConcreteCategory.comp_apply]
-  have hGmap {U U' U'' : (Opens X)ᵒᵖ} (f : U ⟶ U') (f' : U' ⟶ U'') (a : ToType (G.obj.obj U)) :
-      G.obj.map f' (G.obj.map f a) = G.obj.map (f ≫ f') a := by
-    rw [G.obj.map_comp, ConcreteCategory.comp_apply]
   -- the image of the gluing `u` is the restriction of `s`, by uniqueness of gluings in `G`
   have key : π.hom.app (op (iSup W)) u = G.obj.map (homOfLE le_top).op s := by
     let sg : ∀ y, (G.obj ⋙ forget A).obj (op (W y)) := fun y ↦ G.obj.map (homOfLE le_top).op s
     have hcompat' : TopCat.Presheaf.IsCompatible (G.obj ⋙ forget A) W sg := fun y z ↦ by
       -- the restriction maps of `G.obj ⋙ forget A` are those of `G` applied to elements
       change G.obj.map _ (G.obj.map _ s) = G.obj.map _ (G.obj.map _ s)
-      rw [hGmap, hGmap]
+      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply]
       rfl
     obtain ⟨_, -, huniq⟩ := TopCat.Presheaf.IsSheaf.isSheafUniqueGluing_types hG sg hcompat'
     refine (huniq _ fun y ↦ ?_).trans (huniq _ fun y ↦ ?_).symm
     · -- the restriction maps of `G.obj ⋙ forget A` are those of `G` applied to elements
       change G.obj.map _ (π.hom.app _ u) = G.obj.map _ s
-      rw [← hnat]
+      rw [← NatTrans.naturality_apply]
       -- and conversely for `F`, to use that `u` glues the restricted lifts
       change π.hom.app _ ((F.obj ⋙ forget A).map _ u) = _
-      rw [hu y, hnat, ht y, hGmap]
+      rw [hu y, NatTrans.naturality_apply, ht y, ← Functor.map_comp_apply]
       rfl
-    · exact hGmap _ _ s
-  rw [hnat, key, hGmap, Subsingleton.elim (_ ≫ _) (𝟙 (op ⊤)), G.obj.map_id,
-    ConcreteCategory.id_apply]
+    · exact (Functor.map_comp_apply _ _ _ s).symm
+  rw [NatTrans.naturality_apply, key, ← Functor.map_comp_apply,
+    Subsingleton.elim (_ ≫ _) (𝟙 (op ⊤)), G.obj.map_id, ConcreteCategory.id_apply]
 
 /-- If every open cover of `X` splits, every epimorphism of sheaves on `X` valued in a concrete
 category satisfying the hypotheses of `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'` (for
@@ -157,38 +153,17 @@ variable {X : TopCat.{u}}
 
 /-! ### Sheaves of choices of members of an open cover -/
 
-/-- Dependent functions `f`, with `f x : T x`, whose values become locally constant after applying
-`v x : T x → α`. -/
-private def isLocallyConstantLocalPredicate {T : X → Type*} {α : Type*} (v : ∀ x, T x → α) :
-    TopCat.LocalPredicate T where
-  pred {U} f := IsLocallyConstant fun x : U ↦ v x (f x)
-  res {U V} i f hf := hf.comp_continuous (Opens.isOpenEmbedding_of_le i.le).continuous
-  locality {U} f hf := by
-    refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-    obtain ⟨V, hxV, i, hV⟩ := hf x
-    -- transport the neighbourhood filter of `x` along the open inclusion of `V` into `U`
-    have hx : Set.inclusion i.le ⟨x, hxV⟩ = x := rfl
-    rw [← hx, ← (Opens.isOpenEmbedding_of_le i.le).map_nhds_eq, Filter.eventually_map]
-    exact (IsLocallyConstant.iff_eventually_eq _).1 hV ⟨x, hxV⟩
-
 /-- The sheaf of locally constant choices, at each point `x`, of a member of `𝒰` containing `x`.
 Its global sections are the splittings of `𝒰` in the sense of `TauCeti.OpenCoversSplit`. -/
 private def coverChoiceSheaf (𝒰 : Set (Set X)) : TopCat.Sheaf (Type u) X :=
   TopCat.subsheafToTypes <|
-    isLocallyConstantLocalPredicate (T := fun x ↦ {U : Set X // U ∈ 𝒰 ∧ x ∈ U})
+    TopCat.isLocallyConstantLocalPredicate (T := fun x ↦ {U : Set X // U ∈ 𝒰 ∧ x ∈ U})
       fun _ ↦ Subtype.val
 
 /-- The constant choice of a member `U ∈ 𝒰` on an open contained in `U`. -/
 private def coverChoiceSheaf.const {𝒰 : Set (Set X)} {U : Set X} (hU : U ∈ 𝒰) {V : Opens X}
     (hV : (V : Set X) ⊆ U) : (coverChoiceSheaf 𝒰).obj.obj (op V) :=
   ⟨fun x ↦ ⟨U, hU, hV x.property⟩, IsLocallyConstant.const U⟩
-
-/-- The opens contained in a member of an open cover form a basis of the topology. -/
-private lemma isBasis_le_mem {𝒰 : Set (Set X)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U)
-    (h𝒰c : ⋃₀ 𝒰 = Set.univ) : Opens.IsBasis {V : Opens X | ∃ U ∈ 𝒰, (V : Set X) ⊆ U} := by
-  refine Opens.isBasis_iff_nbhd.2 fun {O x} hx ↦ ?_
-  obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.1 (h𝒰c.symm ▸ Set.mem_univ x)
-  exact ⟨O ⊓ ⟨U, h𝒰o U hU⟩, ⟨U, hU, Set.inter_subset_right⟩, ⟨hx, hxU⟩, inf_le_left⟩
 
 /-- The map from the sheaf of choices of members of `𝒰` to the sheaf of choices of `Set.univ`,
 which has a single section over every open. -/
@@ -207,7 +182,8 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_types :
   rw [openCoversSplit_iff_isLocallyConstant]
   intro 𝒰 h𝒰o h𝒰c
   have : Epi (coverChoiceSheaf.toUniv 𝒰) := by
-    refine TopCat.Sheaf.epi_of_isBasis (isBasis_le_mem h𝒰o h𝒰c) _ fun _ ⟨U, hU, hVU⟩ t ↦ ?_
+    refine TopCat.Sheaf.epi_of_isBasis (Opens.isBasis_setOf_exists_mem_subset h𝒰o h𝒰c) _
+      fun _ ⟨U, hU, hVU⟩ t ↦ ?_
     -- the only member of `{Set.univ}` is `Set.univ`, so all sections of the target agree
     exact ⟨coverChoiceSheaf.const hU hVU,
       Subtype.ext <| funext fun x ↦ Subtype.ext (t.val x).property.1.symm⟩
@@ -225,7 +201,7 @@ private abbrev CoverCombination (𝒰 : Set (Set X)) (x : X) : Type u :=
 `Set X →₀ ℤ`. -/
 private def coverCombinationPredicate (𝒰 : Set (Set X)) :
     TopCat.LocalPredicate (CoverCombination 𝒰) :=
-  isLocallyConstantLocalPredicate fun _ a ↦ (a : Set X →₀ ℤ)
+  TopCat.isLocallyConstantLocalPredicate fun _ a ↦ (a : Set X →₀ ℤ)
 
 /-- The locally constant integer combinations of members of `𝒰`, over an open `V`, as a subgroup
 of all functions on `V`. -/
@@ -308,7 +284,8 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_addCommGrp :
   rw [openCoversSplit_iff_isLocallyConstant]
   intro 𝒰 h𝒰o h𝒰c
   have : Epi (coverCombinationSheaf.sum 𝒰) := by
-    refine TopCat.Sheaf.epi_of_isBasis (isBasis_le_mem h𝒰o h𝒰c) _ fun _ ⟨U, hU, hVU⟩ t ↦ ?_
+    refine TopCat.Sheaf.epi_of_isBasis (Opens.isBasis_setOf_exists_mem_subset h𝒰o h𝒰c) _
+      fun _ ⟨U, hU, hVU⟩ t ↦ ?_
     refine ⟨coverCombinationSheaf.single hU hVU (fun x ↦ (t.val x : Set X →₀ ℤ) Set.univ)
       (t.property.comp fun a : Set X →₀ ℤ ↦ a Set.univ),
       Subtype.ext <| funext fun x ↦ Subtype.ext ?_⟩
@@ -337,19 +314,11 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_addCommGrp :
 
 /-! ### Vanishing of cohomology -/
 
-/-- The cohomology of a sheaf of abelian groups on `X` vanishes in some degree exactly when its
-cohomology over the open `⊤` does. -/
-private lemma subsingleton_H_iff_H'_top (F : TopCat.Sheaf AddCommGrpCat.{u} X) (n : ℕ) :
-    Subsingleton (F.H.{u} n) ↔ Subsingleton (F.H'.{u} n ⊤) := by
-  let e := F.cohomologyPresheafObjIsoH n isTerminalTop
-  exact ⟨fun _ ↦ (ConcreteCategory.bijective_of_isIso e.hom).injective.subsingleton,
-    fun _ ↦ (ConcreteCategory.bijective_of_isIso e.inv).injective.subsingleton⟩
-
 /-- If the open covers of `X` split, every sheaf of abelian groups on `X` has vanishing cohomology
 in every positive degree. -/
 theorem OpenCoversSplit.subsingleton_H_succ (hX : OpenCoversSplit X)
     (F : TopCat.Sheaf AddCommGrpCat.{u} X) (n : ℕ) : Subsingleton (F.H.{u} (n + 1)) := by
-  rw [subsingleton_H_iff_H'_top]
+  rw [Sheaf.subsingleton_H_iff_subsingleton_H' F _ isTerminalTop]
   -- dimension shift along the embedding `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` into an injective sheaf `I`
   have hI (F : TopCat.Sheaf AddCommGrpCat.{u} X) (m : ℕ) :
       Subsingleton ((Injective.under F).H'.{u} (m + 1) ⊤) := by
@@ -387,7 +356,7 @@ theorem openCoversSplit_tfae : List.TFAE
   tfae_have 4 → 5 := fun h F ↦ h F 0
   tfae_have 5 → 3 := fun h F G π _ ↦
     Sheaf.H'.g_hom_app_surjective (kernelSequence_shortExact π) ⊤
-      ((subsingleton_H_iff_H'_top _ 1).1 (h _))
+      ((Sheaf.subsingleton_H_iff_subsingleton_H' _ 1 isTerminalTop).1 (h _))
   tfae_finish
 
 end TauCeti
