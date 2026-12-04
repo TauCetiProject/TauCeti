@@ -49,7 +49,8 @@ local notation "B" => classIntersectionNumber k X
 
 /-- Arithmetic adjunction for an integral Cartier curve, possibly singular, is equivalent to
 Riemann–Roch for its ideal line bundle. The curve has no global functions beyond the base field. -/
-theorem two_mul_genus_sub_two_eq_classIntersectionNumber_iff_riemannRoch
+theorem
+  two_mul_genus_sub_two_eq_classIntersectionNumber_iff_two_mul_eulerCharBelow_sub_eulerCharBelow_eq
     [IsIntegral X] [I.subscheme.IsCurveOver k]
     (hconst : Function.Surjective (Scheme.Modules.baseRingToGlobalSections k I.subscheme)) :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))

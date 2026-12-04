@@ -96,10 +96,8 @@ def IsEffectiveCartier.adjunctionLineBundleIso (hI : I.IsEffectiveCartier) :
     hI.isRegularImmersion_subschemeι.adjunctionLineBundle R ≅
       InvertibleSheaf.tensorProduct
         ((InvertibleSheaf.pullback i).obj (det (FiniteLocallyFreeSheaf.relativeDifferentials R X)))
-        (InvertibleSheaf.dual ((InvertibleSheaf.pullback i).obj hI.toInvertibleSheaf)) := by
-  rw [Scheme.Hom.IsRegularImmersion.adjunctionLineBundle_def]
-  exact InvertibleSheaf.tensorProductCongrRight
-    (InvertibleSheaf.dualCongr hI.conormalDeterminantIso)
+        (InvertibleSheaf.dual ((InvertibleSheaf.pullback i).obj hI.toInvertibleSheaf)) :=
+  InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.dualCongr hI.conormalDeterminantIso)
 
 end Cartier
 
@@ -176,7 +174,6 @@ def adjunctionLineBundleIsoDifferentialForms :
     detIsoDeterminant (FixedRank.relativeDifferentials R X (c + n))
   let e := (InvertibleSheaf.pullback i).mapIso eX ≪≫
     (hI.determinantConormalSequenceIso R).symm
-  rw [Scheme.Hom.IsRegularImmersion.adjunctionLineBundle_def]
   let Cdual := InvertibleSheaf.dual C
   exact InvertibleSheaf.tensorProductObjIso L Cdual ≪≫
     whiskerRightIso ((ObjectProperty.ι _).mapIso e ≪≫
