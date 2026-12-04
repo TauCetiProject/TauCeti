@@ -37,8 +37,13 @@ affine functions, of degree at most one (`AffineMap.coe_mem_polynomialsDegLE`), 
 of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
 every partial sum of a real formal multilinear series belongs to `polynomialsDegLE ι (N - 1)`
 (`FormalMultilinearSeries.partialSum_mem_polynomialsDegLE`). Polynomial functions of bounded degree
-are closed under pointwise products (`TauCeti.mul_mem_polynomialsDegLE`,
-`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`).
+are closed under pointwise products and powers (`TauCeti.mul_mem_polynomialsDegLE`,
+`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`,
+`TauCeti.pow_mem_polynomialsDegLE`), and the degree bound is invariant under affine changes of
+variables: precomposition with an affine map preserves it
+(`TauCeti.comp_affineMap_mem_polynomialsDegLE`; for translations,
+`TauCeti.comp_add_mem_polynomialsDegLE`), and precomposition with an affine equivalence
+preserves and reflects it (`AffineEquiv.comp_mem_polynomialsDegLE_iff`).
 
 Substituting polynomial functions of total degree at most `d` for the coordinates multiplies the
 total degree bound by `d` (`TauCeti.comp_mem_polynomialsDegLE`). In particular, precomposing with
@@ -279,6 +284,47 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
     (coordinate_mem_polynomialsDegLE_iff ι 1 (I l)).2 le_rfl using 1
   · simp
   · ext x; simp
+
+/-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
+theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
+  simpa using finset_prod_mem_polynomialsDegLE (Finset.range n) fun _ _ ↦ hf
+
+/-- **Affine invariance of polynomial functions**: precomposing a polynomial function of degree at
+most `m` with an affine map gives a polynomial function of degree at most `m`. -/
+theorem comp_affineMap_mem_polynomialsDegLE [Finite ι] {κ : Type*} {m : ℕ}
+    {q : EuclideanSpace ℝ κ → ℝ} (hq : q ∈ polynomialsDegLE κ m)
+    (A : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ) : q ∘ A ∈ polynomialsDegLE ι m := by
+  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff κ).1 hq
+  -- Each coordinate of `A` is an affine function, of degree at most one.
+  have hA (j : κ) : (fun x ↦ A x j) ∈ polynomialsDegLE ι 1 :=
+    ((EuclideanSpace.proj j : EuclideanSpace ℝ κ →L[ℝ] ℝ).toAffineMap.comp
+      A).coe_mem_polynomialsDegLE
+  have hexp : polynomialEvalₗ κ p ∘ A =
+      ∑ s ∈ p.support, p.coeff s • ∏ j ∈ s.support, (fun x ↦ A x j) ^ s j := by
+    ext x
+    simp [MvPolynomial.eval_eq, Finset.sum_apply, Finset.prod_apply]
+  rw [hexp]
+  refine Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ <| polynomialsDegLE_mono ι ?_ <|
+    finset_prod_mem_polynomialsDegLE _ fun j _ ↦ pow_mem_polynomialsDegLE (hA j) (s j)
+  simpa [Finsupp.sum] using (le_totalDegree hs).trans hp
+
+/-- **Translation invariance.** Translating a polynomial function of total degree at most `m` on
+`EuclideanSpace ℝ ι` gives a polynomial function of total degree at most `m`. -/
+theorem comp_add_mem_polynomialsDegLE [Finite ι] {m : ℕ}
+    {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι m) (c : EuclideanSpace ℝ ι) :
+    (fun x ↦ q (x + c)) ∈ polynomialsDegLE ι m := by
+  simpa [Function.comp_def] using
+    comp_affineMap_mem_polynomialsDegLE hq (AffineEquiv.vaddConst ℝ c).toAffineMap
+
+/-- Precomposition with an affine equivalence preserves and reflects membership in the polynomial
+functions of degree at most `m`. -/
+@[simp]
+theorem _root_.AffineEquiv.comp_mem_polynomialsDegLE_iff [Finite ι] {κ : Type*} [Finite κ]
+    {m : ℕ} (A : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) {q : EuclideanSpace ℝ κ → ℝ} :
+    q ∘ A ∈ polynomialsDegLE ι m ↔ q ∈ polynomialsDegLE κ m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ comp_affineMap_mem_polynomialsDegLE h A.toAffineMap⟩
+  simpa [Function.comp_def] using comp_affineMap_mem_polynomialsDegLE h A.symm.toAffineMap
 
 end Operations
 
