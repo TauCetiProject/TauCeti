@@ -82,8 +82,9 @@ theorem CosetCompatible.factorsThrough {ξ : Representation R Γ W} {i : Γ →*
   have hval := congrArg (ξ γ₁) (hcompat (γ₁⁻¹ * γ₂) h₁ h₂ hmem)
   simpa [← mul_apply_eq_comp, ← map_mul] using hval.symm
 
-/-- Extension by zero of `f : ι → W` along `i : Γ →* G` and `j : ι → G` modulo `K ≤ G`,
-equivariant for `ξ : Representation R Γ W`. -/
+/-- Extension by zero of `(γ, h) ↦ ξ γ (f h)` along `(γ, h) ↦ (i γ * j h : G ⧸ K)` using chosen
+coset preimages. Under `ξ.CosetCompatible i j K f`, this restricts along `j` to `f` and is left
+`(Γ, ξ)`-equivariant along `i`. -/
 noncomputable def cosetExtension (f : ι → W) (x : G) : W :=
   Function.extend (fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
     (fun p ↦ ξ p.fst (f p.snd)) 0 (x : G ⧸ K)
@@ -92,23 +93,29 @@ noncomputable def cosetExtension (f : ι → W) (x : G) : W :=
 @[simp]
 theorem cosetExtension_zero (x : G) :
     ξ.cosetExtension i j K 0 x = 0 := by
-  simp only [cosetExtension, Function.extend]
-  split_ifs <;> simp
+  simp only [cosetExtension, Pi.zero_apply, map_zero, ← Pi.zero_def]
+  exact congrFun
+    (map_zero (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K)))
+    (x : G ⧸ K)
 
 /-- `cosetExtension` is additive in `f`. -/
 @[simp]
 theorem cosetExtension_add (f g : ι → W) (x : G) :
     ξ.cosetExtension i j K (f + g) x =
       ξ.cosetExtension i j K f x + ξ.cosetExtension i j K g x := by
-  simp only [cosetExtension, Function.extend]
-  split_ifs <;> simp
+  simpa [cosetExtension, Pi.add_def, map_add] using congrFun
+    (map_add (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
+      (fun p ↦ ξ p.fst (f p.snd)) (fun p ↦ ξ p.fst (g p.snd)))
+    (x : G ⧸ K)
 
 /-- `cosetExtension` is `R`-homogeneous in `f`. -/
 @[simp]
 theorem cosetExtension_smul (r : R) (f : ι → W) (x : G) :
     ξ.cosetExtension i j K (r • f) x = r • ξ.cosetExtension i j K f x := by
-  simp only [cosetExtension, Function.extend]
-  split_ifs <;> simp
+  simpa [cosetExtension, Pi.smul_def, map_smul] using congrFun
+    (map_smul (Function.ExtendByZero.linearMap R W fun p : Γ × ι ↦ (i p.fst * j p.snd : G ⧸ K))
+      r (fun p ↦ ξ p.fst (f p.snd)))
+    (x : G ⧸ K)
 
 /-- `cosetExtension` is right `K`-invariant. -/
 @[simp]
