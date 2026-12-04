@@ -103,7 +103,8 @@ theorem exists_mul_parabolicEigenSum_of_forall_mul_T_eq_smul
     have hc := congrArg (fun z => (parabolicCosetEquivRight q cs J).symm z d) (hx i hi)
     rw [parabolicCosetEquivRight_symm_mul cs J x b, map_smul, Finsupp.smul_apply,
       Finsupp.smul_apply] at hc
-    exact congrArg Subtype.val hc
+    simpa only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+      Subalgebra.coe_mul, Subalgebra.coe_smul] using congrArg Subtype.val hc
   have hcoeff (d : {d : W // cs.IsMinimalCosetRep J d}) :
       (h d : TypeAHeckeAlgebra R q n) =
         (basisTw q cs).repr (h d : TypeAHeckeAlgebra R q n) 1 • parabolicEigenSum cs J a :=
