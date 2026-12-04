@@ -65,16 +65,9 @@ theorem comp_eq_zero_iff_kernelHopfIdeal_le {G H L : AffineGroupSchemeCat S}
     g.hom ≫ f.hom = 0 ↔
       (kernelHopfIdeal ((Coord).map f).unop).toIdeal ≤
         RingHom.ker ((Coord).map g).unop.hom.toAlgHom.toRingHom := by
-  let i := commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso S
-  have hn : (hopfSpec S).map ((Coord).map (g ≫ f)) ≫ i.hom.app H =
-      i.hom.app L ≫ (g.hom ≫ f.hom) := i.hom.naturality (g ≫ f)
-  have hz : g.hom ≫ f.hom = 0 ↔ (hopfSpec S).map ((Coord).map (g ≫ f)) = 0 := by
-    constructor <;> intro h
-    · apply (cancel_mono (i.hom.app H)).mp
-      rw [hn, h, comp_zero, zero_comp]
-    · apply (cancel_epi (i.hom.app L)).mp
-      rw [← hn, h, zero_comp, comp_zero]
-  rw [hz, ← comp_eq_unit_comp_counit_iff, Functor.map_comp]
+  rw [← ObjectProperty.FullSubcategory.comp_hom,
+    ← commHopfAlgCatOpEquivAffineGroupSchemeCat.hopfSpec_map_inverse_eq_zero_iff (g ≫ f),
+    ← comp_eq_unit_comp_counit_iff, Functor.map_comp]
   rw [← hopfSpec_map_unitBialgHom_comp_counitBialgHom_eq_zero (R := R)]
   let := (hopfSpec.fullyFaithful (R := S)).faithful
   rw [Functor.map_injective_iff, ← unop_comp]
@@ -103,14 +96,13 @@ instance isIso_kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
   let K := kernelObject f
   let φ := ((Coord).map f).unop
   let q := mkQuotient _ (kernelHopfIdeal φ)
-  have hn {X Y : AffineGroupSchemeCat S} (g : X ⟶ Y) :
-      F.map ((Coord).map g) ≫ i.hom.app Y = i.hom.app X ≫ g.hom :=
-    i.hom.naturality g
+  open commHopfAlgCatOpEquivAffineGroupSchemeCat in
   have hK : IsPullback (F.map ((Coord).map (kernelι f)))
       (0 : F.obj ((Coord).obj K) ⟶ Grp.trivial _)
       (F.map ((Coord).map f)) (0 : Grp.trivial _ ⟶ F.obj ((Coord).obj H)) :=
     (GroupScheme.isPullback_kernel f.hom).of_iso' (i.app K) (i.app G) (Iso.refl _) (i.app H)
-      (hn (kernelι f)).symm (by simp) (hn f).symm (by simp)
+      (inverseCompHopfSpecIso_naturality (kernelι f)).symm (by simp)
+      (inverseCompHopfSpecIso_naturality f).symm (by simp)
   have hQ : IsPullback (F.map q.op)
       (0 : F.obj (op (quotient _ (kernelHopfIdeal φ))) ⟶ Grp.trivial _)
       (F.map ((Coord).map f)) (0 : Grp.trivial _ ⟶ F.obj ((Coord).obj H)) := by

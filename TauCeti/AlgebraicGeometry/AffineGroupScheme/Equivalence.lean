@@ -78,6 +78,29 @@ noncomputable def commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecI
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight e.counitIso _ ≪≫ Functor.leftUnitor _
 
+/-- The comparison `inverseCompHopfSpecIso` intertwines the Hopf spectrum of a coordinate
+map with the underlying morphism of affine group schemes. -/
+theorem commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso_naturality
+    {S : CommRingCat.{u}} {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
+    (hopfSpec S).map ((commHopfAlgCatOpEquivAffineGroupSchemeCat S).inverse.map f) ≫
+      ((inverseCompHopfSpecIso S).app H).hom =
+      ((inverseCompHopfSpecIso S).app G).hom ≫ f.hom :=
+  (inverseCompHopfSpecIso S).hom.naturality f
+
+/-- Taking coordinates and then the Hopf spectrum detects the zero underlying morphism
+of affine group schemes. -/
+theorem commHopfAlgCatOpEquivAffineGroupSchemeCat.hopfSpec_map_inverse_eq_zero_iff
+    {S : CommRingCat.{u}} {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
+    (hopfSpec S).map ((commHopfAlgCatOpEquivAffineGroupSchemeCat S).inverse.map f) = 0 ↔
+      f.hom = 0 := by
+  let i := commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso S
+  calc
+    _ ↔ (hopfSpec S).map ((commHopfAlgCatOpEquivAffineGroupSchemeCat S).inverse.map f) ≫
+        i.hom.app H = 0 := (Limits.comp_eq_zero_iff_of_mono (i.hom.app H)).symm
+    _ ↔ i.hom.app G ≫ f.hom = 0 :=
+      Iff.of_eq (congrArg (· = 0) (inverseCompHopfSpecIso_naturality f))
+    _ ↔ _ := Limits.comp_eq_zero_iff_of_epi (i.hom.app G)
+
 /-- The object produced by the affine Hopf/group-scheme anti-equivalence is the bundled Hopf
 spectrum. -/
 noncomputable def commHopfAlgCatOpEquivAffineGroupSchemeCat.functorObjIso

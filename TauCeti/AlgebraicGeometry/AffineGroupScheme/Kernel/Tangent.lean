@@ -48,36 +48,37 @@ noncomputable def kernelLieEquiv {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     (by rw [differential_eq])
   (e.trans k).trans c
 
+/-- Before composing the coordinate pullbacks, the ambient value of `kernelLieEquiv` is the
+Hopf-side comparison applied to the pullback along `kernelQuotientLift`. -/
+theorem kernelLieEquiv_coe_eq_hopf {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
+    {B : Type v} [CommRing B] [Algebra R B] (x : (kernelObject f).LieAt B) :
+    (↑(kernelLieEquiv f B x) : G.LieAt B) =
+      ↑(CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
+        (derivationCompLieHom (kernelQuotientLift f).hom x)) := by
+  rw [← asIso_hom (kernelQuotientLift f), ← TauCeti.CommHopfAlgCat.coe_ofIso,
+    ← BialgEquiv.derivationCompLieEquiv_apply]
+  -- Composition applies the two equivalences in order; the final `LieEquiv.ofEq`
+  -- changes only the kernel membership proof, leaving the coerced value unchanged.
+  rfl
+
+/-- On elements, `kernelLieEquiv` is the differential of the kernel inclusion. -/
+@[simp] theorem kernelLieEquiv_apply_coe {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
+    {B : Type v} [CommRing B] [Algebra R B] (x : (kernelObject f).LieAt B) :
+    (↑(kernelLieEquiv f B x) : G.LieAt B) = differential (kernelι f) B x := by
+  have hφ := congrArg _root_.CommHopfAlgCat.Hom.hom (kernelQuotientLift_fac f)
+  rw [CommHopfAlgCat.hom_comp, hom_mkQuotient] at hφ
+  rw [kernelLieEquiv_coe_eq_hopf, CommHopfAlgCat.kernelLieEquiv_apply_coe,
+    HopfIdeal.quotientLieHom_apply]
+  rw [← derivationCompLieHom_apply, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
+    hφ, differential_eq]
+
 /-- The comparison `kernelLieEquiv` commutes with the inclusion into the source Lie algebra. -/
 @[simp] theorem ker_incl_comp_kernelLieEquiv_eq_differential_kernelι {G H : AffineGroupSchemeCat S}
     (f : G ⟶ H) (B : Type v) [CommRing B] [Algebra R B] :
     (LieHom.ker (differential f B)).incl.comp (kernelLieEquiv f B).toLieHom =
       differential (kernelι f) B := by
-  have hφ := congrArg _root_.CommHopfAlgCat.Hom.hom (kernelQuotientLift_fac f)
-  rw [CommHopfAlgCat.hom_comp, hom_mkQuotient] at hφ
   ext x : 1
-  -- In the ambient Lie algebra the comparison pulls back along the quotient map.
-  have hcoe : (↑(kernelLieEquiv f B x) : G.LieAt B) =
-      ↑(CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
-        (derivationCompLieHom (kernelQuotientLift f).hom x)) := by
-    rw [kernelLieEquiv]
-    dsimp only
-    refine (congrArg (fun y : LieHom.ker (differential f B) ↦ (y : G.LieAt B))
-      (LieEquiv.trans_apply _ _ x)).trans ?_
-    refine (LieEquiv.ofEq_apply _ _ _ _).trans ?_
-    rw [LieEquiv.trans_apply, BialgEquiv.derivationCompLieEquiv_apply,
-      TauCeti.CommHopfAlgCat.coe_ofIso, asIso_hom]
-  rw [LieHom.comp_apply, LieEquiv.coe_coe, LieIdeal.incl_apply, hcoe]
-  rw [CommHopfAlgCat.kernelLieEquiv_apply_coe, HopfIdeal.quotientLieHom_apply]
-  -- Compose the pullbacks and use the factorization of the coordinate map.
-  rw [← derivationCompLieHom_apply, ← LieHom.comp_apply, ← derivationCompLieHom_comp]
-  rw [hφ, differential_eq]
-
-/-- On elements, `kernelLieEquiv` is the differential of the kernel inclusion. -/
-@[simp] theorem kernelLieEquiv_apply_coe {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
-    {B : Type v} [CommRing B] [Algebra R B] (x : (kernelObject f).LieAt B) :
-    (↑(kernelLieEquiv f B x) : G.LieAt B) = differential (kernelι f) B x :=
-  DFunLike.congr_fun (ker_incl_comp_kernelLieEquiv_eq_differential_kernelι f B) x
+  exact kernelLieEquiv_apply_coe f x
 
 /-- Pulling a Lie ideal element back to the affine kernel and applying the differential of
 the inclusion recovers the element in the ambient Lie algebra. -/
