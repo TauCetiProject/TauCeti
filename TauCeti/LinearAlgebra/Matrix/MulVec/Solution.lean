@@ -148,11 +148,12 @@ theorem _root_.Module.Basis.exists_spanning_matrix_of_mulVec_eq_smul {κ : Type*
     {SB : Subalgebra S B}
     {U : Matrix d d B} {c : B} {P : Submodule S (d → A)} (b : Module.Basis κ S P)
     (hrank : Module.rank S P ≤ Fintype.card d)
-    (hsol : ∀ j : P, ∃ y : d → SB, U *ᵥ (fun k ↦ (y k : B)) = c • (algebraMap A B ∘ j.val)) :
+    (hsol : ∀ k : κ, ∃ y : d → SB, U *ᵥ (fun i ↦ (y i : B)) = c • (algebraMap A B ∘ (b k).val)) :
     ∃ (Q : Matrix d d A) (Z : Matrix d d B),
       (∀ i j : d, Z i j ∈ SB) ∧
       U * Z = c • Q.map (algebraMap A B) ∧
       ∀ x ∈ P, ∃ s : d → S, Q *ᵥ (algebraMap S A ∘ s) = x := by
+  classical
   rcases subsingleton_or_nontrivial S with _ | _
   · have : Subsingleton A := RingHom.codomain_trivial (algebraMap S A)
     exact ⟨0, 0, fun _ _ ↦ zero_mem SB, by simp, fun x _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
@@ -162,11 +163,18 @@ theorem _root_.Module.Basis.exists_spanning_matrix_of_mulVec_eq_smul {κ : Type*
     have h2 : Cardinal.lift (Module.rank S P) ≤ Cardinal.lift (Fintype.card d : Cardinal) :=
       Cardinal.lift_le.mpr hrank
     simpa [Cardinal.mk_fintype] using h1.le.trans h2
-  obtain ⟨q, hq⟩ : ∃ q : d → P, q ∘ e = b := e.injective.surjective_comp_right b
-  exact TauCeti.exists_spanning_matrix_of_mulVec_eq_smul q
+  let q : d → P := Function.extend e b 0
+  have hq : q ∘ e = b := funext fun k ↦ e.injective.extend_apply b 0 k
+  refine TauCeti.exists_spanning_matrix_of_mulVec_eq_smul q
     (eq_top_iff.mpr fun p _ ↦
       Submodule.span_mono (Set.range_comp_subset_range e q) (by rw [hq, b.span_eq]; trivial))
-    fun j ↦ hsol (q j)
+    fun j ↦ ?_
+  by_cases hj : ∃ k : κ, e k = j
+  · rcases hj with ⟨k, rfl⟩
+    simpa [q, e.injective.extend_apply] using hsol k
+  · refine ⟨0, ?_⟩
+    ext i
+    simp [q, Function.extend_apply' _ _ _ hj, Matrix.mulVec, dotProduct]
 
 end SpanningMatrix
 
