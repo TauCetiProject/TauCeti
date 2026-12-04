@@ -288,11 +288,25 @@ private lemma actionCategory_mapId'_eq_eqToIso (A : C) :
   simp only [Pseudofunctor.mapId', PrelaxFunctor.map₂Iso_eqToIso, Functor.toPseudofunctor'_mapId]
   exact eqToIso_trans _ _
 
-omit [HasPullbacks C] [ModObj G X] in
-/-- The label arithmetic left over in the coherence proofs below. -/
-private lemma one_mul_comp_one_mul_one {A B : C} (h : A ⟶ B) :
-    (1 : A ⟶ G) * (h ≫ ((1 : B ⟶ G) * 1)) * 1 = (1 : A ⟶ G) * 1 := by
-  rw [mul_one, mul_one, one_mul, mul_one, MonObj.comp_one]
+-- Splits the image of `n ≫ E.map (eqToHom p)` under `P`, inserting an identity. Stated for
+-- arbitrary functors for the same reason as `comp_map_eqToHom_naturality`.
+omit [HasPullbacks C] [CartesianMonoidalCategory C] [MonObj G] [ModObj G X] in
+private lemma comp_map_comp_map_eqToHom {A O O' : Type*} [Category A] [Category O] [Category O']
+    (E : A ⥤ O) (P : O ⥤ O') {S Z : O'} {B : O} {m1 m2 : A} (c : S ⟶ P.obj B)
+    (n : B ⟶ E.obj m1) (p : m1 = m2) (r : P.obj (E.obj m2) ⟶ Z) :
+    c ≫ P.map (n ≫ E.map (eqToHom p)) ≫ r =
+      c ≫ ((P.map n ≫ P.map (E.map (𝟙 m1))) ≫ P.map (eqToHom (congrArg E.obj p))) ≫ r := by
+  simp [eqToHom_map]
+
+-- A composite of `eqToHom`s around the image of a composite of `eqToHom`s is again an `eqToHom`.
+-- Stated for arbitrary categories and functors, since the goals it is applied to below are not
+-- type correct at implicit transparency, so `simp` and `rw` cannot do this in place.
+omit [HasPullbacks C] [CartesianMonoidalCategory C] [MonObj G] [ModObj G X] in
+private lemma eqToHom_comp_map_comp_eqToHom {A B : Type*} [Category A] [Category B] (F : A ⥤ B)
+    {a₁ a₂ a₃ : A} {b₀ b₁ b₂ : B} (h₀ : b₀ = F.obj a₁) (h₁ : a₁ = a₂) (h₂ : a₂ = a₃)
+    (h₃ : F.obj a₃ = b₂) (h₄ : b₀ = b₁) (h₅ : b₁ = b₂) :
+    eqToHom h₀ ≫ F.map (eqToHom h₁ ≫ eqToHom h₂) ≫ eqToHom h₃ = eqToHom h₄ ≫ eqToHom h₅ := by
+  simp [eqToHom_map]
 
 /-- The identifications `πAppIso x : π(x) ≅ point x` are compatible with restriction: the
 naturality isomorphism of `π` at `x` along `f`, followed by the restriction of `πAppIso x` and
@@ -326,22 +340,11 @@ theorem π_naturality_hom_app_comp_map_πAppIso_hom (x : T ⟶ X) (f : V ⟶ T) 
   -- the two morphisms of `(actionCategory G X).obj (.mk (op V))` inside `(toObjFunctor V).map`.
   refine Eq.trans ?_ (comp_map_comp_eqToHom _ _ _ (congrArg _ (Category.comp_id (f ≫ x)))).symm
   congr 2
-  -- `mapComp'` of the promoted presheaf `actionCategory` is an `eqToIso`; the two morphisms are
-  -- then compared through their labels.
-  apply Functor.Elements.hom_ext
+  -- `mapComp'` of the promoted presheaf `actionCategory` is an `eqToIso`, so both sides are
+  -- composites of `eqToHom`s.
   rw [actionCategory_mapComp'_eq_eqToIso]
   simp only [eqToIso.hom, Cat.eqToHom_app]
-  -- The points `ActionCategory.objEquiv _ _ x` are objects of `ActionCategory (V ⟶ G) (V ⟶ X)`,
-  -- which is the fibre `(actionCategory G X).obj (.mk (op V))` only after unfolding
-  -- `actionCategoryFunctor` and `Cat.of`. The goal is therefore not type correct at implicit
-  -- transparency, and the `ActionCategory` label lemmas are applied by `erw`.
-  erw [ActionCategory.comp_hom, ActionCategory.comp_hom, ActionCategory.comp_hom,
-    ActionCategory.map_map_hom, ActionCategory.comp_hom]
-  erw [ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom,
-    ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom]
-  -- The goal is now `1 * (f ≫ (1 * 1)) * 1 = 1 * 1` in the monoid `V ⟶ G`, but with its
-  -- monoid structure still that of the labels of the fibre, so it is closed by `exact`.
-  exact one_mul_comp_one_mul_one f
+  exact eqToHom_comp_map_comp_eqToHom ((actionCategory G X).map f.op.toLoc).toFunctor _ _ _ _ _ _
 
 /-- The identifications `pointPullbackIso` are compatible with the composition isomorphisms of
 `[X/G]`: restricting the point of `x` along `h ≫ f` and identifying it with the point of
@@ -367,26 +370,22 @@ theorem pointPullbackIso_comp_hom {W : C} (x : T ⟶ X) (f : V ⟶ T) (h : W ⟶
     (eqToHom (actionCategory_map_obj_objEquiv G (f ≫ x) h)) _ _
     (pullFunctorComp_hom_app_comp_toStackificationNatIso_inv_app.{v} J
       (actionCategory G X) f h _)).trans ?_)
-  -- The right side restricts along `h` with `Obj.pullFunctor h`, the left side with
-  -- `(actionQuotient G X J).map h.op.toLoc`; these agree only after unfolding `stackification`,
-  -- and the objects on the right live over `unop (op T)`, so the rewrites are by `erw`. After
-  -- them the two sides differ only by these unfoldings and by `f.op.toLoc.as.unop = f`, which
-  -- `rfl` closes.
-  · erw [Functor.map_id, Functor.map_id, Category.comp_id, ← Functor.map_comp, eqToHom_map]
-    rfl
-  -- It remains to compare two morphisms of the fibre of the action prestack, through labels.
+  -- The first goal splits the restricted composite. The right side restricts along `h` with
+  -- `Obj.pullFunctor h`, the left side with `(actionQuotient G X J).map h.op.toLoc`, which is
+  -- `Obj.pullFunctor h` by `stackification_map_toFunctor` (proved by `rfl`); the two sides also
+  -- differ by `f.op.toLoc.as.unop = f`. The goal is not type correct at implicit transparency, so
+  -- `comp_map_comp_map_eqToHom` is applied by `exact`, which unifies up to these unfoldings.
+  · exact comp_map_comp_map_eqToHom (Obj.toObjFunctor.{v} J (actionCategory G X) V)
+      ((actionQuotient G X J).map h.op.toLoc).toFunctor _ _ _ _
+  -- It remains to compare two morphisms of the fibre of the action prestack, which are
+  -- composites of `eqToHom`s (the identity being `eqToHom rfl`), as in
+  -- `π_naturality_hom_app_comp_map_πAppIso_hom`.
   refine Eq.trans ?_ (comp_map_comp_eqToHom _ _ _ (congrArg _ (Category.assoc h f x))).symm
   congr 2
-  apply Functor.Elements.hom_ext
   rw [actionCategory_mapComp'_eq_eqToIso]
   simp only [eqToIso.hom, Cat.eqToHom_app]
-  -- As in `π_naturality_hom_app_comp_map_πAppIso_hom`, the label lemmas are applied by `erw`.
-  erw [ActionCategory.comp_hom, ActionCategory.comp_hom, ActionCategory.map_map_hom]
-  erw [ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom, ActionCategory.comp_hom]
-  erw [ActionCategory.comp_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom (Eq.refl _)]
-  -- The two labels left on the right side are those of `eqToHom`s, hence `1`.
-  exact (one_mul_comp_one_mul_one h).trans (congrArg₂ (· * ·) (ActionCategory.eqToHom_hom _).symm
-    (ActionCategory.eqToHom_hom _).symm)
+  exact eqToHom_comp_map_comp_eqToHom ((actionCategory G X).map h.op.toLoc).toFunctor _ rfl
+    _ _ _ _
 
 /-- The identification `pointPullbackIso` along an identity is the unit isomorphism of `[X/G]`. -/
 theorem pointPullbackIso_id_hom (x : T ⟶ X) :
@@ -401,15 +400,11 @@ theorem pointPullbackIso_id_hom (x : T ⟶ X) :
   refine Eq.trans ?_ (toStackificationNatIso_hom_app_comp_pullFunctorId_hom_app.{v} J
     (actionCategory G X) (pt x)).symm
   congr 1
-  apply Functor.Elements.hom_ext
+  -- `mapId'` of the promoted presheaf `actionCategory` is an `eqToIso`, so both sides are
+  -- `eqToHom`s.
   rw [actionCategory_mapId'_eq_eqToIso]
   simp only [eqToIso.hom, Cat.eqToHom_app]
-  -- As in `pointPullbackIso_comp_hom`, the label lemmas are applied by `erw`.
-  erw [ActionCategory.comp_hom, ActionCategory.eqToHom_hom, ActionCategory.eqToHom_hom]
-  erw [ActionCategory.eqToHom_hom]
-  -- The goal is now `1 * 1 = 1` in the monoid `T ⟶ G`, but with its monoid structure still that
-  -- of the labels of the fibre, so it is closed by `exact`.
-  exact mul_one (1 : T ⟶ G)
+  exact eqToHom_trans _ _
 
 /-- `pointPullbackIso_id_hom` with the identification inverted. -/
 theorem pointPullbackIso_inv_comp_mapId (x : T ⟶ X) :
