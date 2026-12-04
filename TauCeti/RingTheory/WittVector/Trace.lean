@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.RingTheory.WittVector.Ideal
+import TauCeti.RingTheory.WittVector.Ideal.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

@@ -48,8 +48,7 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`). If `g A = B g` and `A` kills `v`, then `B` kills `g v`
-(`Module.End.apply_eq_zero_of_semiconjBy`).
+(`Module.End.pow_apply_of_comp_eq`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -202,11 +201,6 @@ theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
     (hx : (T ^ k) x ∈ p) (hkj : k ≤ j) : (T ^ j) x ∈ p := by
   rw [← Nat.sub_add_cancel hkj, pow_add_apply]
   exact p.le_comap_pow_of_le_comap hp (j - k) hx
-
-/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
-theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    {g A B : Module.End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
-  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
 
 end Module.End
 
