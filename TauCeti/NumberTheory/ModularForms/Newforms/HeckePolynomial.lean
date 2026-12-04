@@ -169,12 +169,8 @@ coefficient field's inclusion into `ℂ`. -/
   rw [newformHeckePolynomial, map_glnHeckePolynomial, map_natCast]
   congr 1
   funext i
-  fin_cases i <;>
-    simp only [Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.vecHead, Matrix.vecTail, Function.comp_apply, Fin.succ_zero_eq_one,
-      Newform.glnHeckeEigenvalues_zero,
-      Newform.glnHeckeEigenvalues_one, Newform.glnHeckeEigenvalues_two, map_one, map_mul,
-      map_zpow₀, map_natCast, IntermediateField.algebraMap_apply]
+  -- Map products and powers before rewriting the algebra map as a coercion.
+  fin_cases i <;> simp [-IntermediateField.algebraMap_apply] <;> simp
 
 /-- The quadratic formula over the coefficient field, with the nebentypus extended by zero. -/
 theorem newformHeckePolynomial_eq (f : Newform N k) (p : ℕ+) :
