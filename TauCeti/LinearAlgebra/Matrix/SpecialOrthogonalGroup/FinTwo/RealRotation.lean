@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.Normed.Lp.WithLp
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
@@ -40,6 +42,15 @@ theorem coe_planeRotation (θ : ℝ) :
     (planeRotation θ : Matrix (Fin 2) (Fin 2) ℝ) =
       !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] := by
   rw [planeRotation, TauCeti.coe_orthogonalRotation, Real.cos_neg, Real.sin_neg, neg_neg]
+
+/-- Rotation by `θ` shifts the polar angle of a unit vector by `θ`. -/
+theorem planeRotation_toEuclideanLin_polar (θ φ : ℝ) :
+    (planeRotation θ : Matrix (Fin 2) (Fin 2) ℝ).toEuclideanLin
+        (WithLp.toLp 2 ![Real.cos φ, Real.sin φ]) =
+      WithLp.toLp 2 ![Real.cos (φ + θ), Real.sin (φ + θ)] := by
+  rw [Matrix.toLpLin_toLp, coe_planeRotation, add_comm φ θ]
+  simp only [Matrix.cons_mulVec, Matrix.empty_mulVec, Matrix.vec2_dotProduct',
+    Real.cos_add, Real.sin_add, neg_mul, sub_eq_add_neg]
 
 /-- The matrix of `planeRotation θ` represents left multiplication by `exp (θ * I)`. -/
 theorem coe_planeRotation_eq_leftMulMatrix (θ : ℝ) :
