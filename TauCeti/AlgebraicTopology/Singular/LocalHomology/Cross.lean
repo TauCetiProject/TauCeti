@@ -29,14 +29,15 @@ Eilenberg–Zilber theorem, the relative cross product `y ↦ o × y` of singula
 (`TauCeti.bijective_singularHomologyCrossRel_tmul_complSingleton`). For `M = E` and `x = 0`, this
 is the Thom isomorphism of a product bundle with fibre `E`.
 
-For real normed spaces `E` and `F`, the cross product of the relative chain complexes of
-`(E, E ∖ 0)` and `(F, F ∖ 0)`, followed by the shuffle map of the product of the pairs
+For topological spaces `E` and `F` with a point `0`, the cross product of the relative chain
+complexes of `(E, E ∖ 0)` and `(F, F ∖ 0)`, followed by the shuffle map of the product of the pairs
 (`TopCat.shufflePair`), whose subspace `(E ∖ 0) × F ∪ E × (F ∖ 0)` is the complement of the origin
 of `E × F`, is the cross product of local homology at the origin
 `H_m(E, E ∖ 0; R) ⊗ H_n(F, F ∖ 0; S) ⟶ H_(m+n)(E × F, E × F ∖ 0; R ⊗ S)`
 (`TauCeti.singularHomologyComplZeroPairCross`). It is natural in the coefficients
-(`TauCeti.singularHomologyComplZeroPairCross_coefficient_naturality`), and when `E` is
-finite-dimensional, with coefficients in `k` and `m = dim E`, it is a bijection
+(`TauCeti.singularHomologyComplZeroPairCross_coefficient_naturality`), and when `E` is a
+finite-dimensional real normed space and `F` is `T₁`, with coefficients in `k` and `m = dim E`, it
+is a bijection
 (`TauCeti.bijective_singularHomologyComplZeroPairCross`).
 
 ## References
@@ -142,7 +143,9 @@ namespace TauCeti
 
 variable {k : Type w} [CommRing k]
 
-variable (E F : Type w) [NormedAddCommGroup E] [NormedAddCommGroup F]
+section
+
+variable (E F : Type w) [TopologicalSpace E] [Zero E] [TopologicalSpace F] [Zero F]
 
 /-- The identification of the product of the pairs `(E, E ∖ 0)` and `(F, F ∖ 0)`, whose subspace
 `(E ∖ 0) × F ∪ E × (F ∖ 0)` is the complement of the origin, with the pair `(E × F, E × F ∖ 0)`,
@@ -211,7 +214,10 @@ theorem singularHomologyComplZeroPairCross_coefficient_naturality {R R' S S' : M
   simp only [← TopPair.singularHomologyCoefficientMap_def, Category.assoc,
     TopPair.singularHomologyMapIso_hom, TopPair.singularHomologyMap_singularHomologyCoefficientMap]
 
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+end
+
+variable (E F : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace F] [Zero F] [T1Space F]
 
 /-- **The cross product of local homology at the origin is bijective from the top degree of a
 finite-dimensional space**, with coefficients in `k`: for `m = dim E` and every `n`, the cross
