@@ -18,8 +18,13 @@ import TauCeti.Topology.Compactness.LocallyCompact
 /-!
 # Discrete subgroups with compact coset space
 
+In weakly locally compact groups with separately continuous multiplication, compact subsets of
+coset spaces are contained in images of compact sets, with no restriction on the subgroup.
+For a compact coset space, this gives the compact set meeting every coset used in
+`Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
+
 Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose coset space
-`G ⧸ Γ` is compact. This file proves three facts about such a pair.
+`G ⧸ Γ` is compact. This file also proves three facts about such a pair.
 
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). Choose an open neighbourhood `U` of `1` inside a
@@ -44,9 +49,11 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 ## Main results
 
-* `QuotientGroup.exists_isCompact_subset_image_mk` and `QuotientGroup.exists_isCompact_image_eq`:
-  the open-map lifting lemmas of `TauCeti.Topology.Compactness.LocallyCompact` give compact lifts
-  of compact sets in coset spaces, with exact image for closed subgroups.
+* `QuotientGroup.exists_isCompact_subset_image_mk`: in a weakly locally compact group `G` with
+  separately continuous multiplication, for any subgroup `H` and compact `K ⊆ G ⧸ H`, there is a
+  compact `L ⊆ G` with `K ⊆ QuotientGroup.mk '' L`.
+* `QuotientGroup.exists_isCompact_image_mk_eq`: if moreover `G` is a topological group and `H` is
+  closed, `L` can be chosen with `QuotientGroup.mk '' L = K`.
 * `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
   compact.
 * `Subgroup.finite_preimage_coe_of_isCompact`: a discrete subgroup meets every compact set in a
@@ -92,11 +99,10 @@ topological group is the image of a compact set under the quotient projection. -
 @[to_additive /-- Every compact set in the quotient by a closed additive subgroup of a weakly
 locally compact topological additive group is the image of a compact set under the quotient
 projection. -/]
-theorem exists_isCompact_image_eq {G : Type*} [Group G] [TopologicalSpace G]
+theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
-    (hH : IsClosed (H : Set G)) {K : Set (G ⧸ H)} (hK : IsCompact K) :
+    [IsClosed (H : Set G)] {K : Set (G ⧸ H)} (hK : IsCompact K) :
     ∃ L : Set G, IsCompact L ∧ mk '' L = K := by
-  let : IsClosed (H : Set G) := hH
   have hKc : IsClosed K := hK.isClosed
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
