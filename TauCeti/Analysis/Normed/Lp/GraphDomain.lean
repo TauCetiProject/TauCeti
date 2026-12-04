@@ -234,9 +234,8 @@ theorem closure_setOfPred_apply_fst_lt_snd {f : E → ℝ} (hf : Continuous f) :
   -- Moving up from `x` enters the strict epigraph at once.
   refine mem_closure_of_tendsto (f := fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t))
     (b := 𝓝[>] 0) ?_ (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => ?_)
-  · have h := (by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t)).tendsto 0
-    rw [add_zero, ← WithLp.ofLp_fst, ← WithLp.ofLp_snd, Prod.mk.eta, WithLp.toLp_ofLp] at h
-    exact h.mono_left nhdsWithin_le_nhds
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t)).tendsto' 0 x
+      (by simp [WithLp.ext_iff, Prod.ext_iff])).mono_left nhdsWithin_le_nhds
   · exact (lt_add_of_le_of_pos hx ht :)
 
 /-- The closure of the strict hypograph `{(s, t) | t < f s}` of a continuous function `f` is the
@@ -247,9 +246,8 @@ theorem closure_setOfPred_snd_lt_apply_fst {f : E → ℝ} (hf : Continuous f) :
   -- Moving down from `x` enters the strict hypograph at once.
   refine mem_closure_of_tendsto (f := fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd - t))
     (b := 𝓝[>] 0) ?_ (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => ?_)
-  · have h := (by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd - t)).tendsto 0
-    rw [sub_zero, ← WithLp.ofLp_fst, ← WithLp.ofLp_snd, Prod.mk.eta, WithLp.toLp_ofLp] at h
-    exact h.mono_left nhdsWithin_le_nhds
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd - t)).tendsto' 0 x
+      (by simp [WithLp.ext_iff, Prod.ext_iff])).mono_left nhdsWithin_le_nhds
   · exact (sub_lt_self _ ht).trans_le hx
 
 end

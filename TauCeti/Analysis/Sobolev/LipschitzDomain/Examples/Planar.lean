@@ -693,9 +693,7 @@ theorem exists_cone_diff_singleton_subset_sqrtAbsCuspCompl {x : WithLp 2 (ℝ ×
   set A := σ * (y.fst - x.fst)
   set B := -(y.snd - x.snd)
   have hN : ‖y - x‖ ^ 2 = A ^ 2 + B ^ 2 := by
-    rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.sub_fst, WithLp.sub_snd, Real.norm_eq_abs,
-      Real.norm_eq_abs, sq_abs, sq_abs]
-    simp only [A, B, mul_pow, hσ2, one_mul, neg_sq]
+    simp [WithLp.prod_norm_sq_eq_of_L2, A, B, mul_pow, hσ2, sub_sq_comm]
   have hle : ‖y - x‖ ≤ A + B := by
     have hin : √2 * ⟪(WithLp.toLp 2 (σ / √2, -1 / √2) : WithLp 2 (ℝ × ℝ)), y - x⟫ = A + B := by
       simp only [WithLp.prod_inner_apply, WithLp.ofLp_sub, Prod.fst_sub, Prod.snd_sub,
