@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+
 /-!
 # Height bounds and detection of units
 
@@ -59,6 +62,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   height at most one is equal to it.
 * `TauCeti.krullDimLE_one_of_mem_of_ne_bot`: a Noetherian domain in which some nonzero element
   lies in every nonzero prime has Krull dimension at most one.
+* `Ideal.krullDimLE_one_quotient_of_forall_lt_mem`: if a prime `q` of a Noetherian ring does not
+  contain `y`, but every prime strictly containing `q` does, then `R ⧸ q` has dimension at most one.
 * `Ideal.two_le_height_of_isRelPrime`: in a unique factorization domain, a prime containing two
   relatively prime elements has height at least two.
 * `Ideal.height_span_pair_eq_two_of_isRelPrime`: in a Noetherian unique factorization domain,
@@ -256,3 +261,13 @@ theorem krullDimLE_one_of_mem_of_ne_bot {R : Type*} [CommRing R] [IsDomain R]
     (Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes _ m' hm') ▸ hyy)
 
 end TauCeti
+
+/-- If a prime `q` of a Noetherian ring `R` does not contain `y`, but every prime strictly
+containing `q` does, then `R ⧸ q` has Krull dimension at most one: the nonzero image of `y` lies in
+every nonzero prime of the domain `R ⧸ q`. -/
+theorem Ideal.krullDimLE_one_quotient_of_forall_lt_mem {R : Type*} [CommRing R]
+    [IsNoetherianRing R] {q : Ideal R} [q.IsPrime] {y : R} (hy : y ∉ q)
+    (h : ∀ Q : Ideal R, Q.IsPrime → q < Q → y ∈ Q) : Ring.KrullDimLE 1 (R ⧸ q) :=
+  TauCeti.krullDimLE_one_of_mem_of_ne_bot (f := Ideal.Quotient.mk q y)
+    (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]) fun P hP hP0 ↦
+      Ideal.mem_comap.mp (h _ (hP.comap _) (Ideal.lt_comap_mk_of_ne_bot hP0))

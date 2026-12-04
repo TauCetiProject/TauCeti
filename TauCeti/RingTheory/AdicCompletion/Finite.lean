@@ -48,6 +48,11 @@ their restrictions to the module.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
+* `Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson` and
+  `Module.Finite.of_finite_quotient_maximalIdeal_smul_top`: finiteness from a residual fibre. A
+  finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
+  Noetherian local algebra over a local ring `R` along a local map, is finite over the
+  precomplete ring `R` once its reduction modulo `I` is. The algebra `S` need not be complete.
 * `IsAdicComplete.of_finite`: a finite module over an adically complete Noetherian ring is
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
@@ -126,6 +131,30 @@ theorem Module.Finite.of_finite_quotient_smul_top [IsPrecomplete I R] [IsHausdor
     (Submodule.mkQ_surjective _)
   have : IsPrecomplete I (Fin n → R) := .of_finite I _
   exact .of_surjective g (surjective_of_mkQ_comp_surjective (I := I) (hg ▸ hf))
+
+/-- **Finiteness from a residual fibre.** Let `S` be a Noetherian `R`-algebra such that `I S` lies
+in the Jacobson radical of `S`. A finite `S`-module `M` is finite over the `I`-adically precomplete
+ring `R` once `M ⧸ I • M` is. No completeness of `S` is needed. -/
+theorem Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson [IsPrecomplete I R]
+    {S : Type*} [CommRing S] [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [Module.Finite S M] (hI : I.map (algebraMap R S) ≤ Ring.jacobson S)
+    [Module.Finite R (M ⧸ (I • ⊤ : Submodule R M))] : Module.Finite R M :=
+  have := IsHausdorff.map_algebraMap_iff.mp (IsHausdorff.of_le_jacobson _ M hI)
+  .of_finite_quotient_smul_top I M
+
+/-- **Finiteness from a residual fibre**, local form. Let `S` be a Noetherian local algebra over a
+local ring `R` along a local map, with `R` precomplete for its maximal ideal `𝔪`. A finite
+`S`-module `M`, for instance `S` itself, is finite over `R` once `M ⧸ 𝔪 M` is. Neither
+completeness of `S` nor injectivity of `R → S` is needed. -/
+theorem Module.Finite.of_finite_quotient_maximalIdeal_smul_top [IsLocalRing R]
+    [IsPrecomplete (IsLocalRing.maximalIdeal R) R] {S : Type*} [CommRing S] [IsLocalRing S]
+    [IsNoetherianRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [Module S M]
+    [IsScalarTower R S M] [Module.Finite S M]
+    [Module.Finite R (M ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R M))] :
+    Module.Finite R M :=
+  .of_finite_quotient_smul_top_of_map_le_jacobson (IsLocalRing.maximalIdeal R) M <|
+    (Ideal.map_le_iff_le_comap.mpr fun _ ↦ map_nonunit _ _).trans
+      (IsLocalRing.ringJacobson_eq_maximalIdeal S).ge
 
 /-- A finite module over an `I`-adically complete Noetherian ring is `I`-adically complete. -/
 theorem IsAdicComplete.of_finite [IsNoetherianRing R] [IsAdicComplete I R] [Module.Finite R M] :
