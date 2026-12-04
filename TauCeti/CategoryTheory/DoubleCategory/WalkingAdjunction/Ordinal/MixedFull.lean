@@ -74,18 +74,10 @@ generating counit whiskered on the left. -/
 private theorem realized_counit_app (Y : BotPreserving) :
     realized (adjoinBotAdjunction.counit.app Y) := by
   obtain ⟨q, rfl⟩ := botOrdinal_obj_bijective.2 Y
-  refine realized_of_heq (q ◁ counit)
-    ((congrArg botOrdinal.obj (Category.assoc q g f).symm).trans
-      ((botOrdinal_obj_comp_f (q ≫ g)).trans (congrArg adjoinBot.obj (plusOrdinal_obj_comp_g q))))
+  refine realized_of_heq (q ◁ counit) (botOrdinal_obj_comp_g_comp_f q)
     (congrArg botOrdinal.obj (Category.comp_id q)) ?_
-  rw [botOrdinal_map, ← ordinalInterpretation_map₂_counit_app]
-  simp only [Pseudofunctor.map₂_whisker_left, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  -- Cat's component lemmas need the concrete categories behind the named endpoints.
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app,
-    Cat.whiskerLeft_app]
-  -- Up to transports, the whiskered component is the counit at the image of `q`.
-  exact (eqToHom_comp_heq_iff _ _ _).2 ((comp_eqToHom_heq_iff _ _ _).2 HEq.rfl)
+  rw [botOrdinal_map_whiskerLeft_counit_eq_counit_app]
+  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, HEq.rfl]
 
 /-- Every bottom-preserving map is realized: it is the image under `adjoinBot` of its adjoint
 transpose, followed by a counit component. -/
@@ -106,9 +98,6 @@ instance : botOrdinal.Full where
 it to a bottom-preserving map, realize that by a reversed cell, and reverse the cell. -/
 instance : topOrdinal.Full where
   map_surjective {p q} φ := by
-    have : botPreservingToTopPreservingOp.Full := by
-      rw [← topBotIsoCat_inverse]
-      infer_instance
     obtain ⟨ψ, hψ⟩ := botPreservingToTopPreservingOp.map_surjective
       (X := botOrdinal.obj (swapPath q)) (Y := botOrdinal.obj (swapPath p)) φ.op
     obtain ⟨γ, rfl⟩ := botOrdinal.map_surjective ψ
