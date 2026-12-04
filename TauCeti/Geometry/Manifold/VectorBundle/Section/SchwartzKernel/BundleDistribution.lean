@@ -88,12 +88,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W]
   [ContMDiffVectorBundle ∞ G W J]
 
-/-- The norm of `ProjectiveTensor ℝ F (G →L[ℝ] ℝ)`, as a local instance. Instance search does not
-find it while it builds the bundle `Hom(V ⊠ Hom(W, |Λ|_N), |Λ|_{M × N})`: there it must match the
-module structure of `ℝ` over itself in `G →L[ℝ] ℝ` against that of a normed space, which needs
-unfolding. -/
-local instance : NormedAddCommGroup (ProjectiveTensor ℝ F (G →L[ℝ] ℝ)) := inferInstance
-
 local notation "PS" => ProjectiveTensor ℝ (F →L[ℝ] ℝ) G
 local notation "PK" => ProjectiveTensor ℝ F (G →L[ℝ] ℝ)
 local notation "SrcB" => ExternalTensor ℝ (fun x ↦ V x →L[ℝ] DensityBundle I M x) W
