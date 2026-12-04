@@ -438,31 +438,23 @@ variable (M)
 /-- In an odd degree, the short complex computing the homology of the periodic chain complex is
 `M --N--> M --(ρ(g) - 𝟙)--> M`. -/
 noncomputable def periodicScIsoOdd {j : ℕ} (hj : Odd j) :
-    ((periodicFunctor R g).obj M).sc j ≅ normHomCompSub M g := by
-  refine (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
+    ((periodicFunctor R g).obj M).sc j ≅ normHomCompSub M g :=
+  (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoOdd (ModuleCat.of R M.V)
-      (normHomCompSub M g).zero ?_
+      (normHomCompSub M g).zero (subCompNormHom M g).zero
       (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev
       (down_rel_next (by rintro rfl; simp at hj)) hj
-  refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-  simpa [ModuleCat.hom_ofHom, Rep.sub_hom, Rep.applyAsHom_apply, Rep.norm_apply,
-    -Representation.norm_self_apply, -Representation.norm_comp_apply_sub_id_eq_zero] using
-    LinearMap.congr_fun (M.ρ.norm_comp_apply_sub_id_eq_zero g) x
 
 /-- In a nonzero even degree, the short complex computing the homology of the periodic chain
 complex is `M --(ρ(g) - 𝟙)--> M --N--> M`. -/
 noncomputable def periodicScIsoEven {j : ℕ} (hj : Even j) (hj0 : j ≠ 0) :
-    ((periodicFunctor R g).obj M).sc j ≅ subCompNormHom M g := by
-  refine (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
+    ((periodicFunctor R g).obj M).sc j ≅ subCompNormHom M g :=
+  (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoEven (ModuleCat.of R M.V)
-      ?_ (subCompNormHom M g).zero
+      (normHomCompSub M g).zero (subCompNormHom M g).zero
       (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev (down_rel_next hj0) hj
-  refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-  simpa [ModuleCat.hom_ofHom, Rep.sub_hom, Rep.applyAsHom_apply, Rep.norm_apply,
-    -Representation.self_norm_apply, -Representation.apply_sub_id_comp_norm_eq_zero] using
-    LinearMap.congr_fun (M.ρ.apply_sub_id_comp_norm_eq_zero g) x
 
 /-- The odd-degree identification `periodicScIsoOdd` is the identity on the first object. -/
 @[simp]

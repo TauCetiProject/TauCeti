@@ -93,9 +93,6 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Rep.invariantsInclusion`: the inclusion `A^U ↪ A^V` for `V ≤ U`, which is the identity
   on vectors and respects identities and composition.
 
-* `Representation.norm_comp_apply_sub_id_eq_zero` and
-  `Representation.apply_sub_id_comp_norm_eq_zero`: the norm and `ρ(g) - 𝟙` compose to zero in
-  both orders, by Mathlib’s `Representation.norm_comp_self` and `Representation.self_comp_norm`.
 * `Representation.averageMap_eq_invOf_card_smul_norm`: the averaging projection is the group sum
   `Representation.norm` scaled by the inverse of the group order.
 * `Representation.averageMap_apply`: the same identity evaluated at a vector.
@@ -196,23 +193,6 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 public section
 
 namespace Representation
-
-section Norm
-
-variable {k G V : Type*} [Semiring k] [Group G] [Fintype G] [AddCommGroup V] [Module k V]
-  (ρ : Representation k G V) (g : G)
-
-/-- The norm annihilates the image of `ρ(g) - 𝟙` for any element `g` of a finite group. -/
-@[simp]
-theorem norm_comp_apply_sub_id_eq_zero : ρ.norm ∘ₗ (ρ g - LinearMap.id) = 0 := by
-  rw [LinearMap.comp_sub, norm_comp_self, LinearMap.comp_id, sub_self]
-
-/-- The norm takes values fixed by `g`, so composing it with `ρ(g) - 𝟙` gives zero. -/
-@[simp]
-theorem apply_sub_id_comp_norm_eq_zero : (ρ g - LinearMap.id) ∘ₗ ρ.norm = 0 := by
-  rw [LinearMap.sub_comp, self_comp_norm, LinearMap.id_comp, sub_self]
-
-end Norm
 
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 variable (ρ : Representation k G V) [Fintype G] [Invertible (Fintype.card G : k)]
