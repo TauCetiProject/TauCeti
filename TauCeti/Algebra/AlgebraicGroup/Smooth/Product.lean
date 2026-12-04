@@ -25,7 +25,7 @@ a finite-type ambient affine group.
   smooth.
 * `TauCeti.FiniteTypeCommHopfAlgCat.smooth_tensorProduct`: the same statement for finite-type
   coordinate Hopf algebras, phrased with `Algebra.Smooth`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_piTensorProduct` extends this to any finite family,
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_iteratedTensorProduct` extends this to any finite family,
   including the empty family.
 * `TauCeti.smoothCommHopfAlgProperty.semidirectProduct`: a semidirect product of smooth affine
   groups is smooth.
@@ -134,9 +134,9 @@ private theorem smooth_finTensor (R : Type u) [CommRing R] {n : ℕ}
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 
 /-- A product over any finite index type is smooth when all its factors are smooth. -/
-theorem smooth_piTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
-    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (piTensorProduct R H) := by
-  rw [piTensorProduct_def]
+theorem smooth_iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (iteratedTensorProduct R H) := by
+  rw [iteratedTensorProduct_def]
   exact smooth_finTensor R _ (fun j => h ((Finite.equivFin ι).symm j))
 
 end FiniteTypeCommHopfAlgCat

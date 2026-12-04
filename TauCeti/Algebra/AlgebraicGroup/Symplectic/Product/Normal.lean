@@ -33,7 +33,7 @@ universe u v w
 
 namespace TauCeti.Symplectic.Product
 
-open FiniteTypeCommHopfAlgCat (smooth_piTensorProduct)
+open FiniteTypeCommHopfAlgCat (smooth_iteratedTensorProduct)
 
 /-- Centrality of the projected matrix subgroup is centrality of the coordinate morphism's image. -/
 private theorem map_eval_matrixSubgroup_le_center_iff
@@ -78,12 +78,14 @@ private theorem eq_bot_of_geometric_projections
   rw [matrixSubgroup_def] at hmatrix
   have hS : S = ⊤ := Subgroup.map_injective e.injective
     (hmatrix.trans (Subgroup.map_equiv_top e).symm)
-  let _ : Algebra.Smooth k H := smooth_piTensorProduct k
+  let _ : Algebra.Smooth k H := smooth_iteratedTensorProduct k
     (fun j => FiniteTypeCommHopfAlgCat.of k (Symplectic.coordinateHopfAlgebra k (m j))) fun i =>
     (inferInstance : Algebra.Smooth k (Symplectic.coordinateHopfAlgebra k (m i)))
   let _ : IsReduced H := isReduced_of_smooth k H
-  let _ : IsReduced (CommHopfAlgCat.quotient H (⊥ : HopfIdeal k H)) :=
-    (Ideal.isRadical_iff_quotient_reduced (⊥ : Ideal H)).mp (Ideal.isRadical_bot (R := H))
+  let _ : IsReduced (CommHopfAlgCat.quotient H (⊥ : HopfIdeal k H)) := by
+    change IsReduced (H ⧸ (⊥ : HopfIdeal k H).toIdeal)
+    rw [HopfIdeal.bot_toIdeal]
+    exact (Ideal.isRadical_iff_quotient_reduced (⊥ : Ideal H)).mp (Ideal.isRadical_bot (R := H))
   exact le_bot_iff.mp (HopfIdeal.le_of_quotientPointsSubgroup_le (K := K) (J := ⊥)
     (I := I) (le_top.trans hS.ge))
 
@@ -138,8 +140,7 @@ theorem eq_bot_of_forall_not_map_eval_le_center
       | exact Or.inr inferInstance
       | exact Or.inl inferInstance
       | apply Or.inl
-        exact (fun {F : Type _} [Field F] [CharZero F] (Q : _root_.CommHopfAlgCat F)
-          [Algebra.FiniteType F Q] => TauCeti.HopfAlgebra.isReduced_of_charZero F Q) _) :
+        exact TauCeti.HopfIdeal.isReduced_quotient_of_charZero _) :
     I = ⊥ := by
   exact eq_bot_of_forall_exists_noncentral_projection k m I hn
     (fun i hi => ⟨CommAlgCat.of k A, hred, hp i hi⟩)
@@ -155,8 +156,7 @@ theorem eq_bot_of_forall_centerDefiningIdeal_not_le_comap
     (hred : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) I) := by
       first
       | infer_instance
-      | exact (fun {F : Type _} [Field F] [CharZero F] (Q : _root_.CommHopfAlgCat F)
-          [Algebra.FiniteType F Q] => TauCeti.HopfAlgebra.isReduced_of_charZero F Q) _) :
+      | exact TauCeti.HopfIdeal.isReduced_quotient_of_charZero _) :
     I = ⊥ := by
   let H := coordinateHopfAlgebra k m
   let Q := CommHopfAlgCat.quotient H I

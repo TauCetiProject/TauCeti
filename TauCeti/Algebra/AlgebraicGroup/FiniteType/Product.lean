@@ -302,57 +302,39 @@ variable {H K L : FiniteTypeCommHopfAlgCat.{u, v} R}
 
 /-- The morphism out of the tensor product determined by a morphism on each factor. -/
 noncomputable def tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) : tensorProduct H K ⟶ L :=
-  letI : Algebra.FiniteType R (H ⊗[R] K) := tensorProduct_finiteType (R := R) H K
-  ofHom ((Bialgebra.mulBialgHom R L).comp
-      (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)))
+  ObjectProperty.homMk (_root_.CommHopfAlgCat.tensorProductDesc f.hom g.hom)
 
 /-- The underlying bialgebra map of the induced morphism multiplies the images of both factors. -/
 theorem toBialgHom_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
     toBialgHom (tensorProductDesc f g) =
       (Bialgebra.mulBialgHom R L).comp
-        (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)) := by
-  let _ := tensorProduct_finiteType (R := R) H K
-  exact toBialgHom_ofHom _
+        (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)) :=
+  _root_.CommHopfAlgCat.tensorProductDesc_hom f.hom g.hom
 
 /-- The morphism induced by a pair of maps sends a pure tensor to the product of its images. -/
 @[simp↓] theorem tensorProductDesc_apply_tmul (f : H ⟶ L) (g : K ⟶ L) (x : H) (y : K) :
-    toBialgHom (tensorProductDesc f g) (x ⊗ₜ[R] y) = toBialgHom f x * toBialgHom g y := by
-  rw [toBialgHom_tensorProductDesc, BialgHom.comp_apply]
-  simp
+    toBialgHom (tensorProductDesc f g) (x ⊗ₜ[R] y) = toBialgHom f x * toBialgHom g y :=
+  _root_.CommHopfAlgCat.tensorProductDesc_apply_tmul f.hom g.hom x y
 
 /-- Restricting the induced morphism to the left tensor factor recovers its left input. -/
 @[simp] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
     includeLeft H K ≫ tensorProductDesc f g = f := by
-  apply hom_ext
-  ext x
-  rw [toBialgHom_comp, BialgHom.comp_apply, includeLeft_apply, tensorProductDesc_apply_tmul,
-    map_one, mul_one]
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.includeLeft_tensorProductDesc f.hom g.hom
 
 /-- Restricting the induced morphism to the right tensor factor recovers its right input. -/
 @[simp] theorem includeRight_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
     includeRight H K ≫ tensorProductDesc f g = g := by
-  apply hom_ext
-  ext x
-  rw [toBialgHom_comp, BialgHom.comp_apply, includeRight_apply, tensorProductDesc_apply_tmul,
-    map_one, one_mul]
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.includeRight_tensorProductDesc f.hom g.hom
 
 /-- A morphism out of the tensor product is determined by its restrictions to the factors. -/
 @[ext] theorem tensorProduct_hom_ext {f g : tensorProduct H K ⟶ L}
     (hl : includeLeft H K ≫ f = includeLeft H K ≫ g)
     (hr : includeRight H K ≫ f = includeRight H K ≫ g) : f = g := by
-  have eval {X : FiniteTypeCommHopfAlgCat.{u, v} R} (ι : X ⟶ tensorProduct H K)
-      (h : ι ≫ f = ι ≫ g) (x : X) :
-      toBialgHom f (toBialgHom ι x) = toBialgHom g (toBialgHom ι x) := by
-    simpa only [toBialgHom_comp, BialgHom.comp_apply] using congrArg (fun h => toBialgHom h x) h
-  apply hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  apply Algebra.TensorProduct.ext <;> apply AlgHom.ext <;> intro x
-  · have hx := eval _ hl x
-    rw [includeLeft_apply H K x] at hx
-    exact hx
-  · have hx := eval _ hr x
-    rw [includeRight_apply H K x] at hx
-    exact hx
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.tensorProduct_hom_ext (congrArg (fun h ↦ h.hom) hl)
+    (congrArg (fun h ↦ h.hom) hr)
 
 end Coproduct
 

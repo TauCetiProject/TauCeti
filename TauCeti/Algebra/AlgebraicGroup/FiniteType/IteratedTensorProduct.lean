@@ -12,11 +12,11 @@ import Mathlib.SetTheory.Cardinal.Finite
 /-!
 # Finite tensor coproducts of commutative Hopf algebras
 
-For a finite family of affine groups of finite type, `piTensorProduct` is the coordinate Hopf
+For a finite family of affine groups of finite type, `iteratedTensorProduct` is the coordinate Hopf
 algebra of their product. A morphism from this algebra is uniquely determined by its restrictions
 to the factors. Over every coefficient algebra, product points are tuples of factor points.
 Restriction along `includeFactor` reads the corresponding coordinate in either direction of
-`piTensorProductPointsMulEquiv`. The empty family represents the trivial group.
+`iteratedTensorProductPointsMulEquiv`. The empty family represents the trivial group.
 -/
 
 public section
@@ -171,44 +171,44 @@ end FinTensor
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 
 /-- The finite tensor product of coordinate Hopf algebras represents the product of their groups. -/
-noncomputable def piTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
+noncomputable def iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
     FiniteTypeCommHopfAlgCat.{u, u} R :=
   FinTensor.tensorProduct R (fun j => H ((Finite.equivFin ι).symm j))
 
 /-- A finite tensor product is computed by enumerating the indices. -/
-theorem piTensorProduct_def (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
-    piTensorProduct R H =
+theorem iteratedTensorProduct_def (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
+    iteratedTensorProduct R H =
       FinTensor.tensorProduct R (fun j => H ((Finite.equivFin ι).symm j)) := by
   rfl
 
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
 noncomputable def includeFactor (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
-    (i : ι) → H i ⟶ piTensorProduct R H :=
-  Equiv.piCongrLeft (fun i => H i ⟶ piTensorProduct R H) (Finite.equivFin ι).symm
+    (i : ι) → H i ⟶ iteratedTensorProduct R H :=
+  Equiv.piCongrLeft (fun i => H i ⟶ iteratedTensorProduct R H) (Finite.equivFin ι).symm
     (FinTensor.includeFactor R _)
 
 private theorem includeFactor_equivFin (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
     (j : Fin (Nat.card ι)) : includeFactor R H ((Finite.equivFin ι).symm j) =
       FinTensor.includeFactor R (fun a => H ((Finite.equivFin ι).symm a)) j :=
-  Equiv.piCongrLeft_apply_apply (fun i => H i ⟶ piTensorProduct R H)
+  Equiv.piCongrLeft_apply_apply (fun i => H i ⟶ iteratedTensorProduct R H)
     (Finite.equivFin ι).symm _ j
 
 /-- The map out of a finite tensor product determined by the maps on its factors. -/
-noncomputable def piTensorProductDesc (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
-    {L : FiniteTypeCommHopfAlgCat.{u, u} R} (f : ∀ i, H i ⟶ L) : piTensorProduct R H ⟶ L :=
+noncomputable def iteratedTensorProductDesc (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    {L : FiniteTypeCommHopfAlgCat.{u, u} R} (f : ∀ i, H i ⟶ L) : iteratedTensorProduct R H ⟶ L :=
   FinTensor.finiteProductDesc R _ (fun j => f ((Finite.equivFin ι).symm j))
 
 /-- Restricting the induced morphism to a factor recovers the prescribed morphism. -/
-@[simp] theorem includeFactor_piTensorProductDesc (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+@[simp] theorem includeFactor_iteratedTensorProductDesc (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
     {L : FiniteTypeCommHopfAlgCat.{u, u} R} (f : ∀ i, H i ⟶ L) (i : ι) :
-    includeFactor R H i ≫ piTensorProductDesc R H f = f i := by
+    includeFactor R H i ≫ iteratedTensorProductDesc R H f = f i := by
   obtain ⟨j, rfl⟩ := (Finite.equivFin ι).symm.surjective i
   rw [includeFactor_equivFin]
   exact FinTensor.includeFactor_finiteProductDesc R _ _ j
 
 /-- Two maps out of a finite tensor product agree if they agree on every factor. -/
-@[ext] theorem piTensorProduct_hom_ext (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
-    {L : FiniteTypeCommHopfAlgCat.{u, u} R} {f g : piTensorProduct R H ⟶ L}
+@[ext] theorem iteratedTensorProduct_hom_ext (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    {L : FiniteTypeCommHopfAlgCat.{u, u} R} {f g : iteratedTensorProduct R H ⟶ L}
     (h : ∀ i, includeFactor R H i ≫ f = includeFactor R H i ≫ g) : f = g := by
   apply FinTensor.finiteProduct_hom_ext R _
   intro j
@@ -216,9 +216,9 @@ noncomputable def piTensorProductDesc (H : ι → FiniteTypeCommHopfAlgCat.{u, u
   rwa [includeFactor_equivFin] at hj
 
 /-- Evaluating a point of the represented product gives a tuple of points of its factors. -/
-noncomputable def piTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
+noncomputable def iteratedTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R) :
-    HopfAlgebra.points (R := R) (H := piTensorProduct R H) A ≃*
+    HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A ≃*
       (∀ i, HopfAlgebra.points (R := R) (H := H i) A) :=
   (FinTensor.finiteProductPointsMulEquiv R A _).trans
     (MulEquiv.piCongrLeft (fun i => HopfAlgebra.points (R := R) (H := H i) A)
@@ -226,10 +226,10 @@ noncomputable def piTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
 
 /-- Evaluating the tuple at one factor is restriction along the corresponding coordinate
 inclusion. -/
-@[simp] theorem piTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
+@[simp] theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
-    (p : HopfAlgebra.points (R := R) (H := piTensorProduct R H) A) (i : ι) :
-    piTensorProductPointsMulEquiv R A H p i =
+    (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H p i =
       ((pointsFunctor (R := R)).map (includeFactor R H i).op).app A p := by
   obtain ⟨j, rfl⟩ := (Finite.equivFin ι).symm.surjective i
   rw [includeFactor_equivFin]
@@ -239,20 +239,20 @@ inclusion. -/
     e q j).trans (FinTensor.finiteProductPointsMulEquiv_apply R A _ p j)
 
 /-- Restricting the product point built from a tuple recovers the chosen entry. -/
-@[simp↓] theorem includeFactor_piTensorProductPointsMulEquiv_symm (A : CommAlgCat.{v} R)
+@[simp↓] theorem includeFactor_iteratedTensorProductPointsMulEquiv_symm (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
     (p : ∀ i, HopfAlgebra.points (R := R) (H := H i) A) (i : ι) :
     ((pointsFunctor (R := R)).map (includeFactor R H i).op).app A
-      ((piTensorProductPointsMulEquiv R A H).symm p) = p i := by
-  rw [← piTensorProductPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+      ((iteratedTensorProductPointsMulEquiv R A H).symm p) = p i := by
+  rw [← iteratedTensorProductPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- Precomposition of a tuple point with a coordinate inclusion reads that factor. -/
-@[simp↓] theorem mapDomain_piTensorProductPointsMulEquiv_symm (A : CommAlgCat.{v} R)
+@[simp↓] theorem mapDomain_iteratedTensorProductPointsMulEquiv_symm (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
     (p : ∀ i, HopfAlgebra.points (R := R) (H := H i) A) (i : ι) :
     BialgHom.mapDomain (toBialgHom (includeFactor R H i))
-      ((piTensorProductPointsMulEquiv R A H).symm p) = p i := by
-  refine Eq.trans ?_ (includeFactor_piTensorProductPointsMulEquiv_symm R A H p i)
+      ((iteratedTensorProductPointsMulEquiv R A H).symm p) = p i := by
+  refine Eq.trans ?_ (includeFactor_iteratedTensorProductPointsMulEquiv_symm R A H p i)
   apply WithConv.ofConv_injective
   ext x
   rw [pointsFunctor_map_app_apply_apply, BialgHom.mapDomain_apply_apply, Quiver.Hom.unop_op]

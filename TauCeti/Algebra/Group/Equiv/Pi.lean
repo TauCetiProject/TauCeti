@@ -161,3 +161,8 @@ def Fin.consMulEquiv {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)] :
 theorem Fin.consMulEquiv_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
     (v : G 0 × (∀ i : Fin n, G i.succ)) : Fin.consMulEquiv G v = Fin.cons v.1 v.2 := by
   rfl
+
+/-- The inverse tuple equivalence extracts the first entry and the remaining coordinates. -/
+@[to_additive (attr := simp) /-- The inverse extracts the head and tail of an additive tuple. -/]
+theorem Fin.consMulEquiv_symm_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
+    (f : ∀ i, G i) : (Fin.consMulEquiv G).symm f = (f 0, Fin.tail f) := (rfl)

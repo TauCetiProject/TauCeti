@@ -26,6 +26,9 @@ isomorphisms of group schemes.
 
 ## Main declarations
 
+* `CommHopfAlgCat.tensorProductDesc` and `CommHopfAlgCat.tensorProduct_hom_ext`: a map out of
+  the tensor product is uniquely determined by the maps on its two factors.
+
 * `CommHopfAlgCat.swapEnd`, `swapEnd_comp_swapEnd`, `swapEnd_comp_mulBialgHom`: the factor-swap
   endomorphism, its involutivity, and its invariance on multiplication `H ⊗[R] H ⟶ H`.
 * `CommHopfAlgCat.tensorProductCongr`: the tensor product of two isomorphisms, with
@@ -68,6 +71,74 @@ theorem swapEnd_comp_mulBialgHom :
       CommHopfAlgCat.ofHom (Bialgebra.mulBialgHom R H) :=
   CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
     Algebra.TensorProduct.ext' fun x y ↦ mul_comm y x
+
+section Coproduct
+
+variable {H K L : CommHopfAlgCat.{v} R}
+
+/-- The left coproduct injection of commutative Hopf algebras. -/
+noncomputable abbrev includeLeft (H K : CommHopfAlgCat.{v} R) :
+    H ⟶ of R (H ⊗[R] K) :=
+  ofHom (TauCeti.Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H) (H₂ := K))
+
+/-- The right coproduct injection of commutative Hopf algebras. -/
+noncomputable abbrev includeRight (H K : CommHopfAlgCat.{v} R) :
+    K ⟶ of R (H ⊗[R] K) :=
+  ofHom (TauCeti.Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H) (H₂ := K))
+
+/-- The map from the tensor product induced by a pair of commutative Hopf algebra maps. -/
+noncomputable def tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) : of R (H ⊗[R] K) ⟶ L :=
+  ofHom ((Bialgebra.mulBialgHom R L).comp (Bialgebra.TensorProduct.map f.hom g.hom))
+
+/-- The underlying bialgebra map of the coproduct morphism. -/
+theorem tensorProductDesc_hom (f : H ⟶ L) (g : K ⟶ L) :
+    (tensorProductDesc f g).hom =
+      (Bialgebra.mulBialgHom R L).comp (Bialgebra.TensorProduct.map f.hom g.hom) :=
+  hom_ofHom _
+
+/-- The induced morphism multiplies the images of a pure tensor's two factors. -/
+@[simp↓] theorem tensorProductDesc_apply_tmul (f : H ⟶ L) (g : K ⟶ L) (x : H) (y : K) :
+    (tensorProductDesc f g).hom (x ⊗ₜ[R] y) = f.hom x * g.hom y := by
+  rw [tensorProductDesc_hom, BialgHom.comp_apply]
+  simp
+
+/-- Restriction of the induced morphism to the left factor. -/
+@[reassoc (attr := simp)] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
+    includeLeft H K ≫ tensorProductDesc f g = f := by
+  apply hom_ext
+  ext x
+  simp only [hom_comp, BialgHom.comp_apply, includeLeft, hom_ofHom,
+    TauCeti.Bialgebra.TensorProduct.includeLeft_apply]
+  rw [tensorProductDesc_apply_tmul f g, map_one, mul_one]
+
+/-- Restriction of the induced morphism to the right factor. -/
+@[reassoc (attr := simp)] theorem includeRight_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
+    includeRight H K ≫ tensorProductDesc f g = g := by
+  apply hom_ext
+  ext x
+  simp only [hom_comp, BialgHom.comp_apply, includeRight, hom_ofHom,
+    TauCeti.Bialgebra.TensorProduct.includeRight_apply]
+  rw [tensorProductDesc_apply_tmul f g, map_one, one_mul]
+
+/-- Two morphisms from a tensor product agree if they agree on both factors. -/
+theorem tensorProduct_hom_ext {f g : of R (H ⊗[R] K) ⟶ L}
+    (hl : includeLeft H K ≫ f = includeLeft H K ≫ g)
+    (hr : includeRight H K ≫ f = includeRight H K ≫ g) : f = g := by
+  apply hom_ext
+  apply BialgHom.coe_toAlgHom_injective
+  apply Algebra.TensorProduct.ext
+  · simpa only [includeLeft, hom_comp, hom_ofHom, BialgHom.comp_toAlgHom,
+      TauCeti.Bialgebra.TensorProduct.includeLeft_toAlgHom] using
+      congrArg (fun h ↦ h.hom.toAlgHom) hl
+  · apply AlgHom.ext
+    intro x
+    -- The right restriction evaluates the underlying algebra map at a pure tensor.
+    change f.hom (1 ⊗ₜ[R] x) = g.hom (1 ⊗ₜ[R] x)
+    simpa only [includeRight, hom_comp, hom_ofHom, BialgHom.comp_apply,
+      TauCeti.Bialgebra.TensorProduct.includeRight_apply] using
+      congrArg (fun h ↦ h.hom x) hr
+
+end Coproduct
 
 section TensorProductCongr
 

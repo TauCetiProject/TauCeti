@@ -26,13 +26,13 @@ universe u v w
 
 namespace TauCeti.Symplectic.Product
 
-open FiniteTypeCommHopfAlgCat (piTensorProduct piTensorProductPointsMulEquiv
-  piTensorProductPointsMulEquiv_apply includeFactor pointsFunctor)
+open FiniteTypeCommHopfAlgCat (iteratedTensorProduct iteratedTensorProductPointsMulEquiv
+  iteratedTensorProductPointsMulEquiv_apply includeFactor pointsFunctor)
 
 /-- The actual affine coordinate Hopf algebra of the family of symplectic groups. -/
 noncomputable abbrev coordinateHopfAlgebra (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
     (m : ι → ℕ) :=
-  (piTensorProduct R fun i =>
+  (iteratedTensorProduct R fun i =>
     FiniteTypeCommHopfAlgCat.of R (Symplectic.coordinateHopfAlgebra R (m i))).obj
 
 /-- The homomorphism of coordinate algebras representing projection to the specified factor. -/
@@ -47,7 +47,7 @@ noncomputable def pointsMulEquiv (R : Type u) [CommRing R] {ι : Type*} [Finite 
     (A : Type v) [CommRing A] [Algebra R A] :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A) ≃*
       (∀ i, GLSymplecticFin (m i) A) :=
-  (piTensorProductPointsMulEquiv R (CommAlgCat.of R A)
+  (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
     (fun i => FiniteTypeCommHopfAlgCat.of R (Symplectic.coordinateHopfAlgebra R (m i)))).trans
       (MulEquiv.piCongrRight fun i => Symplectic.pointsMulEquiv R (m i))
 
@@ -55,7 +55,7 @@ private theorem pointsMulEquiv_apply_eq (R : Type u) [CommRing R] {ι : Type*} [
     (A : Type v) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A)) (i : ι) :
     pointsMulEquiv R m A p i = Symplectic.pointsMulEquiv R (m i) (A := A)
-      (piTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun j =>
+      (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun j =>
         FiniteTypeCommHopfAlgCat.of R (Symplectic.coordinateHopfAlgebra R (m j))) p i) := rfl
 
 /-- Each matrix in the tuple is the symplectic point obtained by restriction to its factor. -/
@@ -67,7 +67,7 @@ private theorem pointsMulEquiv_apply_eq (R : Type u) [CommRing R] {ι : Type*} [
       (BialgHom.mapDomain (coordinateInclusion R m i).hom p) := by
   rw [pointsMulEquiv_apply_eq]
   apply congrArg (Symplectic.pointsMulEquiv R (m i) (A := A))
-  rw [piTensorProductPointsMulEquiv_apply]
+  rw [iteratedTensorProductPointsMulEquiv_apply]
   apply WithConv.ofConv_injective
   ext x
   rw [FiniteTypeCommHopfAlgCat.pointsFunctor_map_app_apply_apply,
