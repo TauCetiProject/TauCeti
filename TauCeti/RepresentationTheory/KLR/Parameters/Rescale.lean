@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
+public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 import Mathlib.Tactic.Ring
 
@@ -20,10 +21,8 @@ units and lower coefficients, over any commutative ring. Rescalings compose and 
 invertible, and commute with change of coefficient ring.
 
 The quadratic identity `Q' i j (μ i * u, μ j * v) = κ i j * κ j i * Q i j (u,v)`
-and the corresponding three-variable braid identity supply the polynomial identities
-needed to change dot and crossing generators in a quiver Hecke presentation. The braid
-polynomial acquires the additional factor `μ i ⁻¹`, since its denominator uses two dots
-of colour `i`. No homogeneity or domain hypothesis is needed.
+supplies the quadratic-relation identity needed to change dot and crossing generators
+in a quiver Hecke presentation. No homogeneity or domain hypothesis is needed.
 
 ## References
 
@@ -156,31 +155,6 @@ theorem mvPolynomialRescale_Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ 
     MvPolynomial.rescale ![(μ i : k), (μ j : k)] ((P.rescale μ κ).Q i j) =
       C ((κ i j h : k) * (κ j i h.symm : k)) * P.Q i j := by
   rw [Q_rescale P μ κ h, map_mul, algHom_C]
-  congr 1
-  apply MvPolynomial.rescale_rescale_of_mul_eq_one
-  intro r
-  fin_cases r <;> simp
-
-/-- The braid polynomial in inverse dot coordinates. Its extra inverse dot scale comes
-from dividing by a difference of two variables of colour `i`. -/
-theorem braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
-    {i j : I} (h : i ≠ j) :
-    (P.rescale μ κ).braidPolynomial i j =
-      C ((κ i j h : k) * (κ j i h.symm : k) * ↑((μ i)⁻¹)) *
-        MvPolynomial.rescale ![(↑((μ i)⁻¹) : k), ↑((μ i)⁻¹), ↑((μ j)⁻¹)]
-          (P.braidPolynomial i j) := by
-  rw [braidPolynomial_def, Q_rescale P μ κ h,
-    firstDividedDifference_C_mul, firstDividedDifference_rescale, ← braidPolynomial_def]
-  simp only [map_mul, mul_assoc]
-
-/-- The braid-relation identity in the new dot coordinates, with the necessary
-inverse scale of the outside colour. -/
-theorem mvPolynomialRescale_braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
-    {i j : I} (h : i ≠ j) :
-    MvPolynomial.rescale ![(μ i : k), (μ i : k), (μ j : k)]
-        ((P.rescale μ κ).braidPolynomial i j) =
-      C ((κ i j h : k) * (κ j i h.symm : k) * ↑((μ i)⁻¹)) * P.braidPolynomial i j := by
-  rw [braidPolynomial_rescale P μ κ h, map_mul, algHom_C]
   congr 1
   apply MvPolynomial.rescale_rescale_of_mul_eq_one
   intro r
