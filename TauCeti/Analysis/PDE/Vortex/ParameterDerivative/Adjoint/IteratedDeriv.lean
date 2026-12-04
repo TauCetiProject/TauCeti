@@ -27,11 +27,14 @@ these operators and their parameter derivatives of every finite order on errors 
 `exp(-c ρ)`, `ρ(z) = √(1 + |z|²)`, `|c| < 1/2`. The weighted Sobolev estimates for `Q†` and `(Q†)'`
 are in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`, and those for `(Q†)''` in
 `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Second`. This file proves the duality
-`(Q†)ₙ = (ι ∘ Qₙ)†` (`TauCeti.Vortex.iteratedDeriv_adjoint_orthogonalRightInverse`), the weighted
-`L²` estimate `‖exp(c ρ) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c ρ) g‖₂` when `‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`
-(`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`), and the
-weighted Sobolev estimate at every order: if each `aⱼ`, `1 ≤ j ≤ n`, is the class of a smooth field
-whose coordinates have derivatives bounded by `Mʲ` through order `k`, then
+`(Q†)ₙ = (ι ∘ Qₙ)†` (`TauCeti.Vortex.iteratedDeriv_adjoint_orthogonalRightInverse`), the radial
+weighted `L²` estimate `‖exp(c ρ) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c ρ) g‖₂` when `‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`
+(`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`)—uniform at
+fixed degree `m` over smooth vortices with bounded coordinate derivatives of every order whose zeros
+lie in a fixed disc of radius `R₀`, with `K` depending only on `m`, `R₀`, `c` and `n`—and the
+weighted Sobolev estimate at every order: if in addition the coordinates of `x` have derivatives
+bounded by `B` through order `k` and each `aⱼ`, `1 ≤ j ≤ n`, is the class of a smooth field whose
+coordinates have derivatives bounded by `Mʲ` through order `k`, then
 
 `‖exp(c ρ) (Q†)ₙ g‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c ρ) g‖_(H^k)`
 
@@ -426,11 +429,11 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
         (iteratedDeriv (n - i) a t₀)) h +
       sobolevFieldValues (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection
         sobolevFieldValues (sobolevGaugeFixedOperator (a t))) t₀ y₀))
-    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦ by
-      filter_upwards [coeFn_inclusionLp_add_ae_eq _ (hW l) (hV' l),
-        (Lp.coeFn_add (E := EuclideanSpace ℝ (Fin 4)) (p := 2) (μ := μ⊤) _ _).filter_mono
-          (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-      rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
+    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦
+      coeFn_inclusionLp_add_ae_eq_map_add Measure.ae_le_ae_restrict_coe_opens_top
+        (Nat.cast_nonneg k) (fun z ↦ (Complex.ofRealCLM.comp
+          (EuclideanSpace.proj l)).toAddMonoidHom.comp
+            (DistribSMul.toAddMonoidHom _ (Real.exp (c * φ z)))) (hW l) (hV' l)
   refine ⟨U, hU, hUn.trans ?_⟩
   have hWV : ‖fun l ↦ W l + inclusion hk1 (V l)‖ ≤
       M ^ (n - i) * (Ct * ‖u‖ + Kπ (n - i) * 4 * ‖u₀‖) := by

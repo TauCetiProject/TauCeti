@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
 import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Weighted Sobolev estimates for the adjoints of the vortex right inverses
@@ -44,11 +43,13 @@ those for `Q`, `Q†` and `y₀` (`exists_norm_exp_mul_smul_fderiv_adjoint_ortho
 hold for any weight `exp(c φ)`.
 
 The weighted `L²` and Sobolev estimates for the second parameter derivative `(Q†)''` are in
-`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Second`, those for the derivatives of
-every order `(Q†)ₙ` in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`,
-and those for `Q†`, `(Q†)'` and `(Q†)ₙ` with weights centred on the zeros, uniform over the whole
-moduli space, in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.ZeroCentred`; that for
-`(Q†)''` is in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred.Second`.
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Second`, and those for the derivatives of
+every order `(Q†)ₙ` in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`.
+With weights centred on the zeros, uniform over the whole moduli space, the weighted `L²` estimates
+for `Q†`, `(Q†)'` and `(Q†)ₙ` are in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred`,
+their weighted Sobolev estimates are in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.ZeroCentred`, and both estimates for
+`(Q†)''` are in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred.Second`.
 
 ## References
 
@@ -109,18 +110,6 @@ theorem exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL (k : ℕ) :
   · rw [norm_zero, zero_add]
     have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
     gcongr
-
-/-- Coordinates of `exp(c φ) F` and `exp(c φ) G` in `H^s(ℂ)` give coordinates of
-`exp(c φ) (F - G)`, for `F, G ∈ L²` and any weight `φ`. -/
-theorem coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub {s c : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
-    {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
-    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • F z) i : ℂ))
-    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • G z) i : ℂ)) :
-    ⇑(inclusionLp hs (v₁ - v₂)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * φ z) • (F - G) z) i : ℂ) := by
-  filter_upwards [coeFn_inclusionLp_sub_ae_eq _ h₁ h₂,
-    (Lp.coeFn_sub F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-  rw [hz, hz', Pi.sub_apply, smul_sub, PiLp.sub_apply, ofReal_sub]
 
 /-- **The projection onto the values of the kernel.** If the kernel of the realization `L_a` is
 finite-dimensional, as it is at a plane vortex, then every `g ∈ L²` has a kernel element `y₀` whose
@@ -327,8 +316,11 @@ theorem exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse {m : ℕ}
       obtain ⟨y, hy, rfl⟩ := exists_mem_ker_sobolevFieldValues_eq hx.continuous hax hw'
       rw [← L2.inner_def]
       exact horth y hy)
-    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦ coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub
-      (hw i) (hu₀' i)
+    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦
+      coeFn_inclusionLp_sub_ae_eq_map_sub Measure.ae_le_ae_restrict_coe_opens_top
+        (Nat.cast_nonneg k) (fun z ↦ (Complex.ofRealCLM.comp
+          (EuclideanSpace.proj i)).toAddMonoidHom.comp
+            (DistribSMul.toAddMonoidHom _ (Real.exp (c * φ z)))) (hw i) (hu₀' i)
   refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ by rw [map_sub, hQe, sub_zero]),
     hun.trans ?_⟩
   calc K₂ * ‖fun i ↦ w i - inclusion hk1 (u₀ i)‖ ≤ K₂ * (‖w‖ + ‖u₀‖) := by
@@ -529,7 +521,9 @@ theorem exists_norm_exp_mul_smul_fderiv_adjoint_orthogonalRightInverse_le (k : �
   obtain ⟨huSn', huS'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) huS
   -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
   obtain ⟨u, hu, hun⟩ := hKAb _ (fun i ↦ inclusion hk1 (uS i) - W i) fun i ↦
-    coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub (huS' i) (hW i)
+    coeFn_inclusionLp_sub_ae_eq_map_sub Measure.ae_le_ae_restrict_coe_opens_top (Nat.cast_nonneg k)
+      (fun z ↦ (Complex.ofRealCLM.comp (EuclideanSpace.proj i)).toAddMonoidHom.comp
+        (DistribSMul.toAddMonoidHom _ (Real.exp (c * φ z)))) (huS' i) (hW i)
   refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ ?_), hun.trans ?_⟩
   · rw [fderiv_adjoint_orthogonalRightInverse_apply_eq hx hsol hframe hax ha v g hy₀ horth]
   calc KA * ‖fun i ↦ inclusion hk1 (uS i) - W i‖ ≤ KA * (‖uS‖ + ‖W‖) := by
