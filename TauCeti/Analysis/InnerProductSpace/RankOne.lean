@@ -12,7 +12,10 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
-# Rank-one operators normalized at a vector
+# Rank-one operators
+
+The operators `rankOne 𝕜 u u` and `rankOne 𝕜 v v` are equal exactly when `u = c • v` for some
+scalar `c` with `‖c‖ = 1`.
 
 `rankOneDivNormSq 𝕜 y x` is the native rank-one operator `v ↦ ⟪x,v⟫ • y`, divided by `‖x‖²`.
 It sends a nonzero `x` to `y` and is zero when `x = 0`. Its exact operator norm is `‖y‖ / ‖x‖`,
@@ -47,6 +50,35 @@ is the symmetric operator used to build metric variations pairing positively wit
 -/
 
 public noncomputable section
+
+namespace InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The self rank-one operators of two vectors agree exactly when they differ by a scalar of
+norm one. For unit vectors, this characterizes equality of their line projections. -/
+theorem rankOne_self_eq_rankOne_self_iff {u v : E} :
+    rankOne 𝕜 u u = rankOne 𝕜 v v ↔ ∃ c : 𝕜, ‖c‖ = 1 ∧ u = c • v := by
+  constructor
+  · intro h
+    by_cases hu : u = 0
+    · have hz : rankOne 𝕜 v v = 0 := by simpa [hu] using h.symm
+      have hv : v = 0 := by simpa using rankOne_eq_zero.mp hz
+      exact ⟨1, norm_one, by simp [hu, hv]⟩
+    obtain ⟨c, _, _, _, huv, _⟩ := exists_of_rankOne_eq_rankOne hu hu h
+    have heq : ‖u‖ = ‖v‖ := by
+      apply (sq_eq_sq₀ (norm_nonneg u) (norm_nonneg v)).mp
+      simpa only [norm_rankOne, ← pow_two] using congrArg norm h
+    have hv : ‖v‖ ≠ 0 := heq ▸ norm_ne_zero_iff.mpr hu
+    refine ⟨c, mul_right_cancel₀ hv ?_, huv⟩
+    rw [← norm_smul, ← huv, heq, one_mul]
+  · rintro ⟨c, hc, rfl⟩
+    ext1 x
+    simp only [rankOne_apply, inner_smul_left, smul_smul]
+    rw [mul_right_comm, RCLike.conj_mul, hc]
+    simp
+
+end InnerProductSpace
 
 namespace Continuous
 

@@ -18,6 +18,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Composition
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Pullback and restriction of modules on schemes
@@ -469,6 +470,34 @@ lemma unit_comp_pushforward_map_pullbackComp_inv_app (f : X ⟶ Y) (g : Y ⟶ Z)
   rw [conjugateEquiv_pullbackComp_inv] at h
   rw [← h, Adjunction.comp_unit_app, Category.assoc]
   rfl
+
+/-- Over an open on which a scheme morphism is an isomorphism, its pullback unit is
+an isomorphism on sections. -/
+theorem isIso_unit_app_app_of_isIso_morphismRestrict (π : X ⟶ Y) (M : Y.Modules)
+    {U V : Y.Opens} [IsIso (π ∣_ U)] (hVU : V ≤ U) :
+    IsIso (((pullbackPushforwardAdjunction π).unit.app M).app V) := by
+  let a := (π ⁻¹ᵁ U).ι
+  have hV : V ≤ (a ≫ π).opensRange := by
+    rw [π.opensRange_preimage_ι_comp U]
+    exact hVU
+  have hq := isIso_unit_app_app_of_le_opensRange (a ≫ π) M hV
+  have ha : π ⁻¹ᵁ V ≤ a.opensRange := by simpa [a] using π.preimage_mono hVU
+  have hι := isIso_unit_app_app_of_le_opensRange a ((pullback π).obj M) ha
+  have hPullback := Hom.isIso_iff_isIso_app.mp ((pullbackComp a π).app M).isIso_inv
+    ((a ≫ π) ⁻¹ᵁ V)
+  have hPushforward := Hom.isIso_iff_isIso_app.mp
+    ((pushforwardComp a π).app ((pullback a).obj ((pullback π).obj M))).isIso_hom V
+  have hc := congrArg (fun f ↦ f.app V)
+    (unit_comp_pushforward_map_pullbackComp_inv_app a π M)
+  simp only [Hom.comp_app, pushforward_map_app] at hc
+  let unit := ((pullbackPushforwardAdjunction π).unit.app M).app V
+  let comparison :=
+    ((pushforward π).map ((pullbackPushforwardAdjunction a).unit.app ((pullback π).obj M)) ≫
+      (pushforwardComp a π).hom.app _).app V
+  have : IsIso (unit ≫ comparison) :=
+    (congrArg (fun f ↦ IsIso f) hc).mp (IsIso.comp_isIso' hq hPullback)
+  have : IsIso comparison := IsIso.comp_isIso' hι hPushforward
+  exact IsIso.of_isIso_comp_right unit comparison
 
 /-- The unit of the pullback-pushforward adjunction of a morphism `e` equal to the identity is the
 identification `M ≅ (𝟙 X)^* M = e^* M`, read through `e_* = (𝟙 X)_* = 𝟭`. -/

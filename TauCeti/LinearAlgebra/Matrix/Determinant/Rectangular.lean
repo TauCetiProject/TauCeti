@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -15,7 +16,10 @@ Multilinearity of the determinant in its rows expands `det (A * B)`, for a recta
 factor, as a weighted sum of determinants of row selections of `B`. When the middle index type
 is strictly smaller, every such row selection repeats a row, so the product has determinant
 zero over any commutative ring; no field or rank theory is needed. This also handles oversized
-minors of pairing matrices.
+minors of pairing matrices. For a weighted Hermitian square `A * diagonal d * Aᴴ` over a star
+ring, regrouping the expansion along the permutations of the rows gives the expansion of
+`(card ι)! * det (A * diagonal d * Aᴴ)` as a sum of weighted squared column minors of `A`, over all
+maps into the column index type.
 
 ## Main results
 
@@ -23,6 +27,13 @@ minors of pairing matrices.
   rectangular middle factor, as a sum over maps into the middle index type.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
+* `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
+  is the sum over all maps `f` of `∏ i, d (f i)` times the squared column minor of `A` at `f`.
+
+## References
+
+* J. B. Hough, M. Krishnapur, Y. Peres, B. Virág, *Zeros of Gaussian Analytic Functions and
+  Determinantal Point Processes*, University Lecture Series 51, AMS (2009), (4.5.2).
 -/
 
 public section
@@ -64,5 +75,50 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
   rw [det_zero_of_row_eq hab (by funext j; simp only [Matrix.submatrix_apply, id_eq, hf]),
     mul_zero]
+
+/-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
+and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is
+the sum, over all maps `f : ι → κ`, of `∏ i, d (f i)` times `det M * star (det M)` for the column
+minor `M = A.submatrix id f`. Maps that are not injective contribute `0`, and each set of
+`card ι` columns is counted once for each of its orderings. -/
+theorem factorial_mul_det_mul_diagonal_mul_conjTranspose [StarRing R] {κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (A : Matrix ι κ R) (d : κ → R) :
+    ((Fintype.card ι).factorial : R) * (A * diagonal d * Aᴴ).det =
+      ∑ f : ι → κ, (∏ i, d (f i)) * ((A.submatrix id f).det * star (A.submatrix id f).det) := by
+  -- Expanding along the rows of `A`, the term of `f` is `T f`.
+  set T : (ι → κ) → R := fun f ↦
+    (∏ i, d (f i)) * ((∏ i, A i (f i)) * star (A.submatrix id f).det) with hT
+  have hexp : (A * diagonal d * Aᴴ).det = ∑ f, T f := by
+    rw [Matrix.mul_assoc, det_mul_eq_sum_prod_mul_det_submatrix]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    have hrow : (diagonal d * Aᴴ).submatrix f id =
+        of fun i j ↦ d (f i) * (A.submatrix id f)ᴴ i j := by
+      ext i j
+      simp [diagonal_mul]
+    rw [hrow, det_mul_column, det_conjTranspose]
+    ring
+  -- Precomposing `f` with a permutation `σ` multiplies the minor by the sign of `σ`.
+  have hperm (f : ι → κ) (σ : Equiv.Perm ι) :
+      T (f ∘ σ) = (∏ i, d (f i)) * star (A.submatrix id f).det *
+        ((Equiv.Perm.sign σ : ℤ) * ∏ i, (A.submatrix id f)ᵀ (σ i) i) := by
+    have hsub : A.submatrix id (f ∘ σ) = (A.submatrix id f).submatrix id σ := by
+      simp [submatrix_submatrix]
+    simp only [hT, Function.comp_apply, hsub, det_permute', star_mul', star_intCast,
+      Equiv.prod_comp σ fun i ↦ d (f i), transpose_apply, submatrix_apply, id_eq]
+    ring
+  -- Summing over all permutations turns the row products into the minor itself.
+  have hsum (f : ι → κ) : ∑ σ : Equiv.Perm ι, T (f ∘ σ) =
+      (∏ i, d (f i)) * ((A.submatrix id f).det * star (A.submatrix id f).det) := by
+    simp_rw [hperm, ← Finset.mul_sum, ← det_apply', det_transpose]
+    ring
+  calc ((Fintype.card ι).factorial : R) * (A * diagonal d * Aᴴ).det
+      = ∑ _σ : Equiv.Perm ι, ∑ f, T f := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul, hexp]
+    _ = ∑ σ : Equiv.Perm ι, ∑ f, T (f ∘ σ) := by
+        refine Finset.sum_congr rfl fun σ _ ↦ ?_
+        exact (Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl κ)) T).symm
+    _ = _ := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun f _ ↦ hsum f
 
 end Matrix

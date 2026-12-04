@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+
 /-!
 # Evaluation of the characteristic matrix
 
@@ -16,6 +18,9 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
+
+`Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
+index type over a nontrivial commutative ring is not a unit.
 -/
 
 public section
@@ -38,3 +43,12 @@ theorem Matrix.charpoly_eq_of_map_eq_conj {R K n : Type*} [CommRing R] [CommRing
     {P : (Matrix n n K)ˣ} (h : A.map f = P * B.map f * P⁻¹) : A.charpoly = B.charpoly := by
   refine Polynomial.map_injective f hf ?_
   rw [← charpoly_map, ← charpoly_map, h, coe_units_inv, charpoly_units_conj]
+
+/-- The characteristic polynomial of a square matrix with nonempty index type over a nontrivial
+commutative ring is not a unit. -/
+theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fintype n]
+    [DecidableEq n] [Nonempty n] (A : Matrix n n R) : ¬ IsUnit A.charpoly := by
+  intro h
+  have hdeg := congrArg natDegree (A.charpoly_monic.isUnit_iff.mp h)
+  rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
+  exact Fintype.card_ne_zero hdeg
