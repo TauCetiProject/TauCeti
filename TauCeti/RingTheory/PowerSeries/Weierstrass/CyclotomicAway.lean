@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.Localization.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
@@ -41,8 +42,9 @@ inverting `p`.
 
 Completeness cannot be dropped. For `O = ℤ` and `p = 2` we have `(1 + X) ^ 2 - 1 = X (X + 2)`,
 and `ℤ⟦X⟧ ⧸ (X + 2)` is the ring of `2`-adic integers (with `X ↦ -2`), so inverting `X` gives
-`ℚ_2` rather than `ℚ[X] ⧸ (X + 2) = ℚ`. Nor can `p ∈ I`: for `O = ℚ` and `I = 0`, the series
-`(1 + X) ^ p - 1` is `X` times a unit, so inverting `X` gives the zero ring.
+`ℚ_2` rather than `K[X] ⧸ (Φ_2) = ℤ[1/2][X] ⧸ (X + 1) ≅ ℤ[1/2]`. Nor can `p ∈ I` be dropped:
+for `O = ℚ` and `I = 0`, the series `(1 + X) ^ p - 1` is `X` times a unit, so inverting `X` gives
+the zero ring.
 
 ## Main definitions
 
@@ -95,13 +97,6 @@ private theorem isRoot_root (K : Type*) [CommRing K] :
     (cyclotomic p (AdjoinRoot (cyclotomic p K))).IsRoot (AdjoinRoot.root (cyclotomic p K)) := by
   simpa [IsRoot, eval₂_eq_eval_map, map_cyclotomic] using AdjoinRoot.eval₂_root (cyclotomic p K)
 
-/-- If `z ^ p = 1` and `z - 1` is a unit, then `z` is a root of `Φ_p`. -/
-private theorem isRoot_cyclotomic_of_pow_eq_one {B : Type*} [CommRing B] {z : B}
-    (hz : z ^ p = 1) (hz1 : IsUnit (z - 1)) : (cyclotomic p B).IsRoot z := by
-  have h := congrArg (eval z) (cyclotomic_prime_mul_X_sub_one B p)
-  simp only [eval_mul, eval_sub, eval_X, eval_one, eval_pow, hz, sub_self] at h
-  exact hz1.mul_left_eq_zero.mp h
-
 /-- `Φ_p(X + 1)` is distinguished at every ideal containing `p`. -/
 private theorem isDistinguishedAt {I : Ideal O} (hpI : (p : O) ∈ I) :
     ((cyclotomic p O).comp (X + 1)).IsDistinguishedAt I := by
@@ -122,7 +117,7 @@ variable (O) in
 include O in
 /-- In `K[ζ]`, the element `ζ - 1` is a unit, because `p` is. -/
 private theorem isUnit_root_sub_one : IsUnit (AdjoinRoot.root (cyclotomic p K) - 1) :=
-  (isUnit_sub_one_iff_of_isRoot_cyclotomic (isRoot_root p K)).mpr <| by
+  (isUnit_sub_one_iff_of_isRoot_cyclotomic (k := 0) (by simpa using isRoot_root p K)).mpr <| by
     simpa using (isUnit_natCast O K).map (algebraMap K (AdjoinRoot (cyclotomic p K)))
 
 variable {I : Ideal O} [IsAdicComplete I O] (hpI : (p : O) ∈ I)
@@ -168,19 +163,21 @@ section Inverse
 variable (O p) in
 /-- In `(O⟦X⟧ ⧸ ((1 + X) ^ p - 1))[1/X]`, the element `1 + X` is a root of `Φ_p`. -/
 private theorem isRoot_one_add_awayX : (cyclotomic p (AwayRing O p)).IsRoot (1 + awayX O p) := by
-  refine isRoot_cyclotomic_of_pow_eq_one ?_ ?_
+  refine isRoot_cyclotomic_of_isUnit_pow_sub_one (Fact.out : p.Prime).ne_zero ?_ ?_
   · have h : Ideal.Quotient.mk (Ideal.span {((1 + PowerSeries.X) ^ p - 1 : PowerSeries O)})
         ((1 + PowerSeries.X) ^ p - 1) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
     have h' := congrArg (algebraMap (QuotRing O p) (AwayRing O p)) h
     simp only [map_sub, map_pow, map_add, map_one, map_zero] at h'
     exact sub_eq_zero.mp h'
-  · simpa using IsLocalization.Away.algebraMap_isUnit (quotX O p) (S := AwayRing O p)
+  · simpa [(Fact.out : p.Prime).properDivisors] using
+      IsLocalization.Away.algebraMap_isUnit (quotX O p) (S := AwayRing O p)
 
 variable (O p) in
 /-- `p` is a unit of `(O⟦X⟧ ⧸ ((1 + X) ^ p - 1))[1/X]`. -/
 private theorem isUnit_natCast_away : IsUnit (p : AwayRing O p) :=
-  (isUnit_sub_one_iff_of_isRoot_cyclotomic (isRoot_one_add_awayX O p)).mp <| by
+  (isUnit_sub_one_iff_of_isRoot_cyclotomic (k := 0)
+    (by simpa using isRoot_one_add_awayX O p)).mp <| by
     simpa using IsLocalization.Away.algebraMap_isUnit (quotX O p) (S := AwayRing O p)
 
 variable (K : Type*) [CommRing K] [Algebra O K] [IsLocalization.Away (p : O) K]
@@ -218,7 +215,7 @@ def awayQuotientEquivAdjoinRootCyclotomic :
           K (Submonoid.powers (p : O)) = AlgHom.id K _ :=
         AdjoinRoot.algHom_ext (by
           simp [adjoinRootToAway_root, awayToAdjoinRoot_algebraMap, quotEval_mk, evalRoot_X])
-      exact AlgHom.ext fun m ↦ DFunLike.congr_fun h m)
+      exact AlgHom.ext fun m ↦ by simpa using DFunLike.congr_fun h m)
     (by
       -- Both sides kill `Φ_p(1 + X)` on `O⟦X⟧`, and agree on `X`.
       let ι := (IsScalarTower.toAlgHom O (QuotRing O p) (AwayRing O p)).comp
@@ -239,6 +236,16 @@ theorem awayQuotientEquivAdjoinRootCyclotomic_algebraMap_mk_X :
       AdjoinRoot.root (cyclotomic p K) - 1 := by
   simp [awayQuotientEquivAdjoinRootCyclotomic, awayToAdjoinRoot_algebraMap, quotEval_mk,
     evalRoot_X]
+
+/-- The isomorphism sends the class of a polynomial `q` to `q(ζ - 1)`. Every class has this form,
+by Weierstrass division by `Φ_p(1 + X)`, so this determines the isomorphism. -/
+@[simp]
+theorem awayQuotientEquivAdjoinRootCyclotomic_algebraMap_mk_coe (q : O[X]) :
+    awayQuotientEquivAdjoinRootCyclotomic p K hpI (algebraMap _ _ (Ideal.Quotient.mk
+      (Ideal.span {(1 + PowerSeries.X) ^ p - 1}) (q : PowerSeries O))) =
+      aeval (AdjoinRoot.root (cyclotomic p K) - 1) q := by
+  simp [awayQuotientEquivAdjoinRootCyclotomic, awayToAdjoinRoot_algebraMap, quotEval_mk,
+    evalRoot, IsDistinguishedAt.aevalRoot_coe]
 
 /-- The inverse isomorphism sends `ζ` to `1 + X`. -/
 @[simp]

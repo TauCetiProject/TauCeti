@@ -88,6 +88,14 @@ theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root {n : ℕ} [NeZero n] {K L
     hζ.adjoinRootCyclotomicEquiv hirr (AdjoinRoot.root (cyclotomic n K)) = ζ := by
   simp [adjoinRootCyclotomicEquiv, AdjoinRoot.equiv'_apply]
 
+/-- The inverse isomorphism `L ≃ₐ[K] K[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
+@[simp]
+theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_symm_self {n : ℕ} [NeZero n] {K L : Type*}
+    [Field K] [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ n) (hirr : Irreducible (cyclotomic n K)) :
+    (hζ.adjoinRootCyclotomicEquiv hirr).symm ζ = AdjoinRoot.root (cyclotomic n K) := by
+  rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicEquiv_root]
+
 namespace IsCyclotomicExtension
 
 variable {n : ℕ} [NeZero n] (K : Type*) [Field K] (L : Type*) [CommRing L] [IsDomain L]

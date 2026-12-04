@@ -69,4 +69,22 @@ theorem awayQuotientEquivCyclotomicField_algebraMap_mk_X :
       IsCyclotomicExtension.zeta p ℚ_[p] (CyclotomicField p ℚ_[p]) - 1 := by
   simp [awayQuotientEquivCyclotomicField]
 
+/-- The isomorphism sends the class of a polynomial `q` to `q(ζ_p - 1)`. Every class has this
+form, by Weierstrass division by `Φ_p(1 + X)`, so this determines the isomorphism. -/
+@[simp]
+theorem awayQuotientEquivCyclotomicField_algebraMap_mk_coe (q : ℤ_[p][X]) :
+    awayQuotientEquivCyclotomicField p (algebraMap _ _ (Ideal.Quotient.mk
+      (Ideal.span {(1 + PowerSeries.X) ^ p - 1}) (q : PowerSeries ℤ_[p]))) =
+      aeval (IsCyclotomicExtension.zeta p ℚ_[p] (CyclotomicField p ℚ_[p]) - 1) q := by
+  simp [awayQuotientEquivCyclotomicField, ← aeval_algHom_apply]
+
+/-- The inverse isomorphism sends `ζ_p` to `1 + X`. -/
+@[simp]
+theorem awayQuotientEquivCyclotomicField_symm_zeta :
+    (awayQuotientEquivCyclotomicField p).symm
+      (IsCyclotomicExtension.zeta p ℚ_[p] (CyclotomicField p ℚ_[p])) =
+      1 + algebraMap _ _ (Ideal.Quotient.mk (Ideal.span {(1 + PowerSeries.X) ^ p - 1})
+        (PowerSeries.X : PowerSeries ℤ_[p])) := by
+  simp [awayQuotientEquivCyclotomicField]
+
 end TauCeti
