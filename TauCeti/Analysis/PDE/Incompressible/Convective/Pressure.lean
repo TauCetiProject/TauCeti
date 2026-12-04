@@ -10,8 +10,8 @@ public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.SpaceTime
 public import TauCeti.Data.ENNReal.Holder
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
-import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Divergence
+import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Sobolev
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
@@ -55,9 +55,11 @@ fields, which do not see the pressure. Tested against all test vector fields `φ
 weakly in time (`TauCeti.IsNavierStokesSolutionWithPressure`). In dimension `d ∈ {2, 3, 4}`,
 every weak solution with a force `f ∈ L¹(a, b; L²)` solves them with the pressure
 `p = Π(u ⊗ u) + q`, where `∇q = f - ℙf` is the gradient part of the force, and with
-`p = Π(u ⊗ u)` once `f` is replaced by `ℙf`. Conversely, a family in the energy class that
-attains its initial value weakly and solves the equations with `ℙf` and `Π(u ⊗ u)` is a weak
-solution, so the two formulations are equivalent.
+`p = Π(u ⊗ u)` once `f` is replaced by `ℙf`. The pressure `Π(u ⊗ u)` lies in
+`L^{1 + 2/d}((a, b) × E)`, but the correction `q` is chosen separately at each time (it is fixed
+only up to a constant `c(t)`), and no space-time measurable choice of `q` is constructed here.
+Conversely, a family in the energy class that attains its initial value weakly and solves the
+equations with `ℙf` and `Π(u ⊗ u)` is a weak solution, so the two formulations are equivalent.
 
 The proof tests the time derivative of `u` in the dual of `H¹_σ(E)` against `v = ℙφ`, which lies
 in `H¹_σ(E)`. The columns of `∇u` are solenoidal, so `∫ ⟪∇u, ∇ℙφ⟫ = ∫ ⟪∇u, ∇φ⟫`. For the
@@ -321,20 +323,6 @@ section Pressure
 open ContinuousLinearMap SolenoidalW1p
 open scoped LineDeriv
 
-/-- The Leray projection of the class of a test field `φ` is the field of an element `v` of
-`H¹_σ(E)`, whose weak derivative is, column by column, the Leray projection of `Dφ`. -/
-private theorem exists_toLpL_eq_lerayProjection (φ : 𝓓((⊤ : Opens E), E)) :
-    ∃ v : SolenoidalW1p E 2 (volume : Measure E),
-      (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
-        lerayProjection volume (TestFunction.ambientToLp ℝ 2 volume φ) ∧
-      ∀ w, (apply ℝ E w).compLpL 2 volume (weakFDerivL E 2 volume v) =
-        lerayProjection volume ((apply ℝ E w).compLpL 2 volume
-          (TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))) := by
-  obtain ⟨D, hD, hDw⟩ := (TestFunction.hasWeakFDerivOn_ambientToLp (p := 2)
-    (ν := (volume : Measure E)) (k := ⊤) le_top φ).exists_lerayProjection
-  obtain ⟨v, hv, hvD⟩ := exists_toLpL_eq_and_weakFDerivL_eq (lerayProjection_apply_mem _) hD
-  exact ⟨v, hv, by simpa only [hvD] using hDw⟩
-
 /-- **`ℙ div (g ⊗ g)` tested against a test field.** Let `v ∈ H¹_σ(E)` be the Leray projection of a
 test field `φ`, in the sense that its weak derivative is, column by column, the Leray projection of
 `Dφ`, and let `F ∈ L²` be the class of `g ⊗ g`. Then
@@ -434,7 +422,8 @@ or not, the function `t ↦ ∫ ⟪u t, φ⟫` has the weak derivative
 on `(a, b)`. Matrices are paired by the Hilbert–Schmidt inner product, and
 `∫ ⟪u, (u·∇)φ⟫ = ∫ ⟪u ⊗ u, ∇φ⟫` is the convective term in divergence form. That is, the
 equation holds in distributions on `(a, b) × E` when tested against the products `ψ(t) φ(x)` of a
-scalar test function `ψ` on `(a, b)` and a test vector field `φ`. Unlike the weak formulation
+scalar test function `ψ` on `(a, b)` and a test vector field `φ`. The predicate itself places no
+space-time integrability condition on `p`. Unlike the weak formulation
 `TauCeti.IsNavierStokesWeakSolution`, which is tested only against solenoidal fields, this one sees
 the pressure. -/
 structure IsNavierStokesSolutionWithPressure (ν : ℝ) (f : ℝ → Lp E 2 (volume : Measure E))
@@ -463,7 +452,16 @@ theorem isNavierStokesSolutionWithPressure (hd : finrank ℝ E ∈ Icc 2 4)
       (fun t ↦ WeakDerivStep.convectivePressure hd.1 (subtypeₗᵢ E 2 volume (u t))) a b u := by
   refine ⟨fun φ ↦ ?_⟩
   -- Test the equation in the dual of `H¹_σ(E)` against `v = ℙφ`.
-  obtain ⟨v, hv, hvD⟩ := exists_toLpL_eq_lerayProjection φ
+  set v := lerayProjectionL volume (WeakDerivStep.mkTop (TestFunction.ambientToLp ℝ 2 volume φ)
+    (TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    (TestFunction.hasWeakFDerivOn_ambientToLp le_top φ))
+  have hv : (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
+      lerayProjection volume (TestFunction.ambientToLp ℝ 2 volume φ) := by
+    rw [coe_toLpL_apply, topBaseL_subtypeₗᵢ_lerayProjectionL, WeakDerivStep.topBaseL_mkTop]
+  have hvD (w : E) : (apply ℝ E w).compLpL 2 volume (weakFDerivL E 2 volume v) =
+      lerayProjection volume ((apply ℝ E w).compLpL 2 volume
+        (TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))) := by
+    rw [apply_compLpL_weakFDerivL_lerayProjectionL, WeakDerivStep.topWeakFDerivL_mkTop]
   have hgrad (w : SolenoidalW1p E 2 (volume : Measure E)) : gradientForm volume w v =
       ∫ x, (weakFDerivL E 2 volume w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) := by
     rw [gradientForm_eq_integral_of_compLpL_eq w v hvD]
@@ -514,10 +512,12 @@ theorem isNavierStokesSolutionWithPressure_add (hd : finrank ℝ E ∈ Icc 2 4)
   simp only [mul_add, integral_add hP hQ, hq', hsub]
   ring
 
-/-- **The pressure of a weak solution exists.** In dimension `d ∈ {2, 3, 4}`, a weak solution `u`
-on `(a, b)` with force `f ∈ L¹(a, b; L²)` solves `∂ₜu + div(u ⊗ u) + ∇p = νΔu + f` against every
-test vector field, with the pressure `p = Π(u ⊗ u) + q` for some `q` with `∇q = f - ℙf` at every
-time. -/
+/-- **The pressure of a weak solution exists, time by time.** In dimension `d ∈ {2, 3, 4}`, a weak
+solution `u` on `(a, b)` with force `f ∈ L¹(a, b; L²)` solves `∂ₜu + div(u ⊗ u) + ∇p = νΔu + f`
+against every test vector field, with the pressure `p = Π(u ⊗ u) + q` for some `q` with
+`∇q = f - ℙf` at every time. Each `q t` is chosen separately, and is fixed only up to an additive
+constant, so this gives no space-time measurability or local integrability of `q` on
+`(a, b) × E`; a jointly measurable choice is not constructed here. -/
 theorem exists_isNavierStokesSolutionWithPressure_add (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b)) :
     ∃ q : ℝ → E → ℝ, (∀ t, HasWeakFDerivOn volume ⊤ (q t)
