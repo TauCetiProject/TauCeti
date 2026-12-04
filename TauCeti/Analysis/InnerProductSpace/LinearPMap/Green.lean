@@ -47,6 +47,10 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
   bounded operator that commutes with `A`.
+* `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
+  `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
+  proof tests the positivity of `B` on `c⁻¹ G_A f - G_B f`, the variational characterization
+  `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
 * `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
   `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
   space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
@@ -407,6 +411,67 @@ theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U
   have h1 := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker ⟨U u, hUdom u u.property⟩
   rw [hUA, A.apply_greenOperator_of_ker_eq_bot hA h hker] at h1
   exact h1
+
+/-- **Comparison of Green operators.** Let `A` and `B` be self-adjoint operators with compact
+resolvent, `B` with nonnegative quadratic form and trivial kernel, such that `D(A) ⊆ D(B)` and
+`re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)` for some `c > 0`. Then the Green operators satisfy
+`c⁻¹ G_A ≤ G_B`: inverting reverses the comparison of the quadratic forms. -/
+theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
+    (hB : IsSelfAdjoint B) (hBc : B.HasCompactResolvent)
+    (hBpos : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : H)⟫_ℂ) (hBker : B.ker = ⊥)
+    (hdom : A.domain ≤ B.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : A.domain, RCLike.re ⟪B (Submodule.inclusion hdom u), (u : H)⟫_ℂ ≤
+      c * RCLike.re ⟪A u, (u : H)⟫_ℂ) :
+    c⁻¹ • A.greenOperator hA h ≤ B.greenOperator hB hBc := by
+  rw [ContinuousLinearMap.le_def]
+  refine ⟨((B.isSelfAdjoint_greenOperator hB hBc).sub
+    ((IsSelfAdjoint.all c⁻¹).smul (A.isSelfAdjoint_greenOperator hA h))).isSymmetric, fun f ↦ ?_⟩
+  rw [ContinuousLinearMap.reApplyInnerSelf_apply]
+  -- `z = G_B f` and `u = G_A f` solve `B z = f` and `A u = f - Π f`.
+  set z : B.domain := ⟨B.greenOperator hB hBc f, B.greenOperator_mem_domain hB hBc f⟩
+  set u : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
+  have hz : B z = f := B.apply_greenOperator_of_ker_eq_bot hB hBc hBker f
+  have := h.hasOrthogonalProjection_ker
+  have hu : A u = f - A.ker.starProjection f := A.apply_greenOperator hA h f
+  -- The projection of `f` onto `ker A` is orthogonal to `u = G_A f`.
+  have hPu : ⟪A.ker.starProjection f, (u : H)⟫_ℂ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (A.ker.starProjection_apply_mem f)
+      (A.greenOperator_mem_orthogonal_ker hA h f)
+  -- Test the positivity of `B` on `w - z`, where `w = c⁻¹ u` minimizes `re ⟪B w, w⟫ - 2 re ⟪f, w⟫`
+  -- for the larger form `c A`. Everything is expressed through `X = re ⟪f, G_A f⟫` and
+  -- `re ⟪f, G_B f⟫`.
+  set X := RCLike.re ⟪f, A.greenOperator hA h f⟫_ℂ
+  set w : B.domain := Submodule.inclusion hdom ((c⁻¹ : ℂ) • u)
+  have hw : (w : H) = ((c⁻¹ : ℝ) : ℂ) • A.greenOperator hA h f := by
+    simp [w, u, Complex.ofReal_inv]
+  have hre (x : ℂ) : RCLike.re (((c⁻¹ : ℝ) : ℂ) * x) = c⁻¹ * RCLike.re x :=
+    Complex.re_ofReal_mul _ _
+  have hwf : RCLike.re ⟪(w : H), f⟫_ℂ = c⁻¹ * X := by
+    rw [hw, inner_smul_left, Complex.conj_ofReal, hre, inner_re_symm]
+  have hfw : RCLike.re ⟪f, (w : H)⟫_ℂ = c⁻¹ * X := by
+    rw [hw, inner_smul_right, hre]
+  have hBw : RCLike.re ⟪B w, (w : H)⟫_ℂ ≤ c⁻¹ * X := by
+    have hAw : A ((c⁻¹ : ℂ) • u) = ((c⁻¹ : ℝ) : ℂ) • (f - A.ker.starProjection f) := by
+      rw [LinearPMap.map_smul, hu, Complex.ofReal_inv]
+    have hcw : (((c⁻¹ : ℂ) • u : A.domain) : H) = (w : H) := rfl
+    have hfPw : RCLike.re ⟪f - A.ker.starProjection f, (w : H)⟫_ℂ = c⁻¹ * X := by
+      rw [inner_sub_left, hw, inner_smul_right (x := A.ker.starProjection f), hPu, mul_zero,
+        sub_zero, ← hw, hfw]
+    have := hle ((c⁻¹ : ℂ) • u)
+    rw [hAw, hcw, inner_smul_left, Complex.conj_ofReal, hre, hfPw] at this
+    calc _ ≤ c * (c⁻¹ * (c⁻¹ * X)) := this
+      _ = c⁻¹ * X := by field_simp
+  have hpos := hBpos (w - z)
+  rw [map_sub, hz, Submodule.coe_sub, inner_sub_left, inner_sub_right, inner_sub_right,
+    hB.isFormalAdjoint w z, hz] at hpos
+  simp only [_root_.map_sub, hwf, hfw] at hpos
+  rw [_root_.sub_apply, _root_.smul_apply, inner_sub_left, _root_.map_sub,
+    RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left, RCLike.conj_ofReal,
+    RCLike.re_ofReal_mul, inner_re_symm (B.greenOperator hB hBc f),
+    inner_re_symm (A.greenOperator hA h f)]
+  have hzf : (z : H) = B.greenOperator hB hBc f := rfl
+  rw [← hzf]
+  linarith
 
 end Complex
 

@@ -45,6 +45,17 @@ operator topologies as soon as the operators themselves do.
   For `r ≥ k m` and strictly positive `A y`, this inverse is the spectral power `(A y)^{-k}` read
   in `L²(E, μ)` through the inclusions `H^{r - k m}(M; E), H^r(M; E) → L²(E, μ)`
   (`TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`).
+* **Relative comparison.** Let `m > 0`, let `P y₀` be elliptic with strictly positive `A y₀`, and
+  let the extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of the `P y` be continuous at `y₀`. This
+  gives more than continuity in `L²(E, μ)`: for every `δ > 0`, the quadratic forms
+  `q_y(x) = re ⟪P y x, x⟫` on `H^m(M; E)` satisfy `|q_y - q_{y₀}| ≤ δ q_{y₀}` for `y` near `y₀`
+  (`TauCeti.IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le`). If moreover every `A y`
+  is strictly positive, then for `0 ≤ θ ≤ 1` and every `ε > 0`, for `y` near `y₀`
+  `(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}` as positive operators
+  (`TauCeti.IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul`), so the
+  quadratic forms of the fractional powers `A_y^{-θ}` are continuous at `y₀` relative to the norm
+  of `H^{-θ m / 2}(M; E)`
+  (`TauCeti.IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le`).
 
 ## The argument
 
@@ -59,8 +70,19 @@ the extension of `(P y)^k` is the composite of `k` extensions of `P y`
 identification with `A^{-k}` uses that `A^k` is the realization of `P^k` with domain `H^{k m}(M; E)`
 (`TauCeti.IsSectionClassicalElliptic.posPow_natCast_eq_sectionChartSobolevRealization_pow`).
 
-The fractional powers `(A y)^{-s} : H^r(M; E) → H^{r + s m}(M; E)` for non-integer `s`, and families
-in which the density `μ` or the Hermitian metric of `E` vary with `y`, are not treated here.
+For the relative comparison, write a smooth section `w` as `A_{y₀}^{-1/2} g`, where
+`‖g‖² = q_{y₀}(w)` and `‖w‖_{H^{m/2}} ≤ C ‖g‖`. Then
+`q_y(w) - q_{y₀}(w) = re ⟪A_{y₀}^{-1/2} (P y - P y₀) w, g⟫`, and `A_{y₀}^{-1/2}` is bounded from
+`H^{-m/2}(M; E)` into `L²(E, μ)` (`TauCeti.IsSectionClassicalElliptic.exists_norm_negPow_toLp_le`),
+so `|q_y(w) - q_{y₀}(w)| ≤ C' ‖P y - P y₀‖ q_{y₀}(w)` with the operator norm from `H^{m/2}(M; E)` to
+`H^{-m/2}(M; E)`; smooth sections are dense in `H^m(M; E)`. Comparable quadratic forms have
+comparable Green operators (`LinearPMap.inv_smul_greenOperator_le_greenOperator`), and the
+Löwner–Heinz inequality passes the comparison to the powers of exponent at most `1`
+(`LinearPMap.inv_rpow_smul_negPow_le_negPow`).
+
+The continuity of the fractional powers `(A y)^{-s} : H^r(M; E) → H^{r + s m}(M; E)` in the
+operator norm for non-integer `s`, and families in which the density `μ` or the Hermitian metric
+of `E` vary with `y`, are not treated here.
 
 ## References
 
@@ -68,6 +90,8 @@ in which the density `μ` or the Hermitian metric of `E` vary with `y`, are not 
   resolvent in the operator for a fixed domain).
 * M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001,
   Chapter II, §10 (powers of an elliptic operator).
+* E. Heinz, *Beiträge zur Störungstheorie der Spektralzerlegung*, Math. Ann. **123** (1951),
+  415–438 (the Löwner–Heinz inequality).
 -/
 
 public section
@@ -98,6 +122,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {m : ℝ}
 
 /-! ### Continuous families -/
+
+section Continuity
 
 variable {X : Type*} [TopologicalSpace X]
   {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -206,5 +232,370 @@ theorem IsSectionClassicalElliptic.continuous_inverse_sectionChartSobolevExtensi
   (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k r _ rfl).clm_inverse fun y ↦
     ContinuousLinearMap.isInvertible_iff_bijective.2
       ((hPe y).sectionChartSobolevExtension_pow_bijective_of_bijective (hP y) hψ hρψ (hb y) k r)
+
+end Continuity
+
+/-! ### Relative comparison of the quadratic forms and of the fractional powers -/
+
+section Relative
+
+open Filter
+open scoped Topology
+
+variable (hm : 0 < m)
+
+/-- The form of `Q - P` at a smooth section `w` is controlled by the form of `P`, for a strictly
+positive elliptic `P` of order `m > 0` and `Q` of order `m`: writing `w = A^{-1/2} g` with
+`‖g‖² = re ⟪P w, w⟫`, the pairing `⟪(Q - P) w, w⟫ = ⟪A^{-1/2} (Q - P) w, g⟫` is bounded through the
+norm of `(Q - P) w` in `H^{m/2 - m}(M; E)`. -/
+private theorem abs_re_inner_toLp_sub_le
+    {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hA : IsSelfAdjoint
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le))
+    (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).HasCompactResolvent)
+    (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        P hm.le).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).ker = ⊥)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+          hm.le).negPow hA h (1 / 2) (ContMDiffSection.toLp 2 μ u)‖ ≤
+        C * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m - m) u‖)
+    (L : LpSection ℂ V E 2 μ ≃L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m))
+    (hL : ∀ f, sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+        (mul_nonneg (1 / 2 : ℝ≥0).coe_nonneg hm.le) (L f) =
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm.le).negPow hA h (1 / 2) f)
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    |RCLike.re ⟪ContMDiffSection.toLp 2 μ (Q w), ContMDiffSection.toLp 2 μ w⟫_ℂ -
+        RCLike.re ⟪ContMDiffSection.toLp 2 μ (P w), ContMDiffSection.toLp 2 μ w⟫_ℂ| ≤
+      C * ‖sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q (((1 / 2 : ℝ≥0) : ℝ) * m)
+            (((1 / 2 : ℝ≥0) : ℝ) * m - m) -
+          sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P (((1 / 2 : ℝ≥0) : ℝ) * m)
+            (((1 / 2 : ℝ≥0) : ℝ) * m - m)‖ * ‖L.toContinuousLinearMap‖ *
+        RCLike.re ⟪ContMDiffSection.toLp 2 μ (P w), ContMDiffSection.toLp 2 μ w⟫_ℂ := by
+  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
+  set R := A.negPow hA h (1 / 2)
+  set D := sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q (((1 / 2 : ℝ≥0) : ℝ) * m)
+      (((1 / 2 : ℝ≥0) : ℝ) * m - m) -
+    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P (((1 / 2 : ℝ≥0) : ℝ) * m)
+      (((1 / 2 : ℝ≥0) : ℝ) * m - m)
+  -- `g = A^{-1/2} (P w)` satisfies `A^{-1/2} g = A^{-1} (P w) = w`.
+  set g := R (ContMDiffSection.toLp 2 μ (P w))
+  have hRR (f : LpSection ℂ V E 2 μ) : R (R f) = A.greenOperator hA h f := by
+    rw [← LinearPMap.negPow_one hpos, ← add_halves (1 : ℝ≥0), LinearPMap.negPow_add hpos,
+      mul_apply_eq_comp]
+  have hRg : R g = ContMDiffSection.toLp 2 μ w := by
+    rw [hRR, ← sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le hP w]
+    exact A.greenOperator_apply_apply_of_ker_eq_bot hA h hker _
+  have hRs (f f' : LpSection ℂ V E 2 μ) : ⟪R f, f'⟫_ℂ = ⟪f, R f'⟫_ℂ :=
+    (LinearPMap.isSelfAdjoint_negPow (hA := hA) (h := h) _).isSymmetric f f'
+  -- `‖g‖² = re ⟪P w, w⟫`.
+  have hg : ‖g‖ ^ 2 = RCLike.re ⟪ContMDiffSection.toLp 2 μ (P w), ContMDiffSection.toLp 2 μ w⟫_ℂ :=
+    by rw [← inner_self_eq_norm_sq (𝕜 := ℂ), hRs, hRg]
+  -- `‖w‖_{H^{m/2}} ≤ ‖L‖ ‖g‖`, since `w = A^{-1/2} g` is the image of `L g`.
+  have hLg : L g = toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m) w :=
+    sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ
+      (mul_nonneg (1 / 2 : ℝ≥0).coe_nonneg hm.le) <| by
+      rw [hL, hRg, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  have hw : ‖toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m) w‖ ≤
+      ‖L.toContinuousLinearMap‖ * ‖g‖ := hLg ▸ L.toContinuousLinearMap.le_opNorm g
+  -- `(Q - P) w` read in `H^{m/2 - m}(M; E)` is `D` applied to `w` read in `H^{m/2}(M; E)`.
+  have hD : toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m - m) ((Q - P) w) =
+      D (toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * m) w) := by
+    simp only [D, _root_.sub_apply, LinearMap.sub_apply, map_sub,
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hψ hρψ le_rfl,
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ le_rfl]
+  -- The pairing `⟪(Q - P) w, w⟫ = ⟪A^{-1/2} (Q - P) w, g⟫`.
+  have hpair : RCLike.re ⟪ContMDiffSection.toLp 2 μ (Q w), ContMDiffSection.toLp 2 μ w⟫_ℂ -
+      RCLike.re ⟪ContMDiffSection.toLp 2 μ (P w), ContMDiffSection.toLp 2 μ w⟫_ℂ =
+      RCLike.re ⟪R (ContMDiffSection.toLp 2 μ ((Q - P) w)), g⟫_ℂ := by
+    rw [hRs, hRg, LinearMap.sub_apply, map_sub, inner_sub_left, map_sub]
+  rw [hpair]
+  calc _ ≤ ‖⟪R (ContMDiffSection.toLp 2 μ ((Q - P) w)), g⟫_ℂ‖ := RCLike.abs_re_le_norm _
+    _ ≤ ‖R (ContMDiffSection.toLp 2 μ ((Q - P) w))‖ * ‖g‖ := norm_inner_le_norm _ _
+    _ ≤ C * (‖D‖ * (‖L.toContinuousLinearMap‖ * ‖g‖)) * ‖g‖ := by
+        gcongr
+        refine (hC _).trans (mul_le_mul_of_nonneg_left ?_ hC0)
+        rw [hD]
+        exact (D.le_opNorm _).trans (mul_le_mul_of_nonneg_left hw (norm_nonneg _))
+    _ = _ := by rw [← hg]; ring
+
+/-- The realizations of two operators of order `m` have the same domain `H^m(M; E)`. -/
+private theorem domain_sectionChartSobolevRealization_le
+    (P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).domain ≤
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+      hm.le).domain := fun _ hf ↦
+  (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
+    hm.le).2 ((mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
+      hψ hρψ P hm.le).1 hf)
+
+/-- On their common domain, the quadratic forms of the realizations of `P` and `Q` are those of
+the extensions `H^m(M; E) → H⁰(M; E)` of `P` and `Q`. -/
+private theorem exists_re_inner_sectionChartSobolevRealization_eq
+    (P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).domain) :
+    ∃ x : sectionChartSobolevSpace he ψ t ρ hρ b m,
+      RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm.le
+          (Submodule.inclusion (domain_sectionChartSobolevRealization_le hm P Q) u),
+          (u : LpSection ℂ V E 2 μ)⟫_ℂ =
+        RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q m 0 x),
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le x⟫_ℂ ∧
+      RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
+          u, (u : LpSection ℂ V E 2 μ)⟫_ℂ =
+        RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0 x),
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le x⟫_ℂ := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ
+    t ρ hρ b hψ hρψ P hm.le).1 u.property
+  exact ⟨x, by rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    Q hm.le hx, ← hx], by rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+    hρ b hψ hρψ P hm.le hx, ← hx]⟩
+
+omit hm in
+/-- The scalars of the relative comparison: for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`,
+`1 - ε ≤ (1 + δ)⁻¹ ^ θ` and `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`. -/
+private theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2)
+    (hδε : δ ≤ ε / 2) (hθ : θ ≤ 1) :
+    1 - ε ≤ (1 + δ)⁻¹ ^ θ ∧ ((1 - δ) ^ θ)⁻¹ ≤ 1 + ε := by
+  have hδ1 : 0 < 1 - δ := by linarith
+  constructor
+  · calc 1 - ε ≤ (1 + δ)⁻¹ := by
+          rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
+          nlinarith
+      _ = (1 + δ)⁻¹ ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge (by positivity)
+          (inv_le_one_of_one_le₀ (by linarith)) hθ
+  · calc ((1 - δ) ^ θ)⁻¹ ≤ (1 - δ)⁻¹ := by
+          refine inv_anti₀ hδ1 ?_
+          calc 1 - δ = (1 - δ) ^ (1 : ℝ) := (Real.rpow_one _).symm
+            _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge hδ1 (by linarith) hθ
+      _ ≤ 1 + ε := by
+          rw [inv_eq_one_div, div_le_iff₀ hδ1]
+          nlinarith
+
+variable {X : Type*} [TopologicalSpace X]
+  {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  (hA : ∀ y, IsSelfAdjoint
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y) hm.le))
+  (h : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+    hm.le).HasCompactResolvent)
+  (hpos : ∀ y (u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (P y) hm.le).domain),
+    0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (P y) hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+  (hker : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+    hm.le).ker = ⊥)
+
+/-- **The quadratic forms of a continuous family are relatively close.** On a compact manifold,
+let `y ↦ P y` be a family of classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m > 0`
+whose extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` are continuous in `y` at `y₀` in the operator
+norm, and such that `P y₀` is elliptic with a self-adjoint, strictly positive realization `A y₀` in
+`L²(E, μ)` with compact resolvent. Then for every `δ > 0` and all `y` near `y₀`, the
+quadratic forms `q_y(x) = re ⟪P y x, x⟫` on `H^m(M; E)` satisfy `|q_y - q_{y₀}| ≤ δ q_{y₀}`.
+
+This is stronger than the continuity of `P y` from `H^m(M; E)` to `L²(E, μ)`, which only bounds
+`|q_y - q_{y₀}|` by a multiple of `‖x‖_{H^m}²`: the comparison is with
+`q_{y₀}(x) = ‖A_{y₀}^{1/2} x‖²`, which is comparable to `‖x‖_{H^{m/2}}²`
+(`TauCeti.IsSectionClassicalElliptic.exists_norm_le_mul_norm_posPow`). -/
+theorem IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le
+    (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m) {y₀ : X}
+    (hPe : IsSectionClassicalElliptic m (P y₀))
+    (hA₀ : IsSelfAdjoint
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le))
+    (h₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+      hm.le).HasCompactResolvent)
+    (hpos₀ : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+      hm.le).ker = ⊥)
+    (hc : ContinuousAt (fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
+      (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m)) y₀) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b m,
+      |RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) m 0 x),
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le x⟫_ℂ -
+        RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y₀) m 0 x),
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le x⟫_ℂ| ≤
+        δ * RCLike.re ⟪sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y₀) m 0 x),
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le x⟫_ℂ := by
+  -- The constants of `A^{-1/2}` for `y₀`, from `H^{m/2 - m}(M; E)` and onto `H^{m/2}(M; E)`.
+  have hm2 : 0 ≤ ((1 / 2 : ℝ≥0) : ℝ) * m - m + ((1 / 2 : ℝ≥0) : ℝ) * m :=
+    le_of_eq (by push_cast; ring)
+  obtain ⟨C, hC⟩ := hPe.exists_norm_negPow_toLp_le hm hA₀ h₀ hpos₀ hker₀ (hP y₀) (1 / 2) hm2
+  obtain ⟨L, hL⟩ := hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA₀ h₀
+    hpos₀ (hP y₀) hker₀ (1 / 2)
+  -- The extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of `P y` tend to that of `P y₀`.
+  have hη : Tendsto (fun y ↦ ‖sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
+      (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m) -
+        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y₀) (((1 / 2 : ℝ≥0) : ℝ) * m)
+          (((1 / 2 : ℝ≥0) : ℝ) * m - m)‖) (𝓝 y₀) (𝓝 0) := by
+    -- Stated for general normed spaces, where the operator-norm topology is the topology of
+    -- `→L[ℂ]` without unfolding the Sobolev spaces.
+    have key {F G : Type _} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G]
+        [NormedSpace ℂ G] (f : X → F →L[ℂ] G) (hf : ContinuousAt f y₀) :
+        Tendsto (fun y ↦ ‖f y - f y₀‖) (𝓝 y₀) (𝓝 0) := by
+      simpa using (hf.sub (continuousAt_const (y := f y₀))).norm.tendsto
+    exact key _ hc
+  have hev := ((hη.const_mul (max C 0)).mul_const ‖L.toContinuousLinearMap‖).eventually
+    (gt_mem_nhds (by simpa using hδ))
+  filter_upwards [hev] with y hy x
+  -- Both sides are continuous in `x`, and smooth sections are dense in `H^m(M; E)`.
+  refine (sectionChartReading he ψ t ρ hρ b m).denseRange_toRangeClosure.induction_on x
+    (isClosed_le (by fun_prop) (by fun_prop)) fun w ↦ ?_
+  have hw (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) :
+      sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+        (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q m 0
+          (toSectionChartSobolevSpace he ψ t ρ hρ b m w)) = ContMDiffSection.toLp 2 μ (Q w) := by
+    rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hψ hρψ (by linarith),
+      sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
+  have hP₀ : 0 ≤ RCLike.re ⟪ContMDiffSection.toLp 2 μ (P y₀ w), ContMDiffSection.toLp 2 μ w⟫_ℂ := by
+    have := hpos₀ ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ
+      t ρ hρ b hψ hρψ (P y₀) hm.le w⟩
+    rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+      hm.le (hP y₀)] at this
+  rw [hw _ (hP y), hw _ (hP y₀), sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  refine (abs_re_inner_toLp_sub_le hm hA₀ h₀ hpos₀ hker₀ (hP y₀) (hP y)
+    (le_max_right C 0) (fun u ↦ (hC u).trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
+      (norm_nonneg _))) L hL w).trans (mul_le_mul_of_nonneg_right hy.le hP₀)
+
+include hA h hpos hker in
+/-- **Relative continuity of the fractional powers in a parameter.** On a compact manifold, let
+`y ↦ P y` be a family of classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m > 0`
+whose realizations `A y` in `L²(E, μ)` are self-adjoint with compact resolvent and strictly
+positive, with `P y₀` elliptic and the extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of the `P y`
+continuous in `y` at `y₀` in the operator norm. Then for `0 ≤ θ ≤ 1` and every `ε > 0`, for all `y`
+near `y₀`,
+
+`(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}`
+
+in the order of positive operators on `L²(E, μ)`. It makes the quadratic forms of the spectral
+powers `A_y^{-θ}` continuous at `y₀` relative to the norm of `H^{-θ m / 2}(M; E)`
+(`TauCeti.IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le`), a statement on
+the Sobolev scale that the continuity of `A_y^{-θ}` in the operator norm of `L²(E, μ)`
+(`TauCeti.continuous_negPow_sectionChartSobolevRealization`) does not give. -/
+theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
+    (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m) {y₀ : X}
+    (hPe : IsSectionClassicalElliptic m (P y₀))
+    (hc : ContinuousAt (fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
+      (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m)) y₀) {θ : ℝ≥0} (hθ : θ ≤ 1) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 y₀,
+      (1 - ε) • (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+          hm.le).negPow (hA y₀) (h y₀) θ ≤
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+          hm.le).negPow (hA y) (h y) θ ∧
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+          hm.le).negPow (hA y) (h y) θ ≤
+        (1 + ε) • (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+          (P y₀) hm.le).negPow (hA y₀) (h y₀) θ := by
+  -- Compare the quadratic forms with `δ = min (ε / 2) (1 / 2)`.
+  set δ := min (ε / 2) (1 / 2)
+  have hδ : 0 < δ := lt_min (half_pos hε) one_half_pos
+  have hδ1 : δ < 1 := (min_le_right _ _).trans_lt one_half_lt_one
+  obtain ⟨hk₁, hk₂⟩ := one_sub_le_inv_rpow_and_inv_rpow_le hδ (min_le_right _ _) (min_le_left _ _)
+    (θ := θ) (mod_cast hθ)
+  filter_upwards [hPe.eventually_abs_re_inner_sub_le hm hP (hA y₀) (h y₀) (hpos y₀) (hker y₀) hc
+    hδ] with y hy
+  -- `A_y ≤ (1 + δ) A_{y₀}` and `(1 - δ) A_{y₀} ≤ A_y` as forms on the common domain `H^m(M; E)`.
+  have h₁ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y₀) (h := h y₀) (hB := hA y)
+    (hBc := h y) (hpos y₀) (hpos y) (hker y) (domain_sectionChartSobolevRealization_le
+      hm (P y₀) (P y)) (c := 1 + δ) (by positivity) (fun u ↦ by
+      obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y₀) (P y) u
+      rw [hx₁, hx₂]
+      linarith [(abs_le.1 (hy x)).2]) hθ
+  have h₂ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y) (h := h y) (hB := hA y₀)
+    (hBc := h y₀) (hpos y) (hpos y₀) (hker y₀) (domain_sectionChartSobolevRealization_le
+      hm (P y) (P y₀)) (c := (1 - δ)⁻¹) (inv_pos.2 (sub_pos.2 hδ1)) (fun u ↦ by
+      obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y) (P y₀) u
+      rw [hx₁, hx₂, le_inv_mul_iff₀ (sub_pos.2 hδ1)]
+      linarith [(abs_le.1 (hy x)).1]) hθ
+  rw [inv_inv] at h₂
+  have hk₀ : 0 < (1 - δ) ^ (θ : ℝ) := Real.rpow_pos_of_pos (sub_pos.2 hδ1) _
+  refine ⟨(smul_le_smul_of_nonneg_right hk₁ (LinearPMap.negPow_nonneg _)).trans h₁, ?_⟩
+  -- Divide `(1 - δ) ^ θ A_y^{-θ} ≤ A_{y₀}^{-θ}` by `(1 - δ) ^ θ`.
+  calc _ = ((1 - δ) ^ (θ : ℝ))⁻¹ • ((1 - δ) ^ (θ : ℝ) •
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+          hm.le).negPow (hA y) (h y) θ) := by rw [smul_smul, inv_mul_cancel₀ hk₀.ne', one_smul]
+    _ ≤ ((1 - δ) ^ (θ : ℝ))⁻¹ • (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+          hρ b hψ hρψ (P y₀) hm.le).negPow (hA y₀) (h y₀) θ :=
+        smul_le_smul_of_nonneg_left h₂ (inv_nonneg.2 hk₀.le)
+    _ ≤ _ := smul_le_smul_of_nonneg_right hk₂ (LinearPMap.negPow_nonneg _)
+
+include hA h hpos hker in
+/-- **Continuity of the fractional powers relative to a negative Sobolev norm.** Under the
+hypotheses of
+`TauCeti.IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul`, for `0 ≤ θ ≤ 1`
+there is `C` such that for every `ε > 0`, for all `y` near `y₀` and all smooth sections `u`,
+
+`|re ⟪A_y^{-θ} u, u⟫ - re ⟪A_{y₀}^{-θ} u, u⟫| ≤ ε C ‖u‖²_{H^{-θ m / 2}}`. -/
+theorem IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le
+    (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m) {y₀ : X}
+    (hPe : IsSectionClassicalElliptic m (P y₀))
+    (hc : ContinuousAt (fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
+      (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m)) y₀) {θ : ℝ≥0} (hθ : θ ≤ 1) :
+    ∃ C, ∀ ε > 0, ∀ᶠ y in 𝓝 y₀, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      |RCLike.re ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+            (P y) hm.le).negPow (hA y) (h y) θ (ContMDiffSection.toLp 2 μ u),
+          ContMDiffSection.toLp 2 μ u⟫_ℂ -
+        RCLike.re ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+            (P y₀) hm.le).negPow (hA y₀) (h y₀) θ (ContMDiffSection.toLp 2 μ u),
+          ContMDiffSection.toLp 2 μ u⟫_ℂ| ≤
+        ε * C * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (-(((θ / 2 : ℝ≥0) : ℝ) * m)) u‖ ^ 2 := by
+  set A₀ := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le
+  obtain ⟨C, hC⟩ := hPe.exists_norm_negPow_toLp_le hm (hA y₀) (h y₀) (hpos y₀) (hker y₀) (hP y₀)
+    (θ / 2) (r := -(((θ / 2 : ℝ≥0) : ℝ) * m)) (by simp)
+  refine ⟨C ^ 2, fun ε hε ↦ ?_⟩
+  filter_upwards [hPe.eventually_smul_negPow_le_and_negPow_le_smul hm hA h hpos hker hP hc hθ hε]
+    with y hy u
+  set f := ContMDiffSection.toLp 2 μ u
+  -- `re ⟪A_{y₀}^{-θ} f, f⟫ = ‖A_{y₀}^{-θ/2} f‖² ≤ C² ‖u‖²_{H^{-θ m / 2}}`.
+  have hS : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ =
+      ‖A₀.negPow (hA y₀) (h y₀) (θ / 2) f‖ ^ 2 := by
+    have hRR : A₀.negPow (hA y₀) (h y₀) θ f =
+        A₀.negPow (hA y₀) (h y₀) (θ / 2) (A₀.negPow (hA y₀) (h y₀) (θ / 2) f) := by
+      rw [← mul_apply_eq_comp, ← LinearPMap.negPow_add (hpos y₀), add_halves]
+    have hsym : ⟪A₀.negPow (hA y₀) (h y₀) (θ / 2) f, A₀.negPow (hA y₀) (h y₀) (θ / 2) f⟫_ℂ =
+        ⟪f, A₀.negPow (hA y₀) (h y₀) (θ / 2) (A₀.negPow (hA y₀) (h y₀) (θ / 2) f)⟫_ℂ :=
+      (LinearPMap.isSelfAdjoint_negPow _).isSymmetric _ _
+    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), hsym, ← hRR, inner_re_symm]
+  have hSC : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ ≤
+      C ^ 2 * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (-(((θ / 2 : ℝ≥0) : ℝ) * m)) u‖ ^ 2 := by
+    rw [hS, ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hC u) 2
+  -- The operator inequalities bound the quadratic forms.
+  have hform (U W : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 μ) (hUW : U ≤ W) :
+      RCLike.re ⟪(W - U) f, f⟫_ℂ = RCLike.re ⟪W f, f⟫_ℂ - RCLike.re ⟪U f, f⟫_ℂ ∧
+        0 ≤ RCLike.re ⟪(W - U) f, f⟫_ℂ := by
+    refine ⟨by rw [_root_.sub_apply, inner_sub_left, map_sub], ?_⟩
+    exact (ContinuousLinearMap.le_def.1 hUW).re_inner_nonneg_left f
+  have hsmul (a : ℝ) (U : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 μ) :
+      RCLike.re ⟪(a • U) f, f⟫_ℂ = a * RCLike.re ⟪U f, f⟫_ℂ := by
+    rw [_root_.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left,
+      RCLike.conj_ofReal, RCLike.re_ofReal_mul]
+  obtain ⟨h₁e, h₁⟩ := hform _ _ hy.1
+  obtain ⟨h₂e, h₂⟩ := hform _ _ hy.2
+  rw [h₁e, hsmul] at h₁
+  rw [h₂e, hsmul] at h₂
+  rw [abs_le]
+  constructor <;> nlinarith [hSC]
+
+end Relative
 
 end TauCeti
