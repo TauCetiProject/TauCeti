@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Topology
 
 /-!

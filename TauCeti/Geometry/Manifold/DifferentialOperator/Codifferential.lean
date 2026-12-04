@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
