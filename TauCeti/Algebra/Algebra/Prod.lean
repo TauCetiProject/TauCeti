@@ -11,8 +11,6 @@ public import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.Ring.Idempotent
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # Algebra maps into and out of products
@@ -132,7 +130,7 @@ end Semiring
 
 section Idempotent
 
-variable {R : Type*} [CommSemiring R] (A : Type*) [CommRing A] [Algebra R A]
+variable {R : Type*} [CommSemiring R] (A : Type*) [Ring A] [Algebra R A]
 
 /-- **Algebra maps out of `R × R` are idempotents.** An `R`-algebra map `R × R →ₐ[R] A` is
 determined by the idempotent image `e` of `(1, 0)`, and an idempotent `e` gives the algebra map
@@ -143,11 +141,17 @@ noncomputable def prodEquivIdempotent : (R × R →ₐ[R] A) ≃ {e : A // IsIde
     { toFun p := algebraMap R A p.1 * e + algebraMap R A p.2 * (1 - e)
       map_one' := by simp
       map_mul' p q := by
-        simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
-        linear_combination (algebraMap R A p.1 - algebraMap R A p.2) *
-          (algebraMap R A q.2 - algebraMap R A q.1) * e.property.eq
+        -- The coefficients `algebraMap R A _` are central, and `e`, `1 - e` are orthogonal
+        -- idempotents.
+        have h₁ : (e : A) * (1 - e) = 0 := e.property.mul_one_sub_self
+        have h₂ : (1 - e : A) * e = 0 := e.property.one_sub_mul_self
+        simp only [Prod.fst_mul, Prod.snd_mul, map_mul, add_mul, mul_add, mul_assoc,
+          Algebra.left_comm _ q.1, Algebra.left_comm _ q.2, e.property.eq,
+          e.property.one_sub.eq, h₁, h₂, mul_zero, add_zero, zero_add]
       map_zero' := by simp
-      map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, map_add]; ring
+      map_add' p q := by
+        simp only [Prod.fst_add, Prod.snd_add, map_add, add_mul]
+        exact add_add_add_comm _ _ _ _
       commutes' r := by
         simp only [Prod.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
         rw [← mul_add, add_sub_cancel, mul_one] }

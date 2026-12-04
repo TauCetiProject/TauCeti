@@ -102,10 +102,11 @@ variable (R) (σ : Type u)
 noncomputable def affineSpaceAsOverIsoAlgSpec :
     (𝔸(σ; Spec (CommRingCat.of R))).asOver (Spec (CommRingCat.of R)) ≅
       (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R (MvPolynomial σ R))) :=
-  Over.isoMk (AffineSpace.SpecIso σ (CommRingCat.of R))
-    ((congrArg ((AffineSpace.SpecIso σ (CommRingCat.of R)).hom ≫ ·)
-      (AffineSpace.SpecIso_inv_over (n := σ) (CommRingCat.of R))).symm.trans
-        ((AffineSpace.SpecIso σ (CommRingCat.of R)).hom_inv_id_assoc _))
+  Over.isoMk (AffineSpace.SpecIso σ (CommRingCat.of R)) (by
+    -- `SpecIso_inv_over` says `SpecIso.inv ≫ (𝔸 ↘ Spec R) = Spec.map C`; move `SpecIso.inv` across.
+    have h := AffineSpace.SpecIso_inv_over (n := σ) (CommRingCat.of R)
+    rw [Iso.inv_comp_eq] at h
+    exact h.symm)
 
 /-- The underlying scheme isomorphism of `affineSpaceAsOverIsoAlgSpec` is `AffineSpace.SpecIso`. -/
 @[simp]
@@ -174,6 +175,8 @@ nonempty. -/
 theorem isEmpty_pointsFunctor_obj_emptyOver (A : CommAlgCat.{u} R) [Nontrivial A] :
     IsEmpty (((pointsFunctor R).obj (emptyOver (R := R))).obj (op (op A))) := by
   refine ⟨fun x ↦ ?_⟩
+  -- The points of the scheme `Spec A` underlying `(algSpec _).obj (op A)` are, by definition, the
+  -- prime ideals of `A`; there is one since `A` is nontrivial.
   obtain ⟨p⟩ := (inferInstance : Nonempty (PrimeSpectrum A))
   exact (x.left p).elim
 
@@ -182,6 +185,7 @@ empty and hence initial. -/
 @[instance_reducible]
 noncomputable def uniquePointsFunctorObjEmptyOver (A : CommAlgCat.{u} R) [Subsingleton A] :
     Unique (((pointsFunctor R).obj (emptyOver (R := R))).obj (op (op A))) :=
+  -- The points of `Spec A` are, by definition, the prime ideals of `A`, and there are none.
   let hA : IsInitial ((algSpec (CommRingCat.of R)).obj (op A)).left :=
     @isInitialOfIsEmpty _ (inferInstanceAs (IsEmpty (PrimeSpectrum A)))
   { default := Over.homMk (hA.to _) (hA.hom_ext _ _)
