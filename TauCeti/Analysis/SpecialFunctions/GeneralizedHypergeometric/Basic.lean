@@ -26,10 +26,11 @@ is open, connected and contains the disk. For `p = q + 1`, `𝐅(𝐚; 𝐛; z)`
 chosen principal continuation when one exists and `1 - z ∈ slitPlane`, and the junk value `0`
 otherwise; for `p ≠ q + 1` it is Mathlib's series.
 
-It also gives the base case and the inductive steps of the construction of principal
-continuations: `₁F₀(a; ; z) = (1 - z)^{-a}` is one, and the two shift relations of
-`TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Shift.lean` carry principal
-continuations with shifted parameters to one with the original parameters.
+It also shows that `₁F₀(a; ; z) = (1 - z)^{-a}` is a principal continuation, and that the two
+shift relations of `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Shift.lean` carry
+principal continuations with raised parameters to one with the original parameters, keeping the
+numbers of upper and lower parameters fixed. Constructing principal continuations for every
+`p = q + 1` also needs Euler's integral, which raises `q`; that is not done here.
 
 ## Main definitions
 
@@ -188,9 +189,9 @@ theorem IsPrincipalContinuation.regularizedGeneralizedHypergeometric {a b : Mult
     IsPrincipalContinuation a b (regularizedGeneralizedHypergeometric a b) :=
   hf.congr (hf.eqOn_regularizedGeneralizedHypergeometric h).symm
 
-/-! ### The base case `₁F₀` -/
+/-! ### The binomial case `₁F₀` -/
 
-/-- The base case of the principal branch: `z ↦ (1 - z)^{-a}`, with the principal power, is the
+/-- The binomial case of the principal branch: `z ↦ (1 - z)^{-a}`, with the principal power, is the
 principal continuation of the binomial series `₁F₀(a; ; z) = ∑ₙ (a)ₙ zⁿ/n!`. -/
 theorem isPrincipalContinuation_singleton_zero (a : ℂ) :
     IsPrincipalContinuation {a} 0 fun z => (1 - z) ^ (-a) where

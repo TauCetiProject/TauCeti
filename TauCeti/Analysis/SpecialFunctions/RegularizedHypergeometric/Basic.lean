@@ -197,11 +197,17 @@ theorem add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one (a b : Multis
     rw [hP, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk)]
     ring
 
+/-- `regularizedHGFun a b z` is the sum `∑' n, regularizedHGFunCoeff a b n * z ^ n` of the
+regularized hypergeometric series, which is `0` where the series does not converge. -/
+theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
+  simp [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, mul_comm]
+
 /-- If `0` is an upper parameter, all positive-degree terms of the regularized hypergeometric
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
 theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) (z : ℂ) :
     regularizedHGFun a b z = (b.map Gamma).prod⁻¹ := by
-  rw [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, tsum_eq_single 0]
+  rw [regularizedHGFun_eq_tsum, tsum_eq_single 0]
   · simp [regularizedHGFunCoeff]
   · intro n hn
     simp [regularizedHGFunCoeff_eq_zero_left a b n 0 (by simpa using h) (Nat.pos_of_ne_zero hn)]
@@ -209,12 +215,6 @@ theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) 
 private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
-
-/-- `regularizedHGFun a b z` is the sum `∑' n, regularizedHGFunCoeff a b n * z ^ n` of the
-regularized hypergeometric series, which is `0` where the series does not converge. -/
-theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
-    regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
-  simp [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, mul_comm]
 
 /-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
 series converges absolutely. -/

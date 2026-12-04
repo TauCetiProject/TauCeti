@@ -90,8 +90,9 @@ theorem regularizedHGFunCoeff_succ_shift_top (a₀ b₀ : ℂ) (a b : Multiset �
       ((b.map (· + 1)).map fun x => Gamma (x + n)).prod := by
     rw [Multiset.map_map]
     exact congrArg Multiset.prod <| Multiset.map_congr rfl fun x _ => by
-      simp only [Function.comp_apply]; push_cast; ring_nf
-  have hΓ : Gamma (b₀ + ((n + 1 : ℕ) : ℂ)) = Gamma (b₀ + 1 + n) := by push_cast; ring_nf
+      simp only [Function.comp_apply]; congr 1; push_cast; ring
+  have hΓ : Gamma (b₀ + ((n + 1 : ℕ) : ℂ)) = Gamma (b₀ + 1 + n) := by
+    congr 1; push_cast; ring
   have h₀ := hsucc a₀
   have h₁ := ascPochhammer_succ_eval n (a₀ + 1)
   have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
