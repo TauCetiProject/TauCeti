@@ -183,6 +183,16 @@ theorem shiftToKer_mul {g : H} {d : ℤ} (hd : ψ g ∣ d) {a : NovikovSeries R 
   conv_lhs => rw [← hx]
   rw [comap_subtype_algebraMap_mul]
 
+/-- **Multiplicativity for every degree.** If `ψ g` divides every index, moving to degree `0` and
+restricting to `ker ψ` is multiplicative on a homogeneous series `a` of any degree `d`: when
+`ψ g` does not divide `d`, the series `a` is zero. -/
+theorem shiftToKer_mul_of_mem_gradeBy {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) (d' : ℤ) (b : NovikovSeries R H N) :
+    shiftToKer ψ g (d + d') (a * b) = shiftToKer ψ g d a * shiftToKer ψ g d' b := by
+  by_cases hd : ψ g ∣ d
+  · exact shiftToKer_mul hd ha d' b
+  · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg hd ha]
+
 /-- **Reconstruction.** A homogeneous series `a` of degree `d`, with `ψ g ∣ d`, is recovered from
 its shift to `ker ψ` by moving it back with the deck monomial `e^((d / ψ g) g)`. -/
 theorem single_mul_algebraMap_shiftToKer {g : H} {d : ℤ} (hd : ψ g ∣ d)
@@ -199,6 +209,14 @@ the identity. -/
 theorem shiftToKer_zero_algebraMap (g : H) (b : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
     shiftToKer ψ g 0 (algebraMap _ (NovikovSeries R H N) b) = b := by
   simp [shiftToKer, single_zero_one]
+
+/-- A series on `ker ψ` has `ψ`-degree `0`. -/
+theorem algebraMap_mem_gradeBy_zero (v : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
+    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 := by
+  refine mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 ?_
+  by_contra hψh
+  exact mem_support.1 hh
+    (coeff_algebraMap_addSubgroup_of_notMem v (mt AddMonoidHom.mem_ker.1 hψh))
 
 variable (ψ) in
 /-- On the unit, in degree `0`, moving to degree `0` and restricting to `ker ψ` gives the unit. -/
@@ -337,15 +355,11 @@ theorem parityMatrix_mul_self_eq_zero [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
     parityMatrix ψ g deg D * parityMatrix ψ g deg D = 0 := by
   ext i k
   -- Each term of the product is the shift of the product of the entries, in the common degree
-  -- `deg i + 2 - deg k`; the terms whose degrees `ψ g` does not divide vanish on both sides.
+  -- `deg i + 2 - deg k`.
   have key (l : ι) : parityMatrix ψ g deg D i l * parityMatrix ψ g deg D l k =
       shiftToKer ψ g (deg i + 2 - deg k) (D i l * D l k) := by
-    by_cases h₁ : ψ g ∣ deg i + 1 - deg l
-    · by_cases h₂ : ψ g ∣ deg l + 1 - deg k
-      · rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul h₁ (hD i l),
-          show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
-      · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₂ (hD l k)]
-    · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₁ (hD i l)]
+    rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul_of_mem_gradeBy hg (hD i l),
+      show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
   simp_rw [Matrix.mul_apply, key, ← map_sum, ← Matrix.mul_apply, hDD, Matrix.zero_apply,
     map_zero]
 
