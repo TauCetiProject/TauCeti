@@ -43,7 +43,7 @@ continuous `g` the step is a homeomorphism.
 * `TauCeti.momentumFlip_leapfrogStep`: the flip conjugates the step with step size `h` to the
   step with step size `-h`; `TauCeti.leapfrogStep_neg_leapfrogStep` and
   `TauCeti.leapfrogStep_leapfrogStep_neg` show that these are mutually inverse, and
-  `TauCeti.bijective_leapfrogStep` follows.
+  `TauCeti.leapfrogStep_bijective` follows.
 * `TauCeti.momentumFlip_iterate_leapfrogStep`,
   `TauCeti.iterate_leapfrogStep_neg_iterate_leapfrogStep`,
   `TauCeti.iterate_leapfrogStep_iterate_leapfrogStep_neg`: the same for `n` steps.
@@ -160,7 +160,7 @@ theorem leapfrogStep_leapfrogStep_neg (g : E → E) (h : ℝ) (z : E × E) :
 
 /-- The leapfrog step is a bijection of phase space, with inverse the leapfrog step with the
 opposite step size. -/
-theorem bijective_leapfrogStep (g : E → E) (h : ℝ) : Function.Bijective (leapfrogStep g h) :=
+theorem leapfrogStep_bijective (g : E → E) (h : ℝ) : Function.Bijective (leapfrogStep g h) :=
   Function.bijective_iff_has_inverse.2
     ⟨_, leapfrogStep_neg_leapfrogStep g h, leapfrogStep_leapfrogStep_neg g h⟩
 
