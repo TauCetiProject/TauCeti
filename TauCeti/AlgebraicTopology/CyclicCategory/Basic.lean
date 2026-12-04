@@ -237,6 +237,15 @@ lemma fromSimplex_map_apply {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.l
     fromSimplex.map α r = ((α.toOrderHom r : ℕ) : ℤ) :=
   ofFin_apply m.len n.len _ (monotone_coe_toOrderHom α) (coe_toOrderHom_last_le α) r
 
+/-- The morphism of `Λ_∞` attached to `α : [m] ⟶ [n]` sends `r + q (m + 1)` to
+`α r + q (n + 1)`. -/
+@[simp]
+lemma fromSimplex_map_apply_add_mul {m n : SimplexCategory} (α : m ⟶ n) (r : Fin (m.len + 1))
+    (q : ℤ) :
+    fromSimplex.map α ((r : ℤ) + q * ((m.len : ℤ) + 1)) =
+      ((α.toOrderHom r : ℕ) : ℤ) + q * ((n.len : ℤ) + 1) :=
+  ofFin_apply_add_mul m.len n.len _ (monotone_coe_toOrderHom α) (coe_toOrderHom_last_le α) r q
+
 /-- The inclusion of the simplex category into the paracyclic category is faithful. -/
 instance : fromSimplex.Faithful where
   map_injective {m n} α β h := by
