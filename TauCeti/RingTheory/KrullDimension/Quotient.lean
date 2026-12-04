@@ -13,6 +13,7 @@ public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Catenary
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -323,29 +324,6 @@ theorem height_map_quotientMk_span_singleton_add_one [IsNoetherianRing R] {r : R
   have hrP : r ∈ P := hP.1.2 hrp
   exact (iInf₂_le P hP).trans (height_le_height_add_one_of_mem hrP)
 
-/-- The prime case of `Ideal.height_map_quotientMk_le`: a chain of primes of `R ⧸ q` ending at the
-image of `p` pulls back to a chain ending at `p`. -/
-private theorem height_map_quotientMk_le_of_isPrime {p q : Ideal R} [p.IsPrime] (hqp : q ≤ p) :
-    (p.map (Quotient.mk q)).height ≤ p.height := by
-  have : (p.map (Quotient.mk q)).IsPrime := isPrime_map_quotientMk_of_isPrime hqp
-  let P : PrimeSpectrum (R ⧸ q) := ⟨_, this⟩
-  have hP : PrimeSpectrum.comap (Quotient.mk q) P = (⟨p, ‹_›⟩ : PrimeSpectrum R) :=
-    PrimeSpectrum.ext (comap_map_mk hqp)
-  calc (p.map (Quotient.mk q)).height = Order.height P := P.height_eq_orderHeight
-    _ ≤ Order.height (PrimeSpectrum.comap (Quotient.mk q) P) :=
-        Order.height_le_height_apply_of_strictMono _
-          (RingHom.strictMono_comap_of_surjective Quotient.mk_surjective) P
-    _ = p.height := by rw [hP]; exact (PrimeSpectrum.height_eq_orderHeight _).symm
-
-/-- Passing to the quotient by an ideal `q ≤ p` does not increase the height of the ideal `p`. -/
-theorem height_map_quotientMk_le {p q : Ideal R} (hqp : q ≤ p) :
-    (p.map (Quotient.mk q)).height ≤ p.height := by
-  rw [height_eq_inf_minimalPrimes p]
-  refine le_iInf₂ fun P hP ↦ ?_
-  have := hP.1.1
-  exact (height_mono (map_mono hP.1.2)).trans
-    (height_map_quotientMk_le_of_isPrime (hqp.trans hP.1.2))
-
 /-- The prime case of `Ideal.height_add_height_map_quotientMk_le`: a chain of primes of `R ⧸ I`
 ending at the image of `p` pulls back to a chain of primes containing `I` ending at `p`, whose first
 prime has height at least `ht I`. -/
@@ -383,38 +361,23 @@ theorem height_add_height_map_quotientMk_le {I p : Ideal R} (hIp : I ≤ p) :
   exact (add_le_add_right (height_mono (map_mono hP.1.2)) _).trans
     (height_add_height_map_quotientMk_le_of_isPrime (hIp.trans hP.1.2))
 
-/-- The prime case of `Ideal.height_map_quotientMk_le_height_map_quotientMk`: a chain of primes of
-`R ⧸ J` ending at the image of `p` pulls back along `R ⧸ I → R ⧸ J` to a chain ending at the image
-of `p`. -/
-private theorem height_map_quotientMk_le_height_map_quotientMk_of_isPrime {I J p : Ideal R}
-    [p.IsPrime] (hIJ : I ≤ J) (hJp : J ≤ p) :
-    (p.map (Quotient.mk J)).height ≤ (p.map (Quotient.mk I)).height := by
-  have : (p.map (Quotient.mk J)).IsPrime := isPrime_map_quotientMk_of_isPrime hJp
-  have : (p.map (Quotient.mk I)).IsPrime := isPrime_map_quotientMk_of_isPrime (hIJ.trans hJp)
-  let f : R ⧸ I →+* R ⧸ J := Quotient.factor hIJ
-  let P : PrimeSpectrum (R ⧸ J) := ⟨_, ‹(p.map (Quotient.mk J)).IsPrime›⟩
-  have hP : PrimeSpectrum.comap f P = ⟨p.map (Quotient.mk I), ‹_›⟩ := by
-    refine PrimeSpectrum.ext (comap_injective_of_surjective _ (Quotient.mk_surjective (I := I)) ?_)
-    rw [PrimeSpectrum.comap_asIdeal, comap_comap, Quotient.factor_comp_mk, comap_map_mk hJp,
-      comap_map_mk (hIJ.trans hJp)]
-  calc (p.map (Quotient.mk J)).height = Order.height P := P.height_eq_orderHeight
-    _ ≤ Order.height (PrimeSpectrum.comap f P) :=
-        Order.height_le_height_apply_of_strictMono _
-          (RingHom.strictMono_comap_of_surjective (Quotient.factor_surjective hIJ)) P
-    _ = (p.map (Quotient.mk I)).height := by
-        rw [hP]; exact (PrimeSpectrum.height_eq_orderHeight _).symm
+/-- Passing to the quotient by an ideal `q ≤ p` does not increase the height of the ideal `p`. -/
+theorem height_map_quotientMk_le {p q : Ideal R} (hqp : q ≤ p) :
+    (p.map (Quotient.mk q)).height ≤ p.height :=
+  le_add_self.trans (height_add_height_map_quotientMk_le hqp)
 
 /-- Passing to the quotient by a larger ideal does not increase heights: for ideals `I ≤ J ≤ p`,
 `ht (p / J) ≤ ht (p / I)`, where `p / I` is the image of `p` in `R ⧸ I`. -/
 theorem height_map_quotientMk_le_height_map_quotientMk {I J p : Ideal R} (hIJ : I ≤ J)
     (hJp : J ≤ p) : (p.map (Quotient.mk J)).height ≤ (p.map (Quotient.mk I)).height := by
-  rw [height_eq_inf_minimalPrimes (p.map (Quotient.mk I)), minimalPrimes_map_of_surjective
-    Quotient.mk_surjective, mk_ker, sup_eq_left.mpr (hIJ.trans hJp)]
-  simp only [iInf_image]
-  refine le_iInf₂ fun P hP ↦ ?_
-  have := hP.1.1
-  exact (height_mono (map_mono hP.1.2)).trans
-    (height_map_quotientMk_le_height_map_quotientMk_of_isPrime hIJ (hJp.trans hP.1.2))
+  let := (Quotient.factor hIJ).toAlgebra
+  -- The image of `p` in `R ⧸ J` contracts to the image of `p` in `R ⧸ I`.
+  have hp : (p.map (Quotient.mk J)).under (R ⧸ I) = p.map (Quotient.mk I) := by
+    refine comap_injective_of_surjective _ (Quotient.mk_surjective (I := I)) ?_
+    rw [under, RingHom.algebraMap_toAlgebra, comap_comap, Quotient.factor_comp_mk,
+      comap_map_mk hJp, comap_map_mk (hIJ.trans hJp)]
+  exact hp ▸ height_le_height_under_of_strictMono
+    (RingHom.strictMono_comap_of_surjective (Quotient.factor_surjective hIJ)) _
 
 /-- If the prime `p` has finite height, then some minimal prime `q ≤ p` satisfies
 `ht (p ⧸ q) = ht p`: the height of `p` is attained on an irreducible component of `Spec R`
