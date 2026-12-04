@@ -58,59 +58,6 @@ open scoped Manifold
 
 namespace TauCeti
 
-section General
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- **Conjugation by a self-homeomorphism is inner on ambient mapping classes**: the isomorphism
-induced by `k : X ≃ₜ X` is conjugation by the class of `k`. -/
-theorem AmbientMappingClassGroup.congr_self_apply (k : X ≃ₜ X) (a : AmbientMappingClassGroup X) :
-    AmbientMappingClassGroup.congr k a =
-      (QuotientGroup.mk k : AmbientMappingClassGroup X) * a * (QuotientGroup.mk k)⁻¹ := by
-  obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
-  rw [AmbientMappingClassGroup.congr_mk, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv,
-    ← QuotientGroup.mk_mul]
-  congr 1
-  ext x
-  simp only [Homeomorph.homeoCongr_apply_apply, Homeomorph.mul_apply, Homeomorph.inv_apply]
-
-variable [CompactSpace X] [T2Space X] [CompactSpace Y] [T2Space Y] {P : Set X} {Q : Set Y}
-
-/-- **Puncture permutations are natural.** If `e : X ≃ₜ Y` carries the punctures `P` onto `Q`,
-the permutation of `Q` induced by the conjugate `e f e⁻¹` of a homeomorphism `f` of `X ∖ P` is
-the conjugate, by the bijection `P ≃ Q` given by `e`, of the permutation of `P` induced by `f`. -/
-theorem puncturePerm_homeoCongr (hP : P.Finite) (hlocP : HasConnectedPunctureBasis P)
-    (hQ : Q.Finite) (hlocQ : HasConnectedPunctureBasis Q) (e : X ≃ₜ Y)
-    (he : ∀ x, e x ∈ Q ↔ x ∈ P) (f : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) :
-    puncturePerm hQ hlocQ (Homeomorph.homeoCongr
-        (e.subtype (p := (· ∈ Pᶜ)) (q := (· ∈ Qᶜ)) fun x ↦ (not_congr (he x)).symm) f) =
-      (e.toEquiv.subtypeEquiv fun x ↦ (he x).symm).permCongr (puncturePerm hP hlocP f) := by
-  set ec : (Pᶜ : Set X) ≃ₜ (Qᶜ : Set Y) :=
-    e.subtype (p := (· ∈ Pᶜ)) (q := (· ∈ Qᶜ)) fun x ↦ (not_congr (he x)).symm
-  set F := (restrictComplHomeomorphEquiv hP hlocP).symm f
-  have hF : restrictComplHomeomorph P F = f := by
-    rw [← restrictComplHomeomorphEquiv_apply hP hlocP, MulEquiv.apply_symm_apply]
-  set g := Homeomorph.homeoCongr ec f
-  set G := (restrictComplHomeomorphEquiv hQ hlocQ).symm g
-  have hG : restrictComplHomeomorph Q G = g := by
-    rw [← restrictComplHomeomorphEquiv_apply hQ hlocQ, MulEquiv.apply_symm_apply]
-  have h1 (y : (Qᶜ : Set Y)) : G.val y = (g y : Y) := by
-    rw [← coe_restrictComplHomeomorph_apply, hG]
-  have h2 (y : (Qᶜ : Set Y)) : Homeomorph.homeoCongr e F.val y = (g y : Y) := by
-    rw [Homeomorph.homeoCongr_apply_apply, Homeomorph.homeoCongr_apply_apply, ← hF]
-    change _ = e ((restrictComplHomeomorph P F (ec.symm y) : X))
-    rw [coe_restrictComplHomeomorph_apply]
-    rfl
-  have hGF : G.val = Homeomorph.homeoCongr e F.val :=
-    (existsUnique_homeomorph_extension hQ hlocQ g).unique h1 h2
-  rw [← hF, puncturePerm_restrictComplHomeomorph, ← hG, puncturePerm_restrictComplHomeomorph]
-  ext q
-  simp only [coe_markedSetPerm_apply, Equiv.permCongr_apply, Equiv.subtypeEquiv_apply,
-    Equiv.subtypeEquiv_symm, hGF, Homeomorph.homeoCongr_apply_apply]
-  rfl
-
-end General
-
 namespace PuncturedSurface
 
 variable {X X' X'' : Type} [TopologicalSpace X] [T2Space X]
@@ -171,7 +118,7 @@ def trans (e : OrientedPairHomeomorph S S') (e' : OrientedPairHomeomorph S' S'')
 
 /-- The restriction of an orientation-preserving homeomorphism of pairs to the punctured
 carriers. -/
-@[expose] def carrierHomeomorph (e : OrientedPairHomeomorph S S') : S.carrier ≃ₜ S'.carrier :=
+def carrierHomeomorph (e : OrientedPairHomeomorph S S') : S.carrier ≃ₜ S'.carrier :=
   e.toHomeomorph.subtype fun x ↦ by
     rw [mem_carrier, mem_carrier, e.apply_mem_punctures_iff]
 
@@ -211,13 +158,40 @@ theorem carrierOrientation_comap (e : OrientedPairHomeomorph S S') :
   exact S'.orientation.comap_congr _ _ (funext fun _ ↦ Subtype.ext (by simp))
 
 /-- The bijection of the punctures induced by a homeomorphism of pairs. -/
-@[expose] def punctureEquiv (e : OrientedPairHomeomorph S S') : S.punctures ≃ S'.punctures :=
+def punctureEquiv (e : OrientedPairHomeomorph S S') : S.punctures ≃ S'.punctures :=
   e.toHomeomorph.toEquiv.subtypeEquiv fun x ↦ (e.apply_mem_punctures_iff x).symm
 
 @[simp]
 theorem coe_punctureEquiv_apply (e : OrientedPairHomeomorph S S') (p : S.punctures) :
     (e.punctureEquiv p : X') = e.toHomeomorph p :=
   (rfl)
+
+/-- The bijection of the punctures induced by the identity is the identity. -/
+@[simp]
+theorem punctureEquiv_refl (S : PuncturedSurface X) : (refl S).punctureEquiv = Equiv.refl _ := by
+  ext p
+  rw [coe_punctureEquiv_apply, refl_toHomeomorph, Homeomorph.refl_apply, Equiv.refl_apply, id_eq]
+
+/-- The bijection of the punctures induced by a composite is the composite of the bijections. -/
+@[simp]
+theorem punctureEquiv_trans (e : OrientedPairHomeomorph S S')
+    (e' : OrientedPairHomeomorph S' S'') :
+    (e.trans e').punctureEquiv = e.punctureEquiv.trans e'.punctureEquiv := by
+  ext p
+  rw [coe_punctureEquiv_apply, trans_toHomeomorph, Homeomorph.trans_apply, Equiv.trans_apply,
+    coe_punctureEquiv_apply, coe_punctureEquiv_apply]
+
+/-- The bijection of the punctures induced by the inverse is the inverse bijection. -/
+@[simp]
+theorem punctureEquiv_symm (e : OrientedPairHomeomorph S S') :
+    e.punctureEquiv.symm = e.symm.punctureEquiv := by
+  ext p
+  rw [coe_punctureEquiv_apply, symm_toHomeomorph, Homeomorph.eq_symm_apply,
+    ← coe_punctureEquiv_apply, Equiv.apply_symm_apply]
+
+theorem coe_punctureEquiv_symm_apply (e : OrientedPairHomeomorph S S') (p : S'.punctures) :
+    (e.punctureEquiv.symm p : X) = e.toHomeomorph.symm p := by
+  rw [punctureEquiv_symm, coe_punctureEquiv_apply, symm_toHomeomorph]
 
 /-- **Conjugation preserves orientation-preserving classes.** The class of `e f e⁻¹` preserves
 the orientation of `S'` exactly when the class of `f` preserves that of `S`. -/
@@ -286,25 +260,33 @@ theorem coe_mappingClassCongr_apply (e : OrientedPairHomeomorph S S')
 theorem mappingClassCongr_refl (S : PuncturedSurface X) :
     (refl S).mappingClassCongr = MulEquiv.refl _ := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, carrierHomeomorph_refl, AmbientMappingClassGroup.congr_refl]
-  rfl
+  rw [coe_mappingClassCongr_apply, carrierHomeomorph_refl, AmbientMappingClassGroup.congr_refl,
+    MulEquiv.refl_apply, MulEquiv.refl_apply]
 
 /-- Model changes compose. -/
+@[simp]
 theorem mappingClassCongr_trans (e : OrientedPairHomeomorph S S')
     (e' : OrientedPairHomeomorph S' S'') :
     (e.trans e').mappingClassCongr = e.mappingClassCongr.trans e'.mappingClassCongr := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, carrierHomeomorph_trans, AmbientMappingClassGroup.congr_trans]
-  rfl
+  rw [coe_mappingClassCongr_apply, carrierHomeomorph_trans, AmbientMappingClassGroup.congr_trans,
+    MulEquiv.trans_apply, MulEquiv.trans_apply, coe_mappingClassCongr_apply,
+    coe_mappingClassCongr_apply]
 
-/-- The model change of the inverse is the inverse model change. -/
+/-- The inverse of a model change is the model change of the inverse. -/
+@[simp]
 theorem mappingClassCongr_symm (e : OrientedPairHomeomorph S S') :
-    e.symm.mappingClassCongr = e.mappingClassCongr.symm := by
+    e.mappingClassCongr.symm = e.symm.mappingClassCongr := by
   ext a : 1
-  rw [MulEquiv.eq_symm_apply, ← MulEquiv.trans_apply, ← mappingClassCongr_trans]
+  rw [MulEquiv.symm_apply_eq, ← MulEquiv.trans_apply, ← mappingClassCongr_trans]
   have h : e.symm.trans e = refl S' := OrientedPairHomeomorph.ext (by ext; simp)
-  rw [h, mappingClassCongr_refl]
-  rfl
+  rw [h, mappingClassCongr_refl, MulEquiv.refl_apply]
+
+theorem coe_mappingClassCongr_symm_apply (e : OrientedPairHomeomorph S S')
+    (a : S'.orientationPreservingCarrierMappingClasses) :
+    (e.mappingClassCongr.symm a : AmbientMappingClassGroup S.carrier) =
+      AmbientMappingClassGroup.congr e.carrierHomeomorph.symm a := by
+  rw [mappingClassCongr_symm, coe_mappingClassCongr_apply, carrierHomeomorph_symm]
 
 /-- The orientation-preserving mapping class of a self-homeomorphism of pairs. -/
 noncomputable def mappingClass (k : OrientedPairHomeomorph S S) :
@@ -317,13 +299,32 @@ theorem coe_mappingClass (k : OrientedPairHomeomorph S S) :
     (k.mappingClass : AmbientMappingClassGroup S.carrier) = QuotientGroup.mk k.carrierHomeomorph :=
   (rfl)
 
+/-- The identity has trivial mapping class. -/
+@[simp]
+theorem mappingClass_refl (S : PuncturedSurface X) : (refl S).mappingClass = 1 := by
+  have h : (refl S).carrierHomeomorph = 1 := by
+    ext x
+    simp [carrierHomeomorph_refl]
+  apply Subtype.ext
+  rw [coe_mappingClass, h, QuotientGroup.mk_one, OneMemClass.coe_one]
+
+/-- The mapping class of a composite is the product of the mapping classes. -/
+theorem mappingClass_trans (k k' : OrientedPairHomeomorph S S) :
+    (k.trans k').mappingClass = k'.mappingClass * k.mappingClass := by
+  have h : (k.trans k').carrierHomeomorph = k'.carrierHomeomorph * k.carrierHomeomorph := by
+    ext x
+    simp [carrierHomeomorph_trans]
+  apply Subtype.ext
+  rw [coe_mappingClass, h, QuotientGroup.mk_mul, Subgroup.coe_mul, coe_mappingClass,
+    coe_mappingClass]
+
 /-- **A self-homeomorphism of pairs induces an inner automorphism**: the model change along
 `k : (X, P) → (X, P)` is conjugation by the mapping class of `k`. -/
 theorem mappingClassCongr_self (k : OrientedPairHomeomorph S S) :
     k.mappingClassCongr = MulAut.conj k.mappingClass := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, AmbientMappingClassGroup.congr_self_apply]
-  rfl
+  rw [coe_mappingClassCongr_apply, AmbientMappingClassGroup.congr_self_apply, MulAut.conj_apply,
+    Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_mappingClass]
 
 /-- **Two model changes differ by an inner automorphism**: the model change along `e₂` is the
 model change along `e₁` precomposed with conjugation by the mapping class of `e₁⁻¹ e₂`. -/
@@ -343,8 +344,9 @@ then `e₁` and `e₂` induce the same isomorphism. -/
 theorem mappingClassCongr_eq_of_mappingClass_eq_one {e₁ e₂ : OrientedPairHomeomorph S S'}
     (h : (e₂.trans e₁.symm).mappingClass = 1) :
     e₂.mappingClassCongr = e₁.mappingClassCongr := by
-  rw [mappingClassCongr_eq_conj_trans e₁ e₂, h, map_one]
-  rfl
+  rw [mappingClassCongr_eq_conj_trans e₁ e₂, h, map_one, MulAut.one_def]
+  ext a : 1
+  rw [MulEquiv.trans_apply, MulEquiv.refl_apply]
 
 /-- **Model changes intertwine the puncture permutations** through the bijection of the
 punctures induced by `e`. -/
