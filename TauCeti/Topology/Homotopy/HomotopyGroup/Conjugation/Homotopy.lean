@@ -89,6 +89,7 @@ theorem conjLoop_refl (p : Path x y) :
 from `p` to `p'`, the trace at the constant loop of conjugation along `H` followed by the
 contraction `Path.conjLoopContraction p'` is the contraction `Path.conjLoopContraction p`, in the
 fundamental groupoid of `Ω X y`. -/
+@[reassoc (attr := simp)]
 theorem mk_evalAt_conjLoop_comp_mk_conjLoopContraction (H : Path.Homotopy p p') :
     FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (H.conjLoop.evalAt (Path.refl x))) ≫
         FundamentalGroupoid.fromPath (Homotopic.Quotient.mk p'.conjLoopContraction) =
