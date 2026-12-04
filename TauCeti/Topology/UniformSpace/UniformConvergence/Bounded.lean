@@ -30,8 +30,8 @@ Along a single end, a map `g` continuous on `α × β` is eventually bounded alo
 (`IsCompact.exists_eventually_forall_norm_le_of_tendstoUniformlyOn`): the graphs converge uniformly
 to the compact graph of the limit, near which `g` is bounded.
 
-Near a point `c` of continuity of the limit, a strict bound `‖f c‖ < R` holds for the limit and,
-eventually, for every term of a family converging uniformly near `c`, on one ball around `c`
+If the limit is continuous at `c` with `‖f c‖ < R`, then on one ball around `c` the limit and,
+eventually, every term of a family converging uniformly near `c` have norm at most `R`
 (`ContinuousAt.exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn`).
 
 A sequence of maps continuous on a compact set `K` and converging uniformly on `K` is uniformly

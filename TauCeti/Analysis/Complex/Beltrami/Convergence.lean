@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Beltrami.Isothermal
 import all TauCeti.Analysis.Complex.Beltrami.Isothermal
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.Beltrami.HigherHolder
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -89,12 +90,14 @@ private theorem exists_openPartialHomeomorph_source_eq_ball {ψ : ℂ → ℂ}
     (hψ : Differentiable ℝ ψ)
     (hψ' : ∀ z ∈ closedBall (0 : ℂ) 2, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ ℂ‖ ≤ 1 / 2) :
     ∃ e : OpenPartialHomeomorph ℂ ℂ, ⇑e = ψ ∧ e.source = ball 0 1 := by
+  have hsub : ball (0 : ℂ) 1 ⊆ closedBall 0 2 :=
+    ball_subset_closedBall.trans (closedBall_subset_closedBall one_le_two)
   have hA : ApproximatesLinearOn ψ ((ContinuousLinearEquiv.refl ℝ ℂ : ℂ →L[ℝ] ℂ))
-      (ball 0 1) (1 / 2) := fun x hx y hy ↦ by
-    have hsub : ball (0 : ℂ) 1 ⊆ closedBall 0 2 :=
-      ball_subset_closedBall.trans (closedBall_subset_closedBall one_le_two)
-    simpa using (convex_ball (0 : ℂ) 1).norm_image_sub_le_of_norm_fderiv_le'
-      (fun z _ ↦ hψ z) (fun z hz ↦ hψ' z (hsub hz)) hy hx
+      (ball 0 1) (1 / 2) :=
+    (convex_ball (0 : ℂ) 1).approximatesLinearOn_of_nnnorm_fderiv_sub_le (fun z _ ↦ hψ z)
+      fun z hz ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, ContinuousLinearEquiv.coe_refl]
+        simpa using hψ' z (hsub hz)
   have hc : Subsingleton ℂ ∨ (1 / 2 : ℝ≥0) <
       ‖((ContinuousLinearEquiv.refl ℝ ℂ).symm : ℂ →L[ℝ] ℂ)‖₊⁻¹ := by
     right
@@ -134,9 +137,10 @@ private theorem exists_holderOnWith_tendstoUniformlyOn_moebius {ι : Type*} {l :
   set K : ℝ≥0 := ((1 - R) ^ 2)⁻¹.toNNReal
   have hq : LipschitzOnWith K (fun t ↦ (t - a) / (1 - conj a * t)) (closedBall 0 R) :=
     lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one ha.le hR
-  refine ⟨ρ₂, hρ₂, hρ₂ρ', K * C, holderOnWith_moebius_comp (hμ.mono hρ₂ρ) hR ha.le hμR, ?_, ?_⟩
+  refine ⟨ρ₂, hρ₂, hρ₂ρ', K * C,
+    holderOnWith_unitDiscMoebiusFormula_comp (hμ.mono hρ₂ρ) hR ha.le hμR, ?_, ?_⟩
   · filter_upwards [hμs, hμsR] with m hm hmR
-    exact holderOnWith_moebius_comp (hm.mono hρ₂ρ) hR ha.le hmR
+    exact holderOnWith_unitDiscMoebiusFormula_comp (hm.mono hρ₂ρ) hR ha.le hmR
   · refine Metric.tendstoUniformlyOn_iff.mpr fun r hr ↦ ?_
     filter_upwards [hμsR, Metric.tendstoUniformlyOn_iff.mp hconv (r / (K + 1)) (by positivity)]
       with m hmR hmr z hz
@@ -150,6 +154,37 @@ private theorem exists_holderOnWith_tendstoUniformlyOn_moebius {ι : Type*} {l :
       _ < r := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
         nlinarith
+
+/-- **The cutoff of a small Hölder function.** Let `h` be `α`-Hölder with constant `H` on `U` and
+bounded by `1` there, and let `w ↦ c + T w` send `ball 0 3` into `U`. Cut off by a `C¹` function
+`χ` supported in `closedBall 0 2`, with `χ` and its derivative bounded by `N`, the map
+`w ↦ χ w • h (c + T w)` is an element of `C^{0,α}` of norm at most `N (H ‖T‖^α + 7)`. -/
+private theorem exists_holderSpace_cutoff_comp_add {α : ℝ≥0} (hα0 : 0 < α) (hα : α ≤ 1)
+    {χ : ℂ → ℝ} {N : ℝ≥0} (hχ : ContDiff ℝ 1 χ) (hχs : tsupport χ ⊆ closedBall 0 2)
+    (hχb : ∀ i ≤ 1, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) {h : ℂ → ℂ} {U : Set ℂ} {H : ℝ≥0}
+    (hh : HolderOnWith H α h U) (hh1 : ∀ z ∈ U, ‖h z‖ ≤ 1) (c : ℂ) (T : ℂ →L[ℝ] ℂ)
+    (hT : MapsTo (fun w ↦ c + T w) (ball 0 3) U) :
+    ∃ G : HolderSpace α ℂ ℂ, (∀ w, G w = χ w • h (c + T w)) ∧
+      ‖G‖ ≤ N * (H * ‖T‖₊ ^ (α : ℝ) + 7) := by
+  have hf := hh.comp_lipschitzOnWith
+    ((isometry_add_left c).lipschitzWith.comp T.lipschitzWith).lipschitzOnWith hT
+  have hfc : ContDiffOn ℝ 0 (h ∘ fun w ↦ c + T w) (ball (0 : ℂ) 3) :=
+    contDiffOn_zero.mpr (hf.continuousOn hα0)
+  have hfH := holderOnWith_iteratedFDeriv_zero_iff.mpr hf
+  have hfb : ∀ i ≤ 0, ∀ w ∈ ball (0 : ℂ) 3,
+      ‖iteratedFDeriv ℝ i (h ∘ fun w ↦ c + T w) w‖ ≤ ((1 : ℝ≥0) : ℝ) := fun i hi w hw ↦ by
+    obtain rfl : i = 0 := by omega
+    simpa [norm_iteratedFDeriv_zero] using hh1 _ (hT hw)
+  have hχ' : ContDiff ℝ ((0 : ℕ) + 1) χ := by simpa using hχ
+  have hχs3 : tsupport χ ⊆ ball (0 : ℂ) 3 := hχs.trans (closedBall_subset_ball (by norm_num))
+  refine ⟨CkHolderSpace.equivHolderSpace (CkHolderSpace.cutoff hfc hχ' isOpen_ball
+    (convex_ball 0 3) hχs3 hα hfb hχb hfH), fun w ↦ ?_, ?_⟩
+  · rw [CkHolderSpace.equivHolderSpace_apply]
+    exact CkHolderSpace.cutoff_apply hfc hχ' isOpen_ball (convex_ball 0 3) hχs3 hα hfb hχb hfH w
+  · rw [LinearIsometryEquiv.norm_map]
+    refine (CkHolderSpace.norm_cutoff_le hfc hχ' isOpen_ball (convex_ball 0 3) hχs3 hα hfb hχb
+      hfH).trans_eq ?_
+    simp
 
 /-- **Cutoffs of uniformly converging Hölder functions.** Let `g_m → g` uniformly on `U`, all
 `α`-Hölder there with one constant `H` (eventually in `m`), and let `w ↦ c + T w` send `ball 0 3`
@@ -175,32 +210,12 @@ private theorem exists_tendsto_holderSpace_cutoff_sub {ι : Type*} {l : Filter �
   have hχ0 (w : ℂ) (hw : w ∉ closedBall (0 : ℂ) 2) : χ w = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hw (hχs h)
   -- The differences are cutoffs of maps bounded by `1` and Hölder on `ball 0 3`.
-  have hlip : LipschitzOnWith ‖T‖₊ (fun w ↦ c + T w) (ball (0 : ℂ) 3) :=
-    (lipschitzWith_add_apply c T).lipschitzOnWith
-  have hχ' : ContDiff ℝ ((0 : ℕ) + 1) χ := by simpa using hχ
-  have hχs3 : tsupport χ ⊆ ball (0 : ℂ) 3 := hχs.trans (closedBall_subset_ball (by norm_num))
   set B : ℝ := N * ((H + H) * ‖T‖₊ ^ (α : ℝ) + 7)
   have hGex : ∀ᶠ m in l, ∃ G : HolderSpace α ℂ ℂ,
       (∀ w, G w = χ w • (gs m (c + T w) - g (c + T w))) ∧ ‖G‖ ≤ B := by
     filter_upwards [hgs, hclose 1 one_pos] with m hm hm1
-    have hf := (hm.sub hg).comp_lipschitzOnWith hlip hT
-    have hfc : ContDiffOn ℝ 0 ((gs m - g) ∘ fun w ↦ c + T w) (ball (0 : ℂ) 3) :=
-      contDiffOn_zero.mpr (hf.continuousOn hα0)
-    have hfH := holderOnWith_iteratedFDeriv_zero_iff.mpr hf
-    have hfb : ∀ i ≤ 0, ∀ w ∈ ball (0 : ℂ) 3,
-        ‖iteratedFDeriv ℝ i ((gs m - g) ∘ fun w ↦ c + T w) w‖ ≤ ((1 : ℝ≥0) : ℝ) :=
-      fun i hi w hw ↦ by
-        obtain rfl : i = 0 := by omega
-        simpa [norm_iteratedFDeriv_zero] using (hm1 _ (hT hw)).le
-    refine ⟨CkHolderSpace.equivHolderSpace (CkHolderSpace.cutoff hfc hχ' isOpen_ball
-      (convex_ball 0 3) hχs3 hα hfb hχb hfH), fun w ↦ ?_, ?_⟩
-    · rw [CkHolderSpace.equivHolderSpace_apply]
-      exact (CkHolderSpace.cutoff_apply hfc hχ' isOpen_ball (convex_ball 0 3) hχs3 hα hfb hχb hfH
-        w).trans (by simp)
-    · rw [LinearIsometryEquiv.norm_map]
-      refine (CkHolderSpace.norm_cutoff_le hfc hχ' isOpen_ball (convex_ball 0 3) hχs3 hα hfb hχb
-        hfH).trans_eq ?_
-      simp [B]
+    exact exists_holderSpace_cutoff_comp_add hα0 hα hχ hχs hχb (hm.sub hg)
+      (fun z hz ↦ (hm1 z hz).le) c T hT
   set Gs : ι → HolderSpace α ℂ ℂ := fun m ↦
     if hm : ∃ G : HolderSpace α ℂ ℂ,
       (∀ w, G w = χ w • (gs m (c + T w) - g (c + T w))) ∧ ‖G‖ ≤ B then hm.choose else 0
@@ -290,9 +305,14 @@ private theorem exists_rescaled_tendsto {ι : Type*} {l : Filter ι} {α β K : 
           (Fs m : CkHolderSpace 0 β ℂ ℂ) w = gs m (c + M (ε • w)) := by
   -- Read through `w ↦ c + M w` on a small ball, `g` vanishes at `0`, so its cutoff rescalings by
   -- small `ε` are small in `C^{0,α}`.
-  obtain ⟨ρ₃, hρ₃, hmaps⟩ := exists_pos_mapsTo_add_ball hρ c M
-  have hgM : HolderOnWith (K * ‖M‖₊ ^ (α : ℝ)) α (fun w ↦ g (c + M w)) (ball 0 ρ₃) :=
-    hg.comp_lipschitzOnWith (lipschitzWith_add_apply c M).lipschitzOnWith hmaps
+  obtain ⟨ρ₃, hρ₃, hρ₃ρ⟩ := Metric.mem_nhds_iff.mp
+    ((continuous_const.add M.continuous).continuousAt.preimage_mem_nhds (x := (0 : ℂ))
+      (by simpa using ball_mem_nhds c hρ))
+  have hmaps : MapsTo (fun x ↦ c + M x) (ball (0 : ℂ) ρ₃) (ball c ρ) := fun x hx ↦ hρ₃ρ hx
+  have hgM : HolderOnWith (K * ‖M‖₊ ^ (α : ℝ)) α (fun w ↦ g (c + M w)) (ball 0 ρ₃) := by
+    have h := hg.comp_lipschitzOnWith
+      ((isometry_add_left c).lipschitzWith.comp M.lipschitzWith).lipschitzOnWith hmaps
+    rwa [one_mul] at h
   let χ : ContDiffBump (0 : ℂ) := ⟨1, 2, one_pos, one_lt_two⟩
   have hχs : tsupport χ = closedBall (0 : ℂ) 2 := χ.tsupport_eq
   have hχ1 (w : ℂ) (hw : w ∈ ball (0 : ℂ) 1) : χ w = 1 :=
@@ -346,9 +366,8 @@ private theorem exists_beltramiCharts {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β 
   set δ₀ : ℝ := min δ (1 / (2 * (C + 1)))
   have hδ₀ : 0 < δ₀ := lt_min hδ (by positivity)
   have hCδ₀ : ((C : ℝ) + 1) * δ₀ ≤ 1 / 2 := by
-    calc ((C : ℝ) + 1) * δ₀ ≤ (C + 1) * (1 / (2 * (C + 1))) := by
-          gcongr
-          exact min_le_right _ _
+    calc ((C : ℝ) + 1) * δ₀ ≤ (C + 1) * (1 / (2 * (C + 1))) :=
+          mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
       _ = 1 / 2 := by field_simp
   set ψ : S → ℂ → ℂ := fun F z ↦ z + cauchyTransform (⇑(h F : CkHolderSpace 0 β ℂ ℂ)) z
   have hψ (F : S) (hF : F ∈ ball (0 : S) δ₀) : ContDiff ℝ 1 (ψ F) ∧
@@ -384,9 +403,8 @@ private theorem exists_beltramiCharts {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β 
     simp [ψ]
   have h0 := hΔ 0 (by norm_num) w (h12 hw)
   have h1 := hΔ 1 le_rfl w (h12 hw)
-  rw [norm_iteratedFDeriv_zero] at h0
-  rw [norm_iteratedFDeriv_one] at h1
-  rw [← hψΔ] at h0 h1
+  rw [norm_iteratedFDeriv_zero, ← hψΔ] at h0
+  rw [norm_iteratedFDeriv_one, ← hψΔ] at h1
   rw [dist_eq_norm, dist_eq_norm, ← fderiv_sub (hC1.differentiable one_ne_zero w)
     (hC1'.differentiable one_ne_zero w)]
   exact ⟨h0, h1⟩
@@ -427,7 +445,8 @@ private theorem exists_charts_comp_affine {β : ℝ≥0} {δ₀ : ℝ} {C : ℝ�
   choose! E hE using fun G (hG : G ∈ ball (0 : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) 0 β
       (closedBall (0 : ℂ) 2)) δ₀) ↦ by
     obtain ⟨-, hC1, -, hinv, -⟩ := hΨ G hG
-    exact exists_comp_affine rfl isOpen_ball hC1.contDiffOn hinv L hε.ne' c
+    exact exists_openPartialHomeomorph_comp_affine rfl isOpen_ball hC1.contDiffOn one_ne_zero hinv
+      L hε.ne' c
   have hEsrc (G) (hG : G ∈ ball 0 δ₀) :
       (E G).source = {z | ε⁻¹ • linearMap a (z - c) ∈ ball 0 1} := by
     obtain ⟨-, hEs, -⟩ := hE G hG

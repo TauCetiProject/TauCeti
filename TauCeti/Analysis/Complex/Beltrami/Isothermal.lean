@@ -24,8 +24,6 @@ import TauCeti.Analysis.Complex.Beltrami.Transition
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Topology.MetricSpace.Holder
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Isothermal charts for planar almost complex structures
@@ -116,35 +114,6 @@ open scoped ComplexConjugate NNReal Topology ContDiff
 
 namespace TauCeti.Beltrami
 
-/-- **The normalized coefficient is Hölder.** If `g` is `α`-Hölder with constant `C` on `s` and
-bounded there by `R < 1`, then for `‖a‖ ≤ 1` the coefficient `x ↦ (g x - a) / (1 - conj a g x)` is
-`α`-Hölder on `s`, with constant `(1 - R)⁻² C`. -/
-private theorem holderOnWith_moebius_comp {X : Type*} [PseudoEMetricSpace X] {g : X → ℂ}
-    {C α : ℝ≥0} {s : Set X} {a : ℂ} {R : ℝ} (hg : HolderOnWith C α g s) (hR : R < 1)
-    (ha : ‖a‖ ≤ 1) (hgR : ∀ x ∈ s, ‖g x‖ ≤ R) :
-    HolderOnWith (((1 - R) ^ 2)⁻¹.toNNReal * C) α
-      (fun x ↦ (g x - a) / (1 - conj a * g x)) s := by
-  have h := (holderOnWith_one.mpr (lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one ha
-    hR)).comp hg fun x hx ↦ mem_closedBall_zero_iff.mpr (hgR x hx)
-  rw [NNReal.coe_one, NNReal.rpow_one, one_mul] at h
-  exact h
-
-/-- The affine map `x ↦ c + M x` is Lipschitz with constant `‖M‖`. -/
-private theorem lipschitzWith_add_apply (c : ℂ) (M : ℂ →L[ℝ] ℂ) :
-    LipschitzWith ‖M‖₊ (fun x ↦ c + M x) :=
-  one_mul ‖M‖₊ ▸ (isometry_add_left c).lipschitzWith.comp M.lipschitzWith
-
-/-- **An affine map on a small ball.** For `ρ > 0` and a real-linear map `M` there is `r > 0` such
-that `x ↦ c + M x` maps `ball 0 r` into `ball c ρ`. -/
-private theorem exists_pos_mapsTo_add_ball {ρ : ℝ} (hρ : 0 < ρ) (c : ℂ) (M : ℂ →L[ℝ] ℂ) :
-    ∃ r > 0, MapsTo (fun x ↦ c + M x) (ball (0 : ℂ) r) (ball c ρ) := by
-  refine ⟨ρ / (‖M‖ + 1), by positivity, fun x hx ↦ ?_⟩
-  rw [mem_ball, dist_eq_norm, add_sub_cancel_left]
-  calc ‖M x‖ ≤ (‖M‖ + 1) * ‖x‖ :=
-        (M.le_opNorm x).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg x))
-    _ < (‖M‖ + 1) * (ρ / (‖M‖ + 1)) := by gcongr; exact mem_ball_zero_iff.mp hx
-    _ = ρ := by field_simp
-
 /-- **Normalized and rescaled coefficient.** Let `μ` be `α`-Hölder on `ball c ρ` with
 `‖μ c‖ < 1`, write `a = μ c`, and let `M` be a real-linear map. For every `δ > 0` there are
 `ε > 0` and an `α`-Hölder function `f` vanishing off `closedBall 0 2`, of norm less than `δ`, that
@@ -159,16 +128,21 @@ private theorem exists_rescaled_coefficient {α C : ℝ≥0} (hα0 : 0 < α) (h�
   set a := μ c
   set R := (1 + ‖a‖) / 2
   have hR : R < 1 := by simp only [R]; linarith
-  -- Near `c` the coefficient stays in the closed disc of radius `R < 1`.
-  obtain ⟨ρ₂, hρ₂, hρ₂ρ, hμR, -⟩ :=
-    ((hμ.continuousOn hα0).continuousAt (isOpen_ball.mem_nhds (mem_ball_self hρ))
-      ).exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn
-      (show ‖a‖ < R by simp only [R]; linarith) hρ (tendstoUniformlyOn_const μ (⊥ : Filter Unit) _)
-  obtain ⟨ρ₃, hρ₃, hmaps⟩ := exists_pos_mapsTo_add_ball hρ₂ c M
+  -- By continuity of `μ` at `c`, near `c` the coefficient stays in the disc of radius `R < 1`.
+  obtain ⟨ρ₂, hρ₂, hρ₂ρ⟩ := Metric.mem_nhds_iff.mp (inter_mem (ball_mem_nhds c hρ)
+    (((hμ.continuousOn hα0).continuousAt (ball_mem_nhds c hρ)).norm.eventually
+      (gt_mem_nhds (show ‖a‖ < R by simp only [R]; linarith))))
+  have hμR (z : ℂ) (hz : z ∈ ball c ρ₂) : ‖μ z‖ ≤ R := (hρ₂ρ hz).2.le
+  -- By continuity of `x ↦ c + M x` at `0`, it maps a small ball around `0` into `ball c ρ₂`.
+  obtain ⟨ρ₃, hρ₃, hρ₃ρ₂⟩ := Metric.mem_nhds_iff.mp
+    ((continuous_const.add M.continuous).continuousAt.preimage_mem_nhds (x := (0 : ℂ))
+      (by simpa using ball_mem_nhds c hρ₂))
+  have hmaps : MapsTo (fun x ↦ c + M x) (ball (0 : ℂ) ρ₃) (ball c ρ₂) := fun x hx ↦ hρ₃ρ₂ hx
   have hK : HolderOnWith _ α (fun x ↦ (μ (c + M x) - a) / (1 - conj a * μ (c + M x)))
       (ball 0 ρ₃) :=
-    holderOnWith_moebius_comp ((hμ.mono (ball_subset_ball hρ₂ρ)).comp_lipschitzOnWith
-      (lipschitzWith_add_apply c M).lipschitzOnWith hmaps) hR hμc.le fun x hx ↦ hμR _ (hmaps hx)
+    holderOnWith_unitDiscMoebiusFormula_comp ((hμ.mono fun z hz ↦ (hρ₂ρ hz).1).comp_lipschitzOnWith
+      ((isometry_add_left c).lipschitzWith.comp M.lipschitzWith).lipschitzOnWith hmaps) hR hμc.le
+      fun x hx ↦ hμR _ (hmaps hx)
   -- Rescale with a bump equal to `1` on the unit disc and supported in the disc of radius `2`.
   let χ : ContDiffBump (0 : ℂ) := ⟨1, 2, one_pos, one_lt_two⟩
   have hsmall := eventually_exists_holderSpace_cutoff_rescale hα0 hα1.le hρ₃ hK (by simp [a])
@@ -182,7 +156,7 @@ private theorem exists_rescaled_coefficient {α C : ℝ≥0} (hα0 : 0 < α) (h�
     calc ε * ‖w‖ ≤ ε * 1 := by gcongr; exacts [hε.1.le, (mem_ball_zero_iff.mp hw).le]
       _ < ρ₃ := by rw [mul_one]; exact hε.2
   have hz := hmaps hεw
-  refine ⟨ball_subset_ball hρ₂ρ hz, ?_⟩
+  refine ⟨(hρ₂ρ hz).1, ?_⟩
   have hden : 1 - conj a * μ (c + M (ε • w)) ≠ 0 :=
     one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one ((hμR _ hz).trans hR.le) hμc
   rw [hfχ, χ.one_of_mem_closedBall (ball_subset_closedBall hw), one_smul,
@@ -226,44 +200,6 @@ private theorem exists_chart_of_norm_lt {α : ℝ≥0} (hα0 : 0 < α) (hα1 : �
       (Subtype.ext (hJw.trans (by simp [Jf]))) : (⟨J, hJ⟩ : {J // _}) = ⟨Jf w, hJf w⟩)
     exact hlin w hw
 
-/-- **Reading a map through an affine map.** Let `φ` be `C¹` with invertible derivative on an
-open set `s`, and `e` an open partial homeomorphism with `⇑e = φ`. For a real-linear isomorphism
-`L`, `ε ≠ 0` and `c`, the map `z ↦ φ (ε⁻¹ L (z - c))`, defined where `ε⁻¹ L (z - c)` lies in
-`e.source ∩ s`, is an open partial homeomorphism that is `C¹` on its source, with invertible
-derivative `dφ ∘ ε⁻¹ L` there. -/
-private theorem exists_comp_affine {φ : ℂ → ℂ} {e : OpenPartialHomeomorph ℂ ℂ} (he : ⇑e = φ)
-    {s : Set ℂ} (hs : IsOpen s) (hφ : ContDiffOn ℝ 1 φ s)
-    (hinv : ∀ w ∈ s, (fderiv ℝ φ w).IsInvertible) (L : ℂ ≃L[ℝ] ℂ) {ε : ℝ} (hε : ε ≠ 0) (c : ℂ) :
-    ∃ E : OpenPartialHomeomorph ℂ ℂ, ⇑E = (fun z ↦ φ (ε⁻¹ • L (z - c))) ∧
-      (∀ z, z ∈ E.source ↔ ε⁻¹ • L (z - c) ∈ e.source ∧ ε⁻¹ • L (z - c) ∈ s) ∧
-      ContDiffOn ℝ 1 E E.source ∧ (∀ z ∈ E.source, (fderiv ℝ E z).IsInvertible) ∧
-      ∀ z ∈ E.source, fderiv ℝ E z =
-        (fderiv ℝ φ (ε⁻¹ • L (z - c))).comp (ε⁻¹ • (L : ℂ →L[ℝ] ℂ)) := by
-  set T : ℂ →L[ℝ] ℂ := ε⁻¹ • (L : ℂ →L[ℝ] ℂ)
-  have hT (z : ℂ) : T z = ε⁻¹ • L z := by simp [T]
-  let R : ℂ ≃ₜ ℂ := (Homeomorph.subRight c).trans
-    (L.toHomeomorph.trans (Homeomorph.smulOfNeZero ε⁻¹ (inv_ne_zero hε)))
-  set E := R.toOpenPartialHomeomorph.trans (e.restrOpen s hs)
-  have hE : ⇑E = fun z ↦ φ (T (z - c)) := by
-    ext z
-    simp [E, R, he, hT]
-  have hEs (z : ℂ) : z ∈ E.source ↔ T (z - c) ∈ e.source ∧ T (z - c) ∈ s := by
-    simp [E, R, hT]
-  have hdE (z : ℂ) (hz : z ∈ E.source) : fderiv ℝ E z = (fderiv ℝ φ (T (z - c))).comp T := by
-    have hzs := ((hEs z).mp hz).2
-    have hφd : DifferentiableAt ℝ φ (T (z - c)) :=
-      (hφ.differentiableOn one_ne_zero _ hzs).differentiableAt (hs.mem_nhds hzs)
-    rw [hE]
-    exact (hφd.hasFDerivAt.comp z (T.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const c))).fderiv
-  refine ⟨E, hE, hEs, ?_, fun z hz ↦ ?_, hdE⟩
-  · rw [hE]
-    exact hφ.comp (T.contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn
-      fun z hz ↦ ((hEs z).mp hz).2
-  · rw [hdE z hz]
-    exact (hinv _ ((hEs z).mp hz).2).comp
-      ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2
-        ((smul_right_injective ℂ (inv_ne_zero hε)).comp L.injective))
-
 /-- **Reading a chart through an affine map.** Let `φ` be `C¹` on `ball 0 2` with `α`-Hölder and
 injective derivative on `ball 0 1`, and `e` an open partial homeomorphism with `⇑e = φ`. For a
 real-linear isomorphism `L`, `ε ≠ 0` and `c`, the map `z ↦ φ (ε⁻¹ L (z - c))`, defined where
@@ -280,8 +216,8 @@ private theorem exists_chart_comp_affine {α K : ℝ≥0} {φ : ℂ → ℂ} {e 
       (∀ z ∈ E.source, (fderiv ℝ E z).IsInvertible) ∧
       ∀ z ∈ E.source, fderiv ℝ E z =
         (fderiv ℝ φ (ε⁻¹ • L (z - c))).comp (ε⁻¹ • (L : ℂ →L[ℝ] ℂ)) := by
-  obtain ⟨E, -, hEs, hEC1, hEinv, hdE⟩ := exists_comp_affine he isOpen_ball
-    (hφ.mono (ball_subset_ball one_le_two)) (fun w hw ↦
+  obtain ⟨E, -, hEs, hEC1, hEinv, hdE⟩ := exists_openPartialHomeomorph_comp_affine he isOpen_ball
+    (hφ.mono (ball_subset_ball one_le_two)) one_ne_zero (fun w hw ↦
       (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 (hinj w hw)) L hε c
   refine ⟨E, hEs, hEC1, ?_, hEinv, hdE⟩
   -- Precompose `fderiv ℝ φ` with the affine map and postcompose with `D ↦ D ∘ T`.
