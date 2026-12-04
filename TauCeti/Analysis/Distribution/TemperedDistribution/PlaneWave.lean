@@ -53,6 +53,7 @@ basic example on which the dyadic decomposition can be computed exactly.
 
 * `TemperedDistribution.fourierInv_delta`: the inverse Fourier transform of `δ_ξ` is the plane
   wave `e_ξ`.
+* `TemperedDistribution.fourierInv_delta_ne_zero`: the plane wave `𝓕⁻ δ_ξ` is nonzero.
 * `TemperedDistribution.littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le`: a plane wave
   of dyadic frequency `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is its own block `Δ_{j+1}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
@@ -87,6 +88,28 @@ theorem fourierInv_delta (ξ : E) :
     𝓕⁻ (delta ξ) = (hasTemperateGrowth_fourierChar_inner ξ).toTemperedDistribution := by
   ext f
   simp [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def, mul_comm]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The Dirac mass is nonzero.** The distribution `δ_ξ` does not vanish on a compactly supported
+test function equal to `1` at `ξ`. -/
+theorem delta_ne_zero (ξ : E) : delta ξ ≠ 0 := by
+  intro h
+  let φ : ContDiffBump ξ := ⟨1, 2, one_pos, one_lt_two⟩
+  let f : 𝓢(E, ℂ) := (φ.hasCompactSupport.comp_left Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp φ.contDiff)
+  have hf : f ξ = 1 := by
+    rw [show f ξ = (φ ξ : ℂ) from HasCompactSupport.toSchwartzMap_toFun _ _ ξ,
+      φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le), Complex.ofReal_one]
+  have h0 := congrArg (· f) h
+  rw [delta_apply, hf] at h0
+  exact one_ne_zero h0
+
+/-- **A plane wave is nonzero.** The tempered distribution `𝓕⁻ δ_ξ` is nonzero, since its Fourier
+transform is `δ_ξ ≠ 0`. -/
+theorem fourierInv_delta_ne_zero (ξ : E) : 𝓕⁻ (delta ξ) ≠ 0 := fun h ↦
+  delta_ne_zero ξ <| by
+    rw [← FourierTransform.fourier_fourierInv_eq (F := 𝓢'(E, ℂ)) (delta ξ), h,
+      FourierTransform.fourier_zero]
 
 variable (φ : ContDiffBump (0 : E))
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
-public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.PlaneWave
 
 /-!
 # Checks for the Littlewood–Paley reconstruction with enlarged cutoffs
@@ -126,6 +126,30 @@ and `0` on `|ξ| ≥ 2^k`. -/
 def innerBump (k : ℕ) : ContDiffBump (0 : ℝ) :=
   ⟨3 * 2 ^ k / 4, 2 ^ k, by positivity, by linarith [show (0 : ℝ) < 2 ^ k by positivity]⟩
 
+@[simp]
+theorem rIn_lowBump : lowBump.rIn = 2 :=
+  (rfl)
+
+@[simp]
+theorem rOut_lowBump : lowBump.rOut = 3 :=
+  (rfl)
+
+@[simp]
+theorem rIn_outerBump (k : ℕ) : (outerBump k).rIn = 2 ^ (k + 2) :=
+  (rfl)
+
+@[simp]
+theorem rOut_outerBump (k : ℕ) : (outerBump k).rOut = 2 ^ (k + 3) :=
+  (rfl)
+
+@[simp]
+theorem rIn_innerBump (k : ℕ) : (innerBump k).rIn = 3 * 2 ^ k / 4 :=
+  (rfl)
+
+@[simp]
+theorem rOut_innerBump (k : ℕ) : (innerBump k).rOut = 2 ^ k :=
+  (rfl)
+
 /-- The **enlarged cutoffs** `θₖ`: `θ₀` is `1` on `|ξ| ≤ 2` and `0` on `|ξ| ≥ 3`, and for `k ≥ 1`,
 `θₖ` is `1` on `2^{k-1} ≤ |ξ| ≤ 2^{k+1}` and `0` on `|ξ| ≤ 3 · 2^{k-3}` and on `|ξ| ≥ 2^{k+2}`. -/
 def enlargedCutoff : ℕ → ℝ → ℝ
@@ -183,24 +207,23 @@ theorem enlargedCutoff_mul (k : ℕ) (ξ : ℝ) :
 theorem enlargedCutoff_three (k : ℕ) : enlargedCutoff k 3 = if k = 1 ∨ k = 2 then 1 else 0 := by
   have h3 : ‖(3 : ℝ)‖ = 3 := by norm_num [Real.norm_eq_abs]
   rcases k with _ | k
-  · exact lowBump.zero_of_le_dist (by rw [dist_zero_right, h3]; rfl)
+  · exact lowBump.zero_of_le_dist (by rw [dist_zero_right, h3, rOut_lowBump])
   · have hout : outerBump k 3 = 1 := (outerBump k).one_of_mem_closedBall <| by
-      rw [mem_closedBall_zero_iff, h3]
+      rw [mem_closedBall_zero_iff, h3, rIn_outerBump]
       calc (3 : ℝ) ≤ 2 ^ 2 := by norm_num
         _ ≤ 2 ^ (k + 2) := pow_le_pow_right₀ one_le_two (by omega)
     rw [enlargedCutoff_succ, hout]
     rcases k with _ | _ | k
-    · rw [(innerBump 0).zero_of_le_dist (by rw [dist_zero_right, h3]; norm_num [innerBump])]
+    · rw [(innerBump 0).zero_of_le_dist (by rw [dist_zero_right, h3, rOut_innerBump]; norm_num)]
       norm_num
-    · rw [(innerBump 1).zero_of_le_dist (by rw [dist_zero_right, h3]; norm_num [innerBump])]
+    · rw [(innerBump 1).zero_of_le_dist (by rw [dist_zero_right, h3, rOut_innerBump]; norm_num)]
       norm_num
     · have h : (3 : ℝ) ≤ 3 * 2 ^ (k + 2) / 4 := by
         have : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
         rw [pow_add]
         linarith
       rw [(innerBump (k + 2)).one_of_mem_closedBall <| by
-        rw [mem_closedBall_zero_iff, h3]
-        simpa [innerBump] using h]
+        rwa [mem_closedBall_zero_iff, h3, rIn_innerBump]]
       simp
 
 /-- **The enlarged cutoffs do not sum to `1`**: at `3` their sum is `2`. -/
@@ -219,10 +242,16 @@ theorem hasSum_enlargedCutoff_three : HasSum (fun k ↦ enlargedCutoff k 3) 2 :=
 def enlargedBlock (k : ℕ) : 𝓢'(ℝ, ℂ) →L[ℂ] 𝓢'(ℝ, ℂ) :=
   fourierMultiplierCLM ℂ fun ξ ↦ (enlargedCutoff k ξ : ℂ)
 
+theorem enlargedBlock_apply (k : ℕ) (u : 𝓢'(ℝ, ℂ)) :
+    enlargedBlock k u = fourierMultiplierCLM ℂ (fun ξ ↦ (enlargedCutoff k ξ : ℂ)) u :=
+  (rfl)
+
 /-- **The enlarged block fixes the block**: `Θₖ Δₖ = Δₖ`, since `θₖ ψₖ = ψₖ`. -/
+@[simp]
 theorem enlargedBlock_littlewoodPaleyBlock (k : ℕ) (v : 𝓢'(ℝ, ℂ)) :
     enlargedBlock k (littlewoodPaleyBlock ℂ bump k v) = littlewoodPaleyBlock ℂ bump k v := by
-  rw [enlargedBlock, littlewoodPaleyBlock_apply, fourierMultiplierCLM_fourierMultiplierCLM_apply
+  rw [enlargedBlock_apply, littlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply
     (bump.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k)
     (hasTemperateGrowth_ofReal_enlargedCutoff k)]
   congr 2
@@ -230,6 +259,7 @@ theorem enlargedBlock_littlewoodPaleyBlock (k : ℕ) (v : 𝓢'(ℝ, ℂ)) :
   rw [Pi.mul_apply, ← Complex.ofReal_mul, mul_comm, enlargedCutoff_mul]
 
 /-- The enlarged block multiplies the plane wave `𝓕⁻ δ₃` by `θₖ(3)`. -/
+@[simp]
 theorem enlargedBlock_fourierInv_delta (k : ℕ) :
     enlargedBlock k (𝓕⁻ (delta (3 : ℝ))) = (enlargedCutoff k 3 : ℂ) • 𝓕⁻ (delta (3 : ℝ)) :=
   fourierMultiplierCLM_fourierInv_delta (hasTemperateGrowth_ofReal_enlargedCutoff k) 3
@@ -241,6 +271,15 @@ theorem littlewoodPaleyBlock_one_fourierInv_delta :
   rw [littlewoodPaleyBlock_fourierInv_delta, inhomogeneousLittlewoodPaley_three]
   simp
 
+/-- A convergent series of scalars `aₖ → s` gives the series `aₖ u → s u` of multiples of a fixed
+tempered distribution `u`: the map `a ↦ a u` is continuous, since it is continuous on each test
+function. -/
+private theorem hasSum_smul_const {a : ℕ → ℂ} {s : ℂ} (ha : HasSum a s) (u : 𝓢'(ℝ, ℂ)) :
+    HasSum (fun k ↦ a k • u) (s • u) :=
+  ha.map (LinearMap.toSpanSingleton ℂ _ u) <|
+    PointwiseConvergenceCLM.continuous_of_continuous_eval fun f ↦
+      continuous_id.smul (continuous_const (y := u f))
+
 /-- **The reconstruction recovers `Δ₁ u`.** For the plane wave `u = 𝓕⁻ δ₃`, the series
 `∑ₖ Δ₁ Θₖ Δₖ u` of the analysis/synthesis identity with `T = Id` has sum `Δ₁ u = c u`: its terms
 are `ψ₁(3) θₖ(3) ψₖ(3) u`, and only `k = 1, 2` contribute `c (c + (1 - c)) u = c u`. -/
@@ -248,40 +287,25 @@ theorem hasSum_littlewoodPaleyBlock_enlargedBlock_littlewoodPaleyBlock :
     HasSum (fun k ↦ littlewoodPaleyBlock ℂ bump 1
         (enlargedBlock k (littlewoodPaleyBlock ℂ bump k (𝓕⁻ (delta (3 : ℝ))))))
       (littlewoodPaleyBlock ℂ bump 1 (𝓕⁻ (delta (3 : ℝ)))) := by
+  -- The terms are `(ψₖ(3) ψ₁(3)) u`, and the pieces `ψₖ(3)` sum to `1`.
   simp_rw [enlargedBlock_littlewoodPaleyBlock, littlewoodPaleyBlock_fourierInv_delta, map_smul,
-    littlewoodPaleyBlock_fourierInv_delta, smul_smul]
-  rw [show ((bump.inhomogeneousLittlewoodPaley 1 3 : ℝ) : ℂ) • (𝓕⁻ (delta (3 : ℝ)) : 𝓢'(ℝ, ℂ)) =
-      ∑ k ∈ ({1, 2} : Finset ℕ), ((bump.inhomogeneousLittlewoodPaley k 3 : ℂ) *
-        (bump.inhomogeneousLittlewoodPaley 1 3 : ℂ)) • 𝓕⁻ (delta (3 : ℝ)) by
-    rw [← Finset.sum_smul, Finset.sum_pair (by norm_num)]
-    congr 1
-    simp only [inhomogeneousLittlewoodPaley_three]
-    norm_num
-    ring]
-  exact hasSum_sum_of_ne_finset_zero fun k hk ↦ by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-    have h1 : k ≠ 1 := by omega
-    have h2 : k ≠ 2 := by omega
-    simp [inhomogeneousLittlewoodPaley_three, h1, h2]
+    littlewoodPaleyBlock_fourierInv_delta, smul_smul, ← Complex.ofReal_mul]
+  have h := hasSum_smul_const (Complex.hasSum_ofReal.2
+    ((bump.hasSum_inhomogeneousLittlewoodPaley 3).mul_right
+      (bump.inhomogeneousLittlewoodPaley 1 3))) (𝓕⁻ (delta (3 : ℝ)))
+  rwa [one_mul] at h
 
 /-- **Omitting `Δₖ u`.** For the plane wave `u = 𝓕⁻ δ₃`, the series `∑ₖ Δ₁ Θₖ u` has sum `2 c u`:
 the enlarged cutoffs sum to `2` at `3`. -/
 theorem hasSum_littlewoodPaleyBlock_enlargedBlock :
     HasSum (fun k ↦ littlewoodPaleyBlock ℂ bump 1 (enlargedBlock k (𝓕⁻ (delta (3 : ℝ)))))
       (((2 * bump (3 / 2) : ℝ) : ℂ) • 𝓕⁻ (delta (3 : ℝ))) := by
+  -- The terms are `(θₖ(3) c) u`, and the enlarged cutoffs sum to `2` at `3`.
   simp_rw [enlargedBlock_fourierInv_delta, map_smul, littlewoodPaleyBlock_one_fourierInv_delta,
-    smul_smul]
-  rw [show ((2 * bump (3 / 2) : ℝ) : ℂ) • (𝓕⁻ (delta (3 : ℝ)) : 𝓢'(ℝ, ℂ)) =
-      ∑ k ∈ ({1, 2} : Finset ℕ), ((enlargedCutoff k 3 : ℂ) * (bump (3 / 2) : ℂ)) •
-        𝓕⁻ (delta (3 : ℝ)) by
-    rw [← Finset.sum_smul, Finset.sum_pair (by norm_num)]
-    congr 1
-    simp only [enlargedCutoff_three]
-    norm_num
-    ring]
-  exact hasSum_sum_of_ne_finset_zero fun k hk ↦ by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-    simp [enlargedCutoff_three, hk]
+    smul_smul, ← Complex.ofReal_mul]
+  exact hasSum_smul_const
+    (Complex.hasSum_ofReal.2 (hasSum_enlargedCutoff_three.mul_right (bump (3 / 2))))
+    (𝓕⁻ (delta (3 : ℝ)))
 
 /-- **Omitting `Δₖ u` gives the wrong block.** The sum `2 c u` of `∑ₖ Δ₁ Θₖ u` differs from
 `Δ₁ u = c u`, since `c > 0` and `u ≠ 0`. -/
@@ -295,19 +319,6 @@ theorem littlewoodPaleyBlock_ne_two_mul_smul :
   have h0 : (bump (3 / 2) : ℂ) • (𝓕⁻ (delta (3 : ℝ)) : 𝓢'(ℝ, ℂ)) = 0 := by
     rw [Complex.ofReal_mul, Complex.ofReal_ofNat, two_mul] at h
     exact left_eq_add.1 (h.trans (add_smul _ _ _))
-  have hu : (𝓕⁻ (delta (3 : ℝ)) : 𝓢'(ℝ, ℂ)) = 0 := by
-    rw [← inv_smul_smul₀ hc (𝓕⁻ (delta (3 : ℝ)) : 𝓢'(ℝ, ℂ)), h0]
-    simp
-  -- Then `δ₃ = 𝓕 u = 0`, which fails on a test function equal to `1` at `3`.
-  have hδ : (delta (3 : ℝ) : 𝓢'(ℝ, ℂ)) = 0 := by
-    simpa using congrArg (𝓕 ·) hu
-  let f : 𝓢(ℝ, ℂ) := ((outerBump 0).hasCompactSupport.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (outerBump 0).contDiff)
-  have hf : f 3 = 0 := by simpa using congrArg (· f) hδ
-  have h1 : outerBump 0 3 = 1 := (outerBump 0).one_of_mem_closedBall <| by
-    rw [mem_closedBall_zero_iff]
-    norm_num [outerBump, Real.norm_eq_abs]
-  rw [show f 3 = (outerBump 0 3 : ℂ) from HasCompactSupport.toSchwartzMap_toFun _ _ 3, h1] at hf
-  exact one_ne_zero hf
+  exact fourierInv_delta_ne_zero (3 : ℝ) ((smul_eq_zero.1 h0).resolve_left hc)
 
 end TauCeti.ReconstructionMultiplierExample
