@@ -162,9 +162,9 @@ linear form `v` is the complement of the standard open `D₊(v)`. -/
 theorem coe_support_hyperplaneIdeal (v : V) :
     ((hyperplaneIdeal k v).support : Set ℙ) = (basicOpen 𝒮 (ιₖ v) : Set ℙ)ᶜ := by
   ext x
-  obtain ⟨w, hw⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((iSup_basicOpen_ι_eq_top k V id (by simp)).symm ▸
-      (show x ∈ (⊤ : (ℙ).Opens) from trivial))
+  have hx : x ∈ (⊤ : (ℙ).Opens) := trivial
+  rw [← iSup_basicOpen_ι_eq_top k V id (by simp)] at hx
+  obtain ⟨w, hw⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
   have hU := isAffineOpen_basicOpen 𝒮 (ιₖ w) (ι_mem_homogeneousSubmodule k V w) one_pos
   rw [SetLike.mem_coe, Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨_, hU⟩) hw]
   simp only [hyperplaneIdeal_ideal_basicOpen, Scheme.zeroLocus_span, Scheme.zeroLocus_singleton]
