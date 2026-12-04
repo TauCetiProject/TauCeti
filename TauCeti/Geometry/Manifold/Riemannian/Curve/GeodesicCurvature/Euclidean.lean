@@ -34,7 +34,7 @@ has geodesic curvature `1 / R` relative to the unit normal pointing to its centr
 
 public section
 
-open Complex Manifold
+open Bundle Complex Manifold
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
@@ -59,6 +59,15 @@ theorem geodesicCurvature_add_smul (p v : F) (n : ℝ → F) (t : ℝ) :
     simpa using ((hasDerivAt_id s).smul_const v).const_add p |>.deriv
   rw [geodesicCurvature_model_space (by fun_prop), hd, deriv_const', inner_zero_left, zero_div]
 
+/-- The angular parametrization `circleMap c R` has constant speed `|R|`. -/
+theorem norm_curveVelocity_circleMap (c : ℂ) (R θ : ℝ) :
+    ‖curveVelocity 𝓘(ℝ, ℂ) (circleMap c R) θ‖ = |R| := by
+  rw [norm_tangentSpace_vectorSpace, curveVelocity_eq_deriv]
+  -- The derivative is typed in ℂ, so rewriting through `fromTangentSpace_apply` fails to match.
+  -- Use the canonical identification of the tangent space of ℂ with ℂ to read its norm.
+  change ‖deriv (circleMap c R) θ‖ = |R|
+  simp
+
 /-- The circle `circleMap c R` of centre `c` and radius `|R|` has geodesic curvature `R⁻¹` relative
 to the unit normal `-circleMap 0 1`. For `R > 0` this normal points to the centre; for `R < 0` it
 points away from the centre and the curvature `R⁻¹ = -1 / |R|` is negative. -/
@@ -73,5 +82,15 @@ theorem geodesicCurvature_circleMap (c : ℂ) (R θ : ℝ) :
     real_inner_smul_left, real_inner_self_eq_norm_sq]
   simp only [norm_circleMap_zero, abs_one, one_pow, mul_one, sq_abs]
   rw [sq, div_self_mul_self']
+
+/-- The circle `circleMap c R` has geodesic curvature `-R⁻¹` relative to the unit normal
+`circleMap 0 1`. For `R > 0` this normal points away from the centre. -/
+@[simp]
+theorem geodesicCurvature_circleMap_outward (c : ℂ) (R θ : ℝ) :
+    geodesicCurvature (I := 𝓘(ℝ, ℂ)) (circleMap c R) (circleMap 0 1) θ = -R⁻¹ := by
+  let n : (θ : ℝ) → TangentSpace 𝓘(ℝ, ℂ) (circleMap c R θ) := fun θ ↦ circleMap 0 1 θ
+  have h := geodesicCurvature_fun_neg (I := 𝓘(ℝ, ℂ)) (circleMap c R) (fun θ ↦ -n θ) θ
+  simp only [neg_neg] at h
+  exact h.trans (congrArg Neg.neg (geodesicCurvature_circleMap c R θ))
 
 end TauCeti.Manifold
