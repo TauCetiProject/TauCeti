@@ -70,12 +70,12 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
 
 /-- The class of a tensor product of bundles is the product of the classes. -/
 theorem of_tensor (A D : FiniteRankAtlas 𝕜 X) :
-    (SplitK0.of (tensor A D) : TopologicalKZero 𝕜 X) = SplitK0.of A * SplitK0.of D :=
-  (SplitK0.of_mul_of A D).symm
+    (SplitK0.of (tensor A D) : TopologicalKZero 𝕜 X) = SplitK0.of A * SplitK0.of D := by
+  rw [SplitK0.of_mul_of, tensorObj_def]
 
 /-- The unit of `K⁰` is the class of the trivial line bundle. -/
-theorem one_def : (1 : TopologicalKZero 𝕜 X) = SplitK0.of (trivial 𝕜 X 1) :=
-  SplitK0.one_def
+theorem one_def : (1 : TopologicalKZero 𝕜 X) = SplitK0.of (trivial 𝕜 X 1) := by
+  rw [SplitK0.one_def, tensorUnit_def]
 
 section Rank
 
@@ -98,7 +98,7 @@ noncomputable def rankRingHom : TopologicalKZero 𝕜 X →+* LocallyConstant X 
 theorem rankRingHom_toAddMonoidHom :
     (rankRingHom 𝕜 X : TopologicalKZero 𝕜 X →+ LocallyConstant X ℤ) = rankHom 𝕜 X :=
   (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans
-    (SplitK0.lift_unique _ _ fun A ↦ (SplitK0.liftEquiv_symm_apply_obj _ A).symm).symm
+    ((SplitK0.liftEquiv_apply _).symm.trans (SplitK0.liftEquiv.apply_symm_apply _))
 
 /-- The rank ring homomorphism is the rank homomorphism. -/
 @[simp]
@@ -129,7 +129,7 @@ noncomputable def pullbackRingHom (f : C(X, Y)) :
   SplitK0.liftRingHom (SplitK0.liftEquiv.symm (pullback 𝕜 f))
     (by rw [SplitK0.liftEquiv_symm_apply_obj, pullback_of, pullback_tensorUnit, SplitK0.one_def])
     fun A D ↦ by
-      simp only [SplitK0.liftEquiv_symm_apply_obj, pullback_of, SplitK0.of_mul_of]
+      simp only [SplitK0.liftEquiv_symm_apply_obj, pullback_of, SplitK0.of_mul_of, tensorObj_def]
       exact SplitK0.of_congr (pullbackTensorIso f A D).symm
 
 variable (𝕜) in
@@ -139,7 +139,7 @@ variable (𝕜) in
 theorem pullbackRingHom_toAddMonoidHom (f : C(X, Y)) :
     (pullbackRingHom 𝕜 f : TopologicalKZero 𝕜 Y →+ TopologicalKZero 𝕜 X) = pullback 𝕜 f :=
   (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans
-    (SplitK0.lift_unique _ _ fun A ↦ (SplitK0.liftEquiv_symm_apply_obj _ A).symm).symm
+    ((SplitK0.liftEquiv_apply _).symm.trans (SplitK0.liftEquiv.apply_symm_apply _))
 
 /-- The pullback ring homomorphism is the pullback homomorphism. -/
 @[simp]

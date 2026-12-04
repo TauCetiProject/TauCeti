@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Combine
+public import TauCeti.Topology.VectorBundle.FiniteRank.Tensor
 public import TauCeti.Analysis.Normed.Operator.Kronecker
-import TauCeti.Topology.VectorBundle.Core.Congr
-import TauCeti.Topology.VectorBundle.Core.LocallyConstant
-import TauCeti.Topology.VectorBundle.FiniteRank.Tensor
 
 /-!
 # Tensor products of variable-rank bundle atlases
@@ -19,8 +18,7 @@ locally constant rank `A.rank * D.rank` and the fibre `Fin (A.rank x * D.rank x)
 the coordinate pair `(i, j)` sitting at index `finProdFinEquiv (i, j)`. On a rank stratum of the
 product the ranks of the two factors may still vary between clopen pieces. On each piece it is the
 constant-rank tensor product `TauCeti.FiniteRankBundleCore.tensor` of the pulled-back stratum
-cores, transported to the model `Fin n → 𝕜` and glued by
-`IsLocallyConstant.pointIndexedVectorBundleCore`, as for the Whitney sum.
+cores, and `FiniteRankAtlas.combineStratumCore` glues the pieces, as for the Whitney sum.
 
 Near every point the chart coordinates of the tensor product are the Kronecker products of those
 of the factors (`FiniteRankAtlas.chartCLM_tensor`). By the local matrix criterion for bundle maps,
@@ -59,71 +57,17 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [Topologica
 
 section Construction
 
-/-- On the rank-`n` stratum of `A.rank * D.rank`, record the pair of factor ranks. -/
-private def tensorRankSplit (A D : FiniteRankAtlas 𝕜 X) (n : ℕ)
-    (x : {x : X // (A.rank * D.rank) x = n}) : {pq : ℕ × ℕ // pq.1 * pq.2 = n} :=
-  ⟨(A.rank x.val, D.rank x.val), x.property⟩
-
-private theorem isLocallyConstant_tensorRankSplit (A D : FiniteRankAtlas 𝕜 X) (n : ℕ) :
-    IsLocallyConstant (tensorRankSplit A D n) := by
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  filter_upwards [((A.rank.isLocallyConstant.comp_continuous continuous_subtypeVal).prodMk
-    (D.rank.isLocallyConstant.comp_continuous continuous_subtypeVal)).eventually_eq x] with y hy
-  exact Subtype.ext hy
-
-private def tensorInclusionLeft (A D : FiniteRankAtlas 𝕜 X) (n : ℕ)
-    (pq : {pq : ℕ × ℕ // pq.1 * pq.2 = n}) :
-    C({x : {x : X // (A.rank * D.rank) x = n} // tensorRankSplit A D n x = pq},
-      {z : X // A.rank z = pq.val.1}) :=
-  ⟨fun x ↦ ⟨x.val.val, congrArg (fun u : {pq : ℕ × ℕ // pq.1 * pq.2 = n} ↦ u.val.1) x.property⟩,
-    (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
-
-private def tensorInclusionRight (A D : FiniteRankAtlas 𝕜 X) (n : ℕ)
-    (pq : {pq : ℕ × ℕ // pq.1 * pq.2 = n}) :
-    C({x : {x : X // (A.rank * D.rank) x = n} // tensorRankSplit A D n x = pq},
-      {z : X // D.rank z = pq.val.2}) :=
-  ⟨fun x ↦ ⟨x.val.val, congrArg (fun u : {pq : ℕ × ℕ // pq.1 * pq.2 = n} ↦ u.val.2) x.property⟩,
-    (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
-
-/-- On the clopen piece of the rank-`n` stratum where the factors have ranks `pq`, the
-constant-rank tensor product of the pulled-back stratum cores of `A` and `D`. -/
-private def tensorPieceCore (A D : FiniteRankAtlas 𝕜 X) (n : ℕ)
-    (pq : {pq : ℕ × ℕ // pq.1 * pq.2 = n}) :
-    FiniteRankBundleCore 𝕜
-      {x : {x : X // (A.rank * D.rank) x = n} // tensorRankSplit A D n x = pq} :=
-  FiniteRankBundleCore.tensor
-    ((A.stratumCore pq.val.1).pullback (tensorInclusionLeft A D n pq))
-    ((D.stratumCore pq.val.2).pullback (tensorInclusionRight A D n pq))
-
-/-- The point-indexed core of the tensor product on the rank-`n` stratum of `A.rank * D.rank`: the
-constant-rank tensor products on the clopen pieces where the factor ranks are constant, transported
-to the model `Fin n → 𝕜` and glued. -/
-noncomputable def tensorStratumCore (A D : FiniteRankAtlas 𝕜 X) (n : ℕ) :
-    VectorBundleCore 𝕜 {x : X // (A.rank * D.rank) x = n} (Fin n → 𝕜)
-      {x : X // (A.rank * D.rank) x = n} :=
-  (isLocallyConstant_tensorRankSplit A D n).pointIndexedVectorBundleCore fun pq ↦
-    (tensorPieceCore A D n pq).core.congrModel
-      (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜) (finCongr pq.property))
-
-/-- Every point of a rank stratum of `A.rank * D.rank` is its own preferred chart index in
-`tensorStratumCore`. -/
-@[simp] theorem indexAt_tensorStratumCore (A D : FiniteRankAtlas 𝕜 X) (n : ℕ)
-    (x : {x : X // (A.rank * D.rank) x = n}) : (tensorStratumCore A D n).indexAt x = x :=
-  (isLocallyConstant_tensorRankSplit A D n).indexAt_pointIndexedVectorBundleCore _
-    (fun pq y ↦ ((tensorPieceCore A D n pq).core.indexAt_congrModel _ y).trans
-      ((tensorPieceCore A D n pq).indexAt_eq y)) x
-
 /-- The tensor product of two variable-rank bundle atlases, with locally constant rank
 `A.rank * D.rank` and fibre `Fin (A.rank x * D.rank x) → 𝕜` over `x`, the coordinate pair
 `(i, j)` sitting at index `finProdFinEquiv (i, j)`. -/
 -- Expose the rank so that `(tensor A D).Fiber x` reduces to `Fin (A.rank x * D.rank x) → 𝕜`, also
--- during implicit matching of Kronecker products of fibre maps, while the glued stratum cores stay
--- inside `tensorStratumCore`.
+-- during implicit matching of Kronecker products of fibre maps.
 @[expose, implicit_reducible]
 noncomputable def tensor (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X where
   rank := A.rank * D.rank
-  charts := tensorStratumCore A D
-  indexAt_eq := indexAt_tensorStratumCore A D
+  charts := combineStratumCore (LocallyConstant.mul_apply A.rank D.rank)
+    FiniteRankBundleCore.tensor FiniteRankBundleCore.rank_tensor
+  indexAt_eq := indexAt_combineStratumCore _ _ _
 
 /-- The rank of a tensor product is the product of the ranks. -/
 @[simp] theorem rank_tensor (A D : FiniteRankAtlas 𝕜 X) :
@@ -138,11 +82,12 @@ private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z x : 
         ⟨z, rfl⟩ ⟨x, congrArg₂ (· * ·) hA hD⟩ =
       ((A.charts (A.rank z)).coordChange ⟨x, hA⟩ ⟨z, rfl⟩ ⟨x, hA⟩).kronecker
         ((D.charts (D.rank z)).coordChange ⟨x, hD⟩ ⟨z, rfl⟩ ⟨x, hD⟩) := by
-  have hx : tensorRankSplit A D ((tensor A D).rank z) ⟨x, congrArg₂ (· * ·) hA hD⟩ =
-      ⟨(A.rank z, D.rank z), rfl⟩ :=
+  have hx : rankSplit (LocallyConstant.mul_apply A.rank D.rank) ((tensor A D).rank z)
+      ⟨x, congrArg₂ (· * ·) hA hD⟩ = ⟨(A.rank z, D.rank z), rfl⟩ :=
     Subtype.ext (Prod.ext hA hD)
-  refine ((isLocallyConstant_tensorRankSplit A D _).coordChange_pointIndexedVectorBundleCore_same
-    _ _ ⟨_, hx⟩ ⟨⟨z, rfl⟩, rfl⟩ ⟨_, hx⟩).trans (ContinuousLinearMap.ext fun v ↦ ?_)
+  refine ((isLocallyConstant_rankSplit (LocallyConstant.mul_apply A.rank D.rank)
+    _).coordChange_pointIndexedVectorBundleCore_same _ _ ⟨_, hx⟩ ⟨⟨z, rfl⟩, rfl⟩ ⟨_, hx⟩).trans
+      (ContinuousLinearMap.ext fun v ↦ ?_)
   -- On the piece of `z` the model is transported along `rfl`, and the transitions of the
   -- pulled-back cores are those of the stratum cores of the factors.
   exact (VectorBundleCore.coordChange_congrModel_apply _ _ _ _ _ _).trans rfl

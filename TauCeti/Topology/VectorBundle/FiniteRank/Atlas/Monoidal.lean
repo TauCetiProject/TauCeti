@@ -91,12 +91,22 @@ noncomputable instance instMonoidalCategoryStruct :
 
 variable {A A' D D' : FiniteRankAtlas 𝕜 X}
 
+/-- The monoidal tensor product of atlases is `FiniteRankAtlas.tensor`. -/
+theorem tensorObj_def (A D : FiniteRankAtlas 𝕜 X) : A ⊗ D = tensor A D := (rfl)
+
+/-- The tensor unit is the trivial line bundle `trivial 𝕜 X 1`. -/
+theorem tensorUnit_def : 𝟙_ (FiniteRankAtlas 𝕜 X) = trivial 𝕜 X 1 := (rfl)
+
+/-- The monoidal tensor product of bundle maps is `FiniteRankAtlas.tensorHom`. -/
+theorem tensorHom_def (f : A ⟶ A') (g : D ⟶ D') : f ⊗ₘ g = tensorHom f g := (rfl)
+
 /-- The rank of a tensor product is the product of the ranks. -/
-@[simp] theorem rank_tensorObj (A D : FiniteRankAtlas 𝕜 X) : (A ⊗ D).rank = A.rank * D.rank :=
-  (rfl)
+@[simp] theorem rank_tensorObj (A D : FiniteRankAtlas 𝕜 X) : (A ⊗ D).rank = A.rank * D.rank := by
+  rw [tensorObj_def, rank_tensor]
 
 /-- The tensor unit is the trivial line bundle, of constant rank one. -/
-@[simp] theorem rank_tensorUnit : (𝟙_ (FiniteRankAtlas 𝕜 X)).rank = 1 := (rfl)
+@[simp] theorem rank_tensorUnit : (𝟙_ (FiniteRankAtlas 𝕜 X)).rank = 1 := by
+  rw [tensorUnit_def, rank_trivial]
 
 /-- The pullback of the trivial line bundle is the trivial line bundle. -/
 @[simp] theorem pullback_tensorUnit {Y : Type w} [TopologicalSpace Y] (f : C(X, Y)) :
@@ -105,8 +115,8 @@ variable {A A' D D' : FiniteRankAtlas 𝕜 X}
 
 /-- The monoidal tensor product of bundle maps is the Kronecker product on every fibre. -/
 @[simp] theorem fiberCLM_tensorHom_monoidal (f : A ⟶ A') (g : D ⟶ D') (x : X) :
-    (f ⊗ₘ g).fiberCLM x = (f.fiberCLM x).kronecker (g.fiberCLM x) :=
-  fiberCLM_tensorHom f g x
+    (f ⊗ₘ g).fiberCLM x = (f.fiberCLM x).kronecker (g.fiberCLM x) := by
+  rw [FiniteRankAtlas.tensorHom_def, fiberCLM_tensorHom]
 
 /-- Whiskering on the left is the Kronecker product with the identity of the left fibre. -/
 @[simp] theorem fiberCLM_whiskerLeft (A : FiniteRankAtlas 𝕜 X) (g : D ⟶ D') (x : X) :

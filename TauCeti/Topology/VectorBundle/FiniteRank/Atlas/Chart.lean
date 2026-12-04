@@ -277,6 +277,8 @@ at the image points. -/
     exact congrArg _ (ContinuousLinearMap.ext fun v ↦ funext fun i ↦
       ((A.pullback f).stratumFiberEquiv_apply h v i).trans (A.stratumFiberEquiv_apply h v i).symm)
   · rw [chartCLM_of_rank_ne (A := A.pullback f) h, chartCLM_of_rank_ne h]
+    -- Both sides are the zero map, between fibre and rank types that agree only after unfolding
+    -- `pullback`.
     rfl
 
 end TauCeti.FiniteRankAtlas
