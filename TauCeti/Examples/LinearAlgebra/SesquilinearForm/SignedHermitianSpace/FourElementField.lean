@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
+import TauCeti.FieldTheory.Finite.Frobenius
 
 /-!
 # Regression examples: an orthogonal basis over `𝔽₄/𝔽₂`
@@ -37,22 +38,19 @@ abbrev F4 : Type := GaloisField 2 2
 /-- The conjugation `x ↦ x ^ 2` of `𝔽₄/𝔽₂`. -/
 noncomputable abbrev frob : F4 →+* F4 := frobenius F4 2
 
-/-- The Frobenius of `𝔽₄` is an involution: `x ^ 4 = x`, as it has order `[𝔽₄ : 𝔽₂] = 2`. -/
-theorem frob_frob (x : F4) : frob (frob x) = x := by
-  have h := pow_orderOf_eq_one (FiniteField.frobeniusAlgHom (ZMod 2) F4)
-  rw [FiniteField.orderOf_frobeniusAlgHom, GaloisField.finrank 2 two_ne_zero] at h
-  simpa [sq, frobenius_def, ZMod.card] using congr($h x)
+/-- The Frobenius of `𝔽₄` is an involution: `x ^ 4 = x`, as `𝔽₄` has `2 ^ 2` elements. -/
+theorem frob_frob (x : F4) : frob (frob x) = x :=
+  FiniteField.involutive_of_natCard_eq_sq_of_eq_pow (GaloisField.card 2 2 two_ne_zero)
+    (fun _ ↦ frobenius_def ..) x
 
 /-- The Frobenius of `𝔽₄` is its own inverse. -/
 local instance instRingHomInvPairFrob : RingHomInvPair frob frob :=
   ⟨RingHom.ext frob_frob, RingHom.ext frob_frob⟩
 
-/-- The Frobenius of `𝔽₄` is not the identity, as it has order `[𝔽₄ : 𝔽₂] = 2`. -/
+/-- The Frobenius of `𝔽₄` is not the identity, as `𝔽₄` has `2 ^ 2` elements. -/
 theorem exists_frob_ne : ∃ z : F4, frob z ≠ z := by
-  have h : FiniteField.frobeniusAlgHom (ZMod 2) F4 ≠ 1 := fun h ↦ by
-    simpa [h] using (FiniteField.orderOf_frobeniusAlgHom (ZMod 2) F4).trans
-      (GaloisField.finrank 2 two_ne_zero)
-  simpa [DFunLike.ne_iff, frobenius_def, ZMod.card] using h
+  simpa using FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq (K := F4) (p := 2) (n := 1)
+    (by rw [GaloisField.card 2 2 two_ne_zero]; norm_num)
 
 /-- The standard hermitian plane `h(x, y) = σ x₁ * y₁ + σ x₂ * y₂` over `𝔽₄/𝔽₂`. -/
 noncomputable abbrev plane : SignedHermitianSpace F4 (Fin 2 → F4) frob 1 := standard frob (Fin 2)
