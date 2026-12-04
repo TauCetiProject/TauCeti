@@ -56,8 +56,8 @@ lemma hom_quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
     (hφ : ∀ a ∈ I, φ.hom a = 0) : (quotientLift φ hφ).hom = Ideal.Quotient.liftₐ I φ.hom hφ :=
   (rfl)
 
-/-- `quotientLift φ hφ` sends the class of `a` to `φ a`. -/
-@[simp]
+/-- `quotientLift φ hφ` sends the class of `a` to `φ a`. Not `@[simp]`: `hom_quotientLift` and
+`Ideal.Quotient.liftₐ_apply` already simplify its left-hand side. -/
 lemma quotientLift_apply {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A ⟶ B)
     (hφ : ∀ a ∈ I, φ.hom a = 0) (a : A) :
     (quotientLift φ hφ).hom (Ideal.Quotient.mk I a) = φ.hom a :=
