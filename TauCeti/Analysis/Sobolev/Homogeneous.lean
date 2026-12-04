@@ -59,6 +59,8 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp` identifies the extended norm of `D f̂` with the
   order-one homogeneous Sobolev seminorm; `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`
   identifies its squared norm with the gradient energy.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_dilateLp`: the normalized dilation of `L²` by `r > 0`
+  multiplies `|f|_{\dot H^s}` by `r ^ (-s)`, for every real `s`.
 * `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
 * `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
@@ -262,6 +264,34 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := ENNReal.pow_le_pow_left h
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+/-- **Dilations scale the homogeneous seminorms.** The normalized dilation
+`f ↦ r ^ (-n / 2) • f (r⁻¹ • ·)` of `L²` by `r > 0`, where `n` is the dimension of `E`, multiplies
+`|f|_{\dot H^s}` by `r ^ (-s)`, for every real `s`. Equivalently,
+`|f (λ ·)|_{\dot H^s} = λ ^ (s - n / 2) |f|_{\dot H^s}` for `λ > 0`. -/
+theorem eHomogeneousSobolevNorm_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (volume : Measure E))
+    (s : ℝ) :
+    eHomogeneousSobolevNorm (Measure.dilateLp volume ℝ 2 r hr f) s =
+      ENNReal.ofReal (r ^ (-s)) * eHomogeneousSobolevNorm f s := by
+  set g : E → F := fun ξ ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ
+  -- The transform of the dilate is the dilate by `r⁻¹` of `𝓕 f`, and the weight `‖2πξ‖ˢ` moves
+  -- the normalization from `r ^ (n / 2)` to `r ^ (n / 2 - s)`.
+  have hfun : (fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s •
+      (𝓕 (Measure.dilateLp volume ℝ 2 r hr f) : Lp F 2 (volume : Measure E)) ξ) =ᵐ[volume]
+      fun ξ ↦ r⁻¹ ^ (-((Module.finrank ℝ E : ℝ) / 2 - s)) • g (r⁻¹⁻¹ • ξ) := by
+    rw [fourier_dilateLp]
+    filter_upwards [Measure.coeFn_dilateLp (𝕜 := ℝ) (inv_pos.2 hr)
+      (𝓕 f : Lp F 2 (volume : Measure E))] with ξ hξ
+    rw [hξ, ENNReal.toReal_ofNat, inv_inv]
+    simp only [g, smul_smul, norm_smul, Real.norm_of_nonneg hr.le]
+    congr 1
+    rw [show 2 * π * (r * ‖ξ‖) = r * (2 * π * ‖ξ‖) by ring,
+      Real.mul_rpow hr.le (by positivity), Real.inv_rpow hr.le, Real.inv_rpow hr.le,
+      ← Real.rpow_neg hr.le, ← Real.rpow_neg hr.le, neg_neg, neg_neg, mul_left_comm, ← mul_assoc,
+      ← Real.rpow_add hr, add_sub_cancel, mul_comm]
+  rw [eHomogeneousSobolevNorm_def, eLpNorm_congr_ae hfun,
+    Measure.eLpNorm_rpow_neg_smul_comp_inv_smul volume g (inv_pos.2 hr), ENNReal.toReal_ofNat,
+    sub_sub_cancel, Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, eHomogeneousSobolevNorm_def]
 
 /-- **Translation differences are controlled by the gradient.** For `f ∈ L²`,
 `‖f (· + h) - f‖₂ ≤ ‖h‖ |f|_{\dot H^1}`. -/
