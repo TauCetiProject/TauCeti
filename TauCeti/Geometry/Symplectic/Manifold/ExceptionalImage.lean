@@ -355,7 +355,8 @@ theorem isGoodClass_secondPoincareDualEquiv_iff
       ∀ S ∈ exceptionalImages J (o.intersectionForm hn h),
         (-1 : ℤ) ≤ ((TopCat.of X).singularKronecker ℤ 2 e).hom
           ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) :=
-  forall₂_congr fun S _ ↦ by rw [o.intersectionForm_secondPoincareDualEquiv_left]
+  isGoodClass_iff.trans <| forall₂_congr fun S _ ↦ by
+    rw [o.intersectionForm_secondPoincareDualEquiv_left]
 
 end PoincareDual
 

@@ -14,12 +14,12 @@ public import TauCeti.AlgebraicTopology.Singular.IntersectionForm
 Let `M` be a closed manifold of dimension `n` with a homological orientation, and write
 `[M]_ℤ ∈ Hₙ(M; ℤ)` for its fundamental class with chain coefficients `ℤ`
 (`TauCeti.HomologicalOrientation.intFundamentalClass`). Capping with `[M]_ℤ` is bijective
-(`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`); this file
-packages it as the **Poincaré duality isomorphism**
+(`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`), which gives
+the **Poincaré duality isomorphism**
 
 `PD : Hᵖ(M; ℤ) ≃ H_q(M; ℤ)`, `α ↦ [M]_ℤ ⌢ α`, `p + q = n`
 
-(`TauCeti.HomologicalOrientation.poincareDualEquiv`), and transports the cup pairing
+(`TauCeti.HomologicalOrientation.poincareDualEquiv`). This file transports the cup pairing
 `⟨α ⌣ β, [M]_ℤ⟩` along it to homology. In a middle degree `p + p = n` the resulting bilinear
 form on `H_p(M; ℤ)` is the **intersection pairing**
 (`TauCeti.HomologicalOrientation.intersectionPairing`)
@@ -50,8 +50,6 @@ Seiberg–Witten theory on a symplectic four-manifold are compared with classes 
 
 ## Main definitions
 
-* `TauCeti.HomologicalOrientation.poincareDualEquiv`: the Poincaré duality isomorphism
-  `Hᵖ(M; ℤ) ≃ H_q(M; ℤ)`.
 * `TauCeti.HomologicalOrientation.intersectionPairing`: the intersection pairing on
   `H_p(M; ℤ)`, `p + p = n`.
 * `TauCeti.HomologicalOrientation.secondPoincareDualEquiv`: Poincaré duality
@@ -98,24 +96,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 
 section Pairing
 
-variable {p q : ℕ}
-
-/-- **The Poincaré duality isomorphism** `Hᵖ(M; ℤ) ≃ H_q(M; ℤ)`, `p + q = n`, of a closed manifold
-`M` of dimension `n` with a homological orientation: capping with the integral fundamental class,
-`α ↦ [M]_ℤ ⌢ α`. -/
-def poincareDualEquiv (h : p + q = n) :
-    (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p ≃ₗ[ℤ]
-      ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
-        (TopCat.of M) :=
-  LinearEquiv.ofBijective ((TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn))
-    (o.bijective_singularCapLinearMap_intFundamentalClass hn h)
-
-/-- The Poincaré dual of `α` is the cap product `[M]_ℤ ⌢ α`. -/
-theorem poincareDualEquiv_apply (h : p + q = n)
-    (α : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p) :
-    o.poincareDualEquiv hn h α =
-      (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn) α :=
-  (rfl)
+variable {p : ℕ}
 
 /-- **The intersection pairing** of a closed oriented manifold `M` of dimension `n = p + p` on
 `H_p(M; ℤ)`: the cup pairing `⟨α ⌣ β, [M]_ℤ⟩` of the Poincaré duals,
@@ -170,7 +151,7 @@ theorem intersectionPairing_poincareDualEquiv_left (h : p + p = n)
     rw [TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap,
       ← poincareDualEquiv_apply, LinearEquiv.apply_symm_apply]
   rw [hy, TopCat.singularCupPairing_gradedComm _ ℤ h h, intersectionPairing_apply,
-    LinearEquiv.symm_apply_apply, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    LinearEquiv.symm_apply_apply, ← mul_assoc, ← pow_add, (Even.add_self _).neg_one_pow, one_mul]
 
 /-- **The intersection number of a Poincaré dual in even degree**: `PD α · y = ⟨α, y⟩`. -/
 theorem intersectionPairing_poincareDualEquiv_left_of_even (hp : Even p) (h : p + p = n)
@@ -233,6 +214,10 @@ theorem uliftIntHomologyIso_hom_secondPoincareDualEquiv
     (e : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     (uliftIntHomologyIso (TopCat.of M) 2).hom.hom (o.secondPoincareDualEquiv hn h e) =
       o.poincareDualEquiv hn h e :=
+  -- `secondHomology M` and the homology of the simplicial set of `M` are the same module only up to
+  -- unfolding, so `LinearEquiv.trans_apply` cannot be rewritten with. Up to that unfolding, the
+  -- left side is `(iso.symm.toLinearEquiv).symm (iso.symm.toLinearEquiv (PD e))`, since
+  -- `iso.hom.hom` is the inverse of `iso.symm.toLinearEquiv` by definition.
   (uliftIntHomologyIso (TopCat.of M) 2).symm.toLinearEquiv.symm_apply_apply _
 
 /-- **The intersection form** of a closed oriented four-manifold `M` on
