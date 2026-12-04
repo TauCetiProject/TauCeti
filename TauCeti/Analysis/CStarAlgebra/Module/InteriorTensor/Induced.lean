@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
-# Maps induced on interior tensor products by adjointable maps of the first factor
+# Maps induced on interior tensor products by adjointable maps of either factor
 
 Let `E` and `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module with a left action
 `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F`. An adjointable map `T : E → E'` induces an adjointable map
@@ -20,12 +20,22 @@ Let `E` and `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module
 unital `⋆`-homomorphism `L_B(E) → L_A(E ⊗_B F)`, which makes `E ⊗_B F` an `A'`–`A`
 correspondence whenever `E` is an `A'`–`B` correspondence.
 
+In the second factor, an adjointable map `S : F → F'` of Hilbert `A`-modules that intertwines the
+left actions, `S φ(b) = φ'(b) S`, induces `1 ⊗ S : E ⊗_B F → E ⊗_B F'` with adjoint `1 ⊗ S*` and
+`‖1 ⊗ S‖ ≤ ‖S‖`. Here `‖S‖² - S* S` commutes with `φ(B)`, and so does its square root `R`, which
+makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
+
 ## Main declarations
 
 * `TauCeti.InteriorTensor.mapLeft`, `innerForm_mapLeft_left`, `innerForm_mapLeft_mapLeft_le`:
   `T ⊗ 1` on the algebraic tensor product, its adjoint identity and the `‖T‖²` bound.
 * `TauCeti.InteriorTensorProduct.mapLeft T : AdjointableMap A (E ⊗_B F) (E' ⊗_B F)`, with
   `mapLeft_tmul`, `adjoint_mapLeft`, `norm_mapLeft_le`, `mapLeft_comp`, `mapLeft_id`.
+* `TauCeti.InteriorTensor.mapRight`, `adjoint_comp_eq_comp_adjoint`, `innerForm_mapRight_left`,
+  `innerForm_mapRight_mapRight_le`: `1 ⊗ S` on the algebraic tensor product for an intertwiner
+  `S`, its adjoint identity and the `‖S‖²` bound.
+* `TauCeti.InteriorTensorProduct.mapRight E hS : AdjointableMap A (E ⊗_B F) (E ⊗_B F')`, with
+  `mapRight_tmul`, `adjoint_mapRight`, `norm_mapRight_le`.
 * `TauCeti.InteriorTensorProduct.leftActionHom`: the unital `⋆`-homomorphism
   `L_B(E) →⋆ₐ[ℂ] L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`.
 
@@ -109,6 +119,103 @@ theorem innerForm_mapLeft_mapLeft_le (T : AdjointableMap Bᵐᵒᵖ E E') (t : E
   rw [hQ, mapLeft_sub, mapLeft_smul, mapLeft_one, mapLeft_comp] at hRR
   rw [← Complex.coe_smul]
   simpa [map_sub, innerForm_mapLeft_left, sub_nonneg] using hRR
+
+end InteriorTensor
+
+namespace InteriorTensor
+
+section MapRight
+
+variable {A B E F F' : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F'] [CStarModule A F']
+
+variable (E) in
+/-- The map `1 ⊗ S : E ⊗[ℂ] F → E ⊗[ℂ] F'` induced by an adjointable map `S : F → F'`. -/
+noncomputable def mapRight (S : AdjointableMap A F F') : E ⊗[ℂ] F →ₗ[ℂ] E ⊗[ℂ] F' :=
+  S.toContinuousLinearMap.toLinearMap.lTensor E
+
+@[simp] theorem mapRight_tmul (S : AdjointableMap A F F') (x : E) (y : F) :
+    mapRight E S (x ⊗ₜ y) = x ⊗ₜ S y := by
+  simp [mapRight]
+
+theorem mapRight_comp {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℂ F''] [SMul A F'']
+    [CStarModule A F''] (S : AdjointableMap A F' F'') (T : AdjointableMap A F F') :
+    mapRight E (S.comp T) = mapRight E S ∘ₗ mapRight E T :=
+  TensorProduct.ext' fun _ _ => by simp
+
+@[simp] theorem mapRight_one : mapRight E (1 : AdjointableMap A F F) = LinearMap.id :=
+  TensorProduct.ext' fun _ _ => by simp
+
+theorem mapRight_sub (S T : AdjointableMap A F F') :
+    mapRight E (S - T) = mapRight E S - mapRight E T :=
+  TensorProduct.ext' fun _ _ => by simp [TensorProduct.tmul_sub]
+
+theorem mapRight_smul (c : ℂ) (S : AdjointableMap A F F') :
+    mapRight E (c • S) = c • mapRight E S :=
+  TensorProduct.ext' fun _ _ => by simp [TensorProduct.tmul_smul]
+
+variable {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F} {φ' : B →⋆ₙₐ[ℂ] AdjointableMap A F' F'}
+
+omit [PartialOrder B] in
+/-- If `S` intertwines the left actions, `S φ(b) = φ'(b) S`, then so does its adjoint,
+`S* φ'(b) = φ(b) S*`. -/
+theorem adjoint_comp_eq_comp_adjoint {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (b : B) :
+    S.adjoint.comp (φ' b) = (φ b).comp S.adjoint := by
+  have h := congrArg AdjointableMap.adjoint (hS (star b))
+  simp only [AdjointableMap.adjoint_comp, map_star, ← AdjointableMap.star_eq_adjoint,
+    star_star] at h
+  exact h.symm
+
+/-- The adjoint identity `⟨(1 ⊗ S) t, t'⟩ = ⟨t, (1 ⊗ S*) t'⟩` for an intertwiner `S`. -/
+theorem innerForm_mapRight_left {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (t : E ⊗[ℂ] F) (t' : E ⊗[ℂ] F') :
+    innerForm φ' (mapRight E S t) t' = innerForm φ t (mapRight E S.adjoint t') := by
+  induction t using TensorProduct.inductionOn with
+  | add t₁ t₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | tmul x y =>
+    induction t' using TensorProduct.inductionOn with
+    | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+    | tmul x' y' =>
+      rw [mapRight_tmul, mapRight_tmul, innerForm_tmul_tmul, innerForm_tmul_tmul,
+        ← AdjointableMap.adjoint_inner_right, ← AdjointableMap.comp_apply,
+        adjoint_comp_eq_comp_adjoint hS, AdjointableMap.comp_apply]
+
+variable [StarOrderedRing A] [StarOrderedRing B] [CompleteSpace F]
+
+/-- **The `‖S‖²` bound.** For an adjointable `S : F → F'` intertwining the left actions,
+`⟨(1 ⊗ S) t, (1 ⊗ S) t⟩ ≤ ‖S‖² ⟨t, t⟩` on the algebraic tensor product. -/
+theorem innerForm_mapRight_mapRight_le {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (t : E ⊗[ℂ] F) :
+    innerForm φ' (mapRight E S t) (mapRight E S t) ≤ (‖S‖ ^ 2 : ℝ) • innerForm φ t t := by
+  set Q : AdjointableMap A F F := ((‖S‖ ^ 2 : ℝ) : ℂ) • 1 - S.adjoint.comp S with hQ
+  have hQ0 : 0 ≤ Q := by
+    refine AdjointableMap.nonneg_iff_forall_inner_nonneg.mpr fun x => ?_
+    have h := AdjointableMap.inner_map_map_le_norm_sq_smul S x
+    rw [← AdjointableMap.adjoint_inner_right, ← Complex.coe_smul] at h
+    simpa [hQ, CStarModule.inner_sub_right, CStarModule.inner_smul_right_complex] using h
+  have hQc : ∀ b, Commute Q (φ b) := fun b => by
+    refine ((Commute.one_left _).smul_left _).sub_left ?_
+    rw [commute_iff_eq, AdjointableMap.mul_def, AdjointableMap.mul_def,
+      AdjointableMap.comp_assoc, hS, ← AdjointableMap.comp_assoc,
+      adjoint_comp_eq_comp_adjoint hS, AdjointableMap.comp_assoc]
+  set R := CFC.sqrt Q with hR
+  have hRc : ∀ b, R.comp (φ b) = (φ b).comp R := fun b =>
+    ((hQc b).cfcₙ_nnreal NNReal.sqrt).eq
+  have hRR : R.adjoint.comp R = Q := by
+    rw [← AdjointableMap.star_eq_adjoint, (CFC.sqrt_nonneg Q).isSelfAdjoint.star_eq,
+      ← AdjointableMap.mul_def, hR, CFC.sqrt_mul_sqrt_self Q hQ0]
+  have h0 : 0 ≤ innerForm φ t (mapRight E Q t) := by
+    rw [← hRR, mapRight_comp, LinearMap.comp_apply, ← innerForm_mapRight_left hRc]
+    exact innerForm_self_nonneg φ _
+  rw [hQ, mapRight_sub, mapRight_smul, mapRight_one, mapRight_comp] at h0
+  rw [← Complex.coe_smul]
+  simpa [map_sub, innerForm_mapRight_left hS, sub_nonneg] using h0
+
+end MapRight
 
 end InteriorTensor
 
@@ -250,6 +357,106 @@ noncomputable def leftActionHom :
 @[simp] theorem leftActionHom_apply (T : AdjointableMap Bᵐᵒᵖ E E) :
     leftActionHom E φ T = mapLeft φ T :=
   (rfl)
+
+end InteriorTensorProduct
+
+namespace InteriorTensorProduct
+
+section MapRight
+
+variable {A B E F F' : Type*}
+  [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F] [CompleteSpace F]
+  [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F'] [CStarModule A F']
+  {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F} {φ' : B →⋆ₙₐ[ℂ] AdjointableMap A F' F'}
+
+/-- `1 ⊗ S` on the algebraic interior tensor product, bounded by `‖S‖`. -/
+private noncomputable def preMapRight {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) : Pre E φ →L[ℂ] Pre E φ' :=
+  LinearMap.mkContinuous
+    ((Pre.linearEquivTensor E φ').symm.toLinearMap ∘ₗ mapRight E S ∘ₗ
+      (Pre.linearEquivTensor E φ).toLinearMap) ‖S‖ fun t => by
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      Pre.linearEquivTensor_apply, Pre.linearEquivTensor_symm_apply]
+    rw [pre_norm_eq, pre_norm_eq, ← Real.sqrt_sq (norm_nonneg S), ← Real.sqrt_mul (sq_nonneg _)]
+    refine Real.sqrt_le_sqrt ?_
+    calc ‖innerForm φ' (mapRight E S t.toTensor) (mapRight E S t.toTensor)‖
+        ≤ ‖(‖S‖ ^ 2 : ℝ) • innerForm φ t.toTensor t.toTensor‖ :=
+          CStarAlgebra.norm_le_norm_of_le_of_nonneg
+            (innerForm_mapRight_mapRight_le hS _) (innerForm_self_nonneg φ' _)
+      _ = ‖S‖ ^ 2 * ‖innerForm φ t.toTensor t.toTensor‖ := by
+          rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _)]
+
+@[simp] private theorem preMapRight_ofTensor {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (t : E ⊗[ℂ] F) :
+    preMapRight hS (Pre.ofTensor t) = Pre.ofTensor (mapRight E S t) := by
+  simp [preMapRight]
+
+/-- `1 ⊗ S : E ⊗_B F → E ⊗_B F'` as a continuous linear map. -/
+private noncomputable def mapRightCLM {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) :
+    InteriorTensorProduct E φ →L[ℂ] InteriorTensorProduct E φ' :=
+  liftCLM (toInterior.comp (preMapRight hS))
+
+private theorem mapRightCLM_ofTensor {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (t : E ⊗[ℂ] F) :
+    mapRightCLM hS (ofTensor E φ t) = ofTensor E φ' (mapRight E S t) := by
+  simp [mapRightCLM, preMapRight]
+
+variable [CompleteSpace F']
+
+private theorem inner_mapRightCLM_left {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (z : InteriorTensorProduct E φ)
+    (w : InteriorTensorProduct E φ') :
+    inner A (mapRightCLM hS z) w =
+      inner A z (mapRightCLM (adjoint_comp_eq_comp_adjoint hS) w) := by
+  have hc₁ := CStarModule.continuous_inner (A := A) (E := InteriorTensorProduct E φ')
+  have hc₂ := CStarModule.continuous_inner (A := A) (E := InteriorTensorProduct E φ)
+  refine induction_on z (isClosed_eq (hc₁.comp ((mapRightCLM hS).continuous.prodMk
+    continuous_const)) (hc₂.comp (continuous_id.prodMk continuous_const))) fun t => ?_
+  refine induction_on w (isClosed_eq (hc₁.comp (continuous_const.prodMk continuous_id))
+    (hc₂.comp (continuous_const.prodMk (mapRightCLM _).continuous))) fun t' => ?_
+  rw [mapRightCLM_ofTensor, mapRightCLM_ofTensor, inner_ofTensor_ofTensor,
+    inner_ofTensor_ofTensor, innerForm_mapRight_left hS]
+
+variable (E) in
+/-- **The induced map** `1 ⊗ S : E ⊗_B F → E ⊗_B F'`, `x ⊗ y ↦ x ⊗ S y`, of an adjointable map
+`S : F → F'` intertwining the left actions, `S φ(b) = φ'(b) S`; its adjoint is `1 ⊗ S*`
+(`adjoint_mapRight`). -/
+noncomputable def mapRight {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) :
+    AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ') where
+  toContinuousLinearMap := mapRightCLM hS
+  adjoint' := mapRightCLM (adjoint_comp_eq_comp_adjoint hS)
+  inner_map_eq' := inner_mapRightCLM_left hS
+
+@[simp] theorem mapRight_tmul {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (x : E) (y : F) :
+    mapRight E hS (tmul E φ x y) = tmul E φ' x (S y) := by
+  change mapRightCLM hS (tmul E φ x y) = _
+  rw [← ofTensor_tmul, mapRightCLM_ofTensor, InteriorTensor.mapRight_tmul, ofTensor_tmul]
+
+/-- `(1 ⊗ S)* = 1 ⊗ S*`. -/
+@[simp] theorem adjoint_mapRight {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) :
+    (mapRight E hS).adjoint = mapRight E (adjoint_comp_eq_comp_adjoint hS) :=
+  AdjointableMap.ext fun w => AdjointableMap.adjoint_mk_apply _ _ _ w
+
+/-- `‖1 ⊗ S‖ ≤ ‖S‖`. -/
+theorem norm_mapRight_le {S : AdjointableMap A F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) : ‖mapRight E hS‖ ≤ ‖S‖ := by
+  rw [AdjointableMap.norm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z => ?_
+  refine induction_on z (isClosed_le ((mapRightCLM hS).continuous.norm)
+    (continuous_const.mul continuous_norm)) fun t => ?_
+  change ‖mapRightCLM hS (ofTensor E φ t)‖ ≤ ‖S‖ * ‖ofTensor E φ t‖
+  rw [mapRightCLM_ofTensor, norm_ofTensor, norm_ofTensor]
+  simpa using (preMapRight (E := E) hS).le_of_opNorm_le
+    (LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _) (Pre.ofTensor t)
+
+end MapRight
 
 end InteriorTensorProduct
 
