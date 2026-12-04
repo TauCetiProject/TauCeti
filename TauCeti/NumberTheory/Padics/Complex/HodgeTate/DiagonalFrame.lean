@@ -119,6 +119,13 @@ section DiagonalPower
 variable {p : ℕ} [Fact p.Prime] {ι R K : Type*} [Fintype ι] [DecidableEq ι]
   [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
 
+private theorem map_units_zpow_of_eq {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+    {u : Aˣ} {v : Bˣ} (h : f u = v) (n : ℤ) :
+    f ((u ^ n : Aˣ) : A) = ((v ^ n : Bˣ) : B) := by
+  have hu : Units.map (f : A →* B) u = v := Units.ext (by simpa using h)
+  have hz := congrArg (fun x : Bˣ ↦ ((x ^ n : Bˣ) : B)) hu
+  simpa [← map_zpow] using hz
+
 /-- Invariance of `W * diag (t ^ k i)` under `M ↦ N * M.map φK` over a faithful `R`-algebra `K`
 implies the column Hodge–Tate equation of weights `k` for `W.map θ`, when `φK` extends `φR` on `R`,
 `θ ∘ φR = g • θ`, `φK t = c • t`, and `θ c = twist 1 g.toRingEquiv`. -/
@@ -133,21 +140,14 @@ theorem col_eq_of_mul_diagonal_zpow_eq {θ : R →+* ℂ_[p]}
       W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (l : ι) :
     N.map θ *ᵥ (g • (W.map θ).col l) = twist (-k l) g.toRingEquiv • (W.map θ).col l := by
   have htz (n : ℤ) : φK ((t ^ n : Kˣ) : K) = algebraMap R K ((c ^ n : Rˣ) : R) * (t ^ n : Kˣ) := by
-    have hu : Units.map φK.toMonoidHom t = Units.map (algebraMap R K).toMonoidHom c * t :=
-      Units.ext (by
-        simpa only [Units.coe_map, Units.val_mul, RingHom.toMonoidHom_eq_coe,
-          MonoidHom.coe_ofClass] using ht)
-    have hz := congrArg (fun u : Kˣ ↦ ((u ^ n : Kˣ) : K)) hu
-    rwa [← map_zpow, mul_zpow, ← map_zpow] at hz
+    have h := map_units_zpow_of_eq φK (u := t) (v := Units.map (algebraMap R K : R →* K) c * t)
+      (by simpa using ht) n
+    simpa [mul_zpow, ← map_zpow] using h
   have hθc (n : ℤ) : θ ((c ^ n : Rˣ) : R) = twist n g.toRingEquiv := by
-    have hu : Units.map θ.toMonoidHom c = Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _) :=
-      Units.ext (by
-        simpa only [Units.coe_map, Units.val_mk0, RingHom.toMonoidHom_eq_coe,
-          MonoidHom.coe_ofClass] using hc)
-    have hz : θ ((c ^ n : Rˣ) : R) = (twist 1 g.toRingEquiv) ^ n := by
-      have h := congrArg (fun u : ℂ_[p]ˣ ↦ ((u ^ n : ℂ_[p]ˣ) : ℂ_[p])) hu
-      rwa [← map_zpow, Units.val_zpow_eq_zpow_val, Units.val_mk0] at h
-    rw [hz, ← twist_zsmul, smul_eq_mul, mul_one]
+    have h := map_units_zpow_of_eq θ (u := c)
+      (v := Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _)) (by simpa using hc) n
+    rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, ← twist_zsmul, smul_eq_mul, mul_one] at h
+    exact h
   funext i
   have hentry : (∑ m, N i m * φR (W m l)) * ((c ^ k l : Rˣ) : R) = W i l := by
     apply FaithfulSMul.algebraMap_injective R K
