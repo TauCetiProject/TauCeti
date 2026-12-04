@@ -359,9 +359,9 @@ instance : (Z.slice φ).IsClosedUnderCokernels where
     exact (Z.slice φ).prop_of_iso
       (IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel f) hk) (slice_cokernel f hX hY)
 
-/-- The full subcategory of semistable objects of phase `φ` and zero objects is abelian, with the
-kernels and cokernels of the ambient category. -/
-noncomputable instance : Abelian (Z.slice φ).FullSubcategory := inferInstance
+-- The closure instances above let Mathlib's `ObjectProperty` instance make the full subcategory
+-- of semistable objects of phase `φ` and zero objects abelian.
+example : Abelian (Z.slice φ).FullSubcategory := inferInstance
 
 end StabilityFunction
 
